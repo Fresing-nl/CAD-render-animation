@@ -1,0 +1,616 @@
+"""Vehicles put together from modules: what holds for every kind of vehicle (task 0883a; no Blender).
+
+Trucks: ``truck_frame.py`` (what a truck's modules say), ``truck_space.py`` (where they go). Trailers get the same in 0884a.
+
+A **module** is one part to choose: a cab, a body, a tank. Its file has a line ``MODULE = …`` or ``MODULES = (…)`` and is found by its name on a
+``Shelf`` = the folders of one kind of vehicle. A module draws itself in **its own coordinates**, from the values it asked for (``Values``)
+and nothing else, so equal values are one shape: vehicles that share a wheel or a cab share its mesh. ``Piece`` = a shape and where it stands.
+
+**Four levels** (``tasks/0885-simple-and-detailed-vehicles.md``): ``close`` 1 – 5 m, ``near`` 5 – 25 m, ``light`` 25 – 120 m, ``far`` beyond. A
+module draws once, for ``close``; for ``near`` it leaves out what stands behind ``if v.close:`` and is thinned to its limit; ``light`` is the outline
+(``if v.near:`` is what both better ones have).
+
+``Frame`` answers ``spec.py`` for a design put together: which choices there are, what fits, what gives way when something new is chosen.
+"""
+from __future__ import annotations
+
+import hashlib
+import importlib
+import copy
+import json
+import os
+import re
+from dataclasses import dataclass, field, replace
+from typing import Callable, Optional
+
+import numpy as np
+
+from . import kit, spec as SP
+from .spec import entry
+
+LEVELS = ("close", "near", "light", "far")
+_LINE = re.compile(r"^MODULES?\s*[:=]", re.M)
+
+
+# --------------------------------------------------------------------------------------------- a module
+@dataclass(frozen=True)
+class Module:
+    id: str                             # never changes: saved projects name it
+    label: str
+    make: Optional[Callable] = None     # make(v) -> kit.Model, in the module's own coordinates
+    version: int = 1                    # raise it when the shape gets better: vehicles that stand somewhere keep the old one
+    weight: float = 1.0                 # how often it is seen; 0 = never at random
+    asks: tuple = ()                    # what of the vehicle its shape depends on (the shelf's ``facts``)
+    fields: tuple = ()                  # choices of its own: ``v.length``; on a truck ``body_length``
+    needs: tuple = ()                   # what must be there: ((tag, "why not, in a sentence"), …); "-tag" = must not be there
+    gives: tuple = ()                   # the tags it brings
+    mass: object = 0.0                  # tonnes, or mass(v)
+    moving: dict = field(default_factory=dict)      # {node: plain name} of what moves in it: {"ramps": "Ramps"}
+    close: bool = True                  # False: it has no Close-up yet, the level above ``light`` is then ``near``
+    role = "thing"
+
+    def tonnes(self, v) -> float:
+        return float(self.mass(v) if callable(self.mass) else self.mass)
+
+
+class Values:
+    """What a module draws from: its own choices, what it asked for, and ``level`` / ``close`` / ``near`` / ``split``. Asking for more is an
+    error, so that equal values always mean one shape."""
+    def __init__(self, module: Module, got: dict, level="near", split=False):
+        self.__dict__.update(got)
+        self._module, self._got = module, got
+        self.level, self.split, self.close, self.near = level, split, level == "close", level != "light"
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        raise AttributeError(f"module '{self._module.id}': it did not ask for '{name}' (asks={self._module.asks})")
+
+    def pick(self, close, near, light):
+        """A number for each level: ``v.pick(48, 24, 8)`` corners."""
+        return close if self.close else near if self.near else light
+
+    def key(self) -> str:
+        return json.dumps(self._got, sort_keys=True, separators=(",", ":"))
+
+    def at(self, level, split) -> "Values":
+        return Values(self._module, self._got, level, split)
+
+
+def plain_number(x):
+    return round(float(x), 4) if isinstance(x, (float, np.floating)) else tuple(plain_number(i) for i in x) if isinstance(x, (list, tuple)) else x
+
+
+def first(f):
+    """What a choice is when nothing was said: the first of a list; automatic."""
+    return f.options[0].id if f.sort == "one" else None
+
+
+def values(m: Module, own: dict, facts: dict) -> Values:
+    """``own`` = the module's choices, ``facts`` = the vehicle's; only what the module asked for goes in."""
+    return Values(m, {**{n: plain_number(facts[n]) for n in m.asks if n in facts}, **{f.id: plain_number(own.get(f.id, first(f))) for f in m.fields}})
+
+
+# --------------------------------------------------------------------------------------------- where the modules are found
+class Shelf:
+    """The modules of one kind of vehicle: ``folders`` of this package, looked through in this order. ``once`` = folders whose module stays
+    away when an earlier folder has one of the same role and id. ``facts`` = {name: what it is}: what a module may ask for."""
+    def __init__(self, folders: tuple, facts: dict, once: tuple = ()):
+        self.folders, self.facts, self.once, self.all, self.changed = folders, facts, once, {}, []
+
+    def add(self, m: Module) -> Module:
+        """Take a module in; a used id is refused. (Tests add their own.)"""
+        got = self.all.setdefault(m.role, {})
+        if m.id in got:
+            raise ValueError(f"{m.role} '{m.id}' is there already")
+        bad = [a for a in m.asks if a not in self.facts]
+        if bad:
+            raise ValueError(f"{m.role} '{m.id}' asks for '{bad[0]}': there is no such fact")
+        if {f.id for f in m.fields} & (set(m.asks) | {"close", "near", "split", "level", "pick", "key", "at"}):
+            raise ValueError(f"{m.role} '{m.id}': a choice of its own has the name of a fact")
+        got[m.id] = m
+        self.clear()
+        return m
+
+    def drop(self, role: str, i: str) -> None:
+        self.all.get(role, {}).pop(i, None)
+        self.clear()
+
+    def clear(self) -> None:
+        """Forget what was worked out from the modules (``changed`` = what else to call then)."""
+        for f in self.changed:
+            f()
+
+    def files(self) -> list:
+        """(folder, file) of every module file, in name order."""
+        out, here = [], os.path.dirname(os.path.abspath(__file__))
+        for folder in self.folders:
+            path = os.path.join(here, folder)
+            for f in sorted(os.listdir(path)) if os.path.isdir(path) else ():
+                if f.endswith(".py") and not f.startswith("_"):
+                    with open(os.path.join(path, f), encoding="utf-8") as h:
+                        if _LINE.search(h.read()):
+                            out.append((folder, f[:-3]))
+        return out
+
+    def load(self) -> None:
+        for folder, name in self.files():
+            mod = importlib.import_module(f"{__package__}.{folder}.{name}")
+            for m in getattr(mod, "MODULES", None) or (mod.MODULE,):
+                if not (folder in self.once and m.id in self.all.get(m.role, {})):
+                    self.add(m)
+
+    def get(self, role: str, i) -> Optional[Module]:
+        return self.all.get(role, {}).get(i) if isinstance(i, str) else None
+
+    def list(self, role: str) -> list:
+        """All of a role, the most common first."""
+        return sorted(self.all.get(role, {}).values(), key=lambda m: (-m.weight, m.id))
+
+
+# --------------------------------------------------------------------------------------------- shapes in their places
+@dataclass
+class Piece:
+    """One shape and where it stands: ``turn`` = (1, 1), (-1, -1) = turned half round, (1, -1) = the other side. ``node`` = what its parts
+    called "body" move with (a wheel). ``kind`` = whose limit of triangles it has."""
+    module: Module
+    v: Values
+    at: tuple
+    turn: tuple = (1, 1)
+    node: str = "body"
+    kind: str = ""
+    mirrored: bool = False              # a shape of its own for the other side: it has an indicator, left and right differ in more than place
+
+    @property
+    def key(self) -> str:
+        return f"{self.kind}/{self.module.id}.{self.module.version}{'m' if self.mirrored else ''} {self.v.key()}"
+
+    @property
+    def matrix(self) -> np.ndarray:
+        M = np.diag([self.turn[0], self.turn[1], 1.0, 1.0])
+        M[:3, 3] = self.at
+        return M
+
+
+def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
+    """The module's shape in its own coordinates, thinned to its limit. ``budget`` = {kind: (close, near, light)}."""
+    if level == "close" and not p.module.close:
+        level = "near"
+    with kit.at_level(level):
+        m = p.module.make(p.v.at(level, split))
+        most = budget[p.kind][LEVELS.index(level)]
+        m.parts = kit.within(kit.light_only(m.parts) if level == "light" else m.parts, most)
+    return placed(m, replace(p, at=(0.0, 0.0, 0.0), turn=(1, -1), node="body")) if p.mirrored else m
+
+
+def swapped(name: str) -> str:
+    return name[:-2] + {".L": ".R", ".R": ".L"}[name[-2:]] if name[-2:] in (".L", ".R") else name
+
+
+def on(p: Piece, a, move=True) -> tuple:
+    """A point (or a direction) of the module on the vehicle."""
+    return tuple(float(c) * s + (t if move else 0.0) for c, s, t in zip(a, (*p.turn, 1), p.at))
+
+
+def placed_lamps(lamps, p: Piece) -> list:
+    flip = p.turn[0] * p.turn[1] < 0
+    other = {"left": "right", "right": "left"} if flip else {}
+    return [replace(q, name=swapped(q.name) if flip else q.name, at=on(p, q.at), aim=on(p, q.aim, False), function=other.get(q.function, q.function)) for q in lamps]
+
+
+def placed_logo(logo, p: Piece) -> list:
+    return [(s * p.turn[1], x * p.turn[0] + p.at[0], z + p.at[2], w, h, y) for s, x, z, w, h, y in logo]
+
+
+def placed(m: kit.Model, p: Piece) -> kit.Model:
+    """The model where the piece stands on the vehicle."""
+    R, t, flip = np.diag([*p.turn, 1.0]), np.array(p.at, float), p.turn[0] * p.turn[1] < 0
+    out = replace(m, parts=[], far=[q.moved(R, t) for q in m.far], axles=[])
+    for q in m.parts:
+        r = q.moved(R, t, node=p.node if q.node == "body" else q.node)
+        if flip and r.lamp:
+            a, _, b = r.lamp.rpartition(":")
+            r.lamp = f"{swapped(a)}:{b}"
+        out.parts.append(r)
+    out.lamps, out.logo = placed_lamps(m.lamps, p), placed_logo(m.logo, p)
+    out.boxes = [(size, on(p, a)) for size, a in m.boxes]
+    out.doors = {k: replace(d, pivot=on(p, d.pivot)) for k, d in m.doors.items()}
+    out.steer = (on(p, m.steer[0]), on(p, m.steer[1], False)) if m.steer else ()
+    return out
+
+
+def renamed(have, more) -> dict:
+    """{old: new} for the names of ``more`` that ``have`` has already: "side_2.L" -> "side_2_n2.L"."""
+    seen, out = set(have), {}
+    for n in more:
+        stem, side = (n[:-2], n[-2:]) if n[-2:] in (".L", ".R") else (n, "")
+        k, new = 1, n
+        while new in seen:
+            k += 1
+            new = f"{stem}_n{k}{side}"
+        seen.add(new)
+        out[n] = new
+    return out
+
+
+def joined(pieces: list, axles: list, level: str, split: bool, budget: dict) -> kit.Model:
+    """The whole vehicle as one model: for tests and tools; the scene shows its pieces (``blender/vehicles.py``)."""
+    out = kit.Model([], None, axles=axles)
+    for p in pieces:
+        m = placed(model_of(p, level, split, budget), p)
+        new = renamed([q.name for q in out.lamps], [q.name for q in m.lamps])
+        for q in m.parts:
+            a, _, b = q.lamp.rpartition(":")
+            if a:
+                q.lamp = f"{new.get(a, a)}:{b}"
+        out.lamps += [replace(q, name=new[q.name]) for q in m.lamps]
+        out.parts += m.parts
+        out.doors.update(m.doors)
+        out.logo += m.logo
+        out.boxes += m.boxes
+        out.far += m.far
+        out.skin, out.steer = out.skin or m.skin, out.steer or m.steer
+    return out
+
+
+def piece_file(p: Piece, level: str, split: bool, code: int, what: str) -> str:
+    h = hashlib.sha256(f"{code}|{level}|{int(split)}|{p.key}".encode()).hexdigest()[:16]
+    return f"{what}_{p.kind}_{p.module.id}_{h}.npz"
+
+
+# --------------------------------------------------------------------------------------------- room along a line
+def pack(rooms: list, free: list, gap: float) -> tuple:
+    """A place (its front end) for each room in the free stretches [(from, to)] front to back, the first that is long enough, in the order
+    given; when that does not work, the longest first. -> (places or None, which one found none, the longest stretch it could have had)."""
+    def run(order):
+        left, out = [[a, b] for a, b in free], {}
+        for k in order:
+            hit = next((s for s in left if s[0] - s[1] >= rooms[k] - 1e-6), None)
+            if hit is None:
+                return None, k, max([0.0] + [s[0] - s[1] for s in left])
+            out[k] = hit[0]
+            hit[0] -= rooms[k] + gap
+        return [out[k] for k in range(len(rooms))], -1, 0.0
+    got = run(range(len(rooms)))
+    if got[0] is None:
+        again = run(sorted(range(len(rooms)), key=lambda k: -rooms[k]))
+        return again if again[0] is not None else got
+    return got
+
+
+# --------------------------------------------------------------------------------------------- what fits, and what gives way
+@dataclass
+class Clash:
+    text: str                           # one sentence, as the user reads it
+    fields: tuple                       # the choices it is about: these may give way
+    entry: Optional[tuple] = None       # (field, number in its list) of a thing that found no place
+
+
+def small(text: str) -> str:
+    """As it stands within a sentence: "AdBlue tank" and "LED lamps" keep their capitals."""
+    word = text.partition(" ")[0]
+    return text if word[1:] != word[1:].lower() or text[:1].isdigit() else text[:1].lower() + text[1:]
+
+
+def strange(f, v) -> str:
+    """What of a value its field does not know, as the user reads it."""
+    if f.sort == "several" and isinstance(v, (list, tuple)):
+        v = ", ".join((o.label + " with a choice of its own" if (o := f.option(e[0])) else e[0]) if (e := entry(x)) else str(x) for x in v if not f.takes([x])) or f"{len(v)} things"
+    return str(v)[:60]
+
+
+def shown(f, v) -> str:
+    """A value in words: "2.9 m", "steel box", "fuel tank and tool box"."""
+    if f.sort == "number":
+        return f"{v:g} {f.unit}".strip()
+    names = {o.id: small(o.label) for o in f.options}
+    if f.sort == "several":
+        return " and ".join(names.get((entry(e) or ("",))[0], "?") for e in v) or "nothing"
+    return names.get(v, str(v))
+
+
+class Frame:
+    """The answers for vehicles put together from modules. A kind of vehicle says ``fields(sp)``, ``work_out(sp)`` (an object with ``clashes``,
+    ``value(name)``, ``pieces()``, ``axle_list()``, ``size()``, ``coupling()``), ``title(sp)`` and the four lists below."""
+    shelf: Shelf = None
+    limits: tuple = ({}, {})            # triangles per ``Piece.kind``: {kind: (close, near, light)}, {kind: far}
+    order: tuple = ()                   # the choices in the order in which they give way; what is not named goes first
+    size_fields: tuple = ()             # what may give way when the vehicle is larger than the law allows
+    lead: tuple = ()                    # what is chosen first at random, the rest round it
+    keep_long: tuple = ()               # what stays as long as it can when everything else goes back to the usual
+    tells: tuple = ()                   # what is always said when it changes with something else
+    prefixes: tuple = ()                # ("body", "crane"): their own choices come and go with them ("body_length")
+
+    def __init__(self):
+        self._kept = {}
+
+    # ---- to be said by the kind of vehicle
+    def fields(self, sp) -> tuple:
+        raise NotImplementedError
+
+    def work_out(self, sp):
+        raise NotImplementedError
+
+    def title(self, sp) -> str:
+        raise NotImplementedError
+
+    def unlike(self, sp, name, a, b) -> float:
+        """How different two options are: the nearest one is tried first."""
+        return 0.0
+
+    # ---- what follows from it
+    def forget(self):
+        self._kept.clear()
+
+    def layout(self, sp):
+        """The vehicle worked out; the last ones are kept."""
+        key = json.dumps({k: v for k, v in sp.items() if k not in ("paint", "dirt", "state", "seed", "plate", "made", "fmt")}, sort_keys=True, default=str)
+        got = self._kept.get(key)
+        if got is None:
+            if len(self._kept) > 500:
+                self._kept.clear()
+            got = self._kept[key] = self.work_out(copy.deepcopy(sp))
+        return got
+
+    def field(self, sp, name):
+        return next((f for f in self.fields(sp) if f.id == name), None)
+
+    def value(self, sp, name):
+        return copy.deepcopy(self.layout(sp).value(name))             # (the layout is kept for every vehicle that is the same)
+
+    def faults(self, sp) -> list:
+        """Every clash, and where it is larger than the law allows."""
+        return [*self.layout(sp).clashes, *(Clash(t, ("trailer", *self.size_fields)) for t in SP.legal(sp))]
+
+    def problems(self, sp) -> list:
+        return [c.text for c in self.layout(sp).clashes]
+
+    def read(self, sp) -> dict:
+        """Every choice has a value: what a text does not say is as on a new one."""
+        out = dict(sp)
+        for f in self.fields(out):
+            if out.get(f.id) is None:
+                out[f.id] = first(f)
+        return out
+
+    def version(self, sp):
+        """1, or which modules are newer than their first shape: "body/box.2 cab/long_round.3"."""
+        got = sorted({f"{p.module.role}/{p.module.id}.{p.module.version}" for p in self.layout(sp).pieces() if p.module.version > 1})
+        return " ".join(got) or 1
+
+    def why_not(self, sp, name, option) -> str:
+        """The first thing in the way of this choice beside the others as they are; "" = nothing. In a ``Several``: of one more."""
+        if name == "design":
+            return next((c.text for c in self.faults(self.with_design(sp, option, ()))), "")
+        f = self.field(sp, name)
+        if f is None:
+            return "This vehicle does not have that choice"
+        if f.sort == "several" and entry(option) is not None:
+            option = [*self.layout(sp).listed(name), option]
+        if not f.takes(option):
+            return f"{f.label}: {f.range()}" if f.sort == "number" else f"{f.label}: at most {f.most}" if f.sort == "several" and isinstance(option, list) and len(option) > f.most \
+                else "This vehicle does not have that choice"
+        old = {c.text for c in self.faults(sp)}
+        return next((c.text for c in self.faults(self.settle({**sp, name: option}, sp)) if c.text not in old), "")
+
+    def with_design(self, sp, design_id, chosen) -> dict:
+        """The vehicle with another design: what was not chosen by hand is as that one usually has it."""
+        out = {n: v for n, v in sp.items() if n in SP._COMMON}
+        out["design"] = design_id
+        was = {f.id: f for f in self.fields(sp)} if SP._framed(sp) is self else {}
+        for _round in range(2):                                       # (a second time: a body brings choices of its own)
+            for f in self.fields(out):
+                v = sp.get(f.id)
+                mine = f.id in chosen or f.id in was and v != first(was[f.id])
+                out[f.id] = v if mine and f.takes(v) else first(f)
+        there = {f.id for f in self.fields(out)}
+        return {n: v for n, v in out.items() if n in SP._COMMON or n in there}
+
+    def settle(self, sp, before) -> dict:
+        """The choices that came or went with a body or a crane: a new one gets its first value, one that is not there any more goes, one that
+        both have stays."""
+        now = self.fields(sp)
+        names = {f.id for f in now}
+        gone = {f.id for f in self.fields(before)} - names if SP._framed(before) is self else set()
+        out = {k: v for k, v in sp.items() if k not in gone}
+        moved = [p for p in self.prefixes if sp.get(p) != before.get(p)]
+        for f in now:
+            v = out.get(f.id)
+            if v is None or f.id.partition("_")[0] in moved and not f.takes(v) and v == before.get(f.id):
+                out[f.id] = first(f)
+        return out
+
+    def change(self, sp, choices) -> tuple:
+        """(the vehicle with these choices, what gave way in sentences). What was chosen now stays."""
+        k = SP.get(sp["kind"])
+        other = choices.get("design", sp.get("design")) != sp.get("design")
+        if other:
+            t = {**self.with_design({**sp, **choices, "design": sp.get("design")}, choices["design"], choices)}
+        else:
+            t = {**sp, **choices}
+        t = self.settle(t, sp)
+        lost = self._lost(sp, t, choices, other) if SP._framed(sp) is self else []
+        for n, v in choices.items():
+            f = self.field(t, n)
+            if f is None and n not in SP._FREE:
+                raise ValueError(f"{k.title} has no choice '{n}'")
+            if f is not None and not f.takes(v):
+                raise ValueError(f"{f.label}: {f.range()}" if f.sort == "number" else f"{k.title}: {f.label}: '{strange(f, v)}' is not known")
+            if f is not None and v is not None:
+                t[n] = v
+        if not set(choices) - {"paint", "dirt", "state", "seed", "plate", "made"}:
+            return t, lost
+        fresh = {}
+        for n in choices:                                             # in a list: what is new in it stays, the rest may go
+            f = self.field(t, n)
+            if f is not None and f.sort == "several" and choices[n] is not None:
+                was = [json.dumps(entry(w)) for w in (self.layout(sp).listed(n) if SP._framed(sp) is self and self.field(sp, n) else ())]
+                now = [json.dumps(entry(e)) for e in choices[n]]
+                fresh[n] = [e for e in now if e not in was] or now
+        got, said = self.give_way(t, set(choices), fresh)
+        said = [*lost, *said]
+        return got, [*said, *self._unsaid(sp, got, choices, said, other)]
+
+    def _unsaid(self, sp, got, choices, said, other) -> list:
+        """What went or came with something else and no sentence names yet: every choice made by hand, and a permit."""
+        if SP._framed(sp) is not self:
+            return []
+        out, now = [], {f.id: f for f in self.fields(got)}
+        for f in self.fields(sp):
+            a, b, g = sp.get(f.id), got.get(f.id), now.get(f.id)
+            if f.id in choices or a == b or a is None or not f.takes(a) or any(q.startswith((f.label + ":", f.label + " follows")) for q in said):
+                continue
+            mine = a != first(f)
+            if f.sort == "one" and g is not None and b is not None and (mine and not other or f.id in self.tells):
+                u, w = shown(f, a), shown(g, b)
+                if u != w:
+                    out.append(f"{f.label}: {w} instead of {u}")
+            elif mine and not other and f.sort == "one" and g is None and not (f.id.partition("_")[0] in self.prefixes and f.id not in self.prefixes):
+                out.append(f"{f.label}: this one has no such choice")
+            elif mine and not other and f.sort == "number":
+                out.append(f"{f.label} follows the rest again" if g is not None else f"{f.label}: {shown(f, a)} is not there any more")
+            elif mine and not other and f.sort == "several" and not any(q.partition(" went")[0] in [o.label for o in f.options] for q in said if " went" in q):
+                out.append(f"{f.label}: what it usually has instead of {shown(f, a)}")
+        return out
+
+    def _lost(self, sp, t, choices, other) -> list:
+        """What was chosen by hand and is not there any more with this body, crane or design: a sentence each."""
+        out = []
+        for f in self.fields(sp):
+            v = sp.get(f.id)
+            if f.id in choices or v is None or v == first(f) or not f.takes(v) or t.get(f.id) == v:
+                continue
+            part = f.id.partition("_")[0]
+            old = self.field(sp, part) if part in self.prefixes and f.id != part else None
+            went = f"went with the {shown(old, sp[part])}" if old is not None and self.field(t, f.id) is None else \
+                f"does not go with the {shown(old, t[part])}" if old is not None and t.get(part) != sp.get(part) else "does not go with this one" if other else "is not kept"
+            out.append(f"{f.label}: {shown(f, v)} {went}")
+        return out
+
+    def drawn(self, sp, split: bool = False):
+        """The layout its shapes are drawn from: in parts (``split``) everything that ``Kind.pose`` moves is at rest."""
+        return self.layout(sp)
+
+    def stays(self, keep) -> tuple:
+        """Choices that never give way to these: who picks a tyre does not get another vehicle."""
+        return ()
+
+    def _order(self, sp) -> list:
+        own = [f.id for f in self.fields(sp) if f.id not in self.order]
+        return ["trailer", *own, *self.order]
+
+    def _ways(self, sp, name, why, keep, fresh) -> list:
+        """What this choice could be instead: [(value, sentence)]."""
+        f = self.field(sp, name)
+        if name == "trailer":
+            return [(None, f"The trailer went: {small(why)}")] if sp.get("trailer") is not None and name not in keep else []
+        if f is None:
+            return []
+        v, out = sp.get(name), []
+        if v is not None and not f.takes(v):                          # (a word of a newer app, or a broken text)
+            return [([e for e in v if f.takes([e])][:f.most] if f.sort == "several" and isinstance(v, (list, tuple)) else first(f), why)]
+        if f.sort == "several":
+            now = [entry(e) for e in v or ()]
+            free = [k for k in range(len(now) - 1, -1, -1) if json.dumps(now[k]) not in fresh.get(name, () if name not in keep else [json.dumps(e) for e in now])]
+            for k in free:
+                i, own = now[k]
+                m = self.shelf.get("thing", i)
+                grow = getattr(m, "grow", "")
+                if grow and own.get(grow) is not None:
+                    less = {n: x for n, x in own.items() if n != grow}
+                    unit = next(g.unit for g in m.fields if g.id == grow)
+                    out.append(([*v[:k], [i, less] if less else i, *v[k + 1:]], f"{m.label}: not {own[grow]:g} {unit} any more: {small(why)}"))
+            for k in free:
+                m = self.shelf.get("thing", now[k][0])
+                out.append(([*v[:k], *v[k + 1:]], f"{m.label if m else now[k][0]} went: {small(why)}"))
+            return out
+        if name in keep:
+            return []
+        if f.sort == "number":
+            return [(None, f"{f.label} follows the rest again: {small(why)}")] if v is not None else []
+        ids, label = f.ids(), {o.id: o.label for o in f.options}
+        at = ids.index(v) if v in ids else 0
+        for i in sorted((i for i in ids if i != v), key=lambda i: (self.unlike(sp, name, v, i), abs(ids.index(i) - at))):
+            out.append((i, f"{f.label}: {small(label[i])} instead of {small(label.get(v, str(v)))}: {small(why)}"))
+        return out
+
+    def _with(self, sp, name, v) -> dict:
+        if name == "trailer":
+            return {k: x for k, x in sp.items() if k != "trailer"}
+        return self.settle({**sp, name: v}, sp)
+
+    def give_way(self, sp, keep, fresh=None) -> tuple:
+        """The other choices give way until nothing is in the way of ``keep``: one at a time, the least important first; when that is not
+        enough, everything else is as this design usually has it."""
+        said, fresh, start = [], fresh or {}, sp
+        chosen = set(keep)
+        keep = {*keep, *(n for n in self.stays(keep) if sp.get(n) is not None)}
+        while len(said) < 40:
+            bad = self.faults(sp)
+            if not bad:
+                return sp, said
+            step = self._step(sp, bad, keep, fresh)
+            if step is None:
+                break
+            sp = step[0]
+            said.append(step[1])
+        left = [*self.faults(sp), *self.faults(start)]                # what is said is about what was chosen, not about a way that was tried
+        why = next((c for c in left if chosen & set(c.fields)), left[0]).text
+        for first_ones in ((), self.keep_long):
+            t = start
+            for n in self._order(start):
+                f = self.field(t, n)
+                if n == "trailer" and n not in keep:
+                    t = self._with(t, n, None)
+                elif f is not None and n not in keep and t.get(n) != first(f) and n not in first_ones:
+                    u = self._with(t, n, first(f))
+                    t = u if all(u.get(q) == t.get(q) for q in keep) else t
+            more = []
+            while len(more) < 12:
+                bad = self.faults(t)
+                if not bad:
+                    return t, [f"The other choices are as this vehicle usually has them: {small(why)}", *more]
+                step = self._step(t, bad, keep, fresh)
+                if step is None:
+                    break
+                t = step[0]
+                more.append(step[1])
+        raise ValueError(why)
+
+    def _step(self, sp, bad, keep, fresh):
+        """One choice that gives way and leaves fewer clashes than there were."""
+        for c in bad[:3]:
+            for n in self._order(sp):
+                if n not in c.fields:
+                    continue
+                for v, text in self._ways(sp, n, c.text, keep, fresh):
+                    t = self._with(sp, n, v)
+                    if any(t.get(q) != sp.get(q) for q in keep):       # (another body, and the length just chosen would be gone)
+                        continue
+                    left = self.faults(t)
+                    if len(left) < len(bad) and all(x.text != c.text for x in left):
+                        return t, text
+        return None
+
+    def random(self, sp, seed: int, held) -> dict:
+        """The vehicle of this number: each choice drawn among those that fit, ``lead`` first; what is held stays."""
+        t = self.read(sp)
+        keep = set()
+        names = [*self.lead, *(f.id for f in self.fields(t) if f.id not in self.lead)]
+        for i in names:
+            f = self.field(t, i)
+            if f is None:
+                continue
+            h = held(i)
+            if f.sort == "one":
+                ok = [(o.id, o.weight or (1e-6 if h else 0)) for o in f.options if (h is None or o.id in h) and (h is not None or not self.why_not(t, i, o.id))]
+                if not ok and h is not None:
+                    raise ValueError("No vehicle fits what is held")
+                t = self._with(t, i, SP.pick(seed, i, ok) or t[i])
+            elif h is not None:
+                t = {**t, i: list(h) if f.sort == "several" else h[0]}
+                if not f.takes(t[i]):
+                    raise ValueError("No vehicle fits what is held")
+            if h is not None:
+                keep.add(i)
+        return self.give_way(t, keep)[0]
