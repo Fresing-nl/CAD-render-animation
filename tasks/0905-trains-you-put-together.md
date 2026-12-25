@@ -43,10 +43,33 @@ Per kind two or three real ones of different size and age, each number opened (l
 
 # 0905a – The frame
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (p's part 1 is on `main`) · **Starts from:** `main`, with 0883a's frame merged in when it is not on `main` (`claude/gracious-mccarthy-qlbccp`)
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec) · **Starts from:** `main`, with 0883a's frame merged in when it is not on `main` (`claude/gracious-mccarthy-qlbccp`)
 **Area:** new `core/vehicles/trains/`, `train_frame.py`, `train_space.py`; **`tasks/0905/TRAIN-API.md` early on `main`**
 
 The way of 0883a and `TRUCK-API.md`: one short text of choices, modules found by name, levels, facts, refusals in words. **A vehicle** = body + bogies or single axles + couplings + things (pantograph, tanks, lamps, load). **A train** = vehicles in an order, each turned either way; articulated ones share a bogie. What fits: coupling heights, gauge of the track, length of a platform, bend too tight, load over the axle load. Loads: containers, trailers (0884), vehicles (0895's slots), the user's own model on a flat or well wagon. Plain shapes of the right size for all families, so e can start.
+
+## Report 0905a (26 Dec 2026)
+
+**What there is.** Any rail vehicle is one short text of choices, and any train a row of such vehicles. There are 83 real sorts at their real length and weight (locomotives, goods wagons, coaches and trainsets, metro, tram, field railway, some American) and 14 ready rows: intercity, double deck, high speed, regional, metro, tram, container wagons in two halves, a twenty-axle heavy wagon, a steam engine with its tender. Everything has a plain shape of the right size. The note for the other tasks: `TRAIN-API.md` (on `main` since 26 Dec).
+
+- **What fits is said in a sentence:** couplings, heights, track gauge, tightest bend, buffers that can lock, axle load, platform length and step, room beside and above the track, a climb too steep for the pull, no wire.
+- **Weights go to every axle**, also through shared bogies, beams and bodies that hang between two others.
+- **Loads:** containers, timber, pipes, plates, coils, machines; other vehicles, trailers with their king pin on the stand, and a model of the user's own.
+- **Nothing to see in the app yet:** no button offers rail vehicles, and a street or yard never draws one by chance.
+
+**Tested.** 265 tests of its own; the vehicle, truck and trailer tests pass. The lengths and weights of 15 whole trains lie within 1 m and 13 % of the real ones in `REF-trains.md`; room in a bend of 150 m within 9 mm of its table. A train of 50 vehicles is worked out within 0.3 s (the test's limit). A second equal wagon makes no new shape in Blender. Pictures of the plain shapes were looked at, none kept.
+
+**An independent tester** (subagent, had not written the code) found 13 faults, among them an error message in place of a sentence, loads standing in one another, and a trailer beside its stand. All are mended with a test each, except the last point below. It also worked out the weights of 700 random vehicles itself: right but for one case, now refused.
+
+**GitHub.** One `[full run]` (51863565986): every test job green but two, which GitHub stopped at their 15 minutes; one hung while fetching the repository, before any test. Both green when run once more. The first push's lane run was cancelled by the full run.
+
+**Model and effort:** Opus · High, right for it.
+
+**Left open**
+- On very low wagons tail boards and lamps stand up to 0.6 m above the wagon and are not counted in its height.
+- Two lists of a ready row put together with `+` count as one unit; the note says to use `join` or `add`.
+- The American well wagon for two containers high is still a flat one (0905b, c). Doors, couplings that open and the pantograph on its wire: 0905f.
+- Shared files touched: one line each in `spec.py`, `assembly.py`, `blender/vehicles.py`, some in `vehicles/__init__.py`. Notes on the modules: `tasks/layout/0905a.md`.
 
 # 0905b – The look, proven on two
 
