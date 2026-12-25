@@ -881,8 +881,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
 | 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | **running** (25 Dec, worker; branch `claude/upbeat-einstein-39vytd`, built on 0852n's finished branch) | tasks/0844-sea-on-the-web-page.md |
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b | tasks/0844-sea-on-the-web-page.md |
-| 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | running (24 Dec, branch `claude/funny-babbage-tgwvwd`) | tasks/0846-the-drive-tool.md |
-| 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
+| 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | open – can start (0846e is built): first the small test program for his PC, then the wheel; part 2 waits for his answer | tasks/0846-the-drive-tool.md |
 | 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | built, full run green; **waits for the owner's OK** on the clip `tasks/0847/road_clip.mp4` (25 Dec) – `claude/loving-turing-21cwm4` | tasks/0847-vehicles-on-their-wheels.md |
 | 0847e | **Tyres that squash; motion blur with one tick** (V9, 0300 E) | worker | Opus · Medium | open – after 0847g (same box, `ui_drive.py`) | tasks/0847-vehicles-on-their-wheels.md |
 | 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | open – can start when 0847b is on `main` (0846b, 0847c done) | tasks/0847-vehicles-on-their-wheels.md |
@@ -968,6 +967,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0846e | **Drive with a game controller** (Xbox type) – trigger goes, stick steers, beside the arrow keys; pulled out while driving the drive goes on with the keys; two controllers: the one that is touched; new tab Settings > Controllers with bars that move live and a pick list for what does what; an independent reader's six faults put right. **Tested with made-up controllers only: the owner's try on his PC is open** (eight steps in the report); tasks/0846-the-drive-tool.md | train |
 | 0877a | **Shorter test pieces**: the longest files cut into pieces of about 5 minutes; three were 312–346 s on one run | no version |
 | 0852f | **A film to send: small stops at the start** – the Learning hub's time left counts down from what is made (first guess 12 min, measured 743 s); the workspace question fits the search window; a lesson says "Not yet:" once and its mark leaves a + a +; "Import your first STEP…" not repeated; tasks/0852-a-film-to-send.md | 0.2.672 |
 | 0834h | **A photo ground keeps the whole material** – typed values and colours, curves, ramps, switched-off nodes and node groups come along; what cannot is named under the swatch; a ground picked earlier changes only when picked again; tasks/0834-places-keep-together.md | 0.2.672 |

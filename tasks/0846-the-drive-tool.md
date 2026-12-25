@@ -284,12 +284,63 @@ own fault – this change cures it once it is on `main`.
 
 # 0846e – Game controller (V8)
 
-**Who:** worker · **Model:** Opus · effort High (Windows-only code) · **Status:** open – can start · **Area:** new `core/gamepad.py`, one page section in Fresing Settings, PC check
+**Who:** worker · **Model:** Opus · effort High (Windows-only code) · **Status:** built, the owner's try open · **Area:** new `core/gamepad.py`, one page section in Fresing Settings, PC check
 
 1. Xbox-type controllers through XInput, read in the drive's timer. Pulled out while driving: axes to 0, the keyboard goes on. Two controllers: the one that is touched.
 2. **Built as one device among others** (DRIVE-API 18): the settings page lists devices, shows their axes moving live, and which axis does what. Nothing in it says "Xbox" where a wheel could stand.
 3. A made-up controller for the tests here. PC-check line: "controller found: … / none – skipped", never red without one.
 4. Read by a subagent that did not write it. The owner tries it on his PC before it counts as done; the steps are in the report.
+
+## Report 0846e (24 Dec 2026)
+
+**Built, not yet tried with a real controller.** By the brief it counts as done after the owner's try (steps below).
+
+**What it does.** 4 Motion > Drive along a path > **Drive it yourself…** also listens to a game controller Windows treats as an Xbox
+one: right trigger go, left trigger brake and back, left stick steer, right stick sideways, bumpers turn on the spot, A stop, B slow. Its
+row stands above the keys and lights up. Nothing to install, nothing goes over the network.
+- **Pulled out while driving:** everything to 0, the view says "Controller 1 is gone: the arrow keys go on" for 4 s, the drive is kept.
+- **Two controllers:** the one touched last drives.
+- **Another program in front:** the controller does nothing here; afterwards everything must be let go once.
+- **Fresing > Settings… > Controllers** (new tab): every controller, a bar per row that moves live, a pick list per row (what does
+  what), Reset, the dead zone of the sticks. Kept on the PC in `fresing_devices.json`, never in a project.
+- The word "Xbox" is on no page; a device is a name, a kind and parts. 0846f's wheel is one more source (`tasks/layout/0846e.md`).
+
+**Tested on the Linux web machine, with made-up controllers and a made-up Windows library:** `tests/test_drive_devices.py` (85),
+`tests/test_drive_live_device.py` (12), the real app `tools/ui_test_drive_live.py` (37 checks, 10 of them new), the tour stop, the PC-check
+line. On GitHub's Windows machine (no
+controller there) Windows' own library loaded and answered: "controller: none – skipped (asked xinput1_4.dll)"; the made-up one drove 3.4 m.
+
+**Not tested:** a real controller, how it feels, a wireless one, two real ones, Steam running beside it.
+
+**Independent reader** (a subagent that did not write it; 20,000 random sequences of its own; it compared the calls to Windows with
+Microsoft's description). It found six faults, all put right: a stick resting a little off its middle started a drive and crept (serious;
+now each part counts from where it rests); a trigger held while coming back from another program drove at once; one worn part made the
+whole controller dead; everything set to "Nothing" broke the key help; a damaged settings file could stop the page; the page drew the
+whole window again at each look. Not taken over: a settings file of a newer version is read as far as it goes.
+
+**For the owner's PC, after the update**
+1. Plug the controller in (or switch it on). Start Fresing Render.
+2. Top bar: **Fresing > Settings…**, tab **Controllers**. You should see "Controller 1" and ten rows. Move the sticks, pull the triggers:
+   the green bar of the right row moves. Let go: all bars go back to empty.
+3. Close the settings. **Help > Test the app – OK / Problem…** (made first when it is new: a few minutes), stop **"Drive with a
+   game controller"**, press **Go**.
+4. Side panel: **4 Motion > Drive along a path > Drive it yourself…**. Do nothing for 3 s: the trolley must stand still, the time must not run.
+5. Pull the right trigger: it drives, the view follows. Left stick steers, left trigger brakes and then goes back, **A** stops, **B** is slow.
+6. While it drives, **pull the cable out** (wireless: switch it off). A line says the controller is gone; the arrow keys go on driving.
+   Plug it in again: after letting go once it drives again. **Enter** keeps the drive.
+7. Only with two controllers: plug both in and use them in turn: the one you touch drives.
+8. PC check: the line "Drive with a controller …" says "controller found: Controller 1".
+
+Please send back: what did not go as written, the text of that PC-check line, the make of the controller. If nothing is listed in step 2: is Steam
+running, and does Windows list it (Start > type "game controllers" > **Set up USB game controllers**)?
+
+**Left open.** No controller button yet for 5 s back, keep, the view or a lead motion (keys only). A controller Windows does not treat as an
+Xbox one is not seen; the steering wheel is 0846f, which starts with a small test program for the owner's PC.
+
+**Model:** Opus · High – right (Windows-only code, and the reader's faults were in the rest-position rules). **Runs:** 2 full runs. The first (51685381733) was red for two lists this
+change had to raise: the settings tabs in `tests/test_settings_blender.py` and the number of buttons that work in the Client view (three
+more; they change the user's own controller file, never the model). The second (51690062325), with only those two test files
+changed, is green. **For the train:** `tests/data/tour_dump_0585d3.json` conflicts with `main`; it is one of the lists the train writes again.
 
 ---
 
