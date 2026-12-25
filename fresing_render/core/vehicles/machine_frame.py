@@ -183,6 +183,7 @@ class Tool(Module):
     ahead: Callable = lambda v: 0.0     # metres it pushes the load forward
     least: Callable = lambda v: 0.0     # tonnes that must be left to carry for it to make sense
     digs: bool = False                  # it may go below the ground
+    carried: str = ""                   # "level" = as it drives it is held level, "ground" = level and down on the ground (a broom); "" = as the arm rests
     moves: tuple = ()
     rig: Optional[Callable] = None      # rig(v, base, at) -> Rig of its own moving parts, standing on ``base`` at the point ``at``; its ``make`` is then not used
     role = "tool"

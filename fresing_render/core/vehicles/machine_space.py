@@ -22,6 +22,8 @@ from .spec import Size, entry
 LOAD = .50                              # metres from the forks' heel to the middle of the load (VDI 2198)
 SPARE = .02                             # metres that stay free under a door
 LOOSE = ("things", "doors", "stand")     # choices that change no cylinder's or hose's length
+GIVES = ("load", "sleeves", "long", "wide", "kind")      # a tool's own choices that weigh or reach
+HEIGHTS = ("lift", "raise", "stick", "curl", "tip")      # numbers that bring the tool up
 BESIDE = .05                            # metres between two small things
 SIDES = {1: "left", -1: "right"}
 
@@ -175,7 +177,7 @@ class Layout:
             left = whole * (self.plan.face + LOAD) / (out + LOAD) - tool.tonnes(tv) - (cp.tonnes(self.v("coupler")) if cp else 0.0)
             want = tool.least(tv)
             if left < want - 1e-6:
-                self.clash(f"With {small(tool.label)} in front{' and ' + small(w.label) if w and w.holds != 1 else ''} it can carry {max(left, 0):.1f} t, and needs at least {want:.1f}: it would tip forward", "tool", "weight", "coupler", "size")
+                self.clash(f"With {small(tool.label)} in front{' and ' + small(w.label) if w and w.holds != 1 else ''} it can carry {max(left, 0):.1f} t, and needs at least {want:.1f}: it would tip forward", *(f"tool_{q.id}" for q in tool.fields if q.id in GIVES), "tool", "weight", "coupler", "size")
 
     # ------------------------------------------------------------------ the moving parts
     def put_together(self) -> None:
@@ -344,8 +346,56 @@ class Layout:
                 v = min(q.hi, max(q.lo, v))
             self.pose[q.id] = v
             self.auto["to_" + q.id] = round(v, 3)
+        self.lifted(way)
         self.state = self.rig.solve(self.pose)
         self.touches()
+
+    def lifted(self, way: str) -> None:
+        """Nobody said how high: what hangs below its tool, or reaches into the machine, is carried just clear of both."""
+        tool = self.has.get("tool")
+        free = [q for q in self.rig.moves if q.id in HEIGHTS]
+        if way != "drive" or tool is None or self.tool_at is None or not free or any(self.num("to_" + q.id) is not None for q in free):
+            return
+
+        def bad(pose, least=-.03):
+            self.state = self.rig.solve(pose)
+            C = self.corners()
+            return bool(len(C)) and (not tool.digs and C[:, 2].min() < least or self.within(C))
+        if tool.carried and "tip" in {q.id for q in free}:             # an arm that tips: level, not tipped back as with a bucket
+            self.even(tool.carried == "ground", next(q for q in free if q.id == "tip"), next((q for q in free if q.id == "raise"), None))
+        if not bad(self.pose):
+            return
+        up = [q for q in free if q.id in ("lift", "raise")]
+        turns = [q for q in free if q.id in ("stick", "curl")]
+        for t in [None, *((q, x) for q in turns[::-1] for x in np.linspace(q.rest, q.hi if q.rest < (q.lo + q.hi) / 2 else q.lo, 7)[1:])]:
+            for q in up:
+                n = max(1, min(60, math.ceil((q.hi - q.rest) / q.step)))
+                for x in np.linspace(q.rest, q.hi, n + 1):
+                    pose = {**self.pose, q.id: q.on_step(float(x)), **({t[0].id: t[0].on_step(float(t[1]))} if t else {})}
+                    if not bad(pose, .10):
+                        self.pose = pose
+                        self.auto.update({"to_" + i: round(v, 3) for i, v in pose.items()})
+                        return
+
+    def even(self, down: bool, tip, up) -> None:
+        """The head held level – and, ``down``, on the ground – by tipping and raising."""
+        node, at = self.tool_at
+
+        def slope(pose):
+            m = self.rig.solve(pose)
+            return math.degrees(math.asin(max(-1.0, min(1.0, float((m.at(node, np.add(at, (1.0, 0, 0))) - m.at(node, at))[2]))))), float(m.at(node, at)[2])
+        pose, xs = dict(self.pose), np.linspace(up.lo, up.hi, 41) if down and up else [None]
+        best = None
+        for x in xs:
+            p = {**pose, **({up.id: float(x)} if x is not None else {})}
+            for _k in range(6):                                       # (the linkage is not quite one to one)
+                p[tip.id] = min(tip.hi, max(tip.lo, p[tip.id] - slope(p)[0]))
+            a, z = slope(p)
+            off = abs(a) + (abs(z) * 100 if down else 0)
+            if best is None or off < best[0]:
+                best = off, p
+        self.pose = best[1]
+        self.auto.update({"to_" + q.id: round(best[1][q.id], 3) for q in (tip, *([up] if up else []))})
 
     def corners(self) -> np.ndarray:
         """The tool's box now: its eight corners in the world."""
@@ -369,9 +419,13 @@ class Layout:
             return
         if not tool.digs and C[:, 2].min() < -.03:
             self.clash(f"{tool.label} would be {m2(-C[:, 2].min())} in the ground", *moves, "stand")
-        P = (C[:, None] * np.linspace(0, 1, 5)[None, :, None] + C[None, :, :].mean(1)[:, None] * (1 - np.linspace(0, 1, 5))[None, :, None]).reshape(-1, 3)
-        if self.inside(P):
+        if self.within(C):
             self.clash(f"{tool.label} would hit the machine itself", *moves, "stand", "tool")
+
+    def within(self, C) -> bool:
+        """Does the tool's box reach into the machine?"""
+        t = np.linspace(0, 1, 5)[None, :, None]
+        return self.inside((C[:, None] * t + C[None, :, :].mean(1)[:, None] * (1 - t)).reshape(-1, 3))
 
     def inside(self, P, upper=True) -> bool:
         """Is one of these points in one of the machine's ``solids``? ``upper`` = in those that turn with the arm too."""

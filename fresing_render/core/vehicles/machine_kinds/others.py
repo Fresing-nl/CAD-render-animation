@@ -69,13 +69,13 @@ def scissor(g) -> Plan:
 
 MODULES = (
     Machine("digger", "Digger on tracks", None, kind=("digger", "Digger"), sizes=DIGGERS, plan=digger, gives=("turns",), steers=("skid",),
-            has={"body": ("house",), "weight": ("block",), "drive": ("diesel", "electric"), "run": ("tracks",), "place": ("cabin", "canopy"), "arm": ("digger",), "tool": ("digging", "")},
+            has={"body": ("house",), "weight": ("block",), "drive": ("diesel", "electric"), "run": ("tracks",), "place": ("cabin", "canopy"), "arm": ("digger",), "coupler": ("", "hitch"), "tool": ("digging", "ditch", "sorting", "hammer", "auger", "compactor", "shears", "magnet", "grab_sort", "grab_timber", "grab_clam", "grab_peel", "")},
             usual={"size": "22", "things": ("work_front", "mirror_l")}, colour="RAL 1003", about="Digs with a bucket on a boom and a stick; everything above the tracks turns.", starts={"digger_22t": ("Digger, 22 t", {})}),
     Machine("rope_crawler", "Crawler with a boom on ropes", None, kind=("rope_crawler", "Crawler with a boom on ropes"), sizes=(Klass("50", "50 t", 50.0, {**d(4.40, 3.35, 3.40, -5.35, .56, .70, 18.0, 1.40, 2.05), "k": 1.0}),), plan=lambda g: digger(_like(g)), gives=("turns",), steers=("skid",),
             has={"body": ("house",), "weight": ("block",), "drive": ("diesel",), "run": ("tracks",), "place": ("cabin",), "arm": ("lattice",)}, usual={"things": ("work_front",)}, colour="RAL 1007", about="A boom of lattice on ropes, for a grab or a hook.",
             starts={"rope_50t": ("Crawler on ropes, 50 t", {})}),
     Machine("wheel_loader", "Wheel loader", None, kind=("wheel_loader", "Wheel loader"), sizes=LOADERS, plan=loader, steers=("bent",), tyres=("air", "foam"),
-            has={"body": ("loader",), "drive": ("diesel", "electric"), "run": ("four",), "place": ("cabin", "canopy"), "arm": ("loader",), "coupler": ("", "quick"), "tool": ("bucket", "forks")},
+            has={"body": ("loader",), "drive": ("diesel", "electric"), "run": ("four",), "place": ("cabin", "canopy"), "arm": ("loader",), "coupler": ("", "quick"), "tool": ("bucket", "forks", "forks_move", "forks_turn", "clamp_bale", "coil_ram", "bale_spikes", "pipe_grab", "jib", "hook", "container_frame", "broom", "plough")},
             usual={"size": "12", "things": ("beacon", "work_front", "work_rear")}, colour="RAL 1004", about="Scoops and carries; it bends in the middle to steer.", starts={"loader_12t": ("Wheel loader, 12 t", {})}),
     Machine("scissor", "Scissor lift", None, kind=("scissor", "Scissor lift"), sizes=SCISSORS, plan=scissor, steers=("front",), tyres=("solid", "foam"),
             has={"body": ("scissor",), "drive": ("electric", "diesel"), "run": ("four",), "arm": ("scissor",)}, usual={"size": "6", "things": ()}, colour="RAL 2004", about="A platform that goes straight up.", starts={"scissor_6m": ("Scissor lift, 5.6 m", {})}))

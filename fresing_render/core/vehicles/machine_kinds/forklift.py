@@ -44,7 +44,7 @@ def with_class(g):
 
 MODULE = Machine(
     "forklift", "Forklift", None, kind=("forklift", "Forklift"), sizes=SIZES, plan=with_class, steers=("rear",),
-    has={"body": ("forklift",), "weight": ("cast", "round", "short", "plates"), "drive": ("diesel", "gas", "electric"), "run": ("four", "three", "twin"), "place": ("guard", "half", "cab", "stand"), "arm": ("mast",), "tool": ("forks",)},
+    has={"body": ("forklift",), "weight": ("cast", "round", "short", "plates"), "drive": ("diesel", "gas", "electric"), "run": ("four", "three", "twin"), "place": ("guard", "half", "cab", "stand"), "arm": ("mast",), "tool": ("forks", "forks_move", "forks_turn", "clamp_bale", "clamp_roll", "clamp_drum", "coil_ram", "bale_spikes", "pipe_grab", "jib", "hook", "basket", "container_frame", "broom", "plough")},
     usual={"size": "3_5", "things": ("beacon", "work_front", "work_rear")}, colour="RAL 3003", about="Lifts pallets on a mast in front of the wheels, its weight behind them.", often=3.0,
     starts={"electric_2t": ("Electric, 2 t, three wheels", dict(paint={"scheme": "one", "c1": "RAL 6018"}, size="2", wheelbase=1.25, drive="electric", run="three", weight="round", place="guard", tyre="solid", arm_height=2.9, tool_long=1.10, things=["beacon"])),
             "diesel_3_5t": ("Diesel, 3.5 t, closed cab", dict(size="3_5", drive="diesel", place="cab", arm_height=3.1, tool_long=1.20, things=["beacon", "work_front", "work_rear"])),

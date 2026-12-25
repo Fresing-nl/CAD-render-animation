@@ -19,5 +19,9 @@ KEYS = (*SPECIAL, *PLAIN)
 # added at the end (0836d1): a kept shape names its materials by their number in KEYS
 LATER = {"galv": ((.46, .47, .48), .48, .75, 0, 1.0), "stainless": ((.60, .60, .60), .26, 1, 0, .8), "plywood": ((.085, .050, .030), .55, 0, .1, .8),
          "orange_plate": ((.78, .20, .012), .4, 0, .2, .4)}
+# 0891h, what machines carry; always behind "tarp" and what stands there already
+LOADS = {"earth": ((.095, .060, .036), .95, 0, 0, 0), "sand": ((.42, .31, .18), .95, 0, 0, 0), "gravel": ((.20, .19, .175), .9, 0, 0, 0), "concrete": ((.36, .355, .34), .85, 0, 0, 0),
+         "brick": ((.32, .095, .055), .85, 0, 0, 0), "straw": ((.46, .33, .13), .95, 0, 0, 0), "paper": ((.72, .69, .62), .75, 0, 0, 0), "bag": ((.70, .70, .67), .7, 0, .05, .3), "container": ((.022, .095, .20), .45, 0, .1, .8), "bark": ((.085, .055, .038), .95, 0, 0, 0)}
 PLAIN.update(LATER)
-KEYS = (*KEYS, *LATER, "tarp")
+PLAIN.update(LOADS)
+KEYS = (*KEYS, *LATER, "tarp", *LOADS)
