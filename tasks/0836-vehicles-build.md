@@ -264,7 +264,10 @@ materials version 2).
 `test_vehicles.py` + `test_vehicle_sheet.py` 16 passed. The old van has no daytime lamps: it is older than that rule.
 **Not yet (round 2, picked designs only):** opening doors, other lengths and heights, windows / crew / chassis bodies, fit-out, roof
 rack, ladder; a look at the light and far shapes, at dusk and beside a person; PC check, tour, guide pictures; `changes/0836e1.md`; the `[full run]`.
-To check then: the real side views of 4, 5 and 6 (kia.com and carsized.com are blocked in this environment).
+To check then: the real side views of 4, 5 and 6 (kia.com and carsized.com: allowed in the environment since 25 Dec, not yet read).
+
+**Runs:** one full run started by accident (no test named the new files) and stopped by the next push; lane run 51689011273 green. Opus · High, no
+subagents: right for the bodies.
 
 **To go on:** the owner's line "0836e1 pick: …" in this session, or "… and continue task 0836e1 from its branch" with that line.
 
