@@ -203,13 +203,13 @@ def _checks(row, frogs, ways) -> list:
 
 def _sleepers(axis: L.Line, lines, long: float, spacing: float, a: float, b: float) -> list:
     """Long sleepers square to ``axis`` every ``spacing`` metres from ``a`` to ``b``, each as long as the ways over it
-    need; none where the ways have left each other by a sleeper's length."""
+    need; a way that has left the others by a sleeper's length is not on them any more, and one way alone needs none."""
     if long <= 0.0 or b - a < spacing:
         return []
     n = math.floor((b - a) / spacing + 1e-6)
     s = a + spacing * (np.arange(n) + 0.5)
     p, t, _k = axis.at(s)
-    lo, hi = np.full(n, np.inf), np.full(n, -np.inf)
+    offs = []
     for ln in lines:
         v = ln.locate(p[:, 0], p[:, 1])[0]
         for _ in range(6):                                 # the place of the way that lies on the sleeper's own line
@@ -217,13 +217,22 @@ def _sleepers(axis: L.Line, lines, long: float, spacing: float, a: float, b: flo
             f = (q[:, 0] - p[:, 0]) * t[:, 0] + (q[:, 1] - p[:, 1]) * t[:, 1]
             v = v - f / np.maximum(tq[:, 0] * t[:, 0] + tq[:, 1] * t[:, 1], 0.2)
         q, _tq, _kq = ln.at(v)
-        on = (v >= -0.3) & (v <= ln.length + 0.3)
         o = (q[:, 1] - p[:, 1]) * t[:, 0] - (q[:, 0] - p[:, 0]) * t[:, 1]
-        lo, hi = np.where(on, np.minimum(lo, o), lo), np.where(on, np.maximum(hi, o), hi)
-    ok = np.isfinite(lo) & (hi - lo <= long + 0.15)
-    mid, wide = 0.5 * (lo + hi), hi - lo + long
-    return [Sleeper(float(p[i, 0] - mid[i] * t[i, 1]), float(p[i, 1] + mid[i] * t[i, 0]),
-                    float(L.direction(-t[i, 1], t[i, 0])), float(wide[i])) for i in np.nonzero(ok)[0]]
+        offs.append(np.where((v >= -0.3) & (v <= ln.length + 0.3), o, np.nan))
+    out = []
+    for i, row in enumerate(np.stack(offs, 1).tolist()):
+        row = sorted(o for o in row if o == o)
+        k = 0
+        while k < len(row):
+            j = k
+            while j + 1 < len(row) and row[j + 1] - row[j] <= long + 0.05:
+                j += 1
+            if j > k:
+                mid, (tx, ty) = 0.5 * (row[k] + row[j]), t[i]
+                out.append(Sleeper(float(p[i, 0] - mid * ty), float(p[i, 1] + mid * tx), float(L.direction(-ty, tx)),
+                                   row[j] - row[k] + long))
+            k = j + 1
+    return out
 
 
 def _machine(line: L.Line, m: float, side: int) -> tuple:
@@ -231,10 +240,11 @@ def _machine(line: L.Line, m: float, side: int) -> tuple:
     return float(p[0]), float(p[1]), float(line.heading(m + 0.4))
 
 
-def leaving(row: RT.Points, ways: dict, gauge: float, sleeper: float, spacing: float) -> Gear:
+def leaving(row: RT.Points, ways: dict, gauge: float, sleeper: float, spacing: float, on=None) -> Gear:
     """The gear of a turnout: ``ways`` in order, the first is the track itself (or one of a wye's two); the lines all
     begin where the turnout begins, but a three-way turnout's second branch (its line begins ``shift`` further on:
-    ``ways[name][4]``)."""
+    ``ways[name][4]``). ``on``: the same lines as far as long sleepers may lie: they go on beyond the turnout until the
+    ways are a sleeper's length apart."""
     names = list(ways)
     main = ways[names[0]][3]
     blades, frogs = [], []
@@ -247,12 +257,13 @@ def leaving(row: RT.Points, ways: dict, gauge: float, sleeper: float, spacing: f
         frogs += _frogs(names[0], main, w, ways[w][3], gauge, True)
     if len(names) == 3:
         frogs += _frogs(names[1], ways[names[1]][3], names[2], ways[names[2]][3], gauge, True)
-    lines = [v[3] for v in ways.values()]
-    axis = main
+    lines = on or [v[3] for v in ways.values()]
+    axis = lines[0]
     if row.shape == "wye":                                # square to the middle between the two
         x, y, h = main.start
         axis = L.Line(x, y, h, [(p[0], 0.5 * (p[1] + q[1]), 0.5 * (p[2] + q[2]))
-                                for p, q in zip(main.pieces(), lines[1].pieces())])
+                                for p, q in zip(main.pieces(), ways[names[1]][3].pieces())]
+                      + [(max(lines[0].length - main.length, 0.01), 0.0, 0.0)])
     ties = [] if row.street else _sleepers(axis, lines, sleeper, spacing, 0.0, axis.length)
     side = -blades[0].side if blades else 1
     return Gear(ways, tuple(blades), tuple(frogs), tuple(_checks(row, frogs, ways)), tuple(ties),

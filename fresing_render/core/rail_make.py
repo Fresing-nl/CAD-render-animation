@@ -141,7 +141,7 @@ def passing(net, on: str, m0: float, m1: float, side: str = "left", apart: float
     use = use or t.use
     row = row or RT.usual_points(use, net.country)
     hand = 1 if side == "left" else -1
-    o = hand * (apart or RT.USES[use].apart)
+    o = hand * (apart or RT.need(RT.USES, use, "use").apart)
     ln = w.tracks[on].line
     m0, m1 = sorted((float(m0), float(m1)))
     R = RT.need(RT.POINTS, row, "turnout")

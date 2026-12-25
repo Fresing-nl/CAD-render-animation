@@ -446,12 +446,13 @@ def rule_for(use: RT.Use, speed: float):
             a = ramp(r)
             return r, a, a
         want = max(use.r_usual, min(20.0 / max(abs(turn), 1e-6), 10000.0))     # (a kink of a degree: a wide bend)
-        for c in NICE:
-            if c > want or c < use.r_min:
-                continue
-            a = ramp(c)
-            if L.tangents(turn, c, a, a)[0] <= room:
-                return c, a, a
+        for share in (1.0, 0.75, 0.5):                     # (shorter transitions before none at all)
+            for c in NICE:
+                if c > want or c < use.r_min:
+                    continue
+                a = math.ceil(share * ramp(c))
+                if L.tangents(turn, c, a, a)[0] <= room:
+                    return c, float(a), float(a)
         sn, cs = L.sc(abs(turn))
         t = sn / (1.0 + cs) if abs(turn) < 3.0 else 1e9
         if room / max(t, 1e-9) >= use.r_min:               # no room for transitions: one arc as wide as fits
@@ -1235,7 +1236,63 @@ class Worked:
             else:
                 ln = self._branch(p, side)
                 ways[side] = ("", late, 1, ln.part(late, ln.length) if late else ln, late)
-        return RP.leaving(n.row, ways, w.gauge, w.sleeper.long, w.type.spacing)
+        long = w.sleeper.long
+        far = RP.sizes(n.row, w.gauge)[0] + (long + 0.3) * 1.15 * n.row.n + 3.0
+        on = []
+        for name, (tid, m0, d, ln, *_late) in ways.items():
+            if tid and long > 0:
+                ln = self.tracks[tid].line.part(m0, self._free_to(n, tid, m0, d, ln.length, far))
+            on.append(ln)
+        return RP.leaving(n.row, ways, w.gauge, long, w.type.spacing, on)
+
+    def _free_to(self, n: Node, tid: str, m0: float, d: int, least: float, most: float) -> float:
+        """The metre of track ``tid`` as far as turnout ``n``, whose way begins at ``m0`` there, may lay its sleepers: to
+        the next turnout's beginning, halfway to one that comes the other way."""
+        t, end = self.tracks[tid], m0 + d * least
+        far = min(most, (t.length - m0) if d > 0 else m0)
+        row = self.net.track(tid)
+        if row.start and row.end and tid != n.track and "." not in row.start + row.end:
+            far = min(far, 0.5 * t.length)
+        for q in self.nodes.values():
+            if q.id == n.id or q.shape not in ("simple", "three_way", "diamond", "single_slip", "double_slip"):
+                continue
+            if q.track == tid:
+                near, back = sorted((d * (q.m - m0), d * (q.m2 - m0)))
+                other_way = q.mid or q.way != d
+            elif q.other == tid and q.mid:
+                near, other_way = d * (q.mid[1] - m0) - 0.5 * abs(q.m2 - q.m), True
+            else:
+                continue
+            if near >= least - 0.5:
+                far = min(far, 0.5 * (least + near) if other_way and not q.mid else near)
+        return end if far <= least else m0 + d * far
+
+    def own_sleepers(self, tid: str) -> np.ndarray:
+        """The metres of track ``tid`` where its own sleepers lie: every ``type.spacing``, but where the long ones of its
+        turnouts and crossings lie (``gear(id).sleepers``)."""
+        t = self.tracks[tid]
+        if t.sleeper.long <= 0 or "/" in tid:
+            return np.zeros(0)
+        taken = []
+        for i, n in self.nodes.items():
+            g = self.gear(i)
+            if not g.sleepers or all(v[0] != tid for v in g.ways.values()):
+                continue
+            q = np.array([(s.x, s.y, s.long) for s in g.sleepers])
+            m, o, past = t.line.locate(q[:, 0], q[:, 1])
+            m = m[(np.abs(o) < 0.5 * q[:, 2]) & (past < 0.3)]
+            if len(m):
+                m = np.sort(m)                             # (a ring's own beginning may lie in the middle of them)
+                cut = np.nonzero(np.diff(m) > 5.0)[0] + 1
+                taken += [(float(v[0]), float(v[-1])) for v in np.split(m, cut)]
+        gap, at, out = t.type.spacing, 0.0, []
+        for a, b in [*sorted(taken), (t.length + 0.5 * gap, 0.0)]:
+            a -= 0.5 * gap
+            k = int((a - at) / gap + 0.5)
+            if k > 0:
+                out.append(at + (np.arange(k) + 0.5) * (a - at) / k)
+            at = max(at, b + 0.5 * gap)
+        return np.concatenate(out) if out else np.zeros(0)
 
     def _cross_gear(self, n: Node) -> RP.Gear:
         a, b = self.tracks[n.track], self.tracks[n.other]

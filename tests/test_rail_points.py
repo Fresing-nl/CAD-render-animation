@@ -111,3 +111,35 @@ def test_crossings_slips_and_the_rest():
 def test_no_make_in_the_tables():
     text = (Path(RT.__file__)).read_text().lower()
     assert not re.search(r"vossloh|pandrol|voestalpine|rail\.one|strail", text)
+
+
+@pytest.mark.parametrize("row", ["NL 1:9", "NL 1:15", "UK 1:8", "three-way", "wye 1:9"])
+def test_long_sleepers_until_the_ways_have_parted_then_each_its_own(row):
+    n = float(RT.POINTS[row].n)
+    far = 100.0 / n
+    main = Track("a", ((-100, 0), (0, 0) if row.startswith("wye") else (100, 0)))
+    joined = (Track("l", ((90, far),), start="w1:left"), Track("r", ((90, -far),), start="w1:right"))
+    if RT.POINTS[row].shape == "simple":
+        joined = (Track("l", ((90, far),), start="w1"),)
+    w = N.work(Net("NL", (main, *joined), (Points("w1", row, "a", **({} if row.startswith("wye") else {"m": 100.0})),)))
+    long, gap = w.tracks["a"].sleeper.long, w.tracks["a"].type.spacing
+    ties = [(s.x, s.y, s.h, s.long) for s in w.gear("w1").sleepers]
+    for t in w.tracks.values():
+        m = w.own_sleepers(t.id)
+        assert len(m) and (np.diff(m) > 0.8 * gap).all()
+        p, _d, _k = t.line.at(m)
+        ties += [(x, y, h, long) for (x, y), h in zip(p, t.line.heading(m) + math.pi / 2)]
+    # every track has a sleeper under it everywhere, and no two lie in one place
+    q = np.array(ties)
+    u = np.stack([np.cos(q[:, 2]), np.sin(q[:, 2])], 1)
+    for t in w.tracks.values():
+        p = t.line.at(np.arange(1.0, t.length - 1.0, 0.2))[0]
+        v = p[:, None] - q[None, :, :2]
+        along, across = (v * u).sum(2), v[..., 0] * u[:, 1] - v[..., 1] * u[:, 0]
+        under = np.where(np.abs(along) < 0.5 * q[:, 3] - 0.7, np.abs(across), np.inf).min(1)
+        assert under.max() < 0.75 * gap + 0.05
+    v = q[None, :, :2] - q[:, None, :2]
+    along, across = np.abs((v * u[:, None]).sum(2)), np.abs(v[..., 0] * u[:, None, 1] - v[..., 1] * u[:, None, 0])
+    over = (across < 0.2) & (along < 0.5 * (q[:, 3] + q[:, None, 3]) - 0.35)
+    np.fill_diagonal(over, False)
+    assert not over.any()
