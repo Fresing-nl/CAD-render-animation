@@ -184,4 +184,6 @@ each other when a long box hangs turned (now they turn away; no room = no claws)
 - `SH.chain_leg`'s points `top` and `bottom` moved to whole links (nothing reads them).
 - For 0825d: the guide's text is in (Rigging > What the slings look like), its pictures and a tour stop are 0825d's.
 
-**Model:** Opus · High, right for this one. **Runs:** one lane run (green), one `[full run]` ([51693545234](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51693545234)).
+**Model:** Opus · High, right for this one. **Runs:** one lane run (green), two `[full run]`s: the first
+([51693545234](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51693545234)) had one red test – the rounder chain links had also
+reached the chains round a part; they are for straight legs only now.

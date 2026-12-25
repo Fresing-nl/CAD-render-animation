@@ -1149,7 +1149,7 @@ def _chain_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
     ang = math.atan2(float(np.cross(na, nb) @ z), float(na @ nb))
     g = np.clip((f * n - 0.5) / max(1e-9, n - 1.0), 0.0, 1.0) * ang
     N = np.cos(g)[:, None] * na + np.sin(g)[:, None] * np.cross(z, na)
-    lk = SH._links(A + (B - A) * f[:, None], N, d)
+    lk = SH._links(A + (B - A) * f[:, None], N, d, fine=True)
     if lk is not None:
         E.append(lk)
     return [("steel", m) for m in E]

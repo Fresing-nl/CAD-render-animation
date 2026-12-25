@@ -2149,17 +2149,17 @@ CHAIN_LIE = 1.331        # x d: how far a link's middle lies off the part when t
 CHAIN_NEAR_BUDGET = 24000     # triangles of one chain sling's links at the near level (study 0504's table: 25k)
 
 
-def _link(d: float, count: int) -> Mesh:
+def _link(d: float, count: int, fine: bool = False) -> Mesh:
     """G1's link, a little lighter (there are many round a part), and lighter still on a long chain, so one sling's
-    links stay within ``CHAIN_NEAR_BUDGET``."""
-    for n_arc, n in ((10, 8), (9, 7), (8, 6), (7, 6), (6, 6), (6, 5), (5, 5), (4, 5), (4, 4), (3, 4)):
+    links stay within ``CHAIN_NEAR_BUDGET``. ``fine``: a straight leg's may be as round as G1's (task 0825b)."""
+    for n_arc, n in (((10, 8), (9, 7), (8, 6)) if fine else ()) + ((7, 6), (6, 6), (6, 5), (5, 5), (4, 5), (4, 4), (3, 4)):
         link = stadium(3.0 * d, 1.35 * d, d, n_arc=n_arc, n=n)
         if count * len(link.tris) <= CHAIN_NEAR_BUDGET:
             break
     return link
 
 
-def _links(line, Nc, d: float, start: float = 0.0):
+def _links(line, Nc, d: float, start: float = 0.0, fine: bool = False):
     """G1's link at every pitch along a line, every other one turned 90° (±45° to the given normals, so each link
     lies on the part): the mesh, with its own normals."""
     T, N = _frames(line, Nc, False)
@@ -2180,7 +2180,7 @@ def _links(line, Nc, d: float, start: float = 0.0):
     sg = np.where(np.arange(n) % 2 == 0, 1.0, -1.0)[:, None]
     x = _unit(nn * math.cos(math.pi / 4) + sg * bb * math.sin(math.pi / 4))
     y = np.cross(z, x)
-    link = _link(d, n)
+    link = _link(d, n, fine)
     R = np.stack([x, y, z], axis=2)                       # (n, 3, 3): columns = the link's axes
     V = np.einsum("nij,vj->nvi", R, link.verts) + c[:, None, :]
     F = link.tris[None, :, :] + (np.arange(n) * len(link.verts))[:, None, None]
