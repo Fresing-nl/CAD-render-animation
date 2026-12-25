@@ -8834,6 +8834,86 @@ class FRTrackRide(bpy.types.PropertyGroup):
                            description="Drives the machine straight on: every track runs as far. Back to start puts it back")
 
 
+def _platform(key: str) -> dict:
+    """Get / set of one slider of a platform on cylinders (task 0857e): the value of its joint."""
+    def get(self):
+        from . import platforms
+        return platforms.get_value(self.id_data, self, key)
+
+    def set_(self, value):
+        from . import platforms
+        platforms.set_value(self.id_data, self, key, value)
+    return {"get": get, "set": set_, "options": {"SKIP_SAVE"}}
+
+
+def _platform_front_get(self):
+    from . import platforms
+    return list(platforms.P.FRONTS).index(platforms.draft(self)["front"])
+
+
+def _platform_front_set(self, value):
+    from . import platforms
+    platforms.set_front(self, list(platforms.P.FRONTS)[value])
+
+
+def _platform_renamed(self, context):
+    from . import platforms
+    platforms.renamed(self)
+
+
+def _platform_still(self, context):
+    from . import platforms
+    platforms.still_changed(self)
+
+
+class FRPlatform(bpy.types.PropertyGroup):
+    """Task 0857e: a platform on three or six cylinders (``platforms.py``; the text in ``data`` / ``made``)."""
+    name: StringProperty(name="Name", default="Platform", update=_platform_renamed,
+                         description="The platform's name. Its joints are called after it when they are made")
+    uid: StringProperty(default="")
+    base: PointerProperty(type=bpy.types.Object, description="The part the cylinders stand on")
+    base_uid: StringProperty(default="")
+    plat: PointerProperty(type=bpy.types.Object, description="The part the cylinders carry")
+    plat_uid: StringProperty(default="")
+    data: StringProperty(default="", description="The platform's set-up: its cylinders, what rides on it and its front")
+    made: StringProperty(default="", description="The set-up its joints were made from; empty = not made yet")
+    strokes: StringProperty(default="", description="The strokes its limits were worked out from")
+    last: StringProperty(default="", description="What the last Build said about its cylinders")
+    front: EnumProperty(
+        name="Front", options={"SKIP_SAVE"}, get=_platform_front_get, set=_platform_front_set,
+        description="Which way the platform's front looks in the model: Shift forward goes that way, and Tilt forward puts "
+                    "that side down",
+        items=[("+X", "+X", "The front looks along the model's X axis", "", 0),
+               ("-X", "−X", "The front looks against the model's X axis", "", 1),
+               ("+Y", "+Y", "The front looks along the model's Y axis", "", 2),
+               ("-Y", "−Y", "The front looks against the model's Y axis", "", 3)])
+    height: FloatProperty(name="Height", unit="LENGTH", step=1, precision=3, **_platform("height"),
+                          description="Raises and lowers the platform, from where the model has it. It stops where the first "
+                                      "cylinder is at the end of its stroke")
+    shift_x: FloatProperty(name="Shift forward", unit="LENGTH", step=1, precision=3, **_platform("shift_x"),
+                           description="Moves the platform to its front, minus = back. It stops where the first cylinder is at "
+                                       "the end of its stroke")
+    shift_y: FloatProperty(name="Shift sideways", unit="LENGTH", step=1, precision=3, **_platform("shift_y"),
+                           description="Moves the platform to its left, minus = to its right. It stops where the first "
+                                       "cylinder is at the end of its stroke")
+    tilt_x: FloatProperty(name="Tilt sideways", subtype="ANGLE", step=50, precision=1, **_platform("tilt_x"),
+                          description="Leans the platform to its right, minus = to its left. It stops where the first cylinder "
+                                      "is at the end of its stroke")
+    tilt_y: FloatProperty(name="Tilt forward", subtype="ANGLE", step=50, precision=1, **_platform("tilt_y"),
+                          description="Puts the platform's front down, minus = up. It stops where the first cylinder is at the "
+                                      "end of its stroke")
+    turn: FloatProperty(name="Turn", subtype="ANGLE", step=50, precision=1, **_platform("turn"),
+                        description="Turns the platform to its left, minus = to its right. It stops where the first cylinder "
+                                    "is at the end of its stroke")
+    still: BoolProperty(name="Keep still at sea", default=False, update=_platform_still,
+                        description="The platform stays level and in its place while the ship moves with the waves: its "
+                                    "cylinders take up the ship's motion. Works while Vessel motion is on")
+    good: FloatProperty(name="How well", subtype="PERCENTAGE", default=100.0, min=50.0, max=100.0, soft_min=80.0, step=100,
+                        precision=0, update=_platform_still,
+                        description="How much of the ship's motion is taken away. 100 % = perfectly still; a real one leaves a "
+                                    "little: 95 % looks real")
+
+
 class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- import ----
     import_quality: EnumProperty(
@@ -9557,6 +9637,10 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     track_rides: CollectionProperty(type=FRTrackRide)
     track_rides_index: IntProperty(name="Machine", default=0, **_row_shows("track_rides", "track_rides_index"),
                                    description="Which machine the page shows")
+    # ---- platforms on cylinders (task 0857e) ----
+    platforms: CollectionProperty(type=FRPlatform)
+    platforms_index: IntProperty(name="Platform", default=0, **_row_shows("platforms", "platforms_index"),
+                                 description="Which platform the page shows")
     # ---- the lifting plan (task 0201) ----
     crane_setup: PointerProperty(type=FRCraneSetup, description="Set up a crane: the steps' settings (task 0203)")
     lifting: PointerProperty(type=FRLifting, description="The lifting plan: placed cranes and loads "
@@ -9609,7 +9693,9 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("VEHICLE", "Set up a vehicle", "A car, a truck or a trailer on its wheels: its wheels, which axles "
                                                "steer, its suspension"),
                ("TRACKED", "Set up a tracked machine", "A heavy machine whose frame rests on two or more sets of tracks: "
-                                                       "the sets, their pivots, how far they tilt")])
+                                                       "the sets, their pivots, how far they tilt"),
+               ("PLATFORM", "Platform on cylinders", "A platform on three or six cylinders – a gangway kept still at sea, a "
+                                                     "tilting table: the base, the platform, its cylinders")])
     setup_step: IntProperty(
         name="Step", default=0, min=0,
         description="The step of the set-up the Set-up window shows. Saved with the project: the window opens where "
@@ -9714,6 +9800,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRViewRender, FRPrint,                           # task 0871
             FRExplodedPart, FRExplodedView, FRInstructions,
             FRVehicleAxle, FRVehicleRig, FRTrackSet, FRTrackRide,                     # task 0847a
+            FRPlatform,                                                               # task 0857e
             FRPlanLayer, FRPlan, FRMakerOutdoor, FRMaker,
            FRPatternCopy, FRPattern, FRPlaceSettings, FRSceneSettings)
 

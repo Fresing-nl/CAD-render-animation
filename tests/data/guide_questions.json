@@ -79,6 +79,8 @@
  ["self test", ["self-test"]],
  ["cylnder", ["cylinders"]],
  ["tie rod", ["ball-ends"]],
+ ["platform on cylinders", ["platforms"]],
+ ["gangway kept still at sea", ["platform-still", "platforms"]],
  ["cylinder with ball ends", ["ball-ends"]],
  ["weater", ["weather"]],
  ["hydrualic", ["cylinders", "how-hydraulic-cylinder"]],

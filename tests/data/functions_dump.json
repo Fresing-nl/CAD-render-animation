@@ -540,6 +540,8 @@
 "machines.cylinder",
 "machines.loops",
 "machines.mechanism",
+"machines.platform",
+"machines.platform_still",
 "machines.track_sets",
 "machines.vehicle_ride",
 "machines.vehicles",
@@ -885,6 +887,8 @@
 "machines.hoses",
 "machines.loops",
 "machines.mechanism",
+"machines.platform",
+"machines.platform_still",
 "machines.track_sets",
 "machines.tracks",
 "machines.vehicle_ride",
@@ -3997,6 +4001,58 @@
 ],
 "headline": false,
 "short": "Ball ends"
+},
+{
+"id": "machines.platform",
+"title": "Platform on cylinders: tilting tables, gangways kept still at sea",
+"family": "machines",
+"panel": "FRESING_PT_platforms",
+"fold": "",
+"button": "fresing.platform_setup",
+"text": "",
+"prop": "",
+"guide": "platforms",
+"tour": [
+"platform"
+],
+"pccheck": [
+"motion.platform"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"six cylinders with ball ends, six joints and a check of every stroke"
+],
+"headline": false,
+"short": "Platforms"
+},
+{
+"id": "machines.platform_still",
+"title": "Keep a platform still at sea",
+"family": "machines",
+"panel": "FRESING_PT_platforms",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "still",
+"guide": "platform-still",
+"tour": [
+"platform"
+],
+"pccheck": [
+"motion.platform"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Still at sea"
 },
 {
 "id": "machines.mechanism",

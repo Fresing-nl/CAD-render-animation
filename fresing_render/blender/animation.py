@@ -1899,6 +1899,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     swing.after_clear(scene)                       # loads hang straight again (task 0803a)
     from . import track_ride
     track_ride.after_clear(scene)                  # a machine on track sets moves straight on its joint again (0868a)
+    from . import platforms
+    platforms.after_clear(scene)                   # what the film asked of a platform's cylinders (task 0857e)
     from . import floaters
     floaters.after_clear(scene)                    # what floats lies on the water of the frame shown (task 0840b)
     gcode.after_clear(scene)                       # tool copies shown at tool changes (task 0026)
@@ -2331,7 +2333,9 @@ def bake(scene, anim) -> dict:
         from . import sea_cut
         sea_cut.after_build(scene, info)         # task 0532d: the sea's cut-away fitted to the animation's camera
         from . import cylinders
-        info["warnings"] += cylinders.after_build(scene, anim, info["frames"])     # task 0857a: ball ends out of reach
+        from . import platforms
+        info["warnings"] += platforms.after_build(scene, info["frames"])           # task 0857e: strokes, every frame
+        info["warnings"] += platforms.less_twice(scene, cylinders.after_build(scene, anim, info["frames"]))  # task 0857a: ball ends out of reach
         return info
     finally:
         clamps.drop_pending()

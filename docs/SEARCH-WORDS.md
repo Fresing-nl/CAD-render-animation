@@ -62,6 +62,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | sticker, nameplate, type plate, lettering, text on a part | #decals |
 | hydraulic, ram, piston | #cylinders |
 | tie rod, track rod, drag link, stabiliser, ball joint, rod end, spherical bearing, hexapod | #ball-ends |
+| gangway, walk to work, motion compensation, motion compensated, stewart platform, tilting table, six cylinders, three cylinders | #platforms |
+| compensated, heave compensation, stays level, stays still on a ship | #platform-still |
 | linkage, scissor, four bar, lever | #mechanisms |
 | closed loop, closed chain, swashplate, inverse kinematics, IK, parallel, loop closure, mate | #closed-rings |
 | bellows, telescopic cover, chip cover | #way-covers |
