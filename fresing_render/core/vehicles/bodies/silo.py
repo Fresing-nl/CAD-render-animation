@@ -102,11 +102,11 @@ def make(v):
     b.box("REAR BUMPER", "chassis", (L - .10, L - .02), (-1.20, 1.20), (-.02, .10), .012)
     b.beam("REAR BUMPER ARM", "chassis", (L - .40, .42, .05), (L - .06, .42, .04), .07, .09, both=True)
     for s in (1, -1):
-        b.box("SIDE RAIL", "alu", (.15, L - .45), (s * 1.225 - .02, s * 1.225 + .02), (SUB - .06, SUB + .02), .010)
+        b.box("SIDE RAIL", "alu", (.15, L - .45), (s * 1.225 - .02, s * 1.225 + .02), (SUB - .03, SUB + .05), .010)
         for d in np.linspace(.4, L - .8, max(3, round(L / 1.3))) if b.near else ():
             b.beam("SIDE RAIL STAY", "chassis", (d, s * .46, SUB - .02), (d, s * 1.205, SUB - .02), .05, .035)
-    b.side_markers(1.247, SUB - .02, .5, L - .8)
-    b.tape(.4, L - .6, 1.2465, SUB - .05, .018)
+    b.side_markers(1.247, SUB + .01, .5, L - .8)
+    b.tape(.4, L - .6, 1.2465, SUB - .015, .018)
     b.tape_rear(L - .018, .30, 1.15, .04)
     b.end_lamps(L - .06, 1.12, .24)
     if not now:

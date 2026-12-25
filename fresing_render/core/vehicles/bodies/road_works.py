@@ -92,7 +92,6 @@ def make(v):
             b.sheet("SIGN", "lens_red", o, "side", yy - .003, yy + .003)
             b.sheet("SIGN", "plate_white", i, "side", yy - .0045, yy + .0045)
             b.pipe("SIGN POST", "galv", [(d + .42, yy - .02, DECK + .05), (d + .42, yy - .02, DECK + .60)], .02, 8)
-        b.box("SIGN RACK", "galv", (a + .25, a + 1.75), (-1.16, -.52), (DECK + .34, DECK + .37), 0) if False else None
         for d in (a + .28, a + 1.70):
             b.pipe("SIGN RACK", "galv", [(d, -.50, DECK), (d, -.50, DECK + .55), (d, -1.17, DECK + .55), (d, -1.17, DECK)], .018, 8, bend=.05)
     # ---- the arrow board on its mast behind

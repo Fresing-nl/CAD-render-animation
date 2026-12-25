@@ -121,7 +121,7 @@ def make(v):
         b.pipe("CABLE", {"black": "rubber", "red": "red_hose"}[v.sheath], [(d - .02, .05, z + r + t * .4), (d + .5, .05, z + r - .16), (L - .16, .03, zr + .055 + t / 2), (L - .02, .02, zr + .04)], t / 2, 12, spline=8)
     # ---- the rear face, tool lockers
     b.box("REAR BEAM", "body", (L - .10, L), (-1.25, 1.25), (SUB - .04, DECK + .0), .012, 1)
-    b.board(L, .98, DECK + .36 if False else DECK + .30, .36, .36, lean=-1)
+    b.board(L, .98, DECK + .30, .36, .36, lean=-1)
     b.board(L, -.98, DECK + .30, .36, .36, lean=1)
     b.box("BOARD POST", "body", (L - .05, L - .01), (.94, 1.02), (DECK, DECK + .42), .006, both=True)
     b.tape_rear(L + .001, .30, 1.15, SUB + .03)

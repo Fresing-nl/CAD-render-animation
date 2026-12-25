@@ -95,8 +95,7 @@ def make(v):
     for s in (1, -1):
         b.board(L - .02, s * 1.0, .32, .36, .36, lean=-s)
         b.box("BOARD POST", "chassis", (L - .08, L - .03), (s * 1.0 - .03, s * 1.0 + .03), (SUB - .02, .50), .004)
-    b.ladder(d1 + .10, .86, -.10, zt - .1, .34, off=-.02)
-    b.grating((d1 + .06, d1 + .42), (-1.10, -.50), z0 + .60) if False else None
+    b.ladder(d1 + .10, .86, .10, zt - .1, .34, off=-.02)
     b.tape_rear(L - .019, .3, 1.15, .03)
     b.side_markers(h + .06, z0 + .02, .4, d1 - .2)
     b.box("MARKER RAIL", "chassis", (.05, d1), (h + .02, h + .058), (z0 - .02, z0 + .05), .004, both=True)

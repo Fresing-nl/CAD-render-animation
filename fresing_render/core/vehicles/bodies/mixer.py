@@ -9,10 +9,15 @@ from ._special import SUB, Door, Shop, loft, math, np, onto, plate, revolve, rou
 SIZES = {7: (5.20, 2.18), 8: (5.55, 2.26), 9: (5.90, 2.32), 10: (6.25, 2.38), 12: (6.95, 2.42)}          # m3 -> the body's length, the drum's diameter
 
 
+def lean(L):
+    """A longer drum lies flatter, so that the hopper stays under 4.00 m."""
+    return float(np.interp(L, [5.2, 5.9, 6.95], [11.5, 11.0, 8.6]))
+
+
 def make(v):
     b, L = Shop(v), v.length
     D = float(np.interp(L, [s[0] for s in SIZES.values()], [s[1] for s in SIZES.values()]))
-    R, tilt = D / 2, 11.5
+    R, tilt = D / 2, lean(L)
     b.subframe(.0, L - .55)
     e = np.array([-math.cos(math.radians(tilt)), 0, math.sin(math.radians(tilt))])         # along the drum, to the rear and up
     base = np.array([-.62, 0, SUB + .16 + R * .86])                                          # the middle of its front end
@@ -22,7 +27,7 @@ def make(v):
     prof = [(0.0, 0), (.0, .40), (.03, .52), (.20 * k, .74 * R), (.62 * k, .93 * R), (1.05 * k, R), (2.05 * k, R), (2.55 * k, .97 * R), (3.35 * k, .82 * R), (4.35 * k, .59 * R), (S - .06, .53 * R), (S, .535 * R), (S, .50 * R)]
     Q = onto(e)
     at = lambda s, r=0.0, a=0.0: base + e * s + Q[:, 1] * r * math.sin(a) + Q[:, 2] * r * math.cos(a)                              # noqa: E731
-    drum = lambda name, mat, pr, angle=22, n=None: revolve(name, mat, pr, n or v.pick(80, 40, 10), "x", angle)                          # noqa: E731
+    drum = lambda name, mat, pr, angle=22, n=None: revolve(name, mat, pr, n if n and b.close else v.pick(80, 32, 10), "x", angle)                          # noqa: E731
 
     def put(p, flip=False):
         b.add(p.moved(Q, base, node="drum"))
@@ -182,7 +187,7 @@ def make(v):
     b.beam("PLATFORM STAY", "chassis", (dp + .06, .60, zp - .06), (dp + .06, 1.14, zp - .06), .05, .05)
     b.beam("PLATFORM STAY", "chassis", (dp + .66, .52, zp - .06), (dp + .66, 1.14, zp - .06), .05, .05)
     b.handrail([(dp + .02, 1.14), (dp + .70, 1.14)], zp, .92, "galv")
-    b.ladder(dp + .74, .92, -.42, zp + .02, .36, mat="galv", off=.0)
+    b.ladder(dp + .74, .92, .10, zp + .02, .36, mat="galv", off=.0)
     if b.near:
         for y in (.74, 1.10):
             b.pipe("LADDER GRIP", "galv", [(dp + .74, y, zp), (dp + .74, y, zp + .92), (dp + .70, y, zp + .92)], .017, 8, bend=.03)
@@ -192,14 +197,14 @@ def make(v):
         b.panel(L - .62, -.86, .42, "-x", .30, .42)
         b.beam("PANEL STAY", "chassis", (L - .70, -.86, SUB - .02), (L - .70, -.86, .30), .05, .05)
         b.beam("PANEL STAY", "chassis", (dr + .30, -.80, SUB + .02), (L - .70, -.86, SUB + .02), .05, .05)
-        b.work_lamp(dm + .30, -.66, zm + .30, "rear_work")
     # ---- mudguards run along the drum: a bent plate each side with the markers
     for s in (1, -1):
-        b.box("SIDE RAIL", "alu", (.45, dr + .05), (s * 1.215 - .015, s * 1.215 + .015), (SUB - .08, SUB + .0), .008)
+        b.box("SIDE RAIL", "alu", (.45, dr + .05), (s * 1.215 - .015, s * 1.215 + .015), (SUB - .04, SUB + .04), .008)
         for d in np.linspace(.6, dr - .1, 4) if b.near else ():
             b.beam("SIDE RAIL STAY", "chassis", (d, s * .46, SUB - .04), (d, s * 1.20, SUB - .04), .05, .035)
-    b.side_markers(1.2315, SUB - .04, .6, dr - .1)
+    b.side_markers(1.2315, SUB - .0, .6, dr - .1)
     b.beacon(dm + .62, -.60, zm + .68, "body_beacon")
+    b.work_lamp(dm + .30, -.66, zm + .30, "rear_work")
     b.box("BEACON FOOT", "chassis", (dm + .57, dm + .67), (-.66, -.50), (zm + .655, zm + .68), .004)
     b.boxes = [((S * .55, D * .86, D * .86), tuple(at(1.6 * k))), ((S * .4, D * .62, D * .60), tuple(at(3.7 * k))), ((.9, 1.1, .5), (-(dm + .28), 0, zm + .42))]
     _ = SIDE
@@ -209,7 +214,7 @@ def make(v):
 def high(v):
     L = v.length
     D = float(np.interp(L, [s[0] for s in SIZES.values()], [s[1] for s in SIZES.values()]))
-    zm = SUB + .16 + D / 2 * .86 + (L - 1.67) * math.sin(math.radians(11.5))
+    zm = SUB + .16 + D / 2 * .86 + (L - 1.67) * math.sin(math.radians(lean(L)))
     return max(zm + .68 + .15, SUB + .16 + D / 2 * 1.86 + .45)
 
 

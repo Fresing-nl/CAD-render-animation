@@ -71,49 +71,19 @@ def make(v):
     t = math.radians(now)
     q = np.array([-(a + .5) + piv[0], SUB + .16 - piv[2]])
     b.ram((a + 1.35, 0, SUB - .02), (piv[0] - (q[0] * math.cos(t) + q[1] * math.sin(t)), 0, piv[2] - q[0] * math.sin(t) + q[1] * math.cos(t)), .07, .55 if now else .15) if now else None
-    # ---- between the axles: on each side a nozzle on its rollers, a channel brush out to the kerb, the wide brush behind
-    down = v.pose == "sweeping"
+    # ---- the wide brush across, ahead of the rear axle; nozzles and channel brushes are things on the frame's sides (side_things.py)
     g = -.985                                                             # the road
-    lift = 0.0 if down else .16
-    db = F + .15
-    for s in (1, -1):
-        if v.sides == "both" or s < 0:
-            nm = ".L" if s > 0 else ".R"
-            out = .20 if down else 0.0
-            yb, zb = s * (.95 + out), g + lift
-            b.lathe("BRUSH DISC", "body", [(0, .30), (.05, .30), (.06, .20), (.24, .19), (.24, .16), (0, .16)], (db, yb, zb), "z", 24)
-            m = 48 if b.close else 20 if b.near else 0
-            for q in range(m):                                            # bundles of steel wire, spread outwards
-                e = 2 * math.pi * q / m
-                p = np.array([math.cos(e), math.sin(e)])
-                b.beam("BRUSH WIRE", "steel", (db + .20 * p[0], yb + .20 * p[1], zb + .17), (db + .36 * p[0], yb + .36 * p[1], zb + .005), .022, .012, 0)
-            if not b.near:
-                b.lathe("BRUSH WIRE", "steel", [(0, 0), (.36, 0), (.22, .17), (0, .17)], (db, yb, zb), "z", 12)
-            b.lathe("BRUSH MOTOR", "black", [(0, 0), (.07, 0), (.07, .14), (0, .14)], (db, yb, zb + .30), "z", 14)
-            b.beam("BRUSH ARM", "body", (db + .05, s * .50, SUB - .30), (db, yb - s * .02, zb + .37), .07, .07)
-            b.ram((db + .16, s * .48, SUB - .16), (db + .05, yb - s * .16, zb + .44), .025, .5)
-            # the nozzle: a shoe with rollers, its bent pipe up into the hopper
-            dn = db + .72
-            b.sheet("NOZZLE", "body", rounded([(dn - .20, zb + .04), (dn + .20, zb + .04), (dn + .14, zb + .22), (dn - .10, zb + .22)], .03, 3), "side", s * .62, s * 1.18, .010)
-            b.box("NOZZLE RUBBER", "rubber", (dn - .22, dn + .22), (min(s * .61, s * 1.19), max(s * .61, s * 1.19)), (zb + .01, zb + .06), 0)
-            b.pipe("NOZZLE PIPE", "rubber", [(dn, s * .92, zb + .20), (dn, s * .92, zb + .42), (dn + .10, s * .80, SUB - .05), (dn + .10, s * .80, SUB + .16)], .115, 18, bend=.16)
-            for q in (.66, 1.14):
-                b.lathe("NOZZLE WHEEL", "rubber", [(0, -.03), (.09, -.03), (.09, .03), (0, .03)], (dn + .24, s * q, zb + .09), "y", 16)
-            b.hose([(db, yb, zb + .44), (db + .14, s * .85, zb + .60), (db + .20, s * .62, SUB - .25), (db + .30, s * .48, SUB - .05)], .010)
-            if b.near:
-                b.box("SPRAY HEAD", "black", (db - .34, db - .28), (yb - .03, yb + .03), (zb + .28, zb + .33), .006)
-            del nm
-    dw = db + 1.02
-    b.pipe("WIDE BRUSH", "dark", [(dw + .10, -.60, g + .20 + lift), (dw - .05, .60, g + .20 + lift)], .20, 24)
-    b.pipe("WIDE BRUSH SHAFT", "steel", [(dw + .11, -.68, g + .20 + lift), (dw - .06, .68, g + .20 + lift)], .035, 12)
+    lift = 0.0 if v.pose == "sweeping" else .20
+    dw = 1.22
+    b.pipe("WIDE BRUSH", "dark", [(dw + .10, -.50, g + .20 + lift), (dw - .05, .50, g + .20 + lift)], .20, 24)
+    b.pipe("WIDE BRUSH SHAFT", "steel", [(dw + .11, -.54, g + .20 + lift), (dw - .06, .54, g + .20 + lift)], .035, 12)
     if b.near:
         for k in range(16 if b.close else 8):                             # its bristles in rows
             e = 2 * math.pi * k / (16 if b.close else 8)
             o = (.205 * math.cos(e), .205 * math.sin(e))
-            b.pipe("BRUSH ROW", "yellow_hose" if k % 2 else "black", [(dw + .10 + o[0], -.59, g + .20 + lift + o[1]), (dw - .05 + o[0], .59, g + .20 + lift + o[1])], .016, 5)
+            b.pipe("BRUSH ROW", "yellow_hose" if k % 2 else "black", [(dw + .10 + o[0], -.49, g + .20 + lift + o[1]), (dw - .05 + o[0], .49, g + .20 + lift + o[1])], .016, 5)
     # ---- the rear: beam, lamps up high, arrow lamps, boards
     b.box("REAR BEAM", "body", (L - .26, L - .16), (-1.2, 1.2), (-.06, SUB + .06), .012)
-    b.board(L - .16, 1.0, -.22 + .28 if False else .24, .26, .26, lean=-1) if False else None
     b.tape_rear(L - .159, .3, 1.15, .02)
     b.side_markers(y + .002, SUB + .20 if not now else SUB + .06, .5, .9) if now else b.side_markers(y + .002, SUB + .20, .30, c - .55)
     b.beacon(.55, .95, zt + .02, "body_beacon", both=True)
@@ -124,7 +94,6 @@ def make(v):
     return b.done(1)
 
 
-MODULE = Body("sweeper", "Road sweeper", make, weight=2, length=(3.4, 5.4, .05, 4.4), high=lambda v: 2.10 + .23, width=lambda v: 2.45, usual={"rear": ("lamps", "underrun")}, gives=("closed", "sweeps"), least=lambda v: 4.0,
-              fields=(Field("style", "Hopper", (Option("sloping", "Sloping rear", 6), Option("upright", "Upright rear", 4))), Field("sides", "Brushes", (Option("both", "On both sides", 4), Option("kerb", "At the kerb only", 6))),
-                      Field("pose", "Stands", (Option("road", "On the road", 9), Option("sweeping", "Sweeping", 0), Option("tipped", "Hopper tipped", 0))), Field("doors", "Doors", (Option("shut", "Shut", 9), Option("open", "Open", 0)))),
+MODULE = Body("sweeper", "Road sweeper", make, weight=2, length=(4.2, 6.0, .05, 5.2), high=lambda v: 2.10 + .23, width=lambda v: 2.45, usual={"rear": ("lamps", "underrun"), "left": ("sweep_gear",), "right": ("sweep_gear",)}, gives=("closed", "sweeps"), least=lambda v: 4.0,
+              fields=(Field("style", "Hopper", (Option("sloping", "Sloping rear", 6), Option("upright", "Upright rear", 4))), Field("pose", "Stands", (Option("road", "On the road", 9), Option("sweeping", "Sweeping", 0), Option("tipped", "Hopper tipped", 0))), Field("doors", "Doors", (Option("shut", "Shut", 9), Option("open", "Open", 0)))),
               mass=lambda v: 2.6 + .5 * v.bed, asks=("bed",))

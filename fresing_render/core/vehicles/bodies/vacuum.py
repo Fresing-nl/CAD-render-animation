@@ -10,7 +10,7 @@ R = 1.00
 def make(v):
     b, L = Shop(v), v.length
     sewer = v.style == "sewer"
-    n = v.pick(72, 40, 14)
+    n = v.pick(72, 30, 14)
     zc = SUB + .22 + R
     a, c = 1.05, L - .36                                                 # the pump room is ahead of the tank
     now = -35.0 if v.pose == "work" else 0.0
@@ -112,7 +112,7 @@ def make(v):
     b.panel(L - .16, -.92, SUB + .46, "-x", .40, .50)
     b.beam("PANEL STAY", "chassis", (L - .22, -.92, SUB), (L - .22, -.92, SUB + .24), .06, .06)
     b.box("REAR BEAM", "body", (L - .14, L), (-1.24, 1.24), (-.02, SUB + .02), .014)
-    b.board(L, 1.03, .27 if False else SUB + .20, .30, .30, lean=-1) if not sewer else None
+    b.board(L, 1.03, SUB + .20, .30, .30, lean=-1) if not sewer else None
     b.tape_rear(L + .001, .3, 1.2, .04)
     b.side_markers(y + .021, z0 - .05, .5, c - .4)
     b.tape(.3, c - .3, y + .021, z0 - .085, .015)
@@ -129,6 +129,6 @@ def high(v):
     return SUB + .22 + 2 * R + .52                                       # as on the road: that is what the law measures
 
 
-MODULE = Body("vacuum", "Vacuum and sewer truck", make, weight=2, length=(4.8, 7.6, .05, 6.4), high=high, width=lambda v: 2.50, usual=BARE, gives=("closed", "tank"), least=lambda v: 5.0,
+MODULE = Body("vacuum", "Vacuum and sewer truck", make, weight=2, length=(5.6, 7.6, .05, 6.4), high=high, width=lambda v: 2.50, usual=BARE, gives=("closed", "tank"), least=lambda v: 5.0,
               fields=(Field("style", "Made for", (Option("sewer", "Sewers, with a high-pressure reel", 6), Option("suction", "Suction only", 4))), Field("doors", "Lockers", (Option("shut", "Shut", 9), Option("open", "Open", 0))),
                       Field("pose", "Tank", (Option("road", "Down", 9), Option("work", "Tipped, rear door open", 0)))), mass=lambda v: 2.4 + .55 * v.bed, asks=("bed",))

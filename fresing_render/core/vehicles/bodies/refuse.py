@@ -23,7 +23,7 @@ def bin_(b, d, y, z, big=False, mat="mark_green"):
 def make(v):
     b, L = Shop(v), v.length
     gate = 1.62                                                            # the tailgate's length at its foot
-    D, W, z0 = L - gate, 2.46, SUB + .02
+    D, W, z0 = L - gate, 2.35, SUB + .02
     up = v.pose == "tipped"
     b.subframe(0, D)
     # ---- the body: a bent skin, ribs of pressed channel round it
@@ -35,19 +35,20 @@ def make(v):
         c, s = np.cos(t), np.sin(t)
         return np.stack([(W / 2 - .05 + k) * np.sign(c) * np.abs(c) ** (2 / e), z0 + H / 2 + (H / 2 - .03 + k) * np.sign(s) * np.abs(s) ** (2 / max(e, 4.5))], 1)
     b.shell("REFUSE BODY", "body", [(.10, outline()), (D - .02, outline())], .03, .06)
-    N = max(4, round(D / .62))
+    square = v.style == "square"                                           # flat sides with many deep channels, or bent sides with few flat ones
+    N = max(4, round(D / (.44 if square else .95)))
     ds = np.linspace(.12, D - .08, N + 1)
     for k, d in enumerate(ds):
         end = k in (0, N)
         if b.near or end:
-            b.hoop("BODY RIB", "body", d, outline(), .050 if end else .040, .13 if end else .08)
-    if b.near:
+            b.hoop("BODY RIB", "body", d, outline(), .050 if end else .062 if square else .030, .13 if end else .11 if square else .07)
+    if b.near and not square:
         for s in (1, -1):                                                 # lengthwise stiffeners between the ribs, the discharge rail
             for z in (z0 + .42, z0 + H * .72):
                 y = float(np.interp(z, *zip(*sorted((float(q[1]), float(abs(q[0]))) for q in outline() if q[0] > 0))))
                 for p, q in zip(ds, ds[1:]):
                     b.sheet("BODY CREASE", "body", rounded([(p + .10, z - .045), (q - .10, z - .045), (q - .10, z + .045), (p + .10, z + .045)], .03, 2), "side", s * (y - .03), s * (y + .016), .008 if b.close else 0)
-    b.box("SIDE SILL", "body", (.05, D - .02), (W / 2 - .16, W / 2), (SUB - .06, SUB + .10), .014, both=True)
+    b.box("SIDE SILL", "body", (.05, D - .02), (W / 2 - .16, W / 2), (SUB - .04, SUB + .10), .014, both=True)
     b.sheet("FRONT WALL", "body", rounded([(-1.10, z0 + .1), (1.10, z0 + .1), (1.10, z0 + H - .15), (-1.10, z0 + H - .15)], .12, 4), "front", .02, .05)
     if b.near:
         for y in (-.62, .62):
@@ -58,19 +59,19 @@ def make(v):
     zt = z0 + H
     gate_now = -78.0 if up else 0.0
     hinge = (D + .02, 0, zt - .02)
-    cheek = [(D + .02, z0 - .02), (D + .55, -.44), (D + 1.18, -.52), (L - .06, -.22), (L - .02, .10), (L - .34, .52), (L - .42, 1.32), (D + .78, zt - .02), (D + .30, zt + .10), (D + .02, zt + .06)]
+    cheek = [(D + .02, z0 - .02), (D + .80, -.44), (D + 1.18, -.52), (L - .06, -.22), (L - .02, .10), (L - .34, .52), (L - .42, 1.32), (D + .78, zt - .02), (D + .30, zt + .10), (D + .02, zt + .06)]
     with b.move("tailgate", hinge, "y", -85.0, gate_now):
         n1 = 4 if b.close else 2
         for s in (1, -1):
             y1, y0 = s * (W / 2 + .01), s * (W / 2 - .05)
             b.sheet("TAILGATE CHEEK", "body", rounded(cheek, [.02, .12, .15, .06, .06, .12, .15, .20, .10, .02], n1 + 1), "side", y0, y1, .010)
             if b.near:                                                    # the cheek's frame stands proud of its field
-                inner = [(D + .16, z0 + .12), (D + .60, -.28), (D + 1.12, -.36), (L - .22, -.16), (L - .18, .06), (L - .48, .44), (L - .56, 1.24), (D + .74, zt - .16), (D + .32, zt - .06), (D + .16, zt - .08)]
+                inner = [(D + .16, z0 + .12), (D + .86, -.28), (D + 1.12, -.36), (L - .22, -.16), (L - .18, .06), (L - .48, .44), (L - .56, 1.24), (D + .74, zt - .16), (D + .32, zt - .06), (D + .16, zt - .08)]
                 b.sheet("TAILGATE RIM", "body", rounded(cheek, [.02, .12, .15, .06, .06, .12, .15, .20, .10, .02], n1 + 1), "side", s * (W / 2 + .008), s * (W / 2 + .042), .008 if b.close else 0, holes=[rounded(inner, .10, n1 + 1)])
                 b.beam("TAILGATE RIB", "body", (D + .20, s * (W / 2 + .02), .66), (L - .50, s * (W / 2 + .02), .90), .035, .08)
         # hopper: floor, the sill people load over, the packer behind it, all in the dark
         w = W / 2 - .06
-        b.sheet("HOPPER FLOOR", "steel", [(D + .10, z0 + .02), (D + .56, -.40), (D + 1.18, -.48), (L - .08, -.20), (L - .05, .06), (L - .08, .06), (L - .11, -.17), (D + 1.18, -.44), (D + .58, -.36), (D + .12, z0 + .05)], "side", -w, w)
+        b.sheet("HOPPER FLOOR", "steel", [(D + .10, z0 + .02), (D + .82, -.40), (D + 1.18, -.48), (L - .08, -.20), (L - .05, .06), (L - .08, .06), (L - .11, -.17), (D + 1.18, -.44), (D + .84, -.36), (D + .12, z0 + .05)], "side", -w, w)
         b.sheet("GATE ROOF", "body", [(D + .02, zt + .05), (D + .30, zt + .09), (D + .78, zt - .03), (L - .43, 1.32), (L - .47, 1.31), (D + .76, zt - .07), (D + .30, zt + .05), (D + .02, zt + .01)], "side", -w, w)
         b.box("LOADING SILL", "rubber" if v.style != "round" else "steel", (L - .10, L - .01), (-w, w), (.02, .13), .02)
         b.sheet("PACKER SLIDE", "steel", [(D + .10, 1.95), (D + .55, 1.72), (D + .92, 1.02), (D + .84, .98), (D + .50, 1.62), (D + .10, 1.80)], "side", -w + .03, w - .03)
@@ -103,7 +104,6 @@ def make(v):
         for y, nm, kind, mat, fn in ((1.04, "high_turn.L", "indicator", "lens_amber", "left"), (.90, "high_stop.L", "stop", "lens_red", "")):
             b.lamp("HIGH LAMP", nm, kind, (.03, .11, .09), (-(L - .385), y, 1.41), (-1, 0, 0), .01, mat, both=True, function=fn)
         b.work_lamp(L - .37, .30, 1.42, "hopper_work", (-1, 0, -.6))
-        b.stripes("front", (-1.16, -.05), (1.155, 1.30), L - .425, lean=-1, step=.10, out=-1) if False else None
         for s in (1, -1):
             b.box("STEP", "galv", (L - .10, L + .30), (s * 1.02 - .20, s * 1.02 + .20), (-.60, -.565), .008) if v.step == "yes" and not lift else None
             if v.step == "yes" and b.near and not lift:
@@ -115,8 +115,8 @@ def make(v):
         b.box("GATE HINGE EYE", "body", (D - .12, D + .06), (s * .85 - .05, s * .85 + .05), (zt - .08, zt + .06), .01)
         t = math.radians(gate_now)
         q = np.array([-(D + .62) + hinge[0], .72 * 0 + 1.55 - hinge[2]])
-        f = (hinge[0] - (q[0] * math.cos(t) + q[1] * math.sin(t)), s * (W / 2 + .075), hinge[2] - q[0] * math.sin(t) + q[1] * math.cos(t))
-        b.ram((D - .55, s * (W / 2 + .075), .55), f, .042, .6 if up else .35)
+        f = (hinge[0] - (q[0] * math.cos(t) + q[1] * math.sin(t)), s * (W / 2 + .058), hinge[2] - q[0] * math.sin(t) + q[1] * math.cos(t))
+        b.ram((D - .55, s * (W / 2 + .058), .55), f, .036, .6 if up else .35)
         b.box("RAM FOOT", "body", (D - .62, D - .48), (s * (W / 2 + .02) - .03, s * (W / 2 + .02) + .03), (.47, .63), .01)
     if up:                                                                # the plate that pushes the load out
         b.box("PUSH PLATE", "steel", (D - .20, D - .14), (-W / 2 + .15, W / 2 - .15), (z0 + .1, zt - .15), .03, 2)
@@ -131,7 +131,7 @@ def high(v):
     return SUB + .02 + H + .17
 
 
-MODULE = Body("refuse", "Refuse collector", make, weight=3, length=(4.8, 7.6, .05, 6.6), high=high, gives=("closed", "refuse"), usual={"rear": ("lamps",)}, least=lambda v: 5.0,
+MODULE = Body("refuse", "Refuse collector", make, weight=3, length=(6.6, 7.8, .05, 7.0), high=high, gives=("closed", "refuse"), usual={"rear": ("lamps",)}, least=lambda v: 5.0,
               fields=(Field("style", "Shape", (Option("round", "Round sides", 6), Option("square", "Square with ribs", 4))),
                       Field("pose", "Stands", (Option("road", "On the road", 9), Option("lift", "Lifting bins", 0), Option("tipped", "Tailgate up", 0))),
                       Field("step", "Steps for the crew", (Option("yes", "Yes", 5), Option("no", "No", 5))), Field("doors", "Service door", (Option("shut", "Shut", 9), Option("open", "Open", 0)))),

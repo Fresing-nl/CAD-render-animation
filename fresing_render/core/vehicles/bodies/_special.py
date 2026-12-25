@@ -63,8 +63,30 @@ class Shop(Bench):
         self.close, self.L = v.close, getattr(v, "length", 0.0) if "length" in v._got else 0.0
 
     def edge(self, r, seg=1):
-        """How round an edge is drawn: from 5 m off one of less than 12 mm is a line."""
-        return (seg if r > 0 else 0) if self.close else (min(seg, 1) if r >= .012 else 0)
+        """How round an edge is drawn: from 5 m off one of less than 20 mm is a line."""
+        return (seg if r > 0 else 0) if self.close else (min(seg, 1) if r >= .02 else 0)
+
+    @staticmethod
+    def sides(r, n, share):
+        """The corners of something round seen from 5 m: a pin of a few centimetres needs no more than six."""
+        return max(5, min(round(share * n), 6 if r < .05 else 8 if r < .10 else 12 if r < .20 else 14 if r < .35 else 99))
+
+    def done(self, zone=0):
+        """The model; from further off the small pieces with the most triangles go first, never a lamp and never what a whole side is made of."""
+        self.out = [p for p in self.out if len(p.T)]
+        most, size = ({"near": (1150, .16), "light": (150, .9)} if self.v._module.role == "thing" else {"near": (8600, .16), "light": (860, .75)}).get(self.v.level, (0, 0))
+        n = sum(len(p.T) for p in self.out)
+        if most and n > most:
+            span = [float(np.ptp(p.V, axis=0).max()) for p in self.out]
+            gone = set()
+            for k in sorted(range(len(self.out)), key=lambda k: span[k] / len(self.out[k].T)):
+                if n <= most:
+                    break
+                if span[k] <= size and not self.out[k].lamp:
+                    gone.add(k)
+                    n -= len(self.out[k].T)
+            self.out = [p for k, p in enumerate(self.out) if k not in gone]
+        return super().done(zone)
 
     def block(self, name, mat, size, at, r=.01, seg=1, far=False):
         self.add(rbox(name, mat, size, at, r, self.edge(r, seg)))
@@ -96,12 +118,12 @@ class Shop(Bench):
     def pipe(self, name, mat, pts, r, n=10, both=False, bend=0.0, **kw):
         P = [(-d, y, z) for d, y, z in pts]
         P = bent(P, bend, 6 if self.close else 3 if self.near else 1) if bend else P
-        s = tube(name, mat, P, r, n + 6 if self.close else max(5, round(.7 * n)) if self.near else 4, **kw)
+        s = tube(name, mat, P, r, n + 6 if self.close else self.sides(np.max(r), n, .7) if self.near else 4, **kw)
         self.pair([s]) if both else self.add(s)
 
     def lathe(self, name, mat, prof, at, axis="x", n=24, both=False, angle=35):
         """``prof`` = [(radius, along)] turned round an axis through ``at``; in any order of the list."""
-        s = revolve(name, mat, prof, 2 * n if self.close else max(8, round(.8 * n)) if self.near else 6, axis if isinstance(axis, str) else "x", angle)
+        s = revolve(name, mat, prof, 2 * n if self.close else self.sides(max(q[0] for q in prof), n, .8) if self.near else 6, axis if isinstance(axis, str) else "x", angle)
         if np.einsum("ij,ij->i", s.V[s.T[:, 0]], np.cross(s.V[s.T[:, 1]] - s.V[s.T[:, 0]], s.V[s.T[:, 2]] - s.V[s.T[:, 0]])).sum() < 0:
             s = replace(s, T=s.T[:, ::-1], N=-s.N)
         s = s.moved(None if isinstance(axis, str) else onto(axis), (-at[0], at[1], at[2]))
@@ -111,7 +133,7 @@ class Shop(Bench):
         """A plate cut to an outline: "side" (d, z) between two y, "front" (y, z) between two d, "top" (d, y) between two z."""
         f = (lambda o: [(-a, b) for a, b in o]) if face != "front" else list
         w0, w1 = (-w1, -w0) if face == "front" else (w0, w1)
-        s = plate(name, mat, f(outline), FRAMES[face], min(w0, w1), max(w0, w1), bevel if self.near else 0, holes=[f(h) for h in holes] if self.near else ())
+        s = plate(name, mat, f(outline), FRAMES[face], min(w0, w1), max(w0, w1), bevel if self.close or self.near and bevel >= .01 else 0, holes=[f(h) for h in holes] if self.near else ())
         self.pair([s]) if both else self.add(s)
 
     def bolts(self, places, look="y", r=.011, mat="steel", both=False):
@@ -214,7 +236,7 @@ class Shop(Bench):
     def beacon(self, d, y, z, name, both=False):
         """A turning light on its foot."""
         from ...lamps import Lamp
-        n = 24 if self.close else 16 if self.near else 6
+        n = 24 if self.close else 12 if self.near else 4
         nm = name + (".L" if both else "")
         parts = [revolve("BEACON", "black", [(0, 0), (.075, 0), (.075, .035), (0, .035)][::-1], n, "z"),
                  tagged(revolve("BEACON", "lens_amber", [(0, .15), (.05, .145), (.066, .12), (.07, .035)], n, "z"), nm, "lens" if self.near else "face")]
@@ -232,6 +254,15 @@ class Shop(Bench):
         dc, hz = (d0 + d1) / 2, {"low": z0 + .085, "mid": (z0 + z1) / 2, "high": z1 - .085}.get(handle)
         if not self.near:
             self.sheet(name, mat, o, "side", y - thick, y)
+            return
+        if not self.close:                                                      # from 5 m: the edge, the field pressed in, the black bowl
+            m = [(d0 + rim, z0 + rim), (d1 - rim, z0 + rim), (d1 - rim, z1 - rim), (d0 + rim, z1 - rim)]
+            big = (d1 - d0) > .3 and (z1 - z0) > .34
+            q = rect(d0, z0, d1, z1, 0)
+            self.sheet(name, mat, q, "side", y - .008, y, holes=[m] if big else ())
+            self.box(name, mat, (d0, d1), (y - thick, y - .008), (z0, z1), 0)
+            if handle:
+                self.box("HANDLE BOWL", "black", (dc - .075, dc + .075), (y - .008, y + .0015 - (.008 if big and handle == "mid" else 0)), (hz - .035, hz + .035), 0)
             return
         field = rounded(rect(d0 + rim, z0 + rim + (.10 if handle == "low" else 0), d1 - rim, z1 - rim - (.10 if handle == "high" else 0), 0), .02, n)
         big = (d1 - d0) > .3 and (z1 - z0) > .34
@@ -252,12 +283,14 @@ class Shop(Bench):
         if back:
             self.box(name + " BACK", "interior", (d0, d1), (yi, yi + .012), (z0, z1), 0)
         for z in ((z0, z0 + .035), (z1 - .035, z1)):
-            self.box(name + " RAIL", f, (d0, d1), (yi, y), z, .008)
+            if self.near or open_:
+                self.box(name + " RAIL", f, (d0, d1), (yi, y), z, .008)
         w = (d1 - d0) / n
         for k in range(n + 1):
             c = min(max(d0 + k * w, d0 + post / 2), d1 - post / 2)
-            self.box(name + " POST", f, (c - post / 2, c + post / 2), (y - .06, y), (z0 + .03, z1 - .03), .006)
             if self.near or k in (0, n):
+                self.box(name + " POST", f, (c - post / 2, c + post / 2), (y - .06, y), (z0 + .03, z1 - .03), .006)
+            if self.near or k in (0, n) and open_:
                 self.box(name + " WALL", f if k in (0, n) else "interior", (c - .008, c + .008), (yi, y - .05), (z0 + .03, z1 - .03), 0)
         g, eps = .006, .5 * post
         for k in range(n):
@@ -267,7 +300,7 @@ class Shop(Bench):
             if k == n - 1:
                 e = d1 - post - g
             lo, hi = z0 + .035 + g, z1 - .035 - g
-            if inside and self.near:
+            if inside and (self.close or self.near and open_):
                 inside(self, k, a, e, lo, hi, yi, y - .05)
             nm = f"{node}_{k + 1}" + (".L" if side > 0 else ".R")
             if shut == "roller":
@@ -313,6 +346,8 @@ class Shop(Bench):
             self.box(name + " SHUTTER", mat, (d0 + .02, d1 - .02), (y - .022, y - .010), (lo, top), 0)
         for z in zs if self.near else ():
             e = min(z + step, top)
+            if e - z < .02:
+                continue
             self.sheet(name + " SLAT", mat, [(d0 + .02, z + .004), (d1 - .02, z + .004), (d1 - .02, e), (d0 + .02, e)], "side", y - .022, y - .010, .003)
         if self.near:
             self.box(name + " SHUTTER BACK", "dark", (d0 + .02, d1 - .02), (y - .030, y - .024), (lo, top), 0)
@@ -486,13 +521,13 @@ class Shop(Bench):
             y0, y1 = s * wide / 2, s * (wide / 2 + thick)
             b0, b1 = min(y0, y1), max(y0, y1)
             if spokes and self.near:
-                seg = 48 if self.close else 28
-                f = plate("DRUM FLANGE", flange, circle(0, 0, R, seg), SIDE, b0, b1, .004, holes=[circle(0, 0, R * .86, seg), ])
-                self.add(f, plate("DRUM FLANGE", flange, circle(0, 0, c * 1.15, 24), SIDE, b0, b1, .003, holes=[circle(0, 0, .055, 12)]))
+                seg = 48 if self.close else 24
+                f = plate("DRUM FLANGE", flange, circle(0, 0, R, seg), SIDE, b0, b1, .004 if self.close else 0, holes=[circle(0, 0, R * .86, seg), ])
+                self.add(f, plate("DRUM FLANGE", flange, circle(0, 0, c * 1.15, 24 if self.close else 14), SIDE, b0, b1, .003 if self.close else 0, holes=[circle(0, 0, .055, 12)] if self.close else []))
                 for q in range(8):
                     a = 2 * math.pi * q / 8
                     e = np.array([math.cos(a), 0, math.sin(a)])
-                    p = rbox("DRUM SPOKE", flange, (R * .90 - c, .06, thick * .8), (0, 0, 0), .006, 1)
+                    p = rbox("DRUM SPOKE", flange, (R * .90 - c, .06, thick * .8), (0, 0, 0), .006, 1 if self.close else 0)
                     self.add(p.moved(np.column_stack([e, np.cross([0, 1., 0], e), [0, 1., 0]]), e * (c + (R * .90 - c) / 2) + [0, (y0 + y1) / 2, 0]))
             elif flange in ("plywood", "wood") and self.near:                      # boards laid side by side, two layers crossed
                 m = 11 if self.close else 7
@@ -510,7 +545,7 @@ class Shop(Bench):
                     else:
                         self.add(plate("DRUM FLANGE", flange, circle(0, 0, R - .002, 36), SIDE, f0, f1, holes=[hole]))
             else:
-                self.add(plate("DRUM FLANGE", flange, circle(0, 0, R, 40), SIDE, b0, b1, .003, holes=[circle(0, 0, .055, 12)]))
+                self.add(plate("DRUM FLANGE", flange, circle(0, 0, R, 40 if self.close else 28 if self.near else 12), SIDE, b0, b1, .003 if self.close else 0, holes=[circle(0, 0, .055, 12)] if self.near else []))
             if self.near:                                                          # the hub's plate, the bolts through both flanges
                 o = s * (wide / 2 + thick)
                 self.add(plate("DRUM HUB", "galv", circle(0, 0, .13, 20), SIDE, min(o, o + s * .010), max(o, o + s * .010), holes=[circle(0, 0, .055, 12)]))
@@ -523,15 +558,15 @@ class Shop(Bench):
         w = wide - .002
         if rope and self.near:
             m = max(4, int(w / rope))
-            if not self.close and m > 14:
-                m = 14
+            if not self.close and m > 10:
+                m = 10
             e, k = w / m, 4 if self.close else 2
             prof = [(c * .5, -w / 2)]
             for q in range(m):
                 for t in np.linspace(0, math.pi, k + 1)[:-1] if self.close else np.array([.0, .5]) * math.pi:
                     prof.append((r - e / 2 + e / 2 * math.sin(t), -w / 2 + q * e + e / 2 * (1 - math.cos(t))))
             prof += [(r - e / 2, w / 2), (c * .5, w / 2)]
-            s = revolve("DRUM CABLE", mat, prof, 64 if self.close else 32, "y", 60)
+            s = revolve("DRUM CABLE", mat, prof, 64 if self.close else 24, "y", 60)
         else:
             s = revolve("DRUM CABLE" if rope else "DRUM CORE", mat if rope else flange, [(c * .5, -w / 2), (r, -w / 2), (r, w / 2), (c * .5, w / 2)], 32 if self.near else 12, "y", 40)
         if np.einsum("ij,ij->i", s.V[s.T[:, 0]], np.cross(s.V[s.T[:, 1]] - s.V[s.T[:, 0]], s.V[s.T[:, 2]] - s.V[s.T[:, 0]])).sum() < 0:
@@ -589,15 +624,15 @@ class Shop(Bench):
             self.box("CONE FOOT", "orange_plate", (d - .20, d + .20), (y - .20, y + .20), (q, q + .035), .012)
             h = high if k == n - 1 or not self.near else .16
             r = lambda t: .145 * (1 - t / (high * 1.10)) + .012                              # noqa: E731
-            self.lathe("CONE", "orange_plate", [(r(0), .03), (r(h), h), (0, h)], (d, y, q), "z", 20)
+            self.lathe("CONE", "orange_plate", [(r(0), .03), (r(h), h), (0, h)], (d, y, q), "z", 20 if self.close else 12)
             if k == n - 1 and self.near:
                 for a in (.30, .52):
-                    self.lathe("CONE BAND", "plate_white", [(r(high * a) + .010, high * a), (r(high * (a + .13)) + .010, high * (a + .13)), (r(high * (a + .13)) - .01, high * (a + .13))], (d, y, q), "z", 20)
+                    self.lathe("CONE BAND", "plate_white", [(r(high * a) + .010, high * a), (r(high * (a + .13)) + .010, high * (a + .13)), (r(high * (a + .13)) - .01, high * (a + .13))], (d, y, q), "z", 20 if self.close else 12)
 
     def wrapped(self, name, mat, d0, d1, y, z, prof, w, round_=.18):
         """Something under a tight cover (a car on its way to the dealer): the outline (0 … 1 along, height) carried across, its shoulders round."""
         L = d1 - d0
-        n = 7 if self.close else 5 if self.near else 3
+        n = 7 if self.close else 5 if self.near else 2
         rows = []
         top = np.array([(d0 + L * u, h) for u, h in prof], float)
         if self.near:

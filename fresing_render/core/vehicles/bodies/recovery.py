@@ -41,8 +41,6 @@ def bed(v):
                     b.lathe("LASHING HOLE RIM", "galv", [(.032, .009), (.042, .009), (.042, .004), (.032, .004)], (d, s * .78, Z), "z", 10)
             # the rear: a knife edge that lies on the road, the ramp plate
             b.sheet("BED NOSE", "alu" if v.style == "alu" else "body", [(L - .36, Z), (L - .06, Z - .10), (L - .03, Z - .13), (L - .30, Z - .13), (L - .36, Z - .13)], "side", -y, y, .004)
-            for s in (1, -1):
-                b.box("REAR LAMP HOUSING", "black", (L - .27, L - .235), (s * .95 - .16, s * .95 + .16), (Z - .125, Z - .06), 0) if False else None
             b.pipe("NOSE ROLLER", "steel", [(L - .10, .55, Z - .15), (L - .10, 1.05, Z - .15)], .03, 12, both=True)
             # the front: a frame with mesh, the winch behind it, lamps on top
             H = 1.02
@@ -85,6 +83,8 @@ def bed(v):
 
 
 def car_wheels(b, d0, d1, y, z, w):
+    if not b.near:
+        return
     b.box("CAR UNDERSIDE", "black", (d0 + .15, d1 - .15), (y - w / 2 + .30, y + w / 2 - .30), (z + .17, z + .40), .02)
     for u in (.19, .81):
         for s in (1, -1):
@@ -197,13 +197,13 @@ def heavy(v):
         b.sheet("WINCH CHEEK", "body", rounded([(L - 1.46, dk), (L - 1.04, dk), (L - 1.12, dk + .48), (L - 1.38, dk + .48)], .05, 4), "side", s * .42 - .012, s * .42 + .012)
         # stabilisers
         zz = -.985 if work else -.30
-        b.box("STABILISER", "body", (L - .50, L - .32), (s * .78 - .08, s * .78 + .08), (-.30, SUB + .35), .012)
-        b.box("STABILISER LEG", "steel", (L - .47, L - .35), (s * .78 - .055, s * .78 + .055), (zz + .06, -.28), .006)
-        b.box("STABILISER FOOT", "steel", (L - .58, L - .24), (s * .78 - .16, s * .78 + .16), (zz, zz + .05), .012)
+        b.box("STABILISER", "body", (L - .21, L - .03), (s * .64 - .08, s * .64 + .08), (-.30, SUB + .35), .012)
+        b.box("STABILISER LEG", "steel", (L - .18, L - .06), (s * .64 - .055, s * .64 + .055), (zz + .06, -.28), .006)
+        b.box("STABILISER FOOT", "steel", (L - .24, L - .00), (s * .64 - .12, s * .64 + .12), (zz, zz + .05), .012)
     b.sheet("WINCH CHEEK", "body", rounded([(L - 1.46, dk), (L - 1.04, dk), (L - 1.12, dk + .48), (L - 1.38, dk + .48)], .05, 4), "side", -.012, .012)
-    b.box("REAR BEAM", "body", (L - .84, L - .72), (-y, y), (SUB - .12, SUB + .10), .015)
+    b.box("REAR BEAM", "body", (L - .84, L - .72), (-y, y), (.06, SUB + .16), .015)
     for s in (1, -1):
-        b.stripes("front", (min(s * .50, s * 1.22), max(s * .50, s * 1.22)), (SUB - .10, SUB + .08), L - .72, step=.10, lean=-s, out=-1)
+        b.stripes("front", (min(s * .50, s * 1.22), max(s * .50, s * 1.22)), (.08, SUB + .14), L - .72, step=.10, lean=-s, out=-1)
         b.panel(L - 1.50, s * (y - .02), .46, "y" if s > 0 else "-y", .30, .44)
         b.box("PANEL POST", "body", (L - 1.60, L - 1.40), (s * (y - .30), s * (y - .10)) if s > 0 else (s * (y - .10), s * (y - .30)), (SUB, .68), .012)
     b.beam("LIGHT MAST", "alu", (front - .10, -1.0, 2.02), (front - .10, 1.0, 2.02), .10, .06)

@@ -48,7 +48,7 @@ def make(v):
         b.box("BODY WALL", "body", (s0 + dw + .10, e), (y - .045, y - .014), (FLOOR + .04, zt - .09), 0)
         with b.move("side_door", (s0 + .058, y - .012, 1.2), "z", -160.0, -150.0 if open_ else 0.0):
             b.leaf("SIDE DOOR", "body", s0 + .056, s0 + dw + .054, FLOOR + .02, zt - .12, y - .006, .035, "mid", .07, .03)
-        for k, zz in enumerate((-.62, -.32)) if v.doors != "x" else ():
+        for k, zz in enumerate((-.62, -.32)):
             b.grating((s0 + .10, s0 + dw), (y - .34 + .0 * k, y - .06), zz, mat="galv") if open_ else None
         for q in (s0 + .10, s0 + dw - .02) if open_ else ():
             b.beam("STEP SIDE", "galv", (q, y - .10, SUB - .02), (q, y - .10, -.66), .012, .20, 0)
@@ -100,7 +100,7 @@ def make(v):
         for s in (1, -1):
             b.lockers("LOCKER", "body", a - .02, e + .02, FLOOR + .06, zl, y - .006, .52, None, s, open_, "low_locker", inside=tools)
             b.lockers("LOCKER", "body", a - .02, e + .02, zl + .01, zt - .095, y - .006, .46, None, s, open_, "top_locker", inside=tools, shut="flap" if v.style == "lockers" else "roller")
-        rear_doors(b, L, y, FLOOR + .02, zt - .10, open_)
+        rear_doors(b, L, y, FLOOR + .02, zt - .10, open_, 100.0)       # (they stop before the lockers' own doors)
         if b.near:
             for d in np.linspace(.7, L - .7, 2):
                 b.box("ROOM LAMP", "white_lamp", (d - .30, d + .30), (-.06, .06), (zt - .075, zt - .055), 0)
@@ -118,7 +118,6 @@ def make(v):
         b.pipe("PIPE TUBE", "orange_plate", [(.55, -.62, z + .24), (L - .55, -.62, z + .24)], .09, 18)
         for d in (.55, L - .55):
             b.lathe("TUBE LID", "black", [(0, -.03), (.097, -.03), (.097, .03), (0, .03)], (d, -.62, z + .24), "x", 18)
-        b.ladder(L + .035, .62, .10, zt + .10, .34, off=-.02) if False else None
     b.lathe("ROOF VENT", "black", [(0, .07), (.15, .07), (.17, .04), (.17, .0), (0, 0)], (.75, -.10, zt - .01), "z", 18)
     b.side_markers(y + .001, SUB + .02)
     b.tape(.3, L - .3, y + .001, FLOOR + .045, .02)
@@ -130,11 +129,11 @@ def make(v):
     return b.done(1)
 
 
-def rear_doors(b, L, y, z0, z1, open_):
+def rear_doors(b, L, y, z0, z1, open_, far=165.0):
     """Two doors with their gap, rubber between them, hinges and lock bars; behind them the room."""
     for s in (1, -1):
         w = y - .105
-        with b.move("rear_door" + (".L" if s > 0 else ".R"), (L - .012, s * w, 1.2), "z", s * 250.0, s * (165.0 if open_ else 0.0)):
+        with b.move("rear_door" + (".L" if s > 0 else ".R"), (L - .012, s * w, 1.2), "z", s * 250.0, s * (far if open_ else 0.0)):
             o = rounded([(s * .008, z0), (s * (w - .006), z0), (s * (w - .006), z1), (s * .008, z1)], .02, 3)
             b.sheet("REAR DOOR", "body", o, "front", L - .050, L - .014, .004 if b.close else 0)
             if b.near:

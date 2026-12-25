@@ -27,7 +27,7 @@ def make(v):
             with b.move(f"outrigger_{k + 1}" + (".L" if s > 0 else ".R"), (d, 0, 0), "slide", (0, s * 1.0, 0), o):
                 if work:
                     b.box("OUTRIGGER BEAM", "steel", (d - .06, d + .06), (s * .2, s * (y - .03)) if s > 0 else (s * (y - .03), s * .2), (-.175, -.005), .008)
-                b.box("OUTRIGGER LEG", "body", (d - .075, d + .075), (s * (y - .03) - .09 * (s > 0), s * (y - .03) + .09 * (s < 0)) if False else ((y - .12, y + .012) if s > 0 else (-y - .012, -y + .12)), (-.52, .06), .015)
+                b.box("OUTRIGGER LEG", "body", (d - .075, d + .075), (y - .12, y + .012) if s > 0 else (-y - .012, -y + .12), (-.52, .06), .015)
                 g = -v.frame_z + .05
                 z = g if work else -.62
                 b.box("OUTRIGGER STEM", "chrome", (d - .04, d + .04), (s * (y - .054) - .04, s * (y - .054) + .04), (z, -.50), .012, 2)
@@ -91,7 +91,7 @@ def make(v):
         a = np.array([-(hinge[0] + 1.15) + hinge[0], -.09])
         b.ram((p[0] + .28, 0, DECK + .30), (hinge[0] - (a[0] * math.cos(t) + a[1] * math.sin(t)), 0, zb - a[0] * math.sin(t) + a[1] * math.cos(t)), .06, .5 if work else .2)
     if not work:
-        basket(b, L - .92, 0, DECK + .10 if False else DECK + .02, n, low=True)
+        basket(b, L - .92, 0, DECK + .02, n, low=True)
         b.beam("BOOM REST", "body", (L - 1.9, -.20, DECK), (L - 1.9, -.20, zb - .10), .06, .06)
         b.beam("BOOM REST", "body", (L - 1.9, .20, DECK), (L - 1.9, .20, zb - .10), .06, .06)
         b.box("BOOM REST PAD", "rubber", (L - 1.95, L - 1.85), (-.24, .24), (zb - .115, zb - .08), .008)

@@ -97,17 +97,17 @@ def make(v):
         b.lathe("ROPE SHEAVE", "steel", [(0, -.030), (.17, -.030), (.19, -.026), (.165, 0), (.19, .026), (.17, .030), (0, .030)], (dr + .06, .42, zr + .22), "y", 30)
         b.pipe("SHEAVE PIN", "steel", [(dr + .06, .35, zr + .22), (dr + .06, .49, zr + .22)], .025, 12)
     if b.near:
-        b.pipe("ROPE", "galv", [(d1 + gap, cy + .50, zc - R - .004) if False else (d1 + gap, .42, zc + R + .004), (dr + .06, .42, zr + .22 + .175)], .009, 6)
+        b.pipe("ROPE", "galv", [(d1 + gap, .42, zc + R + .004), (dr + .06, .42, zr + .22 + .175)], .009, 6)
         if work:
             b.pipe("ROPE", "galv", [(dr + .06 + .165, .42, zr + .19), (L + 2.6, .42, -v.frame_z + .02)], .009, 6)
     with b.move("anchor", (L - .16, 0, .02), "y", -70.0, -62.0 if not work else 0.0):
-        b.sheet("ANCHOR PLATE", "body", rounded([(-1.05, -v.frame_z + .10), (1.05, -v.frame_z + .10), (.95, -.10), (-.95, -.10)], .05, n), "front", L - .14, L - .115, .003)
-        for q in (-.85, -.42, 0, .42, .85):
+        b.sheet("ANCHOR PLATE", "body", rounded([(-.56, -v.frame_z + .10), (.56, -v.frame_z + .10), (.50, -.10), (-.50, -.10)], .05, n), "front", L - .14, L - .115, .003)
+        for q in (-.42, -.14, .14, .42):
             b.sheet("ANCHOR TOOTH", "steel", [(L - .15, -v.frame_z + .30), (L - .10, -v.frame_z + .30), (L - .105, -v.frame_z - (.10 if work else -.02)), (L - .125, -v.frame_z - (.10 if work else -.02))], "side", q - .07, q + .07)
         for s in (1, -1):
-            b.beam("ANCHOR ARM", "body", (L - .16, s * .55, .02), (L - .16, s * .55, -v.frame_z + .45), .09, .12, .01)
+            b.beam("ANCHOR ARM", "body", (L - .16, s * .34, .02), (L - .16, s * .34, -v.frame_z + .45), .09, .12, .01)
     for s in (1, -1):
-        b.box("ANCHOR HINGE", "body", (L - .24, L - .08), (s * .55 - .09, s * .55 + .09), (-.08, DECK - .10), .012)
+        b.box("ANCHOR HINGE", "body", (L - .24, L - .08), (s * .34 - .09, s * .34 + .09), (-.08, DECK - .10), .012)
     # ---- the panel where the pull is read and written down, a roof over it; lockers under the edge
     b.box("PANEL POST", "body", (.36, .56), (-1.16, -.96), (DECK, DECK + .62), .02)
     b.panel(.46, -1.17, DECK + .84, "-y", .44, .46, "body")
@@ -128,5 +128,5 @@ def make(v):
 
 
 FLOORS = {"winch": lambda v: [floor(DECK, .10, v.length - .10, 2.38, rails_strong(.1, v.length, 2.5), 2.5)]}
-MODULE = Body("winch", "Mobile winch", make, weight=1, length=(4.7, 6.4, .05, 5.0), high=lambda v: DECK + (1.53 if v.canopy == "yes" else 1.59), width=lambda v: 2.49, usual={"rear": ("lamps",), "left": ("side_locker",), "right": ("side_locker",)}, gives=("open", "drums"), least=lambda v: 1.0,
+MODULE = Body("winch", "Mobile winch", make, weight=1, length=(4.7, 6.4, .05, 5.0), high=lambda v: DECK + 1.59, width=lambda v: 2.49, usual={"rear": ("lamps",), "left": ("side_locker",), "right": ("side_locker",)}, gives=("open", "drums"), least=lambda v: 1.0,
               fields=(Number("pull", "Pulls", 50, 100, 10, "kN"), Field("canopy", "Cover over it", (Option("no", "No", 6), Option("yes", "Yes", 4))), Field("pose", "Anchor plate", (Option("road", "Up", 9), Option("work", "In the ground", 0)))), mass=lambda v: 2.6 + .25 * v.bed, asks=("bed", "frame_z"))

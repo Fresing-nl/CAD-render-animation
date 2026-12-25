@@ -15,23 +15,11 @@ def rooms(kind, v):
     return max(3, round(L / 1.35)) if kind == "fuel" else max(1, round(L / 2.6)) if kind == "milk" else max(1, round(L / 3.2))
 
 
-def valves(b, d0, d1, z0, z1, y, n, open_):
-    """The fuel outlets in their cabinet: one coupling per compartment, pipes going up behind, the meter."""
-    b.lockers("VALVE CABINET", "alu", d0, d1, z0, z1, y, .42, 1, 1, open_, "cabinet", shut="roller")
-    if not b.near:
-        return
-    for k, d in enumerate(np.linspace(d0 + .16, d1 - .42, n)):
-        b.pipe("OUTLET PIPE", "alu", [(d, y - .33, z1 - .05), (d, y - .33, z0 + .18), (d, y - .16, z0 + .18)], .045, 10, bend=.09)
-        b.valve((d, y - .13, z0 + .18), "y", .050)
-    b.box("METER", "body", (d1 - .33, d1 - .08), (y - .34, y - .10), (z0 + .12, z0 + .42), .03, 2)
-    b.box("METER FACE", "plate_white", (d1 - .29, d1 - .12), (y - .10, y - .094), (z0 + .26, z0 + .37), .004)
-
-
 def make(kind):
     def draw(v):
         b, L = Shop(v), v.length
         w, h, e = STYLES[kind][v.style]
-        n = v.pick(72, 40, 14)
+        n = v.pick(72, 32, 14)
         z0, z1 = FOOT, FOOT + h
         cab = .62 if kind == "milk" else .0                                # the milk tank's pump cabinet stands behind it
         a, c = .20, L - .34 - cab
@@ -46,7 +34,7 @@ def make(kind):
         if b.near:
             for d in at:
                 b.hoop("TANK HOOP", skin, d, o(), .012, .07)
-            if kind != "milk":
+            if kind != "milk" and b.close:
                 for d in mids:
                     b.hoop("TANK SEAM", skin, d, o(), .004, .022)
         # ---- the saddles it lies in: a web cut to its belly, a foot plate, a rubber strip between
@@ -100,7 +88,6 @@ def make(kind):
             b.hazard(L - .035, .62, .62)
             b.box("PLATE STAY", "chassis", (L - .034, L - .028), (.60, .64), (.12, .50), 0)
             b.extinguisher(L - .22, .98, .14)
-            valves(b, .34 * L, .34 * L + 1.75, -.60, .06, 1.22, min(N, 6), v.lids == "open")
             for q in (1, -1):                                              # hoses lie in tubes along both sides
                 b.pipe("HOSE TUBE", "alu", [(.45, q * 1.10, z0 + .06), (c - .25, q * 1.10, z0 + .06)], .085, 14)
                 b.lathe("HOSE TUBE LID", "black", [(0, .02), (.080, .02), (.092, 0), (.092, -.05), (0, -.05)], (c - .25, q * 1.10, z0 + .06), "x", 16)
@@ -128,7 +115,7 @@ def make(kind):
                 with b.move(nm, (L - .03, s * 1.165, .8), "z", s * 110.0, s * (105.0 if v.lids == "open" else 0.0)):
                     b.sheet("CABINET DOOR", "stainless", [(s * .004, SUB + .036), (s * 1.144, SUB + .036), (s * 1.144, 1.514), (s * .004, 1.514)], "front", L - .045, L - .022, .004)
                     if b.near:
-                        b.sheet("CABINET DOOR FIELD", "stainless", [(s * .10, SUB + .14), (s * 1.05, SUB + .14), (s * 1.05, 1.41), (s * .10, 1.41)], "front", L - .024, L - .014, .005)
+                        b.sheet("CABINET DOOR FIELD", "stainless", [(s * .10, SUB + .14), (s * 1.05, SUB + .14), (s * 1.05, 1.41), (s * .10, 1.41)], "front", L - .024, L - .014, .003)
                         b.pipe("DOOR BAR", "steel", [(L - .004, s * .07, SUB + .06), (L - .004, s * .07, 1.49)], .010, 8)
                         for z in (.35, 1.2):
                             b.box("DOOR HINGE", "steel", (L - .030, L - .006), (min(s * 1.09, s * 1.16), max(s * 1.09, s * 1.16)), (z - .05, z + .05), .004)
@@ -144,11 +131,10 @@ def make(kind):
                 b.reel((L - .34, -.02, .98), .46, .20, .34, .030, .85, "galv", "red_hose", "y", thick=.010, node="hose_reel")
                 b.box("REEL STAY", "chassis", (L - .36, L - .32), (-.235, -.215), (.10, .98), 0)
                 b.box("REEL STAY", "chassis", (L - .36, L - .32), (.195, .215), (.10, .98), 0)
-            if True:                              # the water gun on the roof
-                b.lathe("WATER GUN FOOT", "body", [(0, 0), (.10, 0), (.08, .06), (.06, .22), (0, .22)], (a + .55, 0, top), "z", 16)
-                with b.move("water_gun", (a + .55, 0, top + .25), "z", 360.0, 0.0):
-                    b.pipe("WATER GUN", "body", [(a + .55, 0, top + .18), (a + .55, 0, top + .32), (a + .20, 0, top + .40)], .045, 12, bend=.10)
-                    b.lathe("WATER GUN NOZZLE", "black", [(0, 0), (.055, 0), (.040, .16), (.028, .16), (.028, .02)], (a + .20, 0, top + .40), (1.0, 0, .22), 14)
+            b.lathe("WATER GUN FOOT", "body", [(0, 0), (.10, 0), (.08, .06), (.06, .22), (0, .22)], (a + .55, 0, top), "z", 16)
+            with b.move("water_gun", (a + .55, 0, top + .25), "z", 360.0, 0.0):
+                b.pipe("WATER GUN", "body", [(a + .55, 0, top + .18), (a + .55, 0, top + .32), (a + .20, 0, top + .40)], .045, 12, bend=.10)
+                b.lathe("WATER GUN NOZZLE", "black", [(0, 0), (.055, 0), (.040, .16), (.028, .16), (.028, .02)], (a + .20, 0, top + .40), (1.0, 0, .22), 14)
         # ---- along the sides: a rub rail with the markers in it
         yr = 1.235
         for s in (1, -1):
@@ -187,7 +173,7 @@ SHINE = lambda bright: Field("finish", "Outside", (Option("paint", "Painted", 4)
 FLAT, OVAL, ROUND = Option("flat", "Low and wide", 6), Option("oval", "Oval", 4), Option("round", "Round", 5)
 _ = (circle, math)
 MODULES = (
-    Body("tank_fuel", "Tank for fuel", make("fuel"), weight=3, length=(4.6, 8.8, .05, 6.6), high=high("fuel"), gives=("closed", "tank"), usual=REAR,
+    Body("tank_fuel", "Tank for fuel", make("fuel"), weight=3, length=(4.6, 8.8, .05, 6.6), high=high("fuel"), gives=("closed", "tank", "fuel"), usual={**REAR, "left": ("fuel_cabinet", "side_guard")},
          fields=(Field("style", "Shape", (FLAT, OVAL)), SHINE("Bare aluminium"), LIDS, RAIL), mass=lambda v: .75 + .27 * v.bed, asks=("bed",), least=lambda v: 6.0),
     Body("tank_milk", "Tank for milk", make("milk"), weight=2, length=(4.6, 8.8, .05, 7.0), high=high("milk"), gives=("closed", "tank"), usual=REAR,
          fields=(Field("style", "Shape", (OVAL, ROUND)), SHINE("Stainless steel"), LIDS, RAIL), mass=lambda v: 1.0 + .31 * v.bed, asks=("bed",), least=lambda v: 6.0),
