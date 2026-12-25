@@ -19,8 +19,8 @@ SIZES = (("short_day", "Short day cab"), ("day", "Day cab"), ("sleeper", "Sleepe
 GROUPS = ("Cab", "Axles and length", "On the frame", "Body", "Crane", "Things", "Wheels", "Condition")
 
 # triangles: close, near, light. More is thinned out. The whole truck: 300,000, 60,000, 6,000 (tasks/0885-simple-and-detailed-vehicles.md)
-BUDGET = {"cab": (120000, 25000, 2500), "wheel": (12000, 2600, 120), "body": (80000, 9000, 900), "crane": (60000, 6000, 450), "thing": (20000, 1200, 80),
-          "axle": (20000, 2400, 60), "rails": (20000, 2400, 70)}
+BUDGET = {"cab": (120000, 25000, 2500), "wheel": (15000, 3100, 130), "body": (80000, 9000, 900), "crane": (60000, 6000, 450), "thing": (20000, 1800, 80),
+          "axle": (25000, 3300, 80), "rails": (25000, 2700, 70)}
 FAR = {"cab": 76, "wheel": 22, "body": 44, "crane": 24, "thing": 12, "axle": 0, "rails": 12}
 
 

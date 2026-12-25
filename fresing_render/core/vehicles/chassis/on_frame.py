@@ -192,7 +192,7 @@ def exhaust(v):
     """The box that cleans the exhaust: welded steel with a heat shield standing off it, straps, probes, the pipe from the engine, the outlet."""
     b, c = Bench(v), v.close
     if not v.near:
-        b.block("SILENCER", "steel", (.62, .60, .56), (-.31, .86, -.32), .06, 3, far=True)
+        b.block("SIDE BOX", "steel", (.62, .60, .56), (-.31, .86, -.32), 0, 0, far=True)
         return b.done()
     n = 32 if c else 16
     R = lambda k: S.ring(.29 - k, .27 - k, 5.0, n, .86, -.33, math.pi / n)                             # noqa: E731
@@ -271,15 +271,16 @@ def air_tanks(v):
     b, L, c = Bench(v), v.length, v.close
     r, y = .125, .60
     b.boxes.append(((L, .25, .52), (-L / 2, y, -.27)))
+    if not v.near:
+        b.add(rbox("SIDE BOX", "black", (L, .25, .51), (-L / 2, y, -.28), 0, 0))
+        return b.done()
     for z in (-.15, -.41):
         k = [(0, 0), (r * .55, .006), (r * .88, .032), (r, .066), (r, L - .066), (r * .88, L - .032), (r * .55, L - .006), (0, L)]
-        b.add(S.turned("AIR TANK", "black", k, (0, y, z), (-1, y, z), v.pick(26, 12, 6)))
+        b.add(S.turned("AIR TANK", "black", k, (0, y, z), (-1, y, z), 26 if c else 12))
         if c:
             b.add(*[S.turned("AIR TANK SEAM", "black", [(r, 0), (r + .003, .004), (r + .003, .012), (r, .016)], (x, y, z), (x - 1, y, z), 26) for x in (-.060, -L + .076)],
                   S.turned("DRAIN VALVE", "steel", [(.010, 0), (.010, .02), (.018, .022), (.018, .028), (0, .028)], (-L / 2, y, z - r), (-L / 2, y, -9), 8), S.turned("AIR FITTING", "steel", [(.013, 0), (.013, .025), (0, .025)], (-.10, y - .05, z + r * .9), (-.10, y - .05, 9), 8),
                   S.hose("AIR HOSE", "black", [(-.10, y - .05, z + r * .9 + .02), (-.12, y - .10, z + r + .045), (-.18, .45, z + r + .02)], .007))
-    if not v.near:
-        return b.done()
     for x in (-.16, -L + .16):
         b.add(rbox("AIR TANK CRADLE", "chassis", (.05, .012, .52), (x, .433, -.27), .003, 1 if c else 0), *[rbox("AIR TANK CRADLE", "chassis", (.05, .06, .05), (x, .462, z), .004, 1 if c else 0) for z in (-.15, -.41)])
         b.add(*[S.turned("AIR TANK STRAP", "stainless", [(r, 0), (r + .004, 0), (r + .004, .034), (r, .034)], (x + .017, y, z), (x - 1, y, z), 26 if c else 12) for z in (-.15, -.41)])
@@ -295,7 +296,7 @@ def gas(v):
     mats = "grey"
     b.boxes.append(((L, .62, .62), (-L / 2, .84, -.34)))
     if not v.near:
-        b.add(rbox("GAS BOTTLES", mats, (L, .62, .62), (-L / 2, .84, -.34), .08, 1))
+        b.add(rbox("GAS BOTTLES", mats, (L, .62, .62), (-L / 2, .84, -.34), 0, 0))
         return b.done()
     at = [(y, z) for y in (.685, 1.000) for z in (-.185, -.500)]
     for y, z in at:
@@ -367,7 +368,7 @@ def skirt(v):
     lo, hi = .36 + d, -.03
     for k in range(n):
         a, e = -L * k / n - .004, -L * (k + 1) / n + .004
-        b.add(plate("SKIRT PANEL", "body", np.asarray(rect(e, lo, a, hi, .014, 3 if c else 1)), SIDE, 1.190, 1.215, .006 if v.near else 0))
+        b.add(plate("SKIRT PANEL", "body", np.asarray(rect(e, lo, a, hi, .014, 3 if c else 1) if v.near else [(e, lo), (a, lo), (a, hi), (e, hi)]), SIDE, 1.190, 1.215, .006 if v.near else 0))
         if v.near:                                                    # a pressed step along the panel, and a grip to swing it up
             m, w = (a + e) / 2, a - e
             b.add(plate("SKIRT RAIL", "black", rounded([(e + .02, lo - .055), (a - .02, lo - .055), (a - .02, lo + .008), (e + .02, lo + .008)], .008, 2), SIDE, 1.178, 1.206, .003 if c else 0))

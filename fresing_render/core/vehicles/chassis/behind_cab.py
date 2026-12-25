@@ -5,9 +5,10 @@ import math
 
 import numpy as np
 
-from ..kit import SIDE, bar, join, plate, rbox, revolve, rounded, tube
+from ..kit import SIDE, bar, join, plate, revolve, rounded, tube
 from ..truck_frame import Number, Thing
 from . import _steel as S
+from ._steel import rbox
 from ._kit import Bench
 from .on_frame import bottle, loose_wheel
 
@@ -36,7 +37,7 @@ def stack(v):
     b, top, c = Bench(v), v.cab_roof - v.frame_z, v.close
     x, y = -.165, -.86
     if not v.near:
-        b.rail("EXHAUST", "steel", [(x, y, -.2), (x, y, top - .10), (x - .10, y, top)], .09, 14)
+        b.add(tube("UPRIGHT PIPE", "steel", [(x, y, 0), (x, y, top)], .09, 6))
         return b.done()
     n = 24 if c else 12
     b.add(S.turned("SILENCER", "steel", [(0, 0), (.10, 0), (.138, .02), (.145, .03), (.145, .66), (.138, .67), (.10, .70), (0, .70)], (x, y, .06), (x, y, 9), n),

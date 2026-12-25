@@ -10,9 +10,10 @@ import math
 
 import numpy as np
 
-from ..kit import SIDE, bar, plate, rbox, revolve, rounded, tube
+from ..kit import SIDE, bar, plate, revolve, rounded, tube
 from ..truck_frame import Shape
 from . import _steel as S
+from ._steel import rbox
 from ._kit import Bench
 
 HIGH, WIDE, WEB, FLANGE = .27, .425, .008, .080                        # the rail's depth, half the frame's width, its web and flange

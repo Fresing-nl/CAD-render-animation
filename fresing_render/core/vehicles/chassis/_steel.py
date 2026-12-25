@@ -9,7 +9,8 @@ import math
 
 import numpy as np
 
-from ..kit import Part, SIDE, auto_smooth, bar, circle, cross, m3, part, plate, prism, rbox, revolve, solid, tube
+from .. import kit
+from ..kit import Part, SIDE, auto_smooth, bar, circle, cross, m3, part, plate, prism, revolve, solid, tube
 
 AXES = {"x": np.array([1., 0, 0]), "y": np.array([0, 1., 0]), "z": np.array([0, 0, 1.])}
 
@@ -23,9 +24,33 @@ def turn_to(d) -> np.ndarray:
     return np.stack([x, d, np.cross(x, d)], 1)
 
 
+def plain() -> bool:
+    """Made for Normal: from 5 m the pieces and their steps stay, their round edges and small collars go."""
+    return kit.LEVEL[0] == "near"
+
+
+def fewer(line, tol):
+    """The points of an open line that matter: none left out lies further than ``tol`` from what is drawn."""
+    P = np.asarray(line, float)
+    if len(P) < 3:
+        return P
+    d = P[-1] - P[0]
+    n = float(np.linalg.norm(d))
+    q = P - P[0]
+    off = np.linalg.norm(q, axis=1) if n < 1e-9 else np.abs(q[:, 0] * d[1] - q[:, 1] * d[0]) / n
+    k = int(off.argmax())
+    return np.array([P[0], P[-1]]) if off[k] <= tol else np.r_[fewer(P[:k + 1], tol)[:-1], fewer(P[k:], tol)]
+
+
+def rbox(name, mat, size, at, r=.02, n=2, node="body") -> Part:
+    return kit.rbox(name, mat, size, at, 0, 0, node) if plain() else kit.rbox(name, mat, size, at, r, n, node)
+
+
 def turned(name, mat, prof, p0, p1, n=16, angle=30.0, node="body") -> Part:
     """``prof`` = [(radius, metres from p0 towards p1)] turned round that line."""
     p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    if plain():
+        prof, n = fewer(prof, .009), min(n, 8)
     return revolve(name, mat, prof, n, "y", angle, node).moved(turn_to(p1 - p0), p0)
 
 
@@ -91,6 +116,8 @@ def loft(name, mat, sections, axis="x", angle=35, node="body", caps=True) -> Par
 # --------------------------------------------------------------------------------------------- plates
 def bracket(name, mat, outline, y0, y1, holes=(), node="body", bevel=.0015) -> Part:
     """An upright plate lengthwise: its outline in x, z, its thickness from y0 to y1; ``holes`` = [(x, z, r)] or outlines."""
+    if plain():
+        bevel, outline = 0, np.r_[fewer(outline, .006)[:-1], np.asarray(outline)[-1:]]
     hs = [circle(*h, 10) if len(h) == 3 and np.isscalar(h[0]) else np.asarray(h, float) for h in holes]
     return plate(name, mat, np.asarray(outline, float), SIDE, y0, y1, bevel, node, hs)
 
@@ -142,6 +169,8 @@ def bellows(z0, z1, at, r=.14, n=22, near=True, node="body") -> list:
     p = .36 * h
     prof = [(0, h), (r * .80, h), (r * .82, h - .008), (r * .90, h - .012), (r * .99, h - .035), (r, h * .72), (r * 1.01, h * .52), (r * .985, h * .40), (r * .92, h * .325), (r * .80, h * .30), (r * .70, h * .33), (r * .66, h * .38)]
     foot = [(r * .655, h * .42), (r * .67, p * .8), (r * .72, .02), (r * .74, .006), (r * .74, 0), (0, 0)]
+    if plain():
+        prof, foot, n = fewer(prof, .008), fewer(foot, .010), min(n, 10)
     out = [revolve("AIR SPRING", "rubber", prof, n, "z", 32, node), revolve("AIR SPRING FOOT", "black", foot, n, "z", 32, node)]
     if near:
         out.append(revolve("AIR SPRING PLATE", "chassis", [(0, h + .010), (r * .86, h + .010), (r * .88, h + .006), (r * .88, h), (0, h)], n, "z", 32, node))
@@ -223,9 +252,9 @@ def u_bolts(x, y, z0, z1, wide=.12, gauge=.10, r=.011, node="body", close=True) 
     """Two U-bolts round a beam at ``x``: legs from ``z0`` up to ``z1`` with nuts below."""
     out = []
     for q in (-gauge / 2, gauge / 2):
-        k = np.radians(np.linspace(180, 0, 7))
+        k = np.radians(np.linspace(180, 0, 7 if close else 2))
         top = [(x + q, y + wide / 2 * math.cos(a), z1 - .02 + .03 * math.sin(a)) for a in k]
-        out.append(tube("U-BOLT", "chassis", [(x + q, y - wide / 2, z0), *top, (x + q, y + wide / 2, z0)], r, 6, node))
+        out.append(tube("U-BOLT", "chassis", [(x + q, y - wide / 2, z0), *top, (x + q, y + wide / 2, z0)], r, 6 if close else 4, node))
     if close:
         out.append(bolts("U-BOLT NUT", "steel", [(x + s * gauge / 2, y + t * wide / 2, z0 + .012) for s in (1, -1) for t in (1, -1)], (0, 0, -1), .032, .026, node))
     return out

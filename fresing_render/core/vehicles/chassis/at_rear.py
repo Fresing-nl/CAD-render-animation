@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..kit import bar, circle, plate, rbox, revolve, rounded, tube
+from ..kit import bar, circle, plate, revolve, rounded, tube
 from ..parts import facing, lamp_box, number_plate, round_lamp, tagged
 from ..truck_frame import Thing
 from . import _steel as S
+from ._steel import rbox
 from ._kit import Bench
 
 FRONT = np.array([[0., 0, 1], [1, 0, 0], [0, 1, 0]])
@@ -29,10 +30,10 @@ def lights(style):
             b.block("REAR BEAM", "chassis", (.03, 2.1, .14), (0, 0, z), 0, 0)
         if style == "round":
             for y, nm, kind, mat, fn in FOUR:                         # each lamp a cup of its own behind a domed glass, in a rubber ring
-                n = v.pick(28, 16, 8)
-                p = tagged(facing(revolve("REAR LAMP", mat, [(0, .024), (.024, .021), (.040, .011), (.045, -.004), (.045, -.012)][::-1], n, "x", 50), -1), nm, "face")
+                n = v.pick(28, 12, 6)
+                p = tagged(facing(revolve("REAR LAMP", mat, ([(0, .024), (.024, .021), (.040, .011), (.045, -.004), (.045, -.012)] if v.near else [(0, .020), (.046, -.012)])[::-1], n, "x", 50), -1), nm, "face")
                 L.append(p.moved(np.diag([-1., -1., 1.]), (-.058, y, z)))
-                L.append(S.turned("REAR LAMP RING", "rubber", [(.046, 0), (.047, -.006), (.054, -.004), (.058, .004), (.058, .016), (.052, .020), (.050, .046), (0, .050)], (-.062, y, z), (9, y, z), n) if v.near else revolve("REAR LAMP", "black", [(.050, .0), (.050, .05), (0, .05)], 8, "x", 40).moved(t=(-.052, y, z)))
+                L.append(S.turned("REAR LAMP RING", "rubber", [(.046, 0), (.047, -.006), (.054, -.004), (.058, .004), (.058, .016), (.052, .020), (.050, .046), (0, .050)], (-.062, y, z), (9, y, z), n) if v.near else rbox("REAR LAMP CUP", "black", (.03, .10, .10), (-.04, y, z), 0, 0))
                 if c:
                     L += [S.turned("REAR LAMP LENS RING", mat, [(r, 0), (r + .002, -.0016), (r + .004, 0)], (-.058 - h, y, z), (9, y, z), n) for r, h in ((.012, .0235), (.026, .0205))]
                 lamps.append(round_lamp(nm, kind, (-.058, y, z), .045, -1, function=fn))
@@ -40,7 +41,7 @@ def lights(style):
             o = rounded([(.585, z - .075), (1.015, z - .068), (1.015, z + .068), (.585, z + .075)], .022, 4 if c else 2 if v.near else 1)
             L.append(plate("REAR LAMP HOUSING", "black", o, FRONT, -.072, -.012, .006 if v.near else 0))
             if v.near:
-                L.append(plate("REAR LAMP RIM", "black", o, FRONT, -.086, -.071, .004, holes=[rounded([(y - .049, z - .054), (y + .049, z - .054), (y + .049, z + .054), (y - .049, z + .054)], .010, 3) for y, *_ in FOUR]))
+                L.append(plate("REAR LAMP RIM", "black", o, FRONT, -.086, -.071, .004 if c else 0, holes=[rounded([(y - .049, z - .054), (y + .049, z - .054), (y + .049, z + .054), (y - .049, z + .054)], .010, 3 if c else 1) for y, *_ in FOUR]))
             for y, nm, kind, mat, fn in FOUR:
                 p, q = lamp_box("REAR LAMP", nm, kind, (.010, .094, .104), (-.0745, y, z), (-1, 0, 0), .003, mat, function=fn)
                 L.append(p), lamps.append(q)

@@ -8,8 +8,9 @@ import math
 
 import numpy as np
 
-from ..kit import SIDE, bar, plate, rbox, tube
+from ..kit import SIDE, bar, plate, tube
 from . import _steel as S
+from ._steel import rbox
 
 AIR = .058                                                            # between tyre and guard
 CURL = [(0, -1.0), (.004, -.985), (.004, -.955), (.012, -.93), (.012, .93), (.004, .955), (.004, .985), (0, 1.0)]
@@ -57,8 +58,8 @@ def stays(b, s, y, w, at, z0, c, mat="chassis"):
 
 def three(b, v, s, y, w, r, z, top, c, steer):
     """Front, top and rear piece with a gap between them; the top one lies a little higher."""
-    n = 9 if c else 5
-    sec = section(w) if c else [(-.03, -w), (0, -w), (.008, -w + .05), (.008, w - .05), (0, w), (-.03, w), (-.03, w - .006), (-.006, w - .01), (-.006, -w + .01), (-.03, -w + .006)]
+    n = 9 if c else 4
+    sec = section(w) if c else [(-.03, -w), (.004, -w), (.004, w), (-.03, w), (-.006, w - .012), (-.006, -w + .012)]
     for k, (a0, a1) in enumerate(((14, 57), (60, 120), (123, 172))):
         P, up = path(r + (.012 if k == 1 else 0), z, top + (.012 if k == 1 else 0), s, y, a0, a1, n + (3 if k == 1 and c else 0))
         b.add(bar("MUDGUARD", "black", P, sec, up, angle=30))

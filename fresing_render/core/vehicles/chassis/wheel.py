@@ -56,17 +56,22 @@ def tyre(v, driven=False, coarse=False):
     h, b, tw = R - bead, w / 2, w * TREAD / 2
     site, winter = v.tread == "site", v.tread == "winter"
     d = .020 if site else .015
-    lugs = driven or site or winter
-    n = v.pick(40 if not coarse else 32, 20 if not coarse else 14, 8)
+    lugs = (driven or site or winter) and (v.close or not coarse)       # (at Normal the inner tyre of a pair has ribs: it is hardly seen)
+    n = v.pick(40 if not coarse else 32, 18 if not coarse else 12, 10)
     side = [(bead - .004, b * .74), (bead + .012, b * .86), (bead + .16 * h, b * .93), (bead + .24 * h, b * .965), (bead + .45 * h, b), (bead + .66 * h, b * .985), (bead + .80 * h, b * .945), (R - .085 * h - .003, b * .895)]
     if v.close and not coarse:                                        # the rim guard above the bead and the raised band the letters stand on
         side = [(bead - .004, b * .74), (bead + .010, b * .84), (bead + .020, b * .895), (bead + .030, b * .90), (bead + .038, b * .885), (bead + .20 * h, b * .945), (bead + .30 * h, b * .968), (bead + .305 * h, b * .982), (bead + .55 * h, b * 1.0), (bead + .555 * h, b * .988),
                 (bead + .68 * h, b * .978), (bead + .80 * h, b * .945), (R - .085 * h - .003, b * .895)]
+    if not v.near:                                                    # Traffic: bead, wall, tread
+        o = [(bead, b * .80), (bead + .5 * h, b), (R, b * .82)]
+        return [revolve("TYRE", "rubber", [(r, -y) for r, y in [*o, *[(r, -y) for r, y in o[::-1]]]], n, angle=42)]
+    if not v.close:
+        side = [(bead, b * .80), (bead + .24 * h, b * .965), (bead + .60 * h, b), (R - .085 * h - .003, b * .895)]
     base = R - d if lugs and v.near else R
     prof = [*side, (base - .004, tw + .006), (base, tw)] if lugs and v.near else [*side, (R - .012, tw + .012), (R - .003, tw + .002), (R, tw - .006)]
     if v.near and not lugs:                                           # ribs round the tyre with four grooves between them
-        for y in (tw * .58, tw * .20):
-            g = .0055
+        for y in (tw * .58, tw * .20) if v.close else (tw * .45,):
+            g = .0055 if v.close else .009
             prof += [(R, y + g + .001), (R - d, y + g - .0015), (R - d, y - g + .0015), (R, y - g - .001)]
     prof = [*prof, *[(r, -y) for r, y in prof[::-1]]]
     out = [revolve("TYRE", "rubber", [(r, -y) for r, y in prof], n, angle=42)]
@@ -76,12 +81,12 @@ def tyre(v, driven=False, coarse=False):
         if site:
             rows, k = [(.30 * tw, tw + .012, .58, .020, 0.0), (-tw - .012, -.30 * tw, .58, .020, .5), (-.24 * tw, .24 * tw, .55, -.022, .25)], v.pick(24, 16, 8)
         elif winter:
-            rows, k = [], v.pick(30, 20, 8)
+            rows, k = [], v.pick(30, 15, 8)
             for y0, y1, at in ((.62, 1.02, 0.0), (.23, .57, .45), (-.18, .18, .1), (-.57, -.23, .6), (-1.02, -.62, .2)):
                 q = 2 if v.close else 1                                # cut into slices
                 rows += [(y0 * tw, y1 * tw, .74 / q - (.05 if q > 1 else 0), .012, at + (e - (q - 1) / 2) * .76 / q) for e in range(q)]
         else:
-            rows, k = [(.56 * tw, tw + .006, .72, .014, 0.0), (.08 * tw, .50 * tw, .70, -.016, .45), (-.50 * tw, -.08 * tw, .70, .016, .45), (-tw - .006, -.56 * tw, .72, -.014, 0.0)], v.pick(36, 22, 8)
+            rows, k = [(.56 * tw, tw + .006, .72, .014, 0.0), (.08 * tw, .50 * tw, .70, -.016, .45), (-.50 * tw, -.08 * tw, .70, .016, .45), (-tw - .006, -.56 * tw, .72, -.014, 0.0)], v.pick(36, 18, 8)
         out += blocks(rows, k, R, d)
     return out
 
@@ -93,6 +98,9 @@ def barrel(rim, b, mat, n, old=False) -> Part:
         out = [(rim + .018, b - .004), (rim + .016, b + .010), (rim - .004, b + .012), (rim - .012, b - .004), (rim - .030, b - .030), (rim - .034, -b + .03)]
     else:
         out = [(rim + .017, b - .004), (rim + .013, b + .004), (rim + .004, b + .003), (rim - .008, b - .012), (rim - .024, b - .040), (rim - .036, b - .075), (rim - .036, -b + .040)]
+    if S.plain():
+        out = [out[0], out[2], out[-2], out[-1]]
+        return revolve("RIM", mat, [*out, (rim + .016, -b + .004), (rim - .022, -b + .046), (rim - .022, b - .06)], n, closed=True, angle=42)
     back = [(rim - .012, -b + .010), (rim + .010, -b), (rim + .016, -b + .006), (rim - .002, -b + .020), (rim - .026, -b + .046), (rim - .027, b - .08), (rim - .002, b - .020), (rim + .010, b - .006)]
     return revolve("RIM", mat, [*out, *back], n, closed=True, angle=42)
 
@@ -110,6 +118,8 @@ def disc(style, rim, k, b, dish, mat, n, near, close):
         t = .020
         if not dish:
             face = [(rim - .030, d0), (rim - .040, d0 + .030), (rim - .058, d1 - .010), (rim - .070, d1 - .004), (r1, d1), (r2, d1)]
+    if S.plain():
+        face = [face[0], face[2], face[-2], face[-1]]
     back = [(r, y - t) for r, y in face[::-1]]
     f = revolve("RIM", mat, [*face, *back], n, closed=True, angle=48)
     if near:
@@ -135,7 +145,11 @@ def nut_ring(k, y, mat, close, caps) -> list:
     """Ten nuts on their studs; ``caps`` = tall bright ones."""
     count, r = (10 if k > .7 else 8), .1675 * k
     if not close:
-        return [turns(S.bolts("WHEEL NUTS", mat, [(r, y, 0)], (0, 1, 0), .032 * k, .028), count, math.pi / count)]
+        a = np.arange(6) * math.pi / 3                                # six sides and the end
+        h = np.stack([r + .018 * k * np.cos(a), 0 * a, .018 * k * np.sin(a)], 1)
+        T = [(i, i + 6, (i + 1) % 6 + 6) for i in range(6)] + [(i, (i + 1) % 6 + 6, (i + 1) % 6) for i in range(6)] + [(6, 6 + i + 1, 6 + i) for i in range(1, 5)]
+        p = part("WHEEL NUTS", mat, np.r_[h + [0, y, 0], h + [0, y + .034, 0]], np.array(T)[:, ::-1], 30)
+        return [turns(p, count, math.pi / count)]
     if caps:
         p = S.turned("NUT CAP", "chrome", [(.019, 0), (.0185, .040), (.016, .046), (0, .048)], (r, y, 0), (r, y + 1, 0), 6, 40)
         return [turns(p, count, math.pi / count)]
@@ -199,10 +213,10 @@ def wheel(v):
     out = tyre(v, v.driven)
     if not near:
         y = b - .15 if dish else b - .01
-        out.append(revolve("RIM", LID if lid else mat, [(0, y + .02), (rim * .55, y + .02), (rim - .03, b - .04), (rim + .016, b)], n, angle=45))
+        out.append(revolve("RIM", LID if lid else mat, [(0, y + .02), (rim * .55, y + .02), (rim + .016, b - .02)], 10, angle=45))
         return Model(out)
     out.append(barrel(rim, b, mat, n, style == "old"))
-    parts, y = disc(style, rim, k, b, dish, mat, n, near, close and not lid)
+    parts, y = disc(style, rim, k, b, dish, mat, v.pick(40, 20, 8), near, close and not lid)
     out += parts
     caps = v.hubs == "caps" and not lid
     if lid:

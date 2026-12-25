@@ -12,9 +12,10 @@ import math
 
 import numpy as np
 
-from ..kit import Part, bar, plate, rbox, revolve, rounded, tube
+from ..kit import Part, bar, plate, revolve, rounded, tube
 from ..truck_frame import Shape
 from . import _steel as S
+from ._steel import rbox
 from ._kit import Bench
 from .guards import guard
 from .rails import BAG, HIGH, MID, WIDE
@@ -111,7 +112,7 @@ def wheel_end(b, v, z, y, s, node):
     b.add(P("HUB CARRIER", "castiron", [(0, 0), (.085, 0), (.095, .02), (.080, .07), (.080, disc - y + .05 if v.steered else .10)], (0, s * (y - .01 if v.steered else disc - .10), z), (0, s * 5, z)))
     if v.steered:
         yoke = [(-.045, z - .115), (.045, z - .115), (.075, z - .05), (.075, z + .05), (.045, z + .115), (-.045, z + .115), (-.075, z + .05), (-.075, z - .05)]
-        b.add(plate("KNUCKLE", "castiron", yoke, np.array([[1., 0, 0], [0, 0, 1], [0, 1, 0]]), *sorted((s * (y + .058), s * (y + .098))), .004, node))
+        b.add(plate("KNUCKLE", "castiron", yoke, np.array([[1., 0, 0], [0, 0, 1], [0, 1, 0]]), *sorted((s * (y + .058), s * (y + .098))), .004 if c else 0, node))
         for q in (-1, 1):
             b.add(P("KNUCKLE EYE", "castiron", [(0, 0), (.046, 0), (.052, .006), (.052, .036), (.046, .042), (0, .042)], (0, s * y, z + q * .064), (0, s * y, z + q * 5)),
                   rbox("KNUCKLE ARM", "castiron", (.085, .075, .036), (0, s * (y + .045), z + q * .085), .008, 1, node))

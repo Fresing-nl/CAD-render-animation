@@ -23,7 +23,7 @@ def coupling(b, v):
     c, node = v.close, "fifth"
     o = rounded(HOR, .035, 5 if c else 3 if b.near else 1)
     if not b.near:
-        b.add(plate("FIFTH WHEEL", "grease", o, TOP, .11, .175))
+        b.add(plate("FIFTH WHEEL", "grease", o, TOP, .11, .175, 0, node))
         return
     grooves = [rounded([(x0, y - .005), (x1, y - .005), (x1, y + .005), (x0, y + .005)], .004, 2) for x0, x1, y in ((-.36, .20, .20), (-.36, .20, -.20), (-.34, .10, .33), (-.34, .10, -.33), (.12, .36, .09), (.12, .36, -.09))] if c else ()
     b.add(plate("FIFTH WHEEL", "grease", o, TOP, .160, .175, .003, node, grooves))
