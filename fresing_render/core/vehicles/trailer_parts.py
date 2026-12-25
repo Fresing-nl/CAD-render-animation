@@ -196,7 +196,7 @@ class Semi:
         self.add(opened(rest, self.m.doors, {"legs": 1.0}) if foot else rest)
         self.tube("LEG SHAFT", self.frame, [(d, -y, top - .14), (d, y, top - .14)], .018, 6)
         for s_ in (-1, 1):                                                              # braces to the frame
-            self.tube("LEG BRACE", self.frame, [(d, s_ * y, .62), (d + .75, s_ * .55, top)], .022, 6)
+            self.tube("LEG BRACE", self.frame, [(d, s_ * y, .62), (d + .38, s_ * .55, top)], .022, 6)
         self.tube("LEG BRACE", self.frame, [(d, -y, .62), (d, y * .1, top)], .018, 6)
         self.tube("LEG BRACE", self.frame, [(d, y, .62), (d, -y * .1, top)], .018, 6)
         self.box("LEG GEARBOX", self.frame, (d - .07, d + .07), (-y - .15, -y - .06), (top - .24, top - .04), .012)

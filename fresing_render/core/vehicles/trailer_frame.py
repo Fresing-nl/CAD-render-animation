@@ -62,6 +62,7 @@ class Coupling(Module):
     ahead: tuple = (.5, 2.5, 1.60)      # a king pin: metres of trailer ahead of it; an eye: from it to the bed's front edge. Least, most, usual
     turns: bool = False                 # the front axles turn with the drawbar
     fold: float = 90.0                  # degrees to what pulls it
+    wide: tuple = (2.40, 3.0)           # metres: the narrowest and the widest trailer with it
     role = "coupling"
 
 
@@ -99,6 +100,7 @@ class Chassis(Module):
     nose: Callable = lambda q: {}       # the lamps and hose heads at the front: head_z, lamp_z, lamp_y, bar (a beam for them), lamps_at (d, when not at the front), out
     marks: Callable = None              # marks(q, d) -> (height, where its arm begins or None) of a side marker at d; None = on the edge of the bed
     usual: dict = field(default_factory=dict)       # what it brings when it is chosen: {"body": "open", "stand": "ram", "permit": "yes", "overhang": 1.4 …}
+    flat: float = 0.0                   # its top, when it is not a number to choose
     out: float = 0.0                    # the lamp bar stands this far behind its rear edge
     top: Callable = lambda q: 0.0       # its highest point above the road where that is not a deck
     role = "frame"
@@ -119,6 +121,7 @@ class Stand(Module):
     half: float = .10                   # what it takes along the trailer, to each side
     y: float = .72                      # the middle of a leg
     couples: tuple = ("king_pin",)
+    high: Callable = lambda q: 0.0      # its top above the road, when it can be the highest of an empty trailer
     role = "stand"
 
 
@@ -340,7 +343,7 @@ def fields(sp: dict) -> tuple:
     for i, label in (("length", "Length"), ("bed", "Length of the low bed"), ("floor", "Height of the bed")):
         if i in F.numbers:
             out.append(num(i, label, *F.numbers[i][:3], g2))
-    out.append(num("width", "Width", 1.0, 3.0, .01, g2))
+    out.append(num("width", "Width", *C.wide, .01, g2))
     if F.pull:
         out.append(num("pull", "Pulled out", 0.0, pull_most(sp, F), F.pull[2], g2))
     if F.widens:
@@ -376,7 +379,7 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
 
 # --------------------------------------------------------------------------------------------- what fits
 class TrailerFrame(Frame):
-    shelf = SHELF
+    shelf, limits = SHELF, (BUDGET, FAR)
     order = ("edge", "neck_things", "front_things", "rear", "under", "right", "left", "guards", "lift", "weight", "legs_at", "overhang", "steered", "spacing", "rim", "stand", "neck_z", "neck", "ahead",
              "coupling_z", "body_height", "floor", "width", "pull", "widen", "steering", "axles", "axles_front", "tyre", "length", "bed", "lamps", "long_set", "permit", "axle", "front", "load", "body",
              "frame", "coupling")
@@ -387,6 +390,11 @@ class TrailerFrame(Frame):
 
     def fields(self, sp) -> tuple:
         return fields(sp)
+
+    def stays(self, keep) -> tuple:
+        if not keep or keep & {"design", "coupling", "front", "frame"}:
+            return ()
+        return ("coupling",) if keep & {"body", "load"} else ("coupling", "frame", "body")
 
     def work_out(self, sp):
         from .trailer_space import Layout

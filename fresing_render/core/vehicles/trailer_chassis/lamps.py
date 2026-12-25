@@ -28,6 +28,8 @@ def head(v):
 
 def nose_lamps(v):
     s = Bench(v)
+    if v.bar:
+        s.box("LAMP BAR", s.frame, (0, .05), (-v.lamp_y - .07, v.lamp_y + .07), (v.lamp_z - .035, v.lamp_z + .035), .008)
     s.front_lamps(0.0, v.lamp_z, v.lamp_y)
     return s.ready()
 
@@ -72,7 +74,7 @@ MODULES = (
     Lamps("old", "Lamps in blocks", _rear("old"), weight=1, asks=_REAR, close=False),
     Lamps("small", "Short lamps for low beds", _rear("small"), weight=1, asks=_REAR, close=False),
     Shape("head", "Connections and lamps at the front", head, asks=("head_z", "lamp_z", "lamp_y", "bar", "paint"), close=False),
-    Shape("nose_lamps", "Lamps at the front", nose_lamps, asks=("lamp_z", "lamp_y"), close=False),
+    Shape("nose_lamps", "Lamps at the front", nose_lamps, asks=("lamp_z", "lamp_y", "bar", "paint"), close=False),
     Shape("marker", "Side marker", marker, asks=("wide", "arm", "paint"), close=False),
     Shape("arms", "Rubber arms with lamps", arms, asks=("wide",), close=False),
     Shape("board", "Boards for a wide load", board, asks=("wide",), close=False),

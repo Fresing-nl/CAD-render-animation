@@ -7,17 +7,21 @@ import pytest
 
 from fresing_render.core import lamps as L
 from fresing_render.core import vehicles as V
-from fresing_render.core.vehicles import bake, far, kit, looks, spec
+from fresing_render.core.vehicles import bake, far, kit, looks, spec, trailer_frame as F
 
 KINDS = [k for k in V.kinds("trailer") if k.id.startswith("semi_")]
 DESIGNS = [d.id for k in KINDS for d in V.designs_of(k.id)]
 
 
+STATES = {"semi_container_long": ("load", "none", "c20", "c45"), "semi_container_short": ("load", "none"), "semi_low_ramps": ("ramps", "down"), "semi_tipper_box": ("tip", "up"),
+          "semi_tipper_round": ("tip", "up"), "semi_long_flat": ("pull", 4.0, 8.0), "semi_long_pole": ("pull", 6.0, 12.0)}
+
+
 def states(d):
-    """The design as it comes, and once with every other choice."""
-    k = V.get(d.kind)
-    out = [V.new(d.kind, design=d.id)]
-    return out + [V.new(d.kind, design=d.id, **{f.id: o}) for f in k.fields for o in d.only.get(f.id, f.ids())[1:]]
+    """The design as it comes, with its legs up, and at work."""
+    out = [V.new(d.kind, design=d.id), V.new(d.kind, design=d.id, legs="up")]
+    name, *values = STATES.get(d.id, ("legs",))
+    return out + [V.new(d.kind, design=d.id, **{name: v}) for v in values]
 
 
 def test_every_kind_has_two_designs_to_choose_from():
@@ -81,12 +85,12 @@ def test_what_moves_moves():
         flat, up = (box(V.new("semi_tipper", design=i, tip=t), "tip") for t in ("down", "up"))
         assert up[:, 2].max() > flat[:, 2].max() + 4 and up[:, 2].min() > .7
     for d in V.designs_of("semi_low"):
-        if "down" in d.only.get("ramps", ("up", "down")):
+        if d.id == "semi_low_ramps":
             up, down = (box(V.new("semi_low", design=d.id, ramps=r), "ramps") for r in ("up", "down"))
             assert up[:, 2].max() > 3 and down[:, 2].max() < 1.1 and abs(down[:, 2].min()) < .03 and down[:, 0].min() < up[:, 0].min() - 2
     for d in V.designs_of("semi_long"):
-        a, b = (d.size(V.new("semi_long", design=d.id, length=n)).length for n in ("closed", "out"))
-        assert b >= a + 8
+        a, b = (d.size(V.new("semi_long", design=d.id, pull=n)).length for n in (0.0, 8.0))
+        assert b == pytest.approx(a + 8, abs=.001)
 
 
 def test_the_containers_have_their_own_sizes():

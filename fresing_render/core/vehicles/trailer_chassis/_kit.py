@@ -33,9 +33,10 @@ def deck(s, d0, d1, z, w=2.55, mat="body", floor="wood", h=.16):
             s.box("FLOOR JOINT", "dark", (d0 + .06, d1 - .06), (q - .003, q + .003), (z, z + .0012), 0, 0)
 
 
-def bearers(s, d0, d1, z, w, step=.6, h=.08):
-    """Cross bearers from edge to edge under a deck, evenly spaced."""
+def bearers(s, d0, d1, z, w, step=.6, h=.08, flat=None):
+    """Cross bearers from edge to edge under a deck, evenly spaced; ``flat`` = (from, to, how high there): over the wheels they are lower."""
     n = max(1, round((d1 - d0) / (step if s.near else step * 3)))
     for q in range(n + 1):
         d = d0 + (d1 - d0) * q / n
-        s.box("CROSS BEARER", s.frame, (d - .025, d + .025), (-w / 2, w / 2), (z - h, z), .003)
+        low = h if flat is None or not flat[0] < d < flat[1] else flat[2]
+        s.box("CROSS BEARER", s.frame, (d - .025, d + .025), (-w / 2, w / 2), (z - low, z), .003 if low > .02 else 0)

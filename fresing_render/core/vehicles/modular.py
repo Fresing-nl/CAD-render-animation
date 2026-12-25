@@ -426,6 +426,10 @@ class Frame:
                 fresh[n] = [e for e in now if e not in was] or now
         return self.give_way(t, set(choices), fresh)
 
+    def stays(self, keep) -> tuple:
+        """Choices that never give way to these: who picks a tyre does not get another vehicle."""
+        return ()
+
     def _order(self, sp) -> list:
         own = [f.id for f in self.fields(sp) if f.id not in self.order]
         return ["trailer", *own, *self.order]
@@ -472,6 +476,7 @@ class Frame:
         """The other choices give way until nothing is in the way of ``keep``: one at a time, the least important first; when that is not
         enough, everything else is as this design usually has it."""
         said, fresh, start = [], fresh or {}, sp
+        keep = {*keep, *(n for n in self.stays(keep) if sp.get(n) is not None)}
         while len(said) < 40:
             bad = self.faults(sp)
             if not bad:

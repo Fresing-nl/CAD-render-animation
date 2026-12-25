@@ -478,6 +478,10 @@ class Layout:
             gap = (pin[0] - s.front) - (eye[0] - self.end)
             if gap < .8:
                 self.clash(f"Between truck and trailer {m2(max(0, gap))} are left; in a bend they need 0.80 m", "trailer", "rear")
+        if d.frame is not None:       # (a trailer put together knows its neck, its legs and its weight)
+            from .trailer_space import together
+            for text, fields in together(self, d.frame.layout(t)):
+                self.clash(text, *fields)
 
     # ------------------------------------------------------------------ answers
     def waist(self) -> float:

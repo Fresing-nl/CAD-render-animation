@@ -20,6 +20,7 @@ from .spec import Size, entry
 
 PIN_ROAD, PIN_BUILT = 12.0, 36.0        # tonnes on a king pin: the usual semi-trailer (Krone sheets, REF-trailers.md e); a heavy one with a dolly under it
 BESIDE = .06                            # metres between two things beside the frame
+LIFT = .055                             # a lifted axle: metres off the road (a mudguard stands .06 over the tyre)
 LEGS_FREE = .30                         # what the legs' braces and crank need behind them
 SWEPT = lambda w: math.sqrt((12.50 - 2.04) ** 2 - (5.30 + w / 2) ** 2)                            # noqa: E731
 FRONT_TURN = 2.04                       # king pin to a front corner, at most (4.4)
@@ -100,7 +101,7 @@ class Layout:
 
     def usual(self, i: str, rule):
         """An automatic number: the start's while the parts it belongs to are the start's, else what body, frame and front usually have, else the rule."""
-        if i in self.start and all(self.sp.get(r) == self.start.get(r, self.sp.get(r)) for r in self.BOUND.get(i, ())):
+        if i in self.start and all(self.sp.get(r) in (None, self.start.get(r, self.sp.get(r))) for r in self.BOUND.get(i, ())):
             return self.start[i]
         for m in (self.B, self.F, self.A):
             u = getattr(m, "usual", {}).get(i)
@@ -140,7 +141,7 @@ class Layout:
         self.neck = self.auto("neck", N.length[3]) if N.length else 0.0
         self.neck_z = self.auto("neck_z", N.deck[2]) if N.deck else 0.0
         fl = K.numbers.get("floor")
-        self.floor = self.auto("floor", lambda: max(fl[3], math.ceil((2 * t.r - .012 + K.over) * 100 - 1e-6) / 100)) if fl else self.neck_z
+        self.floor = self.auto("floor", lambda: max(fl[3], math.ceil((2 * t.r - .012 + K.over) * 100 - 1e-6) / 100)) if fl else self.neck_z or K.flat
         self.pull = self.auto("pull", 0.0) if K.pull else 0.0
         self.widen = self.auto("widen", 0.0) if K.widens else 0.0
         self.pitch = self.auto("spacing", lambda: 1.31 if t.r > .45 else 1.50 if self.A.id == "swing" else 1.36 if t.r > .35 else 2 * t.r + .10)
@@ -284,11 +285,10 @@ class Layout:
         if self.semi and self.N.deck and self.floor > self.neck_z - .15 and K.numbers.get("floor"):
             self.clash(f"The bed ({m2(self.floor)}) lies lower than the neck ({m2(self.neck_z)}): by 0.15 m at least", "floor", "neck_z", "tyre", "front")
         if self.width > 2.60 + 1e-6 and self.A.id == "beam" and self.tyre.r > .45:
-            self.clash(f"{m2(self.width)} wide: it needs the small tyres of a low loader", "width", "tyre")
-        most, least = (3.0, 2.0) if C.how != "ball" else (2.5, 1.0)
-        if not least - 1e-6 <= self.width <= most + 1e-6:
-            self.clash(f"{'Behind a car' if C.how == 'ball' else 'A trailer of this kind'}: from {m2(least)} to {m2(most)} wide, not {m2(self.width)}", "width", "coupling")
-        if self.B.width and abs(self.B.width - self.width) > .11:
+            self.clash(f"A trailer of {m2(self.width)} wide needs the small tyres of a low loader", "width", "tyre")
+        if not C.wide[0] - 1e-6 <= self.width <= C.wide[1] + 1e-6:
+            self.clash(f"{C.label}: from {m2(C.wide[0])} to {m2(C.wide[1])} wide, not {m2(self.width)}", "width", "coupling")
+        if self.B.width and abs(self.B.width - self.width) > .06:
             self.clash(f"{self.B.label}: it is {m2(self.B.width)} wide, the frame {m2(self.width)}", "width", "body")
         if self.permit and self.B.closed and not self.B.special(self.body_rough()) and "beam" not in self.F.gives:
             self.clash("A permit is for loads that cannot be divided: not for a closed body", "permit", "body")
@@ -480,6 +480,7 @@ class Layout:
         self.tags = {*self.F.gives, *self.N.gives, *self.C.gives, *self.B.gives, *self.L.gives, *self.S.gives, *(g for p in self.puts for g in p.thing.gives), "closed" if self.closed() else "open",
                      self.C.how, f"{self.n}_axles", "wide" if self.width > 2.60 else "", "special" if self.permit else "", *(["pulled"] if self.pull else []), *(["low"] if self.at.decks and self.at.decks[-1].z <= 1.0 else [])}
         for m, fields, e in [(self.B, ("body", "frame"), None), (self.L, ("load", "frame", "body"), None), (self.F, ("frame",), None), (self.N, ("front", "frame"), None),
+                             (self.C, ("coupling", "frame"), None), (self.A, ("axle", "frame"), None), (self.S, ("stand", "frame"), None), (self.R, ("lamps",), None),
                              *((p.thing, (p.field, "body", "frame"), (p.field, p.number)) for p in self.puts)]:
             for tag, why in m.needs:
                 if (tag[1:] in self.tags) if tag.startswith("-") else tag not in self.tags:
@@ -518,7 +519,7 @@ class Layout:
             d1 = self.at.seat[1]
             a = d1 - n if d1 - n > self.front_d - .03 else self.rear - n
             if a < self.front_d - .03:
-                self.clash(f"{L.label} is {m2(n)} long, the frame takes {m2(self.rear - self.front_d + .02)}", "load", "length", "ahead")
+                self.clash(f"The load ({small(L.label)}) is {m2(n)} long, the frame takes {m2(self.rear - self.front_d + .02)}", "load", "length", "ahead")
             self.load_at = (round(a, 4), self.floor)
         elif L.on == "ends":
             if not self.at.seat:
@@ -526,10 +527,10 @@ class Layout:
             a, b = self.at.seat
             self.load_at = (round((a + b) / 2 - n / 2, 4), self.floor)
             if n < b - a + .6:
-                self.clash(f"{L.label} is {m2(n)} long; it must reach over both ends, {m2(b - a + .6)}", "load", "load_length", "pull", "length")
+                self.clash(f"The load ({small(L.label)}) is {m2(n)} long; it must reach over both ends, {m2(b - a + .6)}", "load", "load_length", "pull", "length")
         elif q is not None:
             if n > q.length + 1e-6:
-                self.clash(f"{L.label} is {m2(n)} long, the bed {m2(q.length)}", "load", "load_length", "length", "bed", "pull")
+                self.clash(f"The load ({small(L.label)}) is {m2(n)} long, the bed {m2(q.length)}", "load", "load_length", "length", "bed", "pull")
             if w > self.width + self.widen + 1e-6 and not self.permit:
                 self.clash(f"{L.label} is {m2(w)} wide, the bed {m2(self.width)}: that needs a permit", "load", "load_width", "permit", "widen")
             a = q.d0 + max(.10, (q.length - n) / 2 - .05 * q.length) if q.length - n > .3 else q.d0 + (q.length - n) / 2
@@ -538,9 +539,11 @@ class Layout:
             self.load_at = (round(a, 4), round(q.z, 4))
             if head and a < q.d0 + head - 1e-6:
                 self.clash(f"{L.label} and what stands at the front of the bed need {m2(n + head)}, the bed has {m2(q.length)}", "load", "load_length", "front_things", "length")
-            for p in self.puts:
-                if p.field == "edge" and p.thing.high(self.vals(p.thing, p.own)) > .1 and w > self.width - .22:
-                    self.clash(f"{L.label} is {m2(w)} wide: between the {small(p.thing.label)} {m2(self.width - .22)} are free", "load", "load_width", "edge")
+            tight = [p for p in self.puts if p.field == "edge" and p.thing.high(self.vals(p.thing, p.own)) > .1 and w > self.width - .22]
+            if tight and not self.many("edge")[1]:                    # (stakes nobody asked for stay at home)
+                self.puts, tight = [p for p in self.puts if p not in tight], []
+            for p in tight:
+                self.clash(f"{L.label} is {m2(w)} wide: between the {small(p.thing.label)} {m2(self.width - .22)} are free", "load", "load_width", "edge")
 
     # ------------------------------------------------------------------ steering
     def steer(self) -> None:
@@ -559,7 +562,7 @@ class Layout:
         if kind != "stiff" and not want:
             self.clash("None of its axles steers: then they are stiff", "steered", "steering")
         if want > n:
-            self.clash(f"{want} axles steer, but it has {n}", "steered", "axles")
+            self.clash(f"It has {n} axle{'s' if n > 1 else ''}: {want} cannot steer", "steered", "axles")
         if kind in ("bogie", "lines") and want not in (0, n):
             self.clash(f"{'In a turning bogie' if kind == 'bogie' else 'Here'} every axle steers", "steered", "steering")
         want = min(want, n)
@@ -629,7 +632,7 @@ class Layout:
             if carried > self.most + .05:
                 self.clash(f"{self.L.label} weighs {carried:.1f} t; {self.lines_said()} can carry {self.most:.1f} t here", "load", "load_length", "axles", "permit", "tyre", "spacing", "length")
         elif v > self.most + .05:
-            self.clash(f"{v:g} t are too much: {self.lines_said()} can carry {self.most:.1f} t here", "weight", "axles", "permit", "tyre", "spacing", "length", "load")
+            self.clash(f"The load of {v:g} t is too much: {self.lines_said()} can carry {self.most:.1f} t here", "weight", "axles", "permit", "tyre", "spacing", "length", "load")
         self.weight = v
         self.on_axles = round(self.empty * own + v * share, 1)
         self.on_pin = round(self.empty + v - self.on_axles, 1) if self.semi else 0.0
@@ -677,15 +680,16 @@ class Layout:
         return self.B.closed or self.L.id != "none"
 
     def nose(self) -> dict:
-        got = {"head_z": self.floor + (.24 if self.puts_front() else .09), "lamp_z": min(1.45, self.floor + (.06 if self.puts_front() else .10)), "lamp_y": self.width / 2 - .155, "bar": False, "out": 0.0, **self.F.nose(self)}
+        up, z = self.closed() or self.puts_front(), self.floor        # on the body's front wall or the headboard, else on the bed's edge
+        got = {"head_z": z + (.24 if self.puts_front() else .09 if up else -.09), "lamp_z": min(1.45, z + (.06 if self.puts_front() else .10 if up else -.09)), "lamp_y": self.width / 2 - .155, "bar": False, "out": 0.0, **self.F.nose(self)}
         return got
 
     def size(self) -> Size:
-        front, rear, top, wide = max(self.ahead, *( [0.0] if not self.semi else [-9.0])), self.rear, 0.0, self.width + self.widen
+        rear, top, wide = self.rear, 0.0, self.width + self.widen
         front = self.ahead + self.nose()["out"] if self.semi else 0.0
         for q in self.at.decks:
             top = max(top, q.z)
-        top = max(top, self.N.high(self), self.F.top(self))
+        top = max(top, self.N.high(self), self.F.top(self), self.S.high(self), *([max(self.boards(), self.boards_front()) + .15] if self.boards() else []))
         rear += self.F.out + .01 if self.F.out > 0 else 0.0
         if hasattr(self, "bed_long") and self.B.make:
             v = self.body_v()
@@ -809,18 +813,18 @@ class Layout:
         side = "wheels" if many else "wheel"
         hang = self.F.legs(self)
         for k, d in enumerate(self.at.axles):
-            up = .16 if k in self.lifted else 0.0
+            up = LIFT if k in self.lifted else 0.0
             f = dict(track=y, inner=inner, steered=self.turned.get(k, 0) > 0, hang=round(self.hang(d), 4), many=many, beside=self.A.id == "beside")
             add(self.A, self.vals(self.A, {}, **f), (X(d), 0, up), kind="axles" if many else "axle")
             v = self.vals(shape("wheel"), {}, **f)
             for s, turn, n in ((1, (1, 1), "l"), (-1, (1, -1), "r")):
                 add(shape("wheel"), v, (X(d), s * y, t.r - .012 + up), turn, f"wheel_{k + 1}{n}", side)
-            if self.one("guards") == "each" and self.A.guards:
+            if self.one("guards") == "each" and self.guarded(d):
                 add(shape("guard"), self.vals(shape("guard"), {}, track=y, inner=inner, top=self.guard_top(d), beside=self.A.id == "beside"), (X(d), 0, 0))
         if self.A.guards and self.one("guards") != "none":
             groups = self.groups()
             for a, b in groups:
-                if self.one("guards") == "wide":
+                if self.one("guards") == "wide" and self.guarded(a):
                     v = self.vals(shape("guard_wide"), {}, track=y, inner=inner, group=round(b - a, 4), top=self.guard_top(a))
                     add(shape("guard_wide"), v, (X(a), 0, 0))
                 add(shape("flap"), self.vals(shape("flap"), {}, track=y, inner=inner), (X(b + t.r + .09), 0, 0))
@@ -831,7 +835,7 @@ class Layout:
             v = self.vals(shape("head"), {}, head_z=round(nose["head_z"], 3), lamp_z=round(nose["lamp_z"], 3), lamp_y=0.0 if "lamps_at" in nose else round(nose["lamp_y"], 3), bar=nose["bar"])
             add(shape("head"), v, (X(self.front_d - (.035 if self.puts_front() else max(0.0, nose["out"] - .02))), 0, 0))
         if not self.semi or "lamps_at" in nose:                       # (a narrow frame has them on its first beam across)
-            v = self.vals(shape("nose_lamps"), {}, lamp_z=round(min(1.4, nose["lamp_z"]), 3), lamp_y=round(nose["lamp_y"], 3))
+            v = self.vals(shape("nose_lamps"), {}, lamp_z=round(min(1.4, nose["lamp_z"]), 3), lamp_y=round(nose["lamp_y"], 3), bar=nose["bar"] and not self.semi)
             add(shape("nose_lamps"), v, (X(nose.get("lamps_at", self.front_d)), 0, 0))
         for d, z, arm, wide in self.marks():
             add(shape("marker"), self.vals(shape("marker"), {}, arm=arm, wide=wide), (X(d), 0, z), kind="edge")
@@ -842,14 +846,13 @@ class Layout:
         if self.C.how != "ball" and not full and self.tags & {"floor", "locks"} and (self.R.id in ("round", "old") or "floor" in self.tags and not self.closed()):
             z = round((self.at.decks[-1].z if self.at.decks else self.floor) - .16, 3)
             add(shape("arms"), self.vals(shape("arms"), {}), (X(self.rear - .05), 0, z))
-        if self.permit and (self.width + self.widen > 2.60 or self.pull or "boards" in self.F.gives):
-            zb = round(self.at.decks[-1].z + .20, 3)
+        if self.boards():
+            zb = self.boards()
             half = round((self.width + self.widen) / 2, 3)
             add(shape("board"), self.vals(shape("board"), {}, look=-1, wide=2 * half), (X(self.rear + self.F.out * .3 + .012), 0, zb))
             if self.width + self.widen > 2.60:
-                zf = round(self.floor + .15 if self.floor > .7 else .85, 3)
                 d = self.neck - .30 if self.N.length and not self.N.deck else self.front_d - .10
-                add(shape("board"), self.vals(shape("board"), {}, look=1, wide=2 * half), (X(d), 0, zf if self.N.length and not self.N.deck else round((self.neck_z or self.floor) + .20, 3)))
+                add(shape("board"), self.vals(shape("board"), {}, look=1, wide=2 * half), (X(d), 0, self.boards_front()))
         # the things
         for p in self.puts:
             v = self.vals(p.thing, p.own, side=p.side or 1, long=round(p.length, 3), wide=round(self.width, 3), hang=p.at[1])
@@ -861,9 +864,9 @@ class Layout:
         if self.widen:
             for q in self.at.decks:
                 if q.name in ("floor", "bed"):
-                    n = max(2, round(q.length / .95))
+                    n = max(1, int(round(q.length, 3) / 1.30))        # (a plank reaches half way to the next bracket)
                     for j in range(n):
-                        add(shape("bracket"), self.vals(shape("bracket"), {}, long=round(self.widen / 2, 3)), (X(q.d0 + .3 + (q.length - .6) * j / (n - 1)), 0, q.z), kind="edge")
+                        add(shape("bracket"), self.vals(shape("bracket"), {}, long=round(self.widen / 2, 3)), (X(q.d0 + q.length * (j + .5) / n), 0, q.z), kind="edge")
         if self.B.make:
             add(self.B, self.body_v(), (X(self.body_d), 0, self.floor), kind="body")
         if self.load_at:
@@ -879,9 +882,27 @@ class Layout:
         z = q.z if q else self.floor
         return round(min(1.05, z - .20) if z > .9 else z - .08, 3)
 
+    def boards(self) -> float:
+        """The middle of the red and white boards at the rear; 0 = it has none."""
+        if self.permit and (self.width + self.widen > 2.60 or self.pull or "boards" in self.F.gives):
+            return round((self.at.decks[-1].z if self.at.decks else self.floor - .40) + .20, 3)
+        return 0.0
+
+    def boards_front(self) -> float:
+        """… and at the front of a wide one."""
+        if not self.boards() or self.width + self.widen <= 2.60:
+            return 0.0
+        if self.N.length and not self.N.deck:                         # beside the neck, above the bed
+            return round(self.floor + .15 if self.floor > .7 else .85, 3)
+        return round((self.neck_z or self.floor) + .20, 3)
+
     def hang(self, d) -> float:
         q = self.deck_at(d)
         return min(1.02, (q.z if q else self.floor) - .12)
+
+    def guarded(self, d) -> bool:
+        """Has the wheel at ``d`` a mudguard? None fits between a tyre and a bed close over it: the bed keeps the dirt down then."""
+        return self.one("guards") != "none" and self.A.guards and self.guard_top(d) > 2 * self.tyre.r + .012
 
     def guard_top(self, d) -> float:
         q = self.deck_at(d)
@@ -916,7 +937,7 @@ class Layout:
             q = self.deck_at(d)
             return round((q.z if q else self.floor) - .10, 3), 0.0, round(wide, 3)
         z, arm = self.F.marks(self, d)
-        if arm and any(a - .04 < d < b + .04 for a, b in self.wheels) and self.one("guards") != "none" and self.A.guards:       # on the mudguard, over the wheel
+        if arm and any(a - .04 < d < b + .04 for a, b in self.wheels) and self.guarded(d):       # on the mudguard, over the wheel
             y, inner = self.track()
             w = self.tyre.w
             return round(min(2 * self.tyre.r + .048, self.guard_top(d)) - .010, 3), 0.0, round(2 * (y + w / 2 + .014), 3)

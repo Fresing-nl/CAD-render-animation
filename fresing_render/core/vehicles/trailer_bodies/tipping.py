@@ -130,6 +130,6 @@ _COMMON = {"needs": (("tips", "A tipping body needs the frame made for it"),), "
 MODULES = (
     Body("tipper_round", "Tipper, half round, steel", half_round, weight=2, asks=("long", "height", "tip"), high=lambda v: _high(v, ROUND - .56, .035 + v.height + .18) + (.02 if v.tip != "up" else 0),
          back=lambda v: _behind(v, v.long - .06, .035 + v.height + .15), out=lambda v: .56 - ROUND if v.tip != "up" else 0.0, height=(.90, 2.10, .01, 1.495), width=2.53, dense=4.0, mass=2.6, **_COMMON),
-    Body("tipper_box", "Tipper, a long box of aluminium", planked, weight=1.5, asks=("long", "height", "tip"), high=lambda v: _high(v, BOX, .15 + v.height + .02) + (.14 if v.tip != "up" else .10),
+    Body("tipper_box", "Tipper, a long box of aluminium", planked, weight=1.5, asks=("long", "height", "tip"), width=2.55, high=lambda v: _high(v, BOX, .15 + v.height + .02) + (.14 if v.tip != "up" else .10),
          back=lambda v: _behind(v, v.long, .15 + v.height + .02), height=(1.20, 2.35, .01, 2.05), dense=2.8, mass=2.2, **_COMMON),
 )

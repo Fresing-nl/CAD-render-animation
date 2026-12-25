@@ -17,6 +17,7 @@ from .kit import rbox
 from .modular import on, placed_lamps, placed_logo, renamed
 
 
+WHEELS = ("wheel", "wheels")                            # ("wheels" = the small twin ones of a heavy trailer)
 LAMPS = 64                                              # triangles of the far shape for its lamps
 
 
@@ -106,6 +107,17 @@ def lamps_in(shape: Shape, part: str) -> list:
     return [q for q in every if q.name in names] if part else every
 
 
+def _groups(axles) -> list:
+    """The axles that stand close behind each other."""
+    out = []
+    for a in axles:
+        if out and out[-1][-1].x - a.x < 2 * a.r + 1.0:
+            out[-1].append(a)
+        else:
+            out.append([a])
+    return out
+
+
 def _far(placed, axles, lamps) -> dict:
     """The far shapes of the pieces in one mesh of at most 300 triangles: cab, body and wheels first, then the largest things."""
     P, N, U, slot, keys = [], [], [], [], []
@@ -126,20 +138,20 @@ def _far(placed, axles, lamps) -> dict:
         slot.extend([keys.index(s.key)] * (len(v) // 3))
     have = [(p, s) for p, s in placed if "far" in s.data]
     many = len(axles) > 2                                              # from the second axle of a group on: one block a side
-    n = next((i for i, a in enumerate(axles) if not a.steered), len(axles))       # the front axles, each wheel by itself
-    block = axles[n:] if many else []
-    lead = {n for a in axles if a not in block for n in a.wheels.values()}
+    n = 0 if not any(p.kind == "cab" for p, _s in placed) else next((i for i, a in enumerate(axles) if not a.steered), len(axles))       # a truck's front axles, each wheel by itself
+    blocks = _groups(axles[n:]) if many else []
+    lead = {w for a in axles if not any(a in q for q in blocks) for w in a.wheels.values()}
     rest = []
     for p, s in have:
         if p.kind in ("cab", "body"):
             take(p, s)
-        elif p.kind == "wheel" and p.node in lead:
+        elif p.kind in WHEELS and p.node in lead:
             take(p, s)
-        elif p.kind != "wheel":
+        elif p.kind not in WHEELS:
             rest.append((p, s))
-    if block:
+    for block in blocks:
         lo, hi = min(a.x - a.r for a in block), max(a.x + a.r for a in block)
-        p, s = next((p, s) for p, s in have if p.kind == "wheel" and p.node == block[0].wheels["L"])
+        p, s = next((p, s) for p, s in have if p.kind in WHEELS and p.node == block[0].wheels["L"])
         black = np.array([s.data["far"]["uv"].min(0)])                 # (a dark corner of the tyre's picture)
         for sign in (1, -1):
             q = rbox("w", "rubber", (hi - lo, block[0].w, 2 * block[0].r), ((lo + hi) / 2, sign * block[0].y, block[0].r), 0, 0)

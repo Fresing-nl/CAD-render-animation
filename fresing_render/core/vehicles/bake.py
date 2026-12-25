@@ -159,8 +159,8 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
                 out[tag]["spray"] = (.45 * (N[:, 0] < -.5) * (R[:, 0] < R[:, 0].min() + .7) * np.clip(1.15 - (R[:, 2] + 1) / 3, 0, 1)).astype("f4")
             if split:
                 meta["pivots"][node] = at.tolist()
-    if far_limit and (best.skin is not None or best.boxes or best.far or p.kind == "wheel"):
-        out["far"] = far(best, best.parts, LIMIT - far_limit, p.v.tyre_r if p.kind == "wheel" else 0.0)
+    if far_limit and (best.skin is not None or best.boxes or best.far or p.kind in ("wheel", "wheels")):
+        out["far"] = far(best, best.parts, LIMIT - far_limit, p.v.tyre_r if p.kind in ("wheel", "wheels") else 0.0)
     out["meta"] = meta
     return out
 

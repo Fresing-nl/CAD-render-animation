@@ -70,7 +70,7 @@ MODULES = (
     Stand("wheel", "Landing legs on small rollers", _legs("wheel"), weight=1, asks=("top", "leg_y", "legs", "paint"), at=(1.55, 3.6, 2.35), y=.76, half=.15, moving=_MOVES, close=False),
     Stand("ram", "Two rams under the neck", ram, weight=.3, asks=("leg_y", "legs"), at=(1.10, 1.6, 1.15), y=.62, half=.17, moving=_MOVES, close=False),
     Stand("prop", "Two props under the neck", prop, weight=.2, asks=("top", "leg_y", "legs"), at=(2.3, 3.9, 3.0), y=.35, half=.17, moving=_MOVES, close=False),
-    Stand("support", "A leg on the drawbar", support, weight=1, asks=("pin", "legs", "paint"), at=(.5, 1.6, .80), y=.18, couples=("bar", "drawbar"), moving={"legs": "The leg on the drawbar"}, close=False),
-    Stand("jockey", "A jockey wheel", jockey, weight=1, asks=("pin", "legs"), at=(.3, .9, .45), y=.11, couples=("ball",), moving={"legs": "Jockey wheel"}, close=False),
+    Stand("support", "A leg on the drawbar", support, weight=1, asks=("pin", "legs", "paint"), at=(.5, 1.6, .80), y=.18, high=lambda q: q.pin + .34, couples=("bar", "drawbar"), moving={"legs": "The leg on the drawbar"}, close=False),
+    Stand("jockey", "A jockey wheel", jockey, weight=1, asks=("pin", "legs"), at=(.3, .9, .45), y=.11, high=lambda q: q.pin + .40, couples=("ball",), moving={"legs": "Jockey wheel"}, close=False),
     Stand("none", "Nothing: its front axle carries it", None, weight=2, couples=("drawbar",)),
 )
