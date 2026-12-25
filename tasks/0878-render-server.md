@@ -28,3 +28,19 @@
 
 **An independent breaker** (a subagent that did not write it): wrong key, half files, evil file names, a full disk, two PCs at once, a frame that comes back damaged.
 **Done when:** a film with textures, logo, music and a sky photo comes back frame by frame, every pixel the same as on the PC · all tries as tests · hand-over note for b and c · one green `[full run]`, report, queued.
+
+## Design (0878a)
+
+| File | What |
+| --- | --- |
+| `server/sender.py` | on the PC, in place of `queue_runner.py`: queue folder in, `status.json` / `done_<job>.json` / PC queue out; `server_run.json` = where it was |
+| `server/client.py` | the PC's one connection: private addresses only, waits for a server that is away, files resumed and compared |
+| `server/receiver.py` | the server program: who may ask, what is asked; `--new-key` |
+| `server/farm.py` | the runs, one Blender per card, which hangs or died, taking over frames, deleting |
+| `server/store.py` | a user's files once on the disk, found again by their parts, linked into the runs |
+| `server/share.py` | one film over the cards: claim files; `queue._film` uses it |
+| `server/card.py` | in Blender on the server: a card's worker |
+| `server/parts.py` | what both sides agree on: parts, names, addresses, the run's list and its check |
+| `blender/server_link.py` | the app's side: settings, outside files, `put_paths`, `pick_up` |
+
+What the parts say to each other: `tasks/0878/SERVER-API.md`.

@@ -1,0 +1,131 @@
+"""Several Blenders, one per graphics card, render ONE film into one folder (task 0878a). No Blender in here.
+
+A frame is taken by making its claim file, which only one can. There is no order between the cards: a faster one simply
+takes more. ``farm.py`` frees the claims of a Blender that died and counts which frame it was on (``deaths_<job>.json``):
+such a frame goes last, and after ``TRIES`` times nobody takes it any more.
+
+``queue._film`` uses it: ``look()`` round the look at the frames that are there, ``film()`` for the frames, ``last()``
+for who makes the video."""
+
+from __future__ import annotations
+
+import contextlib
+import json
+import os
+import time
+
+TRIES = 3
+
+
+def put_json(path: str, data) -> None:
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh)
+    os.replace(tmp, path)
+
+
+def read_json(path: str, other=None):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return other
+
+
+class Share:
+    def __init__(self, folder: str, job_id: str, card: int):
+        self.folder, self.job, self.card = folder, job_id, card
+        self.mine: set = set()
+        self.per = 0.0                               # s a frame took on this card
+        self.made = 0                                # frames this Blender finished
+
+    def _claim(self, what) -> str:
+        return os.path.join(self.folder, f"{self.job}.{what}.claim")
+
+    def taken(self, what) -> bool:
+        return os.path.exists(self._claim(what))
+
+    def take(self, what) -> bool:
+        try:
+            fd = os.open(self._claim(what), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            return False
+        try:
+            os.write(fd, str(self.card).encode())
+        finally:
+            os.close(fd)
+        self.mine.add(what)
+        return True
+
+    def give(self, what) -> None:
+        self.mine.discard(what)
+        try:
+            os.remove(self._claim(what))
+        except OSError:
+            pass
+
+    def free(self) -> None:
+        for what in list(self.mine):
+            self.give(what)
+
+    # -- the film -----------------------------------------------------------------------------------------------------
+
+    def _frames(self) -> str:
+        return os.path.join(self.folder, f"frames_{self.job}.json")
+
+    def deaths(self) -> dict:
+        return {int(k): v for k, v in read_json(os.path.join(self.folder, f"deaths_{self.job}.json"), {}).items()}
+
+    @contextlib.contextmanager
+    def look(self, folder: str, first: int, last: int, stop):
+        """One card at a time looks at the frames that are there. Gives True to the first of this run: only it may throw
+        frames of an older film away. ``stop()`` is asked while another one looks (it raises to give up)."""
+        while not self.take("look"):
+            stop()
+            time.sleep(0.1)
+        try:
+            yield not os.path.exists(self._frames())
+            put_json(self._frames(), {"folder": os.path.basename(folder), "first": first, "last": last})
+        finally:
+            self.give("look")
+
+    def film(self, first: int, last: int, path_of):
+        """The frames for this card, one by one, each taken before it is given and freed after; until none is left that is
+        missing and free."""
+        while True:
+            deaths, some = self.deaths(), False
+            free = [f for f in range(first, last + 1) if deaths.get(f, 0) < TRIES and not self.taken(f)
+                    and not os.path.exists(path_of(f))]
+            for f in sorted(free, key=lambda f: (deaths.get(f, 0), f)):
+                if os.path.exists(path_of(f)) or not self.take(f):
+                    continue
+                try:
+                    if not os.path.exists(path_of(f)):         # (finished between the look and the claim)
+                        some = True
+                        yield f
+                        self.made += os.path.exists(path_of(f))
+                finally:
+                    self.give(f)
+            if not some:
+                return
+
+    def last(self, first: int, last: int, path_of) -> bool:
+        """Every frame is there and this card makes the video. False: another card still has frames, or the video.
+        Raises when only frames are missing that stopped Blender again and again."""
+        gone = [f for f in range(first, last + 1) if not os.path.exists(path_of(f))]
+        if not gone:
+            return self.take("video")
+        deaths = self.deaths()
+        bad = [f for f in gone if deaths.get(f, 0) >= TRIES]
+        if len(bad) == len(gone):
+            raise RuntimeError(f"Picture {bad[0]} stopped the server's Blender {deaths[bad[0]]} times"
+                               + (f", and {len(bad) - 1} more like it" if len(bad) > 1 else "")
+                               + ". The other pictures are kept")
+        return False
+
+    def over_for_others(self, out_dir: str) -> bool:
+        """Every frame is there and another card makes the video: no need to open the project."""
+        d = read_json(self._frames())
+        return bool(d) and self.taken("video") and all(
+            os.path.exists(os.path.join(out_dir, d["folder"], f"frame_{f:04d}.png"))
+            for f in range(d["first"], d["last"] + 1))

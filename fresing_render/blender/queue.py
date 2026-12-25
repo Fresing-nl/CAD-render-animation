@@ -24,6 +24,7 @@ test turns the PC queue on (``use_store``).
 
 from __future__ import annotations
 
+import contextlib
 import errno
 import importlib
 import json
@@ -40,7 +41,8 @@ from ..core import picture_file, video_file
 from ..core import render_pace as RP
 from ..core import queue_store as qs
 from ..core import queue_words as qw
-from . import render
+from ..server.parts import OUTSIDE
+from . import render, server_link
 
 RUNNER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "queue_runner.py")
 PACKAGE = __package__.rsplit(".", 1)[0]
@@ -766,6 +768,8 @@ def _remove_copies(paths) -> None:
             continue                                 # only the queue's own copies, never a project
         try:
             os.remove(p)
+            if os.path.exists(p + OUTSIDE):          # task 0878a
+                os.remove(p + OUTSIDE)
             os.rmdir(os.path.dirname(p))
         except OSError:
             pass
@@ -1577,12 +1581,13 @@ def start(context, only=None) -> str:
                      "blend": blend, "project": j.project, "name": qs.project_name(j.project),
                      "pace": _PACES.get(j.job_id), "instructions": _EXTRA.get(j.job_id)})
     s.queue_dir = qdir
+    there = server_link.queue_keys()             # task 0878a: {} = this PC renders
     save_copy(scene, blend)
     with open(os.path.join(qdir, "queue.json"), "w", encoding="utf-8") as fh:
         json.dump({"blend": blend, "project": bpy.data.filepath, "host": _host(), "started": time.time(),
                    "jobs": jobs, "when_done": when_done(), "alone": only is not None,
                    "apps_dir": apps_dir(),
-                   "app_pid": app_pid()}, fh, indent=1)
+                   "app_pid": app_pid(), **there}, fh, indent=1)
     proc = _spawn(qdir)
     s.queue_pid = proc.pid
     _RUNS[qdir] = {"pid": proc.pid, "dir": qdir, "killed": False, "project": _project_key(),
@@ -1606,6 +1611,7 @@ def save_copy(scene, blend: str) -> None:
         if old is not None and old != "NONE":
             fp.file_preview_type = "NONE"
         bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True, compress=False, relative_remap=True)
+        server_link.write_outside(blend)          # task 0878a: nothing without a server set up
     finally:
         units_choice.unstamp_job(units_undo)
         for owner, key, value in undo:
@@ -1616,10 +1622,12 @@ def save_copy(scene, blend: str) -> None:
 
 
 def _spawn(qdir: str, exe: str | None = None) -> subprocess.Popen:
-    """Start the background renderer on ``qdir``: its own process group, so it keeps going when the app closes."""
+    """Start the background renderer on ``qdir``: its own process group, so it keeps going when the app closes. A run for
+    the render server: the program that sends it there takes the renderer's place (task 0878a)."""
     env = dict(os.environ)
-    cmd = runner_command(qdir, exe)
-    if cmd[0] == sys.executable:
+    there = server_link.goes_there(qdir)
+    cmd = server_link.command(qdir) if there else runner_command(qdir, exe)
+    if cmd[0] == sys.executable and not there:
         # Blender as a Python module: only the folder that holds this package (Blender's own
         # script folders on sys.path would shadow the real bpy module)
         env["PYTHONPATH"] = os.path.dirname(PACKAGE_DIR)
@@ -1630,7 +1638,7 @@ def _spawn(qdir: str, exe: str | None = None) -> subprocess.Popen:
                                    | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
     else:
         kwargs["start_new_session"] = True
-    with open(os.path.join(qdir, "log.txt"), "w", encoding="utf-8") as log:   # the child keeps its own handle
+    with open(os.path.join(qdir, "log.txt"), "a" if there else "w", encoding="utf-8") as log:   # the child keeps its own handle
         proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env, cwd=qdir, **kwargs)
     _PROCS[proc.pid] = proc
     return proc
@@ -1731,12 +1739,13 @@ def _launch(qdir: str, jobs: list[dict], blend: str, start_at: float = 0.0, scen
     ``alone`` (task 0703): one job started by itself (Render animation, Time test, Current view) – the queue's end
     never sleeps or shuts down the PC for it."""
     path = store_path()
+    there = server_link.queue_keys(ending=scene is None)     # task 0878a: {} = this PC renders
     run_jobs = [{k: j.get(k, "") if k not in ("pace", "instructions") else j.get(k) for k in _RUN_KEYS} for j in jobs]
     with open(os.path.join(qdir, "queue.json"), "w", encoding="utf-8") as fh:
         json.dump({"blend": blend, "project": "", "host": _host(), "started": time.time(), "jobs": run_jobs,
                    "store": path, "start_at": float(start_at or 0.0), "after": after or {},
                    "when_done": when_done(), "alone": bool(alone), "apps_dir": apps_dir(),
-                   "app_pid": app_pid()}, fh, indent=1)
+                   "app_pid": app_pid(), **there}, fh, indent=1)
     ids = {j["id"] for j in jobs}
     msg = "Waiting" if not start_at else f"Waits for the start at {time.strftime('%H:%M', time.localtime(start_at))}"
     me = os.getpid()
@@ -2378,7 +2387,7 @@ def _tidy_old_queues(root: str) -> None:
         if not _finished(qd):
             continue                         # a queue that may still be running
         for f in os.listdir(qd):
-            if f.endswith(".blend") or f.endswith(".blend1"):
+            if f.endswith((".blend", ".blend1", ".blend" + OUTSIDE)):
                 try:
                     os.remove(os.path.join(qd, f))
                 except OSError:
@@ -2456,6 +2465,13 @@ def kill(scene) -> None:
     apid = int(after.get("pid", 0) or 0)
     # independent review: only while its own status still names it – Windows hands out a number again quickly
     alive_after = bool(apid) and _pid_alive(apid, after.get("dir", ""))
+    if qdir and not alive_after and server_link.goes_there(qdir) and _pid_alive(pid, qdir):
+        # task 0878a: the server must hear it; the program here ends by itself then. A second click ends it at once
+        first = not os.path.exists(os.path.join(qdir, "stop_now"))
+        if first:
+            open(os.path.join(qdir, "stop_now"), "w").close()
+            stop(scene)
+            return
     stop(scene)
     _kill_pid(pid)
     if alive_after:
@@ -2612,6 +2628,8 @@ def sync(scene) -> bool:
                 j.piece_first, j.piece_last = (int(x) for x in qj["piece"][:2])
     killed = bool(run and run["dir"] == qdir and run["killed"])
     alive = is_running(scene)
+    if not alive and not killed and st.get("server") and st.get("running"):
+        alive = _pick_up(scene, run, qdir)       # task 0878a: the PC was off, the server went on
     for j in s.queue:
         info = jobs_info.get(j.job_id)
         if not info or os.path.exists(os.path.join(qdir, f"again_{j.job_id}")):    # task 0852g: it waits once more
@@ -2666,6 +2684,25 @@ def sync(scene) -> bool:
     if pc_mode():
         _ends_to_store(s)
     return alive
+
+
+def _pick_up(scene, run: dict | None, qdir: str) -> bool:
+    """Task 0878a: the program that follows a render on the server goes on (``server_link.pick_up``)."""
+    pid = server_link.pick_up(qdir, _spawn, _pid_alive_os, _host())
+    if pid > 0:
+        if run is not None:
+            run["pid"] = pid
+        scene.fresing.queue_pid = pid
+        if pc_mode():
+            def change(d):
+                if (d.get("run") or {}).get("dir") == qdir:
+                    d["run"]["pid"] = pid
+            try:
+                qs.edit(store_path(), change)
+            except qs.Busy:                      # (each window finds the number in the run's status too)
+                pass
+        ensure_polling()
+    return pid != 0
 
 
 def _ends_to_store(s) -> None:
@@ -3069,23 +3106,34 @@ def _film(scene, job: dict, progress, should_stop) -> str:
     size = setup["size"]
     folder = os.path.join(job["out_dir"], f"{setup['name']}_{job['id']}")
     os.makedirs(folder, exist_ok=True)
-    keep_frames(folder, fingerprint(scene, setup), f_end, progress)
+    print_ = fingerprint(scene, setup)
     p0, p1 = job_piece(job, f_end)                # task 0513 (V2): only the From – to piece
     n = p1 - p0 + 1
     done, busy, msg = 0, 0.0, ""
     pacer = pacer_for(job, progress, should_stop)     # task 0567: rests after a frame, the temperature, quiet hours
-    there = [p for p in (os.path.join(folder, f"frame_{f:04d}.png") for f in range(p0, p1 + 1)) if os.path.exists(p)]
-    broken = broken_frames(there, (size.width, size.height), progress, should_stop)
-    for p in broken:                              # task 0849: rendered again
-        picture_file.when_free(os.remove, p)
-    if broken:
-        progress(0, f"{len(broken)} broken {'frame is' if len(broken) == 1 else 'frames are'} rendered again")
+    share = job.get("share")                      # task 0878a, on the server: other cards render this film too
+
+    def quit_():
+        if should_stop():
+            raise Stopped()
+    # one card at a time, and only the first of a run: it may throw frames away
+    with share.look(folder, p0, p1, quit_) if share is not None else contextlib.nullcontext(True) as first_look:
+        if first_look:
+            keep_frames(folder, print_, f_end, progress)
+            there = [p for p in (os.path.join(folder, f"frame_{f:04d}.png") for f in range(p0, p1 + 1))
+                     if os.path.exists(p)]
+            broken = broken_frames(there, (size.width, size.height), progress, should_stop)
+            for p in broken:                      # task 0849: rendered again
+                picture_file.when_free(os.remove, p)
+            if broken:
+                progress(0, f"{len(broken)} broken {'frame is' if len(broken) == 1 else 'frames are'} rendered again")
     todo = [f for f in range(p0, p1 + 1) if not os.path.exists(os.path.join(folder, f"frame_{f:04d}.png"))]
     made_bytes = 0
     room = _room_left(folder, size, len(todo), n)     # a warning, never a block (task 0849)
     if room:
         progress(0, f"Room on {drive_words(folder)} – {room}")
-    for f in range(p0, p1 + 1):
+    for f in (share.film(p0, p1, lambda f: os.path.join(folder, f"frame_{f:04d}.png")) if share is not None
+              else range(p0, p1 + 1)):
         if should_stop():
             raise Stopped()
         final = os.path.join(folder, f"frame_{f:04d}.png")
@@ -3110,6 +3158,8 @@ def _film(scene, job: dict, progress, should_stop) -> str:
         busy += r_s + w_s
         per = busy / done                       # rendering only: the rests are counted by the limits below
         left = paced_left(per * (len(todo) - done), pacer)
+        if share is not None:
+            share.per = per
         pct = 95.0 * (f - p0 + 1) / n
         msg = (f"Frame {f - p0 + 1} of {n} on {device} ({per:.1f} s per frame, about {_duration(left)} left)")
         if room:
@@ -3122,6 +3172,8 @@ def _film(scene, job: dict, progress, should_stop) -> str:
                 print(f"frame {f}: rest {rest:.1f} s ({_rest_reason(pacer)})", flush=True)
     if pacer is not None and pacer.summary():
         print(pacer.summary(), flush=True)
+    if share is not None and not share.last(p0, p1, lambda f: os.path.join(folder, f"frame_{f:04d}.png")):
+        return None                               # another card has the last frames, or makes the video
     if anim.video == "MP4":
         from . import video
         for w in video.warnings_for(scene, anim):
@@ -3212,6 +3264,16 @@ def _frames_there(out_dir: str, job_id: str, first: int, last: int) -> int:
 
 
 FINGERPRINT = "fingerprint.txt"
+PATHS_BACK: dict[str, str] = {}               # task 0878a, on the server: a file there -> as the project said it
+
+
+def _as_said(val):
+    """``val`` with the server's own paths as the project had them on the PC: the stamp is the same on both."""
+    if isinstance(val, str):
+        return PATHS_BACK.get(val, val)
+    if isinstance(val, dict):
+        return {k: _as_said(v) for k, v in val.items()}
+    return type(val)(_as_said(v) for v in val) if type(val) in (list, tuple) else val
 
 
 def paced_left(seconds: float, pacer) -> float:
@@ -3241,7 +3303,7 @@ def fingerprint(scene, setup: dict) -> str:
     r = scene.render
     add("v1", setup["frames"], setup["quality"], r.resolution_x, r.resolution_y, r.engine, r.fps,
         r.film_transparent, setup.get("composite"), tuple(round(c, 4) for c in setup.get("color", ())))
-    add(sorted((k, str(v)) for k, v in _scene_settings(scene.fresing)))
+    add(sorted((k, str(_as_said(v))) for k, v in _scene_settings(scene.fresing)))
     for act in sorted((a for a in bpy.data.actions if a.get(animation.TAG) and a.users), key=lambda a: a.name):
         for slot_bag in _fcurves(act):
             for fc in slot_bag:
@@ -3283,7 +3345,7 @@ def _scene_settings(s):
             yield "ship", ship.text_of(s)
     if s.background == "SHOWROOM":               # task 0643: the stand and the brand kit on its walls
         from . import showroom_looks
-        yield "stand", json.dumps(showroom_looks.key_of(s.id_data))
+        yield "stand", json.dumps(_as_said(showroom_looks.key_of(s.id_data)))
     for g in s.groups:
         yield "group " + g.name, (g.material, states._plain(g.color))
 
