@@ -151,10 +151,11 @@ Running its random driver on with new seeds found a sixth: a cylinder's rod show
 
 **On the owner's PC:** a PC check (stress) after the update; the new line "Hide and Show a big level" says before, after and how long the part that waits takes. The one thing to feel by hand: hide something on a big model, let the mouse rest, and see whether the moment the app holds is in the way. If so, the rest time (now 1 s) is one number.
 
-**Runs:** RUNS
+**Runs:** three, each a full one (`handlers.py` and the package's `__init__.py` changed). 1: the push after the tester's mends, meant as a quick lane run; two real faults (a saved-field list, the Stress line's version). 2: the first `[full run]`; found the Web 3D fault of row 4. 3: the second `[full run]` (51784502884), green after its piece "test suite 81" was run again twice: it was stopped at the 15-minute limit, the second time one second after all 216 of its tests had passed. Two other pieces, in runs 1 and 2, were lost to GitHub's checkout hanging for 15 minutes.
 
 **Model and effort:** Opus · High was right: the quick part was easy, the moment in between was not (six faults that all of my own tests had missed).
 
 **For the lead:**
 - `underwater._on_update` is now the dearest handler at a Hide (~14 ms on the ship): a row for the sea lane.
 - The merge train stood still when this was written ("NO NEW TRAIN" since 25 Dec 05:46): `tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field` failed whatever tasks rode. That test passed in this task's own runs.
+- "test suite 81" will be stopped again on slow machines, for any task: it is planned at 6 minutes and took 8.6 – 15. `tests/test_lifting_pose_clash_kb.py::test_the_fixed_hook_hangs_free[KB-200]` (298 s there) has no recorded time in `tools/ci_layout_times.json`, so the planner does not know it. Not this task's: the crane test measured the same with and without it (84 / 83 s). Recording the times of a green run mends it.
