@@ -210,6 +210,8 @@ DESIGN = start(Type(
 | `Drive` | the ship's own coordinates; `spots` = `((x, y, z, radius, hull over it), …)` | `what` = `prop pod jet engine`, `count(v)` |
 | `Funnel` | the middle of its foot; `tall`, `up` | |
 
+The hull has one fact more, `busy`: where houses, posts and loads stand on her deck – rails end there and bollards keep clear of it.
+
 A fact not in `asks` is an error, on purpose: every fact more is one more reason for a mesh of its own. All of them: `FACTS` in `ship_frame.py`.
 
 ## What there is to ask (pages, randomizer, scene)
@@ -225,8 +227,24 @@ A fact not in `asks` is an error, on purpose: every fact more is one more reason
 | `B.change_said(sp, length=230, …)` | (the new ship, [what gave way, in sentences]); `ValueError` with a sentence when it cannot be |
 | `ship_frame.FRAME.layout(sp)` | worked out: `figures()` (weight, own weight, carries, gm, roll period, freeboard, air draught, free deck), `size()`, `free_deck()`, `floats()`, `puts`, `clashes`, `pieces()` |
 
-`gm` and `roll_period` are a plain check from the hull's own shape and the weights of the parts. It is a picture, not a stability calculation: say so once on a page. `air_draught` = her highest point over the water.
+`gm` and `roll_period` are a plain check from the hull's own shape and the weights of the parts. It is a picture, not a stability calculation: say so once on a page. Cranes and cargo at one side are levelled with the ballast she can still carry; if she would lean more than 3 degrees even so, she is refused with the number of degrees. Whether she lies level fore and aft is **not** checked. `air_draught` = her highest point over the water.
 What gives way first: `ShipFrame.order`. What was chosen last stays.
+
+## In the scene
+
+`fresing_render/blender/boats.py`: her empty carries the text (`fr_boat`); under it stands an object per module, per part that moves and per sort of repeated thing (`fr_boat_part` = its name).
+
+| Call | What it does |
+| --- | --- |
+| `boats.add(scene, sp, at, heading, level, lights)` | puts her there: `at` = the middle of her length on the water; -> her empty |
+| `boats.change(scene, root, **choices)` | the same boat with other choices; -> what gave way, in sentences. `ValueError` with a sentence: she is as she was |
+| `boats.set_level(scene, root, level)` | "close", "near", "light", "far" |
+| `boats.paint(root)`, `boats.spec(root)`, `boats.remove(scene, root)` | colours and wear without a new shape; her text; away with her |
+
+- An object whose part is still there **stays the same object**: a turned crane stays turned, what the user hung on it stays on it. What hung on a part that went stays where it was, on the ship.
+  So give a part that moves the same `node` name at every level.
+- Shapes are shared meshes, kept on disk (the import cache's `boats/`): a second ship of the same parts costs hardly anything. Never write into one.
+- A module's shape changed? Raise its `version`: the kept files are made again.
 
 ## Rules for every shape
 
