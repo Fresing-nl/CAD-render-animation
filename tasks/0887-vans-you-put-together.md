@@ -124,7 +124,7 @@
 
 # 0887a – The frame: a van from modules, and what fits
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Starts from:** `main`, then merge `claude/gracious-mccarthy-qlbccp` (0883a) and `claude/happy-planck-gw3q4g` (0836e1); queues when 0883a is on `main`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Starts from:** `main`, then merge `claude/gracious-mccarthy-qlbccp` (0883a) and `claude/happy-planck-gw3q4g` (0836e1); queues when 0883a is on `main`
 **Area:** `core/vehicles/vans.py`, new `van_frame.py`, by additions `modular.py` (0884a adds to it at the same time: only at the end, merge its pushes), `truck_*.py` not at all, tests, `tasks/0887/VAN-API.md` (early on `main`)
 
 1. **Modules:** type and age · body (closed, half glazed, glazed all round, crew cab, chassis cab single / crew, platform) · wheelbase and overhang · roof (low, medium, high, extra high) · side doors (none, right, both) · rear (two doors, two with windows, 270°, tailgate) · front- or rear-wheel drive, twin rear wheels, four-wheel drive with a higher body · engine or battery · inside · on the roof · at the rear (step, tow bar, lift) · things. A van's length and height are steps as sold (p), not a free slider; a built-on body's are.
@@ -133,6 +133,41 @@
 4. Older projects with `van_draft` open unchanged.
 
 **Independent tester (yes, saved projects are touched):** 5,000 random vans: none crashes, none has two things in one place, each refusal is a sentence.
+
+## Report 0887a (25 Dec 2026)
+
+**What there is now.** A van is put together from modules: six types (city, medium, large, electric, large ten years older, old) with the lengths, wheelbases and roof heights as sold (`REF-vans.md`), seven builds (closed,
+crew, half glazed, glazed all round, chassis cab, chassis with crew cab, platform cab), side and rear doors, drive (also twin tyres, and four-wheel with a higher body), engine or battery, four bodies on a chassis, and
+things at the walls, on the floor, on the roof, at the rear. What does not fit is refused with a sentence; when a choice pushes something out, that is said. "Must fit under" (a garage) never gives way. Nothing is on offer yet
+(`offered=False`): the shapes are 0836e1's six vans made longer, higher, glazed or cut to a chassis cab, and plain shapes for the rest; b – i draw the real ones. What they need: `tasks/0887/VAN-API.md` (its four examples are
+run by a test).
+
+**Files:** `van_frame.py`, `van_space.py`, `van_base/`, `van_bodies/`, `van_fit/`, `van_people/`, `vans_first/` (the six, moved out of `designs/`), all in `core/vehicles/`; `modular.py` and `truck_*.py` are not touched. One line in
+0883a's `blender/vehicles.py` (`numbers`): a vehicle with front-wheel drive only stopped with an error there.
+
+**Measured** (4-core web machine): 24 random vans full of things 46,300 – 52,900 triangles Normal, 4,700 – 5,200 Traffic, at most 278 Far (300 allowed). A choice answers in 0.3 thousandths of a second as a rule, at worst 0.8 s
+(with three programs at work): one that needs length, roof and drive changed together, or that is refused after trying them.
+
+**The independent tester** (one subagent that had not seen the code; about 85,000 changes, 960 things in 300 vans measured on their drawn shapes, 502 older texts) found 17 faults my 77 tests had not. All are mended and its
+checks are `tests/test_van_break.py`:
+
+- a choice made could be gone afterwards (82 of 85,000), and a van became a chassis cab by itself or the other way round, without a word about the shelves;
+- a crew van's second row stood through the roof (12 cm) and its wall up to 51 cm away from its place in a long van; the load space had no floor;
+- the tank stood in the rear wheel, the exhaust in a twin tyre, the lift in the exhaust, step and tow bar in each other;
+- a row of seats was refused where windows and no wall make room; damaged texts stopped the reading; sentences held code words or contradicted themselves ("0.80 m wide, 0.80 m are free").
+
+After it about 25,000 more random clicks: every choice was there or refused, no fault. Older projects' `van_draft` opens, reads and draws as before (checked against the old shapes).
+
+**Open:**
+
+- Weights (empty, with twin tyres, with a battery), the width inside, and how far a body may reach behind the axle are **estimates** (named in the note).
+- The first vans' doors do not open (`opens=()`): b – d draw them.
+- In the old van with twin tyres the brake drum reaches 7 cm into its own rim, unseen; c – d's wheels replace it.
+- For 0883a's frame: in `modular._step` a list that got one more thing keeps every older thing too, so none of them can give way; the van's frame goes round it (`VanFrame._step`).
+
+**Runs:** one full run (51812357825, 180 jobs, 28.8 min): green; one real-app job was stopped at 15 minutes because its machine hung while fetching the code, before any test: that job alone was run again (6.6 min). An
+earlier push without `[full run]` also ran full (new modules every vehicle test reads) and was replaced by it.  
+**Model:** Opus · High was right: the inside and "what gives way" took the most thought. One subagent, the tester.
 
 # 0887c – The look: medium, electric · 0887d – The look: large ten years older, old working van
 
