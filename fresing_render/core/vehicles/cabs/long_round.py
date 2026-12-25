@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, less, pressing, ribs, sym
+from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, less, pressing, ribs, shield, sym
 from ..kit import circle, cutter, rect, rounded, SIDE, TOP
 from ..wheels import fender_liner
 
@@ -18,8 +18,12 @@ ROOFS = {                                                    # (the front over t
     "high": ([(3.2, 1.17), (3.4, 1.105), (3.7, .98)], [(-.9, 3.685), (-.1, 3.69), (.2, 3.67), (.5, 3.605), (.75, 3.515), (.95, 3.42), (1.06, 3.355), (1.2, 3.25)], 3.33),
     "extra_high": ([(3.2, 1.17), (3.4, 1.105), (3.7, .98)], [(-.9, 3.855), (-.2, 3.86), (.1, 3.845), (.35, 3.785), (.55, 3.70), (.75, 3.60), (.95, 3.48), (1.06, 3.40), (1.2, 3.28)], 3.38),
 }
+SLOT = sym(rounded([(0, 1.375), (.62, 1.380), (.80, 1.425), (.875, 1.545), (.80, 1.575), (0, 1.570)], [0, .2, .05, .04, .05, 0], 6))
+MOUTH = sym(rounded([(0, .555), (.60, .555), (.715, .640), (.800, 1.045), (.770, 1.092), (0, 1.098)], [0, .06, .10, .06, .04, 0], 6))
+LAMP = rounded([(.872, .735), (1.04, .700), (1.170, .755), (1.196, 1.160), (1.140, 1.186), (.872, 1.020)], [.05, .12, .06, .04, .06, .05], 6)
+VENT = rounded([(.79, .410), (1.12, .430), (1.160, .600), (.865, .612)], [.03, .04, .04, .06], 5)
 AZ, UNDER, ARCH = .496, 1.105, .67
-FOLDS = [([(-.86, 1.775), (0, 1.56), (1.12, 1.285)], .013, .03, .34), ([(-.86, 2.535), (0, 2.315), (1.12, 2.03)], .011, .03, .30)]
+FOLDS = [([(-.86, 1.775), (0, 1.56), (1.12, 1.285)], .020, .035, .30), ([(-.86, 2.535), (0, 2.315), (1.12, 2.03)], .016, .035, .26)]
 
 
 def body(size) -> Body:
@@ -30,17 +34,18 @@ def body(size) -> Body:
         tuck=[(.24, .985), (.5, 1.0), (1.3, 1.0), (1.9, .992), (2.3, .978), (3.0, .958), (3.4, .942), (3.9, .915)],
         bow=[(.24, .045), (1.9, .048), (2.3, .054), (3.1, .052), (3.6, .06)],
         corner=[(.24, .26), (.8, .30), (1.9, .30), (2.1, .26), (2.25, .20), (3.03, .19), (3.5, .19)],
-        back=[(1.1, -.845), (2.0, -.825), (3.08, -.79), (3.86, -.74)], rt=.14, rb=.05, crown=.045,
+        back=[(1.1, -.845), (2.0, -.825), (3.08, -.79), (3.86, -.74)], rt=.14, rb=.032, crown=.045,
         rows=(2.04, 2.085, 2.12, 2.145, 2.17, 2.195, 2.22, 2.25))
 
 
-def make(size="sleeper", level="near", split=False, open_doors=(), mirrors="glass"):
+def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="glass"):
     c = Cab(level)
     c.swing = bool(split or open_doors)
     B = body(size)
-    rib, more = ribs((-.92, -.60, -.28, .28, .60, .92), 1.34, B.top - .30, .10, .016, B.rear)
-    height, scores = pressing(lines=FOLDS, bumps=(rib,))
-    s = c.shell(B, height=height, scores=scores + more)
+    rib, more = ribs((-.92, -.60, -.28, .28, .60, .92), 1.34, B.top - .30, .13, .026, B.rear)
+    dish, edge = shield(.96, .58, 1.055, 2.06, .012, B.nose)
+    height, scores = pressing(lines=FOLDS, bumps=(rib, dish))
+    s = c.shell(B, height=height, scores=scores + more + edge)
     s.under, top = UNDER, ROOFS[size][2]
     over = [(ARCH - .02, .20), (ARCH - .02, .50)] + arc(-.02, .50, ARCH, 4, 116, 30) + [(-.36, UNDER), (-1.5, UNDER)]
     s.arch(over, trim=.075, to=-.42)
@@ -54,29 +59,36 @@ def make(size="sleeper", level="near", split=False, open_doors=(), mirrors="glas
     s.pane("QUARTER WINDOW", quarter, "side", .030)
     flare = cross(np.array(over + [(-1.5, -1), (ARCH - .02, -1)])).offset(.081)
     door = less(rounded([(0, 1.0), (0, 3.015), (.70, 2.985), (.945, 2.88), (1.022, 2.70), (1.090, 2.27), (1.108, 1.9), (1.105, .775), (.5, .775)], [0, .035, .25, .12, .2, .4, .3, .03, 0], 6), max(flare.to_polygons(), key=len))
+    s.handle(.185, 1.735, rise=-.022)
     c.door(s, door, (1.09, 1.20))
     s.panel("LOCKER FLAP", rounded([(-.795, 1.275), (-.34, 1.245), (-.09, 1.29), (-.09, 1.455), (-.795, 1.455)], .025), "side")
     # ---- black round the screen: the header over it, the pillars, the shelf the wipers stand on and the mask under it
     head = sym(rounded([(0, 2.99), (1.5, 2.99), (1.5, top), (.9, top + .025), (0, top + .04)], [0, 0, 0, .3, 0], 6))
+    if size != "sleeper":                                                              # the high roofs: a lit name board between two lamps in the band
+        board = sym(rounded([(0, 3.075), (.70, 3.075), (.76, top - .045), (0, top - .015)], [0, .03, .03, 0], 4))
+        s.sunk("NAME BOARD", board, "front", .012, "gloss", "smoke", deep=B.nose - .985, hole=False, r=.003)
+        s.sunk("ROOF LAMP POCKET", rounded([(.83, 3.085), (1.00, 3.085), (.99, top - .06), (.85, top - .05)], .02, 4), "pair", .030, "gloss", "reflector", deep=B.nose - .955, hole=False, r=.003)
+        for k in (1, -1):
+            s.strip("ROOF LAMP", "chrome", [(k * .915, 3.10), (k * .915, top - .075)], [(-.026, -.008), (-.012, -.006), (-.012, .006), (-.026, .008)])
     s.panel("HEADER", head, mat="gloss", deep=B.nose - .985, r=.004)
     s.panel("PILLAR TRIM", rect(.9, 2.272, 1.5, 2.986, 0), "pair", "gloss", B.nose - 1.085, r=.002)
     mask = sym(rounded([(0, 1.905), (.56, 1.905), (.86, 2.005), (1.10, 2.075), (1.5, 2.135), (1.5, 2.268), (1.148, 2.268), (0, 2.225)], [0, .12, .3, .3, 0, 0, .02, 0], 6))
     s.panel("COWL", mask, mat="gloss", deep=B.nose - 1.115, r=.004)
-    # ---- the face
-    slot = sym(rounded([(0, 1.375), (.56, 1.385), (.70, 1.425), (.74, 1.515), (0, 1.505)], [0, .1, .06, .03, 0], 6))
-    s.sunk("GRILLE", slot, "front", .10, "gloss", "dark")
-    mouth = sym(rounded([(0, .565), (.585, .565), (.70, .66), (.765, 1.01), (.735, 1.075), (0, 1.085)], [0, .06, .10, .10, .04, 0], 6))
-    s.sunk("INTAKE", mouth, "front", .20, "gloss", "dark")
-    lamp = rounded([(.845, .80), (1.03, .765), (1.165, .815), (1.192, 1.085), (1.13, 1.115), (.905, 1.005)], [.05, .10, .06, .04, .05, .08], 6)
-    top_ = [(.915, .985), (.985, 1.018), (1.055, 1.050), (1.115, 1.074), (1.150, 1.078), (1.166, 1.05), (1.166, 1.0), (1.162, .95)]
-    s.headlamp("HEAD LAMP", lamp, modules=[("dipped.L", "dipped", .925, .890, .050, True, .075), ("main.L", "main", 1.050, .895, .050, True, .085)],
-               lines=[("drl.L", "daytime", top_, .009, .020), ("turn_front.L", "indicator", [(.90, .800), (.97, .789), (1.04, .787), (1.10, .803), (1.145, .83)], .008, .022),
-                      ("position.L", "front_position", [(.885, .945), (.93, .962), (.975, .978)], .006, .022)],
-               fins=[([(.985, .80), (.988, .90), (.995, 1.01)], .06, .008), ([(1.115, .82), (1.12, .92), (1.125, 1.05)], .06, .008), ([(.89, .962), (1.0, 1.0), (1.12, 1.045)], .05, .006)])
-    vent = rounded([(.80, .455), (1.13, .475), (1.165, .635), (.875, .655)], [.03, .04, .04, .06], 5)
-    s.sunk("AIR SLIT", vent, "pair", .10, "gloss", "dark", way=(-1, -.2, 0))
+    # ---- the face: a wide pressed grille under the bonnet's edge, the open mouth with its blades, lamps on the corners, the cheeks round them
+    s.sunk("GRILLE", SLOT, "front", .055, "gloss", "dark")
+    s.sunk("INTAKE", MOUTH, "front", .20, "gloss", "dark")
+    s.headlamp("HEAD LAMP", LAMP, depth=.17, tilt=.03,
+               modules=[("dipped.L", "dipped", .936, .855, .054, True, .070), ("main.L", "main", 1.070, .862, .054, True, .085)],
+               lines=[("drl.L", "daytime", [(.905, 1.015), (.975, 1.062), (1.045, 1.106), (1.115, 1.146), (1.150, 1.150), (1.166, 1.115), (1.168, 1.03), (1.165, .95)], .011, .016),
+                      ("turn_front.L", "indicator", [(.90, .755), (.97, .742), (1.04, .738), (1.10, .752), (1.148, .785)], .009, .020),
+                      ("position.L", "front_position", [(.893, .955), (.95, .985), (1.02, 1.022)], .007, .020)],
+               fins=[([(1.000, .76), (1.003, .87), (1.010, 1.00)], .07, .010), ([(1.128, .78), (1.132, .90), (1.136, 1.08)], .07, .010),
+                     ([(.885, .925), (1.0, .955), (1.13, 1.0)], .06, .009), ([(.885, .785), (1.0, .778), (1.12, .80)], .05, .007)])
+    s.sunk("AIR SLIT", VENT, "pair", .10, "gloss", "dark", way=(-1, -.2, 0))
     s.panel("LOWER LIP", [(-1.5, .1), (1.5, .1), (1.5, .345), (-1.5, .345)], mat="black", deep=B.nose - .60, r=.006, depth=.03)
-    s.panel("BUMPER", sym([(0, .1), (1.5, .1), (1.5, 1.30), (1.18, 1.215), (1.0, 1.16), (.7, 1.135), (0, 1.13)]), deep=B.nose - 1.112, r=.004)
+    s.panel("CHEEK", rounded([(.835, .690), (1.5, .665), (1.5, 1.232), (1.16, 1.205), (.835, 1.05)], [.02, 0, 0, .1, .03], 5), "pair", deep=B.nose - 1.112, r=.004)
+    s.panel("BUMPER", sym([(0, .1), (1.5, .1), (1.5, .670), (.80, .697), (0, .697)]), deep=B.nose - 1.112, r=.004)
+    s.panel("BUMPER TOP", sym([(0, .60), (1.5, .60), (1.5, 1.30), (1.18, 1.215), (1.0, 1.165), (.80, 1.135), (0, 1.13)]), mat="gloss", deep=B.nose - 1.112, r=.004)
     s.panel("FRONT PANEL", sym([(0, 1.0), (1.5, 1.0), (1.5, 2.3), (0, 2.3)]), deep=B.nose - 1.112, r=.004)
     # ---- the way in: the lowest step under the door
     s.steps(rounded([(.70, .385), (1.075, .385), (1.075, .735), (.665, .735)], [.03, .03, .03, .05], 4), (.425,))
@@ -84,16 +96,16 @@ def make(size="sleeper", level="near", split=False, open_doors=(), mirrors="glas
     s.cut("ROOF", cutter(rect(-1.5, 3.052, .983, 4.6, 0), SIDE, -1.7, 1.7), "body", r=.003)
     s.rest()
     # ---- in the mouths: frame, blades, the pressed grille behind them, the cooler behind that
-    blade = [(-.050, -.009), (-.004, -.013), (.004, -.006), (.004, .004), (-.046, .012)]
-    s.mesh("GRILLE MESH", "black", slot, .055, (.052, .024), .006, .5)
-    s.frame("GRILLE FRAME", "chrome", slot, [(-.030, -.003), (.002, -.003), (.004, .001), (.001, .005), (-.030, .005)])
-    s.across("GRILLE SLAT", "gloss", slot, (1.440,), blade, .012)
-    s.mesh("INTAKE MESH", "black", mouth, .085, (.086, .040), .008, .55)
-    s.across("INTAKE SLAT", "gloss", mouth, (.655, .745, .835, .925, 1.012), blade, .016)
-    s.across("INTAKE TRIM", "chrome", mouth, (.663, .753, .843, .933, 1.020), [(-.018, -.0015), (.003, -.0015), (.003, .0015), (-.018, .0015)], .014)
-    s.frame("INTAKE FRAME", "gloss", mouth, [(-.05, -.004), (.006, -.004), (.010, .004), (.008, .016), (-.05, .016)])
-    s.radiator(mouth, .16)
-    s.across("VENT BLADE", "gloss", vent, (.515, .575), [(-.05, -.005), (0, -.005), (0, .005), (-.05, .005)], .035, pair=True)
+    blade = [(-.060, -.026), (-.010, -.030), (.006, -.022), (.012, .006), (.006, .016), (-.050, .022)]
+    s.mesh("GRILLE MESH", "gloss", SLOT, .022, (.044, .036), .009, .45)
+    s.frame("GRILLE FRAME", "gloss", SLOT, [(-.030, -.004), (.004, -.004), (.008, .002), (.005, .014), (-.030, .014)])
+    s.frame("GRILLE EDGE", "chrome", SLOT, [(-.004, .014), (.009, .014), (.010, .017), (.006, .021), (-.004, .021)])
+    s.mesh("INTAKE MESH", "black", MOUTH, .085, (.086, .040), .008, .55)
+    s.across("INTAKE SLAT", "gloss", MOUTH, (.665, .775, .885, .995), blade, .020)
+    s.across("INTAKE TRIM", "chrome", MOUTH, (.665, .775, .885, .995), [(-.004, .0075), (.0125, .0075), (.0125, .0115), (-.004, .0115)], .020)
+    s.frame("INTAKE FRAME", "gloss", MOUTH, [(-.05, -.004), (.008, -.004), (.014, .004), (.010, .022), (-.05, .022)])
+    s.radiator(MOUTH, .16)
+    s.across("VENT BLADE", "gloss", VENT, (.470, .535), [(-.05, -.006), (0, -.006), (0, .006), (-.05, .006)], .035, pair=True)
     s.badge(2.005, .15)
     s.plate(.455)
     s.strip("COWL LIP", "black", [(y, 2.232 + .026 * (abs(y) / 1.06) ** 3) for y in np.linspace(-1.04, 1.04, 21)], [(0, -.030), (.010, -.028), (.012, -.012), (.004, -.004), (0, -.004)])
@@ -101,7 +113,6 @@ def make(size="sleeper", level="near", split=False, open_doors=(), mirrors="glas
     # ---- on the sides
     s.strip("BELT STRIP", "rubber", [(x, float(np.interp(x, (.06, .58, 1.03), (2.306, 2.218, 2.083)))) for x in np.linspace(.09, 1.02, 9)], [(0, -.007), (.006, -.006), (.007, .004), (0, .006)], "side")
     s.strip("ROOF GUTTER", "body", [(-.70, 3.052), (-.2, 3.046), (.3, 3.036), (.72, 3.010), (.90, 2.955)], [(0, -.006), (.010, -.005), (.012, .004), (0, .009)], "side")
-    s.handle(.165, 1.735, rise=-.022)
     s.marker(-.60, 1.165)
     if mirrors == "camera":
         c.camera_wing(s, .92, 2.985)
@@ -109,7 +120,7 @@ def make(size="sleeper", level="near", split=False, open_doors=(), mirrors="glas
         c.mirrors([((1.115, 1.405, 2.615), .43, .225, .15, 8, "gloss", ((-.46, .46),)), ((1.115, 1.405, 2.270), .22, .225, .14, 8, "gloss", ((-.44, .44),))],
                   [([(1.03, 1.14, 2.875), (1.10, 1.24, 2.885), (1.135, 1.36, 2.86), (1.135, 1.40, 2.80)], .021), ([(1.075, 1.17, 2.075), (1.12, 1.27, 2.085), (1.135, 1.37, 2.12), (1.135, 1.40, 2.18)], .021)],
                   [((.10, .07, .09), (1.02, 1.155, 2.87)), ((.12, .06, .07), (1.06, 1.19, 2.075)), ((.10, .12, .035), (1.12, 1.405, 2.392))])
-    c.front_mirror(s, -.80, 3.02)
+    c.front_mirror(s, -.98, 3.03)
     # ---- roof, back, inside
     for y in (.50, .92):
         s.roof_marker(.62 if size == "sleeper" else .80, y)

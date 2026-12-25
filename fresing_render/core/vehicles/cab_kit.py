@@ -117,6 +117,16 @@ class Body:
         """x of the front at (y, z), without its corners."""
         return self._f(z) - self._b(z) * np.asarray(y, float) ** 2
 
+    def front_at(self, y, z):
+        """x of the front at (y, z) with its corners rounded: where a bar across an opening must lie."""
+        y, z = np.broadcast_arrays(np.asarray(y, float), np.asarray(z, float))
+        a, b = np.full(y.size, self.nose - 1.2), np.full(y.size, self.nose + .1)
+        for _ in range(26):
+            m = (a + b) / 2
+            out = self.field(np.stack([m, y.ravel(), z.ravel()], 1)) > 0
+            a, b = np.where(out, a, m), np.where(out, m, b)
+        return a.reshape(y.shape)
+
     def side_at(self, x, z):
         """Half width at (x, z), without the corners."""
         return self._h(x) * self._t(z)
@@ -159,7 +169,7 @@ class Body:
         hw = self.wide * min(b for _a, b in self.tuck) - .30
         y = ys[iy[j]] * hw
         x = np.zeros(len(G))
-        for _ in range(4):
+        for _ in range(3):
             x1 = np.minimum(self._f(z), self._f(2.25)) - self.core
             x = (self.rear + .30) + (x1 - self.rear - .30) * xs[ix[i]]
             z = np.where(wz > 0, 2.62 + (np.minimum(self._r(x), self._r(x1)) - .30 - 2.62) * wz, z)
@@ -210,11 +220,11 @@ def pressing(fields=(), lines=(), bumps=()):
 
 class Shell:
     """One body as a skin. ``near`` skins are cut from the fine surface, the light one from the cage itself."""
-    def __init__(self, cab, body: Body, height=None, scores=(), keep=.7, step=.085):
+    def __init__(self, cab, body: Body, height=None, scores=(), keep=1.0, step=.085):
         near = cab.near
         V, F = body.cage(step if near else .16, 5 if near else 2)
-        self.S = Skin(V, F, solid=1 if near else 0, master=2 if near else 1, tol=.0006 if near else .012, height=height if near else None, scores=scores if near else (),
-                      keep=keep if near else .5, lips=near)
+        self.S = Skin(V, F, solid=1 if near else 0, master=2 if near else 1, tol=.0004 if cab.close else .0015 if near else .012, height=height if near else None, scores=scores if near else (),
+                      keep=keep if cab.close else .62 if near else .5, lips=near)
         self.S.parts = cab.out
         self.cab, self.B, self.out, self.near = cab, body, cab.out, near
         self.holes = []                                                              # where one looks through the inner shell
@@ -352,9 +362,9 @@ class Shell:
                 continue
             y = np.linspace(ys[0] + short, ys[1] - short, n)
             zz = z + bend * (1 - (y / max(abs(ys[0]), abs(ys[1]))) ** 2)
-            x = B.nose_at(y, zz)
+            x = B.front_at(y, zz)
             P = np.stack([x - back, y, zz], 1)
-            N = np.stack([np.ones(n), 2 * B._b(z) * y, 0 * y], 1)
+            N = np.stack([np.ones(n), -np.gradient(x, y), 0 * y], 1)
             p = bar(name, mat, P, section, N)
             self.out += [p, p.mirrored()] if pair else [p]
 
@@ -369,7 +379,7 @@ class Shell:
                 continue
             z = np.linspace(*zs, n)
             q = y + lean * np.sign(y) * (z - zs[0])
-            P = np.stack([B.nose_at(q, z) - back, q, z], 1)
+            P = np.stack([B.front_at(q, z) - back, q, z], 1)
             p = bar(name, mat, P, section, [1.0, 0, 0])
             self.out += [p, p.mirrored()] if pair else [p]
 
@@ -380,6 +390,8 @@ class Shell:
             M = c.simplify(.01)
         else:
             (w, h), o = cell, np.asarray(outline, float)
+            if not self.cab.close:                                                  # from further off: fewer, larger holes, the same share of dark
+                w, h, web = 1.9 * w, 1.6 * h, 1.45 * web
             z0, z1, y0, y1 = o[:, 1].min(), o[:, 1].max(), o[:, 0].min(), o[:, 0].max()
             a, b, s = (w - web) / 2, (h - web) / 2, slant * (h - web) / 2
             holes = []
@@ -391,7 +403,7 @@ class Shell:
                     holes.append(np.array([(y - a - way * s, z - b), (y + a - way * s, z - b), (y + a + way * s, z + b), (y - a + way * s, z + b)]))
             M = c - (m3.CrossSection(holes) ^ c.offset(-web * .7, m3.JoinType.Miter, 2.0))
         p = solid(name, mat, prism(M, FRONT, -thick, 0.0), 50)
-        p.V[:, 0] += self.B.nose_at(p.V[:, 1], p.V[:, 2]) - back
+        p.V[:, 0] += self.B.front_at(p.V[:, 1], p.V[:, 2]) - back
         self.out += [p, p.mirrored()] if pair else [p]
 
     def radiator(self, outline, back=.11):
@@ -453,13 +465,13 @@ class Shell:
         P, N = front_line(self.S, [(0, z)])
         self.out += number_plate(P[0] + N[0] * out, N[0])
 
-    def handle(self, x, z, w=.22, h=.085, mat="black", rise=.02):
+    def handle(self, x, z, w=.25, h=.105, mat="black", rise=.02):
         """A door handle in its recess: a dished pocket, the grip across it flush with the door."""
         o = rounded([(x - w / 2, z - h / 2), (x + w / 2, z - h / 2 + rise), (x + w / 2, z + h / 2 + rise), (x - w / 2, z + h / 2)], .03, 4)
-        self.sunk("HANDLE POCKET", o, "side", .040, "gloss", "gloss", shrink=.80, gap=.003, r=.003, hole=False)
+        self.sunk("HANDLE POCKET", o, "side", .040, "body", "body", shrink=.72, gap=.003, r=.004, hole=False)
         ends = [(x - w * .53, z + .010), (x - w * .2, z + .012 + rise * .3), (x + w * .2, z + .012 + rise * .7), (x + w * .53, z + .010 + rise)]
         P, N = side_line(self.S, ends)
-        self.cab.pair([bar("DOOR HANDLE", mat, P + N * np.array([.004, .014, .014, .004])[:, None], [(-.010, -.018), (.004, -.018), (.009, 0), (.004, .018), (-.010, .018)], N)])
+        self.cab.pair([bar("DOOR HANDLE", mat, P + N * np.array([.004, .014, .014, .004])[:, None], [(-.010, -.021), (.004, -.021), (.010, -.004), (.006, .021), (-.010, .021)], N)])
 
     def wipers(self, z, feet, blade=.66, rise=.09, foot=-.055):
         """Wipers at rest along the lower edge of the screen: a stout bent arm from the shelf, the blade lying on the glass."""
@@ -484,7 +496,7 @@ class Shell:
             a, b = got[0] + .006, got[1] - .006
             P, _N = side_line(self.S, [((a + b) / 2, max(z + .02, o[:, 1].min() + .03))])
             y1 = float(P[0][1]) - .004
-            holes = [rect(p - .018, q - .008, p + .018, q + .008, 0, 1) for p in np.arange(a + .05, b - .04, .055) for q in np.arange(y1 - deep + .06, y1 - .05, .040)] if self.near else ()
+            holes = [rect(p - .018, q - .008, p + .018, q + .008, 0, 1) for p in np.arange(a + .05, b - .04, .068) for q in np.arange(y1 - deep + .07, y1 - .05, .052)] if self.cab.close else ()
             side += [plate("STEP", mat, rect(a, y1 - deep + .01, b, y1, .012, 3), TOP, z - .028, z, .003 if self.near else 0, holes=holes),
                      rbox("STEP GRIP", "alu", (b - a - .02, .016, .012), ((a + b) / 2, y1 - .006, z - .004), .003, 1)]
         if lamp and self.near:
@@ -533,7 +545,7 @@ def sheet(name, mat, fn, nu=12, nv=10, thick=.018, near=True, angle=40):
 def soft_box(name, mat, size, at=(0, 0, 0), hollow=.0, near=True, taper=.12, r=.03):
     """A housing with soft edges, narrower at its front (+x)."""
     L, _w, _h = size
-    return rbox(name, mat, size, at, min(r, .45 * min(size)), 3 if near else 1, taper=lambda V: V * np.stack([np.ones(len(V)), *([1 - taper * (V[:, 0] / L + .5)] * 2)], 1))
+    return rbox(name, mat, size, at, min(r, .45 * min(size)), 2 if near else 1, taper=lambda V: V * np.stack([np.ones(len(V)), *([1 - taper * (V[:, 0] / L + .5)] * 2)], 1))
 
 
 # --------------------------------------------------------------------------------------------- the cab
@@ -586,20 +598,59 @@ def cabs() -> dict:
     return out
 
 
+CLOSE, NEAR, LIGHT = 120000, 25000, 2500                                             # the most triangles of a cab at each level (task 0885's table)
+
+
 def cab(kind: str, size: str = "", level: str = "near", **choices) -> CabModel:
-    """One cab at one level (``near`` / ``light``); ``size`` = one of its ``sizes``, else its first."""
+    """One cab at one level: ``close`` (1 – 5 m), ``near`` (5 – 25 m, the same drawing thinned), ``light`` (25 – 120 m); ``size`` = one of its
+    ``sizes``, else its first."""
     from .kit import at_level
+    if level not in ("close", "near", "light"):
+        raise ValueError(f"no level '{level}': close, near or light")
     c = cabs()[kind]
     size = size or c.sizes[0].id
     if size not in [s.id for s in c.sizes]:
         raise ValueError(f"{c.title} has no size '{size}': one of {', '.join(s.id for s in c.sizes)}")
-    with at_level(level):
-        return c.make(size, level, **choices)
+    with at_level("light" if level == "light" else "near"):                          # the kit's simple shapes know these two
+        m = c.make(size, level, **choices)
+    if level != "close":
+        m.parts = fewer(m.parts, NEAR if level == "near" else LIGHT, level)
+    return m
+
+
+# what nobody sees from 5 metres, by the start of its name
+SMALL = ("DOOR SEAL", "MIRROR RIM", "CAB SPRING", "CAB LOCK HOOK", "TUNNEL RIB", "COOLER TUBE", "STEP GRIP", "HEAD LAMP FIN", "HEAD LAMP RING", "INSTRUMENTS", "PILLOW", "STEERING COLUMN",
+         "VISOR FOOT", "FAIRING STAY", "FAIRING SEAL", "INTAKE RIB", "INTAKE TRIM", "ANTENNA", "STEP LIGHT", "CURTAIN", "BUNK BASE", "ROOF SHELF", "CAB DAMPER ROD", "WIPER FOOT")
+SHEET = ("CAB", "PANEL", "BUMPER", "ROOF", "DOOR", "PANE", "WINDOW", "GLASS", "WINDSCREEN", "HEADER", "COWL", "FAIRING", "VISOR", "FLAP", "HOUSING")     # paint and glass: thinned last
+
+
+def fewer(parts, limit, level="near"):
+    """The same cab with at most ``limit`` triangles: the small things left out, the rest thinned, paint and glass least. Outline, lamps and
+    places stay. Rubber round a pane is wide enough to be seen as the black edge it lies on, so it goes too."""
+    from .kit import thinned, triangles
+    parts = [p for p in parts if not p.name.startswith(SMALL) and not p.name.endswith(" RUBBER") or p.lamp]
+    sheet = [any(w in p.name for w in SHEET) for p in parts]
+    n = triangles(parts)
+    if n <= limit:
+        return parts
+    still = [p.name.endswith((" MESH", "PANE", "WINDSCREEN", "DOOR GLASS", "QUARTER WINDOW")) for p in parts]                  # these stay as they were drawn
+    n0 = sum(len(p.T) for p, k in zip(parts, still) if k)
+    limit = limit - n0
+    a, b = (sum(len(p.T) for p, q, z in zip(parts, sheet, still) if q == k and not z) for k in (True, False))
+    fs = min(1.0, max(.45 if level == "near" else .3, .60 * limit / max(a, 1)))
+    fo = max(.10, (limit - fs * a) / max(b, 1))
+    for _ in range(3):
+        out = [thinned(p, fs if q else fo) if len(p.T) > 14 and (fs if q else fo) < .98 and not z else p for p, q, z in zip(parts, sheet, still)]
+        n = triangles(out) - n0
+        if n <= limit:
+            break
+        fo, fs = fo * .85 * limit / n, fs * min(1.0, limit / n)
+    return out
 
 
 class Cab:
-    def __init__(self, level="near"):
-        self.near = level == "near"
+    def __init__(self, level="close"):
+        self.near, self.close = level != "light", level == "close"
         self.out, self.lamps, self.doors, self.with_ = [], [], {}, {}
         self.shells, self.mounts, self.steer, self.door_line = [], {}, (), None
 
@@ -624,7 +675,7 @@ class Cab:
         self.with_ = {"door_fl": (self.MOVES, 1, (x0, 3)), "door_fr": (self.MOVES, -1, (x0, 3))}
         s.cut("CAB DOOR", s.s2(o), mat, gap=.0075, r=.0035, depth=.030)
         if self.near:
-            s.seam("DOOR SEAL", o, "side", out=-.010, w=.007, deep=.030, n=150)
+            s.seam("DOOR SEAL", o, "side", out=-.010, w=.007, deep=.030, n=110)
 
     # ------------------------------------------------------------------ on arms
     def mirror_head(self, h, w, d, mat="black", glass=((-.46, .46),)):
@@ -653,14 +704,14 @@ class Cab:
             L.append(soft_box("MIRROR FOOT", mat, size, at, near=self.near, r=.014))
         self.pair(L)
 
-    def front_mirror(self, s: Shell, y=-.80, z=2.92, drop=.13, reach=.20):
+    def front_mirror(self, s: Shell, y=-.98, z=3.02, drop=.15, reach=.12):
         """The mirror over the screen on the far side: one sees the bumper in it."""
         P, _N = front_line(s.S, [(y, z)])
         a = P[0]
         c = a + [reach, -.02, -drop]
         t = math.radians(-34)
         R = np.array([[math.cos(t), 0, math.sin(t)], [0, 1, 0], [-math.sin(t), 0, math.cos(t)]]) @ np.array([[math.cos(.35), -math.sin(.35), 0], [math.sin(.35), math.cos(.35), 0], [0, 0, 1]])
-        self.out += [p.moved(R, c) for p in self.mirror_head(.17, .30, .09, "black")]
+        self.out += [p.moved(R, c) for p in self.mirror_head(.17, .27, .085, "black")]
         self.out.append(tube("MIRROR ARM", "black", [a - [.02, 0, 0], a + [reach * .55, 0, .012], c + [-.01, 0, .05]], .015, 8, spline=4))
 
     def camera_wing(self, s: Shell, x, z, length=.34):
@@ -713,22 +764,23 @@ class Cab:
         self.pair(parts, [Lamp("beacon.L", "beacon", tuple((at + [0, 0, .09]).tolist()), (1.0, 0.0, 0.0), .14, .12)])
 
     # ------------------------------------------------------------------ behind
-    def deflectors(self, s: Shell, z0, z1, long=.46, mat="body", edge=.10, slant=.12, curl=.05, start=.01, foot=.02):
+    def deflectors(self, s: Shell, z0, z1, long=.46, mat="body", edge=.10, slant=.12, curl=.05, gap=.010, drop=.10):
         """Upright air deflectors behind the cab's corners: a bent panel that goes on where the side ends, with a rubber edge."""
         B = s.B
 
         def fn(a, b, off=0.0):
             def at(u, v):
                 z = z0 + (z1 - z0) * v
-                x0 = B.back_at(z) + foot - start
+                x0 = B.back_at(z) - gap
                 q = a + (b - a) * u
                 x = x0 - q * (long + slant * (1 - v))
-                y = B.side_at(x0, z) - .004 - curl * q ** 1.8 + off
-                return np.stack([x, y, z - .0 * u], 0)
+                y = B.side_at(x0, z) - .006 - curl * np.maximum(q, 0) ** 1.8 + off
+                return np.stack([x, y, z - drop * np.maximum(q, 0) ** 1.6 * v ** 6], 0)
             return at
         share = 1 - edge / long
         rev = lambda g: (lambda u, v: g(1 - u, v))                                                                      # noqa: E731
-        self.pair([sheet("SIDE FAIRING", mat, rev(fn(0, share)), 9, 14, .022, self.near), sheet("FAIRING EDGE", "rubber", rev(fn(share + .012, 1, -.003)), 4, 14, .016, self.near)])
+        self.pair([sheet("SIDE FAIRING", mat, rev(fn(0, share)), 9, 20, .022, self.near), sheet("FAIRING EDGE", "rubber", rev(fn(share + .012, 1, -.003)), 4, 20, .016, self.near),
+                   sheet("FAIRING SEAL", "rubber", rev(fn(-.16, .04, -.030)), 4, 14, .008, self.near)])                     # the soft strip that shuts the gap to the cab
         if self.near:
             for z in np.linspace(z0 + .25, z1 - .25, 3):
                 x0 = float(B.back_at(z))
@@ -764,14 +816,15 @@ class Cab:
     def inside(self, s: Shell, floor, sill, dash=.92, seats=(.22, .62), wheel=.66, bunk=False, curtain=False, low=None, split_z=None, seat_z=None, upper=False, shelf=None):
         """What one sees through the windows by day: light above the belt line, a dark two-level dashboard, seats, wheel, bunk, curtains, a shelf."""
         S, out, B, near = s.S, self.out, s.B, self.near
-        C = S.coarse(.010 if near else .05)
+        C = S.coarse(.010 if near else .02)
         M = C.solid
         for w in s.holes:
             M = M - w
         out_ = M                                                                    # the outside of it, black: what shows in the joints
         V, T = C.surface(out_)
         N = S.normals(V)
-        out.append(Part("JOINT BACK", "dark", V - N * .024, T, N))
+        if near:
+            out.append(Part("JOINT BACK", "dark", V - N * .024, T, N))
         M = M - s.f(np.array([(-1.5, .1), (1.5, .1), (1.5, (low or sill) - .30), (-1.5, (low or sill) - .30)]), .42)()
         if self.door_line is not None and self.swing:
             M, more = linings(C, M, {"door_fl": cutter(self.door_line, SIDE, .55, 1.6), "door_fr": cutter(self.door_line, SIDE, -1.6, -.55)}, .055)
@@ -783,7 +836,10 @@ class Cab:
             V, T = C.surface(q)
             if len(T):
                 N = S.normals(V)
-                out.append(Part("INNER SHELL", mat, V - N * .040, T[:, ::-1], -N))
+                out.append(Part("INNER SHELL", mat if near else "dark", V - N * (.040 if near else .075), T[:, ::-1], -N))
+        if not near:                                                                # traffic: a dark room behind the panes, nothing in it
+            self.steer = ((wheel, seats[1], sill + .05), (-.58, 0, .81))
+            return
         h, rear = B.wide - .10, float(B.back_at(1.6)) + .06
         sy, seat_z = seats[1], seat_z or sill - .60
         out += [rbox("FLOOR", "interior", (dash - rear + .05, 2 * h - .14, .04), ((dash + rear) / 2 + .03, 0, floor), .005, 1),
@@ -857,6 +913,19 @@ class Cab:
         V = np.concatenate([p.V for p in out if not any(w in p.name for w in ("MIRROR", "ANTENNA"))])
         B = s.B
         return CabModel(out, self.lamps, self.doors, self.steer, s.S, B.rear, under, B.top, float(V[:, 2].max()), float(V[:, 0].max()), float(2 * np.abs(V[:, 1]).max()), self.mounts, list(logo))
+
+
+def shield(low, high, z0, z1, depth, nose, soft=.030):
+    """The middle of the front pressed in between two leaning edges (|y| at z0 and at z1) -> (bump, scores)."""
+    def bump(P):
+        q = np.clip((P[:, 2] - z0) / (z1 - z0), 0, 1)
+        d = low + (high - low) * q - np.abs(P[:, 1])
+        return -depth * smoothstep(d / soft + .5) * np.clip((P[:, 0] - nose + .55) / .05, 0, 1) * smoothstep((P[:, 2] - z0) / .05) * smoothstep((z1 - P[:, 2]) / .05)
+    scores = []
+    for k in (-.5, 0, .5):
+        a, b = low + k * soft, high + k * soft
+        scores.append(cutter([(-a, z0), (a, z0), (b, z1), (-b, z1)], FRONT, nose - .5, nose + .3)(0))
+    return bump, scores
 
 
 def ribs(ys, z0, z1, w, out, rear, soft=.025):

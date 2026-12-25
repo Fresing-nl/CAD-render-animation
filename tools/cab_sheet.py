@@ -29,12 +29,12 @@ SHOTS = {
     "whole": ((8.6, -8.2, 1.65), (-1.9, 0, 1.55), 50, .56), "screen": ((4.4, -1.0, 2.0), (1.2, -.25, 2.35), 50, .66)}
 
 
-def assembled(kind: str, size: str = "", level: str = "near", old: bool = False, **more):
+def assembled(kind: str, size: str = "", level: str = "close", old: bool = False, **more):
     """(parts, lamps, model, the vehicle's text) of a cab on its chassis, or of the old truck."""
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import cab_kit
     sp = V.new("truck", design=OLD[kind], dirt=0.0, seed=3)
-    m = V.design_of(sp).make(sp, level)
+    m = V.design_of(sp).make(sp, "light" if level == "light" else "near")
     if old:
         return m.parts, m.lamps, m, sp
     c = cab_kit.cab(kind, size, level, **more)
@@ -43,12 +43,12 @@ def assembled(kind: str, size: str = "", level: str = "near", old: bool = False,
     return rest + c.parts, [p for p in m.lamps if p.name in theirs] + c.lamps, m, sp
 
 
-def put(scene, kind, size="", old=False, colour="", state="OFF", at=(0, 0, 0), **more):
+def put(scene, kind, size="", old=False, level="close", colour="", state="OFF", at=(0, 0, 0), **more):
     """The truck in the scene -> its object."""
     import bpy
     from fresing_render.blender import vehicles as B, lamps as L
     from fresing_render.core.vehicles import bake, cab_kit, looks, paint
-    parts, lamps, m, sp = assembled(kind, size, old=old, **more)
+    parts, lamps, m, sp = assembled(kind, size, level, old, **more)
     a, names = bake._arrays(parts, m, {})
     me = B._mesh(f"{kind} {size}", a, names, lamps)
     ob = bpy.data.objects.new(me.name, me)
@@ -82,16 +82,16 @@ def stage(scene, dusk=False):
     noise, mix, add = n("ShaderNodeTexNoise"), n("ShaderNodeMix"), n("ShaderNodeMath")
     nt.links.new(co.outputs["Generated"], sep.inputs[0])
     # the horizon: trees and sheds as an uneven dark band
-    noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = 7.0, 4.0
+    noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = 9.0, 3.0
     nt.links.new(co.outputs["Generated"], noise.inputs[0])
     add.operation = "MULTIPLY_ADD"
     nt.links.new(noise.outputs[0], add.inputs[0])
-    add.inputs[1].default_value = -.10
+    add.inputs[1].default_value = -.055
     nt.links.new(sep.outputs[2], add.inputs[2])
     nt.links.new(add.outputs[0], ramp.inputs[0])
     e = ramp.color_ramp.elements
-    day = [(0, (.10, .105, .09, 1)), (.012, (.12, .13, .11, 1)), (.03, (.92, .95, 1.0, 1)), (.30, (.50, .68, .95, 1)), (1, (.16, .33, .72, 1))]
-    eve = [(0, (.010, .010, .013, 1)), (.012, (.012, .012, .016, 1)), (.03, (.62, .33, .20, 1)), (.18, (.17, .20, .36, 1)), (1, (.02, .035, .10, 1))]
+    day = [(0, (.13, .14, .12, 1)), (.004, (.17, .18, .16, 1)), (.012, (.86, .90, .96, 1)), (.30, (.50, .68, .95, 1)), (1, (.16, .33, .72, 1))]
+    eve = [(0, (.010, .010, .013, 1)), (.004, (.012, .012, .016, 1)), (.012, (.62, .33, .20, 1)), (.18, (.17, .20, .36, 1)), (1, (.02, .035, .10, 1))]
     rows = eve if dusk else day
     for i, (p, c) in enumerate(rows):
         q = e[i] if i < 2 else e.new(p)
@@ -101,7 +101,7 @@ def stage(scene, dusk=False):
     nt.links.new(bg.outputs[0], out.inputs[0])
     nt.nodes.remove(mix)
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
-    sun.data.energy, sun.data.angle = 0.0 if dusk else 3.0, math.radians(1.5)
+    sun.data.energy, sun.data.angle = 0.0 if dusk else 3.6, math.radians(1.5)
     scene.collection.objects.link(sun)
     me = bpy.data.meshes.new("floor")
     me.from_pydata([(-300, -300, 0), (300, -300, 0), (300, 300, 0), (-300, 300, 0)], [], [(0, 1, 2, 3)])
@@ -111,7 +111,7 @@ def stage(scene, dusk=False):
     b.inputs["Roughness"].default_value = .85
     t, r2, c2 = m.node_tree.nodes.new("ShaderNodeTexNoise"), m.node_tree.nodes.new("ShaderNodeValToRGB"), m.node_tree.nodes.new("ShaderNodeTexCoord")
     t.inputs["Scale"].default_value, t.inputs["Detail"].default_value = .9, 8.0
-    r2.color_ramp.elements[0].color, r2.color_ramp.elements[1].color = (.16, .16, .155, 1), (.27, .27, .26, 1)
+    r2.color_ramp.elements[0].color, r2.color_ramp.elements[1].color = (.13, .127, .12, 1), (.235, .23, .215, 1)
     m.node_tree.links.new(c2.outputs["Object"], t.inputs[0])
     m.node_tree.links.new(t.outputs[0], r2.inputs[0])
     m.node_tree.links.new(r2.outputs[0], b.inputs["Base Color"])
@@ -140,6 +140,7 @@ def ready(samples=24):
     r.image_settings.file_format, r.image_settings.quality = "JPEG", 90
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
+    scene.view_settings.exposure = .45
     return scene
 
 
@@ -171,6 +172,7 @@ def main(argv=None):
     p.add_argument("--out", required=True)
     p.add_argument("--width", type=int, default=640)
     p.add_argument("--samples", type=int, default=12)
+    p.add_argument("--level", default="close")
     p.add_argument("--old", action="store_true")
     p.add_argument("--dusk", action="store_true")
     p.add_argument("--colour", default="")
@@ -183,12 +185,12 @@ def main(argv=None):
     t = time.time()
     scene = ready(a.samples)
     cam, sun = stage(scene, a.dusk)
-    put(scene, a.kind, a.size, a.old, a.colour, "DRIVING" if a.dusk else "OFF", **dict(w.split("=", 1) for w in a.more))
+    put(scene, a.kind, a.size, a.old, a.level, a.colour, "DRIVING" if a.dusk else "OFF", **dict(w.split("=", 1) for w in a.more))
     print("ready", round(time.time() - t, 1), "s", flush=True)
     todo = [(n, *SHOTS[n]) for n in a.shots.split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]
     for n, at, to, lens, shape in todo:
         t = time.time()
-        f = os.path.join(a.out, f"{a.kind}{'_' + a.size if a.size else ''}{'_old' if a.old else ''}{'_dusk' if a.dusk else ''}_{n}.jpg")
+        f = os.path.join(a.out, f"{a.kind}{'_' + a.size if a.size else ''}{'_old' if a.old else ''}{'_dusk' if a.dusk else ''}{'_' + a.level if a.level != 'close' else ''}_{n}.jpg")
         shoot(scene, cam, sun, f, at, to, lens, shape, a.width)
         print(f, round(time.time() - t, 1), "s", flush=True)
     return 0
