@@ -864,7 +864,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0875b | **A quicker interface: hide and show, the first click, undo** | worker | Opus · High | open – **can start** (brief 25 Dec) | tasks/0875-interface-speed.md |
 | 0877a | **Shorter test pieces**: the five longest files at most 5 minutes each (0788 T2) | worker | Sonnet · Medium | **running** (24 Dec, claude/busy-knuth-liquap) | tasks/0877-tests-that-skip-what-cannot-have-changed.md |
 | 0877b | **Tests that skip what cannot have changed: on trial** – says what it would skip, everything still runs (0788 T3) | worker | Opus · High | **running** (24 Dec, claude/compassionate-ride-oj6fu0) | tasks/0877-tests-that-skip-what-cannot-have-changed.md |
-| 0878a | **Render on the server: send, receive, share the film over the cards** (0789 R1) | worker | Opus · High | open – **can start**: **starts from 0852g's finished branch** | tasks/0878-render-server.md |
+| 0878a | **Render on the server: send, receive, share the film over the cards** (0789 R1) | worker | Opus · High | **running** (25 Dec, `claude/sleepy-newton-m22how`) – starts from 0852g's branch | tasks/0878-render-server.md |
 | 0878b | **Render on the server: in the app** (0789 R3) | worker | Opus · Medium | open – after 0878a; brief later (lead) | tasks/0878-render-server.md |
 | 0880a | **`CLAUDE.md` short again** – the module notes in files of their own, by area; every session starts cheaper and no task is sent back for a line in it | worker | Opus · Medium | built, **queued for the train** (25 Dec) – `claude/festive-wright-2sq5mi` | tasks/0880-shared-files-that-stop-the-train.md |
 
