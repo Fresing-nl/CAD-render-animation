@@ -1,0 +1,188 @@
+"""Vehicles put together from shared shapes, in the project (task 0883a; ``core/vehicles/assembly.py`` says what stands where).
+
+Each module's shape is one library object per level (``PIECE``), in no scene. A combination of them is, per level, a small object of points –
+one point per shape: where it stands, which way round, the number of its first lamp – whose Geometry Nodes put the shapes there. A vehicle shows
+that object as it shows any other shape (``vehicles.py``), so a truck of known parts costs a few hundred points, and its far shape.
+
+A material finds a point's place on the whole vehicle from the instance: ``fr_v_at`` + (1 + ``fr_v_sg``) x its own place.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+
+import bpy
+import numpy as np
+
+from ..core.vehicles import assembly, spec as SP
+from . import lamps
+
+PIECE = "fr_vehicle_piece"          # on a shared shape: its letters
+ROWS = "fr_vehicle_rows"            # on a combination: [[letters, at, turn, first lamp], …]
+GROUP = "FR vehicle pieces"
+VERSION = 1
+
+
+def letters(key: str, split: bool, part: str) -> str:
+    """A name of letters only for a shape: Blender sorts the objects of a collection by name, and digits in a way of its own."""
+    h = hashlib.sha256(f"{int(split)}|{part}|{key}".encode()).digest()[:8]
+    return "".join(chr(97 + (b >> 4)) + chr(97 + (b & 15)) for b in h)
+
+
+def node_group():
+    """"FR vehicle pieces": the shapes of a collection on the points of a mesh."""
+    ng = bpy.data.node_groups.get(GROUP)
+    if ng is not None and ng.get("fr_version") == VERSION:
+        return ng
+    if ng is None:
+        ng = bpy.data.node_groups.new(GROUP, "GeometryNodeTree")
+        ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+        ng.interface.new_socket("Shapes", in_out="INPUT", socket_type="NodeSocketCollection")
+        ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    ng.nodes.clear()
+    N, L = ng.nodes, ng.links
+    gi, ci, on = N.new("NodeGroupInput"), N.new("GeometryNodeCollectionInfo"), N.new("GeometryNodeInstanceOnPoints")
+    ci.inputs["Separate Children"].default_value = ci.inputs["Reset Children"].default_value = True
+    L.new(gi.outputs["Shapes"], ci.inputs["Collection"])
+    L.new(gi.outputs["Geometry"], on.inputs["Points"])
+    L.new(ci.outputs[0], on.inputs["Instance"])
+    on.inputs["Pick Instance"].default_value = True
+    for name, kind, to in (("idx", "INT", "Instance Index"), ("turn", "FLOAT_VECTOR", "Scale")):
+        a = N.new("GeometryNodeInputNamedAttribute")
+        a.data_type = kind
+        a.inputs["Name"].default_value = name
+        L.new(a.outputs["Attribute"], on.inputs[to])
+    L.new(on.outputs[0], N.new("NodeGroupOutput").inputs[0])
+    for i, nd in enumerate(N):
+        nd.location = (200 * i, 0)
+    ng["fr_version"] = VERSION
+    return ng
+
+
+def library(sp, key: str, split: bool) -> dict:
+    """What ``vehicles._library`` answers for a vehicle put together: {"near", "light", "far"}, in parts {"near:<part>", "light:<part>", …}."""
+    from . import vehicles as B
+    d = SP.design_of(sp)
+    lay = d.frame.layout(sp)
+    w = assembly.put_together(d.frame.drawn(sp, split).pieces(), lay.axle_list(), lay.size(), *d.frame.limits, B._folder(), split)
+    have = {(o[PIECE], o[B.PART + "_level"]): o for o in bpy.data.objects if PIECE in o and o.library is None}
+    out, title = {}, d.title
+    for node, rows in w.rows.items():
+        for level in ("near", "light"):
+            got = []
+            for r in rows:
+                s = w.shapes[r.shape]
+                tag = f"{level}:{r.part}" if r.part else level
+                if tag in s.data:
+                    got.append((letters(r.shape, split, r.part), r, _piece(have, s, r.part, level, tag, split)))
+            if got:
+                name = f"{level}:{node}" if split else level
+                out[name] = _combination(f"FR {title} {name}", got)
+                lamps._store(out[name].data, w.lamps[node]) if w.lamps[node] else None
+    if not split:
+        out["far"] = bpy.data.objects.new(f"FR {title} far", _far(f"FR {title} far", w))
+    meta = json.dumps(w.meta)
+    for level, ob in out.items():
+        ob[B.SHAPE] = ob.data[B.SHAPE] = key
+        ob[B.PART + "_level"], ob["fr_vehicle_meta"] = level, meta
+    return out
+
+
+def _piece(have, s, part, level, tag, split):
+    from . import vehicles as B
+    key = (letters(s.key, split, part), level)
+    ob = have.get(key)
+    if ob is None:
+        name = f"FR {key[0]} {s.label} {level}"
+        me = B._mesh(name, s.data[tag], s.data["meta"]["names"][tag], assembly.lamps_in(s, part), s.data["meta"]["pivots"].get(part) if part not in ("", "body") else None)
+        ob = have[key] = bpy.data.objects.new(name, me)
+        ob[PIECE], ob[B.PART + "_level"] = key[0], level
+        if part in ("", "body"):
+            ob["fr_vehicle_of"] = s.key
+    return ob
+
+
+def _combination(name, got):
+    """The points of one level, and the collection of their shapes."""
+    order = sorted({o.name: o for _k, _r, o in got}.items())
+    at = {o: i for i, (_n, o) in enumerate(order)}
+    me = bpy.data.meshes.new(name)
+    me.vertices.add(len(got))
+    me.vertices.foreach_set("co", np.array([r.at for _k, r, _o in got], "f4").ravel())
+    me.attributes.new("idx", "INT", "POINT").data.foreach_set("value", np.array([at[o] for _k, _r, o in got], "i4"))
+    turn = np.array([(*r.turn, 1) for _k, r, _o in got], "f4")
+    for n, a in (("turn", turn), ("fr_v_sg", turn - 1), ("fr_v_at", np.array([r.rest_at for _k, r, _o in got], "f4"))):
+        me.attributes.new(n, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", a.ravel())
+    me.attributes.new("fr_lamp_n0", "FLOAT", "POINT").data.foreach_set("value", np.array([r.first for _k, r, _o in got], "f4"))
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    ob[ROWS] = json.dumps([[k, r.at, r.turn, r.first] for k, r, _o in got])
+    letter = "".join(sorted({k for k, _r, _o in got}))
+    cname = "FR shapes " + hashlib.sha256(f"{letter}|{got[0][2]['fr_vehicle_part_level']}".encode()).hexdigest()[:16]
+    col = bpy.data.collections.get(cname)
+    if col is None or col.library is not None:
+        col = bpy.data.collections.new(cname)
+        for _n, o in order:
+            col.objects.link(o)
+    mod = ob.modifiers.new(GROUP, "NODES")
+    mod.node_group = node_group()
+    it = next(i for i in mod.node_group.interface.items_tree if i.name == "Shapes")
+    getattr(mod.properties.inputs, it.identifier).value = col
+    return ob
+
+
+def _far(name, w):
+    """The far shape: one mesh with the vehicle's lamps, each part under its own small picture (shared)."""
+    from . import build, vehicles as B
+    f = w.far
+    n, k = len(f["V"]), len(f["lamp_T"])
+    V = np.concatenate([f["V"], f["lamp_V"]]).astype("f4")
+    T = np.concatenate([np.arange(n).reshape(-1, 3), f["lamp_T"] + n]).astype("i4")
+    me = build._new_mesh(name, V, np.concatenate([f["N"], np.tile([0, 0, 1.0], (len(f["lamp_V"]), 1))]), T)
+    me.materials.clear()
+    for key in f["keys"]:
+        s = w.shapes[key]
+        mname = f"FR {letters(key, False, '')} far"
+        m = bpy.data.materials.get(mname)
+        me.materials.append(m if m is not None and m.library is None else B._far_material(mname, s.data["far"]["colour"], s.data["far"]["mask"]))
+    me.polygons.foreach_set("material_index", np.concatenate([f["slot"], np.zeros(k, "i4")]).astype("i4"))
+    uv = np.concatenate([f["uv"], np.zeros((len(f["lamp_V"]), 2))]).astype("f4")
+    me.uv_layers.new(name="far").data.foreach_set("uv", uv[T.ravel()].ravel())
+    B._attribute(me, "rest", "FLOAT_VECTOR", "POINT", V)
+    B._attribute(me, "spray", "FLOAT", "POINT", np.zeros(len(V)))
+    B._dress(me, [""] * (n // 3) + [f"{f['names'][i - 1]}:face" for i in f["lamp"].tolist()], w.lamps["body"])
+    lamps._store(me, w.lamps["body"])                                  # (also when none of them shows from far away)
+    return me
+
+
+def stands_at(ob, matrix, combination, root) -> bool:
+    """Is the shared shape ``ob``, met at ``matrix``, one of those of ``combination`` where ``root`` stands?"""
+    M = np.array(root.matrix_world)
+    for key, at, turn, _first in json.loads(combination.get(ROWS, "[]")):
+        if key == ob[PIECE]:
+            P = np.diag([turn[0], turn[1], 1.0, 1.0])
+            P[:3, 3] = at
+            if np.allclose(M @ P, matrix, atol=1e-3):
+                return True
+    return False
+
+
+def of_key(key: str):
+    """The near shape made from this key, in the project."""
+    return next((o for o in bpy.data.objects if o.get("fr_vehicle_of") == key and o["fr_vehicle_part_level"] == "near" and o.library is None), None)
+
+
+def tidy() -> None:
+    """Take the shapes and collections no combination uses any more out of the project."""
+    used = {row[0] for o in bpy.data.objects if ROWS in o for row in json.loads(o[ROWS])}
+    cols = [c for c in bpy.data.collections if c.name.startswith("FR shapes ") and c.library is None]
+    shown = {getattr(m.properties.inputs, i.identifier).value for o in bpy.data.objects if ROWS in o for m in o.modifiers if m.node_group is not None and m.node_group.name.startswith(GROUP)
+             for i in m.node_group.interface.items_tree if i.name == "Shapes"}
+    cols = [c for c in cols if c not in shown]
+    gone = [o for o in bpy.data.objects if PIECE in o and o[PIECE] not in used and o.library is None]
+    meshes = {o.data for o in gone}
+    if cols:
+        bpy.data.batch_remove(cols)
+    if gone:
+        bpy.data.batch_remove(gone)
+        bpy.data.batch_remove([m for m in meshes if m.users == 0])
