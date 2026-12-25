@@ -83,7 +83,7 @@ MODULES = (
     Body("box", "Box", box_make, weight=4, fields=(Number("height", "Height", 2.0, 3.0, .05),), length=(3.6, 9.6, .05, 6.2), high=lambda v: SUB + (v.height or 2.40),
          gives=("floor", "closed"), mass=lambda v: .45 + .22 * v.bed, asks=("bed",), usual=REAR),
     Body("flat", "Flat bed", flat_make, weight=4, fields=(Number("side_height", "Drop sides", 0.0, 1.0, .1), Number("width", "Width", 2.30, 3.50, .05)), length=(3.0, 9.6, .05, 6.2),
-         high=lambda v: SUB + 1.09, width=lambda v: v.width or 2.55, gives=("floor", "open"), mass=lambda v: .25 + .17 * v.bed, asks=("bed",), usual=REAR),
+         high=lambda v: SUB + 1.09, width=lambda v: v.width or 2.55, gives=("floor", "open"), floor=SUB + .155, mass=lambda v: .25 + .17 * v.bed, asks=("bed",), usual=REAR),
     Body("tipper", "Tipper", tip_make, weight=3, fields=(Number("height", "Side height", .6, 1.6, .1),), length=(3.6, 7.2, .05, 5.0), high=lambda v: SUB + .4 + (v.height or 1.0),
          gives=("open", "tips"), mass=lambda v: .9 + .35 * v.bed, least=lambda v: 6.0, asks=("bed",), usual={"rear": ("lamps", "underrun")}),
 )

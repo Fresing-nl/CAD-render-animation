@@ -48,7 +48,7 @@ def bow(w, big=False) -> tuple:
 
 def pin_out(w) -> float:
     """How far the pin at the boom's end sticks out to each side: through the shackle's eyes."""
-    r, t = bow(w, w.v.tool in N.TURNED)
+    r, t = bow(w, N.asked(w.v, "tool", "hook") in N.TURNED)
     return r + t + .012
 
 

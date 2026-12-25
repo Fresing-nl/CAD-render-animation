@@ -75,7 +75,7 @@ WIDE = Number("width", "Width", 1.90, 2.30, .05)
 SIDES = Number("side_height", "Drop sides", .30, .60, .10)
 FRAME = (("-platform", "This body stands on a frame, a platform cab has none"),)
 MODULES = (
-    Body("flat", "Flat bed", bed_make, weight=4, fields=(SIDES, WIDE), length=(2.0, 4.5, .05, 3.2), high=lambda v: SUB + .80, width=lambda v: v.width or 2.05, gives=("floor", "open"),
+    Body("flat", "Flat bed", bed_make, weight=4, fields=(SIDES, WIDE), length=(2.0, 4.5, .05, 3.2), high=lambda v: SUB + .80, width=lambda v: v.width or 2.05, gives=("floor", "open"), floor=SUB + .015,
          mass=lambda v: .12 + .07 * v.bed, least=lambda v: .5, asks=("bed",), needs=FRAME, usual=REAR, close=False),
     Body("box", "Box", box_make, weight=3, fields=(Number("height", "Height", 1.80, 2.50, .05), WIDE), length=(2.6, 5.0, .05, 4.1), high=lambda v: SUB - .03 + (v.height or 2.10), width=lambda v: v.width or 2.10,
          gives=("floor", "closed"), mass=lambda v: .15 + .11 * v.bed, least=lambda v: .4, asks=("bed",), needs=FRAME, usual=REAR, close=False),

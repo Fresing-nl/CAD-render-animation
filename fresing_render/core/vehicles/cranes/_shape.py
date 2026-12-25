@@ -101,11 +101,12 @@ class Work:
     wide = 1.25                                                        # half the truck's width: nothing folded stands outside
     under = -.30                                                       # how far its studs go down along the frame; None = it stands on a floor
     tank = True                                                        # its oil tank hangs on the frame below it
+    plan = staticmethod(N.plan)                                        # where everything stands
     legs_at = (-1, 1)                                                  # a support leg on the right (-1), on the left (1)
 
     def __init__(self, v, lean=0):
         self.setup(v)
-        self.v, self.p, self.b = v, N.plan(v), Bench(v)
+        self.v, self.p, self.b = v, self.plan(v), Bench(v)
         self.S = self.p.S
         k = self.k = self.S.s
         self.j = self.S.j                                              # how large the linkage is
@@ -120,11 +121,12 @@ class Work:
         self.links = self.cheek + self.fork + .004
         self.past = self.links + self.fork + .015
         self.bw, self.bh = (.25 * k + .01) * self.S.broad, .36 * k + .02                # the outer boom's box
-        self.off = self.past + self.bw / 2 + .008 + self.S.gap          # it folds up beside the main boom
+        self.off = self.past + self.bw / 2 + .008         # it folds up beside the main boom
+        tool = N.asked(v, "tool", "hook")
         if v.pose == "bed" and v.crane_at != "rear":                    # a broad one is turned a little further, so that nothing lies beside the bed
             q, y = .46 * k, self.p.side + self.off - self.wide + .03
-            beside = self.bw / 2 + (2 * (.10 * q + .008) + 2 * (.016 + .06 * q + .02) + .25 * q + (.10 if v.tool in N.TURNED else .03) if self.p.jib else .24 * k + .02 if v.tool == "winch" else .10 if v.tool in N.TURNED else 0)
-            hangs = 0 if self.p.jib or v.tool in LAID else .75 * N.tool_scale(self.S) if v.tool in N.TURNED else .15
+            beside = self.bw / 2 + (2 * (.10 * q + .008) + 2 * (.016 + .06 * q + .02) + .25 * q + (.10 if tool in N.TURNED else .03) if self.p.jib else .24 * k + .02 if tool == "winch" else .10 if tool in N.TURNED else 0)
+            hangs = 0 if self.p.jib or tool in LAID else .75 * N.tool_scale(self.S) if tool in N.TURNED else .15
             more = max(math.asin(min(.35, max(0.0, y + beside) / (self.S.main + .2))), math.asin(min(.35, max(0.0, y + hangs) / (self.S.main + self.S.outer - .8))))
             self.p = replace(self.p, turn=self.p.turn + more)
         # the beams of the support legs
@@ -143,11 +145,17 @@ class Work:
             if v.pose == "bed" and v.crane_at != "rear":                # turned over the bed its place stands behind it, towards the cab
                 a = abs(self.p.turn - math.pi)
                 self.ahead = max(self.ahead, (BACK - self.seat_u()) * math.cos(a) + (self.seat_w + wide / 2) * math.sin(a) + .01)
+            elif v.pose == "work":            # … and at work, wherever it turns, it stays behind the cab
+                a = self.p.turn
+                self.ahead = max(self.ahead, *(x * math.cos(a) - w * math.sin(a) + .02 for x in (self.seat_u() - BACK, self.seat_u() + .52) for w in (self.seat_w - wide / 2, self.seat_w + wide / 2)))
         self.sheave = .055 * k + .02                                   # the rope runs over this at the boom's end
         self.hung, self.jib_at = [], (0, 0)
         # with much on it a crane leaves out its smallest things (1), then its broken edges (2), so that it need not be thinned
         self.lean = lean
         self.fine = v.close and lean < 2                               # not while the small jib is drawn: its edges and holes are too small to see
+        self.up = N.asked(v, "bed_floor", 0.0) if self.under is not None else 0.0      # it stands on beams so high above the frame
+        if self.up:
+            self.under -= self.up
         self.zs = .02 + self.th + .24 * k                              # where the column begins to turn
 
     def setup(self, v) -> None:
@@ -329,7 +337,7 @@ class Work:
                     if v.close:
                         b([revolve("STUD NUT", "galv", [(0, 0), (.023, 0), (.023, .02), (0, .02)], 6, "z", 30).moved(t=(x, y, z)) for z in (hz + .012, hz + .034, self.under - .005)])
             if self.under is not None:
-                b(rbox("CRANE SUBFRAME", "chassis", (wide + .02, .10, .05), (mid, .43, -.005), .004, 1), rbox("CRANE SUBFRAME", "chassis", (wide + .02, .10, .05), (mid, -.43, -.005), .004, 1))
+                b([rbox("CRANE SUBFRAME", "chassis", (wide + .02, .10, .05 + self.up), (mid, s * .43, -.005 - self.up / 2), .004, 1) for s in (1, -1)])
 
     def stripes(self, x, y0, y1, z, h, look):
         """Red and white across the end of a beam, on its front and its back."""
@@ -416,21 +424,21 @@ class Work:
         where = N.asked(v, "pair", "none")
         if where == "none":
             return
-        road, how, r = -v.frame_z, self.p.legs, .062 * k + .008
+        road, how, r, drop = -v.frame_z, self.p.legs, .062 * k + .008, N.asked(v, "bed_floor", 0.0)
         out = how != "up"
         if where == "front":
-            x, y, z = v.to_front + .17, .42, road + .80
+            x, y = v.to_front + .17 + self.ahead, .42
             top, low = road + 1.12, road + .50
-            self.base(rbox("FRONT LEG BEAM", "chassis", (.12, 2 * y + .20, .12), (v.to_front + .07, 0, road + .56), .010, v.pick(2, 1, 0)),
-                      rbox("FRONT LEG BEAM", "chassis", (.30, .70, .10), (v.to_front - .12, 0, road + .50), .008, 1))
+            self.base(rbox("FRONT LEG BEAM", "chassis", (.10, 2 * y + .20, .12), (x - .055, 0, road + .80), .010, v.pick(2, 1, 0)),      # (above the number plate, its arms through the bumper)
+                      [rbox("FRONT LEG ARM", "chassis", (.40, .09, .09), (x - .30, s * .36, road + .80), .006, 1) for s in (1, -1)])
         else:
-            x, z = v.to_rear + REAR, -.31 - .10 * k
+            x, z = v.to_rear + REAR + self.ahead, -.31 - .10 * k - drop
             h = .20 * k
             y = self.S.spread * .42 if out else 1.25 - .10 * k - .05
-            top, low = min(-.05, z + .34 * k), road + CLEAR + .06
+            top, low = min(-.05 - drop, z + .34 * k), road + CLEAR + .06
             self.base(rbox("REAR LEG TUBE", "body", (.17 * k + .02, 1.90, h), (x, 0, z), .010, v.pick(2, 1, 0)),
                       [rbox("REAR LEG BEAM", "chassis", (.13 * k + .01, max(.30, y - .50), h - .04), (x, s * (y - max(.30, y - .50) / 2), z), .006, 1) for s in (1, -1)],
-                      [rbox("REAR LEG HANGER", "chassis", (.22, .012, .34), (x, s * .44, -.18), .003, 1) for s in (1, -1)] if v.near else [])
+                      [rbox("REAR LEG HANGER", "chassis", (.22, .012, .34), (x, s * .44, -.18 - drop), .003, 1) for s in (1, -1)] if v.near else [])
         n, pad = v.pick(24, 8, 5), .10 * k + .04
         foot = road + .045 if how == "down" else low - .06
         for s in (1, -1):
@@ -440,7 +448,7 @@ class Work:
             if v.near:
                 m = 4
                 q += [revolve("LEG STRIPE", ("lens_red", "plate_white")[c], [(r + .002, low + .03 + .05 * c + .10 * i), (r + .002, low + .08 + .05 * c + .10 * i)], n, "z", 30) for c in range(2) for i in range(2)] if top - low > .30 else []
-                q.append(rbox("LEG CLAMP", "chassis", (2 * r + .03, 2 * r + .03, .14), (0, 0, z if where == "rear" else road + .56), .010, 1))
+                q.append(rbox("LEG CLAMP", "chassis", (2 * r + .03, 2 * r + .03, .14), (0, 0, z if where == "rear" else road + .80), .010, 1))
             if how == "down":
                 q.append(rbox("LEG PLATE", "dark", (.44, .44, .045), (0, 0, road + .0225), .012, v.pick(3, 1, 0)))
             self.base([p.moved(t=(x, s * y, 0)) for p in q])
@@ -449,7 +457,9 @@ class Work:
         """The oil tank on the frame's right side under the legs' tubes, its filter and cap: nothing that turns comes there."""
         v, k = self.v, self.k
         d, h, w = min(.50 + .10 * k, self.ahead + .10), .36, .28 + .10 * min(k, 1.0)
-        c = (self.front - d / 2 + self.tw / 2, -(.57 + w / 2), -.06 - h / 2)
+        c = (self.front - d / 2 + self.tw / 2, -(.57 + w / 2), -.06 - h / 2 - self.up)
+        if any(abs(x + self.ahead - c[0]) < d / 2 + .56 for x in N.asked(v, "wheels_at") or ()):      # a wheel stands there: the truck's own oil tank does it
+            return
         self.base(rbox("CRANE OIL TANK", "chassis", (d, w, h), c, .03, v.pick(4, 1, 0)))
         if not v.near:
             return
@@ -457,7 +467,7 @@ class Work:
         self.base(revolve("OIL FILTER", "black", [(0, 0), (.05, 0), (.05, .06), (.036, .08), (0, .08)], v.pick(24, 10, 6), "y", 30).moved(np.diag([1.0, -1, -1]), (c[0] - d * .28, y, c[2] + h * .22)),
                   revolve("OIL CAP", "galv", [(0, 0), (.035, 0), (.035, .03), (0, .03)], v.pick(20, 8, 6), "y", 30).moved(np.diag([1.0, -1, -1]), (c[0] + d * .28, y, c[2] + h * .25)),
                   [rbox("TANK STRAP", "galv", (.035, w + .006, h + .006), (c[0] + s * d * .40, c[1], c[2]), .03, 2 if v.close else 1) for s in (-1, 1)],
-                  [rbox("TANK HOLDER", "chassis", (.05, .50, .05), (c[0] + s * d * .40, -.60, -.035), .004, 1) for s in (-1, 1)])
+                  [rbox("TANK HOLDER", "chassis", (.05, .50, .05), (c[0] + s * d * .40, -.60, -.035 - self.up), .004, 1) for s in (-1, 1)])
         if v.close:
             self.base(rbox("OIL GAUGE", "plate_white", (.025, .004, .14), (c[0] + d * .08, y - .001, c[2]), 0, 0), rbox("OIL LABEL", "yellow_hose", (.10, .003, .07), (c[0] - d * .05, y - .001, c[2] - .08), 0, 0))
 
@@ -580,7 +590,7 @@ class Work:
         return -(self.wide - .01 - self.p.side) + (.50 if self.v.control == "cabin" else .46)
 
     def high_floor(self) -> float:
-        return floor_of(self.S)
+        return floor_of(self.S, self.v.control)
 
     def valve_back(self):
         """The valves of a crane that is worked from a place on it: on the column's back."""
@@ -815,7 +825,7 @@ class Work:
 
     def nose(self, k) -> float:
         """From the last head to the pin: room for the shackle's eye beside the head."""
-        _r, t = bow(self, self.v.tool in N.TURNED)
+        _r, t = bow(self, N.asked(self.v, "tool", "hook") in N.TURNED)
         return max(.19 * k + .03, 1.8 * t + .032)
 
     def outer_boom(self):
@@ -1073,15 +1083,15 @@ class Work:
         self.last = keep
 
 
-def floor_of(S) -> float:
+def floor_of(S, how="seat") -> float:
     """The floor of the place beside the column: over the legs swung up beside it."""
     k = S.s
-    return max(.95, .05 + .46 * k + .30, .02 + (.22 * k + .03) / 2 + .63 * k + .192 + .05 + .13)
+    return max(S.floor if how != "cabin" else 0, .95, .05 + .46 * k + .30, .02 + (.22 * k + .03) / 2 + .63 * k + .192 + .05 + .13)
 
 
 def seat_top(S, how="seat") -> float:
     """How high the place beside the column stands above the frame: the seat's back, the stand's rail, the cabin's lamps."""
-    return floor_of(S) + {"seat": 1.245, "stand": 1.24, "cabin": CAB_HIGH + .08}[how]
+    return floor_of(S, how) + {"seat": 1.245, "stand": 1.24, "cabin": CAB_HIGH + .08}[how]
 
 
 def too_wide(v, kind=Work) -> bool:

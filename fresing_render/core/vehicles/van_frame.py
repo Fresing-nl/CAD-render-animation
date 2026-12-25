@@ -17,12 +17,15 @@ from typing import Callable, Optional
 from . import kit, spec as SP, truck_frame as TF
 from .modular import Frame, Module, Shelf, first, joined, small
 from .spec import Design, Field, Number, Option, Several, entry
-from .truck_frame import Body, Mount, Shape                                        # noqa: F401 - the modules take them from here
+from .truck_frame import Body, Crane, Mount, Shape                                        # noqa: F401 - the modules take them from here
 
 FORMS = (("closed", "Closed van"), ("crew", "Crew van"), ("half", "Half glazed"), ("glazed", "Glazed all round"),
          ("chassis", "Chassis cab"), ("chassis_crew", "Chassis with crew cab"), ("platform", "Platform cab"))
 OPEN = ("chassis", "chassis_crew", "platform")          # behind the cab stands a body of its own
 VANS = tuple(i for i, _l in FORMS if i not in OPEN)
+CRANE_AT = {"behind_cab": "Behind the cab", "rear_right": "On the bed, right at the rear", "rear_left": "On the bed, left at the rear", "front_right": "On the bed, right behind the headboard",
+            "front_left": "On the bed, left behind the headboard", "rear_door": "Beside the rear doors", "side_door": "Beside the sliding door"}
+INDOORS = ("rear_door", "side_door")                    # a crane's places inside a van; the others are on a chassis
 ROOFS = (("low", "Low roof"), ("medium", "Medium roof"), ("high", "High roof"), ("extra_high", "Extra-high roof"))
 SIDES = (("right", "Sliding door on the right"), ("both", "Sliding doors on both sides"), ("none", "No side door"))
 REARS = (("doors", "Two doors"), ("glass", "Two doors with windows"), ("wide", "Two doors, 270 degrees"), ("gate", "Tailgate"))
@@ -31,11 +34,11 @@ POWERS = (("engine", "Engine"), ("battery", "Battery"), ("engine_rear", "Engine 
 WALLS = (("solid", "Closed"), ("window", "With a window"), ("none", "None"))
 RIMS = (("cover", "Wheel covers"), ("steel", "Steel"), ("slots", "Steel, silver"), ("steel_old", "Steel, old, chromed cap"), ("aero", "Smooth covers"))
 DOORS = (("closed", "Closed"), ("driver", "Driver's door open"), ("slide", "Sliding door open"), ("rear", "Rear doors open"), ("work", "Sliding and rear doors open"))
-GROUPS = ("Van", "Doors", "Drive", "Inside", "On the roof", "Outside", "Body", "Wheels", "Condition")
+GROUPS = ("Van", "Doors", "Drive", "Inside", "On the roof", "Outside", "Body", "Crane", "Wheels", "Condition")
 
 # triangles: close, near, light ("cab" = the van itself). The whole van: 200,000, 60,000, 6,000 (tasks/0887-vans-you-put-together.md)
-BUDGET = {"cab": (120000, 38000, 4200), "wheel": (9000, 2200, 150), "axle": (4000, 700, 40), "under": (8000, 900, 100), "body": (50000, 9000, 700), "thing": (12000, 1200, 190)}
-FAR = {"cab": 120, "wheel": 28, "axle": 0, "under": 0, "body": 48, "thing": 12}
+BUDGET = {"cab": (120000, 38000, 4200), "wheel": (9000, 2200, 150), "axle": (4000, 700, 40), "under": (8000, 900, 100), "body": (50000, 9000, 700), "crane": (60000, 6000, 450), "thing": (12000, 1200, 190)}
+FAR = {"cab": 120, "wheel": 28, "axle": 0, "under": 0, "body": 48, "crane": 24, "thing": 12}
 
 
 # --------------------------------------------------------------------------------------------- what a module says
@@ -127,7 +130,8 @@ class Thing(TF.Thing):
 
 # what a module may ask for beside its own choices: name -> what it is
 FACTS = {
-    **{n: TF.FACTS[n] for n in ("frame_z", "axle_z", "tyre_r", "tyre_w", "rim_r", "rim", "driven", "steered", "twin", "track", "length", "wide", "bed", "load", "side", "cab_back", "cab_roof", "cab_width", "gap")},
+    **{n: TF.FACTS[n] for n in ("frame_z", "axle_z", "tyre_r", "tyre_w", "rim_r", "rim", "driven", "steered", "twin", "track", "length", "wide", "bed", "load", "side", "cab_back", "cab_roof", "cab_width", "gap", "crane_at", "bed_floor", "to_rear", "to_board", "wheels_at")},
+    "corner": "crane: right or left, \"\" = behind the cab", "door": "crane: rear_door or side_door", "door_open": "crane: \"yes\" = that door stands open, \"never\" = this van cannot open it",
     "wheelbase": "metres", "rear": "x of its rear end", "front": "x of its nose", "floor_z": "the load floor above the road", "roof_z": "the roof above the road", "van_width": "its width",
     "inside_high": "from the load floor to the roof", "roof_half": "half the width of the roof where things may stand", "form": "closed … platform", "roof": "low … extra_high", "side_door": "right, both, none",
     "rear_doors": "doors, glass, wide, gate", "drive": "front, rear, twin, four", "power": "engine, battery, engine_rear", "door_from": "x where the side door's opening begins", "door_to": "… and ends",
@@ -135,7 +139,7 @@ FACTS = {
 # what a van type always gets, without asking
 SHELL = ("form", "wheelbase", "rear", "roof", "high", "floor_up", "side_door", "rear_doors", "wall", "doors", "power", "twin")
 
-SHELF = Shelf(("van_base", "van_bodies", "van_fit", "van_people", "vans_new", "vans_first"), FACTS, once=("vans_first",))     # a van in ``vans_new`` replaces the first one
+SHELF = Shelf(("van_base", "van_bodies", "van_cranes", "van_fit", "van_people", "vans_new", "vans_first"), FACTS, once=("vans_first",))     # a van in ``vans_new`` replaces the first one
 module, modules, add, drop = SHELF.get, SHELF.list, SHELF.add, SHELF.drop
 
 
@@ -206,6 +210,25 @@ def _of_body(i: str) -> tuple:
     return tuple(out)
 
 
+@lru_cache(None)
+def _of_crane(i: str, chassis: bool) -> tuple:
+    """The crane, its place and its own choices: another list on a chassis than in a van."""
+    fits = [m for m in modules("crane") if chassis != (m.places[0] in INDOORS)]
+    if not fits:
+        return ()
+    out = [Field("crane", "Crane", (Option("none", "None", 14), *(Option(m.id, m.label, m.weight) for m in fits)), True, "Crane")]
+    m = next((m for m in fits if m.id == i), None)
+    if m is not None:
+        out.append(Field("crane_at", "Crane's place", tuple(Option(p, CRANE_AT[p], 1) for p in m.places), True, "Crane"))
+        out += [replace(f, id="crane_" + f.id, group="Crane") for f in m.fields]
+    return tuple(out)
+
+
+def crane_of(sp: dict) -> Optional[Crane]:
+    m = module("crane", sp.get("crane"))
+    return m if m is not None and (form_of(sp) in OPEN) != (m.places[0] in INDOORS) else None
+
+
 def form_of(sp: dict) -> str:
     t = van_of(sp)
     v = sp.get("form")
@@ -221,14 +244,14 @@ def body_of(sp: dict) -> Optional[Body]:
 def fields(sp: dict) -> tuple:
     chassis = form_of(sp) in OPEN
     head, last = _fixed(sp["design"][len("van_"):], chassis)
-    b = body_of(sp)
-    return (*head, *(_of_body(b.id if b else "none") if chassis else ()), *last)
+    b, c = body_of(sp), crane_of(sp)
+    return (*head, *(_of_body(b.id if b else "none") if chassis else ()), *_of_crane(c.id if c else "none", chassis), *last)
 
 
 @lru_cache(None)
 def _every() -> frozenset:
     """Every choice any van has."""
-    return frozenset(f.id for t in modules("van") for chassis in (False, True) for q in _fixed(t.id, chassis) for f in q) | {"body"}
+    return frozenset(f.id for t in modules("van") for chassis in (False, True) for q in _fixed(t.id, chassis) for f in q) | {"body", "crane"}
 
 
 def chosen_words(f, v) -> list:
@@ -253,10 +276,10 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
 class VanFrame(Frame):
     shelf = SHELF
     limits = (BUDGET, FAR)
-    order = ("at_front", "outside", "at_rear", "on_roof", "floor", "right", "left", "load", "under", "rim", "wall", "doors", "rear_doors", "side_door", "body_length", "power", "drive", "roof", "length", "body", "form")
-    size_fields = ("body_length", "body_height", "body_width", "on_roof", "at_rear", "length", "roof", "body")
-    lead = ("form", "body", "length", "roof", "drive")
-    prefixes = ("body",)
+    order = ("at_front", "outside", "at_rear", "on_roof", "floor", "right", "left", "load", "under", "rim", "wall", "doors", "rear_doors", "side_door", "body_length", "power", "drive", "roof", "crane_at", "crane", "length", "body", "form")
+    size_fields = ("body_length", "body_height", "body_width", "on_roof", "at_rear", "length", "roof", "crane", "crane_at", "body")
+    lead = ("form", "body", "crane", "length", "roof", "drive")
+    prefixes = ("body", "crane")
 
     def fields(self, sp) -> tuple:
         return fields(sp)
@@ -272,6 +295,8 @@ class VanFrame(Frame):
             return abs(s.get(a, 0) - s.get(b, 0))
         if name == "form":                                            # a van before a chassis
             return float((a in OPEN) != (b in OPEN))
+        if name == "crane":                                           # no crane at all comes last
+            return 9.0 if "none" in (a, b) else 0.0
         if name == "body":
             x, y = module("body", a), module("body", b)
             return 9.0 if x is None or y is None else len(set(x.gives) ^ set(y.gives))
@@ -281,8 +306,13 @@ class VanFrame(Frame):
     def change(self, sp, choices) -> tuple:
         """As for every vehicle; and what went because the other build does not have it is said."""
         base = self.whole(sp) if SP._framed(sp) is self else sp                         # (a damaged text can be put right by any click)
+        gone, was = [], crane_of(base) if SP._framed(base) is self else None
+        if was is not None and "crane" not in choices and choices.get("form") in van_of(base).forms and (choices["form"] in OPEN) != (form_of(base) in OPEN):
+            base = {k: v for k, v in base.items() if k != "crane" and not k.startswith("crane_")}
+            gone = [f"{was.label}: gone, a {small(dict(FORMS)[choices['form']])} has no place for it"]
         try:
             out, said = super().change(base, choices)
+            said = [*gone, *said]
         except ValueError as e:
             if "has no choice '" in str(e):
                 raise ValueError("This van does not have that choice") from None
@@ -293,7 +323,9 @@ class VanFrame(Frame):
         if SP._framed(out) is not self:
             return out, said
         now = {f.id for f in self.fields(out)}
-        out = {k: v for k, v in out.items() if k in now or k not in _every() and not k.startswith("body_")}
+        out = {k: v for k, v in out.items() if k in now or k not in _every() and not k.startswith(("body_", "crane_"))}
+        if any(n == "crane" or n.startswith("crane_") for n in choices) and crane_of(out) is not None:
+            said = [*said, self.layout(out).crane_says()]
         return out, said
 
     def _lost(self, sp, t, choices, other) -> list:
@@ -410,7 +442,7 @@ class VanFrame(Frame):
     def title(self, sp) -> str:
         lay = self.layout(sp)
         words = [van_of(sp).label]
-        for n in ("form", "body", "roof", "drive", "power"):
+        for n in ("form", "body", "crane", "roof", "drive", "power"):
             f = self.field(sp, n)
             if f is not None and sp.get(n) not in (None, f.options[0].id if n != "form" else "closed"):
                 words += [o.label for o in f.options if o.id == sp[n] and o.id != "none"]
@@ -421,7 +453,7 @@ FRAME = VanFrame()
 
 
 def _clear():
-    for f in (_things, _fixed, _of_body, _every):
+    for f in (_things, _fixed, _of_body, _of_crane, _every):
         f.cache_clear()
     FRAME.forget()
 

@@ -26,7 +26,8 @@ class Size:
     usual: int                          # extensions
     pushed: int                         # how many of them have a cylinder; more are pulled out by hand
     spread: float                       # between the legs, pulled out
-    gap: float = 0.0                    # how much further the outer boom folds up beside the main boom (a grab hangs there)
+    low: float = 0.0                    # how high the knuckle stands above the frame when folded; 0 = just over the legs' beams
+    floor: float = 0.0                  # how high the floor of a high seat or stand stands above the frame; 0 = just over the legs
     link: float = .43                   # the linkage's largest size, as a share of the main boom
     foot: float = -1.651                # where the knuckle's cylinder stands under the main boom, before the knuckle (times the linkage's size): nearer = clear of the lifting one
     deep: float = -.321                 # and how far under the boom's middle (times the thickness)
@@ -56,10 +57,24 @@ SIZES = {
     "t150": Size("Largest, 150 tm", 2.70, 11.61, 2.50, 5, 1.08, 2.35, 2.50, 2.15, 7, 8, 10.0, **BIG, broad=2.0),
 }
 TIMBER = {
-    "z12": Size("12 tm", 1.25, 2.31, 2.55, 2, .80, 2.72, 2.12, 1.70, 2, 2, 4.2, .20),
-    "z17": Size("17 tm", 1.35, 2.60, 2.60, 3, .92, 2.74, 2.16, 1.75, 2, 2, 5.0, .20),
+    "z12": Size("12 tm", 1.05, 2.31, 2.50, 2, .80, 2.20, 2.35, 1.90, 2, 3, 4.2, foot=-1.3, deep=-.28, floor=1.55),
+    "z17": Size("17 tm", 1.15, 2.60, 2.60, 2, .90, 2.28, 2.45, 2.05, 2, 3, 5.0, foot=-1.3, deep=-.18, floor=1.60),
 }
-EVERY = {**SIZES, **TIMBER}
+DEMOUNT = {
+    "d6": Size("6 tm", .95, .98, 1.75, 2, .58, 1.95, 2.00, 1.45, 2, 4, 3.4),
+    "d10": Size("10 tm", 1.05, 1.36, 2.00, 2, .68, 2.15, 2.30, 1.70, 3, 5, 4.4),
+    "d14": Size("14 tm", 1.15, 2.00, 2.15, 2, .77, 2.20, 2.38, 1.85, 4, 5, 4.6),
+}
+BRICK = {
+    "b18": Size("18 tm", 1.05, 2.60, 2.15, 2, .82, 1.90, 2.05, 1.95, 4, 5, 4.6, foot=-1.3, deep=-.28, low=.62),
+    "b28": Size("28 tm", 1.15, 3.40, 2.25, 3, .92, 1.92, 2.08, 2.05, 4, 6, 5.6, foot=-1.3, deep=-.20, low=.64),
+}
+STIFF = {                                                              # (main = the boom pushed in, step = what one section adds, high = the boom's pin)
+    "s10": Size("10 tm", 1.00, 1.24, 1.98, 2, .72, 4.10, 0, 2.40, 2, 2, 3.8),
+    "s13": Size("13 tm", 1.05, 1.29, 2.02, 2, .78, 4.10, 0, 2.40, 2, 2, 4.4),
+    "s25": Size("25 tm", 1.30, 3.90, 2.15, 3, 1.0, 5.30, 0, 3.10, 3, 4, 5.6),
+}
+EVERY = {**SIZES, **TIMBER, **DEMOUNT, **BRICK, **STIFF}
 ON_TRUCKS = tuple(i for i in SIZES if i not in ("t1", "t2", "t4"))
 WIDE = 2.50                             # nothing folded stands outside this
 # the knuckle: a cylinder under the main boom turns the outer boom by two pairs of links, so it folds flat (metres from the knuckle's pin, size "l")
@@ -173,7 +188,7 @@ def steepest(S: Size) -> float:
 
 def folded(S: Size) -> tuple:
     p1 = pins(S)
-    low = .30 * S.s + .20                                              # the knuckle stands over the legs' beams
+    low = S.low or .30 * S.s + .20                                              # the knuckle stands over the legs' beams
     a = -math.asin((p1[1] - low) / S.main)
     p2 = along(p1, a, S.main)
     rise = S.high - .27 * S.s - low

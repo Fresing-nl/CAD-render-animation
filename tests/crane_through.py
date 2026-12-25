@@ -11,15 +11,17 @@ from fresing_render.core.vehicles.cranes import _shape
 
 JOINTS = {"PIN", "PIN KEEPER", "PIN BOLT", "GREASE NIPPLE", "CYLINDER EYE", "BOOM BOSS", "BOOM DOUBLER", "CYLINDER LUG", "KNUCKLE HUB", "KNUCKLE FORK", "KNUCKLE LINK", "KNUCKLE LEVER",
           "HOSE", "HOSE CLAMP", "COLUMN BOSS", "JIB ARM", "JIB HOLDER"}
-MEET = {("column", "stand"): {"SLEWING HOUSING", "COLUMN FOOT", "COLUMN BACK", "CRANE COLUMN", "SLEW RING"},
-        ("column", "main"): JOINTS | {"COLUMN FOOT"},
+MEET = {("column", "stand"): {"COLUMN SOCKET", "SLEWING HOUSING", "COLUMN FOOT", "COLUMN BACK", "CRANE COLUMN", "SLEW RING"},
+        ("column", "main"): JOINTS | {"COLUMN FOOT", "STRUT PIN"},
         ("knuckle", "main"): JOINTS | {"MAIN BOOM FLANGE"},
         ("knuckle", "outer"): JOINTS,
         ("jib", "outer"): JOINTS | {"BOOM TIP"},
         ("hung", "outer"): {"SHACKLE", "SHACKLE EYE", "PIN", "BOOM TIP", "HOOK PEG", "PEG CLIP", "TOOL HOLDER", "HOLDER STRAP", "TOOL HOSE", "PARKED ROPE", "WINCH ROPE", "BASKET HANGER"},
         ("hung", "jib"): {"SHACKLE", "SHACKLE EYE", "PIN", "BOOM TIP", "HOOK PEG", "PEG CLIP", "TOOL HOLDER", "HOLDER STRAP", "TOOL HOSE", "PARKED ROPE", "WINCH ROPE", "BASKET HANGER", "JIB ARM"},
         ("main", "outer"): JOINTS,
-        ("column", "seat"): {"SEAT BRACKET", "SEAT STRUT", "VALVE BLOCK", "SEAT VALVE"}}
+        ("hung", "main"): {"WINCH ROPE"},                              # (a stiff boom: the falls run off the sheaves)
+        ("hung", "column"): {"WINCH ROPE"},                            # (a post: the rope runs over its head)
+        ("column", "seat"): {"SEAT BRACKET", "SEAT STRUT", "VALVE BLOCK", "SEAT VALVE", "VALVE FOOT"}}
 
 
 def groups(v, kind=None, level="near") -> dict:
@@ -66,3 +68,21 @@ def crossings(v, kind=None, level="near") -> set:
             ib = np.repeat(np.arange(len(B)), [len(p.T) for p in B])
             out |= {(a, b, A[ia[x]].name, B[ib[y]].name) for x, y in tree(A).overlap(tree(B))}
     return out
+
+
+# --------------------------------------------------------------------------------------------- any crane at random
+ON_TRUCK = {"frame_z": 1.03, "to_front": 2.4, "to_rear": -6.5, "to_wheel": 1.2, "wheels_at": (), "to_board": .12, "bed": 7.0, "bed_floor": 0.0}
+
+
+def at_random(rnd, M, **held):
+    """One crane of a module with everything chosen at random, only what the module itself says goes together."""
+    from fresing_render.core.vehicles import modular
+    while True:
+        own = {f.id: rnd.choice(f.options).id if f.sort == "one" else rnd.choice([None, round(rnd.uniform(f.lo, f.hi) / f.step) * f.step]) for f in M.fields}
+        v = modular.values(M, {**own, **held}, {**ON_TRUCK, "crane_at": rnd.choice(M.places)})
+        if not list(M.wrong(v)):
+            return v
+
+
+def told(v) -> str:
+    return ", ".join(f"{n} {x}" for n, x in v._got.items() if n not in ON_TRUCK and x is not None)

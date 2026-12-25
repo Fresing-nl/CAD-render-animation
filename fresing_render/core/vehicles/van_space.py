@@ -16,6 +16,7 @@ from .truck_space import Put, already, m2
 
 BESIDE = .03                            # metres between two things inside
 WALL = .02                              # … and to the wall behind the seats, and the doors
+LEAN = .09                              # … and to rear doors that lean in towards the roof
 HITCH = .40                             # the tow ball above the road (ISO 1103: 350 - 420 mm with a load)
 LIGHT = .010                            # tonnes: what weighs less does not count on the roof (beacons)
 
@@ -72,6 +73,7 @@ class Layout(TS.Layout):
         self.cab = self.van = F.van_of(sp)                            # (``cab``: whose ``usual`` things the lists start with)
         self.body = F.body_of(sp) or NONE
         self.form = F.form_of(sp)
+        self.crane, self.crane_v, self.crane_x, self.crane_z = F.crane_of(sp), None, 0.0, 0.0
         self.chassis = self.form in F.OPEN
         self.steps()
         self.seam = self.van.seam(self.shell_values())
@@ -161,10 +163,55 @@ class Layout(TS.Layout):
         doors = {"right": (False, True), "both": (True, True), "none": (False, False)}[self.one("side_door")]
         x0, x1 = min(a, s.side[0] + BESIDE), max(b, s.side[1] - BESIDE)
         self.walls = {}
+        stands = self.beside_door(a, b, high)
         for name, sign, door in (("left", 1, doors[0]), ("right", -1, doors[1])):
             free = [q for q in ((a, x0), (x1, b)) if q[0] - q[1] > .10] if door else [(a, b)]
+            if stands and name == "right" and self.one("crane_at") == "rear_door":
+                free = [(p, max(q, stands[1] + BESIDE)) for p, q in free if p - max(q, stands[1] + BESIDE) > .10]
             self.walls[name] = self.along(name, sign, free, door, high)
+        if stands:
+            self.walls["right"].append((self.crane, stands[1], stands[1] - self.crane.room(self.crane_v), self.crane.across(self.crane_v), self.crane.high(self.crane_v)))
         self.on_floor(a, b, high)
+
+    # ------------------------------------------------------------------ a crane
+    def crane_facts(self, x, **more):
+        """What a crane sees of the van it stands on, counted from its own front at ``x``."""
+        place = self.one("crane_at")
+        got = dict(crane_at=place.split("_")[0] if place not in ("behind_cab", "side_door") else {"side_door": "rear"}.get(place, place), corner="" if place == "behind_cab" else "left" if place.endswith("left") else "right",
+                   wheels_at=(round(-x, 4), round(-self.wb - x, 4)), **more)
+        return values(self.crane, self.own("crane", self.crane), self.facts(**got))
+
+    def beside_door(self, a, b, high):
+        """A small crane inside, on the right beside a door: None, or (its label, x of its front)."""
+        if self.crane is None:
+            return None
+        s, place = self.seam, self.one("crane_at")
+        opens = {"rear_door": ("rear", "work"), "side_door": ("slide", "work")}[place]
+        v = self.crane_facts(0.0, frame_z=self.floor, inside_high=high, wide=round(2 * min(self.room_at(0), self.room_at(high)), 3), door=place, door_open="yes" if self.one("doors") in opens else "" if set(opens) & set(self.van.opens) else "never")
+        room = self.crane.room(v)
+        self.crane_v, self.crane_z = v, self.floor
+        if place == "side_door":
+            self.crane_x = round(s.side[1] + .03 + room, 4)
+            if self.one("side_door") == "none":
+                self.clash("This van has no sliding door for a crane to stand beside", "crane_at", "side_door", "crane")
+                return None
+        else:
+            self.crane_x = round(b + LEAN + room, 4)
+            free = self.box()[1] - b - LEAN
+            if room > free + 1e-6 and self.room_at(0) - self.box()[2] > .05:
+                self.clash(f"Between the wheel box and the rear doors {spare(free)} are free, this crane needs {full(room)}", "crane_at", "length", "crane")
+        return self.crane.label, self.crane_x
+
+    def crane_says(self) -> str:
+        """What the crane does to the bed and the load, in one sentence; nothing without a crane."""
+        if self.crane is None:
+            return ""
+        v, place = self.crane_v, self.one("crane_at")
+        room, w, left = self.crane.room(v), kg(self.crane.tonnes(v)), spare(self.most - self.empty, "t")
+        if place == "behind_cab":
+            bed = f"the bed is {m2(self.bed)} and " if self.body is not NONE else ""
+            return f"The crane takes {full(room)} {'of the bed' if bed else 'behind the cab'} and {w} of the load: {bed}{left} are left to carry"
+        return f"The crane stands on {full(room)} by {full(self.crane.across(v))} of the {'floor' if place in F.INDOORS else 'bed'} and takes {w} of the load: {left} are left to carry"
 
     def along(self, name, sign, free, door, high) -> list:
         """The things along one wall: [(thing, from x, to x, how far in, how high)]."""
@@ -326,11 +373,16 @@ class Layout(TS.Layout):
     # ------------------------------------------------------------------ behind the cab
     def behind_cab(self) -> None:
         t, s, b = self.van, self.seam, self.body
-        x0 = self.body_front = round(s.back - TS.GAP, 4)
+        x0, place = round(s.back - TS.GAP, 4), self.one("crane_at") if self.crane else ""
+        if place == "behind_cab":
+            self.crane_x, self.crane_z = round(s.back - .03, 4), self.floor
+            x0 = round(self.crane_x - self.crane.room(self.crane_facts(self.crane_x)) - BESIDE, 4)
+        self.body_front = x0
         self.gap, self.space, self.walls = TS.GAP, (0.0, 0.0), {"left": [], "right": []}
         lo, hi = -self.wb - t.behind[0], -self.wb - t.behind[1] * self.wb     # where a body may end
         if b is NONE:
             self.bed, self.end = 0.0, round(s.front - (self.step.bare or self.step.length), 4)
+            self.on_bed(place)
             return
         l0, l1, step, usual = b.length
         L = self.num("body_length")
@@ -343,6 +395,20 @@ class Layout(TS.Layout):
             self.clash(f"{a(b.label).capitalize()} of {m2(L)} ends {m2(abs(-self.wb - self.end))} {'behind' if self.end < -self.wb else 'before'} the rear axle; at a wheelbase of {m2(self.wb)} it is "
                        f"from {m2(t.behind[0])} to {m2(t.behind[1] * self.wb)} behind it", "body_length", "length", "body")
         self.said["body_length"] = self.bed
+        self.on_bed(place)
+
+    def on_bed(self, place) -> None:
+        """The crane worked out with the bed: behind the cab on the frame, or on a corner of the bed."""
+        if self.crane is None:
+            return
+        more = dict(wide=self.body.width(self.body_values()) if self.body is not NONE else 2.05, bed=self.bed, bed_floor=self.body.floor)
+        if place != "behind_cab":
+            if "floor" not in self.body.gives or "open" not in self.body.gives:
+                self.clash("On a corner a crane needs a flat bed to stand on", "crane_at", "body", "crane")
+            more["frame_z"] = self.crane_z = round(self.floor + self.body.floor, 4)
+            room = self.crane.room(self.crane_facts(0.0, **more))
+            self.crane_x = round(self.end + .07 + room if place.startswith("rear") else self.body_front - .08, 4)
+        self.crane_v = self.crane_facts(self.crane_x, to_rear=round(self.end - self.crane_x, 4), to_board=round(self.body_front - .06 - self.crane_x, 4), **more)
 
     # ------------------------------------------------------------------ at the rear, the front, along the sides
     def ends(self) -> None:
@@ -364,7 +430,7 @@ class Layout(TS.Layout):
     # ------------------------------------------------------------------ what must be there
     def needs(self) -> None:
         side, rear = self.one("side_door"), self.one("rear_doors")
-        self.tags = {self.form, "chassis_form" if self.chassis else "van", self.one("drive"), self.one("power"), "roof_" + self.roof_id, *self.van.gives, *self.body.gives,
+        self.tags = {self.form, "chassis_form" if self.chassis else "van", self.one("drive"), self.one("power"), "roof_" + self.roof_id, *self.van.gives, *self.body.gives, *(self.crane.gives if self.crane else ()),
                      *(g for p in self.puts for g in p.thing.gives)}
         if self.chassis and self.body is NONE:
             self.tags.add("bare")
@@ -374,13 +440,17 @@ class Layout(TS.Layout):
             self.tags |= {"windows"} if self.form in ("crew", "half", "glazed") else set()
             self.tags |= {"wall"} if self.one("wall") != "none" else set()
             self.tags |= {"tailgate"} if rear == "gate" else {"two_doors"}
-        for m, own, e in [(self.van, ("form",), None), (self.body, ("body",), None), *((p.thing, (p.field,), (p.field, p.number)) for p in list(self.puts))]:
+        for m, own, e in [(self.van, ("form",), None), (self.body, ("body",), None), *([(self.crane, ("crane", "crane_at"), None)] if self.crane else ()), *((p.thing, (p.field,), (p.field, p.number)) for p in list(self.puts))]:
             for tag, why in m.needs:
                 if (tag[1:] in self.tags) if tag.startswith("-") else tag not in self.tags:
                     if e is not None and not self.many(e[0])[1]:
                         self.puts = [q for q in self.puts if (q.field, q.number) != e]       # the usual ones just stay away
                         break
                     self.clash(why, *own, "wall", "rear_doors", "side_door", "drive", "power", "roof", "body", "form", entry=e)
+
+        if self.crane:
+            for why, own in self.crane.wrong(self.crane_v):
+                self.clash(why, *(o if o in ("crane_at", "body_length", "length", "doors") else "crane_" + o for o in own))
 
     def rules(self) -> None:
         now = {n: self.one(n) for n in ("form", "length", "roof", "side_door", "rear_doors", "wall", "drive", "power") if n in self.f}
@@ -401,11 +471,12 @@ class Layout(TS.Layout):
         own = t.kerb + .15 * ((self.step.bare or self.step.length) - t.steps[0].length) + (.15 if self.twin else .12 if drive == "four" else 0) + (t.battery if self.one("power") == "battery" else 0)
         own += -.35 if self.chassis else .10 * (self.roof.high - min(r.high for r in t.roofs.values())) / .25
         own += self.body.tonnes(self.body_values()) if self.body is not NONE else 0
+        own += self.crane.tonnes(self.crane_v) if self.crane else 0
         own += sum(p.thing.tonnes(values(p.thing, p.own, self.facts(side=p.side, length=p.length))) for p in self.puts)
         self.empty = round(own, 3)
         room, load = self.most - own, self.num("load")
         least = self.body.least(self.body_values()) if self.body is not NONE else 0.0
-        way = ("drive", "power", "load", "body", "at_rear", "on_roof", "floor", "left", "right", "length")
+        way = ("drive", "power", "load", "crane", "crane_size", "body", "at_rear", "on_roof", "floor", "left", "right", "length")
         if load is None:
             load = max(0.0, math.floor(room / .05 + 1e-6) * .05)
             if room < least - 1e-6:
@@ -419,9 +490,11 @@ class Layout(TS.Layout):
     def height(self) -> None:
         if self.body is not NONE:
             self.top = max(self.top, self.floor + self.body.high(self.body_values()))
+        if self.crane and self.chassis:
+            self.top = max(self.top, self.crane_z + self.crane.high(self.crane_v))
         most = self.num("under")
         if most is not None and self.top > most + 1e-6:
-            self.clash(f"It is {full(self.top)} high and must fit under {m2(most)}", "on_roof", "roof", "body_height", "body", "drive", "length")
+            self.clash(f"It is {full(self.top)} high and must fit under {m2(most)}", "on_roof", "roof", "crane", "crane_size", "crane_pose", "body_height", "body", "drive", "length")
 
     # ------------------------------------------------------------------ answers
     @property
@@ -505,6 +578,8 @@ class Layout(TS.Layout):
             out.append(P(r, values(r, {}, self.facts(length=round(self.seam.back - self.end, 4), tyre_r=self.tyre[0])), (self.seam.back, 0.0, self.floor), kind="under"))
         if self.body is not NONE:
             out.append(P(self.body, self.body_values(), (self.body_front, 0.0, self.floor), kind="body"))
+        if self.crane:
+            out.append(P(self.crane, self.crane_v, (self.crane_x, 0.0, self.crane_z), kind="crane"))
         for p in self.puts:
             out.append(P(p.thing, values(p.thing, p.own, self.facts(length=round(p.length, 3), side=p.side)), p.at, (1, p.side), kind="thing"))
         return out

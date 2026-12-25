@@ -108,6 +108,7 @@ class Body(Module):
     high: Callable = lambda v: 1.0      # above the frame
     width: Callable = lambda v: 2.55
     conditioned: bool = False           # refrigerated: 2.60 m
+    floor: float = 0.0                  # its loading floor above the frame
     least: Callable = lambda v: 2.0     # tonnes it must be able to carry to make sense
     usual: dict = field(default_factory=dict)       # {"left": ("side_guard",), …}: on every truck with this body
     couplings: Callable = lambda v: {}  # {"fifth_wheel": (x, y, z)} in its own coordinates
@@ -117,11 +118,13 @@ class Body(Module):
 @dataclass(frozen=True)
 class Crane(Module):
     """A loader crane. ``places``: behind_cab, middle, rear. x = 0 its front, z = 0 the frame."""
-    places: tuple = ("behind_cab", "middle", "rear")     # (in the middle: between two beds)
+    places: tuple = ("behind_cab", "middle", "rear")     # (in the middle: between two beds); rails = on the bed's floor, it takes no room of its own
     room: Callable = lambda v: .8       # metres along the frame
+    across: Callable = lambda v: 0.0    # … and across; 0 = the whole width (a van's crane on a corner of the bed takes less)
     high: Callable = lambda v: 2.4      # above the frame, as it stands (folded or at work)
     width: Callable = lambda v: 2.5
     axles: Callable = lambda v: 2       # the least number of axles
+    hangs: Callable = lambda v: ()      # what else of the frame's sides it takes: ((from x, to x), …) from its own front (legs under the rear end)
     ahead: Callable = lambda v: 0.0     # what of it stands before the truck's bumper
     wrong: Callable = lambda v: ()      # which of its own choices do not go together here: ((a sentence, (choices)), …)
     role = "crane"
@@ -141,7 +144,7 @@ FACTS = {
     "length": "how long to make it (things that fill a side; the rails)", "gap": "metres between the cab's back and the body or the fifth wheel",
     "front": "rails: how far they reach before the front axle", "axles_x": "rails: where the axles are", "driven": "axle, wheel: is it driven",
     "steered": "axle, wheel: is it steered", "twin": "axle, wheel: twin tyres", "springs": "air or steel", "track": "axle: the middle of the outer wheel",
-    "to_axle": "axle: metres to what drives it", "wide": "how wide the body is", "bed": "the body's length", "crane_at": "behind_cab, middle or rear", "to_front": "crane: x of the truck's nose, as the crane sees it", "to_rear": "crane: x of the frame's end", "to_wheel": "crane: the frame's end to the last wheels", "wheels_at": "crane: x of every axle", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
+    "to_axle": "axle: metres to what drives it", "wide": "how wide the body is", "bed": "the body's length", "crane_at": "behind_cab, middle or rear", "to_front": "crane: x of the truck's nose, as the crane sees it", "to_rear": "crane: x of the frame's end", "to_wheel": "crane: the frame's end to the last wheels", "wheels_at": "crane: x of every axle", "to_board": "crane on rails: x of the bed's front wall", "bed_floor": "crane: how high above the frame it stands: on a bed's floor, or raised over a wheel", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
     "side": "1 on the left, -1 on the right (only when the two differ in more than their side)"}
 
 
@@ -234,7 +237,7 @@ def _of_body(i: str) -> tuple:
 @lru_cache(None)
 def _of_crane(i: str) -> tuple:
     m = module("crane", i)
-    names = {"behind_cab": "Behind the cab", "middle": "In the middle", "rear": "At the rear"}
+    names = {"behind_cab": "Behind the cab", "middle": "In the middle", "rear": "At the rear", "rails": "On rails along the bed"}
     return (Field("crane_at", "Crane's place", tuple(Option(p, names[p], 1) for p in m.places), True, "Crane"), *(replace(f, id="crane_" + f.id, group="Crane") for f in m.fields))
 
 
