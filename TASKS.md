@@ -775,7 +775,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | running (24 Dec, branch `claude/funny-babbage-tgwvwd`) | tasks/0846-the-drive-tool.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
 | 0847b | **Vehicle presets; the AT cranes' steering** (V7) | worker | Opus · Medium | running (branch `claude/admiring-rubin-kjec77`) | tasks/0847-vehicles-on-their-wheels.md |
-| 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | **running** (24 Dec; `claude/loving-turing-21cwm4`) | tasks/0847-vehicles-on-their-wheels.md |
+| 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | built, full run green; **waits for the owner's OK** on the clip `tasks/0847/road_clip.mp4` (25 Dec) – `claude/loving-turing-21cwm4` | tasks/0847-vehicles-on-their-wheels.md |
 | 0847e | **Tyres that squash; motion blur with one tick** (V9, 0300 E) | worker | Opus · Medium | open – **can start** | open – after 0847g (same box, `ui_drive.py`) |
 | 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | open – after 0847b (0846b, 0847c done) | tasks/0847-vehicles-on-their-wheels.md |
 | 0847g | **The wheels turn when it drives** – joins 0846c's path and 0847a's wheels | worker | Opus · Medium | running (24 Dec) – branch `claude/zen-maxwell-q59zfg` | tasks/0847-vehicles-on-their-wheels.md |
