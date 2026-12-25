@@ -48,7 +48,7 @@ def ready(samples=16, sun=True):
     nt.links.new(co.outputs["Generated"], sep.inputs[0])
     nt.links.new(sep.outputs[2], ramp.inputs[0])
     e = ramp.color_ramp.elements
-    for i, (p, c) in enumerate([(0, (.20, .20, .19, 1)), (.010, (.24, .25, .24, 1)), (.030, (.84, .88, .94, 1)), (.30, (.50, .67, .93, 1)), (1, (.18, .35, .70, 1))]):
+    for i, (p, c) in enumerate([(0, (.42, .45, .47, 1)), (.012, (.60, .65, .70, 1)), (.045, (.84, .88, .94, 1)), (.30, (.50, .67, .93, 1)), (1, (.18, .35, .70, 1))]):
         q = e[i] if i < 2 else e.new(p)
         q.position, q.color = p, c
     nt.links.new(ramp.outputs[0], bg.inputs[0])
@@ -62,12 +62,27 @@ def ready(samples=16, sun=True):
     m = bpy.data.materials.new("yard")
     b = next(q for q in m.node_tree.nodes if q.bl_idname == "ShaderNodeBsdfPrincipled")
     b.inputs["Roughness"].default_value = .9
-    t, r2, c2 = m.node_tree.nodes.new("ShaderNodeTexNoise"), m.node_tree.nodes.new("ShaderNodeValToRGB"), m.node_tree.nodes.new("ShaderNodeTexCoord")
-    t.inputs["Scale"].default_value, t.inputs["Detail"].default_value = .8, 9.0
-    r2.color_ramp.elements[0].color, r2.color_ramp.elements[1].color = (.15, .147, .14, 1), (.27, .265, .25, 1)
-    m.node_tree.links.new(c2.outputs["Object"], t.inputs[0])
-    m.node_tree.links.new(t.outputs[0], r2.inputs[0])
-    m.node_tree.links.new(r2.outputs[0], b.inputs["Base Color"])
+    N, L = m.node_tree.nodes, m.node_tree.links                     # slabs of concrete with dark joints, no two alike
+    co, big, fine, slabs = N.new("ShaderNodeTexCoord"), N.new("ShaderNodeTexNoise"), N.new("ShaderNodeTexNoise"), N.new("ShaderNodeTexBrick")
+    big.inputs["Scale"].default_value, fine.inputs["Scale"].default_value, fine.inputs["Detail"].default_value = .35, 9.0, 12.0
+    for k, x in (("Scale", 1.0), ("Brick Width", 5.0), ("Row Height", 5.0), ("Mortar Size", .012), ("Mortar Smooth", .3), ("Bias", 0.0)):
+        slabs.inputs[k].default_value = x
+    slabs.offset = 0.0
+    slabs.inputs["Color1"].default_value, slabs.inputs["Color2"].default_value, slabs.inputs["Mortar"].default_value = (.23, .225, .21, 1), (.30, .295, .28, 1), (.05, .05, .048, 1)
+    at = N.new("ShaderNodeMapping")
+    at.inputs["Location"].default_value, at.inputs["Rotation"].default_value = (1.7, 1.1, 0), (0, 0, .06)
+    L.new(co.outputs["Object"], at.inputs[0])
+    for q in (big, fine, slabs):
+        L.new(at.outputs[0], q.inputs[0])
+    last = slabs.outputs["Color"]
+    for q, lo, hi in ((big, .55, 1.25), (fine, .72, 1.22)):
+        r2, x = N.new("ShaderNodeMapRange"), N.new("ShaderNodeMix")
+        x.data_type, x.blend_type = "RGBA", "MULTIPLY"
+        x.inputs["Factor"].default_value = 1.0
+        r2.inputs["From Min"].default_value, r2.inputs["From Max"].default_value, r2.inputs["To Min"].default_value, r2.inputs["To Max"].default_value = .3, .7, lo, hi
+        L.new(q.outputs[0], r2.inputs[0]), L.new(last, x.inputs[6]), L.new(r2.outputs[0], x.inputs[7])
+        last = x.outputs[2]
+    L.new(last, b.inputs["Base Color"])
     me.materials.append(m)
     scene.collection.objects.link(bpy.data.objects.new("yard", me))
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))

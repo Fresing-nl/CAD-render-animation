@@ -22,9 +22,27 @@ def tyre(b, t, node, at):
     v, R, w = b.v, t.r, t.tw
     rim = R * .575
     h = R - rim
-    if not v.close:
-        prof = [(rim, .42 * w), (rim + .7 * h, .49 * w), (R, .41 * w), (R, -.41 * w), (rim + .7 * h, -.49 * w), (rim, -.42 * w)] if v.near else [(rim, w / 2), (R, w / 2), (R, -w / 2), (rim, -w / 2)]
-        b.add(revolve("TYRE", "rubber", prof, v.pick(0, 16, 8), angle=v.pick(40, 48, 50)).moved(t=at, node=node))
+    from ..kit import part
+    if not v.near:
+        b.add(revolve("TYRE", "rubber", [(rim, w / 2), (R, w / 2), (R, -w / 2), (rim, -w / 2)], 8, angle=50).moved(t=at, node=node))
+        return
+    if not v.close:                                             # from some way off: a round tyre, its grooves laid on as dark slits
+        n = 18
+        prof = [(rim, .42 * w), (rim + .72 * h, .49 * w), (R, .43 * w), (R, -.43 * w), (rim + .72 * h, -.49 * w), (rim, -.42 * w)]
+        b.add(revolve("TYRE", "rubber", prof, n, angle=48).moved(t=at, node=node))
+        V, T, half, flat = [], [], math.pi / n, (R * math.cos(math.pi / n)) + .0015
+        for k in range(n):
+            for s in (1, -1):
+                c, o = 2 * math.pi * (k + .5) / n, len(V)
+                u = np.array([-math.sin(c), 0, math.cos(c)])
+                for y, x in ((.02 * w, -.55), (.02 * w, -.25), (.425 * w, .55), (.425 * w, .25)):
+                    p = np.array([math.cos(c), 0, math.sin(c)]) * flat + u * (x if s > 0 else -x) * half * R
+                    V.append((p[0], s * y, p[2]))
+                T += [(o, o + 1, o + 2), (o, o + 2, o + 3)]
+        q = part("TYRE GROOVES", "dark", np.array(V), np.array(T), 25)
+        out = np.einsum("ij,ij->i", q.N[q.T[:, 0]], q.V[q.T[:, 0]] * [1, 0, 1]) < 0
+        q.T[out], q.N[q.T[out]] = q.T[out][:, ::-1], -q.N[q.T[out]]
+        b.add(q.moved(t=at, node=node))
         return
     d = .034                                                    # how deep the tread is
     side = [(rim - .004, .39 * w), (rim + .10 * h, .44 * w), (rim + .24 * h, .455 * w), (rim + .27 * h, .475 * w), (rim + .55 * h, .480 * w), (R - d - .004, .445 * w)]
@@ -32,7 +50,6 @@ def tyre(b, t, node, at):
     n = 14 if R < .42 else 17                                   # blocks round the tyre
     step, W = 2 * math.pi / n, .5 * w
     cols = [(.007, .000, 0), (.30 * W, .036, 0), (.55 * W, .006, 0), (W - .012, .032, .006), (.96 * W, .036, .34 * h)]      # (across, how far ahead, how far down)
-    from ..kit import part
     a = (np.arange(n)[:, None] * step + np.array([[.0, .79]]) * step)                                    # a block's two edges
     for s in (1, -1):
         V, T, m = [], [], len(cols)

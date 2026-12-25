@@ -366,8 +366,10 @@ def half(v):
         c = -(k + .5) * s
         if v.near:
             b.add(revolve("TURNTABLE SEAT", BED, [(0, -e + .04), (.355, -e + .04), (.355, -SKIN), (0, -SKIN)], v.pick(40, 14, 8), "z").moved(t=(c, BESIDE, 0)))
-    for x in (-.012, -L + .012):
-        b.block("END FACE", BED, (.016, 2 * w - .02, e - .006), (x, 0, -e / 2), 0, 0)
+            b.add(revolve("DECK LID", FRAME, [(0, .002), (.142, .002), (.142, -.006)], v.pick(24, 10, 8), "z").moved(t=(c, BESIDE, 0)))
+    for x, s in ((-.020, 1), (-L + .020, -1)):
+        hs = [circle(y, -e / 2, min(.045, e * .28), 12) for y in (-w + .16, -.2, .2, w - .16)] if v.close else ()
+        b.add(slab("END FACE", BED, rect(-w + .010, -e + .003, w - .010, -.003, 0), FRONT, x, x + s * .016, .003 if v.close else 0, holes=hs))
     b.boxes = [((L - .01, 2 * w, e), (-L / 2, 0, -e / 2))]
     return b.done()
 

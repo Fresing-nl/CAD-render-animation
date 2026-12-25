@@ -128,7 +128,7 @@ A line = its share of the bed + two pairs.
 
 | | Close-up | Normal | Traffic | Far |
 | --- | --- | --- | --- | --- |
-| a pair | 9,000 | 1,300 | 140 | 12 |
+| a pair | 9,000 | 1,450 | 140 | 12 |
 | a module of n lines | 7,000 + 5,900 n | 700 + 1,100 n | 60 + 40 n | 24 |
 | a power pack | 30,000 | 7,000 | 700 | 12 |
 | **a line** (module of six) | **25,000** | **4,000** | **330** | 28 |

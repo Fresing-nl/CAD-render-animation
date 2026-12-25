@@ -16,7 +16,7 @@ from .spmt import MODULES, SAID, TYPES
 
 # triangles: close, near, light. A line = its share of the bed + two wheel pairs: 25,000 / 4,000 / 300
 BUDGET = {**{f"bed{n}": (7000 + 5900 * n, 700 + 1100 * n, 60 + 40 * n) for n in MODULES}, **{f"half{n}": (3000 + 3000 * n, 400 + 500 * n, 40 + 20 * n) for n in MODULES},
-          "pair": (9000, 1300, 140), "spacer": (16000, 2400, 160), "pack": (30000, 7000, 700), "mark": (3000, 320, 160)}
+          "pair": (9000, 1450, 140), "spacer": (16000, 2400, 160), "pack": (30000, 7000, 700), "mark": (3000, 320, 160)}
 FAR = {**{f"bed{n}": 24 for n in MODULES}, **{f"half{n}": 12 for n in MODULES}, "pair": 12, "spacer": 24, "pack": 12, "mark": 0, "most": 20000}
 PACKS = {"big": ("Large, for 25 lines", 4.73, 25, 7.9), "small": ("Small, for 12 lines", 3.23, 12, 4.6)}      # label, length, lines it drives, tonnes
 GROUPS = ("Lines", "Side by side", "Power", "How it stands", "Look")
