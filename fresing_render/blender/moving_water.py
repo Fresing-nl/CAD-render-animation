@@ -944,10 +944,10 @@ def _picture(scene, a) -> dict:
     pic = p.picture()
     if a.soil is None:
         _soil(scene, a)
-    pic["mud"] = a.mud
-    pic["flow"] = np.stack([p._corners(p.uc), p._corners(p.vc)], -1)
+    pic.update(mud=a.mud, flow=np.stack([p._corners(p.uc), p._corners(p.vc)], -1))
     if p.awake:
-        pic["foam"] = np.maximum(pic["foam"], CL.edge(p, pic) * F(min(p.foam_gain, 1.0))) * a.shore
+        white = CL.edge(p, pic) * F(min(p.foam_gain, 1.0))
+        pic["foam"] = a.shore * np.maximum(pic["foam"], white)
         pic["stir"] = pic["stir"] * a.shore
         pic["cloud"] = pic["cloud"] * (a.shore * F(bool(settings(scene).traces)))
     return pic

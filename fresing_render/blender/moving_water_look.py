@@ -87,14 +87,14 @@ def _ripples(b, mix, stir, speed):
 
 def _with_ripples(b, mix, stir, speed):
     """Ripples on every shader of the river's own: its normals go through them; in a part's lee the river's own waves
-    lie down too."""
+    lie down too. -> the normal they have now (None: the river's look has none)."""
     nt = b.nt
     ends: dict = {}
     for ln in list(nt.links):
         if ln.to_socket.name == "Normal" and ln.to_node.bl_idname.startswith("ShaderNodeBsdf"):
             ends.setdefault(ln.from_socket, []).append(ln.to_socket)
     if not ends:
-        return
+        return None
     high, fast = _ripples(b, mix, stir, speed)
     lee = b.math("MULTIPLY", b.ramp(stir, 0.25, 0.6), b.ramp(fast, 0.15, 0.7, 0.85, 0.0))
     flat = b.new("ShaderNodeNewGeometry").outputs["Normal"]
@@ -107,6 +107,7 @@ def _with_ripples(b, mix, stir, speed):
         out = b.vec("NORMALIZE", b.vec("ADD", b.vec("NORMALIZE", calm), lean))
         for s in to:
             nt.links.new(out, s)
+    return out
 
 
 def _muddy(b, base, cloud, mud, mix, normal):
@@ -126,7 +127,8 @@ def _muddy(b, base, cloud, mud, mix, normal):
     b.put(tone.inputs[0], mud)
     b.put(brown.inputs["Base Color"], tone.outputs[2])
     brown.inputs["Roughness"].default_value, brown.inputs["IOR"].default_value = 0.06, 1.333
-    b.put(brown.inputs["Normal"], normal)
+    if normal is not None:
+        b.put(brown.inputs["Normal"], normal)
     m = b.new("ShaderNodeMixShader")
     b.put(m.inputs[0], b.math("MULTIPLY", fac, 0.93))
     b.put(m.inputs[1], base)
@@ -202,10 +204,8 @@ def water(river, name: str):
         for ln in list(n.outputs["Fac"].links):             # the river's own depth comes from the same layer
             nt.links.new(two[0], ln.to_socket)
     mix, stir = b.sep(_two(b, "fr_mix"))[:2]
-    _with_ripples(b, mix, stir, _two(b, "fr_uv"))
+    normal = _with_ripples(b, mix, stir, _two(b, "fr_uv"))
     base = out.inputs["Surface"].links[0].from_socket
-    normal = next((ln.from_socket for ln in nt.links if ln.to_socket.name == "Normal" and ln.from_node.bl_idname ==
-                   "ShaderNodeBump" and ln.to_node.bl_idname.startswith("ShaderNodeBsdf")), None)
     soil = b.sep(_two(b, "fr_sc"))
     base = _muddy(b, base, soil[0], soil[1], mix, normal)
     b.put(out.inputs["Surface"], _foam(b, two[1], base))

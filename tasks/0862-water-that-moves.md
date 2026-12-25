@@ -205,9 +205,14 @@ from after every edit. All 14 are put right and stay as a real-app test of 19 ca
 | --- | --- | --- |
 | Drawing a finished picture beside 11,500 objects | 9.6 ms | 11.5 ms (**+1.9**, limit 4) |
 | Drawing it alone | 11.5 ms | 10.8 ms |
-RENDERROWS
+| Cycles, 480 x 270, 24 samples: rock · pile · wheel from 2 m | 5.2 · 5.4 · 5.8 s | 7.6 · 8.3 · 7.5 s |
+| The same, all three from 8 m | 3.9 s | 5.5 s |
+| EEVEE on a software card, 640 x 360, rock from 2 m | 8.1 s | 8.0 s |
 
-**Not tried:** a real graphics card, Windows. EEVEEROW
+So a close view of moving water takes 30 – 55 % longer in Cycles: ripples (about 2 s of it) and spray.
+
+**Not tried:** a real graphics card, Windows.
 **Beside a waterfall (item 6):** not seen together, 0850a is not on `main`; who lands second carries its numbers over (`tasks/0862/APP-API.md`).
+**In EEVEE** the ripples stand out harder than in Cycles, and the wet band is grainy at few samples (seen at 8).
 **No soil is stirred while a part is dragged by hand**, only in a film.
 **Independent check:** the second AI's review after the merge. **Model:** Opus · Medium.
