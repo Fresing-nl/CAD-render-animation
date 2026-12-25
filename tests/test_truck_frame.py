@@ -92,7 +92,7 @@ def sizes_of(m):
                 yield {**base, f.id: x}
 
 
-FACT = {"frame_z": 1.06, "axle_z": .52, "tyre_r": .506, "tyre_w": .315, "rim_r": .2858, "rim": "steel", "tread": "road", "cab_back": -.58, "cab_roof": 3.4, "cab_width": 2.5, "cab_size": "day",
+FACT = {"floor": .28, "rear_open": False, "frame_z": 1.06, "axle_z": .52, "tyre_r": .506, "tyre_w": .315, "rim_r": .2858, "rim": "steel", "tread": "road", "cab_back": -.58, "cab_roof": 3.4, "cab_width": 2.5, "cab_size": "day",
         "bonnet": "", "doors": "closed", "length": 1.0, "gap": .6, "front": 1.2, "axles_x": (0.0, -3.8), "driven": True, "steered": False, "twin": True, "springs": "air", "track": 1.08,
         "to_axle": 0.0, "wide": 2.55, "bed": 6.2, "load": 0.0, "side": 1, "half": .95, "deep": .34}
 OTHERS = [(r, m.id) for r in ("body", "crane", "thing", "shape") for m in F.modules(r)]

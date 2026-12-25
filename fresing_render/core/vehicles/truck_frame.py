@@ -121,7 +121,10 @@ class Body(Module):
     width: Callable = lambda v: 2.55
     conditioned: bool = False           # refrigerated: 2.60 m
     least: Callable = lambda v: 2.0     # tonnes it must be able to carry to make sense
-    usual: dict = field(default_factory=dict)       # {"left": ("side_guard",), …}: on every truck with this body
+    usual: object = field(default_factory=dict)     # {"left": ("side_guard",), …}: on every truck with this body; or usual(its own choices) -> that
+    floor_at: float = .255              # its loading floor above the frame (a tail lift comes up to it) when ``floor`` says nothing
+    bearing: Callable = lambda v: {}    # its floor as data: {"x": (front, rear), "width", "strong_x", "strong_y"} (``Layout.floors``)
+    check: Callable = lambda v, lay: ()             # what does not go with this truck (``truck_space.Layout``): ((a sentence, (choices that may give way, …)), …)
     couplings: Callable = lambda v: {}  # {"fifth_wheel": (x, y, z)} in its own coordinates
     standing: Callable = lambda v: False            # drawn as it stands at work (tipped, ramps down): the sizes for the road do not count
     reach: Callable = lambda v: 0.0     # metres it reaches behind its own length (a tailgate hanging out, ramps, a container on the ground)
@@ -155,6 +158,7 @@ FACTS = {
     "front": "rails: how far they reach before the front axle", "axles_x": "rails: where the axles are", "driven": "axle, wheel: is it driven",
     "steered": "axle, wheel: is it steered", "twin": "axle, wheel: twin tyres", "springs": "air or steel", "track": "axle: the middle of the outer wheel",
     "to_axle": "axle: metres to what drives it", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
+    "floor": "the body's loading floor above the frame", "rear_open": "does the body stand open at the rear (its own choice ``open`` is \"rear\" or \"all\")",
     "side": "1 on the left, -1 on the right (only when the two differ in more than their side)"}
 
 

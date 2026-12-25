@@ -77,7 +77,16 @@ def make(v):
     return s.finish([(0, L, 1.25, .02, Z - .02)] + ([(0, L, 1.275, Z, Z + HOUSE)] if v.kind != "none" else []), share)
 
 
-MODULE = Body("swap", "Swap body", make, weight=2, length=(7.15, 7.80, .05, 7.45), asks=("bed", "frame_z"), usual=GUARDED, needs=ONE_PIECE, gives=("container",),
+def check(v, lay):
+    if v.kind != "none" and v.legs == "down":
+        for d in (v.length / 2 - 2.9265 + .42, v.length / 2 + 2.9265 - .42):
+            x = lay.body_front - d
+            for i, side, x0, x1 in lay.places():
+                if x1 - .12 < x < x0 + .12 and i == "traction":
+                    yield "Where the swap body's legs stand the batteries hang on the frame", ("body_legs", side)
+
+
+MODULE = Body("swap", "Swap body", make, weight=2, length=(7.15, 7.80, .05, 7.45), asks=("bed", "frame_z"), usual=GUARDED, needs=ONE_PIECE, gives=("container",), check=check,
               fields=(Field("kind", "Swap body", (Option("box", "Box", 3), Option("curtain", "Curtain sides", 2), Option("none", "None", 1))),
                       Field("legs", "Legs", (Option("folded", "Folded", 1), Option("down", "On the ground", 0))), Field("doors", "Rear doors", (Option("closed", "Closed", 1), Option("open", "Open", 0)))),
               high=lambda v: Z + (HOUSE + .005 if v.kind != "none" else .04), mass=lambda v: .9 + (0 if v.kind == "none" else 2.7), least=lambda v: 4.0, reach=lambda v: .08,
