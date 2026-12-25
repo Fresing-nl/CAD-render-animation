@@ -358,6 +358,7 @@ PLACES = {
     B + "travel_check.py": row("GREY stand-in material / picture / world of a sent file (l.33, 249-269)", "n/a", "no", OUT_,
         "Content of the sent file."),
     B + "ui_asset_picker.py": row("Picture strips + alert", "icon/picture", "no", FINE),
+    B + "ui_add_list.py": row("alert only (what came of a click that was refused)", "theme accent only", "no", FINE),
     B + "ui_gear.py": row("alert only (l.107-134)", "theme accent only", "no", FINE),
     B + "ui_sling_tables.py": row("Table window (task 0657c): alert (theme red) on a refused line; the row colour is a colour property", "theme accent only", "no", FINE),
     B + "xview_client.py": row("Stand boxes, 1.5 px lines in the highlight colour 0.9 (l.325)", "on the 3D view", "partly", ASKS,
@@ -384,6 +385,7 @@ PLACES = {
     B + "own_gear_view.py": row("Own lifting item's view: point discs with a dark ring, white labels and the grey / red message "
         "without a backing (l.~370-390)", "on the 3D view", "partly", ASKS,
         "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: The discs have their dark ring; the texts need palette().under."),
+    B + "ui_maker_generate.py": row("The kinds' pictures on the Generate… page (preview) + alert", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "ops_maker_presets.py": row("A ready-made hall's picture from above (preview) + alert", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "maker_plan.py": row("The workshop's plan picture (image pixels)", "icon/picture", "no", OUT_, "Content: a picture of the plan."),
     B + "own_gear.py": row("Previews of an own lifting item (icon_pixels_float)", "icon/picture", "no", OUT_, "Pictures of content."),
@@ -434,7 +436,7 @@ PLACES = {
 ALERT_ONLY = [B + n for n in (
     "assets_install form_window gpu_choice keys ops_locations ops_material_picker ops_rule_sets prefs project_name setup_crane "
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
-    "ui_locations ui_loops ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_track_ride ui_vehicle_rig ui_video "
+    "ui_locations ui_loops ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_track_ride ui_platforms ui_vehicle_rig ui_video "
     "ui_drive ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water ui_maker_roads "
     "steps/cylinder steps/mechanism ops_screen_steps "
     "ops_lay_window ui_lay_window").split()]   # task 0585g: their step boxes moved out of ui_motion

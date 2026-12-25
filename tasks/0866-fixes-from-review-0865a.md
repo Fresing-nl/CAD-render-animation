@@ -68,6 +68,54 @@ Finding 7 (the foam belt of a turned hull) goes with **0838c**: 0838b rewrites t
 
 ---
 
+## Report 0866c (24 Dec 2026)
+
+**What the owner sees now.** Put a part, a model or a prop down on the seabed, or move it there: a moment after you let go the
+stones and weed in it are gone. Move it away and the same stones stand there again. In a built animation the whole way of what
+goes over the seabed is free from the first frame on. The free strip under a cable fits the cable as Build laid it, also with
+the ship moving.
+
+**The review's scripts and random placings, before → after:**
+
+| Case | `main` before | now |
+| --- | --- | --- |
+| `o4` a crane put down in 4 places | in 3 of 4: 10 – 19 rocks (up to 1.66 m), kelp, bushes in it | nothing, 4 of 4; also in the picture a render makes |
+| `o2` ship still, 4 Shuffle numbers | free strip 6.17 m | 3.93 m; the cable strays 1.12 m from its middle; nothing through it |
+| `o2` ship moving, 4 Shuffle numbers | free strip 2.05 m, the cable strays 2.04 m; 2 rocks through it at Shuffle 3 | 3.85 m, strays 1.09 m; nothing through it, 4 of 4 |
+| `o1` second end over the quadrant, 9 moments | – | nothing through the cable or in the quadrant |
+| 100 random placings (4 sets of floor and depths, on the bed or up to 0.6 m over it) | – | 0 with a stone or weed in the part |
+
+The random placings check the parts; the cable is checked by `o1`, `o2` and a test with a moving ship.
+
+**What it costs** (4-core web machine, no graphics card, copies of a small model):
+- A drag: nothing while it moves. After the last move the floor is worked out once: 14 – 23 ms on a small model, 31 ms with
+  11,000 parts.
+- **A long film:** Build reads where everything is at 60 moments, more only where something comes near the bed, never over 240.
+  A 160 s film (4,026 frames): 0.5 s of Build on the small model, 2.7 s (of 3.8 s) with 11,000 parts. The film's length hardly
+  counts; the number of parts does.
+
+**Also found and fixed:** parts were looked at only up to 0.3 m above the bed, while rocks there stand up to 0.9 m and kelp
+2.2 m: a part hanging just above the bed had them in it.
+
+**How:** `blender/floor_ways.py` (tasks/layout/0866c.md). Nothing new is saved in a project.
+
+**Tested:** `tests/test_floor_ways.py` (18; the scripts' cases are in it), `tests/test_ocean_floor.py` (32), Place, Drag over the
+ground, Build and re-bake tests; new real-app test `floorfollows` (8 checks: once after the last of 21 moves, Ctrl+Z and
+redo take the free place along); the PC-check line `scene.ocean_floor` also puts a pallet down and takes it away.
+
+**Edits beyond the brief's files:** one call each in `ground_drag.py` (props), `animation.py` (Build, Stop) and `rebake.py`.
+
+**Open:**
+- Vessel motion switched on after a model was put on the bed makes the sea new and measures its depth from the lowest model:
+  the seabed went from −7.5 to −13.0 m in a test. It was so before; it belongs to 0866b.
+- A project built before this keeps its old free places until the next Build.
+- Between two moments of a film a part is taken to go straight; a wide swing close to the bed is read finer, not exactly.
+- Track links that ride round their wheels are read where their part stands, not link by link.
+- The ground under a part that hangs just over the bed is smoothed too.
+
+**Model and effort:** Opus · Medium fitted. No subagents. **GitHub runs:** two `[full run]`s: 51653115718 (red in one of
+~170 jobs: the recorded list of PC-check lines still had the old `scene.ocean_floor`; written again) and 51658619111 (green).
+
 # 0866d – Saved scenes keep the sea and its floor
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
