@@ -272,3 +272,153 @@ Sizes in this table are [E] unless marked. Pads: black or grey rubber, 6–10 th
 **Rail colours** [E]: running band ~40–60 wide, mirror-bright steel on a busy line, dull brown on a siding, rust all
 over when unused; sides and foot dark rust, on main lines darker and dustier; fastenings the same after a year, new ones
 galvanised or black.
+
+**Belgium, really measured** (the track manager's open tables, 2025, main tracks, 6,380 km [O:
+[sleepers](https://opendata.infrabel.be/explore/dataset/type-dwarsligger-op-hoofdsporen/),
+[rail](https://opendata.infrabel.be/explore/dataset/railprofiel-op-hoofdsporen/),
+[fastening](https://opendata.infrabel.be/explore/dataset/spoorbevestiging-op-hoofdsporen/),
+[rail length](https://opendata.infrabel.be/explore/dataset/spoorlengte-types-op-hoofdsporen/)]): concrete 97 %, oak 2 %, azobé
+0.3 %, steel 0.1 % · **60E1 62 %, 50E2 38 %** · "e"-clip 98 % · welded rail 99 %. So the Belgian row above is no guess for main
+tracks; for sidings it is.
+
+---
+
+## Part 2 – Turnouts and crossings
+
+### 2.1 Words and geometry
+
+- **Angle 1:n** = the branch moves 1 sideways per n forwards at the frog. 1:9 = 6.34°, 1:15 = 3.81°. The US "No. n" is
+  measured nearly the same.
+- **Parts from the front:** front joint · short straight · **tip of the blades** · two moving blades against two fixed stock
+  rails · heel (the blade is thinned and bends there; old ones pivot in a joint) · closure rails · **frog** (V + two wing
+  rails) · **check rails** opposite the frog, on both outer rails · end.
+- **Useful sums** (R = branch radius in the middle line, a = angle, g = 1435 [E, geometry]): branch and main cross in one
+  point P; from the start of the arc to P is T = R·tan(a/2); P to the frog's tip is (g/2)/tan(a/2). 1:9 with R 195: T 10.8 m, P
+  to frog 12.95 m, so the frog is 23.7 m from the start of the arc.
+
+### 2.2 The Netherlands: what lies there (7,291 turnouts, ProRail's layer [O])
+
+Radii: read by us from the same open data (the arcs that carry a turnout's number) [O]; length = the usual length
+of the drawn turnout [O]; T and frog = arithmetic [E].
+
+| Kind | Count | Branch radius (m) | Length (m) | Start of arc → frog (m) | Branch speed (km/h) |
+| --- | --- | --- | --- | --- | --- |
+| **ordinary 1:9** | **4,485** | **195**, first ~2 m at 250; others 190, 200, 260 | 38.6 or 40.4 | 23.7 | 40 |
+| **ordinary 1:15** | 1,184 | **725**, ~42 m of arc | 65.0 or 62.6 | 45.7 | 80 |
+| ordinary 1:7 | 423 | 195–197 | 36.5 (33.8) | 24 | 30 |
+| ordinary 1:12 | 302 | **465**, tips 600 | 53.7 or 51.5 | 36.6 | 60 |
+| ordinary 1:8 | 73 | 180–190 | 36.7 | 23.3 | 30 |
+| ordinary 1:18.5 | 68 | 760 | 76.2 | 47 | 80 |
+| ordinary 1:34.7 | 52 | 2300 in the middle, easing to nearly straight | 131.1 | 83 | 140 |
+| ordinary 1:29 | 42 | 2250 | 134 | 80 | 140 |
+| ordinary 1:18 | 15 | 800 | 85 | – | 80 |
+| wye 1:20 | 8 | ~2000–2550 each way | 78.4 | – | 125 |
+| ordinary 1:39.1 | 7 | 4000 | 162.4 | – | 160 |
+| **double slip 1:9** | **552** | 204, ~37 m of arc | 46.0 or 52.0 | – | 40 |
+| double slip 1:8, 1:7, 1:10, 1:12 | 43 | 200–240; 1:12 400 | 37.8–68 | – | 30–40; 1:12 60 |
+| single slip 1:9 | 15 | 204 | ~43–46 | – | 40 |
+| wye (both ways curved) | 133 in all | 1:9: 73, 1:15: 43 | as ordinary | – | |
+| diamond | 194 | none; 1:9 168, 1:4.5 14 | – | – | |
+
+- **62 % of all Dutch turnouts are 1:9; with 1:15, 1:7, 1:12 and the double slip 1:9 one has 95 %.**
+- In the two ports counted: 1:9 two thirds, 1:7 14 %, double slip 1:9 7–9 %, a few 1:15, 1:12, 1:18 and 1:3.5.
+- Three-way turnouts are not a kind of their own in that list. Curved turnouts are listed as ordinary.
+
+### 2.3 Other countries
+
+| Country | Usual | Radius (m) | T = start → P (m) | Total (m) | Branch speed |
+| --- | --- | --- | --- | --- | --- |
+| DE | **190 – 1:9** | 190 | 10.52 (+ 6.09 straight behind) | ~27 | 40 [S: [textbook table](https://files.hanser.de/Files/Article/ARTK_ZCO_9783446448940_0001.pdf)] |
+| DE | **300 – 1:9** | 300 | 16.62 | 33.2 | 50 [S] |
+| DE | 500 – 1:12 | 500 | 20.80 | 41.6 | 60 [S] |
+| DE | 760 – 1:14 / 1:18.5 | 760 | 27.1 / 20.5 | 54 / ~65 | 80 [S] |
+| DE | 1200 – 1:18.5 | 1200 | 32.4 | 64.8 | 100 [S] |
+| UK works / sidings | A 1:7 | 141 | tip → frog 18.62 | | 8 [O: MOD] |
+| UK works / sidings | **B 1:8** | 184 | tip → frog 21.47 | | |
+| UK | C 1:9.25 | 246 | tip → frog 25.03 | | |
+| UK | D 1:10.75 | 332 | tip → frog 29.35 | | |
+| US yard | No. 8–10 | ~150–240 [E] | | | 15–25 |
+| US main | No. 15, 20 | No. 20: ~945 | tip → frog 47.5 | | 65–80 [S/E] |
+| Narrow, 600/610 | 1:3 to 1:5 | 9.5, 17 (1:4), 27 (1:5) | | | [O: MOD] |
+| Narrow, 762 | 1:2.5 to 1:5 | 9, 22 (1:4), 35.5 (1:5) | | | [O: MOD] |
+| Tram | – | **25, 30, 50, 100, 150**; frog itself curved | | ~8–20 [E] | 10–15 [S: [maker](https://voestalpine.com/nortrak/en/products/Turnouts-Transit-Systems)] |
+
+BE, FR: like DE (190–215 at 1:9 in yards) – guess.
+
+### 2.4 The parts, in mm
+
+| Part | Size |
+| --- | --- |
+| Blade, tip → heel | UK: A 7.32 m, B 8.74 m, C 11.92 m, D 12.44 m [O: MOD]; NL/DE 1:9 ~9–10 m, 1:15 ~15–18 m [E]; US No. 15 ~8–12 m [E] |
+| Blade open at the tip | UK works 102–120 [O: MOD]; DE **160** [S: [maker](https://assets.new.siemens.com/siemens/assets/api/uuid:1e6e9276-dc87-40c4-a3ff-0c346aa57c9b/switchguard-els-710-en.pdf)]; US 4¾ in = 121 [E]; tram 40–60 [E] |
+| Blade and stock rail at the heel, middle to middle | ~280–370 (UK "heel offset") [O: MOD] |
+| Blade section | tip ~5–10 wide and ~15–20 lower than the stock rail, full head after ~1/3 to 1/2 of its length [E]; asymmetrical tongue rail, ~30 lower than the running rail on raised slide plates |
+| Groove at the frog, wing rails and check rails | 41 (upright rails), 44 (leaning rails) [O: MOD] |
+| Check rail | face 1391–1392 from the opposite frog side [O: MOD]; ~3.5–5 m long, its ends bent away over ~600 [E]; often 20–60 higher than the rail (33C1) |
+| Frog tip | blunt, 112 (1:7) to 172 (1:10.75) behind the point where the edges meet [O: MOD]; ~10–16 wide |
+| Frog casting | V 4.1–5.6 m, wings 5.7 m, wings start 3.07 m before the tip [O: MOD]; one grey-brown piece of cast steel or bolted rails |
+| Moving frog | above 250 km/h always [O: TSI INF]; in long turnouts from ~1:18.5 up [E]; the V moves ~80–120 |
+| Bearers | hardwood 300 x 130, 2450 to 6350 long in steps of 150, longer in steps of 300 to 10,250 [O: MOD]; NL/DE concrete ~300 x 220 or hardwood 260 x 160 [E] |
+| Bearer spacing | 710; 640 in front; 660 at the heel [O: MOD]; NL/DE 600 [E] |
+| Direction of bearers | square to the main track up to the frog [O: MOD]; two separate rows of sleepers once the inner rails are ≥ 900 apart (concrete 1200) [O: MOD] |
+
+Rails in turnouts mostly stand upright, not leaning.
+
+### 2.5 How the blades move
+
+- **Both blades move together**, tied by 1–5 cross rods: one closes on its stock rail as the other opens. Way at the tip = the
+  opening above.
+- **Shape:** the heel stays; the blade bends, so sideways way ≈ opening x (distance from the heel / length)² – straight
+  enough to see no difference from a turn about the heel [E].
+- **Time:** machine ~**5–6 s** in Germany (150 / 220 way) [S: [maker](https://www.railways.africa/wp-content/uploads/2020/06/SIEMENS-Switchguard_S700K.pdf)],
+  its successor 2.8–7.5 s [S]; NL ~3 s [E]; hand lever ~1 s [E]; tram ~1 s [E]. First ~0.5 s nothing visible (unlocking), then
+  even speed, last ~0.5 s locking. Long turnouts have 2–8 machines or rods and move them all together.
+- **Machine:** a flat grey or yellow-green steel box ~900–1,300 x 500–700 x 250–300 on two long bearers beside the tip, 1 drive
+  rod + 1–2 thin detector rods to the blades [E]. NL 7,959 of them: central 4,936, **by hand 1,949**, locked or clamped
+  ~163, unknown 910 [O].
+- **Hand lever:** box between two long sleepers with a lever ~1–1.3 m and a round or half-round weight, painted
+  half white, half black or yellow; it swings over ~120–140° [E].
+- **Heater:** a flat electric strip on the stock rail's foot, or a gas pipe with burners; a grey cabinet ~1.2 m high beside
+  it [E].
+- **Lantern** (turns 90° with the blades; yards, older lines): black box ~300 with white glass, arrow or bar; UK/US: a target
+  disc or arrow on a stand [E].
+
+### 2.6 Combined shapes
+
+| Shape | How to build it |
+| --- | --- |
+| Left / right | mirror |
+| Curved, same way | bend the main track; branch curvature = 1/R + 1/Rmain |
+| Curved, opposite ways | 1/R − 1/Rmain; at equal radii it is the wye |
+| Three-way | a left and a right one overlapped, the second blades ~3–6 m behind; three frogs [E] |
+| **Diamond** | two straight tracks: 2 acute frogs, 2 obtuse in the middle. Acute to acute = g / sin(a/2): 26 m at 1:9, 13.2 m at 1:4.5; obtuse ones 1.44 m apart |
+| **Double slip** | diamond 1:9 + 2 arcs inside + 4 pairs of blades; 2 machines or 4; needs a slip radius that fits (204 in NL) |
+| Single slip | the same with one arc, 2 pairs of blades |
+| **Crossover** | 2 turnouts 1:n: P to P along the track = n x track distance (1:9 at 4.00 m: 36 m; whole ≈ 58 m + ends) |
+| Scissors | 2 crossovers over each other + a diamond of twice the angle in the middle |
+| **Ladder** (yard throat) | turnouts one behind the other on a slanting track; with 1:9 at 4.5 m distance: 40.8 m along the ladder |
+| Gauntlet | two tracks pushed into each other without blades, two frogs at each end; rails ~100–600 apart |
+| Two gauges | a third rail; with 1435 + 1000 435 between the inner edges, less a rail head = room for clips |
+
+### 2.7 Tram turnouts and embedded ones
+
+- Grooved rail, blades in a flat steel box ~4–6 m long; one or both blades move ~40–60; frog with a **shallow groove** (wheel
+  runs on its flange, depth ~12); no check rail, the grooves do it; surface asphalt or concrete, drain lids and an iron lid ~600
+  x 900 over the machine [E].
+- In ports and factories: flat-bottom rail or grooved rail in concrete, 1:7 to 1:9 or tighter (NL has 1:4.5 and 1:3.5), hand
+  lever in a box under a lid [E]. 1:3.5 and 1:4.5 are rare: 14 of 7,291.
+
+### 2.8 Ends and guards
+
+| Thing | Size and look | How many in NL [O] |
+| --- | --- | --- |
+| **Buffer stop, bent rails** | triangles of old rail, cross-beam of timber 250–300 at buffer height **1,050** above rail, 2 buffers' middle 1,750 apart; red beam (UK [O: MOD]) or white-red | 1,630 buffer stops, 1,997 track ends |
+| Buffer stop, sliding | steel frame ~3–4 m long clamped on the rails, needs 5–20 m of rail behind it; ram or rubber heads | |
+| Earth or concrete block | sand heap between sleepers, or a block 2.5 x 1 x 1.2 m | |
+| Wheel stops | two steel shoes ~400–500 high clamped on the rails; sheds, washing places [O: MOD] | |
+| **Derailer, block** | steel wedge ~400–500 long that folds over one rail; yellow or red, hand lever or machine; ~1 s hand, 3–6 s machine | 119 stop blocks, 34 plates |
+| Derailing blade | half a turnout (one or two blades, no frog) | 15 |
+| **Turntable** | bridge 6–37 m long [O: [Wikipedia](https://en.wikipedia.org/wiki/Railway_turntable)], usual 20–23 m; pit ~1–1.5 m deep with a ring rail; half a turn in ~1–2 min | rare |
+| **Traverser** | platform 20–30 m moving sideways over 2–6 rails, pit 0.3–0.5 m or none; 0.5–1 m/s | rare |
+
+Sizes [E] unless marked.
