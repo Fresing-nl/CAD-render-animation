@@ -38,7 +38,7 @@ AIR = "fr_lamp_air"                 # Cycles' extra pass with the light of glows
 SCENE = "fr_lamps_here"             # on a scene with lamps
 HELPER_KIND = "cnc"                 # fr_kind: not a part of the CAD tree (logic.Tree leaves it out)
 COLLECTION = "FR Lamps"
-VERSION = 1                         # raise when a material here changes: an older project's lamps are drawn anew
+VERSION = 2                         # raise when a material here changes: an older project's lamps are drawn anew
 WATT = 0.03                         # a real light's power per candela of its beam (tried at night beside the floodlights)
 HALO = 0.0021                       # the glow's radius per metre of distance (about 6 pixels in a 1920 picture)
 BEAM_LIGHT = 0.12                   # how strongly a beam shows in the air
@@ -138,6 +138,11 @@ def _across(b: _N, q, aim, strip):
     return b.v("SUBTRACT", q, b.v("SCALE", axis, scale=t))
 
 
+def _number(b: _N, own):
+    """The lamp's number on the vehicle: its number in the shape, after the lamps of the shapes before it (``vehicle_pieces.py``)."""
+    return b.m("ADD", own, b.attr("INSTANCER", "fr_lamp_n0"))
+
+
 def _bit(b: _N, prop: str, number):
     """1 when the lamp ``number`` is in the object's mask ``prop``."""
     x, y, z = b.split(b.attr("INSTANCER", prop, "Vector"))
@@ -167,6 +172,7 @@ def _group(kind: str, function: str):
     ng["fr_v"] = VERSION
     b = _N(ng)
     number, radius, strip = b.split(b.attr("GEOMETRY", "fr_lamp_i", "Vector"))
+    number = _number(b, number)
     mid, aim = b.attr("GEOMETRY", "fr_lamp_o", "Vector"), b.attr("GEOMETRY", "fr_lamp_d", "Vector")
     # -- the level of its function, by hand first
     lv = b.attr("INSTANCER", core.prop(function))
@@ -359,7 +365,7 @@ def _retro(b: _N, k, tint):
 
 def _window(b: _N, k, tint, lit, dim):
     """A lit room behind glass: each window a little different, brighter at its top where the lamps are."""
-    number = b.split(b.attr("GEOMETRY", "fr_lamp_i", "Vector"))[0]
+    number = _number(b, b.split(b.attr("GEOMETRY", "fr_lamp_i", "Vector"))[0])
     wn = b.new("ShaderNodeTexWhiteNoise", noise_dimensions="2D")
     c = b.new("ShaderNodeCombineXYZ")
     b.put(c.inputs[0], number)
@@ -677,7 +683,7 @@ def add(scene, root, state: str = "AUTO", sea: bool = False, seed: float | None 
     scene[SCENE] = 1
     _steps(scene)
     if lights:
-        refresh(scene)
+        refresh(scene, got)
     return got
 
 
@@ -815,9 +821,12 @@ def _scene_carriers(scene) -> list:
     return [o for o in scene.objects if o.type == "MESH" and GLOW not in o and o.data.get(LAMPS)]
 
 
-def clear_lights(scene) -> None:
-    """Take every real light and beam of the lamps away (the lamps themselves stay)."""
-    gone = [o for o in bpy.data.objects if (LIGHT in o or BEAM in o) and scene.name in {s.name for s in o.users_scene}]
+def clear_lights(scene, only=None) -> None:
+    """Take every real light and beam of the lamps away (the lamps themselves stay); ``only`` = those of these objects."""
+    if only is None:
+        gone = [o for o in bpy.data.objects if (LIGHT in o or BEAM in o) and scene.name in {s.name for s in o.users_scene}]
+    else:
+        gone = [o for ob in only for o in _family(ob) if LIGHT in o or BEAM in o]
     data = {o.data for o in gone}
     if gone:
         bpy.data.batch_remove(gone)
@@ -826,14 +835,15 @@ def clear_lights(scene) -> None:
         bpy.data.batch_remove(data)
 
 
-def refresh(scene) -> int:
-    """Make the real lights anew for every lamp in the scene at its setting. Returns how many there are."""
-    clear_lights(scene)
+def refresh(scene, only=None) -> int:
+    """Make the real lights anew for every lamp in the scene at its setting; ``only`` = for these objects with lamps, the others keep theirs
+    (one truck among 200: 0.1 s instead of 17). Returns how many were made."""
+    clear_lights(scene, only)
     for m in [m for m in bpy.data.materials if m.get("fr_lamp") and m.get("fr_v") != VERSION]:
         d = json.loads(m["fr_lamp"])                              # a project from before a change here
         material(d["kind"], d["role"], d["function"], d["colour"])
-    obs = _scene_carriers(scene)
-    if not obs:
+    obs = _scene_carriers(scene) if only is None else only
+    if not obs and only is None:
         scene.pop(SCENE, None)
         return 0
     scene[SCENE] = 1
