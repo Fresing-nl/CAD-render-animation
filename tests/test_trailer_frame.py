@@ -266,3 +266,29 @@ def test_the_numbers_for_driving_are_the_solver_s(d):
 def test_random_ones_for_a_line_up():
     a = [V.random_spec(n, {"group": "trailer"}) for n in range(24)]
     assert a == [V.random_spec(n, {"group": "trailer"}) for n in range(24)] and all(V.problems(sp) == [] for sp in a) and len({sp["body"] for sp in a}) >= 5
+
+
+def test_what_gives_way_is_said_and_a_car_pulls_one_trailer():
+    sp = V.change(trailer("semi_box_long"), body_walls="panels")
+    new, said = V.change_said(sp, body="bare")
+    assert "body_walls" not in new or new["body_walls"] is None
+    assert said and all(" " in t and t[0].isupper() for t in said)
+    with pytest.raises(ValueError, match="Behind a car goes one trailer"):
+        V.change(trailer("trailer_car_flat"), rear=["hook"])
+
+
+def test_a_second_trailer_rides_on_a_link_trailer_and_on_a_dolly():
+    for first in ("trailer_link_box", "trailer_dolly"):
+        both = V.change(trailer(first), trailer=trailer("semi_curtain_long"))
+        assert both["trailer"]["design"] == "semi_curtain_long" and V.problems(both) == []
+    with pytest.raises(ValueError, match="needs a coupling at the rear"):
+        V.change(trailer("trailer_link_box"), trailer=trailer("trailer_centre_box"))
+
+
+@pytest.mark.parametrize("design, choices, thing", [("semi_container_long", {"under": ["spare_wheel"]}, "SPARE TYRE"), ("semi_reefer_long", {"width": 2.41}, "COOLER TANK"),
+                                                    ("semi_reefer_town", {"left": ["fuel_tank"], "width": 2.41}, "COOLER TANK")])
+def test_what_hangs_beside_the_beams_stays_clear_of_them(design, choices, thing):
+    import test_trailer_tester as T
+    sp = V.change(trailer(design), **choices)
+    a, b = T.shapes(sp, thing, level="near"), T.shapes(sp, "GIRDER FLANGE", level="near")
+    assert T.depth(a, b) < .002 and T.depth(b, a) < .002

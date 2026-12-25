@@ -457,7 +457,7 @@ MODULES = (
             numbers={"length": (8.0, 16.0, .01, 13.5), "floor": (.60, 1.20, .01, .92)}, fronts=("step",), tyres=(*_SMALL, "445/45R19.5"), lines=(1, 6), over=.09, widens=.60, legs=lambda q: q.neck_z - .24, girder=.55, out=.02,
             nose=lambda q: {"head_z": q.neck_z - .06, "lamp_z": q.neck_z + .02, "lamp_y": 1.12}, gives=("floor", "low"), usual={"body": "open", "guards": "none", "lamps": "small", "frame_paint": "body"}, close=False),
     Chassis("container", "For containers, 20 to 45 ft, low neck", container, weight=3, asks=("ahead", "rear", "floor", "pin", "axles", "tyre_r"), lay=lay_container, numbers={"length": (12.5, 13.7, .01, 13.7), "floor": (1.05, 1.50, .01, 1.09)},
-            tyres=_BIG, lines=(2, 4), over=.09, over_pin=0.0, legs=lambda q: q.floor - .07, girder=.45, top=lambda q: q.floor + .14, nose=lambda q: {"head_z": q.floor + .085, "lamp_z": q.floor - .08, "lamp_y": 1.10, "out": .02},
+            tyres=_BIG, lines=(2, 4), over=.09, over_pin=0.0, legs=lambda q: q.floor - .07, girder=.45, under=lambda q: min(.80, q.floor - .45), top=lambda q: q.floor + .14, nose=lambda q: {"head_z": q.floor + .085, "lamp_z": q.floor - .08, "lamp_y": 1.10, "out": .02},
             marks=lambda q, d: (q.floor - .03, .50) if d < 2.4 else (q.floor - .19, .45), gives=("locks", "narrow_nose"), usual={"body": "bare", "load": "c40", "stand": "square", "ahead": 1.70, "coupling_z": 1.08, "tyre": "385/55R22.5", "frame_paint": "body"},
             close=False),
     Chassis("container_straight", "For containers, straight and high", container_straight, weight=1, asks=("ahead", "rear", "floor", "pin"), lay=lay_straight,

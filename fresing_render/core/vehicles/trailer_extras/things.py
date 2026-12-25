@@ -76,10 +76,11 @@ def tool_box(v):
 def fuel_tank(v):
     """The cooling machine's own fuel."""
     s = Bench(v)
-    z, y = .74 - v.hang, v.wide / 2 - .35
-    s.tube("COOLER TANK", "alu", [(0, y, z), (v.length, y, z)], .26, v.pick(28, 20, 10))
+    r = min(.26, (v.wide / 2 - .17 - v.girder) / 2)                     # (a narrow bed: clear of the beam)
+    z, y = .74 - v.hang, v.wide / 2 - .09 - r
+    s.tube("COOLER TANK", "alu", [(0, y, z), (v.length, y, z)], r, v.pick(28, 20, 10))
     for q in (.2, v.length - .2):
-        s.box("TANK HOLDER", s.frame, (q - .03, q + .03), (y - .03, y + .03), (z + .24, -.15), .004)
+        s.box("TANK HOLDER", s.frame, (q - .03, q + .03), (y - .03, y + .03), (z + r - .02, -.15), .004)
     return s.ready()
 
 
