@@ -131,6 +131,7 @@ class _Index:
         self.mods = np.array(self.mods, dtype=bool)
         self.shown = np.array(self.shown, dtype=bool)
         self.lo, self.hi = np.array(lo, dtype=np.float64).reshape(-1, 3), np.array(hi, dtype=np.float64).reshape(-1, 3)
+        self.driven = _driven(self.meshes)
         self.known = self.shown.copy()                          # its own box was looked at (NaN: it has none)
         m = len(self.meshes)
         self.at = np.full((m, 16), np.nan, dtype=np.float32)    # where each one stood when its world box was made
@@ -154,6 +155,9 @@ class _Index:
         new.key, new.n, new.meshes, new.rows, new.mods, new.others = key, n, self.meshes, self.rows, self.mods, self.others
         new.shown, new.known, new.lo, new.hi = self.shown, self.known, self.lo, self.hi
         new.at, new.wlo, new.whi = self.at.copy(), self.wlo.copy(), self.whi.copy()
+        if not eyes:                                             # a driver hides without a word about the scene
+            eyes = any(self.meshes[i].visible_get() != self.shown[i] for i in self.driven)
+        new.driven = _driven(self.meshes) if eyes else self.driven
         if eyes:
             new.shown = np.fromiter((ob.visible_get() for ob in self.meshes), dtype=bool, count=len(self.meshes))
         look = new.shown & (~self.known | self.mods)            # never looked at, or its shape is the modifiers' work
@@ -339,6 +343,16 @@ class _Index:
 
 _NONE = (float("nan"),) * 3
 _PLAIN = {"EMPTY", "CAMERA", "LIGHT", "SPEAKER", "LIGHT_PROBE", "ARMATURE", "LATTICE"}     # drawn as no surface themselves
+
+
+def _driven(obs) -> list:
+    """The rows whose own "hidden" is worked out by a driver (a sticker's; a user's own)."""
+    out = []
+    for i, ob in enumerate(obs):
+        ad = ob.animation_data
+        if ad is not None and any(d.data_path == "hide_viewport" for d in ad.drivers):
+            out.append(i)
+    return out
 
 
 def _places(coll, n: int):

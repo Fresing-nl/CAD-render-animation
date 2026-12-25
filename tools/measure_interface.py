@@ -507,9 +507,18 @@ def g_view():
         if names:
             bpy.context.view_layer.objects.active = bpy.data.objects[names[0]]
         update()
+
+    def rested():
+        """The slow half of a hide, as after a second without the mouse (task 0875b; older versions have none)."""
+        try:
+            mod("hide_later").finish()
+        except ImportError:
+            pass
     pick()
     do("Hide selected", lambda: op("fresing.hide_selected"), n=3, after=lambda: (op("fresing.show_all"), pick()))
     do("Show all (after one Hide)", lambda: op("fresing.show_all"), n=3, before=lambda: (pick(), op("fresing.hide_selected")))
+    do("Show all (the mouse had rested since the Hide)", lambda: op("fresing.show_all"), n=3,
+       before=lambda: (pick(), op("fresing.hide_selected"), update(), rested(), update()))
     do("Show only selected", lambda: op("fresing.show_only_selected"), n=3, before=pick,
        after=lambda: op("fresing.show_only_end"))
     do("Back to everything", lambda: op("fresing.show_only_end"), n=3, before=lambda: (pick(),

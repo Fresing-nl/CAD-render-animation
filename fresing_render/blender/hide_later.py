@@ -9,15 +9,19 @@ order of work waits for a moment in which the mouse has rested (``REST``), nothi
 runs. ``finish`` does it at once (a film starts to play).
 
 **Showing.** A part hidden this way still takes part in every update until then, so showing it again needs no new order of
-work either. That is only true while Blender has not put one together by itself (a new object, a re-parent, a joint):
-``_watch`` sees each of those and forgets the parts (``_S["still_in"]``). When unsure – another view layer, a part not known
-here, an undo – the switch is written the ordinary way, as before.
+work either. That is only true while nothing happened since: Blender does not work out what is out of the picture, so a part
+whose place, shape, look, joint or constraint changed meanwhile would come back as it was, and an order of work Blender put
+together by itself no longer has the part. ``_watch`` reads every update and forgets the parts (``_S["still_in"]``) at
+anything but a selection or an eye. When unsure – a change, another frame, an undo, a part not known here – the switch is
+written the ordinary way, as before. Parts that another scene or view layer has too are always hidden and shown the
+ordinary way: each of those has an order of work of its own.
 
 Never used without a window (tests, the queue, the PC check's own runs): there everything is done at once.
 """
 
 from __future__ import annotations
 
+import functools
 import time
 
 import bpy
@@ -28,6 +32,7 @@ STEP = 0.25                         # s between two looks
 _S: dict = {"still_in": set(),      # session ids: disabled, but still in Blender's order of work
             "layer": None,          # (scene, view layer) they belong to
             "out": set(),           # session ids that a new order of work will leave out: it is due while there are any
+            "own": None,            # the next update brings what ``written`` itself told Blender: the stickers it named
             "seen": 0.0, "xy": None}
 STATS = {"waited": 0, "made": 0, "silent": 0}      # tests: hides that waited, orders of work made later, silent shows
 ALWAYS = [False]                    # tests: also without a window
@@ -86,10 +91,23 @@ def can_wait(vl) -> bool:
                for w in wm.windows)
 
 
+def _only_here(vl, objs) -> bool:
+    """No other scene or view layer has one of ``objs``, nor a copy of a collection that could hold them."""
+    here = vl.id_data
+    if len(here.view_layers) != 1:
+        return False
+    others = [sc for sc in bpy.data.scenes if sc != here and (len(sc.objects) or sc.background_set is not None)]
+    if not others:
+        return True
+    ours = {o.session_uid for o in objs}
+    return not any(sc.background_set is not None or any(o.session_uid in ours or o.instance_collection is not None
+                                                        for o in sc.objects) for sc in others)
+
+
 def silent(vl, off: list, on: list) -> bool:
     """May ``off`` be disabled and ``on`` be enabled without a new order of work now? ``on`` only when each of them is
     known to be in it still."""
-    if not (off or on) or not can_wait(vl):
+    if not (off or on) or not can_wait(vl) or not _only_here(vl, off + on):
         return False
     here = _layer(vl)
     if not on:
@@ -100,8 +118,8 @@ def silent(vl, off: list, on: list) -> bool:
     return dg is not None and all(o.evaluated_get(dg).is_evaluated for o in on)
 
 
-def written(vl, off: list, on: list) -> None:
-    """``off`` were disabled and ``on`` enabled silently."""
+def written(vl, off: list, on: list, told=()) -> None:
+    """``off`` were disabled and ``on`` enabled silently; ``told``: their stickers, worked out anew at every hide and show."""
     from . import logic, panel_cache
     here = _layer(vl)
     if _S["layer"] != here:
@@ -112,6 +130,7 @@ def written(vl, off: list, on: list) -> None:
     _S["still_in"] |= {o.session_uid for o in off}
     _S["out"] -= {o.session_uid for o in on}
     _S["out"] |= {o.session_uid for o in off}
+    _S["own"] = {c.session_uid for c in told}
     if off:
         STATS["waited"] += 1
     if on:
@@ -168,24 +187,67 @@ def _tick():
 # handlers
 # ---------------------------------------------------------------------------
 
+@functools.lru_cache(maxsize=1)
+def _others() -> tuple:
+    """Every kind of thing but objects and scenes."""
+    kinds = bpy.types.ID.bl_rna.properties["id_type"].enum_items
+    return tuple(k.identifier for k in kinds if k.identifier not in ("OBJECT", "SCENE"))
+
+
+def _nothing_new(depsgraph) -> bool:
+    """This update brings a selection, an eye, a switch or what ``written`` said – nothing a hidden part would have to follow
+    (an object's own numbers, its colour too, are read again when its switch is written)."""
+    own, _S["own"] = _S["own"], None
+    if any(depsgraph.id_type_updated(k) for k in _others()):     # (first: an update may name a mesh that was freed, and
+        return False                                             # reading that one stops Blender, task 0475)
+    for u in depsgraph.updates:
+        if isinstance(u.id, bpy.types.Scene):
+            continue
+        if own and u.id.original.session_uid in own:
+            continue
+        if u.is_updated_transform or u.is_updated_geometry:
+            return False
+    return True
+
+
 @persistent
 def _watch(scene=None, depsgraph=None):
-    """Blender made a new order of work by itself (an update that names the collections, as after every new, removed,
-    re-parented or disabled object): the hidden parts have left it. Runs during ``handlers.pause_live`` too: it only
-    notes."""
+    """What an update of the scene means for the hidden parts. One that names the collections is Blender's new order of
+    work (after every new, removed, re-parented or disabled object): they have left it, nothing waits any more. Anything
+    else than a selection or an eye: they may be old, so they come back the ordinary way. Runs during
+    ``handlers.pause_live`` too: it only notes."""
     if not (_S["out"] or _S["still_in"]):
         return
     try:
-        if depsgraph is not None and not depsgraph.id_type_updated("COLLECTION"):
+        if depsgraph is None:
+            _S["still_in"] = set()
             return
-        if scene is not None and _S["layer"] is not None and scene.session_uid != _S["layer"][0]:
+        if _S["layer"] is not None and _layer_of(depsgraph) != _S["layer"]:
+            return                                  # another scene's or view layer's: this one's is still to be made
+        if not depsgraph.id_type_updated("COLLECTION"):
+            if _S["still_in"] and not _nothing_new(depsgraph):
+                _S["still_in"] = set()
             return
     except (AttributeError, ReferenceError, RuntimeError, TypeError):
-        pass
+        _S["still_in"] = set()
+        return
     _S["still_in"] = set()
     _S["out"] = set()
 
 
+def _layer_of(depsgraph):
+    sc = depsgraph.scene
+    return (getattr(sc, "original", sc).session_uid, depsgraph.view_layer.name)
+
+
+@persistent
+def _on_frame(scene=None, depsgraph=None):
+    """Another frame: everything may stand somewhere else."""
+    _watch(scene, depsgraph)
+    _S["still_in"] = set()
+
+
+_on_frame.fr_always = True
 _watch.fr_always = True                             # handlers.pause_live leaves it on
 
 
@@ -197,7 +259,7 @@ def _unsure(_dummy=None):
 
 @persistent
 def _on_load(_dummy=None):
-    _S.update(still_in=set(), layer=None, out=set())
+    _S.update(still_in=set(), layer=None, out=set(), own=None)
 
 
 @persistent
@@ -207,7 +269,7 @@ def _on_play(_scene=None, _depsgraph=None):
 
 def _lists():
     h = bpy.app.handlers
-    return ((h.depsgraph_update_post, _watch), (h.frame_change_post, _watch), (h.undo_post, _unsure),
+    return ((h.depsgraph_update_post, _watch), (h.frame_change_post, _on_frame), (h.undo_post, _unsure),
             (h.redo_post, _unsure), (h.load_post, _on_load), (h.animation_playback_pre, _on_play))
 
 

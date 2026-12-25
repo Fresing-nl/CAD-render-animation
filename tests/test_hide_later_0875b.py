@@ -259,3 +259,26 @@ def test_a_film_that_starts_has_the_parts_out_of_the_updates(project):  # noqa: 
         if fn is hide_later._on_play:
             fn(bpy.context.scene, None)
     assert not hide_later.waiting() and LATER["made"] == 1
+
+
+def test_a_colour_or_a_look_given_while_hidden_is_there_after_the_show(project, orders):  # noqa: F811
+    """The quick Show reads the part's own numbers again; another look goes the ordinary way."""
+    bpy.ops.wm.open_mainfile(filepath=project)
+    state()
+    p = next(o for o in parts() if o.type == "MESH" and len(o.material_slots) and o.visible_get())
+    logic.set_hidden(p, True)
+    state()
+    p.color = (0.1, 0.2, 0.3, 1.0)
+    state()
+    logic.set_hidden(p, False)
+    state()
+    dg = bpy.context.evaluated_depsgraph_get()
+    assert tuple(round(c, 3) for c in p.evaluated_get(dg).color) == (0.1, 0.2, 0.3, 1.0)
+    logic.set_hidden(p, True)
+    state()
+    p.material_slots[0].material = m = bpy.data.materials.new("given while hidden")
+    state()
+    logic.set_hidden(p, False)
+    state()
+    got = p.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    assert got.material_slots[0].material.original == m

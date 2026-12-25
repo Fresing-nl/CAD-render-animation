@@ -980,14 +980,14 @@ def set_visible_flags_many(objs, hidden, select=None) -> None:
     if select is not None:
         rows["hide_select"] = [(o, select) for o in objs]
     off, on = [o for o, h in view if h], [o for o, h in view if not h]
+    stickers = [c for o, h in zip(objs, each) if o.hide_render != h or o.hide_viewport != h for c in _driven_children(o)]
     if hide_later.silent(vl, off, on):
         _write_switches(rows, vl)
-        hide_later.written(vl, off, on)
+        hide_later.written(vl, off, on, stickers)
     else:
         _write_switches(rows)
-    for o, _h in view:
-        for c in _driven_children(o):
-            c.update_tag()
+    for c in stickers:
+        c.update_tag()
     if len(view) > EYES_FEW and not bpy.app.background:
         from . import hover
         hover.warm()                                    # the boxes and the part tree of the next click, in idle time
