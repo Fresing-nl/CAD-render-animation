@@ -7,8 +7,8 @@ from __future__ import annotations
 import numpy as np
 
 from ..kit import rect, rounded
-from ..spec import Design, Size
-from ..truck_kit import CabShape, Truck, box_body, less, sym, wheel_round
+from ..truck_frame import Cab, Mount, Seam
+from ..truck_kit import CabShape, Truck, less, sym, wheel_round
 
 RX, END, ZF = -4.40, -7.02, .90
 CAB = CabShape(
@@ -21,8 +21,8 @@ CAB = CabShape(
     lean=[(1.5, 0), (2.5, .06)], rows=[.26, .33, .52, .82, 1.15, 1.48], rc=.17, rt=.12, ry=.10, crown=.05, power=2.7, mids=(-.18, .22))
 
 
-def make(sp, level="near", split=False):
-    t = Truck(sp, level, split, CAB, az=.378, tyre_r=.390, tyre_w=.245, rim=.2223, open_doors=("door_fl",) if sp["doors"] == "driver" else ())
+def make(v):
+    t = Truck({}, "near" if v.near else "light", v.split, CAB, az=.378, tyre_r=.390, tyre_w=.245, rim=.2223, open_doors=("door_fl",) if v.doors == "driver" else ())
     t.arch(.485, .86, -.50, trim=.05)
     screen = sym(rounded([(0, 1.43), (.98, 1.47), (1.01, 1.75), (.93, 2.33), (0, 2.37)], [0, .10, .2, .10, 0], 6))
     t.pane("WINDSCREEN", screen, "front", .045)
@@ -54,31 +54,20 @@ def make(sp, level="near", split=False):
     t.handle(.02, 1.36, "black", .17)
     t.mirrors((1.10, 1.27, 1.88), [(.36, .19, .12, .03), (.17, .19, .12, -.25)], "black", arms=((.23, -.1), (-.34, -.1)), r=.013, root=-.34)
     t.marker(-.30, .93)
-    if sp["extra"] == "beacons":
-        t.beacons(.25, .72)
     t.inside(1.08, 1.42, .86, seats=(.20, .56), wheel=.56, low=1.62, split_z=1.52)
-    # ---- the chassis
-    t.front_axle("steel", .985)
+    # ---- the wheel's inner cover
+    t.track = .985
     t.liner(.525, .50, 1.10)
-    t.frame(END, ZF, members=(-1.0, -2.2, -3.3, -5.3, -6.2), deep=.20, y=.395)
-    t.axle(RX, wheel="steel", prop=-.5)
-    t.tank(-1, -1.65, .85, "steel", .60, y=.80)
-    t.box("BATTERY BOX", "black", 1, -1.35, .60, .60, h=.40, w=.52, y=.82)
-    t.air_tanks(-3.0, -2.2, z=.58)
-    t.flap(RX - .62, y=.93, w=.50, h=.36, z=.36)
-    t.tail(.66, wide=1.08)
-    boxes = [((6.2, .85, .28), (-3.9, 0, .77))]
-    if sp["body"] == "box":
-        boxes = box_body(t, -.62, END - .05, 3.42, 1.02, guard=(-2.35, RX + .62), w=2.50)
-        logo = t.m.logo
-    else:
-        logo = [(s, .42, 1.12, .60, .18, None) for s in (1, -1)]
-    return t.done(boxes=boxes, logo=logo)
+    return t.done(logo=[(s, .42, 1.12, .60, .18, None) for s in (1, -1)])
 
 
-def size(sp):
-    box = sp["body"] == "box"
-    return Size(END - (.12 if box else .13), 1.34, 2.50 if box else 2.29, 3.42 if box else 2.69 + (.13 if sp["extra"] == "beacons" else 0))
-
-
-DESIGN = Design("truck_town", "Town and region, low cab", "truck", size, make, colour="RAL 6018", only={"body": ("box",), "cab": ("day",)}, waist=lambda sp: .93)
+FORE, LEFT = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
+SEAM = Seam(back=-.50, roof=2.69, front=1.34, width=2.29, frame=.90, side=-.62,
+            mounts=dict(roof_front=Mount((.60, 0.0, 2.60), half=.85, deep=.12),
+                        roof_rear=Mount((.0, 0.0, 2.64), half=.95, deep=.34),
+                        bumper=Mount((1.33, 0.0, .60), FORE, 1.05, .32),
+                        grille=Mount((1.33, 0.0, 1.10), FORE, 1.05, .23),
+                        door=Mount((-.30, 1.13, 1.7), LEFT, .18, .6)))
+MODULE = Cab("town", "Town and region, low cab", make, asks=("doors",), seam=lambda v: SEAM, sizes=("day",), tyre=(.37, .43),
+             usual={"axles": "4x2", "body": "box", "tyre": "245/70R17.5", "rim": "steel", "height": "low", "left": ("battery", "side_guard"), "right": ("tank", "side_guard")},
+             tonnes=-.80, colour="RAL 6018", often=4, waist=lambda v: .93, close=False)

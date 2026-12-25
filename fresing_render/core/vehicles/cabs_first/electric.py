@@ -8,10 +8,9 @@ from __future__ import annotations
 import numpy as np
 
 from ..kit import rbox, rect, rounded
-from ..spec import Design, Size
+from ..truck_frame import Cab, Mount, Seam
 from ..truck_kit import CabShape, Truck, less, sym, wheel_round
 
-RX, END = -3.95, -4.84
 CAB = CabShape(
     back=-1.005,
     front=[(.26, 1.22), (.42, 1.33), (.7, 1.385), (1.2, 1.40), (1.7, 1.37), (2.0, 1.31), (2.5, 1.12), (2.75, .98), (3.0, .74), (3.2, .4)],
@@ -22,8 +21,8 @@ CAB = CabShape(
     lean=[(1.9, 0), (3.0, .09)], rows=[.28, .35, .58, .95, 1.4, 1.86], rc=.26, rt=.20, ry=.15, crown=.05, power=2.15, mids=(-.42, .16))
 
 
-def make(sp, level="near", split=False):
-    t = Truck(sp, level, split, CAB, open_doors=("door_fl",) if sp["doors"] == "driver" else ())
+def make(v):
+    t = Truck({}, "near" if v.near else "light", v.split, CAB, open_doors=("door_fl",) if v.doors == "driver" else ())
     t.arch(.60, 1.04, -1.005, trim=.03, mat="gloss", lift=.002)
     # ---- one black visor: the screen, and the pillars round the corner to the side windows
     screen = sym(rounded([(0, 1.66), (.70, 1.69), (1.10, 1.78), (1.10, 2.10), (1.035, 2.56), (.80, 2.69), (0, 2.73)], [0, .2, .02, .2, .06, .15, 0], 6))
@@ -58,33 +57,22 @@ def make(sp, level="near", split=False):
     t.marker(-.70, 1.075)
     for y in (.92,):
         t.roof_marker(.46, y)
-    if sp["extra"] == "beacons":
-        t.beacons(-.2, .80)
     # the socket behind its flap, on the driver's side
     t.pair([rbox("CHARGE FLAP", "gloss", (.20, .012, .26), (-.56, 1.247, 1.60), .03, 2)])
     t.inside(1.20, 1.66, .88, bunk=True, seats=(.18, .60), wheel=.60, bow=.26, low=1.70, split_z=1.80)
-    # ---- the chassis: all behind covers
-    t.front_axle("cover")
+    # ---- the wheel's inner cover
+    t.track = 1.04
     t.liner(.64, .84, 1.18, flap=False)
-    t.frame(END, .985, members=(-1.3, -2.4, -3.2))
-    t.axle(RX, wheel="cover", prop=RX + .5)
-    for s in (1, -1):
-        t.box("BATTERY", "chassis", s, -2.10, 2.1, .62, h=.62, w=.62, y=.84, ribs=0)
-    t.skirt(-.70, -3.24, .30, .90, y=1.225, cuts=(-1.54, -2.38), wheel=((RX, t.az, .66), (0, t.az, .66)))
-    t.skirt(-1.03, -3.24, .905, 1.0, y=1.215, mat="gloss", foot=False)
-    t.catwalk(-2.10, 1.6, 1.8)
-    t.fairing(-.985, -1.30, 1.06, 2.66, y=1.225)
-    t.hoses(-1.03, 1.62, -1.68)
-    t.fifth(RX + .60)
-    t.flap(END + .20)
-    t.tail(.68)
-    return t.done(boxes=[((4.0, .95, .28), (-2.85, 0, .84)), ((2.5, 2.44, .70), (-1.97, 0, .65)), ((1.0, 2.4, .10), (RX, 0, 1.06))],
-                  logo=[(s, .45, 1.36, .66, .22, None) for s in (1, -1)])
+    return t.done(logo=[(s, .45, 1.36, .66, .22, None) for s in (1, -1)])
 
 
-def size(sp):
-    return Size(END - .13, 1.40, 2.51, 3.01 + (.13 if sp["extra"] == "beacons" else 0))
-
-
-DESIGN = Design("truck_electric", "Electric, closed face", "truck", size, make, colour="RAL 9016", only={"body": ("tractor",), "cab": ("sleeper",)},
-                waist=lambda sp: 1.05, couplings=lambda sp: {"fifth_wheel": (RX + .60, 0.0, 1.16)})
+FORE, LEFT = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
+SEAM = Seam(back=-1.005, roof=3.01, front=1.40, width=2.51, frame=.985, side=-1.05,
+            mounts=dict(roof_front=Mount((.40, 0.0, 2.90), half=.80, deep=.12),
+                        roof_rear=Mount((-.35, 0.0, 2.95), half=1.0, deep=.40),
+                        bumper=Mount((1.38, 0.0, .70), FORE, 1.05, .32),
+                        grille=Mount((1.38, 0.0, 1.30), FORE, 1.05, .23),
+                        door=Mount((-.60, 1.25, 1.9), LEFT, .18, .7)))
+MODULE = Cab("electric", "Electric, closed face", make, asks=("doors",), seam=lambda v: SEAM, sizes=("sleeper",), tyre=(.46, .54),
+             usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "cover", "left": ("traction", "skirts"), "right": ("traction", "skirts"), "behind": ("deflectors",)},
+             tonnes=.90, colour="RAL 9016", often=1.5, waist=lambda v: 1.05, close=False)

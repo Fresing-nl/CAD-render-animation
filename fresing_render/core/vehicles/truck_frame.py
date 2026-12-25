@@ -1,61 +1,30 @@
-"""A truck put together from modules (task 0883a; no Blender). How to write one: ``tasks/0883/TRUCK-API.md``.
+"""What the modules of a truck say (task 0883a; no Blender). How to write one: ``tasks/0883/TRUCK-API.md``.
 
-A **module** is a cab, an axle set, a thing on the frame, a body or a crane: one file (or a few in one file) in ``cabs/``, ``chassis/``,
-``extras/``, ``bodies/`` or ``cranes/`` with a line ``MODULE = …`` or ``MODULES = (…)``, found by its name. No module knows another. Each says how
-much room it takes and where; ``truck_space.py`` hands out the places and says in a sentence what does not fit.
-
-A module draws itself in **its own coordinates** from the values it asked for (``Values``) and nothing else, so equal values are one shape:
-trucks that share a cab, a wheel or a body share its mesh. ``pieces(sp)`` = the shapes of a truck and where each stands.
-
-``FRAME`` answers ``spec.py`` for the designs put together this way: what can be chosen, what fits, what gives way.
+A cab, an axle set, a thing on the frame, a body, a crane: one file (or a few in one file) in ``cabs/``, ``chassis/``, ``extras/``, ``bodies/`` or
+``cranes/``, found by its name. No module knows another. Each says how much room it takes and where; ``truck_space.py`` hands out the places and
+says in a sentence what does not fit. What holds for every vehicle put together (modules, pieces, levels, giving way) is in ``modular.py``.
 """
 from __future__ import annotations
 
-import hashlib
-import importlib
-import json
-import math
-import os
-import re
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from typing import Callable, Optional
 
-import numpy as np
-
 from . import kit
-from .spec import Design, Field, Number, Option, Several, entry
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-FOLDERS = ("chassis", "extras", "bodies", "cranes", "cabs", "cabs_first")    # a cab in ``cabs`` replaces the first one of the same id
-_LINE = re.compile(r"^MODULES?\s*[:=]", re.M)
+from .modular import Frame, Module, Shelf, joined
+from .spec import Design, Field, Number, Option, Several
 
 SIZES = (("short_day", "Short day cab"), ("day", "Day cab"), ("sleeper", "Sleeper cab"), ("high", "High-roof sleeper cab"),
          ("extra_high", "Extra-high sleeper cab"), ("crew", "Crew cab"))
 GROUPS = ("Cab", "Axles and length", "On the frame", "Body", "Crane", "Things", "Wheels", "Condition")
 
-# triangles near and light (metres of detail are the module's own business; more than this is thinned out)
-BUDGET = {"cab": (120000, 2400), "wheel": (10000, 160), "body": (80000, 1000), "crane": (60000, 500), "thing": (20000, 90),
-          "axle": (12000, 130), "rails": (8000, 60)}
-FAR = {"cab": 76, "wheel": 22, "wheels": 12, "body": 44, "crane": 24, "thing": 12, "axle": 0, "rails": 12}
+# triangles: close, near, light. More is thinned out. The whole truck: 300,000, 60,000, 6,000 (tasks/0885-simple-and-detailed-vehicles.md)
+BUDGET = {"cab": (120000, 25000, 2500), "wheel": (10000, 1800, 120), "body": (80000, 9000, 900), "crane": (60000, 6000, 450), "thing": (20000, 1200, 80),
+          "axle": (12000, 1200, 60), "rails": (8000, 1000, 70)}
+FAR = {"cab": 76, "wheel": 22, "body": 44, "crane": 24, "thing": 12, "axle": 0, "rails": 12}
 
 
 # --------------------------------------------------------------------------------------------- what a module says
-@dataclass(frozen=True)
-class Module:
-    id: str                             # never changes: saved projects name it
-    label: str
-    make: Optional[Callable] = None     # make(v) -> kit.Model, in the module's own coordinates
-    version: int = 1                    # raise it when the shape gets better: trucks that stand somewhere keep the old one
-    weight: float = 1.0                 # how often it is seen; 0 = never at random
-    asks: tuple = ()                    # what of the truck its shape depends on (``FACTS``)
-    fields: tuple = ()                  # choices of its own: ``v.length``; on the truck ``body_length``
-    needs: tuple = ()                   # what must be there: ((tag, "why not, in a sentence"), …)
-    gives: tuple = ()                   # the tags it brings
-    mass: object = 0.0                  # tonnes, or mass(v)
-    role = "thing"
-
-
 @dataclass(frozen=True)
 class Mount:
     """A place on the cab: its middle, which way is out, half its width across and half its other size (along the roof, or upright)."""
@@ -166,110 +135,15 @@ class Shape(Module):
 FACTS = {
     "frame_z": "the frame's upper edge above the road", "axle_z": "the wheels' middle above the road", "tyre_r": "the tyre's outer radius",
     "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "the rim's style", "tread": "the tyre's tread", "cab_back": "x of the cab's back wall",
-    "cab_roof": "the cab's height above the road", "cab_width": "the cab's width", "cab_size": "short_day … crew", "doors": "closed or driver",
+    "cab_roof": "the cab's height above the road", "cab_width": "the cab's width", "cab_size": "short_day … crew", "bonnet": "short or long, \"\" = none", "doors": "closed or driver",
     "length": "how long to make it (things that fill a side; the rails)", "gap": "metres between the cab's back and the body or the fifth wheel",
     "front": "rails: how far they reach before the front axle", "axles_x": "rails: where the axles are", "driven": "axle, wheel: is it driven",
     "steered": "axle, wheel: is it steered", "twin": "axle, wheel: twin tyres", "springs": "air or steel", "track": "axle: the middle of the outer wheel",
-    "to_axle": "axle: metres to what drives it", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "low": "how low the frame's things may hang"}
+    "to_axle": "axle: metres to what drives it", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "side": "1 on the left, -1 on the right (only when the two differ in more than their side)"}
 
 
-class Values:
-    """What a module draws from: its own choices and what it asked for, and ``near`` / ``split`` / ``level``. Asking for more is an error, so
-    that equal values always mean one shape."""
-    def __init__(self, module: Module, got: dict):
-        self.__dict__.update(got)
-        self._module, self._got = module, got
-        self.level, self.split, self.near = "near", False, True
-
-    def __getattr__(self, name):
-        if name.startswith("__"):
-            raise AttributeError(name)
-        raise AttributeError(f"module '{self._module.id}': it did not ask for '{name}' (asks={self._module.asks})")
-
-    def key(self) -> str:
-        return json.dumps(self._got, sort_keys=True, separators=(",", ":"))
-
-    def at(self, level, split) -> "Values":
-        v = Values(self._module, self._got)
-        v.level, v.split, v.near = level, split, level == "near"
-        return v
-
-
-def _plain(x):
-    return round(float(x), 4) if isinstance(x, (float, np.floating)) else tuple(_plain(i) for i in x) if isinstance(x, (list, tuple)) else x
-
-
-def values(m: Module, own: dict, facts: dict) -> Values:
-    return Values(m, {**{n: _plain(facts[n]) for n in m.asks if n in facts}, **{f.id: _plain(own.get(f.id, first(f))) for f in m.fields}, **({"side": facts["side"]} if "side" in facts else {})})
-
-
-def first(f):
-    """What a choice is when nothing was said: the first of a list; automatic."""
-    return f.options[0].id if f.sort == "one" else None
-
-
-# --------------------------------------------------------------------------------------------- the modules there are
-_ALL: dict = {}                         # role -> {id: module}
-_PATHS: dict = {}
-
-
-def add(m: Module, folder: str = "") -> Module:
-    """Take a module in; a used id is refused. (Tests add their own.)"""
-    got = _ALL.setdefault(m.role, {})
-    if m.id in got:
-        raise ValueError(f"{m.role} '{m.id}' is there already")
-    bad = [a for a in m.asks if a not in FACTS]
-    if bad:
-        raise ValueError(f"{m.role} '{m.id}' asks for '{bad[0]}': there is no such fact")
-    if {f.id for f in m.fields} & (set(m.asks) | {"side", "near", "split", "level"}):
-        raise ValueError(f"{m.role} '{m.id}': a choice of its own has the name of a fact")
-    got[m.id] = m
-    _clear()
-    return m
-
-
-def drop(role: str, i: str) -> None:
-    _ALL.get(role, {}).pop(i, None)
-    _clear()
-
-
-def _clear():
-    for f in (_options, _things, _fixed, _of_body, _of_crane):
-        f.cache_clear()
-    from . import truck_space
-    truck_space.forget()
-
-
-def files() -> list:
-    """(folder, file) of every module file, in name order."""
-    out = []
-    for folder in FOLDERS:
-        path = os.path.join(HERE, folder)
-        for f in sorted(os.listdir(path)) if os.path.isdir(path) else ():
-            if f.endswith(".py") and not f.startswith("_"):
-                with open(os.path.join(path, f), encoding="utf-8") as h:
-                    if _LINE.search(h.read()):
-                        out.append((folder, f[:-3]))
-    return out
-
-
-def load() -> None:
-    """Find the modules (once, when the package is read)."""
-    for folder, name in files():
-        mod = importlib.import_module(f"{__package__}.{folder}.{name}")
-        for m in getattr(mod, "MODULES", None) or (mod.MODULE,):
-            if folder == "cabs_first" and m.id in _ALL.get("cab", {}):
-                continue                                                # made again by now
-            add(m, folder)
-
-
-def module(role: str, i: str) -> Optional[Module]:
-    return _ALL.get(role, {}).get(i)
-
-
-def modules(role: str) -> list:
-    """All of a role, the most common first."""
-    return sorted(_ALL.get(role, {}).values(), key=lambda m: (-m.weight, m.id))
+SHELF = Shelf(("chassis", "extras", "bodies", "cranes", "cabs", "cabs_first"), FACTS, once=("cabs_first",))    # a cab in ``cabs`` replaces the first one
+module, modules, add, drop = SHELF.get, SHELF.list, SHELF.add, SHELF.drop
 
 
 def cab_of(sp: dict) -> Cab:
@@ -278,11 +152,10 @@ def cab_of(sp: dict) -> Cab:
 
 def designs() -> list:
     """The cabs as designs of the kind "truck"."""
-    from . import truck_space as TS
     out = []
-    for c in sorted(_ALL.get("cab", {}).values(), key=lambda c: c.id):
-        out.append(Design("truck_" + c.id, c.label, "truck", TS.size, make, version=c.version, weight=c.often, offered=c.offered, colour=c.colour, about=c.about,
-                          zones=lambda sp: "fifth" not in body_of(sp).gives, waist=lambda sp, c=c: TS.waist(sp, c), couplings=TS.couplings, fields=(), frame=FRAME))
+    for c in sorted(modules("cab"), key=lambda c: c.id):
+        out.append(Design("truck_" + c.id, c.label, "truck", lambda sp: FRAME.layout(sp).size(), make, version=c.version, weight=c.often, offered=c.offered, colour=c.colour, about=c.about,
+                          zones=lambda sp: "fifth" not in body_of(sp).gives, waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: FRAME.layout(sp).coupling(), fields=(), frame=FRAME))
     return out
 
 
@@ -294,7 +167,7 @@ RIMS = (("steel", "Steel, painted"), ("alloy", "Aluminium"), ("cover", "Smooth c
 
 
 @lru_cache(None)
-def _options(role: str, prefix: str = "") -> tuple:
+def _options(role: str) -> tuple:
     return tuple(Option(m.id, m.label, m.weight) for m in modules(role))
 
 
@@ -339,12 +212,11 @@ def _fixed(cab_id: str) -> tuple:
 
 
 def body_of(sp: dict) -> Body:
-    m = module("body", sp.get("body") if isinstance(sp.get("body"), str) else "")
-    return m or modules("body")[0]
+    return module("body", sp.get("body")) or modules("body")[0]
 
 
 def crane_of(sp: dict) -> Optional[Crane]:
-    return module("crane", sp.get("crane") if isinstance(sp.get("crane"), str) else "")
+    return module("crane", sp.get("crane"))
 
 
 @lru_cache(None)
@@ -360,7 +232,7 @@ def _of_body(i: str) -> tuple:
 def _of_crane(i: str) -> tuple:
     m = module("crane", i)
     names = {"behind_cab": "Behind the cab", "middle": "In the middle", "rear": "At the rear"}
-    return (Field("crane_at", "Where", tuple(Option(p, names[p], 1) for p in m.places), True, "Crane"), *(replace(f, id="crane_" + f.id, group="Crane") for f in m.fields))
+    return (Field("crane_at", "Crane's place", tuple(Option(p, names[p], 1) for p in m.places), True, "Crane"), *(replace(f, id="crane_" + f.id, group="Crane") for f in m.fields))
 
 
 def fields(sp: dict) -> tuple:
@@ -369,166 +241,47 @@ def fields(sp: dict) -> tuple:
     return (*head, *frame, *on, *body, *_of_body(body_of(sp).id), *crane, *(_of_crane(c.id) if c else ()), *things, *wheels, *last)
 
 
-# --------------------------------------------------------------------------------------------- the shapes of a truck
-@dataclass
-class Piece:
-    """One shape and where it stands: ``turn`` = (1, 1), (-1, -1) = turned half round, (1, -1) = the other side. ``node`` = what its parts
-    called "body" move with (a wheel)."""
-    module: Module
-    v: Values
-    at: tuple
-    turn: tuple = (1, 1)
-    node: str = "body"
-    kind: str = ""
-    count: int = 1                      # only the far wheels: how many axles one block shows
-
-    @property
-    def key(self) -> str:
-        return f"{self.kind}/{self.module.id}.{self.module.version} {self.v.key()}"
-
-    @property
-    def matrix(self) -> np.ndarray:
-        M = np.diag([self.turn[0], self.turn[1], 1.0, 1.0])
-        M[:3, 3] = self.at
-        return M
-
-
-def model_of(p: Piece, level: str = "near", split: bool = False) -> kit.Model:
-    """The module's shape in its own coordinates, thinned to its budget."""
-    with kit.at_level(level):
-        m = p.module.make(p.v.at(level, split))
-        most = BUDGET[p.kind][level != "near"]
-        m.parts = kit.within(m.parts, most) if level == "near" else kit.within(kit.light_only(m.parts), most)
-    return m
-
-
-def swapped(name: str) -> str:
-    return name[:-2] + {".L": ".R", ".R": ".L"}[name[-2:]] if name[-2:] in (".L", ".R") else name
-
-
-def placed(m: kit.Model, p: Piece) -> kit.Model:
-    """The model where the piece stands on the truck."""
-    R, t = np.diag([*p.turn, 1.0]), np.array(p.at, float)
-
-    def pt(a, move=True):
-        return tuple((R @ np.asarray(a, float) + (t if move else 0)).tolist())
-    flip = p.turn[0] * p.turn[1] < 0
-    out = replace(m, parts=[], far=[])
-    for q in m.parts:
-        r = q.moved(R, t, node=p.node if q.node == "body" else q.node)
-        if flip and r.lamp:
-            a, _, b = r.lamp.rpartition(":")
-            r.lamp = f"{swapped(a)}:{b}"
-        out.parts.append(r)
-    out.far = [q.moved(R, t) for q in m.far]
-    out.lamps = [replace(q, name=swapped(q.name) if flip else q.name, at=pt(q.at), aim=pt(q.aim, False), function=_other(q.function) if flip else q.function) for q in m.lamps]
-    out.boxes = [(s, pt(a)) for s, a in m.boxes]
-    out.doors = {k: replace(d, pivot=pt(d.pivot)) for k, d in m.doors.items()}
-    out.logo = [(s * p.turn[1], x * p.turn[0] + p.at[0], z + p.at[2], w, h, y) for s, x, z, w, h, y in m.logo]
-    out.steer = (pt(m.steer[0]), pt(m.steer[1], False)) if m.steer else ()
-    out.axles = []
-    return out
-
-
-def _other(fn: str) -> str:
-    return {"left": "right", "right": "left"}.get(fn, fn)
-
-
-def pieces(sp: dict) -> list:
-    from . import truck_space as TS
-    return TS.layout(sp).pieces()
-
-
-def unique(lamps) -> list:
-    """The lamps of several pieces in one list: a second one of a name gets a number."""
-    seen, out = {}, []
-    for p in lamps:
-        n = seen[p.name] = seen.get(p.name, 0) + 1
-        stem, side = (p.name[:-2], p.name[-2:]) if p.name[-2:] in (".L", ".R") else (p.name, "")
-        out.append(p if n == 1 else replace(p, name=f"{stem}_n{n}{side}"))
-    return out
-
-
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
-    """The whole truck as one model: for tests and tools; the scene shows its pieces (``blender/vehicles.py``)."""
-    from . import truck_space as TS
-    lay = TS.layout(sp)
-    out = kit.Model([], None, axles=lay.axle_list())
-    for p in lay.pieces():
-        m = placed(model_of(p, level, split), p)
-        names = {q.name for q in out.lamps}
-        new = {q.name: r.name for q, r in zip(m.lamps, unique([*out.lamps, *m.lamps])[len(out.lamps):])} if names else {}
-        for q in m.parts:
-            a, _, b = q.lamp.rpartition(":")
-            if a in new:
-                q.lamp = f"{new[a]}:{b}"
-        out.lamps += [replace(q, name=new.get(q.name, q.name)) for q in m.lamps]
-        out.parts += m.parts
-        out.doors.update(m.doors)
-        out.logo += m.logo
-        out.boxes += m.boxes
-        out.far += m.far
-        if p.kind == "cab":
-            out.skin, out.steer = m.skin, m.steer
-    return out
+    """The whole truck as one model."""
+    lay = FRAME.layout(sp)
+    return joined(lay.pieces(), lay.axle_list(), level, split, BUDGET)
 
 
-# --------------------------------------------------------------------------------------------- what spec.py asks
-class Frame:
-    """The answers for a vehicle put together from modules."""
-    fields = staticmethod(fields)
+class TruckFrame(Frame):
+    shelf = SHELF
+    order = ("side", "front", "roof", "rear", "behind", "right", "left", "load", "overhang", "wheelbase", "height", "springs", "tyre", "twins", "body_length", "crane_at",
+             "axles", "crane", "bonnet", "cab", "body", "permit")
+    size_fields = ("body_length", "body_height", "wheelbase", "overhang", "body_width", "roof", "crane", "cab", "body", "rear", "crane_at", "behind", "axles", "front")
+    lead = ("body", "crane", "cab", "axles")
+    prefixes = ("body", "crane")
 
-    def value(self, sp, name):
-        from . import truck_space as TS
-        return TS.layout(sp).value(name)
+    def fields(self, sp) -> tuple:
+        return fields(sp)
 
-    def why_not(self, sp, name, option) -> str:
-        from . import truck_space as TS
-        return TS.why_not(sp, name, option)
+    def work_out(self, sp):
+        from .truck_space import Layout
+        return Layout(sp)
 
-    def problems(self, sp) -> list:
-        from . import truck_space as TS
-        return [c.text for c in TS.layout(sp).clashes]
-
-    def change(self, sp, choices) -> tuple:
-        from . import truck_space as TS
-        return TS.change(sp, choices)
-
-    def read(self, sp) -> dict:
-        """Every choice has a value: what a text does not say is as on a new truck."""
-        out = dict(sp)
-        for f in fields(out):
-            if out.get(f.id) is None:
-                out[f.id] = first(f)
-        return out
-
-    def random(self, sp, seed, held) -> dict:
-        from . import truck_space as TS
-        return TS.random(sp, seed, held)
+    def unlike(self, sp, name, a, b) -> float:
+        x, y = module(name, a), module(name, b)
+        if x is None or y is None:
+            return 9.0 if name == "crane" else 0.0                    # no crane at all comes last
+        if name == "axles":                                           # more axles before fewer
+            return abs(y.count - x.count) * 2 + (y.count < x.count) + (x.front_driven != y.front_driven) + 1 / (1 + y.weight)
+        return len(set(x.gives) ^ set(y.gives)) if name == "body" else 0.0
 
     def title(self, sp) -> str:
-        c = cab_of(sp)
         more = [next((o.label for o in f.options if o.id == sp.get(f.id)), "") for f in fields(sp) if f.sort == "one" and f.id in ("cab", "axles", "body", "crane") and sp.get(f.id) != "none"]
-        return ", ".join([c.label] + [m if m[:1].isdigit() else m[:1].lower() + m[1:] for m in more if m])
-
-    def version(self, sp):
-        """1, or which modules are newer than their first shape: "box.2 long_round.3"."""
-        from . import truck_space as TS
-        try:
-            got = sorted({f"{p.module.id}.{p.module.version}" for p in TS.layout(sp).pieces() if p.module.version > 1})
-        except Exception:       # noqa: BLE001 – choices that do not go together: said elsewhere
-            return 1
-        return " ".join(got) or 1
+        return ", ".join([cab_of(sp).label] + [m if m[:1].isdigit() else m[:1].lower() + m[1:] for m in more if m])
 
 
-FRAME = Frame()
+FRAME = TruckFrame()
 
 
-def piece_file(p: Piece, split: bool, code: int) -> str:
-    h = hashlib.sha256(f"{code}|{int(split)}|{p.key}".encode()).hexdigest()[:16]
-    return f"truck_{p.kind}_{p.module.id}_{h}.npz"
+def _clear():
+    for f in (_options, _things, _fixed, _of_body, _of_crane):
+        f.cache_clear()
+    FRAME.forget()
 
 
-
-
-__all__ = ["Axles", "Body", "Cab", "Crane", "Field", "Mount", "Number", "Option", "Seam", "Several", "Shape", "Thing", "entry"]
+SHELF.changed.append(_clear)

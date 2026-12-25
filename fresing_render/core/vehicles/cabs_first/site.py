@@ -8,10 +8,9 @@ from __future__ import annotations
 import numpy as np
 
 from ..kit import rbox, rect, rounded, tube
-from ..spec import Design, Size
+from ..truck_frame import Cab, Mount, Seam
 from ..truck_kit import CabShape, Truck, front_line, less, pressed, sym
 
-RX, BOGIE, END = -3.40, 1.37, -5.66
 CAB = CabShape(
     back=-.58,
     front=[(.44, 1.40), (.52, 1.505), (.60, 1.515), (1.02, 1.515), (1.08, 1.49), (1.14, 1.40), (1.95, 1.385), (2.3, 1.36), (2.75, 1.27), (2.95, 1.20), (3.1, 1.08)],
@@ -22,9 +21,9 @@ CAB = CabShape(
     rows=[.46, .54, .70, 1.0, 1.09, 1.17, 1.5, 2.02], rc=.09, rt=.10, ry=.07, rb=.05, crown=.045, power=4.0, mids=(-.2, .35))
 
 
-def make(sp, level="near", split=False):
+def make(v):
     height, scores = pressed([(-.46, 2.10, -.06, 2.66, .03), (-.50, 1.50, 1.02, 1.80, .03)], .010, .02)
-    t = Truck(sp, level, split, CAB, az=.520, tyre_r=.538, tyre_w=.315, height=height, scores=scores, open_doors=("door_fl",) if sp["doors"] == "driver" else ())
+    t = Truck({}, "near" if v.near else "light", v.split, CAB, az=.520, tyre_r=.538, tyre_w=.315, height=height, scores=scores, open_doors=("door_fl",) if v.doors == "driver" else ())
     arch = np.array([(.64, 0), (.64, .86), (.40, 1.17), (-.36, 1.17), (-.46, 1.14), (-.90, 1.14)])
     t.arch(.64, 1.14, -.58, trim=.085, points=arch, lift=.016, mat="grey")
     screen = sym(rounded([(0, 2.02), (1.11, 2.05), (1.09, 2.76), (0, 2.79)], [0, .05, .06, 0], 5))
@@ -71,35 +70,18 @@ def make(sp, level="near", split=False):
     t.mirrors((1.22, 1.42, 2.42), [(.42, .20, .13, .03), (.20, .20, .13, -.32)], "black", arms=((.27, -.18), (-.44, -.18)), r=.018, root=-.15)
     t.marker(-.50, 1.24)
     t.roof_marker(1.0, 1.0)
-    if sp["extra"] == "beacons":
-        t.beacons(.55, .92)
     t.inside(1.48, 1.95, 1.02, seats=(.26, .62), wheel=.72, low=1.92)
-    # ---- the chassis: 6 x 4, stout, flat covers over the wheels
-    t.front_axle("site", 1.035)
-    t.frame(END, 1.064, members=(-1.0, -1.9, -2.6, -4.08), deep=.30)
-    t.axle(RX, wheel="site", bags=False, guard="flat", prop=-.6)
-    t.axle(RX - BOGIE, wheel="site", bags=False, guard="flat", prop=RX - .2)
-    t.tank(-1, -1.88, .98, "alu", .74)
-    t.box("BATTERY BOX", "chassis", 1, -1.62, .52, .78, h=.44)
-    t.box("TOOL BOX", "chassis", 1, -2.20, .50, .78, h=.44, ribs=0)
-    t.exhaust_stack(-.80, -.86, 1.10, 3.16)
-    t.out += [rbox("AIR INTAKE", "black", (.20, .30, 1.55), (-.74, .88, 1.95), .04, 2), rbox("AIR INTAKE HOOD", "black", (.26, .40, .32), (-.75, .88, 2.86), .05, 2),
-              rbox("CAB FRAME", "chassis", (.08, 1.7, .10), (-.76, 0, 1.18), .01, 1)]
-    if t.near:
-        t.out += [rbox("INTAKE RIB", "chassis", (.27, .36, .012), (-.755, .88, 2.76 + .045 * k), .003, 1) for k in range(5)]
-    t.catwalk(-1.50, .80)
-    t.hoses(-.84, 1.72, -1.40)
-    t.fifth(RX - BOGIE / 2 + .25)
-    t.air_tanks(-2.7, -2.0)
-    t.flap(END + .16)
-    t.tail(.80, "grid")
-    return t.done(boxes=[((5.0, .95, .32), (-3.1, 0, .90)), ((1.1, 2.36, .60), (-1.90, 0, .76)), ((2.4, 2.4, .10), (RX - BOGIE / 2, 0, 1.12))],
-                  logo=[(s, .48, 1.65, .72, .22, None) for s in (1, -1)])
+    t.out.append(rbox("CAB FRAME", "chassis", (.08, 1.7, .10), (-.76, 0, 1.18), .01, 1))
+    return t.done(logo=[(s, .48, 1.65, .72, .22, None) for s in (1, -1)])
 
 
-def size(sp):
-    return Size(END - .13, 1.55, 2.52, 3.16 + (.05 if sp["extra"] == "beacons" else 0))
-
-
-DESIGN = Design("truck_site", "Building site, 6 x 4", "truck", size, make, colour="RAL 1021", only={"body": ("tractor",), "cab": ("day",), "extra": ("beacons", "none")},
-                waist=lambda sp: 1.45, couplings=lambda sp: {"fifth_wheel": (RX - BOGIE / 2 + .25, 0.0, 1.239)})
+FORE, LEFT = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
+SEAM = Seam(back=-.58, roof=3.08, front=1.55, width=2.52, frame=1.064, side=-.93,
+            mounts=dict(roof_front=Mount((.90, 0.0, 3.02), half=.85, deep=.12),
+                        roof_rear=Mount((.20, 0.0, 3.05), half=1.0, deep=.40),
+                        bumper=Mount((1.53, 0.0, .80), FORE, 1.05, .32),
+                        grille=Mount((1.41, 0.0, 1.50), FORE, 1.05, .23),
+                        door=Mount((-.42, 1.24, 1.95), LEFT, .18, .7)))
+MODULE = Cab("site", "Building site", make, asks=("doors",), seam=lambda v: SEAM, sizes=("day",), tyre=(.49, .56),
+             usual={"axles": "6x4", "body": "tipper", "tyre": "315/80R22.5", "tread": "site", "rim": "site", "springs": "steel", "left": ("battery", "toolbox"), "right": ("tank",), "behind": ("stack", "intake"), "roof": ("beacons",)},
+             tonnes=.10, colour="RAL 1021", often=3, waist=lambda v: 1.45, close=False)

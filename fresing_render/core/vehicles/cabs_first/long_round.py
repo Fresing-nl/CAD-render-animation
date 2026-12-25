@@ -7,11 +7,9 @@ from __future__ import annotations
 import numpy as np
 
 from ..kit import rounded, rect
-from ..spec import Design, Size
+from ..truck_frame import Cab, Mount, Seam
 from ..truck_kit import CabShape, Truck, less, pressed, sym, wheel_round
 
-RX, END = -3.80, -4.72
-TOP = 3.74
 CAB = CabShape(
     back=-.86,
     front=[(.28, 1.40), (.45, 1.50), (.75, 1.545), (1.1, 1.55), (1.5, 1.535), (1.85, 1.50), (2.1, 1.455), (2.6, 1.32), (3.0, 1.19), (3.3, 1.03), (3.6, .75)],
@@ -22,9 +20,9 @@ CAB = CabShape(
     lean=[(2.3, 0), (3.6, .10)], rows=[.30, .37, .60, .95, 1.45, 2.0], rc=.24, rt=.18, ry=.12, crown=.045, power=2.5, mids=(-.3, .25))
 
 
-def make(sp, level="near", split=False):
+def make(v):
     height, scores = pressed([(-.76, 1.98, -.14, 3.28, .10)], .010, .04)
-    t = Truck(sp, level, split, CAB, height=height, scores=scores, open_doors=("door_fl",) if sp["doors"] == "driver" else ())
+    t = Truck({}, "near" if v.near else "light", v.split, CAB, height=height, scores=scores, open_doors=("door_fl",) if v.doors == "driver" else ())
     t.arch(.61, 1.08, -.86, trim=.055)
     # ---- windows: the screen low and wide, the side window's sill falling forward
     screen = sym(rounded([(0, 1.86), (.80, 1.90), (1.09, 1.99), (1.115, 2.40), (1.03, 2.93), (.85, 3.03), (0, 3.07)], [0, .2, .10, .2, .10, .15, 0], 6))
@@ -62,7 +60,6 @@ def make(sp, level="near", split=False):
     t.badge(1.62, .17)
     t.plate(.455)
     t.visor(3.13, .98, reach=.13, drop=.15, sag=.05)
-    t.fairing(-.845, -1.30, 1.06, 3.40, y=1.225)
     t.wipers(1.885, (.62, -.10), .66, .055)
     # ---- outside
     t.handle(.10, 1.90, "gloss")
@@ -70,29 +67,20 @@ def make(sp, level="near", split=False):
     t.marker(-.62, 1.13)
     for y in (.94,):
         t.roof_marker(.52, y)
-    if sp["extra"] == "beacons":
-        t.beacons(-.1, .82)
     t.inside(1.42, 1.86, 1.02, bunk=True, curtain=True, seats=(.28, .62), wheel=.74, low=1.86, split_z=2.0)
-    # ---- the chassis, closed at the sides
-    t.front_axle("alloy")
+    # ---- the wheel's inner cover
+    t.track = 1.04
     t.liner(.655, .84, 1.20)
-    t.frame(END, 1.02, members=(-1.3, -2.4, -3.1))
-    t.axle(RX, wheel="alloy", prop=-.6)
-    for s in (1, -1):
-        t.tank(s, -1.96, 1.55, "alu", .62)
-    t.skirt(-.90, -3.02, .34, 1.02, cuts=(-1.95,), wheel=((RX, t.az, .66),))
-    t.catwalk(-1.75, 1.15)
-    t.hoses(-.90, 1.75, -1.55)
-    t.fifth(RX + .60)
-    t.air_tanks(-2.6, -1.7)
-    t.flap(END + .20)
-    t.tail(.70)
-    return t.done(boxes=[((3.9, .95, .30), (-2.77, 0, .88)), ((2.12, 2.42, .68), (-1.96, 0, .68)), ((1.0, 2.4, .10), (RX, 0, 1.06))], logo=[(s, .50, 1.55, .70, .26, None) for s in (1, -1)])
+    return t.done(logo=[(s, .50, 1.55, .70, .26, None) for s in (1, -1)])
 
 
-def size(sp):
-    return Size(END - .13, 1.56, 2.52, TOP + (.13 if sp["extra"] == "beacons" else 0))
-
-
-DESIGN = Design("truck_long_round", "Long distance, round nose", "truck", size, make, colour="RAL 5005", only={"body": ("tractor",), "cab": ("sleeper",)},
-                waist=lambda sp: 1.17, couplings=lambda sp: {"fifth_wheel": (RX + .60, 0.0, 1.195)})
+FORE, LEFT = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
+SEAM = Seam(back=-.86, roof=3.74, front=1.56, width=2.52, frame=1.02, side=-.95,
+            mounts=dict(roof_front=Mount((.55, 0.0, 3.63), half=.80, deep=.12),
+                        roof_rear=Mount((-.25, 0.0, 3.68), half=1.0, deep=.32),
+                        bumper=Mount((1.52, 0.0, .75), FORE, 1.05, .32),
+                        grille=Mount((1.54, 0.0, 1.36), FORE, 1.05, .23),
+                        door=Mount((-.62, 1.24, 2.2), LEFT, .2, .8)))
+MODULE = Cab("long_round", "Long distance, round nose", make, asks=("doors",), seam=lambda v: SEAM, sizes=("sleeper",), tyre=(.46, .54),
+             usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "alloy", "left": (["tank", {"style": "alu"}], "skirts"), "right": (["tank", {"style": "alu"}], "battery", "skirts"), "behind": ("deflectors",)},
+             tonnes=.35, colour="RAL 5005", often=5, waist=lambda v: 1.17, close=False)
