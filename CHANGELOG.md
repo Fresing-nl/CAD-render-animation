@@ -5,6 +5,36 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.672 – 25 Dec 2026 – Photo grounds keep the material as it is (0834h) · Waves break on your own beach (0842b) · Small stops at the start (0852f) · Small fixes: the second end and the cable's words (0866g)
+
+### Photo grounds keep the material as it is (task 0834h)
+
+- A photo ground made from a hand-made material now keeps its values, colours, curves, colour ramps, switched-off nodes and node groups (before, a typed roughness could turn the ground mirror-like).
+- What cannot be used on a ground is named in red under the swatch. A photo ground picked earlier stays as it was until you pick it again.
+
+### Waves break on your own beach (task 0842b)
+
+- **A sea that meets your own terrain now has surf.** Where the water gets shallow the waves stand up, lean forward and break;
+  white water rolls in, thins out and runs up the sand. It is one sea with the open water: no edge, no seam.
+- It follows the ocean type (North Sea, Atlantic swell …), its height, period and direction, and the shape of your ground:
+  bays, sand bars, piers.
+- **You keep working meanwhile.** The waves on the shore are worked out in the background after a change; until then you see the
+  old ones, and a line at the foot of the 3D view says so. A render waits for them.
+- Background: Open sea, Detail: Detailed. Nothing changes in a project without a coast.
+
+### Small stops at the start (task 0852f)
+
+- The time left while the Learning hub is made is now worked out from the projects made so far and counts down. It starts at about 12 minutes on a PC like the test machine, not 3.
+- The question "Switch to the workspace …?" in the search window is whole again: it was cut off at the window's edge. The same goes for the question before Show me opens another project.
+- A lesson says "Not yet:" once, not twice.
+- Where a lesson asks for a + button, the + stays a +, in the lesson's colour. Before, an arrow stood in its place.
+
+### Small fixes: the second end and the cable's words (task 0866g)
+
+- "Vessel goes on by itself" is grey, with "Weather & time" beside it, when Weather & time's vessel speed already moves the seabed.
+- No more warning "is 0.00 m too short": a cable is only called too short from 1 cm on.
+- The second end's lesson says how the end really lies down: flat, in the bend it had.
+
 ## 0.2.671 – 25 Dec 2026 – What a film needs is in the right workspace (0852d) · Title and end cards that read (0852i) · The clearance check sees the ship (0852l) · Add to the animation: a film from plain clicks (0856b) · Platforms on cylinders, kept still at sea (0857e) · Generate a workshop (0860b)
 
 ### What a film needs is in the right workspace (task 0852d)
