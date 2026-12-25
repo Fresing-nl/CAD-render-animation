@@ -32,7 +32,7 @@ Per kind two or three real ones of different size and age, each number opened (l
 
 # 0905a – The frame
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for p's part 1 · **Starts from:** `main`, with 0883a's frame merged in when it is not on `main` (`claude/gracious-mccarthy-qlbccp`)
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (p's part 1 is on `main`) · **Starts from:** `main`, with 0883a's frame merged in when it is not on `main` (`claude/gracious-mccarthy-qlbccp`)
 **Area:** new `core/vehicles/trains/`, `train_frame.py`, `train_space.py`; **`tasks/0905/TRAIN-API.md` early on `main`**
 
 The way of 0883a and `TRUCK-API.md`: one short text of choices, modules found by name, levels, facts, refusals in words. **A vehicle** = body + bogies or single axles + couplings + things (pantograph, tanks, lamps, load). **A train** = vehicles in an order, each turned either way; articulated ones share a bogie. What fits: coupling heights, gauge of the track, length of a platform, bend too tight, load over the axle load. Loads: containers, trailers (0884), vehicles (0895's slots), the user's own model on a flat or well wagon. Plain shapes of the right size for all families, so e can start.
