@@ -132,6 +132,11 @@ class State:
         raise ValueError(kind)
 
 
+# what may stand in a record as a path that was asked about: a name, never a folder of the machine
+NAME = re.compile(r"(?!.*\b(home|tmp|Users|runner)/)[\w.@+ -]{1,60}(/[\w.@+ -]{1,60}){0,8}\Z")
+ELSEWHERE = re.compile(r"[?\n\"'<>|]|(^|[/:])(home|tmp|Users|private|var)/")
+
+
 def clean(rec, ref):
     """A test's record as it counts: paths normal and known in ``ref`` (the state it ran on) only.
     -> {"mods": {file: set of pieces that ran}, "whole", "dirs", "trees", "asked": sets, "blind": why it always runs}"""
@@ -164,8 +169,8 @@ def clean(rec, ref):
     for f in map(norm, rec["S"]):
         if f in ref.files and not f.endswith(".py"):  # it is there and somebody asked: Blender may read it without Python
             whole.add(f)
-        else:
-            asked.add(f)
+        elif f.split("/")[0] in ref.dirs and not ELSEWHERE.search(f) or NAME.match(f):
+            asked.add(f)                              # not a line of code or an address that somebody asked about
     asked |= {f[:-3] + "/__init__.py" for f in mods if not f.endswith("__init__.py")}
     blind = "it asks git" if rec["G"] else "its record is cut off" if "cut off" in rec["B"] else "it starts a program that is not recorded" if rec["B"] else ""
     return {"asked": asked, "mods": mods, "whole": whole, "dirs": dirs, "trees": trees, "blind": blind}
@@ -302,7 +307,7 @@ class Graph:
         return self._t[k]
 
 
-GUARD = re.compile(r"\b(__version__|manifest_version|FUNCTIONS|ALLOWED|ALLOWED_PREFIXES|LESSONS|SETS|STOPS|read_repo|get_rna_type|bl_rna|dir\(bpy\.(types|ops))\b")
+GUARD = re.compile(r"\b(_all_classes|__subclasses__|registry\.classes|registry\.declaring|__version__|manifest_version|FUNCTIONS|ALLOWED|ALLOWED_PREFIXES|LESSONS|SETS|STOPS|read_repo|get_rna_type|bl_rna|dir\(bpy\.(types|ops))\b")
 
 
 GUARD_MOST = 300.0                                     # seconds: at level ``own`` a longer one is judged like any other test

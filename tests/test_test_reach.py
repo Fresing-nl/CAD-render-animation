@@ -33,6 +33,10 @@ APP = {
     "fresing_render/blender/drive.py": "import os\n\n\ndef _load_kinds():\n    d = os.path.join(os.path.dirname(__file__), '..', 'core')\n"
                                        "    return [open(os.path.join(d, n)).read() for n in os.listdir(d) if n.startswith('drive_')]\n",
     "fresing_render/core/drive_car.py": "WHEELS = 4\n",
+    "fresing_render/core/rows.py": "import dataclasses\n\n\n@dataclasses.dataclass\nclass Row:\n    joint: str\n    stage: str\n\n\n"
+                                   "class Car:\n    follows = 'exact'\n\n    def way(self):\n        return self.follows\n\n\n"
+                                   "class Truck(Car):\n    axles = 3\n\n    def load(self):\n        return self.axles\n",
+    "fresing_render/core/text.py": "def used():\n    return 1\n\n\ndef beside():\n    return 2\n",
     "fresing_render/data/sizes.txt": "1\n2\n",
     "fresing_render/data/models/a.step": "a\n",
     "fresing_render/data/loose/l.txt": "loose\n",
@@ -51,9 +55,16 @@ APP = {
                             "    subprocess.run([sys.executable, '-c', 'pass', os.path.abspath(__file__)], env={'PATH': os.environ['PATH']})\n",
     "tests/test_kinds.py": "import os\nimport sys\nsys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\n"
                            "from fresing_render.blender import drive\n\n\ndef test_kinds():\n    assert drive._load_kinds()\n",
+    "tests/test_rows.py": "import os\nimport sys\nsys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\n"
+                          "from fresing_render.core.rows import Row, Truck\n\n\ndef test_rows():\n    assert Row('a', 'b').joint == 'a'\n"
+                          "    t = Truck()\n    assert (t.way(), t.load()) == ('exact', 3)\n",
+    "tests/test_source.py": "import inspect\nimport os\nimport sys\nsys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\n"
+                            "from fresing_render.core import text\n\n\ndef test_source():\n    assert text.used() and 'children' not in inspect.getsource(text)\n",
+    "tests/test_idle.py": "import pytest\n\n\ndef test_idle():\n    pytest.skip('not on this machine')\n",
     "tests/test_red.py": "def test_red():\n    assert 0\n",
 }
-TESTS = ["tests/" + n for n in ("test_volume.py", "test_files.py", "test_program.py", "test_shell.py", "test_git.py", "test_hidden.py", "test_red.py", "test_kinds.py")]
+TESTS = ["tests/" + n for n in ("test_volume.py", "test_files.py", "test_program.py", "test_shell.py", "test_git.py", "test_hidden.py", "test_red.py", "test_kinds.py",
+                             "test_rows.py", "test_source.py", "test_idle.py")]
 
 
 def _write(root, files):
@@ -103,14 +114,15 @@ def runs(app, changes=None, gone=()):
     return {t[len("T:tests/test_"):-3] for t, d in plan.items() if not d["own"]}
 
 
-NEVER = {"git", "hidden", "red"}                       # asks git, starts a program without the recorder, was red
+NEVER = {"git", "hidden", "red", "idle"}               # asks git, starts a program without the recorder, was red, tested nothing
+EVERY = {"volume", "files", "program", "shell", "kinds", "rows", "source"}
 
 
 def test_nothing_changed_keeps_what_can_be_kept(app):
     assert runs(app) == NEVER
 
 
-UNITS, BOX = "fresing_render/core/units.py", "fresing_render/core/box.py"
+UNITS, BOX, ROWS = "fresing_render/core/units.py", "fresing_render/core/box.py", "fresing_render/core/rows.py"
 
 
 @pytest.mark.parametrize("change, more", [
@@ -128,8 +140,16 @@ UNITS, BOX = "fresing_render/core/units.py", "fresing_render/core/box.py"
     ({"fresing_render/core/drive_boat.py": "x = 1\n"}, {"kinds"}),                       # the start looks for files called that
     ({"tests/helper.py": "WANT = 8\n"}, {"volume"}),
     ({"tests/test_volume.py": ("Box(200)", "Box(100)")}, {"volume"}),
-    ({"tests/conftest.py": "import sys\n"}, {"volume", "files", "program", "shell", "kinds"}),   # counts for every test
-    ({"tools/requirements-dev.txt": "numpy==1\n"}, {"volume", "files", "program", "shell", "kinds"}),
+    # what the independent tester found (each was kept as green before):
+    ({ROWS: ("    joint: str\n    stage: str", "    stage: str\n    joint: str")}, {"rows"}),                 # the order of the fields
+    ({ROWS: ("    axles = 3", "    axles = 3\n    follows = 'loose'")}, {"rows"}),                          # hides the base's value
+    ({BOX: ("def extra()", "def int(x):\n    return 0\n\n\ndef extra()")}, {"files"}),                    # hides Python's own
+    ({UNITS: ("def feet", "globals().update(CM=1)\n\n\ndef feet")}, {"volume", "program", "files"}),      # a first line of its own in the file
+    ({UNITS: ("def feet", "metres = str\n\n\ndef feet")}, {"volume"}),                                    # a second thing of that name
+    ({"fresing_render/core/text.py": ("return 2", "return children")}, {"source"}),                        # the test reads the file's text
+    ({"tests/statistics.py": "x = 1\n"}, EVERY),                                                          # hides a module of Python
+    ({"tests/conftest.py": "import sys\n"}, EVERY),   # counts for every test
+    ({"tools/requirements-dev.txt": "numpy==1\n"}, EVERY),
 ])
 def test_a_change_to_something_it_uses_makes_it_run(app, change, more):
     assert runs(app, change) == NEVER | more
@@ -186,6 +206,15 @@ def test_another_list_of_what_blender_calls_keeps_nothing(app):
     assert tr.decide(now, [had], want, ["load_post a"])["T:tests/test_volume.py"]["own"]
     for r, handlers in ((had, ["load_post b"]), (had, []), (rec, ["load_post a"])):    # differs, or one is not known
         assert not tr.decide(now, [r], want, handlers)["T:tests/test_volume.py"]["own"]
+
+
+def test_only_a_path_can_stand_in_a_record():
+    ref = pick.State({"fresing_render/data/a.txt": "1"}, lambda p: None)
+    no = {"file:/tmp/fr_x/page.html", "import sys?print(1)", "const M = require('/home/somebody/x.js')", "txt:/home/somebody/x.txt",
+          "Users/somebody/x.txt", "fresing_render/?x"}
+    yes = {"fresing_render/data/b (é).txt", "tools/new.py", "pyproject.toml"}
+    r = {**tr._empty(), "S": no | yes}
+    assert pick.clean(r, ref)["asked"] == yes
 
 
 def test_a_test_that_reads_the_apps_lists_always_runs():

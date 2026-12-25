@@ -238,7 +238,9 @@ def one(file: str, opts, rec_dir: str = "", root: str = ROOT) -> dict:
             suites = [s]
         red = [f"{c.get('classname', '')}::{c.get('name', '')}" for s in suites for c in s.iter("testcase")
                if c.find("failure") is not None or c.find("error") is not None]
-        return {"file": file, "code": code, "secs": secs, "cpu": ru.ru_utime + ru.ru_stime, "text": text, "suites": suites,
+        cases = [c for s in suites for c in s.iter("testcase")]
+        idle = bool(cases) and all(c.find("skipped") is not None for c in cases)
+        return {"file": file, "idle": idle, "code": code, "secs": secs, "cpu": ru.ru_utime + ru.ru_stime, "text": text, "suites": suites,
                 "red": red}
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -300,7 +302,8 @@ def _unit(file: str, g: dict, folder: str) -> dict:
         r = _empty()
         for x in (_safely(pack, folder) or {}).values():
             merge(r, x)
-        if not any(os.path.normpath(f) == file for f in r["F"]):      # it does not even name the test itself
+        # it does not even name the test itself, or every test in it was skipped here: nothing was tested, nothing to keep
+        if g.get("idle") or not any(os.path.normpath(f) == file for f in r["F"]):
             r = None
         shutil.rmtree(folder, ignore_errors=True)
     shard = json.loads(os.environ.get("FR_SHARDS") or "{}").get(file)
