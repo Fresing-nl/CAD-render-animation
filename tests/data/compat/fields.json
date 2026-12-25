@@ -16321,7 +16321,7 @@
    "files": [
     "blender/boats.py"
    ],
-   "kind": "guess:derived"
+   "kind": "choice"
   },
   "fr_boat_part": {
    "files": [
@@ -16333,13 +16333,13 @@
    "files": [
     "blender/boats.py"
    ],
-   "kind": "guess:derived"
+   "kind": "derived"
   },
   "fr_boat_shape": {
    "files": [
     "blender/boat_pieces.py"
    ],
-   "kind": "guess:derived"
+   "kind": "derived"
   },
   "fr_bodies": {
    "files": [
