@@ -62,6 +62,9 @@ Inherit from `D.Model`, or give a class of your own the same names.
   the speed over the ground (0597's pilot brakes through the water and stops 150 m short in 2 m/s against her). The core lets her
   go on from where she stopped as long as that brings her nearer, and says in a note how much is missing. Optional `turn(state, heading, rate, place)` for a turn on the spot
   (`place` None = lies still and drifts); without it the core's own is used.
+- Piloted, since 0843a: optional `preview(state)` = metres ahead at which she wants to know how the path bends; it comes as
+  `target.bend` (1/m, + = to port; 0 without `preview`). A thing that cannot hold its place (`limits.can_hold` False) and lies in a
+  current or wind ends its piece where it arrives, still over the ground; what comes after it drifts.
 - `drive_models.register("car", make, "Car", ("Small car", …))` at the bottom of your module; `make(preset)` gives the model.
 
 True body speeds, please: a crane driving at a crab angle has both `u` and `v` (the prototype wrote it all into `u`).
@@ -138,7 +141,7 @@ elsewhere, or too close to the old end to steer back, or too fast to stop where 
 
 ```python
 model = drive_models.make("truck", "Truck, three axles")      # kinds: car, truck, forklift, crane, tracked
-model = drive_car.from_rig(rig_spec, like=model)              # a vehicle 0847 put on its wheels: its own axles, wheel names as its joints
+model = drive_car.from_rig(rig_spec, like=model)              # a vehicle 0847 put on its wheels: its own axles and fifth wheel, wheel names as its joints
 drive_car.facts(model)                                        # [("Turning circle", "19.1 m across, kerb to kerb"), …] for the panel
 
 track = drive_plan.plan(drive, model, fps)
@@ -157,7 +160,8 @@ f.step(state.x, state.y, state.heading); f.places; f.jammed; f.lost
 kept = f.state(); f.restore(kept)                             # "go back 5 s": keep one with each of the recorder's
 ```
 
-- **A vehicle is a list of axles**: `Axle(x, track, steer, driven, r, twin)`, `steer` = the furthest its inner wheel turns (0: it does not steer).
+- **A vehicle is a list of axles**: `Axle(x, track, steer, driven, r, twin, only, y)` (`only` "L" / "R" and its `y`: an axle with one
+  wheel missing), `steer` = the furthest its inner wheel turns (0: it does not steer).
   x = 0 is the front axle, x ahead, y left. It turns about the middle of the axles that do not steer; when all steer, about the
   line where the first and the last reach their end together (`from_rig`: the middle of all axles, as 0847's joints).
 - **`track` is the track of `model.reference`**, the middle of that line (a car: its rear axle), not of the vehicle's origin. A top object

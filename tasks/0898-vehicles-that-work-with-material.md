@@ -1,0 +1,73 @@
+# 0898 – Vehicles that really dig, take, carry, empty and spray (0898a – e)
+
+**Started by:** owner, 25 Dec 2026 · **Order:** **a, c** now, side by side · **b** on a's note, 0861b on `main` · **d** after b, c and the vehicles · **e** last
+**Not:** ground that is cut by tools (0861) · water that flows round things (0862) · single grains (0861d)
+
+## What the owner said
+
+> "The vehicles that dig or transport material like dirt, sand or water should be able to actually dig, receive and empty that material. Like a fire truck spraying water."
+
+(Spelling put right by the lead.)
+
+**Looks right, is no calculation** of weight, forces or flow; said once in the guide. Every part: new saved fields in `fields.json`, `props.py` only by additions, the same film from the same input, also when one jumps into the middle.
+
+| Part | What | Model · effort | Starts when | His OK |
+| --- | --- | --- | --- | --- |
+| **a** | Material in a bed, bucket or drum, as numbers. No Blender | Opus · High | **now** | sheet |
+| **b** | In the app: fill, carry, empty; also in the user's own machine | Opus · High | a's note, 0861b on `main` | **clip** |
+| **c** | Jets and sprays of water | Opus · High | **now** | **clip** |
+| **d** | The vehicles at work: ready moves | Opus · Medium | b, c, 0884j and the vehicles | clip |
+| **e** | The app's other machines: dredger, belt, suction | – | later, after d | – |
+
+---
+
+# 0898a – Material in a bed, bucket or drum, as numbers
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Starts from:** `main`
+**Area:** new `core/carried.py`, tests, **`tasks/0898/MATERIAL-API.md` early on `main`** (`[skip ci]`: 0893c, 0894, 0891f, h write their insides by it). Reads `core/soil.py` and `tasks/0861/SOIL-API.md`, changes nothing there (0861b, c are in work); what it needs from it is written in the report
+
+1. **A container is a shape:** the inside of a tipper, skip, bucket, hopper, drum or tank, from the app's own bodies as numbers or found from any closed or open mesh (the user's own). How much goes in, level and heaped.
+2. **What lies in it:** the five soils of 0861 and rubble, gravel, grain, wood chips, snow, rubbish, asphalt, **fresh concrete** (runs), **water** (level). Each its slope, how much looser it gets, how it breaks off. A surface as a grid of heights that is laid by itself: heaped where it was poured, sliding to its slope, never through the walls.
+3. **In:** poured at a point at so many m³ a second (a bucket load, a belt, a hose), or put in full, half, a quarter.
+4. **Carried:** it shakes down a little, leans in a bend, water swings and stays level; spills over the edge when it stands too high.
+5. **Out:** the body tips, a flap opens, the drum turns back, the bottom opens: it starts to slide at its angle, runs as a stream (width, thickness, speed, way through the air) and lands: as a heap on the live ground of 0861 when it is on, else as a heap of its own on any floor, or in the next container. Leftovers stick by kind.
+6. **A bucket takes from the ground** what its way cuts and the ground is missing exactly that: excavator, wheel loader, clamshell. This takes the bucket over from **0861e**, at the live level.
+7. **The amount stays the same to 0.5 %** over bucket, truck, stream and heap. At most 5 ms a picture for a truck being filled, on the web machine.
+
+**Independent tester (yes, a solver):** upside down, shaken, a container without a floor, a stream that misses, ten trucks, a jump into the middle; the amount every time.
+**Done when:** the tests · a sheet of pictures from the numbers for the owner (a truck filled by five buckets, driven, tipped) · the note.
+
+# 0898b – In the app: fill, carry, empty
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note and 0861b on `main` · **Area:** new `blender/carried.py`, `ops_carried.py`, `ui_carried.py`; `props.py` adds; small hooks in `handlers.py`; tour, PC check, guide
+
+1. **Click the bed or bucket → "Carries material":** kind and how full. The app's own vehicles know their inside; on the user's own model it is found from the part, and shown before it is taken.
+2. It lies there and moves with the part, live while a joint is dragged; it runs out by itself when the part tips or opens. In a film worked out in a timer with its progress, as 0861b.
+3. **Steps** Fill and Empty for the time line; a bucket set to "Digs" fills itself where the ground is live.
+4. The look by 0861c's materials, crumbs and dust; concrete wet and shining; water by 0862c's.
+5. Several containers in one film; saved are only the choices.
+
+**Independent tester (yes). Clip for his OK:** an excavator or loader digs, fills a dumper, which drives and tips; beside it a mixer that pours.
+
+# 0898c – Jets and sprays of water
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Starts from:** `main`; reads, does not merge: 0850a's drops (`claude/elegant-hypatia-8rd6o6`, `core/falls.py`, `blender/maker_falls_look.py`) and 0862c's spray (`claude/peaceful-keller-y7jjsh`)
+**Area:** new `core/jets.py`, `blender/jets.py`, `ops_jets.py`, `ui_jets.py`, tests, **`tasks/0898/JET-API.md` early on `main`** (`[skip ci]`: how a vehicle names a nozzle), tour, PC check, guide
+
+1. **A nozzle** is a place and a direction on any part: how much a minute, pressure, opening. **Kinds:** fire monitor (to 80 m) and hand hose · full jet, cone, mist and water curtain · spray bar of a water truck · high-pressure lance · sweeper's and dust-binding mist · cooling and washing · a broken pipe · foam from a fire engine.
+2. **It flies as water does:** whole near the nozzle, then ropes, then drops and mist; air holds it back, wind carries it off; the arc follows when the monitor swings, and older water flies on where it was sent. Reach checked against a published table of a fire monitor, with its link.
+3. **Where it lands** it splashes, runs off, makes the surface wet and dark (the app's own wet look from the weather), and can pool. It is stopped by parts and vehicles, not through them.
+4. **Three clicks:** pick the part, "Sprays water", choose the kind. Handle in the view for the direction. Steps on, off, swing on the time line; on and off with a run-up and a dribble.
+5. **It must look real by day against the light, and at night with blue lights.** Real photographs beside it; three rounds. At most 10 ms a picture in the view for one large jet, on the web machine; same film every time, no simulation to be stored.
+6. A vehicle's own nozzles come by themselves (0894d, e). Until then try it on 0883i's water truck gun from its branch, not merged.
+
+**Independent tester (yes):** jumps in the time line, a moving truck, a jet at the camera, ten jets, saved and opened. **Clip for his OK ("WAITING FOR YOU:"):** a monitor that swings over a container, a spray bar behind a truck, mist, one at night.
+
+# 0898d – The vehicles at work
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** later – after b, c, 0884j, and the vehicles each move needs; the lead sharpens it then
+Rows in 0884j's and 0891i's lists of ready moves: tip and drive on · side and three-way tipper · hook lift and skip loader with the load in it · **concrete:** mixer into the pump, pump over a wall · excavator and loader fill a row of dumpers · suction excavator, sewer truck · gritter spreads, plough pushes snow · water truck keeps the dust down · tank truck fills through its hose · refuse truck tips its bins · **fire engine:** arrives, shutters open, hoses out, monitor on.
+
+# 0898e – Other machines
+
+Later (lead): dredger, conveyor belts, crusher, silo; a trencher's soil into barges or trucks.

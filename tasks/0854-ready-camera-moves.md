@@ -280,3 +280,7 @@ A push of a merge of `main` that changed only `TASKS.md` started no run.
   parts fields test, on main); not looked into here.
 
 **Model:** Sonnet · Medium, which fitted. No subagents.
+
+**Sent back once (26 Dec).** `main` had gained the tour set "A film with six clicks", whose camera steps showed the old
+"Ready-made" menu row in the step dump. `main` merged in, the dump written again (`tools/steps_dump_0585g.py --write`)
+and queued with `--as-merged`: the menu row is replaced by the popover row on purpose.

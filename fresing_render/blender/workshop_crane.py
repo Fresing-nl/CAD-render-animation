@@ -34,6 +34,7 @@ Nothing here walks the scene: a crane's objects are found through its own collec
 
 from __future__ import annotations
 
+import collections
 import json
 
 import bpy
@@ -345,7 +346,7 @@ def _sync(scene, root, c: core.Crane, was: core.Crane | None = None) -> dict:
 def _sync_parts(scene, root, c: core.Crane, was: core.Crane | None = None) -> dict:
     """Make the crane's objects agree with ``c``: meshes written again, pieces that came made, pieces that went
     removed. Returns ``objects(root)``."""
-    from . import clash, logic
+    from . import clash, logic, maker_workshop
     col = root.users_collection[0]
     uid = root[build.PROP_UID]
     have = objects(root)
@@ -397,9 +398,7 @@ def _sync_parts(scene, root, c: core.Crane, was: core.Crane | None = None) -> di
         me = ob.data
         if clash.NO_CLASH in ob:
             clash.leave_out(ob, False)
-        bpy.data.objects.remove(ob, do_unlink=True)
-        if me is not None and me.users == 0:
-            bpy.data.meshes.remove(me)
+        maker_workshop.throw_away([ob] + ([me] if me is not None and me.users == 1 else []))
     logic.SORT_GEN[0] += 1                                       # the parts' groups changed: the group index is made again
     return have
 
@@ -669,11 +668,10 @@ def remove(scene, root) -> None:
         if clash.NO_CLASH in ob:
             clash.leave_out(ob, False)
     meshes = {ob.data for ob in obs if ob.type == "MESH" and ob.data is not None}
-    bpy.data.batch_remove(obs)
-    bpy.data.batch_remove([me for me in meshes if me.users == 0])
-    for col in cols:
-        if not col.objects and not col.children:
-            bpy.data.collections.remove(col)
+    from . import maker_workshop
+    held, mine = collections.Counter(ob.data for ob in obs if ob.data is not None), set(obs)
+    maker_workshop.throw_away(obs + [me for me in meshes if me.users <= held[me]]
+                              + [col for col in cols if not col.children and all(ob in mine for ob in col.objects)])
     _tidy_plates()
 
 

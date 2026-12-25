@@ -728,7 +728,7 @@ def _read(name: str, marked: tuple = ()) -> str:
         text = fh.read()
     if name != PAGE_FILE:
         return text
-    out = [m for m in (HALL_LINE, BENT_LINE, SEA_LINE, RIDE_LINE, TWO_LINE) if m not in marked]
+    out = [m for m in (HALL_LINE, BENT_LINE, SEA_LINE, RIDE_LINE, TWO_LINE, AROUND_LINE) if m not in marked]
     return "".join(line for line in text.splitlines(keepends=True) if not any(m in line for m in out))
 
 
@@ -857,6 +857,7 @@ HALL_LINE = "// [hall]"              # task 0736: a line of fr_page.js only a pa
 BENT_LINE = "// [bent]"              # ... only one with parts the page bends (core/web3d_doors.py) needs
 RIDE_LINE = "// [ride]"              # ... only one with a drawn thing between two that move apart (task 0866a) needs
 TWO_LINE = "// [two]"                # ... only one with a part that follows two joints at once (task 0857b) needs
+AROUND_LINE = "// [around]"          # ... only one with the quay, the ground, a hall round the machine (0852n) needs
 SEA_LINE = "// [sea]"                # ... only one with the project's own ocean type (core/web3d_sea.py, 0407) needs
 
 
@@ -865,13 +866,13 @@ def page_script(st: dict) -> str:
     (``st["hall"]``), those marked ``BENT_LINE`` and fr_doors.js only with parts the page bends (``st["bent"]``), those
     marked ``SEA_LINE`` and fr_sea.js only with the project's own ocean type (``st["sea"]["rows"]``), those marked
     ``RIDE_LINE`` and fr_ride.js only with a cable, hose or chain between two things that move apart (``st["ride"]``),
-    ``TWO_LINE`` only with a part that follows two joints – any other page is what it was before tasks 0736, 0407, 0866a
+    ``TWO_LINE`` only with a part that follows two joints, ``AROUND_LINE`` only with ``st["around"]`` (task 0852n) – any other page is what it was before tasks 0736, 0407, 0866a
     and 0857b."""
     ocean = bool((st.get("sea") or {}).get("rows"))
     two = any("sum" in e for e in (st.get("lead") or {}).get("joints") or ())      # task 0857b
     text = _read(PAGE_FILE, ((HALL_LINE,) if st.get("hall") else ()) + ((BENT_LINE,) if st.get("bent") else ())
                  + ((SEA_LINE,) if ocean else ()) + ((RIDE_LINE,) if st.get("ride") else ())
-                 + ((TWO_LINE,) if two else ()))
+                 + ((TWO_LINE,) if two else ()) + ((AROUND_LINE,) if st.get("around") else ()))
     if st.get("ride"):
         text = _read(RIDE_FILE) + "\n" + text
     if ocean:                                                    # task 0407 (the script extends fr_math.js: before it)

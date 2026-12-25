@@ -269,6 +269,14 @@ def carries(scene, item) -> bool:
         and _decides(scene, item)
 
 
+def idle_tick(scene, item) -> str:
+    """Why "Vessel goes on by itself" does nothing for this cable ('' = it works)."""
+    from . import paths_sea as ps
+    if item.b_kind != "SEA" or not ps.moves_by_time(scene, ps.decider(scene) or item):
+        return ""
+    return "Weather & time"
+
+
 def carrier(scene):
     """The scene's cable whose seabed is carried, or None."""
     return next((it for it in scene.fresing.cables if carries(scene, it)), None)

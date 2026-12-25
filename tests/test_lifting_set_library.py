@@ -115,6 +115,6 @@ def test_today_s_builtins_are_unchanged():
 
 def test_the_sample_files_are_invented():
     for d in LG.catalogue_data():
-        assert "invented" in d.get("source", "") and "0479" in d.get("source", "")
+        assert "invented" in d.get("source", "") and any(t in d.get("source", "") for t in ("0479", "0858g"))
         assert not any(w in json.dumps(d).lower() for w in ("crosby", "green pin", "van beest", "yale", "kito"))
     assert os.path.basename(LL.BUILTIN_DIR)

@@ -15,8 +15,11 @@ be changed or deleted: load it, give it another name and **Save kit** to make a 
 2. **Logo**: pick the logo picture. It must be a **PNG or JPG** (a PNG with a see-through background looks
    best). A logo in another format, such as SVG, cannot be used: export it as PNG first.
 3. **Card colour** is the background of the title and end card, **Text colour** the colour of the words on
-   them. **Font** is optional (a .ttf or .otf file); empty uses the app's own font. **Contact** is the line
-   under the logo on the end card, for example the website and e-mail address.
+   them. **Leave both as they are** and the app makes the cards light or dark by itself, so that your logo and
+   the words read (a logo with dark letters gets a white card). A colour you pick stays; the line under the fields
+   says when the logo or the text will not read on it, and **Auto** hands the colours back to the app.
+   **Font** is optional (a .ttf or .otf file); empty uses the app's own font, in the camera view and in the film.
+   **Contact** is the line under the logo on the end card, for example the website and e-mail address.
 4. **Save kit** puts it in the library. The arrow next to **Kit** lists the saved kits: pick one to fill in
    everything at once. This project keeps its own copy, so it still opens the same on a PC without the
    library. **Delete** removes the saved kit from the library only.

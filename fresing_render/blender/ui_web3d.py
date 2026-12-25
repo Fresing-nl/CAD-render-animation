@@ -8,7 +8,7 @@ import bpy
 
 from . import units_fields as UF
 from ..core import web3d as core
-from . import animation, ui, vessel_motion, web3d, web3d_env, web3d_film
+from . import animation, ui, vessel_motion, web3d, web3d_around, web3d_env, web3d_film
 from .ui import BIG, MEDIUM, _has_model, _Panel, big, big_row, gap, header_status, hint, split_props, wrap
 
 
@@ -49,6 +49,7 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
         hint(layout, context, "A page of the machine as it is shown now, with its looks, in one file: it opens by "
                               "double-click in any web browser – drag to turn, scroll to zoom.")
         draw_export(layout, context, w, rt)
+        draw_before(layout, context, scene)                          # task 0852n
         from . import ui_locations
         ui_locations.draw_save_to(layout, context, scene)            # task 0272
         gap(layout)
@@ -107,7 +108,7 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
             wrap(layout, context, note, icon="INFO")
         wrap(layout, context, "Not in the web model: edge wear, the shine along brushed or turned metal, tool marks, "
                               "the cutaway of parts (the sea's cut-away is on the page), chips and coolant (as at the frame shown)"
-                              + (", the halls and the quay." if w.env_mode == "PROJECT" else
+                              + ("." if w.env_mode == "PROJECT" else
                                  ", the surroundings (see Surroundings on the page).")
                               + _milling_note(scene), icon="INFO")
         if web3d.has_marine_looks():              # task 0161: those parts are baked one by one
@@ -189,6 +190,18 @@ def draw_export(layout, context, w, rt) -> None:
     _caps_hint(layout, context, w)
 
 
+def draw_before(layout, context, scene) -> None:
+    """Task 0852n: how long the export takes on this PC and what will not be on the page – two lines that are always
+    there, so nothing moves when they change."""
+    from ..core import web3d_around as core_around
+    lo, hi, known = web3d_around.time_of(scene)
+    wrap(layout, context, f"Export takes {core_around.span_words(lo, hi, known)}"
+         + (", as the last one on this PC went" if known else ": a range until this PC has made one"), icon="TIME")
+    left = web3d.left_before(scene)
+    wrap(layout, context, f"Not on the page: {'; '.join(left)}" if left else "Not on the page: only the finest looks, "
+         "named below", icon="INFO")
+
+
 def _caps_hint(layout, context, w) -> None:
     """Task 0364: one grey line at the bottom when the pack's licence lowers something in this export."""
     from . import web3d_env
@@ -262,7 +275,6 @@ def draw_player(context, layout):
 
 def draw_light(context, layout, w):
     """The fold "Baked light" (task 0107): folded, its choice in the header."""
-    from . import lightbake
     head, body = layout.panel("fr_web3d_light", default_closed=not ui._OPEN_FOLDS)
     head.label(text="Light")
     head.label(text={"LIVE": "live", "SOFT": "soft light baked", "ALL": "all baked"}[w.light])
@@ -278,8 +290,10 @@ def draw_light(context, layout, w):
     col.prop(w, "light_texels", text="Points per metre")
     est = web3d.light_estimate(context.scene)
     where = "graphics card" if est["gpu"] else "processor"
-    long = web3d.long_bake(est["seconds"])            # task 0742: orange above ~2 min; Export asks once
-    wrap(body, context, f"Bake {lightbake.duration(est['seconds'])} on this PC's {where} (estimate), file about "
+    long = web3d.long_bake(web3d_around.bake_seconds(est))      # task 0742: orange above ~2 min; Export asks once
+    known = web3d_around.light_time(context.scene, est)[2]      # task 0852n: as this PC's last bake went, else a range
+    wrap(body, context, f"Bake {web3d_around.words(est)} on this PC's {where} "
+                        f"({'as its last one went' if known else 'a range: no bake on this PC yet'}), file about "
                         f"+{core.mb(est['bytes'])}; {est['texels_per_m']:.0f} points per metre.", inset=12,
          icon="TIME", alert=long)
     if web3d.needs_light_question(context.scene):
@@ -313,6 +327,28 @@ def _set_project_mode(name: str):
     return None
 
 
+def draw_around(col, scene, w) -> None:
+    """Task 0852n: the ticks Ground, Hall, People and props, each with what it adds to the page and to the time."""
+    from ..core import web3d_around as core_around
+    est = web3d_around.estimate(scene)
+    ratio = web3d_around.times().ratio.get("rest", 1.0)
+    for key in core_around.TICKS:
+        row = col.split(factor=0.56, align=True)
+        row.use_property_split = False
+        e = est[key]
+        row.enabled = e is not None
+        if key == "ground":
+            row.prop(w, "env_ground", text="Ground")
+        elif key == "hall":
+            row.prop(w, "env_hall", text="Hall")
+        else:
+            row.prop(w, "env_people", text="People and props")
+        row.label(text="none here" if e is None else
+                  f"+{core.mb(e['bytes'])}, {core_around.adds_words(e['seconds'] * ratio)}")
+    hint(col, bpy.context, f"Each says about what it adds. Round the machine at most {core_around.LIMIT_TRIANGLES:,} triangles and about "
+                           f"{core_around.LIMIT_MB:.0f} MB go along; what is furthest stays behind first.")
+
+
 def draw_surroundings(context, layout, w):
     """The fold "Surroundings on the page" (task 0106): folded, its state in the header."""
     scene = context.scene
@@ -342,6 +378,7 @@ def draw_surroundings(context, layout, w):
     sub = col.row()
     sub.enabled = w.env_sea and vessel_motion.effective(scene)
     sub.prop(w, "env_vessel", text="Vessel motion")
+    draw_around(col, scene, w)
     col.prop(w, "env_sky", text="Sky")
     if w.env_sky:
         col.prop(w, "env_sky_source", text="Sky from")

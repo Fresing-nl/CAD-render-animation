@@ -68,8 +68,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.665",
-   "fp": "ce6bc4136827e02b"
+   "changed": "0.2.671",
+   "fp": "be8182c3dbfd9564"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -113,8 +113,8 @@
   },
   "film": {
    "added": "0.2.599",
-   "changed": "",
-   "fp": "75b7d2f26795ec8f"
+   "changed": "0.2.676",
+   "fp": "e45aacbcda0151e6"
   },
   "film_shots": {
    "added": "0.2.649",
@@ -150,6 +150,11 @@
    "added": "0.2.657",
    "changed": "",
    "fp": "0eddea024b8710ff"
+  },
+  "float_hits": {
+   "added": "0.2.676",
+   "changed": "",
+   "fp": "84dcd6099a946865"
   },
   "free_way": {
    "added": "0.2.662",
@@ -218,8 +223,8 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.663",
-   "fp": "0478ca54a9ee1ab8"
+   "changed": "0.2.675",
+   "fp": "fef42fb3ea94877c"
   },
   "lifting_make": {
    "added": "0.2.159",
@@ -276,6 +281,11 @@
    "changed": "0.2.614",
    "fp": "36774e1524345a90"
   },
+  "made_chains": {
+   "added": "0.2.675",
+   "changed": "",
+   "fp": "28dcb0c77fc27b79"
+  },
   "maker": {
    "added": "0.2.458",
    "changed": "0.2.633",
@@ -285,6 +295,11 @@
    "added": "0.2.499",
    "changed": "0.2.640",
    "fp": "13bb85c9b352945d"
+  },
+  "maker_generate": {
+   "added": "0.2.671",
+   "changed": "",
+   "fp": "464c1b864134a27c"
   },
   "maker_presets": {
    "added": "0.2.625",
@@ -321,6 +336,11 @@
    "changed": "0.2.381",
    "fp": "d69dd3230b999a78"
   },
+  "moving_water": {
+   "added": "0.2.674",
+   "changed": "",
+   "fp": "d9dd375f6f224028"
+  },
   "multi_lift": {
    "added": "0.2.575",
    "changed": "0.2.656",
@@ -340,6 +360,11 @@
    "added": "0.2.474",
    "changed": "0.2.654",
    "fp": "295a07473e38e677"
+  },
+  "outdoor_beach": {
+   "added": "0.2.674",
+   "changed": "",
+   "fp": "32488c607427ba51"
   },
   "outdoor_buildings": {
    "added": "0.2.626",
@@ -375,6 +400,11 @@
    "added": "0.2.219",
    "changed": "0.2.349",
    "fp": "c40f2e5481d95746"
+  },
+  "platforms": {
+   "added": "0.2.671",
+   "changed": "",
+   "fp": "d476e6cb7622a0cf"
   },
   "print_model": {
    "added": "0.2.666",
@@ -451,6 +481,11 @@
    "changed": "",
    "fp": "94914f5efe75990a"
   },
+  "soil": {
+   "added": "0.2.676",
+   "changed": "",
+   "fp": "987230119fbfc1a3"
+  },
   "spool": {
    "added": "0.2.85",
    "changed": "0.2.652",
@@ -478,8 +513,8 @@
   },
   "tools": {
    "added": "0.2.47",
-   "changed": "0.2.376",
-   "fp": "47b364189564b6e0"
+   "changed": "0.2.676",
+   "fp": "a8f642725e65d763"
   },
   "tracks": {
    "added": "0.2.87",
@@ -513,8 +548,8 @@
   },
   "vessel": {
    "added": "0.2.65",
-   "changed": "0.2.646",
-   "fp": "b8b034fc63e9174f"
+   "changed": "0.2.676",
+   "fp": "bfc85c47e2cecdd3"
   },
   "vessel_work": {
    "added": "0.2.127",

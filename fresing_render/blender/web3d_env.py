@@ -53,7 +53,7 @@ def light_kind(s) -> str:
     kind = s.lighting
     if s.background == "HDRI":
         kind = "HDRI"
-    elif s.background == "SKY" or s.background in S.SEA_KINDS:
+    elif s.background == "SKY" or s.background in S.SKY_LIT:
         kind = "SKY"
     if kind == "SKY" and s.sky_weather == "OVERCAST":
         kind = "OVERCAST"
@@ -109,6 +109,10 @@ def choice(scene) -> dict | None:
         out["vessel"] = False
     if not out["sea"]:
         out["vessel"] = False
+    from . import web3d_around               # task 0852n: Ground, Hall, People and props – only when ticked
+    around = web3d_around.ticked(scene)
+    if around:
+        out["around"] = around
     return out
 
 

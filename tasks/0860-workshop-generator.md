@@ -214,3 +214,57 @@ The generator already writes where things stand (`ws.more["things"]`: kind, plac
 3. 2,000 numbers of each kind through every check of the maker: 0 problems.
 
 **Done when:** six new examples per kind on one sheet · `[full run]`, report, queued.
+
+## Report – 0860b (24 Dec 2026)
+
+**What there is now.** Surroundings maker > Workshop > Simple has **Generate…**, Outdoor > 8 Buildings too. Seven kinds as tiles
+with a picture, size Small / Medium / Large / Typed, the fold **Hold what matters** (every wish of `G.WISHES`, "As it comes" from
+the start), the number (shown and typed), the blue **Generate**, then **Again · Back · Only the looks · Only the things**, and one
+line at the bottom that is always there: what was made, and what was asked for and did not fit.
+
+![The page, and machine shop 217 round the test mill](../docs/img/maker_generate.jpg)
+
+![The seven kinds, medium: shed, small workshop, machine shop, fabrication hall / assembly hall, warehouse, shipyard hall](0860/img/seven_kinds.jpg)
+
+- The workshop stands with its free floor under the machine; the machine is never moved. A machine bigger than that floor is
+  said in the line ("take a larger size").
+- **The question** comes only when something was changed by hand and names it: "You changed a door. The new workshop would not
+  have that." Only the looks asks only about looks, Only the things only about things. A workshop drawn by hand is asked about too.
+- **Outdoors** several generated workshops stand on one site, each with its own number; the picked one is the one that changes,
+  **+** makes a further one beside the others (`core/workshop_halls.py`; note for 0860d / f: `tasks/0860/HALLS-API.md`).
+- Nothing new is saved in the project but the workshop's own settings. **Back** remembers this session; after that it goes to the
+  number below.
+
+**Tested in the real app** (`tools/ui_test_maker_generate.py`, 15 checks, mouse clicks on the page): each of the seven kinds made by
+its tile and Generate; Again ten times = ten other workshops; Ctrl+Z ten times = the first one to the letter; the mill never moved;
+217 typed twice = the same workshop; the question with Esc and with OK, one Ctrl+Z brings the hand-made change back; a shed beside
+the machine shop outdoors, Again on the shed leaves the shop alone. It found two things the background tests could not: the tile
+pictures did not load, and a click lost while a slow drawing runs (the test's own, not the app's).
+Further: `tests/test_workshop_halls.py` (19), `tests/test_maker_generate.py` (22), tour stop "A generated workshop", PC check
+`maker.generate` (20 s), Heavy `heavy.generate`, guide section, search words.
+
+**Speed – the 2 s are not reached on this machine.** Again beside 11,500 parts (4-core web machine, no graphics card, the scene's
+update counted):
+
+| | before the speed work | now |
+| --- | --- | --- |
+| Again, machine shop (10 times) | 3.0 – 6.8 s (all kinds) | 2.3 – 4.3 s, middle one 2.6 s |
+| Again, fabrication hall (8 times) | (in the line above) | 2.3 – 4.4 s, middle one 3.3 s |
+
+What made it quicker: everything a remake takes out goes in one removal; the crane's capacity plate and every text decal draw
+their letters without updating the scene (1.2 s each time); a crane that goes takes only its own rows out of the 2 Structure list
+(0.3 s); cranes and doors share one scene update. What is left: Blender's own update of so many objects (~0.95 s, a floor), and
+looks that the project has not had yet (up to ~1.5 s: every look is written node by node, up to 2,200 nodes a workshop). The
+owner's PC should be quicker; that is an expectation, Heavy `heavy.generate` will tell.
+
+**Open**
+1. **For the lead, a follow-up if 2 s matters:** new looks from a copy of the same look in another colour or weather instead of writing
+   every node again (`maker_looks.material`; all looks get quicker, not only here). Opus · High, it touches every look.
+2. The loose things (benches, racks …) are only settings yet: Only the things changes nothing to see until 0860d.
+3. The guide's contents list of 5 Scene & Render is full at 1920 x 1080 (28 sections): this task took 8 px from the space under the
+   version line; the next section there needs a longer look (`tests/test_user_guide.py`).
+
+**Model and effort:** Opus · Medium, right for it. No subagents; the second AI's review after the merge is the independent check.
+**Runs:** one, a full run (51658550151; the precheck chose full by itself as a shared file changed). One piece of it, the test tour's, was
+stopped at its 15 minutes on a slow runner, in the middle of an ordinary import; run once more: 7.0 min, green.
+

@@ -192,7 +192,7 @@ branch without this change that hour; that test needs a split.
 
 # 0851e – Drawing the wire says the right thing (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0835d (same file `paths.py`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start: **starts from 0870b's finished branch** (green, waiting for the merge train): if `main` does not have 0870b yet, merge `claude/relaxed-planck-5qsglf` into yours first; queue only when 0870b is on `main` (0835d is in) · **Branch:** the session's
 **Area:** `blender/ops_drawn.py`, `drawn.py`, `paths.py` (`check_route`, `cut_words`), `ui_paths.py`, tests, guide
 
 Report 0830c, rows 4, 5, 7, 12 and 19; both testers lost most of their time here. Repeat each first (`tasks/0830/c/`).

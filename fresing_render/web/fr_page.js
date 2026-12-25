@@ -207,6 +207,7 @@
   var floorY = ST.floor != null ? ST.floor : ST.model.min[2];
   var hasSea = !!ST.sea;
   var camera = new T.PerspectiveCamera(30, 1, R * 0.01, hasSea ? 30000 : R * 400);
+  camera.far = 30000;            // task 0852n: the ground, the quay reach further than a small machine's own distance // [around]
 
   // ---------------------------------------------------------------- under the sea (task 0143)
   // ST.under (the open sea only): the seabed, the cut-away box behind the stern (a box of water taken away, from the
@@ -972,6 +973,7 @@
     catcher.position.set(centre.x, floorY - R * 0.0005, centre.z);
     catcher.receiveShadow = true;
     scene.add(catcher);
+    if (ST.around.floor) { scene.remove(catcher); catcher = null; }    // a real floor takes the shadows // [around]
   }
 
   // ---------------------------------------------------------------- rain and spray (moved on the graphics card)
@@ -1905,6 +1907,35 @@
     document.documentElement.dataset.frProbe = JSON.stringify(out);
   }
 
+  // task 0852n: the quay, the ground, a hall round the machine. A hall's walls are seen from inside only (their looks are // [around]
+  // one-sided) and "cut" things are left out where they stand between the camera and the machine, or are the roof's while // [around]
+  // the camera is above it: surroundings._cutaway in the app                                       // [around]
+  var arMats = {};                                                                                  // [around]
+  function around(o) {                                                                              // [around]
+    var n = o;                                                                                      // [around]
+    while (n && !(n.userData && n.userData.fr_ar)) n = n.parent;                                    // [around]
+    if (!n) return;                                                                                 // [around]
+    var how = n.userData.fr_ar, cut = ST.around.cut;                                                // [around]
+    if (how !== 'still') o.castShadow = false;                                                      // [around]
+    if (how !== 'cut' || !cut || Array.isArray(o.material) || o.material.userData.fr_keep) return;                                 // [around]
+    if (arMats[o.material.uuid]) { o.material = arMats[o.material.uuid]; return; }                  // [around]
+    var m = arMats[o.material.uuid] = o.material.clone();                                           // [around]
+    arMats[m.uuid] = m;                                                                             // [around]
+    o.material = m;                                                                                 // [around]
+    m.onBeforeCompile = function (sh) {                                                             // [around]
+      sh.uniforms.uArC = { value: b2t(cut.c) };                                                     // [around]
+      sh.vertexShader = 'varying vec3 vArP;\n' + sh.vertexShader.replace('#include <project_vertex>', // [around]
+        '#include <project_vertex>\n  vArP = (modelMatrix * vec4(transformed, 1.0)).xyz;');         // [around]
+      sh.fragmentShader = 'uniform vec3 uArC;\nvarying vec3 vArP;\n' + sh.fragmentShader.replace(   // [around]
+        '#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' +            // [around]
+        '  { vec3 d = vArP - cameraPosition, m = uArC - cameraPosition; float a = length(m), l = length(d);\n' + // [around]
+        '    float q = dot(d, m) / max(a * l, 1e-6), s = sqrt(max(1.0 - q * q, 0.0));\n' +          // [around]
+        '    if (s * a < ' + glf(cut.r * 1.15 + 0.3) + ' * q && l * q < a) discard;\n' +            // [around]
+        (cut.roof != null ? '    if (cameraPosition.y > ' + glf(cut.roof) + ' && vArP.y > ' + glf(cut.roof - 0.01) + ') discard;\n' : '') + // [around]
+        '  }');                                                                                     // [around]
+    };                                                                                              // [around]
+    m.customProgramCacheKey = function () { return 'fr-around'; };                                  // [around]
+  }                                                                                                 // [around]
   function prepare(gltf) {
     var root = gltf.scene;
     vesselGroup.add(root);
@@ -1912,11 +1943,13 @@
     var model = root.getObjectByName('Model') || root;
     page.gltf = gltf;                  // task 0135: the part tools read the file's face data and its meshes
     model.children.forEach(function (c) { c.userData.frPart = true; });    // a part's node: what a click picks
+    model.children.forEach(function (c) { if (c.userData.fr_ar) c.userData.frPart = false; });   // no part of the machine // [around]
     var moves = [];
     var welds = { beads: 0, heat: 0 };
     model.traverse(function (o) {
       if (o.isMesh) {
         o.castShadow = !!ST.shadows; o.receiveShadow = !!ST.shadows;
+        around(o);                                                                                  // [around]
         meshes.push(o);
         // task 0369: a weld's heat zone is a see-through strip 0.05 mm over its part: drawn over it, no shadow
         var wk = !Array.isArray(o.material) && o.material.userData && o.material.userData.fr_weld;
@@ -2031,6 +2064,7 @@
   var MAX_DIST = controls.maxDistance;      // task 0252: a Film shot from further away lifts it (see setFilm)
   var HORIZON = Math.PI * 0.497;
   if (hasSea) controls.maxPolarAngle = HORIZON;
+  if (!hasSea && ST.around.floor) controls.maxPolarAngle = HORIZON;                                 // [around]
   // task 0143: the camera may dive (Camera under water); 0147 row 11: a saved view below the water or the floor is
   // shown where it is – no clamp while the camera is on a saved view, until the visitor drags
   var onView = false;
@@ -2998,6 +3032,7 @@
     : hasSea ? [[ST.model.min[0], midY, ST.sea.level], [ST.model.max[0], midY, ST.sea.level]] : [];
   var prevGap = hullEnds.map(function () { return 0; });
   var lowest = hasSea ? ST.sea.level + 1.5 * (ST.sea.amp || 0.25) + 0.3 : floorY;   // the camera stays above this
+  if (!hasSea && ST.around.floor) lowest = floorY + 0.05;                                           // [around]
 
   // task 0143: under the sea
   var underNow = false;

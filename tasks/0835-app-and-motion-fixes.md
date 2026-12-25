@@ -189,6 +189,42 @@ the real app's `splitbodies` green on the web machine. One `[full run]`, green t
 3. **The owner's answer:** a joint's name gives at most a yellow "look"; a step's own name may give a red "wrong". Dutch and German way words too (omhoog, omlaag, hoch, runter …). Read as a name, not a promise: "Hold down lever", "Pick up arm", "Set up slide".
 4. 30 right films: no red. The three faults of finding 9: named.
 
+## Report 0835f (25 Dec 2026)
+
+**Findings 8, 9 and "Hold down lever" (29) are fixed.**
+
+**What changed**
+- **The film is walked as Build does** (new `blender/film_walk.py`). Each step kind has a `walk` hook: the joints' part of its
+  `bake`, run with Build's own code (`animation.Bake`), so there is one set of rules. A step starts where poses, lead
+  motions, mechanisms, cylinders, programs, Back to CAD or the start scene have brought the joint, else where it stands.
+- **A Go to pose step moves its joints for every check:** two steps on one joint at a time, limits, "elsewhere in the
+  film". A pose that is gone is said.
+- **Names:** a joint's name gives orange at most; a step's own name can still be red. Dutch and German way words count
+  (omhoog, omlaag, hoch, runter …). "Hold down lever", "Pick up arm", "Set up slide" are read as names.
+- **A clash** is red only when the film surely has the other joints there; otherwise orange, saying which joint is moving too.
+- The two guards for damaged lines in `review_motions.marks_now` are untouched. Guide: "Review motions".
+- `tests/test_undo_rule.py` now follows a step kind's `walk` hook. Without that it would have called two exceptions (Test
+  move, a press on its card) not needed while the path was only hidden from it.
+
+**Tested** (web machine, 4 cores)
+- `tests/test_review_film_0835f.py`, 46 tests: 30 right films give no red, and each step's start and end are compared with the
+  keys Build writes; the faults of finding 9 are named; the check writes nothing. The same tests on `main`'s old code (without
+  the comparison with the walk): 20 red, 26 green.
+- The walk takes 2.4 ms on the test crane and 38 ms on the linkage set; Check all there 0.25 s and 2.8 s. Not measured on a
+  big machine.
+- Full run: 51689302647, green at the first try, 178 jobs, 36.5 min (GitHub was short of machines). One run in all.
+
+**For the lead**
+- **A true fault in the tour set "cylinder"**, now named: in "Stroke 0 → 450 mm" the rod of "Follower tele" goes to 805 – 810 mm, its
+  stroke is 780 (measured in the built film). It stands as known in `tests/test_review_motions.py`; the set needs a fix of its own.
+- A "checked" mark on a Go to pose step does not fall when the pose is saved again (the marks' own file, not touched here).
+- Build itself warns of two steps on one joint when a pose holds that joint where it stands (32-bit rounding); the check
+  does not.
+- A lead motion with one row counts as a step's name: its name can still give red.
+- Not walked: keys changed by hand, wheels and thrusters moved by a drive or a vessel, a tool changer's steps inside a program.
+
+**Model:** Opus · Medium, right. No subagent: the brief asked for none, and an independent check has not been done.
+
 # 0835g – Looks from words: whole names, "not" words
 
 **Who:** worker · **Model:** Opus · effort Medium · **Branch:** the session's · **Findings:** 10, 11, 23, "all parts blue" of 29
@@ -325,7 +361,7 @@ then waiting (0835c, 0835b, 0835a, 0803a) built in 24 s. Not through GitHub: a d
 
 # 0835k – Small ones
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Branch:** the session's · **Findings:** 29 (rest) · **Waits:** c, d, f, i and 0798 merged
+**Who:** worker · **Model:** Sonnet · effort Medium · **Branch:** the session's · **Findings:** 29 (rest) · **Waits:** c, d, f, i and 0798 merged · **Status:** open – can start: **starts from 0835f's finished branch** (green, waiting for the merge train): if `main` does not have 0835f yet, merge `claude/friendly-cray-gwfpb4` into yours first; queue only when 0835f is on `main` (the others are in)
 **Area:** `tests/test_list_items_rule.py` and the places it names, `blender/cameras.py`, tests
 
 1. The list rule looks through every call level (32 places today, 5 found); mend what it names.
