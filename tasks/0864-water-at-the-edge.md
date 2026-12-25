@@ -32,3 +32,35 @@ Study 0646, W1: `proto.py`, `proto_rows.py`, FINDINGS rows 5 and 8. Prices there
 
 **An independent tester:** a part that dips in and out, a tilted pile, a hull in heavy sea, a queued render on a second start, 300 parts at the water line.
 **Done when:** quay wall, pile and hull in calm, Beaufort 5 and 8, before and after, plus a clip of 6 s **for the owner's OK ("WAITING FOR YOU:")** · render times against the prices above · then `[full run]`, report, queued.
+
+
+## Report 0864a (25 Dec – **waiting for the owner's OK on the look**, then `[full run]` and the queue)
+
+**Built:** `core/water_edge.py`, `blender/water_edge.py`, `blender/water_edge_example.py`; the tick **Wet edges and foam** in
+Background & surroundings (on when a sea is picked; a project from before keeps its picture); guide, tour set `sea_edge`, PC-check
+line `scene.water_edge`. A part that a step lowers into the sea comes up dripping (keys at Build). Notes: `tasks/layout/0864a.md`.
+
+**Pictures:** `tasks/0864a/quay-wall.jpg`, `pile.jpg`, `hull.jpg` (Beaufort 2, 5, 8, before and after), `clip_ship_quay_bft5.mp4`
+(6 s); made by `tasks/0864a/shots.py`.
+
+**Render time** (4-core web machine, processor, 480 x 270, 24 samples, Beaufort 5, best of 6, band and foam together):
+
+| View | off | on | |
+| --- | --- | --- | --- |
+| Quay slope | 6.5 s | 8.5 s | 1.30 x |
+| Ship at the quay | 6.8 s | 9.1 s | 1.33 x |
+| Quay wall, close | 8.0 s | 10.3 s | 1.29 x |
+| Pile | 8.5 s | 9.9 s | 1.16 x |
+| Hull | 8.8 s | 10.1 s | 1.15 x |
+
+The study's price was 1.12 x 1.02 = 1.14: the pile and the hull are there, a wall that fills the picture is not. The foam costs
+almost nothing (1.00 – 1.04); the cost is the band's sums at every spot where it can lie – a third of the waves saved only a few %.
+
+**Independent tester** (a subagent that did not write it) found 7 faults, all repaired, each with a test: the foam gone after
+hide / show; foam lines halfway between two things; foam over a plate under water; Show / Hide steps; the wrong end wet on a
+part that turns; the drips gone after the tick off / on in a built film; no edges after a studio scene. Held: tick off = `main`
+pixel for pixel (SEA, DECK, QUAY); the same film after a second start; 300 legs: 0.8 s to make, 83 -> 97 ms a frame.
+
+**Left open:** posing with a slider shows wet and foam only at the next change of the surroundings or Build; surf near a drawn
+coast and the fine sea's small waves are not in the band's height; at most 40 moving parts have foam; a part without a material
+stays dry; with Moving off the water's own ripples and the lace still move (the ripples on `main` too).
