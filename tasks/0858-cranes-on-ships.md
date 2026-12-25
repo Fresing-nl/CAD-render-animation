@@ -121,6 +121,8 @@ Study 0616 sections 1 and 3; `tasks/0858/SHIP-API.md` for frames and units.
   clearance check, which now sees the ship, takes a crane of the ship's own model by its own feet (its root is the ship's) and notices when the
   ship's other crane moves. Git did not show two things: *Propose from the ship* used a helper 0852l had moved and stopped, and the tour's
   no-go picture had the hook 0.7 m through the deck (found with 0852l's check). Both are fixed; the picture's own check now wants 0.5 m free.
+  Queued with `--as-merged`: that new check of the stop `deck_crane_areas` was written in the merge itself (`_check_areas`, which runs the old
+  `_summary` too), so the tool saw the old one as lost. It named nothing else.
   The third `[full run]` (51821078147) is green at the second attempt: the one red job was `test_map_to_pieces.py`'s speed check (11.0 s on a
   slow runner), not this task's code. **For the lead:** that check goes by the clock; it can turn other runs red too.
 - **Open:**
