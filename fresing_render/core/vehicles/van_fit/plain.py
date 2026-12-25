@@ -122,7 +122,7 @@ MODULES = (
           area=lambda v: ((.06, .52, -(v.metres or 2.5) / 2, (v.metres or 2.5) / 2),), mass=lambda v: .005 * (v.metres or 2.5), needs=(("rack", "A ladder on the roof needs a roof rack"),), close=False),
     Thing("beacon", "Beacon", beacon, weight=2, where="roof", mount="front", area=lambda v: ((-.10, .10, -.20, 0.0),), gives=("beacon",), high=lambda v: .15, mass=.002, close=False),
     Thing("step", "Step at the rear", step, weight=3, where="rear", slots=("step",), room=lambda v: .19, mass=.02, needs=(VAN,), close=False),
-    Thing("towbar", "Tow bar", towbar, weight=4, where="rear", slots=("tow",), room=lambda v: .125, gives=("ball",), mass=.03, close=False),
+    Thing("towbar", "Tow bar", towbar, weight=4, where="rear", slots=("tow",), room=lambda v: .13, gives=("ball",), mass=.03, close=False),
     Thing("lift", "Lift under the floor", lift, weight=.5, where="rear", slots=("tow", "step", "low"), room=lambda v: .05, mass=.18, close=False),
     Thing("lamps", "Rear lamps", rear_lamps, weight=1, where="rear", slots=("lamps",), room=lambda v: .13, needs=(("-van", "A van has its rear lamps in its doors"),), close=False),
 )
