@@ -78,7 +78,7 @@ def build_float_hits(b: Build):
     a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
     X.camera(sc, "Tour: out of the way", eye=(84.0, -33.0, 13.0), at=(56.0, -1.0, 0.0), lens=30.0)
     _update()
-    a.start_shot = _shot(b, "@float_hits").name
+    a.start_shot = _shot(b, "@float_bumps").name
 
 
 def check_bumps(scene) -> str:
