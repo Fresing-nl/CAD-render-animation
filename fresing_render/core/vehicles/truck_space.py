@@ -316,8 +316,11 @@ class Layout:
                         self.clash(f"{t.label}: the side is closed already", side, entry=(side, k))
                     continue
                 seen = True
-                for a, b in free:
-                    if a - b > .5 and (b > self.xs[-1][0] or a - b > .8) and not (len(self.axles.front) == 2 and a > -1.9):
+                spans = free
+                for p in [p for p in self.puts if t.around and p.field == side and p.thing.shuts]:
+                    spans = [q for a, b in spans for q in ((a, max(b, min(a, p.at[0]))), (min(a, max(b, p.at[0] - p.length)), b)) if q[0] - q[1] > .4]
+                for a, b in spans:
+                    if a - b > (.4 if t.around else .5) and (b > self.xs[-1][0] or a - b > .8) and not (len(self.axles.front) == 2 and a > -1.9):
                         n = round(a - b - .06, 3)
                         self.puts.append(Put(t, side, k, own, (round(a - .03, 4), 0.0, self.frame_z), sign, n))
 

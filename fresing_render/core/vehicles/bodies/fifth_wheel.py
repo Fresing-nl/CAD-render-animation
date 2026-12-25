@@ -15,21 +15,30 @@ from ..kit import TOP, bar, plate, rbox, rect, rounded, tube
 from ..truck_frame import Body, Field, Option
 
 TILT = .085                                                           # the pins it rocks on, above the frame
-HOR = [(-.42, -.46), (-.20, -.46), (.18, -.40), (.44, -.24), (.44, .24), (.18, .40), (-.20, .46), (-.42, .46), (-.55, .33), (-.52, .16), (-.30, .055), (-.02, .055), (.028, .0), (-.02, -.055), (-.30, -.055), (-.52, -.16), (-.55, -.33)]
+HOR = [(-.42, -.46), (-.300, -.4375), (.18, -.40), (.44, -.24), (.44, .24), (.18, .40), (-.300, .4375), (-.42, .46), (-.55, .33), (-.52, .16), (-.30, .055), (-.02, .055), (.028, .0), (-.02, -.055), (-.30, -.055), (-.52, -.16), (-.55, -.33)]
+
+
+FLAT = [p for p in HOR if p[0] >= -.3001]
 
 
 def coupling(b, v):
     """The plate with its jaw, lever and stands."""
     c, node = v.close, "body"
-    o = rounded(HOR, .035, 5 if c else 3 if b.near else 1)
+    o = rounded(FLAT, .035, 5 if c else 3 if b.near else 1)            # the flat part …
     if not b.near:
-        b.add(plate("FIFTH WHEEL", "grease", o, TOP, .11, .175, 0, node))
+        b.add(plate("FIFTH WHEEL", "grease", rounded(HOR, .035, 1), TOP, .11, .175))
         return
-    grooves = [rounded([(x0, y - .005), (x1, y - .005), (x1, y + .005), (x0, y + .005)], .004, 2) for x0, x1, y in ((-.36, .20, .20), (-.36, .20, -.20), (-.34, .10, .33), (-.34, .10, -.33), (.12, .36, .09), (.12, .36, -.09))] if c else ()
+    for s in (1, -1):                                                 # … and its two horns, that slope down to the rear: ramps for the trailer
+        h = rounded([(-.300, s * .055), (-.300, s * .4375), (-.42, s * .46), (-.56, s * .33), (-.53, s * .16)][::s], [.001, .001, .03, .04, .04][::s], 4 if c else 2)
+        for nm, mat, z0, z1, e in (("FIFTH WHEEL RAMP", "grease", .160, .175, .003), ("FIFTH WHEEL RAMP RIM", "castiron", .118, .160, .003)):
+            q = plate(nm, mat, h, TOP, z0, z1, e if c else 0, node)
+            t = math.radians(12)
+            b.add(q.moved(np.array([[math.cos(t), 0, -math.sin(t)], [0, 1, 0], [math.sin(t), 0, math.cos(t)]]), np.array([-.300, 0, z1]) - np.array([[math.cos(t), 0, -math.sin(t)], [0, 1, 0], [math.sin(t), 0, math.cos(t)]]) @ np.array([-.300, 0, z1])))
+    grooves = [rounded([(x0, y - .005), (x1, y - .005), (x1, y + .005), (x0, y + .005)], .004, 2) for x0, x1, y in ((-.27, .20, .20), (-.27, .20, -.20), (-.27, .10, .33), (-.27, .10, -.33), (.12, .36, .09), (.12, .36, -.09))] if c else ()
     b.add(plate("FIFTH WHEEL", "grease", o, TOP, .160, .175, .003, node, grooves))
     if c:
         b.add(plate("FIFTH WHEEL GROOVE", "dark", o, TOP, .1595, .1600, 0, node))
-    b.add(plate("FIFTH WHEEL RIM", "castiron", o, TOP, .100, .160, .004 if c else 0, node, [rounded([(-.36, s * .13), (.06, s * .13), (.06, s * .37), (-.36, s * .37)], .04, 3) for s in (1, -1)] if c else ()))
+    b.add(plate("FIFTH WHEEL RIM", "castiron", o, TOP, .100, .160, .004 if c else 0, node, [rounded([(-.27, s * .13), (.06, s * .13), (.06, s * .36), (-.27, s * .36)], .04, 3) for s in (1, -1)] if c else ()))
     b.add(plate("FIFTH WHEEL JAW", "steel", rounded([(-.02, -.085), (.095, -.075), (.12, 0), (.095, .075), (-.02, .085), (-.02, .036), (.022, .026), (.032, 0), (.022, -.026), (-.02, -.036)], .008, 3), TOP, .118, .152, .003, node))
     for s in (1, -1):                                                 # the ears it rocks on, and the stands under them
         b.add(rbox("FIFTH WHEEL EAR", "castiron", (.13, .035, .085), (-.0, s * .325, .095), .012, 1, node), rbox("FIFTH WHEEL EAR", "castiron", (.13, .035, .085), (-.0, s * .425, .095), .012, 1, node),
@@ -102,7 +111,7 @@ def catwalk(b, v, a):
         if c:
             b.add(S.turned("HOSE END", "steel", [(.009, 0), (.013, .004), (.013, .030), (.009, .034)], (post + .02, y + .007, .60), (post + .02, y + .007, .5), 8), rbox("HOSE HOLDER", "black", (.05, .035, .045), (post, y + .007, .575), .006, 1))
     if c:
-        b.add(tube("WORK LAMP STAY", "chassis", [(x, .42, z + .06), (x, .42, z + .16)], .010, 6), S.bolts("HOSE PANEL BOLT", "steel", [(x + .006, q, z + w) for q in (-.35, .27) for w in (-.06, .06)], (-1, 0, 0), .014, .008))
+        b.add(tube("WORK LAMP STAY", "chassis", [(x + .012, -.04, z + .06), (x + .012, -.04, z + .16)], .010, 6), S.bolts("HOSE PANEL BOLT", "steel", [(x + .006, q, z + w) for q in (-.35, .27) for w in (-.06, .06)], (-1, 0, 0), .014, .008))
 
 
 SLIDE = Field("slide", "Fifth wheel", (Option("fixed", "Fixed", 5), Option("slide", "On a slide", 2)))

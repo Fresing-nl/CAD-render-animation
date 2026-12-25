@@ -20,7 +20,7 @@ GROUPS = ("Cab", "Axles and length", "On the frame", "Body", "Crane", "Things", 
 
 # triangles: close, near, light. More is thinned out. The whole truck: 300,000, 60,000, 6,000 (tasks/0885-simple-and-detailed-vehicles.md)
 BUDGET = {"cab": (120000, 25000, 2500), "wheel": (15000, 3100, 130), "body": (80000, 9000, 900), "crane": (60000, 6000, 450), "thing": (20000, 1800, 80),
-          "axle": (25000, 3300, 80), "rails": (25000, 2700, 70)}
+          "axle": (25000, 3300, 80), "rails": (30000, 2700, 70)}
 FAR = {"cab": 76, "wheel": 22, "body": 44, "crane": 24, "thing": 12, "axle": 0, "rails": 12}
 
 
@@ -93,6 +93,8 @@ class Thing(Module):
     grow: str = ""                      # its own Number that is made to fit when it is automatic
     likes: float = 0.0                  # … up to this
     fills: bool = False                 # along the whole free side, over the other things (skirts, side guard): v.length says how long
+    around: bool = False                # with fills: only where nothing that shuts the side hangs already (side guard)
+    shuts: bool = False                 # reaches out so far that no side guard belongs in front of it (a tank, a battery box)
     slots: tuple = ()                   # at the rear: what it takes – "low" (under the frame), "middle", "floor" (the body's edge), "lamps"
     mount: str = ""                     # on the cab: which mount
     area: Callable = lambda v: ((-.3, .3, -.15, .15),)      # … and which part of it: across from, to, along from, to (metres from the middle)

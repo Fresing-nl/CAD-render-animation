@@ -112,6 +112,8 @@ def battery(v):
         for q in np.linspace(-.10, -L + .10, 4):
             b.add(rbox("BATTERY BOX RIB", "black", (.020, y1 - y0 - .16, .010), (float(q), (y0 + y1) / 2, z1 + .002), .003, 1))
         b.add(S.hose("BATTERY CABLE", "red_hose", [(-.14, y0 + .02, z0 + .16), (-.14, .50, z0 + .24), (-.20, .45, -.16)], .012), S.hose("BATTERY CABLE", "black", [(-.20, y0 + .02, z0 + .16), (-.21, .50, z0 + .22), (-.28, .45, -.18)], .012))
+    else:
+        b.add(*[rbox("BATTERY BOX RIB", "black", (L - .22, .012, .030), (-L / 2, y1 - .010, z0 + .175 + q * .087), 0, 0) for q in range(3)], *[rbox("CATCH", "steel", (.030, .020, .10), (x, y1 + .006, z0 + .13), 0, 0) for x in (-.075, -L + .075)])
     b.add(rbox("BATTERY STEP", "alu", (L - .06, .16, .008), (-L / 2, y1 + .015, z0 - .02), .002, 1 if c else 0), *[rbox("BATTERY STEP ARM", "chassis", (.03, .30, .020), (x, y1 - .06, z0 - .034), .004, 1 if c else 0) for x in (-.12, -L + .12)])
     if c:
         b.add(S.tread("BATTERY STEP TREAD", "alu", -L + .03, -.03, y1 - .06, y1 + .09, z0 - .016))
@@ -350,7 +352,7 @@ def guard(v):
         b.add(bar("SIDE GUARD", "alu", [(-.010, 1.201, z + d), (-L + .010, 1.201, z + d)], sec, [0, 1.0, 0], angle=25))
         if c:
             b.add(*[rbox("SIDE GUARD CAP", "black", (.012, .033, .106), (x, 1.2155, z + d), .004, 1) for x in (-.005, -L + .005)])
-    for x in np.linspace(-.16, -L + .16, max(2, round(L / 1.1))):
+    for x in np.linspace(-.16, -L + .16, max(2, round(L / 1.1))) if L > .7 else (-L / 2,):
         x = float(x)
         b.add(plate("GUARD POST", "chassis", rounded([(x - .035, .43 + d), (x + .035, .43 + d), (x + .035, .90 + d), (x - .035, .90 + d)], .01, 2), SIDE, 1.192, 1.198, holes=[[(x - .015, .58 + d), (x + .015, .58 + d), (x + .015, .69 + d), (x - .015, .69 + d)]] if c else ()),
               rbox("GUARD POST", "chassis", (.006, .045, .46), (x - .032, 1.172, .665 + d), 0, 0),
@@ -389,16 +391,16 @@ long_ = lambda lo, hi, step=.05: Number("length", "Length", lo, hi, step, "m")  
 room = lambda v: v.length or 0.0                                                                # noqa: E731
 STYLES = Field("style", "Shape", (Option("alu", "Aluminium, round edges"), Option("drum", "Aluminium, round"), Option("box", "Steel box"), Option("plastic", "Plastic")))
 MODULES = (
-    Thing("tank", "Fuel tank", tank, weight=5, where="side", room=tank_room, grow="litres", likes=600, most=2, mass=lambda v: .1 + .00085 * v.litres, fields=(Number("litres", "Litres", 150, 1000, 50, "l"), STYLES)),
-    Thing("battery", "Battery box", battery, weight=4, room=room, grow="length", likes=.55, fields=(long_(.40, .90),), mass=.15),
-    Thing("traction", "Traction batteries", traction, weight=0, room=room, grow="length", likes=2.2, most=2, fields=(long_(.70, 2.40, .1),), gives=("traction",), mass=lambda v: .55 * v.length),
-    Thing("adblue", "AdBlue tank", adblue, weight=3, room=room, grow="length", likes=.40, fields=(long_(.30, .60),), mass=.08),
-    Thing("toolbox", "Tool box", toolbox, weight=2, room=room, grow="length", likes=.70, most=4, fields=(long_(.40, 1.50),), mass=.05),
-    Thing("silencer", "Exhaust box, outlet low", exhaust, weight=2, room=lambda v: .64, mass=.12),
+    Thing("tank", "Fuel tank", tank, weight=5, where="side", room=tank_room, grow="litres", likes=600, most=2, mass=lambda v: .1 + .00085 * v.litres, fields=(Number("litres", "Litres", 150, 1000, 50, "l"), STYLES), shuts=True),
+    Thing("battery", "Battery box", battery, weight=4, room=room, grow="length", likes=.55, fields=(long_(.40, .90),), mass=.15, shuts=True),
+    Thing("traction", "Traction batteries", traction, weight=0, room=room, grow="length", likes=2.2, most=2, fields=(long_(.70, 2.40, .1),), gives=("traction",), mass=lambda v: .55 * v.length, shuts=True),
+    Thing("adblue", "AdBlue tank", adblue, weight=3, room=room, grow="length", likes=.40, fields=(long_(.30, .60),), mass=.08, shuts=True),
+    Thing("toolbox", "Tool box", toolbox, weight=2, room=room, grow="length", likes=.70, most=4, fields=(long_(.40, 1.50),), mass=.05, shuts=True),
+    Thing("silencer", "Exhaust box, outlet low", exhaust, weight=2, room=lambda v: .64, mass=.12, shuts=True),
     Thing("spare", "Spare wheel", spare, weight=1, asks=("tyre_r", "tyre_w", "rim_r"), room=lambda v: 2 * v.tyre_r + .02, mass=.10),
     Thing("air_tanks", "Air tanks", air_tanks, weight=2, room=room, grow="length", likes=.80, most=2, fields=(long_(.50, 1.20, .1),), mass=.04),
     Thing("gas", "Gas bottles", gas, weight=0, room=room, grow="length", likes=1.6, most=2, fields=(long_(.90, 2.40, .1),), mass=lambda v: .30 * v.length),
     Thing("chocks", "Wheel chocks", chocks, weight=1.5, room=lambda v: .36, mass=.01),
-    Thing("side_guard", "Side guard", guard, weight=5, asks=("length", "frame_z"), fills=True, mass=.04),
+    Thing("side_guard", "Side guard", guard, weight=5, asks=("length", "frame_z"), fills=True, around=True, mass=.04),
     Thing("skirts", "Side skirts", skirt, weight=2, asks=("length", "frame_z"), fills=True, mass=.05),
 )

@@ -57,7 +57,7 @@ def tyre(v, driven=False, coarse=False):
     site, winter = v.tread == "site", v.tread == "winter"
     d = .020 if site else .015
     lugs = (driven or site or winter) and (v.close or not coarse)       # (at Normal the inner tyre of a pair has ribs: it is hardly seen)
-    n = v.pick(40 if not coarse else 32, 16 if not coarse else 10, 10)
+    n = v.pick(40 if not coarse else 32, 21 if not coarse else 12, 10)
     side = [(bead - .004, b * .74), (bead + .012, b * .86), (bead + .16 * h, b * .93), (bead + .24 * h, b * .965), (bead + .45 * h, b), (bead + .66 * h, b * .985), (bead + .80 * h, b * .945), (R - .085 * h - .003, b * .895)]
     if v.close and not coarse:                                        # the rim guard above the bead and the raised band the letters stand on
         side = [(bead - .004, b * .74), (bead + .010, b * .84), (bead + .020, b * .895), (bead + .030, b * .90), (bead + .038, b * .885), (bead + .20 * h, b * .945), (bead + .30 * h, b * .968), (bead + .305 * h, b * .982), (bead + .55 * h, b * 1.0), (bead + .555 * h, b * .988),
@@ -179,12 +179,12 @@ def hub(style, k, y, dish, mat, n, close, caps) -> list:
     if dish:
         L = .150 if style != "site" else .175
         prof = [(0, y + L), (r * .56, y + L), (r * .60, y + L - .005), (r * .60, y + L - .018), (r * .52, y + L - .022), (r * .52, y + .055), (r * .80, y + .040), (r * .96, y + .012), (r * .985, y - .03)]
-        out = [revolve("HUB", "castiron", prof if close else S.fewer(prof, .010), n, angle=35)]
+        out = [revolve("HUB", "castiron", prof if close else [(0, y + L), (r * .60, y + L - .004), (r * .54, y + .052), (r * .96, y + .024), (r * .985, y - .03)], n, angle=35)]
         if close:                                                     # the half shaft's flange, bolted on
             out.append(turns(S.bolts("HUB BOLTS", "steel", [(r * .43, y + L, 0)], (0, 1, 0), .017, .012), 10))
         return out
     prof = [(0, y + .058), (r * .30, y + .058), (r * .52, y + .054), (r * .60, y + .044), (r * .62, y + .020), (r * .84, y + .012), (r * .96, y + .004), (r * .985, y - .03)]
-    out = [revolve("HUB", "castiron", prof if close else S.fewer(prof, .010), n, angle=35)]
+    out = [revolve("HUB", "castiron", prof if close else [(0, y + .058), (r * .56, y + .052), (r * .64, y + .018), (r * .96, y + .004), (r * .985, y - .03)], n, angle=35)]
     if close:
         out += [turns(S.bolts("HUB BOLTS", "steel", [(r * .73, y + .014, 0)], (0, 1, 0), .015, .010), 8, .2)]
     return out
@@ -208,7 +208,7 @@ def cover(rim, b, near, close, k) -> list:
 def wheel(v):
     near, close = v.near, v.close
     rim, w, style, dish, k = v.rim_r, v.tyre_w, v.rim, v.twin, v.rim_r / .2858
-    b, mat, n = w / 2 * .82, PAINT.get(style, "rim"), v.pick(40, 16, 8)
+    b, mat, n = w / 2 * .82, PAINT.get(style, "rim"), v.pick(40, 20, 8)
     lid = style == "cover" and not dish                               # (over the dish of a twin wheel no smooth lid fits)
     out = tyre(v, v.driven)
     if not near:

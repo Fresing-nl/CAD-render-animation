@@ -150,7 +150,7 @@ def air(b, v, z, front):
             b.add(*S.bellows(low + .02, under + .01, (0, s * RAIL), .125, 22 if c else 10, c, "beam"))
             b.add(*S.rod("SUSPENSION ARM", "castiron", (.66, s * RAIL, under - .06), (.03, s * RAIL, z - .13), .028, "beam", 12 if c else 6, .042, close=c))
             hanger(b, .66, s, under, .10, .13)
-        steady(b, z, -1, .47, c)
+        steady(b, z, -1, .47, c, under)
     else:
         seat = z + .015 if front else z - .03
         for s in (1, -1):
@@ -173,7 +173,7 @@ def air(b, v, z, front):
             stay(b, z, zf, c)
         else:
             b.add(*S.rod("PANHARD ROD", "castiron", (-.12, -.40, z + .03), (-.12, .34, under + .02), .022, "beam", 10 if c else 6, .036, "x", c))
-        steady(b, z, -1, RAIL + .10, c, BAG + .20)
+        steady(b, z, -1, RAIL + .10, c, under, BAG + .20)
     dampers(b, v, z, c)
 
 
@@ -193,12 +193,29 @@ def hanger(b, x, s, under, drop, wide, y=None):
               S.bolts("FRAME BOLT", "chassis", [(x + dx, s * (WIDE + .020), under + z) for dx in (-w + .028, w - .028) for z in (.13, .055)] + [(x, s * (WIDE + .020), under + .095)], (0, s, 0), .024, .015))
 
 
-def steady(b, z, way, y, c, back=.36):
+def steady(b, z, way, y, c, under, back=.36):
     """The stabiliser: a bent round bar behind the axle, its ends linked to the frame."""
     if not b.near:
         return
     x = way * back
     b.add(tube("STABILISER", "chassis", [(way * .06, -y - .05, z - .02), (x + .06 * -way, -y - .05, z - .06), (x, -y + .02, z - .07), (x, y - .02, z - .07), (x + .06 * -way, y + .05, z - .06), (way * .06, y + .05, z - .02)], .021, 10 if c else 5, "beam"))
+    for s in (1, -1):                                                 # a link a side, up to an eye under the rail
+        lo, up = (x, s * .37, z - .07), (x, s * .37, under - .045)
+        if c:
+            b.add(*S.rod("STABILISER LINK", "chassis", lo, up, .013, "beam", 10, .030, "x"), S.bracket("STABILISER EYE", "chassis", rounded([(x - .040, under), (x + .040, under), (x + .025, under - .065), (x - .025, under - .065)], .012, 2), *sorted((s * .325, s * .332))),
+                  rbox("STABILISER EYE", "chassis", (.09, .075, .008), (x, s * .365, under - .004), .002, 1), tube("STABILISER PIN", "steel", [(x, s * .322, under - .045), (x, s * .405, under - .045)], .010, 8))
+        else:
+            b.add(tube("STABILISER LINK", "chassis", [lo, (up[0], up[1], under)], .016, 4, "beam"))
+
+
+def ears(b, x, y, z0, z1, c, w=.050):
+    """A fork on an axle for a rod's eye at (x, y, z1); it stands on the axle at z0."""
+    d = .035 if z1 > z0 else -.035
+    o = [(x - w - .02, z0), (x + w + .02, z0), (x + w * .8, z1 + d), (x - w * .8, z1 + d)]
+    for q in (-.049, .049) if c else (0,):
+        b.add(S.bracket("ROD BRACKET", "castiron", rounded(o, .02, 2) if c else o, y + q - .006, y + q + .006, node="beam"))
+    if c:
+        b.add(S.bolts("ROD BRACKET NUT", "steel", [(x, y + .055, z1)], (0, 1, 0), .034, .020, "beam"))
 
 
 def stay(b, z, zf, c):
@@ -255,7 +272,7 @@ def steel(b, v, z):
         if v.driven:
             b.add(rbox("SPRING SEAT", "castiron", (.18, .115, .05), (0, s * y, seat - .018), .01, 1, "beam"))
         b.add(rbox("BUMP STOP", "rubber", (.09, .08, .05), (0, s * y, under - .028), .02, 1))
-    steady(b, z, -1, RAIL + .09, c, .42)
+    steady(b, z, -1, RAIL + .09, c, under, .42)
     dampers(b, v, z, c)
 
 
@@ -278,7 +295,10 @@ def bogie(b, v, z):
         for h, dz in ((.10, -.20), (.10, .27)) if c else ((.10, -.20),):   # the rods to the bracket in the middle: two below, one above
             yy = s * y if dz < 0 else s * .16
             b.add(*S.rod("TORQUE ROD", "castiron", (P + w * h, yy, z + dz * .9), (w * .02, yy, z + dz), .030, "beam", 12 if c else 6, .044, close=c))
+            ears(b, w * .02, yy, z + (-.05 if dz < 0 else .14), z + dz, c)
         if P < 0:                                                     # the first of the two brings the bracket and its pin
+            if s > 0 and c:                                           # … and the member under the frame that the upper rods push against
+                b.add(rbox("BOGIE MEMBER", "castiron", (.13, .62, .10), (P, 0, z + .235), .012, 1), *[rbox("BOGIE MEMBER", "castiron", (.24, .11, .070), (P, q * .355, under - .035), .010, 1) for q in (1, -1)])
             o = rounded([(P - .22, zf - .03), (P + .22, zf - .03), (P + .22, under), (P + .13, pin - .24), (P - .13, pin - .24), (P - .22, under)], [.02, .02, .06, .05, .05, .06], 3 if c else 1)
             b.add(S.bracket("BOGIE BRACKET", "castiron", o, *sorted((s * WIDE, s * (WIDE + .024))), holes=[(P - .10, under - .03, .035), (P + .10, under - .03, .035)] if c else (), bevel=.004 if c else 0),
                   S.turned("BOGIE PIN", "castiron", [(0, 0), (.085, 0), (.085, .012), (.10, .016), (.10, .115), (.075, .125), (.070, .135), (0, .135)], (P, s * (WIDE + .010), pin), (P, s * 9, pin), 24 if c else 10),

@@ -66,9 +66,7 @@ def test_the_frame_follows_its_length(wheelbase):
     v = next(p.v for p in lay.pieces() if p.kind == "rails")
     X = [x for x, _sort in rails.members(v)]                                                          # (before the first one the engine holds the frame together)
     assert max(-np.diff([*X, lay.end])) < 1.25 and {q.name for q in m.parts} >= {"CROSS MEMBER", "CROSS TUBE", "END MEMBER"}
-    for q in m.parts:                                                                                 # real holes: the web has more than its outline
-        if q.name == "CHASSIS RAIL":
-            assert len(q.T) > 600
+    assert sum(len(q.T) for q in m.parts if q.name == "CHASSIS RAIL") > 5000                          # real holes in the webs
 
 
 def test_a_lifted_axle_hangs_above_the_road():
@@ -184,3 +182,45 @@ def test_axles_tilt_steer_and_spring_on_the_rig(shelf):
     joints.set_value(vehicle_rig.joint(scene, rig, "2L.travel"), .05)
     now = {n: middle(n) for n in rest}
     assert not np.allclose(now["axle2.beam"], rest["axle2.beam"], atol=.005) and np.allclose(now["axle1.beam"], rest["axle1.beam"], atol=1e-4)
+
+
+def test_the_side_guard_fills_only_what_is_free():
+    """It stands before and behind a tank, never in front of it; small things may hang behind it."""
+    sp = V.change(V.new("truck", design="truck_long_round"), body="flat")
+    sp = V.change(sp, body_length=7.2, left=["tank", "side_guard"], right=["chocks", "side_guard"])
+    lay = V.design_of(sp).frame.layout(sp)
+    got = {"left": [], "right": []}
+    for p in lay.puts:
+        if p.field in got:
+            got[p.field].append((p.thing.id, p.at[0], p.at[0] - p.length))
+    tank = next(q for q in got["left"] if q[0] == "tank")
+    guards = [q for q in got["left"] if q[0] == "side_guard"]
+    assert guards, "a side guard where the side is free"
+    assert all(b >= tank[1] - 1e-6 or a <= tank[2] + 1e-6 for _n, a, b in guards)
+    right = [q for q in got["right"] if q[0] == "side_guard"]
+    assert sum(a - b for _n, a, b in right) > sum(a - b for _n, a, b in guards) + .5
+
+
+@pytest.mark.parametrize("axles, springs", [("4x2", "air"), ("4x2", "steel"), ("6x4", "air"), ("6x4", "steel"), ("6x2", "air"), ("6x2_pusher", "air"), ("6x6", "steel")])
+def test_no_rod_of_an_axle_ends_in_the_air(axles, springs):
+    """Each eye of a rod lies in something small it is fixed to: a bracket, a hanger, a member (not only in the box round a whole beam)."""
+    sp = V.change(V.new("truck", design="truck_site"), axles=axles, springs=springs)
+    ps = [q for p, m in shapes(sp, "close", ("rails", "axle")) for q in m.parts]
+    eyes = [q for q in ps if q.name.endswith(" EYE") and q.name.split()[0] in ("TORQUE", "RADIUS", "PANHARD", "SUSPENSION", "V-STAY") or q.name == "STABILISER LINK EYE"]
+    assert eyes
+    held = [(q.V.min(0) - .012, q.V.max(0) + .012, q.name) for q in ps if not any(w in q.name for w in ("ROD EYE", "ARM EYE", "LINK", "SHAFT", "HOSE", "CABLE", "PIPE")) and q.name.split()[0] not in ("TORQUE", "RADIUS", "PANHARD", "SUSPENSION", "MUDGUARD", "MUD") and q.name not in ("V-STAY", "V-STAY EYE", "V-STAY EYE PIN")]
+    for e in eyes:
+        lo, hi = e.V.min(0), e.V.max(0)
+        assert any((a < hi).all() and (z > lo).all() and (np.sort(z - a)[1] < .30 or min(z - a) < .12 and n not in ("CHASSIS RAIL", "FRONT AXLE")) for a, z, n in held), (e.name, e.V.mean(0).round(3))
+
+
+def test_the_page_shows_every_picture_and_the_measured_steps():
+    import os
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+    import chassis_sheet as C
+    named = [n for _t, _k, names in C.GROUPS for n in names.split()]
+    assert sorted(named) == sorted(C.PICTURES), "every picture stands in one group"
+    assert {m.id for m in F.modules("axles")} == {n[4:] for n in named if n.startswith("set_")}
+    for piece, _where, _real, _source, ours in C.depth():                 # a step is a step: at least 3 mm
+        assert ours >= 3, piece

@@ -15,7 +15,7 @@ The examples below are run by `tests/test_truck_note.py`. Metres and tonnes ever
 | --- | --- | --- | --- |
 | `cabs/` | a cab type (= a design of the kind "truck") | `Cab` | b, c, d |
 | `cabs_first/` | the six of 0836c1 as they were. A cab of the same id in `cabs/` takes its place; delete the old file then | `Cab` | – |
-| `chassis/` | `axle_sets.py` · `base.py` (rails, axle, wheel) · `on_frame.py` · `behind_cab.py` · `at_rear.py` | `Axles`, `Shape`, `Thing` | e |
+| `chassis/` | `axle_sets.py` · `rails.py` · `axle.py` · `wheel.py` (one shape each) · `guards.py`, `_steel.py` (what they draw with) · `on_frame.py` · `behind_cab.py` · `at_rear.py` | `Axles`, `Shape`, `Thing` | e |
 | `extras/` | roof, front, sides of the cab | `Thing` | f |
 | `bodies/` | one file per body | `Body` | g, h, i |
 | `cranes/` | loader cranes | `Crane` | j |
@@ -31,20 +31,20 @@ What is still over the limit is thinned by itself; planned thinning looks better
 | Triangles | Close-up | Normal | Traffic | Far (part of the whole's 300) |
 | --- | --- | --- | --- | --- |
 | cab | 120,000 | 25,000 | 2,500 | 76 |
-| a wheel (all of a truck share one or two meshes) | 10,000 | 1,800 | 120 | 22 |
+| a wheel (all of a truck share one or two meshes) | 15,000 | 3,100 | 130 | 22 |
 | body | 80,000 | 9,000 | 900 | 44 |
 | crane | 60,000 | 6,000 | 450 | 24 |
-| a thing | 20,000 | 1,200 | 80 | 12 |
-| an axle · the rails | 12,000 · 8,000 | 1,200 · 1,000 | 60 · 70 | 0 · 12 |
+| a thing | 20,000 | 1,800 | 80 | 12 |
+| an axle · the rails | 25,000 · 30,000 | 3,300 · 2,700 | 80 · 70 | 0 · 12 |
 | **whole truck** | 300,000 | 60,000 | 6,000 | 300 |
 
-`BUDGET` in `truck_frame.py`; the whole truck counts, so a thing at its limit should be the exception. Tractor today: 41,000 – 47,000 Normal, 3,800 – 4,800 Traffic.
+`BUDGET` in `truck_frame.py`; the whole truck counts, so a thing at its limit should be the exception. With four or five axles 4,000 more Normal an axle (0883e: an 8x4 with crane has 64,000). Tractor today: 50,000 – 58,000 Normal.
 **All levels have the same size, wheels, lamps and hinges.**
 
 ## What a module draws with
 
 `make(v) -> kit.Model`. `v` holds the module's own choices and the facts it lists in `asks`; asking for anything else is an error, on purpose.
-Facts (`truck_frame.FACTS`): `frame_z`, `axle_z`, `tyre_r`, `tyre_w`, `rim_r`, `rim`, `tread`, `cab_back`, `cab_roof`, `cab_width`, `cab_size`, `bonnet`, `doors`, `length`, `gap`, `bed`, `load`, `springs`, `side` …
+Facts (`truck_frame.FACTS`): `frame_z`, `axle_z`, `tyre_r`, `tyre_w`, `rim_r`, `rim`, `tread`, `cab_back`, `cab_roof`, `cab_width`, `cab_size`, `bonnet`, `doors`, `length`, `gap`, `bed`, `load`, `springs`, `side`; since 0883e `lead`, `first`, `partner`, `lifts`, `pusher`, `guards`, `hubs`, `motor` …
 **Ask for as little as you can:** every fact more is one more reason for a mesh of its own. A new fact: one line in `FACTS` and one in `Layout.facts`, agreed with whoever has 0883a's files.
 
 `chassis/_kit.py` `Bench(v)` collects parts: `add`, `block` (`far=True`: also in the far shape), `rail`, `pair` (left → both sides), `lamp`, `done(zone)`; everything of `kit.py` and `parts.py` works too.
@@ -126,7 +126,10 @@ MODULE = Axles("8x4_steered_tag", "8 x 4, two steered axles", front=(0.0, -1.995
 ```
 
 `wheelbase` = first front axle to first driven rear axle; `tractor` = the same with a fifth wheel (`()` = there is none). `overhang` = behind the **last** axle: least, most as a share of the wheelbase, most. `kerb` = own tonnes on the front and rear axles. `rated` = tonnes it is built for. Numbers from a maker's sheet, named in `source`.
-Its shape is drawn by the `Shape` modules `rails`, `axle`, `wheel` in `base.py` – there is one of each; `v` tells an axle whether it is `driven`, `steered`, `twin`.
+Its shape is drawn by the `Shape` modules `rails`, `axle`, `wheel` – there is one of each; `v` tells an axle whether it is `driven`, `steered`, `twin`, `lead` (before the first driven rear axle's group),
+`first`, `pusher`, `lifts`, and `partner` = where the middle of a driven pair is. **For the vehicle rig** an axle's moving parts have nodes of their own: `beam`, `springs`, `track_rod`, `knuckle.L` / `.R`, `damper_low.L`, `damper_high.L` …; on the
+vehicle they stand behind the axle's name (`axle2.beam`; `Piece.prefix`). `truck_rig.py` turns them and `axle.points(v)` into the rig's text (a RIGID axle, `tasks/0847/RIG-API.md`).
+**The frame:** upper edge z = 0, 270 mm high, outside at y = ±0.425; whoever hangs something on it: `_steel.arms`, `strap`, `bolts`, `lipped` (a door with its joint), `latch`, `tread`. At Normal `_steel.rbox / turned / bracket` leave the round edges out by themselves.
 
 ## A thing
 
@@ -164,7 +167,7 @@ MODULE = Thing("tank_example", "Fuel tank", tank, where="side", room=room, mass=
 ```
 
 - `grow` = the `Number` that is made to fit when it is automatic, up to `likes`. The refusal reads "Fuel tank of 600 l needs 1.51 m; between the axles 0.90 m are free on the left".
-- `fills=True` = along the whole free side, over the others (skirts, side guard); `v.length` says how long. `most` = how many of it in one list. `high(v)` = how far it stands up.
+- `fills=True` = along the whole free side, over the others (skirts, side guard); `v.length` says how long. With `around=True` (side guard) only where nothing hangs that `shuts=True` the side itself (tank, battery box, tool box …). `most` = how many of it in one list. `high(v)` = how far it stands up.
 
 ## A body
 
