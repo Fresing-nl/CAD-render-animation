@@ -914,7 +914,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0874 | **A machine that drives from the beach into the sea** – tracks, live ground and water on one spot, digging under water; clip for his OK | worker | Opus · High | **running** (24 Dec, late evening) – `claude/dazzling-maxwell-xbndru`; starts from the finished branches of 0861b, 0862b, 0873a (**ready by 2 Jan**) | tasks/0874-into-the-sea.md |
 | 0879b | **A cable run from the sea over the beach inland, in the app** – one line, sections, turning marks, the pit at the end; clip for his OK | worker | Opus · High | open – after 0879a, 0870b, 0873a, 0874 | tasks/0879-a-cable-run-inland.md |
 | 0875b | **A quicker interface: hide and show, the first click, undo** | worker | Opus · High | **running** (25 Dec) – `claude/exciting-brown-z7yfb1` | tasks/0875-interface-speed.md |
-| 0877a | **Shorter test pieces**: the five longest files at most 5 minutes each (0788 T2) | worker | Sonnet · Medium | **running** (24 Dec, claude/busy-knuth-liquap) | tasks/0877-tests-that-skip-what-cannot-have-changed.md |
 | 0877b | **Tests that skip what cannot have changed: on trial** – says what it would skip, everything still runs (0788 T3) | worker | Opus · High | **running** (24 Dec, claude/compassionate-ride-oj6fu0) | tasks/0877-tests-that-skip-what-cannot-have-changed.md |
 | 0878a | **Render on the server: send, receive, share the film over the cards** (0789 R1) | worker | Opus · High | **running** (25 Dec, `claude/sleepy-newton-m22how`) – starts from 0852g's branch | tasks/0878-render-server.md |
 | 0878b | **Render on the server: in the app** (0789 R3) | worker | Opus · Medium | open – after 0878a; brief later (lead) | tasks/0878-render-server.md |
@@ -924,6 +923,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0877a | **Shorter test pieces**: the longest files cut into pieces of about 5 minutes; three were 312–346 s on one run | no version |
 | 0852f | **A film to send: small stops at the start** – the Learning hub's time left counts down from what is made (first guess 12 min, measured 743 s); the workspace question fits the search window; a lesson says "Not yet:" once and its mark leaves a + a +; "Import your first STEP…" not repeated; tasks/0852-a-film-to-send.md | train |
 | 0834h | **A photo ground keeps the whole material** – typed values and colours, curves, ramps, switched-off nodes and node groups come along; what cannot is named under the swatch; a ground picked earlier changes only when picked again; tasks/0834-places-keep-together.md | train |
 | 0852l | **A film to send: the clearance check sees the ship** – quay, ship, deck cargo, halls, fences and trees count; what is not looked at is named; the sheet draws the quay's edge, the ship and her deck; "worst: grey" says what is missing; tasks/0852-a-film-to-send.md | 0.2.671 |
