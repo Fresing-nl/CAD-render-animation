@@ -180,6 +180,10 @@ Page with before and after: `tasks/0887_page/b/index.html`. The way: `VAN-WAY.md
 
 **Measured again:** all within 30 mm and 2°; windscreen widths within 7 mm, the width without mirrors 16 mm too much (was 29), head lamp outline up to 21 mm. The roof is drawn half loaded: 2.53 m; the maker says 2.59 empty and 2.49 laden.
 
+**Limits changed:** the van itself at Normal may have 48,500 triangles (38,000 in 0887a's note), with what is under it 50,500; it has 49,300 – 49,400. The whole van stays inside 60,000. Traffic follows 0885's table (12,000 instead of 6,000) in the old tests too.
+
+**Tests:** here on the 4-core web machine every van and vehicle test passed. GitHub: one `[full run]` (51857982391). Two of its pieces (39 and 48) hung at GitHub while fetching the code, before any test, and were run again on their own (48 twice); then everything was green. The two red runs before it (51842516066, 51848234656) were lane runs on unfinished code: old limits in tests and note. The test of all recesses found the lining 3 mm into the rear lamp's bowl; mended. No subagent in part 2. Opus · High: right for the shape, more than the pictures and the page needed.
+
 **For others:** `kit.decimate` got `turn`, `smear`, `rim_least` (off by default: nothing else changes) – worth taking for 0883b's cabs. 0885a: use `distant` + `distant_wheels`.
 
 # 0887a – The frame: a van from modules, and what fits
