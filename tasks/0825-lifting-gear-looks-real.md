@@ -124,7 +124,7 @@ top eyes 0.7 m apart (up to 33 mm). Those are left: the holes are where the user
 **Open:** hoists show only in the gear pictures, and the beam clamp nowhere in the app yet. Tour, guide pictures: 0825d.
 A beam between holes only a few cm apart is drawn as strong as fits, which can be too weak; the plan's checks do not use the drawn beam.
 
-**Runs:** one full run (51697945292), still going when this was written. Model Opus · effort Medium: right for it.
+**Runs:** one full run, green (51697945292, 15.1 min, 172 jobs); no second one needed. Model Opus · effort Medium: right for it.
 
 # 0825d – What the user sees
 
