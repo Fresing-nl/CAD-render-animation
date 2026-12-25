@@ -214,6 +214,9 @@ def test_fit_takes_the_nicest_way_that_is_clear():
     corner = put(ws, "JIB_WALL", S.on_wall(ws, 23.4, 0.4, 2.0))                                # beside a corner: half its turn
     assert corner.made and not corner.problems and corner.crane.slew_from >= -45.0
     ws.cranes.clear()
+    in_corner = put(ws, "JIB_PILLAR", {"x": 1.5, "y": 1.5, "turn": 0.0})                       # away from both walls
+    assert not in_corner.problems
+    assert math.degrees(math.atan2(in_corner.matrix[1][0], in_corner.matrix[0][0])) == pytest.approx(45.0, abs=0.1)
     low = hall(eaves=3.6)
     p = put(low, "JIB_PILLAR", {"x": 12.0, "y": 8.0, "turn": 0.0})
     assert p.crane.height < 3.2 and not p.problems and points(p)[:, 2].max() < 3.6
@@ -240,7 +243,7 @@ def test_what_is_said():
     ws.mezzanines.clear()
     ws.rooms[0].lamps, ws.rooms[0].lamp_drop = "highbay", 2.0
     got = R.plan(ws)[0]
-    assert codes(got) == {"crane_lamps"} and got.lamp_drop < 2.0
+    assert codes(got) == {"crane_lamps"} and got.lamp_drop < 2.0 and got.problems[0].where == ("room", "r1")
     ws.rooms[0].lamp_drop = got.lamp_drop
     assert not R.plan(ws)[0].problems
 

@@ -333,5 +333,7 @@
  ["look at the ship from under water", ["under-water"]],
 ["pick another look under water", ["under-water"]],
 ["make the water bluer", ["under-water-sliders"]],
-["stronger sunbeams under water", ["under-water-sliders"]]
+["stronger sunbeams under water", ["under-water-sliders"]],
+ ["put a jib crane on a pillar in the workshop", ["maker-jibs"]],
+ ["gantry crane in the yard", ["maker-jibs"]]
 ]

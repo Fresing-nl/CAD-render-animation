@@ -1016,3 +1016,87 @@ def check_test(scene) -> str:
                                      "machine")
     return (f"a {c.capacity_t:g} t crane with {c.girders} girders, span {c.span:.2f} m, rail {c.rail_z:.2f} m; Lift "
             f"and move ends {(b.z - place.z + PLACE_ABOVE) * 100:.0f} cm over the machine")
+
+
+# ------------------------------------------------------ task 0626b: the four kinds with a place of their own, shown at once
+
+KIND_NAMES = {"JIB_PILLAR": "Pillar jib", "JIB_WALL": "Wall jib", "GANTRY": "Gantry", "SEMI_GANTRY": "Semi-gantry"}
+
+
+def set_up_kinds(scene) -> dict:
+    """The tour stop's and the PC check's hall of 36 x 20 m round the machine, with a pillar jib beside it, a wall jib, a
+    semi-gantry along the back wall and a gantry – put down where the clicks of *Add crane* would – and each one's *Lift
+    and move*. Returns {kind: (crane id, lead motion)}."""
+    MW._feet_on_floor(scene)
+    lo, hi = _machine_box(scene) or ((-1.0, -1.0, 0.0), (1.0, 1.0, 2.0))
+    x0, y0 = (lo[0] + hi[0]) / 2.0 - 9.0, (lo[1] + hi[1]) / 2.0 - 6.0
+    ws = W.Workshop(name="Crane hall")
+    n = [ws.add_node(x0 + x, y0 + y) for x, y in ((0.0, 0.0), (36.0, 0.0), (36.0, 20.0), (0.0, 20.0))]
+    for a, b in zip(n, n[1:] + n[:1]):
+        ws.add_wall(a, b)
+    ws.sync_rooms()
+    ws.rooms[0].eaves = 8.0
+    ws.rooms[0].lamps = "highbay"
+    ws.add_opening(ws.walls[1].id, 7.0, "roller", width=4.0, height=4.0)
+    MW.put(scene, ws)
+    MW.build(scene)
+    ws = MW.get(scene)
+    ids = {}
+    ids["JIB_PILLAR"] = add_stand(scene, "JIB_PILLAR", {"x": x0 + 12.5, "y": y0 + 6.0, "turn": 90.0}, ("reach", "height"),
+                                  reach=4.0, height=4.0)
+    ids["JIB_WALL"] = add_stand(scene, "JIB_WALL", STANDS.on_wall(ws, x0 + 5.0, y0 + 0.4, 1.0), ("reach",), reach=3.0)
+    place, own = STANDS.gantry_place((x0 + 18.0, y0 + 3.0), (x0 + 34.0, y0 + 3.0), (x0 + 18.0, y0 + 10.0))
+    ids["GANTRY"] = add_stand(scene, "GANTRY", place, ("span", "length"), **own)
+    back = STANDS.on_wall(ws, x0 + 18.0, y0 + 19.6, 1.0, columns=False)
+    ids["SEMI_GANTRY"] = add_stand(scene, "SEMI_GANTRY", {"room": back["room"], "wall": back["wall"], "rail_z": None},
+                                   ("span",), span=6.0)
+    out = {}
+    for kind, cid in ids.items():
+        lm, _words = lift_and_move(scene, cid)
+        out[kind] = (cid, lm.name)
+    return {k: (cid, scene.fresing.lead_motions[name]) for k, (cid, name) in out.items()}
+
+
+def kinds_camera(scene, name: str = "Workshop jibs and gantries"):
+    """A camera under the roof in the hall's front left corner: the four cranes in one picture."""
+    from mathutils import Vector
+    from . import cameras
+    x0, y0 = min(MW.get(scene).nodes.values())
+    eye, aim = Vector((x0 + 0.9, y0 + 0.9, 7.0)), Vector((x0 + 14.5, y0 + 9.6, 2.3))
+    cam = cameras.add_camera(scene, "ISO", 17.0, name)
+    m = (aim - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    m.translation = eye
+    cam.matrix_world = m
+    return cam
+
+
+def check_kinds(scene) -> str:
+    """What the tour stop and the PC check check of ``set_up_kinds``: one crane of each kind that stands clear, its three
+    joints, its *Lift and move* from one side to another with the hook high on the way, none running into another."""
+    have = roots(scene)
+    ps = {p.crane.kind: p for p in placed(scene) if p.made}
+    _need(set(ps) == set(STANDS.KINDS) and len(have) == 4, f"{len(have)} cranes in the hall, not one of each kind")
+    said = []
+    for kind in STANDS.KINDS:
+        p, name = ps[kind], KIND_NAMES[kind]
+        root = have[p.id]
+        _need(not p.problems, f"{name}: " + (p.problems[0].sentence(MW._show) if p.problems else ""))
+        _need(all(WC.joint(scene, root, k) is not None for k in ("bridge", "trolley", "hoist")), f"{name}: a joint is missing")
+        _i, lm = motion_of(scene, p.id)
+        _need(lm is not None, f"{name}: there is no Lift and move")
+        line = crash_line(scene, p.id)
+        _need(not line, f"{name}: {line}")
+        was, seen = lm.position, []
+        try:
+            for pos in (0.0, 50.0, 100.0):
+                lm.position = pos
+                bpy.context.view_layer.update()
+                seen.append(WC.hook_point(scene, root).copy())
+        finally:
+            lm.position = was
+            bpy.context.view_layer.update()
+        way = (seen[2].xy - seen[0].xy).length
+        _need(way > 1.5 and seen[1].z > seen[0].z + 1.0, f"{name}: its hook goes {way:.1f} m and "
+                                                         f"{seen[1].z - seen[0].z:.1f} m up")
+        said.append(f"{name.lower()} {way:.1f} m")
+    return "4 cranes stand clear; their hooks go: " + ", ".join(said)

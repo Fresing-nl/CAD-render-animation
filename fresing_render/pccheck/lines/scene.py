@@ -2521,6 +2521,59 @@ def maker_crane(ctx):
             f"{info['seconds']} s")
 
 
+@line("maker.jibs", "Surroundings maker: jib and gantry cranes in the workshop", "next",
+      what="Fresing > Surroundings maker…, Workshop, More, 6 Cranes: a made-up hall round the test mill with a pillar jib, a "
+           "wall jib, a gantry and a semi-gantry; each stands clear and has its Lift and move; the pillar jib is moved 1 m, "
+           "the wall jib along its wall, the gantry's span changed – the same joints stay; rendered small from under the roof "
+           "(processor, draft): judge four yellow cranes, an arm on a pillar beside the mill, an arm on the wall, a gantry on "
+           "two floor rails, one with a leg on the back wall's side", order=2580)
+def maker_jibs(ctx):
+    import bpy
+
+    from ...blender import maker_cranes as MC, maker_workshop as M, render, workshop_crane as WC
+    from ...core import workshop_stands as S
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "ws_crane_place"), "the Workshop tab's Add crane has no clicks for a jib or gantry")
+    t0 = time.perf_counter()
+    got = MC.set_up_kinds(scene)
+    made = time.perf_counter() - t0
+    note = MC.check_kinds(scene)
+    names = {k: [WC.joint(scene, MC.roots(scene)[c], j).name for j in ("bridge", "trolley", "hoist")]
+             for k, (c, _lm) in got.items()}
+    at = {k: MC.roots(scene)[c].matrix_world.translation.copy() for k, (c, _lm) in got.items()}
+    e = next(x for x in M.get(scene).cranes if x["id"] == got["JIB_PILLAR"][0])
+    t0 = time.perf_counter()
+    MC.set_place(scene, e["id"], x=e["x"] + 1.0)
+    moved = time.perf_counter() - t0
+    e = next(x for x in M.get(scene).cranes if x["id"] == got["JIB_WALL"][0])
+    MC.set_place(scene, e["id"], at=e["at"] + 0.5)
+    MC.set_crane(scene, got["GANTRY"][0], 0, span=6.0)
+    bpy.context.view_layer.update()
+    for kind, far in (("JIB_PILLAR", 1.0), ("JIB_WALL", 0.5), ("GANTRY", 0.0)):
+        cid = got[kind][0]
+        root = MC.roots(scene)[cid]
+        way = (root.matrix_world.translation - at[kind]).length
+        _check(abs(way - far) < 0.01, f"the {MC.KIND_NAMES[kind].lower()} went {way:.2f} m, not {far:g} m")
+        _check([WC.joint(scene, root, j).name for j in ("bridge", "trolley", "hoist")] == names[kind],
+               f"the {MC.KIND_NAMES[kind].lower()} lost its joints")
+    _check(abs(WC.crane_of(MC.roots(scene)[got["GANTRY"][0]]).span - 6.0) < 1e-3, "the gantry's span did not change")
+    MC.check_kinds(scene)
+    _check(all(S.is_stand(x) for x in M.get(scene).cranes), "a crane lost its kind")
+    ctx.metric("maker_jibs.make", made, "s")
+    ctx.metric("maker_jibs.move", moved, "s")
+    _small_output(s)
+    s.use_gpu = False
+    for _c, lm in got.values():
+        next(m for m in s.lead_motions if m.name == lm.name).position = 50.0
+    scene.camera = MC.kinds_camera(scene)
+    _update()
+    path = ctx.out("maker_jibs.png")
+    info = render.render_still(scene, path, animation=False)
+    ctx.picture(path, "maker_jibs", "Jib and gantry cranes in a hall (processor, draft)", model_check=False)
+    return f"{note}; made in {made:.2f} s, one moved in {moved:.2f} s; render {info['seconds']} s"
+
+
 @line("maker.presets", "Surroundings maker: a ready-made hall, saved, used again and saved as an environment", "0.2.625",
       what="Fresing > Surroundings maker…, Workshop: the ready-made Assembly hall round the test mill (Simple, Start from "
            "A preset); Save as my workshop… into a test folder and used again in the same project (More, step 10): the "

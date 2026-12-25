@@ -338,7 +338,8 @@ def colour_words(scene, key: str) -> str:
     found = RAL.parse_colour(text)
     words = found[0] if found else text
     if key in ("colour_trolley", "colour_hook") and not (isinstance(own, str) and own.strip()):
-        return "as the bridge"
+        k = kind_of(scene)
+        return "as the arm" if k.startswith("JIB") else "as the gantry" if k != "BRIDGE" else "as the bridge"
     return words
 
 

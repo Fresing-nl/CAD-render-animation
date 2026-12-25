@@ -162,6 +162,11 @@ fn(id="scene.maker_cranes", order=1493, title="Workshop: an overhead crane that 
    tour=("maker_crane",), pccheck=("maker.crane",), since="0.2.622", changed="next", short="Workshop cranes",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "model an overhead crane with its runway to the hall's size and rig it to move"))    # task 0623d
+fn(id="scene.maker_jibs", order=1493.1, title="Workshop: jib cranes and gantry cranes – click where one goes, drag it in the view; Lift and move",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_crane_place", guide="maker-jibs",
+   tour=("maker_jibs",), pccheck=("maker.jibs",), since="next", short="Jibs, gantries",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 5400, "model a jib or gantry crane to the hall's size and rig it to move"))       # task 0626b
 fn(id="scene.maker_presets", order=1493.2, title="Workshop: ready-made halls round the machine, and your own saved workshops",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_preset_pick", guide="workshop-presets",
    tour=("maker_hall",), pccheck=("maker.presets",), since="0.2.625", short="Ready-made halls",

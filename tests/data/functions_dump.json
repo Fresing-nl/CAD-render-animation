@@ -6111,6 +6111,40 @@
 "short": "Workshop cranes"
 },
 {
+"id": "scene.maker_jibs",
+"title": "Workshop: jib cranes and gantry cranes – click where one goes, drag it in the view; Lift and move",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_crane_place",
+"text": "",
+"prop": "",
+"guide": "maker-jibs",
+"tour": [
+"maker_jibs"
+],
+"pccheck": [
+"maker.jibs"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+5400,
+"model a jib or gantry crane to the hall's size and rig it to move"
+],
+"headline": false,
+"short": "Jibs, gantries"
+},
+{
 "id": "scene.maker_presets",
 "title": "Workshop: ready-made halls round the machine, and your own saved workshops",
 "family": "scene",

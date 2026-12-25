@@ -575,7 +575,7 @@ def _against(site: Site, p, space, said: str, cid: str):
                        f"the door open to the other side."
         p.problems.append(W.Problem({"wall": "crane_stand_wall", "column": "crane_stand_column", "deck":
                                      "crane_stand_deck", "roof": "crane_stand_high", "lamp": "crane_lamps"}.get(
-            what, "crane_stand_door"), text, ("crane", cid), values, stops=False))
+            what, "crane_stand_door"), text, ("room", p.room) if what == "lamp" else ("crane", cid), values, stops=False))
     return lamp if lamp is not None else drop
 
 
@@ -797,15 +797,22 @@ def _ways(ws, kind: str, e: dict, own: dict, typed, p, site: Site):
 
 
 def _open_side(site: Site, x: float, y: float) -> float:
-    """The direction (degrees) away from the nearest wall."""
-    best = None
+    """The direction (degrees) away from the nearest wall – in a corner, away from both of its walls."""
+    near = []
     for s in site.T.segs:
         t = min(max((x - s.ax) * s.dx + (y - s.ay) * s.dy, 0.0), s.L)
         qx, qy = s.ax + s.dx * t, s.ay + s.dy * t
         d = math.hypot(x - qx, y - qy)
-        if d > 1e-6 and (best is None or d < best[0]):
-            best = (d, math.degrees(math.atan2(y - qy, x - qx)))
-    return best[1] if best is not None else 0.0
+        if d > 1e-6:
+            near.append((d, (x - qx) / d, (y - qy) / d))
+    if not near:
+        return 0.0
+    first = min(near)[0]
+    ways = {(round(u, 3), round(v, 3)) for d, u, v in near if d <= first * 1.5 + 0.2}
+    u, v = sum(w[0] for w in ways), sum(w[1] for w in ways)
+    if math.hypot(u, v) < 0.1:                                   # (between two walls that face each other)
+        _d, u, v = min(near)
+    return math.degrees(math.atan2(v, u))
 
 
 # ------------------------------------------------------------------------------ when the workshop itself changes
