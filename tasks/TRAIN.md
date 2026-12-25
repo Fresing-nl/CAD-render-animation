@@ -49,7 +49,7 @@ task 0807e · claude/optimistic-pasteur-sgz4aj · d908afb7df75ef471a49c5fa8c9dad
 
 ## On the train
 
-train no version · train/no-version-25-Dec-0404 · ed49fdc7eefdbafa226b858a86fc9087fa97296c · tasks 0859e · started 25 Dec 04:04
+train no version · train/no-version-25-Dec-0404 · ed49fdc7eefdbafa226b858a86fc9087fa97296c · tasks 0859e · started 25 Dec 04:04 · re-runs 1
 task 0859e · claude/trusting-ride-75jitb · 0f37a62253fd669d4883fe83695270a6217e939b · run 51654402798 · no version · queued 24 Dec 21:36
 
 ## Left the train
