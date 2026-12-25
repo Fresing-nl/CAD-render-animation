@@ -573,3 +573,98 @@ Rubber or steel wedges beside the ends keep walkers off the track.
 Nearest to the track's middle: nothing within ~2.5 m but platforms, low signals and third rail (part 4.5).
 
 Trams (street): poles, stops 30–45 m long, low signals with a white bar on black [E].
+
+---
+
+## Part 4 – Bends, slopes, room
+
+### 4.1 What the rules say
+
+| | NL 2004 rules [O: [link](https://zoek.officielebekendmakingen.nl/stcrt-2004-248-p33-SC67990.pdf)] | EU, new lines [O: [TSI](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02014R1299-20230928)] | DE [O: [§ 6](https://www.gesetze-im-internet.de/ebo/__6.html)] | UK works railways [O: MOD] |
+| --- | --- | --- | --- | --- |
+| Smallest R | **190** up to 40 km/h; **630** faster | 150 | main lines 300, others 180 | 75 at the very least; new 150–200 |
+| Largest cant | **150** | 160 with freight, 180 passenger only; 170 on slab with freight; 110 at platforms | 180 | 100, at most 150; sidings none |
+| Missing cant allowed | 120 to 200 km/h | 153 to 300 km/h, 100 above; freight wagons 130 | – | 100 |
+| Too much cant (slow trains) | 70 freight line, 90 passenger line | – | – | – |
+| Steepest | 1:200 (5 ‰) for new; sidings 1:1,000 | 35 ‰ passenger for ≤ 6 km, 25 over 10 km; platforms and sidings 2.5 | – | sidings 1:500 |
+| Hollows and crests, R | 2,000; hump 250 crest, 300 hollow | 500 crest, 900 hollow; hump 250 / 300 | – | – |
+| Cant ramp | ≤ 28 mm a second | – | 1:400, old 1:300 | 1:600 (steepest 1:400) |
+
+### 4.2 The sums
+
+- **Speed, cant, bend:** E + D = 11.8 x V² / R (V km/h, R m, E cant, D missing cant in mm) [O: MOD].
+- **Cant to draw:** E ≈ 7 x V² / R [E], rounded to 5, 0 below ~20, at most 150. The outer rail goes **up**, the inner one stays.
+- **Sleeper lean:** cant / 1,500; 150 mm = 5.7°.
+- **Transition curve:** a clothoid (bend grows evenly with length); the cant grows evenly along the same length.
+  Length ≈ **E x V / 100** m from the 28 mm/s (E 100, V 100: 100 m) – often shorter in old track. NL: 9,101 of them, mean **63 m**,
+  longest 577 [O]. None in yards, turnouts, port track and trams' tight bends [O/E].
+
+**Fastest speed in a bend** (arithmetic; none = no cant, missing 100; full = cant 150 + 100)
+
+| R (m) | 150 | 190 | 300 | 500 | 630 | 1,000 | 1,500 | 2,000 | 3,000 | 4,000 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| no cant | 36 | 40 | 50 | 65 | 73 | 92 | 113 | 130 | 159 | 184 |
+| full cant | 56 | 63 | 80 | 103 | 115 | 145 | 178 | 206 | 252 | 291 |
+
+### 4.3 What lies there
+
+**All arcs of one radius in the Dutch network** [O, counted by us]
+
+| R (m) | < 140 | 140–180 | 180–200 | 200–250 | 250–300 | 300–500 | 500–1,000 | 1,000–2,000 | 2,000–4,000 | 4,000–10,000 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| pieces | 283 | 511 | 3,616 | 2,407 | 5,086 | 3,271 | 5,548 | 4,104 | 3,724 | 3,404 |
+
+180–200 are nearly all turnouts. **Cant** (pieces with an even cant): ≤ 30: 612 · 30–60: 748 · 60–90: 419 · 90–110: 147 ·
+110–130: 68 · 130–160: 15 · more: 6. So **usual cant is 30–90, 150 is an exception.**
+
+**Slopes** (pieces): 0–2.5 ‰ two thirds; 2.5–5: 39,394; 5–10: 32,351; 10–20: 11,948; 20–30: 2,678; more: 69.
+
+| Use | Smallest R (m) | Usual R | Cant | Slope |
+| --- | --- | --- | --- | --- |
+| High speed 300 km/h | 4,000 | 5,400–7,000 | 0–180 | ≤ 25–35 ‰ |
+| Main 140–160 | ~1,000–1,300 | 1,500–4,000 | 30–110 | ≤ 5 (10) |
+| Main 80–120 | 300–630 | 500–1,500 | 30–130 | ≤ 10–12 |
+| Mountain line | 180–300 | 200–400 | 80–150 | 25–40 |
+| Yard | 180–190 | 200–500 | 0 | 0–2.5; hump ~50 |
+| **Port, factory** | **140–150** (long wagons and engines), 75–100 shunters only [O/E] | 150–200 | 0 | 0–5 |
+| US yard | **88** (288 ft) [O: Wikipedia] | 120–180 | 0 | |
+| Metro | 100–150 [E] | 200–400 | 0–150 | ≤ 40 |
+| **Tram** | **18–25** | 25–50 at corners | 0 | ≤ 60–80 |
+| Narrow 1000 | 40–80 | 80–150 | 0–100 | ≤ 40–70 |
+| Narrow 600 | 8–20 | 20–50 | 0 | ≤ 40 |
+
+**High-speed radii** with cant 160 + 100 missing: 120 km/h 630, 200: 1,800, 250: 2,800, 300: 4,000, 350: 5,400 [O:
+[Wikipedia](https://en.wikipedia.org/wiki/Minimum_railway_curve_radius)].
+
+### 4.4 Two bends and two tracks
+
+- Between left and right bends a straight piece as long as the longest wagon (~20–26 m), always in sidings [O: MOD].
+- **Two tracks run round the same middle point:** the outer radius = inner + distance. Track distance grows in tight bends: DE
+  +0.12 m at R 200, +0.31 at 150, +1.10 at 100 [S].
+- Gauge is widened a little below ~R 200 (≤ 10–15): not visible.
+
+### 4.5 The room a train needs
+
+**Vehicle outline** (width x top above rail, m): most of Europe G1 **3.15 x 4.28**; G2 (DE, NL, East) 3.15 x **4.65**; GC 3.15
+x 4.65–4.70 with a flat top; UK ~2.6–2.8 x ~3.9–4.0; Sweden 3.4–3.6 x 4.83; US ≥ 3.25 x 4.62, double-stack ~3.25 x 6.15 [O:
+[loading gauge](https://en.wikipedia.org/wiki/Loading_gauge), [Berne](https://en.wikipedia.org/wiki/Berne_gauge); SE, US stack, UK height E]. NL's official outline for the static load is G2 [O: Network Statement].
+
+**Free room round the track** (nothing fixed inside it; NL uses the "GC" one [O: 2004 rules])
+
+| Where | Half width from track middle, straight |
+| --- | --- |
+| Below ~0.3 m | ~1.52–1.6 (platform edge at 760 high: 1.70) |
+| 0.4–3.1 m | **~2.0 NL**, 2.2–2.5 DE |
+| Top | 4.7–4.9 m without wire; ~5.5–6.2 m with wire, there half width ~1.4–1.7 |
+| Safe default for the app | **nothing nearer than 2.5 m, posts 2.8–3.3 m** |
+
+Half widths and tops [E]: the drawings themselves were not read. Extra on top at live wires: 150 mm at 1,500 V, 270 at 25 kV [S].
+
+**In a bend** (geometry): a wagon's middle hangs inwards by **a² / (8R)** (a = distance between bogies), its ends outwards by
+(L² − a²) / (8R). A 26.4 m coach with bogies 19 m apart: **~45 / R** m in, ~42 / R m out.
+
+| R (m) | 25 (tram, ~7.5 m bogies) | 100 | 150 | 190 | 300 | 500 | 1,000 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| extra each side (m) | ~0.30 | 0.45 | **0.30** | 0.24 | 0.15 | 0.09 | 0.05 |
+
+**Cant** leans the train inwards too: at height h by h x cant / 1,500; 100 mm at 4 m = 0.27 m.
