@@ -467,7 +467,7 @@ class Fits:
                 continue
             share = stands(self.t, self.tv)
             doors = tuple((n, tuple(round(a - b, 5) for a, b in zip(d.pivot, (x, y, z))), d.how, plain_number(d.far), d.on, float(share.get(n, 0.0))) for n, d in chain)
-            m = replace(f.part, id=f"{f.part.id}-{node}", make=_hung)
+            m = replace(f.part, id=f"{f.part.id}-{node}", make=_hung, **{k: _hung for k in ("light", "distant") if getattr(f.part, k, None)})
             out.append(Piece(m, Values(m, {**f.v._got, "_part": f"{self.of}.{f.part.id}", "_doors": doors, "_right": side < 0}), at, kind="part", shelf=self.of))
             _HUNG[f"{self.of}.{f.part.id}.{f.part.version}"] = f.part
         return out
@@ -519,7 +519,8 @@ def stands(t, v) -> dict:
 def _hung(v) -> kit.Model:
     """A part on a door: drawn about its slot's zero, on the right mirrored, its node the door's, open as the door is."""
     p = _HUNG[f"{v._part}.{v._module.version}"]
-    m = p.make(Values(p, {k: q for k, q in v._got.items() if k not in ("_part", "_doors", "_right")}, v.level, v.split))
+    make = v.level in ("light", "distant") and getattr(p, v.level, None) or p.make
+    m = make(Values(p, {k: q for k, q in v._got.items() if k not in ("_part", "_doors", "_right")}, v.level, v.split))
     if v._right:
         m = placed(m, Piece(p, v, (0.0, 0.0, 0.0), (1, -1)))
     node = v._doors[0][0]
@@ -572,7 +573,8 @@ def _cut(whole: Piece, slot: str) -> Piece:
             return replace(m, parts=parts, lamps=lamps, seen=m.parts)
         nodes = {p.node for p in parts}
         return kit.Model(parts, None, lamps, doors={n: d for n, d in m.doors.items() if n in nodes or any(m.doors[k].on == n for k in nodes if k in m.doors)})
-    mod = replace(t, id=f"{t.id}-{slot or 'core'}", make=make)
+    # 0885a: the levels after ``near`` are thinned from it. The whole type is thinned, then cut: slices thinned one by one would not meet
+    mod = replace(t, id=f"{t.id}-{slot or 'core'}", make=make, **{k: make for k in ("light", "distant") if hasattr(t, k)})
     return replace(whole, module=mod, v=Values(mod, whole.v._got))
 
 

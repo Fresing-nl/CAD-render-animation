@@ -103,7 +103,7 @@ def test_nobody_has_to_choose(kind, i):
     assert S.write(back) == text
 
 
-@pytest.mark.parametrize("level,split", [("near", False), ("near", True), ("light", False)])
+@pytest.mark.parametrize("level,split", [("near", False), ("near", True), *((n, False) for n in ("light", "distant") if n in modular.LEVELS)])
 @pytest.mark.parametrize("kind,i", TYPES)
 def test_core_and_slices_are_the_type_to_the_triangle(kind, i, level, split):
     F, sp = FRAMES[kind], new(kind, i)
