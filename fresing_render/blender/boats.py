@@ -166,8 +166,8 @@ def material(key: str):
         if key == "rubber":                                                               # sun and salt make it grey, scuffs rub it dull
             c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, rest, 2.4, 5.0, .7), .42, .68), .75), c, (.060, .060, .061))
         if key == "fender":                                                               # rubbed grey on its edges, smears of other boats' paint
-            c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, rest, 3.2, 6.0, .72), .50, .60), .55), c, (.026, .027, .028))
-            c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, b.v("MULTIPLY", rest, (2.0, .5, 5.0)), 2.6, 5.0, .7), .680, .705), .40), c, (.11, .11, .105))
+            c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, rest, 3.2, 6.0, .72), .50, .60), .55), c, (.018, .0205, .0235))
+            c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, b.v("MULTIPLY", rest, (2.0, .5, 5.0)), 2.6, 5.0, .7), .680, .705), .40), c, (.085, .092, .098))
             normal = _bump(b, b.m("ADD", _noise(b, rest, 3.0, 2.0), b.m("MULTIPLY", _noise(b, rest, 40.0, 3.0), .10)), .5, .022)
         if key == "signal":                                                               # paint that is walked on and knocked: chips to the grey under it, rust in them
             chip = b.step(_noise(b, rest, 13.0, 5.0, .68), .600, .612)

@@ -597,7 +597,7 @@ def people(b, parts):
         return
     X, Y = b.X, b.Y
     parts += K.person((X(7.74), Y(.52), 4.45), 0, "SITTING", "OFFICE", 1.80, 1, helmet=False)
-    parts += K.person((X(21.9), Y(.55), BOW), 8, "STANDING", "OFFSHORE", 1.82, 0)
+    parts += K.person((X(23.2), -Y(3.3), BOW), 120, "STANDING", "OFFSHORE", 1.82, 0) if b.get("at_work") else K.person((X(21.9), Y(.55), BOW), 8, "STANDING", "OFFSHORE", 1.82, 0)
     parts += K.person((X(15.6), -Y(1.7), FORE), 70, "WALKING", "OFFSHORE", 1.76, 2)
     parts += K.person((X(12.1), Y(2.2), FORE), -25, "POINTING" if b.get("at_work") else "OPERATOR", "OFFSHORE", 1.84, 1)
     parts += K.person((X(.95), Y(1.7), AFT), 160, "STANDING", "OFFSHORE", 1.75, 3)
