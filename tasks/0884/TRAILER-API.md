@@ -171,6 +171,12 @@ MODULE = Chassis("plain_beams", "Two plain beams", make, lay=lay, asks=("ahead",
 - A frame's `pulls(sp …)` = how far it pulls out for the load that is on it (45 ft container: 1.524 m); `well` = the body starts at the frame's floor.
 - Containers: `trailer_loads/containers.py`; their castings stand on `GRID` (5.853 m, ISO 668).
 
+## Since 0884h: boats, and vehicles as the load
+
+- **A boat** is a load with `hull=` (its key for `boat_fit.hull`). The frame `gives` "keel", the body "holds"; body and frame then have `v.boat` (key, where its bow stands). `boat_fit.pairs / rests / keel_at` say where a pair of arms, a pad and a block go. A hull of your own: `boat_fit.put(name, points, triangles)`.
+- **A frame that sinks** says `sinks` (metres) with a state; everything on the node `deck_down` goes down with it. `rides` = the node body and load go along with.
+- **A body that carries by itself** (cars on decks) says `carries` (tonnes) and `refuses` (each fault of its own choices: a sentence and the choices that can give way). A load's `reach` = how far it hangs over the step in front of its bed.
+
 ## A coupling, a front, an axle, legs, lamps
 
 One of each class in `trailer_chassis/` shows how: `couplings.py` (`how`, `height`, `ahead`, `wide`, `turns`, `fold`), `fronts.py` (`length`, `deck`, `clear`), `axles.py` (`track`), `stands.py` (`at`, `y`, `couples`), `lamps.py`. What each says is written beside it in `trailer_frame.py`.
