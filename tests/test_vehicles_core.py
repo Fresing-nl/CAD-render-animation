@@ -341,7 +341,7 @@ def test_doors_open_outwards_and_the_parts_add_up(kind, design):
             elif d.how == "z":
                 assert opened[:, 0].min() < shut[:, 0].min() - .5, (kind, node)
             else:
-                assert opened[:, 0].min() < shut[:, 0].min() - 1
+                assert opened[:, 0].min() < shut[:, 0].min() - .8                # (a body that tips over the rear reaches less far back than a tailgate)
 
 
 def kit_opened(m, node):

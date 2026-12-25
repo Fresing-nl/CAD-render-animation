@@ -102,6 +102,18 @@ class Thing(Module):
 
 
 @dataclass(frozen=True)
+class Floor:
+    """A body's floor, in the body's own coordinates (``truck_space.Layout.floor`` gives it on the truck). Metres and tonnes."""
+    z: float                            # its upper side
+    front: float                        # x of its front end
+    rear: float
+    width: float
+    strong: tuple = ()                  # ((x, y), …): over the truck's rails and a cross beam – here a heavy thing's feet belong
+    each: float = 0.0                   # tonnes one such place carries (an estimate, no calculation)
+    lash: tuple = ()                    # ((x, y, z), …): where a chain or a strap is hooked in
+
+
+@dataclass(frozen=True)
 class Body(Module):
     """What stands on the frame. ``length``: least, most, step, usual – None = none (a fifth wheel). x = 0 its front wall, z = 0 the frame."""
     length: Optional[tuple] = (3.0, 9.6, .05, 6.2)
@@ -111,6 +123,9 @@ class Body(Module):
     least: Callable = lambda v: 2.0     # tonnes it must be able to carry to make sense
     usual: dict = field(default_factory=dict)       # {"left": ("side_guard",), …}: on every truck with this body
     couplings: Callable = lambda v: {}  # {"fifth_wheel": (x, y, z)} in its own coordinates
+    standing: Callable = lambda v: False            # drawn as it stands at work (tipped, ramps down): the sizes for the road do not count
+    reach: Callable = lambda v: 0.0     # metres it reaches behind its own length (a tailgate hanging out, ramps, a container on the ground)
+    floor: Callable = lambda v: None    # where a load, or the user's own machine, stands on it -> Floor
     role = "body"
 
 

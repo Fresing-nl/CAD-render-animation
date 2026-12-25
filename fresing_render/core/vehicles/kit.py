@@ -177,7 +177,7 @@ class Part:
 
 @dataclass
 class Door:
-    """What opens: the hinge's place, how (``"z"`` = turns about an upright hinge, ``"y"`` = tips about one across, ``"slide"``) and how far
+    """What opens: the hinge's place, how (``"z"`` = turns about an upright hinge, ``"y"`` = tips about one across, ``"x"`` = about one along, ``"slide"``) and how far
     (degrees, or metres along x, y, z)."""
     pivot: tuple
     how: str
