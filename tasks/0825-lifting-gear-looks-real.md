@@ -54,7 +54,7 @@ Every part ends the usual way: tests, PC-check line, function entry and guide wh
 
 # 0825b – Slings, chains and wire ropes
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Branch:** `task/0825b-gear-slings`
+**Who:** worker · **Model:** Opus · effort High · **Status:** built · **Branch:** `claude/bold-pasteur-xwoeet`
 **Area:** new `core/gear_slings.py`, the leg parts of `lifting_shapes.py`, the sling looks in `blender/finishes.py`, tests
 **Not:** slings round a part beyond the fault below (0603 / 0604) · company tables (0657e, which follows this one: same file)
 
@@ -133,3 +133,55 @@ as on the app's own welds. Picture 9. Hanging again takes 0.01 s longer for it (
 ([51445371143](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51445371143), 172 jobs, green). Two of its jobs were run again: `liftdrawing`'s clock check ("a few ms a
 step", limit 20 ms) also fails on plain `main` on the web machine (44 – 77 ms there, 54 – 79 ms with this change) – it wants a steady clock; `startupdate`
 takes 435 – 475 s of its 600 s and ran over once – it wants splitting.
+
+### 0825b – slings, chains, wire ropes (25 Dec 2026)
+
+**What changed.** `core/gear_slings.py` holds the new pieces. A **wire rope** has its strands, a grooved thimble and a pressed ferrule at
+each end (over thick steel a soft eye). A **chain** leg starts and ends with a coupling link; a set of two legs and more has a
+shortening claw on each leg, turned away from the others, and a tag on its link ("4 x 3.15 t"). A **round sling** has a sewn joint
+beside its label (cover, seams and label were 0603's already); the **web sling** was right, only its place changed. The gear window, the
+top legs over slings round a part and the gear pictures draw the same legs (`SHAPES_VERSION` 6). Pictures, before beside after: `tasks/0825/b/`.
+
+**The 8 t web sling in the link (0813's open point).** The cause: a loop was laid over the middle of the steel, not where it is pulled. Fixed
+for every loop (`Bar.facing`): 10.8 mm before, under 1 mm after (1 – 10 t, 1 – 4 even legs);
+uneven random lifts: 5 of 91 at 1.0 – 1.3 mm.
+
+**Strands: by the look.** As geometry a rope of 3 m would be about 22,000 – 26,000 triangles (worked out, not built); with the look 3,256.
+
+**Sizes and sources:** `tasks/0825/SIZES.md` (DIN 6899 B, EN 13411-3, coupling links and claws of several shops; read in search results,
+the pages not opened). No source for the tag and the thimble's length: proportion.
+
+**Sums.** Nothing moved: the independent tester compared 13 lifts (AT-40, KB-20, CC-300): forces, angles, lengths, heights, masses the same.
+**Left as it is:** the choke hook round a part (117 mm, real 124): making it longer would move the sling's path.
+
+**Measured** (4-core web machine, AT-40, thread time, old and new code one after the other):
+
+| | Before | After |
+| --- | --- | --- |
+| Hang again, 4 chains | 0.20 s | 0.28 s |
+| Hang again, 4 wire ropes | 0.19 s | 0.25 s |
+| Hang again, 2 chains / 2 round slings | 0.16 / 0.15 s | 0.19 / 0.16 s |
+| One drag step of the slew, 4 chains / 4 wire ropes | 2.2 / 1.7 ms | 2.9 / 1.9 ms |
+| A leg near / far, triangles: chain | 19,680 / 224 | 28,528 / 248 |
+| … wire rope | 1,216 / 308 | 3,256 / 316 |
+| … round sling | 3,148 / 624 | 3,400 / 612 |
+| … web sling | 2,200 / 624 | 2,100 / 608 |
+| The links with the tag | 2,448 / 300 | 4,560 / 748 |
+
+The chain's extra triangles are its links: rounder, still about the budget of study 0504 (25,000 for the links).
+
+**Independent tester** (a subagent that did not write the code, about 5,300 checks). Found and fixed: claws of neighbouring legs up to 19.5 mm in
+each other when a long box hangs turned (now they turn away; no room = no claws); the claw's eye 0.1 x chain in its link; thimbles
+1 – 2 mm in a link on uneven legs; broken points in legs far too short; a crash at diameter 0.
+
+**Open.**
+- Wire legs that hang almost straight down on one small link (2 – 14° from plumb): the thimble stands 1 – 7 mm in the link, 6 of about 550 random
+  lifts (before: up to 3 mm); chain legs the same in 2 of 317, 2 and 6 mm. Two thimbles are wider than the link; a wider link would move the hang.
+- Two very wide web slings (3 – 10 t) in one hook, almost plumb: 2 – 7 mm in each other, as before (one case worse, 4.8 mm, was 1.8).
+- The Lifting gear window draws each leg by itself: top legs under one hook stand 4 – 10 mm in each other (as before; with 16 mm wire
+  worse: 9.3 mm, was 4.3).
+- Chain legs under 1.5 m on very thick steel at 60°: the lower coupling link stands in the chain (up to 18 mm).
+- `SH.chain_leg`'s points `top` and `bottom` moved to whole links (nothing reads them).
+- For 0825d: the guide's text is in (Rigging > What the slings look like), its pictures and a tour stop are 0825d's.
+
+**Model:** Opus · High, right for this one. **Runs:** one lane run (green), one `[full run]` ([51693545234](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51693545234)).
