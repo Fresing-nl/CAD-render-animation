@@ -4381,7 +4381,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "place_remove",
-   "code": "27f855699b2487bb"
+   "code": "5d6d1e5bf2c57866"
   },
   {
    "id": "app.start_here",
@@ -4685,7 +4685,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "62c304036b583d5c"
+   "code": "f2e0c6cb575835a0"
   },
   {
    "id": "app.lesson_lay",
@@ -5348,6 +5348,22 @@
    "limit": 0.0,
    "fn": "anim_key_bars",
    "code": "48b877cc9f62eff1"
+  },
+  {
+   "id": "anim.add_list",
+   "title": "Add to the animation: a film from plain clicks",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856b: four poses and two cameras put on the time line by the rows of the list in the left panel, no animation made before; built by itself, the crane stands in each pose at its moment; a refusal in words; the time line shows free room after the film",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "anim_add_list",
+   "code": "27f1d6c8a47bd930"
   },
   {
    "id": "assets.picker",
@@ -7504,6 +7520,7 @@
   "_wx",
   "_xv_drag_from_window",
   "_yard_ground",
+  "anim_add_list",
   "anim_bars",
   "anim_key_bars",
   "anim_presets",
@@ -8215,6 +8232,7 @@
    "libraries.blendkit",
    "anim.bars",
    "anim.key_bars",
+   "anim.add_list",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
@@ -8784,6 +8802,7 @@
     "libraries.blendkit",
     "anim.bars",
     "anim.key_bars",
+    "anim.add_list",
     "assets.picker",
     "assets.poly_haven",
     "assets.ambientcg",
@@ -8954,6 +8973,7 @@
     "tour.ride_whole",
     "tour.step_bars",
     "tour.key_bars",
+    "tour.add_list",
     "tour.hand_key",
     "tour.camera_curve",
     "tour.camera_moves",
@@ -9493,6 +9513,7 @@
    "libraries.blendkit",
    "anim.bars",
    "anim.key_bars",
+   "anim.add_list",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",

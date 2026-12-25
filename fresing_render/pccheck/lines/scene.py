@@ -2174,7 +2174,8 @@ def place_remove(ctx):
     left = [o.name for o in scene.objects if o.get(build.PROP_KIND) in build.MODEL_KINDS + build.JOINT_KINDS]
     _check(not left and not len(s.joints) and not len(s.cylinders) and not len(s.callouts),
            f"left after Remove: {left[:5]}, {len(s.joints)} joints, {len(s.callouts)} labels")
-    _check(not any(len(a.blocks) for a in s.animations), "an animation step of the crane is left")
+    # (the lesson's camera flight stays: its camera is still there, task 0856b)
+    _check(not any(b.kind != "CAMERA" for a in s.animations for b in a.blocks), "an animation step of the crane is left")
     return "trolley: its joint went, the rest builds; crane: nothing left"
 
 

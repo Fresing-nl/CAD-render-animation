@@ -1568,3 +1568,42 @@ def anim_key_bars(ctx):
     _check(len(lay.placed) == 60 and best < 0.004, f"{len(lay.placed)} keys laid out in {best * 1000:.2f} ms")
     ctx.metric("60 keys laid out", best * 1000, "ms")
     return f"three poses dragged, copied and taken off, each reached at its key; 60 keys laid out in {best * 1000:.2f} ms"
+
+
+@line("anim.add_list", "Add to the animation: a film from plain clicks", "next",
+      what="Task 0856b: four poses and two cameras put on the time line by the rows of the list in the left panel, no "
+           "animation made before; built by itself, the crane stands in each pose at its moment; a refusal in words; the "
+           "time line shows free room after the film", order=2517)
+def anim_add_list(ctx):
+    from ...blender import animation, cameras, joints, ops_key_states as K, states
+    scene = ctx.fresh(CRANE_A)
+    j = _boom_joint(scene)
+    poses = {"Down": 0.0, "Half": 0.25, "Up": 0.5, "Low": 0.1}
+    for name, v in poses.items():
+        joints.set_value(j, v)
+        states.save_pose(scene, name)
+    joints.set_value(j, 0.0)
+    for name, way in (("Front", "ISO"), ("Side", "ISO_BACK")):
+        cameras.add_camera(scene, way, name=name)
+    rows = {(r.kind, r.name): r for g in K.groups(scene) for r in g.rows}
+    clicks = (("POSE", "Up", 2.0), ("POSE", "Half", 4.0), ("POSE", "Low", 6.0), ("POSE", "Down", 8.0),
+              ("CAMERA", "Front", 0.0), ("CAMERA", "Side", 4.0))
+    for kind, name, t in clicks:
+        _check((kind, name) in rows, f"'{name}' is not in the list")
+        scene.frame_set(1 + round(t * 25))
+        ok, text = K.add(scene, kind, name)
+        _check(ok, f"'{name}' at {t:g} s: {text}")
+    a = animation.active(scene)
+    _check(len(scene.fresing.animations) == 1 and scene.fresing.anim_baked == a.name and not animation.is_stale(scene),
+           "the film was not built by the clicks")
+    for kind, name, t in clicks[:4]:
+        scene.frame_set(animation.frame_of(a, t))
+        v = joints.get_value(joints.find(scene, "Boom"))
+        _check(abs(v - poses[name]) < 1e-4, f"at {t:g} s the boom stands at {v:.4f} rad, not {poses[name]}")
+    ok, text = K.add(scene, "POSE", "Gone")
+    a = animation.active(scene)
+    _check(not ok and "not in the project" in text and len(a.blocks) == 6, f"a pose that is gone: {text!r}")
+    first, last = animation.view_wanted((0, 0), scene.frame_start, scene.frame_end, False, 25)
+    _check(last >= scene.frame_end * 1.2, f"the time line shows up to frame {last:.0f} of {scene.frame_end}: no free room")
+    K.forget()
+    return f"six clicks, no number typed: a film of {a.blocks[-1].start + a.blocks[-1].duration:g} s, each pose exact"

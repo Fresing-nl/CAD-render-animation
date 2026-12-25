@@ -37,7 +37,7 @@ def _all_classes():
     tab = [c for c in classes if isinstance(c, type) and issubclass(c, bpy.types.Panel)
            and getattr(c, "bl_region_type", "") == "UI" and getattr(c, "bl_category", "") == "Fresing"]
     left_order = ["FRESING_PT_left_quick", "FRESING_PT_app_layout", "FRESING_PT_update", "FRESING_PT_lesson",
-                  "FRESING_PT_workspace", "FRESING_PT_hub", "FRESING_PT_tour", "FRESING_PT_review",
+                  "FRESING_PT_workspace", "FRESING_PT_hub", "FRESING_PT_tour", "FRESING_PT_review", "FRESING_PT_add_list",
                   "FRESING_PT_favourites", "FRESING_PT_next"]
     left = sorted((c for c in classes if panels.is_left(c)),
                   key=lambda c: left_order.index(c.__name__) if c.__name__ in left_order else len(left_order))
@@ -193,6 +193,9 @@ def register():
     from .blender import anim_bars, ops_anim_bars
     anim_bars.register()                     # task 0480d: the step bars drawn on the time line
     ops_anim_bars.register()                 # task 0480d: a press on a bar (Dopesheet), the hover (Window)
+    from .blender import ops_key_states, ui_add_list
+    ops_key_states.register()                # task 0856b: the place of a right click on the time line
+    ui_add_list.register()                   # … Add in its header, Add here in its right-click menu
     from .blender import areas, page_fit
     areas.register()                         # task 0821: when an editor's panels were last drawn (nothing sliding is closed)
     page_fit.register()                      # task 0821: the pages of the app's windows follow a resize
@@ -601,6 +604,9 @@ def unregister():
     xview_trails.unregister()                # task 0480h
     from .blender import xview_client
     xview_client.unregister()                # task 0480g
+    from .blender import ops_key_states, ui_add_list
+    ui_add_list.unregister()                 # task 0856b
+    ops_key_states.unregister()
     from .blender import anim_bars, ops_anim_bars
     ops_anim_bars.unregister()               # task 0480d
     from .blender import areas, ops_lead_strip, page_fit

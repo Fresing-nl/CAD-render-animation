@@ -138,6 +138,7 @@
 "task_workspaces": {
 "essentials": [
 "animation.add",
+"animation.add_list",
 "animation.build",
 "animation.joint_step",
 "help.about",
@@ -454,6 +455,7 @@
 ],
 "animator": [
 "animation.add",
+"animation.add_list",
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
@@ -801,6 +803,7 @@
 ],
 "builder": [
 "animation.add",
+"animation.add_list",
 "animation.build",
 "animation.clash",
 "animation.joint_step",
@@ -949,6 +952,7 @@
 ],
 "video": [
 "animation.add",
+"animation.add_list",
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
@@ -3859,7 +3863,7 @@
 "pccheck": [
 "motion.exploded_views"
 ],
-"lesson": "crane:12",
+"lesson": "crane:13",
 "since": "0.2.380",
 "changed": "0.2.540",
 "workspaces": [
@@ -9625,6 +9629,30 @@
 "short": "Time line keys"
 },
 {
+"id": "animation.add_list",
+"title": "Poses, cameras and views on the time line with one click",
+"family": "animation",
+"panel": "FRESING_PT_add_list",
+"fold": "",
+"button": "fresing.key_add",
+"text": "",
+"prop": "",
+"guide": "add-to-the-animation",
+"tour": [
+"add_list"
+],
+"pccheck": [
+"anim.add_list"
+],
+"lesson": "crane:12",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Add to film"
+},
+{
 "id": "animation.motor",
 "title": "Run motor step",
 "family": "animation",
@@ -9978,7 +10006,7 @@
 "motion.lead_motion",
 "lifting.multi_slider"
 ],
-"lesson": "crane:14",
+"lesson": "crane:15",
 "since": "0.2.236",
 "changed": "0.2.544",
 "workspaces": [
@@ -10773,7 +10801,7 @@
 "pccheck": [
 "queue.frame_shown"
 ],
-"lesson": "crane:13",
+"lesson": "crane:14",
 "since": "0.2.12",
 "changed": "0.2.322",
 "workspaces": [],

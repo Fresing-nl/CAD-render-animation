@@ -15705,6 +15705,12 @@
    ],
    "kind": "derived"
   },
+  "fr_add_": {
+   "files": [
+    "blender/ui_add_list.py"
+   ],
+   "kind": "name"
+  },
   "fr_adjust": {
    "files": [
     "blender/look_adjust.py",
