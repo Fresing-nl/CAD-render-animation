@@ -36,6 +36,8 @@ COLLECTION = "FR cable lifts"
 SLING_T = 3.0                           # t: the round slings drawn (a size to look at: nothing is worked out from it)
 WIRE = 0.018                            # m: the wire rope over a cable grip
 GRIP_LONG = 0.5                         # m
+SLIDES = 0.1                             # friction on the rack and the machine: more, and a loose end catches on an edge as it is pulled off
+SKIN = 0.012                            # m: a lifted cable keeps this far off the machine's parts beside its quadrant
 STILL = 0.003                           # m: the machine stands still when its cable moves less than this
 NEAR = 0.08                             # m: … and where the cable is laid is where the machine has it
 _READY: dict = {}                       # (scene, cable) -> (LO.Lifted, the plan's first frame), from this Build
@@ -62,7 +64,7 @@ class FRCableLiftRow(bpy.types.PropertyGroup):
     part: PointerProperty(type=bpy.types.Object)                             # the CAD cable that lies on the rack
     spot: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))               # no CAD cable: the clicked place, in the rack's numbers
     clear: FloatProperty(
-        name="Over the quadrant", unit="LENGTH", default=1.5, min=0.2, soft_max=10.0, precision=2, update=_changed,
+        name="Goes over by", unit="LENGTH", default=1.5, min=0.2, soft_max=10.0, precision=2, update=_changed,
         description="How far the cable is lifted over the top of its quadrant before it goes down onto it. Too low, and it brushes "
                     "along the machine")
     fetch: FloatProperty(
@@ -332,7 +334,7 @@ def _supports(scene, roots, lines, skip, whose: str, clear=None) -> list:
         M = np.asarray(flex_avoid._rigid(W), float)
         if any(float(body.distance((q - M[:3, 3]) @ M[:3, :3])[0].min()) < r - 0.01 for q, r in clear or ()):
             continue
-        out.append(CL.Support(body, M, f"the {whose}'s '{_name(o)}'"))
+        out.append(CL.Support(LO.Thicker(body, SKIN) if clear else LO.Chamfered(body, M), M, f"the {whose}'s '{_name(o)}'", SLIDES))
     return out
 
 

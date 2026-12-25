@@ -4497,6 +4497,34 @@
 "short": "Into the ground"
 },
 {
+"id": "paths.cable_lift",
+"title": "Lift a cable over: a crane takes cables from a rack to a machine",
+"family": "offshore",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.cable_lift",
+"text": "",
+"prop": "",
+"guide": "cable-lift",
+"tour": [
+"cable_lift"
+],
+"pccheck": [
+"motion.cable_lift"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+10800,
+"move the crane's joints so that the hook fetches every cable, draw the cable's shape while it hangs and is laid over its quadrant, and swap it for the machine's cable without a jump"
+],
+"headline": false,
+"short": "Lift cables over"
+},
+{
 "id": "paths.lay_line",
 "title": "A lay line with one cable: carousel, loading arm, tensioners, chute, sea",
 "family": "offshore",

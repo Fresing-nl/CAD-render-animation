@@ -23,8 +23,11 @@ import numpy as np
 from . import cable_lift as CL
 from . import ground_cable as G
 from . import units_text as ut
+from .flex_avoid import Body
 
 MOST = 8                                # cables in one step
+BRIEF = 0.2                             # s: a loose end that drops off a rack may kink for a picture or two; nobody sees it
+CHAMFER = 2.0                           # how much a rack's upright side leads up (2: as a slope of about 60 degrees)
 LANE = 10.0                             # m of its lane on the ground before the S that are worked out with it
 STEP = 0.1                              # m between the points of a start line
 SPREAD = 1.2                            # m: two slings hold this far to both sides of the middle
@@ -91,6 +94,43 @@ class Grid:
 
     def body(self):
         return CL.Ground(float(self.z[0, 0])) if self.flat else CL.Ground(self)
+
+
+class Thicker(Body):
+    """A body with a skin of ``by`` metres: what lies on it clears the thing itself by that much."""
+
+    def __init__(self, body, by: float):
+        self.body, self.by = body, float(by)
+        self.lo, self.hi = np.asarray(body.lo, float) - by, np.asarray(body.hi, float) + by
+
+    def distance(self, pts):
+        d, n = self.body.distance(pts)
+        return d - self.by, n
+
+    def exit(self, pts, dirs):
+        return self.body.exit(pts, dirs) + self.by
+
+
+class Chamfered(Body):
+    """A body whose upright sides lead a cable up and over: the loose end of a cable that is pulled off a rack slides over its edges
+    and posts, as it does over their round corners, and never hooks behind one."""
+
+    def __init__(self, body, matrix):
+        self.body, self.up = body, np.asarray(matrix, float)[2, :3]              # (the world's up in the body's own directions)
+        self.lo, self.hi = body.lo, body.hi
+
+    def distance(self, pts):
+        d, n = self.body.distance(pts)
+        z = n @ self.up
+        side = np.flatnonzero((z > -0.3) & (z < 0.7))
+        if len(side):
+            m = n[side] + CHAMFER * self.up
+            n = np.array(n)
+            n[side] = m / np.sqrt((m * m).sum(axis=1))[:, None]
+        return d, n
+
+    def exit(self, pts, dirs):
+        return self.body.exit(pts, dirs)
 
 
 # ------------------------------------------------------------------------------------------------- how it lies at the start
@@ -423,6 +463,7 @@ class Lifted:
     first: int
     until: int
     start: Start
+    lasts: int = 5                      # a fault is said when it lasts this many pictures (``BRIEF`` s)
 
     def points(self, k: int) -> np.ndarray:
         return self.film.points(min(max(int(k) - self.first, 0), self.film.pictures - 1))
@@ -448,7 +489,13 @@ def film(p: Plan, i: int, turn: Turn, st: Start, radius: float, bend: float, sup
                              name="The grip" if len(turn.off0) == 1 else f"Sling {j + 1}"))
     f = CL.Film(st.line, radius, supports, lifts, stiff=stiff, min_radius=WIDER * bend, ends=("lying", "lying"), over=st.over,
                 over_at=lifts[0].at, turn=False)
-    return Lifted(f, first, until, st)
+    return Lifted(f, first, until, st, max(int(round(BRIEF * fps)), 2))
+
+
+def _lasting(v: list, n: int, of) -> list:
+    """``of`` (max / min) every ``n`` values in a row: what holds for so long."""
+    n = min(n, max(len(v), 1))
+    return [of(v[k:k + n]) for k in range(len(v) - n + 1)]
 
 
 def said(lifted: Lifted, bend: float, name: str, first_frame: int = 1) -> list:
@@ -463,7 +510,12 @@ def said(lifted: Lifted, bend: float, name: str, first_frame: int = 1) -> list:
         words = [w for w in words if " is pressed " not in w]
     words = [w for w in words if not re.search(r" is put \d mm into its place", w)]        # (``splice`` spreads that over ``SETTLE``)
     last = max(lf.let_go for lf in f.lifts)
-    worst = min(((*f.bend(k), k) for k in range(last)), key=lambda t: t[0], default=(math.inf, 0.0, 0))
+    bends = [f.bend(k)[0] for k in range(last)]
+    worst = min(((r, 0.0, k) for k, r in enumerate(_lasting(bends, lifted.lasts, max))), key=lambda t: t[0], default=(math.inf, 0.0, 0))
+    for i, lf in enumerate(f.lifts):                        # (the same for a sling the cable is slow to follow)
+        lag = _lasting([f.off(k)[i] or 0.0 for k in range(lf.take, lf.let_go + 1)], lifted.lasts, min)
+        if max(lag) <= CL.OFF:
+            words = [w for w in words if not w.startswith(f"{lf.name} loses the cable")]
     if worst[0] < TIGHT * float(bend):
         words.append(f"It bends to R {ut.m(worst[0], 2)} in picture {worst[2]} of its lift; it may take R {ut.m(bend, 2)}"
                      + (": hold it with two slings, or lift it less high" if len(f.lifts) == 1 else

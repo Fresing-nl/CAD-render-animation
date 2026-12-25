@@ -40,7 +40,7 @@ def draw_step(context, box, col, scene, a, b) -> None:
     side.operator("fresing.cable_lift_order", text="", icon="TRIA_DOWN").up = False
     r = item.rows[min(max(item.rows_index, 0), len(item.rows) - 1)]
     sub = split_props(box)
-    UF.prop(sub, r, "clear", text="Over the quadrant")
+    UF.prop(sub, r, "clear", text="Goes over by")
     sub.prop(r, "fetch", text="To the cable (s)")
     sub.prop(r, "lift", text="Lift it over (s)")
     big(box, "fresing.cable_lift", "Next cable…", "ADD", MEDIUM).next = True

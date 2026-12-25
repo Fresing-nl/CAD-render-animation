@@ -45,6 +45,23 @@ def click(scene, rack, lane):
     return part(scene, rack, f"CABLE {thick * 1000:.0f}", y), (RACK_X, y, RACK_TOP + thick)
 
 
+def lay_cables(scene, machine) -> list:
+    """The three cables of the machine over its quadrants, by the clicks of 4 Motion > Cables and paths; [(quadrant, where)]."""
+    from mathutils import Vector
+
+    def at(x, y, z):
+        return tuple(machine.matrix_world @ Vector((x, y, z)))
+    quads = []
+    for k, (y, thick, kind, _r) in enumerate(LANES):
+        quads.append((G.wheel(scene, y), at(G.WHEEL[0], y, G.WHEEL[1] + G.WHEEL[2])))
+        if not k:
+            paths_ground.add(scene, [quads[0]], G.named(scene, "CABLE GUIDE"), at(*G.TOP), at(*G.FOOT), thick, kind, "Cable 1")
+        else:
+            paths_ground.add_next(scene, paths_ground.lays(scene)[-1], [quads[-1]], thick, kind, f"Cable {k + 1}")
+    scene.fresing.cables_index = 0
+    return quads
+
+
 def set_up_test(scene, machine, rack, crane, short: bool = False) -> dict:
     """The cables over the quadrants, the lift and the drive after it. Nothing is built. ``short``: quicker than a real crane, half the
     pictures (the test tour and the PC check)."""
@@ -56,17 +73,7 @@ def set_up_test(scene, machine, rack, crane, short: bool = False) -> dict:
     joints.create(scene, "SLIDE", [G.named(scene, "GUIDE.ASM")], m @ Vector((-2.6, 0.0, 1.0)), m.to_3x3() @ Vector((0.0, 0.0, -1.0)),
                   name=G.GUIDE)
     bpy.context.view_layer.update()
-
-    def at(x, y, z):
-        return tuple(m @ Vector((x, y, z)))
-    quads = []
-    for k, (y, thick, kind, _r) in enumerate(LANES):
-        quads.append((G.wheel(scene, y), at(G.WHEEL[0], y, G.WHEEL[1] + G.WHEEL[2])))
-        if not k:
-            paths_ground.add(scene, [quads[0]], G.named(scene, "CABLE GUIDE"), at(*G.TOP), at(*G.FOOT), thick, kind, "Cable 1")
-        else:
-            paths_ground.add_next(scene, paths_ground.lays(scene)[-1], [quads[-1]], thick, kind, f"Cable {k + 1}")
-    scene.fresing.cables_index = 0
+    quads = lay_cables(scene, machine)
     cad, spot = click(scene, rack, LANES[0])
     item, _n = cable_lift.add(scene, (cad, spot), rack, crane, quads[0])
     name = item.name

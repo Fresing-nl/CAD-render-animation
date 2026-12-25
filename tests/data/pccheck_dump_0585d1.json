@@ -1610,6 +1610,22 @@
    "code": "39ac9a9319535a8a"
   },
   {
+   "id": "motion.cable_lift",
+   "title": "A crane lifts three cables from a rack over a machine",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "An invented rack with three cables, the invented machine and the AT-40 crane: the step set up as by clicks – cable, rack, hook, quadrant, then one click for each further cable –, Build; the slings stay on the hook, no cable jumps as it is let go, and Stop puts everything back",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_cable_lift",
+   "code": "e29a10d0825c318d"
+  },
+  {
    "id": "motion.vehicle_ride",
    "title": "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs",
    "since": "0.2.664",
@@ -7705,6 +7721,7 @@
   "model_update",
   "model_update_keeps",
   "model_update_safe",
+  "motion_cable_lift",
   "motion_doublearm",
   "motion_drawn",
   "motion_drive",
@@ -7988,6 +8005,7 @@
    "motion.vehicles",
    "motion.track_sets",
    "motion.ground_cables",
+   "motion.cable_lift",
    "motion.vehicle_ride",
    "motion.track_drive",
    "motion.hose_clash",
@@ -8557,6 +8575,7 @@
     "motion.vehicles",
     "motion.track_sets",
     "motion.ground_cables",
+    "motion.cable_lift",
     "motion.vehicle_ride",
     "motion.track_drive",
     "motion.hose_clash",
@@ -8991,6 +9010,7 @@
     "tour.vehicle_ride_car",
     "tour.track_sets",
     "tour.ground_cables",
+    "tour.cable_lift",
     "tour.vehicle_ride_truck",
     "tour.sea_cable",
     "tour.along",
@@ -9266,6 +9286,7 @@
    "motion.vehicles",
    "motion.track_sets",
    "motion.ground_cables",
+   "motion.cable_lift",
    "motion.vehicle_ride",
    "motion.track_drive",
    "motion.hose_clash",

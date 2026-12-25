@@ -99,6 +99,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c).
   ground_cables_panel / ground_cables   cables from the ground into the ground (task 0870b): the fold with five cables (as
       "panels") and the test machine laying them (as "render").
+  cable_lift_panel / cable_lift   a crane lifts cables over a machine (task 0870d): the step's box in 6 Animation (as "panels")
+      and the second cable in the air (as "render").
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
   second_end_panel   4 Motion > Cables and paths, the lay's cable with its second end held on the quadrant
@@ -1522,7 +1524,7 @@ elif MODE == "update":
 
 elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "ground_cables_panel"):
+              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "ground_cables_panel", "cable_lift_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1544,6 +1546,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 "vehicle_panel": os.path.join(DATA, "test_truck.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
                 "ground_cables_panel": os.path.join(DATA, "test_ground_cables.step"),
+                "cable_lift_panel": os.path.join(DATA, "test_ground_cables.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
     step(_start)
@@ -1636,6 +1639,20 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 1.0
         step(_cables_setup)
         _grab("panel_cables", [("FRESING_PT_cables", False, True)])
+
+    elif MODE == "cable_lift_panel":
+        # task 0870d: 6 Animation, the box of the step "Lift a cable over" with three cables
+        def _lift_setup():
+            sc, EX = bpy.context.scene, mod("blender.cable_lift_example")
+            with override():
+                rack, crane = EX.place(bpy.context)
+                got = EX.set_up_test(sc, mod("blender.build").model_roots(sc)[0], rack, crane)
+            got["animation"].blocks_index = 0
+            sc.fresing.last_message = ""
+            select_only()
+            return 1.0
+        step(_lift_setup)
+        _grab("panel_cable_lift", [("FRESING_PT_animation", False, True)])
 
     elif MODE == "ground_cables_panel":
         # task 0870b: 4 Motion > Cables and paths, the fold "From / into the ground" with five cables in one guide
@@ -3103,6 +3120,34 @@ def render_ground_cables():
     subprocess.run(["convert", s.last_render, "-strip", "-quality", "86", os.path.join(OUT, "view_ground_cables.jpg")], check=True)
 
 
+def render_cable_lift():
+    """Task 0870d: the second cable on its way from the rack over the machine (view_cable_lift.jpg; Cycles on the processor)."""
+    import addon_utils
+    from mathutils import Vector
+    bpy.ops.wm.read_factory_settings(use_empty=False)
+    addon_utils.enable(pkg(), default_set=True)
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, "test_ground_cables.step"), quality="normal") == {"FINISHED"}
+    sc = bpy.context.scene
+    s = sc.fresing
+    EX = mod("blender.cable_lift_example")
+    rack, crane = EX.place(bpy.context)
+    got = EX.set_up_test(sc, mod("blender.build").model_roots(sc)[0], rack, crane, short=True)
+    mod("blender.animation").bake(sc, got["animation"])
+    sc.frame_set(int(mod("blender.cable_lift").sets(sc)[0].rows[1].until) - 92)
+    bpy.context.view_layer.update()
+    s.background = "SKY"
+    cam = mod("blender.cameras").add_camera(sc, "ISO", 30.0, name="Guide view")
+    eye, aim = Vector((17.0, -17.0, 8.0)), Vector((4.6, -3.2, 2.9))
+    turn = (aim - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    turn.translation = eye
+    cam.matrix_world = turn
+    sc.camera = cam
+    s.out_format, s.out_custom_w, s.out_custom_h, s.use_gpu, s.out_folder = "custom", 960, 540, False, SCRATCH
+    mod("blender.render").apply_output(sc, s)
+    assert bpy.ops.fresing.render(quality="preview") == {"FINISHED"}
+    subprocess.run(["convert", s.last_render, "-strip", "-quality", "86", os.path.join(OUT, "view_cable_lift.jpg")], check=True)
+
+
 def render_avoid():
     """Task 0298: the avoid test model with the lift down and 'Avoid other parts' on: the hose lies on the block
     (view_flex_avoid.jpg; Cycles on the processor, as "render")."""
@@ -3409,6 +3454,12 @@ elif MODE == "avoid":
 elif MODE == "kinds":
     try:
         render_kinds()
+    except Exception:
+        log("ERROR", traceback.format_exc())
+        sys.exit(1)
+elif MODE == "cable_lift":
+    try:
+        render_cable_lift()
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)

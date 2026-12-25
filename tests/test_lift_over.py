@@ -229,3 +229,20 @@ def test_the_cable_on_the_ground_slides_along(lifted):
         assert turn.max() < 9.0, f
     assert np.ptp(long_) < 0.05
     assert max(slid) - min(slid) > 0.5                                         # (the far end goes with it)
+
+
+def test_only_what_lasts_is_said():
+    """A kink of a picture or two in a loose end is no warning; the same kink for 0.2 s is one."""
+    assert LO._lasting([3.0, 0.5, 3.0, 3.0], 2, max) == [3.0, 3.0, 3.0]
+    assert min(LO._lasting([3.0, 0.5, 0.5, 3.0], 2, max)) == 0.5
+    assert max(LO._lasting([0.0, 0.05, 0.0], 2, min)) == 0.0 and LO._lasting([0.4], 5, min) == [0.4]
+
+
+def test_a_loose_end_goes_over_an_edge():
+    """A rack's upright side leads up, its top and its underside stay as they are."""
+    from fresing_render.core.flex_avoid import Box
+    b = LO.Chamfered(Box((-1.0, -1.0, -1.0), (1.0, 1.0, 1.0)), np.eye(4))
+    d, n = b.distance(np.array([[1.1, 0.0, 0.0], [0.0, 0.0, 1.1], [0.0, 0.0, -1.1]]))
+    assert np.allclose(d, 0.1) and n[0, 2] > 0.8 and n[0, 0] > 0.4 and np.allclose(n[1], (0, 0, 1)) and np.allclose(n[2], (0, 0, -1))
+    turned = np.array([[1.0, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]])              # (a part that lies on its side)
+    assert LO.Chamfered(Box((-1.0, -1.0, -1.0), (1.0, 1.0, 1.0)), turned).distance(np.array([[1.1, 0.0, 0.0]]))[1][0, 1] > 0.8

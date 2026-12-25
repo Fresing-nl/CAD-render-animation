@@ -447,7 +447,7 @@ the machine's own cable and goes into the ground when the machine drives.
 | **Held by** | **Two slings** hold the cable 1.2 m to both sides, so it keeps a wide bend. **One sling** or a **Cable grip** hold it in the middle. |
 | **Length** | From the hook to the cable. |
 | **Lay it** | **Up to the guide**: the cable's end runs down inside the guide, where nobody sees it. **Into the guide too**: for a guide that is open on top. |
-| **Over the quadrant** | How high the chosen cable goes over its quadrant before it is laid down. |
+| **Goes over by** | How high the chosen cable goes over its quadrant before it is laid down. |
 | **To the cable**, **Lift it over** | The seconds of the empty hook's way, and of the lift. **Propose times** works them out from the way: about 2 m/s empty, 1.3 m/s with a cable. |
 
 **Good to know**

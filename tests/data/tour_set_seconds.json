@@ -96,6 +96,7 @@
  "stand": 3.0,
  "float": 9.0,
  "groundcables": 9.0,
+ "cablelift": 25.0,
  "print_model": 5.0,
  "under_water": 6.0
 }
