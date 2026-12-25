@@ -384,7 +384,7 @@ def test_not_in_any_list():
 # the tour's models: every row of every list is found again from one of its parts, and its jump picks it
 # ---------------------------------------------------------------------------
 
-SETS = ("float", "welds", "cutaway", "cylinder", "mill", "linkage", "ring_lift", "hoses", "cables", "spool", "tracks", "atc", "coolant",
+SETS = ("float", "soil", "welds", "cutaway", "cylinder", "mill", "linkage", "ring_lift", "hoses", "cables", "spool", "tracks", "atc", "coolant",
         "people",
         "vessel_work", "lifting", "sequence", "faces", "vehicles", "tracksets", "platforms")
 _COVERED: dict = {}

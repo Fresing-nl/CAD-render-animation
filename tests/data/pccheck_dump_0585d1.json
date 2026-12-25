@@ -2142,6 +2142,22 @@
    "code": "bf6e1f763b3656e9"
   },
   {
+   "id": "motion.soil",
+   "title": "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved",
+   "since": "0.2.676",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented trencher and excavator: a bed of wet sand made itself under them; the share dragged down and along digs (with the time a drag step takes); the film is worked out ahead, jumps to any picture and shows there what playing shows; no soil is lost; the saved project stays small and gives the same ground when it is opened again; rendered small (processor, draft): judge the trench and its heaps",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_soil",
+   "code": "fda2e2aee7e0feff"
+  },
+  {
    "id": "animation.hand_keys",
    "title": "Your own key with I, kept by Build; Show its keys",
    "since": "0.2.385",
@@ -3070,6 +3086,22 @@
    "code": "49fff5eae022eed4"
   },
   {
+   "id": "web3d.around",
+   "title": "Web 3D model: the quay and its ship, people and props on the page",
+   "since": "0.2.676",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane on the quayside with a person beside it, exported with the tick People and props: the quay, the ship and the person must be on the page, the project must be as it was, and the page opened in Edge or Chrome when the PC has one must report no error",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_around",
+   "code": "eb464045eacf3d48"
+  },
+  {
    "id": "scene.vessel_motion",
    "title": "Vessel motion at sea",
    "since": "0.2.65",
@@ -3148,6 +3180,22 @@
    "limit": 0.0,
    "fn": "scene_float",
    "code": "25482938ea121067"
+  },
+  {
+   "id": "scene.float_hits",
+   "title": "Let it float: a boat bumps into containers and rocks one",
+   "since": "0.2.676",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A workboat (test model) sails at 9 knots through three floating containers: Build of a 14 s film; her bow pushes the first into the second, nothing lies more than 2 cm in anything, the third only rocks in her waves. One frame rendered small (processor, draft): judge that the bow touches the first container and neither lies in the other",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_float_hits",
+   "code": "b987e4cc75d921f8"
   },
   {
    "id": "scene.wake",
@@ -3436,6 +3484,22 @@
    "limit": 0.0,
    "fn": "scene_format_fit",
    "code": "6a1b09b588ff756a"
+  },
+  {
+   "id": "scene.saved_sea",
+   "title": "A saved scene keeps the sea",
+   "since": "0.2.676",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A shallow Tropical sea and a deep North Sea saved as two scenes: Use brings each back whole, with its ocean floor and cut-away",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_saved_sea",
+   "code": "f8ded8de6677c74c"
   },
   {
    "id": "scene.blur",
@@ -6976,6 +7040,24 @@
    "code": "df5a51c411c8098a"
   },
   {
+   "id": "heavy.soil",
+   "title": "Big machine: live ground dug beside it, by hand and in a film",
+   "since": "0.2.676",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "Task 0861b: the invented trencher and excavator imported beside the 3,000-part machine; the share dragged 40 steps through a bed of sand; then their film worked out and played, with the ground and without it",
+   "expected": 60,
+   "shows": "Whether the live ground stays quick with a big model in the project: a drag step and a played picture with the ground, against the same picture without it, and how long the film takes to be worked out (measured on the 4-core test machine beside 11,500 objects: 9 ms more a picture, a drag step 41 ms, 100 pictures in 4 s)",
+   "not_shown": "What the graphics card draws (the check runs without a window)",
+   "limit": 0.0,
+   "fn": "heavy_soil",
+   "code": "cbeef854210121e2"
+  },
+  {
    "id": "stress.model",
    "title": "Stress model is made",
    "since": "0.2.234",
@@ -7623,6 +7705,7 @@
   "SEA_CABLE",
   "SEQUENCE",
   "SEQUENCE_FRAME",
+  "SOIL",
   "SPOOL",
   "SWASHPLATE",
   "SWIVEL",
@@ -7912,6 +7995,7 @@
   "motion_sea_bends",
   "motion_sea_cable",
   "motion_sea_cable_current",
+  "motion_soil",
   "motion_spool",
   "motion_swivel",
   "motion_toolchange",
@@ -7978,6 +8062,7 @@
   "scene_blur",
   "scene_camera_names",
   "scene_float",
+  "scene_float_hits",
   "scene_format_fit",
   "scene_hall",
   "scene_hall_floor",
@@ -7990,6 +8075,7 @@
   "scene_render_view",
   "scene_render_view_window",
   "scene_sales",
+  "scene_saved_sea",
   "scene_sea",
   "scene_sea_detail",
   "scene_sea_floats",
@@ -8058,6 +8144,7 @@
   "weather_sunset",
   "weather_thunderstorm",
   "weather_time",
+  "web3d_around",
   "web3d_bake",
   "web3d_explode",
   "web3d_export",
@@ -8213,6 +8300,7 @@
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",
+   "motion.soil",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",
@@ -8271,11 +8359,13 @@
    "web3d.welds",
    "web3d.bake",
    "web3d.surroundings",
+   "web3d.around",
    "scene.vessel_motion",
    "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.float",
+   "scene.float_hits",
    "scene.wake",
    "scene.hall",
    "scene.bg_workshop",
@@ -8294,6 +8384,7 @@
    "scene.shots",
    "scene.shots_film",
    "scene.format_fit",
+   "scene.saved_sea",
    "scene.blur",
    "scene.turntable",
    "camera.path",
@@ -8504,7 +8595,8 @@
    "heavy.float",
    "heavy.maker_crane",
    "heavy.bg_workshop",
-   "heavy.crane_drag"
+   "heavy.crane_drag",
+   "heavy.soil"
   ],
   "ci_layout.requires": {
    "import.mesh_fbx": [
@@ -8662,6 +8754,9 @@
    ],
    "heavy.crane_drag": [
     "heavy.import"
+   ],
+   "heavy.soil": [
+    "heavy.import"
    ]
   },
   "ci_pccheck_lines.declared": {
@@ -8799,6 +8894,7 @@
     "motion.drive",
     "animation.user_keys",
     "motion.drive_live",
+    "motion.soil",
     "animation.hand_keys",
     "animation.together",
     "animation.edits_kept",
@@ -8857,11 +8953,13 @@
     "web3d.welds",
     "web3d.bake",
     "web3d.surroundings",
+    "web3d.around",
     "scene.vessel_motion",
     "web3d.sea",
     "scene.vessel_on_type",
     "scene.vessel_work",
     "scene.float",
+    "scene.float_hits",
     "scene.wake",
     "scene.hall",
     "scene.bg_workshop",
@@ -8880,6 +8978,7 @@
     "scene.shots",
     "scene.shots_film",
     "scene.format_fit",
+    "scene.saved_sea",
     "scene.blur",
     "scene.turntable",
     "camera.path",
@@ -9090,7 +9189,8 @@
     "heavy.float",
     "heavy.maker_crane",
     "heavy.bg_workshop",
-    "heavy.crane_drag"
+    "heavy.crane_drag",
+    "heavy.soil"
    ],
    "tour": [
     "tour.build",
@@ -9228,6 +9328,7 @@
     "tour.lay_whole",
     "tour.vessel_work",
     "tour.float_let_go",
+    "tour.float_bumps",
     "tour.moving_cable",
     "tour.sea_bends",
     "tour.swivel",
@@ -9284,6 +9385,8 @@
     "tour.drive_dots",
     "tour.parts_library",
     "tour.drive_live",
+    "tour.soil",
+    "tour.soil_hand",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -9353,6 +9456,7 @@
     "tour.web3d",
     "tour.web3d_env",
     "tour.web3d_sea",
+    "tour.web3d_quay",
     "tour.web3d_light",
     "tour.house",
     "tour.house_toolbox",
@@ -9528,6 +9632,7 @@
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",
+   "motion.soil",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",
@@ -9586,11 +9691,13 @@
    "web3d.welds",
    "web3d.bake",
    "web3d.surroundings",
+   "web3d.around",
    "scene.vessel_motion",
    "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.float",
+   "scene.float_hits",
    "scene.wake",
    "scene.hall",
    "scene.bg_workshop",
@@ -9609,6 +9716,7 @@
    "scene.shots",
    "scene.shots_film",
    "scene.format_fit",
+   "scene.saved_sea",
    "scene.blur",
    "scene.turntable",
    "camera.path",

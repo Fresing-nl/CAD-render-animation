@@ -560,6 +560,8 @@
 "motion.proposals",
 "motion.review",
 "motion.review_try",
+"motion.soil",
+"motion.soil_kind",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -916,6 +918,8 @@
 "motion.proposals",
 "motion.review",
 "motion.review_try",
+"motion.soil",
+"motion.soil_kind",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -1043,6 +1047,8 @@
 "motion.drive_step",
 "motion.drive_takes",
 "motion.lead_motions",
+"motion.soil",
+"motion.soil_kind",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -5231,6 +5237,34 @@
 "short": ""
 },
 {
+"id": "offshore.float_hits",
+"title": "Floating things bump into ships, quays and each other, and rock in a ship's waves",
+"family": "offshore",
+"panel": "FRESING_PT_floaters",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "float_bump",
+"guide": "float-hits",
+"tour": [
+"float_bumps"
+],
+"pccheck": [
+"scene.float_hits"
+],
+"lesson": "",
+"since": "0.2.676",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"key by hand how each floating thing is pushed off by a hull, turns and hits the next one"
+],
+"headline": false,
+"short": "Hits afloat"
+},
+{
 "id": "offshore.thrusters",
 "title": "The vessel's thrusters",
 "family": "offshore",
@@ -8285,11 +8319,12 @@
 "usebox"
 ],
 "pccheck": [
-"states.poses"
+"states.poses",
+"scene.saved_sea"
 ],
 "lesson": "crane:8",
 "since": "0.2.12",
-"changed": "0.2.443",
+"changed": "0.2.676",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -9305,6 +9340,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "web.around",
+"title": "Web 3D model: the quay and its ship, the ground, the hall, people and props on the page",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_ground",
+"guide": "web3d-around",
+"tour": [
+"web3d_quay"
+],
+"pccheck": [
+"web3d.around"
+],
+"lesson": "",
+"since": "0.2.676",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Round it on page"
 },
 {
 "id": "web.sea_type",
@@ -10562,6 +10621,59 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Drive takes"
+},
+{
+"id": "motion.soil",
+"title": "Live ground: parts that cut, push and heap up the soil while they move, in the view and in the film",
+"family": "motion",
+"panel": "FRESING_PT_soil",
+"fold": "",
+"button": "fresing.soil_tick",
+"text": "",
+"prop": "",
+"guide": "live-ground",
+"tour": [
+"soil",
+"soil_hand"
+],
+"pccheck": [
+"motion.soil"
+],
+"lesson": "",
+"since": "0.2.676",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"model a trench and its heaps by hand for every stage of the digging"
+],
+"headline": true,
+"short": "Live ground"
+},
+{
+"id": "motion.soil_kind",
+"title": "The soil of the live ground: sand, clay, gravel or mud, hard ground below, what is taken away, what falls in again",
+"family": "motion",
+"panel": "FRESING_PT_soil",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "kind",
+"guide": "live-ground-soil",
+"tour": [
+"soil"
+],
+"pccheck": [
+"motion.soil"
+],
+"lesson": "",
+"since": "0.2.676",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Kind of soil"
 },
 {
 "id": "view.measure",

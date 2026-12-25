@@ -190,12 +190,24 @@ Each kind: the lengths, heights and widths it is sold in, two or three looks (ne
 
 # 0884k – Loads and lashing; which trailer for my machine?
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note · **Area:** new `core/vehicles/loads.py`, `blender/vehicle_loads.py`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** built – waits for his OK on the pictures · **Area:** new `core/vehicles/loads.py`, `blender/vehicle_loads.py`
 
 1. Loads that suit the bed, by its size: pallets, crates, coils, pipes, beams, timber, big bags, containers, drums, machines, tower sections, boats, cars; full, half, empty.
 2. **The user's own model on a trailer:** pick it, "Put on a trailer": it stands on the bed at the right place, wheels or skids on the floor, load over the axles.
 3. **Which trailer?** From length, width, height and weight of the model: three that fit, with why, the size of the whole transport, what is over the legal size and so needs a permit. An estimate for the picture, not a transport plan: the page says so.
 4. Lashing by itself: chains and straps from ring to ring over or round the load, with tensioners, corner guards, nets, tarpaulin; overhang boards and flags.
+
+**Report (0884k, 25 Dec 2026)** – built; the pictures wait for his OK. Model and effort as in the brief.
+
+- **Pictures:** `tasks/0884/img/0884k-which-trailer.jpg` (his own model on the three trailers proposed), `0884k-loads.jpg` (16 loads), `0884k-lashing.jpg` (close up), `0884k-half-and-grey.jpg` (full / half / a few, other trailers, the grey ones). The panel: `docs/img/panel_vehicle_loads.png`.
+- **4 Motion > On a trailer** (new panel): click a machine → "Which trailer?" → up to three trailers with why, the size of the whole transport and what is over the legal size → "Put it on this one": the trailer goes under it, a truck in front, the weight over the axles as well as the bed allows, tied down. Turn it round · Tied down with · Take it off (back to where it stood) · onto a trailer that stands in the scene already (with Shift). It says that it is an estimate, not a transport plan.
+- **Loads that fit themselves to the bed:** pallets (cartons, sacks, paving, drums, tanks), big bags, crates, pipes, beams, timber, plates, bars for concrete, steel coils, cable drums, a vessel on saddles, a pump set; full, half, a few. They are on the trailers' shelf; the page where one picks them is 0884m.
+- **Lashing by itself:** straps with ratchet and corner guards, chains with tensioner from corner to ring, net, cover, boards for a wide load, board and flag behind; clear of stakes and of the gap in a pulled-out bed.
+- **Not here, other tasks' areas:** containers and logs (0884f), tower sections (0884n), boats and cars (0884h), construction machines (0891).
+- **Measured on the 4-core web machine:** "Which trailer?" 0.5 s, put on 2.7 s (test truck).
+- **Tests:** `test_vehicle_loads.py` (23), `test_vehicle_loads_app.py` (12), the trailers' own; tour stop "Your own machine on a trailer", PC-check line `motion.vehicle_loads`. No independent tester (the second AI's review after the merge).
+- **Good to know:** a machine drawn solid weighs far too much (the test truck 420 t): the page then asks for the real weight. The truck in front is a vehicle of its own: it does not follow when only the trailer is moved.
+- **Open:** queue only after 0884a is on `main`.
 
 # 0884l – The trailer randomizer
 
