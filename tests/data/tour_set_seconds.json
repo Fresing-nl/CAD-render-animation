@@ -89,6 +89,7 @@
  "maker_presets": 4.0,
  "maker_generate": 6.0,
  "outdoor_buildings": 4.0,
+ "outdoor_beach": 9.0,
  "road_junctions": 3.0,
  "film_shots": 4.0,
  "drive": 5.0,
@@ -99,5 +100,7 @@
  "float": 9.0,
  "print_model": 5.0,
  "under_water": 6.0,
- "parts": 3.0
+ "moving_water": 6.0,
+ "parts": 3.0,
+ "made_chains": 6.0
 }

@@ -61,6 +61,7 @@ SHACKLE = "FR shackle "
 SPREADER = "FR spreader "
 LUG_SHACKLE = "FR lug shackle "      # task 0813: a shackle in a spreader's padeye (taken off with the slings)
 LINK = "FR master link "
+UNIT = "FR heave unit "         # task 0858g
 TAG = "fr_rigging"                     # on every object the rigging made: the load's name
 NAMED = ("PADEYE", "PAD EYE", "LIFTING LUG", "LIFT LUG", "LIFTING EYE", "LIFT POINT", "LIFTING POINT",
          "CORNER CASTING TOP", "TOP CORNER CASTING")
@@ -928,7 +929,7 @@ def _auto_gear(load, h, mass) -> bool:
     return new
 
 
-IN_HOOK = {"eye": "the slings' own eyes", "link": "a link", "quad": "two links in a link",
+IN_HOOK = {"unit": "the passive heave unit", "eye": "the slings' own eyes", "link": "a link", "quad": "two links in a link",
            "horns": "legs on both horns", "hole": "a shackle in its hole"}
 
 
@@ -964,14 +965,36 @@ def results(scene, h, used, load) -> dict:
         "legs": [{"name": lg.name, "force": lg.force, "angle": lg.angle, "taut": lg.taut, "at_hook": lg.at_hook,
                   "length": lg.length, "planned": HG.design_force(h, lg, mass, MODES[load.leg_mode]),
                   **_top_of(used, lg)} for lg in h.legs],
-        "how": used["held"].plan.how, "drop": used["held"].plan.drop,
+        **_in_hook(used["held"]),
         "tilt": h.tilts[0], "problems": list(h.problems), "notes": list(h.notes), "mass": mass,
         "rigging": rigging_mass(load),
         "checks": [{"check": r.check, "title": r.title, "status": r.status, "use": r.use, "message": r.message,
                     "words": r.words,
                     "parts": [{"title": p.title, "status": p.status, "use": p.use, "message": p.message}
-                              for p in r.parts]} for r in rows] + own,
+                              for p in r.parts]} for r in rows] + own + _unit_rows(used["held"]),
     }
+
+
+def _in_hook(held) -> dict:
+    """What the legs hang in and how far under the hook point they start (a heave unit: task 0858g)."""
+    if held.unit:
+        return {"how": "unit", "drop": held.plan.drop + held.unit}
+    return {"how": held.plan.how, "drop": held.plan.drop}
+
+
+UNIT_ROW = ("Only a heavy link on land: how much it softens the motion is worked out with a ship – not checked.")
+
+
+def _unit_rows(held) -> list:
+    """Task 0858g: the plan's row for a passive heave unit – never a promise without a ship."""
+    if held.swell is None:
+        return []
+    u = held.swell
+    words = f"{UNIT_ROW} Drawn {ut.m(held.unit, 2)} eye to eye"
+    if u.period is not None:
+        words += f", its own period {u.period:.1f} s"
+    return [{"check": "Heave unit", "title": "Passive heave unit", "status": core.NOT_CHECKED, "use": None,
+             "message": words + ".", "words": core.STATUS_WORDS[core.NOT_CHECKED], "parts": []}]
 
 
 def _top_of(used, lg) -> dict:
@@ -1058,8 +1081,8 @@ def _wrap_results(scene, h, used, load) -> dict:
         "legs": legs,
         "tilt": h.tilts[0], "problems": list(h.problems), "notes": list(res.notes), "mass": mass,
         "rigging": rigging_mass(load),
-        "how": used["held"].plan.how, "drop": used["held"].plan.drop,
-        "checks": checks,
+        **_in_hook(used["held"]),
+        "checks": checks + _unit_rows(used["held"]),
         "wraps": wraps,
     }
 
@@ -1526,6 +1549,8 @@ def _draw(scene, crane, load, h, used, hook_ob, emp) -> None:
     lifting._update()
     held = used["held"]
     coll = crane.root.users_collection[0] if crane.root.users_collection else scene.collection
+    if held.swell is not None:                  # task 0858g: the unit between the hook point and the legs
+        _draw_unit(scene, load, held, coll, hook_ob)
     if used.get("wrap") is not None:            # task 0604e: each sling round its part, a child of the part
         from . import lifting_wrap as LW
         sp = used.get("spreader")
@@ -1566,6 +1591,13 @@ def _draw(scene, crane, load, h, used, hook_ob, emp) -> None:
     m = SH.spreader([list(b) for b in sp.bottom], wll_t, [list(t) for t in sp.top])
     fit = LW._fit_height(m, {"bottom": sp.bottom, "top": sp.top}, wll_t)
     _new_mesh(f"{SPREADER}{load.name}", m, M @ fit, coll, "spreader", hook_ob, load)
+
+
+def _draw_unit(scene, load, held, coll, hook_ob) -> None:
+    from ..core import gear_swell as SW
+    m = SW.mesh(held.swell, held.unit)
+    HK.piece(scene, f"{UNIT}{load.name}", [(lv, "steel", m) for lv in (HK.LH.NEAR, HK.LH.FAR)],
+             [_mat("spreader")] * len(HK.LH.SLOTS), held.F, coll, hook_ob, load)
 
 
 def _lugs(load, sp, side: str, fallback: tuple) -> list:
