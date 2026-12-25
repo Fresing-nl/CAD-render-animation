@@ -251,13 +251,44 @@ the same moment on one machine, so rough; most of it was there before).
 
 # 0852h – Clashes are seen before the render
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start: **starts from 0852g's finished branch** (green, waiting for the merge train): if `main` does not have 0852g yet, merge `claude/intelligent-johnson-esfys5` into yours first; queue only when 0852g is on `main` · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec 2026) · **Branch:** `claude/adoring-brahmagupta-47tcel`, stands on 0852g
 **Area:** `blender/estimate.py`, `clash.py` (called, not changed), `ui_video.py`
 
 1. **★ Render animation and Start queue / Start later check by themselves** when the film was not checked since the last change, with progress and "Render without the check". Clashes: "3 clashes, worst 38 mm: tool in the workpiece – Look / Render anyway". None: it goes on without a click.
 2. "Look" opens the list on the worst row and goes to that moment.
 3. Longer than about a minute on this model: the check runs beside, the choice is there at once.
 4. Accepted clashes (*Render anyway*) are not asked again until something changes. A film without moving parts, a turntable, a Quick look and a time test never ask.
+
+### Report 0852h (25 Dec 2026)
+
+**Fault repeated first** (old code): Render animation on the test film whose arms run 6.0 mm into each other started the render without a word.
+
+**What changed**
+- Render animation (also Ctrl+F12), Start queue, Start now and Start later check a film first when it was not checked since its last change. In the button's place: how far the check is, "Render without the check", the cross. Esc stops it and renders nothing.
+- Clashes: "3 clashes, worst 38 mm: A in B" with Look, Render anyway, Cancel – at the mouse, and as buttons in the panel when that menu is closed. No clash: it goes on without a click.
+- Look goes to the deepest clash in the list and to its moment, both parts red. Render anyway is remembered until a step, a part or the clash depth changes; a check made with "Check for clashes" counts too.
+- Expected to take longer than a minute: "Render now, check beside". The check goes on and says afterwards what it found.
+- Never asked: a film without moving parts, a turntable, a picture, Quick look, a Time test, the Client view.
+
+**Good to know**
+- A film that is not built, or whose settings changed, is built for the check; what was built before stands again when the render starts. The Build itself stops the app for a moment, as Build & play does.
+- When a Build would move keys set by hand, nothing is built: the film renders unchecked and one line says so.
+- A check that fails never stops a render.
+
+**Files outside the brief's area,** a few lines each: `ops_motion.py`, `lock.py`, `queue.py`, `ops_clash.py`, `ui_motion.py`, `ui_top.py`. The work is in the new `blender/film_check.py` and `core/film_check.py`. `estimate.py` and `clash.py` are unchanged.
+
+**Tested** (4-core web machine and GitHub, no graphics card): `tests/test_film_check_0852h.py` (19, new); the new real-app test `ui_test_film_check.py` (16 checks: Ctrl+F12, the question, Look, Esc, Render anyway, beside the render, Ctrl+Z; the render's start is noted there, not run); a PC-check line and a tour stop. The marks that tell whether a film changed were the same at another frame and after a second Build on 9 films of 9 test sets, but for a cylinder's and a cable's live numbers, now left out.
+
+**Not measured or tried:** Windows, and a model whose check really takes over a minute (the long case was set by hand in the tests).
+
+**Left open**
+- Films of other projects in the queue, and Render again on a stopped job, are not checked.
+- Start later checks when you click it, not at 22:00.
+
+**Runs:** two `[full run]`s. 51767481126 red: two titles of mine too long (fixed), and three stops that are not from this task (the Set-up window's 3 s wait in `setupcrane`; the PC check Heavy piece that hung after saving its project, as in the train's run 51718346677; `test_studio_cameras.py`'s piece at its 15 minutes). 51770309120 green, after two jobs that hung in GitHub's checkout were run once more.
+
+**For the lead – the train stands still, and `main` is not the cause:** `test_every_setting_of_every_kind_has_a_field` is green on `main`'s code (here and in both runs above). It fails on the kind "handrail", which `main` does not have: it comes with task 0859d, whose setting "more" the test (from 0859b) does not find in the panel. 0859e failed the same test with its own kind ("pipe_line", "points") and is already sent back. 0859d waits at place 1, so every new train takes it along again. It has to leave `tasks/TRAIN.md` and be mended on its own branch; then a step by hand starts the train.
+**Effort:** Medium, right for this.
 
 ---
 
