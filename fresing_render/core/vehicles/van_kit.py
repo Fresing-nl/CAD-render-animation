@@ -702,7 +702,7 @@ class Sheet:
             X += [np.stack([i, j, k + i], 1) + n, np.stack([j, k + j, k + i], 1) + n]
             n += 2 * k
         P.append(part(name, wall, np.concatenate(A), np.concatenate(X), 40))
-        self.holes.append(c(.030))
+        self.holes.append(c(.042))
         P += [p.mirrored() for p in P] if c.two else []
         self.out += P
         return P

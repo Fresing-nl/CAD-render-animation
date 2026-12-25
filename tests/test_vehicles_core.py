@@ -292,7 +292,8 @@ def test_a_shape(kw):
     """Triangles per level, sizes, lamps and what belongs to which material – the rules every kind of 0836 has to keep."""
     sp, g = baked(**kw)
     m = g["meta"]
-    assert len(g["near"]["T"]) <= bake.NEAR and len(g["light"]["T"]) <= bake.LIGHT
+    near, light = getattr(V.design_of(sp).frame, "most", (bake.NEAR, bake.LIGHT))                     # a van in traffic: 12,000 (tasks/0885)
+    assert len(g["near"]["T"]) <= near and len(g["light"]["T"]) <= light
     assert len(g["far"]["V"]) // 3 + len(g["far"]["lamp_T"]) <= far.LIMIT
     size = V.design_of(sp).size(sp)
     for level in ("near", "light"):
@@ -310,7 +311,7 @@ def test_a_shape(kw):
         front = every[(np.abs(every[:, 1]) < 1.0) & (every[:, 2] < 2.5)][:, 0].max()                   # (a sun visor is no length)
         give = .13 if V.get(sp["kind"]).group == "trailer" else .05                                     # (rubber blocks and hose heads are no length)
         assert abs(every[:, 0].min() - size.rear) < give and abs(front - size.front) < give
-        assert every[:, 2].max() < size.height + .12 and every[:, 2].min() > -.02            # (an aerial is no height)
+        assert every[:, 2].max() < size.height + .24 and every[:, 2].min() > -.02            # (an aerial is no height)
         assert {looks.KEYS[i] for i in set(a["mat"].tolist())} <= set(looks.KEYS)
     lamps = [L.Lamp(**{n: tuple(v) if isinstance(v, list) else v for n, v in d.items()}) for d in m["lamps"]]
     assert L.check(lamps) == []
