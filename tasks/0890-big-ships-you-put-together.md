@@ -55,7 +55,6 @@ Per kind two or three real ones of different size and age. For each number: open
 
 **Not:** cable-laying ships, pictures in the repository, designs, code.
 
-<<<<<<< HEAD
 **Report (25 Dec 2026).** `tasks/0890/REF-ships.md`: all five families, lights and marks, what one sees, what is weak.
 - **Opened at the source:** owners' and builders' sheets for heavy transport, car carriers, crane vessels, small and large general cargo, feeder, ships on legs, service ships, crane ships, hoppers, a small cutter; COLREG 1972 at the United Nations; the load line marks in the US text. Six drawings measured.
 - **From searches or estimates:** drilling and living platforms, most bulk, tanker and gas sizes, large cutters, backhoes, production ships; column places, braces, lashing bridges, derrick and flare heights. Inland light rules were not read.
@@ -64,16 +63,10 @@ Per kind two or three real ones of different size and age. For each number: open
 - **Hosts:** the owner allowed 17 more in this session; five helped little or not (one refuses, two block programs). No tests run: documents only.
 - Opus · Medium was right; the reading took most of the time.
 
-# 0890a – The frame: a big ship from modules, and what fits
-
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (p is on `main`)
-**Starts from:** `main`; as long as 0837c1 is not on `main`, merge `claude/busy-thompson-jz88r7` first (its `core/boats/`), and queue only after it
-=======
 # 0890a – The frame: a boat or a big ship from modules, and what fits
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (p's part 1 is on `main`: `tasks/0890/REF-ships.md`)
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (25 Dec 2026) · **Branch:** `claude/wizardly-fermi-vznbwe`
 **Starts from:** `main`; as long as 0837c1 is not on `main`, merge `claude/busy-thompson-jz88r7` first (its `core/boats/`): **its session has ended, this task lands its frame**, the seven boats `offered=False`. For fields and shared parts merge `claude/gracious-mccarthy-qlbccp` (0883a) as long as it is not on `main`, and queue after it
->>>>>>> 5dd9ba41 (Lead: machines (0891) and boats (0892) briefed, 0836f1 and 0837c1 closed with round 1, what can start [skip ci])
 **Area:** new `core/boats/ships.py`, `ship_frame.py`, folder `ship_parts/`; `core/boats/` otherwise only by new functions; tests; `tasks/0890/SHIP-API.md` (**early on `main`**)
 
 1. **The hull from numbers:** length, beam, depth, draught, fullness, length of the straight middle, bow (bulb, straight, axe, turned back, spoon), stern (transom, cruiser, with pods), sheer, deck steps. One closed hull that 0839c weighs; smooth from the side at every size: check with the grey picture, light along the hull. **And a second kind of hull:** pontoons, columns and braces.
