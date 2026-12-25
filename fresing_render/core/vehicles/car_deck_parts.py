@@ -64,6 +64,13 @@ def spots(name, mat, length, y0, y1, pitch, rows, r, z=.0012) -> Part:
     return Part(name, mat, V, T, np.tile(UP, (len(V), 1)))
 
 
+def _streak(name, mat, x, y, length, width, z=.0009) -> Part:
+    """A mark a tyre left: a thin streak that runs out at both ends."""
+    u = np.array([(-.5, 0), (-.28, -.42), (.10, -.5), (.34, -.30), (.5, .08), (.30, .40), (-.06, .5), (-.34, .34)])
+    V = np.c_[x + u[:, 0] * length, y + u[:, 1] * width, np.full(len(u), z)]
+    return Part(name, mat, V, np.array([(0, k, k + 1) for k in range(1, len(u) - 1)]), np.tile(UP, (len(u), 1)))
+
+
 class Works:
     def __init__(self, b, load: Load, frame: float, flat=0.0, down=0.0, raised=0.0, out=False, metal=METAL, empty=False):
         """``flat`` 1 = the pieces lie flat in the upper deck, ``down`` 1 = its rear end is down, ``raised`` = lifted by so much, ``out`` = the ramps are;
@@ -129,8 +136,8 @@ class Works:
         if b.close:                                                        # tyres have stood and turned there
             for q in wheels:
                 m = (Y0 + y1) / 2 + .02
-                for y, w, l_ in ((m - .11, .030, .52), (m + .10, .036, .44), (m - .02, .022, .34)):
-                    b.pair([rbox("TYRE MARK", "rubber", (l_, w, .0006), (-q + .06 * (y - m) / .1, y, .0009), 0, 0)])
+                for y, w, l_, k in ((m - .13, .020, .46, .02), (m - .07, .014, .30, -.05), (m + .015, .018, .38, .04), (m + .095, .022, .50, -.01), (m + .135, .010, .24, .07)):
+                    b.pair([_streak("TYRE MARK", "castiron", -q + k, y, l_, w)])
         t = (-at[0], 0.0, at[1] - self.frame)
         b.out[n0:] = [s.moved(R, t) for s in b.out[n0:]]
 
