@@ -1,0 +1,344 @@
+{
+"long_round": [
+[
+[
+"Windscreen: lower edge over the road, middle",
+2240,
+2230,
+-10
+],
+[
+"Windscreen: lower edge at the pillar",
+2270,
+2266,
+-4
+],
+[
+"Windscreen: upper edge",
+2964,
+2979,
+15
+],
+[
+"Windscreen: width at the bottom",
+2284,
+2265,
+-19
+],
+[
+"Windscreen: width at the top",
+2220,
+2203,
+-17
+],
+[
+"Windscreen: slope, forward at the bottom less at the top",
+103,
+99,
+-4
+],
+[
+"Windscreen: how far it bends back to the corner",
+86,
+110,
+24
+],
+[
+"Door: rear joint, from the axle",
+0,
+3,
+3
+],
+[
+"Door: front edge",
+1110,
+1105,
+-5
+],
+[
+"Door: upper edge",
+3030,
+3009,
+-21
+],
+[
+"Door: lower edge ahead of the wheel",
+765,
+779,
+14
+],
+[
+"Side window: sill, rear",
+2330,
+2313,
+-17
+],
+[
+"Side window: sill, front",
+2130,
+2106,
+-24
+],
+[
+"Wheel arch: height over the road",
+1250,
+1255,
+5
+],
+[
+"Bumper: foremost point",
+1610,
+1605,
+-5
+],
+[
+"Hatch: lower edge over the road",
+1130,
+1130,
+0
+],
+[
+"Back wall at the bottom",
+-845,
+-845,
+0
+],
+[
+"Roof, extra high",
+3860,
+3860,
+0
+],
+[
+"Width of the body",
+2495,
+2504,
+9
+]
+],
+[
+[
+"Hatch over the bumper",
+"25 (drawing)",
+38
+],
+[
+"Hatch before the band under the screen",
+"15 \u2013 40 (photograph)",
+40
+],
+[
+"Upper grille behind the hatch",
+"40 \u2013 60 (photograph)",
+51
+],
+[
+"Bumper corner before its middle",
+"15 \u2013 25 (photograph)",
+19
+],
+[
+"Grille behind its frame",
+"40 \u2013 100 (rule)",
+115
+],
+[
+"Cooler behind the grille",
+"80 or more (rule)",
+87
+],
+[
+"Lamp glass to reflector",
+"50 or more (rule)",
+162
+],
+[
+"Lip behind the bumper",
+"20 \u2013 40 (drawing)",
+44
+],
+[
+"Corner deflector before the hatch",
+"20 \u2013 35 (photograph)",
+29
+],
+[
+"Wheel arch before the side",
+"25 \u2013 35 (drawing)",
+34
+],
+[
+"Door handle's bowl",
+"45 or more (rule)",
+59
+],
+[
+"Pane behind the door's skin",
+"8 \u2013 14 (photograph)",
+19
+]
+],
+[
+1.45,
+0.88,
+2.55
+]
+],
+"site": [
+[
+[
+"Windscreen: lower edge over the road, middle",
+1970,
+1966,
+-4
+],
+[
+"Windscreen: lower edge at the pillar",
+1997,
+1987,
+-10
+],
+[
+"Windscreen: upper edge",
+2655,
+2661,
+6
+],
+[
+"Windscreen: width at the bottom",
+2230,
+2217,
+-13
+],
+[
+"Windscreen: width at the top",
+2168,
+2157,
+-11
+],
+[
+"Windscreen: slope, forward at the bottom less at the top",
+95,
+89,
+-6
+],
+[
+"Door: rear joint, from the axle",
+0,
+3,
+3
+],
+[
+"Door: front edge",
+1080,
+1085,
+5
+],
+[
+"Door: upper edge",
+2730,
+2719,
+-11
+],
+[
+"Door: lower edge ahead of the wheel",
+780,
+796,
+16
+],
+[
+"Wheel arch: height over the road",
+1360,
+1330,
+-30
+],
+[
+"Bumper: foremost point",
+1510,
+1512,
+2
+],
+[
+"Lamp: lower edge",
+740,
+764,
+24
+],
+[
+"Lamp: upper edge",
+1160,
+1134,
+-26
+],
+[
+"Back wall, day cab",
+-420,
+-430,
+-10
+],
+[
+"Roof, day cab",
+3040,
+3040,
+0
+]
+],
+[
+[
+"Bumper before the hatch",
+"60 \u2013 100 (drawing)",
+63
+],
+[
+"Hatch before the band under the screen",
+"25 \u2013 40 (drawing)",
+47
+],
+[
+"Mask before the hatch",
+"10 \u2013 20 (photograph)",
+15
+],
+[
+"Grille slats behind the bars",
+"40 \u2013 100 (rule)",
+46
+],
+[
+"Lower grille behind its frame",
+"100 or more (photograph)",
+132
+],
+[
+"Steel foot before the lamp's surround",
+"20 \u2013 30 (photograph)",
+25
+],
+[
+"Lamp glass to reflector",
+"50 or more (rule)",
+134
+],
+[
+"Guard bars before the lamp",
+"50 \u2013 70 (photograph)",
+72
+],
+[
+"Wheel arch before the side",
+"40 \u2013 50 (drawing)",
+37
+],
+[
+"Pane behind the door's skin",
+"8 \u2013 14 (photograph)",
+20
+]
+],
+[
+1.42,
+0.96,
+2.3
+]
+]
+}
