@@ -15,7 +15,7 @@
 
 # 0878a – Send, receive, share
 
-**Who:** worker · **Model:** Opus · effort High (projects leave the PC) · **Status:** open – can start: **starts from 0852g's finished branch** (green, waiting for the merge train): if `main` does not have 0852g yet, merge `claude/intelligent-johnson-esfys5` into yours first; queue only when 0852g is on `main` · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (projects leave the PC) · **Status:** done, waits for 0852g to be on `main` before it queues: **starts from 0852g's finished branch** (green, waiting for the merge train): if `main` does not have 0852g yet, merge `claude/intelligent-johnson-esfys5` into yours first; queue only when 0852g is on `main` · **Branch:** the session's
 **Area:** new `fresing_render/server/`, small hook in `blender/queue.py`, tests, `docs/COMPANY-USE.md`, `tasks/0878/SERVER-API.md`. **Not:** the panel (b). The prototype on `claude/friendly-euler-1lknrc` is the start: take what is good, write it clean, never merge it
 
 1. **Sender on the PC, receiver on the server, one Blender per card, any number of cards:** they work on one film, one frame each. A faster card simply does more frames. A card added later needs no change in the app.
@@ -48,7 +48,7 @@ What the parts say to each other: `tasks/0878/SERVER-API.md`.
 ## Report (0878a)
 
 **Chat / date:** worker, Claude Code on the web, Opus · High, 25 Dec 2026. The effort was right: the independent test found 26
-faults behind green tests. Two sessions' worth of conversation.
+faults behind green tests. 
 
 **What changed:** the render queue can hand its projects to a render server of the owner's own. Nothing of it can be seen or
 switched on in the app yet (part b); without a server set up nothing runs, nothing is written, nothing is sent.
@@ -94,3 +94,7 @@ switched on in the app yet (part b); without a server set up nothing runs, nothi
   Python (only with Auto Run on). This PC's graphics limits are not used on the server; the PC does not sleep or shut down by
   itself after a render on the server.
 - A setting that names a file in a way of its own must be added to `server_link._walk`, or the server renders without it.
+- **For the lead, why no train runs (seen 25 Dec):** `main` is fine – the test that stops every train passes on it. The kind it names,
+  "handrail", comes from **0859d**, first in the waiting list: its field "more" is not shown in the fold, and 0859b's new test
+  (`test_every_setting_of_every_kind_has_a_field`) allows only "apart" to be hidden. 0859d has to be sent back or fixed; a train by
+  hand with 0859d on it goes red again.
