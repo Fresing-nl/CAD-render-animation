@@ -104,6 +104,9 @@ DESIGN = Design("truck_long_round", "Long distance, rounded nose", "truck",
 - **Better shape later = raise the design's `version`.** Vehicles that stand somewhere keep their shape until the user changes them.
 - `size(sp)` → `Size(rear, front, width, height, conditioned)` without mirrors, a beacon counted. `tests/test_vehicles_core.py` `test_a_shape` compares it with
   the shape, with the triangles, lamps and doors: add your set-ups to its list (`SETUPS`, with `"design"`).
+- `Design.about` = one line on what it is, shown to who chooses. `Size(special=True)` = with a permit: no legal limit is asked.
+- A vehicle of flat walls needs no `skin`: its far shape is made of `boxes` and `far` (parts of few triangles, a tank); too many wheels for it become one block.
+- A part that tips about a line across: `Door(pivot, "y", degrees)`.
 - `Model`: `parts`, `skin`, `lamps`, `axles` (`Axle`; `wheels={"L": "wheel_fl", "R": "wheel_fr"}`), `doors` (`Door(pivot, "z", degrees)`; a front-hinged left
   door opens with a **negative** angle), `boxes` (the far shape's blocks behind the cab), `logo`, `steer`.
 - **`Part`:** `mat` = a key of `looks.py` ("body" = the paint), `node` = the part that moves, `lamp` = `"<lamp>:<role>"` (0836a), `zone` 0 cab, 1 body, 2 rear that gets hatched.
@@ -123,6 +126,8 @@ DESIGN = Design("truck_long_round", "Long distance, rounded nose", "truck",
 Every design on offer from three cameras (front corner at eye height, side, rear corner), the same light, in mid-grey and in its own `colour`, with a page:
 numbers, a tick and a line for remarks per design, a Copy bar. `--designs a,b` = only these (drafts too), `--width 480 --samples 8` = a quick look, `--page-only` = the
 texts again. The cameras stand as far off as the largest design needs, so a small one looks small.
+Several kinds on one page: `semi_box,semi_tipper` (each kind has cameras of its own). `--also semi_tipper_box:tip=up@rear` = one more picture in another
+state; `--shape .46` = lower pictures for long, low vehicles (0836d1).
 
 ### A kind: a file in `core/vehicles/` with a line `KINDS =`
 
