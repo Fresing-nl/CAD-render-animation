@@ -53,7 +53,7 @@ def hull():
         at = z - (.955 - .100 * ease((-1.85 - x) / .60))                                                      # the shoulder: lower at the back
         up = ease(at / .090)
         d = o.f(P)
-        return d + up * (u.f(P) - d) + .050 * soft_step(at - .090, .05) + .060 * soft_step(.60 - z, .10) + .018 * ease((.42 - z) / .20) - flare * (1 - up)
+        return d + up * (u.f(P) - d) + .050 * soft_step(at - .090, .05) + .130 * soft_step(.50 - z, .14) - flare * (1 - up)
     return Sd(f, [REAR - .02, -.72, -.4], [.60, .72, 2.4])
 
 
@@ -243,7 +243,7 @@ def frame(m, pose):
     m.parts += both(foot)
     # the front wall under the windscreen
     wall = ext(soft([(-.040, .79), (-.080, 1.040), (-.125, 1.050), (-.125, .79)], .012), SIDE, -.60, .60, .01)
-    m.parts.append(cast("FRONT WALL", "blackpaint", less(wall, ext(soft([(-.40, .87), (.40, .87), (.42, .99), (-.42, .99)], .03), FRONT, -.073, .2, .006), .006), .010, even=1.5))
+    m.parts.append(cast("FRONT WALL", "blackpaint", less(wall, ext(soft([(-.40, .87), (.40, .87), (.42, .99), (-.42, .99)], .03), FRONT, -.090, .2, .006), .010), .010, even=1.5))
 
 
 def cab(m, pose):
@@ -499,10 +499,9 @@ def seat_(m):
         m.parts += [rbox("SEAT", "vinyl", (.48, .46, .12), (-.92, y, 1.215), 0, 0), rbox("SEAT", "vinyl", (.11, .44, .50), (-1.19, y, 1.47), 0, 0)]
         return
     cu = ext(soft([(-.665, 1.165), (-.655, 1.240), (-.72, 1.285), (-.95, 1.265), (-1.15, 1.275), (-1.17, 1.165)], [.02, .035, .06, .2, .04, .02]), SIDE, y - .245, y + .245, .035)
-    dish = lambda P: .022 * ease((np.abs(P[:, 1] - y) - .115) / .06) - .014                                                                     # noqa: E731
+    dish = lambda P: .022 * ease((np.abs(P[:, 1] - y) - .115) / .06) - .014 - .008 * np.exp(-((np.abs(P[:, 1] - y) - .135) / .008) ** 2)          # noqa: E731 – hollow in the middle, a seam pulled in on both sides
     cush = Sd(lambda P: cu.f(P - np.stack([0 * P[:, 0], 0 * P[:, 0], dish(P)], 1)), cu.lo - .02, cu.hi + .02)
-    seam = Sd(lambda P: np.abs(np.abs(P[:, 1] - y) - .135) - .0025, cu.lo - .02, cu.hi + .02)
-    m.parts.append(cast("SEAT CUSHION", "cloth" if False else "vinyl", less(cush, meet(cu.grown(.03), meet(seam, Sd(lambda P: -(cush(P) + .006), cu.lo, cu.hi), 0), 0), .004), .011, even=1.5))
+    m.parts.append(cast("SEAT CUSHION", "vinyl", cush, .009, even=1.5))
     bk = ext(soft([(-1.095, 1.255), (-1.115, 1.42), (-1.165, 1.660), (-1.205, 1.725), (-1.255, 1.715), (-1.262, 1.60), (-1.215, 1.38), (-1.195, 1.255)], [.03, .3, .10, .035, .035, .2, .3, .03]), SIDE, y - .235, y + .235, .035)
     wide_ = ext(soft([(y - .235, 1.25), (y + .235, 1.25), (y + .225, 1.56), (y + .150, 1.73), (y - .150, 1.73), (y - .225, 1.56)], [.03, .03, .2, .07, .07, .2]), FRONT, -2, 0, 0)
     b = meet(bk, wide_, .035)

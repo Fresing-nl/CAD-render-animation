@@ -615,7 +615,7 @@ def loft(name, mat, rings, node="body", angle=38):
 def cast(name, mat, f: Sd, h=.009, node="body", tol=1.0, even=None):
     """The body as a piece. ``h`` = the grid: about the smallest radius in it. ``even`` = 1 where its triangles must carry long lights (painted
     pieces), 2 … for black and grey ones, 0 not at all."""
-    even = 0 if not close() else (1 if mat == "body" else 0 if mat == "castiron" else 2) if even is None else even
+    even = 0 if light() or not close() and mat != "body" and even != 1 else 3 if not close() else (1 if mat == "body" else 0 if mat == "castiron" else 2) if even is None else even
     k, t = FINE[DETAIL[0]]
     h = max(h * k, .02) if light() else h * k
     V, T = nets(f, h)
@@ -624,7 +624,7 @@ def cast(name, mat, f: Sd, h=.009, node="body", tol=1.0, even=None):
         me = M.simplify(t * tol * (2 if even == 1 else 1 if mat == "body" else 1.7)).to_mesh64()
         V, T = np.asarray(me.vert_properties)[:, :3], np.asarray(me.tri_verts, int)
     if even:
-        V, T = evened(f, V, T, 2.0 if even == 1 else 1.5 + 1.25 * even, 4 if even == 1 else 3, float(even))
+        V, T = evened(f, V, T, min(2.0 if even == 1 else 1.5 + 1.25 * even, 4.0), 4 if even == 1 else 3, float(even))
     p = part(name, mat, V, T, 40, node)
     if not light():
         g, _v = _grad(f, p.V)
@@ -1335,18 +1335,22 @@ def machine(id_: str, level: str = "close", **pose) -> MachineModel:
         DETAIL[0] = was
 
 
-KEEP = ("GLASS", "PRINT", "SEAL", "LETTERS", "STICKER", "BOLT")
+KEEP = ("GLASS", "PRINT", "SEAL", "LETTERS", "STICKER", "BOLT", "RAIL")
 SKIN = ("COUNTERWEIGHT", "COVER", "GUARD", "DOOR", "FENDER", "HOOD", "SEAT", "MIRROR", "TYRE", "RIM", "BODY", "CAB", "BOOM", "FORK")           # what one looks at: thinned last
 
 
+FIRST = ("COUNTERWEIGHT", "COVER", "GUARD", "HOOD", "SILL", "FENDER", "SEAT", "BOOM")                                             # large and near the eye: thinned only when nothing else is left
+
+
 def fewer(parts, limit):
-    """Thin what has the most triangles until the whole is within the limit."""
+    """Thin what has the most triangles until the whole is within the limit: small and hidden things first, then doors and wheels, the large skins last."""
     n = triangles(parts)
-    floor = 160 if limit > 9000 else 40
-    for skin, least in ((True, .60), (True, .60), (True, .60), (False, .30), (False, .30), (False, .30)):
+    floor = 160 if limit > 90000 else 60 if limit > 9000 else 40
+    rank = lambda p: 2 if p.mat == "body" or any(w in p.name for w in FIRST) else 1 if any(w in p.name for w in SKIN) else 0          # noqa: E731
+    for most, least in ((0, .60), (0, .60), (1, .60), (1, .60), (1, .60), (2, .60), (2, .60), (2, .60), (2, .30), (2, .30)):
         if n <= limit:
             break
-        can = [p for p in parts if len(p.T) >= floor and not any(w in p.name for w in KEEP) and not (skin and any(w in p.name for w in SKIN))]
+        can = [p for p in parts if len(p.T) >= floor and not any(w in p.name for w in KEEP) and rank(p) <= most]
         c = triangles(can)
         f = max(least, 1 - (n - limit) * 1.06 / max(c, 1))
         ids = {id(p) for p in can}
