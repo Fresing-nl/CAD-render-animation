@@ -851,8 +851,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0851e | **From file to film: drawing the wire says the right thing** (0830c C3) | worker | Opus · Medium | **running** (25 Dec, `claude/practical-mendel-cc45yt`; on 0870b's finished branch) | tasks/0851-from-file-to-film-fixes.md |
 | 0852d | **A film to send: clash check, cards and 3D page in the right workspaces** | worker | Sonnet · Medium | **running** (24 Dec, `claude/festive-gauss-is4pya`) | tasks/0852-a-film-to-send.md |
 | 0852f | **A film to send: small stops at the start** | worker | Sonnet · Medium | **running** (24 Dec, `claude/laughing-bell-mi4wpa`) | tasks/0852-a-film-to-send.md |
-| 0852g | **A film to send: the queue does what you think** | worker | Opus · Medium | **running** (24 Dec, branch `claude/intelligent-johnson-esfys5`) | tasks/0852-a-film-to-send.md |
-| 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | **running** (25 Dec, branch `claude/adoring-brahmagupta-47tcel`, from 0852g's branch) | tasks/0852-a-film-to-send.md |
+| 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | open – **can start** once 0852g is on `main` (answer 1: ★) | tasks/0852-a-film-to-send.md |
 | 0852i | **A film to send: cards that read, one font** | worker | Sonnet · Medium | **running** (24 Dec, branch `claude/wonderful-ritchie-o3f36w`) | tasks/0852-a-film-to-send.md |
 | 0852l | **A film to send: the clearance check sees the ship** | worker | Opus · Medium | **running** (24 Dec, `claude/relaxed-fermat-q4t2c4`) | tasks/0852-a-film-to-send.md |
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after 0813, 0656a (answer 6: ★) | tasks/0852-a-film-to-send.md |
@@ -937,6 +936,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0852g | **A film to send: the queue does what you think** – Stop now stops only the running job; a stopped or failed one waits for **Render again**, Start queue leaves it out and says so; the first picture says "picture 1 · 40 %"; a rough time first in the Time test; every tested film's row says how long it takes, the queue "Ready about 05:40"; tasks/0852-a-film-to-send.md | train |
 | 0882 | **Two tests that stop the merge train** – the parts test no longer asks a field for a list setting; the scaled-down Heavy check's EEVEE line 194 – 415 s → 72 s on GitHub (8 samples; the full check unchanged); the train rides again (0.2.670) | no version |
 | 0887p | Which real vans there are (findings only): every length, roof and wheelbase of the Volkswagens per type, measured glass of four, bodies, seats and rules for parts e – g, the other types, the old Transporter, what is missing and what is too rare – `tasks/0887/REF-vans.md` | – |
 | 0884p | Which real trailers there are (findings only): sizes, steps, king pin, coupling height, what moves, steering angles for parts e – i, each number marked opened / from a search / estimate; what is missing and what is too rare – `tasks/0884/REF-trailers.md` | – |
