@@ -134,7 +134,7 @@ All rows, also with a terrain: `tasks/0875/TABLE-b.md`. The drawing of the 3D vi
 1. **Hide, Show** (`hide_later.py`, `logic.py`). The eyes **and** the switches are written at once, so save, Build, a render, the queue and another project have nothing to finish; only Blender's new order of work waits. It waits as long as the mouse moves, a click picker or a job runs; a film that starts to play makes it at once. A Show needs no new order when nothing at all happened since the Hide; at any doubt it goes the old, complete way. Parts that a second scene or view layer has too always go the old way.
 2. **The first click** (`hover.py`, `logic.Tree.grow`). Boxes and part tree are made while the mouse rests; the longest piece was 48 ms on the ship. A click before that works everything out at once, as before.
 3. **Undo and redo** (`review_things.py`): only the ids that changed are written. Too little to see in the table: the rest is Blender's.
-4. `web3d` asks the one cheap question first.
+4. `web3d` no longer lets Blender count the whole list of updates: it asks for the first two entries. The question the brief named (`id_type_updated("OBJECT")`) is **no** answer here: Blender says yes for a plain selection too, so every click would have made the Web 3D estimates start over. The full run found that; my own test had used a stand-in. (The sentence proposed for `CLAUDE.md` in report 0875a needs that addition.)
 5. **The hover's boxes**: only those of parts that moved; where plants or chips are about, the whole way as before.
 6. **Left, because it is Blender's own:** undo and redo (~1.6 s on the ship), the new order of work itself (now at a quiet moment), Show after it.
 
