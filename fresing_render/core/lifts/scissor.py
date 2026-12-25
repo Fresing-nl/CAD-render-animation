@@ -68,7 +68,7 @@ class Scissor(Lift):
             # from the floor along the first leg: it hangs loose only at the pin
             q = K.on(legs[s + "1a"], (.22, .06, -.0))
             p = (self.xl - .02, y + .06, self.zp - self.deep - .008)
-            out.append(K.Line("LEG HOSE " + s, "hose", .007, K.sag(p, q, .30, 7)))
+            out.append(K.Line("LEG HOSE " + s, "hose", .007, K.sag(p, q, .262, 7)))
         return out
 
     def holes(self):

@@ -101,6 +101,11 @@ def material(key: str, colour: str = "", wear: str = "used", grey: bool = False)
         bare = math_("MAXIMUM", bare, chip)
         col = mix(bare, col, (.20, .19, .18))
         nt.links.new(math_("MULTIPLY", bare, .7), p.inputs["Metallic"])
+    if key == "concrete":                                                 # oil that stood on the floor for years, most of it under the lift
+        far = node("ShaderNodeVectorMath", operation="LENGTH")
+        nt.links.new(geo.outputs["Position"], far.inputs[0])
+        spot = math_("MULTIPLY", step(math_("SUBTRACT", noise(1.7, 6), math_("MULTIPLY", far.outputs["Value"], .022)), .50, .62), .62 * w / .55, True)
+        col = mix(spot, col, (.045, .040, .034))
     dirt = (.022, .018, .014) if key != "concrete" else (.10, .095, .088)
     col = mix(math_("MULTIPLY", grime, .88), col, dirt)
     nt.links.new(col, p.inputs["Base Color"])
@@ -180,7 +185,9 @@ class Stage:
             self._registered = True
         sp = V.new(kind, **{"design": f"{kind}_draft", "paint": {"scheme": "one", "c1": "#5b5b5b" if self.grey else colour}, "dirt": 0.0 if self.grey else .2, **choices})
         ob = B.add(self.scene, sp, at, heading, parts=True, lights=False)
-        B.set_level(ob, "NEAR") if not ob.children else None
+        for c in list(ob.children_recursive):
+            if "lamp glow" in c.name:                                       # the lamps are off in a workshop
+                self.bpy.data.objects.remove(c)
         for c in ob.children_recursive:
             if "wheel" in c.name.lower() and hang:
                 c.location.z -= hang
@@ -255,9 +262,9 @@ class Stage:
             light("AREA", 900, (10, -12, 4.5), (0, 0, 1), 7, (.86, .93, 1))
         if self.room and not self.grey:
             wall = self._plain("wall", (.50, .51, .50), .8)
-            for y in (9.0,):
+            for a, c in (((-16, 9), (16, 9)), ((-16, -14), (-16, 9)), ((16, 9), (16, -14)), ((16, -14), (-16, -14))):
                 me = bpy.data.meshes.new("wall")
-                me.from_pydata([(-S, y, 0), (S, y, 0), (S, y, 9), (-S, y, 9)], [], [(0, 1, 2, 3)])
+                me.from_pydata([(*a, 0), (*c, 0), (*c, 9), (*a, 9)], [], [(0, 1, 2, 3)])
                 me.materials.append(wall)
                 self.scene.collection.objects.link(bpy.data.objects.new("wall", me))
         del np

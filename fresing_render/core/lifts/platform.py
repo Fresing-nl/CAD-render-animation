@@ -62,7 +62,7 @@ class Platform(Lift):
             x, t = self.units[0], self.turn[0]
             legs, _ = K.scissor("", 0, ZP, self.n["leg"], a, 1)
             M = K.at(x - t * self.n["leg"] / 2, y, -self.deep, K.rz(0 if t > 0 else math.pi))
-            out.append(K.Line("LEG HOSE " + s, "hose", .011, K.sag(K.on(M, (.10, .18, .02)), K.on(M, K.on(legs["1a"], (.55, .18, .0))), .78, 9)))
+            out.append(K.Line("LEG HOSE " + s, "hose", .011, K.sag(K.on(M, (-.05, .18, ZP)), K.on(M, K.on(legs["1a"], (.55, .18, .0))), .604, 9)))
         return out
 
     def holes(self):
@@ -85,7 +85,8 @@ class Platform(Lift):
                 self._track(b, w, 1 if y > 0 else -1)
             with b.on("ramp_" + s):
                 R = self.ramp if not self.deep else .9
-                b.plate("RAMP", "paint", [(0, -.002), (0, -.07), (R * .5, -.045), (R, -.012), (R, -.002)], K.SIDE, -w + .012, w - .012, .002)
+                form = [(0, .012), (0, 0), (R, 0), (R, .004)] if self.deep else [(0, -.002), (0, -.07), (R * .5, -.045), (R, -.012), (R, -.002)]    # let in: a flap on the floor
+                b.plate("RAMP", "paint", form, K.SIDE, -w + .012, w - .012, .002)
                 if b.near:
                     b.rod("RAMP HINGE", "zinc", (0, -w, -.008), (0, w, -.008), .016)
                     for i in range(int(R / (.15 if b.close else .42))):

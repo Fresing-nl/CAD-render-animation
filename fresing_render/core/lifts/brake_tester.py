@@ -11,7 +11,7 @@ def _size(label, load, r, roll, apart, gap, wide, deep):
     return {"label": label, "load": load, "r": r, "roll": roll, "apart": apart, "gap": gap, "wide": wide, "deep": deep}
 
 
-SIZES = {"car": _size("cars and vans, 4 t axle", 4000, .102, .700, .40, .80, .68, .28), "truck": _size("trucks, 13 t axle", 13000, .1025, 1.000, .43, .80, .74, .34)}
+SIZES = {"car": _size("cars and vans, 4 t axle", 4000, .1025, .700, .40, .80, .68, .24), "truck": _size("trucks, 13 t axle", 13000, .1025, 1.000, .40, .80, .68, .25)}
 
 
 class BrakeTester(Lift):

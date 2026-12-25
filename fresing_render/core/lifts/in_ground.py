@@ -11,7 +11,7 @@ def _size(label, load, rams, high, r, long=0.0, wide=0.0, gap=0.0, slot=0.0):
 
 
 SIZES = {  # r = a ram's radius; the carriers' length, width and gap; for trucks the length of a slot
-    "car1": _size("one ram, 3.5 t", 3500, 1, 1.95, .100, 1.70, .46, .36),
+    "car1": _size("one ram, 3.5 t", 3500, 1, 1.93, .075, 1.70, .46, .36),
     "car2": _size("two rams, 4 t", 4000, 2, 2.00, .0625, 1.90, .56, 1.01),
     "van2": _size("two rams, 6.5 t", 6500, 2, 2.05, .0750, 2.40, .62, 1.05),
     "truck2": _size("two rams, 32 t", 32000, 2, 1.90, .135, slot=3.20),
