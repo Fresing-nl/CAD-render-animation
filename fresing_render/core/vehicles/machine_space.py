@@ -405,6 +405,11 @@ class Layout:
         moves = tuple("to_" + q.id for q in self.rig.moves)
         if self.rig.feels:
             Q = np.array([self.state.at(n, a) for n, a in self.rig.feels])
+            if self.upper != "body":                                       # the cylinders under an arm that turns with the upper part
+                for c in self.rig.rams:
+                    if c.a[0] == self.upper:
+                        A, B = self.state.at(*c.a), self.state.at(*c.b)
+                        Q = np.vstack([Q, *([A + (B - A) * k - (0, 0, 1.25 * c.r)] for k in (.15, .3, .45, .6))])
             if self.inside(Q, False):
                 self.clash(f"The {small(self.has['arm'].label)} would hit the machine itself", *moves, "stand")
                 return

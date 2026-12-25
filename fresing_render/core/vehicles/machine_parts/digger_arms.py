@@ -92,8 +92,8 @@ def rig(v, base) -> Rig:
         puts.append(Put("cross_pin", {"wide": round(2 * yb + 2.4 * r, 3), "r": round(.05 * s, 3)}, nm, (px, y, pz), "arm"))
     if off:
         stick_foot = ("offset_2", (p2 + .12 * s, y, z + .42 * s))
-        puts.append(Put("side_lug", {"long": round(.15 * s, 3), "r": round(.05 * s, 4)}, "boom", (x + .72 * B, y - w * .5 - .15 * s, z + up * .55), "arm"))
-        rams.append(Ram("offset", "Offset cylinder", ("boom", (x + .72 * B, y - w * .5 - .15 * s, z + up * .55)), ("offset", (p1 + .25 * q, y - w * .35 - .21 * s, z)), .05 * s, (0.0, 0.0, 1.0)))
+        puts.append(Put("side_lug", {"long": round(.19 * s, 3), "r": round(.05 * s, 4)}, "boom", (x + .72 * B, y - w * .5 - .19 * s, z + up * .55), "arm"))
+        rams.append(Ram("offset", "Offset cylinder", ("boom", (x + .72 * B, y - w * .5 - .19 * s, z + up * .55)), ("offset", (p1 + .25 * q, y - w * .35 - .33 * s, z)), .05 * s, (0.0, 0.0, 1.0)))
     ear = (x1 - .48 * s, y, z + .40 * s)
     puts.append(Put("boom_ears", {"r": round(r, 4), "high": round((.24 if off else .36 / .62 * h / s) * s, 3)}, stick_foot[0], stick_foot[1], "arm"))
     rams.append(Ram("stick", "Stick cylinder", stick_foot, ("stick", ear), r))
@@ -112,7 +112,7 @@ def rig(v, base) -> Rig:
     return Rig(moves, nodes, puts, rams, lines, ("bucket", (xe, y, z)), marks, feels)
 
 
-MOVES = (Move("raise", "Boom at", -45.0, 55.0, "°", 1.0, 38.0), Move("knee", "Front piece bent", -40.0, 0.0, "°", 1.0, -35.0), Move("offset", "Arm to the left", -55.0, 55.0, "°", 1.0),
+MOVES = (Move("raise", "Boom at", -45.0, 55.0, "°", 1.0, 38.0), Move("knee", "Front piece bent", -40.0, 0.0, "°", 1.0, -35.0), Move("offset", "Arm to the left", -30.0, 50.0, "°", 1.0),
          Move("stick", "Stick bent", -140.0, -32.0, "°", 1.0, -136.0), Move("curl", "Bucket turned", -107.0, 25.0, "°", 1.0, -95.0))
 
 
@@ -202,7 +202,7 @@ def swing_link(v):
     b.add(rbox("OFFSET", "body", (L - .10 * w, w * .55, h * .62), (L / 2, 0, 0), .02 if v.near else 0, 2 if v.near else 0))
     for x in (0, L):
         b.add(tube("OFFSET BOSS", "body", [(x, 0, -h * .32), (x, 0, h * .32)], w * .36, v.pick(24, 14, 6)), tube("OFFSET PIN", "castiron", [(x, 0, -h * .56), (x, 0, h * .56)], v.r, v.pick(18, 12, 6)))
-    b.add(rbox("CYLINDER EAR", "body", (.45 * w, .40 * w + .10, h * .16), (.25 * L, -.38 * w - .05, 0), .006, 1))
+    b.add(rbox("CYLINDER EAR", "body", (.45 * w, .40 * w + .22, h * .16), (.25 * L, -.38 * w - .11, 0), .006, 1))
     return b.done()
 
 
