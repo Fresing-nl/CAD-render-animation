@@ -254,3 +254,41 @@ def shaft(p0, p1, r=.055, n=16, close=True, node="body") -> list:
 def clips(name, x, y, z, side, w=.05, h=.05) -> Part:
     """A clamp that holds the pipes on the rail."""
     return rbox(name, "black", (.022, w, h), (x, y, z), .004, 1)
+
+
+def tread(name, mat, x0, x1, y0, y1, z, step=.045, node="body") -> Part:
+    """The pattern of tread plate: raised lozenges, every other one across, 2 mm high."""
+    X, Y = np.meshgrid(np.arange(min(x0, x1) + step * .6, max(x0, x1) - step * .4, step), np.arange(min(y0, y1) + step * .6, max(y0, y1) - step * .4, step))
+    a = np.radians(np.where((np.add(*np.indices(X.shape)) % 2).ravel(), 45, -45))
+    m, o = np.stack([X.ravel(), Y.ravel()], 1), 0 * a
+    e, f = np.stack([np.cos(a), np.sin(a)], 1) * step * .36, np.stack([-np.sin(a), np.cos(a)], 1) * step * .09
+    rows = [np.c_[m + e, o + z], np.c_[m + f, o + z], np.c_[m - e, o + z], np.c_[m - f, o + z], np.c_[m, o + z + .0022]]
+    V = np.stack(rows, 1).reshape(-1, 3)
+    T = np.array([[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]])[None] + 5 * np.arange(len(m))[:, None, None]
+    return part(name, mat, V, T.reshape(-1, 3), 60, node)
+
+
+def arms(b, xs, under, reach, z0=-.03, mat="chassis", w=.055) -> None:
+    """Angle brackets from the rail's outside: down it, then out under a tank or a box to y = ``reach``."""
+    c = b.v.close
+    for x in xs:
+        o = [(.427, z0), (.475, z0), (.505, under + .10), (.56, under), (reach, under), (reach, under - .028), (.55, under - .060), (.427, under - .060)]
+        f = np.array([[0., 0, 1], [1, 0, 0], [0, 1, 0]])
+        b.add(plate("TANK BRACKET", mat, o, f, x - .004, x + .004), rbox("TANK BRACKET", mat, (w, reach - .53, .006), (x, (reach + .53) / 2, under - .003), 0, 0), rbox("TANK BRACKET", mat, (w + .02, .010, .24), (x, .431, z0 - .11), .002, 1 if c else 0))
+        if c:
+            b.add(bolts("FRAME BOLT", mat, [(x + s * .026, .436, z) for s in (1, -1) for z in (z0 - .04, z0 - .19)], (0, 1, 0), .022, .014))
+
+
+def lipped(b, name, mat, x0, x1, y, z0, z1, gap=.004, thick=.010, seam="dark", r=.02) -> None:
+    """A door or lid set on a box's outer face: it stands out ``thick`` and a dark joint runs round it."""
+    o = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
+    from ..kit import rounded
+    if b.v.close:
+        g = [(min(x0, x1) - gap, z0 - gap), (max(x0, x1) + gap, z0 - gap), (max(x0, x1) + gap, z1 + gap), (min(x0, x1) - gap, z1 + gap)]
+        b.add(plate(name + " JOINT", seam, rounded(g, r + gap, 2), SIDE, y, y + .0015))
+    b.add(plate(name, mat, rounded(o, r, 3 if b.v.close else 1), SIDE, y, y + thick, .0025 if b.v.close else 0))
+
+
+def latch(b, x, y, z, mat="stainless") -> None:
+    """A toggle latch: its keeper, the strap, the lever that stands out."""
+    b.add(rbox("CATCH", mat, (.050, .010, .034), (x, y + .005, z + .036), .003, 1), rbox("CATCH", mat, (.034, .008, .085), (x, y + .015, z), .003, 1), rbox("CATCH", mat, (.040, .018, .022), (x, y + .018, z - .044), .005, 1))
