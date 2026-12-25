@@ -77,7 +77,7 @@ Each on three truck lengths, at rest and at work. Rounds by rule 2.
 
 # 0894c – The car transporter
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running (25 Dec) · **Branch:** `claude/charming-pasteur-x5pxaf`
+**Who:** worker · **Model:** Opus · effort High · **Status:** built (25 Dec), waits for his OK on the pictures · **Branch:** `claude/charming-pasteur-x5pxaf`
 **Starts from:** `claude/tender-cori-ymozxx` · **Area:** `bodies/car_transporter.py`, new `core/vehicles/car_decks.py` (**the deck as a kit; 0884h builds the trailer and the semi-trailer from it**), tests, `tasks/0894_page/c/`
 
 1. **Decks as real ones:** pieces with hinges, each lifted and tilted by its posts and cylinders; perforated tracks with edges, wheel chocks and straps, pull-out tail, ramps, railings and ladder, part over the cab.
@@ -86,6 +86,40 @@ Each on three truck lengths, at rest and at work. Rounds by rule 2.
 4. **Real vehicles on it:** the vans of the app now, its cars as soon as 0836e3 has them, the user's own car model; covered ones stay a choice.
 
 **Page for his OK:** empty, half, full; loading; three lengths; low and high cars; close at a post and a wheel strap; the grey picture; all options.
+
+### Report 0894c (25 Dec 2026)
+
+**Built; waits for his OK on the pictures:** `tasks/0894_page/c/index.html`, the same page private on claude.ai: https://claude.ai/artifact/NhfnGVDju3XkM1fxvNT3q5
+
+**What there is**
+- **Decks:** two punched tracks per piece with real holes and edges; three pieces tilt by themselves in the upper deck's beams. Front posts with spindles, rear arms with rams or scissors, plates that slide out, ramps of 2.80 – 6.60 m in two or three pieces, ropes, ladder, chocks, wheel straps, lever box with hoses.
+- **From numbers:** 5.00 – 9.40 m in steps of 5 cm on two to four axles, one or two decks, open or curtains, over the cab or not, 3 – 5 places. Deck height and angles are found from the cars; nothing over 4.00 m. Who does not fit is named with the reason in a sentence. Above ~8.40 m no more cars go on: the law's 12.00 m counts the load.
+- **Places as data** (`park_slots.Site`, 0895a's form) with decks for the road, for loading and raised. The planner drives cars on, one after the other.
+- **On it:** plain cars of our own in seven sizes, covered cars, the app's vans, an own car by its sizes or read from a model (`measured`). 0836e3's cars: not there yet.
+- **For 0884h:** `tasks/0894/DECK-API.md`, with an example that was run; tried on made-up trailer and semi-trailer numbers (4 – 5 and 6 – 7 cars), not on a real one.
+
+**Checked** (4-core web machine)
+- 429 tests of the area green after the last change to the code; 112 of them are new (`tests/test_car_decks.py`).
+- **Subagent that did not build it** (third round): 11 faults, among them cars drawn up to 12 cm outside their outline, ramps through the road, the arm through the lever box, the wrong car left behind, 30 % of random trucks the planner could not load. All 11 mended, or down to what stands under "Open". Its own scripts run again on the final code: 107 random trucks, none over 4.00 m (highest 3.98), cars at least 10 cm apart, slowest 2.8 s; no loose piece; pieces that overlap do so by 2 cm at most, at joints and brackets.
+- Found on the way: the height of the cars below was never checked; a car could end up under the road behind a short deck. Both mended, with tests.
+- Triangles, body alone: 62,800 / 5,800 / 740. With five cars about 90,000 / 10,100 / 1,030, thinned to the limit by `kit.within`.
+
+**Changed in 0895a's files** (its branch is merged in here): `park_plan.py` – decks may move in any order and stop on the way (it tried 24 orders), and a place's wish for forwards or backwards counts; `park_ways.py` – slices of 10 cm instead of 35; `park_slots.py` – 15 cm instead of 10 for the height in the middle of a lane. Its 119 tests are green.
+
+**Ten largest differences from real ones** (photos and loading drawings in `REF-special.md`)
+1. Done: decks in pieces at angles. 2. Done: tracks open in the middle. 3. Done: cars instead of lumps. 4. Done: posts, arms, rams. 5. Done: ramps and slide-outs. 6. Done: straps and chocks at the wheels.
+7. Partly: hoses only at the lever box and the rams. 8. **Not:** an upper deck whose beams have a kink of their own. 9. **Not:** dirt, dull and mended zinc (Condition; 0894p's list of wear is only in the tyre marks and grease). 10. **Not:** the cars are plain, their noses and tails simple, until 0836e3.
+
+**Open**
+- About 2 random trucks in 100 (4 of 171, 4 of 255): the planner says a deck cannot go to how it stands on the road, or that a piece is in the way, though the outlines are clear (it compares in slices).
+- Curtains are flat, without folds.
+- An own size outside its range is refused as "not known" instead of with the range (`modular.py`, for all bodies).
+- Nothing the owner can click yet, so no tour stop, PC check line or guide text; the body stays out of Traffic (`weight=0`) until his OK.
+
+**Runs:** one `[full run]` – 51851824096, green on commit `12cb169b`. One of its 181 jobs was cut off because GitHub's download of the code hung (no test had started); that job alone was run again. An earlier push ran full by itself and hit a 15-minute limit in an ocean lesson's test, not in this task's files; that test is green in the last run.
+
+**Queue:** not queued. It stands on 0883i, 0883a, 0836d1 and 0895a, which are not on `main` yet, and needs his OK. Then: `python3 tools/merge_train.py --queue --task 0894c`.
+**Model · effort:** Opus · High was right.
 
 # 0894d – g – All the others
 

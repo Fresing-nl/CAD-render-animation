@@ -92,7 +92,7 @@ def main():
     css = STYLE + "table{border-collapse:collapse;margin:0 0 14px;font-size:15px}td,th{text-align:left;padding:4px 18px 4px 0;border-bottom:1px solid var(--line)}.wide{overflow-x:auto}"
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "index.html").write_text(
-        '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>The car transporter (0894c)</title><meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>The car transporter (0894c)</title><meta name="claude:search" content="Pictures of a car transporter truck made in 3D, to be approved part by part: full, empty, loading, three lengths, low and high cars, close-ups and choices. Each part has a tick box and a remark; a bar at the bottom copies the picks as one line."><meta name="viewport" content="width=device-width,initial-scale=1">'
         f'<style>{css}</style></head><body><header class="band top"><div class="in"><h1>The car transporter</h1><p>Made again from numbers and real pieces. Tick every part that is good, write a remark where it is not, '
         'then press Copy my picks and paste the line in the chat.</p><p>The cars are plain ones of our own, without a make. The cab and the chassis are other tasks\' work and not for your OK here.</p></div></header>'
         f'<section class="band"><div class="in"><p>{contents}</p></div></section><main class="band"><div class="in">{each}</div></main>'
