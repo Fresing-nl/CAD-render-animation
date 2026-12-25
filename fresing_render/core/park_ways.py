@@ -563,26 +563,44 @@ class Found:
         return self.start is not None
 
 
-def _shots(starts, extra, node, world, r, margin, bound, most: int, per=IN):
-    """The best direct way from any start to ``node`` that is clear: (worth, start, segs) or None."""
+def lands(segs, last) -> bool:
+    """Whether a way ends with at least ``last`` = (gear, metres) in one go."""
+    if last is None:
+        return True
+    run = 0.0
+    for _k, d in reversed(segs):
+        if d * last[0] < 0:
+            break
+        run += abs(d)
+    return run >= last[1] - 1e-6
+
+
+def _shots(starts, extra, node, world, r, margin, bound, most: int, per=IN, tail=(), last=None):
+    """The best direct way from any start to ``node`` that is clear: (worth, start, segs) or None. ``tail`` = the way on from there."""
     n = len(starts)
     w = words(*(q / f for q, f in zip(relative(starts, np.tile(node, (n, 1))), (r, r, 1.0))))
     c = worth(w, r, per) + extra
-    order = np.argsort(c, axis=None, kind="stable")[:most]
+    order = np.argsort(c, axis=None, kind="stable")[:most if last is None else 6 * most]
     for o in order:
         f, i = divmod(int(o), n)
         if not c[f, i] < bound:
             return None
         segs = segments(w[f, i], f, r)
+        if not lands([*segs, *tail], last):
+            continue
         if world.clear(trace(starts[i], segs, 0.2)[:, :3], margin):
             return float(c[f, i]), i, segs
+        most -= 1
+        if not most:
+            break
     return None
 
 
 def find(world: World, starts, goal, radius: float, margin: float, extra=None, budget: int = 2500, wide: float = 1.5, per=IN,
-         most: float = math.inf) -> Found:
+         most: float = math.inf, last=None) -> Found:
     """The way from one of ``starts`` (n x 3; ``extra`` = what each is worth already) to ``goal``. ``radius`` = the tightest bend that may be
-    drawn, ``wide`` = the easier bend tried first, in radii; a way worth ``most`` or more is of no use."""
+    drawn, ``wide`` = the easier bend tried first, in radii; a way worth ``most`` or more is of no use;
+    ``last`` = (gear, metres): its last stretch is driven so, for so long at least."""
     starts = np.atleast_2d(np.asarray(starts, float))
     extra = np.zeros(len(starts)) if extra is None else np.asarray(extra, float)
     goal = np.array(goal[:3], float)
@@ -593,7 +611,7 @@ def find(world: World, starts, goal, radius: float, margin: float, extra=None, b
     starts, extra = starts[ok], extra[ok]
     best = None
     for f in (wide, 1.0):                                         # straight there?
-        q = _shots(starts, extra, goal, world, f * radius, margin, most if best is None else best[0] - 2.0, 24, per)
+        q = _shots(starts, extra, goal, world, f * radius, margin, most if best is None else best[0] - 2.0, 24, per, (), last)
         if q is not None and (best is None or q[0] < best[0] - 2.0):
             best = q
     if best is not None and changes(best[2]) == 0:
@@ -603,13 +621,13 @@ def find(world: World, starts, goal, radius: float, margin: float, extra=None, b
     grid = _Grid(world, starts, goal, margin)
     if not np.isfinite(grid.far(goal[:1], goal[1:2])[0]):
         return Found(why="shut") if best is None else Found(int(index[best[1]]), best[2], best[0])
-    q = _search(world, starts, extra, goal, radius, margin, grid, budget, best, per, most)
+    q = _search(world, starts, extra, goal, radius, margin, grid, budget, best, per, most, last)
     if q[0] is None:
         return Found(why="tight", steps=q[1])
     return Found(int(index[q[0][1]]), q[0][2], q[0][0], steps=q[1])
 
 
-def _search(world, starts, extra, goal, r, margin, grid, budget, best, per, most=math.inf):
+def _search(world, starts, extra, goal, r, margin, grid, budget, best, per, most=math.inf, last=None):
     k = 1.0 / r
     bends = np.array([0.0, k, -k, 0.5 * k, -0.5 * k])
     K, G = np.tile(bends, 2), np.repeat([1.0, -1.0], 5)
@@ -630,9 +648,9 @@ def _search(world, starts, extra, goal, r, margin, grid, budget, best, per, most
         count += 1
         since += best is not None
         if i and (count < 60 or count % 3 == 0 or f - g < 4.0 * r):
-            q = _shots(starts, extra, np.array([x, y, h]), world, r, margin, (most if best is None else best[0]) - g, 5, per)
+            tail = _back(nodes, i)
+            q = _shots(starts, extra, np.array([x, y, h]), world, r, margin, (most if best is None else best[0]) - g, 5, per, tail, last)
             if q is not None:
-                tail = _back(nodes, i)
                 segs = _merged(q[2] + tail)
                 c = cost(segs, per) + extra[q[1]]
                 if best is None or c < best[0] - 0.5:
@@ -643,6 +661,13 @@ def _search(world, starts, extra, goal, r, margin, grid, budget, best, per, most
         X, Y, H = move(x, y, h, np.repeat(K, sub), -np.repeat(G, sub) * np.tile(t, len(K)))
         poses = np.column_stack([X, Y, H])
         bad = world.hits(poses, margin).reshape(len(K), sub).any(1)
+        if last is not None:                                      # the last stretch is not done yet: no change of gear
+            run, a = 0.0, i
+            while nodes[a][5] >= 0 and run < last[1]:
+                run += abs(nodes[a][7])
+                a = nodes[a][5]
+            if run < last[1]:
+                bad |= G != last[0]
         if bad.all():
             continue
         ends = poses.reshape(len(K), sub, 3)[:, -1]
