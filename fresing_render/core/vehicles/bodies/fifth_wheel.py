@@ -31,6 +31,7 @@ def make(v):
                 ang, w = 2 * math.pi * 11 * t, np.clip(np.minimum(t, 1 - t) / .06, 0, 1) * .036
                 b.out.append(tube("AIR HOSE", mat, axis + np.stack([w * np.cos(ang) * .5, w * np.cos(ang + 1.57), w * np.sin(ang)], 1), .0065, 4))
             b.add(rbox("HOSE PANEL", "black", (.05, .62, .16), (x + .005, -.04, z), .015, 1))
+            b.out += [rbox("HOSE PANEL FOOT", "chassis", (.03, .04, z - .04), (x + .012, y, z / 2 - .02), 0, 0) for y in (-.26, .18)]      # (behind a crane there is no cab's back to hold it)
     b.boxes = [((1.0, .95, .18), (-.05, 0, .09))]
     return b.done()
 

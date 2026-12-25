@@ -221,6 +221,8 @@ MODULE = Crane("knuckle", "Loader crane", make, places=("behind_cab", "middle", 
 
 `crane_at` says where: behind the cab, in the middle (the bed is split in two), at the rear. `v.pose` changes `high` and `width` too when it does so in reality.
 **In its `room` the crane has the truck to itself, the frame's sides too** (support legs); a wheel may be there: folded legs end above z = 0.
+**There is one (0883j):** `cranes/loader.py`, every choice in it. The fact `crane_at` tells a crane which way the bed lies. For the page (g, m): `blender/vehicle_crane.py`
+has the button `fresing.vehicle_working_crane` ("Make it a working crane"), `spec(root)` = is this a truck with such a crane, `why_not(root)` and `WORDS`, the two sentences that say which crane it is.
 
 **Body and cab:** nothing of a body stands before its front wall (x = 0) lower than the cab's roof. A canopy over the cab asks for `cab_roof` and `frame_z` and is drawn only when it clears it.
 

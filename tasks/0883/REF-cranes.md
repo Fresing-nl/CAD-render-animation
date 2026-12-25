@@ -1,0 +1,49 @@
+# 0883j – what the loader cranes are made from
+
+Sizes only; the shapes, the badge, the colours of the signs and every small part are our own. No picture is kept here. Read on 25 Dec 2026.
+**"Seen"** = the maker's own drawing or sheet was opened. The five sizes are not five makes: each takes the usual numbers of its class.
+
+| Size | Real ones, what was read | Ours: room with hook · weight · height above the frame · reach · legs apart · axles |
+| --- | --- | --- |
+| Very small, 6 tm | PK 6500: room .57 m, 708 kg (maker's product page) | .76 m · 710 kg · 1.75 · 6.7 m · 3.4 · 2 |
+| Small, 10 tm | PK 10000: .70 m, 1,031 kg (page); PK 12001 L 1,597 kg, 15001 L 1,803 kg, legs 5.6 m apart, **seen** ([sheet](https://assets.palfinger.com/importdata/product-data/loader-cranes/brochures/pk-12001-l-15001-l-performance/kppk1215lm2en.pdf)) | .82 m · 1,030 kg · 2.00 · 9.3 m · 4.4 · 2 |
+| Medium, 18 tm | PK 18500: .88 m, 2,117 kg (page); PK 18.001 L: .829 m, 2,480 mm high, legs 5,640 – 6,620, 2,270 kg, **seen** ([sheet](https://assets.palfinger.com/importdata/product-data/loader-cranes/brochures/pk-18.001l-sld-3/pk18001sld3en.pdf)) | .93 m · 2,120 kg · 2.25 · 12.2 m · 5.6 · 2 |
+| Large, 32 tm | PK 32080: .97 m, 3,130 kg (page); 2,480 wide, 2,320 high, legs 6,000 apart, main boom pin to pin 2,380, one extension about 2 m, **seen** ([drawing](https://assets.palfinger.com/paldrive-images/attachments/KPPK32080M2ENAnsicht_3.pdf)); PK 42002 SH: 2.51 m wide folded, legs 7.4 m, room 1.33 – 1.47, **seen** ([drawing](https://assets.palfinger.com/importdata/product-data/loader-cranes/brochures/pk-42002-sh/kphpk42002sm2deansicht.pdf)) | 1.11 m · 3,130 kg · 2.35 · 14.6 m · 6.0 · 3 |
+| Very large, 70 tm | PK 720 TEC: 1.64 m, 6,440 kg (page); the class in the [pocket book](https://assets.palfinger.com/importdata/product-data/pna/knuckle-boom-cranes/brochures/crane-pocket-book-nam-2017.pdf) and the [large range](https://assets.palfinger.com/importdata/product-data/loader-cranes/brochures/L-kranreihe/kp-hpklrangem3-en.pdf) | 1.64 m · 6,440 kg · 2.65 · 17.0 m · 7.4 · 4 |
+
+**Our room is 0 – 19 cm more than the sheets'.** They give the folded crane alone; ours also keeps free what the column needs when it leans towards the
+cab with the boom over the bed. A jib, a winch, hose reels or a high seat take their own room on top (`loader.room`).
+**What hangs on it:** clamshells 1,392 – 1,830 open, 757 – 920 high, 185 – 595 kg; grab 1,080 high; pallet forks 265 – 415 kg; rotator 39 – 40 kg, **seen**
+([crane tools](https://assets.palfinger.com/importdata/product-data/equipment/brochures/crane-tools/KP-CRANETOOLSM4%2BEN_web.pdf)).
+**On the frame:** subframe, long studs, support legs on plates, **seen** ([mounting](https://assets.palfinger.com/importdata/product-data/equipment/brochures/mounting-accessories/KP-MOUNTINGASM7%2BEN_web.pdf)).
+**Not from a sheet:** the height of the very small and the small one, how many axles a size asks for (its weight beside a useful load), the smallest
+extension of the very small one, the jib's lengths, the weight of a jib and a seat.
+
+## How the knuckle works
+
+Two pairs of links between the main boom, the outer boom and the cylinder under the main boom: that is why it folds flat (171° back) and still pushes
+12° past straight. The links' five lengths were found by trying: they meet at every angle, the cylinder comes out by less than its own length
+(`tests/test_truck_cranes.py` checks both for every size). The main boom goes only as steep as its cylinder can push it (`_numbers.steepest`).
+
+## Depth, piece by piece (size "Large", mm)
+
+"Real" = from the PK 32080 drawing where it says so, else estimated from photographs of cranes at work, beside parts of known size.
+
+| Piece | Against its neighbour | Real | Ours |
+| --- | --- | --- | --- |
+| outer boom, folded | beside the main boom's middle plane | about 360 (drawing) | 343 |
+| column leans | its top pin behind the slewing axis | 340 (drawing) | 340 |
+| column's side plate | thickness; air to the boom between them | 30 – 40; 10 – 20 | 34; 16 |
+| main boom's flange | stands out over the web | 10 – 15 | 12 |
+| doubled plates at the pins | on the web | 6 – 10 | 7 |
+| bosses round the pins | on the web, on the column | 10 – 20 | 14; 8 |
+| pins | out of the boss | 10 – 20 | 14 – 22 |
+| knuckle's fork and links | beside the boom, one before the other | 30 and 2 x 15 | 30 and 2 x 14 |
+| each extension | inside the one before, a side | 12 – 16 | 14 |
+| heads on the extensions | out over the box | 12 – 20 | 16 |
+| folded heads | gap from one to the next | 15 – 25 | 17 |
+| extension cylinders | above the box | 60 – 100 | 58 and up |
+| cylinder's gland | out over the barrel | 5 – 10 | 6 |
+| leg beam | inside its tube | 20 – 25 | 22 |
+| collar at the tube's end | out over the tube | 10 – 15 | 12 |
+| signs, stripes | on the plate | film to 3 | 2 – 3 |

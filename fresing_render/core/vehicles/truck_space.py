@@ -127,7 +127,7 @@ class Layout:
     def facts(self, **more) -> dict:
         r, w, rim = self.tyre
         got = {"frame_z": self.frame_z, "axle_z": self.axle_z, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": self.one("tread"),
-               "springs": self.one("springs"), "doors": self.one("doors"), "cab_size": self.one("cab")}
+               "springs": self.one("springs"), "doors": self.one("doors"), "crane_at": self.one("crane_at"), "cab_size": self.one("cab")}
         if hasattr(self, "seam"):
             got.update(cab_back=self.seam.back, cab_roof=self.seam.roof + self.drop, cab_width=self.seam.width)
         for n in ("gap", "wide", "bed"):

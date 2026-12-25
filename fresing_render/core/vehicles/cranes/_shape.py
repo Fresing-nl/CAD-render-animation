@@ -1,0 +1,763 @@
+"""How a loader crane is drawn (task 0883j): real pieces that lie before and behind each other, each where its numbers (``_numbers.py``) put it.
+
+The booms are drawn lying along x and then laid on their pins (:class:`Lay`): x = along the boom, y = to its left, z = up from it. The whole arm stands
+in the plane of the booms and is turned about the slewing axis at the end.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import replace
+
+import manifold3d as m3
+import numpy as np
+
+from . import _numbers as N
+from ..chassis._kit import Bench
+from ._tools import TOOLS, rbox
+from ..kit import LEVEL, FRONT, SIDE, bar, circle, cross, join, plate, prism, revolve, rounded, solid, tube
+from ..parts import FR_LETTERS, FR_SWOOSH, _path, fr_badge, lamp_box, seat
+
+SEAT = .52                                                             # the high seat's width with its rails
+
+
+def rot(a: float) -> np.ndarray:
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]])
+
+
+class Lay:
+    """A boom's own axes laid on the plane of the booms: ``o`` = where its pin is, ``a`` = its angle."""
+    def __init__(self, o, a):
+        self.o, self.a, self.R = o, a, rot(a)
+
+    def on(self, *parts) -> list:
+        return [p.moved(self.R, (self.o[0], 0, self.o[1])) for p in parts]
+
+    def at(self, x, z) -> tuple:
+        return N.along(self.o, self.a, x, z)
+
+    def p3(self, x, y, z) -> tuple:
+        u, w = self.at(x, z)
+        return u, y, w
+
+
+def badge(side, h, close):
+    """Our mark on the boom; a flat one in Normal."""
+    if close:
+        return fr_badge((0, 0, 0), (0, side, 0), h)
+    c = h * .62 / 242
+    out = [rbox("BADGE", "gloss", (h * 1.22, h * .10, h), (0, side * h * .05, 0), 0, 0)]
+    for mat, d in (("mark_green", FR_SWOOSH), ("chrome", FR_LETTERS)):
+        out += [plate("BADGE", mat, (q + [-158.25, 121]) * [-c * side, c], SIDE, *sorted((side * h * .09, side * h * .13))) for q in _path(d, 2)]
+    return out
+
+
+def cs_of(P):
+    return cross(np.asarray(P, float))
+
+
+def outline(cs) -> np.ndarray:
+    return max(cs.to_polygons(), key=len)
+
+
+def hull(*circles) -> np.ndarray:
+    """The outline round some circles (x, z, r): a link, a lug."""
+    pts = np.concatenate([circle(x, z, r, 32) for x, z, r in circles])
+    return outline(m3.CrossSection.hull_points([tuple(p) for p in pts]).simplify(.0008 if LEVEL[0] == "close" else .0025))
+
+
+def section(w, h, seg=2, near=True):
+    """Six-sided, narrow below: it cannot turn in the next one."""
+    P = [(-w * .5, h * .22), (-w * .30, h * .5), (w * .30, h * .5), (w * .5, h * .22), (w * .5, -h * .16), (w * .20, -h * .5), (-w * .20, -h * .5), (-w * .5, -h * .16)]
+    return rounded(P, min(.02, w * .09), seg) if near and LEVEL[0] == "close" else np.array(P) if near else np.array([(-w * .5, h * .25), (-w * .25, h * .5), (w * .25, h * .5), (w * .5, h * .25), (w * .2, -h * .5), (-w * .2, -h * .5)])
+
+
+class Work:
+    """One crane while it is drawn."""
+    def __init__(self, v):
+        self.v, self.p, self.b = v, N.plan(v), Bench(v)
+        self.S = self.p.S
+        k = self.k = self.S.s
+        self.arm: list = []                                            # what stands in the plane of the booms
+        self.lit: list = []
+        # across the boom (metres from the plane of the main boom)
+        self.half = .10 * k + .01                                      # the main boom
+        self.cheek = self.half + .012 + .004
+        self.fork = .030 * k                                           # how thick the fork's and the links' plates are
+        self.links = self.cheek + self.fork + .004
+        self.past = self.links + self.fork + .015
+        self.bw, self.bh = .25 * k + .01, .36 * k + .02                # the outer boom's box
+        self.off = self.past + self.bw / 2 + .008                       # it folds up beside the main boom
+        # the beams of the support legs
+        self.tw, self.th = .17 * k + .02, .22 * k + .03
+        self.leg_r = .065 * k + .010
+        self.zc = .02 + self.th / 2
+        self.pad = .13 * k + .05                                       # a leg's foot
+        self.y_in = 1.25 - self.pad                                    # the legs pushed in: nothing outside the truck
+        self.front = max(self.past + self.leg_r, self.tw / 2 + .05)    # x of the front beam before the slewing axis
+        # before the slewing axis: the front leg's foot, and the column that leans that way when the boom lies over the bed
+        self.ahead = max(self.front + self.pad, .53 * k + .015)
+        self.seat_w = self.cheek + .022 + .012 * k + .02 + SEAT / 2     # the seat stands beside the column, clear of it
+        if v.control == "seat":
+            self.ahead = max(self.ahead, self.seat_w + SEAT / 2 + .01)
+        self.zs = .02 + self.th + .24 * k                              # where the column begins to turn
+
+    # -------------------------------------------------------------- simple pieces
+    def add(self, *parts):
+        self.arm += [q for p in parts for q in (p if isinstance(p, list) else [p])]
+
+    def base(self, *parts):
+        self.b.out += [q for p in parts for q in (p if isinstance(p, list) else [p])]
+
+    def bev(self, near=.005):
+        return near if self.v.close else 0.0
+
+    def flat(self, name, mat, P, w, t, holes=(), bevel=None):
+        """A plate in the plane of a boom, its middle ``w`` to the side."""
+        return plate(name, mat, P, SIDE, w - t / 2, w + t / 2, min(self.bev(.004) if bevel is None else bevel, t * .3), holes=holes if self.v.near else ())
+
+    def two(self, name, mat, P, w, t, holes=()):
+        return [self.flat(name, mat, P, s * w, t, holes) for s in (1, -1)]
+
+    def disc(self, name, mat, x, z, r, w0, w1, ch=.004, n=None):
+        n = n or self.v.pick(32, 10, 6)
+        ch = ch if self.v.close else 0
+        prof = [(0, w0), (r - ch, w0), (r, w0 + ch), (r, w1 - ch), (r - ch, w1), (0, w1)] if ch else [(0, w0), (r, w0), (r, w1), (0, w1)]
+        return revolve(name, mat, prof, n, "y", 40).moved(t=(x, 0, z))
+
+    def pin(self, x, z, r, w):
+        """A pin through a joint: its two ends, held by a small plate with a bolt."""
+        v = self.v
+        if not v.near:
+            return []
+        out = [self.disc("PIN", "steel", x, z, r, -w, w, .006, v.pick(28, 8, 6))]
+        if v.close:
+            for s in (1, -1):
+                out.append(rbox("PIN KEEPER", "galv", (r * 2.0, .008, r * .55), (x + r * .9, s * (w - .012), z), 0, 0))
+                out.append(self.disc("PIN BOLT", "steel", x + r * 1.65, z, r * .20, *sorted((s * (w - .012), s * (w + .004))), 0, 6))
+                out.append(self.disc("GREASE NIPPLE", "steel", x, z, .007, *sorted((s * w, s * (w + .014))), 0, 6))
+        return out
+
+    def rod(self, name, mat, a, b, r, n=None):
+        return tube(name, mat, [a, b], r, n or self.v.pick(20, 10, 4))
+
+    def ram(self, a, b, r, w, shut, name="CRANE CYLINDER", barrel="chassis", eye=1.35, lay=None):
+        """A cylinder from pin ``a`` to pin ``b`` (u, z): barrel, gland, bright rod, both eyes, oil pipe."""
+        v = self.v
+        L = math.dist(a, b)
+        ang = math.atan2(b[1] - a[1], b[0] - a[0])
+        q = Lay(a, ang)
+        end = shut - r * 2.3
+        if not v.near:
+            self.add(q.on(tube(name, barrel, [(0, w, 0), (end, w, 0)], r, 5, caps=False)))
+            if L - end > r * 3:
+                self.add(q.on(tube("CYLINDER ROD", "chrome", [(end, w, 0), (L, w, 0)], r * .6, 4, caps=False)))
+            return
+        n = v.pick(32, 10, 6)
+        c = .004 if v.close else 0
+        prof = [(0, r * .7), (r * .8, r * .7), (r, r * 1.1), (r, end - r * .9)]
+        if v.close:
+            prof += [(r * 1.09, end - r * .9 + c), (r * 1.09, end - c), (r * 1.05, end), (r * .66, end), (r * .64, end + r * .10), (0, end + r * .10)]
+        else:
+            prof += [(r * 1.09, end - r * .9), (r * 1.09, end), (0, end)]
+        body = revolve(name, barrel, prof, n, "x", 30).moved(t=(0, w, 0))
+        rod = revolve("CYLINDER ROD", "chrome", [(0, end - .01), (r * .60, end - .01), (r * .60, L - r * .6), (0, L - r * .6)], n, "x", 30).moved(t=(0, w, 0))
+        t = r * eye
+        eyes = [self.disc("CYLINDER EYE", barrel, x, 0, r * 1.02, w - t / 2, w + t / 2, .005, v.pick(28, 8, 6)) for x in (0, L)]
+        self.add(q.on(body, rod, *eyes))
+        if v.close:
+            pipe = [(r * 1.6, w, r * 1.02), (r * 1.6, w, r * 1.35), (end - r * 1.6, w, r * 1.35), (end - r * 1.2, w, r * 1.02)]
+            self.add(q.on(tube("CYLINDER PIPE", "galv", pipe, .009, 8), *(rbox("CYLINDER PORT", barrel, (.045, .045, .03), (x, w, r * 1.05), .004, 1) for x in (r * 1.6, end - r * 1.3))))
+        elif self.k > .8:
+            self.add(q.on(tube("CYLINDER PIPE", "galv", [(r * 1.8, w, r * 1.25), (end - r * 1.2, w, r * 1.25)], .010, 5)))
+
+    def hose(self, pts, r=.012, mat="dark", spline=4, name="HOSE"):
+        if self.v.near:
+            self.add(tube(name, mat, pts, r, self.v.pick(8, 4, 4), spline=self.v.pick(spline + 1, 1, 0)))
+
+    def slack(self, a, b, more=1.25, side=(0, 0, -1.0)):
+        """A hose's way from a to b that is ``more`` times as long as it need be: it hangs out to ``side``."""
+        a, b, s = np.asarray(a, float), np.asarray(b, float), np.asarray(side, float)
+        d = np.linalg.norm(b - a)
+        sag = d * math.sqrt(max(0.0, 3 / 8 * (more - 1)))
+        return [tuple(a + (b - a) * t + s * sag * 4 * t * (1 - t)) for t in (0, .17, .5, .83, 1)]
+
+    # -------------------------------------------------------------- the whole
+    def make(self):
+        self.stand()
+        self.legs()
+        self.column()
+        self.main_boom()
+        self.knuckle(Lay(self.p.p1, self.p.a), self.S.main, Lay(self.p.p2, self.p.b), self.p.rel, self.k, 0.0, self.half, self.past)
+        tip = self.outer_boom()
+        self.hang(tip)
+        self.supply()
+        {"remote": self.remote, "levers": self.levers, "seat": self.high_seat}[self.v.control]()
+        self.far_shape()
+        return self.finish()
+
+    def finish(self):
+        c, s = math.cos(self.p.turn), math.sin(self.p.turn)
+        R, t = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]), (0, self.p.side, 0)
+        back = np.array([-self.ahead, 0, 0])
+        b = self.b
+        b.out = [q.moved(t=back) for q in b.out] + [q.moved(R, np.asarray(t) + back) for q in self.arm]
+        b.far = [q.moved(R, np.asarray(t) + back) for q in b.far]
+        for p, lamp in self.lit:
+            at = R @ np.asarray(lamp.at) + t + back
+            b.out.append(p.moved(R, np.asarray(t) + back))
+            b.lamps.append(replace(lamp, at=tuple(float(x) for x in at), aim=tuple(float(x) for x in R @ np.asarray(lamp.aim))))
+        return b.done()
+
+    def far_shape(self):
+        """Twenty-four triangles: the column and both booms as square bars."""
+        p, k = self.p, self.k
+        tip = p.tip
+        for a, b, w, h in (((.0, .0), (p.p1[0], p.p1[1]), 0.0, .24 * k), ((p.p1[0], p.p1[1]), p.p2, 0.0, .20 * k), (p.p2, tip, -self.off, .24 * k)):
+            self.b.far.append(tube("CRANE FAR", "body", [(a[0], w, a[1]), (b[0], w, b[1])], h, 4, caps=False))
+
+
+    # -------------------------------------------------------------------------------------------------- what stands on the frame
+    def stand(self):
+        v, k, b = self.v, self.k, self.base
+        tw, th, zc, xf = self.tw, self.th, self.zc, self.front
+        L = 2 * (self.y_in - self.leg_r - .03)
+        t = .012 + .006 * k
+        ring = lambda w, h: rounded([(-w, -h), (w, -h), (w, h), (-w, h)], .018 if v.close else 0, 2)                  # noqa: E731
+        for x in (xf, 0.0):                                                # two tubes side by side: one beam runs in each
+            P = ring(tw / 2, th / 2)
+            if v.near:
+                b(plate("LEG TUBE", "body", P, SIDE, -L / 2 + .006, L / 2 - .006, self.bev(.003), holes=(ring(tw / 2 - t, th / 2 - t),)).moved(t=(x, 0, zc)))
+            else:
+                b(rbox("LEG TUBE", "body", (tw, L, th), (x, 0, zc), 0, 0))
+            if v.near:                                                     # collars at both ends, where the beam comes out
+                for s in (1, -1):
+                    b(plate("LEG TUBE COLLAR", "body", ring(tw / 2 + .012, th / 2 + .012), SIDE, s * L / 2 - .05, s * L / 2, self.bev(.003), holes=(ring(tw / 2 - t, th / 2 - t),)).moved(t=(x, 0, zc)))
+            far = 1 if x else -1                                           # the end no beam comes out of is shut, with a hole for the hand
+            if v.near:
+                b(plate("LEG TUBE COVER", "body", ring(tw / 2 - t, th / 2 - t), SIDE, -.006, .006, holes=(circle(0, 0, .035 * k + .01, 24),) if v.close else ()).moved(t=(x, far * (L / 2 - .035), zc)))
+        y0 = self.p.side
+        # the housing between the tubes, the slewing ring's drum on it, two rack cylinders across
+        mid = xf / 2
+        wide = xf + tw
+        hz = .02 + th
+        b(rbox("CRANE BASE", "body", (wide - .02, .86 * k + .22, th * .86), (mid, y0 * .7, zc), .02, v.pick(3, 1, 0)))
+        b(rbox("CRANE BASE PLATE", "body", (max(.60 * k, wide * .8), .74 * k, .035), (mid * .55, y0, hz + .012), .006, v.pick(2, 1, 0)))
+        if v.near:
+            prof = [(0, hz), (.25 * k, hz), (.25 * k, hz + .05 * k), (.215 * k, hz + .07 * k), (.215 * k, hz + .19 * k), (.235 * k, hz + .20 * k), (.235 * k, self.zs), (0, self.zs)]
+            b(revolve("SLEWING HOUSING", "body", prof, v.pick(40, 12, 8), "z", 30).moved(t=(0, y0, 0)))
+            for s in (1, -1):                                              # the racks that turn it lie across the truck, one before, one behind
+                r, x = .075 * k, s * .235 * k
+                z = hz + .125 * k
+                half = .52 * k
+                prof = [(0, -half), (r * .8, -half), (r, -half + .02), (r, -half * .52), (r * 1.15, -half * .5), (r * 1.15, half * .5), (r, half * .52), (r, half - .02), (r * .8, half), (0, half)]
+                b(revolve("SLEW CYLINDER", "chassis", prof if v.close else [(0, -half), (r, -half), (r, half), (0, half)],
+                          v.pick(28, 10, 6), "y", 30).moved(t=(x, y0, z)))
+            if v.close:
+                for q in range(12):                                        # the ring of bolts round the drum
+                    a = math.radians(q * 30 + 15)
+                    b(revolve("RING BOLT", "steel", [(0, 0), (.013, 0), (.013, .012), (0, .012)], 6, "z", 30).moved(t=(.233 * k * math.cos(a), y0 + .233 * k * math.sin(a), hz + .05 * k)))
+                for y in (-1, 1):                                          # gussets
+                    b(plate("BASE GUSSET", "body", [(0, 0), (.14 * k, 0), (.02, .16 * k), (0, .16 * k)], SIDE, -.006, .006).moved(np.array([[0, 1, 0], [y, 0, 0], [0, 0, 1.0]]), (0, y0 + y * .24 * k, hz + .02)))
+            # held on the truck's frame by long studs through plates under the rail
+            for x in (-.02, xf + .02) if k > .6 else (mid,):
+                for y in (.49, -.49):
+                    b(self.rod("FRAME STUD", "galv", (x, y, -.30), (x, y, hz + .06), .011 + .003 * k, v.pick(12, 5, 4)))
+                    b(rbox("STUD PLATE", "chassis", (.07, .13, .022), (x, y - .03 * np.sign(y), -.27), .003, 1))
+                    if v.close:
+                        b([revolve("STUD NUT", "galv", [(0, 0), (.023, 0), (.023, .02), (0, .02)], 6, "z", 30).moved(t=(x, y, z)) for z in (hz + .012, hz + .034, -.305)])
+            b(rbox("CRANE SUBFRAME", "chassis", (wide + .02, .10, .05), (mid, .43, -.005), .004, 1), rbox("CRANE SUBFRAME", "chassis", (wide + .02, .10, .05), (mid, -.43, -.005), .004, 1))
+
+    def stripes(self, x, y0, y1, z, h, look):
+        """Red and white across the end of a beam, on its front and its back."""
+        v = self.v
+        n = max(2, round(abs(y1 - y0) / (.10 if v.close else .20)))
+        ys = np.linspace(y0, y1, n + 1)
+        red, white = [], []
+        for q in range(n):
+            P = [(ys[q] - h * .25, -h / 2), (ys[q + 1] - h * .25, -h / 2), (ys[q + 1] + h * .25, h / 2), (ys[q] + h * .25, h / 2)]
+            P = [(min(max(a, min(y0, y1)), max(y0, y1)), b) for a, b in P]
+            (red if q % 2 else white).append(plate("LEG STRIPE", "lens_red" if q % 2 else "plate_white", P, FRONT, 0, .002).moved(t=(x if look > 0 else x - .002, 0, z)))
+        if v.near:
+            self.base(join(red) if red else [], join(white) if white else [])
+
+    def legs(self):
+        v, k, S = self.v, self.k, self.S
+        tw, th, zc = self.tw, self.th, self.zc
+        t = .012 + .006 * k
+        bw, bh = tw - 2 * t - .008, th - 2 * t - .008
+        r = self.leg_r
+        how = self.p.legs
+        y_in = self.y_in
+        y_out = S.spread / 2 if how != "up" else y_in
+        d = y_out - y_in
+        n = v.pick(28, 8, 5)
+        long = .74 * k + .20
+        for side, x in ((-1, self.front), (1, 0.0)):                        # the right one runs in the front tube, clear of the folded knuckle
+            inner = y_in + d * (.5 if d > 1.5 else 1.0) - .02
+            self.base(rbox("LEG BEAM", "chassis", (bw, 1.9, bh), (x, side * (inner - .95), zc), .010, v.pick(2, 1, 0)))
+            if d > 1.5:                                                    # two stages
+                self.base(rbox("LEG BEAM 2", "chassis", (bw - .035, 1.7, bh - .035), (x, side * (y_out - .85), zc), .010, v.pick(2, 1, 0)))
+                if v.near:
+                    self.base(rbox("LEG BEAM COLLAR", "chassis", (bw + .02, .05, bh + .02), (x, side * (inner - .025), zc), .006, 1))
+            if v.near:
+                a, z = (side * (y_out - .12), side * (y_out - min(1.1, max(d, .02) + .02))), zc
+                if d > .3:
+                    for look in (1, -1):
+                        self.stripes(x + look * (bw / 2 - (.0175 if d > 1.5 else 0) + .0005), *sorted(a), z, min(.075, bh * .45), look)
+                # the clamp that carries the leg: it turns about the beam
+                self.base(plate("LEG CLAMP", "chassis", rounded([(-r - .02, -.10 * k - .01), (r + .02, -.10 * k - .01), (r + .02, .10 * k + .01), (-r - .02, .10 * k + .01)], .02, v.pick(4, 1, 1)), SIDE, -r - .010, r + .010, self.bev(.004)).moved(t=(x, side * y_out, zc)))
+                if v.close:
+                    self.base(revolve("LEG LOCK PIN", "steel", [(0, 0), (.012, 0), (.012, .05), (.02, .05), (.02, .065), (0, .065)], 12, "x", 30).moved(t=(x + r + .02, side * y_out, zc + .05 * k)))
+            # the leg: hanging down, or swung up for the road
+            q, up = [], how == "up"
+            top = .11 * k + .008
+            low = top - long
+            if v.near:
+                prof = [(0, low), (r * .95, low), (r * 1.1, low + .01), (r * 1.1, low + .06), (r, low + .07), (r, top - .02), (r * .85, top), (0, top)]
+                q.append(revolve("LEG CYLINDER", "chassis", prof, n, "z", 30))
+            else:
+                q.append(tube("LEG CYLINDER", "chassis", [(0, 0, low), (0, 0, top)], r, 5, caps=False))
+            foot = -(v.frame_z + zc) + .045 if how == "down" else low - .05
+            pad = self.pad
+            if v.near:
+                q.append(self.rod("LEG ROD", "chrome", (0, 0, foot + .03), (0, 0, low + .02), r * .68, n))
+                q.append(revolve("LEG FOOT", "chassis", [(0, foot), (pad, foot), (pad, foot + .012), (pad * .55, foot + .028), (r * .95, foot + .035), (r * .9, foot + .075), (0, foot + .075)] if v.close else [(0, foot), (pad, foot), (pad, foot + .014), (r * .9, foot + .035), (0, foot + .06)], v.pick(36, 12, 6), "z", 30))
+                high = top - .24 * k - .05 - (low + .10)               # as far as the clamp
+                m = max(2, int(high / .07)) if v.close else 3
+                for c in range(2):                                     # red and white round the barrel
+                    q += [revolve("LEG STRIPE", ("lens_red", "plate_white")[c], [(r + .002, low + .10 + high / m * z), (r + .002, low + .10 + high / m * (z + 1))], n, "z", 30) for z in range(c, m, 2)]
+            else:
+                q.append(tube("LEG ROD", "chrome", [(0, 0, foot), (0, 0, low)], r * .68, 4, caps=False))
+                q.append(rbox("LEG FOOT", "chassis", (2 * pad, 2 * pad, .03), (0, 0, foot + .015), 0, 0))
+            if up:                                                         # turned over the beam, the foot on top
+                q = [p.moved(np.diag([1.0, -1, -1])) for p in q]
+            self.base([p.moved(t=(x, side * y_out, zc)) for p in q])
+            if how == "down":
+                e = .20 + .10 * k
+                z = -v.frame_z
+                self.base(rbox("LEG PLATE", "dark", (2 * e, 2 * e, .045), (x, side * y_out, z + .0225), .012, v.pick(3, 1, 0)))
+                if v.near:
+                    self.base(tube("PLATE ROPE", "yellow_hose", [(x - .09, side * (y_out + e - .01), z + .03), (x - .05, side * (y_out + e + .07), z + .022), (x + .05, side * (y_out + e + .07), z + .022), (x + .09, side * (y_out + e - .01), z + .03)], .008, v.pick(8, 4, 3), spline=v.pick(5, 2, 0)))
+
+    def supply(self):
+        """The oil tank behind the column, its filter and cooler, the pipes to the valve."""
+        v, k = self.v, self.k
+        y0, x = self.p.side, -(self.tw / 2 + .03)
+        d = min(.34, .16 + .15 * k)
+        h, w = .30 + .24 * k, .34 + .30 * k
+        c = (x - d / 2, y0 - .02, .03 + h / 2)
+        self.base(rbox("CRANE OIL TANK", "chassis", (d, w, h), c, .03, v.pick(4, 1, 0)))
+        if not v.near:
+            return
+        top = c[2] + h / 2
+        self.base(revolve("OIL FILTER", "black", [(0, 0), (.055, 0), (.055, .06), (.04, .08), (0, .08)], v.pick(24, 10, 6), "z", 30).moved(t=(c[0], c[1] - w * .25, top)),
+                  revolve("OIL CAP", "galv", [(0, 0), (.035, 0), (.035, .035), (0, .035)], v.pick(20, 8, 6), "z", 30).moved(t=(c[0], c[1] + w * .28, top)))
+        if v.close:
+            self.base(rbox("OIL GAUGE", "plate_white", (.004, .025, .14), (c[0] - d / 2 - .001, c[1] + w * .32, c[2]), 0, 0), rbox("OIL LABEL", "yellow_hose", (.003, .10, .07), (c[0] - d / 2 - .001, c[1] - w * .1, c[2] + .06), 0, 0))
+            self.base([rbox("TANK STRAP", "galv", (d + .006, .035, h + .006), (c[0], c[1] + s * w * .30 - .02, c[2]), .03, 2) for s in (-1, .55)])
+
+    def valve(self, y, x, side):
+        """A bank of levers on its block, at a side of the truck."""
+        v, k = self.v, self.k
+        n = 6 if k < .9 else 8
+        w = .045 * n
+        z = .30 + .20 * k
+        c = "chassis"
+        self.base(rbox("VALVE BLOCK", c, (w + .06, .13, .11), (x, y, z), .008, v.pick(2, 1, 0)))
+        if not v.near:
+            return
+        self.base(rbox("VALVE FOOT", c, (.05, .08, z - .1), (x, y - side * .02, z / 2 + .02), .004, 1))
+        for q in range(0, n, 1 if v.close else 2):
+            a = x - w / 2 + .045 * (q + .5)
+            self.base(tube("VALVE LEVER", "steel", [(a, y + side * .055, z + .02), (a, y + side * .10, z + .10), (a, y + side * .11, z + .20)], .006, v.pick(8, 4, 3)))
+            if v.close:
+                self.base(revolve("LEVER KNOB", "dark" if q % 3 else "lens_red", [(0, -.016), (.012, -.010), (.016, .002), (.010, .016), (0, .018)], v.pick(12, 6, 4), "z", 60).moved(t=(a, y + side * .11, z + .205)))
+        self.base(rbox("LEVER SIGNS", "yellow_hose", (w, .003, .05), (x, y + side * .067, z - .015), 0, 0))
+        hoses = [] if not v.close else [tube("HOSE", "dark", [(x - w / 2 + .045 * (q + .5), y - side * .06, z - .02), (x - w / 2 + .045 * (q + .5), y - side * .16, z - .05), (x + .02 * (q - n / 2) + .06, y - side * .40, .02 + self.th + .10), (0.02 * q - .05, self.p.side + side * .22 * k, .02 + self.th + .12)], .011, v.pick(8, 4, 3), spline=v.pick(5, 2, 0)) for q in range(n)]
+        self.base(hoses)
+
+    def levers(self):
+        half = .045 * (3 if self.k < .9 else 4)
+        x = -(self.tw / 2 + .03 + half)
+        self.valve(.88, x, 1)
+        if self.v.near:                                                    # a rail to hold on to and to keep the boom off the hands
+            q = half + .035
+            self.base(tube("LEVER GUARD", "chassis", [(x + q, .80, .06), (x + q, 1.02, .30), (x + q, 1.02, .78), (x - q, 1.02, .78), (x - q, 1.02, .30), (x - q, .80, .06)], .015, self.v.pick(12, 6, 4)))
+
+    def remote(self):
+        """The operator stands beside it with a box on the belly: here the box hangs on its hook, the receiver and the emergency levers beside it."""
+        v = self.v
+        x = -(self.tw / 2 + .06)
+        self.valve(.80, x - .045 * (3 if self.k < .9 else 4), 1)
+        if not v.near:
+            return
+        y, z = 1.06, .34 + .20 * self.k
+        self.base(rbox("REMOTE CONTROL", "black", (.30, .12, .20), (x - .10, y, z), .024, v.pick(4, 1, 1)), rbox("REMOTE FACE", "yellow_hose", (.26, .012, .15), (x - .10, y + .058, z), .01, 1),
+                  tube("REMOTE BAIL", "dark", [(x - .26, y, z + .05), (x - .27, y + .05, z + .16), (x + .07, y + .05, z + .16), (x + .06, y, z + .05)], .010, v.pick(8, 4, 3)))
+        if v.close:
+            self.base([tube("REMOTE STICK", "dark", [(x - .19 + .045 * q, y + .06, z + .01), (x - .19 + .045 * q, y + .10, z + .015)], .006, 8) for q in range(5)],
+                      revolve("REMOTE STOP", "lens_red", [(0, 0), (.02, 0), (.02, .015), (0, .02)], 16, "y", 40).moved(t=(x - .20, y + .062, z - .05)))
+
+    def high_seat(self):
+        """A seat beside the column that turns with it: foot plate, bracket, console, rail, ladder rungs."""
+        v, k = self.v, self.k
+        z = max(.95, self.zs + .30)
+        u, w = -(1.24 - self.p.side) + .46, self.seat_w               # folded, its back is at the truck's side
+        P = rounded([(-.30, -.24), (.50, -.24), (.50, .24), (-.30, .24)], .05, v.pick(4, 1, 1))
+        self.add(plate("SEAT PLATFORM", "chassis", P, np.array([[1.0, 0, 0], [0, 1, 0], [0, 0, 1]]), z - .02, z, self.bev(.003)).moved(t=(u, w, 0)))
+        self.add(rbox("SEAT BRACKET", "chassis", (.14, w - self.cheek + .10, .10), (min(u + .30, -.02), (w + .10 + self.cheek) / 2, z - .07), .01, v.pick(2, 1, 0)))
+        if v.near:
+            self.add([tube("SEAT STRUT", "chassis", [(q, self.cheek, max(self.zs + .10, z - .42)), (q, w + .16, z - .03)], .020, v.pick(12, 6, 4)) for q in (min(u + .12, -.18 * k), min(u + .30, -.02))])
+        self.valve_back(z)
+        s = seat("CRANE SEAT", .46, v.close)
+        self.add([q.moved(np.eye(3) * .92, (u - .02, w, z)) for q in s] if v.near else rbox("CRANE SEAT", "seat", (.5, .44, .85), (u - .1, w, z + .45), 0, 0))
+        if not v.near:
+            return
+        n = v.pick(12, 6, 4)
+        for q in (1, -1):
+            y = w + q * .235
+            self.add(tube("SEAT RAIL", "chassis", [(u - .27, y, z), (u - .29, y, z + .62), (u + .12, y, z + .62), (u + .20, y, z + .30)], .015, n, spline=0))
+            self.add(rbox("SEAT CONSOLE", "black", (.26, .07, .05), (u + .16, y, z + .60), .012, v.pick(3, 1, 0)))
+            self.add([tube("SEAT STICK", "dark", [(u + .12 + .06 * i, y, z + .62), (u + .13 + .06 * i, y, z + .72)], .007 if i else .009, v.pick(8, 4, 3)) for i in range(3 if v.close else 2)])
+        self.add(tube("SEAT LADDER", "chassis", [(u + .30, w + .20, z), (u + .30, w + .20, .30 + self.th)], .014, n), tube("SEAT LADDER", "chassis", [(u + .02, w + .20, z), (u + .02, w + .20, .30 + self.th)], .014, n))
+        self.add([tube("LADDER RUNG", "chassis", [(u + .02, w + .20, q), (u + .30, w + .20, q)], .012, n) for q in np.arange(z - .22, .28 + self.th, -.26)])
+
+    def valve_back(self, z):
+        if self.v.near:
+            self.add(rbox("SEAT VALVE", "black", (.16, .34, .18), (-.50 * self.k - .02, self.front * .6, z - .14), .015, self.v.pick(3, 1, 1)))
+
+    # -------------------------------------------------------------------------------------------------- the column
+    def column(self):
+        v, k = self.v, self.k
+        u1, z1 = self.p.p1
+        zs, t = self.zs, .022 + .012 * k
+        y = self.cheek + t / 2
+        h = z1 - zs
+        P = np.array([(-.24 * k, zs), (.33 * k, zs), (.40 * k, zs + .10 * k), (.39 * k, zs + .24 * k), (.27 * k, zs + .32 * k), (.10 * k, zs + .44 * h), (-.10 * k, z1 - .20 * k),
+                      (u1 + .175 * k, z1), (u1 - .175 * k, z1), (u1 - .13 * k, z1 - .22 * k), (-.36 * k, zs + .45 * h), (-.30 * k, zs + .18 * h)])
+        side = outline((cs_of(P) + cs_of(circle(u1, z1, .175 * k, v.pick(40, 12, 8)))).offset(-.03 * k, m3.JoinType.Round, 2, 16).offset(.03 * k, m3.JoinType.Round, 2, v.pick(24, 8, 8)).simplify(.0003 if v.close else .002))
+        if not v.near:
+            self.add(self.flat("CRANE COLUMN", "body", P, 0, 2 * (y + t / 2)))
+            return
+        self.add(self.two("CRANE COLUMN", "body", side, y, t))
+        inside = 2 * self.cheek + .002
+        # the back that joins the two sides, following their edge; ribs across lower down
+        back = [(-.24 * k + .02, zs), (-.30 * k + .025, zs + .18 * h), (-.36 * k + .03, zs + .45 * h), (u1 - .10 * k, z1 - .27 * k)]
+        self.add(bar("COLUMN BACK", "body", [(a, 0, b) for a, b in back], [(-.008, -inside / 2), (.008, -inside / 2), (.008, inside / 2), (-.008, inside / 2)], (1.0, 0, .001)))
+        self.add(rbox("COLUMN FOOT", "body", (.50 * k, inside, .10 * k), (.04 * k, 0, zs + .05 * k), .004, 1), rbox("COLUMN RIB", "body", (.16 * k, inside, .016), (-.20 * k, 0, zs + .42 * h), .002, 1))
+        a = self.lift_pins()
+        self.add(self.pin(*a[0], .045 * k, y + t / 2 + .012), self.pin(u1, z1, .055 * k, y + t / 2 + .014))
+        for s in (1, -1):
+            self.add(self.disc("COLUMN BOSS", "body", u1, z1, .115 * k, *sorted((s * (y + t / 2 - .002), s * (y + t / 2 + .008))), .003, v.pick(36, 10, 8)))
+            self.add(self.disc("COLUMN BOSS", "body", *a[0], .085 * k, *sorted((s * (y + t / 2 - .002), s * (y + t / 2 + .008))), .003, v.pick(32, 10, 8)))
+        # the dark cover with the electrics on the column's back, a sign on it; hoses run up behind it
+        if v.control != "seat":
+            c = (-.36 * k - .065 * k, 0, zs + .34 * h)
+            self.add(rbox("COLUMN COVER", "black", (.17 * k, inside + 2 * t + .05, .34 * k + .05), c, max(.026, .035 * k), v.pick(4, 1, 1)),
+                     rbox("COVER SIGN", "yellow_hose", (.004, .13, .09), (c[0] - .085 * k - .001, 0, c[2] + .03), 0, 0))
+            if v.close:
+                self.add([rbox("COVER GROOVE", "dark", (.173 * k, inside + 2 * t + .053, .006), (c[0], 0, c[2] + s * .11 * k), .034 * k, 2) for s in (1, -1)])
+        for q in range(4 if v.close else 2):
+            w = (q - (1.5 if v.close else .5)) * .035
+            e = Lay(self.p.p1, self.p.a)
+            a0 = (-.27 * k, w, zs + .06)
+            mid = [(-.32 * k - .02, w, zs + .20 * h), (-.38 * k - .02, w, zs + .47 * h), (u1 - .15 * k, w, z1 - .20 * k)]
+            self.hose([a0, *mid, (u1 - .190 * k, w, z1 + .02), e.p3(-.05 * k, w, .205 * k), e.p3(.22 * k, w, .315 * k)], .012, spline=4)
+
+    def lift_pins(self):
+        """The lifting cylinder: its foot on the column, its head under the main boom."""
+        return N.lifting(self.S, self.p.a)
+
+    # -------------------------------------------------------------------------------------------------- the main boom
+    def main_boom(self):
+        v, k, L = self.v, self.k, self.S.main
+        on = Lay(self.p.p1, self.p.a)
+        P = [(-.13 * k, .10 * k), (.06 * k, .235 * k), (L * .24, .315 * k), (L * .74, .240 * k), (L - .20 * k, .150 * k), (L - .04 * k, .112 * k), (L, .02), (L - .02 * k, -.105 * k), (L - .30 * k, -.085 * k),
+             (L * .66, -.115 * k), (.66 * k, -.145 * k), (.53 * k, -.265 * k), (.41 * k, -.265 * k), (.30 * k, -.155 * k), (0, -.15 * k)]
+        cs = cs_of(P) + cs_of(circle(0, 0, .160 * k, v.pick(36, 10, 8))) + cs_of(circle(L, 0, .112 * k, v.pick(32, 10, 8)))
+        cs = cs.offset(-.012 * k, m3.JoinType.Round, 2, 16).offset(.012 * k, m3.JoinType.Round, 2, v.pick(16, 8, 8)).simplify(.0006 if v.close else .002)
+        if not v.near:
+            self.add(on.on(self.flat("MAIN BOOM", "body", [P[0], P[2], P[3], (L + .1 * k, .11 * k), (L + .1 * k, -.10 * k), P[9], P[11], P[12], P[14]], 0, 2 * self.half)))
+            self.ram(*self.lift_pins(), .085 * k, 0.0, self.lift_shut())
+            return
+        # a welded box: the sides stand back between the flanges, plates doubled where the pins sit
+        lip = .010 + .003 * k
+        core = cs.offset(-lip, m3.JoinType.Round, 2, v.pick(16, 8, 8))
+        self.add(on.on(self.flat("MAIN BOOM", "body", outline(core), 0, 2 * self.half)))
+        ring = cs - core.offset(-.002, m3.JoinType.Miter)
+        M = prism(ring, SIDE, -self.half - .012, self.half + .012)
+        self.add(on.on(solid("MAIN BOOM FLANGE", "body", M, 40)))
+        h = self.half
+        for s in (1, -1):
+            pads = [(0, 0, .115 * k), (.47 * k, -.205 * k, .055 * k), (L, 0, .085 * k)]
+            self.add(on.on(*(self.disc("BOOM BOSS", "body", x, z, r, *sorted((s * (h - .002), s * (h + .014))), .003, v.pick(36, 10, 8)) for x, z, r in pads)))
+            # the web is doubled where the pins and the cylinder pull
+            near_p1 = [(-.10 * k, .08 * k), (.05 * k, .185 * k), (.50 * k, .225 * k), (.62 * k, .02), (.55 * k, -.215 * k), (.40 * k, -.215 * k), (.26 * k, -.115 * k), (-.02 * k, -.115 * k)]
+            near_p2 = [(L - .46 * k, .135 * k), (L - .16 * k, .095 * k), (L + .02, .075 * k), (L + .06 * k, 0), (L, -.075 * k), (L - .40 * k, -.062 * k), (L - .56 * k, .03)]
+            for D in (near_p1, near_p2):
+                self.add(on.on(self.flat("BOOM DOUBLER", "body", rounded(D, .03 * k, v.pick(4, 1, 1)), s * (h + .003), .008)))
+            if v.close:
+                c = (L * .60, s * (h + .001), .055 * k)                    # the plate with the loads, a warning sign
+                self.add(on.on(rbox("LOAD PLATE", "plate_white", (.20, .003, .11), c, 0, 0), *(rbox("LOAD LINE", "dark", (.17 - .02 * q, .004, .004), (c[0] - .01 * q, c[1] + s * .0005, c[2] + .035 - .022 * q), 0, 0) for q in range(4)),
+                               plate("WARNING SIGN", "yellow_hose", [(L * .60 + .19, .0), (L * .60 + .31, .0), (L * .60 + .25, .105)], SIDE, *sorted((s * h, s * (h + .003))))))
+        self.add(on.on(*self.pin(.47 * k, -.205 * k, .042 * k, h + .022)))
+        # two brackets over the hoses along the top
+        ys = [(q - (1.5 if v.close else .5)) * .035 for q in range(4 if v.close else 2)]
+        top = [(.22 * k, .315 * k), (L * .27, .330 * k), (L * .70, .270 * k), (L - .24 * k, .200 * k)]
+        for w in ys:
+            self.add(on.on(tube("HOSE", "dark", [(x, w, z) for x, z in top], .012, v.pick(10, 5, 4))))
+        for x, z in ((L * .28, .33), (L * .50, .30), (L * .70, .27)) if v.close else ((L * .3, .327), (L * .68, .272)):
+            self.add(on.on(rbox("HOSE CLAMP", "galv", (.045, ys[-1] - ys[0] + .07, .012), (x, 0, z * k + .016), .003, 1)))
+        # our badge and the size on the web, on both sides
+        for s in (1, -1):
+            self.add(on.on(*(q.moved(t=(L * .40, s * (h + .001), .075 * k)) for q in badge(s, .13 * k + .03, v.close))))
+        self.ram(*self.lift_pins(), .085 * k, 0.0, self.lift_shut())
+        # a work light under the boom's bend
+        p, q = lamp_box("WORK LIGHT", "work_crane", "work", (.05, .11, .09), (L * .62, 0, -.215 * k - .02), (0, 0, -1), .012, "lens_white")
+        u = on.p3(*q.at)
+        d = on.R @ np.asarray(q.aim, float)
+        self.lit.append((on.on(p)[0], replace(q, at=u, aim=tuple(float(x) for x in d))))
+        self.add(on.on(rbox("WORK LIGHT HOLDER", "black", (.066, .126, .045), (L * .62, 0, -.185 * k - .008), .008, 1)))
+
+    def lift_shut(self):
+        return math.dist(*N.lifting(self.S, N.folded(self.S)[2])) * .985
+
+    # -------------------------------------------------------------------------------------------------- the knuckle
+    def knuckle(self, a: Lay, L, o: Lay, rel, k, w0, half, past):
+        """The fork of the next boom round this one's end, two pairs of links and the cylinder under the boom that works them."""
+        v = self.v
+        K, Q, J = N.links(k, rel)
+        t = .030 * k
+        fork, link = half + .016 + t / 2, half + .016 + t + .004 + t / 2
+        at = lambda p: (L + p[0], p[1])                                    # noqa: E731
+        r = .062 * k
+        cyl = .068 * k
+        foot = (L + N.FOOT[0] * k, N.FOOT[1] * k)
+        move = lambda ps: self.add([p.moved(t=(0, w0, 0)) for p in ps])    # noqa: E731
+        q0 = (k * N.R2 * math.cos(N.F2), k * N.R2 * math.sin(N.F2))
+        if v.near:
+            F = hull((0, 0, .105 * k), (*q0, r), (.17 * k, .01 * k, .10 * k))
+            move(o.on(*self.two("KNUCKLE FORK", "body", F, fork, t)))
+            for p1, p2, s, nm in ((at(K), at(J), 1, "KNUCKLE LINK"), (at(Q), at(J), -1, "KNUCKLE LEVER")):       # one lies outside the other on their shared pin
+                D = math.dist(p1, p2)
+                ang = math.atan2(p2[1] - p1[1], p2[0] - p1[0])
+                P = outline((cs_of(hull((0, 0, r), (D, 0, r * .92))) - cs_of(circle(D / 2, D * .85, D * .85 - r * .55, 40)) - cs_of(circle(D / 2, -D * .85, D * .85 - r * .55, 40)))) if v.close else hull((0, 0, r), (D, 0, r * .92))
+                q = Lay(p1, ang)
+                thick = t * .5 - .001
+                move(a.on(*q.on(*self.two(nm, "chassis", P, link + s * (thick / 2 + .0005), thick))))
+            ends = link + t / 2 + .008
+            move(a.on(*self.pin(*at(K), .034 * k, ends), *self.pin(*at(J), .034 * k, ends), *self.pin(*at(Q), .034 * k, ends), *self.pin(L, 0, .050 * k, ends)))
+            lug = hull((foot[0], foot[1], .06 * k), (foot[0] - .16 * k, foot[1] + .20 * k, .02), (foot[0] + .16 * k, foot[1] + .20 * k, .02))
+            move(a.on(*self.two("CYLINDER LUG", "body", lug, cyl * .68 + .012, .018), *self.pin(*foot, .036 * k, cyl * .68 + .034)))
+        ps = self.arm
+        self.arm = []
+        p, q = a.at(*foot), a.at(*at(J))
+        shut = math.dist(foot, at(N.links(k, math.radians(N.FOLD))[2]))
+        self.ram(p, q, cyl, w0, shut * .99, eye=1.2)
+        ps += self.arm
+        self.arm = ps
+
+    # -------------------------------------------------------------------------------------------------- the outer boom and its extensions
+    def telescope(self, o: Lay, w0, bw, bh, base, out, long, k, cb, pushed, mat="body", rams=True):
+        """A boom's box with the extensions in it, their heads and the cylinders on top -> the pin at its end."""
+        v, n = self.v, len(out)
+        d = .055 * k + .012                                                # the heads stand this far apart when it is pushed in
+        L0 = long - n * d - .15 * k
+        seg = v.pick(3, 1, 1)
+        put = lambda *ps: self.add([p.moved(t=(0, w0, 0)) for p in o.on(*ps)])      # noqa: E731
+        wall = .010 + .003 * k
+        size = [(bw * .895 ** q, bh * .900 ** q) for q in range(n + 1)]
+        up = lambda q: cb + (bh - size[q][1]) * .10                        # noqa: E731
+        move = lambda P, z: np.asarray(P) + [0, z]                         # noqa: E731
+        if v.near:
+            hole = section(bw - 2 * wall, bh - 2 * wall, seg)
+            put(plate("OUTER BOOM", mat, move(section(bw, bh, seg), cb), FRONT, base, L0, self.bev(.003), holes=(move(hole, cb),)))
+        else:
+            put(plate("OUTER BOOM", mat, move(section(bw, bh, 1, False), cb), FRONT, base, L0))
+        heads = [L0]
+        for q in range(n):
+            heads.append(heads[-1] + d + out[q])
+        cols = 1 if bw < .13 else 2 if pushed <= 4 else 3
+        layers = math.ceil(pushed / cols) if rams else 0
+        rc = min(.040 * k, bw / cols * .42)
+        pitch = 2.25 * rc
+        floor = cb + bh * .5 + .018 + rc
+        spot = lambda q: ((q % cols - (cols - 1) / 2) * pitch, floor + (q // cols) * pitch)          # noqa: E731
+        step = max(self.S.step, .1) if k > .62 * self.k else N.jib_long(self.S)[1]
+        for q in range(1, n + 1):
+            w, h = size[q]
+            a = max(base + .10, heads[q] - (L0 - base) - .02) if v.near else heads[q - 1] - .01
+            a = min(a, heads[q - 1] - .06)
+            P = move(section(w, h, seg if v.close else 1) if v.near else np.array([(-w * .42, -h * .5), (w * .42, -h * .5), (w * .42, h * .5), (-w * .42, h * .5)]), up(q))
+            put(plate(f"EXTENSION {q}", "chassis", P, FRONT, a, heads[q], self.bev(.0025)))
+        if v.near:
+            for q in range(n + 1):                                         # each head: a collar round the box, a tower on it that holds the cylinders
+                w, h = size[q]
+                c = .012 + .004 * k
+                th = .042 * k + .008
+                P = cs_of(move(section(w + 2 * c, h + 2 * c, seg), up(q)))
+                hi = 0.0
+                mine = [i for i in range(pushed) if rams and i in (q - 1, q)]
+                if mine:
+                    hi = max(spot(i)[1] for i in mine) + rc * 1.15
+                    lo_w = max(abs(spot(i)[0]) for i in mine) + rc * 1.05
+                    P = P + cs_of([(-w * .38, up(q)), (w * .38, up(q)), (lo_w, floor), (lo_w, hi), (-lo_w, hi), (-lo_w, floor)])
+                P = outline(P.offset(-.006, m3.JoinType.Round, 2, 8).offset(.006, m3.JoinType.Round, 2, 8).simplify(.001) if v.close else P)
+                holes = (move(section(size[q + 1][0] + .006, size[q + 1][1] + .006, 1), up(q + 1)),) if v.close and q < n else ()
+                put(plate("BOOM HEAD", mat if q == 0 and not rams else "chassis", P, FRONT, heads[q] - th, heads[q], self.bev(.004), holes=holes))
+                if v.close:
+                    put(*(rbox("HEAD PAD BOLT", "steel", (.016, .008, .016), (heads[q] - th / 2, s * (w / 2 + c + .002), up(q) + z), 0, 0) for s in (1, -1) for z in (.03 * k, -.03 * k)))
+            for q in range(pushed if rams else 0):
+                y, z = spot(q)
+                front, rear = heads[q] + .012, max(base + .16 * k, heads[q] - step - .10)
+                nn = v.pick(20, 6, 5)
+                put(revolve("EXTENSION CYLINDER", "chassis", [(0, rear), (rc * .8, rear), (rc, rear + .012), (rc, front - .03), (rc * 1.08, front - .028), (rc * 1.08, front), (0, front)] if v.close else [(0, rear), (rc, rear), (rc, front), (0, front)], nn, "x", 30).moved(t=(0, y, z)),
+                    tube("CYLINDER ROD", "chrome", [(front - .005, y, z), (heads[q + 1], y, z)], rc * .56, v.pick(16, 4, 4)))
+                if v.close:
+                    put(revolve("ROD NUT", "steel", [(0, 0), (rc * .8, 0), (rc * .8, .018), (0, .018)], 6, "x", 30).moved(t=(heads[q + 1], y, z)))
+            if rams:                                                   # saddles that carry them along the box
+                hi = spot(pushed - 1)[1] + rc * 1.1
+                y = (cols - 1) / 2 * pitch + rc * 1.15
+                for x in (.34, .80) if v.close else (.6,):
+                    x = base + (L0 - base) * x
+                    put(plate("CYLINDER SADDLE", mat, [(-bw * .34, cb + bh * .42), (bw * .34, cb + bh * .42), (y, floor - rc * .4), (y, hi), (-y, hi), (-y, floor - rc * .4)], FRONT, x - .012, x + .012, self.bev(.003)))
+        elif rams and pushed:
+            hi = floor + (layers - 1) * pitch + rc
+            put(rbox("EXTENSION CYLINDER", "chassis", (heads[pushed] - base - .2 * k, bw * .7, hi - floor + rc), ((heads[pushed] + base + .2 * k) / 2, 0, (hi + floor - rc) / 2), 0, 0))
+        end = heads[-1]
+        if v.near:                                                         # the fork at the end with the pin the hook hangs on
+            w, h = size[-1]
+            r = .045 * k + .010
+            P = hull((end - .02, up(n), h * .42), (end + .15 * k, up(n) - h * .1, r))
+            t = .014 + .006 * k
+            put(*self.two("BOOM TIP", "chassis", P, max(w * .32, .03 * k + .012), t), *self.pin(end + .15 * k, up(n) - h * .1, .022 * k + .006, max(w * .32, .03 * k + .012) + t / 2 + .012))
+        return heads, up(n) - size[-1][1] * .1, floor + max(layers, 1) * pitch
+
+    def outer_boom(self):
+        v, k, S, p = self.v, self.k, self.S, self.p
+        o = Lay(p.p2, p.b)
+        cb = .055 * k
+        base = -.20 * k
+        pushed = min(p.n, S.pushed)
+        heads, tz, top = self.telescope(o, -self.off, self.bw, self.bh, base, p.out, S.outer, k, cb, pushed)
+        if v.near:                                                         # the hub that joins the box to the fork beside it
+            self.add(o.on(self.disc("KNUCKLE HUB", "body", 0, 0, .105 * k, -self.off + self.bw / 2 - .02, -self.cheek, .004, v.pick(36, 10, 8)),
+                          self.disc("KNUCKLE HUB", "body", 0, 0, .125 * k, -self.off - self.bw / 2 - .012, -self.off - self.bw / 2 + .004, .004, v.pick(36, 10, 8)),
+                          *(q.moved(t=(0, -self.off - self.bw / 2 - .012, 0)) for q in self.pin(0, 0, .045 * k, .012)[:1])))
+            a = Lay(p.p1, p.a)
+            for q in range(4 if v.close else 2):                           # hoses with slack over the knuckle
+                w = (q - (1.5 if v.close else .5)) * .035
+                s = a.p3(S.main - .24 * k, w, .200 * k)
+                e = o.p3(.42 * k, -self.off + .05 + q * .012, cb + self.bh * .5 + .015)
+                m1 = a.p3(S.main + .06 * k, w * .8, .27 * k)
+                m2 = o.p3(-.06 * k, -self.off * .6, .32 * k)
+                self.hose([s, m1, m2, e], .012, spline=6)
+            if v.tool in ("grab", "fork", "clamshell"):
+                self.reel(o, heads, tz)
+        end = (heads[-1] + .15 * k, tz)
+        if v.tool == "winch":
+            self.winch(o, heads, tz)
+        if p.jib:
+            return self.jib(o, heads, tz)
+        return o.p3(end[0], -self.off, end[1])
+
+    def reel(self, o, heads, tz):
+        """The hoses to the tool: from two reels on the box's side along the extensions."""
+        v, k = self.v, self.k
+        r, w = .17 * k + .06, -self.off - self.bw / 2
+        x = max(.75 * k, .55)
+        out = []
+        for q in range(2):
+            w1 = w - .022 - q * .042
+            rim = [(.03, w1 - .034), (r, w1 - .034), (r, w1 - .030), (r * .62, w1 - .028), (r * .62, w1 - .006), (r, w1 - .004), (r, w1), (.03, w1)] if v.close else [(.03, w1 - .034), (r, w1 - .034), (r, w1), (.03, w1)]
+            out.append(revolve("HOSE REEL", "chassis", rim, v.pick(40, 12, 8), "y", 30, closed=True).moved(t=(x, 0, .055 * k)))
+            if v.close:
+                out.append(revolve("HOSE", "dark", [(r * .6, w1 - .027), (r * .88, w1 - .027), (r * .88, w1 - .007), (r * .6, w1 - .007)], v.pick(40, 14, 8), "y", 30, closed=True).moved(t=(x, 0, .055 * k)))
+            if v.close and q == 1:
+                P = circle(0, 0, r * .90, 40)
+                out.append(plate("HOSE REEL", "chassis", P, SIDE, w1 - .040, w1 - .034, .002, holes=[circle(r * .56 * math.cos(a), r * .56 * math.sin(a), r * .20, 20) for a in np.arange(6) * math.pi / 3]).moved(t=(x, 0, .055 * k)))
+                out.append(revolve("REEL HUB", "chassis", [(0, w1 - .058), (r * .16, w1 - .058), (r * .22, w1 - .046), (r * .22, w1 - .036), (0, w1 - .036)], 24, "y", 30).moved(t=(x, 0, .055 * k)))
+            z = .055 * k + r * .88
+            end = heads[-1]
+            out.append(tube("HOSE", "dark", [(x, w1 - .017, z), (x + .12, w1 - .015, z - .004), (heads[0], w - .025 - q * .018, .10 * k), (end, w + (self.bw - self.bw * .895 ** self.p.n) / 2 - .02 - q * .016, tz + .02)], .010, v.pick(8, 4, 3)))
+        self.add(o.on(*out))
+
+    def winch(self, o, heads, tz):
+        """A rope winch on the outer boom's side, the rope over a sheave at the boom's end."""
+        v, k = self.v, self.k
+        w = -self.off - self.bw / 2
+        r, x, z = .11 * k + .02, .62 * k + .10, .055 * k
+        if not v.near:
+            self.add(o.on(rbox("WINCH", "chassis", (2 * r, .20 * k, 2 * r), (x, w - .10 * k, z), 0, 0)))
+            return
+        f = r * 1.35
+        self.add(o.on(rbox("WINCH PLATE", "chassis", (f * 2.3, .016, f * 2.1), (x, w - .010, z), .006, 1)))
+        prof = [(.02, -.20 * k), (f, -.20 * k), (f, -.19 * k), (r, -.185 * k), (r, -.045 * k), (f, -.040 * k), (f, -.03 * k), (.02, -.03 * k)]
+        self.add(o.on(revolve("WINCH DRUM", "body", prof, v.pick(40, 12, 8), "y", 30, closed=True).moved(t=(x, w, z)),
+                      revolve("WINCH GEAR", "chassis", [(0, -.24 * k), (r * .55, -.24 * k), (r * .7, -.225 * k), (r * .7, -.19 * k), (0, -.19 * k)], v.pick(32, 10, 8), "y", 30).moved(t=(x, w, z))))
+        turns = 7 if v.close else 3
+        dw = .13 * k / turns
+        self.add(o.on(*(revolve("WINCH ROPE", "steel", [(r, -.05 * k - dw * q - dw), (r + dw * .45, -.05 * k - dw * (q + .75)), (r + dw * .45, -.05 * k - dw * (q + .25)), (r, -.05 * k - dw * q)], v.pick(40, 14, 8), "y", 60).moved(t=(x, w, z)) for q in range(turns))))
+        e = heads[-1] + .15 * k
+        rs = .055 * k + .02
+        self.add(o.on(self.disc("ROPE SHEAVE", "steel", e, tz + rs, rs, -self.off - .014, -self.off + .014, .005, v.pick(32, 10, 8)),
+                      tube("WINCH ROPE", "steel", [(x, w - .11 * k, z + r + .004), (heads[0], w - .03, tz + .20 * k), (e, -self.off, tz + 2 * rs)], .006, v.pick(8, 4, 3))))
+
+    def jib(self, o, heads, tz):
+        """The jib: a second, smaller knuckle at the boom's end, its own cylinder beside the boom, its own extensions."""
+        v, p, k = self.v, self.p, self.k * .46
+        pin, ang, out = p.jib
+        n = N.jib_long(self.S)
+        out = out or (0.0,) * n[2]
+        e = heads[-1]
+        half = .10 * k + .008
+        wj = -self.off - self.bw / 2 - half - .016 - 2 * .030 * k - .02
+        L = heads[-1] + .13 * self.k
+        if v.near:                                                         # the arm it sits on, held in the last extension's end
+            self.add(o.on(plate("JIB ARM", "chassis", hull((L, 0, .055 * k * 2.2), (L - .95 * self.k, -.02 * k, .10 * k), (L - .2 * self.k, .10 * k, .10 * k)), SIDE, wj - half, wj + half, self.bev(.004)),
+                          rbox("JIB HOLDER", "chassis", (.09 * self.k, abs(wj + self.off) + half + .03, .13 * self.k), (e - .03, (wj - self.off) / 2 + .01, tz), .008, 1)))
+        else:
+            self.add(o.on(rbox("JIB ARM", "chassis", (.95 * self.k, 2 * half, .15 * k), (L - .47 * self.k, wj, 0), 0, 0)))
+        ps, self.arm = self.arm, []
+        a, j = Lay(o.o, o.a), Lay(o.at(L, 0), ang)
+        self.knuckle(a, L, j, ang - o.a, k, wj, half, 0)
+        bw, bh = .25 * k + .012, .36 * k + .02
+        side = wj - half - .016 - 2 * .030 * k - .02 - bw / 2
+        hs, jz, _t = self.telescope(j, side, bw, bh, -.2 * k, out, n[0], k, .055 * k, n[2], "chassis")
+        if v.near:
+            self.add(j.on(self.disc("KNUCKLE HUB", "chassis", 0, 0, .10 * k, side + bw / 2 - .01, wj - half - .016, .003, v.pick(28, 12, 6))))
+        self.arm = ps + self.arm
+        self.jib_side = side - bw / 2
+        return j.p3(hs[-1] + .15 * k, side, jz)
+
+    # -------------------------------------------------------------------------------------------------- what hangs on it
+    def hang(self, tip):
+        v = self.v
+        tool = v.tool
+        if v.pose == "folded" and tool in ("grab", "fork", "clamshell"):
+            tool = "rotator"                                               # the tool itself rides on the bed
+        if tool not in TOOLS:
+            return
+        self.add([p.moved(t=tip) for p in TOOLS[tool](self)])
+
+
+def seat_top(S) -> float:
+    """How high the seat's back stands above the frame."""
+    zs = .02 + .22 * S.s + .03 + .24 * S.s
+    return max(.95, zs + .30) + 1.22
+
+
+def deep(v) -> float:
+    """Metres of the truck it takes, front to back."""
+    w = Work(v)
+    back = w.off + w.bw / 2 + .012
+    if v.tool == "winch":
+        back += .24 * w.k
+    if v.tool in ("grab", "fork", "clamshell"):
+        back += .10
+    if v.jib == "jib":
+        k = w.k * .46
+        back = max(back, w.off + w.bw / 2 + 2 * (.10 * k + .008) + 2 * (.016 + .06 * k + .02) + .25 * k + .012 + .02)
+    beside = {"remote": .10 + .09 * (3 if w.k < .9 else 4), "levers": .08 + .09 * (3 if w.k < .9 else 4), "seat": 0.0}[v.control]
+    return w.ahead + max(back, w.tw / 2 + beside, w.tw / 2 + .03 + min(.34, .16 + .15 * w.k)) + .01
