@@ -452,7 +452,8 @@ def rule_for(use: RT.Use, speed: float):
             a = ramp(c)
             if L.tangents(turn, c, a, a)[0] <= room:
                 return c, a, a
-        t = math.tan(0.5 * abs(turn)) if abs(turn) < 3.0 else 1e9
+        sn, cs = L.sc(abs(turn))
+        t = sn / (1.0 + cs) if abs(turn) < 3.0 else 1e9
         if room / max(t, 1e-9) >= use.r_min:               # no room for transitions: one arc as wide as fits
             return math.floor(room / t * 0.999), 0.0, 0.0
         a = ramp(use.r_min)

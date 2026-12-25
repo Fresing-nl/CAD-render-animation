@@ -1,0 +1,355 @@
+"""The bed of railway tracks in the terrain (task 0904a; note ``tasks/0904/RAIL-API.md``). No Blender.
+
+``put(terrain, net)`` lays every track of a net into the ground as ONE stamp ("rails"): per track the ballast's shape on a
+level strip (the formation), from its edges a dam down or a cutting up to the user's ground, gravel painted, plants kept
+off. The ground under it is never changed: take the stamp away and it is as it was. Tracks side by side share their
+ballast; where one passes high over another its dam stops at both sides (a bridge is 0904f's); ``open`` = stretches with
+no ground of their own that the caller names (a bridge, a tunnel).
+
+How far each stretch's banks reach is worked out from the ground (``on_ground``), so ``areas`` stay small boxes along the
+line. The numbers are the same on every computer.
+"""
+
+from __future__ import annotations
+
+import math
+import weakref
+from dataclasses import dataclass
+
+import numpy as np
+
+from . import rail_line as L
+from . import rail_net as N
+from . import terrain as T
+
+AREA_LEN = 24.0             # m of track per box
+REACH_MAX = 40.0            # m a bank goes past the formation at most; its last metres run into the ground
+REACH_STEP = 1.0            # m between the places looked at across the track
+FADE = 3.0                  # m
+PATH = 0.6                  # m of level strip beyond the ballast's foot
+BALLAST_LOW = 0.03          # m the ballast lies under the sleepers' tops
+BALLAST_SLOPE = 1.5         # metres across per metre down
+PAD = 0.01                  # m between rail and sleeper
+SLAB_HALF, SLAB_HIGH = 1.55, 0.30          # m: half a slab's width, how high it stands
+STREET_HALF = 1.30          # m beside the middle that lies level with the rails
+STREET_LOW = 0.005          # m the paving lies under the rails' tops
+CLEAR = 0.5                 # m beyond the formation where nothing grows
+SAME = 0.30                 # m: tracks nearer in height than this share their ballast
+SOFT = 0.4                  # m of soft edge of the gravel
+
+
+@dataclass(frozen=True)
+class Section:
+    """A track's bed across, in metres from its middle and down from the middle between its rails' tops."""
+    crown: float            # half the ballast's (slab's, paving's) level top
+    top: float              # how far down that is
+    foot: float             # where its side reaches the formation
+    down: float             # how far down the formation lies
+    half: float             # half the formation
+
+
+def section(track: N.Laid) -> Section:
+    r, s, t = track.rail, track.sleeper, track.type
+    if t.bed == "street":
+        return Section(STREET_HALF, STREET_LOW, STREET_HALF, STREET_LOW, STREET_HALF)
+    if t.bed == "slab" or not s.long:
+        top = r.height + PAD
+        return Section(SLAB_HALF, top, SLAB_HALF + 0.1, top + SLAB_HIGH, SLAB_HALF + 0.1 + PATH)
+    crown = 0.5 * s.long + t.shoulder
+    top, down = r.height + PAD + BALLAST_LOW, r.height + PAD + s.high + t.ballast
+    foot = crown + BALLAST_SLOPE * (down - top)
+    return Section(crown, top, foot, down, foot + PATH)
+
+
+class _Bed:
+    """One track as the stamp uses it: its section, boxes, their reach, the stretches without ground."""
+
+    def __init__(self, track: N.Laid, gaps):
+        self.track, self.id = track, track.id
+        self.sec = section(track)
+        self.gaps = tuple(gaps)
+        n = max(1, math.ceil(track.length / AREA_LEN))
+        self.cuts = np.linspace(0.0, track.length, n + 1)
+        self.reach = np.full(n, 6.0)
+        m = np.unique(np.concatenate([self.cuts, np.linspace(0.0, track.length, max(2, math.ceil(track.length / 6.0) + 1))]))
+        p = track.line.at(m)[0]
+        a = np.searchsorted(m, self.cuts)
+        # (between two of those places, 6 m apart, a bend bulges less than 0.3 m)
+        self.plain = np.array([[*p[i:j + 1].min(0), *p[i:j + 1].max(0)] for i, j in zip(a, a[1:])]) + \
+            np.array([-0.3, -0.3, 0.3, 0.3])
+
+    def boxes(self):
+        r = (self.sec.half + self.reach + 1.0)[:, None]
+        return self.plain + r * np.array([[-1.0, -1.0, 1.0, 1.0]])
+
+    def key(self) -> tuple:
+        t = self.track
+        return (t.type.id, t.gauge, self.gaps, *(a.tobytes() for a in (
+            t.line.x, t.line.y, t.line.h, t.line.s, t.line.k0, t.line.k1, *t.rise, *t.cant_at)))
+
+    def level(self, m) -> tuple:
+        """(height of the middle between the rails' tops, how much it falls per metre to the right) at metres ``m``."""
+        z, _g = self.track.height(m)
+        c = self.track.cant(m) * 0.001
+        return z + 0.5 * np.abs(c), c / self.track.apart
+
+    def off_gap(self, m):
+        """How far inside a stretch without ground the metres lie (0 = on ground)."""
+        out = np.zeros(np.shape(m))
+        for a, b in self.gaps:
+            a = -math.inf if a <= 0.0 else a
+            b = math.inf if b >= self.track.length else b
+            out = np.maximum(out, np.minimum(m - a, b - m))
+        return out
+
+
+@T.stamp_kind("rails")
+@dataclass
+class Rails(T.Stamp):
+    """Every field is a saved setting. ``net``: the net's text (``rail_net.to_text``) – the one place it is kept.
+    ``open``: ((track, from metre, to metre), …) without ground of their own. ``sink``: how much lower the ballast is made
+    (m) where a finer mesh lies on it."""
+    net: str = ""
+    open: tuple = ()
+    sink: float = 0.0
+    fill: float = 1.5                # banks: metres across per metre up
+    cut: float = 1.5
+    slot: int = 1                    # gravel
+    slab_slot: int = 4               # concrete
+    id: str = "rails"
+    order = 36                       # after the roads and their junctions, before bumps, yards, water and the pad
+    keep_near = True
+
+    def __post_init__(self):
+        self._text, self._worked, self._beds, self._ground = None, None, [], None
+        self._last = None
+
+    # ---- worked out ----------------------------------------------------------------------------------------------------
+    def worked(self) -> N.Worked:
+        self._ready()
+        return self._worked
+
+    def _ready(self, worked=None):
+        key = (self.net, self.open)
+        if self._text == key:
+            return
+        w = worked if worked is not None else N.work(N.from_text(self.net) if self.net else N.Net(""))
+        gaps = {}
+        for tid, a, b in self.open:
+            gaps.setdefault(tid, []).append((float(min(a, b)), float(max(a, b))))
+        for tid, a, b in _passes(w):
+            gaps.setdefault(tid, []).append((a, b))
+        self._beds = [_Bed(t, sorted(gaps.get(i, ()))) for i, t in w.tracks.items() if "/" not in i]
+        self._worked, self._text = w, key
+        t = self._ground() if self._ground else None
+        if t is not None:
+            for b in self._beds:
+                self._measure(t, b)
+
+    def _measure(self, t, bed, only=None) -> bool:
+        """How far the banks go to meet the ground, per box. -> whether any grew."""
+        tr, sec = bed.track, bed.sec
+        k = np.arange(len(bed.reach)) if only is None else np.asarray(only)
+        m = (bed.cuts[k][:, None] + (bed.cuts[k + 1] - bed.cuts[k])[:, None] * np.linspace(0.0, 1.0, 5)).ravel()
+        p, d, _k = tr.line.at(m)
+        z = bed.level(m)[0] - sec.down
+        o = np.arange(0.0, REACH_MAX + 0.5 * REACH_STEP, REACH_STEP)
+        far = np.zeros(len(m))
+        for side in (1.0, -1.0):
+            q = side * (sec.half + o)
+            x, y = p[:, 0, None] - q * d[:, 1, None], p[:, 1, None] + q * d[:, 0, None]
+            h = t._bilinear(t.base, x, y)
+            meets = (h <= z[:, None] + o / self.cut) & (h >= z[:, None] - o / self.fill)
+            far = np.maximum(far, np.where(meets.any(1), o[meets.argmax(1)], REACH_MAX))
+        self._last = None
+        r = np.minimum(far.reshape(len(k), 5).max(1) + FADE + 1.0, REACH_MAX)
+        grew = bool((r > bed.reach[k] + 1e-9).any())
+        bed.reach[k] = r
+        return grew
+
+    def on_ground(self, t) -> None:
+        self._ground = weakref.ref(t)
+        self._ready()
+        for b in self._beds:
+            self._measure(t, b)
+
+    def check(self):
+        for name in ("sink", "fill", "cut"):
+            setattr(self, name, T._number(getattr(self, name), "The track bed's settings"))
+        if not 0.0 <= self.sink <= 0.5 or not 0.2 <= self.fill <= 10.0 or not 0.2 <= self.cut <= 10.0:
+            raise T.TerrainError("A track bed's banks have a slope of 0.2 to 10 metres across per metre up")
+        for s in (self.slot, self.slab_slot):
+            if isinstance(s, bool) or not (isinstance(s, int) and -1 <= s < T.SLOTS):
+                raise T.TerrainError(f"A track bed's ground slots are 0 to {T.SLOTS - 1}, or -1 for no paint")
+        if not isinstance(self.net, str):
+            raise T.TerrainError("The tracks of a terrain are one text")
+        self.open = tuple((str(a), T._number(b, "An open stretch"), T._number(c, "An open stretch"))
+                          for a, b, c in self.open)
+        try:
+            self._ready()
+        except L.RailError as e:
+            raise T.TerrainError(str(e)) from None
+
+    # ---- the stamp -----------------------------------------------------------------------------------------------------
+    def bounds(self):
+        self._ready()
+        if not self._beds:
+            return (0.0, 0.0, 0.0, 0.0)
+        b = np.concatenate([b.boxes() for b in self._beds])
+        return (float(b[:, 0].min()), float(b[:, 1].min()), float(b[:, 2].max()), float(b[:, 3].max()))
+
+    def areas(self):
+        self._ready()
+        return [tuple(map(float, r)) for b in self._beds for r in b.boxes()]
+
+    def _near(self, X, Y, more: float = 0.0):
+        """The tracks whose boxes (made ``more`` wider) hold some of the points: (bed, metre, beside, past the end, how
+        far the banks reach there)."""
+        self._ready()
+        if self._last is not None and self._last[0] is X and self._last[1] is Y and self._last[2] == (more, self._text):
+            return self._last[3]                             # (``paint`` asks for the points ``shape`` just had)
+        out = list(self._find(X, Y, more))
+        self._last = (X, Y, (more, self._text), out)
+        return out
+
+    def _find(self, X, Y, more):
+        if not X.size:
+            return
+        x0, y0, x1, y1 = float(X.min()) - more, float(Y.min()) - more, float(X.max()) + more, float(Y.max()) + more
+        for b in self._beds:
+            r = b.boxes()
+            k = (r[:, 0] <= x1) & (r[:, 2] >= x0) & (r[:, 1] <= y1) & (r[:, 3] >= y0)
+            if not k.any():
+                continue
+            m, o, past = b.track.line.locate(X, Y, far=b.sec.half + float(b.reach[k].max()) + 1.0 + more)
+            i = np.clip(np.searchsorted(b.cuts, m, "right") - 1, 0, len(b.reach) - 1)
+            yield b, m, o, past, b.reach[i]
+
+    def shape(self, X, Y, H):
+        X, Y, H = np.asarray(X, float), np.asarray(Y, float), np.asarray(H, float)
+        lo, hi = np.full(X.shape, -np.inf), np.full(X.shape, np.inf)
+        best, surf, high = np.full(X.shape, np.inf), np.zeros(X.shape), np.zeros(X.shape)
+        found = []
+        for b, m, o, past, reach in self._near(X, Y):
+            s = b.sec
+            z, fall = b.level(m)
+            gap = b.off_gap(m) if b.gaps else 0.0
+            d = np.maximum(np.abs(o) - s.half, 0.0)
+            end = np.maximum(past, gap)
+            out = np.where(np.isfinite(end), np.sqrt(d * d + end * end), np.inf)
+            f = z - s.down
+            fade = T.smoothstep(reach, reach - FADE, out)           # the last metres run into the ground
+            on = fade > 0.0
+            q = np.where(on, out, 0.0)
+            low, up = f - q / self.fill, f + q / self.cut
+            lo = np.where(on, np.maximum(lo, np.where(low < H, low, H + (low - H) * fade)), lo)
+            hi = np.where(on, np.minimum(hi, np.where(up > H, up, H + (up - H) * fade)), hi)
+            inside = out <= 0.0
+            if inside.any():
+                a = np.abs(o)
+                c = z + np.clip(o, -s.crown, s.crown) * fall - s.top - self.sink * (s.down > s.top)
+                side = c - (a - s.crown) * ((s.down - s.top) / max(s.foot - s.crown, 1e-9))
+                top = np.where(a <= s.crown, c, np.maximum(side, f))
+                found.append((inside, a, top, z))
+                closer = inside & (a < best)
+                best, surf, high = np.where(closer, a, best), np.where(closer, top, surf), np.where(closer, z, high)
+        if not np.isfinite(lo).any() and not np.isfinite(hi).any():
+            return H
+        for inside, _a, top, z in found:                              # beside it at the same height: one ballast
+            surf = np.where(inside & (np.abs(z - high) <= SAME), np.maximum(surf, top), surf)
+        return np.where(np.isfinite(best), surf, np.minimum(np.maximum(H, lo), hi))
+
+    def paint(self, X, Y, W):
+        X, Y = np.asarray(X, float), np.asarray(Y, float)
+        give = {}
+        for b, m, o, past, _r in self._near(X, Y):
+            slot = {"street": -1, "slab": self.slab_slot}.get(b.track.type.bed, self.slot)
+            if slot < 0:
+                continue
+            end = np.maximum(past, b.off_gap(m)) if b.gaps else past
+            a = T.smoothstep(b.sec.half + SOFT, b.sec.half - 0.5 * SOFT, np.abs(o)) * T.smoothstep(SOFT, 0.0, end)
+            give[slot] = np.maximum(give[slot], a) if slot in give else a
+        if not any(a.any() for a in give.values()):
+            return None
+        for slot in sorted(give):
+            W = T._give(W, slot, give[slot])
+        return W
+
+    def keep(self, X, Y, reach: float = 0.0):
+        X, Y = np.broadcast_arrays(np.asarray(X, float), np.asarray(Y, float))
+        out = np.ones(X.shape)
+        for b, m, o, past, _r in self._near(X, Y, reach):
+            d = np.maximum(np.abs(o) - b.sec.half, 0.0)
+            end = np.maximum(past, b.off_gap(m)) if b.gaps else past
+            far = np.sqrt(np.where(np.isfinite(end), d * d + end * end, 1e12))
+            out = np.minimum(out, T.smoothstep(CLEAR + reach, CLEAR + reach + 1.0, far))
+        return out
+
+    def base_changed(self, rect):
+        t = self._ground() if self._ground else None
+        if t is None:
+            return None
+        grown = []
+        for b in self._beds:
+            r = b.plain + (b.sec.half + REACH_MAX) * np.array([-1.0, -1.0, 1.0, 1.0])
+            k = np.nonzero((r[:, 0] <= rect[2]) & (r[:, 2] >= rect[0]) & (r[:, 1] <= rect[3]) & (r[:, 3] >= rect[1]))[0]
+            if len(k) and self._measure(t, b, k):
+                grown.append(b.boxes()[k])
+        if not grown:
+            return None
+        g = np.concatenate(grown)
+        return (float(g[:, 0].min()), float(g[:, 1].min()), float(g[:, 2].max()), float(g[:, 3].max()))
+
+
+def _passes(w: N.Worked) -> list:
+    """Where a track passes high over another: (its id, from metre, to metre) without a dam."""
+    out = []
+    ids = [i for i in w.tracks if "/" not in i]
+    boxes = {i: w.tracks[i].line.box() for i in ids}
+    for n, i in enumerate(ids):
+        for j in ids[n + 1:]:
+            A, B = boxes[i], boxes[j]
+            if A[2] < B[0] or B[2] < A[0] or A[3] < B[1] or B[3] < A[1]:
+                continue
+            a, b = w.tracks[i], w.tracks[j]
+            for ma, mb, turn in L.cross(a.line, b.line):
+                dz = float(a.height(ma)[0]) - float(b.height(mb)[0])
+                if abs(dz) < N.APART_HIGH:
+                    continue
+                up, m, low = (a, ma, b) if dz > 0 else (b, mb, a)
+                su, sl = section(up), section(low)
+                fall = max(abs(dz) - su.down + sl.down, 0.0)
+                sn, cs = L.sc(turn)
+                half = (sl.half + 0.5 + 1.5 * fall + su.half * abs(cs)) / max(abs(sn), 0.15)
+                out.append((up.id, m - half, m + half))
+    return out
+
+
+def put(t: T.Terrain, net, **settings) -> Rails:
+    """All tracks of ``net`` (a ``Net``, or a ``Worked`` where you have one) in the terrain; again after a change: only
+    the ground of the tracks that changed is worked out again. ``settings``: the stamp's other fields."""
+    w = net if isinstance(net, N.Worked) else N.work(net)
+    text = N.to_text(w.net)
+    old = t.stamp("rails")
+    new = Rails(net=text, **{**({k: getattr(old, k) for k in old.settings() if k != "net"} if old else {}), **settings})
+    new._ready(w)
+    T._checked(new)
+    new.on_ground(t)
+    if old is None:
+        return t.add_stamp(new)
+    was, now = {b.id: b for b in old._beds}, {b.id: b for b in new._beds}
+    same = all(getattr(old, k) == getattr(new, k) for k in old.settings() if k not in ("net", "open"))
+    rects = []
+    for i in {**was, **now}:
+        a, b = was.get(i), now.get(i)
+        if same and a is not None and b is not None and a.key() == b.key():
+            continue
+        rects += [tuple(map(float, r)) for q in (a, b) if q is not None for r in q.boxes()]
+    t.stamps[t.stamps.index(old)] = new
+    t.refresh_areas(rects)
+    return new
+
+
+def take_out(t: T.Terrain) -> None:
+    """The ground without the tracks."""
+    t.remove_stamp("rails")

@@ -255,14 +255,31 @@ class Line:
         m = more + CHORD_SAG
         return (float(p[:, 0].min()) - m, float(p[:, 1].min()) - m, float(p[:, 0].max()) + m, float(p[:, 1].max()) + m)
 
-    def locate(self, X, Y):
+    def locate(self, X, Y, far: float | None = None):
         """For points (any shape): the metre of the nearest place, how far beside it (+ = left) and how far past an
-        end (0 along the line)."""
+        end (0 along the line). ``far``: points further than this from the line may get ``past`` = infinity (quicker for
+        a small window on a long line; the others get the same numbers to the last bit)."""
         X, Y = np.broadcast_arrays(np.asarray(X, float), np.asarray(Y, float))
         x, y = X.ravel(), Y.ravel()
         P, S = self.chords()
-        s = nearest(P, S, x, y)
-        for _ in range(4):
+        if far is None or not len(x):
+            s, o, past = self._refine(nearest(P, S, x, y)[0], x, y)
+            return s.reshape(X.shape), o.reshape(X.shape), past.reshape(X.shape)
+        out = [np.full(len(x), v) for v in (0.0, np.inf, np.inf)]
+        lo, hi = np.minimum(P[:-1], P[1:]), np.maximum(P[:-1], P[1:])
+        r = far + 2.0 * CHORD_SAG + 0.01
+        j = np.nonzero((lo[:, 0] <= x.max() + r) & (hi[:, 0] >= x.min() - r) &
+                       (lo[:, 1] <= y.max() + r) & (hi[:, 1] >= y.min() - r))[0]
+        if len(j):
+            s, d2 = nearest(P, S, x, y, only=j)
+            on = np.nonzero(d2 <= r * r)[0]
+            if len(on):
+                for a, v in zip(out, self._refine(s[on], x[on], y[on])):
+                    a[on] = v
+        return tuple(a.reshape(X.shape) for a in out)
+
+    def _refine(self, s, x, y) -> tuple:
+        for _ in range(3):                                 # (always as often: the same numbers in any window)
             p, t, k = self.at(s)
             dx, dy = x - p[:, 0], y - p[:, 1]
             f = dx * t[:, 0] + dy * t[:, 1]
@@ -273,7 +290,7 @@ class Line:
         along = dx * t[:, 0] + dy * t[:, 1]
         o = dy * t[:, 0] - dx * t[:, 1]
         past = np.where(s <= 0.0, np.maximum(-along, 0.0), np.where(s >= self.length, np.maximum(along, 0.0), 0.0))
-        return s.reshape(X.shape), o.reshape(X.shape), past.reshape(X.shape)
+        return s, o, past
 
     # ---- other lines from this one ------------------------------------------------------------------------------------
     def part(self, a: float, b: float) -> "Line":
@@ -349,19 +366,26 @@ class Line:
         return Line(p[0], p[1], self.h[0], out)
 
 
-def nearest(P, S, x, y, block: int = 2_000_000):
-    """The metre of the nearest place on the chain of chords ``P`` (metres ``S``) for every point."""
+def nearest(P, S, x, y, block: int = 2_000_000, only=None):
+    """The metre of the nearest place on the chain of chords ``P`` (metres ``S``) and how far off it is, squared, for every point;
+    ``only`` these chords."""
     A, D = P[:-1], P[1:] - P[:-1]
+    S0, S1 = S[:-1], S[1:]
+    if only is not None:
+        A, D, S0, S1 = A[only], D[only], S0[only], S1[only]
     L2 = D[:, 0] ** 2 + D[:, 1] ** 2
-    out = np.zeros(len(x))
+    out, off = np.zeros(len(x)), np.zeros(len(x))
     step = max(1, block // max(len(A), 1))
     for i in range(0, len(x), step):
         px, py = x[i:i + step, None] - A[None, :, 0], y[i:i + step, None] - A[None, :, 1]
         t = np.clip((px * D[:, 0] + py * D[:, 1]) / L2, 0.0, 1.0)
         qx, qy = px - t * D[:, 0], py - t * D[:, 1]
-        j = (qx * qx + qy * qy).argmin(1)
-        out[i:i + step] = S[j] + t[np.arange(len(j)), j] * (S[j + 1] - S[j])
-    return out
+        q = qx * qx + qy * qy
+        j = q.argmin(1)
+        n = np.arange(len(j))
+        out[i:i + step] = S0[j] + t[n, j] * (S1[j] - S0[j])
+        off[i:i + step] = q[n, j]
+    return out, off
 
 
 def chain(lines) -> Line:
