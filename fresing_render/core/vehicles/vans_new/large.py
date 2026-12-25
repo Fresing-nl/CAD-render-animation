@@ -96,7 +96,7 @@ def pressed(q: Rows) -> Pressed:
     door = -3.043
     p.field(rounded([(-1.600, 1.352), (-1.592, 2.050), (door + .050, 2.054), (door + .050, 1.352)], .055, 5), -.012, .014)
     p.field(rounded([(door - .050, 1.352), (door - .050, 2.054), (t + .345, 2.028), (t + .330, 1.374)], [.055, .055, .06, .06], 5), -.012, .014)
-    p.crease([(.66, 1.060), (.50, 1.082), (.372, 1.096), (-.271, 1.124), (-1.086, 1.150), (-1.351, 1.155), (-2.271, 1.165), (t + .20, 1.183)], .024, .064, "side", .09)
+    p.crease([(.66, 1.060), (.50, 1.082), (.372, 1.096), (-.271, 1.124), (-1.086, 1.150), (-1.351, 1.155), (-2.271, 1.165), (t + .20, 1.183)], .0215, .064, "side", .09)
     if q.high:                                                                                             # two long folds in the side of the high roof
         p.crease([(-1.30, 2.250), (-1.60, 2.268), (-2.035, 2.283), (-2.952, 2.285), (t + 1.03, 2.273), (t + .44, 2.241)], .007, .030, "side", .25)
         p.crease([(-1.276, 2.350), (-1.587, 2.400), (-2.876, 2.411), (t + 1.19, 2.403), (t + .44, 2.363)], .006, .026, "side", .25)
@@ -377,8 +377,8 @@ def dressed(s, v, q):
     from mathutils.bvhtree import BVHTree
     shell, _ = v.mirror_shell("MIRROR", "black", (x[0] + .004, x[1] - .004), (1.001, 1.213), (1.302, 1.618), .30)
     tree = BVHTree.FromPolygons(shell.V.tolist(), shell.T.tolist())
-    hits = [h for h in (tree.ray_cast((1.0, y, 1.4235), (-1, 0, 0)) for y in np.linspace(1.085, 1.200, 9 if near else 2)) if h[0] is not None]
-    band = bar("MIRROR INDICATOR", "lens_white", [tuple(h[0]) for h in hits], [(-.010, -.0095), (.001, -.0095), (.0025, -.006), (.0025, .006), (.001, .0095), (-.010, .0095)], [tuple(h[1]) if h[1].x > 0 else tuple(-h[1]) for h in hits])
+    hits = [h for h in (tree.ray_cast((1.0, y, 1.4235), (-1, 0, 0)) for y in np.linspace(1.085, 1.200, 9 if near else 3)) if h[0] is not None]
+    band = bar("MIRROR INDICATOR", "lens_white", [tuple(h[0] + (0 if near else .010) * h[1] * (1 if h[1].x > 0 else -1)) for h in hits], [(-.010, -.0095), (.001, -.0095), (.0025, -.006), (.0025, .006), (.001, .0095), (-.010, .0095)], [tuple(h[1]) if h[1].x > 0 else tuple(-h[1]) for h in hits])
     _p, rim = v.mirror_shell("MIRROR", "black", x, (1.002, 1.212), (1.302, 1.618), .30)
     o = rim[:, 1:]
     for z0, z1 in ((1.398, 1.606), (1.313, 1.384)):
@@ -410,8 +410,8 @@ def dressed(s, v, q):
     L.append(p), lamps.append(lamp_over("reflector.L", "reflector_red", [p], (-1, 0, 0)))
     v.pair(L, lamps)
     # the rear: step, plate with its lamp, fog lamp, high stop lamp
-    P, _N = s.line([(y, .362) for y in np.linspace(-.87, .87, 25 if near else 5)], "back")
-    P = np.concatenate([P[:1] + [[.050, -.082, 0]], P[:1] + [[.014, -.050, 0]], P, P[-1:] + [[.014, .050, 0]], P[-1:] + [[.050, .082, 0]]])     # round to the line of the sides
+    P, _N = s.line([(y, .362) for y in np.linspace(-.82, .82, 25 if near else 5)], "back")
+    P = np.concatenate([P[:1] + [[.052, -.070, 0]], P[:1] + [[.012, -.045, 0]], P, P[-1:] + [[.012, .045, 0]], P[-1:] + [[.052, .070, 0]]])     # round to the line of the sides
     out.append(bar("REAR STEP", "bumper_black", P, [(-.05, -.052), (.066, -.046), (.086, -.030), (.088, .030), (.078, .046), (-.05, .046)], np.array([-1.0, 0, 0])))
     if near:
         P, _N = s.line([(y, .41) for y in np.linspace(-.62, .62, 32)], "back")

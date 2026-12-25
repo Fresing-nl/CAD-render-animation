@@ -784,7 +784,7 @@ SMALL = ("COOLER TUBE", "INSTRUMENTS", "WIPER FOOT", "RAIL ROLLER", "LEAF CLIP",
 SHEET = ("BODY", "PANEL", "BUMPER", "ROOF", "DOOR", "WINDSCREEN", "GLASS", "PILLAR", "COWL", "BONNET", "WING", "FLAP", "GUARD", "ARCH", "MIRROR")   # paint and glass: thinned last
 
 
-MILD = {"BODY": .58, "BONNET": .70, "FRONT DOOR": .75, "REAR DOOR": .80, "TYRE": .80, "RIM": .85}                 # what the flat parts of these can give without a fold losing a point
+MILD = {"BODY": .55, "BONNET": .70, "FRONT DOOR": .72, "TYRE": .80, "RIM": .85}                 # what the flat parts of these can give without a fold losing a point
 PRESSED = ("BODY", "WING", "BONNET", "REAR DOOR", "FRONT DOOR", "SLIDING DOOR", "DOOR GUARD", "SLIDE GUARD", "SIDE GUARD", "GRILLE FRAME", "BADGE", "SEAT")                          # their folds shine: at Close-up they keep every point
 FAR = ("VENT SLAT", "HANDLE BOWL", "GRILLE FIN", "TAIL LAMP BOWL", "INTAKE SLAT", "BELT SEAL", "WINDOW GUIDE", "BADGE", "WHEEL ARCH LINER", "DOOR HANDLE FOOT", "LAMP EDGE", "MIRROR ARM", "WIPER", "HINGE", "AERIAL",
        "REAR DOOR HINGE", "DOOR RAIL BAR", "PLATE LAMP", "PARK SENSOR", "ROOF DITCH", "STOP LAMP HOUSING", "PLATE PANEL", "HEAD LAMP MASK", "COWL SLAT", "MIRROR GLASS", "REAR STEP TREAD")             # not seen from where Traffic is used
@@ -802,7 +802,7 @@ def fewer(parts, limit, level="near"):
         sheet = [k and p.mat in ("body", "bumper_black") for p, k in zip(parts, sheet)]
         parts = [thinned(p, MILD[p.name]) if p.name in MILD else p for p in parts]
     small = {"close": 420, "near": 120}.get(level, 24)                                                        # a bar thinned gets ripples in its shine, and saves next to nothing
-    still = [level != "light" and p.name.endswith((" MESH", "WINDSCREEN", " GLASS")) or p.name in ("NUMBER PLATE", "TYRE", "RIM") or level == "close" and p.name in PRESSED or len(p.T) <= small and (level == "close" or not p.name.startswith("BADGE")) for p in parts]
+    still = [level != "light" and p.name.endswith((" MESH", "WINDSCREEN", " GLASS")) or p.name in ("NUMBER PLATE", "TYRE", "RIM") or level == "close" and p.name in PRESSED or level == "light" and p.name in ("GRILLE BLADE", "MIRROR INDICATOR") or len(p.T) <= small and (level == "close" or not p.name.startswith("BADGE")) for p in parts]
     n0 = sum(len(p.T) for p, k in zip(parts, still) if k)
     limit = limit - n0
     a, b = (sum(len(p.T) for p, q, z in zip(parts, sheet, still) if q == k and not z) for k in (True, False))

@@ -73,7 +73,11 @@ def stage(scene, dusk=False, grey=False):
             q = e[i] if i < 2 else e.new(p)
             q.position, q.color = p, c
         link(ramp.outputs[0], bg.inputs[0])
-        bg.inputs[1].default_value = .16 if dusk else .85
+        bg.inputs[1].default_value = .42 if dusk else .85
+    if dusk:                                                                                         # what the lamps ask: the weather's sun is down
+        from fresing_render.core import weather
+        for k, v in (("sun_el", -3.0), ("night", .75)):
+            scene[weather.prop(k)] = v
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
     sun.data.energy, sun.data.angle = 0.0 if dusk else 3.2 if grey else 3.6, math.radians(1.5)
     scene.collection.objects.link(sun)
@@ -125,9 +129,13 @@ def put(scene, kind, size="", level="close", colour="", state="OFF", at=(0, 0, 0
             q.use_nodes = True
             b = next(x for x in q.node_tree.nodes if x.bl_idname == "ShaderNodeBsdfPrincipled")
             b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = c, r
+        away = bpy.data.materials.new("grey cover")
+        away.use_nodes = True
+        nt = away.node_tree
+        nt.links.new(nt.nodes.new("ShaderNodeBsdfTransparent").outputs[0], next(x for x in nt.nodes if x.bl_idname == "ShaderNodeOutputMaterial").inputs[0])
         for i, s in enumerate(me.materials):
             key = s.name.removeprefix("FR vehicle ") if s else ""
-            me.materials[i] = d if key in looks.GLASS and key != "clear" else g
+            me.materials[i] = away if key == "clear" else d if key in looks.GLASS else g                  # the lamps' covers left out: one looks into the lamp
     else:
         L.add(scene, ob, state, lights=state != "OFF")
     return ob
