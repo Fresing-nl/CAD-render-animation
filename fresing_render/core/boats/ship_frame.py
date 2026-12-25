@@ -58,6 +58,7 @@ class Hull(Part):
     """``form(v)`` -> ``ship_form.Form``, from length, beam, depth, draught and its own choices. It draws in the ship's coordinates."""
     form: Callable = None
     family: str = "one"                 # one, two, tube, pontoons
+    extent: Optional[Callable] = None   # extent(v) -> (from, to, half her breadth, height, depth) with what is fixed to her, when that stands out; ``rooms`` = what stands on her deck
     asks: tuple = ("length", "beam", "depth", "draught", "name", "port", "holes", "rails", "house_from", "house_to")
     role = "hull"
 
@@ -80,6 +81,8 @@ class Funnel(Part):
 class Deck(Part):
     """What lies on the main deck between house and bow: hatches, pipes, tanks. One piece for each free stretch of at least ``least`` metres."""
     least: float = 6.0
+    centred: bool = True                # it lies along the middle; else it takes the largest free place, also at one side
+    whole: bool = False                 # it takes the whole breadth: nobody walks beside it
     posts: Callable = lambda v: ()      # x of the places where a crane can stand in the middle
     floor: Callable = lambda v: (-v.bed / 2, v.bed / 2, v.wide / 2, 0.0)        # where a load stands: from, to, half its breadth, height; None = nowhere
     role = "deck"
@@ -93,7 +96,7 @@ class Thing(Part):
     pair: bool = False                  # one on each side
     most: int = 1
     likes: float = .5                   # where along the free deck, 0 = aft
-    spots: Optional[Callable] = None    # spots(v, room) -> ((x, y, turn), …) when it stands in several places; room = (from, to, half breadth)
+    spots: Optional[Callable] = None    # spots(v, room) -> ((x, y, turn), …) when it stands in several places; room = (from, to, edge(x0, x1) = half the deck's breadth there)
     over: bool = False                  # may stand out over the side
     grow: str = ""
     role = "thing"
@@ -109,6 +112,7 @@ class Drive(Part):
 
 @dataclass(frozen=True)
 class Load(Part):
+    once: bool = False                  # one of it, however many free places there are
     role = "load"
 
 
@@ -126,7 +130,7 @@ module, modules, add, drop = SHELF.get, SHELF.list, SHELF.add, SHELF.drop
 @dataclass(frozen=True)
 class Type:
     """What a new one of a type is like. ``sizes`` = real ones, ((length, beam, depth, draught), …): between them the numbers are read off a line, with one of them they grow
-    with her length. ``usual`` = {choice: value, or f(length) -> value}; ``often`` = {choice: {option: how often}} for Random, what is not named is not drawn; ``sets`` = {list:
+    with her length. ``usual`` = {choice: value, or f(length) -> value}, also ``house_front`` / ``house_back`` = where the house begins or ends; ``often`` = {choice: {option: how often}} for Random, what is not named is not drawn; ``sets`` = {list:
     ((entries, how often), …)}: which cranes, which things."""
     id: str
     label: str
@@ -191,13 +195,16 @@ def _fixed(design: str) -> dict:
     n = SP.get(t.kind)
 
     def one(i, label, options, group):
+        """The choice with the usual option first and, at random, only what a type like this has."""
         lead, seen = t.usual.get(i), t.often.get(i)
         lead = lead(t.length[2]) if callable(lead) else lead
-        out = [replace(o, weight=float(seen.get(o.id, 0)) if seen else float(o.id == lead) if lead is not None else o.weight) for o in options]
-        return Field(i, label, tuple(sorted(out, key=lambda o: o.id != lead)), True, group)
+        m = {o.id: module(i, o.id) if i in GROUP_OF else None for o in options}
+        fits = {n: q is None or q.ships[0] <= t.length[2] <= q.ships[1] for n, q in m.items()}    # (what is made for ships of another size comes last)
+        out = [replace(o, weight=float(seen.get(o.id, 0)) if seen else float(o.id == lead) if lead is not None else o.weight * fits[o.id]) for o in options]
+        return Field(i, label, tuple(sorted(out, key=lambda o: (o.id != lead, not fits[o.id]))), True, group)
     lo, hi, _ = t.length
     B, D, T = np.array(t.numbers(lo)), np.array(t.numbers(hi)), 0
-    least, most = np.floor(np.minimum(B, D) * 6) / 10, np.ceil(np.maximum(B, D) * 16) / 10
+    least, most = np.floor(np.minimum(B, D) * 6) / 10, np.minimum(np.ceil(np.maximum(B, D) * 16) / 10, (100, 90, 30))
     del T, n
     step = .05 if hi < 60 else .1
     none = Option("none", "None", 1.0)
@@ -207,6 +214,7 @@ def _fixed(design: str) -> dict:
            "funnel": one("funnel", "Funnel", (none, *_options("funnel")), "House"), "deck": one("deck", "Main deck", (none, *_options("deck")), "Deck"),
            "drive": one("drive", "Propulsion", (none, *_options("drive")), "Drive"), "load": one("load", "Load", (none, *_options("load")), "Load"),
            "lists": {i: Several(i, label, tuple(Option(m.id, m.label, m.weight, m.fields) for m in modules("thing") if m.where in where), True, group) for i, label, where, group in LISTS}}
+    out["funnel_at"] = one("funnel_at", "Funnel's place", (Option("house", "Behind the house"), Option("aft", "On its own, aft", 0)), "House")
     out["house_at"] = tuple((p, one("house_at", "Place", [Option(q, PLACES[q]) for q in p], "House")) for p in {m.places for m in modules("house")})
     return out
 
@@ -247,13 +255,12 @@ def fields(sp: dict) -> tuple:
         m = chosen(sp, role)
         return (k[role], *(_own(role, m.id, d) if m else ()))
     h = chosen(sp, "house")
-    house = (*of("house"), *(dict(k["house_at"])[h.places], HOUSE_X) if h else ())
+    house = (*of("house"), *((dict(k["house_at"])[h.places], HOUSE_X) if h else ()))
     L = k["lists"]
-    return (*k["size"], *of("hull"), *house, *of("funnel"), *((FUNNEL_AT,) if chosen(sp, "funnel") else ()), *of("deck"), L["cranes"], L["stands"], L["ends"], L["top"], *of("drive"), *of("load"))
+    return (*k["size"], *of("hull"), *house, *of("funnel"), *((k["funnel_at"],) if chosen(sp, "funnel") else ()), *of("deck"), L["cranes"], L["stands"], L["ends"], L["top"], *of("drive"), *of("load"))
 
 
 HOUSE_X = Number("house_x", "From the middle of the ship", -200, 200, .1, "m", True, "House")
-FUNNEL_AT = Field("funnel_at", "Funnel's place", (Option("house", "Behind the house"), Option("aft", "On its own, aft", 0)), True, "House")
 
 
 # --------------------------------------------------------------------------------------------- hulls
@@ -466,3 +473,4 @@ def _clear():
 
 SHELF.changed.append(_clear)
 __all__ = ["Deck", "Design", "Drive", "Funnel", "Hull", "House", "Load", "Move", "Model", "Thing", "Type", "Unit", "entry", "first", "small", "start"]
+SHELF.load()                                                           # (last: the modules import this file)

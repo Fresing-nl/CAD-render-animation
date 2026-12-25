@@ -568,10 +568,14 @@ class Frame:
                 continue
             h = held(i)
             if f.sort == "one":
-                ok = [(o.id, o.weight or (1e-6 if h else 0)) for o in f.options if (h is None or o.id in h) and (h is not None or not self.why_not(t, i, o.id))]
+                ok = [(o.id, o.weight or (1e-6 if h else 0)) for o in f.options if h is None or o.id in h]
                 if not ok and h is not None:
                     raise ValueError(f"No {self.noun} fits what is held")
-                t = self._with(t, i, self.words.pick(seed, i, ok) or t[i])
+                got = self.words.pick(seed, i, ok)
+                while got is not None and h is None and self.why_not(t, i, got):        # the same as drawing among those that fit, without asking for all
+                    ok = [q for q in ok if q[0] != got]
+                    got = self.words.pick(seed, i, ok)
+                t = self._with(t, i, got or t[i])
             elif h is not None:
                 t = {**t, i: list(h) if f.sort == "several" else h[0]}
                 if not f.takes(t[i]):

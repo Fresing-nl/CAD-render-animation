@@ -58,6 +58,7 @@ class Form:
     why: tuple = ()
     stern = bow = beam = draught = 0.0      # her ends (x), her breadth, how deep her body goes
     family = "one"
+    ballast = .42                           # how high her tanks lie, as a share of her depth
 
     def areas(self) -> tuple:
         """Her decks, the main one first; "fore" and "aft" = raised ends."""
@@ -131,17 +132,22 @@ def steel(L, B, D) -> float:
     return 2.0 * L * B * min(1.0, L / 150.0) * min(1.0, (D / 9.0) ** .7)
 
 
+def clip(a, lo, hi):
+    """np.clip, four times as quick for a single number."""
+    return np.minimum(np.maximum(a, lo), hi)
+
+
 def ease(t):
-    t = np.clip(t, 0.0, 1.0)
+    t = clip(t, 0.0, 1.0)
     return t * t * (3 - 2 * t)
 
 
 def fall(t, area, blunt=1.0):
     """1 at t = 0, 0 at t = 1, flat where it begins: a waterline from the straight middle to its end. ``area`` = the mean height, .5 (hollow) … .92
     (full); ``blunt`` 1 = ends in a point, 2 = ends round."""
-    t = np.clip(t, 0.0, 1.0)
-    a = np.clip(area, .5, .93)
-    k = np.clip((2 / 3 - a) * 12, 0, 2)
+    t = clip(t, 0.0, 1.0)
+    a = clip(area, .5, .93)
+    k = clip((2 / 3 - a) * 12, 0, 2)
     p = np.where(a > 2 / 3, a / (1 - np.minimum(a, .93)), 2.0)
     f = np.where(a > 2 / 3, 1 - np.power(t, p), 1 - t * t * (1 + k * (1 - t)))
     return np.power(np.maximum(f, 0.0), 1.0 / blunt)
@@ -174,22 +180,22 @@ class One(Form):
         self.length, self.beam, self.depth, self.draught = n.length, n.beam, n.depth, n.draught
         self.stern, self.bow = -n.length / 2, n.length / 2
         self.high = n.depth + max(n.fore_high if n.fore else 0, n.aft_high if n.aft else 0) + n.sheer
-        self.mid = n.middle if n.middle is not None else float(np.clip(1.5 * (n.full - .55), .03, .60))
-        self.r = min(.6 * n.draught, n.bilge if n.bilge is not None else n.beam * float(np.clip(.11 - .25 * (n.full - .55), .03, .11)))
+        self.mid = n.middle if n.middle is not None else float(clip(1.5 * (n.full - .55), .03, .60))
+        self.r = min(.6 * n.draught, n.bilge if n.bilge is not None else n.beam * float(clip(.11 - .25 * (n.full - .55), .03, .11)))
         self.why = ()
+        self._water = {}                                              # what was worked out before
         self.s = self._solve()
-        self._water = {}
 
     # ---- the waterlines' ends
     def front(self, h):
         """Where the stem stands at height h, without the bulb."""
         n, L, T = self.n, self.length, self.draught
         h = np.asarray(h, float)
-        up = np.clip((h - T) / max(self.high - T, 1e-6), 0, 1)
-        dn = np.clip(1 - h / T, 0, 1)
+        up = clip((h - T) / max(self.high - T, 1e-6), 0, 1)
+        dn = clip(1 - h / T, 0, 1)
         if n.bow == "flat":
             hs = min(.78 * n.depth, 1.25 * T)
-            return self.bow - self.rake_f * np.clip(1 - h / hs, 0, 1)
+            return self.bow - self.rake_f * clip(1 - h / hs, 0, 1)
         lean = {"bulb": .030, "straight": .004, "axe": .002, "back": .0, "spoon": .060}[n.bow] * L
         lean = min(lean, .75 * (self.high - T))
         if n.bow == "back":                                           # farthest forward a little over the water, then back
@@ -221,22 +227,36 @@ class One(Form):
         h = np.asarray(h, float)
         if n.stern in ("slope", "pods"):
             hs = self.lift
-            return self.stern + self.rake_a * np.clip(1 - h / hs, 0, 1) ** (1.0 if n.stern == "slope" else 1.35)
+            return self.stern + self.rake_a * clip(1 - h / hs, 0, 1) ** (1.0 if n.stern == "slope" else 1.35)
         h1, h2 = .74 * T, 1.06 * T
-        c = np.clip((h - h1) / (h2 - h1), 0, 1)
-        post = self.stern + .046 * L
+        c = clip((h - h1) / (h2 - h1), 0, 1)
+        post = self.post
         return post - (post - self.stern) * np.power(c, .62)
+
+    @property
+    def post(self):
+        """Where the hull ends below the overhang of a "transom" or "cruiser" stern: one propeller turns behind it."""
+        return self.stern + min(max(.046 * self.length, .95 * self.draught), .10 * self.length)
 
     @property
     def lift(self):
         """How high the bottom has risen at the stern of a "slope" or "pods" hull."""
         return min((1.0 if self.n.stern == "slope" else 1.03) * self.draught, .85 * self.depth)
 
+    def spots(self, what, n) -> tuple:
+        if what == "prop" and n == 1 and self.n.stern in ("transom", "cruiser"):
+            T = self.draught
+            x = self.post - .13 * T
+            top = min(self.under(x, 0.0), self.under(x - .2 * T, 0.0))
+            q = min(.31 * T, (top + T) / 2.25)
+            return ((x, 0.0, -T + 1.06 * q, q, top),)
+        return super().spots(what, n)
+
     def _ends(self, h):
         """For heights h: (x of the run's end, half breadth there, length of the run, its area, bluntness; the same of the entrance)."""
         n, L, T, s = self.n, self.length, self.draught, self.s
         h = np.asarray(h, float)
-        up, dn = np.clip((h - T) / max(self.high - T, 1e-6), 0, 1), np.clip(1 - h / T, 0, 1)
+        up, dn = clip((h - T) / max(self.high - T, 1e-6), 0, 1), clip(1 - h / T, 0, 1)
         rest = (1 - self.mid) * L
         # the entrance
         xf = self.front(h)
@@ -244,8 +264,8 @@ class One(Form):
         le = le + (xf - float(self.front(T)))                         # the straight middle ends at the same place whatever the stem does
         le = le * (1 + .10 * dn ** 1.5)
         ye = np.zeros_like(h)
-        af = np.clip(.50 + .42 * s - .10 * dn ** 1.5 + {"bulb": .16, "straight": .10, "axe": .02, "back": .05, "spoon": .10, "flat": 0}[n.bow] * ease(up), .5, .92)
-        bf = 1 + np.clip((n.full - .68) / .14, 0, 1) * np.ones_like(h) + (.55 * ease(up * 1.5) if n.bow in ("bulb", "spoon", "straight") else 0)
+        af = clip(.50 + .42 * s - .10 * dn ** 1.5 + {"bulb": .16, "straight": .10, "axe": .02, "back": .05, "spoon": .10, "flat": 0}[n.bow] * ease(up), .5, .92)
+        bf = 1 + clip((n.full - .68) / .14, 0, 1) * np.ones_like(h) + (.55 * ease(up * 1.5) if n.bow in ("bulb", "spoon", "straight") else 0)
         if n.bow == "flat":
             le, ye, af, bf = np.full_like(h, .035 * L) , np.full_like(h, .94), np.full_like(h, .75), np.ones_like(h)
         # the run
@@ -255,11 +275,11 @@ class One(Form):
             lr, yr = np.full_like(h, .10 * L if n.stern == "slope" else .20 * L), np.full_like(h, w)
             aa, ba = np.full_like(h, .72), np.ones_like(h)
         else:
-            c = np.clip((h - .74 * T) / (.32 * T), 0, 1)
+            c = clip((h - .74 * T) / (.32 * T), 0, 1)
             wide = .84 if n.stern == "transom" else .0
             yr = .014 + (wide - .014) * ease(c) ** .8 + (.08 * ease(up) if wide else 0) if wide else .014 * (1 - c)
             lr = .54 * rest * (1 - .45 * ease(up)) - (xa - float(self.back(T)))
-            aa = np.clip(.50 + .42 * s - .16 * dn ** 1.5 + .06 * ease(c), .5, .92)
+            aa = clip(.50 + .42 * s - .16 * dn ** 1.5 + .06 * ease(c), .5, .92)
             ba = np.ones_like(h) if wide else 1 + .9 * ease(c)
         lr = np.maximum(lr, .02 * L)
         return xa, yr, lr, aa, ba, xf, ye, le, af, bf
@@ -267,7 +287,7 @@ class One(Form):
     def bilge(self, h):
         """1, less where the bilge rounds into the bottom."""
         r, b = self.r, self.beam / 2
-        q = np.clip(1 - np.asarray(h, float) / r, 0, 1)
+        q = clip(1 - np.asarray(h, float) / r, 0, 1)
         return 1 - r / b * (1 - np.sqrt(np.maximum(1 - q * q, 0)))
 
     def half(self, x, h):
@@ -302,11 +322,14 @@ class One(Form):
         if not lo - .004 <= n.full <= hi + .004:
             self.why = ((f"With these ends and a straight middle of {100 * self.mid:.0f} % her fullness is from {lo:.2f} to {hi:.2f}, not {n.full:.2f}", ("full", "middle", "bow", "stern")),)
         a, b = 0.0, 1.0
-        for _ in range(18):
-            c = (a + b) / 2
-            a, b = (c, b) if at(c) < n.full else (a, c)
-        at((a + b) / 2)
-        return (a + b) / 2
+        fa, fb, c = lo - n.full, hi - n.full, 0.0
+        for _ in range(40):                                            # a chord with a bisection now and then: the same answer in a third of the steps
+            c = (a * fb - b * fa) / (fb - fa) if _ % 3 < 2 and fa < 0 < fb else (a + b) / 2
+            fc = at(c) - n.full
+            if abs(fc) < 1e-7 or b - a < 1e-7:
+                break
+            a, b, fa, fb = (c, b, fc, fb) if fc < 0 else (a, c, fa, fc)
+        return c
 
     def _volume(self, T, levels, cols):
         """(block, volume, middle x, middle h, area, inertia, lwl, bwl) of the water up to T."""
@@ -357,12 +380,24 @@ class One(Form):
         return self.n.sheer * max(0.0, (t - .35) / .65) ** 2 + .4 * self.n.sheer * max(0.0, (-t - .45) / .55) ** 2
 
     def edge(self, x) -> float:
-        return float(self.half(x, self.deck(x) + self.draught))
+        """Read from a table made once (asked hundreds of times for one ship)."""
+        got = self._water.get("edge")
+        if got is None:
+            a, f = self._steps()
+            cut = sorted({self.stern, a, f, self.bow})
+            xs = np.concatenate([np.linspace(p + 1e-6, q - 1e-6, max(9, int(400 * (q - p) / self.length))) for p, q in zip(cut, cut[1:])])
+            got = self._water["edge"] = xs, self.half(xs, np.array([self.deck(x) for x in xs]) + self.draught)
+        return float(np.interp(x, *got))
 
     def side(self, x, z) -> float:
         return float(self.half(x, z + self.draught))
 
     def areas(self) -> tuple:
+        if "areas" not in self._water:
+            self._water["areas"] = self._areas()
+        return self._water["areas"]
+
+    def _areas(self) -> tuple:
         a, f = self._steps()
 
         def area(i, x0, x1):
@@ -450,10 +485,10 @@ class One(Form):
         x, y, h = V[:, 0], np.abs(V[:, 1]), V[:, 2] + self.draught
         d = max(.004, 2e-4 * self.length)
         lo, hi = self.back(h), self.nose(h)
-        x0, x1 = np.clip(x - d, lo, hi), np.clip(x + d, lo, hi)
+        x0, x1 = clip(x - d, lo, hi), clip(x + d, lo, hi)
         dx = np.maximum(x1 - x0, 1e-9)
         gx = (self.half(x1, h) - self.half(x0, h)) / dx
-        h0, h1 = np.clip(h - d, 1e-4, self.high), np.clip(h + d, 1e-4, self.high)
+        h0, h1 = clip(h - d, 1e-4, self.high), clip(h + d, 1e-4, self.high)
         gh = (self.half(x, h1) - self.half(x, h0)) / np.maximum(h1 - h0, 1e-9)
         N = np.stack([-gx, np.ones_like(gx), -gh], 1)
         N /= np.linalg.norm(N, axis=1, keepdims=True)

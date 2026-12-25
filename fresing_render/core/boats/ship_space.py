@@ -16,13 +16,12 @@ import numpy as np
 
 from ..vehicles.modular import Clash, Piece, first, small, strange, values
 from ..vehicles.spec import entry
-from ..vessel_kinds import BY_KEY
+from ..vessel_kinds import BY_KEY, EASY, _least
 from . import ship_frame as F
 from .spec import Size
 
 GM = .15                                # m of roll stability she needs at least
 TOUCH = .03                             # m two boxes may meet
-GAP = .3                                # m between two things on deck
 
 
 @dataclass
@@ -87,9 +86,11 @@ class Layout:
             if v is not None and not f.takes(v):
                 self.clash(f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}, not {strange(f, v)}" if f.sort == "number" else f"{f.label}: '{strange(f, v)}' is not known", f.id)
         self.numbers()
-        self.hull()
         self.small = self.length < 40
+        self.gap = .08 if self.small else .3                           # m between two things on deck
+        self.hull()
         self.way = .35 if self.small else float(np.clip(.045 * self.beam, .8, 1.6))      # m to walk beside what stands on deck
+        self.broad = max(self.form.edge(x) for x in np.linspace(*[getattr(self.areas["main"], q) for q in ("x0", "x1")], 9)[1:-1])     # half the main deck's greatest breadth
         self.lim = {a.id: [a.x0, a.x1] for a in self.areas.values()}
         self.ends()
         self.house()
@@ -178,7 +179,7 @@ class Layout:
     # ------------------------------------------------------------------ her numbers
     def numbers(self) -> None:
         t = self.type
-        L = self.length = self.num("length") or t.length[2]
+        L = self.length = float(self.num("length") or t.length[2])
         got = dict(zip(("beam", "depth", "draught"), t.numbers(L)))
         for n in got:
             v = self.num(n)
@@ -191,10 +192,10 @@ class Layout:
         self.said.update(length=L, beam=self.beam, depth=self.depth, draught=self.draught)
         lo, hi = t.slim
         if not lo - 1e-6 <= L / self.beam <= hi + 1e-6:
-            self.clash(f"She is {L / self.beam:.1f} times as long as wide; {small(t.label)}s are {lo:g} to {hi:g} times", "beam", "length")
+            self.clash(f"She is {L / self.beam:.1f} times as long as wide; for this type it is {lo:g} to {hi:g} times", "beam", "length")
         lo, hi = t.flat
         if not lo - 1e-6 <= self.beam / self.draught <= hi + 1e-6:
-            self.clash(f"She is {self.beam / self.draught:.1f} times as wide as deep in the water; {small(t.label)}s are {lo:g} to {hi:g} times", "draught", "beam")
+            self.clash(f"She is {self.beam / self.draught:.1f} times as wide as deep in the water; for this type it is {lo:g} to {hi:g} times", "draught", "beam")
         if self.depth - self.draught < t.free * self.depth - 1e-6:
             self.clash(f"Her deck lies {m1(self.depth - self.draught)} over the water; with a hull of {m1(self.depth)} it is at least {t.free * self.depth:.2f} m", "draught", "depth")
 
@@ -208,6 +209,7 @@ class Layout:
         for text, names in f.why:
             self.clash(text, *(n if n in ("length", "beam", "depth", "draught") else f"hull_{n}" for n in names), "hull")
         self.areas = {a.id: a for a in f.areas()}
+        self.gear = [tuple(float(q) for q in b) for b in m.rooms(self.hull_v)] if m.rooms is not None else []
         self.blocks = [tuple(float(q) for q in b) for b in f.blocks()]
 
     def fit_ship(self, m, field, entry=None) -> bool:
@@ -227,24 +229,37 @@ class Layout:
         n = max(3, min(9, int((x1 - x0) / 2) + 2))
         return float(min(self.form.edge(x) for x in np.linspace(x0 + .01, x1 - .01, n)))
 
-    def seat(self, l, half, lim, end, step=None):
-        """The place (its middle) of something ``l`` long that needs ``half`` a deck to each side, as near to an end as it goes; None = there is none."""
+    def narrow(self, x0, x1) -> float:
+        """The least half breadth of the whole hull between x0 and x1, from the deck to near the bottom: what goes through her."""
+        zs = np.linspace(-.7 * self.draught, self.level(x0, x1) - .1, 5)
+        return min(self.form.side(x, z) for x in np.linspace(x0, x1, 5) for z in zs)
+
+    def seat(self, room, half, lim, end):
+        """Where something stands whose room reaches from room[0] to room[1] (from its foot's middle) and needs ``half`` a deck to each side, as near to an end as it goes; None = there is
+        no place."""
         a, b = lim
-        step = step or max(.1, self.length / 400)
-        n = int((b - a - l) / step)
-        for k in range(max(0, n) + 1):
-            x = (a + l / 2 + k * step) if end == "aft" else (b - l / 2 - k * step)
-            if x - l / 2 < a - 1e-6 or x + l / 2 > b + 1e-6:
+        lo, hi = room
+        step = max(.1, self.length / 400)
+        for k in range(max(0, int((b - a - hi + lo) / step)) + 1):
+            x = (a - lo + k * step) if end == "aft" else (b - hi - k * step)
+            if x + lo < a - 1e-6 or x + hi > b + 1e-6:
                 break
-            if self.edge(x - l / 2, x + l / 2) >= half - 1e-6:
+            if self.edge(x + lo, x + hi) >= half - 1e-6:
                 return round(x, 3)
         return None
+
+    @staticmethod
+    def reach(m, v) -> tuple:
+        """How far its room reaches aft and forward of its foot's middle, near the deck."""
+        B = boxes_of(m, v)
+        low = [b for b in B if b[4] < 1.0] or B
+        return min(b[0] for b in low), max(b[1] for b in low)
 
     def ends(self) -> None:
         """What stands at bow and stern."""
         got, own = self.many("ends")
         out = []
-        for k, (i, mine) in enumerate(got):
+        for k, (i, mine) in sorted(enumerate(got), key=lambda q: F.module("thing", q[1][0]).where not in ("stern", "bow")):
             m = F.module("thing", i)
             if sum(q[0] == i for q in got[:k]) >= m.most:
                 if own:
@@ -255,20 +270,22 @@ class Layout:
             end = "aft" if m.where in ("aft", "stern") else "fore"
             area = self.areas.get(end) or self.areas["main"]
             lim = self.lim[area.id]
-            m, v = self.thing(i, mine, bed=round(lim[1] - lim[0], 2), wide=round(2 * area.half, 2), tall=round(area.z, 3), place=end)
+            m, v = self.thing(i, mine, bed=round(lim[1] - lim[0], 2), wide=round(2 * self.edge((lim[0] + lim[1]) / 2 - .1, (lim[0] + lim[1]) / 2 + .1), 2), tall=round(area.z, 3), place=end)
             l, w, _h = m.size(v)
+            r0, r1 = self.reach(m, v)
             if m.where in ("stern", "bow"):                            # over the end: x = her stern or stem at deck height
                 x = self.form.stern if m.where == "stern" else max(a.x1 for a in self.areas.values())
                 z = self.form.deck(x + (.05 if m.where == "stern" else -.05))
                 self.put(m, v, (x, 0, z), field="ends", entry=("ends", k))
+                lim[0 if end == "aft" else 1] = x + r1 + self.gap if end == "aft" else x + r0 - self.gap
             else:
-                x = self.seat(l, w / 2, lim, end)
+                x = self.seat((r0, r1), w / 2, lim, end)
                 if x is None:
                     if own:
                         self.clash(f"{m.label}: no room for {m1(l)} by {m1(w)} at the {'stern' if end == 'aft' else 'bow'}", "ends", entry=("ends", k))
                     continue
-                self.put(m, v, (x, 0, self.level(x - l / 2, x + l / 2)), field="ends", entry=("ends", k))
-                lim[0 if end == "aft" else 1] = x + l / 2 + GAP if end == "aft" else x - l / 2 - GAP
+                self.put(m, v, (x, 0, self.level(x + r0, x + r1)), field="ends", entry=("ends", k))
+                lim[0 if end == "aft" else 1] = x + r1 + self.gap if end == "aft" else x + r0 - self.gap
             out.append((i, mine))
         self.lists["ends"] = out
 
@@ -292,7 +309,7 @@ class Layout:
             place = self.one("house_at")
             area = self.areas.get(place) if place != "middle" else None
             sides = 2.9 if any(F.module("thing", i).where == "beside" for i, _ in self.many("top")[0]) and self.length > 60 else self.way
-            fl = fu.size(fv)[0] + GAP if behind else 0.0
+            fl = fu.size(fv)[0] + self.gap if behind else 0.0
 
             def look(lim, whole):
                 """Its values and its place within ``lim``."""
@@ -302,13 +319,15 @@ class Layout:
                     v = values(m, self.own("house", m, fa), fa)
                     l, w, _h = m.size(v)
                     x = self.num("house_x")
-                    if x is None and self.usual("house_x") is not None and not m.share:
-                        x = self.usual("house_x")
+                    if x is None and self.usual("house_front") is not None:
+                        x = round(self.usual("house_front") - l / 2, 3)
+                    if x is None and self.usual("house_back") is not None:
+                        x = round(self.usual("house_back") + l / 2, 3)
                     if x is None and place == "middle":
                         x = round((lim[0] + lim[1]) / 2 + .02 * self.length, 1)
                     if x is None:
                         need = w / 2 if m.share == 0 or self.sp.get("house_wide") is not None else m.share * self.beam * .36
-                        x = self.seat(l, min(need, .99 * self.form.edge(0)), [lim[0] + (fl if place == "aft" else 0), lim[1]], place)
+                        x = self.seat((-l / 2, l / 2), min(need, .99 * self.form.edge(0)), [lim[0] + (fl if place == "aft" else 0), lim[1]], place)
                     if x is None or not m.share:
                         return v, x
                     e = 2 * self.edge(x - l / 2, x + l / 2)
@@ -333,37 +352,61 @@ class Layout:
             l, w, _h = fu.size(fv)
             if behind:
                 x = self.home.at[0] - m.size(self.home.v)[0] / 2 - l / 2 - .05
+                for q in self.blocks:                                  # not across a step in the deck
+                    if x - l / 2 < q[0] < x + l / 2:
+                        x = q[0] - l / 2 - .05
             else:
-                x = self.seat(l, w / 2 + .3, self.lim["main"], "aft")
+                x = self.seat((-l / 2, l / 2), w / 2 + .3, self.lim["main"], "aft")
                 x = self.form.stern + l if x is None else x
             fa = self.facts(tall=round(self.level(x - l / 2, x + l / 2), 3), up=round(m.size(self.home.v)[2], 2) if self.home else 0.0)
             fv = values(fu, self.own("funnel", fu, fa), fa)
             self.put(fu, fv, (x, 0, self.level(x - l / 2, x + l / 2)), field="funnel")
 
     # ------------------------------------------------------------------ what stands at the sides
-    def free(self, half: float, low=2.2) -> list:
-        """The free stretches of the main deck: [(from, to, half breadth)], cut where something stands in the middle; where something stands at the side the stretch gets
-        narrower or shorter, whichever leaves more."""
-        a = self.areas["main"]
+    def free(self, way: float, low=2.2, centred=False, most=4) -> list:
+        """The free stretches of the main deck, the largest first cut out: [(from, to, from, to)] in x and y. ``way`` = metres left free at the sides; ``low`` = how high it must be
+        free; ``centred``: as far to port as to starboard."""
         x0, x1 = self.lim["main"]
-        todo = [(x0, x1, half)]
-        z = a.z
-        for b in sorted((b for p in self.puts for b in p.boxes if b[4] < z + low and b[5] > z + .02), key=lambda b: -(b[1] - b[0])):
-            out = []
-            for s0, s1, h in todo:
-                inner = 0.0 if b[2] <= 0 <= b[3] else min(abs(b[2]), abs(b[3]))
-                if b[1] <= s0 or b[0] >= s1 or inner >= h:
-                    out.append((s0, s1, h))
+        if x1 - x0 < 1:
+            return []
+        n = max(24, min(110, int((x1 - x0) / (.15 if self.small else .8))))
+        X = np.linspace(x0, x1, n + 1)
+        e = np.array([max(0.0, self.form.edge(x) - way) for x in np.clip(X, x0 + .01, x1 - .01)])
+        e = np.minimum(e[1:], e[:-1])
+        z = self.areas["main"].z
+        B = [b for b in (*(b for p in self.puts for b in p.boxes), *self.gear) if b[4] < z + low and b[5] > z + .02]
+        lo, hi = -e, e.copy()
+        for k in range(n):
+            free = [(-e[k], e[k])]
+            for b in B:
+                if b[0] - self.gap < X[k + 1] and b[1] + self.gap > X[k]:
+                    free = [q for f0, f1 in free for q in ((f0, min(f1, b[2] - self.gap)), (max(f0, b[3] + self.gap), f1)) if q[1] - q[0] > .3]
+            if centred:
+                free = [(-q, q) for f0, f1 in free for q in (min(-f0, f1),) if q > .3]
+            lo[k], hi[k] = max(free, key=lambda q: q[1] - q[0]) if free else (0.0, 0.0)
+        out = []
+
+        def best(i0, i1):
+            top = (0.0, 0, 0, 0.0, 0.0)
+            for i in range(i0, i1):
+                if hi[i] <= lo[i]:
                     continue
-                cut = [(s0, b[0] - GAP, h), (b[1] + GAP, s1, h)]
-                cut = [c for c in cut if c[1] - c[0] > .5]
-                slim = (s0, s1, inner - GAP)
-                if inner - GAP > .35 * h and (s1 - s0) * slim[2] > sum((c[1] - c[0]) * c[2] for c in cut):
-                    out.append(slim)
-                else:
-                    out += cut
-            todo = out
-        return sorted(todo)
+                a, b = np.maximum.accumulate(lo[i:i1]), np.minimum.accumulate(hi[i:i1])
+                area = np.maximum(0, b - a) * (X[i + 1:i1 + 1] - X[i])
+                j = int(np.argmax(area))
+                if area[j] > top[0]:
+                    top = (float(area[j]), i, i + j + 1, float(a[j]), float(b[j]))
+            return top
+        todo = [(0, n)]
+        while todo and len(out) < most:
+            got = [(best(*q), q) for q in todo]
+            (area, i, j, a, b), q = max(got, key=lambda g: g[0][0])
+            if area < (.4 if self.small else 2.0) or out and area < .12 * (out[0][1] - out[0][0]) * (out[0][3] - out[0][2]):
+                break
+            out.append((float(X[i]), float(X[j]), a, b))
+            todo.remove(q)
+            todo += [w for w in ((q[0], i), (j, q[1])) if w[1] > w[0]]
+        return sorted(out)
 
     def at_sides(self) -> None:
         """What stands at the deck's edge, on one side or both, and what goes through the hull."""
@@ -379,11 +422,11 @@ class Layout:
                 continue
             if not self.suits(m, "stands", k, own):
                 continue
-            m, v = self.thing(i, mine, bed=round(main.length, 2), wide=round(2 * main.half, 2), tall=round(main.z, 3), side=1)
+            m, v = self.thing(i, mine, bed=round(main.length, 2), wide=round(2 * self.broad, 2), tall=round(main.z, 3), side=1)
             l, w, _h = m.size(v)
             x0, x1 = self.lim["main"]
             if m.spots is not None:
-                spots = [(float(x), float(y), t) for x, y, t in m.spots(v, (x0, x1, main.half))]
+                spots = [(float(x), float(y), t) for x, y, t in m.spots(v, (x0, x1, self.narrow if m.where == "through" else self.edge))]
                 trial = [(m, v, (x, y, self.level(x - l / 2, x + l / 2)), t) for x, y, t in spots]
                 if self.free_for(trial) or own:
                     for q in trial:
@@ -419,26 +462,25 @@ class Layout:
         self.cranes("side")
 
     def free_for(self, trial) -> bool:
-        there = [b for p in self.puts for b in p.boxes] + self.blocks
+        there = [b for p in self.puts for b in p.boxes] + self.blocks + self.gear
         return not any(meet(a, b) for m, v, at, t in trial for a in moved(boxes_of(m, v), at, t) for b in there)
 
     # ------------------------------------------------------------------ deck, cranes, load
     def deck(self) -> None:
         self.beds = []
         m = F.chosen(self.sp, "deck") if self.one("deck") != "none" else None
-        half = self.areas["main"].half - self.way
         if m:
             self.fit_ship(m, "deck")
-        runs = self.free(max(.5, half))
-        big = max([r[1] - r[0] for r in runs] or [0])
-        for a, b, h in runs:
-            if b - a < (m.least if m else 1.0) or b - a < .12 * big:
+        runs = self.free(.05 if m and m.whole else self.way, centred=bool(m and m.centred))
+        big = max([q[1] - q[0] for q in runs] or [0])
+        for a, b, y0, y1 in runs:
+            if m and b - a < m.least:
                 continue
-            fa = self.facts(bed=round(b - a, 2), wide=round(2 * h, 2), tall=round(self.areas["main"].z, 3))
+            fa = self.facts(bed=round(b - a, 2), wide=round(y1 - y0, 2), tall=round(self.areas["main"].z, 3))
             v = values(m, self.own("deck", m, fa), fa) if m else None
             z = self.level(a, b)
-            p = self.put(m, v, ((a + b) / 2, 0, z), field="deck") if m else None
-            self.beds.append((a, b, h, z, p))
+            p = self.put(m, v, ((a + b) / 2, (y0 + y1) / 2, z), field="deck") if m else None
+            self.beds.append((a, b, (y1 - y0) / 2, (y0 + y1) / 2, z, p))
         if m and not self.beds:
             self.clash(f"{m.label}: needs {m1(m.least)} of free deck, the longest stretch is {m1(big)}", "deck", "stands", "house", "length", "house_at")
 
@@ -453,7 +495,7 @@ class Layout:
         posts = [(p.at[0] + x, p.at[2]) for *_r, p in self.beds if p is not None for x in p.module.posts(p.v)] if where == "middle" else []
         if where == "middle" and not posts:                            # an open deck: along its middle
             n = len(mine_now)
-            runs = [(a, b, z) for a, b, _h, z, _p in self.beds] if not any(p for *_q, p in self.beds) or self.one("deck") == "open" else []
+            runs = [(a, b, z) for a, b, _h, _y, z, _p in self.beds] if not any(p for *_q, p in self.beds) or self.one("deck") == "open" else []
             posts = [(a + (b - a) * (k + .5) / n, z) for a, b, z in runs[:1] for k in range(n)]
         free = [k for k, q in enumerate(mine_now) if q[2].get("x") is None]
         if posts and free and len(posts) > len(free):
@@ -507,20 +549,28 @@ class Layout:
         if self.home is not None:
             ex, ez = self.home.module.eye(self.home.v)
             eye = (self.home.at[0] + ex, self.home.at[2] + ez, self.form.bow)
-        posts = [b for p in self.puts if p.kind == "crane" for b in p.boxes]
-        for a, b, h, z, p in self.beds:
+        above = [b for p in self.puts if p.kind == "crane" for b in p.boxes]
+        for a, b, h, y, z, p in sorted(self.beds, key=lambda q: (q[0] - q[1]) * q[2]) if m.once else self.beds:
+            if done and m.once:
+                break
             place = p.module.floor(p.v) if p is not None else ((a - b) / 2, (b - a) / 2, h, 0.0)
             if place is None:
                 continue
             f0, f1, half, up = place
+            for q in above:                                            # what only just reaches in makes the load a little narrower
+                inner = max(q[2] - y, y - q[3])
+                if q[0] < b and q[1] > a and .8 * half < inner < half + .1:
+                    half = inner - .1
+            posts = [b for b in above if b[2] < y + half and b[3] > y - half]
             x = (a + b) / 2
             runs = [(x + f0, x + f1)]
             for q in posts:                                            # not under a crane's post
                 if q[4] < z + up + 1.0:
-                    runs = [r for s0, s1 in runs for r in ((s0, min(s1, q[0] - GAP)), (max(s0, q[1] + GAP), s1)) if r[1] - r[0] > 1.0] if any(q[0] < s1 and q[1] > s0 for s0, s1 in runs) else runs
+                    runs = [r for s0, s1 in runs for r in ((s0, min(s1, q[0] - self.gap)), (max(s0, q[1] + self.gap), s1)) if r[1] - r[0] > 1.0] if any(q[0] < s1 and q[1] > s0 for s0, s1 in runs) else runs
             if posts:
                 runs = [max(runs, key=lambda r: r[1] - r[0])] if runs else []
             for s0, s1 in runs:
+                s0, s1 = float(s0), float(s1)
                 xm = (s0 + s1) / 2
                 over = min([b[4] for b in posts if b[0] < s1 and b[1] > s0 and b[4] >= z + up + 1.0] or [999.0]) - z - up        # what a boom at rest leaves free
                 fa = self.facts(bed=round(s1 - s0, 2), wide=round(2 * half, 2), tall=round(z + up, 3), eye=tuple(round(q, 2) for q in (eye[0] - xm, eye[1] - z - up, eye[2] - xm)) if eye else (), up=round(over, 2))
@@ -528,7 +578,7 @@ class Layout:
                 l, w, hh = m.size(v)
                 if l <= 0 or l > s1 - s0 + .01 or w > 2 * half + .01 or hh > over:
                     continue
-                self.put(m, v, (xm, 0, z + up), field="load")
+                self.put(m, v, (xm, y, z + up), field="load")
                 done = True
         if not done:
             self.clash(f"{m.label}: no free deck for it", "load", "deck", "stands", *(f"load_{f.id}" for f in m.fields))
@@ -668,7 +718,7 @@ class Layout:
             heavy = max(self.puts, key=lambda p: p.tonnes, default=None)
             self.clash(f"She weighs {W:,.0f} t with all that stands on her and at {m1(self.draught)} carries {self.weight:,.0f} t", "draught", *(self.about(heavy) if heavy else ()), "load", "cranes", "beam", "length",
                        entry=heavy.entry if heavy else None)
-        M += max(0, rest) * .42 * self.depth
+        M += max(0, rest) * self.form.ballast * min(self.depth, 1.9 * self.draught)
         self.kg = M / max(W, self.weight)
         self.gm = w.kb + w.bm - self.kg
         if self.gm < GM:
@@ -677,11 +727,11 @@ class Layout:
 
     # ------------------------------------------------------------------ what follows
     def free_deck(self) -> tuple:
-        runs = self.free(self.areas["main"].half - .05, 3.0)
+        runs = self.free(.05, 3.0)
         if not runs:
             return ()
-        a, b, h = max(runs, key=lambda r: (r[1] - r[0]) * r[2])
-        return (round(a, 2), round(b, 2), round(-h, 2), round(h, 2), round(self.areas["main"].z, 3))
+        a, b, y0, y1 = max(runs, key=lambda r: (r[1] - r[0]) * (r[3] - r[2]))
+        return (round(a, 2), round(b, 2), round(y0, 2), round(y1, 2), round(self.areas["main"].z, 3))
 
     def top_of(self) -> float:
         """The highest point over the water: what a bridge must leave free."""
@@ -691,19 +741,16 @@ class Layout:
         """Numbers to read: metres, tonnes, seconds."""
         d = self.free_deck()
         return {"length": self.length, "beam": self.beam, "draught": self.draught, "freeboard": round(self.depth - self.draught, 2), "air_draught": round(self.top_of(), 1), "weight": round(self.weight, 1),
-                "own_weight": round(self.light, 1), "carries": round(self.weight - self.light, 1), "gm": round(self.gm, 2), "roll_period": round(self.floats().roll_period, 1),
+                "own_weight": round(self.light, 1), "carries": round(self.weight - self.light, 1), "gm": round(float(self.gm), 2), "roll_period": round(self.floats().roll_period, 1),
                 "deck_long": round(d[1] - d[0], 1) if d else 0.0, "deck_wide": round(d[3] - d[2], 1) if d else 0.0}
 
     def size(self) -> Size:
         B = [b for p in self.puts for b in p.boxes]
         f = self.form
-        ex = self.hull_module.size(self.hull_put.v) if callable(getattr(self.hull_module, "extent", None)) else None
         x0, x1, y, z, deep = f.stern, f.bow, self.beam / 2, max(a.z for a in self.areas.values()), self.draught
-        e = getattr(self.hull_module, "extent", None)
-        if e is not None:
-            a = e(self.hull_put.v)
+        if self.hull_module.extent is not None:
+            a = self.hull_module.extent(self.hull_put.v)
             x0, x1, y, z, deep = min(x0, a[0]), max(x1, a[1]), max(y, a[2]), max(z, a[3]), max(deep, a[4])
-        del ex
         return Size(float(min([x0] + [b[0] for b in B])), float(max([x1] + [b[1] for b in B])), float(2 * max([y] + [abs(q) for b in B for q in b[2:4]])), float(max([z] + [b[5] for b in B])),
                     float(max([deep] + [-b[4] for b in B])))
 
@@ -715,12 +762,13 @@ class Layout:
         n = len(dict(self.driven_spots())) if self.driven else 0
         demi = w.demi
         wide = 2 * demi if demi else w.bwl
-        least = 2 * (speed * .5144) ** 2 / (.9 * .3 * 9.81 * .12 * self.length)
-        return replace(k, key="", base=k.key, name=self.type.label, what=(self.type.about or self.type.label)[:200], hull="cat" if demi else "box" if self.form.family == "pontoons" else k.hull if k.hull != "cat" else "mono",
+        got = replace(k, key="", base=k.key, name=self.type.label, what=(self.type.about or self.type.label)[:200], hull="cat" if demi else "box" if self.form.family == "pontoons" else k.hull if k.hull != "cat" else "mono",
                        length=float(s.length), beam=float(max(self.beam, w.bwl)), depth=float(self.depth), lwl=float(min(w.lwl, s.length)), bwl=float(w.bwl), demi=float(demi), draught=float(self.draught),
-                       below=round(float(max(0, s.deep - self.draught)), 3), block=float(self.weight / 1.025 / (w.lwl * wide * self.draught)), weight=float(self.weight), gm=float(max(.02, self.gm)),
-                       cruise=float(speed), top=float(speed * 1.15), turn_lengths=float(max(k.turn_lengths, 3.0, least)), stop_lengths=float(max(k.stop_lengths, 3.0, least)), thrusters=(), dp="none",
+                       below=round(float(max(0, s.deep - self.draught)), 3), block=float(self.weight / 1.025 / (w.lwl * wide * self.draught)), weight=float(self.weight), gm=float(min(60, max(.02, self.gm))),
+                       cruise=float(speed), top=float(speed * 1.15), thrusters=(), dp="none",
                        propulsion=f"{n} x {small(self.driven.label)}"[:200] if self.driven else "none")
+        turn, stop = _least(got, EASY)
+        return replace(got, turn_lengths=float(max(k.turn_lengths, 3.0, turn)), stop_lengths=float(max(k.stop_lengths, 3.0, stop)))
 
     def driven_spots(self) -> list:
         p = next((p for p in self.puts if p.field == "drive"), None)

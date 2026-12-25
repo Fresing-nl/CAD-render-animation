@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from typing import Callable
 
 import manifold3d as m3
@@ -98,7 +98,7 @@ class Pair(Form):
         return N, off
 
     def body(self) -> float:
-        return .6 * steel(self.bow - self.stern, self.beam, self.depth)
+        return .45 * steel(self.bow - self.stern, self.beam, self.depth)
 
 
 # --------------------------------------------------------------------------------------------- pontoons
@@ -121,6 +121,7 @@ class Floats:
 
 class Pontoons(Form):
     family = "pontoons"
+    ballast = .12
 
     def __init__(self, n: Floats):
         self.n, self.beam, self.draught, self.depth = n, n.beam, n.draught, n.depth
@@ -237,12 +238,21 @@ class Plan:
     floor: float | None = None                                         # the height of a well one stands in, when it is not the deck
     bare: Callable | None = None                                       # (form, middles, normals, keys): faces with a paint of their own
 
-    @property
+    @cached_property
     def size(self) -> tuple:
         """Length, beam, depth and draught as drawn."""
         P = np.concatenate([np.array(q.pts, float) for q in self.lines])
         T = -P[:, 2].min()
         return P[:, 0].max() - P[:, 0].min(), 2 * (self.y0 + P[:, 1].max()), self.deck + T, T
+
+    @cached_property
+    def ends(self) -> tuple:
+        return min(q.pts[0][0] for q in self.lines), max(q.pts[-1][0] for q in self.lines)
+
+    def moved(self, x: float, length: float) -> float:
+        """Where x of the boat as she was drawn is on one of this length: her middle fifth takes what she is longer."""
+        a, b = self.ends
+        return x + (length - self.size[0]) / 2 * max(-1.0, min(1.0, (x - (a + b) / 2) / (.10 * (b - a))))
 
 
 class Lined(Form):
@@ -252,9 +262,8 @@ class Lined(Form):
         L0, B0, D0, T0 = plan.size
         self.plan, self.length, self.beam, self.depth, self.draught = plan, length or L0, beam or B0, depth or D0, draught or T0
         P = np.array(plan.lines[-1].pts, float)
-        ends = [min(q.pts[0][0] for q in plan.lines), max(q.pts[-1][0] for q in plan.lines)]
-        self.x0, self.x1 = ends
-        self.dx, self.kz, self.ku = self.length - L0, self.draught / T0, (self.depth - self.draught) / (D0 - T0)
+        ends = self.x0, self.x1 = plan.ends
+        self.kz, self.ku = self.draught / T0, (self.depth - self.draught) / (D0 - T0)
         self.kb = self.beam / B0
         half = B0 / 2 - plan.y0
         self.ky = self.kb if not plan.y0 else self.kb ** .5
@@ -265,18 +274,15 @@ class Lined(Form):
         self.stern, self.bow = self.X(ends[0]), self.X(ends[1])
         self.lines = tuple(H.Line(tuple((self.X(x), y * self.ky, self.Z(z)) for x, y, z in q.pts), q.bulge, q.rows) for q in plan.lines)
         self.cross = tuple((self.X(x), self.Z(z)) for x, z in plan.cross)
-        Q = np.array(self.lines[-1].pts, float)
-        self.edge = lambda x: self.y0 + float(H.curve(Q[:, 0], Q[:, 1], [x])[0])
-        self.top = lambda x: float(H.curve(Q[:, 0], Q[:, 2], [x])[0])
+        # her lines read at 3,001 places once: what stands on her asks for them hundreds of times
+        self._x = np.linspace(self.stern - .5, self.bow + .5, 3001)
+        self._yz = np.array([[H.curve([p[0] for p in q.pts], [p[k] for p in q.pts], np.minimum(self._x, q.pts[-1][0])) for k in (1, 2)] for q in self.lines])
         self.why = ()
         self._w = {}
 
     # ---- a point of the boat as she was drawn -> where it is on this one
     def X(self, x) -> float:
-        """The middle fifth takes what she is longer."""
-        L = self.x1 - self.x0
-        m = (self.x0 + self.x1) / 2
-        return x + self.dx / 2 * float(np.clip((x - m) / (.10 * L), -1, 1))
+        return self.plan.moved(x, self.length)
 
     def Z(self, z) -> float:
         return z * (self.kz if z < 0 else self.ku)
@@ -289,6 +295,16 @@ class Lined(Form):
         up = self.top0(x)
         return q, float(y2), z + (self.top(q) - up) if z >= .5 * up else self.Z(z)
 
+    def across(self, x, half, z0, z1) -> tuple:
+        """The same for something that reaches across her: (x, half its breadth, from, to)."""
+        q = self.X(x)
+        up = self.top(q) - self.top0(x)
+        return q, half * self.kb, z0 + up, z1 + up
+
+    def path(self, pts) -> list:
+        """The same for a line of points."""
+        return [self.at(*p) for p in pts]
+
     def deck(self, x) -> float:
         return self.Z(self.plan.deck if self.plan.floor is None else self.plan.floor)
 
@@ -297,18 +313,34 @@ class Lined(Form):
         a, b = self.X(a), self.X(b)
         return (Area("main", a, b, self.deck(0), min(self.edge(x) for x in np.linspace(a + .01, b - .01, 7))),)
 
+    def edge(self, x) -> float:
+        return self.y0 + float(np.interp(x, self._x, self._yz[-1, 0]))
+
+    def top(self, x) -> float:
+        return float(np.interp(x, self._x, self._yz[-1, 1]))
+
+    def _cut_at(self, x):
+        """(half breadths, heights) of her lines at x."""
+        k = min(2999, max(0, int((x - self._x[0]) / (self._x[1] - self._x[0]))))
+        t = (x - self._x[k]) / (self._x[1] - self._x[0])
+        P = self._yz[:, :, k] * (1 - t) + self._yz[:, :, k + 1] * t
+        return P[:, 0], P[:, 1]
+
     def side(self, x, z) -> float:
-        P = np.array([[float(H.curve([p[0] for p in q.pts], [p[k] for p in q.pts], [min(x, q.pts[-1][0])])[0]) for k in (1, 2)] for q in self.lines])
-        return self.y0 + float(np.interp(z, P[:, 1], P[:, 0]))
+        y, h = self._cut_at(x)
+        return self.y0 + float(np.interp(z, h, y))
 
     def under(self, x, y) -> float:
-        P = np.array([[float(H.curve([p[0] for p in q.pts], [p[k] for p in q.pts], [min(x, q.pts[-1][0])])[0]) for k in (1, 2)] for q in self.lines])
-        return float(np.interp(abs(abs(y) - self.y0), P[:, 0], P[:, 1]))
+        b, h = self._cut_at(x)
+        return float(np.interp(abs(abs(y) - self.y0), b, h))
 
     def spots(self, what, n) -> tuple:
         got = (self.plan.spots or {}).get(what)
         if not got:
             return super().spots(what, n)
+        if what == "engine":                                           # side by side on the transom
+            x, _y, z, r, top = got[0]
+            return tuple((self.X(x), .68 * (k - (n - 1) / 2) * -1, self.Z(z), r, self.Z(top)) for k in range(n))
         s = min(self.kz, 1.4)
         return tuple((self.X(x), float(np.sign(y)) * self.y0 if self.y0 else y, self.Z(z), r * s, self.Z(top)) for x, y, z, r, top in got)
 
