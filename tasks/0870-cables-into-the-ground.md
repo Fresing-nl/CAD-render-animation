@@ -7,7 +7,7 @@ A machine drives over land. Cables lie on the ground before it, come up over the
 | Part | What | Model · effort | Waits for |
 | --- | --- | --- | --- |
 | **a** | The laid cable, no Blender | Opus · High | **now** |
-| **b** | In the app: from the ground, into the ground | Opus · High | a, 0835d (`paths.py`) |
+| **b** | In the app: from the ground, into the ground | Opus · High | **done** |
 | **c** | A cable lifted from a rack onto a quadrant, no Blender | Opus · High | **done** |
 | **d** | In the app: lift, lay in, let go | Opus · High | b, c |
 
@@ -68,7 +68,7 @@ spot laid cable sideways.
 
 # 0870b – In the app: from the ground, into the ground
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (lead, 24 Dec; 0851e waits for this one: same file) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (24 Dec) · **Branch:** `claude/relaxed-planck-5qsglf`
 **Area:** new `blender/paths_ground.py`, `ops_paths_ground.py`; small hooks in `paths.py`, `ui_paths.py`; `props.py` (adds)
 
 1. Two new cable ends beside "Into the sea": **From the ground** and **Into the ground**. Choices: which drive or joint moves the machine, how far ahead the cable lies, the guide part, depth from the tool or typed.
@@ -78,6 +78,58 @@ spot laid cable sideways.
 5. Save, copy, model update, queue, 3D page: tried; what cannot be done says so.
 
 **Done when:** an invented machine lays five cables of three thicknesses over a bend with a change of depth · set up with clicks in the real app in under 10 minutes, written down as steps · tour set, guide · a clip in the report.
+
+### Report (24 Dec 2026)
+
+**What there is now:** 4 Motion > Cables and paths > **From / into the ground**. An invented test machine lays five cables of three thicknesses (60, 100, 120 mm) over a bend, first 0.8 m deep, then less, from the grass down a beach into the sea. The cables lie still; only the machine moves. **It looks right; it is no calculation of forces.**
+
+| | |
+| --- | --- |
+| Clip (soil, beach and sea together; made with 0861b's live ground, see below) | `tasks/0870/ground-cables.mp4` |
+| Coming up out of the sea | `tasks/0870/ground-cables-sea.jpg` |
+| The soil falls in behind the guide | `tasks/0870/ground-cables-soil.jpg` |
+| The same with the ground left out: the cables in their slot | `tasks/0870/ground-cables-below.jpg` |
+
+**Setting it up, step by step** (tried with real mouse clicks in the real app: 22 clicks, keys and buttons for five cables, about 40 s for the test program; that a person needs under 10 minutes is what I expect, not measured)
+1. Import the machine. Open 4 Motion > **Cables and paths**, then the fold **From / into the ground**.
+2. **Kind**: Power cable or Data cable. **Thickness**: type it, for example 100 mm.
+3. Press **Cable from the ground…**. Click the first wheel or quadrant (its groove or its side). Press **Enter**.
+4. Click the **top** of the guide, then its **foot**. The first cable lies there.
+5. For each further cable: set kind and thickness, press **Next cable…**, click its quadrant.
+6. Depth: put the guide on a slide joint (4 Motion > Joints) and move that in the film, or set **Depth** to **Typed**.
+7. 4 Motion > **Drive along a path**: draw the way. Then **Build & play**.
+
+You should see: the wheels turn, the cables before the machine and behind it do not move.
+
+| Asked | Measured (4-core web machine, no graphics card) |
+| --- | --- |
+| Five cables, three thicknesses, a bend, a change of depth | yes; 502 pictures built in about 3 s, no warning, 0 clashes |
+| Lies still in the ground | a mark on a laid cable moves at most 0.15 mm between two pictures |
+| Inside the guide, clear of the blade | at most 3 mm into the guide's plate; 42 mm clear of the blade |
+| From the beach into the sea | no kink, gap or jump under the water line (a test holds it) |
+| Bend check, clash check | both know these cables; a part put in their way is found |
+| **Film check** | not in the app yet (0749 / 0778), so there was nothing to connect; a cable's warning and its frame are kept where it can read them |
+| Save and open, model update, undo, 3D page | tried, tests hold them |
+| Render queue | tried by hand: 33 of 99 small pictures drawn right in the time I gave it, then stopped by me |
+| Copy of the machine | the cables do not come along; the app says so |
+
+**Live ground (0861b, not on `main` yet).** I put its finished branch and mine together in a trial copy: on a terrain and on a flat bed the share digs, the cables lie in the slot, and the soil closes over them (cable about 0.5 m under the refilled soil). My code leaves dug soil out when it looks for the ground, so it fits whichever lands first. The ground cut open (0869b) was still being built: not tried.
+
+**The independent tester** (a subagent that did not write the code) found 13 faults while my own tests were green. All are mended, each of the important ones with a test: cables ran through the guide's floor and the blade; a cable added while a built film was shown landed metres off; a machine moved by a slide joint, drawn lying down or mirrored gave a wrong lay; changing what moves the machine after Build froze the cables; one groove or guide could be used twice; a terrain changed after Build was not said; wheels clicked back to front; guide clicked twice on one spot; an untrue sentence about "your own change to the keys"; "contact 1" instead of the wheel's name; three smaller ones. I ran its scenes again myself; it did not check the mended version.
+
+**Left open**
+- Lowering the guide steeply (more than about 1 in 8) while steering gives bends a little under the allowed radius with a guide of R 2.8 m; the app names radius, place and frame. Lower it over a longer way or drive a wider bend.
+- Changing a setting on a long built film (3,300 pictures) takes about 9 s with no progress bar.
+- Any part can be clicked as a guide; most wrong ones are refused, a road wheel or box now and then is not.
+- Not possible, and the app says so: the sea end on such a cable, let go, parts that ride on it.
+- Not tried on Windows or with a graphics card.
+
+**For 0870d, 0851e, 0879b:** `tasks/layout/0870b.md` says what to call. **Subagent:** one, the tester above. **Runs:** two full runs, no lane run (the tests of the area ran here). The first (51635204385) was red in three pieces: the tour stop's title was too long, the two new panel files were missing in the colour list, and Locations and Exports, a known fault from another test's folders (0873a's fix taken over). The second, with those mended, was green (175 jobs, 11.8 min). The train then sent the task back: another task had added a guide picture on the same lines of `tools/guide_screens.py`. `main` merged in, both kept, the lists written again, and this task's settings in `props.py` moved away from a spot that 0866g, ahead in the queue, edits too. Third full run (51683153169): green after one piece was run again. By then 0859b had landed on the same lines, so `main` was merged once more. Fourth (51690230284): one piece, none of its tests from here, was stopped twice at GitHub's 15 minutes. Fifth (51700392550): green after one piece was run again; this is the one the train takes.
+
+**For the lead, seen on the way (not this task's code):**
+- 0833e's two long tests in `test_lifting_pose_clash_kb.py` (155 s and 85 s) had no recorded time, so their piece was packed over the limit for every task (0866g too). The missing times are recorded now; times already there are unchanged.
+- `ui_test_setup_crane.py` looks for the Set-up window after a fixed 3 s and was red on the first try in two of three runs here, and on train 0.2.669 without this task. On the web machine that check passed twice. It should wait for the window itself (`ui_wait`).
+- This task's lines in `props.py` and `guide_screens.py` now stand where, on 25 Dec, no waiting task adds. **Model:** Opus · High – right: the lay inside the guide was new geometry.
 
 ---
 

@@ -4562,6 +4562,34 @@
 "short": "Draw a cable"
 },
 {
+"id": "paths.ground",
+"title": "Cables from the ground, over a machine, into the ground",
+"family": "offshore",
+"panel": "FRESING_PT_cables",
+"fold": "fr_cables_ground",
+"button": "fresing.ground_cable",
+"text": "",
+"prop": "",
+"guide": "ground-cables",
+"tour": [
+"ground_cables"
+],
+"pccheck": [
+"motion.ground_cables"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"draw every cable over its wheel and through the guide, keep it lying still on and in the ground while the machine drives under it, and turn the wheels with it"
+],
+"headline": false,
+"short": "Into the ground"
+},
+{
 "id": "paths.lay_line",
 "title": "A lay line with one cable: carousel, loading arm, tensioners, chute, sea",
 "family": "offshore",

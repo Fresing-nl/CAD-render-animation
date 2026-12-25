@@ -414,6 +414,8 @@ def _fresh(tab, item) -> None:
 
 def now(scene, item) -> dict | None:
     """The stations at the frame shown as plain data (``_row``), or None before the cable was solved."""
+    if item.a_kind == "GROUND":                 # (its tightest bend is on ``along_info``: blender/paths_ground.py)
+        return None
     paths = _paths()
     key = paths._k(scene, item)
     tab = _STATE["now"].get(key)

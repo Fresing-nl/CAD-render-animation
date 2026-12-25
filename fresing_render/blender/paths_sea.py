@@ -1370,6 +1370,8 @@ def _anchor_kept(item, ar, u, zb) -> dict:
 def add_sea_end(scene, item) -> list[str]:
     """The cable's end goes into the sea from its last contact (4 Motion > Cables and paths > Into the sea)."""
     paths = _paths()
+    if item.a_kind == "GROUND":
+        raise paths.PathError("This cable goes into the ground; under water too: it follows the seabed the machine drives on")
     if not paths._wheels(item):
         raise paths.PathError("Add the horn, chute or sheave the cable hangs from first: a cable into the sea "
                               "hangs from its last contact")
