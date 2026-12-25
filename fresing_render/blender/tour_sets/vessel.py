@@ -232,7 +232,7 @@ def _check_web3d_quay(scene):
     return f"{out['text']}; on the page: {out['env_items']} (Open page in the panel)"
 
 
-stop("web3d_quay", OUT, "vessel", "The quay and the ship on the 3D page",
+stop("web3d_quay", OUT, "vessel", "Quay and ship on the 3D page",
      "The crane stands on the quayside now. Go saves it as a web 3D model (about a minute). Press Open page in 5 Scene & "
      "Render > Web 3D model: the crane stands on the quay with the ship alongside, the person and the tank beside it, "
      "the sea behind and the land round it; drag to turn, scroll out to see it all. In Surroundings on the page the "

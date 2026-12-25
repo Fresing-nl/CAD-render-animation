@@ -6369,7 +6369,7 @@
    "id": "web3d_quay",
    "group": "Output",
    "set": "vessel",
-   "title": "The quay and the ship on the 3D page",
+   "title": "Quay and ship on the 3D page",
    "see": "The crane stands on the quayside now. Go saves it as a web 3D model (about a minute). Press Open page in 5 Scene & Render > Web 3D model: the crane stands on the quay with the ship alongside, the person and the tank beside it, the sea behind and the land round it; drag to turn, scroll out to see it all. In Surroundings on the page the ticks Ground, Hall and People and props each say what they add in MB and in time; a tick with nothing in this project is grey. Under Export… two lines say how long the export takes on this PC and what will not be on the page.",
    "where": "5 Scene & Render > Web 3D model > Surroundings on the page",
    "since": "next",
@@ -9115,7 +9115,7 @@
    }
   },
   "vessel": {
-   "fp": "853f566d2b747153",
+   "fp": "bfc85c47e2cecdd3",
    "added": "0.2.65",
    "changed": "0.2.646",
    "models": [
@@ -9153,7 +9153,7 @@
      "changed": ""
     },
     "web3d_quay": {
-     "fp": "33a81f20fd433aae",
+     "fp": "82ea13b7b0f1cb14",
      "since": "next",
      "changed": ""
     }
