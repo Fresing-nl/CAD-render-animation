@@ -42,6 +42,12 @@ def test_the_page_has_every_design():
     assert "</script><b>" not in T.page("</script><b>", "x", items).split("<script>")[1]
 
 
+def test_a_page_of_several_kinds_shows_other_states_too():
+    text = T.page("0836x", "t", [("a", "A", "m"), ("b", "B", "m"), ("c", "C", "m")], groups={"a": "First kind", "c": "Second"}, extra={"b": [("b_also_1.jpg", "Tipped")]})
+    assert text.count("<h1>First kind</h1>") == 1 and text.index("<h1>Second</h1>") > text.index('id="d2"') and "img/b_also_1.jpg" in text and "Tipped" in text
+    assert T.also(["b:tip=up+legs=up@rear", "b:tip=down"]) == {"b": [({"tip": "up", "legs": "up"}, "rear"), ({"tip": "down"}, "front")]}
+
+
 def test_wishes_go_where_they_fit():
     a, = T.specs("truck", ["truck_draft"], {"body": "box", "cab": "high"})
     assert a["body"] == "box" and a["cab"] == "sleeper" and V.problems(a) == []
@@ -50,12 +56,21 @@ def test_wishes_go_where_they_fit():
         T.specs("truck", ["truck_draft"], {"wings": "two"})
 
 
+def test_two_kinds_on_one_page():
+    a, b = T.specs("van,truck", ["van_draft", "truck_draft"], {"body": "box"})
+    assert (a["kind"], b["kind"], b["body"]) == ("van", "truck", "box")
+    right, left = T.cameras([Size(-3, 1, 2, 2)]), T.cameras([Size(-3, 1, 2, 2)], left=True)
+    assert all(left[v][0] == (right[v][0][0], -right[v][0][1], 1.65) for v in T.VIEWS)
+    t = T.page("x", "x", [("a", "A", "")], own=True, rows=[("As <they> drive", (1920, 200))])
+    assert 'src="img/row_1.jpg" width="1920" height="200"' in t and "As &lt;they&gt; drive" in t and "its own pictures" in t
+
+
 def test_a_small_sheet(tmp_path, monkeypatch):
     from fresing_render.blender import vehicles as B
     monkeypatch.setattr(B, "FOLDER", [str(tmp_path / "shapes")])
     out = tmp_path / "sheet"
-    assert T.main(["van", "--designs", "van_draft", "--task", "0836e1", "--out", str(out), "--width", "96", "--samples", "1"]) == 0
-    assert sorted(os.listdir(out / "img")) == sorted(f"van_draft_{p}_{v}.jpg" for p in ("grey", "colour") for v in T.VIEWS)
+    assert T.main(["van", "--designs", "van_draft", "--task", "0836e1", "--out", str(out), "--width", "96", "--samples", "1", "--row", "All"]) == 0
+    assert sorted(os.listdir(out / "img")) == sorted(["row_1.jpg"] + [f"van_draft_{p}_{v}.jpg" for p in ("grey", "colour") for v in T.VIEWS])
     mean = {}
     for p in ("grey", "colour"):
         img = bpy.data.images.load(str(out / "img" / f"van_draft_{p}_side.jpg"))

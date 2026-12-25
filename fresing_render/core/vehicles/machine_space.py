@@ -1,0 +1,478 @@
+"""Where everything on a machine goes, how it stands, and what does not fit (task 0891a; no Blender).
+
+``Layout(sp)`` works a machine out from its choices: its size class's numbers, the wheels, the ``Plan`` of its type, then the arm, the legs, the tool
+and the small things on their places, all in one ``machine_arm.Rig`` with one pose. ``Layout.clashes`` = what does not go together, each one
+sentence. What gives way to a new choice: ``modular.Frame.give_way``. Metres, degrees and tonnes. It is a picture, not a load chart: the balance
+here only keeps a machine from carrying what it plainly cannot.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import replace
+from types import SimpleNamespace
+
+import numpy as np
+
+from . import machine_frame as F
+from .kit import Axle
+from .machine_arm import Node, Put, Rig
+from .modular import Clash, Piece, Posed, first, small, strange, values
+from .spec import Size, entry
+
+LOAD = .50                              # metres from the forks' heel to the middle of the load (VDI 2198)
+SPARE = .02                             # metres that stay free under a door
+LOOSE = ("things", "doors", "stand")     # choices that change no cylinder's or hose's length
+BESIDE = .05                            # metres between two small things
+SIDES = {1: "left", -1: "right"}
+
+
+def m2(x: float) -> str:
+    return f"{x:.2f} m"
+
+
+def said(q, v: float) -> str:
+    """A number of the pose as the user reads it."""
+    return f"{v:g}{q.unit}" if q.unit in ("°", "%") else f"{v:g} {q.unit}".strip()
+
+
+class Layout:
+    """One machine worked out."""
+    def __init__(self, sp: dict):
+        self.sp, self.clashes, self.auto, self.has = sp, [], {}, {}
+        self.ahead = self.low = 0.0
+        fs = F.fields(sp)
+        self.f = {f.id: f for f in fs}
+        for f in fs:
+            v = sp.get(f.id)
+            if v is not None and not f.takes(v):
+                self.clash(f"{f.label}: '{strange(f, v)}' is not known" if f.sort != "number" else f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}, not {v}", f.id)
+        self.m = F.machine_of(sp)
+        self.klass = self.m.size(self.one("size"))
+        self.has = {r: g for r in F.ROLES if (g := F.part_of(sp, r)) is not None}
+        self.numbers()
+        self.wheels()
+        self.places()
+        self.work()
+        self.needs()
+        self.put_together()
+        self.small_things()
+        self.stands()
+
+    # ------------------------------------------------------------------ small things
+    def one(self, i: str) -> str:
+        f, v = self.f.get(i), self.sp.get(i)
+        return "" if f is None else v if v is not None and f.takes(v) else first(f)
+
+    def num(self, i: str):
+        f, v = self.f.get(i), self.sp.get(i)
+        return float(v) if f is not None and v is not None and f.takes(v) else None
+
+    def clash(self, text: str, *fields, entry=None) -> None:
+        self.clashes.append(Clash(text, fields, entry))
+
+    def own(self, role: str) -> dict:
+        """The module's own choices, the automatic ones worked out."""
+        got = {f.id: (self.sp.get(f"{role}_{f.id}") if self.sp.get(f"{role}_{f.id}") is not None and f.takes(self.sp.get(f"{role}_{f.id}")) else first(f)) for f in self.has[role].fields}
+        return {k: self.auto.get(f"{role}_{k}") if v is None else v for k, v in got.items()}
+
+    def v(self, role: str):
+        """What a module draws from."""
+        return values(self.has[role], self.own(role), self.facts)
+
+    # ------------------------------------------------------------------ sizes
+    def numbers(self) -> None:
+        n, k = self.klass.n, self.klass
+        self.wheelbase = self.num("wheelbase") or n["wheelbase"]
+        self.width = self.num("width") or n["width"]
+        self.door = self.num("door")
+        for i, name in (("wheelbase", "wheelbase"), ("width", "width"), ("top", "roof height")):
+            x = self.num(i)
+            lo, hi = n[i] * .88, n[i] * 1.12
+            if x is not None and not lo - .005 <= x <= hi + .005:
+                self.clash(f"A {k.label} machine has a {name} from {m2(lo)} to {m2(hi)}, not {m2(x)}", i, "size")
+        place = self.has.get("place")
+        roof = place is None or place.roof
+        self.top = self.num("top") or n["top"]
+        if self.num("top") is None and self.door is not None and roof:        # lower, as the ones made for containers are
+            self.top = round(max(min(self.top, self.door - SPARE), n["top"] * .93), 3)
+        self.auto.update(wheelbase=self.wheelbase, width=self.width, top=self.top)
+
+    def wheels(self) -> None:
+        n, run = self.klass.n, self.has["run"]
+        self.tyre = {"tyre_r": n.get("r1", .3), "tyre_w": n.get("w1", .2), "rear_r": n.get("r2", n.get("r1", .3)), "rear_w": n.get("w2", n.get("w1", .2))}
+        self.steer = self.one("steer") if "steer" in self.f else "skid"
+        base = {"lifts": self.klass.lifts, "klass": self.klass.id, "wheelbase": self.wheelbase, "width": self.width, "top": self.top, "door": self.door, **self.tyre, "steer": self.steer,
+                "tyre": self.one("tyre") or "none", "doors": self.one("doors"), "n": tuple(sorted((a, b) for a, b in n.items() if isinstance(b, (int, float)))), **{r: g.id for r, g in self.has.items() if r in F.FACTS},
+                **{r: "none" for r in ("run", "drive", "place", "weight", "tool") if r not in self.has}}
+        self.facts = base
+        self.rows = [] if run.tracks else [tuple(w) for w in run.wheels(values(run, self.own("run"), base))]
+        if self.klass.lifts > run.most:
+            self.clash(f"{run.label} carry a machine of at most {run.most:g} t; this one is of the {self.klass.label} class", "run", "size")
+
+    def places(self) -> None:
+        run = self.has["run"]
+        g = SimpleNamespace(**{**self.klass.n, **{k: v for k, v in self.facts.items() if k != "n"}, "id": self.klass.id})
+        self.plan = p = self.m.plan(g)
+        self.turns, self.bends = "turns" in self.m.gives, self.steer == "bent" and not run.tracks
+        self.upper = "upper" if self.turns else "body"                # what the driver sits on
+        self.base = "upper" if self.turns else "front" if self.bends else "body"         # what the arm stands on
+        w = self.has.get("weight")
+        self.facts.update({"rear": p.rear, "nose": p.nose, "under": p.under, "floor": p.floor, "deck": p.deck, "seat": p.seat, "room": p.room, "arm": p.arm, "arm_wide": p.arm_wide, "face": p.face,
+                           "ring": p.ring, "waist": p.waist, "legs": p.legs, "leg_z": p.leg_z,
+                           "exhaust": p.exhaust, "bottle": p.bottle, "flap": p.flap})
+        self.rear = p.rear - (w.back(self.v("weight")) if w else 0.0)
+        self.facts["rear"] = round(self.rear, 4)
+        place = self.has.get("place")
+        self.roof = p.deck if place is None else self.top if place.roof else place.high(self.v("place"))
+        self.mounts = {**p.mounts, **(place.mounts(self.v("place")) if place else {})}
+        if self.door is not None and self.roof > self.door - SPARE + 1e-6:
+            what = small(place.label) if place else "hood"
+            self.clash(f"It does not go through a door of {m2(self.door)}: with its {what} it is {m2(self.roof)} high", "top", "door", "place", "size")
+
+    def work(self) -> None:
+        """The arm's own numbers, and what of them does not go together."""
+        arm = self.has.get("arm")
+        if arm is None:
+            return
+        if self.plan.arm_wide < arm.wide - 1e-6:
+            self.clash(f"{self.has['run'].label} leave {m2(max(self.plan.arm_wide, 0))} between them, and a {small(arm.label)} needs {m2(arm.wide)}", "run", "width", "size")
+        got, bad = arm.work(self.v("arm"))
+        self.auto.update({"arm_" + k: v for k, v in got.items()})
+        for text, about in bad:
+            self.clash(text, *("arm_" + a if arm_has(arm, a) else a for a in about), "arm", "size")
+        self.low = arm.high(self.v("arm"))
+        if self.door is not None and self.low > self.door - SPARE + 1e-6 and not bad:
+            self.clash(f"It does not go through a door of {m2(self.door)}: the {small(arm.label)} is {m2(self.low)} high, lowered", *("arm_" + f.id for f in arm.fields), "door", "arm", "size")
+
+    # ------------------------------------------------------------------ what goes together
+    def needs(self) -> None:
+        tags = {*self.m.gives, *(f"{r}:{g.id}" for r, g in self.has.items()), f"tyre:{self.one('tyre')}", f"steer:{self.steer}", *(t for g in self.has.values() for t in g.gives)}
+        self.tags = tags
+        for r, g in [("size", self.m), *self.has.items()]:
+            for tag, why in g.needs:
+                if (tag[1:] in tags) if tag.startswith("-") else (tag not in tags):
+                    about = [x.partition(":")[0] for x in [tag.lstrip("-")] if ":" in x] or [q for q, h in self.has.items() if tag.lstrip("-") in h.gives]
+                    self.clash(why, r, *about)
+        if self.one("doors") == "open" and "door" not in tags:
+            self.clash("This driver's place has no door to open", "doors", "place")
+        arm, tool, cp = self.has.get("arm"), self.has.get("tool"), self.has.get("coupler")
+        if tool is None:
+            return
+        head = arm.head if arm else ""
+        if head not in tool.heads:
+            self.clash(f"{tool.label}: that does not hang on this {small(arm.label) if arm else 'machine'}", "tool", "arm")
+            return
+        if cp is not None and head not in cp.heads:
+            self.clash(f"{cp.label}: that does not go on this {small(arm.label)}", "coupler", "arm")
+        lo, hi = tool.takes
+        if not lo - 1e-6 <= self.klass.lifts <= hi + 1e-6:
+            self.clash(f"{tool.label}: made for machines {'up to ' + format(hi, 'g') if self.klass.lifts > hi else 'from ' + format(lo, 'g')} t, this one is of the {self.klass.label} class", "tool", "size")
+        self.ahead = cp.ahead(self.v("coupler")) if cp else 0.0
+        if head in ("carriage", "coupler"):
+            tv, w = self.v("tool"), self.has.get("weight")
+            out = self.plan.face + self.ahead + tool.ahead(tv)
+            whole = self.klass.lifts * (w.holds if w else 1.0)
+            left = whole * (self.plan.face + LOAD) / (out + LOAD) - tool.tonnes(tv) - (cp.tonnes(self.v("coupler")) if cp else 0.0)
+            want = tool.least(tv)
+            if left < want - 1e-6:
+                self.clash(f"With {small(tool.label)} in front{' and ' + small(w.label) if w and w.holds != 1 else ''} it can carry {max(left, 0):.1f} t, and needs at least {want:.1f}: it would tip forward", "tool", "weight", "coupler", "size")
+
+    # ------------------------------------------------------------------ the moving parts
+    def put_together(self) -> None:
+        p, f, run = self.plan, self.facts, self.has["run"]
+        body = self.has["body"]
+        rig = Rig()
+        if self.turns:
+            rig = rig.add(Rig([F.SLEW], [Node("upper", "Upper part", "body", p.ring, "z", lambda q, at: q["slew"])]))
+        self.steer_move = None
+        if not run.tracks and self.steer != "skid":
+            most = run.angle.get(self.steer, 35.0)
+            self.steer_move = replace(F.STEER, lo=-most, hi=most)
+            rig.moves.append(self.steer_move)
+        if self.bends:
+            rig = rig.add(Rig([], [Node("front", "Front half", "body", (p.waist, 0.0, p.floor), "z", lambda q, at: q["steer"])]))
+        puts = [Put("body/" + body.id, f, self.upper, kind="body")]
+        if body.base:
+            puts.append(Put(body.base, f, "body" if self.turns else "front" if self.bends else "body", kind="body"))
+        for r, kind in (("weight", "weight"), ("drive", "drive"), ("place", "cab")):
+            if r in self.has:
+                puts.append(Put(f"{r}/{self.has[r].id}", f, self.upper, kind=kind))
+        if run.tracks:
+            puts.append(Put("run/" + run.id, f, "body", kind="body"))
+        rig = rig.add(Rig([], [], puts))
+        rig = rig.add(self.wheel_rig())
+        arm = self.has.get("arm")
+        if arm is not None:
+            rig = rig.add(arm.rig(self.v("arm"), self.base))
+        self.tool_at = rig.head
+        tool, cp = self.has.get("tool"), self.has.get("coupler")
+        if tool is not None and rig.head is not None and arm.head in tool.heads:
+            node, at = rig.head
+            if cp is not None and self.ahead is not None:
+                rig.puts.append(Put("coupler/" + cp.id, f, node, at, "arm"))
+                at = tuple(np.add(at, (self.ahead, 0, 0)).tolist())
+            self.tool_at = (node, at)
+            if tool.rig is not None:
+                rig = rig.add(tool.rig(self.v("tool"), node, at))
+            else:
+                rig.puts.append(Put("tool/" + tool.id, f, node, at, "tool"))
+        legs = self.has.get("legs")
+        if legs is not None:
+            lv = self.v("legs")
+            rooms = p.legs[:legs.pairs]
+            want = legs.room(lv)
+            have = min([b - a for a, b in rooms] or [0.0]) if len(rooms) == legs.pairs else 0.0
+            if want > have + 1e-6:
+                self.clash(f"{legs.label} need {m2(want)} along the machine; beside the wheels {m2(max(have, 0))} is free", "legs", "wheelbase", "size")
+            else:
+                rig = rig.add(legs.rig(lv, "body"))
+        rig.key = tuple((f, repr(self.sp.get(f))) for f in self.f if f not in LOOSE and not f.startswith("to_")) + (self.m.id,)
+        self.rig = rig
+
+    def wheel_rig(self) -> Rig:
+        run, nodes, puts, self.axles = self.has["run"], [], [], []
+        f, t, n = self.facts, self.tyre, len(self.rows)
+        xs = [w[0] for w in self.rows]
+        steered = [x for x, w in zip(xs, self.rows) if w[3]]
+        fixed = [x for x, w in zip(xs, self.rows) if not w[3]]
+        mid = sum(fixed) / len(fixed) if fixed else sum(xs) / max(n, 1)            # the machine turns about a point beside this
+        far = max((abs(x - mid) for x in steered), default=1.0) or 1.0
+
+        def turned(x, y):
+            def value(q, at):
+                a = q.get("steer", 0.0)
+                if abs(a) < 1e-6:
+                    return 0.0
+                b = math.degrees(math.atan2(x - mid, abs(far / math.tan(math.radians(abs(a)))) - y * (1 if a > 0 else -1)))
+                return b if a > 0 else -b
+            return value
+        for k, (x, y, front, steer, driven, twin) in enumerate(self.rows):
+            r, w = (t["tyre_r"], t["tyre_w"]) if front else (t["rear_r"], t["rear_w"])
+            z = round(r * .985, 4)
+            where = "front" if k == 0 else "rear" if k == n - 1 else f"{k + 1}."
+            mark = "f" if k == 0 else "r" if k == n - 1 else str(k + 1)
+            on = "front" if self.bends and x > self.plan.waist else "body"
+            look = {"tyre_r": r, "tyre_w": w, "tyre": f["tyre"], "driven": driven}
+            pair = run.pair and k == n - 1
+            if pair:
+                nodes.append(Node("bogie", "Steered pair", on, (x, 0.0, z), "z", turned(x, 0.0) if steer else (lambda q, at: 0.0)))
+                puts.append(Put("bogie", {"tyre_r": r, "track": y, "high": round(self.plan.under + .28, 3)}, "bogie", (x, 0.0, z), "axle"))
+            else:
+                puts.append(Put("axle", {"track": round(y - w / 2 - (w + .03 if twin else 0) - .16 * w - (max(0.0, .60 * r * math.sin(math.radians(min(90, run.angle.get(self.steer, 35.0)))) - .66 * w) if steer else 0), 3), "r": round(min(r * .24, .14), 3), "driven": driven, "steered": steer}, on, (x, 0.0, z), "axle"))
+            for s in (1, -1):
+                name = f"wheel_{mark}{'l' if s > 0 else 'r'}"
+                at = (x, s * y, z)
+                nodes.append(Node(name, f"{where[:1].upper() + where[1:]} wheel, {SIDES[s]}", "bogie" if pair else on, at, "z", turned(x, s * y) if steer and not pair else (lambda q, at: 0.0)))
+                puts.append(Put("wheel", look, name, at, "wheel", (1, s)))
+                if twin:
+                    puts.append(Put("tyre", look, name, (x, s * (y - w - .03), z), "tyre", (1, s)))
+            self.axles.append(Axle(x, y, r, w, {"L": f"wheel_{mark}l", "R": f"wheel_{mark}r"}, bool(steer), bool(driven), bool(twin)))
+        if self.has["run"].tracks:
+            r, w = t["tyre_r"], t["tyre_w"]
+            self.axles = [Axle(x, self.width / 2 - w / 2, r, w, {}, False, True, False) for x in (0.0, -self.wheelbase)]
+        return Rig([], nodes, puts)
+
+    # ------------------------------------------------------------------ small things
+    def small_things(self) -> None:
+        f, v = self.f["things"], self.sp.get("things")
+        if v is not None and f.takes(v):
+            mine, usual = [entry(e) for e in v], False
+        else:
+            mine, usual = [entry(e) for e in self.m.usual.get("things", ()) if f.option(entry(e)[0])], True
+        self.auto["things"] = [[i, o] if o else i for i, o in mine]
+        taken: dict = {}
+        self.tallest = self.roof
+        for k, (i, own) in enumerate(mine):
+            t = F.module("thing", i)
+            bad = next((why for tag, why in t.needs if ((tag[1:] in self.tags) if tag.startswith("-") else (tag not in self.tags))), "")
+            if bad:
+                if not usual:
+                    self.clash(bad, "things", entry=("things", k))
+                continue
+            spots = [n for n in t.mount if n in self.mounts]
+            if not spots:
+                if not usual:
+                    self.clash(f"{t.label}: this machine has no place for it", "things", "place", entry=("things", k))
+                continue
+            for name in spots:
+                mt = self.mounts[name]
+                node, mt = (mt[0], mt[1]) if isinstance(mt, tuple) else (self.upper, mt)
+                tv = values(t, {q.id: own.get(q.id, first(q)) for q in t.fields}, {**self.facts, "half": mt.half})
+                w = t.wide(tv)
+                want = [1.0, -1.0] if t.both else [t.at]
+                have = taken.setdefault(name, [])
+                got = []
+                for a in want:
+                    y = beside(a * (mt.half - w / 2), w, mt.half, have + got)
+                    if y is None:
+                        break
+                    got.append((y, w))
+                if len(got) == len(want):
+                    break
+            else:
+                if not usual:
+                    self.clash(f"{t.label}: there is no room left for it", "things", entry=("things", k))
+                continue
+            have += got
+            if name.startswith("roof"):
+                self.tallest = max(self.tallest, mt.at[2] + t.high(tv))
+            z = np.asarray(mt.look, float)
+            x = np.array([1.0, 0, 0]) if abs(z[0]) < .9 else np.array([0, 0, -np.sign(z[0])])      # a thing is drawn with its foot at 0, z = out, x = forward (on a wall: down)
+            y_ = np.cross(z, x)
+            R = np.stack([x, y_ / np.linalg.norm(y_), z], 1)
+            side = np.array([0, 1.0, 0]) if abs(z[1]) < .9 else np.array([1.0, 0, 0])
+            for y, _w in got:
+                at = np.asarray(mt.at, float) + side * y
+                self.rig.puts.append(Put("thing/" + t.id, {**self.facts, "half": mt.half, **{q.id: own.get(q.id, first(q)) for q in t.fields}}, node, tuple(at.tolist()), "thing", (1, 1), tuple(R.ravel().tolist())))
+        if self.door is not None and self.tallest > self.door - SPARE + 1e-6 and self.roof <= self.door - SPARE + 1e-6 and not usual:
+            self.clash(f"It does not go through a door of {m2(self.door)}: with what is on the roof it is {m2(self.tallest)} high", "things", "door")
+
+    # ------------------------------------------------------------------ how it stands
+    def stands(self) -> None:
+        way, arm = self.one("stand"), self.has.get("arm")
+        shares = {} if way == "drive" or arm is None else arm.stands.get(way, {q.id: {"half": .45, "up": 1.0, "out": .8}[way] for q in arm.moves})
+        self.pose = {}
+        for q in self.rig.moves:
+            got = self.num("to_" + q.id)
+            if got is None and q.id in shares:
+                got = q.share(shares[q.id]) if not isinstance(shares[q.id], tuple) else shares[q.id][0]
+            v = q.rest if got is None else got
+            if not q.lo - 1e-6 <= v <= q.hi + 1e-6:
+                about = [r for r, g in self.has.items() if q.id in [x.id for x in getattr(g, "moves", ())]] or ["run", "steer"]
+                fields = [f"{r}_{x.id}" for r in about if r in self.has for x in self.has[r].fields]
+                self.clash(f"{q.label}: on this machine from {said(q, round(q.lo, 2))} to {said(q, round(q.hi, 2))}", "to_" + q.id, *fields, *about, "size")
+                v = min(q.hi, max(q.lo, v))
+            self.pose[q.id] = v
+            self.auto["to_" + q.id] = round(v, 3)
+        self.state = self.rig.solve(self.pose)
+        self.touches()
+
+    def corners(self) -> np.ndarray:
+        """The tool's box now: its eight corners in the world."""
+        tool = self.has.get("tool")
+        if tool is None or self.tool_at is None:
+            return np.zeros((0, 3))
+        lo, hi = (np.asarray(a, float) for a in tool.box(self.v("tool")))
+        node, at = self.tool_at
+        return np.array([self.state.at(node, np.add(at, [(lo, hi)[i][0], (lo, hi)[j][1], (lo, hi)[k][2]])) for i in (0, 1) for j in (0, 1) for k in (0, 1)])
+
+    def touches(self) -> None:
+        """The tool in the ground, or in the machine itself."""
+        tool, C = self.has.get("tool"), self.corners()
+        moves = tuple("to_" + q.id for q in self.rig.moves)
+        if self.rig.feels:
+            Q = np.array([self.state.at(n, a) for n, a in self.rig.feels])
+            if self.inside(Q, False):
+                self.clash(f"The {small(self.has['arm'].label)} would hit the machine itself", *moves, "stand")
+                return
+        if not len(C):
+            return
+        if not tool.digs and C[:, 2].min() < -.03:
+            self.clash(f"{tool.label} would be {m2(-C[:, 2].min())} in the ground", *moves, "stand")
+        P = (C[:, None] * np.linspace(0, 1, 5)[None, :, None] + C[None, :, :].mean(1)[:, None] * (1 - np.linspace(0, 1, 5))[None, :, None]).reshape(-1, 3)
+        if self.inside(P):
+            self.clash(f"{tool.label} would hit the machine itself", *moves, "stand", "tool")
+
+    def inside(self, P, upper=True) -> bool:
+        """Is one of these points in one of the machine's ``solids``? ``upper`` = in those that turn with the arm too."""
+        for x0, x1, half, z0, z1, up in self.plan.solids:
+            if up and not upper:
+                continue
+            M = np.linalg.inv(self.state.M[self.upper if up else "body"])
+            q = P @ M[:3, :3].T + M[:3, 3]
+            if ((q[:, 0] > x0 + .02) & (q[:, 0] < x1 - .02) & (np.abs(q[:, 1]) < half - .02) & (q[:, 2] > z0 + .02) & (q[:, 2] < z1 - .02)).any():
+                return True
+        return False
+
+    # ------------------------------------------------------------------ what ``modular.Frame`` asks
+    def value(self, name: str):
+        v = self.sp.get(name)
+        if v is not None:
+            return v
+        f = self.f.get(name)
+        return self.auto.get(name, first(f) if f is not None else None)
+
+    def listed(self, name: str) -> list:
+        return list(self.auto.get(name) or [])
+
+    def pieces(self, zero: bool = False) -> list:
+        """Every shape in its place; ``zero`` = in parts: with every joint at zero."""
+        still = np.eye(3).ravel().tolist()
+
+        def make(shape, v, kind, node, pivot, at, rot, rest_at, turn):
+            role, _, i = shape.rpartition("/")
+            m = F.module(role or "shape", i)
+            if m is None:
+                raise ValueError(f"there is no {role or 'shape'} '{i}'")
+            own = self.own(role) if role in self.has and role != "thing" else {q.id: v.get(q.id, first(q)) for q in m.fields}
+            vals = values(m, own, v)
+            if not zero and np.allclose(rot, still, atol=1e-9):
+                return Piece(m, vals, at, turn, node, kind)
+            return Posed(m, vals, at, turn, node, kind, rot=rot, rest_at=rest_at, pivot=pivot)
+        return self.rig.pieces(self.state, make, zero)
+
+    def axle_list(self) -> list:
+        return self.axles
+
+    def doors(self) -> dict:
+        """The hinges of its moving parts, for a machine in parts."""
+        out, lim = {}, self.limits()
+        for n in self.rig.nodes.values():
+            most = max(lim[n.id], key=abs)
+            out[n.id] = {"pivot": list(n.at), "how": n.how, "far": [c * most for c in n.way] if n.how == "slide" else most, "on": n.on if n.on != "body" else ""}
+        out.update({k: {"pivot": [0.0, 0.0, 0.0], "how": "z", "far": 0.0, "on": on if on != "body" else ""} for k, on in self.rig.carried().items()})
+        return out
+
+    def limits(self) -> dict:
+        """{node: (least, most)} of its joint over every pose tried, this one too."""
+        return {n: (min(lo, self.state.value[n]), max(hi, self.state.value[n])) for n, (lo, hi) in self.rig.limits().items()}
+
+    def shares(self) -> dict:
+        lim = self.limits()
+        return {n: v / max(lim[n], key=abs) for n, v in self.state.value.items() if abs(v) > 1e-9}
+
+    def mechanism(self) -> dict:
+        """What moves, as plain data (metres and degrees, every joint at zero): for joints and ready moves (0891i)."""
+        lim, sizes, r = self.limits(), self.rig.sizes(), self.rig
+        nodes = [{"id": n.id, "name": n.name, "on": n.on, "at": list(n.at), "how": n.how, "way": list(n.way) if n.how == "slide" else [], "from": lim[n.id][0], "to": lim[n.id][1], "now": self.state.value[n.id]} for n in r.nodes.values()]
+        return {"moves": [{"id": q.id, "name": q.label, "from": q.lo, "to": q.hi, "rest": q.rest, "unit": q.unit, "now": self.pose[q.id]} for q in r.moves], "nodes": nodes,
+                "cylinders": [{"id": c.id, "name": c.name, "from": [c.a[0], list(c.a[1])], "to": [c.b[0], list(c.b[1])], "shortest": sizes[c.id][0], "longest": sizes[c.id][1], "tubes": len(r.tubes(c))} for c in r.rams],
+                "lines": [{"id": q.id, "name": q.name, "on": q.on, "keeps": q.keeps} for q in r.lines], "head": [r.head[0], list(r.head[1])] if r.head else None}
+
+    def table(self, move: str, steps: int = 25) -> dict:
+        """{node: [(number, value of its joint), …]}: how each joint follows one number of the pose, the others as they are now."""
+        q = next(q for q in self.rig.moves if q.id == move)
+        xs = np.linspace(q.lo, q.hi, steps).tolist()
+        got = [self.rig.solve({**self.pose, move: x}).value for x in xs]
+        return {n: [(x, g[n]) for x, g in zip(xs, got)] for n in self.rig.nodes if max(g[n] for g in got) - min(g[n] for g in got) > 1e-9}
+
+    def size(self) -> Size:
+        """As it stands now."""
+        p, s = self.plan, self.state
+        half = self.width / 2
+        P = [s.at(self.upper, (self.rear, y, p.deck)) for y in (-half * .6, half * .6)] + [s.at("body", (p.nose, 0, p.deck))]
+        P += [s.at("body", (a.x + d, y * half, a.r * .985 + q * a.r)) for a in self.axles for d in (-a.r, a.r) for y in (-1, 1) for q in (-1, 1)]
+        P += [s.at(n, a) for n, a in self.rig.marks]
+        C = self.corners()
+        P = np.concatenate([np.array(P), C])
+        top = max(self.tallest, P[:, 2].max(), *([self.low] if "arm" in self.has and not self.rig.marks else []))
+        return Size(round(float(P[:, 0].min()), 4), round(float(P[:, 0].max()), 4), round(float(2 * np.abs(P[:, 1]).max()), 4), round(float(top), 4), special=True)
+
+    def coupling(self) -> dict:
+        return {}
+
+    def waist(self) -> float:
+        return round(self.plan.deck, 3)
+
+
+def arm_has(arm, name: str) -> bool:
+    return any(f.id == name for f in arm.fields)
+
+
+def beside(y: float, w: float, half: float, taken: list):
+    """The nearest free place on an edge to ``y`` for something ``w`` wide; None = there is none."""
+    if w > 2 * half + 1e-6:
+        return None
+    tries = [y] + [q + s * ((b + w) / 2 + BESIDE) for q, b in taken for s in (1, -1)]
+    ok = [t for t in tries if abs(t) <= half - w / 2 + 1e-6 and all(abs(t - q) >= (b + w) / 2 + BESIDE - 1e-6 for q, b in taken)]
+    return min(ok, key=lambda t: abs(t - y)) if ok else None
