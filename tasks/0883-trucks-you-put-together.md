@@ -101,7 +101,7 @@ Vehicles that dig, carry, empty and spray: **0898**. Lifts for garages: **0899**
 
 # 0883a – The frame: a truck from modules, and what fits
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, `[full run]` green (25 Dec); queues when 0836d1 is on `main` · **Branch:** `claude/gracious-mccarthy-qlbccp`
 **Starts from:** `main`, then merge `claude/brave-fermi-bcgoau` (0836c1) and `claude/dreamy-pasteur-ejw2ug` (0836d1, it changed `kit.py`, `spec.py`, `parts.py`, `far.py`)
 **Area:** `core/vehicles/spec.py`, `kit.py`, `bake.py`, `far.py`, `trucks.py`, new `truck_frame.py`, `truck_space.py`, `blender/vehicles.py`, tests, `tasks/0883/TRUCK-API.md`
 **Not:** `cab_kit.py`, `cabs/` (b, runs beside this) · nice shapes: plain ones that are the right size will do
@@ -136,6 +136,55 @@ Vehicles that dig, carry, empty and spray: **0898**. Lifts for garages: **0899**
 **Measure** (web machine): the first truck, the second one that shares its cab, 50 and 200 all different: time, project file, memory, a frame. Aim: a new combination of known modules within 0.5 s, 50 different ones within 60 s; say what was reached.
 **Independent tester (yes, saved projects are touched):** 10,000 random texts of choices: none crashes, none has two things in one place, each refusal is a sentence; older texts read as before.
 **Queue** when 0836d1 is on `main` (the owner took all twenty trailers on 25 Dec, so none has to come out). Trailers get the same frame in 0884a: keep what is true for every vehicle (fields, space, shared parts, levels) apart from what is true for trucks only.
+
+## Report 0883a (25 Dec 2026)
+
+**What there is now.** A truck is put together from modules: 6 cabs, 11 axle sets, things on the frame, bodies, cranes, wheels, each found by its file. A change keeps the newest choice; what
+no longer fits moves, shrinks or goes, and each of those is said in a sentence. What does not fit is refused with a sentence and is not offered. In Blender every module is one shared shape;
+a truck is a few points that carry them. `vehicles.add / change / of_hit / set_level / rig` work as before, also `parts=True`. Nothing is on offer yet (`offered=False`): the shapes are plain on
+purpose, b – l draw the real ones. What they need is in `tasks/0883/TRUCK-API.md` (its five examples are run by a test).
+
+**Four levels.** `close` is there for every module but the six first cabs (they have none, `close=False`), with its limits; nothing asks for it yet (0885).
+
+**Measured** (web machine, 4 cores, no graphics card; Blender as a Python module):
+
+| | |
+| --- | --- |
+| First truck, nothing on the disk yet | 6.2 s; its shapes are kept on the disk, then 1.9 s at the first start and 0.1 s after |
+| Second truck with the same cab | 0.25 s |
+| A new combination of known modules | 0.05 s (median of 29, at most 0.07) – aim 0.5 |
+| 50 all different, from nothing | 44 s – aim 60; 16 MB project, +0.46 GB memory, 6.5 ms per frame |
+| 200 all different, from nothing | 83 s; 29 MB, +0.96 GB, 56 ms per frame (809 shared shapes; the frame time is the real lights' drivers) |
+| One more truck among 100 | 0.02 s, a change 0.1 s. Before it 17 s among 200: every lamp's light in the scene was made again (`lamps.refresh`, now only the new truck's) |
+| Triangles, whole truck | 41,000 – 51,000 Normal, 3,800 – 5,400 Traffic, at most 300 Far |
+
+**Rules read at their source.** Directive 96/53/EC, Annex I (18, 26 or 25, 32 t; 5 t per metre; a trailer's front swings 2.04 m); five axles: RDW, "Overzicht maten en gewichten in Nederland",
+version 2025-01 (50 t for one truck, limited by its axle loads; the 10 x 4's own 43 t is lower). In the Netherlands a truck on two to four axles may weigh more than the directive's numbers, too; the
+directive's are used, they hold everywhere in the EU. Wheelbases, own weights and frame lengths: Volvo's model sheets; cranes: Palfinger's product pages.
+
+**The independent tester** (a subagent that had not seen the code: 13,000 random texts, 2,550 random trucks measured on their drawn shapes, 78,000 "does this fit?" questions, 9,000 changes, 3,000 older
+texts against `main`, 58 trucks in Blender) found what my own tests had not, and it is mended, each with a test:
+
+- a change crashed on a text with a value of the wrong kind; two such texts crashed the reading (that one was older);
+- about a dozen pairs of things stood in each other: the roof deflector in the box, a rack before the deflectors, the site cab's rear beam in the body, the tail lift's arms, a second steered axle under the old cab …;
+- 1,006 of the answers "does not fit" were wrong: the usual tank fills its side and then left no room. A list to add to is now `V.listed`, not `V.value` (in the note);
+- a height or crane size that went along with a body was not said; some sentences read badly ("-0.87 m behind the last axle");
+- a company's logo: with the driver's door open both lay on the right. Now that side has none while the door is open (the van and the drafts too);
+- 6 x 4 with wide single tyres and steel springs was given 26 t; the directive says 25;
+- a truck text without a design (none was ever saved by the app) read as a new truck; it is the old draft again.
+
+After it, on new random numbers: 3,000 broken texts and 18,000 changes without a crash, 86,780 questions without one wrong answer, 2,207 trucks with three small overlaps left (3 cm), mended too.
+
+**Found by the new tests and fixed on the way:** the tipper's canopy stood in the cab, the crane's support legs in the tank, the raised air intake in the body; low beams of three first cabs 5 – 15 mm too far
+from the side behind a 2.55 m body; one far shape with 304 triangles; a truck made after a module got a better shape was given the old one.
+
+**Open.** A vehicle added in a second scene shows in the first as well: both use one collection "FR Vehicles" (older than this task; for the lead). In Close-up of the plain first cabs an axle's
+air springs reach a little into the cab's floor, a bull bar and marker boards stand 4 – 9 cm before it: b – f draw those. "Yes" to a permit does not go with a roof deflector (the beacons need its place): 0883f. The six first cabs are a little over a cab's own limits (up to 27,400 Normal, 3,430 Traffic); the whole truck keeps its limits, and b – d replace them. `truck_kit.py` is untouched.
+The kinds of truck cannot tell a choice picked by hand from the same one that was there by itself: another cab then brings its own.
+
+**Tests.** 97 for the frame, 9 for the parts in Blender, 7 for the note, and the vehicle, trailer, lamp and format tests that were there. **Runs:** one `[full run]`, green at the first try (51809257946: 180 jobs, 31 min).
+It holds 0836d1's finished branch. Its What's new is `changes/0883a.md`. **Model:** Opus · High, right for this one.
+
 
 # 0883b – The look, proven on two cabs
 
@@ -220,6 +269,28 @@ Type 6: flat screens, often in two halves with a middle bar, and its body is muc
 
 Every axle set and frame size of a, drawn as real ones are built: channel frame with cross members, bolts and holes, that follows wheelbase and overhang; leaf springs or air bellows with arms and dampers; axle housings, hubs, propeller shaft; brake cylinders, pipes and cables along the frame. Lifting axle up and down, steered axles turn. Tanks from 200 to 1,000 l in aluminium, steel and plastic; AdBlue, battery and air tanks; battery packs and hydrogen or gas bottles for type 5; exhaust low or upright; spare wheel carriers; side guards that follow the free length; mudguards in three makes. Tyres for road, site and winter; six rims (steel, polished, painted, covers), hub caps, nut pointers. The fifth wheel with its jaw, plate and slide; drawbar couplings, high and low. The brackets on the frame that carry the cab's springs, dampers and tilt cylinder (their upper half is b's).
 Every moving part is one 0847's rig can use (`tasks/0847/RIG-API.md`). Pictures: one frame at three lengths, every axle set from the side, one from below.
+
+## Report 0883e (25 Dec 2026) – done; the owner's OK 25 Dec ("looks good so far")
+
+**There now:** frame, every axle set of a, wheels, tanks and all that hangs on the frame, drawn piece by piece at Close-up and Normal, simpler for Traffic. Pictures: `tasks/0883_page/e/index.html` (tick, remark, Copy bar; links to the
+real ones; the measured steps in depth). Sizes and sources: `tasks/0883/REF-chassis.md`. Where what is: `tasks/layout/0883e.md`.
+
+- **Frame:** C rails 270 x 80 x 8 mm that follow wheelbase and overhang, holes, bolts, cross members, pipes and cables, engine and gearbox (or the electric motor), steering gear, the cab's bearings.
+- **Axles:** steered, driven, tag and pusher axle; bellows or leaves with arms, stays, dampers, stabiliser, brake cylinders; lifting axle down or 80 mm up. Three makes of mudguards.
+- **Wheels:** road, site, winter tyre; six rims; nut caps, nut pointers. **Tanks** 150 – 1,000 l: aluminium, round, steel box, plastic. Battery box, AdBlue, tool box, exhaust low or upright, air tanks, spare wheel carriers,
+  battery packs, gas and hydrogen bottles, side guards, skirts, chocks, lamps, underrun bar, couplings high and low. Fifth wheel fixed or on a slide.
+- **For the vehicle rig:** an axle's moving parts are nodes of their own; `core/vehicles/truck_rig.py` writes the rig's text for them, tested in the scene.
+
+**Changed in 0883a's files (small, only added to; for a's worker and the lead):** `truck_frame.py` (new facts, `Thing.around` and `shuts`: the side guard fills only what is free, rim "painted", tyre "winter", the fields `hubs`, `guards`, `lift_axle`, the limits below), `truck_space.py` (lift, shaft, facts per
+piece), `modular.py` + `assembly.py` (`Piece.prefix`), `kit.py` + `bake.py` (`Axle.up`), `looks.py` ("mark_blue"), `blender/vehicles.py` `rig()`, `tests/test_truck_frame.py`, `tasks/0883/TRUCK-API.md`. `chassis/base.py` is gone.
+
+**Limits raised – more than a planned:** wheel 15,000 Close-up / 3,100 Normal, axle 25,000 / 3,300, frame 30,000 / 2,700, a thing 1,800 Normal. The whole truck's 60,000 at Normal holds up to three axles; with four or five the test allows
+4,000 more an axle (8x4 with crane: about 64,000). Accepted with his OK.
+
+**Checked** (on the 4-core web machine): `test_truck_chassis.py` (30, new: no rod ends in the air, nothing floats, lengths, litres, lifted axle, side guard, the page), `test_truck_frame.py` (81), `test_truck_pieces.py`, `test_truck_note.py`, `test_vehicles_core.py`, `test_vehicles.py`, `test_vehicle_rig.py`, `test_vehicle_sheet.py`, `test_compat_fields.py`: green, again after 0883a's finished branch and `main` were merged in (with the tests 0883a's independent tester added).
+
+**Open:** engines, hub reduction, kinds of springs and off-road trucks are 0896's. The fifth wheel's plate does not rock yet; springs and bellows do not change length with the load, only the rig moves the axle; sizes of brakes, dampers and couplings are by eye from photographs; the tail lift is 0883g's.
+**Model:** Opus · High; right for the shapes and the tie to the vehicle rig. No subagents. **Runs on GitHub:** 51806769794 and 51810732480 (work in progress; full because shared files changed): two of this task's own tests red in the first, both mended; in each one job hung while GitHub fetched the repository. The one `[full run]`, 51824398658: green (28.8 min). Queued when 0883a is on `main`.
 
 # 0883f – Things on the truck
 
