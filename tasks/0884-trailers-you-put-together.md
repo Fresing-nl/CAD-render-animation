@@ -169,7 +169,7 @@ Each kind: the lengths, heights and widths it is sold in, two or three looks (ne
 
 **Design:** one file finds the places on a hull (`boat_fit.py`: under side, keel, pairs of arms, pads square to the skin) and works for any hull given as points and triangles, so 0837c's boats and an imported hull go the same way. The boat stands on keel blocks; pads carry the sides. The yard trailer is a U that sinks on its wheel arms, its cross beams swing out so that it drives under the boat. The car transporters are 0894c's deck kit, handed the trailer as if it were a truck.
 
-**Our own estimates, no maker's sheet found:** the yacht semi-trailer (length, 25 t, arm places), the bed for trucks and buses, how far the yard trailer sinks. Boats, bus and excavator are plain stand-ins until 0837c, 0888 and 0884k bring theirs. The transporter's decks go down by one choice ("loading"), as on 0894c's truck; they have no hinge of their own that 0884j could move.
+**Our own estimates, no maker's sheet found:** the yacht semi-trailer (length, 25 t, arm places), the bed for trucks and buses, how far the yard trailer sinks. Boats, bus and excavator are plain stand-ins until 0837c, 0888 and 0884k bring theirs. The transporter's decks go down by one choice ("loading"), as on 0894c's truck; they have no hinge of their own that 0884j could move. In the closed one the decks stay level (no room under the roof): cars drive in over the gate.
 
 **Pictures:** `tasks/0884/img/0884h-on-a-truck.jpg`, `-alone`, `-grey`, `-open`, `-options`, `-lengths-and-under`.
 

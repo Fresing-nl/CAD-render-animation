@@ -251,3 +251,15 @@ def test_the_car_trailer_hangs_behind_the_car_transporter_truck():
     row = spec.train(both)
     front = V.design_of(row[0][0]).size(row[0][0]).front
     assert 16.0 < front - min(x + V.design_of(q).size(q).rear for q, x in row) <= 18.75
+
+
+def test_no_car_stands_through_the_roof_or_the_sides_of_the_closed_one():
+    for more in ({}, {"car_doors": "rear"}, {"body_decks": "one"}, {"body_load": "mixed"}):
+        sp = trailer("semi_cars_closed", **more)
+        for p in layout(sp).pieces():
+            if p.kind != "body":
+                continue
+            m = modular.placed(p.module.make(p.v.at("near", False)), p)
+            shell = tree([q for q in m.parts if q.name in ("SIDE WALL", "ROOF", "FRONT WALL")])
+            cars = [q for q in m.parts if q.name.startswith(("CAR", "BODY", "TYRE"))]
+            assert cars and not tree(cars).overlap(shell), more

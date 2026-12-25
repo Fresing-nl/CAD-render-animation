@@ -22,7 +22,7 @@ SHEETS = {
     "open": (4, {
         "yard: up, under the boat": "trailer_boat_yard@leftrear", "yard: sunk, arms away": "trailer_boat_yard:set_down=low+arms=away@leftrear", "yard: beams out, way in free": "trailer_boat_yard:load=none+keel_beams=out+arms=away@leftrear",
         "arms swung away": "semi_boat_motor:arms=away@rear", "cars: decks down, ramps out": "semi_cars_open:body_loading=yes@rear", "closed: gate down": "semi_cars_closed:car_doors=rear@rear", "closed: side door open too": "semi_cars_closed:car_doors=open@leftrear",
-        "closed: loading": "semi_cars_closed:car_doors=rear+body_loading=yes@rear", "truck's trailer: loading": "trailer_cars_open:body_loading=yes@rear", "machine: ramps down": "trailer_machine_two:ramps=down@rear", "4 axles: ramps down, empty": "trailer_machine_four:load=none+ramps=down@rear",
+        "closed, empty: two decks inside": "semi_cars_closed:car_doors=rear+body_carries=none@rear", "truck's trailer: loading": "trailer_cars_open:body_loading=yes@rear", "machine: ramps down": "trailer_machine_two:ramps=down@rear", "4 axles: ramps down, empty": "trailer_machine_four:load=none+ramps=down@rear",
         "trucks: ramps down": "semi_trucks_open:load=none+ramps=down@rear"}),
     "options": (4, {
         "motor boat, open": "semi_boat_motor:load_look=open@front", "motor boat, high bridge, dark": "semi_boat_motor:load_look=fly+load_colour=dark@front", "in its cover": "semi_boat_motor:load_cover=on@front", "arms with screws, galvanised": "semi_boat_motor:body_look=screw+frame_skin=galv@front",

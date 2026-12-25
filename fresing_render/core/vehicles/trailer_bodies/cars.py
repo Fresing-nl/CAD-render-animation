@@ -24,7 +24,7 @@ class Deck:
         self.v, self.shift = v, round(v.neck + v.ahead, 4) if v.neck else 0.0
         self.length, self.frame_z = round(v.rear + v.ahead - self.shift, 4), v.floor
         self._got, self._module = {"length": self.length}, v._module
-        self.pose, self.decks, self.over = ("loading" if v.loading == "yes" else "road"), v.decks if hasattr_(v, "decks") else "two", "yes"
+        self.pose, self.decks, self.over = ("loading" if hasattr_(v, "loading") and v.loading == "yes" else "road"), v.decks if hasattr_(v, "decks") else "two", "yes"
         self.top = "cover" if v._module.id == "car_box" else "open"
         self.carries, self.places, self.cars, self.load, self.look = v.carries, v.places, v.cars, v.load, v.look
         self.lift, self.steel = "arm" if self.top == "cover" else v.lift, "painted" if self.top == "cover" else v.steel
@@ -172,10 +172,7 @@ def _high(v):
 
 def _refuses(v):
     t = Deck(v)
-    out = ()
-    if t.top == "cover" and v.loading == "yes" and v.car_doors == "shut":
-        out = (("Cars drive in over the rear gate: it is shut", "body_loading", "car_doors"),)
-    return (*out, *((w, "body_places", "body_load", "body_cars", "body_decks", "length", "body") for w in (() if not v.cars and v.places == "auto" else load_of(t).words)))
+    return tuple((w, "body_places", "body_load", "body_cars", "body_decks", "length", "body") for w in (() if not v.cars and v.places == "auto" else load_of(t).words))
 
 
 def tonnes_on(v) -> float:
@@ -197,7 +194,7 @@ _WHY = (("cars", "Decks for cars are for a frame that is made for them"),)
 MODULES = (
     Body("car_decks", "Decks for cars", make, weight=1, version=1, asks=_ASK, fields=(*_CARS, _KEPT["decks"], _KEPT["lift"], _KEPT["steel"], _LOADING), high=_high, closed=False, dense=.9, mass=lambda v: .42 * (v.rear + v.ahead), needs=_WHY,
          special=lambda v: v.loading == "yes", refuses=_refuses, carries=tonnes_on),
-    Body("car_box", "Closed, for cars", make, weight=.6, version=1, asks=_ASK, fields=(*_CARS, _KEPT["decks"], _LOADING), states=(Field("car_doors", "Gate and door", (Option("shut", "Shut", 1), Option("rear", "Gate down", 0), Option("open", "Gate down, side door open", 0))),),
+    Body("car_box", "Closed, for cars", make, weight=.6, version=1, asks=_ASK, fields=(*_CARS, _KEPT["decks"]), states=(Field("car_doors", "Gate and door", (Option("shut", "Shut", 1), Option("rear", "Gate down", 0), Option("open", "Gate down, side door open", 0))),),
          away={("car_doors", "rear"): {"gate": 1.0}, ("car_doors", "open"): {"gate": 1.0, "side_door": 1.0}}, moving={"gate": "Rear gate", "side_door": "Side door"}, high=_high, closed=False, dense=.9, mass=lambda v: .62 * (v.rear + v.ahead),
-         needs=_WHY, special=lambda v: v.loading == "yes" or v.car_doors != "shut", back=lambda v: 0.0 if v.car_doors == "shut" else 3.1, refuses=_refuses, carries=tonnes_on),
+         needs=_WHY, special=lambda v: v.car_doors != "shut", back=lambda v: 0.0 if v.car_doors == "shut" else 3.1, refuses=_refuses, carries=tonnes_on),
 )
