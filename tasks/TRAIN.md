@@ -45,14 +45,8 @@ task 0880a · claude/festive-wright-2sq5mi · 30ba553948a10d1c70bec674d537b25597
 task 0856e · claude/gracious-cerf-kczixn · 3bf598418ed1af6b14431843315b75192ed5d1f9 · run 51825697524 · queued 25 Dec 19:27
 task 0856g · claude/zealous-archimedes-jpfliz · 33efa90baccf672c39068dda46cd0af08aeeec47 · run 51826572565 · queued 25 Dec 19:32
 
-## On the train
-
-train 0.2.673 · train/0.2.673 · 66753f7bf0b9858745066a44129b3696b6788040 · tasks 0639c · started 25 Dec 19:42 · re-runs 1
-task 0639c · claude/eager-lovelace-rw1ny3 · bccb7413281ea589ed7665113f1abcdb18381fe1 · run 51677580569 · queued 25 Dec 00:01
-
 ## Left the train
 
-- 24 Dec 20:52 train 0.2.665 landed on main: tasks 0825a, 0880c, 0860g, 0841, 0857f (e24cead)
 - 24 Dec 20:56 task 0861b sent back: a conflict with main in fresing_render/blender/copy.py, tests/test_find_in.py, tests/test_part_rows.py – merge main into your branch, push, queue again
 - 24 Dec 20:56 task 0862b sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
 - 24 Dec 21:29 train 0.2.666 landed on main: tasks 0880b, 0871, 0626a, 0863e (2260e2e)
@@ -82,3 +76,4 @@ task 0639c · claude/eager-lovelace-rw1ny3 · bccb7413281ea589ed7665113f1abcdb18
 - 25 Dec 18:20 train 0.2.673 (tasks 0639c, 0859c, 0859g, 0873a) red in run 51817468240 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field): looks like main or the test, not the tasks (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field failed with task(s) 0852g, 0856b, 0857e, 0859b, 0859d, 0859e on board too) – tasks 0639c, 0859c, 0859g, 0873a wait again in front
 - 25 Dec 18:51 train 0.2.673 (tasks 0639c, 0859c, 0859g, 0873a, 0862b, 0859h) red in run 51821683965 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 3
 - 25 Dec 19:40 train 0.2.673 (tasks 0639c, 0859c, 0859g) red in run 51826230128 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 1
+- 25 Dec 20:19 train 0.2.673 landed on main: tasks 0639c (1023cdc)
