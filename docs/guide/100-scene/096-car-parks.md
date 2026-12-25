@@ -1,5 +1,5 @@
 <a id="car-parks"></a>
-### Surroundings maker, Outdoor: car parks
+#### Car parks, lorry yards and multi-storeys
 
 Step **9 Car parks** of the **Outdoor** tab makes car parks, lorry yards and multi-storey car parks, with vehicles standing in
 them. It works on a terrain and without one.
