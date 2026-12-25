@@ -478,7 +478,7 @@ STEP files are not changed by this part.
 - **Sent back by the train on 25 Dec** (`main` had split `test_tour_clash.py` into eight files): `main` merged, both sides kept, the lists
   written again. In the step dump six camera values are neither side's ("Boom up" and "A film with six clicks", x / y / z): `main`
   recorded those two films with the old crane; with the new one their camera stands where this branch has it in the other films. So
-  this merge is queued with `--as-merged`.
+  this merge is queued with `--as-merged`. 1,004 local tests passed, then the third `[full run]` (51854342064, commit c5b7913e): green.
 
 **Limits in tests that I changed, and why:**
 - `test_tour_clash.py`: the crane set may take 190 instead of 150 s. Counted, not timed, its check looks up 1.27 x as many points.
