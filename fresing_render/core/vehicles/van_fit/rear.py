@@ -31,7 +31,7 @@ def step(v):
                 b.pair([_box(b, "STEP TREAD", "alu" if v.style == "plates" else "galv", (.012, w - .04, .005), (-.165 + k * .036 * (5 / max(1, v.pick(5, 2, 0))), c, .4445))])
             b.pair([_box(b, "STEP EDGE", "mark_yellow", (.006, w - .02, .020), (-.1795, c, .428))])
             for y in (w0 + .06, w1 - .06):
-                b.pair([_box(b, "STEP ARM", "chassis", (.36, .045, .055), (.12, y, .385), .004)])
+                b.pair([_box(b, "STEP ARM", "chassis", (.36, .045, .028), (.12, y, .415), .004)])
     b.boxes = [((.18, 1.4, .05), (-.09, 0, .42))]
     return b.done()
 

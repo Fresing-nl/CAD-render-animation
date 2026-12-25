@@ -135,6 +135,19 @@ def test_a_lining_takes_its_room():
     assert len(two) == 1 and "ining" in two[0]
 
 
+def test_what_the_page_shows_can_be_added_to():
+    """The page writes a shelf's length out; adding a bench to that list still finds room, a length chosen by hand stays."""
+    for own in (None, 1.8):
+        sp = van("medium", form="crew", length="l2", roof="high", left=["shelves"] if own is None else [["shelves", {"length": 1.8}]])
+        lay = F.FRAME.layout(sp)
+        if own is None:
+            assert lay.value("left")[0] != "shelves"
+            sp = V.change(sp, left=[*lay.value("left"), "bench"])
+            assert len(F.FRAME.layout(sp).puts) == 2 and V.problems(sp) == []
+        else:
+            assert lay.value("left")[0][1]["length"] == 1.8
+
+
 def test_what_needs_another_thing_says_so():
     for kw, words in (({"on_roof": ["walkway"]}, "roof rack"), ({"at_front": ["guard"]}, "four-wheel drive"), ({"rear_doors": "doors", "at_rear": ["grilles"]}, "windows in the rear doors"), ({"side_door": "none", "outside": ["door_lamp"]}, "sliding door"),
                       ({"at_front": ["bar", "bar_low"]}, "tube before the grille")):

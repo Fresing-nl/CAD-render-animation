@@ -237,7 +237,7 @@ def where(role, i):
     if role == "shape":
         return van("large", form="chassis", drive="twin") if i == "rails" else van("large", power="battery" if i == "battery" else "engine")
     base = van("large", form="chassis") if any(g == "-van" for g, _w in m.needs) else van("large", form="glazed", length="l4", wall="none") if m.where == "floor" else van("large")
-    list_ = {"wall": "left", "floor": "floor", "roof": "on_roof", "rear": "at_rear", "front": "at_front", "outside": "outside"}[m.where]
+    list_ = {"wall": "left", "floor": "floor", "roof": "on_roof", "rear": "at_rear", "front": "at_front", "outside": "outside", "inside": "inside"}[m.where]
     return V.change(base, **{list_: ["rack", i] if m.on == "rack" else [i]})
 
 

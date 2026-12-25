@@ -25,8 +25,8 @@ TAIL = {"medium_high": -4.893, "long_high": -5.743}
 RIDE = .05
 # a shot: camera, what it looks at, lens, height by width. x is counted from the front axle; "r" = from the van's end
 SHOTS = {
-    "front": ((4.9, -3.0, 1.35), (.55, -.05, .80), 50, .66), "nose": ((3.6, -1.5, 1.05), (.92, -.02, .66), 50, .66), "roof_front": ((4.6, -3.2, 3.15), (-1.5, 0, 2.45), 50, .60),
-    "roof": ((2.6, -4.6, 4.0), (-2.6, -.05, 2.40), 45, .60), "roof_rear": (("r", -3.6, 2.6, 3.3), ("r", 1.1, 0, 2.45), 45, .62), "rear": (("r", -4.6, 2.4, 1.55), ("r", .3, 0, 1.25), 45, .72),
+    "front": ((4.9, -3.0, 1.35), (.55, -.05, .80), 50, .66), "nose": ((3.6, -1.5, 1.05), (.92, -.02, .66), 50, .66), "roof_front": ((3.9, -2.7, 3.55), (-1.35, .04, 2.50), 82, .60),
+    "roof": ((2.6, -4.6, 4.0), (-2.6, -.05, 2.40), 45, .60), "roof_rear": (("r", -3.6, 2.6, 3.6), ("r", .75, 0, 2.52), 66, .62), "rear": (("r", -4.6, 2.4, 1.55), ("r", .3, 0, 1.25), 45, .72),
     "tail": (("r", -2.6, 1.5, 1.0), ("r", .1, 0, .60), 45, .66), "door": ((-1.3, -5.6, 1.75), (-2.25, -.2, 1.35), 40, .72), "inside": (("r", -2.4, .50, 1.68), ("r", 2.4, -.02, 1.28), 26, .80), "inside_l": (("r", -2.1, -.85, 1.70), ("r", 1.75, .45, 1.22), 30, .74),
     "inside_r": (("r", -2.1, .85, 1.70), ("r", 1.75, -.45, 1.22), 30, .74), "corner": ((6.7, -4.7, 1.75), (-1.35, .10, 1.28), 45, .66), "back": (("r", -5.7, -4.1, 1.95), ("r", 2.1, 0, 1.25), 42, .66), "right": ((-2.0, -13, 1.6), (-2.0, 0, 1.35), 70, .55),
     "right_near": ((1.2, -7.2, 1.9), (-2.35, -.6, 1.42), 45, .62), "rear_r": (("r", -4.3, -2.6, 1.75), ("r", .4, -.1, 1.45), 45, .74), "side": ((-.2, -5.2, 1.3), (-2.0, -.9, .8), 45, .60), "low_side": ((1.8, -4.2, 1.0), (-1.75, -.9, .55), 50, .60)}
@@ -89,7 +89,8 @@ def hinged(parts, lamps, tail, doors, z=RIDE):
     from fresing_render.core.vehicles.kit import rbox
     t = tail
     lean = lambda Z: .055 * np.clip((Z - z - 1.1) / 1.2, 0, 1)                                    # noqa: E731
-    if "rear" in doors:
+    if "rear" in doors:                                            # first what of the shell's back reaches into the room, through its lining
+        parts = without(parts, lambda P: (P[:, 0] > t + .10) & (P[:, 0] < -1.62) & (P[:, 2] > .62 + z) & (P[:, 2] < 2.38 + z) & (np.abs(P[:, 1]) < .885 - .105 * (P[:, 2] - .557 - z) / 1.83))
         parts = without(parts, lambda P: (P[:, 0] < t + .22) & (np.abs(P[:, 1]) < .80) & (P[:, 2] > .59 + z) & (P[:, 2] < 2.34 + z))
         for s in (1, -1):
             pin, a = np.array([t + .055, s * .845, 0]), np.radians(-s * 158 if "wide" in doors else -s * 100)
@@ -112,6 +113,9 @@ def hinged(parts, lamps, tail, doors, z=RIDE):
                       (.080, .72, .045, .93), (.080, .72, .785, .93), (.080, .80, .045, 1.75), (.090, .80, .770, 1.75))]
             parts += [p.moved(t=-pin).moved(R, pin) for p in board]
             lamps = [replace(q, at=tuple((np.array(q.at) - pin) @ R.T + pin), aim=tuple(R @ np.array(q.aim))) if q.name.startswith("flash_rear") and q.at[1] * s > 0 else q for q in lamps]
+        O = [(-.79, 2.26 + z), (-.79, 2.30 + z), (-.64, 2.392 + z), (.64, 2.392 + z), (.79, 2.30 + z), (.79, 2.26 + z), (.80, 2.26 + z), (.80, 2.306 + z), (.645, 2.400 + z), (-.645, 2.400 + z), (-.80, 2.306 + z), (-.80, 2.26 + z)]
+        from fresing_render.core.vehicles.kit import FRONT, plate
+        parts.append(plate("DOOR FRAME", "van_trim", O, FRONT, t + .13, -1.61))                       # the ceiling's cover
         rim = [(.60, .010, -.80), (.60, .010, .80), (2.32, .10, .76), (2.36, .11, .70), (2.36, .11, -.70), (2.32, .10, -.76)]
         from fresing_render.core.vehicles.kit import bar
         P = [(t + .035 + float(lean(np.array(q + z))), y, q + z) for q, _x, y in rim]
@@ -165,7 +169,7 @@ def adapter():
     def seam(v):
         q = old.seam(v)
         t = v.rear + .093
-        return replace(q, front=1.0, width=2.04, floor=.607, half=.905, half_top=.80, tail=t + .10, ceiling=.10, boxes=(.67, .50), arch=.46, top=(-1.42, v.rear + .26, .72), dip=.055, panel=.093, side=(-1.47, -3.04),
+        return replace(q, front=1.0, width=2.04, floor=.607, half=.905, half_top=.80, tail=t + .10, ceiling=.10, boxes=(.67, .50), arch=.46, top=(-1.42, v.rear + .26, .72), dip=.027, panel=.093, side=(-1.47, -3.04),
                        glass=(.085, .752, 1.422 - .0, 2.056), mounts={"bumper": F.Mount((1.0, 0.0, .55), (1.0, 0.0, 0.0), .9, .25), "grille": F.Mount((.945, 0.0, .945), (1.0, 0.0, 0.0), .9, .25)})
     F.drop("van", "large")
     F.add(replace(old, make=make, seam=seam, roofs={**old.roofs, "high": replace(old.roofs["high"], high=2.535)}, opens=("slide", "rear", "work"), floors={}))
@@ -262,7 +266,7 @@ def one(job, samples):
     at, to = ([lay.end + q[1], *q[2:]] if q[0] == "r" else q for q in (at, to))
     if job.get("open") and not dusk or job.get("fill"):
         s = bpy.data.objects.new("fill", bpy.data.lights.new("fill", "AREA"))
-        s.data.energy, s.data.size = job.get("fill", 55), 1.6
+        s.data.energy, s.data.size = job.get("fill", 110), 1.6
         s.location = (lay.end - 1.4, 0, 2.3)
         s.rotation_euler = (0, -1.25, 0)
         scene.collection.objects.link(s)

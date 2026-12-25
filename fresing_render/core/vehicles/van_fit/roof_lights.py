@@ -85,7 +85,7 @@ def markers(v):
     ys = (.60, -.60) if white else (.58, .16, 0, -.16, -.58)
     for k, y in enumerate(ys):
         name = f"outline.{'L' if y > 0 else 'R'}" if white else f"roof_marker_{k + 1}"
-        at = (-.022, y, -crown(y) + .012)
+        at = (-.022, y, -crown(y) + .018)
         b.box("MARKER LAMP", "black", (.050, .100, .010), (at[0], y, at[2] - .010), .003, 2)
         b.add(tagged(rbox("MARKER LAMP", "lens_white" if white else "reflex_amber", (.038, .086, .024), (at[0], y, at[2] + .006), .010 if b.close else 0, 3 if b.close else 0), name, "face"))
         b.lamps.append(Lamp(name, "outline_front" if white else "side_marker", at, (1.0, 0.0, 0.0), .086, .024))

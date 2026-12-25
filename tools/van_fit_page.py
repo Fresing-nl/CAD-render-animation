@@ -23,6 +23,9 @@ def T(name, said, field, thing, shot, dusk=False, **kw):
     return {"name": name, "said": said, "set": thing if not field else {field: thing if isinstance(thing, list) else [thing]}, "shot": shot, "both": dusk, **kw}
 
 
+BLUE = "RAL 5010"                                                   # a lamp that is not lit is hard to see on white
+
+
 def th(i, **own):
     return [i, own] if own else i
 
@@ -53,8 +56,12 @@ ROOF = [
 LINED = {"inside": ["lining"]}
 
 
-def I(name, said, field, thing, shot="inside_l", **kw):                                       # noqa: E743
-    return T(name, said, "", {**LINED, field: thing if isinstance(thing, list) else [thing]}, shot, open=OPEN, **kw)
+WALL = (("r", -2.0, -.85, 1.80), ("r", 1.05, .52, 1.18), 27, .74)
+
+
+def I(name, said, field, thing, shot="inside", **kw):                                         # noqa: E743
+    """At the left wall by the rear doors."""
+    return T(name, said, "", {**LINED, field: thing if isinstance(thing, list) else [thing]}, shot, open=OPEN, near=True, **{"cam": WALL, **kw})
 
 
 INSIDE = [
@@ -63,7 +70,7 @@ INSIDE = [
     I("shelves", "Shelves: drawers, bins, cases", "left", [th("shelves", height=1.25)]), I("shelves_half", "… half full", "left", [th("shelves", height=1.25, fill="half")]), I("shelves_empty", "… empty", "left", [th("shelves", height=1.25, fill="empty")]),
     I("shelves_bins", "Shelves with bins only", "left", [th("shelves", height=1.25, kind="bins")]), I("shelves_open", "Open shelves", "left", [th("shelves", height=1.25, kind="open")]),
     I("parcels", "Shelves for parcels, full", "left", "parcel_shelves"), I("parcels_half", "… half full", "left", [th("parcel_shelves", fill="half")]), I("parcels_empty", "… empty", "left", [th("parcel_shelves", fill="empty")]),
-    I("bench", "Work bench with vice and drawers", "left", "bench", cam=(("r", -1.7, -.80, 1.75), ("r", 1.15, .62, .98), 30, .74)), I("bottles", "Gas bottles in their holder", "left", "bottles", cam=(("r", -1.7, -.80, 1.75), ("r", .6, .75, 1.25), 30, .74)),
+    I("bench", "Work bench with vice and drawers", "left", "bench", cam=(("r", -1.7, -.80, 1.75), ("r", 1.0, .55, 1.02), 28, .74)), I("bottles", "Gas bottles in their holder", "left", "bottles", cam=(("r", -1.7, -.80, 1.75), ("r", .6, .75, 1.25), 30, .74)),
     I("board", "Board with hand tools", "left", "tool_board", cam=(("r", -1.5, -.75, 1.85), ("r", .8, .80, 1.62), 34, .74)), I("reels", "Cable reels on bars", "left", "reels", cam=(("r", -1.7, -.80, 1.75), ("r", .6, .70, 1.25), 30, .74)),
     I("reels_half", "… half used", "left", [th("reels", fill="half")], cam=(("r", -1.7, -.80, 1.75), ("r", .6, .70, 1.25), 30, .74)), I("hooks", "Harnesses, ropes, helmets", "left", "hooks", cam=(("r", -1.5, -.75, 1.85), ("r", .8, .80, 1.62), 34, .74)),
 ]
@@ -104,6 +111,10 @@ def trades():
     return list(TRADES.values())
 
 
+for _q in (*LIGHTS, *ROOF):
+    _q.setdefault("colour", BLUE)
+
+
 def jobs():
     out = []
     for q in FRONT + LIGHTS + ROOF + INSIDE + FLOOR + OUTSIDE + MARKS:
@@ -120,14 +131,92 @@ def jobs():
     return out
 
 
+GROUPS = (("front", "Front bars", "Low tube, tube before the grille, full guard. Each polished, black or in the body's colour, with 0, 2 or 4 lamps. The full guard only goes on a van with four-wheel drive.", FRONT),
+          ("lights", "Lights all round", "By day and at dusk, switched on. They are real lamps: they light the road. Under a lamp stands what European rules for the road (UN R48) say against it; the van still gets it, you only read the sentence.", LIGHTS),
+          ("roof", "On the roof", "Ladder and tube are chosen by length. The walkway needs the rack.", ROOF),
+          ("walls", "Load space: walls and shelves", "Seen through the open rear doors. Shelves are longer, higher or deeper by a number, and full, half full or empty.", INSIDE),
+          ("floor", "Load space: on the floor", "Drawn just inside the rear doors, so you see it. In the app you choose what goes in and it finds its place.", FLOOR),
+          ("outside", "Outside", "", OUTSIDE), ("marks", "Marks and plates", "The marks lie on the doors and sides and follow their curve; the number plate stays free.", MARKS))
+MORE = """.k{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px 14px;margin:0 0 16px}.k.two{grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}.k.pair figure{display:grid;grid-template-columns:1fr 1fr;gap:4px}.k.pair figcaption{grid-column:1/-1}
+.k figcaption{font-size:15px;color:var(--ink)}.k figcaption small{display:block;font-size:14px;color:var(--soft)}.k label{display:inline-flex;gap:8px;align-items:center;min-height:36px;cursor:pointer;color:var(--soft);font-size:15px}.d .k input[type=checkbox]{width:20px;height:20px;accent-color:#b3541e}
+.d:has(input[type=checkbox]:checked){border-color:var(--line);background:none}.d:has(label.h input:checked){border-color:var(--green);background:var(--fill)}.k figure:has(input:checked){outline:3px solid #b3541e;outline-offset:3px;border-radius:4px}nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 22px}nav a{color:var(--ink)}
+.road{border-left:3px solid #b3541e;padding-left:8px;margin-top:4px}.top p{color:#e9edf0}"""
+SCRIPT = """const $=s=>[...document.querySelectorAll(s)],K='pick-0887f',out=document.getElementById('out'),note=document.getElementById('note'),btn=document.getElementById('copy'),ins=$('input');
+function line(){const good=$('label.h input').filter(i=>i.checked).map(i=>i.dataset.n),bad=$('.k input').filter(i=>i.checked).map(i=>i.value+' ('+i.dataset.n+')');
+const say=$('.d input[type=text]').filter(i=>i.value.trim()).map(i=>i.dataset.n+': '+i.value.trim()),n=note.value.trim();
+return '0887f pick: good: '+(good.join(', ')||'none')+(bad.length?' \u00b7 change: '+bad.join(', '):'')+(say.length?' \u00b7 '+say.join(' \u00b7 '):'')+(n?' \u00b7 note: '+n:'')}
+function save(){out.textContent=line();try{localStorage.setItem(K,JSON.stringify(ins.map(i=>i.type=='checkbox'?i.checked:i.value)))}catch(_){}}
+try{const s=JSON.parse(localStorage.getItem(K));if(s&&s.length==ins.length)ins.forEach((i,k)=>{if(i.type=='checkbox')i.checked=s[k];else i.value=s[k]})}catch(_){}
+document.addEventListener('input',save);out.textContent=line();
+btn.onclick=()=>{const ok=()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy my picks',1800)};
+const sel=()=>{const r=document.createRange();r.selectNodeContents(out);const s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Now press Ctrl+C'};
+try{navigator.clipboard.writeText(line()).then(ok,sel)}catch(_){sel()}};"""
+
+
+def img(name, alt):
+    f = os.path.join(OUT, "img", name)
+    if not os.path.isfile(f):
+        print("missing", name)
+        return ""
+    import struct
+    b, i = open(f, "rb").read(), 2
+    while b[i + 1] not in (0xC0, 0xC1, 0xC2):                        # a JPEG's size stands in its frame header
+        i += 2 + struct.unpack(">H", b[i + 2:i + 4])[0]
+    h, w = struct.unpack(">HH", b[i + 5:i + 9])
+    return f'<a href="img/{e(name)}"><img src="img/{e(name)}" width="{w}" height="{h}" loading="lazy" alt="{e(alt)}"></a>'
+
+
+def tile(n, name, pics, small="", road=()):
+    mind = "".join(f'<small class="road">{e(q)}</small>' for q in road)
+    return (f'<figure>{"".join(pics)}<figcaption><b>{n} · {e(name)}</b>{f"<small>{e(small)}</small>" if small else ""}{mind}</figcaption>'
+            f'<label><input type="checkbox" value="{n}" data-n="{e(name)}">change this</label></figure>')
+
+
+def section(i, name, said, body):
+    return (f'<section class="d" id="{i}"><label class="h"><input type="checkbox" value="{i}" data-n="{e(name)}"><h2>{e(name)}: good</h2></label>{f"<p>{e(said)}</p>" if said else ""}{body}'
+            f'<input type="text" data-n="{e(name)}" placeholder="Remark on {e(name.lower())} (optional)" aria-label="Remark on {e(name)}"></section>')
+
+
+def page():
+    from vehicle_sheet import STYLE
+    from fresing_render.core.vehicles import van_frame as F
+    from van_fit_sheet import spec
+    n, out, nav = 0, [], []
+    tiles = []
+    for t in trades():
+        n += 1
+        tiles.append(tile(n, t.label, [img(f"t_{t.id}{end}.jpg", f"{t.label}, {w}") for end, w in (("", "by day"), ("_open", "doors open"), ("_dusk", "at dusk"), ("_inside", "the load space"))], t.about))
+    out.append(section("trades", "Ten trades, one click each", "Each made only of the things below: by day, doors open, at dusk, the load space. No real company; lettering comes later (task 0883k).", f'<div class="k two pair">{"".join(tiles)}</div>'))
+    nav.append(("trades", "Ten trades"))
+    for i, name, said, items in GROUPS:
+        tiles = []
+        for q in items:
+            n += 1
+            road = F.FRAME.layout(spec(q["set"], "RAL 9016")).road()
+            tiles.append(tile(n, q["said"], [img(q["name"] + ".jpg", q["said"])] + ([img(q["name"] + "_dusk.jpg", q["said"] + ", at dusk")] if q["both"] else []), "", road))
+        out.append(section(i, name, said, f'<div class="k{" two pair" if i == "lights" else ""}">{"".join(tiles)}</div>'))
+        nav.append((i, name))
+    n += 1
+    out.append(section("grey", "The grey picture", "One grey, a low sun: only the shape speaks.", f'<div class="k two">{"".join(tile(n + k, s, [img(i + ".jpg", s)]) for k, (i, s, *_r) in enumerate(GREY))}</div>'))
+    nav.append(("grey", "Grey"))
+    intro = ("<p>Shown on the new large van. The van is the one of task 0887b; here you judge what is in, on and round it.</p>"
+             "<p>Tick a heading when that group is good. Tick <b>change this</b> under a picture that is not, and write in the remark what is wrong. Then <b>Copy my picks</b> and paste the line in the chat. Click a picture to see it large.</p>")
+    doc = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>In and on the van</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{MORE}</style></head><body>'
+           f'<header class="band top"><div class="in"><h1>In and on the van</h1>{intro}</div></header><main class="band"><div class="in"><nav>{"".join(f"""<a href="#{i}">{e(t)}</a>""" for i, t in nav)}</nav>{"".join(out)}</div></main>'
+           '<div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="Anything else? (optional)" aria-label="Anything else">'
+           f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT}</script></body></html>\n')
+    with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
+        f.write(doc)
+    print(n + len(GREY) - 1, "things on the page")
+
+
 def main(argv):
     if argv[:1] == ["jobs"]:
         got = [j for j in jobs() if len(argv) < 3 or any(a in os.path.basename(j["out"]) for a in argv[2:])]
         json.dump(got, open(argv[1], "w"))
         print(len(got), "pictures")
         return 0
-    from van_fit_html import page
-    page(OUT)
+    page()
     return 0
 
 

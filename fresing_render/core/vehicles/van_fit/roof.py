@@ -57,7 +57,7 @@ def bars(v):
         for s in (1, -1):
             b.box("BAR END", "black", (.080, .018, .034), (x, s * (w - .004), .092), .006, lod=2)
             foot(b, x, s * (w - .07), .078, "black" if mat != "alu" else "galv")
-            b.box("END STOP", "black", (.040, .014, .060), (x, s * (w - .13), .135), .003, lod=2)
+            b.box("END STOP", "black", (.040, .014, .036), (x, s * (w - .13), .123), .003, lod=2)
     b.boxes = [((L - .6, 2 * w, .03), (0, 0, .09))]
     return b.done()
 

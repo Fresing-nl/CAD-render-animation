@@ -15,7 +15,7 @@ For 0887b – i. The code is on branch `claude/quirky-euler-9v0vp1` until 0887a 
 | `vans_first/` | the six of 0836e1 as they were. A van of the same id in `vans_new/` takes its place; delete the old file then | `Van` | – |
 | `van_base/` | `below.py`: wheel, axle, exhaust, battery, frame | `Shape` | a |
 | `van_bodies/` | what is built on a chassis | `Body` | e |
-| `van_fit/` | in the load space, on the roof, front, rear, outside | `Thing` | f |
+| `van_fit/` | in the load space, on the roof, front, rear, outside; `_trades.py` = the ten trades | `Thing` | f |
 | `van_people/` | seats and what people need | `Thing` | g |
 
 `vans_new/` needs an `__init__.py` with one line of docstring. The files there now are plain shapes of the right size: **replace them, keep their `id`.** `van_body.py` stays as it is; b's own tools are in `van_kit.py`.
@@ -107,6 +107,7 @@ MODULE = Van("large", "Large van", make, seam=seam, often=3, colour="RAL 5010", 
 | `rear` | `at_rear` | the van's end | the middle | **the road** | `slots`: `step`, `tow`, `low`, `lamps`, …; `room(v)` = how far it stands out |
 | `front` | `at_front` | its `mount` of the van (`bumper`) | the same | the same | `slots`, `room(v)` |
 | `outside` | `outside` | the front axle | the middle | the road (raised with the van) | `slots`; asks for what it needs: `wheelbase`, `van_width`, `door_from`, `roof_z` |
+| `inside` | `inside` | the front axle | the middle | load floor | what lies on the load space's own walls, floor and ceiling (0887f): linings, rails, lamps. `thick(v)` = the room it takes off every wall; the wall lists start there |
 
 ```python
 # van_fit/bench.py
@@ -146,6 +147,11 @@ MODULE = Thing("pipe_tube_example", "Tube for pipes", draw, where="roof", mount=
 - **On the floor** each gets the first place that is wide enough, from the seats back, between what stands at the walls and between the wheel boxes.
 - **On the roof** `fills=True` = as long as the roof lets it (`v.length`); beacons and a cooling unit keep their place, it takes the rest. `on="rack"` = it lies on whatever gives the tag `rack`.
 - A tow bar gives the tag `ball`: then trailers can be hung on, the ball's middle 0.40 m above the road and 0.03 m inside `room(v)`.
+- **`road(v)`** (0887f) = a sentence when European rules for the road (UN R48) do not allow it there; it is said (`layout.road()`), never refused.
+- A front thing with `mount="grille"` hangs in the grille; a van that has no such mount gets it above the bumper.
+- **Facts of the load space and the sheet** (0887f): `tail`, `half`, `half_top`, `box_in`, `box_high`, `arch` (the space); `glass` (the side windows), `panel`, `rear_glass` (what a mark or a grille lies on); `roof_from`, `roof_to`. The tag `rear_glass` = windows in the rear doors.
+- **`van_fit/_fit.py`** has what these need: `Fit` = a `Bench` whose `lod` says from which level a piece shows (0 always, 1 Normal, 2 Close-up), `flank` / `crown` / `leaf` = where the sheet is at a place, `lamp`, `flasher`, `stripes`, `board`. After moving points by hand call `laid` (the normals again).
+- **Trades** (`van_fit/_trades.py`): `TRADES`, and `trade(sp, "electrician")` -> (the van with it, a sentence for each thing this van cannot take). For the page's one click (h).
 - `people(v)` = seats it brings. **`v.length` is known only to what grows (`grow`) or fills;** others say their size themselves.
 
 **Tags there are:** the build (`closed` … `platform`) · `van` / `chassis_form` · `bare` · the drive (`front`, `rear`, `twin`, `four`) · `engine` / `battery` · `roof_low` … · `side_right`, `side_left` · `windows` (crew, half, glazed) · `wall` (one behind the seats) · `two_doors` / `tailgate` · given by modules: `rack`, `beacon`, `ball`, `floor`, `open`, `closed`, `tips`.

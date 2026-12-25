@@ -288,6 +288,11 @@ class VanFrame(Frame):
     def change(self, sp, choices) -> tuple:
         """As for every vehicle; and what went because the other build does not have it is said."""
         base = self.whole(sp) if SP._framed(sp) is self else sp                         # (a damaged text can be put right by any click)
+        if SP._framed(base) is self:                                 # what the page shows ("1.85 m long") goes back as it is written: long by itself, so the next thing still finds room
+            lay = self.layout(base)
+            for n in [n for n, v in choices.items() if isinstance(v, list) and n in {f.id for f in self.fields(base) if f.sort == "several"}]:
+                shown = {json.dumps(entry(a), sort_keys=True): b for a, b in zip(lay.value(n) or (), lay.listed(n))}
+                choices = {**choices, n: [shown.get(json.dumps(entry(e), sort_keys=True), e) if entry(e) is not None else e for e in choices[n]]}
         try:
             out, said = super().change(base, choices)
         except ValueError as e:

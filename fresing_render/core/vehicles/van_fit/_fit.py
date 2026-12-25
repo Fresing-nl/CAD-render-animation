@@ -92,7 +92,7 @@ def lamp(b, name, kind, at, w, h, look=0.0, down=0.0, function="", mat="lens_whi
         L.append(revolve(stem, body, prof[::-1], n, "x", 40))
         L.append(tagged(revolve(stem + " LENS", mat, [(0, .010), (.6 * r, .008), (.985 * r, .002)][::-1] if near else [(0, .008), (r, .006)][::-1], n, "x", 60), name, "face"))
         if close:
-            L.append(revolve(stem + " RING", "chrome", [(1.0 * r, .008), (1.03 * r, .016), (1.09 * r, .012), (1.09 * r, .004)][::-1], n, "x", 40))
+            L.append(revolve(stem + " RING", body, [(1.0 * r, .008), (1.03 * r, .016), (1.09 * r, .012), (1.09 * r, .004)][::-1], n, "x", 40))
     else:
         L.append(rbox(stem, body, (d, w + .012, h + .012), (-d / 2 - .002, 0, 0), .008, 2 if close else 1))
         if near and cells[0]:

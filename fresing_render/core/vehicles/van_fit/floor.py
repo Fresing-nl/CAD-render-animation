@@ -22,7 +22,7 @@ def euro(b, L=1.20, W=.80):
 
 
 def carton(b, x, y, z, lx, ly, lz, lod=1, label=True):
-    b.box("CARTON", "carton", (lx - .004, ly - .004, lz - .003), (x, y, z + lz / 2), .003, lod=lod)
+    b.box("CARTONS", "carton", (lx - .004, ly - .004, lz - .003), (x, y, z + lz / 2), .003, lod=lod)
     b.box("CARTON TAPE", "tape", (lx - .003, .048, .001), (x, y, z + lz - .0008), 0, lod=2)
     if label:
         b.box("CARTON LABEL", "plate_white", (.002, .10, .07), (x - lx / 2 + .001, y - ly * .2, z + lz * .55), 0, lod=2)
@@ -40,7 +40,7 @@ def pallet(v):
                 for j in range(ny):
                     carton(b, -.02 - (i + .5) * 1.16 / nx, (j - .5) * .38, top + k * h, 1.16 / nx, .38, h, label=(i == nx - 1))
         if n and not v.near:
-            b.box("CARTON", "carton", (1.16, .76, .20 * n), (-.60, 0, top + .10 * n), 0, lod=0)
+            b.box("CARTONS", "carton", (1.16, .76, .20 * n), (-.60, 0, top + .10 * n), 0, lod=0)
         if n and b.close:
             for x in (-.35, -.85):
                 b.box("PALLET STRAP", "black", (.014, .768, .002), (x, 0, top + .20 * n + .001), 0)
@@ -94,7 +94,7 @@ def cage(v):
             x -= w
         z += hh
     if share and not v.near:
-        b.box("CARTON", "carton", (L - .06, W - .08, (H - .30) * share), (-L / 2, 0, .18 + (H - .30) * share / 2), 0, lod=0)
+        b.box("CARTONS", "carton", (L - .06, W - .08, (H - .30) * share), (-L / 2, 0, .18 + (H - .30) * share / 2), 0, lod=0)
     b.boxes = [((L, W, H - .15), (-L / 2, 0, H / 2))]
     return b.done()
 

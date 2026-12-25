@@ -77,15 +77,17 @@ def shelves(v):
                     b.box("DRAWER LABEL", "plate_white", (.05, .002, .022), (c0 + a * .25, -d + .002, z + room * .35), 0, lod=2)
             elif how == "bins":
                 q = max(2, round(w / .118))
-                a, col = w / q, BINS[(c + k) % 4]
+                a, col, there = w / q, BINS[(c + k) % 4], {"full": 1.0, "half": .55}.get(v.fill, 0.0)
                 for i in range(q if v.near else 0):
                     c0, hb = x0 - (i + .5) * a, room - .055
+                    if rng.random() >= there:
+                        continue
                     b.box("BIN", col, (a - .008, .006, hb * .62), (c0, -d + .020, z + hb * .31), 0)
                     b.box("BIN", col, (.004, d - .05, hb), (c0 + a / 2 - .004, -d / 2, z + hb / 2), 0, lod=2)
                     b.box("BIN LABEL", "plate_white", (.045, .002, .020), (c0, -d + .0165, z + hb * .42), 0, lod=2)
                     if rng.random() < share:
                         b.box("PARTS", ("steel", "castiron", "bin_red", "grey")[rng.integers(0, 4)], (a - .02, d * .6, .03), (c0, -d / 2 - .05, z + hb * float(rng.uniform(.4, .62))), 0, lod=2)
-                if not v.near:
+                if not v.near and there:
                     b.box("BIN", col, (w - .01, .01, room * .5), ((x0 + x1) / 2, -d + .02, z + room * .25), 0, lod=0)
             else:
                 goods(b, rng, x0 - .01, x1 + .01, 0, d - .02, z, room if how != "top" else .145, share)

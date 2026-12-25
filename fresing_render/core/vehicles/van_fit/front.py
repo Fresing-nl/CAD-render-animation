@@ -44,24 +44,24 @@ def low(v):
 
 
 def middle(v):
-    """A hoop before the grille on two feet, a tube across, lamps on it."""
+    """A hoop before the grille on two feet, a tube across, lamps on it. The number plate stays free between tube and slotted plate."""
     b, m = Fit(v), METAL[v.finish]
     x, z0, z1 = .075, -.250, .390
     P = [(-.13, .43, z0), (x - .03, .43, z0 + .005), (x, .43, z0 + .06), (x + .005, .43, z0 + .30), (x - .005, .425, z1 - .12), (x - .015, .385, z1 - .030), (x - .018, .30, z1), (x - .018, 0, z1)]
     b.pipe("BULL BAR", m, P + [(a, -c, e) for a, c, e in P[-2::-1]], .030, 18, 4, lod=0)
-    b.pipe("BULL BAR", m, [(x + .004, .43, .055), (x + .004, -.43, .055)], .021, 14, lod=0)
+    b.pipe("BULL BAR", m, [(x + .004, .43, .100), (x + .004, -.43, .100)], .021, 14, lod=0)
     b.pipe("BULL BAR", m, [(x - .01, .43, -.185), (x - .01, -.43, -.185)], .021, 14)
-    b.box("BAR PLATE", m, (.005, .50, .13), (x + .004, 0, -.115), .002, lod=1)
+    b.box("BAR PLATE", m, (.005, .50, .11), (x + .004, 0, -.130), .002, lod=1)
     if b.close:
         for k in range(-3, 4):
-            b.box("BAR PLATE", "dark", (.006, .038, .080), (x + .0045, .064 * k, -.115), .0)
+            b.box("BAR PLATE", "dark", (.006, .038, .066), (x + .0045, .064 * k, -.130), .0)
         for s in (1, -1):
-            for q in (.055, -.185):
+            for q in (.100, -.185):
                 b.can("BAR COLLAR", m, .036, .030, (x - .001, s * .43, q - .015), 16)
     arms(b, m, .40, x - .03, z0, -.20)
     n = {"none": (), "two": (.215, -.215), "four": (.305, .105, -.105, -.305)}[v.lamps]
     r = .090 if v.lamps == "two" else .078
-    shine(b, n, x + .040, .055 + .021 + r + .028, .020, v.shape, r)
+    shine(b, n, x + .040, .100 + .021 + r + .028, .020, v.shape, r)
     return b.done()
 
 
