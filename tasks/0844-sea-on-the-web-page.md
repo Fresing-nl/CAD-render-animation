@@ -126,7 +126,7 @@ one fault of this task – the workshop page's test did not know the new `// [wa
 
 # 0844b – Sailing vessels and floating things on the page
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0844a, 0839b, 0840b · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start (0844a, 0839b, 0840b are in) · **Branch:** the session's
 **Area:** `blender/web3d.py` (the motion), `fr_page.js`, Export…'s tick
 
 The keys of 0839 and 0840 go along, thinned. The view can stay where it is or go with the ship: a small choice on the page. Slices, the measuring tool and clicking a part work on a ship that sails. The switches above.
