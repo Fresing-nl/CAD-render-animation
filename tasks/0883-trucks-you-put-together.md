@@ -80,7 +80,7 @@
 
 # 0883a – The frame: a truck from modules, and what fits
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, `[full run]` green (25 Dec); queues when 0836d1 is on `main` · **Branch:** `claude/gracious-mccarthy-qlbccp`
 **Starts from:** `main`, then merge `claude/brave-fermi-bcgoau` (0836c1) and `claude/dreamy-pasteur-ejw2ug` (0836d1, it changed `kit.py`, `spec.py`, `parts.py`, `far.py`)
 **Area:** `core/vehicles/spec.py`, `kit.py`, `bake.py`, `far.py`, `trucks.py`, new `truck_frame.py`, `truck_space.py`, `blender/vehicles.py`, tests, `tasks/0883/TRUCK-API.md`
 **Not:** `cab_kit.py`, `cabs/` (b, runs beside this) · nice shapes: plain ones that are the right size will do
@@ -159,6 +159,10 @@ from the side behind a 2.55 m body; one far shape with 304 triangles; a truck ma
 
 **Open.** A vehicle added in a second scene shows in the first as well: both use one collection "FR Vehicles" (older than this task; for the lead). In Close-up of the plain first cabs an axle's
 air springs reach a little into the cab's floor, a bull bar and marker boards stand 4 – 9 cm before it: b – f draw those. "Yes" to a permit does not go with a roof deflector (the beacons need its place): 0883f. The six first cabs are a little over a cab's own limits (up to 27,400 Normal, 3,430 Traffic); the whole truck keeps its limits, and b – d replace them. `truck_kit.py` is untouched.
+The kinds of truck cannot tell a choice picked by hand from the same one that was there by itself: another cab then brings its own.
+
+**Tests.** 97 for the frame, 9 for the parts in Blender, 7 for the note, and the vehicle, trailer, lamp and format tests that were there. **Runs:** one `[full run]`, green at the first try (51809257946: 180 jobs, 31 min).
+It holds 0836d1's finished branch. Its What's new is `changes/0883a.md`. **Model:** Opus · High, right for this one.
 
 
 # 0883b – The look, proven on two cabs

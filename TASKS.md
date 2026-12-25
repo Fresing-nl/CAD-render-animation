@@ -757,7 +757,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0836f4 | **Heavy transport: self-propelled modular trailers** | worker | Opus · Medium | replaced by 0889 (25 Dec) | tasks/0836-vehicles-build.md |
 | 0836g | **Vehicles in the app: choose, random, change afterwards, many at once** | worker | Opus · Medium | **running** (25 Dec) – `claude/charming-ramanujan-9vor3b`, from `claude/gracious-mccarthy-qlbccp`; lands after 0887b or 0883c; every design as a picture | tasks/0836-vehicles-build.md |
 | 0836h | **Vehicles: line-up, guide, lesson** | worker | Sonnet · Medium | open – after 0836g, 0883l, m and the types so far | tasks/0836-vehicles-build.md |
-| 0883a | **The frame of a truck: put together from modules, and what fits (length, axles, space, legal sizes)** (owner 25 Dec) | worker | Opus · High | **running** (25 Dec) – `claude/gracious-mccarthy-qlbccp` | tasks/0883-trucks-you-put-together.md |
 | 0883b | **The look, proven on two cabs: long distance with a round nose, building site** – windscreens measured from real ones, three cab sizes each; pictures for his OK (owner 25 Dec) | worker | Opus · High | running (25 Dec; owner 15:2x: more depth, built from pieces, and the cab on its springs → brief and 0885's depth rule) – `claude/jolly-lovelace-vwrc7h` | tasks/0883-trucks-you-put-together.md |
 | 0883c | **Cabs: square long distance, town and region** (owner 25 Dec) | worker | Opus · High | open – after his OK on 0883b | tasks/0883-trucks-you-put-together.md |
 | 0883d | **Cabs: electric, old with a bonnet** (owner 25 Dec) | worker | Opus · High | open – after his OK on 0883b | tasks/0883-trucks-you-put-together.md |
@@ -937,6 +936,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0883a | **The frame of a truck: put together from parts, and what fits** – cabs, axles, bodies, cranes and what hangs on them found by their files, what does not fit refused in a sentence, what gives way said; shared parts in Blender (50 different trucks 44 s, one more 0.02 s among 100); plain shapes, no button yet (0883b – m, 0836g); tasks/0883-trucks-you-put-together.md | train |
 | 0882 | **Two tests that stop the merge train** – the parts test no longer asks a field for a list setting; the scaled-down Heavy check's EEVEE line 194 – 415 s → 72 s on GitHub (8 samples; the full check unchanged); the train rides again (0.2.670) | no version |
 | 0887p | Which real vans there are (findings only): every length, roof and wheelbase of the Volkswagens per type, measured glass of four, bodies, seats and rules for parts e – g, the other types, the old Transporter, what is missing and what is too rare – `tasks/0887/REF-vans.md` | – |
 | 0884p | Which real trailers there are (findings only): sizes, steps, king pin, coupling height, what moves, steering angles for parts e – i, each number marked opened / from a search / estimate; what is missing and what is too rare – `tasks/0884/REF-trailers.md` | – |
