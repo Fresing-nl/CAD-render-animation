@@ -120,7 +120,7 @@ class Body:
     def front_at(self, y, z):
         """x of the front at (y, z) with its corners rounded: where a bar across an opening must lie."""
         y, z = np.broadcast_arrays(np.asarray(y, float), np.asarray(z, float))
-        a, b = np.full(y.size, self.nose - 1.2), np.full(y.size, self.nose + .1)
+        a, b = np.full(y.size, max(self.nose - 1.2, self.rear + .1)), np.full(y.size, self.nose + .1)
         for _ in range(26):
             m = (a + b) / 2
             out = self.field(np.stack([m, y.ravel(), z.ravel()], 1)) > 0
@@ -147,11 +147,13 @@ class Body:
 
     def cage(self, step=.085, fan=5):
         """A fine cage: points laid on the surface from inside, denser round the edges -> (points, quads)."""
-        lo = self.low + .10
-        fixed = np.unique(np.round(np.concatenate([np.arange(lo, 2.62, step), [2.62], self.rows]), 4))
-        for r in self.rows:                                                     # nothing of the even rows close to one asked for
-            fixed = fixed[(np.abs(fixed - r) > .35 * step) | np.isin(fixed, np.round(self.rows, 4))]
-        up = np.linspace(0, 1, max(3, int((self.top - .3 - 2.62) / step) + 2))[1:]
+        m = min(.30, .3 * (self.top - self.low))                                   # how far the core stays inside: less in a low piece
+        lo, mid = self.low + min(.10, m), min(2.62, self.top - 2 * m)
+        rows = [q for q in self.rows if lo < q < mid]
+        fixed = np.unique(np.round(np.concatenate([np.arange(lo, mid - .3 * step, step), [mid], rows]), 4))
+        for r in rows:                                                     # nothing of the even rows close to one asked for
+            fixed = fixed[(np.abs(fixed - r) > .35 * step) | np.isin(fixed, np.round([*rows, mid], 4))]
+        up = np.linspace(0, 1, max(3, int((self.top - m - mid) / step) + 2))[1:]
         nz = len(fixed) + len(up)
         ys = np.linspace(-1, 1, 23)
         depth = self.nose - self.rear
@@ -165,14 +167,14 @@ class Body:
         G = G.astype(int)
         i, j, k = G.T
         wz = np.concatenate([np.zeros(len(fixed)), up])[iz[k]]
-        z = np.concatenate([fixed, np.full(len(up), 2.62)])[iz[k]]
+        z = np.concatenate([fixed, np.full(len(up), mid)])[iz[k]]
         hw = self.wide * min(b for _a, b in self.tuck) - .30
         y = ys[iy[j]] * hw
         x = np.zeros(len(G))
         for _ in range(3):
-            x1 = np.minimum(self._f(z), self._f(2.25)) - self.core
-            x = (self.rear + .30) + (x1 - self.rear - .30) * xs[ix[i]]
-            z = np.where(wz > 0, 2.62 + (np.minimum(self._r(x), self._r(x1)) - .30 - 2.62) * wz, z)
+            x1 = np.maximum(np.minimum(self._f(z), self._f(min(2.25, mid))) - min(self.core, .45 * depth), self.rear + min(.30, .25 * depth) + .04)
+            x = (self.rear + min(.30, .25 * depth)) + (x1 - self.rear - min(.30, .25 * depth)) * xs[ix[i]]
+            z = np.where(wz > 0, mid + (np.minimum(self._r(x), self._r(x1)) - m - mid) * wz, z)
         C = np.stack([x, y, z], 1)
         D = np.stack([ex[i], ey[j], ez[k]], 1)
         last = np.array([len(ix) - 1, len(iy) - 1, len(iz) - 1])
@@ -186,6 +188,12 @@ class Body:
             out = self.field(C + D * m[:, None]) > 0
             a, b = np.where(out, a, m), np.where(out, m, b)
         return C + D * a[:, None], F
+
+    def piece(self, low, top, back, front=None, out=0.0, wide=0.0, rt=.03, rl=.03, core=.30, corner=0.0, rows=()):
+        """A piece that stands before this body: its own block from ``low`` to ``top`` and back to ``back``, ``out`` further forward and ``wide`` wider on each
+        side (its ``front`` may be another curve), its edges rounded by ``rt`` above and ``rl`` below."""
+        return Body([(z, x + out) for z, x in (front or self.front)], [(back - .1, top), (self.nose + .2, top)], [(x, w + wide) for x, w in self.half], self.tuck, self.bow,
+                    [(z, c + corner) for z, c in self.corner], [(low, back), (top, back)], low, rt, .02, rl, 0.0, tuple(rows), core)
 
 
 # --------------------------------------------------------------------------------------------- a skin and its words
@@ -212,7 +220,7 @@ def pressing(fields=(), lines=(), bumps=()):
         scores += [cutter(rect(x0, z0, x1, z1, r, 5), SIDE, a, b)(-q * soft) for q in (0, .5, 1) for a, b in ((.9, 1.5), (-1.5, -.9))]
     for xz, _drop, soft, _fade in lines:
         a = np.asarray(xz, float)
-        for d in (0, soft * .5, soft):
+        for d in (0, soft * .25, soft * .5, soft * .75, soft):
             o = np.concatenate([a - [0, d], [[a[-1, 0], a[-1, 1] - .8], [a[0, 0], a[0, 1] - .8]]])
             scores += [cutter(o, SIDE, p, q)(0) for p, q in ((.9, 1.5), (-1.5, -.9))]
     return height, scores
@@ -220,13 +228,14 @@ def pressing(fields=(), lines=(), bumps=()):
 
 class Shell:
     """One body as a skin. ``near`` skins are cut from the fine surface, the light one from the cage itself."""
-    def __init__(self, cab, body: Body, height=None, scores=(), keep=1.0, step=.085):
+    def __init__(self, cab, body: Body, height=None, scores=(), keep=.74, step=.085, fixed=False, tol=.0005):
         near = cab.near
         V, F = body.cage(step if near else .16, 5 if near else 2)
-        self.S = Skin(V, F, solid=1 if near else 0, master=2 if near else 1, tol=.0004 if cab.close else .0015 if near else .012, height=height if near else None, scores=scores if near else (),
-                      keep=keep if cab.close else .62 if near else .5, lips=near)
-        self.S.parts = cab.out
-        self.cab, self.B, self.out, self.near = cab, body, cab.out, near
+        self.S = Skin(V, F, solid=1 if near else 0, master=2 if near else 1, tol=tol if cab.close else .0015 if near else .012, height=height if near else None, scores=scores if near else (),
+                      keep=keep if cab.close else .62 * keep if near else .5, lips=near)
+        self.fixed = fixed                                                            # stays on the frame when the cab moves
+        self.S.parts = cab.fixed if fixed else cab.out
+        self.cab, self.B, self.out, self.near = cab, body, self.S.parts, near
         self.holes = []                                                              # where one looks through the inner shell
 
     # -- outlines through the skin
@@ -250,6 +259,25 @@ class Shell:
         if look == "roof":
             return cutter(o, TOP, self.B.top - .35, self.B.top + .3)
         return {"front": self.f, "pair": self.f2}[look](outline, deep) if look != "side" else self.s2(outline, side)
+
+    def over(self, name, cutter_, mat="body", lift=.02, gap=.004, r=.003, depth=.02):
+        """A piece that stands ``lift`` before the skin, which goes on under it."""
+        n = len(self.S.taken)
+        p = self.S.cut(name, cutter_, mat, gap=gap, r=r, depth=depth, lift=lift)
+        del self.S.taken[n:]
+        return p
+
+    def backing(self, off=.05, mat="dark", keep=None):
+        """The dark inside of this piece: what one sees through its joints. ``keep`` = a cutter for the part wanted."""
+        if not self.near:
+            return
+        C = self.S.coarse(.008)
+        M = C.solid
+        for w in self.holes:
+            M = M - w
+        V, T = C.surface(M ^ keep(0) if keep else M)
+        N = self.S.normals(V)
+        self.out.append(Part("JOINT BACK", mat, V - N * off, T, N))
 
     def cut(self, name, cutter_, mat="body", gap=.006, r=.003, depth=.020, lift=0.0, **kw):
         return self.S.cut(name, cutter_, mat, gap=gap, r=r, depth=depth, lift=lift, **kw)
@@ -276,13 +304,14 @@ class Shell:
             Q = Q + w * tilt * ((V[:, 2] - m[2]) / max(np.ptp(V[:, 2]), 1e-6))[:, None]
         return V, Q, N, T
 
-    def sunk(self, name, outline, look="front", depth=.08, wall="dark", floor="dark", way=None, deep=.85, shrink=1.0, tilt=0.0, cut=True, gap=.004, hole=True, r=.004):
+    def sunk(self, name, outline, look="front", depth=.08, wall="dark", floor="dark", way=None, deep=.85, shrink=1.0, tilt=0.0, cut=True, gap=.004, hole=True, r=.004, lift=0.0):
         """A recess: the skin's piece set back, with walls. ``pair`` and ``side`` give both sides."""
         two = look in ("pair", "side")
         way = way or {"side": (0, -1, 0), "back": (1, 0, 0), "roof": (0, 0, -1)}.get(look, (-1, 0, 0))
         if cut:
             self.cut(name, self.by(look, outline, deep), "gloss", gap=gap, r=r, keep=False)
         V, Q, N, T = self.patch(outline, look, way, depth, deep, shrink=shrink, tilt=tilt)
+        V = V + N * lift
         P = [Part(name, floor, Q, T, N)]
         A, X, n = [], [], 0
         for ring in loops(T):
@@ -300,17 +329,17 @@ class Shell:
         return P
 
     # -- windows
-    def pane(self, name, outline, look="side", band=.045, side=0, mat="pane", rubber=.007):
+    def pane(self, name, outline, look="side", band=.045, side=0, mat="pane", rubber=.007, lift=-.004):
         """A window: bent clear glass, a black printed edge on it, set a little deep in its rubber."""
         cut = lambda o: self.by(look, o, side=side)                                                                               # noqa: E731
         inner = _largest(cross(outline).offset(-band, m3.JoinType.Round, 2.0, 24))
-        self.cut(name, cut(inner), mat, gap=0, lip=False, lift=-.004)
-        self.cut(name + " EDGE", cut(outline), "frit", gap=rubber, r=.0015, depth=.010, lift=-.004)
+        self.cut(name, cut(inner), mat, gap=0, lip=False, lift=lift)
+        self.cut(name + " EDGE", cut(outline), "frit", gap=rubber, r=.0015, depth=.010, lift=lift)
         self.holes.append(cut(_largest(cross(outline).offset(-band * .6, m3.JoinType.Round, 2.0, 24)))())
         if self.near:                                                                                                            # the rubber lies in the joint
-            self.seam(name + " RUBBER", outline, look, side=side, out=.0025, w=.0055, mat="rubber")
+            self.seam(name + " RUBBER", outline, look, side=side, out=.0025, w=.0085, mat="rubber", deep=.004 - 2 * lift)
 
-    def ring(self, outline, look="side", n=110, side=0):
+    def ring(self, outline, look="side", n=76, side=0):
         """An outline as points on the skin and their normals (the left side when there are two)."""
         o = resample(outline, n if self.near else 28)
         if look in ("front", "pair"):
@@ -416,13 +445,13 @@ class Shell:
             self.out += [rbox("COOLER TUBE", "chassis", (.012, 2 * y1 - .02, .007), (x, 0, z), 0, 0) for z in np.arange(z0 + .02, z1 - .01, .026)]
 
     # -- lamps
-    def headlamp(self, name, outline, way=(-1, -.25, 0), depth=.15, modules=(), lines=(), fins=(), deep=.85, bezel="bezel", shrink=.90, tilt=0.0, cover="clear"):
+    def headlamp(self, name, outline, way=(-1, -.25, 0), depth=.15, modules=(), lines=(), fins=(), deep=.85, bezel="bezel", shrink=.90, tilt=0.0, cover="clear", lift=0.0):
         """A lamp unit on both sides: a bent clear cover, its housing, and what stands in it.
         ``modules`` = (lamp, kind, y, z, radius, lens?, how far behind the cover); ``lines`` = (lamp, kind, [(y, z) …], radius, behind): rods of
         light; ``fins`` = (z or [(y, z) …], how deep, how thick): blades of the housing between them."""
         cab = self.cab
-        self.cut(name + " COVER", self.f2(outline, deep), cover, gap=.006, r=.002, depth=.012)
-        self.sunk(name, outline, "pair", depth, bezel, bezel, way, deep, shrink, tilt, cut=False)
+        self.cut(name + " COVER", self.f2(outline, deep), cover, gap=.006, r=.004, depth=.022, lift=lift)
+        self.sunk(name, outline, "pair", depth, bezel, bezel, way, deep, shrink, tilt, cut=False, lift=lift)
         L, lamps = [], []
         for nm, kind, y, z, r, lens, behind in modules:
             P, _n = front_line(self.S, [(y, z)])
@@ -443,12 +472,12 @@ class Shell:
             for yz, d, t in fins:
                 P, N = front_line(self.S, yz)
                 L.append(bar(name + " FIN", bezel, P - [.012, 0, 0], [(-d, -t), (0, -t * .4), (0, t * .4), (-d, t)], [1.0, 0, 0]))
-        cab.pair(L, lamps)
+        cab.pair(L, lamps, self.fixed)
 
     def marker(self, x, z, name="side_1.L", kind="side_marker", fn="", size=(.13, .04, .020), mat="reflex_amber"):
         P, N = side_line(self.S, [(x, z)])
         p = tagged(dress(self.S, "SIDE MARKER", mat, P[0] + N[0] * .008, N[0], size, .006), name, "face")
-        self.cab.pair([p], [lamp_over(name, kind, [p], (0, 1, 0), function=fn)])
+        self.cab.pair([p], [lamp_over(name, kind, [p], (0, 1, 0), function=fn)], self.fixed)
 
     def roof_marker(self, x, y, mat="lens_white"):
         P, _N = on_line(self.S, [(x, y, 9)], (0, 0, -1), 0)
@@ -465,13 +494,34 @@ class Shell:
         P, N = front_line(self.S, [(0, z)])
         self.out += number_plate(P[0] + N[0] * out, N[0])
 
-    def handle(self, x, z, w=.25, h=.105, mat="black", rise=.02):
-        """A door handle in its recess: a dished pocket, the grip across it flush with the door."""
-        o = rounded([(x - w / 2, z - h / 2), (x + w / 2, z - h / 2 + rise), (x + w / 2, z + h / 2 + rise), (x - w / 2, z + h / 2)], .03, 4)
-        self.sunk("HANDLE POCKET", o, "side", .040, "body", "body", shrink=.72, gap=.003, r=.004, hole=False)
-        ends = [(x - w * .53, z + .010), (x - w * .2, z + .012 + rise * .3), (x + w * .2, z + .012 + rise * .7), (x + w * .53, z + .010 + rise)]
-        P, N = side_line(self.S, ends)
-        self.cab.pair([bar("DOOR HANDLE", mat, P + N * np.array([.004, .014, .014, .004])[:, None], [(-.010, -.021), (.004, -.021), (.010, -.004), (.006, .021), (-.010, .021)], N)])
+    def handle(self, x, z, w=.27, h=.150, mat="black", rise=.02):
+        """A door handle: a bowl pressed into the door with a hand's room in it, a grip across it that stands free of its floor, a lock beside it."""
+        o = rounded([(x - w / 2, z - h / 2), (x + w / 2, z - h / 2 + rise), (x + w / 2, z + h / 2 + rise), (x - w / 2, z + h / 2)], .045, 5)
+        self.sunk("HANDLE POCKET", o, "side", .056, "body", "body", shrink=.66, gap=.002, r=.006, hole=False)
+        xs = np.linspace(-.56, .56, 9)
+        P, N = side_line(self.S, [(x + w * q, z + .012 + rise * q) for q in xs])
+        lift = .018 - .020 * np.abs(xs / .56) ** 4
+        L = [bar("DOOR HANDLE", mat, P + N * lift[:, None], [(-.012, -.017), (-.002, -.021), (.008, -.014), (.010, .008), (.002, .021), (-.012, .017)], N)]
+        if self.cab.close:
+            P, N = side_line(self.S, [(x + w * .40, z - h * .16)])
+            L.append(dress(self.S, "DOOR HANDLE LOCK", "steel", P[0] - N[0] * .020, N[0], (.022, .022, .020), .008))
+        self.cab.pair(L)
+
+    def flare(self, over, half=1.0, w=.085, out=.030, mat="black", to=-.62):
+        """The wheel arch as a piece on top: a moulding with a body of its own along the line ``over`` (x, z), thick at the wheel and thin at the door."""
+        a = np.asarray(over, float)[::1 if self.near else 4]
+        a = a[a[:, 0] > to]
+        P, N = side_line(self.S, a)
+        P[:, 1] = np.maximum(P[:, 1], np.median(P[:, 1]) - .02)
+        N[:] = [0, 1.0, 0]
+        # across: + away from the wheel
+        c = np.array([a[:, 0].mean(), a[:, 1].min()])
+        t = np.gradient(P, axis=0)
+        side = np.cross(N, t)
+        sign = 1.0 if np.einsum("ij,ij->i", side[:, [0, 2]], a - c).mean() > 0 else -1.0
+        sec = [(-.060, -.030), (out - .012, -.030), (out, -.018), (out * .92, .010), (out * .55, w * .62), (.006, w), (-.006, w)]
+        p = bar("ARCH FLARE", mat, P, [(q, sign * v) for q, v in sec], N, angle=28)
+        self.out += [p, p.mirrored()]
 
     def wipers(self, z, feet, blade=.66, rise=.09, foot=-.055):
         """Wipers at rest along the lower edge of the screen: a stout bent arm from the shelf, the blade lying on the glass."""
@@ -496,14 +546,14 @@ class Shell:
             a, b = got[0] + .006, got[1] - .006
             P, _N = side_line(self.S, [((a + b) / 2, max(z + .02, o[:, 1].min() + .03))])
             y1 = float(P[0][1]) - .004
-            holes = [rect(p - .018, q - .008, p + .018, q + .008, 0, 1) for p in np.arange(a + .05, b - .04, .068) for q in np.arange(y1 - deep + .07, y1 - .05, .052)] if self.cab.close else ()
+            holes = [rect(p - .018, q - .008, p + .018, q + .008, 0, 1) for p in np.arange(a + .06, b - .05, .085) for q in np.arange(y1 - deep + .08, y1 - .05, .062)] if self.cab.close else ()
             side += [plate("STEP", mat, rect(a, y1 - deep + .01, b, y1, .012, 3), TOP, z - .028, z, .003 if self.near else 0, holes=holes),
                      rbox("STEP GRIP", "alu", (b - a - .02, .016, .012), ((a + b) / 2, y1 - .006, z - .004), .003, 1)]
         if lamp and self.near:
             top = o[:, 1].max()
             a, b = span(o, top - .03) or (o[:, 0].min(), o[:, 0].max())
             side.append(rbox("STEP LIGHT", "lens_white", (.09, .03, .015), ((a + b) / 2, float(P[0][1]) - .09, top - .012), .004, 1))
-        self.cab.pair(side)
+        self.cab.pair(side, (), self.fixed)
 
     def arch(self, over, trim=.07, to=-.62, mat="black", lift=.014, keep_from=-9.0):
         """The wheel opening: everything under the line ``over`` [(x, z) from its front foot to the back wall] is gone; a flare of ``trim`` along it as
@@ -542,10 +592,88 @@ def sheet(name, mat, fn, nu=12, nv=10, thick=.018, near=True, angle=40):
     return part(name, mat, np.concatenate([V, V - N * thick]), T, angle)
 
 
+def prismed(name, mat, outline, w0, w1, side=1, frame=None):
+    """A thick plate: across the truck (y, z) at x from w0 to w1, on the left or right; or in ``frame``."""
+    o = np.asarray(outline, float)
+    if frame is None:
+        frame, o = FRONT, o * [side, 1] if side > 0 else (o * [-1, 1])[::-1]
+    return plate(name, mat, o, frame, min(w0, w1), max(w0, w1), .003)
+
+
 def soft_box(name, mat, size, at=(0, 0, 0), hollow=.0, near=True, taper=.12, r=.03):
     """A housing with soft edges, narrower at its front (+x)."""
     L, _w, _h = size
     return rbox(name, mat, size, at, min(r, .45 * min(size)), 2 if near else 1, taper=lambda V: V * np.stack([np.ones(len(V)), *([1 - taper * (V[:, 0] / L + .5)] * 2)], 1))
+
+
+# --------------------------------------------------------------------------------------------- what stands between cab and frame
+@dataclass
+class Link:
+    """One thing between the frame and the cab: its foot ``a`` stays on the frame, its head ``b`` goes with the cab. ``kind`` = bellows, coil, damper,
+    cylinder, lock, hose. :func:`link_parts` draws it at any two places, so it follows the cab by itself."""
+    name: str
+    kind: str
+    a: tuple
+    b: tuple
+    r: float = .03
+    mat: str = "chassis"
+    sag: tuple = ()                                                                     # a hose: where its loop hangs
+
+
+def _along(p, a, b):
+    """A shape drawn up from 0 along z -> from a towards b."""
+    d = np.asarray(b, float) - a
+    d = d / np.linalg.norm(d)
+    x = np.cross([0, 1.0, 0], d) if abs(d[1]) < .9 else np.cross([1.0, 0, 0], d)
+    x /= np.linalg.norm(x)
+    return p.moved(np.stack([x, np.cross(d, x), d], 1), a)
+
+
+def link_parts(k: Link, a=None, b=None, near=True) -> list:
+    """The link between ``a`` and ``b`` (else its own places at rest)."""
+    a, b = np.asarray(k.a if a is None else a, float), np.asarray(k.b if b is None else b, float)
+    L, L0, n = float(np.linalg.norm(b - a)), float(np.linalg.norm(np.subtract(k.b, k.a))), 20 if near else 8
+    r = k.r
+    if k.kind == "bellows":
+        q = min(r * 1.12, r * (L0 / L) ** .35)                                               # two folds, fatter when pressed
+        prof = [(0, L), (r * .62, L), (r * .62, L - .012)] + [(q * (.80 + .20 * abs(math.sin(t))), L - .012 - (L - .040) * t / (2 * math.pi)) for t in np.linspace(.35, 2 * math.pi - .35, 15)] \
+            + [(r * .66, .028), (r * .58, 0), (0, 0)]
+        return [_along(revolve(k.name, "rubber", prof, n, "z"), a, b)] + [_along(revolve(k.name + " PLATE", "steel", [(0, z + .010), (r * .78, z + .010), (r * .78, z), (0, z)], n, "z"), a, b) for z in ((0, L - .010) if near else ())]
+    if k.kind == "coil":
+        t = np.linspace(0, 1, 70 if near else 12)
+        w = 2 * math.pi * 5 * t
+        P = np.stack([r * np.cos(w), r * np.sin(w), .02 + (L - .04) * t], 1)
+        return [_along(tube(k.name, k.mat, P, .0085, 6), a, b)] + [_along(revolve(k.name + " SEAT", "chassis", [(0, z + .016), (r * 1.25, z + .016), (r * 1.25, z), (0, z)], n, "z"), a, b) for z in (0, L - .016)]
+    if k.kind in ("damper", "cylinder"):
+        barrel = min(.62 * L0, L - .06)
+        out = [_along(revolve(k.name, k.mat, [(0, barrel), (r * .55, barrel), (r, barrel - .010), (r, .03), (0, .03)], n, "z"), a, b),
+               _along(revolve(k.name + " ROD", "chrome", [(0, L), (r * .42, L), (r * .42, .04), (0, .04)], max(8, n // 2), "z"), a, b)]
+        if near:
+            out += [revolve(k.name + " EYE", "rubber", [(0, .022), (r * .9, .022), (r * .9, -.022), (0, -.022)], 14, "y").moved(t=q) for q in (a, b)]
+        return out
+    if k.kind == "lock":
+        out = [_along(revolve(k.name, "steel", [(0, L), (r, L), (r, 0), (0, 0)], max(8, n // 2), "z"), a, b)]
+        if near:
+            out += [rbox(k.name + " HOUSING", "castiron", (.095, .075, .11), a + [0, 0, .035], .014, 1), rbox(k.name + " CLAW", "castiron", (.07, .05, .05), b - [0, 0, .01], .010, 1)]
+        return out
+    m = np.asarray(k.sag, float) + ((b - k.b) * .5 if len(k.sag) else 0)
+    return [tube(k.name, k.mat, [a, a * .55 + m * .45 + [0, 0, -.03], m, b * .55 + m * .45 + [0, 0, -.03], b], r, 6 if near else 4, spline=5 if near else 2)]
+
+
+def turned(parts, R, at, t=(0, 0, 0)):
+    """Parts turned about a place and moved."""
+    R, at = np.asarray(R, float), np.asarray(at, float)
+    return [p.moved(R, at - R @ at + np.asarray(t, float)) for p in parts]
+
+
+def _ry(a):
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[c, 0, s], [0, 1.0, 0], [-s, 0, c]])
+
+
+def _rx(a):
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[1.0, 0, 0], [0, c, -s], [0, s, c]])
 
 
 # --------------------------------------------------------------------------------------------- the cab
@@ -553,7 +681,9 @@ def soft_box(name, mat, size, at=(0, 0, 0), hollow=.0, near=True, taper=.12, r=.
 class CabModel:
     """A finished cab. ``back`` = x of its back wall, ``under`` = z of its underside there, ``roof`` = z of its roof, ``high`` = its highest part,
     ``nose`` = its foremost x, ``width`` = over the bodywork, without mirrors. ``mounts`` = {name: (place, direction)} for what is put on it."""
-    parts: list
+    cab: list                                    # what moves with the cab
+    fixed: list                                  # what stays on the frame: bumper, steps, wheel houses, the springs' feet
+    links: list                                  # what follows both: :class:`Link`
     lamps: list
     doors: dict
     steer: tuple
@@ -566,6 +696,46 @@ class CabModel:
     width: float
     mounts: dict
     logo: list = field(default_factory=list)
+    pivot: tuple = (1.36, 0.0, 1.0)              # it tilts forward about this line (along y) ...
+    tilt: float = 62.0                           # ... so many degrees, once the hatch is open
+    hatch: tuple = ()                            # the hatch: (its hinge's place, degrees, names of its parts)
+    travel: dict = field(default_factory=dict)   # on its springs: "up" (down, up) in metres, "nod" and "lean" in degrees each way
+    close: bool = True
+    ties: list = field(default_factory=list)     # the links as they stand at rest
+
+    @property
+    def parts(self) -> list:
+        return self.cab + self.fixed + self.ties
+
+    def posed(self, up=0.0, nod=0.0, lean=0.0, tilt=0.0, hatch=0.0) -> list:
+        """The parts with the cab moved: ``up`` metres, ``nod`` degrees nose down, ``lean`` degrees to the left, ``tilt`` and ``hatch`` 0 … 1. Springs, dampers, tilt
+        cylinder and hoses go along."""
+        out, at = list(self.cab), np.asarray(self.pivot, float)
+        if hatch and self.hatch:
+            hinge, deg, names = self.hatch
+            is_it = [p.name.startswith(names) and p.V[:, 0].min() > hinge[0] - .45 for p in out]
+            out = [q for p, k in zip(out, is_it) for q in (turned([p], _ry(-math.radians(deg * hatch)), hinge) if k else [p])]
+        mid = np.array([(self.pivot[0] + self.back) / 2, 0, self.pivot[2]])                   # nods and leans about the middle of its four springs
+        R1 = _ry(math.radians(nod)) @ _rx(-math.radians(lean))
+        R2 = _ry(math.radians(self.tilt * tilt))
+        if nod or lean or up:
+            out = turned(out, R1, mid, (0, 0, up))
+        if tilt:
+            out = turned(out, R2, at)
+
+        def head(b):
+            b = R1 @ (np.asarray(b, float) - mid) + mid + [0, 0, up]
+            return R2 @ (b - at) + at
+        ties = []
+        for k in self.links:
+            b = head(k.b)
+            if k.kind == "lock" and tilt:                                                     # open: the hook stays with the cab
+                ties += turned([p for p in link_parts(k, near=self.close) if p.name.endswith("CLAW")], R2, at) + [p for p in link_parts(k, near=self.close) if p.name.endswith("HOUSING")]
+            elif tilt > .05 and k.kind in ("bellows", "coil") or tilt > .05 and k.name.startswith("CAB REAR DAMPER"):       # they let go of the cab
+                ties += link_parts(k, near=self.close)
+            else:
+                ties += link_parts(k, None, b, self.close)
+        return out + self.fixed + ties
 
 
 @dataclass(frozen=True)
@@ -614,7 +784,10 @@ def cab(kind: str, size: str = "", level: str = "near", **choices) -> CabModel:
     with at_level("light" if level == "light" else "near"):                          # the kit's simple shapes know these two
         m = c.make(size, level, **choices)
     if level != "close":
-        m.parts = fewer(m.parts, NEAR if level == "near" else LIGHT, level)
+        n, k = len(m.cab), len(m.cab) + len(m.fixed)
+        tag = {id(p): 0 if i < n else 1 if i < k else 2 for i, p in enumerate(m.parts)}
+        got = fewer(m.parts, NEAR if level == "near" else LIGHT, level, tag)
+        m.cab, m.fixed, m.ties = ([p for p, t in got if t == q] for q in (0, 1, 2))
     return m
 
 
@@ -624,16 +797,17 @@ SMALL = ("DOOR SEAL", "MIRROR RIM", "CAB SPRING", "CAB LOCK HOOK", "TUNNEL RIB",
 SHEET = ("CAB", "PANEL", "BUMPER", "ROOF", "DOOR", "PANE", "WINDOW", "GLASS", "WINDSCREEN", "HEADER", "COWL", "FAIRING", "VISOR", "FLAP", "HOUSING")     # paint and glass: thinned last
 
 
-def fewer(parts, limit, level="near"):
+def fewer(parts, limit, level, tag):
     """The same cab with at most ``limit`` triangles: the small things left out, the rest thinned, paint and glass least. Outline, lamps and
     places stay. Rubber round a pane is wide enough to be seen as the black edge it lies on, so it goes too."""
     from .kit import thinned, triangles
     parts = [p for p in parts if not p.name.startswith(SMALL) and not p.name.endswith(" RUBBER") or p.lamp]
+    tags = [tag[id(p)] for p in parts]
     sheet = [any(w in p.name for w in SHEET) for p in parts]
     n = triangles(parts)
     if n <= limit:
-        return parts
-    still = [p.name.endswith((" MESH", "PANE", "WINDSCREEN", "DOOR GLASS", "QUARTER WINDOW")) for p in parts]                  # these stay as they were drawn
+        return list(zip(parts, tags))
+    still = [p.name.endswith((" MESH", " SLAT", "PANE", "WINDSCREEN", "DOOR GLASS", "QUARTER WINDOW")) for p in parts]                  # these stay as they were drawn
     n0 = sum(len(p.T) for p, k in zip(parts, still) if k)
     limit = limit - n0
     a, b = (sum(len(p.T) for p, q, z in zip(parts, sheet, still) if q == k and not z) for k in (True, False))
@@ -645,13 +819,13 @@ def fewer(parts, limit, level="near"):
         if n <= limit:
             break
         fo, fs = fo * .85 * limit / n, fs * min(1.0, limit / n)
-    return out
+    return list(zip(out, tags))
 
 
 class Cab:
     def __init__(self, level="close"):
         self.near, self.close = level != "light", level == "close"
-        self.out, self.lamps, self.doors, self.with_ = [], [], {}, {}
+        self.out, self.fixed, self.lamps, self.doors, self.with_, self.links = [], [], [], {}, {}, []
         self.shells, self.mounts, self.steer, self.door_line = [], {}, (), None
 
     def shell(self, body, **kw) -> Shell:
@@ -659,9 +833,9 @@ class Cab:
         self.shells.append(s)
         return s
 
-    def pair(self, parts, lamps=()):
+    def pair(self, parts, lamps=(), fixed=False):
         a, b = both_sides(list(parts), list(lamps))
-        self.out += a
+        (self.fixed if fixed else self.out).extend(a)
         self.lamps += b
 
     # ------------------------------------------------------------------ doors
@@ -675,20 +849,29 @@ class Cab:
         self.with_ = {"door_fl": (self.MOVES, 1, (x0, 3)), "door_fr": (self.MOVES, -1, (x0, 3))}
         s.cut("CAB DOOR", s.s2(o), mat, gap=.0075, r=.0035, depth=.030)
         if self.near:
-            s.seam("DOOR SEAL", o, "side", out=-.010, w=.007, deep=.030, n=110)
+            s.seam("DOOR SEAL", o, "side", out=-.010, w=.007, deep=.030, n=84)
 
     # ------------------------------------------------------------------ on arms
     def mirror_head(self, h, w, d, mat="black", glass=((-.46, .46),)):
-        """A mirror head round its own middle, the glass looking back: a deep soft housing, the glass set in it with a rim. ``glass`` = its panes as
-        shares of the height."""
+        """A mirror head round its own middle, the glass looking back: a housing bowed like a drop of water, a rear frame as a piece of its own, the
+        glass set deep in it. ``glass`` = its panes as shares of the height."""
         near = self.near
-        out = [soft_box("MIRROR", mat, (d, w, h), (0, 0, 0), near=near, taper=.22, r=min(.05, .3 * d))]
+
+        def bow(V):
+            u, a, b = V[:, 0] / d + .5, V[:, 1] / (w / 2), V[:, 2] / (h / 2)                # 0 at the glass, 1 at the nose
+            V = V.copy()
+            V[:, 1] *= 1 - .20 * u ** 2
+            V[:, 2] *= 1 - .13 * u ** 2
+            V[:, 0] -= .34 * d * u * (np.abs(a) ** 2.2 + .7 * np.abs(b) ** 3) - .06 * d * u
+            return V
+        shell = rbox("MIRROR", mat, (d, w, h), (.012, 0, 0), min(.055, .32 * d), 3 if self.close else 2 if near else 1, taper=bow)
+        out = [shell]
+        if near:
+            o = rounded([(-w * .47, -h * .485), (w * .47, -h * .485), (w * .47, h * .485), (-w * .47, h * .485)], .035, 5)
+            out.append(solid("MIRROR FRAME", "gloss", prism(cross(o) - cross(o).offset(-.013, m3.JoinType.Round, 2.0, 24), FRONT, -d / 2 - .010, -d / 2 + .030), 40))
         for a, b in glass:
-            o = rounded([(-w * .44, a * h + .004), (w * .44, a * h + .004), (w * .44, b * h - .004), (-w * .44, b * h - .004)], .025, 4)
-            out.append(plate("MIRROR GLASS", "mirror", o, FRONT, -d / 2 - .0035, -d / 2 + .002, 0))
-            if near:
-                e = cross(o).offset(.007, m3.JoinType.Round, 2.0, 24) - cross(o)
-                out.append(solid("MIRROR RIM", "black", prism(e, FRONT, -d / 2 - .007, -d / 2 + .004), 40))
+            o = rounded([(-w * .435, a * h + .006), (w * .435, a * h + .006), (w * .435, b * h - .006), (-w * .435, b * h - .006)], .026, 4)
+            out.append(plate("MIRROR GLASS", "mirror", o, FRONT, -d / 2 + (.002 if near else -.004), -d / 2 + .014, 0))
         return out
 
     def mirrors(self, heads, tubes=(), blocks=(), mat="black"):
@@ -699,7 +882,7 @@ class Cab:
             R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
             L += [p.moved(R, at) for p in self.mirror_head(h, w, d, m, glass)]
         for pts, r in tubes:
-            L.append(tube("MIRROR ARM", mat, pts, r, 10, spline=5 if len(pts) > 2 else 0))
+            L.append(tube("MIRROR ARM", mat, pts, r, 9, spline=4 if len(pts) > 2 else 0))
         for size, at in blocks:
             L.append(soft_box("MIRROR FOOT", mat, size, at, near=self.near, r=.014))
         self.pair(L)
@@ -737,6 +920,22 @@ class Cab:
         for y in [q * k for q in feet for k in (1, -1)]:
             P, _N = front_line(s.S, [(y, z)])
             self.out.append(rbox("VISOR FOOT", "black", (off + .05, .03, .03), P[0] + [off / 2, 0, .006], .008, 1))
+
+    def roof_deflector(self, s: Shell, x, top, half, mat="body"):
+        """The fairing on a low roof: a bowed shield that leads the air over the trailer, cheeks turned back at its ends, open behind, on stays."""
+        B, (x1, x0) = s.B, x
+
+        def fn(u, v):
+            y = (1 - 2 * u) * half
+            e = np.abs(y / half)
+            foot = B.roof_at(x1 - .42 * e ** 5, y) + .030
+            q = 1 - (1 - v) ** 1.35
+            return np.stack([x1 - (x1 - x0) * v ** 1.15 * (1 - .10 * e ** 4) - .42 * e ** 5, y * (1 - .06 * v), foot + (top - .10 * e ** 5 - foot) * q], 0)
+        self.out.append(sheet("ROOF DEFLECTOR", mat, fn, 31, 12, .020, self.near))
+        for k in (1, -1):
+            self.out.append(sheet("ROOF DEFLECTOR EDGE", "rubber", lambda u, v, k=k: fn(np.where(k > 0, 0.0, 1.0) + 0 * u, v) + np.stack([-(.03 + .05 * u), 0 * u, 0 * u], 0) if k < 0 else fn(0 * u, v) + np.stack([-(.08 - .05 * u), 0 * u, 0 * u], 0), 3, 12, .012, self.near))
+            y = k * half * .62
+            self.out += [tube("DEFLECTOR STAY", "chassis", [(x0 + .10, y, float(B.roof_at(x0 + .10, y)) - .01), (x0 + .05, y * .98, top - .06)], .014, 7), tube("DEFLECTOR STAY", "chassis", [(x0 + .10, y, float(B.roof_at(x0 + .10, y)) + .02), (x1 - .30, y, top - .30)], .012, 7)]
 
     def hatch(self, s: Shell, x, y=0.0, size=(.62, .72)):
         """The roof hatch, a little higher than the roof."""
@@ -786,7 +985,7 @@ class Cab:
                 x0 = float(B.back_at(z))
                 self.pair([tube("FAIRING STAY", "chassis", [(x0 + .01, .80, z), (x0 - long * .55, float(B.side_at(x0, z)) - .05, z)], .012, 6)])
 
-    def back_wall(self, s: Shell, window=None, tunnel=(.46, .46), zf=1.02, lock=.36, damper=.52, intake=None):
+    def back_wall(self, s: Shell, tunnel=(.46, .46), intake=None):
         """What one sees from behind: the window or none, the engine's tunnel, two dampers and the lock of the tilting cab, the air intake."""
         B, out = s.B, self.out
         under = s.under
@@ -796,21 +995,51 @@ class Cab:
             out += [rbox("ENGINE TUNNEL REAR", "black", (.10, 2 * w, h), (xb + .02, 0, under + h / 2 - .02), .05, 2)]
             if self.near:
                 out += [rbox("TUNNEL RIB", "black", (.012, .03, h - .12), (xb - .035, y, under + h / 2 - .02), .005, 1) for y in np.linspace(-w + .10, w - .10, 5)]
-        out.append(rbox("CAB REAR BEAM", "chassis", (.09, 1.56, .09), (xb - .03, 0, under - .06), .012, 1))
-        for k in (1, -1):
-            y = k * damper
-            out += [tube("CAB DAMPER", "chassis", [(xb - .04, y, under - .05), (xb - .04, y, (under + zf) / 2)], .032, 12), tube("CAB DAMPER ROD", "steel", [(xb - .04, y, (under + zf) / 2), (xb - .04, y, zf - .04)], .014, 8)]
-            if self.near:
-                a = np.linspace(0, 10 * math.pi, 70)
-                z = np.linspace(under - .08, zf + .02, 70)
-                out.append(tube("CAB SPRING", "chassis", np.stack([xb - .04 + .055 * np.cos(a), y + .055 * np.sin(a), z], 1), .007, 5))
-            out += [rbox("CAB LOCK", "castiron", (.10, .07, .12), (xb - .03, k * lock, under - .12), .015, 1), tube("CAB LOCK HOOK", "steel", [(xb - .03, k * lock, under - .18), (xb - .03, k * lock, zf - .02)], .016, 8)]
         if intake:
             y, z0, z1, d, w = intake
             x0 = float(B.back_at((z0 + z1) / 2))
             out += [soft_box("AIR INTAKE", "black", (d, w, z1 - z0), (x0 - d / 2 - .015, y, (z0 + z1) / 2), near=self.near, taper=.0, r=.04)]
             if self.near:
                 out += [rbox("INTAKE RIB", "chassis", (d * .8, .010, .012), (x0 - d / 2 - .015, y + math.copysign(w / 2 + .001, y), z), .002, 1) for z in np.linspace(z1 - .42, z1 - .06, 9)]
+
+    def suspension(self, s: Shell, zf=1.02, rail=.425, x0=-.735, front=.92, kind="bellows", under=None):
+        """The cab on four springs. Rear: a cross member hung under the rails on two brackets, two springs, two dampers, two locks. Front: a bracket on each rail
+        with the hinge the cab tilts about, a spring, an anti-roll bar from side to side. The tilt cylinder, a loom of hoses and cables in a loop."""
+        u, near, F, K = under or s.under, self.near, self.fixed, self.links
+        P, y = self.out, rail + .175
+        zb = zf - .185                                                                           # the cross member's upper edge
+        F += [rbox("CAB SPRING BEAM", "castiron", (.15, 2 * y + .20, .05), (x0, 0, zb - .025), .012, 1)]
+        for k in (1, -1):
+            F += [rbox("CAB SPRING BRACKET", "chassis", (.17, .014, .24), (x0, k * (rail + .008), zf - .15), .004, 0),
+                  prismed("CAB SPRING BRACKET", "castiron", [(rail + .015, zb), (y + .06, zb), (rail + .015, zb + .13)], x0 - .008, x0 + .008, k)]
+            P += [rbox("CAB SPRING ARM", "castiron", (.13, .20, .035), (x0, k * y, u + .012), .010, 1), rbox("CAB SPRING ARM", "chassis", (.10, .07, .10), (x0, k * (y - .13), u + .05), .012, 1)]
+            K.append(Link("CAB REAR SPRING", kind, (x0, k * y, zb), (x0, k * y, u - .005), .082 if kind == "bellows" else .062))
+            K.append(Link("CAB REAR DAMPER", "damper", (x0 - .10, k * (y + .055), zb - .11), (x0 - .10, k * (y + .055), u + .09), .029))
+            K.append(Link("CAB LOCK", "lock", (x0 - .085, k * (rail - .11), zf - .02), (x0 - .085, k * (rail - .11), u - .01), .013))
+            if near:
+                F += [rbox("DAMPER LUG", "chassis", (.09, .05, .12), (x0 - .06, k * (y + .055), zb - .09), .010, 1)]
+                P += [rbox("DAMPER LUG", "chassis", (.10, .05, .07), (x0 - .06, k * (y + .055), u + .075), .010, 1)]
+                F += [revolve("BOLT", "steel", [(0, .010), (.013, .010), (.015, 0)], 6, "y").moved(np.diag([1.0, k, 1.0]) if k > 0 else np.diag([-1.0, -1.0, 1.0]), (x0 + dx, k * (rail + .016), zf - .15 + dz)) for dx in (-.055, .055) for dz in (-.08, 0, .08)]
+        P += [rbox("CAB REAR BEAM", "chassis", (.09, 2 * rail + .30, .07), (x0 - .06, 0, u + .045), .012, 1)]
+        # the front: brackets on the rails' ends, the hinge, springs, the bar that keeps it level
+        px, _py, pz = self.pivot
+        for k in (1, -1):
+            F += [prismed("CAB FRONT BRACKET", "castiron", [(front - .10, zf - .25), (front + .16, zf - .27), (px + .035, pz - .06), (px + .035, pz + .045), (px - .05, pz + .045), (front + .10, zf - .02), (front - .10, zf - .01)], k * rail - .022,
+                          k * rail + .022, 0, SIDE)]
+            P += [tube("CAB HINGE ARM", "chassis", [(px, k * (rail + .05), pz), (px - .20, k * (rail + .05), pz + .05), (front - .12, k * (rail + .05), u + .16)], .030, 8, spline=3), revolve("CAB HINGE", "steel", [(0, .06), (.034, .06), (.034, -.06), (0, -.06)], 16, "y").moved(t=(px, k * (rail + .03), pz))]
+            K.append(Link("CAB FRONT SPRING", kind, (front + .02, k * (rail + .11), zf - .16), (front + .02, k * (rail + .11), u + .06), .070 if kind == "bellows" else .058))
+            K.append(Link("CAB FRONT DAMPER", "damper", (front - .10, k * (rail + .10), zf - .17), (front - .13, k * (rail + .10), u + .14), .026))
+            F += [rbox("CAB FRONT SPRING SEAT", "chassis", (.24, .20, .03), (front - .02, k * (rail + .10), zf - .178), .008, 1)]
+            P += [rbox("CAB FRONT SPRING HEAD", "chassis", (.20, .17, .05), (front - .01, k * (rail + .10), u + .085), .010, 1)]
+        P += [tube("CAB ROLL BAR", "steel", [(front - .10, rail + .10, pz + .02), (px - .015, rail + .08, pz - .075), (px - .01, 0, pz - .08), (px - .015, -rail - .08, pz - .075), (front - .10, -rail - .10, pz + .02)], .019, 8, spline=5)]
+        K.append(Link("CAB TILT CYLINDER", "cylinder", (front - .42, -(rail + .07), zf - .20), (front + .02, -(rail + .07), u + .13), .034, "chassis"))
+        # hoses and cables: from the frame up to the floor, each with a loop long enough for the tilted cab
+        for q, (m, w, dy) in enumerate((("black", .017, .0), ("black", .013, .045), ("dark", .010, .08), ("red_hose", .009, .11), ("yellow_hose", .009, .135))):
+            y0 = .10 + dy
+            K.append(Link("CAB LOOM", "hose", (x0 + .20, y0, zf - .12), (x0 - .02, y0 + .02, u + .06), w, m, (x0 - .085 - .012 * q, y0 + .01, zf - .13 - .012 * q)))
+        if near:
+            F += [rbox("LOOM CLIP", "chassis", (.03, .20, .03), (x0 + .19, .165, zf - .12), .006, 1)]
+            P += [rbox("LOOM CLIP", "chassis", (.03, .20, .03), (x0 - .02, .185, u + .05), .006, 1)]
 
     # ------------------------------------------------------------------ inside
     def inside(self, s: Shell, floor, sill, dash=.92, seats=(.22, .62), wheel=.66, bunk=False, curtain=False, low=None, split_z=None, seat_z=None, upper=False, shelf=None):
@@ -885,6 +1114,7 @@ class Cab:
         return p
 
     # ------------------------------------------------------------------ the end
+    pivot = (1.36, 0.0, 1.0)
     swing = False                                                                    # the doors come as pieces of their own
 
     def mount(self, name, at, aim):
@@ -905,14 +1135,15 @@ class Cab:
         self.mount("door_left", P[0], N[0]), self.mount("door_right", P[0] * [1, -1, 1], N[0] * [1, -1, 1])
         self.mount("back_wall", (B.back_at(1.9), 0, 1.9), (-1, 0, 0))
 
-    def done(self, s: Shell, under, open_doors=(), logo=()) -> CabModel:
+    def done(self, s: Shell, under, open_doors=(), logo=(), **more) -> CabModel:
         out = self.out
         if self.swing or open_doors:
             out[:] = split_doors(out, self.with_)
             out[:] = opened(out, self.doors, {k: 1.0 for k in open_doors})
-        V = np.concatenate([p.V for p in out if not any(w in p.name for w in ("MIRROR", "ANTENNA"))])
+        ties = [q for k in self.links for q in link_parts(k, near=self.near)]
+        V = np.concatenate([p.V for p in out + self.fixed if not any(w in p.name for w in ("MIRROR", "ANTENNA", "CAMERA"))])
         B = s.B
-        return CabModel(out, self.lamps, self.doors, self.steer, s.S, B.rear, under, B.top, float(V[:, 2].max()), float(V[:, 0].max()), float(2 * np.abs(V[:, 1]).max()), self.mounts, list(logo))
+        return CabModel(out, self.fixed, self.links, self.lamps, self.doors, self.steer, s.S, B.rear, under, B.top, float(V[:, 2].max()), float(V[:, 0].max()), float(2 * np.abs(V[:, 1]).max()), self.mounts, list(logo), close=self.near, ties=ties, **more)
 
 
 def shield(low, high, z0, z1, depth, nose, soft=.030):

@@ -26,10 +26,11 @@ CHASSIS = ("FRONT AXLE", "TYRE", "RIM", "HUB", "WHEEL NUTS", "BRAKE DRUM", "CHAS
 SHOTS = {
     "corner": ((6.9, -4.7, 1.65), (.15, 0, 1.78), 50, .80), "front": ((13.0, 0, 1.75), (0, 0, 1.80), 85, 1.0), "side": ((.1, -13.5, 1.75), (.1, 0, 1.80), 85, 1.0),
     "rear": ((-6.6, -5.2, 2.5), (-.35, 0, 1.85), 50, .80), "door": ((1.9, -4.3, 1.75), (.62, -1.1, 1.62), 50, .80), "lamp": ((3.7, -2.0, 1.35), (1.42, -.72, .98), 50, .66),
-    "whole": ((8.6, -8.2, 1.65), (-1.9, 0, 1.55), 50, .56), "screen": ((4.4, -1.0, 2.0), (1.2, -.25, 2.35), 50, .66)}
+    "under": ((-2.7, -2.1, .62), (-.70, -.20, 1.0), 50, .66), "hang": ((-1.9, -1.9, .80), (-.72, -.35, .98), 50, .70), "face": ((4.6, -3.0, 1.5), (1.25, -.25, 1.25), 50, .80),
+    "photo": ((11.6, 6.5, 1.45), (-.75, 0, 1.92), 62, .62), "whole": ((8.6, -8.2, 1.65), (-1.9, 0, 1.55), 50, .56), "screen": ((4.4, -1.0, 2.0), (1.2, -.25, 2.35), 50, .66)}
 
 
-def assembled(kind: str, size: str = "", level: str = "close", old: bool = False, **more):
+def assembled(kind: str, size: str = "", level: str = "close", old: bool = False, pose=None, bare=False, **more):
     """(parts, lamps, model, the vehicle's text) of a cab on its chassis, or of the old truck."""
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import cab_kit
@@ -39,16 +40,18 @@ def assembled(kind: str, size: str = "", level: str = "close", old: bool = False
         return m.parts, m.lamps, m, sp
     c = cab_kit.cab(kind, size, level, **more)
     rest = [p for p in m.parts if p.name in CHASSIS or p.name == "MUD FLAP" and p.V[:, 0].max() < -1.5]
+    if bare:                                                                         # to see what is between cab and frame
+        rest = [p for p in rest if not p.name.startswith(("SKIRT", "CATWALK", "AIR HOSE", "HOSE", "FUEL TANK", "TANK"))]
     m.cab, theirs = c, {p.lamp.rpartition(":")[0] for p in rest if p.lamp}
-    return rest + c.parts, [p for p in m.lamps if p.name in theirs] + c.lamps, m, sp
+    return rest + (c.posed(**pose) if pose else c.parts), [p for p in m.lamps if p.name in theirs] + c.lamps, m, sp
 
 
-def put(scene, kind, size="", old=False, level="close", colour="", state="OFF", at=(0, 0, 0), **more):
+def put(scene, kind, size="", old=False, level="close", colour="", state="OFF", at=(0, 0, 0), pose=None, bare=False, **more):
     """The truck in the scene -> its object."""
     import bpy
     from fresing_render.blender import vehicles as B, lamps as L
     from fresing_render.core.vehicles import bake, cab_kit, looks, paint
-    parts, lamps, m, sp = assembled(kind, size, level, old, **more)
+    parts, lamps, m, sp = assembled(kind, size, level, old, pose, bare, **more)
     a, names = bake._arrays(parts, m, {})
     me = B._mesh(f"{kind} {size}", a, names, lamps)
     ob = bpy.data.objects.new(me.name, me)
@@ -58,7 +61,8 @@ def put(scene, kind, size="", old=False, level="close", colour="", state="OFF", 
     for k, v in B.numbers(sp).items():
         ob[k] = v
     ob["fr_far"] = 0
-    L.add(scene, ob, state, lights=state != "OFF")
+    if state is not None:
+        L.add(scene, ob, state, lights=state != "OFF")
     return ob
 
 
@@ -69,7 +73,7 @@ def aim(cam, at, to, lens):
     cam.matrix_world = Matrix.Translation(at) @ (at - to).to_track_quat("Z", "Y").to_matrix().to_4x4()
 
 
-def stage(scene, dusk=False):
+def stage(scene, dusk=False, dim=1.0):
     """A yard under an open sky, the sun over the camera's shoulder: a horizon to mirror in the panes and the paint."""
     import bpy
     w = bpy.data.worlds.new("yard")
@@ -97,11 +101,11 @@ def stage(scene, dusk=False):
         q = e[i] if i < 2 else e.new(p)
         q.position, q.color = p, c
     nt.links.new(ramp.outputs[0], bg.inputs[0])
-    bg.inputs[1].default_value = .16 if dusk else .85
+    bg.inputs[1].default_value = .16 if dusk else .85 * dim
     nt.links.new(bg.outputs[0], out.inputs[0])
     nt.nodes.remove(mix)
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
-    sun.data.energy, sun.data.angle = 0.0 if dusk else 3.6, math.radians(1.5)
+    sun.data.energy, sun.data.angle = 0.0 if dusk else 3.6 if dim == 1 else 5.5, math.radians(1.5)
     scene.collection.objects.link(sun)
     me = bpy.data.meshes.new("floor")
     me.from_pydata([(-300, -300, 0), (300, -300, 0), (300, 300, 0), (-300, 300, 0)], [], [(0, 1, 2, 3)])
@@ -144,12 +148,21 @@ def ready(samples=24):
     return scene
 
 
-def shoot(scene, cam, sun, path, at, to, lens, shape, width):
+def grey(scene, on=True):
+    """Everything in one mid-grey (task 0885's test of depth): the pieces must be told apart by their shadows alone."""
+    import bpy
+    m = bpy.data.materials.get("all grey") or bpy.data.materials.new("all grey")
+    b = next(q for q in m.node_tree.nodes if q.bl_idname == "ShaderNodeBsdfPrincipled")
+    b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = (.30, .30, .30, 1), .55
+    scene.view_layers[0].material_override = m if on else None
+
+
+def shoot(scene, cam, sun, path, at, to, lens, shape, width, low=False):
     import bpy
     from mathutils import Matrix, Vector
     aim(cam, at, to, lens)
     side = (Vector((at[0], at[1], 0)) - Vector((to[0], to[1], 0))).normalized()
-    sun.matrix_world = (Matrix.Rotation(math.radians(42), 3, "Z") @ side + Vector((0, 0, .95))).to_track_quat("Z", "Y").to_matrix().to_4x4()
+    sun.matrix_world = (Matrix.Rotation(math.radians(62 if low else 42), 3, "Z") @ side + Vector((0, 0, .62 if low else .95))).to_track_quat("Z", "Y").to_matrix().to_4x4()
     r = scene.render
     r.resolution_x, r.resolution_y = width, round(width * shape)
     r.filepath = path
@@ -173,6 +186,9 @@ def main(argv=None):
     p.add_argument("--width", type=int, default=640)
     p.add_argument("--samples", type=int, default=12)
     p.add_argument("--level", default="close")
+    p.add_argument("--grey", action="store_true", help="one mid-grey, a low sun from the side")
+    p.add_argument("--bare", action="store_true", help="without skirts, tanks and catwalk")
+    p.add_argument("--pose", default="", help="tilt=1,hatch=1,up=.05,nod=2,lean=1")
     p.add_argument("--old", action="store_true")
     p.add_argument("--dusk", action="store_true")
     p.add_argument("--colour", default="")
@@ -184,14 +200,16 @@ def main(argv=None):
         return cab_page.make(a.out, a.width, a.samples)
     t = time.time()
     scene = ready(a.samples)
-    cam, sun = stage(scene, a.dusk)
-    put(scene, a.kind, a.size, a.old, a.level, a.colour, "DRIVING" if a.dusk else "OFF", **dict(w.split("=", 1) for w in a.more))
+    cam, sun = stage(scene, a.dusk, .42 if a.grey else 1.0)
+    pose = {k: float(v) for k, v in (q.split("=") for q in a.pose.split(","))} if a.pose else None
+    grey(scene, a.grey)
+    put(scene, a.kind, a.size, a.old, a.level, a.colour, None if a.grey else "DRIVING" if a.dusk else "OFF", pose=pose, bare=a.bare, **dict(w.split("=", 1) for w in a.more))
     print("ready", round(time.time() - t, 1), "s", flush=True)
     todo = [(n, *SHOTS[n]) for n in a.shots.split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]
     for n, at, to, lens, shape in todo:
         t = time.time()
-        f = os.path.join(a.out, f"{a.kind}{'_' + a.size if a.size else ''}{'_old' if a.old else ''}{'_dusk' if a.dusk else ''}{'_' + a.level if a.level != 'close' else ''}_{n}.jpg")
-        shoot(scene, cam, sun, f, at, to, lens, shape, a.width)
+        f = os.path.join(a.out, f"{a.kind}{'_' + a.size if a.size else ''}{'_old' if a.old else ''}{'_dusk' if a.dusk else ''}{'_grey' if a.grey else ''}{'_pose' if a.pose else ''}{'_' + a.level if a.level != 'close' else ''}_{n}.jpg")
+        shoot(scene, cam, sun, f, at, to, lens, shape, a.width, a.grey)
         print(f, round(time.time() - t, 1), "s", flush=True)
     return 0
 
