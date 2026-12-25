@@ -37,10 +37,10 @@ def test_a_material_without_nodes_reads_with_every_attribute():
     web3d.Look(None)                                    # no material at all
 
 
-def _dg(*flags):
+def _dg(*flags, kinds=()):
     ups = [types.SimpleNamespace(is_updated_transform=f == "t", is_updated_geometry=f == "g",
                                  is_updated_shading=f == "s") for f in flags]
-    return types.SimpleNamespace(updates=ups)
+    return types.SimpleNamespace(updates=ups, id_type_updated=lambda kind: kind in kinds)
 
 
 def test_only_selection_is_the_one_entry_rule():
@@ -48,6 +48,19 @@ def test_only_selection_is_the_one_entry_rule():
     assert not web3d._only_selection(_dg("t"))
     assert not web3d._only_selection(_dg("", ""))        # two entries: not taken for a selection
     assert not web3d._only_selection(_dg())              # none: a change made by script
+    assert not web3d._only_selection(_dg("", kinds=("OBJECT",)))
+
+
+def test_an_update_of_objects_is_a_change_without_going_through_the_updates():
+    """Task 0875b: the length of the list of updates is counted by Blender, 10 ms per Hide on 25,000 objects."""
+    class Graph:
+        def id_type_updated(self, kind):
+            return kind == "OBJECT"
+
+        @property
+        def updates(self):
+            raise AssertionError("the updates were gone through")
+    assert not web3d._only_selection(Graph())
 
 
 def test_a_project_with_a_sea_starts_the_page_as_the_project():

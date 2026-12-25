@@ -127,7 +127,8 @@ def test_pause_live_takes_the_app_handlers_out_and_puts_them_back():
         assert any(before.values())
         with handlers.pause_live():
             for n in handlers._PAUSED_LISTS:
-                assert not [f for f in getattr(bpy.app.handlers, n) if f.__module__.startswith("fresing_render")]
+                assert not [f for f in getattr(bpy.app.handlers, n) if f.__module__.startswith("fresing_render")
+                            and not getattr(f, "fr_always", False)]      # (0875b: one that only notes, never acts)
         assert {n: list(getattr(bpy.app.handlers, n)) for n in handlers._PAUSED_LISTS} == before
     finally:
         fresing_render.unregister()

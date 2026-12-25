@@ -116,6 +116,8 @@ def register():
     from .blender import app_colour
     app_colour.register()                    # task 0477a: the app colour into Blender's theme, Make's icons (after the set-ups)
     handlers.register()
+    from .blender import hide_later
+    hide_later.register()                    # task 0875b: the slow half of a hide waits until the mouse rests
     try:                                     # task 0557: the kept text size, before the first window is drawn
         from .blender import view_start as _text_size
         _text_size.apply_kept()
@@ -558,6 +560,8 @@ def unregister():
     from .blender import app_layout, ops_backups
     app_layout.unregister()
     ops_backups.unregister()
+    from .blender import hide_later
+    hide_later.unregister()
     handlers.unregister()
     from .blender import ops_tour
     ops_tour.unregister_handlers()

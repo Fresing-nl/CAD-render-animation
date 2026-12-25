@@ -799,6 +799,31 @@ def g_open():
         marks[rep] = round(drawn)
         R["handlers"]["a project opened"] = sorted(([k[0], k[1], v[0], round(v[1], 3)] for k, v in m.rows.items()),
                                                    key=lambda q: -q[3])
+    # task 0875b: a quiet moment after opening, then the first click: what is made in idle time meanwhile
+    quiet, longest = [], 0.0
+    hover = mod("hover")
+    for rep in range(int(OPTS.get("opens", "2"))):
+        bpy.ops.wm.read_homefile(app_template="fresing_render")
+        yield 1.0
+        bpy.ops.wm.open_mainfile(filepath=path)
+        if "piece_s" in hover._B:
+            hover._B["piece_s"] = 0.0
+        yield 0.0
+        yield 3.0
+        longest = max(longest, hover._B.get("piece_s", 0.0) * 1000)
+        t = time.perf_counter()
+        for dx in range(12):
+            _a, r = view()
+            x, y = r.x + r.width // 2 + dx, r.y + r.height // 2
+            ev("MOUSEMOVE", "NOTHING", x, y)
+            ev("LEFTMOUSE", "PRESS", x, y)
+            ev("LEFTMOUSE", "RELEASE", x, y)
+            yield 0.0
+            if bpy.context.selected_objects:
+                break
+        quiet.append((time.perf_counter() - t) * 1000)
+    row("the first click 3 s after a project was opened", quiet, note=f"{len(bpy.context.selected_objects)} selected; the "
+        f"longest piece of the work in between {longest:.0f} ms")
     row("a project opened (file read, the app's own work)", ms)
     row("a project opened until the first click selects", first, note=f"first drawn {marks}; "
         f"{len(bpy.context.selected_objects)} selected")

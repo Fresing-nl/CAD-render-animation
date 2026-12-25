@@ -510,24 +510,40 @@ LIST_KINDS = tuple(k for k in ("cylinder", "mechanism", "lead", "lead_row", "ste
 _PRE: dict = {}                          # scene session id -> the list items as they were before an undo / redo
 
 
-def _lists(scene) -> dict:
-    """(kind, container) -> [(name, content, id, ref)] of every list item in its list's order."""
+def _lists(scene, content=lambda key, tid: True) -> dict:
+    """(kind, container) -> [(name, content, id, ref)] of every list item in its list's order. ``content(key, id)``:
+    whether an item's content is needed – reading it asks every setting of the item (task 0875b); else it is None."""
     out: dict = {}
     for kind in dict.fromkeys(LIST_KINDS):
         for ref, ins, _o in _rows(scene, kind):
             try:
-                c = _container(scene, kind, ref, ins)
-                out.setdefault((kind, c), []).append((_name(kind, ref), _fp(ref), id_of(kind, ref), ref))
+                key = (kind, _container(scene, kind, ref, ins))
+                tid = id_of(kind, ref)
+                out.setdefault(key, []).append((_name(kind, ref), _fp(ref) if content(key, tid) else None, tid, ref))
             except (StopIteration, AttributeError, ReferenceError):
                 continue
     return out
+
+
+def _by_session(uids) -> dict:
+    """session id -> the object, of those ``uids`` that are in the file (asked in one go, no walk over the objects)."""
+    import numpy as np
+    objs = bpy.data.objects
+    if not uids or not len(objs):
+        return {}
+    have = np.empty(len(objs), dtype=np.int32)
+    objs.foreach_get("session_uid", have)
+    at = np.flatnonzero(np.isin(have.astype(np.int64) & 0xFFFFFFFF, [u & 0xFFFFFFFF for u in uids]))
+    pool = objs if len(at) < 50 else list(objs)
+    return {o.session_uid: o for o in (pool[int(i)] for i in at)}
 
 
 def _snapshot() -> None:
     _PRE.clear()
     for sc in _local_scenes():
         try:
-            _PRE[sc.session_uid] = {k: [(n, f, i) for n, f, i, _r in v] for k, v in _lists(sc).items()}
+            _PRE[sc.session_uid] = {k: [(n, f, i) for n, f, i, _r in v]          # (an item without an id: only its place)
+                                    for k, v in _lists(sc, lambda _k, tid: bool(tid)).items()}
         except Exception:  # noqa: BLE001
             continue
 
@@ -580,8 +596,9 @@ def restore(scene=None) -> int:
             h[key] = value
             n += 1
 
-        # objects
-        obs = {o.session_uid: o for o in sc.objects}
+        # objects (task 0875b: only those that lost theirs are looked at further)
+        obs = _by_session({k[2] for k in REMEMBER if len(k) == 3 and k[1] == "ob" and k[0] != "joint"})
+        obs = {u: o for u, o in obs.items() if not _read(o, FR_ID) and sc.objects.get(o.name) == o}
         for k, value in list(REMEMBER.items()):
             if len(k) < 3 or k[1] != "ob":
                 continue
@@ -597,8 +614,10 @@ def restore(scene=None) -> int:
             if ref is not None:
                 put(kind, ref, value)
         # list items
-        now = _lists(sc)
         before = _PRE.get(sc.session_uid, {})
+        known = {ck for ck, rows in before.items() if any(i for _n, _f, i in rows)}     # lists that had ids
+        known |= {(k[0], k[3]) for k in REMEMBER if len(k) == 6 and k[1] == "item" and k[2] == sc.session_uid}
+        now = _lists(sc, lambda ck, tid: not tid and ck in known) if known else {}
         for ck, after in now.items():
             kind = ck[0]
             if kind in ("cylinder", "mechanism"):
