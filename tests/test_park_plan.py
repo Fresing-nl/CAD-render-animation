@@ -32,13 +32,16 @@ def box(v, pose, grow=0.0):
 
 def drives_true(plan):
     """Every drive starts where the vehicle stands, ends in its place, within its steering and without a complaint of the drive planner."""
+    now = plan.site.states()
     for s in plan.steps:
+        if s.kind == "deck":
+            now[s.who] = s.to
         if s.kind != "drive" or s.out:
             continue
         v, t = plan.vehicles[s.who], s.track(10)
         assert not [q for q in t.notes if "bends slow it down" not in q], (s.text, t.notes)
         z, _pitch = s.lie(t)
-        end, x = plan.pose(s.who), len(t) - 1
+        end, x = plan.site.stand(s.slot, v, s.enter == "backwards", now), len(t) - 1
         assert math.hypot(t.x[x] - end[0], t.y[x] - end[1]) < 0.02, s.text
         assert abs(math.remainder(t.heading[x] - end[3], 2 * math.pi)) < rad(0.5), s.text
         assert abs(z[-1] - end[2]) < 0.01, s.text
