@@ -22,7 +22,7 @@
 | Paint, random, own set-ups saved | 0883k, 0883l, 0883m take vans along; h |
 | Simple and detailed | 0885 |
 
-## His taste (owner, 25 Dec 2026, 16:4x)
+## His taste (owner, 25 Dec 2026)
 
 **"Volkswagen: Caddy, Transporter, Crafter and ID. Buzz vans. And probably some other types."** (Spelling put right by the lead.) So Volkswagen is the real one to look at first, for every type; another make only for a size or a detail that Volkswagen does not have, or as a second face later. Rule 1 stays: proportions, glass, pillars, doors and build, never the badge, name, grille pattern or lamp signature.
 
