@@ -1,0 +1,274 @@
+# 0904p – Which real tracks there are
+
+Read on 25 Dec 2026. **Each worker reads "How to read this" and his own part.** Part 1 plain track (0904a, 0904b) ·
+part 2 turnouts (0904d) · part 3 beside and above the track (0904f) · part 4 bends (0904a, 0904c) · part 5 map data
+(0906) · part 6 what matters most.
+
+## How to read this
+
+- **[O]** = the page or drawing was opened and read. **[S]** = from a search's extract, the page itself not opened.
+  **[E]** = our own estimate or arithmetic: change it when a render looks wrong. "–" = not found.
+- mm unless said. "Above rail" = above the top of the rail (the running surface). NL = the Netherlands.
+- **It has to look right; it is no design tool.** No part here checks strength, safety or whether a train may run.
+- No maker, railway name or logo goes into the app. The names here say which source is meant.
+- "ProRail's layers" = the open map layers of the Dutch track manager (part 5). We counted them ourselves on 25 Dec 2026;
+  the sleeper layer is a **snapshot of 20 Jan 2022**. Counts are whole-country, no place is described.
+
+---
+
+## Part 1 – Plain track
+
+### 1.1 The rails, as outlines
+
+Drawings [O]: [rail profile catalogue, 137 pages](https://www.tenderned.nl/papi/tenderned-rs-tns/v2/publicaties/173776/documenten/4716748/content)
+(one dimensioned drawing per rail). Tables [O]: [profiles A](https://rails.arcelormittal.com/pl/?p=18820),
+[profiles B](https://wirthrail.com/?p=37).
+
+| Rail (older name) | Height | Foot | Head | Head depth* | Web | kg/m | Where |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **54E1** (UIC 54) | 159 | 140 | 70 | 49.4 | 16 | 54.77 | **the Dutch standard**; much of Europe |
+| **60E1** (UIC 60) | 172 | 150 | 72 | 51 | 16.5 | 60.21 | heavy and fast lines: DE, BE, FR, new Dutch lines |
+| **46E3** (NP 46) | 142 | 120 | 73.7 | 42.5 | 14 | 46.66 | **old Dutch rail**: yards, sidings, factories |
+| **49E1** (S 49) | 149 | 125 | 67 | 51.5 | 14 | 49.39 | old German; branch lines, works sidings |
+| 54E3 / 54E4 (S 54) | 154 | 125 | 67 | 55 | 16 | 54.57 / 54.31 | German branch lines |
+| 50E2 | 151 | 140 | 72 | – | 15 | 49.97 | Belgium |
+| 50E6 (U 50) | 153 | 140 | 65 | 49 | 15.5 | 50.90 | France |
+| 46E2 (U 33) | 145 | 134 | 62 | 47 | 15 | 46.27 | France, older |
+| **56E1** (BS 113A) | 158.75 | 140 | 69.85 | 49.21 | 20 | 56.30 | UK standard |
+| 45E1 (BS 90A) | 142.8 | 127 | 66.6 | 46 | 13.8 | 45.10 | UK sidings |
+| BS 80A | 133.35 | 117.5 | 63.5 | – | – | 39.76 | UK works, light |
+| **115RE** | 168.3 | 139.7 | 69 | 42.86 | 15.9 | 56.9 | US branch lines, transit |
+| **136RE** | 185.7 | 152.4 | 73.8 | 49.21 | 17.5 | 67.49 | US main lines |
+| 141AB | 188.9 | 152.4 | 74.3 | – | – | 69.88 | US heavy main lines |
+| R65 | 180 | 150 | 73 | 45 | 18 | 64.87 | broad gauge, eastern Europe |
+
+\* from the rail top to where the two slopes under the head would meet in the middle line.
+
+**Enough to draw each one** (read off the drawings [O]; all are mirror-symmetrical; fillets in brackets):
+
+| | 54E1 | 60E1 | 46E3 | 49E1 | 56E1 | 136RE |
+| --- | --- | --- | --- | --- | --- | --- |
+| Top: middle arc R300 (UK 305, US 254) over a width of | 20.02 | 20.46 | 23.02 | 15.27 | 11.79 | 31.75 |
+| then arc R | 80 | 80 | 80 | 80 | 80 | 31.75 |
+| corner arc R, ending at this depth below the top | 13, 14.1 | 13, 14.3 | 13, 14.2 | 13, 14 | 12.7, 14.5 | 14.3, 16.7 |
+| side of the head leans outwards | 1:20 | 1:20 | 1:16.5 | 1:17.2 | 1:20 | 1:40 |
+| under the head, slope (lower corner R; to the web R) | 1:2.75 (3; 8, 22) | 1:2.75 (3; 7, 35) | 1:4 (1.5; 6) | 1:3 (2; 7) | 1:2.75 (3; 8) | 1:4 (8; 19) |
+| web faces | R508, thinnest 76 above the foot | R120, 16.5 thick over 32 | R80 above, R120 below, 14 thick from 50 to 80 | R80 / R120, 14 thick from 52 to 82 | straight, 20 | R203 above, R508 below |
+| foot, inner slope then outer slope | 1:2.75, 1:10 (R20) | 1:2.75, 1:14 (R35–40) | 1:4 only | 1:3, 1:7.8 (R40) | 1:2.75, 1:10 (R20) | 1:4 only |
+| foot slopes meet in the middle line at height | 30.2 | 31.5 | 25 | 27.5 | 30.2 | 30.2 |
+| foot edge thickness (corners) | 11 (3, 2) | 11.5 (4, 2) | ~10 [E] (3, 1) | 10.5 (3, 1.5) | 11.2 | ~11 [E] (1.6) |
+
+60E2 has the size of 60E1 with another crown: not visible. **Wear:** a used rail is renewed at 10 % less head [O:
+[UK works-railway handbook, MOD](https://assets.publishing.service.gov.uk/media/606444888fa8f515b28f4c53/MOD_UK_Rly_PW_DM_-_issue_5_final_v3.pdf),
+called "MOD" below].
+
+**UK bullhead rail** (old lines, preserved railways): head and foot equally wide, held in cast-iron chairs by a
+wooden or spring-steel key [O: MOD]. About 145 high, 70 wide, 47 kg/m [E].
+
+**Grooved tram rail** [O: [catalogue](https://rails.arcelormittal.com/wp-content/uploads/2023/10/ArcelorMittal-GROOVED-Rails-EN.pdf)]:
+
+| Rail (older name) | Height | Foot | Web | Head in all | Running head | Groove | kg/m |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **60R2** (Ri 60N) | 180 | 180 | 12 | 113 | 55.8 | 36.3 | 59.75 |
+| **59R2** (Ri 59N) | 180 | 180 | 12 | 113 | 55.8 | 42.4 | 58.20 |
+| 62R1 (NP4a type) | 180 | 180 | 12 | 116 | 56 | 34.4 | 62.37 |
+| 67R1 | 180 | 180 | 13 | 135 | 60 | 58.7 | 66.76 |
+| 57R1 (Ph 37) | 182 | 150 | 11 | 127 | 51.9 | 60.5 | 56.54 |
+| 53R1 / 51R1 (low) | 130 | 150 | 12 | 113 | 55.8 | 36.3 / 42.4 | 52.98 / 51.37 |
+
+Groove 47 deep, its walls 1:6, its bottom R 13.8, the lip's top 6 lower than the rail top; the web stands 6.7 off the
+rail's middle, the foot slopes 1:10 to an edge of 8 (60R type drawing [O]). Straight: narrow groove; bends: wide groove.
+
+**Crane rail** (quay cranes, gantries; [O: [catalogue](https://rails.arcelormittal.com/)], DIN 536 "A"):
+
+| | A45 | A55 | A65 | A75 | A100 | A120 | A150 | MRS 125 | MRS 221 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Height | 55 | 65 | 75 | 85 | 95 | 105 | 150 | 180 | 160 |
+| Foot | 125 | 150 | 175 | 200 | 200 | 220 | 220 | 180 | 220 |
+| Head | 45 | 55 | 65 | 75 | 100 | 120 | 150 | 120 | 220 |
+| Web | 24 | 31 | 38 | 45 | 60 | 72 | 80 | 40 | 154 |
+| kg/m | 22.1 | 31.8 | 43.1 | 56.2 | 74.3 | 100 | 150.3 | 125 | 221.4 |
+
+A crane rail is laid upright (no lean), on a steel plate in a concrete gutter, clips every 500–700, rail top level
+with the quay [E]. Crane gauge is the crane's own (tens of metres), not a railway gauge.
+
+**Check rail 33C1** (beside the inner rail in turnouts and sharp bends): 93 high, 80 wide in all, 33 kg/m [O].
+
+### 1.2 Gauge
+
+- Measured **between the inner sides of the two heads, 14 mm below the rail top** (Europe [O: [EU rules for
+  infrastructure, 1299/2014](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02014R1299-20230928),
+  "TSI INF" below; MOD]); US 5/8 inch = 16 mm [E].
+- So the rails' middles are gauge + head apart: 1435 + 70 = **1505** with 54E1, ~1507 with 60E1.
+
+| Gauge | Where |
+| --- | --- |
+| **1435** | nearly all of NL, DE, BE, FR, UK, US; metro and most trams |
+| 1432 | UK works sidings and older UK turnouts [O: MOD] |
+| 1000 | many trams (DE, BE, CH), mountain lines |
+| 1067 | Japan, southern Africa, Queensland |
+| 1520 / 1524 | Baltic states, Finland (1524), Ukraine … |
+| 1600 / 1668 / 1676 | Ireland / Spain, Portugal / India |
+| 600, 610, 750, 760, 762, 900 | works, peat, brick, mine and forest railways (UK works: 600, 610, 762, 1000 [O: MOD]) |
+
+- **Wider in sharp bends** (UK works [O: MOD]): the inner rail is moved, +6 at R 200–140, +12 at 140–110, +19 below 110,
+  built up by 3–4 per sleeper. Not visible; may be left out.
+
+### 1.3 The rails lean inwards
+
+- **1:20 to 1:40 towards the middle** above 60 km/h; upright is allowed in and near turnouts [O: TSI INF].
+- By country: NL 1:40 on concrete, 1:20 older on timber [E]; DE 1:40 [E]; BE 1:20 [E]; FR 1:20 [S], fast lines too in
+  one source (another says 1:40); **UK 1:20** [O: MOD]; US 1:40 [E]. Grooved tram rail: upright.
+- At 1:20 the rail top shifts 8 mm: seen only close by, in how the light lies on the head.
+
+### 1.4 Sleepers
+
+| Kind | Length | Width | Height | kg | Spacing | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Concrete NS 90** (NL standard since ~1990) | 2520 | 300 | 175 | 290 with fastenings | 600 | [O: [Dutch life-cycle report](https://milieudatabase.nl/nl/rapporten-tool/report/78)] |
+| Concrete with a steel ribbed plate (NL, "14-0xx": bends, near turnouts) | 2500 | 300 | 200 | 387 | 600 | [O: same] |
+| **Two blocks + steel bar** (NL 1970–1990, France) | ~2250 | ~290 | ~220 | ~200 | 600 | [E]; each block ~700–840 long, bar ~100 high |
+| **Hardwood** (NL yards, turnouts) | 2600 | 250 | 150 | ~85–100 | 600 (sidings 750) | [E]; the UK's is 2600 x 250 x 130 [O: MOD] |
+| Concrete B 70 (DE) | 2600 | 300 | 234, 214 under the rail | 280 | 600 | [S: [maker's sheet](https://www.railone.com/products-solutions/long-distance-and-freight-transport/ballasted-track-systems/concrete-sleepers-b70)] |
+| Concrete, UK | 2500 | 285 | 200 | ~290 | 700, sharp bends 650 | size [E], spacing [O: MOD] |
+| Timber, FR | 2600 | 250 | 150 | – | 600 (1,666 per km) | [S] |
+| **Timber, US** | 2590 (8'6") | 230 (9") | 180 (7") | ~90 | **495** (19.5") | [S: [Texas](https://www.txdot.gov/manuals/rrd/rho/exhibit_a_and_pse_design/track_design-i1005639/ties-i1005759.html), [tie association](https://www.rta.org/faq/)] |
+| Concrete, US | 2590 | 280 (11") | 230 (9") | ~320 | 610 (24") | [S: Texas] |
+| Steel trough | 2400–2600 | 240–260 | ~90, 7 thick | ~65 | 600–650 | one drawing [O: catalogue p. 124]: 240 wide, 90 high, 25.4 kg/m |
+| Narrow gauge 600–762 | 1220 timber / steel | 150 / 102 | 100 / 51 | – | 750 | [O: MOD] |
+| Metre gauge | 1800–2000 | 240 | 150 | – | 600–650 | [E] |
+
+- **Shape of a one-piece concrete sleeper:** highest under the rails, lower in the middle (NS 90: 175 at the rail, ~145
+  in the middle [E]), sides lean in ~1:10, ends lean a little, edges chamfered ~15 [E].
+- **Closer at a bolted joint:** the two sleepers at the joint 600 apart (UK 700 elsewhere) [O: MOD]; UK old main lines
+  787 in the open and 616 at the joint [O: [Wikipedia, tie spacing table](https://en.wikipedia.org/wiki/Railroad_tie)].
+- **In a sharp bend** (R below 150) timber instead of concrete (UK works [O: MOD]).
+- **How they look** [E]: concrete new = light grey, sharp; ~10 years = warm grey with a rust-brown band under each rail and
+  darker ends; old = grey-brown, algae green in shade. Hardwood new = red-brown to brown; 5 years = silver-grey with
+  cracks along the grain; old = dark grey, split ends, moss, a dip under the plates. Creosoted softwood = near-black,
+  brown when dry. Steel = even dark rust.
+
+**What really lies in the Netherlands** (our count of ProRail's sleeper layer, 6,322 km of track, 20 Jan 2022 [O]):
+
+| Kind | km | Share | Main line | Sidings | Mostly laid |
+| --- | --- | --- | --- | --- | --- |
+| Concrete NS 90, spring clip | 4,197 | 66 % | 3,679 | 518 | 1990s on (2000s most) |
+| Two-block with clip | 782 | 12 % | 684 | ~98 | 1970s–1980s |
+| Hardwood with ribbed plate | 591 | 9 % | 353 | 238 | 1980s–1990s most |
+| Concrete with ribbed plate | 419 | 7 % | 328 | 92 | 2000s on |
+| Softwood with chairs | 32 | 0.5 % | | | 1980s–1990s |
+| Hardwood, narrow plate or chair | 46 | 0.7 % | | | 1970s and older |
+| Rail cast into a slab ("ingegoten spoor") | 25 | 0.4 % | | | 2000s on |
+| Adjustable concrete, blocks, plastic, steel, bridge timbers | ~70 | 1 % | | | |
+| Nothing filled in | 62 | 1 % | | | |
+
+Spacing: **600 on 5,661 km, 750 on 518 km.** On sidings alone: concrete NS 90 half, hardwood nearly a quarter.
+In the three port and yard areas we counted: concrete NS 90 65–70 % of the length, hardwood 13–30 %, concrete with
+plates 4–11 %. **So a Dutch port track is mostly concrete too; hardwood is its older half.** ProRail's tracks only – a
+company's own siding is not in it.
+
+### 1.5 Fastenings
+
+| Kind | What one sees per rail and sleeper | Where |
+| --- | --- | --- |
+| **Spring clip W14 / Skl 14** | 2 W-shaped clips of 13 mm round steel, each under one big hexagon-head screw in the middle; angled plastic guide plates; a pad ~150 x 180 x 6–7 under the rail | NL (NS 90), DE; most new track in Europe. Screw 0.57 kg a piece (4 = 2.37 kg [O]) |
+| **"e"-clip** | 2 curled round-bar clips (~20 mm) driven in along the rail, cast shoulders in the concrete, no screw | UK [O: MOD], BE, much of the world |
+| Fast clip | 2 flat-lying sprung loops pushed on from the side | newer UK, US concrete |
+| **Ribbed plate (type K)** | steel plate ~345 x 160 x 15 with 2 ribs, 2 stiff clamps with T-bolts, spring rings and nuts, plate held by 4 square- or hexagon-head screws | hardwood in NL, DE; all older turnouts |
+| Ribbed plate + W clip | the same plate, W-clips on the T-bolts | newer timber and turnout sleepers |
+| Two-block clip | one flat spring blade per side under a bolt | FR, NL two-block |
+| Chair + key | cast-iron chair, wooden key outside the rail | UK bullhead |
+| **Spikes on a tie plate** | plate ~200 x 350, slightly sloped, with 4 square nails, offset heads over the rail foot; anchors clipped on the rail against the ties | US timber track |
+
+Sizes in this table are [E] unless marked. Pads: black or grey rubber, 6–10 thick, seen only as a dark line.
+
+### 1.6 Joints
+
+- **Welded (continuous) rail:** nothing to see but a slightly wider, ground patch ~30 long every ~120–360 m (rails of 120
+  m welded to 360 m [S: [maker](https://voestalpine.com/track-solutions-netherlands/en/products/Permanent-way/Rails/Flash-butt-welded-rails)]).
+  The rule on main lines everywhere, and in newer yards.
+- **Bolted joint:** two plates in the web, **4 bolts** (heavy: 6), both rails' joints opposite each other. Rails 18.3 m
+  (UK), 11.9 m (39 ft, US, joints staggered half a rail), 15–30 m on the Continent [E]. Gap: 10 below 10 °C, 6 to 24 °C, 3
+  to 38 °C, 0 above. First hole ~60 from the rail end, second 127 further (56E1) [all O: MOD]. Plate ~460–600 long [E].
+  Where: old sidings, works, ports, narrow gauge.
+- **Insulated joint:** the same plates glued, a 4–8 mm plastic piece between the rail ends and often green, white or
+  black plastic showing; wires beside it. One to three at every signal; NL has 19,832 of them [O: ProRail's layer].
+- **Expansion joint:** a long tapered blade beside a bent stock rail, at bridges and at the ends of welded track; NL 636
+  rails with one [O]. UK type: opening 100–125, blades overlap 635–660 [O: MOD].
+- Welded copper bonds round old joints, cables to the rail at signals and sub-stations.
+
+### 1.7 Ballast
+
+- **Stone:** NL **31.5–50** crushed stone ([O: [ballast study](https://www.prorail.nl/siteassets/homepage/samenwerken/leveranciers/ballast/r11703a-prorail_eindrapport_publieksversie.pdf)]; a
+  finer 22–40 exists). DE 31.5–63 [E]. FR fast line 35–50 [S]. UK 50–65 with machines, 35–50 by hand; narrow gauge 25–50
+  [O: MOD]. US ~20–65 [E]. Paths and yards: finer, ~10–25 [E].
+- **Which stone (NL):** basalt (dark grey, from the Eifel), gneiss and granite (grey to pink, from Norway and Scotland),
+  porphyry (red-brown to grey, from Belgium) [O: [student report, TU Delft](https://repository.tudelft.nl/file/File_30298fac-c6c0-4c5b-90f8-64426a3e51af)].
+- **Level:** flush with the sleepers' tops between them, or 30–50 lower [E]; on welded track the shoulder is **heaped above
+  the sleeper top** [O: MOD]. US within 50 of the tie top [S].
+
+| | Beside the sleeper end | Under the sleeper | Side slope |
+| --- | --- | --- | --- |
+| NL main line | ~450 | ~300 | 1:1.5 | 
+| DE main line | 400–500 | 300 | 1:1.5 |
+| UK | 380 straight, 460 bends over R 800, 560 sharper [O: MOD] | 150 least, 200 wished on works lines [O: MOD], 300 main [E] | 1:1.5 |
+| FR | ~400–500; fast line more | 300–350 [S: more than 30 cm] | 1:1.5 |
+| US | 150–300 [S: Texas] | 230–300 [S] | 1:2 [S] |
+| Yard, works | flush, flat to the next track: the whole yard is one stone surface | 150–200 | – |
+
+  NL, DE, FR and slopes are [E] unless marked: the design rules themselves were not free to read.
+- **Below the ballast:** a layer of sand or crushed stone, sloped 1:20–1:25 to a ditch or drain [E]; a walking path of
+  finer stone or slabs beside the ballast.
+- **Dirty** [E]: a rust-brown band 0.5–1 m wide along the rails (brake dust) that fades outwards; black grease and oil spots
+  where engines stand; white-grey mud pumped up at bad joints (seen at concrete sleepers [O: MOD]); sand, moss and weeds
+  filling yards; coal, ore or grain where it is loaded.
+
+### 1.8 Slab track and track in a surface
+
+- **Slab on open line:** concrete slab ~2.8–3.2 m wide, 200–300 thick, short concrete blocks or sleepers showing 100–200
+  above it at 600–650; used on fast lines (NL, DE), tunnels, metro [size E].
+- **Rail cast into a slab:** the rail lies in a concrete gutter filled to ~20–40 under the rail top with black
+  cork-rubber; no sleepers, no clips. Level crossings, bridges, tunnels, stations, quays.
+- **Embedded in asphalt, concrete or setts** (ports, factories, streets): grooved rail, or flat-bottom rail with a second
+  rail or an angle that keeps the groove (~45–60 wide, 40+ deep) open. Prefabricated concrete slabs 2 x 2 m beside the rails
+  are common in Dutch ports [E].
+- **Grass track** (trams): soil and grass up to the rail head, or to the rail foot.
+
+### 1.9 Distance between tracks (middle to middle)
+
+| Where | m |
+| --- | --- |
+| EU new lines, least | 3.80 to 200 km/h · 4.00 to 250 · 4.20 to 300 · 4.50 above [O: TSI INF]; below 160 what the gauge outline asks, ~3.5 [E] |
+| **NL**, 44,000 measured pairs | **4.00 is the commonest** (≈ 4,900 between 3.95 and 4.05); 4.3–4.5 next (≈ 6,700); older 3.6–3.9 [O: ProRail's layer; it holds sidings and platform tracks too] |
+| DE, open line | 4.00 new; city lines 3.80 [S: [EBO § 10](https://www.gesetze-im-internet.de/ebo/__10.html)] |
+| DE, stations and yards | 4.50 new, 4.00 least; more in bends below R 250: +0.12 at R 200, +0.31 at 150, +1.10 at 100 [S] |
+| UK | 3.40 ("six-foot" of 1970 between the rails [O: MOD] + 1435) |
+| US | 4.27–4.57 (14–15 ft) main, yard 4.1–4.3 [E] |
+| Trams | 2.6–3.3 [E] |
+| With a mast or a path between | +0.5 to +2 [E]; NL shows many at 5–6 m |
+
+### 1.10 Which lies where (use this as the presets)
+
+"Guess" = no source says it; the usual kind for that country and use.
+
+| Preset | Rail | Sleeper · spacing | Fastening | Bed |
+| --- | --- | --- | --- | --- |
+| **NL main line** | 54E1 (60E1 on fast and freight lines) | concrete NS 90 · 600 | W clip | clean ballast, heaped shoulders |
+| NL main line, 1970–1990 | 54E1 | two-block · 600 | blade clip | ballast |
+| **NL side line** | 54E1 or 46E3 | NS 90; older hardwood · 600 | W clip / ribbed plate | ballast, some weeds |
+| **NL yard** | 54E1, older 46E3 (guess) | NS 90 half, hardwood a quarter · 600–750 | both | flat stone, sand, weeds |
+| **NL port** | 54E1 (guess) | concrete two thirds, hardwood up to 30 % · 600 | W clip; plates | flat stone; on quays in slab or concrete |
+| **Factory, NL/BE/DE** | 46E3, 49E1 (guess) | hardwood · 750, or none (in the floor) | ribbed plate; bolted joints | dirt, grass, concrete floor |
+| DE main / side | 60E1 / 49E1, 54E4 | concrete B 70 · 600 / timber, steel | W clip / ribbed plate | ballast |
+| BE main / side | 60E1 / 50E2 (guess) | concrete · 600 / timber | e-clip / ribbed plate | grey-red porphyry |
+| FR main / side | 60E1 / 50E6 (guess) | two-block or concrete · 600 / timber | blade clip / screws | ballast |
+| UK main / siding | 60E2, 56E1 / 56E1, bullhead | concrete · 650–700 / timber · 700–790 | e-clip / chairs, spikes | ballast / ash, flush |
+| US main / siding | 136RE, 141 / 115RE and lighter | timber · 495 (concrete · 610) | spikes on plates | grey ballast / dirt |
+| Tram, street / own bed | 60R2, 59R2 / 49E1, 54E1 | none / concrete · 650–750 | hidden / W clip | asphalt, setts, grass / ballast |
+| Metro | 49E1, 54E1 | blocks in concrete · 650–750 | W or e-clip | slab, third rail beside it |
+| Narrow, works | 15–30 kg/m rail (UK 17.4 = BS 35M [O: MOD]) | 1220 timber or steel · 750 | spikes, clips | dirt, fine stone |
+| **Plain style** | 54E1 | concrete box 2600 x 300 x 200 · 600 | W clip | grey ballast 31.5–50, shoulder 400, 1:1.5 |
+
+**Rail colours** [E]: running band ~40–60 wide, mirror-bright steel on a busy line, dull brown on a siding, rust all
+over when unused; sides and foot dark rust, on main lines darker and dustier; fastenings the same after a year, new ones
+galvanised or black.
