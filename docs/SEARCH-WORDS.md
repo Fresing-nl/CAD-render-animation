@@ -174,6 +174,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | picture not saved, did not save, render not saved, it didn't save, lost my render, output folder is empty, empty folder | #save-picture, #renders-folder |
 | array, row of machines, several machines in a row, grid of pallets, copies in a circle, duplicate along a line, many copies, multiple copies, repeat | #pattern |
 | car, truck, lorry, trailer, van, tyre, tire, wheels, steering, steer, axle, suspension, wishbone, strut, leaf spring, kingpin, Ackermann, drive a car, rolling wheels | #vehicles-on-wheels |
+| vehicle preset, frvehicle, same truck again, reuse a set-up, use on another model, top speed of a vehicle | #vehicle-presets |
+| crab, crab steering, all-wheel steering, drive the crane, mobile crane on the road, travel position, all-terrain crane drives, road mode | #crane-road |
 | crawler, crawler machine, bogie, bogies, track frame, tracked vehicle, trencher, tilting tracks, tracks follow the ground, uneven ground, beach, machine on tracks | #track-sets |
 | springs, suspension on a drive, bumps, bumpy ground, rough deck, ramp, nose down, braking, leaning in a bend, body roll, bouncing, load on the truck, soft springs, stabiliser, crest | #vehicle-ride |
 | disk full, no room, not enough space, hard drive full, video does not play, video broken, broken video, cut off frame, corrupt video | #queue |

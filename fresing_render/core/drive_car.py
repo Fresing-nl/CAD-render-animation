@@ -623,7 +623,8 @@ def facts(model) -> list:
 
 def from_rig(rig: dict, like: Wheeled) -> Wheeled:
     """A vehicle that was put on its wheels (the text of ``tasks/0847/RIG-API.md``) as a model: its own axles, its largest steering
-    angle and tyres; how fast it goes, speeds up and steers as ``like`` – a preset of its class. Its wheels are named as its
+    angle and tyres; how fast it goes, speeds up and steers as ``like`` – a preset of its class –, or as the text's own ``speeds``
+    and ``crab`` say (task 0847b). Its wheels are named as its
     joints ("1L" …). ``ValueError`` in words when it cannot steer."""
     axles, longest = [], float(rig.get("max_steer") or math.radians(35.0))
     for a in rig.get("axles", ()):
@@ -638,6 +639,12 @@ def from_rig(rig: dict, like: Wheeled) -> Wheeled:
     every = bool(axles) and all(a.steer > 0.0 for a in axles)
     ch = Chassis(tuple(axles), sum(a.x for a in axles) / len(axles) if every else None)       # as the rig's own turning line
     q = like.spec
+    own = {k: float(v) for k, v in (rig.get("speeds") or {}).items() if k in ("top", "back", "acc", "dec") and float(v) > 0.0}
+    if own.get("top", 0.0) and own["top"] > q.top:
+        own["power"] = q.power * own["top"] / q.top               # (else it would never get there)
+    if rig.get("crab") is not None:
+        own["crab"] = abs(float(rig["crab"]))
+    q = replace(q, **own)
     return Wheeled(replace(q, title=str(rig.get("name") or q.title), chassis=ch, crab=q.crab if every else 0.0,
                            fifth=_fifth(rig, q, ch)), like.kind)
 

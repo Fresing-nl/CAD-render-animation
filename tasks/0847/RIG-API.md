@@ -116,8 +116,21 @@ thing; a kind of its own calls `vehicle_ride.ride(k, b, item, ob, track, f0)` af
 ## 5. Coupling (0847b)
 
 `"coupling": {"kind": "FIFTH_WHEEL" | "TOW_BALL" | "EYE", "at": [x,y,z], "part": "…"}` on the vehicle that pulls,
-`"hitch": {"at": […], "part": "…"}` on the one behind: kept as they are by 0847a, read by 0847b. Crab and all-wheel
-steering modes need a second steering leader: `steer` here turns all steered axles about one line.
+`"hitch": {"at": […], "part": "…"}` on the one behind: kept as they are by 0847a, read by 0847b.
+
+**Crab (0847b).** `"crab": rad` = the largest crab angle, only when every axle steers (`V.crab_most`; else 0). Then the plan has a second leader
+`"crab"`, and per steered wheel a joint `<wheel>.crab` on `<wheel>.steer`, about the same king pin; the upright and the wheel ride on it. The body's way slants by
+the angle: `V.roll_step(spec, steer, ds, crab)`. One of the two alone is exact. Both at once: the wheel's angle is the sum, `V.crab_slip` says how far off
+its way it stands (a few degrees). `drive_car.from_rig` takes `crab` too; a drive has to key `"crab"` beside `"steer"` itself.
+
+**Speeds (0847b).** `"speeds": {"top", "back", "acc", "dec"}` in m/s and m/s²; missing = the preset of its class (`vehicle_presets.speeds_of`).
+`drive_car.from_rig` applies them. They change no joint (no "Set it up again").
+
+**Steering modes (0847b).** `"steering": {"mode": "ROAD" | "SITE", "road": n, "crab": rad}`, only on the all-terrain cranes: ROAD = the first n axles steer,
+SITE = all, with crab. `vehicle_presets.set_mode` makes the joints again: a joint kept in Python is gone after it.
+
+**Presets (0847b).** `core/vehicle_presets.py`: `.frvehicle` files; `blender/vehicle_presets.py`: `presets()`, `look`, `use`, `save`, `ready` (a crane). A file in
+`fresing_render/data/vehicles/` is in the list by itself; 0836's vehicles carry their own text and need none.
 
 ## 6. What keeps it
 

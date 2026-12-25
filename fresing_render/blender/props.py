@@ -8759,6 +8759,24 @@ class FRVehicleRig(bpy.types.PropertyGroup):
                              options={"SKIP_SAVE"}, **_vehicle("get_lean", "set_lean", "vehicle_ride"),
                              description="How far the body leans out in bends and dips its nose when it brakes. 1 = as a real "
                                          "one, 0 = not at all, 2 = twice as much for a video")
+    speed_top: FloatProperty(name="Top speed", min=0.4, max=360.0, soft_max=200.0, step=500, precision=0, default=85.0,
+                             options={"SKIP_SAVE"}, **_vehicle("get_top", "set_top", "vehicle_presets"),
+                             description="The fastest it drives, in km/h, however fast its path asks for")
+    speed_back: FloatProperty(name="Backwards", min=0.4, max=108.0, soft_max=30.0, step=100, precision=0, default=7.0,
+                              options={"SKIP_SAVE"}, **_vehicle("get_back", "set_back", "vehicle_presets"),
+                              description="The fastest it drives backwards, in km/h")
+    speed_acc: FloatProperty(name="Speeds up", min=0.05, max=20.0, soft_max=5.0, step=10, precision=1, default=1.0,
+                             options={"SKIP_SAVE"}, **_vehicle("get_acc", "set_acc", "vehicle_presets"),
+                             description="How hard it speeds up, in metres per second more every second (m/s²). A car about 2, a "
+                                         "truck less than 1")
+    speed_dec: FloatProperty(name="Brakes", min=0.05, max=20.0, soft_max=8.0, step=10, precision=1, default=2.5,
+                             options={"SKIP_SAVE"}, **_vehicle("get_dec", "set_dec", "vehicle_presets"),
+                             description="How hard it brakes, in metres per second less every second (m/s²). Gently about 2, an "
+                                         "emergency stop of a car about 8")
+    crab: FloatProperty(name="Largest crab angle", subtype="ANGLE", min=0.0, max=math.radians(45.0), step=100, precision=0,
+                        default=0.0, options={"SKIP_SAVE"}, **_vehicle("get_crab", "set_crab", "vehicle_presets"),
+                        description="Crab steering: all wheels turn the same way and the vehicle goes slantwise without turning. "
+                                    "This is the furthest they go; 0 = it cannot. Every axle has to steer for it")
 
 
 def _set_row(what: str) -> dict:

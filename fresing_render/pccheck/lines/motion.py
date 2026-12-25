@@ -1686,6 +1686,59 @@ def motion_vehicles(ctx):
     return "; ".join(notes)
 
 
+@line("motion.vehicle_presets", "A vehicle preset, and a crane ready for the road", "next",
+      what="The app's own preset set up on the test truck, saved as a preset of your own and read back; the 50 t all-terrain crane made "
+           "ready for the road with one button (legs in, boom down), set to On site and driven 2 m slantwise with crab steering",
+      order=717)
+def motion_vehicle_presets(ctx):
+    import bpy
+
+    from ...blender import animation, build, cameras, joints, lifting, render, vehicle_presets, vehicle_rig, workspaces
+    from ...blender.tour_sets import vehicle_presets as tour_presets, vehicles as tour_vehicles
+    scene = ctx.fresh(os.path.join(DATA, "test_truck.step"))
+    s = scene.fresing
+    root = build.model_roots(scene)[0]
+    t0 = time.time()
+    rig = tour_presets.use_brought(scene, root, "Test truck")
+    ctx.metric("use a preset on the test truck", time.time() - t0, "s")
+    rig.name, rig.speed_top = "Truck", 60.0
+    own = vehicle_presets.load(vehicle_presets.save(rig, "PC check truck", ctx.work))
+    _check(own.name == "PC check truck" and abs(own.spec["speeds"]["top"] * 3.6 - 60.0) < 0.1, "the saved preset reads back differently")
+    info = animation.bake(scene, tour_vehicles.animate_scene(scene, rig, "Truck"))
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    notes = [tour_vehicles.check_vehicle(scene, "Truck")]
+
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    s = scene.fresing
+    crane = lifting.place(bpy.context, os.path.join(DATA, "lifting", tour_presets.CRANE))
+    lifting.apply_pose(scene, crane, "Working")
+    t0 = time.time()
+    _check(bpy.ops.fresing.crane_road() == {"FINISHED"}, "Ready for the road did not run")
+    ctx.metric("crane ready for the road", time.time() - t0, "s")
+    rig = vehicle_rig.rigs(scene)[0]
+    vehicle_presets.set_mode(scene, rig, vehicle_presets.SITE)
+    rig = vehicle_rig.rigs(scene)[0]
+    joints.set_value(vehicle_rig.joint(scene, rig, "crab"), math.radians(tour_presets.CRAB))
+    at = rig.top.matrix_world.translation.copy()
+    rig.forward = 2.0
+    bpy.context.view_layer.update()
+    went = rig.top.matrix_world.translation - at
+    slant = math.degrees(math.atan2(went.y, went.x))
+    _check(abs(went.length - 2.0) < 1e-3 and abs(slant - tour_presets.CRAB) < 0.05, f"it went {went.length:.2f} m at {slant:.1f}°")
+    vehicle_rig.at_rest(scene, rig)
+    tour_presets.pose_crane(scene, rig)
+    notes.append(tour_presets.check_crane(scene))
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Crane view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "crane_road.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "crane road", "The all-terrain crane ready for the road, its wheels crabbing (processor, draft)")
+    return "; ".join(notes)
+
+
 @line("motion.track_drive", "A belt that follows a motor", "0.2.374",
       what="Task 0529: on the tensioner test model the belt follows a motor on a shaft of its own (Follows, its radius "
            "taken from pulley A with From wheel); a Run motor step on the motor (added by the panel's button, 10 m/min "
