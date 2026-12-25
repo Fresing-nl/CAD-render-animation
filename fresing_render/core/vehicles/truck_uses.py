@@ -1,0 +1,462 @@
+"""What a truck is for (task 0883l; no Blender): the randomizer starts here, not from single choices.
+
+A **use** (``Use``) is a row: how often it is seen, at which places, its paint, dirt and lamps, and one or more **ways** (``Way``) to be built:
+types, axles, body or trailer, lengths, things on it. Only what the table names is ever drawn, with the table's own weights.
+
+    random_truck(seed, hold)        one vehicle; ``spec.random_spec`` comes here for every kind that has ways
+    several(n, seed, hold, …)       a row of them: no two alike within ten, or a fleet in one paint
+    uses(place), PLACES, VERSION    for a page
+
+**Same number, same truck, later too.** Every row and every option may say since which version of the table it is there: ``(5, 2)`` = weight 5
+from version 2 on. ``hold["version"]`` = the table as it was then. Once a version is on ``main`` nothing in it changes: something new
+gets ``VERSION + 1`` (``tests/test_truck_uses.py`` holds the old ones). How to add a use: ``tasks/0883/USES.md``.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Optional
+
+from . import spec as SP
+from .spec import draw, entry, pick
+
+VERSION = 1
+PLACES = {"motorway": "Motorway", "town": "Town", "industry": "Industrial estate", "port": "Port road", "quay": "Quay", "site": "Building site",
+          "wind": "Wind farm site", "farm": "Farm road"}
+TRIES = 40                              # so many trucks are thrown before "No vehicle fits what is held"
+APART = 10                              # neighbours: none of the last nine is the same
+
+
+@dataclass(frozen=True)
+class Way:
+    """One way to build a vehicle for a use. A table is {id: weight} or {id: (weight, since)}."""
+    weight: float
+    design: dict                        # the types
+    body: str = "tractor"
+    axles: dict = field(default_factory=dict)
+    trailer: dict = field(default_factory=dict)     # designs of trailers; {} = none
+    choose: dict = field(default_factory=dict)      # any other choice: a table, a pair (from, to) for a number, or one value
+    things: dict = field(default_factory=dict)      # {"roof": {"beacons": chance}}: beside the usual ones; "-spoiler": a usual one that stays away with this chance
+    load: dict = field(default_factory=dict)        # the trailer's own choices, as ``choose``
+    kind: str = "truck"
+    since: int = 1
+
+
+@dataclass(frozen=True)
+class Use:
+    id: str
+    label: str
+    places: dict                        # {place: how often it is seen there}
+    ways: tuple = ()                    # () = its body is not made yet: never drawn
+    weight: float = 1.0                 # how often it is seen when no place is said
+    schemes: dict = field(default_factory=lambda: PLAIN)
+    colours: tuple = ()                 # () = as on the road
+    dirt: tuple = (.05, .45)
+    empty: float = .3                   # how many run without a load
+    lamps: str = "AUTO"
+    same: float = .5                    # how many trailers wear the truck's own colours
+    since: int = 1
+
+
+# --------------------------------------------------------------------------------------------- paint and types that come back
+PLAIN = {"white": 34, "one": 36, "line": 8, "cab": 14, "stripes": 8}
+FIRM = {"white": 20, "one": 40, "line": 14, "stripes": 14, "cab": 12}
+BUILD = {"contractor": 34, "one": 40, "white": 16, "cab": 10}
+LONG = {"truck_long_round": 6, "truck_long_square": 2, "truck_electric": .5}
+TOWN = {"truck_town": 6, "truck_electric": 1.5, "truck_long_square": .7}
+WORK = {"truck_site": 6, "truck_long_square": 2}
+SMALL_TOWN = {"4x2": 8, "6x2_steered": 2}
+ROAD_TRACTOR = {"4x2": 9, "6x2": 1, "6x2_pusher": 1}
+AIR = {"roof": {"spoiler": .75, "light_bar": .15, "horns": .15}}
+OPEN = {"-spoiler": .94}                # behind this cab stands nothing tall
+SITE = {"roof": {**OPEN, "beacons": .8, "light_bar": .2}, "front": {"bull_bar": .15}, "behind": {"intake": .3}}
+WARN = {"roof": {**OPEN, "beacons": 1.0, "light_bar": .35}, "front": {"bull_bar": .1}, "behind": {"rack": .4}}
+STEEL = {"springs": {"steel": 7, "air": 3}, "tread": {"site": 8, "road": 2}, "rim": {"site": 5, "steel": 4}, "height": {"normal": 5, "high": 3}}
+SMOOTH = {"springs": "air", "tread": "road", "height": {"normal": 1}}
+
+
+def _tractor(weight, trailer, design=LONG, axles=ROAD_TRACTOR, things=AIR, **more) -> Way:
+    return Way(weight, design, "tractor", axles, trailer, things=things, **{"choose": SMOOTH, **more})
+
+
+USES = (
+    # ---- goods on the road
+    Use("curtain", "Goods across Europe, curtain side", {"motorway": 30, "industry": 14, "port": 5, "town": 1}, weight=20, ways=(
+        _tractor(9, {"semi_curtain_long": 6, "semi_curtain_boards": 2}),)),
+    Use("cold", "Refrigerated goods", {"motorway": 14, "industry": 6, "port": 4, "town": 1}, weight=9, schemes=FIRM, ways=(
+        _tractor(9, {"semi_reefer_long": 1}),)),
+    Use("parcels", "Parcels", {"motorway": 9, "industry": 9, "town": 9}, weight=9, schemes=FIRM, dirt=(.05, .3), same=.8, ways=(
+        _tractor(4, {"semi_box_long": 1}),
+        Way(6, TOWN, "box", SMALL_TOWN, choose={"body_length": (5.2, 7.2), "body_height": (2.3, 2.6)}, things={"rear": {"tail_lift": .6}}))),
+    Use("shops", "Supermarket, in town", {"town": 12, "motorway": 4, "industry": 5}, weight=7, schemes=FIRM, dirt=(.03, .25), empty=.4, same=.9, ways=(
+        _tractor(4, {"semi_reefer_town": 1}, {"truck_electric": 3, "truck_long_round": 3, "truck_long_square": 1}, {"4x2": 1}),
+        Way(6, {"truck_town": 5, "truck_electric": 3, "truck_long_round": 1}, "box", {"4x2": 6, "6x2_steered": 5}, choose={**SMOOTH, "height": {"normal": 1, "low": 2}, "body_length": (6.2, 8.4), "body_height": (2.3, 2.5)},
+            things={"rear": {"tail_lift": 1.0}}))),
+    Use("furniture", "Furniture and moving house", {"town": 5, "motorway": 4, "industry": 3}, weight=4, schemes=FIRM, dirt=(.05, .3), ways=(
+        Way(7, {"truck_town": 5, "truck_long_square": 1, "truck_long_round": 2}, "box", {"4x2": 8, "6x2_steered": 1}, choose={**SMOOTH, "height": {"low": 3, "normal": 1}, "body_length": (7.0, 9.2), "body_height": (2.6, 3.0)},
+            things={"rear": {"tail_lift": .5, "drawbar": .25}}),)),
+    Use("container", "Containers to and from the port", {"port": 36, "quay": 16, "motorway": 9, "industry": 7}, weight=8, dirt=(.1, .5), empty=.25, same=0.0, ways=(
+        _tractor(9, {"semi_container_long": 5, "semi_container_short": 2}, {"truck_long_square": 5, "truck_long_round": 4, "truck_electric": .5}, things={"roof": {"horns": .1, "beacons": .15}},
+                 load={"load": {"none": 2, "c20": 2, "c40": 5, "c45": 2}}),)),
+    Use("steel", "Steel, pipes and beams", {"motorway": 5, "industry": 6, "port": 5, "quay": 6, "site": 4}, weight=4, dirt=(.1, .5), ways=(
+        _tractor(6, {"semi_flat_long": 5, "semi_flat_step": 2, "semi_long_flat": 1.5}, {"truck_long_round": 4, "truck_long_square": 4}, {"4x2": 5, "6x2": 3, "6x4": 1}, {"behind": {"rack": .4}, "roof": {**OPEN, "beacons": .3, "horns": .15}}),)),
+    # ---- building
+    Use("builder", "Builder's merchant, with a crane", {"site": 11, "town": 4, "industry": 5, "motorway": 2, "farm": 2}, weight=6, schemes=BUILD, dirt=(.12, .55), ways=(
+        Way(6, {"truck_long_square": 4, "truck_site": 4, "truck_long_round": 1}, "flat", {"4x2": 3, "6x2_steered": 6, "6x2": 3, "6x4": 2}, choose={"height": {"normal": 1}, "crane": "loader", "crane_at": {"behind_cab": 6, "rear": 3},
+            "crane_size": {"xs": 1, "s": 4, "m": 5, "l": 1}, "body_length": (5.4, 7.0), "body_side_height": (.4, .6)}, things={"roof": {**OPEN, "beacons": .5}, "rear": {"drawbar": .4}}),)),
+    Use("sand", "Sand, gravel and asphalt", {"site": 34, "motorway": 4, "industry": 4, "quay": 3, "farm": 4, "wind": 9}, weight=9, schemes=BUILD, dirt=(.3, .9), empty=.5, same=.6, ways=(
+        Way(7, {"truck_site": 8, "truck_long_square": 1}, "tipper", {"6x4": 6, "8x4": 7, "8x4_three": 2, "4x4": .5, "6x6": .7, "10x4": .7}, choose={**STEEL, "body_length": (4.4, 6.0), "body_height": (.8, 1.4)}, things=SITE),
+        _tractor(4, {"semi_tipper_round": 4, "semi_tipper_box": 3}, {"truck_site": 3, "truck_long_round": 3, "truck_long_square": 3}, {"4x2": 6, "6x4": 2}, {"roof": {**OPEN, "beacons": .5}}))),
+    Use("concrete", "Ready-mixed concrete", {"site": 14, "town": 2, "industry": 2, "wind": 8}, weight=4, schemes=BUILD, dirt=(.3, .8)),
+    Use("powder", "Cement, lime and flour in a silo", {"motorway": 4, "industry": 4, "site": 5, "port": 1, "wind": 2}, weight=3, dirt=(.15, .55), same=.3, ways=(
+        _tractor(6, {"semi_tank_silo": 1}, {"truck_long_round": 4, "truck_long_square": 3, "truck_site": 1}, things={"roof": {"horns": .1}}),)),
+    # ---- the town's own work
+    Use("refuse", "Refuse collection", {"town": 9, "industry": 3}, weight=4, dirt=(.2, .6), lamps="WORKING"),
+    Use("council", "Council, parks and streets", {"town": 5, "industry": 1, "farm": 3}, weight=3, schemes={"one": 6, "contractor": 5}, colours=("RAL 2011", "RAL 2004", "RAL 6018"), dirt=(.15, .6), ways=(
+        Way(5, {"truck_town": 4, "truck_site": 2, "truck_electric": 1}, "tipper", {"4x2": 1}, choose={"body_length": (3.6, 4.6), "body_height": (.6, .9)}, things={"roof": {"beacons": 1.0}}),
+        Way(3, {"truck_town": 3, "truck_site": 2}, "flat", {"4x2": 1}, choose={"crane": {"loader": 1, "none": 1}, "crane_at": {"behind_cab": 1}, "crane_size": {"xs": 3, "s": 2}, "body_length": (4.0, 5.4), "body_side_height": (.4, .6)}, things={"roof": {"beacons": 1.0}}))),
+    Use("roadworks", "Road works", {"motorway": 2, "town": 2, "site": 5, "industry": 1}, weight=3, schemes={"contractor": 8, "one": 2}, colours=("RAL 2011", "RAL 1023", "RAL 1007"), dirt=(.25, .7), lamps="WORKING", ways=(
+        Way(5, {"truck_town": 2, "truck_site": 5, "truck_long_square": 1}, "flat", {"4x2": 5, "6x4": 2}, choose={"body_length": (4.8, 6.4), "body_side_height": (.3, .5), "crane": {"none": 3, "loader": 1}, "crane_at": {"behind_cab": 1}, "crane_size": {"s": 1, "m": 1}},
+            things={**WARN, "rear": {"drawbar": .6}}),)),
+    Use("gritting", "Gritting and snow", {"motorway": 1, "town": 1.5, "farm": 1}, weight=1, schemes={"contractor": 1}, colours=("RAL 2011",), dirt=(.3, .7), lamps="WORKING"),
+    Use("recovery", "Recovery of broken-down vehicles", {"motorway": 2, "town": 2, "industry": 1}, weight=1.5, schemes=FIRM, lamps="WORKING"),
+    # ---- liquids, farm, forest
+    Use("fuel", "Fuel to filling stations", {"motorway": 5, "town": 2.5, "industry": 3, "port": 5}, weight=4, schemes={"white": 4, "one": 4, "line": 3, "stripes": 2}, dirt=(.03, .25), same=.95, ways=(
+        _tractor(6, {"semi_tank_fuel": 1}, {"truck_long_round": 6, "truck_electric": .5, "truck_long_square": 1}, {"4x2": 1}, {"roof": {"beacons": .2}}),)),
+    Use("milk", "Milk from the farm", {"farm": 12, "motorway": 2, "industry": 1}, weight=2, schemes={"white": 5, "one": 4, "line": 3}, dirt=(.1, .5)),
+    Use("timber", "Round timber", {"farm": 8, "motorway": 2, "port": 2}, weight=2, dirt=(.3, .85)),
+    Use("cars", "New cars", {"motorway": 4, "port": 5, "industry": 1}, weight=2, schemes=FIRM),
+    # ---- heavy and special
+    Use("machines", "Machines on a low loader", {"motorway": 3, "site": 9, "wind": 9, "quay": 5, "industry": 2, "farm": 2}, weight=4, schemes=BUILD, dirt=(.15, .6), same=.4, ways=(
+        _tractor(6, {"semi_low_ramps": 5, "semi_low_deep": 2}, {"truck_long_round": 4, "truck_site": 3, "truck_long_square": 2}, {"6x4": 6, "6x2": 3}, WARN, choose={"permit": "yes"}),)),
+    Use("wind_parts", "Wind turbine parts", {"wind": 22, "quay": 12, "port": 5, "motorway": 1}, weight=1.5, schemes=FIRM, dirt=(.1, .45), lamps="WORKING", same=.5, ways=(
+        _tractor(6, {"semi_long_pole": 5, "semi_heavy_bridge": 2, "semi_low_deep": 1}, {"truck_long_round": 6, "truck_long_square": 1}, {"6x4": 1}, WARN, choose={"permit": "yes"}, load={"length": {"out": 1}}),)),
+    Use("heavy", "Heavy haulage", {"port": 5, "quay": 11, "wind": 7, "motorway": 1, "industry": 2}, weight=1.5, schemes=FIRM, dirt=(.05, .4), lamps="WORKING", same=.4, ways=(
+        _tractor(6, {"semi_heavy_flat": 4, "semi_heavy_bridge": 2}, {"truck_long_round": 6, "truck_long_square": 1, "truck_site": 1}, {"6x4": 1}, WARN, choose={"permit": "yes"}),)),
+    Use("cable", "Cable drums", {"quay": 9, "wind": 10, "industry": 3, "site": 3, "port": 3}, weight=2, schemes=FIRM, dirt=(.1, .5), ways=(
+        Way(4, {"truck_site": 4, "truck_long_square": 3, "truck_long_round": 2}, "flat", {"6x2_steered": 3, "6x4": 4, "8x4": 4}, choose={"height": {"normal": 1}, "crane": "loader", "crane_at": {"behind_cab": 6, "rear": 1}, "crane_size": {"m": 4, "l": 4, "xl": 1},
+            "body_length": (5.6, 7.4), "body_side_height": (0.0, .4)}, things={"roof": {**OPEN, "beacons": .8}}),
+        _tractor(3, {"semi_low_deep": 2, "semi_flat_step": 3}, {"truck_long_round": 4, "truck_long_square": 2}, {"6x4": 3, "6x2": 3}, WARN, choose={"permit": "yes"}))),
+    # ---- people with a truck
+    Use("school", "Driving school", {"town": 2, "motorway": 1, "industry": 2}, weight=1, schemes={"white": 5, "line": 3, "one": 2}, dirt=(.02, .15), empty=1.0, ways=(
+        Way(6, {"truck_town": 4, "truck_long_round": 2}, "box", {"4x2": 1}, choose={"body_length": (5.6, 7.0), "body_height": (2.2, 2.4)}, things={"rear": {"drawbar": .7}}),
+        _tractor(3, {"semi_curtain_long": 1}, {"truck_long_round": 1}, {"4x2": 1}, {}))),
+    Use("showman", "Fairground and circus", {"motorway": 1, "town": 1.5, "farm": 1}, weight=1, schemes={"stripes": 6, "line": 4, "cab": 2}, colours=("RAL 3020", "RAL 1021", "RAL 5010", "RAL 9010", "RAL 6029", "RAL 3003"), dirt=(.1, .4), ways=(
+        Way(6, {"truck_long_square": 6, "truck_old_bonnet": 2}, "box", {"4x2": 3, "6x2": 3, "6x4": 1}, choose={"body_length": (6.2, 8.8), "body_height": (2.3, 2.7), "height": {"normal": 1}}, things={"rear": {"drawbar": .9}, "roof": {"horns": .7, "light_bar": .5}}),)),
+    Use("veteran", "A restored old one", {"motorway": .3, "town": .7, "farm": 1.5}, weight=.7, schemes={"one": 5, "line": 6}, colours=("RAL 3003", "RAL 5010", "RAL 6005", "RAL 5024", "RAL 1015", "RAL 3020"), dirt=(0.0, .08), empty=1.0, ways=(
+        Way(5, {"truck_old_bonnet": 1}, "flat", {"4x2": 5, "6x4": 1}, choose={"springs": "steel", "body_length": (4.6, 6.0), "body_side_height": (.4, .7), "body_width": (2.3, 2.5)}, things={"roof": {"horns": .8}}),
+        Way(3, {"truck_old_bonnet": 1}, "tractor", {"4x2": 1}, choose={"springs": "steel"}, things={"roof": {"horns": .8}}),
+        Way(1, {"truck_old_bonnet": 1}, "tipper", {"4x2": 1}, choose={"springs": "steel", "body_length": (3.8, 4.6), "body_height": (.6, .8)}))),
+)
+
+
+# --------------------------------------------------------------------------------------------- asking the table
+def use(i: str) -> Optional[Use]:
+    return next((u for u in USES if u.id == i), None)
+
+
+def uses(place: str = "", version: int = VERSION) -> list:
+    """The uses that can be drawn, at a place or anywhere, the most common first."""
+    got = [(u.places.get(place, 0) if place else u.weight, u) for u in USES if u.since <= version and any(w.since <= version for w in u.ways)]
+    return [u for w, u in sorted(got, key=lambda e: (-e[0], e[1].id)) if w > 0]
+
+
+def table(t: dict, version: int) -> dict:
+    """{id: weight} of what there was in that version."""
+    return {i: w[0] if isinstance(w, tuple) else w for i, w in t.items() if not isinstance(w, tuple) or w[1] <= version}
+
+
+def has(kind: str) -> bool:
+    return any(w.kind == kind for u in USES for w in u.ways)
+
+
+# --------------------------------------------------------------------------------------------- what is held
+class Hold:
+    """What the user holds: everything ``random_spec`` knows, any choice by its id (one value, several or how often each), and
+    ``use`` · ``place`` · ``version`` · ``crane`` "any" · ``axle_count`` 3 or (3, 4) = at least, at most · ``long`` 9.0 or (7.0, 9.0) = metres over all, a
+    single number = at most · ``trailer`` "none", "any", designs, or one whole trailer."""
+
+    def __init__(self, hold: Optional[dict]):
+        self.h = dict(hold or {})
+        self.version = int(self.h.pop("version", None) or VERSION)
+        n, m = self.h.pop("axle_count", None), self.h.pop("long", None)
+        self.axle_count = (0, 99) if n is None else (n, 99) if isinstance(n, int) else tuple(n)
+        self.long = (0.0, 999.0) if m is None else (0.0, float(m)) if isinstance(m, (int, float)) else tuple(m)
+        t = self.h.pop("trailer", None)
+        self.trailer_spec = t if isinstance(t, dict) and "kind" in t else None
+        self.trailer = {self.trailer_spec["design"]: 1} if self.trailer_spec else self.weights(t)
+        if self.h.get("crane") == "any":
+            from . import truck_frame as F
+            self.h["crane"] = tuple(m.id for m in F.modules("crane"))
+
+    @staticmethod
+    def weights(v) -> Optional[dict]:
+        return None if v is None else {i: w for i, w in v.items() if w > 0} if isinstance(v, dict) else {i: 1 for i in (v if isinstance(v, (list, tuple, set)) else (v,))}
+
+    def of(self, name: str) -> Optional[dict]:
+        return self.weights(self.h.get(name))
+
+    def among(self, name: str, t: dict) -> dict:
+        """The table as far as it is held; held by the user and not in the table: that all the same."""
+        h = self.of(name)
+        if h is None:
+            return t
+        both = {i: h[i] if isinstance(self.h[name], dict) else t[i] for i in h if i in t}
+        return both or h
+
+    def has_trailer(self, t: dict) -> dict:
+        h = self.trailer
+        if h is None or "any" in h and t:
+            return t
+        return {} if set(h) & {"none", "any"} else {i: t[i] for i in h if i in t} or h
+
+    def misses(self, w: Way) -> int:
+        """How many held choices this way does not have in its tables."""
+        n = 0
+        for name, t in (("design", w.design), ("axles", w.axles), ("body", {w.body: 1})):
+            h = self.of(name)
+            n += h is not None and not set(h) & set(table(t, self.version))
+        for name, t in w.choose.items():
+            h = self.of(name)
+            n += h is not None and isinstance(t, (dict, str)) and not set(h) & set(t if isinstance(t, dict) else (t,))
+        c = self.of("crane")
+        n += c is not None and "crane" not in w.choose and "none" not in c
+        if self.trailer is not None:
+            have = set(table(w.trailer, self.version))
+            n += bool(have) if "none" in self.trailer else not have if "any" in self.trailer else not have & set(self.trailer)
+        return n
+
+
+# --------------------------------------------------------------------------------------------- one truck
+def random_truck(seed: int, hold: Optional[dict] = None, designs: Optional[tuple] = None) -> dict:
+    """The truck of this number. ``designs``: the only types there are (``random_spec`` says which are on offer)."""
+    H = hold if isinstance(hold, Hold) else Hold(hold)
+    if designs is None:
+        designs = tuple(d.id for d in SP.designs_of("truck", offered=H.of("design") is None) if d.frame is not None)
+    held_types = H.of("design")
+    ok = {i for i in designs if held_types is None or i in held_types}
+    ways = _ways(H, ok)
+    if not ways:
+        raise ValueError("No vehicle fits what is held")
+    for k in range(TRIES):
+        s = seed if k == 0 else f"{seed}~{k}"
+        i = pick(s, "use", [(u, w) for u, w in _weights(H, ways).items()])
+        u = use(i)
+        n = pick(s, "way", [(n, w.weight) for n, w in enumerate(u.ways) if (i, n) in ways])
+        got = _throw(s, k, u, u.ways[n], H, ok)
+        if got is not None:
+            return _dress(seed, got, u, H)
+    raise ValueError("No vehicle fits what is held")
+
+
+def _ways(H: Hold, ok: set) -> set:
+    """{(use, number of its way)} that come nearest to what is held: all of it, or as much as there is."""
+    here, place, best = {}, H.h.get("place"), H.of("use")
+    for u in USES:
+        if u.since > H.version or best is not None and u.id not in best or place and best is None and not u.places.get(place):
+            continue
+        for n, w in enumerate(u.ways):
+            if w.since <= H.version and (set(table(w.design, H.version)) & ok or H.of("design") is not None and ok):
+                here[u.id, n] = H.misses(w)
+    least = min(here.values(), default=0)
+    return {k for k, m in here.items() if m == least}
+
+
+def _weights(H: Hold, ways: set) -> dict:
+    h, place = H.h.get("use"), H.h.get("place")
+    return {u.id: h[u.id] if isinstance(h, dict) else (u.places.get(place, 0) if place else u.weight) or 1e-6 for u in USES if any(i == u.id for i, _n in ways)}
+
+
+def _throw(s, k: int, u: Use, w: Way, H: Hold, ok: set) -> Optional[dict]:
+    """One truck for this use and way, or None when something had to give way that makes it what it is."""
+    v = H.version
+    types = {i: x for i, x in H.among("design", table(w.design, v)).items() if i in ok}
+    did = pick(s, "design", list(types.items()))
+    if did is None:
+        return None
+    frame = SP.design(did).frame
+    t = SP.read(f'{{"kind":"{w.kind}","design":"{did}","body":"{next(iter(H.among("body", {w.body: 1})))}"}}')
+    keep = {"design", "body"}
+    t["use"] = u.id
+    chosen = dict(w.choose)
+    for name in H.h:                                                  # what is held and not in the table is chosen all the same
+        if name not in ("design", "body", "axles", "use", "place", "kind", "group") and name not in chosen and name not in SP._COMMON:
+            chosen[name] = {}
+    if w.trailer or H.trailer:
+        t = _hitch(s, t, w, H, u)
+        if t is None:
+            return None
+    before = ("permit", "crane", "crane_at", "crane_size", "cab")
+    names = [*(n for n in before if n in chosen), "axles", *(n for n in chosen if n not in before)]
+    for name in names:
+        f = frame.field(t, name)
+        if f is None:
+            if H.h.get(name) is not None and not name.startswith(("body_", "crane_", "cab_")) and name not in ("scheme", "colours", "kit"):
+                return None
+            continue
+        want, held = chosen.get(name, w.axles if name == "axles" else {}), H.h.get(name)
+        if f.sort == "one":
+            want = table(want, v) if isinstance(want, dict) else {want: 1}
+            if name == "axles":
+                from . import truck_frame as F
+                want = want or {o.id: o.weight for o in f.options}
+                want = {i: x for i, x in H.among(name, want).items() if F.module("axles", i) and H.axle_count[0] <= F.module("axles", i).count <= H.axle_count[1]} \
+                    or {m.id: m.weight for m in F.modules("axles") if H.of(name) is None and H.axle_count[0] <= m.count <= H.axle_count[1]}
+            else:
+                want = H.among(name, want)
+            fits = [(i, x) for i, x in want.items() if i in f.ids() and (t.get(name) == i or not frame.why_not(t, name, i))]
+            got = pick(s, name, fits)
+            if got is None and (held is not None or name == "axles"):
+                got = pick(s, name, [(i, x) for i, x in want.items() if i in f.ids()])      # (the rest gives way)
+            if got is None:
+                if held is not None or name in ("crane", "axles"):
+                    return None
+                continue
+            t = frame._with(t, name, got)
+        elif held is not None:
+            t = {**t, name: list(held) if f.sort == "several" else float(held if isinstance(held, (int, float)) else held[0])}
+            if not f.takes(t[name]):
+                raise ValueError("No vehicle fits what is held")
+        elif f.sort == "number":
+            lo, hi = want
+            hi = max(lo, hi - (hi - f.lo) * k / TRIES) if H.long[1] < 900 else hi            # too long: the next ones are shorter
+            t = {**t, name: f.on_step(lo + (hi - lo) * draw(s, name))}
+        if held is not None:
+            keep.add(name)
+    keep |= {n for n in ("crane", "permit") if n in t}
+    try:
+        t = frame.give_way(t, keep)[0]
+    except ValueError:
+        return None
+    if w.trailer and "trailer" not in t or not _within(t, frame, H):
+        return None
+    if w.axles and H.of("axles") is None and H.axle_count == (0, 99) and t["axles"] not in w.axles:
+        return None
+    t = _things(s, t, frame, w, H)
+    if t.get("load") is None and draw(s, "load") < u.empty and "load" not in H.h:
+        t["load"] = 0.0
+    return t if _within(t, frame, H) and not SP.problems(t) and not SP.legal(t) else None
+
+
+def _within(t: dict, frame, H: Hold) -> bool:
+    n = frame.layout(t).axles.count
+    return H.axle_count[0] <= n <= H.axle_count[1] and H.long[0] - 1e-6 <= length(t) <= H.long[1] + 1e-6
+
+
+def length(sp: dict) -> float:
+    """Metres over all, with its trailer."""
+    s, tr = SP.design_of(sp).size(sp), sp.get("trailer")
+    if not isinstance(tr, dict):
+        return s.length
+    how, at = SP.trait(tr, "hitch")
+    return s.front - min(s.rear, SP.trait(sp, "couplings")[how][0] - at[0] + SP.design_of(tr).size(tr).rear)
+
+
+def _hitch(s, t: dict, w: Way, H: Hold, u: Use) -> Optional[dict]:
+    """The truck with its trailer, legs up."""
+    if H.trailer_spec is not None:
+        return {**t, "trailer": dict(H.trailer_spec)}
+    want = H.has_trailer(table(w.trailer, H.version))
+    if not want:
+        return t
+    did = pick(s, "trailer", [(i, x) for i, x in want.items() if SP.design(i) is not None])
+    if did is None:
+        return None
+    kind = SP.get(SP.design(did).kind)
+    tr = SP.new(kind.id, design=did)
+    for name, x in {"legs": {"up": 1}, **w.load}.items():
+        f = SP.field_of(tr, name)
+        got = f and pick(s, "trailer " + name, [(i, q) for i, q in table(x, H.version).items() if i in f.ids() and not SP.why_not(tr, name, i)])
+        if got:
+            tr = SP.change(tr, **{name: got})
+    return {**t, "trailer": tr}
+
+
+def _things(s, t: dict, frame, w: Way, H: Hold) -> dict:
+    """What hangs on it beside the usual things: each by its own chance, and only where it fits. ``"-spoiler"``: the usual one stays away."""
+    for name, table_ in w.things.items():
+        f = frame.field(t, name)
+        if f is None or H.h.get(name) is not None:
+            continue
+        lay = frame.layout(t)
+        there = {p.number for p in lay.puts if p.field == name}
+        usual = [[i, own] if own else i for k, (i, own) in enumerate(lay.many(name)[0]) if k in there]
+        chances = table(table_, H.version)
+        have = [e for e in usual if draw(s, name, "-" + entry(e)[0]) >= chances.get("-" + entry(e)[0], 0)]
+        for i, chance in chances.items():
+            if f.option(i) is None or i in [entry(e)[0] for e in usual]:
+                continue
+            if draw(s, name, i) < chance and not frame.why_not({**t, name: list(have)}, name, i):
+                have.append(i)
+        if have != usual:
+            t = {**t, name: have}
+    return t
+
+
+def _dress(seed, t: dict, u: Use, H: Hold) -> dict:
+    """Paint, dirt, lamps and plates; the trailer's too."""
+    from . import paint
+    h = H.h
+
+    def painted(s, sp, only=None):
+        fit = paint.schemes(sp)
+        schemes = H.among("scheme", table(u.schemes, H.version)) if only is None else only
+        got = pick(s, "use scheme", [(i, x) for i, x in schemes.items() if i in fit]) or ("one" if "one" in fit else fit[0])
+        colours = tuple(H.of("colours") or ()) or (u.colours if got != "contractor" or u.colours else ())
+        if H.of("colours") and H.of("scheme") is None and got not in ("one", "cab", "line", "stripes"):
+            got = "one"
+        kit = h.get("kit")
+        if kit and H.of("scheme") is None:
+            got = "company"
+        p = paint.random_paint(s, sp, (got,), colours or None, tuple(kit) if kit else None)
+        if got == "contractor" and u.colours and not H.of("colours"):
+            p["c1"] = pick(s, "contractor", [(c, 1) for c in u.colours])
+        return p
+    out = dict(t)
+    if isinstance(h.get("paint"), dict):
+        out["paint"] = dict(h["paint"])
+    else:
+        out["paint"] = painted(seed, t)
+    lo, hi = u.dirt
+    out["dirt"] = float(h["dirt"]) if "dirt" in h else round(lo + (hi - lo) * draw(seed, "dirt") ** 1.5, 2)
+    out["state"], out["seed"], out["plate"] = h.get("state") or u.lamps, seed, paint.plate_text(seed)
+    tr = out.get("trailer")
+    if isinstance(tr, dict) and H.trailer_spec is None:
+        p, own = out["paint"], f"{seed} trailer"
+        if p["scheme"] == "company" or draw(seed, "same") < u.same or isinstance(h.get("paint"), dict):
+            look = dict(p) if p["scheme"] != "cab" else {"scheme": "one", "c1": p.get("c2") or "RAL 9010"}
+        else:
+            look = painted(own, tr, {"white": 5, "one": 5})
+        out["trailer"] = {**tr, "paint": look, "dirt": round(min(1.0, out["dirt"] * (1 + .4 * draw(seed, "trailer dirt"))), 2), "state": out["state"],
+                          "seed": seed, "plate": paint.plate_text(own)}
+    return out
+
+
+# --------------------------------------------------------------------------------------------- a row of them
+def set_up(sp: dict) -> tuple:
+    """What a truck is built like, without its paint: equal = the same truck."""
+    t = sp.get("trailer") if isinstance(sp.get("trailer"), dict) else {}
+    lay = SP.design_of(sp).frame
+    size = lay.layout(sp).bed if lay is not None else 0
+    return (sp["design"], sp.get("cab"), sp.get("axles"), sp.get("body"), size, sp.get("crane"), sp.get("crane_size") or "", sp.get("crane_at") or "",
+            t.get("design", ""), t.get("load") or "", str(sp.get("roof")), str(sp.get("behind")), str(sp.get("rear")))
+
+
+def several(n: int, seed: int, hold: Optional[dict] = None, fleet: bool = False) -> list:
+    """``n`` trucks side by side: none is the same as one of the nine before it. ``fleet``: all of one owner – one paint, one type –, each built
+    differently, as far as the choices held leave enough different ones (then the same comes back as far apart as can be)."""
+    out, seen, hold = [], [], dict(hold or {})
+    for k in range(n):
+        best = None
+        for q in range(60):
+            sp = SP.random_spec(int(draw(seed, "row", k, q) * 2 ** 31), {**({"kind": "truck"} if not {"kind", "group", "use", "place"} & set(hold) else {}), **hold})
+            key = (*set_up(sp),) if fleet else (*set_up(sp), sp["paint"].get("scheme"), sp["paint"].get("c1"))
+            last = max((i for i, e in enumerate(seen) if e == key), default=-1)
+            if best is None or last < best[0]:
+                best = (last, sp, key)
+            if last < 0 or not fleet and last <= k - APART:
+                break
+        if fleet and k == 0:
+            hold = {**hold, "paint": best[1]["paint"], "design": best[1]["design"]}
+        out.append(best[1])
+        seen.append(best[2])
+    return out
