@@ -561,6 +561,28 @@ def _own_objects(root) -> list:
     return [o for o in lamps._family(root) if PART in o and o.type == "MESH"]
 
 
+def solid(ob) -> list | None:
+    """[(library object, 4 x 4 in ``ob``'s own coordinates)] of the shapes this vehicle or part of one shows, its light level: what stands, drives and is
+    in the way (an instance has no mesh of its own to ask). None = ``ob`` is no such object."""
+    if ob.type != "MESH" or ob.data is None or not ob.data.get(SHAPE) or ob.modifiers.get(GROUP) is None:
+        return None
+    sp = spec(of(ob))
+    lib, part = _library(sp, PART in ob), ob.get(PART, "")
+    c = next((lib[k] for k in ((f"light:{part}", f"near:{part}") if part else ("light", "near")) if k in lib), None)
+    if c is None:
+        return []
+    if pieces.ROWS not in c:
+        return [(c, np.eye(4))]
+    have = {o[pieces.PIECE]: o for o in bpy.data.objects if o.get(pieces.PIECE) and o.library is None and o.get(PART + "_level") == c[PART + "_level"].partition(":")[0]}
+    out = []
+    for key, at, turn, _first in json.loads(c[pieces.ROWS]):
+        P = np.diag([turn[0], turn[1], 1.0, 1.0])
+        P[:3, 3] = at
+        if key in have:
+            out.append((have[key], P))
+    return out
+
+
 def _collection(scene):
     col = bpy.data.collections.get(COLLECTION)
     if col is None or col.library is not None:

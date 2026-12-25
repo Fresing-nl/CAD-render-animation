@@ -112,15 +112,13 @@ def _empty(scene, c, end: str, parent, F, at):
 
 def _near(top, F, lo, hi) -> BVHTree | None:
     """The faces of a vehicle in one box of its own frame."""
+    from . import vehicle_combos as VC
     inv, Vs, Fs, n = np.linalg.inv(F), [], [], 0
-    for o in VR.parts_below(top):
-        if o.type != "MESH" or not len(o.data.polygons):
-            continue
-        M = inv @ np.array(logic.world(o), float)
-        box = np.c_[np.array(o.bound_box, float), np.ones(8)] @ M.T
+    for me, W in VC.meshes(top):
+        M = inv @ W
+        box = VC.corners(me) @ M.T
         if (box[:, :3].min(0) > hi).any() or (box[:, :3].max(0) < lo).any():
             continue
-        me = o.data
         P = np.empty(len(me.vertices) * 3, np.float32)
         me.vertices.foreach_get("co", P)
         me.calc_loop_triangles()

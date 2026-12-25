@@ -74,12 +74,12 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
         for part in ([k.partition(":")[2] for k in s.data if k.startswith("near:")] if split else [""]):
             node = p.node if part in ("", "body") else part
             node = node if split else "body"
-            if part in ("", "body") and node != "body":                # a wheel: it turns about its middle
-                pivots[node], at = list(p.at), (0.0, 0.0, 0.0)
-            elif node != "body":
-                pivots[node], at = list(on(p, m["pivots"][part])), (0.0, 0.0, 0.0)
-            else:
+            if node == "body":
                 at = p.at
+            else:                                                      # a wheel turns about its middle, a door about its hinge
+                mid = p.at if part in ("", "body") else on(p, m["pivots"][part])
+                hinge = pivots.setdefault(node, list(mid))             # several pieces that move as one have the first one's
+                at = tuple(a - b for a, b in zip(mid, hinge))
             mine = here
             if split:                                                  # the lamps a part carries, from its own hinge
                 names = {n.rpartition(":")[0] for level in ("near", "light") for n in m["names"].get(f"{level}:{part}", ())}

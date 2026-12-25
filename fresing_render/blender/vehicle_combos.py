@@ -32,10 +32,11 @@ from ..core import drive_trailer as T
 from ..core import vehicle_combos as C
 from ..core import vehicle_rig as V
 from ..core import vehicle_roll as VL
-from . import build, drive, joints, logic
+from . import build, drive, hover, joints, logic
 from . import vehicle_drive as VD
 from . import vehicle_ride as RD
 from . import vehicle_rig as VR
+from .lamps import HELPER_KIND
 
 _MADE: dict = {}                    # what a trailer was made from -> its Trailer, or why there is none
 _ENDS: dict = {}                    # a rig's text -> (front, rear, width)
@@ -239,16 +240,34 @@ def _to_parts(scene, root):
     return new
 
 
+def meshes(top) -> list:
+    """[(mesh, 4 x 4 in the world)] of everything a vehicle shows."""
+    from . import vehicles
+    out = []
+    for o in VR.parts_below(top):
+        if o.type != "MESH" or o.get(build.PROP_KIND) == HELPER_KIND:
+            continue
+        got, W = vehicles.solid(o), np.array(logic.world(o), float)
+        out += [(o.data, W)] if got is None else [(c.data, W @ M) for c, M in got]
+    return [(me, W) for me, W in out if len(me.polygons)]
+
+
+def corners(me) -> np.ndarray:
+    """(8, 4): the corners of a mesh's own points."""
+    lo, hi = hover._mesh_box(me)
+    q = np.array(np.meshgrid([0, 1], [0, 1], [0, 1])).reshape(3, 8).T
+    return np.c_[np.asarray(lo, float) + q * (np.asarray(hi, float) - lo), np.ones(8)]
+
+
 def _ends(scene, rig) -> tuple:
     """(x of its front, of its rear, its width) in the vehicle's frame."""
     got = _ENDS.get(rig.made)
     if got is None:
         M = np.linalg.inv(np.array(logic.world(rig.top), float) @ np.array(VR.frame(rig), float))
         lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
-        for o in VR.parts_below(rig.top):
-            if o.type == "MESH":
-                P = np.c_[np.array(o.bound_box, float), np.ones(8)] @ (M @ np.array(logic.world(o), float)).T
-                lo, hi = np.minimum(lo, P[:, :3].min(0)), np.maximum(hi, P[:, :3].max(0))
+        for me, W in meshes(rig.top):
+            P = corners(me) @ (M @ W).T
+            lo, hi = np.minimum(lo, P[:, :3].min(0)), np.maximum(hi, P[:, :3].max(0))
         if not np.isfinite(lo).all():
             lo, hi = np.array([-6.0, -1.2, 0.0]), np.array([6.0, 1.2, 3.0])
         if len(_ENDS) > 40:
@@ -692,7 +711,7 @@ def bake_train(k, b, item, ob, track, f0: int) -> None:
             k.warnings.append(f"'{label}': the trailer '{name}' it couples is gone")
             continue
         cs = chain(scene, ob, on)
-        if cs and (e > i or not what):
+        if cs and e > i:                                            # (coupled at its last picture: the next path takes it along)
             _run(k, item, ob, track, f0, i, e, cs, label, end=not what or e == n - 1)
         i = e
         if what == C.PICK and not on.get(name) and c.puller == ob:
@@ -731,7 +750,7 @@ def _catch(k, c, ob, heading: float, frame: int, label: str) -> None:
     G = _place_at(k, c, frame)
     P = (G @ np.r_[np.array(hitch(rig_of(k.scene, c.trailer))["at"], float), 1.0])[:3]
     far = float(math.hypot(*(P - A)[:2]))
-    if far > C.CATCH:
+    if far > C.CATCH + 0.1:
         k.warnings.append(f"'{label}': the truck stops {D.length_text(far)} beside the king pin of '{c.name}': the trailer is pulled over. Press "
                           "Couple at the end again, it puts the path's end right")
     k.__dict__.setdefault("combos_off", {})[c.name] = P - A
@@ -828,7 +847,7 @@ def _keys(k, c, rig, G, frames, label: str) -> None:
     keys = k.okeys.setdefault(ob.name, [])
     keys[:] = [q for q in keys if q[0] < first]
     if not keys and first > 1:
-        keys.append((1, rows[0], "CONSTANT", "AUTO"))
+        keys.append((1, rows[0] if c.on else k.place_now(ob), "CONSTANT", "AUTO"))      # (one that is fetched stands where it stands)
     keys += [(first + i, q, "LINEAR", "AUTO") for i, q in enumerate(rows)]
     keys[-1] = (last, rows[-1], "CONSTANT", "AUTO")
     driven.append((first, last, label, G[-1, :3, 3], G[-1, :2, 0]))
@@ -910,8 +929,9 @@ def cleared(scene) -> None:
 def moves(scene) -> set:
     """For ``drive.MOVES``: what hangs behind is no ground either."""
     from . import ground_drag as GD
+    from .combo_hoses import TAG
     obs = [c.trailer for c in living(scene)]
-    return set(GD.members(scene, obs)) if obs else set()
+    return set(GD.members(scene, obs)) | {o.name for o in scene.objects if o.get(TAG)} if obs else set()
 
 
 # ------------------------------------------------------------------------------------------------- handlers
@@ -1040,10 +1060,10 @@ def fetch(scene, ob, trailer, ahead: float = 12.0):
     e = np.array([math.cos(h), math.sin(h)])
     end = pin - e * (coupling(a)["at"][0] - V.turn_line(sp))
     x, y, _h, _angles = stands_at(scene, a.top)
-    there = [(x, y), tuple(end + e * ahead * 0.45), tuple(end + e * ahead)]
+    there = [(x, y), tuple(end + e * ahead)]
     try:
-        d = D.drawn(VD.kind_of(a) or "truck", there)
-        back = D.drawn(d.kind, [tuple(end + e * ahead), tuple(end + e * ahead * 0.5), tuple(end)]).pieces[0]
+        d = D.drawn(VD.kind_of(a) or "truck", there, end_dir=tuple(e))
+        back = D.drawn(d.kind, [there[-1], tuple(end)], start_dir=tuple(-e), end_dir=tuple(-e)).pieces[0]
         d = replace(d, pieces=[*d.pieces, replace(back, reverse=True)])
     except ValueError as exc:
         raise RuntimeError(str(exc)) from exc

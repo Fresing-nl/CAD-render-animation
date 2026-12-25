@@ -74,6 +74,7 @@ class Towed:
         self.free = "side" not in live.model.axes                  # Q and E are the truck's own otherwise
         self.said = ""
         self.lost = False
+        self.near: dict = {}
         st, angles = live.rec.state, None
         if self.pairs:
             angles = self._angles(item)
@@ -155,7 +156,9 @@ class Towed:
         for ob, F, h in self.waits:
             q = (F @ np.r_[np.array(h["at"], float), 1.0])[:3]
             a = C.wrap(math.atan2(F[1, 0], F[0, 0]) - h0)
-            if math.hypot(*(p - q)[:2]) < C.CATCH and abs(a) < math.radians(80.0) and abs(p[2] - q[2]) < C.HIGH:
+            d = math.hypot(*(p - q)[:2])
+            was, self.near[ob.name] = self.near.get(ob.name, math.inf), d
+            if d < C.CATCH and (d < 0.01 or d > was - 1e-5) and abs(a) < math.radians(80.0) and abs(p[2] - q[2]) < C.HIGH:      # as near as it comes
                 c = VC.pair_for(self.scene, self.live.ob, VC.ready(self.scene, ob).top)
                 self.rig = VC.rig_of(self.scene, self.live.ob)      # (a set-up moved the list)
                 self.pairs = [c]
@@ -205,7 +208,7 @@ class Towed:
     def back(self, t: float) -> None:
         while len(self.history) > 1 and self.history[-1][0] > t + 1e-6:
             self.history.pop()
-        f, names, self.steer, n, rows = self.history[-1]
+        f, names, self.steer, n, rows = self.history[-1][1]
         self.events = self.events[:n]
         self.rows = {k: v[:rows.get(k, 0)] for k, v in self.rows.items()}
         if list(names) != self.names:

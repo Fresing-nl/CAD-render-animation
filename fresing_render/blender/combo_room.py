@@ -157,10 +157,8 @@ def _height(scene, item) -> float:
     top = 2.0
     for o in obs:
         rig = VC.rig_of(scene, o)
-        for q in (VC.VR.parts_below(rig.top) if rig is not None else ()):
-            if q.type == "MESH":
-                box = np.array(q.bound_box, float) @ np.array(q.matrix_world, float)[:3, :3].T
-                top = max(top, float(box[:, 2].max() + q.matrix_world.translation.z - o.matrix_world.translation.z))
+        for me, W in (VC.meshes(rig.top) if rig is not None else ()):
+            top = max(top, float((VC.corners(me) @ W.T)[:, 2].max() - o.matrix_world.translation.z))
     return top
 
 
