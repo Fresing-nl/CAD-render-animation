@@ -792,7 +792,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after 0813, 0656a (answer 6: ★) | tasks/0852-a-film-to-send.md |
 | 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | running (25 Dec, `claude/epic-feynman-b3s55x`) | tasks/0852-a-film-to-send.md |
 | 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – after 0852l | tasks/0852-a-film-to-send.md |
-| 0854c | **Ready-made camera moves: Three doors and the tile pictures** | worker | Sonnet · Medium | **running** (25 Dec, `claude/pensive-noether-firbaz`) | tasks/0854-ready-camera-moves.md |
 | 0854e | **Ready-made camera moves: Fly-over, follow with lag, focus pull, shake on any move** | worker | Opus · Medium | open – after 0854b, 0854c; brief later (lead) | tasks/0854-ready-camera-moves.md |
 | 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure** | worker | Opus · Medium | running (24 Dec) – `claude/blissful-faraday-p2qj9g` | tasks/0855-looks-with-no-set-up.md |
 | 0855b | **Pictures that look real with no set-up: Edges that catch the light** | worker | Opus · Medium | running (24 Dec 2026) | tasks/0855-looks-with-no-set-up.md |
@@ -872,6 +871,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0854c | **Ready-made camera moves: three doors and the tile pictures** – the ten moves as picture tiles in the step's box, in the + menu and (two of them) on a right-click on a part; "Follow this" left for 0854e; tasks/0854-ready-camera-moves.md | train |
 | 0876a | **Test and render machine: the rented day, prepared** – scripts, prices of today, the owner's sheet; nothing is rented or bought; tasks/0876-test-and-render-machine-next.md | no version |
 | 0866e | **Vessel kinds put right, no Blender** – a jack-up with her legs down floats on her hull (30,302 t, was 340 t); skegs, thrusters, moonpool, catamaran and semi-submersible too; where two waterlines could be meant both are named; what is fine comes back from its file as it was saved, a number outside the limits is refused at saving in words; small boats made from a kind turn in a circle the water allows; a usual propeller size, a guess, for 0838c; nothing to see in the app yet; tasks/0839/KINDS-API.md, tasks/0866-fixes-from-review-0865a.md | no version |
 | 0854d | **Ready-made camera moves: Round arcs as curves** – an Orbit (or a ride on a swinging boom) made a curve stays round: 0.17 % for 90 – 360° (was 0.8 – 3.1 %), a point every 30°, ends along the arc; curves made before stay as they were; a copied path keeps its zoom and roll; a ready-made move as a curve is left for 0854e; tasks/0854-ready-camera-moves.md | 0.2.668 |
