@@ -5,6 +5,29 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.677 – 25 Dec 2026 – One part again and Split name every copy's work (0881a) · Describe the looks reads refusals, names and steel better (0881b) · Paste keeps the own materials of every paint scheme (0881d)
+
+### One part again and Split name every copy's work (task 0881a)
+
+- **One part again** and **Split into its bodies** also change the copies of a model. The window now looks at all of them and names what is lost on each, with the model's name. "Nothing of your work is lost" only stands there when that is true for every copy.
+- The message after OK names the same things.
+
+### Describe the looks reads refusals, names and steel better (task 0881b)
+
+- **"Don't paint the boom, pedestal and hook red"** now leaves all three as they are (it painted the last two). The same in Dutch and German: "verf de giek, haak en sokkel niet groen".
+- **A part's own name wins**: "skid yellow" paints the SKID only, no longer every frame; the same for hatch and hood. When a word takes a part only for its kind (a boom counts as a welded frame), the list says so.
+- **Steel**: "paint the steel frame" asks for the look and "steel frame, red" is a red frame. "Frame in bare steel" still gives bare steel.
+- **"Cover the boom in yellow"** paints the boom, "boom cover yellow" the cover. "Frame and window grey" paints both. A "grey base coat" no longer paints a part called BASE.
+- **"But also"**, "maar ook" and "aber auch" add a part; "but not" leaves it out.
+- What stays unsure is asked or named in the list under the line, not painted silently.
+- A long pasted sentence without commas no longer makes the app wait.
+
+### Paste keeps the own materials of every paint scheme (task 0881d)
+
+- Paste from another project and Add model from project now bring your own materials of every paint scheme, not only of the one on screen: colour, wear and rust stay.
+- Materials made in Blender's shader editor now come along too, with their pictures.
+- If a material cannot come along, the message names it and its paint scheme.
+
 ## 0.2.676 – 25 Dec 2026 – Floating things bump into ships, quays and each other (0840c) · The quay, the ground and the hall on the 3D page (0852n) · Live ground: parts that dig (0861b) · Saved scenes keep the sea and its floor (0866d)
 
 ### Floating things bump into ships, quays and each other (task 0840c)

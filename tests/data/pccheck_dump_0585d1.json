@@ -7058,6 +7058,24 @@
    "code": "cbeef854210121e2"
   },
   {
+   "id": "heavy.carried",
+   "title": "Big machine: material dug, loaded, tipped and poured beside it",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "Task 0898b: the invented excavator, dumper and mixer imported beside the 3,000-part machine; the full bed tipped in 40 steps by hand; then their film worked out and played, with the material and the ground and without them",
+   "expected": 60,
+   "shows": "Whether carried material stays quick with a big model in the project: a drag step and a played picture with it, against the same picture without it, and how long the film takes to be worked out",
+   "not_shown": "What the graphics card draws (the check runs without a window)",
+   "limit": 0.0,
+   "fn": "heavy_carried",
+   "code": "78619939f48eb60a"
+  },
+  {
    "id": "stress.model",
    "title": "Stress model is made",
    "since": "0.2.234",
@@ -8597,7 +8615,8 @@
    "heavy.maker_crane",
    "heavy.bg_workshop",
    "heavy.crane_drag",
-   "heavy.soil"
+   "heavy.soil",
+   "heavy.carried"
   ],
   "ci_layout.requires": {
    "import.mesh_fbx": [
@@ -8757,6 +8776,9 @@
     "heavy.import"
    ],
    "heavy.soil": [
+    "heavy.import"
+   ],
+   "heavy.carried": [
     "heavy.import"
    ]
   },
@@ -9191,7 +9213,8 @@
     "heavy.maker_crane",
     "heavy.bg_workshop",
     "heavy.crane_drag",
-    "heavy.soil"
+    "heavy.soil",
+    "heavy.carried"
    ],
    "tour": [
     "tour.build",
