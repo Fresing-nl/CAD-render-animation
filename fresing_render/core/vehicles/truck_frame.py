@@ -12,6 +12,7 @@ from typing import Callable, Optional
 
 from . import kit
 from . import spec as SP
+from .body_places import wrong
 from .modular import Frame, Module, Shelf, joined, small
 from .spec import Design, Field, Number, Option, Several
 
@@ -287,11 +288,30 @@ class TruckFrame(Frame):
 
     def change(self, sp, choices) -> tuple:
         short = ["body_" + i for i in body_of({**sp, **choices}).short]
-        if sp.get("body_places") is not None and "body_places" not in choices and any(choices.get(i) is not None for i in short):
+        quick = [i for i in short if choices.get(i) is not None]
+        now = choices.get("body_places")
+        if now is not None:
+            f = self.field(self.settle({**sp, **{n: v for n, v in choices.items() if n != "body_places"}}, sp), "body_places")
+            if f is not None and not f.takes(now):
+                raise ValueError(wrong(now, f))
+            if quick and f is not None:
+                raise ValueError("What is set in the walls says which doors there are: choose one of the two")
+        had = [f"{i.label[:1].lower()}{i.label[1:]} at {i.at:.2f} m" for i in self._things_of(sp)]
+        if had and "body_places" not in choices and quick:
             choices = {**choices, "body_places": None}                 # a short choice again
-        return super().change(sp, choices)
+        got, said = super().change(sp, choices)
+        if had and got.get("body_places") is None and ("body_places" not in choices or quick) and not any("went with" in t or "does not go with" in t for t in said):
+            said = [*said, f"What was set in the walls went: {', '.join(had)}"]
+        return got, said
+
+    def _things_of(self, sp) -> list:
+        """What was set by hand in the walls."""
+        board = self.layout(sp).board if sp.get("body_places") else None
+        return board.items if board else []
 
     def give_way(self, sp, keep, fresh=None) -> tuple:
+        if sp.get("body_places") and "body_places" in keep:             # its walls are chosen: no other body for it
+            keep = {*keep, "body"}
         for c in self.faults(sp):                                      # only what was just said is in it: nothing else can give way for it
             if c.fields and all(n in keep and n.startswith("body_") for n in c.fields):
                 raise ValueError(c.text)
@@ -304,6 +324,8 @@ class TruckFrame(Frame):
 
     def _ways(self, sp, name, why, keep, fresh) -> list:
         f, v = self.field(sp, name), sp.get(name)
+        if name == "body_rear" and "body_places" in keep and sp.get("body_places") is not None:
+            return []                                                  # (the last door of a closed rear wall was taken out: no other rear for it)
         if f is None or not getattr(f, "whole", False) or v is None or not f.takes(v):
             return super()._ways(sp, name, why, keep, fresh)
         board = self.layout(sp).board

@@ -373,6 +373,7 @@ def legal(sp: dict) -> list:
 
     def over(what, have, most):
         if have > most + 1e-4:
+            have = max(have, most + .01) if f"{have:.2f}" == f"{most:.2f}" else have
             out.append(f"{what}: {have:.2f} m, at most {most:.2f} m")
     over("Too long", s.length, LEGAL["length"]) if hitch is None or hitch[0] != "fifth_wheel" else None
     over("Too wide", s.width, LEGAL["conditioned" if s.conditioned else "width"])

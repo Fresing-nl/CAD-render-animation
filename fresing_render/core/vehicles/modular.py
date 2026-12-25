@@ -524,7 +524,7 @@ class Frame:
                 f = self.field(t, n)
                 if n == "trailer" and n not in keep:
                     t = self._with(t, n, None)
-                elif f is not None and n not in keep and t.get(n) != first(f) and n not in first_ones:
+                elif f is not None and n not in keep and t.get(n) != first(f) and n not in first_ones and not getattr(f, "whole", False):
                     u = self._with(t, n, first(f))
                     t = u if all(u.get(q) == t.get(q) for q in keep) else t
             more = []
@@ -541,17 +541,26 @@ class Frame:
 
     def _step(self, sp, bad, keep, fresh):
         """One choice that gives way and leaves fewer clashes than there were."""
-        for c in bad[:3]:
-            for n in self._order(sp):
-                if n not in c.fields:
-                    continue
-                for v, text in self._ways(sp, n, c.text, keep, fresh):
-                    t = self._with(sp, n, v)
-                    if any(t.get(q) != sp.get(q) for q in keep):       # (another body, and the length just chosen would be gone)
+        def whole(n):
+            return getattr(self.field(sp, n), "whole", False)
+
+        def heavy(xs, t):                                              # (those that single things of a whole list cannot settle, one after the other)
+            return sum(not x.fields or not all(whole(q) and q not in keep and self.field(sp, q).takes(t.get(q)) for q in x.fields) for x in xs)
+        for count in (lambda xs, t: len(xs), heavy):
+            for c in bad[:3]:
+                for n in self._order(sp):
+                    if n not in c.fields:
                         continue
-                    left = self.faults(t)
-                    if len(left) < len(bad) and all(x.text != c.text for x in left):
-                        return t, text
+                    alike = sum(x.text == c.text for x in bad) if whole(n) else 1      # two things can be in the way for the same reason
+                    for v, text in self._ways(sp, n, c.text, keep, fresh):
+                        t = self._with(sp, n, v)
+                        if any(t.get(q) != sp.get(q) for q in keep):   # (another body, and the length just chosen would be gone)
+                            continue
+                        left = self.faults(t)
+                        if count(left, t) < count(bad, sp) and sum(x.text == c.text for x in left) < alike:
+                            return t, text
+            if not any(whole(f.id) and sp.get(f.id) for f in self.fields(sp)):
+                break
         return None
 
     def random(self, sp, seed: int, held) -> dict:

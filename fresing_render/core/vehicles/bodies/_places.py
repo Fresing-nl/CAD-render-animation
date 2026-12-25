@@ -15,6 +15,7 @@ import numpy as np
 from .. import body_places as P
 from .. import kit
 from ..kit import FRONT, Door, plate, rbox, rect
+from ..spec import LEGAL
 from ..truck_frame import Option
 from ._closed import FLOOR, SUB, pressed, rear, rear_frame, tape
 
@@ -41,7 +42,9 @@ def walls(v, lay, high, wide, top=.22, over=False, unit=None) -> dict:
     if unit:
         kept.append(P.Keep(wide / 2 - unit[0] - .03, wide / 2 + unit[0] + .03, up(unit[1] - .06), up(unit[2] + .06), "the cooling unit hangs there"))
     out["front"] = P.Wall("front", wide, H, tuple(kept), "The body goes on over the cab there" if over else "", ends=(.14, .14), flip=True)
-    out["roof"] = P.Wall("roof", L, round(wide - 2 * INSET, 4), ends=(.20, .24))
+    now, most = lay.frame_z + SUB + high, LEGAL["height"]
+    nots = tuple((s.id, f"{s.label}: with it on the roof the truck is {math.ceil((now + above(s.id)) * 100 - .005) / 100:.2f} m high, at most {most:.2f} m") for s in P.SORTS if "roof" in s.walls and now + above(s.id) > most + 9e-5)
+    out["roof"] = P.Wall("roof", L, round(wide - 2 * INSET, 4), ends=(.20, .24), nots=nots)
     return out
 
 
@@ -50,9 +53,13 @@ def opens(v) -> bool:
     return any(i["wall"] in ("left", "right") and P.sort_of(i["sort"]).opens for i in v.places or ())
 
 
+def above(sort: str) -> float:
+    return .085 if sort == "vent" else .035
+
+
 def tops(v) -> float:
     """How far what stands on the roof reaches above it (put away)."""
-    return max([0.0] + [{"vent": .085}.get(i["sort"], .035) for i in v.places or () if i["wall"] == "roof"])
+    return max([0.0] + [above(i["sort"]) for i in v.places or () if i["wall"] == "roof"])
 
 
 def shows(v) -> bool:
@@ -69,9 +76,9 @@ def share(v, i) -> float:
 def nothing_opens(v, short="side_door"):
     """Says when it is to stand open where nothing opens."""
     if v.open == "side" and getattr(v, short) == "none" and not opens(v):
-        yield "This body has no door in its side", ("body_open", "body_" + short, "body_places")
+        yield "This body has no door in its side", ("body_open", "body_" + short) if v.places is None else ("body_open",)
     if v.open == "rear" and v.rear == "wall" and not any(i["wall"] == "rear" and P.sort_of(i["sort"]).opens for i in v.places or ()):
-        yield "The rear is a closed wall: nothing opens there", ("body_open", "body_rear", "body_places")
+        yield "The rear is a closed wall: nothing opens there", ("body_open", "body_rear")
 
 
 # --------------------------------------------------------------------------------------------- from the left wall to the others
@@ -125,6 +132,7 @@ class Things:
     def __init__(self, b, v):
         self.b, self.v = b, v
         self.items = [P.item_of(d, k) for k, d in enumerate(v.places or ())]
+        b.few = not v.close and len(self.items) > 5                          # many things: rounder edges only from close by
 
     def on(self, wall):
         return [i for i in self.items if i.wall == wall]
@@ -134,8 +142,8 @@ class Things:
         return tuple((i.at, i.end, BASE + i.up, BASE + i.top) for i in self.on(wall) if P.sort_of(i.sort).hole)
 
     def last(self) -> float:
-        """How near to the rear something stands out from a side."""
-        return max([0.0] + [i.room()[1] for w in ("left", "right") for i in self.on(w)])
+        """How near to the rear something stands out from a side, a leaf that lies along it when it is open too."""
+        return max([0.0] + [i.room()[1] for w in ("left", "right") for i in self.on(w)] + [e for w in ("left", "right") for i in self.on(w) if i.swing == P.FAR for _a, e in P.leaves(i)])
 
     def draw(self):
         for i in self.items:
@@ -274,17 +282,22 @@ def _cut(b, names, boxes, mine) -> None:
 
 
 # --------------------------------------------------------------------------------------------- what stands in them
+def nr(b, n: int, few: int = 1) -> int:
+    """How many pieces a rounding gets."""
+    return few if b.few else n
+
+
 def frame(b, d, e, z0, z1, lip=.045, out=.008, mat="alu", seal=True, deep=.040):
     y = b.h - FLAT
     if not b.near:
         return
-    b.across("SIDE DOOR FRAME", mat, rect(d - lip, z0 - lip, e + lip, z1 + lip, .03, 3), y - deep, y + out, holes=(rect(d, z0, e, z1, .02, 3),))
+    b.across("SIDE DOOR FRAME", mat, rect(d - lip, z0 - lip, e + lip, z1 + lip, .03, nr(b, 3)), y - deep, y + out, holes=(rect(d, z0, e, z1, .02, nr(b, 3)),))
     if seal:
-        b.across("SIDE DOOR SEAL", "black", rect(d - .002, z0 - .002, e + .002, z1 + .002, .02, 3), y - .036, y - .004, holes=(rect(d + .016, z0 + .016, e - .016, z1 - .016, .016, 3),))
+        b.across("SIDE DOOR SEAL", "black", rect(d - .002, z0 - .002, e + .002, z1 + .002, .02, nr(b, 3)), y - .036, y - .004, holes=(rect(d + .016, z0 + .016, e - .016, z1 - .016, .016, nr(b, 3)),))
 
 
 def pin(b, d0, d1, y, z0, z1):
-    b.rod("SIDE DOOR HINGE", "stainless", [(d0, y, z0), (d1, y, z1)], .011, 8)
+    b.rod("SIDE DOOR HINGE", "stainless", [(d0, y, z0), (d1, y, z1)], .011, nr(b, 8, 4))
 
 
 def leaf(b, d, e, z0, z1, node, front=False, grip=True, mat="body", y=None, seal=False):
@@ -292,11 +305,11 @@ def leaf(b, d, e, z0, z1, node, front=False, grip=True, mat="body", y=None, seal
     y, tall = b.h - FLAT if y is None else y, z1 - z0
     u = (lambda a, c: (d + e - c, d + e - a)) if front else (lambda a, c: (a, c))                      # noqa: E731
     hand = z0 + min(.94, tall * .5)
-    bowl = rect(u(d + .06, d + .20)[0], hand - .08, u(d + .06, d + .20)[1], hand + .08, .02, 3)
+    bowl = rect(u(d + .06, d + .20)[0], hand - .08, u(d + .06, d + .20)[1], hand + .08, .02, nr(b, 3))
     grip = grip and tall > .5 and e - d > .40
     if not b.near:
         return b.box("SIDE DOOR", mat, (d + .008, e - .008), (y - .034, y + .006), (z0 + .008, z1 - .008), 0, node=node, seg=0)
-    b.across("SIDE DOOR", mat, rect(d + .008, z0 + .008, e - .008, z1 - .008, .018, 3), y - .034, y + .006, node=node, holes=(bowl,) if grip else (), bevel=.003 if b.v.close else 0)
+    b.across("SIDE DOOR", mat, rect(d + .008, z0 + .008, e - .008, z1 - .008, .018, nr(b, 3)), y - .034, y + .006, node=node, holes=(bowl,) if grip else (), bevel=.003 if b.v.close else 0)
     b.across("SIDE DOOR LINING", "plate_white", rect(d + .040, z0 + .040, e - .040, z1 - .040, .018, 1), y - .038, y - .033, node=node)
     if tall > 1.2:
         b.box("DOOR RIB", "alu", (d + .06, e - .06), (y - .050, y - .037), ((z0 + z1) / 2 - .035, (z0 + z1) / 2 + .035), .005, node=node)
@@ -322,7 +335,7 @@ def door(b, i, z0, z1, k, node):
     frame(b, d, e, z0, z1)
     leaf(b, d, e, z0, z1, node)
     if b.near and i.high >= 1.5:
-        b.rod("GRAB HANDLE", "stainless", [(d - .09, y + .002, z0 + .35), (d - .09, y + .045, z0 + .38), (d - .09, y + .045, z0 + .87), (d - .09, y + .002, z0 + .90)], .011, 8)
+        b.rod("GRAB HANDLE", "stainless", [(d - .09, y + .002, z0 + .35), (d - .09, y + .045, z0 + .38), (d - .09, y + .045, z0 + .87), (d - .09, y + .002, z0 + .90)], .011, nr(b, 8, 5))
     swings(b, node, d, e, False, i.swing, k)
 
 
@@ -390,8 +403,8 @@ def flat_leaf(b, i, z0, z1, node, mat="body"):
     d, e, y = i.at, i.end, b.h - FLAT
     if not b.near:
         return b.box("SIDE FLAP", mat, (d + .006, e - .006), (y - .026, y + .005), (z0 + .006, z1 - .006), 0, node=node, seg=0)
-    b.across("SIDE FLAP", mat, rect(d + .006, z0 + .006, e - .006, z1 - .006, .015, 3), y - .026, y + .005, node=node, bevel=.003 if b.v.close else 0)
-    b.across("SIDE FLAP RIM", "alu", rect(d + .006, z0 + .006, e - .006, z1 - .006, .015, 3), y - .034, y - .025, node=node, holes=(rect(d + .046, z0 + .046, e - .046, z1 - .046, .01, 2),))
+    b.across("SIDE FLAP", mat, rect(d + .006, z0 + .006, e - .006, z1 - .006, .015, nr(b, 3)), y - .026, y + .005, node=node, bevel=.003 if b.v.close else 0)
+    b.across("SIDE FLAP RIM", "alu", rect(d + .006, z0 + .006, e - .006, z1 - .006, .015, nr(b, 3)), y - .034, y - .025, node=node, holes=(rect(d + .046, z0 + .046, e - .046, z1 - .046, .01, nr(b, 2)),))
 
 
 def turned_about(top: bool, y, z, a, py, pz) -> tuple:
@@ -419,8 +432,8 @@ def tilts(b, i, z0, z1, k, node, far, n=2, stay=True):
                 far_y, far_z = turned_about(top, y - .034, pz + s * r, far * k, py, pz)
                 foot = (c, y - .045, pz + s * min(i.high - .05, r * 1.25))
                 m = (c, (foot[1] + far_y) / 2, (foot[2] + far_z) / 2)
-                b.rod("GAS STRUT", "black", [foot, m], .011, 8)
-                b.rod("GAS STRUT", "stainless", [m, (c, far_y, far_z)], .005, 6)
+                b.rod("GAS STRUT", "black", [foot, m], .011, nr(b, 8, 5))
+                b.rod("GAS STRUT", "stainless", [m, (c, far_y, far_z)], .005, nr(b, 6, 4))
     b.hinge(node, (d, py, pz), "x", far if top else -far, k)
 
 

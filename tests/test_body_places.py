@@ -335,3 +335,28 @@ def test_a_number_gives_the_same_truck_and_no_things():
     for n in range(12):
         sp = V.random_spec(n, {"design": "truck_town"})
         assert sp.get("body_places") is None and sp == V.random_spec(n, {"design": "truck_town"})
+
+
+@pytest.mark.parametrize("body, sorts", (("box", ("hatch",)), ("furniture", ("hatch", "window")), ("reefer", ("door", "vent", "hatch"))))
+def test_sixteen_things_keep_within_the_limit(body, sorts):
+    sp = truck(body, body_length=7.2, body_places=[], **({"body_rear": "wall"}))
+    for k in range(60):
+        b = V.board(sp)
+        w = ("left", "right", "roof", "rear")[k % 4]
+        s = sorts[k // 4 % len(sorts)]
+        if len(b.items) < 16 and s in b.can(w):
+            sp = V.change(sp, body_places=b.add(s, w, open=100 if s != "vent" else None) if s != "vent" else b.add(s, w))
+    assert len(V.board(sp).items) >= 12
+    assert len(V.board(sp).items) < 16 or V.board(sp).can("right") == [] and "At most 16" in V.board(sp).why_not("vent")
+    for level, most in zip(("close", "near", "light"), F.BUDGET["body"]):
+        assert sum(len(p.T) for p in modular.model_of(body_piece(sp), level, False, F.BUDGET).parts) <= most, level
+
+
+def test_a_wheelbase_never_takes_the_things_without_a_word():
+    sp = truck(body_length=6.2, body_places=[["door", {"wall": "right", "at": 1.0}]])
+    for w in (2.6, 3.0, 5.5, 6.5):
+        try:
+            got, said = V.change_said(sp, wheelbase=w)
+        except ValueError:
+            continue
+        assert V.board(got) is not None and V.board(got).items or any("hinged door" in t.lower() for t in said), (w, said)

@@ -795,7 +795,7 @@ def thinned(p: Part, ratio, angle=35):
 PAINT = ("EDGE", "PANEL", "CAB DOOR", "FRONT DOOR", "SLIDING DOOR", "REAR DOOR", "BONNET", "BUMPER", "FLAP")             # where a coarse triangle shows in the reflection
 
 
-def within(parts, limit, keep=("BODY", "CAB", "LETTERS", "INNER SHELL"), skin=("BUMPER", "PANEL", "GLASS", "SCREEN", "BONNET", "DOOR", "COWL", "TRIM", "STRIP", "TAIL", "COVER", "PLATE")):
+def within(parts, limit, keep=("BODY", "CAB", "LETTERS", "INNER SHELL", "BOX WALL", "BOX WALL INNER", "BOX LINING", "BOX SIDE RIBS", "BOX FRONT", "REAR WALL", "ROOF SHEET"), skin=("BUMPER", "PANEL", "GLASS", "SCREEN", "BONNET", "DOOR", "COWL", "TRIM", "STRIP", "TAIL", "COVER", "PLATE")):
     """Thin the parts with the most triangles until the whole is within ``limit`` (the same shape once, however often used)."""
     n = triangles(parts)
     if n <= limit:

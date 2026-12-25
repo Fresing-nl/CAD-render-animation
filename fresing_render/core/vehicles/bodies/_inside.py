@@ -52,6 +52,8 @@ def deck_at(v, high) -> float:
 
 def check(v, high):
     """What does not go together inside: a sentence each."""
+    if v.partition != "none" and not v.partition_at and in_way(v, split_at(v)):
+        yield "There is no place for a partition wall: openings all along", ("body_partition",)
     if v.partition != "none" and v.partition_at:
         if v.partition_at > v.bed - .6 + 1e-6:
             yield f"The partition stands {v.partition_at:.2f} m from the front; in a body of {v.bed:.2f} m it can be up to {v.bed - .6:.2f} m", ("body_partition_at",)

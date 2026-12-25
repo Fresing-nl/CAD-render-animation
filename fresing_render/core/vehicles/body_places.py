@@ -15,6 +15,7 @@ import math
 from dataclasses import dataclass, field, replace
 from typing import Optional
 
+from .modular import small
 from .spec import Field, Number, Option, Several, entry
 
 SNAP = .05
@@ -80,7 +81,11 @@ sort_of = _BY.get
 ROOF_UP = {"hatch": (.60, .60), "window": (.90, .60), "vent": (.35, .35)}                 # usual sizes on the roof, along and across
 
 
-def field_(label="Doors, windows and hatches", sorts=None, i="places", most=16) -> Several:
+MOST = 16
+TOO_MANY = f"At most {MOST} things can be set in the walls of a body"
+
+
+def field_(label="Doors, windows and hatches", sorts=None, i="places", most=MOST) -> Several:
     """The choice a body has for it (``body_places`` on a truck). What is said together stays together."""
     return Several(i, label, tuple(Option(s.id, s.label, 1.0, s.fields()) for s in SORTS if sorts is None or s.id in sorts), most=most, whole=True)
 
@@ -107,6 +112,7 @@ class Wall:
     flip: bool = False
     sorts: Optional[tuple] = None       # only these; None = all that go on such a wall
     under: tuple = ()                   # under the floor beside the frame: ((from, to, all the way down?), …) without a wheel
+    nots: tuple = ()                    # ((a sort, why it cannot be here: a sentence), …)
     unders: str = "There is no room under the floor there: a wheel stands in the way"
 
     @property
@@ -155,6 +161,56 @@ class Item:
 
 def item_of(d: dict, k: int = 0) -> Item:
     return Item(k, d["sort"], d["wall"], d["at"], d["up"], d["wide"], d["high"], d.get("hinge", ""), d.get("open", 0.0), tuple(d.get("step", ())), d.get("swing", FAR))
+
+
+def leaves(it: Item) -> list:
+    """Where its leaf lies along the wall when it is all the way open: [(from, to)]; none for what tilts, slides or rolls."""
+    n, out = it.wide / 2 if it.sort == "double" else it.wide, []
+    if it.sort == "double" or it.sort in ("door", "hatch") and it.hinge == "rear":
+        out.append((it.end, it.end + n + .12))
+    if it.sort == "double" or it.sort in ("door", "hatch") and it.hinge == "front":
+        out.append((it.at - n - .12, it.at))
+    return out
+
+
+def amiss(i: str, own: dict, walls: bool = False) -> str:
+    """What is wrong with one thing's own numbers, as a sentence; "" = nothing. ``walls``: also whether it goes on that wall at all."""
+    s = _BY.get(i)
+    if s is None:
+        return f"'{str(i)[:40]}' is no door, window or other thing for a wall"
+    f = {q.id: q for q in s.fields()}
+    for n, x in own.items():
+        q = f.get(n)
+        if q is None:
+            return f"{s.label}: it has no choice '{str(n)[:40]}'"
+        if n == "wall" and isinstance(x, str) and x in WHERE:
+            if walls and not q.takes(x):
+                return f"{_a(s.label).capitalize()} does not go {WHERE[x]}"
+        elif not q.takes(x):
+            return f"{s.label}: {small(q.label)} from {q.lo:g} to {q.hi:g} {q.unit}".rstrip() if q.sort == "number" else f"{s.label}: there is no choice '{str(x)[:40]}' for its {small(q.label)}"
+    return ""
+
+
+def wrong(v, f) -> str:
+    """Why this list cannot be the choice ``f`` (``field_``)."""
+    if not isinstance(v, (list, tuple)):
+        return f"{f.label}: this is no list of things"
+    for e in v:
+        got = entry(e)
+        if got is None:
+            return f"{f.label}: '{str(e)[:40]}' is no thing for a wall"
+        why = amiss(*got, walls=True)
+        if why:
+            return why
+        if got[0] not in f.ids():
+            return f"{_BY[got[0]].label}: not on this body"
+    return TOO_MANY
+
+
+def number(*xs) -> None:
+    """Refuses what is no number."""
+    if any(x is not None and (not isinstance(x, (int, float)) or not math.isfinite(x)) for x in xs):
+        raise ValueError("A place or a size has to be a number")
 
 
 def margins(s: Sort, wide: float, hinge: str) -> tuple:
@@ -249,8 +305,10 @@ class Board:
             elif it is not None:
                 self.items.append(it)
         self.items.sort(key=lambda i: i.number)
+        flat = []
         for it in self.items:
-            self._beside(it)
+            it.step = self._step(it, self.walls[it.wall], self.got[it.number][1])      # (now that every one has its place)
+            self._beside(it, flat)
 
     # ------------------------------------------------------------------ working out
     def _sizes(self, s: Sort, w: Wall, own: dict) -> tuple:
@@ -320,13 +378,13 @@ class Board:
         if w.id not in s.walls or w.sorts is not None and s.id not in w.sorts:
             can = [WHERE[i] for i in s.walls if i in self.walls and not self.walls[i].closed]
             return f"{_a(s.label).capitalize()} does not go {WHERE[w.id]}" + (f", but {' or '.join(can)}" if can else "")
-        return w.closed
+        return w.closed or dict(w.nots).get(s.id, "")
 
     def _place(self, k: int, i: str, own: dict, others=None) -> tuple:
         """(the item or None, why it cannot be there or "")."""
-        s = _BY.get(i)
-        if s is None:
-            return None, f"'{i}' is not known here"
+        s, why = _BY.get(i), amiss(i, own)
+        if why:
+            return None, why
         wall = own.get("wall")
         if wall is None:                                                    # the first wall that takes it
             wall = next((w for w in s.walls if not self._why_wall(s, self.walls.get(w), w)), s.walls[0])
@@ -393,7 +451,7 @@ class Board:
             ups |= {k.hi + lo, k.lo - hi - high}
         tries = set()
         for u in ups:                                                       # on the grid, on the side that is free
-            tries |= {round(u, 4), snapped(u), round(math.ceil(u / SNAP - 1e-6) * SNAP, 4), round(math.floor(u / SNAP + 1e-6) * SNAP, 4)}
+            tries |= {round(math.ceil(u * 1000 - 1e-6) / 1000, 3), round(math.floor(u * 1000 + 1e-6) / 1000, 3), snapped(u), round(math.ceil(u / SNAP - 1e-6) * SNAP, 4), round(math.floor(u / SNAP + 1e-6) * SNAP, 4)}
         best = None
         for u in sorted(t for t in tries if least - EPS <= t <= most + EPS):
             spans = self._free_at(s, w, wide, high, u, hinge, others)
@@ -423,25 +481,18 @@ class Board:
                 best = ("deep" if d else "slim", round(m - half, 3), round(m + half, 3))
         return best
 
-    def _beside(self, it: Item) -> None:
-        """How far a leaf can open: flat against the wall, or straight out when something is in the way."""
-        if it.sort not in ("door", "double", "hatch"):
-            it.swing = NEAR
-            return
-        w, n = self.walls[it.wall], it.wide / 2 if it.sort == "double" else it.wide
-        zs = (it.up - .05, it.top + .05)
-        ways = []
-        if it.sort == "double" or it.hinge == "rear":
-            ways.append((it.end, it.end + n + .12))
-        if it.sort == "double" or it.hinge == "front":
-            ways.append((it.at - n - .12, it.at))
-        if it.hinge in ("top", "bottom"):
+    def _beside(self, it: Item, flat: list) -> None:
+        """How far a leaf can open: flat against the wall, or straight out when something or another one's leaf is in the way (``flat``)."""
+        w, zs, ways = self.walls[it.wall], (it.up - .05, it.top + .05), leaves(it)
+        if not ways or any(x == it.wall and a < e1 and a1 < e and z0 < zs[1] and zs[0] < z1 for a, e in ways for x, a1, e1, z0, z1 in flat):
             it.swing = NEAR
             return
         for a, e in ways:
             if a < .0 or e > w.long or any(q.room()[0] < e and a < q.room()[1] and q.room()[2] < zs[1] and zs[0] < q.room()[3] for q in self._others(it.wall, "wall", it.number)) \
                     or any(k.a < e and a < k.e and k.lo < zs[1] and zs[0] < k.hi for k in w.kept):
                 it.swing = NEAR
+                return
+        flat += [(it.wall, a, e, *zs) for a, e in ways]
 
     # ------------------------------------------------------------------ sentences
     def _why_there(self, s, w, it, others) -> str:
@@ -536,10 +587,13 @@ class Board:
     def add(self, sort: str, wall: str = "", at: float | None = None, up: float | None = None, **own) -> list:
         """One more: at the first good place, or at the free one nearest to ``at`` (and ``up``)."""
         k = len(self.got)
+        self._room()
+        number(at, up)
+        why = amiss(sort, own)
+        if why:
+            raise ValueError(why)
         s = _BY.get(sort)
         at, up = None if at is None else snapped(at), None if up is None else snapped(up)
-        if s is None:
-            raise ValueError(f"'{sort}' is not known here")
         ways = (wall,) if wall else s.walls
         why = ""
         for w in ways:
@@ -573,6 +627,8 @@ class Board:
 
     def move(self, k: int, at: float | None = None, up: float | None = None, wall: str = "") -> list:
         """Number ``k`` to the free place nearest to this one."""
+        self._there(k)
+        number(at, up)
         i, own = self.got[k]
         now = self.item(k)
         own = {**own, "wall": wall or (now.wall if now else own.get("wall") or _BY[i].walls[0])}
@@ -585,6 +641,8 @@ class Board:
 
     def resize(self, k: int, wide: float | None = None, high: float | None = None, at: float | None = None, up: float | None = None) -> list:
         """Another size; refused with a sentence when there is no room for it where it stands."""
+        self._there(k)
+        number(wide, high, at, up)
         i, own = self.got[k]
         now, s = self.item(k), _BY[i]
         if now is None:
@@ -603,7 +661,16 @@ class Board:
             raise ValueError(why)
         return self._with(k, it, **{n: v for n, v in new.items() if n not in ("wall", "at")})
 
+    def _room(self, n: int = 1) -> None:
+        if len(self.got) + n > MOST:
+            raise ValueError(TOO_MANY)
+
+    def _there(self, k) -> None:
+        if not isinstance(k, int) or not 0 <= k < len(self.got):
+            raise ValueError(f"There is no thing number {k}")
+
     def take_out(self, k: int) -> list:
+        self._there(k)
         out = self.listed()
         del out[k]
         return out
@@ -663,6 +730,8 @@ class Board:
 
     def mirror(self, k: int) -> list:
         """The same thing on the other side too, at the same place or the free one nearest to it."""
+        self._there(k)
+        self._room()
         it = self.item(k)
         if it is None or it.wall not in OTHER:
             raise ValueError("Only what stands on the left or the right has another side" if it else self.faults.get(k, "It has no place"))
@@ -678,6 +747,8 @@ class Board:
             raise ValueError("Only the left and the right have another side")
         got = [[i.sort, self._named(i)] for i in self.items if i.wall != OTHER[wall]]
         got += [[i.sort, {**self._named(i), "wall": OTHER[wall]}] for i in self.items if i.wall == wall]
+        if len(got) > MOST:
+            raise ValueError(TOO_MANY)
         bad = Board(self.walls, got, self.name).faults
         if bad:
             raise ValueError(next(iter(bad.values())))
@@ -735,6 +806,9 @@ class Board:
 
     def drag(self, k: int, part: str, at: float, up: float) -> "Drag":
         """The mouse went down on this one at (at, up)."""
+        self._there(k)
+        if self.item(k) is None:
+            raise ValueError(self.faults.get(k, "It has no place"))
         return Drag(self, k, part, at, up)
 
 
@@ -756,6 +830,8 @@ class Drag:
     def to(self, at: float, up: float, wall: str = "") -> list:
         i, dx, dz = self.was, at - self.at, up - self.up
         s = _BY[i.sort]
+        if not (math.isfinite(dx) and math.isfinite(dz)):
+            return self.last
         try:
             if self.part == "move":
                 same = abs(dz) < SNAP / 2 or "up" in s.fixed
