@@ -164,3 +164,16 @@ def test_letters_read_the_right_way():
         for q in p:
             n = q.N[np.abs(q.N[:, 0]) > .9] if len(q.N) else q.N
             assert len(n)
+
+
+def test_two_deep_things_do_not_meet_in_the_middle():
+    """A seat that looks across on each wall at one place: refused in words, never one inside the other."""
+    sp = glazed(length="l3", roof="high", side_door="none", left=["attendant"])
+    why = V.why_not(sp, "right", "attendant")
+    assert "on the other wall is in the way" in why, why
+
+
+def test_one_more_thing_makes_a_grown_one_shorter():
+    sp = glazed(length="l4", roof="high", left=["kitchen"])
+    got = V.change(sp, left=[*lay(sp).listed("left"), "wardrobe"])
+    assert [e if isinstance(e, str) else e[0] for e in got["left"]] == ["kitchen", "wardrobe"]

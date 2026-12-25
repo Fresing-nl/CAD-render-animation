@@ -306,6 +306,7 @@ class VanFrame(Frame):
             return out, said
         now = {f.id for f in self.fields(out)}
         out = {k: v for k, v in out.items() if k in now or k not in _every() and not k.startswith("body_")}
+        out |= {f.id: first(f) for f in self.fields(out) if f.id not in out}            # (a van that got windows: which glass)
         return out, said
 
     def _lost(self, sp, t, choices, other) -> list:

@@ -43,7 +43,7 @@ def anything(seed, held=None):
             if not fits:
                 break
             i = S.pick(seed, f"{n}{k}", [(o.id, 1.0) for o in fits])
-            sp = V.change(sp, **{n: [*(V.value(sp, n) or ()), i]})
+            sp = V.change(sp, **{n: [*lay(sp).listed(n), i]})          # (as the page does: ``value`` would hold the length something grew to)
     return sp
 
 
@@ -254,7 +254,9 @@ def where(role, i):
 def with_doors():
     """A van type whose doors stand open: 0887b – d draw theirs so."""
     F.add(replace(F.module("van", "large"), id="with_doors", opens=("slide", "rear", "work"), often=0))
+    S.register_design(next(d for d in F.designs() if d.id == "van_with_doors"))
     yield
+    S.unregister_design("van_with_doors")
     F.drop("van", "with_doors")
 
 

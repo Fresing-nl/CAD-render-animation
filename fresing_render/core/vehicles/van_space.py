@@ -17,6 +17,7 @@ from .truck_space import Put, already, m2
 BESIDE = .03                            # metres between two things inside
 WALL = .02                              # … and to the wall behind the seats, and the doors
 HITCH = .40                             # the tow ball above the road (ISO 1103: 350 - 420 mm with a load)
+OVER_EDGE = .15                         # what fills the roof may reach down over its rounded edge (a high roof of plastic)
 PERSON = .075                           # tonnes: one in a seat
 LIGHT = .010                            # tonnes: what weighs less does not count on the roof (beacons)
 
@@ -195,8 +196,14 @@ class Layout(TS.Layout):
         for (k, t, own, r), x in zip(items, at):
             v = values(t, own, facts)
             y = min(self.room_at(0), self.room_at(t.high(v)))
+            deep = self.seam.half - y + t.deep(v)
+            meets = next((o for other in self.walls.values() for o, p, q, far, _h in other if q < x - 1e-6 and x - r < p - 1e-6 and far + deep > 2 * self.seam.half - BESIDE), None)
+            if meets is not None:                                      # what stands at the other wall reaches as far
+                if chosen:
+                    self.clash(f"{t.label}: {small(meets.label)} on the other wall is in the way", name, "length", entry=(name, k))
+                continue
             self.puts.append(Put(t, name, k, own, (round(x, 4), round(sign * y, 4), self.floor), sign, r))
-            out.append((t, x, x - r, self.seam.half - y + t.deep(v), t.high(v)))
+            out.append((t, x, x - r, deep, t.high(v)))
         return out
 
     def too_high(self, t, v, high, name, k, chosen) -> None:
@@ -317,7 +324,8 @@ class Layout(TS.Layout):
             v = values(t, own, self.facts(length=long))
             at = {"front": x0, "middle": (x0 + x1) / 2, "rear": x1}[t.mount]
             rects = [(p + at, q + at, y0, y1) for y0, y1, p, q in t.area(v)]
-            out = t.fills and long < 1.0 or any(p < x1 - 1e-3 or q > x0 + 1e-3 or -c > half + 1e-6 or d > half + 1e-6 for p, q, c, d in rects)
+            most = half + (OVER_EDGE if t.fills else 0.0)
+            out = t.fills and long < 1.0 or any(p < x1 - 1e-3 or q > x0 + 1e-3 or -c > most + 1e-6 or d > most + 1e-6 for p, q, c, d in rects)
             hits = [o for o, on, qs in taken if bool(on) == bool(t.on) and any(r[0] < e[1] - 1e-3 and e[0] < r[1] - 1e-3 and r[2] < e[3] - 1e-6 and e[2] < r[3] - 1e-6 for e in qs for r in rects)]
             if out or hits:
                 if chosen and out:

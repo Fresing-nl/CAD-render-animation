@@ -259,7 +259,7 @@ MODULES = (
     Thing("table", "Table", table, weight=.4, where="floor", room=lambda v: .64, wide=lambda v: .46, high=lambda v: .83, most=1, mass=.012, fields=(WOOD,)),
     Thing("lifting_roof", "Lifting roof", lifting_roof, weight=.4, where="roof", mount="middle", area=lambda v: ((-HALF - .01, HALF + .01, -LONG / 2 - .02, LONG / 2 + .02),), high=lambda v: 1.16 if v.up == "up" else .16, mass=.045, gives=("camper",),
           fields=(Field("up", "Lifting roof", (Option("down", "Down", 3), Option("up", "Up", 1))),), needs=(("roof_low", "A lifting roof is made for a low roof"),)),
-    Thing("high_top", "High roof of plastic", high_top, weight=.2, where="roof", mount="middle", fills=True, area=lambda v: ((-v.roof_half, v.roof_half, -v.length / 2, v.length / 2),), high=lambda v: .48, asks=("length", "roof_half", "van_width"), mass=.06, gives=("camper",),
+    Thing("high_top", "High roof of plastic", high_top, weight=.2, where="roof", mount="middle", fills=True, area=lambda v: ((-high_half(v), high_half(v), -v.length / 2, v.length / 2),), high=lambda v: .48, asks=("length", "roof_half", "van_width"), mass=.06, gives=("camper",),
           needs=(("roof_low", "A plastic roof is made for a low roof"),)),
     Thing("roof_window", "Window in the roof", roof_window, weight=.4, where="roof", mount="middle", area=lambda v: ((-.27, .27, -.27, .27),), high=lambda v: .08, mass=.004),
     Thing("awning", "Awning", awning, weight=.4, where="outside", slots=("awning",), asks=("door_from", "side_door", "bulkhead", "van_width", "roof_z"), mass=.025, needs=(("van", "An awning hangs on the side of a van"),),

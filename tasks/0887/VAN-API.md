@@ -198,6 +198,8 @@ The calls are the truck's (`V.fields`, `V.options`, `V.why_not`, `V.change_said`
 `under` = "Must fit under" (a garage): what makes the van too high is refused then. What gives way first: `VanFrame.order`; a van never becomes a chassis cab by itself, nor the other way round, and a garage's height never gives way. **To add one thing to a list or take one out use `V.listed`,** not `V.value`: there an automatic size has become a number.
 The old single design of 0836b, `van_draft`, stays as it is for older projects.
 
+- **One thing more in a list:** `[*layout(sp).listed(name), new]`, never `spec.value(sp, name)`: that one holds the length a shelf or a kitchen grew to, and then it cannot shrink for the new one.
+
 ## Estimates, to be replaced when someone knows better
 
 Empty weights, `gross` with twin tyres and battery, `half`, `half_top`, `ceiling` and `behind` are estimates; lengths, wheelbases and heights are from `REF-vans.md`.
