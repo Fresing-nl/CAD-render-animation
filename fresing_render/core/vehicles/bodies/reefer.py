@@ -42,7 +42,7 @@ def unit(b, d1, z1, wide=UNIT[0], deep=UNIT[1], tall=UNIT[2]):
     b.zone = 1
 
 
-def make(v, w=WIDE, size=UNIT):
+def make(v, w=WIDE, size=UNIT, door=None):
     """``w``, ``size``: a van's body and its cooling unit are smaller (task 0887e)."""
     b = Closed(v, high(v), w)
     behind, beside = v.open in ("rear", "all"), v.open in ("side", "all")
@@ -51,7 +51,7 @@ def make(v, w=WIDE, size=UNIT):
     front(b, wall=.075, trim="body", r=.035)
     for s, name in ((1, "left"), (-1, "right")):
         with b.only(s):
-            hole = (side_door(b, b.L * .42, min(b.top - .24, FLOOR + 2.02), share=1.0 if beside else 0.0),) if v.side_door in (name, "both") else ()
+            hole = (side_door(b, b.L * .42 if door is None else door, min(b.top - .24, FLOOR + 2.02), share=1.0 if beside else 0.0),) if v.side_door in (name, "both") else ()
             wall(b, "plain", hole, thick=.062)
             if b.near and v.look == "steel":                                 # a bump rail and a scuff plate along the foot
                 for a, e in gaps(.12, b.L - .10, hole):

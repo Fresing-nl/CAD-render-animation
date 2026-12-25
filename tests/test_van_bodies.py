@@ -185,6 +185,16 @@ def test_a_truck_bodys_own_size_did_not_change():
 def test_a_side_that_hangs_down_clears_the_twin_tyres(i, own):
     for w in (2.0, 2.10):
         sp = van(i, width=w, **own)
-        tyre = max((q.V[:, 1] + p.at[1]).max() for p in F.FRAME.layout(sp).pieces() if p.kind == "wheel" for q in modular.model_of(p, "near", False, F.BUDGET).parts if q.name == "TYRE")
-        side = [np.abs(q.V[:, 1]).min() for q in model(sp).parts if q.name == "DROP SIDE" and np.ptp(q.V[:, 1]) < .5]
+        lay, wheels = F.FRAME.layout(sp), [(q.V + np.array(p.at)) for p in F.FRAME.layout(sp).pieces() if p.kind == "wheel" for q in modular.model_of(p, "near", False, F.BUDGET).parts if q.name == "TYRE"]
+        tyre, top = max(q[:, 1].max() for q in wheels), max(q[:, 2].max() for q in wheels)
+        side = [np.abs(q.V[q.V[:, 2] + lay.floor < top + .1][:, 1]).min() for q in model(sp).parts if q.name == "DROP SIDE" and np.ptp(q.V[:, 1]) < .5 and q.V[:, 2].min() + lay.floor < top + .1]
         assert side and min(side) >= tyre, (w, min(side), tyre)
+
+
+@pytest.mark.parametrize("i", ("box", "reefer"))
+def test_the_step_of_a_side_door_clears_the_rear_wheels(i):
+    for length in ("l3", "l4"):
+        sp = van(i, length=length, side_door="both")
+        front = max((q.V[:, 0] + p.at[0]).max() for p in F.FRAME.layout(sp).pieces() if p.kind == "wheel" and p.at[0] < -1 for q in modular.model_of(p, "near", False, F.BUDGET).parts)
+        step = min((q.V[:, 0] + piece(sp).at[0]).min() for q in model(sp).parts if q.name in ("DOOR STEP", "STEP SIDE"))
+        assert step > front + .05, (length, step, front)

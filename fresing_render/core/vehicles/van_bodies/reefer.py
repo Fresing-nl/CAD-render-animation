@@ -19,7 +19,7 @@ def wide(v):
 
 
 def make(v):
-    return R.make(Values(v._module, {**v._got, "height": tall(v), "unit": "front"}, v.level, v.split), wide(v), UNIT)
+    return R.make(Values(v._module, {**v._got, "height": tall(v), "unit": "front"}, v.level, v.split), wide(v), UNIT, .38)                # (the side door in front: further back the step would hang in the wheel)
 
 
 def check(v, lay):
