@@ -97,7 +97,7 @@ FACT = {"frame_z": 1.06, "axle_z": .52, "tyre_r": .506, "tyre_w": .315, "rim_r":
         "bonnet": "", "doors": "closed", "length": 1.0, "gap": .6, "front": 1.2, "axles_x": (0.0, -3.8), "driven": True, "steered": False, "twin": True, "springs": "air", "track": 1.08,
         "wide": 2.55, "bed": 6.2, "load": 0.0, "side": 1, "half": .95, "deep": .34,
         "lead": False, "first": False, "partner": 0.0, "lifts": False, "pusher": False, "guards": "three", "hubs": "plain",
-        "tilt": 3.0, "rail": .417, "under": True, "open": False, "lever": False, "condition": "oily", "colour": "blue", "pump": True, "transfer": True, "shafts_from": (-1.5, -.30), "shafts_to": ((-3.8, -.52), (-5.17, -.52)),
+        "tilt": 3.0, "run": (-.53, -.56, -.235, -1.02, -.50, -.176), "rail": .417, "under": True, "open": False, "lever": False, "condition": "oily", "colour": "blue", "pump": True, "transfer": True, "shafts_from": (-1.5, -.30), "shafts_to": ((-3.8, -.52), (-5.17, -.52)),
         "shaft_front": (-1.4, -.27, -.51, -.32, -.20, -.50), "ports": PORTS, "fan_r": .36, "cooler_w": .68, "cooler_z": (-.08, .8), "cooler_x": 1.5, "posts": ((.1, .36, .5), (.1, -.36, .5), (1.1, .36, .5), (1.1, -.36, .5)),
         "lifts": ((.2, 0.0, 1.3), (1.0, 0.0, 1.3)), "eyes": True, "reach": (0.0, 1.5, .6)}
 ROLES = ("body", "crane", "thing", "shape", "engine", "gearbox")

@@ -14,25 +14,19 @@ from .spec import Field, Kind, Option, Rule, Size
 from .truck_frame import BUDGET as TRUCK, SHELF
 
 ENGINES, BOXES = engines.MODULES, boxes.MODULES
-DRIVEN = tuple(e.id for e in ENGINES if not e.unit)
 GEARED = tuple(m.id for m in BOXES if not m.electric)
 OTHERS = (*GEARED, "motor", "axle_motors", "treatment")
 FIELDS = (
     Field("shown", "What", (*(Option(e.id, "Power electronics" if e.id == "electric" else e.label, 1) for e in ENGINES if e.id != "electric_axle"), *(Option(m.id, m.label, 1) for m in BOXES), Option("treatment", "Exhaust treatment", .5))),
     Field("with_it", "With it", (Option("none", "Nothing", 2), Option("gearbox", "The gearbox", 1), Option("coolers", "The coolers", 1), Option("all", "Gearbox and coolers", 1))),
-    Field("box", "Which gearbox", (Option("usual", "The usual one", 1), *(Option(m.id, m.label, 0) for m in BOXES if not m.electric))),
-    Field("on_box", "On the gearbox", (Option("none", "Nothing", 2), Option("pump", "Power take-off with a pump", 1), Option("transfer", "Transfer box", 1), Option("both", "Transfer box, power take-off", 0))),
+    Field("box", "Which gearbox, when it has one", (Option("usual", "The usual one", 1), *(Option(m.id, m.label, 0) for m in BOXES if not m.electric))),
+    Field("on_box", "On the gearbox, when it has one", (Option("none", "Nothing", 2), Option("pump", "Power take-off with a pump", 1), Option("transfer", "Transfer box", 1), Option("both", "Transfer box, power take-off", 0))),
     Field("support", "Stands", (Option("stand", "On a stand", 3), Option("pallet", "On a pallet", 2), Option("hook", "In the hook", 1), Option("none", "On nothing", 0))),
     Field("engine_colour", "Colour", TD.COLOURS.options), Field("engine_state", "Condition", TD.STATES.options),
 )
-BUDGET = {**TRUCK, "gearbox": (18000, 1800, 40), "support": (12000, 1500, 200), "treatment": (15000, 900, 24)}
-BOX_ONLY = tuple(i for i in OTHERS if i not in GEARED)
+BUDGET = {**TRUCK, "gearbox": (18000, 2500, 40), "support": (12000, 1500, 200), "treatment": (15000, 900, 24)}
 RULES = (Rule({"shown": OTHERS}, {"with_it": ("gearbox", "coolers", "all")}, "Only an engine takes a gearbox and coolers with it"),
-         Rule({"shown": OTHERS}, {"box": GEARED}, "Only an engine takes another gearbox with it"),
-         Rule({"shown": ("fuel_cell", "electric")}, {"box": GEARED}, "An electric drive has its own gears"),
-         Rule({"shown": (*BOX_ONLY, "fuel_cell", "electric")}, {"on_box": ("pump", "transfer", "both")}, "A power take-off and a transfer box go on a gearbox"),
-         *(Rule({"shown": e.id}, {"box": tuple(i for i in GEARED if i not in e.boxes)}, f"This gearbox does not go behind this engine ({e.label})") for e in ENGINES if not e.unit and set(GEARED) - set(e.boxes)),
-         *(Rule({"shown": DRIVEN, "with_it": w}, {"on_box": ("pump", "transfer", "both")}, "Without a gearbox there is nothing to put it on") for w in ("none", "coolers")))
+         *(Rule({"shown": e.id}, {"box": tuple(i for i in GEARED if i not in e.boxes)}, f"This gearbox does not go behind this engine ({e.label})") for e in ENGINES if not e.unit and set(GEARED) - set(e.boxes)))
 
 
 def pieces(sp: dict) -> list:

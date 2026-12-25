@@ -12,7 +12,7 @@ from fresing_render.core import vehicles as V                                   
 from fresing_render.core.vehicles import bake, drivelines_alone as A, kit, looks, modular, parts, truck_drive as TD, truck_frame as F   # noqa: E402
 
 ENGINES, BOXES = F.modules("engine"), F.modules("gearbox")
-MINE = ("engine", "engine_below", "gearbox", "shafts", "cooling", "cooling_below")
+MINE = ("engine", "engine_below", "gearbox", "shafts", "cooling", "cooling_below", "exhaust")
 
 
 def truck(cab="long_square", **k):
@@ -137,8 +137,8 @@ def test_shafts_reach_every_driven_axle(axles):
         assert abs(P["shaft_front"][:, 0].max() - (lay.xs[0][0] - .32)) < .03
 
 
-CUT = [("long_round", {}), ("site", {}), ("town", {}), ("old_bonnet", {}), ("electric", {}), ("long_square", {"engine": "v8_16", "axles": "6x4"}), ("long_square", {"axles": "8x4"}), ("long_round", {"gearbox": "automatic"})]
-MEET = {("FLYWHEEL HOUSING", "BELL HOUSING"), ("TIMING COVER", "BELL HOUSING"), ("OUTPUT FLANGE", "PROPSHAFT FLANGE"), ("PROPSHAFT FLANGE", "DIFFERENTIAL"), ("WATER PIPE", "WATER HOSE"), ("CHARGE AIR PIPE", "CHARGE AIR HOSE"), ("CHARGE AIR PIPE", "HOSE CLAMP"),
+CUT = [("site", {"behind": ["stack"]}), ("long_square", {"right": ["silencer"], "engine": "v8_16"}), ("long_round", {}), ("site", {}), ("town", {}), ("old_bonnet", {}), ("electric", {}), ("long_square", {"engine": "v8_16", "axles": "6x4"}), ("long_square", {"axles": "8x4"}), ("long_round", {"gearbox": "automatic"})]
+MEET = {("FLYWHEEL HOUSING", "BELL HOUSING"), ("TIMING COVER", "BELL HOUSING"), ("OUTPUT FLANGE", "PROPSHAFT FLANGE"), ("PROPSHAFT FLANGE", "DIFFERENTIAL"), ("WATER PIPE", "WATER HOSE"), ("CHARGE AIR PIPE", "CHARGE AIR HOSE"), ("CHARGE AIR PIPE", "HOSE CLAMP"), ("EXHAUST PIPE", "EXHAUST"),
         ("PROPSHAFT FLANGE", "DIFFERENTIAL FLANGE"), ("HIGH-VOLTAGE CABLE", "HIGH-VOLTAGE CABLE")}
 
 
@@ -218,3 +218,15 @@ def test_it_stands_in_a_scene_and_its_fan_is_a_part(tmp_path):
     assert (fan.matrix_world.translation - root.matrix_world.translation).length > 1.0
     new = B.change(s, whole, shown="v8_16", support="hook")
     assert new["shown"] == "v8_16" and V.problems(new) == []
+
+
+def test_the_exhaust_goes_on_to_what_is_there():
+    run = lambda sp: drive(sp).run()                                                                  # noqa: E731
+    assert run(truck("electric")) == () and run(truck("long_round")) == ()
+    a, b = run(truck("site", behind=["stack"])), run(truck("long_square", right=["silencer"]))
+    assert len(a) == len(b) == 6 and a[3] < -.7 and b[3] < -.9
+    for sp in (truck("site", behind=["stack"]), truck("long_square", right=["silencer"])):
+        g = model(sp, "close", ("exhaust", "thing"))
+        P = np.concatenate([q.V for p, m in g if p.kind == "exhaust" for q in m.parts if q.name == "EXHAUST PIPE"])
+        E = np.concatenate([q.V for p, m in g if p.kind == "thing" for q in m.parts if q.name == "EXHAUST"])
+        assert min(np.linalg.norm(E - q, axis=1).min() for q in P[-40:]) < .05         # its end meets the other's pipe

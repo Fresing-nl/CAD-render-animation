@@ -31,6 +31,10 @@ class Drive(Bench):
         self.ports, self.tilt = {}, got.get("tilt", 0.0)
         self.paint, self.state = PAINTS[got.get("colour", "grey")], got.get("condition", "clean")
 
+    def sides(self, close, near):
+        """How many sides a round piece has; by itself, on a stand, one looks from nearer than at a truck."""
+        return close if self.c else near * 2 if self.v._got.get("lever") else near
+
     def spin(self, node, at, ratio=1.0):
         self.doors[node] = Door(tuple(float(q) for q in at), "spin", (float(ratio), 1.0, 0.0, 0.0))
         return node

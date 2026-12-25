@@ -13,7 +13,7 @@ import numpy as np
 from ..chassis import _steel as S
 from ..chassis._steel import rbox
 from ..kit import SIDE, plate, rounded, tube
-from . import _draw as D
+from . import _draw as D, gears
 
 MOTOR, LOW = .84, .115                                                 # its length; how far its shaft lies below the crankshaft's line: the inverter stays under the frame's edge
 HV = "orange_plate"
@@ -63,8 +63,8 @@ def motor(v):
     b.add(finned(b, "E-MOTOR", P, -.10, .36, 0, .010, .190), finned(b, "E-MOTOR", "cast_alu", -.08, .04, 0, .010, .150, rings=0))
     r = lambda hy, hz, z, p=4.0: S.ring(hy, hz, p, n, 0, z)                                            # noqa: E731
     b.add(S.loft("REDUCTION GEAR", "cast_alu", [(-.462, r(.205, .205, .010, 2.4)), (-.478, r(.205, .205, .010, 2.4)), (-.482, r(.188, .205, -.010)), (-.60, r(.182, .200, -.012)), (-.604, r(.196, .214, -.012)), (-.620, r(.196, .214, -.012)), (-.624, r(.170, .180, -.010, 3)), (-.700, r(.125, .130, 0, 2.4)), (-.790, r(.102, .102, 0, 2))], "x", 36))
-    b.spin("flange", (-L, 0, -LOW))
-    b.add(S.turned("OUTPUT FLANGE", "castiron", [(0, 0), (.075, 0), (.075, .015), (.050, .020), (.045, .055), (0, .055)], (-L, 0, 0), (9, 0, 0), n, node="flange"))
+    gears.flange(b, -L)
+    b.spin("flange", (-L, 0, -LOW))                                   # (the whole of it is set lower at the end)
     # the inverter: a flat box with ribs on feet, its lid screwed down all round
     zi = .262
     b.add(rbox("INVERTER", "alu", (.47, .43, .085), (-.335, 0, zi + .010), .016, 2 if c else 0), rbox("INVERTER LID", "alu", (.45, .41, .012), (-.335, 0, zi + .056), .004, 1), rbox("COOLING PUMP", "black", (.13, .10, .10), (-.045, .13, .10), .02, 1))

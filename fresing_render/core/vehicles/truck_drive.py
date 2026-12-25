@@ -194,6 +194,21 @@ class Drive:
         a = math.radians(TILT if not self.engine.unit else 0.0)
         return round(self.joint() - L * math.cos(a), 4), round(AT[2] + self.engine.up - L * math.sin(a) - self.gearbox.low, 4)
 
+    def run(self) -> tuple:
+        """Where the exhaust goes on to: the upright one behind the cab, the box that is the first thing on the right; () = nothing there."""
+        end = next((q[1:] for q in leaned(ports(self.engine)) if q[0] == "exhaust"), None)
+        right = sorted((p for p in self.lay.puts if p.field == "right"), key=lambda p: -p.at[0])
+        up = next((p for p in self.lay.puts if p.thing.id == "stack"), None)
+        if end is None:
+            return ()
+        if up is not None:
+            to = (up.at[0] - .147, -.535, -.171)
+        elif right and right[0].thing.id == "silencer":
+            to = (right[0].at[0] - .005, -.655, -.222)
+        else:
+            return ()
+        return tuple(round(float(q), 4) for q in (self.joint() + end[0], end[1], AT[2] + self.engine.up + end[2], *to))
+
     def pieces(self) -> list:
         lay, e, g, z = self.lay, self.engine, self.gearbox, self.lay.frame_z
         own = {"colour": lay.one("engine_colour"), "condition": lay.one("engine_state"), "rail": RAIL, "lever": False, "open": False, "under": lay.one("engine_seen") != "whole", "tilt": 0.0 if e.unit else TILT}
@@ -212,6 +227,10 @@ class Drive:
             front = (at[0] + x * c - u * s, gears.ASIDE, at[2] - z + x * s + u * c, nose[0], nose[1], lay.axle_z + nose[2] - z)
         m = self.shelf.get("shape", "shafts")
         out.append(Piece(m, values(m, {}, {"shafts_from": self.flange(), "shafts_to": tuple((x, round(wz - z, 4)) for x, wz in driven), "shaft_front": front, "condition": own["condition"]}), (0.0, 0.0, z), kind="shafts"))
+        run = self.run()
+        if run:
+            m = self.shelf.get("shape", "exhaust")
+            out.append(Piece(m, values(m, {}, {"run": run, "condition": own["condition"]}), (0.0, 0.0, z), kind="exhaust"))
         if e.fan_r:
             m = self.shelf.get("shape", "cooling")
             top = min(lay.cab.engine_room - .03, 2 * e.fan_r + .10 + LOWEST) if own["under"] else 2 * e.fan_r + .12 + LOWEST
