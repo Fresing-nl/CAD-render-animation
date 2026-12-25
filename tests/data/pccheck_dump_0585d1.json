@@ -423,6 +423,22 @@
    "code": "daae2c111b5ec1ba"
   },
   {
+   "id": "lifting.heave_unit",
+   "title": "Lifting gear: a passive heave unit under the hook, the box hung on the crane",
+   "since": "0.2.675",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The AT-40 on the yard of test_loads.step; a 5 t box on a set with the sample heave unit HU-10 (the card '4 legs'), hung on the hook: the unit drawn, its mass with the gear, the plan's row 'Heave unit' saying not checked",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_heave_unit",
+   "code": "97c824a15197bdbf"
+  },
+  {
    "id": "lifting.wrap",
    "title": "Slings round a part: two chokes clicked on a pipe, Put on the load, hung on the hook",
    "since": "0.2.500",
@@ -1592,6 +1608,22 @@
    "limit": 0.0,
    "fn": "motion_vehicles",
    "code": "b4279b58360b4f76"
+  },
+  {
+   "id": "motion.made_chains",
+   "title": "Made tracks and digging chains, a boom that gets longer",
+   "since": "0.2.675",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0868b: a concept machine with plain blocks and discs gets two tracks in place of its blocks, a rubber track round two discs and two digging chains; built, they run, the boom tilts and slides 1 m out and its chain gets more links; every link is where the formula says at three frames; the time of a picture",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_made_chains",
+   "code": "761705bdaacca042"
   },
   {
    "id": "motion.track_sets",
@@ -6074,6 +6106,22 @@
    "code": "1104bc173de93f41"
   },
   {
+   "id": "maker.beach",
+   "title": "Surroundings maker: a beach with dunes and the sea, the crane half in the water",
+   "since": "0.2.674",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Beach…: a beach made round the test crane, the crane put in about 1 m of water and stood on the sand there, the sea at low and at middle tide, the sea bed meeting the beach's edge, saved size; rendered small (processor, draft): judge the crane standing in the sea before a wet and a dry beach with grassy dunes, the coast going on at both sides",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_beach",
+   "code": "2a1bc86e0f470d45"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -6264,6 +6312,22 @@
    "limit": 0.0,
    "fn": "structure_parts",
    "code": "40b0e9bedac12b22"
+  },
+  {
+   "id": "scene.moving_water",
+   "title": "Water that moves round parts",
+   "since": "0.2.674",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A river with a pile and a rock in it and a wheel that drives through, all with Moves the water ticked, built and worked out: how high the water moves, how well it meets the river at its edge, the time per picture on the processor and – with a graphics card – on the card, and how far the two differ; rendered small (processor, draft): judge foam and drops at the wheel and no line round the moving water",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_moving_water",
+   "code": "21853e589e7a9873"
   },
   {
    "id": "heavy.scene",
@@ -7578,6 +7642,7 @@
   "BODIES_A",
   "BODIES_B",
   "CAMS",
+  "CHAINS",
   "CHECKS_FILE",
   "CLASH",
   "CNC_ROUND",
@@ -7811,6 +7876,7 @@
   "lifting_gear_window",
   "lifting_ground",
   "lifting_hang",
+  "lifting_heave_unit",
   "lifting_hook",
   "lifting_hooks",
   "lifting_in_hook",
@@ -7856,6 +7922,7 @@
   "machining_waycover_two",
   "make_instructions",
   "make_parts_list",
+  "maker_beach",
   "maker_buildings",
   "maker_crane",
   "maker_doors",
@@ -7904,6 +7971,7 @@
   "motion_hose_clash",
   "motion_hover",
   "motion_lay_window",
+  "motion_made_chains",
   "motion_moving_cable",
   "motion_paths",
   "motion_platform",
@@ -7984,6 +8052,7 @@
   "scene_hall",
   "scene_hall_floor",
   "scene_looks",
+  "scene_moving_water",
   "scene_ocean_floor",
   "scene_ocean_types",
   "scene_outdoor_look",
@@ -8107,6 +8176,7 @@
    "lifting.ground",
    "lifting.own_gear",
    "lifting.gear_window",
+   "lifting.heave_unit",
    "lifting.wrap",
    "lifting.wrap_spreader",
    "lifting.wrap_across",
@@ -8180,6 +8250,7 @@
    "motion.swivel",
    "motion.tracks",
    "motion.vehicles",
+   "motion.made_chains",
    "motion.track_sets",
    "motion.vehicle_presets",
    "motion.vehicle_drive",
@@ -8453,6 +8524,7 @@
    "scene.screens_ready",
    "scene.water",
    "maker.generate",
+   "maker.beach",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -8464,7 +8536,8 @@
    "looks.condition",
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
-   "structure.parts"
+   "structure.parts",
+   "scene.moving_water"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -8696,6 +8769,7 @@
     "lifting.ground",
     "lifting.own_gear",
     "lifting.gear_window",
+    "lifting.heave_unit",
     "lifting.wrap",
     "lifting.wrap_spreader",
     "lifting.wrap_across",
@@ -8769,6 +8843,7 @@
     "motion.swivel",
     "motion.tracks",
     "motion.vehicles",
+    "motion.made_chains",
     "motion.track_sets",
     "motion.vehicle_presets",
     "motion.vehicle_drive",
@@ -9042,6 +9117,7 @@
     "scene.screens_ready",
     "scene.water",
     "maker.generate",
+    "maker.beach",
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
@@ -9053,7 +9129,8 @@
     "looks.condition",
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
-    "structure.parts"
+    "structure.parts",
+    "scene.moving_water"
    ],
    "heavy": [
     "heavy.scene",
@@ -9150,6 +9227,8 @@
     "tour.water_bodies",
     "tour.outdoor_buildings",
     "tour.water_edge",
+    "tour.moving_water",
+    "tour.outdoor_beach",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -9192,7 +9271,9 @@
     "tour.cylinder",
     "tour.ball_ends",
     "tour.cams",
+    "tour.track_make",
     "tour.platform",
+    "tour.digging_chain_make",
     "tour.mechanism",
     "tour.ring_lift",
     "tour.waycover",
@@ -9256,6 +9337,7 @@
     "tour.lifting_rig",
     "tour.lifting_spreader",
     "tour.lifting_gear",
+    "tour.lifting_heave",
     "tour.lifting_wrap",
     "tour.lifting_sling_table",
     "tour.lifting_wrap_spreader",
@@ -9430,6 +9512,7 @@
    "lifting.ground",
    "lifting.own_gear",
    "lifting.gear_window",
+   "lifting.heave_unit",
    "lifting.wrap",
    "lifting.wrap_spreader",
    "lifting.wrap_across",
@@ -9503,6 +9586,7 @@
    "motion.swivel",
    "motion.tracks",
    "motion.vehicles",
+   "motion.made_chains",
    "motion.track_sets",
    "motion.vehicle_presets",
    "motion.vehicle_drive",
@@ -9776,6 +9860,7 @@
    "scene.screens_ready",
    "scene.water",
    "maker.generate",
+   "maker.beach",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -9787,7 +9872,8 @@
    "looks.condition",
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
-   "structure.parts"
+   "structure.parts",
+   "scene.moving_water"
   ]
  }
 }

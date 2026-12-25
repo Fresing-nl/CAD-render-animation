@@ -218,8 +218,8 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.671",
-   "fp": "6fd8e8bdf0440e84"
+   "changed": "0.2.675",
+   "fp": "fef42fb3ea94877c"
   },
   "lifting_make": {
    "added": "0.2.159",
@@ -276,6 +276,11 @@
    "changed": "0.2.614",
    "fp": "36774e1524345a90"
   },
+  "made_chains": {
+   "added": "0.2.675",
+   "changed": "",
+   "fp": "28dcb0c77fc27b79"
+  },
   "maker": {
    "added": "0.2.458",
    "changed": "0.2.633",
@@ -326,6 +331,11 @@
    "changed": "0.2.381",
    "fp": "d69dd3230b999a78"
   },
+  "moving_water": {
+   "added": "0.2.674",
+   "changed": "",
+   "fp": "d9dd375f6f224028"
+  },
   "multi_lift": {
    "added": "0.2.575",
    "changed": "0.2.656",
@@ -345,6 +355,11 @@
    "added": "0.2.474",
    "changed": "0.2.654",
    "fp": "295a07473e38e677"
+  },
+  "outdoor_beach": {
+   "added": "0.2.674",
+   "changed": "",
+   "fp": "32488c607427ba51"
   },
   "outdoor_buildings": {
    "added": "0.2.626",

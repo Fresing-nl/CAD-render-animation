@@ -62,6 +62,9 @@ Inherit from `D.Model`, or give a class of your own the same names.
   the speed over the ground (0597's pilot brakes through the water and stops 150 m short in 2 m/s against her). The core lets her
   go on from where she stopped as long as that brings her nearer, and says in a note how much is missing. Optional `turn(state, heading, rate, place)` for a turn on the spot
   (`place` None = lies still and drifts); without it the core's own is used.
+- Piloted, since 0843a: optional `preview(state)` = metres ahead at which she wants to know how the path bends; it comes as
+  `target.bend` (1/m, + = to port; 0 without `preview`). A thing that cannot hold its place (`limits.can_hold` False) and lies in a
+  current or wind ends its piece where it arrives, still over the ground; what comes after it drifts.
 - `drive_models.register("car", make, "Car", ("Small car", …))` at the bottom of your module; `make(preset)` gives the model.
 
 True body speeds, please: a crane driving at a crab angle has both `u` and `v` (the prototype wrote it all into `u`).

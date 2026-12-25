@@ -364,6 +364,7 @@ PLACES = {
     B + "ui_asset_picker.py": row("Picture strips + alert", "icon/picture", "no", FINE),
     B + "ui_add_list.py": row("alert only (what came of a click that was refused)", "theme accent only", "no", FINE),
     B + "ui_gear.py": row("alert only (l.107-134)", "theme accent only", "no", FINE),
+    B + "ui_moving_water.py": row("Moving water (task 0862b): alert (theme red) on a part that cannot move the water and on a stop", "theme accent only", "no", FINE),
     B + "ui_sling_tables.py": row("Table window (task 0657c): alert (theme red) on a refused line; the row colour is a colour property", "theme accent only", "no", FINE),
     B + "xview_client.py": row("Stand boxes, 1.5 px lines in the highlight colour 0.9 (l.325)", "on the 3D view", "partly", ASKS,
         "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: No dark edge (green on #646464 ~1.9 : 1): palette().under / joint_show.EDGE."),

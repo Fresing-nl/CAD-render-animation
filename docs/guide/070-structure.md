@@ -382,6 +382,10 @@ the pattern** (it becomes a machine of its own) or **Leave this one out**. **Put
 Beams, bolts, pipes, wheels, gears, bearings, motors, belts and more, made by the app in any size that exists. A part of
 the library is an ordinary part: looks, groups, joints, the clash check and the web 3D model treat it like one of your CAD.
 
+**Controls and handling** are among them: control cabinet, button box, signal lamp, hand wheel, handle, knob, clamping
+lever, castor, pressure gauge, sensor and light fitting. A button box and a signal lamp take their colours as words
+(*stop green red*), in the box or in the field **Colours** under **All sizes**.
+
 **Put one on your machine**
 
 1. **2 Structure > Parts library > Add a part…** opens the [Assets window](#assets-window) on its tab **Parts**. Find works in

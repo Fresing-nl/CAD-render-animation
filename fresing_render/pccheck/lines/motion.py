@@ -1739,6 +1739,41 @@ def motion_vehicle_presets(ctx):
     return "; ".join(notes)
 
 
+@line("motion.made_chains", "Made tracks and digging chains, a boom that gets longer", "0.2.675",
+      what="Task 0868b: a concept machine with plain blocks and discs gets two tracks in place of its blocks, a rubber track "
+           "round two discs and two digging chains; built, they run, the boom tilts and slides 1 m out and its chain gets "
+           "more links; every link is where the formula says at three frames; the time of a picture", order=715)
+def motion_made_chains(ctx):
+    from ...blender import animation, chain_make, joints, ops_tracks, tracks
+    from ...blender.tour_sets import made_chains
+    from ..checks import CHAINS
+    scene = ctx.fresh(CHAINS)
+    s = scene.fresing
+    t0 = time.time()
+    chain_make.set_up_test_model(scene)
+    ctx.metric("make 3 tracks and 2 digging chains", time.time() - t0, "s")
+    a = s.animations.add()
+    a.name, a.tail, a.fps = chain_make.TEST_ANIMATION, 0.0, "25"
+    s.animations_index = len(s.animations) - 1
+    for name in chain_make.TEST_MADE:
+        a, b = ops_tracks.add_motor_step(scene, tracks.find(scene, name))
+        b.start, b.duration = 0.0, 2.0
+    b = a.blocks.add()
+    b.kind, b.joint, b.start, b.duration, b.use_from, b.to_dist = "JOINT", chain_make.TEST_LENGTH, 0.0, 2.0, True, 1.0
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    made_chains._check_made(scene, ("Track left", "Track right", "Spare track", "Arm chain"))
+    said = made_chains._check_made(scene, ("Boom chain",), longer=True)
+    t0 = time.time()
+    frames = range(1, scene.frame_end + 1)
+    for f in frames:
+        scene.frame_set(f)
+    ctx.metric("a picture's work with 5 made chains", (time.time() - t0) / len(frames) * 1000.0, "ms")
+    animation.clear_keys(scene)
+    joints.set_value(joints.find(scene, chain_make.TEST_LENGTH), 0.0)
+    return said
+
+
 @line("motion.track_drive", "A belt that follows a motor", "0.2.374",
       what="Task 0529: on the tensioner test model the belt follows a motor on a shaft of its own (Follows, its radius "
            "taken from pulley A with From wheel); a Run motor step on the motor (added by the panel's button, 10 m/min "
