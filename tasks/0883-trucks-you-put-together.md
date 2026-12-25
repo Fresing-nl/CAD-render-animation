@@ -246,6 +246,28 @@ Type 6: flat screens, often in two halves with a middle bar, and its body is muc
 Every axle set and frame size of a, drawn as real ones are built: channel frame with cross members, bolts and holes, that follows wheelbase and overhang; leaf springs or air bellows with arms and dampers; axle housings, hubs, propeller shaft; brake cylinders, pipes and cables along the frame. Lifting axle up and down, steered axles turn. Tanks from 200 to 1,000 l in aluminium, steel and plastic; AdBlue, battery and air tanks; battery packs and hydrogen or gas bottles for type 5; exhaust low or upright; spare wheel carriers; side guards that follow the free length; mudguards in three makes. Tyres for road, site and winter; six rims (steel, polished, painted, covers), hub caps, nut pointers. The fifth wheel with its jaw, plate and slide; drawbar couplings, high and low. The brackets on the frame that carry the cab's springs, dampers and tilt cylinder (their upper half is b's).
 Every moving part is one 0847's rig can use (`tasks/0847/RIG-API.md`). Pictures: one frame at three lengths, every axle set from the side, one from below.
 
+## Report 0883e (25 Dec 2026) – done; the owner's OK 25 Dec ("looks good so far")
+
+**There now:** frame, every axle set of a, wheels, tanks and all that hangs on the frame, drawn piece by piece at Close-up and Normal, simpler for Traffic. Pictures: `tasks/0883_page/e/index.html` (tick, remark, Copy bar; links to the
+real ones; the measured steps in depth). Sizes and sources: `tasks/0883/REF-chassis.md`. Where what is: `tasks/layout/0883e.md`.
+
+- **Frame:** C rails 270 x 80 x 8 mm that follow wheelbase and overhang, holes, bolts, cross members, pipes and cables, engine and gearbox (or the electric motor), steering gear, the cab's bearings.
+- **Axles:** steered, driven, tag and pusher axle; bellows or leaves with arms, stays, dampers, stabiliser, brake cylinders; lifting axle down or 80 mm up. Three makes of mudguards.
+- **Wheels:** road, site, winter tyre; six rims; nut caps, nut pointers. **Tanks** 150 – 1,000 l: aluminium, round, steel box, plastic. Battery box, AdBlue, tool box, exhaust low or upright, air tanks, spare wheel carriers,
+  battery packs, gas and hydrogen bottles, side guards, skirts, chocks, lamps, underrun bar, couplings high and low. Fifth wheel fixed or on a slide.
+- **For the vehicle rig:** an axle's moving parts are nodes of their own; `core/vehicles/truck_rig.py` writes the rig's text for them, tested in the scene.
+
+**Changed in 0883a's files (small, only added to; for a's worker and the lead):** `truck_frame.py` (new facts, `Thing.around` and `shuts`: the side guard fills only what is free, rim "painted", tyre "winter", the fields `hubs`, `guards`, `lift_axle`, the limits below), `truck_space.py` (lift, shaft, facts per
+piece), `modular.py` + `assembly.py` (`Piece.prefix`), `kit.py` + `bake.py` (`Axle.up`), `looks.py` ("mark_blue"), `blender/vehicles.py` `rig()`, `tests/test_truck_frame.py`, `tasks/0883/TRUCK-API.md`. `chassis/base.py` is gone.
+
+**Limits raised – more than a planned:** wheel 15,000 Close-up / 3,100 Normal, axle 25,000 / 3,300, frame 30,000 / 2,700, a thing 1,800 Normal. The whole truck's 60,000 at Normal holds up to three axles; with four or five the test allows
+4,000 more an axle (8x4 with crane: about 64,000). Accepted with his OK.
+
+**Checked** (on the 4-core web machine): `test_truck_chassis.py` (30, new: no rod ends in the air, nothing floats, lengths, litres, lifted axle, side guard, the page), `test_truck_frame.py` (81), `test_truck_pieces.py`, `test_truck_note.py`, `test_vehicles_core.py`, `test_vehicles.py`, `test_vehicle_rig.py`, `test_vehicle_sheet.py`, `test_compat_fields.py`: green, again after 0883a's finished branch and `main` were merged in (with the tests 0883a's independent tester added).
+
+**Open:** engines, hub reduction, kinds of springs and off-road trucks are 0896's. The fifth wheel's plate does not rock yet; springs and bellows do not change length with the load, only the rig moves the axle; sizes of brakes, dampers and couplings are by eye from photographs; the tail lift is 0883g's.
+**Model:** Opus · High; right for the shapes and the tie to the vehicle rig. No subagents. **Runs on GitHub:** 51806769794 and 51810732480 (work in progress; full because shared files changed): two of this task's own tests red in the first, both mended; in each one job hung while GitHub fetched the repository. The one `[full run]`, 51824398658: green (28.8 min). Queued when 0883a is on `main`.
+
 # 0883f – Things on the truck
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start (a's note and his OK on b are there)
