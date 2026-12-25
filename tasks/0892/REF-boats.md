@@ -159,9 +159,9 @@ stays the same size (panes about 1 m high); only its share of the boat shrinks.
 | **Davit** | One arm that swings the boat out, or a frame lying over it, or a telescopic beam on the roof: the same brochure, page 9 [O]. Two boats of 6.5 m in davits: [standby ship](https://medialibrary.damen.com/m/5a89d95d1fd21651/original/product-sheet-damen-safety-standby-vessel-4711.pdf), page 2 |
 | **Lifeboat, closed** | [6.49 x 2.91 x 2.85 high, 50 people, hooks 6.04 apart · 8.64 x 2.91 x 2.85, 70, hooks 8.19 · 8.8 x 4.5 x 3.4, 150, 17.1 t · 15 x 5.5 x 4.2, 250 – 450, 39 – 53 t](https://assets.palfinger.com/importdata/marine/brochures/palfinger-marine-cruise-brochure-2019.pdf) [O]. Small: 5.06 x 2.20 x 3.10, 22 people [S] |
 | **Lifeboat, free-fall** | 7.50 x 2.75 x 3.42 high, 4,560 kg empty, up to 32 people, ramp 9 m at **35°** [S] · 7.95 x 3.07, 25 people [S]. Orange, closed, small steering cupola aft, slides stern-high down a ramp at the ship's stern |
-| **Crew boat on two torpedoes** | 25 x 10.6, 24 + 5 people [S] · half-SWATH 26.7 x 9.4, T 1.80, 24 people [S] · one that sinks about 1.5 m deeper with ballast water when it works, 4 x 1,213 kW, 4 jets [S] |
+| **Crew boat on two torpedoes** | 25 x 10.6, 24 + 5 people [S] · [half-SWATH 26.70 x 9.40 x 4.25, T 1.80, 24 people, 25 kn](https://www.lda.fr/wp-content/uploads/2022/06/2022-Brochure-CTV-LDA.pdf) [O] · one that sinks about 1.5 m deeper with ballast water when it works, 4 x 1,213 kW, 4 jets [S] |
 
-Not opened, so weak: RIB with cabin, daughter craft, free-fall boat, SWATH. Good drawings of the last one are missing; shape
+Not opened, so weak: RIB with cabin, daughter craft, free-fall boat, full SWATH. Good drawings of the last one are missing; shape
 rule [E]: torpedo about 0.9 x the boat's length and 1.5 – 2 m thick, wholly under water; strut 0.5 – 0.8 m wide at the water.
 
 # Part d – harbour and towing
@@ -199,7 +199,7 @@ rule [E]: torpedo about 0.9 x the boat's length and 1.5 – 2 m thick, wholly un
 | **Coaster, three looks** | **Low, river and sea:** [88.77 x 11.30 x 5.40](https://medialibrary.damen.com/m/b644971ec5196aa/original/product-sheet-combi-coaster-2750.pdf), 2,750 t, 10.6 kn, crew 6; hatch top about 3.2, bridge goes down (roof about 9 up), masts fold, hatches about 60 m long · **Box, house aft:** [89.75 x 12.50 x 7.00](https://medialibrary.damen.com/m/4537b8913b7e976d/original/product-sheet-combi-freighter-3850.pdf), 3,800 t, 11.8 kn; hatch top about 4, roof about 13, mast about 21, hatches about 58 m, a gantry crane that rides over them · **Wide, higher:** [86.6 x 15.2 x 7.25, T 6.55](https://medialibrary.damen.com/m/34f1bbac6b91b7f1/original/specification-combi-freighter-5000.pdf), 5,050 t, 12 kn · the family grows by length only: 98.8 and 110.5 at the same 15.2 |
 | **Flat barge** | [23 x 8 x 2.0, T 1.5, 177 t](https://medialibrary.damen.com/m/77cb35d928ccb3b7/original/product-sheet-stan-pontoon-b08-2308.pdf) · [30 / 41 / 52 x 11.4 x 2.5](https://medialibrary.damen.com/m/29755ce0d7e2e154/original/product-sheet-stan-pontoon-b11-3011-4111-5211.pdf) · [41.4 / 52.2 / 63.0 x 16.5 x 3.5](https://medialibrary.damen.com/m/f088eb4efcbd4c3/original/product-sheet-stan-pontoon-b16-4116-5216-6316.pdf), 1,407 – 2,077 t, 15 t/m², 6 double bollards, recess for a ramp about 12 m wide at both ends, raked ends 5 – 7 m long [M], rails can come off · [63 / 75 / 86 x 23.5 x 4.5](https://medialibrary.damen.com/m/3f03a8dc0f3f581d/original/product-sheet-stan-pontoon-b24-6324-7524-8624.pdf) · [91.4 x 27.4 x 6.1](https://medialibrary.damen.com/m/5efc3eff1478d489/original/product-sheet-stan-pontoon-b27-9127.pdf) |
 | **with walls** | [142 x 30 x 7.2, T 5.0](https://medialibrary.damen.com/asset/7057b8a7-32f7-4173-be43-903f4050c469/Damen-DS-TRABA-14230-522825-WOLVERINE-SPIRIT-1.pdf) – for loading at sea, big. A small one = a flat barge + side walls 3 – 5 m high, open at one end for a wheel loader [E] |
-| **Jack-up barge** (towed) | 27 x 17.1 x 2.44, four legs 36 m, Ø 1.22 · 50 x 24 x 4.3, four legs 55 m, Ø 1.8, 30 m per hour · 35.0 x 30.3 x 4.1, legs 49 m [S] · [46.5 x 30.3, four legs 65.0 m, about 52 m under the hull, crane 300 t at 18 m, water to 30 m](https://www.nov.com/products/sea-1250-jack-up) [O] |
+| **Jack-up barge** (towed) | [27 x 17.1 x 2.44, four legs 36 m (3 x 12), Ø 1.22, 30 m under the hull, 250 t](https://www.torbay.gov.uk/democraticservices/documents/s81623/aran-250.pdf) [O] · [50 x 24 x 4.3, four legs 55 m, Ø 1.8, 100 t each, 30 m per hour](https://www.torbay.gov.uk/DemocraticServices/documents/s81625/fugro-1200.pdf) [O] · [60 x 32 x 4.24, T 2.73, **eight** legs 55 m, Ø 1.8](https://www.torbay.gov.uk/DemocraticServices/documents/s81624/excalibur.pdf) [O] · 35.0 x 30.3 x 4.1, legs 49 m [S] · [46.5 x 30.3, four legs 65.0 m, about 52 m under the hull, crane 300 t at 18 m, water to 30 m](https://www.nov.com/products/sea-1250-jack-up) [O] |
 | **Jack-up, self-propelled** | [61.0 x 36.0, legs 94.2 (80 under the hull), 800 m², crane 300 t at 16 m, 150 people](https://www.nov.com/products/ng-2500x-self-propelled-jack-up) [O] · [81.0 x 41.0, legs 85.0 (65.3), 2,000 m², 800 t at 24 m](https://www.nov.com/products/ng-5500c-self-propelled-jack-up) [O]. Jacking 0.16 – 0.8 m/min with the hull, – 1.2 with the legs alone [S]. Larger: REF-ships |
 
 Photos of each: page 1 of the sheet (bow quarter, often a sister ship), and part "Photos" below.
@@ -220,7 +220,7 @@ Photos of each: page 1 of the sheet (bow quarter, often a sister ship), and part
 | Type | Real ones |
 | --- | --- |
 | **Motor yacht** (steel, displacement) | 12.85 x 4.30, T 1.20, 15.5 – 17 t, lowest air height about 2.72; smaller 11.6, 14 t [S] |
-| **Sailing yacht** | 12.87 over all, hull 11.99 [S] · 13.1 x 4.2, T 1.93, 11.0 t, mast top **19.75** above the water, sails 90 m² [S]. An older 40 ft: mast 18.3 – 18.55, main 42.5 + fore sail 39.8 m² [S]. Rule: mast top = 1.5 x the length [from these] |
+| **Sailing yacht** | 12.87 over all, hull 11.99 [S] · [13.06 (hull 12.30, water line 11.74) x 4.18, T 1.92, 11 t of which keel 3.65, mast top **19.75** above the water, sails 90.1 m²](https://www.hallberg-rassy.com/yachts/hallberg-rassy-40c) [O]. An older 40 ft: mast 18.3 – 18.55, main 42.5 + fore sail 39.8 m² [S]. Rule: mast top = 1.5 x the length [from these] |
 | **Furled sails** | main: a bundle on the boom under a cover, or rolled inside the mast; fore sail: rolled round its stay, thickest low down, with a coloured strip [E] |
 | **Sloop** | 5.70 x 2.32, T 0.50, 0.95 high, 8 people · 5.50 x 2.30, 1,000 kg · 6.50 x 2.50, T 0.70, 9 people [S] |
 | **Launch** | [7.99 x 2.85 x 1.26, 27 kn, 4 – 6 people](https://medialibrary.damen.com/asset/2c1cdce0-c163-4e99-9f74-d00e2bdedc45/PeV-803-product-sheet.pdf) [O] |
@@ -239,3 +239,106 @@ Photos of each: page 1 of the sheet (bow quarter, often a sister ship), and part
 | **Narrow boat** | [2.08 wide, up to 21.95 (17.37 to go everywhere), T 0.6 – 0.8, 1.21 – 1.47 above the water](https://en.wikipedia.org/wiki/Narrowboat) [W] |
 | **River ferry** (cars) | [32.0 over all, pontoon 24.0, x 12.5 x 1.8, T 0.68 empty](https://medialibrary.damen.com/m/2179be0f00951dbe/original/product-sheet-modular-ferry-2412.pdf), 9 kn, 210 people, ramps 3.75 x 5.0 at both ends on A-frames, wheelhouse on one side · [42.4 (30.4) x 17.3 (pontoon 12.2), T 0.90 with 60 t](https://medialibrary.damen.com/m/269d2998b9cf4473/original/product-sheet-modular-ferry-3012.pdf), ramps 6.0 x 4.0 · [71.7 x 19.8 x 4.63, T 2.9](https://medialibrary.damen.com/m/6ae38eff1d88b93c/original/product-sheet-road-ferry-6819e3.pdf), sea, 300 people |
 | **Fire boat** | 28.82 x 8.22 x 3.80, T 2.55, 12.5 kn, 15 t pull, 4 monitors, 2 pumps of 900 m³/h · 30.20 x 8.03 x 4.05, T 3.10, 11.4 kn, 10.2 above the water, monitors 300 / 600 / 2,840 m³/h [S]. Fire tug, drawn: [27.25 x 12.83 x 5.25, T 6.15](https://medialibrary.damen.com/asset/66055125-d6e4-48ea-a8e9-96396b97a4eb/product-sheet-asd-tug-2713-ff.pdf), 90 t [O] |
+
+# For all of them
+
+## What moves, and how far
+
+| Part | On | How far |
+| --- | --- | --- |
+| Knuckle crane | crew vessel, work boat, multicat, landing craft, supply ship | turns 360°; reach from the tables: 10.2 m (25 m boat), 6.9 (work boat), 12.0 – 16.5 (multicats); folds behind or beside the house. Joints as in the app's own knuckle crane [E] |
+| Bow ramp | landing craft, barge, river ferry | hinge at deck height, from upright to about 10 – 15° below level; ferry ramp 3.75 – 6.0 m long hangs on an A-frame; two-part on the 21.7 m landing craft |
+| **Wheelhouse that rises** | pusher, small river tug, low coaster | eye height 2.20 → 6.00 m [O]; pusher up to 11 [S]; coaster's bridge down to about 9 |
+| Mast that folds | river tug, coaster, work boat for bridges | hinge at the roof, falls aft, 90° |
+| Winches, hook, stern roller | tugs, anchor handler, multicat | drums turn; tow hook swings to both sides |
+| Fishing booms | beam trawler, shrimper | from upright (in port) to nearly level, about 90°; the nets hang from the ends |
+| Spuds | dredger, pontoon | straight down: 1.25 m per stroke of the cylinder on the smallest cutter [O], pole 14 – 25 m |
+| Cutter ladder | small cutter | down to 9 m under water, boat swings 27 m wide on one spud [O] |
+| Legs | jack-up | 30 – 80 m under the hull, 0.5 m/min (30 m/h [O]); hull 5 – 15 m clear of the water when it works |
+| Davit | standby ship, any ship | boat out over the side about 2.5 – 3 m, then down on one or two wires [E] |
+| Sails | yacht, dinghy | boom swings to about 80° each side; heel 0 – 25° [E] |
+| Pods, screws, rudders, outboards, jet buckets | all | pods 360°; rudder 35 – 45° each side; outboard tilts 60 – 70° up [E] |
+| Doors, hatches, fire monitors, searchlights | all | monitor turns, tips up to about 70° [E] |
+
+## Lights and marks
+
+Ships at sea: the table in [REF-ships](../0890/REF-ships.md) (towing, dredging, anchor, sizes of the lights). Added here from the
+rules themselves: **sea** = [UN text of the collision rules of 1972](https://treaties.un.org/doc/Publication/UNTS/Volume%201050/volume-1050-I-15824-English.pdf)
+(first edition; later changes are marked [E]); **river** = [Rhine police rules, edition 1 Dec 2026](https://www.ccr-zkr.org/sites/default/files/2026-11/rp1nl_01122026.pdf)
+(Dutch). Dutch canals and lakes have their own rules (BPR), which are close to these; not read.
+
+| Boat | At sea | On the river |
+| --- | --- | --- |
+| Under 50 m, motor | one white light ahead on the mast, red + green sides, white stern (23) | the same: mast light at least 5 m up, 4 m when the boat is up to 40 m; second one from 110 m (3.08) |
+| Small motor boat | under 7 m and 7 kn: one white all-round light is enough (23c); under 12 m: white all-round + sides [E] | white ahead + sides + stern, or sides in **one lamp at the bow** + a white all-round light (3.13) |
+| Fast boat | – | **two quick yellow flashing lights**, one above the other, 1 m apart, day and night – for a "fast ship" (3.08) |
+| Tug towing | two whites on the mast, three when the tow is over 200 m; **yellow** light over the stern light; diamond by day over 200 m (24) | – |
+| Pusher with barges | two whites on the mast; sides at the front of the barges (24) | **three whites as a triangle** at the front of the front barge (1.25 m wide, 1.10 m high), **three whites in a row** at the pusher's stern (3.10) |
+| Pilot boat on duty | **white over red**, all-round (29) | – |
+| Trawler fishing | **green over white**; by day two cones point to point (26) | – |
+| Other fishing | **red over white**; gear out over 150 m: a white light on that side (26) | – |
+| Sailing | sides + stern, **no mast light**; may show red over green on top; under 12 m all three in one lamp on the mast top (25); motor on: cone point down | sides + stern (3.12) |
+| Rowing | a white lamp at hand (25) | – |
+| Diving, survey, dredging | red-white-red; two reds on the blocked side, two greens on the free side; board flag "A" 1 m high for divers (27) | lying: **two greens** on the free side, **red** on the blocked side; by day green diamonds / a red ball (3.25) |
+| Ferry | as a motor ship | **green over white**, 1 m apart, white at least 5 m up; free-sailing also sides + stern (3.16) |
+| Patrol, fire boat, rescue at work | – | **blue flashing light** (3.27) |
+| At anchor or lying | one white all-round (under 50 m), ball by day (30) | one white all-round on the fairway side, 3 m up (3.20) |
+| Protect from waves | – | red over white; flag half red, half white (3.29) |
+
+**Marks:** draught marks at bow, middle and stern; load line ring on cargo boats (REF-ships); names, home port and numbers: ours are
+made up. Rescue zone: yellow-black hatching on the side. Yellow-black on edges to step over. Work boats' hulls carry a white "bow
+thruster" ring where they have one.
+
+## Uses and places
+
+| Place | Boats that belong there |
+| --- | --- |
+| **Wind farm** | crew transfer vessels (bow pushed against the ladder), SWATH, supply ship, guard / standby ship, multicat, jack-up, tug with barge, RIB and daughter craft |
+| **Harbour** | tugs in pairs, pilot, mooring and line boats, bunker barge beside a ship, floating crane, patrol and fire boat, work boat, survey boat |
+| **River, canal** | pusher with barges, small river tug, coaster with its bridge down, ferry, tour boat, houseboats, narrow boat, sloop |
+| **Lake, marina** | yachts, sloops, launch, dinghies in a row, paddle boards, jet craft |
+| **Beach, shallow coast** | landing craft on the sand, cutter dredger with its pipe, pontoon with spuds, shallow multicat, rescue boat |
+| **Fishing port** | beam trawlers side by side with booms up, cutters, open boats |
+
+## Photos
+
+Links only; a photo helps for the look, the drawing gives the size.
+
+- **All sides of one boat:** the four for-sale sheets above – crew vessel (43 photos), 21.6 m crew vessel, 14.56 m river tug
+  (wheelhouse up **and** down), 14.80 m pusher – and the shrimper's sheet.
+- **One photo each, mostly bow quarter:** page 1 of every maker's sheet.
+- **Wikimedia Commons** (pages known from a search; its lists answered "too many requests" today, so not looked through):
+  [crew transfer vessels](https://commons.wikimedia.org/wiki/Category:Crew_transfer_vessels) ·
+  [SWATH](https://commons.wikimedia.org/wiki/Category:SWATH_boats) ·
+  [offshore support](https://commons.wikimedia.org/wiki/Category:Offshore_support_vessels) ·
+  [push boats](https://commons.wikimedia.org/wiki/Category:Push_boats) ·
+  [service vessels, Netherlands](https://commons.wikimedia.org/wiki/Category:Service_vessels_of_the_Netherlands) ·
+  [free-fall lifeboats](https://commons.wikimedia.org/wiki/Category:Freefall_lifeboats) ·
+  [ships' lifeboats](https://commons.wikimedia.org/wiki/Category:Ships%27_lifeboats) ·
+  [beam trawlers](https://commons.wikimedia.org/wiki/Category:Beam_trawler) ·
+  [tour boats, Amsterdam](https://commons.wikimedia.org/wiki/Category:Tour_boats_in_Amsterdam) ·
+  [houseboats](https://commons.wikimedia.org/wiki/Category:Houseboats_in_the_Netherlands) ·
+  [ferries](https://commons.wikimedia.org/wiki/Category:Ferries_in_the_Netherlands) ·
+  [steam tugs](https://commons.wikimedia.org/wiki/Category:Steam_tugs)
+
+## What is missing on the list, and what is too rare
+
+**Add (our advice):** inland cargo barge with its own engine, 38 – 110 m – the most common boat on Dutch rivers, on no list ·
+river ferry has two kinds, on a cable and free · modular shallow multicat (T 0.55) · water bus / fast ferry (0890 may have it) ·
+survey catamaran and small unmanned survey boat · fish-farm boat.
+
+**Too rare, or a variant instead of a type of its own:** crew boat on two torpedoes (few built; last) · one-hull axe bow over 50 m (one
+size is enough) · barge with walls as a small one · bow that leans back (one look of the supply ship) · steam tug (a look of the
+old tug) · interceptor (a look of the patrol boat).
+
+**One hull, many boats:** the 15.7 – 19.8 m hull is crew, pilot, patrol and rescue boat; the 25.7 m fishing hull has three decks; the
+26.8 m axe-bow boat is crew, patrol and rescue boat. Build hull and house once, change deck and roof.
+
+## What is weak
+
+- Everything marked [S] or [E]; above all SWATH, tractor tug, Rhine pusher, motor yacht, sloop, houseboat, canal boat, fire
+  boat, beam trawler: size known, **no drawing opened**. A worker measures one before building it.
+- Nearly all drawings come from **one builder**: right in size, alike in looks. Vary the house and the windows.
+- Heights [M] of parts c – f were read once from small drawings, ±0.1 – 0.2 m.
+- Weights are missing on many sheets; "deadweight" is given instead.
+- The sea rules were read in the edition of 1972; the changes since (boats under 12 m) are from memory.
