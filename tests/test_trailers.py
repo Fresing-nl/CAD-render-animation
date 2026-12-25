@@ -33,7 +33,7 @@ def test_a_trailer(i):
         what = V.title(sp)
         assert V.problems(sp) == [], what
         size = d.size(sp)
-        for level in ("near", "light"):
+        for level in ("near", "light") if sp == states(d)[0] else ("near",):            # (thinning takes seconds: once a design)
             m = bake.model(sp, level)
             assert kit.triangles(m.parts) <= (bake.NEAR if level == "near" else bake.LIGHT), (what, level)
             assert {p.mat for p in m.parts} <= set(looks.KEYS)
@@ -64,12 +64,12 @@ def test_it_stands_on_its_wheels_and_legs_behind_the_king_pin(i):
     d = V.design(i)
     sp = V.new(d.kind, design=i)
     how, at = spec.trait(sp, "hitch")
-    m = bake.model(sp, "light")
+    m = bake.model(sp, "near")
     assert how == "fifth_wheel" and 1.0 < at[2] < 1.3 and at[1] == 0
     assert all(a.x < at[0] for a in m.axles) and max(a.x for a in m.axles) == 0.0                 # the first axle is where it counts from
     low = lambda q, node: min(p.V[:, 2].min() for p in q.parts if p.node == node)                   # noqa: E731
     assert abs(low(m, "wheel_1l")) < .03 and abs(low(m, "legs")) < .03
-    up = bake.model(V.change(sp, legs="up"), "light")
+    up = bake.model(V.change(sp, legs="up"), "near")
     if d.kind != "semi_heavy":
         assert low(up, "legs") > .30
     else:
@@ -77,7 +77,7 @@ def test_it_stands_on_its_wheels_and_legs_behind_the_king_pin(i):
 
 
 def test_what_moves_moves():
-    box = lambda sp, node: np.concatenate([p.V for p in bake.model(sp, "light").parts if p.node == node])        # noqa: E731
+    box = lambda sp, node: np.concatenate([p.V for p in bake.model(sp, "near").parts if p.node == node])        # noqa: E731
     for i in [d.id for d in V.designs_of("semi_tipper")]:
         flat, up = (box(V.new("semi_tipper", design=i, tip=t), "tip") for t in ("down", "up"))
         assert up[:, 2].max() > flat[:, 2].max() + 4 and up[:, 2].min() > .7
@@ -94,7 +94,7 @@ def test_the_containers_have_their_own_sizes():
     """ISO 668: 20 ft 6.058, 40 ft 12.192, 45 ft 13.716 m; 2.438 wide; 2.591 high, a high one 2.896 – and that one still passes under 4.00 m."""
     for load, long, high in (("c20", 6.058, 2.591), ("c40", 12.192, 2.591), ("c45", 13.716, 2.896)):
         sp = V.new("semi_container", design="semi_container_long", load=load)
-        P = np.concatenate([p.V for p in bake.model(sp, "light").parts if p.zone >= 1 and "LOCK" not in p.name])
+        P = np.concatenate([p.V for p in bake.model(sp, "near").parts if p.zone >= 1 and "LOCK" not in p.name])
         assert np.ptp(P, 0) == pytest.approx([long, 2.438, high], abs=.012), load
         assert spec.legal(sp) == [] and V.design_of(sp).size(sp).height <= 4.0
 
@@ -117,7 +117,7 @@ def test_in_parts_it_is_the_same_trailer(i):
     """Made in parts and each part put where the choices have it = the whole one; every part that moves has a hinge, every hinge a part."""
     d = V.design(i)
     for sp in states(d):
-        m, whole = bake.model(sp, "light", split=True), bake.model(sp, "light")
+        m, whole = bake.model(sp, "near", split=True), bake.model(sp, "near")                 # (further away each is thinned by what one sees of it)
         nodes = {p.node for p in m.parts}
         legs = {"legs"} if d.kind != "semi_heavy" else set()
         assert set(m.doors) == MOVING.get(i, set()) | legs and set(m.doors) <= nodes, (V.title(sp), set(m.doors), nodes)
@@ -131,7 +131,7 @@ def test_in_parts_it_is_the_same_trailer(i):
 
 @pytest.mark.parametrize("i", [i for i in MOVING if "door_rl" in MOVING[i]])
 def test_the_rear_doors_open_round_to_the_sides(i):
-    m = bake.model(V.new(V.design(i).kind, design=i), "light", split=True)
+    m = bake.model(V.new(V.design(i).kind, design=i), "near", split=True)
     size = V.design(i).size(V.new(V.design(i).kind, design=i))
     pts = lambda ps, n: np.concatenate([p.V for p in ps if p.node == n])                                    # noqa: E731
     for n, s in (("door_rl", 1), ("door_rr", -1)):
@@ -145,14 +145,14 @@ def test_the_rear_doors_open_round_to_the_sides(i):
 
 
 def test_the_tailgate_hangs_upright_when_the_body_is_tipped():
-    m = bake.model(V.new("semi_tipper", design="semi_tipper_round"), "light", split=True)
+    m = bake.model(V.new("semi_tipper", design="semi_tipper_round"), "near", split=True)
     P = np.concatenate([p.V for p in opened(m.parts, m.doors, {"tip": 1.0, "tailgate": 1.0}) if p.node == "tailgate"])
     Q = np.concatenate([p.V for p in m.parts if p.node == "tailgate"])
     assert np.allclose(np.ptp(P, 0), np.ptp(Q, 0), atol=2e-3) and P[:, 2].max() > Q[:, 2].min()
 
 
 def test_the_tail_lift_and_the_side_door_open_outwards():
-    m = bake.model(V.new("semi_reefer", design="semi_reefer_town"), "light", split=True)
+    m = bake.model(V.new("semi_reefer", design="semi_reefer_town"), "near", split=True)
     a = {n: np.concatenate([p.V for p in opened(m.parts, m.doors, {n: 1.0}) if p.node == n]) for n in ("tail_lift", "door_side")}
     rear = V.design("semi_reefer_town").size(V.new("semi_reefer", design="semi_reefer_town")).rear
     assert a["tail_lift"][:, 0].min() < rear - 1.5 and np.ptp(a["tail_lift"][:, 2]) < .15

@@ -54,6 +54,7 @@ def main(argv=None) -> None:
     from fresing_render.core import vehicles as V
     B.FOLDER[0] = a.cache
     os.makedirs(a.out, exist_ok=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True)                      # (else Blender's own cube stands under every vehicle)
     scene = bpy.context.scene
     cam, sun = stage(scene, a.samples)
     for kind in a.kinds.split(","):

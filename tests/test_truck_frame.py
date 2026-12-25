@@ -38,7 +38,7 @@ def _box(key, level):
 _PIECE: dict = {}
 
 
-def boxes(p, level="light"):
+def boxes(p, level="near"):
     """[(lowest corner, highest corner)] of a piece's parts where it stands on the truck; None = it draws nothing at this level."""
     _PIECE.setdefault(p.key, p)
     got = _box(p.key, level)
