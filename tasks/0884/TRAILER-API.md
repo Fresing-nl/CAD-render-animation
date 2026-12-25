@@ -105,7 +105,7 @@ MODULE = Thing("chain_box", "Chain box", make, where="side", asks=("wide", "hang
 - `where` = `side` (lists `left` and `right`), `under`, `front` (`front_things`), `neck` (`neck_things`), `rear`, `edge`. Draw side things for the **left**; the right one is mirrored.
 - `room(v)` = metres it takes along the trailer. `grow` = the number made to fit when it is automatic, up to `likes`. `fills=True` = along what is left. `lanes`: `side` beside the beams, `middle` between them. `behind=True` = behind the wheels when there is room.
 - For `side` and `under` z = 0 is the road and `v.hang` is the height it hangs from; `tall` = how far it hangs down.
-- `edge`: `step` = about every how many metres. `rear`: `slots` = what it takes (`floor`, `low`, `hook`), `room` = how far it stands out. `couplings=lambda v: {"drawbar": (x, z)}` = a second trailer can hang on it.
+- `edge`: `step` = about every how many metres; `joined=True` = pieces of `step` metres laid end to end, as many as fit (a rail, a strip of tape). `rear`: `slots` = what it takes (`floor`, `low`, `hook`), `room` = how far it stands out. `couplings=lambda v: {"drawbar": (x, z)}` = a second trailer can hang on it.
 
 ## A load
 
@@ -160,6 +160,9 @@ MODULE = Chassis("plain_beams", "Two plain beams", make, lay=lay, asks=("ahead",
 - `Lay(spots=…)`: where a 20 ft container alone may stand, the rearmost first. `gives=("walls",)`: beams stand along the low bed, no stakes or rings there. `gives=("second",)`: a body ends with the last bed, the fifth wheel is behind it.
 - `lay(q)` says where decks, axles and the free length for things lie. `q` has `whole` (its length), `front_d` (= −`ahead`), `floor`, `bed`, `neck`, `n` and `nf` (lines at the rear, at the front), `pitch`, `pull`, `tyre`; `q.group(rear)` = the axles with their overhang. `frames.py` shows two decks, wells and lines before the bed.
 - `numbers` = what can be sized: `length`, or `bed` when the length follows from the axles; `floor`. `pull=(first, each further one, step)` with a choice `tubes`. `widens`. `lines`, `front_lines`, `tyres`, `axle`, `fronts` = what it goes with, the first is what it gets.
+- `low=lambda v, d: …` (0884d) = the lower edge of the beams `d` metres behind the king pin. Axles, guards, flaps and boxes hang from it (`v.hang`); without it they hang a fixed distance under the bed, and may touch nothing.
+- `U.service(s, top, bottom, y, axles, tyre_r, a)` in `trailer_chassis/_under.py` = pipes, brake valve, cross members and type plate along a two-beam frame, in one line.
+- For the driving (0884b): the shapes of an axle, its arms, knuckles and rods are pieces on the node `body`; only the wheels have nodes of their own.
 - Tags of frames: `floor` (a bed), `level` (from front to rear, for closed bodies), `locks`, `saddles` (tanks), `tips`, `beam` (two supports), `second` (a trailer behind it), `light` (behind a car), `boards`.
 
 ## A coupling, a front, an axle, legs, lamps

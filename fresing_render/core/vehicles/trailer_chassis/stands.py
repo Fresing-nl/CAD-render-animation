@@ -93,7 +93,7 @@ def jockey(v):
     if v.near:
         wheel = [wheel, revolve("LEG RIM", "galv", [(0, -.022), (.022, -.022), (.030, -.006), (.052, -.010), (.056, -.024), (.056, .024), (.052, .010), (.030, .006), (.022, .022), (0, .022)], 20 if c else 10, node="legs").moved(t=(0, .11, .10))]
         wheel += [rbox("LEG FORK", "steel", (.030, .005, .14), (0, .11 + q, .160), .001, 1 if c else 0, "legs") for q in (-.036, .036)]
-        s.tube("LEG CLAMP", "steel", [(-.045, .11, z), (-.10, .11, z), (-.10, .11, z + .07)], .007, 6 if c else 4)
+        s.tube("LEG CLAMP", "steel", [(-.030, .11, z), (-.10, .11, z), (-.10, .11, z + .07)], .007, 6 if c else 4)
         s.add(S.turned("LEG COLLAR", "galv", [(.0305, 0), (.038, 0), (.038, .05), (.0305, .05)], (0, .11, z - .025), (0, .11, 9), 16 if c else 8))
     wheel = wheel if isinstance(wheel, list) else [wheel]
     fork = rbox("LEG INNER", "steel", (.045, .09, .06), (0, .11, .22), .006, 1, "legs")

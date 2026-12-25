@@ -952,10 +952,10 @@ class Layout:
         if self.boards():
             zb = self.boards()
             half = round((self.width + self.widen) / 2, 3)
-            add(shape("board"), self.vals(shape("board"), {}, look=-1, wide=2 * half), (X(self.rear + self.F.out * .3 + .012), 0, zb))
+            add(shape("board"), self.vals(shape("board"), {}, look=-1, wide=2 * half, hang=.22), (X(self.rear + self.F.out * .3 + .012), 0, zb))
             if self.width + self.widen > 2.60:
                 d = self.neck - .30 if self.N.length and not self.N.deck else self.front_d - .10
-                add(shape("board"), self.vals(shape("board"), {}, look=1, wide=2 * half), (X(d), 0, self.boards_front()))
+                add(shape("board"), self.vals(shape("board"), {}, look=1, wide=2 * half, hang=.22 if not self.N.length or self.N.deck else .17 if self.floor > .7 else .37), (X(d), 0, self.boards_front()))
         # the things
         for p in self.puts:
             v = self.vals(p.thing, p.own, side=p.side or 1, long=round(p.length, 3), wide=round(self.width, 3), hang=p.at[1])

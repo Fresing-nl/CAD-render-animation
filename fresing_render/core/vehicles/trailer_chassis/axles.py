@@ -204,10 +204,11 @@ def torsion(v):
     if v.near:
         s.tube("AXLE STUB", "steel", [(0, e - .005, z), (0, v.track - .03, z)], .022, 8, both=True)
         s.add(S.turned("BRAKE BACK PLATE", "galv", [(0, 0), (v.rim_r * .60, 0), (v.rim_r * .72, .008), (v.rim_r * .72, .014), (0, .014)], X(0, e + .004, z), X(0, 9, z), 24 if c else 10), both=True)
-        s.box("AXLE BRACKET", "galv", (.06, .22), (e - .20, e - .13), (up + .038, max(up + .048, min(v.floor - .125, up + .09))), .003, both=True)
+        yb = .62 * (v.track + v.tyre_w / 2 + .03 if not v.beside else v.track - v.tyre_w / 2 - .05)      # under the bed's own beam
+        s.box("AXLE BRACKET", "galv", (.06, .22), (yb - .035, yb + .035), (up + .038, max(up + .048, v.floor - .118)), .003, both=True)
         s.tube("BRAKE CABLE", "black", [(.05, e - .01, z + .05), (-.10, e - .10, up), (-.30, .06, up + .02), (-.55, .02, up + .03)], .006, 6 if c else 4, both=True)
         if c:
-            U.bolts(s, "AXLE BOLT", [(d, e - q, up + .038) for d in (.075, .205) for q in (.185, .145)], (0, 0, -1), .016, .010, both=True)
+            U.bolts(s, "AXLE BOLT", [(d, e - q, up + .038) for d in (.075, .205) for q in (e - yb - .02, e - yb + .02)], (0, 0, -1), .016, .010, both=True)
             s.add(S.turned("ARM CAP", "black", [(0, 0), (.034, 0), (.034, .008), (0, .010)], X(.14, e, up), X(.14, 9, up), 14), both=True)
     return s.ready()
 
@@ -294,15 +295,15 @@ def _across(v):
 def _section(w):
     """Pressed plastic: both edges turned down, a step along each side."""
     a, t, lip, rib = w / 2, .004, .030, .008
-    top = [(-lip, -a), (0, -a), (0, -a + .040), (rib, -a + .054), (rib, a - .042), (0, a - .028), (0, a + .012), (-lip, a + .012)]
-    low = [(-lip, a + .012 - t), (-t, a + .012 - t), (-t, a - .026), (rib - t, a - .040), (rib - t, -a + .052), (-t, -a + .038), (-t, -a + t), (-lip, -a + t)]
+    top = [(-lip, -a - .012), (0, -a - .012), (0, -a + .040), (rib, -a + .054), (rib, a - .042), (0, a - .028), (0, a + .012), (-lip, a + .012)]
+    low = [(-lip, a + .012 - t), (-t, a + .012 - t), (-t, a - .026), (rib - t, a - .040), (rib - t, -a + .052), (-t, -a + .038), (-t, -a - .012 + t), (-lip, -a - .012 + t)]
     return top + low
 
 
 def _arc(s, v, d, a0, a1, n):
     w, y = _across(v)
     z, r = v.tyre_r - .012, v.tyre_r + v.gap
-    sec = _section(w) if s.near else [(0, -w / 2), (.006, -w / 2), (.006, w / 2), (.0, w / 2 + .012), (-.030, w / 2 + .012), (-.030, w / 2 + .004), (0, w / 2 - .002)]
+    sec = _section(w) if s.near else [(0, -w / 2 - .012), (.006, -w / 2 - .012), (.006, w / 2), (.0, w / 2 + .012), (-.030, w / 2 + .012), (-.030, w / 2 + .004), (0, w / 2 - .002)]
     a = np.radians(np.linspace(a1, a0, (n if s.close else max(5, n * 2 // 3)) if s.near else 5))
     P = np.stack([s.x(d) + r * np.cos(a), np.full(len(a), y), np.minimum(z + r * np.sin(a), v.top - (.009 if s.near else 0))], 1)
     s.add(bar("MUDGUARD", "black", P, sec, np.stack([np.cos(a), 0 * a, np.sin(a)], 1), angle=30), both=True)
@@ -362,6 +363,8 @@ def flap(v):
             s.box("GUARD ARM", s.frame, (-.010, .020), (v.girder - .05, v.girder - .02), (z1 - .036, max(z1, v.hang)), .003, both=True)
         elif v.tyre_r > .32:                                          # (the beam runs over it)
             s.box("GUARD ARM", s.frame, (-.010, .020), (y - w / 2 - .01, y - w / 2 + .03), (z1 - .036, max(z1, v.hang)), .003, both=True)
+        if v.tyre_r <= .32:                                           # (behind a car: from the bed's rail)
+            s.box("GUARD ARM", s.frame, (-.010, .020), (y + w / 2 - .012, y + w / 2 + .010), (z1 - .036, max(z1, v.hang + .036)), .002, both=True)
         U.bolts(s, "FLAP BOLT", [(.022, y + q * w, z1 - .018) for q in (-.4, -.13, .13, .4)], (1, 0, 0), .014, .008, both=True)
     return s.ready()
 

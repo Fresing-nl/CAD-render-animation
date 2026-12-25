@@ -166,6 +166,9 @@ def valves(v):
     L, y = 2.10, v.wide / 2 - .075
     z0, z1 = .50 - v.hang, min(1.10, v.hang - .15) - v.hang
     s.box("VALVE CABINET", "stainless", (0, L), (.65, y), (z0, z1), .02, 2)
+    for d in (.25, L - .25) if s.near else ():
+        for z in (z0 + .06, z1 - .12):
+            s.box("GUARD ARM", s.frame, (d - .03, d + .03), (v.girder + .003, .66), (z, z + .05), .004)
     s.box("VALVE CABINET BACK", "dark", (.07, L - .07), (y - .005, y + .003), (z0 + .06, z1 - .05), .002)
     for k in range(5):
         d = .29 + k * .38
@@ -288,6 +291,8 @@ def hose_tubes(v):
             s.tube("HOSE TUBE", "alu", [(0, y, z), (L, y, z)], .085, v.pick(20, 14, 8))
     for q in (.3, L - .3):
         s.box("TANK HOLDER", s.frame, (q - .02, q + .02), (y - .06, y - .02), (.85 - v.hang, -.10), .003)
+        if s.near and not v.ledge:
+            s.box("GUARD ARM", s.frame, (q - .02, q + .02), (v.girder + .003, y - .02), (-.18, -.13), .003)
     return s.ready()
 
 
@@ -512,8 +517,8 @@ MODULES = (
     Thing("tool_box", "Tool box", tool_box, weight=2, asks=_SIDE, fields=(Number("length", "Length", .5, 1.6, .05, "m"),), room=lambda v: v.length, grow="length", likes=.90, tall=.24, behind=True),
     Thing("fuel_tank", "Fuel tank of the cooling machine", fuel_tank, weight=0, asks=_SIDE, fields=(Number("length", "Length", .8, 1.6, .05, "m"),), room=lambda v: v.length, grow="length", likes=1.35, tall=.62,
           needs=(("cooler", "That tank is for a cooling machine"),)),
-    Thing("valves", "Valve cabinet", valves, weight=0, asks=("wide", "hang", "paint"), room=lambda v: 2.10, tall=.58, needs=(("liquid", "Valves are for a tank"),)),
-    Thing("hose_tubes", "Tubes for hoses", hose_tubes, weight=0, asks=("wide", "hang", "paint"), fields=(Number("length", "Length", 1.5, 4.5, .05, "m"),), room=lambda v: v.length, grow="length", likes=2.50, tall=.60,
+    Thing("valves", "Valve cabinet", valves, weight=0, asks=("wide", "hang", "girder", "paint"), room=lambda v: 2.10, tall=.58, needs=(("liquid", "Valves are for a tank"),)),
+    Thing("hose_tubes", "Tubes for hoses", hose_tubes, weight=0, asks=("wide", "hang", "girder", "ledge", "paint"), fields=(Number("length", "Length", 1.5, 4.5, .05, "m"),), room=lambda v: v.length, grow="length", likes=2.50, tall=.60,
           needs=(("liquid", "Tubes for hoses are for a tank"),)),
     Thing("pallet_box", "Pallet box", pallet_box, weight=2, where="under", asks=("wide", "hang", "under", "paint"), fields=(Number("length", "Length", .85, 2.5, .05, "m"),), room=lambda v: v.length, grow="length", likes=1.30,
           lanes=("side", "middle"), tall=.66, behind=True, needs=(("floor", "A pallet box hangs under a bed"), *_NO_BEAM)),

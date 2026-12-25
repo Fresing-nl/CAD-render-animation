@@ -54,6 +54,10 @@ def _ladder(s, v, a, b, y=.60):
     s.girder(top, bottom, y)
     U.service(s, top, bottom, y, [d for d in v.axles if d < b], v.tyre_r, a + 3.0 if v.ahead <= 0 and v.front_lines else a)
     bearers(s, neck + .5 if v.ahead > 0 else a + .3, b - .2, t - .012, 2.40 if w > 2.45 else w - .1, .55, .085, beam=y)
+    if s.near and v.ahead > 0:                                        # over the neck: arms from the beams out to the side
+        k = max(2, round((neck + .2 - a) / .55))
+        for d in np.linspace(a + .35, neck, k):
+            s.box("NECK BEARER", s.frame, (d - .023, d + .023), (y + .006, w / 2 - .05), (t - .080, t - .001), .003, both=True)
     s.box("FLOOR", "wood", (a + .04, b - .04), (-w / 2 + .05, w / 2 - .05), (t, v.floor), .002, 0)
     s.box("SIDE RAIL", rail, (a + .04, b - .04), (w / 2 - .055, w / 2), (v.floor + .012 - h, v.floor + .012), .012, both=True)
     s.box("END RAIL", rail, (a + .005, a + .06), (-w / 2 + .056, w / 2 - .056), (v.floor - h * .7, v.floor + .011), .010)
@@ -357,7 +361,7 @@ def well(v):
             U.bearer(s, float(d), deck_z - .031, 2 * w - .14, min(.10, max(.05, deck_z - .032 - 2 * v.tyre_r + .012 - .03)), "body") if deck_z - .14 > .73 else None
         U.box_beam(s, a + .60, r - .35, .60, [(a + .55, .62), (r - .30, .66)], deck_z - .70, step=1.36)
     s.box("BOGIE REAR", "body", (r - .06, r - .001), (-w + .061, w - .061), (deck_z - .20, deck_z + .004), .010)
-    s.box("MUD FLAP", "black", (r - .10, r - .09), (.80, w - .04), (.18, deck_z - .20), .003, both=True)
+    s.box("MUD FLAP", "black", (r - .073, r - .060), (.80, w - .065), (.18, deck_z - .12), .003, both=True)
     far = [plate("w", "body", [(-d, h) for d, h in ((a, .13), (a, z + .05), (a + .5, deck_z), (r, deck_z), (r, .75), (a + .5, .62))], SIDE, -w, w)]
     return s.ready([(b0, b1, w, .13, z)], far)
 
@@ -592,10 +596,11 @@ MODULES = (
             usual={"body": "open", "stand": "ram", "permit": "yes", "guards": "none", "lamps": "small", "width": 2.74, "ahead": 1.15, "steering": "led", "axles": 3}),
     Chassis("modules", "Heavy modules, one level deck", modules_, weight=.4, asks=("neck", "floor", "wide", "axles", "pitch", "rear"), lay=lay_modules, numbers={"floor": (1.0, 1.40, .005, HEAVY)}, fronts=("heavy",), axle=("swing",),
             tyres=("215/75R17.5x2",), lines=(2, 20), over=.20, legs=lambda q: .66, girder=.42, under=lambda q: q.floor - .555, out=.06, nose=lambda q: {"head_z": q.pin + .12, "lamp_z": q.pin + .12, "lamp_y": 1.13, "bar": True, "out": .04},
+            marks=lambda q, d: (1.30, .70) if d < q.neck - .15 else ((q.deck_at(d).z - .10 if q.deck_at(d) and q.deck_at(d).z > 1 else q.floor - .05), 0.0),
             gives=("floor", "boards"), usual={"body": "open", "stand": "prop", "permit": "yes", "guards": "none", "lamps": "small", "width": 3.0, "ahead": 1.10, "steering": "lines", "axles": 8}),
     Chassis("bridge", "Heavy modules, a deep bed between them", bridge, weight=.2, asks=("neck", "bed", "floor", "wide", "axles", "front_lines", "pitch", "rear"), lay=lay_bridge,
             numbers={"bed": (6.0, 16.0, .1, 9.6), "floor": (.42, .80, .01, .52)}, fronts=("heavy",), axle=("swing",), tyres=("215/75R17.5x2",), lines=(2, 12), front_lines=(2, 6), over=.20, legs=lambda q: .66, girder=.42, under=lambda q: .2, out=.06,
-            nose=lambda q: {"head_z": q.pin + .12, "lamp_z": q.pin + .12, "lamp_y": 1.13, "bar": True, "out": .04}, marks=lambda q, d: ((q.deck_at(d).z - .10 if q.deck_at(d) and q.deck_at(d).z > 1 else q.floor - .05), 0.0),
+            nose=lambda q: {"head_z": q.pin + .12, "lamp_z": q.pin + .12, "lamp_y": 1.13, "bar": True, "out": .04}, marks=lambda q, d: (1.30, .70) if d < q.neck - .15 else ((q.deck_at(d).z - .10 if q.deck_at(d) and q.deck_at(d).z > 1 else q.floor - .05), 0.0),
             gives=("floor", "bed", "boards", "deep", "walls"), usual={"body": "open", "stand": "prop", "permit": "yes", "guards": "none", "lamps": "small", "width": 3.0, "ahead": 1.10, "steering": "lines", "axles": 5}),
     Chassis("tray", "Light bed, behind a car", tray, weight=.6, asks=("ahead", "rear", "floor", "wide"), lay=lay_tray, numbers={"length": (1.8, 8.0, .05, 4.0), "floor": (.38, .95, .01, .68)}, fronts=("level",), axle=("torsion", "beside"),
             tyres=("195/70R14", "155/80R13"), lines=(1, 3), over=.04, legs=lambda q: q.floor - .10, girder=.50, under=lambda q: q.floor - .12, gives=("floor", "light"),

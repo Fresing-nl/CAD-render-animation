@@ -41,6 +41,10 @@ def _goose_more(s, v, out, node):
         s.add(turned("NECK PIN", "steel", [(0, 0), (.045, 0), (.045, .32), (0, .32)], X(d, -.16, z), X(d, 9, z), 18 if c else 8, node=node))
         for q in (-.135, .115):
             s.side_plate("NECK EAR", m, [(d - .11, z - .13), (d + .11, z - .13), (d + .08, z + .08), (d - .08, z + .08)], (q, q + .02), both=False, node=node)
+    for d in (.70, 1.72 + k):                                         # the deck lies on two bars from arm to arm, the boxes on brackets
+        s.box("DECK BAR", "body", (d - .04, d + .04), (-.48, .48), (p + .400, p + .446), .003, node=node)
+    for d in (.55, 1.25):
+        s.box("BOX BRACKET", "body", (d - .05, d + .05), (.76, .81), (p + .12, p + .20), .003, both=True, node=node)
     for y in (.77, -.77):                                             # lids over the openings in the arms
         for d in (2.02 + k + .16, n - .16):
             s.side_plate("NECK LID", "body", U.rounded([(d - .10, .20), (d + .10, .20), (d + .10, .37), (d - .10, .37)], .03, 3 if c else 1), sorted((y, y * 1.008)), both=False, node=node)

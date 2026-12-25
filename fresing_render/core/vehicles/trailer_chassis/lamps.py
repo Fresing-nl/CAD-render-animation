@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ..trailer_frame import Lamps, Shape
+from . import _under as U
 from ._kit import Bench
 
 
@@ -67,6 +68,12 @@ def board(v):
     """Red and white boards on both sides of a wide or long load. z = 0 their middle."""
     s = Bench(v)
     s.marker_boards(0.0, v.wide / 2 - .16, 0.0)
+    if s.near:                                                        # each on a post with a foot
+        y = v.wide / 2 - .16
+        if v.hang < .20:                                              # (beside a neck: on an arm from it)
+            s.box("BOARD ARM", "body", (-.03, .03), (.70, y + .02), (-.165, -.120), .004, both=True)
+        s.box("BOARD POST", "galv", (-.080 if v.look < 0 else -.020, .020), (y - .020, y + .020), (-v.hang, .10), .003, both=True)
+        U.bolts(s, "BOARD BOLT", [(-.020 * v.look, y, z) for z in (-.08, .07)], (-v.look, 0, 0), .017, .010, both=True)
     return s.ready()
 
 
@@ -89,6 +96,6 @@ MODULES = (
     Shape("nose_lamps", "Lamps at the front", nose_lamps, asks=("lamp_z", "lamp_y", "bar", "paint")),
     Shape("marker", "Side marker", marker, asks=("wide", "arm", "paint")),
     Shape("arms", "Rubber arms with lamps", arms, asks=("wide",)),
-    Shape("board", "Boards for a wide load", board, asks=("wide",)),
+    Shape("board", "Boards for a wide load", board, asks=("wide", "hang", "look")),
     Shape("bracket", "Bed made wider", bracket, asks=("wide", "long", "pitch")),
 )
