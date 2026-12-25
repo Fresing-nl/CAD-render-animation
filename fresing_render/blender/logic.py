@@ -981,13 +981,16 @@ def set_visible_flags_many(objs, hidden, select=None) -> None:
         rows["hide_select"] = [(o, select) for o in objs]
     off, on = [o for o, h in view if h], [o for o, h in view if not h]
     stickers = [c for o, h in zip(objs, each) if o.hide_render != h or o.hide_viewport != h for c in _driven_children(o)]
-    if hide_later.silent(vl, off, on):
+    quick = hide_later.silent(vl, off, on)
+    if quick:
         _write_switches(rows, vl)
         hide_later.written(vl, off, on, stickers)
     else:
         _write_switches(rows)
     for c in stickers:
         c.update_tag()
+    if quick and on:                                    # Blender takes them in now: with a joint moved in the same update it
+        vl.update()                                     # would leave out what carries them, and they stood at the old place
     if len(view) > EYES_FEW and not bpy.app.background:
         from . import hover
         hover.warm()                                    # the boxes and the part tree of the next click, in idle time

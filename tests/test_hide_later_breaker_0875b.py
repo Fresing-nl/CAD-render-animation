@@ -978,3 +978,11 @@ def test_a_things_review_id_lives_over_undo_and_redo(film, seed):
                 if (kind, key) in given:
                     seen.append(tid)
         assert len(seen) == len(set(seen)) == len(given)
+
+
+def test_a_cylinder_follows_a_joint_moved_right_after_its_rod_was_shown_again(film, tmp_path, monkeypatch):
+    """Found by a random run of 100 steps, made shorter: the cylinder's rod and a pin hidden, shown one after the other,
+    then a joint, no update between the last two. What carries the rod (the cylinder's hidden empties) must move too."""
+    r = Run(film, 1147, tmp_path, monkeypatch)
+    r.go([("a_hide_selected", 410277123, False, False, ""), ("a_show", 777102520, True, False, ""),
+          ("a_show", 806902152, False, False, ""), ("a_joint", 597121428, False, True, "all")])
