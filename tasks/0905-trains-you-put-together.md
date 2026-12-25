@@ -1,0 +1,78 @@
+# 0905 – Trains you put together, and that drive (0905a – g, p)
+
+**Started by:** owner, 25 Dec 2026 (his words and **the rules for every part: `tasks/0904-railway-tracks.md`**) · **Order:** **p** now · a on p's part 1 · b, e on a's note
+
+| Part | What | Model · effort | Starts when | His OK |
+| --- | --- | --- | --- | --- |
+| **p** | Which real trains there are | Opus · Medium | **now** | – |
+| **a** | The frame: a rail vehicle from modules, a train from vehicles, and what fits. No Blender | Opus · High | p's part 1 | – |
+| **b** | The look, proven on two: a goods locomotive, a container wagon | Opus · High | a's note | **pictures** |
+| **c** | Locomotives and wagons, all kinds | Opus · High | his OK on b | pictures |
+| **d** | Passenger trains, metro, trams | Opus · High | his OK on b | pictures |
+| **e** | Trains drive on the tracks | Opus · High | a's note, 0904a's note; in the app after 0904c | **clip** |
+| **f** | Couple, shunt, load and unload, doors, pantograph | Opus · Medium | b, e | clip |
+| **g** | Random by use, on the page, twelve ready trains | Opus · Medium | c or d; 0883m on `main` | line-up |
+
+---
+
+# 0905p – Which real trains there are
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done 25 Dec 2026 · **Area:** `tasks/0905/REF-trains.md` only (findings, `[skip ci]` pushes to `main`)
+
+Per kind two or three real ones of different size and age, each number opened (link) / from a search / estimate. **Push family by family; part 1 = families 1 and 2 with bogies and couplings, a waits for it.**
+
+1. **Locomotives:** diesel shunter small and heavy, diesel main line, electric for goods and for passengers, with two power sources, battery, old ones; one US one.
+2. **Goods wagons:** container flat (40, 60, 80, 90 ft, articulated), flat with stakes, coil, sliding wall, box, open, hopper and self-tipping, tank, car carrier in two decks, pocket wagon for trailers, **heavy well wagon with many axles**, ballast wagon.
+3. **Passenger trains:** intercity single and double deck, regional units, high speed, metro, light rail and tram low-floor, coach pulled by a locomotive, night train.
+4. **What is under it and between:** bogies by kind (wheelbase, wheel, springs, brakes), distance between bogies, overhang, wheel and flange outline, buffers and screw coupling, central couplers, hoses, gangways, pantographs; the space it takes in a bend.
+5. **Sizes, windows, doors, lamps:** length over buffers, width, height, floor height, glass, doors and how they move, lights front and rear by the rules (TSI, country), marks and boards in general words; weight empty and loaded, axle load, power, speed, how fast it starts and brakes, how many wagons usually behind it.
+6. What one sees most in the Netherlands and in Dutch ports; which wagons carry **offshore, cable and heavy project cargo**; what is missing; what is too rare.
+
+**Not:** designs, code, pictures in the repository. Track machines: 0907p.
+
+### Report 0905p (25 Dec 2026)
+
+**Made:** `tasks/0905/REF-trains.md`, pushed in three parts: locomotives, goods wagons, bogies and couplings · passenger trains, metro, trams, doors, lamps, weight, driving · the Netherlands and its ports, heavy cargo, what is missing. No code, no picture.
+
+- **Where the numbers come from:** locomotives and passenger trains mostly from opened Wikipedia pages; law (wheels, buffers, lamps, doors, brakes) from the opened EU texts; Dutch trains and locomotive counts from two opened government reports. **Nearly all wagon numbers are from search extracts**: the owners' and makers' sheets are closed to web sessions. Glass, door sizes and most looks are estimates, marked so.
+- **Found on the way:** 57 % of Dutch rail goods ride in containers; iron ore too, more and more. The average goods train is 496 m. Large land-cable drums, monopiles and offshore blades: no rail transport found, they go by water and road.
+- **For 0905a:** coupling height is a range (940–1,065), shared bogies from the start, bogies in a tree only for well wagons. The list stands at the end of the file.
+- **Open:** no dimensioned drawing was opened. 0905b needs one of its locomotive and one of its wagon before it starts. Adding 20 makers' hosts to the environment was asked for; the service refused the change, nothing was altered.
+- **Checks:** `ci_precheck.py` reads the task tables; no tests run (nothing to test). No second reader checked the numbers.
+- **Model · effort:** Opus · Medium: right. No subagents. No GitHub test run.
+
+# 0905a – The frame
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (p's part 1 is on `main`) · **Starts from:** `main`, with 0883a's frame merged in when it is not on `main` (`claude/gracious-mccarthy-qlbccp`)
+**Area:** new `core/vehicles/trains/`, `train_frame.py`, `train_space.py`; **`tasks/0905/TRAIN-API.md` early on `main`**
+
+The way of 0883a and `TRUCK-API.md`: one short text of choices, modules found by name, levels, facts, refusals in words. **A vehicle** = body + bogies or single axles + couplings + things (pantograph, tanks, lamps, load). **A train** = vehicles in an order, each turned either way; articulated ones share a bogie. What fits: coupling heights, gauge of the track, length of a platform, bend too tight, load over the axle load. Loads: containers, trailers (0884), vehicles (0895's slots), the user's own model on a flat or well wagon. Plain shapes of the right size for all families, so e can start.
+
+# 0905b – The look, proven on two
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note · **Page** `tasks/0905_page/b/`; stops once after the locomotive for his OK
+
+Modern electric or diesel **goods locomotive**, then a **container wagon** with containers. Measured against drawings as 0883b's cabs (outline, windows, steps in depth), bogies with springs, dampers, brakes and pipes; couplings with their chain; roof gear with insulators. `TRAIN-WAY.md` = what c and d work by.
+
+# 0905c – Locomotives and wagons · 0905d – Passenger trains, metro, trams
+
+**Who:** worker each · **Model:** Opus · effort High · **Status:** wait for his OK on b. Families 1 and 2 (c) and 3 (d) of p, by `TRAIN-WAY.md`; too much for one session: c1 locomotives, c2 wagons, d1 trains, d2 metro and tram. Inside of passenger trains with seats, light and people as far as one sees through the windows (0888e's seats when they are there).
+
+# 0905e – Trains drive on the tracks
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** core: a's note and 0904a's note · in the app: 0904c on `main`
+**Area:** new `core/rail_drive.py`, `blender/rail_drive.py`, a step kind in `steps/`, rows in 4 Motion > Drive along a path. By `tasks/0846/CORE-API.md` and `APP-API.md`; the drive's own code changes only by additions
+
+1. **Every bogie stands on the rails by itself:** place, direction, slope and lean from the track at that metre; the body lies on its bogies, wheels turn by their way, the train bends in a curve and over a turnout as the real one does. Forward, backward, through turnouts.
+2. **In three clicks:** pick the train, click where it goes; the way through the net and the turnouts' positions come by themselves, changeable. Stops, speeds; it starts and brakes as heavy as it is; with a slight sway and a nod at joints and turnouts.
+3. **By hand:** keys and controller of the drive tool, turnouts ahead set with left and right.
+4. **The user's own model on rails:** its wheel sets are found (0847a's finder), or a crane or machine runs on rails of its own.
+5. Couplings, hoses and gangways follow; the pantograph follows the wire (0904f). Level crossings close (0904e).
+6. 60 wagons over 5 km: nothing in Python while playing, Build's time measured; wheels at most 3 mm beside the rail.
+
+**Independent tester (yes, a solver). Clip for his OK:** a goods train through a yard's turnouts, close at a bogie, then from above.
+
+# 0905f – Couple, shunt, load · 0905g – Random and the page
+
+**f** (Opus · Medium, after b, e): ready moves as 0884j: couple and uncouple, shunt a wagon to a siding, doors, pantograph up and down, tipping and hopper wagons with 0898's material, containers by crane or reach stacker, lamps that change with the direction. Clip.
+**g** (Opus · Medium, after c or d; 0883m on `main`): put together on the vehicle page, Random by use (container, bulk, mixed, regional, intercity, work train), save as mine, twelve ready ones, standing wagons in a yard.
