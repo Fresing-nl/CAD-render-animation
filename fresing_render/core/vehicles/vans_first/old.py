@@ -8,9 +8,10 @@ from __future__ import annotations
 import numpy as np
 
 from .. import van_body as B
-from ..spec import Design, Size
 from ..van_body import *  # noqa: F401,F403
 from ..van_body import LEVEL, Body, Relief, both2, cutter
+from ..van_frame import Roof, Step, Van
+from ._first import First, seam_of, shape
 
 WB = 2.50
 R = -WB
@@ -150,4 +151,11 @@ def face(S, m, near):
     out += fr_badge(P[0], N[0], .080, near)
 
 
-DESIGN = Design("van_old", "Old working van", "van", lambda sp: Size(-3.76, 1.11, 2.03, 2.16), make, weight=.8, colour="RAL 1015", only={"doors": ("closed",), "load": ("none",), "extra": ("none",)})
+FIRST = First(make, 2.50, -3.76, 2.16, wheel=(-1.82, -2.00), tail=(-2.98, -3.50), above=(1.99, 2.11), back=-.66, door=(-.62, -1.78), sill=(.39, 1.965), pane=(1.34, 1.86), glass=(.13, .63, 1.36, 1.74))
+ALL, BARE = ("closed", "crew", "half", "glazed"), ("chassis", "chassis_crew")
+# dewiki.de (VW LT): wheelbase 2.50 - 3.65 m, length 4.795 - 6.560 m; the steps between them and the high roof's height are estimates (0887p)
+MODULE = Van("old", "Old working van", lambda v: shape(FIRST, v), seam=seam_of(FIRST, 1.11, 2.03, .72, .76, .87, .80, -.10, .70, (.61, .48)), waist=lambda v: .98,
+             steps=(Step("l1", 2.500, 4.87, ("low", "high"), (*ALL, "chassis"), 4.80), Step("l2", 2.950, 5.42, ("low", "high"), (*ALL, *BARE), 5.35), Step("l3", 3.650, 6.560, ("low", "high"), (*ALL, *BARE), 6.40)),
+             roofs={"low": Roof(2.16, .20), "high": Roof(2.58, .10)}, forms={"closed": 5, "crew": 2, "half": 1, "glazed": 2, "chassis": 2, "chassis_crew": 2}, sides=("right", "none"), rears=("glass", "doors"), drives=("rear", "twin", "four"),
+             tyre=(.335, .185, .1778), twin=(.335, .185, .1778), track=(.865, .865), rims=("steel_old",), gross={"rear": 2.8, "twin": 4.6, "four": 3.0}, kerb=1.60, usual={"length": "l1", "roof": "low"}, colour="RAL 1015", often=.8,
+             about="A working van of the eighties", close=False)

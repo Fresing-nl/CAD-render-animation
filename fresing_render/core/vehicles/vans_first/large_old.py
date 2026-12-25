@@ -8,9 +8,10 @@ from __future__ import annotations
 import numpy as np
 
 from .. import van_body as B
-from ..spec import Design, Size
 from ..van_body import *  # noqa: F401,F403
 from ..van_body import LEVEL, Body, Relief, both2, cutter
+from ..van_frame import Roof, Step, Van
+from ._first import First, seam_of, shape
 
 WB = 3.45
 R = -WB
@@ -122,4 +123,11 @@ def face(S, m, near):
     out += fr_badge(P[0], N[0], .080, near)
 
 
-DESIGN = Design("van_large_old", "Large van, ten years older", "van", lambda sp: Size(-4.49, .97, 2.06, 2.53), make, weight=2.0, colour="RAL 9016", only={"doors": ("closed",), "load": ("none",), "extra": ("none",)})
+FIRST = First(make, 3.45, -4.49, 2.53, wheel=(-1.36, -2.94), tail=(-3.94, -4.28), above=(2.13, 2.42), back=-1.40, door=(-1.292, -2.60), sill=(.38, 2.20), pane=(1.44, 2.05), glass=(.10, .72, 1.45, 2.06))
+ALL, BARE = ("closed", "crew", "half", "glazed"), ("chassis", "chassis_crew")
+# transitcenter.ie (Volkswagen Crafter 2006), en.wikipedia.org; which roof goes with which length: to be read at the maker (0887p)
+MODULE = Van("large_old", "Large van, ten years older", lambda v: shape(FIRST, v), seam=seam_of(FIRST, .97, 2.06, .62, .78, .89, .82, -1.20, .74, (.67, .50)), waist=lambda v: 1.10,
+             steps=(Step("l1", 3.250, 5.245, ("low", "high"), (*ALL, *BARE), 5.30), Step("l2", 3.665, 5.905, ("low", "high"), (*ALL, *BARE), 5.90), Step("l3", 4.325, 6.940, ("low", "high", "extra_high"), (*ALL, *BARE), 6.80), Step("l4", 4.325, 7.340, ("high", "extra_high"), ("closed",))),
+             roofs={"low": Roof(2.415, .30), "high": Roof(2.705, .15), "extra_high": Roof(2.990, 0.0)}, forms={"closed": 8, "crew": 2, "half": 1, "glazed": 1, "chassis": 3, "chassis_crew": 1.5}, drives=("rear", "twin", "four"),
+             tyre=(.345, .225, .2032), twin=(.350, .195, .2032), track=(.90, .90), rims=("steel", "cover"), gross={"rear": 3.5, "twin": 5.0, "four": 3.5}, kerb=2.00, usual={"length": "l2", "roof": "high", "rear_doors": "glass"}, often=2,
+             about="A large van of about 2010, four lengths and three roofs", close=False)

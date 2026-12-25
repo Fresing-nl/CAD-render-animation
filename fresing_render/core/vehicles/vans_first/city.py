@@ -9,7 +9,8 @@ import numpy as np
 from .. import van_body as B
 from ..van_body import *  # noqa: F401,F403
 from ..van_body import LEVEL, Body, Relief, both2, cutter
-from ..spec import Design, Size
+from ..van_frame import Roof, Step, Van
+from ._first import First, seam_of, shape
 
 WB = 2.755
 R = -WB
@@ -131,4 +132,8 @@ def face(S, m, near):
         out += B.sensors(S, [(y, .60) for y in (-.36, .36, -.80, .80)])
 
 
-DESIGN = Design("van_city", "Small city van", "van", lambda sp: Size(-3.62, .90, 1.86, 1.84), make, weight=2.0, colour="RAL 9016", only={"doors": ("closed",), "load": ("none",), "extra": ("none",)})
+FIRST = First(make, 2.755, -3.62, 1.84, wheel=(-2.06, -2.30), tail=(-3.20, -3.42), above=(1.68, 1.80), back=-1.68, door=(-1.625, -2.36), sill=(.33, 1.70), pane=(1.13, 1.60), glass=(.08, .62, 1.12, 1.56))
+# parkers.co.uk (Volkswagen Caddy Cargo, Caddy Maxi)
+MODULE = Van("city", "Small city van", lambda v: shape(FIRST, v), seam=seam_of(FIRST, .90, 1.86, .58, .60, .77, .68, -1.45, .56, (.61, .50), .42, .07), waist=lambda v: .95,
+             steps=(Step("l1", 2.755, 4.500), Step("l2", 2.970, 4.853)), roofs={"low": Roof(1.82, .10)}, forms={"closed": 7, "crew": 1.5, "glazed": 3}, rears=("doors", "glass", "gate", "wide"), drives=("front", "four"),
+             tyre=(.326, .205, .2032), track=(.79, .79), rims=("cover", "steel"), gross={"front": 2.25, "four": 2.30}, kerb=1.46, seats=2, usual={"length": "l1"}, often=3, about="A small van for town, two lengths", close=False)
