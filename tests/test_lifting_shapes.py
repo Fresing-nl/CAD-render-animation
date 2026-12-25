@@ -31,7 +31,8 @@ def test_every_item_is_a_valid_closed_mesh(name):
     assert m.tris.ndim == 2 and m.tris.shape[1] == 3 and m.tris.dtype.kind == "i"
     assert m.tris.min() >= 0 and m.tris.max() < len(m.verts)
     assert all(len(set(t)) == 3 for t in m.tris.tolist())          # no degenerate index triples
-    assert 100 <= m.triangles <= 3000                               # light enough to instance by the hundred
+    alone = {"beam clamp (150 mm flange)": 6000, "manual chain hoist CH-5": 12000, "lever hoist LH-3": 12000}      # (0825c)
+    assert 100 <= m.triangles <= alone.get(name, 3000)              # light enough to instance by the hundred
     size = m.verts.max(0) - m.verts.min(0)
     assert size.max() < 1.5 and size.min() > 0.001                 # metres, a real item's size
 
@@ -40,7 +41,7 @@ def test_triangle_counts_are_stable():
     counts = {k: m.triangles for k, m in SH.items().items()}
     assert counts["chain link 10 mm"] == 352
     assert counts["bow shackle 4.75 t, safety pin"] == 1878
-    assert counts["manual chain hoist CH-5"] == 612
+    assert counts["manual chain hoist CH-5"] == 10844
 
 
 def test_chain_link_proportions():
@@ -117,9 +118,9 @@ def test_new_shapes_are_valid_closed_meshes(name):
 
 def test_new_shapes_triangle_counts_are_stable():
     counts = {k: m.triangles for k, m in SH.items_0544().items()}
-    assert counts == {"crane hook block 20 t": 3712, "fixed point 5 t": 2188, "in-line swivel 5 t": 2544,
+    assert counts == {"crane hook block 20 t": 7340, "fixed point 5 t": 2188, "in-line swivel 5 t": 2544,
                       "wire rope leg 16 mm, 1 m": 1576, "round sling 2 t, 1 m": 636,
-                      "spreader beam, 2 bottom padeyes": 8644, "spreader frame, 4 bottom padeyes": 17276,
+                      "spreader beam, 2 bottom padeyes": 12900, "spreader frame, 4 bottom padeyes": 19808,
                       "welded padeye 5 t": 2280, "group: 4 legs 10 mm": 18712}
 
 

@@ -31,6 +31,7 @@ class Mesh:
     #                                           (task 0825a) = the normals per triangle corner, (3 m, 3);
     #                                           "weld" = metres along a weld, 0 … 1 across it, (3 m, 2)
     look: np.ndarray | None = None            # (m,) task 0825a: what each triangle is made of (``gear_hardware.BODY`` …)
+    far: "Mesh | None" = None                 # task 0825c: the same piece light, for ``fr_lod`` 2 (``gear_looks.mesh``)
 
     @property
     def triangles(self) -> int:
@@ -48,7 +49,7 @@ class Mesh:
             C = np.stack([np.cross(A[1], A[2]), np.cross(A[2], A[0]), np.cross(A[0], A[1])]) * (-1.0 if flip else 1.0)
             n = attrs["corner"] @ C.T
             attrs["corner"] = n / np.maximum(np.linalg.norm(n, axis=1), 1e-30)[:, None]
-        return Mesh(v, T, pts, attrs, look)
+        return Mesh(v, T, pts, attrs, look, None if self.far is None else self.far.moved(M))
 
 
 def _mesh(verts, faces) -> Mesh:
@@ -272,45 +273,20 @@ def swivel_point(m: float) -> Mesh:
     return HW.swivel_point(m)
 
 
-def beam_clamp(flange_b: float, flange_t: float) -> Mesh:
+def beam_clamp(flange_b: float, flange_t: float, wll_t: float = 0.0, lv: int = 1) -> Mesh:
     """A beam clamp under a flange (the flange's underside middle at 0, the beam along x). ``points`` "eye" = where the
-    hoist's top hook hangs."""
-    w = flange_b
-    parts = []
-    for s in (-1, 1):
-        parts.append(box((0, s * (w / 2 + 0.012), 0.008), (0.06, 0.02, flange_t + 0.05)))
-        parts.append(box((0, s * (w / 2 - 0.01), flange_t / 2 + 0.03), (0.06, 0.05, 0.016)))
-        parts.append(box((0, s * w * 0.3, -0.04), (0.07, w * 0.5, 0.025)))
-    parts.append(cyl((0, -w / 2 - 0.05, -0.04), (0, w / 2 + 0.05, -0.04), 0.01))
-    parts.append(stadium(0.05, 0.04, 0.016).moved(rot((0, 0, 1), math.pi / 2, (0, 0, -0.1))))
-    m = join(*parts)
-    m.points = {"eye": np.array([0.0, 0.0, -0.133])}
-    return m
+    hoist's top hook hangs (its bar's top). ``wll_t`` 0: sized for the flange, no WLL written on it."""
+    from . import gear_beams as GB                     # task 0825c
+    return GB.beam_clamp(flange_b, flange_t, wll_t, lv)
 
 
-def hoist(headroom: float, wll_t: float, kind: str = "chain_hoist") -> Mesh:
+def hoist(headroom: float, wll_t: float, kind: str = "chain_hoist", lv: int = 1) -> Mesh:
     """A manual chain hoist's or lever hoist's body with its top hook (m): the top hook's seat at 0, the body below.
-    ``points``: "out" = where the load chain leaves the body, "hand" = the hand wheel's middle (chain hoist), "lever"
-    = the lever's end (lever hoist). The chains themselves are drawn by ``chain_along`` / ``chain_tube`` from
-    ``lifting_hoist.Hoist.chains``; the bottom hook by ``hook``."""
-    s = 0.10 + 0.05 * math.sqrt(wll_t)
-    top_h = 0.22 * headroom
-    parts = [stadium(0.25 * s, 0.25 * s, 0.1 * s).moved(rot((0, 0, 1), math.pi / 2, (0, 0, -0.1 * s))),
-             cyl((0, 0, -0.2 * s), (0, 0, -top_h), 0.12 * s)]
-    zc = -top_h - s * 0.9
-    parts += [box((0, 0, zc), (1.0 * s, 0.9 * s, 1.6 * s)),
-              cyl((0, -0.45 * s, zc), (0, -0.75 * s, zc), 0.85 * s, n=24),
-              cyl((0, 0.45 * s, zc), (0, 0.6 * s, zc), 0.7 * s, n=24)]
-    pts = {"out": np.array([0.0, 0.0, zc - 0.8 * s])}
-    if kind == "lever_hoist":
-        parts += [cyl((0, -0.75 * s, zc), (0.0, -0.85 * s, zc - 3.2 * s), 0.12 * s),
-                  cyl((0, -0.85 * s, zc - 3.2 * s), (0, -0.85 * s, zc - 3.6 * s), 0.18 * s)]
-        pts["lever"] = np.array([0.0, -0.85 * s, zc - 3.6 * s])
-    else:
-        pts["hand"] = np.array([0.0, -0.75 * s, zc])
-    m = join(*parts)
-    m.points = pts
-    return m
+    ``points``: "out" = where the load chain leaves the body, "hand" = the hand wheel's middle and "grip" = where a fall of
+    the hand chain leaves it (chain hoist), "lever" = the lever's end (lever hoist). The chains themselves are drawn by
+    ``chain_along`` / ``chain_tube`` from ``lifting_hoist.Hoist.chains``; the bottom hook by ``hook``."""
+    from . import gear_beams as GB                     # task 0825c
+    return GB.hoist(headroom, wll_t, kind, lv)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -356,36 +332,12 @@ def padeye(wll_t: float, base: bool = True) -> Mesh:
     return HW.padeye(wll_t, base)
 
 
-def crane_hook_block(wll_t: float, sheaves: int = 2) -> Mesh:
-    """A crane's hook block (m): side plates round ``sheaves`` sheaves, a crosshead below and a big single hook that
+def crane_hook_block(wll_t: float, sheaves: int = 2, lv: int = 1) -> Mesh:
+    """A crane's hook block (m): side plates round ``sheaves`` sheaves, a trunnion below and a big single hook that
     turns in it. The hook's seat at 0, the block up along z; the hook is about as tall as the block (study 0503: the
     block looked too small beside its hook – here the hook is sized from the block). ``points`` "seat", "top"."""
-    r = 0.028 * float(max(wll_t, 1.0)) ** 0.4          # the hook's throat scale: 0.07 m at 10 t, 0.18 m at 100 t
-    R = 0.95 * r                                       # sheave radius (the hook as big as the block)
-    n = max(1, int(sheaves))
-    w = 0.38 * r                                       # one sheave's width
-    span = n * w + (n + 1) * 0.08 * r
-    zc = 3.25 * r + 0.55 * r + 0.9 * r + 1.15 * R      # the sheaves' axle
-    parts = []
-    for s in (-1, 1):                                  # side plates: round top, straight sides down to the crosshead
-        yp = s * (span / 2 + 0.09 * r)
-        parts.append(cyl((0, yp - 0.09 * r, zc), (0, yp + 0.09 * r, zc), 1.32 * R, n=28))
-        parts.append(box((0, yp, zc - 0.75 * R), (2.64 * R, 0.18 * r, 1.5 * R)))
-    y0 = -span / 2 + 0.08 * r + w / 2
-    for i in range(n):                                 # sheaves with a rope groove (a thinner middle)
-        y = y0 + i * (w + 0.08 * r)
-        parts.append(cyl((0, y - w / 2, zc), (0, y - w / 6, zc), R, n=28))
-        parts.append(cyl((0, y - w / 6, zc), (0, y + w / 6, zc), 0.86 * R, n=28))
-        parts.append(cyl((0, y + w / 6, zc), (0, y + w / 2, zc), R, n=28))
-    parts.append(cyl((0, -span / 2 - 0.3 * r, zc), (0, span / 2 + 0.3 * r, zc), 0.22 * r, n=12))     # axle
-    zx = zc - 1.5 * R - 0.25 * r                       # the crosshead under the plates
-    parts.append(box((0, 0, zx), (2.3 * R, span + 0.36 * r, 0.5 * r)))
-    parts.append(cyl((0, 0, zx - 0.25 * r), (0, 0, 3.25 * r), 0.38 * r, n=16))       # the hook's shank + nut
-    parts.append(cyl((0, 0, zx + 0.25 * r), (0, 0, zx + 0.5 * r), 0.55 * r, n=6))
-    parts.append(hook(r, True, "eye_latch"))
-    m = join(*parts)
-    m.points = {"seat": np.zeros(3), "top": np.array([0.0, 0.0, zc + 1.32 * R])}
-    return m
+    from . import gear_beams as GB                     # task 0825c
+    return GB.crane_hook_block(wll_t, sheaves, lv)
 
 
 def fixed_point(wll_t: float, length: float | None = None) -> Mesh:
@@ -462,40 +414,17 @@ def round_sling(wll_t: float, length: float) -> Mesh:
     return m
 
 
-def spreader(bottom, wll_t: float = 10.0, top=None, padeye_t: float | None = None) -> Mesh:
-    """A spreader beam or frame (m) from its padeyes: ``bottom`` = the bottom padeyes [x, y, (z)] (its own frame), ``top``
-    = the top ones (default: two over the outer bottom ones, or four over a frame's corners). One row of padeyes (all
-    y alike) gives a beam along x; padeyes spread in y give a rectangular frame. The beam's middle at 0. ``padeye_t``:
-    the padeyes' WLL (t; default 60 % of the beam's)."""
-    B = np.array([list(p)[:2] for p in (bottom or [])] or [[-0.5, 0.0], [0.5, 0.0]], float)
-    s = _wll_scale(wll_t)
-    h = max(0.08, 10.0 * s)
-    w = 0.6 * h
-    x0, x1 = B[:, 0].min(), B[:, 0].max()
-    y0, y1 = B[:, 1].min(), B[:, 1].max()
-    frame = (y1 - y0) > 2.0 * w
-    L = max(x1 - x0, 0.6) + 2.5 * h
-    parts = []
-    pe = padeye(padeye_t if padeye_t else wll_t * 0.6, base=False)
-    if frame:
-        W = (y1 - y0) + 2.5 * h
-        for y in (y0, y1):
-            parts.append(box(((x0 + x1) / 2, y, 0), (L, w, h)))
-        for x in (x0 - h * 0.8, x1 + h * 0.8, (x0 + x1) / 2):
-            parts.append(box((x, (y0 + y1) / 2, 0), (w, W - 2 * w, h * 0.9)))
-        tops = top if top is not None else [[x, y] for x in (x0, x1) for y in (y0, y1)]
-    else:
-        parts.append(box(((x0 + x1) / 2, (y0 + y1) / 2, 0), (L, w, h)))
-        tops = top if top is not None else [[x0 + 0.15 * (x1 - x0), (y0 + y1) / 2], [x1 - 0.15 * (x1 - x0), (y0 + y1) / 2]]
-        for x in (x0 - h * 1.0, x1 + h * 1.0):          # end plates
-            parts.append(box((x, (y0 + y1) / 2, 0), (0.1 * h, 1.3 * w, 1.15 * h)))
-    for x, y in [list(p)[:2] for p in tops]:
-        parts.append(pe.moved(_at(x, y, h / 2)))
-    flip = rot((1, 0, 0), math.pi)
-    for x, y in B:
-        parts.append(pe.moved(_at(x, y, -h / 2) @ flip))
-    m = join(*parts)
-    m.points = {"top": np.array([0.0, 0.0, h / 2]), "bottom": np.array([0.0, 0.0, -h / 2])}
+def spreader(bottom, wll_t: float = 10.0, top=None, padeye_t: float | None = None, lv: int = 1, rated: bool = True) -> Mesh:
+    """A spreader beam or frame (m) from its padeyes' holes: ``bottom`` / ``top`` = [x, y, (z)] in its own frame (top:
+    default two over the outer bottom ones, or four over a frame's corners). Holes on one line give one beam along it,
+    others a frame of two beams with cross beams. With z every hole lies where it is said; without, the beam's middle at
+    0. ``padeye_t``: the padeyes' WLL (t; default 60 % of the beam's). ``rated`` False: the WLL is not known, nothing on it
+    says one. ``points`` "top" / "bottom": where a padeye of ``padeye(0.6 x wll_t, base=False)`` stands to have its hole
+    there. ``far``: the same beam light (``lv`` 2)."""
+    from . import gear_beams as GB                     # task 0825c
+    m = GB.spreader(bottom, wll_t, top, padeye_t, lv, rated)
+    if lv == 1:
+        m.far = GB.spreader(bottom, wll_t, top, padeye_t, 2, rated)
     return m
 
 

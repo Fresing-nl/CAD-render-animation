@@ -52,12 +52,21 @@ def by_slot(parts, slot_of) -> list:
 
 
 def mesh(name: str, m: SH.Mesh, M, kind_or_mat):
-    """A Blender mesh of one shape moved by ``M``, its materials on it (``kind_or_mat``: a kind, or one material)."""
+    """A Blender mesh of one shape moved by ``M``, its materials on it (``kind_or_mat``: a kind, or one material); a shape
+    with a light form (``m.far``) goes in with both (``fr_lod`` 1 / 2: give its object ``two_levels``)."""
     from . import lifting_wrap
-    rows = HW.by_look(m)
+    rows = [(1, k, p) for k, p in HW.by_look(m)] + ([] if m.far is None else [(2, k, p) for k, p in HW.by_look(m.far)])
     have = mats(kind_or_mat) if isinstance(kind_or_mat, str) else [kind_or_mat] * 5
-    me = lifting_wrap.mesh_of(name, [(1, i, p) for i, (_k, p) in enumerate(rows)], M)
-    for k, _p in rows:
+    used = sorted({k for _lv, k, _p in rows})
+    me = lifting_wrap.mesh_of(name, [(lv, used.index(k), p) for lv, k, p in rows], M)
+    for k in used:
         x = have[k]
         me.materials.append(x() if callable(x) else x)
     return me
+
+
+def two_levels(ob, scene, m: SH.Mesh) -> None:
+    """The object ``ob`` of ``mesh(…, m, …)`` shows one of its two forms: near, or light from far away (task 0825c)."""
+    if m.far is not None:
+        from . import props_scale
+        props_scale.ensure_modifier(ob, scene)

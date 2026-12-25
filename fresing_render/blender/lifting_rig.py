@@ -1563,7 +1563,7 @@ def _draw(scene, crane, load, h, used, hook_ob, emp) -> None:
         return
     from . import lifting_wrap as LW
     wll_t = max(0.1, float(sp.wll or 5000.0) / 1000.0)
-    m = SH.spreader([list(b) for b in sp.bottom], wll_t, [list(t) for t in sp.top])
+    m = SH.spreader([list(b) for b in sp.bottom], wll_t, [list(t) for t in sp.top], rated=bool(sp.wll))
     fit = LW._fit_height(m, {"bottom": sp.bottom, "top": sp.top}, wll_t)
     _new_mesh(f"{SPREADER}{load.name}", m, M @ fit, coll, "spreader", hook_ob, load)
 
@@ -1605,6 +1605,7 @@ def _new_mesh(name, m, M, coll, mat, parent, load):
     ob.matrix_parent_inverse = parent.matrix_world.inverted()
     ob[TAG] = load.name
     ob.hide_select = True
+    gear_looks.two_levels(ob, bpy.context.scene, m)
     r = load.rig_objects.add()
     r.obj = ob
     return ob

@@ -976,7 +976,8 @@ def _draw(scene, ld, g, placed, spread) -> None:
         hi = max(float(p[2]) for p in rest) if rest else 0.0
         shift = np.array([cog[0] - sp_cog[0], cog[1] - sp_cog[1], hi + max(placed.lengths) - zb])
         M = np.asarray(placed.hang.poses[1], float) @ _T(shift) if len(placed.hang.poses) > 1 else _T(shift)
-        m = S.spreader(bottom, float(nd.get("wll") or (LS.numbers(sp, look).wll or 0.0) / 1000.0 or 5.0), nd.get("top"))
+        wll = float(nd.get("wll") or (LS.numbers(sp, look).wll or 0.0) / 1000.0)
+        m = S.spreader(bottom, wll or 5.0, nd.get("top"), rated=bool(wll))
         pieces.append(("Spreader", m.moved(M), "spreader"))
     coll = parent.users_collection[0] if parent.users_collection else scene.collection
     for name, m, mat in pieces:
@@ -992,6 +993,7 @@ def _new_mesh(name, m, coll, mat, parent, ld):
     ob.matrix_parent_inverse = parent.matrix_world.inverted()
     ob[RG.TAG] = ld.name
     ob.hide_select = True
+    gear_looks.two_levels(ob, bpy.context.scene, m)
     r = ld.rig_objects.add()
     r.obj = ob
     return ob

@@ -546,7 +546,8 @@ def draw_spreaders(scene, it) -> list:
     tag = _tag()
     for b, (M, d) in enumerate(zip(p.rest, p.nodes), 1):
         wll = d.get("wll")
-        m = S.spreader(d["bottom"], float(wll) if isinstance(wll, (int, float)) and wll > 0 else 5.0, d.get("top"))
+        known = isinstance(wll, (int, float)) and wll > 0
+        m = S.spreader(d["bottom"], float(wll) if known else 5.0, d.get("top"), rated=known)
         name = SPREADER + it.name + (f" {b}" if b > 1 else "")
         ob = bpy.data.objects.new(name, gear_looks.mesh(name, m, np.eye(4), "spreader"))
         scene.collection.objects.link(ob)
@@ -554,6 +555,7 @@ def draw_spreaders(scene, it) -> list:
         ob[tag] = it.uid
         ob[BODY] = b
         ob.hide_select = True
+        gear_looks.two_levels(ob, scene, m)
     return spreader_objects(scene, it)
 
 

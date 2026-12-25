@@ -41,7 +41,7 @@ import numpy as np
 from . import lifting_shapes as S
 from . import sling_standard as _SS
 
-SHAPES_VERSION = 5             # raise when a shape or the look changes: the cache's pictures are made again
+SHAPES_VERSION = 7             # raise when a shape or the look changes: the cache's pictures are made again
 NODE, STRIP = 128, 256         # px: a node's picture, the gear strip's picture
 SIZES = (NODE, STRIP)
 SAMPLES = 4                    # 4 x 4 samples a pixel (the study's)

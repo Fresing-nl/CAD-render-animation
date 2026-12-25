@@ -681,6 +681,7 @@ def _plain(name: str, m, M, mat, part, scene, ld, info: dict):
     ob[RG.TAG] = ld.name
     ob[SPREADER_KEY] = json.dumps(info)
     ob.hide_select = True
+    gear_looks.two_levels(ob, scene, m)
     r = ld.rig_objects.add()
     r.obj = ob
     return ob
@@ -699,7 +700,7 @@ def spreader_pieces(scene, ld, res) -> list:
     look = RG.lookup(scene)
     g = LS.flatten(_graph(ld))
     wll_t = float(plan.get("wll") or 0.0) / 1000.0 or 5.0
-    m = SH.spreader(plan["bottom"], wll_t, plan["top"])
+    m = SH.spreader(plan["bottom"], wll_t, plan["top"], rated=bool(plan.get("wll")))
     out = [("Spreader", m.moved(Ms @ _fit_height(m, plan, wll_t)), "spreader")]
     tops = [lg for lg in res.hang.legs if lg.name in sh.top_legs]
     nodes = list(plan.get("top_nodes") or [])
