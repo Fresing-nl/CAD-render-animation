@@ -46,7 +46,7 @@ import test_reach_rec as rec  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 REPO = os.environ.get("GITHUB_REPOSITORY") or "Fresing-nl/CAD-render-animation"
-VERSION = 2                                            # raise it when the recorder, the pieces or the keys change meaning
+VERSION = 3                                            # raise it when the recorder, the pieces or the keys change meaning
 RECORDS, PLAN, PART = "reach-records", "reach-plan", "reach-rec-"      # the artifacts' names
 WORKFLOW = "test-reach.yml"
 LOOK_AT = 16                                           # so many of the newest records are held against a run
@@ -395,12 +395,16 @@ class Records:
             raw, n = z.read("bits"), (len(meta["keys"]) + 7) // 8
         return cls(meta, {tuple(k): int.from_bytes(raw[i * n:(i + 1) * n], "little") for i, k in enumerate(meta.pop("order"))})
 
-    def changed(self, now: pick.State) -> int:
-        """The keys whose value is not what it was, as bits."""
+    def changed(self, now: pick.State, data=None) -> int:
+        """The keys whose value is not what it was, as bits. ``data``: what the app's modules hold once it is on (the load
+        check's): a table another file changed counts as changed for every test that reads it."""
+        had = self.meta.get("data") or {}
+        other = {k for k in had.keys() | data.keys() if had.get(k) != data.get(k)} if data is not None and had else set()
         same = {f for f, c in self.meta["files"].items() if now.files.get(f, "")[:12] == c}
         diff = bytearray((len(self.meta["keys"]) + 7) // 8)
         for i, (k, v) in enumerate(zip(self.meta["keys"], self.meta["vals"])):
-            if not (k[0] in "WPE" and k[1] in same) and now.value(tuple(k)) != v:
+            if not (k[0] in "WPE" and k[1] in same) and now.value(tuple(k)) != v or \
+                    other and k[0] == "P" and f"{k[1]}:{k[2].lstrip('=')}" in other:
                 diff[i >> 3] |= 1 << (i & 7)
         return int.from_bytes(diff, "little")
 
@@ -419,8 +423,8 @@ _JOB: tuple = ()
 
 def _keys_of(a):
     dep, real = a
-    g, start = _JOB
-    return [pick.keys(dep, g, lv, start, real) for lv in pick.LEVELS]
+    g, start, calls = _JOB
+    return [pick.keys(dep, g, lv, start, real, calls) for lv in pick.LEVELS]
 
 
 def make_records(units: dict, state: pick.State, meta: dict, start=None, n: int = 4, least: int = 600) -> Records:
@@ -449,7 +453,7 @@ def make_records(units: dict, state: pick.State, meta: dict, start=None, n: int 
     good = [u for u, d in units.items() if d["ok"] and u in deps and u not in blind]
     g = pick.Graph(state)
     g.names()
-    _JOB = (g, frozenset(start))
+    _JOB = (g, frozenset(start), pick.called(meta.get("handlers")))
     import multiprocessing
     if n > 1 and len(good) > 8:                       # forked: the graph is shared, not copied
         with multiprocessing.get_context("fork").Pool(n) as p:
@@ -467,6 +471,8 @@ def make_records(units: dict, state: pick.State, meta: dict, start=None, n: int 
                 b[i >> 3] |= 1 << (i & 7)
             bits[(u, lv)] = int.from_bytes(b, "little")
     used = {k[1] for k in table if k[0] in "WPE"}
+    names = {f"{k[1]}:{k[2].lstrip('=')}" for k in table if k[0] == "P"}
+    meta = {**meta, "data": {k: v for k, v in (meta.get("data") or {}).items() if k in names}}
     meta = {"v": VERSION, "py": sys.version.split()[0], **meta, "keys": table, "vals": [state.value(k) for k in table],
             "files": {f: c[:12] for f, c in state.files.items() if f in used}, "blind": blind,
             "start": sorted(start), "units": {u: {"cpu": units[u]["cpu"], "ids": units[u].get("ids", []),
@@ -486,7 +492,7 @@ def guards(state: pick.State, tests) -> set[str]:
     return {t for t, f in where.items() if f in state.files and pick.is_guard(state.read(f).decode("utf-8", "replace"))}
 
 
-def decide(state: pick.State, records: list, wanted: dict, handlers=None) -> dict:
+def decide(state: pick.State, records: list, wanted: dict, handlers=None, data=None) -> dict:
     """Which of the ``wanted`` tests {name: seconds, a guess} would keep their result.
 
     -> {test: {"cpu", "own": source or "", "careful": source or "", "why": …}}; ``source`` = the run whose green result
@@ -499,7 +505,7 @@ def decide(state: pick.State, records: list, wanted: dict, handlers=None) -> dic
                 if not d["own"] and d["n"] == 1 << 60:
                     d["why"] = "what Blender calls in the app differs"
             continue
-        ch = r.changed(state)
+        ch = r.changed(state, data)
         for u, m in r.meta["units"].items():
             here = {lv: r.bits[(u, lv)] & ch for lv in pick.LEVELS}
             n = here["own"].bit_count()
@@ -553,17 +559,23 @@ def hours(plan: dict, level: str = "") -> float:
 
 # ---------------------------------------------------------------------------------------------- the load check
 
-def start_check(root: str = ROOT) -> tuple[list[str], list[str]]:
+def start_check(root: str = ROOT) -> tuple[list[str], list[str], dict]:
     """Does the app still start? Always runs: every module loads, every name a function uses exists in its file, the
-    extension switches on and off. -> (what is wrong, the functions Blender calls, in its order)."""
+    extension switches on and off. -> (what is wrong, the functions Blender calls, in its order, what
+    the app's modules hold once it is on: {"file:NAME": hash})."""
     code = "import sys; sys.path[:0] = [sys.argv[1], sys.argv[2]]; import test_reach_start as s; s.main(sys.argv[2])"
-    p = subprocess.run([sys.executable, "-c", code, HERE, root], capture_output=True, text=True, errors="replace", cwd=root)
-    m = re.search(r"^START_CHECK (\{.*\})$", p.stdout, re.M)
-    if not m:
+
+    def once(seed):
+        p = subprocess.run([sys.executable, "-c", code, HERE, root], capture_output=True, text=True, errors="replace", cwd=root,
+                           env=dict(os.environ, PYTHONHASHSEED=seed))
+        m = re.search(r"^START_CHECK (\{.*\})$", p.stdout, re.M)
+        if m:
+            return json.loads(m[1])
         last = (p.stderr or p.stdout).strip().splitlines()[-1:] or ["nothing said"]
-        return [f"the load check stopped (exit code {p.returncode}): {last[0][:200]}"], []
-    d = json.loads(m[1])
-    return d["bad"], d["handlers"]
+        return {"bad": [f"the load check stopped (exit code {p.returncode}): {last[0][:200]}"], "handlers": [], "data": {}}
+    with ThreadPoolExecutor(2) as ex:                 # twice: what differs between two starts (a time, an id) says nothing
+        d, e = ex.map(once, ("0", "1"))
+    return d["bad"] or e["bad"], d["handlers"], {k: v for k, v in d["data"].items() if e["data"].get(k) == v}
 
 
 # ---------------------------------------------------------------------------------------------- GitHub
@@ -646,12 +658,12 @@ def cmd_plan(out: str, look_at: int = LOOK_AT) -> int:
     t0 = time.time()
     with ThreadPoolExecutor(2) as ex:
         a, b = ex.submit(start_check), ex.submit(lambda: _safely(newest_records, look_at) or [])
-        (bad, handlers), records = a.result(), b.result()
+        (bad, handlers, data), records = a.result(), b.result()
     now = state_of(ROOT)
-    plan = decide(now, records, wanted_now(), handlers)
+    plan = decide(now, records, wanted_now(), handlers, data)
     os.makedirs(out, exist_ok=True)
     with lzma.open(os.path.join(out, PLAN + ".json.xz"), "wt", encoding="utf-8") as fh:
-        json.dump({"v": VERSION, "plan": plan, "start_bad": bad, "handlers": handlers, "records": [
+        json.dump({"v": VERSION, "plan": plan, "start_bad": bad, "handlers": handlers, "data": data, "records": [
             {k: r.meta.get(k) for k in ("run", "branch", "sha", "at")} for r in records]}, fh)
     summary(plan_text(plan, records, bad, time.time() - t0))
     for x in bad[:20]:
@@ -759,7 +771,7 @@ def finish(run: dict, parts: list[dict], plan: dict | None, out: str, root: str 
     read_all(state)
     recs = make_records(units, state, {"run": run["id"], "attempt": run.get("run_attempt", 1), "sha": sha,
                                        "branch": run["head_branch"], "at": run["created_at"],
-                                       "handlers": (plan or {}).get("handlers") or []})
+                                       "handlers": (plan or {}).get("handlers") or [], "data": (plan or {}).get("data") or {}})
     os.makedirs(out, exist_ok=True)
     if (plan or {}).get("handlers") and not plan.get("start_bad"):
         recs.write(os.path.join(out, RECORDS + ".zip"))
@@ -939,7 +951,7 @@ def main(argv=None) -> int:
         return cmd_week(a.days)
     if a.do == "local":
         return cmd_local(a.store, a.files, a.ask, a.start, a.n)
-    bad, handlers = start_check()
+    bad, handlers, _data = start_check()
     print("\n".join(bad) if bad else f"the load check is green ({len(handlers)} functions Blender calls)")
     return 1 if bad else 0
 

@@ -10,6 +10,7 @@ All values the same as when it ran green = nothing it used differs = the same re
 - ``("A", path, "")``     whether something of that name is there (the test asked)
 - ``("L", folder, "")``   the names in a folder           ``("T", folder, "")``  everything under it
 - ``("H", "", "")``     the files that hide a module of Python or of the packages (tests/statistics.py)
+- ``("R", NAME, "")``   which files of blender/ have a line NAME = … (found by name: registry.declaring)
 - ``("N", name, "")``     every file (not Python) called that: used code names it, Blender may open it without Python
 
 Two **levels** are kept side by side:
@@ -37,8 +38,15 @@ BUILTINS = frozenset(dir(builtins))
 MARKS = ("fr_client_view", "fr_form")                  # what lock.py and form_window.py read from every operator class
 HIDES = frozenset(sys.stdlib_module_names) | {"numpy", "bpy", "bmesh", "mathutils", "gpu", "blf", "pytest", "_pytest", "pluggy", "xdist", "OCP",
                                               "manifold3d", "pypdfium2", "PIL", "markdown", "playwright", "requests", "addon_utils"}
+HIDES |= {"fresing_render", "app_template", "site", "installer"}
 HANDLER = re.compile(r"(^|\.)_?(on|before|after)_(?!load)\w+$")
 START = APP + "__init__.py"
+OWN = {(".", n) for n in ("fresing_render", "app_template", "site", "installer")}
+# a test that opens, saves, undoes, renders or plays: what Blender calls then counts, though nobody names it
+CALLS = {"load_": {"open_mainfile", "revert_mainfile"}, "save_": {"save_as_mainfile", "save_mainfile"},
+         "undo_": {"undo", "redo", "undo_history"}, "redo_": {"undo", "redo", "undo_history"}, "render_": {"render"},
+         "frame_change_": {"frame_set", "animation_play"}, "depsgraph_": {""}}                             # "" = always: every update
+PREFS = {"=PREFS", "=SCENE_PROPS", "=MAKER_PROPS", "=JOINT_PROPS", "=STEP_PROPS"}
 START_ENDS = re.compile(r"(^|\.)_?(un)?register(_\w+)?$|^_?(all_)?classes$|^gather$")
 FAMILY = re.compile(r"fresing_render/(core/functions/(?!__init__)|blender/(tour_sets|steps|lessons)/|pccheck/lines/)")
 LINES = APP + "pccheck/lines/"
@@ -110,8 +118,12 @@ class State:
                     return f"{x or '-'} {y}"
             return "-" if x is None else x if kind == "P" else "there"
         if kind == "H":
-            return h(*sorted(p for d in ("tests", "tools", ".") for n in self.dirs.get(d, ()) if n.partition(".")[0] in HIDES
-                             and (n.endswith(".py") or "." not in n) for p in [d + "/" + n]))
+            here = {d: {n.partition(".")[0] for n in self.dirs.get(d, ()) if n.endswith(".py") or "." not in n} for d in ("tests", "tools", ".")}
+            return h(*sorted(f"{d}/{n}" for d, x in here.items() for n in x
+                             if n in HIDES and (d, n) not in OWN or any(n in y for e, y in here.items() if e != d)))
+        if kind == "R":
+            return h(*sorted(p for p in self.files if p.startswith(APP + "blender/") and p.count("/") == 2 and p.endswith(".py")
+                             and "=" + f in self.of(p)[0]))
         if kind == "A":
             return "there" if f in self.files or f in self.dirs else "-"
         if kind == "L" and "*" in f:                  # only the names it looks for
@@ -344,7 +356,19 @@ def lists_read(mods):
     return lists
 
 
-def used(dep, g, start=frozenset(), register=False, more=frozenset()):
+def called(handlers):
+    """``handlers`` of the load check -> [(which list, file, function)]"""
+    out = []
+    for x in handlers or ():
+        k, _, f = x.partition(" ")
+        if f.startswith("fresing_render."):
+            m = re.match(r"(fresing_render(?:\.[a-z_0-9]+)+)\.(.+)\Z", f)
+            if m:
+                out.append((k, m[1].replace(".", "/") + ".py", m[2].partition(".<")[0]))
+    return tuple(out)
+
+
+def used(dep, g, start=frozenset(), register=False, more=frozenset(), calls=()):
     """-> (pieces the test's result can depend on, {(file, function) named but not run}, every word, the lists it reads). ``start``: the start
     code, which counts only where the test's own code leads to it. ``register``: the package's own register() counts too
     (else the load check answers for it)."""
@@ -359,6 +383,15 @@ def used(dep, g, start=frozenset(), register=False, more=frozenset()):
     consts, values = g.names()
     out, there, words, open_ = set(), set(), set(), set()
     todo = []
+    plain, prefs = {}, {}                             # {a start function's last name: …}, {a word in a file's PREFS: …}
+    for f, ran in mods.items():
+        for p in ran:
+            if (f, p) in start and not START_ENDS.search(p):
+                plain.setdefault(p.rpartition(".")[2], []).append((f, p))
+        if f.startswith(APP + "blender/"):
+            for p in PREFS & set(g.s.of(f)[0]):
+                for w in g.s.of(f)[2][p][3]:
+                    prefs.setdefault(w, []).append((f, p))
     mine = set()                                      # files with a function of the test's own, beyond the app's start
     near = set(mods)                                  # the files whose names may be meant by a bare word
     for f, ran in mods.items():
@@ -378,6 +411,11 @@ def used(dep, g, start=frozenset(), register=False, more=frozenset()):
                 todo.append((f, p))
             elif p == "*" and (f in mine or not start or f.startswith(APP + "core/")) and (listed(f) or not FAMILY.match(f)):
                 todo.append((f, p))
+    calls_of: dict = {}
+    for k, f, p in calls:
+        for w in next((x for a, x in CALLS.items() if k.startswith(a)), ()):
+            calls_of.setdefault(w, []).append((f, p))
+    todo += [t for t in calls_of.get("", ()) if t[0] in mods and t[1] in mods[t[0]]]
     while todo:
         f, p = todo.pop()
         if (f, p) in out:
@@ -406,12 +444,17 @@ def used(dep, g, start=frozenset(), register=False, more=frozenset()):
         for w in op - open_:
             todo += [t for t in consts.get(w, ()) if t[0] in near]
         open_ |= op
+        if not ours:                                  # a start function the test names itself (its module came out of a fixture)
+            todo += [t for w in ws - words for t in plain.get(w, ())]
+        for w in ws - words:
+            out.update(t for t in prefs.get(w, ()))   # a setting it reads by name: its default
+            todo += [t for t in calls_of.get(w, ()) if t[0] in mods and t[1] in mods[t[0]]]
         for w in ws - words:
             todo += [t for t in values.get(w, ()) if t[0] in near or w in MARKS and t[0] in mods]
         words |= ws
     tours = READERS[TOUR][0]
     if (TOUR, "find") in out and tours not in lists:
-        return used(dep, g, start, register, frozenset({tours}))
+        return used(dep, g, start, register, frozenset({tours}), calls)
     return out, there, words, lists
 
 
@@ -419,13 +462,15 @@ def _bare_class(f, p, g):
     return is_fn(p) and p in g.classes(f)
 
 
-def keys(dep, g, level, start, real=False):
+def keys(dep, g, level, start, real=False, calls=()):
     """Everything the test's result can depend on, as keys (see the top), worked out on the state it ran on."""
-    got, there, words, lists = used(dep, g, start if level == "own" else frozenset(), register=level == "careful")
+    got, there, words, lists = used(dep, g, start if level == "own" else frozenset(), register=level == "careful", calls=calls)
     out = {("H", "", "")} | {("W", f, "") for f in ALWAYS + (ALWAYS_REAL if real else ())}
     out |= {("W", f, "") for f in dep["whole"]}
     out |= {("W", f, "") for f in dep["mods"] if not f.startswith(APP)}      # the test's own files and helpers: whole
     out |= {("N", w, "") for w in words if "." in w and not w.endswith(".py")}
+    if (APP + "blender/registry.py", "declaring") in got:
+        out |= {("R", w, "") for w in words if w.isupper() and len(w) > 4}
     out |= {("A", f, "") for f in dep["asked"]}
     out |= {("L", d, "") for d in dep["dirs"] | {x.rstrip("/") for x in lists}}     # a new file there too
     out |= {("T", d, "") for d in dep["trees"]}
