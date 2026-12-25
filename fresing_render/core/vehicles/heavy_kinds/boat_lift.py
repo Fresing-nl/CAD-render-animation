@@ -27,6 +27,7 @@ class Layout(Straddle):
         W, H, B, own = between(S, ROWS)
         step = lambda x, s: round(round(x / s) * s, 3)           # noqa: E731
         W, H, B = self.auto("width", step(W, .1)), self.auto("height", step(H, .1)), self.auto("wheelbase", step(B, .1))
+        self.many = S > 420
         self.tonnes, self.own = S, round(own, 1)
         got["tonnes"] = S
         _m, sets, n, r, tw = next(q for q in WHEELS if S <= q[0])
@@ -41,8 +42,8 @@ class Layout(Straddle):
         zl = ring + low / 2 + (.30 * k if sets > 1 else 0)         # its middle
         top = (.44 * k ** .9, .74 * k ** .9)                      # the top beam: across, high
         zt = H + top[1] / 2
-        self.x0, self.x1 = -B - (sets - 1) * pitch / 2 - r - .55, (sets - 1) * pitch / 2 + r + .55
-        self.wide, self.high = round(2 * yT + over + .5, 3), round(zt + top[1] / 2 + 1.35, 3)
+        self.x0, self.x1 = -B - (sets - 1) * pitch / 2 - r - .30, (sets - 1) * pitch / 2 + r + .30
+        self.wide, self.high = round(2 * yT + over + 1.4 + .55 * k, 3), round(zt + top[1] / 2 + (.25 if S < 60 else 1.20) + (.92 * k if S >= 200 else 0), 3)
         if B < (sets * pitch if sets > 1 else 2 * r) + 1.5:
             self.clash(f"The wheels of front and rear touch: from {math.ceil(((sets * pitch if sets > 1 else 2 * r) + 1.5) * 2) / 2:g} m from front to rear it works", "wheelbase")
         for e, x in (("f", 0.0), ("r", -B)):
@@ -129,7 +130,7 @@ class Layout(Straddle):
             self.lines = [dict(x=round(c + m - 2 * m * i / (n - 1), 3) if n > 1 else c, line=line) for i in range(n)]
         long = zu - self.hang - 1.40 * r_
         z0 = min(p[1] for q in self.lines for p in q["line"])
-        self.moves("hoist", (0, 0, self.hang), "z", -max(0.0, z0 + .5 + 2.0 * k), max(0.0, long - 1.5 * r_))
+        self.moves("hoist", (0, 0, self.hang), "z", -max(0.0, z0 + .5 + 2.0 * k), max(0.0, long - 2.4 * r_))
         self.moves("rope", (0, 0, zu), "z", 0, 0)
         zlow = self.hang + 1.40 * r_                              # the lower blocks' pin
         falls = 2 if k < .85 else 3

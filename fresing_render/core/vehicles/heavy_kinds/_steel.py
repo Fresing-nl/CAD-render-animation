@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from ..heavy_parts._kit import Bench, bolts, figure, ring, slab                                                          # noqa: F401
+from ..heavy_parts._kit import Bench, bolts, figure, ring, slab                                                          # noqa: F401 – the machines take these from here
 from ..heavy_parts.pairs import wheel
 from ..kit import FRONT, SIDE, TOP, bar, circle, join, part, plate, rbox, rect, revolve, rounded, tube                    # noqa: F401
 from ..parts import fr_badge, seat
@@ -174,8 +174,10 @@ def ladder(b, foot, top_z, look, wide=.44, cage=True, off=.18, mat="yellow_hose"
             b.add(tube("LADDER CAGE", mat, [foot + c + up * hoops[0], foot + c + up * hoops[-1]], .010, 4))
 
 
-def sheave(r, w, n, mat="castiron"):
-    """A rope sheave, its axis along y."""
+def sheave(r, w, n, mat="castiron", near=True):
+    """A rope sheave, its axis along y; not ``near``: a disc with its groove."""
+    if not near:
+        return revolve("SHEAVE", mat, [(0, w * .4), (r, w / 2), (r * .86, 0), (r, -w / 2), (0, -w * .4)], n, angle=35)
     return revolve("SHEAVE", mat, [(r * .22, w / 2), (r * .30, w / 2), (r * .34, w * .22), (r * .80, w * .22), (r, w / 2), (r * 1.0, w * .36), (r * .88, 0), (r * 1.0, -w * .36), (r, -w / 2), (r * .80, -w * .22), (r * .34, -w * .22), (r * .30, -w / 2), (r * .22, -w / 2)], n, angle=35)
 
 
@@ -183,6 +185,9 @@ def block_of_sheaves(b, at, r, n, wide, node="body", down=False, axis="y", mat=G
     """Two cheeks with ``n`` sheaves between them on one pin; ``down``: its lugs point down (the lower block), else up. ``axis`` = the pin's direction."""
     v = b.v
     R = np.eye(3) if axis == "y" else np.array([[0., -1, 0], [1, 0, 0], [0, 0, 1]])
+    if not v.near:
+        b.add(rbox(name, mat, (r * 2.0, wide, r * 2.4), (0, 0, 0), 0, 0).moved(R, at, node=node))
+        return
     s = -1 if down else 1
     got = []
     o = [(-r * 1.12, -s * r * .55), (-r * .62, -s * r * 1.10), (r * .62, -s * r * 1.10), (r * 1.12, -s * r * .55), (r * 1.12, s * r * .30), (r * .45, s * r * 1.75), (-r * .45, s * r * 1.75), (-r * 1.12, s * r * .30)]
@@ -192,13 +197,10 @@ def block_of_sheaves(b, at, r, n, wide, node="body", down=False, axis="y", mat=G
         if v.close:
             got.append(bolts(name + " PIN", [(0, y * wide / 2, 0)], "y" if y > 0 else "-y", r * .20, .03))
             got.append(bolts(name + " BOLTS", [(x * r * .85, y * wide / 2, -s * r * .55) for x in (1, -1)], "y" if y > 0 else "-y", .014, .012))
-    if v.near:
-        w = (wide - 2 * t - .01) / n
-        for k in range(n):
-            got.append(sheave(r * .92, w * .86, v.pick(24, 10, 6)).moved(t=(0, (k - (n - 1) / 2) * w, 0)))
-        got.append(tube(name + " PIN", "steel", [(0, -wide / 2 + .002, s * r * 1.40), (0, wide / 2 - .002, s * r * 1.40)], r * .16, v.pick(14, 6, 4)))
-    else:
-        got.append(rbox(name, mat, (r * 1.6, wide * .8, r * 1.6), (0, 0, 0), 0, 0))
+    w = (wide - 2 * t - .01) / n
+    for k in range(n):
+        got.append(sheave(r * .92, w * .86, v.pick(24, 9, 6), near=v.close).moved(t=(0, (k - (n - 1) / 2) * w, 0)))
+    got.append(tube(name + " PIN", "steel", [(0, -wide / 2 + .002, s * r * 1.40), (0, wide / 2 - .002, s * r * 1.40)], r * .16, v.pick(14, 6, 4)))
     b.add(*(q.moved(R, at, node=node) for q in got))
 
 
@@ -327,20 +329,20 @@ def cab(b, at, size, look, node="body", side=1, floor=True, roof=BED, frame=BED)
         q.append(part_)
 
     def pane(o, fr, w):
-        add(slab("CAB PANE", "glass", o, fr, w - .003, w + .003))
+        add(slab("CAB PANE", "clear", o, fr, w - .003, w + .003))
     lo, hi = .10, H - .12
     xf = lambda z: L / 2 + lean * (.35 + .65 * (z / H) - .5) - .02          # noqa: E731
     add(rbox("CAB ROOF", roof, (L + .14, W + .06, .13), (.03, 0, H - .055), .045 if v.close else .02, v.pick(2, 1, 0)))
     add(rbox("CAB FLOOR", frame, (L * (.46 if floor and v.near else 1), W, .11), (-L / 2 + L * (.23 if floor and v.near else .5), 0, .055), .012, 1))
     if not v.near:
-        add(rbox("CAB PANE", "glass", (L - .02, W - .02, H - .2), (0, 0, H / 2), 0, 0))
+        add(rbox("CAB PANE", "clear", (L - .02, W - .02, H - .2), (0, 0, H / 2), 0, 0))
         b.boxes.append((tuple(np.abs(R @ np.array([L, W, H])).tolist()), tuple((np.asarray(at) + [0, 0, H / 2]).tolist())))
         b.add(*(x.moved(R, at, node=node) for x in q))
         return
     b.boxes.append((tuple(np.abs(R @ np.array([L, W, H])).tolist()), tuple((np.asarray(at) + [0, 0, H / 2]).tolist())))
     if floor:                                                       # the glass floor in its frame
         add(slab("CAB FLOOR FRAME", frame, rect(-L * .04, -W / 2, xf(.05), W / 2, .01, 1), TOP, .0, .07, .004 if v.close else 0, holes=(rect(.0, -W / 2 + .07, xf(.05) - .07, W / 2 - .07, .03, 3),)))
-        add(slab("CAB PANE", "glass", rect(-.005, -W / 2 + .065, xf(.05) - .065, W / 2 - .065, .03, 3), TOP, .028, .042))
+        add(slab("CAB PANE", "clear", rect(-.005, -W / 2 + .065, xf(.05) - .065, W / 2 - .065, .03, 3), TOP, .028, .042))
         if v.close:
             add(join([rbox("CAB FLOOR BAR", GREY, (xf(.05) - .10, .014, .02), (xf(.05) / 2 - .03, y, .058), 0, 0) for y in np.linspace(-W / 2 + .2, W / 2 - .2, 4)], "CAB FLOOR BAR"))
     for s in (1, -1):
@@ -365,10 +367,12 @@ def cab(b, at, size, look, node="body", side=1, floor=True, roof=BED, frame=BED)
     front = np.array([n0 + [0, w, 0], n0 - [0, w, 0], n1 - [0, w, 0], n1 + [0, w, 0]])
     nn = np.cross(front[1] - front[0], front[3] - front[0])
     nn /= np.linalg.norm(nn)
-    add(part("CAB PANE", "glass", np.concatenate([front + nn * .003, front - nn * .003]), np.array([(0, 1, 2), (0, 2, 3), (4, 6, 5), (4, 7, 6), (0, 4, 1), (1, 4, 5), (1, 5, 2), (2, 5, 6), (2, 6, 3), (3, 6, 7), (3, 7, 0), (0, 7, 4)]), 20))
+    if nn[0] < 0:
+        front, nn = front[[1, 0, 3, 2]], -nn
+    add(part("CAB PANE", "clear", np.concatenate([front + nn * .003, front - nn * .003]), np.array([(0, 1, 2), (0, 2, 3), (4, 6, 5), (4, 7, 6), (0, 4, 1), (1, 4, 5), (1, 5, 2), (2, 5, 6), (2, 6, 3), (3, 6, 7), (3, 7, 0), (0, 7, 4)]), 20))
     add(rbox("CAB SILL", frame, (.07, W - .02, .10), (xf(.06) - .02, 0, .06), .015, 1))
     add(slab("CAB BACK", frame, rect(-W / 2 + .04, lo - .02, W / 2 - .04, hi + .02, .01, 1), FRONT, -L / 2 + .004, -L / 2 + .03, 0, holes=(rect(-W / 2 + .16, lo + .85, W / 2 - .16, hi - .10, .05, 3),)))
-    add(slab("CAB PANE", "glass", rect(-W / 2 + .16, lo + .85, W / 2 - .16, hi - .10, .05, 3), FRONT, -L / 2 + .012, -L / 2 + .020))
+    add(slab("CAB PANE", "clear", rect(-W / 2 + .16, lo + .85, W / 2 - .16, hi - .10, .05, 3), FRONT, -L / 2 + .012, -L / 2 + .020))
     # inside
     k = min(1.0, H / 2.0)
     q += [s.moved(np.eye(3) * k, (-.22, 0, .11)) for s in seat(near=v.close)]

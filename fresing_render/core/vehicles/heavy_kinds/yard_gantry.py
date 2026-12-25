@@ -35,7 +35,7 @@ class Layout(Straddle):
         y = self.y = span / 2
         self.x0, self.x1 = -BASE - PITCH / 2 - 1.75, PITCH / 2 + 1.75
         zg = self.zg = round(H + 2.35 + .80, 3)                  # the girders' middle
-        self.wide, self.high = round(span + 2.4, 3), round(zg + .80 + 3.0, 3)
+        self.wide, self.high = round(span + 3.5, 3), round(zg + .80 + 3.0, 3)
         for e, xc in (("f", 0.0), ("r", -BASE)):
             for i in (0, 1):
                 for s in (1, -1):
@@ -54,10 +54,7 @@ class Layout(Straddle):
         zt = zg + .80 + .12
         self.moves("trolley", (mid, ty, zt), "y", ends[0] - ty, ends[1] - ty)
         self.put("gantry_trolley", "trolley", (mid, ty, zt), node="trolley", hook=hook, S=S)
-        if not hook:
-            self.put("gantry_cab", "cab", (mid - 2.35, ty - 1.95, zg - .80 - 2.55), node="trolley")
-        else:
-            self.put("gantry_cab", "cab", (mid - 2.35, ty - 1.95, zg - .80 - 2.55), node="trolley")
+        self.put("gantry_cab", "cab", (mid - 2.35, ty - 1.95, zg - .80 - 2.55), node="trolley")
         zu = zt + .20
         load, tall, legs = got["load"], 0.0, 0.0
         if not hook:
@@ -149,7 +146,7 @@ def frame(v, d):
     for i, (p, q) in enumerate(zip(levels, levels[1:])):
         f = (p - zs - .4) / max(zg - zs, 1)
         x = -BASE + .25 + (xg[1] + BASE - .25) * min(1, f) - .75 - (.0 if i % 2 else .62)
-        ladder(b, (x, -(y + .02), p + .02), q, (1, 0, 0) if False else (0, 1, 0), off=.10)
+        ladder(b, (x, -(y + .02), p + .02), q, (0, 1, 0), off=.10)
         if i < len(levels) - 2:
             walkway(b, x - .5, x + 1.3, -y - .85, -y + .35, q)
             if v.near:
@@ -177,7 +174,7 @@ def frame(v, d):
             k += 1
         for x, a in zip(xg, (1, -1)):
             for q in (.28, .72):
-                b.lamp("FLOOD LAMP", f"work_{k}", "work", (.30, .36, .14), (x + a * .15, s * y * q, zg - hg / 2 - .09), (0, -.1 * s, -1) if False else (.05, -.1 * s, -.99), .02, "white_lamp")
+                b.lamp("FLOOD LAMP", f"work_{k}", "work", (.30, .36, .14), (x + a * .15, s * y * q, zg - hg / 2 - .09), (.05, -.1 * s, -.99), .02, "white_lamp")
                 k += 1
     return b.done()
 

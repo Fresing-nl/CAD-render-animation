@@ -25,15 +25,15 @@ class Layout(Straddle):
         lifts, high, self.own = OVER[got["over"]]
         self.lifts = lifts
         y = self.y = CLEAR / 2 + SIDE_WIDE / 2
-        self.zt = zt = lifts + 1.62                              # the middle of the top girders
-        self.x0, self.x1, self.wide, self.high = -9.0, 1.3, 2 * y + SIDE_WIDE + .16, high
+        self.zt = zt = lifts + 1.70                              # the middle of the top girders
+        self.x0, self.x1, self.wide, self.high = -9.0, 1.3, 2 * y + SIDE_WIDE + .60, high
         for i, x in enumerate(XS):
             for s in (1, -1):
                 self.corners.append(Corner(f"corner_{i + 1}{'l' if s > 0 else 'r'}", x, s * y, s))
         self.stand(got, dict(r=R, w=TW, n=1, gap=0.0, ring=2 * R + .36, rr=.30, solid=0, guard=0), driven=lambda c: c.x in XS[1:3])
         self.put("straddle_frame", "frame", (0, 0, 0), y=y, zt=zt, lifts=lifts, over={"one": 1, "two": 2, "three": 3}[got["over"]])
         self.put("straddle_cab", "cab", (.52, -(y + .02), zt - 2.75))
-        box, high_ = got["load"], BOX[got["box_high"]]
+        box, high_ = got["load"], BOX[got.get("box_high", "normal")]
         ft = {"box20": 20, "box40": 40}.get(box, round(got.get("spreader") or 40) if got.get("spreader") in (20, 30, 40) else 40)
         got["spreader"] = ft
         tall = high_ if box != "none" else 0.0
@@ -45,7 +45,7 @@ class Layout(Straddle):
         got["lift"] = round(lift, 3)
         z, mid = lift + tall, (XS[0] + XS[-1]) / 2
         self.middle_x = mid
-        zu = zt - .52
+        zu = zt - .13                                             # the upper sheaves hang between the top girders: room for the lower ones at the top
         self.moves("hoist", (mid, 0, z), "z", -(z - (tall if box != "none" else .30)), lifts - z)
         self.moves("rope", (mid, 0, zu), "z", 0, 0)
         self.put("spreader", "hoist", (mid, 0, z), node="hoist", ft=ft, reeve=REEVE)
@@ -54,7 +54,7 @@ class Layout(Straddle):
         P = [(a, b_, c, y0 + np.sign(b_ - y0) * .19) for (a, b_, c, _d), y0 in zip(P, [q for x in (1, 1) for q in (REEVE[1],) * 4 + (-REEVE[1],) * 4])]
         self.put("ropes", "rope", (mid, 0, zu), node="rope", p=tuple(tuple(map(float, q)) for q in P), long=round(zu - zs, 4), r=.012)
         if box != "none":
-            self.put("box", "load", (mid, 0, lift), node="hoist", ft=ft, high=high_, mat={"red": "red_hose", "green": "mark_green", "grey": "panel_grey"}[got["box_look"]])
+            self.put("box", "load", (mid, 0, lift), node="hoist", ft=ft, high=high_, mat={"red": "red_hose", "green": "mark_green", "grey": "panel_grey"}[got.get("box_look", "red")])
             self.size_box = FT[ft], high_
 
 
@@ -103,12 +103,12 @@ def frame(v, d):
         for q in (REEVE[1], -REEVE[1]):                         # the upper sheaves
             for e in (-.19, .19):
                 if v.near:
-                    block_of_sheaves(b, (xm + x, q + e, zt - .52 + .10), .17, 1, .10, axis="x")
-            b.block("SHEAVE BEAM", GREY, (.22, .70, .16), (xm + x, q, zt - .22), 0, 0)
+                    block_of_sheaves(b, (xm + x, q + e, zt - .03), .17, 1, .10, axis="x")
+            b.block("SHEAVE BEAM", GREY, (.22, .70, .16), (xm + x, q, zt + .24), 0, 0)
     b.block("WINCH BED", GREY, (3.6, 1.5, .10), (xm + .2, 0, z + .05), 0, 0)
     winch(b, (xm + .55, .38, z + .52), .30, 1.35, "x")
     winch(b, (xm - .55, -.38, z + .52), .30, 1.35, "x")
-    engine_house(b, -8.35, -5.65, -1.15, 1.15, z + .02, z + 1.50, doors=4)
+    engine_house(b, -8.35, -5.65, -1.15, 1.15, z + .02, z + 1.40, doors=4)
     b.block("CABINET", "panel_grey", (.95, 1.9, 1.15), (-.35, .12, z + .60), .02 if v.close else 0, 1)
     if v.near:
         for k in (-1, 0, 1):
@@ -128,12 +128,9 @@ def frame(v, d):
         b.add(tube("STEP", "yellow_hose", [(legs[1] - .92, -y - .33, zb), (legs[1] - .92, -y - .33, .55), (legs[1] - .52, -y - .33, .55), (legs[1] - .52, -y - .33, zb)], .02, 7))
         for q in (.55, .85, 1.15, 1.45, 1.75):
             b.block("STEP", "yellow_hose", (.40, .06, .03), (legs[1] - .72, -y - .33, q), 0, 0)
-    zc = zt - 2.75
-    walkway(b, -.10 - .45, -.10 - .28 + .02, -y - .5, -y + .1, zc + .05) if False else None
     for x in (.02, 1.02):                                        # the arms the cab hangs on
         b.block("CAB ARM", BED, (.12, .16, .62), (x, -y, zt - .55), .01 if v.close else 0, 1)
     # words, lamps, stripes
-    n = {1: "1", 2: "2", 3: "3"}[d.over]
     for s in (1, -1):
         badge(b, (-3.85, s * (y + w / 2 + .012), zt), (0, s, 0), .42)
         for x in legs:
@@ -145,7 +142,6 @@ def frame(v, d):
         b.lamp("DRIVING LAMP", f"dipped_{'l' if s > 0 else 'r'}", "work", (.08, .22, .14), (.72, s * y, zb + .12), (1, 0, -.15), .02, "white_lamp")
         b.lamp("TAIL LAMP", f"tail_{'l' if s > 0 else 'r'}", "tail", (.04, .20, .10), (-8.36, s * y, zb + .14), (-1, 0, 0), .01, "lens_red")
         b.lamp("BEACON", f"beacon_{'l' if s > 0 else 'r'}", "beacon", (.13, .13, .17), (.92 if s > 0 else -8.5, s * y, z + 1.22), (1, 0, 0), .05, "lens_amber")
-    del n, zc
     return b.done()
 
 

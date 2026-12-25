@@ -15,13 +15,13 @@ import numpy as np
 
 from .. import kit
 from ..modular import Clash, Frame, Module, Shelf, Turned, first, joined, plain_number, strange, values
-from ..spec import Design, Field, Kind, Number, Option, Size, draw, pick
+from ..spec import Design, Field, Kind, Number, Option, Size, pick
 from ..spmt import SAID, folded
 
 # triangles: close, near, light
-BUDGET = {"frame": (170000, 26000, 2600), "corner": (22000, 3600, 260), "trolley": (60000, 9000, 700), "hoist": (60000, 9000, 700), "block": (6000, 900, 90),
-          "sling": (3000, 900, 120), "rope": (4000, 900, 150), "cab": (40000, 7000, 500), "load": (60000, 14000, 1500)}
-FAR = {"frame": 168, "corner": 12, "trolley": 24, "hoist": 24, "block": 0, "sling": 12, "rope": 0, "cab": 12, "load": 36, "most": 300}
+BUDGET = {"frame": (170000, 26000, 2600), "corner": (22000, 3600, 260), "trolley": (60000, 9000, 700), "hoist": (60000, 9000, 700), "block": (6000, 900, 90), "sling": (3000, 900, 120),
+          "corner_many": (12500, 1100, 200), "block_many": (1150, 230, 12), "sling_many": (1500, 250, 60), "rope": (4000, 900, 150), "cab": (40000, 7000, 500), "load": (60000, 14000, 1500)}
+FAR = {"frame": 168, "corner": 12, "trolley": 24, "hoist": 24, "block": 0, "corner_many": 12, "block_many": 0, "sling_many": 0, "sling": 12, "rope": 0, "cab": 12, "load": 36, "most": 300}
 SHELF = Shelf((), {"d": "every number this shape is drawn from"})
 
 
@@ -70,6 +70,8 @@ def wheels_field(*ids) -> Field:
 
 class Straddle:
     """One machine worked out. ``kind`` below stands for the class each file makes of it."""
+    many = False                        # it has so many wheels, blocks and slings that each gets fewer triangles
+    rope_long = 0.0
     limit = 135.0                       # degrees a wheel set turns to either side
     axle = "every"                      # or "rows": the wheels of one side stand in a row and steer together
 
@@ -101,6 +103,9 @@ class Straddle:
     def put(self, i, kind, at, /, turn=(1, 1), node="body", spin=0.0, **d):
         """A shape at a place. ``d`` = its numbers."""
         m = SHELF.get("shape", i)
+        kind += "_many" if self.many and f"{kind}_many" in BUDGET else ""
+        if i == "ropes":
+            self.rope_long = float(d["long"])                      # as drawn: a hoist's movement shortens it
         d = tuple(sorted((k, plain_number(v)) for k, v in d.items()))
         self.pieces_.append(Turned(m, values(m, {}, {"d": d}), tuple(round(float(c), 4) for c in at), turn, node, kind, spin=math.radians(spin)))
 
@@ -230,4 +235,4 @@ def machine(i: str, title: str, about: str, layout, fields, name, colour: str, o
             Design(i, title, i, lambda sp: frame.layout(sp).size(), make, weight=0.0, offered=False, colour=colour, about=about, zones=lambda sp: False, fields=(), frame=frame), frame)
 
 
-__all__ = ["BUDGET", "CRAB", "Corner", "FAR", "Number", "RADIUS", "SAID", "SHELF", "Size", "Straddle", "between", "draw", "machine", "one", "shape", "wheels_field"]
+__all__ = ["BUDGET", "CRAB", "Corner", "FAR", "Number", "RADIUS", "SAID", "SHELF", "Size", "Straddle", "between", "machine", "one", "shape", "wheels_field"]

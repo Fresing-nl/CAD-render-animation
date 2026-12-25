@@ -114,7 +114,7 @@ def _spreader(v, d):
                 b.add(tube("FLIPPER SHAFT", STEEL, [(s * half - .10, y + f * .155, .20), (s * half + .10, y + f * .155, .20)], .035, v.pick(12, 6, 4)))
         for p in b.out[n:]:
             p.node = node
-        b.doors[node] = Door((s * half, 0, z), "slide", (s * (CARRY[40] / 2 - half) if d.ft < 40 else s * (CARRY[20] / 2 - half), 0.0, 0.0), "body")
+        b.doors[node] = Door((s * half, 0, z), "slide", (s * (CARRY[40] / 2 - half) if d.ft < 40 else s * (CARRY[20] / 2 - half), 0.0, 0.0))
     return b.done()
 
 

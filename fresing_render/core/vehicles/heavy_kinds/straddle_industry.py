@@ -10,7 +10,7 @@ import numpy as np
 from . import _wheels                                                                         # noqa: F401 – brings the wheel set
 from ..kit import tube as tube_
 from ._loads import FT
-from ._steel import BED, GREY, SIDE, STEEL, Bench, badge, bolts, cab, engine_house, girder, gusset, joint, lettering, louvres, rbox, revolve, slab, tube
+from ._steel import BED, GREY, STEEL, Bench, badge, bolts, cab, engine_house, girder, gusset, joint, lettering, rbox, revolve, tube
 from ._straddle import CRAB, RADIUS, Corner, Number, Straddle, between, machine, one, shape, wheels_field
 
 ROWS = ((20, 14.0, .50, .40), (35, 17.0, .55, .46), (50, 19.0, .60, .52), (100, 31.0, .76, .66))       # tonnes: own weight, a wheel's radius and width
@@ -33,13 +33,13 @@ class Layout(Straddle):
         y = self.y = round(W / 2 + max((gap + tw_ + .14 if n == 2 else tw_ + .32) / 2, leg[1] / 2 + .02), 3)
         ring = round(2 * r + .34, 3)
         self.x0, self.x1 = round(-B - r - .85, 3), round(r + .85, 3)
-        self.wide = round(2 * (y + leg[1] / 2) + 1.10, 3)
+        self.wide = round(2 * (y + leg[1] / 2) + 1.95, 3)
         for e, x in (("f", 0.0), ("r", -B)):
             for s in (1, -1):
                 self.corners.append(Corner(f"corner_{e}{'l' if s > 0 else 'r'}", x, s * y, s))
         self.stand(got, dict(r=r, w=tw_, n=n, gap=gap, ring=ring, rr=round(min(.40, r * .55), 3), solid=1, guard=0))
         # --- the load and how high it hangs
-        load, tall, low = got["load"], 0.0, .12
+        load, tall = got["load"], 0.0
         self.long = {"box20": FT[20], "box40": FT[40]}.get(load, got.get("load_long") or 14.0)
         if load in ("box20", "box40"):
             tall = 2.591
@@ -77,7 +77,6 @@ class Layout(Straddle):
                 self.put("girder", "load", (-B / 2, 0, lift), node="hoist", long=self.long, high=tall)
             else:
                 self.put("box", "load", (-B / 2, 0, lift), node="hoist", ft=20 if load == "box20" else 40, high=2.591, mat="mark_green")
-        del low
 
 
 def frame(v, d):
@@ -111,7 +110,6 @@ def frame(v, d):
             if v.near:
                 for i in range(4):
                     b.block("CORNER STRIPE", "yellow_hose" if i % 2 else "black", (.012, lc * 1.15 / 4, hb - .06), (x + a * .004, s * y - lc * .575 + lc * 1.15 / 4 * (i + .5), zb), 0, 0)
-                b.add(slab("BUMPER", "black", [(-.10, -.16), (.10, -.16), (.10, .10), (-.10, .10)], SIDE, -lc * .5, lc * .5, .02 if v.close else 0).moved(t=(x + a * .08, s * y, zb - hb / 2 - .10)))
             b.lamp("WORK LAMP", f"work_{'f' if a > 0 else 'r'}{'l' if s > 0 else 'r'}", "work", (.08, .20, .14), ((d.xs[0] if a > 0 else d.xs[1]) + a * (la / 2 + .06), s * (y + .0), H - .42), (.8 * a, 0, -.6), .02, "white_lamp")
         b.lamp("BEACON", f"beacon_{'l' if s > 0 else 'r'}", "beacon", (.12, .12, .16), (d.xs[0] - .9 if s > 0 else d.xs[1] + .9, s * y, zt + .18 * k + .10), (1, 0, 0), .05, "lens_amber")
         badge(b, (-B / 2 - (.0 if s < 0 else 1.55), s * (y + lc * .4 + .015), zt), (0, s, 0), .26 * k)
@@ -142,7 +140,7 @@ def top(v, d):
         girder(b, "CROSS BEAM", (x, y + lc * .42, h / 2), (x, -y - lc * .42, h / 2), (la * 1.02, h), ribs=5)
         for s in (1, -1):
             if v.near:
-                b.block("MAST", "steel" if False else GREY, (la - .10, lc - .09, d.long), (x, s * y, -d.long / 2 + .01), .01 if v.close else 0, 1)
+                b.block("MAST", GREY, (la - .10, lc - .09, d.long), (x, s * y, -d.long / 2 + .01), .01 if v.close else 0, 1)
                 inn = -1 if x == d.xs[0] else 1
                 xc = x - inn * (la / 2 + .11)
                 b.add(tube("LIFT ROD", "chrome", [(xc, s * y, -d.long), (xc, s * y, .05)], .050, v.pick(16, 8, 5)))
@@ -151,11 +149,9 @@ def top(v, d):
                 b.block("MAST", GREY, (la - .10, lc - .09, d.long), (x, s * y, -d.long / 2), 0, 0)
         if v.near:                                               # the shoes the chains hang from slide along the beam
             for s in (1, -1):
-                b.block("CHAIN SHOE", "yellow_hose", (la + .10, .22, h + .12), (x, s * min(d.W / 2 - .15, 1.40) if False else s * .95, h / 2), .012 if v.close else 0, 1)
+                b.block("CHAIN SHOE", "yellow_hose", (la + .10, .22, h + .12), (x, s * .95, h / 2), .012 if v.close else 0, 1)
     for s in (1, -1):
         girder(b, "TOP TIE", (d.xs[0], s * (y - .10), h + .06), (d.xs[1], s * (y - .10), h + .06), (.20 * k, .20 * k), ribs=0, far=False)
-    if v.close:
-        louvres(b, (0, 0, 0), .01, .01, (1, 0, 0)) if False else None
     return b.done()
 
 
@@ -198,7 +194,7 @@ def chains(v, d):
 
 def the_cab(v, d):
     b = Bench(v)
-    cab(b, (0, 0, 0), (1.45, 1.02, 1.88), (1, 0, 0), side=1, floor=False, roof="frame_grey", frame="frame_grey")
+    cab(b, (0, 0, 0), (1.45, 1.02, 1.88), (1, 0, 0), side=1, floor=False, roof=GREY)
     return b.done()
 
 
