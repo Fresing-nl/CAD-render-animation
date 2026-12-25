@@ -19,5 +19,8 @@ KEYS = (*SPECIAL, *PLAIN)
 # added at the end (0836d1): a kept shape names its materials by their number in KEYS
 LATER = {"galv": ((.46, .47, .48), .48, .75, 0, 1.0), "stainless": ((.60, .60, .60), .26, 1, 0, .8), "plywood": ((.085, .050, .030), .55, 0, .1, .8),
          "orange_plate": ((.78, .20, .012), .4, 0, .2, .4)}
+VANS = {"van_trim": ((.17, .17, .175), .8, 0, 0, 0), "cloth": ((.20, .21, .235), .9, 0, 0, 0), "alu_paint": ((.50, .51, .53), .30, .6, .5, .9),
+        "bumper": ((.42, .42, .41), .38, 0, .3, 1.0)}                                                                    # (0836e1)
 PLAIN.update(LATER)
-KEYS = (*KEYS, *LATER, "tarp")
+PLAIN.update(VANS)
+KEYS = (*KEYS, *LATER, "tarp", *VANS)
