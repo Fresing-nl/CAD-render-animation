@@ -59,7 +59,7 @@ def model(sp: dict, level: str, split: bool = False) -> kit.Model:
     """The design's shape at a level, within its limit of triangles."""
     with kit.at_level(level):
         d = spec.design_of(sp)
-        near, light = getattr(d.frame, "whole", (NEAR, LIGHT))
+        near, light = getattr(d.frame, "most", (NEAR, LIGHT))
         m = d.make(sp, level, split)
         m.parts = kit.within(m.parts, near) if level == "near" else kit.within(kit.light_only(m.parts), light)
     return m

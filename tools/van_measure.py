@@ -89,11 +89,13 @@ def radius(P, at, reach=.09):
     return float((s[j] - s[i]) / abs(a[j] - a[i])) if j > i else 0.0
 
 
-def measure(kind="large", size=""):
+def measure(kind="large", size="", keep=""):
     from fresing_render.core.vehicles import van_kit as K
     from mathutils.bvhtree import BVHTree
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import van_sheet
     R = REAL[kind]
-    m = K.van(kind, size, "close")
+    m = van_sheet.made(kind, size, "close", keep)
     for p in m.parts:
         if not p.node.startswith("wheel"):
             p.V = p.V - [0, 0, RIDE]
@@ -185,13 +187,15 @@ def steps(m):
     outer = lambda *n: float(np.percentile(away(*n), 75))                                                      # noqa: E731
     mid = lambda *n: float(np.median(away(*n)))                                                               # noqa: E731
     deep = lambda *n: float(np.percentile(away(*n), 4))                                                        # noqa: E731
-    W = np.concatenate([p.V[np.unique(p.T)] for p in m.parts if p.name == "WING" and p.V[:, 1].max() > 0])
-    W = np.stack([W[:, 0], W[:, 2], 1000 * f.field(W)], 1)[W[:, 1] > .7]
-    at = lambda z0, z1, q: float(np.percentile(W[(np.abs(W[:, 0]) < .35) & (W[:, 1] > z0) & (W[:, 1] < z1), 2], q))                       # noqa: E731
-    flare, hollow = at(.80, .915, 90) - at(1.13, 1.20, 60), at(1.13, 1.20, 60) - at(1.02, 1.075, 30)
+    side = np.concatenate([p.V[np.unique(p.T)] for p in m.parts
+                           if p.name in ("WING", "BODY", "FRONT DOOR", "SLIDING DOOR", "BODY SIDE") and (p.V[:, 1].min() > 0 or p.V[:, 1].max() < 0 or p.name == "BODY")])
+    y = lambda x0, x1, z0, z1, q: 1000 * float(np.percentile(np.abs(side[(side[:, 0] > x0) & (side[:, 0] < x1) & (side[:, 2] > z0) & (side[:, 2] < z1) & (np.abs(side[:, 1]) > .85), 1]), q))  # noqa: E731
+    flare, hollow = y(-.35, .35, .72, .86, 98) - y(-2.6, -1.0, .80, .86, 50), y(-2.6, -1.0, 1.17, 1.24, 60) - y(-2.6, -1.0, 1.07, 1.10, 40)
     G = np.concatenate([p.V[np.unique(p.T)] for p in m.parts if p.name == "SLIDE GUARD"])
     G = G[(G[:, 0] > -2.75) & (G[:, 0] < -1.6)]                                                              # between the flares
-    strip = float(np.percentile(1000 * f.field(G), 80)) - at(1.13, 1.20, 60)
+    D = np.concatenate([p.V[np.unique(p.T)] for p in m.parts if p.name in ("SLIDING DOOR", "BODY")])                  # the sheet right above and below the strip
+    D = D[(D[:, 0] > -2.75) & (D[:, 0] < -1.6) & (np.abs(D[:, 1]) > .8) & ((np.abs(D[:, 2] - .735) < .02) | (np.abs(D[:, 2] - .445) < .02))]
+    strip = float(np.percentile(1000 * f.field(G), 80)) - float(np.percentile(1000 * f.field(D), 80))
     row = lambda what, want, v: [what, want, round(v, 1)]                                                      # noqa: E731
     return [
         row("Windscreen behind the roof's edge and the pillars", "5 – 15", outer("BODY") - outer("WINDSCREEN")), row("Door glass behind the door's frame", "8 – 20", outer("DOOR WINDOW FRAME") - outer("DOOR GLASS")),
@@ -204,12 +208,68 @@ def steps(m):
         row("Rear lamp: cover to its bowl", "≥ 40", -deep("TAIL LAMP BOWL")), row("Rear step behind the doors", "70 – 100", 1000 * (min(p.V[:, 0].min() for p in m.parts if p.name == "REAR DOOR") - min(p.V[:, 0].min() for p in m.parts if p.name == "REAR STEP")))]
 
 
+# what hangs below the floor and is hardly seen: not part of the outline
+UNDER = ("AERIAL", "FUEL TANK", "ENGINE", "SUBFRAME", "CONTROL", "TIE", "DRIVE", "DIFF", "SILL RAIL", "CROSS", "DAMPER", "SPRING", "EXHAUST", "SILENCER", "FRONT AXLE", "REAR AXLE", "LEAF", "BRAKE", "KNUCKLE", "MUD", "STRUT",
+         "UNDERSIDE", "HANDBRAKE", "PROP", "STABIL")
+
+
+def shadow(m, across, low, size, px):
+    """What of the picture (pixels of ``px`` metres) the vehicle covers, seen along the ground -> (with the holes in it filled, square metres of holes)."""
+    from PIL import Image, ImageDraw
+    image = Image.new("L", size)
+    draw = ImageDraw.Draw(image)
+    for p in m.parts:
+        if not p.name.startswith(UNDER):
+            q = (np.stack([p.V[:, 0] * across[0] + p.V[:, 1] * across[1], p.V[:, 2]], 1) - low) / px
+            for t in q[p.T].reshape(-1, 6):
+                draw.polygon(t.tolist(), fill=255)
+    had = np.array(image) > 0
+    ImageDraw.floodfill(image, (0, 0), 128)
+    whole = np.array(image) != 128
+    return whole, float((whole & ~had).sum()) * px * px
+
+
+def outline_off(full, m, px=.004) -> dict:
+    """How far the outline of ``m`` lies from ``full``'s, from four sides -> {side: (mm at the worst place, mm within which 99 % lies, cm² of holes)}."""
+    from mathutils.kdtree import KDTree
+
+    def rim(a):
+        b = np.pad(a, 1)
+        return np.argwhere(a & ~(b[:-2, 1:-1] & b[2:, 1:-1] & b[1:-1, :-2] & b[1:-1, 2:]))
+    out = {}
+    for side, (ax, ay) in {"side": (1, 0), "front": (0, 1), "front corner": (.707, -.707), "rear corner": (.94, .34)}.items():
+        P = np.concatenate([p.V[:, 0] * ax + p.V[:, 1] * ay for p in full.parts])
+        low, size = np.array([P.min() - .1, -.1]), (int((np.ptp(P) + .2) / px), int((max(p.V[:, 2].max() for p in full.parts) + .3) / px))
+        got = [shadow(q, (ax, ay), low, size, px) for q in (full, m)]
+        a, b = rim(got[0][0]), rim(got[1][0])
+        d = []
+        for x, y in ((a, b), (b, a)):
+            tree = KDTree(len(y))
+            for i, (r, c) in enumerate(y.tolist()):
+                tree.insert((r, c, 0), i)
+            tree.balance()
+            d.append(np.array([tree.find((r, c, 0))[2] for r, c in x.tolist()]) * px * 1000)
+        out[side] = (round(max(q.max() for q in d)), round(max(np.percentile(q, 99) for q in d)), round(got[1][1] * 1e4))
+    return out
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("kind", nargs="?", default="large")
+    p.add_argument("--size", default="")
     p.add_argument("--out", default="")
+    p.add_argument("--keep", default="", help="the folder of made vans (tools/van_sheet.py)")
+    p.add_argument("--outlines", action="store_true", help="only Traffic's and the farthest shape's outline against Normal's")
     a = p.parse_args(argv)
-    m, rows, lines = measure(a.kind)
+    if a.outlines:
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import van_sheet
+        full = van_sheet.made(a.kind, a.size, "near", a.keep)
+        for level in ("light", "distant"):
+            for side, (worst, most, holes) in outline_off(full, van_sheet.made(a.kind, a.size, level, a.keep)).items():
+                print(f"{level:8s} {side:13s} 99 % within {most:3d} mm, worst {worst:3d} mm, holes {holes} cm²", flush=True)
+        return 0
+    m, rows, lines = measure(a.kind, a.size, a.keep)
     s = steps(m)
     for what, real, ours, d, unit in rows:
         print(f"{what:70s} {real:8.1f} {ours:8.1f} {d:+7.1f} {unit}{'   <-- more than allowed' if abs(d) > (2 if unit == '°' else 30) else ''}")

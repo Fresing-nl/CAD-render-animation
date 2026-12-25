@@ -44,9 +44,8 @@ def made(kind, size, level, keep="", **more):
     layout = F.FRAME.layout(sp)
     if level == "distant":                                              # Traffic, further away: from Traffic's, until the frame has the level (0885a)
         from fresing_render.core.vehicles import van_kit
-        m = made(kind, size, "light", keep, **more)
-        van, others = [p for p in m.parts if not p.node.startswith("wheel")], [p for p in m.parts if p.node.startswith("wheel")]
-        return kit.Model(van_kit.distant(van) + van_kit.distant_wheels(others), lamps=m.lamps, axles=m.axles)
+        m, cab = made(kind, size, "light", keep, **more), layout.pieces()[0]
+        return kit.Model(sys.modules[cab.module.make.__module__].distant(cab.v.at("light", False)).parts + van_kit.distant_wheels([p for p in m.parts if p.node.startswith("wheel")]), lamps=m.lamps, axles=m.axles)
 
     def make():
         """Every module once, then put in its places."""
@@ -57,7 +56,7 @@ def made(kind, size, level, keep="", **more):
             m = modular.placed(shapes[p.key], p)
             parts += m.parts
             lamps += m.lamps
-        return kit.Model(parts, lamps=lamps, axles=layout.axle_list())
+        return kit.Model(parts, None if keep else shapes[layout.pieces()[0].key].skin, lamps, layout.axle_list())       # (a skin cannot be kept)
     if not keep:
         return make()
     import glob

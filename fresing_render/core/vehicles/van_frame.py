@@ -253,7 +253,7 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
 class VanFrame(Frame):
     shelf = SHELF
     limits = (BUDGET, FAR)
-    whole = (60000, 12000)                                  # normal, traffic: ``bake.model``
+    most = (60000, 12000)                                   # normal, traffic: ``bake.model``
     order = ("at_front", "outside", "at_rear", "on_roof", "floor", "right", "left", "load", "under", "rim", "wall", "doors", "rear_doors", "side_door", "body_length", "power", "drive", "roof", "length", "body", "form")
     size_fields = ("body_length", "body_height", "body_width", "on_roof", "at_rear", "length", "roof", "body")
     lead = ("form", "body", "length", "roof", "drive")

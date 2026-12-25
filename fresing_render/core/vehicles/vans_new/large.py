@@ -2,14 +2,14 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
 from ..spec import Rule
 from ..van_frame import OPEN, Mount, Roof, Step, VanSeam
 from ..van_frame import Van as VanType
-from ..van_kit import (FRONT, SIDE, TOP, resample, Cut, Form, Part, Pressed, Sheet, Van, bar, bowl, circle, cross, curve, cutter, dress, fr_badge, grown, grown_cut, halves, join, lamp_box, lamp_over, less, m3,
+from ..van_kit import (FRONT, SIDE, TOP, far_off, resample, Cut, Form, Part, Pressed, Sheet, Van, bar, bowl, circle, cross, curve, cutter, dress, fr_badge, grown, grown_cut, halves, join, lamp_box, lamp_over, less, m3,
                        number_plate, part, plate, poly_sd, prism, rbox, rect, revolve, round_lamp, rounded, smoothstep, soft_box, solid, sym, tagged, through, tube)
 from ..van_people._seat import seats
 
@@ -192,7 +192,7 @@ def make(v):
     # ---- the sides
     lips = [grown(opening(x), .047) for x in (0, -wb)]                                                                                    # the strip ends before the lip round the wheel
     guard = lambda x0, x1, z0=.418, z1=.640: rounded(less(rect(x0, z0, x1, z1, 0, 1), *lips, r=.0005), .008, 2)                             # noqa: E731
-    low = dict(gap=.002, r=.005, depth=.018, lift=.009)
+    low = dict(gap=.002, r=.005, depth=.018, lift=.006)
     s.cut("DOOR GUARD", s.by("side", rounded([(-1.452, .418), (-.565, .418), (-.543, .530), (-.497, .634), (-1.452, .645)], .006, 2)), "black", **low)
     s.cut("WING GUARD", s.by("side", less([(-.545, .418), (-.523, .530), (-.478, .632), (-.30, .632), (-.30, .418)], lips[0], r=.0005)), "black", **low)
     if not open_:
@@ -357,7 +357,7 @@ def face(s, v):
     s.cooler(GRILLE, .095)
     P, N = s.line([(0, .908)], "front")
     n = np.array([1.0, 0, .10])
-    out.extend(fr_badge(P[0] + [.006, 0, 0], n / np.linalg.norm(n), .132, near))
+    out.extend(fr_badge(P[0] + [.006, 0, 0], n / np.linalg.norm(n), .132, near) if near else [replace(p, name="FRONT MARK") for p in fr_badge(P[0] + [.006, 0, 0], n / np.linalg.norm(n), .132, near)])
     if near:
         out.append(revolve("BADGE FOOT", "black", [(0, .052), (.050, .052), (.050, 0)], 20, "x").moved([[-1, 0, 0], [0, 1, 0], [0, 0, -1]], P[0] + [.004, 0, 0]))
     # the lower face
@@ -527,7 +527,7 @@ def rear(s, v, t, dz):
     out.append(rbox("PLATE HOLDER", "black", (.010, .535, .124), P[0] - N[0] * .020, .003, 1))
     out.extend(number_plate(P[0] - N[0] * .014, np.array([-1.0, 0, 0])))
     P, N = s.line([(y, .733) for y in np.linspace(.090, .660, 9 if near else 2)], "back")
-    out.append(bar("PLATE LAMP", "black", P, [(-.020, -.030), (.030, -.026), (.041, -.018), (.041, .008), (.030, .024), (-.004, .031), (-.020, .031)], np.array([-1.0, 0, 0])))
+    out.append(bar("PLATE VISOR", "black", P, [(-.020, -.030), (.030, -.026), (.041, -.018), (.041, .008), (.030, .024), (-.004, .031), (-.020, .031)], np.array([-1.0, 0, 0])))
     p, a = lamp_box("PLATE LAMP", "plate", "plate", (.014, .11, .006), s.line([(.375, .733)], "back")[0][0] + [-.020, 0, -.030], (.42, 0, -.91), .002, "white_lamp")
     out.append(p), v.lamps.append(a)
     P, N = s.line([(0, 2.402 + dz)], "back")
@@ -554,6 +554,11 @@ def wipers(s, v):
         e = b[max(k - 5, 1)] + bn[max(k - 5, 1)] * .022
         L.append(bar("WIPER ARM", "black", through([f + [0, 0, .018], f + [-.016, -.055, .026], e, c], .03), [(-.004, -.008), (.003, -.007), (.0045, 0), (.003, .007), (-.004, .008)], [.7, 0, .7]))
     v.out += L
+
+
+def distant(v):
+    """The large van for further away than Traffic (from 70 m): at most 1,000 triangles without its wheels, 27 mm off Normal's outline (tasks/0885, the fifth level)."""
+    return far_off(make, v)
 
 
 def seam(v):
