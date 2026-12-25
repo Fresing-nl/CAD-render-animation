@@ -76,11 +76,12 @@ def wrong(v, kind=_shape.Work):
         yield "The crane stands at the rear itself: a second pair of legs goes before the bumper", ("pair", "crane_at")
     elif N.asked(v, "pair") == "rear" and N.asked(v, "to_wheel", 9.0) < _shape.REAR + .20:
         yield f"Behind the last wheels {max(0.0, N.asked(v, 'to_wheel')):.2f} m of the frame are free; legs at the rear need {_shape.REAR + .20:.2f} m", ("pair", "body_length", "crane_at")
-    if N.asked(v, "swing") == "fixed" and (v.legs == "up" or v.legs == "auto" and v.pose != "work") and N.asked(v, "wheels_at"):
+    hang = v.legs == "up" if v.pose == "work" else N.asked(v, "swing") == "fixed" and v.legs in ("auto", "up")
+    if hang and N.asked(v, "swing") and N.asked(v, "wheels_at"):
         w = kind(v)
         near = min(abs(x - (-w.ahead + leg)) for x in N.asked(v, "wheels_at") for leg in (w.front, 0.0))
         if near < .50 + w.pad + .05:
-            yield "Legs that do not swing up hang in the way of a wheel here", ("swing", "crane_at", "axles")
+            yield ("Pushed in at work, the legs" if v.pose == "work" else "Legs that do not swing up") + " hang in the way of a wheel here", ("legs", "swing", "crane_at", "axles")
 
 
 TOOLS = (Option("hook", "Hook", 8), Option("grab", "Grab with five claws", 1), Option("fork", "Pallet fork", 2), Option("clamshell", "Clamshell", 2), Option("winch", "Rope winch", 1),

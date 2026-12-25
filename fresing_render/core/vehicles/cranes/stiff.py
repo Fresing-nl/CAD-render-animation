@@ -166,7 +166,7 @@ def room(v) -> float:
     (u0, z0), (u1, z1) = lifting(w.S, LYING)
     clear = u0 + (u1 - u0) * (WALL + .085 * w.k * 1.4 - z0) / (z1 - z0)          # where the lifting cylinder is higher than a bed's front wall
     beside = {"remote": .10 + .09 * (3 if w.k < .9 else 4), "levers": .08 + .09 * (3 if w.k < .9 else 4)}.get(v.control, 0.0)
-    return round(max(w.S.room, w.ahead + clear, w.ahead + max(.50 * w.k, w.tw / 2 + beside, w.tail if v.crane_at == "rear" else 0, _shape.BACK - w.seat_u() if v.control == "seat" and v.crane_at == "rear" else 0) + .01), 2)
+    return round(max(w.S.room, w.ahead + clear + .03, w.ahead + max(.50 * w.k, w.tw / 2 + beside, w.tail if v.crane_at == "rear" else 0, _shape.BACK - w.seat_u() if v.control == "seat" and v.crane_at == "rear" else 0) + .01), 2)
 
 
 def high(v) -> float:

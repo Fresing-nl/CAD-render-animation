@@ -34,8 +34,8 @@ def truck(**own):
 
 
 def test_every_size_has_a_working_crane():
-    assert set(loader.WORKING) == set(N.SIZES)
-    for i in N.SIZES:
+    assert set(loader.WORKING) == set(N.ON_TRUCKS)
+    for i in N.ON_TRUCKS:
         it = C.item({"crane_size": i})
         assert it.ok and it.kind == "knuckle_boom_crane" and packed.isfile(it.model)
     assert "no load chart" in C.WORDS[0] and "load chart" in C.WORDS[1]
@@ -71,3 +71,6 @@ def test_only_a_truck_with_a_loader_crane(scene):
     with pytest.raises(ValueError, match="Pick a truck"):
         C.swap(bpy.context, v)
     assert B.vehicles(scene) == [v] and len(lifting.plan(scene).cranes) == 0
+    t = B.add(scene, V.change(V.new("truck", design="truck_site"), axles="6x4", body="flat", crane="timber"), (20, 0, 0))
+    bpy.context.view_layer.objects.active = t
+    assert C.picked(bpy.context) is None and "only for the picture" in C.why_not(t) and C.why_not(t)[0].isupper()

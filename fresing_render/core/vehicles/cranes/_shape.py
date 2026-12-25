@@ -384,7 +384,7 @@ class Work:
                 if v.close:
                     self.base(revolve("LEG LOCK PIN", "steel", [(0, 0), (.012, 0), (.012, .05), (.02, .05), (.02, .065), (0, .065)], 12, "x", 30).moved(t=(x + r + .02, side * y_out, zc + .05 * k)))
             # the leg: hanging down, or swung up for the road
-            q, up = [], how == "up" and not fixed
+            q, up = [], how == "up" and not fixed and v.pose != "work"        # (at work nothing stands up beside what turns)
             top = .11 * k + .008
             if fixed:
                 top = max(top, .62 - v.frame_z - zc + long)

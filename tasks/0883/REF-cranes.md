@@ -24,6 +24,29 @@ side, its rope stays parked, and the hoses run inside the booms. How steep the l
 **Not from a sheet:** the height of the very small and the small one, how many axles a size asks for (its weight beside a useful load), the smallest
 extension of the very small one, the jib's lengths, the weight of a jib and a seat.
 
+## 0897a – more sizes and kinds
+
+Read on 25 Dec 2026, all from one maker's sheets (the other makers' sites cannot be reached from where this was built). **"Ours"** = room with hook · weight · height · longest reach · axles.
+
+| Size | Seen | Ours |
+| --- | --- | --- |
+| 1 tm (vans) | PC 1500: .40 m, 164 kg, .64 wide, 1.54 high, 3.1 m (4.2 by hand), slews 325° ([sheet](https://assets.palfinger.com/importdata/product-data/loader-cranes/brochures/pc-kranreihe/kp-hpkpcrangem3-en.pdf)) | .62 · 245 kg with one leg · 1.40 · 3.1 · 2 |
+| 2 tm (vans) | PC 2700: .40 m, 207 kg, .77 wide, 1.91 high, 5.0 m (6.0) (same sheet); one leg box 78 – 82 kg ([mounting](https://assets.palfinger.com/importdata/product-data/equipment/brochures/mounting-accessories/KP-MOUNTINGASM7%2BEN_web.pdf)) | .65 · 285 kg with one leg · 1.74 · 5.0 · 2 |
+| 4 tm (vans) | PC 3800: .45 m, 238 kg, 5.0 m; PK 4200: .53 m, 491 kg, 1.90 high, 9.8 m, legs 2.9 / 4.1 ([sheet](https://assets.palfinger.com/importdata/product-data/loader-cranes/brochures/pk-reihe/kphpkpkrangem2en.pdf)) | .70 · 570 kg with one leg · 1.90 · 7.6 · 2 |
+| 14 tm | PK 15500: .78 m, 1,633 kg, 14.5 m (18.8), legs 4.6 / 6.6 ([drawing](https://assets.palfinger.com/importdata/product-data/loader-cranes/brochures/pk-15500/kppk15500m2enansicht.pdf)) | .88 · 1,630 kg · 2.15 · 12.0 · 2 |
+| 25 tm | PK 27002 SH: 1.01 m, 2,679 kg, 21.3 m, legs 5.6 / 7.4 ([drawing](https://assets.palfinger.com/importdata/product-data/loader-cranes/brochures/pk-27002-sh/pk-27002-sh-in-en.pdf)); PK 23500: .88 m, 2,346 kg, 16.7 m ([drawing](https://assets.palfinger.com/paldrive-images/attachments/KPPK23500M2ENAnsicht_3.pdf)) | 1.06 · 2,510 kg · 2.30 · 14.8 · 2 |
+| 45 tm | PK 53002 SH: 1.33 – 1.47 m, 4,145 kg, 21.0 m, legs 7.8 ([drawing](https://assets.palfinger.com/importdata/product-data/loader-cranes/brochures/pk-53002-sh/kphpk53002sm2enansicht.pdf)); PK 41002 EH: 1.28 m, 3,800 kg, 2.47 high, 16.3 m ([drawing](https://assets.palfinger.com/paldrive-images/attachments/KPPK4136502M2EN_1.pdf)) | 1.31 · 3,970 kg · 2.50 · 17.1 · 3 |
+| 100 tm | PK 1050 TEC: 1.72 m, 7,480 kg, 22.4 m (37.2 with a jib), legs 8.8 ([sheet](https://assets.palfinger.com/importdata/product-data/loader-cranes/brochures/pk-1050-tec/KP-PK1050TECM1%2BEN_Ansicht.pdf)) | 1.72 · 7,480 kg · 2.50 · 19.9 · 4 |
+| 150 tm | PK 1650 TEC: 2.7 m, from 11,610 kg, 21.0 m (38.7 with a jib), legs 10.0 ([sheet](https://assets.palfinger.com/paldrive-images/attachments/PK%201650%20TEC_Brochure.pdf)) | 2.70 · 11,610 kg · 2.50 · 19.9 · 5 |
+| timber 12, 17 tm | folded in a Z: 10 – 13 tm 2,220 – 2,390 kg, 2.43 high, 8.3 – 10.5 m; 15 – 18 tm 2,560 – 2,970 kg, 2.88 high; 2.5 wide; high seat, stand, cabin or remote; hoses inside the booms ([sheet](https://assets.palfinger.com/importdata/asia/Segment%20webpage/Scrap/Recycling%20&%20Construction.pdf)) | 1.16 · 2,690 kg · 2.79 · 8.4 and 1.20 · 2,990 kg · 2.85 · 8.8; 2 axles |
+| stiff boom 25 tm | SPS 25000: 10 t at 2.5 m, 14.0 / 17.7 m, 4 – 5 sections, 0 – 75°, legs 5.6 apart, 3,820 – 4,130 kg ([sheet](https://assets.palfinger.com/importdata/pap/products/sany-palfinger-cranes/sps-25000/SPS%2025000%20-%20compressed.pdf)) | 1.45 · 3,900 kg · 2.78 · 3 axles |
+
+**Reach:** the last extensions of the large ones are shorter than the makers', so that nothing folded is wider than 2.55 m with the booms as thick as they are drawn: 17 – 20 m where the sheets say 21 – 22.
+**Estimates, no sheet was read:** the stiff boom of 10 and 13 tm · the crane on rails (12 m, 18 and 28 tm: a search result only) · weight and frame of the crane that is taken off (its bracket 832 high, 1.4 – 1.5 m wide,
+**seen** in the mounting sheet) · the column cranes (34 kg own weight for 500 kg: adverts only) · how many axles a size needs. **4 tm on a truck** is left out: trucks start at 6 tm, 4 tm is on the vans.
+**What hangs on them, seen** ([crane tools](https://assets.palfinger.com/importdata/product-data/equipment/brochures/crane-tools/KP-CRANETOOLSM4%2BEN_web.pdf)): brick clamp opens 400 – 1,400, 240 – 295 kg · auger drive 73 – 97 kg, Ø 150 – 900 · timber grabs .26 – .5 m².
+**The five sizes of 0883j look a little different now:** the linkage is no longer than its main boom has room for and the booms of the large ones are broader than high, so that they fold no wider than the truck.
+
 ## How the knuckle works
 
 Two pairs of links between the main boom, the outer boom and the cylinder under the main boom: that is why it folds flat (171° back) and still pushes

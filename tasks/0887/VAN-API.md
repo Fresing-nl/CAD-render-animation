@@ -17,6 +17,7 @@ For 0887b – i. The code is on branch `claude/quirky-euler-9v0vp1` until 0887a 
 | `van_bodies/` | what is built on a chassis | `Body` | e |
 | `van_fit/` | in the load space, on the roof, front, rear, outside | `Thing` | f |
 | `van_people/` | seats and what people need | `Thing` | g |
+| `van_cranes/` | small cranes | `Crane` | 0897a |
 
 `vans_new/` needs an `__init__.py` with one line of docstring. The files there now are plain shapes of the right size: **replace them, keep their `id`.** `van_body.py` stays as it is; b's own tools are in `van_kit.py`.
 
@@ -25,6 +26,7 @@ For 0887b – i. The code is on branch `claude/quirky-euler-9v0vp1` until 0887a 
 | the van itself | 120,000 | 38,000 | 4,200 | 120 |
 | a wheel | 9,000 | 2,200 | 150 | 28 |
 | body | 50,000 | 9,000 | 700 | 48 |
+| a crane | 60,000 | 6,000 | 450 | 24 |
 | a thing | 12,000 | 1,200 | 190 | 12 |
 | **whole van** | 200,000 | 60,000 | 6,000 | 300 |
 
@@ -177,6 +179,17 @@ MODULE = Body("low_box_example", "Low box", make, length=(3.0, 4.5, .05, 4.1), h
 - The user's choice is `body_length`; it is checked against the wheelbase. Its own choices are `body_<id>`.
 - **A chassis has no rear lamps:** every body has `usual={"at_rear": ("lamps",)}` or draws its own.
 - Before its front wall nothing stands lower than the cab's roof: a nose over the cab asks for `cab_roof` and `frame_z`.
+
+## A crane (0897a)
+
+The truck's class (`truck_frame.Crane`), found in `van_cranes/`. Own zero as on a truck: its front x = 0, back to −`room`; z = 0 is what it stands on (frame, bed or load floor).
+
+- **Places:** `behind_cab` (on the frame, the bed starts further back) · `rear_right`, `rear_left`, `front_right`, `front_left` (a corner of a flat bed) · `rear_door`, `side_door` (inside a closed van).
+  The module gets `crane_at` = `behind_cab`, `front` or `rear`, and `corner` = `right`, `left` or "". On a corner it says `across(v)`: how much of the bed's width it takes.
+- **Facts:** `corner`, `door`, `door_open` (`yes` · "" = can be opened · `never`), `bed_floor`, `to_rear`, `to_board`, `wheels_at`, `inside_high`, `wide`. `wrong(v)` gives a sentence and the choices that give way.
+- `layout(sp).crane_says()` = the sentence for the page: what the crane takes of the bed and the load. `V.change_said` says it after every choice about the crane.
+- A van that becomes a chassis cab, or the other way round, loses its crane, and says so.
+- There: `folding` (1, 2, 4 tm), `column` (150 – 1,000 kg), `door` (150 – 500 kg).
 
 ## What there is to ask (h, 0836g)
 

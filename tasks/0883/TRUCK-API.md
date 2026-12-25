@@ -18,7 +18,7 @@ The examples below are run by `tests/test_truck_note.py`. Metres and tonnes ever
 | `chassis/` | `axle_sets.py` · `base.py` (rails, axle, wheel) · `on_frame.py` · `behind_cab.py` · `at_rear.py` | `Axles`, `Shape`, `Thing` | e |
 | `extras/` | roof, front, sides of the cab | `Thing` | f |
 | `bodies/` | one file per body | `Body` | g, h, i |
-| `cranes/` | loader cranes | `Crane` | j |
+| `cranes/` | loader cranes and other kinds | `Crane` | j, 0897a |
 
 The files there now are plain shapes of the right size. **Replace them, keep their `id`:** saved trucks name it.
 
@@ -223,6 +223,10 @@ MODULE = Crane("knuckle", "Loader crane", make, places=("behind_cab", "middle", 
 **In its `room` the crane has the truck to itself, the frame's sides too** (support legs); a wheel may be there: folded legs end above z = 0.
 **There is one (0883j):** `cranes/loader.py`, every choice in it. The fact `crane_at` tells a crane which way the bed lies. For the page (g, m): `blender/vehicle_crane.py`
 has the button `fresing.vehicle_working_crane` ("Make it a working crane"), `spec(root)` = is this a truck with such a crane, `why_not(root)` and `WORDS`, the two sentences that say which crane it is.
+**More kinds (0897a):** `timber`, `stiff`, `brick` (`places=("rails",)`: on rails over the bed, `bed` and `bed_floor` tell it how long and how high), `demount`. A new knuckle crane is a table of
+`Size`s in `cranes/_numbers.py` and a file like `cranes/timber.py`: its choices from `cranes/_kit.py`, the rest from `shared()`. A crane may also say `hangs(v)` = ((from x, to x), …): what it takes
+of the frame's sides elsewhere (legs under the rear end). Put its name into `KINDS` of `tests/crane_through.py`: then 3,000 at random are looked at, folded and at work, and whole trucks too.
+Only the loader crane has a working crane of the app behind it; `why_not` says so for the others.
 
 **Body and cab:** nothing of a body stands before its front wall (x = 0) lower than the cab's roof. A canopy over the cab asks for `cab_roof` and `frame_z` and is drawn only when it clears it.
 

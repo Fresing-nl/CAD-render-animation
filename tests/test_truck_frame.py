@@ -14,6 +14,7 @@ import pytest
 bpy = pytest.importorskip("bpy")
 
 from fresing_render.core import lamps as L, vehicles as V                                  # noqa: E402
+import crane_through                                                                      # noqa: E402
 from fresing_render.core.vehicles import assembly, bake, far, looks, modular, spec as S, truck_frame as F, truck_space   # noqa: E402
 
 CABS = ["truck_" + c.id for c in F.modules("cab")]
@@ -94,7 +95,8 @@ def sizes_of(m):
 
 FACT = {"frame_z": 1.06, "axle_z": .52, "tyre_r": .506, "tyre_w": .315, "rim_r": .2858, "rim": "steel", "tread": "road", "cab_back": -.58, "cab_roof": 3.4, "cab_width": 2.5, "cab_size": "day",
         "bonnet": "", "doors": "closed", "length": 1.0, "gap": .6, "front": 1.2, "axles_x": (0.0, -3.8), "driven": True, "steered": False, "twin": True, "springs": "air", "track": 1.08,
-        "to_axle": 0.0, "wide": 2.55, "bed": 6.2, "crane_at": "behind_cab", "load": 0.0, "side": 1, "half": .95, "deep": .34}
+        "to_axle": 0.0, "wide": 2.55, "bed": 6.2, "crane_at": "behind_cab", "load": 0.0, "side": 1, "half": .95, "deep": .34,
+        "to_front": 2.1, "to_rear": -7.6, "to_wheel": .9, "wheels_at": (.7, -3.2), "to_board": -1.1, "bed_floor": 0.0}
 OTHERS = [(r, m.id) for r in ("body", "crane", "thing", "shape") for m in F.modules(r)]
 
 
@@ -197,6 +199,12 @@ def test_shapes_are_shared():
 
 
 # --------------------------------------------------------------------------------------------- nothing in one place twice
+def really(p, q) -> bool:
+    """A crane's cylinder stands at an angle: its box says little, so a hit is looked at triangle by triangle."""
+    A, B = ([k.moved(np.diag([*x.turn, 1.0]), x.at) for k in modular.model_of(x, "light", False, F.BUDGET).parts] for x in (p, q))
+    return bool(crane_through.tree(A).overlap(crane_through.tree(B)))
+
+
 def in_one_place(sp) -> list:
     """Pairs of things whose drawn parts stand more than 4 cm into each other: on the frame's sides, behind the cab, on the frame, at the
     wheels, in the cab (as a box from its back wall forward, up to its roof)."""
@@ -206,7 +214,7 @@ def in_one_place(sp) -> list:
     ps = [(p, b) for p, b in ps if b is not None and not (p.kind == "body" and lay.tractor)]
     for (p, a), (q, b) in itertools.combinations(ps, 2):
         deep = into(a, b)
-        if deep.min() > .04 and not (p.kind == q.kind == "wheel" and p.node == q.node):
+        if deep.min() > .04 and not (p.kind == q.kind == "wheel" and p.node == q.node) and ("crane" not in (p.kind, q.kind) or really(p, q)):
             out.append((p.module.id, q.module.id, deep.round(2).tolist()))
     s = lay.seam
     cab = np.array([[[s.back, -s.width / 2, lay.frame_z + s.under + .1], [s.front, s.width / 2, s.roof + lay.drop - .1]]])
