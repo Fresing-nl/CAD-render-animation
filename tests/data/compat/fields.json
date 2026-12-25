@@ -16595,7 +16595,7 @@
    "files": [
     "blender/cable_lift.py"
    ],
-   "kind": "guess:derived"
+   "kind": "derived"
   },
   "fr_cable_look": {
    "files": [
