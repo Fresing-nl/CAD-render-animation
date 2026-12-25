@@ -179,6 +179,34 @@ Each kind: the lengths, heights and widths it is sold in, two or three looks (ne
 
 **Pictures for his OK:** each carrier with its load from the side and the front corner, close at the root clamp and at the tip dolly, the lifter at 0°, 30° and 60°, three blade lengths under each other, one convoy, the grey picture.
 
+### Report (0884n, 25 Dec 2026)
+
+**Result: a wind turbine goes over the road.** Seven starts (`semi_wind_flat`, `_dollies`, `_lifter`, `_tower`, `_base`, `_nacelle`, `_hub`), all put together from 0884a's modules, with loads made from numbers, twelve ready transports with truck and escort cars, and a day's parts for one turbine in one line.
+
+**What there is now**
+- **Three blade carriers:** the flat one that pulls out · root on a neck dolly or on the truck, far end on a dolly that steers itself · the lifter on modules (0 – 60°, turned about its axis, leaning 10° to either side). Ring, saddle, length and lines follow the blade.
+- **Towers:** two adapters with three arms each that hold the flange, on a jeep dolly or the truck and on 3 – 14 lines; the foot in a deep bed (up to 12.8 m).
+- **Loads from numbers:** blade 20 – 115 m, tower pieces 5 – 45 m, machine house, hub, generator, transformer, foundation ring, counterweights, a piece of a boom. Tonnes come from the size; too heavy is refused in a sentence.
+- **Your own blade or tower piece:** measured from its mesh however it lies, bent to either side; it then lies in ring and saddle within 7 cm of where ours lies (62 m). Millimetres read as metres, holes in the numbers and other things are answered in words. **There is no window for it yet** (0884c or the page).
+- **Whole transports:** `core/vehicles/wind_convoy.py` and `blender/wind_convoy.py`; the truck gets a third or fourth axle when the king pin needs it (new: a heavy 8 x 4 tractor).
+- **For j and c:** every moving part has a hinge, limits and a plain name; `tasks/0884/TRAILER-API.md`, "Wind turbine parts".
+
+Pictures: `tasks/0884/img/0884n-1-sides.jpg` … `0884n-6-grey.jpg`, made by `tasks/0884/wind_pictures.py`.
+
+**The independent tester** (a subagent that did not write the code) found twelve kinds of faults; all mended, with tests. The worst: slides that hang on another moving part stayed at rest in Blender; the user's own blade did not reach its saddle; a lifter rested with up to 48 t on the truck; the truck's hose post stood in the neck's front beam (0884a's goose neck and heavy neck too).
+
+**Changed in 0884a's files:** `trailer_frame.py`, `trailer_space.py` (a load held by its round end, two ends that share the weight, bed length a body needs), `fronts.py` (beams clear of the truck's hose post), `blender/vehicles.py`, `bake.py` (`CODE` 3: kept shapes are made again).
+
+**Left open**
+- A raised blade against the wind and the bend in a road are **not calculated**; the page has to say so.
+- The seven starts are not offered in the app before the owner's OK on the pictures.
+- Not joined to the self-propelled modules of 0889a.
+- On long modules the tyres show corners from close up: they are drawn plainer from five lines on, to stay within the limit of triangles.
+- 19 lines of modules are 2 % over the light level's limit of triangles; the modules alone, near, 13 %.
+- Tested on the 4-core web machine; not looked at on the owner's PC.
+
+**Model:** Opus · High was right (rules that pull at each other, new shapes). One subagent: the tester. **Runs:** RUNS
+
 # 0884j – Ready moves, for trailers and trucks
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note; lands after two of e – h · **Area:** new `core/vehicle_moves.py`, `blender/vehicle_moves.py`, a step in 6 Animation

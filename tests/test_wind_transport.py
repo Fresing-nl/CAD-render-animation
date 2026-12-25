@@ -153,6 +153,13 @@ def _near(sp):
     return [q for p in d.frame.layout(sp).pieces() for q in modular.placed(modular.model_of(p, "near", False, F.BUDGET), p).parts if len(q.T)]
 
 
+@pytest.mark.parametrize("name, choices", [("flat", {"load_length": 85.0}), ("dollies", {"load_length": 115.0}), ("lifter", {"axles": 18})])
+def test_the_longest_has_no_more_lamps_than_the_app_draws(name, choices):
+    d = V.design_of(trailer(name))
+    lamps = [q for p in d.frame.layout(trailer(name, **choices)).pieces() for q in modular.placed(modular.model_of(p, "near", False, F.BUDGET), p).lamps]
+    assert 20 < len(lamps) <= 66
+
+
 def test_an_empty_carrier_has_no_belts_in_the_air():
     for name in ("flat", "dollies"):
         assert any(q.name == "BELT" for q in _near(trailer(name))) and not any(q.name == "BELT" for q in _near(trailer(name, load="none")))

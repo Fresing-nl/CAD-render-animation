@@ -1126,7 +1126,7 @@ class Layout:
         a, b = (self.front_d + .45 if self.semi else self.front_d + .35), self.rear - .30
         if b - a < .8:
             return [(round((a + b) / 2, 3), *self.mark((a + b) / 2))]
-        n = max(1, math.ceil((b - a) / MARK_EVERY - 1e-6))
+        n = max(1, math.ceil((b - a) / (MARK_EVERY if b - a < 50 else 3.9) - 1e-6))        # (a very long one: 4 m, the most the rule allows; the app draws 72 lamps on a vehicle)
         ds = [a + (b - a) * k / n for k in range(n + 1)]
         if self.semi and self.S.make:                                 # (an arm would run into the legs)
             ds = [d + math.copysign(.22 - abs(d - self.legs_d), d - self.legs_d + 1e-9) if abs(d - self.legs_d) < .22 else d for d in ds]
