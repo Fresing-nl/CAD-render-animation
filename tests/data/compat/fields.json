@@ -2098,16 +2098,6 @@
    "of": "Object",
    "type": "POINTER"
   },
-  "FRCableLift.down": {
-   "default": "TOP",
-   "file": "blender/cable_lift.py",
-   "items": {
-    "ALL": 1,
-    "TOP": 0
-   },
-   "kind": "choice",
-   "type": "ENUM"
-  },
   "FRCableLift.gear": {
    "default": "TWO",
    "file": "blender/cable_lift.py",
@@ -16332,6 +16322,7 @@
     "blender/ops_paths.py",
     "blender/own_gear.py",
     "blender/parts.py",
+    "blender/parts_put.py",
     "blender/paths.py",
     "blender/paths_ground.py",
     "blender/round_parts.py",
@@ -16373,6 +16364,7 @@
     "blender/measure.py",
     "blender/own_gear.py",
     "blender/parts.py",
+    "blender/parts_put.py",
     "blender/tools.py",
     "blender/web3d.py",
     "blender/xviews.py",
@@ -16598,6 +16590,12 @@
     "blender/cable_lift.py"
    ],
    "kind": "derived"
+  },
+  "fr_cable_lift_of": {
+   "files": [
+    "blender/cable_lift.py"
+   ],
+   "kind": "guess:derived"
   },
   "fr_cable_look": {
    "files": [

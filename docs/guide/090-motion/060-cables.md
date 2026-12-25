@@ -446,15 +446,16 @@ the machine's own cable and goes into the ground when the machine drives.
 | --- | --- |
 | **Held by** | **Two slings** hold the cable 1.2 m to both sides, so it keeps a wide bend. **One sling** or a **Cable grip** hold it in the middle. |
 | **Length** | From the hook to the cable. |
-| **Lay it** | **Up to the guide**: the cable's end runs down inside the guide, where nobody sees it. **Into the guide too**: for a guide that is open on top. |
 | **Goes over by** | How high the chosen cable goes over its quadrant before it is laid down. |
-| **To the cable**, **Lift it over** | The seconds of the empty hook's way, and of the lift. **Propose times** works them out from the way: about 2 m/s empty, 1.3 m/s with a cable. |
+| **To the cable**, **Lift it over** | The seconds of the empty hook's way, and of the lift. **Propose times** works them out from the way: on average about 2 m/s empty and 1.3 m/s with a cable, and never faster round than 26 degrees a second with an empty hook. |
 
 **Good to know**
 
 - The rack stands best **along** the machine, with the middle of its cables beside the quadrants. The app says it when a cable is taken
   before or behind the rack, when two cables cross, or when the crane cannot reach.
-- The machine must stand still until the last cable lies. Else that cable is shown as it lies, and the app says why.
+- The machine must stand still until the last cable lies. Else that cable is shown as it lies, and the app says why. On a ship that
+  moves with the sea a cable cannot be lifted over: switch Vessel motion off.
+- A cable is lifted once in a film: a second step for the same cable is named.
 - After a change of the machine, the cables, the rack or the crane, press **Build & play** again.
 - A cable that bends too tight while it hangs, or is held by something on its way, is named with the frame: use two slings, more height or
   more time.

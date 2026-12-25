@@ -567,6 +567,8 @@ class Film:
         bend[~self.aimed] = 0.0
         bend[1:-1][~(self.aimed[2:] & self.aimed[:-2])] = 0.0
         for i, sup in enumerate(self.supports):
+            if isinstance(sup.body, Ground):                 # (a ground that is not quite level bends the path a little too)
+                continue
             d, u = self._ask(i, y, 1.5 * self.radius)
             near |= self.aimed & (d < 1.5 * self.radius) & (-(bend * u).sum(axis=1) > 0.02)
         total = float(self.left[0])

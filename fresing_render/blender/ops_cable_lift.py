@@ -79,6 +79,10 @@ class FRESING_OT_cable_lift(_Picker, bpy.types.Operator):
             elif build.model_root_of(ob) is not None and cable_lift.lifting_root(context.scene, ob):
                 self._status(context, f"'{_name(ob)}' belongs to a crane. {self._next_prompt(context)}", alert=True)
                 return {"RUNNING_MODAL"}
+            elif n == 1:
+                cable_lift.rack_at(context.scene, ob)
+            elif cable_lift._of_machine(context.scene, ob):
+                raise cable_lift.CableLiftError(f"'{_name(ob)}' belongs to the machine.")
         except cable_lift.CableLiftError as exc:
             self._status(context, f"{exc} {self._next_prompt(context)}", alert=True)
             return {"RUNNING_MODAL"}
@@ -162,6 +166,7 @@ class FRESING_OT_cable_lift_order(bpy.types.Operator):
             return {"CANCELLED"}
         item.rows.move(i, j)
         item.rows_index = j
+        cable_lift.changed(context.scene)
         return {"FINISHED"}
 
 

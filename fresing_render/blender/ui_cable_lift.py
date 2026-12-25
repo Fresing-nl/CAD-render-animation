@@ -30,7 +30,6 @@ def draw_step(context, box, col, scene, a, b) -> None:
     col.label(text=f"Crane: {crane.name if crane is not None else 'gone'}")
     col.prop(item, "gear", text="Held by")
     UF.prop(col, item, "leg", text="Length")
-    col.prop(item, "down", text="Lay it")
     gap(box, size=0.5)
     row = box.row()
     row.template_list("FRESING_UL_cable_lift", "", item, "rows", item, "rows_index", rows=max(3, min(len(item.rows), 8)))

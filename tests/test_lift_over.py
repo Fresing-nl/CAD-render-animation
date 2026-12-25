@@ -231,6 +231,47 @@ def test_the_cable_on_the_ground_slides_along(lifted):
     assert max(slid) - min(slid) > 0.5                                         # (the far end goes with it)
 
 
+def test_on_a_ground_that_is_not_level_the_slings_keep_the_cable():
+    """The lane bends a little with such a ground: that is no quadrant (the cable was lifted off it and pulled out of its slings)."""
+    def ground(x, y):
+        x = np.asarray(x, float)
+        return np.broadcast_to(0.06 * (1.0 - np.cos(np.clip(x - 14.0, 0.0, None) / 2.0)), np.broadcast(x, y).shape)
+    p, _s = path()
+    p[:, 2] += np.where(p[:, 2] < 0.2, ground(p[:, 0], p[:, 1]), 0.0)
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+    grid = LO.Grid(ground, [p])
+    rack = np.array([[0.0, -4.0, 1.06], [7.0, -4.0, 1.06]])
+    st = LO.start(p, s, s[-1], LO.top_metre(p, s, WHEEL, R + 0.06), rack, 0.06, 1.4, grid, "Cable 1", 0.0)
+    q, M, now, solve = crane()
+    t = LO.turn_of(st, True, 1.5, "Cable 1", 4.0, 8.0)
+    plan = LO.plan(q, M, now, [t], 25.0, 2.5, solve)
+    one = LO.film(plan, 0, t, st, 0.06, 1.4, [CL.Support(grid.body(), name="the ground")], 25.0)
+    one.film.run()
+    assert max(max(o or 0.0 for o in one.film.off(k)) for k in range(one.film.pictures)) < 0.03
+    assert LO.said(one, 1.4, "Cable 1") == []
+
+
+def test_the_hook_goes_home_as_calmly_as_it_came():
+    q, M, now, solve = crane()
+    first, last = begin(y=1.0), begin(y=0.0, rack_y=-4.5)
+    turns = [LO.turn_of(first, True, 1.5, "Cable 1", 9.0, 9.0), LO.turn_of(last, True, 1.5, "Cable 2", 5.0, 9.0)]
+    p = LO.plan(q, M, now, turns, FPS, 2.5, solve)
+    assert p.pictures / FPS == pytest.approx(9 + 9 + 5 + 9 + 2 * (LO.TAKE + LO.LET_GO) + LO.home_time(9.0, 5.0), abs=0.3)
+    speed = np.linalg.norm(np.diff(p.hook, axis=0), axis=1) * FPS
+    assert speed[p.let_go[-1]:].max() < 1.2 * speed[:p.take[0]].max() + 0.5
+    free = LO.plan(q, M, now, [LO.turn_of(first, True, 1.5, "Cable 1")], FPS, 2.5, solve)      # and the times the app proposes
+    slew = np.abs(np.diff(free.values[q.role["slew"]])) * FPS
+    assert slew.max() < 1.1 * LO.SLEW
+
+
+def test_a_loose_end_does_not_jerk(lifted):
+    one = lifted[3]
+    raw, calm = one.film.all(), one.all()
+    assert np.abs(calm[0] - raw[0]).max() < 1e-3 and np.abs(calm[-1] - raw[-1]).max() < 1e-3
+    jerk = lambda x: np.linalg.norm(np.diff(x, 2, axis=0), axis=2).max()                # noqa: E731
+    assert jerk(calm) <= jerk(raw)
+
+
 def test_only_what_lasts_is_said():
     """A kink of a picture or two in a loose end is no warning; the same kink for 0.2 s is one."""
     assert LO._lasting([3.0, 0.5, 3.0, 3.0], 2, max) == [3.0, 3.0, 3.0]

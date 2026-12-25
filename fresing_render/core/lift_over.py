@@ -26,6 +26,8 @@ from . import units_text as ut
 from .flex_avoid import Body
 
 MOST = 8                                # cables in one step
+SLEW = 26.0                             # degrees a second: no crane turns faster than this with the times the app proposes
+CALM = 0.06                             # s: a loose end that jumps off an edge does it softly
 BRIEF = 0.2                             # s: a loose end that drops off a rack may kink for a picture or two; nobody sees it
 CHAMFER = 2.0                           # how much a rack's upright side leads up (2: as a slope of about 60 degrees)
 LANE = 10.0                             # m of its lane on the ground before the S that are worked out with it
@@ -250,7 +252,7 @@ def crossings(starts: list, radii: list, names: list) -> list:
             d, _n = CL.Rope(b, radii[j]).distance(a)
             if float(d.min()) < 0.5 * radii[i]:
                 out.append(f"{names[i]} and {names[j]} cross on the ground before the rack: the cable for the farthest quadrant "
-                           "lies nearest to the machine on the rack")
+                           "lies nearest to the machine on the rack, and is lifted first")
     return out
 
 
@@ -319,6 +321,11 @@ def _go(a, b, top: float, wide: float, n: int):
     return w[:, 0] / max(wide, 1e-6), w[:, 2]
 
 
+def home_time(first: float, last: float) -> float:
+    """The hook's way home is as long as its way to the first cable: from beside the machine to where the crane stood (0: worked out)."""
+    return max(first, last, TAIL + 0.1) if min(first, last) > 0.0 else 0.0
+
+
 def plan(rig, place, now: dict, turns: list, fps: float, leg: float, solve, home: bool = True) -> Plan:
     """The crane's film. ``rig``: ``lifting_reach.Rig``; ``place`` (4, 4): its model (mm) in the world (m), upright; ``now``: its
     joints' values at the start; ``leg``: the slings' length from the hook to the cable; ``solve(world point, values)`` ->
@@ -376,7 +383,9 @@ def plan(rig, place, now: dict, turns: list, fps: float, leg: float, solve, home
         a, up_, down_ = v, raised(v, top), raised(target, top)
         wide = float(np.linalg.norm((hook_at(target) - hook_at(v))[:2]))
         if seconds <= 0.0:
-            seconds = round(max((2.0 * top - z - z1 + wide) / speed, 4.0), 1)
+            around = max((abs(target[j] - v[j]) for r_, j in rig.role.items() if r_ == "slew"), default=0.0)
+            swift = around * float(np.diff(_go(z, z1, top, wide, 101)[0]).max(initial=0.0)) * 100.0         # degrees in one second
+            seconds = round(max((2.0 * top - z - z1 + wide) / speed, swift / SLEW, 4.0), 1)
         n = max(int(round(seconds * fps)), n_min)
         x, h = _go(z, z1, top, wide, n + 1)
         rise = np.clip((h - z) / max(top - z, 1e-6), 0.0, 1.0)           # the boom goes up with the hook, and down with it
@@ -436,7 +445,7 @@ def plan(rig, place, now: dict, turns: list, fps: float, leg: float, solve, home
             notes.append(f"{t.name} is lifted over in {lift:.1f} s: that is too quick to lie well, give it {QUICK:.0f} s or more")
     if turns:
         last = turns[-1]
-        move(now if home else v, z_home if home else highest, max(highest, z_home), last.fetch, len(turns) - 1, EMPTY,
+        move(now if home else v, z_home if home else highest, max(highest, z_home), home_time(turns[0].fetch, last.fetch), len(turns) - 1, EMPTY,
              max(12, int(TAIL * fps) + 2))
     if short > 0.05:
         notes.append(f"The crane's hook stays {ut.m(short, 2)} lower than asked: it is at its top. Set the height over the quadrant lower")
@@ -464,9 +473,21 @@ class Lifted:
     until: int
     start: Start
     lasts: int = 5                      # a fault is said when it lasts this many pictures (``BRIEF`` s)
+    calm: float = 1.5                   # pictures: over how many a jerk is spread (``CALM`` s)
+    _all: np.ndarray | None = None
 
     def points(self, k: int) -> np.ndarray:
-        return self.film.points(min(max(int(k) - self.first, 0), self.film.pictures - 1))
+        """The cable at the plan's picture ``k``, as it is drawn."""
+        return self.all()[min(max(int(k) - self.first, 0), self.film.pictures - 1)]
+
+    def all(self) -> np.ndarray:
+        """(F, n, 3): the film's pictures, jerks of a loose end spread over a few of them (it starts and ends at rest, so both stay)."""
+        if self._all is None:
+            raw, n = self.film.all(), max(int(math.ceil(2.5 * self.calm)), 1)
+            w = np.exp(-0.5 * (np.arange(-n, n + 1) / max(self.calm, 1e-6)) ** 2)
+            padded = np.concatenate([np.repeat(raw[:1], n, axis=0), raw, np.repeat(raw[-1:], n, axis=0)])
+            self._all = sum(x * padded[i:i + len(raw)] for i, x in enumerate(w / w.sum()))
+        return self._all
 
     @property
     def held(self) -> list:
@@ -489,7 +510,7 @@ def film(p: Plan, i: int, turn: Turn, st: Start, radius: float, bend: float, sup
                              name="The grip" if len(turn.off0) == 1 else f"Sling {j + 1}"))
     f = CL.Film(st.line, radius, supports, lifts, stiff=stiff, min_radius=WIDER * bend, ends=("lying", "lying"), over=st.over,
                 over_at=lifts[0].at, turn=False)
-    return Lifted(f, first, until, st, max(int(round(BRIEF * fps)), 2))
+    return Lifted(f, first, until, st, max(int(round(BRIEF * fps)), 2), CALM * fps)
 
 
 def _lasting(v: list, n: int, of) -> list:
@@ -506,21 +527,27 @@ def said(lifted: Lifted, bend: float, name: str, first_frame: int = 1) -> list:
         words = f.words()
     finally:
         f.min_radius = keep
-    if f._worst[0] < 0.8 * f.radius:                        # (a cable's end that dips a little into the ground for a moment)
+    deep, at_ = f._worst[0], f._worst[3]                    # a cable's end that dips into the ground for a moment is no news
+    if deep > 0.0:
+        k0 = max(at_ - lifted.lasts, 0)
+        deep = max(_lasting([max(f._probe(x)) for x in lifted.all()[k0:at_ + lifted.lasts + 1]], lifted.lasts, min))
+    if deep < 0.8 * f.radius:
         words = [w for w in words if " is pressed " not in w]
     words = [w for w in words if not re.search(r" is put \d mm into its place", w)]        # (``splice`` spreads that over ``SETTLE``)
     last = max(lf.let_go for lf in f.lifts)
-    bends = [f.bend(k)[0] for k in range(last)]
+    bends = [float(CL.bend_radii(x).min()) for x in lifted.all()[:last]]
     worst = min(((r, 0.0, k) for k, r in enumerate(_lasting(bends, lifted.lasts, max))), key=lambda t: t[0], default=(math.inf, 0.0, 0))
     for i, lf in enumerate(f.lifts):                        # (the same for a sling the cable is slow to follow)
         lag = _lasting([f.off(k)[i] or 0.0 for k in range(lf.take, lf.let_go + 1)], lifted.lasts, min)
         if max(lag) <= CL.OFF:
             words = [w for w in words if not w.startswith(f"{lf.name} loses the cable")]
     if worst[0] < TIGHT * float(bend):
-        words.append(f"It bends to R {ut.m(worst[0], 2)} in picture {worst[2]} of its lift; it may take R {ut.m(bend, 2)}"
+        words.append(f"It bends to R {ut.m(worst[0], 2)} in picture {worst[2]}; it may take R {ut.m(bend, 2)}"
                      + (": hold it with two slings, or lift it less high" if len(f.lifts) == 1 else
                         ": lift it less high, or put the rack nearer"))
     out = []
+    words = [w.replace(", or give it more length or more pictures", ", or give it more length or more time")
+             .replace("give the lift more pictures", "give the lift more time") for w in words]
     for w in words:
         w = _frames(w, first_frame + lifted.first).rstrip(".")
         out.append(f"{name}: {w[0].lower() + w[1:] if w.startswith(('The ', 'It ')) else w}")
@@ -647,11 +674,11 @@ def splice(pack: G.Pack, lifted: Lifted, first: int, shift: float = 0.0) -> G.Pa
     n_film = lifted.until - lifted.first + 1
     which = np.clip(np.arange(until) - first - lifted.first, 0, n_film - 1)
     used = np.unique(which)
-    line = np.stack([lifted.film.points(int(k)) for k in used])
+    line = lifted.all()[used]
     s = lifted.start.first + shift + lifted.film.s
     p, m = pack.at(min(first + lifted.until, F - 1))        # where it lies in the end
     if first + lifted.until < F:                            # (it settles the last millimetres onto the cable that takes over)
-        off = at(p, m, s) - lifted.film.points(n_film - 1)
+        off = at(p, m, s) - lifted.all()[n_film - 1]
         line = line + smooth((used - (n_film - 1 - SETTLE)) / float(SETTLE))[:, None, None] * off
     # Before the S it lies in its lane: what is pulled out of there slides along it, and what lies before that with it.
     lane = min(lifted.start.lane, float(s[0] - m[0]) + lifted.start.lane)
