@@ -21,7 +21,7 @@
 ## Rules for every part
 
 1. The rules of 0891 hold: real sizes, our own badge, face and colours, no make and no picture of one in the repository or on a page (links are fine), a size is a number with a step and never a stretched mesh, one owner per file, "it is a picture, not a load chart".
-2. Depth, levels and the grey picture: `tasks/0885-simple-and-detailed-vehicles.md` (five levels since 25 Dec evening).
+2. Depth, levels and the grey picture: `tasks/0885-simple-and-detailed-vehicles.md` (five levels since 25 Dec evening), **and its rule "Smooth surfaces"**: the counterweight, hood and cab are what one sees it on.
 3. **Every joint is a real one:** a hinge with its limits and a plain name, that the user can drag and put on the time line; cylinders and hoses follow over the whole travel.
 4. **Every tool goes on every excavator of its size class, with or without a tiltrotator.** What does not fit says why in one sentence.
 5. Buckets and grabs say what they hold: section 1 of `tasks/0898/MATERIAL-API.md`.
