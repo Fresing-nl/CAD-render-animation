@@ -47,7 +47,7 @@ task 0856g · claude/zealous-archimedes-jpfliz · 33efa90baccf672c39068dda46cd0a
 
 ## On the train
 
-train 0.2.673 · train/0.2.673 · 66753f7bf0b9858745066a44129b3696b6788040 · tasks 0639c · started 25 Dec 19:42
+train 0.2.673 · train/0.2.673 · 66753f7bf0b9858745066a44129b3696b6788040 · tasks 0639c · started 25 Dec 19:42 · re-runs 1
 task 0639c · claude/eager-lovelace-rw1ny3 · bccb7413281ea589ed7665113f1abcdb18381fe1 · run 51677580569 · queued 25 Dec 00:01
 
 ## Left the train
