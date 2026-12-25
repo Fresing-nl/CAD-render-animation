@@ -25,6 +25,9 @@ MM = 1e-3
 SET_SECONDS = 150           # time box of one set: build + every animation built and checked (the slowest sets, the
                             # toolpath's milling program and the 4th axis, take about 40 s on the 4-core web machine)
 CHECKED: dict[str, int] = {}
+# task 0807e: the test crane has rails, wheels on both sides and a hoist: the crane set's check looks up 1.27 x as many
+# points (1.33 against 1.04 million in "Boom and trolley", counted, not timed), so its box is 1.27 x as long
+SECONDS_OF = {"crane": 190}
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -61,7 +64,7 @@ def test_tour_set_has_no_clash(sid, tmp_path):
     # waits for its import's reader and runs on Blender's threads, so processor time would leave out or add too much;
     # measured: the crane set 92 – 98 s alone, 101 s beside three other test workers)
     took = steady.scaled(clock, steady.yard())
-    assert took < SET_SECONDS, f"{sid}: {took:.0f} s on the yardstick ({clock:.0f} s clock)"
+    assert took < SECONDS_OF.get(sid, SET_SECONDS), f"{sid}: {took:.0f} s on the yardstick ({clock:.0f} s clock)"
 
 
 def test_every_set_was_checked(request):

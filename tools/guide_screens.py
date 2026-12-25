@@ -220,7 +220,7 @@ def add_decals():
     text.ink_color = (1.0, 1.0, 1.0)
     text.width = 0.85
     f, c, n = face_facing(ob("BASE"), (0, -1, 0))
-    plate = dec.add(ob("BASE"), f, (3.1, c[1], c[2]), n, "STICKER", sticker="TYPE_PLATE")
+    plate = dec.add(ob("BASE"), f, (3.6, c[1], c[2]), n, "STICKER", sticker="TYPE_PLATE")
     plate.plate_company, plate.plate_type, plate.plate_serial = "FRESING", "Test crane TC-1", "SN 0001"
     plate.plate_weight = "8500 kg"
     plate.width = 0.3

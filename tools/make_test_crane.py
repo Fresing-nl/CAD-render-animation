@@ -99,7 +99,7 @@ def base_shape():
     plate = chamfer(plate, 40.0, lambda p: abs(p[2] - BASE_H) < 1e-6)
     holes = [g.cyl(16.5, BASE_H + 2.0, (x, y, -1.0)) for x, y in BOLT_HOLES]
     # pockets for a forklift's tines in both long sides (task 0807e)
-    pockets = [g.box(x, y, 130.0, 350.0, 300.0, 150.0) for x in (1300.0, 3350.0) for y in (-50.0, 2750.0)]
+    pockets = [g.box(x, y, 130.0, 200.0, 300.0, 120.0) for x in (1850.0, 2950.0) for y in (-50.0, 2750.0)]
     return g.cut(plate, *holes, *pockets)
 
 
