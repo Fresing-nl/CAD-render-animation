@@ -162,6 +162,8 @@ PLACES = {
         "draws its own dark box", "yes", ASKS,
         "Task 0549a P1: palette().box(...) – the theme's menu greys on a light ground. Was: Window-sized card drawn with gpu+blf over the app: a dark box on a light UI looks foreign and its blue buttons are fixed "
         "(BAR (0.20,0.52,0.92), BTN_MAIN) instead of the app colour. Take BG/EDGE/TEXT from the theme (or a light variant)."),
+    B + "shore_maps.py": row("One line at the foot of the 3D view while the waves on the shore are worked out (task 0842b)",
+        "draws its own dark box", "yes", ASKS, "palette().box(...) once per draw, as the hub's card."),
     B + "place_popups.py": row("Unlock / Lock-again popups: own dark box BG (0.12) / EDGE / TEXT 0.93 / GREY / BTN / BTN_MAIN (l.42-49)",
         "draws its own dark box", "yes", ASKS,
         "Task 0549a P1: palette().box(...). Was: Same family as hub_progress.py; BTN_MAIN follows the app colour (main_colours), BG/EDGE/TEXT/BTN/GREY fixed dark."),
@@ -249,8 +251,15 @@ PLACES = {
         "Render pictures for a document, not a UI colour."),
     K + "web3d_env.py": row("Web page reader (headless browser) colour constant", "n/a", "no", OUT_, "Web 3D page."),
     B + "web3d.py": row("Web 3D export: bakes, glTF colours", "n/a", "no", OUT_, "Web 3D page."),
+    B + "web3d_around.py": row("Web 3D export: the ground's picture, looks in their middle colour", "n/a", "no", OUT_, "Web 3D page."),
     B + "web3d_size.py": row("Web 3D export: looks baked at their own size", "n/a", "no", OUT_, "Web 3D page."),
     B + "web3d_env.py": row("Web page environment", "n/a", "no", OUT_, "Web 3D page."),
+    B + "soil.py": row("Task 0861b: the live ground's numbers written into its tiles' pictures (heights, slopes)", "n/a", "no", OUT_,
+                       "numbers, no colour of the app's own"),
+    B + "soil_draw.py": row("Task 0861b: the live ground's pictures hold numbers (heights, slopes); its materials are the soil's own "
+                            "look in the scene", "n/a", "no", OUT_, "numbers and a scene material, nothing of the window"),
+    B + "ui_soil.py": row("Why no ground could be made, in 4 Motion > Live ground (task 0861b)", "panel", "no", FINE,
+                          "Blender's own alert red."),
     B + "web3d_film.py": row("Web 3D film", "n/a", "no", OUT_, "Web 3D page."),
     B + "video.py": row("Video strips: labels, cards, text strips and image pixels for the render", "n/a", "no", OUT_, "Videos: brand look."),
     B + "render.py": row("Render setup (image pixels read for speed tests, gpu settings)", "n/a", "no", OUT_, "Renders."),
@@ -362,7 +371,9 @@ PLACES = {
     B + "travel_check.py": row("GREY stand-in material / picture / world of a sent file (l.33, 249-269)", "n/a", "no", OUT_,
         "Content of the sent file."),
     B + "ui_asset_picker.py": row("Picture strips + alert", "icon/picture", "no", FINE),
+    B + "ui_add_list.py": row("alert only (what came of a click that was refused)", "theme accent only", "no", FINE),
     B + "ui_gear.py": row("alert only (l.107-134)", "theme accent only", "no", FINE),
+    B + "ui_moving_water.py": row("Moving water (task 0862b): alert (theme red) on a part that cannot move the water and on a stop", "theme accent only", "no", FINE),
     B + "ui_sling_tables.py": row("Table window (task 0657c): alert (theme red) on a refused line; the row colour is a colour property", "theme accent only", "no", FINE),
     B + "xview_client.py": row("Stand boxes, 1.5 px lines in the highlight colour 0.9 (l.325)", "on the 3D view", "partly", ASKS,
         "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: No dark edge (green on #646464 ~1.9 : 1): palette().under / joint_show.EDGE."),
@@ -388,6 +399,7 @@ PLACES = {
     B + "own_gear_view.py": row("Own lifting item's view: point discs with a dark ring, white labels and the grey / red message "
         "without a backing (l.~370-390)", "on the 3D view", "partly", ASKS,
         "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: The discs have their dark ring; the texts need palette().under."),
+    B + "ui_maker_generate.py": row("The kinds' pictures on the Generate… page (preview) + alert", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "ops_maker_presets.py": row("A ready-made hall's picture from above (preview) + alert", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "maker_plan.py": row("The workshop's plan picture (image pixels)", "icon/picture", "no", OUT_, "Content: a picture of the plan."),
     B + "own_gear.py": row("Previews of an own lifting item (icon_pixels_float)", "icon/picture", "no", OUT_, "Pictures of content."),
@@ -438,7 +450,7 @@ PLACES = {
 ALERT_ONLY = [B + n for n in (
     "assets_install form_window gpu_choice keys ops_locations ops_material_picker ops_rule_sets prefs project_name setup_crane "
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
-    "ui_locations ui_loops ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_track_ride ui_vehicle_rig ui_video "
+    "ui_locations ui_loops ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_track_ride ui_platforms ui_vehicle_rig ui_video "
     "ui_drive ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water ui_maker_roads "
     "steps/cylinder steps/mechanism ops_screen_steps "
     "ops_lay_window ui_lay_window").split()]   # task 0585g: their step boxes moved out of ui_motion
@@ -502,6 +514,7 @@ TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> wh
     "tools/side_look_shots.py": "Pictures and timings of the side-panel look: theme neutral.",
     "tools/ui_test_anim_bars.py": "REAL APP: mean pixel < 65 = 'the time line's own grey' (l.462): assumes Dark.",
     "tools/ui_test_joint_arrows.py": "REAL APP: the label's own dark box counts as dark (l.303, 382): fine.",
+    "tools/ui_test_soil.py": "REAL APP (task 0861b): reads the live ground's own pictures back (heights, no colours): theme neutral.",
     "tools/ui_test_part_show.py": "REAL APP: the Rest-faded sheet found from median pixels: relative, fine.",
     "tools/ui_test_side_look.py": "REAL APP: wcol_box.outline vs side_look.current().frame: theme driven.",
     "tools/ui_test_xviews.py": "REAL APP: pixels moved towards the highlight, flat shading: relative.",

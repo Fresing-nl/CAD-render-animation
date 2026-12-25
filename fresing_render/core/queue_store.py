@@ -35,8 +35,11 @@ import shutil
 import time
 from types import MappingProxyType
 
+from .queue_words import stopped_words
+
 FORMAT = 1
-PENDING = ("WAITING", "STOPPED", "FAILED")          # what Start queue renders
+PENDING = ("WAITING", "STOPPED", "FAILED")          # not rendered yet: may still render (its copy is kept for it)
+LEFT_OUT = ("STOPPED", "FAILED")                    # task 0852g: Start queue leaves these out until "Render again"
 STALE_LOCK = 60.0                                   # a lock file older than this was left by a program that died
 #                                                     (task 0551a: an edit may hold it ~13 s while a scan holds files)
 LOCK_WAIT = 20.0                                    # s an edit waits for the lock, then Busy (never writes without it)
@@ -424,8 +427,27 @@ def update(data: dict, job_id: str, **fields) -> bool:
 
 
 def pending(data: dict, only=None) -> list[dict]:
-    """The jobs Start queue renders, in their order (``only``: these ids)."""
-    return [j for j in data["jobs"] if j.get("status") in PENDING and (only is None or j["id"] in only)]
+    """The jobs Start queue renders, in their order (``only``: these ids). Task 0852g: only the waiting ones – a stopped
+    or failed job renders again when the user says so (``again``)."""
+    return [j for j in data["jobs"] if j.get("status") == "WAITING" and (only is None or j["id"] in only)]
+
+
+def again(data: dict, job_id: str) -> bool:
+    """Render again (task 0852g): a stopped or failed job waits once more. False when it is not one."""
+    j = find(data, job_id)
+    if j is None or j.get("status") not in LEFT_OUT:
+        return False
+    j.update(status="WAITING", progress=0.0, message="Waiting", output="")
+    return True
+
+
+def stop_one(data: dict, job_id: str) -> None:
+    """Stop now (task 0852g): only the job that renders (``job_id``, '' = none) is stopped, the others wait."""
+    for j in data["jobs"]:
+        if j.get("status") == "RUNNING" or (j["id"] == job_id and j.get("status") == "WAITING"):
+            j.update(status="STOPPED", message=stopped_words(j.get("kind", "")))
+        elif j.get("status") == "WAITING":
+            j.update(progress=0.0, message="Waiting")
 
 
 @functools.lru_cache(maxsize=4096)
@@ -466,7 +488,7 @@ def move_in(data: dict, rows: list[dict], project: str, name: str) -> int:
             continue
         job = dict(row, project=project, name=name, blend=row.get("blend", ""))
         if job.get("status") == "RUNNING":          # the renderer of that older app is gone
-            job.update(status="STOPPED", message="Stopped (start the queue again to continue)")
+            job.update(status="STOPPED", message=stopped_words(job.get("kind", "")))
         add(data, job)
         data["moved"].append(jid)
         n += 1

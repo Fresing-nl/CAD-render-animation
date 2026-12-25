@@ -97,7 +97,11 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       "panels") and the test machine laying them (as "render").
   vessel_work_panel   5 Scene & Render > Vessel at work (panel_5_vessel_work; as "panels", on test_thrusters.step, task
       0154: Sideways, the Thrusters fold open; then Ahead with Speed and Trail: panel_5_vessel_trail).
+  soil_panel    the panel 4 Motion > Live ground (panel_soil; as "panels", on the invented trencher, task 0861b).
+  soil          the trencher's trench rendered (render_soil.jpg, task 0861b; as "render").
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
+  moving_water_panel   5 Scene & Render > Moving water (panel_5_moving_water; as "panels", the pile, rock and wheel in the test
+      river, task 0862b).
   vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
@@ -587,7 +591,9 @@ def build_state():
     test.status = "DONE"
     test.message = "6.2 s per frame on GPU: about 14 min for 139 frames at 1920x1080"
     q = queue.add_job(sc, "ANIMATION", animation=a.name)
-    for job in (done, test):                  # task 0515: the PC's one queue keeps how a job ended
+    stopped = queue.add_job(sc, "STILL")      # task 0852g: Stop now stopped it; Render again on its row
+    stopped.status, stopped.message = "STOPPED", mod("core.queue_words").stopped_words("STILL")
+    for job in (done, test, stopped):         # task 0515: the PC's one queue keeps how a job ended
         queue.store_set(job.job_id, status=job.status, message=job.message, output=job.output)
     s.queue_index = 2
     s.last_render = png
@@ -803,6 +809,7 @@ if MODE == "panels":
         ("panel_5_surroundings", [("FRESING_PT_scene", False, True)]),
         ("panel_5_ship", [("FRESING_PT_scene", False, True)]),
         ("panel_5_showroom", [("FRESING_PT_scene", False, True)]),                  # task 0643: the exhibition stand
+        ("panel_5_bg_workshop", [("FRESING_PT_scene", False, True)]),             # task 0639c: the crane hall
         ("panel_5_camera", [("FRESING_PT_camera", False, True)]),
         ("panel_5_proposed_shots", [("FRESING_PT_camera", False, True)]),           # task 0784: a proposed shot picked
         ("panel_5_props", [("FRESING_PT_props", False, True)]),
@@ -994,6 +1001,8 @@ if MODE == "panels":
                 sc.fresing.env_look = "REAL"
                 sc.fresing.ship.scheme = "GREEN"
                 mod("blender.ui").fold_set("fr_ship", True)
+            elif name == "panel_5_bg_workshop":         # task 0639c: the workshop with its crane
+                sc.fresing.background = "WORKSHOP_CRANE"
             elif name == "panel_5_showroom":            # task 0643: the exhibition stand, dark, the shipped kit
                 sc.fresing.env_stand_style = "DARK"
                 sc.fresing.env_stand_things = True
@@ -1066,6 +1075,8 @@ if MODE == "panels":
                 w.env_mode = "PROJECT"
                 mod("blender.web3d_env").fill_from_project(sc)
                 w.env_sea, w.env_haze, w.env_rain, w.env_clouds = True, True, True, "SOME"
+                mod("blender.surroundings").add_prop(sc, "PERSON")      # task 0852n: the tick People and props
+                w.env_people = True
                 mod("blender.web3d").export(sc, os.path.join(tempfile.mkdtemp(), "Crane web 3D.glb"),
                                             surroundings=mod("blender.web3d_env").choice(sc),
                                             light="LIVE")       # task 0730: no 6 min bake, no "no one to ask" note
@@ -1523,9 +1534,9 @@ elif MODE == "update":
     step(w_help_menu)
     step(w_shot_help)
 
-elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
+elif MODE in ("moving_water_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "parts_panel"):
+              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "parts_panel", "soil_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1537,10 +1548,12 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
     mod_name = {"waycover": WCOVER, "air": MILL, "labels": CRANE, "coolant": MILL,
                 "flex_panels": os.path.join(DATA, "test_flex_hoses_a.step"),
                 "flex_chains_panel": os.path.join(DATA, "test_flex_chains_a.step"),
+                "moving_water_panel": CRANE,
                 "cables_panel": os.path.join(DATA, "test_paths_a.step"),
                 "spools_panel": os.path.join(DATA, "test_spool.step"),
                 "welds_panel": os.path.join(DATA, "test_weldment.step"),
                 "weld_cad_panel": os.path.join(DATA, "test_weldment_cad_inventor.step"),
+                "soil_panel": os.path.join(DATA, "test_soil.step"),
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
                 "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "parts_panel": CRANE,
@@ -1690,6 +1703,31 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             _grab("panel_second_end_none", [("FRESING_PT_cables", False, True)],
                   lambda: mod("blender.second_end").forget(bpy.context.scene, bpy.context.scene.fresing.cables[0]))
 
+    elif MODE == "moving_water_panel":
+        # task 0862b: 5 Scene & Render > Moving water, the pile picked, some of the film worked out, More open
+        def _water_setup():
+            sc = bpy.context.scene
+            mw, bench = mod("blender.moving_water"), mod("blender.moving_water_bench")
+            with override():
+                d = bench.set_up(sc)
+                mod("blender.animation").bake(sc, d["anim"])
+            sc.fresing.last_message = ""
+            select_only()
+            d["pile"].select_set(True)
+            bpy.context.view_layer.objects.active = d["pile"]
+            globals()["_MW"] = mw
+            return 1.0
+
+        def _water_some():
+            sc = bpy.context.scene
+            if _MW.frames(sc)[0] < 72:
+                return "wait"
+            _MW.runtime(sc).paused = True
+            return 0.5
+        step(_water_setup)
+        step(_water_some)
+        _grab("panel_5_moving_water", [("FRESING_PT_moving_water", False, True)])
+
     elif MODE == "vessel_work_panel":
         # task 0154: 5 Scene & Render > Vessel at work on the thrusters test model, Sideways, Thrusters open
         def _vw_setup():
@@ -1837,6 +1875,26 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 1.0
         step(_drive_setup)
         _grab("panel_drive", [("FRESING_PT_drive", False, True)])
+
+    elif MODE == "soil_panel":
+        # task 0861b: 4 Motion > Live ground on the invented trencher, its film worked out, the share clicked
+        def _soil_setup():
+            sc = bpy.context.scene
+            X = mod("blender.soil_example")
+            with override():
+                X.set_up_test(sc)
+                sc.fresing.soil.kind, sc.fresing.soil.hard_on = "WET", True
+                mod("blender.animation").bake(sc, sc.fresing.animations[0])
+                mod("blender.soil").prepare(sc)
+                sc.fresing.last_message = ""
+                share = X.named(sc, "SHARE")
+                for ob in sc.objects:
+                    ob.select_set(ob == share)
+                bpy.context.view_layer.objects.active = share
+                sc.fresing.soil.parts_index = 0
+            return 2.0
+        step(_soil_setup)
+        _grab("panel_soil", [("FRESING_PT_soil", False, True)])
 
     elif MODE == "vehicle_panel":
 
@@ -2847,6 +2905,31 @@ def render_crane(with_decals: bool = False, with_cut: bool = False):
     log("saved", name, f"{os.path.getsize(path) // 1024} KB")
 
 
+def render_soil():
+    """Task 0861b: the invented trencher and excavator near the end of their film, their trench behind them (processor)."""
+    import addon_utils
+    addon_utils.enable(pkg(), default_set=True)
+    X = mod("blender.soil_example")
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, X.MODEL), quality="normal") == {"FINISHED"}
+    sc = bpy.context.scene
+    s = sc.fresing
+    X.set_up_test(sc)
+    s.soil.kind, s.background = "WET", "SKY"
+    mod("blender.animation").bake(sc, s.animations[0])
+    mod("blender.soil").prepare(sc)
+    sc.frame_set(191)
+    cam = mod("blender.cameras").add_camera(sc, "ISO", 32.0, name="Behind the trencher")
+    look, eye = Vector((3.2, 2.4, -0.3)), Vector((-4.0, -5.0, 5.6))
+    cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
+    sc.camera = cam
+    s.out_format, s.out_resolution, s.use_gpu, s.out_folder = "presentation", "preview", False, SCRATCH
+    mod("blender.render").apply_output(sc, s)
+    assert bpy.ops.fresing.render(quality="draft") == {"FINISHED"}
+    path = os.path.join(OUT, "render_soil.jpg")
+    subprocess.run(["convert", s.last_render, "-strip", "-resize", "1100x", "-quality", "86", path], check=True)
+    log("saved", "render_soil", f"{os.path.getsize(path) // 1024} KB")
+
+
 def render_operator():
     """Task 0156: the operator at the test mill in its cabinet, built, rendered as it takes the tool out of the
     spindle and as it lays it on the trolley (processor)."""
@@ -3448,6 +3531,12 @@ elif MODE == "people":
 elif MODE == "avoid":
     try:
         render_avoid()
+    except Exception:
+        log("ERROR", traceback.format_exc())
+        sys.exit(1)
+elif MODE == "soil":
+    try:
+        render_soil()
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)

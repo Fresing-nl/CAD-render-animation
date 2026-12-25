@@ -300,7 +300,7 @@ def apply(scene, settings) -> None:
     light_kind = s.lighting
     if bg_mode == "HDRI":
         light_kind = "HDRI"
-    elif bg_mode == "SKY" or bg_mode in env.SEA_KINDS:
+    elif bg_mode == "SKY" or bg_mode in env.SKY_LIT:
         light_kind = "SKY"
     if light_kind == "SKY" and s.sky_weather == "OVERCAST":
         light_kind = "OVERCAST"
@@ -333,6 +333,8 @@ def apply(scene, settings) -> None:
 
     scene.view_settings.exposure = s.exposure
     _surroundings_and_after(scene, s)
+    from . import soil
+    soil.after_world(scene)                 # task 0861b: a floor just made makes room for the live ground's bed
 
 
 def apply_sea(scene, settings) -> None:

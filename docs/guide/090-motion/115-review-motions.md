@@ -28,6 +28,14 @@ rides on it.
 - **The first look** reads the settings only. **Check this motion** also moves it and looks for clashes at a few moments;
   **Check all … motions** does that for the whole list, with progress. **Stop** works after the motion being checked: up to
   7 seconds on a big model. What was checked is kept until the motion changes.
+- **The film counts as Build plays it.** Each step starts where the steps before it have brought the joint – a saved pose, a
+  lead motion, a lift, a cylinder, a program – or where it stands now. So "Boom goes down" after a pose with the boom up is
+  right, and a pose that takes a joint past its limit, or moves it while another step does, is red.
+- **Names.** A step called "Boom goes up" that takes the boom down is red. The name of a joint alone is never red: "Boom down"
+  that rises is orange, a thing to look at. English, Dutch and German words count (up, omhoog, hoch, down, omlaag,
+  runter …); "Hold down lever", "Pick up arm" and "Set up slide" are read as names.
+- **"With the other joints as they stand now"** behind a clash means: the film has another joint somewhere else, or
+  moving too, at that moment. Look at it in the film before you change anything.
 - It looks at a few moments of each motion only. To be sure, run **Check for clashes** in 6 Animation: that looks
   at the whole film.
 - **A built film holds the model.** The card says so; press **Stop** at the top left and the motions can be moved again.

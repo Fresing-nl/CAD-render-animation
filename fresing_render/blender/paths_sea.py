@@ -1006,7 +1006,7 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
                 "bottom": float(sea["bottom"][0]), "top": float(sea["top"][0]), "laid": float(sea["laid"][0]),
                 "hanging": float(sea["suspended"][0]), "kind": int(sea["kind"][0]), "a": float(sea["a"][0]),
                 "height": float(sea["h"][0]), "depth": depth(scene, item), "weight": weight(item),
-                "hang": int(hang[0]) + gone}
+                "excess": float(sea["excess"][0]), "hang": int(hang[0]) + gone}
         text = json.dumps({key: round(v, 4) if isinstance(v, float) else v for key, v in info.items()})
         if item.sea_info != text:
             try:
@@ -1185,6 +1185,14 @@ def _apply_n(M, p):
     return np.einsum("fij,fnj->fni", M[:, :3, :3], p) + M[:, None, :3, 3]
 
 
+STRETCH_LEAST = 0.01            # m: a cable short by less than this is not worth a warning (task 0866g)
+
+
+def stretched(n) -> bool:
+    """``numbers`` say the cable is too short, by enough to warn (numbers stored without the length: as before)."""
+    return n.get("kind") == C.STRETCHED and abs(float(n.get("excess", STRETCH_LEAST))) >= STRETCH_LEAST
+
+
 def _notes(item, sea, ok, laid_down=None) -> list:
     """[(moment, words)]: what is wrong with the hanging cable, the first moment each happens. ``laid_down`` (F,):
     moments where the wheel it hangs from has been let go – it settles onto the seabed and lies there: more cable than
@@ -1202,9 +1210,10 @@ def _notes(item, sea, ok, laid_down=None) -> list:
         h = int(hangs[k]) if len(hangs) > k else -1
         return wheels[h].name if 0 <= h < len(wheels) else ""
 
-    k = first(kind == C.STRETCHED)
+    k = first((kind == C.STRETCHED) & (np.abs(np.asarray(sea["excess"])) >= STRETCH_LEAST))
     if k >= 0:
-        out.append((k, f"is {ut.m(abs(float(sea['excess'][k])), 2)} too short to reach its end on the seabed: drawn "
+        short = abs(float(sea["excess"][k]))
+        out.append((k, f"is {ut.m(short, 3 if short < 0.1 else 2)} too short to reach its end on the seabed: drawn "
                        "straight – set the touch-down again or pay out more"))
     calm = np.zeros(len(ok), dtype=bool) if laid_down is None else np.asarray(laid_down, dtype=bool)
     k = first((kind == C.PILED) & (np.asarray(sea["excess"]) >= 0.005) & ~calm)      # (not "0.00 m", task 0125)
@@ -1502,6 +1511,7 @@ def numbers(scene, item) -> dict:
     out = {"layback": float(got["layback"][k]), "angle": math.degrees(float(got["angle"][k])),
            "bottom": float(got["bottom"][k]), "top": float(got["top"][k]), "laid": float(got["laid"][k]),
            "hanging": float(got["suspended"][k]), "kind": int(got["kind"][k]), "a": float(got["a"][k]),
+           "excess": float(got["excess"][k]),
            "height": float(got["h"][k]), "depth": depth(scene, item), "weight": weight(item)}
     out.update(_hang_names(scene, item, got, k))
     out["current"] = current_words(scene, item, got, k)        # (task 0403: "" in still water)

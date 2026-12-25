@@ -18,7 +18,7 @@ One after the other, and one at a time in `blender/surroundings.py` with 0838b �
 
 # 0864a – The wet band and the lace of foam (brief 24 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0841 and 0842b (one task at a time in `blender/surroundings.py`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (25 Dec) · **Branch:** the session's
 **Area:** new `core/water_edge.py`, `blender/water_edge.py`; one hook in `surroundings.py`, one in `materials.build_nodes` beside `condition.py`'s; `props.py` (adds), tests, tour, PC check, guide. **Not:** the shore (0842b, c), rivers and moving water (0862), what floats (0840b has its own ring and band: agree on one look, keep its files)
 
 Study 0646, W1: `proto.py`, `proto_rows.py`, FINDINGS rows 5 and 8. Prices there: wet band 1.12 × the render time of a quay at Beaufort 5, foam 1.02 ×.
