@@ -101,6 +101,7 @@ class Chassis(Module):
     legs: Callable = lambda q: q.floor - .21        # where the legs hang: their upper end
     girder: float = .60                 # its beams: metres from the middle
     under: Callable = lambda q: .80     # their lower edge above the road, between legs and wheels
+    low: Callable = None                # low(v, d): the beams' lower edge over an axle at d (v = the frame's own values): the axle hangs there
     nose: Callable = lambda q: {}       # the lamps and hose heads at the front: head_z, lamp_z, lamp_y, bar (a beam for them), lamps_at (d, when not at the front), out
     marks: Callable = None              # marks(q, d) -> (height, where its arm begins or None) of a side marker at d; None = on the edge of the bed
     usual: dict = field(default_factory=dict)       # what it brings when it is chosen: {"body": "open", "stand": "ram", "permit": "yes", "overhang": 1.4 …}
@@ -200,7 +201,7 @@ FACTS = {
     "neck": "from the king pin to the neck's end", "neck_z": "the neck's deck above the road", "bed": "the low bed's length", "pull": "metres it is pulled out", "joint": "where it is pulled apart (() = nowhere)",
     "axles": "every line, metres behind the king pin", "lines": "how many lines", "front_lines": "… of them before the bed", "pitch": "metres between two lines",
     "tyre_r": "the tyre's outer radius", "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "steel or alu", "twin": "are there two tyres a side", "track": "the middle of the outer wheel",
-    "inner": "the middle of the inner one (0: none)", "many": "more than four lines: draw it plainer", "steered": "does this axle steer", "hang": "the height the axle hangs at", "arm_y": "the middle of its arms",
+    "inner": "the middle of the inner one (0: none)", "many": "more than four lines: draw it plainer", "steered": "does this axle steer", "way": "how it is steered (STEERING)", "lifted": "is this axle lifted", "hang": "the height the axle hangs at: the beams' lower edge there", "arm_y": "the middle of its arms",
     "paint": "the frame's paint: \"chassis\" (dark) or \"body\"", "edge": "what the body wants for the floor's edge", "slope": "from the neck down to the bed: the length of the slope, 0 = a wall", "bogie_z": "the deck over the wheels of heavy modules", "seat": "where a load that is held at its ends rests: two places behind the king pin",
     "twin_gap": "from the outer tyre's middle to the inner one's (0: single)", "legs": "\"down\" or \"up\"", "ledge": "is there an edge of a bed to hang from (else arms from the beams)", "girder": "the beams: metres from the middle", "under": "their lower edge above the road",
     "top": "where it hangs or reaches: its upper end above the road", "leg_y": "the middle of a leg", "beside": "is the bed low enough for wheels beside it", "closed": "is there a closed body on the bed",

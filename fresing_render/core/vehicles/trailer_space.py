@@ -908,7 +908,7 @@ class Layout:
         hang = self.F.legs(self)
         for k, d in enumerate(self.at.axles):
             up = LIFT if k in self.lifted else 0.0
-            f = dict(track=y, inner=inner, steered=self.turned.get(k, 0) > 0, hang=round(self.hang(d), 4), many=many, beside=self.A.id == "beside")
+            f = dict(track=y, inner=inner, steered=self.turned.get(k, 0) > 0, way=self.one("steering"), lifted=k in self.lifted, hang=round(self.hang(d) - up, 4), many=many, beside=self.A.id == "beside")
             if "second" in self.F.gives:                              # (its rear beams stand closer together)
                 f["girder"] = .44
             if self.C.turns and not self.semi and k < self.nf:        # (it hangs from the turntable's frame, not from the bed)
@@ -997,6 +997,9 @@ class Layout:
         return round((self.neck_z or self.floor) + .20, 3)
 
     def hang(self, d) -> float:
+        """What an axle at ``d`` hangs under: the lower edge of the beams there."""
+        if self.F.low:
+            return self.F.low(self.vals(self.F, self.own("frame", self.F)), d)
         q = self.deck_at(d)
         return min(1.02, (q.z if q else self.floor) - .12)
 

@@ -69,14 +69,14 @@ def bracket(v):
 
 _REAR = ("wide", "top", "girder", "paint")
 MODULES = (
-    Lamps("strip", "One long lamp on each side", _rear("strip"), weight=3, asks=_REAR, close=False),
-    Lamps("round", "Round lamps", _rear("round"), weight=2, asks=_REAR, close=False),
-    Lamps("old", "Lamps in blocks", _rear("old"), weight=1, asks=_REAR, close=False),
-    Lamps("small", "Short lamps for low beds", _rear("small"), weight=1, asks=_REAR, close=False),
-    Shape("head", "Connections and lamps at the front", head, asks=("head_z", "lamp_z", "lamp_y", "bar", "paint"), close=False),
-    Shape("nose_lamps", "Lamps at the front", nose_lamps, asks=("lamp_z", "lamp_y", "bar", "paint"), close=False),
-    Shape("marker", "Side marker", marker, asks=("wide", "arm", "paint"), close=False),
-    Shape("arms", "Rubber arms with lamps", arms, asks=("wide",), close=False),
-    Shape("board", "Boards for a wide load", board, asks=("wide",), close=False),
-    Shape("bracket", "Bed made wider", bracket, asks=("wide", "long", "pitch"), close=False),
+    Lamps("strip", "One long lamp on each side", _rear("strip"), weight=3, asks=_REAR),
+    Lamps("round", "Round lamps", _rear("round"), weight=2, asks=_REAR),
+    Lamps("old", "Lamps in blocks", _rear("old"), weight=1, asks=_REAR),
+    Lamps("small", "Short lamps for low beds", _rear("small"), weight=1, asks=_REAR),
+    Shape("head", "Connections and lamps at the front", head, asks=("head_z", "lamp_z", "lamp_y", "bar", "paint")),
+    Shape("nose_lamps", "Lamps at the front", nose_lamps, asks=("lamp_z", "lamp_y", "bar", "paint")),
+    Shape("marker", "Side marker", marker, asks=("wide", "arm", "paint")),
+    Shape("arms", "Rubber arms with lamps", arms, asks=("wide",)),
+    Shape("board", "Boards for a wide load", board, asks=("wide",)),
+    Shape("bracket", "Bed made wider", bracket, asks=("wide", "long", "pitch")),
 )
