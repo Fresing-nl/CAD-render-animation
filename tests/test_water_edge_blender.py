@@ -64,10 +64,10 @@ def _edge(scene):
     a = me.attributes.get(E.ATTR)
     if a is None:
         return None, None
-    v, p = np.empty(len(me.vertices) * 3, np.float32), np.empty(len(me.vertices) * 3, np.float32)
-    a.data.foreach_get("vector", v)
+    v, p = np.empty(len(me.vertices) * 4, np.float32), np.empty(len(me.vertices) * 3, np.float32)
+    a.data.foreach_get("color", v)
     me.vertices.foreach_get("co", p)
-    return v.reshape(-1, 3), p.reshape(-1, 3) + np.array(_sea(scene).matrix_world.translation)
+    return v.reshape(-1, 4), p.reshape(-1, 3) + np.array(_sea(scene).matrix_world.translation)
 
 
 def test_on_and_off_leaves_nothing():
@@ -179,8 +179,95 @@ def test_a_crate_dips_in_and_out():
     low = min((box.matrix_world @ __import__("mathutils").Vector(q)).z for q in box.bound_box)
     assert low < _sea(scene).matrix_world.translation.z - W.THROUGH[0]
     assert (v[there][:, 2] > 0.5).any()                      # and it has its lace while it is in
+    scene.fresing.water_edge = False                         # off and on while the film is built: it still comes out wet
+    assert box.get(E.ON) is None
+    scene.fresing.water_edge = True
+    assert EX.test_errors(scene) == []
     animation.clear_keys(scene)
-    assert box.get(E.LIFT) is None
+    assert box.get(E.LIFT) is None and box.get(E.HIGH) is None
+
+
+def _lace(v):
+    """How near the shader takes a point to be to a skin (``water_edge.foam``)."""
+    return np.maximum(np.hypot(v[:, 0], v[:, 1]), v[:, 3] - E.CELL)
+
+
+def test_nothing_halfway_and_nothing_over_what_lies_deep():
+    """Between two legs no line, over a plate 1.5 m down no outline; a leg hidden and shown again has its lace again."""
+    scene = _new()
+    for n in EX.LEFT_OUT + ("CRATE.ASM", "DAVIT"):
+        for o in (X.named(scene, n), *X.named(scene, n).children_recursive):
+            o.hide_render = True
+    X.sea(scene, 2.0, level=X.PILE)
+    z = _sea(scene).matrix_world.translation.z
+    legs = [_box(f"leg{i}", (3, 3, 12), (20 + 11 * i, 0, z + 1)) for i in range(2)]
+    col = _box("column", (3, 3, 12), (-20, 0, z + 1))
+    me = col.data                                              # a foot of 12 x 12 m, its top 1.5 m under the water
+    foot = _box("foot", (12, 12, 1), (-20, 0, z - 2.0))
+    bpy.context.view_layer.update()
+    n0, n1 = len(me.vertices), len(foot.data.vertices)
+    P = [tuple(v.co) for v in me.vertices] + [tuple(foot.matrix_world.translation - col.matrix_world.translation + v.co)
+                                              for v in foot.data.vertices]
+    F = [tuple(p.vertices) for p in me.polygons] + [tuple(n0 + i for i in p.vertices) for p in foot.data.polygons]
+    bpy.data.objects.remove(foot)
+    me.clear_geometry()
+    me.from_pydata(P, [], F)
+    assert len(me.vertices) == n0 + n1
+    bpy.context.view_layer.update()
+    world.apply(scene, scene.fresing)
+    bpy.context.view_layer.update()
+    v, p = _edge(scene)
+    d = _lace(v)
+    mid = (np.abs(p[:, 0] - 25.5) < 1.0) & (np.abs(p[:, 1]) < 1.0) & (v[:, 2] > 0.5)
+    assert mid.sum() > 4 and d[mid].min() > 2.0
+    rim = (np.abs(np.abs(p[:, 0] + 20) - 6.0) < 0.5) & (np.abs(p[:, 1]) < 5.0) & (v[:, 2] > 0.5)
+    assert rim.sum() > 4 and d[rim].min() > 1.2                # (the lace of a wall there: 0)
+    at = (np.abs(p[:, 0] + 20) < 1.9) & (np.abs(p[:, 0] + 20) > 1.5) & (np.abs(p[:, 1]) < 1.0) & (v[:, 2] > 0.5)
+    assert at.any() and d[at].max() < 0.5
+    near = (v[:, 2] > 0.5).sum()
+    for o in (*legs, col):
+        o.hide_render = True
+    world.apply(scene, scene.fresing)
+    assert _sea(scene).modifiers.get(E.MOD) is None
+    for o in (*legs, col):
+        o.hide_render = False
+    world.apply(scene, scene.fresing)
+    bpy.context.view_layer.update()
+    assert (_edge(scene)[0][:, 2] > 0.5).sum() == near
+
+
+def test_a_part_that_a_step_shows():
+    """Hidden, then shown by a step: wet with its lace while it is there, no foam on the empty water before."""
+    scene = _new()
+    out = EX.set_up(scene, film=False)
+    z = _sea(scene).matrix_world.translation.z
+    big = _box("caisson", (8, 8, 20), (20, 0, z - 4))
+    s = scene.fresing
+    s.anim_baked = "a film"
+    for f, h in ((1, True), (50, False)):
+        big.hide_render = h
+        big.keyframe_insert("hide_render", frame=f)
+    assert E._shows(big) and not E._moves(big)
+    n = {}
+    for f in (10, 60):
+        scene.frame_set(f)
+        if f == 10:
+            E.sync(scene)
+        bpy.context.view_layer.update()
+        v, p = _edge(scene)
+        n[f] = ((v[:, 2] > 0.5) & (np.hypot(p[:, 0] - 20, p[:, 1]) < 9)).sum()
+    assert big.get(E.ON) is not None and n[10] == 0 < n[60]
+    assert out["davit"].get(E.ON) is not None
+
+
+def test_a_saved_scene_of_the_studio_leaves_the_tick_open():
+    from fresing_render.blender import states
+    scene = _new()
+    s = scene.fresing
+    s.background = "STUDIO" if "STUDIO" in s.bl_rna.properties["background"].enum_items else s.background
+    assert "water_edge" not in states.settings_json(s, states.WORLD_KEYS)
+    s.background = "SEA"
+    assert "water_edge" in states.settings_json(s, states.WORLD_KEYS)
 
 
 def test_a_hull_that_heaves():

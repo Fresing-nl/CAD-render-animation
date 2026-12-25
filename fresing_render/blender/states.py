@@ -281,7 +281,7 @@ WORLD_KEYS = ("background", "background_color", "lighting", "hdri_path", "light_
               "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "sea_under_look", "sea_uw_sight", "sea_uw_bright", "sea_uw_contrast",
               "sea_uw_hue", "sea_uw_strong", "sea_uw_deep", "sea_uw_glow", "sea_uw_beams", "sea_uw_dance", "sea_uw_bits",
               "photo_ground", "photo_height",
-              "props_visible", "operator_visible", "water_edge",
+              "props_visible", "operator_visible",
               # weather of the sky (task 0017)
               "sky_weather",
               # weather and time of day (task 0109): the whole Weather & time panel
@@ -542,6 +542,8 @@ def _shows_ship(data) -> bool:
 def settings_json(s, keys) -> str:
     if "background" in keys and s.is_property_set("env_look"):
         keys = tuple(keys) + ("env_look",)       # task 0638: only once it was chosen (a new project's stays open)
+    if "background" in keys and s.is_property_set("water_edge"):
+        keys = tuple(keys) + ("water_edge",)     # task 0864a: the same
     if "background" in keys and s.background == "QUAY" and s.env_look == "REAL":
         keys = tuple(keys) + ("env_things",)     # task 0815
     if "background" in keys and s.background in ("DECK", "QUAY") and s.env_look == "REAL":
@@ -584,6 +586,8 @@ def apply_settings_json(scene, text: str) -> None:
         data["weather"] = {"enabled": False}  # saved before Weather & time (task 0109): no weather
     if data.get("background") in OUTDOOR and "env_look" not in data:
         data["env_look"] = "PLAIN"           # saved before the real grounds, ship and quay (task 0638)
+    if data.get("background") in ("SEA", "DECK", "QUAY") and "water_edge" not in data:
+        data["water_edge"] = False           # … before the wet edges (task 0864a): its picture stays
     live = s.live_update
     s.live_update = False                    # one world rebuild, not one per setting
     from . import props

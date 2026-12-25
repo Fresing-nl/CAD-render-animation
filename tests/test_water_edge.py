@@ -78,17 +78,46 @@ def test_walls_ships_and_piles():
     assert W.strength(2.0) < 0.15 < 0.5 < W.strength(5.0) < W.strength(8.0) == 1.0
 
 
+def _up(low):
+    """A plate moved up and down, its height ``low``."""
+    rows = np.zeros((len(low), 4))
+    rows[:, 2], rows[:, 3] = 1.0, low
+    return rows, [(x, y, z) for x in (0.0, 2.0) for y in (0.0, 1.0) for z in (0.0, 0.5)]
+
+
 def test_lifts():
     rate = 25.0
     low = np.concatenate([np.full(25, 2.0), np.linspace(2.0, -1.0, 50), np.full(25, -1.0), np.linspace(-1.0, 2.0, 25),
                           np.full(1600, 2.0)])
-    L = W.lifts(low, rate, 0.5)
+    P = W.lifts(*_up(low), rate, 0.5)
+    assert P.shape == (len(low), 2, 4) and np.abs(P[:, :, :3]).max() == 0.0
+    L = P[:, :, 3]
     assert L[:75].max() == 0.0                                 # going down it is wet by the water alone
     up = 125
-    assert L[up, 0] == pytest.approx(3.0, abs=0.05) and 2.4 < L[up, 1] < 3.0
+    assert L[up, 0] == pytest.approx(3.0, abs=0.13) and 2.4 < L[up, 1] < 3.0
     assert np.all(np.diff(L[up:, 1]) <= 1e-9) and L[up + 500, 1] < 0.3
+    assert np.abs(np.diff(L, axis=0)).max() < 0.15             # nothing jumps
     assert L[-1].max() == 0.0                                  # dry again after a minute
-    assert W.lifts(low + 5.0, rate, 0.5).max() == 0.0          # never in the water
+    assert W.lifts(*_up(low + 5.0), rate, 0.5).max() == 0.0    # never in the water
+
+
+def test_a_boom_is_wet_at_the_end_that_was_in_the_water():
+    """10 m long, its hinge 4 m up: the tip dips to -1.3 m, then swings up over the hinge."""
+    a = np.radians(np.concatenate([np.linspace(0.0, -32.0, 50), np.linspace(-32.0, 35.0, 75)]))
+    rows = np.stack([np.sin(a), 0 * a, np.cos(a), np.full(len(a), 4.0)], 1)
+    L = W.lifts(rows, [(x, 0.0, 0.0) for x in (0.0, 10.0)], 25.0, 0.5)
+    tip, hinge = (L[-1] @ np.array((x, 0.0, 0.0, 1.0)) for x in (10.0, 1.0))
+    z = rows[-1] @ np.array((10.0, 0.0, 0.0, 1.0))
+    assert z - tip[0] < -0.9 and z - tip[1] < 0.35 * z         # back where it was: under water; the shine dies away
+    assert 3.4 < rows[-1] @ np.array((1.0, 0.0, 0.0, 1.0)) - hinge[0]
+
+
+def test_a_rolling_part_does_not_flicker():
+    f = np.arange(1500)
+    a = 0.3 * np.sin(f / 90)
+    rows = np.stack([np.sin(a), 0 * a, np.cos(a), 1.5 * np.sin(f / 60)], 1)
+    L = W.lifts(rows, [(x, y, z) for x in (0.0, 3.0) for y in (0.0, 1.0) for z in (0.0, 2.0)], 25.0, 0.8)
+    assert L[..., 3].max() > 1.0 and np.abs(np.diff(L[..., 3], axis=0)).max() < 0.06
 
 
 def test_slab():
@@ -153,7 +182,7 @@ def test_the_nodes_are_the_formula(k, lift):
     n, top = 20000, W.reach(ROWS)
     x, y, z = rng.uniform(-30, 30, n), rng.uniform(-30, 30, n), rng.uniform(-top, 3 * top, n)
     for t in (0.0, 33.3):
-        b = _N({E.ON: (1.0, k, 1.0), E.LIFT: (*lift, 0.0)})
+        b = _N({E.ON: (1.0, k, 1.0), E.HIGH: (0.0, 0.0, 0.0, lift[0]), E.LIFT: (0.0, 0.0, 0.0, lift[1])})
         got = E.numbers(b, (x, y, z), (x, y, z), 0.0 * x, ROWS, t, 40.0, 0.0 * x, top, noise=False)
         S, C_ = W.swing(x, y, t, ROWS)
         film, damp = W.band(z, S, C_, W.mean_omega(ROWS), top, k, lift)

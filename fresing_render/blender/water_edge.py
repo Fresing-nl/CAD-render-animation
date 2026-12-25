@@ -32,8 +32,9 @@ from ..core import water_edge as W
 
 GROUP = NODE = "FR water edge"
 TAG = "fr_water_edge_wrap"             # on a wrapped material (materials.build_nodes wraps it again after a rebuild)
-VERSION = 1                            # raise it when a node changes
-ON, ROW, LIFT = "fr_we", "fr_we_r", "fr_we_l"
+VERSION = 2                            # raise it when a node changes
+ON, ROW, LIFT, HIGH = "fr_we", "fr_we_r", "fr_we_l", "fr_we_h"
+LIFTS = (LIFT, HIGH)                   # how far each spot of a part has come up: in the last seconds, the last minute
 ATTR = "fr_edge"
 MOD = "Water's edge"
 SEA_GROUP = "FR_env water's edge"
@@ -41,6 +42,7 @@ SKIN = "fr_sea_edge"                   # on the hidden meshes: which vessel's ("
 KEY = "fr_edge_key"                    # on the sea: what it was all worked out from
 ENV = ("structure", "floor", "contents")   # the surroundings' own things that can stand in the water
 LIP = 0.5                              # m under an edge that the water runs down in streaks
+CELL = 0.6                             # m between the sea's points near the machine, at most
 NEAR = 10.0                            # m from a skin the sea's points know of it
 MOVING_MOST = 40                       # parts that move by themselves and are measured at every frame
 MOVING_FACES = 60000                   # … a part with more faces than this has no foam of its own
@@ -112,7 +114,12 @@ def numbers(b, at, own, up, rows, t, near: float, dist, top0: float, noise=True)
     def attr(name):
         return b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name=name).outputs
     on = b.sep(attr(ON)["Vector"])
-    row, lift = attr(ROW), b.sep(attr(LIFT)["Vector"])
+    row = attr(ROW)
+
+    def came_up(name):                                                            # m, at this spot of the part
+        a = attr(name)
+        return m("MAXIMUM", m("ADD", v("DOT_PRODUCT", own, a["Color"]), a["Alpha"]), 0.0)
+    lift = {"X": came_up(HIGH), "Y": came_up(LIFT)}
     ship = m("GREATER_THAN", on["X"], 1.5)
     xyz = b.sep(at)
     rest = m("ADD", v("DOT_PRODUCT", own, row["Color"]), row["Alpha"])
@@ -334,10 +341,12 @@ def _candidates(scene) -> list:
     """Everything shown that can stand in the sea: parts, their decals and welds, props, the quay, a deck's hull."""
     from . import build, floaters
     su = _su()
-    floats, memo = floaters.names(scene), {}
+    floats, memo, built = floaters.names(scene), {}, bool(scene.fresing.anim_baked)
     out = []
     for ob in scene.objects:
-        if ob.type != "MESH" or ob.hide_render or ob.data is None or ob.get(build.PROP_EXCLUDED):
+        if ob.type != "MESH" or ob.data is None or ob.get(build.PROP_EXCLUDED) or ob.get(SKIN) is not None:
+            continue
+        if ob.hide_render and not (built and _shows(ob)):
             continue
         if ob.get(build.PROP_KIND) not in ("part", "decal", "weld") and ob.get(su.TAG) not in ENV \
                 and not ob.get(su.PROP_TAG) and ob.get("fr_weather_target") is None:
@@ -365,21 +374,34 @@ def _points(me) -> tuple:
     return co.reshape(-1, 3).astype(float), tr.reshape(-1, 3)
 
 
+def _curves(ob) -> list:
+    from . import animation
+    cb = animation._bag(ob) if ob.animation_data is not None and ob.animation_data.action is not None else None
+    return list(cb.fcurves) if cb is not None else []
+
+
 def _moves(ob) -> bool:
-    """A built animation moves it by itself: keys on it or on something that carries it (a vessel's rig does not count)."""
+    """A built animation moves it by itself: keys on it or on something that carries it (a vessel's rig does not count, nor
+    do keys that only show, hide or fade it)."""
     from . import build
     p = ob
     while p is not None:
-        ad = p.animation_data
-        if ad is not None and (ad.action is not None or any('["fr_' not in d.data_path or p.get(build.PROP_KIND) == "joint"
-                                                            for d in ad.drivers)):
+        ad, joint = p.animation_data, p.get(build.PROP_KIND) == "joint"
+        if ad is not None and (any(joint or not fc.data_path.startswith(("hide_", '["')) for fc in _curves(p))
+                               or any(joint or '["fr_' not in d.data_path for d in ad.drivers
+                                      if not d.data_path.startswith("hide_"))):
             return True
         p = build.above(p)
     return False
 
 
+def _shows(ob) -> bool:
+    """A step shows or hides it during the built film."""
+    return any(fc.data_path == "hide_render" for fc in _curves(ob))
+
+
 def look(scene, sea) -> dict:
-    """What stands in the sea now: {"still": {name: numbers}, "skins": {vessel: (points, triangles)}, "moving": [names]}."""
+    """What stands in the sea now: {"still": {name: numbers}, "skins": {(vessel, the part a step shows or hides): points}, "moving": [names]}."""
     from . import vessel_motion
     s = scene.fresing
     level = np.array(sea.matrix_world.translation)
@@ -420,7 +442,7 @@ def look(scene, sea) -> dict:
         at_water = P[np.abs(P[:, 2]) < 0.5] if len(P) else P
         if not len(T) or not W.makes_foam(low, high, W.section_width(at_water if len(at_water) > 1 else P), hs):
             continue
-        skins.setdefault(vessel, []).append(P + level if vessel else P)
+        skins.setdefault((vessel, ob.name if built and _shows(ob) else ""), []).append(P + level if vessel else P)
     for n in on.values():
         n["q"] = W.ship_factor(lengths.get(n["ride"], 0.0), rows) if n["kind"] > 1.5 else 1.0
     return {"on": on, "skins": {v: np.concatenate(p) for v, p in skins.items()},
@@ -445,9 +467,12 @@ def foam(b, text: str, x, y, time, height, sig: float):
     """0 … 1: the lace. ``b``: the water shader's own node writer; ``height`` / ``sig``: the waves at the point."""
     st, toward, cx, cy = json.loads(text)
     m, v = b.math, b.vec
-    e = b.sep(b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name=ATTR).outputs["Vector"])
+    ea = b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name=ATTR)
+    e = b.sep(ea.outputs["Vector"])
     away = b.comb(e["X"], e["Y"], 0.0)
-    d = v("LENGTH", away)
+    # (halfway between two things the ways point apart and cancel out: the distance itself says that nothing is near; at a
+    # skin the ways cancel too, and there the distance is less than a cell of the water)
+    d = m("MAXIMUM", v("LENGTH", away), m("SUBTRACT", ea.outputs["Alpha"], CELL))
     way = v("NORMALIZE", away)
     side = v("DOT_PRODUCT", way, (-math.cos(toward), -math.sin(toward), 0.0))     # 1 = where the waves come from
     wide = m("MULTIPLY_ADD", side, 0.35, 0.78)
@@ -473,8 +498,8 @@ def foam(b, text: str, x, y, time, height, sig: float):
 
 
 def _skins(scene, sea, got: dict) -> dict:
-    """The hidden meshes, one per vessel, given the skins found: {vessel: object}."""
-    have = {ob.get(SKIN): ob for ob in bpy.data.objects if ob.get(SKIN) is not None}
+    """The hidden meshes, one per vessel (and per part that a step shows or hides), given the skins found."""
+    have = {tuple((ob.get(SKIN) + "\n").split("\n")[:2]): ob for ob in bpy.data.objects if ob.get(SKIN) is not None}
     for v, ob in list(have.items()):
         if v not in got:
             _drop(have.pop(v))
@@ -482,7 +507,7 @@ def _skins(scene, sea, got: dict) -> dict:
         ob = have.get(v)
         if ob is None:
             ob = bpy.data.objects.new("FR Sea: water's edge", bpy.data.meshes.new("FR Sea: water's edge"))
-            ob[SKIN] = v
+            ob[SKIN] = "\n".join(v)
             _su()._collection(scene).objects.link(ob)
             ob.hide_render = ob.hide_viewport = ob.hide_select = True
             have[v] = ob
@@ -495,7 +520,7 @@ def _skins(scene, sea, got: dict) -> dict:
         me.loops.foreach_set("vertex_index", np.arange(n, dtype=np.int32))
         me.polygons.foreach_set("loop_start", np.arange(0, n, 3, dtype=np.int32))
         me.update()
-        if v == "":
+        if not v[0]:
             ob.matrix_world = sea.matrix_world.copy()
     return have
 
@@ -510,13 +535,16 @@ def _drop(ob) -> None:
 def _tree(skins: dict, moving: list) -> bpy.types.NodeTree:
     """The sea's modifier: every point's way from the nearest skin."""
     ng = bpy.data.node_groups.get(SEA_GROUP)
-    sig = f"{VERSION} {sorted((v, o.name) for v, o in skins.items())} {moving}"
+    sig = f"{VERSION} {sorted((v, o.name, o.session_uid) for v, o in skins.items())} " + str(
+        [(n, o.session_uid if o is not None else 0) for n, o in ((n, bpy.data.objects.get(n)) for n in moving)])
     if ng is not None and ng.get("fr_sig") == sig and ng.bl_idname == "GeometryNodeTree":
         return ng
     if ng is None:
         ng = bpy.data.node_groups.new(SEA_GROUP, "GeometryNodeTree")
         ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
         ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    if ng.animation_data is not None:
+        ng.animation_data_clear()
     ng.nodes.clear()
     b = _su()._NB(ng)
     gin, gout = b.new("NodeGroupInput"), b.new("NodeGroupOutput")
@@ -526,9 +554,25 @@ def _tree(skins: dict, moving: list) -> bpy.types.NodeTree:
         n = b.new("GeometryNodeObjectInfo", transform_space=space)
         n.inputs["Object"].default_value = ob
         return n.outputs
-    for v, ob in sorted(skins.items()):
+
+    def shown(geo, name):
+        """The skin only while the part is shown: read from the part itself."""
+        part = bpy.data.objects.get(name) if name else None
+        if part is None:
+            return geo
+        sw = b.new("GeometryNodeSwitch", input_type="GEOMETRY")
+        val = b.new("ShaderNodeValue")
+        fc = val.outputs[0].driver_add("default_value")
+        fc.driver.type = "SCRIPTED"
+        q = fc.driver.variables.new()
+        q.name, q.targets[0].id, q.targets[0].data_path = "h", part, "hide_render"
+        fc.driver.expression = "1 - h"
+        b.put(sw.inputs["Switch"], b.math("GREATER_THAN", val.outputs[0], 0.5))
+        b.put(sw.inputs["True"], geo)
+        return sw.outputs[0]
+    for (v, seen), ob in sorted(skins.items()):
         if not v:
-            b.nt.links.new(info(ob)["Geometry"], join.inputs[0])
+            b.nt.links.new(shown(info(ob)["Geometry"], seen), join.inputs[0])
             continue
         rig = bpy.data.objects.get(v)
         if rig is None:
@@ -537,7 +581,7 @@ def _tree(skins: dict, moving: list) -> bpy.types.NodeTree:
         tr.inputs["Mode"].default_value = "Matrix"
         b.put(tr.inputs["Geometry"], info(ob, "ORIGINAL")["Geometry"])
         b.put(tr.inputs["Transform"], info(rig)["Transform"])
-        b.nt.links.new(tr.outputs[0], join.inputs[0])
+        b.nt.links.new(shown(tr.outputs[0], seen), join.inputs[0])
     for name in moving:
         ob = bpy.data.objects.get(name)
         if ob is None:
@@ -549,17 +593,21 @@ def _tree(skins: dict, moving: list) -> bpy.types.NodeTree:
         b.put(sw.inputs["Switch"], b.math("MULTIPLY", b.math("LESS_THAN", b.sep(box.outputs["Min"])["Z"], -W.THROUGH[0]),
                                           b.math("GREATER_THAN", b.sep(box.outputs["Max"])["Z"], -0.3)))
         b.put(sw.inputs["True"], geo)
-        b.nt.links.new(sw.outputs[0], join.inputs[0])
+        b.nt.links.new(shown(sw.outputs[0], name if _shows(ob) else ""), join.inputs[0])
     prox = b.new("GeometryNodeProximity", target_element="FACES")
     b.put(prox.inputs[0], join.outputs[0])
     pos = b.new("GeometryNodeInputPosition").outputs[0]
     way = b.sep(b.vec("SUBTRACT", pos, prox.outputs["Position"]))
     there = b.math("MULTIPLY", b.math("LESS_THAN", prox.outputs["Distance"], NEAR),
                    b.math("GREATER_THAN", b.math("ADD", prox.outputs["Is Valid"], 0.0), 0.5))
-    st = b.new("GeometryNodeStoreNamedAttribute", data_type="FLOAT_VECTOR", domain="POINT")
+    far = b.math("MULTIPLY_ADD", b.math("ABSOLUTE", way["Z"]), 1.5, b.vec("LENGTH", b.comb(way["X"], way["Y"], 0.0)))
+    st = b.new("GeometryNodeStoreNamedAttribute", data_type="FLOAT_COLOR", domain="POINT")     # (what lies deeper is farther)
+    col = b.new("FunctionNodeCombineColor")
+    for k, q in (("Red", way["X"]), ("Green", way["Y"]), ("Blue", there), ("Alpha", far)):
+        b.put(col.inputs[k], q)
     b.put(st.inputs["Geometry"], gin.outputs[0])
     b.put(st.inputs["Name"], ATTR)
-    b.put(st.inputs["Value"], b.comb(way["X"], way["Y"], there))
+    b.put(st.inputs["Value"], col.outputs[0])
     b.put(gout.inputs[0], st.outputs[0])
     ng["fr_sig"] = sig
     return ng
@@ -596,7 +644,7 @@ def sync(scene) -> None:
     node_group(scene, sea)
     kept = []
     for ob in [o for o in scene.objects if o.get(ON) is not None and o.name not in got["on"]]:
-        _dry(ob)
+        _dry(ob, lift=not s.anim_baked)
     for name, n in got["on"].items():
         ob = bpy.data.objects.get(name)
         if ob is None:
@@ -634,10 +682,11 @@ def _put(ob, name: str, v) -> None:
         ob[name] = v
 
 
-def _dry(ob) -> None:
-    for k in (ON, ROW, LIFT):
+def _dry(ob, lift: bool = True) -> None:
+    """``lift`` False: a film is built and stays; its keys for this part wait for the tick to come back."""
+    for k in (ON, ROW, *(LIFTS if lift else ())):
         if k in ob:
-            if k == LIFT:
+            if k in LIFTS:
                 _unkey(ob)
             del ob[k]
 
@@ -663,7 +712,7 @@ def clear(scene) -> None:
             _drop(ob)
             continue
         if ob.get(ON) is not None or ob.get(LIFT) is not None:
-            _dry(ob)
+            _dry(ob, lift=not scene.fresing.anim_baked)
         if KEY in ob:
             del ob[KEY]
         if ob.type == "MESH" and ob.modifiers.get(MOD) is not None:
@@ -682,7 +731,7 @@ def clear(scene) -> None:
 def _unkey(ob) -> None:
     from . import animation
     cb = animation._bag(ob)
-    for fc in [f for f in cb.fcurves if f.data_path == f'["{LIFT}"]'] if cb is not None else ():
+    for fc in [f for f in cb.fcurves if f.data_path in [f'["{k}"]' for k in LIFTS]] if cb is not None else ():
         cb.fcurves.remove(fc)
 
 
@@ -691,22 +740,22 @@ def after_clear(scene) -> None:
     for ob in scene.objects:
         if LIFT in ob:
             _unkey(ob)
-            del ob[LIFT]
+            for k in LIFTS:
+                if k in ob:
+                    del ob[k]
     for ob in bpy.data.objects:
         if KEY in ob:
             del ob[KEY]
 
 
 def bake(scene, frames: int) -> list:
-    """Build: per part that a step takes down to the sea, how far it has come up out of it – two channels of keys."""
+    """Build: per part that a step takes down to the sea, how far it has come up out of it – a plane over the part, keyed."""
     from ..core.thin_keys import thin
     from . import animation, flex
     s, su = scene.fresing, _su()
     if not wanted(s):
         return []
-    for ob in bpy.data.objects:
-        if KEY in ob:
-            del ob[KEY]
+    after_clear(scene)
     sync(scene)
     sea = next((o for o in su._objects(scene) if o.get(su.TAG) == "sea"), None)
     if sea is None:
@@ -721,18 +770,22 @@ def bake(scene, frames: int) -> list:
         A = places.get(ob.name)
         if A is None:
             continue
-        box = np.array([[*c, 1.0] for c in ob.bound_box])
-        low = np.einsum("fj,cj->fc", np.asarray(A)[:, 2, :], box).min(1) - level
-        if low.min() > top + 0.1:
+        row = np.asarray(A)[:, 2, :].astype(float)
+        row[:, 3] -= level
+        box = np.array([list(c) for c in ob.bound_box])
+        if (row[:, :3] @ box.T + row[:, 3:]).min() > top + 0.1:
             _dry(ob)                                                              # it never comes down to the water
             continue
-        L = W.lifts(low, rate, top)
-        if L.max() < 0.02:
+        L = W.lifts(row, box, rate, top)
+        far = float(np.abs(box).max()) + 1e-6
+        if np.abs(L).max() * max(far, 1.0) < 0.02:
             continue
-        ob[LIFT] = [float(v) for v in L[0]]
         cb = animation._channelbag(ob, "OBJECT")
         t = np.arange(1, len(L) + 1)
-        for i in (0, 1):
-            animation._write(cb, f'["{LIFT}"]', i, [(float(t[j]), float(L[j, i]), "LINEAR", "AUTO")
-                                                    for j in thin(t, L[:, i], 0.02)])
+        for k, name in enumerate((HIGH, LIFT)):
+            ob[name] = [float(q) for q in L[0, k]]
+            for i in range(4):
+                tol = 0.02 if i == 3 else 0.01 / far
+                animation._write(cb, f'["{name}"]', i, [(float(t[j]), float(L[j, k, i]), "LINEAR", "AUTO")
+                                                        for j in thin(t, L[:, k, i], tol)])
     return []

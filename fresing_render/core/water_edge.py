@@ -149,21 +149,43 @@ def strength(bft: float) -> float:
     return 0.10 + 0.90 * float(smooth(bft, 2.5, 7.0))
 
 
-def lifts(low, rate: float, crests: float = 0.0) -> np.ndarray:
-    """(n, 2) m per frame of ``low``, a part's lowest height over the still water: how far it has come up out of the
-    water in the last minute, and – dying away as it dries – in the last seconds. 0 for one that was not in the water
-    (``crests``: how high the water comes)."""
-    low = np.asarray(low, float)
-    n = len(low)
-    out = np.zeros((n, 2))
-    wet = low < max(crests, 0.0)
-    for back in range(1, min(n - 1, int(round(MINUTE * rate))) + 1):
-        up = np.where(wet[:-back], low[back:] - low[:-back], 0.0)
-        s = back / rate
-        out[back:, 0] = np.maximum(out[back:, 0], up * min(1.0, 4.0 * (1.0 - s / MINUTE)))      # (the last 15 s: it goes)
-        if s < 5.0 * DRY:
-            out[back:, 1] = np.maximum(out[back:, 1], up * math.exp(-s / DRY))
-    return out
+def lifts(rows, corners, rate: float, crests: float = 0.0) -> np.ndarray:
+    """(n, 2, 4): how far each spot of a part has come up out of the water, as a plane over its own coordinates (x, y, z, 1)
+    -> m: [f, 0] in the last minute, [f, 1] in the last seconds, dying away as it dries; 0 for one that was not in it.
+
+    ``rows`` (n, 4): per frame the height of its point p over the still water, ``rows[f] @ (p, 1)``; ``corners`` (c, 3) its
+    box; ``crests``: how high the water comes. Compared with the moments its corners were lowest and one every 0.4 s: such a
+    moment counts more and more slowly and then less and less, so nothing jumps from one picture to the next."""
+    rows = np.asarray(rows, float)
+    Z = rows @ np.c_[np.asarray(corners, float), np.ones(len(corners))].T                    # (n, c)
+    n = len(Z)
+    out, best = np.zeros((n, 2, 4)), np.zeros((n, 2))
+    wet = Z < max(crests, 0.0)
+    if not wet.any():
+        return out
+    step = max(int(round(0.4 * rate)), 1)
+    d = np.sign(np.diff(Z, axis=0))
+    turn = np.zeros(n, bool)
+    turn[1:-1] = ((d[1:] > 0) & (d[:-1] <= 0)).any(1)                                         # it starts to rise here
+    turn[::step] = True
+    turn &= wet.any(1)
+    s = np.arange(int(round(MINUTE * rate)) + 1) / rate
+    fade = np.stack([np.minimum(1.0, 4.0 * (1.0 - s / MINUTE)), np.exp(-s / DRY) * (s < 5.0 * DRY)], 1)     # (the last 15 s)
+    for f in np.flatnonzero(turn):
+        up = np.where(wet[f], Z[f:f + len(s)] - Z[f], 0.0).max(1)
+        got = up[:, None] * fade[:len(up)]
+        better = got > best[f:f + len(up)]
+        if not better.any():
+            continue
+        best[f:f + len(up)] = np.where(better, got, best[f:f + len(up)])
+        plane = (rows[f:f + len(up)] - rows[f])[:, None, :] * fade[:len(up), :, None]
+        out[f:f + len(up)] = np.where(better[..., None], plane, out[f:f + len(up)])
+    if np.abs(out[..., :3]).max() < 1e-5:                         # straight up and down: nothing jumps
+        return out
+    # a part that rolls and heaves goes from one such moment to another: over most of a second, not from picture to picture
+    w = max(int(round(0.8 * rate)) // 2, 1)
+    c = np.cumsum(np.concatenate([np.zeros((1, 2, 4)), np.pad(out, ((w, w), (0, 0), (0, 0)), mode="edge")]), 0)
+    return (c[2 * w + 1:] - c[:-2 * w - 1]) / (2 * w + 1)
 
 
 # ---------------------------------------------------------------------------- their skin at the water

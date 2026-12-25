@@ -22187,6 +22187,12 @@
    ],
    "kind": "derived"
   },
+  "fr_we_h": {
+   "files": [
+    "blender/water_edge.py"
+   ],
+   "kind": "derived"
+  },
   "fr_we_l": {
    "files": [
     "blender/water_edge.py"

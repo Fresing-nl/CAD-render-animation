@@ -59,7 +59,7 @@ def test_errors(scene, built: bool = True) -> list:
         lift = {}
         for name, sec in (("before", 0.2), ("up", UP + 1.6), ("later", UP + 6.0)):
             scene.frame_set(1 + int(sec * rate))
-            lift[name] = [float(v) for v in box.get(E.LIFT, (0.0, 0.0))]
+            lift[name] = [float(box[k][3]) if k in box else 0.0 for k in (E.HIGH, E.LIFT)]
         if lift["before"][0] > 0.02 or not 0.5 < lift["up"][1] <= lift["up"][0] + 1e-3 or lift["later"][1] > lift["up"][1]:
             out.append(f"the crate does not come out wet and dry again: {lift}")
     return out
