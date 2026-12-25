@@ -15,7 +15,7 @@ tyres or springs as the 26 t on three; for a truck without them it has no number
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
 
 from . import spec as SP, truck_frame as F
@@ -532,10 +532,25 @@ class Layout:
         if not self.tractor:
             v = self.body_values()
             top, wide = max(top, self.frame_z + self.body.high(v)), max(wide, self.body.width(v))
+            rear = min(rear, self.body_front - self.bed - self.body.reach(v))
         if self.crane:
             top, wide = max(top, self.frame_z + self.crane.high(self.crane_v)), max(wide, self.crane.width(self.crane_v))
         front = self.seam.front + max([0.0] + [p.thing.room(values(p.thing, p.own, self.facts())) for p in self.puts if p.field == "front"])
-        return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, self.one("permit") == "yes")
+        return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, self.one("permit") == "yes" or self.standing)
+
+    @property
+    def standing(self) -> bool:
+        """Drawn at work (tipped, ramps down): not a truck on the road."""
+        return not self.tractor and bool(self.body.standing(self.body_values()))
+
+    def floor(self):
+        """The body's floor on the truck (``truck_frame.Floor``; front axle x = 0, road z = 0), None = it has none."""
+        f = None if self.tractor else self.body.floor(self.body_values())
+        if f is None:
+            return None
+        x, z = self.body_front, self.frame_z
+        return replace(f, z=round(f.z + z, 4), front=round(f.front + x, 4), rear=round(f.rear + x, 4), strong=tuple((round(a + x, 4), b) for a, b in f.strong),
+                       lash=tuple((round(a + x, 4), b, round(c + z, 4)) for a, b, c in f.lash))
 
     def value(self, name: str):
         if name in self.said and self.num(name) is None:

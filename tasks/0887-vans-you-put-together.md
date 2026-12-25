@@ -188,6 +188,9 @@ earlier push without `[full run]` also ran full (new modules every vehicle test 
 # 0887c – The look: medium, electric · 0887d – The look: large ten years older, old working van
 
 **Who:** worker each · **Model:** Opus · effort High · **Status:** his OK on b is there (25 Dec); start after 0887b part 2's green run (from its branch) and 0903a's note `tasks/0903/PARTS-API.md`; slots from the start, at least two choices for bumper, headlamps and grille
+**Area:** one file per van; `van_kit.py` only by additions at the end
+
+The way of b, points 1 – 6, with `VAN-WAY.md`, and the real ones of "His taste". Medium (Transporter 6.1): two lengths, low and raised roof. Electric (ID. Buzz Cargo): closed face, short nose, wheels far out, two lengths, one roof height; also in two colours. Ten years older (Crafter of the first shape): squarer, upright, tired paint. Old (LT): flat screen in its rubber, drip rail round the roof, chrome or painted bumpers, seat over the front wheels; also as pick-up and with windows.
 
 # 0887i – The look: the classic "Bulli", a seventh type
 

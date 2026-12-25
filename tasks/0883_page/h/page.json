@@ -1,0 +1,347 @@
+[
+ {
+  "id": "flat",
+  "title": "Flat bed",
+  "text": "Wooden, aluminium or painted steel floor; front wall of boards, with bars, low or none; lashing rings along the edge. 3.0 – 9.6 m.",
+  "pics": [
+   [
+    "flat_a",
+    "Empty"
+   ],
+   [
+    "flat_b",
+    "With cable drums"
+   ],
+   [
+    "flat_c",
+    "Aluminium edge, high front wall, pallets"
+   ],
+   [
+    "flat_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "flat_grey_near",
+    "Grey, Normal"
+   ]
+  ]
+ },
+ {
+  "id": "drop_side",
+  "title": "Drop sides with stakes",
+  "text": "Aluminium, painted or wooden sides, 0.40 – 1.00 m; stakes as high as the sides or tall. Every side folds down on its hinges.",
+  "pics": [
+   [
+    "drop_side_a",
+    "Closed"
+   ],
+   [
+    "drop_side_b",
+    "All sides down"
+   ],
+   [
+    "drop_side_c",
+    "Wooden sides, sand"
+   ],
+   [
+    "drop_side_d",
+    "Tall stakes, steel pipes"
+   ],
+   [
+    "drop_side_l42",
+    "4.20 m long"
+   ],
+   [
+    "drop_side_l62",
+    "6.20 m long"
+   ],
+   [
+    "drop_side_l86",
+    "8.60 m long"
+   ],
+   [
+    "drop_side_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "drop_side_grey_near",
+    "Grey, Normal"
+   ]
+  ]
+ },
+ {
+  "id": "tipper",
+  "title": "Tipper to the rear",
+  "text": "Square, half round or insulated for asphalt; sides 0.60 – 1.80 m; cloth cover; ram behind the cab.",
+  "pics": [
+   [
+    "tipper_a",
+    "Square, posts"
+   ],
+   [
+    "tipper_b",
+    "Square, tipped"
+   ],
+   [
+    "tipper_c",
+    "Half round"
+   ],
+   [
+    "tipper_d",
+    "Half round, tipped"
+   ],
+   [
+    "tipper_e",
+    "Insulated, with asphalt"
+   ],
+   [
+    "tipper_f",
+    "Folded sides, cloth cover"
+   ],
+   [
+    "tipper_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "tipper_grey_near",
+    "Grey, Normal"
+   ]
+  ]
+ },
+ {
+  "id": "tipper_three",
+  "title": "Three-way tipper",
+  "text": "Steel or aluminium sides, 0.60 – 1.20 m; ram under the floor; tips to the rear, the left and the right.",
+  "pics": [
+   [
+    "tipper_three_a",
+    "Steel sides"
+   ],
+   [
+    "tipper_three_b",
+    "Tipped to the left"
+   ],
+   [
+    "tipper_three_c",
+    "Aluminium sides, tipped to the rear"
+   ],
+   [
+    "tipper_three_d",
+    "Aluminium sides, gravel"
+   ],
+   [
+    "tipper_three_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "tipper_three_grey_near",
+    "Grey, Normal"
+   ]
+  ]
+ },
+ {
+  "id": "hook_lift",
+  "title": "Hook lift",
+  "text": "Open container, one with lids, or none; container sides 0.60 – 2.20 m; the hook sets it down over the rear.",
+  "pics": [
+   [
+    "hook_lift_a",
+    "Open container, rubble"
+   ],
+   [
+    "hook_lift_b",
+    "Setting it down"
+   ],
+   [
+    "hook_lift_c",
+    "With lids, its doors open"
+   ],
+   [
+    "hook_lift_d",
+    "Without a container"
+   ],
+   [
+    "hook_lift_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "hook_lift_grey_near",
+    "Grey, Normal"
+   ]
+  ]
+ },
+ {
+  "id": "skip_loader",
+  "title": "Skip loader",
+  "text": "Skip of 7 m³: open, with lids, or two in one another; arms with chains, rear legs.",
+  "pics": [
+   [
+    "skip_loader_a",
+    "Skip on the truck"
+   ],
+   [
+    "skip_loader_b",
+    "Setting it down"
+   ],
+   [
+    "skip_loader_c",
+    "With lids"
+   ],
+   [
+    "skip_loader_d",
+    "Two skips"
+   ],
+   [
+    "skip_loader_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "skip_loader_grey_near",
+    "Grey, Normal"
+   ]
+  ]
+ },
+ {
+  "id": "container",
+  "title": "Container carrier, 20 ft",
+  "text": "20 ft, 20 ft high (only on the lowest frame) or empty; twist locks, the container's doors open.",
+  "pics": [
+   [
+    "container_a",
+    "20 ft container"
+   ],
+   [
+    "container_b",
+    "Doors open"
+   ],
+   [
+    "container_c",
+    "Without a container"
+   ],
+   [
+    "container_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "container_grey_near",
+    "Grey, Normal"
+   ]
+  ]
+ },
+ {
+  "id": "swap",
+  "title": "Swap body on its legs",
+  "text": "7.15 – 7.80 m, box or curtain sides; four legs that fold; rear doors open.",
+  "pics": [
+   [
+    "swap_a",
+    "Box, legs on the ground"
+   ],
+   [
+    "swap_b",
+    "Curtain sides, legs folded"
+   ],
+   [
+    "swap_c",
+    "Doors open"
+   ],
+   [
+    "swap_d",
+    "Without a body"
+   ],
+   [
+    "swap_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "swap_grey_near",
+    "Grey, Normal"
+   ]
+  ]
+ },
+ {
+  "id": "timber",
+  "title": "Timber, with stakes",
+  "text": "Steel or aluminium stakes, 1.40 – 2.60 m; logs of 3 or 5 m; the number of bunks follows the length.",
+  "pics": [
+   [
+    "timber_a",
+    "3 m logs"
+   ],
+   [
+    "timber_b",
+    "Empty, aluminium stakes"
+   ],
+   [
+    "timber_c",
+    "5 m logs"
+   ],
+   [
+    "timber_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "timber_grey_near",
+    "Grey, Normal"
+   ]
+  ]
+ },
+ {
+  "id": "beavertail",
+  "title": "Beaver tail with ramps",
+  "text": "For your own machine: wood and steel or a painted floor, winch, 2.5 m ramps, rear legs, lashing rings. 5.6 – 9.4 m, to 3.00 m wide.",
+  "pics": [
+   [
+    "beavertail_a",
+    "Ramps up"
+   ],
+   [
+    "beavertail_b",
+    "Ramps down"
+   ],
+   [
+    "beavertail_c",
+    "Painted steel floor"
+   ],
+   [
+    "beavertail_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "beavertail_grey_near",
+    "Grey, Normal"
+   ]
+  ]
+ },
+ {
+  "id": "long_goods",
+  "title": "Steel and pipes",
+  "text": "Strong bed with posts, 0.80 – 1.80 m; pipes, steel beams or reinforcing bars.",
+  "pics": [
+   [
+    "long_goods_a",
+    "Steel beams"
+   ],
+   [
+    "long_goods_b",
+    "Pipes"
+   ],
+   [
+    "long_goods_c",
+    "Reinforcing bars, painted"
+   ],
+   [
+    "long_goods_d",
+    "Empty"
+   ],
+   [
+    "long_goods_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "long_goods_grey_near",
+    "Grey, Normal"
+   ]
+  ]
+ }
+]

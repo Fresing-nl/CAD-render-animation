@@ -346,7 +346,7 @@ def test_doors_open_outwards_and_the_parts_add_up(kind, design):
                 # it stands out behind, or it is folded right round and lies outside the body's side (0883g)
                 assert opened[:, 0].min() < shut[:, 0].min() - .5 or np.abs(opened[:, 1]).min() > half - .01, (kind, node)
             else:
-                assert opened[:, 0].min() < shut[:, 0].min() - 1
+                assert opened[:, 0].min() < shut[:, 0].min() - .8                # (a body that tips over the rear reaches less far back than a tailgate)
 
 
 def kit_opened(m, node):
