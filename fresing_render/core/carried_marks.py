@@ -25,6 +25,8 @@ KINDS = {                                    # id: (what the user reads, what it
     "TANK": ("Tank", "Water"),               # closed all round
 }
 MAKERS = {"bed": bed, "trough": trough, "hopper": hopper, "turned": turned}
+MAKER_FIELDS = {"bed": ("length", "width", "height", "front", "rear", "gate"), "trough": ("outline", "width", "up"),
+                "hopper": ("top", "bottom", "height", "box"), "turned": ("profile", "sides", "close")}
 
 
 def _numbers(a, shape, what):
@@ -42,6 +44,8 @@ def lid(corners, opens="bottom", by="", full=0.0, always=False):
     if len(corners) < 3:
         raise ValueError("An opening needs three corners or more")
     carried.Gate(opens)
+    if not math.isfinite(float(full)):
+        raise ValueError("How far a lid opens is a number")
     return {"corners": corners, "opens": opens, "by": str(by), "full": abs(float(full)), "always": bool(always)}
 
 
@@ -59,9 +63,13 @@ def mark(kind, lids=(), up=(0, 0, 1), name="", usual=None, inside=None, axis=Non
         if maker not in MAKERS:
             raise ValueError(f"No inside is made by {maker!r}: " + ", ".join(MAKERS))
         d["inside"] = [maker, json.loads(json.dumps(numbers))]
+        if kind == "DRUM" and maker == "turned" and isinstance(numbers, dict):
+            d["inside"][1].setdefault("close", [True, False])           # (its far end is its mouth)
     if kind == "DRUM":
         if axis is None or not math.hypot(*axis) > 1e-9:
             raise ValueError("A drum needs the axis it turns about")
+        if not (math.isfinite(float(per_turn)) and 0 < float(per_turn) <= 1):
+            raise ValueError("A drum brings out a share of its room, 0 to 1, at each turn")
         d["drum"] = {"axis": _numbers(axis, (3,), "The axis"), "at": _numbers(at, (3,), "The point on the axis"),
                      "mouth": None if mouth is None else _numbers(mouth, (3,), "The mouth"), "out": 1 if out >= 0 else -1,
                      "per_turn": float(per_turn)}
@@ -76,7 +84,7 @@ def read(text):
             return None
         drum = d.get("drum") or {}
         return json.loads(mark(d["kind"], d.get("lids", ()), d.get("up"), d.get("name", ""), d.get("usual"), d.get("inside"), **drum))
-    except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
+    except (ValueError, TypeError, KeyError, AttributeError, OverflowError, RecursionError):
         return None
 
 
@@ -95,18 +103,26 @@ def container(text, verts=None, tris=None, kind=None, full=0.0, m3=None, digs=()
     if d["kind"] == "DRUM":
         q = d["drum"]
         if "inside" in d:
-            shape, axis = MAKERS[d["inside"][0]](**d["inside"][1], name=name), q["axis"]
+            shape, axis = _made(*d["inside"], name), q["axis"]
         else:
             shape, axis = drum_of(verts, tris, q["axis"], q["at"], q["mouth"], name)
         out = q["out"] if float(np.dot(axis, q["axis"])) > 0 else -q["out"]     # (the axis was turned round towards the mouth)
         drum, gates = carried.Drum(tuple(axis), tuple(q["at"]), out, q["per_turn"]), None
     elif "inside" in d:
-        maker, numbers = d["inside"]
-        shape = MAKERS[maker](**numbers, name=name)
+        shape = _made(*d["inside"], name)
         gates = gates or None
     else:
         shape = Shape(verts, tris, d["up"], lids, name=name)
     return carried.Container(shape, kind or d["usual"], full, m3, gates, digs, drum, leftovers, name)
+
+
+def _made(maker, numbers, name):
+    try:
+        return MAKERS[maker](**{k: q for k, q in numbers.items() if k in MAKER_FIELDS[maker]}, name=name)
+    except carried.NoInside:
+        raise
+    except Exception as e:
+        raise ValueError(f"{name}: its inside cannot be made from these numbers") from e
 
 
 def _flat(corners):

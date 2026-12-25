@@ -32,7 +32,7 @@ ob[cm.MARK] = cm.mark("BED", lids=[tailgate], usual="Wet sand")
 | `BUCKET` excavator, wheel loader | nothing; `up=None` when it is not drawn standing level (its open side is then found) |
 | `GRAB` clamshell | one part for its inside (both shells shut), a `lid` over the split below, `by` = a shell |
 | `HOPPER` silo, spreader, finisher | a `lid` over the hole below; `always=True` when nothing shuts it |
-| `DRUM` mixer | `axis`, `at` = a point on it, `mouth` = a point near its opening, `out` = 1 when it empties turning right-handed about `axis`, else -1. Blades inside do no harm |
+| `DRUM` mixer | needs an opening. `axis`, `at` = a point on it, `mouth` = a point near its opening, `out` = 1 when it empties turning right-handed about `axis`, else -1. Blades inside do no harm |
 | `TANK` closed all round | a `lid` for a drain or a hatch when it has one |
 
 **A lid:** its corners in order; `opens` = `"bottom"` (a tailgate that hangs from its top, a slide pulled up), `"top"` (a side board
@@ -57,16 +57,19 @@ film = carried.Film(world, path)                                         # path[
 film.work(k)                                                             # or work(k, 0.03): stops after 30 ms, False = call it again
 ```
 
-`Frame(bodies, gates, tools, sources)`: a 4 x 4 world matrix (no scale) per container, `None` = hidden (it stays as it was); per container
+`Frame(bodies, gates, tools, sources)`: a 4 x 4 world matrix (no scale) per container, `None` = hidden (it stays as it was and catches nothing); per container
 how far each lid is open, 0 … 1; the tools' matrices; per source `(matrix or point, loose m3 a second)`, `None` = off. A source throws
-along its matrix's x. `Source(into=n)` fills container n without falling (a hose in a tank; a rate under 0 sucks it empty).
+along its matrix's x. `Source(into=n)` fills container n without falling (a hose in a tank; a rate under 0 sucks it empty; a closed tank takes
+no more than goes in). From above, water also goes in through an open lid in the roof, and runs over there when it is full.
 
 - **Played, jumped to, gone back to: the same to the last bit.** `film.change(path)` keeps what comes before the first changed
   picture. States every 5 pictures; past `limit_mb` every second one goes.
 - `ground=None`: it lands on `floor` (a height, or a function of x, y arrays) as heaps of its own, `world.heaps[kind]`, each a `Ground`
   (= a `soil.Sim`: draw it as 0861b draws the live ground).
 - The `Ground` steps inside `World.step`; do not step it yourself. **A bucket's tool** is the bucket's mesh; its `takes` is set by the
-  world: a bucket takes while it goes mouth first and has room, a grab while it is open.
+  world: a bucket takes while it goes mouth first and has room, a grab while it is open; what one deep cut brings too much falls back.
+- **Walls count:** what falls or is thrown against a container's side or roof does not go through; from inside it drops there, from outside
+  it falls off. Only the marked parts are walls: a cab or a chassis is none.
 
 ## 3. How much
 
@@ -91,7 +94,8 @@ lost or won so far, 0 but for rounding.
 - On the live ground everything but water becomes that ground's soil (rubble tipped on clay is clay). Water runs off: no puddles.
 - Heaps of different kinds on a floor do not lift each other; the highest is what one sees.
 - Material does not push the machine, and a part that moves through the material in a bed does not stir it.
-- At most 50 containers in one world; ten trucks at once are fine.
+- At most 50 containers in one world. A truck being filled takes 1.5 – 3.5 ms a picture on the web machine, ten at once about 15; the live
+  ground comes on top (`soil.py`'s own 2 – 30 ms while a bucket digs).
 - A container that jumps (more than 1.5 m or its own size in one picture) takes its material along without a jolt.
 
 ## 6. The inside by itself

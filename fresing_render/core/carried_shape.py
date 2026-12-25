@@ -158,7 +158,15 @@ class _Grid:
         if not got:
             return mask
         most = max(g.sum() for g in got)
-        return np.any([g for g in got if g.sum() >= share * most], 0).reshape(self.n)
+        got = [g.reshape(self.n) for g in got if g.sum() >= share * most]
+        if len(got) > 1:                                                # the hollow between two skins goes round the real one
+            box = [[(q[0], q[-1]) for q in (np.flatnonzero(g.any(tuple(k for k in range(3) if k != ax))) for ax in range(3))]
+                   for g in got]
+            room = [g.sum() / np.prod([b - a + 1 for a, b in q]) for g, q in zip(got, box)]
+            got = [g for n, g in enumerate(got) if room[n] > 0.6 or not any(
+                m != n and room[m] > room[n] and all(a[0] <= b[0] + 1 and a[1] >= b[1] - 1 for a, b in zip(box[n], box[m]))
+                for m in range(len(got)))]
+        return np.any(got, 0)
 
     def inside(self, solid=None):
         """(points inside, whether the body itself is the inside)."""
@@ -196,6 +204,20 @@ class _Grid:
                 break
             out = new
         return int((free & ~out).sum()) > 0.02 * n[0] * n[1]
+
+    @staticmethod
+    def faces(v, t, o, d, n):
+        """What the mesh shuts between a point and the next one: an array (n0, n1, n2) per axis."""
+        out, w = [], (v - o) / d
+        for ax in range(3):
+            a, b, z = _lines(w, t, ax, n)
+            m = n[ax]
+            k = np.clip(np.ceil(z - 0.5).astype(np.int64), 0, m) - 1
+            f = np.zeros([n[q] for q in range(3) if q != ax] + [m], bool)
+            ok = (k >= 0) & (k < m - 1)
+            f[a[ok], b[ok], k[ok]] = True
+            out.append(np.moveaxis(f, 2, ax))
+        return out
 
     def bounds(self, K):
         """The box round the inside, to the faces that bound it."""
@@ -271,6 +293,12 @@ class View:
         self.floor = np.where(inside, floor, np.where(rim, top, -np.inf))
         self.roof = np.where(inside, roof, np.inf)
         self.hole = any_ & ~inside                                      # inside, but nothing under it
+        near = np.where(any_, np.arange(nx * ny).reshape(ny, nx), -1)   # the column of the inside beside each one, up to 3 off
+        for _ in range(3):
+            old = np.pad(near, 1, constant_values=-1)
+            for dj, di in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                near = np.where(near < 0, old[1 + dj:1 + dj + ny, 1 + di:1 + di + nx], near)
+        self.near = near
 
         e = edges[:, (a0, a1, ax)] * (1, 1, sign)
         fx, fy, fz = (e[:, 0] - self.x0) / self.dx, (e[:, 1] - self.y0) / self.dy, (e[:, 2] - z0) / self.dz
@@ -317,7 +345,8 @@ class View:
         return np.where(np.isfinite(f), s, np.inf)
 
     def _lid(self, lo, hi):
-        """A lid's box in this view: the faces it shuts, the columns whose floor it is, and its height from … to."""
+        """A lid's box in this view: the faces it shuts, the columns whose floor it is, its height from … to, the size of
+        its hole and the columns whose roof it is."""
         a, b = lo[[self.a0, self.a1]], hi[[self.a0, self.a1]]
         z = sorted((lo[self.ax] * self.sign, hi[self.ax] * self.sign))
         inside, out = self.what == IN, []
@@ -335,8 +364,9 @@ class View:
         m = ((self.x >= a[0]) & (self.x <= b[0]))[None] & ((self.y >= a[1]) & (self.y <= b[1]))[:, None]
         with np.errstate(invalid="ignore"):
             under = inside & m & (self.floor >= z[0] - self.dz / 2) & (self.floor <= z[1] + self.dz / 2)
+            over = inside & m & (self.roof >= z[0] - self.dz / 2) & (self.roof <= z[1] + self.dz / 2)
         size = min(b[0] - a[0], b[1] - a[1])
-        return out, np.flatnonzero(under), z[0], z[1], max(float(size), min(self.dx, self.dy))
+        return out, np.flatnonzero(under), z[0], z[1], max(float(size), min(self.dx, self.dy)), np.flatnonzero(over)
 
     def most(self, u, slope):
         """The highest the material can lie in every column: no steeper than ``slope`` (deg; 0 = level) seen from "up"
@@ -455,6 +485,12 @@ class Shape:
         self.K, _s = self.grid.inside(solid)
         if not self.K.any():
             raise NoInside(f"{name} has no inside: nothing would stay in it")
+        self.lid_faces = []                                             # what only this lid shuts: flat places per axis
+        if lids:
+            g = self.grid
+            own = g.faces(self.own[0] @ B.T, self.own[1], g.o, g.d, g.n)
+            for lv, lt in lids:
+                self.lid_faces.append([np.flatnonzero(a & ~b) for a, b in zip(g.faces(lv @ B.T, lt, g.o, g.d, g.n), own)])
         self.edges = _edges(w, t, float(d.min()) / 2)
         self.cell = c
         self.lids = [((lv @ B.T).min(0), (lv @ B.T).max(0)) for lv, _t in lids]
@@ -479,18 +515,44 @@ class Shape:
         return g, K, solid
 
     def _find_up(self, v, t):
-        """The way up in which the most stays in it (straight up wins when it is nearly as good)."""
-        best, much = np.array((0.0, 0.0, 1.0)), 0.0
-        ways = [(0, 0, 1)] + [(x, y, z) for z in (1, 0, -1) for x in (-1, 0, 1) for y in (-1, 0, 1)
-                              if (x, y, z) not in ((0, 0, 1), (0, 0, 0))]
-        for way in ways:
-            up = np.array(way, float) / math.sqrt(sum(q * q for q in way))
+        """The way up in which the most stays in it (straight up wins when it is nearly as good): six sides and between them,
+        square to its biggest flat faces, then a little to and fro round the best."""
+        best, much, tried = np.array((0.0, 0.0, 1.0)), 0.0, []
+
+        def holds(up, bonus=1.0):
+            nonlocal best, much
+            up = up / np.linalg.norm(up)
+            if any(up @ q > 0.9995 for q in tried):
+                return False
+            tried.append(up)
             g, K, solid = self._rough(v @ _frame(v, t, up).T, t, 22)
-            if solid and K.any() and not much:
-                return up                                               # a closed one: any way will do
-            q = 0.0 if solid else float(K.sum() * np.prod(g.d)) * (1.15 if way == (0, 0, 1) else 1.0)
+            if solid and K.any():
+                return not much
+            q = 0.0 if solid else float(K.sum() * np.prod(g.d)) * bonus
             if q > much * 1.02:
                 best, much = up, q
+            return False
+
+        if holds(best, 1.15):
+            return best                                                 # a closed one: any way will do
+        n = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+        size = np.linalg.norm(n, axis=1)
+        n, size = n[size > 1e-12] / size[size > 1e-12, None], size[size > 1e-12]
+        n = n * np.where((n * (1.0, 1e-3, 1e-6)).sum(1) < 0, -1, 1)[:, None]        # (one way or the other round: both are tried)
+        k, back = np.unique(np.round(n, 2) + 0.0, axis=0, return_inverse=True)
+        size = np.bincount(back.reshape(-1), size)
+        for q in k[np.argsort(-size, kind="stable")[:6]]:
+            holds(q)
+            holds(-q)
+        for way in [(x, y, z) for z in (1, 0, -1) for x in (-1, 0, 1) for y in (-1, 0, 1) if (x, y, z) != (0, 0, 0)]:
+            if holds(np.array(way, float)):
+                return best
+        if best[2] < 0.9999:
+            for step in (0.26, 0.12):
+                a = np.cross(best, np.eye(3)[int(np.argmin(np.abs(best)))])
+                a /= np.linalg.norm(a)
+                for q in (a, -a, np.cross(best, a), -np.cross(best, a)):
+                    holds(best + q * step)
         return best
 
     def _mouth(self):
