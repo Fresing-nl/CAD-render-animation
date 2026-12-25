@@ -18,6 +18,7 @@ def main():
     p.add_argument("--shape", type=float, default=.5)
     p.add_argument("--samples", type=int, default=16)
     p.add_argument("--only", default="")
+    p.add_argument("--match", default="", help="only the shots with this word in them")
     p.add_argument("--shot", nargs="*", default=[])
     p.add_argument("--part", default="1/1", help="2/3 = the second third of the pictures: several at once finish sooner")
     p.add_argument("--level", default="NEAR")
@@ -42,7 +43,7 @@ def main():
     if a.part != "1/1":
         r.threads_mode, r.threads = "FIXED", 2
     r.image_settings.file_format, r.image_settings.quality = "JPEG", 86
-    shots = {str(k): t for k, t in enumerate(a.shot)} if a.shot else {k: v for k, v in SHOTS.items() if not a.only or k.split("--")[0] in a.only.split(",")}
+    shots = {str(k): t for k, t in enumerate(a.shot)} if a.shot else {k: v for k, v in SHOTS.items() if (not a.only or k.split("--")[0] in a.only.split(",")) and a.match in v and not k.startswith("from-behind") * (not a.only)}
     k, n = (int(q) for q in a.part.split("/"))
     for name, text in list(shots.items())[k - 1::n]:
         text, _, truck = text.partition("&")

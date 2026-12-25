@@ -183,3 +183,14 @@ ELSEWHERE = {("CROSS MEMBER BEAM", "GIRDER WEB"), ("CROSS BEARER", "TRAY BEAM")}
 @pytest.mark.parametrize("i", [i for i in SMALL + BIG if not i.startswith(("centre", "turning"))])
 def test_no_two_faces_lie_in_one_place(i):
     assert not {n: round(a, 4) for n, a in shared(trailer(i)).items() if n not in ELSEWHERE}
+
+
+def test_nothing_crosses_a_caravan_wheel():
+    for i in ("caravan", "caravan_long", "caravan_old"):
+        for L in (4.2, 5.2, 6.2, 8.0):
+            lay = layout(trailer(i, length=L))
+            assert all(abs(d - a) > lay.tyre.r for d, *_ in lay.marks() for a in lay.at.axles), (i, L)
+            floor = cloud(lay.sp, "body", "CARAVAN FLOOR")
+            out = floor[np.abs(floor[:, 1]) > floor[:, 1].max() - .02][:, 0]
+            first, last = lay.x(lay.at.axles[0]), lay.x(lay.at.axles[-1])
+            assert not ((out < first + lay.tyre.r) & (out > last - lay.tyre.r)).any(), (i, L)

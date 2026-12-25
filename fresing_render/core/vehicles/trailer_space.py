@@ -1078,6 +1078,11 @@ class Layout:
                     e = min(self.at.axles, key=lambda q: abs(q - d))
                     if self.guarded(d) and .40 < abs(d - e) < self.tyre.r + .06:
                         ds[k] = e + math.copysign(.40, d - e)
+        if "wheel_room" in self.A.gives:                              # (the wheels stand in openings of the body: none across them)
+            r = self.tyre.r + .10
+            for k, d in enumerate(ds):
+                if any(abs(d - q) < r for q in self.at.axles):
+                    ds[k] = min((q + z * r for q in self.at.axles for z in (-1, 1) if all(abs(q + z * r - o) > r - 1e-6 for o in self.at.axles)), key=lambda e: abs(e - d))
         return [(round(d, 3), *self.mark(d)) for d in ds]
 
     def mark(self, d) -> tuple:

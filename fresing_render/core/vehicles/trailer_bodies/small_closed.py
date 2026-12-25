@@ -289,7 +289,10 @@ def caravan(v):
     K.sides(s, "CARAVAN WALL", "body", outline, w, t, holes[1], holes[-1])
     K.bent(s, "CARAVAN ROOF", "body", line, w - 2 * t, t)
     K.edging(s, "CARAVAN EDGE", "alu" if v.shape != "round" else "chrome", line, w, .014)
-    s.box("CARAVAN FLOOR", "wood", (.05, L - .05), (-w / 2 + t, w / 2 - t), (-.02, .012), .002, 0)
+    mid, r = w / 2 - v.tyre_w - .10, v.tyre_r + .05                   # the floor, open where the wheels stand
+    s.box("CARAVAN FLOOR", "wood", (.05, L - .05), (-mid, mid), (-.02, .012), .002, 0)
+    for b, c in ((.05, v.axles[0] + v.ahead - r), (v.axles[-1] + v.ahead + r, L - .05)):
+        s.box("CARAVAN FLOOR", "wood", (b, c), (mid, w / 2 - t), (-.02, .012), .002, 0, both=True)
     K.wheel_boxes(s, v, w - .02, .07, "black")
     K.guard_lips(s, v, w, "body" if v.shape == "round" else "grey", .05)
     if v.look == "ribbed" and s.near:                                 # hammered sheet with lines pressed along it
