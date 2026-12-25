@@ -19,6 +19,8 @@ EDGE = 2                        # pixels round each view that repeat its rim
 def _tone(key):
     if key == "body":
         return (.03, .03, .03), 1.0, .8            # (its own colour shows only in the soft edge of the mask)
+    if key == "tarp":
+        return (.03, .03, .03), 1.0, .15
     if key in looks.GLASS or key in ("frit", "mirror"):
         return (.02, .024, .028), 0.0, 1.0
     if key == "plate":
@@ -67,19 +69,25 @@ def picture(parts):
 def shell(m: Model, limit: int):
     """The skin with very few triangles + boxes + eight-sided wheels -> corners (n, 3, 3) and their normals."""
     out, wheels = [], [(a, s) for a in m.axles for s in (1, -1)]
-    room = limit - 12 * len(m.boxes) - 28 * len(wheels)
-    tol = .02
-    while True:
-        M = m.skin.solid.simplify(tol)
-        if M.num_tri() <= room or tol > .4:
-            break
-        tol *= 1.12
-    me = M.to_mesh64()
-    V, T = np.asarray(me.vert_properties)[:, :3], np.asarray(me.tri_verts, int)
-    N = m.skin.normals(V)
-    if m.warp is not None:
-        V = m.warp(V)
-    out.append((V[T], N[T]))
+    room = limit - 12 * len(m.boxes) - sum(len(p.T) for p in m.far) - 28 * len(wheels)
+    if room < 0:                                             # many axles: a row of wheels as one block, its picture shows them apart
+        rows, wheels = m.axles, []
+        lo, hi = min(a.x - a.r for a in rows), max(a.x + a.r for a in rows)
+        out += [(p.V[p.T], p.N[p.T]) for a in rows[:1] for s in (1, -1) for p in [rbox("w", "rubber", (hi - lo, a.w, 2 * a.r), ((lo + hi) / 2, s * a.y, a.r), 0, 0)]]
+    if m.skin is not None:
+        tol = .02
+        while True:
+            M = m.skin.solid.simplify(tol)
+            if M.num_tri() <= room or tol > .4:
+                break
+            tol *= 1.12
+        me = M.to_mesh64()
+        V, T = np.asarray(me.vert_properties)[:, :3], np.asarray(me.tri_verts, int)
+        N = m.skin.normals(V)
+        if m.warp is not None:
+            V = m.warp(V)
+        out.append((V[T], N[T]))
+    out += [(p.V[p.T], p.N[p.T]) for p in m.far]
     for size, at in m.boxes:
         p = rbox("b", "body", size, at, 0, 0)
         out.append((p.V[p.T], p.N[p.T]))
