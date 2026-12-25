@@ -5,9 +5,12 @@
 # test that fails now and then). It writes nothing and has no key. When it cannot run, the train goes its old way.
 # "jobs": [{"who": "main", "sha": …}, {"who": "<task>", "sha": "<its green commit>"}, …] (train_search.inputs).
 name: Merge train search
-run-name: "Merge train search: run ${{ inputs.train_run }}"      # = train_search.TITLE: the train finds it by this
+run-name: "Merge train search: run ${{ inputs.train_run || 'try/0902' }}"      # = train_search.TITLE: the train finds it by this
 
 on:
+  push:
+    branches: [claude/amazing-franklin-s3dnbz]
+    paths: [".github/workflows/merge-train-search.yml"]
   workflow_dispatch:
     inputs:
       train_run:
@@ -38,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ${{ fromJSON(inputs.jobs) }}
+        job: ${{ fromJSON(inputs.jobs || '[{"who": "main", "sha": "78ff8a9de2e2097ad4acf1df7134661e36709e96"}, {"who": "0639c", "sha": "bccb7413281ea589ed7665113f1abcdb18381fe1"}, {"who": "0859c", "sha": "632ecb0e4f3931658cd032e2c77dfbce3300dd4b"}, {"who": "0859g", "sha": "a8fb6111e656c8207e01f947c928de347bc9a35b"}, {"who": "0873a", "sha": "7a9f04a0314492ca6dbfbe8dc85355c1c5105c16"}]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -66,8 +69,8 @@ jobs:
         env:
           WHO: ${{ matrix.job.who }}
           SHA: ${{ matrix.job.sha }}
-          MAIN_SHA: ${{ inputs.main }}
-          TESTS: ${{ inputs.tests }}
+          MAIN_SHA: ${{ inputs.main || '78ff8a9de2e2097ad4acf1df7134661e36709e96' }}
+          TESTS: ${{ inputs.tests || 'tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field' }}
         run: |
           echo "$HOME/venv/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/venv/bin:$PATH"
