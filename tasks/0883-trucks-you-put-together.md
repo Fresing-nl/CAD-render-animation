@@ -268,6 +268,31 @@ A loader crane behind the cab, in the middle or at the rear, in five sizes, fold
 Colours apart for cab, lower cab and bumper, frame, wheels, body, body's edges, tarpaulin, crane. Schemes that run on from the cab over body and trailer: plain · two-tone with a line · broad and fine stripes · swoosh and diagonal · fading · large lettering and number · old style with lines and shaded letters (type 6) · contractor · municipal orange with red-white · rescue and utility · heavy haulage · rental white · **the user's company** (brand kit, logo in several places and sizes). Metallic, matt, pearl. Reflecting contour tape by the rules, warning boards, company name and telephone number as invented text. Primer and unpainted for a new body. Each part's wear: washed, dusty, muddy from the site, salted in winter, faded and rusty for old ones.
 **Vans too (0887):** the same schemes on closed vans, minibuses and van bodies, with places for lettering on doors, sides and rear. No real company's livery. Weights by type of use, so a street does not look like a paint box. Pictures: one truck in all schemes, twelve different trucks.
 
+## Report 0883k (25 Dec 2026)
+
+**The owner's OK** on 50 pictures (25 Dec). Round two is 0901a.
+
+**What there is now.** 21 schemes, the user's own company among them. A pattern is drawn in metres from the front of the truck, so it runs on over the body, and with `paint.on_trailer` over the
+trailer. Cab, lower cab, frame, wheels, body, edges, tarpaulin and crane take a colour each; gloss, metallic, pearl, matt, primer, bare metal; washed, dusty, muddy, salted, faded and rusty, with a
+share per part. 28 invented companies with a line, fleet numbers; the place, size and ink of the letters are worked out from the finished shape (`lettering.free`, `lay`), so new cabs and bodies need
+nothing for it. The logo of the user's brand kit goes on side, cab and rear, in several sizes; no logo in the kit: its name. Contour tape on box bodies and the long box, curtain and refrigerated
+semi-trailers (`contour.py`, which also says what is wrong with a layout). `paint.USES` = how often each scheme comes, by use: an estimate, not a count. No buttons (0836g, 0883m).
+How to use it: `tasks/0883/PAINT-API.md`. Pictures: `tasks/0883_page/k/`, made by `tools/paint_sheet.py`.
+
+**Measured** (web machine, 4 cores, Blender as a Python module): another scheme on a truck that stands there 0.01 s (no new shape, material or picture); all names together one picture of 0.8 MB.
+
+**Tested.** `tests/test_vehicle_paint.py` (28 tests): what Blender draws is the formula in Python, scheme by scheme; the pattern meets at the coupling; letters lie in their place and can be read on
+every scheme; a vehicle from before keeps its look; no use is a paint box; tape by the rule. With 0883a's and 0836d1's tests all green.
+**GitHub:** one `[full run]`, 51824219672: still going at this push.
+
+**What went wrong on the way.** The container started again while the page's pictures were rendering: all 50 were lost and made once more. In the merge with 0883a's end one place was settled by hand:
+the logo (its places from here, "no logo where a door stands open" from there).
+
+**Open.** (1) UN R48 itself could not be read from here; the tape follows the British government's guide to it ([edition 7](https://assets.publishing.service.gov.uk/media/688206659fab8e2e86160fc0/conspicuity-marking-requirements-goods-vehicle.pdf)). (2) A web search for 15 of the 28 names found no real company; the other 13 were not searched. (3) Far away (from ~120 m) frame, wheels and
+edges have no colour of their own. (4) The bodies of g, h, i land without contour tape of their own unless they call `contour.side`: 0901a. (5) No independent tester (the brief asks for none).
+
+**Model and effort:** Opus · Medium, right. One subagent, to read rules on the web.
+
 # 0883l – The randomizer
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note; lands after g and h
