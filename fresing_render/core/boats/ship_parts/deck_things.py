@@ -73,7 +73,8 @@ def _leg_spots(v, room):
 
 
 LEGS = Thing("legs", "Legs to stand on the sea bed", _leg, where="through", ships=(50, 180), weight=.3, asks=("tall", "draught"), spots=_leg_spots, size=lambda v: (v.across + 1.8, v.across + 2.5, v.long - v.tall - v.draught - .5), far="yellow",
-             rooms=lambda v: ((-_leg_r(v) - 1, _leg_r(v) + 1, -_leg_r(v) - 1.2, _leg_r(v) + 1.2, 0, v.jack), (-_leg_r(v), _leg_r(v), -_leg_r(v), _leg_r(v), v.jack, v.long - v.tall - v.draught - .5)),
+             rooms=lambda v: ((-_leg_r(v) - 1, _leg_r(v) + 1, -_leg_r(v) - 1.2, _leg_r(v) + 1.2, 0, v.jack), (-_leg_r(v), _leg_r(v), -_leg_r(v), _leg_r(v), v.jack, v.long - v.tall - v.draught - .5),
+                              (-_leg_r(v) * 1.03, _leg_r(v) * 1.03, -_leg_r(v) * 1.03, _leg_r(v) * 1.03, -v.tall - v.draught - .85, 0)),
              holes=lambda v: ((-_leg_r(v) * 1.04 - .05, _leg_r(v) * 1.04 + .05, -_leg_r(v) * 1.04 - .05, _leg_r(v) * 1.04 + .05, -v.tall - v.draught - 1, 1.0),), mass=lambda v: .055 * v.across ** 2 * v.long * .6 + 40, high=lambda v: v.long / 2 - v.tall - v.draught,
              fields=(Field("count", "How many", (Option("4", "4 legs"), Option("6", "6 legs", .6)), True, G), Field("kind", "Legs", (Option("round", "Round tubes"), Option("lattice", "Lattice", .6)), True, G), Number("long", "Length", 25, 180, 1, "m", True, G),
                      Number("across", "Breadth", 1.5, 14, .1, "m", True, G), Number("jack", "Jacking house, height", 2, 16, .1, "m", True, G)),

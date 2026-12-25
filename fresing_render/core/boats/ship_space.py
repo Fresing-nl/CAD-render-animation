@@ -434,9 +434,16 @@ class Layout:
             l, w, _h = m.size(v)
             x0, x1 = self.lim["main"]
             if m.spots is not None:
-                spots = [(float(x), float(y), t) for x, y, t in m.spots(v, (x0, x1, self.narrow if m.where == "through" else self.edge))]
-                trial = [(m, v, (x, y, self.level(x - l / 2, x + l / 2)), t) for x, y, t in spots]
-                if self.free_for(trial) or own:
+                ways = [(x0, x1)]                                      # along the whole deck, else as far as the house
+                if self.home:
+                    a, b = min(q[0] for q in self.home.boxes) - self.gap, max(q[1] for q in self.home.boxes) + self.gap
+                    ways += sorted(((x0, a), (b, x1)), key=lambda q: q[0] - q[1])[:1]
+                for a, b in ways:
+                    trial = [(m, v, (float(x), float(y), self.level(x - l / 2, x + l / 2)), t) for x, y, t in m.spots(v, (a, b, self.narrow if m.where == "through" else self.edge))]
+                    fits = self.free_for(trial)
+                    if fits:
+                        break
+                if fits or own:
                     for q in trial:
                         self.put(*q, field="stands", entry=("stands", k))
                     out.append((i, mine))
@@ -604,7 +611,7 @@ class Layout:
         r0, r1, half, up = hm.roof(hv)
         l0, w0, h0 = hm.size(hv)
         left = r1
-        for k, (i, mine) in enumerate(got):
+        for k, (i, mine) in sorted(enumerate(got), key=lambda q: -F.module("thing", q[1][0]).likes):       # what likes to stand forward first
             m = F.module("thing", i)
             if sum(q[0] == i for q in got[:k]) >= m.most:
                 if own:
@@ -612,7 +619,7 @@ class Layout:
                 continue
             if not self.suits(m, "top", k, own):
                 continue
-            m, v = self.thing(i, mine, bed=round(r1 - r0, 2), wide=round(w0, 2), roof=round(2 * half, 2), up=round(h0, 2), tall=round(at[2] + up, 3))
+            m, v = self.thing(i, mine, bed=round(left - r0, 2), wide=round(w0, 2), roof=round(2 * half, 2), up=round(h0, 2), tall=round(at[2] + up, 3))
             l, w, h = m.size(v)
             if m.where == "beside":
                 z = max(0.0, min(h0 - h - .3, h0 * .35))
@@ -709,8 +716,7 @@ class Layout:
     def weigh(self) -> None:
         w = self.water = self.form.water()
         body = self.form.body()
-        cut = sum(max(0, min(b[5], 0) - max(b[4], -self.draught)) * (b[1] - b[0]) * (b[3] - b[2]) for p in self.puts for b in moved(p.module.holes(p.v), p.at, p.turn)) * 1.025
-        self.weight = max(1e-3, w.weight - cut)
+        self.weight = max(1e-3, w.weight)                              # (a leg fills the well it stands in)
         W, M, X = body, body * .52 * self.depth, 0.0
         for p in self.puts:
             t = p.tonnes

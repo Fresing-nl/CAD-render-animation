@@ -96,7 +96,7 @@ MODULE = House("note_house", "Plain house", _make, places=("aft", "fore"), ships
 | `crane` | `cranes` | at a side, in the middle or on the house, by its choice `stand` |
 | `fore`, `aft` | `ends` | in the middle of the bow or stern deck |
 | `bow`, `stern` | `ends` | over the bow or the transom |
-| `top`, `beside` | `top` | on the house's roof, at the house's sides |
+| `top`, `beside` | `top` | on the house's roof (the larger `likes` stands further forward), at the house's sides |
 
 ```python
 # ship_parts/note_thing.py

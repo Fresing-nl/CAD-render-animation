@@ -6,7 +6,7 @@ import numpy as np
 from .. import fit as F, ship_kit as K
 from ...vehicles.kit import tube
 from ..model import Model, Move
-from ..ship_frame import Number, Thing
+from ..ship_frame import Number, Thing, shifted
 from .deck_things import _boat
 
 G = "On the house"
@@ -36,8 +36,8 @@ def _mast(v):
     return Model(parts, lamps=lamps, moves=moves)
 
 
-MAST = Thing("mast", "Mast with radars", _mast, where="top", ships=(18, 500), weight=4, size=lambda v: (.5 * v.high + .4, .62 * v.high, 1.25 * v.high), mass=lambda v: .05 * v.high ** 2, high=lambda v: .45 * v.high, over=True, gives=("mast",),
-             rooms=lambda v: ((-.25 * v.high - .2, .25 * v.high + .2, -.30 * v.high, .30 * v.high, .03, 1.25 * v.high),), fields=(Number("high", "Height", 2, 24, .1, "m", True, G),), auto={"high": lambda f: float(np.clip(1.5 + .042 * f["length"], 2.5, 15))})
+MAST = Thing("mast", "Mast with radars", _mast, where="top", likes=.8, ships=(18, 500), weight=4, size=lambda v: (.5 * v.high + .4, .62 * v.high, 1.25 * v.high), mass=lambda v: .05 * v.high ** 2, high=lambda v: .45 * v.high, over=True, gives=("mast",),
+             rooms=lambda v: ((-.25 * v.high - .2, .25 * v.high + .2, -.30 * v.high, .30 * v.high, .03, 1.25 * v.high),), fields=(Number("high", "Height", 2, 24, .1, "m", True, G),), auto={"high": lambda f: float(np.clip(min(1.5 + .042 * f["length"], 2 * f["bed"] - .9), 2.5, 15))})
 
 
 def _domes(v):
@@ -53,23 +53,28 @@ DOMES = Thing("domes", "Satellite domes", _domes, where="top", ships=(40, 500), 
 
 def _helideck(v):
     """Eight-sided, on a frame of tubes; a safety net round it. It stands forward of the bridge, over everything."""
-    r, z = v.across / 2, v.lift
+    r, z, d = v.across / 2, v.lift, _forward(v)
     P = [(r / math.cos(math.pi / 8) * math.cos(a), r / math.cos(math.pi / 8) * math.sin(a)) for a in math.pi / 8 + np.arange(8) * math.pi / 4]
     parts = [K.plate("HELIDECK", "deck", P, z, z + .35), K.plate("HELIDECK EDGE", "house", [(x * 1.004, y * 1.004) for x, y in P], z - .5, z + .02)]
     t = np.linspace(0, 2 * math.pi, 16 if K.light() else 48, endpoint=False)
     parts.append(tube("HELIDECK CIRCLE", "yellow", [(.5 * r * math.cos(a), .5 * r * math.sin(a), z + .355) for a in t], .22, 4, closed=True, flat=.05))
     parts += [K.slab("HELIDECK H", "white", -1.6, 1.6, y - .25, y + .25, z + .34, z + .365, 0) for y in (-1.0, 1.0)] + [K.slab("HELIDECK H", "white", -.25, .25, -1.0, 1.0, z + .34, z + .364, 0)]
     f = .52 * r
-    parts += [tube("HELIDECK FRAME", "house", [(-r * .25 + x * .6, y, 0), (x, y * 1.3, z - .5)], .16, 5 if K.light() else 9) for x in (-f, f) for y in (-min(f, v.roof / 2 - .5), min(f, v.roof / 2 - .5))]
+    parts += [tube("HELIDECK FRAME", "house", [(x * .5 - d, y, 0), (x, y * 1.3, z - .5)], .16, 5 if K.light() else 9) for x in (-f, f) for y in (-min(f, v.roof / 2 - .5), min(f, v.roof / 2 - .5))]
     parts += [tube("HELIDECK FRAME", "house", [(-f, s * f, z - .6), (f, s * f, z - .6)], .14, 5 if K.light() else 9) for s in (-1, 1)] + [tube("HELIDECK FRAME", "house", [(s * f, -f, z - .6), (s * f, f, z - .6)], .14, 5 if K.light() else 9) for s in (-1, 1)]
     if not K.light():
         Q = [(x * (1 + 1.4 / r), y * (1 + 1.4 / r), z + .30) for x, y in P]
         parts += [tube("HELIDECK NET", "rail", Q, .04, 5, closed=True)] + [tube("HELIDECK NET", "rail", [(a[0] * (1 - q) + b[0] * q, a[1] * (1 - q) + b[1] * q, z), (c[0] * (1 - q) + d[0] * q, c[1] * (1 - q) + d[1] * q, z + .3)], .03, 4) for a, b, c, d in zip(P, P[1:] + P[:1], Q, Q[1:] + Q[:1]) for q in (0, .33, .67)]
-    return Model(parts)
+    return shifted(Model(parts), (d, 0, 0))
 
 
-HELIDECK = Thing("helideck", "Helicopter deck", _helideck, asks=("roof",), where="top", over=True, ships=(60, 400), weight=.4, size=lambda v: (v.across * .55, v.across + 3, v.lift + .8), mass=lambda v: .12 * v.across ** 2, high=lambda v: v.lift, far="deck",
-                 rooms=lambda v: ((-.5 * v.across - 1.5, .5 * v.across + 1.5, -.5 * v.across - 1.5, .5 * v.across + 1.5, v.lift - .8, v.lift + .4),),
+def _forward(v):
+    """How far the deck reaches forward of its foot: what stands behind it on the roof stays free of it."""
+    return .36 * v.across + 1.6
+
+
+HELIDECK = Thing("helideck", "Helicopter deck", _helideck, asks=("roof",), where="top", likes=1.0, over=True, ships=(60, 400), weight=.4, size=lambda v: (v.across * .28, v.across + 3, v.lift + .8), mass=lambda v: .12 * v.across ** 2, high=lambda v: v.lift, far="deck",
+                 rooms=lambda v: ((_forward(v) - .5 * v.across - 1.5, _forward(v) + .5 * v.across + 1.5, -.5 * v.across - 1.5, .5 * v.across + 1.5, v.lift - .8, v.lift + .4), (-.14 * v.across, _forward(v) + .28 * v.across, -.4 * v.across, .4 * v.across, 0, v.lift - .5)),
                  fields=(Number("across", "Breadth", 12, 32, .1, "m", True, G), Number("lift", "Over the roof", 1.5, 25, .1, "m", True, G)), auto={"across": lambda f: float(np.clip(.8 * f["beam"], 15, 23)), "lift": lambda f: 3.0})
 
 

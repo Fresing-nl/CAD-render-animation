@@ -63,8 +63,8 @@ def hull(i, label, plan, gear, over, name, stern, keel=(), h=.42, port_h=.18, fa
 
 def house(i, label, draw, foot, wide, deck, rooms, tonnes, eye, ships=TWO, long=None, cut=None, extra=None, auto=None, fields=(), logo=(), **kw) -> House:
     """``draw(v, t, parts, moves, lamps)`` draws it where it stood on the first boat, its foot from ``foot[0]`` to ``foot[1]`` on a deck ``deck`` high. ``rooms`` = its boxes there.
-    ``long`` = (least, most, the length of boat it was drawn for): it can be longer – everything aft of ``cut`` moves aft (a box of its ``rooms`` that begins
-    less than 1.5 m aft of it stays).
+    ``long`` = (least, most, the length of boat it was drawn for): it can be longer – everything aft of ``cut`` moves aft (a box of its ``rooms`` too, unless it
+    begins just aft of ``cut`` and not at the house's end).
     ``extra(v)`` = the same worked out from a choice of its own."""
     a, b = foot
 
@@ -83,7 +83,7 @@ def house(i, label, draw, foot, wide, deck, rooms, tonnes, eye, ships=TWO, long=
 
     def boxes(v):
         d, c = more(v), zero(v)
-        return tuple(((x0 - d if cut is not None and x0 < cut - 1.5 else x0) - c, (x1 - d if cut is not None and x1 < cut else x1) - c, y0, y1, z0 - deck, z1 - deck)
+        return tuple(((x0 - d if cut is not None and (x0 < cut - 1.5 or x0 < cut and x0 < a + .6) else x0) - c, (x1 - d if cut is not None and x1 < cut else x1) - c, y0, y1, z0 - deck, z1 - deck)
                      for x0, x1, y0, y1, z0, z1 in (rooms(v) if callable(rooms) else rooms))
     top = max(q[5] for q in (rooms if not callable(rooms) else rooms(None))) - deck
     mine = (Number("long", "Length", long[0], long[1], .05, "m", True, "House"),) if long else ()
