@@ -24,8 +24,8 @@ def _eye(s, z, node="body", r=.045):
     """The eye: a ring with its bush, a neck, a flange with six bolts on the drawbar's end plate."""
     c = s.close
     if not s.near:
-        s.add(revolve("DRAWBAR EYE", "steel", [(.025, -.022), (.055, -.022), (.055, .022), (.025, .022)], 20, "z", closed=True, node=node).moved(t=(0, 0, z)))
-        s.tube("DRAWBAR", s.frame, [(.045, 0, z), (.34, 0, z)], r, 10, node=node)
+        s.add(revolve("DRAWBAR EYE", "steel", [(.025, -.022), (.055, -.022), (.055, .022), (.025, .022)], 8, "z", closed=True, node=node).moved(t=(0, 0, z)))
+        s.tube("DRAWBAR", s.frame, [(.045, 0, z), (.34, 0, z)], r, 5, node=node)
         return
     n = 28 if c else 12
     s.add(revolve("DRAWBAR EYE", "castiron", [(.030, -.022), (.034, -.026), (.056, -.026), (.064, -.016), (.064, .016), (.056, .026), (.034, .026), (.030, .022)], n, "z", 40, node, closed=True).moved(t=(0, 0, z)),
@@ -68,7 +68,7 @@ def drawbar(v):
     s.m.doors["dolly"] = Door((-t, 0.0, 0.0), "z", 90.0)
     if not s.near:
         for y in (.34, -.34):
-            s.tube("DRAWBAR", s.frame, [(.30, y * .12, z), (t - .55, y * 1.5, h), (t + .2, y * 1.5, h)], .055, 8, node="dolly")
+            s.tube("DRAWBAR", s.frame, [(.30, y * .12, z), (t - .55, y * 1.5, h), (t + .2, y * 1.5, h)], .055, 5, node="dolly")
         s.add(rbox("TURNTABLE FRAME", s.frame, (1.10, 1.24, .10), (-t, 0, top - .07), .01, 1, "dolly"))
         s.add(revolve("TURNTABLE", "steel", [(.40, 0), (.55, 0), (.55, .05), (.40, .05)], 10, "z", closed=True, node="dolly").moved(t=(-t, 0, top - .02)))
         return s.ready()
@@ -82,7 +82,7 @@ def drawbar(v):
     _parked(s, .50, z + .05, node="dolly")
     lo = top - .12                                                    # the frame that turns: two channels over the springs, two beams across
     for q in (1, -1):
-        s.add(bar("TURNTABLE FRAME", s.frame, [X(t - .68, q * .60, lo + .05), X(t + .56, q * .60, lo + .05)], U.I(.10, .13, .012, .008), (0, 0, 1.0), "dolly"))
+        s.add(bar("TURNTABLE FRAME", s.frame, [X(t - .68, q * .60, lo + .05), X(t + .66, q * .60, lo + .05)], U.I(.10, .13, .012, .008), (0, 0, 1.0), "dolly"))
     for d in (-.66, -.36, .36, .54):
         box("TURNTABLE FRAME", (t + d - .035, t + d + .035), (-.592, .592), (lo + .012, lo + .088))
     s.add(plate("TURNTABLE PLATE", s.frame, circle(-t, 0, .60, 40 if c else 16), TOP, lo + .088, lo + .10, 0, "dolly", [circle(-t, 0, .36, 32 if c else 12)]))
@@ -105,8 +105,8 @@ def stiff(v):
     h = v.floor - .22
     if not s.near:
         for y in (1, -1):
-            s.tube("DRAWBAR", s.frame, [(.30, y * .05, z), (L * .55, y * .34, min(z, h)), (L + .35, y * .52, h - .04)], .060, 8)
-        s.tube("DRAWBAR BRACE", s.frame, [(L * .55, -.34, min(z, h)), (L * .55, .34, min(z, h))], .04, 8)
+            s.tube("DRAWBAR", s.frame, [(.30, y * .05, z), (L * .55, y * .34, min(z, h)), (L + .35, y * .52, h - .04)], .060, 5)
+        s.tube("DRAWBAR BRACE", s.frame, [(L * .55, -.34, min(z, h)), (L * .55, .34, min(z, h))], .04, 5)
         return s.ready()
     for y in (1, -1):
         _tube(s, "DRAWBAR", [(.24, y * .050, z), (.42, y * .11, z), (L * .55, y * .34, min(z, h)), (L + .35, y * .52, h - .04)], .08, .13)

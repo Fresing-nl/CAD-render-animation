@@ -23,8 +23,8 @@ GROUPS = ("Coupling and front", "Frame", "Axles", "On the frame", "Body", "Load"
 
 # triangles: close, near, light. The whole trailer: 200,000, 60,000, 6,000 (tasks/0885-simple-and-detailed-vehicles.md). "wheels" = a wheel of a
 # trailer with more than four lines
-BUDGET = {"wheel": (9000, 2600, 130), "wheels": (4000, 1100, 70), "axle": (6000, 1300, 60), "axles": (3000, 700, 50), "frame": (40000, 12000, 1300), "front": (16000, 4200, 400),
-          "coupling": (8000, 1400, 180), "legs": (12000, 2600, 200), "body": (90000, 24000, 2300), "load": (50000, 13000, 1500), "thing": (12000, 2600, 190), "edge": (900, 330, 50),
+BUDGET = {"wheel": (9000, 2600, 130), "wheels": (5600, 1500, 70), "axle": (6000, 1300, 60), "axles": (3000, 700, 50), "frame": (40000, 12000, 1300), "front": (16000, 4200, 400),
+          "coupling": (8000, 1800, 180), "legs": (12000, 2600, 200), "body": (90000, 24000, 2300), "load": (50000, 13000, 1500), "thing": (12000, 2600, 190), "edge": (900, 330, 50),
           "lamps": (14000, 4200, 520), "shape": (4000, 1100, 180)}
 REAR_DOORS = {"door_rl": "Rear door, left", "door_rr": "Rear door, right"}         # ``moving`` of a body with two rear doors
 FAR = {"wheel": 22, "wheels": 12, "axle": 0, "axles": 0, "frame": 60, "front": 30, "coupling": 0, "legs": 12, "body": 90, "load": 60, "thing": 12, "edge": 0, "lamps": 12, "shape": 0}
@@ -146,6 +146,7 @@ class Thing(Module):
     behind: bool = False                # it looks for its place behind the wheels first
     slots: tuple = ()                   # at the rear: "floor" (the bed's edge), "low" (under it), "hook"
     step: float = 0.0                   # along the edge: about every … metres
+    joined: bool = False                # along the edge: pieces of ``step`` metres laid end to end (a rail, a tape), as many as fit, never a longer one
     high: Callable = lambda v: 0.0      # how far it stands above the bed
     special: Callable = lambda v: False             # it stands at work, not on the road (ramps down)
     states: tuple = ()                  # choices it brings under their own name ("ramps")

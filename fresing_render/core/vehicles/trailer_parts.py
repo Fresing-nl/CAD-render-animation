@@ -370,7 +370,7 @@ class Semi:
         P = np.array([self.x(f + (.002 if style != "small" else .004)), plate_y, z])
         self.add(number_plate(P, np.array([-1.0, 0, 0])))
         self.lamp("PLATE LAMP", "plate", "plate", (.014, .10, .010), (f + .035, plate_y, z + .068), (0, 0, -1), .002, "white_lamp")
-        self.box("PLATE LAMP HOOD", "black", (f, f + .05), (plate_y - .08, plate_y + .08), (z + .073, z + .088), .004)
+        self.box("PLATE LAMP HOOD", "black", (f - .03, f + .05), (plate_y - .08, plate_y + .08), (z + min(.069, h / 2 - .002), z + .088), .004)
 
     def rubber_arms(self, d, z=1.10, y=1.20):
         """The bendable outline lamps at the rear corners."""

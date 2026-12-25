@@ -107,7 +107,7 @@ def disc_brake(s, v, z, y, low, edge, c):
     s.side_plate("BRAKE CALIPER", "castiron", rounded(o, .018, 3 if c else 1), (m - .085, m + .038), bevel=.006 if c else 0)
     s.side_plate("BRAKE CALIPER", "castiron", rounded([(f(-.005), z - .070), (f(-.005), z + .070), (f(.115), z + .055), (f(.115), z - .055)], .015, 3 if c else 1), (m - .125, m - .062), bevel=.005 if c else 0)
     s.side_plate("CALIPER CARRIER", "castiron", [(f(.05), z - .115), (f(.02), z + .115), (-.02, z + .085), (-.02, z - .085)], (m - .066, m - .046))
-    at = (f(.028), m - .122, z - .012)
+    at = (max(f(.028), .112 - v.rim_r), m - .122, z - .012)           # (it stays clear of the rim round it)
     s.add(S.brake_cylinder(X(*at), (0, -1, 0), True, "body", c, n, .86), both=True)
     if c:
         for q in (-.06, 0.0, .06):
@@ -157,6 +157,8 @@ def steering(s, v, z, edge, c):
     else:                                                             # follows by itself: a damper keeps it calm, a small cylinder locks it
         s.add(S.damper(X(dr + .005, -k + .16, zr + .050), X(dr + .060, .10, z - .040), .028, n=12 if c else 6, close=c, axis="z"))
         s.box("LOCK CYLINDER", "black", (dr + .10, dr + .20), (.14, .24), (z - .150, z - .050), .02, 2)
+        s.box("LOCK BRACKET", "castiron", (dr + .19, -.03), (.16, .22), (z - .085, z - .060), .003)
+        s.tube("LOCK ROD", "steel", [(dr, .19, zr), (dr + .11, .19, zr)], .012, 8 if c else 5)
 
 
 def lift(s, y, low, zp, z, c, mat):
@@ -226,8 +228,8 @@ def wheel(v):
         out.append(revolve("RIM", mat, [(0, y + .02), (rim * .55, y + .02), (rim + .016, b - .02)], 10, angle=45))
     else:
         cc = c and not v.many
-        out.append(W.barrel(rim, b, mat, 40 if cc else 20 if not v.many else 14))
-        parts, y = W.disc(style, rim, k, b, dish, mat, 40 if cc else 16, True, cc)
+        out.append(W.barrel(rim, b, mat, 40 if cc else 20 if not v.many else 30 if c else 16))
+        parts, y = W.disc(style, rim, k, b, dish, mat, 40 if cc else 30 if c else 16, True, cc)
         out += parts + W.nut_ring(k, y, "steel", c, False)
         r, L = .1405 * k, .105 if not dish else .135                  # a trailer's hub: long, with a dust cap
         out.append(revolve("HUB", "castiron", [(0, y + L), (r * .42, y + L), (r * .50, y + L - .006), (r * .52, y + L - .030), (r * .62, y + L - .034), (r * .64, y + .040), (r * .92, y + .020), (r * .985, y + .002), (r * .985, y - .03)] if c else [(0, y + L), (r * .50, y + L - .004), (r * .60, y + .038), (r * .96, y + .010), (r * .985, y - .03)], 26 if cc else 10, angle=35))
@@ -301,21 +303,21 @@ def _arc(s, v, d, a0, a1, n):
     w, y = _across(v)
     z, r = v.tyre_r - .012, v.tyre_r + v.gap
     sec = _section(w) if s.near else [(0, -w / 2), (.006, -w / 2), (.006, w / 2), (.0, w / 2 + .012), (-.030, w / 2 + .012), (-.030, w / 2 + .004), (0, w / 2 - .002)]
-    a = np.radians(np.linspace(a0, a1, (n if s.close else max(5, n * 2 // 3)) if s.near else 5))
+    a = np.radians(np.linspace(a1, a0, (n if s.close else max(5, n * 2 // 3)) if s.near else 5))
     P = np.stack([s.x(d) + r * np.cos(a), np.full(len(a), y), np.minimum(z + r * np.sin(a), v.top - (.009 if s.near else 0))], 1)
     s.add(bar("MUDGUARD", "black", P, sec, np.stack([np.cos(a), 0 * a, np.sin(a)], 1), angle=30), both=True)
 
 
 def _stay(s, v, d, z):
-    """A round bar from the beam out over the wheel, two clamps on the guard's top."""
+    """A round bar from the beam out over the wheel, close under the guard, two clamps through it."""
     w, y = _across(v)
     e = v.girder + .012
     if y - w / 2 - e < .02 or not s.near:
         return
-    s.tube("GUARD ARM", s.frame, [(d, e - .02, z + .017), (d, y + w / 2 - .06, z + .017)], .013, 8 if s.close else 4, both=True)
+    s.tube("GUARD ARM", s.frame, [(d, e - .02, z - .018), (d, y + w / 2 - .06, z - .018)], .013, 8 if s.close else 4, both=True)
     if s.close:
         for q in (-.30, .30):
-            s.box("GUARD CLAMP", "black", (d - .028, d + .028), (y + q * w - .016, y + q * w + .016), (z - .002, z + .032), .004, both=True)
+            s.box("GUARD CLAMP", "black", (d - .028, d + .028), (y + q * w - .016, y + q * w + .016), (z - .034, z + .010), .004, both=True)
 
 
 def guard(v):
@@ -334,7 +336,7 @@ def guard_wide(v):
     _arc(s, v, 0, 12, 88, 8)
     _arc(s, v, v.group, 92, 168, 8)
     if v.group:
-        s.box("MUDGUARD", "black", (0, v.group), (y - w / 2, y + w / 2 + .01), (top - .004, top + .004), .002, both=True)
+        s.box("MUDGUARD", "black", (-.025, v.group + .025), (y - w / 2, y + w / 2 + .01), (top - .004, top + .004), .002, both=True)
         if s.near:
             for q in (-.28, 0, .28):                                  # ribs pressed into it, the outer edge turned down
                 s.box("MUDGUARD RIB", "black", (.05, v.group - .05), (y + q * w - .022, y + q * w + .022), (top + .004, top + .010), .002, both=True)
@@ -357,7 +359,9 @@ def flap(v):
         s.box("FLAP RAIL", s.frame, (-.012, .022), (y - w / 2 - .01, y + w / 2), (z1 - .040, z1 + .006), .004, both=True)
         if v.girder + .02 < y - w / 2 - .01 and v.tyre_r > .32:
             s.box("GUARD ARM", s.frame, (-.010, .020), (v.girder - .05, y - w / 2 - .01), (z1 - .036, z1 + .002), .004, both=True)
-            s.box("GUARD ARM", s.frame, (-.010, .020), (v.girder - .05, v.girder - .02), (z1 - .036, max(z1, min(v.floor - .15, .95))), .003, both=True)
+            s.box("GUARD ARM", s.frame, (-.010, .020), (v.girder - .05, v.girder - .02), (z1 - .036, max(z1, v.hang)), .003, both=True)
+        elif v.tyre_r > .32:                                          # (the beam runs over it)
+            s.box("GUARD ARM", s.frame, (-.010, .020), (y - w / 2 - .01, y - w / 2 + .03), (z1 - .036, max(z1, v.hang)), .003, both=True)
         U.bolts(s, "FLAP BOLT", [(.022, y + q * w, z1 - .018) for q in (-.4, -.13, .13, .4)], (1, 0, 0), .014, .008, both=True)
     return s.ready()
 
@@ -376,5 +380,5 @@ MODULES = (
     Shape("wheel", "Wheel", wheel, asks=(*_TYRE, "rim_r", "rim", "twin_gap", "many")),
     Shape("guard", "Mudguard", guard, asks=(*_TYRE, "track", "inner", "gap", "top", "girder", "paint")),
     Shape("guard_wide", "Mudguard over the group", guard_wide, asks=(*_TYRE, "track", "inner", "gap", "top", "group", "girder", "paint")),
-    Shape("flap", "Mud flap", flap, asks=(*_TYRE, "track", "inner", "girder", "floor", "paint")),
+    Shape("flap", "Mud flap", flap, asks=(*_TYRE, "track", "inner", "girder", "hang", "paint")),
 )

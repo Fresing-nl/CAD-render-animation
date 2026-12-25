@@ -9,6 +9,8 @@ import numpy as np
 
 from ..spec import Field, Option
 from ..trailer_frame import Chassis, Deck, Lay
+from ..bodies import fifth_wheel
+from ..chassis._kit import Bench as TruckBench
 from . import _under as U
 from ._kit import SIDE, Bench, bearers, deck, plate, revolve
 
@@ -245,7 +247,12 @@ def extend(v):
     t, e = z - .040, v.pull
     s.side_plate("MAIN BEAM", s.frame, [(a + .05, t), (c, t), (c, z - .61), (2.95, z - .61), (1.75, p), (a + .05, p)], (-.24, .24), both=False, bevel=.006)
     s.box("BEAM MOUTH", s.frame, (c - .12, c + (.02 if e else 0)), (-.29, .29), (z - .65, t - .012), .010)
-    bearers(s, a + .4, c - .25, t - .008, v.wide - .15, .6, .10)
+    bearers(s, a + .4, c - .25, t - .008, v.wide - .15, .6, .10, beam=.25)
+    U.box_beam(s, 3.0, c - .20, .24, [(2.9, z - .61), (c, z - .61)], .50)
+    if s.near:                                                        # the king pin's box: a rib on both sides, the lower flange
+        for d in (1.75, 2.95):
+            s.box("BEAM RIB", s.frame, (d - .006, d + .006), (.235, .33), ((p if d < 2 else z - .61) + .01, t - .10), .001, both=True)
+        s.box("BEAM FLANGE", s.frame, (2.95, c - .13), (-.28, .28), (z - .622, z - .608), .003)
     deck(s, a, c, z, v.wide)
     if e:
         _tubes(s, c, c + e, int(v.tubes), z - .55, t - .07, .195)
@@ -253,7 +260,11 @@ def extend(v):
             s.tube("BEAM HOSE", m, [(c, .23 + q * .03, z - .56 + q * .02), (c + e, .23 + q * .03, z - .56 + q * .02)], .012, 6)
     b = c + e
     s.side_plate("REAR BEAM", s.frame, [(b, t), (r - .1, t), (r - .1, z - .27), (r - 1.0, z - .53), (b, z - .63)], (-.27, .27), both=False, bevel=.006)
-    bearers(s, b + .25, r - .2, t - .008, v.wide - .15, .6, .10)
+    bearers(s, b + .25, r - .2, t - .008, v.wide - .15, .6, .10, beam=.28)
+    U.box_beam(s, b + .05, v.axles[0] - v.tyre_r - .25, .27, _extend_low(v), .52)
+    if s.near:
+        U.valve(s, v.axles[0] - v.tyre_r - .12, .40, z - .30)
+        U.tail_pipes(s, v.axles[0] - v.tyre_r - .12, .40, z - .30, [(d - .43, q * .30, U.at(_extend_low(v), d - .43) + .02) for d in v.axles for q in (1, -1)])
     deck(s, b, r, z, v.wide)
     w = v.wide / 2
     return s.ready([(a, c, w, z - .16, z), (b, r, w, z - .16, z), (2.6, b, .24, z - .59, z - .16), (b, r - 1, .27, z - .59, z - .16)])
@@ -284,6 +295,11 @@ def pole(v):
         _tubes(s, L0, end, n, .565, .935, .215, "BEAM")
     else:
         s.box("BEAM", "body", (a0, end), (-.25, .25), (.53, .97), .03, 2)
+    U.box_beam(s, a0 + .3, (min(7.3, end - v.pull + .2) if v.pull else end) - .3, .25, [(a0, .53), (end, .53)], .40)
+    if s.near:
+        U.box_beam(s, end - .1, ax[0] - v.tyre_r + .1, .30, [(end - .2, .52), (r, .60)], .40)
+        for d in np.arange(ax[0] - .45, r - .2, .68):                 # cross beams under the bogie's deck
+            U.bearer(s, float(d), z - .025, v.wide - .16, .09, "body")
     w = v.wide / 2
     s.side_plate("BOGIE BEAM", "body", [(end - .2, .52), (r - .5, .60), (r - .1, .74), (r - .1, z - .015), (end - .2, .98)], (-.30, .30), both=False, bevel=.008)
     s.box("BOGIE DECK", "alu", (ax[0] - .64, r - .01), (-w + .065, w - .065), (z - .025, z), .004)
@@ -317,8 +333,15 @@ def well(v):
     if s.near:
         for y in np.linspace(.64, w - .14, 5)[1:-1]:
             s.box("FLOOR JOINT", "dark", (b0 + .15, b1 - .15), (y - .004, y + .004), (z, z + .0012), 0, 0, both=True)
-        for d in np.arange(b0 + .5, b1 - .3, .82):
+        for k, d in enumerate(np.arange(b0 + .5, b1 - .3, .82)):
+            d = float(d)
             s.box("BED BEARER", "body", (d - .04, d + .04), (.6, w - .02), (.16, z - .05), .004, both=True)
+            s.box("BED BEARER", "body", (d - .035, d + .035), (-.31, .31), (.15, z - .052), .003)
+            if s.close and k % 2 == 0:                                # lugs to lash to, let into the steel strips; seams under the beams
+                s.box("LASHING CUP", "dark", (d + .30, d + .46), (.40, .52), (z + .003, z + .0042), 0, 0, both=True)
+                s.add(U.tube("LASHING LUG", "steel", [U.X(d + .33, .46, z + .006), U.X(d + .35, .46, z + .022), U.X(d + .41, .46, z + .022), U.X(d + .43, .46, z + .006)], .011, 8), both=True)
+        for q, m in enumerate(("red_hose", "yellow_hose", "black")):  # the pipes and the oil to the bogie, along the left beam
+            s.tube("AIR PIPE" if q < 2 else "OIL PIPE", m, [(b0 + .15, .285 - .030 * q, .165), (b1 - .15, .285 - .030 * q, .165)], .007 if q < 2 else .012, 6 if s.close else 4)
     s.box("BED END", "body", (b0 - .02, b0 + .14), (-w + .131, w - .131), (.13, z + .06), .012)
     s.box("BED END", "body", (b1 - .14, b1 + .03), (-w + .131, w - .131), (.13, z + .06), .012)
     a = b1 + .03                                                      # the bogie: a slope up, a deck with a trough for a digger's arm
@@ -329,6 +352,10 @@ def well(v):
     s.box("BOGIE GRIP", "alu", (a + .60, r - .1), (.62, w - .12), (deck_z, deck_z + .004), .001, 0, both=True)
     s.box("BOGIE SIDE", "body", (a + .50, r), (w - .06, w), (deck_z - .13, deck_z + .004), .010, both=True)
     s.box("BOGIE FLOOR", "chassis", (a + .50, r - .2), (-.42, .42), (.70, .73), .003)
+    if s.near:
+        for d in np.linspace(a + .75, r - .30, max(3, round((r - a) / .70))):
+            U.bearer(s, float(d), deck_z - .031, 2 * w - .14, min(.10, max(.05, deck_z - .032 - 2 * v.tyre_r + .012 - .03)), "body") if deck_z - .14 > .73 else None
+        U.box_beam(s, a + .60, r - .35, .60, [(a + .55, .62), (r - .30, .66)], deck_z - .70, step=1.36)
     s.box("BOGIE REAR", "body", (r - .06, r - .001), (-w + .061, w - .061), (deck_z - .20, deck_z + .004), .010)
     s.box("MUD FLAP", "black", (r - .10, r - .09), (.80, w - .04), (.18, deck_z - .20), .003, both=True)
     far = [plate("w", "body", [(-d, h) for d, h in ((a, .13), (a, z + .05), (a + .5, deck_z), (r, deck_z), (r, .75), (a + .5, .62))], SIDE, -w, w)]
@@ -359,6 +386,16 @@ def _module(s, v, d0, d1, places, z, coupling=True):
         s.side_plate("CROSS BEAM", "body", [(q - .07, z - .03), (q + .07, z - .03), (q + .05, z - .30), (q - .05, z - .30)], (.42, w - .05))
         if s.near:
             s.box("LASHING PLATE", "galv", (q - .06, q + .06), (w - .002, w + .012), (z - .15, z - .05), .004, both=True)
+    if s.near:                                                        # on the spine: seams, lids, oil and air; on the cross beams a flange below
+        U.box_beam(s, d0 + .05, d1 - .05, .42, [(d0, z - .555), (d1, z - .555)], .42, step=1.5)
+        for d in np.linspace(d0, d1, n + 1) if s.close else ():
+            q = float(min(max(d, d0 + .08), d1 - .08))
+            s.box("CROSS BEAM FOOT", "body", (q - .09, q + .09), (.42, w * .72), (z - .312, z - .300), .002, both=True)
+        if s.close:
+            s.tube("OIL PIPE", "black", [(d0 + .05, .465, z - .13), (d1 - .05, .465, z - .13)], .014, 8 if s.close else 4, both=True)
+        for y in (.30, -.30) if s.close else ():
+            for h in (z - .435, z - .12):
+                s.tube("COUPLING PIN", "steel", [(d1 + .02, y - .085, h), (d1 + .02, y + .085, h)], .028, 12)
     if coupling:
         for y in (.30, -.30):
             for h in (z - .435, z - .12):
@@ -404,6 +441,12 @@ def bridge(v):
         s.box("BRIDGE HEAD", "body", (d, d + .34), (-w + .20, w - .20), (.64, z), .015)
     for d in np.linspace(e0 + 1.35, e1 - 1.35, max(4, round((e1 - e0) / 1.2)) if s.near else 4):
         s.box("BRIDGE BEARER", "body", (d - .09, d + .09), (-w + .26, w - .26), (f - .28, f - .02), .008)
+    if s.near:                                                        # stiffeners outside, a lashing lug in each field
+        for d in np.linspace(e0 + 1.35, e1 - 1.35, max(3, round((e1 - e0) / 2.0))):
+            s.box("BRIDGE RIB", "body", (d - .010, d + .010), (w - .002, w + .018), (low + .04, f + .19), .001, both=True)
+            if s.close:
+                s.add(U.tube("LASHING LUG", "steel", [U.X(d + .40, w - .01, f + .10), U.X(d + .41, w + .030, f + .10), U.X(d + .49, w + .030, f + .10), U.X(d + .50, w - .01, f + .10)], .011, 8), both=True)
+        U.lines(s, [(e0 + 1.1, w - .32, f - .20), (e1 - 1.1, w - .32, f - .20)])
     s.box("BRIDGE FLOOR", "wood", (e0 + 1.3, e1 - 1.3), (-w + .29, w - .29), (f - .05, f), .003, 0)
     if s.near:
         for y in np.linspace(-w + .30, w - .30, 10)[1:-1]:
@@ -427,6 +470,10 @@ def tray(v):
     for d in np.linspace(a + .1, r - .1, max(3, round((r - a) / .7))):
         s.box("CROSS BEARER", "galv", (d - .02, d + .02), (-w + .03, w - .03), (z - .075, z - .025), .004)
     s.box("FLOOR", "wood", (a + .02, r - .02), (-w + .03, w - .03), (z - .022, z), .002, 0)
+    if s.close:
+        U.bolts(s, "TRAY BOLT", [(d, y, z) for d in np.linspace(a + .1, r - .1, max(3, round((r - a) / .7))) for y in (-w * .8, -w * .3, w * .3, w * .8)], (0, 0, 1), .018, .004, "galv")
+        U.bolts(s, "TRAY BOLT", [(d, w, z - .055) for d in np.linspace(a + .1, r - .1, max(3, round((r - a) / .7)))], (0, 1, 0), .017, .008, "galv", both=True)
+        U.hose(s, "CABLE LOOM", "black", [(a + .08, w * .62 - .035, z - .08), (r - .12, w * .62 - .035, z - .08)], .008)
     s.box("SIDE RAIL", "galv", (a, r), (w - .030, w), (z - .09, z + .008), .006, both=True)
     for d in (a, r - .03):
         s.box("END RAIL", "galv", (d, d + .03), (-w + .031, w - .031), (z - .09, z + .007), .006)
@@ -449,6 +496,14 @@ def _link_end(ax, r):
 
 
 def _fifth_wheel(s, d, z):
+    """The trucks' own (``bodies/fifth_wheel.py``), its plate at z; under it a mounting plate on two angles."""
+    if s.near:
+        b = TruckBench(s.v)
+        fifth_wheel.coupling(b, s.v)
+        s.add([p.moved(t=(s.x(d), 0, z - .175)) for p in b.out])
+        s.box("MOUNTING PLATE", s.frame, (d - .48, d + .48), (-.50, .50), (z - .175, z - .154), .003)
+        U.bolts(s, "FRAME BOLT", [(d + a, y, z - .154) for a in (-.40, -.28, .28, .40) for y in (-.46, .46)], (0, 0, 1), .024, .015)
+        return
     s.add(revolve("FIFTH WHEEL", "steel", [(0, -.05), (.44, -.05), (.46, -.02), (.46, 0), (0, 0)], 28, "z").moved(t=(s.x(d), 0, z)))
     s.box("FIFTH WHEEL SLOT", "dark", (d + .05, d + .47), (-.05, .05), (z - .03, z + .002), 0, 0)
     s.box("FIFTH WHEEL STAND", s.frame, (d - .20, d + .20), (.36, .44), (z - .17, z - .04), .008, both=True)
@@ -483,6 +538,8 @@ def dolly(v):
     a, r, z = -v.ahead, v.rear, 1.0
     s.girder([(a, z), (r - .04, z)], [(a, z - .22), (r - .04, z - .22)], .44)
     s.box("CROSS MEMBER BEAM", s.frame, (a, a + .10), (-.52, .52), (z - .24, z), .008)
+    U.service(s, [(a, z), (r - .04, z)], [(a, z - .22), (r - .04, z - .22)], .44, v.axles, v.tyre_r, a)
+    U.member(s, r - .12, .44, z - .205, z - .015, s.frame)
     d = (v.axles[0] + v.axles[-1]) / 2
     _fifth_wheel(s, d, z + .17)
     return s.ready([(a, r, .52, z - .22, z), (d - .45, d + .45, .45, z, z + .17)])
@@ -511,7 +568,7 @@ MODULES = (
             nose=lambda q: {"head_z": q.neck_z - .06, "lamp_z": q.neck_z + .02, "lamp_y": 1.12}, gives=("floor", "low"), usual={"body": "open", "guards": "none", "lamps": "small", "frame_paint": "body"}),
     Chassis("container", "For containers, 20 to 45 ft, low neck", container, weight=3, asks=("ahead", "rear", "floor", "pin", "axles", "tyre_r"), low=lambda v, d: U.at(_container_lines(v)[1], d), lay=lay_container, numbers={"length": (12.5, 13.7, .01, 13.7), "floor": (1.05, 1.50, .01, 1.09)},
             tyres=_BIG, lines=(2, 4), over=.09, over_pin=0.0, legs=lambda q: q.floor - .07, girder=.45, under=lambda q: min(.80, q.floor - .45), top=lambda q: q.floor + .14, nose=lambda q: {"head_z": q.floor + .085, "lamp_z": q.floor - .08, "lamp_y": 1.10, "out": .02},
-            marks=lambda q, d: (q.floor - .03, .50) if d < 2.4 else (q.floor - .19, .45), gives=("locks", "narrow_nose"), usual={"body": "bare", "load": "c40", "stand": "square", "ahead": 1.70, "coupling_z": 1.08, "tyre": "385/55R22.5", "frame_paint": "body"}),
+            marks=lambda q, d: (q.floor - .016, .50) if d < 2.4 else (q.floor - .19, .45), gives=("locks", "narrow_nose"), usual={"body": "bare", "load": "c40", "stand": "square", "ahead": 1.70, "coupling_z": 1.08, "tyre": "385/55R22.5", "frame_paint": "body"}),
     Chassis("container_straight", "For containers, straight and high", container_straight, weight=1, asks=("ahead", "rear", "floor", "pin", "axles", "front_lines", "tyre_r"), low=lambda v, d: U.at(_straight_lines(v)[1], d), lay=lay_straight,
             numbers={"length": (6.3, 13.7, .01, 7.61), "floor": (1.20, 1.60, .01, 1.35)}, fronts=("straight", "level"), tyres=_BIG, lines=(1, 4), over=.09, legs=lambda q: q.floor - .17, girder=.45, top=lambda q: q.floor + .04, out=.01,
             nose=lambda q: {"head_z": q.floor - .08, "lamp_z": q.floor - .10, "lamp_y": 1.10, "lamps_at": .60, "out": .02}, marks=_on_arms(.45, .10, -9), gives=("locks", "narrow_nose"),

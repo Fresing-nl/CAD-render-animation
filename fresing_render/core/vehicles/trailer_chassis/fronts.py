@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ..trailer_frame import Front
+from . import _under as U
 from ._kit import SIDE, Bench, Door, bearers, deck, plate
 
 
@@ -14,6 +15,13 @@ def step(v):
     bearers(s, -v.ahead + .4, n - .2, t - .010, v.wide - .15)
     deck(s, -v.ahead, n, v.neck_z, v.wide, s.frame if s.frame == "body" else "body", "alu" if v.slope else "wood")
     y = v.wide / 2
+    if s.near:                                                        # members where nothing hangs, the air and the cables down to the bed
+        U.member(s, .95, .55, p + .02, t - .115, s.frame)
+        U.lines(s, [(-v.ahead + .30, .49, p + .13), (min(1.7, n - .6), .49, p + .13), (n - .25, .49, (p + b) / 2 + .02), (n + v.slope * .75 + .30, .49, b - .13)])
+        for q, z in ((n - .80, t - .02), (n - .05, b - .278)):
+            U.weld(s, "WELD", s.frame, [(q, z), (q + .55, z)], .575, 1, -1 if z > b else 1) if s.close else None
+        if s.close:
+            U.hose(s, "OIL HOSE", "black", [(-v.ahead + .30, -.49, p + .10), (min(1.7, n - .6), -.49, p + .10), (n - .25, -.49, (p + b) / 2), (n + v.slope * .75 + .30, -.49, b - .15)], .010)
     if v.slope:
         e = v.slope
         s.side_plate("SLOPE", "body", [(n, v.neck_z), (n + e, v.floor), (n + e, v.floor - .03), (n, v.neck_z - .03)], (-y + .061, y - .061), both=False)
@@ -23,6 +31,29 @@ def step(v):
     e = v.slope or .02
     far = [plate("w", "body", [(-(n - .6), p), (-(n - .6), v.neck_z), (-n, v.neck_z), (-(n + e), v.floor), (-(n + e), v.floor - .28)], SIDE, -y * .8, y * .8)]
     return s.ready([(-v.ahead, n, y, v.neck_z - .16, v.neck_z)], far)
+
+
+def _goose_more(s, v, out, node):
+    """What is on the arms of a goose neck: ears and pins of the ram, lids with bolts, hoses along the arm, a sheet of tread plate, steps."""
+    c, n, p, k = s.close, v.neck, v.pin + .025, v.neck - 2.60
+    turned, X = U.S.turned, U.X
+    for d, z, m in ((-.5, p + .495, "body"), (1.75 + k, p - .095, "body")):
+        s.add(turned("NECK PIN", "steel", [(0, 0), (.045, 0), (.045, .32), (0, .32)], X(d, -.16, z), X(d, 9, z), 18 if c else 8, node=node))
+        for q in (-.135, .115):
+            s.side_plate("NECK EAR", m, [(d - .11, z - .13), (d + .11, z - .13), (d + .08, z + .08), (d - .08, z + .08)], (q, q + .02), both=False, node=node)
+    for y in (.77, -.77):                                             # lids over the openings in the arms
+        for d in (2.02 + k + .16, n - .16):
+            s.side_plate("NECK LID", "body", U.rounded([(d - .10, .20), (d + .10, .20), (d + .10, .37), (d - .10, .37)], .03, 3 if c else 1), sorted((y, y * 1.008)), both=False, node=node)
+            if c:
+                s.add(U.S.bolts("NECK BOLT", "steel", [X(d + a, y * 1.008, z) for a in (-.08, .08) for z in (.22, .35)], (0, y, 0), .018, .010, node))
+    for y, z0, z1 in ((-1.18, p + .045, p + .525), (1.18, p + .045, p + .445)):         # a door on each box, its catches
+        s.side_plate("BOX LID", "black", U.rounded([(.40, z0 + .05), (1.40, z0 + .05), (1.40, z1 - .05), (.40, z1 - .05)], .03, 3 if c else 1), sorted((y, y * 1.012)), both=False, node=node, bevel=.003 if c else 0)
+        for d in (.62, 1.18):
+            s.box("BOX CATCH", "stainless", (d - .02, d + .02), sorted((y * 1.010, y * 1.022)), (z0 + .07, z0 + .16), .003, node=node)
+    if c:
+        for j, q in enumerate((.42, .39, .36)):                       # oil, air and the lamps' cable on the inside of the left arm
+            s.add(U.S.hose("OIL HOSE", ("black", "red_hose", "yellow_hose")[j], [X(1.50, q + .04, p + .40), X(2.0 + k, q + .02, p + .30 - .02 * j), X(2.12 + k, q, .55 - .02 * j), X(n - .05, q, .33 - .02 * j)], .011 if not j else .0065, node=node))
+        s.add(U.S.tread("TREAD", "alu", -1.85 - k, -.68, -.44, .44, p + .465, .09, node))
 
 
 def _goose(v, node="body"):
@@ -36,7 +67,9 @@ def _goose(v, node="body"):
         s.box("NECK BEAM", "body", (d - .16, d + .16), (-.62, .62), (z0, z1), .015, node=node)
     s.tube("NECK RAM", "chrome", [(.3, .0, p + .285), (1.75 + k, .0, p - .095)], .075, 16, node=node)
     s.tube("NECK RAM", "black", [(-.5, .0, p + .495), (.55, .0, p + .225)], .105, 16, node=node)
-    s.box("NECK DECK", "alu", (-v.ahead + .15, 1.9 + k), (-.46, .46), (p + .445, p + .465), .002, 0, node=node)
+    s.box("NECK DECK", "alu", (.64 if s.near else -v.ahead + .15, 1.9 + k), (-.46, .46), (p + .445, p + .465), .002, 0, node=node)
+    if s.near:
+        _goose_more(s, v, out, node)
     s.box("HYDRAULIC BOX", "black", (.35, 1.45), (-1.18, -.80), (p + .045, p + .525), .03, 2, node=node)
     s.box("TOOL BOX", "black", (.35, 1.45), (.80, 1.18), (p + .045, p + .445), .03, 2, node=node)
     s.box("NECK STEP", "body", (2.02 + k, n), (.77, 1.25), (.40, .50), .008, both=True, node=node)
@@ -65,6 +98,28 @@ def p_low(v):
     return v.pin - .10
 
 
+def _heavy_more(s, v):
+    """On the neck of heavy modules: slats before the pack's cooler, doors, an exhaust, the ears of the rams, hoses to the modules, lids."""
+    c, n, X, turned = s.close, v.neck, U.X, U.S.turned
+    for z in range(9 if c else 4):
+        q = 1.66 + z * (.036 if c else .08)
+        s.box("GRILLE SLAT", "black", (-.38, .38), (.405, .416), (q, q + .014), 0, 0, both=True)
+    for d in (-.14, .16):
+        s.box("POWER PACK LATCH", "stainless", (d - .012, d + .012), (.405, .424), (1.545, 1.60), .003, both=True)
+    s.add(turned("POWER PACK EXHAUST", "steel", [(0, 0), (.034, 0), (.034, .065), (.028, .065), (.028, .02), (0, .02)], X(-.38, .20, 2.105), X(-.38, .20, 9), 16 if c else 8),
+          turned("POWER PACK CAP", "black", [(0, 0), (.045, 0), (.045, .03), (0, .036)], X(.35, -.22, 2.118), X(.35, -.22, 9), 16 if c else 8))
+    for y in (.22, -.22):
+        for d, z in ((1.05, 1.60), (n - .40, 1.10)):
+            s.add(turned("NECK PIN", "steel", [(0, 0), (.040, 0), (.040, .27), (0, .27)], X(d, y - .135, z), X(d, 9, z), 16 if c else 8))
+            for q in (y - .125, y + .105):
+                s.side_plate("NECK EAR", "body", [(d - .10, z - .12), (d + .10, z - .12), (d + .07, z + .08), (d - .07, z + .08)], (q, q + .02), both=False)
+        if c:
+            U.hose(s, "OIL HOSE", "black", [(1.95, y, 1.46), (1.75, y + .02, 1.62), (1.30, y * .7, 1.70), (.60, y * .6, 1.66)], .012)
+    if c:
+        for y in (.72, -.72):
+            U.bolts(s, "NECK BOLT", [(d, y, z) for d in (n - .30, n - .12) for z in (.72, .86, 1.0)], (0, y, 0), .030, .018)
+
+
 def heavy(v):
     """The neck of heavy modules: over the truck and down to the first module, with the power pack on it."""
     s = Bench(v, "body")
@@ -79,6 +134,8 @@ def heavy(v):
         s.tube("NECK RAM", "chrome", [(2.0, y, 1.36), (n - .40, y, 1.10)], .07, 16)
     s.box("POWER PACK", "black", (-.55, .55), (-.40, .40), (1.50, 2.12), .04, 2)
     s.box("POWER PACK GRILLE", "dark", (-.40, .40), (.395, .407), (1.62, 2.0), .004, both=True)
+    if s.near:
+        _heavy_more(s, v)
     return s.ready([(-.55, .55, .40, 1.78, 2.12)], [plate("w", "body", [(-d, z) for d, z in out], SIDE, -.72, .72)])
 
 

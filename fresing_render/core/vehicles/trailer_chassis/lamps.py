@@ -15,14 +15,22 @@ def _rear(style):
     return make
 
 
+def _lamp_foot(s, v):
+    """The rubber base the front lamps sit on."""
+    if s.near and not v.bar:
+        s.box("LAMP FOOT", "black", (-.003, .040), (v.lamp_y - .118, v.lamp_y + .050), (v.lamp_z - .028, v.lamp_z + .028), .003, both=True)
+
+
 def head(v):
     """The front of a semi-trailer: hose heads, sockets, white lamps, the bar they sit on. x = 0 its front."""
     s = Bench(v)
     if v.bar:
         s.box("LAMP BAR", s.frame, (0, .06), (-v.lamp_y - .07, v.lamp_y + .07), (v.lamp_z - .040, v.lamp_z + .040), .008)
+        s.box("LAMP BAR ARM", s.frame, (.03, .10), (.40, .48), (v.lamp_z - .125, v.lamp_z - .030), .004, both=True)
     s.head(0.0, v.head_z)
     if v.lamp_y:
         s.front_lamps(0.0, v.lamp_z, v.lamp_y)
+        _lamp_foot(s, v)
     return s.ready()
 
 
@@ -31,6 +39,7 @@ def nose_lamps(v):
     if v.bar:
         s.box("LAMP BAR", s.frame, (0, .05), (-v.lamp_y - .07, v.lamp_y + .07), (v.lamp_z - .035, v.lamp_z + .035), .008)
     s.front_lamps(0.0, v.lamp_z, v.lamp_y)
+    _lamp_foot(s, v)
     return s.ready()
 
 
@@ -47,7 +56,10 @@ def marker(v):
 def arms(v):
     """The bendable outline lamps at the rear corners. z = 0 where they are fixed."""
     s = Bench(v)
-    s.rubber_arms(0.0, 0.0, round(v.wide / 2 - .075 if v.wide > 2.6 else min(1.20, v.wide / 2 - .05), 3))
+    y = round(v.wide / 2 - .075 if v.wide > 2.6 else min(1.20, v.wide / 2 - .05), 3)
+    s.rubber_arms(0.0, 0.0, y)
+    if s.near:
+        s.box("LAMP ARM FOOT", "black", (-.048, .002), (y - .060, y + .025), (-.016, .030), .004, both=True)
     return s.ready()
 
 

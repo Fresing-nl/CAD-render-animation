@@ -112,8 +112,9 @@ def member(s, d, y, z0, z1, mat, name="CROSS MEMBER BEAM", wide=.10):
 
 
 # --------------------------------------------------------------------------------------------- pipes, cables, valves
-def lines(s, pts, clip=.95):
-    """Along the frame: the red and the yellow air pipe and the cables, in clamps. ``pts`` = [(d, y, z)] of the middle one."""
+def lines(s, pts, clip=.95, wall=None):
+    """Along the frame: the red and the yellow air pipe and the cables, in clamps. ``pts`` = [(d, y, z)] of the middle one; ``wall`` = how
+    far the beam's face is from them (+ outwards)."""
     P = np.asarray(pts, float)
     for q, (mat, r) in enumerate((("red_hose", .0065), ("yellow_hose", .0065), ("black", .0105))):
         s.add(tube("AIR PIPE" if q < 2 else "CABLE LOOM", mat, [X(d, y, z - .026 * (q - 1)) for d, y, z in P], r, 6 if s.close else 4))
@@ -121,7 +122,8 @@ def lines(s, pts, clip=.95):
         L = P[-1, 0] - P[0, 0]
         for d in np.linspace(P[0, 0] + .3, P[-1, 0] - .2, max(2, round(L / clip))):
             y, z = np.interp(d, P[:, 0], P[:, 1]), np.interp(d, P[:, 0], P[:, 2])
-            s.add(S.rbox("PIPE CLAMP", "black", (.022, .030, .088), X(d, y, z), .004, 1))
+            e = [-.015, .015] if wall is None else sorted((wall, -.014 * np.sign(wall)))
+            s.add(S.rbox("PIPE CLAMP", "black", (.022, e[1] - e[0], .088), X(d, y + (e[0] + e[1]) / 2, z), .004, 1))
 
 
 def valve(s, d, y, z):
@@ -232,7 +234,7 @@ def legs(s, d, top, y, up, style, beam, low):
     e = min(-1.13, g - .13)
     s.tube("LEG CRANK", "steel", [(d, g - .10, zc), (d, e, zc), (d + .03, e - .02, zc), (d + .30, e - .02, zc - .012), (d + .32, e - .045, zc - .012), (d + .32, e - .02 - .10 if e > -1.10 else e - .06, zc - .012)], .011, 8 if c else 5)
     if c:
-        s.tube("LEG CRANK HOOK", mat, [(d + .20, e + .10, top - .03), (d + .20, e + .0, zc - .03), (d + .20, e - .035, zc - .035), (d + .20, e - .045, zc + .0)], .006, 6)
+        s.tube("LEG CRANK HOOK", mat, [(d + .06, g - .04, zc + .03), (d + .16, g - .06, zc + .02), (d + .20, e + .02, zc - .03), (d + .20, e - .035, zc - .035), (d + .20, e - .045, zc + .0)], .006, 6)
         s.add(S.turned("LEG CRANK", "black", [(0, 0), (.016, 0), (.017, .03), (.014, .034), (0, .034)], X(d + .32, e - .046, zc - .012), X(d + .32, -9, zc - .012), 10))
     # braces: flat ends, a tube between them
     to = max(.30, min(.55, beam))
@@ -275,11 +277,14 @@ def head(s, d, z):
     return True
 
 
-def under_label(s, y, z, d, wide=.10, high=.055, look=-1):
-    """The maker's plate: a small sheet with four rivets and three lines of text."""
+def type_plate(s, d, y, z):
+    """The maker's plate on the right beam: a small sheet, four rivets, lines of text."""
     if not s.near:
         return
-    s.add(plate("TYPE PLATE", "alu", [(y - wide / 2, z - high / 2), (y + wide / 2, z - high / 2), (y + wide / 2, z + high / 2), (y - wide / 2, z + high / 2)], FRONT, *sorted((-d, -d - look * -.0016))))
+    s.side_plate("TYPE PLATE", "alu", [(d - .07, z - .045), (d + .07, z - .045), (d + .07, z + .045), (d - .07, z + .045)], (-y - .0085, -y - .006), both=False)
+    if s.close:
+        for k in range(4):
+            s.box("TYPE PLATE TEXT", "dark", (d - .055, d + (.05, .02, .045, -.005)[k]), (-y - .0089, -y - .0085), (z + .024 - k * .017, z + .030 - k * .017), 0, 0)
 
 
 # --------------------------------------------------------------------------------------------- the rear bar
@@ -315,9 +320,10 @@ def service(s, top, bottom, y, axles, r, front, members=True):
     dv = first - r - .22                                              # the valve: just before the first wheel
     behind = sorted(d for d in axles if d > front) or [first]
     dv = behind[0] - r - .22
+    dv = max(dv, a + .34)                                             # (a dolly: its first wheel stands at the front of the frame)
     ds = [d for d in (a + .30, *[q[0] for q in bottom[1:-1]], dv) if a + .29 < d <= dv]
-    lines(s, [(d, y - .042, z(d)) for d in sorted(set(ds))] + [(dv + .02, y - .07, z(dv)), (dv + .05, .12, z(dv) - .02)] if dv > a + .6 else [(a + .1, y - .042, z(a + .1)), (dv, .12, z(dv))])
-    if members:
+    lines(s, [(d, y - .042, z(d)) for d in sorted(set(ds))] + [(dv + .02, y - .07, z(dv)), (dv + .05, .12, z(dv) - .02)] if dv > a + .6 else [(a + .1, y - .042, z(a + .1)), (dv, .12, z(dv))], wall=.038)
+    if members and dv > a + .5:
         lo, hi = at(bottom, dv) + .01, at(top, dv) - .115
         h = min(.17, hi - lo)
         if h > .07:
@@ -330,6 +336,36 @@ def service(s, top, bottom, y, axles, r, front, members=True):
     zv = z(dv) - .02
     valve(s, dv, 0.0, zv)
     tail_pipes(s, dv, 0.0, zv, [(d - .43, q * .23, at(bottom, d - .43) - .02) for d in behind for q in (1, -1)])
-    hi, lo = at(top, dv - .30), at(bottom, dv - .30)
+    dk = max(dv - .30, a + .16)
+    hi, lo = at(top, dk), at(bottom, dk)
     if hi - lo > .20:
-        knobs(s, dv - .30, y + .006, (hi + lo) / 2)
+        knobs(s, dk, y + .006, (hi + lo) / 2)
+        type_plate(s, dk, y, (hi + lo) / 2)
+
+
+# --------------------------------------------------------------------------------------------- a closed box beam, one in the middle
+def box_beam(s, d0, d1, w, lower, high, wheels=(), step=2.4, node="body"):
+    """What is on a box beam from ``d0`` to ``d1``, ``w`` half its width, its lower edge ``lower`` [(d, z)], ``high`` its height: seams of weld, lids with bolts,
+    plates where it is lifted, the pipes and the cables along its left side."""
+    if not s.near or d1 - d0 < .8:
+        return
+    c, mat = s.close, s.frame
+    n = max(1, int((d1 - d0) / step))
+    for k in range(n) if c or n < 4 else ():
+        d = d0 + (d1 - d0) * (k + .5) / n
+        z = at(lower, d) + high * .56
+        o = rounded([(d - .13, z - .085), (d + .13, z - .085), (d + .13, z + .085), (d - .13, z + .085)], .05, 3 if c else 1)
+        s.side_plate("BEAM LID", mat, o, (w, w + .007), bevel=.002)
+        bolts(s, "BEAM BOLT", [(d + a, w + .007, z + b) for a in (-.105, 0, .105) for b in (-.063, .063) if a or 1], (0, 1, 0), .017, .010, both=True)
+    ds = sorted({d0 + .06, d1 - .06, *[q[0] for q in lower if d0 + .06 < q[0] < d1 - .06]})
+    if c:
+        weld(s, "WELD", mat, [(d, at(lower, d) + .012) for d in ds], w, 1, 1)
+        for d in (d0 + .30, d1 - .30):
+            s.box("LIFT PLATE", mat, (d - .12, d + .12), (-w * .8, w * .8), (at(lower, d) - .010, at(lower, d) + .004), .003)
+    lines(s, [(d, w + .022, at(lower, d) + .085) for d in ds], wall=-.023)
+
+
+def tie(s, d, y0, y1, z0, z1, mat):
+    """A gusset under a cross beam, outside a box beam: a triangle with its flange."""
+    if s.near:
+        across(s, "BEARER GUSSET", mat, [(y0, z1), (y1, z1), (y1, z1 - .010), (y0, z0)], d - .005, .010, both=True)
