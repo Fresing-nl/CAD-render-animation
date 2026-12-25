@@ -48,7 +48,7 @@ site = P.join(P.yard(60, 30), truck.moved(10, 4, 0))
 | `on` | the deck it rides on | "" |
 | `needs` | how decks must stand while one drives in or out: `{"upper": "load"}`; the lane's own `needs` count as well | {} |
 | `after` | places that must be filled before it (when they are filled at all) | () |
-| `free` | places that must be empty while one drives in or out | () |
+| `free` | places that must be empty while one drives in or out. Two that name each other: only one of them is filled, the other vehicle is refused | () |
 | `stand` | "middle", "front", "rear": where in its length a shorter vehicle stands | "middle" |
 | `prefer` | the lower, the sooner it is taken; equal: the order of the list | 0 |
 | `title` | what the user reads | `id` |
@@ -56,9 +56,9 @@ site = P.join(P.yard(60, 30), truck.moved(10, 4, 0))
 What really is in the way is found by the planner from the shapes: `after` and `free` are only for what the shapes do not show.
 
 **`Lane`** – a way in: a ramp, a deck to drive over, a painted lane, a gate (its first point is the gate).
-`points` = [(x, y, z) …] in the way one drives in · `width` between its edges · `height` = room above it (None: only what stands over it) ·
-`needs`, `on` as above · `one_way` (True: nobody drives in against the points; out always goes back the way it came, or on through the far end when
-that leads outside) · **`open`** False: edges on both sides, one leaves it only at its ends (deck, ramp); True: painted on the floor, one turns off
+`points` = [(x, y, z) …] in the way one drives in · `width` between its edges · `height` = room above it, for painted lanes too (a height bar) (None: only what stands over it) ·
+`needs`, `on` as above · `one_way` (True: nobody drives in against the points; out goes on through the far end when
+that leads outside, else back the way it came, against a painted arrow if need be) · **`open`** False: edges on both sides, one leaves it only at its ends (deck, ramp); True: painted on the floor, one turns off
 it anywhere (car park). Lanes hang together where an end of one lies within 0.3 m of another one's end or line: that is a junction.
 A bend in the **height** of the points is a real bend: nose, tail and belly are checked there. A bend from above is rounded by the planner.
 
@@ -129,10 +129,12 @@ lock somebody in → a note says which number it became.
 
 **What it does by itself.** The longest, highest and heaviest first go where they fit; nobody is locked in; up to 9 places the order with the fewest deck moves of all; at the end
 every deck goes to `road`. Forwards or backwards, whichever is less work: a change of gear counts as 5 m, a metre backwards as 1.35 m. Bends are never tighter than 1.12 x
-its smallest circle, so that the drawn line stays within its steering. It keeps `site.margin` (0.15 m) from everything, less only where the place itself leaves less; its body,
-mirrors and wheels are looked at apart, on ramps and decks the whole side view. The same input gives the same plan.
+its smallest circle, so that the drawn line stays within its steering. It aims at `site.margin` (0.15 m) from everything, and the line as driven keeps at least two thirds of that; less only where the place itself leaves less. Its body,
+mirrors and wheels are looked at apart, on ramps and decks the whole side view. The same input gives the same plan, wherever the site lies and however it is turned.
+A vehicle more than 1 km away is refused. Whoever has gone past its place on a one-way lane comes to it over the ground.
 
-**Measured** (web machine, 4 cores, one used): eight cars onto the truck and trailer 1 s · 40 bays 6 s · a van into a garage 0.1 – 0.4 s · 200 cars onto the ship 20 – 23 s.
+**Measured** (web machine, 4 cores, one used): eight cars onto the truck and trailer 1 s · 40 bays 6 – 8 s · a van into a garage 0.1 – 0.4 s · 200 cars onto the ship 19 – 28 s.
+A small, crammed yard where several cannot get anywhere takes longest: up to about 30 s for eight vehicles, looking for ways that are not there. Use `Planner` with Stop.
 
 **What it does not do:** trailers behind a vehicle (0884b, c); two vehicles that wait for each other half-way; a way over two floors that both have open lanes in between
 is found lane by lane, not as a whole. Tilting decks turn about one hinge.

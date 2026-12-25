@@ -397,7 +397,7 @@ def judge(plan, start: dict, names=None, unloading=False, wishes=None, gap=2.0, 
             if want is None:
                 continue
             off, turn = float(np.linalg.norm(q[:3] - want[:3])), abs(math.degrees(wrap(q[3] - want[3])))
-            if off > 0.03 or turn > 0.5 or abs(math.degrees(q[4] - want[4])) > 0.7:
+            if off > 0.02 or turn > 0.5 or abs(math.degrees(q[4] - want[4])) > 0.7:
                 no("place", f"{s.text}: {word} {off:.3f} m and {turn:.2f}° off (pitch {math.degrees(q[4] - want[4]):.2f}°)")
         if (where.get(n) is not None) != s.out:
             no("order", f"{s.text}: it stood {where.get(n)}")
@@ -493,7 +493,8 @@ def judge(plan, start: dict, names=None, unloading=False, wishes=None, gap=2.0, 
                 po = np.array([(other[f, 0] + c * x - e * y, other[f, 1] + e * x + c * y) for x, y in
                                ((-b, -o.width / 2), (a, -o.width / 2), (a, o.width / 2), (-b, o.width / 2))])
                 for room in (-0.02, 0.27) if both else (-0.02,):
-                    if room < least and rect_hits(poses[f:f + 1], po, -v.model.ends[1] - room, v.model.ends[0] + room, -v.width / 2 - room, v.width / 2 + room)[0]:
+                    if room < least and rect_hits(poses[f:f + 1], po, -v.model.ends[1] - room, v.model.ends[0] + room,
+                                                      -v.width / 2 - room, v.width / 2 + room)[0]:
                         least = room
                         no("meets" if room > 0 else "goes through", f"{s.text}: {m}, {'driving too' if both else 'just parked'}, "
                            f"{'nearer than 0.27 m' if room > 0 else 'touched'} at {T[f]:.1f} s")
@@ -675,7 +676,8 @@ def _ship(rng):
     lanes = [P.Lane(f"lane {k + 1}", [(0, 0, z), (4, 0, z), (20, y, z), (40, y, z)], 2.4, 2.4) for k, y in enumerate(ys)]
     slots = [q for ln in lanes for q in P.in_lane(ln, [rng.uniform(4.6, 5.2)] * rng.randint(1, 3), 0.3, width=2.05)]
     s = 0.5 * n * 2.7 + 0.6
-    side = [*P.wall("side left", [(0, s), (41, s)], 0.2, 4 + z), *P.wall("side right", [(0, -s), (41, -s)], 0.2, 4 + z), *P.wall("bow", [(40.8, -s), (40.8, s)], 0.2, 4 + z)]
+    side = [*P.wall("side left", [(0, s), (41, s)], 0.2, 4 + z), *P.wall("side right", [(0, -s), (41, -s)], 0.2, 4 + z),
+            *P.wall("bow", [(40.8, -s), (40.8, s)], 0.2, 4 + z)]
     fl = [P.Floor("quay", ((-long - 45, -12), (-long + 0.5, -12), (-long + 0.5, 12), (-long - 45, 12)))]
     site = P.Site("ship", slots, (ramp, *lanes), (), side, fl).moved(0, 0, rng.uniform(-pi, pi) if rng.random() < 0.3 else 0.0)
     q = P.Site("ship", slots, (ramp, *lanes), (), side, fl)
@@ -770,7 +772,8 @@ def look(seed, extra=None, most=99, out_too=True):
         plan = K.load(site, cars, w, gap)
     except ValueError as e:
         why = sentence(str(e))
-        return [*out, ("ValueError" if not why else "bad ValueError", str(e))], {"family": family, "s": time.process_time() - t, "cars": len(cars), "in": 0, "refused": []}
+        return [*out, ("ValueError" if not why else "bad ValueError", str(e))], {
+            "family": family, "s": time.process_time() - t, "cars": len(cars), "in": 0, "refused": []}
     s = time.process_time() - t
     out += [("load: " + k, q) for k, q in judge(plan, {n: None for n in names}, names, wishes=w, gap=gap)]
     if family == "roomy":

@@ -571,7 +571,10 @@ class Finder:
         for i, a, b in run:
             q = _part(self.router.p[i], a, b)
             if out and math.hypot(*(out[-1][-1, :2] - q[0, :2])) < JOINS + 1e-6:
-                q = q[1:]
+                a, on = out[-1][-1], q[1, :2] - out[-1][-1, :2]   # the next one begins at its own height: a step, or a gap in between
+                far = math.hypot(*on)
+                ahead = min(max(float((q[0, :2] - a[:2]) @ on) / max(far, 1e-9), 0.02), max(far - 0.02, 0.0))
+                q[0, :2] = a[:2] + on * (ahead / max(far, 1e-9))
             if len(q):
                 out.append(q)
         p = np.vstack(out)
@@ -1062,8 +1065,14 @@ def _deck_weights(site: Site, slots: dict, cars: dict) -> str:
     return ""
 
 
-def assign(site: Site, cars: dict, held: dict, taken: dict) -> tuple:
-    """(name -> place, name -> why not). ``held`` = name -> place set by the user, ``taken`` = name -> place already full."""
+def _takes(slot, v: Vehicle, enter: str) -> bool:
+    """Whether a place takes a vehicle the way the user wants it in."""
+    return not fits(slot, v) and (not enter or enter in slot.enter)
+
+
+def assign(site: Site, cars: dict, held: dict, taken: dict, enter: dict) -> tuple:
+    """(name -> place, name -> why not). ``held`` = name -> place set by the user, ``taken`` = name -> place already full, ``enter`` = name -> the way
+    in the user set."""
     out, no = {}, {}
     full = {i: n for n, i in taken.items()}
     for n, i in held.items():
@@ -1077,7 +1086,7 @@ def assign(site: Site, cars: dict, held: dict, taken: dict) -> tuple:
             out[n], full[i] = i, n
     free = sorted((q for q in site.slots if q.id not in full), key=lambda q: q.prefer)      # equal: the order of the list
     rank = {q.id: k for k, q in enumerate(free)}
-    can = {n: [q.id for q in free if not fits(q, cars[n])] for n in cars if n not in held and n not in taken}
+    can = {n: [q.id for q in free if _takes(q, cars[n], enter.get(n, ""))] for n in cars if n not in held and n not in taken}
     at = {}
 
     def give(n, seen):
@@ -1090,7 +1099,7 @@ def assign(site: Site, cars: dict, held: dict, taken: dict) -> tuple:
         return False
     for n in sorted(can, key=lambda n: _hard(cars[n])):
         if not can[n]:
-            no[n] = _nowhere(site, cars[n], free)
+            no[n] = _nowhere(site, cars[n], free, enter.get(n, ""))
         elif not give(n, set()):
             no[n] = "every place it fits into is taken"
     mine = {n: i for i, n in at.items()}
@@ -1128,9 +1137,11 @@ def assign(site: Site, cars: dict, held: dict, taken: dict) -> tuple:
     return out, no
 
 
-def _nowhere(site, v, free) -> str:
+def _nowhere(site, v, free, enter: str) -> str:
     if not free:
         return "there is no free place"
+    if any(not fits(q, v) for q in free):
+        return f"no free place it fits into can be entered {enter}"
     q = min(free, key=lambda q: (max(v.length - q.length, 0) + max(v.width - q.width, 0) + max(v.height - (q.height or math.inf), 0)
                                  + max(v.weight - (q.weight or math.inf), 0) * 1e-3, q.id))
     return f"fits into no free place; the nearest is {q.name}: {fits(q, v)}"
@@ -1327,7 +1338,7 @@ def _ahead(cars: dict) -> dict:
     return out
 
 
-def _swap_queue(scene: Scene, cars: dict, at: dict, fixed: set, order: list) -> dict:
+def _swap_queue(scene: Scene, cars: dict, at: dict, fixed: set, order: list, enter: dict) -> dict:
     """Vehicles in a queue trade places with each other where both fit, so that the front of the queue goes where one must go first."""
     q, close = _queue(scene, {n: cars[n] for n in at}), _ahead({n: cars[n] for n in at})
     q = {n: q.get(n, set()) | close.get(n, set()) for n in at}
@@ -1352,7 +1363,7 @@ def _swap_queue(scene: Scene, cars: dict, at: dict, fixed: set, order: list) -> 
             for m in sorted(at, key=lambda m: _hard(cars[m])):
                 if m in gone or m in fixed or n in fixed or q.get(m, set()) - gone:
                     continue
-                if not fits(site.slot(s), cars[m]) and not fits(site.slot(at[m]), cars[n]):
+                if _takes(site.slot(s), cars[m], enter.get(m, "")) and _takes(site.slot(at[m]), cars[n], enter.get(n, "")):
                     at[m], at[n] = s, at[m]
                     owner[at[n]], owner[s] = n, m
                     n = m
@@ -1361,7 +1372,7 @@ def _swap_queue(scene: Scene, cars: dict, at: dict, fixed: set, order: list) -> 
     return at
 
 
-def _with_turns(scene, cars, at, inside, held, taken, turns, order, notes, order_of) -> tuple:
+def _with_turns(scene, cars, at, inside, held, taken, turns, order, notes, enter, order_of) -> tuple:
     """(places, order) with everybody at the turn the user gave them: whoever is free to go anywhere gets a place that can be filled at that
     turn, the others are given theirs anew round it. A turn that cannot be is dropped and said."""
     site, kept, fixed = scene.site, {}, dict(held)
@@ -1372,10 +1383,10 @@ def _with_turns(scene, cars, at, inside, held, taken, turns, order, notes, order
         for i in list(dict.fromkeys(tries))[:TRIES]:
             if i == at[n]:
                 new = at
-            elif fits(site.slot(i), cars[n]) or i in fixed.values():
+            elif not _takes(site.slot(i), cars[n], enter.get(n, "")) or i in fixed.values():
                 continue
             else:
-                new = {q: p for q, p in assign(site, {q: cars[q] for q in (*at, *inside)}, {**fixed, n: i}, taken)[0].items() if q in at}
+                new = {q: p for q, p in assign(site, {q: cars[q] for q in (*at, *inside)}, {**fixed, n: i}, taken, enter)[0].items() if q in at}
                 if len(new) < len(at):
                     continue
             seq = order_of(new, t)
@@ -1709,7 +1720,8 @@ def _load_here(job, site: Site, cars: dict, wishes: dict, gap, memo: dict, insid
     every = {**cars, **{n: q[0] for n, q in inside.items()}}
     plan = Plan(site, every, wishes=wishes, memo=memo, states=site.states())
     taken = {n: q[1] for n, q in inside.items()}
-    at, no = assign(site, every, {n: w.slot for n, w in wishes.items() if w.slot}, taken) if cars else ({}, {})
+    enter = {n: w.enter for n, w in wishes.items() if w.enter}
+    at, no = assign(site, every, {n: w.slot for n, w in wishes.items() if w.slot}, taken, enter) if cars else ({}, {})
     at = {n: i for n, i in at.items() if n in cars}
     plan.refused.update(no)
     for n, w in wishes.items():
@@ -1738,11 +1750,11 @@ def _load_here(job, site: Site, cars: dict, wishes: dict, gap, memo: dict, insid
             turns.pop(n, None)
     fixed = {n for n, w in wishes.items() if w.slot} | set(turns)
     index = {q.id: k for k, q in enumerate(site.slots)}
-    at = _swap_queue(scene, cars, at, fixed, sorted(at, key=lambda n: index[at[n]]))
+    at = _swap_queue(scene, cars, at, fixed, sorted(at, key=lambda n: index[at[n]]), enter)
     order = arrange(scene, cars, at, taken, {}, plan.states, can_move)
     if turns:
         at, order, turns = _with_turns(scene, every, at, inside, {n: w.slot for n, w in wishes.items() if w.slot and n in at}, taken, turns, order,
-                                       plan.notes, lambda a, t: arrange(scene, cars, a, taken, t, plan.states, can_move, True))
+                                       plan.notes, enter, lambda a, t: arrange(scene, cars, a, taken, t, plan.states, can_move, True))
     # one after another, everybody else where they stand at that moment
     wait = {n: _ground_pose(cars[n], scene.level(0.0)) for n in cars}
     left, tried, before = list(order), {}, {}

@@ -282,3 +282,23 @@ def test_a_floor_that_is_hoisted_with_its_deck():
                   (P.Floor("quay", ((-20, -8), (0, -8), (0, 8), (-20, 8))), P.Floor("deck", ((0, -8), (12, -8), (12, 8), (0, 8)), 0.0, "hoist")))
     p = K.load(site, [P.vehicle("Car", "car", "Small car", at=(-12, 0, 0))])
     assert not p.refused and [s.kind for s in p.steps] == ["drive", "deck"] and p.pose("Car")[2] == pytest.approx(2.0)
+
+
+def test_a_deck_that_lies_a_little_higher_than_its_ramp():
+    """The wheels climb the step: they do not go through the plate, and it ends at the height of its place."""
+    truck = P.Site("truck", (P.Slot("a", (7, 0, 0.55), 0, 5, 2.2, lane="deck"),),
+                   (P.Lane("ramp", ((0, 0, 0), (4, 0, 0.5)), 2.4), P.Lane("deck", ((4, 0, 0.55), (10, 0, 0.55)), 2.4)),
+                   blocks=(P.Block("plate", ((4, -1.2), (10, -1.2), (10, 1.2), (4, 1.2)), 0.45, 0.55),))
+    p = K.load(truck, [P.vehicle("Car", "car", "Car", at=(-9, 0, 0))])
+    s = p.steps[0]
+    z = s.lie(s.track(25))[0]
+    assert not p.refused and z[-1] == pytest.approx(0.55, abs=0.003)
+
+
+def test_a_way_in_that_is_held_decides_which_place():
+    site = P.Site("s", (P.Slot("nose in", (10, 0, 0), enter="forwards"), P.Slot("tail in", (10, 5, 0), enter="backwards")))
+    cars = [P.vehicle(n, "car", "Small car", at=(-6, y, 0)) for n, y in (("A", 0), ("B", 5))]
+    p = K.load(site, cars, {"A": K.Wish(enter="backwards")})
+    assert p.standing["A"] == ("tail in", "backwards") and p.standing["B"][0] == "nose in"
+    p = K.load(site, cars, {n: K.Wish(enter="backwards") for n in "AB"})
+    assert list(p.refused.values()) == ["every place it fits into is taken"]
