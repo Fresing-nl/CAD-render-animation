@@ -283,7 +283,7 @@ How to use it: `tasks/0883/PAINT-API.md`. Pictures: `tasks/0883_page/k/`, made b
 
 **Tested.** `tests/test_vehicle_paint.py` (28 tests): what Blender draws is the formula in Python, scheme by scheme; the pattern meets at the coupling; letters lie in their place and can be read on
 every scheme; a vehicle from before keeps its look; no use is a paint box; tape by the rule. With 0883a's and 0836d1's tests all green.
-**GitHub:** one `[full run]`, 51824219672: still going at this push.
+**GitHub:** one `[full run]`, 51824219672: green, 14.4 min, 179 jobs.
 
 **What went wrong on the way.** The container started again while the page's pictures were rendering: all 50 were lost and made once more. In the merge with 0883a's end one place was settled by hand:
 the logo (its places from here, "no logo where a door stands open" from there).
