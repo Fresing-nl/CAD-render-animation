@@ -132,7 +132,9 @@ def adapt():
         y = max(h[1] for zz in np.linspace(1.6, 2.7, 6) if (h := _first(tree, (xd, 4.0, zz), (0, -1, 0))))
         out["door"] = M((round(xd, 3), round(y, 3), 2.1), left, .15 if kind == "long_round" else .11, .85)
         y = max(h[1] for zz in (1.13, 1.16, 1.2) if (h := _first(tree, (.95, 4.0, zz), (0, -1, 0))))
-        out["step"] = M((.95, round(y, 3), 1.17), left, .30, .10)
+        ys = {zz: h[1] for zz in np.arange(1.10, .55, -.02) if (h := _first(tree, (.95, 4.0, float(zz)), (0, -1, 0)))}
+        top = next((float(zz) for zz, q in ys.items() if q < y - .15), .92)            # the steps' pocket begins here: the lamps hang from its upper edge
+        out["step"] = M((.95, round(y - .02, 3), round(top - .005, 3)), left, .22, .10)
         out["back"] = M((round(c.back, 3), 0.0, round(c.roof - .40, 3)), (-1.0, 0.0, 0.0), 1.0, .30)
         pane = _rays([p for p in c.cab if p.name == "WINDSCREEN"])
         zs = [z for z in np.arange(1.5, 3.3, .02) if _first(pane, (5, 0, float(z)), (-1, 0, 0))]
@@ -257,6 +259,7 @@ def main(argv=None):
     p.add_argument("--colour", default="")
     p.add_argument("--grey", action="store_true")
     p.add_argument("--dusk", action="store_true")
+    p.add_argument("--on", default="", help="lamps on beside the state's: high,cab,work,beacon,fogf")
     p.add_argument("--only", default="0/1")
     a = p.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
@@ -267,7 +270,7 @@ def main(argv=None):
     s = Set(a.samples, a.dusk, a.grey)
     import cab_sheet as C
     for k, more in enumerate(a.more or ["{}"]):
-        said = s.truck(a.cab, a.level, a.state or None, a.colour, **{**({"cab": a.size} if a.size else {}), **json.loads(more)})
+        said = s.truck(a.cab, a.level, a.state or None, a.colour, on=tuple(q for q in a.on.split(",") if q), **{**({"cab": a.size} if a.size else {}), **json.loads(more)})
         print("made", round(time.time() - t, 1), "s", *said, *s.lay.notes(), flush=True)
         for v in a.view or ([] if a.cam else ["front"]):
             f = os.path.join(a.out, f"{a.name}{k}_{v}.jpg")

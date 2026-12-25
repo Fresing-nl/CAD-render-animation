@@ -276,16 +276,23 @@ def cab_row(v):
 def step_lamps(v):
     """A small lamp under the door that lights the steps, and one that lights the ground before them."""
     b = Bench(v)
-    for k, x in enumerate((-.22, .20)):
+    for k, x in enumerate((-.13, .13)):
         name = f"step_{k + 1}.L"
         if v.near:
             b.add(rbox("STEP LAMP HOUSING", "black", (.120, .030, .024), (x, .010, 0), .008, v.pick(3, 1, 0)))
         b.add(K.tagged(rbox("STEP LAMP", "white_lamp", (.100, .016, .006), (x, .012, -.013), .002, v.pick(1, 0, 0)), name, "face"))
-        b.lamps.append(K.Lamp(name, "cab", (x, .012, -.018), (.0, .35, -1.0), .10, .02, round=False, power=1.6))
+        b.lamps.append(K.Lamp(name, "cab", (x, .012, -.018), (.0, -.18, -1.0), .10, .02, round=False, power=4.0))
     return b.done()
 
 
 # --------------------------------------------------------------------------------------------- along the truck
+def _down(k, s, out=.25):
+    """The way a lamp under the truck shines: down, a little out, each its own share fore or aft. Lamps that look the same way become ONE real light in
+    their middle (``lamps.real_lights``): right for two headlamps, wrong for a row along the truck."""
+    a = np.array([(-.24, 0, .24, -.12, .12)[k % 5], out * s + .12 * s * (k // 5), -1.0])
+    return tuple((a / np.linalg.norm(a)).tolist())
+
+
 def _clear(v, x, more=.12):
     return all(abs(x - a) > v.tyre_r + more for a in v.axles_x)
 
@@ -315,18 +322,21 @@ def frame_row(v):
 
 
 def arch_lamps(v):
-    """A lamp in every wheel arch, shining down on the rim and the road."""
+    """A lamp in every wheel arch, before the tyre under the mudguard: it shines down along the tread, on the rim's edge and the road."""
     b = Bench(v)
-    dz = v.axle_z - v.frame_z
+    dz, r = v.axle_z - v.frame_z, v.tyre_r + .115
+    tint = None if v.colour == "white" else (1.0, .33, .02)
     for k, x in enumerate(v.axles_x):
-        y, z = (1.02, dz + v.tyre_r + .115)
+        turn = 48.0 if k else 180.0 - 42.0                             # the steered wheel turns: its lamp sits behind it, clear of the cab
+        c, q = math.cos(math.radians(turn)), math.sin(math.radians(turn))
         for s, side in ((1, "L"), (-1, "R")):
-            name = f"arch_{k + 1}.{side}"
-            b.add(K.tagged(rbox("ARCH LAMP", "white_lamp", (.20, .018, .010), (x, s * (y + .175), z), .003, v.pick(1, 0, 0)), name, "face"))
+            name, at = f"arch_{k + 1}.{side}", np.array([x + r * c, s * 1.19, dz + r * q])
+            R = K.ry(90.0 - turn)
+            b.add(K.tagged(rbox("ARCH LAMP", "white_lamp" if v.colour == "white" else "lens_amber", (.20, .024, .010), (0, 0, -.004), .003, v.pick(1, 0, 0)), name, "face").moved(R, at))
             if v.near:
-                b.add(rbox("ARCH LAMP HOUSING", "black", (.23, .034, .020), (x, s * (y + .175), z + .012), .006, v.pick(2, 0, 0)))
-            tint = None if v.colour == "white" else (1.0, .33, .02)
-            b.lamps.append(K.Lamp(name, "cab", (float(x), s * (y + .175), float(z - .006)), (0.0, .10 * s, -1.0), .20, .02, round=False, colour=tint, power=4.0))
+                b.add(rbox("ARCH LAMP HOUSING", "black", (.23, .040, .020), (0, 0, .010), .006, v.pick(2, 0, 0)).moved(R, at))
+            d = np.array([(.50, .34, .18)[k % 3] * np.sign(c), (.55 if k < 3 else .30) * s, -1.0])        # each its own way: see _down
+            b.lamps.append(K.Lamp(name, "cab", tuple((at + R @ [0, 0, -.014]).tolist()), tuple((d / np.linalg.norm(d)).tolist()), .20, .024, round=False, colour=tint, power=8.0))
     return b.done()
 
 
@@ -345,7 +355,7 @@ def under_glow(v):
     for a, e in spans:
         if a - e < .35:
             continue
-        n = max(1, round((a - e) / 1.2))
+        n = max(1, round((a - e) / .8))
         for i in range(n):
             p, q = a + (e - a) * i / n - .02, a + (e - a) * (i + 1) / n + .02
             k += 1
@@ -355,7 +365,7 @@ def under_glow(v):
                     b.add(rbox("UNDER LIGHT PROFILE", "alu", (p - q, .026, .016), ((p + q) / 2, y, z + .012), .003, v.pick(1, 0, 0)))
                     b.add(*[rbox("UNDER LIGHT ARM", "chassis", (.030, .70, .005), (x, s * .79, z + .022), 0, 0) for x in (p - .12, q + .12)], *[rbox("UNDER LIGHT ARM", "chassis", (.030, .005, -.10 - z), (x, s * .44, (z - .10) / 2 + .01), 0, 0) for x in (p - .12, q + .12)])
                 b.add(K.tagged(rbox("UNDER LIGHT", mat, (p - q - .01, .016, .008), ((p + q) / 2, y, z), .002, 0), name, "face"))
-                b.lamps.append(K.Lamp(name, "cab", (float((p + q) / 2), y, float(z - .006)), (0.0, .25 * s, -1.0), float(p - q), .016, round=False, colour=tint, power=5.0))
+                b.lamps.append(K.Lamp(name, "cab", (float((p + q) / 2), y, float(z - .006)), _down(k, s), float(p - q), .016, round=False, colour=tint, power=9.0))
     return b.done()
 
 
@@ -433,7 +443,7 @@ MODULES = (
     Thing("grille_flash", "Flashing lamps in the grille", grille_flash, weight=.8, where="front", mount="grille", asks=("half", "bend"), fields=(K.how_many(2, 4), Field("colour", "Colour", (Option("amber", "Amber", 9), Option("blue", "Blue", 0)))), room=lambda v: .02,
           area=lambda v: ((-v.half * .50, v.half * .50, -.16, .06),), show=lambda v: BLUE if v.colour == "blue" else FLASH, types=(*WORK, *TOWN, *LONG), uses=(*DUTY, *SLOW)),
     Thing("cab_row", "Marker lamps on the cab's corner", cab_row, weight=1, where="door", mount="door", asks=("deep",), fields=(Number("lamps", "Lamps", 2, 6, 1, ""),), area=lambda v: ((-.03, .03, -v.deep, v.deep),), types=LONG, uses=("curtain", "cold", "animals")),
-    Thing("step_lamps", "Lamps at the steps", step_lamps, weight=2, where="door", mount="step", area=lambda v: ((-.29, .27, -.02, .02),), show="", types=(*LONG, "electric", "town"), uses=()),
+    Thing("step_lamps", "Lamps at the steps", step_lamps, weight=2, where="door", mount="step", area=lambda v: ((-.20, .20, -.02, .02),), show="", types=(*LONG, "electric", "town"), uses=()),
     Thing("frame_row", "Marker lamps along the frame", frame_row, weight=2, where="along", asks=("axles_x", "tyre_r", "cab_back", "end", "skirt"), fields=(Field("density", "How many", (Option("few", "One every 1.5 m", 5), Option("many", "One every 0.75 m", 2))),), slots=("edge",), types=(*LONG, *OLD, *WORK), uses=("curtain", "cold", "container", "steel", "heavy")),
     Thing("arch_lamps", "Lights in the wheel arches", arch_lamps, weight=.5, where="along", asks=("axles_x", "tyre_r", "axle_z", "frame_z"), fields=(COLOUR,), slots=("arches",), show=STANDING, types=(*LONG, *OLD), uses=("cold", "curtain")),
     Thing("under_glow", "Light under the skirts", under_glow, weight=.5, where="along", asks=("axles_x", "tyre_r", "cab_back", "end", "frame_z"), fields=(Field("colour", "Colour", (Option("white", "White", 4), Option("amber", "Amber", 2), Option("blue", "Blue", 1), Option("green", "Green", 1))),), slots=("under",), show=STANDING, types=LONG, uses=("cold", "curtain")),

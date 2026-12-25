@@ -69,7 +69,7 @@ def horns(v):
     b, n, c = Bench(v), int(v.number or 2), v.close
     long_ = {1: (.62,), 2: (.62, .52), 3: (.66, .56, .47), 4: (.70, .61, .53, .46)}[n]
     mat = {"chrome": "chrome", "black": "gloss"}[v.finish]
-    ys = (.655, .53, -.655, -.53)[:n]                                   # beside the hatch: two on the left, the others on the right
+    ys = (.585, .470, -.585, -.470)[:n]                                   # beside the hatch: two on the left, the others on the right
     z0 = back(v.bend, .60)
     k0 = len(b.out)
     for L, y in zip(long_, ys):
@@ -197,7 +197,7 @@ MODULES = (
     Thing("spoiler", "Roof deflector", spoiler, version=2, weight=2, where="roof", mount="roof_rear", asks=("half", "deep", "bend"), grow="height", likes=.55, types=(*LONG, *TOWN), uses=("curtain", "cold", "parcels", "shops", "furniture"),
           fields=(Number("height", "Height", .20, 1.10, .05), Field("sides", "Sides", (Option("panels", "Closed", 3), Option("open", "Open", 2)))), high=lambda v: (v.height or .55) + .04, area=lambda v: ((-v.half, v.half, -v.deep, v.deep),)),
     Thing("horns", "Air horns", horns, version=2, weight=1, where="roof", mount="roof_rear", asks=("bend",), fields=(Number("number", "How many", 1, 4, 1, ""), Field("finish", "Finish", (Option("chrome", "Chrome", 5), Option("black", "Black", 1)))), high=lambda v: .16,
-          area=lambda v: ((.45, .73, -.25, .25), (-.73, -.45, -.25, .25))[:1 if (v.number or 2) < 3 else 2], types=(*LONG, *OLD), uses=("curtain", "cold", "animals", "steel", "container")),
+          area=lambda v: ((.395, .645, -.25, .25), (-.645, -.395, -.25, .25))[:1 if (v.number or 2) < 3 else 2], types=(*LONG, *OLD), uses=("curtain", "cold", "animals", "steel", "container")),
     Thing("aerials", "Aerials", aerials, weight=2, where="roof", mount="roof_rear", asks=("half", "bend"), fields=(Field("shape", "Shape", (Option("one", "One long aerial", 4), Option("two", "Two long aerials", 2), Option("fin", "Flat fin and dome", 4))),), high=lambda v: .12, layer=1,
           area=lambda v: ((-.35, -.24, -.10, .10), (.24, .36, -.10, .10)) if v.shape == "fin" else ((min(v.half - .10, .92) - .04, min(v.half - .10, .92) + .04, -.04, .04),) + (((-min(v.half - .10, .92) - .04, -min(v.half - .10, .92) + .04, -.04, .04),) if v.shape == "two" else ()), types=(), uses=()),
     Thing("air_con", "Air conditioner on the roof", air_con, weight=1.5, where="roof", mount="roof_rear", asks=("deep", "bend"), high=lambda v: .22, mass=.03, area=lambda v: ((-.45, .45, -min(.37, v.deep), min(.37, v.deep)),), types=("site", "town", *LONG), uses=(*BUILD, "container", "heavy")),

@@ -17,6 +17,8 @@ ROOF = {"site": ((3.9, 1.9, 3.95), (.36, 0, 3.17), 56), "tall": ((4.1, 2.0, 4.0)
 FRONT = {k: tuple(v) for k, *v in FACE}
 # thing: (cab, camera, choices that go with it, the lamps lit at dusk, a camera for dusk)
 ALONG = ((1.6, 7.4, 1.25), (-2.3, .9, .85), 46)
+UNDER = ((1.2, 5.6, 1.0), (-2.3, .9, .48), 50)
+NIGHT = {"arch_lamps", "under_glow", "step_lamps"}      # what can be told apart in the dark only: every choice at dusk, one by day
 SIDE = ((-1.0, 4.2, 1.15), (-1.65, 1.0, .75), 50)
 REAR = ((-8.6, 1.9, 1.35), (-5.1, .1, .85), 50)
 PANE = ((3.9, .75, 2.65), (1.0, .0, 2.55), 50)
@@ -28,8 +30,8 @@ SHOTS = {
     "light_bar": (S, ROOF["tall"], {}, ("high", "work")), "led_bar": (S, ROOF["site"], {}, HIGH), "roof_markers": (S, ROOF["site"], {}, SMALLS), "beacons": (S, ROOF["site"], {}, ("beacon",)),
     "amber_bar": (S, ROOF["site"], {}, ("beacon",)), "roof_work": (S, ROOF["back"], {}, WORKS), "visor_lamps": (L, ((3.7, 1.0, 2.9), (1.2, 0, 3.0), 48), {}, SMALLS),
     "grille_lamps": (L, FRONT["mid"], {}, HIGH), "bumper_lamps": (L, FRONT["low"], {}, ("high", "fogf")), "grille_flash": (L, FRONT["mid"], {}, ("beacon",)),
-    "cab_row": (L, ((-2.2, 4.4, 2.3), (-.75, 1.1, 2.1), 50), {}, SMALLS), "step_lamps": (L, ((2.5, 3.6, .95), (.92, 1.05, .82), 55), {}, ("cab",)), "frame_row": (S, ((.4, 4.9, 1.45), (-2.1, 1.1, .92), 50), {}, SMALLS), "arch_lamps": (S, ALONG, {}, ("cab",)),
-    "under_glow": (S, ALONG, {}, ("cab",)), "side_work": (S, ALONG, {}, WORKS), "back_work": (S, ((-3.0, 2.3, 3.6), (-.45, 0, 2.55), 45), {}, WORKS), "rear_work": (S, REAR, {}, WORKS), "rear_reverse": (S, REAR, {}, ("reverse",)),
+    "cab_row": (L, ((-2.2, 4.4, 2.3), (-.75, 1.1, 2.1), 50), {}, SMALLS), "step_lamps": (L, ((2.5, 3.6, .95), (.95, 1.05, .78), 34), {}, ("cab",)), "frame_row": (S, ((.4, 4.9, 1.45), (-2.1, 1.1, .92), 50), {}, SMALLS), "arch_lamps": (S, UNDER, {}, ("cab",)),
+    "under_glow": (S, UNDER, {}, ("cab",)), "side_work": (S, ((.9, 5.0, 1.5), (-1.7, 1.0, .85), 50), {}, WORKS), "back_work": (S, ((-3.0, 2.3, 3.6), (-.45, 0, 2.55), 45), {}, WORKS), "rear_work": (S, REAR, {}, WORKS), "rear_reverse": (S, REAR, {}, ("reverse",)),
     "name_board": (S, ROOF["site"], {}, SMALLS), "wide_roof": (S, ROOF["tall"], {}, ()), "wide_front": (L, FRONT["mid"], {}, ()), "boards_front": (L, FRONT["mid"], {}, ()), "orange_front": (L, FRONT["low"], {}, ()),
     "corner_flags": (L, FRONT["bull"], {}, ()), "orange_rear": (S, REAR, {}, ()), "heavy_plates": (S, REAR, {}, ()), "wide_rear": (S, REAR, {}, ()), "mud_flaps": (S, REAR, {}, ()),
     "spoiler": (S, ((3.9, 3.1, 4.1), (-.05, 0, 3.30), 46), {}, ()), "horns": (S, ((3.4, 2.4, 3.9), (.05, .1, 3.12), 58), {}, ()), "aerials": (S, ((3.8, 2.4, 3.7), (.0, 0, 3.42), 46), {}, ()), "air_con": (S, ROOF["back"], {}, ()), "flags_roof": (S, ((3.9, 3.1, 3.9), (-.05, 0, 3.45), 44), {}, ()),
@@ -110,9 +112,11 @@ def shots() -> list:
     for _g, ts in things():
         for t in ts:
             for k, (_text, q) in enumerate(options(t)):
-                out.append((f"{t.id}_{k}", "day", t, q))
+                out.append((f"{t.id}_{k}", "dusk" if t.id in NIGHT else "day", t, q))
             best = dusk_of(t)
-            if t.id in LIT:
+            if t.id in NIGHT:
+                out.append((f"{t.id}_day", "day", t, best))
+            elif t.id in LIT:
                 out.append((f"{t.id}_dusk", "dusk", t, best))
             for lv in ("close", "near"):
                 out.append((f"{t.id}_grey_{lv}", "grey_" + lv, t, best))
@@ -198,7 +202,7 @@ def page(out) -> str:
     from vehicle_sheet import SCRIPT, STYLE
     from fresing_render.core.vehicles import truck_frame as F
     e = html.escape
-    names = {"long_round": "long distance, round", "long_square": "long distance, square", "town": "town", "electric": "electric", "site": "building site", "old_bonnet": "old with a bonnet"}
+    names = {"long_round": "round long distance", "long_square": "square long distance", "town": "town", "electric": "electric", "site": "building site", "old_bonnet": "old with a bonnet"}
 
     def fig(f, text, w=SMALL, h=round(SMALL * SHAPE)):
         return f'<figure><img src="img/{f}.jpg" width="{w}" height="{h}" loading="lazy" alt="{e(text)}"><figcaption>{e(text)}</figcaption></figure>'
@@ -216,7 +220,7 @@ def page(out) -> str:
             n += 1
             rows = options(t)
             pics = "".join(fig(f"{t.id}_{k}", text) for k, (text, _q) in enumerate(rows))
-            more = (fig(f"{t.id}_dusk", "At dusk, lamps on") if t.id in LIT else "") + fig(f"{t.id}_grey_close", "Grey, Close-up") + fig(f"{t.id}_grey_near", "Grey, Normal")
+            more = (fig(f"{t.id}_day", "By day") if t.id in NIGHT else fig(f"{t.id}_dusk", "At dusk, lamps on") if t.id in LIT else "") + fig(f"{t.id}_grey_close", "Grey, Close-up") + fig(f"{t.id}_grey_near", "Grey, Normal")
             seen = ", ".join(names[i] for i in t.types) or "every cab"
             show = said_of(t)
             body.append(f'<section class="d"><label class="h"><input type="checkbox" value="{n}" data-id="{t.id}"><h2>{n}. {e(t.label)}</h2></label><p>By itself on: {e(seen)}. You can choose it on any truck.</p>'
@@ -224,7 +228,7 @@ def page(out) -> str:
     real = "".join(f'<li><a href="{u}">{e(a)}</a>: {e(b)}</li>' for a, u, b in real_ones())
     more = """.two{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:14px}.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;margin-bottom:14px}.show{border-left:4px solid #d08a10;padding-left:10px}main h1{margin-top:44px}@media(max-width:800px){.two{grid-template-columns:1fr}}"""
     return f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Things on the truck</title><style>{STYLE}{more}</style></head><body>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Things on the truck</title><meta name="claude:search" content="Pictures of everything that can be put on a truck in Fresing Render: bull bars, lights, boards, gear and things behind the windscreen, every choice as a small picture, and eight whole trucks by day and at dusk. Tick what is good, write remarks, copy the picks."><style>{STYLE}{more}</style></head><body>
 <header class="band top"><div class="in"><h1>Things on the truck</h1><p>Tick what is good. Write a remark where something should be different. Then press Copy my picks and paste it in the chat.</p>
 <p>The names are the ones in the app. An orange line is what the app says when the law does not allow it on the road.</p></div></header>
 <main class="band"><div class="in">{"".join(body)}
@@ -256,6 +260,7 @@ def real_ones() -> list:
 
 
 if __name__ == "__main__":
+    import bpy  # noqa: F401  (gives the core its mathutils)
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     with open(os.path.join(sys.argv[1], "index.html"), "w", encoding="utf-8") as h:
         h.write(page(sys.argv[1]))
