@@ -461,6 +461,10 @@ class Frame:
             out.append(f"{f.label}: {shown(f, v)} {went}")
         return out
 
+    def drawn(self, sp, split: bool = False):
+        """The layout its shapes are drawn from: in parts (``split``) everything that ``Kind.pose`` moves is at rest."""
+        return self.layout(sp)
+
     def stays(self, keep) -> tuple:
         """Choices that never give way to these: who picks a tyre does not get another vehicle."""
         return ()

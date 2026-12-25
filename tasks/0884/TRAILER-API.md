@@ -190,7 +190,7 @@ Say only what differs from what the frame and the body usually have. `offered=Fa
 | **`lay.moves()`** (j) | every part that moves: `node`, `name` in plain words, `pivot`, `how`, `far`, `carries` |
 | `spec.train(sp)` | the vehicle and all trailers behind it, each with its x |
 
-**Names that never change with the length:** `wheel_1l`, `wheel_1r`, `wheel_2l` … front to rear, `legs`, `dolly` (what turns with the drawbar), `ramps`, `tail_lift`, `tip`, `pull`. A new moving part: `node="…"`, a `Door` in `model.doors`, and `moving={"node": "Its name in plain words"}` on the module.
+**Names that never change with the length:** `wheel_1l`, `wheel_1r`, `wheel_2l` … front to rear, `legs`, `dolly` (what turns with the drawbar), `ramps`, `tail_lift`, `tip`, `tailgate`, `door_rl`, `door_rr`, `door_side`, `bolster_f`, `bolster_r`, `pull`. A new moving part: `node="…"`, a `Door` in `model.doors`, and `moving={"node": "Its name in plain words"}` on the module.
 
 **Steering** (`steering`, `steered`): `stiff`, `self`, `led`, `bogie`, `lines`, `hand`: the names of `core/drive_trailer.KINDS`. For 0847's rig (RIG-API, section 5): the leader of the front axle is the coupling, the second leader for the rear is the bed; `drive()["steering"]["lines"]` says which lines turn (0 = the first).
 

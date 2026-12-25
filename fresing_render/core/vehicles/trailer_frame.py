@@ -389,9 +389,7 @@ def rest(sp: dict) -> dict:
 
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
     """The whole trailer as one model."""
-    if split:                                                         # (loose props are there or not: they have no hinge)
-        sp = {**rest(sp), **({"legs": sp["legs"]} if "legs" in sp and picked(sp, "stand").loose else {})}
-    lay = FRAME.layout(sp)
+    lay = FRAME.drawn(sp, split)
     m = joined(lay.pieces(), lay.axle_list(), level, split, BUDGET)
     m.boxes += lay.boxes()
     return m
@@ -427,6 +425,11 @@ class TrailerFrame(Frame):
             if not more.short:
                 return more if len(more.clashes) < len(lay.clashes) else lay
         return lay
+
+    def drawn(self, sp, split=False):
+        if split:                                                     # (loose props are there or not: they have no hinge)
+            sp = {**rest(sp), **({"legs": sp["legs"]} if "legs" in sp and picked(sp, "stand").loose else {})}
+        return self.layout(sp)
 
     def layout(self, sp):
         return super().layout(self._words(sp, sp.get("design", "")))
