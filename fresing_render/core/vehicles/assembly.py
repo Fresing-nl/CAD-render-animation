@@ -108,6 +108,7 @@ def lamps_in(shape: Shape, part: str) -> list:
 
 def _far(placed, axles, lamps) -> dict:
     """The far shapes of the pieces in one mesh of at most 300 triangles: cab, body and wheels first, then the largest things."""
+    axles = [a for a in axles if any(p.kind.startswith("wheel") and p.node in a.wheels.values() for p, _s in placed)]       # (a train's are in its bogies' shapes)
     P, N, U, slot, keys = [], [], [], [], []
     lamp_V, lamp_T, own, names = bake.far_lamps(lamps, lambda p: .05 + p.ahead if p.ahead else .06, LAMPS)
     room = LIMIT - len(lamp_T)
