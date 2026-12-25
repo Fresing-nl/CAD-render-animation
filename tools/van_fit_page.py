@@ -1,7 +1,7 @@
 """The page on which the owner looks at what goes in and on a van (task 0887f): every choice as a picture, ten whole vans by day and at dusk.
 
     ~/venv/bin/python tools/van_fit_page.py jobs jobs.json [a-part-of-a-name …]        (what to draw; then tools/van_fit_sheet.py --jobs jobs.json --part 0/3 …)
-    ~/venv/bin/python tools/van_fit_page.py page                                       (tasks/0887_page/f/index.html from the pictures that are there)
+    ~/venv/bin/python tools/van_fit_page.py page                                       (tasks/0887_page/f/index.html from the pictures that are there; a file name behind it: as one file, too)
 """
 from __future__ import annotations
 
@@ -140,13 +140,15 @@ GROUPS = (("front", "Front bars", "Low tube, tube before the grille, full guard.
 MORE = """.k{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px 14px;margin:0 0 16px}.k.two{grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}.k.pair figure{display:grid;grid-template-columns:1fr 1fr;gap:4px}.k.pair figcaption{grid-column:1/-1}
 .k figcaption{font-size:15px;color:var(--ink)}.k figcaption small{display:block;font-size:14px;color:var(--soft)}.k label{display:inline-flex;gap:8px;align-items:center;min-height:36px;cursor:pointer;color:var(--soft);font-size:15px}.d .k input[type=checkbox]{width:20px;height:20px;accent-color:#b3541e}
 .d:has(input[type=checkbox]:checked){border-color:var(--line);background:none}.d:has(label.h input:checked){border-color:var(--green);background:var(--fill)}.k figure:has(input:checked){outline:3px solid #b3541e;outline-offset:3px;border-radius:4px}nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 22px}nav a{color:var(--ink)}
-.road{border-left:3px solid #b3541e;padding-left:8px;margin-top:4px}.top p{color:#e9edf0}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}"""
+.road{border-left:3px solid #b3541e;padding-left:8px;margin-top:4px}.top p{color:#e9edf0}#big{border:0;padding:0;background:none;max-width:96vw;max-height:96vh}#big img{width:min(96vw,1300px);max-height:94vh;object-fit:contain}#big::backdrop{background:#000c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}"""
 SCRIPT = """const $=s=>[...document.querySelectorAll(s)],K='pick-0887f',out=document.getElementById('out'),note=document.getElementById('note'),btn=document.getElementById('copy'),ins=$('input');
 function line(){const good=$('label.h input').filter(i=>i.checked).map(i=>i.dataset.n),bad=$('.k input').filter(i=>i.checked).map(i=>i.value+' ('+i.dataset.n+')');
 const say=$('.d input[type=text]').filter(i=>i.value.trim()).map(i=>i.dataset.n+': '+i.value.trim()),n=note.value.trim();
 return '0887f pick: good: '+(good.join(', ')||'none')+(bad.length?' \u00b7 change: '+bad.join(', '):'')+(say.length?' \u00b7 '+say.join(' \u00b7 '):'')+(n?' \u00b7 note: '+n:'')}
 function save(){out.textContent=line();try{localStorage.setItem(K,JSON.stringify(ins.map(i=>i.type=='checkbox'?i.checked:i.value)))}catch(_){}}
 try{const s=JSON.parse(localStorage.getItem(K));if(s&&s.length==ins.length)ins.forEach((i,k)=>{if(i.type=='checkbox')i.checked=s[k];else i.value=s[k]})}catch(_){}
+const big=document.getElementById('big');document.querySelectorAll('.k a').forEach(a=>a.onclick=v=>{v.preventDefault();const i=a.firstChild,o=big.querySelector('img');o.src=i.src;o.alt=i.alt;big.showModal()});big.onclick=()=>big.close();
 document.addEventListener('input',save);out.textContent=line();
 btn.onclick=()=>{const ok=()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy my picks',1800)};
 const sel=()=>{const r=document.createRange();r.selectNodeContents(out);const s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Now press Ctrl+C'};
@@ -204,10 +206,22 @@ def page():
     doc = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>In and on the van</title><meta name="claude:search" content="Picture page of what goes in, on and round a large van: front bars, lamps by day and at dusk, roof racks, shelves and loads, marks, and ten vans fitted out per trade. Tick what is good, mark what to change, copy the line of picks."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{MORE}</style></head><body>'
            f'<header class="band top"><div class="in"><h1>In and on the van</h1>{intro}</div></header><main class="band"><div class="in"><nav>{"".join(f"""<a href="#{i}">{e(t)}</a>""" for i, t in nav)}</nav>{"".join(out)}</div></main>'
            '<div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="Anything else? (optional)" aria-label="Anything else">'
-           f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT}</script></body></html>\n')
+           f'<button id="copy" type="button">Copy my picks</button></div></div><dialog id="big" aria-label="The picture, large"><img alt=""></dialog><script>{SCRIPT}</script></body></html>\n')
     with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
         f.write(doc)
     print(n + len(GREY) - 1, "things on the page")
+
+
+def one(file):
+    """The same page as a single file with its pictures inside, for a place that takes one file."""
+    import base64
+    import re
+    with open(os.path.join(OUT, "index.html"), encoding="utf-8") as f:
+        doc = f.read()
+    data = lambda n: "data:image/jpeg;base64," + base64.b64encode(open(os.path.join(OUT, "img", n), "rb").read()).decode()         # noqa: E731
+    doc = re.sub(r'<a href="img/[^"]+">', '<a href="#big">', doc)
+    with open(file, "w", encoding="utf-8") as f:
+        f.write(re.sub(r'src="img/([^"]+)"', lambda m: f'src="{data(m[1])}"', doc))
 
 
 def main(argv):
@@ -217,6 +231,8 @@ def main(argv):
         print(len(got), "pictures")
         return 0
     page()
+    if len(argv) > 1:
+        one(argv[1])
     return 0
 
 
