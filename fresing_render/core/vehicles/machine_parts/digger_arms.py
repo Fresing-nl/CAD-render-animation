@@ -100,7 +100,7 @@ def rig(v, base) -> Rig:
     rams.append(Ram("curl", "Bucket cylinder", ("stick", (x1 + .10 * S, y, z + .62 * s)), ("rocker", P(k["arm"])), .060 * s))
     lines = []
     for j, q in enumerate((1, -1)):
-        lines.append(hose(f"boom_hose_{j + 1}", "Hose to the boom", base, (base, (x - .14 * s - min(.08, .4 * max(s - 1, 0)), y + q * w * .22, z + .24 * s)), (.4, 0, 1), ("boom", (x + .16 * B, y + q * w * (.42 if two else .22), z + (.066 if two else .05) * B + h * .42 + .06)), (-1, 0, .1), .020 * max(s, .5), 1.05))
+        lines.append(hose(f"boom_hose_{j + 1}", "Hose to the boom", base, (base, (x - .14 * s - min(.08, .4 * max(s - 1, 0)), y + q * w * .22, z + .24 * s + .08)), (.4, 0, 1), ("boom", (x + .16 * B, y + q * w * (.42 if two else .22), z + (.066 if two else .05) * B + h * .42 + .06)), (-1, 0, .1), .020 * max(s, .5), 1.05))
         a = (last, (x1 - .55 * s, y + q * (w / 2 + .05 * s), z + .10 * s))
         lines.append(hose(f"stick_hose_{j + 1}", "Hose to the stick", last, a, (1, 0, .5), ("stick", (x1 + .55 * s, y + q * (w / 2 + .05 * s), z + .16 * s)), (-1, 0, 1), .016 * max(s, .5), 1.10))
     moves = [MOVES[0], *([MOVES[1]] if two else []), *([MOVES[2]] if off else []), MOVES[3], MOVES[4]]
@@ -113,7 +113,7 @@ def rig(v, base) -> Rig:
 
 
 MOVES = (Move("raise", "Boom at", -45.0, 55.0, "°", 1.0, 38.0), Move("knee", "Front piece bent", -40.0, 0.0, "°", 1.0, -35.0), Move("offset", "Arm to the left", -55.0, 55.0, "°", 1.0),
-         Move("stick", "Stick bent", -140.0, -32.0, "°", 1.0, -136.0), Move("curl", "Bucket turned", -110.0, 25.0, "°", 1.0, -95.0))
+         Move("stick", "Stick bent", -140.0, -32.0, "°", 1.0, -136.0), Move("curl", "Bucket turned", -107.0, 25.0, "°", 1.0, -95.0))
 
 
 # --------------------------------------------------------------------------------------------- its shapes

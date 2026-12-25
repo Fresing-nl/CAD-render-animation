@@ -84,4 +84,4 @@ TIME_LINE = OnTimeLine(STATE, _track, check=check_joint)
 
 KINDS = (Kind("JOINT", 0, "Move joint", "Moves one joint from where it is (or a set value) to a value", "CON_PIVOT",
               motion=True, picks_joint=True, own_limits_line=True,
-              label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)
+              label_of=label, bake=bake, walk=bake, draw=draw, add=add, time_line=TIME_LINE),)
