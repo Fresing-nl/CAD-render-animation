@@ -137,12 +137,16 @@ def _across(x: float = 0.0, y: float = 0.0, z: float = 0.0) -> np.ndarray:
     return SH.rot((0, 0, 1), math.pi / 2, (x, y, z))
 
 
+@HW._made_once
 def _oblong(w: float, h: float, t: float, lv: int, hole: float = 0.0, look: int = BODY) -> SH.Mesh:
     r = min(0.008, 0.1 * min(w, h))
     if lv == FAR:
         o = np.array([(w, h), (-w, h), (-w, -h), (w, -h)]) / 2
         return HW.plate(o, t, hole, 0.0, look)
     return HW.plate(HW._rounded(w, h, r, 3), t, hole, min(0.0015, 0.2 * t), look)
+
+
+_stripes = HW._made_once(HW.stripes)
 
 
 def _bead(ends, leg: float, out, most: int = 8) -> SH.Mesh:
@@ -376,6 +380,12 @@ def layout(bottom, wll_t: float = 10.0, top=None, padeye_t: float | None = None)
 
 def _stiffener(s: Section, x: float, side: int, t: float, lv: int, welds: int) -> list:
     """A plate between the flanges on one side of the web at ``x`` (in the beam's frame)."""
+    return [_stiffener_at_0(s, side, t, lv, welds).moved(SH._at(x, 0, 0))]
+
+
+@HW._made_once
+def _stiffener_at_0(s: Section, side: int, t: float, lv: int, welds: int) -> SH.Mesh:
+    x = 0.0
     w = (s.b - s.tw) / 2 - 0.02 * s.b
     h = s.h - 2 * s.tf + 0.002
     c = min(max(1.15 * s.r, 0.12 * w), 0.4 * w)
@@ -384,7 +394,7 @@ def _stiffener(s: Section, x: float, side: int, t: float, lv: int, welds: int) -
     o = o if side > 0 else o[::-1] * [-1, 1]
     out = [HW.plate(o, t, 0.0, 0.0 if lv == FAR else min(0.001, 0.2 * t)).moved(_across(x, y))]
     if lv == FAR or not welds:
-        return out
+        return out[0]
     leg = max(0.004, 0.5 * t)
     zf = s.h / 2 - s.tf
     for k in (-1, 1):
@@ -393,26 +403,32 @@ def _stiffener(s: Section, x: float, side: int, t: float, lv: int, welds: int) -
         if welds > 1:
             for q in (-1, 1):
                 out.append(_bead([(xk, side * (s.tw / 2 + c), q * zf), (xk, side * (s.b / 2 - 0.03 * s.b), q * zf)], leg, (k, 0, -q), 7))
-    return out
+    return HW._whole(out)
 
 
 def _end(s: Section, x: float, k: int, lv: int, welds: int) -> list:
     """The end plate at ``x`` (``k`` -1 / 1: which end), its warning stripes outside and its welds to web and flanges."""
+    return [_end_at_0(s, k, lv, welds).moved(SH._at(x, 0, 0))]
+
+
+@HW._made_once
+def _end_at_0(s: Section, k: int, lv: int, welds: int) -> SH.Mesh:
+    x = 0.0
     t = max(0.008, 0.045 * s.h)
     edge = max(0.004, 0.025 * s.h)
     w, h = s.b + 2 * edge, s.h + 2 * edge
     out = [_oblong(w, h, t, lv).moved(_across(x + k * (t / 2 - 0.0005)))]
     face = x + k * (t - 0.0005)
-    st = HW.stripes(0.94 * w, 0.94 * h, 0.55 * h, 0.0006 if lv == NEAR else 0.002)
+    st = _stripes(0.94 * w, 0.94 * h, 0.55 * h, 0.0006 if lv == NEAR else 0.002)
     out.append(st.moved(_across(face) if k > 0 else SH.rot((0, 0, 1), -math.pi / 2, (face, 0, 0))))
     if lv == FAR or not welds:
-        return out
+        return HW._whole(out)
     leg = max(0.004, 0.4 * t)
     zf = s.h / 2 - s.tf - s.r
     for side in (-1, 1):
         out.append(_bead([(x, side * s.tw / 2, -zf), (x, side * s.tw / 2, zf)], leg, (-k, side, 0), 9))
         out.append(_bead([(x, -s.b / 2, side * s.h / 2), (x, s.b / 2, side * s.h / 2)], min(leg, edge), (-k, 0, side), 9))
-    return out
+    return HW._whole(out)
 
 
 def _joint(s: Section, c: Section, x: float, side: int, wide: float, lv: int) -> list:
@@ -426,13 +442,18 @@ def _joint(s: Section, c: Section, x: float, side: int, wide: float, lv: int) ->
 
 def _cross_ends(b: Beam, s: Section, lv: int, welds: int) -> list:
     """A cross beam's two end plates with their bolts and welds, in its own frame."""
-    c, out = b.section, []
+    return [_cross_ends_of(b.section, b.length, s, lv, welds)]
+
+
+@HW._made_once
+def _cross_ends_of(c: Section, length: float, s: Section, lv: int, welds: int) -> SH.Mesh:
+    out = []
     t = 0.8 * c.tf + 0.004
     d = min(0.030, max(0.010, 0.11 * c.b))                           # the bolts
     h = min(s.h, c.h + 0.0 if c.h > 0.9 * s.h else c.h + 0.3 * c.b)
     w = 1.06 * c.b
     for k in (-1, 1):
-        x = k * (b.length / 2)
+        x = k * (length / 2)
         out.append(_oblong(w, h, t, lv).moved(_across(x - k * (t / 2 - 0.0001))))
         if lv == FAR:
             continue
@@ -452,7 +473,7 @@ def _cross_ends(b: Beam, s: Section, lv: int, welds: int) -> list:
             if h > c.h + 2.2 * leg:
                 for side in (-1, 1):
                     out.append(_bead([(inner, -c.b / 2, side * c.h / 2), (inner, c.b / 2, side * c.h / 2)], leg, (-k, 0, side), 7))
-    return out
+    return HW._whole(out)
 
 
 def _words(b: Beam, wll_t: float, span: str, lv: int, sides, plated: bool) -> list:

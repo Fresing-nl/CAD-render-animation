@@ -46,7 +46,8 @@ class Mesh:
         if "corner" in attrs:                 # (across a stretched face the normal turns the other way: the cofactors)
             A = M[:3, :3]
             flip = np.linalg.det(A) < 0
-            C = np.stack([np.cross(A[1], A[2]), np.cross(A[2], A[0]), np.cross(A[0], A[1])]) * (-1.0 if flip else 1.0)
+            p, q = A[[1, 2, 0]], A[[2, 0, 1]]
+            C = (p[:, [1, 2, 0]] * q[:, [2, 0, 1]] - p[:, [2, 0, 1]] * q[:, [1, 2, 0]]) * (-1.0 if flip else 1.0)
             n = attrs["corner"] @ C.T
             attrs["corner"] = n / np.maximum(np.linalg.norm(n, axis=1), 1e-30)[:, None]
         return Mesh(v, T, pts, attrs, look, None if self.far is None else self.far.moved(M))
