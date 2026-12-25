@@ -264,6 +264,8 @@ from the places, not looked at in a blurred picture.
 
 **Runs:** three full runs. 1: one red piece of ~170 (the rule against storing arrays in project data took a plain list for one: line reworded). 2, with `main` merged in: every other piece green, but "test
 suite 80" stopped at its 15 minutes, twice (none of this task's files in it; the same on 0866g and 0862b tonight). Cause: `test_lifting_pose_clash_kb.py::test_the_fixed_hook_hangs_free` (221 s and 100 s)
-and `test_track_sets_break.py` had no recorded time, so the piece was planned at 6.6 minutes; their times are recorded now. 3: green (run 51699233925).
+and `test_track_sets_break.py` had no recorded time, so the piece was planned at 6.6 minutes; their times are recorded now. 3: green (run 51699233925). **Sent back by the train on 25 Dec** (0877a had cut
+`test_tour_clash.py` into eight files): `main` merged, the rule for the two long drives now sits in the shared `check_set`; full run 51851729604 green after two pieces were run again: a chips render
+stopped at its 300 s (85 s on the web machine), and piece 43 stopped at 15 minutes, 89 % done, no test failed.
 **Model:** Opus · Medium was right. No subagents; the second AI's review follows after the merge.
 
