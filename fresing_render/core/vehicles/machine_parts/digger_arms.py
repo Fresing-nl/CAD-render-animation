@@ -195,13 +195,13 @@ def boom_one(v):
     if X.near():
         c = A((5.7, 0))
         for q in BOTH:
-            out.append(X.K.turned("BOOM BOSS", "body", [(0, 0), (.104 * s, 0), (.104 * s, .012 * s), (.098 * s, .018 * s), (0, .018 * s)] if q > 0 else [(0, -.018 * s), (.098 * s, -.018 * s), (.104 * s, -.012 * s), (.104 * s, 0), (0, 0)], pick(40, 20, 6)).moved(t=(c[0], q * h, c[2])))
+            out.append(X.turned("BOOM BOSS", "body", [(0, 0), (.104 * s, 0), (.104 * s, .012 * s), (.098 * s, .018 * s), (0, .018 * s)] if q > 0 else [(0, -.018 * s), (.098 * s, -.018 * s), (.104 * s, -.012 * s), (.104 * s, 0), (0, 0)], pick(32, 12, 6)).moved(t=(c[0], q * h, c[2])))
         out += X.pin("BOOM PIN", c, h + .034 * s, .056 * s, 1, 200)
         # where the boom's cylinders push: a plate ring welded on, the tube through both sides
         c = A(RAISE)
         for q in BOTH:
-            out.append(X.K.turned("BOOM RING", "body", [(0, h - lip - .002), (.175 * s, h - lip - .002), (.175 * s, h - lip + .008 * s), (.166 * s, h - lip + .016 * s), (0, h - lip + .016 * s)] if q > 0 else
-                                  [(0, -h + lip - .016 * s), (.166 * s, -h + lip - .016 * s), (.175 * s, -h + lip - .008 * s), (.175 * s, -h + lip + .002), (0, -h + lip + .002)], pick(48, 24, 8)).moved(t=c))
+            out.append(X.turned("BOOM RING", "body", [(0, h - lip - .002), (.175 * s, h - lip - .002), (.175 * s, h - lip + .008 * s), (.166 * s, h - lip + .016 * s), (0, h - lip + .016 * s)] if q > 0 else
+                                  [(0, -h + lip - .016 * s), (.166 * s, -h + lip - .016 * s), (.175 * s, -h + lip - .008 * s), (.175 * s, -h + lip + .002), (0, -h + lip + .002)], pick(36, 10, 8)).moved(t=c))
         out += X.boss("BOOM BOSS", c, h + .012 * s, .098 * s)
         for q in BOTH:                                                # the welds where thicker plates meet thinner ones, square across the box
             out += X.seam(A2((5.215, .322)), A2((5.122, .022)), q * (h - lip), q, .009 * s)
@@ -210,13 +210,13 @@ def boom_one(v):
         e = [(2.30, 1.335), (2.55, 1.352), (2.90, 1.345), (3.06, 1.352), (3.135, 1.338), (3.20, 1.325), (3.245, 1.270), (3.235, 1.205), (3.205, 1.150), (3.225, 1.080), (3.00, 1.160), (2.72, 1.262), (2.55, 1.305)]
         e = rounded(scaled(e, kx, s), [0, .3 * s, .2 * s, .05 * s, .04 * s, .05 * s, .05 * s, .05 * s, .04 * s, 0, .3 * s, .3 * s, .2 * s], pick(5, 2, 1))
         y0 = .0825 * .9 * s + .004
-        out += ear("CYLINDER EAR", e, y0, .028 * s, r=.005)
+        out += ear("CYLINDER EAR", e, y0, .028 * s, r=.004 if X.K.close() else 0)
         c = A(STICK_RAM)
         for q in BOTH:
-            out.append(X.K.turned("CYLINDER EAR", "body", [(0, 0), (.080 * s, 0), (.080 * s, .010 * s), (.074 * s, .015 * s), (0, .015 * s)] if q > 0 else [(0, -.015 * s), (.074 * s, -.015 * s), (.080 * s, -.010 * s), (.080 * s, 0), (0, 0)], pick(32, 16, 6)).moved(t=(c[0], q * (y0 + .028 * s), c[2])))
+            out.append(X.turned("CYLINDER EAR", "body", [(0, 0), (.080 * s, 0), (.080 * s, .010 * s), (.074 * s, .015 * s), (0, .015 * s)] if q > 0 else [(0, -.015 * s), (.074 * s, -.015 * s), (.080 * s, -.010 * s), (.080 * s, 0), (0, 0)], pick(32, 16, 6)).moved(t=(c[0], q * (y0 + .028 * s), c[2])))
         out += X.pin("CYLINDER PIN", c, y0 + .052 * s, .045 * s, 1, 250)
         for q in BOTH:                                                # lamps' and rails' small lugs: lifting eyes on its top
-            out += few(X.slab("LIFTING EYE", "body", rounded(scaled([(4.28, .690), (4.46, .625), (4.44, .700), (4.36, .735)], kx, s), .02 * s, 4), SIDE, q * h * .30 - .008, q * h * .30 + .008, .003, holes=[X.circle(*scaled([(4.375, .692)], kx, s)[0], .017 * s, 14)]))
+            out += few(X.slab("LIFTING EYE", "body", rounded(scaled([(4.28, .690), (4.46, .625), (4.44, .700), (4.36, .735)], kx, s), .02 * s, 2), SIDE, q * h * .30 - .008, q * h * .30 + .008, 0, holes=[X.circle(*scaled([(4.375, .692)], kx, s)[0], .017 * s, 10)]))
     else:
         c = A(STICK_RAM)
         out.append(X.slab("CYLINDER EAR", "body", scaled([(2.55, 1.30), (3.06, 1.345), (3.23, 1.29), (3.22, 1.09)], kx, s), SIDE, -.10 * s, .10 * s, 0))
@@ -268,8 +268,8 @@ def pipes(v):
     out = []
     r = .0145 * s
     line = lambda a, b, y, lift, step: [(x, y, float(at(x)[0]) + lift) for x in np.arange(a * kx, b * kx + 1e-6, step * kx)]    # noqa: E731
-    lift, step = .022 * s, pick(.10, .20, 1)
-    n = pick(8, 5, 3)
+    lift, step = .022 * s, pick(.135, .24, 1)
+    n = pick(7, 4, 3)
     for q in BOTH:
         ends = ((4.98, .10, .150), (4.98, .10, .110)) if s > .8 else ((4.98, .10, .150),)
         for k, (_e, _z, y) in enumerate(ends):
@@ -321,7 +321,7 @@ def stick(v):
             y0 = h - .002 if c is STICK_EAR else h - lip - .001
             y1 = h + .010 * s if c is STICK_EAR else h - .001
             prof = [(0, y0), (r0 * s, y0), (r0 * s, y1 - .005 * s), ((r0 - .006) * s, y1), (0, y1)]
-            out.append(X.K.turned("STICK BOSS", "body", prof if q > 0 else [(r, -y) for r, y in prof[::-1]], pick(40, 20, 6)).moved(t=(c[0] * s, 0, c[1] * s)))
+            out.append(X.turned("STICK BOSS", "body", prof if q > 0 else [(r, -y) for r, y in prof[::-1]], pick(30, 12, 6)).moved(t=(c[0] * s, 0, c[1] * s)))
         for f in (.72, 2.09):
             z = [float(np.interp(on(f), T[:, 0], T[:, 1])), float(np.interp(on(f), F[:, 0], F[:, 1]))]
             out += X.seam((on(f), z[0] - .02 * s), (on(f) + .012 * s, z[1] + .02 * s), q * (h - lip), q, .007 * s)
@@ -379,7 +379,7 @@ def rocker(v):
         out.append(X.slab("ROCKER", "body", o, SIDE, *sorted((q * y, q * (y + t))), .10 * r if X.near() else 0).moved(UPRIGHT))
         if X.near():
             for z in (0, L):
-                out.append(X.K.turned("ROCKER BOSS", "body", [(0, 0), (1.12 * r, 0), (1.12 * r, .10 * r), (1.02 * r, .17 * r), (0, .17 * r)] if q > 0 else [(0, -.17 * r), (1.02 * r, -.17 * r), (1.12 * r, -.10 * r), (1.12 * r, 0), (0, 0)], pick(32, 16, 6)).moved(t=(0, q * (y + t), z)))
+                out.append(X.turned("ROCKER BOSS", "body", [(0, 0), (1.12 * r, 0), (1.12 * r, .10 * r), (1.02 * r, .17 * r), (0, .17 * r)] if q > 0 else [(0, -.17 * r), (1.02 * r, -.17 * r), (1.12 * r, -.10 * r), (1.12 * r, 0), (0, 0)], pick(32, 16, 6)).moved(t=(0, q * (y + t), z)))
     out += X.pin("ROCKER PIN", (0, 0, 0), y + t + .32 * r, .66 * r, 1, 90) + X.pin("ROCKER PIN", (0, 0, L), y + t + .32 * r, .66 * r, 1, 90)
     return Model(out)
 
@@ -397,7 +397,7 @@ def link_bar(v):
     out.append(X.slab("LINK", "body", web, SIDE, -y0 - .002, y0 + .002, .06 * r))
     out += X.boss("LINK BOSS", (L, 0, 0), h, 1.22 * r)
     for q in BOTH:
-        out.append(X.K.turned("LINK BOSS", "body", [(0, 0), (1.10 * r, 0), (1.10 * r, .14 * r), (1.0 * r, .22 * r), (0, .22 * r)] if q > 0 else [(0, -.22 * r), (1.0 * r, -.22 * r), (1.10 * r, -.14 * r), (1.10 * r, 0), (0, 0)], pick(32, 16, 6)).moved(t=(0, q * (y0 + t), 0)))
+        out.append(X.turned("LINK BOSS", "body", [(0, 0), (1.10 * r, 0), (1.10 * r, .14 * r), (1.0 * r, .22 * r), (0, .22 * r)] if q > 0 else [(0, -.22 * r), (1.0 * r, -.22 * r), (1.10 * r, -.14 * r), (1.10 * r, 0), (0, 0)], pick(32, 16, 6)).moved(t=(0, q * (y0 + t), 0)))
     return Model(out)
 
 
@@ -422,9 +422,9 @@ def cross_pin(v):
     if X.near():
         for q in BOTH:
             prof = [(0, h - .012), (1.62 * r, h - .012), (1.62 * r, h - .003), (1.54 * r, h + .004), (.60 * r, h + .004), (.52 * r, h - .001), (0, h - .001)]
-            out.append(X.K.turned("PIN CAP", "castiron", prof if q > 0 else [(a, -b) for a, b in prof[::-1]], pick(36, 18, 6)))
+            out.append(X.turned("PIN CAP", "castiron", prof if q > 0 else [(a, -b) for a, b in prof[::-1]], pick(36, 18, 6)))
             for a in (30, 150, 270):
-                out += X.K.bolt((1.12 * r * math.cos(math.radians(a)), q * (h + .004), 1.12 * r * math.sin(math.radians(a))), (0, q, 0), .012, "zinc")
+                out += X.screw((1.12 * r * math.cos(math.radians(a)), q * (h + .004), 1.12 * r * math.sin(math.radians(a))), (0, q, 0), .012, "zinc")
     return Model(out)
 
 

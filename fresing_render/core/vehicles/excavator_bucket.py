@@ -39,12 +39,12 @@ def tooth(s, wear) -> list:
     m, long = edge(wear), {"worn": .72}.get(wear, 1.0)
     if not X.near():
         return [rbox("BUCKET TOOTH", m, (.26 * s, .08 * s, .06 * s), (.10 * s, 0, .015 * s), 0, 0)]
-    a = rounded(np.array([(-.150, .022), (-.120, .052), (.010, .066), (.085, .058), (.115, .034), (.115, -.012), (.085, -.040), (.010, -.050), (-.110, -.040), (-.130, -.016), (.0, -.016), (.0, .022)]) * s, [.0, .02 * s, .03 * s, .02 * s, .01 * s, .01 * s, .02 * s, .02 * s, .02 * s, .01 * s, .004, .004], pick(4, 2, 1))
-    out = [X.slab("TOOTH ADAPTER", "castiron", a, SIDE, -.038 * s, .038 * s, .010 * s)]
+    a = rounded(np.array([(-.150, .022), (-.120, .052), (.010, .066), (.085, .058), (.115, .034), (.115, -.012), (.085, -.040), (.010, -.050), (-.110, -.040), (-.130, -.016), (.0, -.016), (.0, .022)]) * s, [.0, .02 * s, .03 * s, .02 * s, .01 * s, .01 * s, .02 * s, .02 * s, .02 * s, .01 * s, .004, .004], pick(3, 1, 1))
+    out = [X.slab("TOOTH ADAPTER", "castiron", a, SIDE, -.038 * s, .038 * s, .010 * s, seg=pick(2, 1, 1))]
     rings = []
     for x, h, w, z in ((.046, .096, .104, .009), (.075, .098, .106, .009), (.130, .080, .096, .010), (.200, .052, .084, .013), (.262 * long, .028, .074, .016), (.290 * long, .010, .068, .017)):
         r = min(h, w) * .28
-        o = rounded(np.array([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]) * s, r * s, pick(4, 2, 1))
+        o = rounded(np.array([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]) * s, r * s, pick(4, 1, 1))
         rings.append(np.stack([np.full(len(o), x * s), o[:, 0], o[:, 1] + z * s], 1))
     out.append(K.loft("BUCKET TOOTH", m, rings, angle=50))
     out += few(tube("TOOTH PIN", "zinc", [(.080 * s, -.056 * s, .010 * s), (.080 * s, .056 * s, .010 * s)], .011 * s, 10))
@@ -75,7 +75,7 @@ def digging(v):
             out.append(X.slab("CHEEK RIM", edge(wear) if wear == "worn" else "body", R, SIDE, *sorted((q * (h - .014 * s), q * (h + .006 * s))), .004))
             heel = X.lean(P[(P[:, 0] > .30 * s) & (P[:, 1] > .60 * s) & (P[:, 0] < 1.0 * s)])      # the plate that takes the wear at its heel
             H = np.concatenate([X.shifted(heel, -.018 * s), X.shifted(heel, -.150 * s)[::-1]])
-            out.append(X.slab("WEAR PLATE", "castiron", rounded(H, .004, 1), SIDE, *sorted((q * (h - .013 * s), q * (h + .001 * s))), .003))
+            out.append(X.slab("WEAR PLATE", "castiron", H, SIDE, *sorted((q * (h - .013 * s), q * (h + .001 * s))), .003 if X.K.close() else 0, seg=1))
     out += ears(W, s, k, y0, wear) if X.near() else []
     # its edge: a thick plate across, bevelled, with the adapters and teeth on it
     R = np.array([[LIP[0], 0, -LIP[1]], [0, 1.0, 0], [LIP[1], 0, LIP[0]]])     # x along the lip's way, z away from the inside
@@ -95,12 +95,12 @@ def digging(v):
             c = rounded(np.array([(1.375, -.170), (1.215, -.275), (1.075, -.185), (1.120, -.030), (1.215, .080), (1.290, .040)]) * s, np.array([.02, .03, .03, .06, .03, .03]) * s, pick(5, 2, 1))
             out.append(X.slab("SIDE CUTTER", edge(wear), c, SIDE, *sorted((q * (h + .005 * s), q * (h + .035 * s))), .007 * s))
             for x, z in ((1.150, -.075), (1.235, -.010)):
-                out += K.bolt((x * s, q * (h + .035 * s), z * s), (0, q, 0), .030 * s, "castiron") if X.K.close() else []
+                out += X.screw((x * s, q * (h + .035 * s), z * s), (0, q, 0), .030 * s, "castiron") if X.K.close() else []
         Q = P[(P[:, 0] > .33 * s) & (P[:, 1] > .10 * s)]              # strips along its back
         m = max(3, round(W / (.32 * s)))
         for y in np.linspace(-h + .12 * W, h - .12 * W, m):
             o = np.concatenate([X.shifted(X.lean(Q), .001 * s), X.shifted(X.lean(Q), .020 * s)[::-1]])
-            out.append(X.slab("WEAR STRIP", "castiron", o, SIDE, y - .045 * s, y + .045 * s, .003))
+            out.append(X.slab("WEAR STRIP", "castiron", o, SIDE, y - .045 * s, y + .045 * s, .003 if X.K.close() else 0, seg=1))
         for y in np.linspace(-h + .12 * W, h - .12 * W, m):           # with a weld along both edges
             for q in BOTH:
                 L = np.stack([Q[:, 0], np.full(len(Q), y + q * .047 * s), Q[:, 1]], 1)
@@ -119,10 +119,10 @@ def ears(W, s, k, y0, wear) -> list:
     o = np.array([(-.100, -.020), (-.040, -.098), (.060, -.092), (.240, .000), (.560, .008), (.600, .10), (.262, .16), (.250, .30), (.262, .62), (.318, .820), (.460, .930), (.560, .938), (.470, 1.0), (.330, .872), (.215, .690), (.085, .548), (-.035, .560), (-.064, .480), (-.050, .400), (-.060, .20)]) * s
     r = np.array([.07, .07, .06, .10, .02, .0, .05, .02, .02, .05, .0, .0, .03, .2, .2, .08, .05, .05, .10, .3]) * s
     del o, r                                                          # (drawn along the back's own line below, so that they stand on it)
-    B = back(s, .035)
+    B = back(s, .07)
     B = B[B[:, 0] < .54 * s]
     front = np.array([(.262, .010), (.10, -.075), (.040, -.100), (-.050, -.092), (-.098, -.030), (-.090, .050), (-.058, .22), (-.055, .40), (-.062, .485), (-.030, .555), (.045, .563), (.120, .585), (.200, .690), (.262, .800), (.345, .905), (.450, .972)]) * s
-    f = rounded(front, np.array([0, .10, .08, .06, .07, .10, .4, .10, .05, .06, .08, .10, .3, .3, .3, 0]) * s, pick(8, 4, 1))
+    f = rounded(front, np.array([0, .10, .08, .06, .07, .10, .4, .10, .05, .06, .08, .10, .3, .3, .3, 0]) * s, pick(6, 3, 1))
     plate = np.concatenate([f, X.shifted(B, .001)[::-1][:: pick(1, 3, 1)]])
     for q in BOTH:
         out.append(X.slab("BUCKET EAR", "body", plate, SIDE, *sorted((q * y0, q * (y0 + t))), .005 * s))
@@ -130,7 +130,7 @@ def ears(W, s, k, y0, wear) -> list:
         for c, rr in (((0, 0), .092), (k, .080)):
             c = np.asarray(c)
             prof = [(0, y0 + t - .001), (rr * s, y0 + t - .001), (rr * s, y0 + t + .008 * s), ((rr - .007) * s, y0 + t + .015 * s), (0, y0 + t + .015 * s)]
-            out.append(K.turned("BUCKET BOSS", "body", prof if q > 0 else [(a, -b) for a, b in prof[::-1]], pick(40, 18, 6)).moved(t=(c[0], 0, c[1])))
+            out.append(X.turned("BUCKET BOSS", "body", prof if q > 0 else [(a, -b) for a, b in prof[::-1]], pick(30, 12, 6)).moved(t=(c[0], 0, c[1])))
     out += X.pin("BUCKET PIN", (0, 0, 0), y0 + t + .034 * s, .045 * s, 1, 150) + X.pin("BUCKET PIN", (k[0], 0, k[1]), y0 + t + .034 * s, .040 * s, 1, 150)
     # the beam: a box from cheek to cheek at the upper rim
     h = W / 2
@@ -157,14 +157,14 @@ def hitch(v, s, k, a):
     for q in BOTH:
         for c, r in (((0, 0), .082), (k, .072)):
             prof = [(0, y - .001), (r * s, y - .001), (r * s, y + .008 * s), ((r - .006) * s, y + .013 * s), (0, y + .013 * s)]
-            out.append(K.turned("HITCH BOSS", "blackpaint", prof if q > 0 else [(i, -j) for i, j in prof[::-1]], pick(40, 18, 6)).moved(t=(c[0], 0, c[1])))
+            out.append(X.turned("HITCH BOSS", "blackpaint", prof if q > 0 else [(i, -j) for i, j in prof[::-1]], pick(40, 18, 6)).moved(t=(c[0], 0, c[1])))
     out += X.pin("TOOL PIN", (0, 0, 0), y + .040 * s, .045 * s, 1, 150) + X.pin("TOOL PIN", (k[0], 0, k[1]), y + .040 * s, .040 * s, 1, 150)
     # the cast block between the sides, the cylinder that pushes the wedge under the tool's second pin
     b = rounded(np.array([(a - .215 * s, .130 * s), (a - .085 * s, .120 * s), (a - .070 * s, .250 * s), (a - .200 * s, .300 * s)]), .025 * s, pick(6, 3, 1))
     out.append(X.slab("HITCH BODY", "blackpaint", b, SIDE, -y + t - .003, y - t + .003, .006))
     out.append(X.slab("HITCH FLOOR", "blackpaint", rounded(np.array([(-.02 * s, -.088 * s), (a - .10 * s, -.110 * s), (a - .10 * s, -.085 * s), (-.02 * s, -.063 * s)]), .004, 2), SIDE, -y + t - .002, y - t + .002, .003))
     z0, zt = .285 * s, k[1] - .100 * s
-    out.append(K.turned("LOCK CYLINDER", "blackpaint", [(0, 0), (.048 * s, 0), (.048 * s, .035 * s), (.040 * s, .040 * s), (.040 * s, zt - z0), (0, zt - z0)], pick(24, 12, 5)).moved(K._turn((0, 0, 1)) @ np.array([[1, 0, 0], [0, 0, -1.0], [0, 1, 0]]) if False else np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]]), (a - .135 * s, 0, z0)))
+    out.append(X.turned("LOCK CYLINDER", "blackpaint", [(0, 0), (.048 * s, 0), (.048 * s, .035 * s), (.040 * s, .040 * s), (.040 * s, zt - z0), (0, zt - z0)], pick(24, 12, 5)).moved(np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]]), (a - .135 * s, 0, z0)))
     w = rounded(np.array([(a - .165 * s, zt), (a + .030 * s, zt + .008 * s), (a + .020 * s, zt + .040 * s), (a - .165 * s, zt + .060 * s)]), .008 * s, 3)
     out.append(X.slab("LOCK WEDGE", "steel", w, SIDE, -.125 * s, .125 * s, .004))
     for q in BOTH:

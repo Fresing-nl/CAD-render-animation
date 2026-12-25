@@ -6,13 +6,14 @@ and what each piece costs: ``tasks/0908/EXCAVATOR-WAY.md``. Metres; x forward, y
 from __future__ import annotations
 
 import functools
+import contextlib
 import math
 
 import numpy as np
 
 from . import machine_kit as K
-from .kit import FRONT, SIDE, TOP, Model, bar, circle, cross, m3, prism, rbox, revolve, rounded, solid, tube          # noqa: F401
-from .machine_kit import arc, slab, through                              # noqa: F401
+from .kit import FRONT, SIDE, TOP, Model, bar, circle, cross, m3, part, prism, rbox, revolve, rounded, solid, tube          # noqa: F401
+from .machine_kit import arc, through                              # noqa: F401
 
 BOTH = (1, -1)
 
@@ -43,6 +44,16 @@ def near() -> bool:
     return K.DETAIL[0] != "light"
 
 
+@contextlib.contextmanager
+def level(name):
+    """Draw a small thing as another level would."""
+    was, K.DETAIL[0] = K.DETAIL[0], name
+    try:
+        yield
+    finally:
+        K.DETAIL[0] = was
+
+
 def pick(close, near_, light):
     return close if K.close() else near_ if near() else light
 
@@ -52,12 +63,12 @@ def few(*ps) -> list:
     return flat(ps) if K.close() else []
 
 
-def lean(P) -> np.ndarray:
+def lean(P, tol=None) -> np.ndarray:
     """A drawn line as this level needs it: at Normal and in traffic without the points nobody sees."""
     P = np.asarray(P, float)
     if K.close():
         return P
-    tol, keep = (.0025 if near() else .02), [0]
+    tol, keep = tol or (.004 if near() else .02), [0]
 
     def cut(a, b):
         if b - a < 2:
@@ -75,6 +86,29 @@ def lean(P) -> np.ndarray:
     return P[[*keep, len(P) - 1]]
 
 
+def less(P, tol=.0025) -> np.ndarray:
+    """A closed outline with only the points this level needs."""
+    P = np.asarray(P, float)
+    if K.close() or len(P) < 9:
+        return P
+    k = int(np.argmax(((P - P[0]) ** 2).sum(1)))                      # (in two halves: a line that runs back to itself has no length)
+    return np.concatenate([lean(P[:k + 1], tol)[:-1], lean(np.concatenate([P[k:], P[:1]]), tol)[:-1]])
+
+
+def slab(name, mat, outline, frame, w0, w1, r=.003, node="body", holes=(), seg=None, both=True, angle=42):
+    """``machine_kit.slab``, at Normal with the points that count."""
+    return K.slab(name, mat, less(outline), frame, w0, w1, r, node, [less(h) for h in holes], seg, both, angle)
+
+
+def turned(name, mat, prof, n=48, angle=32):
+    """A turned part about y with just so many sides: [(radius, y)] closed by itself, its rims sharp."""
+    return K._revolved(name, mat, [*prof, prof[0]], n, max(angle, 380 / n if n > 7 else 0))
+
+
+def seal(name, outline, where, w=.010, up=.008):
+    return K.seal(name, less(outline, .016), where, w, up)
+
+
 def shifted(P, t) -> np.ndarray:
     """A line moved ``t`` to its left."""
     P = np.asarray(P, float)
@@ -85,6 +119,138 @@ def shifted(P, t) -> np.ndarray:
     m /= np.linalg.norm(m, axis=1)[:, None]
     k = np.concatenate([[1.0], 1 / np.clip((m[1:-1] * n[1:]).sum(1), .5, 1), [1.0]])
     return P + m * (k * t)[:, None]
+
+
+# --------------------------------------------------------------------------------------------- smooth surfaces (the rule of 0885)
+def cushion(corners, radii, frame, w0, w1, r, n=8, seg=6) -> "m3.Manifold":
+    """A body with round edges in even rows of points: the outline ``corners`` with ``radii`` pushed along the frame's third axis, both rims round with ``r``
+    (a pair: at w0, at w1). Its reflection runs evenly because no point stands out of its row; ``pressed`` makes a piece of it."""
+    P = K._ccw(rounded(corners, radii, n))
+    r0, r1 = (r, r) if np.isscalar(r) else r
+    a = np.linspace(0, math.pi / 2, seg + 1)
+    rows = [(r0 * (1 - math.sin(t)), w0 + r0 - r0 * math.cos(t)) for t in a] if r0 > 0 else [(0, w0)]
+    rows += [(r1 * (1 - math.cos(t)), w1 - r1 + r1 * math.sin(t)) for t in a] if r1 > 0 else [(0, w1)]
+    V = np.concatenate([np.concatenate([K._ring(P, d) if d > 0 else P, np.full((len(P), 1), w)], 1) for d, w in rows])
+    m, i = len(P), np.arange(len(P))
+    j = (i + 1) % m
+    T = [q for k in range(len(rows) - 1) for q in (np.stack([k * m + i, k * m + j, k * m + m + j], 1), np.stack([k * m + i, k * m + m + j, k * m + m + i], 1))]
+    for k, turn in ((0, True), (len(rows) - 1, False)):
+        t = np.asarray(m3.triangulate([V[k * m:k * m + m, :2]]), int).reshape(-1, 3)
+        T.append((t[:, ::-1] if turn else t) + k * m)
+    F = np.asarray(frame, float)
+    T = np.concatenate(T)
+    M = m3.Manifold(m3.Mesh64(V @ F.T, (T if np.linalg.det(F) > 0 else T[:, ::-1]).astype(np.uint64)))
+    assert M.status() == m3.Error.NoError and M.volume() > 0, M.status()
+    return M
+
+
+class Curve:
+    """The true curve of a ``cushion``: which way its surface faces at a place on it."""
+    def __init__(self, corners, radii, frame, w0, w1, r):
+        P = K._ccw(rounded(corners, radii, 60))
+        q = np.linalg.norm(P - np.roll(P, 1, 0), axis=1) > 1e-9
+        self.P, self.frame, self.w = P[q], np.asarray(frame, float), (w0, w1)
+        self.r = (r, r) if np.isscalar(r) else tuple(r)
+        d = np.roll(self.P, -1, 0) - self.P
+        long = np.linalg.norm(d, axis=1)
+        e = np.stack([d[:, 1], -d[:, 0]], 1) / long[:, None]           # the way out of each piece of the line
+        k = (long > .02)[:, None]                                      # a flat keeps its own direction up to its ends
+        b, g = np.roll(e, 1, 0), np.roll(k, 1, 0)
+        n = np.where(k & ~g, e, np.where(g & ~k, b, e + b))
+        self.n = n / np.linalg.norm(n, axis=1)[:, None]
+
+    def at(self, V):
+        """-> (the way out, how far off the surface a place lies)."""
+        Q = np.asarray(V, float) @ np.linalg.inv(self.frame).T
+        A, B = self.P, np.roll(self.P, -1, 0)
+        d = B - A
+        N, off = np.zeros((len(Q), 3)), np.zeros(len(Q))
+        for i in range(0, len(Q), 2000):
+            p = Q[i:i + 2000]
+            t = np.clip(((p[:, None, :2] - A) * d).sum(2) / (d * d).sum(1), 0, 1)
+            g = p[:, None, :2] - A - t[:, :, None] * d
+            k = (g * g).sum(2).argmin(1)
+            j = np.arange(len(p))
+            t = t[j, k][:, None]
+            n = self.n[k] * (1 - t) + np.roll(self.n, -1, 0)[k] * t
+            n /= np.linalg.norm(n, axis=1)[:, None]
+            inside = -np.einsum("ij,ij->i", g[j, k], n)
+            s = np.zeros(len(p))
+            for w, r, q in ((self.w[0], self.r[0], -1), (self.w[1], self.r[1], 1)):
+                if r > 0:
+                    x = (r - (w - p[:, 2]) * q) / r
+                    s = np.where(x > 0, q * np.minimum(x, 1), s)
+            c = np.sqrt(1 - s * s)
+            r = np.where(s < 0, self.r[0], self.r[1])
+            face = np.minimum(np.abs(p[:, 2] - self.w[0]), np.abs(p[:, 2] - self.w[1])) < 1e-5
+            flat = face & (inside > r - 1e-5)
+            N[i:i + 2000] = np.concatenate([n * c[:, None], s[:, None]], 1)
+            off[i:i + 2000] = np.where(flat, 0, np.abs(inside - r * (1 - c)))
+        return N @ self.frame.T, off
+
+
+def pressed(name, mat, corners, radii, frame, w0, w1, r, n=None, seg=None, node="body"):
+    """``cushion`` as a piece whose shine is worked out from its true curve."""
+    M = cushion(corners, radii, frame, w0, w1, r, n or pick(10, 5, 1), seg or pick(6, 3, 1))
+    return true(solid(name, mat, M, 32, node), Curve(corners, radii, frame, w0, w1, r))
+
+
+def true(p, c):
+    """The shine of a piece cut from a ``cushion`` taken from its ``Curve`` wherever its surface is that body's: also beside a cut."""
+    if near() and len(p.V):
+        g, off = c.at(p.V)
+        ok = (off < .0025) & (np.einsum("ij,ij->i", g, p.N) > .75)
+        p.N[ok] = g[ok]
+    return p
+
+
+def skin(name, mat, G, closed=True, ends=((0, 0, -1), (0, 0, 1)), node="body"):
+    """A surface through even rows of points ``G`` (rows, points, 3), its shine from its own slope; ``closed`` = every row runs round; ``ends`` = which way the
+    first and the last row's face looks (None = open)."""
+    G = np.asarray(G, float)
+    k, n = G.shape[:2]
+    if closed:
+        a = np.roll(G, -1, 1) - np.roll(G, 1, 1)
+    else:
+        a = np.gradient(G, axis=1)
+    b = np.gradient(G, axis=0)
+    for q, e in ((0, ends[0]), (-1, ends[1])):                        # the rims run into flat faces
+        if e is not None:
+            b[q] = b[q] - (b[q] @ np.asarray(e, float))[:, None] * np.asarray(e, float)
+    N = np.cross(a, b)
+    N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-12)
+    V, Ns, T, i = [G.reshape(-1, 3)], [N.reshape(-1, 3)], [], np.arange(n if closed else n - 1)
+    j = (i + 1) % n
+    for q in range(k - 1):
+        T += [np.stack([q * n + i, q * n + j, q * n + n + j], 1), np.stack([q * n + i, q * n + n + j, q * n + n + i], 1)]
+    T = np.concatenate(T)
+    c = np.cross(V[0][T[:, 1]] - V[0][T[:, 0]], V[0][T[:, 2]] - V[0][T[:, 0]])
+    if np.einsum("ij,ij->i", c, Ns[0][T[:, 0]]).sum() < 0:
+        T = T[:, ::-1]
+    from .kit import Part
+    out = [Part(name, mat, V[0], T, Ns[0], node)]
+    return out[0]
+
+
+def lid(name, mat, P, to, node="body"):
+    """A flat face over a closed row of points, looking ``to``."""
+    from .kit import Part
+    P, t = np.asarray(P, float), np.asarray(to, float)
+    u = np.cross([0, 1.0, 0] if abs(t[1]) < .9 else [1.0, 0, 0], t)
+    Q = np.stack([P @ u, P @ np.cross(t, u)], 1)
+    ccw = np.sum(Q[:, 0] * np.roll(Q[:, 1], -1) - np.roll(Q[:, 0], -1) * Q[:, 1]) > 0
+    T = np.asarray(m3.triangulate([Q if ccw else Q[::-1]]), int).reshape(-1, 3)
+    return Part(name, mat, P.copy(), T if ccw else len(P) - 1 - T, np.tile(t, (len(P), 1)), node)
+
+
+def whole(ps, node="body"):
+    """Pieces of one name as one."""
+    from .kit import Part
+    n, V, T, N = 0, [], [], []
+    for p in ps:
+        V.append(p.V), T.append(p.T + n), N.append(p.N)
+        n += len(p.V)
+    return Part(ps[0].name, ps[0].mat, np.concatenate(V), np.concatenate(T), np.concatenate(N), node)
 
 
 # --------------------------------------------------------------------------------------------- plates and welds
@@ -99,14 +265,14 @@ def bead(line, y, up, out, r, mat="body", name="WELD") -> list:
     n = np.stack([-d[:, 1], np.zeros(len(d)), d[:, 0]], 1) * up
     w = np.cross(n[0], np.array([d[0, 0], 0, d[0, 1]]))              # ``bar``'s second axis
     q = out * (1 if w[1] > 0 else -1)
-    return [bar(name, mat, P, [(-.001, -q * .001), (r, -q * .001), (r * .62, q * r * .62), (-.001, q * r)], n, angle=60)]
+    return [bar(name, mat, P, [(r, 0), (0, q * r), (-.001, -q * .001)], n, angle=60)]
 
 
 def seam(a, b, y, out, r=.007, mat="body") -> list:
     """A butt weld across a side plate from ``a`` to ``b`` (x, z): a low flat bead."""
     if not K.close():
         return []
-    n = 7
+    n = 2
     P = np.stack([np.linspace(a[0], b[0], n), np.full(n, y), np.linspace(a[1], b[1], n)], 1)
     return [bar("WELD", mat, P, [(-.0005, -r), (r * .30, -r * .45), (r * .30, r * .45), (-.0005, r)], (0, out, 0), angle=60)]
 
@@ -124,7 +290,7 @@ def box(name, top, low, wide, t=.012, lip=.014, plate=.016, mat="body", ends=Tru
         out.append(slab(name, mat, side, SIDE, *sorted((q * (h - lip - t), q * (h - lip))), 0))
         out += bead(ti, q * (h - lip), -1, q, .009, mat) + bead(li, q * (h - lip), 1, q, .009, mat)
     for outer, inner in ((top, ti), (low, li)):
-        out.append(slab(name + " PLATE", mat, np.concatenate([inner, outer[::-1]]), SIDE, -h, h, r))
+        out.append(slab(name + " PLATE", mat, np.concatenate([inner, outer[::-1]]), SIDE, -h, h, r if K.close() else 0, seg=1))
     if ends:                                                          # closed at both ends
         for i in (0, -1):
             a, b = side[0 if i == 0 else len(li) - 1], side[-1 if i == 0 else len(li)]
@@ -136,17 +302,17 @@ def box(name, top, low, wide, t=.012, lip=.014, plate=.016, mat="body", ends=Tru
 
 def ear(name, outline, y, thick, holes=(), r=.005, mat="body") -> list:
     """A pair of plates standing at ``y`` to both sides, ``thick`` thick (outwards from ``y``)."""
-    return [slab(name, mat, outline, SIDE, *sorted((q * y, q * (y + thick))), r if near() else 0, holes=holes if near() else ()) for q in BOTH]
+    return [slab(name, mat, outline, SIDE, *sorted((q * y, q * (y + thick))), r if K.close() else 0, seg=1, holes=holes if K.close() else ()) for q in BOTH]
 
 
 # --------------------------------------------------------------------------------------------- pins and bosses
 def boss(name, at, half, r, bore=0.0, mat="body", edge=.008, collar=0.0) -> list:
     """A cast eye along y: a turned body with round rims; ``collar`` = a thicker middle by so much."""
-    n = pick(44, 22, 8)
-    e = edge if near() else 0
+    n = pick(32, 12, 8)
+    e = edge if K.close() else 0
     p = [(bore, -half), (r - e, -half), (r - .29 * e, -half + .29 * e), (r, -half + e)] if e else [(bore, -half), (r, -half)]
-    prof = p + ([(r, -half * .5), (r + collar, -half * .5 + collar), (r + collar, half * .5 - collar), (r, half * .5)] if collar and near() else []) + [(a, -b) for a, b in p[::-1]]
-    return [K.turned(name, mat, prof, n).moved(t=(at[0], at[1], at[2]))]
+    prof = p + ([(r, -half * .5), (r + collar, -half * .5 + collar), (r + collar, half * .5 - collar), (r, half * .5)] if collar and K.close() else []) + [(a, -b) for a, b in p[::-1]]
+    return [turned(name, mat, prof, n).moved(t=(at[0], at[1], at[2]))]
 
 
 def pin(name, at, half, r, keeper=1, turn=90.0, side=(1, -1), mat="castiron", head=True) -> list:
@@ -155,15 +321,15 @@ def pin(name, at, half, r, keeper=1, turn=90.0, side=(1, -1), mat="castiron", he
     x, y, z = at
     if not near():
         return [tube(name, mat, [(x, y - half, z), (x, y + half, z)], r, 5)]
-    n = pick(32, 18, 6)
+    n = pick(28, 12, 6)
     e = r * .10
-    out = [K.turned(name, mat, [(0, -half), (r - e, -half), (r, -half + e), (r, half - e), (r - e, half), (0, half)], n).moved(t=at)]
+    out = [turned(name, mat, [(0, -half), (r - e, -half), (r, -half + e), (r, half - e), (r - e, half), (0, half)] if K.close() else [(0, -half), (r, -half), (r, half), (0, half)], n).moved(t=at)]
     if not K.close():
         return out
     for q in side:
         end = np.array([x, y + q * half, z])
-        out.append(K.turned("GREASE HOLE", "dark", [(0, 0), (r * .24, 0), (r * .24, .0012), (0, .0012)], 14).moved(t=end if q > 0 else end - [0, .0012, 0]))
-        out.append(revolve("GREASE NIPPLE", "brass", [(0, .015), (.003, .014), (.0045, .009), (.0033, .006), (.0055, .004), (.0055, 0)], 8, "z").moved(K._turn((0, q, 0)), end))
+        out.append(turned("GREASE HOLE", "dark", [(0, 0), (r * .24, 0), (r * .24, .0012), (0, .0012)], 9).moved(t=end if q > 0 else end - [0, .0012, 0]))
+        out.append(revolve("GREASE NIPPLE", "brass", [(0, .015), (.003, .014), (.0045, .009), (.0033, .006), (.0055, .004), (.0055, 0)], 6, "z").moved(K._turn((0, q, 0)), end))
     if keeper:
         a = math.radians(turn)
         u, w = np.array([math.cos(a), 0, math.sin(a)]), np.array([-math.sin(a), 0, math.cos(a)])
@@ -172,13 +338,55 @@ def pin(name, at, half, r, keeper=1, turn=90.0, side=(1, -1), mat="castiron", he
         o = rounded([(-r * .85, -r * .28), (r * .85, -r * .28), (r * .85, r * .30), (-r * .85, r * .30)], r * .12, 3)
         out.append(slab("PIN KEEPER", mat, o, K.FLAT, -.004, .004, .0015).moved(R, P))
         for s in BOTH:
-            out += K.bolt(P + w * s * r * .55 + np.array([0, keeper * .004, 0]), (0, keeper, 0), .012, "zinc")
+            out += screw(P + w * s * r * .55 + np.array([0, keeper * .004, 0]), (0, keeper, 0), .012, "zinc")
     return out
 
 
 def shim(at, r, r1, y0, y1, mat="worn") -> list:
     """A bright ring between two plates that turn on each other."""
-    return [K.turned("WEAR RING", mat, [(r, y0), (r1, y0), (r1, y1), (r, y1)], pick(36, 18, 6)).moved(t=(at[0], 0, at[2]))] if near() else []
+    return [turned("WEAR RING", mat, [(r, y0), (r1, y0), (r1, y1), (r, y1)], pick(36, 18, 6)).moved(t=(at[0], 0, at[2]))] if K.close() else []
+
+
+def screw(at, to, d=.012, mat="zinc", washer=True) -> list:
+    """A bolt's six-sided head with its washer, only what one sees of it (24 triangles)."""
+    if not near():
+        return []
+    a = np.arange(6) * math.pi / 3
+    h, r = d * .62, d * .92
+    low = .10 * d if washer else -.0005
+    V = [np.stack([r * np.cos(a), r * np.sin(a), 0 * a + low], 1), np.stack([r * np.cos(a), r * np.sin(a), 0 * a + h], 1)]
+    i = np.arange(6)
+    j = (i + 1) % 6
+    T = [np.stack([i, j, 6 + j], 1), np.stack([i, 6 + j, 6 + i], 1), np.array([(6, 6 + k, 7 + k) for k in range(1, 5)])]
+    if washer:
+        b = np.arange(8) * math.pi / 4
+        V.append(np.stack([1.45 * r * np.cos(b), 1.45 * r * np.sin(b), 0 * b + .14 * d], 1))
+        T.append(np.array([(12, 12 + k, 13 + k) for k in range(1, 7)]))
+    return [part("BOLT", mat, np.concatenate(V), np.concatenate(T), 30).moved(laying(to), at)]
+
+
+def hinge(at, along, out_, long=.08, r=.008, leaf=.030, mat="blackpaint") -> list:
+    """A cover's or door's hinge: its pin along ``along``, a leaf to each side with two screws."""
+    if not K.close():
+        return []
+    o, a = np.asarray(out_, float), np.asarray(along, float)
+    u = np.cross(a, o)
+    R = np.stack([u, a, np.cross(u, a)], 1)
+    ps = [tube("HINGE", mat, [(0, -long / 2, r * .8), (0, long / 2, r * .8)], r, 8)]
+    for s in BOTH:
+        ps.append(rbox("HINGE", mat, (leaf, long * .92, .005), (s * (leaf / 2 + r * .4), 0, .0025), 0, 0))
+        for q in BOTH:
+            ps += [p for p in screw((s * (leaf * .62 + r * .4), q * long * .28, .005), (0, 0, 1), .007, washer=False)]
+    return [p.moved(R, at) for p in ps]
+
+
+def laying(to) -> np.ndarray:
+    """What is drawn with z up looks ``to``."""
+    t = np.asarray(to, float)
+    t = t / np.linalg.norm(t)
+    u = np.cross([0, 0, 1.0] if abs(t[2]) < .9 else [1.0, 0, 0], t)
+    u /= np.linalg.norm(u)
+    return np.stack([u, np.cross(t, u), t], 1)
 
 
 # --------------------------------------------------------------------------------------------- pipes
@@ -205,10 +413,10 @@ def clamp(at, to, along, n, gap, r=.013) -> list:
     w = np.cross(t, a)
     R = np.stack([a, w, t], 1)
     W = (n - 1) * gap + r * 3.2
-    out = [rbox("PIPE CLAMP", "plastic", (.034, W, r * 2.5), (0, 0, r * 1.25), .003, 1).moved(R, at)]
+    out = [rbox("PIPE CLAMP", "plastic", (.034, W, r * 2.5), (0, 0, r * 1.25), 0, 0).moved(R, at)]
     if K.close():
-        out.append(rbox("PIPE CLAMP", "zinc", (.030, W * .98, .005), (0, 0, r * 2.5 + .0025), .0015, 1).moved(R, at))
+        out.append(rbox("PIPE CLAMP", "zinc", (.030, W * .98, .005), (0, 0, r * 2.5 + .0025), 0, 0).moved(R, at))
         for k in range(max(1, n - 1)):
             y = (k - (n - 2) / 2) * gap if n > 1 else 0
-            out += K.bolt(np.asarray(at, float) + w * y + t * (r * 2.5 + .004), t, .010, "zinc", washer=False)
+            out += screw(np.asarray(at, float) + w * y + t * (r * 2.5 + .004), t, .010, "zinc", washer=False)
     return out
