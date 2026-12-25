@@ -125,8 +125,8 @@ def stub(v):
 
 _THIN = ("445/45R19.5", *_SMALL)
 MODULES = (
-    Chassis("ladder_low", "Level bed, thin and low", thin, weight=2, asks=("ahead", "rear", "floor", "wide", "pin", "edge", "paint"), lay=lay_ladder, numbers={"length": (8.0, 13.7, .01, 13.6), "floor": (.95, 1.20, .01, 1.02)}, lines=(1, 4), over=.12,
-            over_pin=.07, tyres=_THIN, gives=("floor", "level"), usual={"stand": "square", "coupling_z": .95, "body": "curtain", "tyre": "445/45R19.5"}, close=False),
+    Chassis("ladder_low", "Level bed, thin and low", thin, weight=2, asks=("ahead", "rear", "floor", "wide", "pin", "edge", "paint"), lay=lay_ladder, numbers={"length": (8.0, 13.7, .01, 13.6), "floor": (1.02, 1.20, .01, 1.06)}, lines=(1, 4), over=.12,
+            over_pin=.07, tyres=_THIN, gives=("floor", "level"), usual={"stand": "square", "coupling_z": .99, "body": "curtain", "tyre": "445/45R19.5"}, close=False),
     Chassis("coil", "Level bed with a well for steel coils", coil, weight=1, asks=("ahead", "rear", "floor", "wide", "pin", "edge", "paint"), lay=lay_ladder, trough=trough,
             fields=(Field("well", "Length of the well", (Option("usual", "7.23 m", 3), Option("long", "8.59 m", 1), Option("short", "6.30 m", 1))), Field("lids", "Lids on the well", (Option("on", "On", 2), Option("off", "Off", 1)))),
             numbers={"length": (10.0, 13.7, .01, 13.6), "floor": (1.15, 1.50, .01, 1.30)}, lines=(2, 4), over=.19, tyres=_BIG, gives=("floor", "level", "well"), girder=.64,
