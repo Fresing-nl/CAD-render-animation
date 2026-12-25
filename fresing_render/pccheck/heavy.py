@@ -25,6 +25,7 @@ from .checks import (CRANE_A, DATA, H, MILL, _boom_joint, _check, _mill_scene, _
                      _queue_job, _update, line)
 
 SMALL_ENV = "FRESING_PCCHECK_HEAVY_SMALL"
+SMALL_EEVEE_SAMPLES = 8                          # the app's own renders use 64 (queue._setup_animation)
 
 
 def small() -> bool:
@@ -658,11 +659,17 @@ def _eevee_test(ctx, scene, res: str, fmt: str, key: str, title: str):
     if not len(a.blocks):
         b = a.blocks.add()
         b.kind, b.joint, b.duration, b.use_from, b.to_angle = "JOINT", j.name, 2.0, False, math.radians(30)
+    from ..blender import queue
+    if small():                                  # task 0882: 64 EEVEE samples are a minute without a graphics card
+        os.environ[queue.EEVEE_SAMPLES_ENV] = str(SMALL_EEVEE_SAMPLES)     # read by the background renderer
     try:
         job = _queue_job(ctx, scene, "TEST", animation=a.name, minutes=30)
     except RuntimeError as exc:
         ctx.gpu_optional(exc)
         raise
+    finally:
+        if small():
+            os.environ.pop(queue.EEVEE_SAMPLES_ENV, None)
     ctx.metric(key.replace("_", " "), _per_frame(job.message), "s/frame")
     ctx.picture(job.output, key, title, model_check=False, gpu_optional=True, width=760,
                 settings=f"{res.upper()} EEVEE, a middle frame of the time test")
@@ -1697,7 +1704,7 @@ def heavy_plants(ctx):
     import numpy as np
     from mathutils import Euler
 
-    from ..blender import maker_scatter as MS, maker_terrain as M
+    from ..blender import maker_scatter as MS, maker_scatter_view as V, maker_terrain as M
     z = sizes()
     side = 900.0 if small() else 2450.0
     scene = ctx.fresh(CRANE_A)
@@ -1731,6 +1738,7 @@ def heavy_plants(ctx):
         for k in range(5):                          # the camera turns a little: the trees cut again
             cam.rotation_euler.z = np.radians(4.0 * (k + 1))
             t0 = time.perf_counter()
+            V.settle_camera(scene, z["w"] // 2)     # (a big wood: the squares the 3D view draws, task 0819)
             dg.update()
             moves.append(time.perf_counter() - t0)
         cam.rotation_euler.z = 0.0
@@ -1747,6 +1755,80 @@ def heavy_plants(ctx):
         _memory(ctx)
         out.append(f"{n:,} trees: worked out {made:.1f} s, render {info['seconds']} s, a camera move {move:.0f} ms")
     return "; ".join(out)
+
+
+@line("heavy.big_woods", "Big woods: a million plants on 2.6 x 2.6 km, walked through and rendered", "0.2.667", (H,),
+      expected=150,
+      what="A terrain of 2.6 x 2.6 km overgrown with trees, conifers and bushes (about a million plants; scaled down 0.7 x 0.7 km "
+           "with about 70,000). How long the plants take, how long the 3D view's squares of far woods take to be made, the "
+           "work of a walk of 10 x 5 m through the wood, a brush stroke, the Solid view's picture (with a graphics card), and "
+           "a picture from high up with the wood to the horizon (graphics card, draft)",
+      shows="Whether far trees stay cheap on this PC: a picture and its memory hardly depend on how far the wood goes on, and "
+            "walking works out a few squares at a time",
+      not_shown="The 3D view's real frame rate on your screen (the check runs without a window)")
+def heavy_big_woods(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Euler
+
+    from ..blender import maker_scatter as MS, maker_scatter_view as V, maker_terrain as M
+    from ..core import scatter as S
+    z, w = sizes(), sizes()["w"] // 2
+    side = 700.0 if small() else 2600.0
+    scene = ctx.fresh(CRANE_A)
+    t = M.make(scene, side, side, 2.0)
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    t.hills(amp=30.0, scale=450.0, keep_flat=70.0, centre=(cx, cy))
+    M.update(scene)
+    t0 = time.time()
+    lids = [MS.add_layer(scene, k).id for k in ("broadleaf", "conifer", "bush")]
+    X, Y = t.grid(t._all())
+    for lid in lids:
+        t.channels[S.PREFIX + lid][:] = (np.hypot(X - cx, Y - cy) > 60.0).astype(np.float32)
+    t.touch()
+    M.update(scene)
+    n = sum(MS.count(scene, lid) for lid in lids)
+    ctx.metric("plants", n, "")
+    ctx.metric("worked out", time.time() - t0, "s")
+    _check(V.big(scene), f"{n:,} plants on {side:g} m are not taken for a big wood")
+    gz = float(t.height(np.array([cx]), np.array([cy - 80.0]))[0])
+    cam = scene.camera = bpy.data.objects.new("Big woods", bpy.data.cameras.new("Big woods"))
+    scene.collection.objects.link(cam)
+    cam.location, cam.rotation_euler, cam.data.clip_end = (cx, cy - 80.0, gz + 3.0), Euler((np.radians(88.0), 0, 0)), 20000.0
+    dg = bpy.context.evaluated_depsgraph_get()
+    t0 = time.perf_counter()
+    V.settle_camera(scene, w)
+    dg.update()
+    ctx.metric("squares made", time.perf_counter() - t0, "s")
+    squares = V.squares(scene)
+    _check(squares and sum(len(ob.data.vertices) for ob in squares.values()) == n, "the squares do not hold every plant")
+    walk = []
+    for k in range(10):
+        cam.location.y -= 5.0
+        t0 = time.perf_counter()
+        V.settle_camera(scene, w)
+        dg.update()
+        walk.append(1000.0 * (time.perf_counter() - t0))
+    walk = float(np.median(walk))
+    ctx.metric("a step of 5 m", walk, "ms")
+    t0 = time.perf_counter()
+    t.channel_dab(S.PREFIX + lids[-1], cx + 100.0, cy, 15.0, 1.0, True)
+    M.update(scene)
+    dg.update()
+    dab = 1000.0 * (time.perf_counter() - t0)
+    ctx.metric("a touch of the brush", dab, "ms")
+    if ctx.has_gpu:                 # (as in heavy.plants)
+        _first, again = first_draw(scene, w, z["h"] // 2, os.path.join(ctx.work, "big_woods_solid.png"))
+        scene.camera = cam
+        ctx.metric("Solid view picture", again, "s")
+    cam.location = (cx, y0 + 0.08 * side, gz + min(260.0, 0.25 * side))
+    cam.rotation_euler = Euler((np.radians(76.0), 0, 0))
+    info = _still(ctx, scene, "big_woods", f"A wood of {n:,} plants to the horizon (draft)", w, z["h"] // 2, "draft",
+                  gpu=ctx.has_gpu)
+    _memory(ctx)
+    return (f"{n:,} plants: a step of 5 m {walk:.0f} ms, a touch of the brush {dab:.0f} ms, render from high up "
+            f"{info['seconds']} s")
 
 
 @line("heavy.welds", "Welded frame: how fast the welds are found", "0.2.279", (H,), expected=90,

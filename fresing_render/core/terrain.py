@@ -27,6 +27,7 @@ Units: metres, x / y on the floor, z up. Nothing here formats a number (``core/u
 from __future__ import annotations
 
 import base64
+import importlib
 import json
 import math
 import re
@@ -167,6 +168,8 @@ def fbm(x, y, scale: float, octaves: int = 5, seed: int = 1, gain: float = 0.5):
 # --------------------------------------------------------------------------------------------------------------------
 
 STAMPS: dict[str, type] = {}
+STAMP_MODULES = {"ground_pad": "area_pieces", "surface": "area_pieces", "quay": "area_pieces", "fence": "area_pieces"}
+#                 task 0860g: kinds whose module is loaded when a saved terrain names them (nobody has to import it first)
 
 
 def stamp_kind(kind: str):
@@ -245,6 +248,8 @@ def stamp_from_data(d: dict) -> Stamp:
         raise TerrainError("This terrain's stamps are damaged")
     d = dict(d)
     kind = d.pop("kind", "")
+    if isinstance(kind, str) and kind not in STAMPS and kind in STAMP_MODULES:
+        importlib.import_module("." + STAMP_MODULES[kind], __package__)
     cls = STAMPS.get(kind) if isinstance(kind, str) else None
     if cls is None:
         raise TerrainError(f"This terrain has a '{kind}' that this version of the app does not know")

@@ -43,6 +43,7 @@ LISTS = {
     "joints": ListInfo("Joints", "FRESING_PT_joints"),
     "mechanisms": ListInfo("Mechanisms", "FRESING_PT_mechanisms"),
     "cylinders": ListInfo("Cylinders", "FRESING_PT_cylinders"),
+    "loops": ListInfo("Closed rings", "FRESING_PT_loops"),
     "lead": ListInfo("Lead motions", ""),
     "lead_rows": ListInfo("Lead motions", "", parent="lead"),
     "animations": ListInfo("Animations", "FRESING_PT_animation"),

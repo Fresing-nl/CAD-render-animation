@@ -2627,24 +2627,51 @@ def _section(name: str, eaves: float) -> tuple:
     return SECTIONS[name]
 
 
-def _column_points(T: _Topo, sh: _Shape) -> list:
-    """Where a room's columns stand: (x, y, height). Along its two long walls, or on a grid."""
+def _column_lines(T: _Topo, sh: _Shape) -> list:
+    """Where along a room its columns stand (the frame lines, u); [] = it has none, or no room for them."""
     room, fr = sh.r, sh.frame
     if room.columns not in ("walls", "grid"):
         return []
-    sz = sizes(room.eaves)
     h, b, _tw, _tf = _section(room.column_section, room.eaves)
     gap = _wall_gap(T, sh)
     iu, iv = gap + b / 2 + 0.02, gap + h / 2
     if fr.umax - fr.umin < 2 * iu + 0.5 or fr.vmax - fr.vmin < 2 * iv + 0.5:
         return []
+    return _spread(fr.umin + iu, fr.umax - iu, room.column_bay or sizes(room.eaves).bay,
+                   MOST // 2 if room.columns == "walls" else 64)
+
+
+def _with_steel(sh: _Shape) -> bool:
+    return sh.r.roof != "open" and sh.r.steel in STEELS[1:]
+
+
+def _corner_columns(T: _Topo, sh: _Shape) -> list:
+    """The columns under the roof steel at an L, T or U shaped room's inner corners (task 0834e), as ``_column_points``
+    gives the rows – kept apart from them: a crane's runway stands on the rows."""
+    if not _with_steel(sh) or sh.r.columns not in ("walls", "grid"):
+        return []
+    from . import workshop_steel as _steel
+    return _steel.corner_columns(T, sh)
+
+
+def _column_points(T: _Topo, sh: _Shape) -> list:
+    """Where a room's columns stand: (x, y, height). Along its two long walls, or on a grid."""
+    room, fr = sh.r, sh.frame
+    us = _column_lines(T, sh)
+    if not us:
+        return []
+    if _with_steel(sh):                              # task 0834e: … and beside an inner corner
+        from . import workshop_steel as _steel
+        us = _steel.with_corners(T, sh, us)
+    sz = sizes(room.eaves)
+    h, b, _tw, _tf = _section(room.column_section, room.eaves)
+    gap = _wall_gap(T, sh)
+    iu, iv = gap + b / 2 + 0.02, gap + h / 2
     if room.columns == "walls":
-        us = _spread(fr.umin + iu, fr.umax - iu, room.column_bay or sz.bay, MOST // 2)
         vs = [fr.vmin + iv, fr.vmax - iv]
         if fr.prof is not None and len(fr.prof.bays) > 1:                     # task 0820a: a row under every valley
             vs[1:1] = [v for v in fr.prof.valleys if vs[0] + 1.0 < v < vs[-1] - 1.0]
     else:
-        us = _spread(fr.umin + iu, fr.umax - iu, room.column_bay or sz.bay, 64)
         vs = _spread(fr.vmin + iv, fr.vmax - iv, room.column_across or room.column_bay or sz.bay, 64)
     out = []
     n = len(sh.poly)
@@ -2966,7 +2993,7 @@ def _plan(T: _Topo, detail: str) -> dict:
             if full and (sh.r.roof in PITCH_RANGE or sh.r.gutters != "standard") and _has_trim(T, sh):
                 plan[f"trim {rid}"] = lambda both=both: both()[1]
         if full:
-            cols = _column_points(T, sh)
+            cols = _column_points(T, sh) + _corner_columns(T, sh)
             if cols:
                 plan[f"columns {rid}"] = lambda sh=sh, cols=cols: _build_columns(T, sh, cols)
             lamps = _lamp_points(T, sh)
@@ -3119,7 +3146,8 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
     those rooms (their mitres and gables); an opening only its wall and itself (and the gutters whose downpipes stand clear of it, task 0820a). Parts that are new or gone show
     when ``part_names`` is compared before and after. ``was``: the ``topology`` from before the change – when the
     rooms are no longer the same rooms, every part is named. ``level`` (task 0630a): a room id whose BUILDING's floor
-    level changed – every part of that building, its aprons and what stands in it. ``yard=`` names a yard's part. An
+    level changed, or that was moved – every part of that building, its aprons, what stands in it and the loose walls at
+    its corners with their doors (task 0834e). ``yard=`` names a yard's part. An
     opening's apron goes with its frame."""
     T = _Topo(ws)
     plan = _plan(T, detail)
@@ -3156,6 +3184,11 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
                 add_wall(wid)
             for j, _f in sh.spurs:
                 add_wall(T.segs[j].wall.id)
+                door_walls.add(T.segs[j].wall.id)
+        for v in list(nodes):                        # task 0834e: a loose wall at one of its corners is pulled along
+            for wid in T.walls_at(v):                # when the building moves, its doors and the room beside it too
+                door_walls.add(wid)
+                add_wall(wid)
     if room is not None and room in T.shape_of:
         sh = T.shape_of[room]
         add_shape(sh)
@@ -3199,7 +3232,8 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
     rooms = {sh.r.id for sh in shapes}               # task 0624: the add-ons' parts (``items``: mezzanine=, marking=)
     for mod in _addons():
         out |= mod.changes(T, rooms, **items)
-    if level is not None:                            # task 0630a: the markings on a floor that went up or down
+    if level is not None or (shapes and any(T.room_level.values())):    # task 0630a: the markings on a floor that went
+        # up or down – also where a floor's border passed them (task 0834e)
         out.add("markings")
     return {n for n in out if n in plan}
 
@@ -3251,7 +3285,7 @@ def column_points(ws: Workshop, rid: str) -> list:
     T = _Topo(ws)
     sh = T.shape_of.get(rid)
     lv = T.room_level.get(rid, 0.0)
-    return [(x, y, h + lv) for x, y, h in _column_points(T, sh)] if sh is not None else []
+    return [(x, y, h + lv) for x, y, h in _column_points(T, sh) + _corner_columns(T, sh)] if sh is not None else []
 
 
 def room_level(ws: Workshop, rid: str) -> float:
@@ -3277,7 +3311,8 @@ class RoomFrame:
     vmin: float
     vmax: float
     wall_gap: float                 # half the thickest wall round it: a wall's inner face lies this far in
-    columns: list                   # its own columns (setting ``columns``): (x, y, top)
+    columns: list                   # its own columns (setting ``columns``): (x, y, top) – the rows, without the ones
+    #                                 at an L-shaped room's inner corners (``column_points`` has those too)
     section: tuple                  # their H section (depth across the room, flange width, web, flange)
     lamps: str                      # LAMP_KINDS
     lamp_drop: float                # how far the lamps hang under the eaves (the size table's when not set)

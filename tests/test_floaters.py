@@ -175,6 +175,48 @@ def test_another_wave_does_what_the_seas_own_does():
     assert off[0] < 0.3 and off[2] < 0.01
 
 
+RIPPLE = 0.2, 12.0                                       # m high, m long: a ship's wave, short beside the container
+
+
+def both(current, way=0.0):
+    """The same wave, riding on the water of a ``current``, as a row of the sea and by ``more``; ``way`` rad."""
+    a, k = RIPPLE[0], 2.0 * math.pi / RIPPLE[1]
+    dx, dy, w0 = math.cos(way), math.sin(way), math.sqrt(F.G * k)
+    w = w0 + k * (dx * current[0] + dy * current[1])                     # as it passes a point that stands still
+
+    def other(x, y, t):
+        s = a * np.sin(k * (dx * x + dy * y) + 0.3 - w * t)
+        return s, w0 * s * dx, w0 * s * dy, k
+    return (F.Sea(S.as_drawn([(a, dx, dy, k, 0.3, w)], current=current)),
+            F.Sea(S.as_drawn((), current=current), more=[other]))
+
+
+@pytest.mark.parametrize("current", [(0.0, 0.0), (1.0, 0.0), (-1.5, 0.0), (0.0, 1.5), (0.6, -0.8)])
+def test_another_wave_in_a_current_moves_the_water_as_the_seas_own(current):
+    """Task 0866f: its upward speed and acceleration were taken at a point that stands still, not going with the water."""
+    x, y = np.random.default_rng(1).uniform(-30.0, 30.0, (2, 200))
+    seen = []
+    for sea in both(current, 0.4):
+        h, hx, hy, kept = sea.surface(x, y, 7.3)
+        seen.append([h, hx, hy, *np.hstack(sea.below(np.full(200, 0.5), kept)).T])
+    off = np.abs(np.array(seen[0]) - np.array(seen[1])).max(1)
+    assert off.max() < 2e-3, off                                         # m, m/s, m/s^2; 0.1 m/s before the repair
+
+
+@pytest.mark.parametrize("current", [(0.0, 0.0), (0.5, 0.0), (1.0, 0.0), (1.5, 0.0), (-1.5, 0.0), (0.0, 1.5)])
+def test_another_wave_in_a_current_moves_a_box_as_the_seas_own(current):
+    """Review 0865a, finding 8: at 1 m/s the container's pitch fell from 15.5 to 9.9 degrees."""
+    swings, went = [], []
+    for sea in both(current):
+        sim = sim_of([LOADED], sea)
+        P, R, _ = sim.run(sim.start([[0.0, 0.0]], yaw=1.2), 40 * 25, 25)
+        roll, pitch, _ = np.degrees(F.euler(R[300:, 0]))
+        swings.append([np.ptp(P[300:, 0, 2]), np.ptp(roll), np.ptp(pitch)])
+        went.append(P[-1, 0, :2] - P[0, 0, :2])
+    assert np.abs(np.array(swings[1]) / swings[0] - 1.0).max() < 0.04, swings
+    assert np.abs(went[0] - went[1]).max() < 0.5, went                   # of 60 m at 1.5 m/s
+
+
 # ---- drift: what the study had wrong ------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("lam", [0.0, 0.9])
