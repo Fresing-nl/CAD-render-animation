@@ -209,10 +209,41 @@ Pictures for his OK: both faces from the front corner, front, side and rear corn
 
 # 0887e – Chassis vans and what is built on them
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start (his OK on b, 25 Dec; a's note) · **Starts from:** `main`, then merge `claude/quirky-euler-9v0vp1` (0887a) and `claude/wonderful-davinci-0nd340` (0883g); queues when both are on `main`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, `[full run]` green (25 Dec), queues when 0887a, 0883g and 0883h are on `main` · **Starts from:** `main`, then merge `claude/quirky-euler-9v0vp1` (0887a) and `claude/wonderful-davinci-0nd340` (0883g); queues when both are on `main`
 **Area:** `core/vehicles/van_bodies/`; takes over 0883g – i's bodies in van size where they exist, never a second copy
 
 Single and crew cab with an open frame behind it, twin wheels where they belong. **On it:** flat bed with sides · tipper to the rear and three ways · box with rear doors or roller door, with a lift · refrigerated box · low box that starts right behind the cab · **walk-in parcel van** · curtain side · glass carrier with frames at the side · service body with shutters · small crane behind the cab or on a corner of the bed (the cranes come from **0897a**; the owner asked for this one on 25 Dec) · cherry picker · recovery bed with winch · beaver tail for a mini digger · road works with arrow board · small refuse tipper · gritter · market and food van with its flap. Each in its real lengths and heights, with its moving parts.
+
+## Report 0887e (25 Dec 2026)
+
+**What there is now.** Sixteen bodies on the large van's chassis cab, crew cab and platform cab, each in its real lengths and heights: flat bed with sides · tipper to the rear and three ways, on wish with a cage · box with rear doors
+or a roller door, side doors, a nose over the cab · refrigerated box · low box with a ramp · walk-in parcel van · curtain side with a sleeping box · glass carrier · service body with shutters · cherry picker · recovery bed with winch ·
+beaver tail · road works with an arrow board whose lamps shine · refuse tipper with bin lift · gritter · market and food van. Things that go with them: a tail lift behind the doors, one folded under the body, a snow plough.
+**Pictures for the owner's OK: `tasks/0887_page/e/index.html`** (84 pictures; one line to copy). Not on offer yet: the page to choose a van is 0836g / 0883m, so no tour stop, PC-check line or function entry.
+
+**Files:** `core/vehicles/van_bodies/` (one file per body, `_kit.py`), `van_fit/tail_lift.py`, `van_fit/plough.py`; additions in `van_frame.py` / `van_space.py` (a body says when it is at work, how far it sticks out, where a load
+stands); `looks.py` three colours. Box, refrigerated box, curtain, tipper, drop sides, beaver tail and tail lift are the **trucks' own drawings** with a width (`bodies/`): one drawing, two sizes. Note: `VAN-API.md`, `tasks/layout/0887e.md`.
+
+**Measured** (4-core web machine): a body has 6,700 – 33,000 triangles Close-up, 2,000 – 8,200 Normal, at most 690 Traffic, 48 Far or fewer. The cherry picker's basket floor stands about 7.6 m up: one works at about 9.5 m (the brief's list
+says 10 – 14 m for real ones of 3.5 t).
+
+**Found on the way:**
+
+- 0883g and 0883h both gave the truck's `Body` a field `floor` (a number, a function): together the tail lift stopped with an error. It is one field now. **Whoever of the two lands second meets this**: the solution is on this branch.
+- The swap body's legs stood 5 cm in a battery (one truck of 500 at random): 2 cm further out, thinner foot.
+- The refrigerated box's side-door step hung in the rear wheel (seen in the pictures), beds narrower than the twin tyres let a folded side run into them: both have a test now.
+
+**Open:**
+
+- **No small crane on a van yet:** the cranes are 0897a's (running). 0897a or a follow-up puts one behind the cab.
+- Road works, recovery and refuse are drawn for the van here, not taken from 0883i: the owner wants those looks made again (0894).
+- The cabs in the pictures are the frame's simple ones until 0887b lands. Only the large van was drawn in pictures; the medium and old ones take the same bodies, tested at random.
+- With all sides down the rear one hangs before the lamps, as on a real one. The glass shows as a dark mirror from behind.
+- Weights are estimates.
+
+**Independent check:** no subagent; own tests (`tests/test_van_bodies.py`, every choice at every level) and a look for parts that run into wheels and lamps.  
+**Runs:** one full run (51844567906, 181 jobs): green. One piece (test suite 70) was stopped at 15 minutes with 80 % passed and no failure, inside a test of the parts library that this task does not touch; that piece alone was run again (7.8 min).  
+**Model:** Opus · Medium was right.
 
 # 0887f – Work and delivery: on the roof, inside, behind the doors
 
