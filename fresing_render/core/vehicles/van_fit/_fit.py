@@ -10,7 +10,7 @@ import math
 import numpy as np
 
 from ..chassis._kit import Bench                                                            # noqa: F401
-from ..kit import FRONT, bar, cross, plate, rbox, revolve, tube
+from ..kit import FRONT, bar, cross, part, plate, rbox, revolve, tube
 from ..paint import GLYPH
 from ..parts import tagged
 from ..van_frame import Field, Option
@@ -61,6 +61,15 @@ def dip(a):
     return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
 
 
+def laid(p, V, angle=40):
+    """A part whose points have been moved about: its normals are worked out again."""
+    V = np.asarray(V, float)
+    u, i = np.unique(np.round(V, 7), axis=0, return_inverse=True)
+    q = part(p.name, p.mat, u, i.reshape(-1)[p.T], angle, p.node)
+    q.lamp, q.zone = p.lamp, p.zone
+    return q
+
+
 def put(parts, at, look=0.0, down=0.0):
     R = turn(look) @ dip(down)
     return [p.moved(R, at) for p in parts]
@@ -78,8 +87,8 @@ def lamp(b, name, kind, at, w, h, look=0.0, down=0.0, function="", mat="lens_whi
     d = .055 if not round_ else .075
     L = []
     if round_:
-        r, n = w / 2, 28 if close else 14 if near else 8
-        prof = [(0, -d), (.55 * r, -d), (1.02 * r, -.35 * d), (1.10 * r, 0), (1.10 * r, .012), (1.0 * r, .012), (.97 * r, .002)] if near else [(0, -d), (1.08 * r, -.3 * d), (1.08 * r, .006)]
+        r, n = w / 2, 28 if close else 10 if near else 5
+        prof = [(0, -d), (.55 * r, -d), (1.02 * r, -.35 * d), (1.10 * r, 0), (1.10 * r, .012), (1.0 * r, .012), (.97 * r, .002)] if close else [(0, -d), (.55 * r, -d), (1.08 * r, -.2 * d), (1.10 * r, .012), (.97 * r, .010)] if near else [(0, -d), (1.08 * r, -.3 * d), (1.08 * r, .006)]
         L.append(revolve(stem, body, prof[::-1], n, "x", 40))
         L.append(tagged(revolve(stem + " LENS", mat, [(0, .010), (.6 * r, .008), (.985 * r, .002)][::-1] if near else [(0, .008), (r, .006)][::-1], n, "x", 60), name, "face"))
         if close:
@@ -112,10 +121,10 @@ def lamp(b, name, kind, at, w, h, look=0.0, down=0.0, function="", mat="lens_whi
 
 def dome(b, name, at, r=.068, high=.14, low=False):
     """A beacon: a black foot, a ribbed amber dome, the light in it."""
-    n, near = b.v.pick(32, 18, 8), b.near
+    n, near = b.v.pick(32, 14, 5), b.near
     h = high * (.62 if low else 1.0)
-    L = [revolve("BEACON", "black", [(0, -.05), (.8 * r, -.05), (.85 * r, 0), (1.12 * r, .002), (1.12 * r, .022), (1.02 * r, .030), (0, .030)][::-1], n, "z")]
-    prof = [(0, h), (.55 * r, .985 * h), (.86 * r, .88 * h), (.97 * r, .70 * h), (r, .030)]
+    L = [revolve("BEACON", "black", [(0, -.05), (.8 * r, -.05), (.85 * r, 0), (1.12 * r, .002), (1.12 * r, .022), (1.02 * r, .030), (0, .030)][::-1] if near else [(1.02 * r, .030), (1.1 * r, -.02)], n, "z")]
+    prof = [(0, h), (.55 * r, .985 * h), (.86 * r, .88 * h), (.97 * r, .70 * h), (r, .030)] if near else [(0, h), (.86 * r, .88 * h), (r, .030)]
     if b.v.close:                                                  # rings round the dome, as the lens has them
         prof = [(0, h), (.55 * r, .985 * h), (.84 * r, .90 * h)] + [(r * (.95 + .02 * (k % 2)), .84 * h - k * (.84 * h - .032) / 13) for k in range(14)]
     L.append(tagged(revolve("BEACON", "lens_amber", prof, n, "z", 50), name, "lens" if near else "face"))
@@ -167,6 +176,42 @@ def board(w, h, stripe, ground, step, at, look=180.0, lean=1.0, thick=.003, tilt
     return [p.moved(R, at) for p in L]
 
 
-def rail(b, name, mat, pts, r, n=12, spline=0):
-    """A bent tube; at Traffic without the bends' extra points."""
-    b.add(tube(name, mat, pts, r, b.v.pick(n, max(8, n // 2 + 2), 5), spline=spline if b.v.close else min(spline, 2) if b.near else 0))
+class Fit(Bench):
+    """A bench that knows how much each level shows. ``lod``: 0 = from afar too, 1 = Normal and Close-up, 2 = only Close-up."""
+    def __init__(self, v):
+        super().__init__(v)
+        self.close = v.close
+
+    def shows(self, lod) -> bool:
+        return lod == 0 or bool(self.close if lod == 2 else self.near)
+
+    def box(self, name, mat, size, at, r=.003, seg=1, lod=1):
+        """A box: its edges are round only from close by."""
+        if self.shows(lod):
+            self.out.append(rbox(name, mat, size, at, r if self.close else 0, seg if self.close else 0))
+
+    def pipe(self, name, mat, pts, r, n=12, spline=0, lod=1, closed=False):
+        """A bent tube; with fewer sides the further away."""
+        if self.shows(lod):
+            if not self.near and len(pts) > 6 and not closed:
+                pts = [pts[round(k * (len(pts) - 1) / 4)] for k in range(5)]
+            self.out.append(tube(name, mat, pts, r, self.v.pick(n, max(5, round(n * .42)), 4), spline=self.v.pick(spline, min(spline, 2 if len(pts) < 6 else 0), 0), closed=closed))
+
+    def turned(self, name, mat, prof, at=(0, 0, 0), n=24, axis="z", lod=1):
+        """A round thing from its outline [(radius, along)]."""
+        if self.shows(lod):
+            self.out.append(revolve(name, mat, prof if axis == "z" else prof, self.v.pick(n, max(8, round(n * .42)), 5), axis, 40).moved(t=at))
+
+    def can(self, name, mat, r, h, at=(0, 0, 0), n=24, axis="z", lod=1, edge=.004):
+        """A plain cylinder from ``at`` along ``axis``, its rims broken."""
+        e = min(edge, .3 * r, .3 * h) if self.close else 0
+        self.turned(name, mat, [(0, h), (r - e, h), (r, h - e), (r, e), (r - e, 0), (0, 0)] if e else [(0, h), (r, h), (r, 0), (0, 0)], at, n, axis, lod)
+
+    def put(self, parts, at, look=0.0, down=0.0):
+        self.out += put(parts, at, look, down)
+
+
+def seed(*k):
+    """The same things in the same places for the same choice."""
+    import zlib
+    return np.random.default_rng(zlib.crc32(repr(k).encode()))
