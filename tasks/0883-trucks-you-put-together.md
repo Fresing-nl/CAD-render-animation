@@ -252,6 +252,30 @@ Every body has its length, height and width in the real steps, two or three look
 - A body that carries something gives its floor's height, size and strongest places as data: the user's own machine can be set on it, as on 0836d1's trailers. Loads that suit it (pallets, pipes, sand, containers, drums) as a choice, also empty.
 - Bodies of one part share a file of tools (`bodies/_closed.py`, `_open.py`, `_special.py`). Pictures: every body once on the truck that suits it, one of them at three lengths, everything that opens open.
 
+## Report 0883g – closed bodies (25 Dec 2026)
+
+**What there is now.** Six closed bodies, each in its own file and found by itself: box (smooth, posts, ribbed; two doors or a roller door; side door), refrigerated (unit over the cab or under the
+floor), curtain side (straps, smooth, over drop sides), furniture box (with or without the part over the cab), beverage body (wall that swings up, or shutters), livestock (1 – 3 decks, ramp). Two tail
+lifts: one closes against the doors, one folds away under the floor; put away, level with the floor or on the ground. Doors, curtains, walls and ramps open; inside empty or loaded. The owner's OK on all
+of them: 25 Dec, page `tasks/0883_page/g/` (47 pictures). Movable doors, the opening roof, the car box and the race team are 0893.
+
+**For h and i** (`tasks/0883/TRUCK-API.md`, `tasks/layout/0883g.md`): shared tools in `bodies/_closed.py`; a body may give its `floor`, its strongest places (`bearing`, read by `Layout.floors()`), a `check` of its
+own in words, `usual` that follows its own choices; a hinge along the vehicle (`"x"`).
+
+**Shared files changed:** `kit.py`, `parts.py`, `truck_frame.py`, `truck_space.py`, `modular.py`, `blender/vehicles.py` (the "x" hinge in the scene), `bodies/plain.py` (its plain box out; flat bed and tipper stay for h),
+`chassis/at_rear.py` (its plain tail lift out). A fault found when merging 0883a: a new truck of another cab kept the length and height of the first design's body in its text; mended in `modular.with_design`, with a test.
+An older test was widened on purpose: a rear door may now also lie folded right round against the side, not only stand behind the truck.
+
+**Tests and runs.** 44 new tests (`tests/test_truck_closed.py`: every look and level within its limit of triangles, doors, lifts, what goes with what). One `[full run]`, green at the first try (51824420950: 179 jobs, 26.5 min), on
+0883a's finished branch and `main`. The lane run before it was red (0883a's branch was not finished then); one more was cancelled by a newer push. No subagents; no independent test was made.
+
+**Open.**
+- Sizes come from search extracts of makers' sheets and sale listings, the sheets themselves were not opened; hinges, ribs and all weights are estimates (`tasks/0883/REF-bodies-closed.md` marks each).
+- A roller door is open or closed, nothing between. No animals in the livestock body. Three decks at 2.90 m on the test truck pass 4.00 m, 2.85 m fits.
+- The app does not draw Close-up yet (0885): those pictures came from a separate script. No button, guide text, tour stop or PC-check line yet: they come with the page (0836g, 0883m).
+
+**Model:** Opus · Medium, right for this one.
+
 # 0883j – Cranes on the truck
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note
