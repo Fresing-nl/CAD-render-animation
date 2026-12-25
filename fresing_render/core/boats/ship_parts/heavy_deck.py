@@ -1,8 +1,8 @@
 """The free deck of a heavy transport ship (task 0890b): plates that have carried much, lines to lay a load by, covers of the tanks in rows, eyes to lash to."""
 import numpy as np
 
-from .. import fit as F, ship_kit as K, steel_house as S
-from ...vehicles.kit import part, rbox, tube
+from .. import fit as F, plain as PL, ship_kit as K, steel_house as S
+from ...vehicles.kit import part
 from ..model import Model
 from ..ship_frame import Deck, Thing, Unit
 from .deck_things import SIDE, X
@@ -54,31 +54,31 @@ def _stores(v):
     """What the riding crew left at the foot of the wall: their containers on frames, stacks of plate, timber for the next load, a basket."""
     parts, many = [], []
     if K.light():
-        return Model([K.slab("STORES", "white", -3.0, 3.0, -1.2, 1.2, 0, 2.6, 0)])
+        return Model([PL.slab("STORES", "white", -3.0, 3.0, -1.2, 1.2, 0, 2.6, 0)])
     for x, y, tone in ((4.8, -3.0, "white"), (4.8, -.2, "orange"), (-2.4, -3.0, "box")):
-        parts += [K.slab("SKID", "gear", x - 3.1, x + 3.1, y + g - .1, y + g + .1, 0, .22, .01) for g in (-1.0, 1.0)]
+        parts += [PL.slab("SKID", "gear", x - 3.1, x + 3.1, y + g - .1, y + g + .1, 0, .22, .01) for g in (-1.0, 1.0)]
         many.append(("container", {"long": 6.06, "tone": tone}, [(x, y, .22, 0.0)]))
     for i, (x, y) in enumerate(((-2.6, .2), (4.9, 3.0), (.3, 3.0), (-4.6, 3.1))):
         if i % 2:
             for j in range(4):
-                parts += [K.slab("TIMBER", "timber", x - 1.8, x + 1.8, y - 1.0 + g * .52, y - 1.0 + g * .52 + .30, .02 + j * .31, .02 + j * .31 + .29, .01) for g in range(4) if (g + j * 3 + i) % 7]
+                parts += [PL.slab("TIMBER", "timber", x - 1.8, x + 1.8, y - 1.0 + g * .52, y - 1.0 + g * .52 + .30, .02 + j * .31, .02 + j * .31 + .29, .01) for g in range(4) if (g + j * 3 + i) % 7]
         else:
-            parts += [K.slab("PLATES", "steel", x - 1.6 + .1 * g, x + 1.7 - .1 * (g % 2), y - .9, y + .9 - .08 * g, .15 + .07 * g, .19 + .07 * g, 0) for g in range(6)] + [K.slab("PLATES", "timber", x + a, x + a + .15, y - .9, y + .9, 0, .15, 0) for a in (-1.1, 0, 1.1)]
-    parts += [K.slab("BASKET", "yellow", -7.4, -6.0, -3.6, -1.6, 0, .12, .01)] + [tube("BASKET", "yellow", [(-7.4, -3.6, z), (-6.0, -3.6, z), (-6.0, -1.6, z), (-7.4, -1.6, z)], .035, 6, closed=True) for z in (.4, .7, 1.0)] + [tube("BASKET", "yellow", [(x, y, .1), (x, y, 1.0)], .035, 6) for x in (-7.4, -6.7, -6.0) for y in (-3.6, -1.6)]
-    parts += [tube("HOSE", "rubber", [(-6.6 + .8 * np.cos(a) + .02 * a, 1.2 + .8 * np.sin(a), .06 + .012 * a) for a in np.linspace(0, 18, 60)], .05, 5)]
-    return Model(S._joined(parts), many=K.gather(many))
+            parts += [PL.slab("PLATES", "steel", x - 1.6 + .1 * g, x + 1.7 - .1 * (g % 2), y - .9, y + .9 - .08 * g, .15 + .07 * g, .19 + .07 * g, 0) for g in range(6)] + [PL.slab("PLATES", "timber", x + a, x + a + .15, y - .9, y + .9, 0, .15, 0) for a in (-1.1, 0, 1.1)]
+    parts += [PL.slab("BASKET", "yellow", -7.4, -6.0, -3.6, -1.6, 0, .12, .01)] + [PL.tube("BASKET", "yellow", [(-7.4, -3.6, z), (-6.0, -3.6, z), (-6.0, -1.6, z), (-7.4, -1.6, z)], .035, 6, closed=True) for z in (.4, .7, 1.0)] + [PL.tube("BASKET", "yellow", [(x, y, .1), (x, y, 1.0)], .035, 6) for x in (-7.4, -6.7, -6.0) for y in (-3.6, -1.6)]
+    parts += [PL.tube("HOSE", "rubber", [(-6.6 + .8 * np.cos(a) + .02 * a, 1.2 + .8 * np.sin(a), .06 + .012 * a) for a in np.linspace(0, 18, 60)], .05, 5)]
+    return PL.trimmed(Model(S._joined(parts), many=K.gather(many)))
 
 
 def _cover(_v):
     """A manhole: a ring, its lid with bolts round it."""
     if K.light():
-        return Model([F.cyl("MANHOLE", "gear", (0, 0, 0), (0, 0, .03), .36, 8)])
-    return Model([F.cyl("MANHOLE", "steel", (0, 0, -.005), (0, 0, .022), .42, 24), F.cyl("MANHOLE LID", "laydeck", (0, 0, .02), (0, 0, .045), .34, 24), *[F.cyl("MANHOLE BOLT", "steel", (.37 * np.cos(a), .37 * np.sin(a), .02), (.37 * np.cos(a), .37 * np.sin(a), .055), .022, 6) for a in np.arange(12) * np.pi / 6]])
+        return Model([PL.cyl("MANHOLE", "gear", (0, 0, 0), (0, 0, .03), .36, 8)])
+    return Model([PL.cyl("MANHOLE", "steel", (0, 0, -.005), (0, 0, .022), .42, 24), PL.cyl("MANHOLE LID", "laydeck", (0, 0, .02), (0, 0, .045), .34, 24), *[PL.cyl("MANHOLE BOLT", "steel", (.37 * np.cos(a), .37 * np.sin(a), .02), (.37 * np.cos(a), .37 * np.sin(a), .055), .022, 6) for a in np.arange(12) * np.pi / 6]])
 
 
 def _plug(_v):
     """A sounding pipe's plug and an air pipe's flush lid."""
-    return Model([F.cyl("DECK PLUG", "bronze", (0, 0, -.005), (0, 0, .02), .09, 14), F.cyl("DECK PLUG", "steel", (.5, .1, -.005), (.5, .1, .018), .17, 18)])
+    return Model([PL.cyl("DECK PLUG", "bronze", (0, 0, -.005), (0, 0, .02), .09, 14), PL.cyl("DECK PLUG", "steel", (.5, .1, -.005), (.5, .1, .018), .17, 18)])
 
 
 MODULES = (Deck("laydown", "Free deck to carry on", _laydown, asks=("bed", "wide"), weight=0, least=6, centred=False, size=lambda v: (v.bed, v.wide, .06), rooms=lambda v: ((-v.bed / 2, v.bed / 2, -v.wide / 2, v.wide / 2, 0, .06),), floor=lambda v: (-v.bed / 2, v.bed / 2, v.wide / 2, .06),

@@ -51,6 +51,7 @@ class Part(Module):
     far: str = "house"                  # the paint of its box from far away
     high: Callable = lambda v: 0.0      # its middle of weight above its foot; 0 = half its height
     holes: Callable = lambda v: ()      # what it needs cut out of the hull, boxes as ``rooms``
+    normal: float = 1.0                 # how many times its kind's limit it may have at Normal, when it is large or full of things; the whole ship's limit stays
 
 
 @dataclass(frozen=True)
@@ -304,13 +305,21 @@ def slim(parts, most: int) -> list:
     return parts
 
 
+def may(p, level: str) -> int:
+    """The triangles one shape of this module may have, before its share of what the ship has to spare."""
+    k = LEVELS.index(level)
+    return int(BUDGET[p.kind][k] * (getattr(p.module, "normal", 1.0) if k == 1 else 1))
+
+
 def share(pieces: list, level: str, count=None) -> float:
     """How much more or less than its limit each shape may have: a ship of few parts has triangles to spare, one with everything on her must save.
     In steps, so that shapes stay shared. ``count(piece, more)`` -> how many triangles it has then."""
     k = LEVELS.index(level)
-    used = sum(BUDGET[p.kind][k] for p in {p.key: p for p in pieces}.values())
+    used = sum(may(p, level) for p in {p.key: p for p in pieces}.values())
     more = max(1, math.floor(2 * WHOLE[k] * .97 / max(used, 1))) / 2
-    if count is not None and sum(BUDGET[p.kind][k] for p in pieces) * more > WHOLE[k]:
+    if count is not None:
+        more = max(more, 1.0)                                          # most shapes stay under what they may have: what counts is what is drawn
+    if count is not None and sum(may(p, level) for p in pieces) * more > WHOLE[k]:
         for more in (q for q in (more, 1.0, .75, .5, .35, .25) if q <= more):
             if sum(count(p, more) for p in pieces) <= WHOLE[k]:
                 break
@@ -323,7 +332,7 @@ def model_of(p: Piece, level: str, more: float = 1.0) -> Model:
         level = "near"
     with kit.at_level(level):
         m = p.module.make(p.v.at(level, False))
-        m.parts = slim(m.parts, int(BUDGET[p.kind][LEVELS.index(level)] * more))
+        m.parts = slim(m.parts, int(may(p, level) * more))
     return m
 
 

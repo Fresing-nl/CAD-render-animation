@@ -55,6 +55,7 @@ LINKS = (("The one she is measured by, 217 m: the owner's sheet with drawings an
          ("Loaded ships: 30 photos", "https://commons.wikimedia.org/wiki/Category:Blue_Marlin_(ship,_2000)"))
 REVIEW = """<p>It compared them with a photo and listed what gave her away. This was done before the last changes; the pictures above are from after them.</p>
 <ul><li><b>Changed since:</b> the anchor stands out on a thick rim with rust, instead of lying in a neat hole; galleries, stairs and pipes on the bare house behind the wing; rope on the drums and more gear on the foredeck; rust on deck in hard-edged squares where loads stood; matt side instead of a shiny one; smaller figures, signs and windows; fittings on the low side; lashings and stronger supports under the load; mooring lines to the quay; calmer sea with less foam, clearer light.</li>
+<li><b>Found by us afterwards:</b> at Normal the bow was crumpled and the cabin windows were closed. Normal is now drawn on its own; the pictures show it.</li>
 <li><b>Still less than real:</b> the lifeboat and the towers are smoother and cleaner than real ones, and a real foredeck and house side carry still more small gear.</li></ul>"""
 LIMITS = (400000, 80000, 8000, 400)
 
@@ -81,7 +82,9 @@ def main():
 <h3>Out of the water</h3>
 {pair(("dry_bow.jpg", "Bow with its bulb and thruster tunnels"), ("dry_stern.jpg", "Stern with propellers and rudders"))}
 <h3>All in grey: only the shape</h3>
-{pair(("grey.jpg", "Close-up"), ("grey_near.jpg", "Normal"))}{pair(("grey_house.jpg", "House, Close-up"), ("grey_house_near.jpg", "House, Normal"))}{pair(("grey_deck.jpg", "Deck, Close-up"), ("bow_near.jpg", "Normal in colour"))}
+{pair(("grey.jpg", "Close-up"), ("grey_near.jpg", "Normal"))}{pair(("grey_house.jpg", "House, Close-up"), ("grey_house_near.jpg", "House, Normal"))}
+<h3>The same in colour</h3>
+{pair(("bow.jpg", "Close-up"), ("bow_near.jpg", "Normal"))}
 <h3>Other lengths</h3>
 {pair(("small.jpg", "173 m, house at the bow"), ("open.jpg", "275 m, open from end to end, house at the side, four towers"))}{pair(("open_house.jpg", "The house at the side, built out over the water"), ("open_above.jpg", "275 m from above"))}
 <p>Any length from 140 to 300 m. A longer ship gets more plates, more bollards and more windows; nothing is stretched. Doors, rails and steps keep the size of people. She is made to look right: how she floats is worked out from her shape and weight, but this is no stability calculation.</p>

@@ -19,6 +19,8 @@ Read `SHIP-API.md` first, then `ship_parts/heavy_hull.py` and `heavy_house.py`. 
 
 **The pieces to use again**: `steel_house.py` – `Walls` (windows, doors, louvres in one outline; `row(shut=…)` keeps windows clear of doors and boxes), `deck_plate`, `parapet`, `awning`, `stairs`, `pipes`, `cabinet`, `rooms_lit` (one lamp that lights the cabins from dusk). `heavy_hull.py` – `lettering` / `_name` (block letters that follow the side), `metres`, `decal`, `_anchors` with bolster, `_bulwark`, `_notches`. `heavy_gear.py` – `drum_winch`, `chain`, unit `rope_drum`.
 
+**Normal is a drawing of its own.** Draw every shape with `plain.py` (`PL.slab`, `PL.cyl`, `PL.tube`, `PL.rbox`) and end a module with `PL.trimmed(Model(…))`: at Normal no small roundings, few sides, tiny things left out; Close-up is not touched. The automatic thinning must have nothing left to do: it crumples a hull and closes windows. A test counts it (`test_at_normal_nothing_large_is_thinned`); a large module says `normal=1.6`. What repeats at one size goes into a unit (window rims: 17,600 triangles became none).
+
 **Traps**
 - A hull part that the frame's rail or drive relies on is measured by `form(v)`: cut into the solid, never move the form.
 - Two paints on one side: split the solid at the paint line, or triangles across it show both.
@@ -28,4 +30,4 @@ Read `SHIP-API.md` first, then `ship_parts/heavy_hull.py` and `heavy_house.py`. 
 - Text that finds no plate under one corner is left out whole: give `_name` a second and third place.
 - Picture tool: its sea, foam and quay are for the page only.
 
-**Numbers**: whole ship 12 s at Close-up, 13 s at Normal, 2 s at Light; one picture 20 – 60 s on 4 cores. Budgets per part: `ship_frame.BUDGET`.
+**Numbers**: whole ship 12 s at Close-up, 8 s at Normal, 2 s at Light; one picture 20 – 60 s on 4 cores. Budgets per part: `ship_frame.BUDGET`.

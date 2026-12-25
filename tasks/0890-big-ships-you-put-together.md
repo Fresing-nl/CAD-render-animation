@@ -121,6 +121,26 @@ The last column counts every container, rail and window. Without the repeated th
 
 **After the first ship stop once: "WAITING FOR YOU:"** page: bow quarter from the quay, side, stern quarter, from above, close at the bridge, the anchor and the deck, out of the water, the grey picture, at sea by day and at dusk, a person and a truck beside her for scale, links to the real ones, a tick, a remark, a Copy bar; tables as HTML, checked at 390 px.
 
+## Report 0890b, first half (25 Dec 2026): the heavy transport ship – waits for the owner's answer
+
+**Where it stands.** Built on `claude/zen-fermi-65v24t` (from 0890a's branch). Page: `tasks/0890_page/b/index.html`. Still to do: the car carrier in two sizes, `changes/0890b.md`, merge `main`, `[full run]`, queue
+(0883a and 0890a have to be on `main` first). To go on in a new session: "continue task 0890b from its branch"; `SHIP-WAY.md` has the way and the tools.
+
+**Built.** Two starts: `heavy_transport` (140 – 290 m, house at the bow) and `heavy_transport_open` (220 – 300 m, open from end to end, house outside the side, four towers); a jacket as load on timber and steel beams with sea
+fastenings and lashings. Sizes within 4 % of the drawings (`b/measured.json`): length 217.0 / 216.75, beam 43.6 / 43.0, raised bow 39.1 / 38.9, bridge roof 32.4 / 32.6 m over the cargo deck.
+
+**Three rounds** against a photo through a fitted camera (kept outside the repository). The third was a subagent that did not build her; its ten: sea and wash; hazy light; house bare behind the wing; foredeck too empty; deck rust
+cloudy; anchor in a neat hole; hull too clean and shiny; painted marks too big; low side bare; windows and openings too bold. All ten were worked on, 3 – 10 in the ship, 1 – 2 in the picture tool. Still less than real: lifeboat and towers
+smooth and clean, less small gear than a real one.
+
+**A fault found on the page's own pictures:** at Normal the automatic thinning crumpled the bow and closed the cabin windows. Normal is now drawn plainly from the start (`core/boats/plain.py`), nothing is thinned; a test counts it.
+`ship_frame.py` (0890a's) got `Part.normal`, `may()` and a `share()` that counts what is drawn before it makes shapes smaller.
+
+**Triangles** (Close-up / Normal / Light / Far): 217 m 197,494 / 59,958 / 6,346 / 394; with the jacket 224,538 / 71,226 / 5,237 / 394; 173 m 188,840 / 57,159 / 4,688 / 394; 275 m open 185,434 / 53,182 / 6,477 / 400. Repeated units (rails, doors, bollards, window rims: 816 – 1,447 a ship) are not in these.
+**Tested** on the 4-core web machine: the five ship test files, 156 passed. The page at 390 and 1,200 px: no sideways scroll, no missing picture, the Copy line right.
+
+**Runs so far:** the first push was meant as a lane run and ran full (51846420051, on the commit before the Normal fix). **Subagents:** the reviewer, once. **Opus · High** was right.
+
 # 0890c – Semi-submersible platforms · 0890d – Cargo and inland ships · 0890e – Offshore and harbour work ships
 
 **Who:** one worker each · **Model:** Opus · effort High · **Status:** wait for his OK on b · **Area:** own files in `core/boats/designs/` and `ship_parts/`

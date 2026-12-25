@@ -47,7 +47,7 @@ def test_a_longer_ship_gets_more_pieces_not_bigger_ones():
         with kit.at_level("close"):
             m = h.module.make(h.v.at("close", False))
         P = [q for q in m.parts if q.name == "SIDE PLATFORM"]
-        return sum(q.name == "SIDE BOLLARD" for q in m.parts), max(float(np.ptp(q.V[:, 0])) for q in P), max(sum(len(p) for i, _c, p in m.many if i == "rail"), 1)
+        return sum(len(p) for i, _c, p in m.many if i == "side_bollard"), max(float(np.ptp(q.V[:, 0])) for q in P), max(sum(len(p) for i, _c, p in m.many if i == "rail"), 1)
     a, b = of(170), of(280)
     assert b[0] > a[0] * 1.3 and b[2] > a[2] * 1.3 and abs(a[1] - b[1]) < .01
 
@@ -83,3 +83,49 @@ def test_every_steel_has_a_look():
     for key in looks.SHIP:
         m = BB.material(key)
         assert any(n.bl_idname == "ShaderNodeBsdfPrincipled" for n in m.node_tree.nodes), key
+
+
+@pytest.mark.parametrize("own", [{"load": "jacket"}, {"length": 288, "load": "jacket"}, {"design": "heavy_transport_open", "load": "jacket"}])
+def test_at_normal_nothing_large_is_thinned(own):
+    """Drawn plainly from the start: the plates of the hull and the walls of the house come out as they were drawn (thinned, the bow crumpled and the windows closed)."""
+    sp = B.new("heavy", **{"design": "heavy_transport", **own})
+    L = F.FRAME.layout(sp)
+    drawn = 0
+    for p in L.pieces():
+        with kit.at_level("near"):
+            n = kit.triangles(p.module.make(p.v.at("near", False)).parts)
+        drawn += n
+        assert n <= 1.01 * F.may(p, "near"), (p.module.id, n, F.may(p, "near"))
+    assert drawn <= F.WHOLE[1]
+    kept = kit.triangles(F.make(sp, "near").parts)
+    assert abs(kept - drawn) < 200, (kept, drawn)
+
+
+def test_a_module_may_ask_for_more_at_normal_only():
+    p = next(p for p in _lay().pieces() if p.module.id == "bow_house")
+    assert F.may(p, "near") == int(F.BUDGET["house"][1] * p.module.normal) > F.BUDGET["house"][1]
+    assert [F.may(p, q) for q in ("close", "light")] == [F.BUDGET["house"][0], F.BUDGET["house"][2]]
+
+
+@pytest.mark.parametrize("length", (225, 275, 298))
+def test_no_mooring_place_is_cut_through_her_name(length):
+    """The open one has her name on the low side, where the mooring places are: behind every letter there is plate."""
+    h = next(p for p in _lay("heavy_transport_open", length=length).pieces() if p.module.id == "heavy")
+    with kit.at_level("close"):
+        m = h.module.make(h.v.at("close", False))
+    names = np.concatenate([q.V for q in m.parts if q.name == "NAME" and np.ptp(q.V[:, 0]) > 1])
+    x0, x1 = names[:, 0].min(), names[:, 0].max()
+    posts = np.concatenate([np.asarray(p)[:, :3] for i, _c, p in m.many if i == "side_bollard"])
+    assert x1 - x0 > 4 and not ((posts[:, 0] > x0 - 2) & (posts[:, 0] < x1 + 2)).any()
+    # and nothing stands before a letter: seen straight from the side, the name is what is met first
+    from mathutils.bvhtree import BVHTree
+    V, T, mine, n = [], [], [], 0
+    for q in m.parts:
+        V.append(q.V)
+        T.append(q.T + n)
+        mine += [q.name == "NAME"] * len(q.T)
+        n += len(q.V)
+    tree = BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(T).tolist())
+    at = [q.V[t].mean(0) for q in m.parts if q.name == "NAME" and np.ptp(q.V[:, 0]) > 1 for t in q.T]
+    seen = [mine[tree.ray_cast([c[0], 80 * np.sign(c[1]), c[2]], [0, -np.sign(c[1]), 0])[2]] for c in at]
+    assert np.mean(seen) > .99, np.mean(seen)

@@ -11,8 +11,8 @@ import manifold3d as m3
 import numpy as np
 
 from .. import lamps as LA
-from ..vehicles.kit import Part, part, rounded, tube
-from . import fit as F, ship_kit as K
+from ..vehicles.kit import Part, part, rounded
+from . import fit as F, plain as PL, ship_kit as K
 from .cabin import ccw
 from .hull import arrays
 
@@ -92,11 +92,12 @@ class Walls:
         """A pane set back in the wall, a rim round it, sometimes a curtain."""
         if K.light():
             return
-        A, seg = self.frame(i, s, z), F.LEVEL[0] == "close" and 4 or 2
+        A, seg = self.frame(i, s, z), 4 if F.LEVEL[0] == "close" else 1
         out = rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], r, seg)
+        if PL.plain():                                                  # its corners cut, not round: a hundred windows cost what thirty did
+            out = E([(sx * (w / 2 - e * r * .4), sy * (h / 2 - (1 - e) * r * .4)) for sx, sy, first in ((-1, -1, 0), (1, -1, 1), (1, 1, 0), (-1, 1, 1)) for e in ((first, 1 - first))])
         self._cut(A, out, self.thick + .1)
-        big = rounded([(-w / 2 - .03, -h / 2 - .03), (w / 2 + .03, -h / 2 - .03), (w / 2 + .03, h / 2 + .03), (-w / 2 - .03, h / 2 + .03)], r + .03, seg)
-        self._flat("WINDOW RIM", self.mat, A, big, -.01, .022, (out,))
+        self.many.append(("sight", {"wide": round(w, 2), "high": round(h, 2), "tone": self.mat}, [(*A[:, 3], math.atan2(A[1, 2], A[0, 2]))]))
         c = ccw(out)
         V = A[:, 3] - A[:, 2] * .10 + c[:, :1] * A[:, 0] + c[:, 1:] * A[:, 1]
         self.bits.append(Part("PANE", "glass", V, np.asarray(m3.triangulate([c]), int), np.repeat(A[:, 2][None], len(V), 0)))
@@ -183,7 +184,7 @@ def _joined(parts) -> list:
 
 def rooms_lit(parts, at):
     """The lamp that says whether the rooms behind the windows are lit (``ship_looks.lit`` reads its state): a speck inside the house, seen by nobody."""
-    parts.append(K.slab("ROOM LAMP", "dark", at[0] - .05, at[0] + .05, at[1] - .05, at[1] + .05, at[2] - .05, at[2] + .05, 0))
+    parts.append(PL.slab("ROOM LAMP", "dark", at[0] - .05, at[0] + .05, at[1] - .05, at[1] + .05, at[2] - .05, at[2] + .05, 0))
     parts[-1].lamp = "rooms:lens"
     return LA.Lamp("rooms", "window", tuple(at), (0, 0, 1), w=.1, h=.1)
 
@@ -212,8 +213,8 @@ def parapet(path, z, h=1.12, t=.09, mat="upper", cap=.16) -> list:
 
 def awning(x0, x1, y0, y1, z, h=2.25, mat="upper") -> list:
     """A light roof on four posts."""
-    out = [K.slab("AWNING", mat, x0, x1, y0, y1, z + h, z + h + .06, .01)]
-    out += [tube("AWNING POST", mat, [(x, y, z), (x, y, z + h)], .035, 4 if K.light() else 8) for x in (x0 + .1, x1 - .1) for y in (y0 + .1, y1 - .1)]
+    out = [PL.slab("AWNING", mat, x0, x1, y0, y1, z + h, z + h + .06, .01)]
+    out += [PL.tube("AWNING POST", mat, [(x, y, z), (x, y, z + h)], .035, 4 if K.light() else 8) for x in (x0 + .1, x1 - .1) for y in (y0 + .1, y1 - .1)]
     return out
 
 
@@ -226,11 +227,11 @@ def stairs(x, y, z, h, way=1, run=None, w=.75, node="body") -> list:
 def cabinet(at, size, turn=0.0, mat="red") -> list:
     """A box on a wall, its door a little proud, with a handle."""
     w, d, h = size
-    out = [K.slab("CABINET", mat, 0, d, -w / 2, w / 2, 0, h, .015), K.slab("CABINET DOOR", mat, d, d + .02, -w / 2 + .04, w / 2 - .04, .04, h - .04, .006)]
+    out = [PL.slab("CABINET", mat, 0, d, -w / 2, w / 2, 0, h, .015), PL.slab("CABINET DOOR", mat, d, d + .02, -w / 2 + .04, w / 2 - .04, .04, h - .04, .006)]
     if not K.light():
-        out.append(K.slab("CABINET LATCH", "steel", d + .02, d + .05, w / 2 - .14, w / 2 - .10, h * .42, h * .58, .004))
+        out.append(PL.slab("CABINET LATCH", "steel", d + .02, d + .05, w / 2 - .14, w / 2 - .10, h * .42, h * .58, .004))
     return F.turned(out, z=turn, t=at)
 
 
 def pipes(path, r=.05, n=1, gap=.16, mat="upper", way=(0, 1, 0)) -> list:
-    return [tube("PIPE", mat, F._soft([E(p) + E(way) * gap * k for p in path], .2), r, 5 if K.light() else 8) for k in range(n)]
+    return [PL.tube("PIPE", mat, F._soft([E(p) + E(way) * gap * k for p in path], .2), r, 5 if K.light() else 8) for k in range(n)]
