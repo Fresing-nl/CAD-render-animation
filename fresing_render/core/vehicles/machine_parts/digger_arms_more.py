@@ -349,7 +349,7 @@ def slide_box(v):
     b.add(*(plate("STICK", "body", rounded([(x0, -.20 * s), (L, -.20 * s), (L, .17 * s), (x0, .20 * s)], .02 * s, v.pick(4, 2, 1)), SIDE, *sorted((q * (w / 2 - .022 * s), q * w / 2)), 0) for q in BOTH), rbox("STICK", "body", (L - x0, w - .02 * s, .024 * s), ((L + x0) / 2, 0, -.19 * s), .003, 1))
     for x in (.42 * L, L - .06 * s):
         b.add(*(rbox("STICK COLLAR", "body", (.09 * s, .03 * s, .43 * s), (x, q * (w / 2 + .012 * s), -.01 * s), .004, 1) for q in BOTH), rbox("STICK COLLAR", "body", (.09 * s, w + .05 * s, .03 * s), (x, 0, -.215 * s), .004, 1))
-    b.add(*(rbox("WEAR PAD", "plastic", (.08 * s, .020 * s, .24 * s), (L - .05 * s, q * (w / 2 - .029 * s), 0), .002, 1) for q in BOTH), rbox("WEAR PAD", "plastic", (.08 * s, .20 * s, .030 * s), (L - .05 * s, 0, -.168 * s), .002, 1))
+    b.add(*(rbox("WEAR PAD", "bezel", (.08 * s, .020 * s, .24 * s), (L - .05 * s, q * (w / 2 - .029 * s), 0), .002, 1) for q in BOTH), rbox("WEAR PAD", "bezel", (.08 * s, .20 * s, .030 * s), (L - .05 * s, 0, -.168 * s), .002, 1))
     b.add(*(plate("CYLINDER EAR", "body", [(.02 * s, -.18 * s), (.26 * s, -.18 * s), (.14 * s, -.36 * s), (.06 * s, -.36 * s)], SIDE, *sorted((q * .055 * s, q * .075 * s)), 0) for q in BOTH), pinned(v, "CYLINDER PIN", (.10 * s, 0, -.30 * s), .085 * s, .020 * s))
     b.boxes.append(((L, w, .4 * s), (L / 2, 0, 0)))
     return b.done()

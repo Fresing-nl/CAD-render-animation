@@ -1174,7 +1174,7 @@ class _Walker:
     def free(self, i, k) -> float:
         """The lowest a leg may hang at place ``k`` with its wheel clear of the ground, as it comes from above."""
         H, L = self.w.high[i][k] - self.z[k], self.w.lifts
-        for gap in (.15, .06, .02):
+        for gap in (.35, .25, .15, .06, .02):
             bad = np.flatnonzero(~(H < -gap))
             if not len(bad) or bad[0] > 0:
                 return float(L[-1] if not len(bad) else L[bad[0] - 1])

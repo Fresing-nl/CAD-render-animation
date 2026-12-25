@@ -173,3 +173,10 @@ def test_a_digger_saved_before_these_choices_is_as_it_was():
     a, b = F.make(old, "near").parts, F.make({**DIGGER, "tilt": "none", "under": "none", "thumb": "none"}, "near").parts
     assert [p.name for p in a] == [p.name for p in b] and all(np.array_equal(p.V, q.V) and np.array_equal(p.T, q.T) for p, q in zip(a, b))
     assert lay(old).rig.sizes() == lay(DIGGER).rig.sizes() and lay(old).pose == lay(DIGGER).pose
+
+
+def test_every_colour_is_one_blender_knows():
+    from fresing_render.core.vehicles import looks
+    for sp in (WALKER, *({**DIGGER, "arm": a, "size": s} for a, s in ARMS.items()), *(chain(t, u) for t in (*HEADS, "tilt_only") for u in ("none", "low", "gripper")), {**DIGGER, "thumb": "thumb"}):
+        for level in ("near", "light"):
+            assert {p.mat for p in F.make(sp, level).parts} <= set(looks.KEYS)
