@@ -96,7 +96,10 @@ read; their mass worked out from the numbers used runs evenly between these. Dra
 ## How thick a spreader is
 Three times safe on yield, S355: 118 N/mm2. The factor 3 is ASME B30.20's (read in a published analysis and in a spreader-bar work
 sheet). The load hangs at the bottom holes, the crane pulls at the top ones; top slings at 30 degrees press it together (0.29 x WLL).
-Too high for the room between the holes: three plates welded. At least span / 50 wide, so that it does not look (or stand) like a strip (*proportion*).
+Too high for the room between the holes: three plates welded. A welded one gets thicker plates
+first, then a wider flange, then – where the holes leave room – more height, up to a sixth of the span. At least span / 50 wide, at most
+200 mm for that reason alone, so that it does not look like a strip (*proportion*). Holes so close that no beam strong enough fits
+between them: the strongest that fits is drawn (the plan's checks never use the drawn beam).
 
 | Built-in | Drawn as | Drawn mass | The library says |
 | --- | --- | --- | --- |

@@ -72,27 +72,37 @@ def heb(size: int) -> Section:
     return Section(size / 1000, b / 1000, tw / 1000, tf / 1000, r / 1000, f"HEB {size}")
 
 
-def section_for(moment: float, push: float, length: float, most: float = 9.0, wide: float = 0.0) -> Section:
+def section_for(moment: float, push: float, length: float, most: float = 9.0, wide: float = 0.0, least: float = 0.0) -> Section:
     """The smallest HE-B that carries ``moment`` (Nm) and ``push`` (N along it) over ``length``, at most ``most`` high and at
-    least ``wide`` wide; else three plates welded to an H of the height there is (its flanges at most 12 % of the height and
-    its width at most the height, or ``wide``)."""
-    wide = max(wide, length / SLENDER)
+    least ``wide`` wide and ``least`` high; else three plates welded to an H: thicker, then wider, then – where there is
+    room – higher, up to a sixth of the length. Between two holes that leave no room for a beam strong enough it stays the strongest that fits."""
+    wide = max(wide, min(length / SLENDER, 0.2))
+
+    def holds(s):
+        return moment / s.modulus + push / s.area <= ALLOWED
     for k in HEB:
         s = heb(k)
-        if s.h <= most + 1e-9 and s.b >= wide and moment / s.modulus + push / s.area <= ALLOWED:
+        if s.h <= most + 1e-9 and s.b >= wide and s.h >= least - 1e-9 and holds(s):
             return s
-    h = min(most, 0.6)
-    b = max(wide, min(0.62 * h, 0.3))
-    s = None
-    while s is None or (moment / s.modulus + push / s.area > ALLOWED and (s.tf < 0.12 * h - 1e-9 or s.b < h - 1e-9)):
-        if s is None:
-            tf = max(0.006, 0.05 * h)
-        elif s.tf < 0.12 * h - 1e-9:
-            tf = min(0.12 * h, 1.1 * tf)
-        else:
-            b = min(h, 1.05 * b)
+    h = min(most, max(wide if wide > 0.3 else 0.6, least))           # (wide only for its padeyes' sake: as high as wide)
+    top = min(most, max(h, 0.6, length / 6))
+    b, tf = max(wide, min(0.62 * h, 0.3)), max(0.006, 0.05 * h)
+    while True:
         s = Section(h, b, max(0.005, 0.55 * tf), tf, 0.0, f"welded {h * 1000:.0f} x {b * 1000:.0f}")
-    return s
+        if holds(s):
+            return s
+        if tf < 0.10 * h - 1e-9:
+            tf = min(0.10 * h, 1.1 * tf)
+        elif b < 0.7 * h - 1e-9:
+            b = min(0.7 * h, 1.05 * b)
+        elif h < top - 1e-9:
+            h = min(top, 1.05 * h)
+        elif b < h - 1e-9:
+            b = min(h, 1.05 * b)
+        elif tf < 0.16 * h - 1e-9:
+            tf = min(0.16 * h, 1.1 * tf)
+        else:
+            return s
 
 
 def h_beam(s: Section, length: float, lv: int = NEAR) -> SH.Mesh:
@@ -158,12 +168,13 @@ def _bead(ends, leg: float, out, most: int = 8) -> SH.Mesh:
 # a spreader's padeye: as ``gear_hardware.padeye`` without its base, its foot as far under the hole as the beam is
 
 @HW._made_once
-def padeye(s: float, eye: float, lv: int = NEAR) -> SH.Mesh:
+def padeye(s: float, eye: float, lv: int = NEAR, half: float = 0.0, plain: bool = False) -> SH.Mesh:
     """A padeye (size scale ``s`` = ``lifting_shapes._wll_scale``) welded on a flange: the flange at 0, z out of it, the
-    hole's middle at ``eye``; the plate in the x-z plane, the pin along y. Hole, plate and cheeks as ``padeye(wll)``'s."""
+    hole's middle at ``eye``; the plate in the x-z plane, the pin along y. Hole, plate and cheeks as ``padeye(wll)``'s.
+    ``half``: half its foot's length (0: ``foot_half``); ``plain``: fewer triangles, for a beam with many of them."""
     near = lv == NEAR
     hole, R, t, leg = 0.682 * s, 2.4 * s, 1.3 * s, 0.34 * s
-    half = foot_half(s, eye)
+    half = half or foot_half(s, eye)
     outline = HW._lug_outline(R, eye, half, lv)
     if near:                                                         # (its round top needs fewer points than its sides' ends)
         keep = np.ones(len(outline), bool)
@@ -179,14 +190,14 @@ def padeye(s: float, eye: float, lv: int = NEAR) -> SH.Mesh:
     a = np.linspace(0, 2 * math.pi, 18 if near else 8, endpoint=False)
     c = np.stack([np.cos(a), np.sin(a)], 1)
     for y in (-1, 1):
-        parts.append(HW.plate(c * ck, ct + 0.02 * s, hole, 0.08 * s if near else 0.0).moved(
+        parts.append(HW.plate(c * ck, ct + 0.02 * s, hole, 0.08 * s if near and not plain else 0.0).moved(
             SH._at(0, y * (t + ct - 0.02 * s) / 2, eye)))
-        if near:
+        if near and not plain:
             ring = np.stack([c[:, 0] * ck, np.full(len(c), y * t / 2), eye + c[:, 1] * ck], 1)
             parts.append(HW._fillet(ring, np.tile([0.0, y, 0.0], (len(c), 1)), np.column_stack([c[:, 0], 0 * a, c[:, 1]]),
                                     0.85 * leg, True, FAR))
     if near:
-        parts.append(HW._foot_weld(half, t, 0.0, leg, lv, 0.09 * s, HW._lean(outline)))
+        parts.append(HW._foot_weld(half, t, 0.0, leg, FAR if plain else lv, 0.09 * s, HW._lean(outline)))
     return HW._ready(parts, {"eye": (0, 0, eye)})
 
 
@@ -220,7 +231,7 @@ class Beam:
 @dataclass
 class Layout:
     beams: list
-    eyes: list                      # (x, y, the flange's z, the hole's height over it, +1 up / -1 down)
+    eyes: list                      # (x, y, the flange's z, the hole's height over it, +1 up / -1 down, half its foot)
     scale: float                    # the padeyes' size scale
     top: float
     bottom: float
@@ -248,7 +259,7 @@ def _bending(pulls) -> float:
 
 
 def _z(p):
-    return float(p[2]) if len(p) > 2 and p[2] is not None else None
+    return float(p[2]) if len(p) > 2 and p[2] is not None and math.isfinite(p[2]) else None
 
 
 def layout(bottom, wll_t: float = 10.0, top=None, padeye_t: float | None = None) -> Layout:
@@ -273,17 +284,19 @@ def layout(bottom, wll_t: float = 10.0, top=None, padeye_t: float | None = None)
         zt = None
     room = 9.0
     if zb is not None and zt is not None:
-        room = min(zt) - max(zb) - 2 * CLEAR * s
-        if room < max(0.04, 1.5 * s):                                # holes that say nothing about its height
+        gap = min(zt) - max(zb)
+        if gap < 0.35 * (2 * CLEAR + 1.5) * s:                       # holes that say nothing about its height
             zb = zt = None
-            room = 9.0
+        else:                                                        # (close together: smaller padeyes, the holes where they are)
+            s = min(s, gap / (2 * CLEAR + 1.5))
+            room = gap - 2 * CLEAR * s
 
-    # which beams: along the longer way, one when all holes lie (nearly) on one line, else two with cross beams
+    # which way: along the longer way, or a line that lies askew
     A = np.vstack([b, t])
     span = A.max(0) - A.min(0)
     mid = (A.max(0) + A.min(0)) / 2
     u = np.array([1.0, 0.0]) if span[0] >= span[1] - 1e-9 else np.array([0.0, 1.0])
-    if len(A) > 1 and span.max() > 1e-6:                             # a line that lies askew
+    if len(A) > 1 and span.max() > 1e-6:
         C = A - A.mean(0)
         w, v = np.linalg.eigh(C.T @ C)
         d = v[:, 1] * (1.0 if v[:, 1] @ u >= 0 else -1.0)
@@ -291,91 +304,136 @@ def layout(bottom, wll_t: float = 10.0, top=None, padeye_t: float | None = None)
             u = d
             mid = A.mean(0) + d * ((C @ d).max() + (C @ d).min()) / 2
     n = np.array([-u[1], u[0]])
-    up, dn = (t - mid) @ np.stack([u, n], 1), (b - mid) @ np.stack([u, n], 1)
-    pulls = [(x, y, W / len(up)) for x, y in up] + [(x, y, -W / len(dn)) for x, y in dn]
-    across = 2 * (foot_half(s, 3 * s) * abs(u[1]) + 1.25 * s * abs(u[0])) + 0.9 * s      # the flange under a padeye
-    x0, x1 = min(p[0] for p in pulls), max(p[0] for p in pulls)
-    y0, y1 = min(p[1] for p in pulls), max(p[1] for p in pulls)
-    push = 0.29 * W                                                  # (top slings at 30° press the beam together)
-    beams, eyes = [], []
+    ux, uy = abs(u[0]), abs(u[1])
+    L = (np.vstack([t, b]) - mid) @ np.stack([u, n], 1)              # every hole along and across the beams, the top ones first
+    F = np.r_[np.full(len(t), W / len(t)), np.full(len(b), -W / len(b))]
+    x0, x1 = L[:, 0].min(), L[:, 0].max()
+    push = 0.29 * W                                                  # (top slings at 30 degrees press the beam together)
+    foot = 2.75 * s                                                  # (a padeye's plate runs along x, whichever way the beam runs)
+    across = 2 * (foot * uy + 1.25 * s * ux) + 0.9 * s               # the flange a padeye needs on a beam along u, on a cross beam
+    turned = 2 * (foot * ux + 1.25 * s * uy) + 0.9 * s
 
-    def ends(sec):
-        return max(foot_half(s, 3 * s) * abs(u[0]) + 1.25 * s * abs(u[1]) + 0.5 * sec.h, 0.08)
-
-    sec = section_for(_bending([(p[0], p[2]) for p in pulls]), push, x1 - x0, room, across + (y1 - y0))
-    two = y1 - y0 > max(0.25 * s, 0.02)
-    if two:
-        rows = []
-        cross_at = sorted({round(p[0], 6) for p in pulls if min(abs(p[1] - y0), abs(p[1] - y1)) > 0.25 * s})
-        groups = []
-        for x in cross_at:                                           # padeyes side by side stand on one cross beam
-            if groups and x - groups[-1][0] < max(5 * s, 0.12):
-                groups[-1].append(x)
-            else:
-                groups.append([x])
-        loaded = []
-        for g in groups:
-            xm = (g[0] + g[-1]) / 2
-            on = [p for p in pulls if g[0] - 1e-6 <= round(p[0], 6) <= g[-1] + 1e-6 and
-                  min(abs(p[1] - y0), abs(p[1] - y1)) > 0.25 * s]
-            loaded.append((xm, on, g[-1] - g[0]))
-        for y in (y0, y1):
-            q = [(p[0], p[2]) for p in pulls if abs(p[1] - y) <= 0.25 * s]
-            for xm, on, _g in loaded:
-                q += [(xm, p[2] * (1 - abs(p[1] - y) / (y1 - y0))) for p in on]
-            rows.append(_bending(q))
-        side = section_for(max(rows), push / 2, x1 - x0, room, 2 * 1.25 * s + 0.9 * s if abs(u[0]) > 0.5 else across)
-        turned = 2 * (foot_half(s, 3 * s) * abs(u[0]) + 1.25 * s * abs(u[1])) + 0.9 * s
-        bars = []
-        for xm, on, g in loaded:
-            q = [(p[1], p[2]) for p in on]
-            f = sum(p[2] for p in on)
-            m = sum(p[2] * (p[1] - y0) for p in on) / (y1 - y0)
-            bars.append([xm, section_for(_bending(q + [(y0, m - f), (y1, -m)]), 0.0, y1 - y0, side.h if room > 8 else room, turned + g)])
-        if room > 8 and bars and max(c.h for _x, c in bars) > side.h:
-            side = section_for(max(rows), push / 2, x1 - x0, 9.0, max(c.b for _x, c in bars))
-        two = y1 - y0 - side.b > 0.12
-    if two:
-        fits = [k for k in HEB if k / 1000 <= 0.55 * side.h]          # (half as high as the side beams)
-        spare = heb(max(fits)) if fits else heb(100) if side.h >= 0.1 else section_for(0.0, 0.0, y1 - y0, side.h)
-        for x in [x0, x1] + [(x0 + x1) / 2] * int(x1 - x0 > 3.0):       # the ones that only hold the two together
-            if all(abs(x - q) > 0.75 * (c.b + spare.b) for q, c in bars):
-                bars.append([x, spare])
-        sec = side
-        e = ends(side)
-        half = (x1 - x0) / 2 + e
-        xm = (x0 + x1) / 2
-        for y in (y0, y1):
-            near = sorted({round(p[0] - xm, 6) for p in pulls if abs(p[1] - y) <= 0.25 * s})
-            beams.append(Beam(tuple(mid + u * xm + n * y), tuple(u), 2 * half, side, 0.0, tuple(near),
-                              tuple((x - xm, 1 if y == y0 else -1, min(c.b, side.b * 1.2)) for x, c in bars), "side"))
-        for x, c in bars:
-            on = sorted({round(p[1] - (y0 + y1) / 2, 6) for p in pulls if abs(p[0] - x) <= c.b / 2 and
-                         min(abs(p[1] - y0), abs(p[1] - y1)) > 0.25 * s})
-            beams.append(Beam(tuple(mid + u * x + n * (y0 + y1) / 2), tuple(n), y1 - y0 - side.b, c, 0.0, tuple(on), (), "cross"))
+    got = _frame(L, F, x0, x1, s, room, push, across, turned, foot * uy + 1.25 * s * ux + 0.3 * s)
+    beams = []                                                       # one line of holes: one beam, its flange as wide as they need
+    if got is None:
+        y0, y1 = L[:, 1].min(), L[:, 1].max()
+        sec = section_for(_bending(list(zip(L[:, 0], F))), push, x1 - x0, room, across + y1 - y0)
+        on = [sec] * len(L)
+        lines, bars, rows = [(y0 + y1) / 2], [], [np.ones(len(L), bool)]
     else:
-        e = ends(sec)
-        xm = (x0 + x1) / 2
-        beams.append(Beam(tuple(mid + u * xm + n * (y0 + y1) / 2), tuple(u), x1 - x0 + 2 * e, sec, 0.0,
-                          tuple(sorted({round(p[0] - xm, 6) for p in pulls}))))
+        sec, lines, rows, bars = got
+        on = [sec] * len(L)
+        for _x, c, mine in bars:
+            for i in mine:
+                on[i] = c
     zc = 0.0
     if zb is not None:
         zc = (min(zt) + max(zb)) / 2 if zt is not None else max(zb) + 3 * s + sec.h / 2
-    for bm in beams:
-        bm.z = zc
-    for up_, pts, zs in ((1, t, zt), (-1, b, zb)):
-        for i, (x, y) in enumerate(pts):
-            c = (np.array([x, y]) - mid) @ n
-            on = sec
-            if two and min(abs(c - y0), abs(c - y1)) > 0.25 * s:
-                q = float((np.array([x, y]) - mid) @ u)
-                on = min(bars, key=lambda k: abs(k[0] - q))[1]
-            face = zc + up_ * on.h / 2
-            eye = up_ * (zs[i] - face) if zs is not None else 3 * s + (sec.h - on.h) / 2
-            eyes.append((float(x), float(y), face, float(eye), up_))
+    zs = [*(zt or [None] * len(t)), *(zb or [None] * len(b))]
+    ways = [1] * len(t) + [-1] * len(b)
+    crossed = {i for _x, _c, mine in bars for i in mine}
+    eyes, most = [], foot
+    P = np.vstack([t, b])
+    for i, (x, y) in enumerate(P):
+        face = zc + ways[i] * on[i].h / 2
+        eye = ways[i] * (zs[i] - face) if zs[i] is not None else 3 * s + (sec.h - on[i].h) / 2
+        over = ux if i in crossed else uy                            # how much of its foot lies across its beam
+        half = foot_half(s, eye)
+        if over > 0.05:
+            line = next((q for q, c, mine in bars if i in mine), 0.0) if i in crossed else \
+                lines[int(np.argmin([abs(L[i, 1] - q) for q in lines]))]
+            off = abs(L[i, 0 if i in crossed else 1] - line)
+            half = min(half, (on[i].b / 2 - off - 0.4 * s - 1.25 * s * (1 - over)) / over)
+        if i in crossed and uy > 0.05:                               # (nor past the end of its cross beam)
+            reach = (lines[1] - lines[0] - sec.b) / 2 - abs(L[i, 1] - sum(lines) / 2)
+            half = min(half, (reach - 0.3 * s - 1.25 * s * ux) / uy)
+        near = [abs(x - q[0]) for k, q in enumerate(P) if k != i and ways[k] == ways[i] and 1e-6 < abs(x - q[0]) and abs(y - q[1]) < 2.6 * s]
+        half = max(2.45 * s, min([half, *(0.5 * d - 0.3 * s for d in near)]))
+        if i not in crossed:
+            most = max(most, half)
+        eyes.append((float(x), float(y), face, float(eye), ways[i], float(half)))
+
+    half = (x1 - x0) / 2 + max(most * ux + 1.25 * s * uy + 0.5 * sec.h, 0.08)
+    xm = (x0 + x1) / 2
+    for k, (y, row) in enumerate(zip(lines, rows)):
+        beams.append(Beam(tuple(mid + u * xm + n * y), tuple(u), 2 * half, sec, zc, _places(L[row, 0] - xm),
+                          tuple((x - xm, 1 if k == 0 else -1, min(c.b, sec.b * 1.2)) for x, c, _m in bars), "side" if bars else "beam"))
+    if bars:
+        ym = sum(lines) / 2
+        for x, c, mine in bars:
+            beams.append(Beam(tuple(mid + u * x + n * ym), tuple(n), lines[1] - lines[0] - sec.b, c, zc,
+                              _places(L[mine, 1] - ym) if mine else (), (), "cross"))
     want = float(SH._wll_scale(wll_t * 0.6)) * 3.0                   # ("top" / "bottom" say where a hole lies: this far from it)
-    hole = [np.mean([f + k * h for _x, _y, f, h, k in eyes if k == q]) for q in (1, -1)]
+    hole = [np.mean([e[2] + e[4] * e[3] for e in eyes if e[4] == q]) for q in (1, -1)]
     return Layout(beams, eyes, s, float(hole[0] - want), float(hole[1] + want))
+
+
+def _places(x) -> tuple:
+    return tuple(sorted({round(float(q), 6) for q in x}))
+
+
+def _frame(L, F, x0, x1, s, room, push, across, turned, along):
+    """(the side beams' section, their two lines, which holes stand on each, [(x, section, its holes)] of the cross beams) of
+    a frame over the holes ``L`` (m along, across) with their pulls ``F``; None when one beam does. ``across`` / ``turned``:
+    the flange a padeye needs on a side beam / a cross beam, ``along``: how far its foot reaches along a cross beam."""
+    y = L[:, 1]
+    if np.ptp(y) <= max(0.25 * s, 0.02):
+        return None
+    lo, hi = float(y.min()), float(y.max())                          # a row: the holes from the outermost one inwards to here
+    for _ in range(2 * len(y) + 2):
+        rows = [y <= lo + 1e-9, y >= hi - 1e-9]
+        lines = [(y.min() + lo) / 2, (y.max() + hi) / 2]
+        wide = across + max(lo - y.min(), y.max() - hi)
+        if (rows[0] & rows[1]).any() or lines[1] - lines[0] - wide <= 0.12:
+            return None
+        between = [i for i in range(len(y)) if not rows[0][i] and not rows[1][i]]
+        bars = _bars(L, F, between, lines, s, room, turned)
+        reach = lines[1] - lines[0]
+        loads = []
+        for k in (0, 1):
+            q = [(L[i, 0], F[i]) for i in np.where(rows[k])[0]]
+            for x, _c, mine in bars:
+                q += [(x, F[i] * abs(y[i] - lines[1 - k]) / reach) for i in mine]
+            loads.append(_bending(q))
+        side = section_for(max(loads), push / 2, x1 - x0, room, wide, max((c.h for _x, c, _m in bars), default=0.0))
+        if reach - side.b <= 0.12:
+            return None
+        edge = [lines[0] + side.b / 2 + along, lines[1] - side.b / 2 - along]
+        short = [i for i in between if y[i] < edge[0] or y[i] > edge[1]]
+        if not short:
+            break
+        for i in short:                                              # no room for its foot beside the side beam: on it
+            if y[i] - lines[0] <= lines[1] - y[i]:
+                lo = max(lo, float(y[i]))
+            else:
+                hi = min(hi, float(y[i]))
+    fits = [k for k in HEB if k / 1000 <= 0.55 * side.h]              # the ones that only hold the two together: half as high
+    spare = heb(max(fits)) if fits else heb(100) if side.h >= 0.1 else section_for(0.0, 0.0, reach, side.h)
+    for x in [x0, x1] + [(x0 + x1) / 2] * int(x1 - x0 > 3.0):
+        if all(abs(x - q) > 0.75 * (c.b + spare.b) for q, c, _m in bars):
+            bars.append((float(x), spare, []))
+    return side, lines, rows, bars
+
+
+def _bars(L, F, between, lines, s, room, turned) -> list:
+    """[(x, section, its holes)]: the cross beams under the holes ``between`` the side beams; two that would touch are one."""
+    groups = [[i] for i in sorted(between, key=lambda i: L[i, 0])]
+
+    def bar(g):
+        x = L[g, 0]
+        q = [(L[i, 1], F[i]) for i in g]
+        f, reach = sum(p for _y, p in q), lines[1] - lines[0]
+        m = sum((a - lines[0]) * p for a, p in q) / reach
+        return (float((x.min() + x.max()) / 2), section_for(_bending(q + [(lines[0], m - f), (lines[1], -m)]), 0.0, reach, room,
+                                                            turned + float(np.ptp(x))), list(g))
+    while True:
+        bars = [bar(g) for g in groups]
+        for k in range(len(bars) - 1):
+            if bars[k + 1][0] - bars[k][0] < (bars[k][1].b + bars[k + 1][1].b) / 2 + max(2 * s, 0.05):
+                groups[k:k + 2] = [groups[k] + groups[k + 1]]
+                break
+        else:
+            return bars
 
 
 def _stiffener(s: Section, x: float, side: int, t: float, lv: int, welds: int) -> list:
@@ -481,7 +539,8 @@ def _words(b: Beam, wll_t: float, span: str, lv: int, sides, plated: bool) -> li
     if lv == FAR:
         return []
     s = b.section
-    x = np.array([-b.length / 2, *b.stops, b.length / 2])
+    left, right = (b.length / 2 if at is None else at[0] - 0.02 for at in _striped(b))
+    x = np.array([-left, *b.stops, right])
     k = int(np.argmax(np.diff(x) - 1e-6 * np.abs(x[:-1] + x[1:])))
     room = 0.9 * (x[k + 1] - x[k])
     mid = (x[k] + x[k + 1]) / 2
@@ -505,19 +564,27 @@ def _words(b: Beam, wll_t: float, span: str, lv: int, sides, plated: bool) -> li
     return out
 
 
-def _end_stripes(b: Beam, lv: int, sides) -> list:
-    """Warning stripes on the web between the last stiffener and the end plate."""
+def _striped(b: Beam) -> list:
+    """[(from, to)] of the warning stripes on the web at the beam's two ends (m from its middle, outwards): between the last
+    stiffener and the end plate, no longer than half as long again as they are high."""
     s, out = b.section, []
     clear = s.h - 2 * s.tf - 2 * s.r - 0.01
-    t = max(0.008, 0.4 * s.tf)
     for k in (-1, 1):
-        last = max((k * x for x in b.stops), default=0.0) + t
-        a, z = last + 0.012, b.length / 2 - 0.012
-        if clear < 0.03 or z - a < 1.2 * clear:               # (in a short pocket they are only stray bits of black)
+        z = b.length / 2 - 0.012
+        a = max(max((k * x for x in b.stops), default=0.0) + max(0.008, 0.4 * s.tf) + 0.012, z - 1.5 * clear, 0.7 * z)
+        out.append((a, z) if clear >= 0.03 and z - a >= 1.2 * clear else None)       # (in a short pocket: stray bits of black)
+    return out
+
+
+def _end_stripes(b: Beam, lv: int, sides) -> list:
+    """Warning stripes on the web beside the end plates."""
+    s, out = b.section, []
+    for k, at in zip((-1, 1), _striped(b)):
+        if at is None:
             continue
-        m = HW.stripes(z - a, clear, 0.55 * s.h, 0.0006 if lv == NEAR else 0.002)
+        m = HW.stripes(at[1] - at[0], s.h - 2 * s.tf - 2 * s.r - 0.01, 0.55 * s.h, 0.0006 if lv == NEAR else 0.002)
         for side in sides:
-            out.append(m.moved(SH.rot((0, 0, 1), 0.0 if side < 0 else math.pi, (k * (a + z) / 2, side * s.tw / 2, 0))))
+            out.append(m.moved(SH.rot((0, 0, 1), 0.0 if side < 0 else math.pi, (k * (at[0] + at[1]) / 2, side * s.tw / 2, 0))))
     return out
 
 
@@ -536,7 +603,7 @@ def spreader(bottom, wll_t: float = 10.0, top=None, padeye_t: float | None = Non
 def _spreader(bottom, wll_t, top, padeye_t, lv, rated) -> SH.Mesh:
     q = layout(bottom, wll_t, top, padeye_t)
     parts = []
-    welds = 2 if len(q.eyes) <= 5 else 1
+    welds = 2 if len(q.eyes) <= 5 else 1 if len(q.eyes) <= 8 else 0
     main = q.beams[0].section
     frame = len(q.beams) > 1
     x, y = np.ptp(np.array([p[:2] for p in bottom or ((-0.5, 0.0), (0.5, 0.0))], float), axis=0)
@@ -567,8 +634,9 @@ def _spreader(bottom, wll_t, top, padeye_t, lv, rated) -> SH.Mesh:
                 mine += _words(b, wll_t, span, lv, out[::-1] if not frame else out, i == 0)
         parts += [m.moved(b.M()) for m in mine]
     turn = SH.rot((1, 0, 0), math.pi)
-    for x, y, face, eye, way in q.eyes:
-        m = padeye(q.scale, eye, lv)
+    plain = len(q.eyes) + len(crosses) > 11
+    for x, y, face, eye, way, half in q.eyes:
+        m = padeye(q.scale, eye, lv, half, plain)
         parts.append(m.moved(SH._at(x, y, face) if way > 0 else SH._at(x, y, face) @ turn))
     m = HW._whole([p for p in parts if len(p.tris)])
     m.points = {"top": np.array([0.0, 0.0, q.top]), "bottom": np.array([0.0, 0.0, q.bottom])}
@@ -700,14 +768,17 @@ def hoist(headroom: float, wll_t: float, kind: str = "chain_hoist", lv: int = NE
     parts.append(HW.turned([(0, -e - 0.12 * r), (0.85 * pin, -e - 0.12 * r), (pin, -e - 0.08 * r), (pin, e + 0.08 * r),
                             (0.85 * pin, e + 0.12 * r), (0, e + 0.12 * r)], 16 if near else 6, FITTING, M=_y((0, 0, zp))))
     for x in (-wide, wide) if wide > 0 else (0.0,):
-        parts.append(_wheel(0.33 * D, 1.6 * gap, lv, 0.16, FITTING, 20 if near else 8).moved(_y((x, 0, zc))))
+        parts.append(_wheel(0.33 * D, 1.64 * gap, lv, 0.16, FITTING, 20 if near else 8).moved(_y((x, 0, zc))))
     if near:                                                         # the bolts that hold the two plates together
         for a in np.radians((205.0, 335.0, 25.0, 155.0)):
             x, z = 0.40 * D * math.cos(a), 0.40 * D * math.sin(a)
             x += math.copysign(wide, x)
             parts.append(HW.turned([(0, -gap), (0.030 * D, -gap), (0.030 * D, gap), (0, gap)], 8, FITTING, M=_y((x, 0, zc + z))))
-            for s in (-1, 1):
-                parts.append(HW.hexagon(0.085 * D, 0.040 * D).moved(_y((x, s * e, zc + z), s)))
+            for s in (-1, 1):                                        # (each head on what lies under it: a cover, else the plate)
+                on, x1, z1 = 0.030 * D if math.hypot(x, z) < 0.42 * D else 0.0, x, z
+                if s < 0 and lever:
+                    on, x1, z1 = 0.17 * D, 0.89 * x, 0.89 * z
+                parts.append(HW.hexagon(0.085 * D, 0.040 * D).moved(_y((x1, s * (e + on), zc + z1), s)))
     # the gears' cover on +y
     yc = 0.30 * D
     prof = [(0, 0), (0.40 * D, 0), (0.41 * D, 0.012 * D), (0.41 * D, 0.030 * D), (0.375 * D, 0.040 * D), (0.36 * D, 0.55 * yc),
@@ -749,6 +820,9 @@ def hoist(headroom: float, wll_t: float, kind: str = "chain_hoist", lv: int = NE
         a = np.radians(np.linspace(-28.0, 208.0, 25 if near else 9))
         rim = np.stack([R * np.cos(a), R * np.sin(a)], 1)
         parts.append(HW.bar(rim, 0.016 * D, b / 2, 6.0, 12 if near else 4, ends=(0.004 * D, 0.004 * D)).moved(SH._at(0, ym, zc)))
+        for q_ in np.radians((25.0, 90.0, 155.0)) if near else ():   # what holds the hood to the side plate
+            lug = SH.box((0.482 * D, 0, 0), (0.096 * D, 0.09 * D + 0.4 * t, 0.10 * D))
+            parts.append(lug.moved(SH._at(0, -e + 0.2 * t - 0.045 * D, zc) @ SH.rot((0, 1, 0), -q_)))
         front = _ring(R + 0.012 * D, 48 if near else 14)
         low = -0.62 * R                                              # (cut off below, over the two falls)
         front[:, 1] = np.maximum(front[:, 1], low)
@@ -766,7 +840,7 @@ def hoist(headroom: float, wll_t: float, kind: str = "chain_hoist", lv: int = NE
         m = HW.load_plate(f"{wll_t:g} t", plate_w, lv)
         parts.append(m.moved(SH._at(*plate_at) if plate_at[1] < 0 else SH.rot((0, 0, 1), math.pi, plate_at)))
     zo = zc - 0.46 * D                                               # below: the load chain's way out, the slack end beside it
-    parts.append(SH.box((0, 0, zo + 0.02 * D), (0.50 * D, 1.9 * gap, 0.12 * D)))
+    parts.append(SH.box((0, 0, zo + 0.02 * D), (0.50 * D, 2 * gap + t, 0.12 * D)))
     x = 0.17 * D
     if lever:                                                        # a short slack end with its stop ring
         p = [(x, 0, zo), (x, 0, zo - 15.2 * chain)]
@@ -783,7 +857,7 @@ def hoist(headroom: float, wll_t: float, kind: str = "chain_hoist", lv: int = NE
         for s in (-1, 1):                                            # two straps up to the side plates
             up = _way([(0.36 * D, 0.06 * D + zc), (0.36 * D + 0.25 * w, 0.02 * D + zc), (xb + 0.30 * w, zb - 0.04 * h)], (0.06 * D,))
             parts.append(HW.bar(up, 0.0025, 0.055 * D, 6.0, 6 if near else 4, look=INK).moved(
-                SH._at(0, s * min(d / 2 + 0.003, e + 0.003), 0)))
+                SH._at(0, s * min(d / 2 + 0.003, e - 0.05 * D), 0)))
     m = HW._ready(parts, pts)
     return m
 

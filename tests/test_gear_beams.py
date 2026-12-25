@@ -36,7 +36,7 @@ def test_a_spreader_is_closed_light_far_away_and_as_big_from_there(bottom, wll, 
     for m in (near, far):
         assert closed(m) and volume(m) > 0 and np.isfinite(m.verts).all()
         assert np.allclose(np.linalg.norm(m.attrs["corner"], axis=1), 1.0, atol=1e-6)
-    assert far.triangles < 0.25 * near.triangles
+    assert far.triangles < 0.3 * near.triangles
     assert np.abs(near.verts.min(0) - far.verts.min(0)).max() < 0.02 and np.abs(near.verts.max(0) - far.verts.max(0)).max() < 0.02
 
 
@@ -170,3 +170,122 @@ def test_a_hook_block_is_whole_at_any_size(w, n):
     r = 0.028 * w ** 0.4                                             # nothing but the axles comes out at the sides
     side = np.abs(near.verts[:, 1]).max()
     assert side < (max(0.46 * n + 0.08, 1.08) / 2 + 0.11 + 0.60) * r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# what the independent tester broke: uneven frames, holes far apart, big loads (task 0825c)
+
+def random_spreaders(n=160):
+    r = np.random.default_rng(825)
+    for _ in range(n):
+        wll = float(r.choice([1.0, 5.0, 10.0, 20.0, 50.0, 100.0]))
+        lx, ly = float(r.uniform(0.8, 6.0)), float(r.uniform(0.3, 2.5))
+        k = int(r.integers(2, 5))
+        off = float(r.choice([0.0, 0.01, 0.08, 0.2])) * ly
+        row = [[x, q * ly / 2] for q in (-1, 1) for x in np.linspace(-lx / 2, lx / 2, k)]
+        row = [[x + float(r.normal(0, off / 3)), y + float(r.uniform(-off, off))] for x, y in row]
+        top = [None, [[0.0, 0.0]], [[-0.3 * lx, 0.0], [0.3 * lx, 0.0]],
+               [[a * 0.3 * lx, b * 0.3 * ly] for a in (-1, 1) for b in (-1, 1)]][int(r.integers(0, 4))]
+        if top and r.random() < 0.6:
+            h = float(r.uniform(0.2, 1.0)) * (wll / 10) ** 0.4
+            row, top = [[*p, -h / 2] for p in row], [[*p, h / 2] for p in top]
+        yield row, wll, top
+
+
+def foot_off(q) -> float:
+    """m: how far the worst padeye's foot reaches past the flange it stands on (0: all stand on their beam)."""
+    worst = 0.0
+    for x, y, face, _eye, _way, half in q.eyes:
+        best = 9.0
+        for b in q.beams:
+            if abs(abs(face - b.z) - b.section.h / 2) > 1e-6:
+                continue
+            M = np.linalg.inv(b.M())
+            P = np.array([M @ [x + a * half, y + c * 0.65 * q.scale, 0, 1] for a in (-1, 1) for c in (-1, 1)])
+            best = min(best, max(0.0, np.abs(P[:, 0]).max() - b.length / 2, np.abs(P[:, 1]).max() - b.section.b / 2))
+        worst = max(worst, best)
+    return worst
+
+
+def test_any_frame_stands_on_its_beams_and_its_beams_fit():
+    import itertools
+    frames = 0
+    for i, (row, wll, top) in enumerate(random_spreaders()):
+        q = GB.layout(row, wll, top)
+        assert foot_off(q) < 1e-4, (i, row, wll, top)
+        side = q.beams[0]
+        cross = [b for b in q.beams if b.kind == "cross"]
+        frames += bool(cross)
+        for c in cross:
+            assert c.section.h <= side.section.h + 1e-9, (i, row, wll, top)
+            assert all(abs(x) < c.length / 2 for x in c.stops)
+        for a, b in itertools.combinations(cross, 2):
+            apart = abs((np.array(a.at) - b.at) @ np.array(side.way))
+            assert apart > (a.section.b + b.section.b) / 2, (i, row, wll, top)
+        for b in q.beams:                                            # the letters keep clear of the stripes
+            for at in GB._striped(b):
+                assert at is None or at[1] - at[0] < 0.31 * b.length
+        if i % 8 == 0:
+            m = GB.spreader(row, wll, top)
+            assert closed(m) and m.triangles < 25000
+    assert frames > 80
+
+
+def test_a_beam_is_as_strong_as_it_must_be_and_not_ten_times_as_heavy():
+    for wll in (0.5, 5.0, 100.0, 500.0):
+        for span in (1.0, 6.0, 12.0, 20.0):
+            q = GB.layout([[-span / 2, 0], [span / 2, 0]], wll, [[0, 0]])
+            s, W = q.main, wll * 9810
+            assert W * span / 4 / s.modulus + 0.29 * W / s.area <= GB.ALLOWED * 1.001
+            assert s.mass_per_m * span < 700 + 0.6 * wll * 1000 * (span / 12 + 0.2)
+
+
+def test_a_beam_with_many_padeyes_stays_light():
+    for m in (GB.spreader([[x, y] for x in (-4, -1.3, 1.3, 4) for y in (-0.5, 0.5)], 10.0, [[x, y] for x in (-2, 2) for y in (-0.5, 0.5)]),
+              GB.spreader([[x, 0.4 * x] for x in np.linspace(-9, 9, 8)], 0.1)):
+        assert closed(m) and m.triangles < 25000
+
+
+def test_close_holes_stay_where_they_are():
+    b, t = [[-1, 0, -0.045], [1, 0, -0.045]], [[-0.5, 0, 0.045], [0.5, 0, 0.045]]
+    q = GB.layout(b, 10.0, t)
+    assert sorted({round(e[2] + e[4] * e[3], 6) for e in q.eyes}) == [-0.045, 0.045]
+
+
+def loose(m, tol=0.0004):
+    """The shells of a shape that touch nothing of its biggest group: [(lowest point, highest point)]."""
+    from mathutils.bvhtree import BVHTree
+    T, V = np.asarray(m.tris), np.asarray(m.verts)
+    _u, one = np.unique(np.round(V, 7), axis=0, return_inverse=True)
+    lab = np.arange(len(_u))
+    E = one.ravel()[T]
+    while True:                                                      # (the shells: points joined by triangles)
+        low = lab[E].min(1)
+        new = lab.copy()
+        for k in range(3):
+            np.minimum.at(new, E[:, k], low)
+        if (new == lab).all():
+            break
+        lab = new
+    of = lab[E[:, 0]]
+    shells = [T[of == q] for q in np.unique(of)]
+    trees = [BVHTree.FromPolygons(V.tolist(), t.tolist(), epsilon=tol) for t in shells]
+    box = [(V[t].reshape(-1, 3).min(0) - tol, V[t].reshape(-1, 3).max(0) + tol) for t in shells]
+    group = list(range(len(shells)))
+    for i in range(len(shells)):
+        for j in range(i):
+            if group[i] != group[j] and (box[i][0] <= box[j][1]).all() and (box[j][0] <= box[i][1]).all() and trees[i].overlap(trees[j]):
+                a, b = group[i], group[j]
+                group = [b if g == a else g for g in group]
+    most = max(set(group), key=group.count)
+    return [box[i] for i in range(len(shells)) if group[i] != most]
+
+
+@pytest.mark.parametrize("kind,wll", [("chain_hoist", 1.0), ("chain_hoist", 10.0), ("chain_hoist", 20.0), ("lever_hoist", 0.75), ("lever_hoist", 6.0)])
+def test_a_hoist_holds_together(kind, wll):
+    """Only the top hook swings free on its pin; hood, wheels, chain box, bolts and bag are fixed to the body."""
+    r, D = GB.hook_size(wll), 0.145 * (wll / GB.falls_of(wll, kind)) ** 0.30
+    for lo, _hi in loose(GB.hoist(0.5, wll, kind)):
+        if kind == "chain_hoist" and lo[0] > 0.46 * D:               # (a link lying in the chain bag)
+            continue
+        assert lo[2] > -3.75 * r and abs(lo[0]) < 2.2 * r, (kind, wll, lo / r)

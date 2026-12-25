@@ -41,7 +41,7 @@ def test_triangle_counts_are_stable():
     counts = {k: m.triangles for k, m in SH.items().items()}
     assert counts["chain link 10 mm"] == 352
     assert counts["bow shackle 4.75 t, safety pin"] == 1878
-    assert counts["manual chain hoist CH-5"] == 10844
+    assert counts["manual chain hoist CH-5"] == 10880
 
 
 def test_chain_link_proportions():
@@ -120,7 +120,7 @@ def test_new_shapes_triangle_counts_are_stable():
     counts = {k: m.triangles for k, m in SH.items_0544().items()}
     assert counts == {"crane hook block 20 t": 7340, "fixed point 5 t": 2188, "in-line swivel 5 t": 2544,
                       "wire rope leg 16 mm, 1 m": 1576, "round sling 2 t, 1 m": 636,
-                      "spreader beam, 2 bottom padeyes": 12900, "spreader frame, 4 bottom padeyes": 19808,
+                      "spreader beam, 2 bottom padeyes": 12900, "spreader frame, 4 bottom padeyes": 19760,
                       "welded padeye 5 t": 2280, "group: 4 legs 10 mm": 18712}
 
 

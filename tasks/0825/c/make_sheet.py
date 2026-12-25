@@ -123,6 +123,8 @@ def main():
         lo, hi = np.min([q.verts.min(0) for q, _k in rows], 0), np.max([q.verts.max(0) for q, _k in rows], 0)
         z = 0.6 - lo[2]
         for q, kind in rows:
+            if getattr(q, "far", None) is not None:                  # (this sheet shows the near form only)
+                q.far = None
             if kind == "steel":
                 kind = bpy.data.materials.new("beam")
                 kind.use_nodes = True
