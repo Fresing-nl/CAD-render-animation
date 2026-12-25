@@ -3605,7 +3605,7 @@
    "id": "crane_road",
    "group": "Motion",
    "set": "vehicle_presets",
-   "title": "An all-terrain crane on its wheels",
+   "title": "A crane ready for the road",
    "see": "Ready for the road put the AT-40's legs in and its boom down on the rest, and its six wheels roll. Here it is set to On site: every axle steers, and it crabs – all wheels stand 6° the same way. Move Forward in 4 Motion > Vehicles on their wheels: the crane goes slantwise without turning. Back to start puts it back.",
    "where": "8 Lifting plan > Equipment",
    "since": "next",
@@ -8672,7 +8672,7 @@
    }
   },
   "vehicle_presets": {
-   "fp": "079a48d5eb4c377d",
+   "fp": "3c3f2f7dbe6d3873",
    "added": "next",
    "changed": "",
    "models": [
@@ -8689,7 +8689,7 @@
      "changed": ""
     },
     "crane_road": {
-     "fp": "b730d4b342380c1a",
+     "fp": "8ed305cbe086bf6c",
      "since": "next",
      "changed": ""
     }

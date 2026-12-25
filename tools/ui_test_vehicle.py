@@ -397,6 +397,11 @@ def p_use():
     B, VP, VR = mod("blender.build"), mod("blender.vehicle_presets"), mod("blender.vehicle_rig")
     if ui_wait.more("the car imported", lambda: len(B.model_roots(scene())) == 1, end=240.0):
         return "again"
+    if ui_wait.more("the window settled after the new project", lambda: not mod("blender.editors").busy()):
+        return "again"
+    if not S.setdefault("rest", 0):                     # the app closes the windows of the project before just after that
+        S["rest"] = 1
+        return "again", 3.0
     k = part("Front L Upright")
     k[B.PROP_NAME] = "Forging 77"
     S["knuckle"] = VR._uid(k)

@@ -33,6 +33,7 @@ def build_vehicle_presets(b: Build):
     _camera(b, "ISO", "Preset truck view", points=_points_of(truck))
     animate_scene(sc, rig, TRUCK_ANIM, _shot(b, "@vehicle_preset").name)
     crane = lifting.place(bpy.context, os.path.join(DATA, "lifting", CRANE), location=(-4.0, -BESIDE - 4.0, 0.0), heading=0.0)
+    name_models(crane=crane.root)
     _update()
     rig = VP.ready(sc, crane)
     VP.set_mode(sc, rig, VP.SITE)
@@ -89,9 +90,9 @@ stop("vehicle_preset", MOTION, "vehicle_presets", "A truck set up by a preset",
      where=places.where("FRESING_PT_vehicles"), animation=TRUCK_ANIM, play=True, since="next", models=("truck",),
      check=lambda scene: check_vehicle(scene, "Preset truck"), auto="clip", order=677)
 
-stop("crane_road", MOTION, "vehicle_presets", "An all-terrain crane on its wheels",
+stop("crane_road", MOTION, "vehicle_presets", "A crane ready for the road",
      "Ready for the road put the AT-40's legs in and its boom down on the rest, and its six wheels roll. Here it is set to On site: "
      "every axle steers, and it crabs – all wheels stand 6° the same way. Move Forward in 4 Motion > Vehicles on their wheels: the crane "
      "goes slantwise without turning. Back to start puts it back.",
-     where=places.where("FRESING_PT_lifting_equipment"), since="next", shot="@crane_road",
+     where=places.where("FRESING_PT_lifting_equipment"), since="next", shot="@crane_road", models=("crane",),
      check=check_crane, order=679)
