@@ -54,6 +54,7 @@ PLACES: list = []                   # [fn(item, track, surface, z) -> (places, n
 MEASURES: list = []                 # [fn(scene, item, ob) -> {"front", "ref", "foot"} in its own coordinates, or None]
 
 MOVES: list = []                    # [fn(scene) -> names]: what goes along with a thing that drives, so it is no ground (task 0884c)
+GROUNDS: list = []                  # [fn(scene, item) -> ground_drag.Ground or None]: another ground for one path (task 0884j: up the ramps of a trailer)
 GONE: list = []                     # [fn(scene, item)]: this drive is about to be removed (task 0884c: the strip of the room it needs)
 CLEARED: list = []                  # [fn(scene)]: a built animation came off (task 0884c: trailers go back too)
 PICK: dict = {"drive": "", "id": None}     # the picked dot: ("point", piece, point) | ("speed" / "heading", piece, dot)
@@ -381,6 +382,9 @@ def moving(scene) -> set:
 
 def _ground(scene, item=None):
     from . import ground_drag as GD
+    own = next((g for g in (fn(scene, item) for fn in GROUNDS) if g is not None), None) if item is not None else None
+    if own is not None:
+        return own
     names = moving(scene)
     if item is not None and item.thing is not None and item.thing.name not in names:
         names |= set(GD.members(scene, [item.thing]))
@@ -580,7 +584,7 @@ def prepare(scene, anim, b, warnings) -> None:
     try:
         from . import vessel_motion
         with vessel_motion.at_rest(scene):
-            ground = _ground(scene)
+            ground = _ground(scene, item)
             measure(scene, item, ground=ground)
             job = planner(scene, item, animation.fps_of(anim), ground=ground)
             while not job.step(1.0):

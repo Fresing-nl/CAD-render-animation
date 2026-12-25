@@ -5,7 +5,7 @@ import math
 
 import numpy as np
 
-from .. import trailer_walls as TW
+from .. import rams, trailer_walls as TW
 from ..kit import FRONT, prism, solid
 from ..spec import Field, Option
 from ..trailer_chassis._kit import Bench, Door, cross, opened, plate, rbox
@@ -38,7 +38,12 @@ def _done(s, v, head, foot, stages, far):
     hinge, up = (v.long - BACK, LOW), v.tip == "up"
     s.m.doors["tip"] = Door((s.x(hinge[0]), 0.0, hinge[1]), "y", TILT)
     s.zone = 0
-    ram(s, foot, tipped(head, hinge) if up else head, stages, up)
+    if up:
+        ram(s, foot, tipped(head, hinge), stages, up)
+    else:                                                               # in: a part of its own that goes along when the body tips (task 0884j)
+        s.box("RAM FRAME", "chassis", (foot[0] - .22, foot[0] + .22), (-.36, .36), (foot[1] - .06, foot[1] + .10), .012)
+        s.tube("RAM PIN", "steel", [(head[0], -.22, head[1]), (head[0], .22, head[1])], .035, 10, node="tip")
+        rams.draw(s, foot, head, hinge, TILT)
     return s.ready((), opened(far, s.m.doors, {"tip": 1.0} if up else {}), {"tip": 1.0} if up else None)
 
 

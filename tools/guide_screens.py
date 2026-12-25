@@ -97,6 +97,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       0154: Sideways, the Thrusters fold open; then Ahead with Speed and Trail: panel_5_vessel_trail).
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
   trailer_panel   its fold Trailer with a coupled trailer, steered by hand (panel_trailer; as "panels", task 0884c).
+  vehicle_moves_panel   4 Motion > Ready moves with a refrigerated trailer (panel_vehicle_moves; as "panels", task 0884j).
   vehicle_presets_panel  the same panel with an all-terrain crane on site (panel_vehicle_presets, task 0847b).
   vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
@@ -1527,7 +1528,7 @@ elif MODE == "update":
 
 elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "trailer_panel", "vehicle_panel", "vehicle_presets_panel", "float_panel", "parts_panel"):
+              "second_end_panel", "drive_panel", "trailer_panel", "vehicle_moves_panel", "vehicle_panel", "vehicle_presets_panel", "float_panel", "parts_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1545,7 +1546,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 "weld_cad_panel": os.path.join(DATA, "test_weldment_cad_inventor.step"),
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
-                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "trailer_panel": CRANE, "parts_panel": CRANE,
+                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "trailer_panel": CRANE, "vehicle_moves_panel": CRANE, "parts_panel": CRANE,
                 "vehicle_panel": os.path.join(DATA, "test_truck.step"),
                 "vehicle_presets_panel": os.path.join(DATA, "test_truck.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
@@ -1850,6 +1851,26 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 1.0
         step(_trailer_setup)
         _grab("panel_trailer", [("FRESING_PT_drive", False, True)])
+
+    elif MODE == "vehicle_moves_panel":
+        # task 0884j: a refrigerated trailer behind a truck, its moves found, its tail lift half down
+        def _moves_setup():
+            sc, VC, VM, T = bpy.context.scene, mod("blender.vehicle_combos"), mod("blender.vehicle_moves"), mod("blender.tour_sets.trailers")
+            with override():
+                for r in list(mod("blender.build").model_roots(sc)):
+                    r.location = (0.0, 60.0, 0.0)
+                truck = T._vehicle(sc, "truck", (0.0, 0.0), body="tractor")
+                trailer = T._vehicle(sc, "semi_reefer", (-14.0, 0.0), design="semi_reefer_town")
+                VC.couple(sc, truck, trailer)
+                rig = VM.make(sc, trailer)
+                VM.move(sc, rig, "tail_lift").position = 52.0
+                select_only()
+                rig.top.select_set(True)
+                bpy.context.view_layer.objects.active = rig.top
+                sc.fresing.last_message = ""
+            return 1.0
+        step(_moves_setup)
+        _grab("panel_vehicle_moves", [("FRESING_PT_vehicle_moves", False, True)])
 
     elif MODE == "vehicle_presets_panel":
         # task 0847b: the AT-40 ready for the road, on site

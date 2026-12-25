@@ -102,5 +102,6 @@
  "under_water": 6.0,
  "parts": 3.0,
  "vehicle_drive": 9.0,
- "trailers": 14.0
+ "trailers": 14.0,
+ "vehicle_moves": 14.0
 }

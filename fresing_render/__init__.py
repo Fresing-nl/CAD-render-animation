@@ -180,7 +180,9 @@ def register():
     from .blender import vehicle_drive
     vehicle_drive.register()                 # task 0847g: its wheels turn and steer on a drive (after the ride's hook)
     from .blender import vehicle_combos
-    vehicle_combos.register()                # task 0884c: what hangs behind it comes along (the last hook of a drive)
+    vehicle_combos.register()                # task 0884c: what hangs behind it comes along
+    from .blender import vehicle_scenes
+    vehicle_scenes.register()                # task 0884j: … and what stands on that (the last hook of a drive)
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
     from .blender import ops_parts, parts_arrows
@@ -607,6 +609,8 @@ def unregister():
     drive_live.unregister()                  # task 0846d
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
+    from .blender import vehicle_scenes
+    vehicle_scenes.unregister()              # task 0884j
     from .blender import vehicle_combos
     vehicle_combos.unregister()              # task 0884c
     from .blender import vehicle_drive

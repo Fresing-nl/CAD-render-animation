@@ -489,6 +489,13 @@ class FRESING_OT_combo_back_in(_Op, bpy.types.Operator):
 
     puller: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, description="The object that pulls")
     dock: FloatVectorProperty(size=3, options={"HIDDEN", "SKIP_SAVE"}, description="The dock: x, y, the way out of it")
+    then: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, description="A ready sequence that goes on from there (task 0884j); empty: only back it in")
+
+    @classmethod
+    def description(cls, context, props):
+        from ..core import vehicle_moves as M
+        q = next((q for q in M.SEQUENCES if q.id == getattr(props, "then", "")), None)
+        return " ".join((cls.__doc__ or "").split()) if q is None else f"{q.says}. Press it, then click the wall"
 
     def work(self, context, scene):
         ob = scene.objects.get(self.puller) if self.puller else _leader(context)
@@ -497,6 +504,11 @@ class FRESING_OT_combo_back_in(_Op, bpy.types.Operator):
         return self._make(scene, ob, dock=tuple(self.dock))
 
     def _make(self, scene, ob, **more):
+        if self.then:
+            from . import ops_vehicle_moves as OM
+            if more.get("dock") is None:
+                raise RuntimeError("Click the wall it backs to")
+            return OM.build(scene, self.then, ob, dock=more["dock"])
         item, why = VC.back_in(scene, ob, **more)
         from . import panels
         panels.open_to("FRESING_PT_drive")
@@ -515,7 +527,7 @@ class FRESING_OT_combo_back_in(_Op, bpy.types.Operator):
             return {"CANCELLED"}
         if context.area != area or context.region != region:
             with context.temp_override(window=win, area=area, region=region):
-                r = bpy.ops.fresing.combo_back_in("INVOKE_DEFAULT", True)
+                r = bpy.ops.fresing.combo_back_in("INVOKE_DEFAULT", True, then=self.then)
             return {"FINISHED"} if "FINISHED" in r else {"CANCELLED"}
         try:
             if DR.still(context.scene):

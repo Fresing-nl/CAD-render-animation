@@ -559,6 +559,14 @@
 "motion.proposals",
 "motion.review",
 "motion.review_try",
+"motion.trailer",
+"motion.trailer_back_in",
+"motion.trailer_fetch",
+"motion.trailer_room",
+"motion.trailer_steer",
+"motion.vehicle_moves",
+"motion.vehicle_scenes",
+"motion.vehicle_way",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -916,6 +924,14 @@
 "motion.proposals",
 "motion.review",
 "motion.review_try",
+"motion.trailer",
+"motion.trailer_back_in",
+"motion.trailer_fetch",
+"motion.trailer_room",
+"motion.trailer_steer",
+"motion.vehicle_moves",
+"motion.vehicle_scenes",
+"motion.vehicle_way",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -1045,6 +1061,14 @@
 "motion.drive_takes",
 "motion.drive_wheels",
 "motion.lead_motions",
+"motion.trailer",
+"motion.trailer_back_in",
+"motion.trailer_fetch",
+"motion.trailer_room",
+"motion.trailer_steer",
+"motion.vehicle_moves",
+"motion.vehicle_scenes",
+"motion.vehicle_way",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -10501,6 +10525,219 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Drive controller"
+},
+{
+"id": "motion.trailer",
+"title": "Couple a trailer with a click: it comes behind the truck, legs up, hoses on, and goes along on every path; Uncouple puts it on its legs",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "combo",
+"button": "fresing.combo_couple",
+"text": "",
+"prop": "",
+"guide": "trailers",
+"tour": [
+"trailers_corner"
+],
+"pccheck": [
+"motion.trailers"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1200,
+"work out where the trailer goes behind the truck at every moment, and key it, its wheels, legs and hoses"
+],
+"headline": true,
+"short": "Couple a trailer"
+},
+{
+"id": "motion.trailer_fetch",
+"title": "Fetch a trailer: the truck backs under one that stands and couples it, or puts it down where a path ends",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "combo",
+"button": "fresing.combo_fetch",
+"text": "",
+"prop": "",
+"guide": "trailer-fetch",
+"tour": [
+"trailers_fetch"
+],
+"pccheck": [
+"motion.trailers"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Fetch a trailer"
+},
+{
+"id": "motion.trailer_steer",
+"title": "A trailer's axles steer by themselves, stand straight or are steered by hand, with points or with Q and E while driving",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "combo",
+"button": "fresing.combo_point",
+"text": "",
+"prop": "",
+"guide": "trailer-steer",
+"tour": [
+"trailers_corner"
+],
+"pccheck": [
+"motion.trailers"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Trailer steering"
+},
+{
+"id": "motion.trailer_back_in",
+"title": "Back a trailer to a dock: click its wall, and the app works out how the truck steers",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "combo",
+"button": "fresing.combo_back_in",
+"text": "",
+"prop": "",
+"guide": "trailer-back-in",
+"tour": [
+"trailers_dock"
+],
+"pccheck": [
+"motion.trailers"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1800,
+"find the truck's way backwards that brings the trailer square to the dock, by trying"
+],
+"headline": true,
+"short": "Back it in"
+},
+{
+"id": "motion.trailer_room",
+"title": "Show the room a transport needs: a coloured strip on the ground, wheels and overhang apart, red where something stands in the way",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "combo",
+"button": "fresing.combo_room",
+"text": "",
+"prop": "",
+"guide": "trailer-room",
+"tour": [
+"trailers_corner"
+],
+"pccheck": [
+"motion.trailers"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1500,
+"draw the truck and trailer at many places of the way and trace round them"
+],
+"headline": true,
+"short": "Room it needs"
+},
+{
+"id": "motion.vehicle_moves",
+"title": "Ready moves of a truck, trailer or van: doors, ramps, tail lift, tipping body, legs, air springs, lifting axle – each a slider, with one press",
+"family": "motion",
+"panel": "FRESING_PT_vehicle_moves",
+"fold": "",
+"button": "fresing.moves_find",
+"text": "",
+"prop": "",
+"guide": "vehicle-moves",
+"tour": [
+"moves_tip"
+],
+"pccheck": [
+"motion.vehicle_moves"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1500,
+"find each door, ramp and ram, give it a joint with its axis and limits, and couple the ones that move together"
+],
+"headline": true,
+"short": "Ready moves"
+},
+{
+"id": "motion.vehicle_scenes",
+"title": "Ready sequences: tip and drive on; ramps down and a machine drives on; back in, unload, drive away – as ordinary steps you can change",
+"family": "motion",
+"panel": "FRESING_PT_vehicle_moves",
+"fold": "",
+"button": "fresing.moves_scene",
+"text": "",
+"prop": "",
+"guide": "vehicle-scenes",
+"tour": [
+"moves_load",
+"moves_deliver"
+],
+"pccheck": [
+"motion.vehicle_moves"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+2400,
+"draw every path, time every door and ramp to it, and key what stands on the trailer"
+],
+"headline": true,
+"short": "Ready sequences"
+},
+{
+"id": "motion.vehicle_way",
+"title": "Is anything in the way of a vehicle's moves: a door into a wall, a ramp into the ground",
+"family": "motion",
+"panel": "FRESING_PT_vehicle_moves",
+"fold": "",
+"button": "fresing.moves_check",
+"text": "",
+"prop": "",
+"guide": "vehicle-way",
+"tour": [
+"moves_deliver"
+],
+"pccheck": [
+"motion.vehicle_moves"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "What is in the way"
 },
 {
 "id": "view.measure",

@@ -152,6 +152,18 @@ fn(id="motion.trailer_room", order=2329.95, task_ws=('animator', 'builder', 'vid
    title="Show the room a transport needs: a coloured strip on the ground, wheels and overhang apart, red where something stands in the way",
    family="motion", panel="FRESING_PT_drive", fold="combo", button="fresing.combo_room", guide="trailer-room", tour=("trailers_corner",),
    pccheck=("motion.trailers",), since="next", manual_estimate=("use", 1500, "draw the truck and trailer at many places of the way and trace round them"))
+# task 0884j: what a truck or trailer can do, and ready sequences
+fn(id="motion.vehicle_moves", order=2329.96, task_ws=('animator', 'builder', 'video'), short="Ready moves", headline=True,
+   title="Ready moves of a truck, trailer or van: doors, ramps, tail lift, tipping body, legs, air springs, lifting axle – each a slider, with one press",
+   family="motion", panel="FRESING_PT_vehicle_moves", button="fresing.moves_find", guide="vehicle-moves", tour=("moves_tip",), pccheck=("motion.vehicle_moves",),
+   since="next", manual_estimate=("use", 1500, "find each door, ramp and ram, give it a joint with its axis and limits, and couple the ones that move together"))
+fn(id="motion.vehicle_scenes", order=2329.97, task_ws=('animator', 'builder', 'video'), short="Ready sequences", headline=True,
+   title="Ready sequences: tip and drive on; ramps down and a machine drives on; back in, unload, drive away – as ordinary steps you can change", family="motion",
+   panel="FRESING_PT_vehicle_moves", button="fresing.moves_scene", guide="vehicle-scenes", tour=("moves_load", "moves_deliver"), pccheck=("motion.vehicle_moves",),
+   since="next", manual_estimate=("use", 2400, "draw every path, time every door and ramp to it, and key what stands on the trailer"))
+fn(id="motion.vehicle_way", order=2329.98, task_ws=('animator', 'builder', 'video'), short="In the way?",
+   title="Is anything in the way of a vehicle's moves: a door into a wall, a ramp into the ground", family="motion", panel="FRESING_PT_vehicle_moves",
+   button="fresing.moves_check", guide="vehicle-way", tour=("moves_deliver",), pccheck=("motion.vehicle_moves",), since="next")
 # task 0846d: driven with the keys, kept as takes
 fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'), short="Drive yourself", headline=True,
    title="Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
