@@ -103,8 +103,8 @@ your branch once before merging" → the train does it; when a second `[full run
 - 0877a landed first, as foreseen. Its rule on long test files is in section 2, the new names of the tour tests in section 5,
   `docs/dev/new-function.md` and `testing.md`. The ten note files that landed since got their `Area:` line; `notes.py` finds the
   modules of all of them.
-- Tests on the web machine: 246 passed. GitHub: `[full run]` 51823922596 (the owner's instruction), still running when this was
-  written.
+- Tests on the web machine: 246 passed. GitHub: `[full run]` 51823922596 (the owner's instruction), green at the first try,
+  178 jobs, 22.2 min.
 
 ---
 
