@@ -198,6 +198,14 @@ def test_the_axles_follow_the_length_and_the_load():
         V.change(trailer("semi_curtain_long"), weight=90.0)
 
 
+def test_a_trailer_can_be_made_short_and_a_refusal_is_about_what_was_chosen():
+    for length in (5.5, 7.0, 8.5, 10.0, 12.0, 13.6):
+        lay = layout(trailer("semi_curtain_long", length=length))
+        assert lay.size().length == pytest.approx(length, abs=.15) and lay.n == (3 if length >= 11 else 2 if length >= 7.5 else 1)
+    with pytest.raises(ValueError, match="[Kk]ing pin to"):
+        V.change(trailer("semi_tank_silo"), length=13.5)
+
+
 def test_larger_than_the_law_only_with_a_permit():
     sp = trailer("semi_flat_long", permit="no")
     with pytest.raises(ValueError):

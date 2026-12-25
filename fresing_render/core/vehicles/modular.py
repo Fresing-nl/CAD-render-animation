@@ -517,6 +517,7 @@ class Frame:
         """The other choices give way until nothing is in the way of ``keep``: one at a time, the least important first; when that is not
         enough, everything else is as this design usually has it."""
         said, fresh, start = [], fresh or {}, sp
+        chosen = set(keep)
         keep = {*keep, *(n for n in self.stays(keep) if sp.get(n) is not None)}
         while len(said) < 40:
             bad = self.faults(sp)
@@ -527,7 +528,8 @@ class Frame:
                 break
             sp = step[0]
             said.append(step[1])
-        why = self.faults(sp)[0].text
+        left = [*self.faults(sp), *self.faults(start)]                # what is said is about what was chosen, not about a way that was tried
+        why = next((c for c in left if chosen & set(c.fields)), left[0]).text
         for first_ones in ((), self.keep_long):
             t = start
             for n in self._order(start):

@@ -192,6 +192,10 @@ class Layout:
     def body_rough(self):
         return self.vals(self.B, self.own("body", self.B), long=max(self.whole, self.bed), wide=self.width, height=2.7)
 
+    def legs_place(self) -> float:
+        """The legs behind the king pin."""
+        return self.auto("legs_at", lambda: min(self.S.at[1], max(self.S.at[0], self.S.at[2]))) if self.S.make else 0.0
+
     def group(self, rear: float, n: int | None = None) -> tuple:
         """The places of the axles behind the bed, front to rear, from the rear edge: ``overhang`` behind the last one."""
         n = self.n if n is None else n
@@ -209,6 +213,9 @@ class Layout:
             if span0 > 0 and self.semi:
                 o *= max(.3, span / span0) if abs(span - span0) > 1e-6 else 1
             o -= (n - n0) * self.pitch / 2
+            if self.semi and not self.nf:                             # the first wheel clears the legs and the neck: the group stands further back
+                clear = max(self.legs_place() + self.S.half + .13 if self.S.make else 0.0, (self.neck if self.N.length else 0.0) + .06, .96)
+                o = min(o, rear - (n - 1) * self.pitch - self.tyre.r - clear - .001)
             o = round(max(self.tyre.r + .22, .4, o), 3)
             self.said["overhang"] = o
         self.over_d = o
@@ -222,7 +229,7 @@ class Layout:
         first_d = self.at.axles[0]
         self.first = first_d                                          # the vehicle's x = first - d
         self.rear = self.at.rear
-        self.legs_d = self.auto("legs_at", lambda: min(self.S.at[1], max(self.S.at[0], self.S.at[2]))) if self.S.make else 0.0
+        self.legs_d = self.legs_place()
         self.bearing = max(self.at.decks, key=lambda q: (q.name in ("floor", "bed"), q.length)) if self.at.decks else None
         t, r = self.tyre, self.tyre.r
         rear_ones = [a for a in self.at.axles if a > (self.at.under[0][0] if self.at.under else 0)]
