@@ -584,9 +584,9 @@ def lumps(paths: Paths) -> dict:
     big = min(max((s.flow / 400.0) ** 0.33, 0.45), 2.0)
     T = max(min(paths.last, 5.0), 0.8)
     if k.shape == JET:
-        return {"body": 3000 * big / T, "fine": 2100 * big * (0.4 + k.mist) / T, "puff": 70 * k.mist * big, "splash": 650 * big}
+        return {"body": 3000 * big / T, "fine": 2100 * big * (0.4 + k.mist) / T, "puff": 36 * k.mist * big, "splash": 650 * big}
     fine = k.drop < 0.5
-    return {"body": (2600 if fine else 5200) * big / T, "fine": 900 * big * k.mist / T, "puff": (170 if fine else 35) * k.mist * big,
+    return {"body": (2600 if fine else 5200) * big / T, "fine": 900 * big * k.mist / T, "puff": (90 if fine else 20) * k.mist * big,
             "splash": 200 * big if fine else 900 * big}
 
 
@@ -673,7 +673,7 @@ def _body(paths, hits, ground, t, rate):
         long = np.maximum((0.25 + 0.5 * U[:, 6]) * (0.4 + 0.9 * broke) * min(s.opening * 14, 1.0), lump * (1.2 + 1.0 * U[:, 6]))
         long = np.maximum(long, (0.35 + 0.4 * U[:, 6]) * 22 / max(rate, 1) * np.sqrt((V * V).sum(1)))      # (the next lump of its rope begins there)
         long = np.minimum(long, 0.02 + 1.6 * gone)
-        rad = np.clip(s.opening * 0.085, 0.0012, 0.006) * (0.5 + U[:, 5]) * (1.5 if k.foam else 1.0)
+        rad = np.clip(s.opening * 0.085, 0.0012, 0.006) * (0.5 + U[:, 5]) * (1.5 if k.foam else 1.0 - 0.5 * broke)
         there = np.where(keep, 1.0, 0.0) * (0.35 + 0.65 * _smooth(gone, 0, paths.r.opens[ray] * 0.5))
     else:
         clot = _slow(ray + 5, tau * 16.0) * 0.5 + _slow(ray + 30, tau * 45.0) * 0.5

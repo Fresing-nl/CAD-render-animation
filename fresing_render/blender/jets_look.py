@@ -14,11 +14,12 @@ from __future__ import annotations
 
 import bpy
 
-VERSION = 1                          # raise it when a tree or a material here changes
+VERSION = 2                          # raise it when a tree or a material here changes
 DROPS, PUFFS = "FR jet drops", "FR jet puffs"
 MATS = {"drops": "FR jet water", "puffs": "FR jet mist", "tube": "FR jet core", "wet": "FR jet wet"}
 VER_KEY = "fr_jets_ver"
-FINER = 130                           # drops a lump becomes in a render, close by
+FINER = 240                           # drops a lump becomes in a render, close by
+FINEST = 0.0004                      # m a drop is thick at least, per metre from the camera: about half a pixel of a 1080p picture
 STREAK = 1 / 300.0                   # s a drop is drawn along its way
 
 
@@ -150,7 +151,7 @@ def drops_tree():
     size = n.chance(3, own)
     r = n.m("MULTIPLY", rad, n.m("ADD", 0.35, n.m("MULTIPLY", n.m("POWER", size, 3.0), 1.9)))
     r = n.m("MULTIPLY", r, n.m("POWER", share, -0.55))
-    r = n.m("MAXIMUM", r, n.m("MULTIPLY", dist, n.switch(view, 0.00016, 0.0009)))                # (never thinner than a third of a pixel …
+    r = n.m("MAXIMUM", r, n.m("MULTIPLY", dist, n.switch(view, 0.00016, FINEST)))                # (never thinner than a third of a pixel …
     r = n.m("MINIMUM", r, n.m("MULTIPLY", dist, n.switch(view, 0.0011, 0.004)))                  # … nor a white ball before the lens)
     geo = n("GeometryNodeSetPosition", geo, ins={"Offset": off})
     # each drop flies a little its own way
@@ -238,9 +239,9 @@ def puffs():
     if n is None:
         return m
     uv, rnd, fade = n.attr("fr_card", vector=True), n.attr("fr_rnd"), n.attr("fr_fade")
-    tex = n.noise(n.v("ADD", uv, n.vec(n.m("MULTIPLY", rnd, 91.0), n.m("MULTIPLY", rnd, 37.0), n.m("MULTIPLY", fade, 0.6))), 1.4, 4, 0.6)
+    tex = n.noise(n.v("ADD", uv, n.vec(n.m("MULTIPLY", rnd, 91.0), n.m("MULTIPLY", rnd, 37.0), n.m("MULTIPLY", fade, 0.6))), 1.4, 2, 0.6)
     a = n.m("MULTIPLY", n.ramp(n.v("LENGTH", uv), 1.0, 0.0), n.ramp(tex, 0.36, 0.78))
-    a = n.m("MULTIPLY", n.m("MULTIPLY", a, fade), 0.24)
+    a = n.m("MULTIPLY", n.m("MULTIPLY", a, fade), 0.38)
     s = _spray(n, 1.8)
     n.put(out.inputs[0], n("ShaderNodeMixShader", a, n("ShaderNodeBsdfTransparent"), s))
     m.diffuse_color = (0.93, 0.945, 0.955, 0.06)

@@ -42,7 +42,8 @@ def noise2(x, y, seed: int = 0):
 
 @dataclass
 class Spots:
-    """Where water came down: from ``t0`` for ``dur`` s, ``mm`` millimetres a second within ``r`` m of ``p`` on body ``on``."""
+    """Where water came down: from ``t0`` for ``dur`` s, ``mm`` millimetres a second within ``r`` m of the way from ``p`` to
+    ``to`` (the water moved on meanwhile) on body ``on``."""
     t0: np.ndarray
     dur: np.ndarray
     p: np.ndarray
@@ -50,16 +51,33 @@ class Spots:
     r: np.ndarray
     mm: np.ndarray
     on: np.ndarray
+    to: np.ndarray
 
     def __len__(self):
         return len(self.t0)
 
     def pick(self, q) -> "Spots":
-        return Spots(*(getattr(self, k)[q] for k in ("t0", "dur", "p", "n", "r", "mm", "on")))
+        return Spots(*(getattr(self, k)[q] for k in PARTS))
+
+
+PARTS = ("t0", "dur", "p", "n", "r", "mm", "on", "to")
+FAST = 110.0                     # m/s: a landing place that moves faster has jumped to something else
 
 
 def _join(parts) -> Spots:
-    return Spots(*(np.concatenate([getattr(p, k) for p in parts]) for k in ("t0", "dur", "p", "n", "r", "mm", "on")))
+    return Spots(*(np.concatenate([getattr(p, k) for p in parts]) for k in PARTS))
+
+
+def _next(p, n, on, dt, rows):
+    """Where the water that came down at ``p`` (one row a step) moved on to within its step: the next row's place, when
+    that is on the same thing and the same face; else it stays."""
+    to = p.copy()
+    if len(p) > 1:
+        d = p[1:] - p[:-1]
+        ok = (rows[1:] == rows[:-1] + 1) & (on[1:] == on[:-1]) & (np.abs((d * n[:-1]).sum(1)) < 0.3) & ((n[1:] * n[:-1]).sum(1) > 0.8) \
+            & ((d * d).sum(1) < (FAST * dt[:-1]) ** 2)
+        to[:-1][ok] = p[1:][ok]
+    return to
 
 
 def spots(paths: J.Paths, hits: J.Hits) -> Spots:
@@ -81,19 +99,22 @@ def spots(paths: J.Paths, hits: J.Hits) -> Spots:
         far = np.sqrt(((hits.at - c[:, None]) ** 2).sum(-1)).max(1)
         same &= far < 6 * wide[:, 0] + 1.0
         r = np.maximum(wide.mean(1) * 0.9 + 0.35 * far, 0.05)
-        one = Spots(t0.mean(1), dt, c, hits.n[:, 0], r, litres * on / (math.pi * r * r), hits.on[:, 0])
-        got = [_merge(one.pick(np.flatnonzero(same)))]
+        q = np.flatnonzero(same)
+        got = [_merge(Spots(t0[q].mean(1), dt[q], c[q], hits.n[q, 0], r[q], (litres * on / (math.pi * r * r))[q], hits.on[q, 0],
+                            _next(c[q], hits.n[q, 0], hits.on[q, 0], dt[q], q)))]
         good = good & ~same[:, None]                             # … or each on its own thing
     else:
         got = []
-    share = litres / R
-    for c in range(R):
+    skip = 2 if R > 20 else 1                                    # (they lie closer together than one splashes)
+    share = litres / len(range(0, R, skip))
+    for c in range(0, R, skip):
         q = np.flatnonzero(good[:, c])
         if len(q):
-            r = np.maximum(wide[q, c] * (1.0 if R > 10 else 0.8), 0.05)
-            got.append(_merge(Spots(t0[q, c], dt[q], hits.at[q, c], hits.n[q, c], r, share * on[q] / (math.pi * r * r), hits.on[q, c])))
+            r = np.maximum(wide[q, c] * (1.0 if R > 10 else 0.8), 0.17)
+            p, n, b = hits.at[q, c], hits.n[q, c], hits.on[q, c]
+            got.append(_merge(Spots(t0[q, c], dt[q], p, n, r, share * on[q] / (math.pi * r * r), b, _next(p, n, b, dt[q], q))))
     return _join(got) if got else Spots(*(np.zeros(0) for _ in range(2)), np.zeros((0, 3)), np.zeros((0, 3)), np.zeros(0), np.zeros(0),
-                                        np.zeros(0, np.int64))
+                                        np.zeros(0, np.int64), np.zeros((0, 3)))
 
 
 def _merge(s: Spots) -> Spots:
@@ -113,7 +134,7 @@ def _merge(s: Spots) -> Spots:
     last = np.r_[a[1:], n] - 1
     dur = np.maximum(end[last] - s.t0[a], 1e-3)
     mm = np.add.reduceat(s.mm * s.dur, a) / dur
-    return Spots(s.t0[a], dur, s.p[a], s.n[a], s.r[a], mm, s.on[a])
+    return Spots(s.t0[a], dur, s.p[a], s.n[a], s.r[a], mm, s.on[a], s.to[last])
 
 
 @dataclass
@@ -170,7 +191,7 @@ def run_off(s: Spots, cast) -> Spots:
             i, o, z, n, on = i[ok], o[ok], z[ok], n[ok], on[ok]
             r = s.r[i] * 0.7 + 0.15
             parts.append(Spots(s.t0[i] + np.sqrt(z / 4.9) + 0.2 * z, s.dur[i], o - np.array([0, 0, 1.0]) * z[:, None], n, r,
-                               s.mm[i] * (s.r[i] / r) ** 2 * 0.6, on))
+                               s.mm[i] * (s.r[i] / r) ** 2 * 0.6, on, o - np.array([0, 0, 1.0]) * z[:, None] + (s.to[i] - s.p[i]) * [1, 1, 0]))
     return _join(parts)
 
 
@@ -213,7 +234,12 @@ SPREAD, SLOW = 2.1, 0.24
 
 def _area(s: Spots, up: bool) -> float:
     r = s.r * (SPREAD if up else 1.3)
-    p = s.p[:, :2] if up else s.p
+    m = max(float(np.median(r)), 0.05)
+    many = np.minimum(np.ceil(np.linalg.norm(s.to - s.p, axis=1) / m).astype(int) + 1, 40)
+    i = np.repeat(np.arange(len(s)), many)
+    f = (np.arange(len(i)) - np.repeat(np.cumsum(many) - many, many)) / many[i]
+    p = s.p[i] + (s.to[i] - s.p[i]) * f[:, None]
+    p = p[:, :2] if up else p
     # overlapping spots count once: cells of the spots' own size
     q = np.unique(np.floor(p / max(float(np.median(r)), 0.05)).astype(int), axis=0)
     return float(len(q) * np.median(r) ** 2 * 2.4 + (0 if up else RUN * 2 * float(np.median(r)) * len(np.unique(q[:, :2], axis=0))))
@@ -223,6 +249,8 @@ def _patch(s: Spots, up: bool, size: float, cast, foam: bool):
     U, V, N = _axes(s.n.mean(0), up)
     o = s.p[0]
     uv = np.stack([(s.p - o) @ U, (s.p - o) @ V], 1)
+    go = np.stack([(s.to - s.p) @ U, (s.to - s.p) @ V], 1)
+    far = np.linalg.norm(go, axis=1)
     ev_i, ev_c, ev_t, ev_m, ev_d = [], [], [], [], []
     budget = MOST_EVENTS / max(len(s), 1)
     for k in range(len(s)):
@@ -230,22 +258,26 @@ def _patch(s: Spots, up: bool, size: float, cast, foam: bool):
         long = float(s.dur[k])
         reach = r0 * (min(1 + SLOW * math.sqrt(long * 2 + 0.6), SPREAD)) * 1.25
         down = 0.0 if up else min(RUN, 0.5 + 0.8 * long)
-        n = (2 * reach / size + 1) * ((2 * reach + down) / size + 1)
+        n = (2 * reach / size + 1) * ((2 * reach + down + far[k]) / size + 1)
         skip = 1
         if n > budget * 4:                                       # (very many big spots: every other place, the ones between follow)
             skip = min(int(math.ceil(math.sqrt(n / (budget * 4)))), 3)
-        a0, a1 = math.floor((uv[k, 0] - reach) / size), math.ceil((uv[k, 0] + reach) / size)
-        b0, b1 = math.floor((uv[k, 1] - reach - down) / size), math.ceil((uv[k, 1] + reach) / size)
+        gu, gv = go[k]
+        a0, a1 = math.floor((uv[k, 0] + min(gu, 0) - reach) / size), math.ceil((uv[k, 0] + max(gu, 0) + reach) / size)
+        b0, b1 = math.floor((uv[k, 1] + min(gv, 0) - reach - down) / size), math.ceil((uv[k, 1] + max(gv, 0) + reach) / size)
         A, B = np.meshgrid(np.arange(a0, a1 + 1, skip), np.arange(b0, b1 + 1, skip), indexing="ij")
         A, B = A.ravel(), B.ravel()
         x, y = A * size, B * size
         du, dv = x - uv[k, 0], y - uv[k, 1]
+        along = np.clip((du * gu + dv * gv) / far[k] ** 2, 0, 1) if far[k] > 1e-4 else 0.0
+        du, dv = du - along * gu, dv - along * gv
         wx, wy = (x + o @ U), (y + o @ V)
         rough = 0.78 + 0.34 * noise2(wx / (r0 * 0.7), wy / (r0 * 0.7), 3) + 0.22 * noise2(wx / (r0 * 0.22), wy / (r0 * 0.22), 4)
         d = np.sqrt(du * du + dv * dv) / r0 * rough
         late = np.where(d > 1, ((d - 1) / SLOW) ** 2, 0.0)
-        m = np.where(d < 1, 1.3 - 0.6 * d * d, 0.7 / np.maximum(d, 1) ** 2)
-        ok = (d < SPREAD) & (late < long * 2 + 0.6)
+        late = late + along * long
+        m = np.where(d < 1, 1.3 - 0.6 * d * d, 0.7 / np.maximum(d, 1) ** 2) / (1 + 2 * far[k] / (math.pi * r0))
+        ok = (d < SPREAD) & (late < long * 3 + 0.6)
         if not up:
             # threads that run down, each as far and as fast as its own
             th = noise2(wx / 0.07, wx * 0, 7) * 0.65 + 0.35 * noise2(wx / 0.021, wx * 0, 8)
@@ -269,8 +301,10 @@ def _patch(s: Spots, up: bool, size: float, cast, foam: bool):
     A, B = A[first], B[first]
     base = o + np.outer(A * size, U) + np.outer(B * size, V)
     # how far off the surface may lie from the nearest spot: a little, more the farther away
+    # (from both ends of its way)
+    uv = np.concatenate([uv, uv + go])
     near = _nearest(np.stack([A * size, B * size], 1), uv)
-    off = (s.p[near] - base) @ N                                 # the spot's own height
+    off = (np.concatenate([s.p, s.to])[near] - base) @ N                                 # the spot's own height
     dist = np.hypot(A * size - uv[near, 0], B * size - uv[near, 1])
     slack = 0.18 + 0.35 * dist if up else np.full(len(dist), 0.4)
     top = base + N * (off + slack)[:, None]

@@ -35,6 +35,7 @@ FILM = "fr_jet_film"                  # on the nozzle: what the Build found (JSO
 ARRAYS = "fr_jet_a_"                  # … and its tables
 KEY = "fr_jets_built"                 # on the scene: what the Build was made of
 STEP = "JET"
+LAYERS = 256                          # see-through layers a view may pass
 ROOM = 1024                           # a mesh grows by so many points
 STILL_T = 20.0                        # s it has been spraying when nothing is built
 _RUN: dict = {}                       # row key -> _Run
@@ -729,6 +730,8 @@ def _object(scene, key: str, role: str):
         mat = jets_look.material(kind)
         if kind in ("drops", "puffs"):
             ob.visible_shadow = False
+            if kind == "puffs":                                   # (seen, not a light of its own: a third of the render time)
+                ob.visible_diffuse = ob.visible_glossy = ob.visible_transmission = False
             mod = ob.modifiers.new("FR jet", "NODES")
             mod.node_group = jets_look.tree(kind)
             i = next(s.identifier for s in mod.node_group.interface.items_tree if s.name == "Material")
@@ -929,8 +932,17 @@ def refresh(scene, wet: bool = True) -> None:
     STATS["draw_ms"] = 1000 * (time.perf_counter() - t0)
 
 
+def _see_through(scene) -> None:
+    """A view passes a lot of mist: Cycles shows black where it runs out of see-through layers."""
+    c = getattr(scene, "cycles", None)
+    if c is not None and len(items(scene)) and getattr(c, "transparent_max_bounces", LAYERS) < LAYERS:
+        from . import render
+        render._set(c, "transparent_max_bounces", LAYERS)
+
+
 def sync(scene) -> None:
     """The nozzles, their settings and what is drawn agree (a button, Build, a model update, a file opened)."""
+    _see_through(scene)
     for it in items(scene):
         _nozzle(scene, it)
     _tidy(scene)
