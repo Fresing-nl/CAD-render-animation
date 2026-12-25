@@ -1522,9 +1522,9 @@ elif MODE == "update":
     step(w_help_menu)
     step(w_shot_help)
 
-elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
+elif MODE in ("moving_water_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "moving_water_panel", "vehicle_panel", "float_panel", "soil_panel"):
+              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "soil_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1677,6 +1677,31 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             _grab("panel_second_end_none", [("FRESING_PT_cables", False, True)],
                   lambda: mod("blender.second_end").forget(bpy.context.scene, bpy.context.scene.fresing.cables[0]))
 
+    elif MODE == "moving_water_panel":
+        # task 0862b: 5 Scene & Render > Moving water, the pile picked, some of the film worked out, More open
+        def _water_setup():
+            sc = bpy.context.scene
+            mw, bench = mod("blender.moving_water"), mod("blender.moving_water_bench")
+            with override():
+                d = bench.set_up(sc)
+                mod("blender.animation").bake(sc, d["anim"])
+            sc.fresing.last_message = ""
+            select_only()
+            d["pile"].select_set(True)
+            bpy.context.view_layer.objects.active = d["pile"]
+            globals()["_MW"] = mw
+            return 1.0
+
+        def _water_some():
+            sc = bpy.context.scene
+            if _MW.frames(sc)[0] < 72:
+                return "wait"
+            _MW.runtime(sc).paused = True
+            return 0.5
+        step(_water_setup)
+        step(_water_some)
+        _grab("panel_5_moving_water", [("FRESING_PT_moving_water", False, True)])
+
     elif MODE == "vessel_work_panel":
         # task 0154: 5 Scene & Render > Vessel at work on the thrusters test model, Sideways, Thrusters open
         def _vw_setup():
@@ -1763,31 +1788,6 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 1.0
         step(_weld_cad_setup)
         _grab("panel_3_welds_cad", [("FRESING_PT_welds", False, True)])
-
-    elif MODE == "moving_water_panel":
-        # task 0862b: 5 Scene & Render > Moving water, the pile picked, some of the film worked out, More open
-        def _water_setup():
-            sc = bpy.context.scene
-            mw, bench = mod("blender.moving_water"), mod("blender.moving_water_bench")
-            with override():
-                d = bench.set_up(sc)
-                mod("blender.animation").bake(sc, d["anim"])
-            sc.fresing.last_message = ""
-            select_only()
-            d["pile"].select_set(True)
-            bpy.context.view_layer.objects.active = d["pile"]
-            globals()["_MW"] = mw
-            return 1.0
-
-        def _water_some():
-            sc = bpy.context.scene
-            if _MW.frames(sc)[0] < 72:
-                return "wait"
-            _MW.runtime(sc).paused = True
-            return 0.5
-        step(_water_setup)
-        step(_water_some)
-        _grab("panel_5_moving_water", [("FRESING_PT_moving_water", False, True)])
 
     elif MODE == "drive_panel":
         # task 0846c: 4 Motion > Drive along a path, the trolley's path with its speed dot picked

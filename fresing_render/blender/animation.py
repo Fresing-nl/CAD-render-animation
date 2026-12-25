@@ -2331,12 +2331,12 @@ def bake(scene, anim) -> dict:
     try:
         info = _bake(scene, anim)
         clamps.after_bake(scene, anim, info)     # task 0558: a value cut by its joint's limit, said in words
+        from . import moving_water
+        info["warnings"] += moving_water.after_build(scene)     # task 0862b: the parts' way through the water
         from . import sea_cut
         sea_cut.after_build(scene, info)         # task 0532d: the sea's cut-away fitted to the animation's camera
         from . import cylinders
         info["warnings"] += cylinders.after_build(scene, anim, info["frames"])     # task 0857a: ball ends out of reach
-        from . import moving_water
-        info["warnings"] += moving_water.after_build(scene)     # task 0862b: the parts' way through the water
         return info
     finally:
         clamps.drop_pending()

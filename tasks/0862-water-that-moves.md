@@ -141,7 +141,9 @@ card (starting the graphics without a window does that; the render queue on such
 test), the tour stop's title and place, and a list changed while it was read.
 
 **Later full runs**, for the foam (new code after the owner's answers), on top of `main` of 24 Dec (0.2.662): the sixth was stopped by
-the push of the foam he then picked from, the seventh is that foam's (run 51627256154). **The owner's OK to the clip: 24 Dec** ("Release the water").
+the push of the foam he then picked from, the seventh is that foam's (run 51627256154). **The owner's OK to the clip: 24 Dec** ("Release the water"). **Sent back by the train** (24 Dec 20:56, `tools/guide_screens.py`): `main` merged in
+(0.2.668), the settings moved out of `props.py` into `moving_water_settings.py` (0880b's rule; saved projects read the same), this task's
+lines in the files other waiting tasks add to moved away from theirs, so that they do not stop each other; an eighth full run.
 
 **The foam (owner, 24 Dec, on the first clip: "Improve the foam first").** Item 1 of 0862c's brief is done here: no plain white any
 more but froth: walls round holes of three sizes, made of small bubbles, dense where the water breaks and torn where there is less,
