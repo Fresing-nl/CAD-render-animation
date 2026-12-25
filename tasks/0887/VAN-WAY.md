@@ -13,7 +13,7 @@ Worked example: `fresing_render/core/vehicles/vans_new/large.py`. Tools: `core/v
 
 ## What makes it real, by how much it helped
 
-- **The light runs along folds.** A soft side is the first thing that says "model". The fold through the handles: hollow 19 mm deep, sharp at the top. The flares: 28 mm out, foot sharp, crown round.
+- **The light runs along folds.** A soft side is the first thing that says "model". The fold through the handles: hollow 22 – 25 mm deep, sharp at the top. The flares: 28 mm out, foot sharp, crown round.
 - **Corners start at nothing** (`Form` rounds with a power of 2.5, not a circle): else the shine breaks at every corner.
 - **Glass you can look through**, black print round it, the frame standing 5 – 10 mm before it; seats, wheel and wall behind it.
 - **A filled lamp**: cover, trim plate with an opening, ringed lenses deep in it, flat guides of light let into the trim. Never tubes in an empty box.

@@ -136,8 +136,7 @@ def measure(kind="large", size=""):
     o = outline(left(of("DOOR GLASS", "DOOR GLASS EDGE", "QUARTER GLASS", "QUARTER GLASS EDGE", "WINDOW GUIDE", "DOOR WINDOW FRAME", "DOOR GLASS RUBBER")), [0, 2])
     F = np.array(R["frame"], float)
     lines["Door window with its frame, from the side"] = (F.tolist(), o.tolist())
-    q = dense(F[:-1])
-    q = q[q[:, 0] < -.46]
+    q = dense(np.concatenate([F, F[:1]]))
     e = 1000 * far(q, o)
     add("Door window's frame: largest distance between the two outlines", 0, e.max())
     add("Door window's frame: distance on average", 0, e.mean())
