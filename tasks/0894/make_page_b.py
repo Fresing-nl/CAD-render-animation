@@ -44,11 +44,11 @@ PICTURES = {
     "o_tank": ("tank=small tank_look=alu @front", "Water tank of 450 litres, aluminium"),
     "o_stand": ("stand=grey ladder_look=galv @rear", "Stand grey, ladder galvanised"),
     "o_stand2": ("stand=chassis steps=both @rear", "Stand in the chassis' colour, ladder on both sides"),
-    "o_additive": (f"additive=yes camera=yes lid=yes {OPTION}", "Plasticiser tank, camera, door on the drum's mouth"),
-    "o_crank": ("drive=crank @cam=8.6,-3.2,1.1,6.1,0,.8,40", "Chute tipped by a crank instead of a cylinder"),
+    "o_additive": ("additive=yes camera=yes lid=yes @cam=9.0,2.6,3.5,5.9,.35,1.75,42", "Plasticiser tank, camera, door on the drum's mouth"),
+    "o_crank": ("drive=crank pose=work @cam=7.6,-3.0,.5,6.3,0,.65,40", "Chute tipped by a crank instead of a cylinder"),
     "o_steel": ("chute_look=steel rack=right @rearright", "Loose chutes of steel, on the right"),
-    "o_new": (f"used=new {OPTION}", "Dried concrete: none, a new one"),
-    "o_caked": (f"used=caked {OPTION}", "Dried concrete: much"),
+    "o_new": ("used=new pose=work @cam=9.4,-1.8,2.3,6.3,0,1.0,40", "Dried concrete: none, a new one"),
+    "o_caked": ("used=caked pose=work @cam=9.4,-1.8,2.3,6.3,0,1.0,40", "Dried concrete: much"),
     "o_lights": (f"lights=none loose=one {OPTION}", "No lights; one loose chute"),
 }
 BLOCKS = [
@@ -68,7 +68,8 @@ LINKS = [("Stetter Light Line", "https://schwing-stetter.com/fileadmin/user_uplo
 
 
 def text(name):
-    return f"{BASE} {PICTURES[name][0]} as={name}"
+    own = PICTURES[name][0]
+    return f"{BASE.replace('!colour', '') if '!grey' in own else BASE} {own} as={name}"
 
 
 def tables():
@@ -106,13 +107,13 @@ def main():
     each = ""
     for n, (title, about, names) in enumerate(BLOCKS, 1):
         each += (f'<section class="d" id="d{n}"><label class="h"><input type="checkbox" value="{n}" data-id="{e(title)}"><h2>{n} · {e(title)}</h2></label>' + (f"<p>{e(about)}</p>" if about else "")
-                 + f'<div class="six{" one" if len(names) == 1 else ""}">{"".join(map(pic, names))}</div>' + (tables() if title == "Lengths" else "")
+                 + f'<div class="six{" one" if len(names) == 1 else " two" if len(names) in (2, 4) else ""}">{"".join(map(pic, names))}</div>' + (tables() if title == "Lengths" else "")
                  + f'<input type="text" data-n="{n}" placeholder="A remark on {n} (optional)" aria-label="A remark on {n}"></section>')
     links = " · ".join(f'<a href="{e(u)}">{e(t)}</a>' for t, u in LINKS)
     css = STYLE + ("table{border-collapse:collapse;margin:0 0 14px;font-size:15px}td,th{text-align:left;padding:4px 18px 4px 0;border-bottom:1px solid var(--line);white-space:nowrap}"
-                   ".wide{overflow-x:auto}.six.one{grid-template-columns:1fr}small{opacity:.7}")
+                   ".wide{overflow-x:auto}.six.one{grid-template-columns:1fr}small{opacity:.7}.top a{color:#9fd0ff}@media(min-width:700px){.six.two{grid-template-columns:1fr 1fr}}")
     (OUT / "index.html").write_text(
-        '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Concrete mixer, made again (0894b)</title><meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Concrete mixer, made again (0894b)</title><meta name="claude:search" content="Pictures of a 3D model of a truck-mounted concrete mixer: before and after, close-ups, at work, lengths, grey views and all choices. One ticks what is good, writes remarks and copies the picks as one line."><meta name="viewport" content="width=device-width,initial-scale=1">'
         f'<style>{css}</style></head><body><header class="band top"><div class="in"><h1>Concrete mixer, made again</h1><p>Tick what is good, write a remark where it is not, then press Copy my picks and paste the line in the chat. '
         'The refuse collector and all the other special bodies are then built this way.</p><p>Only the mixer is for your OK here: the cab is not the final one (0883b).</p>'
         f'<p>Real ones to compare with: {links}</p></div></header><main class="band"><div class="in">{each}</div></main>'

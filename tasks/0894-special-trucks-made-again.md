@@ -75,6 +75,14 @@ Start from `tasks/0883/REF-i.md` on `claude/tender-cori-ymozxx`. For each number
 Each on three truck lengths, at rest and at work. Rounds by rule 2.
 **After the mixer stop once: "WAITING FOR YOU:"** page: before and after, front and rear corner, side, close at the working part, at work, three lengths, the grey picture, all options, links; a tick, a remark, a Copy bar; tables as HTML, checked at 390 px. The refuse collector goes on after his answer.
 
+### Report 0894b (so far: the mixer; waits for the owner's answer)
+
+- **Mixer made again** (`bodies/mixer.py`, version 2; tools in `bodies/_works.py`). Six real sizes, 6 – 12 m³; drum Ø and lean against the maker's sheet: Ø equal, lean within 0.5°, top within 7 cm. Triangles 76,858 / 8,550 / 834.
+- **Three rounds** of ten differences. The last by a subagent that did not build it: "nearly"; it named the round hood, the chute that narrowed too fast, the stepped leg, camouflage-like concrete, loose hose ends. All changed since; not judged by it again. **Left open:** real ones have one long mudguard over both rear axles (that is the chassis' `guards`, not the body).
+- **Shared files touched, for the lead:** `Body.over`, `Body.clear`, `Axles.short` (8x4 4.25 m) in `truck_frame.py` / `truck_space.py` / `axle_sets.py`; materials `concrete`, `worn_steel` in `looks.py` + `blender/vehicles.py`; new words in `tools/truck_special_sheet.py`. The branch stands on 0883i + 0883e, so it queues only when 0883i, 0883a and 0883e are on `main`.
+- **5 axles:** only the 12 m³ goes on it and stands wholly on the frame (the three rear axles leave no room for more overhang).
+- **Next:** his answer, then the refuse collector the same way, `[full run]`, report, queue.
+
 # 0894c – The car transporter
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0883i's green run and p's part 1
