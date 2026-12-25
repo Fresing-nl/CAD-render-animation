@@ -142,6 +142,9 @@ vehicle they stand behind the axle's name (`axle2.beam`; `Piece.prefix`). `truck
 | `rear` | `rear` | the frame's end | frame | `slots`: `low`, `middle`, `floor`, `lamps`, `boards`; `room(v)` = how far it stands out |
 | `roof`, `front`, `door` | `roof`, `front`, `side` | the middle of its `mount` | the same | `area(v)` = ((across from, to, along from, to), …) on that mount |
 
+| `along` | `along` | the front axle | frame's upper edge | `slots` (`edge`, `arches`, `under`, `work`, `flaps`): drawn whole, both sides; with a `mount` it stands there |
+| `inside` | `inside` | the middle of `pane` or `dash`, just behind the glass | the same | `area(v)`; `v.leans` = metres back per metre up |
+
 Draw side things and door things for the **left**; the right one is mirrored. y counts from the truck's middle (the rail stands at 0.43); on a `door` mount from the door.
 
 ```python
@@ -166,6 +169,11 @@ MODULE = Thing("tank_example", "Fuel tank", tank, where="side", room=room, mass=
                fields=(Number("litres", "Litres", 150, 900, 50, "l"), Field("style", "Shape", (Option("alu", "Aluminium"), Option("steel", "Steel")))))
 ```
 
+- **What a thing says of itself (0883f):** `types` = the cabs it is seen on by itself (ids; `()` = every one), `uses` = the uses (`truck_uses.py`'s ids): random must keep to both, the user may choose anything.
+  `show` = a sentence, or `show(v)` → a sentence, when the law does not allow it on the road; `layout(sp).notes()` gives a truck's sentences, for the page under the choice.
+- **On the cab (0883f):** `layer` 0 = on the surface, 1 = a guard before it, 2 = before that: only things of one layer take each other's place. `Mount.bend` = ((metres beside the middle, how far the surface falls back), …): a thing gets it as `v.bend`
+  (`extras/_kit.back(v.bend, y)`), and `v.leans` = how far the grille lies behind the bumper. A cab that measures its own `bend`, `front`, `screen`, `step`, `back`, `pane`, `dash` gets things that follow its shape; without `pane` and `dash` nothing stands behind its windscreen.
+- **Tools for things (0883f):** `extras/_kit.py`: `lamp` (round, square, led, slab on its foot), `marker`, `pipe`, `clamp`, `stay`, `letters` (own capitals and 0 – 3), the finishes; `signs.stripes`, `signs.sign`; `roof.shell` = a curved panel with thickness.
 - `grow` = the `Number` that is made to fit when it is automatic, up to `likes`. The refusal reads "Fuel tank of 600 l needs 1.51 m; between the axles 0.90 m are free on the left".
 - `fills=True` = along the whole free side, over the others (skirts, side guard); `v.length` says how long. With `around=True` (side guard) only where nothing hangs that `shuts=True` the side itself (tank, battery box, tool box …). `most` = how many of it in one list. `high(v)` = how far it stands up.
 

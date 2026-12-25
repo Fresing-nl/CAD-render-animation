@@ -71,21 +71,21 @@ def roof_markers(v):
     w = min(v.half * .90, .90)
     ys = np.linspace(-w, w, n) if n != 5 else (-w, -.17, 0, .17, w)
     for k, y in enumerate(sorted(ys, key=lambda y: (abs(y), y))):
-        z = back(v.bend, abs(float(y)))
+        z, x = back(v.bend, abs(float(y))) - .006, .09
         shape = {"low": (.105, .030), "bullet": (.075, .040)}[v.shape]
         name = f"roof_row_{k + 1}"
         if v.shape == "bullet" and v.near:                             # a chrome torpedo with its lens in front
             g = b
-            g.add(K.spin("BULLET LAMP", "chrome", [(0, -.105), (.012, -.095), (.024, -.060), (.030, -.015), (.030, .018), (0, .018)], v.pick(18, 8, 6)).moved(t=(0, y, z + .038)),
-                  rbox("BULLET LAMP FOOT", "chrome", (.070, .030, .020), (-.020, y, z + .006), .006, v.pick(2, 0, 0)))
+            g.add(K.spin("BULLET LAMP", "chrome", [(0, -.105), (.012, -.095), (.024, -.060), (.030, -.015), (.030, .018), (0, .018)], v.pick(18, 8, 6)).moved(t=(x, y, z + .038)),
+                  rbox("BULLET LAMP FOOT", "chrome", (.070, .030, .020), (x - .020, y, z + .006), .006, v.pick(2, 0, 0)))
             from ..parts import tagged
             mat = {"white": "lens_white", "amber": "lens_amber"}[v.colour]
-            g.add(tagged(K.spin("BULLET LAMP LENS", mat, [(.0275, .017), (.024, .030), (.013, .039), (0, .042)], v.pick(18, 8, 6), angle=60, open_to=(1.0, 0, 0)).moved(t=(0, y, z + .038)), name, "lens"))
+            g.add(tagged(K.spin("BULLET LAMP LENS", mat, [(.0275, .017), (.024, .030), (.013, .039), (0, .042)], v.pick(18, 8, 6), angle=60, open_to=(1.0, 0, 0)).moved(t=(x, y, z + .038)), name, "lens"))
             if v.close:
-                g.add(tagged(K.spin("BULLET LAMP SOURCE", "white_lamp", [(0, .026), (.012, .022), (.012, .018)], 10, open_to=(1.0, 0, 0)).moved(t=(0, y, z + .038)), name, "source"))
-            g.lamps.append(K.Lamp(name, "outline_front" if v.colour == "white" else "side_marker", (.042, float(y), float(z + .038)), (1.0, 0, 0), .055, .055))
+                g.add(tagged(K.spin("BULLET LAMP SOURCE", "white_lamp", [(0, .026), (.012, .022), (.012, .018)], 10, open_to=(1.0, 0, 0)).moved(t=(x, y, z + .038)), name, "source"))
+            g.lamps.append(K.Lamp(name, "outline_front" if v.colour == "white" else "side_marker", (x + .042, float(y), float(z + .038)), (1.0, 0, 0), .055, .055))
         else:
-            marker(b, name, (.0, float(y), float(z + .012)), (1.0, 0, .35), v.colour, shape)
+            marker(b, name, (x, float(y), float(z + .012)), (1.0, 0, .35), v.colour, shape)
     return b.done()
 
 
@@ -417,7 +417,7 @@ MODULES = (
     Thing("led_bar", "LED bar over the screen", led_bar, weight=2, where="roof", mount="roof_front", asks=("half", "bend"), fields=(Field("width", "Width", (Option("middle", "Middle", 4), Option("short", "Short", 2), Option("wide", "Wide", 2))),), high=lambda v: .13,
           area=lambda v: ((-.80, .80, -.09, .11),), types=(*LONG, "electric", "site"), uses=("curtain", "cold", "steel", "sand")),
     Thing("roof_markers", "Marker lamps along the roof", roof_markers, weight=2, where="roof", mount="roof_front", asks=("half", "bend"), fields=(Number("lamps", "Lamps", 2, 9, 1, ""), COLOUR, Field("shape", "Lamps' shape", (Option("low", "Flat", 3), Option("bullet", "Chrome torpedo", 1)))),
-          high=lambda v: .08, area=lambda v: ((-v.half * .96, v.half * .96, .06, .12),), show=lambda v: AMBER if v.colour == "amber" else MANY if (v.lamps or 5) > 4 else "", types=(*LONG, *OLD), uses=("curtain", "cold", "animals", "heavy")),
+          high=lambda v: .08, area=lambda v: ((-v.half * .96, v.half * .96, .05, .12),), show=lambda v: AMBER if v.colour == "amber" else MANY if (v.lamps or 5) > 4 else "", types=(*LONG, *OLD), uses=("curtain", "cold", "animals", "heavy")),
     Thing("beacons", "Beacons", beacon, version=2, weight=2, where="roof", mount="roof_rear", asks=("half", "bend"), fields=(Field("shape", "Shape", (Option("low", "LED, low", 5), Option("tall", "Turning, tall", 4), Option("stem", "On a stem", 1))), Field("number", "How many", (Option("two", "Two", 5), Option("one", "One, on the left", 1)))),
           gives=("beacon",), high=lambda v: .33 if v.shape == "stem" else .17, area=lambda v: ((-min(.94, v.half), -min(.74, v.half - .2), -.10, .10), (min(.74, v.half - .2), min(.94, v.half), -.10, .10)), types=(*WORK, *TOWN, "long_square"), uses=(*BUILD, *DUTY, *SLOW)),
     Thing("amber_bar", "Long amber bar", amber_bar, weight=1, where="roof", mount="roof_rear", asks=("half", "bend"), fields=(Field("width", "Width", (Option("middle", "1.20 m", 3), Option("wide", "1.80 m", 2))),), gives=("beacon",), high=lambda v: .17,

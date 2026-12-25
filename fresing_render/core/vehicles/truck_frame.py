@@ -65,7 +65,7 @@ class Seam:
         if got is None and name == "back":
             got = Mount((self.back, 0.0, self.roof - .40), (-1.0, 0.0, 0.0), self.width / 2 - .25, .30)
         if got is None and name == "step":
-            got = Mount((.62, self.width / 2 - .01, self.frame - .12), (0.0, 1.0, 0.0), .30, .12)
+            got = Mount((.92, self.width / 2 - .01, self.frame - .12), (0.0, 1.0, 0.0), .30, .12)
         return got
 
 

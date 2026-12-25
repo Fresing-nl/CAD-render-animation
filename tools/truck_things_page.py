@@ -13,7 +13,7 @@ import sys
 SMALL, SHAPE = 400, .62
 L, S = ("long_round", "high"), ("site", "day")
 FACE = (("bull", (4.9, 2.2, 1.35), (1.35, 0, 1.05), 52), ("low", (4.4, 1.9, 1.0), (1.4, .05, .66), 55), ("top", (4.7, 2.0, 2.2), (1.2, 0, 2.72), 52), ("mid", (4.4, 1.8, 1.65), (1.4, 0, 1.28), 55))
-ROOF = {"site": ((4.3, 2.3, 4.1), (.30, 0, 3.15), 50), "back": ((-3.2, 2.7, 4.3), (.0, 0, 3.15), 50)}
+ROOF = {"site": ((3.9, 1.9, 3.95), (.36, 0, 3.17), 56), "tall": ((4.1, 2.0, 4.0), (.36, 0, 3.30), 52), "back": ((-3.2, 2.7, 4.3), (.0, 0, 3.15), 50)}
 FRONT = {k: tuple(v) for k, *v in FACE}
 # thing: (cab, camera, choices that go with it, the lamps lit at dusk, a camera for dusk)
 ALONG = ((1.6, 7.4, 1.25), (-2.3, .9, .85), 46)
@@ -25,14 +25,14 @@ SHOTS = {
     "low_tube": (L, FRONT["low"], {}, HIGH), "lamp_tube": (L, FRONT["bull"], {}, HIGH), "bull_bar": (L, FRONT["bull"], {}, HIGH), "bull_bar_3": (L, FRONT["bull"], {}, HIGH),
     "front_guard": (L, FRONT["bull"], {}, HIGH), "moose_guard": (L, FRONT["bull"], {}, HIGH), "site_beam": (S, FRONT["low"], {}, HIGH), "plough_plate": (S, FRONT["low"], {}, HIGH),
     "lamp_guards": (S, FRONT["bull"], {}, HIGH), "screen_guard": (S, ((4.7, 2.0, 2.0), (1.2, 0, 2.35), 48), {}, ()),
-    "light_bar": (S, ROOF["site"], {}, ("high", "work")), "led_bar": (S, ROOF["site"], {}, HIGH), "roof_markers": (S, ROOF["site"], {}, SMALLS), "beacons": (S, ROOF["site"], {}, ("beacon",)),
+    "light_bar": (S, ROOF["tall"], {}, ("high", "work")), "led_bar": (S, ROOF["site"], {}, HIGH), "roof_markers": (S, ROOF["site"], {}, SMALLS), "beacons": (S, ROOF["site"], {}, ("beacon",)),
     "amber_bar": (S, ROOF["site"], {}, ("beacon",)), "roof_work": (S, ROOF["back"], {}, WORKS), "visor_lamps": (L, ((3.7, 1.0, 2.9), (1.2, 0, 3.0), 48), {}, SMALLS),
     "grille_lamps": (L, FRONT["mid"], {}, HIGH), "bumper_lamps": (L, FRONT["low"], {}, ("high", "fogf")), "grille_flash": (L, FRONT["mid"], {}, ("beacon",)),
-    "cab_row": (L, ((-2.2, 4.4, 2.3), (-.75, 1.1, 2.1), 50), {}, SMALLS), "step_lamps": (L, ((1.7, 3.6, 1.2), (.42, 1.1, .85), 50), {}, ("cab",)), "frame_row": (S, ALONG, {}, SMALLS), "arch_lamps": (S, ALONG, {}, ("cab",)),
+    "cab_row": (L, ((-2.2, 4.4, 2.3), (-.75, 1.1, 2.1), 50), {}, SMALLS), "step_lamps": (L, ((2.5, 3.6, .95), (.92, 1.05, .82), 55), {}, ("cab",)), "frame_row": (S, ALONG, {}, SMALLS), "arch_lamps": (S, ALONG, {}, ("cab",)),
     "under_glow": (S, ALONG, {}, ("cab",)), "side_work": (S, ALONG, {}, WORKS), "back_work": (S, ((-3.0, 2.3, 3.6), (-.45, 0, 2.55), 45), {}, WORKS), "rear_work": (S, REAR, {}, WORKS), "rear_reverse": (S, REAR, {}, ("reverse",)),
-    "name_board": (S, ROOF["site"], {}, SMALLS), "wide_roof": (S, ROOF["site"], {}, ()), "wide_front": (L, FRONT["mid"], {}, ()), "boards_front": (L, FRONT["mid"], {}, ()), "orange_front": (L, FRONT["low"], {}, ()),
+    "name_board": (S, ROOF["site"], {}, SMALLS), "wide_roof": (S, ROOF["tall"], {}, ()), "wide_front": (L, FRONT["mid"], {}, ()), "boards_front": (L, FRONT["mid"], {}, ()), "orange_front": (L, FRONT["low"], {}, ()),
     "corner_flags": (L, FRONT["bull"], {}, ()), "orange_rear": (S, REAR, {}, ()), "heavy_plates": (S, REAR, {}, ()), "wide_rear": (S, REAR, {}, ()), "mud_flaps": (S, REAR, {}, ()),
-    "spoiler": (S, ((3.9, 3.1, 4.1), (-.05, 0, 3.30), 46), {}, ()), "horns": (S, ((3.2, 1.9, 4.0), (.0, 0, 3.15), 58), {}, ()), "aerials": (S, ((4.0, 2.6, 3.7), (.0, 0, 3.45), 42), {}, ()), "air_con": (S, ROOF["back"], {}, ()), "flags_roof": (S, ((3.9, 3.1, 3.9), (-.05, 0, 3.45), 44), {}, ()),
+    "spoiler": (S, ((3.9, 3.1, 4.1), (-.05, 0, 3.30), 46), {}, ()), "horns": (S, ((3.4, 2.4, 3.9), (.05, .1, 3.12), 58), {}, ()), "aerials": (S, ((3.8, 2.4, 3.7), (.0, 0, 3.42), 46), {}, ()), "air_con": (S, ROOF["back"], {}, ()), "flags_roof": (S, ((3.9, 3.1, 3.9), (-.05, 0, 3.45), 44), {}, ()),
     "deck": (S, ((-1.1, 4.6, 2.5), (-.75, .7, 1.25), 42), {}, ()), "ladder": (S, ((-1.9, 4.6, 2.4), (-.35, 1.0, 2.05), 42), {}, ()), "broom_shovel": (S, SIDE, {}, ()), "extinguisher": (S, SIDE, {}, ()), "cones": (S, SIDE, {}, ()), "water_can": (S, SIDE, {}, ()),
     "pelmet": (L, PANE, {}, ()), "curtains": (L, PANE, {}, ()), "pennants": (L, PANE, {}, ()), "name_plate": (L, PANE, {}, ("cab",)), "table": (L, ((3.0, -.4, 2.75), (1.05, -.40, 2.35), 60), {}, ()),
 }
@@ -47,8 +47,8 @@ WHERE = {"door": "side", "side": "left"}
 TRUCKS = (
     ("Long distance, for show", "long_round", "high", "#5b0d12", {"front": [["bull_bar", {"lamps": 4}], "visor_lamps"], "along": [["frame_row", {"density": "many"}], "arch_lamps", ["mud_flaps", {"print": "name"}]], "side": ["cab_row", "step_lamps"], "inside": ["curtains", "pelmet", "table"], "roof": ["horns", "roof_markers"]}),
     ("The north: timber and moose", "long_round", "sleeper", "#1d3b2a", {"front": [["moose_guard", {"lamps": 6}]], "roof": [["light_bar", {"shape": "led", "lamps": 6, "finish": "black"}]], "along": ["frame_row", ["mud_flaps", {"print": "stripe"}]], "side": ["step_lamps"]}),
-    ("Wide load", "long_round", "high", "#d9d9d2", {"front": ["low_tube", "boards_front", "corner_flags"], "roof": [["amber_bar", {"width": "wide"}], "wide_roof"], "along": ["frame_row", "back_work"], "behind": ["deck"], "rear": ["lamps", "heavy_plates", "rear_work"], "inside": ["pennants"]}),
-    ("Fuel", "long_round", "sleeper", "#e6e8ea", {"front": [["orange_front", {"number": "petrol"}], "grille_lamps"], "rear": ["lamps", ["orange_rear", {"number": "petrol"}], "heavy_plates"], "left": ["extinguisher", "extinguisher", "water_can"], "along": ["mud_flaps"], "roof": [["aerials", {"shape": "fin"}]]}),
+    ("Wide load", "long_round", "high", "#d9d9d2", {"front": ["low_tube", "boards_front"], "roof": [["amber_bar", {"width": "wide"}], "wide_roof"], "along": ["frame_row", "back_work"], "behind": ["deck"], "rear": ["lamps", "heavy_plates", "rear_work"], "inside": ["pennants"]}),
+    ("Fuel", "long_round", "sleeper", "#e6e8ea", {"front": [["orange_front", {"number": "petrol"}], "grille_lamps"], "rear": ["lamps", ["orange_rear", {"number": "petrol"}], "heavy_plates"], "left": ["tank", "extinguisher"], "along": ["mud_flaps"], "roof": [["aerials", {"shape": "fin"}]]}),
     ("Building site", "site", "day", "#d99a1c", {"front": ["site_beam", "lamp_guards"], "roof": ["beacons", ["roof_work", {"lamps": 2}], "aerials"], "left": ["broom_shovel", "extinguisher"], "along": [["side_work", {"number": "two"}]], "side": ["ladder"], "rear": ["lamps", "heavy_plates", "rear_work"]}),
     ("Winter service", "site", "day", "#e06a10", {"front": [["plough_plate", {"lamps": 2}], ["grille_flash", {"lamps": 4}]], "roof": [["amber_bar", {"width": "wide"}], "led_bar"], "left": ["cones", "water_can", "extinguisher"], "along": ["side_work", "back_work"], "rear": ["lamps", "heavy_plates"]}),
     ("The parade", "long_round", "high", "#123a8c", {"front": [["bull_bar_3", {"lamps": 6}], ["visor_lamps", {"shape": "line"}]], "along": [["under_glow", {"colour": "blue"}], ["arch_lamps", {"colour": "amber"}], ["frame_row", {"density": "many"}]], "roof": [["name_board", {"light": "lit"}]], "side": ["cab_row", "step_lamps"], "inside": ["pennants", "name_plate"]}),
@@ -177,7 +177,7 @@ def make(out, only="0/1", samples=10) -> int:
             more = {"cab": size_, **({"permit": "yes"} if i == 2 else {}), **more}
             said = s.truck(cab, "close", "DRIVING" if dusk else "OFF", colour, on=("high", "cab", "beacon", "work", "fogf") if dusk else (), **more)
             top = max(s.lay.top, 3.2)
-            s.shoot(f, "", 900, ((8.9, 6.6, 2.0), (-1.15, .1, top * .47), 41, .60))
+            s.shoot(f, "", 900, ((8.9, 6.6, 2.0), (-1.05 if cab == "long_round" else -2.0, .1, top * .47), 57 if cab == "long_round" else 53, .68))
             s.scene.cycles.samples = samples
         else:
             _w, name, kind, t, q = a
@@ -208,7 +208,7 @@ def page(out) -> str:
         n += 1
         has = [F.module("thing", i if isinstance(i, str) else i[0]).label for v in more.values() if isinstance(v, list) for i in v]
         has = [h[0] + h[1:] for h in dict.fromkeys(has) if not h.startswith("Lamps, ")]
-        body.append(f'<section class="d"><label class="h"><input type="checkbox" value="{n}" data-id="truck {k}"><h2>{n}. {e(title)}</h2></label><p>{e(", ".join(has))}.</p><div class="two">{fig(f"truck_{k}_day", title + ", by day", 900, 540)}{fig(f"truck_{k}_dusk", title + ", at dusk", 900, 540)}</div>'
+        body.append(f'<section class="d"><label class="h"><input type="checkbox" value="{n}" data-id="truck {k}"><h2>{n}. {e(title)}</h2></label><p>{e(", ".join(has))}.</p><div class="two">{fig(f"truck_{k}_day", title + ", by day", 900, 612)}{fig(f"truck_{k}_dusk", title + ", at dusk", 900, 612)}</div>'
                     f'<input type="text" data-n="{n}" aria-label="Remark on {e(title)}" placeholder="What should be different?"></section>')
     for g, ts in things():
         body.append(f'<h1 id="{e(g.split()[0].lower())}{len(body)}">{e(g)}</h1>')

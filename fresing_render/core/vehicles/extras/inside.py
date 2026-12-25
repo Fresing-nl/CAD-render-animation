@@ -14,8 +14,8 @@ from ._kit import LONG, OLD, TOWN, WORK, Bench, S, back
 from .roof import shell
 from .signs import NAME, NAMES, sign
 
-CLOTH = {"red": "lens_red", "blue": "mark_blue", "grey": "grey", "green": "mark_green"}
-TINT = Field("colour", "Colour", (Option("red", "Red", 3), Option("blue", "Blue", 3), Option("grey", "Grey", 2), Option("green", "Green", 1)))
+CLOTH = {"red": "lens_red", "blue": "mark_blue", "white": "plate_white", "green": "mark_green"}
+TINT = Field("colour", "Colour", (Option("red", "Red", 3), Option("blue", "Blue", 3), Option("white", "White", 2), Option("green", "Green", 1)))
 
 
 def _hang(v, y, down, off=.045):

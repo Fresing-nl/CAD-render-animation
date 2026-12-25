@@ -131,8 +131,8 @@ def adapt():
         xd = c.back + (.17 if kind == "long_round" else .12)
         y = max(h[1] for zz in np.linspace(1.6, 2.7, 6) if (h := _first(tree, (xd, 4.0, zz), (0, -1, 0))))
         out["door"] = M((round(xd, 3), round(y, 3), 2.1), left, .15 if kind == "long_round" else .11, .85)
-        y = max(h[1] for zz in (1.13, 1.16, 1.2) if (h := _first(tree, (.45, 4.0, zz), (0, -1, 0))))
-        out["step"] = M((.42, round(y, 3), 1.17), left, .42, .10)
+        y = max(h[1] for zz in (1.13, 1.16, 1.2) if (h := _first(tree, (.95, 4.0, zz), (0, -1, 0))))
+        out["step"] = M((.95, round(y, 3), 1.17), left, .30, .10)
         out["back"] = M((round(c.back, 3), 0.0, round(c.roof - .40, 3)), (-1.0, 0.0, 0.0), 1.0, .30)
         pane = _rays([p for p in c.cab if p.name == "WINDSCREEN"])
         zs = [z for z in np.arange(1.5, 3.3, .02) if _first(pane, (5, 0, float(z)), (-1, 0, 0))]
