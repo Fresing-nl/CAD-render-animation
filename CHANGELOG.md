@@ -5,6 +5,27 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.674 – 25 Dec 2026 – Water that moves round your parts (0862b) · A beach that runs into the sea (0873a)
+
+### Water that moves round your parts (task 0862b)
+
+- **5 Scene & Render > Moving water**: select a part that stands in a river, pond or lake and click **Moves the water**. The water rises before it, flows round it and foams behind it: dense and white where it breaks, then torn froth that drifts off with the current and fades.
+- It follows while you drag the part, and in a film it is worked out once in the background; then it plays and jumps freely.
+- **More** has Fineness, Downstream and Foam. The render queue shows the same water as the view.
+- It is made to look right, it is no calculation.
+- The test tour has a new stop with a pile, a rock and a wheel in a river, and the PC check a line that times your graphics card.
+
+### A beach that runs into the sea (task 0873a)
+
+- **Fresing > Surroundings maker…, Outdoor, 1 Ground area > Beach…** makes a typical sandy beach round the machine: flat land
+  with a farm track, dunes, dry and wet beach, sand bars and the sea bed, with the open sea in it.
+- **A few choices**: dunes none / low / high, width and slope, 0 to 3 sand bars, how far into the sea, low / middle / high tide
+  or a typed level, how much land behind the dunes. Another number gives another beach. Up to 1 x 1 km.
+- **Gap for a machine of 20 m**: straight through the dunes, so one straight line goes from the sea bed to the field.
+- **Behind the dunes, Dry beach, Water line, In the water** put the machine there, standing on the sand – also under water.
+  **Water level…** changes the tide.
+- It is ordinary Outdoor ground: brushes, paint, plants and roads work on it. The beach is invented, not a real place.
+
 ## 0.2.673 – 25 Dec 2026 – Workshop with overhead crane: its settings in the panel (task 0639c)
 
 - Under Background: Detail, Floor (Used / Clean), a line that says how big the hall and its crane are, and the button

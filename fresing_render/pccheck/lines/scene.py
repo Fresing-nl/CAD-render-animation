@@ -1081,7 +1081,7 @@ def scene_wake(ctx):
     return "live, a stop, Trail and Clear keys all show the right water"
 
 
-@line("scene.moving_water", "Water that moves round parts", "next",
+@line("scene.moving_water", "Water that moves round parts", "0.2.674",
       what="A river with a pile and a rock in it and a wheel that drives through, all with Moves the water ticked, built "
            "and worked out: how high the water moves, how well it meets the river at its edge, the time per picture on "
            "the processor and – with a graphics card – on the card, and how far the two differ; rendered small "
@@ -3011,7 +3011,7 @@ def maker_terrain(ctx):
             f"render {info['seconds']} s")
 
 
-@line("maker.beach", "Surroundings maker: a beach with dunes and the sea, the crane half in the water", "next",
+@line("maker.beach", "Surroundings maker: a beach with dunes and the sea, the crane half in the water", "0.2.674",
       what="Fresing > Surroundings maker…, Outdoor > Beach…: a beach made round the test crane, the crane put in about 1 m of "
            "water and stood on the sand there, the sea at low and at middle tide, the sea bed meeting the beach's edge, "
            "saved size; rendered small (processor, draft): judge the crane standing in the sea before a wet and a dry beach "

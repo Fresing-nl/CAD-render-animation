@@ -5992,6 +5992,22 @@
    "code": "1104bc173de93f41"
   },
   {
+   "id": "maker.beach",
+   "title": "Surroundings maker: a beach with dunes and the sea, the crane half in the water",
+   "since": "0.2.674",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Beach…: a beach made round the test crane, the crane put in about 1 m of water and stood on the sand there, the sea at low and at middle tide, the sea bed meeting the beach's edge, saved size; rendered small (processor, draft): judge the crane standing in the sea before a wet and a dry beach with grassy dunes, the coast going on at both sides",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_beach",
+   "code": "2a1bc86e0f470d45"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -6182,6 +6198,22 @@
    "limit": 0.0,
    "fn": "structure_parts",
    "code": "40b0e9bedac12b22"
+  },
+  {
+   "id": "scene.moving_water",
+   "title": "Water that moves round parts",
+   "since": "0.2.674",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A river with a pile and a rock in it and a wheel that drives through, all with Moves the water ticked, built and worked out: how high the water moves, how well it meets the river at its edge, the time per picture on the processor and – with a graphics card – on the card, and how far the two differ; rendered small (processor, draft): judge foam and drops at the wheel and no line round the moving water",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_moving_water",
+   "code": "21853e589e7a9873"
   },
   {
    "id": "heavy.scene",
@@ -7774,6 +7806,7 @@
   "machining_waycover_two",
   "make_instructions",
   "make_parts_list",
+  "maker_beach",
   "maker_buildings",
   "maker_crane",
   "maker_doors",
@@ -7897,6 +7930,7 @@
   "scene_hall",
   "scene_hall_floor",
   "scene_looks",
+  "scene_moving_water",
   "scene_ocean_floor",
   "scene_ocean_types",
   "scene_outdoor_look",
@@ -8361,6 +8395,7 @@
    "scene.screens_ready",
    "scene.water",
    "maker.generate",
+   "maker.beach",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -8372,7 +8407,8 @@
    "looks.condition",
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
-   "structure.parts"
+   "structure.parts",
+   "scene.moving_water"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -8942,6 +8978,7 @@
     "scene.screens_ready",
     "scene.water",
     "maker.generate",
+    "maker.beach",
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
@@ -8953,7 +8990,8 @@
     "looks.condition",
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
-    "structure.parts"
+    "structure.parts",
+    "scene.moving_water"
    ],
    "heavy": [
     "heavy.scene",
@@ -9050,6 +9088,8 @@
     "tour.water_bodies",
     "tour.outdoor_buildings",
     "tour.water_edge",
+    "tour.moving_water",
+    "tour.outdoor_beach",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -9660,6 +9700,7 @@
    "scene.screens_ready",
    "scene.water",
    "maker.generate",
+   "maker.beach",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -9671,7 +9712,8 @@
    "looks.condition",
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
-   "structure.parts"
+   "structure.parts",
+   "scene.moving_water"
   ]
  }
 }

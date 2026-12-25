@@ -326,6 +326,11 @@
    "changed": "0.2.381",
    "fp": "d69dd3230b999a78"
   },
+  "moving_water": {
+   "added": "0.2.674",
+   "changed": "",
+   "fp": "d9dd375f6f224028"
+  },
   "multi_lift": {
    "added": "0.2.575",
    "changed": "0.2.656",
@@ -345,6 +350,11 @@
    "added": "0.2.474",
    "changed": "0.2.654",
    "fp": "295a07473e38e677"
+  },
+  "outdoor_beach": {
+   "added": "0.2.674",
+   "changed": "",
+   "fp": "32488c607427ba51"
   },
   "outdoor_buildings": {
    "added": "0.2.626",

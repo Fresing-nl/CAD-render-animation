@@ -6815,7 +6815,7 @@
 "maker.beach"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.674",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -7451,7 +7451,7 @@
 "scene.moving_water"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.674",
 "changed": "",
 "workspaces": [
 "cnc",
