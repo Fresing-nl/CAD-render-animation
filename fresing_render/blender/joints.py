@@ -2532,6 +2532,7 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
         for ob in objs:                         # (task 0622a: a member made in this batch – ``batch_made`` – has no
             _attach(ob, motion, world,          # place in Blender yet: it is worked out from its parents)
                     world_of(scene, ob) if ob.name in made else None)
+            j = find(scene, name)               # (working a place out may change the joint list)
             m = j.members.add()
             m.obj = ob
     sync_base(j)
@@ -2743,11 +2744,13 @@ def remove(scene, j, refresh: bool = True) -> list[str]:
     touched = ([j.motion, j.frame, *members(j), *(r.frame for r in riders(scene, j))]
                if j.frame is not None and j.motion is not None else None)
     with cad_pose(scene, objs=touched):
+        j = find(scene, name)                      # (the CAD pose may change the joint list)
+        pair = (j.motion, j.frame)
         _take_out(scene, j)
-        for ob in (j.motion, j.frame):
+        for ob in pair:
             if ob is not None:
                 bpy.data.objects.remove(ob, do_unlink=True)
-        idx = next(i for i, x in enumerate(s.joints) if x == j)
+        idx = next(i for i, x in enumerate(s.joints) if x.name == name)
         s.joints.remove(idx)
         for r in s.joints:                         # the joints that rode on it show their new seat
             if r.frame is not None:

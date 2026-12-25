@@ -1751,7 +1751,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "machining_waycover",
-   "code": "df694fac000f58b0"
+   "code": "d95d781a9c56a292"
   },
   {
    "id": "machining.waycover_two",
@@ -2057,7 +2057,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "user_keys",
-   "code": "dfacf3f76efd2959"
+   "code": "ea5bbc51f9d5e4e0"
   },
   {
    "id": "motion.drive_live",
@@ -2091,7 +2091,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "hand_keys",
-   "code": "0415ca89c4a5036c"
+   "code": "ec4c282b097786e0"
   },
   {
    "id": "animation.together",
@@ -3850,7 +3850,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "queue_schemes",
-   "code": "69132a613bdf55a8"
+   "code": "0325b4b1f36f9465"
   },
   {
    "id": "queue.eevee",
@@ -4253,7 +4253,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "place_move",
-   "code": "d021f5e1010a4ff0"
+   "code": "b8f101db3d9a19af"
   },
   {
    "id": "place.ground_drag",
@@ -4861,7 +4861,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "assets_use_new",
-   "code": "814b440d40078f43"
+   "code": "852c4acfc553df30"
   },
   {
    "id": "panel.two",

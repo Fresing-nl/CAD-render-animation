@@ -35,6 +35,7 @@ def _setup_sits_on(scene):
         return
     if j.base is not None:
         joints.set_base(scene, j, None)
+        j = scene.fresing.joints.get(TROLLEY)
     names = [x.name for x in scene.fresing.joints]
     scene.fresing.joints_index = names.index(TROLLEY)
     joints.note_rests(scene, j)

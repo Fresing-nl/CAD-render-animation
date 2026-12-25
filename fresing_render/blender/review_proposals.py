@@ -345,10 +345,11 @@ def _pre_checks(scene, recs: list) -> list:
             return [C.check("limits", C.LOOK, "Not tried on the model now: a try is open or an animation is built")]
         try:
             for f, x in lims.items():                      # one value after the other: a try holds one
+                j = joints.find(scene, first["thing"])     # (a try may change the joint list)
                 RT.open_try(scene, "joint", j, f, x, show=False)
                 try:                      # each comes merged already: one line of a kind, but both limits' own remarks
                     said = {(c["id"], c["level"], c["says"] if c["id"] == "limits" else "") for c in out}
-                    out += [c for c in RM.checks(scene, RM.find_step(scene, "joint", j.name))
+                    out += [c for c in RM.checks(scene, RM.find_step(scene, "joint", first["thing"]))
                             if (c["id"], c["level"], c["says"] if c["id"] == "limits" else "") not in said]
                 finally:
                     RT.reset_try(scene)
@@ -658,7 +659,7 @@ def _look(scene, thing: str, v: dict, notes: list) -> None:
 
 def _set(scene, rec: dict, notes: list, undo: list) -> None:
     """One value, with the app's own function for it."""
-    from . import helper, joints, logic, review_motions
+    from . import animation, helper, joints, logic, review_motions
     s = scene.fresing
     p, f, v = rec["p"], rec["p"]["field"], rec["p"]["value"]
     thing = p["thing"]
@@ -701,6 +702,11 @@ def _set(scene, rec: dict, notes: list, undo: list) -> None:
         objs = helper.objects(scene, thing)
         was = {h: [o.name for o in objs if bool(o.get("fr_hidden")) == h] for h in (True, False)}
         logic.set_hidden_many(objs, bool(v))
+        if animation.has_keys(scene):              # (task 0835k: Stop puts back what Build remembered)
+            note = (f"The animation '{s.anim_baked}' is built: Stop "
+                    + ("shows the hidden parts again" if v else "puts the parts back as Build found them"))
+            if note not in notes:
+                notes.append(note)
         undo.append(lambda: [logic.set_hidden_many([scene.objects[n] for n in was[h]], h) for h in was if was[h]])
     elif f == "material":
         undo.append(_looks_back(scene, thing))

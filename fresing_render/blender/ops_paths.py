@@ -544,8 +544,9 @@ class FRESING_OT_cable_grip_closes(_NeedsContact, bpy.types.Operator):
             return _refuse(context, self, paths.PathError(f"'{c.name}' is not a grip"))
         if len(grips.track_keys(c)) != 2:
             return _refuse(context, self, paths.PathError(f"'{c.name}' has no two tracks to switch between"))
-        grips.switch_side(context.scene, item, c)
-        _say(context, self, f"The other track of '{c.name}' closes now")
+        name = c.name
+        grips.switch_side(context.scene, item, c)          # (writes the contact list again)
+        _say(context, self, f"The other track of '{name}' closes now")
         return {"FINISHED"}
 
 

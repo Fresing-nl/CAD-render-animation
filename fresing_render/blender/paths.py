@@ -588,8 +588,13 @@ def place_joint(scene, item, line) -> bool:
         return False
     world = joints.axis_matrix(Vector(pts[0]), Vector(_unit(pts[k] - pts[0])))
     if j.frame.parent != root:
-        joints.set_base(scene, j, root)
-    joints._set_world(j.frame, world, joints.world_of(scene, root))
+        name = j.name
+        joints.set_base(scene, j, root)           # (may change the joint list)
+        j = joints.find(scene, name)
+    name = j.name
+    at = joints.world_of(scene, root)
+    j = joints.find(scene, name)
+    joints._set_world(j.frame, world, at)
     joints._settle(j.frame, world)
     joints.tag_moved(j.frame)
     return True
@@ -917,8 +922,9 @@ def _remove_joints(scene, names: list) -> None:
             for f in [x.name for x in joints.followers(scene, joints.find(scene, name))]:
                 joints._free(scene, joints.find(scene, f))
             j = joints.find(scene, name)
+            pair = (j.motion, j.frame)
             joints._take_out(scene, j)
-            for ob in (j.motion, j.frame):
+            for ob in pair:
                 if ob is not None:
                     bpy.data.objects.remove(ob, do_unlink=True)
             s.joints.remove(next(i for i, x in enumerate(s.joints) if x.name == name))
@@ -1423,6 +1429,7 @@ def _merge(scene, item, geo: dict, keep_removed: bool = False) -> list:
            and (not _alive(scene, c.carrier) or (c.part_uid and not _alive(scene, c.part)))]
     if was:                                     # (a model update: the grips are found again on the new tracks,
         item[GRIPS_WAS] = json.dumps(was)       # with these choices – task 0532c, grips.find_on)
+    loose = []                                  # couplings to take off once the contacts are all read
     for c in item.contacts:
         if not _alive(scene, c.carrier) or (c.part_uid and not _alive(scene, c.part)):
             if c.made_joint and c.joint:
@@ -1449,9 +1456,12 @@ def _merge(scene, item, geo: dict, keep_removed: bool = False) -> list:
         elif c.made_joint and c.joint:
             left.append(c.joint)
         elif c.coupled and c.joint:
-            j = joints.find(scene, c.joint)
-            if j is not None and j.follows == item.joint:
-                joints.set_follows(scene, j, "")
+            loose.append(c.joint)
+    lead = item.joint
+    for name in loose:
+        j = joints.find(scene, name)
+        if j is not None and j.follows == lead:
+            joints.set_follows(scene, j, "")
     return left
 
 
@@ -2527,14 +2537,15 @@ def _spool_followers(scene, sp, iname: str) -> list[str]:
         p = p.parent
     have = {f.joint for f in sp.followers}
     notes = []
-    for j in scene.fresing.joints:
-        if j.motion is None or j.frame is None or j.motion not in chain or j.name in have or j.name == first.joint:
+    guide = first.joint
+    for name in [x.name for x in scene.fresing.joints]:     # (add_follower may change the list)
+        j = joints.find(scene, name)
+        if j is None or j.motion is None or j.frame is None or j.motion not in chain or name in have or name == guide:
             continue
         if j.kind not in ("ROTATE", "SLIDE") or (j.kind == "SLIDE" and sp.kind != "DRUM"):
             continue
         if abs(float(_unit(_world(j.frame)[:3, 2]) @ axis)) < 0.999:
             continue
-        name = j.name
         try:
             mode = _spool.add_follower(scene, _spool.find(scene, sp.name), name)
         except _spool.SpoolError as exc:

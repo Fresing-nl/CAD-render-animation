@@ -132,6 +132,13 @@ def points_over_frames(scene, frames) -> np.ndarray:
     return np.concatenate(out) if out else _points(scene)
 
 
+def _nearest(pts) -> float:
+    """How near a camera may come to the middle of ``pts``: 10 cm, and nearer for a part smaller than 20 cm (task
+    0835k: a part of 8 mm filled an eighth of the picture)."""
+    size = float(np.ptp(pts, axis=0).max()) if len(pts) else 0.0
+    return max(0.001, min(0.1, 0.5 * size))
+
+
 def fit(ob: bpy.types.Object, scene, direction=None, margin: float = 1.06, points=None) -> None:
     """Aim the camera along its view direction so the visible model fills the frame."""
     pts = _points(scene) if points is None else points
@@ -181,11 +188,12 @@ def fit(ob: bpy.types.Object, scene, direction=None, margin: float = 1.06, point
     tx /= margin
     ty /= margin
 
+    near = _nearest(pts)
     dist = 1.0
     for _ in range(3):
         P = camera_coords(center)
         x, y, z = P[:, 0], P[:, 1], P[:, 2]
-        dist = float(max(np.max(np.abs(x) / tx + z), np.max(np.abs(y) / ty + z), 0.1))
+        dist = float(max(np.max(np.abs(x) / tx + z), np.max(np.abs(y) / ty + z), near))
         # re-centre on the projected extents so the model sits in the middle of the frame
         depth = np.maximum(dist - z, 1e-6)
         u, v = x / depth, y / depth
@@ -193,7 +201,7 @@ def fit(ob: bpy.types.Object, scene, direction=None, margin: float = 1.06, point
         dv = (v.max() + v.min()) / 2
         center = center + R[:, 0] * du * dist + R[:, 1] * dv * dist
     P = camera_coords(center)
-    dist = float(max(np.max(np.abs(P[:, 0]) / tx + P[:, 2]), np.max(np.abs(P[:, 1]) / ty + P[:, 2]), 0.1))
+    dist = float(max(np.max(np.abs(P[:, 0]) / tx + P[:, 2]), np.max(np.abs(P[:, 1]) / ty + P[:, 2]), near))
     ob.location = Vector((center + dvec * dist).tolist())
     ob.rotation_mode = "QUATERNION"
     ob.rotation_quaternion = rot
@@ -835,14 +843,14 @@ def fit_turntable(ob, scene, az_deg: float, el_deg: float, margin: float = 1.06,
     for _ in range(6):
         P = (pts - aim) @ R
         x, y, z = P[:, 0], P[:, 1], P[:, 2]
-        dist = float(max(np.max(np.abs(x) / tx + z), np.max(np.abs(y) / ty + z), 0.1))
+        dist = float(max(np.max(np.abs(x) / tx + z), np.max(np.abs(y) / ty + z), _nearest(pts)))
         depth = np.maximum(dist - z, 1e-6)
         v = y / depth
         dv = (v.max() + v.min()) / 2
         if abs(R[2, 1]) > 1e-3:                  # slide the aim point up or down the axis only
             aim = aim + np.array([0.0, 0.0, dv * dist / R[2, 1]])
     P = (pts - aim) @ R
-    dist = float(max(np.max(np.abs(P[:, 0]) / tx + P[:, 2]), np.max(np.abs(P[:, 1]) / ty + P[:, 2]), 0.1))
+    dist = float(max(np.max(np.abs(P[:, 0]) / tx + P[:, 2]), np.max(np.abs(P[:, 1]) / ty + P[:, 2]), _nearest(pts)))
     ob.location = Vector((aim + np.array(d) * dist).tolist())
     ob.rotation_mode = "QUATERNION"
     ob.rotation_quaternion = rot

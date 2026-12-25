@@ -377,11 +377,11 @@ def after_read(scene, mats: dict, first: int, frames: int) -> list[str]:
 def after_clear(scene) -> None:
     """'Clear keys': a swivel's coupling put aside at Build is put back, the tags go; the swivels follow live."""
     try:
-        for j in list(scene.fresing.joints):
-            m = j.motion
+        for name in [x.name for x in scene.fresing.joints]:     # (a coupling may change the list)
+            j = joints.find(scene, name)
+            m = j.motion if j is not None else None
             if m is None or (TAG not in m and WAS not in m):
                 continue
-            name = j.name
             was = m.get(WAS)
             for key in (TAG, WAS):
                 if key in m:

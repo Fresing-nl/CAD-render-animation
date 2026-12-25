@@ -543,7 +543,7 @@ def sweep(scene, jname: str, geo: Geo | None = None, fresh: bool = False, asks: 
         mats, strokes, status = [], [], []
         try:
             for v in vals:
-                joints.set_value(j, v, use_limits=False)
+                joints.set_value(scene.fresing.joints.get(jname), v, use_limits=False)
                 settle(scene)
                 mats.append(geo.mats())
                 strokes.append({c.name: float(cylinders.length_now(c) - c.closed_length)
@@ -560,6 +560,7 @@ def sweep(scene, jname: str, geo: Geo | None = None, fresh: bool = False, asks: 
     mats = np.array(mats) if mats else np.zeros((0, len(geo.names), 4, 4))
     moved = (np.abs(mats - m_ref[None]).max(axis=(0, 2, 3)) > joints.MOVE_EPS) if len(vals) and len(geo.names) \
         else np.zeros(len(geo.names), dtype=bool)
+    j = scene.fresing.joints.get(jname)                  # (settling may have changed the joint list)
     out = {"sig": sig, "joint": jname, "kind": j.kind, "ref": ref_v, "values": vals, "said": said, "geo": geo,
            "m_ref": m_ref, "mats": mats, "moved": moved, "strokes": strokes, "status": status,
            "read_ms": (time.perf_counter() - t0) * 1000.0}

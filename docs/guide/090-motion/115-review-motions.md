@@ -92,5 +92,7 @@ Desktop: …"). The test tour's stop *Proposed changes on cards* shows it with a
 - While you try a value on a motion's card, Accept waits: Apply or Reset first.
 - What was accepted and skipped is kept beside the project, in its review folder. Save a new project once for that.
 - A card that cannot be done says why and changes nothing: a film you built stays built.
+- Parts hidden by a card while a film is built show again at **Stop**: the card says so. To hide them for good, press
+  Stop first.
 - A helper's conversation is about one project. Open another project and the helper has to start a new one.
 - In the Client view nothing is proposed and nothing can be accepted.

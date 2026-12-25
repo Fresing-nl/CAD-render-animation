@@ -49,6 +49,7 @@ def _check_into_sea(scene):
     for f in (scene.frame_start, scene.frame_end):
         scene.frame_set(f)
         _update()
+        joint = joints.find(scene, it.joint)          # (the last round's look may have changed the list)
         seen.append(joints.get_value(joint))
         lays.append(paths_sea.numbers(scene, it)["layback"])
         _check(S.sees_touchdown(scene), f"frame {f}: the camera does not see the touch-down")

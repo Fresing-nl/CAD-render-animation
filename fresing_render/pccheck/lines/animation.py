@@ -253,6 +253,7 @@ def user_keys(ctx):
     key = fc.keyframe_points[-1]
     key.co[1] = key.handle_left[1] = key.handle_right[1] = 0.444      # what a change in the Graph Editor does
     w = animation.bake(scene, a)["warnings"]
+    j = joints.find(scene, "Boom")                      # (Build may change the joint list)
     fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
     _check(abs(fc.keyframe_points[-1].co[1] - 0.444) < 1e-5, "Build put the changed key back to the step's value")
     _check(any("Kept your own change" in x for x in w), f"Build did not say it kept the change: {w}")
@@ -263,6 +264,7 @@ def user_keys(ctx):
     # Editor gets the joint's helper
     s.quality, s.out_resolution = "draft", "preview"
     w = animation.bake(scene, a)["warnings"]
+    j = joints.find(scene, "Boom")
     fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
     _check(abs(fc.keyframe_points[-1].co[1] - 0.444) < 1e-5,
            f"the changed key was lost when the lead slider took the Build off: {w}")
@@ -304,6 +306,7 @@ def hand_keys(ctx):
     scene.frame_set(30)
     _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, "the key does not play at once")
     w = animation.bake(scene, a)["warnings"]
+    j = joints.find(scene, "Boom")                      # (Build may change the joint list)
     scene.frame_set(30)
     _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, f"Build lost your key: {w}")
     _check(not w, f"Build said something about a key it should simply keep: {w}")
@@ -313,6 +316,7 @@ def hand_keys(ctx):
     said = animation.hand_moves(scene, a)
     _check(said and "30 → 55" in said[0], f"Build does not say first that the key moves: {said}")
     animation.bake(scene, a)
+    j = joints.find(scene, "Boom")
     scene.frame_set(55)
     _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, "the key did not move with its step")
     res = bpy.ops.fresing.joint_keys(joint="Boom")
@@ -1017,6 +1021,7 @@ def queue_schemes(ctx):
     _check(yellow is not None, "the crane has no yellow group")
     logic.save_scheme(s, "Factory")
     yellow.color = "RAL 5010"
+    yellow_name = yellow.name
     logic.save_scheme(s, "Blue")
     logic.apply_scheme(scene, "Factory")
     for i in reversed(range(len(s.queue))):
@@ -1039,7 +1044,7 @@ def queue_schemes(ctx):
     _check(changed.sum() > 50, "the two schemes gave the same picture")
     fa, fb = a[changed].mean(axis=0), b[changed].mean(axis=0)
     _check(fb[2] > fb[0] and fa[0] > fa[2], f"wrong colours: factory {fa.round(2)}, blue {fb.round(2)}")
-    _check(yellow.color.upper() == "#F9A800", "queueing changed the project's colours")
+    _check(s.groups[yellow_name].color.upper() == "#F9A800", "queueing changed the project's colours")
     ctx.picture(outs["Blue"], "queue_schemes", "The same view queued in the scheme 'Blue' (processor, draft)")
     return f"2 pictures, {int(changed.sum())} pixels changed colour"
 

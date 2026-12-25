@@ -1869,14 +1869,17 @@ def place_move(ctx):
     o0, _d = joints.axis_world(j)
     place.move(scene, [boom], Matrix.Translation((0.0, 0.0, 0.1)))
     _update()
+    j = joints.find(scene, "Boom")                      # (a move may change the joint list)
     o1, _d = joints.axis_world(j)
     _check(abs((o1 - o0).z - 0.1) < 1e-5, f"the boom's joint did not go along: {(o1 - o0).z * 1000:.2f} mm")
     animation.bake(scene, a)
     animation.clear_keys(scene)
     _update()
+    j = joints.find(scene, "Boom")
     _check(abs((joints.axis_world(j)[0] - o0).z - 0.1) < 1e-5, "Build lost the boom's new place")
     place.back_to_cad(scene, [boom])
     _update()
+    j = joints.find(scene, "Boom")
     _check((joints.axis_world(j)[0] - o0).length < 1e-5, "Back to the CAD place did not put the joint back")
     return "crane moved 1 m + 90°: same motion; boom +100 mm: joint along, kept by Build; back again"
 

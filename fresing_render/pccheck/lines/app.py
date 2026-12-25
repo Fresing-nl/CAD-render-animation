@@ -2273,6 +2273,7 @@ def assets_use_new(ctx):
         logic.refresh_group_materials(scene)
         s.lighting = "PRODUCT"
         world.apply(scene, s)
+        g = s.groups[0]
         if scene.camera is None:
             cam = bpy.data.objects.new("PC camera", bpy.data.cameras.new("PC camera"))
             cam.location = (6.0, -9.0, 5.0)

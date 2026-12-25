@@ -770,6 +770,7 @@ def _make(scene, rig_i: int, top, sp: dict, plan: list, parts: dict, own: dict, 
                 if OWN not in j.motion:
                     j.motion[SEAT] = _seat_text(scene, j)
                 _reseat(scene, j, base)
+                j = joints.find(scene, jname)                # (re-seating may change the joint list)
                 if rest:
                     joints.add_members(scene, j, [parts[k] for k in sorted(rest)])
                     j = joints.find(scene, jname)

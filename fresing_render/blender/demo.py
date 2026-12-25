@@ -626,7 +626,9 @@ def make_joints(d: Demo, js: list[dict], key: str = "assembly", prefix: str = ""
             elif drive.get("by") in ("cable", "carousel") and cable and "deg_per_mm" in drive:
                 joints.set_follows(sc, jt, cable, ratio=float(drive["deg_per_mm"]))
             if j.get("motor"):                          # turns without end (task 0153: propellers, radars, steers)
+                jt = sc.fresing.joints.get(prefix + j["name"])     # (a coupling may change the list)
                 joints.set_motor(sc, jt, True)
+            jt = sc.fresing.joints.get(prefix + j["name"])
             joints.apply_limits(jt, joints._model_size(sc))
     return total
 
