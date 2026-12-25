@@ -6,10 +6,12 @@ line numbers do not count; docstrings do - they are tooltips):
 - ``f`` / ``C.m``  a top-level function, a method (nested functions belong to the outer one)
 - ``C``            a class: its name, bases and what is neither a method nor a value
 - ``C:x``          a value the class body gives (a property, a label)
-- ``C#``           which methods and Blender labels the class has
+- ``C#``           which methods and values the class has, the values in their order (not a Blender setting ``x: …Property(…)``:
+                   those come every day and are found by name); of a data class or an enum the values themselves too
 - ``=NAME``        a top-level statement that gives NAME a value (constants, lists, imports)
 - ``f@``           what a function's head works out when the file loads: decorators, default values
-- ``*``            everything else at the top level (calls, if / try / for / with blocks)
+- ``*``            everything else at the top level (calls, if / try / for / with blocks), and the order of the functions a
+                   decorator of the app puts in a list
 ``line`` maps a code object's first line to its piece; ``refs`` says what a piece mentions:
 (names, attributes, pairs "a.b", words in texts, imports {alias: (level, module, name)}).
 """
@@ -17,6 +19,9 @@ import ast
 import hashlib
 import re
 
+PLAIN = {"property", "cache", "lru_cache", "contextmanager", "staticmethod", "classmethod", "wraps", "persistent", "dataclass",
+         "abstractmethod", "total_ordering", "cached_property", "overload"}      # decorators that put nothing in a list
+RECORDS = {"dataclass", "NamedTuple", "TypedDict", "Enum", "IntEnum", "StrEnum", "Flag", "IntFlag", "Structure"}
 _FN = (ast.FunctionDef, ast.AsyncFunctionDef)
 _FILE = re.compile(r"[^/\\\s]+\.[A-Za-z0-9]{1,8}\Z")
 _WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
@@ -57,6 +62,12 @@ def _refs(nodes):
     return frozenset(names), frozenset(attrs), frozenset(pairs), frozenset(texts), imp
 
 
+def _last(node):
+    """The last name of a decorator or base: ``dataclasses.dataclass(frozen=True)`` -> "dataclass" """
+    node = node.func if isinstance(node, ast.Call) else node
+    return node.attr if isinstance(node, ast.Attribute) else node.id if isinstance(node, ast.Name) else ""
+
+
 def _targets(node):
     if isinstance(node, ast.Assign):
         ts = node.targets
@@ -91,7 +102,8 @@ def pieces(text, refs=True):
         name = pre + node.name
         spans(node, name)
         add(name, *node.bases, *node.keywords, *node.decorator_list)
-        sh = shape.setdefault(name + "#", [])
+        sh, order = shape.setdefault(name + "#", ([], []))
+        record = RECORDS & {_last(x) for x in (*node.bases, *node.decorator_list)}
         for n in node.body:
             if isinstance(n, _FN):
                 add(f"{name}.{n.name}", n)
@@ -104,8 +116,10 @@ def pieces(text, refs=True):
             elif _targets(n) and not isinstance(n, (ast.Import, ast.ImportFrom)):
                 for t in _targets(n):
                     add(f"{name}:{t}", n)
-                    if t.startswith(("bl_", "__")):
-                        sh.append(t)
+                    if not (isinstance(n, ast.AnnAssign) and isinstance(n.annotation, ast.Call)):
+                        order.append(t)
+                if record:
+                    order.append(n)
                 spans(n, f"{name}:{_targets(n)[0]}")
             else:
                 add(name, n)
@@ -135,9 +149,12 @@ def pieces(text, refs=True):
             if not names:
                 add("*", node)
             spans(node, "=" + names[0] if names else "*")
-    out = {k: _h(*nodes) for k, nodes in parts.items()}
-    for k, x in shape.items():
-        out[k] = _h(*sorted(x))
+    listed = [f"{_last(d)} {n.name}" for n in tree.body if isinstance(n, _FN) for d in n.decorator_list if _last(d) not in PLAIN]
+    out = {k: _h(*nodes, *(listed if k == "*" else ())) for k, nodes in parts.items()}
+    if len(listed) > 1 and "*" not in out:
+        out["*"] = _h(*listed)
+    for k, (names, order) in shape.items():
+        out[k] = _h(*sorted(names), "", *order)
     if refs:
         out_refs = {k: _refs(nodes) for k, nodes in parts.items()}
     return out, lines, out_refs

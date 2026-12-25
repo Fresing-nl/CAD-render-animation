@@ -46,7 +46,7 @@ import test_reach_rec as rec  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 REPO = os.environ.get("GITHUB_REPOSITORY") or "Fresing-nl/CAD-render-animation"
-VERSION = 1                                            # raise it when the recorder, the pieces or the keys change meaning
+VERSION = 2                                            # raise it when the recorder, the pieces or the keys change meaning
 RECORDS, PLAN, PART = "reach-records", "reach-plan", "reach-rec-"      # the artifacts' names
 WORKFLOW = "test-reach.yml"
 LOOK_AT = 16                                           # so many of the newest records are held against a run

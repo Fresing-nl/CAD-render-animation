@@ -32,7 +32,7 @@ _paths: dict = {}
 # finders: they read source files at the start only to see what is declared there (which modules register classes, which
 # tour sets and asset ids there are) – kept apart (D a file, E a folder), unless a test calls them itself
 _FINDERS = ("/blender/registry.py", "/core/tour_files.py", "/core/assets_registry.py", "/tour_sets/__init__.py",
-            "/steps/__init__.py", "/lessons/__init__.py", "/pkgutil.py")
+            "/steps/__init__.py", "/lessons/__init__.py")
 # a finder that looks for files of certain names only: the folder counts by those names (L <folder>/<pattern>), the files
 # it opens as a finder's {file: (function, patterns)}
 _BY_NAME = {"/blender/drive.py": ("_load_kinds", ("drive_*.py", "vehicle_*.py"))}
@@ -43,24 +43,30 @@ _SHELLS = ("sh", "bash", "xvfb-run", "env", "nice", "timeout", "setsid")     # t
 
 
 def _reader(skip=2):
-    """'' = a loader (does not count), 'find' = a finder of the app (or the names it looks for), 'read' = anything else. A loader counts as one only
-    when nothing of the repository stands between it and the file (0788's breaker: a test's own read was dropped)."""
-    f, ours, kind = sys._getframe(skip), False, "read"
+    """'' = a loader (does not count), 'find' = a finder of the app (or the names it looks for), 'read' = anything else.
+    A loader counts as one only when nothing of the repository stands between it and the file (0788's breaker: a test's own
+    read was dropped) – and not when the repository's code reads its own text (``inspect.getsource``)."""
+    f, ours, kind, loader, text = sys._getframe(skip), False, "read", False, False
     while f is not None:
         fn = f.f_code.co_filename
+        if not ours:
+            if rel(fn):
+                if loader and not text:
+                    return ""
+                ours = True
+            else:
+                loader = loader or any(x in fn for x in _LOADERS)
+                text = fn.endswith("/inspect.py") or text and "/_pytest/" not in fn
         if "/tests/" in fn:
-            return "read" if not ours else kind
-        if not ours and any(x in fn for x in _LOADERS):
-            return ""
+            return kind
         if any(x in fn for x in _FINDERS):
             kind = "find"
         elif kind == "read" and fn.endswith(tuple(_BY_NAME)):
             fun, names = _BY_NAME[next(x for x in _BY_NAME if fn.endswith(x))]
             if f.f_code.co_name == fun:
                 kind = names
-        ours = ours or bool(rel(fn))
         f = f.f_back
-    return kind
+    return kind if ours or not loader else ""
 
 
 def rel(path):

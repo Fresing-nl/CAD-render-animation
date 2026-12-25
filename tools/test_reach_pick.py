@@ -9,6 +9,7 @@ All values the same as when it ran green = nothing it used differs = the same re
 - ``("E", file, piece)``  that this function is there (named, but it did not run)
 - ``("A", path, "")``     whether something of that name is there (the test asked)
 - ``("L", folder, "")``   the names in a folder           ``("T", folder, "")``  everything under it
+- ``("H", "", "")``     the files that hide a module of Python or of the packages (tests/statistics.py)
 - ``("N", name, "")``     every file (not Python) called that: used code names it, Blender may open it without Python
 
 Two **levels** are kept side by side:
@@ -20,18 +21,25 @@ Two **levels** are kept side by side:
 - ``careful``  as ``own``, but every function that ran counts, also the app's start, and so does what lies in a folder
                the test listed
 """
+import builtins
 import fnmatch
 import hashlib
 import os
 import re
+import sys
 
 LEVELS = ("own", "careful")
 APP = "fresing_render/"
 LISTS = {"=CLASSES", "=PANELS", "=SETTINGS_SECTIONS", "=PREFS", "=__doc__"}
 # what Blender calls and nobody names: never start code. Which ones are switched on at all, and in which order, is the
 # load check's (test_reach.py start): another list of handlers = nothing is kept
+BUILTINS = frozenset(dir(builtins))
+MARKS = ("fr_client_view", "fr_form")                  # what lock.py and form_window.py read from every operator class
+HIDES = frozenset(sys.stdlib_module_names) | {"numpy", "bpy", "bmesh", "mathutils", "gpu", "blf", "pytest", "_pytest", "pluggy", "xdist", "OCP",
+                                              "manifold3d", "pypdfium2", "PIL", "markdown", "playwright", "requests", "addon_utils"}
 HANDLER = re.compile(r"(^|\.)_?(on|before|after)_(?!load)\w+$")
 START = APP + "__init__.py"
+START_ENDS = re.compile(r"(^|\.)_?(un)?register(_\w+)?$|^_?(all_)?classes$|^gather$")
 FAMILY = re.compile(r"fresing_render/(core/functions/(?!__init__)|blender/(tour_sets|steps|lessons)/|pccheck/lines/)")
 LINES = APP + "pccheck/lines/"
 PROPS = APP + "blender/props"
@@ -96,7 +104,14 @@ class State:
         if kind in "PE":
             got = self.of(f)
             x = got[0].get(piece) if got else None
+            if got and piece != "*" and not set(piece) & set(".:#@"):         # the same name made another way too: it hides this one
+                y = got[0].get(piece[1:] if piece[:1] == "=" else "=" + piece)
+                if y:
+                    return f"{x or '-'} {y}"
             return "-" if x is None else x if kind == "P" else "there"
+        if kind == "H":
+            return h(*sorted(p for d in ("tests", "tools", ".") for n in self.dirs.get(d, ()) if n.partition(".")[0] in HIDES
+                             and (n.endswith(".py") or "." not in n) for p in [d + "/" + n]))
         if kind == "A":
             return "there" if f in self.files or f in self.dirs else "-"
         if kind == "L" and "*" in f:                  # only the names it looks for
@@ -195,6 +210,11 @@ class Graph:
         g = self.module(f, level, mod)
         return (g, "") if g else None
 
+    def builtins(self, f, p):
+        got = self.s.of(f)
+        r = got[2].get(p)
+        return [n for n in r[0] & BUILTINS if n not in got[0] and "=" + n not in got[0]] if r else ()
+
     def classes(self, f):
         """{class: its value pieces} of a file"""
         if f not in self._cls:
@@ -217,7 +237,7 @@ class Graph:
                     if p[:1] == "=":
                         if not got[2].get(p, (0, 0, 0, 0, {}))[4]:             # an import line is found by its file only
                             consts.setdefault(p[1:], []).append((f, p))
-                    elif ":" in p and not p.split(":")[1].startswith(("bl_", "fr_client", "fr_form")):
+                    elif ":" in p and not p.split(":")[1].startswith("bl_"):
                         values.setdefault(p.split(":")[1], []).append((f, p))
             self._names = (consts, values)
         return self._names
@@ -341,16 +361,17 @@ def used(dep, g, start=frozenset(), register=False, more=frozenset()):
             if start:
                 mine.add(f)
         elif start and f.startswith(APP) and not f.startswith(PROPS):
-            near.discard(f)
+            if not f.startswith(APP + "core/"):
+                near.discard(f)
     for f, ran in mods.items():
         ours = f.startswith(APP)
-        for p in g.s.of(f)[0]:
+        for p in {**g.s.of(f)[0], "*": 0}:                # "*" also when there is none: a line that comes
             if not ours or (p in ran and is_fn(p) and not _bare_class(f, p, g) and (f, p) not in start):
                 if not off(f, p):                     # the test's own files: everything in them
                     todo.append((f, p))
             elif p[-1:] == "@" and (f in near or listed(f)):
                 todo.append((f, p))
-            elif p == "*" and (f in mine or not start) and (listed(f) or not FAMILY.match(f)):
+            elif p == "*" and (f in mine or not start or f.startswith(APP + "core/")) and (listed(f) or not FAMILY.match(f)):
                 todo.append((f, p))
     while todo:
         f, p = todo.pop()
@@ -363,11 +384,13 @@ def used(dep, g, start=frozenset(), register=False, more=frozenset()):
         if f not in mods and ours:                    # named, never loaded
             there.add((f, p))
             continue
-        if off(f, p) or ours and (p in LISTS and f not in mine or p == "=KINDS" and f.startswith(APP + "blender/steps/")):
+        if off(f, p) or ours and (p in LISTS and f not in mine and not f.startswith((APP + "core/", APP + "lifting_model/")) or p == "=KINDS" and f.startswith(APP + "blender/steps/")):
             continue                                  # only declared there: the test never reads that list
         out.add((f, p))
-        if (f, p) in start:                           # counts (the test's own code calls it), but is not followed on
+        if (f, p) in start and START_ENDS.search(p):  # the app's own switching on: the load check's
             continue
+        if ours:                                      # a builtin it uses: a new function of that name would hide it
+            there.update((f, n) for n in g.builtins(f, p))
         c = p.rsplit(".", 1)[0] if "." in p else p if _bare_class(f, p, g) else ""
         while c and c in g.classes(f):                # a class in use: its bases, its labels, its list of methods
             todo += [(f, q) for q in (c, c + "#") if (f, q) not in out]
@@ -379,7 +402,7 @@ def used(dep, g, start=frozenset(), register=False, more=frozenset()):
             todo += [t for t in consts.get(w, ()) if t[0] in near]
         open_ |= op
         for w in ws - words:
-            todo += [t for t in values.get(w, ()) if t[0] in near]
+            todo += [t for t in values.get(w, ()) if t[0] in near or w in MARKS and t[0] in mods]
         words |= ws
     tours = READERS[TOUR][0]
     if (TOUR, "find") in out and tours not in lists:
@@ -394,7 +417,7 @@ def _bare_class(f, p, g):
 def keys(dep, g, level, start, real=False):
     """Everything the test's result can depend on, as keys (see the top), worked out on the state it ran on."""
     got, there, words, lists = used(dep, g, start if level == "own" else frozenset(), register=level == "careful")
-    out = {("W", f, "") for f in ALWAYS + (ALWAYS_REAL if real else ())}
+    out = {("H", "", "")} | {("W", f, "") for f in ALWAYS + (ALWAYS_REAL if real else ())}
     out |= {("W", f, "") for f in dep["whole"]}
     out |= {("W", f, "") for f in dep["mods"] if not f.startswith(APP)}      # the test's own files and helpers: whole
     out |= {("N", w, "") for w in words if "." in w and not w.endswith(".py")}
