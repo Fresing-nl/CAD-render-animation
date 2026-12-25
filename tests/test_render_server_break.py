@@ -560,13 +560,14 @@ def test_the_program_here_is_killed_after_it_kept_a_picture(tmp_path, monkeypatc
 
 def test_the_program_here_is_killed_again_and_again(farm, state, tmp_path):
     """Killed while it asks, sends, waits and fetches: the film is whole, once, and nothing stays behind."""
-    q = make_queue(tmp_path, tell={"slow": 0.1}, content=os.urandom(30_000_000))
-    for word in ("Asking", "Reading", "Sending", "puts", "Frame 2", "Frame 6"):
+    q = make_queue(tmp_path, tell={"slow": 0.3}, content=os.urandom(30_000_000))
+    for word in ("Asking", "Reading", "Sending", "puts", 2, 7):
         p = send(state, q)
         end = time.time() + 5
-        while word not in job(q)["message"] and p.poll() is None and time.time() < end:
+        while p.poll() is None and time.time() < end and (
+                len(frames(tmp_path)) < word if isinstance(word, int) else word not in job(q)["message"]):
             time.sleep(0.002)
-        print(word, "->", job(q))                        # (what it was doing when it was killed)
+        print(word, "->", frames(tmp_path), job(q))                        # (what it was doing when it was killed)
         p.kill()
         p.wait()
     send(state, q, wait=True)
