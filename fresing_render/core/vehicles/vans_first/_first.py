@@ -6,7 +6,9 @@
 """
 from __future__ import annotations
 
+from copy import copy
 from dataclasses import dataclass, replace
+from functools import lru_cache
 
 import numpy as np
 
@@ -101,8 +103,15 @@ def on_back(S, name, mat, y0, y1, z0, z1, lift, near):
     return [p, p.mirrored()]
 
 
+@lru_cache(4)
+def drawn(draw, level, split) -> Model:
+    """As it was drawn: the same for every length and roof (it takes seconds)."""
+    return draw({}, level, split)
+
+
 def shape(f: First, v) -> Model:
-    m = f.draw({}, "near" if v.near else "light", v.split)
+    m = drawn(f.draw, "near" if v.near else "light", v.split)
+    m = replace(m, lamps=list(m.lamps), boxes=list(m.boxes), doors=dict(m.doors), skin=copy(m.skin))
     S = m.skin
     m.parts = [p for p in m.parts if not p.node.startswith("wheel") and p.name not in BELOW]
     m.axles = []
