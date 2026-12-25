@@ -306,9 +306,13 @@ def _plain(v):
 WEATHER_KEYS = ("enabled", "preset", "hour", "use_date", "day", "latitude", "north", "clouds", "low_clouds",
                 "visibility", "rain", "drop_size", "wet", "snow", "snow_cover", "wind", "wind_from", "wind_ref",
                 "floodlights", "flood_strength", "spray", "flag", "vessel_speed",
-                "lightning", "flash_still", "mist", "hail", "heat")
+                "lightning", "flash_still", "mist", "hail", "heat",
+                # task 0863e: the real sun for a place and a date
+                "real_sun", "real_place", "real_known", "real_lat", "real_lon", "real_day", "real_month", "real_year",
+                "real_hour", "real_zone", "real_offset", "real_north", "real_film", "real_to_hour", "real_took_on")
 # task 0299: what a scene saved before these existed means by them (none of it): a start scene puts them back too
-WEATHER_LATER = {"lightning": 0.0, "flash_still": False, "mist": 0.0, "hail": 0.0, "heat": 0.0}
+WEATHER_LATER = {"lightning": 0.0, "flash_still": False, "mist": 0.0, "hail": 0.0, "heat": 0.0, "real_sun": False}
+REAL_SILENT = ("real_place", "real_known", "real_took_on")      # follow from the others: not named in a warning
 VESSEL_WORK_NAMES = {"mode": "The vessel", "side": "Push / turn to", "thrust": "Thrust",
                      "trail": "Trail"}    # (task 0154)
 
@@ -330,7 +334,11 @@ WEATHER_NAMES = {"enabled": "Weather", "preset": "Weather", "hour": "Time of day
                  "snow": "Snow", "snow_cover": "Snow cover", "wind": "Wind", "wind_from": "Wind from",
                  "wind_ref": "Wind measured", "floodlights": "Floodlights", "flood_strength": "Floodlight strength",
                  "spray": "Spray", "flag": "Flag", "vessel_speed": "Vessel speed", "lightning": "Lightning",
-                 "flash_still": "Flash in the picture", "mist": "Sea mist", "hail": "Hail", "heat": "Heat"}
+                 "flash_still": "Flash in the picture", "mist": "Sea mist", "hail": "Hail", "heat": "Heat",
+                 "real_sun": "Real sun", "real_lat": "Place", "real_lon": "Place", "real_day": "Day",
+                 "real_month": "Month", "real_year": "Year", "real_hour": "Clock time", "real_zone": "Clock",
+                 "real_offset": "Hours ahead of UTC", "real_north": "North", "real_film": "Time runs in the film",
+                 "real_to_hour": "Until"}
 
 
 def _enum_name(key: str, v) -> str:
@@ -415,6 +423,8 @@ def start_scene_changes(scene, shot_name: str, keys=None) -> list[tuple]:
                 continue
             if k != "enabled" and not (now_on and then_on):
                 continue                         # (weather off on either side: its settings change nothing seen)
+            if k in REAL_SILENT or k.startswith("real_") and k != "real_sun" and not (s.weather.real_sun and w["real_sun"]):
+                continue                         # task 0863e: the same for the real sun
             now = _plain(getattr(s.weather, k))
             if _differs(now, w[k]):
                 out.append((full, WEATHER_NAMES.get(k, k.replace("_", " ").capitalize()), now, w[k]))
@@ -730,7 +740,8 @@ def shot_weather_words(shot) -> str:
             bits.append("weather off")
         else:
             name = wcore.PRESETS[w["preset"]][0] if w.get("preset") in wcore.PRESETS else "own weather"
-            bits.append(f"{name}, {wcore.clock(float(w.get('hour', 12.0)))}")
+            hour = w.get("real_hour", 12.0) if w.get("real_sun") and w.get("real_known") else w.get("hour", 12.0)
+            bits.append(f"{name}, {wcore.clock(float(hour))}")
     elif data:
         bits.append("weather off")
     return " · ".join(bits)

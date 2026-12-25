@@ -212,7 +212,7 @@ the same moment on one machine, so rough; most of it was there before).
 
 # 0852g – The queue does what you think
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** **done** (24 Dec; report below) · **Branch:** the session's
 **Area:** `blender/queue.py`, the queue's store and words, `queue_runner.py`, 7 Render queue, `estimate.py`
 
 1. **★ Stop now stops only the running job.** The others stay "waiting". A stopped or failed job stays so until he starts it himself (*Render again* on its row); *Start queue* leaves it out and says "2 stopped jobs are left out". Today it renders them again, before his film, in a night.
@@ -221,11 +221,37 @@ the same moment on one machine, so rough; most of it was there before).
 4. **Each film's row shows its expected time** after a time test of that film, and the queue the sum: "ready about 05:40".
 5. Lesson jobs: what 0851b found and left, if anything.
 
+### Report 0852g (24 Dec 2026)
+
+**What changed**
+- **Stop now** stops only the job that renders; the others stay "waiting". The queue ends there (one renderer), it does not go on by itself: **Start queue** renders the rest. Stopped before anything rendered while it waited for its time: every job stays waiting.
+- **Render again:** a round arrow in the row of a stopped or failed job, and a button in its box. It starts only that job; while another renders it waits for the next Start queue. Start queue, Start now and a start at 22:00 leave such jobs out: "2 stopped jobs are left out: Render again on a row renders it". A film goes on from its kept pictures. Works in the Client view for its own project's jobs.
+- **First picture:** the row says "picture 1 · 40 %", the box "Rendering picture 1 of 240, 40 %", from Blender's own sample count. EEVEE gives no samples: there it stays "Rendering picture 1 of 240 – reading the model".
+- **Time test:** "Rough: about 30 min for 73 frames" from two tiny pictures, then the exact time.
+- **Expected time** in every waiting film's row and box after its Time test, also in other projects' lists; **"Ready about 05:40"** under Start queue, with the graphics card's rests. Jobs whose time nobody measured are counted apart in words. A changed step takes the old number away.
+- **Lesson jobs (0851b's open point):** closing the app during a lesson takes the lesson's unrendered jobs out of the PC's queue; the user's own stay.
+- Also: a renderer that died fails only the job it was on, the rest stay waiting (before, all failed); Stop now waits until the renderer is gone, so Start queue right after it works.
+
+**Measured (4-core web machine, no graphics card, test crane)**
+- Rough time after 1.5 – 2.2 s, the exact one after about 45 s. Rough 30 min against an exact 27 min alone; 36 against 18 min with another program calculating beside it. On a big model the first picture has to read the model, so it takes longer; **not measured**.
+- A film's first words "picture 1" 2.1 s after Start queue.
+
+**Tested**
+- Faults repeated first: the new tests on `main`'s code – Stop now stopped every job, a dead renderer failed the waiting ones, the lesson's job stayed; the rest fail there because the functions are new.
+- `tests/test_queue_0852g.py` (14; two with the real renderer), older queue tests changed where they expected the old Stop now, `ui_test_queue_pc.py` in the real app (21 / 21), the new PC check line `queue.stop_one`; `queue.time_test` now also asks for the rough time. Tour stop "queue", guide and its picture follow.
+- **GitHub:** 2 full runs. The first (51653085038) was red on two pieces: the count of what the Client view allows (mine: Render again added with its reason; I had left that test out locally) and the speed check in `ui_test_lift_drawing.py` ("a few ms a step": 29 ms on a slow runner, code not touched here – it still reads the clock, CLAUDE.md section 8 "A speed check is written steady"). The second (51659009566) is green, 35 min.
+- **Not tried:** Windows by hand, a graphics card, a click on the round arrow in the real app (the operator behind it is tested).
+
+**Left open**
+- A lesson project saved and opened again shows its queue step as not done (0851b); the queue's words count the frames that render, without the cards (0851b). Both as before.
+- **For 0878a (render on the server):** `queue_store.pending` now means waiting jobs only, and a job may hold `expect` (seconds). Notes: tasks/layout/0852g.md.
+- Opus · Medium was right. No subagents; the second AI's review comes after the merge.
+
 ---
 
 # 0852h – Clashes are seen before the render
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0851b (0852c is merged; answer 1: ★) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start: **starts from 0852g's finished branch** (green, waiting for the merge train): if `main` does not have 0852g yet, merge `claude/intelligent-johnson-esfys5` into yours first; queue only when 0852g is on `main` · **Branch:** the session's
 **Area:** `blender/estimate.py`, `clash.py` (called, not changed), `ui_video.py`
 
 1. **★ Render animation and Start queue / Start later check by themselves** when the film was not checked since the last change, with progress and "Render without the check". Clashes: "3 clashes, worst 38 mm: tool in the workpiece – Look / Render anyway". None: it goes on without a click.

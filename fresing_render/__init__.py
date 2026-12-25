@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.665"
+__version__ = "0.2.670"
 
 _modules = []
 
@@ -74,7 +74,7 @@ def register():
     from .blender import clash, coolant, decals, handlers, hover, linkages, machining, project_lock, props, updates
     from .blender import vessel_motion
     from .blender import quiet as _quiet
-    _quiet.plain_indexes(props.CLASSES)      # task 0449: a list's active row is no animation (its right-click menu)
+    _quiet.plain_indexes(props.all_classes())    # task 0449: a list's active row is no animation (its right-click menu)
     _quiet.plain_indexes(_all_classes())
     props.register()
     from .blender import import_settings
@@ -179,6 +179,13 @@ def register():
     vehicle_ride.register()                  # task 0847c: a vehicle on its wheels rides over the ground it drives on
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
+    from .blender import ops_parts, parts_arrows
+    ops_parts.register()                     # task 0859b: the parts library's box (a field per setting of every kind)
+    parts_arrows.register()                  # … the green arrows of a selected part in the 3D view
+    from .blender import place_sun
+    place_sun.register()                     # task 0863e: the north arrow is one of them
+    from .blender import drive_live
+    drive_live.register()                    # task 0846d: a drive with the keys is put back before a save, an undo, a load
     from .blender import xview_trails
     xview_trails.register()                  # task 0480h: trail lines in a render
     from .blender import xview_client
@@ -295,6 +302,8 @@ def register():
     from .blender import ocean_floor
     ocean_floor.register()                   # task 0805: the floor's shapes are not saved, made again at opening
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
+    from .blender import maker_scatter_view
+    maker_scatter_view.register()            # task 0819: big woods, after the plants
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_site, maker_site_view
@@ -484,6 +493,8 @@ def unregister():
     maker_roads.unregister()
     from .blender import ocean_floor
     ocean_floor.unregister()
+    from .blender import maker_scatter_view
+    maker_scatter_view.unregister()
     maker_scatter.unregister()
     maker_map.unregister()
     maker_terrain.unregister()
@@ -574,7 +585,14 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import ops_ground_drag
     ops_ground_drag.unregister()             # task 0797
+    from .blender import ops_parts, parts_arrows
+    parts_arrows.unregister()                # task 0859b
+    ops_parts.unregister()
     from .blender import drive, drive_dots, drive_view
+    from .blender import place_sun
+    place_sun.unregister()                   # task 0863e
+    from .blender import drive_live
+    drive_live.unregister()                  # task 0846d
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
     from .blender import vehicle_ride

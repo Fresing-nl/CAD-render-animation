@@ -545,7 +545,9 @@
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
+"motion.drive_live",
 "motion.drive_step",
+"motion.drive_takes",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -567,6 +569,7 @@
 "poses.explode",
 "poses.exploded_views",
 "poses.pose",
+"queue.again",
 "queue.schemes",
 "queue.start_later",
 "queue.still",
@@ -891,7 +894,9 @@
 "make.instructions",
 "make.parts_list",
 "motion.drive",
+"motion.drive_live",
 "motion.drive_step",
+"motion.drive_takes",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -927,6 +932,9 @@
 "structure.copy",
 "structure.ground_drag",
 "structure.move",
+"structure.parts",
+"structure.parts_size",
+"structure.parts_turn",
 "structure.paste_across",
 "structure.pattern",
 "structure.place",
@@ -1015,7 +1023,9 @@
 "looks.light_look",
 "make.parts_list",
 "motion.drive",
+"motion.drive_live",
 "motion.drive_step",
+"motion.drive_takes",
 "motion.lead_motions",
 "panel.client_view",
 "panel.colleague_workspace",
@@ -1031,6 +1041,7 @@
 "panel.workspace",
 "panel.workspace_stars",
 "poses.pose",
+"queue.again",
 "queue.schemes",
 "queue.start_later",
 "queue.still",
@@ -1266,6 +1277,11 @@
 "navigate",
 "own-gear-use",
 "panel-gone",
+"print-base",
+"print-gap",
+"print-joints",
+"print-pieces",
+"print-window",
 "remove",
 "render-problems",
 "renders-folder",
@@ -2693,6 +2709,36 @@
 "short": "Pattern"
 },
 {
+"id": "structure.parts",
+"title": "Add a part… – beams, bolts, pipes, wheels, gears and more that take any size: on a face, a shaft, in a hole or along a line; change it later by typing, or by pulling a green arrow",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_use",
+"text": "",
+"prop": "",
+"guide": "parts-library",
+"tour": [
+"parts_library"
+],
+"pccheck": [
+"structure.parts"
+],
+"lesson": "",
+"since": "0.2.669",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Parts library"
+},
+{
 "id": "structure.split_bodies",
 "title": "Split a part of several bodies into a sub-assembly of one part per body (right-click > Split into its bodies…, the tick at the import); One part again puts it back",
 "family": "import",
@@ -2721,6 +2767,66 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Split bodies"
+},
+{
+"id": "structure.parts_size",
+"title": "Give a part of the library another size: type it, pull its green arrow or change one number; Make it … anyway for a size that does not exist",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_anyway",
+"text": "",
+"prop": "",
+"guide": "parts-size",
+"tour": [
+"parts_library"
+],
+"pccheck": [
+"structure.parts"
+],
+"lesson": "",
+"since": "0.2.669",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Resize a part"
+},
+{
+"id": "structure.parts_turn",
+"title": "Make it turn – a wheel, gears, a belt or a chain of the parts library gets its joints in one click",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_turn",
+"text": "",
+"prop": "",
+"guide": "parts-turn",
+"tour": [
+"parts_library"
+],
+"pccheck": [
+"structure.parts"
+],
+"lesson": "",
+"since": "0.2.669",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Make it turn"
 },
 {
 "id": "structure.paste_across",
@@ -6422,7 +6528,7 @@
 ],
 "lesson": "",
 "since": "0.2.633",
-"changed": "",
+"changed": "0.2.668",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6484,7 +6590,7 @@
 ],
 "lesson": "",
 "since": "0.2.633",
-"changed": "",
+"changed": "0.2.668",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6791,7 +6897,7 @@
 ],
 "lesson": "",
 "since": "0.2.569",
-"changed": "0.2.629",
+"changed": "0.2.667",
 "workspaces": [
 "cnc",
 "offshore",
@@ -7376,7 +7482,7 @@
 ],
 "lesson": "",
 "since": "0.2.645",
-"changed": "",
+"changed": "0.2.670",
 "workspaces": [
 "offshore",
 "education"
@@ -7384,6 +7490,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.real_sun",
+"title": "The real sun for a place and a date",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "real_sun",
+"guide": "real-sun",
+"tour": [
+"real_sun"
+],
+"pccheck": [
+"weather.real_sun"
+],
+"lesson": "",
+"since": "0.2.666",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Real sun"
 },
 {
 "id": "scene.weather",
@@ -9609,7 +9743,7 @@
 ],
 "lesson": "",
 "since": "0.2.388",
-"changed": "0.2.413",
+"changed": "0.2.668",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -10110,6 +10244,58 @@
 "short": "Drive step"
 },
 {
+"id": "motion.drive_live",
+"title": "Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_live",
+"text": "Drive it yourself…",
+"prop": "",
+"guide": "drive-live",
+"tour": [
+"drive_live"
+],
+"pccheck": [
+"motion.drive_live"
+],
+"lesson": "",
+"since": "0.2.667",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+420,
+"draw the way, set every speed and stop, and correct them until it looks driven"
+],
+"headline": true,
+"short": "Drive yourself"
+},
+{
+"id": "motion.drive_takes",
+"title": "Takes of a drive: keep several, pick one, drive a stretch again from any place on the line",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_live",
+"text": "Drive again from this dot…",
+"prop": "",
+"guide": "drive-takes",
+"tour": [
+"drive_live"
+],
+"pccheck": [
+"motion.drive_live"
+],
+"lesson": "",
+"since": "0.2.667",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Drive takes"
+},
+{
 "id": "view.measure",
 "title": "Measure in the 3D view: distance, edge, gap, angle, Ø, point to axis",
 "family": "scene",
@@ -10212,6 +10398,40 @@
 ],
 "headline": false,
 "short": "Export mesh"
+},
+{
+"id": "import.print_model",
+"title": "Model for 3D printing: a scale model that moves, as files for your slicer",
+"family": "import",
+"panel": "TOPBAR_MT_file",
+"fold": "",
+"button": "fresing.print_model",
+"text": "Model for 3D printing…",
+"prop": "",
+"guide": "print-model",
+"tour": [
+"print_model"
+],
+"pccheck": [
+"view.print_model"
+],
+"lesson": "",
+"since": "0.2.666",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"split the model, thicken it and draw hinges for a 3D printer in CAD"
+],
+"headline": false,
+"short": "3D print model"
 },
 {
 "id": "animation.lead_motion_step",
@@ -10612,7 +10832,7 @@
 ],
 "lesson": "film:12",
 "since": "0.2.0",
-"changed": "0.2.652",
+"changed": "0.2.670",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -10634,7 +10854,7 @@
 ],
 "lesson": "",
 "since": "0.2.4",
-"changed": "0.2.411",
+"changed": "0.2.670",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -10910,6 +11130,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "One queue"
+},
+{
+"id": "queue.again",
+"title": "Render again: a stopped or failed job, when you say so",
+"family": "queue",
+"panel": "FRESING_PT_queue",
+"fold": "",
+"button": "fresing.queue_again",
+"text": "",
+"prop": "",
+"guide": "queue-stop",
+"tour": [
+"queue"
+],
+"pccheck": [
+"queue.stop_one"
+],
+"lesson": "",
+"since": "0.2.670",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Render again"
 },
 {
 "id": "render.pace",

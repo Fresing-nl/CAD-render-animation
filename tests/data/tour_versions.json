@@ -68,8 +68,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.665",
-   "fp": "ce6bc4136827e02b"
+   "changed": "0.2.670",
+   "fp": "78e94786df6eb7dd"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -98,8 +98,8 @@
   },
   "drive": {
    "added": "0.2.652",
-   "changed": "",
-   "fp": "e928da73a5b67ec2"
+   "changed": "0.2.667",
+   "fp": "5ab70674fa5bfadf"
   },
   "drums": {
    "added": "0.2.603",
@@ -351,6 +351,11 @@
    "changed": "0.2.305",
    "fp": "6cbb20d35eeb93b0"
   },
+  "parts": {
+   "added": "0.2.669",
+   "changed": "",
+   "fp": "147d632e1a7e5cc9"
+  },
   "paste_across": {
    "added": "0.2.391",
    "changed": "0.2.604",
@@ -370,6 +375,11 @@
    "added": "0.2.219",
    "changed": "0.2.349",
    "fp": "c40f2e5481d95746"
+  },
+  "print_model": {
+   "added": "0.2.666",
+   "changed": "",
+   "fp": "ba8bc10fd62297a1"
   },
   "productvideo": {
    "added": "0.2.81",
@@ -528,8 +538,8 @@
   },
   "weather": {
    "added": "0.2.88",
-   "changed": "0.2.661",
-   "fp": "a1d4bb04f0280f78"
+   "changed": "0.2.666",
+   "fp": "983e5c63722656a2"
   },
   "welds": {
    "added": "0.2.231",

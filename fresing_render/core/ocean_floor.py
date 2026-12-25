@@ -250,20 +250,83 @@ def part_way(outline, below: float, slide=None, length: float = 0.0) -> Way:
     return Way(tuple(map(tuple, h)), min(SCOUR[0] * wide, SCOUR[1]), max(SCOUR[2] * wide, 1.0))
 
 
-def merged(ways: list, limit: int = 200) -> list:
-    """The ways, without those that lie inside another flat one (bolts on a frame), at most ``limit`` (biggest first)."""
-    def box(w):
-        p = np.array(w.points)
-        return (*p.min(0), *p.max(0))
-    rows = sorted(((box(w), w) for w in ways), key=lambda r: -(r[0][2] - r[0][0]) * (r[0][3] - r[0][1]))
-    out = []
-    for b, w in rows:
-        if any(inside(w.points, o.points) and (o.scour > 0 or w.scour == 0) for _b, o in out):
+def outline(points, n: int = 64) -> np.ndarray:
+    """:func:`hull` of many points, quicker: only the farthest ones in ``n`` directions (at 10 m from the middle at most
+    12 mm inside the true outline; a way is :data:`PART_WAY` wider)."""
+    p = np.asarray(points, float)[:, :2]
+    if len(p) > 2 * n:
+        a = np.arange(n) * 2 * math.pi / n
+        p = p[np.unique(np.argmax(p @ np.array((np.cos(a), np.sin(a))), axis=0))]
+    return hull(p)
+
+
+def area(points) -> float:
+    p = np.asarray(points, float)
+    x, y = p[:, 0], p[:, 1]
+    return 0.5 * abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1))))
+
+
+def swept(outlines: list, slack: float = 0.05) -> list:
+    """The ground a part passes over in a film: ``outlines`` = where it stands at one moment after the other (convex, the way
+    between two is straight). As few convex outlines as cover it, each at most ``slack`` (or 0.5 m²) bigger than needed."""
+    out, cur, full, last = [], None, 0.0, None
+    for o in outlines:
+        o = np.asarray(o, float)
+        if cur is None:
+            cur, full, last = o, area(o), o
             continue
-        out.append((b, w))
-        if len(out) >= limit:
-            break
-    return [w for _b, w in out]
+        if inside(o, cur):
+            last = o
+            continue
+        step = hull(np.concatenate([last, o]))
+        new = hull(np.concatenate([cur, o]))
+        need = full + area(step) - area(last)
+        if area(new) - need <= max(slack * need, 0.5):
+            cur, full = new, need
+        else:
+            out.append(cur)
+            cur, full = step, area(step)
+        last = o
+    return out + ([cur] if cur is not None else [])
+
+
+def tallest(floor: Floor, depth: float, much: float = 0.5, left: bool = False) -> float:
+    """m: how high above the bed's own level anything on this floor stands (measured on all five, tests/test_floor_ways.py):
+    a part lower than this over the bed needs free ground under it."""
+    if much <= 0:
+        return 0.35
+    rock = 0.31 * floor.boulder_size[1] + 0.32 * floor.ledges
+    # (a small stone carries no big kelp: as the things' node group has it)
+    kelp = 1.35 * (0.55 + 0.45 * min(max((floor.boulder_size[1] - PLANT_ON["kelp"]) / (1.3 - PLANT_ON["kelp"]), 0.0), 1.0))
+    grows = {k: h for k, h in (("kelp", kelp), ("bush", 0.60), ("red", 0.20), ("turf", 0.20)) if plant_share(k, depth, much) > 0}
+    small = max((grows.get(k, 0.0) for k in ("red", "turf")))
+    return max(rock + max(grows.values(), default=0.0), 1.2 + small if left else 0.0, 0.35)
+
+
+def merged(ways: list, limit: int = 200) -> list:
+    """The ways, without those that lie inside another flat one (bolts on a frame), biggest first. Past ``limit`` a small one
+    goes together with the one beside it (a little more ground is free; nothing ever stands in a part)."""
+    if not ways:
+        return []
+    lim = np.array([(*np.min(w.points, 0), *np.max(w.points, 0)) for w in ways])
+    big = np.argsort(-(lim[:, 2] - lim[:, 0]) * (lim[:, 3] - lim[:, 1]), kind="stable")
+    out, box = [], np.empty((0, 4))
+    for i in big:
+        w, b = ways[i], lim[i]
+        near = np.nonzero((box[:, 0] <= b[0] + 1e-9) & (box[:, 1] <= b[1] + 1e-9) & (box[:, 2] >= b[2] - 1e-9)
+                          & (box[:, 3] >= b[3] - 1e-9))[0]
+        if any((out[k].scour > 0 or w.scour == 0) and inside(w.points, out[k].points) for k in near):
+            continue
+        if len(out) < limit:
+            out.append(w)
+            box = np.concatenate([box, b[None]])
+            continue
+        lo, hi = np.minimum(box[:, :2], b[:2]), np.maximum(box[:, 2:], b[2:])
+        k = int(np.argmin(np.prod(hi - lo, axis=1) - np.prod(box[:, 2:] - box[:, :2], axis=1)))
+        o = out[k]
+        out[k] = Way(tuple(map(tuple, hull(np.concatenate([o.points, w.points])))), o.scour, o.reach)
+        box[k] = (*lo[k], *hi[k])
+    return out
 
 
 def inside(points, outline) -> bool:

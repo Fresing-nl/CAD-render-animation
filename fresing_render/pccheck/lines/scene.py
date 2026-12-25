@@ -249,6 +249,44 @@ def view_size_export(ctx):
     return f"5 000 × 3 000 × 500 mm; STL {n} triangles, OBJ and .glb with {len(doc['materials'])} colours, no pictures"
 
 
+@line("view.print_model", "File > Model for 3D printing: the crane made as a model that moves", "0.2.666",
+      what="The invented tracked machine at 1 : 150, only its crane shown: the window's words, then Make in a program of its "
+           "own – every piece closed and read back, the crane slews, lifts and bends with room on its whole way, the hook on a "
+           "thread, 3MF, STL and the picture sheet written", order=915)
+def view_print_model(ctx):
+    import bpy
+
+    from ...blender import build, ops_print_model, print_model
+    scene = ctx.fresh(os.path.join(DATA, "test_print.step"))
+    crane = ("Crane slew", "Crane boom", "Crane knuckle", "Hook")
+    print_model.set_up_test_model(scene, only=crane)
+    for o in list(scene.objects):
+        up, names = o, []
+        while up is not None:
+            names.append(str(up.get(build.PROP_NAME, "")))
+            up = up.parent
+        if o.type == "MESH" and not {"CRANE.ASM", "CHASSIS FRAME", "DECK PLATE"} & set(names):
+            o.hide_set(True)
+    s = scene.fresing.printing
+    s.folder = os.path.join(ctx.work, "print model é")
+    s.title, s.scale_pick = "Test crane é", "150"
+    words = ops_print_model.before_words(scene, ops_print_model.reading(bpy.context, again=True))
+    _check(any("DECK PLATE" in t for t in words["thick"]), "the window does not say that the deck gets thicker")
+    res = bpy.ops.fresing.print_model()
+    _check(res == {"FINISHED"}, scene.fresing.last_message)
+    got, folder = ops_print_model.STATE["result"], ops_print_model.STATE["folder"]
+    ctx.metric("print_model", got["seconds"], "s")
+    room = {j["name"]: j["least"] for j in got["joints"]}
+    _check(set(room) == set(crane), f"only {', '.join(room) or 'nothing'} moves in the print")
+    tight = [f"{n} {v:.2f} mm" for n, v in room.items() if v is not None and v < 0.1]
+    _check(not tight, f"too little room on the way: {', '.join(tight)}")
+    _check(not got["wrong"], f"files that did not pass the check: {got['wrong']}")
+    missing = [f for f in got["files"] if not os.path.isfile(os.path.join(folder, f))]
+    _check(not missing, f"not written: {missing}")
+    _check(any(f.endswith(".pdf") for f in got["files"]), "no picture sheet")
+    return f"{len(got['pieces'])} closed pieces, 4 joints with at least {min(v for v in room.values() if v is not None):.2f} mm"
+
+
 @line("scene.sea", "Surroundings: open sea", "0.2.12", what="The crane on the open sea (Simple), rendered small", order=1120)
 def scene_sea(ctx):
     from ...blender import surroundings
@@ -603,6 +641,7 @@ def scene_sea_ground(ctx):
     pile[build.PROP_KIND] = "part"
     pile[build.PROP_UID] = "test pile"
     bpy.context.view_layer.update()
+    surroundings.ensure(scene, s, replace=True)        # (task 0866b: 'Fit surroundings to the model' – the pile is new)
     mn, mx = surroundings._model_box(scene)
     s.sea_depth = 30.0
     s.water_level = float(low - float(mn[2]) + 30.0)   # the water 30 m over the pile's foot: the seabed at the crane's foot
@@ -644,9 +683,11 @@ def scene_sea_ground(ctx):
 
 @line("scene.ocean_floor", "The detailed ocean floor under a cable", "0.2.645",
       what="The sea cable test model over the five ocean floors: each one makes its ground and its stones, nothing lies "
-           "on the cable's way; Stones and boulders rendered small (processor, draft) next to the plain sand: another "
+           "on the cable's way; a pallet put on the seabed clears its place and gives it back; Stones and boulders rendered small (processor, draft) next to the plain sand: another "
            "picture, no glowing sand, and how much longer it takes (task 0805)", order=1175)
 def scene_ocean_floor(ctx):
+    import bpy
+
     from ...blender import ocean_floor, paths, paths_sea
     from ...blender import tour
     from ...core.ocean_floor import FLOORS
@@ -672,6 +713,18 @@ def scene_ocean_floor(ctx):
         _check(bed.data.materials[0].name.startswith(ocean_floor.ground_material(kind).name), f"{kind}: not its ground")
     check.setup(scene)
     said = check.check(scene)
+    from ...blender import surroundings              # task 0866c: something put down there clears its place
+    ways = bpy.data.objects[ocean_floor.WAYS]
+    was = ways["fr_floor_parts"]
+    prop = surroundings.add_prop(scene, "PALLET")
+    x, y, z = ways["fr_floor_centre"]
+    prop.location = (x, y, z)
+    bpy.context.view_layer.update()
+    _check(ocean_floor.refresh_ways(scene) and ways["fr_floor_parts"] != was, "the floor made no room for a pallet on it")
+    bpy.data.objects.remove(prop)
+    bpy.context.view_layer.update()
+    ocean_floor.refresh_ways(scene)
+    _check(ways["fr_floor_parts"] == was, "the pallet's place was not given back")
     info = _cpu_still(ctx, scene, "ocean_floor", "Stones and boulders on the detailed ocean floor (processor, draft)",
                       model_check=False)
     a, b = (read_pixels(os.path.join(ctx.work, f"{k}.png"))[..., :3] for k in ("ocean_floor_off", "ocean_floor"))
@@ -1721,7 +1774,12 @@ def camera_curve(ctx):
         1e-12, np.linalg.norm(step0) * np.linalg.norm(step1)))))))
     _check(turn < 15.0, f"the closed loop turns {turn:.0f}° where it closes (a corner)")
     _check(on < 0.005, f"the camera flies {on * 1000:.1f} mm off its fitted curve")
-    return f"{note}; Make it a curve: a closed loop through {n} points within {worst * 1000:.0f} mm of the orbit"
+    mid = (before.min(axis=0) + before.max(axis=0)) / 2           # task 0854d: the orbit is still round as a curve
+    far = np.linalg.norm(after - mid, axis=1)
+    out = float(np.abs(far / np.linalg.norm(before[0] - mid) - 1.0).max()) * 100
+    _check(out < 0.5, f"the orbit made a curve is {out:.1f} % out of round")
+    return (f"{note}; Make it a curve: a closed loop through {n} points within {worst * 1000:.0f} mm of the orbit, "
+            f"{out:.2f} % out of round")
 
 
 @line("scene.sales", "Sales in one click: brochure picture, RAL scheme, each weather, job cards", "0.2.443",
@@ -3908,3 +3966,43 @@ def scene_vehicle_lamps(ctx):
     _small_output(scene.fresing)
     _cpu_still(ctx, scene, "vehicle_lamps", "Vehicle lamps at night", False)
     return f"real lights: Few {n['FEW']}, Normal {n['NORMAL']}, All {n['ALL']}; stop lamps and hazard lamps work"
+
+
+@line("structure.parts", "Parts library: a beam, a bolt in a hole, a wheel on a turning pin, a pipe with a bend and gears put on the crane; a new size", "0.2.669",
+      what="Five parts of the library put on the test crane as the mouse does it: the bolt takes its hole's size, the wheel its pin's and turns "
+           "with it, the gears get their joints; a beam gets a size typed and an odd one with Make it anyway; the time of a size; saved and opened "
+           "again all still there; rendered small (processor, draft): judge the five parts, the wheel on the pin's end", order=2640)
+def structure_parts(ctx):
+    import bpy
+
+    from ...blender import ops_parts as O, parts, parts_example as E, render
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    got = E.set_up_test(scene)
+    _check(not E.faults(scene), "; ".join(E.faults(scene)))
+    beam = got["beam"]
+    O.select(bpy.context, beam)
+    n = len(scene.objects)
+    times = []
+    for text in ("HEB 220 x 900", "IPE 300 x 1500", "HEB 210 x 1200"):
+        t0 = time.perf_counter()
+        bpy.context.window_manager.fr_part_text = text
+        _update()
+        times.append(time.perf_counter() - t0)
+    ctx.metric("parts.size", max(times), "s")
+    _check(parts.settings(beam)["size"] in (200, 220) and "210" in O.said(beam), "an odd size did not say which one it took")
+    bpy.ops.fresing.part_anyway()
+    _check(parts.settings(beam)["size"] == 210 and len(scene.objects) == n, "Make it anyway did not make the beam 210")
+    E.test_camera(scene, "Parts")
+    blend = os.path.join(ctx.work, "parts.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(not E.faults(scene), "after opening the project again: " + "; ".join(E.faults(scene)))
+    _check(parts.settings(next(r for r in parts.roots(scene) if parts.data(r)["kind"] == "beam"))["size"] == 210, "the odd size was lost on saving")
+    png = os.path.join(ctx.work, "parts.png")
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    render.render_still(scene, s, "draft", filepath=png)
+    ctx.picture(png, "parts", "Five parts of the library on the crane (processor, draft)", model_check=False)
+    return f"5 parts; a new size in {max(times):.2f} s"

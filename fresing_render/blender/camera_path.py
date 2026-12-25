@@ -345,7 +345,7 @@ def plan(ctx: Context, anim, b, cur, f0: int, f1: int, warnings: list):
         if b.path_from_here:
             pts = [tuple(cur.matrix.translation)] + pts
         try:
-            path = P.Path(pts, closed=b.path_closed)
+            path = P.Path(pts, closed=b.path_closed, round_ends=b.path_round)
         except ValueError:
             warnings.append(f"'{name}': the path needs at least "
                             f"{'one point' if b.path_from_here else 'two points'} (Make path from saved cameras, "
@@ -479,7 +479,7 @@ def show_path(scene, b) -> bpy.types.Object | None:
     closed = False
     try:
         if len(P.clean(pts)) > 1:
-            path = P.Path(pts, closed=b.path_closed)
+            path = P.Path(pts, closed=b.path_closed, round_ends=b.path_round)
             closed = path.closed                  # task 0551d: Blender's own cyclic spline, the loop drawn closed
             line = path.dense[:-1:8].tolist() if closed else path.dense[::8].tolist() + [pts[-1]]
         else:
@@ -524,7 +524,8 @@ def copy_path(scene, src, dst) -> None:
     dst.path_obj = None
     dst.path_points.clear()
     for p in src.path_points:
-        dst.path_points.add().co = p.co
+        q = dst.path_points.add()
+        q.co, q.lens, q.roll = p.co, p.lens, p.roll       # (task 0854d: the zoom and the roll of a curve too)
     show_path(scene, dst)
 
 
@@ -671,7 +672,7 @@ def line_points(b, cur=None) -> np.ndarray:
     if cur is not None and b.path_from_here:
         pts = [tuple(cur)] + pts
     try:
-        return P.Path(pts, samples=24, closed=b.path_closed).dense
+        return P.Path(pts, samples=24, closed=b.path_closed, round_ends=b.path_round).dense
     except ValueError:
         return np.asarray(pts, dtype=float).reshape(-1, 3)
 
@@ -709,11 +710,16 @@ def _turn(a: float, b: float) -> float:
     return abs((a - b + math.pi) % (2 * math.pi) - math.pi)
 
 
+def _turned(r: float) -> float:
+    return (r + math.pi) % (2 * math.pi) - math.pi
+
+
 def make_curve(scene, anim, b) -> tuple[int, float, str, dict]:
     """Make camera step ``b`` of the built animation a Fly a path step whose path runs through a few points fitted to
     where its keys take the camera (``core.camera_path.fit_index``). Task 0551d: each point keeps the lens and the roll
     the camera had there (a Move to step that zooms or rolls keeps it), and a camera that goes round and ends where it
-    started (an orbit of a whole turn) makes a Closed loop. Returns (points, largest distance from the keyed places in
+    started (an orbit of a whole turn) makes a Closed loop. Task 0854d: a camera that goes round in an arc (an orbit, a
+    ride on a swinging boom) gets a point every 30 degrees and ends that go on round (``path_round``). Returns (points, largest distance from the keyed places in
     m, the Look it got, {"lens": largest lens difference in mm, "roll": largest roll difference in degrees – None when
     the old camera did not zoom / roll –, "closed": bool}, measured at the same place on the curve as the distance).
     Raises ValueError with a plain reason."""
@@ -724,11 +730,23 @@ def make_curve(scene, anim, b) -> tuple[int, float, str, dict]:
     places, lens, rolls = keyed_views(scene, anim, b)
     if len(places) < 2:
         raise ValueError("the Animation camera has no keys in this step: build the animation first")
-    closed = P.is_loop(places)
-    try:
-        idx, worst = P.fit_index(places, closed=closed)
-    except ValueError:
-        raise ValueError("the camera does not travel in this step: there is no path to make a curve of") from None
+    arc = P.arc_places(places)
+    if arc is not None:
+        points, at = arc
+        # (a turn that stops a degree short of a whole one is no loop: closing it would squeeze its last piece)
+        closed = P.is_loop(places, tolerance=1e-3 * float(np.max(np.linalg.norm(places - places[0], axis=1))))
+        if closed:
+            points[-1] = points[0]
+        worst = float(P.deviation(points, places, closed=closed, round_ends=True).max())
+    else:
+        closed = P.is_loop(places)
+        try:
+            at, worst = P.fit_index(places, closed=closed)
+        except ValueError:
+            raise ValueError("the camera does not travel in this step: there is no path to make a curve of") from None
+        points = places[at]
+    frames = np.arange(len(places))
+    lens_of, roll_there = np.interp(at, frames, lens), np.interp(at, frames, np.unwrap(rolls))
     mode = b.camera_mode
     if mode == "RIDE" and b.ride_look == "PART":
         look = "PART"                             # (the part it keeps in the middle stays picked)
@@ -737,12 +755,13 @@ def make_curve(scene, anim, b) -> tuple[int, float, str, dict]:
     zooms = max(lens) - min(lens) > 1e-3
     rolls_any = max(abs(r) for r in rolls) > 1e-4   # (an upright camera stays exactly upright)
     b.path_points.clear()
-    for i in idx:
+    for co, ln, r in zip(points, lens_of, roll_there):
         p = b.path_points.add()
-        p.co = tuple(places[i])
-        p.lens = lens[i] if zooms else 0.0        # (one lens all the way: the camera's own, as before)
-        p.roll = rolls[i] if rolls_any else 0.0
+        p.co = tuple(co)
+        p.lens = ln if zooms else 0.0             # (one lens all the way: the camera's own, as before)
+        p.roll = _turned(r) if rolls_any else 0.0
     b.camera_mode = "PATH"
+    b.path_round = arc is not None
     b.path_look = look
     b.path_from_here = False                      # (its first point is where the camera is when the step starts)
     b.cam_blend = 0.0
@@ -751,7 +770,7 @@ def make_curve(scene, anim, b) -> tuple[int, float, str, dict]:
     changed(scene, b)
     # the zoom and the roll measured as the distance is: the old camera's against the curve's at the same place on it
     pts = [tuple(p.co) for p in b.path_points]
-    path = P.Path(pts, closed=closed)
+    path = P.Path(pts, closed=closed, round_ends=b.path_round)
     lens_at, roll_at = along_path(b, path, lens[0], pts)
     at = [path.locate(q) for q in places]
     if closed and len(at) > 1:
@@ -759,4 +778,4 @@ def make_curve(scene, anim, b) -> tuple[int, float, str, dict]:
     info = {"closed": closed,
             "lens": max(abs(lens_at(x) - ln) for x, ln in zip(at, lens)) if zooms else None,
             "roll": math.degrees(max(_turn(roll_at(x), r) for x, r in zip(at, rolls))) if rolls_any else None}
-    return len(idx), worst, look, info
+    return len(points), worst, look, info

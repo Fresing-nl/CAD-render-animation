@@ -582,7 +582,9 @@ def build_state():
     test.status = "DONE"
     test.message = "6.2 s per frame on GPU: about 14 min for 139 frames at 1920x1080"
     q = queue.add_job(sc, "ANIMATION", animation=a.name)
-    for job in (done, test):                  # task 0515: the PC's one queue keeps how a job ended
+    stopped = queue.add_job(sc, "STILL")      # task 0852g: Stop now stopped it; Render again on its row
+    stopped.status, stopped.message = "STOPPED", mod("core.queue_words").stopped_words("STILL")
+    for job in (done, test, stopped):         # task 0515: the PC's one queue keeps how a job ended
         queue.store_set(job.job_id, status=job.status, message=job.message, output=job.output)
     s.queue_index = 2
     s.last_render = png
@@ -803,6 +805,7 @@ if MODE == "panels":
         ("panel_5_props", [("FRESING_PT_props", False, True)]),
         ("panel_5_screens", [("FRESING_PT_screens", False, True)]),         # task 0579b4
         ("panel_5_vessel_motion", [("FRESING_PT_vessel_motion", False, True)]),   # task 0085, on the vessel deck
+        ("panel_5_real_sun", [("FRESING_PT_scene", False, True)]),         # task 0863e, on the quay
         ("panel_5_weather", [("FRESING_PT_weather", False, True)]),       # task 0109, Grey North Sea on the quay
         ("panel_5_output", [("FRESING_PT_output", False, True)]),
         ("panel_5_turntable", [("FRESING_PT_turntable", False, True)]),
@@ -1035,9 +1038,18 @@ if MODE == "panels":
                 v.enabled = True
                 mod("blender.vessel_motion").add_marks(sc, [ob("TROLLEY.ASM")], "STILL")
                 sc.frame_set(60)
+            elif name == "panel_5_real_sun":            # Rotterdam's harbour on 21 June 2027, 14:00 until 23:30
+                sc.fresing.vessel.enabled = False
+                sc.fresing.env_detail = "SIMPLE"
+                sc.fresing.background = "QUAY"
+                mod("blender.place_sun").set_up_example(sc)
+                mod("blender.ui").fold_set("fr_real_sun_more", True)
+                mod("blender.states").save_shot(sc, "Overview")      # the start scene has it too: no note
+                # (the guide's picture is cropped by hand to the row and its box)
             elif name == "panel_5_weather":             # on, Grey North Sea, on the Quayside
                 sc.fresing.env_detail = "DETAILED"
                 sc.fresing.background = "QUAY"
+                sc.fresing.weather.real_sun = False
                 sc.fresing.weather.enabled = True
                 mod("blender.weather").use_preset(sc, "GREY_NORTH_SEA")
                 sc.camera = sc.camera or next(iter(mod("blender.cameras").fr_cameras(sc)))
@@ -1510,7 +1522,7 @@ elif MODE == "update":
 
 elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel"):
+              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "parts_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1528,7 +1540,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 "weld_cad_panel": os.path.join(DATA, "test_weldment_cad_inventor.step"),
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
-                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE,
+                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "parts_panel": CRANE,
                 "vehicle_panel": os.path.join(DATA, "test_truck.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
@@ -1748,6 +1760,49 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
         step(_weld_cad_setup)
         _grab("panel_3_welds_cad", [("FRESING_PT_welds", False, True)])
 
+    elif MODE == "parts_panel":
+        # task 0859b: 2 Structure > Parts library with the beam selected, its sizes open; the beam's arrow being pulled in the view
+        def _parts_setup():
+            from mathutils import Vector
+            sc = bpy.context.scene
+            with override():
+                beam = mod("blender.parts_example").set_up_test(sc)["beam"]
+                mod("blender.ops_parts").select(bpy.context, beam)
+            mod("blender.ui").FOLDS["fr_part_sizes"] = True
+            sc.fresing.last_message = ""
+            r3 = areas()[2].data
+            r3.view_perspective = "PERSP"
+            r3.view_location = (1.7, -0.1, 0.9)
+            r3.view_rotation = Vector((-0.25, 0.9, -0.35)).to_track_quat("-Z", "Y")
+            r3.view_distance = 5.0
+            return 1.0
+
+        def _parts_view():
+            win, area, region, _sb = areas()
+            A = mod("blender.parts_arrows")
+            root = mod("blender.ops_parts").selected(bpy.context)
+            if A.STATE["hold"] is None:
+                x = next(a for a in A.seen(root, region, region.data) if a.arrow.key == "length")
+                h = A.Hold(area, root, x, x.b)
+                at = x.b + h.dir * 55
+                h.to(at)
+                A.STATE.update(hold=h, mouse=(float(at[0]), float(at[1])))
+                area.tag_redraw()
+                return 1.0
+            return 0.2
+
+        def _parts_shot():
+            win, area, region, _sb = areas()
+            im = crop_region(grab_screen(), region, win.height)
+            h, w = im.shape[:2]
+            save_png(im[int(h * 0.12):int(h * 0.80), int(w * 0.08):int(w * 0.98)], "view_parts")
+            mod("blender.parts_arrows").STATE.update(hold=None)
+            return 0.5
+        step(_parts_setup)
+        _grab("panel_parts", [("FRESING_PT_parts", False, True)])
+        step(_parts_view)
+        step(_parts_shot)
+
     elif MODE == "drive_panel":
         # task 0846c: 4 Motion > Drive along a path, the trolley's path with its speed dot picked
         def _drive_setup():
@@ -1757,6 +1812,9 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 item, _a, _b = dr.set_up_test(sc)
             i = next(i for i, p in enumerate(dr.read(item).pieces) if p.speed_keys is not None)
             dr.pick(item, ("speed", i, 0))
+            mod("blender.drive_live").two_takes(sc, item)        # task 0846d: two takes in the list
+            i = next(i for i, p in enumerate(dr.read(item).pieces) if len(p.points))
+            dr.pick(item, ("point", i, 1))
             sc.fresing.last_message = ""
             select_only()
             return 1.0

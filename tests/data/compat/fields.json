@@ -581,6 +581,12 @@
    "of": "FRCamPathPoint",
    "type": "COLLECTION"
   },
+  "FRAnimBlock.path_round": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRAnimBlock.path_slow_start": {
    "default": false,
    "file": "blender/props.py",
@@ -4667,11 +4673,35 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRDrive.take": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRDrive.takes": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRDriveTake",
+   "type": "COLLECTION"
+  },
   "FRDrive.thing": {
    "file": "blender/props.py",
    "kind": "choice",
    "of": "Object",
    "type": "POINTER"
+  },
+  "FRDriveTake.data": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRDriveTake.name": {
+   "default": "Take",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
   },
   "FRExplodedPart.keep": {
    "default": false,
@@ -5727,6 +5757,32 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRJoint.print_moves": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRJoint.print_style": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "HINGE": 1,
+    "LOOSE": 2,
+    "SLIDE": 4,
+    "THREAD": 5,
+    "TURNTABLE": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRJoint.print_tick": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
   },
   "FRJoint.ratio2": {
    "default": 1.0,
@@ -9639,6 +9695,183 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRPrint.base": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPrint.folder": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPrint.gap": {
+   "default": 0.2,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPrint.ground": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPrint.how": {
+   "default": "GROUP",
+   "file": "blender/props.py",
+   "items": {
+    "ASSEMBLY": 1,
+    "GROUP": 0,
+    "ONE": 3,
+    "SPACE": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPrint.infill": {
+   "default": 15.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPrint.inside": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPrint.length": {
+   "default": 300.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPrint.letters": {
+   "default": "RAISED",
+   "file": "blender/props.py",
+   "items": {
+    "RAISED": 0,
+    "SUNK": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPrint.logo": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPrint.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPrint.own_gap": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPrint.pin": {
+   "default": "SCREW",
+   "file": "blender/props.py",
+   "items": {
+    "FILAMENT": 1,
+    "PLACE": 3,
+    "ROD": 2,
+    "SCREW": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPrint.printer": {
+   "default": "H2S",
+   "file": "blender/props.py",
+   "items": {
+    "FILAMENT": 2,
+    "H2S": 0,
+    "H2S_FINE": 1,
+    "OWN": 5,
+    "POWDER": 4,
+    "RESIN": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPrint.scale_own": {
+   "default": 75.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPrint.scale_pick": {
+   "default": "100",
+   "file": "blender/props.py",
+   "items": {
+    "100": 1,
+    "150": 2,
+    "200": 3,
+    "50": 0,
+    "OWN": 4
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPrint.size_by": {
+   "default": "SCALE",
+   "file": "blender/props.py",
+   "items": {
+    "LENGTH": 1,
+    "SCALE": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPrint.small": {
+   "default": 2.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPrint.space": {
+   "default": [
+    220.0,
+    220.0,
+    250.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPrint.strip": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPrint.title": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPrint.trench": {
+   "default": 20.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPrint.wall": {
+   "default": 0.8,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRProjectMaterial.blend_mat": {
    "default": "",
    "file": "blender/props.py",
@@ -10871,6 +11104,12 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "INT"
+  },
+  "FRSceneSettings.printing": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRPrint",
+   "type": "POINTER"
   },
   "FRSceneSettings.project_materials": {
    "file": "blender/props.py",
@@ -14550,6 +14789,142 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRWeather.real_arrow": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRWeather.real_clock": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRWeather.real_day": {
+   "default": 21,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRWeather.real_film": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRWeather.real_hour": {
+   "default": 12.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRWeather.real_known": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRWeather.real_lat": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRWeather.real_lon": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRWeather.real_month": {
+   "default": "6",
+   "file": "blender/props.py",
+   "items": {
+    "1": 1,
+    "10": 10,
+    "11": 11,
+    "12": 12,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5,
+    "6": 6,
+    "7": 7,
+    "8": 8,
+    "9": 9
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRWeather.real_north": {
+   "default": 90.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRWeather.real_offset": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRWeather.real_place": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRWeather.real_sun": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRWeather.real_to_clock": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRWeather.real_to_hour": {
+   "default": 18.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRWeather.real_took_on": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRWeather.real_year": {
+   "default": 2027,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRWeather.real_zone": {
+   "default": "CET",
+   "file": "blender/props.py",
+   "items": {
+    "ALASKA": 9,
+    "AU_EAST": 10,
+    "AU_SOUTH": 11,
+    "CET": 1,
+    "EET": 3,
+    "OTHER": 0,
+    "US_ATLANTIC": 4,
+    "US_CENTRAL": 6,
+    "US_EAST": 5,
+    "US_MOUNTAIN": 7,
+    "US_PACIFIC": 8,
+    "WET": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRWeather.snow": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -15745,6 +16120,13 @@
   "fr_bed_sailed": {
    "files": [
     "blender/paths_sea.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_begin": {
+   "files": [
+    "blender/maker_scatter.py",
+    "blender/maker_scatter_view.py"
    ],
    "kind": "derived"
   },
@@ -17264,6 +17646,13 @@
    ],
    "kind": "choice"
   },
+  "fr_gone": {
+   "files": [
+    "blender/maker_scatter.py",
+    "blender/maker_scatter_view.py"
+   ],
+   "kind": "derived"
+  },
   "fr_graph_shown": {
    "files": [
     "blender/animation.py"
@@ -17462,6 +17851,12 @@
   "fr_hide": {
    "files": [
     "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_high": {
+   "files": [
+    "blender/maker_scatter_view.py"
    ],
    "kind": "derived"
   },
@@ -17700,6 +18095,12 @@
   "fr_how_motion": {
    "files": [
     "blender/ui_motion.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_parts": {
+   "files": [
+    "blender/ui_parts.py"
    ],
    "kind": "name"
   },
@@ -18090,6 +18491,7 @@
   "fr_lamps_here": {
    "files": [
     "blender/lamps.py",
+    "blender/place_sun.py",
     "blender/ui_weather.py",
     "blender/weather.py"
    ],
@@ -18953,6 +19355,13 @@
    ],
    "kind": "choice"
   },
+  "fr_part_": {
+   "files": [
+    "blender/ops_parts.py",
+    "blender/ui_parts.py"
+   ],
+   "kind": "derived"
+  },
   "fr_part_key": {
    "files": [
     "blender/lifting_zones.py",
@@ -18966,6 +19375,19 @@
     "blender/parts.py"
    ],
    "kind": "stamp"
+  },
+  "fr_part_sizes": {
+   "files": [
+    "blender/ui_parts.py"
+   ],
+   "kind": "name"
+  },
+  "fr_part_text": {
+   "files": [
+    "blender/ops_parts.py",
+    "blender/ui_parts.py"
+   ],
+   "kind": "derived"
   },
   "fr_pass_on": {
    "files": [
@@ -19232,6 +19654,12 @@
     "blender/place_fetch.py"
    ],
    "kind": "choice"
+  },
+  "fr_real_sun_more": {
+   "files": [
+    "blender/place_sun.py"
+   ],
+   "kind": "name"
   },
   "fr_reeved": {
    "files": [
@@ -20015,7 +20443,8 @@
    "files": [
     "blender/asset_use.py",
     "blender/coolant.py",
-    "blender/maker_scatter.py"
+    "blender/maker_scatter.py",
+    "blender/maker_scatter_view.py"
    ],
    "kind": "derived"
   },
@@ -20188,6 +20617,7 @@
   },
   "fr_started": {
    "files": [
+    "blender/place_sun.py",
     "blender/states.py",
     "blender/weather.py"
    ],
@@ -20746,7 +21176,8 @@
   },
   "fr_up": {
    "files": [
-    "blender/maker_scatter.py"
+    "blender/maker_scatter.py",
+    "blender/maker_scatter_view.py"
    ],
    "kind": "derived"
   },
@@ -20890,7 +21321,8 @@
   },
   "fr_var": {
    "files": [
-    "blender/maker_scatter.py"
+    "blender/maker_scatter.py",
+    "blender/maker_scatter_view.py"
    ],
    "kind": "derived"
   },
@@ -20936,6 +21368,7 @@
     "blender/fade.py",
     "blender/float_wet.py",
     "blender/maker_scatter.py",
+    "blender/maker_scatter_view.py",
     "blender/props_scale.py",
     "blender/showroom_looks.py",
     "blender/vehicles.py"
@@ -21448,6 +21881,24 @@
    ],
    "kind": "name"
   },
+  "fr_woods_points": {
+   "files": [
+    "blender/maker_scatter_view.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_woods_shapes": {
+   "files": [
+    "blender/maker_scatter_view.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_woods_square": {
+   "files": [
+    "blender/maker_scatter_view.py"
+   ],
+   "kind": "derived"
+  },
   "fr_work_light": {
    "files": [
     "blender/weather_sky.py"
@@ -21687,7 +22138,8 @@
   },
   "fr_yaw": {
    "files": [
-    "blender/maker_scatter.py"
+    "blender/maker_scatter.py",
+    "blender/maker_scatter_view.py"
    ],
    "kind": "derived"
   },
