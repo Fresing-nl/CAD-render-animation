@@ -212,7 +212,7 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 
 # 0847g – The wheels turn when it drives (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, queued · **Branch:** `claude/zen-maxwell-q59zfg`
 **Area:** new `blender/vehicle_drive.py`; additive in `drive.py` (through `MODELS`, `BAKE_HOOKS`, `joint_keys` only), one row in `ui_drive.py`, tests, tour, PC check, guide. **Not:** the ground under the wheels and the body's ride (0847c), keys by hand (0846d)
 
 0846c drives a thing along a path and 0847a gives a vehicle its wheels, but nothing joins them: today a car glides with still wheels.
@@ -227,3 +227,43 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 
 **For 0847c:** leave it a hook for the body's height and lean per picture; one line in RIG-API section 4.
 **Done when:** the test car and the test truck drive a figure of eight with 0 clashes and no slip · a tour stop · one green `[full run]`, `changes/0847g.md`, report, queued.
+
+## Report 0847g (24 Dec 2026)
+
+**What changed.** A vehicle on its wheels that gets a path drives as itself, nothing to pick: "Drives as" says "Test car (car)". Build keys Steer and every
+wheel. New: `core/vehicle_roll.py` (how far a wheel turns), `blender/vehicle_drive.py` (joins path and vehicle through the hooks). Small additions: `drive.py` (Build names the
+other step that moves the same joint), `vehicle_rig.py` (`AFTER_SET_UP`: a path that was there before the wheels gets them), one row in `ui_drive.py`.
+
+**Measured on the 4-core web machine**, on the parts as Blender moves them, not on the app's own sums:
+
+| What | Result |
+| --- | --- |
+| Slip, figure of eight (the tour's) | car 0.3 mm in 100 m, truck 0.5 mm in 100 m (asked: 1) |
+| Slip, two full circles at 5 m/s | car 0.8 mm in 163 – 166 m; truck 1.4 mm in 163 – 173 m |
+| Backwards, a stop, two drives | 0.8 mm in 42 m |
+| Crane with four axles, no springs, 72 m | front wheel 4 mm, all of it while it starts and brakes (its body dips); 0.01 mm in a 13 m stretch at even speed; the two rear axles that do not steer are dragged 6 % sideways in the bend, as known |
+| Clashes, the whole eight | 0 rows: car 629 pictures (406 s to check), truck 1,039 (121 s) |
+| Build of 1 km with the test truck (2,217 pictures) | 5.6 – 6.2 s, of which the wheels 0.1 – 0.2 s |
+| The same beside the stress model (11,228 parts) | 7.8 – 8.5 s, of which the wheels 0.1 – 0.2 s |
+
+**Each tried** (a test unless said): copy (its own path; a path is not copied, as before) · model update with another wheelbase (it drives with the new one) · saved and opened again ·
+the 3D page (every wheel's place against Blender's, within 3 mm) · motion blur (between two pictures a wheel is half way, never the short way back) · a saved pose before the drive · Try it before,
+Stop after · a lead motion and a joint step that steer meanwhile (both named) · twice as large, mirrored · the render queue (by hand: 61 small pictures, the wheels turn). Motion blur was read
+from the places, not looked at in a blurred picture.
+
+**Decided**
+- Point 4: Build does not call `back_to_start`. A path lies on the ground, not relative to the vehicle, so it starts right from anywhere, and Stop puts it back exactly where it stood, also after Try it.
+- Before a drive the wheels turn over while it still waits; Build says when it waits too short.
+- **The automatic clash check looks at three stretches of each eight** (the start, both tightest bends; `PARTLY` in `tests/test_tour_clash.py`): the whole car takes about 7 minutes. The whole drives were
+  checked by hand, above.
+
+**Left open**
+- Crab steering: the Steer joint cannot turn all wheels the same way, so they slide there; Build says so. A joint of its own for that = a later task.
+- A trailer behind and a vehicle that is driven as a tracked machine: 0847f. With "Without wheels" or "Tracked machine" picked, the wheels roll with the real way but slip where no wheel could; Build says so.
+- The clash check is slow for a rolling wheel close to its arms (about 0.7 s a picture on the car): worth a look by the clash lane.
+
+**Runs:** three full runs. 1: one red piece of ~170 (the rule against storing arrays in project data took a plain list for one: line reworded). 2, with `main` merged in: every other piece green, but "test
+suite 80" stopped at its 15 minutes, twice (none of this task's files in it; the same on 0866g and 0862b tonight). Cause: `test_lifting_pose_clash_kb.py::test_the_fixed_hook_hangs_free` (221 s and 100 s)
+and `test_track_sets_break.py` had no recorded time, so the piece was planned at 6.6 minutes; their times are recorded now. 3: green (run 51699233925).
+**Model:** Opus · Medium was right. No subagents; the second AI's review follows after the merge.
+
