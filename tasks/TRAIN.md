@@ -43,7 +43,7 @@ task 0852n · claude/epic-feynman-b3s55x · ecf4881d2451e7e3663be465068645a8d3af
 
 ## On the train
 
-train 0.2.670 · train/0.2.670 · 3419b5880fef8be5878d4adb47926dcfaeed4424 · tasks 0859e, 0859d, 0852g, 0866c, 0856b, 0860b · started 25 Dec 02:49
+train 0.2.670 · train/0.2.670 · 3419b5880fef8be5878d4adb47926dcfaeed4424 · tasks 0859e, 0859d, 0852g, 0866c, 0856b, 0860b · started 25 Dec 02:49 · re-runs 1
 task 0859e · claude/trusting-ride-75jitb · 0f37a62253fd669d4883fe83695270a6217e939b · run 51654402798 · no version · queued 24 Dec 21:36
 task 0859d · claude/gallant-lamport-jnn63w · 7bcda20abe885f204ae6ffc61918506524c2572c · run 51655360053 · no version · queued 24 Dec 21:38
 task 0852g · claude/intelligent-johnson-esfys5 · 35b3f1df5233eb6c270d4ab8d72088f4af4e4c96 · run 51659009566 · queued 24 Dec 21:46
