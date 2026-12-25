@@ -145,7 +145,7 @@ class Nozzles(V.Source):
         it = _picked(context)
         if it is None:
             return []
-        run = jets._RUN.get(it.key)
+        run = jets.run_of(scene, it.key)
         key = (id(run), run.sig if run is not None else None, it.turn, it.rise)
         got = _LINES.get(it.key)
         if got is None or got[0] != key:

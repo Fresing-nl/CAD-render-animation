@@ -79,6 +79,7 @@ KINDS = {k.id: k for k in (
 ORDER = tuple(KINDS)
 
 LIMITS = {"flow": (0.5, 40000.0), "bar": (0.2, 400.0), "spread": (0.5, 180.0), "width": (0.0, 40.0)}
+WIDEST = 150.0                   # degrees, of a jet that is round
 
 
 @dataclass(frozen=True)
@@ -100,7 +101,10 @@ class Spec:
             lo, hi = LIMITS[key]
             v = float(v)
             return min(max(v, lo), hi) if math.isfinite(v) else getattr(self.k, key)
-        return replace(self, kind=self.k.id, flow=in_("flow", self.flow), bar=in_("bar", self.bar), spread=in_("spread", self.spread),
+        wide = in_("spread", self.spread)
+        if self.k.shape in (JET, CONE, BURST):                   # (round: at 180 degrees nothing would go ahead any more)
+            wide = min(wide, WIDEST)
+        return replace(self, kind=self.k.id, flow=in_("flow", self.flow), bar=in_("bar", self.bar), spread=wide,
                        width=in_("width", self.width))
 
     @property
@@ -139,6 +143,10 @@ def mark(kind: str, at, way, across=None, name: str = "", flow=None, bar=None, s
     if name:
         d["name"] = str(name)
     d.update({k: float(v) for k, v in (("flow", flow), ("bar", bar), ("spread", spread), ("width", width)) if v is not None})
+    if not all(math.isfinite(d[k]) for k in ("flow", "bar", "spread", "width") if k in d):
+        raise ValueError("a nozzle's numbers must be numbers")
+    if across is not None and max(map(abs, d["across"])) < 1e-9:
+        raise ValueError("a nozzle's direction across has no length")
     text = json.dumps(d)
     if not read_marks(text):
         raise ValueError("a nozzle needs a place and a direction of three numbers")
@@ -166,6 +174,8 @@ def read_marks(text) -> list:
         at, way, across = three(d.get("at")), three(d.get("way")), three(d.get("across"))
         if at is None or way is None or max(map(abs, way)) < 1e-9:
             continue
+        if across is not None and max(map(abs, across)) < 1e-9:
+            across = None
         num = {k: float(d[k]) for k in ("flow", "bar", "spread", "width")
                if isinstance(d.get(k), (int, float)) and not isinstance(d.get(k), bool) and math.isfinite(d[k])}
         s = replace(preset(d["kind"]), **num).fit()
@@ -336,11 +346,12 @@ def _span(spec: Spec) -> float:
     return last
 
 
-LONGEST = 18.0                    # s water is followed at most
+LONGEST = 25.0                    # s water is followed at most
 
 
-def _falls(spec: Spec, way: "Way", r: "Rays") -> float:
-    """s until the last of it is down, at the steepest the nozzle ever points: well below the nozzle, or below the height 0."""
+def _falls(spec: Spec, way: "Way", r: "Rays", down: float | None = None) -> float:
+    """s until the last of it is down, at the steepest the nozzle ever points: ``down`` m below the nozzle, or – not known –
+    well below it, or below the height 0."""
     k = spec.k
     if k.id == "LANCE" or (k.drop and k.drop < 0.5):             # (it is mist long before)
         return 0.0
@@ -349,7 +360,7 @@ def _falls(spec: Spec, way: "Way", r: "Rays") -> float:
     d = np.einsum("ij,rj->ri", way.R[e], r.d)[None]
     v = d * (spec.speed * r.fast[None] * 1.1)[..., None] + way.v[e]
     P = fly(np.zeros_like(d), v, r, k, t, way.wind, np.broadcast_to(way.R[e][:, 2], d.shape))[0]
-    deep = min(max(float(way.p[:, 2].max()) + 1.0, 8.0), 60.0)
+    deep = min(max(float(way.p[:, 2].max()) + 1.0 if down is None else down, 8.0), 150.0)
     up = (P[0, ..., 2] > -deep).any(0)
     return float(t[min(int(np.flatnonzero(up)[-1]) + 1, len(t) - 1)])
 
@@ -402,12 +413,12 @@ def fly(o, v, r: Rays, k: Kind, t, wind, sent=None, sub=None):
 class Paths:
     """The ways of the water sent at each picture of ``way``, worked out when they are asked for."""
 
-    def __init__(self, spec: Spec, way: Way):
+    def __init__(self, spec: Spec, way: Way, down: float | None = None):
         self.spec, self.way = spec.fit(), way
         self.k = self.spec.k
         self.r = rays(self.spec)
         self.span = _span(self.spec)
-        self.t = ages(max(self.span, _falls(self.spec, way, self.r)))
+        self.t = ages(max(self.span, _falls(self.spec, way, self.r, down)))
         self.R = len(self.r.d)
         self.P = np.zeros((way.E, self.R, STEPS, 3), F)
         self.V = np.zeros_like(self.P)
@@ -650,6 +661,29 @@ def _met(paths, hits, tau, ray):
     return hits.met(paths.way.at(tau), ray)
 
 
+def _through(paths, hits, tau, ray, P, wide):
+    """Which pieces at ``P`` are behind the wall their ray comes down on: loose water does not go through it either."""
+    out = np.zeros(len(P), bool)
+    if not (np.abs(hits.n[..., 2]) < 0.7).any():
+        return out
+    met, e = _met(paths, hits, tau, ray)
+    q = np.flatnonzero((met < NONE / 2) & (np.abs(hits.n[e, ray, 2]) < 0.7))
+    if not len(q):
+        return out
+    d = P[q] - paths.look(paths.P, ray[q], paths.index(tau[q], met[q]))
+    out[q] = ((d * hits.n[e[q], ray[q]]).sum(1) < -0.02) & ((d * d).sum(1) < np.maximum(3 * wide[q], 7.0) ** 2)
+    if paths.k.shape != JET:                                     # a ray that ends before the wall or beside it, right behind where others met it
+        rest = np.flatnonzero(~((met < NONE / 2) & (np.abs(hits.n[e, ray, 2]) < 0.7)))
+        for row in np.unique(e[rest]):
+            r = np.flatnonzero((np.abs(hits.n[row, :, 2]) < 0.7) & (hits.age[row] < NONE / 2))
+            at = np.full(len(r), min(row * hits.step, paths.way.E - 1) / paths.way.fps)
+            A, c = paths.look(paths.P, r, paths.index(at, hits.age[row, r])), rest[e[rest] == row]
+            for a, n in zip(A, hits.n[row, r]):
+                d = P[c] - a
+                out[c] |= ((d * n).sum(1) < -0.02) & ((d * d).sum(1) < 2.0)
+    return out
+
+
 def _wide(paths, ray, age, gone):
     """(how wide the lumps of a ray lie at this age, 0 … 1 how far it is broken up)."""
     r = paths.r
@@ -709,7 +743,7 @@ def _body(paths, hits, ground, t, rate):
         rad = np.clip((k.drop or 1.5) * 0.5e-3, 0.0004, 0.003) * (0.6 + 0.8 * U[:, 5])
         there = np.clip(0.75 + 0.5 * clot, 0.12, 1.0) * _smooth(age, 0, 0.02)
     there = there * (1 - _smooth(age, 0.86 * paths.last, paths.last))
-    ok = (there > 0.02) & (P[:, 2] > ground(P[:, 0], P[:, 1]) - 0.05)
+    ok = (there > 0.02) & (P[:, 2] > ground(P[:, 0], P[:, 1]) - 0.05) & ~_through(paths, hits, tau, ray, P, wide)
     n = int(ok.sum())
     return P[ok].astype(F), V[ok].astype(F), np.stack([np.broadcast_to(rad, ok.shape)[ok], lump[ok], long[ok]], 1).astype(F), \
         np.stack([np.zeros(n), there[ok], U[ok, 7]], 1).astype(F), (i[ok] % (1 << 22)).astype(np.int32)
@@ -746,7 +780,7 @@ def _fine(paths, hits, ground, t, rate):
     P = P + np.stack([_slow(i % 40, t * 0.8 + U[:, 6] * 50), _slow(i % 37 + 9, t * 0.8 + U[:, 6] * 50)], 1)[:, [0, 1, 1]] * [0.10, 0.10, 0.03] * np.minimum(b, 1.5)[:, None]
     live = (1.0 + 2.0 * U[:, 4]) * (0.7 if s.flow < 100 else 1.0)
     there = _smooth(b, 0, 0.15) * (1 - _smooth(b, live * 0.55, live)) * (0.35 + 0.65 * broke)
-    ok = (there > 0.02) & (P[:, 2] > ground(P[:, 0], P[:, 1]))
+    ok = (there > 0.02) & (P[:, 2] > ground(P[:, 0], P[:, 1])) & ~_through(paths, hits, tau, ray, P, wide)
     n = int(ok.sum())
     rad = 0.0005 + 0.0014 * small
     lump = (wide * 0.35 + 0.05 + 0.22 * b)
@@ -817,7 +851,7 @@ def _puffs(paths, hits, ground, t, rate):
     live = (1.2 + 1.8 * U[:, 6]) * (1.3 if k.drop and k.drop < 0.5 else 1.0)
     thick = _smooth(b, 0, 0.25) * (1 - _smooth(b, live * 0.3, live)) * (0.25 + 0.75 * np.where(lands, 0.6, broke)) * (0.4 + 0.6 * U[:, 7])
     thick = thick * _smooth(P[:, 2] - ground(P[:, 0], P[:, 1]), 0.0, size * 0.55)        # (a card cut off by the ground is a straight line)
-    ok = (thick > 0.02) & (P[:, 2] > ground(P[:, 0], P[:, 1]))
+    ok = (thick > 0.02) & (P[:, 2] > ground(P[:, 0], P[:, 1])) & ~_through(paths, hits, tau, ray, P, wide)
     return P[ok].astype(F), np.stack([size, thick, U[:, 7]], 1)[ok].astype(F)
 
 

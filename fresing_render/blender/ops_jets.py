@@ -122,7 +122,11 @@ class FRESING_OT_jet_add(bpy.types.Operator):
         at = way = across = None
         if self.here:
             at, way, across = _clicked(ob, self.kind)
-        it = jets.add(scene, ob, self.kind or "MONITOR", at=at, way=way, across=across)
+        try:
+            it = jets.add(scene, ob, self.kind or "MONITOR", at=at, way=way, across=across)
+        except ValueError as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
         text = f"{it.name}: {jets.words(scene, it)}"
         scene.fresing.last_message = text + off
         self.report({"INFO"}, text + off)

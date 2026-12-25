@@ -38,8 +38,8 @@ STEP = "JET"
 LAYERS = 256                          # see-through layers a view may pass
 ROOM = 1024                           # a mesh grows by so many points
 STILL_T = 20.0                        # s it has been spraying when nothing is built
-_RUN: dict = {}                       # row key -> _Run
-_STATE = {"busy": 0, "due": 0.0, "wet_due": 0.0, "said": ""}
+_RUN: dict = {}                       # (scene, row key) -> _Run
+_STATE = {"busy": 0, "due": 0.0, "wet_due": 0.0, "said": "", "shown": None}
 STATS: dict = {}
 
 
@@ -82,7 +82,7 @@ class FRJet(bpy.types.PropertyGroup):
         items=[(k.id, k.label, k.text, i) for i, k in enumerate(J.KINDS.values())])
     on: BoolProperty(
         name="Sprays from the start", default=True, update=_changed,
-        description="On: it sprays from the first picture on. Off: a step Spray water > Turn on opens it (6 Animation)")
+        description="On: it sprays from the first picture on – unless its first step in 6 Animation is Turn on: then it waits for that. Off: only such a step opens it")
     flow: FloatProperty(
         name="Water", default=3000.0, min=0.5, max=40000.0, soft_max=8000.0, precision=0, step=1000, update=_changed,
         description="Litres a minute. More water: a thicker jet that goes farther")
@@ -155,6 +155,15 @@ def spec_of(it) -> J.Spec:
     return J.Spec(it.kind, it.flow, it.bar, it.spread, it.width, it.seed).fit()
 
 
+def _k(scene, key: str) -> tuple:
+    """Two scenes have each its own water."""
+    return scene.session_uid, key
+
+
+def run_of(scene, key: str):
+    return _RUN.get(_k(scene, key))
+
+
 def alive(it) -> bool:
     """Its part is still in the project."""
     ob = it.part
@@ -176,11 +185,15 @@ def of(scene, ob) -> list:
 # making a nozzle
 # =============================================================================
 
+def _own_collection(scene):
+    """This scene's, or None (a copied scene brings its own)."""
+    return next((c for c in scene.collection.children if c.name.startswith(COLLECTION)), None)
+
+
 def _collection(scene):
-    col = bpy.data.collections.get(COLLECTION)
+    col = _own_collection(scene)
     if col is None:
         col = live_made.made("collections", bpy.data.collections.new(COLLECTION))
-    if col.name not in scene.collection.children:
         scene.collection.children.link(col)
     return col
 
@@ -280,6 +293,7 @@ def place_on(ob, kind: str) -> tuple:
 
 def _new_key(scene) -> str:
     used = {it.key for it in items(scene)}
+    used |= {b.jet for a in scene.fresing.animations for b in a.blocks}      # (a step of a nozzle that is gone stays without one)
     n = 1
     while str(n) in used:
         n += 1
@@ -303,6 +317,9 @@ def add(scene, ob, kind: str, at=None, way=None, across=None, spec: J.Spec | Non
         at = at0 if at is None else at
         if way is None:
             way, across = way0, across0 if across is None else across
+    from . import logic
+    if abs(logic.world(ob).to_3x3().determinant()) < 1e-12:
+        raise ValueError(f"'{ob.name}' has no size at this moment: go to a moment at which it does")
     M, turn, rise = _mount(ob, at, way)
     s = settings(scene)
     _STATE["busy"] += 1
@@ -374,7 +391,7 @@ def remove(scene, rows) -> None:
                 bpy.data.objects.remove(noz)
     s.index = max(min(s.index, len(s.items) - 1), 0)
     for k in keys:
-        _RUN.pop(k, None)
+        _RUN.pop(_k(scene, k), None)
     changed(scene)
 
 
@@ -411,13 +428,14 @@ def _nozzle(scene, it):
 class _Run:
     """What one nozzle's pictures are made from."""
 
-    def __init__(self, key: str, spec, way, sig):
+    def __init__(self, key: str, spec, way, sig, down=None):
         self.key, self.spec, self.way, self.sig = key, spec, way, sig
-        self.paths = J.Paths(spec, way)
+        self.paths = J.Paths(spec, way, down)
         self.hits = J.Hits.none(way.E, self.paths.R)
         self.ground = J.Ground(0, 0, 1.0, np.full((1, 1), -1e6), -1e6)
         self.patches = None                                       # None = not worked out yet
-        self.owner = {}                                           # body -> (object's name, its place at the first picture)
+        self.owner = {}                                           # body -> where it stood when its shapes were read
+        self.gone = {}                                            # body -> [(from, to)] pictures at which it is not there
         self.drawn = None
         self.laid = {}                                            # wet skin -> the mesh its shape stands in
 
@@ -491,10 +509,12 @@ def _still_run(scene, it, noz, world=None) -> _Run:
     """The jet as it sprays from where the nozzle stands now."""
     from . import jets_world, logic
     M = np.array(logic.world(noz), float)
-    way = J.Way(M[None], [1.0 if it.on else 0.0], 1, _fps(scene), wind_of(scene))
-    run = _Run(it.key, spec_of(it), way, _sig(scene, it, M))
-    if it.on:
+    on = _sprays(it)
+    way = J.Way(M[None], [1.0 if on else 0.0], 1, _fps(scene), wind_of(scene))
+    if on:
         world = world or jets_world.World(scene, _skip(scene))
+    run = _Run(it.key, spec_of(it), way, _sig(scene, it, M), world.deepest(way.p) if on else None)
+    if on:
         run.paths.need(0, 0)
         run.hits = world.hits(run.paths, _own(it))
         run.ground = world.ground(run.paths, run.hits)
@@ -504,9 +524,17 @@ def _still_run(scene, it, noz, world=None) -> _Run:
     return run
 
 
+def _sprays(it) -> bool:
+    """Turned on, and its part is there to see."""
+    if not it.on or it.part.type != "MESH":
+        return bool(it.on)
+    scene = it.id_data
+    return it.part.visible_get(view_layer=bpy.context.view_layer if scene == bpy.context.scene else scene.view_layers[0])
+
+
 def _sig(scene, it, M) -> tuple:
     s = spec_of(it)
-    return (s, it.on, wind_of(scene), tuple(np.round(np.asarray(M).ravel(), 5)), _fps(scene))
+    return (s, _sprays(it), wind_of(scene), tuple(np.round(np.asarray(M).ravel(), 5)), _fps(scene))
 
 
 def _wet(run: _Run) -> None:
@@ -555,7 +583,7 @@ def _film_run(scene, it, noz) -> _Run | None:
         M = np.tile(np.eye(4), (E, 1, 1))
         M[:, :3] = _load(noz, "M", (E, 3, 4), np.float64)
         way = J.Way(M, _load(noz, "on", (E,), np.float64), 1, float(d["fps"]), d["wind"])
-        run = _Run(it.key, spec, way, ("film", noz.get(FILM), len(noz.get(ARRAYS + "M", ()))))
+        run = _Run(it.key, spec, way, ("film", noz.get(FILM), len(noz.get(ARRAYS + "M", ()))), float(d["down"]))
         R, step = run.paths.R, int(d["step"])
         K = (E - 1 + step - 1) // step + 1
         n = _load(noz, "n", (K, R, 3), np.float32) / 127.0
@@ -563,19 +591,25 @@ def _film_run(scene, it, noz) -> _Run | None:
                           _load(noz, "at", (K, R, 3), np.float32), step)
         g = d["ground"]
         run.ground = J.Ground(*g[:3], _load(noz, "z", (int(g[4]), int(g[5])), np.float32), g[3])
-        run.owner = {int(k): (v[0], np.array(v[1]).reshape(4, 4)) for k, v in d["owner"].items()}
-        if settings(scene).wet:
-            c = int(d["casts"])
-            note = (_load(noz, "cz", (c,), np.float32), _load(noz, "cn", (c, 3), np.int32), _load(noz, "co", (c,), np.int32))
-            cast = _Notes(note=note)
-            s = W.spots(run.paths, run.hits)
-            run.patches = W.patches(W.run_off(s, cast), cast, spec.k.foam) if len(s) else []
-        else:
-            run.patches = []
+        run.owner = {int(k): np.array(v).reshape(4, 4) for k, v in d["owner"].items()}
+        run.gone = {int(k): v for k, v in d["gone"].items()}
+        run.casts = int(d["casts"])
         return run
     except (KeyError, ValueError, TypeError, IndexError) as exc:
         print("Fresing Render: a jet's film could not be read again:", exc)
         return None
+
+
+def _film_wet(run: _Run, noz) -> None:
+    """The wet skins of a built film, from its note."""
+    c = run.casts
+    run.patches = []
+    try:
+        cast = _Notes(note=(_load(noz, "cz", (c,), np.float32), _load(noz, "cn", (c, 3), np.int32), _load(noz, "co", (c,), np.int32)))
+        s = W.spots(run.paths, run.hits)
+        run.patches = W.patches(W.run_off(s, cast), cast, run.spec.k.foam) if len(s) else []
+    except (ValueError, IndexError) as exc:
+        print("Fresing Render: a jet's wet ground could not be read again:", exc)
 
 
 def bake(scene, anim, blocks, warnings: list) -> None:
@@ -611,6 +645,13 @@ def bake(scene, anim, blocks, warnings: list) -> None:
             sw = [(at[b], b.jet_do == "ON") for b in mine if b.jet_do != "SWING"]
             level = J.levels(it.kind, it.on and not (sw and sw[0][1]), sw, E, fps)
             turns = [(at[b], b.duration, b.jet_turn, b.jet_rise, b.easing == "LINEAR") for b in mine if b.jet_do == "SWING"]
+            if it.part.type == "MESH":                            # (hidden, it does not spray)
+                there = jets_world.shown(it.part, E)
+                if there is not None:
+                    level = level * there
+                elif it.part.hide_render:
+                    level = level * 0
+                    warnings.append(f"Sprays water: '{it.name}' does not spray, its part is hidden")
             if turns:
                 _key_swing(noz, it, J.swings(it.turn, it.rise, turns, E, fps))
             if level.max() > 0:
@@ -620,6 +661,7 @@ def bake(scene, anim, blocks, warnings: list) -> None:
             return
         scene.frame_set(1)
         world = jets_world.World(scene, _skip(scene))
+        world.comes(E)
         movers = world.movers()
         got = flex.read_places(scene, [*nozzles.values(), *movers.values()], 1, E)
         scene.frame_set(1)
@@ -628,7 +670,7 @@ def bake(scene, anim, blocks, warnings: list) -> None:
         for it in its:
             if it.key in nozzles:
                 run = _bake_one(scene, it, nozzles[it.key], got[nozzles[it.key].name], on[it.key], world, got, fps, wind)
-                _RUN[it.key] = run
+                _RUN[_k(scene, it.key)] = run
         scene[KEY] = _build_key(scene)
         STATS["build"] = {"seconds": time.perf_counter() - t0, "casts": world.casts, "movers": len(movers), "bodies": len(world.D)}
     finally:
@@ -639,10 +681,15 @@ def bake(scene, anim, blocks, warnings: list) -> None:
 def _bake_one(scene, it, noz, M, on, world, places, fps, wind) -> _Run:
     way = J.Way(M, on, 1, fps, wind)
     spec = spec_of(it)
-    run = _Run(it.key, spec, way, None)
+    down = world.deepest(way.p)
+    run = _Run(it.key, spec, way, None, down)
     run.hits = world.hits(run.paths, _own(it))
     run.ground = world.ground(run.paths, run.hits)
-    run.owner = {b: (n, places[n][0]) for b, n in world.owner.items() if (run.hits.on == b).any()}
+    mine = [b for b in world.owner if (run.hits.on == b).any()]
+    run.owner = {b: places[world.owner[b]][world.rest[b]] for b in mine if world.owner[b] is not None}
+    for b in run.owner:                                           # (held as an object: a new name does not lose it)
+        noz[f"{ARRAYS}own{b}"] = scene.objects[world.owner[b]]
+    run.gone = {b: _spans(~world.there[b]) for b in mine if b in world.there}
     cast = _Notes(world)
     # (the note is asked for from the numbers as they are stored: opened again it goes exactly the same way)
     h = run.hits
@@ -652,10 +699,10 @@ def _bake_one(scene, it, noz, M, on, world, places, fps, wind) -> _Run:
     run.patches = W.patches(W.run_off(s, cast), cast, spec.k.foam) if len(s) else []
     cz, cn, co = cast.arrays()
     g = run.ground
-    d = {"E": way.E, "fps": fps, "wind": [float(v) for v in wind], "step": h.step, "casts": len(cz),
+    d = {"E": way.E, "fps": fps, "wind": [float(v) for v in wind], "step": h.step, "casts": len(cz), "down": down,
          "spec": {k: getattr(spec, k) for k in ("kind", "flow", "bar", "spread", "width", "seed")},
          "ground": [g.x0, g.y0, g.cell, g.floor, *g.z.shape],
-         "owner": {str(b): [n, [float(v) for v in m.ravel()]] for b, (n, m) in run.owner.items()}}
+         "owner": {str(b): [float(v) for v in m.ravel()] for b, m in run.owner.items()}, "gone": {str(b): v for b, v in run.gone.items()}}
     _store(noz, "M", way.M[:, :3], np.float64)
     _store(noz, "on", way.on, np.float64)
     for name, a, ty in (("age", h.age, np.float32), ("n", np.rint(h.n * 127), np.int32), ("where", h.on, np.int32), ("at", h.at, np.float32),
@@ -664,6 +711,12 @@ def _bake_one(scene, it, noz, M, on, world, places, fps, wind) -> _Run:
     noz[FILM] = json.dumps(d)
     run.sig = ("film", noz[FILM], len(noz[ARRAYS + "M"]))
     return run
+
+
+def _spans(q) -> list:
+    """[(from, to)] where ``q`` holds, ``to`` not included."""
+    e = np.flatnonzero(np.diff(np.r_[False, q, False].astype(int)))
+    return [(int(a), int(b)) for a, b in zip(e[::2], e[1::2])]
 
 
 def _key_swing(noz, it, at: np.ndarray) -> None:
@@ -698,14 +751,14 @@ def after_clear(scene) -> None:
         if it.nozzle is not None:
             _forget_film(it.nozzle)
             it.nozzle.animation_data_clear()
-        _RUN.pop(it.key, None)
+        _RUN.pop(_k(scene, it.key), None)
     sync(scene)
 
 
 def _build_key(scene) -> str:
     return json.dumps([[it.key, list(map(str, (it.kind, it.on, it.seed))),
                         [round(v, 4) for v in (it.flow, it.bar, it.spread, it.width, it.turn, it.rise, it.roll)]] for it in items(scene)]
-                      + [list(wind_of(scene))])
+                      + [list(wind_of(scene)), round(_fps(scene), 4)])
 
 
 def stale(scene) -> bool:
@@ -719,8 +772,8 @@ def stale(scene) -> bool:
 def _object(scene, key: str, role: str):
     """The mesh object that shows ``role`` of a nozzle, made when it is not there."""
     name = f"FR jet {role} {key}"
-    ob = bpy.data.objects.get(name)
-    if ob is None or ob.type != "MESH" or ob.get(DRAW) != role or ob.get(OF) != key:
+    ob = _find(scene, key, role)
+    if ob is None:
         from . import jets_look
         me = live_made.made("meshes", bpy.data.meshes.new(name))
         ob = live_made.made("objects", bpy.data.objects.new(name, me))
@@ -739,9 +792,20 @@ def _object(scene, key: str, role: str):
         me.materials.append(mat)
         if kind == "wet":
             ob.visible_shadow = False
-    if ob.name not in scene.objects:
         _collection(scene).objects.link(ob)
     return ob
+
+
+def _find(scene, key: str, role: str):
+    """The object in this scene that shows ``role`` of a nozzle, or None."""
+    col = _own_collection(scene)
+    if col is None:
+        return None
+
+    def is_it(ob) -> bool:
+        return ob is not None and ob.type == "MESH" and ob.get(DRAW) == role and ob.get(OF) == key
+    ob = col.objects.get(f"FR jet {role} {key}")
+    return ob if is_it(ob) else next((o for o in col.objects if is_it(o)), None)
 
 
 def _points(me, P, attrs: dict) -> None:
@@ -806,22 +870,25 @@ def _show(scene, run: _Run, t: float) -> None:
         me.update_tag()
 
 
-def _show_wet(scene, run: _Run, t: float) -> None:
+def _show_wet(scene, run: _Run, t: float, noz) -> None:
     on = settings(scene).wet
     if run.way.still:                                             # (it has been wet for long: drawn once)
         t = STILL_T
-        if run.drawn == (len(run.patches or ()), on) and all(f"FR jet wet {i + 1} {run.key}" in scene.objects for i in range(run.drawn[0])):
+        if run.drawn == (len(run.patches or ()), on) and all(_find(scene, run.key, f"wet {i + 1}") for i in range(run.drawn[0])):
             return
         run.drawn = None if run.patches is None else (len(run.patches), on)
     for i, p in enumerate((run.patches or ()) if on else ()):
         role = f"wet {i + 1}"
         ob = _object(scene, run.key, role)
         v = p.values(t)
+        now = int(run.way.at(t))
+        if any(a <= now < b for a, b in run.gone.get(p.body, ())):      # (what it lies on is not there now)
+            v = v * 0
         own = run.owner.get(p.body)
-        par = bpy.data.objects.get(own[0]) if own is not None else None
+        par = noz.get(f"{ARRAYS}own{p.body}") if own is not None else None
         if ob.parent != par:
             ob.parent = par
-        inv = Matrix(np.linalg.inv(own[1]).tolist()) if par is not None else Matrix.Identity(4)
+        inv = Matrix(np.linalg.inv(own).tolist()) if par is not None else Matrix.Identity(4)
         if any(abs(ob.matrix_parent_inverse[r][c] - inv[r][c]) > 1e-6 for r in range(4) for c in range(4)):
             ob.matrix_parent_inverse = inv
         me = ob.data
@@ -841,15 +908,15 @@ def _tidy(scene) -> None:
     keys = {it.key: it for it in items(scene)}
     for ob in [o for o in bpy.data.objects if DRAW in o or NOZZLE in o]:
         key = ob.get(OF, ob.get(NOZZLE))
-        if ob.name not in scene.objects and any(ob.name in s.objects for s in bpy.data.scenes):
-            continue                                              # (another scene's)
+        if any(s != scene and ob.name in s.objects and (ob.name not in scene.objects or get(s, key) is not None) for s in bpy.data.scenes):
+            continue                                              # (another scene's, or shared with one)
         it = keys.get(key)
-        if it is None or NOZZLE in ob and it.nozzle != ob:
+        if it is None or NOZZLE in ob and (it.nozzle != ob or not alive(it)):
             me = ob.data
             bpy.data.objects.remove(ob)
             if me is not None and not me.users:
                 bpy.data.meshes.remove(me)
-    col = bpy.data.collections.get(COLLECTION)
+    col = _own_collection(scene)
     if col is not None and not len(col.all_objects) and not len(items(scene)):
         bpy.data.collections.remove(col)
 
@@ -866,8 +933,8 @@ def _empty_rest(scene, runs: dict) -> None:
 
 
 def _drawn(scene) -> list:
-    col = bpy.data.collections.get(COLLECTION)
-    return [o for o in col.objects if DRAW in o] if col is not None and col.name in scene.collection.children else []
+    col = _own_collection(scene)
+    return [o for o in col.objects if DRAW in o] if col is not None else []
 
 
 def runs(scene) -> dict:
@@ -877,9 +944,9 @@ def runs(scene) -> dict:
     for it in items(scene):
         noz = it.nozzle
         if noz is None or not alive(it):
-            _RUN.pop(it.key, None)
+            _RUN.pop(_k(scene, it.key), None)
             continue
-        run = _RUN.get(it.key)
+        run = run_of(scene, it.key)
         if film:
             if FILM not in noz:                                   # (never open in this film)
                 continue
@@ -890,14 +957,14 @@ def runs(scene) -> dict:
             from . import logic
             sig = _sig(scene, it, np.array(logic.world(noz), float))
             if run is None or run.sig != sig:
-                if world is None and it.on:
+                if world is None and _sprays(it):
                     from . import jets_world
                     world = jets_world.World(scene, _skip(scene))
                 run = _still_run(scene, it, noz, world)
         if run is None:
-            _RUN.pop(it.key, None)
+            _RUN.pop(_k(scene, it.key), None)
             continue
-        _RUN[it.key] = run
+        _RUN[_k(scene, it.key)] = run
         out[it.key] = run
     return out
 
@@ -911,12 +978,16 @@ def refresh(scene, wet: bool = True) -> None:
     from . import jets_look
     jets_look.check()
     got = runs(scene)
-    t = seconds(scene)
+    t, film = seconds(scene), built(scene)
     _STATE["busy"] += 1
     t0 = time.perf_counter()
     try:
         for run in got.values():
-            if not built(scene):
+            noz = get(scene, run.key).nozzle
+            if film:
+                if run.patches is None and settings(scene).wet:
+                    _film_wet(run, noz)
+            else:
                 if wet and settings(scene).wet:
                     _wet(run)
                 elif run.patches is None and settings(scene).wet:
@@ -925,11 +996,21 @@ def refresh(scene, wet: bool = True) -> None:
             if run.way.still and run.way.on[0] <= 0:
                 continue
             _show(scene, run, q)
-            _show_wet(scene, run, q)
+            _show_wet(scene, run, q, noz)
         _empty_rest(scene, {k: r for k, r in got.items() if not (r.way.still and r.way.on[0] <= 0)})
     finally:
         _STATE["busy"] -= 1
+        if not film and not bpy.app.background:
+            _STATE["shown"] = _shown(scene)
     STATS["draw_ms"] = 1000 * (time.perf_counter() - t0)
+
+
+def _shown(scene) -> tuple:
+    """Changes when something is hidden, shown, made or deleted."""
+    n = len(scene.objects)
+    a = np.empty(n, np.bool_)
+    scene.objects.foreach_get("hide_viewport", a)
+    return n, hash(a.tobytes())
 
 
 def _see_through(scene) -> None:
@@ -943,6 +1024,9 @@ def _see_through(scene) -> None:
 def sync(scene) -> None:
     """The nozzles, their settings and what is drawn agree (a button, Build, a model update, a file opened)."""
     _see_through(scene)
+    if not built(scene):
+        for it in items(scene):                                   # (what it meets may have changed)
+            _RUN.pop(_k(scene, it.key), None)
     for it in items(scene):
         _nozzle(scene, it)
     _tidy(scene)
@@ -994,19 +1078,21 @@ def _on_frame(scene, _depsgraph=None):
 def _on_depsgraph(scene, depsgraph=None):
     if scene is None or not hasattr(scene, "fresing") or not len(items(scene)) or _quiet() or bpy.app.background or built(scene):
         return
-    if depsgraph is None or not depsgraph.id_type_updated("OBJECT"):
+    if depsgraph is None or not (depsgraph.id_type_updated("OBJECT") or depsgraph.id_type_updated("SCENE")):
         return
     screen = getattr(bpy.context, "screen", None)
     if getattr(screen, "is_animation_playing", False):
         return
     if any(u.is_updated_transform for u in depsgraph.updates):
         _soon("due", 0.02 if _moved(scene) else 0.6)
+    elif depsgraph.id_type_updated("SCENE") and _STATE["shown"] not in (None, _shown(scene)):
+        _soon("due", 0.3)
 
 
 def _moved(scene) -> bool:
     from . import logic
     for it in items(scene):
-        run = _RUN.get(it.key)
+        run = run_of(scene, it.key)
         if run is not None and it.nozzle is not None and run.sig != _sig(scene, it, np.array(logic.world(it.nozzle), float)):
             return True
     return False
@@ -1054,7 +1140,7 @@ def _later():
 @persistent
 def _on_load(_dummy=None):
     _RUN.clear()
-    _STATE.update(due=0.0, wet_due=0.0, busy=0)
+    _STATE.update(due=0.0, wet_due=0.0, busy=0, shown=None)
     for scene in bpy.data.scenes:
         if hasattr(scene, "fresing") and len(items(scene)) and not bpy.app.background:
             _soon("wet_due", 0.5)
@@ -1086,7 +1172,7 @@ def after_model_update(scene, by_uid: dict, mapping: dict) -> list:
 def lands(scene, it):
     """(m along the ground from the nozzle to where most of it comes down, the place, what is there) or None: it does not
     come down before it is mist, or the nozzle is shut."""
-    run = _RUN.get(it.key)
+    run = run_of(scene, it.key)
     if run is None or it.nozzle is None:
         return None
     e = 0 if run.way.still else int(run.way.at(seconds(scene)))

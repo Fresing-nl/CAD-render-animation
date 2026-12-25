@@ -31,7 +31,7 @@ The text is a choice that stands in the vehicle's model, no field of the project
 | `from_marks(scene, root)` → names | makes a nozzle for every mark on `root` and below, **shut** (off). Called twice it makes nothing twice. Call it where your vehicle is put down, or leave it to the button: with a vehicle selected, *Sprays water* offers "Its own nozzles (3)" |
 | `add(scene, ob, kind, at=, way=, across=, spec=, name=)` → row | one nozzle on `ob`; `at` / `way` in the world |
 | `of(scene, ob)` → rows | the nozzles on `ob` and below it |
-| `row.on` | sprays from the start of the film |
+| `row.on` | sprays from the start of the film (when its first step is Turn on: from that step) |
 | `remove(scene, rows)` | |
 
 A film turns them on and off with the step **Spray water** (6 Animation; `steps/jet.py`): *Turn on*, *Turn off*, *Swing to*. In

@@ -423,7 +423,7 @@ def s_through():
     it = items()[0]
     raw = got = None
     eye = region.data.view_matrix.inverted().translation
-    run = J()._RUN[it.key]
+    run = J().run_of(bpy.context.scene, it.key)
     for p in run.paths.P[0, 0, 4:40:2]:
         d = (Vector([float(q) for q in p]) - eye).normalized()
         for dz in (-0.004, 0.0, 0.004, 0.008):

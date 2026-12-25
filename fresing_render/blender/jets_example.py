@@ -129,7 +129,7 @@ def seen(scene, key: str) -> dict:
         elif role == "wet":
             v = np.empty(3 * len(P), np.float32)
             me.attributes["fr_wet"].data.foreach_get("vector", v)
-            run = jets._RUN.get(key)
+            run = jets.run_of(scene, key)
             size = run.patches[int(ob[jets.DRAW].split(" ")[1]) - 1].size if run is not None and run.patches else 0.0
             out["wet"] += float((v.reshape(-1, 3)[:, 0] > 0.5).sum()) * size ** 2
     return out
