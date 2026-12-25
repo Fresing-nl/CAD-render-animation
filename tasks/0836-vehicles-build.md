@@ -271,6 +271,8 @@ e2: single and crew cab, work and leisure, bed open, covered or with a tool box;
 
 # 0836f1 – Forklifts, telehandlers · f2 – Port machines · f3 – Building site · f4 – Heavy transport
 
+> **Closed on 25 Dec 2026 with round 1 of f1.** The owner wants all seven types and more, with the same treatment as trucks, trailers and vans. It goes on as **`tasks/0891-machines-you-put-together.md`**, whose a and b start from `claude/confident-fermi-7seozl`. f1's session has nothing more to do; f2 and f3 are 0891e – g, f4 is 0889.
+
 **Who:** worker each · **Model and waits:** the table above · **Area:** one file each: `forklifts.py`, `port.py`, `site.py`, `spmt.py`
 
 Everything that moves is a part with its hinge where it really is: mast, forks, boom, bucket, spreader, steering axle, each bogie. Working lamps and beacon. f4: 4, 6, 8 or more axle lines, coupled lengthwise and side by side, the bed goes up and down; **the user's machine can be put on it.**

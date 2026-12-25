@@ -172,6 +172,8 @@ Each kind: the lengths, heights and widths it is sold in, two or three looks (ne
 
 **g and h, exactly:** the arms, pads and adapters fit the load by themselves: 0837c's boats, a hull the user imported, a blade or a tube of a given size. A boat stands on its keel, the pads carry its sides.
 
+**For all of e – i (owner, 25 Dec, evening):** doors and other things are placed by 0893a's way (`tasks/0893/PLACES-API.md`, when it is there) · every page shows all options · **e** also makes the **race team's semi-trailer** (two decks, workshop, awning, office, side that slides out; the rigid truck: 0893b) and the **tarpaulin roof and cover that slide together** (0893b's pieces) · **f** takes its timber pile from 0893c · **h** builds its car transporters from 0894c's deck kit (`core/vehicles/car_decks.py`) with its places by `tasks/0895/SLOTS-API.md`; h starts with boats until 0894c is there.
+
 # 0884n – Wind turbines on the road
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note · **Area:** `core/vehicles/trailer_bodies/wind_<name>.py`, new `core/vehicles/wind_loads.py`; sizes: `tasks/0884/REF-trailers.md`, "Pole, blade and tower"
