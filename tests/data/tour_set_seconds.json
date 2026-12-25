@@ -98,5 +98,6 @@
  "groundcables": 9.0,
  "cablelift": 25.0,
  "print_model": 5.0,
- "under_water": 6.0
+ "under_water": 6.0,
+ "parts": 3.0
 }

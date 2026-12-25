@@ -4324,6 +4324,8 @@ class FRCable(bpy.types.PropertyGroup):
         update=_cable_changed,
         description="How far the cable runs straight on before its first contact. 0 = as drawn in the CAD "
                     "file")
+    # ---- task 0870b: from the ground, into the ground (blender/paths_ground.py); both ends GROUND ----
+    ground: StringProperty(default="")                     # the name of its FRGroundLay: the cables that share a guide
     b_kind: EnumProperty(default="FIXED", items=[("FIXED", "Fixed point", ""), ("WHEEL", "On its last contact", ""),
                                                  ("SEA", "Hangs into the sea", ""),                # (task 0081)
                                                  ("GROUND", "Goes into the ground", "")])           # (task 0870b)
@@ -4424,95 +4426,6 @@ class FRCable(bpy.types.PropertyGroup):
         description="On: while the held end goes down, the app moves the vessel on just as far as it takes to keep the "
                     "cable's pull at the seabed as it was – no pile, no cable too short. Off: you do it with a step for "
                     "the cable speed")
-    # ---- task 0870b: from the ground, into the ground (blender/paths_ground.py); both ends GROUND ----
-    ground: StringProperty(default="")                     # the name of its FRGroundLay: the cables that share a guide
-
-
-# ---------------------------------------------------------------------------
-# cables from the ground, into the ground (task 0870b): the cables that go down one guide. See blender/paths_ground.py.
-# ---------------------------------------------------------------------------
-
-def _lay_changed(self, context):
-    """A setting of cables that go into the ground changed: they are worked out again, all that share the guide."""
-    if context is None or context.scene is None or self.get("_busy"):
-        return
-    from . import paths_ground
-    paths_ground.changed(context.scene, self)
-
-
-def _lay_movers(self, context, text):
-    """What can move the machine: the drives and the joints its guide rides on."""
-    from . import paths_ground
-    return paths_ground.mover_names(getattr(context, "scene", None), self)
-
-
-class FRGroundRow(bpy.types.PropertyGroup):
-    """One cable's place in the guide."""
-    cable: StringProperty()
-
-
-class FRGroundLay(bpy.types.PropertyGroup):
-    """Cables that lie on the ground before a machine, run over it and go down one guide into the ground."""
-    name: StringProperty(default="")
-    guide: PointerProperty(type=bpy.types.Object)
-    guide_uid: StringProperty()
-    entry: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))      # the middle of the guide's top, in the guide's own numbers
-    mouth: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))      # the middle of the slot's bottom where they come out
-    guide_box: FloatVectorProperty(size=6, default=(0.0,) * 6)       # the guide's box when it was clicked (its own numbers)
-    radius: FloatProperty(default=0.0)                               # of the arc at its foot, read from it (0: as the cables bend)
-    mover: StringProperty(
-        name="Machine moves by", default="", update=_lay_changed, search=_lay_movers,
-        description="The drive or the joint that moves the machine over the ground. Empty: the app takes the one its guide and "
-                    "its wheels ride on")
-    width: FloatProperty(
-        name="Guide width", unit="LENGTH", default=0.5, min=0.01, soft_max=2.0, precision=3, update=_lay_changed,
-        description="How wide the guide is inside, across the way the machine drives. The cables lie beside each other in it; "
-                    "what does not fit goes on top")
-    depth_from: EnumProperty(
-        name="Depth", default="TOOL", update=_lay_changed,
-        items=[("TOOL", "From the machine", "The cables lie as deep as the guide's foot goes: they follow it when it is lowered "
-                                            "or raised", 0),
-               ("TYPED", "Typed", "The cables lie at the depth you type, wherever the guide's foot is", 1)],
-        description="How deep the cables lie in the ground")
-    depth: FloatProperty(
-        name="Depth", unit="LENGTH", default=1.5, min=0.0, soft_max=10.0, precision=2, update=_lay_changed,
-        description="From the ground as it was down to the bottom of the slot the cables lie on")
-    ahead: FloatProperty(
-        name="Lies ahead", unit="LENGTH", default=0.0, min=0.0, soft_max=1000.0, precision=1, update=_lay_changed,
-        description="How far the cables lie on the ground before the machine at the first picture. 0 = as far as the machine "
-                    "drives and on: you never see their ends. When they run out, their ends go over the machine into the ground")
-    behind: FloatProperty(
-        name="Lies behind", unit="LENGTH", default=20.0, min=0.0, soft_max=1000.0, precision=1, update=_lay_changed,
-        description="How far the cables lie in the ground behind the machine already at the first picture. 0 = the machine starts "
-                    "there with their ends in its guide")
-    pickup: FloatProperty(
-        name="Leaves the ground", unit="LENGTH", default=0.0, min=0.0, soft_max=50.0, precision=1, update=_lay_changed,
-        description="How far before the first wheel the cables come up from the ground. 0 = worked out from the wheel's height and "
-                    "how far the cable bends")
-    draw_from: EnumProperty(
-        name="Gives way", default="AHEAD", update=_lay_changed,
-        items=[("AHEAD", "Before the machine", "The cable on the ground before the machine is drawn in or given back; what lies in "
-                                               "the ground stays still", 0),
-               ("BEHIND", "Behind the machine", "The cable in the slot is drawn along; what lies before the machine stays still", 1)],
-        description="Which side gives cable when the guide goes deeper or the machine takes a bend")
-    arrange: EnumProperty(
-        name="In the guide", default="BESIDE", update=_lay_changed,
-        items=[("BESIDE", "Beside each other", "In as few layers as fit in the guide's width", 0),
-               ("OVER", "On top of each other", "One above the other", 1)],
-        description="How the cables lie in the guide and in the slot")
-    gap: FloatProperty(
-        name="Gap", unit="LENGTH", default=0.01, min=0.0, soft_max=0.5, precision=3, update=_lay_changed,
-        description="The room between two cables in the guide and in the slot")
-    own_order: BoolProperty(
-        name="Own order", default=False, update=_lay_changed,
-        description="Off: the cables lie in the guide as they come from their wheels, so none crosses another. On: in the order of "
-                    "the list; move one with the arrows")
-    order: CollectionProperty(type=FRGroundRow)            # left to right (or bottom to top), as the machine drives
-    order_index: IntProperty(name="Cable in the guide", default=0, min=0,
-                             description="Which cable of the list is chosen")
-    # ---- state (written by blender/paths_ground.py) ----
-    problem: StringProperty(default="")                    # why they cannot be laid ('' = they can)
-    notes: StringProperty(default="")                      # JSON (derived): what is worth knowing, a sentence each
 
 
 # ---------------------------------------------------------------------------
@@ -4637,6 +4550,93 @@ class FRSpool(bpy.types.PropertyGroup):
     capacity: FloatProperty(default=0.0)                   # m it holds when full
     fleet_lo: FloatProperty(default=0.0)
     fleet_hi: FloatProperty(default=0.0)
+
+
+# ---------------------------------------------------------------------------
+# cables from the ground, into the ground (task 0870b): the cables that go down one guide. See blender/paths_ground.py.
+# ---------------------------------------------------------------------------
+
+def _lay_changed(self, context):
+    """A setting of cables that go into the ground changed: they are worked out again, all that share the guide."""
+    if context is None or context.scene is None or self.get("_busy"):
+        return
+    from . import paths_ground
+    paths_ground.changed(context.scene, self)
+
+
+def _lay_movers(self, context, text):
+    """What can move the machine: the drives and the joints its guide rides on."""
+    from . import paths_ground
+    return paths_ground.mover_names(getattr(context, "scene", None), self)
+
+
+class FRGroundRow(bpy.types.PropertyGroup):
+    """One cable's place in the guide."""
+    cable: StringProperty()
+
+
+class FRGroundLay(bpy.types.PropertyGroup):
+    """Cables that lie on the ground before a machine, run over it and go down one guide into the ground."""
+    name: StringProperty(default="")
+    guide: PointerProperty(type=bpy.types.Object)
+    guide_uid: StringProperty()
+    entry: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))      # the middle of the guide's top, in the guide's own numbers
+    mouth: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))      # the middle of the slot's bottom where they come out
+    guide_box: FloatVectorProperty(size=6, default=(0.0,) * 6)       # the guide's box when it was clicked (its own numbers)
+    radius: FloatProperty(default=0.0)                               # of the arc at its foot, read from it (0: as the cables bend)
+    mover: StringProperty(
+        name="Machine moves by", default="", update=_lay_changed, search=_lay_movers,
+        description="The drive or the joint that moves the machine over the ground. Empty: the app takes the one its guide and "
+                    "its wheels ride on")
+    width: FloatProperty(
+        name="Guide width", unit="LENGTH", default=0.5, min=0.01, soft_max=2.0, precision=3, update=_lay_changed,
+        description="How wide the guide is inside, across the way the machine drives. The cables lie beside each other in it; "
+                    "what does not fit goes on top")
+    depth_from: EnumProperty(
+        name="Depth", default="TOOL", update=_lay_changed,
+        items=[("TOOL", "From the machine", "The cables lie as deep as the guide's foot goes: they follow it when it is lowered "
+                                            "or raised", 0),
+               ("TYPED", "Typed", "The cables lie at the depth you type, wherever the guide's foot is", 1)],
+        description="How deep the cables lie in the ground")
+    depth: FloatProperty(
+        name="Depth", unit="LENGTH", default=1.5, min=0.0, soft_max=10.0, precision=2, update=_lay_changed,
+        description="From the ground as it was down to the bottom of the slot the cables lie on")
+    ahead: FloatProperty(
+        name="Lies ahead", unit="LENGTH", default=0.0, min=0.0, soft_max=1000.0, precision=1, update=_lay_changed,
+        description="How far the cables lie on the ground before the machine at the first picture. 0 = as far as the machine "
+                    "drives and on: you never see their ends. When they run out, their ends go over the machine into the ground")
+    behind: FloatProperty(
+        name="Lies behind", unit="LENGTH", default=20.0, min=0.0, soft_max=1000.0, precision=1, update=_lay_changed,
+        description="How far the cables lie in the ground behind the machine already at the first picture. 0 = the machine starts "
+                    "there with their ends in its guide")
+    pickup: FloatProperty(
+        name="Leaves the ground", unit="LENGTH", default=0.0, min=0.0, soft_max=50.0, precision=1, update=_lay_changed,
+        description="How far before the first wheel the cables come up from the ground. 0 = worked out from the wheel's height and "
+                    "how far the cable bends")
+    draw_from: EnumProperty(
+        name="Gives way", default="AHEAD", update=_lay_changed,
+        items=[("AHEAD", "Before the machine", "The cable on the ground before the machine is drawn in or given back; what lies in "
+                                               "the ground stays still", 0),
+               ("BEHIND", "Behind the machine", "The cable in the slot is drawn along; what lies before the machine stays still", 1)],
+        description="Which side gives cable when the guide goes deeper or the machine takes a bend")
+    arrange: EnumProperty(
+        name="In the guide", default="BESIDE", update=_lay_changed,
+        items=[("BESIDE", "Beside each other", "In as few layers as fit in the guide's width", 0),
+               ("OVER", "On top of each other", "One above the other", 1)],
+        description="How the cables lie in the guide and in the slot")
+    gap: FloatProperty(
+        name="Gap", unit="LENGTH", default=0.01, min=0.0, soft_max=0.5, precision=3, update=_lay_changed,
+        description="The room between two cables in the guide and in the slot")
+    own_order: BoolProperty(
+        name="Own order", default=False, update=_lay_changed,
+        description="Off: the cables lie in the guide as they come from their wheels, so none crosses another. On: in the order of "
+                    "the list; move one with the arrows")
+    order: CollectionProperty(type=FRGroundRow)            # left to right (or bottom to top), as the machine drives
+    order_index: IntProperty(name="Cable in the guide", default=0, min=0,
+                             description="Which cable of the list is chosen")
+    # ---- state (written by blender/paths_ground.py) ----
+    problem: StringProperty(default="")                    # why they cannot be laid ('' = they can)
+    notes: StringProperty(default="")                      # JSON (derived): what is worth knowing, a sentence each
 
 
 # ---------------------------------------------------------------------------
@@ -9747,11 +9747,11 @@ REGISTERS_ITSELF = True                     # task 0585e: its register() registe
 from . import units_fields as _uf  # noqa: E402
 
 _uf.twin(FRCable, "sea_layback", "distance", as_="sea_layback_m", name="Layback")
+_uf.twins(FRGroundLay, "distance", None, "depth", "ahead", "behind", "pickup")                    # task 0870b
 _uf.twin(FRCable, "sea_depth", "distance", as_="sea_depth_m", name="Water depth")
 _uf.twin(FRCable, "sea_laid", "distance", as_="sea_laid_m", name="On the seabed")
 _uf.twin(FRCable, "mbr", "distance", as_="mbr_m", name="Smallest bend", precision=2)
 _uf.twins(FRCable, "distance", None, "a_free", "b_free")
-_uf.twins(FRGroundLay, "distance", None, "depth", "ahead", "behind", "pickup")                    # task 0870b
 _uf.twins(FRDrive, "distance", "m", "radius")
 _uf.twin(FRCable, "back_tension", "force", "kN")
 _uf.twin(FRCableRider, "at", "distance")
