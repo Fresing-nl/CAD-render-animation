@@ -608,7 +608,7 @@ def _add_parts(scene, sp, lib, col, name):
     col.objects.link(root)
     root[build.PROP_KIND], root[build.PROP_UID] = "assembly", f"vehicle {root.name}"
     meta, obs = meta_of(lib), {}
-    pivots, doors, at = meta["pivots"], meta["doors"], SP.get(sp["kind"]).pose(sp)
+    pivots, doors, at = meta["pivots"], meta["doors"], SP.trait(sp, "pose")
     for level in sorted(k for k in lib if k.startswith("near:")):
         node = level[5:]
         near, light = lib[level], lib.get("light:" + node)
@@ -623,11 +623,11 @@ def _add_parts(scene, sp, lib, col, name):
             if how == "slide":
                 ob.location = Vector(pivots[node]) + Vector(far) * at[node]
             else:
-                ob.rotation_euler = (0.0, -math.radians(far) * at[node], 0.0) if how == "y" else (0.0, 0.0, math.radians(far) * at[node])
+                ob.rotation_euler = tuple(math.radians(far) * at[node] * s for s in {"x": (1, 0, 0), "y": (0, -1, 0)}.get(how, (0, 0, 1)))
     for node, d in doors.items():                                                      # a tailgate goes along with the body it hangs on
         if d.get("on") in obs and node in obs:
             obs[node].parent = obs[d["on"]]
-            obs[node].location = Vector(pivots[node]) - Vector(pivots[d["on"]])
+            obs[node].location = Vector(pivots[node]) - Vector(pivots[d["on"]]) + (Vector(d["far"]) * at.get(node, 0) if d["how"] == "slide" else Vector())
     return root
 
 
@@ -689,9 +689,9 @@ def numbers(sp: dict) -> dict:
     out = {"fr_v_" + k: tuple(float(c) for c in v) for k, v in paint.numbers(sp).items()}
     t = paint.plate_codes(sp.get("plate", ""))
     d = SP.design_of(sp)
-    if d is not None and d.frame is not None:                          # the wheels that throw up dirt: the first, the first driven, the last
+    if d is not None and d.frame is not None:                          # the wheels that throw up dirt: the first, the first driven (a trailer: the middle one), the last
         axles = d.frame.layout(sp).axle_list()
-        xs = sorted({axles[0].x, next(a.x for a in axles[1:] if a.driven), axles[-1].x}, reverse=True)
+        xs = sorted({axles[0].x, next((a.x for a in axles[1:] if a.driven), axles[len(axles) // 2].x), axles[-1].x}, reverse=True)
         out["fr_v_w1"], out["fr_v_w2"] = tuple(100.0 + x for x in xs) + (0.0,) * (3 - len(xs)), (axles[0].r, 0.0, 0.0)
     return {**out, **{f"fr_v_t{i + 1}": tuple(t[3 * i:3 * i + 3]) for i in range(3)}}
 
@@ -813,6 +813,8 @@ def rig(root) -> dict:
     """The text of ``core/vehicle_rig.py`` (``tasks/0847/RIG-API.md``) for a vehicle in parts: ``vehicle_rig.set_up(scene, root, rig(root))``."""
     if root.type == "MESH":
         raise ValueError("Only a vehicle in parts can drive on its wheels: add it with parts=True")
+    if any(not a["wheels"] for a in meta_of(_library(spec(root), True))["axles"]):
+        raise ValueError("This machine goes on tracks: it has no wheels to drive on")
     sp = spec(root)
     lib = _library(sp, True)
     meta = meta_of(lib)

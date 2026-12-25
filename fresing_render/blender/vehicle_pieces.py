@@ -14,13 +14,15 @@ import json
 import bpy
 import numpy as np
 
+from mathutils import Matrix
+
 from ..core.vehicles import assembly, spec as SP
 from . import lamps
 
 PIECE = "fr_vehicle_piece"          # on a shared shape: its letters
-ROWS = "fr_vehicle_rows"            # on a combination: [[letters, at, turn, first lamp], …]
+ROWS = "fr_vehicle_rows"            # on a combination: [[letters, at, turn, first lamp, (a turn, row by row)], …]
 GROUP = "FR vehicle pieces"
-VERSION = 1
+VERSION = 2
 
 
 def letters(key: str, split: bool, part: str) -> str:
@@ -52,6 +54,10 @@ def node_group():
         a.data_type = kind
         a.inputs["Name"].default_value = name
         L.new(a.outputs["Attribute"], on.inputs[to])
+    lean = N.new("GeometryNodeInputNamedAttribute")                   # a boom's section stands turned: x, y, z in radians
+    lean.data_type = "FLOAT_VECTOR"
+    lean.inputs["Name"].default_value = "lean"
+    L.new(lean.outputs["Attribute"], on.inputs["Rotation"])
     L.new(on.outputs[0], N.new("NodeGroupOutput").inputs[0])
     for i, nd in enumerate(N):
         nd.location = (200 * i, 0)
@@ -64,7 +70,8 @@ def library(sp, key: str, split: bool) -> dict:
     from . import vehicles as B
     d = SP.design_of(sp)
     lay = d.frame.layout(sp)
-    w = assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), *d.frame.limits, B._folder(), split)
+    drawn = d.frame.drawn(sp, split)
+    w = assembly.put_together(drawn.pieces(), lay.axle_list(), lay.size(), *d.frame.limits, B._folder(), split)
     have = {(o[PIECE], o[B.PART + "_level"]): o for o in bpy.data.objects if PIECE in o and o.library is None}
     out, title = {}, d.title
     for node, rows in w.rows.items():
@@ -81,6 +88,8 @@ def library(sp, key: str, split: bool) -> dict:
                 lamps._store(out[name].data, w.lamps[node]) if w.lamps[node] else None
     if not split:
         out["far"] = bpy.data.objects.new(f"FR {title} far", _far(f"FR {title} far", w))
+    if split and hasattr(drawn, "doors"):                              # the hinges of a machine's moving parts
+        w.meta["doors"] = {**drawn.doors(), **w.meta["doors"]}
     meta = json.dumps(w.meta)
     for level, ob in out.items():
         ob[B.SHAPE] = ob.data[B.SHAPE] = key
@@ -102,6 +111,10 @@ def _piece(have, s, part, level, tag, split):
     return ob
 
 
+def _turned(rot) -> Matrix:
+    return Matrix([rot[0:3], rot[3:6], rot[6:9]])
+
+
 def _combination(name, got):
     """The points of one level, and the collection of their shapes."""
     order = sorted({o.name: o for _k, _r, o in got}.items())
@@ -113,10 +126,13 @@ def _combination(name, got):
     turn = np.array([(*r.turn, 1) for _k, r, _o in got], "f4")
     for n, a in (("turn", turn), ("fr_v_sg", turn - 1), ("fr_v_at", np.array([r.rest_at for _k, r, _o in got], "f4"))):
         me.attributes.new(n, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", a.ravel())
+    if any(r.rot for _k, r, _o in got):
+        lean = [_turned(r.rot).to_euler("XYZ") if r.rot else (0.0, 0.0, 0.0) for _k, r, _o in got]
+        me.attributes.new("lean", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.array(lean, "f4").ravel())
     me.attributes.new("fr_lamp_n0", "FLOAT", "POINT").data.foreach_set("value", np.array([r.first for _k, r, _o in got], "f4"))
     me.update()
     ob = bpy.data.objects.new(name, me)
-    ob[ROWS] = json.dumps([[k, r.at, r.turn, r.first] for k, r, _o in got])
+    ob[ROWS] = json.dumps([[k, r.at, r.turn, r.first, *((r.rot,) if r.rot else ())] for k, r, _o in got])
     letter = "".join(sorted({k for k, _r, _o in got}))
     cname = "FR shapes " + hashlib.sha256(f"{letter}|{got[0][2]['fr_vehicle_part_level']}".encode()).hexdigest()[:16]
     col = bpy.data.collections.get(cname)
@@ -158,9 +174,11 @@ def _far(name, w):
 def stands_at(ob, matrix, combination, root) -> bool:
     """Is the shared shape ``ob``, met at ``matrix``, one of those of ``combination`` where ``root`` stands?"""
     M = np.array(root.matrix_world)
-    for key, at, turn, _first in json.loads(combination.get(ROWS, "[]")):
+    for key, at, turn, _first, *rot in json.loads(combination.get(ROWS, "[]")):
         if key == ob[PIECE]:
             P = np.diag([turn[0], turn[1], 1.0, 1.0])
+            if rot:
+                P[:3, :3] = np.array(_turned(rot[0])) @ P[:3, :3]
             P[:3, 3] = at
             if np.allclose(M @ P, matrix, atol=1e-3):
                 return True

@@ -202,6 +202,8 @@ def placed_logo(logo, p: Piece) -> list:
 
 def placed(m: kit.Model, p: Piece) -> kit.Model:
     """The model where the piece stands on the vehicle."""
+    if isinstance(p, Posed) and not p.mirrored:                       # (a mirrored one is on its way to a shape of its own)
+        return stood(m, p)
     R, t, flip = np.diag([*p.turn, 1.0]), np.array(p.at, float), p.turn[0] * p.turn[1] < 0
     out = replace(m, parts=[], far=[q.moved(R, t) for q in m.far], axles=[])
     for q in m.parts:
@@ -459,6 +461,10 @@ class Frame:
             out.append(f"{f.label}: {shown(f, v)} {went}")
         return out
 
+    def drawn(self, sp, split: bool = False):
+        """The layout its shapes are drawn from: in parts (``split``) everything that ``Kind.pose`` moves is at rest."""
+        return self.layout(sp)
+
     def _order(self, sp) -> list:
         own = [f.id for f in self.fields(sp) if f.id not in self.order]
         return ["trailer", *own, *self.order]
@@ -575,3 +581,51 @@ class Frame:
             if h is not None:
                 keep.add(i)
         return self.give_way(t, keep)[0]
+
+
+# --------------------------------------------------------------------------------------------- shapes on something that moves (task 0891a)
+@dataclass
+class Posed(Piece):
+    """A piece turned any way: a boom's section, a cylinder's rod. ``at`` + ``rot`` (a turn, row by row) = where it stands now, ``rest_at`` = where it
+    stands with every joint at zero (the dirt is worked out from there), ``pivot`` = the hinge of its ``node``, at zero too."""
+    rot: tuple = (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
+    rest_at: tuple = (0.0, 0.0, 0.0)
+    pivot: tuple = (0.0, 0.0, 0.0)
+
+    @property
+    def R(self) -> np.ndarray:
+        """The turn with the sides swapped as ``turn`` says."""
+        return np.array(self.rot, float).reshape(3, 3) @ np.diag([*self.turn, 1.0])
+
+    @property
+    def matrix(self) -> np.ndarray:
+        M = np.eye(4)
+        M[:3, :3], M[:3, 3] = self.R, self.at
+        return M
+
+    def point(self, a, move=True) -> tuple:
+        """A point (or a direction) of the module on the vehicle."""
+        return tuple((self.R @ np.array(a, float) + (np.array(self.at, float) if move else 0.0)).tolist())
+
+
+def stood_lamps(lamps, p: Posed) -> list:
+    """``placed_lamps`` for a piece turned any way."""
+    flip = p.turn[0] * p.turn[1] < 0
+    other = {"left": "right", "right": "left"} if flip else {}
+    return [replace(q, name=swapped(q.name) if flip else q.name, at=p.point(q.at), aim=p.point(q.aim, False), function=other.get(q.function, q.function)) for q in lamps]
+
+
+def stood(m: kit.Model, p: Posed) -> kit.Model:
+    """``placed`` for a piece turned any way."""
+    t, flip = np.array(p.at, float), p.turn[0] * p.turn[1] < 0
+    out = replace(m, parts=[], far=[q.moved(p.R, t) for q in m.far], axles=[], logo=[], boxes=[])
+    for q in m.parts:
+        r = q.moved(p.R, t, node=p.node if q.node == "body" else q.node)
+        if flip and r.lamp:
+            a, _, b = r.lamp.rpartition(":")
+            r.lamp = f"{swapped(a)}:{b}"
+        out.parts.append(r)
+    out.lamps = stood_lamps(m.lamps, p)
+    out.doors = {k: replace(d, pivot=p.point(d.pivot), on=d.on or p.node) for k, d in m.doors.items()}
+    out.steer = (p.point(m.steer[0]), p.point(m.steer[1], False)) if m.steer else ()
+    return out

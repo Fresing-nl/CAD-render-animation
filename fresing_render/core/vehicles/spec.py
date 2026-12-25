@@ -200,6 +200,7 @@ class Design:
     hitch: Optional[Callable] = None
     fields: Optional[tuple] = None      # its own choices instead of its kind's
     frame: Optional[object] = None      # put together from modules: this answers what there is and what fits (truck_frame.Frame)
+    pose: Optional[Callable] = None     # as ``Kind.pose``; None = as its kind says
 
 
 _KINDS: dict = {}
@@ -452,6 +453,8 @@ def new(kind: str, **choices) -> dict:
     sp = change(sp, **{"design": _usual(kind), **choices})
     if k.plates and "plate" not in sp:
         sp["plate"] = paint.plate_text(sp["seed"])
+    if k.group == "machine" and "paint" not in choices and design_of(sp).colour:       # nobody paints a machine white (0889a)
+        sp["paint"] = {"scheme": "one", "c1": design_of(sp).colour}
     return _dated(sp)
 
 

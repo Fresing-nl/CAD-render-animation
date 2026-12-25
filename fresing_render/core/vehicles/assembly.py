@@ -15,6 +15,7 @@ from . import bake
 from .far import LIMIT
 from .kit import rbox
 from .modular import on, placed_lamps, placed_logo, renamed
+from .modular import Posed, stood_lamps
 
 
 LAMPS = 64                                              # triangles of the far shape for its lamps
@@ -39,6 +40,7 @@ class Row:
     turn: tuple
     rest_at: tuple
     first: int = 0
+    rot: tuple = ()                                     # a turn, row by row, before it is moved to ``at`` (a boom's section: ``modular.Posed``)
 
 
 @dataclass
@@ -62,6 +64,9 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
             p = replace(p, mirrored=True, turn=(p.turn[0], -p.turn[1]))
             s, own = _shape(shapes, p, budget, far_budget, folder, split)
         placed.append((p, s))
+        if isinstance(p, Posed):                                       # on something that moves: a boom, a mast, a turning upper part
+            steer = _posed(p, s, own, split, rows, lamps, seen, pivots, doors) or steer
+            continue
         m = s.data["meta"]
         here = placed_lamps(own, p)
         new = renamed(seen, [q.name for q in here])
@@ -92,6 +97,30 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
     return out
 
 
+def _posed(p, s, own, split, rows, lamps, seen, pivots, doors):
+    """A ``modular.Posed`` piece in the lists of ``put_together``: in parts it hangs on its node, from the node's hinge. -> its steering wheel."""
+    m, here = s.data["meta"], stood_lamps(own, p)
+    new = renamed(seen, [q.name for q in here])
+    seen |= set(new.values())
+    here = [replace(q, name=new[q.name]) for q in here]
+    doors.update({k: {**d, "pivot": list(p.point(d["pivot"])), "on": d.get("on") or p.node} for k, d in m["doors"].items()})
+    for part in ([k.partition(":")[2] for k in s.data if k.startswith("near:")] if split else [""]):
+        inner = part not in ("", "body")
+        node = (part if inner else p.node) if split else "body"
+        at, mine = tuple(p.at), here
+        if node != "body":
+            pivots[node] = list(p.point(m["pivots"][part])) if inner else list(p.pivot)
+            at = (0.0, 0.0, 0.0) if inner else tuple(a - b for a, b in zip(p.at, p.pivot))
+            if inner:                                                  # (it goes along with what carries it)
+                doors.setdefault(node, {"pivot": pivots[node], "how": "z", "far": 0.0, "on": p.node})
+        if split:
+            names = {n.rpartition(":")[0] for level in ("near", "light") for n in m["names"].get(f"{level}:{part}", ())}
+            mine = [replace(q, at=tuple(a - b for a, b in zip(q.at, pivots[node]))) for q, o in zip(here, own) if o.name in names]
+        rows.setdefault(node, []).append(Row(s.key, part, at, tuple(p.turn), tuple(p.rest_at), len(lamps.setdefault(node, [])), tuple(p.rot)))
+        lamps[node] += mine
+    return [list(p.point(m["steer"][0])), list(p.point(m["steer"][1], False))] if m["steer"] else ()
+
+
 def _shape(shapes, p, budget, far_budget, folder, split):
     s = shapes.get(p.key)
     if s is None:
@@ -116,6 +145,8 @@ def _far(placed, axles, lamps) -> dict:
         nonlocal room
         f = s.data["far"]
         V, n = f["V"] if V is None else V, f["N"] if n is None else n
+        if isinstance(p, Posed):
+            V, n = (a * [*p.turn, 1] @ np.array(p.rot).reshape(3, 3).T * [*p.turn, 1] for a in (V, n))      # (the sides are swapped below)
         room -= len(V) // 3
         if s.key not in keys:
             keys.append(s.key)
