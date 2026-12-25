@@ -400,7 +400,7 @@
   "tests/test_weld_cad.py": 36.8,
   "tests/test_compat_review.py": 4.6,
   "tests/test_lifting_cranes_fit.py": 7.6,
-  "tests/test_lifting_pose_clash_kb.py": 249.3,
+  "tests/test_lifting_pose_clash_kb.py": 273.2,
   "tests/test_paths_shared.py": 16.3,
   "tests/test_web3d_panel.py": 11.9,
   "tests/test_workspaces_round3.py": 1.4,
@@ -1033,7 +1033,9 @@
   "tests/test_loops_independent.py": 60.0,
   "tests/test_ball_ends_independent.py": 47.4,
   "tests/test_nasty_maps.py": 11.7,
-  "tests/test_soil.py": 111.6
+  "tests/test_soil.py": 111.6,
+  "tests/test_track_sets_break.py": 76.2,
+  "tests/test_vehicle_drive.py": 90.0
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -3296,9 +3298,9 @@
    3.6
   ],
   "tests/test_lifting_pose_clash_kb.py": [
-   160.3,
    249.3,
-   210.3
+   210.3,
+   273.2
   ],
   "tests/test_paths_shared.py": [
    15.6,
@@ -6446,6 +6448,12 @@
   "tests/test_soil.py": [
    103.2,
    111.6
+  ],
+  "tests/test_track_sets_break.py": [
+   76.2
+  ],
+  "tests/test_vehicle_drive.py": [
+   90.0
   ]
  }
 }
