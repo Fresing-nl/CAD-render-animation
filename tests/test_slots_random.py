@@ -395,7 +395,7 @@ def test_parts_in_the_scene_are_shared_and_leave_nothing(tmp_path):
         one = shapes()
         b = B.add(scene, new("van_city", bumper="plain_steel", handles="plain_handles", load=.3), (0, 10, 0))
         assert sum("Plain steel bumper" in o.name and o["fr_vehicle_part_level"] == "near" for o in bpy.data.objects if P.PIECE in o) == 1
-        assert len(shapes()) - len(one) <= 4                          # its handles, and the slice of the grille: no other core
+        assert len({k for k, _ in shapes()} - {k for k, _ in one}) <= 2        # its handles, and the slice of the grille: no other core
         B.change(scene, a, bumper="plain_blind", rearbumper="plain_rear_step")
         assert B.spec(a)["bumper"] == "plain_blind" and len(set(shapes())) == len(shapes())
         B.change(scene, a, bumper="standard", grille="standard", rearbumper="standard")
