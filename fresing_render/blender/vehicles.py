@@ -39,7 +39,7 @@ COLLECTION = "FR Vehicles"
 GROUP = "FR vehicle detail"
 LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3}
 NEAR_TO, LIGHT_TO = 25.0, 120.0     # metres from a 35 mm camera up to which the near and the light shape are shown
-VERSION = 1                         # of the materials and the node group: raise it when they change
+VERSION = 2                         # of the materials and the node group: raise it when they change
 PAINT = ("a", "b", "c", "d", "p", "q", "r")         # paint.numbers' names: the properties fr_v_a …
 FOLDER = [None]                     # where shapes are kept; None = the import cache's folder (tests: "" = nowhere)
 
@@ -219,13 +219,16 @@ def material(key: str):
     if key in looks.GLASS:
         m.diffuse_color = (.05, .06, .07, 1)
         fr = b.new("ShaderNodeFresnel")
-        fr.inputs["IOR"].default_value = 1.52 if key == "glass" else 1.45
+        fr.inputs["IOR"].default_value = 1.52 if key in ("glass", "pane") else 1.45
+        if key == "pane":                                          # seen from inside too: Cycles turns the IOR round on a back face, which made it a mirror and the cab dark
+            back = b.new("ShaderNodeNewGeometry").outputs["Backfacing"]
+            b.put(fr.inputs["IOR"], b.m("ADD", b.m("MULTIPLY", back, 1 / 1.52 - 1.52), 1.52))
         gl = b.new("ShaderNodeBsdfAnisotropic")
         gl.inputs["Roughness"].default_value = 0.0
         t = b.new("ShaderNodeBsdfTransparent")
         b.put(t.inputs["Color"], looks.GLASS[key])
         mx = b.new("ShaderNodeMixShader")                           # both faces of a pane mirror: more than one face's share
-        b.put(mx.inputs[0], b.m("MULTIPLY", fr.outputs[0], 1.7 if key == "glass" else 1.25, clamp=True))
+        b.put(mx.inputs[0], b.m("MULTIPLY", fr.outputs[0], 1.7 if key in ("glass", "pane") else 1.25, clamp=True))
         nt.links.new(t.outputs[0], mx.inputs[1])
         nt.links.new(gl.outputs[0], mx.inputs[2])
         nt.links.new(mx.outputs[0], out)
@@ -246,7 +249,7 @@ def material(key: str):
         m.diffuse_color = (.02, .02, .02, 1)
     else:
         c, rough, metal, coat, takes = looks.PLAIN[key]
-        got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, 700.0, .18, .0008) if key in ("black", "interior", "seat") else None)
+        got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, 700.0, .18, .0008) if key in ("black", "interior", "seat", "plastic", "vinyl") else None)
         m.diffuse_color = (*c, 1)
     nt.links.new(got, out)
     return m
