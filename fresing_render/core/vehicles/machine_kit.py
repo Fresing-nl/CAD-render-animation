@@ -332,9 +332,11 @@ def _grad(f, P, e=4e-4):
     return ((v[:3] - v[3:]) / (2 * e)).T, v.mean(0)
 
 
-def _way(f, P):
-    """The way out at points, and how far they really are from the surface."""
-    g, v = _grad(f, P)
+def _way(f, P, e=4e-4):
+    """The way out at points, and how far they really are from the surface: with four looks a point, not six (good to a degree: to work with, not to shine)."""
+    k = np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], float)
+    v = _ask(f, (P[None] + k[:, None] * e).reshape(-1, 3)).reshape(4, -1)
+    g, v = (v[:, :, None] * k[:, None]).sum(0) / (4 * e), v.mean(0)
     n = np.maximum(np.linalg.norm(g, axis=1), 1e-9)
     return g / n[:, None], v / np.maximum(n, .3)
 
@@ -449,9 +451,8 @@ def _edges(T):
 EVEN = {"cut": .0005, "cut_long": .006, "half_long": .008, "lie_long": .012}               # metres: what is shorter is not divided any more
 
 
-def _split(f, V, T, off, k=1.0):
+def _split(f, V, T, N, off, k=1.0):
     """Points added where the light would run in streaks: on edges whose normals say something else half way than the body does, or than the edge itself."""
-    N = _way(f, V)[0]
     E, of = _edges(T)
     a, b = V[E[:, 0]], V[E[:, 1]]
     L = np.linalg.norm(b - a, axis=1)
@@ -465,7 +466,7 @@ def _split(f, V, T, off, k=1.0):
     bad &= np.abs(v) < .003 * k
     bad &= np.einsum("ij,ij->i", N[E[:, 0]], N[E[:, 1]]) > -.2
     if not bad.any():
-        return V, T, 0
+        return V, T, N, 0
     da, db = 1 - np.einsum("ij,ij->i", N[E[:, 0]], g), 1 - np.einsum("ij,ij->i", N[E[:, 1]], g)
     s = np.clip(.012 / np.maximum(L, 1e-9), .04, .5)
     s = np.where(cut_, .5, np.where(da > 3 * db, s, np.where(db > 3 * da, 1 - s, .5)))[bad]                       # near the end where it bends
@@ -475,7 +476,7 @@ def _split(f, V, T, off, k=1.0):
         P = P - g * np.clip(v, -.003, .003)[:, None]
     new = np.full(len(E), -1)
     new[bad] = len(V) + np.arange(bad.sum())
-    V = np.concatenate([V, P])
+    V, N = np.concatenate([V, P]), np.concatenate([N, g])
     m = new[of]                                                                       # per triangle the new point on its edges 01, 12, 20
     k = (m >= 0).sum(1)
     out = [T[k == 0]]
@@ -488,7 +489,7 @@ def _split(f, V, T, off, k=1.0):
     i = k == 3
     out += [np.stack([T[i, 0], m[i, 0], m[i, 2]], 1), np.stack([m[i, 0], T[i, 1], m[i, 1]], 1), np.stack([m[i, 2], m[i, 1], T[i, 2]], 1), m[i]]
     T = np.concatenate(out)
-    return V, T, int(bad.sum())
+    return V, T, N, int(bad.sum())
 
 
 def _flip(f, V, T, N, rounds=4):
@@ -517,7 +518,7 @@ def _flip(f, V, T, N, rounds=4):
         cuts = np.zeros(len(a), bool)                                                                  # an edge that cuts through a ridge or a rounding: a tooth
         w = np.flatnonzero((np.einsum("ij,ij->i", N[a], N[b]) < .95) & (np.linalg.norm(B - A, axis=1) > .003))
         if len(w):
-            v0, v1 = np.abs(_way(f, (A[w] + B[w]) / 2)[1]), np.abs(_way(f, (C[w] + D[w]) / 2)[1])
+            v0, v1 = np.abs(_ask(f, (A[w] + B[w]) / 2)), np.abs(_ask(f, (C[w] + D[w]) / 2))
             i = (v0 > .00025) & (v1 < .5 * v0)
             cuts[w[i]] = True
             gain[w[i]] = 10 + 1000 * v0[i]
@@ -528,8 +529,8 @@ def _flip(f, V, T, N, rounds=4):
         if not len(w):
             break
         lie = lambda p, q_: np.abs(np.einsum("ij,ij->i", N[p] + N[q_], V[q_] - V[p])) / np.maximum(2 * np.linalg.norm(V[q_] - V[p], axis=1), 1e-12)          # noqa: E731
-        far = np.abs(_way(f, (C[w] + D[w]) / 2)[1])
-        was = np.abs(_way(f, (A[w] + B[w]) / 2)[1])
+        far = np.abs(_ask(f, (C[w] + D[w]) / 2))
+        was = np.abs(_ask(f, (A[w] + B[w]) / 2))
         top = int(T.max()) + 1
         code = np.minimum(c, d)[w] * top + np.maximum(c, d)[w]
         w = w[(far < np.maximum(was * 1.2, 1.5e-4)) & (lie(c[w], d[w]) < np.maximum(lie(a[w], b[w]), np.where(cuts[w], .06, .012))) & ~np.isin(code, E[:, 0] * top + E[:, 1])]
@@ -565,6 +566,8 @@ def _relax(f, V, T, N, rounds=2):
         W = V + d
         g, v = _way(f, W[calm])
         W[calm] -= g * np.clip(v, -.002, .002)[:, None]
+        way = N.copy()
+        way[calm] = g
         for _i in range(4):                                                               # nothing may turn over
             c = np.cross(W[T[:, 1]] - W[T[:, 0]], W[T[:, 2]] - W[T[:, 0]])
             o = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
@@ -572,19 +575,19 @@ def _relax(f, V, T, N, rounds=2):
             if not bad.any():
                 break
             W[T[bad].ravel()] = V[T[bad].ravel()]
-        V = W
-        N = _way(f, V)[0]
-    return V
+            way[T[bad].ravel()] = N[T[bad].ravel()]
+        V, N = W, way
+    return V, N
 
 
 def evened(f: Sd, V, T, off=2.0, rounds=4, k=1.0):
     """The same body in triangles that carry the light: small where it bends, well shaped where it is calm. Only then do long lights run evenly over it."""
+    N = _way(f, V)[0]
     for i in range(rounds):
-        V, T, n = _split(f, V, T, off, k)
-        N = _way(f, V)[0]
+        V, T, N, n = _split(f, V, T, N, off, k)
         T = _flip(f, V, T, N)
-        V = _relax(f, V, T, N)
-        T = _flip(f, V, T, _way(f, V)[0], 2)
+        V, N = _relax(f, V, T, N)
+        T = _flip(f, V, T, N, 2)
         if not n and i:
             break
     return V, T
