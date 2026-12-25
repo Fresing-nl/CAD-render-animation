@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ${{ fromJSON(inputs.jobs || '[{"who": "main", "sha": "78ff8a9de2e2097ad4acf1df7134661e36709e96"}, {"who": "0639c", "sha": "bccb7413281ea589ed7665113f1abcdb18381fe1"}, {"who": "0859c", "sha": "632ecb0e4f3931658cd032e2c77dfbce3300dd4b"}, {"who": "0859g", "sha": "a8fb6111e656c8207e01f947c928de347bc9a35b"}, {"who": "0873a", "sha": "7a9f04a0314492ca6dbfbe8dc85355c1c5105c16"}]') }}
+        job: ${{ fromJSON(inputs.jobs || '[{"who":"main","sha":"78ff8a9de2e2097ad4acf1df7134661e36709e96"},{"who":"0639c","sha":"bccb7413281ea589ed7665113f1abcdb18381fe1"},{"who":"0859c","sha":"632ecb0e4f3931658cd032e2c77dfbce3300dd4b"},{"who":"0859g","sha":"a8fb6111e656c8207e01f947c928de347bc9a35b"},{"who":"0873a","sha":"7a9f04a0314492ca6dbfbe8dc85355c1c5105c16"}]') }}
     steps:
       - uses: actions/checkout@v7
         with:
