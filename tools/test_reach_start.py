@@ -113,6 +113,15 @@ def _slots(c):
     return (s,) if isinstance(s, str) else [x for x in s if x not in ("__dict__", "__weakref__")]
 
 
+# not in ``data``: the source files' own text (every change would show), and the app's big lists that nearly every task adds
+# to – who reads those as a list always runs (test_reach_pick.py is_guard, READERS), and an entry's own code counts anyway
+LEFT_OUT = {"fresing_render/" + f + ":" + n for f, names in {
+    "blender/registry.py": "_TEXTS", "core/functions/__init__.py": "FUNCTIONS TASK_WORKSPACES", "blender/tour.py": "SETS STOPS",
+    "core/assets_registry.py": "_CODE _CURRENT", "blender/panels.py": "ORDER TITLE PARENT", "core/places.py": "PLACES",
+    "blender/steps/__init__.py": "_BY_NUMBER", "blender/props.py": "BLOCK_KINDS", "blender/units_fields.py": "TWINS _NAMES",
+    "pccheck/checks.py": "LINES"}.items() for n in names.split()}
+
+
 def data(root: str) -> dict:
     """{"fresing_render/core/units.py:KINDS": hash, …, "<file>:<function>": the Blender menus it was put into}"""
     import types
@@ -132,6 +141,8 @@ def data(root: str) -> dict:
                 out[f"{where[name]}:{k}"] = text.of(v)
             except Exception:  # noqa: BLE001 – a value that cannot be read is no reason to stop
                 pass
+    for k in LEFT_OUT:
+        out.pop(k, None)
     menus: dict = {}
     for k in dir(bpy.types):
         for g in getattr(getattr(getattr(bpy.types, k, None), "draw", None), "_draw_funcs", None) or ():

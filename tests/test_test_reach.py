@@ -147,6 +147,7 @@ UNITS, BOX, ROWS = "fresing_render/core/units.py", "fresing_render/core/box.py",
     ({UNITS: ("def feet", "globals().update(CM=1)\n\n\ndef feet")}, {"volume", "program", "files"}),      # a first line of its own in the file
     ({UNITS: ("def feet", "metres = str\n\n\ndef feet")}, {"volume"}),                                    # a second thing of that name
     ({"fresing_render/core/text.py": ("return 2", "return children")}, {"source"}),                        # the test reads the file's text
+    ({"tests/fresing_render/__init__.py": ""}, EVERY),                                                     # hides the app
     ({"tests/statistics.py": "x = 1\n"}, EVERY),                                                          # hides a module of Python
     ({"tests/conftest.py": "import sys\n"}, EVERY),   # counts for every test
     ({"tools/requirements-dev.txt": "numpy==1\n"}, EVERY),
@@ -206,6 +207,40 @@ def test_another_list_of_what_blender_calls_keeps_nothing(app):
     assert tr.decide(now, [had], want, ["load_post a"])["T:tests/test_volume.py"]["own"]
     for r, handlers in ((had, ["load_post b"]), (had, []), (rec, ["load_post a"])):    # differs, or one is not known
         assert not tr.decide(now, [r], want, handlers)["T:tests/test_volume.py"]["own"]
+
+
+def test_a_table_another_file_changes_counts(app):
+    """Round 2 of the independent tester: a line of one file took an entry out of another file's table, a register() no
+    longer put its function in another module's list – nothing in the code of the red test had changed."""
+    root, rec = app
+    now, want = tr.state_of(str(root)), {"T:tests/test_volume.py": 1.0, "T:tests/test_files.py": 1.0}
+    had = tr.Records({**rec.meta, "handlers": ["x"], "data": {UNITS + ":CM": "a"}}, rec.bits)
+    assert all(d["own"] for d in tr.decide(now, [had], want, ["x"], {UNITS + ":CM": "a"}).values())
+    d = tr.decide(now, [had], want, ["x"], {UNITS + ":CM": "b"})
+    assert not d["T:tests/test_volume.py"]["own"] and d["T:tests/test_files.py"]["own"]
+
+
+def test_values_as_text_hold_no_address_and_no_folder():
+    class Thing:
+        __module__ = "fresing_render.x"
+
+        def __init__(self, a):
+            self.a, self.me = a, self
+    of = start._Text("/home/somebody/repo").of
+    assert of({"a": [Thing(1)], "b": {"x", "y"}}) == of({"a": [Thing(1)], "b": {"y", "x"}})
+    assert of(Thing(1)) != of(Thing(2)) and of([1, 2]) != of([2, 1]) and of("/home/somebody/repo/x") == start._Text("/other").of("/other/x")
+    assert of([print]) != of([len])
+
+
+def test_what_blender_calls_is_read_from_its_list():
+    assert pick.called(["load_post fresing_render.blender.pick._forget", "save_pre other.x"]) == (
+        ("load_post", "fresing_render/blender/pick.py", "_forget"),)
+
+
+def test_every_line_web3d_looks_for_is_known():
+    """``web3d.hooks("X")`` finds the files with a line X = … while a test runs: a new X joins test_reach_pick.FOUND."""
+    with open(os.path.join(ROOT, "fresing_render", "blender", "web3d.py"), encoding="utf-8") as fh:
+        assert set(re.findall(r"""\bhooks\(["'](\w+)["']\)""", fh.read())) == pick.FOUND
 
 
 def test_only_a_path_can_stand_in_a_record():

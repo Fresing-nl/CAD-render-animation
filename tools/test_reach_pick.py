@@ -46,6 +46,8 @@ OWN = {(".", n) for n in ("fresing_render", "app_template", "site", "installer")
 CALLS = {"load_": {"open_mainfile", "revert_mainfile"}, "save_": {"save_as_mainfile", "save_mainfile"},
          "undo_": {"undo", "redo", "undo_history"}, "redo_": {"undo", "redo", "undo_history"}, "render_": {"render"},
          "frame_change_": {"frame_set", "animation_play"}, "depsgraph_": {""}}                             # "" = always: every update
+# lines of blender/ found by name while a function runs; those found at the start (CLASSES, PREFS …) show in the load check
+FOUND = {"WEB_PARTS", "WEB_LEFT"}
 PREFS = {"=PREFS", "=SCENE_PROPS", "=MAKER_PROPS", "=JOINT_PROPS", "=STEP_PROPS"}
 START_ENDS = re.compile(r"(^|\.)_?(un)?register(_\w+)?$|^_?(all_)?classes$|^gather$")
 FAMILY = re.compile(r"fresing_render/(core/functions/(?!__init__)|blender/(tour_sets|steps|lessons)/|pccheck/lines/)")
@@ -470,7 +472,7 @@ def keys(dep, g, level, start, real=False, calls=()):
     out |= {("W", f, "") for f in dep["mods"] if not f.startswith(APP)}      # the test's own files and helpers: whole
     out |= {("N", w, "") for w in words if "." in w and not w.endswith(".py")}
     if (APP + "blender/registry.py", "declaring") in got:
-        out |= {("R", w, "") for w in words if w.isupper() and len(w) > 4}
+        out |= {("R", w, "") for w in FOUND & words}
     out |= {("A", f, "") for f in dep["asked"]}
     out |= {("L", d, "") for d in dep["dirs"] | {x.rstrip("/") for x in lists}}     # a new file there too
     out |= {("T", d, "") for d in dep["trees"]}
