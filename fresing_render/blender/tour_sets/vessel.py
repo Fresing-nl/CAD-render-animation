@@ -58,6 +58,11 @@ def build_vessel(b: Build):
     w.env_clouds = "SOME"
     _shot(b, "@web3d_env")
     _shot(b, "@web3d_sea")                      # task 0407: the same place; Go puts the storm under it
+    s.background = "QUAY"                       # task 0852n: the same crane on the quayside, for its page
+    _update()
+    _shot(b, "@web3d_quay")
+    s.background = "DECK"
+    _update()
 
 
 def _check_vessel(scene):
@@ -86,6 +91,7 @@ def _check_vessel(scene):
 def _custom_sea(scene):
     """The stop shows the older sea (Calm, beam sea): an ocean type picked at the next stop is put back (task 0403)."""
     from .. import sea_settings
+    scene.fresing.web3d.env_people = False
     if scene.fresing.sea.type != "CUSTOM":
         sea_settings.apply_type(scene, "CUSTOM")
 
@@ -188,3 +194,49 @@ stop("web3d_sea", OUT, "vessel", "Your own sea on the 3D page",
      "the page the sea says Project's; Fine waves is the tick for the short ones.",
      where="5 Scene & Render > Web 3D model > Surroundings on the page", since="0.2.646", check=_check_web3d_env,
      setup=_storm_page, order=1485)
+
+
+def _quay_page(scene):
+    """Task 0852n: the quayside with the person and the tank, on the page."""
+    from .. import web3d_env
+    _custom_sea(scene)
+    w = scene.fresing.web3d
+    w.env_mode = "PROJECT"
+    web3d_env.fill_from_project(scene)
+    w.env_haze = w.env_rain = False
+    w.env_people = True
+
+
+def _check_web3d_quay(scene):
+    """The page has the quay, the ship and the props; the lines before Export say what it takes."""
+    import tempfile
+
+    from ...core import web3d as core
+    from .. import web3d, web3d_around, web3d_env
+    folder, version = tour_of_file(scene)
+    out_dir = files_dir(folder, version) if folder else tempfile.mkdtemp(prefix="web3d_quay_")
+    os.makedirs(out_dir, exist_ok=True)
+    _check(scene.fresing.background == "QUAY", "the crane does not stand on the quayside")
+    est = web3d_around.estimate(scene)
+    _check(est["people"] is not None, "the tick People and props finds no person")
+    lo, hi, _known = web3d_around.time_of(scene)
+    _check(0 < lo <= hi, "the time before Export is missing")
+    out = web3d.export(scene, os.path.join(out_dir, "Crane on the quay web 3D.glb"), size=512,
+                       surroundings=web3d_env.choice(scene), light="LIVE")
+    with open(out["path"], "rb") as fh:
+        doc, _bin = core.read_glb(fh.read())
+    kinds = [n["extras"]["fr_ar"] for n in doc["nodes"] if "fr_ar" in n.get("extras", {})]
+    _check(len(kinds) >= 3, f"only {len(kinds)} pieces of the quay and its ship are on the page")
+    _check("the quay and the ship" in out.get("env_items", "") and "people and props" in out["env_items"],
+           f"on the page: {out.get('env_items', '')}")
+    return f"{out['text']}; on the page: {out['env_items']} (Open page in the panel)"
+
+
+stop("web3d_quay", OUT, "vessel", "The quay and the ship on the 3D page",
+     "The crane stands on the quayside now. Go saves it as a web 3D model (about a minute). Press Open page in 5 Scene & "
+     "Render > Web 3D model: the crane stands on the quay with the ship alongside, the person and the tank beside it, "
+     "the sea behind and the land round it; drag to turn, scroll out to see it all. In Surroundings on the page the "
+     "ticks Ground, Hall and People and props each say what they add in MB and in time; a tick with nothing in this "
+     "project is grey. Under Export… two lines say how long the export takes on this PC and what will not be on the "
+     "page.", where="5 Scene & Render > Web 3D model > Surroundings on the page", since="next",
+     check=_check_web3d_quay, setup=_quay_page, order=1487)

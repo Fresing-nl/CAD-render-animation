@@ -6366,6 +6366,27 @@
   },
   {
    "number": 250,
+   "id": "web3d_quay",
+   "group": "Output",
+   "set": "vessel",
+   "title": "The quay and the ship on the 3D page",
+   "see": "The crane stands on the quayside now. Go saves it as a web 3D model (about a minute). Press Open page in 5 Scene & Render > Web 3D model: the crane stands on the quay with the ship alongside, the person and the tank beside it, the sea behind and the land round it; drag to turn, scroll out to see it all. In Surroundings on the page the ticks Ground, Hall and People and props each say what they add in MB and in time; a tick with nothing in this project is grey. Under Export… two lines say how long the export takes on this PC and what will not be on the page.",
+   "where": "5 Scene & Render > Web 3D model > Surroundings on the page",
+   "since": "next",
+   "changed": "",
+   "shot": "",
+   "animation": "",
+   "at": 0.0,
+   "play": false,
+   "select": [],
+   "check": "_check_web3d_quay",
+   "auto": "still",
+   "setup": "_quay_page",
+   "live": false,
+   "makes": false
+  },
+  {
+   "number": 251,
    "id": "web3d_light",
    "group": "Output",
    "set": "crane",
@@ -6386,7 +6407,7 @@
    "makes": true
   },
   {
-   "number": 251,
+   "number": 252,
    "id": "house",
    "group": "Output",
    "set": "house",
@@ -6407,7 +6428,7 @@
    "makes": false
   },
   {
-   "number": 252,
+   "number": 253,
    "id": "house_toolbox",
    "group": "Output",
    "set": "house",
@@ -6428,7 +6449,7 @@
    "makes": false
   },
   {
-   "number": 253,
+   "number": 254,
    "id": "workspace",
    "group": "Output",
    "set": "crane",
@@ -6449,7 +6470,7 @@
    "makes": false
   },
   {
-   "number": 254,
+   "number": 255,
    "id": "make",
    "group": "Output",
    "set": "crane",
@@ -6470,7 +6491,7 @@
    "makes": false
   },
   {
-   "number": 255,
+   "number": 256,
    "id": "render_view",
    "group": "Output",
    "set": "crane",
@@ -6491,7 +6512,7 @@
    "makes": false
   },
   {
-   "number": 256,
+   "number": 257,
    "id": "print_model",
    "group": "Output",
    "set": "print_model",
@@ -6512,7 +6533,7 @@
    "makes": false
   },
   {
-   "number": 257,
+   "number": 258,
    "id": "parts_list",
    "group": "Output",
    "set": "crane",
@@ -6533,7 +6554,7 @@
    "makes": false
   },
   {
-   "number": 258,
+   "number": 259,
    "id": "demo",
    "group": "Output",
    "set": "crane",
@@ -6554,7 +6575,7 @@
    "makes": false
   },
   {
-   "number": 259,
+   "number": 260,
    "id": "panel_back",
    "group": "Output",
    "set": "crane",
@@ -6575,7 +6596,7 @@
    "makes": false
   },
   {
-   "number": 260,
+   "number": 261,
    "id": "whole_model",
    "group": "Output",
    "set": "crane",
@@ -6596,7 +6617,7 @@
    "makes": false
   },
   {
-   "number": 261,
+   "number": 262,
    "id": "blender_switch",
    "group": "Output",
    "set": "crane",
@@ -6617,7 +6638,7 @@
    "makes": false
   },
   {
-   "number": 262,
+   "number": 263,
    "id": "start_here",
    "group": "Output",
    "set": "crane",
@@ -6638,7 +6659,7 @@
    "makes": false
   },
   {
-   "number": 263,
+   "number": 264,
    "id": "keys",
    "group": "Output",
    "set": "crane",
@@ -6659,7 +6680,7 @@
    "makes": false
   },
   {
-   "number": 264,
+   "number": 265,
    "id": "find_in",
    "group": "Output",
    "set": "crane",
@@ -6680,7 +6701,7 @@
    "makes": false
   },
   {
-   "number": 265,
+   "number": 266,
    "id": "click_pick",
    "group": "Output",
    "set": "crane",
@@ -6701,7 +6722,7 @@
    "makes": false
   },
   {
-   "number": 266,
+   "number": 267,
    "id": "pick_row",
    "group": "Output",
    "set": "crane",
@@ -6722,7 +6743,7 @@
    "makes": false
   },
   {
-   "number": 267,
+   "number": 268,
    "id": "pick_list",
    "group": "Output",
    "set": "crane",
@@ -6743,7 +6764,7 @@
    "makes": false
   },
   {
-   "number": 268,
+   "number": 269,
    "id": "usage",
    "group": "Output",
    "set": "crane",
@@ -6764,7 +6785,7 @@
    "makes": false
   },
   {
-   "number": 269,
+   "number": 270,
    "id": "settings",
    "group": "Output",
    "set": "crane",
@@ -6785,7 +6806,7 @@
    "makes": false
   },
   {
-   "number": 270,
+   "number": 271,
    "id": "keys_tab",
    "group": "Output",
    "set": "crane",
@@ -6806,7 +6827,7 @@
    "makes": false
   },
   {
-   "number": 271,
+   "number": 272,
    "id": "units_tab",
    "group": "Output",
    "set": "crane",
@@ -6827,7 +6848,7 @@
    "makes": false
   },
   {
-   "number": 272,
+   "number": 273,
    "id": "search",
    "group": "Output",
    "set": "crane",
@@ -6848,7 +6869,7 @@
    "makes": false
   },
   {
-   "number": 273,
+   "number": 274,
    "id": "colours",
    "group": "Output",
    "set": "crane",
@@ -6869,7 +6890,7 @@
    "makes": false
   },
   {
-   "number": 274,
+   "number": 275,
    "id": "look",
    "group": "Output",
    "set": "crane",
@@ -6890,7 +6911,7 @@
    "makes": false
   },
   {
-   "number": 275,
+   "number": 276,
    "id": "side_look",
    "group": "Output",
    "set": "crane",
@@ -6911,7 +6932,7 @@
    "makes": false
   },
   {
-   "number": 276,
+   "number": 277,
    "id": "assets_update",
    "group": "Output",
    "set": "crane",
@@ -6932,7 +6953,7 @@
    "makes": false
   },
   {
-   "number": 277,
+   "number": 278,
    "id": "update_window",
    "group": "Output",
    "set": "crane",
@@ -6953,7 +6974,7 @@
    "makes": false
   },
   {
-   "number": 278,
+   "number": 279,
    "id": "assets_tab",
    "group": "Output",
    "set": "crane",
@@ -6974,7 +6995,7 @@
    "makes": false
   },
   {
-   "number": 279,
+   "number": 280,
    "id": "libraries_tab",
    "group": "Output",
    "set": "crane",
@@ -6995,7 +7016,7 @@
    "makes": false
   },
   {
-   "number": 280,
+   "number": 281,
    "id": "add_own",
    "group": "Output",
    "set": "crane",
@@ -7016,7 +7037,7 @@
    "makes": false
   },
   {
-   "number": 281,
+   "number": 282,
    "id": "asset_picker",
    "group": "Output",
    "set": "crane",
@@ -7037,7 +7058,7 @@
    "makes": false
   },
   {
-   "number": 282,
+   "number": 283,
    "id": "poly_haven",
    "group": "Output",
    "set": "crane",
@@ -7058,7 +7079,7 @@
    "makes": false
   },
   {
-   "number": 283,
+   "number": 284,
    "id": "assets_use_new",
    "group": "Output",
    "set": "crane",
@@ -7079,7 +7100,7 @@
    "makes": false
   },
   {
-   "number": 284,
+   "number": 285,
    "id": "locations",
    "group": "Output",
    "set": "crane",
@@ -7100,7 +7121,7 @@
    "makes": false
   },
   {
-   "number": 285,
+   "number": 286,
    "id": "fr_mark",
    "group": "Output",
    "set": "crane",
@@ -7121,7 +7142,7 @@
    "makes": false
   },
   {
-   "number": 286,
+   "number": 287,
    "id": "learn",
    "group": "Output",
    "set": "crane",
@@ -7142,7 +7163,7 @@
    "makes": false
   },
   {
-   "number": 287,
+   "number": 288,
    "id": "lessons",
    "group": "Output",
    "set": "crane",
@@ -7163,7 +7184,7 @@
    "makes": false
   },
   {
-   "number": 288,
+   "number": 289,
    "id": "backups",
    "group": "Output",
    "set": "faces",
@@ -9094,7 +9115,7 @@
    }
   },
   "vessel": {
-   "fp": "b8b034fc63e9174f",
+   "fp": "853f566d2b747153",
    "added": "0.2.65",
    "changed": "0.2.646",
    "models": [
@@ -9104,8 +9125,10 @@
     "_check_vessel",
     "_check_vessel_type",
     "_check_web3d_env",
+    "_check_web3d_quay",
     "_custom_sea",
     "_north_sea",
+    "_quay_page",
     "_storm_page"
    ],
    "stops": {
@@ -9127,6 +9150,11 @@
     "web3d_sea": {
      "fp": "4b3fbbf31339c565",
      "since": "0.2.646",
+     "changed": ""
+    },
+    "web3d_quay": {
+     "fp": "33a81f20fd433aae",
+     "since": "next",
      "changed": ""
     }
    }
@@ -11372,6 +11400,10 @@
     "vessel"
    ],
    [
+    "tour.web3d_quay",
+    "vessel"
+   ],
+   [
     "tour.web3d_light",
     "crane"
    ],
@@ -11779,6 +11811,7 @@
    "tour.web3d",
    "tour.web3d_env",
    "tour.web3d_sea",
+   "tour.web3d_quay",
    "tour.web3d_light",
    "tour.house",
    "tour.house_toolbox",
@@ -12069,6 +12102,7 @@
    "web3d",
    "web3d_env",
    "web3d_sea",
+   "web3d_quay",
    "web3d_light",
    "house",
    "house_toolbox",
