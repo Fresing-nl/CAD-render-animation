@@ -11,6 +11,26 @@ from . import animation, video, video_lift
 from .ui import _has_model, _Panel, big_row, gap, header_status, hint, split_props, where, wrap
 
 
+def _card_line(layout, context, s) -> None:
+    """Task 0852i: what the title and end card look like, on a row that is always there."""
+    logo = video._logo_path(s)
+    if logo:
+        video.look_later(logo)
+    card = video.card_colours(s, load=False)
+    chosen = s.is_property_set("brand_color1") or s.is_property_set("brand_color2")
+    row = layout.row(align=True)
+    if card.logo_bad or card.text_bad:
+        what = "Logo, text" if card.logo_bad and card.text_bad else "Logo" if card.logo_bad else "Text"
+        row.label(text=f"{what} will not read", icon="ERROR")
+    else:
+        ground = "light" if brand.luminance(brand.hex_to_rgb(card.ground)) > 0.4 else "dark"
+        row.label(text=f"Cards: {ground}, " + ("your colours" if chosen else "picked for you"), icon="INFO")
+    sub = row.row()
+    sub.enabled = chosen
+    sub.alignment = "RIGHT"
+    sub.operator("fresing.brand_auto_colors", text="Auto")
+
+
 class FRESING_PT_brand(_Panel, bpy.types.Panel):
     bl_label = "Brand kit & logo"
     bl_parent_id = "FRESING_PT_animation"
@@ -42,6 +62,7 @@ class FRESING_PT_brand(_Panel, bpy.types.Panel):
         col.prop(s, "brand_color2", text="Text colour")
         col.prop(s, "brand_font", text="Font")
         col.prop(s, "brand_contact", text="Contact")
+        _card_line(layout, context, s)
         if s.brand_logo and not video._logo_path(s):
             wrap(layout, context, "The logo cannot be read: pick a PNG or JPG picture.", icon="ERROR", alert=True,
                  inset=12)

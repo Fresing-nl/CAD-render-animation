@@ -36,6 +36,7 @@ the keys puts the model back the way it was.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 
@@ -1898,6 +1899,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     swing.after_clear(scene)                       # loads hang straight again (task 0803a)
     from . import track_ride
     track_ride.after_clear(scene)                  # a machine on track sets moves straight on its joint again (0868a)
+    from . import platforms
+    platforms.after_clear(scene)                   # what the film asked of a platform's cylinders (task 0857e)
     from . import floaters
     floaters.after_clear(scene)                    # what floats lies on the water of the frame shown (task 0840b)
     gcode.after_clear(scene)                       # tool copies shown at tool changes (task 0026)
@@ -2330,7 +2333,9 @@ def bake(scene, anim) -> dict:
         from . import sea_cut
         sea_cut.after_build(scene, info)         # task 0532d: the sea's cut-away fitted to the animation's camera
         from . import cylinders
-        info["warnings"] += cylinders.after_build(scene, anim, info["frames"])     # task 0857a: ball ends out of reach
+        from . import platforms
+        info["warnings"] += platforms.after_build(scene, info["frames"])           # task 0857e: strokes, every frame
+        info["warnings"] += platforms.less_twice(scene, cylinders.after_build(scene, anim, info["frames"]))  # task 0857a: ball ends out of reach
         return info
     finally:
         clamps.drop_pending()
@@ -2870,14 +2875,62 @@ def _last_key(scene) -> float:
     return last
 
 
+ROOM = 0.25                        # task 0856b: this much more than the film shows after it: a place "after the last step"
+_GROWING = [False]                 # a click that adds a step: its Build never zooms the time line in
+_FITTED: dict = {}                 # time line (area) -> what the app last showed there: (scene, animation, width, x0, x1)
+
+
+@contextlib.contextmanager
+def growing():
+    """Builds in here may only zoom the time line out (the place for the next step must not go away under the mouse)."""
+    was, _GROWING[0] = _GROWING[0], True
+    try:
+        yield
+    finally:
+        _GROWING[0] = was
+
+
+def view_wanted(shown: tuple, first: int, last: int, grow: bool, fps: int) -> tuple | None:
+    """The frames (from, to) a time line that shows the frames ``shown`` should show for a film ``first`` … ``last``, or
+    None: leave it. ``grow``: only when the film with some room after it does not fit."""
+    end = last + max((last - first) * ROOM, fps)               # (at least a second: a short film too)
+    if grow and shown[0] <= first and shown[1] >= last + 0.5 * (end - last):
+        return None
+    return first, int(math.ceil(end))
+
+
+def _shown(region) -> tuple:
+    v = region.view2d
+    return v.region_to_view(0, 0)[0], v.region_to_view(region.width, 0)[0]
+
+
+def _by_user(area, region, scene) -> bool:
+    """Did the user zoom or scroll this time line since the app last fitted it to this animation?"""
+    was = _FITTED.get(area.as_pointer())
+    if was is None or was[:3] != (scene.name, scene.fresing.anim_baked, region.width):
+        return False                                           # (another film, or the window got another size)
+    now, px = _shown(region), (was[4] - was[3]) / max(1, region.width)
+    return abs(now[0] - was[3]) > 2 * px or abs(now[1] - was[4]) > 2 * px
+
+
+@bpy.app.handlers.persistent
+def _fitted_gone(*_args) -> None:
+    _FITTED.clear()                                            # (another project: an address may be another area's now)
+
+
 def fit_timeline(scene) -> None:
-    """Show the whole new animation in every timeline (bug hunt 0328 row 35: 526 frames, the timeline kept 0-250).
+    """Show the whole new animation in every timeline (bug hunt 0328 row 35: 526 frames, the timeline kept 0-250), with
+    about a quarter more after its end (task 0856b); a zoom the user chose after a Build of this animation stays, and a
+    Build again of the same film only zooms out (in when the film became much shorter).
     From a timer: the operator that built may still hold the window."""
     if bpy.app.background:
         return
+    grow = _GROWING[0]
 
     def run():
         try:
+            if _fitted_gone not in bpy.app.handlers.load_post:
+                bpy.app.handlers.load_post.append(_fitted_gone)
             wm = bpy.context.window_manager
             for win in wm.windows:
                 if win.scene != scene:
@@ -2886,15 +2939,32 @@ def fit_timeline(scene) -> None:
                     if area.type != "DOPESHEET_EDITOR" or getattr(area, "ui_type", "") != "TIMELINE":
                         continue
                     region = next((r for r in area.regions if r.type == "WINDOW"), None)
-                    if region is None:
+                    if region is None or _by_user(area, region, scene):
                         continue
-                    with bpy.context.temp_override(window=win, area=area, region=region):
-                        bpy.ops.action.view_all()
+                    shown, n = _shown(region), scene.frame_end - scene.frame_start
+                    again = area.as_pointer() in _FITTED and _FITTED[area.as_pointer()][:2] == (
+                        scene.name, scene.fresing.anim_baked) and n >= 0.25 * (shown[1] - shown[0])
+                    want = view_wanted(shown, scene.frame_start, scene.frame_end, grow or again, scene.render.fps)
+                    if want is not None:
+                        _show_frames(win, area, region, scene, want[1])
+                    _FITTED[area.as_pointer()] = (scene.name, scene.fresing.anim_baked, region.width, *_shown(region))
         except Exception as exc:  # noqa: BLE001 - a view, never worth an error
             print("Fresing Render: fit timeline:", exc)
         return None
 
     bpy.app.timers.register(run, first_interval=0.05)
+
+
+def _show_frames(win, area, region, scene, last: int) -> None:
+    """The time line from the film's start to frame ``last``. Blender only fits the view to the scene's own frames, so its
+    end stands there for that one call."""
+    end = scene.frame_end
+    try:
+        scene.frame_end = last
+        with bpy.context.temp_override(window=win, area=area, region=region):
+            bpy.ops.action.view_all()
+    finally:
+        scene.frame_end = end
 
 
 def _past_limits(scene, jkeys: dict, f_end: int) -> list[str]:

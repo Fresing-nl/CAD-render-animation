@@ -1304,6 +1304,8 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
     notes += vehicle_rig.after_model_update(scene, by_uid, mapping)          # vehicles on their wheels (task 0847a)
     from . import track_ride
     notes += track_ride.after_model_update(scene, by_uid, mapping)           # machines on track sets (task 0868a)
+    from . import platforms
+    notes += platforms.after_model_update(scene, by_uid, mapping)            # platforms on cylinders (task 0857e)
     return notes
 
 

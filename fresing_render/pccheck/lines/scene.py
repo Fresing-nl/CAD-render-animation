@@ -2188,7 +2188,8 @@ def place_remove(ctx):
     left = [o.name for o in scene.objects if o.get(build.PROP_KIND) in build.MODEL_KINDS + build.JOINT_KINDS]
     _check(not left and not len(s.joints) and not len(s.cylinders) and not len(s.callouts),
            f"left after Remove: {left[:5]}, {len(s.joints)} joints, {len(s.callouts)} labels")
-    _check(not any(len(a.blocks) for a in s.animations), "an animation step of the crane is left")
+    # (the lesson's camera flight stays: its camera is still there, task 0856b)
+    _check(not any(b.kind != "CAMERA" for a in s.animations for b in a.blocks), "an animation step of the crane is left")
     return "trolley: its joint went, the rest builds; crane: nothing left"
 
 
@@ -2582,6 +2583,64 @@ def maker_presets(ctx):
                 model_check=False)
     return (f"{P.line(first, M._show)}; made in {made:.2f} s, saved in {saved_s:.2f} s, used in {used:.2f} s, as an "
             f"environment in {env_s:.2f} s; render {info['seconds']} s")
+
+
+@line("maker.generate", "Surroundings maker: Generate… makes a workshop of each kind round the mill; Again, Back, a number",
+      "0.2.671",
+      what="Fresing > Surroundings maker…, Workshop, Simple, Generate…: each of the seven kinds round the test mill, then a "
+           "machine shop with number 217, Again five times, Only the looks, Only the things, Back, and 217 typed again: the "
+           "same workshop, the mill never moved; rendered small from inside (processor, draft): judge a machine shop with "
+           "the mill on its free floor", order=2597)
+def maker_generate(ctx):
+    import bpy
+
+    from ...blender import maker_workshop as M, ops_maker_generate as O, render
+    from ...core import workshop as W, workshop_gen as G, workshop_kinds as K
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "ws_generate"), "the Workshop tab's Generate is missing")
+    root = M.machine_roots(scene)[0]
+    stood = root.matrix_world.copy()
+    made = []
+    for kind in K.ORDER:
+        O.forget()
+        O.pick_kind(kind)
+        O.FORM["size"] = "S"
+        t0 = time.perf_counter()
+        O.generate(scene, "1")
+        bpy.context.view_layer.update()
+        made.append(time.perf_counter() - t0)
+        h = O.hall(scene)
+        _check(h is not None and h.rec["kind"] == kind, f"Generate did not make a {K.table()[kind]['words']}")
+    O.set_up_test(scene)
+    first = W.to_data(M.get(scene))
+    again = []
+    for _ in range(5):
+        t0 = time.perf_counter()
+        O.again(scene)
+        bpy.context.view_layer.update()
+        again.append(time.perf_counter() - t0)
+    _check(G.number_text(O.hall(scene).rec) == "222", "Again did not count on from 217 to 222")
+    O.again(scene, "looks")
+    O.again(scene, "things")
+    O.back(scene)
+    O.back(scene)
+    _check(G.number_text(O.hall(scene).rec) == "222", "Back did not bring the workshop from before")
+    O.generate(scene, "217")
+    _check(W.to_data(M.get(scene))["walls"] == first["walls"], "number 217 did not make the same walls again")
+    words = O.check_test(scene)
+    _check((root.matrix_world.translation - stood.translation).length < 1e-6, "the mill moved")
+    _outside, inside = M.test_cameras(scene)
+    scene.camera = inside
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "maker_generate.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "maker_generate", "A generated machine shop, number 217, round the test mill (processor, draft)",
+                model_check=False)
+    ctx.metric("a workshop generated (slowest of 7 kinds)", max(made), "s")
+    return (f"{words}; each kind made in at most {max(made):.2f} s, Again in at most {max(again):.2f} s; render "
+            f"{info['seconds']} s")
 
 
 def _yard_ground():

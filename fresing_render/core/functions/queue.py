@@ -17,7 +17,7 @@ fn(id="queue.output_time_test", order=2470, short="Output time test", title="Tim
    guide="queue-time-test", since="0.2.426",
    workspaces=("product", "education"))                # task 0566: the same test as the Video box's
 fn(id="queue.still", order=2480, task_ws=('sales', 'animator', 'video', 'houses'), title="Render queue: a picture", family="queue", panel="FRESING_PT_queue",
-   button="fresing.queue_add", guide="queue", tour=("queue",), pccheck=("queue.frame_shown",), lesson="crane:13", since="0.2.12",
+   button="fresing.queue_add", guide="queue", tour=("queue",), pccheck=("queue.frame_shown",), lesson="crane:14", since="0.2.12",
    changed="0.2.322")                                  # task 0445: says where it went, quality + size + time left per row
 fn(id="queue.video", order=2490, task_ws=('sales', 'animator', 'video'), title="Render queue: a video", family="queue", panel="FRESING_PT_queue",
    button="fresing.queue_add", guide="queue", tour=("queue",),

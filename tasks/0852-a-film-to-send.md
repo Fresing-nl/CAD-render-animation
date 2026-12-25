@@ -136,7 +136,7 @@ Opus · Medium was right.
 
 # 0852d – Everything for a film in the right workspace
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** done (24 Dec 2026) · **Branch:** the session's
 **Area:** `core/functions/animation.py`, `video.py`, `web.py`, `core/functions/__init__.py`'s workspace tables, one line in `ui_motion.py`, tests, guide
 
 1. *Animator* and *Video producer* have title card and logo but no **clash check**; *Machine builder* has the check but not the cards. Each of the three gets both.
@@ -144,6 +144,31 @@ Opus · Medium was right.
 3. *Lifting plans* gets the **3D page**, in Make and in 5.
 4. Look with the same question at the other workspaces: which function does a film for a customer need that is missing there? A list in the report; build only 1 – 3.
 5. Own workspaces he saved do not change.
+
+## Report (0852d, 24 Dec 2026)
+
+**Done, 1 – 3 and 5.**
+- **Clash check** is now in *Animator* and *Video producer*; **title card and logo** (with their preview in the camera view) are now in *Machine builder*; *Lifting plans* has the **3D page**, in Make and in 5 (with all the page's options).
+- **Essentials:** a grey line at the bottom of 6 Animation, "Title card, logo and clash check are in the Animator workspace", with **Switch to Animator**. It shows only in the built-in Essentials.
+- Own saved workspaces are as they were (not changed in code). The workspace descriptions and the guide's table follow.
+
+**4. What else a film for a customer lacks (not built).** Judged from each workspace's function list; Render animation, Quick look and the e-mail clip buttons are drawn in 6 Animation whatever the list says.
+
+| Workspace | Not in its list |
+| --- | --- |
+| Lifting plans | title card, logo, music, labels – **the biggest gap: a lift film for a customer needs all four** |
+| Sales | clash check, labels |
+| Machine builder | labels, music, ready-made camera moves, product video, 3D page |
+| Reviewer | title card, logo, music, camera moves |
+| Education | 3D page |
+| CNC, Offshore, Product design, Animator, Video producer | nothing |
+| Quick render, Welding, Houses, Client view | no animation at all, on purpose (Houses has no title card or logo) |
+
+My advice: give Lifting plans the four video functions as a next small task.
+
+**Tests:** `tests/test_workspaces_0852d.py` (6; the workspace checks fail without the change). Panel looked at in the app under a virtual screen. `tests/data/functions_dump.json` written again. No new tour stop or PC-check line: nothing new to run, only where existing things show. No guide picture changes.
+**GitHub:** one `[full run]` (51670553908). Real-app piece r33 stopped at the 15-minute limit in the track-set test with every check passed up to then; that job alone was run again and is green.
+**Also:** I marked the task "running" late, after building instead of before. Sonnet · Medium was right. No subagents.
 
 ---
 
@@ -270,6 +295,21 @@ the same moment on one machine, so rough; most of it was there before).
 2. **One font:** without a brand font the preview takes the app's font and the film Blender's typewriter letters. Both take the app's.
 3. Pictures: a dark, a light and a two-coloured logo, preview beside film.
 
+## Report 0852i (24 Dec 2026)
+
+**Done.**
+- **Cards:** the title and end card pick a white or dark ground (and dark or white words) from the logo's own solid pixels, unless the colour was chosen. A chosen colour stays; the line under Contact in *Brand kit & logo* says "Logo will not read" (or Text) and **Auto** hands the colours back. A saved kit remembers that no colour was chosen. A logo without see-through (a JPG box) gets the ground nearest its border.
+- **Font:** without a brand font the film now uses the app's font (Inter), as the camera view does; this also covers captions, labels, watermark and picture captions in the video.
+- **Unchanged:** a kit saved before keeps its colours; without a logo the cards are as before; labels, picture cards and the exhibition stand use the colour boxes as they did.
+
+**Pictures** (`img/0852i_cards.jpg`, real Blender 5.2.3 on the web machine, left the camera view's drawing, right the film's frame): dark-lettered logo → white card, light-lettered → dark, green and red → white.
+
+**Tested:** `tests/test_cards_0852i.py` (11 tests), the video and finishing tests, PC check line `video.cards` (new), guide text and `img/panel_6_brand.png`.
+
+**Open:** the colour box still shows the dark default while the app has picked white; the line below says what is drawn. Limits used to judge "reads": contrast 1.8 for the logo, at most 12 % of it lost, 3.0 for the words.
+
+**Model:** Sonnet, effort as given – right for the task.
+
 ---
 
 # 0852k – More words for looks
@@ -379,7 +419,7 @@ kind of line (`stamps.CALLS`).
 
 # 0852l – The clearance check sees the ship
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0813 merged) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** the session's
 **Area:** `blender/lifting_zones.py`, the plan and side views of the sheet, `core/lifting_drawing.py`, tests, guide
 
 Report 0830b, rows 1 and 13; answer 4: ship and deck cargo count.
@@ -389,6 +429,35 @@ Report 0830b, rows 1 and 13; answer 4: ship and deck cargo count.
 4. "worst: grey" becomes what is missing: "not entered: ground pressure".
 5. Older plans: "check again" once, with the reason.
 **An independent tester** places 100 random containers and compares the distance by hand.
+
+## Report (0852l, 24 Dec 2026)
+
+**What changed**
+- **Everything that stands round the lift counts:** quay, hull, rails, house, deck cargo, vessel deck, workshop, yards, fences, vehicles, trees, placed library props, pipes. New: `core/lifting_around.py`, `blender/lifting_around.py`.
+- **The rule** (guide, row and sheet): the ground, a floor or a deck is no obstacle to what is above it. What stands beside the load counts from the start, also at the pick and the set-down. A pallet or cradle does not count for the load as long as the load is not lowered into it.
+- **Not looked at is named** in the row and on the sheet: water, grass and small stones, hidden parts, other machines that move in the same film. The tandem sheets say that they do not check the clearance.
+- **Plan and side views** draw the quay's edge, the ship, her deck and rails, halls; the side view cuts them in the boom's plane.
+- **"worst: grey" is gone:** the panel's title says "missing" (longer words were cut off there), the line under Check along the path says "Not entered: ground pressure."
+- **Older plans** say once "Check again: ship and quay count now."
+
+**The fault, before and after** (AT-40 with the 6 t pump skid on Quayside): before amber, 3.45 m to a container, the ship's rail not seen; now red, 0.52 m from the counterweight to the rail.
+
+**Tested** (4-core web machine; nothing on the owner's PC)
+- Independent tester (a subagent that did not write the code): 125 random containers on open ground, quay and deck, one crane pose; 125 agreed with its own exact distance. Largest excess 0.9 cm, on large parts 6.1 cm.
+- It also found 16 failing cases (wrong green or amber, old answers, false reds, things not named). All 16 are mended and stay as tests: `tests/test_lifting_around_indep.py`.
+- Found on the way: a part deep inside a roof read green; it reads 0 m, red.
+- Speed: check along the path on Quayside 2.4 s (before this task 5.0 s), in a workshop 3.5 s; plan sheet 20 s (before 22 s).
+
+**For the owner to know:** more lifts will read red. The default "Hoist clear" is 2 m and 3.05 m is needed from a structure, so passing over a rail or a neighbour at the pick can be red. Set the distance needed under Clearance & zones.
+
+**Left open**
+- An obstacle that moves in the same film counts as it stands now, not along its way (it is named).
+- A user's own object whose name starts with "FR " is taken for one of the app's drawings and is not seen or named.
+- Changed settings of a modifier (more copies in a row) do not ask for a new check.
+- Tandem lifts have no clearance check.
+- Not tried: a driving vehicle, a sailing ship as an obstacle, random containers at several crane poses.
+
+**Runs:** three full runs, no lane run. The first was red on two tests (the undo rule: a new temporary shape needed its reason; the tour dump not written again). I read only the first of the two, so the second run was red on the other one. The third is green (`db203218a`). **Model:** Opus · Medium, right for this part. **Subagents:** one, the tester.
 
 ---
 

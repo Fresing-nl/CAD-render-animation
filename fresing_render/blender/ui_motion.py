@@ -1168,6 +1168,15 @@ def _draw_product_video(layout, context, window: bool = False) -> None:
     ui_video.draw_output_time_test(layout, context, a, "PRODUCT", None)
 
 
+def _essentials_hint(layout, context) -> None:
+    """Task 0852d: Essentials stays short – one line says where the film's other things are."""
+    if workspaces.current(context.scene).key != "essentials" or workspaces.shows(context.scene, "animation.clash"):
+        return
+    gap(layout)
+    hint(layout, context, "Title card, logo and clash check are in the Animator workspace")
+    layout.operator("fresing.workspace_pick", text="Switch to Animator", icon="RENDER_ANIMATION").name = "Animator"
+
+
 class FRESING_PT_animation(_Panel, bpy.types.Panel):
     bl_label = "6  Animation"
     bl_order = 5
@@ -1205,6 +1214,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         col.operator("fresing.anim_remove", text="", icon="REMOVE")
         a = animation.active(scene)
         if a is None:
+            _essentials_hint(layout, context)
             return
         col = split_props(layout)
         col.prop(a, "start_shot_pick", text="Start scene", icon="SCENE_DATA")     # task 0480b: the newest first
@@ -1316,6 +1326,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         from . import ui_video                                          # task 0514 (V5): the short clip
         gap(box, size=0.5)
         ui_video.draw_email_clip(box, context)
+        _essentials_hint(layout, context)
 
 
 # =============================================================================
