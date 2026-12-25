@@ -514,6 +514,11 @@ def sweep_values(scene, j, asks: list | None = None) -> tuple:
     if j.use_limits and not joints.is_motor(j):
         lo, hi = joints.limits(j)
         said = "its limits"
+        from . import platforms                        # task 0857e: a platform's cylinders all go along, as far as their
+        reach = platforms.reach_now(scene, j)          # strokes let them from where it stands now
+        if reach is not None:
+            lo, hi = max(lo, reach[0]), min(hi, reach[1])
+            said = "how far its cylinders reach"
     elif joints.is_motor(j) and j.kind == "ROTATE" and not asks:
         lo, hi = now, now + 2 * math.pi                # a motor turns without end: one whole turn
         said = "one full turn"
@@ -1189,6 +1194,8 @@ def _joint_checks(scene, j, deep, geo, windows) -> list:
                         [_thing(scene, st)]) for w, _v, st in asks if st["kind"] == "step"]
     elif not j.follows and not motor:
         lim += C.limits_wanted(j.name, j.kind, j.use_limits, lo, hi, [(w, v, _thing(scene, st)) for w, v, st in asks])
+    from . import platforms
+    out += [C.check("limits", C.PROBLEM, line) for line in platforms.said_by_the_film(scene, j)]        # task 0857e
     if j.follows:
         tops, why = joints.tops(scene, j), joints.cannot(scene, j)
         if tops and why:                                       # task 0857b

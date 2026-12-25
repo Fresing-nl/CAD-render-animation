@@ -14,7 +14,7 @@
 | **b** (B) | In the app | Opus · High | a |
 | **c** (C) | The look: five kinds, crumbs, dust, wet, cloud | Opus · Medium | b |
 | **d** (D) | Helper program and single grains | Opus · High | b, the owner's test |
-| **e** (E) | Final level, bucket that lifts soil | Opus · High | d |
+| **e** (E) | Final level (the bucket that lifts soil went to **0898a**, 25 Dec) | Opus · High | d |
 | **f** (F) | The quick drawing trick for milling and coolant | Opus · High | b |
 
 Parts without a section below are briefed by the lead when they can start; the study's build table holds until then.

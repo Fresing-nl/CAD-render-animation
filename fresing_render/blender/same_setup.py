@@ -978,6 +978,9 @@ def _put_on(scene, source, one, chosen, way, other_way, r) -> None:
             n0 = len(s.cylinders)
             notes += cylinders.rebuild_from_specs(scene, cs, by_t)
             r["cylinders"] += len(s.cylinders) - n0
+        if one.get("_platforms"):                                   # task 0857e: its joints and cylinders stand now
+            from . import platforms
+            platforms.copy_to(scene, one["_platforms"], uids, by_t, names_j)
         if lspecs:
             notes += loops.copy_to(scene, lspecs, uids, by_t, names_j, names_c)
         n0 = len(s.waycovers)

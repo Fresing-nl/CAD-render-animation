@@ -80,7 +80,7 @@ of their own; where only the parts could tell (two views on one part, a pose wit
 
 # 0856b – The list, Add at the playhead, Add here ▸ (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (24 Dec) · **Branch:** `claude/brave-newton-wy99zo`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** `claude/brave-newton-wy99zo`
 **Area:** new `blender/ui_add_list.py`, new `blender/ops_key_states.py`; `quiet.py` (the time line's right-click menu and header), `core/places.py`, functions, tour, PC check, a crane lesson step, guide. **Not:** `anim_bars.py` and its two neighbours (0856c), `key_states.py` (0856g)
 
 Read `tasks/0856/KEYS-API.md` and FINDINGS section 4 (e). This part gives the owner "pose to pose" with plain buttons.
@@ -93,6 +93,38 @@ Read `tasks/0856/KEYS-API.md` and FINDINGS section 4 (e). This part gives the ow
 7. The Client view: not there.
 
 **Done when:** a crane film of four poses and two cameras is made with at most ten clicks and no typed number (a real-app test does it) · one green `[full run]`, `changes/0856b.md`, report, queued.
+
+### Report 0856b (24 Dec 2026)
+
+**What there is now.** **Add to the animation** in the left panel: saved poses (and "As in the CAD file"), cameras, exploded
+views (apart / Together), lead motions (whole, Back, every stop), the selected part's joints with the value they have now,
+the weathers. A click puts it on the time line at the playhead; no animation is needed first; the film is built at once
+(above 20,000 objects: "Build & play to see it", and the film is out of date). The same list is **Add** in the time line's
+header (beside Marker: its right end is cut off at 200 % text) and **Add here (1.5 s)** in its right-click menu.
+- **What came of a click** stands in three lines that are always there at the top of the list, with a tick or a warning sign
+  (tooltip: the whole text) at the clicked row; it goes when the playhead goes elsewhere. No window, no row moves.
+- **Room after the end:** a Build shows a quarter more than the film; a click never zooms in; a zoom of the user's stays.
+- Function entry (in Essentials too), tour stop "A film from plain clicks", PC-check line `anim.add_list`, crane lesson step
+  12 of 16 (the camera flies along), guide section with picture. Notes: `tasks/0856/LIST-API.md` (for d and g),
+  `tasks/layout/0856b.md`.
+- **Put right on the way:** a refused review card left the film's own camera where its Build had moved it
+  (`review_proposals._film_back`). Seen with the lesson's film, which has a camera now.
+
+**Tested** (4-core web machine, software screen): `ui_test_add_list.py` 16/16 in the real app – **four poses and two cameras
+with exactly ten clicks, no number typed**, each pose exact, one Ctrl+Z, a refusal with nothing written, the user's zoom, the
+right click, the search with 17 poses, 200 % text at 1920 × 1080, not in the Client view; `tests/test_add_list.py` 11 tests. No
+independent tester (the brief asks for none).
+**Runs:** two `[full run]`s. The first (51654745110) was red in 11 pieces: lists and checks that named the crane lesson's 15
+steps, the left panel's order and the lesson's film, and the review fault above; one (`locations`, folders "not ready") had
+another cause: 17/17 on the web machine, green in the second. The second (51660525029, `main` merged in) is green, 27 min. In that merge
+`steps_0585g/dump.json.gz` was settled by hand: both sides had added an animation to the crane, so its numbers moved, and
+`main`'s new camera rows stand in this task's camera steps too. Nothing was lost, so it was queued with `--as-merged`; the newest `main`
+(0.2.666) test-merged after that settles by itself.
+**Model:** Opus · Medium, right for it.
+
+**Open:** not tried on Windows or on a graphics card · in the time line's header Moves / States is still cut off at 200 %
+text (it was before; 0856c's) · the list starts folded in the left panel · in the test tour the list's first
+click on a project of over 20,000 objects was tested with the limit lowered, not on a real one that big.
 
 ---
 
@@ -206,7 +238,7 @@ last two are no straight line of the angle), within 3 % for the boom alone.
 dump: only the two new, unset fields and the new tour film differ). 60,000 random lists without the new rules: the same times.
 
 **Tested** (4-core web machine): `tests/test_real_speed.py` (36), the lifting plan on every built-in crane (12), 59 test files of
-the area, the real-app tests "steps" and "lesson"; PC-check line, tour stop, the crane lesson's 16th step, guide with pictures.
+the area, the real-app tests "steps" and "lesson"; PC-check line, tour stop, the crane lesson's last step, guide with pictures.
 **Measured** (same machine, 40 steps): the line under a step 0.4 ms a redraw, 1.1 ms when something changed, nothing without a
 speed.
 
@@ -216,7 +248,8 @@ checked on that task's test model against its own formulas (carrier between two 
 **Queued with `--as-merged`:** 0856c and this task each added a film to the crane set. In the step dump this film moved from
 `animations[6]` to `[7]`, it has 0856c's row "Drawn as", and 0856c's film shows this task's line "Faster than real". No step, stop
 or row is gone. The third merge: the same again (the Turntable film `[11]` → `[12]`, 0854b's film `[9]` → `[10]` with this task's line
-"At real speed" under its boom step).
+"At real speed" under its boom step). The fourth: 0856b's "A film with six clicks" stands before this film, so it and the crane films
+after it moved one number up, and 0856b's pose steps show this task's line "At real speed" / "Faster than real". Nothing is gone.
 
 **Not as in the brief / open**
 - The review's Checks (0778) ask for no speed anywhere today, so nothing reads the field there yet.
@@ -245,12 +278,14 @@ then once more after the train of 24 Dec sent it back: `CLAUDE.md` is `main`'s a
 and once more the same evening (seven code files). New with what `main` brought: a joint that a closed ring works out (0857f) has no
 real speed of its own – its field is greyed out and no step waits for it –, and "Move to" in an arc (0854b) takes the step's own
 ramp with Motion "Machine", as the straight way does (two new tests, 38 now).
+Sent back a fourth time on 25 Dec (0856b landed): the crane lesson has 0856b's step 12 (one click) **and** this task's step, now the
+17th; the crane set has both films. The real-app tests "lesson" (55/55) and "lessoni" (40/40) passed on the merged code.
 
 ---
 
 # 0856g – More kinds on the time line (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0856b (its list) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start (0856b's list is there: `tasks/0856/LIST-API.md`) · **Branch:** the session's
 **Area:** `blender/key_states.py` (adds), `ui_add_list.py` (rows), `video.py` and `callouts.py` where a label, card or music needs a time, tests, guide
 
 1. **A saved scene** = its pose, camera, exploded view, weather and sea arrive together: preview all, then drop all, one undo step. What it holds that cannot be keyed (paint scheme, light look) is named. At the film's start it becomes the start scene.
