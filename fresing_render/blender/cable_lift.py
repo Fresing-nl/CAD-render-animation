@@ -446,8 +446,8 @@ def work_out(scene, item, fps: float, now: dict | None = None, times: bool = Fal
     for i in range(len(out.rows)):
         out.supports[i] += around
         for j in range(len(out.rows)):                      # (what lies already, and what still waits: it is pulled over that)
-            if j > i and any(float(CL.Rope(out.starts[j].line, out.radii[j]).distance(q)[0].min()) < 0.5 * out.radii[i]
-                             for q in (out.starts[i].line, out.starts[i].over)):
+            a, b = out.starts[min(i, j)], out.starts[max(i, j)]
+            if j != i and (LO.cross(a.line, b.line, out.radii[i], out.radii[j]) or LO.cross(a.over, b.line, out.radii[i], out.radii[j])):
                 continue                                    # (they cross as they lie: that is said, and nothing can lead one over)
             if j != i:
                 out.supports[i].append(CL.Support(CL.Rope(lies[j] if j < i else out.starts[j].line, out.radii[j]), name=out.names[j],

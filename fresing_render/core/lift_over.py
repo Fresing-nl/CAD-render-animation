@@ -243,14 +243,17 @@ def _join(path, s, leave: float, q0, t0, ahead, room: float):
     return m, _hermite(a[:2], way[:2] * size, q0[:2], t0[:2] * size, max(int(size / STEP), 12))
 
 
+def cross(a, b, ra: float, rb: float) -> bool:
+    """Do two cables' lines lie through each other?"""
+    return float(CL.Rope(b, rb).distance(a)[0].min()) < 0.5 * ra
+
+
 def crossings(starts: list, radii: list, names: list) -> list:
-    """Sentences: cables that lie through each other before they are lifted."""
+    """Sentences: cables that lie through each other before they are lifted, or once the earlier one is laid."""
     out = []
     for i in range(len(starts)):
         for j in range(i + 1, len(starts)):
-            a, b = starts[i].line, starts[j].line
-            d, _n = CL.Rope(b, radii[j]).distance(a)
-            if float(d.min()) < 0.5 * radii[i]:
+            if cross(starts[i].line, starts[j].line, radii[i], radii[j]) or cross(starts[i].over, starts[j].line, radii[i], radii[j]):
                 out.append(f"{names[i]} and {names[j]} cross on the ground before the rack: the cable for the farthest quadrant "
                            "lies nearest to the machine on the rack, and is lifted first")
     return out
@@ -527,10 +530,10 @@ def said(lifted: Lifted, bend: float, name: str, first_frame: int = 1) -> list:
         words = f.words()
     finally:
         f.min_radius = keep
-    deep, at_ = f._worst[0], f._worst[3]                    # a cable's end that dips into the ground for a moment is no news
+    deep, which, _piece, at_ = f._worst                    # a cable's end that dips into the ground for a moment is no news
     if deep > 0.0:
         k0 = max(at_ - lifted.lasts, 0)
-        deep = max(_lasting([max(f._probe(x)) for x in lifted.all()[k0:at_ + lifted.lasts + 1]], lifted.lasts, min))
+        deep = max(_lasting([f._probe(x)[which] for x in lifted.all()[k0:at_ + lifted.lasts + 1]], lifted.lasts, min))
     if deep < 0.8 * f.radius:
         words = [w for w in words if " is pressed " not in w]
     words = [w for w in words if not re.search(r" is put \d mm into its place", w)]        # (``splice`` spreads that over ``SETTLE``)
