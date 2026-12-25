@@ -27,8 +27,13 @@ def beam(v):
         return s.ready()
     s.side_plate("AXLE HANGER", s.frame, [(-.60, v.hang), (-.40, v.hang), (-.45, z + .42 * h), (-.55, z + .42 * h)], (y0 - .06, y0 + .06))
     k = max(.05, (h - .17) / .30)                                       # an air bag from the arm to the frame
-    s.add(revolve("AIR SPRING", "rubber", [(0, .30 * k), (.12, .30 * k), (.145, .24 * k), (.135, .16 * k), (.15, .09 * k), (.12, .02), (.08, 0), (0, 0)], 18, "z").moved(t=(s.x(.38), y0, z + .16)), both=True)
-    s.tube("BRAKE CYLINDER", s.frame, [(.10, .30, z + .10), (.30, .30, z + .13)], .075, 12, both=True)
+    ys = y0                                                            # beside the beam's flange, not through it
+    if abs(y0 - v.girder) < .235:
+        ys = v.girder - .235 if v.girder - .235 >= .20 else v.girder + .235
+    if abs(ys - y0) > .08:
+        s.box("SPRING SEAT", s.frame, (.30, .46), (min(ys - .07, y0), max(ys + .07, y0)), (z + .125, z + .162), .004, both=True)
+    s.add(revolve("AIR SPRING", "rubber", [(0, .30 * k), (.12, .30 * k), (.145, .24 * k), (.135, .16 * k), (.15, .09 * k), (.12, .02), (.08, 0), (0, 0)], 18, "z").moved(t=(s.x(.38), ys, z + .16)), both=True)
+    s.tube("BRAKE CYLINDER", s.frame, [(.05, .30, z + .10), (.22, .30, z + .12)], .075, 12, both=True)
     s.tube("SHOCK", s.frame, [(.05, y0 - .10, z), (-.22, y0 - .10, v.hang)], .028, 8, both=True)
     return s.ready()
 
@@ -139,7 +144,7 @@ def _track(t, w):
 
 _TYRE = ("tyre_r", "tyre_w", "twin")
 MODULES = (
-    Axle("beam", "Air-sprung axles", beam, weight=9, asks=(*_TYRE, "track", "inner", "hang", "many", "paint"), track=_track, close=False),
+    Axle("beam", "Air-sprung axles", beam, weight=9, asks=(*_TYRE, "track", "inner", "hang", "many", "paint", "girder"), track=_track, close=False),
     Axle("swing", "Swinging axles of heavy modules", swing, weight=.3, asks=(*_TYRE, "track", "inner", "bogie_z"), track=lambda t, w: (round(w / 2 - .25, 4), round(w / 2 - .50, 4)), guards=False, close=False),
     Axle("torsion", "Rubber-sprung axle under the bed", torsion, weight=.5, asks=(*_TYRE, "track", "floor", "beside"), track=lambda t, w: (round(w / 2 - t.w / 2 - .03, 4), 0.0), close=False),
     Axle("beside", "Rubber-sprung axle, wheels beside the bed", torsion, weight=.5, asks=(*_TYRE, "track", "floor", "beside"), track=lambda t, w: (round(w / 2 + t.w / 2 + .05, 4), 0.0), close=False),

@@ -173,7 +173,7 @@ def test_the_wheels_and_what_moves_keep_their_names():
         assert nodes == {f"wheel_{k + 1}{s}" for k in range(n) for s in "lr"}
         assert [a.x for a in lay.axle_list()] == sorted((a.x for a in lay.axle_list()), reverse=True)
     names = {q["node"]: q["name"] for i in ("semi_low_ramps", "semi_tipper_box", "semi_reefer_town", "semi_long_flat", "trailer_turning_flat") for q in layout(trailer(i)).moves()}
-    assert {"ramps", "tip", "pull", "dolly", "legs"} <= set(names) and all(n[0].isupper() for n in names.values())
+    assert {"ramps", "tip", "dolly", "legs"} <= set(names) and all(n[0].isupper() for n in names.values())
 
 
 # --------------------------------------------------------------------------------------------- what fits

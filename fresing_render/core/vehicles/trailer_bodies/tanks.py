@@ -73,7 +73,7 @@ def silo(v):
         s.side_plate("SADDLE", "chassis", [(d - .12, -.05), (d + .12, -.05), (d + .06, .48), (d - .06, .48)], (.86, .89))
         s.box("SADDLE FOOT", "chassis", (d - .10, d + .10), (.54, .90), (-.08, -.03), .006, both=True)
     s.tube("AIR PIPE", "stainless", [(1.25, .97, .20), (2.15, .97, .14), (3.35, .97, -.03), (L - 1.0, .97, -.03), (L - .5, .80, -.10)], .045, 10)
-    ends = [(d, low - .12) for d, low in fun]
+    ends = [(d, low - .12) for d, low in fun if d > v.ahead + OVER]     # (what lies over the truck runs down to the first valve)
     z1 = ends[-1][1]
     s.tube("POWDER PIPE", "stainless", [(ends[0][0] - .15, 0, ends[0][1]), *((d + .2, 0, z) for d, z in ends), (L - .75, 0, min(-.44, z1)), (L + .02, 0, -.38)], .062, 12)
     for d, z in ends:
@@ -94,13 +94,16 @@ def silo(v):
     return s.ready([(2.0, 3.6, .55, -.48, .2)], [loft("w", "body", [ring(a - .44, .4), ring(a, R), ring(b, R), ring(b + .44, .4)])])
 
 
+OVER = 2.9                               # metres behind the king pin that a funnel stays clear of: the truck's rear end swings there
+
+
 def funnels(v):
     """[(place, lower end)]: one every 2.4 m; those over the wheels end higher."""
     a, b = .55, v.long - .85
     n = max(2, round((b - a) / 3.0))
     ds = [round(a + (b - a) * (k + .5) / n, 3) for k in range(n)]
     ax = [q + v.ahead for q in v.axles]
-    return [(d, .02 if ax and ax[0] - v.tyre_r - .15 < d < ax[-1] + v.tyre_r + .15 else -.48) for d in ds]
+    return [(d, .02 if d < v.ahead + OVER or ax and ax[0] - v.tyre_r - .15 < d < ax[-1] + v.tyre_r + .15 else -.48) for d in ds]
 
 
 def _ring(r, z, n=12):

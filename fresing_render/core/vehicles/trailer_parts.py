@@ -185,8 +185,9 @@ class Semi:
         self.box("SKID PLATE", self.frame, (front, back), (-.60, .60), (z, z + .012), .003)
         self.add(revolve("KING PIN", "steel", [(0, -.085), (.045, -.085), (.045, -.062), (.0365, -.058), (.0365, -.028), (.045, -.024), (.045, .0)], 16, "z").moved(t=(self.x(0), 0, z)))
 
-    def legs(self, d=2.45, top=1.05, y=.72, up=False, style="square"):
-        """Landing legs with foot plates; the inner tube is the part that slides (``legs``)."""
+    def legs(self, d=2.45, top=1.05, y=.72, up=False, style="square", beam=.55, low=None):
+        """Landing legs with foot plates; the inner tube is the part that slides (``legs``). ``beam`` = the middle of the beams they are braced to, ``low`` =
+        what the shaft between them passes under (the lower edge of a beam in the middle)."""
         s, foot = .062 if style == "square" else .055, .42 if up else 0.0
         self.box("LEG", self.frame, (d - s, d + s), (y - s, y + s), (.46, top), .010, both=True)
         self.box("LEG HEAD", self.frame, (d - s - .03, d + s + .03), (y - s - .02, y + s + .012), (top - .30, top - .02), .008, both=True)
@@ -199,11 +200,14 @@ class Semi:
                 rest.append(revolve("LEG WHEEL", "chassis", [(0, -.07), (.15, -.07), (.15, .07), (0, .07)], 20, node="legs").moved(t=(self.x(d), y0, .15)))
         self.m.doors["legs"] = Door((self.x(d), 0.0, .38), "slide", (0.0, 0.0, .42))
         self.add(opened(rest, self.m.doors, {"legs": 1.0}) if foot else rest)
-        self.tube("LEG SHAFT", self.frame, [(d, -y, top - .14), (d, y, top - .14)], .018, 6)
+        shaft = top - .14 if low is None else min(top - .14, low - .04)
+        self.tube("LEG SHAFT", self.frame, [(d, -y, shaft), (d, y, shaft)], .018, 6)
         for s_ in (-1, 1):                                                              # braces to the frame
-            self.tube("LEG BRACE", self.frame, [(d, s_ * y, .62), (d + .38, s_ * .55, top)], .022, 6)
-        self.tube("LEG BRACE", self.frame, [(d, -y, .62), (d, y * .1, top)], .018, 6)
-        self.tube("LEG BRACE", self.frame, [(d, y, .62), (d, -y * .1, top)], .018, 6)
+            self.tube("LEG BRACE", self.frame, [(d, s_ * y, .62), (d + .38, s_ * max(.30, min(.55, beam)), top)], .022, 6)
+            if low is None:
+                self.tube("LEG BRACE", self.frame, [(d, -s_ * y, .62), (d, s_ * y * .1, top)], .018, 6)
+            else:                                                                       # (a beam in the middle: up to its side)
+                self.tube("LEG BRACE", self.frame, [(d, s_ * y, .62), (d, s_ * (beam + .02), top)], .018, 6)
         self.box("LEG GEARBOX", self.frame, (d - .07, d + .07), (-y - .15, -y - .06), (top - .24, top - .04), .012)
         self.tube("LEG CRANK", "steel", [(d, -y - .14, top - .14), (d, -1.13, top - .14), (d + .04, -1.15, top - .14), (d + .32, -1.15, top - .16), (d + .34, -1.19, top - .16)], .011, 6)
 

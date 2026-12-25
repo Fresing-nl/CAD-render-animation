@@ -88,17 +88,20 @@ def cooled(v):
         _side_door(s, min(4.10, L * .4), H, w / 2)
     TW.rear_doors(s, L, w, 0, H, frame="stainless", head=.16, hinges=4, post=.12, sill=.18, leaf=.06)
     deep, wide, z = _cooler(v)
-    TW.cooler(s, 0, z, wide, deep, v.cooler)
+    TW.cooler(s, 0, z, wide, _MOST[v.cooler], v.cooler, v.ahead)
     _lamps(s, v, 1.12, .08, .08)
     s.tape(.2, L - .2, .32, w / 2 - .0015, (L + .011, 1.27, -.10))
     TW.buffers(s, L, w, -.19, .24)
     return s.ready([*_far(v, w / 2), (-deep, 0, wide / 2, *z)])
 
 
+_MOST = {"tall": .43, "slim": .24}       # how far each cooling machine stands out before the wall, at most
+
+
 def _cooler(v):
     """(how deep, how wide, (from, to) above the bed) of the cooling machine."""
-    h = v.height
-    return (.43, 2.05, (round(max(.10, h - 2.05), 3), round(h - .15, 3))) if v.cooler == "tall" else (.24, 2.15, (round(max(.30, h - 1.65), 3), round(h - .10, 3)))
+    h, deep = v.height, TW.cooler_deep(0.0, v.ahead, _MOST[v.cooler])
+    return (deep, 2.05, (round(max(.10, h - 2.05), 3), round(h - .15, 3))) if v.cooler == "tall" else (deep, 2.15, (round(max(.30, h - 1.65), 3), round(h - .10, 3)))
 
 
 def _side_door(s, d0, H, y):
@@ -126,7 +129,7 @@ MODULES = (
          usual={**_GUARDED, "under": ("air_tanks",)}, mass=1.9, moving=REAR_DOORS, close=False),
     Body("box", "Box", box, weight=3, asks=("long", "height", "wide"), fields=(Field("walls", "Walls", (Option("smooth", "Smooth", 3), Option("panels", "Upright joints", 1), Option("ribbed", "Pressed steel", 1))),),
          high=lambda v: v.height, height=(2.0, 3.10, .01, 2.73), dense=1.9, edge="box", needs=_LEVEL, usual={**_GUARDED, "under": ("air_tanks",)}, mass=2.4, moving=REAR_DOORS, close=False),
-    Body("reefer", "Refrigerated box", cooled, weight=3, asks=("long", "height", "wide"), fields=(Field("cooler", "Cooling machine", (Option("tall", "Tall", 2), Option("slim", "Flat and wide", 1))),
+    Body("reefer", "Refrigerated box", cooled, weight=3, asks=("long", "height", "wide", "ahead"), fields=(Field("cooler", "Cooling machine", (Option("tall", "Tall", 2), Option("slim", "Flat and wide", 1))),
          Field("side", "Door in the side", (Option("none", "None", 2), Option("door", "One, on the right", 1)))), high=lambda v: v.height, out=lambda v: _cooler(v)[0] + .02, height=(2.0, 2.90, .01, 2.72), conditioned=True,
          dense=1.8, edge="box", needs=_LEVEL, gives=("cooler",), usual={"left": ("fuel_tank", "side_guard"), "right": ("side_guard",), "under": ("air_tanks",), "width": 2.60}, mass=3.4, moving={**REAR_DOORS, "door_side": "Side door"}, close=False),
 )

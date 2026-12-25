@@ -17,6 +17,7 @@ one choice – or a later version that offers more – leaves the others as they
 from __future__ import annotations
 
 import hashlib
+import copy
 import json
 import math
 from dataclasses import dataclass, field
@@ -77,7 +78,11 @@ class Number:
     sort = "number"
 
     def takes(self, v) -> bool:
-        return v is None or isinstance(v, (int, float)) and not isinstance(v, bool) and self.lo - 1e-6 <= v <= self.hi + 1e-6
+        return v is None or isinstance(v, (int, float)) and not isinstance(v, bool) and self.lo - 1e-6 <= v <= self.hi + 1e-6 and (self.step < 1 or abs(v - round(v)) < 1e-6)
+
+    def range(self) -> str:
+        """From where to where it goes, in words."""
+        return f"from {self.lo:g} to {self.hi:g} {self.unit}".strip()
 
     def on_step(self, v: float, how=round) -> float:
         """The nearest value there is (``how`` = math.floor: the next one down)."""
@@ -372,6 +377,13 @@ def legal(sp: dict) -> list:
     if k is None or d is None or k.group == "machine":
         return []
     out, s, hitch = [], d.size(sp), trait(sp, "hitch")
+    row = train(sp) if k.group != "trailer" else [(sp, 0.0)]          # (what hangs behind a trailer is said by what pulls them all)
+    if len(row) > LONG["vehicles"]:
+        return [f"At most {LONG['vehicles'] - 1} trailers behind one another"]
+    for (a, x0), (b, _x1) in zip(row, row[1:]):
+        how = trait(b, "hitch")[0]
+        if how not in trait(a, "couplings"):
+            return [f"\"{_named(b)}\" does not fit {"this vehicle's coupling" if a is sp else 'the coupling of the trailer before it'}: it needs {COUPLED[how]}"]
     if s.special:
         return []
 
@@ -385,26 +397,33 @@ def legal(sp: dict) -> list:
         over("King pin to the trailer's rear", hitch[1][0] - s.rear, LEGAL["king_pin"])
     if k.group == "trailer":
         return out                                                    # (what hangs behind it is said by what pulls them all)
-    row = train(sp)
-    for (a, x0), (b, _x1) in zip(row, row[1:]):
-        if trait(b, "hitch")[0] not in trait(a, "couplings"):
-            out.append(f"The {get(b['kind']).title.lower()} does not fit this vehicle's coupling" if a is sp else f"The {get(b['kind']).title.lower()} does not fit the coupling of the trailer before it")
-            return out
     if len(row) == 1:
         return out
     sizes = [design_of(v).size(v) for v, _x in row]
     if any(z.special for z in sizes[1:]):
         return out
     long, how = any(z.long for z in sizes), trait(row[1][0], "hitch")[0]
-    if len(row) > LONG["vehicles"]:
-        out.append(f"At most {LONG['vehicles'] - 1} trailers behind one another")
-    elif len(row) > 2 and not long:
+    if len(row) > 2 and not long:
         out.append(f"Two trailers go together only in a long combination, up to {LONG['length']:.2f} m")
     over("Too long with its trailer" if len(row) == 2 else "Too long with its trailers", s.front - min(x + z.rear for (_v, x), z in zip(row, sizes)),
          LONG["length"] if long else LEGAL["articulated" if how == "fifth_wheel" else "road_train"])
+    lays = [design_of(v).frame.layout(v) if design_of(v).frame is not None else None for v, _x in row]
+    if long and all(lays):                                            # (what nobody loaded is empty)
+        tonnes = sum(q.gross() for q in lays)
+        if tonnes > LONG["weight"] + .05:
+            out.append(f"The whole combination weighs {tonnes:.1f} t, at most {LONG['weight']:.0f} t")
     for v, _x in row[1:]:
         out += legal(v)
     return out
+
+
+COUPLED = {"fifth_wheel": "a fifth wheel", "drawbar": "a coupling for a drawbar", "ball": "a ball"}
+
+
+def _named(sp: dict) -> str:
+    """A vehicle in a sentence: put together from modules by its design's name (a dolly is no link trailer), else by its kind's."""
+    d = design_of(sp)
+    return d.title if d is not None and d.frame is not None else get(sp["kind"]).title
 
 
 def train(sp: dict) -> list:
@@ -429,18 +448,34 @@ def trailers(sp: dict) -> list:
 
 def problems(sp: dict) -> list:
     """What is wrong with a spec, in plain words ([] = all right)."""
-    k = get(sp.get("kind", ""))
+    k = get(sp["kind"]) if isinstance(sp.get("kind"), str) else None
     if k is None:
-        return [f"This app does not know the vehicle '{sp.get('kind', '')}'"]
-    d = design_of(sp)
+        return [f"This app does not know the vehicle '{str(sp.get('kind', ''))[:60]}'"]
+    d = design_of(sp) if isinstance(sp.get("design", ""), str) else None
     if d is None:
-        return [f"This app does not know the design '{sp.get('design', '')}'"]
+        return [f"This app does not know the design '{str(sp.get('design', ''))[:60]}'"]
+    behind = behind_it(sp)
+    if behind:
+        return behind
     if d.frame is not None:
         return d.frame.problems(sp) or legal(sp)
     own = fields(sp)
     out = [f"{f.label}: '{sp.get(f.id, '')}' is not known" for f in own if not f.takes(sp.get(f.id))]
     out = out or [why_not(sp, f.id, sp[f.id]) for f in own if sp[f.id] not in _ids(d, f)]
     return out or [r.why for r in _rules(k, d) if r.broken(sp)] + legal(sp)
+
+
+def behind_it(sp: dict) -> list:
+    """What is wrong with the trailer by itself."""
+    t, k = sp.get("trailer"), get(sp["kind"])
+    if t is None:
+        return []
+    if not isinstance(t, dict):
+        return ["What hangs behind it is no trailer"]
+    got = problems(t)
+    if not got and trait(t, "hitch") is None:
+        got = [f"A {get(t['kind']).title.lower()} is no trailer"]
+    return [f"The trailer: {q}" if k.group != "trailer" else q for q in got]
 
 
 def _fit(sp: dict, keep: tuple = ()) -> dict:
@@ -496,7 +531,14 @@ def change_said(sp: dict, **choices) -> tuple:
     """``change``, and what gave way in plain words: (spec, ["The spare wheel went: …"]). Refused (``ValueError``, a sentence): what cannot
     be however the rest gives way."""
     k = get(sp["kind"])
+    choices = copy.deepcopy(choices)                                  # (a list that the caller changes later is not the vehicle's)
+    if choices.get("trailer") is not None:
+        wrong = behind_it({**sp, "trailer": choices["trailer"]})
+        if wrong:
+            raise ValueError(wrong[0])
     if "design" in choices:
+        if not isinstance(choices["design"], str):
+            raise ValueError(f"{k.title}: there is no design '{str(choices['design'])[:60]}'")
         d = design(choices["design"])
         if d is None or d.kind != k.id:
             raise ValueError(f"{k.title}: there is no design '{choices['design']}'")
@@ -532,7 +574,7 @@ def read(text: str) -> Optional[dict]:
     """A spec from its text, or None when it is none. Unknown words stay in it; ``problems`` names them."""
     try:
         d = json.loads(text)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, RecursionError):
         return None
     if not isinstance(d, dict) or not isinstance(d.get("kind"), str):
         return None

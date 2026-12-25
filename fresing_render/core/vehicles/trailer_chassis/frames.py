@@ -82,7 +82,10 @@ def step(v):
 # --------------------------------------------------------------------------------------------- for containers
 def lay_container(q):
     rear = q.whole - q.ahead
-    return Lay((), rear, q.group(rear), ((q.front_d, rear - .60),), seat=(q.front_d, rear - .238))
+    return Lay((), rear, q.group(rear), ((q.front_d, rear - .60),), seat=(q.front_d, rear - .238), spots=(_MIDDLE,))
+
+
+_MIDDLE = 2.83                          # a 20 ft container alone stands behind the neck: metres from the king pin to its front
 
 
 def _locks(s, places, z):
@@ -99,21 +102,22 @@ def container(v):
     for d in [a + .15, a + 1.4, 1.0, 2.2, *np.linspace(3.6, r - .6, max(3, round((r - 4.2) / 1.4)))]:
         z = top - .015 if d < 2.6 else bed - .04
         s.box("CROSS MEMBER BEAM", "body", (d - .05, d + .05), (-.45, .45), (p + .02 if d < 2.6 else z - .22, z), .008)
-    s.box("BOLSTER", "body", (a, a + .16), (-1.21, 1.21), (bed - .16, bed - .003), .012)
+    s.box("BOLSTER", "body", (a, a + .16), (-1.21, 1.21), (max(bed - .16, p - .05), bed - .003), .012)       # (over the truck's frame)
     front20 = r - .238 - 6.058 + .09
-    for d in (front20, front20 + 2.56, r - .10):                       # (flat over a wheel)
+    for d in (_MIDDLE + .09, front20, _MIDDLE + 6.058 - .09, r - .10):                       # (flat over a wheel)
         low = min(.20, bed - 2 * v.tyre_r - .02) if any(abs(d - q) < v.tyre_r + .16 for q in v.axles) else .20
+        low = .06 if d < 3 else low                                   # (the legs hang there)
         s.box("BOLSTER", "body", (d - .09, d + .09), (-1.22, 1.22), (bed - max(.03, low), bed - .012), .012 if low > .06 else .004)
     for y in (1, -1):
         s.side_plate("BOLSTER ARM", "body", [(front20 - .06, bed - .19), (front20 + .06, bed - .19), (front20 + .03, bed - .35), (front20 - .03, bed - .35)], (y * .45, y * .47), both=False)
-    _locks(s, (a + .07, front20, r - .32), bed)
+    _locks(s, (a + .07, _MIDDLE + .09, front20, _MIDDLE + 6.058 - .09, r - .32), bed)
     s.box("RUBBER BUFFER", "rubber", (r - .01, r + .02), (1.02, 1.20), (bed - .19, bed - .03), .010, both=True)
     return s.ready([(a, 2.6, .52, p, top), (2.6, r, .52, bed - .39, bed)])
 
 
 def lay_straight(q):
     rear = q.whole - q.ahead
-    return Lay((), rear, (*_front_axles(q), *q.group(rear)), ((q.front_d, rear - .45),), seat=(q.front_d, rear - .092))
+    return Lay((), rear, (*_front_axles(q), *q.group(rear)), ((q.front_d, rear - .45),), seat=(q.front_d, rear - .092), spots=tuple(round(rear - .092 - 6.058 - 6.134 * k, 4) for k in range(max(1, int((rear - q.front_d - .1) / 6.2)))))
 
 
 def container_straight(v):
@@ -389,8 +393,13 @@ TAIL = 1.0                               # metres from the middle of a link trai
 def lay_link(q):
     rear = q.whole - q.ahead
     ax = q.group(rear)
-    bed = ax[0] - q.tyre.r - .30
+    bed = _link_end(ax, q.tyre.r)
     return Lay((Deck(q.front_d, round(bed, 4), q.floor),), rear, ax, ((q.front_d + .05, bed),))
+
+
+def _link_end(ax, r):
+    """Where a link trailer's bed ends: before its wheels, and clear of the second trailer's front, which swings 2.04 m round the fifth wheel."""
+    return min(ax[0] - r - .30, (ax[0] + ax[-1]) / 2 - 2.07)
 
 
 def _fifth_wheel(s, d, z):
@@ -403,7 +412,7 @@ def link(v):
     """A bed that ends before the wheels; over them the fifth wheel of the next trailer."""
     s = Bench(v)
     ax, a, r, p = v.axles, -v.ahead, v.rear, v.pin
-    b = ax[0] - v.tyre_r - .30
+    b = _link_end(ax, v.tyre_r)
     _ladder(s, v, a, b)
     z = p - .17
     s.girder([(b - .6, z), (r - .04, z)], [(b - .6, z - .34), (ax[0] - .3, z - .24), (r - .04, z - .20)], .44)
@@ -456,10 +465,10 @@ MODULES = (
             nose=lambda q: {"head_z": q.floor - .08, "lamp_z": q.floor - .10, "lamp_y": 1.10, "lamps_at": .60, "out": .02}, marks=_on_arms(.45, .10, -9), gives=("locks", "narrow_nose"),
             usual={"body": "bare", "load": "c20", "stand": "wheel", "ahead": .86, "frame_paint": "body"}, close=False),
     Chassis("tank", "Narrow frame for a tank or a silo", tank, weight=1.5, asks=("ahead", "rear", "floor", "pin", "paint"), lay=lay_narrow, numbers={"length": (6.0, 13.7, .01, 11.2), "floor": (1.20, 1.45, .01, 1.22)}, tyres=_BIG, lines=(1, 4),
-            over=.06, over_pin=.065, legs=lambda q: q.floor - .10, girder=.56, nose=lambda q: {"head_z": q.floor + .09, "lamp_z": q.floor + .09, "lamp_y": 1.04, "bar": True, "out": .05}, marks=_on_arms(.56, .15, 2.0),
+            over=.06, over_pin=.065, legs=lambda q: q.floor - .10, girder=.56, nose=lambda q: {"head_z": q.floor + .09, "lamp_z": q.floor + .09, "lamp_y": 1.04, "bar": True, "out": .05}, marks=_on_arms(.56, .12, 2.0),
             gives=("saddles", "narrow_nose"), usual={"body": "tank_fuel", "ahead": 1.20}, close=False),
     Chassis("tipper", "Frame for a tipping body", tipper, weight=2, asks=("ahead", "rear", "floor", "pin", "axles", "paint"), lay=lay_narrow, numbers={"length": (6.5, 12.5, .01, 9.5), "floor": (1.22, 1.45, .01, 1.27)}, tyres=_BIG, lines=(1, 4),
-            over=.06, over_pin=.065, legs=lambda q: q.floor - .15, girder=.44, out=-.05, nose=lambda q: {"head_z": q.floor - .05, "lamp_z": q.floor - .05, "lamp_y": 1.10, **_BAR}, marks=_on_arms(.44, .27, 1.9),
+            over=.06, over_pin=.065, legs=lambda q: q.floor - .15, girder=.44, out=-.05, nose=lambda q: {"head_z": q.floor - .05, "lamp_z": q.floor - .05, "lamp_y": 1.10, **_BAR}, marks=_on_arms(.44, .12, 1.9),
             gives=("tips",), usual={"body": "tipper_round", "ahead": 1.05}, close=False),
     Chassis("extend", "Bed that pulls out", extend, weight=1, asks=("ahead", "rear", "floor", "wide", "pin", "pull", "joint", "paint"), fields=(_TUBES,), lay=lay_extend,
             numbers={"length": (11.0, 13.7, .01, 13.6), "floor": (1.10, 1.60, .01, 1.27)}, tyres=(*_BIG, *_SMALL), lines=(2, 5), over=.19, pull=(8.0, 7.0, .5), girder=.27, under=lambda q: q.floor - .63,
@@ -478,7 +487,7 @@ MODULES = (
     Chassis("bridge", "Heavy modules, a deep bed between them", bridge, weight=.2, asks=("neck", "bed", "floor", "wide", "axles", "front_lines", "pitch", "rear"), lay=lay_bridge,
             numbers={"bed": (6.0, 16.0, .1, 9.6), "floor": (.42, .80, .01, .52)}, fronts=("heavy",), axle=("swing",), tyres=("215/75R17.5x2",), lines=(2, 12), front_lines=(2, 6), over=.20, legs=lambda q: .66, girder=.42, under=lambda q: .2, out=.06,
             nose=lambda q: {"head_z": q.pin + .12, "lamp_z": q.pin + .12, "lamp_y": 1.13, "bar": True, "out": .04}, marks=lambda q, d: ((q.deck_at(d).z - .10 if q.deck_at(d) and q.deck_at(d).z > 1 else q.floor - .05), 0.0),
-            gives=("floor", "bed", "boards", "deep"), usual={"body": "open", "stand": "prop", "permit": "yes", "guards": "none", "lamps": "small", "width": 3.0, "ahead": 1.10, "steering": "lines", "axles": 5}, close=False),
+            gives=("floor", "bed", "boards", "deep", "walls"), usual={"body": "open", "stand": "prop", "permit": "yes", "guards": "none", "lamps": "small", "width": 3.0, "ahead": 1.10, "steering": "lines", "axles": 5}, close=False),
     Chassis("tray", "Light bed, behind a car", tray, weight=.6, asks=("ahead", "rear", "floor", "wide"), lay=lay_tray, numbers={"length": (1.8, 8.0, .05, 4.0), "floor": (.38, .95, .01, .68)}, fronts=("level",), axle=("torsion", "beside"),
             tyres=("195/70R14", "155/80R13"), lines=(1, 3), over=.04, legs=lambda q: q.floor - .10, girder=.50, under=lambda q: q.floor - .12, gives=("floor", "light"),
             usual={"body": "open", "lamps": "small", "guards": "each", "width": 1.8, "stand": "jockey"}, close=False),

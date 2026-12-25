@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib
+import copy
 import json
 import os
 import re
@@ -294,7 +295,7 @@ def small(text: str) -> str:
 def strange(f, v) -> str:
     """What of a value its field does not know, as the user reads it."""
     if f.sort == "several" and isinstance(v, (list, tuple)):
-        v = ", ".join(e[0] if (e := entry(x)) else str(x) for x in v if not f.takes([x])) or f"{len(v)} things"
+        v = ", ".join((o.label + " with a choice of its own" if (o := f.option(e[0])) else e[0]) if (e := entry(x)) else str(x) for x in v if not f.takes([x])) or f"{len(v)} things"
     return str(v)[:60]
 
 
@@ -317,6 +318,7 @@ class Frame:
     size_fields: tuple = ()             # what may give way when the vehicle is larger than the law allows
     lead: tuple = ()                    # what is chosen first at random, the rest round it
     keep_long: tuple = ()               # what stays as long as it can when everything else goes back to the usual
+    tells: tuple = ()                   # what is always said when it changes with something else
     prefixes: tuple = ()                # ("body", "crane"): their own choices come and go with them ("body_length")
 
     def __init__(self):
@@ -347,14 +349,14 @@ class Frame:
         if got is None:
             if len(self._kept) > 500:
                 self._kept.clear()
-            got = self._kept[key] = self.work_out(sp)
+            got = self._kept[key] = self.work_out(copy.deepcopy(sp))
         return got
 
     def field(self, sp, name):
         return next((f for f in self.fields(sp) if f.id == name), None)
 
     def value(self, sp, name):
-        return self.layout(sp).value(name)
+        return copy.deepcopy(self.layout(sp).value(name))             # (the layout is kept for every vehicle that is the same)
 
     def faults(self, sp) -> list:
         """Every clash, and where it is larger than the law allows."""
@@ -386,7 +388,7 @@ class Frame:
         if f.sort == "several" and entry(option) is not None:
             option = [*self.layout(sp).listed(name), option]
         if not f.takes(option):
-            return f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}" if f.sort == "number" else f"{f.label}: at most {f.most}" if f.sort == "several" and isinstance(option, list) and len(option) > f.most \
+            return f"{f.label}: {f.range()}" if f.sort == "number" else f"{f.label}: at most {f.most}" if f.sort == "several" and isinstance(option, list) and len(option) > f.most \
                 else "This vehicle does not have that choice"
         old = {c.text for c in self.faults(sp)}
         return next((c.text for c in self.faults(self.settle({**sp, name: option}, sp)) if c.text not in old), "")
@@ -401,7 +403,8 @@ class Frame:
                 v = sp.get(f.id)
                 mine = f.id in chosen or f.id in was and v != first(was[f.id])
                 out[f.id] = v if mine and f.takes(v) else first(f)
-        return out
+        there = {f.id for f in self.fields(out)}
+        return {n: v for n, v in out.items() if n in SP._COMMON or n in there}
 
     def settle(self, sp, before) -> dict:
         """The choices that came or went with a body or a crane: a new one gets its first value, one that is not there any more goes, one that
@@ -432,7 +435,7 @@ class Frame:
             if f is None and n not in SP._FREE:
                 raise ValueError(f"{k.title} has no choice '{n}'")
             if f is not None and not f.takes(v):
-                raise ValueError(f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}" if f.sort == "number" else f"{k.title}: {f.label}: '{strange(f, v)}' is not known")
+                raise ValueError(f"{f.label}: {f.range()}" if f.sort == "number" else f"{k.title}: {f.label}: '{strange(f, v)}' is not known")
             if f is not None and v is not None:
                 t[n] = v
         if not set(choices) - {"paint", "dirt", "state", "seed", "plate", "made"}:
@@ -445,7 +448,30 @@ class Frame:
                 now = [json.dumps(entry(e)) for e in choices[n]]
                 fresh[n] = [e for e in now if e not in was] or now
         got, said = self.give_way(t, set(choices), fresh)
-        return got, [*lost, *said]
+        said = [*lost, *said]
+        return got, [*said, *self._unsaid(sp, got, choices, said, other)]
+
+    def _unsaid(self, sp, got, choices, said, other) -> list:
+        """What went or came with something else and no sentence names yet: every choice made by hand, and a permit."""
+        if SP._framed(sp) is not self:
+            return []
+        out, now = [], {f.id: f for f in self.fields(got)}
+        for f in self.fields(sp):
+            a, b, g = sp.get(f.id), got.get(f.id), now.get(f.id)
+            if f.id in choices or a == b or a is None or not f.takes(a) or any(q.startswith((f.label + ":", f.label + " follows")) for q in said):
+                continue
+            mine = a != first(f)
+            if f.sort == "one" and g is not None and b is not None and (mine and not other or f.id in self.tells):
+                u, w = shown(f, a), shown(g, b)
+                if u != w:
+                    out.append(f"{f.label}: {w} instead of {u}")
+            elif mine and not other and f.sort == "one" and g is None and not (f.id.partition("_")[0] in self.prefixes and f.id not in self.prefixes):
+                out.append(f"{f.label}: this one has no such choice")
+            elif mine and not other and f.sort == "number":
+                out.append(f"{f.label} follows the rest again" if g is not None else f"{f.label}: {shown(f, a)} is not there any more")
+            elif mine and not other and f.sort == "several" and not any(q.partition(" went")[0] in [o.label for o in f.options] for q in said if " went" in q):
+                out.append(f"{f.label}: what it usually has instead of {shown(f, a)}")
+        return out
 
     def _lost(self, sp, t, choices, other) -> list:
         """What was chosen by hand and is not there any more with this body, crane or design: a sentence each."""

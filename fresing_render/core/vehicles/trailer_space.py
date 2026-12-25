@@ -13,7 +13,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from . import spec as SP, trailer_frame as F
+from . import spec as SP, trailer_frame as F, trailer_walls as TW
 from .kit import Axle
 from .modular import Clash, Piece, Values, first, pack, small, strange, values
 from .spec import Size, entry
@@ -22,6 +22,7 @@ PIN_ROAD, PIN_BUILT = 12.0, 36.0        # tonnes on a king pin: the usual semi-t
 BESIDE = .06                            # metres between two things beside the frame
 LIFT = .030                             # a lifted axle: metres off the road (a mudguard stands .06 over the tyre)
 LEGS_FREE = .30                         # what the legs' braces and crank need behind them
+NO_LEGS = 2.45                          # without legs: metres behind the king pin that nothing hangs in, for the truck's rear end
 SWEPT = lambda w: math.sqrt((12.50 - 2.04) ** 2 - (5.30 + w / 2) ** 2)                            # noqa: E731
 FRONT_TURN = 2.04                       # king pin to a front corner, at most (4.4)
 MARK_EVERY = 2.75                       # side markers: UN R48 6.18.4.3 allows 3.00 m
@@ -256,6 +257,8 @@ class Layout:
         begin = self.neck if self.N.length else 0.0
         if rear_ones and self.semi and rear_ones[0] - r < max(begin, .9) + .05 and not self.nf:
             self.clash(f"The first axle stands {m2(rear_ones[0])} behind the king pin; its wheels need {m2(max(begin, .9) + .05 + r)}", "axles", "overhang", "length", "neck", "spacing", "tyre", "frame")
+        elif self.semi and self.at.axles[0] < .5:
+            self.clash("Its axles stand behind the king pin, not under it", "axles", "overhang", "length", "axles_front", "spacing")
         if not self.semi and self.at.axles[0] - r < -self.ahead - .30 and self.A.id != "beside":
             self.clash("The first axle stands ahead of the bed", "axles", "overhang", "length", "spacing", "axles_front")
         if t.twin and self.A.id == "beam":
@@ -332,8 +335,8 @@ class Layout:
             m = sum(front) / len(front)
             swing = math.hypot(max(front) - m + self.tyre.r, self.width / 2) + .05
             cuts.append((m - swing, m + swing))
-        if self.S.make and self.semi:
-            cuts.append((-9.0, self.legs_d + self.S.half + LEGS_FREE))
+        if self.semi:                                                 # (without legs: what hangs there clears the truck's rear end in a bend)
+            cuts.append((-9.0, self.legs_d + self.S.half + LEGS_FREE if self.S.make else NO_LEGS))
         out = []
         for d0, d1 in self.at.under:
             at = d0
@@ -410,7 +413,7 @@ class Layout:
                 if chosen:
                     size = t.room(self.vals(t, sizes[-1], side=side or 1, long=0.0))
                     where = {"left": " on the left", "right": " on the right", "under": " under the bed"}[name]
-                    self.clash(f"{t.label} needs {m2(size)}{where}; {m2(max(0.0, longest))} are free", name, "axles", "length", "legs_at", "overhang", "body", entry=(name, k))
+                    self.clash(f"{t.label} {'need' if t.label.endswith('s') else 'needs'} {m2(size)}{where}; {m2(max(0.0, longest))} are free", name, "axles", "length", "legs_at", "overhang", "body", entry=(name, k))
                 continue
             (a, b), own1, need = hit
             for w in lanes:
@@ -462,6 +465,8 @@ class Layout:
         got, chosen = self.many("neck_things")
         neck = next((q for q in self.at.decks if q.name in ("neck", "front")), None)
         at = (neck.d0 + .25) if neck else 0
+        if neck and "beam" in self.F.gives and self.at.seat:          # (behind the beam that turns)
+            at = max(at, self.at.seat[0] + .56)
         for k, (i, own) in enumerate(got):
             t = F.module("thing", i)
             need = t.room(self.vals(t, own, long=0.0))
@@ -493,9 +498,10 @@ class Layout:
             if any(p.thing is t for p in self.puts):
                 self.clash(f"{t.label}: once is enough", "edge", entry=("edge", k))
                 continue
-            for q in self.at.decks:
-                if q.name in ("bogie",) or q.length < .8:
-                    continue
+            found = [q for q in self.at.decks if q.name != "bogie" and q.length >= .8 and not (q.name == "bed" and "walls" in self.F.gives)]
+            if not found and chosen:
+                self.clash(f"{t.label}: there is no edge of a bed for them", "edge", "frame", entry=("edge", k))
+            for q in found:
                 n = max(1, round((q.length - .5) / t.step))
                 ds = tuple(round(q.d0 + .25 + (q.length - .5) * (j + .5 if n == 1 else j) / max(1, n - (n > 1)), 4) for j in range(n))
                 self.puts.append(Put(t, "edge", k, own, (0.0, q.z), many=ds))
@@ -528,7 +534,7 @@ class Layout:
         B, L = self.B, self.L
         d0 = self.at.decks[0].d0 if self.at.decks else self.front_d
         self.body_d = d0 if "floor" in self.F.gives else self.front_d
-        self.bed_long = self.rear - self.body_d
+        self.bed_long = (self.at.decks[-1].d1 if "second" in self.F.gives and self.at.decks else self.rear) - self.body_d       # (a link trailer's body ends before its fifth wheel)
         self.body_h = 0.0
         if B.height:
             lo, hi, step, usual = B.height
@@ -546,6 +552,9 @@ class Layout:
                 return                                                # (said by needs)
             d1 = self.at.seat[1]
             a = d1 - n if d1 - n > self.front_d - .03 else self.rear - n
+            ax = sum(self.at.axles) / len(self.at.axles)
+            if n < 7 and self.semi and a + n / 2 > .97 * ax:          # a short one stands further to the front, or the trailer tips back
+                a = next((q for q in self.at.spots if q + n / 2 <= .97 * ax), a)
             if a < self.front_d - .03:
                 self.clash(f"The load ({small(L.label)}) is {m2(n)} long, the frame takes {m2(self.rear - self.front_d + .02)}", "load", "length", "ahead")
             self.load_at = (round(a, 4), self.floor)
@@ -572,6 +581,10 @@ class Layout:
                 self.puts, tight = [p for p in self.puts if p not in tight], []
             for p in tight:
                 self.clash(f"{L.label} is {m2(w)} wide: between the {small(p.thing.label)} {m2(self.width - .22)} are free", "load", "load_width", "edge")
+
+    def closed_to(self) -> float:
+        """Where a closed body ends (d); its bed's front edge when there is none."""
+        return self.body_d + self.bed_long if self.B.closed else self.front_d
 
     # ------------------------------------------------------------------ steering
     def steer(self) -> None:
@@ -636,11 +649,15 @@ class Layout:
         if self.nf and not self.C.turns:                              # lines before and behind the bed share
             ax = sum(self.at.axles) / len(self.at.axles)
             back += front_cap
-        mid = self.load_at[0] + self.L.size(self.load_v())[0] / 2 if self.load_at else (self.bearing.d0 + self.bearing.d1) / 2 if self.bearing else (self.front_d + self.rear) / 2
+        mid = self.load_at[0] + self.L.size(self.load_v())[0] / 2 if self.load_at else sum(self.at.seat) / 2 if self.at.seat else (self.bearing.d0 + self.bearing.d1) / 2 if self.bearing else (self.front_d + self.rear) / 2
         own_mid = (max(self.front_d, 0) + self.rear) / 2
         if self.semi or not self.C.turns:
-            share = min(1.15, max(.15, mid / ax))                     # of the load on the axles, the rest on the king pin
+            ax = max(ax, .5)                                          # (an axle under the king pin is said already)
+            share = max(.15, mid / ax)                                # of the load on the axles, the rest on the king pin
             own = min(1.0, own_mid / ax)
+            if self.semi and share > 1 + 1e-6:
+                self.clash("Its load lies behind the middle of its axles: the trailer would tip back off the truck", "overhang", "load", "axles_front", "axles", "spacing", "length", "bed", "front")
+                share = 1.0
             pin = PIN_BUILT if self.permit else PIN_ROAD if self.semi else 1.0
             room = [(back - self.empty * own) / share]
             if share < .999 and self.semi:
@@ -652,6 +669,7 @@ class Layout:
             most = min((back - self.empty / 2) / max(.05, share), (front_cap - self.empty / 2) / max(.05, 1 - share))
         most = max(0.0, most)
         self.most = round(math.floor(most * 2 + 1e-6) / 2, 1)
+        self.can = back                                               # what the lines at the rear may carry, with the trailer itself
         v = self.num("weight")
         carried = self.L.tonnes(self.load_v()) if self.L.make else 0.0
         if v is None:
@@ -666,13 +684,21 @@ class Layout:
         self.weight = v
         self.on_axles = round(self.empty * own + v * share, 1)
         self.on_pin = round(self.empty + v - self.on_axles, 1) if self.semi else 0.0
+        self.loaded = bool(self.L.make) or self.num("weight") is not None      # an automatic weight is what it may carry, not what lies on it
+        self.pin_now = self.on_pin if self.loaded else round(self.empty * (1 - own), 1) if self.semi else 0.0
+        self.axles_now = self.on_axles if self.loaded else round(self.empty * own, 1)
+
+    def gross(self) -> float:
+        """Tonnes on the road, without a second trailer: empty when nobody said what it carries."""
+        return round(self.empty + (self.weight if self.loaded else 0.0), 2)
 
     def with_permit(self) -> str:
-        return "" if self.permit else "; more only as a wide or long load, with a permit"
+        return "" if self.permit or self.B.closed or self.one("long_set") == "yes" else "; more only as a wide or long load, with a permit"
 
     def lines_said(self) -> str:
         n = self.n + self.nf
-        return f"{n} axles {m2(self.pitch)} apart" if n > 1 else "one axle"
+        even = "even " if self.lines and self.num("axles") is None else ""
+        return f"{even}{n} axles {m2(self.pitch)} apart" if n > 1 else "one axle"
 
     # ------------------------------------------------------------------ what pulls it, what it pulls
     def coupled(self) -> None:
@@ -683,6 +709,40 @@ class Layout:
         d = SP.design_of(t) if isinstance(t, dict) else None
         if d is not None and SP.trait(t, "hitch") is not None and SP.trait(t, "hitch")[0] not in self.couplings():
             self.clash("A second trailer needs a coupling at the rear of this one: a hook, or a frame with a fifth wheel", "trailer", "rear", "frame")
+        elif d is not None and d.frame is not None and SP.trait(t, "hitch") is not None:
+            for text in self.second(d.frame.layout(t)):
+                self.clash(text, "trailer", "coupling_z", "length", "overhang", "body", "weight")
+
+    def second(self, t: "Layout") -> list:
+        """What does not go together between this trailer and the one behind it, in sentences."""
+        out, (x, _y, z) = [], self.couplings()[t.C.how]
+        at = self.first - x                                           # metres behind this trailer's own coupling
+        if t.C.how == "drawbar":
+            gap = t.bar() - (self.rear + self.F.out - at)
+            if gap < .8:
+                out.append(f"Between the two trailers {m2(max(0.0, gap))} are left; in a bend they need 0.80 m")
+            return out
+        if abs(z - t.pin) > .13:
+            out.append(f"The fifth wheel of the first trailer stands {m2(z)} high, the second one needs {m2(t.pin)}")
+        if self.B.closed and at - self.closed_to() < t.swing() - .01:
+            out.append(f"In a bend the second trailer's front swings {m2(t.swing())} round its king pin; to the first one's body {m2(max(0.0, at - self.closed_to()))} are free")
+        need = math.sqrt(max(0.0, (self.rear + self.F.out - at) ** 2 + 1.0 - t.S.y ** 2)) if self.rear > at else 0.0
+        if t.clear() < need - .03:
+            out.append(f"In a bend the first trailer's rear end swings {m2(need)} behind the king pin; the second one's legs or neck leave {m2(t.clear())}")
+        here = t.pin_now * (1.0 if not self.semi else min(1.0, at / max(.5, sum(self.at.axles) / len(self.at.axles))))
+        if self.axles_now + here > self.can + .5:
+            out.append(f"The second trailer rests with {t.pin_now:.1f} t on the first one; with that its axles carry {self.axles_now + here:.1f} t, at most {self.can:.1f} t")
+        return out
+
+    def swing(self) -> float:
+        """How far its front reaches round the king pin, in a bend."""
+        if "cooler" in self.B.gives:                                  # (bowed to stay within its circle)
+            return round(max(math.hypot(self.ahead, self.width / 2 - .02), TW.ROUND, self.ahead + .15), 3)
+        return round(math.hypot(self.ahead, self.width / 2 - .02) if not self.nose_narrow() else min(FRONT_TURN, math.hypot(self.ahead, self.width / 2)), 3)
+
+    def bar(self) -> float:
+        """From the eye to the first thing that stands behind it: the bed, or the next trailer's front on a dolly."""
+        return round(self.front_d, 3)
 
     def nose_narrow(self) -> bool:
         """The front of a container frame or a tank is narrow or round: its corners are not at its full width."""
@@ -693,6 +753,7 @@ class Layout:
         out = self.N.clear(self)
         if self.S.make:
             out = min(out, self.legs_d - self.S.half)
+        out = min([out, *(p.at[0] for p in self.puts if p.field in ("left", "right", "under"))])
         return round(out, 3)
 
     def hitch(self) -> tuple:
@@ -723,6 +784,8 @@ class Layout:
         for q in self.at.decks:
             top = max(top, q.z)
         top = max(top, self.N.high(self), self.F.top(self), self.S.high(self), *([max(self.boards(), self.boards_front()) + .15] if self.boards() else []))
+        if not self.semi:
+            top = max(top, self.pin + .10)                            # (a low bed behind a high eye)
         rear += self.F.out + .01 if self.F.out > 0 else 0.0
         if hasattr(self, "bed_long") and self.B.make:
             v = self.body_v()
@@ -804,8 +867,6 @@ class Layout:
         wheels = [w for k in range(total) for w in (f"wheel_{k + 1}l", f"wheel_{k + 1}r")]
         if self.C.turns and not self.semi and self.nf:
             out = [{**q, "carries": tuple(wheels[:2 * self.nf])} if q["node"] == "dolly" else q for q in out]
-        if self.F.pull:
-            out.append({"node": "pull", "name": "The rear part, pulled out", "pivot": (0.0, 0.0, 0.0), "how": "slide", "far": (-self.F.pull[0], 0.0, 0.0), "stands": self.pull, "carries": tuple(wheels[2 * self.nf:])})
         return out
 
     # ------------------------------------------------------------------ the shapes in their places
@@ -848,19 +909,25 @@ class Layout:
         for k, d in enumerate(self.at.axles):
             up = LIFT if k in self.lifted else 0.0
             f = dict(track=y, inner=inner, steered=self.turned.get(k, 0) > 0, hang=round(self.hang(d), 4), many=many, beside=self.A.id == "beside")
-            add(self.A, self.vals(self.A, {}, **f), (X(d), 0, up), kind="axles" if many else "axle")
+            if "second" in self.F.gives:                              # (its rear beams stand closer together)
+                f["girder"] = .44
+            if self.C.turns and not self.semi and k < self.nf:        # (it hangs from the turntable's frame, not from the bed)
+                f["hang"] = round(min(f["hang"], self.floor - .43), 4)
+            on = "dolly" if self.C.turns and not self.semi and k < self.nf else "body"      # (everything on this line turns with the drawbar)
+            add(self.A, self.vals(self.A, {}, **f), (X(d), 0, up), node=on, kind="axles" if many else "axle")
             v = self.vals(shape("wheel"), {}, **f)
             for s, turn, n in ((1, (1, 1), "l"), (-1, (1, -1), "r")):
                 add(shape("wheel"), v, (X(d), s * y, t.r - .012 + up), turn, f"wheel_{k + 1}{n}", side)
             if self.one("guards") == "each" and self.guarded(d):
-                add(shape("guard"), self.vals(shape("guard"), {}, track=y, inner=inner, top=self.guard_top(d), beside=self.A.id == "beside"), (X(d), 0, 0))
+                add(shape("guard"), self.vals(shape("guard"), {}, track=y, inner=inner, top=self.guard_top(d), beside=self.A.id == "beside"), (X(d), 0, 0), node=on)
         if self.A.guards and self.one("guards") != "none":
             groups = self.groups()
             for a, b in groups:
+                on = "dolly" if self.C.turns and not self.semi and self.nf and a <= self.at.axles[self.nf - 1] else "body"
                 if self.one("guards") == "wide" and self.guarded(a):
                     v = self.vals(shape("guard_wide"), {}, track=y, inner=inner, group=round(b - a, 4), top=self.guard_top(a))
-                    add(shape("guard_wide"), v, (X(a), 0, 0))
-                add(shape("flap"), self.vals(shape("flap"), {}, track=y, inner=inner), (X(b + t.r + .09), 0, 0))
+                    add(shape("guard_wide"), v, (X(a), 0, 0), node=on)
+                add(shape("flap"), self.vals(shape("flap"), {}, track=y, inner=inner), (X(b + t.r + .09), 0, 0), node=on)
         if self.S.make:
             add(self.S, self.vals(self.S, {}, top=round(hang, 4), leg_y=self.S.y), (X(self.legs_d if self.semi else self.S.at[2]), 0, 0), kind="legs")
         nose = self.nose()
@@ -935,12 +1002,12 @@ class Layout:
 
     def guarded(self, d) -> bool:
         """Has the wheel at ``d`` a mudguard? None fits between a tyre and a bed close over it: the bed keeps the dirt down then."""
-        return self.one("guards") != "none" and self.A.guards and self.guard_top(d) > 2 * self.tyre.r + .012
+        return self.one("guards") != "none" and self.A.guards and self.guard_top(d) > 2 * self.tyre.r + .012 + (LIFT if any(self.at.axles[k] == d for k in self.lifted if k < len(self.at.axles)) else 0)
 
     def guard_top(self, d) -> float:
         q = self.deck_at(d)
         z = q.z if q else self.floor
-        return round(min(1.16, z - .17) if "floor" in self.F.gives else min(2 * self.tyre.r + .06, z - .015), 3)
+        return round(min(1.16, z - .17) if "floor" in self.F.gives else min(2 * self.tyre.r + .06, z - (.075 if "locks" in self.F.gives else .015)), 3)     # (locks hang below their beam)
 
     def groups(self) -> list:
         """Axles that stand together: [(first, last)]."""
@@ -961,6 +1028,9 @@ class Layout:
         ds = [a + (b - a) * k / n for k in range(n + 1)]
         if self.semi and self.S.make:                                 # (an arm would run into the legs)
             ds = [d + math.copysign(.22 - abs(d - self.legs_d), d - self.legs_d + 1e-9) if abs(d - self.legs_d) < .22 else d for d in ds]
+        if self.F.marks:                                              # (an arm over a wheel without a mudguard: between two wheels, or before or behind them)
+            free = [e for a, b in self.wheels for e in (a - .06, b + .06) if all(not x - .05 < e < y + .05 for x, y in self.wheels)]
+            ds = [min(free, key=lambda e: abs(e - d)) if free and self.F.marks(self, d)[1] and not self.guarded(d) and any(a - .05 < d < b + .05 for a, b in self.wheels) else d for d in ds]
         return [(round(d, 3), *self.mark(d)) for d in ds]
 
     def mark(self, d) -> tuple:
@@ -986,9 +1056,9 @@ def together(truck, t: Layout) -> list:
         r, w = truck.tyre[0], 1.25
         behind = [(truck.fifth_x - x + r, w) for x, *_ in truck.xs] + [(truck.fifth_x - truck.end, .45)]
         need = max(math.sqrt(max(0.0, a * a + b * b - t.S.y ** 2)) if a > 0 else 0.0 for a, b in behind)
+        need = max(need, truck.fifth_x - truck.end + .08)             # (straight on: its lamps)
         if t.clear() < need - .03:
             out.append((f"In a bend the truck's rear end swings {m2(need)} behind the king pin; the trailer's legs or neck leave {m2(t.clear())}", ("trailer", "axles", "overhang", "wheelbase")))
-        load = truck.load
-        if not t.permit and t.on_pin > load + 1.0 and t.num("weight") is not None:
-            out.append((f"The trailer rests with {t.on_pin:.1f} t on the truck, which can carry {load:.1f} t", ("trailer", "axles", "load")))
+        if t.pin_now > truck.load + 1.0:
+            out.append((f"The trailer rests with {t.pin_now:.1f} t on the truck, which can carry {truck.load:.1f} t", ("trailer", "axles", "load")))
     return out

@@ -491,12 +491,13 @@ class Layout:
         if how == "fifth_wheel":
             if abs(eye[2] - pin[2]) > .13:
                 self.clash(f"The fifth wheel stands {m2(eye[2])} high, the trailer needs {m2(pin[2])}", "trailer", "height", "tyre")
-            swing = min(TURN, math.hypot(s.front - pin[0], s.width / 2))
+            put = d.frame.layout(t).swing() if d.frame is not None else None       # (one put together from modules knows its corners)
+            swing = min(TURN, math.hypot(s.front - pin[0], s.width / 2)) if put is None else put
             free = self.gap
-            if swing > free + 1e-6 and free < TURN:
+            if swing > free + (1e-6 if put is None else .03):
                 self.clash(f"In a bend the trailer's front swings {m2(swing)} round the king pin; to the cab {m2(free)} are free", "trailer", "wheelbase", "behind", "cab")
         elif how == "drawbar":
-            gap = (pin[0] - s.front) - (eye[0] - self.end)
+            gap = (d.frame.layout(t).bar() if d.frame is not None else pin[0] - s.front) - (eye[0] - self.end)
             if gap < .8:
                 self.clash(f"Between truck and trailer {m2(max(0, gap))} are left; in a bend they need 0.80 m", "trailer", "rear")
         if d.frame is not None:       # (a trailer put together knows its neck, its legs and its weight)
@@ -505,6 +506,10 @@ class Layout:
                 self.clash(text, *fields)
 
     # ------------------------------------------------------------------ answers
+    def gross(self) -> float:
+        """Tonnes on the road, without what rests on it from a trailer: empty, with the load that was chosen."""
+        return round(self.empty + (self.num("load") or 0.0 if not self.tractor else 0.0), 2)
+
     def waist(self) -> float:
         return self.cab.waist(self.cab_values()) + self.drop
 

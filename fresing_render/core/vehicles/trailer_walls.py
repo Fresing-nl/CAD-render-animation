@@ -227,31 +227,49 @@ def walls(s: Semi, front, rear, floor, top, w, style="smooth", trim="alu", mat="
     s.zone = zone
 
 
-def cooler(s: Semi, front, z=(1.95, 3.85), w=2.05, deep=.43, style="tall"):
+ROUND = 2.065                            # metres round the king pin that a cooling machine stays within: a truck's cab is no farther
+
+
+def cooler_deep(y, ahead, deep):
+    """How far a cooling machine stands out ``y`` from the middle, ``ahead`` metres before the king pin."""
+    return round(max(.15, min(deep, np.sqrt(max(0.0, ROUND ** 2 - y * y)) - ahead)), 3)
+
+
+def cooler(s: Semi, front, z=(1.95, 3.85), w=2.05, deep=.43, style="tall", ahead=1.60):
     """A cooling machine on the front wall, of no make: "tall" = a dark louvred top over two doors, "slim" = flat and wide, louvres up its sides."""
-    a, h, H = -front, w / 2, z[1] - z[0]
+    a, h, H, most = -front, w / 2, z[1] - z[0], deep
     s.zone = 0
-    s.box("COOLER", "plate_white", (a - deep, a + .01), (-h, h), z, .085, 3)
+    out = lambda y: cooler_deep(y, ahead, most)                       # noqa: E731
+    deep = out(0.0)
+
+    def bowed(name, mat, y0, y1, z0, z1, back, more, bevel=0.0):
+        """Across the front and bowed as it is: the truck's cab turns close before it."""
+        ys = [y for y in (-.90, -.62, -.36, 0.0, .36, .62, .90) if y0 + .05 < y < y1 - .05]
+        ys = [y0, *ys, y1]
+        line = [(s.x(a - out(y) - more), y) for y in ys]
+        rear = [(s.x(a - out(y) + back), y) for y in reversed(ys)] if back is not None else [(s.x(a + .01), y1), (s.x(a + .01), y0)]
+        s.add(plate(name, mat, line + rear, TOP, z0, z1, bevel))
+    bowed("COOLER", "plate_white", -h, h, *z, None, 0.0, .035)
 
     def louvres(y0, y1, z0, z1, step=.062):
-        s.box("COOLER GRILLE", "black", (a - deep - .010, a - deep + .03), (y0, y1), (z0, z1), .02, 2)
+        bowed("COOLER GRILLE", "black", y0, y1, z0, z1, .03, .010)
         for q in np.arange(z0 + .05, z1 - .03, step if s.near else .4):
-            s.side_plate("COOLER SLAT", "dark", [(a - deep - .010, q), (a - deep - .034, q - .022), (a - deep - .034, q - .030), (a - deep - .010, q - .010)], (y0 + .03, y1 - .03), both=False)
+            bowed("COOLER SLAT", "dark", y0 + .03, y1 - .03, q - .030, q - .016, .0, .030)
     if style == "tall":
         louvres(-h + .10, h - .10, z[0] + .52 * H, z[1] - .10)
         s.box("COOLER SEAM", "black", (a - deep - .001, a - deep + .02), (-.004, .004), (z[0] + .08, z[0] + .46 * H), 0, 0)
-        s.box("COOLER SEAM", "black", (a - deep - .001, a - deep + .02), (-h + .07, h - .07), (z[0] + .47 * H, z[0] + .485 * H), 0, 0)
+        bowed("COOLER SEAM", "black", -h + .07, h - .07, z[0] + .47 * H, z[0] + .485 * H, .02, .001)
         for y in (-.13, .13):
             s.box("COOLER CATCH", "black", (a - deep - .012, a - deep + .01), (y - .03, y + .03), (z[0] + .24 * H, z[0] + .32 * H), .008)
         for y in (-h + .10, h - .10):
             for q in (.10, .38):
-                s.box("COOLER HINGE", "steel", (a - deep - .010, a - deep + .01), (y - .02, y + .02), (z[0] + q * H, z[0] + (q + .06) * H), .007)
+                s.box("COOLER HINGE", "steel", (a - out(y) - .012, a - out(y) + .02), (y - .02, y + .02), (z[0] + q * H, z[0] + (q + .06) * H), .007)
     else:
         louvres(-h + .10, -h + .62, z[0] + .12, z[1] - .12)
         louvres(h - .62, h - .10, z[0] + .12, z[1] - .12)
         for y in (-h + .66, h - .66):
-            s.box("COOLER SEAM", "black", (a - deep - .001, a - deep + .02), (y - .004, y + .004), (z[0] + .08, z[1] - .08), 0, 0)
-    s.box("COOLER PANEL", "gloss", (a - deep * .75, a - deep * .75 + min(.20, deep * .6)), (h - .01, h + .035), (z[0] + .14, z[0] + .44), .012, 2)
+            s.box("COOLER SEAM", "black", (a - out(y) - .003, a - out(y) + .02), (y - .004, y + .004), (z[0] + .08, z[1] - .08), 0, 0)
+    s.box("COOLER PANEL", "gloss", (a - out(h) * .85, a - out(h) * .85 + .13), (h - .01, h + .035), (z[0] + .14, z[0] + .44), .012, 2)
 
 
 def tarp_roof(s: Semi, front, rear, top, w, rise=.0, name="ROOF COVER", node="body", mat="tarp"):

@@ -87,7 +87,7 @@ def valves(v):
     """A tank's valves in their cabinet, a lever each."""
     s = Bench(v)
     L, y = 2.10, v.wide / 2 - .075
-    z0, z1 = .50 - v.hang, 1.10 - v.hang
+    z0, z1 = .50 - v.hang, min(1.10, v.hang - .15) - v.hang
     s.box("VALVE CABINET", "stainless", (0, L), (.65, y), (z0, z1), .02, 2)
     s.box("VALVE CABINET BACK", "dark", (.07, L - .07), (y - .005, y + .003), (z0 + .06, z1 - .05), .002)
     for k in range(5):
@@ -286,7 +286,7 @@ MODULES = (
           needs=(("liquid", "Tubes for hoses are for a tank"),), close=False),
     Thing("pallet_box", "Pallet box", pallet_box, weight=2, where="under", asks=("wide", "hang", "under", "paint"), fields=(Number("length", "Length", .85, 2.5, .05, "m"),), room=lambda v: v.length, grow="length", likes=1.30,
           lanes=("side", "middle"), tall=.66, behind=True, needs=(("floor", "A pallet box hangs under a bed"), *_NO_BEAM), close=False),
-    Thing("spare_wheel", "Spare wheel", spare_wheel, weight=2, where="under", asks=("tyre_r", "tyre_w", "rim_r", "rim", "hang", "girder", "under", "paint"), room=lambda v: 2 * v.tyre_r + .04, lanes=("middle",), tall=.56, needs=_NO_BEAM, close=False),
+    Thing("spare_wheel", "Spare wheel", spare_wheel, weight=2, where="under", asks=("tyre_r", "tyre_w", "rim_r", "rim", "hang", "girder", "under", "paint"), room=lambda v: 2 * v.tyre_r + .04, lanes=("middle",), tall=.56, needs=(*_NO_BEAM, ("-funnels", "The funnels of a silo leave no room for that")), close=False),
     Thing("air_tanks", "Air tanks", air_tanks, weight=5, where="under", asks=("hang", "girder", "paint"), fields=(Field("number", "Number", (Option("2", "Two", 2), Option("1", "One", 1))),),
           room=lambda v: .26 + .34 * (int(v.number) - 1), lanes=("middle",), tall=.32, needs=(*_NO_BEAM, ("-funnels", "The funnels of a silo leave no room for that")), close=False),
     Thing("headboard", "Headboard", headboard, weight=2, where="front", asks=("wide", "paint"), fields=(Number("high", "Height", .3, 2.0, .01, "m"),), room=lambda v: .06, high=lambda v: _BOARD(v) + .02,
@@ -297,7 +297,7 @@ MODULES = (
           high=lambda v: .30 if v.ramps == "down" else _long(v), slots=("floor",), special=lambda v: v.ramps == "down", needs=_LOW, moving={"ramps": "Ramps"}, close=False),
     Thing("tail_lift", "Tail lift, folded up", tail_lift, weight=1, where="rear", asks=("wide", "hang"), room=lambda v: .10, high=lambda v: 1.46, slots=("floor", "low"), moving={"tail_lift": "Tail lift"}, needs=(("level", "A tail lift needs a level bed"),), close=False),
     Thing("hook", "Coupling for a second trailer", hook, weight=0, where="rear", asks=("hang", "girder", "paint"), room=lambda v: .06, slots=("low", "hook"), couplings=lambda v: {"drawbar": (-.03, HOOK)}, gives=("second",),
-          needs=(("floor", "The coupling is fixed under a bed"),), close=False),
+          needs=(("floor", "The coupling is fixed under a bed"), ("-light", "Behind a car goes one trailer, not two")), close=False),
     Thing("stakes", "Stakes", stake, weight=2, where="edge", asks=("wide",), fields=(Number("high", "Height", .4, 2.4, .05, "m"),), step=2.15, high=lambda v: _STAKE(v) + .02, close=False),
     Thing("rings", "Lashing rings", ring, weight=3, where="edge", asks=("wide",), step=1.15, close=False),
 )

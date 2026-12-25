@@ -52,6 +52,7 @@ class Lay:
     axles: tuple                        # every line, front to rear
     under: tuple                        # ((d0, d1), …): where things can hang beside and under the frame (the wheels are taken out afterwards)
     split: tuple = ()                   # where it is pulled apart: what lies behind moves with the rear part
+    spots: tuple = ()                   # where a 20 ft container may stand (its front), the rearmost first; () = at the rear only
     seat: tuple = ()                    # (d0, d1): what a load that is locked or held at its ends rests on (container locks, bolsters)
 
 
@@ -320,7 +321,8 @@ def things_of(sp: dict, name: str) -> list:
     """The things of a list as (id, {own choices}): what was chosen, else what the start, the body and the frame usually have."""
     v = sp.get(name)
     if isinstance(v, (list, tuple)):
-        return [entry(e) for e in v if entry(e) and module("thing", entry(e)[0])]
+        good = lambda i, own: (m := module("thing", i)) is not None and all(any(f.id == n and f.takes(x) for f in m.fields) for n, x in own.items())      # noqa: E731
+        return [e for e in map(entry, v) if e and good(*e)]
     st = STARTS.get(sp.get("design", ""), {})
     here = st if sp.get("frame", st.get("frame")) == st.get("frame") and sp.get("body", st.get("body")) == st.get("body") else {}
     got = [entry(e) for e in here[name]] if name in here else [entry(e) for m in (picked(sp, "body"), picked(sp, "frame")) if m for e in m.usual.get(name, ())]
@@ -426,6 +428,8 @@ class TrailerFrame(Frame):
                 return more if len(more.clashes) < len(lay.clashes) else lay
         return lay
 
+    tells = ("permit",)
+
     def drawn(self, sp, split=False):
         if split:                                                     # (loose props are there or not: they have no hinge)
             sp = {**rest(sp), **({"legs": sp["legs"]} if "legs" in sp and picked(sp, "stand").loose else {})}
@@ -457,6 +461,8 @@ class TrailerFrame(Frame):
                 a, b = sp.get(f.id), t.get(f.id)
                 if f.id in ("body", "front", "frame", "load") and a != b and f.id not in choices and a is not None and not any(s.startswith(f.label + ":") for s in said):
                     names = {o.id: o.label for o in f.options}
+                    if names.get(a) == names.get(b):                  # ("nothing on it", with or without a bed)
+                        continue
                     said.append(f"{f.label}: {_low(names.get(b, b))} instead of {_low(names.get(a, a))}: it goes with the {'frame' if f.id != 'frame' else 'body'}")
         return t, said
 
@@ -482,11 +488,18 @@ class TrailerFrame(Frame):
             for n in ("steering", "permit", "guards", "frame_paint", "lamps", "rim"):
                 if n in F.usual and same(n):
                     out[n] = F.usual[n]
+            old = module("frame", was.get("frame"))
+            if same("permit") and out.get("permit") == "yes" and old is not None and old.usual.get("permit") == "yes" and "permit" not in F.usual:
+                out["_try"] = True                                     # (it came with the frame that goes)
             for role in ("body", "load"):
                 m = module(role, out.get(role))
                 if m is not None and same(role) and not _goes(m, F):
                     out[role] = F.usual.get(role) or next(b.id for b in modules(role) if _goes(b, F))
-        return super().settle(out, before)
+        back = out.pop("_try", False)
+        out = super().settle(out, before)
+        if back and len(self.faults({**out, "permit": "no"})) <= len(self.faults(out)):
+            out["permit"] = "no"
+        return out
 
     def unlike(self, sp, name, a, b) -> float:
         x, y = module(name, a), module(name, b)
