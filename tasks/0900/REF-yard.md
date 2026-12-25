@@ -25,10 +25,12 @@ mixed from several; none is one maker's.
 | | usual slope 1:15 – 1:20, haul 0.1 m/s | E | 1:16 to start, 1:10 – 1:25 |
 | Ship lift | Damen: for ships to about 200 m | [O](https://www.damen.com/vessels/shipyards-and-docks/docking-systems) | |
 | | 140 x 22 m, 4,300 t (Bardex) · 98 x 20 m, 4,500 t (Syncrolift, Vietnam) · 80 x 22 m, 2,000 t, 60 t/m, 12 hoists of 360 t, 0.22 m/min (Almar Gemi) · 97.5 x 20 m, 16 hoists, 3,600 t (Pearlson, Singapore) · 81 x 19 m, 14 winches, 3,300 t (Cimolai) · 4 – 110 hoists in all | S | hoists of 60 – 750 t, one pair every 5 – 9 m; load + 35 % + the platform; 0.24 m/min |
+| | platform about 61 x 17 m for 2,700 t ([O](https://shiplift.com/news/pearlson-shiplift-corporation-commissions-new-2700t-shiplift-for-rmk-merrill-stevens/)) · about 137 x 38 m for 18,000 t ([O](https://shiplift.com/news/pearlson-shiplift-corporation-and-austal-usa-announce-new-18000t-shiplift-facility/)) · about 152 x 34 m for 25,000 t ([O](https://shiplift.com/news/pearlson-shiplift-corporation-bae-systems-ship-repair-announce-25000t-shiplift-facility/)) · one maker's range 500 – 30,000 t · 6,300 t for ships to 105 m ([O](https://www.bardex.com/omnilift-shiplift-by-bardex/)) | O | ours: 48 x 16.6 m lifts 2,577 t, 88 x 23.2 m lifts 12,428 t: in line; 30,000 t at most |
 | Floating dock | 175.27 m long, 32.92 wide, 13.41 to the walls' deck, floor 3.21 at the side and 3.71 in the middle, deepest draught 12.20, 1.0 – 1.2 m of wall over the water when sunk, floor 0.15 – 0.30 m out when up, 25.80 m inside, keel blocks 1.3 m high, about 153 of them, 12,000 t, 75 t/m, own weight 3,392 t, 16 tanks, 4 pumps | [O](https://medialibrary.damen.com/asset/bc9f1098-8daa-4954-89b2-912b2fc1eb4b/floating-dock-for-sale-damen-trading-07768.pdf) | see the check below |
 | | 159.36 x 30.62 x 12.76, floor 3.27 / 3.47, draught 11.70, 23.80 inside, 129 blocks, 9,500 t, own weight 2,843 t | [O](https://medialibrary.damen.com/asset/5f6490b6-e127-4cb3-a3d0-2e437f40ae7a/floating-dock-for-sale-damen-trading-07769.pdf) | |
 | | new ones: 50 – 116.9 m for 1,500 – 3,750 t at 50 t/m · 71.7 – 246.9 m for 3,300 – 10,600 t · 127.9 – 315.9 m for 10,500 – 28,000 t at 100 t/m | O (damen.com: floating-drydock-b20, -b26, -b36) | |
 | Dry dock | from 150 m; the largest 405 x 90 m | O (damen.com, docks) | |
+| | a design guide for navy docks: keel blocks 1.8 m, at least 1.2 m; 0.6 m of water between keel and blocks as she comes in; 3.0 m free at the head, 12.2 m at the gate, 4.6 m at each side | [O](https://www.wbdg.org/FFC/DOD/UFC/ufc_4_213_10_2020.pdf), page 23 | 0.5 m over the blocks; ours is tighter at the gate and the sides, as I expect of a commercial yard (E) |
 | | keel blocks 1.2 – 1.5 m; an entrance of 41.15 m, 14.93 m from floor to coping; bilge blocks raised after she sits; floating gates | S | blocks 1.2 – 1.6 m; 2.2 – 4 m of room at each side; steps in the walls |
 
 **Check of the floating dock's rule:** a ship of 110 m, 19.3 m wide, 5.8 m deep, 8,850 t gives a dock of 101 x 30.3 x 13.7 m, 23.5 m inside, a floor of 4.5 m and 1.5 m of wall over the water
@@ -45,4 +47,4 @@ when sunk. The real one for 9,500 t is 159 x 30.6 x 12.8 m with 23.8 m inside: t
 | Skids | shoes of 60 – 800 t; one hull on 96 shoes, 8 tracks, 32 push-pull units, 8 m an hour | S (Mammoet) | 2 – 3 tracks; 0.003 m/s (11 m an hour) |
 | Strand jacks | for loads over 2,000 t | S | one jack a track, six strands drawn |
 
-**Not opened:** the network of this session refused bardex.com, shiplift.com, bh-usa.com, cdn.shopify.com and wbdg.org; their numbers above are from search results.
+**Not opened:** bh-usa.com answers no program (403), and nothing of cdn.shopify.com was opened: the small lifts' numbers stay from search results.
