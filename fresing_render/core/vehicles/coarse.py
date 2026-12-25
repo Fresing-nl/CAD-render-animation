@@ -217,6 +217,24 @@ def ladder(V, W, label, fine, top, sheet=False, box=False, grow=1.22):
     return out
 
 
+def once(seen, V, W, label, *how, **more):
+    """:func:`ladder`, worked out once for shapes that are the same but for their place, or each other's mirror image (left and right). ``seen`` = a dict to keep them in."""
+    o = V.min(0)
+    turn = np.array([1.0, -1.0, 1.0])
+    P, M = V - o, V * turn
+    oM = M.min(0)
+    key = lambda Q, T: (len(Q), len(T), np.round(Q * 5000).astype(int).tobytes(), np.asarray(T).tobytes(), np.asarray(label).tobytes(), how, tuple(more.items()))      # noqa: E731
+    k = key(P, W)
+    if k in seen:
+        back, at = seen[k], o
+        return [(e, q + at, F, lab, used) for e, q, F, lab, used in back]
+    k2 = key(M - oM, W[:, ::-1])
+    if k2 in seen:
+        return [(e, (q + oM) * turn, F[:, ::-1], lab, used) for e, q, F, lab, used in seen[k2]]
+    seen[k] = ladder(P, W, label, *how, **more)
+    return [(e, q + o, F, lab, used) for e, q, F, lab, used in seen[k]]
+
+
 def shaded(V, N, W, P, F, first, hold=.02):
     """The normals of the coarse points with which the coarse shape shines most like the full one -> (len(P), 3): fitted over all of it (least squares), because a
     point that keeps its own normal smears the crease it happens to stand on over every long face that ends there. ``first`` = the normals it starts from and is

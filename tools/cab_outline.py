@@ -88,6 +88,32 @@ def worst(near, coarse, sides=SIDES, pixel=.010):
     return out
 
 
+INSIDE = ("SEAT", "STEERING", "INNER SHELL", "BUNK", "DASHBOARD", "FLOOR", "INSTRUMENTS", "CURTAIN", "PILLOW", "ROOF SHELF", "DOOR LINING")
+
+
+def slits(m, step=.010, deep=.10):
+    """Where one looks past the glass and the sheet straight into the cab -> [(from where, the part, its place)]: a corner of a pane that got lost, a joint that opened."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    V, T, names, n = [], [], [], 0
+    for p in m.parts:
+        V.append(p.V), T.append(p.T + n)
+        n += len(p.V)
+        names += [p.name] * len(p.T)
+    tree = BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(T).tolist())
+    out, k = [], .7071
+    views = {"front": ((1, 0), lambda a: (4, a), 1.2), "left": ((0, 1), lambda a: (a + .3, 4), 1.0), "right": ((0, -1), lambda a: (a + .3, -4), 1.0),
+             "left corner": ((k, k), lambda a: (3 - a * k, 3 + a * k), 1.5), "right corner": ((k, -k), lambda a: (3 - a * k, -3 - a * k), 1.5)}
+    for view, (d, at, w) in views.items():
+        look = Vector((-d[0], -d[1], 0))
+        for z in np.arange(1.1, m.roof, step):
+            for a in np.arange(-w, w, step):
+                hit = tree.ray_cast(Vector((*at(a), z)), look)
+                if hit[0] and names[hit[2]].startswith(INSIDE) and (m.skin is None or m.skin.bvh.find_nearest(hit[0])[3] > deep):
+                    out.append((view, names[hit[2]], tuple(round(v, 2) for v in hit[0])))
+    return out
+
+
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     import bpy  # noqa: F401

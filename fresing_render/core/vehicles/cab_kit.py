@@ -1111,7 +1111,7 @@ def _one(P, eps=1e-4):
 def far_off(parts, level, tag):
     """The cab for traffic -> ([(part, tag), …], how far off it may be). Small things left out, every shape with as few triangles as keep it within ``OFF`` of itself. The
     panels of one sheet go together, so that no joint opens, and keep the shine of the true surface. From 70 metres on a sheet has one line per colour only."""
-    from .coarse import ladder, pick, shaded
+    from .coarse import once, pick, shaded
     off, limit = OFF[level]
     away = level == "distant"
     lamp_unseen, plain_unseen = (*LAMPS_UNSEEN, *SMALL), (*FAR_UNSEEN, *SMALL) if away else (*UNSEEN, *SMALL)
@@ -1141,15 +1141,16 @@ def far_off(parts, level, tag):
         W = _one(V)[np.concatenate([p.T + a for p, a in zip(ps, at)])]
         ok = (W[:, 0] != W[:, 1]) & (W[:, 1] != W[:, 2]) & (W[:, 0] != W[:, 2])
         todo.append((list(lead.values()), getattr(ps[0], "skin", None), V, N, W[ok], which[ok], tag[id(ps[0])]))
-    steps = []
+    steps, seen = [], {}
     for lead, sheet, V, N, W, which, t in todo:
         shade = 2.0 if lead[0].name.startswith(SHADE) else (.4 if away else .7) if sheet else .4 if lead[0].name.startswith(KEPT) else 1.0      # the bodywork first: a bent edge of it is seen before a rough mirror foot
-        steps.append((shade, ladder(V, W, which, .5 * off * min(1, shade), (6 if away else 4) * off, sheet is not None, away and sheet is None)))
-    while sum(len(pick(k, off * f)[2]) for f, k in steps) > limit and off < 1:
+        most = .03 if lead[0].name == "AIR INTAKE" else .06 if lead[0].name == "MIRROR" else 9.0                           # what stands out by itself keeps its corners whatever the others need
+        steps.append((shade, most, once(seen, V, W, which, .5 * off * min(1, shade), (6 if away else 4) * off, sheet is not None, away and sheet is None, 1.3)))
+    while sum(len(pick(k, min(off * f, most))[2]) for f, most, k in steps) > limit and off < 1:
         off *= 1.03
     out = []
-    for (lead, sheet, V, N, W, which, t), (shade, k) in zip(todo, steps):
-        _e, P, F, lab, used = pick(k, off * shade)
+    for (lead, sheet, V, N, W, which, t), (shade, most, k) in zip(todo, steps):
+        _e, P, F, lab, used = pick(k, min(off * shade, most))
         for i, p in enumerate(lead):
             own, f = np.unique(F[lab == i], return_inverse=True)
             if not len(own):
@@ -1169,7 +1170,7 @@ def far_off(parts, level, tag):
 def fewer(parts, limit, tag):
     """The same cab at Normal with at most ``limit`` triangles: the small things left out, the skin as it was drawn, every other shape as coarse as it may be by how far it
     is then really off – the same distance for all, more in the shade and behind the panes. (A share of its triangles leaves a big shape rough and a small one a splinter.)"""
-    from .coarse import ladder, pick
+    from .coarse import once, pick
     from .kit import triangles
     parts = [p for p in parts if not p.name.startswith(SMALL) and not p.name.endswith(" RUBBER") or p.lamp]
     if triangles(parts) <= limit:
@@ -1179,11 +1180,7 @@ def fewer(parts, limit, tag):
         if len(p.T) <= 12 or p.uv is not None or getattr(p, "even", False) or p.name.endswith((" MESH", " SLAT", "PANE", "WINDSCREEN", "DOOR GLASS", "QUARTER WINDOW")):
             todo.append((p, 1.0, None))
             continue
-        o = p.V.min(0)
-        key = (len(p.V), len(p.T), np.round((p.V - o) * 5000).astype(int).tobytes(), p.T.tobytes())            # bolts, bars, blades: one shape, many of them
-        if key not in seen:
-            seen[key] = ladder(p.V - o, _one(p.V)[p.T], np.zeros(len(p.T), int), .0008, .02, grow=1.45)
-        todo.append((p, 3.0 if p.name.startswith((*UNDER, *HIDDEN)) else .6 if p.name.startswith(ROUND) else 1.0, seen[key]))
+        todo.append((p, 3.0 if p.name.startswith((*UNDER, *HIDDEN)) else .6 if p.name.startswith(ROUND) else 1.0, once(seen, p.V, _one(p.V)[p.T], np.zeros(len(p.T), int), .0008, .02, grow=1.45)))
     off = .0008
     while sum(len(p.T) if k is None else len(pick(k, off * w, whole=True)[2]) for p, w, k in todo) > limit and off < .03:
         off *= 1.06
@@ -1192,7 +1189,7 @@ def fewer(parts, limit, tag):
         if k is not None:
             e, P, F, _lab, _used = pick(k, off * w, whole=True)
             if e > 0:
-                q = part(p.name, p.mat, P + p.V.min(0), F, 40, p.node)
+                q = part(p.name, p.mat, P, F, 40, p.node)
                 q.lamp, q.zone = p.lamp, p.zone
                 tag[id(q)] = tag[id(p)]
                 p = q

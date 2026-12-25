@@ -80,7 +80,7 @@ def test_as_large_as_the_real_one(kind):
     assert not [r for r in steps if r[2] is None or r[2] < 8]
 
 
-@pytest.mark.parametrize("level,most", [("near", cab_kit.NEAR), ("light", cab_kit.LIGHT)])
+@pytest.mark.parametrize("level,most", [("near", cab_kit.NEAR), ("light", cab_kit.LIGHT), ("distant", cab_kit.DISTANT)])
 @pytest.mark.parametrize("kind", KINDS)
 def test_levels_are_the_same_cab(kind, level, most):
     a = cab(kind)
@@ -91,7 +91,14 @@ def test_levels_are_the_same_cab(kind, level, most):
         assert set(b.mounts) == set(a.mounts) and b.pivot == a.pivot and b.travel == a.travel
         keep = lambda m: [p for p in m.parts if not any(w in p.name for w in ("ANTENNA", "MIRROR", "GUARD", "TOW"))]
         for u, v in zip(box(keep(a)), box(keep(b))):
-            assert np.abs(u - v).max() < .06, (level, u, v)
+            assert np.abs(u - v).max() < (.09 if level == "distant" else .06), (level, u, v)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_it_is_a_part_of_the_truck(kind):
+    from fresing_render.core.vehicles import truck_frame as F
+    c, m = cab_kit.cabs()[kind], F.module("cab", kind)
+    assert m.offered and len(m.sizes) == len(c.sizes)
 
 
 @pytest.mark.parametrize("kind", KINDS)
