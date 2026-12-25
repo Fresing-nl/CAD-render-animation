@@ -770,7 +770,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0843a | **The ship behind the drive tool** (0597 C) | worker | Opus · High | running (24 Dec, branch `claude/bold-goodall-sp4vwm`) | tasks/0843-driving-a-vessel.md |
 | 0843b | **From drive to film** | worker | Opus · Medium | open – after 0843a, 0839b, 0838c, 0846c, d | tasks/0843-driving-a-vessel.md |
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
-| 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | open – after 0866a and 0852n (the page and Export…) | tasks/0844-sea-on-the-web-page.md |
+| 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | open – after 0866a and 0852n (built, on the train; the page and Export…) | tasks/0844-sea-on-the-web-page.md |
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b | tasks/0844-sea-on-the-web-page.md |
 | 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | running (24 Dec, branch `claude/funny-babbage-tgwvwd`) | tasks/0846-the-drive-tool.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
@@ -790,7 +790,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852i | **A film to send: cards that read, one font** | worker | Sonnet · Medium | **running** (24 Dec, branch `claude/wonderful-ritchie-o3f36w`) | tasks/0852-a-film-to-send.md |
 | 0852l | **A film to send: the clearance check sees the ship** | worker | Opus · Medium | **running** (24 Dec, `claude/relaxed-fermat-q4t2c4`) | tasks/0852-a-film-to-send.md |
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after 0813, 0656a (answer 6: ★) | tasks/0852-a-film-to-send.md |
-| 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | open – after 0866a (built, on its way in: `core/web3d_env.py`) | running (25 Dec, `claude/epic-feynman-b3s55x`) |
 | 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – after 0852l | tasks/0852-a-film-to-send.md |
 | 0854c | **Ready-made camera moves: Three doors and the tile pictures** | worker | Sonnet · Medium | open – **can start** once the lead has written its brief (`tasks/0854/STEP-API.md`) | tasks/0854-ready-camera-moves.md |
 | 0854e | **Ready-made camera moves: Fly-over, follow with lag, focus pull, shake on any move** | worker | Opus · Medium | open – after 0854b, 0854c; brief later (lead) | tasks/0854-ready-camera-moves.md |
@@ -869,6 +868,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0852n | **The quay, the ground and the hall on the 3D page** (with 0738) – a crane on the quayside stands on its quay with the ship on the page; ticks Ground, Hall, People and props, off at the start, each with its MB and time; the export's time from this PC's last one, else a range; what stays behind is said before Export; at most 400,000 triangles round the machine; other pages the same byte for byte; tasks/0852-a-film-to-send.md | train |
 | 0866e | **Vessel kinds put right, no Blender** – a jack-up with her legs down floats on her hull (30,302 t, was 340 t); skegs, thrusters, moonpool, catamaran and semi-submersible too; where two waterlines could be meant both are named; what is fine comes back from its file as it was saved, a number outside the limits is refused at saving in words; small boats made from a kind turn in a circle the water allows; a usual propeller size, a guess, for 0838c; nothing to see in the app yet; tasks/0839/KINDS-API.md, tasks/0866-fixes-from-review-0865a.md | no version |
 | 0854d | **Ready-made camera moves: Round arcs as curves** – an Orbit (or a ride on a swinging boom) made a curve stays round: 0.17 % for 90 – 360° (was 0.8 – 3.1 %), a point every 30°, ends along the arc; curves made before stay as they were; a copied path keeps its zoom and roll; a ready-made move as a curve is left for 0854e; tasks/0854-ready-camera-moves.md | 0.2.668 |
 | 0866f | **Floating things: a ship's waves in a current** – a passing ship's waves move a floating box as the sea's own waves do, at 0 – 1.5 m/s along, against and across; a sea without a ship gives the same film bit for bit, no extra cost; nothing changes in the app yet (0840c is the first to use these waves); tasks/0866-fixes-from-review-0865a.md | 0.2.668 |
