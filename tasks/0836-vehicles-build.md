@@ -324,7 +324,7 @@ Everything that moves is a part with its hinge where it really is: mast, forks, 
 
 # 0836g – In the app: choose, random, change
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for `tasks/0883/TRUCK-API.md` (0883a: number fields and several things at once, which this page must draw); merges after 0887b or 0883c, whichever is first · **Area:** new `blender/ops_vehicles.py`, `ui_vehicles.py`; the picker's list (`ops_asset_picker.py`, additive), 0815's "Things around", functions, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, not queued: merges after 0887b or 0883c, whichever is first · **Area:** new `blender/ops_vehicles.py`, `ui_vehicles.py`; the picker's list (`ops_asset_picker.py`, additive), 0815's "Things around", functions, tour, PC check, guide
 
 1. **Placing:** Add vehicle opens a page: first the type (truck, van, trailer, car, machine), then **a picture of every design of that type side by side** (owner, 23 Dec: "multiple of each type of vehicle to choose from which one to add to the project"); pick one, set its choices with a live picture, or press **Random**; then click where it goes. It stands on the ground, leaning with the slope (0797).
 2. **Changing later:** select it → **Change…** opens the same page with its choices. Place, direction and lamps' state stay. **Another at random** changes it in place. Locks hold what must stay ("keep the colour"). Several selected at once: change them all, or each its own.
@@ -333,6 +333,41 @@ Everything that moves is a part with its hinge where it really is: mast, forks, 
 5. 500 vehicles: placing, shuffling and opening the project, with times; also in a model of 25,000 parts.
 6. Every step one undo. Client view: look only.
 7. **For 0883m (25 Dec):** the page draws every field by its sort (choice, number, several at once), knows no type by name, and leaves room for groups; 0883m adds the truck groups and "Save as mine…" for every type.
+
+**Report** (done 25 Dec 2026; waits: **not queued** – lands only after 0887b or 0883c, and after the owner looked at the pictures in `tasks/0836/g/`)
+
+**What there is now** – 5 Scene & Render > Vehicles:
+- **Add vehicle…** opens a window: the type, a picture of every design of that type, its choices, paint, dirt and lamps, a live picture,
+  **Random** with locks. Then a click puts it down: on the ground, leaning with a slope, beside a road on its lane; R turns it. Dragged afterwards like a prop, on its wheels.
+- **Change…** (the same window), **Another at random**, **Lamps**, **Remove** – for one or for several at once; place and direction stay.
+- **Many at once…**: along a road, queue at a gate, parking bays, on the real quay; number and seed; **Shuffle**. One changed by hand stays as it is at a Shuffle.
+- The quay's simple vehicles of 0815 become new ones only by a button. Every step one undo. Client view: look only.
+- For 0883m and later types: `tasks/0836/PAGE.md` (the page draws every field by its sort and knows no type by name).
+
+**What can be chosen today: the twenty semi-trailers only.** Vans, trucks, cars and machines appear in the window by themselves as soon as their designs land.
+
+**Measured** (4-core web machine, no graphics card, semi-trailers – the heaviest type so far):
+
+| | in an empty scene | beside 25,000 objects |
+| --- | --- | --- |
+| 500 placed | 9.9 s | 40 s |
+| 500 shuffled | 13.6 s | **81 s** |
+| one put down | 0.5 s | 2.9 s |
+| one of the 500 changed | 0.6 s | 3.1 s |
+| project saved / opened | 1.0 / 2.2 s | 1.3 / 5.6 s |
+
+The project with 500: 57 MB. On the owner's PC: not measured. The panel draws in 4 ms (8 ms beside 25,000).
+
+**Tested:** `test_vehicles_many.py`, `test_vehicle_sets.py` (28 together, two on a real road and the real quay), real app `vehiclespage` (19 checks, with mouse and keys), tour stop
+"road_vehicles", PC-check line `scene.vehicles`, guide section with two pictures. Full run 51812267141 (commit 88e71535f): **still running when this was written**; an earlier one (51811725957) was replaced by it before its tests started, to add the road and quay tests.
+
+**Changed outside its own files:** a vehicle lamp's light is drawn tiny in the view (no cones over 500 vehicles; the light in a render is the same: at most 5e-6 apart in Cycles, 1.6e-3 in EEVEE);
+the ground drag and X know vehicles.
+
+**Left open:** Shuffle beside 25,000 objects is slow; no entry in the picker (Assets window) – the button is in the side panel;
+the bays on the quay are 10 m deep, so there only short vehicles stand (20 ft chassis, tippers); a long trailer goes there by hand; no lesson (0836h); 0883a's code is in this branch (finished, not on `main` yet).
+
+Opus · Medium was right. No subagents; no independent tester: the second AI reviews it after the merge.
 
 # 0836h – Line-up, guide, lessons
 
