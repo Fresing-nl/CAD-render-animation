@@ -221,7 +221,7 @@ No independent-check subagent ran (the brief names none).
 
 **Runs:** 1 (51689990995, slow: GitHub short of runners): 9 of 171 jobs red, five causes, all mine and fixed: the water's depth counted as a warning (it is now a note
 of Build: `info["notes"]`, `k.notes`), a tour title too long, a guide file without a heading of its own, and the step before a save that asked for a look-only
-project too early (the safety copy of a newer project was not made). 2: with the fixes, see below.
+project too early (the safety copy of a newer project was not made). 2 (51695266814): with the fixes; still going when this was written.
 
 **Model and effort:** Opus · Medium – right.
 
