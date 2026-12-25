@@ -192,7 +192,7 @@ Its random films that ended beside the path: about 1 in 4 before, about 1 in 20 
 
 # 0870d – In the app: lift, lay in, let go
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (0870c is in); **starts from 0870b's finished branch**: if `main` does not have 0870b yet, merge `claude/relaxed-planck-5qsglf` into yours first; queue only when 0870b is on `main`. Its session merges `main` into it right now: `git fetch` it again before you merge it, and once more before your `[full run]`. **Ready by 2 January** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (25 Dec 2026), the clip waits for the owner's OK · **Branch:** `claude/youthful-wright-2bzrhs`
 **Area:** new `blender/cable_lift.py`, `ops_cable_lift.py`, a step in `blender/steps/`; `props.py` (adds)
 
 1. Animation step **"Lift a cable over"**: click the cable, the rack, the hook (a crane from the library or one the user set up, 0203), the quadrant. The app proposes the way: hook down, take it, up, over, lay in, let go, hook away. Times and heights can be changed.
@@ -201,3 +201,62 @@ Its random films that ended beside the path: about 1 in 4 before, about 1 in 20 
 4. After the last one, 0870b's cable takes over in the same picture.
 
 **Done when:** three cables from an invented rack to three quadrants with a deck crane, 0 clashes that are not named · tour stop, guide steps, a clip for the owner's OK (**"WAITING FOR YOU:"**).
+
+
+### Report (25 Dec 2026)
+
+**What there is now:** 6 Animation > **+** > **Lift a cable over**. A crane takes a cable from its rack, lifts it over the machine, lays it over its quadrant and lets go; then the next one, up to eight. When the hook lets go it is the machine's own cable (0870b) in the same picture, and goes into the ground when the machine drives off. **It looks right; it is no calculation of forces.**
+
+| | |
+| --- | --- |
+| Clip: three cables of an invented rack, a mobile crane of the app, the machine drives off (small and quick, no graphics card) | `tasks/0870/cable-lift.mp4` |
+| The second cable in the air | `docs/img/view_cable_lift.jpg` |
+
+**Setting it up** (tried with real mouse clicks in the real app)
+1. Lay the cables over the machine's quadrants (4 Motion > Cables and paths > **From / into the ground**). Put the rack and a crane beside the machine.
+2. 6 Animation > **+** > **Lift a cable over**. Press **Cable, rack, hook, quadrant…** and click those four.
+3. For each further cable: **Next cable…**, one click on the cable on the rack. The farthest free quadrant comes first.
+4. **Build & play**. You should see: hook down, slings on, up, over, down, slings off, hook away.
+
+| Asked | Measured (4-core web machine, no graphics card) |
+| --- | --- |
+| Three cables from an invented rack to three quadrants | yes, 60 and 120 mm thick; tried with the app's AT-40, KB-50 and KB-100 (the KB-20 does not reach: said in words) |
+| Clashes | 0 with the AT-40, checked again on the finished film (KB-100: 0 before the last changes). The rack a cable lies on is left out of that check |
+| The same picture at the hand-over | the cable moves at most 2 mm in the picture it is let go |
+| The hook hangs plumb | hook and sling tops are the same point (under 0.001 mm) |
+| Build | 20 – 30 s for 1,000 pictures with three cables |
+| Two slings, one sling, a cable grip; times and heights to change | yes |
+| Stop, Ctrl+Z, save and open, rename, a second step | tests hold them |
+
+**Faults my own checks found on the way, all mended with a test:** a cable went 72 mm through a wheel of the machine on its way up; the cable on the ground grew longer while it was lifted (now it is pulled along its lane); the loose end caught on the rack's edge at some speeds and frame rates (29 combinations tried after the change).
+
+**The independent tester** (a subagent that did not write the code) ran 40 cases of its own and found what my tests had not. Mended, each important one with a test:
+
+| Found | Now |
+| --- | --- |
+| A lifted cable went straight through the next one still waiting on the ground | it goes over it: 0 mm into each other in every film that is set up as asked |
+| On a slope of 1 cm per metre, or low humps, the slings lost the cable by 22 cm (the solver of 0870c took the uneven ground for the quadrant) | 5 mm at 1 cm per metre and at 3.4 degrees, also over humps; at most 43 mm for the thin cable |
+| The loose end of the thin cable shook 9 – 12 cm to and fro | spread over a few pictures: no single jerk above 3.5 cm at the proposed times |
+| After the last cable the hook raced home at 9.6 m/s | as long as its way there; a crane turns at most 26 degrees a second with the proposed times |
+| The same cable in two steps, a cable that could not be lifted: slings played with nothing in them | the second step is refused in words; the slings that would hold nothing are hidden, the cable stays on its rack |
+| On a ship that moves: slings 0.5 m off | not possible, and said: "switch Vessel motion off" |
+| The machine's own parts taken for a cable or a rack; a place where a cable lies already | refused in words |
+| The advice when a drive starts a few cm elsewhere was wrong | says which: move the machine there, or start its path where it stands |
+| "Into the guide too" never came out well | taken out: a cable's end goes down to the guide's top |
+| A changed height or time left the built film as it was, unsaid | "changed – Build & play" |
+
+**Left open**
+- Only for the cables of "From / into the ground" (0870b); a cable of another kind can be connected through the same two calls (`tasks/layout/0870d.md`).
+- The machine, the rack and the crane's truck stand still while a cable is lifted. Not on a ship under way.
+- The thin cable (60 mm) on a rack 2.2 m high gets caught: up to 35 cm behind its slings. The app says so. A lower rack does it.
+- A cable's loose end passes up to 6 cm into the top of a thin rack post for less than a second while it is pulled off; with five cables one touched a wheel the same way. Not said by the app.
+- Cables that already cross on the ground (rack in the wrong order) pass through each other; the app names the cure.
+- Not tried: eight cables, a crane of your own.
+- The clash check of the short film takes about 2 minutes with the AT-40 and 10 minutes with the KB-100 (many small moving parts).
+- On Windows only GitHub's test machine tried it (the PC check's line, green); not tried with a graphics card.
+- The clip was made just before the last small correction: in it the thin cable touches a wheel by 4 cm in one picture.
+
+**For 0878, 0879b and whoever lifts another kind of cable:** `tasks/layout/0870d.md`.
+**Subagent:** one, the tester above. **Runs:** two full runs, no lane run. The first (51707496004) was red in three pieces: the tour stop did not name its models, and two tests hold lists of all step kinds. The second (51710307088) was green after one job was run again: `ui_test_setup_crane` looks for its window after a fixed 3 s and did not find it; not this task's code, the same happened to 0870b.
+**Model:** Opus · High – right: how a cable comes off a rack, over a machine and into another task's cable was new geometry, and the tester's faults needed it too.
+
