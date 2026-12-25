@@ -15788,6 +15788,7 @@
     "blender/cameras.py",
     "blender/logic.py",
     "blender/ops_scene.py",
+    "blender/panel_cache.py",
     "blender/product_video.py",
     "blender/props.py",
     "blender/queue.py",
@@ -15797,7 +15798,7 @@
     "blender/tour_sets/basics.py",
     "blender/tour_sets/crane.py",
     "blender/web3d.py",
-    "blender/web3d_film.py"
+    "pccheck/stress.py"
    ],
    "kind": "derived"
   },
@@ -16006,6 +16007,7 @@
     "blender/ops_paths.py",
     "blender/own_gear.py",
     "blender/parts.py",
+    "blender/parts_put.py",
     "blender/paths.py",
     "blender/round_parts.py",
     "blender/setup_crane.py",
@@ -16046,6 +16048,7 @@
     "blender/measure.py",
     "blender/own_gear.py",
     "blender/parts.py",
+    "blender/parts_put.py",
     "blender/tools.py",
     "blender/web3d.py",
     "blender/xviews.py",
@@ -18452,6 +18455,13 @@
    ],
    "kind": "derived"
   },
+  "fr_lamp_n0": {
+   "files": [
+    "blender/lamps.py",
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
   "fr_lamp_o": {
    "files": [
     "blender/lamps.py"
@@ -18725,6 +18735,7 @@
   },
   "fr_load_box": {
    "files": [
+    "blender/gear_lug.py",
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
     "blender/vessel_motion.py"
@@ -19651,7 +19662,7 @@
   },
   "fr_real_sun_more": {
    "files": [
-    "blender/place_sun.py"
+    "blender/ui_place_sun.py"
    ],
    "kind": "name"
   },
@@ -19737,7 +19748,8 @@
   },
   "fr_ride": {
    "files": [
-    "blender/paths_riders.py"
+    "blender/paths_riders.py",
+    "blender/web3d.py"
    ],
    "kind": "derived"
   },
@@ -21298,7 +21310,31 @@
    ],
    "kind": "derived"
   },
+  "fr_v_at": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_sg": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
   "fr_v_t": {
+   "files": [
+    "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_w1": {
+   "files": [
+    "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_w2": {
    "files": [
     "blender/vehicles.py"
    ],
@@ -21340,13 +21376,38 @@
   },
   "fr_vehicle_meta": {
    "files": [
+    "blender/vehicle_pieces.py",
     "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_of": {
+   "files": [
+    "blender/vehicle_pieces.py"
    ],
    "kind": "derived"
   },
   "fr_vehicle_part": {
    "files": [
     "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_part_level": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_piece": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_rows": {
+   "files": [
+    "blender/vehicle_pieces.py"
    ],
    "kind": "derived"
   },
@@ -21365,6 +21426,7 @@
     "blender/maker_scatter_view.py",
     "blender/props_scale.py",
     "blender/showroom_looks.py",
+    "blender/vehicle_pieces.py",
     "blender/vehicles.py"
    ],
    "kind": "stamp"
