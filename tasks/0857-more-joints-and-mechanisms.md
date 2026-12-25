@@ -183,7 +183,7 @@ crank). A refusal speaks of the way the machine is assembled now. 5000 steps (13
 
 # 0857e – Platform on cylinders, still at sea (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** the session's
 **Area:** new `core/platform.py`, new `blender/platforms.py`, `ui_setup.py` (one entry in `SETUPS` and `CHECKS`), `props.py` (`FRPlatform`), `fields.json`, a test model from the study's bench, tests, tour, PC check, guide. **Not:** `cylinders.py` (use it), the loop solver in the app (0857f)
 
 Study 0808 sections 4, 5 and 7; 0857a's calls are at the end of its report.
@@ -195,6 +195,35 @@ Study 0808 sections 4, 5 and 7; 0857a's calls are at the end of its report.
 6. The motion checks must not move one leg alone and cry clash.
 
 **Done when:** three and six legs, on a ship in a rough sea: ball ends within 0.01 mm · invented model only, nothing like a customer's · one green `[full run]`, `changes/0857e.md`, report, queued.
+
+## Report 0857e (24 Dec 2026)
+
+**What it does.** 4 Motion > **Platforms on cylinders** and the Set-up window's four pages: click the base, click the platform; the cylinders between them are found from their shapes (balls at both ends, barrel / rod / stage, loose fittings), and the platform gets sliders: height and two tilts on three cylinders, also shift and turn on six. The cylinders are ordinary cylinders with ball ends, the sliders ordinary joints stacked on the base, so poses, steps, lead motions, Build and the queue needed nothing new and nothing runs while playing.
+- A slider **stops** at the last place all cylinders reach; two fixed rows under the sliders name the one nearest to its end.
+- **Keep still at sea** + **How well** (100 % … 50 %, the slider shows 80 – 100 %).
+- **After Build** every frame is looked at: "'LEG.5' runs out of stroke at 1.4 s: needs 1,144 mm, has 900 mm"; the same words in Review. The film is built all the same.
+- **Not certain = no tick, with the reason** (a ball in a plain hole, a socket on another moving part, a cylinder on pins there already).
+- **Review** moves all cylinders together, as far as their strokes let them. On the test model it reported no leg through its own barrel; what it still says is real (the plate meets a rod at about 30° tilt).
+
+**Measured** (web machine, 4 cores; test model `test_platforms_a.step`: a gangway on six, a table on three, on a boat, invented):
+
+| What | Result |
+| --- | --- |
+| Balls beside their sockets, 12 random poses, both platforms · in the rough sea | under 0.01 mm (the test's limit) · 0.0023 mm |
+| Kept still, 100 %: the ship moves 1,035 mm in the film | the platform 0.001 mm |
+| How well 80 % | 20 % of the ship's rise is left (test: within 15 % of that) |
+| The tour's film | 0 clashes, every cylinder within its stroke |
+| Find and set up both platforms (PC check) | 3.0 s |
+
+**Tested:** 7 tests of the sums, 20 in Blender (three and six cylinders, upside down, a cylinder of the user's kept, stroke typed later, model update with balls 40 mm further out, copy, only the platform copied, Use this set-up on… three turned units, removal, reopened and built again as the queue does, 3D page export, refusals in words), a real-app test with real clicks (10 checks), PC-check line `motion.platform`, tour set `platforms`.
+
+**Found while building:** a click in the main window selects the whole sub-assembly, so "Use clicked" refused (only the real app showed it): it now takes the part under the last click. The first stroke readings were too long because the barrel was told from the rod by its ball: now by the tube beside the ball. The example tilted its table so far that a rod touched the plate by 3 mm: it tilts less.
+
+**Limits** (all in the guide): three cylinders do not hold the platform sideways, the app only says so · it is a picture, not a calculation of a real system (no forces, speeds or control) · on the 3D page's sliders a cylinder moved by two sliders at once can be up to about 2 cm beside its ball (0857a), its film is exact; there a platform kept still stands perfectly still.
+
+**No independent tester** (the brief asks for none). **Model · effort:** Opus · Medium was right.
+**Open:** nothing measured on the owner's PC yet.
+**GitHub:** two full runs. 51656861705: two red pieces – on Windows the status line said "0 mm past the end" at the exact stop (rounding, a real fault, fixed with a test), and `ui_test_loops.py` (0857f) drags a value at a fixed spot in 4 Motion, which the new panel's title row moved down 37 px (spot corrected: the next new panel above it moves it again). Second: 51663514755, with both fixes, green after one piece was run again (`test_maker_workshop_visible`, a clock check of the workshop maker: 2.11 s against 2.0 s; green in the first run and on the web machine, not this task).
 
 ---
 

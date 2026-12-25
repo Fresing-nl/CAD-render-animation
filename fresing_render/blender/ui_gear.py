@@ -13,6 +13,7 @@ from ..core import units_text as UT
 from ..core.words import plural
 from . import gear_nodes as GN
 from . import gear_window as GW
+from . import lifting
 from . import ops_gear as OG
 from . import lifting
 from . import lifting_rig as RG
@@ -145,6 +146,8 @@ class FRESING_PT_gear_words(bpy.types.Panel):
         if p is None and nid and (g.node(nid) or {}).get("kind") == LS.ROUND_PART:
             draw_end(layout, context, ld, g, nid)                 # task 0604d: a sling round a part – its settings
         sel = GN.selected()
+        if sel and (g.node(sel) or {}).get("kind") == LS.HEAVE_UNIT:
+            draw_unit(layout, context, ld, g, sel)             # task 0858g
         if sel and (g.node(sel) or {}).get("kind") in ("round_sling", "web_sling"):
             draw_sling(layout, context, ld, g, sel)                # task 0657b: its size and length from the table
         newer, name = GW.newer_line(ld, GN.selected()) if GN.selected() else ("", "")
@@ -157,15 +160,40 @@ class FRESING_PT_gear_words(bpy.types.Panel):
             _wrap(layout, context, words, icon={"bad": "ERROR", "warn": "ERROR"}.get(st, "INFO"), alert=st == "bad")
 
 
+def draw_unit(layout, context, ld, g, nid) -> None:
+    """The selected passive heave unit (task 0858g): its numbers, how far it stands out under this load, and "Type own
+    numbers…". Three rows that are always there (the panel stays still)."""
+    from .ui import hint
+    from ..core import gear_swell as SW
+    u = SW.unit_of(g.node(nid) or {}, RG.lookup())
+    box = layout.box()
+    col = box.column(align=True)
+    if u.problems:
+        col.label(text=u.problems[0], icon="ERROR")
+    else:
+        col.label(text=f"Load {UT.t((u.load_min or 0) / 1000)} – {UT.t((u.load_max or 0) / 1000)} · "
+                       f"stroke {UT.m(u.stroke, 2)} · {UT.kg(u.mass)}")
+        col.label(text=f"{UT.m(u.length_in, 2)} in, {UT.m(u.length_out, 2)} out · own period "
+                       + (f"{u.period:.1f} s" if u.period else "not known"))
+        mass, _src = lifting.load_mass(context.scene, ld)
+        pos = SW.position(u, SW.carried(LS.flatten(g), nid, float(mass), RG.lookup()))
+        state = f"fully {pos.end}" if pos.end else "in its stroke"
+        col.label(text=f"Under this load: {UT.m(pos.length, 2)} long, {state}")
+    r = box.row()
+    r.enabled = not GN.lock_on()
+    r.operator("fresing.gear_unit_numbers", text="Type own numbers…", icon="GREASEPENCIL").node = nid
+    hint(box, context, "Only a heavy link on land: how much it softens is not checked")
+
+
 def draw_sling(layout, context, ld, g, nid) -> None:
     """The selected round / web sling's Size and Length (task 0657b, the owner's Q1 and Q3): picked from the sling table
     in use (your company's, else the EN 1492 colour code), a length off the list typed; under them one grey line saying
     where its colour and size come from – always there (the panel stays still) – and, when the library holds a newer
     version of its table, the line that offers it."""
     from . import sling_tables as ST
-    from .ui import hint
     n = g.node(nid) or {}
     kind = n.get("kind", "round_sling")
+    from .ui import hint
     std = ST.in_use()
     box = layout.box()
     col = box.column(align=True)

@@ -5,6 +5,177 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.675 – 25 Dec 2026 – The motion check follows the film (0835f) · A passive heave unit as lifting gear (0858g) · Make a track or a digging chain (0868b)
+
+### The motion check follows the film (task 0835f)
+
+- **Review** (left panel): a step is checked from where the film has brought the joint – a saved pose, a lead motion, a
+  lift, a cylinder or a program before it, the start scene, or where it stands now. "Boom goes down" after a pose with the
+  boom up is no longer called the wrong way round.
+- It now names what it called fine before: a **Go to pose** step that takes a joint past its limit, that moves a joint
+  while another step moves it too, or whose pose is gone.
+- The name of a joint alone is only something to look at (orange), never red; a step's name still can be red. Dutch and
+  German words count too (omhoog, omlaag, hoch, runter …), and "Hold down lever", "Pick up arm" or "Set up slide" are read as
+  names.
+- A clash found while the film has other joints elsewhere, or moves them at the same time, is orange and says so.
+
+### A passive heave unit as lifting gear (task 0858g)
+
+- **Lifting gear window**: a new group **Heave units** – a gas spring that hangs between the hook and the load (three
+  made-up sample sizes for up to 10, 30 and 80 t, or your own numbers). It is drawn as far out as the load pulls it,
+  weighs with the rest of the gear on the crane, and says when the load is outside its range.
+- On land it is only a heavy link: how much it softens a ship's motion is **not checked** (that comes with the lift at
+  sea).
+
+### Make a track or a digging chain (task 0868b)
+
+- 4 Motion > Tracks and belts has two new buttons. **Make a track** puts a crawler track round two wheels you click, or in place of a plain block: shoes with one, two or three bars, flat pads or a rubber track, with links, rollers and sprocket teeth that fit.
+- **Make a digging chain** puts a chain with teeth and scraper bars round a boom: click the wheel at the head and the one at the nose. Teeth left, middle, right, one by one, in a V or all across.
+- The boom may tilt and slide out while it digs: the chain stays on it and gets more links.
+- Width, shoe length, height, pattern and speed (in metres per second) can be changed afterwards; the chain is drawn again at once.
+
+## 0.2.674 – 25 Dec 2026 – Water that moves round your parts (0862b) · A beach that runs into the sea (0873a)
+
+### Water that moves round your parts (task 0862b)
+
+- **5 Scene & Render > Moving water**: select a part that stands in a river, pond or lake and click **Moves the water**. The water rises before it, flows round it and foams behind it: dense and white where it breaks, then torn froth that drifts off with the current and fades.
+- It follows while you drag the part, and in a film it is worked out once in the background; then it plays and jumps freely.
+- **More** has Fineness, Downstream and Foam. The render queue shows the same water as the view.
+- It is made to look right, it is no calculation.
+- The test tour has a new stop with a pile, a rock and a wheel in a river, and the PC check a line that times your graphics card.
+
+### A beach that runs into the sea (task 0873a)
+
+- **Fresing > Surroundings maker…, Outdoor, 1 Ground area > Beach…** makes a typical sandy beach round the machine: flat land
+  with a farm track, dunes, dry and wet beach, sand bars and the sea bed, with the open sea in it.
+- **A few choices**: dunes none / low / high, width and slope, 0 to 3 sand bars, how far into the sea, low / middle / high tide
+  or a typed level, how much land behind the dunes. Another number gives another beach. Up to 1 x 1 km.
+- **Gap for a machine of 20 m**: straight through the dunes, so one straight line goes from the sea bed to the field.
+- **Behind the dunes, Dry beach, Water line, In the water** put the machine there, standing on the sand – also under water.
+  **Water level…** changes the tide.
+- It is ordinary Outdoor ground: brushes, paint, plants and roads work on it. The beach is invented, not a real place.
+
+## 0.2.673 – 25 Dec 2026 – Workshop with overhead crane: its settings in the panel (task 0639c)
+
+- Under Background: Detail, Floor (Used / Clean), a line that says how big the hall and its crane are, and the button
+  Change in the Surroundings maker…
+- The hall is now also lit by the sky, and you see the sky through its open door. Weather, Sun height and Turn sun
+  are under Light.
+- The user guide has a picture of the workshop and of its settings.
+
+## 0.2.672 – 25 Dec 2026 – Photo grounds keep the material as it is (0834h) · Waves break on your own beach (0842b) · Small stops at the start (0852f) · Small fixes: the second end and the cable's words (0866g)
+
+### Photo grounds keep the material as it is (task 0834h)
+
+- A photo ground made from a hand-made material now keeps its values, colours, curves, colour ramps, switched-off nodes and node groups (before, a typed roughness could turn the ground mirror-like).
+- What cannot be used on a ground is named in red under the swatch. A photo ground picked earlier stays as it was until you pick it again.
+
+### Waves break on your own beach (task 0842b)
+
+- **A sea that meets your own terrain now has surf.** Where the water gets shallow the waves stand up, lean forward and break;
+  white water rolls in, thins out and runs up the sand. It is one sea with the open water: no edge, no seam.
+- It follows the ocean type (North Sea, Atlantic swell …), its height, period and direction, and the shape of your ground:
+  bays, sand bars, piers.
+- **You keep working meanwhile.** The waves on the shore are worked out in the background after a change; until then you see the
+  old ones, and a line at the foot of the 3D view says so. A render waits for them.
+- Background: Open sea, Detail: Detailed. Nothing changes in a project without a coast.
+
+### Small stops at the start (task 0852f)
+
+- The time left while the Learning hub is made is now worked out from the projects made so far and counts down. It starts at about 12 minutes on a PC like the test machine, not 3.
+- The question "Switch to the workspace …?" in the search window is whole again: it was cut off at the window's edge. The same goes for the question before Show me opens another project.
+- A lesson says "Not yet:" once, not twice.
+- Where a lesson asks for a + button, the + stays a +, in the lesson's colour. Before, an arrow stood in its place.
+
+### Small fixes: the second end and the cable's words (task 0866g)
+
+- "Vessel goes on by itself" is grey, with "Weather & time" beside it, when Weather & time's vessel speed already moves the seabed.
+- No more warning "is 0.00 m too short": a cable is only called too short from 1 cm on.
+- The second end's lesson says how the end really lies down: flat, in the bend it had.
+
+## 0.2.671 – 25 Dec 2026 – What a film needs is in the right workspace (0852d) · Title and end cards that read (0852i) · The clearance check sees the ship (0852l) · Add to the animation: a film from plain clicks (0856b) · Platforms on cylinders, kept still at sea (0857e) · Generate a workshop (0860b)
+
+### What a film needs is in the right workspace (task 0852d)
+
+- **Animator** and **Video producer** now have the **Clash check**.
+- **Machine builder** now has the title card and the logo (**Video finishing** and **Brand kit & logo**).
+- **Lifting plans** now has the **3D page**, in Make and in 5.
+- **Essentials**: a grey line in **6 Animation** says where the title card, logo and clash check are, with
+  **Switch to Animator**. Workspaces you saved yourself are as they were.
+
+### Title and end cards that read (task 0852i)
+
+- The title and end card pick a light or dark ground by themselves, so that your logo and the words read (a logo with dark letters no longer vanishes on a dark card). A colour you chose stays.
+- The line under the colours in 6 Animation > Brand kit & logo says when the logo or text will not read on your colour; **Auto** hands the colours back to the app.
+- The words in the film are now in the app's own font, as in the camera view (they came out in typewriter letters).
+
+### The clearance check sees the ship (task 0852l)
+
+- **8 Lifting plan > Clearance & zones**: the quay, the ship (hull, rails, house, deck cargo), the vessel deck, halls and workshops, fences, vehicles and trees now count as obstacles. Before, a lift beside a ship could say "nothing within 4.47 m".
+- The ground, a floor or a deck does not count for what is above it. What stands beside the load counts from the start, also at the pick and the set-down.
+- What the app does not look at (the water, grass, hidden parts) is named in the Clearance row and on the plan sheet.
+- The whole path is looked at, also where the boom is run out further than at the pick. A container the load stood on counts as soon as the load is lowered into it.
+- A plan asks to be checked again when an obstacle is moved by its own joint, hidden with its collection or changed in shape.
+- A part deep inside a wall or a roof now reads 0 m and red. Before, it could read green.
+- **Plan sheet (PDF)** and **Drawings (DXF)**: the plan and side views show the quay's edge, the ship and her deck.
+- "worst: grey" now says what is missing, for example "not entered: ground pressure".
+- A plan checked with an older version asks once to **check again**.
+
+### Add to the animation: a film from plain clicks (task 0856b)
+
+- **Add to the animation**, new in the left panel: your saved poses, cameras, exploded views, lead motions with their
+  stops, the joints of the selected part and the weathers in one list. Click in the time line for the moment, then click
+  a row: that is reached there, and the move to it is worked out. No animation needed first, no numbers to type. The film
+  is built again at once (above 20,000 parts: with Build & play).
+- **Add here** in the time line's right-click menu puts the same things at the mouse, **Add** in its header at the
+  playhead.
+- When something cannot go there, the list says why at the row you clicked, and nothing changes. One click is one
+  Ctrl+Z.
+- **The time line keeps free room after the end of the film** (a quarter more), so there is a place for the next pose.
+  A zoom of your own stays as it is after a Build.
+
+### Platforms on cylinders, kept still at sea (task 0857e)
+
+- **4 Motion > Platforms on cylinders** (new): click the base, click the platform – the three or six cylinders between them are found, and you
+  get sliders for the platform itself: height and two tilts, on six cylinders also shift and turn. All cylinders follow.
+- A slider stops at the last place every cylinder reaches and names the one that is at its end.
+- **Keep still at sea:** a gangway stays level and in its place while the ship moves; **How well** (100 % … 80 %) leaves a little of the
+  motion, as a real one does.
+- **Build & play** looks at every cylinder over the whole film: "'LEG 5' runs out of stroke at 1.4 s: needs 1,144 mm, has 900 mm". Review
+  says it too.
+- Works with poses, steps, lead motions, copies, Use this set-up on…, model updates, the render queue and the web 3D page.
+
+### Generate a workshop (task 0860b)
+
+- **Surroundings maker > Workshop > Simple: Generate…** Pick one of seven kinds by its picture – shed, small workshop, machine shop, fabrication hall, assembly hall, warehouse, shipyard hall –, a size (small, medium, large or your own length and width) and press **Generate**: a whole workshop stands round your machine, with doors, windows, roof, crane, lamps and looks.
+- **Again** makes another one on the same place, **Back** brings the one before. **Only the looks** keeps the building and changes its colours and materials; **Only the things** changes only what stands in it.
+- Every workshop has a **number**: type 217 and you get the same workshop again, on every PC.
+- **Hold what matters**: fix the height, the crane, the big door, the windows … and leave the rest as it comes. What did not fit is said in one line.
+- Changed something by hand? It asks before it replaces your changes, and names them.
+- **Outdoor > Buildings** has the same button: several generated workshops can stand on one site, each with its own number.
+- A crane or a door that is made again in a big project is quicker.
+
+## 0.2.670 – 25 Dec 2026 – The render queue does what you think (0852g) · The ocean floor makes room again (0866c)
+
+### The render queue does what you think (task 0852g)
+
+- **7 Render queue**: **Stop now** stops only the job that renders. The other jobs stay **waiting** for the next **Start queue**.
+- A stopped or failed job stays so until you start it yourself with **Render again** (the round arrow in its row): only that job renders, and a film goes on where it stopped. **Start queue** leaves such jobs out and says so: "2 stopped jobs are left out".
+- A film says what happens from its first picture on: "Rendering picture 1 of 240, 40 %" instead of "Opening project, 0 %".
+- **Time test** gives a rough time first, from a tiny picture, marked "rough"; the exact time follows when both pictures are done.
+- After a Time test every waiting row of that film says how long it takes, and the queue says when it is ready: "Ready about 05:40".
+- Closing the app during a lesson also takes the lesson's own renders out of the queue.
+
+### The ocean floor makes room again (task 0866c)
+
+- **Detailed ocean floor**: put a part, a model or a prop down on the seabed, or move it there, and the stones and weed
+  under it go a moment after you let go. Move it away and the same stones are back.
+- In a built animation the whole way of a part that goes over the seabed, such as a plough or a load that is put down, is
+  free from the first frame on. Build once more to get this in an animation you built before.
+- The free strip under a sea cable now fits the cable as it is laid, also when the ship moves on the waves. Before, a stone
+  could lie through it.
+- Parts that hang just above the seabed have no boulder or kelp in them any more.
+
 ## 0.2.669 – 25 Dec 2026 – Parts you can resize (task 0859b)
 
 - **2 Structure > Parts library**: put beams, bolts, pipes, wheels, gears, bearings, motors, belts and more on your machine. **Add a part…** opens the Assets window on its new tab **Parts**; double-click a picture and the part hangs on your mouse.

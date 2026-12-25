@@ -291,6 +291,62 @@ def test_the_box_changes_the_selected_part(empty):
     assert P.settings(root)["style"] == style.choices[1][0]
 
 
+def _with_field(kind):
+    """The settings that must have a field: all but a chain's "apart" and a list (points and the like have none: they are
+    drawn or typed as words, ``ops_parts._field``)."""
+    return [f.key for f in kind.fields if f.key != "apart" and not isinstance(kind.start[f.key], list)]
+
+
+class _Layout:
+    """Takes every call, as a panel's layout would; keeps the names of the settings drawn."""
+    def __init__(self, drawn):
+        object.__setattr__(self, "drawn", drawn)
+
+    def __getattr__(self, name):
+        def call(*a, **k):
+            if name == "prop" and len(a) > 1:
+                self.drawn.append(a[1])
+            return _Layout(self.drawn)
+        return call
+
+    def __setattr__(self, name, value):
+        pass
+
+
+def test_a_setting_that_is_a_list_has_no_field(empty, monkeypatch):
+    """Task 0882: a kind with a list (a handrail's posts, a pipe's points) must not stop the panel or lose the list."""
+    from fresing_render.blender import ui as UI, ui_parts
+
+    class Rail(core.Kind):
+        id, label, set = "test_rail", "Rail", "Test"
+        start = {"a": 100, "more": [], "tall": False}
+        fields = (core.Field("a", "Side", 10, 1000), core.Field("more", "Posts"), core.Field("tall", "Tall"))
+
+        def parts(self, s):
+            from fresing_render.core.parts.shapes import Plate, poly
+            a = s["a"]
+            return {"": {"Rail": ("steel", [Plate(poly((0, 0), (a, 0), (a, a), (0, a)), 0, a)])}}
+
+    core.add(Rail())
+    try:
+        O.unregister()
+        O.register()                                                     # the fields are made of the kinds there are
+        kind = core.get("test_rail")
+        assert O.fields(kind) == ["a", "tall"] == _with_field(kind)
+        root = P.make(empty, "test_rail", {"more": [1, 2.5]})
+        O.select(bpy.context, root)
+        monkeypatch.setattr(UI, "fold_is_open", lambda idname, closed=True: True)
+        drawn = []
+        ui_parts.box(_Layout(drawn), bpy.context, root)
+        assert [d for d in drawn if d != "fr_part_text"] == ["a", "tall"]
+        bpy.context.window_manager.fr_part_test_rail.a = 250
+        assert P.settings(root) == {"a": 250, "more": [1, 2.5], "tall": False}
+    finally:
+        core._KINDS.pop("test_rail")
+        O.unregister()
+        O.register()
+
+
 def test_every_setting_of_every_kind_has_a_field(empty):
     wm = bpy.context.window_manager
     for k in core.kinds().values():
@@ -298,12 +354,22 @@ def test_every_setting_of_every_kind_has_a_field(empty):
         O.select(bpy.context, root)
         g = getattr(wm, f"fr_part_{k.id}")
         shown = O.fields(k)
-        assert set(shown) >= {f.key for f in k.fields if f.key != "apart"}, k.id
+        assert set(shown) >= set(_with_field(k)), k.id
         s = P.settings(root)
         for key in shown:
             v = getattr(g, key)
             assert (v == pytest.approx(s[key], abs=1e-3)) if isinstance(s[key], (int, float)) and not isinstance(v, str) else str(s[key]) == v, (k.id, key)
             assert g.bl_rna.properties[key].description, (k.id, key)
+
+
+def test_the_colours_are_typed_in_a_field(empty):
+    wm = bpy.context.window_manager
+    for kind, key, typed, got in (("button_box", "buttons", "noodstop groen", "stop green black"),
+                                  ("signal_lamp", "colours", "blue white", "blue white")):
+        root = P.make(empty, kind)
+        O.select(bpy.context, root)
+        setattr(getattr(wm, f"fr_part_{kind}"), key, typed)
+        assert P.settings(root)[key] == got == getattr(getattr(wm, f"fr_part_{kind}"), key), kind
 
 
 def test_make_it_turn_and_back(empty):
