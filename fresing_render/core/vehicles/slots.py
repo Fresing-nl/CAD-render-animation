@@ -32,9 +32,9 @@ SLOTS = {
     "deflectors": ("Air deflectors", 1), "markers": ("Side marker lamps", 1), "strips": ("Side strips", 1), "railcover": ("Sliding door rail", 1), "handles": ("Door handles", 1),
     "rearbumper": ("Rear bumper", 1), "taillamps": ("Rear lamps", 1), "plateholder": ("Number plate holder", 1)}
 AS_USUAL.update(SLOTS)                                  # (their "standard" is not written: a text from before there were slots stays as it is)
-LIMIT = (12000, 1800, 180)                              # triangles of a part: close, near, light
+LIMIT = (12000, 1800, 240)                              # triangles of a part: close, near, light
 # the lamps the law asks for: a part in this slot brings one of each kind, an opening for them is never closed (UN R48)
-MUST = {"headlamps": ("dipped", "main", "indicator", "front_position"), "taillamps": ("tail", "stop", "indicator", "reversing")}
+MUST = {"headlamps": ("dipped", "main", "indicator", "front_position"), "taillamps": ("tail", "stop", "indicator", "reversing"), "rearbumper": ("reflector_red", "rear_fog")}
 # what stands open with ``v.doors``: door -> values of that choice
 OPENS = {"door_fl": ("driver",), "door_side": ("slide", "work"), "door_rl": ("rear", "work"), "door_rr": ("rear", "work")}
 # what a part may ask for beside what every module may: name -> what it is
@@ -45,6 +45,14 @@ FACTS = {
 
 # --------------------------------------------------------------------------------------------- what a type and a part say
 @dataclass(frozen=True)
+class Also:
+    """A further place where the same part stands once more: the edges of the rear wheel arches, the handle of the sliding door."""
+    at: tuple                           # as ``Slot.at``, not an offset
+    pair: object = None                 # as ``Slot.pair``; None = the same
+    on: str = ""                        # as ``Slot.on``; "" = the same
+
+
+@dataclass(frozen=True)
 class Slot:
     """A place on a type, in the type's own coordinates (metres; x forward, y left, z up). ``outline`` = its corners seen from outside: (y, z) at the
     front and the rear, (x, z) at a side, from ``at``."""
@@ -52,8 +60,8 @@ class Slot:
     at: tuple                           # its zero, on the surface: of a pair, the left one's
     outline: tuple                      # ((-1.2, -.3), (1.2, -.3), …)
     look: str = "front"                 # front | side (the left one) | rear: which way is out
-    drawn: tuple = ()                   # names of the type's own parts there begin so; "NUMBER PLATE@front" = only those in the front half
-    pair: bool = False                  # the same on the right, mirrored
+    drawn: tuple = ()                   # names of the type's own parts there begin so; "NUMBER PLATE@front" = only those in the front half (@rear, @side: see ``HALVES``)
+    pair: object = False                # True: the same on the right, mirrored. "right": only there, described as if it were on the left
     on: str = "cab"                     # what it moves with: "cab", "frame" (stays when the cab tilts), or a door: "door_fl"
     open: bool = True                   # behind it is a hole: a part must cover the outline. False: closed bodywork, a part may be smaller
     room: tuple = (.25, .15)            # metres a part may reach behind the surface and out of it
@@ -63,6 +71,7 @@ class Slot:
     inside: str = ""                    # the slot this opening is cut into: "bumper" or "hatch"
     tags: tuple = ()                    # what a part can ask for: "truck", "old", "round_nose"
     standard: str = ""                  # "" = the type draws it itself; else the part that stands there
+    also: tuple = ()                    # ``Also``: where the same part stands once more
     bare: bool = False                  # may be left away: the choice "None"
     only: dict = field(default_factory=dict)        # {"form": ("closed", "crew")}: only with these choices of the vehicle
     sized: Callable = None              # sized(v) -> {"at": …, "outline": …}: what is different at another size of the type
@@ -128,15 +137,6 @@ def on_surface(s, look, a, b, out=0.0) -> np.ndarray:
     return np.stack({"front": (d, a, b), "rear": (-d, a, b), "side": (a, d, b)}[look], -1)
 
 
-def region(s) -> tuple:
-    """(lowest, highest corner) of what a part in this slot may fill, in the type's coordinates."""
-    (a0, a1), (b0, b1) = box(s)
-    n = 9
-    A, B = np.meshgrid(np.linspace(a0, a1, n), np.linspace(b0, b1, n))
-    P = np.concatenate([on_surface(s, s.look, A, B, q).reshape(-1, 3) for q in (-s.room[0], s.room[1])]) + s.at
-    return P.min(0), P.max(0)
-
-
 def panel(v, look, name, mat, outline=None, holes=None, out=0.0, thick=.03, step=None) -> kit.Part:
     """A plate cut to an outline that follows the slot's surface: ``v`` asked for ``outline``, ``bow`` and ``lean`` (and ``holes``: they stay open)."""
     from . import kit as K
@@ -146,18 +146,83 @@ def panel(v, look, name, mat, outline=None, holes=None, out=0.0, thick=.03, step
     for h in holes:
         cs = cs - K.cross(h)
     if not v.near:
-        cs = cs.simplify(.02)
+        cs = cs.simplify(.035)
     M = K.prism(cs, K.TOP, out - thick, out)                          # (across, up, out)
     if len(v.bow) or len(v.lean):                                     # (a flat one needs no points between its corners)
         M = M.refine_to_length(step or v.pick(.08, .16, .60))
     me = M.to_mesh()
     P, T = np.asarray(me.vert_properties, float)[:, :3], np.asarray(me.tri_verts, int)
+    if v.level == "light":
+        T = T[(P[T][:, :, 2] > out - thick + 1e-6).any(1)]             # (nobody sees its back from there)
     V = on_surface(v, look, P[:, 0], P[:, 1], P[:, 2])
     if look == "side":                                                # (seen from the left x runs the other way)
         T = T[:, ::-1]
     elif look == "rear":
         T = T[:, ::-1]
     return K.part(name, mat, V, T, 40)
+
+
+def _depths(s, P) -> tuple:
+    """Points of the type -> (across, up) from the slot's zero, metres out of its surface."""
+    P = np.asarray(P, float) - s.at
+    k, d = {"front": (1, P[:, 0]), "rear": (1, -P[:, 0]), "side": (0, P[:, 1])}[s.look]
+    Q = P[:, [k, 2]]
+    return Q, d - out_at(s, Q[:, 0], Q[:, 1])
+
+
+def _beyond(outline, Q) -> np.ndarray:
+    """How far points (across, up) lie outside an outline; inside it is negative."""
+    A = np.asarray(outline, float)
+    B = np.roll(A, -1, 0)
+    e, near, odd = B - A, np.full(len(Q), 1e9), np.zeros(len(Q), bool)
+    for a, b, d in zip(A, B, e):
+        t = np.clip((Q - a) @ d / max(float(d @ d), 1e-12), 0, 1)
+        near = np.minimum(near, np.hypot(*(Q - a - t[:, None] * d).T))
+        if a[1] != b[1]:
+            odd ^= ((a[1] > Q[:, 1]) != (b[1] > Q[:, 1])) & (Q[:, 0] < a[0] + (Q[:, 1] - a[1]) * d[0] / d[1])
+    return np.where(odd, -near, near)
+
+
+def _filled(s, step=.03) -> np.ndarray:
+    """Points all through the room of a slot."""
+    (a0, a1), (b0, b1) = box(s)
+    A, B, D = np.meshgrid(*(np.linspace(q0, q1, max(3, int((q1 - q0) / step) + 1)) for q0, q1 in ((a0, a1), (b0, b1), (-s.room[0], s.room[1]))))
+    A, B, D = A.ravel(), B.ravel(), D.ravel()
+    ok = _beyond(s.outline, np.stack([A, B], 1)) < 0
+    return on_surface(s, s.look, A[ok], B[ok], D[ok]) + s.at
+
+
+def shared(a, b, slack=.02) -> float:
+    """Metres that the rooms of two slots reach into each other; 0 = they do not."""
+    deep = 0.0
+    for s, q in ((a, b), (b, a)):
+        P = _filled(s)
+        if len(P):
+            Q, d = _depths(q, P)
+            deep = max(deep, float(np.minimum(np.minimum(-_beyond(q.outline, Q), d + q.room[0]), q.room[1] - d).max()))
+    return deep if deep > slack else 0.0
+
+
+def corners(a0, b0, a1, b1) -> tuple:
+    """A plain outline: from (across, up) to (across, up)."""
+    return ((a0, b0), (a1, b0), (a1, b1), (a0, b1))
+
+
+def about(at, points, look="front") -> tuple:
+    """An outline given in the type's coordinates, from a slot's zero."""
+    k = 0 if look == "side" else 1
+    return tuple((round(float(a) - at[k], 3), round(float(b) - at[2], 3)) for a, b in points)
+
+
+def arch(r0, r1, low, turn=180, back=None, n=14) -> tuple:
+    """The outline of a wheel arch's edge about the wheel's middle: from r0 to r1, down to ``low``; ``turn`` degrees round from the front, then
+    straight back to ``back``."""
+    a = np.radians(np.linspace(0, turn, n))
+    lines = [[(r, low), *zip(r * np.cos(a), r * np.sin(a)), (back, r * np.sin(a[-1])) if back is not None else (-r, low)] for r in (r1, r0)]
+    return tuple((round(float(x), 3), round(float(z), 3)) for x, z in lines[0] + lines[1][::-1])
+
+
+HALVES = {"": lambda c: True, "front": lambda c: c[0] > 0, "rear": lambda c: c[0] <= 0, "side": lambda c: abs(c[1]) > .5}
 
 
 def _names(s) -> tuple:
@@ -169,7 +234,7 @@ def owner(slots, p) -> str:
     best, got = 0, ""
     for s in slots:
         for name, _at, half in _names(s):
-            if len(name) > best and p.name.startswith(name) and (not half or (p.V[:, 0].mean() > 0) == (half == "front")):
+            if len(name) > best and p.name.startswith(name) and (not half or HALVES[half](p.V.mean(0))):
                 best, got = len(name), s.id
     return got
 
@@ -214,8 +279,8 @@ def fields(shelf, t, sp) -> tuple:
         for s in slots:
             label, group = SLOTS[s.id]
             ok = [p for p in shelf.list("part") if offered(p, s)]
-            opts = [Option(STANDARD, "Standard", 10.0), *(Option(p.id, p.label, p.weight if not p.ages or set(p.ages) & set(s.tags) else 0.0) for p in ok if p.id != s.standard)]
-            if s.bare:
+            opts = [Option(STANDARD, "Standard" if s.drawn or s.standard else "None", 10.0), *(Option(p.id, p.label, p.weight if not p.ages or set(p.ages) & set(s.tags) else 0.0) for p in ok if p.id != s.standard)]
+            if s.bare and (s.drawn or s.standard):
                 opts.append(Option(NONE, "None", 0.0))
             if len(opts) > 1:
                 out.append(Field(s.id, s.label or label, tuple(opts), True, GROUPS[group]))
@@ -302,7 +367,7 @@ class Fits:
         for f in self.fits.values():
             q = f.slot
             if q.inside == s.id and (f.own or f.part is not None):
-                for sign in (1, -1) if q.pair else (1,):
+                for sign in sides(q.pair):
                     o = [(round(sign * (a + q.at[k]) - s.at[k], 4), round(b + q.at[2] - s.at[2], 4)) for a, b in q.outline]
                     out.append((q.id, tuple(o if sign > 0 else o[::-1])))
         return tuple(out)
@@ -381,14 +446,15 @@ class Fits:
 
     def _put(self, f, whole) -> list:
         s, out = f.slot, []
-        for side in (1, -1) if s.pair else (1,):
-            at = (s.at[0], side * s.at[1], round(s.at[2] + whole.at[2], 4))
-            node, chain = hinges(self.t, s.on, side)
+        for k, (place, side) in enumerate((q, side) for q in (Also(s.at), *s.also) for side in sides(s.pair if q.pair is None else q.pair)):
+            x, y, z = place.at[0], side * place.at[1], place.at[2]
+            at = (x, y, round(z + whole.at[2], 4))
+            node, chain = hinges(self.t, self.tv, place.on or s.on, side)
             if node == "body":
-                out.append(Piece(f.part, f.v, at, (1, side), kind="part", prefix=f"{s.id}{'' if side > 0 else 'R'}."))
+                out.append(Piece(f.part, f.v, at, (1, side), kind="part", prefix=f"{s.id}{k or ''}."))
                 continue
             share = stands(self.t, self.tv)
-            doors = tuple((n, tuple(round(a - b, 5) for a, b in zip(d.pivot, (s.at[0], side * s.at[1], s.at[2]))), d.how, plain_number(d.far), d.on, float(share.get(n, 0.0))) for n, d in chain)
+            doors = tuple((n, tuple(round(a - b, 5) for a, b in zip(d.pivot, (x, y, z))), d.how, plain_number(d.far), d.on, float(share.get(n, 0.0))) for n, d in chain)
             m = replace(f.part, id=f"{f.part.id}-{node}", make=_hung)
             out.append(Piece(m, Values(m, {**f.v._got, "_part": f.part.id, "_doors": doors, "_right": side < 0}), at, kind="part"))
             _HUNG[f"{f.part.id}.{f.part.version}"] = f.part
@@ -404,11 +470,21 @@ def right(node: str) -> str:
     return node[:-1] + "r" if node[-2:] in ("fl", "rl") else node
 
 
-def hinges(t, on, side) -> tuple:
+def sides(pair) -> tuple:
+    return (-1,) if pair == "right" else (1, -1) if pair else (1,)
+
+
+def hinged(t, v) -> dict:
+    """The hinges of a type; they may move with its length."""
+    return t.hinges(v) if callable(t.hinges) else t.hinges
+
+
+def hinges(t, v, on, side) -> tuple:
     """(what a part in a slot moves with, [(node, Door), what that sits on, …])."""
     node = on if side > 0 else right(on)
-    have = {**t.hinges}
-    for n, d in t.hinges.items():
+    own = hinged(t, v)
+    have = {**own}
+    for n, d in own.items():
         if right(n) != n:                                             # the right door is the left one mirrored
             have.setdefault(right(n), Door((d.pivot[0], -d.pivot[1], d.pivot[2]), d.how, -d.far if d.how == "z" else d.far, d.on))
     if node not in have:
@@ -511,17 +587,38 @@ def measured(parts, look="front", n=9) -> dict:
     return {"at": tuple(at), "outline": ((a0, b0), (a1, b0), (a1, b1), (a0, b1)), "bow": line(A, mid), "lean": line(B, z)}
 
 
+def surface(parts, look, a0, b0, a1, b1, n=7) -> dict:
+    """The same of a place on closed bodywork: ``parts`` = the type without what stands there; from (across, up) to (across, up) in its coordinates."""
+    from mathutils.bvhtree import BVHTree
+    V, T, m = [], [], 0
+    for p in parts:
+        V.append(p.V), T.append(p.T + m)
+        m += len(p.V)
+    tree = BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(T).tolist())
+    A, B, D = np.linspace(a0, a1, n), np.linspace(b0, b1, n), np.full((n, n), np.nan)
+    for i, a in enumerate(A):
+        for j, b in enumerate(B):
+            start, way = {"front": ((9, a, b), (-1, 0, 0)), "rear": ((-19, a, b), (1, 0, 0)), "side": ((a, 9, b), (0, -1, 0))}[look]
+            hit = tree.ray_cast(start, way, 30)[0]
+            if hit is not None:
+                D[i, j] = {"front": hit[0], "rear": -hit[0], "side": hit[1]}[look]
+    far = float(np.nanmax(D))
+    am, bm = round((a0 + a1) / 2, 3), round((b0 + b1) / 2, 3)
+    at = {"front": (round(far, 3), am, bm), "rear": (round(-far, 3), am, bm), "side": (am, round(far, 3), bm)}[look]
+    lines = [tuple((round(float(q - c), 3), round(float(w - np.nanmax(M)), 3)) for q, w in zip(Q, M) if w == w) for Q, c, M in ((A, am, np.nanmedian(D, 1)), (B, bm, np.nanmedian(D, 0)))]
+    return {"at": at, "outline": corners(round(a0 - am, 3), round(b0 - bm, 3), round(a1 - am, 3), round(b1 - bm, 3)), "bow": lines[0], "lean": lines[1], "depth": float(np.nanmax(D) - np.nanmin(D))}
+
+
 def check_type(t, v, parts=()) -> list:
     """What is wrong with a type's slots, each a sentence; [] = nothing. ``v`` = its values as a layout gives them."""
-    out, slots = [], [replace(s, **s.sized(v)) if s.sized else s for s in t.slots]
+    out, slots = [], [replace(s, **s.sized(v)) if s.sized else s for s in present(t, v._got)]
     if not slots:
         return out
     ids = [s.id for s in slots]
     out += [f"'{i}' is no slot: one of {', '.join(SLOTS)}" for i in ids if i not in SLOTS] + [f"two slots '{i}'" for i in {i for i in ids if ids.count(i) > 1}]
     out += [f"{s.id}: is cut into '{s.inside}', which this type has not" for s in slots if s.inside and s.inside not in ids]
     out += [f"{s.id}: its standard '{s.standard}' is no part" for s in slots if s.standard and s.standard not in {p.id for p in parts}]
-    out += [f"{s.id}: nothing is drawn there and it has no standard part" for s in slots if not s.drawn and not s.standard and not s.bare]
-    out += [f"{s.id}: hangs on '{s.on}', the type has no such hinge" for s in slots if s.on not in ("cab", "frame", *t.hinges)]
+    out += [f"{s.id}: hangs on '{n}', the type has no such hinge" for s in slots for n in (s.on, *(q.on for q in s.also)) if n not in ("", "cab", "frame", *hinged(t, v))]
     out += [f"{s.id}: the law asks for lamps there, it cannot be left away" for s in slots if s.id in MUST and s.bare]
     m = _whole(t, v, "near")
     names = {s.id: [p for p in m.parts if owner(t.slots, p) == s.id] for s in slots}
@@ -538,21 +635,17 @@ def check_type(t, v, parts=()) -> list:
             where.setdefault(p.lamp.rpartition(":")[0], set()).add(owner(t.slots, p))
     out += [f"lamp '{n}' lies in {' and in '.join(repr(i or 'no slot') for i in sorted(w))}: all its parts belong in one" for n, w in where.items() if len(w) > 1]
     if v.split:
-        out += [f"{n}: its hinge stands at {tuple(round(c, 3) for c in d.pivot)} here and at {tuple(round(c, 3) for c in m.doors[n].pivot)} in the drawing" for n, d in t.hinges.items()
+        out += [f"{n}: its hinge stands at {tuple(round(c, 3) for c in d.pivot)} here and at {tuple(round(c, 3) for c in m.doors[n].pivot)} in the drawing" for n, d in hinged(t, v).items()
                 if n in m.doors and not np.allclose(d.pivot, m.doors[n].pivot, atol=.002)]
     for i, a in enumerate(slots):
         for b in slots[i + 1:]:
-            if a.inside == b.id or b.inside == a.id or set(a.only) & set(b.only) and any(not set(a.only[n]) & set(b.only[n]) for n in set(a.only) & set(b.only)):
-                continue
-            (la, ha), (lb, hb) = region(a), region(b)
-            deep = np.minimum(ha, hb) - np.maximum(la, lb)
-            if deep.min() > .02:
-                out.append(f"{a.id} and {b.id} share {deep[0]:.2f} x {deep[1]:.2f} x {deep[2]:.2f} m: two parts could stand in one place")
+            if a.inside != b.id and b.inside != a.id and (deep := shared(a, b)):
+                out.append(f"{a.id} and {b.id} reach {deep:.2f} m into each other: two parts could stand in one place")
     return out
 
 
-def check_part(p: Part, s: Slot, v: Values, limit: dict) -> list:
-    """What is wrong with a part in this slot, each a sentence; [] = nothing."""
+def check_part(p: Part, s: Slot, v: Values, limit: dict, seam=None, rear=None) -> list:
+    """What is wrong with a part in this slot, each a sentence; [] = nothing. ``seam``, ``rear`` = the type's own, to see that it says how far it stands out."""
     from . import looks
     from .. import lamps as L
     out, near = [], None
@@ -569,11 +662,15 @@ def check_part(p: Part, s: Slot, v: Values, limit: dict) -> list:
     if not near.parts:
         return [*out, "draws nothing"]
     P = np.concatenate([q.V for q in near.parts]) + s.at
-    lo, hi = region(s)
-    e = float(max((lo - P.min(0)).max(), (P.max(0) - hi).max()))
-    if e > .03:
-        k = int(np.argmax(np.maximum(lo - P.min(0), P.max(0) - hi)))
-        out.append(f"stands {e:.2f} m out of its slot along {'xyz'[k]}")
+    Q, d = _depths(s, P)
+    for e, where in ((_beyond(s.outline, Q).max(), "past its outline"), (-d.min() - s.room[0], "behind its room"), (d.max() - s.room[1], "out of its room")):
+        if e > .02:
+            out.append(f"stands {e:.2f} m {where}")
+    if seam is not None:
+        for e, word in ((P[:, 0].max() - seam.front - p.ahead(v), "ahead") if s.look != "rear" else (rear - P[:, 0].min() - p.ahead(v) if rear is not None else 0.0, "ahead"),
+                        (np.abs(P[:, 1]).max() - seam.width / 2 - p.beside(v) if s.id not in ("mirrors", "handles") else 0.0, "beside"), (P[:, 2].max() - seam.roof - max(0.0, s.at[2] + p.above(v) - seam.roof) if hasattr(seam, "roof") else 0.0, "above")):
+            if e > .03:
+                out.append(f"stands {e:.2f} m further out than '{word}' says")
     if s.open:
         out += _uncovered(p, s, near, v)
     return out

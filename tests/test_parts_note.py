@@ -85,4 +85,4 @@ def test_a_camera_opens_with_its_door(note):
 
 def test_the_tables_are_the_code_s():
     assert {i for r in re.findall(r"^\| ((?:`\w+`(?:, )?)+) \|", TEXT, re.M) for i in re.findall(r"`(\w+)`", r)} >= set(SL.SLOTS)
-    assert "12,000 close-up · 1,800 normal · 180 traffic" in TEXT and SL.LIMIT == (12000, 1800, 180)
+    assert "12,000 close-up · 1,800 normal · 240 traffic" in TEXT and SL.LIMIT == (12000, 1800, 240)

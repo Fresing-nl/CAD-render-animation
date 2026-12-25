@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..kit import rbox, rect, rounded, tube
+from ..kit import Door, rbox, rect, rounded, tube
+from ..slots import Slot, about, corners
 from ..truck_frame import Cab, Mount, Seam
 from ..truck_kit import CabShape, Truck, front_line, less, pressed, sym
 
@@ -82,6 +83,22 @@ SEAM = Seam(back=-.58, roof=3.08, front=1.55, width=2.52, frame=1.064, side=-.93
                         bumper=Mount((1.53, 0.0, .80), FORE, 1.05, .32),
                         grille=Mount((1.41, 0.0, 1.50), FORE, 1.05, .23),
                         door=Mount((-.42, 1.24, 1.95), LEFT, .18, .7)))
+_T = ("truck", "now", "site", "lamps_in_bumper")
+# measured from its own drawing (``slots.measured``, ``slots.surface``)
+SLOTS = (
+    Slot("bumper", (1.52, 0, .779), corners(-1.237, -.321, 1.237, .321), drawn=("BUMPER", "SKID PLATE", "TOWING EYE", "NUMBER PLATE"), on="frame", room=(.13, .20), tags=_T,
+         bow=((-1.237, -.24), (-1.1, -.13), (-.825, -.05), (-.412, 0), (.412, 0), (.825, -.05), (1.1, -.13), (1.237, -.24))),
+    Slot("intake", (1.506, 0, .82), corners(-.46, -.10, .46, .10), drawn=("INTAKE",), on="frame", inside="bumper", room=(.20, .06), tags=_T, bow=((-.46, -.008), (0, 0), (.46, -.008))),
+    Slot("headlamps", (1.47, .92, .825), corners(-.18, -.125, .18, .125), drawn=("HEAD LAMP", "INDICATOR", "DAY LIGHT", "LAMP GRID"), pair=True, on="frame", inside="bumper", form="site", room=(.18, .08), tags=_T, bow=((-.18, 0), (0, -.034), (.18, -.10))),
+    Slot("hatch", (1.43, 0, 1.55), corners(-.997, -.417, .997, .417), drawn=("FRONT PANEL", "BADGE"), room=(.12, .06), tags=_T, bow=((-.997, -.06), (-.747, -.012), (-.5, 0), (.5, 0), (.747, -.012), (.997, -.06)), lean=((-.417, 0), (0, -.02), (.417, -.052))),
+    Slot("grille", (1.427, 0, 1.498), corners(-.874, -.315, .874, .315), drawn=("GRILLE",), inside="hatch", room=(.20, .05), tags=_T, bow=((-.874, -.025), (-.582, -.006), (.582, -.006), (.874, -.025)), lean=((-.315, 0), (.315, -.035))),
+    Slot("visor", (1.278, 0, 2.75), corners(-1.08, -.09, 1.08, .09), drawn=("SUN VISOR", "VISOR FOOT"), open=False, room=(.10, .28), bare=True, tags=_T, bow=((-1.08, -.05), (-.5, -.005), (.5, -.005), (1.08, -.05)), lean=((-.09, 0), (.09, -.044))),
+    Slot("mirrors", (1.04, 1.233, 2.62), corners(-.12, -.16, .30, .16), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.10, .42), tags=_T, lean=((-.16, 0), (.16, -.02))),
+    Slot("steps", (.876, 1.245, .945), about((.876, 1.245, .945), ((.76, .60), (1.17, .60), (1.17, 1.285), (.60, 1.285), (.76, 1.06)), "side"), look="side", drawn=("STEP",), pair=True, on="frame", room=(.40, .05), tags=_T),
+    Slot("arches", (0, 1.25, .52), about((0, 1.25, .52), ((.72, .45), (.72, .895), (.44, 1.25), (-.38, 1.25), (-.48, 1.215), (-.58, 1.215), (-.58, 1.14), (-.46, 1.14), (-.36, 1.17), (.40, 1.17), (.64, .86), (.64, .45)), "side"), look="side", drawn=("ARCH TRIM",),
+         pair=True, open=False, room=(.08, .06), tags=_T),
+    Slot("markers", (-.50, 1.25, 1.27), corners(-.07, -.025, .07, .025), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T),
+)
 MODULE = Cab("site", "Building site", make, asks=("doors",), seam=lambda v: SEAM, sizes=("day",), tyre=(.49, .56),
              usual={"axles": "6x4", "body": "tipper", "tyre": "315/80R22.5", "tread": "site", "rim": "site", "springs": "steel", "left": ("battery", "toolbox"), "right": ("tank",), "behind": ("stack", "intake"), "roof": ("beacons",)},
-             tonnes=.10, colour="RAL 1021", often=3, waist=lambda v: 1.45, close=False)
+             tonnes=.10, colour="RAL 1021", often=3, waist=lambda v: 1.45, close=False, slots=SLOTS, hinges={"door_fl": Door((1.12, 1.19, 0), "z", -62)})

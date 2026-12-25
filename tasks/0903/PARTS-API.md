@@ -30,7 +30,7 @@ For 0903b, c, 0883c, d, f, 0887c, d, i, later cars and buses. The code is on bra
 
 Another place? Add a line to `SLOTS`: no `_` in its id, no id another choice has (`left`, `side`, `front`, `plate` … are used).
 
-**Triangles of a part:** 12,000 close-up · 1,800 normal · 180 traffic · 0 far (`slots.LIMIT`; the far shape stays the type's). A pair counts twice. What a slot's standard uses is gone when another part stands there.
+**Triangles of a part:** 12,000 close-up · 1,800 normal · 240 traffic · 0 far (`slots.LIMIT`; the far shape stays the type's). A pair counts twice. What a slot's standard uses is gone when another part stands there.
 
 ## A type says its slots
 

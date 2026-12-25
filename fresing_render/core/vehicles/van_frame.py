@@ -107,7 +107,7 @@ class Van(Module):
     often: float = 1.0
     waist: Callable = lambda v: 1.0
     slots: tuple = ()                   # ``slots.Slot``: what of it can be changed for another part (tasks/0903/PARTS-API.md)
-    hinges: dict = field(default_factory=dict)      # {"door_fl": kit.Door(…), "door_side": …}: what parts can hang on; a right door follows from the left one
+    hinges: object = field(default_factory=dict)    # {"door_fl": kit.Door(…), "door_side": …}: what parts can hang on; a right door follows from the left one
     stands: Callable = None             # stands(v) -> {"door_fl": 1.0}: what is open; None = as ``v.doors`` says
     role = "van"
 

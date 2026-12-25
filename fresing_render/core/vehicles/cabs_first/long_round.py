@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..kit import rounded, rect
+from ..kit import Door, rounded, rect
+from ..slots import Slot, about, arch, corners
 from ..truck_frame import Cab, Mount, Seam
 from ..truck_kit import CabShape, Truck, less, pressed, sym, wheel_round
 
@@ -81,6 +82,24 @@ SEAM = Seam(back=-.86, roof=3.74, front=1.56, width=2.52, frame=1.02, side=-.95,
                         bumper=Mount((1.52, 0.0, .75), FORE, 1.05, .32),
                         grille=Mount((1.54, 0.0, 1.36), FORE, 1.05, .23),
                         door=Mount((-.62, 1.24, 2.2), LEFT, .2, .8)))
+_T = ("truck", "now", "round_nose")
+# measured from its own drawing (``slots.measured``, ``slots.surface``)
+SLOTS = (
+    Slot("bumper", (1.50, 0, .60), corners(-1.19, -.297, 1.19, .298), drawn=("BUMPER", "LOWER BUMPER", "NUMBER PLATE"), on="frame", room=(.09, .20), tags=_T,
+         bow=((-1.19, -.235), (-1.1, -.16), (-.815, -.045), (-.407, -.001), (.407, -.001), (.815, -.045), (1.1, -.16), (1.19, -.235))),
+    Slot("intake", (1.52, 0, .842), corners(-.717, -.271, .717, .270), drawn=("INTAKE",), on="frame", inside="bumper", room=(.20, .06), tags=_T, bow=((-.717, -.05), (-.478, -.02), (.478, -.02), (.717, -.05))),
+    Slot("foglamps", (1.426, .967, .642), corners(-.163, -.076, .164, .076), drawn=("AIR SLIT",), pair=True, on="frame", inside="bumper", room=(.07, .06), tags=_T, bow=((-.163, 0), (0, -.066), (.164, -.17))),
+    Slot("headlamps", (1.449, .996, 1.08), corners(-.189, -.155, .188, .156), drawn=("HEAD LAMP", "INDICATOR", "DAY LIGHT"), pair=True, room=(.35, .08), form="long_round", tags=_T, bow=((-.189, 0), (0, -.05), (.10, -.12), (.188, -.24))),
+    Slot("hatch", (1.534, 0, 1.507), ((-.79, -.334), (.79, -.334), (.80, -.262), (1.056, -.262), (1.056, .335), (-1.056, .335), (-1.056, -.262), (-.80, -.262)), drawn=("FRONT PANEL", "BADGE"), room=(.10, .06), tags=_T,
+         bow=((-1.056, -.15), (-.792, -.045), (-.528, -.016), (0, 0), (.528, -.016), (.792, -.045), (1.056, -.15)), lean=((-.334, 0), (0, -.013), (.335, -.046))),
+    Slot("grille", (1.53, 0, 1.369), corners(-.83, -.095, .83, .095), drawn=("GRILLE",), inside="hatch", room=(.18, .06), tags=_T, bow=((-.83, -.062), (-.554, -.016), (.554, -.016), (.83, -.062))),
+    Slot("visor", (1.186, 0, 3.04), corners(-.98, -.11, .98, .11), drawn=("SUN VISOR", "VISOR FOOT"), open=False, room=(.12, .28), bare=True, tags=_T, bow=((-1, -.081), (-.5, -.017), (0, 0), (.5, -.017), (1, -.08)), lean=((-.12, 0), (.12, -.104))),
+    Slot("mirrors", (1.05, 1.229, 2.355), corners(-.15, -.42, .30, .42), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.10, .42), tags=_T, lean=((-.405, 0), (0, -.012), (.405, -.038))),
+    Slot("steps", (.914, 1.242, .652), about((.914, 1.242, .652), ((.70, .40), (1.20, .40), (1.20, .905), (.63, .905)), "side"), look="side", drawn=("STEP",), pair=True, on="frame", room=(.40, .05), tags=_T),
+    Slot("arches", (0, 1.25, .50), arch(.605, .665, -.20, 107, -.86), look="side", drawn=("ARCH TRIM",), pair=True, open=False, room=(.08, .06), tags=_T),
+    Slot("deflectors", (1.37, 1.125, 1.64), corners(-.055, -.28, .055, .28), pair=True, open=False, room=(.03, .10), tags=_T, bow=((-.055, 0), (0, -.033), (.027, -.072), (.055, -.142)), lean=((-.36, 0), (.36, -.045))),
+    Slot("markers", (-.62, 1.25, 1.17), corners(-.08, -.03, .08, .03), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T),
+)
 MODULE = Cab("long_round", "Long distance, round nose", make, asks=("doors",), seam=lambda v: SEAM, sizes=("sleeper",), tyre=(.46, .54),
              usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "alloy", "left": (["tank", {"style": "alu"}], "skirts"), "right": (["tank", {"style": "alu"}], "battery", "skirts"), "behind": ("deflectors",)},
-             tonnes=.35, colour="RAL 5005", often=5, waist=lambda v: 1.17, close=False)
+             tonnes=.35, colour="RAL 5005", often=5, waist=lambda v: 1.17, close=False, slots=SLOTS, hinges={"door_fl": Door((1.17, 1.19, 0), "z", -62)})

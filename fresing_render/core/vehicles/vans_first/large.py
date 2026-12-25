@@ -8,6 +8,7 @@ from __future__ import annotations
 import numpy as np
 
 from .. import van_body as B
+from ..slots import Also, Slot, about, arch, corners
 from ..spec import Rule
 from ..van_body import *  # noqa: F401,F403
 from ..van_body import LEVEL, Body, Relief, both2, cutter
@@ -139,10 +140,43 @@ def face(S, m, near):
 FIRST = First(make, 3.64, -5.0, 2.51, wheel=(-2.90, -3.12), tail=(-4.14, -4.60), above=(2.10, 2.40), back=-1.56, door=(-1.457, -2.82), sill=(.37, 2.17), pane=(1.38, 2.00), glass=(.12, .70, 1.36, 1.99))
 SEAM = seam_of(FIRST, 1.02, 2.05, .57, .70, .91, .80, -1.45, .72, (.69, .55), cab=(-1.20, .04))
 ALL, BARE = ("closed", "crew", "half", "glazed"), ("chassis", "chassis_crew", "platform")
+_T, SHUT = ("van", "now", "large"), {"form": ALL}
+
+
+def _back(x):
+    """What stands at the rear end moves with it."""
+    return lambda v: {"at": (round(x[0] + v.rear - FIRST.rear, 4), *x[1:])}
+
+
+def _side(z, up):
+    """Between the wheels, at whatever wheelbase."""
+    return lambda v: {"at": (round(-v.wheelbase / 2, 4), 1.017, z), "outline": corners(-v.wheelbase / 2 + .53, -up, v.wheelbase / 2 - .53, up)}
+
+
+# measured from its own drawing (``slots.measured``, ``slots.surface``)
+SLOTS = (
+    Slot("bumper", (1.01, 0, .55), about((1.01, 0, .55), ((-.979, .27), (.979, .27), (.979, .815), (.60, .835), (.50, .72), (-.50, .72), (-.60, .835), (-.979, .815))),
+         drawn=("FRONT BUMPER", "BUMPER LOWER", "INTAKE", "NUMBER PLATE@front", "PARK SENSOR@front"), room=(.40, .16), tags=_T,
+         bow=((-.979, -.30), (-.90, -.18), (-.653, -.05), (-.326, -.003), (.326, -.003), (.653, -.05), (.90, -.18), (.979, -.30)), lean=((-.285, 0), (.10, -.006), (.286, -.03))),
+    Slot("foglamps", (.80, .828, .535), about((0, .828, .535), ((.775, .440), (.880, .455), (.880, .610), (.790, .630))), drawn=("FOG LAMP",), pair=True, inside="bumper", room=(.15, .05), tags=_T, bow=((-.052, .01), (.052, -.05))),
+    Slot("headlamps", (.874, .769, 1.016), about((0, .769, 1.016), ((.575, .885), (.90, .845), (.955, .85), (.955, 1.185), (.86, 1.160), (.735, 1.005), (.575, .990))), drawn=("HEAD LAMP", "INDICATOR", "DAY LIGHT", "POSITION LAMP"),
+         pair=True, room=(.45, .09), form="van_large", tags=_T, bow=((-.195, 0), (-.065, -.04), (.065, -.11), (.186, -.24)), lean=((-.171, 0), (0, -.02), (.172, -.24))),
+    Slot("grille", (.99, 0, .873), about((0, 0, .873), GRILLE), drawn=("GRILLE", "BADGE@front"), room=(.20, .05), tags=_T, bow=((-.56, -.045), (-.37, -.011), (.37, -.011), (.56, -.045)), lean=((-.146, 0), (0, -.02), (.147, -.06))),
+    Slot("mirrors", (-.375, 1.006, 1.36), corners(-.10, -.14, .16, .14), look="side", drawn=("MIRROR",), pair=True, open=False, room=(.10, .30), tags=_T, lean=((-.14, 0), (.14, -.055))),
+    Slot("handles", (-1.305, 1.016, 1.13), corners(-.10, -.035, .10, .035), look="side", drawn=("DOOR HANDLE@side", "HANDLE POCKET@side"), pair=True, open=False, room=(.02, .08), tags=_T, only=SHUT),
+    Slot("steps", (-1.8, 1.017, .33), corners(-1.29, -.04, 1.29, .04), look="side", pair=True, open=False, room=(.05, .18), tags=_T, only=SHUT, sized=_side(.33, .04), label="Side step", lean=((-.04, -.03), (.04, 0))),
+    Slot("strips", (-1.8, 1.017, .622), corners(-1.29, -.045, 1.29, .045), look="side", drawn=("RUB STRIP",), pair=True, open=False, room=(.03, .05), tags=_T, only=SHUT, sized=_side(.622, .045)),
+    Slot("arches", (0, 1.012, .356), arch(.428, .478, -.08), look="side", drawn=("ARCH TRIM",), pair=True, open=False, room=(.05, .06), tags=_T, only=SHUT, sized=lambda v: {"also": (Also((-v.wheelbase, 1.012, .356)),)}),
+    Slot("railcover", (-3.675, 1.0, 1.165), corners(-.82, -.03, .82, .03), look="side", drawn=("DOOR RAIL",), pair="right", open=False, room=(.07, .05), tags=_T, only={"form": ALL, "side_door": ("right", "both")}),
+    Slot("rearbumper", (-4.955, 0, .476), about((0, 0, .476), ((-1.0, .285), (1.0, .285), (1.0, .665), (.90, .665), (.85, .545), (-.85, .545), (-.90, .665), (-1.0, .665))), "rear", drawn=("REAR BUMPER", "REAR REFLECTOR", "REAR FOG LAMP"),
+         room=(.30, .28), tags=_T, only=SHUT, sized=_back((-4.955, 0, .476)), bow=((-1.0, -.10), (-.9, -.02), (0, 0), (.9, -.02), (1.0, -.10)), lean=((-.19, -.01), (0, 0), (.19, -.03))),
+    Slot("taillamps", (-4.847, .90, 1.147), corners(-.045, -.34, .045, .34), "rear", drawn=("TAIL", "REVERSING LAMP"), pair=True, room=(.12, .06), form="van_large", tags=_T, only=SHUT, sized=_back((-4.847, .90, 1.147))),
+    Slot("plateholder", (-4.885, .42, .94), corners(-.30, -.09, .30, .09), "rear", drawn=("NUMBER PLATE@rear", "PLATE LAMP"), open=False, room=(.02, .07), tags=_T, only=SHUT, sized=_back((-4.885, .42, .94))),
+)
 # sizes: tasks/0887/REF-vans.md, type 3; roof loads: carwiki.de; empty weights are estimates
 MODULE = Van("large", "Large van", lambda v: shape(FIRST, v, SEAM), seam=SEAM, waist=lambda v: 1.02,
              steps=(Step("l3", 3.640, 5.986, ("low", "high"), (*ALL, *BARE), 5.996), Step("l4", 4.490, 6.836, ("high", "extra_high"), (*ALL, *BARE), 6.846), Step("l5", 4.490, 7.391, ("high", "extra_high"), ("closed",))),
              roofs={"low": Roof(2.355, .30), "high": Roof(2.590, .15), "extra_high": Roof(2.798, 0.0)}, forms={"closed": 8, "crew": 2, "half": 1, "glazed": 1.5, "chassis": 3, "chassis_crew": 1, "platform": .5},
              drives=("front", "rear", "twin", "four"), powers=("engine", "battery"), tyre=(.356, .235, .2032), twin=(.357, .205, .2032), track=(.872, .872), rims=("steel", "cover"), gross={"front": 3.5, "rear": 3.5, "twin": 5.0, "four": 3.5, "battery": 4.25}, floors={"rear": .10, "twin": .12, "four": .05}, kerb=2.05, battery=.45,
              rules=(Rule({"power": "battery"}, {"drive": ("rear", "twin", "four")}, "With a battery it has front-wheel drive"), Rule({"form": "platform"}, {"drive": ("rear", "twin", "four")}, "A platform cab has front-wheel drive: its floor is low")),
-             usual={"length": "l3", "roof": "high", "rear_doors": "glass"}, colour="RAL 5010", often=3, about="A large van of today, three lengths and three roofs", close=False)
+             usual={"length": "l3", "roof": "high", "rear_doors": "glass"}, colour="RAL 5010", often=3, about="A large van of today, three lengths and three roofs", close=False, slots=SLOTS)
