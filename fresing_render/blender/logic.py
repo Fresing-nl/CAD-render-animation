@@ -920,10 +920,13 @@ def _eyes_in_one_go(vl, show: list, hide: list) -> None:
                 if show:
                     bpy.ops.object.hide_view_clear(select=False)
                 if hide:
-                    for o in selected:
-                        o.select_set(False, view_layer=vl)
+                    want = {o.as_pointer() for o in hide}      # only what differs: Hide selected needs none, and a
+                    for o in selected:                         # changed selection costs an update of the scene (0875b)
+                        if o.as_pointer() not in want:
+                            o.select_set(False, view_layer=vl)
                     for o in hide:
-                        o.select_set(True, view_layer=vl)
+                        if not o.select_get(view_layer=vl):
+                            o.select_set(True, view_layer=vl)
                     bpy.ops.object.hide_view_set(unselected=False)
         except RuntimeError as exc:                    # Blender would not (a render, a drawing): one by one below
             print("Fresing Render: hiding in one go was refused, part by part instead:", exc)
@@ -933,7 +936,8 @@ def _eyes_in_one_go(vl, show: list, hide: list) -> None:
                     o.select_set(False, view_layer=vl)
             _write_switches(was, vl)                   # back as it was: Blender's order of work is still the right one)
             for o in selected:
-                o.select_set(True, view_layer=vl)      # (a hidden one stays unselected, as Blender does it)
+                if not o.select_get(view_layer=vl):
+                    o.select_set(True, view_layer=vl)  # (a hidden one stays unselected, as Blender does it)
             if vl.objects.active != active:
                 vl.objects.active = active
     if show:
@@ -970,11 +974,6 @@ def set_visible_flags_many(objs, hidden, select=None) -> None:
     each = [bool(hidden)] * len(objs) if isinstance(hidden, (bool, int)) else [bool(h) for h in hidden]
     from . import hide_later                            # task 0875b: in a window the slow half waits for a quiet moment
     vl = bpy.context.view_layer
-    if hide_later.can_wait(vl):                         # a hidden part is not selected any more: Blender sees to it when
-        gone = {o.as_pointer() for o, h in zip(objs, each) if h}      # it is out of the updates, here it is said
-        for o in list(vl.objects.selected):
-            if o.as_pointer() in gone:
-                o.select_set(False, view_layer=vl)
     set_eyes(objs, each)
     view = [(o, h) for o, h in zip(objs, each) if o.hide_viewport != h and not _anim_keyed(o)]
     rows = {"hide_render": list(zip(objs, each)), "hide_viewport": view}

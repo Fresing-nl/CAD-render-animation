@@ -27,7 +27,7 @@ REST = 1.0                          # s without a mouse move, click or key befor
 STEP = 0.25                         # s between two looks
 _S: dict = {"still_in": set(),      # session ids: disabled, but still in Blender's order of work
             "layer": None,          # (scene, view layer) they belong to
-            "due": False,           # a new order of work is still to be made
+            "out": set(),           # session ids that a new order of work will leave out: it is due while there are any
             "seen": 0.0, "xy": None}
 STATS = {"waited": 0, "made": 0, "silent": 0}      # tests: hides that waited, orders of work made later, silent shows
 ALWAYS = [False]                    # tests: also without a window
@@ -105,25 +105,26 @@ def written(vl, off: list, on: list) -> None:
     from . import logic, panel_cache
     here = _layer(vl)
     if _S["layer"] != here:
-        if _S["due"]:
+        if _S["out"]:
             _make(vl)                               # the other layer's: together with this one
         _S["layer"], _S["still_in"] = here, set()
     _S["still_in"] -= {o.session_uid for o in on}
     _S["still_in"] |= {o.session_uid for o in off}
+    _S["out"] -= {o.session_uid for o in on}
+    _S["out"] |= {o.session_uid for o in off}
     if off:
-        _S["due"] = True
         STATS["waited"] += 1
     if on:
         STATS["silent"] += 1
     logic._TREE["gen"] += 1                         # what a hide always made old: 0482's kept panel answers
     panel_cache.changed()
     _S["seen"] = time.monotonic()
-    if _S["due"] and not bpy.app.background and not bpy.app.timers.is_registered(_tick):
+    if _S["out"] and not bpy.app.background and not bpy.app.timers.is_registered(_tick):
         bpy.app.timers.register(_tick, first_interval=REST, persistent=True)
 
 
 def waiting() -> bool:
-    return _S["due"]
+    return bool(_S["out"])
 
 
 def _make(vl) -> None:
@@ -135,9 +136,9 @@ def _make(vl) -> None:
 
 def finish() -> bool:
     """Make the new order of work now. True when one was waiting."""
-    if not _S["due"]:
+    if not _S["out"]:
         return False
-    _S["due"] = False
+    _S["out"] = set()
     _S["still_in"] = set()                          # from the next update on they are out
     try:
         for sc in bpy.data.scenes:
@@ -153,7 +154,7 @@ def finish() -> bool:
 
 
 def _tick():
-    if not _S["due"]:
+    if not _S["out"]:
         return None
     if not rested():
         return STEP
@@ -172,7 +173,7 @@ def _watch(scene=None, depsgraph=None):
     """Blender made a new order of work by itself (an update that names the collections, as after every new, removed,
     re-parented or disabled object): the hidden parts have left it. Runs during ``handlers.pause_live`` too: it only
     notes."""
-    if not (_S["due"] or _S["still_in"]):
+    if not (_S["out"] or _S["still_in"]):
         return
     try:
         if depsgraph is not None and not depsgraph.id_type_updated("COLLECTION"):
@@ -182,7 +183,7 @@ def _watch(scene=None, depsgraph=None):
     except (AttributeError, ReferenceError, RuntimeError, TypeError):
         pass
     _S["still_in"] = set()
-    _S["due"] = False
+    _S["out"] = set()
 
 
 _watch.fr_always = True                             # handlers.pause_live leaves it on
@@ -196,7 +197,7 @@ def _unsure(_dummy=None):
 
 @persistent
 def _on_load(_dummy=None):
-    _S.update(still_in=set(), layer=None, due=False)
+    _S.update(still_in=set(), layer=None, out=set())
 
 
 @persistent

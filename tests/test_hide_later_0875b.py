@@ -58,8 +58,11 @@ def test_the_project_is_right_before_and_after_the_slow_half(project, monkeypatc
     assert not differences(old, state())
 
 
-@pytest.mark.parametrize("seed", range(24))
+@pytest.mark.parametrize("seed", range(40))
 def test_random_hides_shows_and_slow_halves(project, monkeypatch, seed):  # noqa: F811
+    from fresing_render.blender import handlers
+    monkeypatch.setattr(handlers, "_on_active_changed", lambda: None)    # (a click's: it widens a selection at whichever
+    #                                                                      update comes first after the active part changed)
     got = []
 
     def run():
