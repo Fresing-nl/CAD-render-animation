@@ -472,8 +472,8 @@ def jet(at, r=.24, node="jet", l=.62):
     at = E(at, float)
     out = [cyl("JET FLANGE", "alu", at, at + E([-.03, 0, 0]), r * 1.45, 24), cyl("JET HOUSING", "alu", at + E([-.02, 0, 0]), at + E([-l * .55, 0, 0]), r * 1.15, 24, r2=r * .88)]
     mv = [outward(revolve("JET NOZZLE", "black", [(r * .72, -.25), (r * .92, -.25), (r * 1.02, .10), (r * .86, .10)], 24, "x", 35, closed=True)).moved(t=at + E([-l * .72, 0, 0])),
-          rbox("JET BUCKET", "alu", (.34, r * 1.9, .05), at + E([-l * .85, 0, r * 1.02]), .02, 1), rbox("JET BUCKET", "alu", (.05, r * 1.9, r * .95), at + E([-l * 1.12, 0, r * .62]), .02, 1)]
-    mv += [rbox("JET ARM", "alu", (.40, .03, .10), at + E([-l * .80, s * r * 1.0, r * .55]), .01, 1) for s in (-1, 1)]
+          rbox("JET BUCKET", "alu", (max(.34, 1.1 * r), r * 1.9, .05), at + E([-l * .85, 0, r * 1.02]), .02, 1), rbox("JET BUCKET", "alu", (.05, r * 1.9, r * .95), at + E([-l * 1.12, 0, r * .62]), .02, 1)]
+    mv += [rbox("JET ARM", "alu", (max(.40, .62 * l), .03, .10), at + E([-l * .80, s * r * 1.0, r * .55]), .01, 1) for s in (-1, 1)]
     for p in mv:
         p.node = node
     rams = [cyl("JET RAM", "steel", at + E([.0, s * r * 1.2, r * .75]), at + E([-l * .62, s * r * 1.05, r * .8]), .022, 8) for s in (-1, 1)]
@@ -591,7 +591,8 @@ def strokes(text, h):
 
 
 def letters(text, h, place, mat="mark", name="LETTERS", bold=.15):
-    """A text painted on a surface: ``place(s, t)`` -> (point, normal) for ``s`` metres to the right of its middle and ``t`` up."""
+    """A text painted on a surface: ``place(s, t)`` -> (point, normal) for ``s`` metres to the right of its middle and ``t`` up; None = there is no
+    surface: nothing is painted, a torn text least of all. Nor over a step in it."""
     L, w = strokes(text, h)
     V, T, N = [], [], []
     for P in L:
@@ -607,7 +608,10 @@ def letters(text, h, place, mat="mark", name="LETTERS", bold=.15):
             for k in range(m + 1):
                 c = a - u * .9 + (d + u * 1.8) * k / m
                 for s in (v, -v):
-                    p, nn = place(*(c + s))
+                    at = place(*(c + s))
+                    if at is None or len(rows) > 1 and np.linalg.norm(E(at[0]) - rows[-2]) > .15 * h + 4 * np.linalg.norm(d) * 1.2 / m:
+                        return []
+                    p, nn = at
                     rows.append(E(p) + E(nn) * .004)
                     N.append(nn)
             V.append(E(rows))
@@ -631,8 +635,8 @@ def on_side(tree, x, z, side):
     def place(s, t):
         o = Vector((x - side * s, side * 60.0, z + t))
         co, no, _i, _d = tree.ray_cast(o, Vector((0, -side, 0)))
-        if co is None:
-            return (x - side * s, 0, z + t), (0, side, 0)
+        if co is None or co[1] * side <= 0:
+            return None
         return tuple(co), tuple(no if no[1] * side > 0 else -no)
     return place
 
@@ -641,8 +645,8 @@ def on_stern(tree, y, z):
     from mathutils import Vector
 
     def place(s, t):
-        co, no, _i, _d = tree.ray_cast(Vector((-200.0, y - s, z + t)), Vector((1, 0, 0)))
-        return (tuple(co), tuple(no)) if co is not None else ((0, y - s, z + t), (-1, 0, 0))
+        co, no, _i, _d = tree.ray_cast(Vector((-400.0, y - s, z + t)), Vector((1, 0, 0)))
+        return (tuple(co), tuple(no)) if co is not None and co[0] < 0 else None
     return place
 
 

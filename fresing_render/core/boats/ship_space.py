@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from ..vehicles.modular import Clash, Piece, first, small, strange, values
+from ..vehicles.modular import Clash, Piece, first, small, values
 from ..vehicles.spec import entry
 from ..vessel_kinds import BY_KEY, EASY, _least
 from . import ship_frame as F
@@ -84,7 +84,7 @@ class Layout:
         for f in self.f.values():
             v = sp.get(f.id)
             if v is not None and not f.takes(v):
-                self.clash(f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}, not {strange(f, v)}" if f.sort == "number" else f"{f.label}: '{strange(f, v)}' is not known", f.id)
+                self.clash(F.refused(f, v), f.id)
         self.numbers()
         self.small = self.length < 40
         self.gap = .08 if self.small else .3                           # m between two things on deck
@@ -116,7 +116,7 @@ class Layout:
 
     def num(self, i: str):
         f, v = self.f.get(i), self.sp.get(i)
-        return float(v) if f is not None and v is not None and f.takes(v) else None
+        return float(round(v) if F.whole(f) else v) if f is not None and v is not None and f.takes(v) else None
 
     def clash(self, text: str, *fields, entry=None) -> None:
         self.clashes.append(Clash(text, fields, entry))
@@ -155,6 +155,8 @@ class Layout:
         for f in m.fields:
             n = f"{role}_{f.id}"
             v = self.sp.get(n)
+            if v is not None and f.takes(v) and F.whole(f):
+                v = round(v)
             if v is None or not f.takes(v):
                 v = self.automatic(f, m, facts, self.usual(n)) if f.sort == "number" else first(self.f.get(n, f))
             out[f.id] = self.said[n] = v
@@ -206,7 +208,7 @@ class Layout:
 
     def hull(self) -> None:
         m = self.hull_module = F.chosen(self.sp, "hull") if self.one("hull") == self.sp.get("hull") or self.sp.get("hull") is None else F.module("hull", self.one("hull"))
-        fa = self.facts(holes=(), rails=(), house_from=0.0, house_to=0.0)
+        fa = self.facts(holes=(), rails=(), busy=(), house_from=0.0, house_to=0.0)
         self.hull_own = self.own("hull", m, fa)
         self.fit_ship(m, "hull")
         self.hull_v = values(m, self.hull_own, fa)
@@ -221,7 +223,7 @@ class Layout:
         lo, hi = m.ships
         if lo - 1e-6 <= self.length <= hi + 1e-6:
             return True
-        self.clash(f"{m.label}: for ships of {lo:g} to {hi:g} m, not {self.length:.0f} m", field, "length", entry=entry)
+        self.clash(f"{m.label}: for ships of {lo:g} to {hi:g} m, not {self.length:g} m", field, "length", entry=entry)
         return False
 
     # ------------------------------------------------------------------ places on deck
@@ -320,7 +322,7 @@ class Layout:
             def look(lim, whole):
                 """Its values and its place within ``lim``."""
                 wide = self.beam
-                for _ in range(3):                                     # its breadth follows the deck where it stands, and that its place
+                for n in range(24):                                     # its breadth follows the deck where it stands, and that its place
                     fa = self.facts(bed=round(lim[1] - lim[0], 2), wide=round(max(1.0, .36 * self.beam if aside else wide - 2 * sides), 2), place=place)
                     v = values(m, self.own("house", m, fa), fa)
                     l, w, _h = m.size(v)
@@ -333,13 +335,14 @@ class Layout:
                         x = round((lim[0] + lim[1]) / 2 + .02 * self.length, 1)
                     if x is None:
                         need = .40 * self.beam if aside else w / 2 if m.share == 0 or self.sp.get("house_wide") is not None else m.share * self.beam * .36
-                        x = self.seat((-l / 2, l / 2), min(need, .99 * self.form.edge(0)), [lim[0] + (fl if place == "aft" else 0), lim[1]], "fore" if aside else place)
+                        hi = max(b[1] for b in boxes_of(m, v)) if place == "fore" else l / 2        # (a bridge may stand out forward: over what stands there)
+                        x = self.seat((-l / 2, max(l / 2, hi)), min(need, .99 * self.form.edge(0)), [lim[0] + (fl if place == "aft" else 0), lim[1]], "fore" if aside else place)
                     if x is None or not m.share or aside:
                         return v, x
                     e = 2 * self.edge(x - l / 2, x + l / 2)
-                    if abs(e - wide) < .05:
+                    if abs(e - wide) < .05 and (n > 16 or wide <= e):
                         break
-                    wide = min(e, self.beam)
+                    wide = min(e, self.beam, wide if n > 16 else 999)
                 return v, x
             l0, l1 = self.lim["main"]
             lims = [self.lim[area.id]] if area is not None and area.id != "main" else []
@@ -492,7 +495,10 @@ class Layout:
             if m and b - a < m.least:
                 continue
             fa = self.facts(bed=round(b - a, 2), wide=round(y1 - y0, 2), tall=round(self.areas["main"].z, 3))
-            v = values(m, self.own("deck", m, fa), fa) if m else None
+            own = self.own("deck", m, fa) if m else {}
+            if m and own.get("across", 0) > fa["wide"] - .6 and self.sp.get("deck_across") is None:        # as wide as what stands beside it leaves
+                own["across"] = self.said["deck_across"] = max(next(f.lo for f in m.fields if f.id == "across"), round(fa["wide"] - .6, 1))
+            v = values(m, own, fa) if m else None
             z = self.level(a, b)
             p = self.put(m, v, ((a + b) / 2, (y0 + y1) / 2, z), field="deck") if m else None
             self.beds.append((a, b, (y1 - y0) / 2, (y0 + y1) / 2, z, p))
@@ -544,6 +550,8 @@ class Layout:
                     if at - l / 2 < x0 or at + l / 2 > x1:
                         continue
                     e = self.edge(at - l / 2, at + l / 2)
+                    if w > 2 * e:
+                        continue
                     trial += [[(m, v, (round(at, 3), side * (e - w / 2 - .05), self.level(at - l / 2, at + l / 2)), t)] for t in ((-1, -1), (1, 1))]
             done = next((t for t in trial if self.free_for(t)), None)
             if done is None:
@@ -605,7 +613,7 @@ class Layout:
         self.lists["top"] = out
         if self.home is None:
             if own and got:
-                self.clash("There is no house to stand on", "top", "house", entry=("top", len(got) - 1))
+                self.clash(f"{F.module('thing', got[-1][0]).label}: there is no house to stand on", "top", "house", entry=("top", len(got) - 1))
             return
         hm, hv, at = self.home.module, self.home.v, self.home.at
         r0, r1, half, up = hm.roof(hv)
@@ -628,7 +636,8 @@ class Layout:
                 trial = [(m, v, (at[0], at[1] + s * y, at[2] + z), (1, s)) for s in (1, -1)]
                 if abs(at[1]) + y + w / 2 > e + .6 or not self.free_for([(m, v, (at[0], at[1] + s * (y + .01), at[2] + z), (1, s)) for s in (1, -1)]):
                     if own:
-                        self.clash(f"{m.label}: beside the house {m1(max(0, e - w0 / 2))} are free, it needs {m1(w)}", "top", "house_wide", "house", entry=("top", k))
+                        room = max(0, e + .6 - abs(at[1]) - w0 / 2)
+                        self.clash(f"{m.label}: beside the house {m1(room)} are free, it needs {m1(w + .1)}" if room < w + .1 else f"{m.label}: beside the house something else stands in the way", "top", "house_wide", "house", entry=("top", k))
                     continue
                 for q in trial:
                     self.put(*q, field="top", entry=("top", k))
@@ -668,9 +677,11 @@ class Layout:
                 if y > e - .5:
                     runs = [r for r0, r1 in runs for r in ((r0, min(r1, b[0] - .1)), (max(r0, b[1] + .1), r1)) if r[1] - r[0] > 1.4]
             rails += [(round(r0, 2), round(r1, 2), s) for r0, r1 in runs]
+        busy = tuple(sorted({tuple(round(q, 2) for q in b) for p in self.puts if p.module.role != "drive" for b in p.boxes if any(b[4] < q.z + 1.1 and b[5] > q.z + .3 and b[0] < q.x1 and b[1] > q.x0
+                                                                                                                               for q in self.areas.values())}))
         h = self.home
         l = h.module.size(h.v)[0] / 2 if h else 0
-        fa = self.facts(holes=holes, rails=tuple(rails), house_from=round(h.at[0] - l, 3) if h else 0.0, house_to=round(h.at[0] + l, 3) if h else 0.0)
+        fa = self.facts(holes=holes, rails=tuple(rails), busy=busy, house_from=round(h.at[0] - l, 3) if h else 0.0, house_to=round(h.at[0] + l, 3) if h else 0.0)
         self.hull_put = Put(self.hull_module, values(self.hull_module, self.hull_own, fa), field="hull", kind="hull")
 
     # ------------------------------------------------------------------ what does not go together
@@ -684,10 +695,11 @@ class Layout:
         P = self.puts
         for i, p in enumerate(P):
             for q in P[i + 1:]:
-                if p.entry is not None and p.entry == q.entry or not any(meet(a, b) for a in p.boxes for b in q.boxes):
+                deep = max((min(min(a[k + 1], b[k + 1]) - max(a[k], b[k]) for k in (0, 2, 4)) for a in p.boxes for b in q.boxes if meet(a, b)), default=0)
+                if p.entry is not None and p.entry == q.entry or not deep:
                     continue
                 late = q if q.entry else p
-                self.clash(f"{p.label} and {small(q.label)}: there is no room for both in that place", *self.about(q), *self.about(p), entry=late.entry)
+                self.clash(f"{p.label} and {small(q.label)}: there is no room for both in that place, {max(.1, deep):.1f} m too little", *self.about(q), *self.about(p), entry=late.entry)
             if p.module.role == "drive":
                 continue
             if any(meet(a, b, .06) for a in p.boxes for b in self.blocks):
@@ -698,7 +710,8 @@ class Layout:
             for b in p.boxes:
                 if b[4] < z + 1.0 and b[1] - b[0] < self.length:
                     if b[0] < self.form.stern - .05 or b[1] > self.form.bow + .05:
-                        self.clash(f"{p.label} stands out over the {'stern' if b[0] < self.form.stern else 'bow'}", *self.about(p), entry=p.entry)
+                        out = max(self.form.stern - b[0], b[1] - self.form.bow)
+                        self.clash(f"{p.label} stands out {m1(max(.1, out))} over the {'stern' if b[0] < self.form.stern else 'bow'}", *self.about(p), entry=p.entry)
                         break
                     e = self.edge(b[0], b[1])
                     if max(b[3], -b[2]) > e + .08:
@@ -730,7 +743,7 @@ class Layout:
             if deeper > .02 and self.num("draught") is None:
                 self.too_heavy = min(deeper, max(.02, step))
             heavy = max(self.puts, key=lambda p: p.tonnes, default=None)
-            self.clash(f"She weighs {W:,.0f} t with all that stands on her and at {m1(self.draught)} carries {self.weight:,.0f} t", "draught", *(self.about(heavy) if heavy else ()), "load", "cranes", "beam", "length",
+            self.clash(f"She is {-rest:{',.0f' if -rest >= 10 else '.2f'}} t too heavy: with a draught of {self.draught:.2f} m the water carries {self.weight:{',.0f' if self.weight >= 100 else '.1f'}} t", "draught", *(self.about(heavy) if heavy else ()), "load", "cranes", "beam", "length",
                        entry=heavy.entry if heavy else None)
         M += max(0, rest) * self.form.ballast * min(self.depth, 1.9 * self.draught)
         self.kg = M / max(W, self.weight)
@@ -738,6 +751,14 @@ class Layout:
         if self.gm < GM:
             high = max(self.puts, key=lambda p: p.tonnes * p.middle[2], default=None)
             self.clash(f"She would fall over: her stability (GM) is {self.gm:.2f} m, she needs {GM:.2f} m", *(self.about(high) if high else ()), "load", "cranes", "beam", "house_floors", "draught", "depth", entry=high.entry if high else None)
+
+        # cranes and cargo at one side: ballast at the other holds her upright, as far as she can still carry it
+        side = sum(p.tonnes * p.at[1] for p in self.puts)
+        over = abs(side) - max(0, rest) * .3 * self.beam
+        lean = math.degrees(math.atan2(over, max(self.weight, W) * max(self.gm, GM))) if over > 0 else 0.0
+        if lean > 3:
+            far = max(self.puts, key=lambda p: p.tonnes * p.at[1] * (1 if side > 0 else -1))
+            self.clash(f"She would lean {lean:.0f} degrees to {'port' if side > 0 else 'starboard'}, also with all the ballast she can carry", *self.about(far), "cranes", "load", "beam", "draught", entry=far.entry)
 
     # ------------------------------------------------------------------ what follows
     def free_deck(self) -> tuple:
@@ -761,7 +782,7 @@ class Layout:
     def size(self) -> Size:
         B = [b for p in self.puts for b in p.boxes]
         f = self.form
-        x0, x1, y, z, deep = f.stern, f.bow, self.beam / 2, max(a.z for a in self.areas.values()), self.draught
+        x0, x1, y, z, deep = f.stern, f.bow, self.beam / 2, max(a.z for a in self.areas.values()) + 1.15, self.draught       # (her rails)
         if self.hull_module.extent is not None:
             a = self.hull_module.extent(self.hull_put.v)
             x0, x1, y, z, deep = min(x0, a[0]), max(x1, a[1]), max(y, a[2]), max(z, a[3]), max(deep, a[4])

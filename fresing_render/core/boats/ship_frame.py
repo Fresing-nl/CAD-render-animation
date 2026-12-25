@@ -33,7 +33,7 @@ FAR_HULL = 230
 # what a module may ask for beside its own choices: name -> what it is
 FACTS = {
     "length": "her length over all", "beam": "her breadth", "depth": "from her bottom to the main deck", "draught": "how deep she lies", "name": "her name", "port": "her home port",
-    "holes": "hull: openings cut out of it, ((x0, x1, y0, y1, z0, z1), …)", "rails": "hull: stretches of the main deck's edge with a rail, ((x0, x1, side), …)",
+    "holes": "hull: openings cut out of it, ((x0, x1, y0, y1, z0, z1), …)", "rails": "hull: stretches of the main deck's edge with a rail, ((x0, x1, side), …)", "busy": "hull: the rooms of what stands on its decks: no rail, no bollard there",
     "house_from": "hull: where the house begins …", "house_to": "… and ends, seen from the stern", "bed": "metres along the ship it may take", "wide": "metres across it may take",
     "place": "house: aft, fore, middle or side", "tall": "how high above the water it stands", "side": "1 to port, -1 to starboard, 0 in the middle",
     "eye": "load: (x, height) of the bridge windows and x of her bow, from where the load stands: what must stay in sight; () = no bridge", "gap": "crane: metres to the next thing its boom would meet",
@@ -59,7 +59,7 @@ class Hull(Part):
     form: Callable = None
     family: str = "one"                 # one, two, tube, pontoons
     extent: Optional[Callable] = None   # extent(v) -> (from, to, half her breadth, height, depth) with what is fixed to her, when that stands out; ``rooms`` = what stands on her deck
-    asks: tuple = ("length", "beam", "depth", "draught", "name", "port", "holes", "rails", "house_from", "house_to")
+    asks: tuple = ("length", "beam", "depth", "draught", "name", "port", "holes", "rails", "busy", "house_from", "house_to")
     role = "hull"
 
 
@@ -233,6 +233,8 @@ def _own(role: str, i: str, design: str) -> tuple:
     m, t = module(role, i), _TYPES[design]
     out = []
     for f in m.fields if m else ():
+        if f.sort == "number" and f.lo == f.hi:                       # (nothing to choose)
+            continue
         n = f"{role}_{f.id}"
         if f.sort == "one" and n in t.usual and not callable(t.usual[n]):
             f = replace(f, options=tuple(sorted(f.options, key=lambda o: o.id != t.usual[n])))
@@ -302,11 +304,17 @@ def slim(parts, most: int) -> list:
     return parts
 
 
-def share(pieces: list, level: str) -> float:
-    """How much more than its limit each shape may have: a ship of few parts has triangles to spare. In halves, so that shapes stay shared."""
+def share(pieces: list, level: str, count=None) -> float:
+    """How much more or less than its limit each shape may have: a ship of few parts has triangles to spare, one with everything on her must save.
+    In steps, so that shapes stay shared. ``count(piece, more)`` -> how many triangles it has then."""
     k = LEVELS.index(level)
     used = sum(BUDGET[p.kind][k] for p in {p.key: p for p in pieces}.values())
-    return max(1, math.floor(2 * WHOLE[k] * .97 / max(used, 1))) / 2
+    more = max(1, math.floor(2 * WHOLE[k] * .97 / max(used, 1))) / 2
+    if count is not None and sum(BUDGET[p.kind][k] for p in pieces) * more > WHOLE[k]:
+        for more in (q for q in (more, 1.0, .75, .5, .35, .25) if q <= more):
+            if sum(count(p, more) for p in pieces) <= WHOLE[k]:
+                break
+    return more
 
 
 def model_of(p: Piece, level: str, more: float = 1.0) -> Model:
@@ -375,12 +383,15 @@ def joined(lay, level: str, units: bool = False) -> Model:
         return far(lay)
     out, taken, lamps = Model([]), set(), set()
     pieces = lay.pieces()
-    more = share(pieces, level)
     kept = {}
+
+    def shape(p, more):
+        if (p.key, more) not in kept:
+            kept[p.key, more] = model_of(p, level, more)
+        return kept[p.key, more]
+    more = share(pieces, level, lambda p, q: kit.triangles(shape(p, q).parts))
     for p in pieces:
-        if p.key not in kept:
-            kept[p.key] = model_of(p, level, more)
-        m = placed(kept[p.key], p, taken, lamps)
+        m = placed(shape(p, more), p, taken, lamps)
         out.parts += m.parts
         out.lamps += m.lamps
         out.moves.update(m.moves)
@@ -404,7 +415,11 @@ def far(lay) -> Model:
     parts = f.skin(f.solid((5, 13)), 40.0)
     if kit.triangles(parts) > FAR_HULL:
         parts = [kit.thinned(p, FAR_HULL / kit.triangles(parts), 40.0) if len(p.T) > 30 else p for p in parts]
-    room = (WHOLE[3] - kit.triangles(parts)) // 12
+    for _ in range(4):
+        n = kit.triangles(parts)
+        if n > WHOLE[3] - 48:
+            parts = [kit.thinned(p, .9 * FAR_HULL / n, 80.0) if len(p.T) > 12 else p for p in parts]
+    room = max(0, (WHOLE[3] - kit.triangles(parts)) // 12)
     boxes = sorted(((b, q.module.far) for q in lay.puts for b in q.boxes if q.module.role not in ("hull", "drive")), key=lambda q: -(q[0][1] - q[0][0] + q[0][3] - q[0][2]) * (q[0][5] - q[0][4]))
     for b, mat in boxes[:room]:
         parts.append(kit.rbox("FAR", mat, (b[1] - b[0], b[3] - b[2], b[5] - b[4]), ((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2), 0, 0))
@@ -426,6 +441,48 @@ def shifted(m: Model, d) -> Model:
 
 
 # --------------------------------------------------------------------------------------------- what fits
+def usual_things(lay, name) -> tuple:
+    """The things a ship like this one usually has in a list."""
+    return tuple(said(lay.type, name, lay.length) or ())
+
+
+def whole(f) -> bool:
+    """Is it a number of things?"""
+    return f.sort == "number" and f.step == 1 and not f.unit
+
+
+def refused(f, v) -> str:
+    """Why a field does not take this, in a sentence."""
+    def number(q, x, name=""):
+        lo, hi = (f"{e:g}" for e in (q.lo, q.hi))
+        unit = f" {q.unit}" if q.unit else ""
+        said = f"{x:g}{unit}" if isinstance(x, (int, float)) and not isinstance(x, bool) else f"'{str(x)[:40]}'"
+        return f"{name}{q.label}: from {lo} to {hi}{unit}, not {said}"
+    if f.sort == "number":
+        return number(f, v)
+    if f.sort != "several":
+        return f"{f.label}: this app does not know '{str(v)[:40]}'"
+    if not isinstance(v, (list, tuple)):
+        return f"{f.label}: '{str(v)[:40]}' is not a list of things"
+    for x in v:
+        if f.takes([x]):
+            continue
+        e = entry(x)
+        if e is None:
+            return f"{f.label}: '{str(x)[:40]}' is not a thing with its choices"
+        o = f.option(e[0])
+        if o is None:
+            m = module("thing", e[0]) if isinstance(e[0], str) else None
+            return f"{f.label}: the {small(m.label)} has another place than this list" if m is not None else f"{f.label}: this app does not know '{str(e[0])[:40]}'"
+        for n, q in e[1].items():
+            g = next((g for g in o.fields if g.id == n), None)
+            if g is None:
+                return f"{o.label}: it has no choice '{str(n)[:40]}'"
+            if not g.takes(q):
+                return number(g, q, f"{o.label}: ") if g.sort == "number" else f"{o.label}: {g.label}: this app does not know '{str(q)[:40]}'"
+    return f"{f.label}: at most {f.most}, not {len(v)}"
+
+
 class ShipFrame(Frame):
     shelf = SHELF
     words = SP
@@ -443,7 +500,45 @@ class ShipFrame(Frame):
         return Layout(sp)
 
     def why_not(self, sp, name, option) -> str:
+        f = self.field(sp, name) if name != "design" else None
+        if f is not None:
+            v = [option] if f.sort == "several" and entry(option) is not None else option
+            if not f.takes(v):
+                return refused(f, v)
         return super().why_not(sp, name, option).replace("This vehicle", f"This {self.noun}")
+
+    def change(self, sp, choices) -> tuple:
+        """``Frame.change``, and what of her usual things found no place any more. What a field does not take is refused with what it takes."""
+        t = self.settle({**sp, **choices}, sp) if choices.get("design", sp.get("design")) == sp.get("design") else {**sp, **choices}
+        for n, v in list(choices.items()):
+            f = self.field(t, n)
+            if f is not None and not f.takes(v):
+                raise ValueError(refused(f, v))
+            if f is not None and whole(f) and v is not None:
+                choices = {**choices, n: round(v)}
+        got, said = self._change(sp, choices)
+        back = [f.label for f in self.fields(got) if f.id not in choices and sp.get(f.id) is not None and got.get(f.id) != sp[f.id] and sp[f.id] != first(f)]
+        return got, [f"{', '.join(back)}: as this ship usually has {'them' if len(back) > 1 else 'it'} again: {q.split(': ', 1)[-1]}" if q.startswith("The other choices") and back else q for q in said]
+
+    def _change(self, sp, choices) -> tuple:
+        if choices.get("design", sp.get("design")) != sp.get("design") or not set(choices) - {"paint", "dirt", "state", "seed", "made", "name", "port"}:
+            return super().change(sp, choices)
+        had = self.layout(sp)                                          # (before: the result's fields may be others)
+        got, said = super().change(sp, choices)
+        now = self.layout(got)
+        for i, *_ in LISTS:
+            if sp.get(i) is not None or got.get(i) is not None:
+                continue
+            a, b = ([entry(e)[0] for e in lay.listed(i)] for lay in (had, now))
+            for q in dict.fromkeys(a):
+                gone = a.count(q) - b.count(q)
+                if gone > 0:
+                    m, many = module("thing", q), a.count(q) > 1
+                    lo, hi = m.ships
+                    usual = [entry(e)[0] for e in usual_things(now, i)]
+                    why = f"it is for ships of {lo:g} to {hi:g} m" if not lo <= now.length <= hi else f"a ship of {now.length:g} m like this usually has none" if q not in usual else "there is no free place for " + ("them" if gone > 1 else "it") + " now"
+                    said.append(f"{m.label}{': ' + ('all ' + str(gone) if gone == a.count(q) else f'{gone} of {a.count(q)}') if many else ''} went: {why}")
+        return got, said
 
     def title(self, sp) -> str:
         return f"{type_of(sp).label}, {self.layout(sp).length:.0f} m"

@@ -26,22 +26,43 @@ def _edge_path(f, a, inset=.25):
     return [(float(x), max(0.0, f.edge(x) - inset), f.deck(x)) for x in xs]
 
 
+def _free(P, busy, by=.12):
+    """The pieces of a line on deck that stand in nothing: ``busy`` = the rooms of what stands there."""
+    P, Q = [np.array(p, float) for p in P], []
+    for a, b in zip(P, P[1:]):
+        n = max(1, int(np.linalg.norm(b - a) / .4))
+        Q += [(a + (b - a) * k / n, k == 0) for k in range(n)]
+    Q.append((P[-1], True))
+    out, run = [], []
+    for p, corner in Q:
+        if any(b[0] - by < p[0] < b[1] + by and b[2] - by < p[1] < b[3] + by and b[4] < p[2] + 1.1 and b[5] > p[2] + .05 for b in busy):
+            out.append(run)
+            run = []
+        else:
+            run.append((p, corner))
+    out.append(run)
+    return [[tuple(p) for k, (p, corner) in enumerate(r) if corner or k in (0, len(r) - 1)] for r in out if len(r) > 1 and np.linalg.norm(r[-1][0] - r[0][0]) > 1.0]
+
+
 def _guards(f, v):
     many = []
     main = f.areas()[0]
+
+    def guard(P):
+        return [q for run in _free(P, v.busy) for q in K.guard(run)]
     for x0, x1, s in v.rails:
         n = max(2, int((x1 - x0) / 10) + 2)
-        many += K.guard([(x, s * (f.edge(x) - .25), f.deck(x)) for x in np.linspace(x0, x1, n)])
+        many += guard([(x, s * (f.edge(x) - .25), f.deck(x)) for x in np.linspace(x0, x1, n)])
     for a in f.areas()[1:]:
         P = _edge_path(f, a)
         for s in (1, -1):
-            many += K.guard([(x, s * y, z) for x, y, z in P])
+            many += guard([(x, s * y, z) for x, y, z in P])
         x = a.x1 - .15 if a.id == "aft" else a.x0 + .15
         y = f.edge(x) - .3
-        many += K.guard([(x, -y, a.z), (x, y, a.z)])
+        many += guard([(x, -y, a.z), (x, y, a.z)])
         if a.id == "aft":
             x = a.x0 + .3
-            many += K.guard([(x, -f.edge(x) + .3, a.z), (x, f.edge(x) - .3, a.z)])
+            many += guard([(x, -f.edge(x) + .3, a.z), (x, f.edge(x) - .3, a.z)])
     return many, main
 
 
@@ -54,9 +75,13 @@ def _bitts(f, v, many):
     for a in f.areas():
         n = max(1, round(a.length / 28))
         for x in a.x0 + (np.arange(n) + .5) / n * a.length:
-            y = f.edge(x) - .75 - h
-            if y > 1.0:
-                P += [(x, s * y, f.deck(x), 0.0) for s in (-1, 1)]
+            for s in (-1, 1):
+                for d in (0, 2, -2, 4, -4, 6, -6, 9, -9):              # as near as something else leaves room
+                    q = x + d * h
+                    y = f.edge(q) - .75 - h if a.x0 + 2 * h < q < a.x1 - 2 * h else 0
+                    if y > 1.0 and not any(b[0] - 1.3 * h < q < b[1] + 1.3 * h and b[2] - .6 * h < s * y < b[3] + .6 * h and b[4] < a.z + h and b[5] > a.z + .05 for b in v.busy):
+                        P.append((q, s * y, f.deck(q), 0.0))
+                        break
     many.append(("bitts", {"high": round(h, 1)}, P))
 
 
@@ -126,18 +151,26 @@ def _one(v):
         parts += F.both([K.part("BILGE KEEL", "hull", *_strip([(x, y - .05, z + .03) for x, y, z in pts], [(x, y + w * .75, z - w * .66) for x, y, z in pts]), 30)])
         tree = F.tree_of(*whole)
         h = float(np.clip(f.length / 110, .45, 2.2))
+        low = f.areas()[0].z
         z = .55 * (f.areas()[0].z) if not any(a.id == "fore" for a in f.areas()) else .62 * f.areas()[0].z + .3 * (f.high - T - f.areas()[0].z)
         x = float(f.front(z + T)) - .10 * f.length - 2 * h
         for s in (1, -1):
-            parts += F.letters(v.name, h, F.on_side(tree, x, z, s), name="NAME")
+            parts += _painted(v.name, [(h * k, F.on_side(tree, x, q, s)) for k in (1, .75, .5) for q in (z, .85 * z, .55 * low, .4 * low)])
             for x in (.42 * f.length, -.42 * f.length):
                 if f.side(x, -.5 * T) > 0:
                     parts += F.draught_marks(tree, x, -T, min(1.2, .7 * f.areas()[0].z), s, h=min(.25, .3 * h))
-        z = .62 * f.areas()[0].z
-        if f.side(f.stern + .05, z) > 2 * h:
-            parts += F.letters(v.name, h * .7, F.on_stern(tree, 0, z), name="NAME") + F.letters(v.port, h * .4, F.on_stern(tree, 0, z - h * .8), name="NAME")
+        for k, q in ((k, q) for k in (.7, .5, .35) for q in (.62 * low, .8 * low, .45 * low)):
+            got = [F.letters(v.name, h * k, F.on_stern(tree, 0, q), name="NAME"), F.letters(v.port, h * k * .57, F.on_stern(tree, 0, q - h * k * 1.14), name="NAME")]
+            if all(got):
+                parts += got[0] + got[1]
+                break
     lamps = [F.nav(parts, "stern", "stern", (f.stern - .1, 0, max(1.0, .85 * f.areas()[-1 if f.areas()[-1].id == "aft" else 0].z)), (-1, 0, 0), d=.2, h=.25)]
     return Model(parts, whole, lamps, {}, [((-.05 * f.length, s * f.side(-.05 * f.length, .55 * main.z), .55 * main.z), (0, s, 0), .16 * f.length, .5 * main.z) for s in (1, -1)], (), K.gather(many))
+
+
+def _painted(text, ways):
+    """Her name the first way that has plating under every letter: ``ways`` = [(height, place)]."""
+    return next((got for h, at in ways if (got := F.letters(text, h, at, name="NAME"))), [])
 
 
 def _strip(A, B, t=.012):
@@ -167,13 +200,13 @@ def _two(v):
     parts = f.skin(M)
     many, main = _guards(f, v)
     y = f.edge(main.x1 - .1) - .3
-    many += K.guard([(main.x1 - .15, -y, main.z), (main.x1 - .15, y, main.z)])
+    many += [q for run in _free([(main.x1 - .15, -y, main.z), (main.x1 - .15, y, main.z)], v.busy) for q in K.guard(run)]
     _bitts(f, v, many)
     if not K.light():
         tree = F.tree_of(*whole)
         h = float(np.clip(f.n.length / 70, .4, 1.4))
         for s in (1, -1):
-            parts += F.letters(v.name, h, F.on_side(tree, .28 * f.n.length, .55 * main.z, s), name="NAME")
+            parts += _painted(v.name, [(h * k, F.on_side(tree, .28 * f.n.length, q * main.z, s)) for k in (1, .7, .5) for q in (.55, .4)])
     lamps = [F.nav(parts, "stern", "stern", (f.stern - .1, 0, .8 * main.z), (-1, 0, 0), d=.16, h=.2)]
     return Model(parts, whole, lamps, {}, [((0, s * f.side(0, .5 * main.z), .5 * main.z), (0, s, 0), .15 * f.n.length, .5 * main.z) for s in (1, -1)], (), K.gather(many))
 
@@ -187,7 +220,7 @@ def _pontoons(v):
         M = M - _box(*b)
     parts = f.skin(M)
     many, main = _guards(f, v)
-    many += [q for x in (main.x0 + .2, main.x1 - .2) for q in K.guard([(x, -main.half + .3, main.z), (x, main.half - .3, main.z)])]
+    many += [q for x in (main.x0 + .2, main.x1 - .2) for run in _free([(x, -main.half + .3, main.z), (x, main.half - .3, main.z)], v.busy) for q in K.guard(run)]
     T, z0 = f.draught, n.high - f.draught
     yc = min(n.beam / 2 - n.across / 2 - .02 * n.beam, f.y0 + n.wide / 2 - n.across / 2)
     h = f.low - n.high
@@ -203,7 +236,7 @@ def _pontoons(v):
     if not K.light():
         tree = F.tree_of(*whole)
         for s in (1, -1):
-            parts += F.letters(v.name, .4 * n.thick, F.on_side(tree, 0, (f.low + n.depth) / 2 - T, s), name="NAME")
+            parts += _painted(v.name, [(k * n.thick, F.on_side(tree, 0, (f.low + n.depth) / 2 - T, s)) for k in (.4, .3, .2)])
     lamps = [F.nav(parts, "stern", "stern", (main.x0 - .1, 0, main.z - .5), (-1, 0, 0), d=.2, h=.25)]
     return Model(parts, whole, lamps, {}, [((0, s * n.beam / 2, (f.low + n.depth) / 2 - T), (0, s, 0), .3 * n.box, .6 * n.thick) for s in (1, -1)], (), K.gather(many))
 

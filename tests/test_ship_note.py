@@ -61,7 +61,7 @@ def test_a_boat_by_its_lines():
     for m in made:
         F.add(m)
     try:
-        for length in (12, 14.4, 17):
+        for length in (13, 14.4, 17):
             sp = B.new("small", design="work_boat", length=length)
             sp, _said = B.change_said(sp, hull="note_boat", house="note_wheelhouse", cranes=[], ends=[], load="none", drive="screws", drive_count=1, beam=round(length / 2.9, 2))
             assert sp["hull"] == "note_boat" and sp["house"] == "note_wheelhouse"

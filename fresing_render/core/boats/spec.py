@@ -241,9 +241,30 @@ def options(sp: dict, name: str) -> list:
     return [o for o in f.options if not why_not(sp, name, o.id)] if f and getattr(f, "sort", "one") != "number" else []
 
 
+def _common_faults(sp: dict) -> list:
+    """What is wrong with what every boat has: lights, wear, paint, names."""
+    def number(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and abs(v) != float("inf")
+    out = [f"{label}: '{str(sp[n])[:40]}' is not a number" for n, label in (("dirt", "Wear"), ("seed", "Her number")) if n in sp and not number(sp[n])]
+    out += [f"{label}: '{str(sp[n])[:40]}' is not a text" for n, label in (("name", "Name"), ("port", "Home port")) if n in sp and not isinstance(sp[n], str)]
+    if "state" in sp and not (isinstance(sp["state"], str) and sp["state"] in STATES):
+        out.append(f"This app does not know the state '{str(sp['state'])[:40]}' of a ship's lights")
+    p = sp.get("paint", {"scheme": COMPANY})
+    if not isinstance(p, dict):
+        return [*out, f"Paint: '{str(p)[:40]}' is not a paint"]
+    s = p.get("scheme")
+    if not isinstance(s, str) or s not in SCHEME and s not in (COMPANY, OWN):
+        out.append(f"This app does not know the paint '{str(s)[:40]}'" if s else "Her paint has no name")
+    bad = [c for c in PAINT_KEYS if c in p and not (isinstance(p[c], (list, tuple)) and len(p[c]) == 3 and all(number(v) for v in p[c]))]
+    return out + ["Her own colours are three numbers each: red, green and blue"] * bool(bad)
+
+
 def problems(sp: dict) -> list:
     """What is wrong with a spec, in plain words ([] = all right)."""
-    k = get(sp.get("kind", ""))
+    bad = _common_faults(sp)
+    if bad:
+        return bad
+    k = get(sp.get("kind", "")) if isinstance(sp.get("kind", ""), str) else None
     if k is None:
         return [f"This app does not know the boat '{sp.get('kind', '')}'"]
     d = design_of(sp)
@@ -287,7 +308,7 @@ def new(kind: str, **choices) -> dict:
         raise ValueError(f"The boat kind '{kind}' has no design")
     d = design(choices.get("design", got[0].id))
     if d is None or d.kind != kind:
-        raise ValueError(f"'{kind}' has no design '{choices.get('design')}'")
+        raise ValueError(f"{k.title} has no design '{str(choices.get('design'))[:40]}'")
     seed = int(choices.get("seed", 0))
     sp = {"fmt": FORMAT, "kind": kind, "design": d.id, "made": d.version, **DEFAULTS, "paint": {"scheme": d.scheme},
           "name": pick(seed, "name", [(n, 1) for n in NAMES]), "port": PORT, **({f.id: _ids(d, f)[0] for f in k.fields} if d.frame is None else {})}
@@ -310,8 +331,13 @@ def change(sp: dict, **choices) -> dict:
 def change_said(sp: dict, **choices) -> tuple:
     """``change``, and what gave way in plain words: (spec, ["The helideck went: …"]). Refused (``ValueError``, a sentence): what cannot be however the
     rest gives way."""
+    bad = _common_faults({**sp, **choices})
+    if bad:
+        raise ValueError(bad[0])
     d = design_of({**sp, **choices})
-    if d is None or d.frame is None:
+    if d is None:
+        raise ValueError(f"This app does not know the design '{str({**sp, **choices}.get('design', ''))[:40]}'")
+    if d.frame is None:
         if _framed(sp) is not None:                                   # (from one put together to one that is not: what only that one has goes)
             sp = {n: v for n, v in sp.items() if n in _COMMON}
         return _change(sp, choices), []

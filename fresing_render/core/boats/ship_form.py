@@ -324,7 +324,7 @@ class One(Form):
             return self._volume(n.draught, 18, 26)[0]
         lo, hi = at(0.0), at(1.0)
         if not lo - .004 <= n.full <= hi + .004:
-            self.why = ((f"With these ends and a straight middle of {100 * self.mid:.0f} % her fullness is from {lo:.2f} to {hi:.2f}, not {n.full:.2f}", ("full", "middle", "bow", "stern")),)
+            self.why = ((f"With these ends and a straight middle of {100 * self.mid:.0f} % her fullness is from {math.ceil(lo * 100 - 1e-6) / 100:.2f} to {math.floor(hi * 100 + 1e-6) / 100:.2f}, not {n.full:.3g}", ("full", "middle", "bow", "stern")),)
         a, b = 0.0, 1.0
         fa, fb, c = lo - n.full, hi - n.full, 0.0
         for _ in range(40):                                            # a chord with a bisection now and then: the same answer in a third of the steps

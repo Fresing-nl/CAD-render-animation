@@ -156,3 +156,61 @@ def test_a_design_drawn_whole_still_works(scene):
         assert "arm" not in parts(root) and len(parts(root)) > 5
     finally:
         SP.unregister_design("whole_boat")
+
+
+def test_what_others_hang_on_her_is_theirs(scene):
+    """A landing craft on her deck, a machine on her: they keep their parts, their lamps and their place, whatever becomes of her."""
+    from fresing_render.blender import lamps
+    a, b = BB.add(scene, new("ctv_large"), level="light"), BB.add(scene, new("landing_craft"), at=(3, 0, 4), level="light")
+    mine = bpy.data.objects.new("MY MACHINE", bpy.data.meshes.new("my mesh"))
+    scene.collection.objects.link(mine)
+    mine.parent, mine.location = parts(a)["body"], (1, 2, 5)
+    b.parent = parts(a)["body"]
+    bpy.context.view_layer.update()
+    n, at = len(parts(b)), b.matrix_world.copy()
+    BB.set_state(b, "ANCHOR")
+    BB.change(scene, a, length=26)
+    BB.set_level(scene, a, "near")
+    BB.set_state(a, "UNDER_WAY")
+    bpy.context.view_layer.update()
+    assert len(parts(b)) == n and lamps.state_of(b) == "ANCHOR" and np.allclose(b.matrix_world, at, atol=1e-4)
+    assert len([o for o in a.children if o.get(BB.PART) == "body"]) == 1
+    BB.remove(scene, a)
+    bpy.context.view_layer.update()
+    assert mine.name in scene.objects and tuple(round(q, 3) for q in mine.matrix_world.translation) == (1, 2, 5)
+    assert len(parts(b)) == n and np.allclose(b.matrix_world, at, atol=1e-4)
+
+
+def test_nothing_piles_up(scene):
+    root = BB.add(scene, new("service_ship"), level="light")
+
+    def count():
+        return len(bpy.data.objects), len(bpy.data.lights), len(bpy.data.meshes)
+    L = BB.spec(root).get("length") or F.FRAME.layout(BB.spec(root)).length
+    BB.change(scene, root, length=L + 5)
+    BB.change(scene, root, length=L)
+    had = count()
+    for _ in range(2):
+        BB.change(scene, root, length=L + 5)
+        BB.change(scene, root, length=L)
+    assert count() == had
+    BB.remove(scene, root)
+    assert not bpy.data.lights and not [m for m in bpy.data.meshes if m.name.startswith("FR") and not m.users]
+
+
+def test_a_text_that_cannot_be_is_refused_whole(scene):
+    n = len(bpy.data.objects)
+    good = new("ctv_axe_bows")
+    for own in ({"state": "3"}, {"dirt": "a"}, {"seed": "a"}, {"paint": "x"}, {"paint": {"scheme": "RED", "hull": "red"}}, {"name": 3}, {"port": 5}, {"kind": ["a"]}, {"paint": None}, {"dirt": None}):
+        said = B.problems({**good, **own})
+        assert said and all(len(t) > 12 and " " in t for t in said), own
+        with pytest.raises(ValueError):
+            BB.add(scene, {**good, **own})
+        if "kind" not in own:
+            with pytest.raises(ValueError, match="not|three numbers"):
+                B.change_said(good, **own)
+    assert len(bpy.data.objects) == n
+    root = BB.add(scene, good, level="light", lights=False)
+    root[BB.TEXT] = root[BB.TEXT].replace("ctv_axe_bows", "a_newer_one")
+    with pytest.raises(ValueError, match="does not know the design 'a_newer_one'"):
+        BB.change(scene, root, length=20)

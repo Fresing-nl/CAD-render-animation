@@ -146,7 +146,10 @@ def _house(v):
                 for x in (a + .4, b - .4):
                     parts.append(tube("WING STAY", "house", [(x, s * (v.wide / 2 - .05), t - min(2.4, .45 * (y1 - v.wide / 2) + 1)), (x, s * (y1 - .5), t - .12)], .10, 4 if K.light() else 8))
     lamps += [F.nav(parts, "side.L", "side_red", side_at, d=.22, h=.28, board=True), F.nav(parts, "side.R", "side_green", (side_at[0], -side_at[1], side_at[2]), d=.22, h=.28, board=True)]
-    for s in (-1, 1):
+    for s in (-1, 1):                                                  # what holds them on the walls
+        y = s * abs(side_at[1])
+        parts.append(K.slab("LAMP ARM", "house", side_at[0] - .12, side_at[0] + .12, *sorted((y + s * .1, y - s * .55)), side_at[2] - .24, side_at[2] - .15, 0))
+        parts += [K.slab("LAMP ARM", "house", *sorted(q), s * wb * .6 - .04, s * wb * .6 + .04, z - .16, z - .08, 0) for q, z in (((x0 - .42, x0 + .1), roof - .1), ((x1 + .1, x1 + lean + .42), roof - .05))]
         lamps += [F.flood(parts, f"flood.aft.{s}", (x0 - .35, s * wb * .6, roof - .1), (-1, 0, -.7), .4, .3), F.flood(parts, f"flood.fore.{s}", (x1 + lean + .35, s * wb * .6, roof - .05), (1, 0, -.7), .4, .3)]
     return Model(parts, (), lamps, moves, [((_front(_outline(v, 0)) + .02, 0, .55 * t), (1, 0, 0), .5 * v.wide, .4 * t)] if t > 3 else [], (), K.gather(many))
 
@@ -163,7 +166,7 @@ def _make(id, label, style, floors, long, share, places, ships, weight, bridges,
     names = {"open": "Open wings", "closed": "Closed wings over the whole beam", "none": "No wings"}
     return House(id, label, _house, weight=weight, asks=("beam",), places=places, ships=ships, share=share, mass=_t, rooms=_rooms, size=lambda v: (v.long, v.wide, total(v)), roof=lambda v: (bridge(v)[0], bridge(v)[1], bridge(v)[2], total(v)),
                  eye=lambda v: (bridge(v)[1] - .5, top(v) + 1.7), high=lambda v: .45 * total(v),
-                 fields=(Number("floors", "Floors with the bridge", *floors, 1, "", True, G), Number("wide", "Breadth", 3, 70, .1, "m", True, G), Number("long", "Length", *long, .1, "m", True, G),
+                 fields=(Number("floors", "Floors with the bridge", *floors, 1, "", True, G), Number("wide", "Breadth", 2.4, 70, .1, "m", True, G), Number("long", "Length", *long, .1, "m", True, G),
                          Field("bridge", "Bridge", tuple(Option(b, names[b]) for b in bridges), True, G), Field("style", "Front", (Option(style, {"plain": "Upright", "sleek": "Leaning back"}[style]), *(Option(q, t, .2) for q, t in (("plain", "Upright"), ("sleek", "Leaning back")) if q != style)), True, G)), **kw)
 
 

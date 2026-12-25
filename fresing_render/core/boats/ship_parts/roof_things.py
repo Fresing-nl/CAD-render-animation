@@ -16,7 +16,7 @@ def _mast(v):
     h = v.high
     r = .035 * h + .05
     parts = [tube("MAST", "house", [(s * .11 * h - .08 * h, t * .10 * h, 0), (-.02 * h, t * .035 * h, h * .92)], r, 6 if K.light() else 12) for s, t in ((1, 0), (-1, 1), (-1, -1))]
-    parts += [K.slab("MAST SHELF", "house", -.05 * h, .22 * h, -.14 * h, .14 * h, z, z + .07, .02) for z in (.42 * h, .66 * h)]
+    parts += [K.slab("MAST SHELF", "house", -.05 * h - a, .22 * h, -.14 * h, .14 * h + b, z, z + .07, .02) for z, a, b in ((.42 * h, .06 * h, .11 * h), (.66 * h, 0, 0))]
     parts += [K.slab("MAST YARD", "house", -.04 * h, .02 * h, -.30 * h, .30 * h, .86 * h, .86 * h + .10, .02)]
     moves = {}
     k = float(np.clip(h / 5.5, .5, 1.6))
@@ -37,7 +37,7 @@ def _mast(v):
 
 
 MAST = Thing("mast", "Mast with radars", _mast, where="top", likes=.8, ships=(18, 500), weight=4, size=lambda v: (.5 * v.high + .4, .62 * v.high, 1.25 * v.high), mass=lambda v: .05 * v.high ** 2, high=lambda v: .45 * v.high, over=True, gives=("mast",),
-             rooms=lambda v: ((-.25 * v.high - .2, .25 * v.high + .2, -.30 * v.high, .30 * v.high, .03, 1.25 * v.high),), fields=(Number("high", "Height", 2, 24, .1, "m", True, G),), auto={"high": lambda f: float(np.clip(min(1.5 + .042 * f["length"], 2 * f["bed"] - .9), 2.5, 15))})
+             rooms=lambda v: ((-.25 * v.high - .2, .25 * v.high + .2, -.30 * v.high, .30 * v.high, .03, 1.25 * v.high),), fields=(Number("high", "Height", 2, 24, .1, "m", True, G),), auto={"high": lambda f: float(np.clip(min(1.5 + .042 * f["length"], (1.2 if f["bed"] > 3 else 2) * f["bed"] - .9), 2.5, 15))})
 
 
 def _domes(v):
@@ -48,7 +48,7 @@ def _domes(v):
     return Model(parts)
 
 
-DOMES = Thing("domes", "Satellite domes", _domes, where="top", ships=(40, 500), weight=2, size=lambda v: (v.across + .1, 2.6 * v.across, 1.8 * v.across), mass=lambda v: .4, fields=(Number("across", "Breadth", .6, 5, .1, "m", True, G),), auto={"across": lambda f: float(np.clip(.012 * f["length"], .9, 3))})
+DOMES = Thing("domes", "Satellite domes", _domes, where="top", ships=(40, 500), weight=2, size=lambda v: (v.across + .1, 2.6 * v.across, 1.8 * v.across), mass=lambda v: .4, fields=(Number("across", "Breadth", .6, 5, .1, "m", True, G),), auto={"across": lambda f: float(np.clip(min(.012 * f["length"], f["bed"] - .25), .6, 3))})
 
 
 def _helideck(v):

@@ -129,7 +129,7 @@ def _fold_rooms(v):
     return ((-.4 * k, .4 * k, -.38 * k, .38 * k, 0, z + .3 * k), (.4 * k, 4.75 * k, -.25 * k, .25 * k, z - .75 * k, z + .75 * k))
 
 
-FOLD = Thing("folding_crane", "Folding crane", _folding, where="crane", most=4, ships=(10, 300), over=True, weight=1.0, size=lambda v: (.8 * _fold(v), .8 * _fold(v), v.post + 3.4 * _fold(v)), rooms=_fold_rooms, far="crane", mass=lambda v: .012 * v.reach ** 2.6, high=lambda v: v.post + .8 * _fold(v),
+FOLD = Thing("folding_crane", "Folding crane", _folding, where="crane", most=4, ships=(10, 400), over=True, weight=1.0, size=lambda v: (.8 * _fold(v), .8 * _fold(v), v.post + 3.4 * _fold(v)), rooms=_fold_rooms, far="crane", mass=lambda v: .012 * v.reach ** 2.6, high=lambda v: v.post + .8 * _fold(v),
              fields=(_stand("starboard"), X, Number("reach", "Reach", 3, 40, .1, "m", True, G), Number("post", "Height of the post", .3, 15, .1, "m", True, G), Field("rest", "At rest", (Option("folded", "Folded up"), Option("lying", "Boom lying level")), True, G)),
              auto={"reach": lambda f: float(np.clip(.16 * f["length"], 4, 30)), "post": lambda f: float(np.clip(.028 * f["length"], .6, 7))})
 

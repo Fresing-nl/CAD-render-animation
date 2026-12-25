@@ -8,6 +8,7 @@ colour share the materials, and a new colour builds nothing again.
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
 
 import bpy
 import numpy as np
@@ -154,10 +155,53 @@ def mesh_of(name, a, names, all_lamps, at=(0, 0, 0)):
     return me
 
 
+def _helps(o) -> bool:
+    return any(k in o for k in (lamps.GLOW, lamps.LIGHT, lamps.BEAM))
+
+
+def _own(root) -> tuple:
+    """(her parts, her lamps' glows and lights, what others hung on her or her parts): another boat on her deck, a truck, a machine is not hers."""
+    parts, lights, others, todo = [], [], [], [root]
+    while todo:
+        for o in todo.pop().children:
+            if PART in o and TEXT not in o:
+                parts.append(o)
+                todo.append(o)
+            elif _helps(o):
+                lights += lamps._family(o)
+            else:
+                others.append(o)
+    return parts, lights, others
+
+
+@contextmanager
+def _alone(root):
+    """While it lasts nothing of others hangs on her: her lamps' state is hers only."""
+    held = [(o, o.parent, o.matrix_parent_inverse.copy(), o.matrix_basis.copy()) for o in _own(root)[2]]
+    for o, *_ in held:
+        o.parent = None
+    try:
+        yield
+    finally:
+        for o, up, inv, basis in held:
+            o.parent = up
+            o.matrix_parent_inverse, o.matrix_basis = inv, basis
+
+
+def _clear(obs) -> None:
+    """Objects out of the project, with their meshes and lights when nobody else uses them."""
+    data = {o.data for o in obs if o.data is not None}
+    if obs:
+        bpy.data.batch_remove(list(obs))
+    data = [d for d in data if d.users == 0]
+    if data:
+        bpy.data.batch_remove(data)
+
+
 def paint(root) -> None:
     """Her colours and wear on all her objects: no new mesh."""
     sp = spec(root)
-    for ob in [o for o in root.children_recursive if PART in o]:
+    for ob in _own(root)[0]:
         for k, c in SP.colours(sp).items():
             ob[PAINT + k] = tuple(c)
         ob[WEAR] = float(sp["dirt"])
@@ -204,7 +248,7 @@ def _put(scene, root, sp, level) -> None:
     d = SP.design_of(sp)
     want = pieces.wanted(d.frame.layout(sp), level, _folder()) if d.frame is not None else _whole(sp, level)
     title, col = core.title(sp), _collection(scene)
-    have = {o[PART]: o for o in root.children_recursive if PART in o}
+    have = {o[PART]: o for o in _own(root)[0]}
     here, made, old = {w.part for w in want}, {}, set()
     if level == "far":                                                     # what moves keeps its object, with nothing to see
         here |= set(have)
@@ -256,23 +300,28 @@ def _nothing():
 def _let_go(root, ob, old) -> None:
     """Take a part away; what the user hung on it stays where it is, on the boat."""
     for c in list(ob.children):
-        if PART not in c and c.get("fr_kind") != lamps.HELPER_KIND and not any(k in c for k in (lamps.GLOW, lamps.LIGHT, lamps.BEAM)):
+        if PART in c and TEXT not in c:
+            c.parent = root
+        elif not _helps(c):
             W = c.matrix_world.copy()
             c.parent = root
             c.matrix_world = W
-    helpers = [o for o in lamps._family(ob) if o != ob and PART not in o]
-    for c in [c for c in ob.children if PART in c]:
-        c.parent = root
     if ob.data is not None:
         old.add(ob.data)
-    bpy.data.batch_remove([*[o for o in helpers if any(k in o for k in (lamps.GLOW, lamps.LIGHT, lamps.BEAM))], ob])
+    _clear([o for c in ob.children for o in lamps._family(c)])
+    bpy.data.objects.remove(ob)
 
 
 def _light_up(scene, root, sp, state="", lights=True) -> None:
-    gone = [o for o in lamps._family(root) if lamps.GLOW in o or lamps.LIGHT in o or lamps.BEAM in o]
-    if gone:
-        bpy.data.batch_remove(gone)
-    lamps.add(scene, root, state or (sp["state"] if sp["state"] != "AUTO" else "UNDER_WAY"), sea=True, seed=(sp["seed"] % 97) / 97, lights=lights)
+    _clear(_own(root)[1])
+    with _alone(root):
+        lamps.add(scene, root, state or (sp["state"] if sp["state"] != "AUTO" else "UNDER_WAY"), sea=True, seed=(sp["seed"] % 97) / 97, lights=lights)
+
+
+def set_state(root, state: str) -> None:
+    """Her lamps: under way, at anchor … (``core/lamps.SEA_STATES``)."""
+    with _alone(root):
+        lamps.set_state(root, state if state != "AUTO" else "UNDER_WAY", sea=True)
 
 
 def add(scene, sp: dict, at=(0, 0, 0), heading=0.0, level="near", lights=True):
@@ -285,9 +334,13 @@ def add(scene, sp: dict, at=(0, 0, 0), heading=0.0, level="near", lights=True):
     root[TEXT] = SP.write(sp)
     root.matrix_world = Matrix.Translation(Vector(at)) @ Matrix.Rotation(heading, 4, "Z")
     _collection(scene).objects.link(root)
-    _put(scene, root, sp, level)
-    paint(root)
-    _light_up(scene, root, sp, lights=lights)
+    try:
+        _put(scene, root, sp, level)
+        paint(root)
+        _light_up(scene, root, sp, lights=lights)
+    except Exception:                                                      # never half a ship
+        remove(scene, root)
+        raise
     return root
 
 
@@ -309,7 +362,7 @@ def change(scene, root, lights=True, **choices) -> list:
     if not plain:
         _light_up(scene, root, sp, "" if sp["state"] != old["state"] else lamps.state_of(root), lights)
     elif sp["state"] != old["state"]:
-        lamps.set_state(root, sp["state"] if sp["state"] != "AUTO" else "UNDER_WAY", sea=True)
+        set_state(root, sp["state"])
     return said
 
 
@@ -327,10 +380,11 @@ def set_level(scene, root, level: str, lights=True) -> None:
 
 
 def remove(scene, root) -> None:
-    gone = [*lamps._family(root)]
-    meshes = {o.data for o in gone if o.type == "MESH"}
-    bpy.data.batch_remove(gone)
-    meshes = [m for m in meshes if m.users == 0]
-    if meshes:
-        bpy.data.batch_remove(meshes)
+    """Take her out of the project. What others hung on her – a machine on deck, a boat – stays where it is."""
+    parts, lights, others = _own(root)
+    for o in others:
+        W = o.matrix_world.copy()
+        o.parent = root.parent
+        o.matrix_world = W
+    _clear([*lights, *parts, root])
     pieces.tidy()

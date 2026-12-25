@@ -32,7 +32,7 @@ def _ceiling(v, x):
 
 def _stacks(v):
     """[(x, rows, tiers)] of the bays."""
-    n, rows = int((v.bed + .8) / 14.4), int((v.wide + .06) / 2.5)
+    n, rows = int((v.bed + .8) / 14.4), int((v.wide + .005) / 2.5)
     if n < 1:
         n = 1 if v.bed >= 12.2 else 0
     out = []
@@ -102,6 +102,7 @@ def _cargo(v):
         elif kind == 1:                                                # a vessel lying on saddles
             r = min(w, h) / 2
             parts.append(F.outward(revolve("CARGO TANK", "white", [(0, -l / 2), (.6 * r, -l / 2 + .15 * r), (r, -l / 2 + .5 * r), (r, l / 2 - .5 * r), (.6 * r, l / 2 - .15 * r), (0, l / 2)], 10 if K.light() else 26, "x", 40)).moved(t=(x, y, .3 + r)))
+            parts += [K.slab("SADDLE", "gear", x + s * l * .32 - .12, x + s * l * .32 + .12, y - .7 * r, y + .7 * r, .3, .3 + .34 * r, 0) for s in (-1, 1)]
         else:
             parts += [K.slab("CARGO", "box", x - l / 2, x + l / 2, y - w / 2, y + w / 2, .3, .3 + .72 * h, .05), K.slab("CARGO", "gear", x - l * .3, x + l * .3, y - w * .3, y + w * .3, .3 + .72 * h, .3 + h, .05)]
         if not K.light():
@@ -146,6 +147,7 @@ def _block(v):
             if q < .4:
                 r = min(.4 * d, .2 * w)
                 parts.append(F.outward(revolve("TANK", "white", [(0, -4), (r * .7, -3.8), (r, -3), (r, 3), (r * .7, 3.8), (0, 4)], 10 if K.light() else 26, "x", 40)).moved(t=(x, (q - .2) * w * .9, a + r)))
+                parts += [K.slab("SADDLE", "gear", x + s * .55 * r * 1.5 - .2, x + s * .55 * r * 1.5 + .2, (q - .2) * w * .9 - .7 * r, (q - .2) * w * .9 + .7 * r, a, a + .34 * r, 0) for s in (-1, 1)]
             else:
                 parts.append(K.slab("PLANT", "house" if q < .7 else "box", x - 3.2, x + 3.2, -w * .3, w * .3 * q, a, a + .8 * d, .05))
     many = [] if K.light() else [g for q in z[1:] for s in (-1, 1) for g in K.guard([(-l / 2, s * (w / 2 - .1), q), (l / 2, s * (w / 2 - .1), q)])]
@@ -184,7 +186,8 @@ def _wind(v):
             T += [np.stack([np.zeros(m - 2, int), J[1:-1], I[1:-1]], 1), np.stack([np.full(m - 2, e), e + I[1:-1], e + J[1:-1]], 1)]
             parts.append(F.outward(K.part("BLADE", "white", V, np.concatenate(T), 40)))
         for x in (x0 + .12 * L, x0 + .7 * L):
-            parts += [K.slab("RACK", "yellow", x - .2, x + .2, *sorted((s * 1.5, s * 1.8)), 0, 8.4, 0) for s in (-1, 1)] + [K.slab("RACK", "yellow", x - .2, x + .2, -1.8, 1.8, z, z + .25, 0) for z in (.3, 2.75, 5.25, 7.9)]
+            low = float(np.interp((x - x0) / L, [0, .05, .22, 1], [1.5, 1.4, .8, .12])) / 2      # each blade lies on its bar
+            parts += [K.slab("RACK", "yellow", x - .2, x + .2, *sorted((s * 1.5, s * 1.8)), 0, 8.4, 0) for s in (-1, 1)] + [K.slab("RACK", "yellow", x - .2, x + .2, -1.8, 1.8, z - .25, z, 0) for z in (1.62 - low, 4.12 - low, 6.62 - low, 8.15)]
     return Model(parts)
 
 
