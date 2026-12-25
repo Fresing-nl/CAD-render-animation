@@ -96,10 +96,10 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   vessel_work_panel   5 Scene & Render > Vessel at work (panel_5_vessel_work; as "panels", on test_thrusters.step, task
       0154: Sideways, the Thrusters fold open; then Ahead with Speed and Trail: panel_5_vessel_trail).
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
-  vehicle_presets_panel  the same panel with an all-terrain crane on site (panel_vehicle_presets, task 0847b).
   moving_water_panel   5 Scene & Render > Moving water (panel_5_moving_water; as "panels", the pile, rock and wheel in the test
       river, task 0862b).
-  vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c).
+  vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c;
+      vehicle_presets_panel: with an all-terrain crane on site (panel_vehicle_presets, task 0847b)).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
   second_end_panel   4 Motion > Cables and paths, the lay's cable with its second end held on the quadrant
@@ -1527,8 +1527,8 @@ elif MODE == "update":
     step(w_shot_help)
 
 elif MODE in ("moving_water_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
-              "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "vehicle_panel", "vehicle_presets_panel", "float_panel", "parts_panel"):
+              "spools_panel", "tracks_panel", "vehicle_presets_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
+              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "parts_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1854,6 +1854,15 @@ elif MODE in ("moving_water_panel", "waycover", "air", "labels", "coolant", "fle
         step(_drive_setup)
         _grab("panel_drive", [("FRESING_PT_drive", False, True)])
 
+    elif MODE == "vehicle_panel":
+
+        def _vehicle_setup():
+            sc = bpy.context.scene
+            mod("blender.ops_vehicle_rig").example(sc, mod("blender.build").model_roots(sc)[0])
+            return 2.0
+        step(_vehicle_setup)
+        _grab("panel_vehicle", [("FRESING_PT_vehicles", False, True)])
+
     elif MODE == "vehicle_presets_panel":
         # task 0847b: the AT-40 ready for the road, on site
         def _crane_setup():
@@ -1868,15 +1877,6 @@ elif MODE in ("moving_water_panel", "waycover", "air", "labels", "coolant", "fle
             return 2.0
         step(_crane_setup)
         _grab("panel_vehicle_presets", [("FRESING_PT_vehicles", False, True)])
-
-    elif MODE == "vehicle_panel":
-
-        def _vehicle_setup():
-            sc = bpy.context.scene
-            mod("blender.ops_vehicle_rig").example(sc, mod("blender.build").model_roots(sc)[0])
-            return 2.0
-        step(_vehicle_setup)
-        _grab("panel_vehicle", [("FRESING_PT_vehicles", False, True)])
 
     elif MODE == "tracks_panel":
         # task 0079: 4 Motion > Tracks and belts on the tracks test model, "Bottom track" chosen
