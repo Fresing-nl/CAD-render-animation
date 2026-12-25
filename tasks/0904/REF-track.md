@@ -422,3 +422,154 @@ Rails in turnouts mostly stand upright, not leaning.
 | **Traverser** | platform 20–30 m moving sideways over 2–6 rails, pit 0.3–0.5 m or none; 0.5–1 m/s | rare |
 
 Sizes [E] unless marked.
+
+---
+
+## Part 3 – Beside and above the track
+
+### 3.1 Overhead line
+
+| Country | Voltage | Look |
+| --- | --- | --- |
+| **NL** | **1,500 V DC** nearly everywhere; 25 kV AC on the high-speed line and the freight line to Germany | 1,500 V: thick, **two contact wires side by side**, small brown/green or grey insulators; 25 kV: one thin contact wire, long ribbed insulators |
+| BE | 3 kV DC; 25 kV AC on high-speed lines and in the south | two contact wires, often a third (helper) wire between: "compound" |
+| DE, AT, CH | 15 kV 16.7 Hz | one contact wire, tube arms, single posts |
+| FR | 1,500 V DC south, 25 kV north and high speed | |
+| UK | 25 kV; 750 V third rail south of London | |
+| US | 11–25 kV on a few lines; else none | |
+| Tram | 600–750 V DC | one wire, often without a bearer wire |
+
+**Numbers**
+
+| What | NL | Others |
+| --- | --- | --- |
+| **Contact wire above rail** | **5.50 m** at 10 °C, lower under bridges [O: [Network Statement](https://www.prorail.nl/siteassets/homepage/samenwerken/vervoerders/documenten/2027-netverklaring/netverklaring-2027---versie-1.1-d.d.-6-mei-2026.pdf)]; over level crossings ≥ 5.10 (1,500 V), 5.20 (≥ 3 kV), 5.50 nominal [O: [2004 rules](https://zoek.officielebekendmakingen.nl/stcrt-2004-248-p33-SC67990.pdf)] | **BE 5.30 open line, 5.55 at crossings, big stations and yards**, never below 4.74 or above 6.00 [O: [manual](https://infrabel.be/sites/default/files/wysiwyg-files/ARE-712.pdf)]; EU 5.00–5.75, from 250 km/h 5.08–5.30 [O: [TSI](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02014R1301-20230928)]; DE 5.50 [S]; UK ~4.70 [E]; US ~5.5–7 [E]; tram 5.5 over streets [E] |
+| **Zigzag** at each post, left and right in turn | ±200–300 [E] | **BE ±200** [O]; DE ±400 [S]; EU most 400 (narrow bow) or 550 [O] |
+| Bearer wire above contact wire at the post | 1.4–1.8 m [E] | BE **1.65** [O]; DE 1.4–1.8 [S] |
+| **Post spacing** | **60 m** (half of all: 50–70, most 75; measured from 12,766 pairs in the open layer [O, our count]) | BE at most 56 or 63 [O]; DE up to 80 [S] |
+| Shorter in bends | R 1000: ~50; R 500: ~38; R 300: ~30 [E, from the wire's sideways room] | |
+| Post beside the track | middle 2.8–3.3 m from the track's middle [E] | BE: post's face 2.35 m from the nearest rail on straight track, 2.75 inside / 2.90 outside of bends under R 4500; least 1.95 on platforms [O] |
+
+**Parts in NL** (what a set is made of [O: [material study](https://milieudatabase.nl/nl/rapporten-tool/report/79)])
+
+- **Post:** galvanised H-beam ~230–300 wide (HE 220 A to HE 300 B), **8.0 or 8.6 m**, on a foot plate with bolts, on a concrete
+  block or steel pile whose top shows ~100–300 above the ground.
+- **Two tracks:** a post each side and an H-beam (160) across, up to ~10 m: the typical Dutch **portal**. Wider: square tube
+  250 x 250 x 6, usual 12 m. Over yards lattice beams 25–60 m.
+- **One track:** arm of ~4 m on one post. Fast lines: slanting aluminium tube arms with two insulators.
+- **How many** [O]: posts 89,731 · arms 30,273 (17,029 of 3–4 m) · beams 27,370 (19,677 of 9–12 m) · stays 17,648.
+- **Wires:** two contact wires of 100 mm² (Ø ~12) ~40 apart, one bearer 150 mm² (Ø ~16), one feeder 150 mm² on the post's
+  top or side, droppers Ø ~5 every ~5–8 m [E for diameters and spacing]. Sag of the bearer at 60 m: ~0.8–1.1 m [E].
+- **Tension weights:** a stack of round or square concrete or iron discs, ~250–400 wide, 1–2 m high, beside the end post, on a wheel
+  Ø ~400–600 [E]; the end post has a slanting stay (~9 m). Pull 9–20 kN a wire; at most ~1,970 m between two ends (UK), an
+  anchor in the middle [O: [Wikipedia](https://en.wikipedia.org/wiki/Overhead_line)]; BE 1,200 m [O]. So a set every ~1.2–1.5 km.
+- **Changing over:** where one wire ends the next runs beside it over 2–4 posts, ~200–400 apart, then rises to its end
+  post [O/E].
+- **Section points:** two wires side by side with a gap and a switch on the post's top (rod down the post to a box); in yards a
+  ~1–2 m insulating stick in the wire. **Dead section** between two voltages: with boards before and after [O].
+- **Colour:** wire new copper-brown, soon dark brown-black, green on old bearers; steel grey zinc; older posts green or
+  grey paint.
+- **Not wired:** many port sidings and nearly all factory sidings (NL layer: 7,692 pieces wired, 3,044 not, 449 partly, rest unknown).
+
+**Trams:** wire on poles or on ropes between houses, posts 25–40 m apart [E], single round posts 7–9 m, contact wire 100–120
+mm².
+
+**Third rail**
+
+- DC, at most ~160 km/h. On **longer sleeper ends outside the track**, held by insulators about every 3 m; gaps at
+  crossings and turnouts with sloped ends ~1.5–3 m [O: [Wikipedia](https://en.wikipedia.org/wiki/Third_rail); slope E].
+- **UK, contact on top, open:** middle 405 from the running edge, top 76 above rail [S:
+  [forum quoting the standard](https://www.railforums.co.uk/threads/third-rail-technical-details.253119/)]; a grey-brown flat rail, white insulators; timber boards at places where people walk.
+- **Metro, S-Bahn, contact from below, covered:** yellow, grey or cream plastic cover ~150–200 wide; middle ~0.7–0.85 m from
+  the running rail, underside ~150–200 above rail [E]. Metros in Rotterdam and Amsterdam look so.
+- **Conductor rail section:** 80 wide foot, 105 high, 40–60 kg/m [O: the rail catalogue of part 1]; aluminium ones with a steel strip are bigger.
+- Ground supply for trams: a flat strip between the rails, 10 m live + 3 m dead pieces [O].
+
+### 3.2 Signals and boards, in general words
+
+| Country | Main signal | Low signal | Side |
+| --- | --- | --- | --- |
+| **NL** | **black board with white edge, three lamps: green top, yellow, red below**, under or over it a square with a white lit digit (x 10 km/h); one colour at a time; grey or black-white post | "dwarf": small black box on the ground with 3 lamps, ≤ 40 km/h | right [O: [Wikipedia](https://en.wikipedia.org/wiki/Dutch_railway_signalling)] |
+| DE | black board, lamps red / green / yellow + small white ones; newer: one lamp row with a digit; old: arms | low box, two white or red lamps | right |
+| BE | black board with white edge, red, green, two yellow | small ones in yards | **left** (trains run left) |
+| FR | black round or square board with white edge | low box | **left** |
+| UK | black board, stacked lamps or one lamp of all colours; arm signals on old lines | small disc or white lights | left |
+| US | round black discs, 1–3 above each other on tall masts or bridges | dwarf | right |
+| Port / factory | mostly **none**: hand lamps, stop boards, a road-like traffic light | – | – |
+
+- **Counts NL** [O]: light signals 12,044: 7,946 high, 4,067 low; 1,085 hang on a gantry (534 gantries). **1 high signal per ~900 m
+  of track.**
+- **Size** [E]: board ~500–700 wide, 1,200–1,600 high; lamps Ø ~140–200 with a hood; middle ~4–4.5 m above rail; dwarf ~500 x 600,
+  0.6–0.9 m high; post 2.5–3 m from the track's middle; ladder and small platform on the back.
+- **Boards NL** [O]: 14,718 + 5,534 speed boards. In order: "level crossing ahead", train length digits at platforms,
+  speed (black digits on yellow, white or green board, square or triangle), red end-of-train lantern at buffer stops, distance
+  beacons before a signal, stop boards, "lower bow / switch off" for the overhead line. Board ~400–600 wide, 1–2.5 m high on a
+  thin galvanised post [E].
+
+### 3.3 Platforms
+
+| Country | Height above rail | Edge from track middle |
+| --- | --- | --- |
+| **NL** | **760** (725–790 allowed); old 500–1000; the 2004 rules said 840 | **1,700** (1,650–1,735); old up to 1,900 [O: Network Statement, 2004 rules] |
+| DE | **760** main, 550 regional, **960** S-Bahn; 380–960 allowed | ~1,650–1,700 [E] |
+| BE | many old 280; 550 and 760 new [O: Wikipedia] | – |
+| FR | 550 | |
+| UK | **915** ±25 | ~1,450–1,500 [E] |
+| US | 203 low, 1,219 high | ~1,550–1,700 [E] |
+| EU | 550 or 760 where R ≥ 300 | worked out from the gauge outline [O] |
+| Tram | 200–350 | ~1,250–1,350 [E] |
+
+Heights: [Wikipedia](https://en.wikipedia.org/wiki/Railway_platform_height) [O]. Look in NL [E, clear width O]: concrete edge
+slabs, **white band** ~100–150 near the edge, white ribbed guide tiles ~600 wide ~0.8–1 m from the edge, grey paving; clear walk 2.25 m
+from the edge; lamps every ~20–25 m; roof 3.5–4.5 m high. Length: local 100–170 m, main 270–430 m [E]. An overhang of ~300
+hides the wall; ramps 1:12–1:25 at the ends; at the ends often a small stair and a "no entry" board.
+
+### 3.4 Level crossings
+
+**NL, counted** [O, 3,903 points; many are paths and closed ones]: **half booms 1,151** · small path booms 381 · full booms
+137 · lights only 61 · lights + bell 24 · none 2,023. Belgium [O:
+[table](https://opendata.infrabel.be/explore/dataset/geoow/), 1,368]: half booms 1,143, lights without booms 165, no lights 55, full 5.
+
+**Dutch half-boom set, from the specification** [O: [tender document](https://www.tenderned.nl/papi/tenderned-rs-tns/v2/publicaties/228391/documenten/6709783/content)]
+
+| Part | Value |
+| --- | --- |
+| Boom | up to **9.5 m** (path ≤ 4 m) from the foundation's middle; bands of **400 red / white**, red at the tip; underside **0.95 m** above the road; up = 85° |
+| Boom lamps | 3 red, Ø 75; the tip one steady, the two others in turn 0.5–2 Hz |
+| Warning lamps | red, Ø **195**, two side by side blinking in turn [pair: E] |
+| Post, machine | machine box glossy black; post black / light grey up to 1.5 m, or black-red-white bands |
+| Foundation | top 0.15 m above the road |
+| Bell | box ≤ 330, 55–82 dB |
+| **Closing** | **10–15 s, nominal 12**, even speed between 10° and 75°, all booms within 1 s |
+| **Opening** | 6–11 s, nominal **8** |
+| Path boom | 30 cm behind the main one, 0–3 cm higher |
+
+**Order in time:** lights + bell at 0 s → boom starts at ~5 s [S] → down at ~17 s → train at **22–27 s** (values in the layer, few
+filled [O]) → booms start up a few seconds after the last axle → lights out when up. Switzerland: 12 s lights, 6–11 s closing [S:
+[forum](https://community.sbb.ch/d/5258-zaeziwil)]. Full booms: the far ones close ~5–10 s after the near ones [E].
+
+**Surface** [O: MOD, except E]: rubber or concrete panels between and beside the rails, flush with the rail; or rails cast in
+concrete; or asphalt with a groove (50–60 cast with guard rail); old and farm ones: timber laid along the rails. NL: 5,271 of 5,313
+are "closed" (concrete, asphalt). Panels ~600, 1,200, 1,800 long [E]. Outside it: a cross (one or double for more tracks: 3,284 and
+2,850 crosses), road signs, white lines, grey cabinet or small house ~2.5 x 3 m, low rail fence, beacons at ~80 / 160 / 240 m [E].
+Rubber or steel wedges beside the ends keep walkers off the track.
+
+### 3.5 Small things
+
+| Thing | Size, look | How often in NL [O] |
+| --- | --- | --- |
+| **Balise** (flat box between the rails on a sleeper) | ~500 x 400 x 70 or 350 x 200 x 70, **yellow** [E]; mostly in pairs ~3 m apart | 5,627 |
+| **Cabinet** | grey / green, 0.8–1.4 wide, 0.4–0.6 deep, 1.2–1.8 high; relay house 3 x 2.5 x 3 m [E] | near every turnout group and crossing |
+| **Cable trough** | grey concrete, 200–400 wide, lids 500 or 1,000 long, top at ground level, 2.5–4 m from the track [E] | nearly along every main line |
+| **Km board** | 100 m apart; NL small white board with black digits on overhead posts or its own post; ~300 x 400 [E] | – |
+| Reflector posts | thin, ~1 m | 19,300 |
+| **Fence** | commonest heights **1.0–1.1**, 1.5, 1.8, 2.0; bar mesh, wire mesh, posts with wires | 183,320 pieces, 14,390 gates |
+| **Noise wall** | commonest **2.0**, then 1.5, 2.5, 3.0; all 1.0–5.5; posts every 2–5 m [E]; concrete / wood-fibre 1,662, metal 1,333, glass + metal 808, stone baskets 158 | 6,601 |
+| Walking path | 0.6–1 m of fine gravel or tiles beside the ballast | – |
+| Guard rails | second pair of rails inside, ~200–300 from the running rails, on bridges | 667 |
+| Rail greaser, scales, wash plate | small boxes at the rail | rare |
+| Drain, ditch | ditch 2–4 m wide at the foot | most NL lines |
+
+Nearest to the track's middle: nothing within ~2.5 m but platforms, low signals and third rail (part 4.5).
+
+Trams (street): poles, stops 30–45 m long, low signals with a white bar on black [E].
