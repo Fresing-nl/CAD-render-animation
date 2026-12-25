@@ -107,10 +107,15 @@ class Body(Module):
     length: Optional[tuple] = (3.0, 9.6, .05, 6.2)
     high: Callable = lambda v: 1.0      # above the frame
     width: Callable = lambda v: 2.55
+    hangs: float = 0.0                  # metres at its rear end where it hangs down beside the frame: no wheel and nothing on the frame's sides stands there
     conditioned: bool = False           # refrigerated: 2.60 m
     least: Callable = lambda v: 2.0     # tonnes it must be able to carry to make sense
     usual: dict = field(default_factory=dict)       # {"left": ("side_guard",), …}: on every truck with this body
     couplings: Callable = lambda v: {}  # {"fifth_wheel": (x, y, z)} in its own coordinates
+    rails: Optional[Callable] = None    # the truck's own rails end so many metres behind the last axle, the body carries itself from there; None = as long as the body
+    ahead: Callable = lambda v: 0.0     # how far it, or what stands on it, reaches in front of its front wall (over the cab) …
+    behind: Callable = lambda v: 0.0    # … and behind its rear end
+    refuses: Callable = lambda v: ()    # what of its own choices does not fit on this truck: ((sentence, choice that may give way, …), …)
     role = "body"
 
 
@@ -134,10 +139,10 @@ class Shape(Module):
 # what a module may ask for beside its own choices: name -> what it is
 FACTS = {
     "frame_z": "the frame's upper edge above the road", "axle_z": "the wheels' middle above the road", "tyre_r": "the tyre's outer radius",
-    "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "the rim's style", "tread": "the tyre's tread", "cab_back": "x of the cab's back wall",
+    "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "the rim's style", "tread": "the tyre's tread", "cab_back": "x of the cab's back wall", "cab_front": "x of the cab's front",
     "cab_roof": "the cab's height above the road", "cab_width": "the cab's width", "cab_size": "short_day … crew", "bonnet": "short or long, \"\" = none", "doors": "closed or driver",
     "length": "how long to make it (things that fill a side; the rails)", "gap": "metres between the cab's back and the body or the fifth wheel",
-    "front": "rails: how far they reach before the front axle", "axles_x": "rails: where the axles are", "driven": "axle, wheel: is it driven",
+    "front": "rails: how far they reach before the front axle", "axles_x": "rails: where the axles are", "wheels_at": "body: ((metres an axle stands behind the body's front, its tyre's radius), …)", "driven": "axle, wheel: is it driven",
     "steered": "axle, wheel: is it steered", "twin": "axle, wheel: twin tyres", "springs": "air or steel", "track": "axle: the middle of the outer wheel",
     "to_axle": "axle: metres to what drives it", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
     "side": "1 on the left, -1 on the right (only when the two differ in more than their side)"}

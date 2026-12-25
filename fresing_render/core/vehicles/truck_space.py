@@ -85,6 +85,8 @@ class Layout:
         self.rear_things()
         self.needs()
         self.weigh()
+        for text, *names in self.body.refuses(self.body_values()) if not self.tractor else ():
+            self.clash(text, *names)
         self.trailer()
 
     # ------------------------------------------------------------------ small things
@@ -103,6 +105,9 @@ class Layout:
         if v is not None and f.takes(v):
             return [entry(e) for e in v], True
         got = [entry(e) for src in (self.cab.usual, self.body.usual) for e in src.get(i, ())]
+        fill = [e[0] for e in map(entry, self.body.usual.get(i, ())) if getattr(F.module("thing", e[0]), "fills", False)]
+        if fill:                                                           # what closes the side: the body's own way instead of the cab's
+            got = [e for e in got if e[0] in fill or not getattr(F.module("thing", e[0]), "fills", False)]
         known = [e for e in got if f.option(e[0])]
         return [e for k, e in enumerate(known) if e[0] not in [x[0] for x in known[:k]]], False
 
@@ -137,7 +142,9 @@ class Layout:
         got = {"frame_z": self.frame_z, "axle_z": self.axle_z, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": self.one("tread"),
                "springs": self.one("springs"), "doors": self.one("doors"), "cab_size": self.one("cab")}
         if hasattr(self, "seam"):
-            got.update(cab_back=self.seam.back, cab_roof=self.seam.roof + self.drop, cab_width=self.seam.width)
+            got.update(cab_back=self.seam.back, cab_front=self.seam.front, cab_roof=self.seam.roof + self.drop, cab_width=self.seam.width)
+        if hasattr(self, "xs") and not self.tractor:
+            got["wheels_at"] = tuple((round(self.body_front - x, 4), r) for x, *_ in self.xs)
         for n in ("gap", "wide", "bed"):
             if hasattr(self, n):
                 got[n] = getattr(self, n)
@@ -186,6 +193,8 @@ class Layout:
         last = A.rear[-1][0]
         lo, hi = A.wheelbase
         least, share, most = A.overhang
+        if self.body.hangs and not self.tractor:                      # the last wheel stands clear of what hangs down at the body's rear end
+            least = max(least, round(self.body.hangs + tail + self.tyre[0] + ROUND, 3))
         wb, ov, L = self.num("wheelbase"), self.num("overhang"), self.num("body_length")
         if self.tractor:
             if not A.tractor:
@@ -271,13 +280,13 @@ class Layout:
         """The free pieces of the frame's side: [(from, to)] front to back."""
         r = self.tyre[0] + ROUND
         cuts = sorted(((x + r, x - r) for x, *_ in self.xs), reverse=True)
-        out, at = [], self.seam.side
+        out, at, rear = [], self.seam.side, self.end + max(TAIL, 0.0 if self.tractor else self.body.hangs)
         for a, b in cuts:
             if at - a > .15:
                 out.append((at, a))
             at = min(at, b)
-        if at - (self.end + TAIL) > .15:
-            out.append((at, self.end + TAIL))
+        if at - rear > .15 and self.body.rails is None:
+            out.append((at, rear))
         return out
 
     def sides(self) -> None:
@@ -520,6 +529,8 @@ class Layout:
         for p in self.puts:
             if "drawbar" in p.thing.gives:
                 out["drawbar"] = (round(self.end - .12, 4), 0.0, round(self.frame_z - .10, 4))
+        if not self.tractor:                                           # (a body that carries itself brings its own)
+            out.update({k: (round(self.body_front + x, 4), y, round(self.frame_z + z, 4)) for k, (x, y, z) in self.body.couplings(self.body_values()).items()})
         return out
 
     def body_values(self, length=None):
@@ -537,9 +548,12 @@ class Layout:
         if not self.tractor:
             v = self.body_values()
             top, wide = max(top, self.frame_z + self.body.high(v)), max(wide, self.body.width(v))
+            rear = min(rear, self.end - self.body.behind(v))
         if self.crane:
             top, wide = max(top, self.frame_z + self.crane.high(self.crane_v)), max(wide, self.crane.width(self.crane_v))
         front = self.seam.front + max([0.0] + [p.thing.room(values(p.thing, p.own, self.facts())) for p in self.puts if p.field == "front"])
+        if not self.tractor:
+            front = max(front, self.body_front + self.body.ahead(v))
         return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, self.one("permit") == "yes")
 
     def value(self, name: str):
@@ -585,6 +599,11 @@ class Layout:
         two, one = self.kind[1] and twin, self.kind[2] if twin else w
         return one, round(1.24 - one / 2, 4), two
 
+    def rails_end(self) -> float:
+        if self.tractor or self.body.rails is None:
+            return self.end
+        return round(max(self.end, self.xs[-1][0] - self.body.rails(self.body_values())), 4)
+
     def pieces(self) -> list:
         """The shapes and their places, the cab first, the body last."""
         P, out = Piece, []
@@ -592,7 +611,7 @@ class Layout:
         out.append(P(self.cab, self.cab_values(), (0.0, 0.0, round(self.drop, 4)), kind="cab"))
         z = self.frame_z
         shape = {i: F.module("shape", i) for i in ("rails", "axle", "wheel")}
-        out.append(P(shape["rails"], values(shape["rails"], {}, self.facts(front=round(min(1.0, self.seam.front - .45), 2), length=round(-self.end, 4), axles_x=tuple(a[0] for a in self.xs[len(self.axles.front):]))),
+        out.append(P(shape["rails"], values(shape["rails"], {}, self.facts(front=round(min(1.0, self.seam.front - .45), 2), length=round(-self.rails_end(), 4), axles_x=tuple(a[0] for a in self.xs[len(self.axles.front):]))),
                      (0.0, 0.0, z), kind="rails"))
         for p in self.puts:
             if p.field == "rear":

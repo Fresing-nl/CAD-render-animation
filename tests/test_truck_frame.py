@@ -48,6 +48,29 @@ def boxes(p, level="light"):
     return np.stack([a.min(1), a.max(1)], 1)
 
 
+def on_it(body):
+    """Points all over a body's drawn surface, part by part: for what lies at a slope the box round it says nothing."""
+    rnd = np.random.default_rng(1)
+    for p in modular.model_of(body, "light", False, F.BUDGET).parts:
+        A = (p.V * [*body.turn, 1] + body.at)[p.T]
+        n = 1 + int(np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1).max() * 200)        # a point per 50 cm2 of its largest triangle
+        u = rnd.random((n, len(A), 2))
+        u = np.where(u.sum(2, keepdims=True) > 1, 1 - u, u)
+        yield np.concatenate([(A[:, 0] + u[..., :1] * (A[:, 1] - A[:, 0]) + u[..., 1:] * (A[:, 2] - A[:, 0])).reshape(-1, 3), A.reshape(-1, 3)])
+
+
+def in_the_wheel(lay, wheel, body) -> bool:
+    """Does the body's drawn surface go into this wheel?"""
+    b, r = boxes(wheel), lay.tyre[0]
+    y0, y1 = b[:, 0, 1].min(), b[:, 1, 1].max()
+    return any(((np.hypot(S[:, 0] - wheel.at[0], S[:, 2] - wheel.at[2]) < r - .04) & (S[:, 1] > y0 + .04) & (S[:, 1] < y1 - .04)).any() for S in on_it(body))
+
+
+def in_a_box(body, box) -> bool:
+    """… or more than 4 cm into a box?"""
+    return any(((S > box[0] + .04) & (S < box[1] - .04)).all(1).any() for S in on_it(body))
+
+
 def into(a, b) -> np.ndarray:
     """How deep the two pieces' parts stand into each other, metres each way, where that is most."""
     deep = np.minimum(a[:, None, 1], b[None, :, 1]) - np.maximum(a[:, None, 0], b[None, :, 0])
@@ -92,7 +115,7 @@ def sizes_of(m):
                 yield {**base, f.id: x}
 
 
-FACT = {"frame_z": 1.06, "axle_z": .52, "tyre_r": .506, "tyre_w": .315, "rim_r": .2858, "rim": "steel", "tread": "road", "cab_back": -.58, "cab_roof": 3.4, "cab_width": 2.5, "cab_size": "day",
+FACT = {"frame_z": 1.06, "axle_z": .52, "tyre_r": .506, "tyre_w": .315, "rim_r": .2858, "rim": "steel", "tread": "road", "cab_back": -.58, "cab_front": 1.45, "wheels_at": ((.78, .506), (4.98, .506)), "cab_roof": 3.4, "cab_width": 2.5, "cab_size": "day",
         "bonnet": "", "doors": "closed", "length": 1.0, "gap": .6, "front": 1.2, "axles_x": (0.0, -3.8), "driven": True, "steered": False, "twin": True, "springs": "air", "track": 1.08,
         "to_axle": 0.0, "wide": 2.55, "bed": 6.2, "load": 0.0, "side": 1, "half": .95, "deep": .34}
 OTHERS = [(r, m.id) for r in ("body", "crane", "thing", "shape") for m in F.modules(r)]
@@ -207,12 +230,14 @@ def in_one_place(sp) -> list:
     for (p, a), (q, b) in itertools.combinations(ps, 2):
         deep = into(a, b)
         if deep.min() > .04 and not (p.kind == q.kind == "wheel" and p.node == q.node):
+            if {p.kind, q.kind} == {"wheel", "body"} and not in_the_wheel(lay, *((p, q) if p.kind == "wheel" else (q, p))):
+                continue
             out.append((p.module.id, q.module.id, deep.round(2).tolist()))
     s = lay.seam
     cab = np.array([[[s.back, -s.width / 2, lay.frame_z + s.under + .1], [s.front, s.width / 2, s.roof + lay.drop - .1]]])
     for p, b in ps:
         deep = into(cab, b)
-        if p.kind != "wheel" and deep.min() > .04:
+        if p.kind != "wheel" and deep.min() > .04 and (p.kind != "body" or in_a_box(p, cab[0])):
             out.append(("cab", p.module.id, deep.round(2).tolist()))
     return out
 
