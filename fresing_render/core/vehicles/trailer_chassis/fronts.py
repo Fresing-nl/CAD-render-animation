@@ -69,14 +69,14 @@ def heavy(v):
     """The neck of heavy modules: over the truck and down to the first module, with the power pack on it."""
     s = Bench(v, "body")
     n, a, deck_z = v.neck, v.ahead, v.bogie_z
-    out = [(-a, 1.18), (1.75, 1.18), (2.35, .82), (2.55, .60), (n, .60), (n, deck_z), (n - .40, 1.62), (n - .80, 1.78), (.2, 1.78), (-a, 1.50)]
+    out = [(-a, 1.18), (n - 1.60, 1.18), (n - 1.0, .82), (n - .80, .60), (n, .60), (n, deck_z), (n - .40, 1.62), (n - .80, 1.78), (.2, 1.78), (-a, 1.50)]
     for y in (.56, -.56):
         s.side_plate("NECK ARM", "body", out, (y - .16, y + .16), both=False, bevel=.014)
-    for d, z0, z1 in ((-a + .18, 1.18, 1.46), (.9, 1.45, 1.74), (2.2, 1.35, 1.72), (n - .12, .62, 1.12)):
+    for d, z0, z1 in ((-a + .18, 1.18, 1.46), (.9, 1.45, 1.74), (n - 1.15, 1.35, 1.72), (n - .12, .62, 1.12)):
         s.box("NECK BEAM", "body", (d - .12, d + .12), (-.5, .5), (z0, z1), .015)
     for y in (.22, -.22):
-        s.tube("NECK RAM", "black", [(1.05, y, 1.60), (2.0, y, 1.36)], .10, 16)
-        s.tube("NECK RAM", "chrome", [(2.0, y, 1.36), (n - .40, y, 1.10)], .07, 16)
+        s.tube("NECK RAM", "black", [(n - 2.30, y, 1.60), (n - 1.35, y, 1.36)], .10, 16)
+        s.tube("NECK RAM", "chrome", [(n - 1.35, y, 1.36), (n - .40, y, 1.10)], .07, 16)
     s.box("POWER PACK", "black", (-.55, .55), (-.40, .40), (1.50, 2.12), .04, 2)
     s.box("POWER PACK GRILLE", "dark", (-.40, .40), (.395, .407), (1.62, 2.0), .004, both=True)
     return s.ready([(-.55, .55, .40, 1.78, 2.12)], [plate("w", "body", [(-d, z) for d, z in out], SIDE, -.72, .72)])
@@ -101,7 +101,7 @@ MODULES = (
     Front("goose", "Goose neck", goose, weight=1, asks=("ahead", "neck", "pin", "paint"), length=(2.50, 3.60, .01, 2.60), clear=lambda q: q.neck - .60, stands=("ram",), legs_to=.92, high=lambda q: q.pin + .59, gives=("goose",), close=False),
     Front("goose_off", "Goose neck that comes off", goose_off, weight=.6, asks=("ahead", "neck", "pin", "paint"), length=(2.50, 3.60, .01, 2.60), clear=lambda q: q.neck - .60, stands=("ram",), legs_to=.92, high=lambda q: q.pin + .59,
           gives=("goose", "neck_off"), close=False),
-    Front("heavy", "Neck with power pack, for heavy modules", heavy, weight=.3, asks=("ahead", "neck", "bogie_z", "paint"), length=(3.35, 4.20, .01, 3.35), clear=lambda q: 1.75, stands=("prop",), legs_to=.30, high=lambda q: 2.13,
+    Front("heavy", "Neck with power pack, for heavy modules", heavy, weight=.3, asks=("ahead", "neck", "bogie_z", "paint"), length=(3.35, 4.20, .01, 3.35), clear=lambda q: q.neck - 1.60, stands=("prop",), legs_to=.30, high=lambda q: 2.13,
           gives=("goose",), close=False),
     Front("platform", "Short deck with a beam under it", platform, weight=.3, asks=("ahead", "neck", "neck_z", "pin", "wide", "paint"), length=(2.30, 3.40, .01, 2.60), deck=(1.30, 1.55, 1.36),
           clear=lambda q: q.neck - .75, legs_to=.33, close=False),

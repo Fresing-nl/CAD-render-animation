@@ -44,7 +44,8 @@ def swing(v):
     y, z, r = v.inner - v.tyre_w / 2 - .085, v.bogie_z, v.tyre_r - .012
     if v.near:
         s.tube("SWIVEL", "body", [(0, y, z - .05), (0, y, z - .24)], .20, v.pick(28, 20, 8), both=True)
-    s.side_plate("SWING ARM", "body", [(-.16, z - .22), (.16, z - .22), (.34, .70), (.10, .38), (-.03, .30), (-.08, .40), (.10, .72)], (y - .065, y + .065), bevel=.006)
+    arm = [(-.16, z - .22), (.16, z - .22), (.34, .70), (.10, .38), (-.03, .30), (-.08, .40), (.10, .72)]
+    s.side_plate("SWING ARM", "body", arm if v.level != "light" else [arm[0], arm[1], (.24, .50), (-.03, .30)], (y - .065, y + .065), bevel=.006)
     if v.near:
         s.tube("AXLE", "castiron", [(0, v.inner - v.tyre_w / 2, r), (0, v.track - .1, r)], .055, 10, both=True)
         s.tube("SWING RAM", "chrome", [(-.10, y, z - .26), (.04, y, .52)], .042, 10, both=True)

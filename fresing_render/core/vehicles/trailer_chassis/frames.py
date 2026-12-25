@@ -308,13 +308,13 @@ def _module(s, v, d0, d1, places, z, coupling=True):
         y = w * f + .375 * (1 - f)
         s.box("DECK SLOT", "dark", (d0 + .15, d1 - .15), (y - .020, y + .020), (z, z + .0015), 0, 0, both=True)
     n = max(1, round((d1 - d0) / 1.5))
-    for d in np.linspace(d0, d1, n + 1):
+    for d in np.linspace(d0, d1, n + 1) if s.v.level != "light" else (d0, d1):
         q = min(max(d, d0 + .08), d1 - .08)
         s.side_plate("CROSS BEAM", "body", [(q - .07, z - .03), (q + .07, z - .03), (q + .05, z - .30), (q - .05, z - .30)], (.42, w - .05))
         if s.near:
             s.box("LASHING PLATE", "galv", (q - .06, q + .06), (w - .002, w + .012), (z - .15, z - .05), .004, both=True)
     if coupling:
-        for y in (.30, -.30):
+        for y in (.30, -.30) if s.v.level != "light" else ():
             for h in (z - .435, z - .12):
                 s.box("COUPLING EYE", "steel", (d1 - .03, d1 + .07), (y - .05, y + .05), (h - .07, h + .07), .012)
         s.box("MODULE GAP", "dark", (d1 - .010, d1 + .010), (-w - .001, w + .001), (z - .2, z + .001), 0, 0)

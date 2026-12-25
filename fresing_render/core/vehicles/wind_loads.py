@@ -120,7 +120,10 @@ class Blade:
         R = np.stack([np.concatenate([np.full((n, 1), d), self.ring(d, n)], 1) for d in places])
         a = -math.radians(self.straight(hold))
         c, s = math.cos(a), math.sin(a)
-        return np.stack([R[..., 0] * c - R[..., 1] * s, R[..., 0] * s + R[..., 1] * c, R[..., 2]], -1)
+        P = np.stack([R[..., 0] * c - R[..., 1] * s, R[..., 0] * s + R[..., 1] * c, R[..., 2]], -1)
+        k = np.clip(np.asarray(places, float) / 3.0, 0, 1)[:, None]   # its root's face stays square to the clamp it is bolted to
+        P[..., 0] = P[..., 0] * k + R[..., 0] * (1 - k)
+        return P
 
     # ---- as a load
     @property

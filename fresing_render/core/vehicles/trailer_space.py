@@ -697,12 +697,15 @@ class Layout:
         steady = self.B.steady(self) if self.B.steady else None       # a load that reaches far behind, and the ballast against it
         if steady:
             own_mid = (own_mid * (self.empty - steady[0]) + steady[1] * steady[0]) / self.empty
-            half = self.at.axles[self.nf:][n // 2:]                   # (its lines are held in groups: it would tip over the middle of the rear one)
+            half = self.at.axles[self.nf:][n // 2:] or self.at.axles[-1:]                   # (its lines are held in groups: it would tip over the middle of the rear one)
             ax = sum(half) / len(half)
         if self.F.rests:                                              # two ends: each carries its part, the front one half on the truck
             a, t, b, front = self.F.rests(self)
-            r = min(1.2, max(.05, (mid - a) / max(1.0, b - a)))
-            on = min(1.0, t / (sum(self.at.axles[:self.nf]) / self.nf)) if self.nf else 0.0
+            r = max(.05, (mid - a) / max(1.0, b - a))
+            on = min(1.0, t / max(.5, sum(self.at.axles[:self.nf]) / self.nf)) if self.nf else 0.0
+            if r > .95:
+                self.clash(f"{self.L.label}: it lies too far behind the rear dolly and would tip off the front one", "load", "load_length", "length", "pull")
+                r = .95
             behind = self.empty - front
             room = [(one * n - behind) / r, (PIN_BUILT - front * (1 - on)) / max(.01, (1 - r) * (1 - on))] + ([(one * self.nf - front * on) / max(.01, (1 - r) * on)] if self.nf else [])
             most, share, own = min(room), r + (1 - r) * on, (behind + front * on) / self.empty
