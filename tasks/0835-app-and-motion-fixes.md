@@ -389,8 +389,9 @@ of the touched areas, `test_helper_bpy.py` and the list rule. One `[full run]` o
 
 **Model:** Sonnet · Medium, right for it. No subagent. No new tour stop or PC-check line (fixes).
 
-**Not queued yet:** the branch holds 0835f's branch, and 0835f is still waiting for the train, which is stopped
-("NO NEW TRAIN", `tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field`; that test passed in this
-task's full run, which did not carry the tasks then on the train). Queue when 0835f is on `main`.
+**After 0835f landed (25 Dec):** `main` merged in. It had brought changes to files every part shares, so a catch-up was
+not possible: a second `[full run]` (51856468950). Its first step was stopped once at GitHub's 10 minutes before any
+test; then two jobs were red (a test piece at its 15 minutes; Blender stopping in `ui_test_soil.py` during an undo,
+26/26 on the web machine) and green on one re-run. Queued for the merge train after that.
 
 **Open:** not tried on Windows or with a graphics card.
