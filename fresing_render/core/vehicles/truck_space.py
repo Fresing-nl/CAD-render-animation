@@ -137,12 +137,15 @@ class Layout:
     def facts(self, **more) -> dict:
         r, w, rim = self.tyre
         got = {"frame_z": self.frame_z, "axle_z": self.axle_z, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": self.one("tread"),
+               "skirt": any(p.thing.fills and not p.thing.around for p in getattr(self, "puts", ())),
                "springs": self.one("springs"), "guards": self.one("guards"), "hubs": self.one("hubs"), "doors": self.one("doors"), "cab_size": self.one("cab")}
         if hasattr(self, "seam"):
             got.update(cab_back=self.seam.back, cab_roof=self.seam.roof + self.drop, cab_width=self.seam.width)
-        for n in ("gap", "wide", "bed"):
+        for n in ("gap", "wide", "bed", "end"):
             if hasattr(self, n):
                 got[n] = getattr(self, n)
+        if hasattr(self, "xs"):
+            got["axles_x"] = tuple(a[0] for a in self.xs)
         return {**got, **more}
 
     def cab_values(self):
@@ -352,17 +355,25 @@ class Layout:
             self.brings = {"roof": "beacon", "front": "marks", "rear": "marks"}
         else:
             self.brings = {}
-        for name in ("roof", "front", "side"):
+        taken = []
+        for name in ("roof", "front", "side", "along", "inside"):
             got, chosen = self.with_permit(name)
-            taken = []
             for k, (i, own) in enumerate(got):
                 t = F.module("thing", i)
-                M = self.seam.mounts.get(t.mount)
+                if not t.mount:                                        # along the truck: from the front axle, on the frame's upper edge
+                    same = next((o for o, _q in taken if o.where == t.where and (o is t or set(o.slots) & set(t.slots))), None)
+                    if same is None:
+                        taken.append((t, []))
+                        self.puts.append(Put(t, name, k, own, (0.0, 0.0, self.frame_z)))
+                    elif chosen:
+                        self.clash(already(t, same), name, entry=(name, k))
+                    continue
+                M = self.seam.mount(t.mount)
                 if M is None:
                     if chosen:
                         self.clash(f"This cab has no place for this: {small(t.label)}", name, "cab", entry=(name, k))
                     continue
-                facts = self.facts(half=M.half, deep=M.deep)
+                facts = self.facts(**self.of_mount(M))
                 f = next((f for f in t.fields if f.id == t.grow), None)
                 if f is not None and own.get(f.id) is None:            # as high as it likes to be, and the truck stays under the law's height
                     fits = lambda x: at[2] + t.high(values(t, {**own, f.id: x}, facts)) <= SP.LEGAL["height"] + 1e-6        # noqa: E731
@@ -370,8 +381,8 @@ class Layout:
                     n = int(round((min(t.likes or f.hi, f.hi) - f.lo) / f.step))
                     own = {**own, f.id: next((x for q in range(n, 0, -1) if fits(x := round(f.lo + q * f.step, 4))), f.lo)}
                 v = values(t, own, facts)
-                rects = [(t.mount, *r) for r in t.area(v)]
-                out = next((r for r in rects if max(-r[1], r[2]) > M.half + 1e-6 or max(-r[3], r[4]) > M.deep + 1e-6), None)
+                rects = [((abs(M.look[2]) > .5, abs(M.look[1]) > .5, name == "inside", t.layer), *self.on_cab(M, r)) for r in t.area(v)]
+                out = next((r for r in t.area(v) if max(-r[0], r[1]) > M.half + 1e-6 or max(-r[2], r[3]) > M.deep + 1e-6), None)
                 hit = next((o for o, qs in taken for q in qs for r in rects if q[0] == r[0] and q[1] < r[2] - 1e-6 and r[1] < q[2] - 1e-6 and q[3] < r[4] - 1e-6 and r[3] < q[4] - 1e-6), None)
                 if out or hit:
                     if chosen:
@@ -381,13 +392,37 @@ class Layout:
                 taken.append((t, rects))
                 at = (M.at[0], M.at[1], M.at[2] + self.drop)
                 self.puts.append(Put(t, name, k, own, tuple(round(c, 4) for c in at)))
-                if t.mount == "door":
+                if abs(M.look[1]) > .5:                                # on both sides of the cab
                     self.puts.append(Put(t, name, k, own, (round(at[0], 4), round(-at[1], 4), round(at[2], 4)), -1))
                 if name == "roof":
                     self.top = max(self.top, at[2] + t.high(v))
         for t, k, own, x in self.behind:
             self.puts.append(Put(t, "behind", k, own, (round(x, 4), 0.0, self.frame_z)))
             self.top = max(self.top, self.frame_z + t.high(values(t, own, self.facts())))
+
+    def of_mount(self, M) -> dict:
+        """What a thing on the cab may ask about its place."""
+        a, b = self.seam.mount("bumper"), self.seam.mount("grille")
+        top, low = self.seam.mount("pane"), self.seam.mount("dash")
+        if top and low and M in (top, low):                            # behind the windscreen: metres back per metre up
+            return {"half": M.half, "deep": M.deep, "bend": M.bend, "leans": round((low.at[0] - top.at[0]) / max(.2, top.at[2] - low.at[2]), 3)}
+        return {"half": M.half, "deep": M.deep, "bend": M.bend, "leans": round(a.at[0] - b.at[0], 3) if a and b else 0.0}
+
+    @staticmethod
+    def on_cab(M, r) -> tuple:
+        """An area of a mount in the cab's own metres, so that things of two mounts are compared: across, and along or up."""
+        i, j = (1, 0) if abs(M.look[2]) > .5 else (0, 2) if abs(M.look[1]) > .5 else (1, 2)
+        return r[0] + M.at[i], r[1] + M.at[i], r[2] + M.at[j], r[3] + M.at[j]
+
+    def notes(self) -> list:
+        """What on this truck is only for the show, a sentence each."""
+        out = []
+        for p in self.puts:
+            M = self.seam.mount(p.thing.mount) if p.thing.mount else None
+            text = p.thing.says(values(p.thing, p.own, self.facts(length=round(p.length, 3), **(self.of_mount(M) if M else {}))))
+            if text and text not in out:
+                out.append(text)
+        return out
 
     def with_permit(self, name) -> tuple:
         """The things of a list, and what a wide or long load brings when it is not there yet."""
@@ -616,8 +651,8 @@ class Layout:
         for p in self.puts:
             if p.field == "rear":
                 continue
-            M = self.seam.mounts.get(p.thing.mount)
-            v = values(p.thing, p.own, self.facts(length=round(p.length, 3), **({"half": M.half, "deep": M.deep} if M else {})))
+            M = self.seam.mount(p.thing.mount) if p.thing.mount else None
+            v = values(p.thing, p.own, self.facts(length=round(p.length, 3), **(self.of_mount(M) if M else {})))
             out.append(P(p.thing, v, p.at, (1, p.side), kind="thing"))
         if self.crane:
             out.append(P(self.crane, self.crane_v, (round(self.crane_x, 4), 0.0, z), kind="crane"))

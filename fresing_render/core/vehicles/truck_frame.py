@@ -32,6 +32,12 @@ class Mount:
     look: tuple = (0.0, 0.0, 1.0)
     half: float = .9
     deep: float = .3
+    bend: tuple = ()                    # ((|y|, dx), …): how far the surface falls back beside its middle; () = flat
+
+
+MOUNTS = {"roof_front": "the roof's front edge", "roof_rear": "the roof behind it", "screen": "the strip above the windscreen", "bumper": "the bumper's middle",
+          "grille": "the grille's middle", "front": "the whole front, from the bumper up to the grille's top (z = 0 the bumper's middle)", "door": "the cab's side, free of the door",
+          "step": "below the door", "back": "the back wall", "pane": "behind the windscreen, its upper edge", "dash": "behind the windscreen, its lower edge"}
 
 
 @dataclass(frozen=True)
@@ -44,7 +50,21 @@ class Seam:
     frame: float
     under: float = 1.0                  # its lower edge above the frame
     side: float = -.90                  # from here back the frame's sides are free
-    mounts: dict = field(default_factory=dict)      # roof_front, roof_rear, screen, bumper, grille, door, back -> Mount
+    mounts: dict = field(default_factory=dict)      # MOUNTS -> Mount
+
+    def mount(self, name: str) -> Optional[Mount]:
+        """The place ``name`` on this cab: what it says itself, or what follows from its others (``front``, ``screen``, ``step``)."""
+        got = self.mounts.get(name)
+        if got is None and name == "front" and "bumper" in self.mounts and "grille" in self.mounts:
+            a, b = self.mounts["bumper"], self.mounts["grille"]
+            top = b.at[2] + b.deep                                # from the bumper's middle up to where the grille ends
+            got = Mount((max(a.at[0], b.at[0]), 0.0, a.at[2]), a.look, min(a.half, b.half), round(top - a.at[2], 3), a.bend or b.bend)
+        if got is None and name == "screen" and "roof_front" in self.mounts:
+            a = self.mounts["roof_front"]
+            got = Mount((a.at[0] + a.deep + .06, 0.0, a.at[2] - .16), (1.0, 0.0, 0.0), a.half, .08)
+        if got is None and name == "step":
+            got = Mount((.62, self.width / 2 - .01, self.frame - .12), (0.0, 1.0, 0.0), .30, .12)
+        return got
 
 
 @dataclass(frozen=True)
@@ -88,7 +108,7 @@ class Axles(Module):
 @dataclass(frozen=True)
 class Thing(Module):
     """Something on the frame, behind the cab, at the rear or on the cab."""
-    where: str = "side"                 # side (left or right) | under | behind | rear | roof | front | door
+    where: str = "side"                 # side (left or right) | under | behind | rear | roof | front | door | along | inside
     room: Callable = lambda v: 0.0      # metres it takes along the frame (side, under, behind)
     grow: str = ""                      # its own Number that is made to fit when it is automatic
     likes: float = 0.0                  # … up to this
@@ -100,7 +120,14 @@ class Thing(Module):
     area: Callable = lambda v: ((-.3, .3, -.15, .15),)      # … and which part of it: across from, to, along from, to (metres from the middle)
     high: Callable = lambda v: 0.0      # how far it stands above the frame (behind), above its mount (roof)
     most: int = 1                       # how many of it in one list
+    layer: int = 0                      # on the cab: 0 lies on it, 1 stands before what lies on it (a guard), 2 before that
+    show: object = ""                   # why it is not for the road ("" = it may be), one sentence, or show(v) -> the sentence
+    types: tuple = ()                   # the cabs it is seen on, () = every one; and what trucks it is seen on do (``truck_uses.USES``): for whoever draws at random
+    uses: tuple = ()
     role = "thing"
+
+    def says(self, v) -> str:
+        return self.show(v) if callable(self.show) else self.show
 
 
 @dataclass(frozen=True)
@@ -143,7 +170,8 @@ FACTS = {
     "steered": "axle, wheel: is it steered", "twin": "axle, wheel: twin tyres", "springs": "air or steel", "track": "axle: the middle of the outer wheel",
     "to_axle": "axle: metres to what drives it", "lead": "axle: is it one of the steered ones in front", "first": "axle: is it the first (under the cab)",
     "partner": "axle: metres to the middle between it and the axle it shares its springs with (0 = none)", "lifts": "axle: can it be lifted", "pusher": "axle: it stands before the driven one, the propeller shaft goes over it",
-    "guards": "the mudguards' make", "hubs": "wheel: plain, caps, pointers", "motor": "rails: diesel or electric", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
+    "guards": "the mudguards' make", "hubs": "wheel: plain, caps, pointers", "motor": "rails: diesel or electric", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along", "bend": "… and how far it falls back beside its middle: ((|y|, dx), …)", "leans": "a thing at the front: how much further back the grille stands than the bumper",
+    "end": "x of the frame's end", "skirt": "do skirts close the truck's sides",
     "side": "1 on the left, -1 on the right (only when the two differ in more than their side)"}
 
 
@@ -209,7 +237,8 @@ def _fixed(cab_id: str) -> tuple:
           some("behind", "Behind the cab", "behind", "On the frame"), some("rear", "At the rear", "rear", "On the frame")]
     body = [one("body", "Body", _options("body"), "Body")]
     crane = [one("crane", "Crane", (("none", "None", 9), *_options("crane")), "Crane")]
-    things = [some("roof", "On the roof", "roof", "Things"), some("front", "At the front", "front", "Things"), some("side", "On the cab's sides", "door", "Things")]
+    things = [some("roof", "On the roof", "roof", "Things"), some("front", "At the front", "front", "Things"), some("side", "On the cab's sides", "door", "Things"),
+              some("along", "Lamps along the truck", "along", "Things"), some("inside", "Behind the windscreen", "inside", "Things")]
     wheels = [one("tyre", "Tyres", [(t, t) for t in TYRES], "Wheels"), one("tread", "Tread", (("road", "Road"), ("site", "Building site", .3), ("winter", "Winter", .3)), "Wheels"),
               one("rim", "Rims", RIMS, "Wheels"), one("hubs", "Wheel nuts", (("plain", "Plain", 6), ("caps", "Bright caps", 2), ("pointers", "Yellow pointers", 2)), "Wheels"), one("guards", "Mudguards", (("three", "Plastic, three pieces", 6), ("round", "Plastic, one round piece", 2), ("metal", "Sheet metal, flat on top", 1)), "Wheels"), one("twins", "Rear tyres", (("twin", "Twin", 9), ("single", "Single", .3), ("wide", "Wide single", .6)), "Wheels")]
     last = [one("doors", "Doors", (("closed", "Closed", 1), ("driver", "Driver's door open", 0)), "Condition")]
@@ -260,7 +289,7 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
 class TruckFrame(Frame):
     shelf = SHELF
     limits = (BUDGET, FAR)
-    order = ("side", "front", "roof", "rear", "behind", "right", "left", "load", "overhang", "wheelbase", "height", "springs", "tyre", "twins", "body_length", "crane_at",
+    order = ("inside", "along", "side", "front", "roof", "rear", "behind", "right", "left", "load", "overhang", "wheelbase", "height", "springs", "tyre", "twins", "body_length", "crane_at",
              "axles", "crane", "bonnet", "cab", "body", "permit")
     size_fields = ("body_length", "body_height", "wheelbase", "overhang", "body_width", "roof", "crane", "cab", "body", "rear", "crane_at", "behind", "axles", "front")
     lead = ("body", "crane", "cab", "axles")
