@@ -9,13 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0870b · claude/relaxed-planck-5qsglf · 6d6c73dad0cbea6c6b6de9390dbee9c91517081d · run 51700392550 · queued 25 Dec 02:40
-task 0807e · claude/optimistic-pasteur-sgz4aj · d908afb7df75ef471a49c5fa8c9dadc3035e3467 · run 51706945390 · queued 25 Dec 03:21
-task 0877b · claude/compassionate-ride-oj6fu0 · 0f0fcbd9c90d0c640b6f056a6b5732c07d0ff623 · run 51715746033 · no version · queued 25 Dec 04:57
-task 0881a · claude/dreamy-heisenberg-op5nez · 5e17c13506a77f1248a9794bee29daea80ad9f4f · run 51764166716 · queued 25 Dec 11:02
-task 0881b · claude/fervent-mccarthy-9j45ds · 625f93c02b1863bfb8ce73ed8eb587849ff9430d · run 51765147529 · queued 25 Dec 11:13
-task 0881d · claude/hopeful-mayer-gqrrnn · cd670ef00e8c99ac5c2ebab6796518be9fccf6d1 · run 51764473965 · queued 25 Dec 11:18
-task 0881c · claude/clever-heisenberg-v9p1a3 · 33341628d55920427d2467cbf6b761846f956258 · run 51770771992 · queued 25 Dec 11:47
 task 0854c · claude/pensive-noether-firbaz · bd0f14696c3c1a329e9f454fc3925f5e1a9f8baf · run 51775236435 · queued 25 Dec 12:35
 task 0875b · claude/exciting-brown-z7yfb1 · eddc8bf2f3b92069f4995e73b99451bbcc369c67 · run 51784502884 · queued 25 Dec 14:16
 task 0836d1 · claude/dreamy-pasteur-ejw2ug · 7b1f13ba611b2ba8968fe05a911c936e1e4aa76e · run 51799903438 · queued 25 Dec 15:47
@@ -30,12 +23,17 @@ task 0856g · claude/zealous-archimedes-jpfliz · 33efa90baccf672c39068dda46cd0a
 task 0902 · claude/amazing-franklin-s3dnbz · d34db16ce1c379645d8aee65b78ca0cd616d23e4 · run 51832406615 · no version · queued 25 Dec 20:31
 task 0898a · claude/awesome-carson-k4htxs · fcd2bba4654a92006a294d64b904a004ba3cb477 · run 51837340262 · no version · queued 25 Dec 21:05
 task 0895a · claude/friendly-turing-btk9kg · cfd55b7368f800dc5fad0b7777240e2a9153c005 · run 51841386764 · no version · queued 25 Dec 21:36
+task 0844a · claude/upbeat-einstein-39vytd · 9fd57d6b6c9192b6b85013d4c3363f85194f7a67 · run 51799624753 · queued 25 Dec 21:59
+task 0847b · claude/admiring-rubin-kjec77 · e6ce114900418cff54dcd3a8ed5de1841ea0b98e · run 51846259203 · queued 25 Dec 23:06
+task 0834b · claude/zealous-carson-z8jofg · 26b27444f8375b84dc62d2d718adfef6b4a44fef · run 51846829774 · queued 25 Dec 23:12
+
+## On the train
+
+train 0.2.678 · train/0.2.678 · ef0567f4819668d05fb7f240ea37840cebb491f0 · tasks 0881c · started 25 Dec 23:02 · re-runs 1
+task 0881c · claude/clever-heisenberg-v9p1a3 · 33341628d55920427d2467cbf6b761846f956258 · run 51770771992 · queued 25 Dec 11:47
 
 ## Left the train
 
-- 25 Dec 00:11 train 0.2.669 (tasks 0859b, 0876a, 0859e) red in run 51679854910 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 1
-- 25 Dec 00:44 train 0.2.669 landed on main: tasks 0859b (23f6d03)
-- 25 Dec 01:36 train 0.2.670 (tasks 0876a, 0859e, 0859d, 0852g, 0866c, 0856b) red in run 51689340305 (realapp:pccheck, tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 3
 - 25 Dec 02:22 train no version (tasks 0876a, 0859e, 0859d) red in run 51696055044 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 1
 - 25 Dec 02:47 train no version landed on main: tasks 0876a (e89b9a1)
 - 25 Dec 03:26 train 0.2.670 (tasks 0859e, 0859d, 0852g, 0866c, 0856b, 0860b) red in run 51705055957 (realapp:pccheck, tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 3
@@ -63,3 +61,6 @@ task 0895a · claude/friendly-turing-btk9kg · cfd55b7368f800dc5fad0b7777240e2a9
 - 25 Dec 21:19 task 0847g sent back: a conflict with main in tests/test_tour_clash.py – merge main into your branch, push, queue again
 - 25 Dec 21:19 task 0870b waits for the next train: a conflict with task(s) 0866d, 0861b, 0840c in tests/data/compat/fields.json, which are not on main yet
 - 25 Dec 21:51 train 0.2.676 landed on main: tasks 0866d, 0861b, 0840c, 0852n (9a1c0f1)
+- 25 Dec 21:57 task 0870b sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
+- 25 Dec 21:57 task 0807e sent back: a conflict with main in tests/test_tour_clash.py – merge main into your branch, push, queue again
+- 25 Dec 22:42 train 0.2.677 landed on main: tasks 0877b, 0881a, 0881b, 0881d (7d5b3a2)
