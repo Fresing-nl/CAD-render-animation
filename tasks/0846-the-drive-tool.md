@@ -340,7 +340,21 @@ Xbox one is not seen; the steering wheel is 0846f, which starts with a small tes
 **Model:** Opus · High – right (Windows-only code, and the reader's faults were in the rest-position rules). **Runs:** 2 full runs. The first (51685381733) was red for two lists this
 change had to raise: the settings tabs in `tests/test_settings_blender.py` and the number of buttons that work in the Client view (three
 more; they change the user's own controller file, never the model). The second (51690062325), with only those two test files
-changed, is green. **For the train:** `tests/data/tour_dump_0585d3.json` conflicts with `main`; it is one of the lists the train writes again.
+changed, is green.
+
+**Sent back once, 25 Dec 20:42** (a conflict with `main` in `tests/test_workspaces_independent.py`: 0852g and this task had each raised
+the same number, the buttons that work in the Client view). Merged, both raises and both reasons kept: 200 + 1 + 3 = at most 204. No code of
+the app changed. On the web machine after the merge: the tests of driving, controllers, settings, Client view, function list, guide and the tour
+stop, and the real app 37/37. The full run after it (51844768755): one job of 173 (`real app
+r50`) hung 15 minutes while it fetched the repository, before any test; that job alone was run again: green. Meanwhile 0861b had landed with a
+PC-check line at the same place, the end of `pccheck/lines/motion.py`: merged once more, both kept, the controller's line now
+stands beside "Drive it yourself". Its full run (51853165525) is green.
+
+**For the lead:** (1) the number in `test_workspaces_independent.py` is one line every task with a Client view button raises, and the ends of the PC-check
+and tour files are where every task adds: two such tasks on the way at once send one back. Against the 16 tasks waiting on 25 Dec at 22:45 only lists that the
+train writes itself are left. (2) The counts merge driver (`merge_train.py --merge-driver`) ran for more than 4 minutes on
+`tests/data/compat/fields.json` at 100 % of a core, with a clone whose history was cut too short for the right common ancestor; stopped by hand. With more
+history (`git fetch --shallow-since`) the ancestors were right; the driver itself was not tried again.
 
 ---
 
