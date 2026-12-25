@@ -6,7 +6,7 @@ from __future__ import annotations
 from ..truck_drive import Engine
 from . import electric, inline, vee
 
-ASKS = ("tilt", "rail", "under", "open", "condition", "colour", "transfer")
+ASKS = ("tilt", "rail", "under", "open", "condition", "colour", "transfer", "lever")
 AUTO, HEAVY = ("auto_12", "auto_12_retarder", "automatic", "manual"), ("auto_12", "auto_12_retarder", "manual")
 
 

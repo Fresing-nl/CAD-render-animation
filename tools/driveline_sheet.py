@@ -72,6 +72,7 @@ def pic(name, make, look, caption, grey=False, at=None, lens=46):
 for _i, _t in (("six_13", "In-line six, 13 l, on its stand: exhaust side"), ("v8_16", "V8, 16 l: exhaust side")):
     pic(_i + "_r", lambda i=_i: alone(i), R_, _t)
     pic(_i + "_l", lambda i=_i: alone(i), L_, "The other side: inlet, fuel, air compressor, control unit")
+    pic(_i + "_back", lambda i=_i: alone(i), (-2.6, 1.7, 1.3), "From behind, no gearbox on it: the flywheel in its open housing")
 for _i in ("four_5", "six_9", "six_11", "six_16", "gas_13", "old_12"):
     pic(_i, lambda i=_i: alone(i), R_ if _i in ("six_16", "gas_13") else L_, ENGINES[_i].label)
 for _i, _s in (("auto_12", "stand"), ("auto_12_retarder", "stand"), ("automatic", "stand"), ("manual", "stand")):
@@ -121,7 +122,7 @@ pic("level_light", lambda: parts(truck(engine_seen="whole"), "light"), (-.9, 0, 
 pic("level_below_close", lambda: parts(truck(), kinds=ALL), (-.55, 0, .7), "Closed cab, from below, Close-up", at=(.7, 1.5, -1.7), lens=26)
 pic("level_below_near", lambda: parts(truck(), "near", ALL), (-.55, 0, .7), "Closed cab, from below, Normal: only what shows is there", at=(.7, 1.5, -1.7), lens=26)
 
-GROUPS = (("Two engines, both sides", "engines", "six_13_r six_13_l v8_16_r v8_16_l"), ("The other engines", "more", "four_5 six_9 six_11 six_16 gas_13 old_12"),
+GROUPS = (("Two engines, both sides", "engines", "six_13_r six_13_l six_13_back v8_16_r v8_16_l v8_16_back"), ("The other engines", "more", "four_5 six_9 six_11 six_16 gas_13 old_12"),
           ("Gearboxes", "boxes", "box_auto_12 box_auto_12_retarder box_automatic box_manual box_front on_pump on_transfer on_both"), ("Electric and fuel cell", "electric", "power motor electric_all axle_motors fuel_cell treatment"),
           ("In the truck", "truck", "truck_tilted truck_tilted_v8 truck_below truck_arch truck_arch_wheel truck_frame truck_gas truck_electric truck_electric_axle truck_hydrogen truck_transfer truck_long"),
           ("By itself: what it stands on, what goes with it", "alone", "support_stand support_pallet support_hook support_none with_gearbox with_coolers with_all"),
@@ -172,7 +173,7 @@ def depth() -> list:
     mm = lambda a: round(float(a) * 1000)                                                                # noqa: E731
     lo, hi = (lambda ps, n, a, k=None: pts(ps, n, k)[:, a].min()), (lambda ps, n, a, k=None: pts(ps, n, k)[:, a].max())        # noqa: E731
     top = max(q.V[:, 2].max() for q in six if "COVER" in q.name)
-    body = [q for q in six if q.name not in ("WATER TANK", "WATER TANK CAP") and not q.name.startswith(("COOLER", "RADIATOR", "CHARGE AIR", "CONDENSER", "WATER", "HOSE", "DRYER", "AIR COND", "AIR INTAKE", "FAN", "EXHAUST"))]
+    body = [q for q in six if q.name not in ("WATER TANK", "WATER TANK CAP") and not q.name.startswith(("COOLER", "RADIATOR", "CHARGE AIR", "CONDENSER", "WATER", "HOSE", "DRYER", "AIR COND", "AIR INTAKE", "FAN", "EXHAUST", "TANK"))]
     B = np.concatenate([q.V for q in body])
     Bv = np.concatenate([q.V for q in v8 if not q.name.startswith(("FAN", "CHARGE", "AIR INTAKE", "ENGINE FOOT", "ENGINE MOUNT"))])
     return [

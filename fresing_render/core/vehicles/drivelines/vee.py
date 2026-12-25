@@ -105,25 +105,31 @@ def vee(v):
 
 def low(b, k, under):
     """Beside the crankcase, below the banks."""
-    c, w = b.c, k.wide
+    c, w, P_ = b.c, k.wide, b.paint
     D.starter(b, .150, -(w + .035), -.005)
     if not b.near:
         return
     # the control unit on the left, on rubber feet, its looms up into the V
     xe, ye, ze = .53, w + .010, .046
-    b.add(rbox("CONTROL UNIT", "black", (.24, .036, .125), (xe, ye + .018, ze), .008, 1), rbox("OIL COOLER", "cast_alu", (.40, .050, .100), (.66, -(w + .012), .020), .016, 2 if c else 0))
+    b.add(rbox("CONTROL UNIT", "black", (.24, .036, .125), (xe, ye + .018, ze), .008, 1), rbox("OIL COOLER", "cast_alu", (.37, .080, .145), (.665, -(w + .034), .000), .020, 2 if c else 0))
     # the exhaust of both sides goes back along the banks and up to the turbo
     for s in (1, -1):
         D.pipe(b, "EXHAUST PIPE", "hot", [(.27, s * .470, .258), (.20, s * .465, .262), (.13, s * .41, .29), (.095, s * .27, .350), (.115, s * .14, .40)], .036, 14, 5)
     if not c:
         return
-    b.add(*[rbox("CONTROL UNIT RIB", "black", (.0045, .010, .10), (xe + q, ye + .038, ze), 0, 0) for q in np.linspace(-.10, .02, 10)], S.bolts("OIL COOLER BOLT", "steel", [(x, -(w + .037), .020 + q) for x in np.linspace(.48, .84, 6) for q in (-.040, .040)], (0, -1, 0), .013, .009),
-          *D.ribs_x("OIL COOLER RIB", "cast_alu", np.linspace(.516, .804, 5), w + .037, -1, -.01, .05, .007))
+    b.add(*[rbox("CONTROL UNIT RIB", "black", (.0045, .010, .10), (xe + q, ye + .038, ze), 0, 0) for q in np.linspace(-.10, .02, 10)], S.bolts("OIL COOLER BOLT", "steel", [(x, -(w + .074), q) for x in np.linspace(.50, .83, 6) for q in (-.060, .060)], (0, -1, 0), .013, .009),
+          *D.ribs_x("OIL COOLER RIB", "cast_alu", np.linspace(.520, .810, 9), w + .074, -1, -.047, .047, .009), *D.ribs_z("OIL COOLER RIB", "cast_alu", (-.026, .026), w + .074, -1, .490, .840, .007))
+    # its water comes from the pump in front, low round under the belts, in red sleeves
+    D.pipe(b, "WATER PIPE", P_, [(.805, -(w + .036), -.062), (.808, -(w + .036), -.090), (.835, -(w + .040), -.130), (.88, -(w + .044), -.140), (.97, -(w + .044), -.146), (k.L + .02, -(w + .034), -.152), (k.L + .062, -.205, -.170), (k.L + .066, -.10, -.192), (k.L + .066, .05, -.192), (k.L + .062, .145, -.160), (k.L + .040, .165, -.100), (k.L + .012, .165, -.075)], .036, 18, 6)
+    for a, e in (((.895, -(w + .044), -.141), (.955, -(w + .044), -.145)), ((k.L + .066, -.02, -.192), (k.L + .066, .04, -.192))):
+        a, e = np.array(a), np.array(e)
+        b.add(S.turned("WATER SLEEVE", "red_hose", [(.036, 0), (.041, 0), (.041, float(np.linalg.norm(e - a))), (.036, float(np.linalg.norm(e - a)))], a, e, 20))
+        D.clamp(b, a + (e - a) * .15, e - a, .041), D.clamp(b, a + (e - a) * .85, e - a, .041)
     for q in (-.040, 0, .040):
         b.add(rbox("PLUG", "black", (.050, .050, .034), (xe + .075, ye + .048, ze + q), .006, 1), rbox("PLUG LOCK", "yellow_hose", (.008, .054, .038), (xe + .056, ye + .049, ze + q), .002, 1))
         D.loom(b, [(xe + .10, ye + .056, ze + q), (xe + .15, ye + .05, ze + q + .01), (xe + .19, ye + .03, ze + .04), (xe + .25, ye + .012, .0), (k.L - .06, ye + .008, .03)], .010, clip=False)
-    b.add(tube("STARTER CABLE", "red_hose", [(.34, -(w + .060), .082), (.42, -(w + .045), .088), (.60, -(w + .030), .092), (.80, -(w + .030), .090), (k.L - .08, -(w + .02), .02)], .009, 7, spline=4),
-          tube("OIL DIPSTICK", "steel", [(.90, -(w + .01), -.20), (.91, -(w + .035), -.05), (.92, -(w + .06), .10)], .0055, 7, spline=4), rbox("OIL DIPSTICK GRIP", "yellow_hose", (.012, .012, .050), (.92, -(w + .062), .125), .004, 1))
+    b.add(tube("STARTER CABLE", "red_hose", [(.34, -(w + .060), .082), (.42, -(w + .045), .088), (.60, -(w + .020), .089), (.80, -(w + .020), .087), (.88, -(w + .010), .04)], .009, 7, spline=4),
+          tube("OIL DIPSTICK", "steel", [(.47, -(w + .01), -.20), (.465, -(w + .035), -.08), (.462, -(w + .050), .05)], .0055, 7, spline=4), rbox("OIL DIPSTICK GRIP", "yellow_hose", (.012, .012, .050), (.462, -(w + .052), .075), .004, 1))
 
 
 def above(b, k):
@@ -159,12 +165,10 @@ def above(b, k):
     D.pipe(b, "CHARGE AIR PIPE", "cast_alu", [(x1 - .01, 0, .385), (x1 + .06, .0, .385), (x1 + .13, .03, .37), (x1 + .19, .13, .35), (x1 + .205, .24, .33)], .052, 18, 6, True)
     D.pipe(b, "AIR INTAKE PIPE", "black", [tuple(a), tuple(a + [.025, 0, .010]), tuple(a + [.055, .03, .075]), tuple(a + [.030, .10, .125]), tuple(a + [-.03, .18, .135])], .060, 18, 6, True)
     D.pipe(b, "CHARGE AIR PIPE", "cast_alu", [tuple(e), tuple(e + [.005, -.03, .030]), tuple(e + [.03, -.10, .045]), (.31, -.215, .560), (.45, -.262, .560), (.75, -.275, .545), (.95, -.300, .50), (k.L + .05, -.345, .42), (k.L + .10, -.365, .32)], .044, 18, 5, True)
-    # fuel and oil filters stand at the front corners
-    for y, z, r_, h_ in ((.255, -.02, .052, .24), (.260, .02, .046, .20)):
-        x = k.L + (.02 if r_ > .052 else -.10)
-        D.filters(b, "FUEL FILTER", (x - .03, y + .02, z), h_, r_, "cast_alu" if b.paint == "cast_alu" else b.paint, "black", False)
-    for y in (-.275,):
-        D.filters(b, "OIL FILTER", (k.L - .03, y, -.085), .26, .056, b.paint, "black", False)
+    # ahead of the block on the left: the fuel filter stands on their head, the oil filter hangs from it
+    q = np.array([k.L + .058, .284, -.052])
+    D.filters(b, "FUEL FILTER", q + [0, 0, .010], .225, .048, "cast_alu" if b.paint == "cast_alu" else b.paint, "black", False)
+    D.filters(b, "OIL FILTER", q - [0, 0, .030], .205, .046, "plate_white", "black")
     if b.near:
-        b.add(rbox("FILTER HEAD", "cast_alu", (.13, .12, .045), (k.L - .03, -.245, -.085), .012, 1), rbox("FILTER HEAD", "cast_alu", (.22, .11, .040), (k.L - .06, .255, -.040), .012, 1))
-    D.lifting_eye(b, x0 - .02, .06, .44), D.lifting_eye(b, x1 + .02, -.09, .40)
+        b.add(rbox("FILTER HEAD", "cast_alu", (.125, .112, .044), q - [0, 0, .010], .012, 1), rbox("FILTER HEAD", "cast_alu", (.070, .060, .038), q + [-.075, -.045, -.010], .008, 1))
+    D.lifting_eye(b, x0 + .06, -.1555, .405), D.lifting_eye(b, x1 - .06, .1555, .405)

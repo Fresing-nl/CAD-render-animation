@@ -47,6 +47,11 @@ Engine turns from the wheels: wheel turns × axle ratio (about 2.6; site trucks 
 - **A driven front axle needs a higher frame.** Its differential now stands in the oil pan (4x4, 6x6): 80 – 100 mm more between axle and frame clear it, as on real ones. That is 0896b's (springs, axle sets); nothing here has to change for it.
 - Electric motors at the axle: `axle_motors` stands on the axle's middle, round 0883e's housing. A housing of another shape needs its own.
 
+## The exhaust's pipe
+
+`drivelines/exhaust_run.py` runs from the engine's port to the upright pipe behind the cab (`behind=["stack"]`), else to the first exhaust box on the right (`right=["silencer"]`), else it ends beside the frame. `Drive.run()` works out the points (fact `run`):
+a box that sits elsewhere, or another upright pipe, says so there. The usual set of a road truck should have an exhaust box.
+
 ## An engine by itself
 
 Kind `driveline`: `V.new("driveline", shown="v8_16", with_it="all", support="hook")`. `shown` = any engine or gearbox, `treatment`, `motor`, `axle_motors`; `with_it` none, gearbox, coolers, all; `on_box` none, pump, transfer, both; `support` stand, pallet, hook, none.

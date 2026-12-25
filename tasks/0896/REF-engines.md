@@ -33,7 +33,7 @@ Printed by `tools/driveline_sheet.py --depth`: ours is measured on the shape. "P
 | Piece | In front of / behind its neighbour | Real | From | Ours |
 | --- | --- | --- | --- | --- |
 | 13 l six: height, pan to cover | – | 1,070 – 1,160 | Scania sheets | 1104 |
-| 13 l six: length without its fan | – | 1,370 – 1,400 | Scania sheets | 1310 |
+| 13 l six: length without its fan | – | 1,370 – 1,400 | Scania sheets | 1333 |
 | V8: length without its fan | – | 1,405 | Scania sheet | 1392 |
 | V8: width over the exhaust | – | 1,106 | Scania sheet | 1017 |
 | Fan's blades | behind the radiator's core | 120 – 200 | photo | 79 |

@@ -10,7 +10,7 @@ import numpy as np
 
 from ..chassis import _steel as S
 from ..chassis._steel import rbox
-from ..kit import tube
+from ..kit import rounded, tube
 from ..truck_frame import Shape
 from . import _draw as D
 
@@ -61,7 +61,7 @@ def cooling(v):
     core(b, "CHARGE AIR COOLER" if "charge_in" in P else "RADIATOR", "alu", xc, W - .15, H - .16, zc, .048, 34)
     b.add(rbox("CONDENSER", "black", (.018, W - .16, H * .62), (xc + .048, 0, zc - H * .06), .003, 1))
     if c:
-        b.add(*[tube("CONDENSER TUBE", "alu", [(xc + .058, -W / 2 + .09, z), (xc + .058, W / 2 - .09, z)], .004, 5) for z in np.linspace(zc - H * .35, zc + H * .23, 16)],
+        b.add(*[tube("CONDENSER TUBE", "alu", [(xc + .058, -W / 2 + .09, z), (xc + .058, W / 2 - .09, z)], .0032, 4) for z in np.linspace(zc - H * .35, zc + H * .23, round(H * .58 / .0115))],
               tube("AIR CONDITIONING PIPE", "alu", [(xc + .055, W / 2 - .085, zc + H * .20), (xc + .03, W / 2 - .02, zc + H * .22), (xr - .01, W / 2 + .010, zc + H * .22), (fan[0] + .02, W / 2 + .010, zc + H / 2 - .05)], .008, 8, spline=4),
               S.turned("DRYER", "black", [(0, 0), (.028, 0), (.032, .006), (.032, .17), (.026, .18), (0, .18)], (xc + .055, W / 2 - .062, zc - H * .34), (xc + .055, W / 2 - .062, 9), 16))
     top = zc + H / 2
@@ -69,7 +69,7 @@ def cooling(v):
     if not v.under:                                                   # the tank with the cooling water above it, half see-through
         b.add(rbox("WATER TANK", "plate_white", (.13, .44, .15), (xr - .02, -.10, top + .095), .035, 3 if c else 1), S.turned("WATER TANK CAP", "black", [(0, 0), (.032, 0), (.034, .004), (.034, .024), (0, .028)], (xr - .02, -.24, top + .165), (xr - .02, -.24, 9), 16))
         if c:
-            b.add(*[rbox("COOLER FRAME", "chassis", (.03, .005, .06), (xr - .02, y, top + .015), 0, 0) for y in (.06, -.26)])
+            b.add(rbox("TANK BRACKET", "chassis", (.120, .40, .006), (xr - .02, -.10, top + .019), .002, 1), *[rbox("TANK BRACKET", "chassis", (.100, .035, .024), (xr - .01, y, top + .006), .003, 1) for y in (.05, -.25)], *[S.strap("TANK STRAP", "rubber", rounded([(xr - .087, top + .018), (xr + .047, top + .018), (xr + .047, top + .172), (xr - .087, top + .172)], .036, 5), y, .022, .003, "y") for y in (.03, -.19)])
             D.pipe(b, "WATER HOSE", "rubber", [(xr - .05, -.27, top + .03), (xr - .09, -.29, top - .02), (xr - .12, -.31, top - .10), tuple(P["water_out"] + [.05, -.06, .02])], .012, 9, 4)
     # the hoses: water above and below on the right, charge air in silicone sleeves
     n1 = lambda *q: [tuple(float(i) for i in a) for a in q]                                            # noqa: E731

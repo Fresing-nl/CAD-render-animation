@@ -51,6 +51,9 @@ KINDS = {
 }
 
 
+UP = .045                                                             # the alternator stands clear of the front foot
+
+
 def wall(k, z):
     """Half the block's width at a height."""
     return float(np.interp(z, (-k.wide * 1.0, -.10, -.02, .10, k.deck * .62, k.deck), (k.wide, k.wide, k.wide * .97, k.wide * .74, k.wide * .70, k.wide * .80)))
@@ -71,7 +74,7 @@ def pan(b, k):
     if b.near:
         b.add(rbox("PAN RAIL", P if k.sump == "flat" else "castiron", (x1 - x0 + .02, 2 * dy + .024, .016), ((x0 + x1) / 2, 0, rail - .006), .004, 1))
     n = 28 if c else 12
-    R = lambda hy, top, low, p_=5.0: S.ring(hy, (top - low) / 2, p_, n, 0, (top + low) / 2)            # noqa: E731
+    R = lambda hy, top, low, p_=5.0 if k.sump == "flat" else 9.0: S.ring(hy, (top - low) / 2, p_, n, 0, (top + low) / 2)            # noqa: E731
     t, low, sh = rail - .008, -k.pan, rail - (.030 if b.v._got.get("transfer") else .085)          # (as flat as it gets over a driven front axle)
     y1 = dy - .010
     if k.sump == "flat" and not b.v._got.get("transfer"):
@@ -196,7 +199,14 @@ def housing(b, k):
         q = np.linspace(-math.pi / 2, t, m - 3)
         side = [(r * math.cos(a), r * math.sin(a)) for a in q] + [(w, r * math.sin(t) + .045), (w, up + g - .03), (w - .03, up + g)]
         return np.array(side + [(-y, z) for y, z in side[::-1]])
-    b.add(S.loft("FLYWHEEL HOUSING", "cast_alu", [(0, ring(0, top)), (.018, ring(0, top)), (.022, ring(-.016, top - .006)), (.10, ring(-.022, top - .008)), (.130, ring(-.012, top)), (.150, ring(-.010, top))], "x", 36))
+    seen = b.v._got.get("open", True) and c                           # nothing bolted to it: one looks in at the flywheel
+    rf = R - .050
+
+    def hole(q):
+        a = np.linspace(-math.pi / 2, math.pi / 2, len(ring(0, top)) // 2)
+        side = [(q * math.cos(t), q * math.sin(t)) for t in a]
+        return np.array(side + [(-y, z) for y, z in side[::-1]])
+    b.add(S.loft("FLYWHEEL HOUSING", "cast_alu", [*([(.078, hole(.06)), (.074, hole(rf + .008)), (.010, hole(rf + .014)), (0, hole(rf + .018))] if seen else []), (0, ring(0, top)), (.018, ring(0, top)), (.022, ring(-.016, top - .006)), (.10, ring(-.022, top - .008)), (.130, ring(-.012, top)), (.150, ring(-.010, top))], "x", 36))
     if c:
         D.flange_bolts(b, "HOUSING BOLT", .018, 0, 0, R - .010, 16, 1, -160, -20)
         for t in np.radians((200, 222, 244, 270, 296, 318, 340)):
@@ -204,12 +214,15 @@ def housing(b, k):
         for s in (1, -1):                                             # the bosses the rear mounts sit on
             b.add(S.bolts("HOUSING BOLT", "steel", [(.022, s * y, z) for y, z in ((wall(k, k.deck) + .002, k.deck - .02), (wall(k, k.deck) + .012, k.deck * .55), (R * .88, .10))], (1, 0, 0), .016, .010))
         b.add(S.turned("TIMING PLUG", "black", [(0, 0), (.026, 0), (.026, .008), (0, .010)], (.075, R * .62, R * .62), (.075, 9, 9), 14), rbox("TIMING COVER", "cast_alu", (.012, 2 * wall(k, k.deck) - .04, k.head), (.004, 0, k.deck + k.head * .05), .004, 1))
-    if b.v._got.get("open", True) and c:                              # nothing bolted to it: one sees the flywheel
+    if seen:
         b.spin("crank", (0, 0, 0))
-        b.add(S.turned("FLYWHEEL", "steel", [(.050, 0), (.215 if k.n == 6 else .185, 0), (.222 if k.n == 6 else .192, .006), (.222 if k.n == 6 else .192, .040), (.050, .040)], (-.012 + .03, 0, 0), (1, 0, 0), 56, node="crank"),
-              S.turned("FLYWHEEL HUB", "castiron", [(0, .004), (.050, .004), (.058, 0), (.058, -.006), (0, -.006)], (.018, 0, 0), (1, 0, 0), 24, node="crank"),
-              S.bolts("FLYWHEEL BOLT", "steel", [(.016, .042 * math.cos(t), .042 * math.sin(t)) for t in np.radians(np.arange(10) * 36)], (-1, 0, 0), .014, .010, "crank"),
-              *[S.turned("FLYWHEEL HOLE", "dark", [(0, 0), (.010, 0), (.010, .0008), (0, .0008)], (.0185, .165 * math.cos(t), .165 * math.sin(t)), (-1, .165 * math.cos(t), .165 * math.sin(t)), 10, node="crank") for t in np.radians(np.arange(8) * 45)])
+        teeth = np.arange(110) * 2 * math.pi / 110
+        ring_ = np.array([[(rf - .004 + h) * math.cos(t + d), (rf - .004 + h) * math.sin(t + d)] for t in teeth for d, h in ((-.017, 0), (-.009, .009), (.009, .009), (.017, 0))])
+        b.add(S.turned("FLYWHEEL", "steel", [(.050, 0), (rf - .040, 0), (rf - .034, -.012), (rf - .010, -.012), (rf - .004, -.006), (rf - .004, .036), (.050, .036)], (.030, 0, 0), (1, 0, 0), 56, node="crank"), S.loft("FLYWHEEL TEETH", "castiron", [(.040, ring_), (.054, ring_)], "x", 25, "crank"),
+              S.bolts("FLYWHEEL BOLT", "steel", [(.018, (rf - .021) * math.cos(t), (rf - .021) * math.sin(t)) for t in np.radians(np.arange(12) * 30 + 10)], (-1, 0, 0), .015, .010, "crank"),
+              S.turned("FLYWHEEL HUB", "castiron", [(0, .004), (.050, .004), (.058, 0), (.058, -.006), (0, -.006)], (.030, 0, 0), (1, 0, 0), 24, node="crank"),
+              S.bolts("FLYWHEEL BOLT", "steel", [(.026, .042 * math.cos(t), .042 * math.sin(t)) for t in np.radians(np.arange(10) * 36)], (-1, 0, 0), .014, .010, "crank"),
+              *[S.turned("FLYWHEEL HOLE", "dark", [(0, 0), (.010, 0), (.010, .0008), (0, .0008)], (.0305, .140 * math.cos(t), .140 * math.sin(t)), (-1, .140 * math.cos(t), .140 * math.sin(t)), 10, node="crank") for t in np.radians(np.arange(8) * 45)])
 
 
 # --------------------------------------------------------------------------------------------- the left side: air, fuel, brains
@@ -287,9 +300,21 @@ def fuel(b, k, cyl, p, hw, zm, ym):
 def compressor_and_pumps(b, k):
     """On the timing case at the left: the air compressor, the steering pump before it."""
     c, w = b.c, lambda z: wall(k, z)
+    if k.n == 8:                                                      # below the bank there is room for a small one only
+        q = D.Drive(b.v)
+        D.compressor(q, 0, 0, 0, 1)
+        for p in q.out:
+            p.V = p.V * .66 + [.152, .272, -.014]                     # (a smaller one of the same build)
+        b.add(*q.out)
+        if c:
+            b.add(S.turned("STEERING PUMP", "cast_alu", [(0, 0), (.036, 0), (.040, .008), (.040, .060), (.030, .072), (0, .072)], (.288, .268, -.018), (9, .268, -.018), 16))
+            D.pipe(b, "COMPRESSOR PIPE", "stainless", [(.170, .285, .103), (.135, .290, .105), (.095, .296, .088), (.070, .298, .050), (.030, .296, .010)], .009, 9, 4)
+            b.add(rbox("PIPE BRACKET", "zinc", (.020, .070, .008), (.045, .272, .000), .002, 1), S.turned("PIPE NUT", "zinc", [(0, 0), (.015, 0), (.015, .022), (0, .022)], (.036, .296, .011), (-9, .296, .008), 6))
+        return
     D.compressor(b, .152, min(w(.10) + .088, .248), k.deck * .36, 1)
     if c:
         D.pipe(b, "COMPRESSOR PIPE", "stainless", [(.30, w(.1) + .10, k.deck * .36 + .235), (.31, w(.1) + .10, k.deck * .36 + .285), (.24, w(.1) + .125, k.deck * .36 + .30), (.12, w(.1) + .135, k.deck * .36 + .26), (.04, w(.1) + .135, .12)], .011, 9, 5)
+        b.add(S.turned("PIPE NUT", "zinc", [(0, 0), (.018, 0), (.018, .026), (0, .026)], (.047, w(.1) + .135, .138), (.035, w(.1) + .135, -.03), 6), rbox("PIPE BRACKET", "zinc", (.022, .075, .010), (.055, w(.1) + .102, .150), .002, 1))
         b.add(S.turned("STEERING PUMP", "cast_alu", [(0, 0), (.052, 0), (.056, .010), (.056, .080), (.040, .096), (0, .096)], (.352, w(.10) + .110, k.deck * .36 - .02), (9, w(.10) + .110, k.deck * .36 - .02), 18))
         D.pipe(b, "STEERING PIPE", "rubber", [(.40, w(.10) + .110, k.deck * .36 - .02), (.41, w(.10) + .120, k.deck * .36 - .05), (.38, w(.10) + .080, -.04), (.30, w(.10) + .060, -.13)], .012, 8, 4)
 
@@ -310,7 +335,8 @@ def left_low(b, k, cyl, p):
             D.filters(b, "FUEL FILTER", (x, w(.10) + .095, .13), .18, .046, "mark_blue", "castiron")
         b.add(rbox("FILTER HEAD", "castiron", (.24 if len(xs) > 1 else .12, .090, .035), (np.mean(xs), w(.1) + .080, .146), .008, 1))
         return
-    xe = cyl[len(cyl) // 2] + (.0 if k.n == 6 else -.06)
+    two = k.L > 1.15                                                  # room for both fuel filters between the steering pump and the control unit
+    xe = (.775 if two else .665) if k.n == 6 else cyl[len(cyl) // 2] - .06
     E = (.215, .036, .200)
     ye, ze = w(.07) + .034, .068
     b.add(rbox("CONTROL UNIT", "black", E, (xe, ye + .018, ze), .008, 1))
@@ -321,20 +347,22 @@ def left_low(b, k, cyl, p):
             b.add(rbox("PLUG", "black", (.052, .052, .036), (xe + .066, ye + .055, ze + q), .006, 1), rbox("PLUG LOCK", "yellow_hose", (.008, .056, .040), (xe + .046, ye + .056, ze + q), .002, 1))
             D.loom(b, [(xe + .092, ye + .060, ze + q), (xe + .125, ye + .058, ze + q + .01), (xe + .148, ye + .040, ze + .10), (xe + .150, ye + .022, .19 + q * .2), (xe + .152, ye + .008, k.deck - .02)], .010, clip=False)
         D.loom(b, [(xe + .150, ye + .010, k.deck - .03), (xe + .02, ye + .012, k.deck - .045), (.52, ye + .010, k.deck - .045), (.40, ye + .06, k.deck + .05)], .013)
+        D.loom(b, [(xe + .12, w(.3) + .050, k.deck - .055), (xe + .10, w(.3) + .062, k.deck - .125), (xe - .02, w(.3) + .062, k.deck - .128), (.55, w(.3) + .060, k.deck - .130), (.44, w(.3) + .055, k.deck - .125)], .014, every=.12)
+        b.add(*[rbox("BRACKET", "zinc", (.030, .050, .004), (x, w(.3) + .035, k.deck - .145), .001, 1) for x in (.60, xe + .06)])
         D.loom(b, [(xe + .15, ye + .012, .10), (xe + .19, ye - .006, -.02), (xe + .19, ye - .002, -.075), (cyl[0] + p * .2, ye, -.078), (k.L - .02, ye - .02, -.05)], .010)
     # the oil filter stands in its housing with a black screwed cup; the fuel filters hang
-    xo = cyl[1] - .01 if k.n == 6 else cyl[0] - .02
+    xo = cyl[0] - .042 if k.n == 6 else cyl[0] - .02
     yo = w(.20) + .080
     b.add(S.turned("OIL FILTER HOUSING", "cast_alu", [(0, 0), (.040, 0), (.056, .018), (.058, .10), (.062, .104), (.062, .122), (0, .122)], (xo, yo, .085), (xo, yo, 9), 24 if c else 8),
           S.turned("OIL FILTER CUP", "black", [(.058, 0), (.060, .004), (.060, .024), (.052, .030), (.050, .085), (.040, .100), (.020, .104), (.018, .122), (0, .122)], (xo, yo, .207), (xo, yo, 9), 24 if c else 8))
     if c:
         b.add(*[rbox("OIL FILTER RIB", "black", (.005, .008, .055), (xo + .053 * math.cos(t), yo + .053 * math.sin(t), .248), 0, 0) for t in np.arange(12) * math.pi / 6],
-              rbox("OIL COOLER", "cast_alu", (.34, .050, .15), (xo - .10, w(.18) + .022, .175), .012, 2), S.bolts("OIL COOLER BOLT", "steel", [(xo - .10 + sx, w(.18) + .047, .175 + sz) for sx in (-.155, -.06, .04) for sz in (-.063, .063)], (0, 1, 0), .013, .009),
-              *D.ribs_x("OIL COOLER RIB", "cast_alu", np.linspace(xo - .23, xo - .07, 5), w(.18) + .046, 1, .12, .23, .008))
-    xf = .40 if k.n == 6 else xe - .16
-    for q in (0, 1) if k.n == 6 else (0,):
+              rbox("OIL COOLER", "cast_alu", (.24, .050, .15), (xo + .008, w(.18) + .022, .175), .012, 2), S.bolts("OIL COOLER BOLT", "steel", [(xo + .008 + sx, w(.18) + .047, .175 + sz) for sx in (-.105, 0, .105) for sz in (-.063, .063)], (0, 1, 0), .013, .009),
+              *D.ribs_x("OIL COOLER RIB", "cast_alu", np.linspace(xo - .085, xo + .10, 7), w(.18) + .046, 1, .12, .23, .008))
+    xf = .525 if k.n == 6 else xe - .16
+    for q in (0, 1) if k.n == 6 and two else (0,):
         D.filters(b, "FUEL FILTER", (xf + .115 * q - .03, w(.10) + .098, .150), .185 - .03 * q, .046, "plate_white" if q == 0 else "clear_cup")
-    b.add(rbox("FILTER HEAD", "cast_alu", (.24 if k.n == 6 else .12, .110, .036), (xf + (.028 if k.n == 6 else -.03), w(.17) + .068, .172), .010, 1))
+    b.add(rbox("FILTER HEAD", "cast_alu", (.24 if two else .12, .110, .036), (xf + (.028 if two else -.03), w(.17) + .068, .172), .010, 1))
     if c:
         D.pipe(b, "FUEL HOSE", "black", [(xf + .02, w(.17) + .10, .19), (xf + .02, w(.17) + .11, .235), (xf - .06, w(.17) + .09, k.deck - .08), (xf - .08, w(.17) + .07, k.deck + .01)], .008, 7, 4)
         b.add(S.turned("FUEL PUMP", "cast_alu", [(0, 0), (.055, 0), (.058, .008), (.058, .075), (.048, .085), (.030, .088), (.030, .12), (0, .12)], (.150, w(.2) + .055, k.deck + k.head * .10), (9, w(.2) + .055, k.deck + k.head * .10), 18),
@@ -389,20 +417,25 @@ def right(b, k):
               *[rbox("PIPE CLAMP", "steel", (.018, .060, .060), (x, -(wall(k, .27) + .034), k.deck - .10), .010, 1) for x in (.42, k.L - .36)])
         D.loom(b, [(.24, -(k.wide + .03), .06), (.34, -(wall(k, .1) + .058), .085), (.44, -(wall(k, .1) + .060), .045), (k.L * .6, -(wall(k, .1) + .062), .040), (k.L - .20, -(wall(k, .1) + .060), .050), (k.L - .10, -(wall(k, .1) + .02), .12)], .012)
         b.add(tube("STARTER CABLE", "red_hose", [(.34, -(k.wide + .075), .095), (.42, -(k.wide + .070), .080), (.52, -(k.wide + .040), .034), (k.L * .6, -(k.wide + .036), .036), (k.L - .24, -(k.wide + .030), .040), (k.L - .16, -(k.wide + .01), .09)], .009, 7, spline=4))
+        # wires in two heavier runs along the block, the cooled exhaust's pipe to the front, what holds them
+        zl, yl = k.deck - .165, wall(k, .25) + .040
+        D.loom(b, [(.24, -yl, zl + .03), (.32, -(yl + .010), zl), (k.L * .5, -(yl + .012), zl - .004), (k.L - .30, -(yl + .010), zl), (k.L - .20, -(yl - .004), zl + .03)], .013, every=.12)
+        D.pipe(b, "EXHAUST GAS PIPE", "stainless", [(.19, -(k.wide + .046), zl - .070), (.25, -(k.wide + .040), zl - .055), (.40, -(wall(k, .2) + .076), zl - .050), (k.L - .52, -(wall(k, .2) + .078), zl - .050), (k.L - .44, -(wall(k, .2) + .070), zl - .055), (k.L - .38, -(wall(k, .2) + .040), zl - .055)], .021, 14, 5, True)
+        b.add(*[rbox("BRACKET", "zinc", (.026, .075, .005), (x, -(wall(k, .2) + .040), zl - .076), .001, 1) for x in (.36, k.L * .5)], *[S.turned("PIPE CLAMP", "zinc", [(.021, 0), (.024, 0), (.024, .016), (.021, .016)], (x, -(wall(k, .2) + .077), zl - .050), (9, -(wall(k, .2) + .077), zl - .050), 14) for x in (.42, k.L * .5)])
     # low: starter, oil filters, the pipe to the pan
     D.starter(b, .150, -(k.wide + .046), .045)
     if k.cover == "tall" or k.cover == "single":
         xs = k.L - np.array([.40, .29, .18] if k.cover == "tall" else [.40, .27])         # before the axle's air spring
         for x in xs:
-            D.filters(b, "OIL FILTER", (x, -min(k.wide + .070, .282), -.040), .215, .054, "plate_white" if k.cover == "tall" else "mark_blue", "castiron")
+            D.filters(b, "OIL FILTER", (x, -min(k.wide + .075, .288), -.040), .215, .054, "plate_white" if k.cover == "tall" else "mark_blue", "castiron")
         b.add(rbox("FILTER HEAD", "cast_alu", (.34 if k.cover == "tall" else .26, .130, .050), (float(np.mean(xs)), -(k.wide + .055), -.012), .012, 2 if c else 0))
     if c:
-        b.add(tube("OIL DIPSTICK", "steel", [(cyl[1], -(k.wide + .01), -k.wide * .9), (cyl[1] + .01, -(k.wide + .04), -.02), (cyl[1] + .01, -(k.wide + .015), .12), (cyl[1] + .02, -(hw + .02), k.deck + .02)], .0055, 7, spline=4),
-              rbox("OIL DIPSTICK GRIP", "yellow_hose", (.012, .012, .050), (cyl[1] + .02, -(hw + .02), k.deck + .045), .004, 1))
+        b.add(tube("OIL DIPSTICK", "steel", [(k.L - .54, -(k.wide + .01), -k.wide * .9), (k.L - .53, -(k.wide + .04), -.02), (k.L - .53, -(wall(k, .12) + .062), .12), (k.L - .53, -(wall(k, .27) + .072), k.deck - .12)], .0055, 7, spline=4),
+              rbox("OIL DIPSTICK GRIP", "yellow_hose", (.012, .012, .050), (k.L - .53, -(wall(k, .27) + .072), k.deck - .095), .004, 1))
         b.add(tube("STARTER CABLE", "red_hose", [(.34, -(k.wide + .046), .14), (.38, -(k.wide + .060), .13), (.42, -(k.wide + .03), .03), (.40, -(k.wide + .02), -.06)], .008, 7, spline=4))
         # the crankcase's breather
-        b.add(S.turned("OIL SEPARATOR", "black", [(0, 0), (.05, 0), (.054, .008), (.054, .10), (.044, .115), (0, .118)], (k.L - .12, -(wall(k, .2) + .066), .12), (k.L - .12, -(wall(k, .2) + .066), 9), 20),
-              tube("BREATHER HOSE", "rubber", [(k.L - .12, -(wall(k, .2) + .066), .235), (k.L - .12, -(wall(k, .2) + .070), .30), (k.L - .14, -(hw + .02), k.deck + .06), (k.L - .16, -(hw - .02), k.deck + k.head + .02)], .015, 10, spline=5))
+        b.add(S.turned("OIL SEPARATOR", "black", [(0, 0), (.05, 0), (.054, .008), (.054, .10), (.044, .115), (0, .118)], (k.L - .12, -(wall(k, .2) + .066), .137), (k.L - .12, -(wall(k, .2) + .066), 9), 20),
+              tube("BREATHER HOSE", "rubber", [(k.L - .12, -(wall(k, .2) + .066), .252), (k.L - .12, -(wall(k, .2) + .070), .30), (k.L - .14, -(hw + .02), k.deck + .06), (k.L - .16, -(hw - .02), k.deck + k.head + .02)], .015, 10, spline=5))
 
 
 # --------------------------------------------------------------------------------------------- the front: belts and fan
@@ -414,7 +447,7 @@ def front(b, k):
     xb = L + .058                                                     # the belts run here
     rc = .128 if k.n == 6 else .108
     s = k.deck / .41
-    wheels = [("crank", 0.0, 0.0, rc, 1), ("pulley_1", .205 * s, .135 * s, .036, 1), ("pulley_2", .165 * s, .305 * s, .034, 1), ("pulley_3", .040 * s, .215 * s, .038, -1), ("pulley_4", -.115 * s, .235 * s, .082 * s, 1), ("pulley_5", -.192 * s, .070 * s, .034, -1)]
+    wheels = [("crank", 0.0, 0.0, rc, 1), ("pulley_1", .205 * s, .135 * s + UP, .036, 1), ("pulley_2", .165 * s, .305 * s, .034, 1), ("pulley_3", .040 * s, .215 * s, .038, -1), ("pulley_4", -.115 * s, .235 * s, .082 * s, 1), ("pulley_5", -.192 * s, .070 * s, .034, -1)]
     zf = .365 * k.deck / .41 if k.n < 8 else .30                                               # the fan sits on a bearing of its own above the crankshaft
     if c:
         D.flange_bolts(b, "FRONT COVER BOLT", L + .020, 0, 0, k.wide * .80, 10, 1, -170, -10, .013)
@@ -428,7 +461,7 @@ def front(b, k):
     if c:
         b.add(plate("BELT TENSIONER", "cast_alu", np.r_[kit.circle(yt, zt, .026, 12, 0, 180), kit.circle(yt + .015, zt - .105, .036, 12, 180, 360)], D.ACROSS, L + .022, L + .046, .004), S.turned("BELT TENSIONER", "cast_alu", [(0, 0), (.040, 0), (.040, .022), (.012, .026), (0, .026)], (L + .020, yt + .015, zt - .105), (9, yt + .015, zt - .105), 20))
     # alternator above on the left, cooling compressor below it, water pump on the right
-    D.alternator(b, L + .030, .205 * s + .0, .135 * s, 1, .96)
+    D.alternator(b, L + .030, .205 * s, .135 * s + UP, 1, .96)
     b.add(rbox("BRACKET", P, (.10, .10, .16), (L - .06, .150 * s, .22 * s), .012, 1 if c else 0))
     b.add(S.turned("COOLING COMPRESSOR", "cast_alu", [(0, 0), (.056, 0), (.060, .008), (.060, .16), (.050, .172), (0, .172)], (L + .030, .165 * s, .305 * s), (-9, .165 * s, .305 * s), 20 if c else 8))
     n = 26 if c else 8
@@ -450,7 +483,7 @@ def mounts(b, k):
     """Four feet: cast arms to rubber blocks that stand on the rails' lower flange."""
     for x in (k.L - .075, .085):
         for s in (1, -1):
-            D.foot(b, "ENGINE", x, s, k.wide - .02 if x > .3 else .20)
+            D.foot(b, "ENGINE", x, s, *((k.wide - .02, .016, .054) if x > .3 else (.234 if k.n == 6 else .194,)))
 
 
 def below(b, k):

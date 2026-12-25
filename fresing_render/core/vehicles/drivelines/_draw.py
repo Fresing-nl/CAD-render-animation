@@ -39,7 +39,36 @@ class Drive(Bench):
         self.doors[node] = Door(tuple(float(q) for q in at), "spin", (float(ratio), 1.0, 0.0, 0.0))
         return node
 
+    def mouths(self):
+        """By itself, with nothing on its pipes, one looks into them: the closed end goes, a wall and a dark inside come."""
+        new = []
+        for name, p in self.ports.items():
+            if name not in ("charge_in", "charge_out", "water_in", "water_out", "air"):
+                continue
+            p = np.asarray(p, float)
+            for k, q in enumerate(self.out):
+                if "PIPE" not in q.name or np.linalg.norm(q.V - p, axis=1).min() > .002:       # (its end has a point in its middle)
+                    continue
+                M = q.V[q.T].mean(1)
+                N = np.cross(q.V[q.T[:, 1]] - q.V[q.T[:, 0]], q.V[q.T[:, 2]] - q.V[q.T[:, 0]])
+                N /= np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
+                near = np.linalg.norm(q.V[q.T] - p, axis=2).max(1) < .09
+                if not near.any():
+                    continue
+                u = max((N[i] for i in np.flatnonzero(near & (np.abs(((M - p) * N).sum(1)) < .0015))), key=lambda n: (near & (N @ n > .999) & (np.abs((M - p) @ n) < .0015)).sum(), default=None)
+                if u is None:
+                    continue
+                lid = near & (N @ u > .999) & (np.abs((M - p) @ u) < .0015)
+                if lid.sum() < 4:
+                    continue
+                r = float(np.linalg.norm(q.V[q.T[lid]].reshape(-1, 3) - p, axis=1).max())
+                self.out[k] = kit.part(q.name, q.mat, q.V, q.T[~lid], 40, q.node)
+                new += [S.turned(q.name, q.mat, [(r, 0), (r - .0040, 0), (r - .0040, .030)], p, p - u, 22), S.turned("PIPE INSIDE", "dark", [(r - .0040, .030), (r - .0044, .085), (0, .086)], p, p - u, 22)]
+        self.out += new
+
     def done(self, zone=0):
+        if self.c and self.v._got.get("lever"):
+            self.mouths()
         worn = {"used": USED, "oily": OILY}.get(self.state, {})
         for p in self.out:
             p.mat = worn.get(p.mat, p.mat)
@@ -88,14 +117,15 @@ def lattice(name, mat, x0, x1, z0, z1, y, side, step=.075, h=.012, t=.008) -> Pa
             lo = max((x0 - a[0]) / d[0], 0.0)
             hi = min((x1 - a[0]) / d[0], H)
             if hi - lo > step * .25:
-                segs.append((a + d * lo, a + d * hi))
+                segs.append((a + d * lo, a + d * hi, sgn))
     V, T = [], []
-    for a, e in segs:
+    for a, e, sgn in segs:
         u = (e - a) / np.linalg.norm(e - a)
         n = np.array([-u[1], u[0]]) * t / 2
         q = [a - n * 1.5, a - n * .7, a + n * .7, a + n * 1.5]
         r = [e - n * 1.5, e - n * .7, e + n * .7, e + n * 1.5]
-        up = [0, h, h, 0]
+        tall = h if sgn > 0 else h * .93                               # (two of one height would lie in one plane where they cross)
+        up = [0, tall, tall, 0]
         k = 8 * len(V)
         V.append([(p[0], side * (y + w), p[1]) for p, w in zip([*q, *r], up * 2)])
         for i in range(3):
@@ -388,19 +418,19 @@ def turbo(b, x, y, z, k=1.0, side=-1, oil=True) -> dict:
     return {"air_in": np.array([x + .142 * k, y, z]), "air_out": air_out, "gas_in": gas_in, "gas_out": np.array([x - .148 * k, y, z]), "r_in": .050 * k, "r_out": .034 * k, "r_gas": .058 * k}
 
 
-def foot(b, name, x, s, y0) -> None:
+def foot(b, name, x, s, y0, rise=.030, high=.060) -> None:
     """A cast arm from the case at y0 out to a rubber block; that stands on the lower flange of the frame's rail, wherever the driveline leans."""
     c, P = b.c, "castiron"
     z = .036 - x * math.sin(math.radians(b.tilt))                 # the block's upper face (``truck_drive.AT``: the joint lies .235 below the frame's upper edge)
     y1, n = .358, 14 if c else 8
     b.ports[f"foot_{1 + sum(k.startswith('foot') for k in b.ports)}"] = (x, s * y1, z - .060)
     R = lambda hx, hz, q: S.ring(hx, hz, 5, n, x, q)                                                   # noqa: E731
-    b.add(S.loft(name + " FOOT", P, [(s * y0, R(.058, .060, z + .030)), (s * (y0 + .03), R(.048, .046, z + .028)), (s * (y1 - .040), R(.043, .020, z + .020)), (s * (y1 + .046), R(.043, .014, z + .014))], "y", 36))
+    b.add(S.loft(name + " FOOT", P, [(s * y0, R(.058, high, z + rise)), (s * (y0 + .03), R(.048, high * .77, z + rise * .93)), (s * (y1 - .040), R(.043, .020, z + .020)), (s * (y1 + .046), R(.043, .014, z + .014))], "y", 36))
     if b.near:
         b.add(S.turned(name + " MOUNT", "rubber", [(0, 0), (.040, 0), (.048, .010), (.048, .042), (.040, .052), (0, .052)], (x, s * y1, z), (x, s * y1, -9), 18 if c else 8))
     if c:
         b.add(S.turned(name + " MOUNT PLATE", P, [(0, 0), (.052, 0), (.052, .008), (0, .008)], (x, s * y1, z - .052), (x, s * y1, -9), 18), S.bolts(name + " MOUNT BOLT", "zinc", [(x, s * y1, z + .029)], (0, 0, 1), .026, .016),
-              S.bolts(name + " FOOT BOLT", "steel", [(x + dx, s * (y0 + .012), z + .03 + dz) for dx in (-.038, .038) for dz in (.040, -.040)], (0, s, 0), .018, .012), rbox(name + " FOOT RIB", P, (.010, max(.03, y1 - y0 - .07), .040), (x, s * (y0 + y1 - .03) / 2, z + .045), .004, 1))
+              S.bolts(name + " FOOT BOLT", "steel", [(x + dx, s * (y0 + .012), z + rise + dz) for dx in (-.038, .038) for dz in (high * .67, -high * .67)], (0, s, 0), .018, .012), rbox(name + " FOOT RIB", P, (.010, max(.03, y1 - y0 - .07), .040), (x, s * (y0 + y1 - .03) / 2, z + .015 + rise), .004, 1))
 
 
 def lifting_eye(b, x, y, z, mat="black") -> None:

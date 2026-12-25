@@ -22,23 +22,31 @@ LABEL = {"auto_12": "Automated, twelve gears", "auto_12_retarder": "Automated, w
 R0 = .262                                                             # the bell's rim
 
 
+def web(name, mat, skin, high, a):
+    """A cast rib that follows a housing: ``skin`` = its (x, ring)s, ``high`` = how far the rib stands out at each, ``a`` = where round it."""
+    u, t, out = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)]), []
+    for (x, R), h in zip(skin, high):
+        q = np.r_[R, R[:1]] - R.mean(0)
+        s = [q[i] + (q[i + 1] - q[i]) * f for i in range(len(R)) if (d := q[i] @ t - q[i + 1] @ t) and 0 <= (f := q[i] @ t / d) <= 1]
+        p = max(s, key=lambda w: w @ u) + R.mean(0)
+        out.append((x, np.array([p - u * .006 - t * .005, p - u * .006 + t * .005, p + u * h + t * .0035, p + u * h - t * .0035])))
+    return S.loft(name, mat, out, "x", 30)
+
+
 def bell(b, mat, x1, y, top, low, p=3.2, r0=R0):
     """The clutch's housing: a round flange that narrows to the box' section (half width ``y``, from ``low`` to ``top``)."""
     c = b.c
     n = b.sides(44, 14)
     ring = lambda f: S.ring(r0 + (y - r0) * f, r0 + ((top - low) / 2 - r0) * f, 2 + (p - 2) * f, n, 0, (top + low) / 2 * f)    # noqa: E731
-    hollow = [(x1 * .80, S.ring(.09, .09, 2, n)), (x1 * .78, ring(.92) * .90), (-.055, S.ring(r0 - .030, r0 - .030, 2, n)), (0, S.ring(r0 - .022, r0 - .022, 2, n))]
-    b.add(S.loft("BELL HOUSING", mat, [*(hollow if b.v._got.get("open", True) and b.near else []), (0, ring(0)), (-.018, ring(0)), (-.022, ring(.10)), (-.060, ring(.22)), (x1 * .75, ring(.92)), (x1, ring(1))], "x", 36))
+    xc = -.112                                                        # round as far as the clutch reaches, then narrower
+    hollow = [(xc - .004, S.ring(.09, .09, 2, n)), (xc, S.ring(r0 - .050, r0 - .050, 2, n)), (-.050, S.ring(r0 - .034, r0 - .034, 2, n)), (0, S.ring(r0 - .024, r0 - .024, 2, n))]
+    skin = [(0, ring(0)), (-.018, ring(0)), (-.022, ring(.05)), (-.060, ring(.10)), (xc, ring(.22)), (x1 * .90, ring(.94)), (x1, ring(1))]
+    b.add(S.loft("BELL HOUSING", mat, [*(hollow if b.v._got.get("open", True) and b.near else []), *skin], "x", 36))
     if not c:
         return
     D.flange_bolts(b, "BELL BOLT", -.018, 0, 0, r0 - .010, 18, -1)
-    for a in np.radians(np.arange(12) * 30 + 15):                      # webs from the flange down the cone
-        f = [ring(q) for q in (.06, .62)]
-        u = np.array([math.cos(a), math.sin(a)])
-        at = lambda R: R[np.argmax((R - R.mean(0)) @ u)]                                               # noqa: E731
-        p0, p1 = at(f[0]), at(f[1])
-        P = np.array([(-.022, *(p0 + u * .004)), (x1 * .52, *(p1 + u * .004))])
-        b.add(tube("BELL RIB", mat, P, [.012, .006], 5))
+    for a in np.radians(np.arange(12) * 30 + 15):                      # webs from the flange down to the box
+        b.add(web("BELL RIB", mat, skin[2:6], (.010, .011, .010, .003), a))
 
 
 def flange(b, x, z=0.0, y=0.0, node="flange", look=-1, r=.075):
@@ -66,13 +74,17 @@ def flange(b, x, z=0.0, y=0.0, node="flange", look=-1, r=.075):
 def clutch(b, x=-.012):
     """What one sees in an open bell: the plate with its springs, the splines of the input shaft."""
     b.spin("crank", (0, 0, 0))
-    b.add(S.turned("CLUTCH COVER", "castiron", [(.10, .06), (.215, .055), (.215, .02), (.205, .012), (.205, 0), (.10, .012)], (x - .03, 0, 0), (-9, 0, 0), 48, node="crank"),
-          S.turned("CLUTCH PLATE", "hot", [(.115, 0), (.200, 0), (.200, .009), (.115, .009)], (x, 0, 0), (-9, 0, 0), 48, node="crank"), S.turned("CLUTCH PLATE", "steel", [(0, .004), (.115, .004), (.115, .010), (0, .010)], (x, 0, 0), (-9, 0, 0), 32, node="crank"),
-          S.turned("INPUT SHAFT", "steel", [(0, 0), (.021, 0), (.025, .006), (.025, .10), (0, .10)], (x + .055, 0, 0), (-9, 0, 0), 18, node="crank"))
-    for t in np.radians(np.arange(6) * 60):                           # the springs that take up the engine's beat
+    b.add(S.turned("CLUTCH COVER", "castiron", [(.10, .055), (.196, .050), (.204, .044), (.204, .012), (.196, .004), (.10, .010)], (x - .026, 0, 0), (-9, 0, 0), 48, node="crank"),
+          S.turned("CLUTCH LINING", "dark", [(.118, 0), (.190, 0), (.190, .0035), (.118, .0035)], (x + .004, 0, 0), (-9, 0, 0), 48, node="crank"), S.turned("CLUTCH PLATE", "steel", [(0, .004), (.194, .004), (.194, .010), (0, .010)], (x + .004, 0, 0), (-9, 0, 0), 48, node="crank"),
+          S.turned("CLUTCH HUB", "steel", [(.026, -.012), (.040, -.012), (.040, 0), (.056, .001), (.056, .008), (.026, .008)], (x + .004, 0, 0), (-9, 0, 0), 28, node="crank"),
+          S.turned("INPUT SHAFT", "steel", [(0, 0), (.021, 0), (.025, .006), (.025, .10), (0, .10)], (x + .055, 0, 0), (-9, 0, 0), 18, node="crank"),
+          S.bolts("CLUTCH RIVET", "copper", [(x + .0042, r * math.cos(t), r * math.sin(t)) for r in (.134, .174) for t in np.radians(np.arange(12) * 30 + (0 if r > .15 else 15))], (1, 0, 0), .010, .0015, "crank"))
+    for t in np.radians(np.arange(6) * 60):                           # the springs that take up the engine's beat, each in its window
         u = np.array([0, -math.sin(t), math.cos(t)])
-        q = np.array([x + .001, .075 * math.cos(t), .075 * math.sin(t)])
-        b.add(tube("CLUTCH SPRING", "mark_blue", [q - u * .022, q + u * .022], .013, 9, "crank"))
+        q = np.array([x + .004, .078 * math.cos(t), .078 * math.sin(t)])
+        w = np.array([0, math.cos(t), math.sin(t)])
+        b.add(kit.join([rbox("CLUTCH WINDOW", "castiron", (.005, a, e), (0, 0, 0), .001, 1, "crank").moved(np.array([[1.0, 0, 0], w, u]).T, q + w * i + u * j) for a, e, i, j in ((.006, .058, .018, 0), (.006, .058, -.018, 0), (.030, .006, 0, .026), (.030, .006, 0, -.026))]),
+              S.coil("CLUTCH SPRING", "steel", q - u * .023, q + u * .023, .0095, .0026, 6, 4, 8, "crank"))
     b.add(kit.join([rbox("INPUT SPLINE", "steel", (.040, .004, .005), (x + .030, .026 * math.cos(t), .026 * math.sin(t)), 0, 0, "crank") for t in np.radians(np.arange(12) * 30)]))
 
 
@@ -99,7 +111,7 @@ def auto_12(b, retarder):
     b.add(S.loft("GEARBOX", P, [(x1, sec(-.010)), (x1 - .018, sec(-.010)), (x1 - .022, sec(.008)), (x2 + .022, sec(.008)), (x2 + .018, sec(-.010)), (x2, sec(-.010))], "x", 36))
     if c:
         for s in (1, -1):
-            b.add(D.lattice("GEARBOX RIB", P, x2 + .030, x1 - .030, low + .055, top - .055, s * (y - .009), s, .078, .011, .008))
+            b.add(D.lattice("GEARBOX RIB", P, x2 + .030, x1 - .030, low + .055, top - .055, y - .009, s, .078, .011, .008))
         pts = D.along(sec(.003), .085)
         b.add(S.bolts("GEARBOX BOLT", "steel", [(x1 - .018, u, w) for u, w in pts], (-1, 0, 0), .014, .010), S.bolts("GEARBOX BOLT", "steel", [(x2 + .018, u, w) for u, w in pts], (1, 0, 0), .014, .010))
         plugs(b, [(x1 - .09, -y + .008, low + .075), (x2 + .10, -y + .008, .02)], (0, -1, 0), .020), plugs(b, [(x1 - .16, y - .008, low + .070)], (0, 1, 0), .020), plugs(b, [(-.36, .03, low + .008)], (0, 0, -1), .018)
@@ -110,7 +122,7 @@ def auto_12(b, retarder):
     b.add(S.loft("RANGE GEARS", "cast_alu", [(x2 - .001, sec(-.010)), (x2 - .020, sec(-.010)), (x2 - .024, q(-.012)), (x3 + .04, q(0)), (x3 + .015, q(.02)), (x3, q(.06))], "x", 36))
     if c:
         for t in np.radians((28, 62, 118, 152, 205, 245, 295, 335)):
-            b.add(rbox("RANGE GEARS RIB", "cast_alu", (.120, .007, .020), (x2 - .085, 0, 0), .002, 1).moved(np.array([[1., 0, 0], [0, math.sin(t), math.cos(t)], [0, -math.cos(t), math.sin(t)]]), (0, ry * .985 * math.cos(t), (rt + rl) / 2 + (rt - rl) / 2 * .985 * math.sin(t))))
+            b.add(web("RANGE GEARS RIB", "cast_alu", [(x2 - .024, q(-.012)), (x3 + .04, q(0)), (x3 + .015, q(.02)), (x3 + .002, q(.056))], (.004, .009, .008, .002), t))
     # what shifts it: valves and electronics under one black lid
     zt = top - .004
     b.add(rbox("GEAR CONTROL", "cast_alu", (.34, .250, .032), (-.355, .0, zt + .014), .010, 1), rbox("GEAR CONTROL", "black", (.325, .235, .044), (-.355, 0, zt + .052), .014, 2 if c else 0))
@@ -119,7 +131,8 @@ def auto_12(b, retarder):
         for w in (-.055, .0, .055):
             b.add(rbox("PLUG", "black", (.040, .036, .030), (-.185, w, zt + .050), .005, 1), rbox("PLUG LOCK", "yellow_hose", (.007, .040, .034), (-.178, w, zt + .050), .002, 1))
         D.loom(b, [(-.165, -.055, zt + .050), (-.135, -.075, zt + .050), (-.14, -.15, zt + .02), (-.18, -.196, .10), (-.30, -.205, .075), (-.50, -.200, .080), (x2 - .04, -.170, .06)], .009)
-        D.loom(b, [(-.165, .055, zt + .050), (-.130, .075, zt + .055), (-.11, .10, zt + .06), (-.05, .12, .30)], .010)
+        D.loom(b, [(-.165, .055, zt + .050), (-.135, .070, zt + .050), (-.135, .130, zt + .030), (-.17, .186, .10), (-.24, .196, .075), (-.36, .196, .072)], .010)
+        D.plug(b, (-.36, .196, .072), (-1, 0, 0), (.034, .040, .026))
         b.add(S.turned("AIR FITTING", "copper", [(0, 0), (.012, 0), (.012, .02), (.016, .021), (.016, .03), (0, .03)], (-.42, .12, zt + .02), (-.42, 9, zt + .02), 8))
     if retarder:
         r, x4 = .178, x3 - .012
@@ -141,27 +154,35 @@ def automatic(b):
     n = b.sides(44, 14)
     P = "cast_alu"
     bell(b, P, -.190, .205, .205, -.205, 2.2)
-    prof = [(.205, .190)]
-    for q in range(5):                                                # rings round the drum
-        x = .205 + q * .062
-        prof += [(.196, x), (.196, x + .040), (.208, x + .044), (.208, x + .056), (.196, x + .060)] if c else []
-    prof += [(.196, .535), (.190, .555), (.150, .600), (.122, .640), (0, .640)]
-    b.add(S.turned("GEARBOX", P, [(0, .186), *prof], (0, 0, 0), (-9, 0, 0), n))
+    q = lambda g, p=3.4, dz=0.0: S.ring(.204 - g, .200 - g, p, n, 0, dz)                               # noqa: E731
+    plate_ = lambda x, r: [(x + .008, q(r + .006)), (x + .007, q(r)), (x - .007, q(r)), (x - .008, q(r + .006))]                   # noqa: E731
+    b.add(S.loft("GEARBOX", P, [(-.186, q(.010)), (-.205, q(.010)), (-.300, q(.012)), (-.520, q(.014)), (-.545, q(.010))], "x", 36), *[S.loft("GEARBOX FLANGE", P, plate_(x, -.012), "x", 30) for x in (-.194, -.212, -.528, -.546)],
+          S.loft("GEARBOX END", P, [(-.552, q(-.006)), (-.566, q(-.004)), (-.574, q(.010)), (-.600, q(.050, 2.8)), (-.640, q(.085, 2.4)), (-.680, q(.095, 2))], "x", 34))
+    if c:
+        for x, look in ((-.220, -1), (-.520, 1)):                     # both joints bolted all round
+            b.add(S.bolts("GEARBOX BOLT", "zinc", [(x, u, w) for u, w in D.along(q(-.002), .072)], (look, 0, 0), .016, .012))
+        for x in np.linspace(-.245, -.500, 16):                       # fine rings round the case
+            b.add(S.loft("GEARBOX RING", P, [(x + .0032, q(.013)), (x + .0020, q(.0085)), (x - .0020, q(.0085)), (x - .0032, q(.013))], "x", 30))
+        for t in np.radians(np.arange(8) * 45 + 22):                  # webs on the rear cover
+            u = np.array([math.cos(t), math.sin(t)])
+            o = [(-.572, .188), (-.572, .120), (-.676, .100), (-.676, .112), (-.640, .128), (-.600, .164)]
+            b.add(plate("GEARBOX RIB", P, o, SIDE, -.004, .004, .001).moved(np.array([[1.0, 0, 0], [0, -u[1], u[0]], [0, u[0], u[1]]]).T))
+        # the valves' housing low on the left, stepped and bolted
+        b.add(rbox("VALVE HOUSING", P, (.275, .050, .105), (-.372, .206, -.118), .012, 2), rbox("VALVE HOUSING", P, (.085, .060, .190), (-.470, .204, -.072), .014, 2), *D.ribs_x("VALVE HOUSING RIB", P, np.linspace(-.290, -.390, 6), .230, 1, -.160, -.080, .010, .007),
+              S.bolts("VALVE HOUSING BOLT", "zinc", [(u, .236, w) for u, w in ((-.500, .008), (-.440, .008), (-.500, -.150), (-.440, -.150))], (0, 1, 0), .015, .010))
     b.add(rbox("GEARBOX PAN FLANGE", P, (.42, .372, .026), (-.375, 0, -.196), .010, 1), rbox("GEARBOX PAN", "steel" if b.paint == "cast_alu" else b.paint, (.395, .340, .088), (-.375, 0, -.246), .020, 2 if c else 0))
     if b.v._got.get("open", True) and c:                              # the converter's face in the open bell
         b.spin("crank", (0, 0, 0))
-        b.add(S.turned("CONVERTER", "steel", [(0, 0), (.060, 0), (.066, .012), (.13, .016), (.196, .040), (.212, .075), (.212, .13), (.17, .16), (0, .16)], (-.014, 0, 0), (-9, 0, 0), 48, node="crank"),
-              S.bolts("CONVERTER BOLT", "zinc", [(-.045, .17 * math.cos(t), .17 * math.sin(t)) for t in np.radians(np.arange(6) * 60)], (1, 0, 0), .018, .016, "crank"))
+        b.add(S.turned("CONVERTER", "steel", [(0, 0), (.060, 0), (.066, .012), (.13, .016), (.182, .036), (.198, .060), (.198, .088), (0, .090)], (-.014, 0, 0), (-9, 0, 0), 48, node="crank"),
+              S.bolts("CONVERTER BOLT", "zinc", [(-.040, .165 * math.cos(t), .165 * math.sin(t)) for t in np.radians(np.arange(6) * 60)], (1, 0, 0), .018, .016, "crank"))
     if c:
         b.add(S.bolts("GEARBOX PAN BOLT", "steel", [(x, s * .176, -.209) for x in np.linspace(-.56, -.19, 7) for s in (1, -1)] + [(x, y, -.209) for x in (-.575, -.175) for y in (-.11, 0, .11)], (0, 0, -1), .013, .010))
         for s in (1, -1):                                             # the covers over the openings for a power take-off, oval, with eight bolts
-            o = rounded([(-.300, -.080), (-.105, -.080), (-.105, .055), (-.300, .055)], .050, 5)
-            y0 = .186
-            b.add(plate("TAKE-OFF COVER", P, o, SIDE, *sorted((s * y0, s * (y0 + .030))), bevel=.002), plate("TAKE-OFF COVER", "steel", D.shrink(o, .010), SIDE, *sorted((s * (y0 + .030), s * (y0 + .037))), bevel=.0015),
-                  S.bolts("TAKE-OFF COVER BOLT", "steel", [(u, s * (y0 + .037), w) for u, w in D.along(D.shrink(o, .022), .058)], (0, s, 0), .014, .008))
-        for t in np.radians((25, 70, 110, 155, 205, 335)):            # webs along the drum
-            b.add(rbox("GEARBOX RIB", P, (.330, .008, .018), (0, 0, 0), .002, 1).moved(np.array([[1., 0, 0], [0, math.sin(t), math.cos(t)], [0, -math.cos(t), math.sin(t)]]), (-.365, .206 * math.cos(t), .206 * math.sin(t))))
-        plugs(b, [(-.40, .10, -.290), (-.52, -.08, -.290)], (0, 0, -1)), plugs(b, [(-.62, -.130, .04)], (0, -1, 0))
+            o = rounded([(-.180, -.075), (-.095, -.075), (-.095, .075), (-.180, .075)], .018, 4)
+            y0 = .200
+            b.add(plate("TAKE-OFF COVER", P, o, SIDE, *sorted((s * y0, s * (y0 + .060))), bevel=.002), plate("TAKE-OFF COVER", "steel", D.shrink(o, .010), SIDE, *sorted((s * (y0 + .060), s * (y0 + .067))), bevel=.0015),
+                  S.bolts("TAKE-OFF COVER BOLT", "steel", [(u, s * (y0 + .067), w) for u, w in D.along(D.shrink(o, .022), .058)], (0, s, 0), .014, .008))
+        plugs(b, [(-.40, .10, -.290), (-.52, -.08, -.290)], (0, 0, -1)), plugs(b, [(-.30, -.192, .08)], (0, -1, 0))
         b.add(tube("OIL FILLER", "black", [(-.30, -.150, -.170), (-.30, -.215, -.130), (-.26, -.245, .05), (-.20, -.235, .28)], .016, 10, spline=5), S.turned("OIL FILLER CAP", "yellow_hose", [(0, 0), (.022, 0), (.022, .03), (0, .034)], (-.20, -.235, .28), (-.17, -.235, 9), 12))
         D.loom(b, [(-.48, .150, .150), (-.36, .150, .165), (-.20, .150, .180), (-.08, .16, .24)], .010)
         D.plug(b, (-.50, .150, .148), (0, .7, .7))
@@ -203,8 +224,8 @@ def manual(b):
             b.add(S.turned("LEVER BOOT", "rubber", [(.044, 0), (.047, .008), (.036, .018), (.039, .026), (.028, .036), (.031, .044), (.020, .054), (.022, .062), (.012, .074), (0, .074)], (.10, -.10, .357), (.099, -.10, 9), 18))
     if c:
         plugs(b, [(-.29, -y, -.10), (-.50, -y, -.12)], (0, -1, 0), .019), plugs(b, [(-.30, .02, low), (-.50, .02, low + .012)], (0, 0, -1), .018)
-        b.add(S.turned("CLUTCH CYLINDER", "black", [(0, 0), (.040, 0), (.046, .010), (.046, .100), (.030, .115), (0, .118)], (-.08, y + .030, .06), (-9, y + .030, .06), 18), S.turned("AIR FITTING", "copper", [(0, 0), (.010, 0), (.010, .02), (.014, .021), (.014, .03), (0, .03)], (-.16, y + .070, .06), (-.16, 9, .06), 8),
-              rbox("RANGE VALVE", "cast_alu", (.10, .05, .07), (-.62, -.165, .06), .008, 1), tube("AIR PIPE", "mark_blue", [(-.60, -.19, .075), (-.52, -.200, .10), (-.42, -.16, .19), (-.38, -.09, .205)], .005, 7, spline=4), tube("AIR PIPE", "red_hose", [(-.64, -.19, .075), (-.56, -.208, .115), (-.42, -.17, .20), (-.36, -.09, .215)], .005, 7, spline=4))
+        b.add(S.turned("CLUTCH CYLINDER", "black", [(0, 0), (.040, 0), (.046, .010), (.046, .100), (.030, .115), (0, .118)], (-.186, y + .052, .06), (-9, y + .052, .06), 18), S.turned("AIR FITTING", "copper", [(0, 0), (.010, 0), (.010, .02), (.014, .021), (.014, .03), (0, .03)], (-.262, y + .096, .06), (-.262, 9, .06), 8),
+              rbox("RANGE VALVE", "cast_alu", (.10, .05, .07), (-.690, -.160, .06), .008, 1), tube("AIR PIPE", "mark_blue", [(-.67, -.185, .075), (-.62, -.215, .13), (-.42, -.16, .19), (-.38, -.09, .205)], .005, 7, spline=4), tube("AIR PIPE", "red_hose", [(-.71, -.185, .075), (-.63, -.225, .145), (-.42, -.17, .20), (-.36, -.09, .215)], .005, 7, spline=4))
         D.badge(b, -.50, -.02, y + .002, 1, .12, .030, "dark")
     flange(b, -L)
     b.add(S.turned("OUTPUT HOUSING", "cast_alu", [(.050, 0), (.095, 0), (.100, .012), (.116, .065), (0, .065)], (-L + .050, 0, 0), (9, 0, 0), b.sides(26, 10)))
