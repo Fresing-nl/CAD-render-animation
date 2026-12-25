@@ -234,6 +234,8 @@ def register():
     wake.register()                          # task 0838b: a film's wake map, made again where the cache lacks it
     linkages.register()
     clash.register()
+    from .blender import film_check
+    film_check.register()                    # the clash check before a render (task 0852h): undo / load hooks
     from .blender import finishes
     finishes.register()                      # task 0274: the finishes' far-away fade follows the camera
     from .blender import web3d
@@ -555,6 +557,8 @@ def unregister():
     vessel_motion.unregister()
     from .blender import floaters
     floaters.unregister()
+    from .blender import film_check
+    film_check.unregister()
     clash.unregister()
     from .blender import web3d
     web3d.unregister()

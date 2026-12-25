@@ -64,6 +64,41 @@ def animation_clash(ctx):
     return f"{clash.core.row_text(r)}; post found at frame {post[0].t_deep:.2f}; {run.stats['seconds']:.1f} s"
 
 
+@line("animation.film_check", "Clashes are seen before the render", "next",
+      what="Before a film renders it is checked: the two arms' film asks (1 clash, 6.0 mm), accepted it does not ask "
+           "again, a changed step is checked anew; a film without clashes goes on by itself. Nothing renders here",
+      order=825)
+def animation_film_check(ctx):
+    import json
+
+    from ...blender import film_check, tour
+    scene = ctx.fresh(CLASH)
+    s = scene.fresing
+    a = s.animations.add()
+    a.name, a.tail, a.fps = "Arms meet", 0.0, "25"
+    tour.clash_arms(scene, a)
+
+    def look():
+        job = film_check.Job(scene, [(a.name, (0, 0))], "", {})
+        t0 = time.time()
+        for _p in film_check.work(scene, job):
+            pass
+        return job, time.time() - t0
+    job, took = look()
+    ctx.metric("check before the render", took, "s")
+    job.asked = job.result
+    text = film_check.question(job)
+    _check(job.result["n"] == 1 and text.startswith("1 clash, 6.0 mm: ARM."), f"it says '{text}', not 1 clash of 6.0 mm")
+    a[film_check.RECORD] = json.dumps(dict(job.result, ok=True))                # Render anyway
+    rec = film_check.record_of(scene, a.name)
+    _check(rec is not None and rec["ok"], "accepted clashes would be asked about again")
+    a.blocks[1].to_angle *= 0.5
+    _check(film_check.record_of(scene, a.name) is None, "a changed step was not noticed")
+    clean, _t = look()
+    _check(clean.result["n"] == 0, f"the arm that stops halfway: {clean.result['n']} clashes, not 0")
+    return f"{text}; halfway: no clash"
+
+
 @line("animation.clash_model", "Clash check: overlaps in the model itself", "0.2.285",
       what="The clash test model with its low block drawn 4 mm down into the base plate (both stand still): with "
            "'Overlaps in the model itself' off the check lists only the arms' clash; ticked, it also lists BLOCK × BASE "

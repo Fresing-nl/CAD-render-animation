@@ -349,6 +349,8 @@
 ["pick another look under water", ["under-water"]],
 ["make the water bluer", ["under-water-sliders"]],
 ["stronger sunbeams under water", ["under-water-sliders"]],
+["does the app check my film for clashes before it renders", ["clash-before-render"]],
+["render anyway with clashes", ["clash-before-render"]],
  ["let an excavator dig in the sand", ["live-ground"]],
  ["make a trench behind the plough", ["live-ground"]],
  ["how do I choose wet sand or clay", ["live-ground-soil"]],
