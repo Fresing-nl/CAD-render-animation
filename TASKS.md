@@ -755,7 +755,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0836f4 | **Heavy transport: self-propelled modular trailers** | worker | Opus · Medium | open – after 0836d1 | tasks/0836-vehicles-build.md |
 | 0836g | **Vehicles in the app: choose, random, change afterwards, many at once** | worker | Opus · Medium | open – after 0883a's note `tasks/0883/TRUCK-API.md` is on `main`; lands after 0836e1 or 0883c; every design as a picture | tasks/0836-vehicles-build.md |
 | 0836h | **Vehicles: line-up, guide, lesson** | worker | Sonnet · Medium | open – after 0836g, 0883l, m and the types so far | tasks/0836-vehicles-build.md |
-| 0883a | **The frame of a truck: put together from modules, and what fits (length, axles, space, legal sizes)** (owner 25 Dec) | worker | Opus · High | open – **can start** | tasks/0883-trucks-you-put-together.md |
+| 0883a | **The frame of a truck: put together from modules, and what fits (length, axles, space, legal sizes)** (owner 25 Dec) | worker | Opus · High | **running** (25 Dec) – `claude/gracious-mccarthy-qlbccp` | tasks/0883-trucks-you-put-together.md |
 | 0883b | **The look, proven on two cabs: long distance with a round nose, building site** – windscreens measured from real ones, three cab sizes each; pictures for his OK (owner 25 Dec) | worker | Opus · High | running (25 Dec) – `claude/jolly-lovelace-vwrc7h` | tasks/0883-trucks-you-put-together.md |
 | 0883c | **Cabs: square long distance, town and region** (owner 25 Dec) | worker | Opus · High | open – after his OK on 0883b | tasks/0883-trucks-you-put-together.md |
 | 0883d | **Cabs: electric, old with a bonnet** (owner 25 Dec) | worker | Opus · High | open – after his OK on 0883b | tasks/0883-trucks-you-put-together.md |
