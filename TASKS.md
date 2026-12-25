@@ -881,8 +881,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0839e | **Sail along a line…: the panel, the line in the view, tour, guide** | worker | Opus · Medium | open – after 0839b, d (c done) | tasks/0839-vessels-that-sail.md |
 | 0840c | **Hits and a passing ship's waves** | worker | Opus · High | running (24 Dec, branch `claude/beautiful-ramanujan-ypzk3m`) | tasks/0840-things-that-float.md |
 | 0842c | **Wet sand, and a coast that changes** | worker | Opus · Medium | open – can start | tasks/0842-waves-on-a-shore.md |
-| 0843a | **The ship behind the drive tool** (0597 C) | worker | Opus · High | running (24 Dec, branch `claude/bold-goodall-sp4vwm`) | tasks/0843-driving-a-vessel.md |
-| 0843b | **From drive to film** | worker | Opus · Medium | open – after 0843a, 0839b, 0838c, 0846c, d | tasks/0843-driving-a-vessel.md |
+| 0843b | **From drive to film** | worker | Opus · Medium | open – after 0838c (0843a is built; 0839b, 0846c, d done) | tasks/0843-driving-a-vessel.md |
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
 | 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | **running** (25 Dec, worker; branch `claude/upbeat-einstein-39vytd`, built on 0852n's finished branch) | tasks/0844-sea-on-the-web-page.md |
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b | tasks/0844-sea-on-the-web-page.md |
@@ -969,6 +968,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0843a | **The ship behind the drive tool, no Blender** – 8 kinds of vessel with a lever that stays, a helm that returns, sideways and spin; Space stops her and, with DP, holds her place within 1 cm in 1 m/s of current; a pilot for lines ahead, astern and sideways in current and wind; every propeller gets its real load; nothing to see in the app before 0843b; for 0843b, c: tasks/0843/VESSEL-API.md; tasks/0843-driving-a-vessel.md | train (no version) |
 | 0859h | **Ship and quay in the parts library** – bollards, cleat, chocks, roller fairlead, hatch, weathertight door, manhole, ventilator, hull rungs, three fenders, corner casting, twist lock, sea plate, stopper, deck padeye: 17 kinds, sizes mostly from one maker's sheets; no button until 0859b is in | train |
 | 0877a | **Shorter test pieces**: the longest files cut into pieces of about 5 minutes; three were 312–346 s on one run | no version |
 | 0852f | **A film to send: small stops at the start** – the Learning hub's time left counts down from what is made (first guess 12 min, measured 743 s); the workspace question fits the search window; a lesson says "Not yet:" once and its mark leaves a + a +; "Import your first STEP…" not repeated; tasks/0852-a-film-to-send.md | 0.2.672 |
