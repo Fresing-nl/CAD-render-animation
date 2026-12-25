@@ -295,6 +295,7 @@ Built: `core/vehicles/truck_uses.py`, note `tasks/0883/USES.md`, `tools/truck_li
 - **Mended on the way in others' files:** `random_spec` crashed (a name used twice); g's and h's `Body.floor` meant two things → `floor(v)`, else `floor_at`; `with_design` kept a body's choices on a truck without that body;
   a swap body's legs stood in the traction batteries. **Whoever of g and h lands second gets the same five conflicts** (`bodies/plain.py`, `chassis/at_rear.py`, `kit.py`, `parts.py`, `truck_frame.py`): commit `e91d92456` has them settled.
 - **Open:** an 8 x 4 with a fifth wheel for heavy haulage (0883e, 0896); trailers behind a drawbar are not drawn in random trucks yet, only the coupling (0884). The scene does not place a truck's `trailer` by itself yet (0836g, 0884m).
+- **GitHub:** one `[full run]`, green at the first try (51825533200 on `dc945a754`: `main`, 0883a, g and h merged in; 32 min, 179 jobs). **Queues when 0883g and 0883h are on `main`.**
 - Model and effort: Opus, Medium: right.
 
 # 0883m – The truck page: put it together, save it as mine
