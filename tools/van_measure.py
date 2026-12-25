@@ -89,13 +89,13 @@ def radius(P, at, reach=.09):
     return float((s[j] - s[i]) / abs(a[j] - a[i])) if j > i else 0.0
 
 
-def measure(kind="large", size="", keep=""):
+def measure(kind="large", size=""):
     from fresing_render.core.vehicles import van_kit as K
     from mathutils.bvhtree import BVHTree
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import van_sheet
     R = REAL[kind]
-    m = van_sheet.made(kind, size, "close", keep)
+    m = van_sheet.made(kind, size, "close")
     for p in m.parts:
         if not p.node.startswith("wheel"):
             p.V = p.V - [0, 0, RIDE]
@@ -258,7 +258,7 @@ def main(argv=None):
     p.add_argument("kind", nargs="?", default="large")
     p.add_argument("--size", default="")
     p.add_argument("--out", default="")
-    p.add_argument("--keep", default="", help="the folder of made vans (tools/van_sheet.py)")
+    p.add_argument("--keep", default="", help="the folder of made vans (tools/van_sheet.py), for --outlines")
     p.add_argument("--outlines", action="store_true", help="only Traffic's and the farthest shape's outline against Normal's")
     a = p.parse_args(argv)
     if a.outlines:
@@ -269,7 +269,7 @@ def main(argv=None):
             for side, (worst, most, holes) in outline_off(full, van_sheet.made(a.kind, a.size, level, a.keep)).items():
                 print(f"{level:8s} {side:13s} 99 % within {most:3d} mm, worst {worst:3d} mm, holes {holes} cm²", flush=True)
         return 0
-    m, rows, lines = measure(a.kind, a.size, a.keep)
+    m, rows, lines = measure(a.kind, a.size)
     s = steps(m)
     for what, real, ours, d, unit in rows:
         print(f"{what:70s} {real:8.1f} {ours:8.1f} {d:+7.1f} {unit}{'   <-- more than allowed' if abs(d) > (2 if unit == '°' else 30) else ''}")
