@@ -545,13 +545,16 @@
 "machines.platform",
 "machines.platform_still",
 "machines.track_sets",
+"machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
+"motion.drive_device",
 "motion.drive_live",
 "motion.drive_step",
 "motion.drive_takes",
+"motion.drive_wheels",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -896,6 +899,7 @@
 "machines.platform_still",
 "machines.track_sets",
 "machines.tracks",
+"machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicles",
 "machines.waycover",
@@ -903,9 +907,11 @@
 "make.instructions",
 "make.parts_list",
 "motion.drive",
+"motion.drive_device",
 "motion.drive_live",
 "motion.drive_step",
 "motion.drive_takes",
+"motion.drive_wheels",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -1033,9 +1039,11 @@
 "looks.light_look",
 "make.parts_list",
 "motion.drive",
+"motion.drive_device",
 "motion.drive_live",
 "motion.drive_step",
 "motion.drive_takes",
+"motion.drive_wheels",
 "motion.lead_motions",
 "panel.client_view",
 "panel.colleague_workspace",
@@ -4545,6 +4553,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Track sets"
+},
+{
+"id": "machines.vehicle_presets",
+"title": "Vehicle presets: keep a set-up, use it on another model",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "fresing.vehicle_preset_save",
+"text": "",
+"prop": "",
+"guide": "vehicle-presets",
+"tour": [
+"vehicle_preset"
+],
+"pccheck": [
+"motion.vehicle_presets"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Vehicle presets"
 },
 {
 "id": "machines.track_drive",
@@ -8228,6 +8260,32 @@
 "short": "Crane pose"
 },
 {
+"id": "lifting.crane_road",
+"title": "Ready for the road: an all-terrain crane rolls, steers and crabs",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.crane_road",
+"text": "",
+"prop": "",
+"guide": "crane-road",
+"tour": [
+"crane_road"
+],
+"pccheck": [
+"motion.vehicle_presets"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane on road"
+},
+{
 "id": "lifting.crane_setup",
 "title": "Set up your own crane: joints, hook, masses, load chart, Save",
 "family": "lifting",
@@ -10340,6 +10398,35 @@
 "short": "Drive step"
 },
 {
+"id": "motion.drive_wheels",
+"title": "A vehicle on its wheels drives as itself: its wheels steer and roll along the path",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_kind",
+"text": "Drives as",
+"prop": "",
+"guide": "vehicle-drive",
+"tour": [
+"vehicle_drive_car",
+"vehicle_drive_truck"
+],
+"pccheck": [
+"motion.vehicle_drive"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+900,
+"work out how far every wheel turns along the way and key each one and the steering"
+],
+"headline": true,
+"short": "Wheels turn"
+},
+{
 "id": "motion.drive_live",
 "title": "Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
 "family": "motion",
@@ -10390,6 +10477,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Drive takes"
+},
+{
+"id": "motion.drive_device",
+"title": "Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > Controllers",
+"family": "motion",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.settings",
+"text": "",
+"prop": "",
+"guide": "drive-controller",
+"tour": [
+"drive_device"
+],
+"pccheck": [
+"motion.drive_device"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Drive controller"
 },
 {
 "id": "view.measure",

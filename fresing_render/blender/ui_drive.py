@@ -9,7 +9,7 @@ from ..core import drive_models, drive_take
 from ..core.words import plural
 from . import drive as DR
 from . import drive_dots as DD
-from . import units_fields
+from . import units_fields, vehicle_drive
 from .ui import _Panel, big, gap, header_status, hint, list_rows, split_props, steps, where, wrap
 
 
@@ -66,14 +66,17 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         gap(layout)
         big(layout, "fresing.drive_draw", "Draw a path…", "GREASEPENCIL")
         big(layout, "fresing.drive_live", "Drive it yourself…", "EVENT_UP_ARROW")
+        from . import ui_vehicle_combos
         if not len(s.drives):
             hint(layout, context, "Anything goes along a path: a machine, a vehicle, a pallet. It follows the ground.")
+            ui_vehicle_combos.draw(layout, context)
             return
         row = layout.row()
         row.template_list("FRESING_UL_drives", "", s, "drives", s, "drives_index", rows=list_rows(len(s.drives), 1, 5))
         row.column(align=True).operator("fresing.drive_remove", text="", icon="REMOVE")
         item = DR.active(scene)
         if item is None:
+            ui_vehicle_combos.draw(layout, context)
             return
         ob = DR.thing_of(scene, item)
         if len(item.takes):
@@ -97,7 +100,7 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
             name.alignment = "RIGHT"
             name.label(text="Drives as")
             known = drive.kind in drive_models.kinds()
-            split.menu("FRESING_MT_drive_kind", text=(drive.preset or drive_models.title(drive.kind)) if known else "Pick one")
+            split.menu("FRESING_MT_drive_kind", text=vehicle_drive.drives_as(item, drive) if known else "Pick one")
         col = split_props(layout)
         col.prop(item, "speed_shown", text=f"Speed ({unit})")
         if drive.kind == "glide":
@@ -115,6 +118,7 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         layout.operator("fresing.drive_draw", text="Add to the end of the path…", icon="ADD").more = True
         big(layout, "fresing.drive_add_step", "Add to animation", "RENDER_ANIMATION")
         _state(layout, context, scene, item)
+        ui_vehicle_combos.draw(layout, context)
 
 
 def _dot(layout, item, drive, unit) -> None:

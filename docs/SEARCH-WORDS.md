@@ -174,11 +174,15 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | picture not saved, did not save, render not saved, it didn't save, lost my render, output folder is empty, empty folder | #save-picture, #renders-folder |
 | array, row of machines, several machines in a row, grid of pallets, copies in a circle, duplicate along a line, many copies, multiple copies, repeat | #pattern |
 | car, truck, lorry, trailer, van, tyre, tire, wheels, steering, steer, axle, suspension, wishbone, strut, leaf spring, kingpin, Ackermann, drive a car, rolling wheels | #vehicles-on-wheels |
+| vehicle preset, frvehicle, same truck again, reuse a set-up, use on another model, top speed of a vehicle | #vehicle-presets |
+| crab, crab steering, all-wheel steering, drive the crane, mobile crane on the road, travel position, all-terrain crane drives, road mode | #crane-road |
 | crawler, crawler machine, bogie, bogies, track frame, tracked vehicle, trencher, tilting tracks, tracks follow the ground, uneven ground, beach, machine on tracks | #track-sets |
+| make the wheels turn when the car drives, wheels turn, wheels roll, rolling wheels, spinning wheels, front wheels steer, wheels slip, wheels slide, steer along a path | #vehicle-drive |
 | springs, suspension on a drive, bumps, bumpy ground, rough deck, ramp, nose down, braking, leaning in a bend, body roll, bouncing, load on the truck, soft springs, stabiliser, crest | #vehicle-ride |
 | disk full, no room, not enough space, hard drive full, video does not play, video broken, broken video, cut off frame, corrupt video | #queue |
 | path, route, drive over, let a truck drive, vehicle, forklift, moves along a line, follow a path, waypoints | #drive-path |
 | drive myself, arrow keys, keyboard, steer it, at the wheel, game, chase camera, drive with the keys, record a drive | #drive-live |
+| game controller, gamepad, joypad, joystick, xbox, stick, trigger, controller settings, dead zone, steering wheel, pedals, stick drift, turns by itself, the stick turns the car while I hold nothing | #drive-controller |
 | take, takes, second try, drive again, do it again, redo a stretch, re-drive | #drive-takes |
 | drive step, how long does the drive take, length of the drive, play the drive | #drive-step |
 | headlights, headlamps, indicators, blinkers, beacon, flashing light, brake lights, navigation lights, side lights, truck lights, car lights at night | #vehicle-lamps |
@@ -200,3 +204,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | render the place before the machine is imported | #surroundings-first |
 | make hills | #terrain-brushes |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
+| lorry, articulated truck, hitch, tow, fifth wheel, king pin, drawbar | #trailers |
+| pick up a trailer, drop a trailer | #trailer-fetch |
+| rear steering, steer the back axles, crab | #trailer-steer |
+| reverse a truck, dock, loading bay, parking a trailer | #trailer-back-in |
+| swept path, turning space, does it fit round the corner, transport check | #trailer-room |
+| how far can a joint go before it hits something | #joint-limits |

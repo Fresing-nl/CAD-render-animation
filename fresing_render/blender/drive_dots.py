@@ -116,7 +116,7 @@ def _dots(ln: DriveLine, drive: D.Drive, item) -> list:
             middle = wait is not None and 0 < j == len(p.points) - 1 and E._next_drive(drive, i) is not None
             stop = bool(wait) or middle
             row = row_of(ln, i, float(j))
-            label = f"stands {wait:.3g} s" if wait else "stops" if middle else ""
+            label = f"stands {wait:.3g} s" if wait and wait >= 0.1 else "stops" if middle else ""      # (a driven way stands for one row)
             out.append(V.Dot(("point", i, j), "stop" if stop else "point", V.place_at(ln.way, row), row, label,
                              f"Point {n}" + (f", it {label}" if label else "")))
         for kind in ("speed", "heading"):

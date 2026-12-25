@@ -1610,6 +1610,22 @@
    "code": "264cde31e8e377f1"
   },
   {
+   "id": "motion.vehicle_presets",
+   "title": "A vehicle preset, and a crane ready for the road",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The app's own preset set up on the test truck, saved as a preset of your own and read back; the 50 t all-terrain crane made ready for the road with one button (legs in, boom down), set to On site and driven 2 m slantwise with crab steering",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_vehicle_presets",
+   "code": "6d9404cfaa46d5d2"
+  },
+  {
    "id": "motion.vehicle_ride",
    "title": "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs",
    "since": "0.2.664",
@@ -2092,6 +2108,24 @@
    "limit": 0.0,
    "fn": "motion_drive_live",
    "code": "bf6e1f763b3656e9"
+  },
+  {
+   "id": "motion.drive_device",
+   "title": "Drive with a controller: a made-up one drives and is pulled out; is a real one there?",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "A made-up game controller drives the tool trolley and is pulled out on the way: its axes go to 0 and the arrow keys go on. Then says which real controllers this PC has – none is no fault",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_drive_device",
+   "code": "a85c800b43f718b7"
   },
   {
    "id": "animation.hand_keys",
@@ -7811,6 +7845,7 @@
   "motion_doublearm",
   "motion_drawn",
   "motion_drive",
+  "motion_drive_device",
   "motion_drive_live",
   "motion_exploded_views",
   "motion_fade",
@@ -7834,6 +7869,7 @@
   "motion_track_drive",
   "motion_track_sets",
   "motion_tracks",
+  "motion_vehicle_presets",
   "motion_vehicle_ride",
   "motion_vehicles",
   "online_allow",
@@ -8094,6 +8130,7 @@
    "motion.tracks",
    "motion.vehicles",
    "motion.track_sets",
+   "motion.vehicle_presets",
    "motion.vehicle_ride",
    "motion.track_drive",
    "motion.hose_clash",
@@ -8124,6 +8161,7 @@
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",
+   "motion.drive_device",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",
@@ -8428,6 +8466,9 @@
    "motion.drive_live": [
     "import.crane"
    ],
+   "motion.drive_device": [
+    "import.crane"
+   ],
    "render.gpu": [
     "import.crane"
    ],
@@ -8675,6 +8716,7 @@
     "motion.tracks",
     "motion.vehicles",
     "motion.track_sets",
+    "motion.vehicle_presets",
     "motion.vehicle_ride",
     "motion.track_drive",
     "motion.hose_clash",
@@ -8705,6 +8747,7 @@
     "motion.drive",
     "animation.user_keys",
     "motion.drive_live",
+    "motion.drive_device",
     "animation.hand_keys",
     "animation.together",
     "animation.edits_kept",
@@ -9117,7 +9160,9 @@
     "tour.vehicle_truck",
     "tour.vehicle_ride_car",
     "tour.track_sets",
+    "tour.vehicle_preset",
     "tour.vehicle_ride_truck",
+    "tour.crane_road",
     "tour.sea_cable",
     "tour.along",
     "tour.lay_line",
@@ -9182,6 +9227,7 @@
     "tour.drive_dots",
     "tour.parts_library",
     "tour.drive_live",
+    "tour.drive_device",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -9393,6 +9439,7 @@
    "motion.tracks",
    "motion.vehicles",
    "motion.track_sets",
+   "motion.vehicle_presets",
    "motion.vehicle_ride",
    "motion.track_drive",
    "motion.hose_clash",
@@ -9423,6 +9470,7 @@
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",
+   "motion.drive_device",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",

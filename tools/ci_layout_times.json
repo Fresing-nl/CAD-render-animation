@@ -1374,6 +1374,8 @@
   "tests/test_workshop_crane_blender.py::test_the_animation_plays_it_and_the_crane_does_not_clash_with_itself": 84.5,
   "tests/test_workshop_independent.py::test_changes_names_every_part_that_differs[full]": 27.0,
   "tests/test_workshop_runway.py::test_the_envelope_holds_to_the_shapes": 29.6,
+  "tests/test_lifting_pose_clash_kb.py::test_the_fixed_hook_hangs_free[KB-200]": 220.7,
+  "tests/test_lifting_pose_clash_kb.py::test_the_fixed_hook_hangs_free[KB-20]": 100.3,
   "tests/test_builtin_models_clean_cranes.py::test_a_built_in_crane_has_no_parts_drawn_into_each_other[AT-40]": 30.6,
   "tests/test_fast3axis_hole_b.py::test_no_column_of_the_block_is_dropped[2]": 71.6,
   "tests/test_fast3axis_hole_b.py::test_no_column_of_the_block_is_dropped[3]": 88.1,
@@ -8104,6 +8106,12 @@
     26.6,
     29.6,
     20.3
+   ],
+   "tests/test_lifting_pose_clash_kb.py::test_the_fixed_hook_hangs_free[KB-200]": [
+    220.7
+   ],
+   "tests/test_lifting_pose_clash_kb.py::test_the_fixed_hook_hangs_free[KB-20]": [
+    100.3
    ],
    "tests/test_builtin_models_clean_cranes.py::test_a_built_in_crane_has_no_parts_drawn_into_each_other[AT-40]": [
     30.6,

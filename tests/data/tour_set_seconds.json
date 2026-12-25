@@ -30,6 +30,7 @@
  "platforms": 6.0,
  "tracksets": 6.0,
  "vehicles": 5.0,
+ "vehicle_presets": 6.0,
  "vehicle_ride": 6.0,
  "copies": 2.0,
  "update": 3.1,
@@ -99,5 +100,7 @@
  "float": 9.0,
  "print_model": 5.0,
  "under_water": 6.0,
- "parts": 3.0
+ "parts": 3.0,
+ "vehicle_drive": 9.0,
+ "trailers": 14.0
 }

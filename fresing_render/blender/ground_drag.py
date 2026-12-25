@@ -183,6 +183,7 @@ def _points_of(me) -> np.ndarray:
 
 def _shapes(scene, obs) -> list:
     """[(object, matrix, local lo, local hi, evaluated?)] of everything of the thing that has a shape and is shown."""
+    from . import vehicles
     dg = bpy.context.evaluated_depsgraph_get()
     out = []
     for ob in obs:
@@ -196,6 +197,13 @@ def _shapes(scene, obs) -> list:
             continue
         if ob.type != "MESH" or ob.data is None or not ob.visible_get() or _only_drawn(ob):
             continue
+        got = vehicles.solid(ob)                                 # one of the app's vehicles: its shapes are instances (task 0884c)
+        if got is not None:
+            for c, M in got:
+                if len(c.data.polygons):
+                    lo, hi = hover._mesh_box(c.data)
+                    out.append((c, ob.matrix_world @ Matrix(M.tolist()), lo, hi, False))
+            continue
         if len(ob.modifiers):
             c = np.array([tuple(v) for v in ob.evaluated_get(dg).bound_box], dtype=np.float64)
             if len(c) and np.ptp(c, axis=0).max() > 0:
@@ -208,7 +216,7 @@ def _shapes(scene, obs) -> list:
 
 def _only_drawn(ob) -> bool:
     """Something the app only draws or a flat sticker: no foot to stand on, no ground either."""
-    if ob.get("fr_decal") or ob.display_type in ("WIRE", "BOUNDS"):
+    if ob.get("fr_decal") or ob.get("fr_lamp_glow") or ob.display_type in ("WIRE", "BOUNDS"):
         return True
     return False
 
@@ -563,6 +571,15 @@ class Ground:
                 objs.append((ob, (c.data, M)))
                 lo.append(k.min(axis=0)[None])
                 hi.append(k.max(axis=0)[None])
+        if only is None:                                           # the app's own vehicles: shapes shown by instances (task 0884c)
+            from . import vehicles
+            for v in vehicles.vehicles(scene):
+                obs = [o for o in vehicles._own_objects(v) if o.name not in skip and o.visible_get()]
+                for c, W, a, b, _ev in _shapes(scene, obs) if obs else ():
+                    k = np.array([tuple(W @ Vector((x, y, z))) for x in (a[0], b[0]) for y in (a[1], b[1]) for z in (a[2], b[2])])
+                    objs.append((v, (c.data, W)))
+                    lo.append(k.min(axis=0)[None])
+                    hi.append(k.max(axis=0)[None])
         self.objs = objs
         self.lo = np.concatenate(lo) if len(objs) else np.zeros((0, 3))
         self.hi = np.concatenate(hi) if len(objs) else np.zeros((0, 3))

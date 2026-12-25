@@ -8,7 +8,7 @@ import bpy
 from ..core import units_text as ut
 from ..core import vehicle_rig as V
 from ..core.words import plural
-from . import joints, ui, units_fields, vehicle_rig as VR
+from . import joints, ui, units_fields, vehicle_presets as VP, vehicle_rig as VR
 from .ui import BIG, _has_model, _Panel, big, gap, header_status, list_rows, steps, where, wrap
 
 ICON = "AUTO"
@@ -187,6 +187,9 @@ def _steering(layout, context):
     col = layout.column()
     col.enabled = bool(st)
     col.prop(rig, "most", text="Largest angle")
+    row = layout.row()
+    row.enabled = VP.all_steer(sp)
+    row.prop(rig, "crab", text="Crab angle")
     gap(layout)
     sw = sp.get("steering_wheel") or {}
     _use_row(layout, scene, rig, "Steering wheel", sw.get("parts") or [], "steering_wheel")
@@ -299,6 +302,8 @@ def draw_try(layout, context, rig) -> None:
     top = js.get("steer")
     if top is not None:
         _value(col, top, "Steer")
+    if js.get("crab") is not None:
+        _value(col, js["crab"], "Crab")
     ups = [(V.key(i, s, "travel"), V.wheel_words(sp, i, s)) for i, s, _d in V.stations(sp)]
     ups = [(k, w) for k, w in ups if k in js]
     if ups:
@@ -400,6 +405,7 @@ class FRESING_PT_vehicles(_Panel, bpy.types.Panel):
         gap(layout)
         if not len(s.vehicle_rigs):
             big(layout, "fresing.vehicle_setup", "Set up a vehicle…", ICON, BIG).new = True
+            layout.menu("FRESING_MT_vehicle_presets", text="Use a preset", icon="PRESET")
             return
         row = layout.row()
         row.template_list("FRESING_UL_vehicles", "", s, "vehicle_rigs", s, "vehicle_rigs_index",
@@ -410,12 +416,40 @@ class FRESING_PT_vehicles(_Panel, bpy.types.Panel):
         col.operator("fresing.vehicle_show", text="", icon="RESTRICT_SELECT_OFF")
         rig = VR.active(scene)
         big(layout, "fresing.vehicle_setup", "Change its set-up…" if rig is not None else "Set up a vehicle…", ICON)
+        row = layout.row(align=True)
+        row.menu("FRESING_MT_vehicle_presets", text="Use a preset", icon="PRESET")
+        row.operator("fresing.vehicle_preset_save", text="Save as preset…", icon="FILE_TICK")
         if rig is None:
             return
         gap(layout)
+        draw_steering(layout, rig)
         draw_try(layout, context, rig)
         gap(layout)
         draw_ride(layout, context, rig)
+
+
+def draw_steering(layout, rig) -> None:
+    """On the road / on site (task 0847b): only for a vehicle that has both, an all-terrain crane."""
+    now = VP.mode_of(VR.spec(rig)) if VR.is_made(rig) else ""
+    if not now:
+        return
+    layout.label(text="Steering")
+    row = layout.row(align=True)
+    for mode, words in VP.MODES.items():
+        row.operator("fresing.vehicle_steering", text=words, depress=mode == now).mode = mode
+    gap(layout)
+
+
+class FRESING_MT_vehicle_presets(bpy.types.Menu):
+    """The vehicle presets: the app's own, and those of your Vehicles folders (Mine, Department, Company)"""
+    bl_label = "Vehicle presets"
+    bl_idname = "FRESING_MT_vehicle_presets"
+
+    def draw(self, context):
+        layout = self.layout
+        layout.operator_context = "INVOKE_DEFAULT"
+        for name, path, where_from in VP.presets():
+            layout.operator("fresing.vehicle_preset_use", text=f"{name}  ·  {where_from}").path = path
 
 
 def draw_ride(layout, context, rig) -> None:
@@ -433,8 +467,16 @@ def draw_ride(layout, context, rig) -> None:
     col.prop(rig, "ride_load", slider=True)
     col.prop(rig, "ride_firm", slider=True)
     col.prop(rig, "ride_lean", slider=True)
+    col = layout.column(align=True)
+    col.enabled = made
+    row = col.row(align=True)
+    row.prop(rig, "speed_top", text="Top km/h")
+    row.prop(rig, "speed_back", text="Back km/h")
+    row = col.row(align=True)
+    row.prop(rig, "speed_acc", text="Speeds up")
+    row.prop(rig, "speed_dec", text="Brakes")
     ui.hint(layout, context, f"Give it a path in {where('drive')}: at Build & play its wheels follow the ground and its body "
                              "swings on its springs.")
 
 
-CLASSES = (FRESING_UL_vehicles, FRESING_PT_vehicles)
+CLASSES = (FRESING_UL_vehicles, FRESING_MT_vehicle_presets, FRESING_PT_vehicles)

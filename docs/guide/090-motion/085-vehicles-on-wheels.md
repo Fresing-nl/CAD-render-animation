@@ -46,9 +46,21 @@ pipette of its line (**Use clicked**), or pick **Up and down (simple)** – that
 
 The column **moved by** says what moved each one last: "hand", or the name of a [lead motion](#lead-motions).
 
+<a id="vehicle-drive"></a>
+**The wheels turn when it drives.** Give the vehicle a path in [Drive along a path](#drive-path), press **Add to animation**, then **Build & play**. It
+steers along the path with its own front wheels, every wheel rolls as far as its own way goes, and the steering wheel turns with
+them. There is nothing to set: **Drives as** shows the vehicle's own name.
+
+- It takes no bend tighter than its own largest steering angle. The path turns orange where you drew one.
+- Backwards, a stop, a second drive after the first: the wheels go on from where they stood. When it has to turn its wheels
+  before it can start, it does that while it still waits; Build says when it waits too short for that.
+- Pick a preset under **Drives as** for how fast it goes and speeds up; axles and steering stay the vehicle's own. **Without wheels** goes along any
+  line, so its wheels may slip there, and Build says so.
+- Another step or a [lead motion](#lead-motions) that steers it during the drive: Build names the two.
+- Not yet: crab steering turns no wheels (they slide sideways), and a trailer does not follow by itself. Build says the first.
+
 <a id="vehicle-ride"></a>
-**On a drive.** Give the vehicle a path in [Drive along a path](#drive-path), press **Add to animation**, then **Build & play**. Its wheels follow whatever
-is under them – the floor, a ramp, a deck, an imported ground, the terrain – and its body rides on its springs: the nose dips when it
+**Over bumps and through bends.** On a drive the wheels follow whatever is under them – the floor, a ramp, a deck, an imported ground, the terrain – and its body rides on its springs: the nose dips when it
 brakes, it leans out of a bend, and it comes to rest after it stops. **On a drive**, under the sliders of Try it, sets how that feels:
 
 <img class="wide" src="img/view_vehicle_ride.jpg" alt="The test car drives up a ramp onto a deck of planks: every wheel on the wood, its nose up">
@@ -62,6 +74,25 @@ brakes, it leans out of a bend, and it comes to rest after it stops. **On a driv
 Press **Build & play** again after a change. Build says it when a wheel leaves the ground: over a crest taken too fast the vehicle flies, as a real one
 does – drive slower there. It names a step or a hole that is too steep to drive over too. **On the ground** in Drive along a path must say **Leans with it**; upright or at a kept height it goes
 without its springs.
+
+- **Top km/h**, **Back km/h**, **Speeds up** and **Brakes** belong to this vehicle: they start as a usual vehicle of its kind, and are saved in
+  its preset.
+
+<a id="vehicle-presets"></a>
+**Presets: a set-up for the next model**
+
+<img class="panel" src="img/panel_vehicle_presets.png" alt="Vehicles on their wheels: Use a preset and Save as preset… under the list, and On the road and On site for the all-terrain crane">
+
+- **Save as preset…** keeps a vehicle's wheels, steering, suspension, springs and speeds in a file (.frvehicle) – not the model. It goes into
+  your Vehicles folder, or a company or department folder ([Fresing Settings > Locations](#locations)). A company set-up takes the presets along.
+- **Use a preset**: click a part of the vehicle, then pick a preset. The list starts with the app's own test car and test truck. The app
+  finds the parts by their names, sizes and places; a longer wheelbase or a version behind the name ("Tyre v8") does not matter.
+- Not sure about a part? A window asks **which one it is**: pick it, or **Not in this model**. The arrow behind it shows the part in the main
+  window. Then press **Use it**.
+- A preset that does not fit says so and changes nothing. Then use **Set up a vehicle…**.
+
+**Crab steering.** When every axle steers, step 4 of the set-up has a **Crab angle**: how far all wheels can turn the same way. The slider
+**Crab** then drives the vehicle slantwise, without turning. Steering and crabbing at once: the wheels slip a few degrees.
 
 **In poses and animations.** The wheels, the steering and the suspension are ordinary joints, named after the vehicle ("Test car Steer"). Use them in
 poses, lead motions and in the steps of **6 Animation**. The clash check and the web 3D page know them too. While an animation is built, stop it
@@ -78,4 +109,7 @@ to drive by hand.
 - Springs ride along with the arm or the axle; they do not get shorter yet, and the clash check leaves them out.
 - Left and right wheels need slightly different turns, so a tie rod's inner end can stand a few millimetres off the steering
   rack at full lock.
+- The tyres of the lifting library's all-terrain cranes turn about 6° before they reach into the chassis frame of the model, which has no wheel
+  wells. It looks right from outside. The clash check names it, and also a steered rim on
+  its own brake drum: the model has the drums in one part with the axle.
 - Two vehicles in one model: set them up one after the other, with the plus beside the list.

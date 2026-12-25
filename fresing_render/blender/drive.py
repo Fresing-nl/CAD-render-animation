@@ -53,6 +53,9 @@ PLACES: list = []                   # [fn(item, track, surface, z) -> (places, n
                                     # ground in its own way (task 0868a: a machine on track sets)
 MEASURES: list = []                 # [fn(scene, item, ob) -> {"front", "ref", "foot"} in its own coordinates, or None]
 
+MOVES: list = []                    # [fn(scene) -> names]: what goes along with a thing that drives, so it is no ground (task 0884c)
+GONE: list = []                     # [fn(scene, item)]: this drive is about to be removed (task 0884c: the strip of the room it needs)
+CLEARED: list = []                  # [fn(scene)]: a built animation came off (task 0884c: trailers go back too)
 PICK: dict = {"drive": "", "id": None}     # the picked dot: ("point", piece, point) | ("speed" / "heading", piece, dot)
 _PLANS: dict = {}                   # name -> (what it was made from, Track)
 _READY: dict = {}                   # step name in the running Build -> (item, Track)
@@ -373,7 +376,7 @@ def moving(scene) -> set:
     """The names of everything that drives, with what hangs on it: none of it is ground."""
     from . import ground_drag as GD
     obs = [ob for ob in (thing_of(scene, it) for it in items(scene)) if ob is not None]
-    return set(GD.members(scene, obs)) if obs else set()
+    return (set(GD.members(scene, obs)) if obs else set()).union(*(fn(scene) for fn in MOVES))
 
 
 def _ground(scene, item=None):
@@ -702,6 +705,13 @@ def _moves(ob) -> bool:
                if len(c.keyframe_points) > 1 and not c.data_path.startswith("hide"))
 
 
+def _other(k, name: str, f0: int) -> str:
+    """The label of the step that still moves a joint at frame ``f0`` (task 0847g), or ""."""
+    from . import animation
+    sid = next((i for i, (_a, z) in zip(reversed(k.jsid.get(name, [])), reversed(k.jwin.get(name, []))) if z > f0), "")
+    return next((animation.block_label(b) for b in k.anim.blocks if sid and animation._step_id(b) == sid), "")
+
+
 def joint_keys(k, joint, label: str, f0: int, values) -> bool:
     """For a kind's hook (wheels, steering): ``joint``'s value at every frame from ``f0``. When another step moves it at that
     time the later one takes over, and Build says which two."""
@@ -710,7 +720,7 @@ def joint_keys(k, joint, label: str, f0: int, values) -> bool:
     name, f1 = joint.name, f0 + len(values) - 1
     held = k.driven.setdefault(("joint", name), [])
     if k.busy_until.get(name, 0) > f0:
-        other = next((o for a, z, o in held if a < f1 and f0 < z), "")
+        other = next((o for a, z, o in held if a < f1 and f0 < z), "") or _other(k, name, f0)
         k.warnings.append(f"'{label}' and " + (f"'{other}'" if other else "another step")
                           + f" both move '{name}' at the same time; '{label}' takes over")
     held.append((f0, f1, label))
@@ -736,6 +746,8 @@ def cleared(scene) -> None:
             it.thing.matrix_basis = m
         if it.home:
             it.home = ""
+    for fn in CLEARED:
+        fn(scene)
 
 
 def shown_name(ob) -> str:
@@ -927,6 +939,8 @@ def remove(scene, item) -> None:
     s = scene.fresing
     i = s.drives.find(item.name)
     _PLANS.pop(item.name, None)
+    for fn in GONE:
+        fn(scene, item)
     s.drives.remove(i)
     s.drives_index = max(0, min(s.drives_index, len(s.drives) - 1))
     PICK.update(drive="", id=None)

@@ -105,11 +105,46 @@ seeds ran past 100 s on the web machine, branch and `main` alike) and has no tim
 
 # 0847b – Presets, and the vehicles the app brings (V7)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0847a · **Area:** new `core/vehicle_presets.py`; `core/locations.py` (one more kind, at the end), `lifting_model/classes.py` (steering data; after 0848)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, on the train · **Area:** new `core/vehicle_presets.py`; `core/locations.py` (one more kind, at the end), `lifting_model/classes.py` (steering data; after 0848)
 
 1. Save a set-up with its springs and speeds; Mine / Department / Company; in a `.frsetup`. "Use on this model" matches by names and sizes and asks where it is not sure.
 2. The test car and truck in the list; the vehicles of 0836 when they are there.
 3. **The all-terrain cranes AT-40 – 500:** wheelbase, steered axles and crab steering, from published cranes of the class with links. Legs in, boom down on its rest = "Ready for the road", one click.
+
+## Report 0847b (25 Dec 2026)
+
+**What is there.**
+- 4 Motion > Vehicles on their wheels: **Save as preset…** (a `.frvehicle` file: wheels, steering, suspension, springs, speeds; Mine / Department / Company, the new kind
+  Vehicles in Locations, so it goes into a `.frsetup` too) and **Use a preset**. Parts are found by name, size and place, in any of four quarter turns; a longer wheelbase or a
+  version behind the name does not matter. Where the app is not sure a window asks which part it is, with the candidates. A preset that does not fit changes nothing.
+- The test car and the test truck are in the list (`fresing_render/data/vehicles/`, made by `tools/make_vehicle_presets.py`). A new file there is in the list by itself.
+- 8 Lifting plan > Equipment > **Ready for the road**: an all-terrain crane's legs in, boom down on its rest, hook up, and on its own wheels. **On the road** = the front axles
+  steer (2 / 3 / 3 / 4), 85 km/h; **On site** = all axles, 20 km/h, and **crab** steering. Cranes from Make a crane… take the same path, but that was not tried.
+- **On a drive** has the vehicle's own speeds; `drive_car.from_rig` (0846b, used by 0847g) takes them and the crab angle.
+
+**Measured (web machine, 4 cores).** Wheels against the sums: under 0.1 mm (car, truck), under 0.2 mm (AT-40, 100, 250, 500). One crab or steer angle alone: no slip; both at
+once: the wheels stand a few degrees off their way (under 6° in the case tested). Use a preset on the test truck 0.4 s, Ready for the road on the AT-40 0.25 s.
+
+**The published numbers.** Steered axles, the 85 km/h and the turning radii come from makers' and dealers' pages, listed in `tasks/0847/CRANE-SOURCES.md` (the app names no maker). **They were read through
+search results: the pages themselves could not be opened from the session.** With a 38° lock the outer front wheel of the AT-500 turns at 15.01 m (published 15.02), the AT-250 at
+13.5 m (13.1). Axle distances are the app's own (0807b); none were found published. The 38°, the crab angle of 20°, 20 km/h on site, 7 km/h backwards and ±10 cm of axle travel are choices, not data.
+
+**Left open, for the lead.**
+1. **The cranes' tyres go into the chassis frame of the model** when they steer far: free up to 8° (AT-40) and 6° (AT-250), touching at 12° and 8°. The frame has no wheel wells. Also a
+   steered rim touches its brake drum, which the model has in one part with the axle. The clash check names both; the guide says so. For 0847f a change in `mobile_carrier.py` is needed (outside this task's area).
+2. The tour's crane stop is therefore a still picture at 6°; the clash check of an animated crane was also too slow for a tour set (the set took 148 s with it, about 15 s without).
+3. 0836's own vehicles are not in the list: only drafts exist, and they carry their own text.
+4. A drive along a path does not key the crab joint: that is the drive's side (0847g / 0847f), `tasks/0847/RIG-API.md` section 5.
+5. **Found on the way, older than this task:** just after a project is opened the app closes question windows of the project before
+   (`form_window._on_load`); on a slow machine it can also close one opened within a second or so after the load. Seen on GitHub in the new test only; the test now waits. A small task.
+6. No independent tester; the second AI's review after the merge is the check, as the rule says.
+
+**Tests.** `test_vehicle_presets.py` (32), `test_vehicle_presets_app.py` (11), real app `vehicle` 25 checks (6 new), PC check `motion.vehicle_presets`, tour stops `vehicle_preset` and
+`crane_road`.
+**Runs:** two full runs. The first was red by my faults: maker names in a source comment, the crane stop's title too long and without its model, a test's stand-in layout
+without menus, the real-app step of point 5. The second (51691139652) is green; one piece (Lifting gear window opened in 10.24 s, limit 10) was re-run by itself and passed: a slow
+runner, that window was not touched.
+**Model:** Opus · Medium was right for the features; the crab sums and the match were its hard end.
 
 ---
 
@@ -212,7 +247,7 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 
 # 0847g – The wheels turn when it drives (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, queued · **Branch:** `claude/zen-maxwell-q59zfg`
 **Area:** new `blender/vehicle_drive.py`; additive in `drive.py` (through `MODELS`, `BAKE_HOOKS`, `joint_keys` only), one row in `ui_drive.py`, tests, tour, PC check, guide. **Not:** the ground under the wheels and the body's ride (0847c), keys by hand (0846d)
 
 0846c drives a thing along a path and 0847a gives a vehicle its wheels, but nothing joins them: today a car glides with still wheels.
@@ -227,3 +262,43 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 
 **For 0847c:** leave it a hook for the body's height and lean per picture; one line in RIG-API section 4.
 **Done when:** the test car and the test truck drive a figure of eight with 0 clashes and no slip · a tour stop · one green `[full run]`, `changes/0847g.md`, report, queued.
+
+## Report 0847g (24 Dec 2026)
+
+**What changed.** A vehicle on its wheels that gets a path drives as itself, nothing to pick: "Drives as" says "Test car (car)". Build keys Steer and every
+wheel. New: `core/vehicle_roll.py` (how far a wheel turns), `blender/vehicle_drive.py` (joins path and vehicle through the hooks). Small additions: `drive.py` (Build names the
+other step that moves the same joint), `vehicle_rig.py` (`AFTER_SET_UP`: a path that was there before the wheels gets them), one row in `ui_drive.py`.
+
+**Measured on the 4-core web machine**, on the parts as Blender moves them, not on the app's own sums:
+
+| What | Result |
+| --- | --- |
+| Slip, figure of eight (the tour's) | car 0.3 mm in 100 m, truck 0.5 mm in 100 m (asked: 1) |
+| Slip, two full circles at 5 m/s | car 0.8 mm in 163 – 166 m; truck 1.4 mm in 163 – 173 m |
+| Backwards, a stop, two drives | 0.8 mm in 42 m |
+| Crane with four axles, no springs, 72 m | front wheel 4 mm, all of it while it starts and brakes (its body dips); 0.01 mm in a 13 m stretch at even speed; the two rear axles that do not steer are dragged 6 % sideways in the bend, as known |
+| Clashes, the whole eight | 0 rows: car 629 pictures (406 s to check), truck 1,039 (121 s) |
+| Build of 1 km with the test truck (2,217 pictures) | 5.6 – 6.2 s, of which the wheels 0.1 – 0.2 s |
+| The same beside the stress model (11,228 parts) | 7.8 – 8.5 s, of which the wheels 0.1 – 0.2 s |
+
+**Each tried** (a test unless said): copy (its own path; a path is not copied, as before) · model update with another wheelbase (it drives with the new one) · saved and opened again ·
+the 3D page (every wheel's place against Blender's, within 3 mm) · motion blur (between two pictures a wheel is half way, never the short way back) · a saved pose before the drive · Try it before,
+Stop after · a lead motion and a joint step that steer meanwhile (both named) · twice as large, mirrored · the render queue (by hand: 61 small pictures, the wheels turn). Motion blur was read
+from the places, not looked at in a blurred picture.
+
+**Decided**
+- Point 4: Build does not call `back_to_start`. A path lies on the ground, not relative to the vehicle, so it starts right from anywhere, and Stop puts it back exactly where it stood, also after Try it.
+- Before a drive the wheels turn over while it still waits; Build says when it waits too short.
+- **The automatic clash check looks at three stretches of each eight** (the start, both tightest bends; `PARTLY` in `tests/test_tour_clash.py`): the whole car takes about 7 minutes. The whole drives were
+  checked by hand, above.
+
+**Left open**
+- Crab steering: the Steer joint cannot turn all wheels the same way, so they slide there; Build says so. A joint of its own for that = a later task.
+- A trailer behind and a vehicle that is driven as a tracked machine: 0847f. With "Without wheels" or "Tracked machine" picked, the wheels roll with the real way but slip where no wheel could; Build says so.
+- The clash check is slow for a rolling wheel close to its arms (about 0.7 s a picture on the car): worth a look by the clash lane.
+
+**Runs:** three full runs. 1: one red piece of ~170 (the rule against storing arrays in project data took a plain list for one: line reworded). 2, with `main` merged in: every other piece green, but "test
+suite 80" stopped at its 15 minutes, twice (none of this task's files in it; the same on 0866g and 0862b tonight). Cause: `test_lifting_pose_clash_kb.py::test_the_fixed_hook_hangs_free` (221 s and 100 s)
+and `test_track_sets_break.py` had no recorded time, so the piece was planned at 6.6 minutes; their times are recorded now. 3: green (run 51699233925).
+**Model:** Opus · Medium was right. No subagents; the second AI's review follows after the merge.
+

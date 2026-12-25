@@ -91,6 +91,8 @@ KINDS = (
          "them too)"),
     Kind("places", "Places", "Places",
          "Real places you fetched: map, heights, land cover (task 0863b; the page that uses them comes in a later update)"),
+    Kind("vehicles", "Vehicles", "Vehicles",
+         "4 Motion > Vehicles on their wheels: set-ups of vehicles you saved – wheels, steering, springs, speeds (task 0847b)"),
 )
 KIND_KEYS = tuple(k.key for k in KINDS)
 BY_KEY = {k.key: k for k in KINDS}

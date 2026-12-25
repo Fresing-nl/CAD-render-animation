@@ -1,5 +1,5 @@
-"""The buttons of driving yourself (task 0846d) and what the screen shows meanwhile: the operator that gives the keys to
-``drive_live.Live``, the key caps and numbers over the view, one take less."""
+"""The buttons of driving yourself (task 0846d) and what the screen shows meanwhile: the operator that gives the keys and the
+controllers (task 0846e, ``devices.py``) to ``drive_live.Live``, the key caps and numbers over the view, one take less."""
 
 from __future__ import annotations
 
@@ -9,15 +9,18 @@ import bpy
 from bpy.props import BoolProperty, StringProperty
 
 from ..core import colours as C
+from ..core import drive_devices
 from ..core import drive_models
 from ..core import drive_take as T
 from . import drive as DR
+from . import devices as DV
 from . import drive_live as L
 from . import drive_view as V
 from . import hover
 from .ops_drive import _poll, thing_from_selection
 
 TICK = 1.0 / 60.0
+SAID_S = 4.0                                 # s: "Controller 1 is gone …" stands in the view
 HELP = [("Backspace", "5 s back"), ("Enter", "keep"), ("Esc", "throw away"), ("C", "from above")]
 _H: list = []
 HUD: dict = {"live": None, "held": set(), "note": "", "bad": False, "area": None, "view": None}
@@ -32,6 +35,12 @@ def rows() -> list:
     if live is None:
         return []
     out = [[(cap, text, key in HUD["held"]) for key, cap, text in T.caps(live.model.axes)]]
+    dev = live.device
+    if dev is not None and dev.current is not None:
+        row = drive_devices.caps(dev.current, dev.binding, dev.raw, live.model.axes)
+        out += [row] if row else []                                # (the user may have set everything to nothing)
+    if live.towed is not None and live.towed.words():              # task 0884c: what hangs behind it
+        out.append([(cap, text, key in HUD["held"]) for cap, text, key in live.towed.words()])
     leads = live.lead_words()
     if leads:
         row = [(str(n), f"{name} {pct:.0f} %", on) for n, name, pct, on in leads]
@@ -143,10 +152,12 @@ def _top(area) -> float:
 
 def draw_view() -> None:
     live = HUD["live"]
-    if live is None or live.ended or bpy.context.area != HUD["area"] or not live.move.drawn:
+    if live is None or live.ended or bpy.context.area != HUD["area"]:
         return
     try:
-        live.move.draw()
+        for m in live.shown():
+            if m.drawn:
+                m.draw()
     except Exception as exc:  # noqa: BLE001
         V._once("the thing that is driven could not be drawn", exc)
 
@@ -207,8 +218,8 @@ def place_of(context, here: bool) -> tuple:
 
 
 class FRESING_OT_drive_live(bpy.types.Operator):
-    """Drive the selected machine, vehicle or prop yourself with the arrow keys; the view goes with it. Enter keeps the drive as a
-    take, Esc throws it away. The keys are shown on the screen"""
+    """Drive the selected machine, vehicle or prop yourself with the arrow keys or a game controller; the view goes with it. Enter
+    keeps the drive as a take, Esc throws it away. The keys are shown on the screen"""
 
     bl_idname = "fresing.drive_live"
     bl_label = "Drive it yourself"
@@ -288,6 +299,8 @@ class FRESING_OT_drive_live(bpy.types.Operator):
 
     def _start(self, context, live, area):
         self.live, self.area = live, area
+        live.device = DV.for_drive()
+        self.dev, self.until = "", 0.0
         self.held, self.pressed = set(), []
         self.round = None
         self.count, self.busy, self.t0 = 0, 0.0, time.perf_counter()
@@ -345,7 +358,20 @@ class FRESING_OT_drive_live(bpy.types.Operator):
             return self._end(context, {"CANCELLED"})
 
     def _say(self, text: str = "", bad: bool = False) -> None:
+        self.until = 0.0
         HUD.update(note=text, bad=bad)
+
+    def _device(self, now: float) -> None:
+        """A controller that comes, goes or is taken over by another is said for a few seconds; the drive goes on."""
+        name = self.live.device.name
+        if name != self.dev:
+            if not name:
+                self._say(f"{self.dev} is gone: the arrow keys go on", bad=True)
+            elif self.dev or self.live.seconds > 0.0:
+                self._say(f"{name} drives")
+            self.dev, self.until = name, now + SAID_S
+        elif self.until and now > self.until:
+            self._say()
 
     def _event(self, context, event):
         t, live = event.type, self.live
@@ -406,6 +432,9 @@ class FRESING_OT_drive_live(bpy.types.Operator):
             self._picture()
         elif t in T.DIGITS:
             live.pick_lead(T.DIGITS.index(t))
+        elif t == "U" and live.towed is not None:
+            self._say(live.towed.let_go())
+            self.until = time.perf_counter() + SAID_S
         return {"RUNNING_MODAL"}
 
     def _picture(self, dt: float = 0.0) -> None:
@@ -418,6 +447,13 @@ class FRESING_OT_drive_live(bpy.types.Operator):
         dt, self.at = now - self.at, now
         pressed, self.pressed = self.pressed, []
         self.live.tick(self.held, pressed, dt)
+        self._device(now)
+        if self.live.towed is not None:
+            text, bad = self.live.towed.told()
+            if text and text != HUD["note"]:
+                self._say(text, bad)
+            if text:
+                self.until = now + (0.5 if bad else SAID_S)
         self._picture(dt)
         self.count += 1
         self.busy += time.perf_counter() - now

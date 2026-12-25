@@ -68,7 +68,7 @@ Also: what is missing in e – i that one sees often on European roads, quays, y
 
 # 0884b – Trailer steering, the core
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (25 Dec 2026)
 **Area:** `core/drive_trailer.py`, `core/drive_car.py` only by additions, tests, a section in `tasks/0846/CORE-API.md`. No Blender.
 
 1. **Kinds of steering,** each with its limits and what it does in reverse:
@@ -84,6 +84,47 @@ Also: what is missing in e – i that one sees often on European roads, quays, y
 5. **Older drives stay to the bit:** today's trailers without a steering kind give the same tracks.
 
 **Prove it:** all wheels roll without sliding for "led" and "every line" within 0.5° in a steady bend; the EU turning ring (12.50 / 5.30 m) with a steered and a stiff semi-trailer; one published swept path of a steered trailer, with its link, or say that none was found; random drives by an **independent tester** (yes: a solver, wrong results are hard to see).
+
+## Report 0884b (25 Dec 2026)
+
+**Core only, no Blender: nothing to see in the app yet** – 0884c puts it there. Hand-over note: `tasks/0846/CORE-API.md`, "Trailers that
+steer"; module notes: `tasks/layout/0884b.md`. No version.
+
+**What there is**
+- Steering kinds: follows by itself, led by the king pin, turning bogie, every line (with crab), by hand; stiff as before. Also a trailer's
+  rear axles behind a drawbar, a jeep dolly, a dolly between two semi-trailers, heavy modules on a bar.
+- `drive_car.wheels` gives angle and rolling of every wheel; new `core/drive_swept.py` = the strip the whole train needs, the strip under the
+  wheels, how far each tail swings; sentences for folding, axles at their end, a bend too tight and what would help.
+- New `core/drive_back.py`: a dock or a drawn way for the trailer's rear → the truck's drive, driven with its own steering; "start N m further
+  back"; two trailers and drawbar trailers refused in a sentence.
+
+**Proof** (4-core web machine)
+
+| What | Result |
+| --- | --- |
+| Wheels roll in a steady bend, led and every line | within 0.5° at every wheel (into and out of a bend up to 1 – 3°) |
+| EU ring 12.50 / 5.30 m, stiff · last axle follows · led | fits; strip 7.16 · 6.47 · 5.59 m |
+| Published, [Jujnovich and Cebon 2002](https://hvttforum.org/wp-content/uploads/2019/11/Comparative-Performance-Of-Semi-Trailer-Steering-Systems-Jujnovich.pdf), corner of 11.25 m: fixed · self-steer · led | theirs 5.2 · 4.9 · 4.6 m, ours 5.3 · 5.0 · 4.7 m; full circle theirs 6.3 · 5.9 · 5.0, ours 6.4 · 5.8 · 5.2 |
+| – turning bogie, full circle | 3.8 m both (without the tail outside the front wheels' path) |
+| A real 40 t truck in the ring, [measured 2008](https://hvttforum.org/wp-content/uploads/2019/11/IMPLEMENTATION-OF-ACTIVE-REAR-STEERING-OF-A-TRACTOR-SEMI-TRAILER-Jujnovich.pdf), led | theirs 5.45 m, ours 5.48 m. The truck's own sizes are not in the paper: worked out from another of its numbers |
+| Trailers without steering against `main` | the same to the bit (the tester: 2,551 random runs) |
+| Reversing to a dock | the tester: 407 of 434 random docks accepted, all within 10 cm and 1° when played at 24, 25 or 60 frames a second |
+
+**Independent tester** (subagent, own no-slip solver, 1000 steps a second, ground painted in squares): ten points, its tests are
+`tests/test_drive_trailer_steer_break.py`. Repaired: a landing between two frames dropped in silence · the strip metres too wide after 3/4 of a ring ·
+led axles flipping when the hitch lies too far ahead (refused now) · a line beside the stiff axles (refused) · a crash of `swept` · 22 wrong
+inputs without a sentence · a drawn way measured beside the wrong line. By my own tests: heavy modules jammed far from the origin.
+
+**Left open**
+- "No way was found": the search tries smooth ways only. Close beside a dock at 70 – 90° a driver who first swings wide can still do it
+  (4 of 60 random docks got this answer; the tester found a way in the six it searched); "N m further back" is sometimes a few metres more than needed.
+- An edited reversing stretch cannot be told from a good one: 0884c works the reversing out again after each change of it.
+- An axle that follows by itself cannot be steered by hand; real ones with a reversing cylinder (REF-trailers.md) can, up to 10 km/h.
+- A bogie that turns freely, not led by the king pin, swings its tail less (published 0.68 m, ours 1.2 m).
+- hvttforum.org was added to the environment "CAD-render-animation" (owner's OK on the card) to read the two papers.
+
+**Model:** Opus · High was right (new solver, two of its parts done twice). **Runs:** one full run
+(51807243986, 179 of 180 jobs green at the first try; one runner hung on fetching the repository before any test, that job run again).
 
 # 0884a – The frame: a trailer from modules, and what fits
 
@@ -132,7 +173,7 @@ Pictures: `tasks/0884/img/0884a-on-a-truck.jpg`, `-alone.jpg`, `-lengths-and-und
 
 # 0884c – In the app: couple, drive, steer, reverse
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for b · **Takes over point 1 of 0847f** · **Area:** new `core/vehicle_combos.py`, `blender/vehicle_combos.py`, rows in 4 Motion > Drive along a path
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Takes over point 1 of 0847f** · **Area:** new `core/vehicle_combos.py`, `blender/vehicle_combos.py`, rows in 4 Motion > Drive along a path
 
 1. **Couple** with a click, or by driving under it: heights are checked, legs go up, hoses and cables hang between truck and trailer and follow without cutting through the cab. **Uncouple** leaves it standing on its legs. Works for the app's own vehicles and for an imported model with a coupling set (RIG-API).
 2. On a path the trailer comes along by itself: every wheel turns and steers as b says, on the ground and over bumps as the truck does (0847c, d).

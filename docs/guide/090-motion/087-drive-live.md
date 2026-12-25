@@ -23,7 +23,7 @@ hesitation, is the way it moves in the film.
 | Mouse wheel, or drag with the middle button | Nearer or further, look round |
 
 The keys stand at the bottom of the view, and light up while you press them. A tracked machine and a crane with crab steering
-have more keys: they are shown there too.
+have more keys: they are shown there too. With a [game controller](#drive-controller) you steer and brake by feel.
 
 **The boom, the forks, a door while it drives.** A machine with [lead motions](#lead-motions) shows them with a number. Press
 the number, then hold **R** (up) or **F** (down). The film moves it at the same moments. Only lead motions whose joints are
