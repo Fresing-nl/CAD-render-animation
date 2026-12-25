@@ -96,7 +96,7 @@ def pressed(q: Rows) -> Pressed:
     door = -3.043
     p.field(rounded([(-1.600, 1.352), (-1.592, 2.050), (door + .050, 2.054), (door + .050, 1.352)], .055, 5), -.012, .014)
     p.field(rounded([(door - .050, 1.352), (door - .050, 2.054), (t + .345, 2.028), (t + .330, 1.374)], [.055, .055, .06, .06], 5), -.012, .014)
-    p.crease([(.66, 1.060), (.50, 1.082), (.372, 1.096), (-.271, 1.124), (-1.086, 1.150), (-1.351, 1.155), (-2.271, 1.165), (t + .20, 1.183)], .019, .062, "side", .09)
+    p.crease([(.66, 1.060), (.50, 1.082), (.372, 1.096), (-.271, 1.124), (-1.086, 1.150), (-1.351, 1.155), (-2.271, 1.165), (t + .20, 1.183)], .024, .064, "side", .09)
     if q.high:                                                                                             # two long folds in the side of the high roof
         p.crease([(-1.30, 2.250), (-1.60, 2.268), (-2.035, 2.283), (-2.952, 2.285), (t + 1.03, 2.273), (t + .44, 2.241)], .007, .030, "side", .25)
         p.crease([(-1.276, 2.350), (-1.587, 2.400), (-2.876, 2.411), (t + 1.19, 2.403), (t + .44, 2.363)], .006, .026, "side", .25)
@@ -113,8 +113,8 @@ def pressed(q: Rows) -> Pressed:
     p.ribs((-.36, -.12, .12, .36), t + .45, -1.75, .050, -.007, top)
 
     # the bonnet: over each lamp a sharp fold with a hollow outside it, a softer one further in that runs out before the grille
-    p.crease([(.0, .760), (.10, .735), (.24, .700), (.45, .655), (.66, .622), (.80, .605), (.95, .592)], .026, .080, side=-1, ends=.06)
-    p.crease([(.04, .570), (.24, .506), (.45, .472), (.65, .448), (.80, .435)], .019, .050, side=-1, ends=.16)
+    p.crease([(.13, .728), (.24, .700), (.45, .655), (.66, .622), (.80, .605), (.95, .592)], .026, .080, side=-1, ends=.15)
+    p.crease([(.17, .528), (.24, .506), (.45, .472), (.65, .448), (.80, .435)], .019, .050, side=-1, ends=.16)
     p.crease([(0, .716), (.52, .722), (.68, .738), (.89, .775), (1.0, .82)], .008, .030, "front", ends=.05)                            # the edge along the bumper
     # the front of the roof: a bead on each side down to the screen, beside it lies the ditch (a piece of its own)
     p.ribs((-.625, .625), -1.46, -.735, .062, .010, 2.06, soft=.020)
@@ -164,7 +164,7 @@ def make(size="medium_high", level="close", glazed=True, split=False, open_doors
     s.sunk("BUMPER VENT", s.wrap(VENT, VENT_SIDE), .055, "black", "black", (-1, -.6, 0), .80, gap=.002, r=.006)
     # the bonnet: over the wings to its shut line, forward to the edge over grille and lamps
     yy = np.linspace(0, .885, 24)
-    half = np.concatenate([np.stack([.248 - foot(yy) * 1.02, yy], 1), rounded([(.02, .902), (.30, .898), (.56, .885), (.80, .86), (1.3, .80), (1.3, 0)], [.015, .3, .2, 0, 0, 0], 5)])
+    half = np.concatenate([np.stack([.200 - foot(yy) * 1.02, yy], 1), rounded([(.02, .902), (.30, .898), (.56, .885), (.80, .86), (1.3, .80), (1.3, 0)], [.015, .3, .2, 0, 0, 0], 5)])
     top = s.by("roof", np.concatenate([half, [(x, -y) for x, y in half[::-1]]]), f.top - .95)
     over = s.by("front", sym([(0, 1.040), (.30, 1.041), (.622, 1.047), (.70, 1.056), (.802, 1.072), (.934, 1.101), (1.3, 1.16), (1.3, 1.44), (0, 1.44)]), 1.2)
     s.cut("BONNET", Cut(lambda off=0.0: top(off) ^ over(off)), "body", gap=.0045, r=.004, depth=.022, lift=.002)
@@ -173,7 +173,7 @@ def make(size="medium_high", level="close", glazed=True, split=False, open_doors
     s.cut("BUMPER LOWER", full([(1.3, .1), (1.3, .614), (.956, .614), (.300, .637), (.20, .60), (.44, .1)]), "bumper_black", gap=.005, r=.007, depth=.030, lift=.018)
     # ---- the sides
     guard = lambda x0, x1, z0=.418, z1=.640: rounded([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], [.008] * 4, 2)                          # noqa: E731
-    s.cut("DOOR GUARD", s.by("side", rounded([(-1.452, .418), (-.572, .418), (-.548, .535), (-.502, .635), (-1.452, .645)], .006, 2)), "black", gap=.002, r=.006, depth=.018, lift=.013)
+    s.cut("DOOR GUARD", s.by("side", rounded([(-1.452, .418), (-.565, .418), (-.543, .530), (-.497, .634), (-1.452, .645)], .006, 2)), "black", gap=.002, r=.006, depth=.018, lift=.013)
     s.cut("SLIDE GUARD", s.by("side", guard(-3.033, -1.478, .418, .652)), "black", gap=.002, r=.006, depth=.018, lift=.013)
     if -wb + .44 < -3.08:
         s.cut("SIDE GUARD", s.by("side", guard(-wb + .30, -3.054, .418, .660)), "black", gap=.002, r=.006, depth=.018, lift=.013)
@@ -214,7 +214,7 @@ def make(size="medium_high", level="close", glazed=True, split=False, open_doors
     dressed(s, v, q)
     # ---- inside and below
     v.lining(s, 1.70, .60)
-    v.room(s, .62, 1.375, -.33, (-1.08, .50), (-.615, 1.36, .85), -1.575, single=False)
+    v.room(s, .62, 1.375, -.33, (-.875, .50), (-.555, 1.36, .85), -1.575, single=False)
     if near and glazed:                                                                          # the load floor and the wall lining one sees through the rear windows
         out.append(rbox("LOAD FLOOR", "wood", (-1.62 - t - .10, 1.70, .02), ((-1.62 + t + .10) / 2, 0, .555), 0, 0))
     v.under(s, wb, .356, .872, .445, .985, tail=t)
@@ -255,6 +255,12 @@ def face(s, v):
     for k, y in enumerate((.652, .734, .816)):
         ribbon(f"position_{k}.L", "front_position", [(y, .874 + .005 * k), (y + .030, .876 + .005 * k), (y + .060, .878 + .005 * k)], .008, .014, "white_lamp", tag="POSITION LAMP")
     ribbon("turn_front.L", "indicator", through([(.634, .846), (.74, .853), (.84, .861), (.895, .870)], .03), .020, .015, "lens_amber", "left", "INDICATOR")
+    if near:                                                                                     # round the corner: three steps in the trim, an amber reflector between them
+        for z0, z1 in ((1.052, 1.046), (1.030, 1.022), (.958, .940)):
+            P, N = s.line([(x, np.interp(x, [.42, .66], [z0, z1])) for x in np.linspace(.455 if z0 > 1 else .52, .655, 8)], "side")
+            L.append(bar("HEAD LAMP MASK", "gloss", P - N * .022, [(-.008, -.003), (.004, -.003), (.004, .003), (-.008, .003)], N))
+        P, N = s.line([(.565, .992)], "side")
+        L.append(dress(s.S, "HEAD LAMP REFLEX", "reflex_amber", P[0] - N[0] * .020, N[0], (.075, .034, .008), .004))
     v.pair(L, lamps)
     # the grille: a frame, two broad blades, upright fins behind them, the cooler
     blade = [(-.034, -.012), (-.006, -.020), (.004, -.012), (.006, .004), (-.002, .017), (-.034, .012)]
@@ -368,9 +374,11 @@ def dressed(s, v, q):
     L.append(core)
     for z0, z1, r in ((1.443, 1.618, (.010, .012, .062, .030)), (1.302, 1.404, (.030, .055, .012, .010))):          # the band between them holds the indicator
         L.append(v.mirror_shell("MIRROR", "black", x, (1.000, 1.214), (z0, z1), .30, r)[0])
-    band, _ = v.mirror_shell("MIRROR INDICATOR", "lens_white", (x[0] + .02, x[1] - .003), (1.002, 1.212), (1.410, 1.437), .30, (.004,) * 4)
-    keep = band.V[band.T][:, :, 1].mean(1) > 1.070
-    band = part("MIRROR INDICATOR", "lens_white", band.V, band.T[keep], 40)
+    from mathutils.bvhtree import BVHTree
+    shell, _ = v.mirror_shell("MIRROR", "black", (x[0] + .004, x[1] - .004), (1.001, 1.213), (1.302, 1.618), .30)
+    tree = BVHTree.FromPolygons(shell.V.tolist(), shell.T.tolist())
+    hits = [h for h in (tree.ray_cast((1.0, y, 1.4235), (-1, 0, 0)) for y in np.linspace(1.085, 1.200, 9 if near else 2)) if h[0] is not None]
+    band = bar("MIRROR INDICATOR", "lens_white", [tuple(h[0]) for h in hits], [(-.010, -.0095), (.001, -.0095), (.0025, -.006), (.0025, .006), (.001, .0095), (-.010, .0095)], [tuple(h[1]) if h[1].x > 0 else tuple(-h[1]) for h in hits])
     _p, rim = v.mirror_shell("MIRROR", "black", x, (1.002, 1.212), (1.302, 1.618), .30)
     o = rim[:, 1:]
     for z0, z1 in ((1.398, 1.606), (1.313, 1.384)):
@@ -402,8 +410,8 @@ def dressed(s, v, q):
     L.append(p), lamps.append(lamp_over("reflector.L", "reflector_red", [p], (-1, 0, 0)))
     v.pair(L, lamps)
     # the rear: step, plate with its lamp, fog lamp, high stop lamp
-    P, _N = s.line([(y, .362) for y in np.linspace(-.90, .90, 25 if near else 5)], "back")
-    P = np.concatenate([P[:1] + [[.040, -.085, 0]], P, P[-1:] + [[.040, .085, 0]]])                        # its ends lie in the line of the sides
+    P, _N = s.line([(y, .362) for y in np.linspace(-.87, .87, 25 if near else 5)], "back")
+    P = np.concatenate([P[:1] + [[.050, -.082, 0]], P[:1] + [[.014, -.050, 0]], P, P[-1:] + [[.014, .050, 0]], P[-1:] + [[.050, .082, 0]]])     # round to the line of the sides
     out.append(bar("REAR STEP", "bumper_black", P, [(-.05, -.052), (.066, -.046), (.086, -.030), (.088, .030), (.078, .046), (-.05, .046)], np.array([-1.0, 0, 0])))
     if near:
         P, _N = s.line([(y, .41) for y in np.linspace(-.62, .62, 32)], "back")
@@ -440,13 +448,13 @@ def wipers(s, v):
         blade = through([(y - .045, 1.418), ((y + tip) / 2, 1.420), (tip, 1.427)], .06)
         b, bn = s.line(blade, "front")
         b = b - bn * .010
-        L.append(bar("WIPER BLADE", "black", b + bn * .013, [(.016, -.007), (.016, .007), (.003, .010), (-.012, .002), (-.012, -.002), (.003, -.010)], bn))
+        L.append(bar("WIPER BLADE", "black", b + bn * .013, [(.008, -.006), (.008, .006), (.000, .008), (-.012, .0015), (-.012, -.0015), (.000, -.008)], bn))
         k = len(b) // 2
         f = np.array([.196 - foot(y), y, 1.342])
         L.append(revolve("WIPER FOOT", "black", [(0, .028), (.012, .027), (.017, .018), (.018, 0)], 18, "z").moved(t=f))
-        c = b[k] + bn[k] * .030
-        e = b[max(k - 5, 1)] + bn[max(k - 5, 1)] * .030
-        L.append(bar("WIPER ARM", "black", through([f + [0, 0, .020], f + [-.012, -.045, .030], e, c], .03), [(-.004, -.008), (.003, -.007), (.0045, 0), (.003, .007), (-.004, .008)], [.7, 0, .7]))
+        c = b[k] + bn[k] * .022
+        e = b[max(k - 5, 1)] + bn[max(k - 5, 1)] * .022
+        L.append(bar("WIPER ARM", "black", through([f + [0, 0, .018], f + [-.016, -.055, .026], e, c], .03), [(-.004, -.008), (.003, -.007), (.0045, 0), (.003, .007), (-.004, .008)], [.7, 0, .7]))
     v.out += L
 
 

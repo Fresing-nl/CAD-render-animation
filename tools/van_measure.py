@@ -186,16 +186,23 @@ def steps(m):
     outer = lambda *n: float(np.percentile(away(*n), 75))                                                      # noqa: E731
     mid = lambda *n: float(np.median(away(*n)))                                                               # noqa: E731
     deep = lambda *n: float(np.percentile(away(*n), 4))                                                        # noqa: E731
+    W = np.concatenate([p.V[np.unique(p.T)] for p in m.parts if p.name == "WING" and p.V[:, 1].max() > 0])
+    W = np.stack([W[:, 0], W[:, 2], 1000 * f.field(W)], 1)[W[:, 1] > .7]
+    at = lambda z0, z1, q: float(np.percentile(W[(np.abs(W[:, 0]) < .35) & (W[:, 1] > z0) & (W[:, 1] < z1), 2], q))                       # noqa: E731
+    flare, hollow = at(.80, .915, 90) - at(1.13, 1.20, 60), at(1.13, 1.20, 60) - at(1.02, 1.075, 30)
+    G = np.concatenate([p.V[np.unique(p.T)] for p in m.parts if p.name == "SLIDE GUARD"])
+    G = G[(G[:, 0] > -2.75) & (G[:, 0] < -1.6)]                                                              # between the flares
+    strip = float(np.percentile(1000 * f.field(G), 80)) - at(1.13, 1.20, 60)
     row = lambda what, want, v: [what, want, round(v, 1)]                                                      # noqa: E731
     return [
         row("Windscreen behind the roof's edge and the pillars", "5 – 15", outer("BODY") - outer("WINDSCREEN")), row("Door glass behind the door's frame", "8 – 20", outer("DOOR WINDOW FRAME") - outer("DOOR GLASS")),
         row("Fixed front pane behind the door's frame", "5 – 15", outer("DOOR WINDOW FRAME") - outer("QUARTER GLASS")), row("Shelf under the windscreen, below the sheet", "40 – 80", -deep("COWL")),
-        row("Black lower bumper before the painted one", "8 – 20", mid("BUMPER LOWER") - mid("BUMPER")), row("Guard strips before the doors", "8 – 20", outer("DOOR GUARD", "SLIDE GUARD") - outer("SLIDING DOOR")),
-        row("Wheel arch trims before the side", "5 – 40", outer("ARCH TRIM") - outer("SLIDING DOOR")), row("Joint: painted edge down to the black behind it", "≥ 15", -deep("JOINT BACK")),
+        row("Black lower bumper before the painted one", "8 – 20", mid("BUMPER LOWER") - mid("BUMPER")), row("Guard strips before the doors", "8 – 20", strip),
+        row("Flares over the wheels before the side", "20 – 35", flare), row("Fold along the side: hollow under its edge", "10 – 25", hollow), row("Joint: painted edge down to the black behind it", "≥ 15", -deep("JOINT BACK")),
         row("Grille's blades behind its frame", "5 – 30", outer("GRILLE FRAME") - outer("GRILLE BLADE")), row("Grille's fins behind the blades", "20 – 60", outer("GRILLE BLADE") - outer("GRILLE FIN")),
         row("Grille's floor behind its frame", "40 – 130", -deep("GRILLE")), row("Lamp: cover to the back of its bowl", "≥ 50", -deep("HEAD LAMP")), row("Lamp: cover to the lenses", "15 – 60", outer("HEAD LAMP COVER") - outer("HEAD LAMP LENS")),
         row("Air intake: depth", "≥ 60", -deep("INTAKE")), row("Rail of the sliding door: depth", "30 – 60", -deep("DOOR RAIL")), row("Rear glass behind the doors", "3 – 12", outer("REAR DOOR") - outer("REAR GLASS")),
-        row("Rear lamp: cover to its bowl", "≥ 40", -deep("TAIL LAMP BOWL")), row("Rear step behind the doors", "60 – 120", float(np.percentile(away("REAR STEP"), 98)))]
+        row("Rear lamp: cover to its bowl", "≥ 40", -deep("TAIL LAMP BOWL")), row("Rear step behind the doors", "70 – 100", 1000 * (min(p.V[:, 0].min() for p in m.parts if p.name == "REAR DOOR") - min(p.V[:, 0].min() for p in m.parts if p.name == "REAR STEP")))]
 
 
 def main(argv=None):

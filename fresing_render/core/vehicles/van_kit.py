@@ -401,7 +401,7 @@ class Pressed:
             e = smoothstep((u - a[0, 0]) / ends + (1 if look == "front" else 0)) * smoothstep((a[-1, 0] - u) / ends)
             return on * -drop * e * d * np.exp((1 - d * d) / 2)                                            # gone after three widths: a bonnet's fold must not reach the wing
         self.of.append(f)
-        for q in (-.10, 0, .10, .5, 1.1) + ((2.6,) if look != "side" else ()):                                                              # close rows at the fold itself: it shines as a sharp edge
+        for q in (-.10, 0, .10, .5, 1.1, 1.9):                                                              # close rows at the fold itself: it shines as a sharp edge
             b = a - [0, side * w * q]
             o = np.concatenate([b, b[::-1] - [0, .35 if look == "roof" else side * .5]])                    # a prism's lower end must not come out through the wing
             c = cutter(o, TOP, 1.02, 1.5)(0) if look == "roof" else cutter(o, FRONT, 0, 2.0)(0) if look == "front" else cutter(o, SIDE, .7, 1.6)(0)
@@ -784,7 +784,8 @@ SMALL = ("COOLER TUBE", "INSTRUMENTS", "WIPER FOOT", "RAIL ROLLER", "LEAF CLIP",
 SHEET = ("BODY", "PANEL", "BUMPER", "ROOF", "DOOR", "WINDSCREEN", "GLASS", "PILLAR", "COWL", "BONNET", "WING", "FLAP", "GUARD", "ARCH", "MIRROR")   # paint and glass: thinned last
 
 
-PRESSED = ("WING", "BONNET", "REAR DOOR", "FRONT DOOR", "SLIDING DOOR")                          # their folds shine: at Close-up they keep every point
+MILD = {"BODY": .58, "BONNET": .70, "FRONT DOOR": .75, "REAR DOOR": .80, "TYRE": .80, "RIM": .85}                 # what the flat parts of these can give without a fold losing a point
+PRESSED = ("BODY", "WING", "BONNET", "REAR DOOR", "FRONT DOOR", "SLIDING DOOR", "DOOR GUARD", "SLIDE GUARD", "SIDE GUARD", "GRILLE FRAME", "BADGE", "SEAT")                          # their folds shine: at Close-up they keep every point
 FAR = ("VENT SLAT", "HANDLE BOWL", "GRILLE FIN", "TAIL LAMP BOWL", "INTAKE SLAT", "BELT SEAL", "WINDOW GUIDE", "BADGE", "WHEEL ARCH LINER", "DOOR HANDLE FOOT", "LAMP EDGE", "MIRROR ARM", "WIPER", "HINGE", "AERIAL",
        "REAR DOOR HINGE", "DOOR RAIL BAR", "PLATE LAMP", "PARK SENSOR", "ROOF DITCH", "STOP LAMP HOUSING", "PLATE PANEL", "HEAD LAMP MASK", "COWL SLAT", "MIRROR GLASS", "REAR STEP TREAD")             # not seen from where Traffic is used
 
@@ -798,14 +799,18 @@ def fewer(parts, limit, level="near"):
         return parts
     sheet = [any(w in p.name for w in SHEET) for p in parts]
     if level == "close":                                                                                     # only the painted sheet shines so much that a long facet shows; black frames and prints give theirs
-        sheet = [k and p.mat == "body" for p, k in zip(parts, sheet)]
+        sheet = [k and p.mat in ("body", "bumper_black") for p, k in zip(parts, sheet)]
+        parts = [thinned(p, MILD[p.name]) if p.name in MILD else p for p in parts]
     small = {"close": 420, "near": 120}.get(level, 24)                                                        # a bar thinned gets ripples in its shine, and saves next to nothing
-    still = [level != "light" and p.name.endswith((" MESH", "WINDSCREEN", " GLASS")) or p.name in ("NUMBER PLATE", "TYRE", "RIM") or level == "close" and p.name in PRESSED or len(p.T) <= small and not p.name.startswith("BADGE") for p in parts]
+    still = [level != "light" and p.name.endswith((" MESH", "WINDSCREEN", " GLASS")) or p.name in ("NUMBER PLATE", "TYRE", "RIM") or level == "close" and p.name in PRESSED or len(p.T) <= small and (level == "close" or not p.name.startswith("BADGE")) for p in parts]
     n0 = sum(len(p.T) for p, k in zip(parts, still) if k)
     limit = limit - n0
     a, b = (sum(len(p.T) for p, q, z in zip(parts, sheet, still) if q == k and not z) for k in (True, False))
     fs = min(1.0, max(.45 if level == "close" else .12, {"light": .72, "near": .60}.get(level, .68) * limit / max(a, 1)))
     fo = max(.06, (limit - fs * a) / max(b, 1))
+    if level == "close":
+        fo = limit / max(1.5 * a + b, 1)
+        fs = min(1.0, 1.5 * fo)
     best = None
     for _ in range(5):                                                                             # close under the limit: what is left over goes to the sheet, where a coarse triangle shows
         out = [thinned(p, fs if q else fo) if len(p.T) > 14 and (fs if q else fo) < .98 and not z else p for p, q, z in zip(parts, sheet, still)]
@@ -819,7 +824,7 @@ def fewer(parts, limit, level="near"):
     return out
 
 
-def wheels_on(van, r, tyre, track, x, kind="steel", mat="alu_paint"):
+def wheels_on(van, r, tyre, track, x, kind="steel", mat="rim_satin"):
     """Four wheels: ``r`` outside radius, ``tyre`` = (width, the rim's radius), at x = 0 and ``x``. Rounder than round 1's: the tyre has 88 sides."""
     w, rim = tyre
     near = van.near
@@ -835,6 +840,9 @@ def wheels_on(van, r, tyre, track, x, kind="steel", mat="alu_paint"):
         for q, y in ((.30, .9995), (.62, 1.0)):
             c = rim + q * (r - rim)
             got.append(revolve("TYRE LINE", "rubber", [(c - .0035, y * w / 2 - .003), (c - .001, y * w / 2 + .0022), (c + .001, y * w / 2 + .0022), (c + .0035, y * w / 2 - .003)], 60))
+    if near and kind == "steel":                                                                  # a flat cap instead of the round one
+        z = b * .80 - .034
+        got = [p for p in got if p.name != "HUB CAP"] + [revolve("HUB CAP", "black", [(0, z), (.022, z - .0005), (.024, z - .003), (.050, z - .004), (.060, z - .008), (.064, z - .016), (.065, z - .045)], 32, angle=30)]
     for p in got:
         p.mat = mat if p.mat == "rim" else p.mat
     out = []
