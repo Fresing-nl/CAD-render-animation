@@ -1,15 +1,17 @@
 """Refrigerated, short, for shops: two axles, side door with steps, tail lift, a flat cooling machine with two fans (task 0836d1)."""
 from __future__ import annotations
 
+from ..kit import Door
 from ..spec import Design
 from ..trailer_bodies import cooler, rear_doors, walls
-from ..trailer_parts import SINGLE, Semi, hitch, size as _size
+from ..trailer_parts import SINGLE, Semi, hitch, rest, size as _size
 
 FIRST, FRONT, REAR, FLOOR, TOP, DEEP = 6.55, 1.35, 9.75, 1.22, 3.70, .24
 AX = (6.55, 7.86)
 
 
 def make(sp, level="near", split=False):
+    sp = rest(sp, split)
     s = Semi(FIRST, level == "near")
     s.chassis(FRONT - .02, REAR, FLOOR + .03, w=2.54, rail="chassis", pin=1.12, deep=.36)
     s.axles(AX, SINGLE, "steel")
@@ -24,23 +26,25 @@ def make(sp, level="near", split=False):
         if y < 0:
             d0, d1, z0, z1 = 2.75, 3.65, FLOOR + .06, TOP - .42
             s.box("SIDE DOOR FRAME", "alu", (d0 - .07, d1 + .07), (y * 1.27, y * 1.300), (z0 - .06, z1 + .07), .010)
-            s.box("SIDE DOOR", "body", (d0, d1), (y * 1.26, y * 1.304), (z0, z1), .012)
-            s.tube("LOCK BAR", "galv", [(d1 - .12, y * 1.313, z0 + .02), (d1 - .12, y * 1.313, z1 - .02)], .014, 8)
-            s.box("LOCK HANDLE", "galv", (d1 - .42, d1 - .10), (y * 1.313, y * 1.324), (z0 + .78, z0 + .82), .005)
+            s.box("SIDE DOOR", "body", (d0, d1), (y * 1.26, y * 1.304), (z0, z1), .012, node="door_side")
+            s.tube("LOCK BAR", "galv", [(d1 - .12, y * 1.313, z0 + .02), (d1 - .12, y * 1.313, z1 - .02)], .014, 8, node="door_side")
+            s.box("LOCK HANDLE", "galv", (d1 - .42, d1 - .10), (y * 1.313, y * 1.324), (z0 + .78, z0 + .82), .005, node="door_side")
             for z in (z0 + .2, (z0 + z1) / 2, z1 - .2):
                 s.box("BOX HINGE", "steel", (d0 - .06, d0 + .08), (y * 1.29, y * 1.314), (z - .04, z + .04), .007)
             for k, z in enumerate((.42, .72, 1.00)):
                 s.box("STEP", "alu", (d0 + .1, d1 - .1), (y * (1.24 - .05 * k), y * (1.00 - .05 * k)), (z - .018, z + .018), .006)
             for d in (d0 + .1, d1 - .1):
                 s.side_plate("STEP SIDE", "alu", [(d - .008, .38), (d + .008, .38), (d + .008, 1.1), (d - .008, 1.1)], (-1.22, -.95), both=False)
+    s.m.doors["door_side"] = Door((s.x(2.74), -1.318, 0.0), "z", 100.0)
     rear_doors(s, REAR - .02, 2.58, FLOOR + .03, TOP, frame="stainless", head=.14, hinges=3, bars=1, post=.11, leaf=.05)
     cooler(s, FRONT, (2.05, 3.60), 2.15, DEEP, "slim")
     s.zone = 0
     # the tail lift, folded up against the doors: a ribbed plate, its arms and rams below
     z0 = .98
-    s.box("TAIL LIFT", "alu", (REAR + .03, REAR + .085), (-1.20, 1.20), (z0, z0 + 1.72), .012)
+    s.box("TAIL LIFT", "alu", (REAR + .03, REAR + .085), (-1.20, 1.20), (z0, z0 + 1.72), .012, node="tail_lift")
     for q in range(14 if s.near else 0):
-        s.box("TAIL LIFT RIB", "alu", (REAR + .083, REAR + .092), (-1.14, 1.14), (z0 + .12 + q * .11, z0 + .145 + q * .11), .003)
+        s.box("TAIL LIFT RIB", "alu", (REAR + .083, REAR + .092), (-1.14, 1.14), (z0 + .12 + q * .11, z0 + .145 + q * .11), .003, node="tail_lift")
+    s.m.doors["tail_lift"] = Door((s.x(REAR + .05), 0.0, z0), "y", 90.0)                            # down it lies flat; before the doors open
     for y in (.52, -.52):
         s.tube("TAIL LIFT ARM", "chassis", [(REAR - .75, y, .66), (REAR - .20, y, .60), (REAR + .05, y, .96)], .045, 8)
         s.tube("TAIL LIFT RAM", "steel", [(REAR - .80, y * .8, .78), (REAR - .02, y * .8, .84)], .030, 8)

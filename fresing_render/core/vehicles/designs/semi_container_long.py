@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from ..spec import Design
 from ..trailer_bodies import container, twist_locks
-from ..trailer_parts import Tyre, Semi, hitch, size as _size
+from ..trailer_parts import Tyre, Semi, hitch, rest, size as _size
 
 FIRST, REAR, PIN, BED = 7.05, 12.0, 1.08, 1.09
 AX, LOW = (7.05, 8.36, 9.67), Tyre(.4980, .385, .2858, 1.03)          # 385/55 R 22.5
@@ -12,6 +12,7 @@ LOADS = {"c40": (-.43, 12.192, 2.591), "c45": (-1.716, 13.716, 2.896), "c20": (5
 
 
 def make(sp, level="near", split=False):
+    sp = rest(sp, split)
     s = Semi(FIRST, level == "near", "body")
     # the neck lies in the tunnel of the container's floor, the frame behind it 0.12 m lower
     top = [(-1.62, 1.215), (2.55, 1.215), (2.75, BED - .02), (REAR - .05, BED - .02)]

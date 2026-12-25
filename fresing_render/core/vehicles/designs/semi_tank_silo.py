@@ -6,7 +6,7 @@ import numpy as np
 from ..kit import solid
 from ..spec import Design
 from ..trailer_bodies import cylinder, ladder, loft, manhole
-from ..trailer_parts import SINGLE, Semi, hitch, size as _size
+from ..trailer_parts import SINGLE, Semi, hitch, rest, size as _size
 
 FIRST, FRONT, REAR, R = 5.75, 1.15, 9.55, 1.255
 AX = (5.75, 7.06, 8.37)
@@ -14,6 +14,7 @@ ZT = 3.72                                                                       
 
 
 def make(sp, level="near", split=False):
+    sp = rest(sp, split)
     s = Semi(FIRST, level == "near")
     zc, a, b = ZT - R, -FRONT + .55, REAR - .85
     s.zone = 1

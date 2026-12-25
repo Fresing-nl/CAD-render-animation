@@ -118,7 +118,7 @@ def lift(v):
     """A tail lift, folded up against the doors."""
     b, d = Bench(v), -v.frame_z
     b.block("TAIL LIFT PLATE", "alu", (.07, 2.44, 1.65), (-.16, 0, .92), .015, 1, far=True)
-    b.pair([rbox("TAIL LIFT ARM", "chassis", (.75, .08, .12), (.20, .55, .55 + d), .015, 1), rbox("TAIL LIFT ARM", "chassis", (.08, .08, 1.0 - .4), (-.12, .55, .82 + d), .015, 1)])
+    b.pair([rbox("TAIL LIFT ARM", "chassis", (.45, .08, .12), (.05, .50, .55 + d), .015, 1), rbox("TAIL LIFT ARM", "chassis", (.08, .08, 1.0 - .4), (-.12, .50, .82 + d), .015, 1)])
     b.block("UNDERRUN BAR", "chassis", (.10, 2.30, .12), (.02, 0, .47 + d), .015, 1)
     return b.done()
 

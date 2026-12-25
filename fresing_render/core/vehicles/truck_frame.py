@@ -143,7 +143,8 @@ FACTS = {
     "steered": "axle, wheel: is it steered", "twin": "axle, wheel: twin tyres", "springs": "air or steel", "track": "axle: the middle of the outer wheel",
     "to_axle": "axle: metres to what drives it", "lead": "axle: is it one of the steered ones in front", "first": "axle: is it the first (under the cab)",
     "partner": "axle: metres to the middle between it and the axle it shares its springs with (0 = none)", "lifts": "axle: can it be lifted", "pusher": "axle: it stands before the driven one, the propeller shaft goes over it",
-    "guards": "the mudguards' make", "hubs": "wheel: plain, caps, pointers", "motor": "rails: diesel or electric", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "side": "1 on the left, -1 on the right (only when the two differ in more than their side)"}
+    "guards": "the mudguards' make", "hubs": "wheel: plain, caps, pointers", "motor": "rails: diesel or electric", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
+    "side": "1 on the left, -1 on the right (only when the two differ in more than their side)"}
 
 
 SHELF = Shelf(("chassis", "extras", "bodies", "cranes", "cabs", "cabs_first"), FACTS, once=("cabs_first",))    # a cab in ``cabs`` replaces the first one

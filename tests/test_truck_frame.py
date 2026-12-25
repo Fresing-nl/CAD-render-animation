@@ -94,7 +94,7 @@ def sizes_of(m):
 
 FACT = {"frame_z": 1.06, "axle_z": .52, "tyre_r": .506, "tyre_w": .315, "rim_r": .2858, "rim": "steel", "tread": "road", "cab_back": -.58, "cab_roof": 3.4, "cab_width": 2.5, "cab_size": "day",
         "bonnet": "", "doors": "closed", "length": 1.0, "gap": .6, "front": 1.2, "axles_x": (0.0, -3.8), "driven": True, "steered": False, "twin": True, "springs": "air", "track": 1.08,
-        "to_axle": 0.0, "wide": 2.55, "bed": 6.2, "load": 0.0, "side": 1,
+        "to_axle": 0.0, "wide": 2.55, "bed": 6.2, "load": 0.0, "side": 1, "half": .95, "deep": .34,
         "lead": False, "first": False, "partner": 0.0, "lifts": False, "pusher": False, "guards": "three", "hubs": "plain", "motor": "diesel"}
 OTHERS = [(r, m.id) for r in ("body", "crane", "thing", "shape") for m in F.modules(r)]
 
@@ -286,6 +286,7 @@ def test_the_weights_are_the_law_s():
     most = lambda cab="site", **kw: layout(truck(cab, body="flat", **kw)).most                    # noqa: E731
     assert most(axles="4x2") == 18 and most(axles="6x4") == 26 and most(axles="8x4") <= 32
     assert most(axles="10x4") == 43 and most("long_round", axles="6x2", springs="steel") == 25
+    assert most(axles="6x4", twins="wide", springs="steel", tyre="385/65R22.5") == 25 and most(axles="6x4", springs="steel") == 26
     for a in F.modules("axles"):
         assert layout(truck("site", axles=a.id)).most <= a.rated if not V.why_not(truck("site"), "axles", a.id) else True
 
@@ -293,3 +294,69 @@ def test_the_weights_are_the_law_s():
 @pytest.mark.parametrize("d", [d for d in V.designs_of(offered=False) if V.get(d.kind).group == "trailer" and d.kind.startswith("semi")], ids=lambda d: d.id)
 def test_every_semi_trailer_goes_behind_a_tractor(d):
     assert V.problems(V.change(truck("long_round"), trailer=V.new(d.kind, design=d.id))) == []
+
+
+# ---- what the independent tester found
+@pytest.mark.parametrize("text", ['"design":"truck_site","rim":{}', '"design":"truck_town","right":1.5', '"design":"truck_town","right":[null]', '"design":"truck_town","right":[["tank",{"litres":[1]}]]',
+                                  '"design":"truck_town","left":{"id":"tank"}', '"design":"truck_town","left":["tank",["new_thing",{"a":[1]}]]'])
+def test_a_change_mends_a_broken_text(text):
+    sp = V.read('{"kind":"truck",' + text + "}")
+    assert V.problems(sp)
+    t, said = V.change_said(sp, doors="driver")
+    assert V.problems(t) == [] and t["doors"] == "driver" and any("is not known" in q for q in said)
+    if "new_thing" in text:
+        assert t["left"] == ["tank"] and "'new_thing'" in V.problems(sp)[0]
+
+
+def test_reading_never_crashes_and_a_text_without_a_design_is_the_old_draft():
+    assert V.read('{"kind":"truck","design":[]}')["design"] == [] and V.read('{"kind":"truck","dirt":1' + "0" * 400 + "}")["dirt"] == 1
+    old = V.read('{"kind":"truck","cab":"high"}')
+    assert old["design"] == "truck_draft" and old["cab"] == "high" and V.problems(old) == []
+
+
+@pytest.mark.parametrize("cab, choices", [
+    ("town", {"roof": ["spoiler"]}), ("site", {"behind": ["rack", "deflectors"]}), ("site", {"body": "box"}), ("site", {"body": "flat", "crane": "loader"}), ("site", {"body": "flat", "behind": ["spare_up"]}),
+    ("long_square", {"body": "flat", "behind": ["stack"], "right": ["battery", "tank"]}), ("long_round", {"body": "box", "behind": ["rack", "deflectors"]}),
+    ("long_round", {"body": "box", "wheelbase": 3.6, "rear": ["tail_lift"]}), ("town", {"body": "box", "rear": ["drawbar", "lamps", "tail_lift"]})], ids=str)
+def test_these_stood_in_each_other(cab, choices):
+    assert in_one_place(truck(cab, **choices)) == []
+
+
+def test_what_takes_the_same_place_is_refused():
+    for cab, name, things in (("town", "roof", ["spoiler", "beacons"]), ("long_round", "behind", ["deflectors", "deflectors"]), ("long_round", "behind", ["rack", "rack"])):
+        with pytest.raises(ValueError, match="one is enough|that place is taken"):
+            truck(cab, **{name: things})
+    assert "under this cab" in V.why_not(truck("old_bonnet", body="flat"), "axles", "8x4") and V.why_not(truck("site"), "axles", "8x4") == ""
+
+
+def test_what_fits_is_not_refused():
+    """The usual tank fills the whole side; it gives room to the next thing. A deflector is as high as the law leaves it."""
+    sp = truck("old_bonnet")
+    assert V.value(sp, "left")[0][1]["litres"] > 400 and "litres" not in json.dumps(V.listed(sp, "left")) and V.why_not(sp, "left", "adblue") == ""
+    t, said = V.change_said(sp, left=[*V.listed(sp, "left"), "adblue"])
+    assert said == [] and {V.entry(e)[0] for e in V.value(t, "left")} >= {"tank", "adblue"}
+    for cab in ("electric", "long_round", "old_bonnet"):
+        assert V.why_not(truck(cab), "roof", "light_bar") == V.why_not(truck(cab), "roof", "beacons") == ""
+    high = V.change(truck("long_round", body="box"), roof=["spoiler"])
+    assert V.problems(high) == [] and 3.9 < V.design_of(high).size(high).height <= 4.0
+
+
+def test_a_choice_that_goes_with_a_body_or_a_cab_is_said():
+    sp = truck("town", body_height=2.9)
+    assert V.change_said(sp, body="flat")[1] == ["Height: 2.9 m went with the box"] and "2.9 m" in V.change_said(sp, design="truck_electric")[1][0]
+    sp = truck("town", body="flat", crane="loader", crane_size="s")
+    assert "went with the loader crane" in V.change_said(sp, crane="none")[1][0] and V.change_said(sp, rim="cover")[1] == []
+
+
+def test_sentences_read_well():
+    why = V.problems({**truck("long_square", body="flat"), "body_length": 4.2, "wheelbase": 6.0})
+    assert "0.87 m before the last axle" in why[0] and "-" not in why[0]
+    assert modular.small("AdBlue tank") == "AdBlue tank" and modular.small("LED lamps") == "LED lamps" and modular.small("Fuel tank") == "fuel tank"
+
+
+def test_no_mudguard_stands_out():
+    for choices in ({"axles": "6x2"}, {"twins": "single"}):
+        for p in layout(truck("town", **choices)).pieces():
+            if p.kind == "axle":
+                for q in modular.model_of(p, "light", False, F.BUDGET).parts:
+                    assert np.abs(np.asarray(q.V)[:, 1]).max() <= 1.275, q.name

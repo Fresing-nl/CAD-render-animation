@@ -44,7 +44,7 @@ What is still over the limit is thinned by itself; planned thinning looks better
 ## What a module draws with
 
 `make(v) -> kit.Model`. `v` holds the module's own choices and the facts it lists in `asks`; asking for anything else is an error, on purpose.
-Facts (`truck_frame.FACTS`): `frame_z`, `axle_z`, `tyre_r`, `tyre_w`, `rim_r`, `rim`, `tread`, `cab_back`, `cab_roof`, `cab_width`, `cab_size`, `bonnet`, `doors`, `length`, `gap`, `bed`, `load`, `springs`, `side`; since 0883e `lead`, `first`, `partner`, `lifts`, `pusher`, `guards`, `hubs`, `motor` …
+Facts (`truck_frame.FACTS`): `frame_z`, `axle_z`, `tyre_r`, `tyre_w`, `rim_r`, `rim`, `tread`, `cab_back`, `cab_roof`, `cab_width`, `cab_size`, `bonnet`, `doors`, `length`, `gap`, `bed`, `load`, `springs`, `side`, `half`, `deep` (a cab's mount, for what stands on it); since 0883e `lead`, `first`, `partner`, `lifts`, `pusher`, `guards`, `hubs`, `motor` …
 **Ask for as little as you can:** every fact more is one more reason for a mesh of its own. A new fact: one line in `FACTS` and one in `Layout.facts`, agreed with whoever has 0883a's files.
 
 `chassis/_kit.py` `Bench(v)` collects parts: `add`, `block` (`far=True`: also in the far shape), `rail`, `pair` (left → both sides), `lamp`, `done(zone)`; everything of `kit.py` and `parts.py` works too.
@@ -235,6 +235,7 @@ MODULE = Crane("knuckle", "Loader crane", make, places=("behind_cab", "middle", 
 | --- | --- |
 | `V.fields(sp)` | the choices this truck has **now**, each with `sort`, `label`, `group` (`truck_frame.GROUPS`) – never `kind.fields` |
 | `V.value(sp, "wheelbase")` | what an automatic one comes to; of a `Several` what is really there |
+| `V.listed(sp, "left")` | the things of a `Several` as they were chosen, or the usual ones: add one or take one out and hand it to `change`. **Not `value`'s:** there an automatic tank has its litres, and handed back it keeps them |
 | `V.options(sp, name)` | what fits beside the rest; of a `Several` what can be added |
 | `V.why_not(sp, name, option)` | the sentence for a grey row; "" = fits |
 | `V.change_said(sp, axles="6x4", …)` | (the new truck, [what gave way, in sentences]); `ValueError` with a sentence when it cannot be |
@@ -247,7 +248,7 @@ Order of a truck, front to back: cab, things behind it, crane, body. What gives 
 ## Automatic sizes, and where they come from
 
 `truck_space.py` says each rule beside its source. Wheelbase + frame behind = the body's length; the frame behind the last axle is 0.42 × the wheelbase when it is free to choose, never outside the axle set's range.
-Weights: Directive 96/53/EC, Annex I (18 t on two axles, 26 on three – 25 without twin tyres and air springs –, 32 on four, and 5 t for each metre between the first and the last). Five axles: the directive says nothing; RDW's overview (version 2025-01): 50 t for one truck, 10 t on an axle, 27 t on three close ones with twin tyres (24 without), and never more than the maker's own 43.
+Weights: Directive 96/53/EC, Annex I (18 t on two axles, 26 on three – 25 without twin tyres and air springs –, 32 on four (the directive asks for the same tyres and springs there; without them it has no number, and the Dutch axle loads allow more), and 5 t for each metre between the first and the last). Five axles: the directive says nothing; RDW's overview (version 2025-01): 50 t for one truck, 10 t on an axle, 27 t on three close ones with twin tyres (24 without), and never more than the maker's own 43.
 Over the legal size only with `permit="yes"`; that brings beacons and marker boards by itself.
 
 ## In Blender (k, m, 0884a, 0885)
