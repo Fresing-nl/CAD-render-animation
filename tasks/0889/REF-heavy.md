@@ -227,3 +227,204 @@ Sheet: [Cometto SYT](https://www.cometto.com/files/90569.pdf), [O].
 2. The wheel pair of part 1 with a bigger tyre serves the first two. Yard: 310/80 R 22.5. Steel works: solid tyre, smooth side, no tread blocks [E].
 3. Bridge beam and tunnel carriers are the yard table with other numbers; leave ladle and slab until the pot carrier stands.
 4. Not found: drawings with line spacing of yard transporters, sizes of cabs. Judge on a picture.
+
+# 3. Straddling machines (for 0889e)
+
+## In short
+
+1. **Four legs with wheels, open below, load hangs in the middle.** Boat lift: open at the front end, hangs in slings. Straddle carrier: narrow and very high, grabs a container. Gantry on tyres: wide, a trolley runs across the top. Industrial one: low, light, slings or a frame.
+2. One builder can carry all four: inside width, inside height, wheelbase, wheels per corner, what hangs.
+
+## Boat lift [S, no maker's page could be opened]
+
+| Size | Inside width | Clear height | Wheelbase | Also |
+| --- | --- | --- | --- | --- |
+| **35 t** | 5,180 | 5,490, higher one 6,100 | 5,640 | 6,700 high over all, 11.9 t |
+| 100 t | about 7,700 | 8,500 [E] | 9,000 [E] | 4 steered, 2 driven wheels, 4 winches |
+| **300 t** | 11,000 [E] | 12,000 [E] | 14,000 [E] | 2 wheels a corner [E] |
+| **1,100 t** | 16,500 | 19,500 under the beam | 23,500 | track 19,500, 23,000 high, slings over 35,000, 480 kW |
+
+Range 15 – 1,500 t: a small series 15 – 100 t for boats of 7.6 – 30 m, a big one 150 – 1,500 t for 40 – 100 m.
+**How it looks is [E]** where nothing else is said below: from general knowledge, no photo or drawing was opened.
+- **Frame:** two lengthways beams on four legs, **one cross beam only, at the rear (engine end)**; the front stays open, so a mast or a high bow passes. Legs lean in or stand straight. Big ones: cross beam is an arch [E].
+- **Slings:** 2 on small ones, 4 – 6 to 100 t, 8 – 20 on the biggest [E]. Each a flat web 150 – 300 wide, blue or white, from a block at one beam under the hull to the other; blocks **slide along the beam**, front and rear hoists go apart [S]. Padding at the edge of the hull [E].
+- **Wheels:** 1 tall air-filled tyre a corner to about 100 t, Ø 1,200 – 1,600 [E]; then pairs, then rows of 4 – 8. All or two corners steer, big ones 90° so it goes sideways.
+- **Who drives:** a man with a radio box walking beside it, or a small open cab low at one leg.
+- **Where it stands:** two finger piers over the water, inner gap a little under the inside width, one wheel row on each. The boat sails in between, slings are lowered under it.
+- **Colour:** one bright colour, mostly blue, white or yellow.
+
+## Straddle carrier for containers [O]
+
+Sheet: [Konecranes Noell](https://konecranes.com/system/files/2024-06/7583_konecranes_noell_straddle_carrier_technical_document_new_brand_v6.pdf).
+
+| | Stacks 3 high (over 2) | 4 high (over 3) |
+| --- | --- | --- |
+| Lifts to, under the twistlocks | 9,100 | 12,000 |
+| Over all, high | 12,500 | 15,700 |
+| Long, with buffers | 10,300 | 10,300 |
+| Wide, with cab | 4,870 | 4,870 |
+| **Clear between the legs** | **3,470** | 3,470 |
+| Wheelbase, inner / outer wheels | 3,700 / 7,700 | 3,700 / 7,700 |
+| Own weight | 69 t | 72 t |
+| Speed; lift loaded | 30 km/h; 16 – 20 m/min | 24 km/h; the same |
+
+- **8 wheels, 4 in a row each side, each on its own spring**, 4 driven, every one steered by rods; turns inside 3,600, outside 9,300. Tyre 16.00 R 25 or 480/95 R 25 (Ø about 1,500) [S].
+- **Cab** hangs at the front top corner beside the frame, glass floor, driver sits **sideways** ([O](https://en.wikipedia.org/wiki/Straddle_carrier)). Engine house on top; on newer ones the battery lies low on the wheel beams. Ladder up one leg, walkway with rail on top.
+- **Spreader** opens 20 / 30 / 40 ft, shifts ± 300, turns ± 6°, hangs on ropes, guided in the legs.
+
+## Industrial straddle carrier
+
+- [Combilift SC3](https://combilift.com/wp-content/uploads/2026/05/Combi-SC-Brochure-2019-Rev1.2.2.pdf) [O]: **8,570 x 4,920 x 5,165** (two high: 6,725); inside **3,000 wide, 4,360 – 6,160 high**; wheelbase 5,775; track 3,750; ground clearance 275; 17 – 19 t itself; 20 – 100 t; 10 km/h; 4 solid tyres; turns in 7,250; **cab low in the middle of one side**, 2,300 to its roof, or radio box. Colour yellow with grey. Works with chains at 4 points or a spreader.
+- [Cometto MTH](https://www.cometto.com/products/industrial-transporters/mth-straddle-carrier-for-trans-shipment-long-loads/) [O]: 30 and 45 t, lifts to 3,200, wheels turn 30°, cab on top; long loads and coils. Kress to 150 t [O].
+- **Lift-and-carry frame** for concrete parts, 30 – 200 t: 70 t one has hook height 7,620 and 10,670 clear span [S]. Four single legs with a wheel each, two cross beams, one hoist on each [E].
+
+## Gantry on tyres for containers [O]
+
+[Konecranes](https://konecranes.com/sites/default/files/2024-11/7681_rtg_technical_document_v7.pdf) and [Liebherr](https://www-assets.liebherr.com/media/bu-media/lhbu-mcc/downloads-and-brochures/brochures/lcc/liebherr-rtg-cranes-technical-description.pdf):
+
+| Containers across + truck lane | Span | | Stacks | Lifts to |
+| --- | --- | --- | --- | --- |
+| 5 | 19,400 – 21,400 | | 1 over 3 | 12,300 |
+| **6** | 22,200 – 24,200 (23,600) | | 1 over 4 | 15,200 |
+| 7 | 25,000 – 27,000 (26,500) | | **1 over 5** | 18,100 |
+| 8 | 27,800 – 29,800 (29,400) | | 1 over 6 | 21,000 |
+| 9 | 30,600 – 32,600 (32,300) | | | |
+| 10 | 33,400 – 35,400 (37,700 at the other) | | | |
+
+- Wheelbase of the corners 9,200, **13,300 – 13,700 long** over the guards; 8 wheels 18.00-25 or 16 wheels 14.00-24; 116 – 138 t; truck lane about 4,500 beside the stack.
+- Loaded 28 – 31 m/min up, empty 56 – 62; trolley 70 – 82; drives 130 – 135 empty, 70 loaded [O]. **Wheels turn 90° on the spot** to change stacks.
+- Frame [E]: two box girders across [O], legs like a portal, sill beam above the wheels, engine box or cable reel at one sill, cab hanging under the trolley, stairs up one leg.
+
+## For 0889e
+
+1. Boat lift 35 t first (all sizes known), then the industrial one, the container one, the gantry.
+2. Slings must follow the hull: a line round its section, tight at the two bilges. That is the only new geometry.
+3. Not found: number of slings by size, sizes of a 300 t boat lift, thickness of legs. Judge on a picture.
+
+# 4. Between bed and load (for 0889d)
+
+## What is there
+
+| Thing | Size | Src |
+| --- | --- | --- |
+| **Hardwood under everything** | mats 20 – 30 thick, beams 100 x 100 to 300 x 300, 1,000 – 3,000 long; steel never touches steel | E; seen D |
+| **Cross beams** | steel I or box 300 – 600 high, as long as all trains are wide and + 200 – 1,000; one per 1 – 3 lines | E; seen D |
+| **Lengthways beams** | two, over 6 – 20 lines, to spread a short heavy load (transformer) | E |
+| **Turntable** with cross beam | made for 100 – 600 t; one per train end; lets two trains swing under one long load | [O](https://www.goldhofer.com/fileadmin/downloads/BRO_TT/EN/BRO_Accessories-EU_EN.pdf) |
+| **Saddle for tubes** | half ring over 90 – 120° with rubber or wood, steel plates standing upright, 600 – 1,500 long, on a box frame | E |
+| – for monopiles | **1,000 t each, to Ø 12,000, arms fold** | S |
+| **Stool, short tube** | tube Ø 400 – 800 with end plates, 300 – 1,500 high; seen under a transformer, 4 pieces | E; seen D |
+| **Lattice tower** | four posts with crosses, 1,000 – 2,500 square, stacked; under bridges, 2 per train | E; seen D |
+| **Cradle for a hull** | keel blocks in a row + side arms with pads each 3 – 6 m | E |
+| **Build stools** the load stands on before | steel or concrete legs higher than the lowest bed (> 1,200), train drives between them | S; numbers E |
+
+**Jacking towers** ([Enerpac's sheet](https://storage.bigge.com/webstorage/crane-charts/ENERPAC_JS.pdf), [O], inches turned into mm). A set is **four towers**. A barrel is slid in below, lifted, the next one slid in, about 6 an hour:
+
+| Load per tower | Foot frame | Barrel (square x high) | To height | One unit without barrels |
+| --- | --- | --- | --- | --- |
+| 127 t | 1,200 x 1,100 | 600 x 250 | 6,000 | 2.2 t |
+| **254 t** | 2,250 x 2,050 | 1,150 x 500 | 10,000 | 7.5 t |
+| 508 t | 2,800 x 2,300 | 1,700 x 700 | 15,000 | 13 t |
+| 762 t | 3,670 x 3,250 | 2,300 x 1,000 | 20,000 | 24 t |
+
+Beams of 8 – 12 m across two towers; top plate tilts all ways. A 750 t bridge was raised to about 5 m by four of 250 t standing **on** the trains ([O](https://www.goldhofer.com/en/press/current-news/bridge-launch-on-the-brenner-motorway-in-just-one-night)).
+There are also low jacks standing **on the bed**, 430 t, that add 600 to the stroke [S].
+
+## Lashing
+
+- **Chains** from high eyes on the load slanting down to the brackets on the side teeth, **crossed or in V**, four corners at least, a **ratchet tensioner in red or yellow** in each [D]. Grade 80, 13 mm, tensioner about 600 long [E].
+- High load: long lines at about 45°, both ways, lengthways and across [E]. Tube: chains or webbing over the saddle's ends [E].
+- Heavy sets at walking pace on level ground often stand by **weight and wood only**, with stop plates welded or bolted to the beams [stop plates D; the rest E].
+- Rule for us: 4 chains to 100 t, 8 to 500 t, above that 4 per train end + stops [E].
+
+## Taking a load up, setting it down
+
+1. Load stands on stools, higher than the lowest bed plus beams. 2. Train at its lowest drives in between, stops. 3. Beds rise all together, in steps, wood touches, pressures are read. 4. 50 – 100 higher: free [E]. 5. Drives with the bed at middle height so the wheels can go up and down. 6. The other way round to set down; 1 – 2 mm exact ([O](https://www.tii-group.com/tii-scheuerle/our-solutions/spmt/scheuerle-spmt)).
+- Usable lift is only about **half the stroke**, 300 – 400, because the rest is kept for the ground [E].
+- Levelling: wheel pairs are joined to **three or four pressure groups**; each group rises by itself. Bridges are moved with the bed at most 1,200 low, stroke 610, over all 914 – 1,524 [S, US road authority].
+
+**Onto a barge or ship** [S]
+- Barge moored with its end or side at the quay, deck level with it; **steel ramps** (plates 25 – 60 thick, 2 – 5 m long, one per wheel row [E]) over the gap.
+- Drives on 1 – 3 lines at a time, slower than walking pace, stops; **pumps move water ballast** so the deck stays level; height difference at the ramp kept within 150.
+- On board it lowers onto a **grillage** (beams that spread the weight) and drives out between them; then welded or bolted **sea fastening**. Or the trains stay under it for the trip.
+- Real pumps: 16 of 1,000 m³ an hour for a 9,000 t station.
+
+# 5. Uses, with lines and load (for 0889f)
+
+Rule to work with: **a narrow line carries 40 – 48 t with itself; plan 25 – 36 t of load a line.** The real sets below lie between 9 and 35. More lines are taken for ground pressure and for the length of the load. When nothing is chosen: lines = load / 30, then up to whole modules [E].
+
+| Use | Load | Lines, how | t a line | Src |
+| --- | --- | --- | --- | --- |
+| **Ship section** | 300 – 400 t | yard transporter, 6 lines | – | part 2 |
+| **Patrol ship, whole** | 3,000 t | 96 | 31 | [O](https://www.cometto.com/activity/shipyard-industry/) |
+| **Ship, large** | 7,000 t | 300 | 23 | S |
+| **Monopile** | 2,150 t | 90; others 54 – 80; two groups, a saddle on each | 24 | S |
+| **Transition piece**, upright | 400 – 600 t [E] | 2 x 12 behind + two others in front | about 20 | S |
+| **Jacket**, upright | 1,450 t · 1,800 t · 5,461 t | 104 · 96 · 216 with 4 packs | 14 · 19 · 25 | S |
+| **Offshore station, top part** | 5,000 t · 7,500 t · 9,350 t | 200 · 338 · 264 | 25 · 22 · 35 | [S](https://breakbulk.news/682-axle-lines-two-continents-and-a-race-against-tides-inside-mammoets-high-stakes-substation-moves-for-dogger-bank/) |
+| **Tower piece**, upright | 228 t | 2 x 6 [E] | 19 | S; lines E |
+| **Rotor, three blades** | – | 20 | – | S |
+| **Transformer** | 340 t | 28, two trains | 12 | S |
+| **Reactor** (2,000 t); another heavy load (330 t) | 330 t · 2,000 t | 18 · 80 | 18 · 25 | [O](https://www.cometto.com/activity/oil-and-gas-industry/) |
+| **Refinery column**, lying | 300 t, 70 m, Ø 5 m · 400 t · **1,400 t, 109 m** | two loose trains with turntables · 24 in one train · 84 | – · 17 · 17 | [S](https://digitalrefining.com/news/1006101/mammoet-delivers-109m-c3-splitter-to-new-borealis-site-in-kallo) |
+| **Bridge** | 750 t, 66 x 15 m | 4 trains on jacking towers, 2 near each end; 40 lines [E] | 19 [E] | load O |
+| **Factory module** | 750 t, 55 x 10 m | 2 trains of 14 – 18 [E] | 23 [E] | load O |
+| **Tunnel machine, shield** | 1,000 t + 500 t trailer | 2 x 17 in front, 2 x 10 behind, 6 % slope | 28 | S |
+| **Building** | 7,500 t · 10,000 t | 254 with 15 packs · 300 with 10 packs | 30 · 33 | [O](https://en.wikipedia.org/wiki/Self-propelled_modular_transporter) |
+| **Roof of a stadium or airport** | 400 – 700 t [E] | no line count found; 4 loose trains of 6 – 8 with towers [E] | – | E |
+| **Cable reel** | about 104 t | 2 x 6 side by side | 9 | S |
+
+**Look of each:** ship section, station: many trains side by side with gaps of 500 – 3,000, cross beams over all. Monopile, column: two short wide groups far apart. Bridge: high on towers. Transformer: two trains, stools, chains. Reel: cradle, both trains coupled.
+**Twelve ready sets, proposal for 0889f:** ship section on a yard transporter · patrol ship on 96 · monopile 90 · transition piece · jacket 104 · station top 200 · tower piece upright · transformer 28 · column on two loose trains · bridge on towers · tunnel shield · cable reel 12.
+
+# 6. Rules, what is missing, what is too rare (for all)
+
+**On a private site or a closed road none of the road rules below count** [E]. That is where nearly all of these drive. Then: a vest and helmet for everyone, beacon on, one operator, watchers at the corners [E].
+
+## Netherlands, [RDW's page](https://www.rdw.nl/zakelijke-partners/exceptioneel-transport/zorgen-voor-een-veilige-rit/aanhouden-rijtijden-en-regelen-begeleiding) [O, 25 Dec 2026]
+
+| | Escorts, motorway | Escorts, other roads | When |
+| --- | --- | --- | --- |
+| Width to 3.50 m | 0 | 0 | any |
+| 3.51 – 4.00 | 0 | 1 | any |
+| 4.01 – 4.50 | 1 | 2 | 10 – 15 and 20 – 06 h |
+| 4.51 – 5.00 | 2 | 2 | 20 – 06 h |
+| **5.01 and more** | 2 | 2 | 22 – 06 h |
+| Length to 27.50 m | 0 | 0 | any |
+| 27.51 – 32.00 | 0 | 1 | 10 – 15 and 20 – 06 h (motorway: any) |
+| 32.01 – 40.00 | 0 | 2 | the same |
+| 40.01 – 50.00 | 1 | 2 | 10 – 15 and 20 – 06 h |
+| 50.01 and more | 2 | 2 | motorway 20 – 06 h; others 10 – 15 and 20 – 06 h, or as the road's owner says |
+| Over 100 t | 2 | 2 | 10 – 15 and 20 – 06 h |
+
+Weekends free unless the road's owner says otherwise. So **two trains side by side (5,330) on a public road = night, two escorts.**
+
+## United Kingdom, [Special Types Order 2003](https://www.legislation.gov.uk/uksi/2003/1998) [O]
+
+- Width: over 3.0 m police are told, over 3.5 m an attendant, over 5.0 m written consent, 6.1 m the most. Speed for very wide loads 40 / 35 / 30 miles an hour on motorway / dual road / others.
+- Attendant is extra to the driver, sees the vehicle all the time, radio link when in another car.
+- Load sticks out in front or behind: over 1 m clearly visible; **over 2 m an end board** (within 500 of the end, lowest edge at most 2,500 high); **over 3 m also a board on each side**; forward over 4.5 m or rear over 5 m more side boards, 2.5 m / 3.5 m apart. Sideways more than 305: boards seen from front and rear, or bright red, yellow or white tape. Boards lit at night. How the boards look is a drawing in the order, not read.
+- **Straddle carrier on a public road:** only between near sites, at most 3 m wide, 12 miles an hour. So the container ones never go there.
+
+Germany and others: not looked up; `tasks/0884/REF-trailers.md` has the marks and lamps for long and wide loads.
+
+## Missing in the brief, often seen
+
+1. **Yard tractor** (short cab, lifting fifth wheel) with roll trailers: the most common machine in any port [E]. Put it with the port platform.
+2. **Reach stacker** and heavy fork lift (16 – 50 t): in every yard and steel works [E]. A brief of its own.
+3. **Small self-propelled with its engine inside** (4 lines, 2,350 – 2,430 wide, no pack): nice and simple, goes with 0889a.
+4. **Blade lifter** on modules: holds a wind turbine blade at its root, up to 60° or nearly 90°, turns it all round ([O](https://www.cometto.com/products/modular-systems/blademax-blade-lifter-wind-turbine-blades/)). Belongs to 0884n.
+5. **Ballast wagon of a crawler crane** on modules ([O](https://www.cometto.com/products/modular-systems/spmt-self-propelled-modular-transporter/)): for the crane tasks.
+6. **Steel road plates and mats** under the wheels, ramps, stools standing about, pump hoses: they make a scene real.
+
+## Too rare to make
+
+Rocket and antenna carriers · anode and crucible carriers for aluminium · mining cassette carrier · driverless platforms with roller wheels · 1,000-line giants (0889a's table can still do them) · ladle carrier, unless he asks for a steel works.
+
+# Report
+
+- **Done:** all six parts, findings only: no code, pictures or tests. Part 1 was corrected after the makers' pages could be opened (2- and 5-line modules exist; several numbers now read at the source).
+- **Opened at the source:** Goldhofer, Scheuerle, Cometto, Kamag, Kress, AeroGo, Enerpac, Combilift, Konecranes, Liebherr, the Dutch and UK road rules. **Only from a search:** all boat lifts, roll trailer details, bridge and tunnel carriers, most of the real jobs in part 5. **Would not open:** Mammoet, Sarens, the US road authority, Kalmar, Marine Travelift.
+- **Open:** sizes of arm, turntable and bed thickness; line spacing and cab of yard transporters; a 300 t boat lift; number of slings; a stadium roof on modules. All marked [E] or named in "Not found".
+- **Settings:** 15 makers' web addresses were added to the environment's allowed list, with the owner's OK.
+- **Model:** Opus · Medium. Right for this; a reading task of this size could also go to Sonnet · Medium.
