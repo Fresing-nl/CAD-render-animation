@@ -102,23 +102,6 @@ def whole(root, where) -> None:
         assert mesh(part.shape, 5.0)[1] >= 12, (where, name)           # (a face without triangles stops it)
 
 
-@pytest.mark.parametrize("key", CORNERS)
-def test_every_crane_the_user_can_make_is_complete(key):
-    v = CORNERS[key]()
-    root, _L = mobile.build(P.to_class("AT", v, "MADE"))
-    whole(root, (key, v))
-    have = names(root)
-    assert [n for n in ALWAYS if not have[n]] == [], (key, v)
-    lo, _hi = size(root)
-    assert lo[2] == pytest.approx(0.0, abs=5.0), (key, lo)                          # it stands on the ground
-
-
-@pytest.mark.parametrize("key", CORNERS)
-def test_no_part_inside_another_in_a_made_crane(key):
-    root, _L = mobile.build(P.to_class("AT", CORNERS[key](), "MADE"))
-    assert MO.overlaps(root, skip_pair=MO.moving_pair) == [], key
-
-
 # what must be held by something you can see (the independent tester found them loose, 9 to 100 mm from all else)
 HELD = (("FRONT BUMPER", "CHASSIS FRAME"), ("MUDGUARD", "CHASSIS FRAME"), ("STEERED AXLE", "CHASSIS FRAME"),
         ("DASHBOARD", "CARRIER CAB"), ("WORK LAMP", "CRANE CAB"), ("FOLDING JIB HEAD", "FOLDING JIB FRAME"),

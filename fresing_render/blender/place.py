@@ -482,6 +482,8 @@ def _after(scene) -> None:
         print("Fresing Render: after Place:", exc)
     from . import maker_cranes
     maker_cranes.machine_changed(scene)          # task 0834b: Lift and move ends over the machine where it stands now
+    from . import floor_ways
+    floor_ways.touch(scene)                      # task 0866c: the ocean floor makes room where it stands now
 
 
 def back_to_cad(scene, objs) -> str:

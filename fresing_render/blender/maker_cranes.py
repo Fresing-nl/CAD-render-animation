@@ -179,7 +179,8 @@ def release(scene) -> dict:
 
 def register():
     if sync not in MW.AFTER:
-        MW.AFTER.append(sync)                            # (after the doors' hook: 0622a puts its own first)
+        MW.AFTER.insert(0, sync)                         # (before the doors' joints, whose batch ends with the scene
+        #                                                  update that takes the cranes' changes in too: task 0860b)
     if _note not in lead_motions.NOTES:
         lead_motions.NOTES.append(_note)
     if _on_load not in bpy.app.handlers.load_post:
@@ -722,6 +723,7 @@ def follow(scene, rode=None, changed: bool = False) -> int:
     ``changed``: a crane changed (for a motion without a record). Returns how many were made again."""
     if HOLD[0] or not len(scene.fresing.lead_motions):
         return 0
+    MW.empty_bin()                                       # (task 0860b: what this change took away, before a scene update)
     n = 0
     for cid, root in roots(scene).items():
         try:

@@ -136,6 +136,11 @@ fn(id="scene.terrain", order=1505, title="Surroundings maker, Outdoor: the groun
    short="Terrain",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model a landscape round the machine and texture it by hand"))   # task 0627b
+fn(id="scene.beach", order=1505.5, title="Beach…: dunes, dry and wet beach, sand bars and the sea bed, with the sea in it",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.coast_make", guide="outdoor-beach",
+   tour=("outdoor_beach",), pccheck=("maker.beach",), since="0.2.674", short="Beach",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "shape, paint and plant a beach by hand and lay the sea in it"))   # task 0873a
 fn(id="scene.terrain_brushes", order=1506, title="Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_brush", guide="terrain-brushes",
    since="0.2.474", changed="0.2.638", short="Shape the ground",
@@ -172,6 +177,11 @@ fn(id="scene.maker_ws_save", order=1493.4, title="Workshop: Save as my workshop�
    tour=("maker_hall",), pccheck=("maker.presets",), since="0.2.625", short="Save workshop",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 900, "build the same hall again in the next project"))                             # task 0625d
+fn(id="scene.maker_generate", order=1493.6, title="Workshop: Generate… makes a whole workshop of a kind; Again makes another one",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_generate", guide="workshop-generate",
+   tour=("maker_generate",), pccheck=("maker.generate",), since="0.2.671", short="Generate hall",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 5400, "model a hall with its doors, windows, crane, lamps and looks round the machine"))   # task 0860b
 fn(id="scene.ocean_types", short="Ocean types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
@@ -236,6 +246,11 @@ fn(id="scene.water_shore", order=1517.9, title="Water: a wet edge on the ground 
    family="scene", panel="FRESING_PT_maker_window", prop="water_level", guide="water-shore", tour=("water_edge",),
    pccheck=("scene.water",), since="0.2.619", short="Wet shore",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0631d
+fn(id="scene.moving_water", order=1518.5, title="Moves the water: a river, pond or lake moves round a part, also while it moves",
+   family="scene", panel="FRESING_PT_moving_water", button="fresing.moving_water_tick", guide="moving-water",
+   tour=("moving_water",), pccheck=("scene.moving_water",), since="0.2.674", short="Moves the water", headline=True,
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "simulate the water round the part in another program and bring its meshes in"))   # task 0862b
 fn(id="scene.sea_more", short="Sea: more", order=1520, title="Sea: fetch, wave groups, crest length, swells, current, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="fetch", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))
@@ -257,7 +272,7 @@ fn(id="scene.sea_ground", order=1550, title="Sea cut-away shows the ground", fam
    prop="sea_cut_ground", guide="sea-ground", tour=("marine",), pccheck=("scene.sea_ground",), since="0.2.115",
    workspaces=("offshore", "education"))
 fn(id="scene.ocean_floor", order=1555, title="Detailed ocean floor", family="scene", panel="FRESING_PT_scene",
-   prop="sea_floor", guide="ocean-floor", tour=("sea_floor",), pccheck=("scene.ocean_floor",), since="0.2.645",
+   prop="sea_floor", guide="ocean-floor", tour=("sea_floor",), pccheck=("scene.ocean_floor",), since="0.2.645", changed="0.2.670",
    workspaces=("offshore", "education"))
 fn(id="scene.real_sun", order=1557, title="The real sun for a place and a date", short="Real sun", family="scene",
    panel="FRESING_PT_scene", prop="real_sun", guide="real-sun", tour=("real_sun",), pccheck=("weather.real_sun",),

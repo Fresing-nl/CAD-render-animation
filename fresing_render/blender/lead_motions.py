@@ -900,7 +900,7 @@ def set_by(scene, anim, b, joint: str) -> str:
     return who
 
 
-def _start_state(scene, anim) -> dict:
+def start_state(scene, anim) -> dict:
     """{joint: value} where Build starts: the pose it put back (a Build stands) or the joints now, then the start
     scene's pose."""
     from . import animation, states
@@ -925,7 +925,7 @@ def places_before(scene, anim, b) -> tuple[dict, dict]:
     The step row's note reads it, so it is there before Build."""
     from . import animation
     s = scene.fresing
-    st = _start_state(scene, anim)
+    st = start_state(scene, anim)
     pos: dict = {}
     for x in _before(anim, b):
         if x.kind == "JOINT":

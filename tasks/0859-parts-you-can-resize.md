@@ -87,7 +87,7 @@ welcome test ("About opens in a window of its own").
 
 # 0859b – In the app (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** the session's
 **Area:** new `blender/ops_parts.py`, new `ui_parts.py`, `core/places.py`, the Assets window's source (`libraries.register_source`), functions, tour, PC check, guide. **Not:** `core/parts/` (c – h add to it beside you), `blender/parts.py` beyond a fault found
 
 `tasks/0859/PARTS-API.md` part 2.
@@ -101,11 +101,47 @@ welcome test ("About opens in a window of its own").
 
 **Done when:** the five kinds put on the test crane by clicks in a real-app test: a wheel on a shaft that turns, a pipe along a line, a bolt in a hole · one green `[full run]`, `changes/0859b.md`, report, queued.
 
+## Report (0859b, 24 Dec 2026)
+
+**What there is now.** 2 Structure > **Parts library**: **Add a part…** opens the Assets window on its new tab **Parts** (17 kinds today, a picture each,
+found by themselves; search in English, Dutch, German). Double-click one: the window closes and the part hangs on the mouse. It goes on a
+face, on a shaft (round side or flat end), in a hole (it takes the hole's size, a bolt also its length; no nut where there is no room behind a
+blind hole), on the shaft of another library part, on the floor, or from point to point (**L**; a third point bends a pipe). Typing gives the
+size, R turns 15°, Esc leaves nothing behind, one undo step. The selected part has its box: one text field, two lines that are always there,
+Make it … anyway, Take the new shape, All sizes, Fix it to… / Let go, Make it turn, Let it push… (cylinder), remove. Green arrows in the view
+with the new shape as an outline. Not in the Client view.
+
+**Done when**
+- Five kinds by clicks on the test crane: `tools/ui_test_parts.py`, 32 checks (a wheel on the boom's pin turns 40° with it, a pipe with a bend through
+  three points, an M24 in the emptied Ø26 hole, a beam with a typed size, gears that turn; an arrow pulled; Ctrl+Z each time).
+- `tests/test_parts_app.py`: 42 tests. Tour set "parts" (1 stop, 0 clashes to check: no film), PC-check line `structure.parts`, three function
+  entries, guide section with two pictures, search words, three guide questions.
+
+**Measured** (4-core web machine, 25,034 objects = the test crane copied, no window): a new size **0.34 – 0.37 s** (limit 0.4 s); a mouse move
+with a part on it 0.7 ms (the first one 0.15 s). **Not as the brief expected:** putting one down takes **3.0 – 3.6 s** (a wheel on a shaft 5.9 s: its joint as well),
+not 1.6 – 2.5 s; two thirds of it is Blender's own update for a project that got new objects. The text by the mouse says the time first and the
+mouse shows Blender's wait sign; from the second part on it says what the last one took on that PC. Not measured on the owner's PC.
+
+**Differs from the brief**
+- The "hand symbol" is Blender's wait cursor + the words "Putting it in: takes about 3 s".
+- The Assets window closes when a part is picked: it lies over the view the part has to go into.
+- Several of the same with one pick: not made (copy, or Pattern…).
+- `core/parts/` and `blender/parts.py` unchanged.
+
+**Left open**
+- A cylinder is two steps: draw it from pin to pin, then Let it push… and click the two parts.
+- Only the shapes' own real sizes are arrows; a cylinder that already pushes shows none (the machine sizes it).
+- 0859i (own parts) can use `asset_sources` kind "part"; a new kind needs nothing in this task's files.
+
+**Runs on GitHub:** two `[full run]`s: the first (51654773067) was replaced while 142 of its 169 jobs still waited, because two faults were found
+meanwhile (the flat end of a shaft, a cylinder that waited for a third click); the second, 51656197725, is green at the first try (32 min, runners were scarce).
+**Work:** Opus · Medium, right for it. No subagent (the brief asks for none); the second AI's review follows after the merge.
+
 ---
 
 # 0859c – Bolts, nuts, holes (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec 2026) · **Branch:** `claude/wonderful-goldberg-30fi66`
 **Area:** `core/parts/fasteners.py` (yours alone; today's bolt kind stays as it is), tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
 
 1. Hexagon bolts and screws (ISO 4014, 4017), socket head (ISO 4762), countersunk (ISO 10642), nuts (ISO 4032, lock nut), washers, studs, eye bolt for machines (not lifting gear: 0825a), levelling foot (table of a maker).
@@ -115,11 +151,47 @@ welcome test ("About opens in a window of its own").
 
 **Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/c/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
 
+## Report 0859c (25 Dec 2026)
+
+**What there is now.** Nine new kinds in the set "Fasteners", nothing of it visible in the app yet (0859b's button is not on `main`): hexagon
+screw (ISO 4017 / 4014), socket head cap screw, countersunk screw, nut and lock nut, washer (plain, large), stud (two nuts, screwed in, threaded rod), eye
+bolt, levelling foot, and **bolts for a hole pattern**. 0859a's bolt stays.
+
+- **Every hole of a pattern:** one clicked hole finds the others (`same_holes`), `for_holes` makes the bolts: a flange with 12 holes of 22 mm that clamps
+  48 mm gets 12 x ISO 4014 M20 x 80 with washers and nuts, 8 mm past the nut. The length is always one that is sold; if none is long enough it says so. Holes
+  that lie on no circle work too. For 0859b: `tasks/0859/FASTENERS-API.md`.
+- **Sizes:** all read at the source; what differs between sources and what we drew ourselves is in `tasks/0859/c/SOURCES.md`.
+- **The tester's doubt (M14) was right:** 21 mm across flats, not 22. The first bolt has it now (its version is 2). Pipes and wheels are unchanged.
+- **Names:** every part is sorted into the group it starts in (tested per part).
+- **Pictures:** a sheet per kind in `tasks/0859/c/`, looked at.
+
+**Differs from the brief**
+- The eye bolt is DIN 444 (the flat eye a pin goes through), because DIN 580 is lifting gear (0825a). Typing "DIN 580" says so.
+- 0859a's bolt was to stay as it is; only its M14 size changed.
+- One line in a shared file, `core/parts/check.py`: a kind may name a saved value that nobody types (`kept`: the places of holes that lie on no
+  circle). As a `Field` it failed 0859b's test "every setting has a field"; found by trying both branches together, before the train.
+
+**Measured** (4-core web machine, 25,000 simple objects, no window): 12 bolts with nuts and washers (48 parts): another thickness or thread 0.27 – 0.29 s;
+making them 1.9 s, another number of holes 1.6 s, a single screw 1.5 s (Blender's own pass over the scene, as in 0859a). Triangles: 12 x M20 11,280 with
+nuts and washers; 24 x M30 studs 29,568.
+
+**Tested:** `core.parts.check --step` clean for all ten kinds; 99 new tests, 4 of them in Blender (bolts put into a leaning flange from its own round
+faces; every screw of a set turns out about its own middle). Two `[full run]`s, both green (51681424021, 51684268545): the second for the `check.py` line, found after the first. Together with 0859b's branch: 532 parts tests pass.
+
+**Left open**
+- How thick the clamped parts are is the button's to find (0859b); the function takes the number.
+- The levelling feet are one maker's range (Elesa LMP, plate 40 – 80, M8 – M24), without the rubber versions. Which eye-bolt lengths exist per thread was
+  in no source: the usual series is offered.
+- No independent tester (the second AI's review follows after the merge).
+- With the owner's OK in the chat, `www.elesa.com` and `www.westfieldfasteners.co.uk` were added to the environment's allowed hosts (still there).
+
+**Model · effort:** Opus · Medium, right for this. No subagent wrote code; one was used to read web pages and got nothing (sites blocked then).
+
 ---
 
 # 0859d – Steel, stairs, ladders, handrails, gratings (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (24 Dec 2026) · **Branch:** `claude/gallant-lamport-jnn63w`
 **Area:** `core/parts/steel.py` (yours alone; today's beam kind stays as it is), new `core/parts/access.py`, tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
 
 1. Angles, channels, flat bars, square and round tube beside today's beams, cut at an angle; end plates and base plates with their holes.
@@ -128,6 +200,46 @@ welcome test ("About opens in a window of its own").
 4. A walkway from these: grating between two beams with rails on the open sides, as one kind.
 
 **Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/d/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
+
+## Report (0859d, 24 Dec 2026)
+
+**What there is now.** Fourteen new kinds, ready for the panel of 0859b (nothing to see in the app before that):
+
+- **Steel** (`steel.py`; the beam is as it was): angle, channel, flat bar, square / rectangular tube, round tube, all but the round one cut at an
+  angle; column with foot and end plate and anchors; plate with holes. "50 x 50 x 1500" is read as a length of 1,500, not a wall of 1,500.
+- **Access** (`access.py`): handrail along a line (corners round, slopes up to 45°), stairs, ladder with cage, grating, walkway.
+- **Routes** (`routes.py`, one file more than the brief named: one file would have been 1,085 lines): cable tray with supports and cables (also
+  straight up a wall), safety fence with a door that is a joint (0 … 110°).
+
+**The rules are worked out, and said when they do not hold.** Stairs from 300 to 15,000 mm high, every 37 mm at four slopes: each step inside the rule,
+above 4 m several flights with landings. Ladders up to 10 m, a cage from 3 m; higher is refused in words. Rails: posts at most 1,500 apart on a run, a
+second knee rail when a gap would pass 500. A line that crosses itself or turns too tightly for a tray or a toe board is cut off there, and said.
+
+**Pictures:** `tasks/0859/d/` – every kind small, usual, large, and beside a person at 1 m and 10 m. **Sources:** `tasks/0859/d/SOURCES.md`.
+
+**Measured (web machine, 4 cores).** `check --step` right for all new kinds. Triangles at the usual size: 12 (flat bar) … 11,600 (stairs); fence 10,216,
+handrail 5,592, cable tray 5,572, walkway 3,300, ladder 2,444. Long gratings, walkways, trays and fences draw themselves light and say so. Twelve
+sections weigh what the lists say within 2.5 %. The library's own check never bends a line: 25 random lines for each of handrail, tray and fence are
+in the tests; before that was tried, 4 of 60 trays came out broken.
+
+**Left open / to know**
+- **The numbers of EN ISO 14122-3 and -4, gratings, trays, fence and flat-bar widths come from web-search summaries; the pages could not be opened
+  from here** and the standards are sold. Right for a picture; hold them against the standard before something is built by them. The angle, channel
+  and tube tables were opened and read.
+- **Out as STEP is slow for what has many openings:** about 15 s for the walkway's floor, 48 s for a 5 m stair (four other programs running). Cause: `step.py` cuts each opening by
+  itself; one face with all its holes, made solid once, should take a fraction (not tried; `step.py` is shared). "Drawn: light" is quick.
+- **`step.py` stops with an error** when OpenCascade gives an empty shape back (seen with two tubes of the same thickness crossing on a slope): `_box` in
+  `_melted` should sit inside the `try`. Avoided here: posts are 6 % thinner than the rail.
+- **What the contract cannot do:** a round tube cut at an angle; round corners on a tube or angle with a cut end (drawn sharp there). Both need a new
+  piece in `shapes.py` + `step.py`.
+- A walkway is straight and level; a fence and a tray with corners are level; the cross bars of a grating are as high as its bearing bars.
+- Not tried: Windows, the app's window (no button yet), undo, a model update under a part.
+- No independent tester (the brief asks none): the second AI's review after the merge.
+
+**Runs:** one full run, 51655360053 (176 jobs). One piece was red, the timing check of the real-app test `liftdrawing` (33 ms for the drawing on the
+ground), which uses none of these files; only that job was run again and was green.
+
+**Work:** Opus · Medium, right for it.
 
 ---
 
@@ -215,12 +327,46 @@ green when only those were run again (run 51458088182).
 
 # 0859g – Controls and handling (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** done (24 Dec 2026) · **Branch:** `claude/keen-lovelace-h6t945`
 **Area:** new `core/parts/controls.py`, tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
 
 Control cabinet with doors that open, box with buttons and emergency stop (how many, which colours), signal lamp with its colours, hand wheel, handle, knob, lever, castor (swivel or fixed; its fork turns, the wheel rides on it), gauge, sensor, light fitting. No maker's name, logo or colours.
 
 **Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/g/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
+
+## Report (0859g, 24 Dec 2026)
+
+**Built:** eleven kinds in `core/parts/controls.py` – control cabinet, button box, signal lamp, hand wheel, U handle, knob
+(star or ball), clamping lever, castor (swivel or fixed), pressure gauge, sensor, light fitting. Doors, hand wheel and
+its handle, lever, castor and gauge needle turn. Nothing to see in the app before 0859b, so no version.
+
+**Checked** (on the web machine): `core.parts.check --step` right for all eleven; `tests/test_parts_controls.py` with
+`tests/test_parts_kinds.py` 160 passed (clash check over each turning joint: 0 rows); all far below 20,000 triangles
+(largest about 10,600, the 500 mm hand wheel). Picture sheets in `tasks/0859/g/` (small, usual, large, a person at 1 m
+and 10 m).
+
+**Sizes** (`tasks/0859/g/SOURCES.md`, row by row). Read on the maker's sheet: hand wheels 80 – 250, star knobs, levers,
+U handles, the 100 mm castor. Seen only in a web search's text: ball knobs, other castors, button boxes, signal lamps,
+gauges, sensors, cabinets. No source: hand wheels 315 – 500, light fittings, and the single numbers listed there.
+Reading the sheets corrected the hand wheel, the star knob (four lobes, not five), the handle, the lever and the
+100 mm castor. For this the owner allowed `docs.rs-online.com` on the card (environment "CAD-render-animation").
+
+**Left open, in a shared file (not edited, as the brief says):** `blender/parts.py` line 642 writes a turning joint's
+limits to `angle_min` / `angle_max`; the fields are `rot_min` / `rot_max`, so a kind with limits on a turning joint
+stops with an error. Until it is fixed the cabinet's doors and the gauge's needle have no limits
+(`tasks/0859/CONTROLS-API.md` says what to give them then).
+
+**Not tried:** Windows; the parts in the real app's window (put, resize by arrow, undo, model update) – 0859b's part.
+
+**Work:** Sonnet · Medium, right. Two web-fetch subagents tried the makers' pages before the network allowed them and
+got nothing. One `[full run]`.
+
+**25 Dec, after the merge train went red with this task on board:** 0859b (on `main` meanwhile) asks a field for every
+setting of a kind (`test_every_setting_of_every_kind_has_a_field`); `buttons` and `colours` are texts and had none.
+`blender/ops_parts._field` now makes a text field for a text setting (shared file, on the owner's request), with a test;
+the guide's parts-library section names the controls. Checked: `test_parts_app.py`, `test_parts_controls.py`,
+`test_parts_kinds.py` 232 passed, guide tests 24 passed, `[full run]` 51827097657 green – after re-running two jobs that
+hung while GitHub fetched the code. Still no version. Two `[full run]`s in all.
 
 ---
 
@@ -232,3 +378,29 @@ Control cabinet with doors that open, box with buttons and emergency stop (how m
 Bollard (ISO 13795, double and single), cleat, fairlead with rollers that turn, Panama chock, hatch cover, watertight door that opens, ventilator, manhole, ladder rungs for a hull, rubber fender (cylinder, cone, D), container corner casting and twist lock, sea-fastening plate and stopper, deck padeye drawn as steel only (rated ones are 0825a's). Sizes from standards or two makers' tables.
 
 **Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/h/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
+
+## Report (0859h, 25 Dec 2026)
+
+**Built:** `core/parts/ship.py`, the set **"Ship and quay"**, 17 kinds: bollard (double and single), cleat, chock (closed, Panama), roller
+fairlead (2 – 4 rollers that turn), hatch cover and weathertight door (both open), manhole, mushroom ventilator (cap lifts), rungs for a
+hull, fenders (cylinder, cone, D), container corner casting, twist lock (head turns), sea-fastening plate, stopper, deck padeye (steel
+only, nothing rated). No shared file edited. Nothing raises a version (0859b had not landed).
+
+**Checked on the web machine:** `core.parts.check --step` clean for every kind; `test_parts_kinds.py`, `test_parts.py`,
+`test_parts_list.py` 265 passed; 0859b's `test_parts_app.py` (its branch, with this file) 42 passed. Every usual size is under 20,000
+triangles (most under 7,000; manhole 15,900). The longest rung ladder is 30,720. Picture sheets: `tasks/0859/h/`.
+
+**Against the brief** (details and sources: `tasks/0859/h/SOURCES.md`):
+- ISO 13795 was not found: bollards are drawn after JIS F2001 (double) and JIS F2804 (single).
+- The door is **weathertight** (CB/T 3477), not watertight: no watertight table was read.
+- Most sizes rest on one maker's datasheets, not two, and the standards themselves were not opened.
+- Cleat, twist lock, sea plate, stopper, padeye and rungs have no table: ours.
+- The chock sheets do not name their letters; read as opening, outside length and height, depth.
+
+**Network:** `www.jinbomarine.com`, `therubbercompany.com`, `www.shibata-fender.team` were added to the allowed hosts of the personal
+environment "CAD-render-animation" (the owner approved the card). Before that, a web-fetch attempt on a blocked site was refused by the
+permission check; nothing was fetched another way until the hosts were allowed.
+
+**Open:** watertight door from a table; ISO 13795 sizes; a second maker for the fenders and fittings.
+
+**Model:** Sonnet · Medium – right. **Runs:** one `[full run]`. **Subagents:** web-fetch only (they got no data).

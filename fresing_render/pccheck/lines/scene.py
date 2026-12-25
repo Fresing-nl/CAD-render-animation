@@ -683,9 +683,11 @@ def scene_sea_ground(ctx):
 
 @line("scene.ocean_floor", "The detailed ocean floor under a cable", "0.2.645",
       what="The sea cable test model over the five ocean floors: each one makes its ground and its stones, nothing lies "
-           "on the cable's way; Stones and boulders rendered small (processor, draft) next to the plain sand: another "
+           "on the cable's way; a pallet put on the seabed clears its place and gives it back; Stones and boulders rendered small (processor, draft) next to the plain sand: another "
            "picture, no glowing sand, and how much longer it takes (task 0805)", order=1175)
 def scene_ocean_floor(ctx):
+    import bpy
+
     from ...blender import ocean_floor, paths, paths_sea
     from ...blender import tour
     from ...core.ocean_floor import FLOORS
@@ -711,6 +713,18 @@ def scene_ocean_floor(ctx):
         _check(bed.data.materials[0].name.startswith(ocean_floor.ground_material(kind).name), f"{kind}: not its ground")
     check.setup(scene)
     said = check.check(scene)
+    from ...blender import surroundings              # task 0866c: something put down there clears its place
+    ways = bpy.data.objects[ocean_floor.WAYS]
+    was = ways["fr_floor_parts"]
+    prop = surroundings.add_prop(scene, "PALLET")
+    x, y, z = ways["fr_floor_centre"]
+    prop.location = (x, y, z)
+    bpy.context.view_layer.update()
+    _check(ocean_floor.refresh_ways(scene) and ways["fr_floor_parts"] != was, "the floor made no room for a pallet on it")
+    bpy.data.objects.remove(prop)
+    bpy.context.view_layer.update()
+    ocean_floor.refresh_ways(scene)
+    _check(ways["fr_floor_parts"] == was, "the pallet's place was not given back")
     info = _cpu_still(ctx, scene, "ocean_floor", "Stones and boulders on the detailed ocean floor (processor, draft)",
                       model_check=False)
     a, b = (read_pixels(os.path.join(ctx.work, f"{k}.png"))[..., :3] for k in ("ocean_floor_off", "ocean_floor"))
@@ -1065,6 +1079,38 @@ def scene_wake(ctx):
     animation.clear_keys(scene)
     _check(wake.shown(scene) == "straight", "Clear keys did not bring the live wake back")
     return "live, a stop, Trail and Clear keys all show the right water"
+
+
+@line("scene.moving_water", "Water that moves round parts", "0.2.674",
+      what="A river with a pile and a rock in it and a wheel that drives through, all with Moves the water ticked, built "
+           "and worked out: how high the water moves, how well it meets the river at its edge, the time per picture on "
+           "the processor and – with a graphics card – on the card, and how far the two differ; rendered small "
+           "(processor, draft): judge foam and drops at the wheel and no line round the moving water", order=2645)
+def scene_moving_water(ctx):
+    import bpy
+
+    from ...blender import animation, moving_water as MW, moving_water_bench as MB
+    scene = ctx.fresh(CRANE_A)
+    d = MB.set_up(scene)
+    info = animation.bake(scene, d["anim"])
+    _check(not info["warnings"], "; ".join(info["warnings"]))
+    text = MB.check(scene)
+    ms, far, why = MB.compare(scene, 24)
+    ctx.metric("moving_water.processor", ms[0], "ms")
+    if len(ms) > 1:
+        ctx.metric("moving_water.card", ms[1], "ms")
+        _check(far < 60.0, f"the graphics card's water stands {far:.0f} mm off the processor's")
+        text += (f"; per picture: processor {ms[0]:.0f} ms, graphics card {ms[1]:.0f} ms, at most {far:.1f} mm apart after "
+                 f"24 pictures")
+    else:
+        text += f"; per picture: processor {ms[0]:.0f} ms, no graphics card used ({why})"
+    MB.camera(scene)
+    scene.frame_set(80)
+    MW.sync(scene)
+    bpy.context.view_layer.update()
+    _small_output(scene.fresing)
+    _cpu_still(ctx, scene, "moving_water", "Water round a pile, a rock and a wheel", False)
+    return text
 
 
 @line("scene.hall", "Surroundings: CNC hall", "0.2.12", what="The crane in the CNC hall (Simple), rendered small", order=1450)
@@ -2174,7 +2220,8 @@ def place_remove(ctx):
     left = [o.name for o in scene.objects if o.get(build.PROP_KIND) in build.MODEL_KINDS + build.JOINT_KINDS]
     _check(not left and not len(s.joints) and not len(s.cylinders) and not len(s.callouts),
            f"left after Remove: {left[:5]}, {len(s.joints)} joints, {len(s.callouts)} labels")
-    _check(not any(len(a.blocks) for a in s.animations), "an animation step of the crane is left")
+    # (the lesson's camera flight stays: its camera is still there, task 0856b)
+    _check(not any(b.kind != "CAMERA" for a in s.animations for b in a.blocks), "an animation step of the crane is left")
     return "trolley: its joint went, the rest builds; crane: nothing left"
 
 
@@ -2576,6 +2623,64 @@ def maker_presets(ctx):
             f"environment in {env_s:.2f} s; render {info['seconds']} s")
 
 
+@line("maker.generate", "Surroundings maker: Generate… makes a workshop of each kind round the mill; Again, Back, a number",
+      "0.2.671",
+      what="Fresing > Surroundings maker…, Workshop, Simple, Generate…: each of the seven kinds round the test mill, then a "
+           "machine shop with number 217, Again five times, Only the looks, Only the things, Back, and 217 typed again: the "
+           "same workshop, the mill never moved; rendered small from inside (processor, draft): judge a machine shop with "
+           "the mill on its free floor", order=2597)
+def maker_generate(ctx):
+    import bpy
+
+    from ...blender import maker_workshop as M, ops_maker_generate as O, render
+    from ...core import workshop as W, workshop_gen as G, workshop_kinds as K
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "ws_generate"), "the Workshop tab's Generate is missing")
+    root = M.machine_roots(scene)[0]
+    stood = root.matrix_world.copy()
+    made = []
+    for kind in K.ORDER:
+        O.forget()
+        O.pick_kind(kind)
+        O.FORM["size"] = "S"
+        t0 = time.perf_counter()
+        O.generate(scene, "1")
+        bpy.context.view_layer.update()
+        made.append(time.perf_counter() - t0)
+        h = O.hall(scene)
+        _check(h is not None and h.rec["kind"] == kind, f"Generate did not make a {K.table()[kind]['words']}")
+    O.set_up_test(scene)
+    first = W.to_data(M.get(scene))
+    again = []
+    for _ in range(5):
+        t0 = time.perf_counter()
+        O.again(scene)
+        bpy.context.view_layer.update()
+        again.append(time.perf_counter() - t0)
+    _check(G.number_text(O.hall(scene).rec) == "222", "Again did not count on from 217 to 222")
+    O.again(scene, "looks")
+    O.again(scene, "things")
+    O.back(scene)
+    O.back(scene)
+    _check(G.number_text(O.hall(scene).rec) == "222", "Back did not bring the workshop from before")
+    O.generate(scene, "217")
+    _check(W.to_data(M.get(scene))["walls"] == first["walls"], "number 217 did not make the same walls again")
+    words = O.check_test(scene)
+    _check((root.matrix_world.translation - stood.translation).length < 1e-6, "the mill moved")
+    _outside, inside = M.test_cameras(scene)
+    scene.camera = inside
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "maker_generate.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "maker_generate", "A generated machine shop, number 217, round the test mill (processor, draft)",
+                model_check=False)
+    ctx.metric("a workshop generated (slowest of 7 kinds)", max(made), "s")
+    return (f"{words}; each kind made in at most {max(made):.2f} s, Again in at most {max(again):.2f} s; render "
+            f"{info['seconds']} s")
+
+
 def _yard_ground():
     """A grey yard round the made-up hall, 1 cm under its floor, for one outside picture."""
     import bpy
@@ -2910,6 +3015,46 @@ def maker_terrain(ctx):
     return (f"{note}; a mouse point of a raise stroke {up.point:.1f} ms with its tiles (paint "
             f"{colour.point:.1f} ms); project {size:.1f} MB; "
             f"render {info['seconds']} s")
+
+
+@line("maker.beach", "Surroundings maker: a beach with dunes and the sea, the crane half in the water", "0.2.674",
+      what="Fresing > Surroundings maker…, Outdoor > Beach…: a beach made round the test crane, the crane put in about 1 m of "
+           "water and stood on the sand there, the sea at low and at middle tide, the sea bed meeting the beach's edge, "
+           "saved size; rendered small (processor, draft): judge the crane standing in the sea before a wet and a dry beach "
+           "with grassy dunes, the coast going on at both sides", order=2597)
+def maker_beach(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_coast as M, render
+    from ...core import coast as C
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "coast_make"), "the Outdoor tab's Beach button is missing")
+    t0 = _time.perf_counter()
+    M.make(scene, C.Coast(**M.TEST))
+    ctx.metric("beach.make", _time.perf_counter() - t0, "s")
+    t0 = _time.perf_counter()
+    M.put_machine(scene, "IN_WATER")
+    ctx.metric("beach.put_machine", _time.perf_counter() - t0, "s")
+    low = M.set_water(scene, "LOW")
+    t0 = _time.perf_counter()
+    z = M.set_water(scene, "MIDDLE")
+    ctx.metric("beach.water_level", _time.perf_counter() - t0, "s")
+    _check(abs(z - low - 0.7) < 1e-6, f"middle tide lies {z - low:.2f} m over low tide, not 0.7 m")
+    note = M.check_test(scene)
+    path = os.path.join(ctx.work, "beach.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    size = os.path.getsize(path) / 1e6
+    ctx.metric("beach.project", size, "MB")
+    scene.camera = M.test_camera(scene, "PC check beach")
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "maker_beach.png")
+    info = render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "maker_beach", "The crane in the sea before the beach (processor, draft)", model_check=False)
+    return f"{note}; project {size:.1f} MB; render {info['seconds']} s"
 
 
 @line("maker.buildings", "Surroundings maker: buildings and a yard on the ground, one moved", "0.2.626",
@@ -3957,3 +4102,43 @@ def scene_vehicle_lamps(ctx):
     _small_output(scene.fresing)
     _cpu_still(ctx, scene, "vehicle_lamps", "Vehicle lamps at night", False)
     return f"real lights: Few {n['FEW']}, Normal {n['NORMAL']}, All {n['ALL']}; stop lamps and hazard lamps work"
+
+
+@line("structure.parts", "Parts library: a beam, a bolt in a hole, a wheel on a turning pin, a pipe with a bend and gears put on the crane; a new size", "0.2.669",
+      what="Five parts of the library put on the test crane as the mouse does it: the bolt takes its hole's size, the wheel its pin's and turns "
+           "with it, the gears get their joints; a beam gets a size typed and an odd one with Make it anyway; the time of a size; saved and opened "
+           "again all still there; rendered small (processor, draft): judge the five parts, the wheel on the pin's end", order=2640)
+def structure_parts(ctx):
+    import bpy
+
+    from ...blender import ops_parts as O, parts, parts_example as E, render
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    got = E.set_up_test(scene)
+    _check(not E.faults(scene), "; ".join(E.faults(scene)))
+    beam = got["beam"]
+    O.select(bpy.context, beam)
+    n = len(scene.objects)
+    times = []
+    for text in ("HEB 220 x 900", "IPE 300 x 1500", "HEB 210 x 1200"):
+        t0 = time.perf_counter()
+        bpy.context.window_manager.fr_part_text = text
+        _update()
+        times.append(time.perf_counter() - t0)
+    ctx.metric("parts.size", max(times), "s")
+    _check(parts.settings(beam)["size"] in (200, 220) and "210" in O.said(beam), "an odd size did not say which one it took")
+    bpy.ops.fresing.part_anyway()
+    _check(parts.settings(beam)["size"] == 210 and len(scene.objects) == n, "Make it anyway did not make the beam 210")
+    E.test_camera(scene, "Parts")
+    blend = os.path.join(ctx.work, "parts.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(not E.faults(scene), "after opening the project again: " + "; ".join(E.faults(scene)))
+    _check(parts.settings(next(r for r in parts.roots(scene) if parts.data(r)["kind"] == "beam"))["size"] == 210, "the odd size was lost on saving")
+    png = os.path.join(ctx.work, "parts.png")
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    render.render_still(scene, s, "draft", filepath=png)
+    ctx.picture(png, "parts", "Five parts of the library on the crane (processor, draft)", model_check=False)
+    return f"5 parts; a new size in {max(times):.2f} s"
