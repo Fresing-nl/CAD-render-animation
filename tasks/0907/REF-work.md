@@ -257,3 +257,182 @@ from a clock; the step frame stands still over the ground while the tines are do
 stabiliser is the regulator's body with other things below; the measuring train is a coach of 0905.
 
 ---
+
+## Part 3 – The train that builds or renews track
+
+### 3.1 The kinds, and which one to make
+
+| | A. New track | B. Renewal in one pass | C. Renewal + ballast cleaning | D. Whole panels | E. Turnout |
+| --- | --- | --- | --- | --- | --- |
+| Before it | a flat bed of ballast, nothing else | the old track | the old track | bed, or old panels taken out | the old turnout |
+| Behind it | track without ballast between the sleepers | track, old rails lying on the sleeper ends | track, first tamping done | track in 18–30 m pieces with joints | the new turnout |
+| Material wagons | **behind** the machine, on the new track | **in front**, on the old track | in front; spoil wagons behind | beside or behind | beside or behind |
+| Pace | 360–430 m/h | 340–370 m/h | ~200 m/h | 125 m/h | one in ~8 h |
+| **For the app** | **make first: the clearest film – nothing in front, track behind** | **make second: the same train turned round, more to see** | too much: skip | good for small sites, two gantries | later, with 0904's turnouts |
+
+**Advice for 0907c: A, with B as the second setting.** Real machines do both: one is turned into the other "through conversion – change the
+working direction" [O, [maker](https://technology.plassertheurer.com/en/gleisumbau/ablauf-gleisumbau)].
+
+### 3.2 A – New track
+
+Sources: [maker's page on new lines](https://technology.plassertheurer.com/en/gleisumbau/ablauf-streckenneubau) ·
+[its drawing](https://technology.plassertheurer.com/storage/Ausgaben/Gleisumbau/Sonderbuttons/_multimediaImage/Gleisneubau-schaubild-EN.jpg) ·
+[a job in India](https://www.plassertheurer.com/en/today/stories/track-laying-for-indias-largest-railway-construction-project) · all [O].
+
+**Order, front to back**
+
+| # | Part | Length | Runs on | Mark |
+| --- | --- | --- | --- | --- |
+| 0 | Site vehicle (excavator or bulldozer) that pulls the rails out ahead | – | the ballast | [O] |
+| 1 | **Laying machine**: cab and platform at the front, crawler under its nose, long low beam with the sleeper belt, sleeper unit, rail clamps | ~40 m | **crawler on the ballast in front**, bogies on the new track behind | order [O], length [E] from the drawing's proportions |
+| 2 | Wagon with rails on its deck for gantry 1, belts, power | ~20–25 m | new track | [O] / [E] |
+| 3 | Wagon for gantry 2 | ~20–25 m | new track | [O] / [E] |
+| 4 | **Sleeper + rail wagons**: 4 layers of sleepers above 1 layer of rails; the gantries' rails run through over all of them | ~20 m each, usually 24 | new track | [O], length [E] |
+
+**The numbers fit each other** [O → C]: 24 wagons = 1.5 km of track = one 6-hour shift. 12 rails of 250 m = 3,000 m of rail = 1,500 m of
+track. At 0.60 m that is 2,500 sleepers = 104 on a wagon = **4 layers of 26**. The 250 m rails lie through **twelve or so wagons**
+at once and bend with them in curves. The crawler pulls the whole train; no locomotive while it works; up to 35 ‰.
+
+**Pace** [O]: 10–12 sleepers a minute = 360–430 m/h [C, at 0.60]. A shift of 6 h for 1.5 km = 250 m/h with the stops [C]. Best month
+41.25 km. Other make: about 16 a minute, a gantry of 20 or 30 sleepers, pulls ~300 m of wagons
+([maker](https://www.matisa.ch/en/matisa_track_construction_trains.php) [O]). US-type: 10–12 a minute, train over 305 m [S].
+
+**Step by step** (what moves, from where to where). Times [E] unless marked; the sleeper beat is 5–6 s [O → C].
+
+| # | Step | What moves | From → to | How long |
+| --- | --- | --- | --- | --- |
+| 1 | Bed | – | first ballast is there: a layer or a strip of ~0.5 t per metre [O] | before |
+| 2 | Rails forward | gantry with gripper arms takes a pair of rails by the end | from under the sleepers on the wagon → forward over rollers past the machine, one each side | 5–10 min a pair of 250 m |
+| 3 | Rails out | site vehicle with rail tongs drives ahead | rails slide over rollers onto the ballast, **wider apart than the sleepers are long** [O] | 4–5 min for 250 m at walking pace |
+| 4 | Sleepers forward | **gantry**: drives back over the wagons, lowers a beam, clamps one layer, lifts, drives forward, sets it on the belt | wagon → belt | see 3.4 |
+| 5 | Sleepers spread | belt pulls them apart, chute / chain lowers them | from side by side, along the beam, down to the ground | one every 5–6 s |
+| 6 | **Sleeper down** | laying unit: holds the sleeper, sets it, **stands still over the ground while the machine drives on**, springs forward to the next | 0.3–0.5 m down, set at 0.60 | 5–6 s a beat |
+| 7 | Bed | small plough + roller ahead of the sleeper | levels the last bumps | all the time |
+| 8 | **Rail in** | rollers and clamps on the machine lift the rail from the ballast beside, lead it up past the frame, inwards and down | from ~1.5–1.8 m out of the middle, up ~1 m, in to 0.75, down onto the pads, in a **long lying S over ~25–40 m** | flows with the machine |
+| 9 | Hold | clips on at every so many sleepers (e.g. each 5th–10th) | clip pushed or hit in beside the rail | 1 s each |
+| 10 | First bogie | rolls onto the new rail right behind | – | – |
+| 11 | Clips, the rest | people or a small clip machine behind the train | – | 30–60 sleepers a minute |
+
+**Guide** [O]: a string stretched on pegs beside the track (up to 500 m at a time), a feeler on the machine follows it.
+
+### 3.3 B – Renewal in one pass
+
+Sources: [maker's page](https://technology.plassertheurer.com/en/gleisumbau/ablauf-gleisumbau) ·
+[its drawing](https://technology.plassertheurer.com/storage/Ausgaben/Gleisumbau/Sonderbuttons/_multimediaImage/Ablauf-Gleisumbau-EN.jpg) ·
+[other maker's brochure](https://www.matisa.ch/brochures_pdf/en/trains_renouvellement_en.pdf) · all [O].
+
+**Order, front to back:** sleeper wagons (3–10 or more, **pushed, on the old track**) → power wagon (also carries the front end of the working
+machine) → **working machine**: transfer platform on top, front bogie on the **old** rails, open gap with a crawler in it, rear on the
+**new** rails. Behind it nothing of the train: ballast wagons and tamper can follow at once.
+
+| | Large | Large with ballast chain | Small | Mark |
+| --- | --- | --- | --- | --- |
+| Length without sleeper wagons | 72.17 m | 92.34 m | 64 m | [O] |
+| Width | 3.15 m | 3.15 | 3.15 | [O] |
+| Weight empty | 220 t | 250 t | 127 t | [O] |
+| Engine | 400 kW | 500 kW | 300 kW | [O] |
+| Bogies; wheels Ø 920, 1,800 apart | 5 | 6 | 3 | [O] |
+| **Fastest while working** | 1,100 m/h | 1,100 | 950 | [O] |
+| In a train / by itself | 100 / 5 km/h | 100 / 5 | 100 / 2.5 | [O] |
+| Smallest curve while working | 250 m | 250 | 250 | [O] |
+| Sleeper length it takes | 2,200–2,650 (2,800) | same | same | [O] |
+| Rail clamps, old / new | 6 / 6 | 6 / 6 | 3 / 5 | [O] |
+| Plough | 2,800 wide, to 460 below the top of the rail | same | same | [O] |
+| Sleepers in one layer | 27–30 | 27–30 | 18–20 | [O] |
+| Sleeper wagons | to 8–10 with two gantries, more in relay | same | 3–7 | [O] |
+
+**Real pace** [O → C]: 2,020 m in 6 h = 337 m/h; 1,285 m in 3½ h = 367 m/h; record 10,003 sleepers in 24 h = 7 a minute. So draw
+**about 350 m/h = 10 cm a second = one sleeper every 6 s**; 1,100 m/h is what the drive can do, not what sites do.
+
+**Step by step**
+
+| # | Step | What moves | From → to | How long |
+| --- | --- | --- | --- | --- |
+| 1 | Days before | rail train lays new rails | onto the sleeper ends or into the middle of the track; 120 m long, or welded to 360 m and more [O] | – |
+| 2 | Just before | machine with several spindles loosens the fastenings; **some stay, to hold the gauge** [O]; old rails cut, joined with plates | – | ahead of the train |
+| 3 | Last clips | people on protected seats low at the wagon take them off; magnet belt or drum picks up the iron [O] | from the sleepers → box | flows |
+| 4 | **Old rail out** | clamps lift both old rails and spread them | from the seat (0.75 from the middle) up and out, past the gap, **down onto the new sleeper ends** (~1.2–1.4 [E]) | flows, long S |
+| 5 | **Old sleeper out** | a hook wheel or fork under the front edge lifts each one out | up a sloping chain to the **lower** belt; broken ones pushed out sideways [O] | 6 s a beat |
+| 6 | Bed | plough or digging chain + cross belts, 2.8 m wide, water mist [O] | stone to both sides; side plates hold it back until the new sleeper lies [O] | flows |
+| 7 | Crawler | carries the machine **in the gap, on bare ballast** | – | – |
+| 8 | **New sleeper down** | from the **upper** belt down the laying unit; square to the track, in curves along the radius [O]; also two at a time [O] | belt → bed | 6 s a beat (12 s for two) |
+| 9 | **New rail in** | 5–6 clamps a side | from outside, over the old rail's way, onto the pads | flows |
+| 10 | Clips | pushed in behind the machine | – | – |
+| 11 | Gantry | brings a layer of new ones, **takes a layer of old ones back and sets it where new ones were** [O] | see 3.4 | – |
+
+**The picture to get right, seen from the side** (maker's photos [O]): the new rail is bright and lies **above** the rust-brown old one as they
+pass each other beside the machine. The free length under the middle of the largest machine is **45 m**, the hole without track in it only **6 m** [O,
+[page](https://technology.plassertheurer.com/en/gleisumbau/arbeitsgänge-bündeln-reduziert-gleisbelegung)]: that is why the rails bend so gently. For
+0907d: gap 6 m, S of the rail ~20 m either side.
+
+### 3.4 The gantry – numbers for the shuttle
+
+[O, same brochure, unless marked]
+
+| | Small | Large |
+| --- | --- | --- |
+| Length | 8,700 | 13,850 |
+| Weight | 12–14 t | 20–22 t |
+| **Its own rails, on the edges of the wagons** | **2,806–2,930 apart** | same |
+| Speed | **0–18 km/h (5 m/s)** | same |
+| Sleepers a trip | 18–20 | 27–30 |
+| Beam with jaws | 6,300 | 9,300 |
+| Lifts | 68 kN | 100 kN |
+
+- **On a wagon:** 2 packs one behind the other, 3–5 layers of 20–30 [O] = 120–300 sleepers = 72–180 m of track [C]. Timbers between layers.
+- **The wagon's rails** meet end to end over the couplings; a short bridging piece closes the gap in curves [E].
+- **One round** [C + E]: pick up 20 s, set down 20 s, the same for old ones, drive there and back at 3–5 m/s. A layer of 28 lasts
+  2 min 48 s at 10 a minute, so **one gantry reaches about 200 m = 10 wagons; the makers' advice of two from 8–10 wagons [O] fits**. With
+  two: one brings to a half-way wagon, the other fetches there (relay [O]).
+- They never meet: lamps and a distance guard stop them [O]. One person rides in a cab or on a seat on it [E].
+- **Count for 0907d:** sleepers gone from the wagons = sleepers lying + on the belt + in the gantry. Belt ~15–30 [E]. The first and last metres are
+  laid by an excavator.
+- 1,667 sleepers a km at 0.60 [O]; concrete 300 kg and more, old timber 100–150 [O]: a km = 500 t of sleepers [C] + ~120 t of rail (60 kg/m) [C].
+
+### 3.5 C, D, E in short
+
+| Kind | How it goes | Numbers | Mark |
+| --- | --- | --- | --- |
+| **C. Renewal + cleaning** ([page](https://technology.plassertheurer.com/en/gleisumbau/arbeitsgänge-bündeln-reduziert-gleisbelegung)) | old sleepers out → chain takes all ballast → screens → clean stone back → new sleepers and rails → 8 spindles tighten → first tamping, all in one | 2,000 m a shift; two gantries of 25 or 30; opened at 60 km/h | [O] |
+| older machine of this kind | | ~177 m, ~650 t | [S] |
+| **D. Panels with portal cranes** | two self-driving portals astride the track lift a panel by a beam, carry it over the last one, set it down; plates join the ends | 13.2 t each, panels to 30 m, 1,000 m in 8 h, 15 km/h | [S] |
+| D. Sleepers by gantry on the new rails | rails are laid first, wide apart, and carry the gantry; it sets 20 sleepers, then the rails are put on them | 20 a trip | [O] |
+| D. Excavators | two or three excavators: beam with sleepers, rail tongs, rail threader | 150–300 m a shift | [E] |
+| **E. Turnout** | old one cut in parts and lifted out (~1 h), bed levelled and rolled, 3 new parts from tilting wagons set down by crane or crawler portals (~1 h), welded, tamped | ~8 h in all | [S] |
+| Changing single sleepers ([page](https://technology.plassertheurer.com/en/gleisumbau/weitere-anwendungen)) | ballast sucked away, the sleeper **turned 90° under the rails** and lifted out between them | 2 a minute; gantry 5 | [O] |
+
+### 3.6 What follows, in order
+
+From the maker's two drawings and its [page on finishing](https://technology.plassertheurer.com/en/gleisumbau/finalisierung-des-fahrwegs-abschließende-arbeiten) [O]:
+
+- **New track:** laying train → all bolts tight → ballast (the other ~3.5 t per metre), tamper + regulator + stabiliser → weld → closing weld
+  (loosen, weld at the right temperature, tighten) → the three again → grind → measure.
+- **Renewal:** power off → new rails laid ready → fastenings loose → **train** → old rails cut and loaded → ballast train → tamper + regulator +
+  stabiliser → contact wire set right → weld → closing weld → grind → the three again → measure.
+
+Usually three rounds of tamping [O]. Rails are welded to 360 and then 720 m pieces [O]. **For the clip:** right behind the
+train the sleepers stand **on** the ballast, not in it, the rails are rusty-brown with no shine; ballast between them comes with the hopper wagons.
+
+### 3.7 The people
+
+No source gives a full list for one train; [E] except where marked. All with helmet, ear muffs, vest [O, photos].
+
+| Where | How many |
+| --- | --- |
+| Cab at the gap: sees old sleepers out and new ones in, both work places in one cab [O] | 1–2 |
+| **Platform at the back with a small roof and a desk: leads the new rails in** [O] | 1–2 |
+| Each gantry | 1 |
+| Low seats or walkway at the clips, in front | 2–4 |
+| On foot beside the gap, watching the sleepers; on foot behind: clips, bars, a hammer | 4–8 |
+| Foreman with radio, lookout with horn | 2 |
+| The whole convoy in one US case | ~250 [S, forum] |
+
+### 3.8 Films and drawings
+
+Titles found by search, **not watched**: [renewal train, 1](https://www.youtube.com/watch?v=NW7hojz-QBw) ·
+[laying for a high-speed line](https://www.youtube.com/watch?v=tMXfU8blPMM) · [renewal](https://www.youtube.com/watch?v=cJvGuGWBOhE) ·
+[sleepers changed one by one](https://www.youtube.com/watch?v=sLKs26qGC60) · [another](https://www.youtube.com/watch?v=3FCqF7P_JNM) ·
+[small truck on rails](https://www.youtube.com/watch?v=rO6Z1HWIs3Q). The makers' side drawings (links in 3.2 and 3.3) are the best to draw from;
+no scale is printed on them: use wheel Ø 920 as the measure.
+
+---
