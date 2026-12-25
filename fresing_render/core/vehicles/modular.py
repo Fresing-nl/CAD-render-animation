@@ -19,7 +19,7 @@ import importlib
 import json
 import os
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Callable, Optional
 
 import numpy as np
@@ -44,6 +44,7 @@ class Module:
     needs: tuple = ()                   # what must be there: ((tag, "why not, in a sentence"), …); "-tag" = must not be there
     gives: tuple = ()                   # the tags it brings
     mass: object = 0.0                  # tonnes, or mass(v)
+    moving: dict = field(default_factory=dict)      # {node: plain name} of what moves in it: {"ramps": "Ramps"}
     close: bool = True                  # False: it has no Close-up yet, the level above ``light`` is then ``near``
     role = "thing"
 
@@ -284,6 +285,7 @@ class Frame:
     order: tuple = ()                   # the choices in the order in which they give way; what is not named goes first
     size_fields: tuple = ()             # what may give way when the vehicle is larger than the law allows
     lead: tuple = ()                    # what is chosen first at random, the rest round it
+    keep_long: tuple = ()               # what stays as long as it can when everything else goes back to the usual
     prefixes: tuple = ()                # ("body", "crane"): their own choices come and go with them ("body_length")
 
     def __init__(self):
@@ -468,7 +470,7 @@ class Frame:
             sp = step[0]
             said.append(step[1])
         why = self.faults(sp)[0].text
-        for first_ones in ((), ("axles", "wheelbase", "body")):
+        for first_ones in ((), self.keep_long):
             t = start
             for n in self._order(start):
                 f = self.field(t, n)

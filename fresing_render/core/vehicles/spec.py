@@ -32,6 +32,10 @@ STATES = ("AUTO", "OFF", "PARKED", "DRIVING", "BRAKING", "TURN_LEFT", "TURN_RIGH
 LEGAL = {"length": 12.00, "articulated": 16.50, "road_train": 18.75, "width": 2.55, "conditioned": 2.60, "height": 4.00,
          "king_pin": 12.00}
 LEGAL_SOURCE = "https://www.legislation.gov.uk/eudr/1996/53/annex/I"
+# the long Dutch combinations (LZV): whole length, tonnes, vehicles at most. From a search's extracts of the RDW's page and the Staatscourant on 25 Dec 2026
+# (neither page could be opened): https://www.rdw.nl/en/exceptional-transport/requesting-an-exemption-for-lzv-ecocombi and
+# https://zoek.officielebekendmakingen.nl/stcrt-2012-26634.pdf
+LONG = {"length": 25.25, "weight": 60.0, "vehicles": 3}
 
 
 @dataclass(frozen=True)
@@ -152,6 +156,7 @@ class Size:
     height: float
     conditioned: bool = False           # a refrigerated body may be 2.60 m wide
     special: bool = False               # for loads that cannot be divided: on the road with a permit, wider or longer than Directive 96/53/EC allows
+    long: bool = False                  # goes in a long combination, up to 25.25 m (``LONG``)
 
     @property
     def length(self) -> float:
@@ -369,20 +374,42 @@ def legal(sp: dict) -> list:
     over("Too high", s.height, LEGAL["height"])
     if hitch is not None and hitch[0] == "fifth_wheel":
         over("King pin to the trailer's rear", hitch[1][0] - s.rear, LEGAL["king_pin"])
-    t = sp.get("trailer")
-    td = design_of(t) if isinstance(t, dict) else None
-    if td is not None and trait(t, "hitch") is not None:
-        how, at = trait(t, "hitch")
-        eye = trait(sp, "couplings").get(how)
-        if eye is None:
-            out.append(f"The {get(td.kind).title.lower()} does not fit this vehicle's coupling")
-        else:
-            rear = eye[0] - at[0] + td.size(t).rear
-            if td.size(t).special:
-                return out
-            over("Too long with its trailer", s.front - min(rear, s.rear), LEGAL["articulated" if how == "fifth_wheel" else "road_train"])
-            out += legal(t)
+    if k.group == "trailer":
+        return out                                                    # (what hangs behind it is said by what pulls them all)
+    row = train(sp)
+    for (a, x0), (b, _x1) in zip(row, row[1:]):
+        if trait(b, "hitch")[0] not in trait(a, "couplings"):
+            out.append(f"The {get(b['kind']).title.lower()} does not fit this vehicle's coupling" if a is sp else f"The {get(b['kind']).title.lower()} does not fit the coupling of the trailer before it")
+            return out
+    if len(row) == 1:
+        return out
+    sizes = [design_of(v).size(v) for v, _x in row]
+    if any(z.special for z in sizes[1:]):
+        return out
+    long, how = any(z.long for z in sizes), trait(row[1][0], "hitch")[0]
+    if len(row) > LONG["vehicles"]:
+        out.append(f"At most {LONG['vehicles'] - 1} trailers behind one another")
+    elif len(row) > 2 and not long:
+        out.append(f"Two trailers go together only in a long combination, up to {LONG['length']:.2f} m")
+    over("Too long with its trailer" if len(row) == 2 else "Too long with its trailers", s.front - min(x + z.rear for (_v, x), z in zip(row, sizes)),
+         LONG["length"] if long else LEGAL["articulated" if how == "fifth_wheel" else "road_train"])
+    for v, _x in row[1:]:
+        out += legal(v)
     return out
+
+
+def train(sp: dict) -> list:
+    """The vehicle and what hangs behind it: [(spec, x of its own 0 in the first one's coordinates)]. A coupling that is not there ends at the rear."""
+    out, x = [(sp, 0.0)], 0.0
+    while True:
+        a = out[-1][0]
+        t = a.get("trailer")
+        if len(out) > 8 or not isinstance(t, dict) or design_of(t) is None or design_of(a) is None or trait(t, "hitch") is None:
+            return out
+        how, at = trait(t, "hitch")
+        eye = (trait(a, "couplings") or {}).get(how) or (design_of(a).size(a).rear, 0.0, 0.0)
+        x += eye[0] - at[0]
+        out.append((t, x))
 
 
 def trailers(sp: dict) -> list:
@@ -572,7 +599,7 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
         return [d for d in designs_of(k.id, offered=not held("design")) if d.id in allowed("design", [d.id])
                 and all(set(held(f.id)) & set(_ids(d, f)) for f in (d.fields or k.fields) if held(f.id) is not None and d.frame is None)]
     unknown = set(held("design") or ()) - set(_DESIGNS)
-    ks = {k.id: fitting(k) for k in kinds() if k.group != "trailer" and (held("group") is None or k.group in held("group")) and k.id in allowed("kind", [k.id])}
+    ks = {k.id: fitting(k) for k in kinds() if (k.group != "trailer" or any(held(n) for n in ("group", "kind", "design"))) and (held("group") is None or k.group in held("group")) and k.id in allowed("kind", [k.id])}
     kid = pick(seed, "kind", [(i, weight("kind", i, get(i).weight or (1e-6 if held("design") else 0))) for i, ds in ks.items() if ds])
     if unknown or kid is None:
         raise ValueError("No vehicle fits what is held")
