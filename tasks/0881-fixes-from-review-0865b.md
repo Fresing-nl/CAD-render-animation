@@ -63,7 +63,8 @@ hook red" paints the hook and says "a wish of its own, not left out".
 **Found on the way:** 50 unknown words without a comma made the reader search for over 25 s (before this task too); now 0.02 s. The
 reader is a little slower on a big model: 25,000 parts, three looks, best of five on the web machine 3.5 s against 2.8 s of processor time.
 
-**Tests:** `tests/test_look_words.py` 335 (188 new), the guide's 24. One `[full run]`, 51765147529 (still going when this was written). No subagent. **Model and effort:** right.
+**Tests:** `tests/test_look_words.py` 335 (188 new), the guide's 24. One `[full run]`, 51765147529: green but for piece 13,
+whose download of the repository hung on GitHub until its 15 minutes were over (no test had started); that job alone was run again. No subagent. **Model and effort:** right.
 **Open:** the question above; the 0.7 s (the parts of a piece are looked up twice, for `refused` in `plan`; only needed when `doubt` is set); "yellow boom, frame, red covers" and the like stay asked.
 
 ---
