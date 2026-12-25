@@ -14,7 +14,7 @@ from fresing_render.core import lamps as L, vehicles as V             # noqa: E4
 from fresing_render.core.vehicles import assembly, bake, far, kit, modular, spec as S, van_frame as F  # noqa: E402
 
 TYPES = tuple(t.id for t in F.modules("van"))
-LISTS = ("left", "right", "floor", "on_roof", "at_rear", "at_front", "outside")
+LISTS = ("left", "right", "floor", "on_roof", "at_rear", "at_front", "outside", "inside")
 
 
 def van(i="large", **kw):

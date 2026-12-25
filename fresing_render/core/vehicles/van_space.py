@@ -17,6 +17,8 @@ from .truck_space import Put, already, m2
 BESIDE = .03                            # metres between two things inside
 WALL = .02                              # … and to the wall behind the seats, and the doors
 HITCH = .40                             # the tow ball above the road (ISO 1103: 350 - 420 mm with a load)
+GRILLE = (-.05, .34)                    # a van that does not say where its grille is has it here, from its bumper's middle: ahead, up
+WHEEL_BOX = .24                         # how high the wheel boxes stand above the lowest load floor
 LIGHT = .010                            # tonnes: what weighs less does not count on the roof (beacons)
 
 
@@ -132,7 +134,9 @@ class Layout(TS.Layout):
         if hasattr(self, "axle_z"):
             s = self.seam
             got.update(axle_z=self.axle_z, front=s.front, van_width=s.width, cab_width=s.width, cab_back=s.back, bulkhead=s.back, floor_z=self.floor, frame_z=self.floor,
-                       roof_z=round(self.roof.high + self.up, 4), cab_roof=round(self.roof.high + self.up, 4), roof_half=s.top[2], inside_high=self.high_inside(), door_from=s.side[0], door_to=s.side[1])
+                       roof_z=round(self.roof.high + self.up, 4), cab_roof=round(self.roof.high + self.up, 4), roof_half=s.top[2], inside_high=self.high_inside(), door_from=s.side[0], door_to=s.side[1],
+                       tail=s.tail, half=s.half, half_top=s.half_top, box_in=s.boxes[1 if self.twin else 0], box_high=round(WHEEL_BOX - self.floor_up, 4), arch=s.arch, panel=s.panel, roof_from=s.top[0], roof_to=s.top[1],
+                       rear_glass=(*s.glass[:2], round(s.glass[2] + self.up, 4), round(s.glass[3] + self.up, 4)) if self.one("rear_doors") not in (None, "none", "doors") else ())
         if hasattr(self, "end"):
             got["rear"] = self.end
         for n in ("bed", "wide", "gap"):
@@ -147,15 +151,33 @@ class Layout(TS.Layout):
     def room_at(self, z: float) -> float:
         """From the middle to the wall at this height above the floor: the walls lean in."""
         s = self.seam
-        return s.half + (s.half_top - s.half) * min(1.0, max(0.0, z / max(.1, self.high_inside())))
+        return s.half - self.lined + (s.half_top - s.half) * min(1.0, max(0.0, z / max(.1, self.high_inside())))
 
     def box(self) -> tuple:
         """The wheel boxes: from x, to x, from the middle to them."""
         a = self.seam.arch
         return -self.wb + a, -self.wb - a, self.seam.boxes[1 if self.twin else 0]
 
+    lined = 0.0                             # what a lining takes from the room at each wall
+
+    def lining(self) -> None:
+        """What lies on the walls, the floor and the ceiling."""
+        got, chosen = self.many("inside")
+        taken: dict = {}
+        for k, (i, own) in enumerate(got):
+            t = F.module("thing", i)
+            bad = next((taken[q] for q in t.slots if q in taken), None)
+            if bad is not None:
+                if chosen:
+                    self.clash(already(t, bad), "inside", entry=("inside", k))
+                continue
+            taken.update({q: t for q in t.slots})
+            self.lined = max(self.lined, t.thick(values(t, own, self.facts())))
+            self.puts.append(Put(t, "inside", k, dict(own), (0.0, 0.0, self.floor)))
+
     def inside(self) -> None:
-        s, high = self.seam, self.high_inside()
+        self.lining()
+        s, high = self.seam, round(self.high_inside() - self.lined, 4)
         a, b = round(s.back - WALL, 4), round(s.tail + WALL, 4)
         self.space = (a, b)
         doors = {"right": (False, True), "both": (True, True), "none": (False, False)}[self.one("side_door")]
@@ -353,6 +375,9 @@ class Layout(TS.Layout):
                 t = F.module("thing", i)
                 bad = list({taken[q].id: taken[q] for q in t.slots if q in taken}.values())
                 M = self.seam.mounts.get(t.mount) if name == "at_front" else None
+                if name == "at_front" and M is None and t.mount == "grille" and "bumper" in self.seam.mounts:
+                    B = self.seam.mounts["bumper"]
+                    M = F.Mount((B.at[0] + GRILLE[0], B.at[1], B.at[2] + GRILLE[1]), B.look, B.half, B.deep)
                 if bad or name == "at_front" and M is None:
                     for why in ([already(t, o) for o in bad] or [f"This van has no place for this: {small(t.label)}"]) if chosen else ():
                         self.clash(why, name, entry=(name, k))
@@ -372,6 +397,7 @@ class Layout(TS.Layout):
             self.tags |= {"side_right"} if side in ("right", "both") else set()
             self.tags |= {"side_left"} if side == "both" else set()
             self.tags |= {"windows"} if self.form in ("crew", "half", "glazed") else set()
+            self.tags |= {"rear_glass"} if rear != "doors" else set()
             self.tags |= {"wall"} if self.one("wall") != "none" else set()
             self.tags |= {"tailgate"} if rear == "gate" else {"two_doors"}
         for m, own, e in [(self.van, ("form",), None), (self.body, ("body",), None), *((p.thing, (p.field,), (p.field, p.number)) for p in list(self.puts))]:
@@ -454,6 +480,11 @@ class Layout(TS.Layout):
         if self.body is not NONE:
             wide = max(wide, self.body.width(self.body_values()))
         return Size(round(rear, 4), round(front, 4), round(wide, 4), round(self.top, 4), self.body.conditioned)
+
+    def road(self) -> list:
+        """What on this van may not be used, or not be fitted, on the public road: one sentence each. Nothing is refused for it."""
+        out = [p.thing.road(values(p.thing, p.own, self.facts(side=p.side, length=p.length))) for p in self.puts if isinstance(p.thing, F.Thing)]
+        return list(dict.fromkeys(q for q in out if q))
 
     def places(self) -> list:
         """What stands in it and on it, for whoever asks: [(id, field, from x, to x, from y, to y, from z, to z)], z above the road."""
