@@ -209,6 +209,76 @@ def test_between_ship_and_quay_without_room_it_does_not_fly_off():
     assert np.abs(V).max() < 1.0 and np.abs(P[:, 0, 0]).max() < 3.0 and abs(P[-1, 0, 2] - P[0, 0, 2]) < 0.5
 
 
+# ---- found by the independent tester of task 0840c ---------------------------------------------------------------------
+
+def test_equal_containers_in_line_do_not_go_into_each_other():
+    """Side against side exactly in line, a ship pushes the row: the edges of one lie in the side faces of the next."""
+    t = np.arange(8 * FPS + 1) / FPS
+    path = H.Path(np.column_stack([-9.0 + 2.0 * t, 0.0 * t, 0.0 * t]), np.repeat(np.eye(3)[None], len(t), 0), FPS)
+    ship = H.Obstacle("the boat", [moved(block_box(20.0, 12.0, 6.0), -10.0, 0.0, -3.0)], (-4.0, 4.0), path=path)
+    b, P, R, V, hits = film([dict(BOX, name="C%d" % i) for i in range(3)], [(-6.0 + 2.6 * i, 0.0) for i in range(3)],
+                            [ship], yaw=math.pi / 2.0)
+    assert max(in_each_other(b, i, i + 1, P[f], R[f]) for f in range(len(P)) for i in range(2)) < MOST
+    assert P[-1, 0, 0] < P[-1, 1, 0] < P[-1, 2, 0] and not hits.squeezed
+
+
+def test_fast_hits_corner_on():
+    rng = np.random.default_rng(3)
+    for k in range(6):
+        yaw, off = rng.uniform(-3.0, 3.0, 2), rng.uniform(-1.5, 1.5)
+        b, P, R, V, hits = film([BOX, dict(CRATE, name="B")], [(0.0, 0.0), (6.5, off)], seconds=1.5,
+                                vel=[(0.0, 0.0, 0.0), (-6.0, 0.0, 0.0)], yaw=yaw, fps=60)
+        assert hits.log and max(in_each_other(b, 0, 1, P[f], R[f]) for f in range(len(P))) < MOST, k
+
+
+def test_a_round_rubbing_strip_is_seen():
+    a = np.linspace(0.0, 2.0 * math.pi, 24, endpoint=False)
+    for r in (0.15, 0.3, 0.6):
+        ring = np.column_stack([r * np.cos(a), 0.0 * a, 0.1 + r * np.sin(a)])
+        P = np.r_[ring + (0.0, -3.0, 0.0), ring + (0.0, 3.0, 0.0), [[0.0, -3.0, 0.1], [0.0, 3.0, 0.1]]]
+        n = np.arange(24)
+        m = (n + 1) % 24
+        T = np.r_[np.c_[n, m, 24 + n], np.c_[m, 24 + m, 24 + n], np.c_[m, n, 0 * n + 48], np.c_[24 + n, 24 + m, 0 * n + 49]]
+        ob = H.Obstacle("hull", [moved(block_box(11.0, 6.0, 5.0), -5.5, 0.0, -3.0), (P, T)], (-6.0, 8.0))
+        assert abs(ob.distance(np.array([[r, 0.0, 0.1]]))[0][0]) < MOST, r
+
+
+def test_shapes():
+    g = np.random.default_rng(1).normal(size=(4000, 3))
+    g *= 1.5 / np.sqrt((g * g).sum(-1))[:, None]
+    s = H.shape(g)
+    assert (g @ s.N.T - s.c).max() < MOST and len(s.V) <= 260        # a ball buoy 3 m across
+    with pytest.raises(ValueError):
+        H.shape([[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0]])
+
+
+def test_a_mesh_drawn_twice_once_inside_out_is_an_obstacle():
+    P, T = block_box(4.0, 4.0, 4.0)
+    P = np.asarray(P, float) - (0.0, 0.0, 2.0)
+    ob = H.Obstacle("x", [(P, T), (P, np.asarray(T)[:, ::-1])], (-4.0, 4.0))
+    assert ob.distance(np.array([[0.0, 0.0, 0.0]]))[0][0] < -1.5
+
+
+def test_held_takes_numbers_as_well_as_yes_and_no():
+    for held in ([1], [False, True]):
+        b, P, R, V, hits = film([BOX, dict(BOX, name="B")], [(0.0, 0.0), (6.3, 0.0)], seconds=1.0,
+                                vel=[(2.0, 0.0, 0.0), (0.0, 0.0, 0.0)], held=lambda t, held=held: held)
+        assert hits.log and np.abs(P[:, 1, :2] - P[0, 1, :2]).max() < 1e-6 and V[-1, 0, 0] < 0.2
+
+
+def test_her_waves_do_not_jolt_when_she_turns_back():
+    """Where she comes back beside her own way the picture changes over from her older waves to the new ones at once; as
+    a push on the water that was a jump of 8 cm in 1/60 s."""
+    t = np.arange(1, 1801) / 30.0
+    psi = np.clip((t - 20.0) / 18.0, 0.0, 1.0) * math.pi
+    x, y = np.cumsum(5.144 * np.cos(psi)) / 30.0 - 60.0, np.cumsum(5.144 * np.sin(psi)) / 30.0
+    waves = FW.ShipWaves(W.track(t, x, y, psi, 0.0 * t + 5.144, 0.0 * t, (0.0, 0.0)), W.Hull(length=32.0, hb=6.0))
+    assert len(waves.p.layers) > 1
+    X, Y = np.array([38.37]), np.array([30.21])
+    h = np.array([float(waves.height(X, Y, 35.5 + i / 60.0)[0]) for i in range(180)])
+    assert np.abs(h).max() > 0.05 and np.abs(np.diff(h, n=2)).max() < 0.01
+
+
 def test_what_starts_in_a_ship_is_said_and_passes_through():
     ship = H.Obstacle("the ship", [moved(block_box(30.0, 8.0, 8.0), 0.0, 0.0, -4.0)], (-4.0, 4.0))
     _b, _p, _r, V, hits = film([BOX], [(0.0, 3.0)], [ship], seconds=2.0)

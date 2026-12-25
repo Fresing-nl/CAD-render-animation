@@ -53,6 +53,7 @@ LEVEL = 0.5              # m: outlines are looked at at least every so many metr
 LEVEL_TOL = 0.01         # m: an outline in between that is so near the straight line between two others is left out
 STEPS_MOST = 12          # flat faces that make a step, the biggest first
 THIN, HEIGHTS = 0.1, 40  # m: outlines are not looked at closer together than this, nor at (about) more heights
+STICKS = 0.02            # m: a corner of an obstacle that lies so far outside its outlines gets one of its own
 FACE_AREA = 0.1          # m^2: a flat face at least this big makes a step (a deck, a quay's top)
 THICK = 0.5              # m: a sheet (one side only) counts as so thick, behind its face
 SLOP = 0.002             # m: so far in each other is "touching"
@@ -62,6 +63,7 @@ NEAR = 3.0               # m: obstacle edges kept at hand round a body
 ROUNDS = 12
 SLACK = 1e-8             # how much a contact gives: next to nothing (contacts that say the same share the push) …
 GIVE = 3e-3              # … and how much it gives where there is no room
+AHEAD = 0.004            # m: farther in each other than this one step on is looked at again
 SOFT = 0.25              # share of what they lie in each other that is taken out per step
 
 
@@ -73,15 +75,29 @@ class Shape:
     def __init__(self, V, N, c, E):
         self.V, self.N, self.c, self.E = V, N, c, E
         self.radius = float(np.sqrt((V * V).sum(-1).max()))
+        self.loops: dict = {}
+
+    def loop(self, k):
+        """The corners of face ``k``, in turn round its normal."""
+        got = self.loops.get(k)
+        if got is None:
+            n = self.N[k]
+            i = np.flatnonzero(np.abs(self.V @ n - self.c[k]) < 1e-5 + 1e-6 * self.radius)
+            d = self.V[i] - self.V[i].mean(0)
+            u = d[int(np.argmax((d * d).sum(-1)))]
+            got = self.loops[k] = i[np.argsort(np.arctan2(d @ np.cross(n, u), d @ u), kind="stable")]
+        return got
 
 
-def _hull(points):
-    """Corners, faces and edges of the hull round the points."""
+def _hull(points, corners: bool = False):
+    """Corners, faces and edges of the hull round the points (``corners``: only the corners, however many faces)."""
     import manifold3d
     mesh = manifold3d.Manifold.hull_points(np.ascontiguousarray(points, np.float64)).to_mesh64()
     P, T = np.array(mesh.vert_properties[:, :3], float), np.array(mesh.tri_verts, np.int64)
     if len(T) < 4:
         raise ValueError("flat")
+    if corners and len(P) > 200:
+        return P
     a = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
     size = np.sqrt((a * a).sum(-1))
     order = np.argsort(-size, kind="stable")
@@ -107,6 +123,8 @@ def _hull(points):
                 half[(u, v)] = t
             elif own[o] != own[t]:
                 edges.append((min(u, v), max(u, v)))
+    if len(N) < 4:
+        raise ValueError("flat")
     E = np.array(sorted(edges), np.int64).reshape(-1, 2)
     used = np.unique(E)
     back = np.full(len(P), -1)
@@ -125,12 +143,18 @@ def shape(points, most: int = SHAPE_MOST, tol: float = SHAPE_TOL) -> Shape:
     if len(P) < 4 or not np.isfinite(P).all():
         raise ValueError("A shape needs points that are not in one plane")
     try:
-        full = _hull(P)
+        full = _hull(P, True)
     except ValueError:
         raise ValueError("A shape needs points that are not in one plane") from None
-    if len(full.V) <= 12:
-        return full
-    P = full.V
+    if isinstance(full, Shape):
+        if len(full.V) <= 12:
+            return full
+        full = full.V
+    P, radius = full, float(np.sqrt((full * full).sum(-1).max()))
+    wide = np.ptp(P, axis=0)
+    ball = float(wide.min()) > 0.8 * float(wide.max())               # (a ball needs more corners than a tube or a plate)
+    if ball:
+        most *= 3
     ways = np.array([(x, y, z) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if x or y or z], float)
     ways /= np.sqrt((ways * ways).sum(-1))[:, None]
     have = sorted({int(i) for i in np.argmax(P @ ways.T, axis=0)})
@@ -140,11 +164,15 @@ def shape(points, most: int = SHAPE_MOST, tol: float = SHAPE_TOL) -> Shape:
         far = np.argsort(-out, kind="stable")
         far = [int(i) for i in far[:max(1, (most - len(have)) // 4)] if out[i] > tol]
         if not far or len(have) >= most:
+            if ball and out.max() > tol:                             # half of what sticks out, half of what is missing
+                mid = P.mean(0)
+                near = float((got.c - got.N @ mid).min())
+                got = _hull((got.V - mid) * (1.0 + 0.5 * float(out.max()) / max(near, 1e-6)) + mid)
             return got
         # (never two new corners close together in one go: the second is mostly covered by the first)
         new = []
         for i in far:
-            if all(np.sqrt(((P[i] - P[j]) ** 2).sum()) > 4.0 * math.sqrt(tol * full.radius) for j in new):
+            if all(np.sqrt(((P[i] - P[j]) ** 2).sum()) > 4.0 * math.sqrt(tol * radius) for j in new):
                 new.append(i)
         have = sorted({*have, *new})
 
@@ -285,6 +313,20 @@ def _chains(seg):
     return [c for c in closed if len(c) > 2], lines
 
 
+def _no_twins(closed) -> list:
+    """Without the outlines that are another one the other way round (a body drawn twice, once inside out)."""
+    if len(closed) < 2:
+        return closed
+    seen: dict = {}
+    for c in closed:
+        seen.setdefault((len(c), round(abs(_area(c)), 4), *np.round(c.mean(0), 3).tolist()), []).append(c)
+    out = []
+    for some in seen.values():
+        there = [c for c in some if _area(c) > 0.0]
+        out += there if there and len(there) < len(some) else some
+    return out
+
+
 def _decks(P, T) -> np.ndarray:
     """The faces that look up of what is no closed body (a quay's deck drawn as a sheet, a ship without a bottom), as
     corners (K, 3, 3): what stands on them must not fall through."""
@@ -356,6 +398,7 @@ def outline(meshes, z: float, keep=(), mouth: float = MOUTH, region=None) -> lis
         if decks:
             solid += _under(decks[0], z)
         closed, lines = _chains(_cut(P, T, z))
+        closed = _no_twins(closed)
         if len(closed) == 1 or all(_area(c) > 0.0 for c in closed):
             solid += [c if _area(c) > 0.0 else c[::-1] for c in closed]
         elif closed:
@@ -450,14 +493,38 @@ class Lines:
         """(distance (M,), less than 0 inside; the way out (M, 2)) of places ``q``; inf where there is no line."""
         if not len(self.A):
             return np.full(len(q), np.inf), np.zeros((len(q), 2))
-        t, e, dd = self._far(q)
-        r = np.arange(len(q))
+        if len(q) > 30 and len(q) * len(self.A) > 20000:
+            return self._by_cells(q)
+        return self._nearest(*self._far(q))
+
+    def _nearest(self, t, e, dd):
+        r = np.arange(len(dd))
         k = np.argmin(dd, axis=1)
         t, e, d = t[r, k], e[r, k], np.sqrt(dd[r, k])
         side = np.where((t <= 0.0)[:, None], self.na[k], np.where((t >= 1.0)[:, None], self.nb[k], self.n[k]))
         sign = np.where((e * side).sum(-1) >= 0.0, 1.0, -1.0)
         way = np.where((d > 1e-6)[:, None], sign[:, None] * e / np.maximum(d, 1e-12)[:, None], self.n[k])
         return sign * d, way
+
+
+    def _by_cells(self, q):
+        """``distance`` of many places: those near each other look only at the lines that can be nearest to one of them."""
+        lo = q.min(0)
+        cell = max(float((q.max(0) - lo).max()) / max(math.sqrt(len(q)) / 2.0, 1.0), 0.2)
+        num = np.floor((q - lo) / cell).astype(np.int64)
+        _u, own = np.unique(num[:, 0] * (1 << 30) + num[:, 1], return_inverse=True)
+        order = np.argsort(own.ravel(), kind="stable")
+        away, way = np.empty(len(q)), np.empty((len(q), 2))
+        for i in np.split(order, np.flatnonzero(np.diff(own.ravel()[order])) + 1):
+            mid = (q[i].min(0) + q[i].max(0)) / 2.0
+            r = float(np.sqrt(((q[i] - mid) ** 2).sum(-1).max()))
+            far = np.sqrt(self._far(mid[None])[2][0])
+            sub = self.take(np.flatnonzero(far <= far.min() + 2.0 * r + 1e-9))
+            for j in range(0, len(i), 256):
+                k = i[j:j + 256]
+                t, e, dd = sub._far(q[k])
+                away[k], way[k] = sub._nearest(t, e, dd)
+        return away, way
 
 
 # ---- what does not give way ------------------------------------------------------------------------------------------
@@ -595,45 +662,91 @@ def _layers(meshes, lo, hi, keep, mouth, region=None) -> list:
             known[z] = Lines(outline(meshes, z, keep, mouth, region))
         return known[z]
 
-    def between(z0, z1, a, b, out, depth):
-        """The heights needed between two: until the outline half way is the mean of the two."""
-        zm = (z0 + z1) / 2.0
-        if z1 - z0 > 2.0 * thin and depth < 7:
-            m = at(zm)
-            q = m.A if len(m) else np.zeros((0, 2))
-            fits = len(a) > 0 and len(b) > 0 and len(m) > 0 and z1 - z0 <= 8.0 * LEVEL and \
-                float(np.abs(a.distance(q)[0] + b.distance(q)[0]).max()) < 2.0 * LEVEL_TOL
-            if _same(a, b) and _same(a, m) and (z1 - z0 <= 8.0 * LEVEL or depth > 2):
-                fits = True
-            if not fits and not (len(a) == len(b) == len(m) == 0 and z1 - z0 <= 2.0 * LEVEL):
-                between(z0, zm, a, m, out, depth + 1)
-                between(zm, z1, m, b, out, depth + 1)
-                return
+    def fits(z0, z1, zm) -> bool:
+        """The outline at ``zm`` is the one half way between those of ``z0`` and ``z1``, by its height."""
+        a, b, m = at(z0), at(z1), at(zm)
+        if not (len(a) and len(b) and len(m)):
+            return len(a) == len(b) == len(m)
+        if _same(a, b):
+            return _same(a, m)
+        f = (zm - z0) / (z1 - z0)
+        for i in range(0, len(m), 64):
+            q = m.A[i:i + 64]
+            if float(np.abs((1.0 - f) * a.distance(q)[0] + f * b.distance(q)[0]).max()) > LEVEL_TOL:
+                return False
+        for i in range(0, len(a), 64):
+            q = a.A[i:i + 64]
+            if float(np.abs(m.distance(q)[0] - f * b.distance(q)[0]).max()) > LEVEL_TOL:
+                return False
+        return True
+
+    def between(zs, out):
+        """As few layers as go with the outlines at every height ``zs``."""
+        z0, z1 = zs[0], zs[-1]
+        if len(zs) > 2 and not all(fits(z0, z1, z) for z in zs[1:-1]):
+            k = len(zs) // 2
+            between(zs[:k + 1], out)
+            between(zs[k:], out)
+            return
+        a, b = at(z0), at(z1)
         if len(a) or len(b):
             if not len(a) or not len(b) or _same(a, b):
                 a = b = a if len(a) else b
             out.append(Layer(z0, z1, a, b))
 
-    out = []
-    for z0, z1 in zip(ends[:-1], ends[1:]):
-        e = min(0.004, (z1 - z0) / 4.0)
-        some: list = []
-        between(z0 + e, z1 - e, at(z0 + e), at(z1 - e), some, 0)
-        if some:
-            if some[0].z0 == z0 + e:
-                some[0].z0 = z0
-            if some[-1].z1 == z1 - e:
-                some[-1].z1 = z1
-        out += some
-    # one straight wall after another with the same outline is one wall
-    slim: list = []
-    for l in out:
-        b = slim[-1] if slim else None
-        if b is not None and b.straight and l.straight and abs(b.z1 - l.z0) < 1e-6 and _same(b.low, l.low):
-            b.z1 = l.z1
-        else:
-            slim.append(l)
-    return slim
+    # an outline runs on evenly from one corner's height to the next: the heights in between need no look
+    marks = np.unique(np.concatenate([np.round(P[np.unique(T), 2], 4) for P, T, *_d in meshes]
+                                     + [np.round(d[:, :, 2].ravel() - THICK, 4) for _p, _t, *r in meshes for d in r]))
+    def make(extra) -> list:
+        out = []
+        for z0, z1 in zip(ends[:-1], ends[1:]):
+            e = min(0.004, (z1 - z0) / 4.0)
+            some: list = []
+            zs = [z0 + e]
+            for z in marks[(marks > z0 + e + thin / 2.0) & (marks < z1 - e - thin / 2.0)].tolist():
+                if z - zs[-1] >= thin:
+                    zs.append(z)
+            zs = sorted({*zs, z1 - e, *(z for z in extra if z0 + e < z < z1 - e)})
+            between(zs, some)
+            if some:
+                if some[0].z0 == z0 + e:
+                    some[0].z0 = z0
+                if some[-1].z1 == z1 - e:
+                    some[-1].z1 = z1
+            out += some
+        # one straight wall after another with the same outline is one wall
+        slim: list = []
+        for l in out:
+            b = slim[-1] if slim else None
+            if b is not None and b.straight and l.straight and abs(b.z1 - l.z0) < 1e-6 and _same(b.low, l.low):
+                b.z1 = l.z1
+            else:
+                slim.append(l)
+        return slim
+
+    # what still sticks out between two heights looked at (a round rubbing strip, a fin) is looked at where it is widest
+    out, extra = make(()), []
+    V = np.unique(np.round(np.concatenate([P[np.unique(T)] for P, T, *_d in meshes]), 3), axis=0)
+    V = V[(V[:, 2] > lo + 0.01) & (V[:, 2] < hi - 0.01)]
+    if region is not None:
+        V = V[((V[:, :2] >= region[0]) & (V[:, :2] <= region[1])).all(-1)]
+    for _ in range(3):
+        if not len(V) or not out:
+            break
+        gap = _distance(out, V)[0]
+        V, gap = V[gap > STICKS], gap[gap > STICKS]
+        new = []
+        for i in np.argsort(-gap, kind="stable").tolist():
+            z = float(V[i, 2])
+            if len(new) >= 8:
+                break
+            if all(abs(z - o) > 0.03 for o in (*new, *extra)):
+                new.append(z)
+        if not new:
+            break
+        extra += new
+        out = make(extra)
+    return out
 
 
 @dataclass
@@ -826,11 +939,41 @@ def _in_cone(o, na, nb, cos: float = 0.97):
     return (best > cos) | ((det > 1e-6) & (x >= 0.0) & (y >= 0.0) & (flat > cos))
 
 
+def _faces(V, loop, n, c, W, other, M, margin):
+    """The face ``loop`` (corners of ``V``, normal ``n``, at ``c``) against the convex body ``other`` whose corners now lie
+    at ``W`` and whose faces look along ``M``: its face that looks at it most, cut to size. (points, gaps)."""
+    p = W[other.loop(int(np.argmin(M @ n)))]
+    q = V[loop]
+    for u, v in zip(q, np.roll(q, -1, axis=0)):
+        if not len(p):
+            break
+        o = np.cross(v - u, n)                                       # out of the face, over this side of it
+        size = math.sqrt(float(o @ o))
+        if size < 1e-9:
+            continue
+        h = (p - u) @ (o / size)
+        k = np.roll(h, -1)
+        r = np.roll(p, -1, axis=0)
+        out = []
+        for i in range(len(p)):
+            if h[i] <= 0.0:
+                out.append(p[i])
+            if (h[i] < 0.0 < k[i]) or (k[i] < 0.0 < h[i]):
+                out.append(p[i] + (r[i] - p[i]) * (h[i] / (h[i] - k[i])))
+        p = np.array(out).reshape(-1, 3)
+    gap = p @ n - c
+    near = gap < margin
+    if not near.any():                                               # (a corner beside the face)
+        p = W[[int(np.argmin(W @ n))]]
+        return p, p @ n - c
+    return p[near], gap[near]
+
+
 class Hits:
     """``after=`` of ``Sim.frames``: bodies against obstacles and each other. ``shapes``: per body its points from the
     box's middle in the box's axes (None: the box). ``flow``: (x, y) m/s the water itself runs past the obstacles with,
     when the bodies' speeds are counted in the water (the app's vessel "Ahead"). ``held(t)``: bodies something else moves
-    (yes / no per body): they push, nothing pushes them. ``each_other`` False: bodies pass through each other.
+    (yes / no per body, or their numbers): they push, nothing pushes them. ``each_other`` False: bodies pass through each other.
 
     Afterwards: ``log`` [(t, body, other's name, m/s)] of the hits, ``squeezed`` {body: (t, deepest m, names)},
     ``overlapping`` {(name, name)} that lay in each other at the start."""
@@ -957,6 +1100,24 @@ class Hits:
         pts, pushes, gaps = np.concatenate(pts), np.concatenate(pushes), np.concatenate(gaps)
         if not len(gaps):
             return None
+        if apart < 0.0:
+            # no face keeps them apart: two edges that cross may
+            m = np.unique(np.round(pushes[gaps < 0.0], 9), axis=0)
+            m /= np.maximum(np.sqrt((m * m).sum(-1)), 1e-9)[:, None]
+            room = (a.V @ m.T).min(0) - (Vb @ m.T).max(0) if len(m) else np.zeros(0)
+            k = int(np.argmax(room)) if len(m) else 0
+            if not len(m) or room[k] < apart + 0.001 - 0.02 * apart:
+                # face on face: all contacts push the one way that takes them apart soonest. (Edge by edge, two equal
+                # boxes in line would each find the other's side faces nearer, and push only sideways: task 0840c)
+                on_a = sa[ka] >= sb[kb] - 0.001
+                got = _faces(a.V, a.loop(ka), a.N[ka], a.c[ka], Vb, b, Nb, margin) if on_a else \
+                    _faces(Vb, b.loop(kb), Nb[kb], cb[kb], a.V, a, a.N, margin)
+                pts, gaps = got
+                pushes = np.repeat((-a.N[ka] if on_a else Nb[kb])[None], len(gaps), 0)
+            elif room[k] < 0.0:
+                near = np.flatnonzero((pushes @ m[k] > 0.9999) & (gaps < 0.0))
+                pts, gaps = pts[near], np.full(len(near), float(room[k]))
+                pushes = np.repeat(m[k][None], len(near), 0)
         keep = _few(pts, pushes, gaps)
         return pts[keep] @ R[i].T, pushes[keep] @ R[i].T, gaps[keep]
 
@@ -1050,7 +1211,10 @@ class Hits:
         self.t = t
         if not n or dt <= 0.0:
             return
-        held = np.zeros(n, bool) if self.held is None else np.asarray(self.held(t), bool)
+        held = np.zeros(n, bool)
+        got = None if self.held is None else self.held(t)
+        if got is not None and len(got):
+            held[np.asarray(got)] = True                             # (yes / no per body, or their numbers)
         for i in np.flatnonzero(self._was_held & ~held):             # just let go: looked at afresh
             self._seen = {k for k in self._seen if i not in (k[0], k[1] if len(k) == 3 else -1)}
             self._room[:, i] = -1.0
@@ -1067,9 +1231,68 @@ class Hits:
         of = np.array([group[b] if b >= 0 and held[a] else group[a] for a, b in zip(c.a, c.b)])
         for g in np.unique(of):
             k = np.flatnonzero(of == g)
-            self._solve(s, Contact(c.a[k], c.b[k], c.p[k], c.n[k], c.gap[k], c.v[k]), t, dt, held)
+            mine = Contact(*(x[k] for x in (c.a, c.b, c.p, c.n, c.gap, c.v)))
+            who = sorted({i for i in (*mine.a.tolist(), *mine.b.tolist()) if i >= 0 and not held[i]})
+            before = s.vel[who].copy(), s.turn[who].copy()
+            hit = self._solve(s, mine, dt, held)
+            for _ in range(2):
+                more = self._ahead(s, mine, t, dt)
+                if more is None:
+                    break
+                s.vel[who], s.turn[who] = before
+                mine = more
+                hit = self._solve(s, mine, dt, held)
+            self._apart(s, mine, held)
+            self._note(mine, *hit, t)
+        size = np.sqrt((s.turn ** 2).sum(-1))
+        over = (size > F.W_MAX) & ~held
+        s.turn[over] *= (F.W_MAX / size[over])[:, None]
 
-    def _solve(self, s, c: Contact, t: float, dt: float, held) -> None:
+    def _ahead(self, s, c: Contact, t, dt):
+        """``c`` with the contacts added that show only where the bodies come to lie one step on: a corner that turns past
+        the one it was nearest to, a light body thrown round. None: nothing would lie in anything."""
+        rel = s.vel[c.a]
+        u = np.where((c.b >= 0)[:, None], s.vel[np.maximum(c.b, 0)], c.v)
+        spin = np.sqrt((s.turn ** 2).sum(-1)) * self.radius
+        fast = np.sqrt(((rel - u) ** 2).sum(-1)) + spin[c.a] + np.where(c.b >= 0, spin[np.maximum(c.b, 0)], 0.0)
+        if fast.max() < 1.0:
+            return None
+        rows = []
+        for i, j in sorted({(int(a), int(b)) for a, b, f in zip(c.a, c.b, fast) if f >= 1.0}):
+            on = [i, j] if j >= 0 else [i]
+            pos = s.pos.copy()
+            R = s.R.copy()
+            pos[on] = s.pos[on] + s.vel[on] * dt
+            R[on] = F._turned(s.R[on], s.turn[on] * dt)
+            if j >= 0:
+                got = self._between(i, j, pos, R, 0.0)
+                if got is None:
+                    continue
+                p, m, g = got
+                p = p + pos[i]
+                v = np.zeros((len(g), 3))
+            else:
+                ob = self.obstacles[-1 - j]
+                P, Q = ob.place(t)
+                P1, Q1 = ob.place(t + dt)
+                # (the bodies' own places are in the water, the obstacle's in the world: _solve takes the flow off too)
+                p, m, g = self._against(-1 - j, i, pos[i] + self.flow * dt, R[i], P1, Q1, 0.0)
+                v = ((p @ Q1.T + P1) - (p @ Q.T + P)) / dt - self.flow
+                p, m = p @ Q1.T + P1 - self.flow * dt, m @ Q1.T
+            k = g < -AHEAD
+            if not k.any():
+                continue
+            p, m, g, v = p[k], m[k], g[k], v[k]
+            at = p - pos[i]
+            u = s.vel[i] + np.cross(s.R[i] @ s.turn[i], at) - v
+            if j >= 0:
+                u = u - s.vel[j] - np.cross(s.R[j] @ s.turn[j], p - pos[j])
+            rows.append((np.full(len(g), i), np.full(len(g), j), at + s.pos[i], m, g - (u * m).sum(-1) * dt, v))
+        if not rows:
+            return None
+        return Contact(*(np.concatenate(x) for x in zip((c.a, c.b, c.p, c.n, c.gap, c.v), *rows)))
+
+    def _pull(self, s, c: Contact, held):
         b, K = self.sim.b, len(c.a)
         if s.water is None:
             A, ia = np.zeros((len(b), 6)), np.zeros((len(b), 3))
@@ -1097,6 +1320,12 @@ class Hits:
                 m = len(k)
                 H[6 * q:6 * q + 3, k] = sign * F._solve(np.full(m, b.mass[i]), np.repeat(A[i:i + 1], m, 0), D[k]).T
                 H[6 * q + 3:6 * q + 6, k] = sign * s.R[i] @ ((arm @ s.R[i]) / (b.inertia[i] + ia[i])).T
+        return who, D, J, H, v0
+
+    def _solve(self, s, c: Contact, dt: float, held):
+        """The speeds after the pushes. Gives which contacts were a hit, and how fast."""
+        K = len(c.a)
+        who, D, J, H, v0 = self._pull(s, c, held)
         W = J @ H
         fast = J @ v0 - (D * np.repeat(c.v, 3, 0)).sum(-1)
         vn = fast[0::3]
@@ -1121,9 +1350,15 @@ class Hits:
                 v = v * min(1.0, most / max(math.sqrt(float(v @ v)), 1e-12))
                 w = w * min(1.0, most / self.radius[i] / max(math.sqrt(float(w @ w)), 1e-12))
             s.vel[i], s.turn[i] = v, s.R[i].T @ w
-        # what they lie in each other goes out as a shift
+        return hit & (L[0::3] > 0.0), vn
+
+    def _apart(self, s, c: Contact, held) -> None:
+        """What they lie in each other goes out as a shift."""
+        K = len(c.a)
         deep = np.maximum(-c.gap - SLOP, 0.0)
         if (deep > 0.0).any():
+            who, _D, J, H, _v = self._pull(s, c, held)
+            W = J @ H
             k = np.arange(0, 3 * K, 3)
             L2 = _pushes(W[np.ix_(k, k)], np.zeros(K), np.minimum(SOFT * deep, 0.02), None)[0]
             dx = H[:, k] @ L2
@@ -1135,7 +1370,6 @@ class Hits:
                 w = w * min(1.0, 0.03 / max(float(np.sqrt((w * w).sum())), 1e-12))
                 s.pos[i] = s.pos[i] + x
                 s.R[i] = F._turned(s.R[i][None], (s.R[i].T @ w)[None])[0]
-        self._note(c, hit & (L[0::3] > 0.0), vn, t)
 
     def _other(self, j) -> str:
         return self.names[j] if j >= 0 else self.obstacles[-1 - j].name
@@ -1145,13 +1379,19 @@ class Hits:
             if t - self._last.get((a, b), -1e9) > 0.25:
                 self.log.append((t, a, self._other(b), -float(vn[hit & (c.a == a) & (c.b == b)].min())))
             self._last[(a, b)] = t
-        for k in np.flatnonzero(c.gap < -SHOW):
-            for i, j in ((int(c.a[k]), int(c.b[k])), (int(c.b[k]), int(c.a[k]))):
-                if i >= 0 and self.squeezed.get(i, (0.0, 0.0))[1] < -c.gap[k]:
-                    names = sorted({self._other(int(b) if int(a) == i else int(a)) for a, b in zip(c.a, c.b)
-                                    if i in (int(a), int(b))})
-                    first = self.squeezed[i][0] if i in self.squeezed else t
-                    self.squeezed[i] = (first, -float(c.gap[k]), names)
+        for i in {int(x) for k in np.flatnonzero(c.gap < -SHOW) for x in (c.a[k], c.b[k]) if x >= 0}:
+            # squeezed: something else pushes from the other side as well. How much room is missing: both sides together
+            on = np.flatnonzero((c.a == i) | (c.b == i))
+            way = np.where((c.a[on] == i)[:, None], c.n[on], -c.n[on])
+            other = np.where(c.a[on] == i, c.b[on], c.a[on])
+            against = (way @ way.T < -0.7) & (other[:, None] != other[None]) & (c.gap[on] < 0.0)[:, None] & (c.gap[on] < 0.0)
+            if not against.any():
+                continue
+            both = np.where(against, -c.gap[on][:, None] - c.gap[on][None], 0.0)
+            x, y = np.unravel_index(int(np.argmax(both)), both.shape)
+            if both[x, y] > max(SHOW, self.squeezed.get(i, (0.0, 0.0))[1]):
+                self.squeezed[i] = (self.squeezed[i][0] if i in self.squeezed else t, float(both[x, y]),
+                                    sorted({self._other(int(other[x])), self._other(int(other[y]))}))
 
 
 def _least(W, q, on=None, slack=None):

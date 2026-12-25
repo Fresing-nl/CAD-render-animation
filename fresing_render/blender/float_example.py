@@ -139,7 +139,7 @@ def set_up_bumps(scene, root, film: bool = True) -> dict:
     return out
 
 
-def bumps(scene, things, every: int = 4) -> dict:
+def bumps(scene, things, every: int = 1) -> dict:
     """The built film read every few frames: how far each thing went, how much it leans at most, how deep any of them lies
     in the boat or in another one at the worst moment (m; the corners of each, as the film shows them)."""
     import numpy as np

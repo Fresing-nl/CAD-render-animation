@@ -43,7 +43,7 @@ def test_the_workboat_bumps_and_rocks_them_and_the_ticks_switch_it_off():
     a.blocks[0].duration = 12.5
     info = animation.bake(scene, a)
     assert not [w for w in info["warnings"] if "Container" in w], info["warnings"]
-    r = X.bumps(scene, things, every=6)
+    r = X.bumps(scene, things, every=2)
     assert r["deep"] < 0.02 and r["went"][0] > 5.0 and r["went"][1] > 2.0
     assert r["went"][2] < 1.0 and r["lean"][2] > 0.4
     first = _film(scene, things)

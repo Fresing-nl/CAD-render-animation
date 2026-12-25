@@ -22,6 +22,7 @@ import numpy as np
 from . import wake
 
 G = 9.81
+FADE_S = 2.0             # s: over so much of her new way her older waves give way to the new ones
 
 
 class ShipWaves:
@@ -81,8 +82,12 @@ class ShipWaves:
         if len(p.layers) > 1:                                        # she comes back over her own way: as ``wake.fields``
             r1 = p.read(x + ox, y + oy, "first")
             old, _ = self._layer(r1, t, way, now)
-            there = (xb > 0.0) & (np.abs(r.d) < p.reach)
-            got = [tuple(np.where(there, a, b) for a, b in zip(g, o)) for g, o in zip(got, old)]
+            # (the picture changes over at once; as a push on the water that would be a jolt: over FADE_S of her way)
+            f = np.clip(xb / np.maximum(r.U * FADE_S, 1.0), 0.0, 1.0) * np.clip((p.reach - np.abs(r.d)) / (0.1 * p.reach), 0.0, 1.0)
+            f = f * f * (3.0 - 2.0 * f)
+            # (the waves' number is no height: that of the one that counts most)
+            got = [(*(f * a + (1.0 - f) * b for a, b in zip(g[:3], o[:3])), np.where(f > 0.5, g[3], o[3]))
+                   for g, o in zip(got, old)]
         if len(self._kept) > 15:
             self._kept.clear()
         self._kept[key] = got
