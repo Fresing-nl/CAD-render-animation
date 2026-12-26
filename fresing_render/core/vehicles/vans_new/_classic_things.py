@@ -73,7 +73,7 @@ def badge(P, N, r, mat="chrome", near=True, close=True):
 
 
 # --------------------------------------------------------------------------------------------- bumpers
-def way_round(s, z, out, x0, back=False, n=61):
+def way_round(s, z, out, x0, back=False, n=61, near=None):
     """The line round the nose (or the rear) ``out`` metres before the sheet at height z, from x0 on the right round to x0 on the left -> points, normals (level)."""
     c = np.array([s.B.front - 1.05, 0.0]) if not back else np.array([s.B.rear + 1.05, 0.0])
     end = float(s.B.side(np.array([x0]), np.array([z]))[0])
@@ -89,13 +89,13 @@ def way_round(s, z, out, x0, back=False, n=61):
     for _ in range(6):
         N[1:-1] = k[0] * N[:-2] + k[1] * N[1:-1] + k[2] * N[2:]
     N /= np.linalg.norm(N, axis=1, keepdims=True)
-    near = .010 if back else .020
+    near = near if near is not None else .010 if back else .020
     return P + N * (near + (out - near) * np.abs(N[:, :1]) ** 1.5), N                             # beside the wheels it lies close to the sheet
 
 
-def bumper(s, name, z, x0, out, mat, back=False, high=.118, strip="", guards="", tube_r=.017):
+def bumper(s, name, z, x0, out, mat, back=False, high=.118, strip="", guards="", tube_r=.017, near=None):
     """A pressed bumper round the nose or the rear: C-shaped, its ends drawn in. ``strip`` = the material of a line along it; ``guards`` = ``posts`` or ``bar`` (posts with a rail above it)."""
-    P, N = way_round(s, .56, out, x0, back)
+    P, N = way_round(s, .56, out, x0, back, near=near)
     P[:, 2] = z
     return blade(P, N, name, mat, 2 if LEVEL[0] == "close" else int(s.near), "ends" if back else "all", high, strip, guards, tube_r)
 
