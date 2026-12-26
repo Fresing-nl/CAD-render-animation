@@ -13,7 +13,7 @@ from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded, tube
 from ..kit import FRONT, SIDE, Model, part, rbox, revolve
 from ._kit import Arm, Bench, Body, Extra, Move, Node, Number, Put, Ram, Rig, Shape, hose
 from .loader_bodies import lamp, rail
-from .site_shell import latch, letters, shell, tread, z_at
+from .site_shell import AHEAD, UP, latch, letters, shell, tread, z_at
 from .site_tracks import DOZER, frames
 
 ASKS = ("rear", "nose", "under", "floor", "deck", "seat", "room", "width", "wheelbase", "tyre_r", "tyre_w", "lifts", "n", "arm", "arm_wide", "exhaust")
@@ -86,7 +86,7 @@ def body(q):
             b.add(*shell("SIDE BOX", "body", o, [.03, .06, .05, .04, .04], hw, .03 * s, y=y, sides=(e,), gaps=(rounded([(c + .16 * s, zp + .06 * s), (a - .36 * s, zp + .06 * s), (a - .36 * s, low), (c + .16 * s, low)], .03, 3),), pockets=((c + .30 * s, c + .62 * s, zp + .10 * s, low - .05 * s, 4),) if e < 0 else ()))
             if near:
                 b.add(*latch(a - .44 * s, e * yb[1], (zp + low) / 2, e), *tread("WALKWAY", "blackpaint", c + .06 * s, a - .05 * s, *sorted((e * (v.room[1] / 2 + .02), e * (yb[1] - .04))), z1 + .006))
-                b.add(*few(X.turned("TANK CAP", "blackpaint", [(0, 0), (.055, 0), (.055, .028), (.046, .040), (0, .040)], 20).moved(K._turn((0, 0, 1)), (c + .20 * s, e * (yb[1] - .14), z1)) if e < 0 else None))
+                b.add(*few(X.turned("TANK CAP", "blackpaint", [(0, 0), (.055, 0), (.055, .028), (.046, .040), (0, .040)], 20).moved(UP, (c + .20 * s, e * (yb[1] - .14), z1)) if e < 0 else None))
                 b.add(*rail([(a - .02, e * (h + .015), z1 + .05), (a - .02, e * (h + .09), z1 + .10), (a + .02, e * (h + .09), zd - .05), (a + .40 * s, e * (h + .09), z_at(P, a + .4 * s) - .06), (a + .40 * s, e * (h - .002), z_at(P, a + .4 * s) - .16)], .015, .06))
         # ---- behind the cab: the tank, or the cooler with its fan
         xt = x0 - .035
@@ -100,7 +100,7 @@ def body(q):
             b.add(rbox("TANK BED", "chassis", (xt - v.rear + .1, 1.7 * ht, .05), ((xt + v.rear) / 2, 0, c[1] - R - .01), 0, 0), rbox("TANK BED", "chassis", (xt - v.rear - .2 * s, 1.2 * ht, c[1] - R - v.under - .3 * s), ((xt + v.rear) / 2, 0, (c[1] - R + v.under + .3 * s) / 2), 0, 0))
             for y in (-.62 * ht, .62 * ht) if near else ():
                 b.add(X.turned("TANK STRAP", "blackpaint", [(R - .002, y - .03), (R + .006, y - .03), (R + .006, y + .03), (R - .002, y + .03)], pick(48, 20, 8)).moved(t=(c[0], 0, c[1])))
-            b.add(*few(X.turned("TANK CAP", "blackpaint", [(0, 0), (.06, 0), (.06, .03), (.05, .045), (0, .045)], 20).moved(K._turn((0, 0, 1)), (c[0], ht * .3, c[1] + R - .004))))
+            b.add(*few(X.turned("TANK CAP", "blackpaint", [(0, 0), (.06, 0), (.06, .03), (.05, .045), (0, .045)], 20).moved(UP, (c[0], ht * .3, c[1] + R - .004))))
             zr = c[1] - R - .16 * s
         else:
             o = [(xt, lo), (xt, z2), (v.rear + .22 * s, z2), (v.rear + .02, z2 - .30 * s), (v.rear, lo)]
@@ -321,7 +321,7 @@ def frame(v):
             xa = 1.10 * s
             out += [rbox("CYLINDER EAR", "body", (.16 * s, .09 * s, .018 * s), (xa, q * (y - .01 * s), .24 * s + d * .072 * s), 0, 0) for d in BOTH]
             out += [rbox("CYLINDER EAR", "body", (.05 * s, .09 * s, .24 * s), (xa - .10 * s, q * (y - .01 * s), .21 * s), 0, 0), tube("CYLINDER PIN", "castiron", [(xa, q * (y - .01 * s), .15 * s), (xa, q * (y - .01 * s), .33 * s)], .028 * s, pick(14, 7, 4))]
-        out += [X.turned("BALL", "worn", [(0, -.10 * s), (.075 * s, -.09 * s), (.105 * s, -.04 * s), (.105 * s, .04 * s), (.075 * s, .09 * s), (0, .10 * s)], pick(24, 12, 6)).moved(K._turn((0, 0, 1)), (xb, 0, zb)), tube("BALL", "castiron", [(xb - .16 * s, 0, zb), (xb, 0, zb)], .055 * s, pick(18, 8, 5))]
+        out += [X.turned("BALL", "worn", [(0, -.10 * s), (.075 * s, -.09 * s), (.105 * s, -.04 * s), (.105 * s, .04 * s), (.075 * s, .09 * s), (0, .10 * s)], pick(24, 12, 6)).moved(UP, (xb, 0, zb)), tube("BALL", "castiron", [(xb - .16 * s, 0, zb), (xb, 0, zb)], .055 * s, pick(18, 8, 5))]
     m = Model(out)
     m.boxes = [((xf, .11 * s, .2 * s), (xf / 2, q * y, 0)) for q in BOTH]
     return m
@@ -344,7 +344,7 @@ def mast(v):
 def tilt_ear(v):
     """On the blade's back: the ear the tilting cylinder pushes."""
     (back,), r, s = v.sizes, v.r, v.r / .034
-    out = [X.turned("BLADE SOCKET", "castiron", [(0, .112 * s), (.08 * s, .112 * s), (.10 * s, .14 * s), (.12 * s, back + .02 * s), (0, back + .02 * s)], pick(24, 10, 5)).moved(K._turn((1, 0, 0)))]
+    out = [X.turned("BLADE SOCKET", "castiron", [(0, .112 * s), (.08 * s, .112 * s), (.10 * s, .14 * s), (.12 * s, back + .02 * s), (0, back + .02 * s)], pick(24, 10, 5)).moved(AHEAD)]
     x = back - .10 * s
     o = lambda: rounded([(v.long - .055 * s, v.high - .055 * s), (v.long + .055 * s, v.high - .055 * s), (v.long + .055 * s, v.high + .055 * s), (v.long - .055 * s, v.high + .055 * s)], .045 * s, pick(6, 2, 1))        # noqa: E731
     out += [X.slab("PIN EAR", "castiron", o(), FRONT, x + d - .009 * s, x + d + .009 * s, 0) for d in (-.060 * s, .060 * s)]

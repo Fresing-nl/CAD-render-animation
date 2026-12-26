@@ -332,7 +332,8 @@ class Layout:
                     self.clash(f"{t.label}: this machine has no place for it", "things", "place", entry=("things", k))
                 continue
             if usual and self.door is not None:                       # nobody asked for it: rather through the door than on the roof
-                spots = [n for n in spots if not n.startswith("roof") or self.mounts[n].at[2] + t.high(values(t, {q.id: own.get(q.id, first(q)) for q in t.fields}, {**self.facts, "half": self.mounts[n].half})) <= self.door - SPARE + 1e-6]
+                edge = lambda n: self.mounts[n][1] if isinstance(self.mounts[n], tuple) else self.mounts[n]            # noqa: E731
+                spots = [n for n in spots if not n.startswith("roof") or edge(n).at[2] + t.high(values(t, {q.id: own.get(q.id, first(q)) for q in t.fields}, {**self.facts, "half": edge(n).half})) <= self.door - SPARE + 1e-6]
                 if not spots:
                     continue
             for name in spots:

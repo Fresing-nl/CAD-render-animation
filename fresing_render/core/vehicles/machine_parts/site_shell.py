@@ -12,6 +12,8 @@ from ..kit import FRONT, SIDE, TOP, cross, m3, prism, rbox, solid
 from .loader_bodies import groove, louvres
 
 ROUND = m3.JoinType.Round
+UP = np.array([[1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]])                 # X.turned draws about y: put it upright
+AHEAD = np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]])            # … or looking forward
 
 
 def shell(name, mat, pts, radii, half, e=.04, y=0.0, gaps=(), pockets=(), front=None, back=None, cuts=(), sides=BOTH, top=(), inside="dark") -> list:

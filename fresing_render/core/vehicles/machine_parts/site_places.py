@@ -7,6 +7,7 @@ from .. import earth_kit as X
 from ..earth_kit import BOTH, K, drawn, few, np, pick, rounded, tube
 from ..kit import SIDE, TOP, Model, rbox
 from . import earth_cabs as C
+from .site_shell import UP
 from ._kit import Mount, Place, bent
 
 DOZER = C.Look(front=((.10, -.03), (.0, .10), (.0, .44), (.13, .93)), back=((.93, .93), (1.0, .52), (1.0, -.03)), round_=(.05, .5, .8, .08, .08, .8, .05), left=(("door", .05, .62, .03), ("pane", .67, .955, .36)), right=(("door", .05, .62, .03), ("pane", .67, .955, .36)),
@@ -65,7 +66,7 @@ def canopy(q):
         if not q.wheel:                                               # levers before the seat, on a box
             m.parts += X.flat([X.pressed("DASHBOARD", "blackpaint", [(x1 - .06, z0), (x1 - .06, z0 + .72), (x1 - .16, z0 + .84), (x1 - .30, z0 + .74), (x1 - .24, z0)], [.01, .03, .04, .04, .01], SIDE, y - w * .60, y + w * .60, .015, pick(4, 1, 1), pick(3, 1, 1)),
                                [tube("LEVER", "blackpaint", [(x1 - .34, y + a, z0), (x1 - .34, y + a, z0 + .55), (x1 - .40, y + a, z0 + .80)], .011, pick(8, 4, 3)) for a in (-.09, .09)], [tube("LEVER", "plastic", [(x1 - .385, y + a, z0 + .74), (x1 - .41, y + a, z0 + .85)], .020, pick(12, 5, 3)) for a in (-.09, .09)],
-                               few([X.turned("GAUGE", "ink", [(0, 0), (.035, 0), (.035, .006), (0, .006)], 20).moved(K._turn((0, 1, 0)), (x1 - .235, y + a, z0 + .795)) for a in (-.18, -.06, .06, .18)])])
+                               few([X.turned("GAUGE", "ink", [(0, 0), (.035, 0), (.035, .006), (0, .006)], 20).moved(UP, (x1 - .235, y + a, z0 + .795)) for a in (-.18, -.06, .06, .18)])])
         m.boxes = [((L, W, .08), (x, y, zt - .04)), ((L, .06, zt - z0), (x, y, (zt + z0) / 2)), ((.06, W, zt - z0), (x0 + .06, y, (zt + z0) / 2))]
         return m
     return make
