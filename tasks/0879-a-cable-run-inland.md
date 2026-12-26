@@ -105,3 +105,34 @@ drawn, so nobody edits it behind the run's back. Every change of the run writes 
 **The film:** each piece plays its metres in its seconds; between two pieces the time races, at most 1 m a picture, so soil, cables and sea are really
 worked out for the whole way and lie there when the next piece begins. The queue renders the pieces only. **The slot** is 0920's row of the digging
 part (`slot`, `tasks/0920/SLOT-APP.md`); depth = that part's joint, keyed by the run.
+
+### Report (0879b)
+
+**What there is.** 4 Motion > **Cable run**: one line drawn from the sea to land; the sections come from the ground under it, each with its own depth
+(0 – 10 m), speed and how far the walls give; what is too tight is red with its reason on a row that is always there, **Round it** and **Lift, turn, lower**
+mend it. The machine digs 0920's slot, lays its cables, turns, and the slot opens into a pit inland. Turning marks, torn grass, sand that looks like sand
+and soil like soil. The film in short pieces with cameras of its own, each piece to the render queue, track speeds in the caption when asked.
+Test tour set "Cable run", PC-check line `motion.cable_run`, guide page, mouse test `cablerun`. For scripts: `tasks/0879/RUN-APP.md`.
+
+**Measured** (4-core web machine, processor only; the invented machine, five cables):
+
+| Asked | Measured |
+| --- | --- |
+| five cables over 300 m, two bends, one turn on the spot, sea → dune gap → pit | 304 m; 1,503 pictures = 60 s of film in 7 pieces; Build 65 s; 2.0 m deep in the sea, 2.4 m on the beach and in the gap, 2.2 m inland |
+| clashes | 0 in the stretches checked (start, turn on the spot, the tool coming up at the pit); **the whole film was not checked in one go** (over 30 min) |
+| smallest bend beside every depth | yes; for this machine about the same at every depth, 2.5 m is its deepest before its yoke meets its frame |
+| undo | mouse test: every edit is one Ctrl+Z; objects before and after compared for depth, grass, Build |
+
+**Independent tester** (one subagent that did not write it, real app and scripts): ten findings, all mended, its tests kept
+(`tests/test_cable_run_app_break.py`, 17). The ones that mattered: straight lines called too tight by the way they pointed; **after a turn on the spot of 75° and
+more the cables lay up to 79 m beside the machine** (an old fault of `core/land_lay.py`, 0870a); pieces queued with the pictures of an older Build;
+a section deleted while its start was dragged; a pit at the wrong end or in the sea.
+
+**Also changed in others' files:** `core/land_lay.py` (that fault; Build faster for cables side by side), `core/surf.py` (the water under dry land lies at sea level: it
+showed as pale patches on the beach), `blender/soil.py` (`AFTER`, `CHANGED`).
+
+**Left open:**
+- At a turn on the spot the cables bend to about half a metre, mostly under the ground; Build says it. The run does not make a loop there.
+- Small dark ovals stay in the track prints at the farm road.
+- Not tried: a hilly terrain, a pit where the line starts with the whole film built, Windows, the graphics card.
+- It looks at shapes. It is no calculation of forces, grip or strength.
