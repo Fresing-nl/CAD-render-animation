@@ -722,7 +722,7 @@ the app gives no capacity.
 A ship in the waves takes the boom's tip up and down, and the hook with it. Many deck cranes have a winch that works against
 that. **Winch at sea** shows it in the view and in the film. The row stands under a crane that is on a vessel.
 
-<img src="img/winch_at_sea.jpg" alt="Three small cranes on the work vessel in a rough sea with the same box: the winch Off, Passive and Active">
+<img src="img/winch_at_sea.jpg" alt="Three small cranes on the work vessel in a rough sea with the same box: the winch Off, Passive and Active, each with the height of its hook over 14 seconds">
 
 <img class="panel" src="img/panel_8_winch_at_sea.png" alt="Equipment: the row Winch at sea with Off, Passive, Active and Tension, Holds still against, and the line that says how far the hook still moves">
 
