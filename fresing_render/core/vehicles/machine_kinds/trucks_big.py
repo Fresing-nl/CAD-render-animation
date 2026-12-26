@@ -27,7 +27,7 @@ def standard(sizes):
 
 # --------------------------------------------------------------------------------------------- 5 – 9 t
 def md(i, t, often, wb, width, top, face, r1, w1):
-    return k(i, t, often, wheelbase=wb, width=width, top=top, face=face, back=wb + r1 + .27, r1=r1, w1=w1, r2=r1 * .97, w2=w1, tx=-.24, tz=2 * r1 + .02, mz=2 * r1 + .34)
+    return k(i, t, often, wheelbase=wb, width=width, top=top, face=face, back=wb + r1 + .27, r1=r1, w1=w1, r2=r1 * .97, w2=w1, tx=-.24, tz=2 * r1 + .045, mz=2 * r1 + .29)
 
 
 MID = (md("5", 5, 4, 2.03, 1.86, 2.46, .60, .388, .208), md("6", 6, 2, 2.13, 1.94, 2.50, .64, .400, .215), md("7", 7, 3, 2.24, 2.00, 2.55, .67, .415, .225), md("8", 8, 3, 2.36, 2.10, 2.62, .70, .425, .235), md("9", 9, 1, 2.45, 2.14, 2.65, .72, .425, .235))
@@ -103,7 +103,7 @@ def steel(g) -> Plan:
     ship = g.place == "ship_cab"
     deck = 2 * g.r1 + .07
     floor = deck + .36 if not ship else deck - .02
-    x1 = -.02
+    x1 = -.42 if ship else -.02
     long = 1.62
     rear = -g.back - long_(g)
     hood = deck + (.40 if ship else .62)

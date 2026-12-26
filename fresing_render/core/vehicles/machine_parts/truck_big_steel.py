@@ -9,15 +9,16 @@ import numpy as np
 from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_cab as C
+from . import truck_big_mast as M
 from ._lift import (FLAT, FRONT, SIDE, TOP, K, arc, bolt, cast, drawn, ext, few, grown, less, meet, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned)         # noqa: F401
-from .truck_big import ASKS, arch_of, drive_axle, eye, fin, flanged, grip_plate, head, intake, m_tail, name_on, rail, stack, steer_axle, tread
+from .truck_big import ASKS, arch_of, drive_axle, eye, fin, flanged, front_beams, grip_plate, head, intake, m_tail, name_on, rail, stack, steer_axle, tread
 from .truck_big_cab import Cab, hit, skin
 
 
 def lines(v) -> NS:
     R, W, wb = v.tyre_r, v.width / 2, v.wheelbase
     deck = 2 * R + .07
-    q = NS(W=W, R=R, wb=wb, deck=deck, sill=v.under + .02, inner=W - 2 * v.tyre_w - .07, tail=v.rear, arch=v.rear_r + .11, hood=v.deck, low=v.floor < deck)
+    q = NS(W=W, R=R, wb=wb, deck=deck, sill=v.under + .02, inner=W - 2 * v.tyre_w - .07, wheel=W - 2 * v.tyre_w - .03, tail=v.rear, arch=v.rear_r + .11, hood=v.deck, low=v.floor < deck)
     x1, x0 = v.seat[0] + v.room[0] / 2, v.seat[0] - v.room[0] / 2
     q.beam = min(q.inner, .80)
     q.half = min(v.room[1] / 2, q.beam + .02)
@@ -44,7 +45,7 @@ def steel(m, v, flat=False):
     d = q.deck
     front = q.cw1 + .02
     # ---- the frame's upper part: the deck's box, from the front wheels to the counterweight
-    side = soft([(front - .3, q.sill), (-R - .06, q.sill), (-R - .06, 1.5 * R), (-R + .05, d - .16), (.08, d - .16), (.08, d - .02), (front - .3, d - .02)], [0, .03, .1, .06, .03, .03, 0])
+    side = soft([(front - .3, q.sill), (-R - .06, q.sill), (-R - .06, 1.5 * R), (-R + .05, d - .045), (.08, d - .045), (.08, d - .02), (front - .3, d - .02)], [0, .03, .1, .06, .01, .01, 0])
     f = meet(ext(side, SIDE, -3, 3, 0), ext(rect(front - .3, -wall, 1, wall, .02, 3), TOP, -1, 4, 0), .018)
     b = f
     if m.near:
@@ -52,12 +53,15 @@ def steel(m, v, flat=False):
         if q.low:                                                    # the low cab stands in a well between the wheels
             b = less(b, ext(rect(q.x0 - .06, -q.half - .02, 1.5, q.half + .02, .03, 3), TOP, q.base - .06, 4, .01), .012)
         b = less(b, ext(rect(-1.1, -q.beam + .06, 1.5, q.beam - .06, .03, 3), TOP, d - .55, 4, .01), .012)             # the room for the tilting cylinders
+    b, f = (less(w, ext(arch_of(v, q), SIDE, v.clear - .03, 4, .02).both(), .02) for w in (b, f))
     m.add(cast("DECK BOX", "body", b, .013, tol=1.2, even=1.6) if m.near else cast("DECK BOX", "body", f, .03))
     for s in L.BOTH:                                                 # the plate one walks on, to the machine's edge
-        o = rounded([(front, q.hw + .012), (-R * .40, q.hw + .012 if q.x1 > -R * .4 else q.beam - .04), (-R * .40, W - .03), (front, W - .03)], .03, 3)
+        yi = q.hw + .012 if q.x1 > -R * .4 else q.beam - .04
+        o = rounded([(front, q.hw + .012), (-R * .40, yi), (-R * .40, W - .03), (q.step0, W - .03), (q.step0, wall - .03), (q.step1, wall - .03), (q.step1, W - .03), (front, W - .03)], .03, 3)
         o = np.asarray(o) * [1, s]
         grip_plate(m, o if s > 0 else o[::-1], d + .004)
-        m.add(slab("DECK EDGE", "body", rounded([(front - .02, d - .10), (-R * .5, d - .10), (-R * .5, d + .010), (front - .02, d + .010)], .012, 3), SIDE, *sorted((s * (W - .050), s * (W - .012))), .008))
+        for xa, xb in ((front - .02, q.step1), (q.step0, -R * .5)):
+            m.add(slab("DECK EDGE", "body", rounded([(xa, d - .10), (xb, d - .10), (xb, d + .010), (xa, d + .010)], .012, 3), SIDE, *sorted((s * (W - .050), s * (W - .012))), .008))
     fenders(m, v, q)
     # ---- the tank with its door, the running board under it
     t0, t1 = q.step1 - .02, q.cw + .10
@@ -145,7 +149,9 @@ def rails(m, v, q):
             rail(m, [(x, s * y, d + .01), (x, s * y, d + .915)], .015)
         for x in np.linspace(xa, xb, n + 2):
             m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.036, .012), (.042, .006), (.042, -.004), (0, -.004)], 22, "z").moved(t=(x, s * y, d + .008)))
-        rail(m, [(q.step0 + .02, s * (W - .05), d + .04), (q.step0 + .02, s * (W - .05), d + .80), (q.step0 + .02, s * (q.half + .10), d + .80)] if not q.low else [(q.step0 + .02, s * (W - .05), d + .04), (q.step0 + .02, s * (W - .05), d + .80), (q.step0 + .24, s * (W - .05), d + .80), (q.step0 + .24, s * (W - .05), d + .04)], .017)
+        rail(m, [(q.step0 + .05, s * y, d + .01), (q.step0 + .05, s * y, d + .86), (q.step0 + .36, s * y, d + .86), (q.step0 + .36, s * y, d + .02)], .017)
+        for x in (q.step0 + .05, q.step0 + .36):
+            m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.036, .012), (.042, .006), (.042, -.004), (0, -.004)], 22, "z").moved(t=(x, s * y, d + .010)))
 
 
 # --------------------------------------------------------------------------------------------- the tail
@@ -215,12 +221,11 @@ def engine(m, v):
     R, b, d = q.R, q.beam, q.deck
     k = R / .62
     n = v.nose
-    o = soft([(-R - .5, q.sill + .03), (-R * .55, q.sill + .03), (-R * .42, R * .60), (n - .03, R * .60), (n, R * .72), (n, R * 1.985), (n - .22, d - .12), (-R - .5, d - .12)], [0, .06, .06, .04, .05, .06, .08, 0])
-    m.two(slab("FRAME BEAM", "greypaint", o, SIDE, b - .055, b, .006))
-    m.add(rbox("FRAME WALL", "greypaint", (.03, 2 * b - .10, d - q.sill - .20), (-R - .10, 0, (d + q.sill) / 2 - .02), .006, 1))
+    yb = front_beams(m, v, q.wheel, d - .06, -R - .5, q.sill + .03)[0]
+    m.add(rbox("FRAME WALL", "greypaint", (.03, 2 * yb + .02, d - q.sill - .20), (-R - .10, 0, (d + q.sill) / 2 - .02), .006, 1))
     if m.near:
-        m.add(tube("CROSS TUBE", "greypaint", [(-R * .72, -b + .05, d - .32), (-R * .72, b - .05, d - .32)], .065, 22), rbox("VALVE BLOCK", "zinc", (.16, .46, .20), (-R + .02, -.04, R + .62), .012, 2),
-              *(tube("HOSE", "hose", [(-R + .10, y, R + .62), (-R + .24, y, R + .64), (-R * .3, y * .8, R + .42), (n - .20, y * .7, R + .34)], .013, 8, spline=4) for y in (-.20, -.13, -.06, .01, .08, .15)))
+        m.add(tube("CROSS TUBE", "greypaint", [(-R * .72, -yb - .01, d - .32), (-R * .72, yb + .01, d - .32)], .065, 22), rbox("VALVE BLOCK", "zinc", (.16, .46, .20), (-R - .008, -.04, R + .62), .012, 2),
+              *(tube("HOSE", "hose", [(-R + .06, y, R + .62), (-R + .22, y, R + .64), (-R * .3, y * .8, R + .42), (n - .20, y * .7, R + .34)], .013, 8, spline=4) for y in (-.20, -.13, -.06, .01, .08, .15)))
     drive_axle(m, R, q.inner + .02, k)
     steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .3), k)
     if m.near:
@@ -249,7 +254,8 @@ def cab_place(m, v, top, low):
     q = lines(v)
     if not low:                                                       # the pedestal it stands on
         d = q.deck
-        m.add(slab("CAB PEDESTAL", "blackpaint", soft([(o.x0 + .06, d - .02), (o.x1 - .32, d - .02), (o.x1 - .22, o.z0 - .035), (o.x0 + .06, o.z0 - .035)], .02), SIDE, -o.half + .10, o.half - .10, .01))
+        h = min(o.half - .10, M.cylinder_y(v) - 1.9 * M.sizes(v)["tilt_r"])
+        m.add(slab("CAB PEDESTAL", "blackpaint", soft([(o.x0 + .06, d - .02), (o.x1 - .32, d - .02), (o.x1 - .22, o.z0 - .035), (o.x0 + .06, o.z0 - .035)], .02), SIDE, -h, h, .01), slab("CAB PEDESTAL", "blackpaint", rounded([(o.x0 + .06, d - .02), (o.x0 + .16, d - .02), (o.x0 + .16, o.z0 - .035), (o.x0 + .06, o.z0 - .035)], .01, 2), SIDE, -o.half + .10, o.half - .10, .01))
     for s in L.BOTH:
         xd = o.x0 + (o.x1 - o.x0) * o.split - .09
         a, _n = hit(f, (xd, s * 3, o.z0 + .36), (0, -s, 0), 5)
@@ -275,8 +281,8 @@ def ship_place(m, v):
 
 def mounts(low):
     def of(v):
-        o = cab_of(v, ship_top(v) if low else v.top, low)
-        return {"roof_front": Mount((o.x1 - o.rake - .17, 0.0, o.z1 + .052), half=o.half - o.lean - .10), "roof_rear": Mount((o.x0 + o.back + .13, 0.0, o.z1 + .052), half=o.half - o.lean - .12)}
+        got = C.roof_mounts(cab_of(v, ship_top(v) if low else v.top, low))
+        return {i: Mount((q.at[0], 0.0, q.at[2] + .050), half=q.half) for i, q in got.items()}         # on the bars over the roof
     return of
 
 

@@ -147,7 +147,7 @@ ROWS = ("wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w")
 SIZE = ("tyre_r", "tyre_w", "tyre", "driven")
 MODULES = (
     Shape("big_outer", "Wheel, the outer one of a pair", outer, asks=SIZE), Shape("big_single", "Wheel of a big truck", single, asks=SIZE), Shape("big_second", "Wheel, the inner one of a pair", second, asks=SIZE), Shape("rough_wheel", "Wheel for soft ground", rough, asks=SIZE),
-    Run("big_twin", "Twin wheels in front", None, weight=3, asks=ROWS, wheels=rows(True), steers=("rear",), angle={"rear": 70.0}, wheel="big_outer", second="big_second", beam=False, gives=("twin",)),
-    Run("big_four", "Four wheels", None, weight=2, asks=ROWS, wheels=rows(False), steers=("rear",), angle={"rear": 70.0}, wheel="big_single", second="big_second", beam=False),
-    Run("rough_four", "Four wheels for soft ground", None, weight=1, asks=ROWS, wheels=rows(False), steers=("rear",), angle={"rear": 52.0}, wheel="rough_wheel", second="big_second", beam=False))
+    Run("big_twin", "Twin wheels in front", None, weight=3, asks=ROWS, wheels=rows(True), steers=("rear",), angle={"rear": 70.0}, wheel="big_outer", second="big_second", gives=("twin",)),
+    Run("big_four", "Four wheels", None, weight=2, asks=ROWS, wheels=rows(False), steers=("rear",), angle={"rear": 70.0}, wheel="big_single", second="big_second"),
+    Run("rough_four", "Four wheels for soft ground", None, weight=1, asks=ROWS, wheels=rows(False), steers=("rear",), angle={"rear": 52.0}, wheel="rough_wheel", second="big_second"))
 assert SIDE is not None

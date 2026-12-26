@@ -12,7 +12,7 @@ from . import _lift as L
 from . import truck_big_cab as C
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, ball_box, bent, cast, drawn, ease, ext, faired, few, grown, less, meet, rbox, rect, revolve, rod, rounded, slab, soft, tube
 from .truck_big import ASKS as BIG
-from .truck_big import arch_of, corner, drive_axle, eye, grip_plate, head, hit_back, m_tail, name_on, rail, stack, steer_axle, tread
+from .truck_big import arch_of, corner, drive_axle, eye, front_beams, grip_plate, head, hit_back, m_tail, name_on, rail, stack, steer_axle, tread
 from .truck_big_cab import Cab, fair, hit, skin
 
 ASKS = BIG
@@ -21,6 +21,7 @@ ASKS = BIG
 def lines(v) -> NS:
     R, W, wb = v.tyre_r, v.width / 2, v.wheelbase
     q = NS(W=W, R=R, wb=wb, B=W - .012, zf=v.floor, zd=v.deck, tail=v.rear, sill=v.under + .03, arch=v.rear_r + .075, inner=W - v.tyre_w * (2 if v.run == "big_twin" else 1) - (.06 if v.run == "big_twin" else .03))
+    q.wheel = q.inner + .03
     q.half = min(v.room[1] / 2, W - .24)                              # the cab, the guard
     q.hw = q.half - .075                                              # the hood between its sides
     q.x1, q.x0 = v.seat[0] + v.room[0] / 2, v.seat[0] - v.room[0] / 2
@@ -143,7 +144,8 @@ def fenders(m, v, q):
     down = np.stack([-n[:, 1], n[:, 0]], 1)
     yo = W + .012
     m.two(slab("FENDER", "plastic", np.concatenate([P, (P + down * .024)[::-1]]), SIDE, y0, yo - .003, .010), slab("FENDER", "plastic", np.concatenate([P[1:-1], (P + down * .062)[1:-1][::-1]]), SIDE, yo - .030, yo, .012))
-    m.two(slab("FENDER INSIDE", "blackpaint", np.concatenate([(P + down * .02), [(-R - .07, q.sill + .06), (-R * .5, R * .9), (R * .5, R * 1.1)]]), SIDE, y0 - .02, y0, .003))
+    k = P[:, 0] < v.nose - .16
+    m.two(slab("FENDER INSIDE", "blackpaint", np.concatenate([(P + down * .02)[k], [(-R - .07, q.sill + .06), (-R * .5, R * .9), (-R * .2, R * 1.4)]]), SIDE, y0 - .02, y0, .003))
     assert z
 
 
@@ -209,17 +211,15 @@ def mid_drive(m, v):
     """What drives it: the frame, both axles, the exhaust behind the right post."""
     q = lines(v)
     R, k = q.R, min(q.R / .56, 1.0)
-    b = min(q.inner - .02, q.half - .02)
     n = v.nose
-    o = soft([(q.split, v.under + .05), (-R * .6, v.under + .05), (-R * .45, R * .55), (n - .02, R * .55), (n, R * .7), (n, 2 * R - .02), (n - .06, q.zf - .035), (-R - .02, q.zf - .035), (q.step1 - .2, q.zf - .035), (q.split, q.zf - .10)], [0, .05, .05, .03, .05, .05, .05, 0, 0, 0])
-    m.two(slab("FRAME", "greypaint", o, SIDE, b - .035, b, .005))
-    m.add(slab("FRAME WALL", "greypaint", rounded([(-R * .55, R * .6), (-R * .55, q.zf - .03), (-R * .60, q.zf - .03), (-R * .60, R * .6)], 0, 1), SIDE, -b + .03, b - .03, .003), rbox("FRAME", "chassis", (q.step1 - q.split + .2, 2 * b - .10, .40), ((q.step1 + q.split) / 2, 0, v.under + .28), .02, 1))
+    b = front_beams(m, v, q.wheel, q.zf - .035, q.split, v.under + .05)[0]
+    m.add(slab("FRAME WALL", "greypaint", rect(-R * .60 - .10, R * .6, -R * .55 - .10, dict(v.n)["tz"] - .16, 0, 1), SIDE, -b - .01, b + .01, .003), rbox("FRAME", "chassis", (q.step1 - q.split + .2, 2 * b + .02, .40), ((q.step1 + q.split) / 2, 0, v.under + .28), .02, 1))
     if m.near:
         m.add(*(tube("HOSE", "hose", [(-R * .54, y, R + .20), (-R * .3, y, R + .22), (n - .10, y * .8, R + .10)], .010, 8, spline=4) for y in (-.12, -.07, -.02, .03, .08)))
     drive_axle(m, R, q.inner + .02, k)
     steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .3), k)
     if m.near:
-        stack(m, q.x0 - .10, -q.half + .02, q.zd - .15, v.top + .06, .040)
+        stack(m, q.x0 - .10, -q.half + .02, q.zs - .03, v.top + .06, .040)
 
 
 # --------------------------------------------------------------------------------------------- where the driver sits
@@ -294,7 +294,9 @@ def closed_place(m, v, q, o):
     C.mirrors(m, o, f, reach=.22)
     if m.near:
         for s in L.BOTH:
-            head(m, "dipped.L" if s > 0 else "dipped.R", (o.x1 - .16, s * (o.half + .10), o.z0 + .50), s)
+            p, _n = hit(f, (o.x1 - .24, s * 2, o.z0 + .455), (0, -s, 0))
+            m.add(tube("LAMP ARM", "blackpaint", [p - [0, s * .01, 0], (o.x1 - .20, s * (o.half + .10), o.z0 + .455)], .014, 10))
+            head(m, "dipped.L" if s > 0 else "dipped.R", (o.x1 - .16, s * (o.half + .10), o.z0 + .53), s)
 
 
 def guard_mounts(v):
@@ -303,8 +305,7 @@ def guard_mounts(v):
 
 
 def cab_mounts(v):
-    o = cab_of(v)
-    return {"roof_front": Mount((o.x1 - o.rake - .22, 0.0, v.top + .004), half=o.half - o.lean - .10), "roof_rear": Mount((o.x0 + o.back + .13, 0.0, v.top + .004), half=o.half - o.lean - .12)}
+    return C.roof_mounts(cab_of(v))
 
 
 MODULES = (Body("mid_body", "Two steps up", mid, asks=ASKS), Weight("mid_weight", "Cast, round at the back", mid_weight, asks=ASKS), Drive("mid_diesel", "Diesel, exhaust standing up", mid_drive, asks=ASKS),

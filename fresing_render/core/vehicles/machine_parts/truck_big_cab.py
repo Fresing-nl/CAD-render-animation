@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace                            # noqa: F4
 import numpy as np
 
 from ..kit import part, weld
+from ..machine_frame import Mount
 from ..parts import tagged                                            # noqa: F401
 from . import _lift as L
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cast, cross, ext, few, grown, less, m3, meet, rbox, rect, revolve, slab, soft, tube, turned, unit
@@ -311,6 +312,15 @@ def mirrors(m, o: Cab, f, z=None, reach=.30):
         out = p[1] + s * reach
         mirror(m, (x + .06, out, z + .02), (-1, -s * .30, 0), arm=[p, (x + .06, out, z + .20), (x + .075, out, z + .02)])
         m.add(rbox("MIRROR FOOT", "blackpaint", (.05, .016, .05), p + [0, s * .004, 0], .004, 1))
+
+
+def roof_mounts(o: Cab) -> dict:
+    """Where lamps stand on its roof, on the roof's own bow."""
+    f, out = hull_of(o), {}
+    for i, x, h in (("roof_front", o.x1 - o.rake - .24, o.half - o.lean - .12), ("roof_rear", o.x0 + o.back + .15, o.half - o.lean - .14)):
+        zs = [hit(f, (x, y, o.z1 + .5), (0, 0, -1), 1.5)[0][2] for y in (0.0, h - .05)]
+        out[i] = Mount((x, 0.0, round(float(np.mean(zs)) - .001, 4)), half=h)
+    return out
 
 
 def roof_bars(m, o: Cab, n=7, wide=None):

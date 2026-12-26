@@ -12,11 +12,12 @@ from ..kit import part
 from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_cab as C
+from . import truck_big_mast as M
 from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, arc, around, ball_box, bent, bolt, cast, circle, cross, drawn, ease, ext, faired, few, grown, join, less, meet, pin,       # noqa: F401
                     rbox, rect, revolve, rod, rounded, seen, sheet, shell, slab, soft, tube, turned, unit, vents)
 from .truck_big_cab import Cab, fair, hit, skin
 
-ASKS = ("wheelbase", "width", "rear", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "face", "lifts", "seat", "room", "nose", "n", "clear", "arm_wide", "run")
+ASKS = ("wheelbase", "width", "rear", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "face", "lifts", "seat", "room", "nose", "n", "clear", "arm_wide", "run", "place")
 
 
 # --------------------------------------------------------------------------------------------- pieces the big ones share
@@ -66,16 +67,33 @@ def rail(m, pts, r=.017, feet=(), mat="blackpaint", bend=.07):
 def drive_axle(m, R, half, k):
     """The front axle: its housing with the differential, the brakes' drums at the wheels."""
     z = R * .985
-    m.add(cast("DRIVE AXLE", "castiron", join(join(rod((0, -half + .06, z), (0, half - .06, z), .150 * k, .02), rod((-.12 * k, 0, z), (.16 * k, 0, z), .235 * k, .05), .06), ball_box((-.12 * k, -half + .10, z - .12 * k), (.12 * k, half - .10, z + .12 * k), .04), .04), .016, tol=3.0) if m.near else tube("DRIVE AXLE", "castiron", [(0, -half, z), (0, half, z)], .15 * k, 6))
+    m.add(cast("DRIVE AXLE", "castiron", join(join(rod((0, -half + .06, z), (0, half - .06, z), .108 * k, .02), rod((-.20 * k, 0, z), (.08 * k, 0, z), .200 * k, .05), .05), ball_box((-.12 * k, -half + .10, z - .110 * k), (.085 * k, half - .10, z + .11 * k), .04), .03), .016, tol=3.0) if m.near else tube("DRIVE AXLE", "castiron", [(0, -half, z), (0, half, z)], .15 * k, 6))
     if m.near:
-        m.two(turned("BRAKE", "castiron", [(0, 0), (.27 * R * 1.25, 0), (.30 * R * 1.2, -.02), (.30 * R * 1.2, -.10 * k), (0, -.10 * k)], 36).moved(t=(0, half, z)))
-        m.add(few([bolt((.16 * k * 1.0, .185 * k * math.cos(a), z + .185 * k * math.sin(a)), (1, 0, 0), .014) for a in np.linspace(0, 2 * math.pi, 10, endpoint=False)]))
+        m.add(few([bolt((.08 * k, .16 * k * math.cos(a), z + .16 * k * math.sin(a)), (1, 0, 0), .014) for a in np.linspace(0, 2 * math.pi, 10, endpoint=False)]))
+
+
+def front_beams(m, v, wheel, top, back, low, mat="greypaint"):
+    """The frame's two side plates between mast and wheels: they carry the axle and, at their nose, the pins the mast turns on; across them the beam
+    the tilting cylinders push from. ``wheel`` = the wheels' inner side, ``top`` / ``low`` / ``back`` = to where they reach."""
+    R, n = v.tyre_r, v.nose
+    y, t, r = M.ears(v)
+    x, z = M.pivot(v)
+    y1 = wheel - .024
+    y0 = min(max(y + t + .018 + 2.2 * M.sizes(v)["lift_r"], y1 - .055), y1 - .016)
+    o = soft([(back, low), (-R * .55, low), (-R * .30, z - r * .9), (x + r * .5, z - r * .9), (n, z - r * .2), (n, z + r), (n - .20 * (top - z) - .02, top), (back, top)], [0, .06, .06, .05, .05, .10, .05, 0])
+    m.two(slab("FRAME BEAM", mat, o, SIDE, y0, y1, .005))
+    q, (tx, tz, _mz) = M.sizes(v)["tilt_r"], M.tilt(v)
+    zt = tz - 2.4 * q - .006
+    m.add(rbox("TILT BEAM", mat, (3.6 * q, 2 * y1 - .01, .09), (tx - .3 * q, 0, zt - .045), .010, 2 if m.close else 1 if m.near else 0))
+    if m.near:                                                        # the pins' bosses, bolted
+        m.two(turned("MAST PIN", "castiron", [(0, y1 + .008), (r * .80, y1 + .008), (r * .86, y1 + .002), (r * .86, y0 - .002), (r * .5, y0 - .006), (r * .5, y + t + .004), (0, y + t + .004)], 30 if m.close else 14).moved(t=(x, 0, z)))
+    return y0, y1
 
 
 def steer_axle(m, x, R, y_in, k):
     """The rear axle: a deep welded beam, its steering cylinder across, the arms to the hubs, the pin it swings on."""
     z = R * .985
-    b = y_in
+    b = y_in - .075 * k
     o = [(-b, z - .09 * k), (-b * .55, z - .15 * k), (b * .55, z - .15 * k), (b, z - .09 * k), (b, z + .09 * k), (b * .5, z + .13 * k), (-b * .5, z + .13 * k), (-b, z + .09 * k)]
     m.add(cast("STEERING AXLE", "castiron", ext(soft(o, .05), FRONT, x - .11 * k, x + .11 * k, .018), .016, tol=2.0) if m.near else slab("STEERING AXLE", "castiron", o, FRONT, x - .1, x + .1))
     if m.light:
@@ -149,7 +167,7 @@ def lines(v) -> NS:
     """The places its pieces share."""
     R, W, wb = v.tyre_r, v.width / 2, v.wheelbase
     c = heavy_cab(v)
-    q = NS(W=W, R=R, wb=wb, cab=c, back=c.x0 - .015, inner=W - 2 * v.tyre_w - .07, plat=c.z0 - .055, hood=v.deck, sill=v.under + .02)
+    q = NS(W=W, R=R, wb=wb, cab=c, back=c.x0 - .015, inner=W - 2 * v.tyre_w - .07, wheel=W - 2 * v.tyre_w - .03, plat=c.z0 - .055, hood=v.deck, sill=v.under + .02)
     q.beam = min(q.inner, .66)                                      # half the frame's width between the front wheels
     q.step0 = -R - .115                                              # the steps: from behind the front wheel
     q.step1 = q.step0 - .74
@@ -242,9 +260,11 @@ def frame(m, v, q):
     b, z1, R = q.beam, q.plat - .02, q.R
     x0, n = q.step1 - .1, v.nose
     zc = R * 1.985
-    o = soft([(x0, v.under + .05), (-R * .5, v.under + .05), (-R * .42, R * .62), (n - .02, R * .62), (n, R * .72), (n, zc), (n - .10, z1), (x0, z1)], [0, .06, .06, .03, .05, .05, .06, 0])
-    plan = rect(x0, -b, n + .1, b, .03, 4)
-    room = [(rect(-R - .38, -b + .055, n + .5, b - .055, .03, 3), TOP, R + .21, 3, .012)]
+    o = soft([(x0, v.under + .05), (-R * .5, v.under + .05), (-R * .5, z1), (x0, z1)], [0, .06, .03, 0])
+    plan = rect(x0, -b, 1, b, .03, 4)
+    room = [(rect(-R - .38, -b + .055, 1, b - .055, .03, 3), TOP, R + .21, 3, .012)]
+    front_beams(m, v, q.wheel, z1, -R * .62, v.under + .05)
+    assert zc and n
     m.add(shell("FRAME", "greypaint", [(o, SIDE, -3, 3, 0), (plan, TOP, -3, 3, 0)], .010, holes=room, h=.016, tol=2.0, even=0))
     if m.near:                                                        # what one sees in there past the mast: hoses, a valve block, the cross tube
         x = -R - .30
@@ -414,7 +434,7 @@ def steps(m, v, q, f):
 
 def fenders(m, v, q):
     """Over the twin wheels: a pressed cover with a round shoulder, black inside, its edge turned down."""
-    R, W, y0 = q.R, q.W, q.inner - .035
+    R, W, y0 = q.R, q.W, q.wheel - .012
     z = R * .985
     g = R + .055
     top = 2 * R + .075
@@ -472,7 +492,7 @@ def heavy_place(m, v):
 
 def roof_mounts(v):
     o = heavy_cab(v)
-    return {"roof_front": Mount((o.x1 - o.rake - .24, 0.0, v.top + .004), half=o.half - o.lean - .10), "roof_rear": Mount((o.x0 + o.back + .13, 0.0, v.top + .004), half=o.half - o.lean - .12)}
+    return C.roof_mounts(o)
 
 
 MODULES = (Body("big_heavy", "Heavy truck", heavy, asks=ASKS), Weight("heavy_weight", "Cast round the rear wheels", heavy_weight, asks=ASKS), Drive("heavy_diesel", "Diesel", heavy_drive, asks=ASKS), Place("heavy_cab", "Closed cab in the middle", heavy_place, asks=ASKS, mounts=roof_mounts))

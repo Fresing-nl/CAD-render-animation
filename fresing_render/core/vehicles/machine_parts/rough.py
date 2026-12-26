@@ -11,7 +11,7 @@ from . import _lift as L
 from . import truck_big_mid as MID
 from ._lift import FLAT, FRONT, SIDE, TOP, K, cast, drawn, ext, few, grown, less, meet, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned
 from .truck_big import ASKS as BIG
-from .truck_big import drive_axle, eye, grip_plate, head, m_tail, name_on, spots, stack, steer_axle, tread
+from .truck_big import arch_of, drive_axle, eye, front_beams, grip_plate, head, m_tail, name_on, spots, stack, steer_axle, tread
 from .truck_big_cab import Cab, hit, skin
 
 ASKS = BIG
@@ -19,7 +19,7 @@ ASKS = BIG
 
 def lines(v) -> NS:
     R, W, wb = v.tyre_r, v.width / 2, v.wheelbase
-    q = NS(R=R, W=W, wb=wb, r=v.rear_r, tail=v.rear, zf=v.floor, zd=v.deck, sill=v.under + .02, inner=W - v.tyre_w - .035)
+    q = NS(R=R, W=W, wb=wb, r=v.rear_r, tail=v.rear, zf=v.floor, zd=v.deck, sill=v.under + .02, arch=v.rear_r + .08, inner=W - v.tyre_w - .035, wheel=W - v.tyre_w)
     q.half = v.room[1] / 2 - .004                                     # the cab stands between the front wheels
     q.hw = q.half - .05
     q.x1, q.x0 = v.seat[0] + v.room[0] / 2, v.seat[0] - v.room[0] / 2
@@ -34,7 +34,7 @@ def body(m, v):
     q = lines(v)
     f = hood_body(q)
     # ---- the hood: one round shape, open at the back for the cooler, the slots in its sides
-    b = f
+    b = f = less(f, ext(arch_of(v, q), SIDE, v.clear - .035, 3, .02).both(), .02)
     if m.near:
         b = less(b, meet(f.grown(-.045), ext(rect(q.tail + .12, -1, 2, 4, .06, 4), SIDE, -3, 3, 0), .01), .01)
         b = less(b, ext(rear_hole(q), FRONT, q.tail - 1, q.tail + .30, .01), .018)
@@ -46,7 +46,7 @@ def body(m, v):
         lo, hi = lou.min(0) - .012, lou.max(0) + .012
         for s in L.BOTH:
             m.add(slab("VENT", "dark", rect(lo[0], lo[1], hi[0], hi[1], .01, 2), SIDE, *sorted((s * (q.half - .042), s * (q.half - .036))), 0))
-            m.add(L.seam((q.hood0 - .34, s * (q.half + .0004), q.sill + .42), (q.hood0 - .34, s * (q.half + .0004), q.zd - .10), (0, s, 0)))
+            m.add(L.seam((q.hood0 - .34, s * (q.half + .0004), q.sill + .42), (q.hood0 - .34, s * (q.half + .0004), q.zd - .24), (0, s, 0)))
             for x in (q.hood0 - .10, q.hood0 - .62):
                 p, n = hit(f, (x, s * 2, q.zd - .20), (0, -s, 0))
                 m.add(few(rbox("HOOD LATCH", "rubber", (.040, .020, .095), p + n * .006, .007, 2)))
@@ -174,10 +174,10 @@ def diesel(m, v):
     """The frame high above the ground, the front axle, the one behind that swings on its pin, the exhaust at the cab's corner."""
     q = lines(v)
     R, k, n = q.R, q.R / .56, v.nose
-    b = q.half - .03
-    o = soft([(-q.wb - .1, q.sill + .32), (-q.wb + v.rear_r + .05, q.sill + .10), (-R - .1, q.sill + .05), (-R * .5, R * .66), (n - .02, R * .66), (n, R * .8), (n, q.zf - .06), (n - .06, q.zf - .035), (-q.wb - .1, q.zf - .035)], [0, .08, .08, .05, .05, .05, .05, .03, 0])
-    m.two(slab("FRAME", "greypaint", o, SIDE, b - .035, b, .005))
-    m.add(rbox("FRAME WALL", "greypaint", (.02, 2 * b - .06, q.zf - .1 - R * .7), (-R * .72, 0, (q.zf - .1 + R * .7) / 2), .004, 1), rbox("GEARBOX", "castiron", (.70, .46, .34), (-R - .32, 0, q.sill + .26), .05, 3))
+    b = front_beams(m, v, q.wheel, q.zf - .035, -q.wb + q.r + .16, q.sill + .10)[0]
+    c = v.clear - .05
+    m.add(rbox("FRAME", "greypaint", (q.wb - R + .1, 2 * c, .24), (-(q.wb + R + .1) / 2 - .05, 0, q.zf - .24), .015, 1))
+    m.add(rbox("FRAME WALL", "greypaint", (.02, 2 * b + .02, q.zf - .1 - R * .7), (-R * .72, 0, (q.zf - .1 + R * .7) / 2), .004, 1), rbox("GEARBOX", "castiron", (.70, .46, .34), (-R - .32, 0, q.sill + .26), .05, 3))
     if m.near:
         m.add(tube("SHAFT", "chassis", [(-R - .60, 0, q.sill + .22), (-q.wb + .1, 0, q.r)], .035, 14), *(tube("HOSE", "hose", [(-R * .68, y, R + .16), (-R * .4, y, R + .20), (n - .08, y * .8, R + .06)], .010, 8, spline=4) for y in (-.12, -.07, -.02, .03, .08)))
     drive_axle(m, R, q.inner + .03, k * .92)
@@ -210,8 +210,7 @@ def canopy_mounts(v):
 
 
 def cab_mounts(v):
-    o = cab_of(v)
-    return {"roof_front": Mount((o.x1 - o.rake - .20, 0.0, v.top + .004), half=o.half - o.lean - .10), "roof_rear": Mount((o.x0 + o.back + .13, 0.0, v.top + .004), half=o.half - o.lean - .12)}
+    return MID.C.roof_mounts(cab_of(v))
 
 
 MODULES = (Body("rough_body", "High above the ground", body, asks=ASKS), Weight("rough_tail", "Cast across the back", tail, asks=ASKS), Drive("rough_diesel", "Diesel", diesel, asks=ASKS),
