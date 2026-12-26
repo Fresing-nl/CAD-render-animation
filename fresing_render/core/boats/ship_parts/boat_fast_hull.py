@@ -334,10 +334,11 @@ def paint(b, v, parts, tree, h=.30):
         return
     x = b.stern + (.82 if v.fender == "collar" else {"slanted": .50, "landing": .36}.get(v.bow, .74)) * b.length
     zs = b.at(x)[1]
-    lo, hi = float(zs[3]), min(float(zs[2]), float(zs[1]) - (.72 if v.fender == "collar" else .28))          # on one plate: between the knuckle and the line over it
+    lo, hi = float(zs[3]), min(float(zs[2]), float(zs[1]) - (.80 if v.fender == "collar" else .28))          # on one plate: between the knuckle and the line over it
     z, h = (lo + hi) / 2, min(h, .70 * (hi - lo))
     for s in (1, -1):
-        parts += K.letters(v.name, h, F.on_side(tree, x, z, s), "mark", "NAME", off=.012)          # (her side is hollow here and there: .004 let it look through the letters)
+        rise = (float(b.at(x + .6)[1][3]) - float(b.at(x - .6)[1][3])) / 1.2 if v.fender == "collar" else 0.0      # (under the collar it runs along with her side, or its end goes behind it)
+        parts += K.letters(v.name, h, lambda a, c, s=s, rise=rise: F.on_side(tree, x, z - s * a * rise, s)(a, c), "mark", "NAME", off=.012)          # (her side is hollow here and there: .004 let it look through the letters)
         parts += F.draught_marks(tree, b.stern + .93 * b.length, -.9 * b.draught, .5, s)
     zs, q = b.deck(b.stern) - .36, .235 if v.fender == "strip" else .19
     parts += K.letters(v.name, .13, F.on_stern(tree, -q * b.beam, zs), "mark", "NAME") + K.letters(v.port, .10, F.on_stern(tree, q * b.beam, zs), "mark", "NAME")
