@@ -8,6 +8,7 @@ import numpy as np
 
 from ..machine_frame import Run, Shape
 from . import _lift as L
+from . import truck_small_hidden as H
 from ._lift import K, around, circle, few, revolve, slab, tube, turned
 from .truck_big_cab import MOST, drawn
 
@@ -16,6 +17,12 @@ BAR = [(-.52, 1.004), (-.50, .72), (-.10, -.05), (.17, -.05), (.17, .06), (-.10,
 
 
 def tight(prof, d=.005):
+    if not K.close():
+        return prof
+    return _tight(prof, d)
+
+
+def _tight(prof, d):
     """A turned profile with a second ring close beside every blunt corner: the bend's light stays there and does not run over the flat beside it."""
     if not K.close():
         return prof
@@ -62,7 +69,7 @@ def valve(r, y):
 
 def rim(m, q, b, face, dish, hand=10, hand_r=.075):
     """A rim with its lock ring, and the dish in it: from the rim's well at ``face`` to the flat where it is bolted at ``dish``; round holes in its slope."""
-    n = 48 if m.close else 22 if m.near else 11
+    n = 44 if m.close else 22 if m.near else 11
     t = .012
     out = [(q + .004, b * .80), (q + .020, b * .90), (q + .014, b * .915), (q - .004, b * .885), (q - .012, b * .83), (q - .016, b * .60), (q - .036, b * .45), (q - .036, face + .02)]
     flat = q * .66
@@ -73,7 +80,8 @@ def rim(m, q, b, face, dish, hand=10, hand_r=.075):
                 (q + .018, -b * .90), (q + .004, -b * .80)]
     m.add(turned("RIM", "rim", tight(prof), n, 32))
     if m.near:
-        m.add(turned("LOCK RING", "rim", [(q - .010, b * .805), (q + .012, b * .84), (q + .014, b * .87), (q - .006, b * .85)], n, 32))
+        if m.close:
+            m.add(turned("LOCK RING", "rim", [(q - .010, b * .805), (q + .012, b * .84), (q + .014, b * .87), (q - .006, b * .85)], n, 32))
         if m.close:                                                    # the holes one reaches the inner tyre's valve through
             a, z = np.array([q - .040, face]), np.array([flat + .035, dish - s * .028])
             c, d = (a + z) / 2, z - a
@@ -91,13 +99,17 @@ def big(m, v, twin):
     """An industrial tyre, 8.25-15 to 18.00-33."""
     R, w, b = v.tyre_r, v.tyre_w, v.tyre_w / 2
     q = R * .455
+    if m.light:
+        H.light_wheel(m, R, w, q, -b * .25 if v.driven and twin else b * .45, "rim")
+        return
     k = R / .56
     m.add(K.tyre(R, w, q + .006, [(LUG, .1), (across(LUG), .1)], int(round(20 + 4 * min(k, 1.5))), deep=.030 * k, crown=.030, text="" if not m.close else "HEAVY DUTY   %d.00-%d" % (round(w * 39.4), round(q * 78.7)), n=48 if m.close else 30 if m.near else 11, bulge=.012))
     if v.driven:
         dish, hub, end = (-b * .30 if twin else b * .10), .275 * R, (b * .45 if twin else b * .62)
         rim(m, q, b, b * .05 if twin else b * .30, dish)
         nn = 32 if m.close else 14 if m.near else 8
-        m.add(turned("HUB", "greypaint", tight([(0, end), (hub * .52, end), (hub * .60, end - .006), (hub * .62, end - .022 * k), (hub * .90, end - .030 * k), (hub * .98, end - .040 * k), (hub, end - .055 * k), (hub, dish + .03 * k), (hub * 1.06, dish + .02 * k), (hub * 1.06, dish), (0, dish)]), nn))
+        m.add(turned("HUB", "greypaint", tight([(0, end), (hub * .52, end), (hub * .60, end - .006), (hub * .62, end - .022 * k), (hub * .90, end - .030 * k), (hub * .98, end - .040 * k), (hub, end - .055 * k), (hub, dish + .03 * k), (hub * 1.06, dish + .02 * k), (hub * 1.06, dish), (0, dish)] if m.close else
+                                              [(0, end), (hub * .60, end - .006), (hub * .62, end - .030 * k), (hub, end - .045 * k), (hub, dish)]), nn))
         if m.near:                                                     # the planets' cover with its own ring of bolts, the oil plug
             m.add(*around([cap_bolt((hub * .77, end - .026 * k, 0), .013 * k)], 12))
             m.add(few([revolve("OIL PLUG", "zinc", [(0, .012), (.011, .012), (.013, .008), (.013, 0)], 6, "y", 20).moved(t=(0, end, 0))]))
@@ -139,9 +151,13 @@ def second(m, v):
     """The inner one of a pair: its tread and the rim one sees past the outer one."""
     R, w, b = v.tyre_r, v.tyre_w, v.tyre_w / 2
     q, k = R * .455, R / .56
+    if m.light:
+        m.add(H.ring("TYRE", "solid_rubber", [(q, -.80 * b), (R, -.84 * b), (R, .84 * b), (q, .80 * b)]), H.ring("DISC", "rim", [(q, .80 * b), (0, .2 * b)]))
+        return
     m.add(K.tyre(R, w, q + .006, [(LUG, .1), (across(LUG), .1)], int(round(20 + 4 * min(k, 1.5))), deep=.030 * k, crown=.030, n=36 if m.close else 24 if m.near else 11, bulge=.012))
-    n = 28 if m.close else 16 if m.near else 9
-    m.add(turned("RIM", "rim", tight([(q + .004, b * .80), (q + .018, b * .90), (q - .006, b * .86), (q - .016, b * .3), (q * .45, b * .2), (q * .45, -b * .5), (q - .016, -b * .5), (q - .016, -b * .80), (q + .018, -b * .90), (q + .004, -b * .80)]), n))
+    n = 28 if m.close else 14
+    m.add(turned("RIM", "rim", tight([(q + .004, b * .80), (q + .018, b * .90), (q - .006, b * .86), (q - .016, b * .3), (q * .45, b * .2), (q * .45, -b * .5), (q - .016, -b * .5), (q - .016, -b * .80), (q + .018, -b * .90), (q + .004, -b * .80)] if m.close else
+                                     [(q + .018, b * .90), (q - .006, b * .86), (q - .016, b * .3), (q * .45, b * .2), (q * .45, -b * .5), (q - .016, -b * .5), (q + .018, -b * .90)]), n))
 
 
 @drawn("wheel")
@@ -150,6 +166,9 @@ def rough(m, v):
     afar(m, v)
     R, w, b = v.tyre_r, v.tyre_w, v.tyre_w / 2
     q, k = R * (.50 if v.driven else .505), R / .52
+    if m.light:
+        H.light_wheel(m, R, w, q, b * .2, "rim")
+        return
     m.add(K.tyre(R, w, q + .004, [(BAR, .1), (across(BAR), .1)], 17 if v.driven else 16, deep=.040 * k, crown=.075, n=48 if m.close else 30 if m.near else 11, bulge=.02, text="" if not m.close else "INDUSTRIAL   %d/70-%d" % (round(w * 100) * 10, round(q * 78.7))))
     front = v.driven
     dish = b * (.12 if front else .34)

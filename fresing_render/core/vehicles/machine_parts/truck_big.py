@@ -314,7 +314,10 @@ def pressed(m, f, slots):
     for o in slots:
         x0, x1, z = o[:, 0].min() + .008, o[:, 0].max() - .008, o[:, 1].max()
         for s in L.BOTH:
-            m.add(skin("VENT", "dark", f, o, SIDE, s, .0008, .03))
+            slot = skin("VENT", "dark", f, o, SIDE, s, .0008, .03)
+            if slot is None:                                         # (the smallest: no room left there)
+                continue
+            m.add(slot)
             (a, n), (b, _k) = hit(f, (x0, s * 3, z), (0, -s, 0)), hit(f, (x1, s * 3, z), (0, -s, 0))
             m.add(fin(a + n * .008, b + n * .008, s, .030, .006, "LOUVRE", "body"))
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import functools
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -15,8 +15,8 @@ from . import truck_big_skin as B
 from . import truck_small_hidden as H
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cross, ext, few, grown, m3, rbox, rect, revolve, slab, soft, tube, turned, unit
 
-MOST = {"body": (33500, 8600, 850), "weight": (35000, 4900, 450), "cab": (33000, 7600, 850), "drive": (8000, 1900, 150), "wheel": (6200, 1230, 110),
-        "tyre": (2800, 700, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
+MOST = {"body": (36000, 9600, 850), "weight": (35000, 7600, 450), "cab": (33000, 7600, 850), "drive": (8000, 1900, 150), "wheel": (7800, 1500, 110),
+        "tyre": (3000, 800, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
 
 ROUND = ("RIM", "LOCK RING", "HUB", "WHEEL NUT")                                 # … and a thinned rim is no longer round
 WHOLE = ("STEP", "GAP", "SEAM", "DOOR", "LID", "COVER", "FENDER", "DECK PLATE", "SHIELD HOLE", "COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "GRILLE", "TANK", "BOX", "FILTER")
@@ -187,7 +187,7 @@ def cast(name, mat, f, h=.009, node="body", tol=1.0, even=None):
         return K.cast(name, mat, f, h, node, tol, even)
     if even:                                                # paint the light runs along: evened to the end, then thinned by what the shine needs
         for k, rounds in ((1.0, 8), (1.0, 5), (.94, 4)):         # (where two flats meet in a sharp hollow there is always something left to divide, and at last it folds)
-            p = B.skin(name, mat, f, (.0076 if K.close() else .0115) * k, rounds, .00032 if K.close() else .0006)
+            p = B.skin(name, mat, f, (.0076 if K.close() else .0115) * k, rounds, .00032 if K.close() else .0009)
             if _shut(p):
                 p.node = node
                 return p
@@ -216,6 +216,9 @@ def drawn(kind, most=24):
                     with L.flats_keep():
                         m = L.Sheet(v)
                         fn(m, v)
+                        m.parts = [p for p in m.parts if p is not None]
+                        if v.level == "light":                       # nothing hides the driver's place: ``kit.light_only`` goes by the name
+                            m.parts = [replace(p, name=p.name.replace("SEAT", "CHAIR").replace("STEERING WHEEL", "HAND WHEEL")) for p in m.parts]
                         names = WHOLE + (ROUND if kind in ("wheel", "tyre") and v.level != "light" else ())
                         if v.level != "light":
                             names = (*names, *CALM)
@@ -318,6 +321,9 @@ def skin(name, mat, f: Sd, outline, frame, way, up=0.0, h=.05, node="body"):
         if np.abs(d).max() < 2e-5:
             break
         P = P - way * np.clip(d, -.2, .2)[:, None] * w * .9
+    else:
+        if np.abs(f(P) - up).max() > .004:                             # it hangs over the body's edge: a piece that does not lie on it is not drawn
+            return None
     N = G(P)
     N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
     c = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
