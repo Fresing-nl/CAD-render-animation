@@ -9,6 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0869b · claude/focused-allen-ljg4j6 · 484c5638a2f73733c02c2fd202f1150b60253c01 · run 51990288166 · queued 26 Dec 20:17
 
 ## Left the train
 
