@@ -274,7 +274,7 @@ SETTINGS_PAGES = (
 SETTINGS_SECTIONS = (
     Section("general", "general", 10, _general),     # template, rule set, workspace, project name, hover (prefs.py)
     # general 20 text_size (view_start) · 30 view (view_nav) · 40 import (import_settings) · 50 gpu (gpu_choice)
-    #         60 render_pace (render_pace) · 70 own_gear (own_gear)
+    #         60 render_pace (render_pace) · 65 render_server (ui_server) · 70 own_gear (own_gear)
     Section("locations", "locations", 10, _one(draw_locations)),
     Section("exports", "exports", 10, _one(draw_exports)),
     Section("materials", "materials", 10, _one(draw_materials)),
