@@ -360,7 +360,7 @@ history (`git fetch --shallow-since`) the ancestors were right; the driver itsel
 
 # 0846f – Steering wheel and pedals (later)
 
-**Who:** owner, then worker · **Model:** Opus · effort High · **Status:** later – waits: 0846e and the owner's test
+**Who:** owner, then worker · **Model:** Opus · effort High · **Status:** running – the test program is made (26 Dec), **waits for the owner's result**
 
 **What is known (lead, 22 Dec, read on the web, not tried):** the G920 turns 900° from lock to lock. Users pick it in the "Direct Input" list, so XInput (0846e) is not expected to see it. Microsoft has a racing-wheel class of its own (Windows.Gaming.Input) and names a newer interface, GameInput. Which of these works from the app's Python is **not known**.
 
@@ -368,3 +368,20 @@ history (`git fetch --shallow-since`) the ancestors were right; the driver itsel
 2. The wheel is a **position** (DRIVE-API 18): 900° of wheel through the vehicle's steering ratio; the steering wheel in the cab turns with it.
 3. Three pedals, each with its own rest and end, set by pressing them once. Paddles: forward / reverse.
 4. **Force feedback:** find out what it takes; build only a light pull to the middle if it is simple and safe. The owner decides after the test.
+
+## State 0846f, 26 Dec 2026 – the test program is with the owner
+
+**`tasks/0846/wheel_test/`** (branch `claude/exciting-bohr-2u50v9`): `FresingWheelTest-1.zip` for his PC, made by `make_kit.py`. It uses the
+Blender of the installed Fresing Render, installs nothing and sends nothing. First every way is tried in a program of its own (one that crashes stops
+nothing), then 15 guided steps in Blender's own window: that is where the app would read the wheel.
+- **Ways:** DirectInput, Windows.Gaming.Input (as a racing wheel and as a plain controller), GameInput, the old winmm call, XInput. With it: the wheel's
+  USB number (C262 = the PC mode, C261 = the Xbox mode, from memory, not checked), is G HUB or Steam running.
+- **Steps:** hands off, both ends, straight, a quarter turn (gives the degrees per number), three pedals, paddles, buttons, cross, gear lever, the
+  light pull (DirectInput spring, 25 %, ends by itself after 10 s, only when he presses P), cable out and in.
+- **`results/Wheel result.txt`** is what he sends: names and USB numbers, no paths, no serial numbers.
+
+**Tried on the web machine:** the whole `.bat` with the real Windows Blender 5.2.3 under Wine 9, all 15 steps with the keys, the text file opens at the
+end. Every function number, size and GUID compared with Microsoft's and MinGW's headers by a compiler. DirectInput's reading tried on Wine's mouse
+and keyboard. **Not tried:** any wheel, any motor, real Windows, GameInput (Wine has none). No independent reader yet.
+
+**Next, with his file:** choose the way (points 1 and 4), then `core/wheel.py` as one more source in `blender/devices.SOURCES`, kind "wheel".
