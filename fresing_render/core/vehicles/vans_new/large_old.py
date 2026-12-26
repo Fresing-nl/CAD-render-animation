@@ -150,6 +150,15 @@ def pressed(q: Rows, open_=False) -> Pressed:
     return p
 
 
+def bonnet(s) -> Cut:
+    """From the shelf forward to the edge over grille and lamps, at the sides along the wings."""
+    top, yy = s.B.top, np.linspace(0, .872, 24)
+    half = np.concatenate([np.stack([.066 - foot(yy) * 1.02, yy], 1), rounded([(.02, .874), (.200, .880), (.326, .888), (.395, .895), (.532, .926), (.62, 1.0), (1.3, 1.0), (1.3, 0)], [.012, .3, .2, .1, .02, 0, 0, 0], 4)])
+    lid = s.by("roof", np.concatenate([half, [(x, -y) for x, y in half[::-1]]]), top - 1.00)
+    over = s.by("front", sym([(0, 1.0815), (.300, 1.0830), (.548, 1.0905), (.657, 1.1125), (.692, 1.137), (.753, 1.180), (.840, 1.219), (.935, 1.253), (1.3, 1.32), (1.3, 1.9), (0, 1.9)]), 1.2)
+    return Cut(lambda off=0.0: lid(off) ^ over(off))
+
+
 BACK, ROW, ROW_CAB = -1.50, .92, .86                                       # the wall behind the seats; metres a second row takes: in a van, on a chassis
 FLOOR, HALF, BOXES, WBOX, BOX_HIGH = .64, .89, (.67, .50), .46, .23       # load floor, half its width, to the wheel boxes (single, twin tyres), half their length, their height
 
@@ -183,7 +192,7 @@ def make(v):
     s.pane("DOOR GLASS", "side", wind, band=.003, back=.013, gap=.003, deep=.45, edge="rubber")
     s.pane("QUARTER GLASS", "side", fixed, band=.008, back=.010, gap=.003, deep=.45)
     s.cut("DOOR WINDOW FRAME", s.by("side", FRAME, .45), "black", gap=.003, r=.003, depth=.012, lift=-.002)
-    s.cut("MIRROR FOOT", s.by("side", SAIL, .45), "black", gap=.003, r=.003, depth=.012, lift=.003)
+    s.cut("DOOR SAIL", s.by("side", SAIL, .45), "black", gap=.003, r=.003, depth=.012, lift=.003)
     s.cut("PILLAR FOOT", s.by("side", TIP, .45), "black", gap=.003, r=.002, depth=.010, lift=.001)
     # ---- the shelf in front of the screen, the two slatted fields in the bonnet
     y = np.linspace(-.880, .880, 41)
@@ -207,11 +216,7 @@ def make(v):
     s.sunk("GRILLE", s.by("front", GRILLE), .100, "black", "dark", gap=.004, r=.004)
     s.sunk("INTAKE", s.by("front", INTAKE), .100, "black", "dark", gap=.002, r=.008)
     s.sunk("BUMPER BOX", s.by("pair", BOX), .034, "black", "black", gap=.002, r=.005)
-    yy = np.linspace(0, .872, 24)
-    half = np.concatenate([np.stack([.066 - foot(yy) * 1.02, yy], 1), rounded([(.02, .874), (.200, .880), (.326, .888), (.395, .895), (.532, .926), (.62, 1.0), (1.3, 1.0), (1.3, 0)], [.012, .3, .2, .1, .02, 0, 0, 0], 4)])
-    lid = s.by("roof", np.concatenate([half, [(x, -y) for x, y in half[::-1]]]), f.top - 1.00)
-    over = s.by("front", sym([(0, 1.0815), (.300, 1.0830), (.548, 1.0905), (.657, 1.1125), (.692, 1.137), (.753, 1.180), (.840, 1.219), (.935, 1.253), (1.3, 1.32), (1.3, 1.9), (0, 1.9)]), 1.2)
-    s.cut("BONNET", Cut(lambda off=0.0: lid(off) ^ over(off)), "body", gap=.0045, r=.004, depth=.022, lift=.002)
+    s.cut("BONNET", bonnet(s), "body", gap=.0045, r=.004, depth=.022, lift=.002)
     s.cut("FRONT BUMPER", full([(1.3, .1), (1.3, .700), (.944, .701), (.880, .728), (.800, .748), (.430, .757), (.372, .757), (.372, .10)]), "bumper_black", gap=.005, r=.006, depth=.030, lift=.012)
     # ---- flares, strip, sills
     arches = [opening(0), opening(-wb, True)]
@@ -640,9 +645,34 @@ def seam(v):
 
 
 ALL, BARE = ("closed", "crew", "half", "glazed"), ("chassis", "chassis_crew")
+_T, SHUT = ("van", "now", "large_old"), {"form": ALL}
+REAR_AT = -4.91                                                              # ``v.rear`` of the length the slots were measured at
+
+
+def _back(at):
+    """What stands at the rear end moves with it (measured at 5.91 m)."""
+    return lambda v: {"at": (round(at[0] + v.rear - REAR_AT, 4), *at[1:])}
+
+
+_NOSE = ((-.985, -.600), (-.95, -.330), (-.90, -.240), (-.793, -.150), (-.595, -.067), (-.397, -.012), (0, 0), (.397, -.012), (.595, -.067), (.793, -.150), (.90, -.240), (.95, -.330), (.985, -.600))
+# measured from its own drawing (``slots.measured``, ``slots.surface``)
+SLOTS = (
+    Slot("bumper", (1.004, 0, .527), about((1.004, 0, .527), ((-.985, .305), (.985, .305), (.985, .757), (.800, .752), (.660, .732), (.520, .703), (-.520, .703), (-.660, .732), (-.800, .752), (-.985, .757))),
+         drawn=("FRONT BUMPER", "BUMPER BOX", "BUMPER PLATE", "BUMPER RIB", "INTAKE", "FOG LAMP", "NUMBER PLATE@front"), room=(.64, .08), tags=_T, bow=_NOSE, lean=((-.222, -.020), (-.05, 0), (.05, 0), (.23, -.030))),
+    Slot("headlamps", (.826, .768, 1.025), about((0, .768, 1.025), ((.638, .820), (.846, .815), (.848, 1.018), (.858, 1.102), (.884, 1.177), (.930, 1.236), (.840, 1.212), (.748, 1.178), (.672, 1.140), (.655, 1.080), (.646, .944))),
+         drawn=("HEAD LAMP", "INDICATOR", "POSITION LAMP"), pair=True, room=(.24, .07), form="van_large_old", tags=_T, bow=((-.113, 0), (-.03, -.025), (.035, -.055), (.080, -.073), (.116, -.108), (.162, -.130)), lean=((-.208, 0), (0, -.030), (.105, -.068), (.157, -.100), (.215, -.170))),
+    Slot("grille", (.963, 0, .938), about((0, 0, .938), GRILLE), drawn=("GRILLE", "BADGE@front"), room=(.13, .07), form="van_large_old", tags=_T,
+         bow=((-.678, -.095), (-.56, -.040), (-.40, -.012), (0, 0), (.40, -.012), (.56, -.040), (.678, -.095)), lean=((-.163, 0), (0, -.025), (.10, -.047), (.17, -.075))),
+    Slot("mirrors", (-.330, .974, 1.475), corners(-.10, -.15, .11, .215), look="side", drawn=("MIRROR@side",), pair=True, open=False, room=(.06, .30), tags=_T, lean=((-.145, 0), (0, -.012), (.145, -.029), (.215, -.040))),
+    Slot("steps", (-1.83, .955, .43), corners(-1.15, -.04, 1.15, .04), look="side", pair=True, open=False, room=(.05, .18), tags=_T, only=SHUT, sized=lambda v: {"at": (round(-v.wheelbase / 2, 4), .955, .43), "outline": corners(.62 - v.wheelbase / 2, -.04, v.wheelbase / 2 - .62, .04)}, label="Side step",
+         lean=((-.04, -.012), (.04, 0))),
+    Slot("taillamps", (-4.837, .880, 1.0745), about((0, .880, 1.0745), ((.795, .789), (.972, .789), (.972, 1.360), (.8425, 1.360), (.8135, 1.186), (.8005, .84)), "rear"), "rear", drawn=("TAIL LAMP",), pair=True, room=(.24, .05), form="van_large_old", tags=_T, only=SHUT,
+         sized=_back((-4.837, .880, 1.0745)), bow=((-.096, 0), (.0, -.004), (.05, -.022), (.075, -.05), (.095, -.13))),
+    Slot("plateholder", (-4.818, .391, .693), corners(-.355, -.115, .355, .118), "rear", drawn=("NUMBER PLATE@rear", "PLATE HOLDER", "PLATE VISOR", "PLATE LAMP"), open=False, room=(.05, .09), tags=_T, only=SHUT, sized=_back((-4.818, .391, .693))),
+)
 # sizes: tasks/0887/REF-vans.md, type 4; empty weights are estimates
 MODULE = VanType("large_old", "Large van, ten years older", make, seam=seam, waist=lambda v: 1.12,
                  steps=(Step("l1", 3.250, 5.245, ("low", "high"), (*ALL, *BARE), 5.30), Step("l2", 3.665, 5.910, ("low", "high", "extra_high"), (*ALL, *BARE), 5.90), Step("l3", 4.325, 6.940, ("high", "extra_high"), (*ALL, *BARE), 6.93), Step("l4", 4.325, 7.345, ("high", "extra_high"), ("closed",))),
                  roofs={"low": Roof(2.385, .30), "high": Roof(2.630, .15), "extra_high": Roof(3.000, 0.0)}, forms={"closed": 8, "crew": 2, "half": 1, "glazed": 1, "chassis": 3, "chassis_crew": 1.5}, drives=("rear", "twin", "four"),
                  tyre=(.345, .225, .2032), twin=(.350, .195, .2032), track=(.880, .880), rims=("steel", "cover"), gross={"rear": 3.5, "twin": 5.0, "four": 3.5}, kerb=2.00, usual={"length": "l2", "roof": "high", "rear_doors": "glass"}, colour="RAL 9002", often=2,
-                 about="A large van of about 2010, four lengths and three roofs")
+                 about="A large van of about 2010, four lengths and three roofs", slots=SLOTS)

@@ -36,7 +36,7 @@ def lamps(row, look="front", size=.055, name="HEAD LAMP"):
 
 
 HEAD = (("dipped.L", "dipped", -.5, .3, WHITE), ("main.L", "main", -.5, -.45, WHITE), ("position.L", "front_position", .1, .3, WHITE), ("turn_front.L", "indicator", .1, -.45, AMBER))
-LOW = (("dipped.L", "dipped", -.3, -.5, WHITE), ("main.L", "main", -.7, -.5, WHITE), ("position.L", "front_position", .7, .45, WHITE), ("turn_front.L", "indicator", .6, -.3, AMBER))      # a lamp that is high outside only
+LOW = (("dipped.L", "dipped", -.3, -.5, WHITE), ("main.L", "main", -.7, -.5, WHITE), ("position.L", "front_position", .35, .45, WHITE), ("turn_front.L", "indicator", .25, -.3, AMBER))      # a lamp that is high outside only
 TAIL = (("tail.L", "tail", 0, .75, RED), ("stop.L", "stop", 0, .35, RED), ("turn_rear.L", "indicator", 0, -.1, AMBER), ("reverse.L", "reversing", 0, -.6, WHITE))
 
 
