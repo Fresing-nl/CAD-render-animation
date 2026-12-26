@@ -295,7 +295,7 @@ task; 0873a's five lines taken over word for word) and 51627850918, green. The n
 
 # 0857c – Ready joints in one click (brief 24 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – 0857a and b are in; **after 0857f and 0856e have landed** (both are finished and change the same boxes of `ui_motion.py`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – 0857a and b are in; 0857f and 0856e are on `main` (26 Dec): **can start**; 0803c also changes `ui_motion.py`: whoever queues second merges `main` · **Branch:** the session's
 **Area:** new `blender/joint_sets.py`, `ops_joint_sets.py`; the Add button and one row kind of the list in `ui_motion.py`; `props.py` (`FRJoint.set_id`, `.set_kind`), `fields.json`, tests, a test model from the study's bench, tour, PC check, guide
 
 Study 0808 sections 1, 2 and 9 (J3). Each of these is several ordinary joints that belong together:
@@ -317,3 +317,21 @@ Study 0808 sections 1, 2 and 9 (J3). Each of these is several ordinary joints th
 
 **An independent tester** compares each kind with the exact sum at 200 positions and takes a set apart in every way the panel offers.
 **Done when:** all six on the test model with clicks · numbers per kind (largest error) · `[full run]`, report, queued.
+
+---
+
+# 0857g – Swashplate (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium (every sum is there: 0857d, f) · **Status:** open – can start · **Branch:** the session's
+**Area:** new `blender/swashplate.py`, `ops_swashplate.py`, `ui_swashplate.py`; additive in the Set-up window (`ui_setup.py`, as 0857e's platform did); tests, tour, PC check, guide. **Not:** `core/loops.py`, `ui_motion.py` (0857c runs in it)
+
+Read `tasks/0857/LOOPS-APP.md` ("For 0857g"), study 0808 section 7, and `blender/platforms.py` + `ops_platforms.py` (0857e): the same way of asking and answering. The test model is there: `tests/data/test_swashplate.step`; `loops_examples.set_up_test_swashplate` does by calls what the user now gets by clicks (12 joints, 9 ties).
+
+1. **Set-up window > Swashplate, about 12 clicks:** housing · mast · tilting ring · turning ring · one blade. The app finds the ball between the rings, the cylinders under the lower ring, the pitch links, the scissor links and the other blades ("find the same ones"). Each find is a row with a tick; **not certain = no tick, with the reason**, and it can be clicked by hand.
+2. **Four sliders with plain names:** All blades (collective) · Tilt forward / back · Tilt left / right · Rotor. As lead motions or joints, whichever 0857f's report calls simpler; they work in poses, steps, the drag of a slider, Build.
+3. Two to eight blades; three cylinders under the ring, or none (then the sliders move the ring directly). What it cannot do (a flapping blade that bends, two rotors on one mast) stands in the guide in one line each.
+4. **Ends:** a slider stops at the last place every link and cylinder reaches, and one fixed row names what ran out.
+5. Remove takes all of it away and nothing else; copy, model update and Use this set-up on… keep it or say what they cannot.
+6. **The 3D page:** its sliders do not move a ring today; the film plays. Leave it so and say it in the guide.
+
+**Done when:** the test model set up with real clicks moves within 0.01 mm of `test_swash_errors`' places at 200 random slider values, rotor turning · a second invented model with another number of blades · 0 clashes in the tour's film · one green `[full run]`, `changes/0857g.md`, report, queued.

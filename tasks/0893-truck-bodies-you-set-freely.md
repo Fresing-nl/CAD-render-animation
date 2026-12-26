@@ -67,3 +67,9 @@ Today a side door is "none, left, right, both", at one fixed place.
 4. Loads that can be tipped give their shape and amount by `tasks/0898/MATERIAL-API.md` when that note is there; till then as today.
 
 **Page for his OK** with rule 3; the timber with six piles beside each other.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): merge it in when it is on `main`.
+
+- **`test_trucks_saved_before_look_the_same` then fails, on purpose of the mend:** it adds up the points, and corners now have a second one for the shine. The shapes are the same (0910 added up the triangles' corners instead: 168 bodies, no difference). Write the file again **after** merging the kit: `PYTHONPATH=. python tests/truck_body_prints.py tests/data/truck_bodies_0883g.json`. Better: add up `p.V[p.T]`, which no such change moves.

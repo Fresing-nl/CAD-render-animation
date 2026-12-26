@@ -10,10 +10,12 @@ import math
 
 import bpy
 
-from . import animation, ball_pick, build, cylinders, joint_show, joints, linkages, ops_free_way, queue, ui, workspaces
-from . import swing, workshop_crane  # task 0803c
+from . import (animation, ball_pick, build, cylinders, joint_show, joints, linkages, ops_free_way, queue, real_speed, swing,
+               ui, workshop_crane, workspaces)
+from . import units_fields as UF
 from . import steps as step_kinds  # task 0585g (``steps`` here is ui's how-to list)
 from . import render_pace  # task 0567
+from .steps import _common as step_rows  # task 0856e
 from ..core import ball_ends, queue_words, units
 from ..core.words import plural
 from . import loops  # task 0857f
@@ -455,6 +457,13 @@ def _draw_joints(context, layout, s):
                     row.prop(j, "slide_max", text="")
             if not j.follows:
                 ops_free_way.draw(box, context, j)           # task 0852j: from the shapes
+        row = box.row(align=True)                    # task 0856e: how fast the real machine moves it (0 = not known)
+        row.enabled = not loops.is_worked(j)         # (a closed ring works it out: no speed of its own)
+        if j.kind == "ROTATE":
+            UF.prop(row, j, "real_turn", "Real speed")
+        else:
+            UF.prop(row, j, "real_slide", "Real speed")
+        row.menu("FRESING_MT_usual_speed", text="", icon="DOWNARROW_HLT")
         if j.kind == "ROTATE":
             box.prop(j, "is_motor")
         _draw_coupling(context, box, s, j, lead)
@@ -1268,7 +1277,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
             if length == step_kinds.PROGRAM:
                 pass                                # its length follows from the program (shown above)
             elif length == step_kinds.PARTS:
-                col.prop(b, "easing", text="Motion")        # its length follows from the parts (shown above)
+                step_rows.easing_row(col, b)                # its length follows from the parts (shown above)
             elif not animation.is_instant(b):
                 rule, time = _time_row(col, by_length, alert=bool(problem))
                 rule.prop(b, "length_rule", text="Lasts")
@@ -1276,8 +1285,11 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
                 if kind is not None and kind.draw_motion is not None:
                     kind.draw_motion(col, b)        # (a camera's path ticks and blend, a motor's ramp)
                 else:
-                    col.prop(b, "easing", text="Motion")
+                    step_rows.easing_row(col, b)
             col.prop(b, "name", text="Label")
+            said, fast = real_speed.note(scene, a, b)               # task 0856e: always there once a speed is known
+            if said:                                                # (amber, never refused)
+                wrap(box, context, said, icon="STRIP_COLOR_02" if fast else "TIME", inset=12)
             problem = problem or hold_problem(a, b)                 # task 0694: the hold of a take-apart lost
             if problem:                             # (rare: at the bottom of the box, so nothing above it moves)
                 wrap(box, context, problem, icon="ERROR", alert=True, inset=12)

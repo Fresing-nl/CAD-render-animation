@@ -3054,6 +3054,7 @@ def to_specs(scene, values: dict | None = None, only=None, root=None) -> list[di
             "follows": j.follows, "ratio": j.couple_ratio, "offset_angle": j.couple_offset_angle,
             "offset_dist": j.couple_offset_dist, "motor": bool(j.is_motor),
             "swing": j.swing, "swing_top": j.swing_top,         # task 0803a: the load on this hoist swings
+            "real_turn": j.real_turn, "real_slide": j.real_slide,       # task 0856e: how fast the real machine is
             # follows by a table (task 0080): its owner and the keys
             "table_owner": j.couple_table,
             "table": [float(v) for v in j.motion[TABLE]] if j.couple_table and j.motion is not None and
@@ -3248,6 +3249,7 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, objs=None) -> lis
             _set_raw(j, is_motor=bool(sp.get("motor", False)) and sp["kind"] == "ROTATE")
             if sp.get("swing", "NONE") != "NONE" or sp.get("swing_top"):                 # task 0803a (only then: each
                 j.swing, j.swing_top = sp.get("swing", "NONE"), sp.get("swing_top", 0.0)  # set updates the scene)
+            _set_raw(j, real_turn=sp.get("real_turn", 0.0), real_slide=sp.get("real_slide", 0.0))     # task 0856e
             module_props.put_joint_values(j, sp.get("module"))      # task 0880b: the modules' own settings
             for k, v in (sp.get("tags") or {}).items():         # (bug hunt 0068 row 14)
                 j.motion[k] = v

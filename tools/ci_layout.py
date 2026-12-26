@@ -58,8 +58,7 @@ TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 # the Learning hub's PC-check line in four). 6 gave ~95 jobs; the owner asked for at least ~125.
 # Task 0848 (23 Dec 2026): 6.5 – at 5 a full run had grown to ~190 jobs, more than three runs at once can hold
 # (ci_precheck.layout_too_big); ~163 now, and the longest single piece, which sets the run's length, is the same.
-# Task 0803c (26 Dec 2026): 7 – main stood at the limit of 178 jobs, the next test file went over it. With the times of
-# a run of that day (0.2.682: tests/test_parts_kinds.py takes 5 x what was recorded) 171, the longest piece again the same.
+# Task 0908a (26 Dec 2026): 7 – `main` had grown to 179 jobs at 6.5, one over that rule; 163 now, the same planned length.
 TARGET_MIN = 7.0
 WIN_TARGET_MIN = None              # the Windows pieces' target (None: TARGET_MIN)
 
