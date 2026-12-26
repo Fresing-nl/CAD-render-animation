@@ -180,9 +180,9 @@ def sea(scene, hull, wind=5.0, foam=1.0, speed=0.0):
     G = P.reshape(m, m, 3)                                                             # one tile, points in rows, that repeats
     G = G - [G[..., 0].mean(), G[..., 1].mean(), np.median(G[..., 2])]
     V_, F_, n = [], [], 0
-    for a_ in range(-7, 8):
-        for b_ in range(-7, 8):
-            step = (1, 1, 1, 2, 4, 8, 8, 8)[max(abs(a_), abs(b_))]                  # (a ship of 100 m is looked at from 170 m: no seam before that)
+    for a_ in range(-14, 15):
+        for b_ in range(-14, 15):
+            step = (1, 1, 1, 2, 4, 8, 8, 8)[min(max(abs(a_), abs(b_)), 7)]                  # (a ship of 100 m is looked at from 170 m: no seam before that)
             k = np.unique(np.r_[np.arange(0, m, step), m - 1])
             g = G[np.ix_(k, k)] + [0, 0, -.006 * (step - 1)]
             sx, sy = (G[0, -1] - G[0, 0])[:2], (G[-1, 0] - G[0, 0])[:2]
@@ -271,7 +271,8 @@ def sea(scene, hull, wind=5.0, foam=1.0, speed=0.0):
     b.put(col.inputs[6], (.016, .050, .050))
     b.put(col.inputs[7], (.70, .74, .74))
     b.put(p.inputs["Base Color"], col.outputs[2])
-    b.put(p.inputs["Roughness"], b.m("ADD", .05, b.m("MULTIPLY", f, .75)))
+    away = b.step(b.m("SQRT", b.m("ADD", b.m("MULTIPLY", x, x), b.m("MULTIPLY", y, y))), 120.0, 900.0)              # far waves are too small to draw: a rougher, darker mirror stands for them
+    b.put(p.inputs["Roughness"], b.m("ADD", b.m("ADD", .05, b.m("MULTIPLY", away, .40)), b.m("MULTIPLY", f, .75), clamp=True))
     p.inputs["IOR"].default_value = 1.333
     b.put(p.inputs["Normal"], bp.outputs[0])
     out = b.new("ShaderNodeOutputMaterial")

@@ -65,8 +65,7 @@ class Standby:
 
     def ports(self):
         a, c = self.waist
-        n = 4
-        return [(a + 1.6 + (c - a - 4.0) * j / (n - 1), self.main + .20, 1.1, .20, .09, "through", .40) for j in range(n)] + [(self.X(43.2), self.main + .85, 1.7, 1.6, .28, "through", .70)]
+        return [(x, self.main + .20, 1.2, .20, .09, "through", .40) for x in (a + 1.75, c - 3.45)] + [(self.X(43.2), self.main + .85, 1.7, 1.6, .28, "through", .70)]     # (the words stand between the ports)
 
     def pocket(self, f, x0, x1, d, z, n=24):
         x = np.linspace(x0, x1, n)
@@ -148,7 +147,7 @@ def _gear(v, g, f, parts, moves, lamps):
     q = K.face((x + .0, 4.4, A), (0, -1, 0), (0, 0, 1), 8.8, 1.80)
     c_ = _doors()
     for i, a_ in enumerate((1.6, 7.2)):
-        c_.leaf(q, None, a_, .04, .76, 1.62, "door_bow_" + "ps"[i], title="Door to the bosun's store")
+        c_.leaf(q, None, a_, .10, .76, 1.60, "door_bow_" + "ps"[i], title="Door to the bosun's store")
     parts += c_.bits
     moves.update(c_.moves)
     _bow(v, g, f, parts, moves, lamps)
@@ -179,7 +178,7 @@ def _zone(f, g, x0, x1):
         def place(a, t, s=s):
             x = m - s * a
             return (x, s * (f.side(x, zz + t) + .012), zz + t), (0, s, 0)
-        out += F.letters("RESCUE ZONE", .62, place)
+        out += F.letters("RESCUE ZONE", .62 * min(1.0, g.k), place)
     return out
 
 

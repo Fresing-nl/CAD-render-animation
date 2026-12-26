@@ -161,7 +161,8 @@ def rescue_boat(at, turn=0.0, k=1.0, node="body"):
     out.append(box("RESCUE BOAT CONSOLE", "white", (.70, .75, .95), (-.2, 0, 1.30), .08))
     if not light():
         out += [box("RESCUE BOAT SCREEN", "glass", (.03, .7, .38), (.08, 0, 1.95), .004), box("RESCUE BOAT SEAT", "seat", (1.25, .36, .42), (-1.25, 0, 1.12), .06), box("RESCUE BOAT ENGINE", "engine", (.62, .55, .75), (-3.0, 0, 1.18), .12), box("RESCUE BOAT ENGINE", "engine", (.24, .20, .9), (-3.28, 0, .55), .05)]
-        out += [tube("RESCUE BOAT ARCH", "white", F._soft([(-2.35, -.82, 1.0), (-2.35, -.72, 2.25), (-2.35, .72, 2.25), (-2.35, .82, 1.0)], .3), .045, by(10, 7, 4)), cyl("RESCUE BOAT EYE", "steel", (-.2, 0, 1.76), (-.2, 0, 2.62), .035)]
+        out += [tube("RESCUE BOAT ARCH", "white", F._soft([(-2.35, -.82, 1.0), (-2.35, -.72, 2.25), (-2.35, .72, 2.25), (-2.35, .82, 1.0)], .3), .045, by(10, 7, 4))]
+        out += [tube("RESCUE BOAT FRAME", "steel", [(-.2 + x, s * .62, .95), (-.2, s * .10, 2.50)], .035, by(8, 6, 4)) for x in (-.75, .62) for s in (1, -1)] + [cyl("RESCUE BOAT EYE", "steel", (-.2, 0, 2.44), (-.2, 0, 2.62), .05), cyl("RESCUE BOAT EYE", "steel", (-.2, -.13, 2.50), (-.2, .13, 2.50), .045)]
         out += [tube("RESCUE BOAT LINE", "white", F._soft([(p[0], p[1] + .19, p[2] + (-.10 if j % 2 else .05)) for j, p in enumerate(top[:-1])], .08), .013, 4)]
         out.append(out[-1].mirrored())
     return F.turned([p.moved(np.eye(3) * k) for p in K.boxed(out)], z=turn, t=at, node=node)
@@ -199,7 +200,8 @@ def davit_wire(at, turn, h, reach, low):
 def craft_over(at, side, h, reach, z, k=1.0):
     """The craft over her side: its eye hangs straight under the end of a davit that stands at ``at`` and points out to ``side``; ``z`` = its keel."""
     y = at[1] + side * (reach + .17)
-    return rescue_boat((at[0] + .2 * k, y, z), 0, k) + davit_wire(at, 90 * side, h, reach, z + 2.62 * k)
+    crew = [] if light() else K.person((at[0] - .55 * k, y + .30, z + .84 * k), 0, "OPERATOR", "OFFSHORE", 1.78, 1) + K.person((at[0] - 1.75 * k, y - .30, z + .84 * k), 0, "STANDING", "OFFSHORE", 1.74, 2)
+    return rescue_boat((at[0] + .2 * k, y, z), 0, k) + crew + davit_wire(at, 90 * side, h, reach, z + 2.62 * k)
 
 
 # --------------------------------------------------------------------------------------------- cargo
@@ -283,9 +285,9 @@ def pipe_stack(at, L=12.0, r=.17, across=8, high=4, mat="rusty", turn=0.0, seed=
             n = by(18, 7, 5)                                                                     # (few enough triangles that nothing thins them)
             p.append(tube("PIPE", mat, [(-L / 2 + e, y, z + r), (L / 2 + e, y, z + r)], r, n, caps=K.close()))
             p += [_disc("PIPE MOUTH", "dark", (s * (L / 2 + .004) + e, y, z + r), s, r * (.86 if K.close() else 1.0), n) for s in (-1, 1)]
-        z += 2 * r - .035                                                          # (a round pipe of a few flats rests a little into the wood)
+        z += 2 * r - (.035 if K.close() else .065)                                                          # (a round pipe of a few flats rests a little into the wood)
         if k < high - 1:
-            p += [box("BATTEN", "timber", (.10, W, .11), (q * L, 0, z + .02), 0, seg=0) for q in (-.33, .0, .33)]
+            p += [box("BATTEN", "timber", (.10, W, .11 if K.close() else .15), (q * L, 0, z + .02), 0, seg=0) for q in (-.33, .0, .33)]
             z += .04
     p += [box("STANCHION", "signal", (.12, .12, z + .25), (q * L, s * (W / 2 + .08), (z + .25) / 2), .01, seg=0) for q in (-.36, 0, .36) for s in (-1, 1)]
     return F.turned(K.boxed(p), z=turn, t=at)
