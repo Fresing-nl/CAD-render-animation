@@ -7,7 +7,7 @@ lets it work.
 
 <img class="panel" src="img/panel_transporters.png" alt="4 Motion > Heavy transporters: one transporter in the list, its bed height, its load and the ready ways">
 
-<img class="wide" src="img/view_transporter.jpg" alt="A transporter of two trains takes a red steel section round a corner, every wheel pair at its own angle">
+<img class="wide" src="img/view_transporter.jpg" alt="A transporter of two trains takes a made-up ship section round a corner, every wheel pair at its own angle">
 
 **Drive under it, lift it, take it away**
 
@@ -41,7 +41,7 @@ Click a dot of its path. In 4 Motion > **Drive along a path**, **How it goes** s
 - A Bed step's **Load** says what happens: **Takes the load** lifts what lies over the bed as soon as the bed touches it. **Leaves the load** lets it stand
   on what is under it. **Keeps it** only moves the bed.
 - Over a ramp or rough ground every arm finds its own height and the load stays level. A cylinder has 70 cm in all: when a line cannot reach the
-  ground, a Build says so, for example "line 14 runs out of stroke at 23 m". Make the slope gentler, or allow a lean in **May lean on a ramp**.
+  ground, a Build says so, for example "line 14 runs out of stroke at 23 m". Make the slope gentler, or allow a lean in **May lean**.
 
 **Onto a ship or barge**
 

@@ -79,6 +79,17 @@ With a's wheel pair and arm where the real one has them: **yard transporter** fo
 
 **Independent tester (yes, a solver):** all wheels roll without sliding within 0.5° in every program; the load never tilts more than asked; random ways and ground. **Clip for his OK:** the ship section driven under, lifted, taken round a corner.
 
+## Design (0889c)
+
+- **Core, no Blender** (`core/heavy_drive.py`, `heavy_bed.py`, `heavy_ride.py`): from the way of the body's middle to every pair's steering angle (rolling by itself:
+  square to the turning point of that moment), the bed's plane from the ground under every pair, arm and cylinder. A new program = the body waits while the wheels turn over.
+- **One object for all wheels.** Root > bed > wheels; Geometry Nodes read a table (a row a pair, a block a frame), written once at Build. 160 pairs cost one object, and nothing
+  runs in Python while playing.
+- **Ordinary steps:** Drive (0846c) for the way, the new Bed step (20) for up, down, lean, take, leave. The ready ways only add these.
+- **The load** is not re-parented: it gets keys, and its own place comes back at Stop. What stands on the bed from the start rides along without a step.
+- **Said, not hidden:** out of stroke (line, metre), nothing under the bed, the load still hangs, a bend tighter than the wheels can.
+- **Left to others:** beams, stools, lashing, "carry my model" (0889d); a ship with its own ballast numbers (0890f). Note for them: `tasks/0889/DRIVE-API.md`.
+
 # 0889d – Between bed and load
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note · **Area:** new `core/vehicles/heavy_supports.py`, `blender/vehicle_supports.py`; lashing shared with 0884k (whoever is first makes it, the other uses it)

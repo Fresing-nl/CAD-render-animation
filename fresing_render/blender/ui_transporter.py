@@ -69,7 +69,7 @@ class FRESING_PT_transporters(_Panel, bpy.types.Panel):
         units_fields.prop(col, it, "height", "Bed height")
         col.prop(it, "lean_long", text="Front up (°)")
         col.prop(it, "lean_side", text="Left up (°)")
-        split_props(layout).prop(it, "may_lean", text="May lean on a ramp (°)")
+        split_props(layout).prop(it, "may_lean", text="May lean (°)")
 
         gap(layout)
         box = layout.box()

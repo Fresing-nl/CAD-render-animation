@@ -293,3 +293,66 @@ def test_saved_and_opened_it_plays_the_same(scene, tmp_path):
     assert np.allclose(place(T.loads(s2, it)[0]), want, atol=1e-6)
     key = lambda M: M[np.lexsort(M[:, :3, 3].round(3).T)]               # noqa: E731
     assert np.allclose(key(wheels_of(s2)), key(tyres), atol=1e-4)
+
+
+def test_a_machine_with_joints_and_hoses_rides_along_whole(scene):
+    """What moves on the load goes on moving, and its hoses are the same as when the machine stands in the yard."""
+    import os
+
+    from fresing_render.blender import build, flex, joints
+    model = os.path.join(os.path.dirname(__file__), "data", "test_flex_hoses_a.step")
+    assert bpy.ops.fresing.import_step(filepath=model, quality="draft") == {"FINISHED"}
+    scene = bpy.context.scene
+    root = build.model_roots(scene)[0]
+    flex.set_up_test_hoses(scene)
+    it = T.add(scene, at=(0, 0, 0), lines=6, height=1.5)
+    m = T.machine(it.top)[1]
+    pts = np.concatenate([(np.array(o.matrix_world) @ np.array([[*c, 1.0] for c in o.bound_box]).T).T[:, :3] for o in root.children_recursive if o.type == "MESH"])
+    mid = (pts.min(0) + pts.max(0)) / 2
+    from mathutils import Matrix
+    root.matrix_world = Matrix.Translation((m.middle[0] - mid[0], -mid[1], 1.5 - pts[:, 2].min())) @ root.matrix_world
+    bpy.context.view_layer.update()
+    W.add_loads(scene, it, [root])
+    a = scene.fresing.animations.add()
+    a.name = "Rides"
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    W.corner(scene, it, 60.0, 14.0, 3.0, 3.0)                           # (no Bed step: it stands on the bed, so it rides along)
+    b = a.blocks.add()
+    b.kind, b.joint, b.duration, b.start_rule, b.start = "JOINT", "Luff", 6.0, "WITH", 0.0
+    b.target_deg = 10.0
+    animation.bake(scene, a)
+
+    def hoses():
+        """(n, 3) points of every hose in the machine's own frame, and the arm there."""
+        dg = bpy.context.evaluated_depsgraph_get()
+        inv, out = np.linalg.inv(np.array(root.matrix_world)), []
+        for item in scene.fresing.flex:
+            ev = item.part.evaluated_get(dg) if getattr(item, "part", None) else None
+            if ev is None or ev.type != "MESH" or not len(ev.data.vertices):
+                continue
+            co = np.zeros(len(ev.data.vertices) * 3, "f4")
+            ev.data.vertices.foreach_get("co", co)
+            out.append((np.c_[co.reshape(-1, 3), np.ones(len(co) // 3)] @ (inv @ np.array(ev.matrix_world)).T)[:, :3])
+        return out
+    last = animation.frame_of(a, 6.0) + 5
+    scene.frame_set(last)
+    one, there = hoses(), place(root)
+    assert one and joints.get_value(joints.find(scene, "Luff")) > .1
+    scene.frame_set(scene.frame_end)
+    two = hoses()
+    assert np.hypot(*(place(root)[:2, 3] - there[:2, 3])) > 5
+    for p, q in zip(one, two):
+        assert np.abs(p - q).max() < .002                                 # the same shape on the machine, wherever it is
+
+
+def test_a_load_on_stands_is_not_taken_along(scene):
+    it = small(scene, height=1.5)
+    load = X.section(scene, T.machine(it.top)[1].middle[0], 0, 1.51)
+    X.stands(scene, X._spots(T.machine(it.top)[1].middle[0], 0), 1.51)
+    W.add_loads(scene, it, [load])
+    bpy.context.view_layer.update()
+    home = place(load)
+    W.corner(scene, it)
+    animation.bake(scene, animation.active(scene))
+    scene.frame_set(scene.frame_end)
+    assert np.allclose(place(load), home, atol=1e-6)

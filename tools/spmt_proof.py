@@ -171,13 +171,14 @@ def below(x, yy):
     return None
 
 
-def supports(y: Yard, lay):
-    """Beams across both rows, two along on them, stools of their own height with timber on top; one leans towards the flare."""
+def supports(y: Yard, lay, out=None):
+    """Beams across both rows, two along on them, stools of their own height with timber on top; one leans towards the flare.
+    ``out`` = metres every cross beam sticks out on both sides (onto stands, task 0889c)."""
     top, w = HEIGHT, lay.wide / 2
     lines = [x - lay.t.spacing / 2 for x, _i, _n in lay.xs]
     at = [lines[k] for k in (3, 6, 9, 12, 15, 18)]
     for k, x in enumerate(at):
-        long = w + (.9 if k % 2 else .25)
+        long = w + (out or (.9 if k % 2 else .25))
         y.beam("blue", (x, -long, top), (x, long, top), .62, .30, ribs=11)
         for s in (1, -1):
             y.box("timber", (.36, .5, .05), (x, s * (w - 1.2), top + .645))

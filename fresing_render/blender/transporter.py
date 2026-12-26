@@ -859,7 +859,7 @@ def _carry(k, item, beds, one, two, n, ground) -> None:
     scene = k.scene
     objs = loads(scene, item)
     acts = [b for b in beds if b[5] != "KEEP"]
-    if not acts:
+    if not acts and not objs:
         return
     if not objs:
         k.warnings.append(f"'{acts[0][6]}': '{item.name}' has no load: select the thing and press Add selected in 4 Motion > Heavy transporters")
@@ -868,6 +868,10 @@ def _carry(k, item, beds, one, two, n, ground) -> None:
     solids = _solids(scene, objs)
     on = None                                                           # (its place in the beds' frame)
     label = f"'{item.name}'"
+    if (not acts or acts[0][5] == "LEAVE") and _rests(scene, objs, solids, moved[0], one, two, ground):
+        on = np.linalg.inv(_frame(one, two, 0))                         # it stands on the bed from the start
+        for f in range(n):
+            moved[f] = _frame(one, two, f) @ on
     for f0, f1, height, _a, _b, act, name in acts:
         i0, i1 = min(f0, n) - 1, min(f1, n) - 1
         if act == "TAKE" and on is None:
@@ -914,6 +918,12 @@ def _carry(k, item, beds, one, two, n, ground) -> None:
         _set_rows(k, ob, moved @ np.array(ob.matrix_world, float), label)
 
 
+def _rests(scene, objs, solids, now, one, two, ground) -> bool:
+    """Does the load stand on the bed (or the beds), and on nothing else?"""
+    gap = min(touch(solids, now, q["bed"][0], q["m"], q["lay"]) for q in (one, *two))
+    return abs(gap) < .02 and _drop(scene, objs, now, ground) > .03
+
+
 def _moved_box(M, lo, hi) -> tuple:
     c = np.array([[x, y, z, 1.0] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]) @ M.T
     return c[:, :3].min(0), c[:, :3].max(0)
@@ -921,6 +931,17 @@ def _moved_box(M, lo, hi) -> tuple:
 
 def _on_ship(ship, one, f: int) -> bool:
     return bool(np.isin(one["ride"].who[f], ship.on).mean() > .5)
+
+
+def carried_names() -> set:
+    """What a built film carries: transporters, loads, ships and ramps that are off their own place (``drive.DRIVEN``)."""
+    out = set()
+    for sc in bpy.data.scenes:
+        for it in getattr(getattr(sc, "fresing", None), "transporters", ()):
+            for ob in (it.top, it.ship, it.ramp, *(q.thing for q in it.loads)):
+                if ob is not None and HOME in ob:
+                    out.add(ob.name)
+    return out
 
 
 def after_clear(scene) -> None:
@@ -955,7 +976,7 @@ def register():
     DR.SPEEDS[KIND] = SPEED
     from . import transporter_ways
     DR.NEW[KIND] = transporter_ways.fits_on
-    for hooks, fn in ((DR.MEASURES, _measure), (DR.PLACES, _places), (DR.NOT_GROUND, not_ground)):
+    for hooks, fn in ((DR.MEASURES, _measure), (DR.PLACES, _places), (DR.NOT_GROUND, not_ground), (DR.DRIVEN, carried_names)):
         if fn not in hooks:
             hooks.append(fn)
 
@@ -964,6 +985,6 @@ def unregister():
     DR.MODELS.pop(KIND, None)
     DR.SPEEDS.pop(KIND, None)
     DR.NEW.pop(KIND, None)
-    for hooks, fn in ((DR.MEASURES, _measure), (DR.PLACES, _places), (DR.NOT_GROUND, not_ground)):
+    for hooks, fn in ((DR.MEASURES, _measure), (DR.PLACES, _places), (DR.NOT_GROUND, not_ground), (DR.DRIVEN, carried_names)):
         if fn in hooks:
             hooks.remove(fn)

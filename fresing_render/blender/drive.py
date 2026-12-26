@@ -52,6 +52,7 @@ SPEEDS: dict = {}                   # kind -> m/s of a new drive
 PLACES: list = []                   # [fn(item, track, surface, z) -> (places, notes) or None]: a thing that stands on the
                                     # ground in its own way (task 0868a: a machine on track sets)
 MEASURES: list = []                 # [fn(scene, item, ob) -> {"front", "ref", "foot"} in its own coordinates, or None]
+DRIVEN: list = []                   # fn() -> names of more things a built animation carries along (a load, a ship; task 0889c)
 NEW: dict = {}                      # kind -> fn(scene, thing, drive): a new path before it is kept (task 0889c)
 NOT_GROUND: list = []               # [fn(scene) -> objects that never are ground] (task 0889c: a transporter and its load)
 
@@ -337,7 +338,11 @@ def _home_mode(it) -> str:
 
 
 def driven_names() -> set:
-    """The things a built animation moves along their paths now (their place is kept in ``home``)."""
+    """The things a built animation moves along their paths now (their place is kept in ``home``), and what they carry (``DRIVEN``)."""
+    return _drives_names().union(*(fn() for fn in DRIVEN))
+
+
+def _drives_names() -> set:
     return {it.thing.name for sc in bpy.data.scenes for it in getattr(getattr(sc, "fresing", None), "drives", ())
             if it.home and it.thing is not None}
 
@@ -685,7 +690,7 @@ def _as_keyed(ob, rest, delta) -> np.ndarray:
 
 def after(scene, _anim, _blocks, warnings) -> None:
     """Something that drives while what it hangs on moves too: its path was worked out for a carrier that stands still."""
-    names = driven_names()
+    names = _drives_names()
     for name in sorted(names):
         ob = scene.objects.get(name)
         up = ob.parent if ob is not None else None
