@@ -46,9 +46,9 @@ def city(folder):
     said = f"{len(m['glass']) - len(off)} of {len(m['glass'])} numbers lie within what is allowed" + (": outside is " + ", ".join(f"“{r[0]}” ({r[4]:+.0f} mm)" for r in off) if off else "") + "."
     return [
         ("around", "The city bus from all sides", "12.2 m long, electric, two double doors. Click a picture to see it large.",
-         pic([("corner", "Front, driver's side. You see: one large bent screen, the sign above it, side windows as one black band"), ("rear", "Rear, driver's side. You see: upright rear lamps, the engine cover with its grille, a dark panel round the rear window"),
+         pic([("corner", "Front, driver's side. You see: one large bent screen, the sign above it, side windows as one black band"), ("rear", "Rear, driver's side. You see: upright rear lamps, the large flap with its grille, a dark panel round the rear window"),
               ("front", "Straight from the front"), ("back", "Straight from behind")])
-         + pic([("side", "Driver's side. No doors here; under the glass smooth panels with a joint every metre or so")], "one")),
+         + pic([("side", "Driver's side. No doors here; under the glass long smooth panels, their joints right under joints of the windows")], "one")),
         ("doors", "The doors, shut and open", "Doors are on the right, where the pavement is. Each door has two leaves that swing inwards.",
          pic([("right", "Door side, shut"), ("right_open", "Door side, both doors open")], "one") + pic([("doors", "Seen from the pavement, doors open"), ("door", "The front door close: glass in a frame, black seals, a grab bar inside")])),
         ("close", "Close by", "Here a model gives itself away first: is there anything that looks drawn instead of built?",
