@@ -574,7 +574,7 @@ def rest(m, pose):
     p, n = lamp_places(h)
     # ---- tail lamps: an upright bar of light in the casting's corner
     n = n * [1, 1, 0]
-    F, at = against(p + .007 * n / np.linalg.norm(n), n)
+    F, at = against(p + .005 * n / np.linalg.norm(n), n)
     for side, tail, fn in ((1, "L", "left"), (-1, "R", "right")):
         put = lambda q: q.moved(F, at) if side > 0 else q.moved(F, at).mirrored()                                                                      # noqa: E731
         m.parts.append(put(slab("REAR LAMP", "black", rect(-.0445, -.1045, .0445, .1045, .019, 5), FLAT, -.023, -.010, .004)))
