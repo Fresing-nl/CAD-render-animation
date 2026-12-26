@@ -225,15 +225,17 @@ def skin(name, mat, f, h=.0085, rounds=8, most=None, off=None):
 
 def sleek(m, names, most=.0010):
     """Finished pieces from some way off, without what neither their shape nor their shine needs: tubes, a seat (never by a share)."""
-    if not m.near or m.close:
-        return
-    for k, p in enumerate(m.parts):
-        if p.name in names and len(p.T) > 60 and p.uv is None:
-            _u, first, at = np.unique(np.concatenate([p.V.round(6), p.N.round(2) + 0.0], 1), axis=0, return_index=True, return_inverse=True)
-            T = at.reshape(-1)[p.T]
-            T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
-            V, T, N = _sleek(p.V[first], T, p.N[first], most, off=5.9, slim_=.03, away_=.60, turn=.5)
-            m.parts[k] = Part(p.name, p.mat, V, T, N, p.node, p.lamp, p.zone)
+    if m.near and not m.close:
+        m.parts[:] = [sleeked(p, most) if p.name in names and len(p.T) > 60 and p.uv is None else p for p in m.parts]
+
+
+def sleeked(p, most, off=5.9, times=1):
+    _u, first, at = np.unique(np.concatenate([p.V.round(6), p.N.round(5) + 0.0], 1), axis=0, return_index=True, return_inverse=True)
+    T = at.reshape(-1)[p.T]
+    V, T, N = p.V[first], T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])], p.N[first]
+    for _i in range(times):
+        V, T, N = _sleek(V, T, N, most, off=off, slim_=.03, away_=.60, turn=.5)
+    return Part(p.name, p.mat, V, T, N, p.node, p.lamp, p.zone)
 
 
 def box(x0, x1, y0, y1, z0, z1):

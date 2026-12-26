@@ -263,10 +263,14 @@ def body(m, v):
     weight(m, v, q, h, a)
     covers(m, v, q, h)
     front(m, v, q, h)
-    spare(m, ("REAR LAMP", "FLOOR MAT RIB", "BRAKE DRUM", "KNUCKLE", "STEERING AXLE", "STEP GRIP", "STEP PLATE", "VENT FIN", "FRONT PILLAR", "RADIATOR FIN", "HOOD VENT"), .5)
-    thin(m, ("STEP PLATE", "REAR LAMP", "FLOOR MAT RIB", "STEP GRIP", "FIN BODY", "FRONT WALL", "VENT FIN", "BRAKE DRUM", "FRAME"), .65, .6)
+    if not m.close:
+        spare(m, ("REAR LAMP",), .5)
+    spare(m, ("FLOOR MAT RIB", "BRAKE DRUM", "KNUCKLE", "STEERING AXLE", "STEP GRIP", "STEP PLATE", "VENT FIN", "FRONT PILLAR", "RADIATOR FIN", "HOOD VENT"), .5)
+    thin(m, ("REAR LAMP",), 1, .6)
+    thin(m, ("STEP PLATE", "FLOOR MAT RIB", "STEP GRIP", "FIN BODY", "FRONT WALL", "VENT FIN", "BRAKE DRUM", "FRAME"), .65, .6)
     thin(m, ("BADGE", "BOLT"), .75, .6)
     thin(m, ("REAR LAMP", "STEP WELL", "STEERING AXLE", "FRONT PILLAR", "BADGE", "STEP", "TOW PIN", "TOW PIN GRIP", "FLOOR"), 1, .6)
+    thin(m, ("FIN BODY", "FRONT WALL", "VENT FIN", "TOW SHELF", "DRIVE AXLE", "FLOOR MAT", "STEP", "TOW PIN"), 1, .6)
     lighter(m, [block([(q.sb + .003, q.u + .08), (q.sb + .003, q.zs), (q.st + .003, q.d - .08), (q.st + .003, q.zg - .045), (q.xs - .12, q.d - .02), (q.xr + .02, q.d - .02), (q.xr + .02, q.zs), (q.xf, q.zs - .03), (q.xf, q.u + .08)], q.y - .02)])
     m.box(q.x + .02, q.xr, q.y, q.u + .05, q.zr)
     m.box(q.xr, q.xf, q.y, q.u, q.zs)
@@ -421,7 +425,7 @@ def top_cover(m, v, q, h):
             x = a + (c - a) * i / n
             m.add(rbox("VENT FIN", "plastic", (.012, 2 * w + .014, .012), (0, 0, 0), *fine).moved(F, (x, 0, z(x) + .011)))
         m.two(rbox("VENT FIN", "plastic", (_n + .012, .012, .012), (0, 0, 0), *fine).moved(F, ((a + c) / 2, w + .004, z((a + c) / 2) + .008)))
-    m.add(skin("TOP COVER", "plastic", lid, .0085, rounds=6))
+    m.add(skin("TOP COVER", "plastic", lid, .0085, most=.0006))
 
 
 def covers(m, v, q, h):
@@ -454,7 +458,7 @@ def covers(m, v, q, h):
         m.add(slab("HOOD", "blackpaint", flat_side(H), SIDE, -q.y + .05, q.y - .05, 0))
     else:
         hd = meet(ext(H, SIDE, -1, 1, 0), Sd(lambda P: h.f(P) + .007, h.lo, h.hi), .024)
-        m.add(skin("HOOD", "plastic" if q.e else "blackpaint", hd, .009, rounds=6))
+        m.add(skin("HOOD", "plastic" if q.e else "blackpaint", hd, .0085 if m.close else .009))
     # ---- floor and mat, the wall under the seat
     xt = min(-math.sqrt(max(q.r1 ** 2 - max(q.f - .038 - q.r1 * .985, 0) ** 2, 0)) - .018, q.xa - .03)      # beside the tyres it is narrower
     bt = min(beside_tyre(q), q.y - .035)
@@ -556,13 +560,13 @@ def flanks(m, v):
                 zz, dx = zv - .036 * i, .011 * i
                 side = less(side, ext(soft([(xv0 + dx, zz), (xv1 + dx, zz), (xv1 + dx + .006, zz + .018), (xv0 + dx + .006, zz + .018)], .0085), SIDE, q.y - .055, 1.2, .005), .007)
             ps.append(slab("VENT", "dark", rect(xv0 - .012, zv - .036 * nv + .020, xv1 + .055, zv + .026, .01, 2), SIDE, q.y - .061, q.y - .053, 0))
-        ps.append(skin("SIDE COVER", "body", side, .0085 if m.close else .0105, rounds=6))
+        ps.append(skin("SIDE COVER", "body", side, .0085 if m.close else .009 if q.e else .0105, most=.0008 if q.e and not m.close else None))
         ps += [rbox("COVER LATCH", "plastic", (pk[1] - pk[0] - .02, .010, (pk[3] - pk[2]) * .5), ((pk[0] + pk[1]) / 2, yp - .012, pk[3] - .018), .004, 2 if m.close else 1)]
         ps += few(revolve("LOCK", "zinc", [(0, .004), (.007, .004), (.009, .002), (.009, -.004), (0, -.004)], 14).moved(t=(pk[1] + .022, yp - .001, (pk[2] + pk[3]) / 2)))
         m.two(ps)
         # ---- the chassis under it: two tones, a bumper strip
         sill = meet(Sd(lambda P: h.f(P) + .003, h.lo, h.hi), ext(soft([(q.sb + g, q.u + (.02 if q.e else .08)), (q.sb + g - .03, low + .055), (q.xr - .05, low + .055), (q.xr + .015, low), (q.xf, low), (q.xf, q.u + (.02 if q.e else .08))], [.01, .008, .06, .06, .025, .03]), SIDE, .28, 1, .010), .016)
-        m.two(skin("SILL", "greypaint", sill, .010, rounds=6))
+        m.two(skin("SILL", "greypaint", sill, .0075 if m.close else .009))
     lighter(m, [box(q.sb - .3, q.xf, -yi + .006, yi - .006, q.u, q.d - .01)])
     # ---- its name, two signs
     name = ("FR E%d" if q.e else "FR %dD" if v.drive == "truck_diesel" else "FR %dG") % round(v.lifts * 10)

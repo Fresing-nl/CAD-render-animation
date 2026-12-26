@@ -30,7 +30,7 @@ WHEEL = (5450, 1480, 110)                                                # trian
 
 def plain_tread(m):
     """From some way off the tread and the tyre are the cheap ones, so that rim, hub and nuts stay as they are."""
-    k = {"TYRE BLOCK": .66, "TYRE": .80, "WHEEL NUT": .75} if m.close else {"TYRE BLOCK": .22, "TYRE": .26, "RIM": .75, "HUB": .5, "HUB CAP": .5, "DISC": .6, "WHEEL NUT": .6}
+    k = {"TYRE BLOCK": .66, "TYRE": .80, "WHEEL NUT": .75} if m.close else {"TYRE BLOCK": .20, "TYRE": .26, "RIM": .75, "HUB": .5, "HUB CAP": .5, "DISC": .6, "WHEEL NUT": .6}
     m.parts[:] = [K.thinned(p, k[p.name]) if p.name in k else p for p in m.parts]
 
 

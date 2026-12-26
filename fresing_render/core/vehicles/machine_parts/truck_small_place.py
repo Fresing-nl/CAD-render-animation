@@ -12,10 +12,18 @@ from ..machine_frame import Mount, Place
 from . import _lift as L
 from ._lift import FLAT, FRONT, SIDE, TOP, K, bolt, both, cast, circle, cross, drawn, ext, faired, few, grown, laid, less, m3, meet, pane_in, rbox, rect, rounded, sheet, shell, slab, soft, tube, turned, unit   # noqa: F401
 from .truck_small import ASKS, beside_tyre, hoodline, lines, spare, thin
-from .truck_small_hidden import box, lighter, revolve, sleek
+from .truck_small_hidden import box, lighter, revolve, sleek, sleeked
 
 LEAN = .062                                                    # the sides lean in by this per metre
 T = .050                                                       # the pressed frame's depth across
+
+
+def pane(name, outline, *a, **k):
+    """``pane_in`` with fewer points round its corners from some way off."""
+    if not K.close() and not K.light():
+        o = max(cross(np.asarray(outline, float)).simplify(.0022).to_polygons(), key=len)
+        outline = o
+    return pane_in(name, outline, *a, **k)
 
 
 def base(q):
@@ -81,7 +89,7 @@ def frame(m, q, cabin):
     zt = q.top - .035
     w = half_at(q, zt) - .012
     for x, a in ((xf - .035, 1), (xr + .035, -1)):                                   # the beams across
-        c = soft([(x - .040, zt - .050), (x + .040, zt - .050 - a * .012), (x + .042, zt + .010 - a * .008), (x - .040, zt + .018)], .018, 9.0 if m.close else 24.0)
+        c = soft([(x - .040, zt - .050), (x + .040, zt - .050 - a * .012), (x + .042, zt + .010 - a * .008), (x - .040, zt + .018)], .018, 9.0 if m.close else 16.0)
         m.add(slab("GUARD BEAM", "blackpaint", c, SIDE, -w, w, .006, seg=1) if m.near else rbox("GUARD BEAM", "blackpaint", (.08, 2 * w, .06), (x, 0, zt - .02), 0, 0))
     n = max(5, int((xf - xr - .14) / .105)) if m.near else 3
     for x in np.linspace(xf - .10, xr + .10, n):
@@ -91,7 +99,7 @@ def frame(m, q, cabin):
         y = half_at(q, z) - T / 2 - .005
         m.two(slab("GUARD FOOT", "blackpaint", rounded([(x - l / 2, y - .055), (x + l / 2, y - .055), (x + l / 2, y + .026), (x - l / 2, y + .026)], .012, 4), TOP, z - .012, z + .010, .003), few([p for s in (1, -1) for p in bolt((x + s * l * .28, y - .034, z + .010), (0, 0, 1), .013, washer=False)]))
     if m.near:                                                                       # a clear sheet over the bars
-        m.add(pane_in("ROOF", rounded([(xr + .085, -w + .055), (xf - .085, -w + .055), (xf - .085, w - .055), (xr + .085, w - .055)], .03, 4), (np.eye(3), np.array([0, 0, zt + .012])), rubber=.010, deep=.012))
+        m.add(pane("ROOF", rounded([(xr + .085, -w + .055), (xf - .085, -w + .055), (xf - .085, w - .055), (xr + .085, w - .055)], .03, 4), (np.eye(3), np.array([0, 0, zt + .012])), rubber=.010, deep=.012))
     return xf, xr, w, b
 
 
@@ -121,7 +129,7 @@ def panes_front_rear(m, q, xf, xr, w):
     n = F2[:, 2]
     bow = .020
     curve = lambda u, z: -bow * np.sin(np.clip(z / H, 0, 1) * math.pi) + 0 * u         # noqa: E731
-    m.add(pane_in("WINDSCREEN", rounded([(-w0, 0), (w0, 0), (w1, H), (-w1, H)], [.05, .05, .06, .06], 14), (F2, a2), rubber=.013, deep=.024, curve=curve, fine=True))
+    m.add(pane("WINDSCREEN", rounded([(-w0, 0), (w0, 0), (w1, H), (-w1, H)], [.05, .05, .06, .06], 14), (F2, a2), rubber=.013, deep=.024, curve=curve, fine=True))
     if m.near:
         P = lambda u, z, d: a2 + F2 @ [u, z, d + bow * math.sin(min(max(z / H, 0), 1) * math.pi)]       # noqa: E731
         k = H / 1.15
@@ -130,7 +138,7 @@ def panes_front_rear(m, q, xf, xr, w):
     A, B = (X(r, zr0) + .030, zr0), (X(r, zr1) + .030, zr1)
     F3, a3, H3 = slope(A, B, -1)
     w0, w1 = half_at(q, zr0) - T - .006, half_at(q, zr1) - T - .006
-    m.add(pane_in("REAR WINDOW", rounded([(-w0, 0), (w0, 0), (w1, H3), (-w1, H3)], .05, 14), (F3, a3), rubber=.013, deep=.022, fine=True))
+    m.add(pane("REAR WINDOW", rounded([(-w0, 0), (w0, 0), (w1, H3), (-w1, H3)], .05, 14), (F3, a3), rubber=.013, deep=.022, fine=True))
     # what is left open below them
     m.add(rbox("REAR SILL", "blackpaint", (.030, 2 * half_at(q, zr0) - 2 * T, .075), (X(r, zr0) + .035, 0, zr0 - .040), .006, 1), rbox("FRONT SILL", "blackpaint", (.030, 2 * half_at(q, zf0) - 2 * T, .10), (X(f, zf0) - .040, 0, zf0 - .055), .006, 1))
     assert n is not None and w
@@ -154,7 +162,7 @@ def doors(m, v, q, b):
         post = open_ ^ cut(xq - .052, xq)
         m.two(sheet("GUARD POST", "blackpaint", flat(q, post if m.close else post.simplify(.002)), FLAT, -T, -.002, .008, seg=4 if m.close else 1).moved(F, at))
         back = max((round_(back, .045)).to_polygons(), key=lambda p: abs(cross(p).area()))
-        m.two(pane_in("QUARTER PANE", side_plane(q, back), side_view(q, -.024), rubber=.012, deep=.020))
+        m.two(pane("QUARTER PANE", side_plane(q, back), side_view(q, -.024), rubber=.012, deep=.020))
         rest = open_ ^ cut(-9, xq - .052)
         m.two(sheet("GUARD POST", "blackpaint", flat(q, rest - round_(rest, .045)), FLAT, -T, -.004, .003, seg=1).moved(F, at)) if (rest - round_(rest, .045)).area() > 1e-5 else None
     else:
@@ -174,7 +182,7 @@ def doors(m, v, q, b):
         door = [K.solid("CAB DOOR", "blackpaint", K.prism(frame_.simplify(.012), FLAT, -.040, -.004), 40).moved(F, at)]
     else:
         door = [sheet("CAB DOOR", "blackpaint", frame_ if m.close else frame_.simplify(.004), FLAT, -.040, -.004, .009, seg=3 if m.close else 1).moved(F, at)]
-    door += pane_in("DOOR PANE", side_plane(q, up), side_view(q, -.006), rubber=.012, deep=.020) + pane_in("DOOR PANE", side_plane(q, low), side_view(q, -.006), rubber=.012, deep=.020)
+    door += pane("DOOR PANE", side_plane(q, up), side_view(q, -.006), rubber=.012, deep=.020) + pane("DOOR PANE", side_plane(q, low), side_view(q, -.006), rubber=.012, deep=.020)
     V = side_view(q)
     z_of = lambda z: z - base(q)[1]                                                      # noqa: E731
     if m.near:
@@ -221,7 +229,7 @@ def inside(m, v, q, cabin):
     ys = q.ys
     zs = q.d - .035
     k = .97 if q.k < .85 else 1.0
-    m.add(L.seat((q.xs, ys, zs), 0, k), L.armrest((q.xs, ys - .005, zs)))
+    m.add(seat((q.xs, ys, zs), k, m), L.armrest((q.xs, ys - .005, zs)))
     c = np.array([q.xs + .425, ys + .02, zs + .470])
     if m.light:
         m.add(tube("STEERING WHEEL", "rubber", [(c[0] + .15 * math.cos(a) * .87, c[1] + .15 * math.sin(a), c[2] + .15 * math.cos(a) * .5) for a in np.linspace(0, 2 * math.pi, 8, endpoint=False)], .014, 5, closed=True), tube("COLUMN", "plastic", [c, (q.xa - .11, c[1], q.f)], .04, 6))
@@ -303,6 +311,24 @@ SMALL = ("WORK LAMP", "WORK LAMP CUP", "WORK LAMP BOW", "PEDAL RIB", "BOLT", "MI
 RUBBER = tuple(a + b for a in ("DOOR PANE", "QUARTER PANE", "WINDSCREEN", "REAR WINDOW", "ROOF") for b in (" SEAL", " PRINT"))
 
 
+@functools.lru_cache(8)
+def cushions(close):
+    """The seat's two cushions as they are close up; what their shine does not need is left out (their own coarse form from some way off is all facets)."""
+    was, K.DETAIL[0] = K.DETAIL[0], "close"
+    try:
+        ps = [p for p in L.seat((0, 0, 0), 0, 1.0) if p.name in ("SEAT CUSHION", "SEAT BACK")]
+    finally:
+        K.DETAIL[0] = was
+    return [p if close and p.name == "SEAT CUSHION" else sleeked(p, .0016, 4.5 if close else 5.9, 2) for p in ps]
+
+
+def seat(at, k, m):
+    ps = L.seat(at, 0, k)
+    if m.light:
+        return ps
+    return [p for p in ps if p.name not in ("SEAT CUSHION", "SEAT BACK")] + [L._scaled(p, np.eye(3) * k, at) for p in cushions(m.close)]
+
+
 def flat_dot(p):
     """A light's little disc without its rim: only its two faces."""
     d = np.ptp(p.V, 0)
@@ -316,10 +342,10 @@ def dark(m):
     """From some way off: what is small, black or behind glass."""
     if m.near and not m.close:
         m.parts[:] = [flat_dot(p) if p.mat == "led" else p for p in m.parts if p.name != "WORK LAMP CUP"]
-        thin(m, ("WORK LAMP", "SEAT BELLOWS", "MIRROR RIM", "MIRROR GLASS", "GUARD FOOT", "DOOR SEAL", "LEVER BOOT", "STEERING WHEEL", "DOOR HINGE"), 1, .4)
+        thin(m, ("WORK LAMP", "SEAT BELLOWS", "MIRROR RIM", "MIRROR GLASS", "GUARD FOOT", "DOOR SEAL", "LEVER BOOT", "STEERING WHEEL", "DOOR HINGE"), 1, .36)
         thin(m, ("WORK LAMP GLASS", "WORK LAMP BOW", "FRONT INDICATOR", "PEDAL", "LAMP ARM", "MIRROR ARM", "MIRROR FOOT", "COLUMN", "ARMREST", "ARMREST PAD", "SEAT SHELL", "PANE BAR", "SCREEN HOUSING"), 1, .5)
         sleek(m, ("GUARD", "GUARD BEAM", "GUARD POST", "GUARD BAR", "MIRROR", "DASH", "CAB DOOR"))
-        sleek(m, ("SEAT CUSHION", "SEAT BACK", "SEAT PAN"), .0016)
+        sleek(m, ("SEAT PAN",), .0016)
 
 
 @drawn("cab", limits=MOST)
@@ -352,7 +378,7 @@ def cab(m, v):
     thin(m, RUBBER, .45, .28)
     thin(m, ("DOOR HINGE", "WORK LAMP", "WORK LAMP CUP", "DOOR SEAL", "GUARD FOOT", "MIRROR GLASS", "MIRROR RIM", "SEAT BELLOWS"), .75, 1)
     thin(m, ("CAB DOOR",), .74, .75)
-    thin(m, ("COLUMN", "DASH", "STEERING WHEEL", "ARMREST"), .74, 1)
+    thin(m, ("COLUMN", "DASH", "ARMREST"), .74, 1)
     dark(m)
     lighter(m, under(q))
     boxes(m, q, xf, xr, w)
