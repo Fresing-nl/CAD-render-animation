@@ -118,6 +118,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       (panel_second_end; as "panels", on test_lay.step, task 0532g).
   sea   the sea cable test model through the cut-away: the cable from the horn down to the seabed, the CPS set on it
       (view_sea_cutaway.jpg; Cycles on the processor, as "render").
+  vehicle_tyres  the test truck's twin tyres, round and soft (view_vehicle_tyres.jpg, task 0847e; as "render").
   vehicle  the test car on its wheels: steered, a wheel up, a wheel down (view_vehicle.jpg, task 0847a; as "render"). Its
       Set-up window's picture (setup_vehicle_wheels.png) is ``car_2.png`` of tools/ui_test_vehicle.py.
   ocean_floor   the same model close to the touch-down on the detailed ocean floor (view_ocean_floor.jpg, task 0805).
@@ -3513,6 +3514,43 @@ def render_vehicle():
     log("saved view_vehicle", f"{os.path.getsize(out) // 1024} KB")
 
 
+def render_vehicle_tyres():
+    """Task 0847e: the test truck's rear twin tyres seen from behind, round beside soft (two pictures side by side)."""
+    import addon_utils
+    from mathutils import Matrix, Vector
+    addon_utils.enable(pkg(), default_set=True)
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, "test_truck.step"), quality="normal") == {"FINISHED"}
+    sc = bpy.context.scene
+    s = sc.fresing
+    build, drive, animation, T = mod("blender.build"), mod("blender.drive"), mod("blender.animation"), mod("blender.vehicle_tyres")
+    root = build.model_roots(sc)[0]
+    rig = mod("blender.ops_vehicle_rig").example(sc, root)
+    item = drive.add(sc, root, [(0.0, 0.0), (20.0, 0.0)], 0.0, kind="truck")
+    a = drive.add_step(sc, item)[0]
+    s.background, s.floor = "SKY", "VISIBLE"
+    s.floor_use_own_color, s.floor_color = True, (0.42, 0.42, 0.4)
+    s.out_format, s.out_custom_w, s.out_custom_h, s.use_gpu, s.out_folder = "custom", 620, 560, False, SCRATCH
+    cam = bpy.data.objects.new("Guide tyres", bpy.data.cameras.new("Guide tyres"))
+    sc.collection.objects.link(cam)
+    cam.data.lens = 60.0
+    sc.camera = cam
+    shots = []
+    for air in ("ROUND", "SOFT"):
+        T.put(rig, air)
+        animation.bake(sc, a)
+        sc.frame_set(1)
+        at = root.matrix_world @ Vector((-4.8, 0.0, 0.0))
+        eye, to = Vector((at.x - 2.9, 2.2, 0.62)), Vector((at.x, 0.88, 0.42))
+        cam.matrix_world = Matrix.LocRotScale(eye, (to - eye).to_track_quat("-Z", "Y"), None)
+        bpy.context.view_layer.update()
+        assert bpy.ops.fresing.render(quality="preview") == {"FINISHED"}
+        shots.append(os.path.join(SCRATCH, f"tyres_{air}.png"))
+        subprocess.run(["convert", s.last_render, shots[-1]], check=True)
+    out = os.path.join(OUT, "view_vehicle_tyres.jpg")
+    subprocess.run(["convert", *shots, "+append", "-strip", "-quality", "86", out], check=True)
+    log("saved view_vehicle_tyres", f"{os.path.getsize(out) // 1024} KB")
+
+
 def render_tracks():
     """Task 0079: the tensioner of the tracks test model after 0.42 m of cable, the top track lifted 0.08 m."""
     import addon_utils
@@ -3607,6 +3645,8 @@ if MODE in ("sea", "ocean_floor"):
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)
+elif MODE == "vehicle_tyres":
+    render_vehicle_tyres()
 elif MODE == "vehicle":
     try:
         render_vehicle()

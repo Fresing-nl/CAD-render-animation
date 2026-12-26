@@ -660,6 +660,10 @@ def _draw_hang(layout, context, scene, ld):
             row.alert = x["status"] == core.RED
             use = f" {x['use'] * 100:.0f} %" if x.get("use") is not None else ""
             row.label(text=f"{chk['check']} {x['title']}:{use}", icon=STATUS_ICON[x["status"]])
+            if x.get("side"):                           # task 0833b: "pulled 42° sideways: carries 70 %"
+                row = layout.row()
+                row.alert = x["status"] == core.RED
+                row.label(text=x["side"][:1].upper() + x["side"][1:], icon="BLANK1")
     hint(layout, context, f"Limits: amber from {core.DEFAULT_LIMITS.rigging * 100:.0f} % of a WLL, red above 100 %. "
                           "Within the entered gear and limits only.")
 

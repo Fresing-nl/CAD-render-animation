@@ -17,10 +17,10 @@ machine for 12 s and prints the pictures a second instead."""
 
 META = {
     "key": "drive_live",
-    "checks": 37,
+    "checks": 43,
     "run": "app",
     "about": ("Real app: Drive it yourself – the arrow keys drive a trolley, the view follows, Backspace, Enter, Esc, Ctrl+Z, a "
-              "stretch driven again, the stand-in, a made-up controller and its page, the Client view (ui_test_drive_live.py)"),
+              "stretch driven again, the stand-in, a car whose wheels move, a made-up controller and its page, the Client view (ui_test_drive_live.py)"),
 }
 
 import importlib
@@ -656,6 +656,96 @@ def s_page_3():
     if later("the timer ended with the window", lambda: not bpy.app.timers.is_registered(DV()._tick)):
         return "again"
     check("the timer ends with the window", settings_win() is None and not bpy.app.timers.is_registered(DV()._tick))
+    return 0.4
+
+
+def car():
+    return mod("blender.vehicle_rig").rigs(scene())[0]
+
+
+def wheels():
+    """{joint: its value} of the test car."""
+    J = mod("blender.joints")
+    return {k: J.get_value(j) for k, j in mod("blender.vehicle_rig").joints_of(scene(), car()).items()}
+
+
+@step
+def s_car():
+    with override():
+        bpy.ops.fresing.import_step(filepath=os.path.join(HERE, "..", "tests", "data", "test_car.step"), quality="draft")
+    return 2.0
+
+
+@step
+def s_car_1():
+    if scene().fresing.model_count < 2 and len(mod("blender.build").model_roots(scene())) < 2:
+        return "wait"
+    top = next(r for r in mod("blender.build").model_roots(scene()) if "car" in r.name.lower())
+    top.location = ground(-7.0, -14.0)
+    bpy.context.view_layer.update()
+    rig = mod("blender.ops_vehicle_rig").example(scene(), top)
+    select(rig.top)
+    with override():
+        bpy.ops.ed.undo_push(message="Car")
+    S["wheels"], S["at"] = wheels(), at(car().top)
+    log("the car", start(kind="car"))
+    return 0.8
+
+
+@step
+def s_car_2():
+    if later("the car runs", lambda: live() is not None):
+        return "again"
+    check("the car's wheels take part", live().wheels is not None)
+    down("UP_ARROW")
+    return 1.5
+
+
+@step
+def s_car_3():
+    if later("it has driven 2 s", lambda: live().seconds > 2.0):
+        return "again"
+    down("LEFT_ARROW")
+    return 0.8
+
+
+@step
+def s_car_4():
+    now = wheels()
+    turned = [abs(now[k] - S["wheels"][k]) for k in now if k.endswith(".roll")]
+    check("its wheels roll while it drives", len(turned) == 4 and min(turned) > 2.0, str([round(t, 1) for t in turned]))
+    check("its front wheels steer", now["steer"] > 0.03, f"{math.degrees(now['steer']):.1f}°")
+    grab("11_car.png")
+    up("LEFT_ARROW")
+    up("UP_ARROW")
+    down("SPACE")
+    return 0.6
+
+
+@step
+def s_car_5():
+    if later("the car stands", lambda: abs(live().speed) < 0.01):
+        return "again"
+    up("SPACE")
+    S["steer"] = wheels()["steer"]
+    down("RIGHT_ARROW")
+    return 0.8
+
+
+@step
+def s_car_6():
+    if later("the wheels turned over", lambda: wheels()["steer"] < S["steer"] - 0.05):
+        return "again"
+    check("steered while it stands: the wheels turn over", wheels()["steer"] < S["steer"] - 0.05)
+    up("RIGHT_ARROW")
+    key("ESC")
+    return 0.8
+
+
+@step
+def s_car_7():
+    check("Esc: every wheel as before", live() is None and wheels() == S["wheels"])
+    check("… and the car in its place", math.dist(at(car().top), S["at"]) < 1e-4)
     return 0.4
 
 
