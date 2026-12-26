@@ -207,7 +207,7 @@ def reach(L):
         P = [(x1 - .5, zb - .10), (-R * .9, zb - .10), (-R * .62, zb + .20), (R * .55, zb + .20), (xf, zb + .42), (xf + .03, top - .42), (xf - .16, top), (x1 - .5, top)]
         side = rounded(P, [.03, .2, .1, .1, .06, .06, .05, .02], pick(6, 3, 1))
         Q = K.grown(side, -.03) if near else side
-        b.add(X.slab("FRONT FRAME", "body", Q, SIDE, -hb + .05, hb - .05, pick(.012, 0, 0), seg=pick(2, 1, 1)))
+        b.add(X.slab("FRONT FRAME", "body", Q, SIDE, -hb + .05, hb - .05, pick(.012, 0, 0), seg=pick(4, 1, 1)))
         for s in BOTH if near else ():                                # its side plates stand proud, the weld runs round
             b.add(X.slab("FRONT FRAME", "body", side, SIDE, *sorted((s * (hb - .05), s * (hb - .015))), pick(.005, 0, 0), seg=1))
         if near:
