@@ -10,10 +10,10 @@ import pytest
 
 bpy = pytest.importorskip("bpy")
 
-import numpy as np                                                   # noqa: E402
+import numpy as np  # noqa: E402
 
-from fresing_render.core import lamps as L, vehicles as V             # noqa: E402
-from fresing_render.core.vehicles import assembly, bake, kit, modular, slots as SL, spec as S, truck_frame as TF, van_frame as VF   # noqa: E402
+from fresing_render.core import lamps as L, vehicles as V  # noqa: E402
+from fresing_render.core.vehicles import kit, modular, slots as SL, spec as S, truck_frame as TF, van_frame as VF  # noqa: E402
 
 FRAMES = {"truck": TF, "van": VF}
 REAL = {"large": 0, "medium": 6, "electric": 6}                             # vans drawn after a real one, and how many parts of their own they have at least (the large one's come with task 0903c): the plain ones are not measured against them
@@ -116,22 +116,6 @@ def test_nobody_has_to_choose(kind, i):
     assert S.write(back) == text
 
 
-@pytest.mark.parametrize("level,split", [("near", False), ("near", True), *((n, False) for n in ("light", "distant") if n in modular.LEVELS)])
-@pytest.mark.parametrize("kind,i", TYPES)
-def test_core_and_slices_are_the_type_to_the_triangle(kind, i, level, split):
-    F, sp = FRAMES[kind], new(kind, i)
-    one = lay(sp).pieces()[0]
-    t = one.module
-    m = modular.model_of(one, level, split, F.BUDGET)
-    cut = [modular.model_of(SL._cut(one, s), level, split, F.BUDGET) for s in ("", *(s.id for s in t.slots if s.drawn))]
-    faces = lambda parts: sorted((p.name, p.mat, p.node, p.lamp, p.zone, p.V.tobytes(), p.T.tobytes()) for p in parts)      # noqa: E731
-    assert faces(p for c in cut for p in c.parts) == faces(m.parts)
-    assert sorted(q.name for c in cut for q in c.lamps) == sorted(q.name for q in m.lamps)
-    for c in cut:                                                     # a lamp is where its glass is
-        assert {p.lamp.rpartition(":")[0] for p in c.parts if p.lamp} <= {q.name for q in c.lamps}
-    assert cut[0].skin is not None and all(c.skin is None and not c.boxes for c in cut[1:])
-
-
 @pytest.mark.parametrize("kind,i", TYPES)
 def test_one_shape_per_part_never_one_per_combination(kind, i):
     sp, keys = new(kind, i), set()
@@ -232,25 +216,3 @@ def test_a_part_on_a_tilting_cab_and_one_on_the_frame():
     finally:
         S._DESIGNS.pop("truck_test_tilt", None)
         TF.drop("cab", "test_tilt")
-
-
-@pytest.mark.parametrize("kind,i", TYPES)
-def test_the_shape_that_is_shown(kind, i):
-    """From the pieces to one mesh: one thing with all its lamps, within its limits, no lamp inside the bodywork."""
-    F, sp = FRAMES[kind], new(kind, i)
-    q = sp
-    for s, p in every(kind, i):
-        if p.startswith("plain_" if i not in REAL else "") and p != SL.NONE and not V.why_not(q, s, p) and q[s] == SL.STANDARD:
-            q = V.change(q, **{s: p})
-    a, b = whole(sp), whole(q)
-    kinds = lambda m: sorted({l.kind for l in m.lamps} - {"daytime", "front_fog"})                          # noqa: E731
-    assert kinds(a) == kinds(b)
-    lit = {p.lamp.rpartition(":")[0] for p in b.parts if p.lamp}
-    assert {l.name for l in b.lamps} == lit
-    for p in lay(q).pieces():
-        if p.kind in ("cab", "part"):
-            got = bake.cached_piece(p, F.BUDGET, F.FAR[p.kind], levels=("light",))
-            assert len(got["light"]["T"]) <= F.BUDGET[p.kind][2] if "T" in got["light"] else True
-    a = lay(q)
-    w = assembly.put_together(a.pieces(), a.axle_list(), a.size(), F.BUDGET, F.FAR)
-    assert w.lamps

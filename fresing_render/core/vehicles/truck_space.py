@@ -64,6 +64,8 @@ def behind(x: float) -> str:
 
 class Layout:
     """One truck worked out."""
+    tractor = False                                                  # (said here too: vans and buses take this class over)
+
     def __init__(self, sp: dict):
         self.sp, self.clashes, self.puts = sp, [], []
         self.said: dict = {}                                         # what automatic numbers come to

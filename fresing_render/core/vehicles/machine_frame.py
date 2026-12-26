@@ -400,7 +400,7 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
     lay = FRAME.drawn(sp, split)
     out = joined(lay.pieces(), lay.axle_list(), level, split, BUDGET)
     if split:
-        out.doors = {**lay.doors(), **out.doors}
+        out.doors = {**lay.hinges(), **out.doors}
     return out
 
 

@@ -9,7 +9,7 @@ import pytest
 bpy = pytest.importorskip("bpy")
 
 from fresing_render.core import vehicles as V                 # noqa: E402
-from fresing_render.core.vehicles import bake, looks, modular, truck_frame as F, truck_space                 # noqa: E402
+from fresing_render.core.vehicles import bake, looks, modular, train_space, truck_frame as F, truck_space                 # noqa: E402
 from fresing_render.core.vehicles.modular import Fact                 # noqa: E402
 
 
@@ -92,3 +92,4 @@ def test_the_families_are_found_and_one_of_every_design_is_all_right():
                 sp = V.new(k.id, design=d.id)
                 assert V.problems(sp) == [], d.id
                 assert d.size(sp).length > 1 and d.frame.layout(sp).pieces(), d.id
+                assert .3 < train_space.weight_of(sp) < 900, d.id                                       # (a wagon carries any of them)

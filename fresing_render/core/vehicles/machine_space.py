@@ -620,7 +620,7 @@ class Layout:
     def axle_list(self) -> list:
         return self.axles
 
-    def doors(self) -> dict:
+    def hinges(self) -> dict:
         """The hinges of its moving parts, for a machine in parts."""
         out, lim = {}, self.limits()
         for n in self.rig.nodes.values():
