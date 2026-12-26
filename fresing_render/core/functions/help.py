@@ -69,7 +69,7 @@ fn(id="help.tour_test", order=2690, short="Test the app",
    pccheck=("tour.go_shows",), since="0.2.370")
 fn(id="help.demo", order=2700, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Demo project: Vessel in a wind park", family="help", panel="TOPBAR_MT_help",
    button="fresing.demo_project", guide="demo", tour=("demo",), pccheck=("demo.cancel",), since="0.2.68",
-   changed="0.2.329")
+   changed="next")
 fn(id="help.demo_kits", order=2710, title="Demo kits: add a demo project from a zip, make it, remove it", family="help",
    panel="TOPBAR_MT_help", button="fresing.demo_kit_add", guide="demo-kits", pccheck=("demo.kit",), since="0.2.178",
    workspaces=_WORK + ("lifting",))          # not in the Client view: a kit is code that runs in the app
