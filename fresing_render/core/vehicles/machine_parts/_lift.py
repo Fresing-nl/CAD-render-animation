@@ -202,6 +202,7 @@ def seat(at, turn=0.0, k=1.0):
     """The sprung seat with its belt; ``at`` = under its middle, where its bellows stand; ``turn`` = degrees to the left it looks."""
     R = turn_z(turn) * k
     ps = _group("seat", ("SEAT", "BELT"), (-.92, .07, 1.036))
+    ps += few([tube("BELT STALK", "blackpaint", [(-.18, -.21, .115), (-.18, -.247, .135), (-.18, -.262, .20)], .007, 8), tube("BELT STALK", "blackpaint", [(-.27, .21, .115), (-.27, .248, .135), (-.27, .262, .21)], .010, 8)])        # what the belt's two ends stand on
     return [_scaled(p, R, at) for p in ps]
 
 

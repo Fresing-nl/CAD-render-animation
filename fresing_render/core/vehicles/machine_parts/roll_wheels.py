@@ -13,7 +13,7 @@ def poly(m, v):
     t = min(.030, r * .16)
     b = w / 2
     c = min(.012, w * .12)
-    m.add(turned("TYRE", "polyurethane", [(r - t, -b + .002), (r - c, -b), (r - c * .3, -b + c * .5), (r, -b + c * 1.4), (r, b - c * 1.4), (r - c * .3, b - c * .5), (r - c, b), (r - t, b - .002)], n))
+    m.add(turned("TYRE", "polyurethane" if v.tyre == "poly" else "poly_black", [(r - t, -b + .002), (r - c, -b), (r - c * .3, -b + c * .5), (r, -b + c * 1.4), (r, b - c * 1.4), (r - c * .3, b - c * .5), (r - c, b), (r - t, b - .002)], n))
     face = b - .012
     q = r - t
     if v.driven:

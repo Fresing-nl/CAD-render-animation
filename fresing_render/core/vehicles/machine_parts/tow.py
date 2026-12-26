@@ -26,14 +26,14 @@ def tractor(m, v):
     side = soft([(X0, .150), (X1 - .06, .150), (X1, .20), (X1, .36), (X1 - .03, .40), (COWL + .06, .40), (COWL + .02, f - .004), (BOX - .02, f - .004), (BOX - .05, .40), (X0, .40)], [.02, .04, .03, .03, .02, .06, .03, .03, .06, .02])
     plan = soft([(X0, -y), (X1 - .10, -y), (X1, -y * .72), (X1, y * .72), (X1 - .10, y), (X0, y)], [.05, .10, .12, .12, .10, .05])
     w = v.rear_w + .035
-    arch = [(circle(xr, r * .985, r + .035, 44), SIDE, s * (y - w / 2) - w / 2 - .02, s * (y - w / 2) + w / 2 + .05, .012) for s in L.BOTH]
-    front = (circle(0, 0, max(v.tyre_r, .14) + .035, 36), TOP, 0, 2 * v.tyre_r + .011, .006)
+    arch = [(circle(xr, r * .985, r + .035, 44), SIDE, *sorted((s * (y - v.rear_w - .013), s * (y + .1))), .012) for s in L.BOTH]
+    front = (circle(0, 0, max(v.tyre_r, .14) + .035, 36), TOP, 0, 1.985 * v.tyre_r + .008, .006)
     m.add(shell("CHASSIS", "greypaint", [(plan, TOP, 0, 1), (side, SIDE, -2, 2)], .016, holes=[*arch, front]))
     # the cowl: over the front wheel up to the wheel's column
     cowl = soft([(COWL, .405), (X1 - .015, .405), (X1 - .035, .60), (X1 - .20, .93), (X1 - .27, 1.00), (COWL, 1.00)], [.01, .02, .22, .14, .05, .06])
     yc = y - .03
     m.add(shell("COWL", "body", [(cowl, SIDE, -2, 2), (soft([(COWL - .1, -yc), (X1 - .12, -yc), (X1 - .01, -yc * .70), (X1 - .01, yc * .70), (X1 - .12, yc), (COWL - .1, yc)], [.01, .10, .10, .10, .10, .01]), TOP, 0, 2),
-                                    (soft([(-yc, .3), (yc, .3), (yc - .02, .80), (yc - .10, 1.01), (-yc + .10, 1.01), (-yc + .02, .80)], [.01, .01, .3, .08, .08, .3]), FRONT, -2, 2)], .024))
+                                    (soft([(-yc, .3), (yc, .3), (yc - .012, .80), (yc - .030, 1.01), (-yc + .030, 1.01), (-yc + .012, .80)], [.01, .01, .3, .05, .05, .3]), FRONT, -2, 2)], .024))
     # the box under seat and deck
     box = soft([(X0 + .01, .405), (BOX, .405), (BOX, .60), (xr + .15, .60), (xr + .15, DECK - .012), (X0 + .01, DECK - .012)], [.02, .02, .03, .004, .004, .02])
     m.add(shell("BATTERY BOX", "body", [(box, SIDE, -2, 2), (soft([(X0 + .01, -y), (BOX, -y), (BOX, y), (X0 + .01, y)], [.05, .03, .03, .05]), TOP, 0, 2)], .018, holes=arch))
@@ -49,7 +49,7 @@ def tractor(m, v):
             m.add(L.seam((BOX - .06, s * (y - .0005), .46), (xr + r + .07, s * (y - .0005), .46), (0, s, 0)))
         m.add(L.vents((BOX + .0005, 0, .50), (1, 0, 0), (0, 1, 0), .44, .09, 4))
         L.badge(m, (X1 - .068, 0, .70), (.86, 0, .50), .058)
-        L.signs(m, [("FR TT%d" % round(v.lifts * 10), .055, (.045, s * (yc - .001), .66), (0, s, .05)) for s in L.BOTH] + [("warn", .05, (BOX - .10, y, .535), (0, 1, 0)), ("round", .045, (BOX - .17, y, .535), (0, 1, 0))])
+        L.signs(m, [("FR TT%d" % round(v.lifts * 10), .048, (BOX - .30, s * y, .535), (0, s, 0)) for s in L.BOTH] + [("warn", .05, (COWL + .06, yc - .002, .52), (0, 1, 0)), ("round", .045, (COWL + .13, yc - .002, .52), (0, 1, 0))])
     # the coupling: three heights, one pin
     m.add(slab("HITCH", "blackpaint", rect(-.15, .20, .15, .39, .02, 4), FRONT, X0 - .012, X0 + .004, .003))
     n = 4 if m.near else 2
@@ -65,11 +65,11 @@ def place(m, v):
     """The seat with its back to the deck, the wheel on the cowl, a roof on four posts."""
     y = v.width / 2 - .004
     xb = -v.wheelbase + .15
-    L.guard(m, [(COWL + .045, 1.002), (COWL - .10, v.top - .025)], [(xb + .035, .602), (xb + .010, 1.30), (xb + .040, v.top - .025)], y - .045, v.top, .045, .040, 9, inset=.02, along=True)
+    L.guard(m, [(COWL + .045, 1.002), (COWL - .10, v.top - .025)], [(xb + .035, .602), (xb + .010, 1.30), (xb + .040, v.top - .025)], y - .080, v.top, .045, .040, 9, inset=.0, along=True)
     x = BOX - .19
     m.add(L.seat((x, .0, .600), 0, .92))
     cx = COWL - .165
-    m.add(L.wheel_column((cx, 0, 1.055), 0, .24))
+    m.add(L.wheel_column((cx, 0, 1.055), 0, .42))
     m.steer = ((cx, 0, 1.055), (-.5, 0, .866))
     if m.near:
         m.add(L.pedals((COWL - .07, .02, v.floor + .012), 0))

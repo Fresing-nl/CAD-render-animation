@@ -88,7 +88,7 @@ def driverless(m, v):
     ear = .150                                                 # what is cut off at the two rear corners for the scanners
     plan = soft([(x0, -W + ear), (x0 + ear, -W), (x1, -W), (x1, W), (x0 + ear, W), (x0, W - ear)], [.05, .05, .012, .012, .05, .05])
     big = soft([(x0, -W), (x1, -W), (x1, W), (x0, W)], [.10, .012, .012, .10])
-    m.add(shell("CHASSIS", "greypaint", [(big, TOP, .040, .105)], .012, holes=[(circle(x, 0, v.rear_r + .020, 32), TOP, -1, .3, .006)]), shell("CHASSIS", "greypaint", [(plan, TOP, .104, z1)], .010, holes=[(circle(x, 0, v.rear_r + .020, 32), TOP, -1, 2 * v.rear_r + .012, .006)]))
+    m.add(shell("CHASSIS", "greypaint", [(big, TOP, .040, .105)], .012, holes=[(circle(x, 0, v.rear_r + .020, 32), TOP, -1, .3, .006)]), shell("CHASSIS", "greypaint", [(plan, TOP, .104, z1)], .010, holes=[(circle(x, 0, v.rear_r + .020, 32), TOP, -1, 1.985 * v.rear_r + .008, .006)]))
     m.add(shell("CHASSIS", "greypaint", [(big, TOP, z1 - .001, z1 + .05)], .012))
     side = soft([(x0, z1 + .060), (x1, z1 + .060), (x1, h), (x0 + .10, h), (x0 + .012, h - .14)], [.012, .012, .02, .10, .20])
     m.add(shell("AGV COVER", "body", [(big, TOP, 0, 3), (side, SIDE, -2, 2)], .030))
