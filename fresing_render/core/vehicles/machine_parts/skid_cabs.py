@@ -136,7 +136,12 @@ def inside(m, c, v):
     """Seat, the two sticks on their consoles, the lap bar, pedals, the panels in the upper corners."""
     L, out = c.k, []
     xs, z = c.x0 + .47, c.zf + .43
-    seat(m, xs, 0, z, 1.0 if c.w > .44 else .9)
+    slim, chair = 1.0 if c.w > .44 else .9, Model([])
+    seat(chair, xs, 0, z, slim)
+    m.parts += [q for q in chair.parts if q.name != "SEAT BACK"]
+    # its back is seen from all sides here: one even board, no bend in it
+    o = [(xs + a, z + b) for a, b in ((-.182, .062), (-.302, .590), (-.350, .590), (-.284, .062))]
+    m.parts.append(X.pressed("SEAT BACK", "vinyl", o, [.022, .026, .020, .022], SIDE, -.140 * slim, .140 * slim, .012, pick(7, 2, 1), pick(5, 1, 1)))
     out.append(X.slab("SEAT BOX", "blackpaint", [(c.x0 + .02, c.zf), (xs + .20, c.zf), (xs + .24, z - .20), (c.x0 + .02, z - .20)], SIDE, -c.w + .07, c.w - .07, 0))
     zc = max(z + .13, c.z0 + .09)
     for s in BOTH:                                                    # consoles beside the seat, each with its stick in front
@@ -188,12 +193,9 @@ def panes(m, c, v):
     n = pick(6, 3, 1)
     q = c.window()
     for s in BOTH:
-        o = rounded(K.grown(q, .004) if X.near() else q, c.k.bend, n)
-        flat = np.array([(p[0], p[1]) for p in q])
-        o = rounded(flat, c.k.bend, n)
-        w = (np.stack([[1.0, 0, 0], [0, 0, 1.0], [0, -1.0, 0]], 1) if s < 0 else np.stack([[1.0, 0, 0], [0, 0, 1.0], [0, -1.0, 0]], 1) @ np.diag([1.0, 1.0, 1.0]), np.array([0, s * (c.w + (.003 if s > 0 else -.003)), 0]))
+        o, y = rounded(np.array([(p[0], p[1]) for p in q]), c.k.bend, n), s * (c.w + .003 * s)
+        w = (np.stack([[-s, 0, 0], [0, 0, 1.0], [0, s, 0]], 1).astype(float), np.array([0, y, 0]))
         if s > 0:                                                     # seen from the left: its own x runs back
-            w = (np.stack([[-1.0, 0, 0], [0, 0, 1.0], [0, 1.0, 0]], 1), w[1])
             o = K._ccw(o * [-1, 1])
         out += X.pane("SIDE", o, w)
     m.parts += out
@@ -228,7 +230,7 @@ def panes(m, c, v):
     for p in X.flat(door):
         p.node = "door_fl"
         m.parts.append(p)
-    m.doors["door_fl"] = Door((float(at[0]), w + .004, float(zk)), "z", 105.0)
+    m.doors["door_fl"] = Door((float(at[0]) + .11, w + .004, float(zk)), "z", 75.0)       # the foot of the door reaches forward: the hinge stands between, or it would swing into the arm
 
 
 def rear_pane(c) -> list:

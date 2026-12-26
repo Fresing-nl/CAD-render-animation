@@ -122,8 +122,8 @@ def outline(rear, low, n) -> np.ndarray:
 
 def eye(name, at, q, r, high, mat="body"):
     """The collar round a pin's hole on a plate that looks to ``q``."""
-    e = .003 if K.close() else 0
-    return X.turned(name, mat, [(0, -.002), (r, -.002), (r, high - e), *([(r - e, high)] if e else []), (0, high)], pick(34, 12, 6)).moved(np.diag([1.0, q, 1.0 * q]), at)
+    e = .006 if K.close() else 0
+    return X.turned(name, mat, [(0, -.002), (r, -.002), (r, high - e), *([(r - .29 * e, high - .29 * e), (r - e, high)] if e else []), (0, high)], pick(34, 12, 6)).moved(np.diag([1.0, q, 1.0 * q]), at)
 
 
 @drawn
@@ -138,10 +138,12 @@ def arm(v):
         m = Model([X.slab("LIFT ARM", "body", o, SIDE, -t, t, 0)])
         m.far = [plate("LIFT ARM", "body", M([(rear[0] - .09, rear[1]), (-.62, 1.105), (.30, .90), (PIN - .08, low), (PIN + .08, low), (.51, 1.20), (-.62, 1.32)]), SIDE, -t, t, 0)]
         return m
-    out = [X.slab("LIFT ARM", "body", o, SIDE, *sorted((q * t, q * (t - e))), pick(.0035, 0, 0), seg=pick(2, 1, 1)) for q in BOTH]
+    out = [X.slab("LIFT ARM", "body", o, SIDE, *sorted((q * t, q * (t - e))), pick(.0035, 0, 0), seg=1) for q in BOTH]
     c = cross(o)
     ring = c.offset(-.012 * k, X.m3.JoinType.Round, 2.0, 24) - c.offset(-.022 * k, X.m3.JoinType.Round, 2.0, 24)
     ring = ring - cross(M([(.43, 1.12), (.47, .42), (.575, .30), (.55, 0), (.90, -.1), (.90, 1.12)])) - cross(M([(rear[0] - .3, 0), (rear[0] + .02, 0), (rear[0] + .02, 2), (rear[0] - .3, 2)]))
+    if not straight:                                                  # room for the lifting cylinder, that lies along the arm when it is up
+        ring = ring - cross(M([(-1.15, .9), (-.42, .9), (-.42, 1.18), (-.62, 1.215), (-1.15, 1.31)]))
     for q in ring.simplify(pick(.0012, .005, .01)).decompose():
         out.append(K.sheet("LIFT ARM WEB", "body", q, SIDE, -t + e - .002, t - e + .002, 0))
     z, p = low, lambda a, b: (float(M((a, b))[0]), 0.0, float(M((a, b))[1]))
@@ -180,9 +182,9 @@ def arm(v):
             out += few(X.revolve("COUPLING CAP", "gasred" if i < 2 else "plastic", [(0, .012 * k), (.0145 * k, .012 * k), (.0150 * k, 0), (0, 0)], 14, "z").moved(X.laying((1, 0, .35)), (x + .050 * k + .049 * k, yy, zz + .030 * k)))
     # tipping cylinder's hoses over the knee
     for i in BOTH:
-        q = [(.27, 1.115 - .016 * i), (.33, 1.125 - .016 * i), (.385, 1.03 - .02 * i), (.425, .95 - .05 * i)]
+        q = [(.27, 1.115 - .016 * i), (.33, 1.125 - .016 * i), (.372 - .012 * i, 1.045 - .02 * i), (.390 - .012 * i, 1.015 - .02 * i)]
         L = K.through([(float(M(a)[0]), y * (1 if j < 3 else .55), float(M(a)[1])) for j, a in enumerate(q)], pick(.012, .05, 1) * k)
-        out += few(tube("HOSE", "hose", L, .0085 * k, 7))
+        out += few(tube("HOSE", "hose", L, .0085 * k, 7), eye("HOSE GROMMET", (float(M(q[3])[0]) - .004, -s * t, float(M(q[3])[1]) + .008), -s, .017 * k, .007 * k, "rubber"))
     if v.klass:                                                        # what it is called, large on its outer side
         x, _y, zz = p(-.66, 1.222)
         q = X.bold(v.klass, .098 * k)
