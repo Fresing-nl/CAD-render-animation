@@ -1459,6 +1459,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
         layout = self.layout
         scene = context.scene
         s = scene.fresing
+        from . import ui_server
         running = queue.is_running(scene)
         row = layout.row(align=True)
         op = row.operator("fresing.queue_add", text="Current view", icon="ADD")
@@ -1506,6 +1507,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             render_pace.draw_queue_job(box, context, scene, job)    # task 0567: the graphics card's limits
             if job.status == "RUNNING":
                 box.progress(factor=job.progress / 100.0, text=queue.left_words(scene, job))
+            ui_server.draw_job(box, context, scene, job)            # task 0878b: nothing without a render server
             if job.status == "WAITING":
                 wrap(box, context, queue.waiting_words(scene, job), icon="TIME", inset=12)
                 took = queue.expected_words(scene, job)         # task 0852g
@@ -1532,6 +1534,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
                 row.operator("fresing.show_in_folder", text="Show in folder", icon="FILE_FOLDER").path = job.output
         gap(layout)
         from . import film_check
+        ui_server.draw_render_on(layout, context, scene, running)   # task 0878b
         if running:
             row = big_row(layout, MEDIUM)
             if queue.stopping(scene):                # B4 row 18: the press shows
@@ -1542,7 +1545,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             sub.alert = True
             sub.ui_units_x = 4.8                 # "Stop now" needs this much; the longer text gets the rest
             sub.operator("fresing.queue_stop", text="Stop now", icon="CANCEL").now = True
-            wrap(layout, context, "Keeps going if you close the app", icon="INFO")
+            wrap(layout, context, ui_server.going_words(scene) or "Keeps going if you close the app", icon="INFO")
         elif queue.delay_pending():
             pass                                 # Start now in the box below does it (0068 row 5)
         elif film_check.draw_row(layout, context, BIG):
@@ -1553,7 +1556,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             row = big_row(layout)
             row.operator("fresing.queue_start", text="Start queue", icon="PLAY")
         if any(j.status in ("WAITING", "RUNNING") for j in s.queue):             # task 0852g
-            wrap(layout, context, film_check.line(scene) or queue.ready_words(scene) or
+            wrap(layout, context, film_check.line(scene) or ui_server.ready_words(scene, running) or queue.ready_words(scene) or
                  "Ready at: not known yet – a film's Time test says it",
                  icon="TIME")
         out = queue.left_out_words(scene)
