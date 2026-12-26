@@ -280,9 +280,9 @@ def free_fall(at, slope=32.0, l=5.6, mat="orange"):
     return K.boxed(out)
 
 
-def flag(x, z0, z1):
-    """A bare flagstaff on the after deck, behind the bulwark whose edge is at ``z1``."""
-    return [tube("FLAG STAFF", "house", [(x, 0, z0), (x, 0, z1 + .15), (x - .45, 0, z1 + 1.9)], .024, by(8, 5, 4))] + ([] if light() else [cyl("FLAG KNOB", "house", (x - .455, 0, z1 + 1.88), (x - .47, 0, z1 + 1.97), .045, 8)])
+def flag(x, z):
+    """A bare flagstaff over the stern, in its socket on the bulwark's edge at height ``z``."""
+    return [cyl("FLAG SOCKET", "gear", (x, 0, z - .02), (x - .07, 0, z + .30), .055, by(12, 7, 4)), tube("FLAG STAFF", "house", [(x - .01, 0, z + .04), (x - .45, 0, z + 1.9)], .026, by(8, 5, 4))] + ([] if light() else [cyl("FLAG KNOB", "house", (x - .455, 0, z + 1.88), (x - .47, 0, z + 1.97), .045, 8)])
 
 
 def windlass(at, k=1.0, mat="gear"):

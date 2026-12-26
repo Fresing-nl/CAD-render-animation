@@ -138,25 +138,34 @@ class Coaster:
             return np.minimum(aft(u), b * (1 - t ** n) ** (1 / q))
         over, run = P["over"], P["run"] * k
 
+        fd, fk = E(P["foot"], float).T                                                                   # her keel rounds up into the stem
+
         def keel(u):
             t = np.clip(1 - np.asarray(u, float) * L / run, 0, 1)
-            return -T + (T + over) * (.12 * t + .88 * t ** 1.7) * O.ease(np.clip(t * 6, 0, 1))
+            foot = H.curve(fd, fk * T / P["draught"], np.clip(fd[0] + (1 - np.asarray(u, float)) * (L / k - fd[0]), fd[0], fd[-1]))
+            return np.maximum(foot, -T + (T + over) * (.12 * t + .88 * t ** 1.7) * O.ease(np.clip(t * 6, 0, 1)))
 
         def chine(u):
             u = np.asarray(u, float)
             t = np.clip(1 - (1 - u) * L / lw, 0, 1)
             s = np.clip(1 - u * L / run, 0, 1)
             y = .975 * aft(u) * (1 - .30 * s ** 2) * (1 - t ** P["fine"])
-            return y, keel(u) + .03 * T + P["vee"] * T * t ** 2 + .10 * s * T
-        H_ = top + T
-        fz, fx = E(P["stem"], float).T
-        fz = np.where(fz < 0, fz * T / P["draught"], fz * (self.main / self.up if fz.max() else 1))
+            low = -T + (keel(u) + T) * (u < .5)
+            return y, np.maximum(low + .03 * T + P["vee"] * T * t ** 2 + .10 * s * T, keel(u) + .03 * T)
         az, ax = E(P["transom"], float).T
         self.ends = la / L, lf / L
+        k1 = float(keel(1.0))
         line = O.Tall(keel, chine, lambda u: (half(u), top + 0 * np.asarray(u, float)), lambda s: float(x0 + k * np.interp(float(s), (az - az[0]) / (az[-1] - az[0]), ax)),
-                    lambda s: float(x1 - k * H.curve(fz, fx, [-T + float(s) * H_])[0]), .22, .10, 5, (.12, .3, .5, .66, .74, .82), .34)
+                    lambda s: self.stem(k1 + float(s) * (top - k1)), .22, .10, 5, (.12, .3, .5, .66, .74, .82), .34)
         self.keel = keel
         return line
+
+    def stem(self, z):
+        """Where her stem lies at height ``z``."""
+        P = self.P
+        fz, fx = E(P["stem"], float).T
+        fz = np.where(fz < 0, fz * self.T / P["draught"], fz * (self.main / self.up if fz.max() else 1))
+        return float(self.x1 - self.k * H.curve(fz, fx, [max(fz[0], z)])[0])
 
     def spots(self):
         P = self.P
@@ -266,12 +275,12 @@ def _deck(v, g, f, parts, moves, lamps):
                 A[:, 1] = [s * (f.side(a[0], a[2]) + .035) for a in A]
                 parts.append(tube("RUBBING BAR", "hull", A, .075, by(10, 6, 4)))
         for m0, m1 in P["caps"]:
-            fore = m0 > 5
+            fore, end = m0 > 5, g.stem(g.edge_z(g.x1))
             t = np.linspace(0, 1, by(34, 18, 6))
-            x = X(m0) + (X(m1) - X(m0)) * (np.sin(t * math.pi / 2) if fore else 1 - np.cos(t * math.pi / 2))
+            x = X(m0) + (min(X(m1), end - .2) - X(m0)) * (np.sin(t * math.pi / 2) if fore else 1 - np.cos(t * math.pi / 2))
             A = E([(a, max(0, f.side(a, g.edge_z(a) - .02) - .065), g.edge_z(a) + .005) for a in x])
             if fore:                                                                                     # round the stem
-                A = np.concatenate([A, [(g.x1 - .07, 0, g.edge_z(g.x1) + .005)]])
+                A = np.concatenate([A, [(end - .07, 0, g.edge_z(g.x1) + .005)]])
             if not fore:
                 A = np.concatenate([[(A[0, 0], y, A[0, 2]) for y in np.linspace(0, A[0, 1], 5)[:-1]], A])
             parts += G.both([tube("BULWARK CAP", "white" if m0 > 5 else "hull", A, .085, by(10, 7, 4))])
@@ -287,7 +296,7 @@ def _deck(v, g, f, parts, moves, lamps):
     parts += G.both(G.tow_winch((X(P["winch_aft"]), g.Y(P["winch_y"]), za), .62, .24, 1, 180, line="rope_new"))
     if not light():
         parts += G.both(G.roller((X(1.2), 1.5, za + .15), (X(1.2), 2.0, za + .15), .11)) + G.both(K.mushroom((X(1.6), g.Y(3.2), za), .20, .75, "house"))
-        parts += K.hatch((X(3.2), -.9, za), .9, .9, .45, 0, "house") + K.coil((X(2.6), g.Y(2.0), za), .46, 6, .055, "rope_new", 3) + K.coil((X(5.0), -g.Y(3.2), za), .42, 6, .05, "rope", 8) + D.flag(X(.62), za, g.edge_z(X(1.0)))
+        parts += K.hatch((X(3.2), -.9, za), .9, .9, .45, 0, "house") + K.coil((X(2.6), g.Y(2.0), za), .46, 6, .055, "rope_new", 3) + K.coil((X(5.0), -g.Y(3.5), za), .42, 6, .05, "rope", 8) + D.flag(X(P["caps"][0][0]) + .06, g.edge_z(X(1.0)) + .05)
         parts += K.hydrant((g.h0 - 1.6, -g.Y(2.2), za), 0) + K.cabinet((g.h0 - 1.75, g.Y(2.4), za), (1, 0, 0)) + [box("LOCKER", "house", (.8, 1.6, 1.0), (g.h0 - 1.1, s * g.Y(3.6), za + .5), .03) for s in (1, -1)]
     # forecastle: windlass, warping, breakwater, hatch, vents, mast
     fx = g.h1
@@ -334,11 +343,11 @@ GREY = D.GREY
 class Low(Coaster):
     P = dict(base=(88.77, 11.30, 1.05), hold=(18.1, 77.4), hw=4.65, pitch=6.57, lid=.42, poop=1.42, fore=2.43, coam=2.11, gantry=2.60, draught=4.35,
              sheer=((0, 2.43), (16.2, 2.43), (17.2, 1.75), (31.0, 1.75), (32.4, 0), (75.0, 0), (77.4, 2.75), (79.6, 3.62), (88.77, 3.88)), top=3.88,
-             stern=(.80, 6.0, 2.2), bow=(12.0, 2.0, 2.0), entry=19.0, fine=2.4, name=1.25, marks=10.2, vee=.40, over=-.95, run=25.0, stem=((-4.35, 7.4), (-3.6, 5.2), (-2.2, 4.1), (0, 2.0), (3.6, .0), (4.95, 0)), transom=((0, 0), (1, 1.0)),
+             stern=(.80, 6.0, 2.2), bow=(12.0, 2.0, 2.0), entry=19.0, fine=2.4, name=1.25, marks=10.2, vee=.40, over=-.95, run=25.0, foot=((4.1, -2.2), (5.2, -3.6), (7.4, -4.30), (9.4, -4.35)), stem=((-2.2, 4.1), (0, 2.0), (3.6, .0), (4.95, 0)), transom=((0, 0), (1, 1.0)),
              screw=(4.5, 1.22), hub=1.12, over_screw=1.22, r=1.2,
              holes=((85.4, .55, 1.45, 1.6, .15, "dark", .55), *((m, .55, .42, .42, .20) for m in (4.8, 7.2, 9.1, 11.2, 13.6)), (2.6, 1.85, .55, .42, .2, "through", .8), (86.6, 3.05, .55, .45, .22, "through", .9), (79.6, -3.2, 1.3, 1.3, .64, "dark", .8)),
              white=((16.4, 32.4), (75.0, 88.9)), caps=((.98, 16.0), (79.7, 88.45)), anchor=(85.4, .55), anchor_in=.44, bars=(((15.0, 1.2), (17.0, -.8)), ((17.2, 1.2), (19.2, -.8)), ((72.4, -.7), (74.4, -.1)), ((74.6, -.8), (77.0, 1.4))),
-             bitts_aft=(2.9, 9.4), winch_aft=6.2, winch_y=2.0, windlass=82.0, bitts_fore=(79.9, 84.6), water=79.4, ears=0, open=(33.0, 74.6), foremast=79.8, fore_high=8.9, mast_r=.12, mast="house")
+             bitts_aft=(2.9, 9.4), winch_aft=4.6, winch_y=2.0, windlass=82.0, bitts_fore=(79.9, 84.6), water=79.4, ears=0, open=(33.0, 74.6), foremast=79.8, fore_high=8.9, mast_r=.12, mast="house")
 
     def __init__(self, *a):
         super().__init__(*a)
@@ -351,7 +360,7 @@ class Low(Coaster):
 class Straight(Coaster):
     P = dict(base=(89.75, 12.50, 1.52), hold=(16.7, 79.5), hw=5.05, pitch=5.7, lid=.50, poop=1.10, fore=2.04, coam=2.24, gantry=4.6, draught=5.48,
              sheer=((0, 2.15), (20.9, 2.15), (24.3, 0), (73.5, 0), (75.9, 2.15), (77.2, 2.80), (89.75, 3.15)), top=3.15,
-             stern=(.55, 11.0, 2.0), bow=(11.0, 2.0, 2.0), entry=19.0, fine=2.4, name=.95, marks=8.4, vee=.38, over=-.35, run=26.0, stem=((-5.48, 6.2), (-4.7, 4.4), (-3.4, 3.5), (0, 1.65), (3.4, .05), (4.7, 0)), transom=((0, 0), (1, .85)),
+             stern=(.55, 11.0, 2.0), bow=(11.0, 2.0, 2.0), entry=19.0, fine=2.4, name=.95, marks=8.4, vee=.38, over=-.35, run=26.0, foot=((3.5, -3.4), (4.4, -4.7), (6.2, -5.43), (8.2, -5.48)), stem=((-3.4, 3.5), (0, 1.65), (3.4, .05), (4.7, 0)), transom=((0, 0), (1, .85)),
              screw=(5.1, 1.30), hub=1.10, over_screw=1.25, r=1.3,
              holes=((87.0, .15, 1.6, 1.2, .15, "dark", .55), *((m, .05, .40, .40, .19) for m in (5.0, 6.2, 10.4, 12.8, 14.6)), (2.2, 1.62, .60, .45, .22, "through", .8), (8.5, 1.62, .60, .45, .22, "through", .8), (84.3, 2.55, .6, .45, .22, "through", .8), (82.0, -4.2, 1.25, 1.25, .62, "dark", .8)),
              white=((20.2, 24.3), (73.5, 89.9)), caps=((.86, 20.4), (77.4, 89.55)), anchor=(87.0, .15), anchor_in=.20, bars=(((15.6, 1.3), (17.2, -1.2)), ((17.6, 1.3), (19.2, -1.2)), ((72.0, -1.1), (73.2, -.1)), ((74.0, -1.1), (76.6, 1.5))),
@@ -369,11 +378,11 @@ class Straight(Coaster):
 class Wide(Coaster):
     P = dict(base=(86.60, 15.20, 2.20), hold=(16.2, 76.5), hw=6.30, pitch=6.70, lid=.42, poop=.60, fore=1.95, coam=1.82, gantry=4.6, draught=6.55,
              sheer=((0, 1.65), (15.7, 1.65), (16.1, 0), (69.3, 0), (71.4, 2.65), (72.2, 3.15), (86.6, 3.00)), top=3.15,
-             stern=(.55, 14.0, 2.0), bow=(14.5, 2.5, 1.0), entry=22.0, fine=2.3, name=.70, marks=8.2, vee=.42, over=-2.0, run=26.0, stem=((-6.55, 3.4), (-6.1, 1.6), (-4.6, .45), (-3.0, .12), (0, 0), (5.5, .42)), transom=((0, 0), (1, 0)),
+             stern=(.55, 14.0, 2.0), bow=(14.5, 2.5, 1.0), entry=22.0, fine=2.3, name=.70, marks=8.2, vee=.42, over=-2.0, run=26.0, foot=((.12, -3.0), (.45, -4.6), (1.6, -6.1), (3.4, -6.50), (5.2, -6.55)), stem=((-3.0, .12), (0, 0), (5.5, .42)), transom=((0, 0), (1, 0)),
              screw=(4.7, 1.75), hub=1.10, over_screw=1.16, r=1.75,
              holes=((83.4, -.75, 1.5, 1.3, .15, "dark", .55), *((m, -.95, .40, .40, .19) for m in (7.0, 9.4, 12.2, 14.6)), (1.1, 1.12, .60, .45, .22, "through", .8), (7.9, 1.12, .60, .45, .22, "through", .8), (81.6, 2.5, .6, .45, .22, "through", .8), (79.2, -5.0, 1.3, 1.3, .64, "dark", .8)),
              white=((69.3, 86.7),), caps=((.10, 15.6), (72.4, 86.45)), anchor=(83.4, -.75), anchor_in=.20, bars=(((66.6, -1.8), (67.9, -.2)), ((69.0, -1.8), (71.4, 1.2)),),
-             bitts_aft=(2.2, 13.8), winch_aft=2.4, winch_y=3.4, windlass=81.0, bitts_fore=(79.4, 83.0), water=78.7, ears=3.2, open=(16.6, 68.8), foremast=78.0, fore_high=10.95, mast_r=.20, mast="gear")
+             bitts_aft=(2.2, 13.8), winch_aft=2.4, winch_y=3.25, windlass=81.0, bitts_fore=(79.4, 83.0), water=78.7, ears=3.2, open=(16.6, 68.8), foremast=78.0, fore_high=10.95, mast_r=.20, mast="gear")
 
     def __init__(self, *a):
         super().__init__(*a)
