@@ -235,7 +235,7 @@ SLEEVES = Field("sleeves", "Sleeves that make them longer", (Option("no", "No", 
 LONG, SPREAD = Number("long", "Length of the forks", .8, 2.4, .05), Number("spread", "Between the forks' middles", .24, 2.2, .01)
 GUARD = Field("guard", "Load guard", (Option("yes", "Yes", 4), Option("no", "No", 1)))
 MODULES = (
-    Shape("forks_35", "Forks", lambda v: Model(F35.forks(v, v.long)), asks=("long",)),
+    Shape("forks_35", "Forks", lambda v: Model(F35.forks(v, v.long), boxes=[((v.long, .62, .05), (v.long / 2, 0, .025))]), asks=("long",)),
     pieces("forks", "Forks", {"fork": d_fork, "sleeve": d_sleeve, "guard": d_guard, "slides": d_slides, "carrier": d_carrier, "ring": d_ring, "bars": d_bars}),
     Tool("forks", "Forks", None, carried="level", weight=6, version=2, asks=BIG, heads=("carriage", "coupler"), box=box, rig=rig, mass=lambda v: .05 * tool_scale(v) if v.sleeves == "yes" else 0.0, least=least, fields=(LONG, SPREAD, GUARD, SLEEVES, carries(*LOADS))),
     Tool("forks_move", "Forks the driver moves in and out", None, carried="level", weight=2, asks=BIG, heads=("carriage", "coupler"), box=far_box, rig=r_position, ahead=out_of, mass=lambda v: .06 * v.lifts, least=lambda v: least(v, .25 * v.lifts), moves=(Move("spread", "Between the forks", .2, 2.3, "m", .01, .56),),
