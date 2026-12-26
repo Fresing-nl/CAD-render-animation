@@ -272,6 +272,7 @@ def auto_smooth(V, T, angle=35.0):
     off = np.arange(cnt.sum()) - np.repeat(np.cumsum(cnt) - cnt, cnt)
     b = order[start[cv[a]] + off]
     near = np.einsum("ij,ij->i", un[a // 3], un[b // 3]) > math.cos(math.radians(angle))
+    soft = near.copy()
     if FLATS[0]:
         area, face = _flat_areas(V, T, un, ar)
         flat = area[b // 3]
@@ -287,7 +288,7 @@ def auto_smooth(V, T, angle=35.0):
         wide = ar / np.maximum(np.linalg.norm(P - np.roll(P, 1, 1), axis=2).max(1), 1e-12)
         lost = (np.einsum("ij,ij->i", m, un) < np.linalg.norm(m, axis=1) * math.cos(math.radians(11))) & (wide > .0025)
         lost = np.isin(face, np.unique(face[lost]))
-        own = lost[a // 3] & near & (face[a // 3] == face[b // 3])
+        own = lost[a // 3] & soft & (face[a // 3] == face[b // 3])
         n = np.zeros((3 * nt, 3))
         np.add.at(n, a[own], fn[b[own] // 3])
         i = np.repeat(lost, 3)

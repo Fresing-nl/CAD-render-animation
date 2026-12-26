@@ -780,7 +780,7 @@ def faired(pts, off=.003, step=.012, closed=False, bow=False):
     if closed:
         P = np.concatenate([P, P[:1]])
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
-    n = max(int(s[-1] / step), 24)
+    n = min(max(int(s[-1] / step), 24), 130)                                             # more only makes the sums slow: between two points it is a curve anyway
     h = s[-1] / n
     if closed:
         P, s, m = P[:-1], s[:-1], n

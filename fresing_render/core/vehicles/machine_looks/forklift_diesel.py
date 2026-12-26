@@ -6,6 +6,7 @@ From the ground up: ``weight`` (the counterweight, one casting) · ``covers`` (s
 """
 from __future__ import annotations
 
+import functools
 from dataclasses import replace
 
 from ..machine_kit import *  # noqa: F401,F403
@@ -21,9 +22,10 @@ SPLIT = [(-1.632, 1.42), (-1.600, .96), (-1.452, .10)]         # between side co
 
 
 # --------------------------------------------------------------------------------------------- the body
+@functools.lru_cache(1)
 def _plan():
     """The body from above: one line whose bend rises once and falls once from the straight side to the middle of the back."""
-    half = [(.60, .690), (-.40, .694), (-1.00, HALF), (-1.50, HALF), (-1.95, HALF), (-2.165, .686), (-2.295, .620), (-2.405, .478), (-2.480, .306), (-2.526, .120), (REAR, 0)]
+    half = [(.60, .690), (-.40, .694), (-1.00, HALF), (-1.50, HALF), (-1.95, HALF), (-2.165, .686), (-2.290, .618), (-2.398, .474), (-2.473, .304), (-2.520, .120), (REAR, 0)]
     return faired(half + [(x, -y) for x, y in half[-2::-1]], .007, .02, bow=True)
 
 
@@ -32,15 +34,17 @@ def soft_step(v, k):
     return np.where(v <= -k, 0, np.where(v >= k, v, (v + k) ** 2 / (4 * k)))
 
 
+@functools.lru_cache(1)
 def _upper():
     """The same above the shoulder: a body of its own, drawn in all round."""
     half = [(.60, .640), (-1.00, .644), (-1.95, .644), (-2.125, .632), (-2.240, .565), (-2.345, .430), (-2.415, .280), (-2.450, .110), (TOPREAR, 0)]
     return faired(half + [(x, -y) for x, y in half[-2::-1]], .007, .02, bow=True)
 
 
-ARCH = faired([(-1.650, .02), (-1.617, .455), (-1.677, .625), (-1.790, .725), (-1.956, .774), (-2.132, .785), (-2.290, .752), (-2.392, .672), (-2.432, .52), (-2.435, .02)], .008, bow=True)
+ARCH = faired([(-1.665, .02), (-1.635, .263), (-1.618, .455), (-1.677, .625), (-1.790, .725), (-1.956, .774), (-2.132, .785), (-2.290, .752), (-2.392, .672), (-2.432, .52), (-2.435, .02)], .008, bow=True)
 
 
+@functools.lru_cache(1)
 def hull():
     """The whole skin of the truck's lower half: covers and counterweight are cut from it, so they lie flush."""
     o, u = ext(_plan(), TOP, -.4, 2.4, 0), ext(_upper(), TOP, -.4, 2.4, 0)
@@ -134,7 +138,7 @@ def covers(m, pose):
     hood = soft([(-.785, .800), (-.850, .985), (-1.000, 1.135), (-1.200, 1.215), (-1.640, 1.288), (-1.72, 1.288), (-1.72, .80)], [0, .10, .20, .4, .1, 0, 0])
     H = meet(ext(hood, SIDE, -.70, .70, .03), Sd(lambda P: h.f(P) + .006, h.lo, h.hi), .024)
     H = less(H, ext(soft([(-1.68, -.44), (-1.10, -.44), (-.95, -.40), (-.95, .40), (-1.10, .44), (-1.68, .44)], .05), TOP, 1.262, 1.5, (.02, 0)), .012)
-    m.parts.append(cast("HOOD", "blackpaint", H, .010, tol=2, even=1))
+    m.parts.append(cast("HOOD", "blackpaint", H, .008, tol=2, even=1))
     # ---- floor, step, riser
     m.parts.append(slab("FLOOR", "blackpaint", rounded([(-.02, -.60), (-.80, -.60), (-.80, .60), (-.02, .60)], .02, 3), TOP, .800, .838, .008))
     m.parts.append(rbox("FLOOR MAT", "rubber", (.60, .84, .010), (-.44, .06, .843), .004, 1))
@@ -243,7 +247,7 @@ def frame(m, pose):
     m.parts += both(foot)
     # the front wall under the windscreen
     wall = ext(soft([(-.040, .79), (-.080, 1.040), (-.125, 1.050), (-.125, .79)], .012), SIDE, -.60, .60, .01)
-    m.parts.append(cast("FRONT WALL", "blackpaint", less(wall, ext(soft([(-.40, .87), (.40, .87), (.42, .99), (-.42, .99)], .03), FRONT, -.090, .2, .006), .010), .010, even=1.5))
+    m.parts.append(cast("FRONT WALL", "blackpaint", less(wall, ext(soft([(-.40, .87), (.40, .87), (.42, .99), (-.42, .99)], .03), FRONT, -.090, .2, .006), .010), .0065, even=1.5))
 
 
 def cab(m, pose):
@@ -350,14 +354,15 @@ def mast(m, pose):
         left += few([revolve("CHAIN NUT", "zinc", [(0, .013), (.0135, .013), (.0155, .011), (.0155, 0), (0, 0)], 6, "z", 20).moved(t=(x, sy, z + s * .108 + d), node=nd) for d in (0, -.015)])
     ps += both(left)
     # ---- what joins the rails
-    tie = ext(soft([(-y1, 2.262), (-.300, 2.262), (-.235, 2.322), (.235, 2.322), (.300, 2.262), (y1, 2.262), (y1, TOPZ - .004), (-y1, TOPZ - .004)], [.004, .03, .05, .05, .03, .004, .004, .004]), FRONT, X0 - .020, X0 + .002, .003)
-    low = ext(soft([(-y1, .160), (y1, .160), (y1, .330), (.300, .330), (.22, .270), (-.22, .270), (-.300, .330), (-y1, .330)], [.004, .004, .004, .03, .05, .05, .03, .004]), FRONT, X0 - .022, X0 + .002, .003)
+    tie = (([(-y1, 2.262), (-.300, 2.262), (-.235, 2.322), (.235, 2.322), (.300, 2.262), (y1, 2.262), (y1, TOPZ - .004), (-y1, TOPZ - .004)], [.004, .03, .05, .05, .03, .004, .004, .004]), .020)
+    low = (([(-y1, .160), (y1, .160), (y1, .330), (.300, .330), (.22, .270), (-.22, .270), (-.300, .330), (-y1, .330)], [.004, .004, .004, .03, .05, .05, .03, .004]), .022)
     mid = join(ext(soft([(-y1, 1.130), (-.30, 1.130), (-.25, 1.170), (.25, 1.170), (.30, 1.130), (y1, 1.130), (y1, 1.300), (.30, 1.300), (.25, 1.255), (-.25, 1.255), (-.30, 1.300), (-y1, 1.300)], [.004, .03, .04, .04, .03, .004, .004, .03, .04, .04, .03, .004]), FRONT, X0 - .020, X0 + .002, .003),
                ext(rect(-.235, 1.170, .235, 1.192, .004, 2), FRONT, X0 - .01, sx - rr + .028, .004), .008)
     if light():
         ps += [rbox("MAST TIE", "blackpaint", (.022, .79, q), (X0 - .01, 0, z), 0, 0, a) for z, q in ((2.37, .10), (.20, .17), (1.215, .09))]
     else:
-        ps += [cast("MAST TIE", "blackpaint", q, .007, a, 1.0) for q in (tie, low, mid)]
+        ps += [slab("MAST TIE", "blackpaint", rounded(*o, 5 if close() else 3), FRONT, X0 - deep, X0 + .002, .003, a) for o, deep in (tie, low)]
+        ps.append(cast("MAST TIE", "blackpaint", mid, .007, a, 1.0))
     ps.append(slab("INNER TIE", "blackpaint", rounded([(-.30, 2.340 + h), (.30, 2.340 + h), (.30, TOPZ - .006 + h), (-.30, TOPZ - .006 + h)], .006, 2), FRONT, r0, r0 + .020, .003, b))
     ps.append(slab("INNER TIE", "blackpaint", rounded([(-.30, .176 + h), (.30, .176 + h), (.30, .270 + h), (.24, .240 + h), (-.24, .240 + h), (-.30, .270 + h)], .01, 3), FRONT, r0, r0 + .020, .003, b))
     # ---- hoses to the forks' carriage run as the chains do, over a wheel of their own
@@ -564,7 +569,8 @@ def rest(m, pose):
     h = hull()
     p, n = lamp_places(h)
     # ---- tail lamps: an upright bar of light in the casting's corner
-    F, at = against(p, n * [1, 1, 0])
+    n = n * [1, 1, 0]
+    F, at = against(p + .007 * n / np.linalg.norm(n), n)
     for side, tail, fn in ((1, "L", "left"), (-1, "R", "right")):
         put = lambda q: q.moved(F, at) if side > 0 else q.moved(F, at).mirrored()                                                                      # noqa: E731
         m.parts.append(put(slab("REAR LAMP", "black", rect(-.0445, -.1045, .0445, .1045, .019, 5), FLAT, -.023, -.010, .004)))
