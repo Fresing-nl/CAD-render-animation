@@ -8010,11 +8010,7 @@
  ],
  "fingerprints": {
   "crane": {
-<<<<<<< Updated upstream
-   "fp": "42c30916f8060370",
-=======
-   "fp": "b1e5b6a1ab112554",
->>>>>>> Stashed changes
+   "fp": "7bc7737da71b33cb",
    "added": "0.2.47",
    "changed": "0.2.689",
    "models": [
