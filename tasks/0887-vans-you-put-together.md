@@ -245,7 +245,7 @@ The way of b, points 1 – 6, with `VAN-WAY.md`, and the real ones of "His taste
 **What is there:** two vans drawn anew after the real ones, `vans_new/medium.py` (after the Transporter 6.1: 4.90 and 5.30 m, low, raised and high roof; closed, crew, with windows, chassis, crew cab, platform) and
 `vans_new/electric.py` (after the ID. Buzz Cargo: 4.71 and 4.96 m, one roof height, tailgate or two doors, two colours), on `van_kit.py` and what both share, `van_more.py`. Their first simple forms are gone.
 Both have places for other parts from the start: bumper, headlamps, grille, fog lamps (medium), mirrors, handles, side step. **Two more bumpers, headlamps and grilles each – 12 parts** (`van_parts/medium_fronts.py`,
-`electric_fronts.py`), cut from the van's own sheet so that every joint fits. The page for the owner: `tasks/0887_page/c/index.html` (15 points, 50 pictures, glass tables; checked at 390 px).
+`electric_fronts.py`), cut from the van's own sheet so that every joint fits. The page for the owner: https://claude.ai/artifact/Nk4q7WStzTEMzWiunckFaz = `tasks/0887_page/c/index.html` (15 points, 50 pictures, glass tables; checked at 390 px).
 
 **Measured** (`tools/van_measure.py`, read from the makers' dimension drawings): every row of both vans within 30 mm / 2°. Largest: medium's screen pillar 22 mm, its length 22 mm; electric's screen pillar 24 mm, door window 23 mm.
 
@@ -265,7 +265,11 @@ slots, and 0903a's own tests need them. The two branches clash in one place, `RE
 
 **Changed for all vans:** a closed wheel is drawn as one disc from far (`van_kit.distant_wheels`); before, the electric van's went over the limit of 1,500.
 
-**Tests:** new `test_vans_medium.py` (21), `test_vans_electric.py` (16); `test_van_frame.py`, `test_van_note.py`, `test_van_pieces.py`, `test_van_break.py`, `test_slots.py`, `test_slots_random.py`, `test_parts_note.py` green on the web machine. RUNS
+**Tests:** new `test_vans_medium.py` (21), `test_vans_electric.py` (16); `test_van_frame.py`, `test_van_note.py`, `test_van_pieces.py`, `test_van_break.py`, `test_slots.py`, `test_slots_random.py`, `test_parts_note.py` green on the web machine.
+In `test_vehicles_core.py` a van's painted door handles no longer count as its width.
+
+**Runs:** one full run (51900566507, 180 jobs, 12.8 min): green at the first try. Before it: `main` merged in, the vans' tests given their real times (`tools/ci_times.json`: `test_slots.py` 1,040 s instead of 100) and
+the pieces 7 minutes long instead of 6.5 (`tools/ci_layout.py`): slots, trucks and vans together had brought the plan to 189 jobs, 178 are allowed; 172 now.
 
 **Left open**
 - Rear bumper, rear lamps and plate holder cannot be changed yet on these two (the large van's can).
