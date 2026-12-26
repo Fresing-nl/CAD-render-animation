@@ -871,7 +871,7 @@ def _write(k, q, n: int) -> None:
     SAID[item.name] = list(r.said)
     k.warnings += [f"'{item.name}': {q}" for q in r.said]
     STATS[item.name] = {"slide": r.slide, "hangs": float(r.bed.hangs.max()), "lean": float(np.degrees(np.arctan(np.hypot(r.bed.a, r.bed.b).max()))), "quick": math.degrees(r.quick)}
-    q["bed"] = np.einsum("nij,njk->nik", rootW, bed)
+    q.update(bed=np.einsum("nij,njk->nik", rootW, bed))
 
 
 # ---- how a thing lies
