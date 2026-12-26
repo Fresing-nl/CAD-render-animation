@@ -13,7 +13,7 @@ from ._kit import Number
 from ._lift import FRONT, SIDE, TOP, K, bolt, drawn, few, rbox, rect, rounded, slab, soft, tube, turned
 from .four_way import fork
 from .lift_mast import Way, height
-from .side_loader import _mirror, across, air_wheel, chair, floor_mat, long_rails, steering, treads
+from .side_loader import _mirror, across, air_wheel, floor_mat, long_rails, steering, treads
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "face", "lifts", "n")
 LEG = .100                                                            # a leg's thickness
@@ -131,7 +131,7 @@ def place(m, v):
     xb, x0, zf, ye, yd, zd, ht = q["xb"], q["x0"], q["zf"], q["ye"], q["yd"], q["zd"], q["ht"]
     yc = (yd + ye) / 2 - .01
     xs = x0 + .43
-    m.add(chair((xs, yc, zf + .17), 0, .92), rbox("SEAT BOX", "plastic", (.40, .40, .165), (xs, yc, zf + .083), .02, 3), steering((xs + .46, yc, zf + .69), 0, .24, .165))
+    m.add(L.seat((xs, yc, zf + .17), 0, .92), rbox("SEAT BOX", "plastic", (.40, .40, .165), (xs, yc, zf + .083), .02, 3), steering((xs + .46, yc, zf + .69), 0, .24, .165))
     # ---- the guard: two hoops of tube, a frame between them with bars
     r, zt, n = .026, v.top - .026, 20 if m.close else 10
     xa, xr, yi, yo = xb - .13, x0 + .10, yd - .06, ye - .035
@@ -194,7 +194,7 @@ def wheels(v) -> list:
 
 MOVES = (Move("lift", "Forks at", 0.0, 7.0, "m", .01, .08), Move("reach", "Mast slid out", 0.0, 1.60, "m", .01), Move("tilt", "Forks tilted back", -7.0, 7.0, "°", .5), Move("side", "Forks to the side", -.06, .06, "m", .01))
 MODULES = (
-    Body("carried", "Carried on a lorry", chassis, asks=ASKS),
+    Body("carried", "Carried on a lorry", chassis, gives=("engine",), asks=ASKS),
     Place("carried_seat", "Seat low at the left, a guard over it", place, asks=ASKS, mounts=lambda v: {"roof_rear": Mount((lines(v)["x0"] + .14, lines(v)["ye"] - .12, v.top), half=.12)}),
     Shape("carried_wheel", "Big wheel with a gear in its hub", wheel, asks=("tyre_r", "tyre_w", "driven")),
     Shape("carried_fork", "Fork of the wheel behind", rear_fork, asks=("r", "wide")),

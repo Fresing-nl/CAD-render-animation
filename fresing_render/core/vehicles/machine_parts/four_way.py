@@ -179,7 +179,7 @@ def wheels(v) -> list:
 
 MOVES = (Move("lift", "Forks at", 0.0, 7.0, "m", .01, .08), Move("reach", "Mast slid out", 0.0, 1.60, "m", .01), Move("tilt", "Forks tilted back", -5.0, 8.0, "°", .5))
 MODULES = (
-    Body("four_way", "Four-way truck", chassis, asks=ASKS), Shape("four_wheel", "Wheel in a fork that turns", wheel, asks=("tyre_r", "tyre_w", "driven")),
+    Body("four_way", "Four-way truck", chassis, gives=("engine",), asks=ASKS), Shape("four_wheel", "Wheel in a fork that turns", wheel, asks=("tyre_r", "tyre_w", "driven")),
     Place("four_cab", "Cab in the rear corner", place, gives=("cab",), asks=ASKS, mounts=lambda v: {"roof_rear": Mount((v.rear + .16, (lines(v)["gh"] + v.width / 2) / 2, v.top), half=.25)}),
     Run("four_wheels", "Three wheels that all turn", asks=("wheelbase", "width", "tyre_w"), wheels=wheels, steers=("crab", "rear"), angle={"crab": 90.0, "rear": 85.0}, wheel="four_wheel", beam=False),
     Arm("four_mast", "Mast that slides out between the decks", None, asks=("lifts", "face", "nose", "deck", "width", "wheelbase", "tyre_r", "tyre_w", "rear_r", "rear_w", "n"), work=work, rig=rig, moves=MOVES, high=lambda v: height(way(v)), wide=.6, gives=("lifts_forks",),

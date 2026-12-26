@@ -136,7 +136,7 @@ def steering(at, turn=0.0, long=.60, r=.170, lean=30.0):
     R = L.turn_z(turn) @ np.stack([[np.cos(a), 0, np.sin(a)], [0, 1.0, 0], t], 1)
     if K.light():
         b = np.linspace(0, 2 * np.pi, 12, endpoint=False)
-        return [p.moved(R, at) for p in (tube("DRIVER WHEEL", "rubber", np.stack([r * np.cos(b), r * np.sin(b), 0 * b], 1), .018, 3, closed=True), tube("COLUMN", "plastic", [(0, 0, 0), (0, 0, -long)], .045, 5))]
+        return [p.moved(R, at) for p in (tube("STEERING WHEEL", "rubber", np.stack([r * np.cos(b), r * np.sin(b), 0 * b], 1), .018, 3, closed=True), tube("COLUMN", "plastic", [(0, 0, 0), (0, 0, -long)], .045, 5))]
     b = np.linspace(0, 2 * np.pi, 40 if K.close() else 20, endpoint=False)
     ps = [tube("STEERING WHEEL", "rubber", np.stack([r * np.cos(b), r * np.sin(b), 0 * b], 1), .0145, 10 if K.close() else 6, closed=True), tube("COLUMN", "plastic", [(0, 0, -.02), (0, 0, -.12), (0, 0, -long)], [.030, .036, .040], 18 if K.close() else 8)]
     if not K.light():
@@ -146,14 +146,6 @@ def steering(at, turn=0.0, long=.60, r=.170, lean=30.0):
                revolve("COLUMN", "plastic", [(.030, -.03), (.050, -.05), (.062, -.10), (.062, -.22), (.045, -.26), (.03, -.26)], 28 if K.close() else 12, "z")]
         ps += few([tube("COLUMN LEVER", "plastic", [(0, .05, -.10), (.0, .14, -.085), (.0, .21, -.070)], [.006, .006, .010], 10)])
     return [p.moved(R, at) for p in ps]
-
-
-def chair(at, turn=0.0, k=1.0):
-    """The seat; far away one bent block (its name is not "SEAT": the frame leaves those out of the light model)."""
-    if not K.light():
-        return L.seat(at, turn, k)
-    o = np.array([(-.24, 0), (.24, .03), (.26, .20), (-.12, .17), (-.26, .72), (-.38, .70)]) * k
-    return [slab("DRIVER PLACE", "vinyl", o, SIDE, -.23 * k, .23 * k, 0).moved(L.turn_z(turn), at)]
 
 
 def boot(at, r=.066):
@@ -268,7 +260,7 @@ def cabin(m, x0, x1, y0, y1, z0, zt, sill, door=-1, rake=.10, mat="body", roof="
     # ---- inside
     sx = seat_x if seat_x is not None else x0 + .40
     ow = yc
-    m.add(chair((sx, ow, z0 + .24), 0, .95), rbox("SEAT BOX", "plastic", (.42, .42, .21), (sx, ow, z0 + .135), .02, 3), steering((sx + wheel, ow, z0 + .70), 0, min(.62, (x1 - sx - wheel - .04) / .5)), rest((sx, ow, z0 + .24)))
+    m.add(L.seat((sx, ow, z0 + .24), 0, .95), rbox("SEAT BOX", "plastic", (.42, .42, .21), (sx, ow, z0 + .135), .02, 3), steering((sx + wheel, ow, z0 + .70), 0, min(.62, (x1 - sx - wheel - .04) / .5)), rest((sx, ow, z0 + .24)))
     if m.near:
         m.add(floor_mat(x0 + t + .012, x1 - t - .012, y0 + t + .012, y1 - t - .012, z0 + .03), treads((min(sx + wheel + .12, x1 - .22), ow, z0 + .045)),
               slab("CAB LINING", "greypaint", rounded([(y0 + t + .012, z0 + .04), (y1 - t - .012, z0 + .04), (y1 - t - .012, zr - .012), (y0 + t + .012, zr - .012)], .02, 3), FRONT, x0 + t + .001, x0 + t + .009, .002, holes=[K.grown(rw, .016)]),
@@ -487,9 +479,11 @@ def chassis(m, v):
     n = "FR Q%d" % round(v.lifts * 10)
     m.logo = []
     if m.near:
-        L.signs(m, [(n, .062, (g0 - .185, s * (y + .0012), H - .11), (0, s, 0)) for s in L.BOTH])
+        half = lambda z: float(np.sqrt(max(0.0, (ra + .02) ** 2 - (z - R) ** 2)))                                 # noqa: E731  (half the arch's width up there)
+        room = g0 - .03 - (half(H - .145) - wb)                       # between the arch and the gap
+        L.signs(m, [(n, min(.062, .20 * room), (g0 - .03 - min(.155, room / 2), s * (y + .0012), H - .11), (0, s, 0)) for s in L.BOTH])
         L.badge(m, (X0 - .001, 0, H - .10), (-1, 0, 0), .060)
-        L.signs(m, [("warn", .085, (g1 + .13, y + .001, H - .13), (0, 1, 0)), ("round", .080, (g1 + .23, y + .001, H - .13), (0, 1, 0)), ("load", .11, (hx - .20, hy + .001, ht - .30), (0, 1, 0)), ("hook", .06, (X1 - .30, y + .001, H - .06), (0, 1, 0)), ("hook", .06, (X0 + .36, y + .001, H - .06), (0, 1, 0)), ("warn", .075, (hx + .001, hy - .16, ht - .20), (1, 0, 0))])
+        L.signs(m, [("warn", .085, (g1 + .13, y + .001, H - .13), (0, 1, 0)), *([("round", .080, (g1 + .23, y + .001, H - .13), (0, 1, 0))] if -half(H - .18) - g1 > .28 else []), ("load", .11, (hx - .20, hy + .001, ht - .30), (0, 1, 0)), ("hook", .06, (X1 - .30, y + .001, H - .06), (0, 1, 0)), ("hook", .06, (X0 + .36, y + .001, H - .06), (0, 1, 0)), ("warn", .075, (hx + .001, hy - .16, ht - .20), (1, 0, 0))])
     m.box(g1, X1, y, u + .1, D), m.box(X0, g0, y, u + .1, D), m.box(X0, hx, (hy + y) / 2, D, ht, (hy - y) / 2), m.box(g0, g1, .12, u + .1, H, -y + .12)
 
 
@@ -595,7 +589,7 @@ def inner(m, v):
 
 MOVES = (Move("lift", "Forks at", 0.0, 7.0, "m", .01, .08), Move("reach", "Mast slid out", 0.0, 1.60, "m", .01), Move("tilt", "Forks tilted back", -5.0, 8.0, "°", .5))
 MODULES = (
-    Body("side_loader", "Side loader", chassis, asks=ASKS), Shape("side_sled", "Sled of a mast that slides out sideways", sled, asks=("wide", "long", "high", "bend", "foot", "r")), Shape("mast_tilt_pins", "Pins of forks that tilt", lug, asks=("wide", "r")), Shape("side_wheel", "Side loader's wheel", wheel, asks=("tyre_r", "tyre_w", "driven")), Shape("side_twin", "Side loader's inner wheel", inner, asks=("tyre_r", "tyre_w", "driven")),
+    Body("side_loader", "Side loader", chassis, gives=("engine",), asks=ASKS), Shape("side_sled", "Sled of a mast that slides out sideways", sled, asks=("wide", "long", "high", "bend", "foot", "r")), Shape("mast_tilt_pins", "Pins of forks that tilt", lug, asks=("wide", "r")), Shape("side_wheel", "Side loader's wheel", wheel, asks=("tyre_r", "tyre_w", "driven")), Shape("side_twin", "Side loader's inner wheel", inner, asks=("tyre_r", "tyre_w", "driven")),
     Place("side_cab", "Cab in the front corner", place, gives=("cab",), asks=ASKS, mounts=lambda v: {"roof_rear": Mount((lines(v)["g1"] + .16, (lines(v)["yi"] - .035 - v.width / 2 + .012) / 2, v.top), half=.30)}),
     Run("side_wheels", "Four wheels, twins behind", asks=("wheelbase", "width", "tyre_w", "rear_w"), wheels=wheels, steers=("front",), angle={"front": 34.0}, wheel="side_wheel", second="side_twin", beam=False),
     Arm("side_mast", "Mast that slides out to the side", None, asks=("lifts", "face", "deck", "width", "wheelbase", "tyre_r", "n"), work=work, rig=rig, moves=MOVES, high=lambda v: height(way(v)), wide=.7, gives=("lifts_forks",),

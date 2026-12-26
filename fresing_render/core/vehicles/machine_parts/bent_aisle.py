@@ -12,7 +12,7 @@ from . import _lift as L
 from ._kit import Field, Number, Option, Put, arc, bar, hose
 from ._lift import FRONT, SIDE, TOP, bolt, drawn, few, rbox, rounded, slab, soft, tube, turned
 from .lift_mast import Way, height, stand
-from .side_loader import air_wheel, boot, chair, floor_mat, steering, tow_pin, treads
+from .side_loader import air_wheel, boot, floor_mat, steering, tow_pin, treads
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "face", "lifts", "waist", "n")
 PIN, WHEEL = .072, .105                                                # the pin's and the chain wheel's radius
@@ -153,9 +153,9 @@ def place(m, v):
     ct, X = zd + .27, v.seat[0]
     L.guard(m, [(xb - .055, ct - .02), (xb - .13, 1.75), (xb - .23, v.top - .025)], [(v.rear + .30, zd + .155), (v.rear + .28, 1.75), (v.rear + .40, v.top - .025)], y - .045, v.top, .055, .050, 9 if m.close else 8, inset=.05, along=True)
     if m.light:
-        m.box(X - .25, X + .25, .25, zd, zd + .9), m.add(chair((X, 0, zd + .001), 0, 1.0), steering((X + .52, .05, zd + .50), 0, .30, .165, 20))
+        m.box(X - .25, X + .25, .25, zd, zd + .9), m.add(L.seat((X, 0, zd + .001), 0, 1.0), steering((X + .52, .05, zd + .50), 0, .30, .165, 20))
         return
-    m.add(chair((X, 0, zd + .001), 0, 1.0), steering((X + .52, .05, zd + .50), 0, .32, .165, 20), boot((X + .52 + .23 * .364, .05, ct - .001)))
+    m.add(L.seat((X, 0, zd + .001), 0, 1.0), steering((X + .52, .05, zd + .50), 0, .32, .165, 20), boot((X + .52 + .23 * .364, .05, ct - .001)))
     # the levers on a console at the right, a screen, the pedals
     m.add(slab("CONSOLE", "plastic", rounded([(X - .16, zd - .002), (X + .22, zd - .002), (X + .26, zd + .27), (X + .22, zd + .31), (X - .12, zd + .29), (X - .18, zd + .22)], [.01, .02, .04, .03, .04, .05], 6), SIDE, -.435, -.315, .014),
           [p for k in range(4) for p in L.stick((X + .10 + .035 * k, -.352 - .012 * (k % 2) - .012, zd + .290), .085, (-.12, 0, 1), mat=("plastic", "plastic", "plastic", "gasred")[k])], rbox("ARM PAD", "vinyl", (.26, .085, .035), (X - .055, -.375, zd + .315), .014, 3 if m.close else 1),
