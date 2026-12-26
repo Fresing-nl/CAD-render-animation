@@ -35,6 +35,7 @@ AS_USUAL.update(SLOTS)                                  # (their "standard" is n
 LIMIT = (12000, 1800, 240, 60)                          # triangles of a part: close, near, light, distant (the last for 0885a's fourth level)
 # the lamps the law asks for: a part in this slot brings one of each kind, an opening for them is never closed (UN R48)
 MUST = {"headlamps": ("dipped", "main", "indicator", "front_position"), "taillamps": ("tail", "stop", "indicator", "reversing"), "rearbumper": ("reflector_red", "rear_fog")}
+# (a slot may say others: ``Slot.must``)
 # what stands open with ``v.doors``: door -> values of that choice
 OPENS = {"door_fl": ("driver",), "door_side": ("slide", "work"), "door_rl": ("rear", "work"), "door_rr": ("rear", "work")}
 # what a part may ask for beside what every module may: name -> what it is
@@ -76,6 +77,8 @@ class Slot:
     only: dict = field(default_factory=dict)        # {"form": ("closed", "crew")}: only with these choices of the vehicle
     sized: Callable = None              # sized(v) -> {"at": …, "outline": …}: what is different at another size of the type
     label: str = ""                     # another name than in ``SLOTS``: "Side step"
+    must: tuple = ()                    # the lamps the law asks for here when they are others than ``MUST`` says: a van with the rear fog lamp in its rear lamps
+    corner: tuple = ()                  # (from, to) metres behind its zero: there the vehicle's side runs, and a part goes on along it as the type's own does; not held against outline and room
 
 
 @dataclass(frozen=True)
@@ -362,7 +365,7 @@ class Fits:
         s, p = f.slot, f.part
         (a0, a1), (b0, b1) = box(s)
         own = lay.own(s.id, p) if f.chosen else {}
-        return values(p, own, {**lay.facts(), "slot_wide": a1 - a0, "slot_high": b1 - b0, "outline": s.outline, "bow": s.bow, "lean": s.lean, "holes": holes})
+        return values(p, own, {**({"rear": self.tv._got["rear"]} if "rear" in self.tv._got else {}), **lay.facts(), "slot_wide": a1 - a0, "slot_high": b1 - b0, "outline": s.outline, "bow": s.bow, "lean": s.lean, "holes": holes})
 
     def _holes(self, s) -> tuple:
         """The openings in a part, from its own zero: of the slots cut into it, whatever stands there."""
@@ -655,7 +658,7 @@ def check_type(t, v, parts=()) -> list:
             out.append(f"{s.id}: its own drawing " + ("does not lie in its outline" if not len(d) else f"comes to {d.max():.3f} m out of its surface: at, bow or lean is wrong"))
         if s.id in MUST and s.drawn:
             lit = {p.lamp.rpartition(":")[0] for p in names[s.id]}
-            out += [f"{s.id}: its own drawing has no {k} lamp" for k in MUST[s.id] if not any(q.kind == k and q.name in lit for q in m.lamps)]
+            out += [f"{s.id}: its own drawing has no {k} lamp" for k in s.must or MUST[s.id] if not any(q.kind == k and q.name in lit for q in m.lamps)]
     core = [p for p in m.parts if not owner(t.slots, p)]
     trees = {}
     for s in slots:
@@ -700,11 +703,14 @@ def check_part(p: Part, s: Slot, v: Values, limit: dict, seam=None, rear=None) -
         out += [f"no material '{q.mat}'" for q in m.parts if q.mat not in looks.KEYS]
     out += L.check(near.lamps)
     for i in {s.id, *(set(p.takes) & set(p.gives))} & set(MUST):
-        out += [f"brings no {k} lamp" for k in MUST[i] if not any(q.kind == k for q in near.lamps)]
+        out += [f"brings no {k} lamp" for k in (s.must if i == s.id and s.must else MUST[i]) if not any(q.kind == k for q in near.lamps)]
     if not near.parts:
         return [*out, "draws nothing"]
     P = np.concatenate([q.V for q in near.parts]) + s.at
-    Q, d = _depths(s, P)
+    back = (s.at[0] - P[:, 0]) * (-1 if s.look == "rear" else 1)
+    if s.corner and back.max() > s.corner[1] + .02:
+        out.append(f"goes {back.max() - s.corner[1]:.2f} m too far round the corner")
+    Q, d = _depths(s, P[back < s.corner[0]] if s.corner else P)
     for e, where in ((_beyond(s.outline, Q).max(), "past its outline"), (-d.min() - s.room[0], "behind its room"), (d.max() - s.room[1], "out of its room")):
         if e > .02:
             out.append(f"stands {e:.2f} m {where}")

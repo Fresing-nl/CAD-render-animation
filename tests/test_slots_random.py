@@ -20,7 +20,9 @@ from fresing_render.core import lamps as L, vehicles as V
 from fresing_render.core.vehicles import assembly, modular, slots as SL, truck_frame as TF, van_frame as VF
 from fresing_render.core.vehicles.chassis._kit import Bench
 from fresing_render.core.vehicles.kit import rbox
+from plain_van_parts import plain_vans                              # noqa: F401
 
+pytestmark = pytest.mark.usefixtures("plain_vans")
 SEEDS = int(os.environ.get("FRESING_SLOT_SEEDS", 160))
 TYPES = ("truck_long_round", "truck_site", "van_large", "van_city")
 FRAMES = {"truck": TF, "van": VF}

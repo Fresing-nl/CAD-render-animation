@@ -95,7 +95,8 @@ def ready(samples=24):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     addon_utils.enable("cycles", default_set=True)
     import fresing_render
-    fresing_render.register()
+    if not hasattr(bpy.types.Scene, "fresing"):                          # (once a program: the next picture starts empty again)
+        fresing_render.register()
     scene = bpy.context.scene
     r, c = scene.render, scene.cycles
     r.engine, c.samples, c.use_denoising, c.transparent_max_bounces = "CYCLES", samples, True, 24
