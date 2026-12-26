@@ -89,7 +89,7 @@ Vehicles that dig, carry, empty and spray: **0898**. Lifts for garages: **0899**
 | **f** | Things on the truck | Opus · Medium | a's note, his OK on b | pictures |
 | **g** | Bodies 1: closed | Opus · Medium | a's note | pictures |
 | **h** | Bodies 2: open and tipping | Opus · Medium | a's note | pictures |
-| **i** | Bodies 3: tank, mixer, special | Opus · Medium | a's note | pictures |
+| **i** | Bodies 3: tank, mixer, special – **done, report: `tasks/0883/REPORT-i.md`** | Opus · Medium | a's note | pictures |
 | **j** | Cranes on the truck | Opus · High | a's note | pictures |
 | **k** | Paint schemes | Opus · Medium | a's note | pictures |
 | **l** | The randomizer | Opus · Medium | a's note; lands after g and h | line-up |

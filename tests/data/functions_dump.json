@@ -456,6 +456,7 @@
 ],
 "animator": [
 "animation.add",
+"animation.add_drag",
 "animation.add_list",
 "animation.add_scenes",
 "animation.back_to_cad",
@@ -528,6 +529,7 @@
 "joints.limits",
 "joints.load_swings",
 "joints.move",
+"joints.ready",
 "joints.rotate",
 "joints.sits_on",
 "joints.slide",
@@ -817,6 +819,7 @@
 ],
 "builder": [
 "animation.add",
+"animation.add_drag",
 "animation.add_list",
 "animation.add_scenes",
 "animation.brand",
@@ -878,6 +881,7 @@
 "joints.hover",
 "joints.limits",
 "joints.move",
+"joints.ready",
 "joints.rotate",
 "joints.sits_on",
 "joints.slide",
@@ -979,6 +983,7 @@
 ],
 "video": [
 "animation.add",
+"animation.add_drag",
 "animation.add_list",
 "animation.add_scenes",
 "animation.back_to_cad",
@@ -3753,6 +3758,34 @@
 ],
 "headline": false,
 "short": "Follow a curve"
+},
+{
+"id": "joints.ready",
+"title": "Ready joints: ball, universal joint, screw, shaft that turns and slides, flat face, pin in a slot",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.joint_set_add",
+"text": "More kinds…",
+"prop": "",
+"guide": "ready-joints",
+"tour": [
+"ready_joints"
+],
+"pccheck": [
+"joints.ready"
+],
+"lesson": "",
+"since": "0.2.688",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+900,
+"two or three joints on one middle, their order and axes, and the uneven follow of a universal joint worked out by hand"
+],
+"headline": false,
+"short": "More kinds"
 },
 {
 "id": "joints.move",
@@ -9682,6 +9715,30 @@
 "short": "Wake on 3D page"
 },
 {
+"id": "web.sail",
+"title": "Web 3D model: vessels that sail and things that float on the page; the view stays or goes with a vessel",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_sail",
+"guide": "web3d-sail",
+"tour": [
+"web3d_sail"
+],
+"pccheck": [
+"web3d.sail"
+],
+"lesson": "",
+"since": "0.2.688",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Sail on 3D page"
+},
+{
 "id": "web.marine_detail",
 "title": "Web 3D model: Marine detail Normal / Fine",
 "family": "web",
@@ -10272,6 +10329,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Time line keys"
+},
+{
+"id": "animation.add_drag",
+"title": "Drag a pose, a camera or a view from the list onto the time line",
+"family": "animation",
+"panel": "FRESING_PT_add_list",
+"fold": "",
+"button": "fresing.key_add",
+"text": "",
+"prop": "",
+"guide": "drag-onto-the-time-line",
+"tour": [
+"add_drag"
+],
+"pccheck": [
+"anim.add_drag"
+],
+"lesson": "",
+"since": "0.2.688",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Drag to film"
 },
 {
 "id": "animation.add_list",

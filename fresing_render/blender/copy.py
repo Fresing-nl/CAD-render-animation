@@ -552,10 +552,12 @@ def _joint_specs(scene, one, uids, taken=None) -> tuple:
     objects, task 0551c)."""
     s = scene.fresing
     taken = {j.name for j in s.joints} if taken is None else taken
-    names_j = {}
+    from . import joint_sets
+    names_j = joint_sets.copied_names(scene, one["_jspecs"], lambda base, t: _free_name(one, base, t), taken)   # 0857c
     for n in one["_joints"]:
-        names_j[n] = _free_name(one, n, taken)
-        taken.add(names_j[n])
+        if n not in names_j:
+            names_j[n] = _free_name(one, n, taken)
+            taken.add(names_j[n])
     out = []
     for sp in one["_jspecs"]:
         sp = dict(sp)
@@ -583,6 +585,7 @@ def _joint_specs(scene, one, uids, taken=None) -> tuple:
         tags.pop("fr_track", None)
         sp["tags"] = tags
         out.append(sp)
+    joint_sets.new_ids(out, uids)
     return out, names_j
 
 

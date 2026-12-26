@@ -99,6 +99,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | website, web page, browser, html, glb, online, viewer, share 3d | #web3d |
 | quay on the page, ground on the page, hall on the page, people on the page, how long does a 3d page export take | #web3d-around |
 | wake on the page, ship trail on the 3d page, water behind the boat on the web page | #web3d-wake |
+| ship sails on the page, moving ship on the 3d page, view goes with the ship, follow the ship, floating things on the web page | #web3d-sail |
 | gpu, nvidia, cuda, optix, rtx, video card | #graphics-card |
 | real speed, ramp, accelerate, acceleration, motor speed, faster than real, data sheet speed | #real-speed |
 | slow, speed, quick, quicker, render time | #faster-renders |
@@ -205,6 +206,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | drive step, how long does the drive take, length of the drive, play the drive | #drive-step |
 | headlights, headlamps, indicators, blinkers, beacon, flashing light, brake lights, navigation lights, side lights, truck lights, car lights at night | #vehicle-lamps |
 | keyframe, keyframes, diamond, diamonds, key pose, pose to pose, drag a key, States, move a pose in time | #keys-on-the-time-line |
+| ball joint, ball and socket, spherical joint, tow hook, universal joint, cardan, Hooke's joint, propeller shaft, screw, spindle, lead screw, nut, thread, pitch, jack, vice, cylindrical joint, quill, planar joint, slides on a table, pin in a slot, slotted link, latch | #ready-joints |
 | cam, camshaft, follower, tappet, valve, dwell, Geneva wheel, Maltese cross, indexing, latch, planetary gear, epicyclic, planet carrier, sun gear, ring gear, differential, end stop, two inputs | #follow-curve |
 | a joint that stops at its limit | #follow-curve |
 | sun position, sun path, real sun, coordinates, latitude, longitude, map link, google maps, time zone, summer time, daylight saving, north, compass, shadow study, sunrise time, sunset time | #real-sun |

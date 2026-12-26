@@ -2701,11 +2701,19 @@ def remove_many(scene, names, gone=(), keep=()) -> list[str]:
         for f in followers(scene, find(scene, n)):
             if f.name not in out and f.name not in freed and _lose_leader(scene, f, n):
                 freed.append(f.name)
+    # simply taken out: a joint whose parts all go, with every joint above it. One that moves nothing itself carries what
+    # rides on it (the bottom of a stack, task 0857c): it goes this way only when all of that does
+    fast = {}
+    for n in names:
+        j = find(scene, n)
+        if j.frame is not None and j.motion is not None and all(ob in gone for ob in members(j)):
+            fast[n] = [r.name for r in riders(scene, j)]
+    while any(r not in fast for above in fast.values() for r in above):
+        fast = {n: above for n, above in fast.items() if all(r in fast for r in above)}
     slow, empties = [], []
     for n in names:
         j = find(scene, n)
-        if (j.frame is None or j.motion is None or not all(ob in gone for ob in members(j))
-                or not all(r.name in out for r in riders(scene, j))):
+        if n not in fast:
             slow.append(n)
             continue
         _drop_table(j)
@@ -2835,6 +2843,11 @@ def swap_check(scene, j) -> str:
     if not is_valid(below) or not is_valid(j):
         broken = j.name if not is_valid(j) else below.name
         return f"'{broken}' is broken (its arrow was deleted): remove it first"
+    if j.set_id or below.set_id:                     # task 0857c: a ready joint keeps its joints together
+        from . import joint_sets
+        why = joint_sets.why_not(scene, j, "swap them") or joint_sets.why_not(scene, below, "swap them")
+        if why:
+            return why
     others =[ob.get(build.PROP_NAME, ob.name) for ob in members(below)]
     others += [f"joint '{r.name}'" for r in riders(scene, below) if r.name != j.name]
     if others:
@@ -3290,6 +3303,9 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, objs=None) -> lis
             set_value(jj, v, use_limits=not jj.follows)
     # every coupling driver again: also those of other models whose leader was just rebuilt
     warnings += refresh_couplings(scene, names=None if objs is None else [sp["name"] for sp in specs])
+    if any((sp.get("module") or {}).get("set_id") for sp in specs):
+        from . import joint_sets                     # task 0857c: a universal joint's curves from where its axes are now
+        warnings += joint_sets.refresh(scene, [sp["name"] for sp in specs])
     return warnings
 
 
