@@ -332,13 +332,13 @@ def mast(m, pose):
         left += seen(turned("MAST ROLLER", "greased", roller, 30).moved(t=(x, y, z), node=nd))
     # lift cylinders
     cx, cy = .104, .340
-    left += [tube("LIFT CYLINDER", "blackpaint", [(cx, cy, .165), (cx, cy, 1.860 + d)], .037, 28 if close() else 14, a), tube("LIFT ROD", "chrome", [(cx, cy, 1.85 + d), (cx, cy, 2.372 + d + h)], .0225, 24 if close() else 12, b)]
+    left += [tube("LIFT CYLINDER", "blackpaint", [(cx, cy, .165), (cx, cy, 1.860 + d)], .037, 28 if close() else 14, a), tube("LIFT ROD", "chrome", [(cx, cy, 1.85 + d), (cx, cy, 2.412 + d + h)], .0225, 24 if close() else 12, b)]
     if not light():
         left += [revolve("LIFT GLAND", "blackpaint", [(.024, 1.888), (.036, 1.888), (.0425, 1.880), (.0425, 1.815), (.037, 1.808)], 28, "z").moved(t=(cx, cy, d), node=a), revolve("LIFT WIPER", "rubber", [(.0225, 1.897), (.028, 1.896), (.031, 1.888)], 24, "z").moved(t=(cx, cy, d), node=a),
                  slab("LIFT CLAMP", "blackpaint", rounded([(cx - .048, .292), (X0 + .002, .292), (X0 + .002, .388), (cx - .048, .388)], .02, 5), TOP, 1.560 + d, 1.600 + d, .004, a), slab("LIFT FOOT", "blackpaint", rounded([(cx - .050, .285), (X0 + .004, .285), (X0 + .004, .392), (cx - .050, .392)], .02, 5), TOP, .158, .200, .004, a)]
         left += [q for y in (.304, .376) for q in bolt((cx - .048, y, 1.58 + d), (-1, 0, 0), .010, node=a)]
-        left.append(cast("LIFT LUG", "blackpaint", ext(soft([(cx - .042, .298), (r0 + .020, .284), (r0 + .020, .374), (cx - .042, .382)], .02), TOP, 2.366 + d + h, top - .004 + h, .006), .008, b))
-        left += few(revolve("LIFT NUT", "zinc", [(0, .016), (.013, .016), (.016, .012), (.016, 0)], 6, "z", 20).moved(t=(cx, cy, top - .004 + h), node=b))
+        left.append(cast("LIFT LUG", "blackpaint", ext(soft([(cx - .042, .298), (r0 + .020, .284), (r0 + .020, .374), (cx - .042, .382)], .02), TOP, top + h, top + .030 + h, .006), .006, b))        # on the inner rail's end, over the outer one
+        left += few(revolve("LIFT NUT", "zinc", [(0, .016), (.013, .016), (.016, .012), (.016, 0)], 6, "z", 20).moved(t=(cx, cy, top + .030 + h), node=b))
         left += few([tube("LIFT PORT", "zinc", [(cx, cy - .034, .235), (cx, cy - .062, .235)], .013, 8, a)])
         left += few(hose([(cx, cy - .060, .235), (cx, cy - .12, .240), (cx - .01, .10, .262), (cx - .02, 0, .265)], .011, a))
     # chain wheels and chains: from the anchor on the outer mast over the wheel down to the forks' carriage
