@@ -134,7 +134,7 @@ def sled(m, v):
 
 def way(v) -> Way:
     s = .80 + .12 * (v.lifts - 1.4)
-    return Way(3, "full", v.height or 6.2, s, .115 + .015 * (v.lifts - 1.4), .050 + .004 * (v.lifts - 1.4), min(v.arm_wide - .10, .84), .72, tilt=(), reach=True, nod=True)
+    return Way(3, "full", v.height or 6.2, s, .115 + .015 * (v.lifts - 1.4), .050 + .004 * (v.lifts - 1.4), min(v.arm_wide - .10, .84), min(.72, v.arm_wide - .145), tilt=(), reach=True, nod=True)
 
 
 def work(v):

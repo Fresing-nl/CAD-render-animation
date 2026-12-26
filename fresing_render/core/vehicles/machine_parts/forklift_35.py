@@ -283,7 +283,9 @@ def outer(v) -> Model:
 
 
 def inner(v) -> Model:
-    return piece(v, [p for p in group("mast", v.level, v.high).parts if p.node == "mast_in" and p.name not in NOT_RIG], "mast")
+    out = piece(v, [p for p in group("mast", v.level, v.high).parts if p.node == "mast_in" and p.name not in NOT_RIG], "mast")
+    out.boxes = [((.13, .04, v.high - .20), (.234, s * .315 * v.wide, (v.high + .18) / 2)) for s in (1, -1)]
+    return out
 
 
 BARS = ("CARRIAGE BAR", "CARRIAGE END", "BOLT", "SHIFT PLATE")

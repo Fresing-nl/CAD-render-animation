@@ -38,7 +38,7 @@ def picker(m, v):
     # the console he steers from
     m.add(slab("CONSOLE", "plastic", soft([(X0 + .21, -y + .12), (X1 - .10, -y + .10), (X1 - .10, y - .10), (X0 + .21, y - .12)], [.07, .03, .03, .07]), TOP, h - .010, h + .012, .007))
     buttons(m, X1 - .16, y - .17, h + .012)
-    m.add(L.screen((X1 - .15, -y + .22, h + .040), (.55, 0, .83), .15, .095, (X1 - .19, -y + .22, h + .012)))
+    m.add(L.screen((X1 - .15, -y + .18, h + .040), (.55, 0, .83), .15, .095, (X1 - .19, -y + .18, h + .012)))
     m.add(L.post("GRAB BAR", "blackpaint", [(X0 + .155, -y + .15, h - .05), (X0 + .155, -y + .15, h + .13), (X0 + .155, y - .15, h + .13), (X0 + .155, y - .15, h - .05)], .028, .028, (1, 0, 0), .010, .06), slab("LIST HOLDER", "plastic", rounded([(-.12, h + .06), (.12, h + .06), (.12, h + .22), (-.12, h + .22)], .012, 4), FRONT, X0 + .170, X0 + .178, .002))
     # what holds the step: two rails up the battery's box
     for s in L.BOTH:
