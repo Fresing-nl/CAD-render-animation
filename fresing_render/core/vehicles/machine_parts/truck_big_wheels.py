@@ -62,12 +62,15 @@ def valve(r, y):
 
 def rim(m, q, b, face, dish, hand=10, hand_r=.075):
     """A rim with its lock ring, and the dish in it: from the rim's well at ``face`` to the flat where it is bolted at ``dish``; round holes in its slope."""
-    n = 48 if m.close else 28 if m.near else 11
+    n = 48 if m.close else 22 if m.near else 11
     t = .012
     out = [(q + .004, b * .80), (q + .020, b * .90), (q + .014, b * .915), (q - .004, b * .885), (q - .012, b * .83), (q - .016, b * .60), (q - .036, b * .45), (q - .036, face + .02)]
     flat = q * .66
     s = 1 if dish > face else -1
     prof = out + [(q - .040, face), (flat + .035, dish - s * .028), (flat + .010, dish - s * .004), (flat, dish), (0, dish), (0, dish - t * 2), (q - .02, min(face, dish) - .03), (q - .02, -b * .80), (q + .018, -b * .90), (q + .004, -b * .80)]
+    if not m.close:                                                  # the same rim in as few bends as one sees
+        prof = [(q + .004, b * .80), (q + .020, b * .90), (q - .012, b * .83), (q - .036, b * .45), (q - .040, face), (flat + .015, dish), (0, dish), (0, dish - t * 2), (q - .02, min(face, dish) - .03), (q - .02, -b * .80),
+                (q + .018, -b * .90), (q + .004, -b * .80)]
     m.add(turned("RIM", "rim", tight(prof), n, 32))
     if m.near:
         m.add(turned("LOCK RING", "rim", [(q - .010, b * .805), (q + .012, b * .84), (q + .014, b * .87), (q - .006, b * .85)], n, 32))
@@ -93,7 +96,7 @@ def big(m, v, twin):
     if v.driven:
         dish, hub, end = (-b * .30 if twin else b * .10), .275 * R, (b * .45 if twin else b * .62)
         rim(m, q, b, b * .05 if twin else b * .30, dish)
-        nn = 32 if m.close else 20 if m.near else 8
+        nn = 32 if m.close else 14 if m.near else 8
         m.add(turned("HUB", "greypaint", tight([(0, end), (hub * .52, end), (hub * .60, end - .006), (hub * .62, end - .022 * k), (hub * .90, end - .030 * k), (hub * .98, end - .040 * k), (hub, end - .055 * k), (hub, dish + .03 * k), (hub * 1.06, dish + .02 * k), (hub * 1.06, dish), (0, dish)]), nn))
         if m.near:                                                     # the planets' cover with its own ring of bolts, the oil plug
             m.add(*around([cap_bolt((hub * .77, end - .026 * k, 0), .013 * k)], 12))
@@ -102,7 +105,7 @@ def big(m, v, twin):
     else:
         dish, hub = b * .42, .20 * R
         rim(m, q, b, b * .20, dish)
-        nn = 30 if m.close else 18 if m.near else 7
+        nn = 30 if m.close else 14 if m.near else 7
         e = b * .80
         m.add(turned("HUB", "greypaint", tight([(0, e), (hub * .50, e), (hub * .62, e - .008), (hub * .66, e - .030), (hub * .92, e - .034), (hub, e - .046), (hub, dish), (0, dish)]), nn))
         if m.near:
@@ -141,7 +144,7 @@ def rough(m, v):
     m.add(K.tyre(R, w, q + .004, [(BAR, .1), (across(BAR), .1)], 17 if v.driven else 16, deep=.040 * k, crown=.075, n=48 if m.close else 30 if m.near else 11, bulge=.02, text="" if not m.close else "INDUSTRIAL   %d/70-%d" % (round(w * 100) * 10, round(q * 78.7))))
     front = v.driven
     dish = b * (.12 if front else .34)
-    n = 48 if m.close else 28 if m.near else 11
+    n = 48 if m.close else 22 if m.near else 11
     f = q * .60
     m.add(turned("RIM", "rim", tight([(q + .002, b * .82), (q + .020, b * .90), (q + .013, b * .92), (q - .008, b * .87), (q - .014, b * .62), (q - .034, b * .50), (q - .038, b * .20), (f + .045, dish - .022), (f + .016, dish - .003), (f, dish), (0, dish), (0, dish - .022),
                                     (q - .03, -b * .1), (q - .02, -b * .80), (q + .018, -b * .90), (q + .002, -b * .80)]), n))

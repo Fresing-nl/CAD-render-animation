@@ -13,7 +13,7 @@ from ..machine_frame import Mount
 from . import _lift as L
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cross, ext, few, grown, m3, rbox, rect, revolve, slab, soft, tube, turned, unit
 
-MOST = {"body": (33500, 8600, 850), "weight": (35000, 5200, 450), "cab": (26500, 8000, 850), "drive": (8000, 1900, 150), "wheel": (6200, 1650, 110),
+MOST = {"body": (33500, 8600, 850), "weight": (35000, 5200, 450), "cab": (26500, 6800, 850), "drive": (8000, 1900, 150), "wheel": (6200, 1350, 110),
         "tyre": (2800, 800, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
 
 ROUND = ("RIM", "LOCK RING", "HUB", "WHEEL NUT")                                 # … and a thinned rim is no longer round
@@ -152,7 +152,7 @@ def cast(name, mat, f, h=.009, node="body", tol=1.0, even=None):
     if K.light() or mat == "castiron":
         return K.cast(name, mat, f, h, node, tol, even)
     even = even if K.close() or not even else 3.0
-    tol = tol if K.close() or name not in ("COUNTERWEIGHT", "SIDE COVER", "DECK BOX") else tol * 1.8
+    tol = tol if K.close() or name not in ("COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "CAB") else tol * 3.0
     for k, e in ((1.0, even), (.94, even), (1.07, even), (.88, even), (1.0, 0)):
         p = K.cast(name, mat, f, h * k, node, tol, e)
         if _shut(p):
@@ -177,6 +177,9 @@ def drawn(kind, most=24):
                         m = L.Sheet(v)
                         fn(m, v)
                         names = WHOLE + (ROUND if kind in ("wheel", "tyre") and v.level != "light" else ())
+                        if v.level == "near":                                                          # the cab's own shell keeps its share: lamps stand on it
+                            shell = K.fewer([p for p in m.parts if p.name == "CAB"], 900)
+                            m.parts, names = [p for p in m.parts if p.name != "CAB"] + shell, (*names, "CAB")
                         whole = [p for p in m.parts if any(w in p.name for w in names)]                # thinned, a plate full of holes falls apart
                         rest = MOST[kind][("close", "near", "light").index(v.level)] - K.triangles(whole)
                         m.parts = whole + K.fewer([p for p in m.parts if not any(w in p.name for w in names)], rest)
