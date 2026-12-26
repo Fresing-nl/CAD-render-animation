@@ -35,7 +35,7 @@
 
 # 0904p – Which real tracks there are
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0904/REF-track.md` only (findings, `[skip ci]` pushes to `main`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec 2026) · **Area:** `tasks/0904/REF-track.md` only (findings, `[skip ci]` pushes to `main`)
 
 **Push part by part; b waits for part 1, d for part 2, f for part 3.**
 
@@ -47,6 +47,16 @@
 6. What one sees most in the Netherlands, in ports (Rotterdam, Vlissingen) and at factories; what is missing above; what is too rare.
 
 **Not:** designs, code, pictures in the repository, data of a real place.
+
+**Report (25 Dec 2026).** All six parts are in `tasks/0904/REF-track.md`. Documents only, no test run.
+- **The find for 0906:** ProRail's open data (CC BY 4.0, no key) gives for the Netherlands the true bends, transition curves, cant, slopes, every turnout with its angle, posts and beams of the overhead line, signals, platforms, crossings and fences. The counts in the note are our own from it (7,291 turnouts: 62 % are 1:9 with R 195). Belgium has open totals per sleeper, rail and fastening kind.
+- **The rail profile stands in no open data;** OpenStreetMap has hardly any sleeper kinds either: both stay a guess by country and use (table in part 1).
+- **Sleeper kind in NL:** one public ProRail layer has it for nearly every track, but **without a licence text, a copy of January 2022, in no catalogue**. Ask before building on it (address in part 5).
+- **Aerial photo:** shows single sleepers and their spacing; timber and concrete looked almost the same on the three places looked at. No proof either way.
+- **Estimates:** sizes of machines, levers, cabinets, signals, boards, lamps, tram parts and most US values, all marked E. **A picture should be laid beside a real photo before his OK in 0904b, d and f.**
+- **Not read:** the drawings of the clearance outline (its half widths are E), the German open data's terms, ProRail's own rules for signals and turnouts, how well OpenStreetMap is filled in the Netherlands alone (server too busy).
+- **Model:** Opus, Medium: right. The session was long (many pages and data layers).
+- **For the lead:** 1. the owner (or you) mails ProRail about the sleeper layer; with a yes, 0906d is not needed for NL. 2. 0906c takes bends and cant as given, no fitting. 3. Rail bridges are in no task of 0904. 4. Slab panels, walking path and "how often used" (rust, weeds) fit 0904b. 5. Leave the rare turnouts (part 6.5) to the end of 0904d.
 
 # 0904a – The core
 
