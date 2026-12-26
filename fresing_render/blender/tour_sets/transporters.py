@@ -41,7 +41,7 @@ def check_film(scene, what: str, up: float, went: float):
     return f"the load went {got['went']:.1f} m, stayed level to {got['lean']:.2f}°, wheels roll to {got['slide']:.2f}°"
 
 
-stop("transporter_corner", MOTION, "transporters", "A transporter takes a section round a corner",
+stop("transporter_corner", MOTION, "transporters", "A transporter rounds a corner",
      "Press Build & play. The transporter lowers its bed, drives under the red section on its yellow stands, lifts it 15 cm, takes it round "
      "the corner with every wheel pair steered to its own angle, sets it down on the stands there and drives out.",
      where=places.where("FRESING_PT_transporters"), animation=FILMS["yard"][1], play=True, since="next",

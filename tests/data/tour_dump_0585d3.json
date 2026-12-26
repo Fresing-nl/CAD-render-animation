@@ -4092,7 +4092,7 @@
    "id": "transporter_corner",
    "group": "Motion",
    "set": "transporters",
-   "title": "A transporter takes a section round a corner",
+   "title": "A transporter rounds a corner",
    "see": "Press Build & play. The transporter lowers its bed, drives under the red section on its yellow stands, lifts it 15 cm, takes it round the corner with every wheel pair steered to its own angle, sets it down on the stands there and drives out.",
    "where": "4 Motion > Heavy transporters",
    "since": "next",
@@ -9433,7 +9433,7 @@
    }
   },
   "transporters": {
-   "fp": "841c6d6f9a01f3a2",
+   "fp": "a27e354271ec7b3a",
    "added": "next",
    "changed": "",
    "models": [],
@@ -9442,7 +9442,7 @@
    ],
    "stops": {
     "transporter_corner": {
-     "fp": "e8d70fc3a74f7c75",
+     "fp": "f09fd2d1414ba6d6",
      "since": "next",
      "changed": ""
     },
