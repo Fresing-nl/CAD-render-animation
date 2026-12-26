@@ -288,6 +288,7 @@ def user_keys(ctx):
     key = fc.keyframe_points[-1]
     key.co[1] = key.handle_left[1] = key.handle_right[1] = 0.444      # what a change in the Graph Editor does
     w = animation.bake(scene, a)["warnings"]
+    j = joints.find(scene, "Boom")                      # (Build may change the joint list)
     fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
     _check(abs(fc.keyframe_points[-1].co[1] - 0.444) < 1e-5, "Build put the changed key back to the step's value")
     _check(any("Kept your own change" in x for x in w), f"Build did not say it kept the change: {w}")
@@ -298,6 +299,7 @@ def user_keys(ctx):
     # Editor gets the joint's helper
     s.quality, s.out_resolution = "draft", "preview"
     w = animation.bake(scene, a)["warnings"]
+    j = joints.find(scene, "Boom")
     fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
     _check(abs(fc.keyframe_points[-1].co[1] - 0.444) < 1e-5,
            f"the changed key was lost when the lead slider took the Build off: {w}")
@@ -339,6 +341,7 @@ def hand_keys(ctx):
     scene.frame_set(30)
     _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, "the key does not play at once")
     w = animation.bake(scene, a)["warnings"]
+    j = joints.find(scene, "Boom")                      # (Build may change the joint list)
     scene.frame_set(30)
     _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, f"Build lost your key: {w}")
     _check(not w, f"Build said something about a key it should simply keep: {w}")
@@ -348,6 +351,7 @@ def hand_keys(ctx):
     said = animation.hand_moves(scene, a)
     _check(said and "30 → 55" in said[0], f"Build does not say first that the key moves: {said}")
     animation.bake(scene, a)
+    j = joints.find(scene, "Boom")
     scene.frame_set(55)
     _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, "the key did not move with its step")
     res = bpy.ops.fresing.joint_keys(joint="Boom")
@@ -400,6 +404,43 @@ def steps_together(ctx):
     _check(end == 76.0, f"the camera rides to frame {end:.0f}, not to the lift's end (76)")
     _check(abs(fc.keyframe_points[0].co[1] - mine) < 1e-5, f"Build lost the camera key you changed: {r['warnings']}")
     return f"camera {cam.start:.0f}–{cam.start + cam.duration:.0f} s with the lift, keyed to frame {end:.0f}, own key kept"
+
+
+@line("animation.real_speed", "Steps as fast as the real machine", "0.2.684",
+      what="Task 0856e: the boom 0.5 rad at 20 °/s takes 1.43 s at a steady speed and 1.69 s with ramps (Motion: Machine), "
+           "and is never faster in the built film; another real speed changes the length at once and the step after it "
+           "follows; a shorter time you type is kept and the step says 'Faster than real'; a step that starts from the "
+           "state before begins where that one ends", order=955)
+def real_speed_line(ctx):
+    from ...blender import animation, joints, real_speed
+    scene = ctx.fresh(CRANE_A)
+    j = _boom_joint(scene)
+    scene.fresing.joints_index = list(scene.fresing.joints).index(j)
+    j.real_turn = 20.0
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = "Real speed", "25", 0.0
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    from ...blender import tour
+    up = tour._joint_step(a, "Boom", 0.0, 9.0, 0.5)
+    back = tour._joint_step(a, "Boom", 0.0, 1.0, 0.0)
+    up.easing, up.length_rule, back.start_rule = "LINEAR", "REAL", "STATE"
+    animation.resolve_times(a)
+    _check(abs(up.duration - 1.4324) < 1e-3 and abs(back.start - up.duration) < 1e-3,
+           f"0.5 rad at 20 °/s lasts {up.duration:.3f} s, the step after it starts at {back.start:.3f} s")
+    up.easing = "MACHINE"
+    r = animation.bake(scene, a)
+    _check(abs(up.duration - 1.6852) < 1e-3, f"with ramps it lasts {up.duration:.3f} s, not 1.685 s: {r['warnings']}")
+    j = joints.find(scene, "Boom")
+    fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
+    v = [math.degrees(fc.evaluate(1 + i / 8)) for i in range(int(up.duration * 25) * 8)]
+    top = max(q - p for p, q in zip(v, v[1:])) * 200
+    _check(19.0 < top < 20.6, f"the boom's fastest moment in the film is {top:.2f} °/s, not 20")
+    text, fast = real_speed.note(scene, a, back)
+    _check(fast and text.startswith("Faster than real: Boom needs"), f"the 1 s step back says '{text}'")
+    j.real_turn = 40.0
+    _check(abs(up.duration - 1.6852 / 2) < 1e-3 and abs(back.start - up.duration) < 1e-3,
+           f"at 40 °/s it lasts {up.duration:.3f} s, the step after it starts at {back.start:.3f} s")
+    return f"1.43 s steady, 1.69 s with ramps, at most {top:.1f} °/s; '{text}'"
 
 
 @line("animation.edits_kept", "Your own keys survive a rename, a lead slider and a new duration", "0.2.315",
@@ -1082,6 +1123,7 @@ def queue_schemes(ctx):
     _check(yellow is not None, "the crane has no yellow group")
     logic.save_scheme(s, "Factory")
     yellow.color = "RAL 5010"
+    yellow_name = yellow.name
     logic.save_scheme(s, "Blue")
     logic.apply_scheme(scene, "Factory")
     for i in reversed(range(len(s.queue))):
@@ -1104,7 +1146,7 @@ def queue_schemes(ctx):
     _check(changed.sum() > 50, "the two schemes gave the same picture")
     fa, fb = a[changed].mean(axis=0), b[changed].mean(axis=0)
     _check(fb[2] > fb[0] and fa[0] > fa[2], f"wrong colours: factory {fa.round(2)}, blue {fb.round(2)}")
-    _check(yellow.color.upper() == "#F9A800", "queueing changed the project's colours")
+    _check(s.groups[yellow_name].color.upper() == "#F9A800", "queueing changed the project's colours")
     ctx.picture(outs["Blue"], "queue_schemes", "The same view queued in the scheme 'Blue' (processor, draft)")
     return f"2 pictures, {int(changed.sum())} pixels changed colour"
 

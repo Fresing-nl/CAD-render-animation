@@ -24,7 +24,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from ..core import camera_moves as cm
-from ..core import presets
+from ..core import presets, real_speed
 from . import build, logic
 
 MODE = "READY"
@@ -374,8 +374,11 @@ def swing(ctx, anim, b, cur, end, centre, f0: int, f1: int):
     fps = animation.fps_of(anim)
     seen = ctx.seen(animation._step_id(b), f0, f1)
     n = max(1, f1 - f0)
+    ramp = RAMP
+    if b.easing == "MACHINE":                      # task 0856e: the ramp the step shows, as on the straight way
+        ramp = real_speed.ramp_share(animation.machine_ramp(b), n / fps) * n / fps
     move = cm.swing(np.array(cur.matrix), np.array(end.matrix), tuple(centre), lens=(cur.lens, end.lens), box=seen.model,
-                    seconds=n / fps, motion=b.easing, ramp=RAMP, aspect=ctx.shape.aspect)
+                    seconds=n / fps, motion=b.easing, ramp=ramp, aspect=ctx.shape.aspect)
     t = np.arange(n + 1) / fps
     fr = move.poses(t)
     mats = fr.matrices()

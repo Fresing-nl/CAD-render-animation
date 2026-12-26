@@ -126,7 +126,24 @@ holds for the + button today. A pose, a view, a camera move, a drag: none.
 - **b:** `ks.drop(scene, anim, thing, seconds_of_the_playhead)`; show `refused` or `said`. `sized` is called for you.
 - **c:** draw from `ks.keys`; a key is `Key.at`; drag with `preview_move`, write once with `move`. The lower bar end of an
   own-time state is a plain change of Start / Duration, not a call here. Bars of a kind with role "" cannot be dragged.
-- **e:** "real speed" = `drop(…, mode="OWN")` with the seconds worked out from the joints' speeds, or a refusal in words
-  when `preview(…).end - .start` is shorter. A new motion "Machine" is an easing: nothing here reads it.
+- **e (done):** see "Real speed" below.
 - **g:** a saved scene = `preview` every state first, then `drop` them at one moment in one operator (one undo step). A new
   kind (labels, cards, music) = its own file with a `time_line`; what is no step (a music strip) does not go through here.
+
+## Real speed (task 0856e; for b and c)
+
+- **A step that lasts "At real speed"** keeps its length when its key is moved: it arrives at the new moment and starts as
+  much earlier as the machine needs (`Span.own`). When there is no room, its Lasts becomes Own time and `said` names it.
+- **"From the state before"** (Starts, `STATE`): the start is where the last related state or play before it ends
+  (`related`, `covers` and "together" are the only judge, as above). A move or a drop beside it gives the rule up only when
+  the start it asks for is another one.
+- **The bars' colour / the diamond's words:** `real_speed.too_fast(scene, anim)` → `{row: Need}` of the steps with less time
+  than the machine needs (`Need.seconds`, `.who`); empty and next to free while no joint has a speed. The words for one
+  step: `real_speed.note(scene, anim, b)` → `(text, is it too fast)`. The answer is kept until something it was made from
+  changes, so a draw may ask it.
+- **Before a drop:** `preview(…).end - .start` against what the move needs is only known once the step is there; ask
+  `too_fast` after `drop` and show the line then (nothing is refused, the owner's pick).
+- **Every rule read in one place:** `animation.rules_of(anim)` (a `step_times.Step` per row, with its span and its real
+  seconds) → `step_times.work_out(rules, fps)`. Never build those by hand.
+- A new kind that moves joints says how far each goes: `ways(w, b)` in its file (`blender/steps/<kind>.py`, a
+  `real_speed.Way`).

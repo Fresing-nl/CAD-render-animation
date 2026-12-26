@@ -5,6 +5,24 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.684 – 26 Dec 2026 – Steps as fast as the real machine (task 0856e)
+
+- **4 Motion > Joints: Real speed.** Type how fast the real machine moves a joint (°/s or m/min), or pick a usual value – boom, slew, hoist, axis, door – to start with. Cylinders, mechanisms and lead motions work theirs out from their joints.
+- **6 Animation, Lasts: At real speed.** The step takes as long as its slowest joint needs and the others arrive with it. Another pose or another speed changes the length, and the steps that follow it move along.
+- **Faster than real.** A step you gave less time than the machine needs says so in amber, with the seconds it needs. Nothing is refused.
+- **Motion: Machine.** Speeds up evenly, keeps its speed, slows down evenly – as a real drive does. The ramp is 15 % of the step until you type its seconds.
+- **Starts: From state before.** A step begins when the last step before it that moves the same ends – a camera after the camera before it –, also when that one gets longer.
+- **Lifting plan.** Propose uses the crane's Real speeds where you gave them: its steps are never faster than the crane.
+- Older projects play exactly as before.
+
+## 0.2.683 – 26 Dec 2026 – Small parts fill the picture (task 0835k)
+
+- **Cameras**: a part of 8 or 30 mm now fills the picture like a large one; the camera no longer stays 10 cm away
+  (Add camera, Propose three shots, Fit).
+- **Review**: parts hidden by a proposed change while a film is built show again at Stop – the card now says so.
+- Under the hood: places that could use a list row after the list had changed are mended (a rare cause of the app
+  stopping).
+
 ## 0.2.682 – 26 Dec 2026 – Lift and move follows the hall (0834b) · The wake on the 3D page (0844a) · Drive with a game controller (0846e) · Vehicle presets, and cranes ready for the road (0847b) · The wheels turn when it drives (0847g) · Cables from the ground into the ground (0870b)
 
 ### Lift and move follows the hall (task 0834b)
