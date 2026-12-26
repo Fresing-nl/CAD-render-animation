@@ -65,6 +65,14 @@ def bays(room: float, widths: tuple) -> tuple:
     return (best[1], best[2]) if best else ([], max(0.0, room))
 
 
+def tiles(room: float, band) -> tuple:
+    """The bays of one stretch of a band and what is left over."""
+    if not band.fill:
+        return bays(room, band.widths)
+    n = max(1, round(room / band.widths[0]))
+    return [round(room / n, 3)] * n, 0.0
+
+
 def without(free: list, a: float, b: float) -> list:
     """The free stretches [(from, to)] without a … b (a before b)."""
     return [q for x, y in free for q in ((x, max(y, a)), (min(x, b), y)) if q[0] - q[1] > POST]
@@ -170,7 +178,7 @@ class Layout(TS.Layout):
         t, s = self.bus, self.step
         self.x_front, self.x_rear = t.ahead, round(t.ahead - s.length, 4)
         r = t.tyre[0]
-        self.arch, self.axle_z = round(r + F.ARCH, 4), round(r * .978, 4)
+        self.arch, self.axle_z = round(r + t.arch, 4), round(r * .978, 4)
         self.box_z = round(self.axle_z + self.arch + .015, 4)           # the top of the box over a wheel (``bus_parts/sides.py``)
         n = len(s.axles)
         both = self.one("driven") == "both"
@@ -254,7 +262,7 @@ class Layout(TS.Layout):
             left = 0.0
             for b in bands:                                           # (the panels lie between the arches, the glass runs over them)
                 a, c = (hi, lo) if b is self.level.bands[0] else (hi + self.arch, lo - self.arch)
-                left += bays(a - x0, b.widths)[1] + bays(x0 - w - c, b.widths)[1]
+                left += tiles(a - x0, b)[1] + tiles(x0 - w - c, b)[1]
             cost = (round(left, 2), abs(k), k)
             if best is None or cost < best[0]:
                 best = cost, x0
@@ -298,13 +306,13 @@ class Layout(TS.Layout):
                         free = [q for x0, x1 in free for q in (((x0, self.x_step), (self.x_step, x1)) if x0 - POST > self.x_step > x1 + POST else ((x0, x1),))]
                     number = 0
                     for x0, x1 in sorted(free, reverse=True):
-                        widths, left = bays(x0 - x1, band.widths)
+                        widths, left = tiles(x0 - x1, band)
                         e, x = self.edges((x0 + x1) / 2), x0
                         for w in (*widths, *((left,) if left > POST else ())):
-                            end = x1 if x - w - x1 < POST else round(x - w, 4)
+                            end = x1 if x - w - x1 < 2 * POST else round(x - w, 4)
                             mid = (x + end) / 2
                             place = "front" if mid > first else "rear" if mid < last else "middle"
-                            post = w is left and left > POST and len(widths) == 0 or round(w, 4) not in [round(q, 4) for q in band.widths]
+                            post = w < .35 if band.fill else w is left and left > POST and len(widths) == 0 or round(w, 4) not in [round(q, 4) for q in band.widths]
                             what = "post" if post else "window" if band.glass else "panel"
                             more = {"place": place}
                             if what == "window":
@@ -321,7 +329,7 @@ class Layout(TS.Layout):
     def facts(self, **more) -> dict:
         t, L = self.bus, self.level
         r, w, rim = t.tyre
-        got = {"half": round(t.width / 2, 4), "skirt": L.skirt, "edge": L.edge, "roof_z": L.roof, "step": L.step, "clear": L.clear, "decks": 2 if L.upper else 1, "upper_z": L.upper, "driver_z": L.driver, "ceiling": L.ceiling,
+        got = {"half": round(t.width / 2, 4), "skirt": L.skirt, "edge": L.edge, "roof_z": L.roof, "fairing": L.fairing, "step": L.step, "clear": L.clear, "decks": 2 if L.upper else 1, "upper_z": L.upper, "driver_z": L.driver, "ceiling": L.ceiling,
                "floor_z": L.floor, "under": L.skirt, "power": self.power.id, "energy_at": self.energy, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": "road", "axle_z": self.axle_z, "arch_r": self.arch}
         return {**got, **more}
 
@@ -349,7 +357,7 @@ class Layout(TS.Layout):
         return pack([r for _t, r in items], self.roof_room(), BESIDE)
 
     def roof_things(self) -> None:
-        self.top = self.level.roof
+        self.top = self.level.roof + self.level.fairing
         got, chosen = self.many("on_roof") if "on_roof" in self.f else ([], False)
         facts, items, count = self.facts(), [], {}
         for k, (i, own) in enumerate(got):

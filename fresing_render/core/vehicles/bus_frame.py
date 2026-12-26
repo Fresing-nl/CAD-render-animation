@@ -37,7 +37,7 @@ ARCH = .14                              # metres a wheel arch takes beyond the t
 GROUPS = ("Bus", "Doors", "Windows", "Drive", "On the roof", "Inside", "Outside", "Wheels", "Condition")
 
 # triangles: close, near, light. The whole bus: 300,000, 60,000, 6,000; one that bends or has two decks: 400,000 at Close-up (tasks/0888-…)
-BUDGET = {"front": (50000, 8000, 700), "rear": (25000, 4000, 550), "side": (5000, 420, 60), "door": (12000, 900, 70), "roof": (2500, 160, 16), "floor": (1200, 90, 16), "seat": (2600, 420, 36),
+BUDGET = {"front": (50000, 10000, 700), "rear": (25000, 7000, 600), "side": (5000, 420, 60), "door": (12000, 900, 70), "roof": (2500, 160, 16), "floor": (1200, 90, 16), "seat": (2600, 420, 36),
           "wheel": (10000, 1800, 120), "axle": (8000, 700, 24), "thing": (16000, 900, 90), "inside": (8000, 900, 60), "joint": (20000, 2200, 160), "hull": (0, 0, 0)}
 FAR = {"hull": 12, "wheel": 24, "thing": 12, "front": 0, "rear": 0, "side": 0, "door": 0, "roof": 0, "floor": 0, "seat": 0, "axle": 0, "inside": 0, "joint": 12}
 
@@ -62,6 +62,7 @@ class Band:
     widths: tuple
     glass: tuple = ()                   # the pane in it: from, to (metres above the road); () = a panel
     between: str = ""                   # another panel between the first and the last axle ("flap" = a luggage flap)
+    fill: bool = False                  # its bays follow doors and wheels, as on a city bus: every stretch in equal bays of about ``widths[0]``, no post is left
 
 
 @dataclass(frozen=True)
@@ -82,6 +83,7 @@ class Level:
     upper: float = 0.0                  # the floor of the upper deck; 0 = one deck
     standing: float = 0.0               # people standing for every metre inside
     tags: tuple = ()                    # "low" | "entry" | "high", "decks"
+    fairing: float = 0.0                # the painted edge along both sides stands this much above the roof: what stands on the roof lies between them
 
     @property
     def skirt(self) -> float:
@@ -107,6 +109,7 @@ class Bus(Module):
     near_axle: float = .40              # the second door ends this far before the next wheel arch …
     slack: float = .40                  # … or up to this much elsewhere, so that no bay is cut
     tyre: tuple = (.480, .275, .2858)   # outer radius, width, rim radius
+    arch: float = ARCH                  # metres a wheel arch takes beyond the tyre
     track: tuple = (1.05, .925, 1.055)  # the middle of the left wheel: front, driven (between the twin ones), third
     rims: tuple = ("steel", "cover")
     pitch: float = .75                  # from seat row to seat row
@@ -212,7 +215,7 @@ class Shape(Module):
 FACTS = {
     "length": "metres along the bus: a bay, a door, a section of roof or floor, a bellows; front and rear: how deep they are", "z0": "a bay's lower edge above the road", "z1": "… its upper edge",
     "glass": "the pane's lower and upper edge, () = none", "pane": "glazed, closed, emergency", "place": "front (before the first axle), middle (between the axles), rear (behind the last)",
-    "half": "half the bus's width", "skirt": "the side's lower edge", "edge": "the side's upper edge: here the roof begins", "roof_z": "the roof above the road", "bands": "((from, to, glass from, glass to), …) of the side it meets",
+    "half": "half the bus's width", "skirt": "the side's lower edge", "edge": "the side's upper edge: here the roof begins", "roof_z": "the roof above the road", "fairing": "the edge along both sides stands this much above the roof", "bands": "((from, to, glass from, glass to), …) of the side it meets",
     "leaves": "a door's leaves: 1 or 2", "step": "the first step above the road", "clear": "a door's upper edge", "open": "is this door open", "floor_z": "the floor under it", "box": "a wheel arch: the box over the wheel inside begins this far from the middle, 0 = the floor lies above it", "stand": "a seat: how far below its platform the floor is, -1 = the bench sits on the box over a wheel", "ceiling": "the ceiling above that floor", "under": "the lower edge of the floor's box",
     "decks": "1 or 2", "upper_z": "the upper deck's floor, 0 = none", "driver_z": "the driver's floor", "power": "diesel, gas, hybrid, battery, hydrogen", "energy_at": "roof, rear, floor, \"\" = in a tank", "side": "1 left, -1 right",
     "tyre_r": "the tyre's outer radius", "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "the rim's style", "tread": "the tyre's tread", "twin": "two tyres on each side", "driven": "is this axle driven",
@@ -286,7 +289,7 @@ def _fields(i: str, step: str, power: str, *parts) -> tuple:
     def some(n, label, where, group):
         return Several(n, label, _things(i, where), True, group)
     patterns = [q for q in DOORS if q[0] in t.doors]
-    p, arch = module("power", power), t.tyre[0] + ARCH
+    p, arch = module("power", power), t.tyre[0] + t.arch
     lo = math.ceil(arch * 20 - 1e-6) / 20                             # between the wheel arches, for the narrowest door
     hi = round(lo + math.floor((s.axles[0] - arch - t.widths["single"] - lo) * 20 + 1e-6) / 20, 2)
     out = [_pick(t, "length", "Length", [(q.id, step_label(q)) for q in t.steps], [q.id for q in t.steps], "Bus"), _pick(t, "floor", "Floor", [(n, q.label) for n, q in t.levels.items()], list(t.levels), "Bus"),
