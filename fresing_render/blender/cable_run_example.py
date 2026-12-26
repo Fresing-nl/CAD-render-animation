@@ -40,7 +40,7 @@ def machine(scene) -> dict:
     m = root.matrix_world
     j = joints.create(scene, "SLIDE", [named(scene, "TOOL.ASM")], m @ Vector((-1.2, 0.0, 3.0)), (m.to_3x3() @ Vector((0, 0, -1))).normalized(),
                       name="Tool depth")
-    j.use_limits = True
+    j.use_limits, slide = True, j.name
     joints.set_limits(j, 0.0, 4.85)
     bpy.context.view_layer.update()
     lanes = [1.04, 0.52, 0.0, -0.52, -1.04]
@@ -59,7 +59,7 @@ def machine(scene) -> dict:
             item, _n = paths_ground.add_next(scene, paths_ground.lays(scene)[-1], pick, thick, kind, f"Cable {k + 1}")
         out.append(paths._cable(scene, paths.index_of(scene, item)).name)
     paths_ground.lays(scene)[-1].behind = 25.0
-    return {"rig": rig, "joint": j.name, "cables": out}
+    return {"rig": rig, "joint": slide, "cables": out}
 
 
 def line(scene) -> tuple:

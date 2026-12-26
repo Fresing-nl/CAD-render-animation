@@ -770,25 +770,27 @@ def _part(c: Laid, f: int):
 def _near(p, q):
     """The shortest way between two polylines (points of each against the pieces of the other), and where."""
     best = (math.inf, None)
-    if len(p) > 8 and len(q) > 8:                           # (task 0879b) only the pieces that can be the nearest: the others are further
-        mid, half = zip(*(((c[1:] + c[:-1]) / 2, 0.5 * np.linalg.norm(np.diff(c, axis=0), axis=1)) for c in (p, q)))      # away than a pair known
-        apart = np.sqrt(np.maximum((mid[0] ** 2).sum(1)[:, None] + (mid[1] ** 2).sum(1)[None] - 2.0 * mid[0] @ mid[1].T, 0.0))
-        may = apart - half[0][:, None] - half[1][None] <= apart.min() + 0.06
-        i, j = np.flatnonzero(may.any(axis=1)), np.flatnonzero(may.any(axis=0))
-        p, q = p[i[0]:i[-1] + 2], q[j[0]:j[-1] + 2]
-    for a, b in ((p, q), (q, p)):
-        d = np.diff(b, axis=0)
+    (mp, hp), (mq, hq) = (((c[1:] + c[:-1]) / 2, 0.5 * np.linalg.norm(np.diff(c, axis=0), axis=1)) for c in (p, q))
+    apart = np.sqrt(np.maximum((mp ** 2).sum(1)[:, None] + (mq ** 2).sum(1)[None] - 2.0 * mp @ mq.T, 0.0)) if len(mp) and len(mq) else None
+    for a, b, ha, hb, far in ((p, q, hp, hq, apart), (q, p, hq, hp, None if apart is None else apart.T)):
+        if far is None:
+            continue
+        # task 0879b: each piece only against those of the other that can be the nearest to a place on it, and only where the two can be nearest
+        near = far - hb[None] <= far.min(axis=1)[:, None] + 2.0 * ha[:, None] + 1e-6
+        near &= far - ha[:, None] - hb[None] <= far.min() + 0.06
+        i, j = np.nonzero(near)
+        d, start = np.diff(b, axis=0)[j], b[j]
         ll = np.maximum((d * d).sum(axis=1), 1e-18)
-        cut = np.maximum(np.ceil(np.linalg.norm(np.diff(a, axis=0), axis=1) / 0.1), 1).astype(int)
-        idx = np.repeat(np.arange(len(cut)), cut)
-        w = (np.arange(len(idx)) - np.repeat(np.cumsum(cut) - cut, cut)) / np.repeat(cut, cut)
-        x = np.concatenate([a[idx] + (a[idx + 1] - a[idx]) * w[:, None], a[-1:]])
-        rel = x[:, None] - b[None, :-1]
-        s = np.clip((rel * d).sum(axis=-1) / ll, 0.0, 1.0)
-        dist = np.linalg.norm(rel - s[..., None] * d, axis=-1)
+        cut = np.maximum(np.ceil(2.0 * ha[i] / 0.1 - 1e-9), 1).astype(int) + 1
+        pair = np.repeat(np.arange(len(i)), cut)
+        w = (np.arange(len(pair)) - np.repeat(np.cumsum(cut) - cut, cut)) / np.repeat(cut - 1, cut)
+        x = a[i[pair]] + (a[i[pair] + 1] - a[i[pair]]) * w[:, None]
+        rel = x - start[pair]
+        s = np.clip((rel * d[pair]).sum(axis=1) / ll[pair], 0.0, 1.0)
+        dist = np.linalg.norm(rel - s[:, None] * d[pair], axis=1)
         k = int(np.argmin(dist))
-        if dist.flat[k] < best[0]:
-            best = float(dist.flat[k]), x[k // dist.shape[1]]
+        if dist[k] < best[0]:
+            best = float(dist[k]), x[k]
     return best
 
 
