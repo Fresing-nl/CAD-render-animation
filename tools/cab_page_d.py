@@ -103,7 +103,7 @@ def pictures(out, only=()):
     from concurrent.futures import ThreadPoolExecutor
     os.makedirs(out, exist_ok=True)
     todo = [(k, n, j) for k in CABS for n, j in jobs(k).items() if (n.startswith(tuple(only)) if only else not os.path.exists(os.path.join(out, n + ".jpg")))]
-    with ThreadPoolExecutor(4) as ex:
+    with ThreadPoolExecutor(3) as ex:
         for (_k, n, _j), _r in zip(todo, ex.map(lambda t: render(*t, out), todo)):
             print(n, flush=True)
     if not only:

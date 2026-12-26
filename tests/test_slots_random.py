@@ -192,7 +192,7 @@ def test_random_sets_of_parts(part):
 # ------------------------------------------------------------------------------------------------ lamps
 SETS = [("truck_electric", {"headlamps": "nose_eye"}), ("truck_electric", {"intake": "plain_intake"}), ("truck_electric", {"arches": "plain_arches"}),
         ("truck_electric", {}), ("truck_electric", {"bumper": "plain_steel_round"}), ("truck_electric", {"headlamps": "nose_small", "mirrors": "plain_camera", "markers": "plain_marker"}),
-        ("van_large", {"headlamps": "nose_eye"}), ("van_large", {"taillamps": "plain_tail", "rearbumper": "plain_rear_step", "plateholder": "plain_holder"}),
+        ("van_large", {"headlamps": "plain_lamps"}), ("van_large", {"taillamps": "plain_tail", "rearbumper": "plain_rear_step", "plateholder": "plain_holder"}),
         ("van_city", {}), ("van_city", {"headlamps": "plain_lamps", "foglamps": "plain_fog"})]
 NAMES = [f"{d}-{'-'.join(ch) or 'standard'}" for d, ch in SETS]
 MUST = ("dipped", "main", "front_position", "indicator", "tail", "stop", "rear_fog", "reflector_red", "reversing")
