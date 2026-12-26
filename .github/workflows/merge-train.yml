@@ -1,7 +1,8 @@
 # Task 0584d: the merge train. Sessions only queue (python3 tools/merge_train.py --queue) and end their turn; this job
 # takes the waiting tasks (tasks/TRAIN.md on main), merges up to 6 onto main with the counts driver, writes ONE version
 # for them, pushes train/<version>, and fast-forwards main when that run is green (main's run is then a reuse run and
-# publishes the release). A red train: failed jobs re-run once, then the tasks the failing tests name go back – unless
+# publishes the release). A red train: failed jobs re-run once, then – few, quick tests – merge-train-search.yml tries each
+# rider alone and the one that fails alone goes back (task 0902); else the tasks the failing tests name go back – unless
 # the same test failed on a train with other tasks (task 0835j: main or the test, the tasks wait again in front).
 # Nothing wakes a step that lost the race for main or could not reach GitHub: it starts the next one itself (this
 # workflow by hand, input "again" = how often in a row, at most 5).
@@ -20,7 +21,7 @@ on:
     branches: [main]
     paths: ["tasks/TRAIN.md"]          # a session queued, or the train wrote its state: next step
   workflow_run:
-    workflows: [Tests]
+    workflows: [Tests, Merge train search]     # the search (task 0902): a red train's failing tests, each rider alone
     types: [completed]                 # ANY branch's Tests run ended (task 0584e): a train's run – next step; main's
                                        # own – a red one stops new trains, a green one lets them go (M2); any other –
                                        # the wake-up that comes often (a step with nothing to do ends in ~30 s)

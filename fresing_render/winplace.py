@@ -10,7 +10,7 @@ Windows directly:
 * ``place(win, rect)``   – moves and sizes it there, only when its title bar lands on a monitor that is there now;
 * ``flash(win)``         – task 0472: flashes its taskbar button until it comes forward (when Windows refused
   ``raise_window``: a program may bring itself forward only when it was given the right);
-* ``is_front(win)``      – is it the foreground window now.
+* ``is_front(win)``      – is it the foreground window now; ``app_in_front()`` – is any window of this app.
 
 The main window (``MAIN``) is also found when it is the only window of this process and minimised (no client area to
 compare then).
@@ -223,6 +223,24 @@ def is_front(win, key: str = "") -> bool:
     if not hwnd:
         return False
     return int(_u().GetForegroundWindow() or 0) == int(hwnd)
+
+
+def app_in_front() -> bool:
+    """Is any window of this app the one in front (task 0846e: a controller is heard by every program)? True when it cannot be
+    told, and on every other system."""
+    if not available():
+        return True
+    try:
+        import os
+        u, wt, ct = _u(), _API["wt"], _API["ct"]
+        hwnd = u.GetForegroundWindow()
+        if not hwnd:                                               # none for a moment, while windows change
+            return False
+        pid = wt.DWORD(0)
+        u.GetWindowThreadProcessId(hwnd, ct.byref(pid))
+        return pid.value == os.getpid()
+    except (OSError, AttributeError, KeyError):
+        return True
 
 
 def rect(win, key: str = "") -> tuple | None:

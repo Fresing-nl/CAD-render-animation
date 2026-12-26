@@ -380,6 +380,9 @@ class FRESING_OT_cable_motor_step(_NeedsItem, bpy.types.Operator):
         if not super().poll(context):
             return False
         item = _item(context)
+        if item.a_kind == "GROUND":
+            cls.poll_message_set("This cable runs because the machine drives: it needs no motor")
+            return False
         return bool(item.joint) and joints.find(context.scene, item.joint) is not None
 
     def execute(self, context):
@@ -544,8 +547,9 @@ class FRESING_OT_cable_grip_closes(_NeedsContact, bpy.types.Operator):
             return _refuse(context, self, paths.PathError(f"'{c.name}' is not a grip"))
         if len(grips.track_keys(c)) != 2:
             return _refuse(context, self, paths.PathError(f"'{c.name}' has no two tracks to switch between"))
-        grips.switch_side(context.scene, item, c)
-        _say(context, self, f"The other track of '{c.name}' closes now")
+        name = c.name
+        grips.switch_side(context.scene, item, c)          # (writes the contact list again)
+        _say(context, self, f"The other track of '{name}' closes now")
         return {"FINISHED"}
 
 

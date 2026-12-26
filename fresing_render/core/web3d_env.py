@@ -44,6 +44,7 @@ MEASURE_FILE = "fr_measure.js"       # task 0135: the measuring maths of the par
 TOOLS_FILE = "fr_tools.js"           # task 0135: the part tools (part info, measure, slice – 0218, fade the rest)
 DOORS_FILE = "fr_doors.js"           # task 0736: a workshop's doors (only in a page of a machine in its hall)
 RIDE_FILE = "fr_ride.js"             # task 0866a: drawn things between two that move apart (only in a page with one)
+WAKE_FILE = "fr_wake.js"             # task 0844a: the water behind the vessel (only in a page that has it)
 SEA_FILE = "fr_sea.js"               # task 0407: the project's own ocean type (only in a page that draws one)
 MERGE_FILE = "fr_merge.js"           # task 0734: big models' still parts drawn together (few draw calls)
 SCRIPTS = (THREE_FILE, MATH_FILE, TUBES_FILE, STOCK_FILE, UNITS_FILE, MEASURE_FILE, MERGE_FILE, PAGE_FILE, PLAYER_FILE,
@@ -154,7 +155,7 @@ def vessel_matrix(v: dict, t: float, mode: str = "") -> np.ndarray:
 
 def default_choice() -> dict:
     """Every item of the panel's fold, as a plain dict (the panel's ``env_*`` settings without the prefix)."""
-    return dict(sea=False, sea_state="CALM", sea_detail=True, vessel=False, sky=True, sky_source="PROJECT", sun_height=45.0,
+    return dict(sea=False, sea_state="CALM", sea_detail=True, wake=True, vessel=False, sky=True, sky_source="PROJECT", sun_height=45.0,
                 sun_direction=0.0, clouds="NONE", haze=False, haze_strength=0.3, rain=False, rain_strength=0.5,
                 shadows=True, quality="BALANCED", auto=True)
 
@@ -369,6 +370,8 @@ def items_text(st: dict) -> str:
     out = []
     if st.get("sea"):
         out.append(f"sea ({st['sea'].get('title') or st['sea'].get('state', 'CALM').lower()})")
+    if st.get("wake"):
+        out.append("the wake")
     if st.get("vessel"):
         out.append("vessel motion")
     under = st.get("under") or {}
@@ -726,9 +729,10 @@ def _read(name: str, marked: tuple = ()) -> str:
     0736) – every page that needs neither is what it was before –, but for the marks named in ``marked``."""
     with open(os.path.join(web3d.WEB_DIR, name), encoding="utf-8") as fh:
         text = fh.read()
-    if name != PAGE_FILE:
+    if name not in (PAGE_FILE, PLAYER_FILE):
         return text
-    out = [m for m in (HALL_LINE, BENT_LINE, SEA_LINE, RIDE_LINE, TWO_LINE, AROUND_LINE) if m not in marked]
+    out = [m for m in (HALL_LINE, BENT_LINE, SEA_LINE, RIDE_LINE, TWO_LINE, AROUND_LINE, WAKE_LINE)
+           if m not in marked]
     return "".join(line for line in text.splitlines(keepends=True) if not any(m in line for m in out))
 
 
@@ -858,6 +862,7 @@ BENT_LINE = "// [bent]"              # ... only one with parts the page bends (c
 RIDE_LINE = "// [ride]"              # ... only one with a drawn thing between two that move apart (task 0866a) needs
 TWO_LINE = "// [two]"                # ... only one with a part that follows two joints at once (task 0857b) needs
 AROUND_LINE = "// [around]"          # ... only one with the quay, the ground, a hall round the machine (0852n) needs
+WAKE_LINE = "// [wake]"              # ... only one with the water behind the vessel (core/web3d_wake.py, 0844a) needs
 SEA_LINE = "// [sea]"                # ... only one with the project's own ocean type (core/web3d_sea.py, 0407) needs
 
 
@@ -866,15 +871,19 @@ def page_script(st: dict) -> str:
     (``st["hall"]``), those marked ``BENT_LINE`` and fr_doors.js only with parts the page bends (``st["bent"]``), those
     marked ``SEA_LINE`` and fr_sea.js only with the project's own ocean type (``st["sea"]["rows"]``), those marked
     ``RIDE_LINE`` and fr_ride.js only with a cable, hose or chain between two things that move apart (``st["ride"]``),
-    ``TWO_LINE`` only with a part that follows two joints, ``AROUND_LINE`` only with ``st["around"]`` (task 0852n) – any other page is what it was before tasks 0736, 0407, 0866a
+    ``TWO_LINE`` only with a part that follows two joints, ``AROUND_LINE`` only with ``st["around"]`` (task 0852n),
+    ``WAKE_LINE`` and fr_wake.js only with ``st["wake"]`` (task 0844a) – any other page is what it was before tasks 0736, 0407, 0866a
     and 0857b."""
     ocean = bool((st.get("sea") or {}).get("rows"))
     two = any("sum" in e for e in (st.get("lead") or {}).get("joints") or ())      # task 0857b
     text = _read(PAGE_FILE, ((HALL_LINE,) if st.get("hall") else ()) + ((BENT_LINE,) if st.get("bent") else ())
                  + ((SEA_LINE,) if ocean else ()) + ((RIDE_LINE,) if st.get("ride") else ())
-                 + ((TWO_LINE,) if two else ()) + ((AROUND_LINE,) if st.get("around") else ()))
+                 + ((TWO_LINE,) if two else ()) + ((AROUND_LINE,) if st.get("around") else ())
+                 + ((WAKE_LINE,) if st.get("wake") else ()))
     if st.get("ride"):
         text = _read(RIDE_FILE) + "\n" + text
+    if st.get("wake"):                                           # task 0844a
+        text = _read(WAKE_FILE) + "\n" + text
     if ocean:                                                    # task 0407 (the script extends fr_math.js: before it)
         text = _read(SEA_FILE) + "\n" + text
     return _read(DOORS_FILE) + "\n" + text if st.get("bent") else text
@@ -901,7 +910,7 @@ def page_html(title: str, glb: bytes, st: dict, pictures: dict | None = None, no
     return _PAGE.format(hold=_HOLD, title=title_h, note=note, settings=text, data="\n".join(data),
                         three=_inline(_read(THREE_FILE)), math=_inline(_read(MATH_FILE)),
                         tubes=_inline(_read(TUBES_FILE)), stock=_inline(_read(STOCK_FILE)), page=_inline(page_script(st)),
-                        player=_inline(_read(PLAYER_FILE)), units=_inline(_read(UNITS_FILE)),
+                        player=_inline(_read(PLAYER_FILE, (WAKE_LINE,) if st.get("wake") else ())), units=_inline(_read(UNITS_FILE)),
                         measure=_inline(_read(MEASURE_FILE)), merge=_inline(_read(MERGE_FILE)),
                         tools=_inline(_read(TOOLS_FILE)))
 
