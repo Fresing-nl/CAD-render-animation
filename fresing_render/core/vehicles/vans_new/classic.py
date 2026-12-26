@@ -107,7 +107,17 @@ def pressed(face, van):
         h = np.zeros(len(P))
         h[on] = .022 * smoothstep(-poly_sd(P[on][:, 1:], bump) / .030)
         return h
-    p.more(hood, *[cutter(bump, FRONT, face.tail - .4, face.tail + .3)(-q) for q in (0, .015, .030)])
+    if face.id == "split":
+        p.more(hood, *[cutter(bump, FRONT, face.tail - .4, face.tail + .3)(-q) for q in (0, .015, .030)])
+    else:                                                                                        # the later lid: a wide arch pressed in round the number plate, open at the bottom
+        arch = sym(rounded([(0, .30), (.350, .30), (.338, .60), (.300, .905), (0, .918)], [0, 0, .30, .085, 0], 7))
+
+        def recess(P):
+            on = (P[:, 0] < face.tail + .30) & (np.abs(P[:, 1]) < .46)
+            h = np.zeros(len(P))
+            h[on] = -.020 * smoothstep(-poly_sd(P[on][:, 1:], arch) / .026) * smoothstep((P[on][:, 2] - .515) / .06)
+            return h
+        p.more(recess, *[cutter(arch, FRONT, face.tail - .4, face.tail + .3)(-q) for q in (-.014, 0, .013, .026)])
     if van.form in OPEN:
         return p
     if face.id == "split" and van.form == "closed" and van.side_door != "none":

@@ -73,7 +73,7 @@ def steps(m):
     return f'<table><thead><tr><th>Piece</th><th class="n">Aim, mm</th><th class="n">Ours, mm</th></tr></thead><tbody>{body}</tbody></table>'
 
 
-def page(title, intro, sections, links):
+def page(title, intro, sections, links, task="0887b"):
     """``sections`` = [(id, title, one line, the content)]: each with a tick and a remark."""
     each = "".join(f'<section class="d" id="{i}"><label class="h"><input type="checkbox" value="{n}" data-id="{e(t)}"><h2>{n} · {e(t)}</h2></label><p>{more}</p>{body}'
                    f'<input type="text" data-n="{n}" placeholder="A remark on {n} (optional)" aria-label="A remark on {n}, {e(t)}"></section>' for n, (i, t, more, body) in enumerate(sections, 1))
@@ -82,7 +82,7 @@ def page(title, intro, sections, links):
             f'<header class="band top"><div class="in"><h1>{e(title)}</h1>{intro}</div></header><main class="band"><div class="in">{each}'
             f'<h2 id="real">The real ones, to look at beside ours</h2><p>Only links: pictures of a make do not go on our page.</p><ul>{real}</ul></div></main>'
             '<div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="Anything else? (optional)" aria-label="Anything else">'
-            f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT.replace("__TASK__", json.dumps("0887b"))}</script></body></html>\n')
+            f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT.replace("__TASK__", json.dumps(task))}</script></body></html>\n')
 
 
 BROCHURE = "https://www.vw.co.za/idhub/content/dam/onehub_pkw/importers/za/brochures/cv/61589%20VW%20MY24%20Brochure%20Updates%20Crafter%202023_31%20JULY%20(1).pdf"

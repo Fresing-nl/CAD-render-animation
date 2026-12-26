@@ -470,7 +470,7 @@ def painted_wheel(v, usual):
         got = usual(With(v, rim="cover"))
         for p in got:
             if p.name == "RIM":
-                p.mat = "cream" if np.ptp(p.V[:, 0]) > .2 else "chrome"
+                p.name, p.mat = ("RIM", "cream") if np.ptp(p.V[:, 0]) > .2 else ("HUB CAP", "chrome")
     else:
         got = [p for p in usual(With(v, rim="steel_old")) if p.name not in ("RIM", "HUB CAP", "WHEEL BOLTS")]
         got.append(revolve("RIM", "cream", [(rim + .010, b), (rim + .004, b + .003), (rim - .010, b - .008), (rim - .016, b - .024), (rim - .030, b - .036), (rim - .040, b - .030), (.128, b - .024), (.100, b - .030), (.0, b - .030)], n, angle=45))
