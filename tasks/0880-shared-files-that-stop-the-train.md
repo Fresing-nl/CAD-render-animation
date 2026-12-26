@@ -113,7 +113,7 @@ your branch once before merging" → the train does it; when a second `[full run
 - Tests on the web machine: 246, then 0909's and the notes' 127 passed. (0909's tests read the last commit: run them, and the
   precheck, after a merge is committed; before that they say "someone took your version number".)
 - GitHub: a new `[full run]`, 51889739046: 2 of 186 jobs red in tests this task cannot reach (it changes no file of the app and
-  neither test); only those jobs run again, still going when this was written.
+  neither test); only those jobs run again, both green: the run is green.
 - **For the lead, two tests that fail at random:** `tests/test_render_server.py::test_both_cards_share_the_film_and_the_faster_does_more`
   (0878a) reads a file while a very short film is made and saw none of it on GitHub (`assert 0 > 0`; 90 of 90 passed on the web machine); real-app
   `welds` "Cancel stops the picker" (22/23) is back although 0791 mended it.
