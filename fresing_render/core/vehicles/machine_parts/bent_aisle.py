@@ -231,7 +231,7 @@ def wheels(v) -> list:
     return [(0.0, .285, True, False, False, False), (-v.wheelbase, v.width / 2 - v.rear_w / 2, False, False, True, False)]
 
 
-MOVES = (Move("lift", "Forks at", 0.0, 12.0, "m", .01, .10), Move("tilt", "Forks tilted back", -2.5, 4.0, "°", .5), Move("side", "Forks to the side", -.10, .10, "m", .01))
+MOVES = (Move("lift", "Forks at", 0.0, 12.0, "m", .01, .10), Move("tilt", "Forks tilted back", -2.5, 3.0, "°", .5), Move("side", "Forks to the side", -.06, .06, "m", .01))
 MODULES = (
     Body("bent_aisle", "Bends in the middle", chassis, asks=ASKS, base="bent_front"),
     Shape("bent_front", "Front half on its pin", front, asks=ASKS),

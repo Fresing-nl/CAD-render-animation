@@ -54,7 +54,7 @@ def hung_plan(g) -> Plan:
     rear, nose = -g.wheelbase - ra + .05, max(.27, f - .048 - .225 * s + .055 + g.reach + .085)
     gh, zd = g.width / 2 - g.w1 - .145, 2 * g.r2 + .075
     return Plan(rear, nose, .267, .567, zd + .60, ((rear + f) / 2, .75), (1.0, .55), (f, 0.0, .2), 1.2, f, tool_wide=2 * gh - .24,
-                mounts={"hood": Mount((rear + .45, -.4, zd + .595), half=.25)}, exhaust=(f - .5, -.1, zd + .9), solids=((f - .4, nose, (gh - .075,), .28, g.r1 + .115, False), (-g.r1, g.r1, (g.width / 2 - g.w1 - .02,), .0, 2 * g.r1 + .03, False)))
+                mounts={"hood": Mount((rear + .45, -.4, zd + .595), half=.25)}, exhaust=(f - .5, -.1, zd + .9), solids=((f - .4, nose, (gh - .075,), .28, g.r1 + .165, False), (-.32, -.12, (gh - .02,), .28, g.r1 + .31, False), (-g.r1, g.r1, (g.width / 2 - g.w1 - .02,), .0, 2 * g.r1 + .03, False)))
 
 
 def bend(lifts, wheelbase, width, top, r, w, often=1):

@@ -22,7 +22,7 @@ summary of it. All in mm unless said.
 ## Drawn otherwise than the real one, on purpose
 
 - Four-way: deck 660 high (real 545), 2.57 m long (real 2.30): the mast's sled, its rails and the rear wheel's round need the room.
-- Carried: 0.9 m of reach gives a rail 0.27 m past the front axle; the forks tilt on the carriage (2.5° / 3.5°), not the whole mast (6° / 7°).
+- Carried: 0.9 m of reach gives a rail 0.27 m past the front axle; the forks tilt on the carriage (2.5° / 3°), not the whole mast (6° / 7°).
 - Bent in the middle: the forks' face lies 0.44 – 0.48 m before the small wheels, as the lifting cylinders stand between them and the mast; the hinge is worked by a chain round a wheel on
   the pin and two cylinders under the floor; 90° each way.
 - Smaller and larger sizes than those in the table are scaled from it, not measured.

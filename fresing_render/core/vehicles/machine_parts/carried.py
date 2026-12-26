@@ -178,11 +178,11 @@ def work(v):
 
 def rig(v, base):
     q = lines(v)
-    stand_ = across(v, way(v), 0.0, v.face, q["reach"], (-2.5, 3.5), q["xb"] + .01, v.under + .22, 2 * q["gh"], ahead=.10, left=False)
+    stand_ = across(v, way(v), 0.0, v.face, q["reach"], (-2.5, 3.0), q["xb"] + .01, v.under + .22, 2 * q["gh"], ahead=.10, left=False)
 
     def whole(b):
         r = stand_(b)
-        r.moves.append(Move("side", "Forks to the side", -.10, .10, "m", .01))
+        r.moves.append(Move("side", "Forks to the side", -.06, .06, "m", .01))
         r.puts.append(Put("carried_fork", {"r": v.rear_r, "wide": v.rear_w}, "wheel_rl", (-v.wheelbase, 0.0, round(v.rear_r * .985, 4)), "arm"))
         return r
     return whole(base)
@@ -192,7 +192,7 @@ def wheels(v) -> list:
     return [(0.0, v.width / 2 - v.tyre_w / 2, True, False, True, False), (-v.wheelbase, 0.0, False, True, True, False)]
 
 
-MOVES = (Move("lift", "Forks at", 0.0, 7.0, "m", .01, .08), Move("reach", "Mast slid out", 0.0, 1.60, "m", .01), Move("tilt", "Forks tilted back", -7.0, 7.0, "°", .5), Move("side", "Forks to the side", -.10, .10, "m", .01))
+MOVES = (Move("lift", "Forks at", 0.0, 7.0, "m", .01, .08), Move("reach", "Mast slid out", 0.0, 1.60, "m", .01), Move("tilt", "Forks tilted back", -7.0, 7.0, "°", .5), Move("side", "Forks to the side", -.06, .06, "m", .01))
 MODULES = (
     Body("carried", "Carried on a lorry", chassis, asks=ASKS),
     Place("carried_seat", "Seat low at the left, a guard over it", place, asks=ASKS, mounts=lambda v: {"roof_rear": Mount((lines(v)["x0"] + .14, lines(v)["ye"] - .12, v.top), half=.12)}),
