@@ -424,7 +424,8 @@ def joined(lay, level: str, units: bool = False) -> Model:
 def far(lay) -> Model:
     """Her from far away: the hull and a box for each thing, at most 400 triangles."""
     f = lay.form
-    parts = f.skin(f.solid((5, 13)), 40.0)
+    with kit.at_level("light"):                                          # (a hull that cuts windows asks how near she is)
+        parts = f.skin(f.solid((5, 13)), 40.0)
     if kit.triangles(parts) > FAR_HULL:
         parts = [kit.thinned(p, FAR_HULL / kit.triangles(parts), 40.0) if len(p.T) > 30 else p for p in parts]
     for _ in range(4):

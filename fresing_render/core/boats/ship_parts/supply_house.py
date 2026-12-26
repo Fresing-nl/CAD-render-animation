@@ -91,9 +91,9 @@ def _rooms(v, g):
     L = c - a
     x = a + .40 * L
     m = a + .36 * L
-    out = [(min(a, g.step - g.lean) - .5, c + .5, -g.b - .2, g.b + .2, z - .2, r + .1), (a - .3, c + .4, -3.6, 3.6, r - .2, r + 1.35)]
-    if g.step - g.lean < a:
-        out.append((g.step - g.lean - .5, g.step - g.lean + .4, -.3, .3, z - .9, z))                    # the stern light under the edge of her deck
+    out = [(min(a, g.step - g.lean) - .5, c + .5, -g.b - .2, g.b + .2, z - .2, r + .1), (a - .3, c + .4, -3.6, 3.6, r - .2, r + 1.65)]
+    e = min(a, g.step - g.lean)
+    out.append((e - .3, e + .6, -.3, .3, z - .9, z))                    # the stern light under the edge of her deck
     if g.wing > 0:
         out.append((m - 3.6, m + 5.3, -w, w, z - .2, r + .6))
     else:
@@ -151,7 +151,7 @@ def _white(v, g, parts, moves, lamps):
 
 
 def _white_rooms(v, g):
-    return [(g.step - .1, g.X(46.4) + 1.2, -g.b - .05, g.b + .05, g.A, g.A + 5.7), *_rooms(v, g)]
+    return [(g.step - .1, g.X(46.4) + 1.2, -g.b - .05, g.b + .05, g.A, g.A + 5.7), (g.step - .8, g.X(46.4) + 1.2, -g.b - .05, g.b + .05, g.A + 2.6, g.A + 5.7), *_rooms(v, g)]
 
 
 def _white_far(v, g):
