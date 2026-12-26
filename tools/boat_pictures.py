@@ -95,6 +95,9 @@ def _offshore(tall, house, fore, craft=None):
 
 
 OWN.update({n: _offshore(*q) for n, q in {"supply_ship": (15.5, .77, .93), "supply_ship_back": (16.0, .74, .84), "supply_ship_flared": (13.0, .66, .88), "anchor_handler": (15.5, .70, .90), "standby_ship": (9.8, .24, .84, .50)}.items()})
+OWN["flat_barge"] = lambda a, b, L: {"load": ((14, -20, 9), (2, -1, 2), 34, "day", {})}
+OWN["jackup_barge"] = lambda a, b, L: {"deck": ((-34, -20, 14), (-6, -2, 4.5), 36, "day", {})}
+OWN["jackup_ship"] = lambda a, b, L: {"deck": ((-46, 40, 30), (-6, -2, 6), 34, "day", {})}
 
 
 def at_work(d, sp):
@@ -362,7 +365,8 @@ def render(a):
                     scene.collection.objects.link(q)
         greyed(root, look == "grey")
         if look in ("day", "dusk") and water is None:
-            water = sea(scene, hull)
+            water = sea(scene, (hull[0] + [0, 0, a.stand], hull[1]))                   # (no foam where her hull is not in it)
+            water.location.z -= a.stand
         if look in ("dry", "grey") and floor is None:
             me = bpy.data.meshes.new("floor")
             me.from_pydata([(-300, -300, 0), (300, -300, 0), (300, 300, 0), (-300, 300, 0)], [], [(0, 1, 2, 3)])
@@ -405,6 +409,7 @@ def main(argv=None):
     p.add_argument("--samples", type=int, default=32)
     p.add_argument("--quality", type=int, default=88)
     p.add_argument("--sun", type=float, default=-42, help="degrees the sun stands beside the camera")
+    p.add_argument("--stand", type=float, default=0.0, help="metres she stands above the water on her legs")
     p.add_argument("--exposure", type=float, default=0.0)
     a = p.parse_args(argv)
     if a.cam and not a.look:

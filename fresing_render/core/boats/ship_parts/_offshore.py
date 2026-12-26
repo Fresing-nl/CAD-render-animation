@@ -179,7 +179,7 @@ def cradle(at, turn=0.0, mat="gear"):
 
 def davit(at, turn=0.0, h=3.6, reach=2.3, mat="crane", node="davit", swing=0.0):
     """A one-armed davit that turns: post, arm, winch, wire down to ``hook`` metres. It reaches along +x of its own turn. -> parts, moves"""
-    out = [cyl("DAVIT FOOT", mat, (0, 0, 0), (0, 0, .9), .30, by(26, 14, 7)), cyl("DAVIT FOOT", mat, (0, 0, 0), (0, 0, .05), .48, by(26, 14, 7))]
+    out = [cyl("DAVIT FOOT", mat, (0, 0, 0), (0, 0, .9), .30, by(26, 14, 7)), cyl("DAVIT FOOT", mat, (0, 0, -.09), (0, 0, .05), .48, by(26, 14, 7))]
     P = [cyl("DAVIT", mat, (0, 0, .9), (0, 0, h - .5), .24, by(24, 13, 7)), kit.bar("DAVIT", mat, F._soft([(0, 0, h - .9), (.1, 0, h - .1), (reach * .5, 0, h + .10), (reach, 0, h)], .5), rounded([(-.15, -.10), (.15, -.10), (.15, .10), (-.15, .10)], .03, by(3, 1, 1)), (0, 1, 0)),
          cyl("DAVIT SHEAVE", "gear", (reach, -.07, h - .12), (reach, .07, h - .12), .17, by(20, 11, 6)), box("DAVIT WINCH", "gear", (.42, .55, .42), (-.38, 0, 1.55), .05), cyl("DAVIT WINCH", "steel", (-.38, -.36, 1.55), (-.38, .36, 1.55), .15, by(18, 10, 6))]
     a = math.radians(turn + swing)

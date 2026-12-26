@@ -5,7 +5,7 @@ import pytest
 
 import bpy  # noqa: F401   (first: the vehicles' kit takes mathutils from it)
 
-from boat_loose import loose
+from boat_loose import bits, loose
 from fresing_render.core import boats as C
 from fresing_render.core.boats import bake
 from fresing_render.core.hull_read import Hull
@@ -19,6 +19,9 @@ BOATS = {
     "supply_ship_flared": ("offshore", (54.9, 61, 73), [{"hull_load": "pipes", "hull_crane": "work"}, {"hull_load": "none", "hull_crane": "none"}], ("pod", "radar", "crane")),
     "anchor_handler": ("offshore", (61.3, 66, 74.1), [{"hull_tow": "out", "hull_crane": "work", "hull_boat": "out"}, {"hull_load": "none"}, {"hull_load": "mixed"}], ("prop", "rudder", "radar", "crane", "davit")),
     "standby_ship": ("offshore", (41, 48.2, 60), [{"hull_boat": "both", "hull_crane": "work"}], ("prop", "rudder", "radar", "crane", "davit")),
+    "flat_barge": ("workcraft", (23, 41.4, 63, 86), [{"hull_kind": "ramp", "hull_lie": "down", "hull_cargo": "machines"}, {"hull_kind": "walls", "hull_cargo": "stone"}, {"hull_kind": "ramp"}], ()),
+    "jackup_barge": ("offshore", (27, 50, 60), [{"hull_legs": "down", "hull_load": "pile", "hull_turn": -115}], ("leg_1", "leg_4", "crane")),
+    "jackup_ship": ("offshore", (60, 61, 81), [{"hull_legs": "down", "hull_deck": "tower", "hull_load": "tower", "hull_turn": -35, "hull_up": 68}], ("leg_1", "leg_4", "crane", "thruster", "lifeboat", "radar")),
 }
 WORDS = list(BOATS)
 SETS = [(n, k) for n in WORDS for k in range(len(BOATS[n][2]) + 1)]
@@ -102,8 +105,8 @@ def test_people_are_people_at_every_size(n, made):
 
 
 def test_a_longer_ship_gets_more_not_bigger_things(made):
-    many = lambda n, v, w: sum(len(p.T) for p in made(n, "near", length=v).parts if p.name == w)        # noqa: E731
-    for n, w in (("supply_ship", "PLANKS"), ("supply_ship_back", "PLANKS"), ("standby_ship", "RAIL POST")):
+    many = lambda n, v, w: len(bits([p for p in made(n, "near", length=v).parts if p.name == w]))        # noqa: E731  (pieces: triangles are thinned)
+    for n, w in (("supply_ship", "RAIL POST"), ("supply_ship_back", "RAIL POST"), ("standby_ship", "RAIL POST")):
         a, b = BOATS[n][1][0], BOATS[n][1][-1]
         assert many(n, b, w) > many(n, a, w), (n, w)
 
@@ -125,3 +128,15 @@ def test_the_rescue_craft_hangs_clear_of_her_side(made):
         m = made(n, "near", hull_boat="out")
         P = np.concatenate([p.V for p in m.parts if p.name.startswith("RESCUE BOAT") and p.V[:, 1].mean() > 0])
         assert P[:, 1].min() > m.hull[0][:, 1].max() - .15, n
+
+
+def test_the_legs_of_a_jack_up_reach_the_ground(made):
+    """Up: no deeper than her bottom. Down: far under it, the same legs, and she can still be drawn up along them."""
+    for n in ("jackup_barge", "jackup_ship"):
+        low = {}
+        for k in ("up", "down"):
+            m = made(n, "near", hull_legs=k)
+            low[k] = min(p.V[:, 2].min() for p in m.parts if p.node.startswith("leg_"))
+            bottom = np.asarray(m.hull[0])[:, 2].min()
+            assert all(m.moves[f"leg_{j}"].kind == "slide" for j in range(1, 5))
+        assert low["up"] > bottom - 1.5 and low["down"] < bottom - 8, (n, low, bottom)
