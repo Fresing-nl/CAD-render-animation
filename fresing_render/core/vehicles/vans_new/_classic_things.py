@@ -89,7 +89,8 @@ def way_round(s, z, out, x0, back=False, n=61):
     for _ in range(6):
         N[1:-1] = k[0] * N[:-2] + k[1] * N[1:-1] + k[2] * N[2:]
     N /= np.linalg.norm(N, axis=1, keepdims=True)
-    return P + N * (.022 + (out - .022) * np.abs(N[:, :1]) ** 1.5), N                             # beside the wheels it lies close to the sheet
+    near = .010 if back else .020
+    return P + N * (near + (out - near) * np.abs(N[:, :1]) ** 1.5), N                             # beside the wheels it lies close to the sheet
 
 
 def bumper(s, name, z, x0, out, mat, back=False, high=.118, strip="", guards="", tube_r=.017):
@@ -125,7 +126,7 @@ def blade(P, N, name, mat, near=True, rail_on="all", high=.118, strip="", guards
                 on = P[:, 1] * side > .395
                 way, wn = (P[on], N[on]) if side > 0 else (P[on][::-1], N[on][::-1])
                 m = len(way)
-                stop = max(2, int(m * .72))
+                stop = max(1, min(int(m * .72), m - 3))
                 rail = [a + b_ * .012 + [0, 0, .088] for a, b_ in zip(way[:stop], wn[:stop])]
                 rail += [way[min(stop + 1, m - 1)] + wn[min(stop + 1, m - 1)] * .008 + [0, 0, .070], way[min(stop + 2, m - 1)] + [0, 0, .035]]
                 L.append(tube(name + " RAIL", mat, rail if near == 2 else rail[:-1:2] + rail[-1:] if near else rail[::3] + rail[-1:], tube_r, 10 if near == 2 else 6 if near else 3))
@@ -207,7 +208,7 @@ def cab_inside(v, s, face, wall, behind):
     floor = .600
     out += [rbox("FLOOR", "interior", (.30 - wall, 1.50, .03), ((.30 + wall) / 2, 0, floor), .005, 1), rbox("FLOOR", "interior", (.34, 1.16, .03), (.46, 0, floor), .005, 1)]
     for y in (.60, -.60):                                                                        # the wheels' boxes: one sits on them
-        out.append(rbox("WHEEL BOX", "grey", (.80, .44, .14), (-.06, y, floor + .06), .05, 2))
+        out.append(rbox("WHEEL BOX", "grey", (.80, .40, .14), (-.06, y * .97, floor + .06), .05, 2))
     x, z = (.50, 1.150) if split else (.56, 1.135)
     ys = np.linspace(-.66, .66, 25)
     path = np.stack([x - .16 * (np.abs(ys) / .66) ** 2.2, ys, np.full(25, z)], 1)

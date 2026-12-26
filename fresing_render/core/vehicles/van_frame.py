@@ -206,9 +206,9 @@ def _fixed(i: str, chassis: bool) -> tuple:
 
 
 @lru_cache(None)
-def _of_body(i: str) -> tuple:
-    """The body behind a cab, and its own choices."""
-    out = [Field("body", "Body", (*(Option(m.id, m.label, m.weight) for m in modules("body")), Option("none", "None, a bare chassis", .3)), True, "Body")]
+def _of_body(i: str, lead: str = "") -> tuple:
+    """The body behind a cab, and its own choices; ``lead`` = the one a type is mostly built with."""
+    out = [Field("body", "Body", (*(Option(m.id, m.label, m.weight) for m in sorted(modules("body"), key=lambda m: m.id != lead)), Option("none", "None, a bare chassis", .3)), True, "Body")]
     m = module("body", i)
     if m is not None:
         out.append(Number("body_length", "Body length", *m.length[:3], "m", True, "Body"))
@@ -225,14 +225,14 @@ def form_of(sp: dict) -> str:
 def body_of(sp: dict) -> Optional[Body]:
     """The body on a chassis; None = none, or a van."""
     v = sp.get("body")
-    return None if form_of(sp) not in OPEN or isinstance(v, str) and v == "none" else module("body", v) or next(iter(modules("body")), None)
+    return None if form_of(sp) not in OPEN or isinstance(v, str) and v == "none" else module("body", v) or module("body", van_of(sp).usual.get("body")) or next(iter(modules("body")), None)
 
 
 def fields(sp: dict) -> tuple:
     chassis = form_of(sp) in OPEN
     head, last = _fixed(sp["design"][len("van_"):], chassis)
     b = body_of(sp)
-    return (*head, *SL.fields(SHELF, van_of(sp), {**sp, "form": form_of(sp)}), *(_of_body(b.id if b else "none") if chassis else ()), *last)
+    return (*head, *SL.fields(SHELF, van_of(sp), {**sp, "form": form_of(sp)}), *(_of_body(b.id if b else "none", van_of(sp).usual.get("body", "")) if chassis else ()), *last)
 
 
 @lru_cache(None)

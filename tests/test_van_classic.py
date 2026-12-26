@@ -1,0 +1,116 @@
+"""The classic van (task 0887i): two faces, its glass where the real one's is, its own bed, colours and age, what Random makes of it."""
+from __future__ import annotations
+
+import os
+import sys
+
+import numpy as np
+import pytest
+
+pytest.importorskip("bpy")
+
+from fresing_render.core import vehicles as V                                                          # noqa: E402
+from fresing_render.core.vehicles import modular, paint, slots as SL, van_frame as F, van_kit as K     # noqa: E402
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+FACES = ("split", "curved")
+KEEP = ("closed", "crew", "half", "glazed", "chassis", "chassis_crew")
+
+
+def new(**kw):
+    sp = V.new("van", design="van_classic")
+    for k, v in kw.items():
+        sp = V.change(sp, **{k: v})
+    return sp
+
+
+def whole(sp, level="near"):
+    lay = F.FRAME.layout(sp)
+    return modular.joined(lay.pieces(), lay.axle_list(), level, False, F.BUDGET)
+
+
+@pytest.mark.parametrize("face", FACES)
+def test_the_glass_sits_where_the_real_one_s_does(face):
+    """Every pane within 30 mm of the real one's, every slope within 2 degrees, the maker's sizes within 40 mm."""
+    import van_measure_classic as M
+    rows = M.measure(face)
+    assert len(rows) > 15
+    bad = [r for r in rows if abs(r[3]) > (2 if r[4] == "°" else 40 if "maker's" in r[0] else 30)]
+    assert not bad, bad
+
+
+@pytest.mark.parametrize("face", FACES)
+@pytest.mark.parametrize("form", KEEP)
+def test_every_body_with_both_faces_keeps_the_limits(face, form):
+    sp = new(form=form, van_face=face)
+    seen = {level: whole(sp, level) for level in ("near", "light")[:1 if form in ("half", "crew") else 2]}
+    for level, most in (("near", 60000), ("light", 12000)):
+        if level not in seen:
+            continue
+        m = seen[level]
+        assert K.triangles(m.parts) <= most, (level, K.triangles(m.parts))
+        assert all(np.isfinite(p.V).all() for p in m.parts)
+    names = {p.name for p in seen["near"].parts}
+    assert "BADGE" in names and not {n for n in names if n.startswith("BONNET")}, "the engine is at the rear"
+    assert "GRILLE" in " ".join(names) if face == "curved" else not any(n.startswith("GRILLE") for n in names)
+
+
+def test_the_same_outline_at_every_level():
+    for face in FACES:
+        a, b = (np.concatenate([p.V for p in whole(new(form="glazed", van_face=face), l).parts if not p.name.startswith(("AERIAL", "WIPER"))]) for l in ("near", "light"))
+        for f in (np.min, np.max):
+            assert np.abs(f(a, 0) - f(b, 0)).max() < .03
+
+
+def test_the_later_face_is_longer_and_its_words_say_so():
+    size = [F.FRAME.layout(new(form="glazed", van_face=f)).size() for f in FACES]
+    assert .10 < size[1][0] - size[0][0] < .18
+    assert "4.42 m" in next(f for f in V.fields(new()) if f.id == "length").options[0].label
+
+
+def test_a_pick_up_has_its_own_bed_and_nobody_else_gets_it():
+    for form in ("chassis", "chassis_crew"):
+        sp = new(form=form)
+        assert sp["body"] == "classic_bed"
+        assert V.why_not(sp, "body", "none") and V.why_not(sp, "body", "box")
+        assert V.why_not(sp, "van_awning", "out")
+    for t in F.modules("van"):
+        if t.id != "classic" and "chassis" in t.forms:
+            sp = V.change(V.new("van", design="van_" + t.id), form="chassis")
+            assert sp["body"] != "classic_bed" and V.why_not(sp, "body", "classic_bed")
+
+
+def test_the_roof_windows_belong_to_the_early_bus():
+    sp = new(form="glazed", van_face="split", van_sky="windows")
+    assert any(p.name.startswith("ROOF GLASS") or "SKY" in p.name for p in whole(sp).parts)
+    for k, v in (("van_face", "curved"), ("form", "closed"), ("roof", "medium")):
+        assert V.why_not(sp, k, v)
+
+
+def test_two_colours_only_with_a_dividing_line_of_its_own():
+    assert "two" in paint.schemes(new())
+    for t in F.modules("van"):
+        if t.id != "classic":
+            assert "two" not in paint.schemes(V.new("van", design="van_" + t.id))
+    ages = [paint.numbers(new(van_age=a))["r"][2] for a in ("restored", "kept", "faded", "rusty")]
+    assert ages == sorted(ages) and ages[0] == 0 and ages[-1] == 1
+
+
+def test_every_slot_has_two_choices():
+    for face in FACES:
+        sp = new(form="glazed", van_face=face)
+        for f in V.fields(sp):
+            if f.id in SL.SLOTS:
+                real = [o.id for o in f.options if o.id != SL.NONE and not o.id.startswith("plain_") and not V.why_not(sp, f.id, o.id)]
+                assert len(real) >= 2, f.id
+
+
+def test_random_makes_an_old_one_never_a_van_at_work():
+    got = [V.random_spec(i, {"design": "van_classic"}) for i in range(120)]
+    schemes = {sp["paint"]["scheme"] for sp in got}
+    assert "two" in schemes and not schemes & {"company", "contractor", "stripes"}
+    assert {sp["van_face"] for sp in got} == set(FACES)
+    assert all(not sp.get(f) for sp in got for f in ("on_roof", "outside", "at_front", "at_rear"))
+    assert all(sp.get("body") in (None, "classic_bed") for sp in got)
+    weights = {t.id: t.often for t in F.modules("van")}
+    assert weights["classic"] < .1 * sum(weights.values()), "seldom"

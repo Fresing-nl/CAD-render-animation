@@ -64,6 +64,8 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None) -> dict:
     """The paint of this number. ``held`` = schemes, ``colours`` = the only colours, ``kit`` = (name, colour 1, colour 2) of a brand kit."""
     k = SP.get(sp["kind"])
     ok = [s for s in schemes(sp) if held is None or s in held]
+    if held is None and SP.design_of(sp).belt:                    # an old private one, a camper, one at an event: never a parcel or building van of today
+        ok = [s for s in ok if s in ("white", "one", "two")]
     if colours and held is None:                                  # "these three colours": the schemes that show nothing else
         ok = [s for s in ok if s in ("one", "cab", "line", "stripes", "two")]
     scheme = SP.pick(seed, "scheme", [(s, 90 if s == "two" else SCHEMES[s][1] or (1 if held else 0)) for s in ok]) or "one"

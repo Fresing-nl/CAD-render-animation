@@ -377,7 +377,7 @@ class Layout(TS.Layout):
                     self.clash(why, *own, "wall", "rear_doors", "side_door", "drive", "power", "roof", "body", "form", entry=e)
 
     def rules(self) -> None:
-        now = {n: self.one(n) for n in ("form", "length", "roof", "side_door", "rear_doors", "wall", "drive", "power") if n in self.f}
+        now = {n: self.one(n) for n in ("form", "length", "roof", "side_door", "rear_doors", "wall", "drive", "power", "body") if n in self.f}
         now.update({n: self.one(n) for n in ("van_" + f.id for f in self.van.fields if f.sort == "one") if n in self.f})
         for r in self.van.rules:
             if r.broken(now):

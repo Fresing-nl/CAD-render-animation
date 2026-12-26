@@ -16,6 +16,7 @@ from fresing_render.core import lamps as L, vehicles as V             # noqa: E4
 from fresing_render.core.vehicles import assembly, bake, kit, modular, slots as SL, spec as S, truck_frame as TF, van_frame as VF   # noqa: E402
 
 FRAMES = {"truck": TF, "van": VF}
+REAL = ("large", "classic")                                             # types with parts of their own: the plain ones are not measured against them
 TYPES = [("truck", t.id) for t in TF.modules("cab") if t.slots] + [("van", t.id) for t in VF.modules("van") if t.slots]
 
 
@@ -44,7 +45,7 @@ def shut(sp, i):
 def every(kind, i):
     """(slot, option) of every choice the slots of a type bring."""
     sp = new(kind, i)
-    return [(f.id, o.id) for f in V.fields(sp) if f.id in SL.SLOTS for o in f.options]
+    return [(f.id, o.id) for f in V.fields(sp) if f.id in SL.SLOTS for o in f.options if not (i in REAL and o.id.startswith("plain_"))]
 
 
 # ------------------------------------------------------------------------------------------- the shelf
@@ -227,7 +228,7 @@ def test_the_shape_that_is_shown(kind, i):
     F, sp = FRAMES[kind], new(kind, i)
     q = sp
     for s, p in every(kind, i):
-        if p.startswith("plain_") and not V.why_not(q, s, p) and q[s] == SL.STANDARD:
+        if p.startswith("plain_" if i not in REAL else "") and p != SL.NONE and not V.why_not(q, s, p) and q[s] == SL.STANDARD:
             q = V.change(q, **{s: p})
     a, b = whole(sp), whole(q)
     kinds = lambda m: sorted({l.kind for l in m.lamps} - {"daytime", "front_fog"})                          # noqa: E731

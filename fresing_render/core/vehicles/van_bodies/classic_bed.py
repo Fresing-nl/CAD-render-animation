@@ -89,6 +89,6 @@ def canvas(b, v, L):
             b.add(bar("TILT SEAM", "canvas", o + [0, 0, .002], [(-.002, -.02), (.003, -.012), (.003, .012), (-.002, .02)], np.array([1.0, 0, 0])))
 
 
-MODULE = Body("classic_bed", "Its own flat bed", make, weight=30, fields=(Field("tilt", "Cover", (Option("none", "Open", 3), Option("canvas", "Canvas over hoops", 1)), True, "Body"),), length=(1.60, 2.85, .05, 2.65),
+MODULE = Body("classic_bed", "Its own flat bed", make, weight=1, fields=(Field("tilt", "Cover", (Option("none", "Open", 3), Option("canvas", "Canvas over hoops", 1)), True, "Body"),), length=(1.60, 2.85, .05, 2.65),
               high=lambda v: TILT if v.tilt == "canvas" else HIGH, width=lambda v: WIDE, gives=("floor", "open"), mass=lambda v: .05, least=lambda v: .2, asks=("bed",),
               needs=(("classic", "This bed is part of the classic pick-up"),), close=False)
