@@ -4,6 +4,7 @@ bulwark, a cap or a rubbing strip round her, wires and masts, sails, nets, peopl
 Sizes are written as on a drawing: ``f`` = metres from her stern, y to port, z over the water, for one boat of ``Draft.size``. ``Lay`` lays them out for another
 length and beam: between ``grow[0]`` and ``grow[1]`` she gets longer, her ends keep their shape; the breadth follows her beam.
 """
+import functools
 import math
 from dataclasses import dataclass, replace
 from typing import Callable, Optional
@@ -136,7 +137,12 @@ def body(b):
 
 def well(b, t, floor, f0, f1, high=6.0, round_=True):
     """What an open boat leaves empty: her own lines moved in by ``t`` down to a floor (a number, or f(f) -> height), from f0 to f1. A solid to take away."""
-    fz = floor if callable(floor) else lambda f: floor
+    asked = floor if callable(floor) else lambda f: floor
+
+    def fz(f):
+        """The floor, higher where her sides close under it (towards the bow): it never comes through her skin."""
+        z = np.linspace(asked(f), b.on(1, f)[1], 40)
+        return float(next((q for q in z if b.side(f, q) > t + .035), z[-1] - .01))
     f = np.linspace(f0, f1, by(26, 16, 6))
     rows = []
     for q in f:
@@ -332,6 +338,19 @@ def barge(L, B, z, T, bow=4.0, stern=3.0, nose=.42, tail=.86, rise=.55, sheer=.1
     return (tuple((f, 0, zz + .02) for f, _y, zz in S_(0, z, 0, sheer)), S_(0, z, 0, sheer), S_(.02, z * .45, bow * .035, sheer * .8), S_(.05, -.05 * T, bow * .07, .02), bilge, bot(.92), bot(.45), mid)
 
 
+def plain(M, name, mat, angle=30, node="body"):
+    """A solid of one look as a part."""
+    p = H.faces(M, name, lambda c, n: np.full(len(c), mat, object), angle)
+    return replace(p[0], name=name, node=node) if isinstance(p, list) else p
+
+
+def post(name, mat, a, c, w0, d0, w1=None, d1=None, node="body", r=.0):
+    """A square post or beam between two places: ``w`` along her, ``d`` across (at ``a``, at ``c``)."""
+    w1, d1 = w0 if w1 is None else w1, d0 if d1 is None else d1
+    P = [E(q, float) + [i * w / 2, j * e / 2, 0] for q, w, e in ((a, w0, d0), (c, w1, d1)) for i in (-1, 1) for j in (-1, 1)]
+    return plain(m3.Manifold.hull_points(E(P)), name, mat, 20, node)
+
+
 def foil(chord, thick, n=10):
     """A wing's outline [(x, y)], its nose at x = 0, going aft."""
     x = (1 - np.cos(np.linspace(0, math.pi, n))) / 2
@@ -483,11 +502,115 @@ def block(at, r=.13, mat="gear", node="body", turn=(0, 1, 0)):
 
 
 # --------------------------------------------------------------------------------------------- people, marks
+# How people sit and stand in small boats (``props_detail.POSES`` says what the angles are; the arms were worked out so that both hands lie on the paddle's shaft with its blade in the
+# water, or on the bars)
+ROWING = {"pelvis": (8, 0, 0), "spine": (10, 0, 0), "chest": (6, 0, 0), "head": (-10, 0, 0), "l_thigh": (76, 7, 0), "r_thigh": (76, 7, 0), "l_shin": 34, "r_shin": 34, "l_foot": 8, "r_foot": 8,
+          "l_arm": (56, 6, 0), "r_arm": (56, 6, 0), "l_forearm": 18, "r_forearm": 18, "l_fingers": .9, "r_fingers": .9}
+PADDLING = {"pelvis": (-2, 0, 0), "spine": (5, 0, 8), "chest": (4, 0, 10), "head": (0, 0, -14), "l_thigh": (80, 9, 0), "r_thigh": (80, 9, 0), "l_shin": 16, "r_shin": 16,
+            "l_foot": 0, "r_foot": 0, "l_arm": (56.1, -2.2, -1.2), "r_arm": (1.8, 18.5, 6.5), "l_forearm": 19.1, "r_forearm": 37.5, "l_fingers": 0.9, "r_fingers": 0.9}
+PADDLE_ONE = {**PADDLING, "l_thigh": (80, 2, 0), "r_thigh": (80, 2, 0), "chest": (4, 0, 14.4), "l_arm": (56.4, 24.4, -18.0), "r_arm": (11.1, 32.6, -39.2), "l_forearm": 69.0, "r_forearm": 38.5}
+STAND_PADDLE = {"spine": (8, 0, 6), "chest": (9.7, 0, -10.6), "head": (0, 0, -8), "l_thigh": (14, 8, 0), "r_thigh": (14, 8, 0), "l_shin": 18, "r_shin": 18,
+                "l_foot": 4, "r_foot": 4, "l_arm": (115.9, -25.0, -16.3), "r_arm": (49.8, 17.7, -5.0), "l_forearm": 41.2, "r_forearm": 5.6, "l_fingers": 0.9, "r_fingers": 0.9}
+STEERING = {"spine": (4, 0, 0), "head": (-2, 0, 0), "l_thigh": (80, 9, 0), "r_thigh": (80, 9, 0), "l_shin": 74, "r_shin": 74,
+            "l_arm": (22, 8, 0), "l_forearm": 40, "r_arm": (4, 38, 0), "r_forearm": 38, "l_fingers": 0.6, "r_fingers": 0.9}
+ASTRIDE = {"pelvis": (6, 0, 0), "spine": (12, 0, 0), "chest": (6, 0, 0), "head": (-14, 0, 0), "l_thigh": (62, 24, 0), "r_thigh": (62, 24, 0), "l_shin": 78, "r_shin": 78,
+           "l_foot": 8, "r_foot": 8, "l_arm": (46.7, 27.5, 0.1), "r_arm": (49.6, 5.0, 15.4), "l_forearm": 83.6, "r_forearm": 83.8, "l_fingers": 0.9, "r_fingers": 0.9}
+
+
+class Pose(dict):
+    """A pose that can be kept by its name (``boat_crew`` keeps what it has made)."""
+    def __init__(self, name, d):
+        super().__init__(d)
+        self.name = name
+
+    def __hash__(self):
+        return hash(self.name)
+
+
+ROWING, PADDLING, PADDLE_ONE, STAND_PADDLE, STEERING, ASTRIDE = (Pose(n, d) for n, d in (("ROWING", ROWING), ("PADDLING", PADDLING), ("PADDLE_ONE", PADDLE_ONE), ("STAND_PADDLE", STAND_PADDLE), ("STEERING", STEERING), ("ASTRIDE", ASTRIDE)))
+
+
+@functools.lru_cache(maxsize=64)
+def bones(pose, height, look=0):
+    """Where the hands, the hips and the soles of someone in this pose are, looking along +x from (0, 0, 0): {"l_hand": (x, y, z), …}; the figure's feet are at z = 0."""
+    from ... import props_detail as D
+    from ..boat_kit import SITTING
+    _s, sk, up = D._raw_person(SITTING if pose == "SITTING" else pose, "WORKSHOP", False, False, look, D.LIGHT)
+    k = height / D.REST_HEIGHT if height else 1.0
+    return {n: E([-q[1], q[0], q[2] + up]) * k for n, q in ((n, (sk[n][0] + sk[n][2]) / 2 if n.endswith("hand") else sk[n][0]) for n in ("l_hand", "r_hand", "pelvis", "l_foot", "r_foot"))}
+
+
+# What people wear who are not at work: (above the waist, below it)
+DRESS = (("wear_blue", "wear_tan"), ("wear_white", "canvas"), ("wear_red", "wear_black"), ("wear_tan", "wear_blue"), ("wear_green", "wear_tan"), ("wear_ochre", "canvas"), ("cloth", "wear_tan"), ("wear_black", "wear_blue"), ("wear_white", "wear_black"), ("wear_blue", "wear_black"))
+
+
+def _halves(p, z):
+    """A part cut by the level z: (above, below), the seam a clean line."""
+    V, N, T = p.V, p.N, p.T
+    up = V[:, 2][T] > z
+    k = up.sum(1)
+    A, B, nv, nn = [T[k == 3]], [T[k == 0]], [], []
+    base = len(V)
+    for one, side, other in ((1, A, B), (2, B, A)):                                                   # one corner alone on its side
+        Q = T[k == one]
+        lone = np.argmax(up[k == one] == (one == 1), 1)
+        i = np.arange(len(Q))
+        a, b, c = Q[i, lone], Q[i, (lone + 1) % 3], Q[i, (lone + 2) % 3]
+        new = []
+        for q in (b, c):
+            t = ((z - V[a, 2]) / (V[q, 2] - V[a, 2]))[:, None]
+            nv.append(V[a] + (V[q] - V[a]) * t)
+            nn.append(N[a] + (N[q] - N[a]) * t)
+            new.append(base + np.arange(len(a)))
+            base += len(a)
+        side.append(np.stack([a, new[0], new[1]], 1))
+        other += [np.stack([new[0], b, c], 1), np.stack([new[0], c, new[1]], 1)]
+    V, N = np.concatenate([V, *nv]), np.concatenate([N, *nn])
+    N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    out = []
+    for q in (A, B):
+        q = np.concatenate(q)
+        use, t = np.unique(q, return_inverse=True)
+        out.append(Part(p.name, p.mat, V[use], t.reshape(-1, 3), N[use], p.node))
+    return out
+
+
+def folk(at, turn=0.0, pose="STANDING", height=1.75, look=0, jacket=False, dress=None, above=None):
+    """Someone in their own clothes: a top and trousers of another colour (``DRESS``). ``above`` = what lies lower than this is left out (legs inside a closed deck)."""
+    got = K.person((0, 0, 0), turn, pose, "OFFICE", height, look, helmet=False, jacket=jacket)
+    top, legs = DRESS[(look if dress is None else dress) % len(DRESS)]
+    waist = bones(pose, height, look)["pelvis"][2] + .085 * height / 1.78
+    out = []
+    for p in got:
+        if above is not None:
+            p = _halves(p, above - at[2])[0]
+        for q, mat in zip(_halves(p, waist), (top, legs)) if p.mat == "cloth" else ((p, p.mat),):
+            if len(q.T):
+                out.append(replace(q.moved(t=at), mat=mat))
+    return out
+
+
+@functools.lru_cache(maxsize=32)
+def _reach(name, height, look, rise):
+    """The pose ``name`` with its arms raised so the hands are ``rise`` over the hips."""
+    base = {"ROWING": ROWING}[name]
+    best = None
+    for a in range(30, 112, 3):
+        q = Pose(f"{name}{a}", {**base, "l_arm": (a, 6, 0), "r_arm": (a, 6, 0)})
+        h = bones(q, height, look)
+        d = abs(h["l_hand"][2] - h["pelvis"][2] - rise)
+        if best is None or d < best[0]:
+            best = d, q
+    return best[1]
+
+
 def people(b, crew, parts, up=None, shift=(0, 0, 0)):
-    """``crew`` = [(f, y, z or None = her deck, turn, pose, outfit, height, look, jacket)]."""
+    """``crew`` = [(f, y, z or None = her deck, turn, pose, outfit, height, look, jacket)]; the outfit "OFFICE" = their own clothes."""
     for f, y, z, turn, pose, outfit, high, look, *jacket in crew:
         p = (b.X(f) + shift[0], b.Y(y) + shift[1], (b.deck(f, y) if z is None else z) + shift[2])
-        parts += K.person(p, turn, pose, outfit, high, look, helmet=outfit == "OFFSHORE", jacket=jacket[0] if jacket else None)
+        if light():
+            continue
+        parts += folk(p, turn, pose, high, look, bool(jacket and jacket[0])) if outfit == "OFFICE" else K.person(p, turn, pose, outfit, high, look, helmet=False, jacket=jacket[0] if jacket else None)
 
 
 def marks(b, v, parts, tree, bow=None, stern=None, h=.28, port=.12, draught=(), mat="mark"):

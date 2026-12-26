@@ -21,6 +21,8 @@ PLAIN.update({
     "teak": ((.36, .235, .125), .72, 0, 0), "varnish": ((.215, .072, .022), .22, 0, .9), "plank": ((.30, .215, .13), .75, 0, 0), "sail": ((.80, .79, .74), .75, 0, 0),
     "net": ((.020, .165, .095), .85, 0, 0), "net_warm": ((.52, .17, .030), .85, 0, 0), "board": ((.03, .30, .38), .45, 0, .3), "cushion": ((.62, .59, .52), .85, 0, 0), "brick": ((.30, .115, .065), .85, 0, 0),
     "water": ((.05, .32, .42), .08, 0, .5), "leaf": ((.045, .13, .030), .75, 0, 0),
+    "wear_red": ((.30, .030, .025), .85, 0, 0), "wear_black": ((.022, .023, .026), .85, 0, 0), "wear_tan": ((.36, .27, .17), .85, 0, 0), "wear_green": ((.055, .13, .075), .85, 0, 0),
+    "wear_white": ((.66, .65, .62), .85, 0, 0), "wear_ochre": ((.52, .27, .045), .85, 0, 0), "wear_blue": ((.07, .17, .32), .85, 0, 0),
 })
 PLATED = {"plating": "hull", "walls": "house", "floor": "deck", "trim": "funnel", "lift": "crane"}               # the same paints on plate: seams, welds, slight waves, wear where it is walked and rubbed
 GLASS = {"glass": (.36, .42, .42), "clear": (.93, .95, .95)}

@@ -167,7 +167,7 @@ def motor_house(v, b, parts, moves, lamps):
         lamps += [F.nav(parts, "side.L", "side_red", (X(6.62), 1.42, 3.22), d=.07, h=.08), F.nav(parts, "side.R", "side_green", (X(6.62), -1.42, 3.22), d=.07, h=.08), F.nav(parts, "masthead", "masthead", (x - .10, 0, 5.40), d=.07, h=.09),
                   F.nav(parts, "stern", "stern", (X(.96), 0, 3.02), (-1, 0, 0), d=.07, h=.08), F.nav(parts, "anchor", "round_white", (x - .22, 0, 5.70), d=.07, h=.09)]
     if v.helm == "yes":
-        parts += K.person((X(5.28), -.35, z), 0, "OPERATOR", "OFFICE", 1.80, 1, helmet=False)
+        parts += C.folk((X(5.28), -.35, z), 0, "OPERATOR", 1.80, 1)
 
 
 # --------------------------------------------------------------------------------------------- the sailing yacht
@@ -194,7 +194,7 @@ def _fin(b, M):
     return M + skeg if skeg is not None else M
 
 
-SAILING_YACHT = Draft((12.3, 4.18, 3.10, KEEL), SAIL, (4.2, 7.0), (4.4, 5.0), 7.4, _fin, (3.35, 0, -.70, .24), ballast=.10)
+SAILING_YACHT = Draft((12.3, 4.18, 3.10, KEEL), SAIL, (4.2, 7.0), (4.4, 5.0), 7.6, _fin, None, ballast=.10)
 
 
 def _coachroof(b):
@@ -276,6 +276,12 @@ def sailing_yacht(v, b, parts, moves, lamps):
         parts += C.arch("SPRAYHOOD WINDOW", "frit", [w[0] + [.022, 0, .012], w[1] + [.020, 0, .014]], .004) + [tube("SPRAYHOOD BOW", "chrome", a[3] + [0, 0, .01], .014, m)]
     _rig(v, b, parts, moves, lamps, at)
     # the rudder
+    P = E([X(3.42), 0, -.80])                                                                          # her engine's leg with a folding propeller
+    leg = m3.CrossSection([C.foil(.30, .30, by(12, 8, 5)) + [P[0] + .20, 0]]).extrude(.60).translate([0, 0, -.80])
+    parts += [C.plain(leg, "SAIL DRIVE", "alu", 40), cyl("SAIL DRIVE", "alu", P + [-.20, 0, 0], P + [.20, 0, 0], .055, by(16, 10, 5), r2=.03)]
+    if not light():
+        parts += F.turned(F.propeller((0, 0, 0), .19, 2, "prop")[0], t=tuple(P - [.23, 0, 0]))
+        moves["prop"] = Move(tuple(P - [.23, 0, 0]), (1, 0, 0), free=True, title="Propeller")
     got, mv = F.rudder((X(1.25), 0, -.18), 1.42, .62, .13, "rudder", "gel")
     parts += got
     moves.update(mv)
@@ -427,7 +433,7 @@ def launch_house(v, b, parts, moves, lamps):
     lamps.append(p)
     moves.update(mv)
     if v.helm == "yes":
-        parts += K.person((X(4.15), -.36, .62), 0, "OPERATOR", "OFFICE", 1.78, 1, helmet=False)
+        parts += C.folk((X(4.15), -.36, .62), 0, "OPERATOR", 1.78, 1)
 
 
 INDOORS = C.indoors

@@ -270,8 +270,8 @@ CREW = {"stowed": ((7.9, 1.0, None, 200, "WALKING", "OFFSHORE", 1.80, 1), (4.0, 
 
 def trawler(v, b, parts, moves, lamps):
     V, T, tree = _hull(v, b, parts, FORE, FORE[0][0])
-    C.marks(b, v, parts, tree, (22.4, 2.55), 1.50, .30, .14, (1.6, 13.0, 21.6))
-    C.number(b, "NL 482", parts, tree, 20.0, 2.55, .42)
+    C.marks(b, v, parts, tree, (22.7, 2.60), 1.50, .30, .14, (1.6, 13.0, 21.6))
+    C.number(b, "HV 482", parts, tree, 20.0, 2.55, .42)
     _foredeck(b, parts, FORE)
     _mast(b, parts, lamps)
     _gallows(b, parts, 1.35, 4.0, 2.55)
@@ -357,8 +357,8 @@ def trawler_house(v, b, parts, moves, lamps):
 # --------------------------------------------------------------------------------------------- the cutter's gear
 def cutter(v, b, parts, moves, lamps):
     V, T, tree = _hull(v, b, parts, WHALE, WHALE[0][0])
-    C.marks(b, v, parts, tree, (22.3, 2.45), 1.50, .28, .14, (1.6, 12.0, 21.6))
-    C.number(b, "UK 63", parts, tree, 20.6, 2.40, .42)
+    C.marks(b, v, parts, tree, (22.75, 2.50), 1.50, .28, .14, (1.6, 12.0, 21.6))
+    C.number(b, "HV 63", parts, tree, 20.55, 2.40, .42)
     _foredeck(b, parts, WHALE)
     X, z = b.X, b.deckz + .05
     # two net drums, one behind and over the other, on the stern's gantry
