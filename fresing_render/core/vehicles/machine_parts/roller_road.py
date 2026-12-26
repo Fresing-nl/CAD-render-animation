@@ -137,7 +137,7 @@ def lamp(b, x, y, z, e, s):
     w, h = .15 * s ** .5, .10 * s ** .5
     b.add(X.pressed("HEAD LAMP CASE", "plastic", [(y - w * .56, z - h * .62), (y + w * .56, z - h * .62), (y + w * .56, z + h * .62), (y - w * .56, z + h * .62)], .018, FACING, x - .03, x + .022, (.004, .010), pick(5, 2, 1), pick(3, 1, 1)))
     b.lamp("HEAD LAMP", f"dipped.{c}", "dipped", (.012, w * .90, h), (x + .019, y, z), (1, 0, 0), .008, "lens_glass")
-    b.lamp("TURN LAMP", f"indicator_front.{c}", "indicator", (.016, w * .30, h), (x + .008, y + e * w * .80, z), (1, 0, 0), .006, "lens_amber", function="left" if e > 0 else "right")
+    b.lamp("TURN LAMP", f"indicator_front.{c}", "indicator", (.016, w * .30, h), (x + .008, y + e * w * .70, z), (1, 0, 0), .006, "lens_amber", function="left" if e > 0 else "right")
 
 
 def flange(b, v, q):
