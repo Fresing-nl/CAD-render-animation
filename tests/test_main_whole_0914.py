@@ -88,7 +88,8 @@ def test_without_the_look_at_main_they_were_sent_back(big, monkeypatch):
 
 
 def test_files_that_come_back_while_the_step_waits(big):
-    """They were gone for 19 s: the same step goes on, and pushes nothing into the hands of whoever puts them back."""
+    """They were gone for 19 s: the step pushes nothing into the hands of whoever puts them back; its line wakes the next
+    one, which starts from a whole checkout."""
     env, out, seen = big, [], []
     good, bad = git(env.cwd, "rev-parse", "origin/main"), on_main(env, wipe, "TASKS: built")
 
@@ -98,6 +99,7 @@ def test_files_that_come_back_while_the_step_waits(big):
             on_main(env, put_back(good), "Put back")
         seen.append(seconds)
     env.pause = pause
+    assert mt.step(env, log=out.append) == 0 and seen == [mt.LOST_WAITS[0]] and not train(env)["train"]
     assert mt.step(env, log=out.append) == 0
     st = train(env)
     assert st["train"]["tasks"] == ["0601", "0602", "0603"], out
@@ -306,13 +308,13 @@ def test_two_chats_two_rows_at_the_same_moment(two, monkeypatch):
     change(b, "TASKS.md", "| T2 | open", "| T2 | running b")
     real, raced = pt.ci_status.push_claim, []
 
-    def push(*args):
+    def push(*args, **kw):
         if not raced:                             # b is quicker, between a's look at main and its push
             raced.append(1)
             cwd = os.getcwd()
             assert go(b, "TASKS.md")[0] == 0
             os.chdir(cwd)
-        return real(*args)
+        return real(*args, **kw)
     monkeypatch.setattr(pt.ci_status, "push_claim", push)
     code, out = go(a, "TASKS.md")
     assert code == 0 and raced, out

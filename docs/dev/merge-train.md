@@ -36,10 +36,10 @@ App "Fresing merge train"). A session queues and ends its turn. The order:
    no single task named – the next train takes half. A task that conflicts only with a fellow passenger (not with
    `main`) waits for the next train at the front; one that conflicts with `main` goes back ("merge main into your
    branch"). **First of all it looks whether `main` has all its files (task 0914):** `main` against the last commit known to be whole
-   (the last landed train, else `main`'s last green run). 50 or more files outside `tasks/` gone, and no green run that was
+   (the last landed train, and `main`'s last green run when code came since). 50 or more files outside `tasks/` gone, and no green run that was
    made without them (a moved file is not gone) → no train starts, **nobody goes back**, a riding train waits, the waiting
    list stays; the step looks again for 5 minutes and names the commit in one line, `--queued` shows "NO TRAIN: main lost …"
-   first. Put the files back (a commit forward, no force) and it goes on by itself. A clean-up that landed by the train or
+   first. Put the files back (a commit forward, no force, no `[skip ci]`: its run wakes the train) and it goes on by itself. A clean-up that landed by the train or
    the claim path was tested without the files and stops nothing (largest so far: 38 files in one commit); one pushed straight
    to `main` on purpose: Actions → Tests → Run workflow on `main`, green = the train goes on. The check, the merges and the
    landing use the same commit.

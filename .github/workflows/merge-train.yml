@@ -81,7 +81,8 @@ jobs:
       - name: The train's own code is on main
         run: |
           for s in 30 60 120 240; do
-            if [ -f tools/merge_train.py ] && [ -f tools/ci_status.py ]; then break; fi
+            if [ -f tools/merge_train.py ] && [ -f tools/ci_status.py ] && [ -f tools/shared_lists.py ] && \
+               [ -f tools/requirements-dev.txt ] && [ -f fresing_render/__init__.py ]; then break; fi
             echo "main has lost the train's own code: looking again in $s s" | tee -a "$GITHUB_STEP_SUMMARY"
             sleep "$s"
             git fetch -q origin main:refs/remotes/origin/main && git checkout -q -B main origin/main

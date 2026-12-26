@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 import time
@@ -29,6 +30,7 @@ import merge_train  # noqa: E402
 import task_list  # noqa: E402
 
 TRIES = 6
+MARKS = re.compile(rb"(?m)^(?:<{7} |>{7} )")
 OWN = {merge_train.TRAIN: "tools/merge_train.py", merge_train.MERGING: "tools/ci_status.py",
        ci_status.QUEUE: "tools/ci_status.py"}
 
@@ -90,6 +92,7 @@ def merged_list(base: str, main: str, mine: str) -> str:
     except ValueError as exc:
         raise Refused(f"{task_list.PATH}: {exc}") from None
     was, there, my, new = rows
+    clashes += _moved(base, main, mine)
     same = lambda a, b: task_list._same(a, b)
     for k in my:                                       # what I wrote and main would not show
         if not same(my[k], was.get(k)) and k not in new:
@@ -102,9 +105,42 @@ def merged_list(base: str, main: str, mine: str) -> str:
                 for k in dict.fromkeys(clashes)]
         raise Refused(f"{task_list.PATH}: somebody changed the same row on main meanwhile:\n" + "\n".join(said)
                       + "\n  Take main's row into your checkout, change it there, and run this again.")
+    gone += _not_mine(base, mine, got)
     if gone:
         raise Refused(f"{task_list.PATH}: " + "; ".join(gone[:5]))
     return got
+
+
+def _moved(base: str, main: str, mine: str) -> list[str]:
+    """Rows one side moved to another table (Done) and the other side changed: the words of the other would be dropped."""
+    def by_number(text):
+        out: dict[str, dict] = {}
+        for name, t in task_list.parse(text)[1].items():
+            for row in t.rows.values():
+                if task_list.number(row):
+                    out.setdefault(task_list.number(row), {})[name] = task_list._bare(row)
+        return out
+    b, o, t = (by_number(x) for x in (base, main, mine))
+    out = []
+    for n, was in b.items():
+        a, m = o.get(n, {}), t.get(n, {})
+        if a != m and a != was and m != was and (set(a) != set(was) or set(m) != set(was)):
+            out += [f"{n} under {name}" for name in (a or was)]
+    return out
+
+
+def _not_mine(base: str, mine: str, got: str) -> list[str]:
+    """A table's names, or an order of its rows, that I changed and that main changed too: main's would stay unsaid."""
+    b, m, g = (task_list.parse(x)[1] for x in (base, mine, got))
+    out = []
+    for name in m.keys() & b.keys() & g.keys():
+        if m[name].head != b[name].head and m[name].head != g[name].head:
+            out.append(f"the names of the table {name}: somebody changed them on main meanwhile")
+        both = [k for k in b[name].rows if k in m[name].rows and k in g[name].rows]
+        order = lambda t: [k for k in t[name].rows if k in both]
+        if order(m) != both and order(m) != order(g):
+            out.append(f"the order of the rows under {name}: somebody changed it on main meanwhile")
+    return out
 
 
 def merged(path: str, base: bytes | None, main: bytes | None, mine: bytes) -> bytes:
@@ -136,6 +172,9 @@ def push(names: list[str], message: str, base: str = "HEAD", log=print, pause=ti
             with open(os.path.join(top, p), "rb") as fh:
                 data = fh.read()
             was = _show(base, p)
+            if _git("ls-files", "-u", "--", f":(top,literal){p}").stdout or (
+                    MARKS.search(data) and not MARKS.search(was or b"")):
+                raise Refused(f"{p} has an unsettled conflict in this checkout (<<<<<<<): settle it first")
             crlf = was is not None and b"\r\n" not in was and b"\r\n" in data and _text(data) is not None
             mine[p] = data.replace(b"\r\n", b"\n") if crlf else data           # a Windows editor's line ends
             if mine[p] == was:
@@ -149,14 +188,15 @@ def push(names: list[str], message: str, base: str = "HEAD", log=print, pause=ti
             if r.returncode:
                 err = r.stderr.strip()
                 continue
-            files = {p: merged(p, _show(base, p), _show("origin/main", p), mine[p]) for p in paths}
-            files = {p: d for p, d in files.items() if d != _show("origin/main", p)}
+            now = _git("rev-parse", "origin/main", text=True).stdout.strip()      # one commit: what is read is pushed on
+            files = {p: merged(p, _show(base, p), _show(now, p), mine[p]) for p in paths}
+            files = {p: d for p, d in files.items() if d != _show(now, p)}
             if not files:
                 log("main has it already: nothing to push.")
                 return 0
-            ok, err = ci_status.push_claim(None, message, files)
+            ok, err = ci_status.push_claim(None, message, files, base=now)
             if ok:
-                log(f"On main: {', '.join(files)} ({_git('rev-parse', '--short', 'origin/main', text=True).stdout.strip()}). "
+                log(f"On main: {', '.join(files)}. "
                     "Your checkout still has the edit uncommitted: git checkout -- <file> drops it, or commit it on your branch.")
                 return 0
             if "not pushed:" in err:

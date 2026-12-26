@@ -635,8 +635,14 @@ def _released() -> set[str]:
     return {r["tag_name"][1:] for r in rels if r["tag_name"].startswith("v") and "rehearsal" not in r["tag_name"]}
 
 
-def _main_text(path: str) -> str:
-    r = subprocess.run(["git", "show", f"origin/main:{path}"], capture_output=True, text=True)
+def _main_text(path: str, cwd: str | None = None) -> str:
+    """The file on main ('' = none). A file under tasks/ – the claim, the queue, the train's list – that somebody's push
+    took out (task 0914): as it was last there, never "the claim is free" or "nobody waits"."""
+    run = lambda *a: subprocess.run(["git", *a], capture_output=True, text=True, encoding="utf-8", cwd=cwd)
+    r = run("show", f"origin/main:{path}")
+    if r.returncode and path.startswith("tasks/"):
+        last = run("log", "-1", "--format=%H", "--diff-filter=AM", "origin/main", "--", path).stdout.strip()
+        r = run("show", f"{last}:{path}") if last else r
     return r.stdout if r.returncode == 0 else ""
 
 
@@ -837,10 +843,11 @@ def _current_task(branch: str) -> str:
     return task_of_branch(branch)
 
 
-def push_claim(new_text: str | None, message: str, extra: dict | None = None) -> tuple[bool, str]:
+def push_claim(new_text: str | None, message: str, extra: dict | None = None, base: str = "origin/main") -> tuple[bool, str]:
     """Commit tasks/MERGING.md = new_text (None: leave it) and the files in ``extra`` (path -> text or bytes; task 0584b:
     the queue; task 0914: tools/push_tasks.py) on top of origin/main in a worktree of its own, as ONE commit, and push it
-    to main. Only the named files are staged, and a commit that holds anything else is not pushed (task 0914)."""
+    to main. ``base``: the commit of main the texts were made from – with it a fetch by anybody else in this clone in between
+    cannot put them on top of a newer main (GitHub refuses the push then). Only the named files are staged, and a commit that holds anything else is not pushed (task 0914)."""
     files = dict(extra or {})
     if new_text is not None:
         files[MERGING] = new_text
@@ -848,7 +855,7 @@ def push_claim(new_text: str | None, message: str, extra: dict | None = None) ->
     tmp = tempfile.mkdtemp(prefix="fr-claim-")
     wt = os.path.join(tmp, "main")
     try:
-        r = subprocess.run(["git", "worktree", "add", "-q", "--detach", wt, "origin/main"], capture_output=True, text=True)
+        r = subprocess.run(["git", "worktree", "add", "-q", "--detach", wt, base], capture_output=True, text=True)
         if r.returncode:
             return False, r.stderr.strip()
         for path, text in files.items():

@@ -1,7 +1,8 @@
 """Task 0914, the independent tester ("breaker"): tries to get a finished task sent back while main lacks its files, to
 stop the merge train with a harmless commit, and to make tools/push_tasks.py lose somebody else's work.
 
-Tests named ``test_fault_*`` show a fault found (they fail on the code as it was written); the others are what held.
+Tests named ``test_fault_*`` show a fault found (they failed on the code as it was first written; mended in the same
+task); the others are what held.
 Small repositories and a fake GitHub only (tests/test_main_whole_0914.py)."""
 import os
 import re
@@ -117,6 +118,7 @@ def test_fault_a_step_that_started_on_a_lost_main_builds_with_that_checkout(big,
     write(r, need, "bpy\n")
     write(r, "tools/merge_train.py", "x\n")
     write(r, "tools/ci_status.py", "x\n")
+    write(r, "tools/shared_lists.py", "x\n")              # looked for too since the fix
     a_set(r, "a")
     commit(r, {}, "a list that needs Blender")
     git(r, "push", "-q", "origin", "HEAD:main")
