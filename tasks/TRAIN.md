@@ -18,15 +18,8 @@ task 0890a · claude/wizardly-fermi-vznbwe · 1bfabe219ac7e55a342a3ed67f4eebb53e
 task 0857c · claude/keen-goodall-9s6vde · 52791eb55cfa5a49346ace324c69c640010a3371 · run 51954748834 · queued 26 Dec 15:03
 task 0883i · claude/tender-cori-ymozxx · 1ea542d7c37b5dcac72150945519d890e43c23db · run 51825598373 · queued 26 Dec 15:04
 
-## On the train
-
-train 0.2.686 · train/0.2.686 · 7f23c398a42d117dc2c69a23e319889d124be713 · tasks 0803c, 0895c · started 26 Dec 14:35 · re-runs 1
-task 0803c · claude/sweet-brown-1tu4xw · ce82c03ebc718f8ca8fcf8bf778cb0be5838f49f · run 51947073813 · queued 26 Dec 13:49
-task 0895c · claude/funny-archimedes-z1bhcm · 938082e916d2ecc9b6df517f8181f0998e248230 · run 51948423586 · queued 26 Dec 14:01
-
 ## Left the train
 
-- 25 Dec 21:57 task 0807e sent back: a conflict with main in tests/test_tour_clash.py – merge main into your branch, push, queue again
 - 25 Dec 22:42 train 0.2.677 landed on main: tasks 0877b, 0881a, 0881b, 0881d (7d5b3a2)
 - 26 Dec 00:11 train 0.2.678 landed on main: tasks 0881c (bee03e3)
 - 26 Dec 00:21 task 0854c sent back: the lists every task writes again: tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 5 (CAMERA): step box lost the row "[\"L/box/row\", \"menu\", [\"FRESING_MT_ready_made\"], {\"icon\": \"CAMERA_DATA\", \"t…; tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 5 (CAMERA): step box has a row nobody's change explains: "[\"L/box/row\", \"popover\", [\"FRESING_PT_camera_tiles\"], {\"icon\": \"CAMERA_DATA\"…; tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 6 (CAMERA): step box lost the row "[\"L/box/row\", \"menu\", [\"FRESING_MT_ready_made\"], {\"icon\": \"CAMERA_DATA\", \"t…; tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 6 (CAMERA): step box has a row nobody's change explains: "[\"L/box/row\", \"popover\", [\"FRESING_PT_camera_tiles\"], {\"icon\": \"CAMERA_DATA\"…; tests/data/steps_0585g/dump.json.gz: crane / Boom up / step 2 (CAMERA): step box lost the row "[\"L/box/row\", \"menu\", [\"FRESING_MT_ready_made\"], {\"icon\": \"CAMERA_DATA\", \"t… (and 1 more)
@@ -56,3 +49,4 @@ task 0895c · claude/funny-archimedes-z1bhcm · 938082e916d2ecc9b6df517f8181f099
 - 26 Dec 14:32 train 0.2.685 landed on main: tasks 0883a, 0904b, 0906a, 0851e, 0858b, 0807e (b199a76)
 - 26 Dec 14:35 task 0847e waits for the next train: a conflict with task(s) 0803c, 0895c in fresing_render/blender/web3d_drawn.py, which are not on main yet
 - 26 Dec 14:35 task 0914 waits for the next train: a conflict with task(s) 0803c, 0895c in tests/test_merge_train.py, which are not on main yet
+- 26 Dec 15:05 train 0.2.686 landed on main: tasks 0803c, 0895c (093fb96)
