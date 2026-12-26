@@ -315,6 +315,7 @@
  ["set up the suspension of a truck", ["vehicles-on-wheels"]],
  ["save a vehicle set-up as a preset", ["vehicle-presets"]],
  ["put the crane on the road", ["crane-road"]],
+ ["let the crane drive in and set itself up", ["crane-arrive"]],
  ["crab steering", ["crane-road", "vehicle-presets"]],
  ["let the tracks of a machine tilt with the ground", ["track-sets"]],
  ["set up a tracked machine", ["track-sets"]],

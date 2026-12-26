@@ -27,6 +27,9 @@ fn(id="lifting.setup", order=1740, short="Crane pose", title="Crane pose and cha
 fn(id="lifting.crane_road", order=1745, short="Crane on road", title="Ready for the road: an all-terrain crane rolls, steers and crabs",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.crane_road", guide="crane-road",
    tour=("crane_road",), pccheck=("motion.vehicle_presets",), since="0.2.682", workspaces=_LIFT)     # task 0847b
+fn(id="lifting.crane_arrive", order=1747, short="Crane arrives", title="Drives in and sets up: an all-terrain crane's arrival as one animation",
+   family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.crane_arrive", guide="crane-arrive",
+   tour=("crane_arrival",), pccheck=("motion.crane_arrival",), since="next", workspaces=_LIFT)     # task 0847f
 fn(id="lifting.crane_setup", order=1750, short="Own crane", title="Set up your own crane: joints, hook, masses, load chart, Save", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.crane_setup", guide="lifting-own-crane",
    tour=("crane_setup",), pccheck=("lifting.setup",), since="0.2.161", changed="0.2.528", workspaces=_LIFT)

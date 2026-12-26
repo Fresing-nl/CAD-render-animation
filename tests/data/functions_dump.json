@@ -8472,6 +8472,32 @@
 "short": "Crane on road"
 },
 {
+"id": "lifting.crane_arrive",
+"title": "Drives in and sets up: an all-terrain crane's arrival as one animation",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.crane_arrive",
+"text": "",
+"prop": "",
+"guide": "crane-arrive",
+"tour": [
+"crane_arrival"
+],
+"pccheck": [
+"motion.crane_arrival"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane arrives"
+},
+{
 "id": "lifting.crane_setup",
 "title": "Set up your own crane: joints, hook, masses, load chart, Save",
 "family": "lifting",

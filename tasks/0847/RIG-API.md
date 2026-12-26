@@ -126,7 +126,7 @@ thing; a kind of its own calls `vehicle_ride.ride(k, b, item, ob, track, f0)` af
 **Crab (0847b).** `"crab": rad` = the largest crab angle, only when every axle steers (`V.crab_most`; else 0). Then the plan has a second leader
 `"crab"`, and per steered wheel a joint `<wheel>.crab` on `<wheel>.steer`, about the same king pin; the upright and the wheel ride on it. The body's way slants by
 the angle: `V.roll_step(spec, steer, ds, crab)`. One of the two alone is exact. Both at once: the wheel's angle is the sum, `V.crab_slip` says how far off
-its way it stands (a few degrees). `drive_car.from_rig` takes `crab` too; a drive has to key `"crab"` beside `"steer"` itself.
+its way it stands (a few degrees). `drive_car.from_rig` takes `crab` too; a drive keys `"crab"` beside `"steer"` (0847f, `vehicle_drive._steering`) wherever its track slides (`Track.v`).
 
 **Speeds (0847b).** `"speeds": {"top", "back", "acc", "dec"}` in m/s and m/s²; missing = the preset of its class (`vehicle_presets.speeds_of`).
 `drive_car.from_rig` applies them. They change no joint (no "Set it up again").

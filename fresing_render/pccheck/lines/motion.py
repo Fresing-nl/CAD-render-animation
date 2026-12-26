@@ -1784,6 +1784,47 @@ def motion_vehicle_presets(ctx):
     return "; ".join(notes)
 
 
+@line("motion.crane_arrival", "A crane drives onto site and sets itself up", "next",
+      what="Task 0847f: Drives in and sets up… for the 50 t all-terrain crane, with a hut on its left: it comes from the right, all steps are "
+           "ordinary ones; built, it ends where it stood, then its legs, jacks and boom come in turn; the time to make and to build it",
+      order=718)
+def motion_crane_arrival(ctx):
+    import bpy
+
+    from ...blender import animation, cameras, crane_arrival, lifting, render, workspaces
+    from ...blender.tour_sets import crane_arrival as tour_arrival
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    s = scene.fresing
+    crane = lifting.place(bpy.context, os.path.join(DATA, "lifting", tour_arrival.CRANE))
+    bpy.ops.mesh.primitive_cube_add(size=6.0, location=(-22.0, 22.0, 3.0))
+    bpy.context.object["fr_prop"] = "box"
+    bpy.context.view_layer.update()
+    t0 = time.time()
+    _check(bpy.ops.fresing.crane_arrive(side="AUTO", far=15.0, how="Working") == {"FINISHED"}, "Drives in and sets up did not run")
+    ctx.metric("make the arrival", time.time() - t0, "s")
+    crane = lifting.crane_named(scene, tour_arrival.CRANE)
+    a = crane_arrival.find(scene, crane)
+    _check(a is not None, "there is no animation")
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build the arrival", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour_arrival.check_arrival(scene)
+    scene.frame_set(1)
+    side = "right" if crane.root.matrix_world.translation.y < 0 else "left"
+    _check(side == "right", "it comes from the left, through the hut")
+    scene.frame_set(scene.frame_end)
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Arrival view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "crane_arrival.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "crane arrival", "The all-terrain crane at the end of its arrival: on its legs, the boom up (processor, draft)")
+    return f"from the {side}; {note}"
+
+
 @line("motion.made_chains", "Made tracks and digging chains, a boom that gets longer", "0.2.675",
       what="Task 0868b: a concept machine with plain blocks and discs gets two tracks in place of its blocks, a rubber track "
            "round two discs and two digging chains; built, they run, the boom tilts and slides 1 m out and its chain gets "

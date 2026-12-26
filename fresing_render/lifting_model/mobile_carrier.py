@@ -213,6 +213,18 @@ def wheel_wells(c, p, x0: float, x1: float, z0: float) -> list:
     return out
 
 
+def struts(c, p, light: bool) -> tuple:
+    """(radius, how far from the middle) of an axle's two suspension struts, (0, 0) = none."""
+    r = c.wheel_r
+    if light or p["deck"] - 520.0 - r <= 60.0:
+        return 0.0, 0.0
+    rs = min(0.11 * r, 0.3 * frame_half(c))
+    return rs, min(0.62 * frame_half(c), c.width / 2 - 0.36 * r - swept(r, 0.72 * r, 0.0) - rs - 15.0)
+
+
+STRUT_IN, POCKET = 40.0, 150.0                  # mm a strut's top stands in the frame, and how deep its pocket there is: the axle moves
+
+
 def hub(r: float, ri: float, tw: float, back: float):
     """The end of an axle in its wheel, about y, the wheel's middle at the origin and the carrier towards -y: it widens as the
     dished rim lets it when it turns, to a brake housing behind the rim's edge."""
@@ -248,11 +260,9 @@ def axles(car: Asm, c, p, light: bool) -> None:
         beam.append(g.cyl(0.030 * r, 2 * ya, (xr, -ya, zr), (0, 1, 0)))
         for sy in (-1, 1):
             beam.append(g.beam((0, sy * (ya - 15), r), (xr + 0.03 * r, sy * (ya - 15), zr), 30.0, 0.09 * r))
-    under = p["deck"] - 520.0                                       # two suspension struts up to the frame
-    if under - r > 60.0 and not light:
-        rs = min(0.11 * r, 0.3 * frame_half(c))
-        ys = min(0.62 * frame_half(c), yc - swept(r, tw, 0.0) - rs - 15.0)
-        beam += [g.cyl(rs, under - r, (0, sy * ys, r)) for sy in (-1, 1)]
+    rs, ys = struts(c, p, light)                                    # two suspension struts up into the frame
+    if rs:
+        beam += [g.cyl(rs, p["deck"] - 520.0 + STRUT_IN - r, (0, sy * ys, r)) for sy in (-1, 1)]
     ax = Part("STEERED AXLE", K.one(*beam), K.CARRIER_GREY)
     for x in p["axles"]:
         for sy in (1, -1):
@@ -317,6 +327,9 @@ def chassis(car: Asm, c, p, light: bool) -> None:
         d = min(60.0, 0.12 * fh)
         body = g.cut(body, *[g.box(x0 + 200, y, z0 + 45, x1 - x0 - 400, d + 1, z1 - z0 - 90) for y in (-fh - 1, fh - d)])
     wells = wheel_wells(c, p, x0, x1, z0)
+    rs, ys = struts(c, p, light)
+    if rs:                                                         # a pocket over each strut
+        wells += [g.cyl(rs + 12.0, POCKET + 1.0, (x, sy * ys, z0 - 1.0)) for x in p["axles"] for sy in (-1, 1)]
     if wells:
         body = g.cut(body, *wells)
     shape = K.frame_with_boxes(body, p["out_x"], bw, bh, p["beam_z"], W)

@@ -57,7 +57,8 @@ them. There is nothing to set: **Drives as** shows the vehicle's own name.
 - Pick a preset under **Drives as** for how fast it goes and speeds up; axles and steering stay the vehicle's own. **Without wheels** goes along any
   line, so its wheels may slip there, and Build says so.
 - Another step or a [lead motion](#lead-motions) that steers it during the drive: Build names the two.
-- Not yet: crab steering turns no wheels (they slide sideways), and a trailer does not follow by itself. Build says the first.
+- **Crab steering**: where a path holds the nose to one side of the way, a crane set to **On site** turns all its wheels that way. Another vehicle cannot: its wheels slide there, and Build says so.
+- Not yet: a trailer does not follow by itself.
 
 <a id="vehicle-ride"></a>
 **Over bumps and through bends.** On a drive the wheels follow whatever is under them – the floor, a ramp, a deck, an imported ground, the terrain – and its body rides on its springs: the nose dips when it
@@ -109,7 +110,6 @@ to drive by hand.
 - Springs ride along with the arm or the axle; they do not get shorter yet, and the clash check leaves them out.
 - Left and right wheels need slightly different turns, so a tie rod's inner end can stand a few millimetres off the steering
   rack at full lock.
-- The tyres of the lifting library's all-terrain cranes turn about 6° before they reach into the chassis frame of the model, which has no wheel
-  wells. It looks right from outside. The clash check names it, and also a steered rim on
-  its own brake drum: the model has the drums in one part with the axle.
+- The lifting library's all-terrain cranes have wheel wells in their frame: their tyres steer to the end (38°) without touching it. A crane
+  you placed before this version keeps its old shape: place it again.
 - Two vehicles in one model: set them up one after the other, with the plus beside the list.

@@ -1690,6 +1690,22 @@
    "code": "097551861349d46f"
   },
   {
+   "id": "motion.crane_arrival",
+   "title": "A crane drives onto site and sets itself up",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0847f: Drives in and sets up… for the 50 t all-terrain crane, with a hut on its left: it comes from the right, all steps are ordinary ones; built, it ends where it stood, then its legs, jacks and boom come in turn; the time to make and to build it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_crane_arrival",
+   "code": "99f0cc72ea4de133"
+  },
+  {
    "id": "motion.vehicle_ride",
    "title": "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs",
    "since": "0.2.664",
@@ -8092,6 +8108,7 @@
   "model_update",
   "model_update_keeps",
   "model_update_safe",
+  "motion_crane_arrival",
   "motion_doublearm",
   "motion_drawn",
   "motion_drive",
@@ -8394,6 +8411,7 @@
    "motion.ground_cables",
    "motion.vehicle_presets",
    "motion.vehicle_drive",
+   "motion.crane_arrival",
    "motion.vehicle_ride",
    "motion.track_drive",
    "motion.hose_clash",
@@ -8997,6 +9015,7 @@
     "motion.ground_cables",
     "motion.vehicle_presets",
     "motion.vehicle_drive",
+    "motion.crane_arrival",
     "motion.vehicle_ride",
     "motion.track_drive",
     "motion.hose_clash",
@@ -9459,6 +9478,7 @@
     "tour.vehicle_preset",
     "tour.vehicle_ride_truck",
     "tour.crane_road",
+    "tour.crane_arrival",
     "tour.sea_cable",
     "tour.along",
     "tour.vehicle_drive_car",
@@ -9749,6 +9769,7 @@
    "motion.ground_cables",
    "motion.vehicle_presets",
    "motion.vehicle_drive",
+   "motion.crane_arrival",
    "motion.vehicle_ride",
    "motion.track_drive",
    "motion.hose_clash",

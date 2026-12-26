@@ -1,8 +1,7 @@
 """Test tour set "vehicle_presets" (task 0847b): the test truck set up by the app's own preset, and an all-terrain crane ready for the
 road, then on site with crab steering.
 
-The crane is a still picture: the clash check of an animated one took minutes, and its rims touch the brake drums, which the
-model has in one part with the axle. Its wheels turn 6°, no further: beyond that the tyres reach into the chassis frame."""
+The crane is a still picture; the same crane driving: ``crane_arrival.py``."""
 
 from __future__ import annotations
 
@@ -16,7 +15,7 @@ from .vehicles import BESIDE, animate_scene, check_vehicle
 
 CRANE = "AT-40"
 TRUCK_ANIM = "Truck from a preset"
-CRAB = 6.0                        # degrees
+CRAB = 15.0                       # degrees
 
 
 @tour_set("vehicle_presets", "Vehicle presets, a crane on the road", "test_truck.step", added="0.2.682", order=269)
@@ -92,7 +91,7 @@ stop("vehicle_preset", MOTION, "vehicle_presets", "A truck set up by a preset",
 
 stop("crane_road", MOTION, "vehicle_presets", "A crane ready for the road",
      "Ready for the road put the AT-40's legs in and its boom down on the rest, and its six wheels roll. Here it is set to On site: "
-     "every axle steers, and it crabs – all wheels stand 6° the same way. Move Forward in 4 Motion > Vehicles on their wheels: the crane "
+     "every axle steers, and it crabs – all wheels stand 15° the same way. Move Forward in 4 Motion > Vehicles on their wheels: the crane "
      "goes slantwise without turning. Back to start puts it back.",
-     where=places.where("FRESING_PT_lifting_equipment"), since="0.2.682", shot="@crane_road", models=("crane",),
+     where=places.where("FRESING_PT_lifting_equipment"), since="0.2.682", changed="next", shot="@crane_road", models=("crane",),
      check=check_crane, order=679)

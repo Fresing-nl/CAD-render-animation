@@ -119,6 +119,22 @@ stop a built animation. Then drive it in 4 Motion > [Vehicles on their wheels](#
 
 These are usual values of cranes of this class, not a data sheet of yours.
 
+<a id="crane-arrive"></a>
+**Drives in and sets up….** Makes one animation in which an all-terrain crane comes to its place and gets ready to lift: it drives in, stops, puts its
+legs out and its jacks down, and the boom goes up, round and out while the hook comes down.
+
+<img class="wide" src="img/crane_arrival.jpg" alt="The AT-40 four times: on its way in, turning with every axle steered, on its legs, and with its boom up">
+
+1. Put the crane where it has to stand (**Move…**) and, if you like, in the pose it has to end in.
+2. Click **Drives in and sets up…** and choose where it **comes from** – by itself the app takes a side where nothing stands in the way –, how far it
+   drives, how fast, and how it **stands at the end**.
+3. Click **Make the animation**, then **Build & play**.
+
+It ends exactly where the crane stands now. All of it is ordinary: in **6 Animation** the steps **Ready for the road**, **Drives in**, **Legs out**, **Jacks
+down**, **Boom up** and so on can be made longer, moved or taken out, and more steps can follow; the path is a [drive](#drive-path) with dots to drag,
+speeds and stops. Click the button again to make its own steps anew: your other steps stay, and **Along the path it has** keeps the path. When something
+stands in the way or under a leg, the message names it. A real crane takes minutes for its legs; here they take seconds.
+
 <a id="lifting-load"></a>
 ### Load: what is lifted, its mass
 
