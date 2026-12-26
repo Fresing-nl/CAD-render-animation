@@ -9,19 +9,17 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0874 · claude/dazzling-maxwell-xbndru · dd38ff7eb1edebf3fd07beaf1894befd4115cf64 · run 51972389602 · queued 26 Dec 18:08
+task 0916a · claude/quirky-einstein-wk8thx · 8660455a0f568c2dfafaaf66ca20ab50c9400e18 · run 51979550095 · queued 26 Dec 19:12
+
+## On the train
+
+train 0.2.692 · train/0.2.692 · b3ec0dd781b76a1665f6b2f31a8d0c86f9d9d687 · tasks 0831a, 0856f, 0833d · started 26 Dec 19:22
 task 0831a · claude/amazing-noether-03iamw · 83916ce9941077a19b5c60d482b5cd8a57303cd2 · run 51974834509 · no version · queued 26 Dec 18:27
-task 0626b · claude/gifted-keller-ezlbrc · 26e09a26b7c9e200baec1ab875d4e44888e1196d · run 51976991382 · queued 26 Dec 18:39
-task 0857g · claude/inspiring-meitner-i1z19w · ba4dda752803b7e5b2d43f8f9999a52a56c2321d · run 51976076941 · queued 26 Dec 18:54
 task 0856f · claude/eloquent-lamport-cf3lb9 · c1b2e7c4409315edc27b878eb7beeeeb28990397 · run 51979210018 · queued 26 Dec 19:08
 task 0833d · claude/wonderful-galileo-50g954 · b3c132bf1db366a4c65c6da669ac595b8c42ce3b · run 51979744647 · queued 26 Dec 19:11
-task 0916a · claude/quirky-einstein-wk8thx · 8660455a0f568c2dfafaaf66ca20ab50c9400e18 · run 51979550095 · queued 26 Dec 19:12
 
 ## Left the train
 
-- 26 Dec 05:44 task 0883a sent back: train 0.2.684 (tasks 0883a) red in run 51893853399 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, Linux - test suite 72 stopped at its 15 minutes twice) – fix, push, wait for green, queue again
-- 26 Dec 06:18 train 0.2.684 (tasks 0858b, 0895c, 0851e, 0807e, 0904b, 0906a) red in run 51899051516 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target): looks like main or the test, not the tasks (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target failed with task(s) 0883a on board too) – tasks 0858b, 0895c, 0851e, 0807e, 0904b, 0906a wait again in front
-- 26 Dec 06:19 task 0858b sent back: a conflict with main in docs/guide/160-lifting-equipment.md, fresing_render/blender/lifting_multi_gear.py, fresing_render/blender/lifting_path.py – merge main into your branch, push, queue again
 - 26 Dec 06:19 task 0895c sent back: a conflict with main in docs/guide/100-scene/095-outdoor-buildings.md, fresing_render/blender/ui_maker_outdoor.py, fresing_render/pccheck/checks.py – merge main into your branch, push, queue again
 - 26 Dec 06:19 task 0851e sent back: a conflict with main in fresing_render/blender/lay_window.py, fresing_render/blender/ops_drawn.py, fresing_render/blender/round_parts.py – merge main into your branch, push, queue again
 - 26 Dec 06:19 task 0807e sent back: a conflict with main in docs/guide/150-demo.md, docs/img/app_after_import.png, docs/img/condition.jpg – merge main into your branch, push, queue again
@@ -49,3 +47,6 @@ task 0916a · claude/quirky-einstein-wk8thx · 8660455a0f568c2dfafaaf66ca20ab50c
 - 26 Dec 18:30 train 0.2.691: tasks 0914, 0917 wait again in front, together
 - 26 Dec 18:36 task 0874 waits for the next train: a conflict with task(s) 0914, 0917, 0916b in fresing_render/pccheck/lines/motion.py, which are not on main yet
 - 26 Dec 19:20 train 0.2.691 landed on main: tasks 0914, 0917, 0916b, 0833b, 0915 (b3c8bc1)
+- 26 Dec 19:22 task 0874 sent back: a conflict with main in fresing_render/pccheck/lines/motion.py – merge main into your branch, push, queue again
+- 26 Dec 19:22 task 0626b sent back: a conflict with main in tests/test_tour.py – merge main into your branch, push, queue again
+- 26 Dec 19:22 task 0857g sent back: a conflict with main in tests/test_tour.py – merge main into your branch, push, queue again
