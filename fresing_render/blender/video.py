@@ -238,8 +238,16 @@ def steps_of(anim) -> list[tuple[str, float, float]]:
             if b.enabled and b.name.strip()]
 
 
+CAPTIONS: list = []                 # [fn(scene, anim) -> [(text, start, end)]]: more captions (task 0879b: the cable run's track speeds)
+
+
 def change_captions(anim, scene=None) -> list[tuple[str, float, float]]:
-    """(text, start, end) of the tool-change captions (task 0041): G-code steps with 'Caption at tool changes'."""
+    """(text, start, end) of the tool-change captions (task 0041: G-code steps with 'Caption at tool changes') and of ``CAPTIONS``."""
+    more = [c for fn in CAPTIONS for c in fn(scene or anim.id_data, anim)]
+    return _tool_captions(anim, scene) + more
+
+
+def _tool_captions(anim, scene=None) -> list[tuple[str, float, float]]:
     if not any(b.enabled and b.kind == "GCODE" and b.gcode_tc_caption for b in anim.blocks):
         return []
     from . import toolchange

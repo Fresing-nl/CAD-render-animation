@@ -44,6 +44,7 @@ SLOW = 0.04                             # s: a live update that takes longer wai
 REST = 0.2                              # s: … this long
 DRAWN_IN = re.compile(r"(Cable .*): up to ([\d.]+) m (?:drawn in|given back)")
 OLD_GROUND = "lies on the ground as it was at the last Build: press Build & play again"
+ENDS: list = []                         # [fn(scene, lay, pictures) -> (picture the cables run out at or None, m behind or None)]: task 0879b
 SOIL = "fr_soil"                        # the tag of what the live ground draws
 GROUND_WAS = "fr_places_ground"         # on a lay: x, y, height of the terrain along the way at the last Build (derived)
 GROUND_KEPT = 3.0                       # s: the ground read while something is dragged is used again this long
@@ -329,8 +330,16 @@ def _solve(scene, lay, its, mats: dict, keep_ground: bool = False):
     guide = L.Guide(own(mouth), float(lay.width), own(entry), float(lay.radius) or None, arrange=lay.arrange.lower(), order=_order(lay, its),
                     gap=float(lay.gap), line=line)
     _STATE["solves"] += 1
+    out, behind = next((q for q in (fn(scene, lay, len(M)) for fn in ENDS) if q != (None, None)), (None, None))
+    behind = float(lay.behind) if behind is None else behind
     try:
-        laid = L.lay(M, cables, guide, ground, depth, forward=f, behind=float(lay.behind), draw_from=lay.draw_from.lower())
+        if out is not None:                                 # each cable ends where it lies at that picture: how long is it then?
+            for c in cables:
+                c.ahead = None
+            long = L.lay(M, cables, guide, ground, depth, forward=f, behind=behind, draw_from=lay.draw_from.lower())
+            for c, q in zip(cables, long.cables):
+                c.ahead = max(float(q.lies[out] - q.lies[0] - q.middle_s[0, -1]), 0.1)
+        laid = L.lay(M, cables, guide, ground, depth, forward=f, behind=behind, draw_from=lay.draw_from.lower())
     except L.LayError as exc:
         raise L.LayError(_plain(str(exc), its)) from None
     laid.notes[:] = [_plain(n, its) for n in laid.notes]

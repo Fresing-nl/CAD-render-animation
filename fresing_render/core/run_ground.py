@@ -48,6 +48,10 @@ def sections_at(s, water, grass, higher) -> list:
         bits[j][0], bits[j][1] = min(bits[i][0], bits[j][0]), max(bits[i][1], bits[j][1])
         del bits[i]
         bits = _joined(bits)
+    bits = _joined(bits)
+    for i in range(1, len(bits) - 1):                       # the last sand between the dunes and the grass is no beach again
+        if bits[i][2] == 1 and {bits[i - 1][2], bits[i + 1][2]} == {2, 3}:
+            bits[i][2] = 2
     return [(a, (WATER, BEACH, GAP, INLAND)[k]) for a, _b, k in _joined(bits)]
 
 

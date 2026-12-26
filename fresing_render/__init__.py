@@ -183,6 +183,8 @@ def register():
     vehicle_drive.register()                 # task 0847g: its wheels turn and steer on a drive (after the ride's hook)
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
+    from .blender import cable_run
+    cable_run.register()                     # task 0879b: a cable run's line is a drive, its pit and marks go into the live ground
     from .blender import ops_parts, parts_arrows
     ops_parts.register()                     # task 0859b: the parts library's box (a field per setting of every kind)
     parts_arrows.register()                  # … the green arrows of a selected part in the 3D view
@@ -636,6 +638,8 @@ def unregister():
     place_sun.unregister()                   # task 0863e
     from .blender import drive_live
     drive_live.unregister()                  # task 0846d
+    from .blender import cable_run
+    cable_run.unregister()                   # task 0879b
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
     from .blender import vehicle_drive

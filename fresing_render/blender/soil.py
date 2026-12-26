@@ -63,6 +63,7 @@ DEEP_FROM = 0.6                    # m: … from this depth on
 DEEP_SAYS = "Digs deep and narrow: tick Digs a narrow slot"
 HISTORY = 100
 
+AFTER: list = []                   # [fn(scene, run) -> fn(k, sim) with .key, or None]: more that happens to the ground (task 0879b)
 _RUNS: dict = {}                   # scene.session_uid -> Run (a name can be changed)
 _STATE = {"rendering": False, "guard": 0, "wrote": 0.0, "blank": [], "undone": 0.0, "said": 0.0, "whole": False}
 _OLD = object()                    # (a tile whose prints and wetness are drawn as they were a few pictures ago)
@@ -1146,7 +1147,8 @@ class Run:
     def sync_path(self, scene) -> None:
         """The film for the animation as it is built now (what is the same as before stays worked out)."""
         self.check_path = False
-        sig = _motion_sig(scene, self.shapes)
+        also = [q for q in (fn(scene, self) for fn in AFTER) if q is not None]
+        sig = _motion_sig(scene, self.shapes) + (repr(hash(tuple(q.key for q in also))) if also else "")
         if self.film is not None and sig == self.path_sig:
             return
         t0 = time.perf_counter()
@@ -1156,7 +1158,7 @@ class Run:
         self.aim(scene, path)
         self.first = int(scene.frame_start)
         fps = scene.render.fps / scene.render.fps_base
-        if self.film is not None and abs(self.film.fps - fps) < 1e-9:
+        if self.film is not None and abs(self.film.fps - fps) < 1e-9 and not also and self.film.after is None:
             k = self.film.change(path)
             self.done = min(self.done, k)
             _tell_water(scene, self.first + k)
@@ -1166,6 +1168,7 @@ class Run:
             self.heard = {}
             self.listen()
             self.film = C.Film(self.sim, path, fps, every=1, limit_mb=MEMORY_MB)
+            self.film.after = also[0] if len(also) == 1 else (lambda k, sim: [q(k, sim) for q in also]) if also else None
             self.done = 0
             _tell_water(scene, self.first)
         self.worked = self.worked if self.done else 0.0
