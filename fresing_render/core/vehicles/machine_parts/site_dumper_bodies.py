@@ -64,7 +64,7 @@ def hood(b, k, xh, xr, zt, zb, yh, badge):
     rr = [e, e, .16 * k, .20 * k, e]
     M = X.cushion(P_, rr, SIDE, -yh, yh, e, n, g) ^ m3.Manifold.cube((5, 4, zt - zb + 2)).translate((xh - 5, -2, zb))
     gz0, gz1, gy, long = zb + .07 * k, zt - .38 * k, yh - .15 * k, xh - xr
-    la, lz = (xr + .22 * k, xr + min(.50 * k, long - .10 * k)), (zb + .10 * k, zb + .32 * k)
+    la, lz = (xr + .22 * k, xr + min(max(.50 * k, .33), long - .10 * k)), (zb + .10 * k, zb + max(.32 * k, .17))
     slats = near and la[1] - la[0] > .12
     if near:
         M = M - prism(cross(rounded([(-gy, gz0), (gy, gz0), (gy, gz1), (-gy, gz1)], .04 * k, pick(6, 2, 1))), FRONT, xr - .2, xr + .10 * k)

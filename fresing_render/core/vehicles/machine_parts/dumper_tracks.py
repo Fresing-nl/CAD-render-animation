@@ -69,12 +69,12 @@ def rubber_tracks(v):
         rw = .30 * r
         z0, z1 = lug + t + rw * 1.35, r * 1.32
         xa, xb = -L + q * .75, -q * 1.10
-        b.add(X.pressed("TRACK FRAME", "chassis", [(xa, z0), (xb, z0), (xb, z1 - .30 * r), (xb - .35 * r, z1), (xa + .30 * r, z1), (xa, z1 - .22 * r)], .05 * g, SIDE, y0 - .24 * w, y0 + .24 * w, .022 * g, pick(6, 2, 1), pick(3, 1, 1)))
+        b.add(X.pressed("TRACK FRAME", "greypaint", [(xa, z0), (xb, z0), (xb, z1 - .30 * r), (xb - .35 * r, z1), (xa + .30 * r, z1), (xa, z1 - .22 * r)], .05 * g, SIDE, y0 - .24 * w, y0 + .24 * w, .022 * g, pick(6, 2, 1), pick(3, 1, 1)))
         for s in BOTH:
             b.add(X.slab("IDLER FORK", "chassis", rounded([(xb - .1 * r, r - .16 * r), (.13 * r, r - .16 * r), (.13 * r, r + .16 * r), (xb - .1 * r, r + .16 * r)], .10 * r, pick(6, 2, 1)), SIDE, *sorted((y0 + s * .29 * w, y0 + s * .34 * w)), pick(.003, 0, 0), seg=1))
         b.add(tube("IDLER PIN", "castiron", [(0, y0 - .36 * w, r), (0, y0 + .36 * w, r)], .16 * q, pick(18, 8, 4)))
         if K.close():
-            b.add(X.slab("GREASE COVER", "chassis", rounded([(xb - .72 * r, z0 + .18 * r), (xb - .20 * r, z0 + .18 * r), (xb - .20 * r, z0 + .52 * r), (xb - .72 * r, z0 + .52 * r)], .03 * g, 4), SIDE, y0 + .24 * w - .002, y0 + .24 * w + .006, .002))
+            b.add(X.slab("GREASE COVER", "greypaint", rounded([(xb - .72 * r, z0 + .18 * r), (xb - .20 * r, z0 + .18 * r), (xb - .20 * r, z0 + .52 * r), (xb - .72 * r, z0 + .52 * r)], .03 * g, 4), SIDE, y0 + .24 * w - .002, y0 + .24 * w + .006, .002))
             b.add(*few([X.screw((x, y0 + .24 * w + .006, z), (0, 1, 0), .010 * g) for x in (xb - .66 * r, xb - .26 * r) for z in (z0 + .24 * r, z0 + .46 * r)]))
         count = max(3, round((L - 2 * q * .7) / (.62 * r)))
         for x in np.linspace(-L + q * 1.12, -q * 1.12, count):
@@ -85,6 +85,9 @@ def rubber_tracks(v):
                 b.add(X.slab("ROLLER BRACKET", "chassis", rounded([(x - rw * .5, lug + t + rw * .5), (x + rw * .5, lug + t + rw * .5), (x + rw * .9, z0 + .02), (x - rw * .9, z0 + .02)], rw * .3, 3), SIDE, *sorted((y0 + s * .27 * w, y0 + s * .31 * w)), 0))
         rc = .22 * r                                                  # the one on top that keeps the belt from hanging down
         b.add(X.revolve("TRACK ROLLER", "castiron", [(0, -.17 * w), (rc, -.17 * w), (rc, .17 * w), (0, .17 * w)], pick(20, 9, 5), "y", 40).moved(t=(-L / 2, y0, 2 * r - lug - t - rc - .003)), rbox("ROLLER POST", "chassis", (.10 * r, .10 * w, 2 * r - lug - t - rc - z1 + .02), (-L / 2, y0 - .20 * w, (2 * r - lug - t - rc + z1) / 2), 0, 0))
+    else:                                                             # from far: the frame and the two wheels, a little proud of the belt
+        ya, yb = y0 + w / 2 - .02, y0 + w / 2 + .002
+        b.add(X.slab("TRACK FRAME", "greypaint", [(-L + .8 * r, .45 * r), (-.8 * r, .45 * r), (-.8 * r, 1.3 * r), (-L + .8 * r, 1.3 * r)], SIDE, ya, yb, 0), *(X.slab("IDLER", "castiron", K.circle(x, r, .66 * r, 7), SIDE, ya, yb, 0) for x in (0, -L)))
     b.out += [p.mirrored() for p in b.out]
     b.boxes = [((L + 1.6 * r, w, 1.9 * r), (-L / 2, s * y0, r)) for s in BOTH]
     return b.done()
