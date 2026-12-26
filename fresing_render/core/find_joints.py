@@ -29,7 +29,8 @@ LIMITS_NOTE = ("Make sets how far each one goes as its Min and Max, from the sha
 LOOSE_NOTE = ("They go with the part nearest to them. Wrong? After Make select the part and press Add or Remove in the "
               "joint's Set-up")
 LOOSE_SHOWN = 8                         # so many of the parts that touch nothing are listed
-WORDS = {AJ.SLIDE: "Slide", AJ.TURN: "Turn", AJ.CYLINDER: "Cylinder", AJ.MECHANISM: "Mechanism"}
+BALL = "ball"                           # a row whose shapes prove a ball in its socket (task 0857c)
+WORDS = {BALL: "Ball", AJ.SLIDE: "Slide", AJ.TURN: "Turn", AJ.CYLINDER: "Cylinder", AJ.MECHANISM: "Mechanism"}
 MECH_WORDS = {AJ.SCISSOR: "scissor lift", AJ.FOURBAR: "four-bar linkage", AJ.SLIDER: "slider-crank",
               AJ.OTHER: "linkage"}
 SAME_ANGLE = math.cos(math.radians(0.5))
@@ -219,6 +220,9 @@ def already(finding, joints: list, cylinders: list = (), mechanisms: list = ()) 
         elif p.kind in (AJ.SLIDE, AJ.TURN):
             own = {i for b in p.bodies[:1] if 0 <= b < len(finding.bodies) for i in finding.bodies[b].parts}
             for j in joints:
+                if j.kind == BALL and (_alike(set(p.moving), j.parts) or _alike(own, j.parts)):
+                    out[p.id] = j.name                       # task 0857c: a ball in its socket turns every way: no other row
+                    break
                 if j.kind != p.kind or not same_axis(p.kind, p.origin, p.direction, j.origin, j.direction):
                     continue
                 if (_alike(set(p.moving), j.parts) or _alike(own, j.parts)

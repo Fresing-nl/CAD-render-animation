@@ -9,26 +9,11 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0847e · claude/gracious-brahmagupta-y7rnz2 · 651a1bcaa2d0a55d87b1d779894cbb1334c6257a · run 51949856411 · queued 26 Dec 14:03
-task 0914 · claude/clever-gauss-jxqgzv · f30915fd99d44c5fddb526ec0f87fde134a41f3a · run 51949043713 · no version · queued 26 Dec 14:15
-task 0854c · claude/pensive-noether-firbaz · 3bf1a39ed8a38b8e8f5c69252ffb72fe6a2bdf93 · run 51952418061 · queued 26 Dec 14:39
-
-## On the train
-
-train 0.2.686 · train/0.2.686 · 7f23c398a42d117dc2c69a23e319889d124be713 · tasks 0803c, 0895c · started 26 Dec 14:35
-task 0803c · claude/sweet-brown-1tu4xw · ce82c03ebc718f8ca8fcf8bf778cb0be5838f49f · run 51947073813 · queued 26 Dec 13:49
-task 0895c · claude/funny-archimedes-z1bhcm · 938082e916d2ecc9b6df517f8181f0998e248230 · run 51948423586 · queued 26 Dec 14:01
+task 0852o · claude/quirky-ritchie-jwvkw5 · ddaadec5e5fd099a892a212dc5b30c87bd5fb210 · run 51960167050 · queued 26 Dec 15:33
+task 0878b · claude/fervent-curie-xoiw3e · 396acbc75b5d154f32c92d710cab6defef1a0df2 · run 51956960721 · queued 26 Dec 15:35
 
 ## Left the train
 
-- 25 Dec 21:57 task 0807e sent back: a conflict with main in tests/test_tour_clash.py – merge main into your branch, push, queue again
-- 25 Dec 22:42 train 0.2.677 landed on main: tasks 0877b, 0881a, 0881b, 0881d (7d5b3a2)
-- 26 Dec 00:11 train 0.2.678 landed on main: tasks 0881c (bee03e3)
-- 26 Dec 00:21 task 0854c sent back: the lists every task writes again: tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 5 (CAMERA): step box lost the row "[\"L/box/row\", \"menu\", [\"FRESING_MT_ready_made\"], {\"icon\": \"CAMERA_DATA\", \"t…; tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 5 (CAMERA): step box has a row nobody's change explains: "[\"L/box/row\", \"popover\", [\"FRESING_PT_camera_tiles\"], {\"icon\": \"CAMERA_DATA\"…; tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 6 (CAMERA): step box lost the row "[\"L/box/row\", \"menu\", [\"FRESING_MT_ready_made\"], {\"icon\": \"CAMERA_DATA\", \"t…; tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 6 (CAMERA): step box has a row nobody's change explains: "[\"L/box/row\", \"popover\", [\"FRESING_PT_camera_tiles\"], {\"icon\": \"CAMERA_DATA\"…; tests/data/steps_0585g/dump.json.gz: crane / Boom up / step 2 (CAMERA): step box lost the row "[\"L/box/row\", \"menu\", [\"FRESING_MT_ready_made\"], {\"icon\": \"CAMERA_DATA\", \"t… (and 1 more)
-- 26 Dec 00:52 train 0.2.679 landed on main: tasks 0875b (6561ad6)
-- 26 Dec 00:53 task 0858b sent back: a conflict with main in fresing_render/core/lifting_library.py – merge main into your branch, push, queue again
-- 26 Dec 01:27 train 0.2.680 landed on main: tasks 0836d1, 0859e, 0884b, 0878a, 0852h (4af3215)
-- 26 Dec 01:29 task 0880a sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
 - 26 Dec 01:29 task 0856e sent back: a conflict with main in fresing_render/blender/animation.py, fresing_render/blender/steps/cad.py, fresing_render/blender/steps/cylinder.py – merge main into your branch, push, queue again
 - 26 Dec 02:03 train 0.2.681 landed on main: tasks 0856g, 0902, 0898a, 0895a (6e9cba5)
 - 26 Dec 02:56 train 0.2.682 landed on main: tasks 0844a, 0847b, 0834b, 0870b, 0846e, 0847g (5e7651b)
@@ -51,3 +36,11 @@ task 0895c · claude/funny-archimedes-z1bhcm · 938082e916d2ecc9b6df517f8181f099
 - 26 Dec 14:32 train 0.2.685 landed on main: tasks 0883a, 0904b, 0906a, 0851e, 0858b, 0807e (b199a76)
 - 26 Dec 14:35 task 0847e waits for the next train: a conflict with task(s) 0803c, 0895c in fresing_render/blender/web3d_drawn.py, which are not on main yet
 - 26 Dec 14:35 task 0914 waits for the next train: a conflict with task(s) 0803c, 0895c in tests/test_merge_train.py, which are not on main yet
+- 26 Dec 15:05 train 0.2.686 landed on main: tasks 0803c, 0895c (093fb96)
+- 26 Dec 15:06 task 0847e sent back: a conflict with main in fresing_render/blender/web3d_drawn.py – merge main into your branch, push, queue again
+- 26 Dec 15:06 task 0914 sent back: a conflict with main in tests/test_merge_train.py – merge main into your branch, push, queue again
+- 26 Dec 15:06 task 0859i sent back: a conflict with main in fresing_render/pccheck/lines/scene.py – merge main into your branch, push, queue again
+- 26 Dec 15:24 train 0.2.687 landed on main: tasks 0854c, 0883e, 0890a (843060d)
+- 26 Dec 15:25 task 0857g sent back: a conflict with main in fresing_render/blender/props.py, fresing_render/blender/reimport.py, fresing_render/blender/ui_setup.py – merge main into your branch, push, queue again
+- 26 Dec 15:54 train 0.2.688 landed on main: tasks 0857c, 0883i, 0844b, 0856d (7f3ecc0)
+- 26 Dec 16:32 train 0.2.689 (tasks 0852o, 0878b) red in run 51964569437 (Linux - test suite 36 stopped at its 15 minutes twice in tests/test_tour_clash_5.py): no test failed – tasks 0852o, 0878b wait again in front

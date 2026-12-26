@@ -126,7 +126,7 @@ def pivot(m, node) -> np.ndarray:
     for a in m.axles:
         for side, name in a.wheels.items():
             if name == node:
-                return np.array([a.x, a.y if side == "L" else -a.y, a.r], float)
+                return np.array([a.x, a.y if side == "L" else -a.y, a.up or a.r], float)
     if node == "steer" and m.steer:
         return np.array(m.steer[0], float)
     return np.zeros(3)

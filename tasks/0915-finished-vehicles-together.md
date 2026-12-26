@@ -9,7 +9,7 @@ About fourteen finished, green vehicle tasks wait for the merge train. Nearly ev
 
 ## 1. Bring them together
 
-Start from `main`. 0883a rides on the train now; every branch holds it. **0883e, 0890a, 0883i, 0905a land by the train on their own** (they merge cleanly, the lead queues them): fetch `main` again before each step. Then merge, in this order, running the tests of the area after each:
+Start from `main`. 0883a rides on the train now; every branch holds it. 0883a is on `main` since 14:32 (0.2.685). **0883e, 0890a, 0883i land by the train on their own** (queued by the lead 26 Dec 15:02): fetch `main` again before each step. **0905a comes with this task after all** (inside 0905e's branch; alone the train refused it for two old `changes/` files on its branch): name it in `--also`. Then merge, in this order, running the tests of the area after each:
 
 | Order | Branch | Brings |
 | --- | --- | --- |

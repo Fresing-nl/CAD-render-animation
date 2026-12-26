@@ -981,6 +981,11 @@ def _joint_coupling_changed(self, context):
     joints.typed(context.scene, self)
 
 
+def _joint_swing_changed(self, context):
+    from . import swing
+    swing.changed(self.id_data)                          # task 0803c
+
+
 def _joint_second_changed(self, context):
     """The second leader picked in the joint details (task 0857b): as ``_joint_follows_changed``."""
     from . import joints
@@ -1150,13 +1155,13 @@ class FRJoint(bpy.types.PropertyGroup):
                ("tilt", "Tilt (A-frame)", "Tilts an A-frame on its hinges (+ = outboard)"),        # task 0858b
                ("payout", "Winch payout", "What an A-frame's tilt does to its hook: worked out by the app")])
     # task 0803a: the load on this hoist swings, worked out at Build (blender/swing.py); None = as before
-    swing: EnumProperty(name="Load swings", default="NONE",
+    swing: EnumProperty(name="Load swings", default="NONE", update=_joint_swing_changed,
                         description="How much the load on this hook swings when the crane starts, stops or turns. "
-                                    "Worked out when you press Build", items=[
+                                    "Worked out when you press Build & play", items=[
                             ("NONE", "None", "The load always hangs straight"),
                             ("CALM", "Calm", "A good crane driver: a small swing that soon dies out"),
                             ("LIVELY", "Lively", "A clear swing that goes on for a while")])
-    swing_top: FloatProperty(name="Rope hangs from", unit="LENGTH", default=0.0,
+    swing_top: FloatProperty(name="Rope hangs from", unit="LENGTH", default=0.0, update=_joint_swing_changed,
                              description="How far above the joint's start the rope comes off its sheave: the point "
                                          "the load swings about")
     # task 0856e: how fast the real machine moves this joint (°/s or m/min, by its type); 0 = not known
@@ -5881,6 +5886,11 @@ class FRWeb3D(bpy.types.PropertyGroup):
         name="Wake", default=True,
         description="The water behind the vessel goes along: white, turquoise, the calm lane and her waves (up to about "
                     "0.4 MB). Visitors can switch it off beside Sea. Untick it and nothing of it is in the file")
+    env_sail: BoolProperty(
+        name="Sailing vessels", default=True,
+        description="Vessels that sail their line and things that float go along in the page's animation; the visitor "
+                    "lets the view stay or go with a vessel, and can switch it off. Untick it and nothing of it is in "
+                    "the file: every vessel then lies where it was put. Needs Sea, Vessel motion and Animation")
     env_vessel: BoolProperty(
         name="Vessel motion", default=False,
         description="The model (and the vessel deck) heave, pitch and roll on the page with the app's numbers, in "

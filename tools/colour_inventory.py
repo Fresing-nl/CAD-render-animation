@@ -240,6 +240,9 @@ PLACES = {
     B + "fade.py": row("DEFAULT_COLOR light blue for faded parts (linear)", "on the 3D view", "no", OUT_, "Render/animation look of a part, not a UI colour."),
     B + "steps/camera_move.py": row("Ready-made move's box (task 0854b): `row.alert` on the row that says how the move comes out, "
         "only for a problem", "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
+    B + "ops_camera_moves.py": row("Ready-made move tiles (task 0854c): PNG pictures read as previews – grey crane, orange "
+        "way, a blue part, a dark rim, no background", "icon/picture", "no", FINE, "Pictures with their own colours, "
+        "looked at on the light and the dark ground."),
     B + "sequence.py": row("TRAIL_COLOR blue trail lines of the assembly sequence step (objects, rendered)", "on the 3D view", "no", OUT_,
         "Scene objects: shown in renders too; blue reads on light and dark."),
     B + "rust.py": row("Rust paint colours (MEAN, WHITE)", "n/a", "no", OUT_, "Render look."),
@@ -355,6 +358,8 @@ PLACES = {
         "Task 0709: the strip's text (strip_text) asks the side panel's ground, not the node canvas. Task 0549a P3: asks ui_colours (Dark unchanged). Was: AMBER / RED text on a light node body needs ui_colours.meaning(); the two dark tip boxes: palette().box(...)."),
     B + "gear_pictures.py": row("Gear icons and node pictures drawn off screen (read_color l.313, icon_pixels_float l.489)",
         "icon/picture", "no", OUT_, "Pictures of content with a dark rim."),
+    B + "ui_joint_sets.py": row("The six pictures of More kinds… (PNG previews from data/joint_kinds, task 0857c)",
+        "icon/picture", "no", OUT_, "Rendered pictures of content on a clear background, mid-tone parts: read on light and dark."),
     B + "item_window.py": row("Item windows' picture made in memory (icon_pixels_float, task 0579b2): BACK grey round the "
         "item in the square picture", "icon/picture", "no", OUT_, "A picture of content (what a screen shows) with a dark rim."),
     B + "ui_screens_window.py": row("Screens window: the picture of a screen (OFF_GLASS = a dark screen, icon_pixels_float "
@@ -382,6 +387,9 @@ PLACES = {
     B + "travel_check.py": row("GREY stand-in material / picture / world of a sent file (l.33, 249-269)", "n/a", "no", OUT_,
         "Content of the sent file."),
     B + "ui_asset_picker.py": row("Picture strips + alert", "icon/picture", "no", FINE),
+    B + "ops_add_drag.py": row("Marks of exact colours beside the rows, read back and painted over with the pixels beside them; the "
+                               "tick beside a mark in the theme's text colour, the \"!\" red (230,90,80)", "any (the panel's own)", "no",
+                               FINE),
     B + "ui_add_list.py": row("alert only (what came of a click that was refused)", "theme accent only", "no", FINE),
     B + "ui_gear.py": row("alert only (l.107-134)", "theme accent only", "no", FINE),
     B + "ui_moving_water.py": row("Moving water (task 0862b): alert (theme red) on a part that cannot move the water and on a stop", "theme accent only", "no", FINE),
@@ -455,6 +463,10 @@ PLACES = {
     B + "ops_maker_roads.py": row("The roads on the Map picture: a colour per kind of road, dark edges", "on the 3D view",
         "no", FINE, "A map's legend colours over the map's own picture (content)."),
     B + "ui_maker_site.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
+    B + "maker_car_park.py": row("Car parks: ground, lines, concrete, cars (materials' colours)", "n/a", "no", OUT_, "Task 0895c: render content."),
+    B + "ops_maker_car_park.py": row("Clicks on the 3D view (an outline, a surface): drawn by ops_maker_water's own colours; its .pixels() is a "
+        "distance, no picture", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
+    B + "ui_maker_car_park.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
 }
 
 # Files that only use Blender's theme (red alert / grey inactive text): one row for all of them.
@@ -516,6 +528,7 @@ TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> wh
     "tests/test_gear_nodes.py": "Checks that _theme() does not change node_backdrop: theme neutral.",
     "tools/ui_test_sling_table.py": "Counts clearly blue pixels of the gear canvas (a company sling's picture): the "
                                     "sling colour itself, the same on a light theme.",
+    "tests/test_add_drag.py": "the rows' marks found in made-up panels, on a dark and a light ground: light-aware.",
     "tests/test_side_look.py": "look(ground) on dark, light (#EBEBEB) and mid grounds: already light-aware.",
     "tools/colour_inventory.py": "This checklist (its own patterns name every kind it looks for).",
     "tests/test_ui_colours.py": "The palette on Dark / Light / mid / light-3D-view grounds; Dark = today's numbers.",

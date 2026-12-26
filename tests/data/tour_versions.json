@@ -41,6 +41,11 @@
    "changed": "",
    "fp": "8797aea089f864d9"
   },
+  "car_parks": {
+   "added": "0.2.686",
+   "changed": "",
+   "fp": "40b16cc78f1974c6"
+  },
   "chains": {
    "added": "0.2.78",
    "changed": "0.2.215",
@@ -68,8 +73,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.685",
-   "fp": "174bb65d01fb8a35"
+   "changed": "0.2.688",
+   "fp": "a1dd3e732852963c"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -158,8 +163,8 @@
   },
   "float_hits": {
    "added": "0.2.676",
-   "changed": "",
-   "fp": "84dcd6099a946865"
+   "changed": "0.2.688",
+   "fp": "0c963f5a9435fa98"
   },
   "free_way": {
    "added": "0.2.662",
@@ -431,6 +436,11 @@
    "changed": "0.2.685",
    "fp": "c37b526baf6c651a"
   },
+  "ready_joints": {
+   "added": "0.2.688",
+   "changed": "",
+   "fp": "c62f883d420d70c3"
+  },
   "ring_lift": {
    "added": "0.2.665",
    "changed": "",
@@ -613,8 +623,8 @@
   },
   "workshop_crane": {
    "added": "0.2.465",
-   "changed": "0.2.604",
-   "fp": "28d6d11fdc770d7d"
+   "changed": "0.2.686",
+   "fp": "59b9a2172480b744"
   }
  }
 }
