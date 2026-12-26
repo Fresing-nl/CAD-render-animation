@@ -5779,7 +5779,7 @@
    "group": "Motion",
    "set": "slot",
    "title": "Live ground: a deep, narrow slot",
-   "see": "Press Build & play and wait until the bar is full. The boom goes down, its chain digs a slot 4 m deep and less than a metre wide. Its walls stand straight, low heaps lie beside it, and three cables run over the wheels into the slot and lie on its bottom. Behind the machine it falls shut over them. In the panel, pick Digging chain in the list: the box Digs a narrow slot has the width, how long it stays open and how much falls shut. Try Shuts within 2 m and Build again. It looks right, it is no calculation.",
+   "see": "Press Build & play and wait until the bar is full. The boom goes down, its chain digs a slot 4 m deep and less than a metre wide. Its walls stand straight, low heaps lie beside it, the shoe for the cables follows in the open slot and behind it the slot falls shut. In the panel, pick Digging chain in the list: the box Digs a narrow slot has the width, how long it stays open and how much falls shut. Try Shuts within 2 m and Build again. It looks right, it is no calculation.",
    "where": "4 Motion > Live ground",
    "since": "next",
    "changed": "",
@@ -11519,7 +11519,7 @@
    }
   },
   "slot": {
-   "fp": "6ca4dc94f31765c3",
+   "fp": "6cc239976f28b11e",
    "added": "next",
    "changed": "",
    "models": [
@@ -11531,7 +11531,7 @@
    ],
    "stops": {
     "deep_slot": {
-     "fp": "3679c7d235d9dc52",
+     "fp": "ef32c3e8edd839aa",
      "since": "next",
      "changed": ""
     }

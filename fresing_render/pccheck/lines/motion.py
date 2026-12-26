@@ -3295,6 +3295,28 @@ def motion_drive_live(ctx):
 SOIL = os.path.join(DATA, "test_soil.step")
 
 
+@line("motion.test_drive", "Test drive: every vehicle on a drive ground, driven with made keys and a made-up controller", "0.2.693", (F,),
+      requires=("import.crane",),
+      what="Each vehicle of Test drive… in a new project (the first on the drive ground, the others on the flat yard): it stands at "
+           "the start and drives 20 m, half with keys and half with a made-up controller; the seconds until one can drive",
+      order=933)
+def motion_test_drive(ctx):
+    from ...blender import test_drive as TD
+    said = []
+    for i, v in enumerate(TD.vehicles()):
+        scene = TD.new(v.key, "yard" if i else "drive")
+        ctx.metric(f"test_drive.{v.key}", TD.STATS["all"], "s")
+        got = TD.test_check(scene)
+        _check(got["keys"] > 9.0 and got["controller"] > 9.0,
+               f"{v.title}: keys {got['keys']:.1f} m, controller {got['controller']:.1f} m of 10 m each")
+        _check(got["high"] < 0.01, f"{v.title} left the flat lane by {got['high'] * 1000.0:.0f} mm")
+        said.append(f"{v.title} {TD.STATS['all']:.1f} s")
+    return "ready after: " + ", ".join(said)
+
+
+SOIL = os.path.join(DATA, "test_soil.step")
+
+
 @line("motion.soil", "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved", "0.2.676", (F,),
       what="The invented trencher and excavator: a bed of wet sand made itself under them; the share dragged down and along "
            "digs (with the time a drag step takes); the film is worked out ahead, jumps to any picture and shows there what "
