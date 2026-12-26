@@ -37,15 +37,53 @@ def rig(v, base) -> Rig:
     return Rig([Move("tip", "Body tipped", 0.0, top, "°", 1.0)], nodes, puts, rams, lines, None, [("bed", (v.rear, 0.0, zb + .52 * k))])
 
 
+def ways(P, frame, at):
+    """Which way a sheet bent to the closed outline ``P`` faces at the places ``at``, and how far off it they lie. A bend turns evenly, a flat keeps its own way to
+    its ends, and at a corner that is not round each side keeps its own."""
+    P = K._ccw(np.asarray(P, float))
+    d = np.roll(P, -1, 0) - P
+    long = np.linalg.norm(d, axis=1)
+    P, d, long = P[long > 1e-6], d[long > 1e-6], long[long > 1e-6]
+    e, flat = np.stack([d[:, 1], -d[:, 0]], 1) / long[:, None], (long > .02)[:, None]
+    b, g = np.roll(e, 1, 0), np.roll(flat, 1, 0)                      # the piece before
+    both = np.where(flat & ~g, e, np.where(g & ~flat, b, (e + b) / np.linalg.norm(e + b, axis=1, keepdims=True)))
+    round_ = (np.einsum("ij,ij->i", e, b) > .994)[:, None]
+    first, last = np.where(round_, both, e), np.roll(np.where(round_, both, b), -1, 0)
+    Q = at @ np.linalg.inv(np.asarray(frame, float)).T
+    out, off = np.zeros((len(Q), 3)), np.zeros(len(Q))
+    for i in range(0, len(Q), 2000):
+        q = Q[i:i + 2000, None, :2] - P
+        t = np.clip((q * d).sum(2) / long ** 2, 0, 1)
+        r = np.linalg.norm(q - t[:, :, None] * d, axis=2)
+        k = r.argmin(1)
+        j = np.arange(len(k))
+        n = first[k] * (1 - t[j, k][:, None]) + last[k] * t[j, k][:, None]
+        out[i:i + 2000, :2], off[i:i + 2000] = n / np.linalg.norm(n, axis=1, keepdims=True), r[j, k]
+    return out @ np.asarray(frame, float).T, off
+
+
 def shine(p, *lines):
-    """The shine of bent sheets taken from the lines they are bent to: ``lines`` = (closed outline, frame), …; inside and outside alike."""
-    if not X.near():
+    """The shine of bent sheets taken from the lines they are bent to: ``lines`` = (closed outline, frame), …; inside and outside alike. Every triangle takes the
+    one line it lies on, so where two bends cross neither spoils the other's light."""
+    if not X.near() or not lines:
         return p
+    V, N = p.V[p.T], p.N[p.T].copy()                                  # each triangle with its own corners
+    n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0])
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    c = V.mean(1)[:, None] - V                                        # looked up a hair inside it: at a corner that is not round two ways meet
+    at = V + c * np.minimum(1, .002 / (np.linalg.norm(c, axis=2, keepdims=True) + 1e-9))
+    best = np.full(len(V), .85)                                       # (a bend's own facets lean less than this)
     for P, frame in lines:
-        g, off = X.Curve(P, [0] * len(P), frame, -99.0, 99.0, 0).at(p.V)
-        d = np.einsum("ij,ij->i", g, p.N)
-        ok = (off < .002) & (np.abs(d) > .75)
-        p.N[ok] = g[ok] * np.sign(d[ok])[:, None]
+        g, off = ways(P, frame, at.reshape(-1, 3))
+        g, off = g.reshape(-1, 3, 3), off.reshape(-1, 3)
+        d = np.einsum("tij,tj->ti", g, n)
+        d = np.where((off < .002).all(1), np.abs(d).min(1) * (np.sign(d) == np.sign(d[:, :1])).all(1), 0)
+        ok = d > best
+        N[ok] = g[ok] * np.sign(np.einsum("tij,tj->ti", g, n))[ok][:, :1, None]
+        best[ok] = d[ok]
+    rows = np.concatenate([V.reshape(-1, 3), N.reshape(-1, 3)], 1)
+    _, i, at = np.unique(np.round(rows, 5), axis=0, return_index=True, return_inverse=True)
+    p.V, p.N, p.T = rows[i, :3], rows[i, 3:], at.reshape(-1, 3)
     return p
 
 
@@ -73,7 +111,7 @@ class Bed:
         self.ri = np.array([.8, .15, .15, 0, 0, 0]) * k
 
     def bent(self, P, r):
-        return X.less(rounded(P, r, pick(12, 3, 1)), .006) if X.near() else np.asarray(P, float)
+        return X.less(rounded(P, r, pick(12, 6, 1)), .003) if X.near() else np.asarray(P, float)
 
     def lines(self) -> tuple:
         """The lines its sheets are bent to, fine enough for the shine: outside, inside, the lining's face."""

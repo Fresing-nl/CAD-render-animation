@@ -46,7 +46,7 @@ class Tub:
 
     @staticmethod
     def bent(P, r):
-        return X.less(rounded(P, r, pick(12, 3, 1)), .006) if X.near() else np.asarray(P, float)
+        return X.less(rounded(P, r, pick(12, 6, 1)), .003) if X.near() else np.asarray(P, float)
 
     @staticmethod
     def in_(o, d):
@@ -79,7 +79,7 @@ def tub(v):
         # the rim: a round bar along one side from the lip, round the back, along the other side
         side = [(x, f.width_at(z) - .012 * k, z) for x, z in ((xf - .01, zl), (xm, z1), (xr + .015 * k, z1))]
         P = [*side, *((x, -y, z) for x, y, z in side[::-1])]
-        b.add(tube("TUB RIM", "body", bent(P, .09 * k, pick(7, 2, 1)), .024 * k, pick(12, 6, 3)))
+        b.add(tube("TUB RIM", "body", bent(P, .09 * k, pick(7, 5, 1)), .024 * k, pick(12, 6, 3)))
         wl = f.width_at(zl)
         b.add(X.slab("TUB LIP", "worn", [(xf - .015, -wl + .02 * k), (xf + .020 * k, -wl + .10 * k), (xf + .020 * k, wl - .10 * k), (xf - .015, wl - .02 * k)], TOP, zl - .052 * k, zl - .028 * k, pick(.004, 0, 0), seg=1))
         # ribs: from over the tyres up to under the rim

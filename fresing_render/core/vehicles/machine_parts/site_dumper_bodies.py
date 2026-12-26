@@ -13,8 +13,8 @@ from ..kit import FRONT, SIDE, TOP, Model, cross, m3, prism, rbox, solid
 from ..machines import bent
 from ._kit import Bench, Body, Field, Mount, Option, Place, Run, Shape
 from .bodies import SIZES
-from .dumper_bodies import hinge_plate
-from .earth_cabs import driver
+from .dumper_bodies import aerial, hinge_plate
+from .earth_cabs import SITE, driver
 from .earth_wheels import four
 from .loader_bodies import fender, grille, ladder, louvres
 from .runs import ROWS
@@ -71,6 +71,12 @@ def hood(b, k, xh, xr, zt, zb, yh, badge):
     for s in BOTH if slats else ():
         M = M - prism(cross(rounded([(la[0], lz[0]), (la[1], lz[0]), (la[1], lz[1]), (la[0], lz[1])], .015, pick(4, 1, 1))), SIDE, *sorted((s * yh - s * .024, s * yh + s * .1)))
         b.add(*louvres("LOUVRE", *la, *lz, 5, s * yh, s))
+    if K.close():                                                     # the seam where it opens, its two hinges on top
+        x, zm = xh - .032 * k - .004, (zb + zt) / 2
+        M = M - ((M - M.translate((0, 0, -zm)).scale((1, 1 - .008 / yh, 1 - .016 / (zt - zb))).translate((0, 0, zm))) ^ m3.Manifold.cube((.005, 4, 4)).translate((x - .0025, -2, zb + .004)))
+        z = zt - .10 * k * (xh - x) / (xh - xr - .16 * k)
+        for s in BOTH:
+            b.add(X.slab("HOOD HINGE", "blackpaint", rounded([(x - .045, s * yh * .55 - .03), (x + .018, s * yh * .55 - .03), (x + .018, s * yh * .55 + .03), (x - .045, s * yh * .55 + .03)], .008, 3), TOP, z - .006, z + .005, .002), tube("HOOD HINGE", "blackpaint", [(x, s * yh * .55 - .032, z + .006), (x, s * yh * .55 + .032, z + .006)], .007, 10))
     b.add(X.true(solid("HOOD", "body", M, 32), X.Curve(P_, rr, SIDE, -yh, yh, e)))
     b.add(*grille(xr + .045 * k, -gy, gy, gz0, gz1, -1, 0, 7))
     if K.close():
@@ -100,7 +106,7 @@ def posts(b, k, xp1, yl, zl, zp, zf):
     """Beside the shield: the head lamps on posts that are the hand rails too."""
     for s in BOTH if X.near() else ():
         y, c = s * yl, "L" if s > 0 else "R"
-        b.add(tube("HAND RAIL", "blackpaint", bent([(xp1 - .05, y, zp - .02), (xp1 - .05, y, zl + .07), (xp1 - .22, y, zl + .07), (xp1 - .22, y, zf + .58), (xp1 - .05, y, zf + .52)], .06, pick(6, 2, 1)), .015, pick(10, 5, 3)))
+        b.add(tube("HAND RAIL", "blackpaint", bent([(xp1 - .05, y, zp - .02), (xp1 - .05, y, zl + .07), (xp1 - .22, y, zl + .07), (xp1 - .22, y, zf + .58), (xp1 - .05, y, zf + .52)], .06, pick(6, 4, 1)), .015, pick(10, 6, 3)))
         m = Model([])
         with X.level("close" if K.close() else "light"):
             K.work_lamp(m, f"dipped.{c}", (xp1 + .055, y - s * .02, zl), (1, 0, -.03), (.15, .11, .05), "dipped", bow=False)
@@ -154,6 +160,8 @@ def rear(v):
     ys = min(half - .10, .46 * k + .06)
     b.add(X.pressed("SHIELD", "body", [(-ys, zp - .01), (ys, zp - .01), (ys - .03, zd), (-ys + .03, zd)], [.02, .02, .09, .09], FRONT, xp1 - .055, xp1 - .012, .014, n, g) if near else rbox("SHIELD", "body", (.04, 2 * ys, zd - zp), (xp1 - .035, 0, (zd + zp) / 2), 0, 0))
     posts(b, k, xp1, half - .06, max(dict(v.n)["tub"] + .16 * k, zf + .75), zp, zf)
+    if v.place == "site_cab":
+        aerial(b, v, SITE)
     b.boxes = [((xh - xr, 2 * yh, zt - zb - .06), ((xh + xr) / 2, 0, (zt + zb) / 2 - .03)), ((xp1 - xh, 2 * half, .5 * k), ((xp1 + xh) / 2, 0, zp - .25 * k))]
     return b.done()
 
@@ -182,7 +190,7 @@ def open_place(v):
     up = zt - zj
     a = math.radians(-118 if v.bar == "folded" else 0)
     R = np.array([[math.cos(a), 0, math.sin(a)], [0, 1.0, 0], [-math.sin(a), 0, math.cos(a)]])
-    bow = [tube("ROLL BAR", "blackpaint", bent([(0, y, .0), (.02, y, up * .5), (.10, y, up), (.10, -y, up), (.02, -y, up * .5), (0, -y, 0)], .16, pick(7, 3, 1)), r, pick(16, 7, 4))]
+    bow = [tube("ROLL BAR", "blackpaint", bent([(0, y, .0), (.02, y, up * .5), (.10, y, up), (.10, -y, up), (.02, -y, up * .5), (0, -y, 0)], .16, pick(8, 6, 1)), r, pick(16, 8, 4))]
     if near:
         bow.append(tube("ROLL BAR", "blackpaint", [(.06, -y + .01, up * .76), (.06, y - .01, up * .76)], .018, pick(12, 6, 4)))
     b.add(*(p.moved(R, (x, 0, zj)) for p in bow))
@@ -196,6 +204,6 @@ def bar_mounts(v):
 
 
 MODULES = (
-    Body("site_dumper", "Hood behind the driver", rear, weight=5, asks=(*SIZES, "n", "waist", "lifts", "top"), base="site_front"), Shape("site_front", "Site dumper's front half", front, asks=(*SIZES, "n", "waist")),
+    Body("site_dumper", "Hood behind the driver", rear, weight=5, asks=(*SIZES, "n", "waist", "lifts", "top", "place"), base="site_front"), Shape("site_front", "Site dumper's front half", front, asks=(*SIZES, "n", "waist")),
     Place("roll_bar", "Seat under a roll bar", open_place, weight=6, asks=("floor", "seat", "room", "n", "deck"), mounts=bar_mounts, roof=False, high=lambda v: bar_at(v)[3] if v.bar == "up" else bar_at(v)[2] + .16, fields=(Field("bar", "Roll bar", (Option("up", "Up", 5), Option("folded", "Folded", 1))),)),
     Run("four_site", "Four, tyres with bars", None, weight=5, asks=ROWS, wheels=four, steers=("bent",), angle={"bent": 30.0}, shapes={"wheel": "bar_wheel", "axle": "earth_axle"}))
