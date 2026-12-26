@@ -11,9 +11,9 @@ import numpy as np
 
 from .. import port_kit as X
 from ..kit import FRONT, SIDE, TOP, cross, m3, plate as sheet_, prism, rbox, revolve, solid, tube as plain
-from ..machine_parts.port_tractor import TOP_Z, truck_tyre
+from ..machines import bent
+from ..machine_parts.port_tractor import TOP_Z, truck_rim, truck_tyre
 from ..port_kit import BOTH, K, drawn, few, pick, rounded, tube
-from ..wheels import steel_truck
 from ._kit import Field, Move, Node, Option, Put, Rig, Tool, goods, pieces, plus, put
 
 BED = 1.50                              # the yard trailer's bed over the road
@@ -77,7 +77,7 @@ def yard(v):
             out.append(rbox("SIDE BEAM", mat, (c40[0] - c40[1] - .12, .05, .09), ((c40[0] + c40[1]) / 2, s * 1.165, zb - .085), .004 if K.close() else 0, 1))
         for x, way in ((xf + .015, 1), (NOSE - D - .035, -1)):        # what stops the box in front and behind
             o = np.array([(0, zb - .15), (0, zb + .16), (way * .10, zb + .34), (way * .112, zb + .335), (way * .014, zb + .15), (way * .014, zb - .15)]) + [x, 0]
-            out.append(X.slab("END GUIDE", mat, o if X.near() else o[[0, 1, 2, 5]], SIDE, s * .78 - .16, s * .78 + .16, pick(.003, 0, 0)))
+            out.append(X.slab("END GUIDE", mat, rounded(o, [0, .06, 0, 0, .06, 0], 5) if K.close() else o if X.near() else o[[0, 1, 2, 5]], SIDE, s * .78 - .16, s * .78 + .16, pick(.003, 0, 0)))
             if X.near():
                 out += [X.slab("GUIDE RIB", mat, np.array([(way * .014, zb - .15), (way * .014, zb + .14), (way * .098, zb + .30), (way * .075, zb + .10)]) + [x, 0], SIDE, s * .78 + e - .005, s * .78 + e + .005, 0) for e in (-.10, .10)]
                 out.append(rbox("GUIDE FOOT", mat, (.12, .34, .06), (x - way * .045, s * .78, zb - .13), 0, 0))
@@ -90,7 +90,7 @@ def yard(v):
                 out += [X.slab("SPRING HANGER", mat, np.array([(-.17, h(1.062)), (.17, h(1.062)), (.10, h(.665)), (-.10, h(.665))]) + [x, 0], SIDE, *sorted((s * (yr + e * .046), s * (yr + e * .055))), 0) for e in BOTH]
         for i, m_ in enumerate(("red_hose", "yellow_hose")):
             P = [(xf - .10, -.10 - .06 * i, zt - .05), (-1.9, -.10 - .06 * i, zt - .05), (-2.4, -.36 - .03 * i, h(1.13)), (xa + 1.9, -.36 - .03 * i, h(1.13))]
-            out.append(tube("AIR PIPE", m_, P if not K.close() else K.through(P, .12), .008, pick(7, 4, 3)))
+            out.append(tube("AIR PIPE", m_, bent(P, .30, pick(8, 5, 2)), .008, pick(7, 4, 3)))
     if K.close():
         out += X.written("60 t", .07, ((c40[0] + c40[1]) / 2 + 1.0, 1.1906, zb - .087), (0, 1.0, 0), mat="white")
         out += X.written("60 t", .07, ((c40[0] + c40[1]) / 2 + 1.0, -1.1906, zb - .087), (0, -1.0, 0), mat="white")
@@ -134,7 +134,7 @@ def guide(x, s, mat, zb) -> list:
     q = np.array([(1.238, zb - .14), (1.238, zb + .10), (1.395, zb + .40), (1.408, zb + .394), (1.252, zb + .096), (1.252, zb - .14)]) * [s, 1]
     if not X.near():
         return [X.slab("GUIDE", mat, K._ccw(q[[0, 2, 3]]), FRONT, x - w, x + w, 0)]
-    out = [X.slab("GUIDE", mat, K._ccw(q), FRONT, x - w, x + w, pick(.003, 0, 0))]
+    out = [X.slab("GUIDE", mat, K._ccw(rounded(q, [0, .06, 0, 0, .06, 0], 5) if K.close() else q), FRONT, x - w, x + w, pick(.003, 0, 0))]
     for e in (-.11, .11):
         out.append(X.slab("GUIDE RIB", mat, K._ccw(np.array([(1.2505, zb - .14), (1.300, zb - .13), (1.398, zb + .30), (1.389, zb + .36), (1.2505, zb + .092)]) * [s, 1]), FRONT, x + e - .005, x + e + .005, 0))
     out.append(rbox("GUIDE FOOT", mat, (.28, .11, .05), (x, s * 1.196, zb - .105), 0, 0))
@@ -181,7 +181,7 @@ def yard_legs(v):
             out.append(rbox("LEG", mat, (.12, .12, zt - h(.36)), (0, s * y, (zt + h(.36)) / 2), 0, 0))
             continue
         out += [rbox("LEG", mat, (.13, .13, .58), (0, s * y, h(1.01)), pick(.010, 0, 0), 2), rbox("LEG", "zinc", (.10, .10, .34), (0, s * y, h(.56)), pick(.008, 0, 0), 2),
-                X.slab("LEG FOOT", mat, [(-.13, h(.32)), (.13, h(.32)), (.13, h(.34)), (.05, h(.40)), (-.05, h(.40)), (-.13, h(.34))], SIDE, s * y - .12, s * y + .12, pick(.004, 0, 0)),
+                X.slab("LEG FOOT", mat, [(-.13, h(.32)), (.13, h(.32)), (.13, h(.34)), (.05, h(.40)), (-.05, h(.40)), (-.13, h(.34))], SIDE, s * y - .12, s * y + .12, pick(.004, 0, 0), angle=30),
                 rbox("LEG PLATE", mat, (.20, .10, .34), (0, s * (y - .10), h(1.14)), 0, 0)]
         P = [(0, s * (y - .02), h(.86)), (-.62, s * .47, h(1.085))]
         out.append(sheet_strip("LEG BRACE", mat, P, .06))
@@ -192,6 +192,7 @@ def yard_legs(v):
     if X.near():
         out += [tube("LEG SHAFT", "zinc", [(.0, -y, h(1.18)), (.0, y, h(1.18))], .016, pick(10, 5, 3)), sheet_strip("LEG BRACE", mat, [(.0, -y + .05, h(.88)), (.0, y - .05, h(1.09))], .05)]
         P = [(0, y + .06, h(1.18)), (0, y + .20, h(1.18)), (0, y + .20, h(.98)), (0, y + .30, h(.98))]
+        P = bent(P, .035, pick(7, 5, 2))
         out.append(tube("LEG CRANK", "zinc", P, .011, pick(8, 4, 3)))
     return out
 
@@ -215,7 +216,7 @@ def yard_axles(v):
         if not X.near():
             out.append(rbox("AXLE", "chassis", (.13, 2 * half, .13), (x, 0, 0), 0, 0))
             continue
-        out.append(rbox("AXLE", "chassis", (.14, 1.28, .14), (x, 0, 0), .016 if K.close() else 0, 2))
+        out.append(rbox("AXLE", "chassis", (.14, 1.28, .14), (x, 0, 0), .016 if K.close() else 0, 4))
         out.append(tube("AXLE", "chassis", [(x, -half - .13, 0), (x, half + .13, 0)], .055, pick(16, 8, 4)))
         for s in BOTH:
             y = s * .47
@@ -243,10 +244,7 @@ def yard_wheel(v):
     d, q = W / 2 + .018, .286
     if not X.near():
         return [X.turned("TYRE", "rubber", [(.06, -2 * d + .03), (R - .02, -2 * d + .02), (R - .02, 2 * d - .02), (.06, 2 * d - .03)], 9, 45), X.turned("RIM", mat, [(0, 2 * d - .028), (q - .01, 2 * d - .028), (q - .01, 2 * d - .024), (0, 2 * d - .024)], 7)]
-    rim = steel_truck(q, W, K.close(), rear=True)
-    for p in rim:
-        if p.mat == "rim":
-            p.mat = mat
+    rim = truck_rim(q, W, True, mat)
     out = [p.moved(t=(0, d, 0)) for p in [*[truck_tyre(R, W, q, lugs=False)], *rim] for p in (p if isinstance(p, list) else [p])]
     out += [p.moved(t=(0, -d, 0)) for p in truck_tyre(R, W, q, True)]
     b = W / 2 * .82
@@ -311,10 +309,10 @@ def roll(v):
         # the rim: a channel all along with pockets for stakes
         yy = s * (H - .006)
         rim = [(x0, zt - .15), (x1, zt - .15), (x1, zt), (x0, zt)]
-        holes = [rounded([(x - .06, zt - .115), (x + .06, zt - .115), (x + .06, zt - .035), (x - .06, zt - .035)], .012, 2) for x in np.arange(x0 + .55, x1 - .3, .815)] if K.close() else ()
+        holes = [rounded([(x - .06, zt - .115), (x + .06, zt - .115), (x + .06, zt - .035), (x - .06, zt - .035)], .012, 2) for x in np.arange(x0 + .55, x1 - .3, RINGS)] if K.close() else ()
         out.append(X.slab("DECK RIM", mat, rim, SIDE, *sorted((yy, yy - s * .012)), pick(.003, 0, 0), seg=1, holes=holes))
         out.append(rbox("DECK RIM", mat, (x1 - x0, .07, .012), ((x0 + x1) / 2, s * (H - .052), zt - .144), 0, 0))
-        for i, x in enumerate(np.arange(x0 + .95, x1 - .5, .815 * 2 if not K.close() else .815)):        # rings
+        for i, x in enumerate(np.arange(x0 + .95, x1 - .5, RINGS)):        # rings
             q = K.against((x, s * (H + .001), zt - .085), (0, s, 0))
             out += [K.laid(p, q) for p in (plain("LASH RING", "zinc", [(.038 * np.cos(a), -.026 + .040 * np.sin(a), .012) for a in np.linspace(0, 2 * math.pi, pick(14, 7, 5), endpoint=False)], .0085, pick(6, 4, 3), closed=True), *few(rbox("LASH LUG", mat, (.045, .030, .022), (0, .012, .011), .004, 1)))]
     for x in np.arange(x0 + .36, x1 - .1, .62 if K.close() else 1.24):
@@ -384,6 +382,87 @@ def small_wheel(v):
             for s in BOTH:
                 out += X.screw((.120 * math.cos(a), s * (w - .066), .120 * math.sin(a)), (0, s, 0), .016, washer=False)
     return out
+
+
+# --------------------------------------------------------------------------------------------- what holds a load on the roll trailer
+RINGS = .815                            # from one ring in the side beam to the next
+LOADS = {"coil": (6, 2), "reel": (5, 3), "crate": (6, 2)}      # how many, how many rings apart
+
+
+def wedge(name, r, z0, x0, x1, along, side) -> list:
+    """A wedge of hard wood under something round: its slope lies against it 35 degrees up. ``along`` "x": from x0 to x1, the round thing's axis the same way."""
+    a = math.radians(35)
+    at = lambda s: (r * math.sin(a) + s * math.cos(a), z0 + r - r * math.cos(a) + s * math.sin(a))                     # noqa: E731
+    p, q = at(-.16), at(.11)
+    o = np.array([(p[0], z0), (q[0] + .06, z0), (q[0] + .06, q[1]), q, p]) * [side, 1]
+    return [X.slab(name, "wood", K._ccw(o), FRONT if along == "x" else SIDE, x0, x1, pick(.003, 0, 0), seg=1)]
+
+
+def lashing(x, over, H, side) -> list:
+    """A strap from a ring in one side beam over the load to the ring in the other: hooks, a ratchet at ``side``, edge guards where it bends. ``over`` = its way over the load for y > 0, from the outside to the middle."""
+    rim = (H + .003, .001)
+    half = [(H + .016, -.030), rim, *over]
+    P = np.array(half + [(-y, z) for y, z in half[::-1]])
+    P = P[[True, *(np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-5)]]
+    d = np.diff(P, axis=0)
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    n = np.stack([d[:, 1], -d[:, 0]], 1)                              # away from the load
+    m = np.concatenate([n[:1], n[:-1] + n[1:], n[-1:]])
+    m /= np.linalg.norm(m, axis=1, keepdims=True)
+    m[1:-1] /= np.maximum((m[1:-1] * n[1:]).sum(1), .5)[:, None]
+    if m[len(m) // 2][1] < 0:
+        m = -m
+    out = [X.slab("STRAP", "signal", K._ccw(np.concatenate([P + m * .0032, P[::-1]])), FRONT, x - .025, x + .025, 0, angle=30)]
+    for s in BOTH if K.close() else ():
+        out.append(tube("STRAP HOOK", "zinc", bent([(x, s * (H + .019), -.020), (x, s * (H + .030), -.050), (x, s * (H + .030), -.092), (x, s * (H + .013), -.088)], .012, 4), .006, 7))
+    a, b = np.array(rim), np.array(over[0])
+    L = np.linalg.norm(b - a)
+    e = (b - a) / L
+    c = a + e * min(.30, L * .4)
+    o = np.array([e[1], -e[0]]) * (1 if e[1] > 0 else -1)
+    if K.close():
+        M = np.array([[1.0, 0, 0], [0, e[0] * side, o[0] * side], [0, e[1], o[1]]])
+        if np.linalg.det(M) < 0:
+            M[:, 0] = -M[:, 0]
+        ps = [rbox("RATCHET", "zinc", (.004, .150, .034), (q * .030, 0, .014), 0, 0) for q in BOTH]
+        ps += [plain("RATCHET", "steel", [(-.036, 0, .020), (.036, 0, .020)], .013, 10), rbox("RATCHET", "zinc", (.056, .075, .006), (0, -.045, .030), 0, 0), rbox("RATCHET", "blackpaint", (.062, .040, .014), (0, .068, .032), .004, 1)]
+        out += [p.moved(M, (x, c[0] * side, c[1])) for p in ps]
+        out += [rbox("EDGE GUARD", "blackpaint", (.09, .006, .05), (x, s * (H + .001), -.027), 0, 0) for s in BOTH]
+    return out
+
+
+@drawn
+def held(v):
+    """What keeps one load where it is: wedges under what is round, two straps to the rings beside it. 0 = the middle of the load, on the deck."""
+    (load,) = v.sizes
+    a, b, c = goods.GOODS[load].size
+    H, out, xs = WIDE_R / 2, [], (-RINGS / 2, RINGS / 2)
+    if load == "crate":
+        over = [(b / 2 + .004, c + .003)]
+        if not X.near():
+            return [rbox("STRAP", "signal", (.05, b, .006), (x, 0, c + .003), 0, 0) for x in xs]
+        for x in xs if K.close() else ():
+            for s in BOTH:
+                out += [rbox("EDGE GUARD", "blackpaint", (.11, .004, .07), (x, s * (b / 2 + .0025), c - .032), 0, 0), rbox("EDGE GUARD", "blackpaint", (.11, .07, .004), (x, s * (b / 2 - .031), c + .0012), 0, 0)]
+    elif load == "coil":
+        R_ = b / 2
+        p = np.array([H + .003, .001 - R_])
+        t0 = math.atan2(p[1], p[0]) + math.acos((R_ + .004) / np.linalg.norm(p))
+        over = [((R_ + .004) * math.cos(t), R_ + (R_ + .004) * math.sin(t)) for t in np.linspace(t0, math.pi / 2, pick(12, 5, 2))]
+        for s in BOTH:
+            out += wedge("COIL WEDGE", R_, 0, -.56, .56, "x", s)
+        out += [rbox("COIL FRAME", "wood", (.09, 1.02, .07), (s * .606, 0, .035), .004 if K.close() else 0, 1) for s in BOTH]
+        if not X.near():
+            return out
+    else:
+        R_ = c / 2
+        z = R_ + math.sqrt(R_ ** 2 - (RINGS / 2 - .025) ** 2) + .001
+        over = [(b / 2 + .003, z)]
+        for s in BOTH:
+            out += wedge("REEL WEDGE", R_, 0, -b / 2 - .03, b / 2 + .03, "y", s)
+        if not X.near():
+            return out
+    return out + [p for i, x in enumerate(xs) for p in lashing(x, over, H, 1 if i else -1)]
 
 
 # --------------------------------------------------------------------------------------------- how they hang
@@ -464,16 +543,17 @@ def roll_rig(v, base, at):
     for s in BOTH:
         Q.append(put("port_roll", "rocker", (v.coat,), "trailer_wheels", plus(at, xa, s * .62, zw), s))
         Q += [put("port_roll", "wheel", (), "trailer_wheels", plus(at, xa + e, s * .62 + q * .235, zw + dz), s) for e in (.36, -.36) for q in BOTH]
-    zt = h(DECK) + .009
+    zt = h(DECK) + .0025
     top, wide = zt, WIDE_R / 2
     if v.load == "box":
         Q.append(box_put("c40", "trailer", at, FRONT_X - LONG_R / 2, zt - .004))
         top = zt + goods.GOODS["c40"].size[2]
     elif v.load != "none":
         a, b, c = goods.GOODS[v.load].size
-        n = {"coil": 6, "reel": 5, "crate": 6}.get(v.load, 5)
-        for k in range(n):
-            x = FRONT_X - .75 - (LONG_R - 1.5) * (k + .5) / n
+        n, step = LOADS[v.load]
+        for k in range(n):                                            # each between two rings
+            x = FRONT_X - LONG_R + .95 + RINGS * (.5 + (12 - (n - 1) * step) // 2 + k * step)
+            Q.append(put("port_roll", "held", (v.load,), "trailer", plus(at, x, 0, zt)))
             Q.append(Put("load", {"part": v.load}, "trailer", plus(at, x - a / 2, 0, zt), "tool"))
         top = zt + c
     marks = corners(at, xr, FRONT_X, wide, h(.45), max(top, zt)) + corners(at, -1.0, .50, .43, 0, .24)
@@ -491,7 +571,7 @@ def field(coats=COATS, first="gasred"):
 
 
 MODULES = (
-    pieces("port_yard", "Container trailer", {"chassis": yard, "legs": yard_legs, "axles": yard_axles, "wheel": yard_wheel}), pieces("port_roll", "Roll trailer", {"neck": neck, "deck": roll, "rocker": rocker, "wheel": small_wheel}),
+    pieces("port_yard", "Container trailer", {"chassis": yard, "legs": yard_legs, "axles": yard_axles, "wheel": yard_wheel}), pieces("port_roll", "Roll trailer", {"neck": neck, "deck": roll, "rocker": rocker, "wheel": small_wheel, "held": held}),
     Tool("port_yard_trailer", "Container trailer of a yard", None, weight=3, asks=("lifts",), heads=("plate",), box=small_box, rig=yard_rig, moves=(TURN,),
          fields=(Field("load", "Carries", (Option("none", "Nothing", 2), Option("box", "One long box", 4), Option("two", "Two 20 ft boxes", 2))), Field("long", "Its length", (Option("40", "40 ft", 3), Option("45", "45 ft", 1))), field())),
     Tool("port_roll_trailer", "Low roll trailer on a swan neck", None, weight=1.5, asks=("lifts",), heads=("plate",), box=small_box, rig=roll_rig, moves=(TURN,),

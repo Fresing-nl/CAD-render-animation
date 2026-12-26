@@ -435,7 +435,7 @@ def couplings(t, x0, z) -> list:
                 if up < 0:
                     out.append(revolve("COUPLING HEAD", col, [(0, .030), (.026, .028), (.032, .020), (.032, -.002), (0, -.002)], 18, "z").moved(t=(px + .010, py, pz + .019)))
         A, B = np.array(a) + [.008, 0, 0], np.array(b) + [.008, 0, 0]
-        P = helix(A - [.06, 0, .02], B - [.06, 0, -.02], .034, pick(8, 4, 1), 0.0, pick(88, 23, 5))
+        P = helix(A - [.06, 0, .02], B - [.06, 0, -.02], .034, pick(8, 4, 1), 0.0, pick(88, 16, 5))
         P = np.concatenate([[A, A - [.03, 0, .002]], P, [B - [.03, 0, -.002], B]])
         out.append(tube("AIR HOSE", mat, P, .0075, pick(6, 3, 3)))
     return out
@@ -900,7 +900,7 @@ def back_door(m, v, f, black=False) -> None:
         m.parts.append(X.slab("DOOR RAIL", "alu" if zz > zt else "blackpaint", [(x - .001, zz - high / 2), (x - .001, zz + high / 2), (x - .052, zz + high / 2), (x - .052, zz - high / 2 + .018), (x - .046, zz - high / 2 + .018), (x - .046, zz + high / 2 - .006), (x - .010, zz + high / 2 - .006), (x - .010, zz - high / 2)] if K.close() else
                               [(x - .001, zz - high / 2), (x - .001, zz + high / 2), (x - .052, zz + high / 2), (x - .052, zz - high / 2)], SIDE, c - w + .05, c + w - .03, 0))
     ys = y1 + .045                                                    # the bar one holds on to
-    m.parts.append(tube("CAB RAIL", "signal", K.through([(x + .002, ys - .02, z(.10)), (x - .075, ys - .02, z(.12)), (x - .085, ys - .02, z(.20)), (x - .085, ys - .02, z(.50)), (x - .075, ys - .02, z(.56)), (x + .002, ys - .02, z(.58))], pick(.03, .08, .4)), .014, pick(10, 5, 3)))
+    m.parts.append(tube("CAB RAIL", "signal", K.through([(x + .002, ys - .02, z(.10)), (x - .075, ys - .02, z(.12)), (x - .085, ys - .02, z(.20)), (x - .085, ys - .02, z(.50)), (x - .075, ys - .02, z(.56)), (x + .002, ys - .02, z(.58))], pick(.03, .04, .4)), .014, pick(10, 5, 3)))
 
 
 def outside(v, f, deep) -> list:
@@ -962,17 +962,65 @@ def truck_tyre(R, w, q, hidden=False, lugs=True) -> list:
     return out
 
 
+def shone(p, prof, n, angle=50):
+    """A turned part that holes were cut in: its shine again as the lathe left it (``prof``: closed, [(radius, y)], turned with ``n`` sides)."""
+    P = np.asarray(prof, float)
+    d = np.roll(P, -1, 0) - P
+    L = np.linalg.norm(d, axis=1)
+    m = np.stack([d[:, 1], -d[:, 0]], 1) / L[:, None]
+    m *= np.sign((P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]).sum())
+    b = np.roll(m, 1, 0)                                              # at each corner: both sides' or, over a soft one, one between them
+    soft = (b * m).sum(1) > math.cos(math.radians(angle))
+    mid = (b + m) / np.maximum(np.linalg.norm(b + m, axis=1, keepdims=True), 1e-9)
+    n0, n1 = np.where(soft[:, None], mid, m), np.where(np.roll(soft, -1)[:, None], np.roll(mid, -1, 0), m)
+    a = np.arctan2(p.V[:, 2], p.V[:, 0])
+    w = 2 * math.pi / n
+    r = np.hypot(p.V[:, 0], p.V[:, 2]) * np.cos(np.mod(a, w) - w / 2) / math.cos(w / 2)
+    Q, own = np.stack([r, p.V[:, 1]], 1), np.stack([p.N[:, 0] * np.cos(a) + p.N[:, 2] * np.sin(a), p.N[:, 1]], 1)
+    t = np.clip(((Q[:, None] - P) * d).sum(2) / L ** 2, 0, 1)
+    far = np.linalg.norm(Q[:, None] - P - t[..., None] * d, axis=2) + 1.0 * ((own @ m.T) < .75)
+    k = far.argmin(1)
+    ok = far[np.arange(len(k)), k] < .0012
+    t = t[np.arange(len(k)), k][:, None]
+    N = n0[k] * (1 - t) + n1[k] * t
+    N /= np.linalg.norm(N, axis=1, keepdims=True)
+    p.N = np.where(ok[:, None], np.stack([N[:, 0] * np.cos(a), N[:, 1], N[:, 0] * np.sin(a)], 1), p.N)
+    return p
+
+
+def truck_rim(q, w, rear, mat="rim") -> list:
+    """The 22.5-inch steel wheel of ``wheels.steel_truck``, its rim and dish pressed with round bends and round enough for a picture close by."""
+    ps = [p for p in steel_truck(q, w, K.close(), rear=rear) if p.name != "RIM"]
+    b, n = w / 2 * .82, pick(44, 20, 8)
+    barrel = [(q + .016, b - .002), (q + .006, b + .003), (q - .010, b - .012), (q - .026, b - .045), (q - .040, b - .075), (q - .040, -b)]
+    ps.append(revolve("RIM", "rim", barrel, n, angle=50))
+    i, k = b - .085, b - (.165 if rear else .012)
+    a, z = ([(q - .034, i), (q - .055, i - .012), (q - .085, i - .045), (.185, k)], [(.187, k - .012), (q - .092, i - .056), (q - .060, i - .026), (q - .040, i - .014)]) if rear else \
+        ([(q - .034, i), (q - .050, i + .020), (q - .080, k - .014), (.190, k)], [(.187, k - .012), (q - .086, k - .028), (q - .058, i + .008), (q - .040, i - .012)])
+    P = rounded([*a, (.105, k), (.105, k - .012), *z], [0, .016, .016, .012, 0, 0, .012, .012, .012, 0], pick(3, 1, 1)) if K.close() else np.array([*a, (.105, k)])
+    if not K.close():
+        ps.append(revolve("RIM", "rim", P, n, angle=50))
+    else:
+        M = manifold(revolve("RIM", "rim", P, n, closed=True, angle=50))
+        for j in range(10):
+            e = 2 * math.pi * (j + .5) / 10
+            M = M - prism(cross(K.circle((q - .068) * math.cos(e), (q - .068) * math.sin(e), .022, 12)), SIDE, -.3, .3)
+        ps.append(shone(solid("RIM", "rim", M, 40), P, n))
+    for p in ps:
+        if p.mat == "rim":
+            p.mat = mat
+    return ps
+
+
 def wheel(mat):
     @drawn
     def make(v):
         R, w = v.tyre_r, v.tyre_w
         q = .286 * min(1.0, R / .52)
-        ps = steel_truck(q, w, K.close(), rear=v.driven and w < .35)
+        ps = truck_rim(q, w, v.driven and w < .35, mat) if X.near() else []
         if not X.near():
             ps = [X.turned("RIM", "rim", [(0, w * .30), (q * .95, w * .34), (q * .95, w * .30), (0, w * .26)], 7)]
-        for p in ps:
-            if p.mat == "rim":
-                p.mat = mat
+            ps[0].mat = mat
         return [truck_tyre(R, w, q), ps]
     return make
 
