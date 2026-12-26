@@ -29,6 +29,9 @@ class Bend:
         """``core.ATTRIBUTE`` of every point of the part's own mesh (the door shut)."""
         from . import workshop_crane as WC
         me = self.ob.data
+        if self.kind == "feed":
+            from . import crane_chain
+            return crane_chain.page_rest(self.ob)
         if self.kind == "fall" and me.shape_keys is None:
             g = self.ob.vertex_groups[WC.ROPE_GROUP].index
             co = np.empty(len(me.vertices) * 3, np.float32)
@@ -49,6 +52,10 @@ class Bend:
 
     def spec(self, node: int) -> dict:
         """The node extras ``bend``; ``node`` = the joint's node in the file."""
+        if self.kind == "feed":                  # task 0831a: read on the part the cable is on, not in the world
+            at = self.ob.matrix_world.inverted() @ self.motion.matrix_world.translation
+            return {"k": "feed", "node": node, "lift": round(self.lift, 6), "p0": [round(float(v), 6) for v in at],
+                    **{k: round(v, 7) for k, v in self.numbers.items()}, **self.hang}
         m = self.hang.get("straight") or self.motion.matrix_world
         ax = m.to_3x3().col[2].normalized()
         more = {k: self.hang[k] for k in ("top", "q", "piv", "dn") if k in self.hang}
@@ -93,7 +100,8 @@ def is_rope(ob) -> bool:
     down by a driven shape key)."""
     from . import workshop_crane as WC
     if ob.get(WC.PART) == WC.ROPE and WC.rope_hooked(ob):
-        return len(ob.modifiers) == 1 and ob.data.shape_keys is None
+        from . import crane_chain                        # (task 0831a: a load chain's links are drawn near the camera only)
+        return ob.data.shape_keys is None and all(m.name in (WC.ROPE_HOOK, crane_chain.LINKS) for m in ob.modifiers)
     keys = getattr(ob.data, "shape_keys", None) if ob.type == "MESH" else None
     return (keys is not None and len(keys.key_blocks) == 2 and WC.OLD_ROPE_KEY in keys.key_blocks and not len(ob.modifiers)
             and keys.animation_data is not None and len(keys.animation_data.drivers) == 1)
@@ -101,10 +109,16 @@ def is_rope(ob) -> bool:
 
 def find(scene, obs: list, drawn) -> dict:
     """{object name: ``Bend``} among the export's parts: drawn by the doors' modifier, driven by a joint."""
-    from . import joints, maker_doors as MD
+    from . import crane_chain, joints, maker_doors as MD
     out = {}
     motions = {j.motion: j for j in scene.fresing.joints if j.motion is not None}
     for ob in obs:
+        if crane_chain.is_feed(ob):
+            j = motions.get(ob.modifiers[crane_chain.HOOK].object)
+            if j is not None and drawn.kind(ob) == "SHAPE":
+                numbers, way = crane_chain.page_numbers(ob, j)
+                out[ob.name] = Bend(ob, "feed", numbers, j.motion, float(joints.get_value(j)), {"way": way})
+            continue
         if is_rope(ob):
             from ..core import workshop_crane as wc
             from . import workshop_crane as WC

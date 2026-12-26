@@ -257,8 +257,10 @@ class Drawn:
         self.levels: dict = {}              # task 0735: name -> the stiff copy drawn (one level of detail; a bevel)
         self.notes: list = []
         self.rides = None                   # task 0866a: ``web3d_ride.Rides`` – what each of them is carried by
+        from . import crane_chain
         try:
-            self._make(obs, animated)
+            with crane_chain.plain(obs):                         # task 0831a: a load chain is a tube on the page
+                self._make(obs, animated)
         except BaseException:
             self.close()                    # its mesh copies never stay in the project
             raise
@@ -349,7 +351,8 @@ class Drawn:
                 return it
         own = ob.data
         from . import web3d_doors
-        if web3d_doors.is_bent(ob) or web3d_doors.is_rope(ob):                  # task 0736: a curtain or panels, shut or open: the page bends them
+        from . import crane_chain
+        if web3d_doors.is_bent(ob) or web3d_doors.is_rope(ob) or crane_chain.is_feed(ob):                  # task 0736: a curtain or panels, shut or open: the page bends them
             it = Item(ob, SHAPE)
             it.mesh = self._copy(ob, dg)
             return it

@@ -96,7 +96,7 @@ PITCH = 3.0                             # a chain's pitch, and its links' width,
 WIDE = 3.35
 _BUNCH = 0.036                          # m a loop of the trailing cable takes when it is pushed together
 _CABLE = 0.0045                         # its radius
-_SAG = 0.46                             # how deep a loop hangs, of the way its two halves could reach
+SAG = 0.46                             # how deep a loop hangs, of the way its two halves could reach
 
 
 def start(kind: str, **choices) -> Crane:
@@ -167,7 +167,7 @@ def bay_most(q: float, supports: str) -> float:
     """The furthest two supports of a track may be apart (m): a rule of thumb with the rib's help on a frame."""
     far = 0.53 * max(_single(i, q) for i in range(6))
     if supports == "COLUMNS":
-        return round(_clamp(2.2 * far, 2.0, BAY[1]), 1)
+        return round(_clamp(2.2 * far, 3.0, BAY[1]), 1)
     return round(_clamp(far, 1.2, BAY[1]), 1)
 
 
@@ -302,7 +302,7 @@ class Feed:
     @property
     def deep(self) -> float:
         """How far the loops hang down at most."""
-        return _SAG * self.cable + 0.01
+        return SAG * self.cable + 0.01
 
 
 PER = 10                                # pieces of the line in one loop
@@ -316,7 +316,7 @@ def feed_points(f: Feed, value: float = 0.0) -> np.ndarray:
     t = np.arange(f.n * PER + 1) / (f.n * PER)
     u = np.arange(f.n * PER + 1) % PER / PER
     w = float(np.linalg.norm(d)) / f.n
-    sag = _SAG * math.sqrt(max(f.cable ** 2 - w ** 2, 0.0)) + 0.01
+    sag = SAG * math.sqrt(max(f.cable ** 2 - w ** 2, 0.0)) + 0.01
     p = a + d * t[:, None]
     p[:, 2] -= sag * 4.0 * u * (1.0 - u)
     return p
@@ -1145,7 +1145,7 @@ def _rods(s: LightSizes, t: Track, z: float, ys, piece: Piece) -> None:
 
 def _few(s: LightSizes) -> bool:
     """A long row of supports is drawn with fewer edges (the ``BUDGET``)."""
-    return len(s.stands) > 12
+    return len(s.stands) > 8
 
 
 def _post(x: float, y: float, w: float, foot: float, z1: float, out: Piece, few: bool = False) -> None:
@@ -1497,9 +1497,9 @@ def _castor_parts(c: Crane, s: LightSizes) -> dict:
     zp = s.girder_h / 2.0
     for sy in (-1.0, 1.0):
         y = sy * s.girder_tw / 2.0
-        a, e = sorted((y, y + sy * 0.003))
+        a, e = sorted((y + sy * 0.0003, y + sy * 0.0033))        # (clear of the web: faces in one plane upset the clash check)
         beam.add(box(-pw / 2.0 - 0.005, pw / 2.0 + 0.005, a, e, zp - ph / 2.0 - 0.005, zp + ph / 2.0 + 0.005).at(G), "cabinet")
-        beam.add(plate_uv(-pw / 2.0, pw / 2.0, zp - ph / 2.0, zp + ph / 2.0, y + sy * 0.0035, sy).at(G), "plate")
+        beam.add(plate_uv(-pw / 2.0, pw / 2.0, zp - ph / 2.0, zp + ph / 2.0, y + sy * 0.0038, sy).at(G), "plate")
     made = flange_trolley_parts(s, h, G, s.pendant_z, _hand_low(s))
     bridge = [beam, frames, masts, wheels]
     if s.feeds:
