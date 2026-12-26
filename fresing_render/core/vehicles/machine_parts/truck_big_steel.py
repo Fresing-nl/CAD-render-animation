@@ -56,7 +56,7 @@ def steel(m, v):
     front = q.cw1 + .02
     # ---- the frame's upper part: the deck's box, from the front wheels to the counterweight
     side = fine([(front - .8, q.sill), (-R - .06, q.sill), (-R - .06, 1.5 * R), (-R + .05, d - .045), (.08, d - .045), (.08, d - .02), (front - .8, d - .02)], [0, .016, .3, .016, .01, .01, 0])
-    f = meet(ext(side, SIDE, -3, 3, 0), ext(rect(front - .3, -wall, 1, wall, .02, 3), TOP, -1, 4, 0), .020)
+    f = meet(ext(side, SIDE, -3, 3, 0), ext(rect(front - .3, -wall, 1, wall, .02, 3), TOP, -1, 4, 0), .030)
     b = f
     if m.near:
         b = less(b, ext(rect(front - 1, -q.beam + .10, .02, q.beam - .10, .03, 3), TOP, q.sill + .15, d - .10 if q.x1 > -R else 4, .02), .02)
@@ -167,12 +167,12 @@ def tail_(m, v, flat):
     q = lines(v)
     W, X, wb = q.W, q.tail, q.wb
     z1 = q.deck + .12 if flat else q.hood + .14
-    side = fine([(q.cw, q.sill), (q.cw1 + .02, z1), (X + .30, z1), (X, z1 - .52), (X, .72), (X + .20, v.under + .10), (-wb, v.under + .10), (-wb + .3, q.sill)], [.05, .05, .34, .40, .40, .05, 0, 0])
+    side = fine([(q.cw, q.sill), (q.cw1 + .02, z1), (X + .30, z1), (X, z1 - .52), (X, .72), (X + .20, v.under + .10), (-wb, v.under + .10), (-wb + .3, q.sill)], [.07, .07, .34, .40, .36, .09, 0, 0])
     plan = fine([(q.cw + .1, -W + .015), (q.cw + .1, W - .015), (-wb - .30, W - .015), (X + .02, W * .66), (X, 0), (X + .02, -W * .66), (-wb - .30, -W + .015)], [0, 0, .40, .34, 0, .34, .40])
     c = .20 if flat else .30
     face = fine([(-W, -.2), (W, -.2), (W, z1 - c), (W - .85 * (c + .3), z1 + .3), (-W + .85 * (c + .3), z1 + .3), (-W, z1 - c)], [0, 0, .06, .06, .06, .06])
     arch = arch_of(v, q)
-    f = meet(meet(less(ext(side, SIDE, -4, 4, 0), ext(arch, SIDE, -4, 4, 0), .020), ext(plan, TOP, -2, 6, 0), .040), ext(face, FRONT, -20, 4, 0), .040)
+    f = meet(meet(less(ext(side, SIDE, -4, 4, 0), ext(arch, SIDE, -4, 4, 0), .036), ext(plan, TOP, -2, 6, 0), .040), ext(face, FRONT, -20, 4, 0), .040)
     w = f
     m.box(X, q.cw1, W * .84, .75, z1 - .06)                         # (the tail from afar)
     zl = q.deck - .18
