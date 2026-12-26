@@ -146,9 +146,9 @@ def house(v):
 
 
 def tub(B, x, z) -> list:
-    """The turning frame itself: a flat boat under cab, boom and tank, its lower edge round; the plate over the ring with its screws."""
+    """The turning frame itself: a flat boat under cab, boom and tank, its lower edge round, cut back in the middle where the boom and its cylinders go down; the plate over the ring with its screws."""
     k = B.k
-    o, rr = [(FRONT_AT + .01, -W + .012), (1.085, -W + .012), (1.085, -.60), (.99, -.55), (.99, .17), (1.265, .22), (1.265, W - .012), (FRONT_AT + .01, W - .012)], [.056, .16, .056, .06, .06, .056, .16, .056]
+    o, rr = [(FRONT_AT + .01, -W + .012), (1.085, -W + .012), (1.085, -.60), (.66, -.55), (.66, .17), (1.265, .22), (1.265, W - .012), (FRONT_AT + .01, W - .012)], [.056, .16, .056, .06, .06, .056, .16, .056]
     o = [(a * k + B.cx, b * k) for a, b in o]
     r = [q * k for q in rr]
     if not X.near():

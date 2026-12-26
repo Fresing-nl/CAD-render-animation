@@ -55,7 +55,7 @@ def test_nothing_touches_and_nothing_hangs_in_the_air_as_it_stands():
 def ends():
     for k in LEGS[::2]:                                                # (the right ones are their mirror image)
         yield from ({"lift_" + k: a, "side_" + k: b} for a in (-28, 61) for b in (-10, 50))
-    yield from ({"turn_fl": 45, "side_fl": 50}, {"turn_rl": -45, "side_rl": 50}, {"foot_fl": -.36, "foot_fr": .85}, {"slew": 90}, {"slew": 180})
+    yield from ({"slew": 90, "raise": -45, "stick": -34, "curl": 0}, {"turn_fl": 45, "side_fl": 50}, {"turn_rl": -45, "side_rl": 50}, {"foot_fl": -.36, "foot_fr": .85}, {"slew": 90}, {"slew": 180})
     yield from ({"raise": r, "stick": s, "curl": c, "out": o} for r, s, c, o in ((55, -34, 45, 1.15), (55, -34, -117, 0), (30, -120, 45, 0), (30, -120, -117, 1.15), (0, -34, 45, 1.15), (-20, -34, -117, 0), (55, -130, -117, 0)))
 
 
