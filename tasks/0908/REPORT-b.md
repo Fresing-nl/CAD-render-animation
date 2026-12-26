@@ -26,6 +26,20 @@ Nothing touches or hangs loose in digging, far and transport pose; the tests of 
 - Telescopic boom: its ring and brackets touch the tanks and the tool's hoses by 12 – 32 mm; sliding stick: collar against the hose brackets 15 mm; thumb and peel grab against tools folded in: `digger_arms_more.py`, `tilt_heads.py` (0908a / 0908c).
 - `test_machine_looks.py` (forklift, 0891b): one check fails here by 2.4 mm at a wheel arch, as in round 1: this branch holds an older state of 0891b. The 9 others pass. It settles when 0891b is on `main`.
 
+## The walking excavator, 14 t (first round)
+
+Drawn by a helper in a worktree from `tasks/0908/WALKER-BRIEF.md`, merged, checked and slimmed here: frame, four legs, two feet, wheels with lugged tyres, body, cab with its inside, sliding arm with every hose. Files `machine_parts/walker_*.py`, pictures `tools/walker_sheet.py`, test `tests/test_walker_look.py`.
+- Triangles: Close-up 346,021 (limit 350,000), Normal about 58,400 (60,000), Traffic about 4,800 (6,000). With the richer bucket and arm of round 2 it was 373,000: pins, hoses on straight stretches and the bucket's cheeks now spend less, on the 22 t too.
+- Sizes: held against the table "Walking excavators" in `REF-excavators.md`. The cab is 2.765 m high (real ones 2.61 – 2.63 m).
+- Smooth surfaces at Close-up: counterweight, hood, engine door and cab body 0; one faint line on a grab rail.
+- Nothing touches at both ends of every move from the standing pose.
+
+**Open, for the joints' owner (0908a)**
+- The sliding stick folded in past about -135 degrees: its cylinder runs 12 – 31 mm into boom and stick.
+- Slewed to the back, the stick can go through its own rear tyre (117 mm in one random pose) and the app does not refuse it: the stick has no feel points.
+- Legs set to 2.2 – 2.4 m and wheels turned or legs swung in 10 degrees: tyre and leg touch by up to 31 mm.
+- No steering cylinder in the joints, so the kingpin is drawn as a turning drive.
+
 ## Round 1
 
 **What is new:** house, counterweight, engine side, cab, tracks, cylinders, boom, stick, links, pipes and hoses, bucket and coupler, all drawn from numbers (`tasks/0908/EXCAVATOR-WAY.md` says how, `tasks/layout/0908b.md` where).

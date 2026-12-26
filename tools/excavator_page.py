@@ -60,10 +60,11 @@ def excavator(folder):
         ("sizes", "The sizes, against the data sheet", "Ours measured on the finished machine.", P.glass(sizes()))]
     if os.path.exists(os.path.join(folder, "img", "w_corner.jpg")):
         out += walker(pic)
-    intro = ("<p>Round 2 of the 22 t excavator: your list from 26 December, point by point, with the old picture beside the new one. Name, badge, colours and face are ours.</p>"
+    intro = ("<p>Round 2 of the 22 t excavator: your list from 26 December, point by point, with the old picture beside the new one. Below it, for the first time, the walking excavator. Name, badge, colours and face are ours.</p>"
              "<p>Tick what looks right to you, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat.</p>")
     links = [("Volvo EC220E, brochure and data sheet", BROCHURES, " – our sizes and side view come from here"), ("Komatsu PC220LC, brochure", KOMATSU, " – boom, stick, pipes and hoses"), ("Liebherr R 938, brochure", LIEBHERR, " – tracks and counterweight")]
-    return P.page("The 22 t excavator, round 2", intro, out, links + LINKS).replace('"0891b"', '"0908b"').replace(
+    two = os.path.exists(os.path.join(folder, "img", "w_corner.jpg"))
+    return P.page("The 22 t excavator, round 2" + (", and the walking one" if two else ""), intro, out, links + LINKS).replace('"0891b"', '"0908b"').replace(
         "</title>", '</title><meta name="claude:search" content="Pictures of a 22-tonne tracked excavator drawn as a 3D model, second round: old beside new, close-ups, new, used and worn, a grey picture and striped light. '
         'The viewer ticks each part, writes remarks and copies the picks.">', 1)
 
@@ -74,7 +75,16 @@ LINKS: list = []
 
 
 def walker(pic) -> list:
-    return []
+    """The walking excavator, 14 t: the first round of it."""
+    return [
+        ("w_all", "The walking excavator: from all sides", "New on this page. 14 t, four legs that move by themselves, feet in front for a slope, a stick that slides out.",
+         pic([("w_corner", "Front corner"), ("w_rear", "Rear corner"), ("w_side", "Side"), ("w_above", "From above")])),
+        ("w_legs", "The walking excavator: legs and wheels", "Each leg is a welded box on two pins with its own cylinders to lift and swing it; a motor in every wheel, hoses to all of them.",
+         pic([("w_leg", "A leg"), ("w_wheel", "Wheel and tyre"), ("w_frame", "Frame between the legs"), ("w_bucket", "Foot and bucket")])),
+        ("w_upper", "The walking excavator: cab, body, arm", "", pic([("w_cab", "Cab"), ("w_inside", "Seen into the cab"), ("w_engine", "Hood"), ("w_tank", "Tank side"), ("w_joint", "Sliding stick with its hoses")])),
+        ("w_poses", "The walking excavator: legs spread, reaching far", "", pic([("w_wide", "Legs swung out"), ("w_reach", "Stick slid out, reaching far")])),
+        ("w_wear", "The walking excavator: used, worn, grey, striped light", "Counterweight, hood, engine door and cab body: 0 faults in the smooth check at Close-up; one faint line on a grab rail.",
+         pic([("w_used_corner", "Used"), ("w_worn_corner", "Worn"), ("w_grey_corner", "Grey"), ("w_stripes_tail", "Striped light: rear"), ("w_stripes_cab", "Striped light: cab")]))]
 
 
 def main(argv=None):
