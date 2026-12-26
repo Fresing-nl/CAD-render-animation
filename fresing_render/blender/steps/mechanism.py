@@ -133,4 +133,4 @@ def _check(scene, b) -> str:
 TIME_LINE = OnTimeLine(STATE, _track, check=_check)
 
 KINDS = (Kind("MECHANISM", 7, "Lift height", "Raises or lowers a scissor lift's platform (height from - to); every arm "
-              "follows", "SORT_DESC", motion=True, label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)
+              "follows", "SORT_DESC", motion=True, label_of=label, bake=bake, walk=bake, draw=draw, add=add, time_line=TIME_LINE),)

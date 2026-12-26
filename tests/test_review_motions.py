@@ -432,6 +432,9 @@ KNOWN = {
     # ^ the set removes the trolley with Remove…; the lead motion keeps its row for the joint that went with it
     "update": [('joint "Boom"', "clash_on_the_way", "'BOOM' goes")],
     # ^ the set makes only the boom joint: the trolley is in no joint and the boom passes through it below 20°
+    "cylinder": [('joint "Luff"', "rod_stroke", "'Follower tele' has to come out 810 mm")],
+    # ^ true (task 0835f: the cylinder step counts now): the film's 0 → 450 mm on the luff cylinder takes the telescopic one
+    # beside it from 360 to 810 mm, its stroke is 780
     "flex_drawn": [('joint "Luff"', "left_behind", "'CABLE' and 'HYDRAULIC HOSE CYL B'")],
     # ^ the set takes the CAD hoses out of the hose list (it shows only its drawn ones): they stand while the arm moves
     "doublearm": [('joint "Z"', "left_behind", "'LINEAR RAIL Z'")],

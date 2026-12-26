@@ -36,7 +36,7 @@
 | **c** | Forklifts and warehouse trucks, all kinds | Opus · High | his OK on b, a's note | pictures |
 | **d** | Telehandlers, and platforms that lift people | Opus · High | his OK on b, a's note | pictures |
 | **e** | Port machines: reach stacker, empty handler, terminal tractor … | Opus · High | his OK on b, a's note, p | pictures |
-| **f** | Digging and loading: excavators, wheel loaders, dumpers … | Opus · High | his OK on b, a's note, p | pictures |
+| **f** | Digging and loading: wheel loaders, dumpers … (**excavators: `tasks/0908-excavators-you-put-together.md`**) | Opus · High | his OK on b, a's note, p | pictures |
 | **g** | Building site, the rest: bulldozer, roller, grader, pump, drill … | Opus · Medium | his OK on b, a's note, p | pictures |
 | **h** | What they carry in front: forks, clamps, buckets, hooks, baskets, loads | Opus · Medium | a's note | pictures |
 | **i** | Ready moves: pick up and stack, load a truck, dig and tip | Opus · Medium | a's note; lands after c or f | clip |
@@ -46,7 +46,7 @@
 
 # 0891p – Which real machines there are
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0891/REF-machines.md` only (findings, `[skip ci]` pushes to `main`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec) · **Area:** `tasks/0891/REF-machines.md` only (findings, `[skip ci]` pushes to `main`)
 
 For each number: opened at the maker's (link), from a search only, or an estimate. **One table per part, part by part on `main`: b's two first, then c, d, f, e, g.** Per kind two or three real ones of different size with the steps it is sold in: length, width, height with cab and mast down and up, wheelbase, wheels, ground clearance, reach, own weight, class of load; **what moves, how far, on which pin; which axle steers and how far;** what one sees of cylinders, chains and hoses.
 - For b: cab and glass from the front and side by 0887b's table; mast rails, their depth and spacing; boom sections.
@@ -56,7 +56,7 @@ For each number: opened at the maker's (link), from a search only, or an estimat
 
 # 0891a – The frame: a machine from modules, and what fits
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (25 Dec) – `claude/busy-hawking-o7mpj7`
 **Starts from:** `main`; as long as 0883a is not on `main`, merge `claude/gracious-mccarthy-qlbccp` first, then `claude/confident-fermi-7seozl` (0836f1: `machines.py`, `forklifts.py`, `telehandlers.py`); queue only after 0883a
 **Area:** new `core/vehicles/machine_frame.py`, `machine_space.py`, folders `machine_parts/`, `machine_kinds/`; `modular.py` only by additions at the end (0888a, 0889a add there too: merge their pushes); tests; `tasks/0891/MACHINE-API.md` (**early on `main`**, in the style of `TRUCK-API.md`)
 
@@ -85,9 +85,32 @@ For each number: opened at the maker's (link), from a search only, or an estimat
 **After the forklift stop once: "WAITING FOR YOU:"** page `tasks/0891_page/b/index.html`: before and after; front corner, side, rear corner; close at the mast, the cab door and the counterweight; mast low and up; the grey picture; the glass table; links to the real ones; a tick, a remark, a Copy bar; tables as HTML, checked at 390 px. The telehandler goes on the same page after his answer.
 **Hand-over for c – g:** `MACHINE-WAY.md`, one page.
 
+# 0891b, part 2 – Smooth surfaces and their check, land the forklift, then the telehandler (same session, branch `claude/blissful-goodall-75q6rt`)
+
+**Owner, 25 Dec 2026, late evening:** "I like the new forklift. Only some of the surfaces at the back on the green/blueish part, there are some bumps/not fine curves. This should be made nice. And a check for these kinds of surfaces around the machine should be made."
+**The look is his OK.** No second OK needed for the mend; the page is brought up to date with before and after.
+
+1. **The check first, `tools/smooth_check.py`,** for any model made of `Part`s (machine, truck, van, boat), not only this one:
+   - **Pictures:** the painted and plastic pieces in dark gloss under long, straight, striped lights, from eight sides, above and low, and close at each round corner. On a good surface the stripes run in even curves.
+   - **Numbers, per smooth stretch** (between two edges that are meant): the bend must change evenly (no flat – kink – flat round a corner, no swing in and out); the direction the light sees (`N`) must agree with the surface; an edge that is meant to be straight or one curve must not waver. Each with its place, size and piece name.
+   - **A map:** the machine grey, the faults red, and the twenty worst as a list.
+   - **It must find the places of point 2 on today's forklift, and nothing on a true cylinder, ball and torus.** Limits are set from that, not guessed. What is meant (cast rough places, ribs, letters) is named, with its reason.
+2. **What the lead sees** (`rear.jpg`, `weight.jpg`, `grey_rear.jpg`), all on the counterweight:
+   - upright streaks and long wedges in the reflection round both rear corners, above the shoulder and beside the tail lamp
+   - the shoulder's edge wavers beside and left of the lamp, and changes its bend in steps on its way round to the side
+   - the mouth of the fins: its ends are wavy where the slanting cut meets the shoulder; its upper edge is not one line
+   - small steps in the upper edge at the right rear
+   - soft dents over and behind the wheel arch and down to the lower edge
+   - to look at: the rings in the tail lamp's glass – meant, or the same fault?
+3. **The cause, as the lead reads the code (check it):** `_plan()` is a line of straight pieces and small arcs, and `rounded(…, 10)` draws each arc as flats of 9°. `ext` measures the distance to that line of flats and `cast` takes its light directions from it, so every flat shows, exactly, however fine the grid. On top of that `tuck`'s steps end in a sudden change of bend. **Mend at the source:** the outline as a true curve whose bend runs on evenly (as real castings: no flat between two arcs unless it is meant), its distance and direction from the curve itself; steps that begin and end softly; cuts that meet the shoulder with one even fillet. Not by more triangles or by blurring the light. Outline still within 20 mm of the real one.
+4. **All round the machine:** the check over every piece of the forklift at Close-up and Normal: hood, covers, fenders, guard, seat, tyres' sides, lamps. Mend what it finds.
+5. **Early on `main` (`[skip ci]`):** **`tasks/0885/SMOOTH.md`** (how to use the check, limits, how a smooth outline is drawn; at most one page) and **`tasks/0891/MACHINE-WAY.md`**. **0891c – g start on these two notes** and from this branch. Say in the notes which commit they need.
+6. **Into the frame:** merge 0891a's branch (`claude/busy-hawking-o7mpj7`, or 0891h's when that is green); the forklift's pieces as modules by `MACHINE-API.md`, same `id`s. A test keeps the check's numbers.
+7. **Land the forklift alone:** `[full run]` green → report, queue when 0891a is on `main`. **Then** the telehandler, checked the same way before he sees it; it stops for his OK.
+
 # 0891c – g – All the kinds
 
-**Who:** one worker each · **Status:** wait for his OK on b, a's note, and p's table for the part · **Area:** own files in `machine_kinds/` and `machine_parts/`; `machine_kit.py` only by additions at the end
+**Who:** one worker each · **Status:** his OK on b's forklift is there (25 Dec); start when b's part 2 has put `MACHINE-WAY.md` and `tasks/0885/SMOOTH.md` on `main` (d also after his OK on the telehandler), from b's branch · **every kind passes the smooth check before he sees it** · **Area:** own files in `machine_kinds/` and `machine_parts/`; `machine_kit.py` only by additions at the end
 
 The way of b with `MACHINE-WAY.md`: each kind in its real size steps, two looks where one sees both (today's and an old one), everything that moves shown at both ends. **Bold = shown on 0836f1's page.** What p calls too rare is left out and named.
 
@@ -96,7 +119,7 @@ The way of b with `MACHINE-WAY.md`: each kind in its real size steps, two looks 
 | **c** | **diesel with cab · electric three-wheel · old gas · 16 t with twin tyres** · electric four-wheel · 8 t · 25 – 50 t for steel and stone · rough ground · side loader for long loads · four-way for pipes · narrow aisle, bent in the middle · carried behind a truck · warehouse: reach truck, order picker, stacker, pallet truck driven, walked and by hand, tow tractor with trolleys, one without driver |
 | **d** | **site 4 t / 17 m · compact · with turning upper part** · farm · heavy, 10 – 30 t · **people up:** scissor lift electric and rough ground, boom lift bent and straight, mast lift, spider on tracks, on a trailer |
 | **e** | reach stacker · empty-container handler · terminal tractor with its trailers · forklift with a container frame on top · log and pipe handler · mobile harbour crane as a picture without a chart |
-| **f** | excavator on tracks 1 – 90 t, on wheels, with long arm · wheel loader small to large · backhoe loader · skid steer on wheels and tracks · dumper bent in the middle, stiff, small site dumper on tracks and wheels |
+| **f** | (excavators moved to 0908, 25 Dec) · wheel loader small to large · backhoe loader · skid steer on wheels and tracks · dumper bent in the middle, stiff, small site dumper on tracks and wheels |
 | **g** | bulldozer · grader · rollers · paver · trench cutter · concrete pump and mixer for the site · drill rig · piling rig · generator, compressor and light tower on skids |
 
 # 0891h – What they carry in front, and the loads

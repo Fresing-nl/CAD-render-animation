@@ -237,6 +237,7 @@ class Item:
         self.look = None
         self.pay0 = 0.0
         self.frames: list = []              # per frame: TUBE (points (R, 3), n0, s0, pay); RIGID move; SPOOL (lo, hi, n0)
+        self.most = 0                       # task 0870b: a TUBE whose rings differ from picture to picture: put on this many
         self.held = 0                       # frames whose drawing did not fit (count changed …): the one before kept
         self.reach = 1.0                    # how far the part reaches from its origin (thinning a turn)
         self.spool_path = None              # SPOOL: (points (n, 3), s (n,)) the whole wound path
@@ -366,6 +367,9 @@ class Drawn:
             c, first, rad, sides = rings
             it = Item(ob, TUBE)
             it.sides, it.radius, it.count = sides, rad, len(c)
+            from . import paths_ground
+            it.most = paths_ground.web_count(self.scene, ob)     # task 0870b: another number of rings in every picture
+            it.count = it.most or it.count
             it.look = look_of(ob)
             it.mesh = self._copy(ob, dg)
             it.pay0 = _pay(ev)
@@ -478,6 +482,16 @@ class Drawn:
 
     def _tube_now(self, it: Item, ev, me, dg=None):
         co = _vertices(me)
+        if it.most:
+            from . import paths_ground
+            n = len(co) // it.sides
+            r = co[:n * it.sides].reshape(n, it.sides, 3).astype(np.float64)
+            c = r.mean(axis=1)
+            nr = r[:, 0] - c
+            nr /= np.maximum(np.linalg.norm(nr, axis=1), 1e-300)[:, None]
+            k = paths_ground.web_rows(c * _scale(it.ob), it.most)
+            s = _attr(me, cable_looks.ATTR, "VEC").reshape(n, it.sides, 3)[:, 0, 2].copy()
+            return (c[k].astype(np.float32), nr[k[0]].copy(), s[k], _pay(ev), T.oct_encode(nr[k]))
         if len(co) != it.count * it.sides:
             return None
         more = ()
