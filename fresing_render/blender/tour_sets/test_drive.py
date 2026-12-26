@@ -32,7 +32,7 @@ def _check_test_drive(scene):
     return f"{len(TD.vehicles())} vehicles; the car: {got['keys']:.0f} m with keys, {got['controller']:.0f} m with a made-up controller"
 
 
-stop("test_drive", MOTION, "test_drive", "Test drive: at the wheel with one click",
+stop("test_drive", MOTION, "test_drive", "Test drive with one click",
      "The car stands on the drive ground. 1. Press Back to the start: you sit at the wheel. 2. Drive with the arrow keys or a game "
      "controller: the figure of eight, the bay between the cones, the plank deck, the gravel road over the hill. 3. H = back to the "
      "start, V = another vehicle (in a new project). 4. Enter keeps the drive, then Add to animation and Build & play. "

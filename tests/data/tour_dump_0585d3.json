@@ -5550,7 +5550,7 @@
    "id": "test_drive",
    "group": "Motion",
    "set": "test_drive",
-   "title": "Test drive: at the wheel with one click",
+   "title": "Test drive with one click",
    "see": "The car stands on the drive ground. 1. Press Back to the start: you sit at the wheel. 2. Drive with the arrow keys or a game controller: the figure of eight, the bay between the cones, the plank deck, the gravel road over the hill. 3. H = back to the start, V = another vehicle (in a new project). 4. Enter keeps the drive, then Add to animation and Build & play. In your own project it begins with Test drive….",
    "where": "4 Motion > Drive along a path",
    "since": "next",
@@ -11103,7 +11103,7 @@
    }
   },
   "test_drive": {
-   "fp": "598ae94d07d06c56",
+   "fp": "a4c737c567977ce7",
    "added": "next",
    "changed": "",
    "models": [],
@@ -11112,7 +11112,7 @@
    ],
    "stops": {
     "test_drive": {
-     "fp": "2ec0d8011c9fd2bd",
+     "fp": "afcbf3d0126db2a1",
      "since": "next",
      "changed": ""
     }
