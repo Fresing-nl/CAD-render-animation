@@ -278,12 +278,13 @@ def _constraints(scene=None, floats: bool = False):
 
 
 @contextlib.contextmanager
-def at_rest(scene):
+def at_rest(scene, winches: bool = False):
     """Inside: the model, deck and props stand where they would on a still sea (the surroundings measure the model,
-    a model update rebuilds joints from world places), a crane's winch at sea stands still (task 0858d). Nested uses are
-    fine; sync() waits until the outermost ends."""
+    a model update rebuilds joints from world places), a crane's winch at sea stands still (task 0858d; ``winches``:
+    it goes on, for a reader that puts the ship's motion back itself). Nested uses are fine; sync() waits until the outermost
+    ends."""
     from . import lifting_sea
-    with lifting_sea.slack(scene), _held(scene):
+    with contextlib.nullcontext() if winches else lifting_sea.slack(scene), _held(scene):
         yield
 
 
