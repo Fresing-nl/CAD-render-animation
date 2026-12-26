@@ -207,29 +207,29 @@ def gas(m, v):
 def bottle(m, at, r=.150, h=.27, mat="alu"):
     x, y, z = at
     zc = z + r + .042
-    t = np.linspace(0, .5 * math.pi, 13 if m.close else 6)                          # its ends are flat bowls
+    t = np.linspace(0, .5 * math.pi, 9 if m.close else 5)                          # its ends are flat bowls
     low = [(r * math.sin(a), -h + .030 - .085 * math.cos(a)) for a in t]
     top = [(r * math.cos(a), h - .045 + .092 * math.sin(a)) for a in t if r * math.cos(a) > .036]
     prof = [*low, *top, (.034, h + .046), (.034, h + .066), (0, h + .066)]
-    m.add(turned("GAS BOTTLE", mat, prof, 60 if m.close else 26 if m.near else 9).moved(t=(x, y, zc)))
+    m.add(turned("GAS BOTTLE", mat, prof, 42 if m.close else 20 if m.near else 9).moved(t=(x, y, zc)))
     for s in (-.165, .130):
         if m.light:
             m.add(rbox("BOTTLE CRADLE", "blackpaint", (.30, .04, .10), (x, y + s, z + .05), 0, 0))
             continue
-        t = np.radians(np.linspace(-32, -148, 30 if m.close else 12))
+        t = np.radians(np.linspace(-32, -148, 18 if m.close else 7))
         o = [(x - .155, z), (x + .155, z), (x + .150, z + .108), *[(x + (r + .003) * math.cos(c), zc + (r + .003) * math.sin(c)) for c in t], (x - .150, z + .108)]
-        m.add(slab("BOTTLE CRADLE", "blackpaint", rounded(o, [.012, .012, .008, *[0] * len(t), .008], 4), SIDE, y + s - .022, y + s + .022, .0035))
-        a = np.radians(np.linspace(-14, 194, 40 if m.close else 18))
+        m.add(slab("BOTTLE CRADLE", "blackpaint", rounded(o, [.012, .012, .008, *[0] * len(t), .008], 3 if m.close else 1), SIDE, y + s - .022, y + s + .022, .0035, seg=2 if m.close else 1))
+        a = np.radians(np.linspace(-14, 194, 30 if m.close else 11))
         m.add(K.bar("BOTTLE STRAP", "steel", np.stack([x + (r + .0032) * np.cos(a), 0 * a + y + s, zc + (r + .0032) * np.sin(a)], 1), [(-.0015, -.017), (.0015, -.017), (.0015, .017), (-.0015, .017)], np.stack([np.cos(a), 0 * a, np.sin(a)], 1)))
-        m.add(rbox("BOTTLE TOGGLE", "zinc", (.016, .026, .075), (x - r - .010, y + s, zc + .012), .003, 1), few([tube("BOTTLE TOGGLE", "zinc", [(x - r - .012, y + s - .016, zc + .052), (x - r - .012, y + s + .016, zc + .052)], .004, 8)]))
+        m.add(rbox("BOTTLE TOGGLE", "zinc", (.016, .026, .075), (x - r - .010, y + s, zc + .012), .003, 1 if m.close else 0), few([tube("BOTTLE TOGGLE", "zinc", [(x - r - .012, y + s - .016, zc + .052), (x - r - .012, y + s + .016, zc + .052)], .004, 8)]))
     if m.light:
         return
     m.add(slab("BOTTLE BASE", "blackpaint", rounded([(x - .16, y - .215), (x + .16, y - .215), (x + .16, y + .180), (x - .16, y + .180)], .02, 4), TOP, z - .004, z + .006, .002))
     # the collar round the valve, open below
-    a = np.radians(np.linspace(-50, 230, 36 if m.close else 14))
+    a = np.radians(np.linspace(-50, 230, 28 if m.close else 10))
     q = [(math.cos(t), 0, math.sin(t)) for t in a]
     m.add(K.bar("BOTTLE COLLAR", "alu", [(x + .098 * c, y + h + .070, zc + .098 * s_) for c, _0, s_ in q], [(-.002, -.050), (.002, -.050), (.002, .050), (-.002, .050)], np.array(q)))
-    m.add(tube("BOTTLE VALVE", "brass", [(x, y + h + .06, zc), (x, y + h + .105, zc)], .014, 16), rbox("BOTTLE VALVE", "brass", (.030, .030, .044), (x, y + h + .092, zc), .005, 1), turned("BOTTLE VALVE", "gasred", [(0, .016), (.018, .016), (.024, .012), (.024, .0), (0, 0)], 20).moved(L.UP, (x, y + h + .092, zc + .022)))
+    m.add(tube("BOTTLE VALVE", "brass", [(x, y + h + .06, zc), (x, y + h + .105, zc)], .014, 16 if m.close else 8), rbox("BOTTLE VALVE", "brass", (.030, .030, .044), (x, y + h + .092, zc), .005, 1), turned("BOTTLE VALVE", "gasred", [(0, .016), (.018, .016), (.024, .012), (.024, .0), (0, 0)], 20 if m.close else 10).moved(L.UP, (x, y + h + .092, zc + .022)))
     m.add(K.hose([(x + .014, y + h + .092, zc), (x + .075, y + h + .100, zc - .005), (x + .150, y + h + .060, zc - .070), (x + .178, y + h - .02, z + .035), (x + .185, y + h - .05, z + .0)], .0085, mat="hose"))
 
 

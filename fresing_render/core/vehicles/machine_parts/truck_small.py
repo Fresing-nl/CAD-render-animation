@@ -238,7 +238,7 @@ def lamp_at(v, h):
 
 
 # --------------------------------------------------------------------------------------------- the body
-MOST, FLANKS = (50000, 11600, 850), (21000, 3700, 350)                  # triangles: a large smooth casting and covers
+MOST, FLANKS = (50000, 11200, 850), (21000, 3500, 350)                  # triangles: a large smooth casting and covers
 
 
 def spare(m, names, share=.6):

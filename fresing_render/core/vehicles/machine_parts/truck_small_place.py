@@ -297,7 +297,7 @@ def grips(m, q, b):
     m.two(tube("GRIP", "rubber", K.bent([p(z0, -.004), p(z0 + .015, .042), p(z1 - .015, .042), p(z1, -.004)], .03), .0115, 12))
 
 
-MOST = (45000, 11200, 1300)
+MOST = (45000, 10700, 1300)
 SMALL = ("WORK LAMP", "WORK LAMP CUP", "WORK LAMP BOW", "PEDAL RIB", "BOLT", "MIRROR RIM", "SEAT BELLOWS", "GRIP", "LEVER BOOT", "GUARD FOOT", "FRONT INDICATOR", "DOOR SEAL", "PEDAL", "DOOR HANDLE", "DOOR HANDLE LEVER", "LAMP ARM", "MIRROR ARM", "SWITCH", "LEVER", "WIPER FOOT", "WORK LAMP RIB")
 
 RUBBER = tuple(a + b for a in ("DOOR PANE", "QUARTER PANE", "WINDSCREEN", "REAR WINDOW", "ROOF") for b in (" SEAL", " PRINT"))

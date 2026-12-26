@@ -410,7 +410,7 @@ def gas(m, v):
 ROWS = ("wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "steer")
 MODULES = (
     Body("truck_old_body", "Old forklift, square", body, budget=MOST, asks=ASKS), Place("truck_old_guard", "Roof guard of square tube", guard, asks=ASKS, mounts=mounts, gives=("roof",)),
-    Shape("truck_old_wheel", "Old forklift's wheel", wheel, budget=WHEEL, asks=("tyre_r", "tyre_w", "tyre", "driven")), Run("truck_old_four", "Four wheels, old rims", None, asks=ROWS, wheels=four, steers=("rear",), angle={"rear": 80.0}, wheel="truck_old_wheel", second="truck_old_wheel", beam=False),
+    Shape("truck_old_wheel", "Old forklift's wheel", wheel, budget=WHEEL, asks=("tyre_r", "tyre_w", "tyre", "driven")), Run("truck_old_four", "Four wheels, old rims", None, asks=ROWS, wheels=four, steers=("rear",), angle={"rear": 62.0}, wheel="truck_old_wheel", second="truck_old_wheel", beam=False),
     Arm("truck_old_mast", "Mast with one cylinder in the middle", None, asks=ASKED, work=work, rig=rig, moves=(MOVES[0], MOVE_TILT), high=lambda v: height(way(v)), wide=.50, gives=("lifts_forks",),
         stands={"half": {"lift": .5}, "up": {"lift": 1.0}}, fields=(Number("height", "Lifts to", 2.0, 4.5, .05),)),
     Drive("truck_old_gas", "Gas", gas, asks=("bottle",), gives=("engine", "bottle")))
