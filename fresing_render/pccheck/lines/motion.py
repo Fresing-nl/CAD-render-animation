@@ -3118,6 +3118,55 @@ def motion_vehicle_ride(ctx):
     return "; ".join(notes)
 
 
+@line("motion.vehicle_tyres", "A truck on soft tyres: a flat under each tyre, motion blur while it drives", "0.2.691",
+      what="The test truck drives past on soft tyres and brakes. Every tyre is read back from Blender: it must stand flat on the road and "
+           "not in it. One picture is made without and one with the motion blur (processor, draft) and timed; Stop must leave nothing "
+           "behind. Judge the flats, the walls beside them and the rims", order=719)
+def motion_vehicle_tyres(ctx):
+    import bpy
+
+    from ...blender import animation, build, render, vehicle_blur, vehicle_ride, vehicle_tyres
+    from ...blender.tour_sets import vehicle_ride as R
+    from ...blender.tour_sets import vehicle_tyres as T
+    scene = ctx.fresh(os.path.join(DATA, "test_truck.step"))
+    s = scene.fresing
+    root = build.model_roots(scene)[0]
+    root.location = (-6.0, R.BESIDE, 0.0)
+    R.ground(scene)
+    bpy.context.view_layer.update()
+    a = T.set_up(scene, root)
+    said = animation.bake(scene, a)["warnings"]
+    _check(not said, "Build says: " + "; ".join(said[:2]))
+    ctx.metric("tyres of the test truck: of the Build", vehicle_tyres.STATS["seconds"] * 1000.0, "ms")
+    note = T.check_tyres(scene)
+    t0 = time.perf_counter()
+    for f in range(40, 60):
+        scene.frame_set(f)
+    ctx.metric("a picture's move with 6 soft tyres", (time.perf_counter() - t0) * 50.0, "ms")
+    R.side_camera(_Scene(scene), "PC check tyres", (15.5, -13.0, 1.0), (17.5, R.BESIDE, 0.75), 32.0)
+    _small_output(s)
+    s.use_gpu = False
+    f0, ride = vehicle_ride.LAST[vehicle_ride.VR.rigs(scene)[0].uid]
+    scene.frame_set(f0 + next(i for i, m in enumerate(ride.place) if m[0, 3] > 19.0))      # it passes the camera
+    took = {}
+    for key, words in (("without", "without motion blur"), ("with", "with motion blur")):
+        kept = scene.get(vehicle_blur.BLUR)
+        if key == "without":
+            del scene[vehicle_blur.BLUR]
+        path = os.path.join(ctx.work, f"vehicle_tyres_{key}.png")
+        t0 = time.perf_counter()
+        render.render_still(scene, s, "draft", filepath=path)
+        took[key] = time.perf_counter() - t0
+        _check(scene.render.use_motion_blur == (key == "with"), f"a picture {words} has it the other way round")
+        scene[vehicle_blur.BLUR] = kept
+        ctx.metric(f"a picture {words}", took[key], "s")
+        ctx.picture(path, f"vehicle_tyres_{key}", f"The test truck on soft tyres, {words} (processor, draft)")
+    animation.clear_keys(scene)
+    _check(not vehicle_tyres.dressed(scene) and not scene.render.use_motion_blur and vehicle_blur.BLUR not in scene,
+           "Stop leaves tyres or motion blur behind")
+    return note
+
+
 class _Scene:
     """What ``tour._camera`` asks of a tour build."""
 
@@ -3321,10 +3370,61 @@ def motion_soil(ctx):
             f"{n} pictures worked out, the same after jumps and after opening again; project {size:.1f} MB")
 
 
+@line("motion.drive_live_wheels", "Drive the car yourself: its wheels move while it is driven, and the film shows the same", "0.2.691", (F,),
+      what="Made arrow keys drive the test car over a deck of planks that do not lie level: its wheels roll, steer and follow the planks at once. The "
+           "take is built and every wheel compared with what was seen: within 5 mm and 1°. How long a picture takes is measured", order=933)
+def motion_drive_live_wheels(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, drive, ops_vehicle_rig
+    from ...blender import build as B
+    from ...blender import drive_live as L
+    from ...blender.tour_sets import vehicle_drive as T
+    from ...blender.tour_sets import vehicle_ride as TR
+    scene = ctx.fresh(os.path.join(DATA, "test_car.step"))
+    TR.ground(scene)
+    rig = ops_vehicle_rig.example(scene, B.model_roots(scene)[0])
+    _update()
+    rest = T.hubs(rig)
+
+    def seen():
+        dg = bpy.context.evaluated_depsgraph_get()
+        out = []
+        for ob, hub, axle, _r in rest.values():
+            M = np.array(ob.evaluated_get(dg).matrix_world, float)
+            mark = np.cross(axle, [0.3, 0.1, 1.0])
+            out.append(((M @ hub)[:3], M[:3, :3] @ axle / np.linalg.norm(axle), M[:3, :3] @ mark / np.linalg.norm(mark)))
+        return out
+    live = L.Live(scene, rig.top, real=True)
+    was, ticks = {}, []
+    for seconds, held in ((1.4, ("UP",)), (3.0, ()), (0.4, ("LEFT",)), (0.8, ("RIGHT",)), (0.4, ("LEFT",)), (2.0, ("SPACE",))):
+        ticks += L.drive_with(live, ((seconds, held),), 0.02)
+        _update()
+        was[round(live.seconds * 25.0)] = seen()
+    ctx.metric("drive_live.wheels", 1000.0 * float(np.median(ticks)), "ms")
+    item, words = live.keep()
+    a = scene.fresing.animations.add()
+    a.name, a.fps = "PC check: driven", "25"
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    drive.add_step(scene, item)
+    said = animation.bake(scene, scene.fresing.animations[scene.fresing.animations_index])["warnings"]
+    _check(not said, "Build says: " + "; ".join(said[:2]))
+    mm = deg = 0.0
+    for f, one in was.items():
+        scene.frame_set(1 + min(f, scene.frame_end - 1))
+        for (p, *u), (q, *v) in zip(one, seen()):
+            mm = max(mm, 1000.0 * float(np.linalg.norm(p - q)))
+            deg = max(deg, *(math.degrees(math.atan2(float(np.linalg.norm(np.cross(x, y))), float(x @ y))) for x, y in zip(u, v)))
+    animation.clear_keys(scene)
+    _check(mm < 5.0 and deg < 1.0, f"the film shows a wheel {mm:.1f} mm and {deg:.2f}° from where it was seen")
+    return f"{words}: the film shows every wheel within {mm:.1f} mm and {deg:.2f}° of what was seen, {1000.0 * float(np.median(ticks)):.1f} ms a picture"
+
+
 @line("motion.soil_look", "Live ground: how it looks – crumbs, track prints, wet clay, dust in the wind", "next", (F,),
       what="The same machines in clay with ground water 35 cm down, the excavator driving: crumbs on the heaps, a print for every shoe "
            "of the tracks, wet soil that came up from below the water, dust that goes with the wind; jumping about gives the "
-           "same picture to the bit; rendered small with and without dust (processor, draft): judge clay, prints and dust", order=933)
+           "same picture to the bit; rendered small with and without dust (processor, draft): judge clay, prints and dust", order=934)
 def motion_soil_look(ctx):
     import bpy
     import numpy as np
@@ -3384,7 +3484,7 @@ def motion_soil_look(ctx):
       what="The invented machine on its tracks drives from the app's beach into the sea: the tracks stay on the ground under water, "
            "the sea moves round them, the tool leaves a trench on the sea bed, what came under water is wet, and the line says how "
            "deep it gets and how much room is left under the deck; a jump shows what playing shows; the cut-away is put round "
-           "the machine; rendered small (processor, draft): judge that the water shows no edge round the machine", order=934)
+           "the machine; rendered small (processor, draft): judge that the water shows no edge round the machine", order=935)
 def motion_wading(ctx):
     import bpy
     import numpy as np

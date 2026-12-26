@@ -245,7 +245,10 @@ checks below it, green / amber / red against your rigging limit (amber from 90 %
 - **C2** two legs: each leg against its WLL (statics in the plane of the legs).
 - **C3** three or four legs: the largest leg force by the rule you picked, and the sling set's rating (2.1 x the leg
   WLL for legs up to 45° from vertical, 1.5 x up to 60°, not rated above 60°).
-- **C4** each shackle (and with a spreader its WLL and each bottom leg).
+- **C4** each shackle (and with a spreader its WLL and each bottom leg). A shackle whose leg pulls it sideways, out of
+  its bow's plane, carries less: up to 5° all of its WLL, up to 45° 70 %, up to 90° 50 % (or the table in the shackle's own
+  library file). The row says so: "Pulled 38° sideways: carries 70 %". The angle is the leg's as it hangs, against the
+  axis of the hole; a point that is not in a hole the app knows counts as pulled straight.
 
 **What hangs in the hook.** The slings hang as they do on site, and the box says how ("In the hook: a link",
 "Legs start 0.28 m under the hook"):

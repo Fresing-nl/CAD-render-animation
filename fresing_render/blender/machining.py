@@ -34,7 +34,7 @@ from mathutils import Matrix, Vector
 
 from ..core import machining as core
 from ..core import toolmarks
-from . import build, live_made, logic
+from . import build, live_made, logic, mesh_same
 from .idprops import store_array
 from ..core import units
 from ..core import units_text as ut
@@ -1359,15 +1359,25 @@ def audit_problems(a: dict) -> list:
     return out
 
 
-def _write_mesh(me, v: np.ndarray, t: np.ndarray, mat: np.ndarray, marks=None, normals=None) -> None:
-    """Triangles into ``me``. ``marks``: the four (triangles, 3) float32 arrays of ``core.mark_faces`` – written
+def _write_mesh(me, v: np.ndarray, t: np.ndarray, mat: np.ndarray, marks=None, normals=None,
+                keep_exact: bool = False, again: bool = False) -> bool:
+    """Triangles into ``me``; False when it holds them already and nothing was written (task 0861f: a write makes
+    Blender go over every object of the scene). ``keep_exact``: the same triangles with exact normals stay as they are
+    when the quick ones are asked (they are the better of the two). ``again``: written whatever it holds.  ``marks``: the four (triangles, 3) float32 arrays of ``core.mark_faces`` – written
     as the per-face attributes the cut-face material reads (``core/toolmarks.py``, task 0061). ``normals``:
     (triangles * 3, 3) float32, one unit normal per corner, used as they are (a ``custom_normal`` attribute);
     without them the faces are smooth with sharp edges by angle, as before."""
+    loops = np.arange(0, len(t) * 3, 3, dtype=np.int32)
+    key = mesh_same.key(v if len(t) else v[:0], t, loops, faces=(("material_index", mat),),
+                        attrs=[(name, None if marks is None else marks[i]) for i, name in enumerate(toolmarks.ATTRS)],
+                        normals=normals)
+    if not again and mesh_same.holds(me, key, keep_exact=keep_exact):
+        return False
     me.clear_geometry()                       # (takes the attributes of the last frame with it)
     if len(t) == 0:
         me.update()
-        return
+        mesh_same.wrote(me, key)
+        return True
     me.vertices.add(len(v))
     me.vertices.foreach_set("co", v.reshape(-1))
     me.loops.add(len(t) * 3)
@@ -1383,10 +1393,13 @@ def _write_mesh(me, v: np.ndarray, t: np.ndarray, mat: np.ndarray, marks=None, n
         a = me.attributes.get("custom_normal") or me.attributes.new("custom_normal", "FLOAT_VECTOR", "CORNER")
         a.data.foreach_set("vector", np.ascontiguousarray(normals, dtype=np.float32).reshape(-1))
         me.update(calc_edges=True)
-        return
+        mesh_same.wrote(me, key)
+        return True
     me.update(calc_edges=True)
     me.shade_smooth()
     me.set_sharp_from_angle(angle=SHARP_ANGLE)
+    mesh_same.wrote(me, key)
+    return True
 
 
 def _write_stock(cut, stock) -> None:
@@ -1436,7 +1449,10 @@ def refresh(scene, frame: float | None = None, force: bool = False, quick: bool 
         if mats is not None and len(mats):
             ok = (src >= 0) & (src < len(mats))
             mi[ok] = mats[src[ok]]
-        _write_mesh(s.cut_mesh, v, t, mi, marks=marks, normals=normals)   # normals: no dark facets (0042)
+        wrote = _write_mesh(s.cut_mesh, v, t, mi, marks=marks, normals=normals,     # normals: no dark facets (0042)
+                            keep_exact=quick, again=force)
+        if quick and not wrote and "custom_normal" in s.cut_mesh.attributes:
+            quick = False                              # the same cut as the frame before, already with exact normals
         rt["shown"] = (id(tl), T, want, quick)
         if quick:
             _schedule_fine()

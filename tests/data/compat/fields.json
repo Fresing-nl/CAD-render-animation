@@ -62,6 +62,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRAnimBlock.drive_blur": {
+   "default": false,
+   "file": "blender/vehicle_blur.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRAnimBlock.duration": {
    "default": 2.0,
    "file": "blender/props.py",
@@ -18448,6 +18454,18 @@
    ],
    "kind": "derived"
   },
+  "fr_drive_blur": {
+   "files": [
+    "blender/vehicle_blur.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_drive_blur_was": {
+   "files": [
+    "blender/vehicle_blur.py"
+   ],
+   "kind": "derived"
+  },
   "fr_dry": {
    "files": [
     "blender/maker_scatter.py"
@@ -24098,6 +24116,12 @@
   "fr_wrap_spreader": {
    "files": [
     "blender/lifting_wrap.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_written": {
+   "files": [
+    "blender/mesh_same.py"
    ],
    "kind": "derived"
   },
