@@ -1,0 +1,297 @@
+"""The wheels of a vehicle move while somebody drives it (task 0916b): what ``drive_live.Live`` asks about the thing it drives when that is a
+**vehicle on its wheels** (``vehicle_rig.py``). The sums: ``core/vehicle_live.py`` – those of Build (``vehicle_ride.ride``,
+``vehicle_drive.turn_wheels``) carried on from picture to picture –, so the film shows what was seen.
+
+``of(live)`` = its ``Wheels``, or None. ``go`` after every step of the drive, ``place`` = where the vehicle's thing stands on its springs (None: as
+the drive itself has it), ``shown`` puts the joints' values into the model or, for a stand-in, a matrix per group of parts. Nothing is keyed and
+nothing is made; ``put_back`` gives every joint the value it had.
+"""
+
+from __future__ import annotations
+
+import math
+import time
+
+import numpy as np
+
+from ..core import drive_car
+from ..core import vehicle_ground as VG
+from ..core import vehicle_live as L
+from ..core import vehicle_ride as R
+from ..core import vehicle_rig as V
+from . import animation, joints, logic
+from . import vehicle_drive as VD
+from . import vehicle_ride as RD
+from . import vehicle_rig as VR
+
+BEFORE = 20.0                       # s of the old drive it goes through again when a stretch of it is driven again
+STATS: dict = {}
+
+
+def of(live):
+    """The wheels of what ``live`` drives, or None: no vehicle on its wheels, or several in one."""
+    scene, ob = live.scene, live.ob
+    if len(RD.vehicles_of(scene, ob)) != 1 or live.kind not in VD.KINDS:
+        return None
+    rig = VD.vehicle_of(scene, ob)
+    return Wheels(live, rig) if rig is not None else None
+
+
+class Wheels:
+    def __init__(self, live, rig):
+        t0 = time.perf_counter()
+        self.live, self.rig = live, rig
+        scene = live.scene
+        sp = self.sp = VR.spec(rig)
+        js = {k: j for k, j in VR.joints_of(scene, rig).items() if j.motion is not None}
+        W = np.linalg.inv(live.home)
+        self.home = np.array(logic.world(rig.top), float) @ np.array(VR.frame(rig), float)      # the vehicle's frame where the thing stood
+        self.C = live.home @ self.home                                 # ... as the thing carries it
+        self.inv = np.linalg.inv(self.C)
+        self.size = VD._size(rig)
+        self.hand = -1.0 if np.linalg.det(self.home[:3, :3]) < 0.0 else 1.0
+        # ---- its joints: those somebody else leads are left alone
+        self.js = {k: j for k, j in js.items() if not j.follows}
+        self.limit = {k: joints.limits(j) for k, j in self.js.items()}
+        self.was = {k: joints.get_value(j) for k, j in js.items()}      # all values as it stood, wheels turned forward counted +
+        self.sign = {k: VR.roll_sign(j) if k.endswith(".roll") else 1.0 for k, j in js.items()}
+        plan = self.plan = VD._plan(rig)
+        st = [(V.key(i, s, "roll"), V.radius(d)) for i, s, d in V.stations(sp) if V.key(i, s, "roll") in self.js]
+        self.roll = L.LiveRoll(plan, [k for k, _r in st], [r for _k, r in st])
+        self.first = np.array([self.was[k] * self.sign[k] for k, _r in st])
+        self.steers = "steer" in self.js and V.steer_base(sp) >= 1e-6
+        self.crabs = "crab" in self.js
+        self.base, self.most, self.crab_most = V.steer_base(sp), V.largest_steer(sp), V.crab_most(sp)
+        m = live.model
+        if self.steers and not isinstance(m, drive_car.Wheeled):       # (as Build does it: its own axles all the same)
+            from ..core import drive_models
+            try:
+                m = VD._own(sp, rig.name, drive_models.make(VD.kind_of(rig) or "car", ""), live.numbers, self.size)
+            except ValueError:
+                self.steers = False
+        self.model = m
+        # ---- its springs
+        self.ride = None
+        G = W @ self.C
+        size = np.linalg.norm(G[:3, :3], axis=0)
+        if (live.own.ride == "LEAN" and live.kind in RD.KINDS and not R.why_not(sp) and np.abs(size - 1.0).max() <= 2e-3
+                and self.hand > 0.0):
+            climb = live.climb
+            shapes: dict = {}
+            ground = VG.Growing(lambda ways, reach, up, cells: RD.fine(live.ground, ways, reach, up, cells, shapes), climb)
+            self.ride = L.LiveRide(sp, ground, RD.feel(rig), live.kind, RD.limits(js))
+        self.fps = float(animation.fps_of(animation.active(scene)) if animation.active(scene) is not None else 25)
+        self.rows: list = []                                           # (s, speed, bend, crab) of every moment, for the stops
+        self.marks: list = []
+        self.bend = self.crab = 0.0
+        self.over = None                                               # a stand-in's groups: which rig joint carries each
+        self._begin()
+        STATS.update(start_s=time.perf_counter() - t0, wheels=len(st), rides=self.ride is not None)
+
+    # ------------------------------------------------------------------------------------------------ the drive
+
+    def _begin(self) -> None:
+        """How it stands where the drive starts: at rest, or – a stretch driven again – as it came there."""
+        live, s = self.live, self.live.rec.state
+        self.t = live.t0
+        self.turn = None                                               # the thing's front -> the vehicle's
+        track = getattr(live, "old_track", None)
+        if track is not None and live.t0 > 0.0:
+            self._came(track, live.t0)
+        else:
+            self._steer(s)
+            self._start(s.x, s.y, s.heading)
+        self._note(s)
+        self._mark(True)
+
+    def _came(self, track, t0: float) -> None:
+        """Through the old drive up to ``t0`` s."""
+        t = np.asarray(track.t, float) - float(track.t[0])
+        end = max(int(np.searchsorted(t, t0 + 1e-6, side="right")), 1)
+        W = drive_car.wheels(self.model, track) if isinstance(self.model, drive_car.Wheeled) else None
+        bend, crab = (W.bend, W.crab) if W is not None else (np.zeros(len(t)), np.zeros(len(t)))
+        if W is not None:
+            bend, crab = L.stood(self.live.old.extra, t, np.hypot(track.u, track.v), bend, crab, self.model.kmax)
+        i = max(end - 1 - int(BEFORE / max(t[1] - t[0], 1e-3)), 0) if len(t) > 1 else 0
+        self.t, self.bend, self.crab = float(t[i]), float(bend[i]), float(crab[i])
+        G = self.live.old_places
+        self._start(track.x[i], track.y[i], track.heading[i], G[i])
+        if i:                                                          # (what it rolled before that: over the drive's own places)
+            P = G[:i + 1] @ self.live.N @ self.C
+            vals = self._values(bend[:i + 1], crab[:i + 1])
+            B = self.roll.moving.places(vals, i + 1)[self.roll.base]
+            self.roll.turned = self.roll.last = L.VL.turned(P[None], B, self.roll.at, self.roll.axis, self.roll.r).sum(1) \
+                if len(self.roll.keys) else self.roll.turned
+        a = np.gradient(track.u, t) if len(t) > 1 else np.zeros(1)
+        b = np.gradient(track.v, t) if len(t) > 1 else np.zeros(1)
+        for k in range(i + 1, end):
+            self.bend, self.crab = float(bend[k]), float(crab[k])
+            self._on(float(t[k]), track.x[k], track.y[k], track.heading[k], track.u[k], track.v[k], track.r[k], a[k], b[k], G[k])
+        self.t = t0
+
+    def _frame(self, x: float, y: float, h: float, G=None) -> np.ndarray:
+        """The vehicle's frame as the drive itself stands it."""
+        return (self.live.G if G is None else G) @ self.live.N @ self.C
+
+    def _start(self, x, y, h, G=None) -> None:
+        F = self._frame(x, y, h, G)
+        self.turn = math.atan2(F[1, 0], F[0, 0]) - h
+        self.F = F
+        if self.ride is not None:
+            on = np.linalg.inv(F) @ np.array([x, y, F[2, 3], 1.0])     # the point that follows the way (as in ``vehicle_ride.ride``)
+            self.ride.at = float(on[0]) if abs(on[0]) < 50.0 else 0.0
+            self.ride.far = float(np.hypot(self.ride.wx - self.ride.at, self.ride.wy).max())
+            self.point = np.array([self.ride.at, 0.0, 0.0, 1.0])
+            p = F @ self.point
+            self.ride.start(self.t, p[0], p[1], h + self.turn, p[2], self.bend * self.size)
+            self.F = self.ride.place
+        self.vals = self._values(self.bend, self.crab)
+        self.roll.start(self.F, self.vals)
+
+    def _values(self, bend, crab) -> dict:
+        """Steer, crab and every wheel's height as Build has them, numbers or a row each."""
+        out = {k: self.was[k] for k in self.was if k.endswith(".travel")}
+        if self.ride is not None and np.ndim(bend) == 0:
+            for w, v in zip(self.ride.wheels, self.ride.travel):
+                if f"{w.key}.travel" in self.js:
+                    out[f"{w.key}.travel"] = float(v)
+        for k in ("steer", "crab"):
+            if k in self.was:
+                out[k] = self.was[k]
+        if self.steers:
+            v = np.arctan(np.asarray(bend, float) * self.hand * self.size * self.base)
+            out["steer"] = np.clip(v, -self.most, self.most)
+            if self.crabs:
+                out["crab"] = np.clip(np.asarray(crab, float) * self.hand, -self.crab_most, self.crab_most)
+        if np.ndim(bend):
+            return {k: np.broadcast_to(np.asarray(v, float), np.shape(bend)) for k, v in out.items()}
+        return {k: float(v) for k, v in out.items()}
+
+    def _steer(self, s) -> None:
+        """How its wheels stand: as the model turned them, or – a thing that knows no wheels – as its way bends."""
+        own = s.own or {}
+        if "bend" in own:
+            self.bend, self.crab = float(own["bend"]), float(own.get("crab", 0.0))
+            return
+        speed = math.hypot(s.u, s.v)
+        if speed > drive_car.STANDS:
+            sign = -1.0 if s.u < 0.0 else 1.0
+            most = 2.5 * getattr(self.model, "rate", 0.0) * max(self.live.t0 + self.live.rec.seconds - self.t, 0.0)
+            want = s.r / (sign * speed)
+            kmax = getattr(self.model, "kmax", abs(want))
+            want = min(max(want, -kmax), kmax)
+            self.bend = min(max(want, self.bend - most), self.bend + most) if most else want
+            self.crab = math.atan2(sign * s.v, sign * s.u)
+
+    def go(self, a, b, dt: float) -> None:
+        """The drive went from the state ``a`` to ``b`` in ``dt`` s."""
+        t = self.live.t0 + self.live.rec.seconds
+        self._steer(b)
+        self._on(t, b.x, b.y, b.heading, b.u, b.v, b.r, (b.u - a.u) / dt, (b.v - a.v) / dt)
+        self._note(b)
+        self._mark()
+
+    def _on(self, t, x, y, h, u, v, r, du, dv, G=None) -> None:
+        F = self._frame(x, y, h, G)
+        if self.ride is not None:
+            c, s = math.cos(self.turn), math.sin(self.turn)            # (a thing may look another way than its path's front)
+            along, across = du - r * v, dv + r * u
+            p = F @ self.point
+            self.ride.go(t, p[0], p[1], h + self.turn, u * c + v * s, v * c - u * s, r, self.bend * self.size, along * c + across * s,
+                         across * c - along * s)
+            F = self.ride.place
+        old, self.t = self.t, float(t)
+        i, j = math.floor(old * self.fps + 1e-6), math.floor(t * self.fps + 1e-6)
+        self.F, self.vals = F, self._values(self.bend, self.crab)
+        gap = max(t - old, 1e-9)
+        self.roll.go(F, self.vals, [min(max((k / self.fps - old) / gap, 0.0), 1.0) for k in range(i + 1, j + 1)])
+        self.film = j > i
+
+    film = True
+
+    def _note(self, s) -> None:
+        self.rows.append((self.live.rec.seconds, math.hypot(s.u, s.v), self.bend, self.crab))
+
+    def _mark(self, first: bool = False) -> None:
+        if first or self.film:
+            self.marks.append((self.live.rec.seconds, self.t, self.bend, self.crab, self.F, dict(self.vals), self.roll.mark(),
+                               self.ride.mark() if self.ride is not None else None))
+
+    def back(self) -> None:
+        """The last seconds never happened: ``live.rec`` is at an earlier moment already."""
+        t = self.live.rec.seconds
+        while len(self.marks) > 1 and self.marks[-1][0] > t + 1e-6:
+            self.marks.pop()
+        was, self.t, self.bend, self.crab, self.F, vals, roll, ride = self.marks[-1]
+        self.vals = dict(vals)
+        self.roll.back_to(roll)
+        if ride is not None:
+            self.ride.back_to(ride)
+        while len(self.rows) > 1 and self.rows[-1][0] > was + 1e-6:
+            self.rows.pop()
+        s = self.live.rec.state
+        if t > was + 1e-6:
+            self._steer(s)
+            self._on(self.live.t0 + t, s.x, s.y, s.heading, s.u, s.v, s.r, 0.0, 0.0)
+            self._note(s)
+
+    def stands(self) -> list:
+        return L.stands(self.rows)
+
+    @property
+    def last(self) -> float:
+        """s of the take at which its wheels were turned over for the last time while it stood."""
+        q = self.stands()
+        return q[-1][-1][0] if q else 0.0
+
+    # ------------------------------------------------------------------------------------------------ what is seen
+
+    def place(self):
+        """Where the driven thing stands (4, 4), or None: as the drive has it."""
+        return self.F @ self.inv if self.ride is not None else None
+
+    def now(self) -> dict:
+        """The value of every joint of its own that moves, as the joint counts."""
+        out = {k: self.vals[k] for k in self.vals if k in self.js}
+        out.update({k: float(f + q) * self.sign[k] for k, f, q in zip(self.roll.keys, self.first, self.roll.turned)})
+        return out
+
+    def show(self, move) -> None:
+        if move.drawn:
+            move.rolled = self._groups(move)
+            return
+        for k, v in self.now().items():
+            j, (lo, hi) = self.js[k].motion, self.limit[k]
+            v = min(max(v, lo), hi)                                    # (``joints.set_value`` without asking anew who leads it)
+            if j.get(joints.VALUE) != v:
+                j[joints.VALUE] = v
+                joints.tag_moved(j)
+
+    def _groups(self, move) -> dict:
+        """A stand-in's groups: how each stands against where it was read, in the world of then."""
+        if self.over is None:
+            self.moving = L.VL.Moving(self.plan)
+            names = {j.motion.name: k for k, j in VR.joints_of(self.live.scene, self.rig).items() if j.motion is not None and k in self.moving.index}
+            self.over = {}
+            for w in move.groups:
+                ob = move.members.get(w) if w else None
+                while ob is not None and ob.name not in names:
+                    ob = ob.parent
+                if ob is not None:
+                    self.over[w] = self.moving.index[names[ob.name]]
+            self.rest = np.linalg.inv(self.moving.places(self._plain(self.was), 1)[:, 0])
+        T = self.moving.places(self._plain(self.now()), 1)[:, 0]
+        out, back = {}, np.linalg.inv(self.home)
+        for w, i in self.over.items():
+            out[w] = self.home @ T[i] @ self.rest[i] @ back
+        return out
+
+    def _plain(self, values: dict) -> dict:
+        """As the plan counts: a wheel's own joint of the user's may turn the other way."""
+        return {k: v * self.sign.get(k, 1.0) for k, v in values.items()}
+
+    def put_back(self) -> None:
+        for k, j in self.js.items():
+            if j.motion is not None and joints.get_value(j) != self.was[k]:
+                j.motion[joints.VALUE] = self.was[k]                   # (exactly as it stood, also outside its limits)
+                joints.tag_moved(j.motion)

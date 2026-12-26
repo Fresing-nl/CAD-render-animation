@@ -30,8 +30,9 @@ from ..core import drive as D
 from ..core import drive_edit as E
 from ..core import drive_fit, drive_models
 from ..core import drive_take as T
+from ..core import vehicle_live as LV
 from ..core.drive_controls import ControlsMap
-from . import build
+from . import build, vehicle_live
 from . import drive as DR
 
 REAL_PARTS, REAL_FILE = 300, 3000     # the thing itself moves up to so many parts, in a file of so many objects
@@ -148,6 +149,7 @@ class StandIn:
         self.members = live.members
         self.turned = {w: np.eye(4) for w in self.groups}
         self.batches: dict = {}
+        self.rolled: dict = {}                                    # 0916b: a vehicle's wheels, on top of ``turned``
         self.world = np.eye(4)
         self.faces = faces
         P = live.parent
@@ -241,11 +243,15 @@ class StandIn:
             if b is None:
                 b = self.batches[w] = batch_for_shader(sh, "TRIS", {"pos": p.astype(np.float32), "color": c})
             with gpu.matrix.push_pop():
-                gpu.matrix.multiply_matrix(Matrix(self.world @ self.turned[w] @ O))
+                gpu.matrix.multiply_matrix(Matrix(self.world @ self.placed(w) @ O))
                 sh.bind()
                 b.draw(sh)
         gpu.state.depth_mask_set(False)
         gpu.state.depth_test_set("NONE")
+
+    def placed(self, w: str) -> np.ndarray:
+        """How a group stands against where it was read."""
+        return self.rolled[w] @ self.turned[w] if w in self.rolled else self.turned[w]
 
     def close(self) -> None:
         self.batches.clear()
@@ -327,6 +333,7 @@ class Live:
         self.soft = None
         self._stand(0.0)
         self.trail.append(self._row())
+        self.wheels = vehicle_live.of(self)                       # 0916b: a vehicle on its wheels rolls, steers and rides
         self._later = None
         if real is None:
             n = scene.fresing
@@ -349,6 +356,7 @@ class Live:
         self.old_s = float(track.seconds)
         surface = DR.surface_of(self.scene, self.own, self.ground, self.old)
         G, _said = DR.places(self.own, track, surface)
+        self.old_track, self.old_places = track, G
         return state, c, float(G[k, 2, 3]) - (self.numbers["gap"] if abs(self.numbers["gap"]) < DR.FLOATS else 0.0)
 
     # ---- standing on the ground
@@ -388,7 +396,10 @@ class Live:
 
     def show(self) -> None:
         """The thing where the drive has it."""
-        W = self.G @ self.N
+        W = self.wheels.place() if self.wheels is not None else None
+        W = self.G @ self.N if W is None else W
+        if self.wheels is not None:
+            self.wheels.show(self.move)
         self.move.show(W @ self.home, Matrix(np.linalg.inv(self.parent) @ W))
 
     # ---- lead motions
@@ -466,6 +477,8 @@ class Live:
             self.controls = self.keys.tick(held, pressed if i == 0 else (), self.device, dt / n)
             b = self.rec.tick(self.controls, dt / n)
             self._stand(math.hypot(b.x - a.x, b.y - a.y) + abs(b.heading - a.heading) * math.hypot(*self.numbers["foot"]))
+            if self.wheels is not None:
+                self.wheels.go(a, b, dt / n)
             leads = self._move_lead(held, dt / n) or leads
             self.trail.append(self._row())
         if leads:
@@ -483,6 +496,8 @@ class Live:
             self.trail.pop()
         self.soft = self.trail[-1][4].copy()
         self._stand(0.0)
+        if self.wheels is not None:
+            self.wheels.back()
         moved = self.rows.back(t)
         for name, v in moved.items():
             self._set_lead(name, v)
@@ -534,15 +549,18 @@ class Live:
     # ---- the end
     def take(self) -> tuple:
         """(the ``Drive`` it becomes, what to say about it). ValueError when it never moved."""
-        a = T.trimmed(self.rec.array(), self.model, self.rows.last)
+        a = T.trimmed(self.rec.array(), self.model, max(self.rows.last, self.wheels.last if self.wheels is not None else 0.0))
         if not T.moved(a, self.model):
             raise ValueError("It did not move: there is nothing to keep")
         leads = self.rows.data()
+        stands = self.wheels.stands() if self.wheels is not None else []
         if self.again is None:
             d, _rep = drive_fit.fit(a, self.model)
             d = replace(d, kind=self.kind, preset=self.preset, extra={"z": round(self.z0, 4)})
             if leads:
                 d.extra["leads"] = leads
+            if stands:
+                d.extra["stands"] = stands
             said = ""
         else:
             d, info = drive_fit.redrive(self.old, self.model, *self.again, a)
@@ -561,6 +579,10 @@ class Live:
             d.extra.pop("leads", None)
             if both:
                 d.extra["leads"] = both
+            both = LV.stands_spliced(self.old.extra.get("stands"), stands, self.t0, taken, shift)
+            d.extra.pop("stands", None)
+            if both:
+                d.extra["stands"] = both
         D.check(d, self.model)
         return d, said
 
@@ -585,6 +607,8 @@ class Live:
             if self.pose is not None:
                 self._later = {n: self.lead_at(n) for n in self.leads}
                 self.pose.back()
+            if self.wheels is not None:
+                self.wheels.put_back()
             self.ob.matrix_basis = self.basis
             self.ob.update_tag(refresh={"OBJECT"})
             if self.move.drawn:

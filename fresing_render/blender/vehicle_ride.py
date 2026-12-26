@@ -106,15 +106,20 @@ def limits(js: dict) -> dict:
 
 # ------------------------------------------------------------------------------------------------ the ground
 
-def fine(ground, ways, reach: float, climb: float) -> VG.Fine:
-    """The ground of ``ground_drag.Ground`` under the ways of the axles, in 5 cm steps."""
+def fine(ground, ways, reach: float, climb: float, cells: int = VG.CELLS, shapes: dict | None = None) -> VG.Fine:
+    """The ground of ``ground_drag.Ground`` under the ways of the axles, in 5 cm steps. ``cells`` of a tile's side; ``shapes`` keeps what it
+    read of each object, sorted by place, for a ground that grows while somebody drives (``vehicle_live.py``)."""
     from . import ground_drag as GD
-    out = VG.Fine(ways, reach, climb)
+    out = VG.Fine(ways, reach, climb, cells=cells)
     if ground.terrain is not None:
         out.function(ground.terrain.height, ground.terrain.rect)
     if len(ground.lo):
         kept: dict = {}
         for i in np.nonzero(out.touches(ground.lo, ground.hi))[0].tolist():
+            shape = shapes.get(i) if shapes is not None else None
+            if shape is not None:
+                out.triangles(shape.V, shape.near(*out.box()[:2]), shape.out)
+                continue
             ob, inst = ground.objs[i]
             me, W = (ob.data, ob.matrix_world) if inst is None else inst
             if inst is None and len(ob.modifiers):
@@ -124,7 +129,12 @@ def fine(ground, ways, reach: float, climb: float) -> VG.Fine:
                 if len(kept) < 40:
                     kept[me.name] = (P, F)
             M = np.array(W, float)
-            out.triangles(P @ M[:3, :3].T + M[:3, 3], F)
+            P = P @ M[:3, :3].T + M[:3, 3]
+            if shapes is not None:
+                shape = shapes[i] = VG.Shape(P, F)
+                out.triangles(P, shape.near(*out.box()[:2]), shape.out)
+            else:
+                out.triangles(P, F)
     out.floor(ground.floor)
     return out
 

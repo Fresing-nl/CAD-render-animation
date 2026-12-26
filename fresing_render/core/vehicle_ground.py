@@ -7,6 +7,9 @@
 Levels
     A way may pass under a bridge and later go over it. A tile holds one layer per level the way has there, and a layer takes
     only what lies at or below the way's own height + ``climb`` (as ``blender/drive.Underfoot`` looks for its ground).
+``Shape``, ``Growing``
+    For a way nobody knows yet (task 0916b, somebody drives): an object's triangles sorted by place, and small tiles of ``Fine`` laid
+    as the wheels come near. The same nodes and heights as ``Fine`` has for the whole way.
 ``rest``
     A wheel is no point: its round front meets a kerb long before its middle is over it. A rigid disc of its radius, as
     wide as the tyre, is laid on the heights: the centre sits as high as the highest thing under it holds it.
@@ -28,9 +31,10 @@ STEP_LEVEL = 1.0                  # m: heights of a way in one tile that lie fur
 
 
 class Fine:
-    def __init__(self, ways, reach: float, climb: float, cell: float = CELL):
+    def __init__(self, ways, reach: float, climb: float, cell: float = CELL, cells: int = CELLS):
         """``ways`` = [(xy, z)]; ``reach`` = how far from a way a wheel can touch the ground (m), ``climb`` = how far above it
-        still is its ground."""
+        still is its ground, ``cells`` = of a tile's side (a multiple of 16)."""
+        self.cells = cells
         ways = [(np.asarray(xy, float).reshape(-1, 2), np.asarray(z, float).ravel()) for xy, z in ways]
         self.reach, self.climb, self.cell = float(reach), float(climb), float(cell)
         while not self._lay(ways):
@@ -39,7 +43,7 @@ class Fine:
     # ------------------------------------------------------------------------------------------------ which tiles
 
     def _lay(self, ways) -> bool:
-        size = self.size = self.cell * CELLS
+        size = self.size = self.cell * self.cells
         P, zp = [], []
         gap = max(size / 16, 0.4)                                      # a sample so often says which tiles a way needs
         for xy, z in ways:
@@ -74,19 +78,19 @@ class Fine:
         n_in = np.bincount(layer)
         self.level = np.bincount(layer, zp[tk]) / n_in                 # the way's mean height there
         # how high each layer looks: the nearest sample's height + climb, on a coarse net of every 16th node
-        q = np.arange(0, CELLS + 1, 16)
+        q = np.arange(0, self.cells + 1, 16)
         ends = np.r_[np.nonzero(new)[0], len(layer)]
         self.top = np.empty((n, len(q), len(q)), np.float32)
         self.near = np.empty((n, len(q), len(q)), np.float32)
         for a in range(n):
             s = tk[ends[a]:ends[a + 1]]
-            X = self.x0 + (self.ti[a] * CELLS + q) * self.cell
-            Y = self.y0 + (self.tj[a] * CELLS + q) * self.cell
+            X = self.x0 + (self.ti[a] * self.cells + q) * self.cell
+            Y = self.y0 + (self.tj[a] * self.cells + q) * self.cell
             e = (X[:, None, None] - P[s, 0]) ** 2 + (Y[None, :, None] - P[s, 1]) ** 2
             m = e.argmin(-1)
             self.top[a] = zp[s][m] + self.climb
             self.near[a] = np.sqrt(np.take_along_axis(e, m[..., None], -1)[..., 0])
-        self.h = np.full((n, CELLS + 1, CELLS + 1), -np.inf, np.float32)   # heights above ``level``
+        self.h = np.full((n, self.cells + 1, self.cells + 1), -np.inf, np.float32)   # heights above ``level``
         return True
 
     def __len__(self) -> int:
@@ -113,10 +117,11 @@ class Fine:
 
     # ------------------------------------------------------------------------------------------------ filling
 
-    def triangles(self, V, F) -> int:
+    def triangles(self, V, F, out=None) -> int:
         """The highest point of these triangles (``V`` (m, 3) world, ``F`` (t, 3)) at every node, below what a layer looks at.
         A face that looks down is no ground: where a solid sticks up higher than that, its underside does not count. (The file
-        may draw it inside out: its highest face says which way is out.) Returns how many triangles were near."""
+        may draw it inside out: its highest face says which way is out; ``out`` = ``way_out`` of the whole object when ``F`` is only a
+        part of it.) Returns how many triangles were near."""
         V, F = np.asarray(V, float).reshape(-1, 3), np.asarray(F, np.int64).reshape(-1, 3)
         if not len(F):
             return 0
@@ -125,11 +130,9 @@ class Fine:
         flat = np.abs(nz) > 1e-10
         if not flat.any():
             return 0
-        if float(V[F].max(initial=-np.inf, axis=(0, 1))[2]) > float(self.top.min()):
-            high = np.where(flat, (A[:, 2] + B[:, 2] + C[:, 2]) / 3, -np.inf)
-            steep = np.abs(nz) / (np.linalg.norm(np.cross(B - A, C - A), axis=1) + 1e-300)
-            high = np.where(steep > 0.05, high, high - 1e6)             # (an upright face says nothing)
-            flat &= nz * nz[int(high.argmax())] > 0.0
+        high, way = out if out is not None else way_out(A, B, C, nz)
+        if high > float(self.top.min()):
+            flat &= nz * way > 0.0
         lo, hi = np.minimum(np.minimum(A, B), C), np.maximum(np.maximum(A, B), C)
         a, b, top = self.box()
         t = np.nonzero(flat & (lo[:, 0] <= b[0]) & (hi[:, 0] >= a[0]) & (lo[:, 1] <= b[1]) & (hi[:, 1] >= a[1])
@@ -148,8 +151,8 @@ class Fine:
     def _pairs(self, A, B, C, nz, t, n0, n1) -> None:
         """Every triangle with every layer it reaches, then every node in both."""
         most = np.array([self.ni, self.nj]) - 1
-        lo = np.clip((n0 - 1) // CELLS, 0, most)                       # (a border node belongs to both its tiles)
-        hi = np.clip(n1 // CELLS, 0, most)
+        lo = np.clip((n0 - 1) // self.cells, 0, most)                       # (a border node belongs to both its tiles)
+        hi = np.clip(n1 // self.cells, 0, most)
         ti, tj, tk = _boxes(lo, hi)
         code = ti * self.nj + tj
         on = self.first[code] >= 0
@@ -159,9 +162,9 @@ class Fine:
         rep = np.repeat(np.arange(len(code)), self.count[code])
         nth = np.arange(len(rep)) - np.repeat(np.r_[0, np.cumsum(self.count[code])[:-1]], self.count[code])
         layer, tk = self.first[code[rep]] + nth, tk[rep]
-        own = np.stack([self.ti[layer], self.tj[layer]], -1) * CELLS
+        own = np.stack([self.ti[layer], self.tj[layer]], -1) * self.cells
         a = np.maximum(n0[tk] - own, 0)
-        b = np.minimum(n1[tk] - own, CELLS)
+        b = np.minimum(n1[tk] - own, self.cells)
         size = np.maximum(b - a + 1, 0).prod(1)
         some = size > 0
         layer, tk, a, b, size, own = layer[some], tk[some], a[some], b[some], size[some], own[some]
@@ -191,19 +194,19 @@ class Fine:
         z = u[inside] * A[T, 2] + v[inside] * B[T, 2] + w[inside] * C[T, 2]
         ok = z <= self.top[L, (i + 8) // 16, (j + 8) // 16]
         i, j, L, z = i[ok], j[ok], L[ok], z[ok]
-        np.maximum.at(self.h.reshape(-1), (L * (CELLS + 1) + i) * (CELLS + 1) + j, (z - self.level[L]).astype(np.float32))
+        np.maximum.at(self.h.reshape(-1), (L * (self.cells + 1) + i) * (self.cells + 1) + j, (z - self.level[L]).astype(np.float32))
 
     def function(self, height, rect=None, every: int = 2) -> None:
         """Heights from ``height(x, y)`` (arrays) at every ``every``-th node, straight between them; they count at any height (the
         terrain has one level). ``rect`` = (x0, y0, x1, y1) where it has any."""
-        q = np.arange(0, CELLS + 1, every)
-        wide = (np.arange(CELLS + 1) + 8) // 16
+        q = np.arange(0, self.cells + 1, every)
+        wide = (np.arange(self.cells + 1) + 8) // 16
         for a in range(len(self)):
             use = self.near[a][np.ix_(wide[q], wide[q])] <= self.reach + 24 * self.cell
             if not use.any():
                 continue
-            X = self.x0 + (self.ti[a] * CELLS + q) * self.cell
-            Y = self.y0 + (self.tj[a] * CELLS + q) * self.cell
+            X = self.x0 + (self.ti[a] * self.cells + q) * self.cell
+            Y = self.y0 + (self.tj[a] * self.cells + q) * self.cell
             X, Y = np.meshgrid(X, Y, indexing="ij")
             if rect is not None:
                 use &= (X >= rect[0]) & (X <= rect[2]) & (Y >= rect[1]) & (Y <= rect[3])
@@ -217,7 +220,7 @@ class Fine:
 
     def floor(self, z: float) -> None:
         """Where nothing was found: the floor – never above what the layer looks at."""
-        wide = (np.arange(CELLS + 1) + 8) // 16
+        wide = (np.arange(self.cells + 1) + 8) // 16
         for a in np.nonzero(~np.isfinite(self.h).all((1, 2)))[0].tolist():
             low = np.minimum(z, self.top[a][np.ix_(wide, wide)]) - self.level[a]
             self.h[a] = np.where(np.isfinite(self.h[a]), self.h[a], low)
@@ -242,18 +245,155 @@ class Fine:
         """Heights under points (same shape; ``z`` = the way's height there, it says the level)."""
         x, y = np.asarray(x, float), np.asarray(y, float)
         shape = x.shape
-        fi = np.clip((x.ravel() - self.x0) / self.cell, 0.0, self.ni * CELLS - 1e-6)
-        fj = np.clip((y.ravel() - self.y0) / self.cell, 0.0, self.nj * CELLS - 1e-6)
+        fi = np.clip((x.ravel() - self.x0) / self.cell, 0.0, self.ni * self.cells - 1e-6)
+        fj = np.clip((y.ravel() - self.y0) / self.cell, 0.0, self.nj * self.cells - 1e-6)
         i, j = fi.astype(np.int64), fj.astype(np.int64)
         u, v = fi - i, fj - j
-        code = (i // CELLS) * self.nj + j // CELLS
+        code = (i // self.cells) * self.nj + j // self.cells
         zw = np.broadcast_to(np.asarray(z, float), shape).ravel()
         L = self.layers(code, zw)
-        k = (L * (CELLS + 1) + i % CELLS) * (CELLS + 1) + j % CELLS
+        k = (L * (self.cells + 1) + i % self.cells) * (self.cells + 1) + j % self.cells
         h = self.h.reshape(-1)
-        out = ((1 - u) * ((1 - v) * h[k] + v * h[k + 1]) + u * ((1 - v) * h[k + CELLS + 1] + v * h[k + CELLS + 2])
+        out = ((1 - u) * ((1 - v) * h[k] + v * h[k + 1]) + u * ((1 - v) * h[k + self.cells + 1] + v * h[k + self.cells + 2])
                + self.level[L])
         return np.where((L >= 0) & np.isfinite(out), out, zw).reshape(shape)
+
+
+def way_out(A, B, C, nz) -> tuple:
+    """(the highest corner, the way its highest face is wound: > 0 = anticlockwise from above) of triangles with these corners;
+    ``nz`` = twice their areas on the map."""
+    flat = np.abs(nz) > 1e-10
+    high = np.where(flat, (A[:, 2] + B[:, 2] + C[:, 2]) / 3, -np.inf)
+    steep = np.abs(nz) / (np.linalg.norm(np.cross(B - A, C - A), axis=1) + 1e-300)
+    high = np.where(steep > 0.05, high, high - 1e6)                    # (an upright face says nothing)
+    return float(max(A[:, 2].max(), B[:, 2].max(), C[:, 2].max())), float(nz[int(high.argmax())])
+
+
+class Shape:
+    """An object's triangles in the world, sorted into squares, so that a small piece of ground asks only those near it."""
+    SQUARE, WIDE = 4.0, 16            # m; a triangle over more squares than this is always asked
+
+    def __init__(self, V, F):
+        V, F = np.asarray(V, float).reshape(-1, 3), np.asarray(F, np.int64).reshape(-1, 3)
+        self.V, self.F, self.out = V, F, None
+        self.wide, self.by, self.start = np.arange(len(F)), np.zeros(0, np.int64), np.zeros(1, np.int64)
+        if not len(F):
+            return
+        A, B, C = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
+        nz = (B[:, 0] - A[:, 0]) * (C[:, 1] - A[:, 1]) - (B[:, 1] - A[:, 1]) * (C[:, 0] - A[:, 0])
+        self.out = way_out(A, B, C, nz) if (np.abs(nz) > 1e-10).any() else (-np.inf, 0.0)
+        if len(F) < 500:
+            return
+        lo, hi = np.minimum(np.minimum(A, B), C)[:, :2], np.maximum(np.maximum(A, B), C)[:, :2]
+        self.lo = lo.min(0)
+        size = max(self.SQUARE, float((hi.max(0) - self.lo).max()) / 1000.0)
+        self.size = size
+        a, b = (np.floor((q - self.lo) / size).astype(np.int64) for q in (lo, hi))
+        self.n = b.max(0) + 1
+        some = (b - a + 1).prod(1) <= self.WIDE
+        self.wide = np.nonzero(~some)[0]
+        some = np.nonzero(some)[0]
+        i, j, k = _boxes(a[some], b[some])
+        code = i * self.n[1] + j
+        order = np.argsort(code, kind="stable")
+        self.by = some[k[order]]
+        self.start = np.searchsorted(code[order], np.arange(int(self.n.prod()) + 1))
+
+    def near(self, lo, hi) -> np.ndarray:
+        """The triangles that can reach into the box ``lo`` … ``hi`` (x, y)."""
+        if not len(self.by):
+            return self.F
+        a = np.clip(np.floor((np.asarray(lo) - self.lo) / self.size).astype(np.int64), 0, self.n)
+        b = np.clip(np.floor((np.asarray(hi) - self.lo) / self.size).astype(np.int64), -1, self.n - 1)
+        got = [self.wide] + [self.by[self.start[i * self.n[1] + a[1]]:self.start[i * self.n[1] + b[1] + 1]]
+                             for i in range(int(a[0]), int(b[0]) + 1) if b[1] >= a[1]]
+        return self.F[np.unique(np.concatenate(got))]
+
+
+class Growing(Fine):
+    """The ground under a vehicle that somebody drives: tiles of ``SMALL`` cells, laid where ``need`` says. ``make(ways, reach, climb,
+    cells)`` gives a filled ``Fine``. The oldest tiles are forgotten when there are more than ``room``."""
+    SMALL, ACROSS = 32, 2048          # cells of a tile's side (1.6 m); tiles of the whole square's side (3.3 km)
+
+    def __init__(self, make, climb: float, room: int = 6000):
+        self.make, self.climb, self.room = make, float(climb), room
+        self.same = min(max(0.5 * self.climb, 0.25), STEP_LEVEL)       # a tile looks up to its height + climb: laid for another height it is laid anew
+        self.cell, self.cells = CELL, self.SMALL
+        self.size = self.cell * self.cells
+        self.ni = self.nj = self.ACROSS
+        self.x0 = self.y0 = None
+
+    def _begin(self, x: float, y: float) -> None:
+        """An empty square round here."""
+        self.x0, self.y0 = ((np.floor(v / self.size) - self.ACROSS // 2) * self.size for v in (x, y))
+        self.first = np.full(self.ni * self.nj, -1, np.int32)
+        self.h = np.zeros((256, self.cells + 1, self.cells + 1), np.float32)
+        self.level, self.tile_code, self.next = np.zeros(256), np.full(256, -1, np.int64), np.full(256, -1, np.int64)
+        self.used = 0
+
+    def __len__(self) -> int:
+        return min(self.used, len(self.level)) if self.x0 is not None else 0
+
+    def codes(self, x, y) -> np.ndarray:
+        """The tile of each point; the square begins anew when one lies outside."""
+        x, y = np.ravel(x), np.ravel(y)
+        if self.x0 is None:
+            self._begin(float(x[0]), float(y[0]))
+        i, j = (np.floor((v - o) / self.size).astype(np.int64) for v, o in ((x, self.x0), (y, self.y0)))
+        if len(i) and (min(i.min(), j.min()) < 0 or max(i.max(), j.max()) >= self.ACROSS):
+            self._begin(float(x[0]), float(y[0]))
+            i, j = (np.clip(np.floor((v - o) / self.size).astype(np.int64), 0, self.ACROSS - 1) for v, o in ((x, self.x0), (y, self.y0)))
+        return i * self.nj + j
+
+    def layers(self, code, z) -> np.ndarray:
+        L = self.first[code].astype(np.int64)
+        while True:
+            other = np.where(L >= 0, self.next[L], -1)
+            better = (other >= 0) & (np.abs(self.level[other] - z) < np.abs(self.level[L] - z))
+            if not better.any():
+                return L
+            L = np.where(better, other, L)
+
+    def missing(self, x, y, z) -> tuple:
+        """(tiles, heights) these points need and that are not there yet, the first point's first."""
+        code = self.codes(x, y)
+        z = np.broadcast_to(np.asarray(z, float), np.shape(x)).ravel()
+        L = self.layers(code, z)
+        no = np.nonzero((L < 0) | (np.abs(self.level[L] - z) > self.same))[0]
+        if not len(no):
+            return no, z[:0]
+        _u, k = np.unique(code[no], return_index=True)
+        no = no[np.sort(k)]
+        return code[no], z[no]
+
+    def lay(self, code, z) -> None:
+        """These tiles, filled."""
+        if not len(code):
+            return
+        i, j = code // self.nj, code % self.nj
+        c = np.stack([self.x0 + (i + 0.5) * self.size, self.y0 + (j + 0.5) * self.size], -1)
+        got = self.make([(c[k:k + 1], z[k:k + 1]) for k in range(len(code))], 0.25 * self.size, self.climb, self.cells)
+        a, b = np.rint((got.x0 - self.x0) / self.size), np.rint((got.y0 - self.y0) / self.size)
+        theirs = (got.ti + int(a)) * self.nj + got.tj + int(b)
+        for k, (t, lev) in enumerate(zip(theirs.tolist(), got.level.tolist())):
+            self._put(t, lev, got.h[k])
+
+    def _put(self, code: int, level: float, h) -> None:
+        n = len(self.level)
+        if self.used == n and n < self.room:                           # twice the room
+            self.h = np.concatenate([self.h, np.zeros_like(self.h)])
+            self.level, self.tile_code, self.next = (np.concatenate([v, np.full(n, w, v.dtype)]) for v, w in
+                                                     ((self.level, 0.0), (self.tile_code, -1), (self.next, -1)))
+            n *= 2
+        s = self.used % n
+        old = int(self.tile_code[s])
+        if old >= 0:                                                   # the oldest goes, with its other levels
+            q, self.first[old] = int(self.first[old]), -1
+            while q >= 0:
+                self.tile_code[q], self.next[q], q = -1, -1, int(self.next[q])
+        self.h[s], self.level[s], self.tile_code[s], self.next[s] = h, level, code, self.first[code]
+        self.first[code] = s
+        self.used += 1
 
 
 def _boxes(lo, hi) -> tuple:
@@ -281,7 +421,7 @@ def rest(ground, x, y, heading, z, r: float, width: float, bank=0.0, across: int
     the way's height there, ``bank`` = how much the tyre leans with its vehicle (up per metre to the left).
     ``ground.height(x, y, z)``."""
     x, y, h, z = (np.asarray(v, float).ravel() for v in (x, y, heading, z))
-    bank = np.broadcast_to(np.asarray(bank, float), x.shape)
+    bank = np.broadcast_to(np.asarray(bank, float).ravel(), x.shape)
     n = max(int(np.ceil(2.75 * r / 0.03)) | 1, 13)
     dx = r * np.sin(np.linspace(-1.37, 1.37, n))                       # (closer together where the round is steep)
     dw = np.linspace(-width / 2, width / 2, across) * 0.9 if across > 1 and width > 0 else np.zeros(1)
