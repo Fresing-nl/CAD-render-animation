@@ -16,7 +16,7 @@ task 0858b · claude/funny-mccarthy-1nwp28 · d8ff9fc0c187b1ff2d6c531a22c4f542e0
 
 ## On the train
 
-train 0.2.685 · train/0.2.685 · 6b14540839161ab79d290cfd554f0841262a6fcd · tasks 0883a · started 26 Dec 13:03
+train 0.2.685 · train/0.2.685 · 6b14540839161ab79d290cfd554f0841262a6fcd · tasks 0883a · started 26 Dec 13:03 · re-runs 1
 task 0883a · claude/gracious-mccarthy-qlbccp · f1296c5edaae5b9896567fcd2e91ed3a30745ffb · run 51809257946 · queued 26 Dec 13:02
 
 ## Left the train
