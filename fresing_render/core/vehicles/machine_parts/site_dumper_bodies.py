@@ -13,7 +13,7 @@ from ..kit import FRONT, SIDE, TOP, Model, cross, m3, prism, rbox, solid
 from ..machines import bent
 from ._kit import Bench, Body, Field, Mount, Option, Place, Run, Shape
 from .bodies import SIZES
-from .dumper_bodies import aerial, hinge_plate
+from .dumper_bodies import hinge_plate
 from .earth_cabs import SITE, driver
 from .earth_wheels import four
 from .loader_bodies import fender, grille, ladder, louvres
@@ -160,8 +160,6 @@ def rear(v):
     ys = min(half - .10, .46 * k + .06)
     b.add(X.pressed("SHIELD", "body", [(-ys, zp - .01), (ys, zp - .01), (ys - .03, zd), (-ys + .03, zd)], [.02, .02, .09, .09], FRONT, xp1 - .055, xp1 - .012, .014, n, g) if near else rbox("SHIELD", "body", (.04, 2 * ys, zd - zp), (xp1 - .035, 0, (zd + zp) / 2), 0, 0))
     posts(b, k, xp1, half - .06, max(dict(v.n)["tub"] + .16 * k, zf + .75), zp, zf)
-    if v.place == "site_cab":
-        aerial(b, v, SITE)
     b.boxes = [((xh - xr, 2 * yh, zt - zb - .06), ((xh + xr) / 2, 0, (zt + zb) / 2 - .03)), ((xp1 - xh, 2 * half, .5 * k), ((xp1 + xh) / 2, 0, zp - .25 * k))]
     return b.done()
 

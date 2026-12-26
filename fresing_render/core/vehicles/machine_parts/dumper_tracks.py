@@ -12,7 +12,6 @@ from ..kit import FRONT, SIDE, TOP, cross, plate, prism, rbox, solid
 from ..machines import bent
 from ._kit import Bench, Body, Field, Option, Place, Run, Shape
 from .bodies import SIZES
-from .dumper_bodies import aerial
 from .earth_cabs import SITE
 from .runs import loop
 from .site_dumper_bodies import hood, posts, weight
@@ -232,8 +231,6 @@ def upper(v):
     zs, ys = zf + .42, .46 * k + .06
     b.add(X.pressed("SHIELD", "body", [(-ys, zp - .01), (ys, zp - .01), (ys - .03, zs), (-ys + .03, zs)], [.02, .02, .09, .09], FRONT, xp1 - .055, xp1 - .012, .014, n, g) if near else rbox("SHIELD", "body", (.04, 2 * ys, zs - zp), (xp1 - .035, 0, (zs + zp) / 2), 0, 0))
     posts(b, k, xp1, half - .06, max(dict(v.n)["tub"] + .14 * k, zf + .75), zp, zf)
-    if v.place == "site_cab":
-        aerial(b, v, SITE)
     b.boxes = [((xh - xr, 2 * yh, v.deck - zb - .04), ((xh + xr) / 2, 0, (v.deck + zb) / 2 - .02)), ((x1 - xr, 2 * yf, .2), ((x1 + xr) / 2, 0, zd + .1))]
     return b.done()
 

@@ -82,7 +82,7 @@ def opening(f, inner, a, b, low, r=.055, hi=1.2):
 
 
 def round_(q, r):
-    n = pick(40, 36, 4)
+    n = pick(40, 28, 4)
     P = q.offset(-r, ROUND, 2.0, n).offset(r, ROUND, 2.0, n).simplify(pick(.00005, .00005, .006)).to_polygons()
     return np.asarray(max(P, key=lambda p: abs(cross(p).area())))
 
@@ -100,11 +100,12 @@ def cab(look):
 def close_(v, f):
     k, x, z, c, w = f.k, f.x, f.z, f.c, f.w
     out, door, r = [], [], .045
-    n = pick(8, 4, 1)
+    n = pick(8, 5, 1)
     pts = f.side()
     skin = X.cushion(pts, k.round_, SIDE, c - w, c + w, r, n, pick(5, 5, 1))
     line = K._ccw(rounded(pts, k.round_, n))
-    shell = skin - X.cushion(K._ring(X.less(line), .045), 0, SIDE, c - w + .045, c + w - .045, 0)
+    hollow = K._ccw(rounded(pts, [q if q > .08 else .0455 for q in k.round_], n))       # its corners below are sharp inside: a round of 15 mm shades badly
+    shell = skin - X.cushion(K._ring(X.less(hollow), .045), 0, SIDE, c - w + .045, c + w - .045, 0)
     curve = X.Curve(pts, k.round_, SIDE, c - w, c + w, r)
     inner = K.grown(line, -k.posts)
     push = lambda q, a, b: prism(q if isinstance(q, m3.CrossSection) else cross(q), SIDE, a, b)       # noqa: E731
@@ -212,7 +213,7 @@ def roof(v, f) -> list:
         i = [(x0 + .13, c - y + .15), (x1 - .16, c - y + .15), (x1 - .16, c + y - .15), (x0 + .13, c + y - .15)]
         out.append(X.pressed("CAB ROOF PAD", k.roof, i, .09, TOP, z1 - pad - .01, z1, (0, .016), pick(8, 4, 1), pick(4, 2, 1)))
     out.append(X.slab("ROOF GUTTER", "seal", rounded([(x0 + .02, c - y + .02), (x1 - .02, c - y + .02), (x1 - .02, c + y - .02), (x0 + .02, c + y - .02)], .09, pick(6, 3, 1)), TOP, z1 - k.high - .012, z1 - k.high + .004, 0))
-    out.append(tube("AERIAL", "blackpaint", [(x0 + .09, c - y + .10, z1 - pad - .01), (x0 + .09, c - y + .10, z1 + .03), (x0 + .02, c - y + .10, z1 + .17)], [.014, .008, .003], pick(8, 5, 3)))
+    out.append(tube("AERIAL", "blackpaint", [(x0 + .09, c - y + .10, z1 - pad - .01), (x0 + .09, c - y + .10, z1 + .03), (x0 + .02, c - y + .10, z1 + .17)], [.014, .008, .003], pick(8, 3, 3)))
     return out
 
 
@@ -241,7 +242,7 @@ def outside(f, fronts, leaves, door) -> list:
         # the rail behind the door
         xr = x0 - .055
         rail = K.through([(xr, yo - s * .004, f.z(.10)), (xr, yo + s * .05, f.z(.13)), (xr, yo + s * .058, f.z(.30)), (xr, yo + s * .05, f.z(.50)), (xr, yo - s * .004, f.z(.53))], pick(.03, .04, .4))
-        out.append(tube("CAB RAIL", "blackpaint", rail, .014, pick(10, 4, 3)))
+        out.append(tube("CAB RAIL", "blackpaint", rail, .014, pick(12, 6, 3)))
     if k.mirrors:
         for s in BOTH:
             zt = f.z(.86)

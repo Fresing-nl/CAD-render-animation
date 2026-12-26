@@ -255,7 +255,7 @@ def holder(v):
     lx, lz = LEVER[0] * k * math.cos(a), LEVER[0] * k * math.sin(a)
     out = []
     z0, z1 = -.115 * k, lz + .045 * k
-    ear = rounded([(-r, -r), (r, -r * 1.05), (xe, z0), (xe, lz + .035 * k), (lx + .040 * k, lz + .040 * k), (lx - .040 * k, lz + .040 * k)], [.98 * r, .03, .01, .01, .036 * k, .038 * k], n)
+    ear = rounded([(-r, -r), (r, -r * 1.05), (xe, z0), (xe, lz + .035 * k), (lx + .040 * k, lz + .040 * k), (lx - .040 * k, lz + .040 * k)], [.98 * r, .012, .01, .01, .036 * k, .038 * k], n)
     for q in BOTH:
         for e in BOTH:
             y = q * w + e * .034 * k

@@ -39,8 +39,22 @@ KINDS: dict = {
     "track_loader": ("Compact track loader", "3.7 and 4.7 t: a skid steer on rubber tracks.", [
         ("corner", "4.7 t, front corner", "--size 47 --shots corner"), ("rear", "4.7 t, rear corner", "--size 47 --shots rear"),
         ("up", "Arms up", "--size 47 --pose raise=70,tip=20 --cam \"4.8,3.8,2.2 -.6,0,1.6 35 .85\""), ("small", "3.7 t with a closed driver's place and forks", "--size 37 --set arm=skid_radial,place=skid_cab,tool=forks --shots corner")]),
+    "dumper": ("Dumper that bends in the middle", "25, 29 and 39 t, six wheels. It steers by bending behind the cab and tips to the back.", [
+        ("corner", "25 t, front corner", "--size 25 --shots corner"), ("rear", "25 t, rear corner", "--size 25 --shots rear"),
+        ("up", "39 t: body up, bent to the side", "--size 39 --pose tip=70,steer=30 --cam \"5.5,11.5,4.2 -4.2,-.6,2.6 30 .9\""), ("large", "39 t", "--size 39 --shots corner"),
+        ("old", "The nineties: angular bonnet", "--size 25 --set body=dumper_old --shots corner"), ("grey", "Grey: only the shape speaks", "--size 25 --grey --shots corner")]),
+    "site_dumper": ("Site dumper", "1, 3, 6 and 9 t. The tub is in front of the driver; on some it also turns to the side.", [
+        ("corner", "6 t with a roll bar", "--size 6 --shots corner"), ("rear", "9 t with a cab, rear corner", "--size 9 --set place=site_cab --shots rear"),
+        ("up", "6 t: tub tipped to the front", "--size 6 --pose tip=60 --shots corner"), ("side", "6 t, tub on a turntable: tipped to the side", "--size 6 --set arm=site_turntable --pose turn=80,tip=55 --shots corner"),
+        ("small", "1 t, the roll bar folded", "--size 1 --set place_bar=folded --shots corner"), ("grey", "Grey: only the shape speaks", "--size 6 --grey --shots corner")]),
+    "track_dumper": ("Tracked dumper, walked behind", "0.7 and 1.2 t on rubber tracks, with a tub or a flat bed.", [
+        ("corner", "0.7 t, front corner", "--size 0.7 --shots corner"), ("rear", "1.2 t with a step to stand on, rear corner", "--size 1.2 --set place_step=step --shots rear"),
+        ("up", "0.7 t: tub tipped", "--size 0.7 --pose tip=60 --shots corner"), ("flat", "0.7 t with a flat bed", "--size 0.7 --set arm=track_flat --shots corner")]),
+    "track_dumper_turning": ("Tracked dumper whose top turns", "3.7 t on rubber tracks, with a roll bar or a cab.", [
+        ("corner", "Front corner", "--shots corner"), ("rear", "Rear corner", "--shots rear"),
+        ("up", "With a cab, turned to the side and tipped", "--set place=site_cab --pose slew=60,tip=60 --shots corner")]),
 }
-OUT = "What p calls too rare is left out: the stiff dump truck of a quarry."
+OUT = "Left out because it is too rare here: the stiff dump truck, which only works in quarries."
 
 
 def make(folder, kind):

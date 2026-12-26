@@ -13,7 +13,9 @@ from fresing_render.core.vehicles import machine_frame as F, modular as M      #
 
 # kind, size -> wheelbase, width over the tyres, height of the roof (REF-machines.md f), metres
 REAL = {("wheel_loader", "5"): (2.10, 1.80, 2.50), ("wheel_loader", "12"): (3.00, 2.43, 3.27), ("wheel_loader", "20"): (3.20, 2.67, 3.38), ("wheel_loader", "52"): (4.30, 4.10, 4.18),
-        ("backhoe", "6"): (1.99, 1.89, 2.60), ("backhoe", "8"): (2.17, 2.35, 3.03), ("backhoe", "9"): (2.22, 2.36, 3.03), ("skid_steer", "38"): (1.13, 1.832, 2.065), ("track_loader", "47"): (None, 1.981, 2.065)}
+        ("backhoe", "6"): (1.99, 1.89, 2.60), ("backhoe", "8"): (2.17, 2.35, 3.03), ("backhoe", "9"): (2.22, 2.36, 3.03), ("skid_steer", "38"): (1.13, 1.832, 2.065), ("track_loader", "47"): (None, 1.981, 2.065),
+        ("dumper", "25"): (5.845, 2.776, 3.356), ("dumper", "29"): (5.845, 2.976, 3.366), ("dumper", "39"): (6.458, 3.43, 3.599), ("site_dumper", "1"): (1.50, .99, 2.55), ("site_dumper", "6"): (2.48, 2.28, 3.39),
+        ("site_dumper", "9"): (2.70, 2.493, 3.353), ("track_dumper", "0.7"): (None, .88, None), ("track_dumper_turning", "3.7"): (None, 2.0, 2.72)}
 KINDS = sorted({k for k, _s in REAL})
 NOT_OURS = ("BEACON", "ram_tube")                                # pieces of the shared shelf with a word of their own in 0891a / 0908b
 
@@ -36,7 +38,7 @@ def posed(sp, share):
 
 def sizes(lay, parts) -> tuple:
     """Wheelbase, width over the tyres, height of the cab's roof, as drawn."""
-    tyres = [p.V for pc, m in parts for p in m.parts if pc.kind == "wheel" or p.name == "TRACK"]
+    tyres = [p.V for pc, m in parts for p in m.parts if pc.kind == "wheel" or p.name in ("TRACK", "TRACK LUG")]
     return lay.wheelbase, 2 * max(abs(q[:, 1]).max() for q in tyres), max(p.V[:, 2].max() for pc, m in parts if pc.kind == "cab" for p in m.parts if "AERIAL" not in p.name)
 
 
@@ -49,7 +51,7 @@ def test_as_large_as_the_real_one(kind, size):
     parts = [(pc, M.placed(M.model_of(pc, "near", False, F.BUDGET), pc)) for pc in lay.pieces()]
     _wheelbase, wide, high = sizes(lay, parts)
     assert wide == pytest.approx(width, abs=.06)
-    assert high == pytest.approx(top, abs=.06)
+    assert top is None or high == pytest.approx(top, abs=.06)
 
 
 @pytest.mark.parametrize("kind", KINDS)

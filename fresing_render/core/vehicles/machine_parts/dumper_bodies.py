@@ -61,14 +61,6 @@ def head_lamp(b, x, y, z, s, w, h, names=("dipped", "main")):
     b.lamp("TURN LAMP", f"indicator_front.{c}", "indicator", (.014, w * .17, h * .62), (x + .010, y + s * w * .37, z), (1, 0, 0), .008, "lens_amber", function="left" if s > 0 else "right")
 
 
-def aerial(b, v, look):
-    """The cab's aerial at Normal, where the cab leaves its own out: the machine is as high there as at Close-up."""
-    if X.near() and not K.close():
-        f = earth_cabs.Cab(v, look)
-        x, y = earth_cabs.roof_line(f)[0], f.c - f.w - look.over[2] + .10
-        b.add(tube("AERIAL", "blackpaint", [(x + .09, y, v.top - .03), (x + .09, y, v.top + .03), (x + .02, y, v.top + .34)], [.014, .008, .003], 4))
-
-
 def front(look):
     L = look
 
@@ -208,7 +200,6 @@ def front(look):
         if near:
             at = (x0 + .40 * k, -half - .20 * k, zd)
             b.add(X.revolve("AIR CLEANER", "plastic", [(0, .94 * k), (.095 * k, .93 * k), (.120 * k, .90 * k), (.120 * k, .84 * k), (.085 * k, .82 * k), (.070 * k, .80 * k), (.070 * k, .62 * k), (.135 * k, .58 * k), (.140 * k, .56 * k), (.140 * k, .10 * k), (.10 * k, .06 * k), (.10 * k, 0), (0, 0)], pick(32, 12, 6), "z").moved(t=at))
-        aerial(b, v, earth_cabs.DUMPER)
         b.boxes = [((xf - xa, 2 * yh, zt - .15 * k - zb), ((xf + xa) / 2, 0, (zt - .15 * k + zb) / 2)), ((xb1 - xb0, 2 * wb, zo - zu), ((xb0 + xb1) / 2, 0, (zo + zu) / 2)), ((sx1 - wx0, W - .02, zd - low), ((sx1 + wx0) / 2, 0, (zd + low) / 2))]
         return b.done()
     return make
