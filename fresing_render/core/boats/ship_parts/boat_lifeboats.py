@@ -18,7 +18,8 @@ from ..ship_forms import Area, Lined, Plan
 from ..ship_frame import Drive, Hull, form
 from ...vehicles import kit
 from ...vehicles.kit import part, revolve, tube
-from .boat_rubber import E, Hose, _out, _round, crew, fair, grid, pick, pipe, slab, soft
+from .boat_rubber import E, Hose, _out, _round, crew, fair, grid, lettered, pick, pipe, slab, soft
+from .boat_rubber_cabin import wiper_on
 
 
 # --------------------------------------------------------------------------------------------- the skin over her
@@ -370,7 +371,7 @@ def _lifeboat(v):
         parts += [tube("ROOF RAIL POST", "rail", [can.at(S(x), a if s > 0 else 180 - a, d)[0] for d in (0, .10)], .012, by(8, 5, 4)) for x in (-1.0, -.35, .35, 1.0)]
         P = [can.at(S(x), 24 if s > 0 else 156, d)[0] for x, d in ((2.85, 0), (2.9, .07), (3.4, .07), (3.45, 0))]
         parts += [tube("GRAB RAIL", "rail", F._soft(P, .04), .013, by(9, 6, 4))] if big else []                                          # (a short boat has no room for it beside her name)
-        parts += K.letters(v.name, .17 * k, can.place(S(2.10), 14, s), "black", off=.007)
+        parts += lettered(v.name, .17 * k, can.place(S(2.10), 14, s), "black", off=.004)
     spots = [(S(x), a, s, .34, "-") for s in (1, -1) for x, a in ((-3.1, 20), (-1.9, 20), (3.45, 12), (.65, 14), (-.1, 78))]
     parts += tapes(can, spots + [(S(1.12), 90, 1, .62, "+"), (S(-.95), 90, 1, .62, "+")])
     if v.spray == "yes":                                                                                # pipes that keep her wet in burning oil
@@ -451,7 +452,7 @@ def _free_fall(v):
     for sgn in (1, -1):
         g = c.wall(1, 5)
         u = g.w * (.5 + sgn * .10)
-        parts += K.wiper(g, (u, .02), (u + sgn * .08, .16), (u + sgn * .20, e - .10)) if close() else []
+        parts += wiper_on(g, (u, .045), (u + sgn * .14, (e + .06) / 2), e - .26) if close() else []
     z = f.top(f.stern)
     parts += [slab("STERN STEP", "tube", [(f.stern - .30, z - .02), (f.stern + .05, z - .10), (f.stern + .05, z + .02), (f.stern - .30, z + .02)], -.52, .52, .015, .02), _out(grid("STERN GRIT", "grit", E([[(f.stern - q, y, z + .024) for y in (-.46, .46)] for q in (.27, .02)]), 2, 2, 30), (0, 0, 1))]
     for s in (1, -1):
@@ -462,7 +463,7 @@ def _free_fall(v):
         P = [can.at(S(x0), 62 if s > 0 else 118, d)[0] for x0, d in ((-1.20, 0), (-1.14, .09), (-.4, .09), (.5, .09), (1.5, .09), (2.02, .09), (2.08, 0))]
         parts.append(tube("ROOF RAIL", "rail", F._soft(P, .05), .016, by(9, 6, 4)))
         parts += [tube("ROOF RAIL POST", "rail", [can.at(S(x0), 62 if s > 0 else 118, d)[0] for d in (0, .09)], .012, by(8, 5, 4)) for x0 in (-.5, .2, .9, 1.5)]
-        parts += K.letters(v.name, .17 * k, can.place(S(1.35), 15, s), "black", off=.007)
+        parts += lettered(v.name, .17 * k, can.place(S(1.35), 15, s), "black", off=.004)
         # what she slides on: a bar along her, low at her side
         t = np.linspace(S(-2.9), S(1.9), by(24, 14, 4))
         parts.append(F.outward(kit.bar("SLIDE BAR", "alu", [(a, s * f.side(a, f.Z(-.12)), f.Z(-.12)) for a in t], [(-.02, -.045), (.055, -.035), (.055, .035), (-.02, .045)], up=(0, s, 0))))

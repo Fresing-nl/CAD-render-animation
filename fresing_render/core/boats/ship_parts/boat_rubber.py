@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import replace
+from functools import lru_cache
 
 import numpy as np
 
@@ -18,6 +19,7 @@ from ..boat_kit import box, by, close, cyl, light
 from ..model import Model, Move
 from ..ship_forms import Area, Lined, Plan
 from ..ship_frame import Drive, Field, House, Hull, Number, Option, Thing, form, shifted
+from ... import props_detail as D
 from ...vehicles import kit
 from ...vehicles.kit import part, revolve, rounded, tube
 
@@ -168,6 +170,12 @@ def slab(name, mat, outline, y0, y1, r=.03, corner=.04, seg=None, node="body", b
     N = np.stack([a[:, 1] + b[:, 1], -a[:, 0] - b[:, 0]], 1)
     N /= np.maximum(np.einsum("ij,ij->i", N, np.stack([a[:, 1], -a[:, 0]], 1)), .35)[:, None]
     r = min(r, .49 * abs(y1 - y0))
+    e0 = np.roll(C, -1, 0) - C
+    for _ in range(12):                                                   # (an edge rounder than its corner is would fold the side over itself)
+        e1 = np.roll(C - N * r, -1, 0) - (C - N * r)
+        if (np.einsum("ij,ij->i", e0, e1) > .08 * np.einsum("ij,ij->i", e0, e0)).all():
+            break
+        r *= .82
     q = np.linspace(0, math.pi / 2, by(4, 3, 2)) if r > .004 else [math.pi / 2]
     rows = [(C - N * r * (1 - math.sin(t)), min(y0, y1) + r * (1 - math.cos(t))) for t in q] + [(C - N * r * (1 - math.sin(t)), max(y0, y1) - r * (1 - math.cos(t))) for t in q[::-1]]
     n = len(C)
@@ -180,6 +188,38 @@ def slab(name, mat, outline, y0, y1, r=.03, corner=.04, seg=None, node="body", b
     if bend is not None:
         V = bend(V)
     return F.outward(part(name, mat, V, np.concatenate(T), angle, node))
+
+
+def lettered(text, h, place, mat="mark", bold=.20, off=.004, cell=None):
+    """A name painted on a round skin: every edge longer than ``cell`` is cut, so that a long stroke follows the skin and does not sink into it half-way."""
+    out, cell = [], cell or by(.045, .085, 1.0)
+    for p in K.letters(text, h, lambda a, b: (E([a, b, 0.0]), E([0, 0, 1.0])), mat, bold=bold, off=0.0):
+        V, T = [tuple(q) for q in p.V[:, :2]], [tuple(t) for t in p.T]
+        for _ in range(6):
+            mid, new = {}, []
+
+            def cut(a, b):
+                e = (min(a, b), max(a, b))
+                if e not in mid and math.dist(V[a], V[b]) > cell:
+                    V.append(((V[a][0] + V[b][0]) / 2, (V[a][1] + V[b][1]) / 2))
+                    mid[e] = len(V) - 1
+                return mid.get(e)
+            for a, b, c in T:
+                m = cut(a, b), cut(b, c), cut(c, a)
+                k = sum(q is not None for q in m)
+                while k in (1, 2) and not (m[0] is not None and (k == 1 or m[2] is None)):          # (turned until its first side is cut, and with two its second)
+                    a, b, c, m = b, c, a, (m[1], m[2], m[0])
+                ab, bc, ca = m
+                new += {0: [(a, b, c)], 1: [(a, ab, c), (ab, b, c)], 2: [(ab, b, bc), (a, ab, bc), (a, bc, c)], 3: [(a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca)]}[k]
+            T = new
+            if not mid:
+                break
+        got = [place(*q) for q in V]
+        P, N, T = E([g[0] for g in got], float), E([g[1] for g in got], float), E(T, int)
+        f = np.einsum("ij,ij->i", np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), N[T[:, 0]]) < 0
+        T[f] = T[f][:, ::-1]
+        out.append(type(p)(p.name, p.mat, P + N * off, T, N))
+    return out
 
 
 def pipe(name, mat, P, r=.02, n=None, soft=.10, node="body", closed=False):
@@ -200,17 +240,25 @@ def both(f):
 
 # --------------------------------------------------------------------------------------------- seats, desk, screen
 def jockey(at, mat="seat", foot="white", l=.86, back=True, hoop=True, k=1.0):
-    """A seat one sits astride on: a moulded pod, a soft saddle, a back rest that carries the next one's grab rail."""
-    out = [slab("JOCKEY POD", foot, [(-l * .46, 0), (l * .34, 0), (l * .38, .30), (l * .42, .50), (-l * .50, .54), (-l * .50, .20)], -.15 * k, .15 * k, .05, .06),
-           slab("JOCKEY SEAT", mat, [(-l * .53, .52), (l * .44, .48), (l * .46, .57), (l * .30, .63), (-l * .30, .66), (-l * .53, .70)], -.19 * k, .19 * k, .055, .05)]
+    """A seat one sits astride on, half standing: a slim moulded pod, a saddle that grows narrow to the front so that the thighs go round it, a back rest that carries the next
+    one's grab rail."""
+    a = l * .46
+
+    def saddle(V):
+        t = np.clip((V[:, 0] + .20) / (a + .20), 0, 1)
+        t = t * t * (3 - 2 * t)
+        V[:, 1] *= 1 - .50 * t
+        V[:, 2] -= .05 * (np.abs(V[:, 1]) / .19) ** 2 * (V[:, 2] > .55)
+        return V
+    out = [slab("JOCKEY POD", foot, [(-l * .44, 0), (l * .30, 0), (l * .34, .26), (l * .40, .47), (-l * .50, .50), (-l * .48, .20)], -.145 * k, .145 * k, .05, .06, by(3, 1, 1), bend=lambda V: np.column_stack([V[:, 0], V[:, 1] * (1 - .30 * np.clip((V[:, 0] + .2) / .5, 0, 1)), V[:, 2]])),
+           slab("JOCKEY SEAT", mat, [(-l * .53, .49), (-l * .15, .47), (l * .44, .45), (a, .53), (l * .36, .58), (l * .05, .572), (-l * .25, .588), (-l * .53, .63)], -.19 * k, .19 * k, .055, .05, by(4, 2, 1), bend=saddle)]
     if back:
-        out += [slab("JOCKEY BACK", mat, [(-l * .55, .66), (-l * .42, .66), (-l * .46, .90), (-l * .52, 1.10), (-l * .60, 1.10), (-l * .60, .88)], -.19 * k, .19 * k, .045, .04)]
+        out += [slab("JOCKEY BACK", mat, [(-l * .57, .60), (-l * .44, .60), (-l * .46, .85), (-l * .52, 1.04), (-l * .61, 1.04), (-l * .62, .82)], -.19 * k, .19 * k, .045, .04, by(3, 1, 1))]
         if hoop and not light():
             x = -l * .60
-            out += [pipe("JOCKEY RAIL", "rail", [(x + .03, -.15, .72), (x - .05, -.15, .84), (x - .10, -.15, 1.17), (x - .10, .15, 1.17), (x - .05, .15, .84), (x + .03, .15, .72)], .014, soft=.06)]
+            out += [pipe("JOCKEY RAIL", "rail", [(x + .03, -.15, .70), (x - .05, -.15, .80), (x - .10, -.15, 1.11), (x - .10, .15, 1.11), (x - .05, .15, .80), (x + .03, .15, .70)], .014, by(9, 5, 4), soft=.06)]
     if close():
-        out += [box("JOCKEY LATCH", "steel", (.05, .008, .03), (0, s * .153, .40), .003) for s in (1, -1)] + [slab("JOCKEY PIPING", "black", [(-l * .54, .655), (-l * .2, .655), (-l * .2, .663), (-l * .54, .663)], -.194, .194, .003, .002)]
-        out += [box("JOCKEY FOOTREST", "grit", (.26, .07, .025), (l * .08, s * .19, .16), .008) for s in (1, -1)]
+        out += [box("JOCKEY LATCH", "steel", (.05, .008, .03), (-.08, s * .146, .36), .003, seg=0) for s in (1, -1)] + [slab("JOCKEY PLINTH", "black", [(-l * .47, 0), (l * .33, 0), (l * .33, .03), (-l * .47, .03)], -.16, .16, .004, .02, bend=lambda V: np.column_stack([V[:, 0], V[:, 1] * (1 - .30 * np.clip((V[:, 0] + .2) / .5, 0, 1)), V[:, 2]]))]
     return F.turned(out, t=at)
 
 
@@ -221,8 +269,9 @@ def bench(at, w, mat="seat", foot="white", l=.52, back=True):
     return F.turned(out, t=at)
 
 
-def dash(A, B, w, screens=2, wheel_y=0.0, y=0.0):
-    """What lies on a sloping desk between its lower edge ``A`` and its upper one ``B`` (x, z): screens in frames, gauges, switches, a compass, wheel and throttles."""
+def dash(A, B, w, screens=2, wheel_y=0.0, y=0.0, grab=None):
+    """What lies on a sloping desk between its lower edge ``A`` and its upper one ``B`` (x, z): screens in frames, gauges, switches, a compass, wheel and throttles. ``grab``: the middle
+    of a rail for who sits beside her helmsman."""
     a, b = E(A, float), E(B, float)
     u = (b - a) / np.linalg.norm(b - a)
     n = E([-u[1], u[0]]) if u[0] > 0 else E([u[1], -u[0]])
@@ -245,14 +294,38 @@ def dash(A, B, w, screens=2, wheel_y=0.0, y=0.0):
         for k in range(7):
             out.append(lay("SWITCH", ("steel", "red", "white")[k % 3], .016, .010, .022, L * .22, -w * .44 + k * .030 + (w * .60 if k > 3 else 0), .002))
         out += [lay("GAUGE", "white", .052, .052, .012, L * .20, w * v, .02) for v in (.30, -.02)]
-    c0 = a + u * L * .16
-    out += F.turned(_wheel(.17), y=-(90 - turn) * .75, t=(c0[0] + n[0] * .13, y + wheel_y, c0[1] + n[1] * .13))
+    c0, lean = _helm(A, B)
+    out += F.turned(_wheel(.17), y=-lean, t=(c0[0], y + wheel_y, c0[1]))
+    if grab is not None and not light():
+        q = a + n * .075
+        out.append(pipe("DESK RAIL", "rail", [(a[0] + .02, y + grab - .15, a[1] - .02), (q[0], y + grab - .15, q[1]), (q[0], y + grab + .15, q[1]), (a[0] + .02, y + grab + .15, a[1] - .02)], .014, soft=.05))
     s = -1 if wheel_y >= 0 else 1
     q = a + u * L * .24
     out += [box("THROTTLE BOX", "black", (.13, .10, .07), (q[0], y + wheel_y + s * .27, q[1] + .05), .015)]
     out += [cyl("THROTTLE", "chrome", (q[0], y + wheel_y + s * .27 + d, q[1] + .07), (q[0] + .06, y + wheel_y + s * .27 + d, q[1] + .22), .009) for d in (-.022, .022)]
     out += [box("THROTTLE GRIP", "black", (.03, .036, .05), (q[0] + .062, y + wheel_y + s * .27 + d, q[1] + .23), .01) for d in (-.022, .022)]
     return out
+
+
+def _helm(A, B):
+    """Where the wheel of a desk stands: ((x, z) of its middle, how far it leans back in degrees)."""
+    a, b = E(A, float), E(B, float)
+    u = (b - a) / np.linalg.norm(b - a)
+    n = E([-u[1], u[0]]) if u[0] > 0 else E([u[1], -u[0]])
+    c = a + u * np.linalg.norm(b - a) * .16 + n * .13
+    return c, (90 - math.degrees(math.atan2(u[1], u[0]))) * .75
+
+
+def on_wheel(c, y, lean, r=.17, at=(200, -20)):
+    """For ``rider``: a hand each side on the rim of a wheel at ``c`` (x, z) and ``y``; ``at`` = where, in degrees round it from starboard over the top. A place + the rim's way there."""
+    q = math.radians(-lean)
+    turn = lambda v: (v[0] * math.cos(q) + v[2] * math.sin(q), v[1], -v[0] * math.sin(q) + v[2] * math.cos(q))                                                                       # noqa: E731
+    out = []
+    for g in at:
+        t = math.radians(180 - g)
+        p, w = turn((0, r * math.cos(t), r * math.sin(t))), turn((0, -math.sin(t), math.cos(t)))
+        out.append((tuple(round(float(v), 4) for v in (p[0] + c[0], p[1] + y, p[2] + c[1])), tuple(round(float(v), 4) for v in w)))
+    return tuple(out)
 
 
 def _wheel(r):
@@ -334,23 +407,40 @@ def strap_handle(hose, s, a, l=.34, mat="black", up=.055):
     return out + [F.outward(grid("HANDLE", mat, V, len(P), 4, 30, wrap=True, caps=True))]
 
 
-def grab_line(hose, s0, s1, a, step=.62, sag=.05, mat="rope"):
-    """A line laced through patches along the tube, hanging in bights."""
+def grab_line(hose, s0, s1, a, step=.62, sag=.05, mat="rope", pad="rubber"):
+    """A line laced through patches along the tube, hanging in bights: over her side they hang straight down. It begins and ends in a patch."""
     n = max(2, int(round(abs(s1 - s0) / step)))
     S = np.linspace(s0, s1, n + 1)
     if light():
         return []
-    q = by(6, 3, 2)
+    q = by(7, 4, 2)
     way = []
     for i in range(n):
         u = np.linspace(0, 1, q + 1)[:-1]
-        way.append(hose.at(S[i] + (S[i + 1] - S[i]) * u, a - math.degrees(sag / .25) * np.sin(math.pi * u), .014 + .012 * np.sin(math.pi * u))[0])
+        d = 1 - (2 * u - 1) ** 2
+        s = S[i] + (S[i + 1] - S[i]) * u
+        r = np.interp(s, hose.s, hose.r)
+        g = a - np.degrees(sag * d / r) * (1 if a <= 90 else -1)
+        off = .014 + (.030 if sag > .12 else .012) * d
+        P = hose.at(s, g, off)[0]
+        low = (g < 0) & (g > -100)
+        if low.any():                                                     # past her widest it hangs free
+            t = np.radians(np.where(low, g, 0))
+            P = np.where(low[:, None], hose._of(hose.P, s) + hose._of(hose.o, s) * (r + off)[:, None] + hose._of(hose.u, s) * ((r + off) * t)[:, None], P)
+        way.append(P)
     way.append(hose.at(S[-1:], a, .014)[0])
-    return [tube("GRAB LINE", mat, np.concatenate(way), .008, by(6, 4, 3))] + [hose.patch("LINE PATCH", "rubber", s - .045, s + .045, a - 10, a + 10) for s in S]
+    way[0][0] = hose.at(S[:1], a, .002)[0][0]
+    way[-1][-1] = hose.at(S[-1:], a, .002)[0][0]
+    out = [tube("GRAB LINE", mat, np.concatenate(way), .0085, by(6, 4, 3))] + [hose.patch("LINE PATCH", pad, s - .05, s + .05, a - 13, a + 13) for s in S]
+    if close():
+        for s in S:                                                       # the loop it is laced through
+            P, N = hose.at(s + E([-.028, -.022, 0, .022, .028]), np.full(5, float(a)), E([.0, .020, .028, .020, .0]))
+            out.append(tube("LINE LOOP", "black", P, .006, 4))
+    return out
 
 
 def crew(at, turn=0.0, pose="STANDING", look=0, height=1.78, helmet=True):
-    return K.person(at, turn, pose, "OFFSHORE", height, look, helmet=helmet)
+    return K.person(at, turn, pose, "OFFSHORE", height, look, helmet=helmet) + F.turned(_boots(D.POSES.get(pose, pose) if isinstance(pose, str) else pose, height), z=turn, t=at)
 
 
 class Pose(dict):
@@ -359,14 +449,127 @@ class Pose(dict):
         return hash(tuple(sorted(self.items())))
 
 
-#: how somebody sits astride a jockey seat, hands forward
-ASTRIDE = Pose({"l_thigh": (70, 22, 0), "r_thigh": (70, 22, 0), "l_shin": 66, "r_shin": 66, "l_arm": (48, 6, 0), "r_arm": (48, 6, 0), "l_forearm": 38, "r_forearm": 38, "l_fingers": .6, "r_fingers": .6, "spine": (4, 0, 0), "head": (0, 0, 0)})
+@lru_cache(maxsize=256)
+def _lift(pose):
+    """What brings a pose's lowest point to the floor: its feet do, wherever its hands are."""
+    return float(D._raw_person(dict(pose), "OFFSHORE", True, True, 0, D.LIGHT)[2])
+
+
+def _body(pose, height):
+    """A pose's bones as they stand on the floor, looking to +x with port at +y: {bone: (head, its three ways, tail)}."""
+    k, up = height / D.REST_HEIGHT, _lift(Pose(pose))
+    R = E([[0, -1, 0], [1, 0, 0], [0, 0, 1.0]])
+    return {n: (R @ (h + [0, 0, up]) * k, R @ M, R @ (t + [0, 0, up]) * k) for n, (h, M, t) in D.skeleton(dict(pose)).items()}
+
+
+def _boots(pose, height):
+    """Sea boots: a shaft up into the trousers' leg, a round toe, a sole with its heel (the clothes end in a round stump above the figure's own flat feet)."""
+    if not close():
+        return []
+    out = []
+    for s in "lr":
+        h, M, t = _body(pose, height)[s + "_foot"]
+        a, _m, b = _body(pose, height)[s + "_shin"]
+        fwd = t - h
+        fwd = fwd / np.linalg.norm(fwd)
+        up = (a - b) / np.linalg.norm(a - b)
+        n = up - fwd * (up @ fwd)
+        n /= np.linalg.norm(n)
+        side = np.cross(n, fwd)
+        z0 = -.082 * height / 1.78
+        rows = []
+        for x, w, lo, hi in ((-.088, .022, .004, .050), (-.080, .036, 0, .085), (-.045, .043, 0, .125), (.0, .044, 0, .125), (.045, .043, 0, .100), (.095, .049, 0, .074), (.140, .049, 0, .062), (.172, .038, .003, .050), (.190, .016, .010, .036)):
+            q = np.linspace(0, 2 * math.pi, 10, endpoint=False)
+            y, zz = np.cos(q), np.sin(q)
+            y, zz = np.sign(y) * np.abs(y) ** .75, np.sign(zz) * np.abs(zz) ** .75
+            rows.append(h + fwd * x + np.outer(y * w, side) + np.outer(z0 + lo + (hi - lo) * (zz + 1) / 2, n))
+        out.append(F.outward(grid("BOOT", "black", E(rows), len(rows), 10, 50, wrap=True, caps=True)))
+        out.append(tube("BOOT", "black", [h + n * -.02, h + up * .05, h + up * .13, b * .62 + a * .38], [.046, .050, .057, .060], 9, caps=False))
+        cuff = tube("TROUSER CUFF", "coverall", [b * .60 + a * .40, b * .70 + a * .30, b * .81 + a * .19, b * .90 + a * .10], [.066, .073, .075, .072], 12)
+        out.append(cuff)
+    return out
+
+
+#: how somebody sits astride a jockey seat, half standing with both feet on the deck
+ASTRIDE = Pose({"l_thigh": (50, 20, 0), "r_thigh": (50, 20, 0), "l_shin": 55, "r_shin": 55, "l_arm": (48, 6, 0), "r_arm": (48, 6, 0), "l_forearm": 38, "r_forearm": 38, "l_fingers": .6, "r_fingers": .6, "spine": (4, 0, 0), "head": (0, 0, 0)})
+CHAIR = Pose({**K.SITTING, "l_shin": 78, "r_shin": 78})
+_ARM = (("arm", 0, -45, 125), ("arm", 1, -20, 85), ("arm", 2, -75, 75), ("forearm", None, 2, 138), ("twist", None, -85, 95), ("hand", 0, -50, 55), ("hand", 1, -18, 18))
+
+
+@lru_cache(maxsize=512)
+def _grip(pose, height, left, right, fist=.85):
+    """The pose with its arms so that its hands lie round what they are given: ((x, y, z), the way the bar goes there) per hand, or None. Found by small steps from three
+    ways of holding one's arms, the nearest to rest wins."""
+    p = Pose(pose)
+    rest = E([48, 12, 0, 45, 10, 0, 0], float)
+    lo, hi = E([q[2] for q in _ARM], float), E([q[3] for q in _ARM], float)
+    chest = _body(p, height)["chest"]
+    k = height / D.REST_HEIGHT
+
+    def put(s, v):
+        q = {}
+        for (n, i, _a, _b), x in zip(_ARM, v):
+            if i is None:
+                q[f"{s}_{n}"] = float(x)
+            else:
+                q.setdefault(f"{s}_{n}", [0.0] * (3 if n == "arm" else 2))[i] = float(x)
+        return {n: tuple(x) if isinstance(x, list) else x for n, x in q.items()}
+
+    def hand(s, v):
+        q, at, M = put(s, v), chest[0], chest[1]
+        sd = 1 if s == "l" else -1
+        for bone, a in (("arm", (.172 * sd, 0, .165)), ("forearm", (0, 0, -.29)), ("hand", (0, 0, -.255))):
+            at = at + M @ E(a, float) * k
+            M = M @ D._local(f"{s}_{bone}", q)
+        palm = -sd * M[:, 0]
+        return at - M[:, 2] * .096 * k + palm * .024, M, palm
+    for s, goal in (("l", left), ("r", right)):
+        if goal is None:
+            continue
+        to, way = E(goal[0], float), E(goal[1], float)
+        way = way / max(np.linalg.norm(way), 1e-9)
+
+        def miss(v):
+            g, M, palm = hand(s, v)
+            return np.r_[(g - to) * 40, M[:, 2] @ way * 1.2, palm @ way * 1.2, .5 * (1 - palm @ E([.75, 0, -.66])), (v - rest) / 130]
+        best = None
+        for first in ((48, 12, 0, 45, 10, 0, 0), (20, 30, 30, 80, 60, 0, 0), (75, 5, -20, 20, -30, 0, 0)):
+            v, mu = E(first, float), .5
+            e = miss(v)
+            for _ in range(45):
+                J = np.stack([(miss(v + np.eye(7)[i] * .5) - e) / .5 for i in range(7)], 1)
+                w = np.clip(v - np.linalg.solve(J.T @ J + mu * 1e-3 * np.eye(7), J.T @ e), lo, hi)
+                e2 = miss(w)
+                if e2 @ e2 < e @ e:
+                    done = e @ e - e2 @ e2 < 1e-7
+                    v, e, mu = w, e2, mu * .4
+                    if done:
+                        break
+                else:
+                    mu *= 5
+                    if mu > 1e7:
+                        break
+            if best is None or e @ e < best[0]:
+                best = (e @ e, v)
+        p.update(put(s, np.round(best[1], 2)))
+        p[f"{s}_fingers"] = fist
+    return p
+
+
+def rider(at, pose, look=0, height=1.76, hands=(None, None), helmet=True, outfit="OFFSHORE", fist=.85):
+    """Somebody who sits (or stands) looking forward with the hands on something; ``hands`` in the same frame as ``at``: ((point, the bar's way), the same) for port and starboard."""
+    if light():
+        return []
+    h = [None if q is None else (tuple(round(float(v), 4) for v in E(q[0], float) - E(at, float)), tuple(q[1])) for q in hands]
+    p = _grip(Pose(pose), height, h[0], h[1], fist)
+    return K.person(at, 0, p, outfit, height, look, helmet=helmet) + (F.turned(_boots(p, height), t=at) if outfit != "OFFICE" else [])
 
 
 # --------------------------------------------------------------------------------------------- the hull of a rubber boat
 class Tubed(Lined):
     """A V hull with a tube round it: ``length`` and ``beam`` are over the tubes, everything across her grows alike."""
     over = (0.0, 0.0)
+    wall = .13                                                                    # how thick her side is at the deck
 
     def __init__(self, plan, length, beam, depth, draught, wide, over):
         k, L = beam / wide, length - over[0] - over[1]
@@ -389,7 +592,7 @@ class Tubed(Lined):
 
     def side_wall(self, x):
         """Half the cockpit's breadth at x."""
-        return max(.05, self.edge(x) - .13 * self.k)
+        return max(.05, self.edge(x) - self.wall * self.k)
 
     def well(self, M, a, b, z, half=None, n=11):
         """Her body with a well from ``a`` to ``b`` cut out of it down to ``z``, as wide as she is there, but never through her side."""
@@ -442,7 +645,7 @@ def skin(f, M, paint, inner="lining", deck="grit", low="railing", rim=None):
         k[up] = deck
         if rim is not None:
             k[up & (c[:, 2] > z0 + .1)] = rim
-        k[(np.abs(n[:, 2]) < .05) & (n[:, 1] * np.sign(c[:, 1]) < .03) & (c[:, 2] > z0 - .02) & (c[:, 0] > f.stern + .02)] = inner
+        k[(np.abs(n[:, 2]) < .05) & (n[:, 1] * np.sign(c[:, 1]) < .03) & (c[:, 2] > z0 - .02) & (c[:, 0] > f.stern + .02) & (np.abs(c[:, 1]) < np.interp(c[:, 0], f._x, f._yz[-1, 0]) - .04)] = inner
         return k
     return H.faces(M, "HULL", sort, 26)
 
@@ -479,7 +682,7 @@ def rubber(f, P, r, mats, ends=(.62, .13), rows=None, strakes=(-14,), panel=(.30
     e = np.minimum(S, L - S) / ends[0]
     R = np.where(e < 1, ends[1] + (r - ends[1]) * (1 - (1 - np.clip(e, 0, 1)) ** 2.0), r)
     h = Hose(np.stack([np.interp(S, s, line[:, k]) for k in range(3)], 1), R)
-    n = by(36, 20, 9)
+    n = by(32, 20, 9)
     out = [_round(h, "TUBE", tone, n)]
     a, b = ends[0] + .12, h.L - ends[0] - .12
     sec = lambda w, d: [(-.01, -w / 2), (d * .55, -w / 2), (d, -w * .30), (d * .80, 0), (d, w * .30), (d * .55, w / 2), (-.01, w / 2)]                         # noqa: E731
@@ -501,7 +704,7 @@ def rubber(f, P, r, mats, ends=(.62, .13), rows=None, strakes=(-14,), panel=(.30
             u0, u1 = (half * s0, half * s1) if not g else (h.L - half * s1, h.L - half * s0)
             out.append(h.patch("WEAR PATCH", other, u0, u1, 28, 128, .004))
             if close():
-                for d in np.linspace(u0 + .06, u1 - .06, int((u1 - u0) / .11)):
+                for d in np.linspace(u0 + .06, u1 - .06, int((u1 - u0) / .15)):
                     out.append(h.patch("WEAR RIB", other, d - .012, d + .012, 34, 122, .0085, 2, 9))
     out.append(h.patch("BOW PATCH", other, h.L / 2 - .62, h.L / 2 + .62, 18, 118, .0042))
     if close():
@@ -539,7 +742,8 @@ def cockpit(f, t, parts, step=2.75, rails=True, tow=True):
             x = np.linspace(X(-3.2), X(1.6), n + 1)
             parts += [box("LASHING RAIL", "alu", (b - a, .045, .012), ((a + b) / 2, s * .74 * k, z + .006), .002) for a, b in zip(x[:-1], x[1:])]
     zb = f.Z(.47)
-    parts += [slab("BOW LOCKER", "house", [(X(step) - .02, z), (X(step) + .03, z), (X(step) + .03, zb + .004), (X(step) - .02, zb + .004)], -y(step) * .98, y(step) * .98, .01, .01), box("LOCKER LID", "house", (.02, .52, .22), (X(step) - .026, 0, (z + zb) / 2), .01),
+    parts += [slab("BOW LOCKER", "house", [(X(step) - .02, z), (X(step) + .03, z), (X(step) + .03, zb + .004), (X(step) - .02, zb + .004)], -1, 1, .01, .01,
+                                                                                                                bend=lambda V: np.column_stack([V[:, 0], V[:, 1] * [min(.98 * y(step), f.side(X(step) + .03, float(q)) - .06) for q in V[:, 2]], V[:, 2]])), box("LOCKER LID", "house", (.02, .52, .22), (X(step) - .026, 0, (z + zb) / 2), .01),
               box("LOCKER LATCH", "steel", (.014, .06, .03), (X(step) - .04, 0, (z + zb) / 2 + .06), .004), box("HATCH", "grit", (.50, .40, .014), (X(3.12), 0, zb + .007), .004)]
     parts += bollard((X(3.52), 0, zb), .26, .04)
     for s in (1, -1):
@@ -590,8 +794,8 @@ def _rib(v):
             for q in (.24, .62, .76):
                 parts += strap_handle(h, m(half * q), 96)
             a, b = sorted((m(half * .24), m(half * .93)))
-            parts += grab_line(h, a, b, 150)
-            parts += K.letters(v.name, .15 * f.k, h.place(m(half * .70), 22, -1), mat="mark", off=.012)
+            parts += grab_line(h, a, b, 118, .58, .09, "rope", mats[2])
+            parts += lettered(v.name, .15 * f.k, h.place(m(half * .70), 22, -1), off=.007)
         parts += people(v, f)
         # a mooring rope over the bow and one in the cockpit
         parts += K.coil((f.X(2.35), -.42 * f.k, f.deck(0)), .19, 4, .020, seed=3)
@@ -639,7 +843,8 @@ def _console(v):
     parts, moves, lamps = [], {}, []
     w = .52
     parts += [slab("CONSOLE BODY", "house", CONSOLE, -w, w, .06, .06), slab("CONSOLE DESK", "console", [(.045, .93), (.305, 1.155), (.315, 1.175), (.02, .935)], -w + .05, w - .05, .004, .004)]
-    parts += dash((.03, .945), (.30, 1.18), .92, 2, .22)
+    A, B = (.03, .945), (.30, 1.18)
+    parts += dash(A, B, .92, 2, .31, grab=-.31)
     # in front: a box with a cushion one sits on, looking forward
     parts += [slab("CONSOLE SEAT", "house", [(.78, 0), (1.26, 0), (1.30, .38), (.80, .38)], -.44, .44, .05, .06), slab("CONSOLE CUSHION", "seat", [(.80, .38), (1.31, .38), (1.31, .47), (.80, .49)], -.42, .42, .04, .04),
               slab("CONSOLE CUSHION", "seat", [(.80, .52), (.86, .52), (.775, .88), (.73, .88)], -.36, .36, .028, .028)]
@@ -647,7 +852,7 @@ def _console(v):
     hi = [(.03, .46, 1.40), (.22, .45, 1.62), (.36, .34, 1.70), (.41, 0, 1.72), (.36, -.34, 1.70), (.22, -.45, 1.62), (.03, -.46, 1.40)]
     parts += screen(lo, hi)
     if not light():
-        parts += [pipe("CONSOLE RAIL", "rail", [(.10, s * (w + .005), .55), (.10, s * (w + .05), .62), (.42, s * (w + .05), .86), (.70, s * (w + .05), .80), (.70, s * (w + .005), .74)], .014, soft=.05) for s in (1, -1)]
+        parts += [pipe("CONSOLE RAIL", "rail", [(.24, s * (w - .02), .58), (.24, s * (w + .05), .60), (.42, s * (w + .05), .80), (.64, s * (w + .05), .74), (.64, s * (w - .02), .72)], .014, soft=.05) for s in (1, -1)]
         parts += [box("CONSOLE DOOR", "house", (.36, .012, .46), (.46, w + .005, .36), .02), box("CONSOLE LATCH", "black", (.04, .016, .07), (.32, w + .012, .38), .006)]
         W = K.face((.78, -w, .1), (-1, 0, 0), (0, 0, 1), .6, .6)
         parts += K.extinguisher(W, .28, .30) if close() else []
@@ -657,7 +862,12 @@ def _console(v):
     if v.people != "none" and not light():
         spots = [(0, .31), (0, -.31), (1, .31), (1, -.31), (2, .31), (3, -.31)][:min(2 * int(v.seats), 4)]
         for i, (k, y) in enumerate(spots):
-            parts += crew((-.44 - 1.00 * k, y, -.085), 0, ASTRIDE, i + 1, 1.74 + .03 * i, helmet=True)
+            if k == 0:
+                c, lean = _helm(A, B)
+                hands = on_wheel(c, y, lean) if y > 0 else (((-.055, y + .08, 1.0), (0, 1, 0)), ((-.055, y - .08, 1.0), (0, 1, 0)))
+            else:                                                                                       # the rail on the seat before them
+                hands = tuple(((-.40 - 1.00 * (k - 1) - .86 * .60 - .10, y + q, 1.11), (0, 1, 0)) for q in (.10, -.10))
+            parts += rider((-.60 - 1.00 * k, y, 0), ASTRIDE, i + 1, 1.74 + .03 * i, hands)
     if v.cover == "top":
         _top(parts, lamps, moves, w)
     else:
@@ -721,8 +931,9 @@ def _arch(v):
 
 
 # --------------------------------------------------------------------------------------------- engines and jets
-def outboard(at, node, k=1.0, mat="engine", band="lining"):
-    """A big four-stroke on its bracket: the cowl's soft shape, a lighter band round its foot, the leg, plate, skeg and propeller. It steers, its propeller turns."""
+def outboard(at, node, k=1.0, mat="engine", band="lining", deck=-.10):
+    """A big four-stroke on its bracket: the cowl's soft shape, a lighter band round its foot, the leg, plate, skeg and propeller. It steers, its propeller turns. Its leg is as
+    long as it takes for the plate over the propeller to lie in the water; ``deck``: how far under ``at`` its hoses go down into her."""
     a = E(at, float)
     c = a + [-.36 * k, 0, 0]
     # the cowl from rings: (height, aft, fore, half breadth, corner)
@@ -740,24 +951,64 @@ def outboard(at, node, k=1.0, mat="engine", band="lining"):
         q = [np.column_stack([E(soft([(x0 - .004, -y * .82 - .004), (x1 - .056, -y - .004), (x1 + .004, -y * .55), (x1 + .004, y * .55), (x1 - .056, y + .004), (x0 - .004, y * .82 + .004)], r, seg)) * k, np.full(n, z * k)]) for z, x0, x1, y, r in
              ((.105, -.355, .310, .216, .096), (.150, -.361, .3155, .226, .10))]
         parts.append(F.outward(grid("ENGINE BAND", band, np.concatenate(q), 2, n, 50, wrap=True)))
-        parts.append(slab("ENGINE VENT", "black", [(-.41 * k, .56 * k), (-.36 * k, .56 * k), (-.33 * k, .69 * k), (-.39 * k, .69 * k)], -.13 * k, .13 * k, .01, .01))
-    parts += [slab("ENGINE LEG", mat, [(-.24 * k, .0), (.16 * k, .0), (.10 * k, -.30 * k), (.10 * k, -.62 * k), (-.20 * k, -.62 * k), (-.20 * k, -.30 * k)], -.075 * k, .075 * k, .05 * k, .05 * k),
-              slab("ENGINE PLATE", mat, [(-.46 * k, -.62 * k), (.16 * k, -.62 * k), (.16 * k, -.605 * k), (-.46 * k, -.605 * k)], -.13 * k, .13 * k, .007, .004), slab("ENGINE FOOT", mat, [(-.20 * k, -.60 * k), (.13 * k, -.60 * k), (.10 * k, -.90 * k), (-.18 * k, -.90 * k)], -.045 * k, .045 * k, .04 * k, .03 * k),
-              slab("ENGINE SKEG", mat, [(-.16 * k, -.88 * k), (.09 * k, -.88 * k), (-.02 * k, -1.11 * k), (-.13 * k, -1.11 * k)], -.010 * k, .010 * k, .008 * k, .02 * k),
-              F.outward(revolve("ENGINE BULLET", mat, [(0, .30), (.045, .24), (.068, .10), (.068, -.16), (.058, -.24), (0, -.24)], by(18, 12, 6), "x", 40)).moved(np.eye(3) * k, (-.02 * k, 0, -.84 * k))]
-    pr, _m = F.propeller((-.32 * k, 0, -.84 * k), .19 * k, 3, node + "_prop", "steel")
-    fix = [slab("ENGINE BRACKET", "black", [(-.06, -.42 * k), (.02, -.42 * k), (.02, .10 * k), (-.16 * k, .10 * k), (-.18 * k, -.10 * k)], -.12 * k, .12 * k, .02, .02), cyl("ENGINE SWIVEL", "black", (-.16 * k, 0, -.34 * k), (-.16 * k, 0, .06 * k), .055 * k), cyl("ENGINE RAM", "chrome", (-.10 * k, -.22 * k, .02 * k), (-.10 * k, .22 * k, .02 * k), .022 * k)]
+        g = lambda z: next((E([p, q]), (z - p[0]) / (q[0] - p[0])) for p, q in zip(R, R[1:]) if p[0] <= z <= q[0])                                                               # noqa: E731
+        at_ = lambda z: g(z)[0][0] * (1 - g(z)[1]) + g(z)[0][1] * g(z)[1]                                                                                                      # noqa: E731
+
+        def ring(z, d):
+            _z, x0, x1, y, r = at_(z)
+            return np.column_stack([E(soft([(x0 - d, -y * .82 - d), (x1 - .06 + d, -y - d), (x1 + d, -y * .55), (x1 + d, y * .55), (x1 - .06 + d, y + d), (x0 - d, y * .82 + d)], r, seg)) * k, np.full(n, z * k)])
+        # where the cowl comes off: a black joint, a lip under it, latches; a raised panel each side; the air's way in, high aft
+        parts.append(F.outward(grid("ENGINE SPLIT", "black", np.concatenate([ring(.268, .0), ring(.268, .0035), ring(.282, .0035), ring(.282, .0)]), 4, n, 30, wrap=True)))
+        if close():
+            parts.append(F.outward(grid("ENGINE LIP", mat, np.concatenate([ring(.240, .0), ring(.246, .007), ring(.262, .007), ring(.267, .0)]), 4, n, 40, wrap=True)))
+        x0, x1 = -.27, .14
+        for s in (1, -1):
+            side = lambda x, z, d, s=s: (x * k, s * (at_(z)[3] * (.82 + .18 * np.clip((x - at_(z)[1]) / (at_(z)[2] - .06 - at_(z)[1]), 0, 1)) + d) * k, z * k)                      # noqa: E731
+            for name, m_, (ax, bx, az, bz), lean, d in (("ENGINE PANEL", band, (x0, x1, .345, .515), .05, .006), ("ENGINE PANEL", "black", (x0 + .03, x1 - .05, .375, .43), .02, .009)):
+                rows = [[side(ax + (bx - ax) * u + lean * t, az + (bz - az) * t * (1 - .45 * u), d_) for t, d_ in ((0, -.004), (.03, d), (.5, d), (.97, d), (1, -.004))] for u in np.linspace(0, 1, by(9, 4, 2))]
+                parts.append(_out(grid(name, m_, E(rows), len(rows), 5, 40), (0, s, 0)))
+        parts += [slab("ENGINE VENT", "black", [(-.408 * k, .575 * k), (-.36 * k, .575 * k), (-.33 * k, .69 * k), (-.392 * k, .69 * k)], -.13 * k, .13 * k, .01, .01, by(2, 1, 1))]
+        if close():
+            parts += [box("ENGINE LOUVRE", mat, (.02 * k, .24 * k, .010 * k), (-.402 * k + .004 * q, 0, (.595 + .026 * q) * k), .003) for q in range(4)] + [box("ENGINE LATCH", "black", (.05 * k, .016 * k, .06 * k), (.05 * k, s * .226 * k, .262 * k), .006) for s in (1, -1)]
+    # the leg: a wide housing under the cowl that grows slim, a splash plate, the plate over the propeller, the foot with its inlets, a skeg
+    q = max(0.0, a[2] - .51)                                                                            # (as much longer as she carries it higher)
+    dn = lambda z: (z * k - q)                                                                          # noqa: E731
+    leg = [(-.27, .02, .115, .02), (-.27, .10, .110, -.10), (-.255, .10, .085, -.24), (-.235, .085, .066, -.40), (-.225, .08, .058, -.60)]
+    m = by(14, 10, 6)
+    c_ = np.linspace(0, 2 * math.pi, m, endpoint=False)
+    rows = [np.column_stack([((x0 + x1) / 2 + (x1 - x0) / 2 * np.sign(np.cos(c_)) * np.abs(np.cos(c_)) ** .55) * k, w * np.sign(np.sin(c_)) * np.abs(np.sin(c_)) ** .8 * k, np.full(m, z * k if z > -.3 else dn(z))]) for x0, x1, w, z in leg]
+    parts += [F.outward(grid("ENGINE LEG", mat, np.concatenate(rows), len(rows), m, 50, wrap=True, caps=True)),
+              slab("ENGINE PLATE", mat, [(-.47 * k, dn(-.605)), (-.10 * k, dn(-.598)), (.17 * k, dn(-.598)), (.17 * k, dn(-.612)), (-.47 * k, dn(-.618))], -.125 * k, .125 * k, .006, .004),
+              slab("ENGINE FOOT", mat, [(-.215 * k, dn(-.60)), (.085 * k, dn(-.60)), (.085 * k, dn(-.80)), (.055 * k, dn(-.90)), (-.18 * k, dn(-.90))], -.040 * k, .040 * k, .036 * k, .03 * k),
+              slab("ENGINE SKEG", mat, [(-.16 * k, dn(-.88)), (.09 * k, dn(-.88)), (-.02 * k, dn(-1.11)), (-.13 * k, dn(-1.11))], -.010 * k, .010 * k, .008 * k, .02 * k, by(3, 1, 1)),
+              F.outward(revolve("ENGINE BULLET", mat, [(0, .30), (.045, .24), (.068, .10), (.068, -.16), (.058, -.24), (0, -.24)], by(18, 12, 6), "x", 40)).moved(np.eye(3) * k, (-.02 * k, 0, dn(-.84)))]
+    if close():
+        parts += [slab("ENGINE SPLASH PLATE", mat, [(-.36 * k, dn(-.462)), (.14 * k, dn(-.452)), (.14 * k, dn(-.462)), (-.36 * k, dn(-.474))], -.10 * k, .10 * k, .004, .003), slab("ENGINE TAB", "anode", [(-.34 * k, dn(-.62)), (-.24 * k, dn(-.62)), (-.27 * k, dn(-.71)), (-.34 * k, dn(-.71))], -.008 * k, .008 * k, .003, .015)]
+        parts += [box("ENGINE INLET", "black", (.10 * k, .004, .008 * k), (-.02 * k, s * .041 * k, dn(-.68 - .022 * j)), .001, seg=0) for s in (1, -1) for j in range(4)]
+    pr, _m = F.propeller((-.32 * k, 0, dn(-.84)), .19 * k, 3, node + "_prop", "steel")
+    # what holds it: a plate on her stern, two clamp arms with their bolts, the tube it tilts about, the ram that tilts it, the swivel and the steering
+    fix = [box("ENGINE BRACKET", "black", (.03, .36 * k, .40 * k), (-.022, 0, -.20 * k), .008), cyl("ENGINE TILT TUBE", "steel", (-.09 * k, -.185 * k, .02 * k), (-.09 * k, .185 * k, .02 * k), .026 * k)]
+    fix += [slab("ENGINE CLAMP", "black", [(-.03, -.40 * k), (.045, -.10 * k), (.045, .035 * k), (-.13 * k, .06 * k), (-.14 * k, -.03 * k), (-.07 * k, -.38 * k)], s * .135 * k - .018 * k, s * .135 * k + .018 * k, .008, .02, by(3, 1, 1)) for s in (1, -1)] if not light() else []
+    fix += [cyl("ENGINE SWIVEL", "black", (-.155 * k, 0, -.36 * k), (-.155 * k, 0, .05 * k), .050 * k), slab("ENGINE SWIVEL", "black", [(-.19 * k, -.05 * k), (-.07 * k, -.03 * k), (-.07 * k, .05 * k), (-.19 * k, .05 * k)], -.11 * k, .11 * k, .015, .015, by(3, 1, 1))]
+    if not light():
+        fix += [cyl("ENGINE RAM", "black", (-.05, 0, -.36 * k), (-.085, 0, -.20 * k), .028 * k), cyl("ENGINE RAM", "chrome", (-.085, 0, -.20 * k), (-.115 * k, 0, -.06 * k), .013 * k), cyl("ENGINE STEERING", "chrome", (-.055 * k, -.22 * k, .075 * k), (-.055 * k, .22 * k, .075 * k), .013 * k), cyl("ENGINE STEERING", "black", (-.055 * k, -.12 * k, .075 * k), (-.055 * k, .12 * k, .075 * k), .026 * k)]
+    if close():
+        fix += [cyl("ENGINE BOLT", "steel", (-.036, s * .08 * k, z * k), (-.052, s * .08 * k, z * k), .014, 6) for s in (1, -1) for z in (-.12, -.33)]
     fix = F.turned(fix, t=a)
     if not light():
-        fix += [tube("ENGINE CABLES", "black", fair([a + [.02, s * .03, .06], a + [.16, s * .10, .14], a + [.34, s * .16, -.02]], 8), .020, 6) for s in (1, -1)]
+        # its hoses and wires in one sleeve, from the cowl's foot over her stern into a gland on the deck
+        z = deck
+        p = [a + [-.06, .06, .13 * k], a + [.05, .07, .17 * k], a + [.20, .10, .15 * k], a + [.30, .12, .05], a + [.315, .12, z + .01]]
+        fix += [tube("ENGINE HOSES", "black", fair(p, by(16, 9, 4)), .030, by(9, 6, 4)), cyl("HOSE GLAND", "black", a + [.315, .12, z], a + [.315, .12, z + .035], .055), cyl("HOSE GLAND", "steel", a + [.315, .12, z], a + [.315, .12, z + .008], .075)]
+        fix += [tube("STEERING HOSE", "rubber", fair([a + [-.055 * k, s * .20 * k, .075 * k], a + [.05, s * .19 * k, .13], a + [.20, .12 + s * .05, .10], a + [.30, .12 + s * .02, .04]], by(12, 6, 3)), .009, 5) for s in (1, -1)] if close() else []
     return fix + F.turned(parts, t=c, node=node) + F.turned(pr, t=c), {node: Move(tuple(c + E([.20 * k, 0, 0])), (0, 0, 1), "turn", -30, 30, title="Engine"),
-                                                                    node + "_prop": Move(tuple(c + E([-.32 * k, 0, -.84 * k])), (1, 0, 0), on=node, free=True, title="Propeller")}
+                                                                    node + "_prop": Move(tuple(c + E([-.32 * k, 0, dn(-.84)])), (1, 0, 0), on=node, free=True, title="Propeller")}
 
 
 def _outboards(v):
     parts, moves = [], {}
-    for n, (x, y, z, _r, _t) in zip(["m"] if len(v.spots) == 1 else ["p", "s"] if len(v.spots) == 2 else ["p", "m", "s"], v.spots):
-        got, mv = outboard((x, y, z), "engine_" + n)
+    for n, (x, y, z, _r, top) in zip(["m"] if len(v.spots) == 1 else ["p", "s"] if len(v.spots) == 2 else ["p", "m", "s"], v.spots):
+        got, mv = outboard((x, y, z), "engine_" + n, deck=top - z)
         parts += got
         moves.update(mv)
     return Model(parts, moves=moves)
@@ -794,7 +1045,9 @@ COLLARS = {"black": "rubber", "orange": "orange", "grey": "lining"}
 
 
 class Rescue(Tubed):
-    """The same with a second deck aft, over the engine."""
+    """The same with a second deck aft, over the engine; her sides as thick as the collar goes into them."""
+    wall = .185
+
     def areas(self) -> tuple:
         a, b = self.stern + .06, self.X(R_WELL[0]) - .04
         return (*super().areas(), Area("aft", a, b, self.Z(R_AFT), self.side_wall(a)))
@@ -852,7 +1105,7 @@ def _rescue(v):
     line = f.ring(R_RING, by(150, 80, 27))
     h = Hose(line, .165 * k)
     parts.append(_round(h, "COLLAR", collar, by(26, 16, 7)))
-    parts += spray_rails(f, f.stern + .02, 2.7, (.34, .66, .97), "tube", .06, .04)
+    parts += spray_rails(f, f.stern + .02, 2.7, (.34, .62, .88), "tube", .06, .04)
     top, up = arched(f, X(R_WELL[1]) - .02, X(R_NOSE), .24, foot=z - .01)
     parts += top
     if light():
@@ -863,11 +1116,13 @@ def _rescue(v):
         parts.append(h.skin("COLLAR JOINT", "black" if collar != "rubber" else "railing", q - .008, q + .008, 2, by(26, 16, 7), .003))
     for a in (14, -20):
         parts.append(h.ribbon("COLLAR RIB", "rubber" if collar == "rubber" else collar, .12, L - .12, a, [(-.01, -.03), (.022, -.018), (.022, .018), (-.01, .03)]))
-    parts += grab_line(h, .30, L / 2 - .9, 44, .70, .05, "orange" if collar == "rubber" else "rope") + grab_line(h, L / 2 + .9, L - .30, 44, .70, .05, "orange" if collar == "rubber" else "rope")
-    # tapes that light up in a search light: across the foredeck, along the sides
-    c, b = X(1.55), X(2.55)
-    y1, y2 = f.side_wall(c) * .92, f.side_wall(b) * .85
-    parts += [tape(up, [(c, y1), ((c + b) / 2, 0), (b, -y2)]), tape(up, [(c, -y1), ((c + b) / 2, 0), (b, y2)], off=.006), tape(up, [(c - .22, -y1), (c - .22, y1)])]
+    # what people in the water hold on to: a line in clear loops down her side
+    for a, b in ((.34, L / 2 - 1.0), (L / 2 + 1.0, L - .34)):
+        parts += grab_line(h, a, b, 40, .74, .26, "orange" if collar == "rubber" else "rope", "lining" if collar == "rubber" else "rubber")
+    # tapes that light up in a search light: short pieces on the foredeck, beside where one steps, and along the sides
+    for s in (1, -1):
+        for a, b, w in ((1.42, 1.78, .355), (2.06, 2.36, .275)):
+            parts.append(tape(up, [(X(a), s * w * k), (X(b), s * (w - .03) * k)]))
     out = lambda x, zz, s: (x, s * (f.side(x, zz) + .004), zz)                                          # noqa: E731
     for s in (1, -1):
         for x0, x1 in ((-3.2, -2.6), (-.95, .2), (1.0, 1.6)):
@@ -875,17 +1130,17 @@ def _rescue(v):
             zz = f.Z(.30)
             parts.append(_out(grid("TAPE", "reflex", E([[out(q, zz - .028, s), out(q, zz + .028, s)] for q in x]), len(x), 2, 60), (0, s, 0)))
         P = lambda a, b, s=s: (E(out(X(-1.75) - s * a, f.Z(.17) + b, s)), E((0, s, 0)))                                 # noqa: E731
-        parts += K.letters("RESCUE", .22 * k, P, "white", off=.012)
+        parts += lettered("RESCUE", .22 * k, P, "white")
         # hand rails on the gunwale, cleats, lifting points
         w = lambda q: f.side_wall(X(q)) + .10                                                           # noqa: E731
         zt = lambda q: f.top(X(q))                                                                      # noqa: E731
         parts.append(tube("HAND RAIL", "rail", F._soft([(X(-2.2), s * w(-2.2), zt(-2.2) - .02), (X(-2.12), s * w(-2.1), zt(-2.1) + .20), (X(-1.0), s * w(-1.0), zt(-1.0) + .20), (X(-.92), s * w(-.92), zt(-.92) - .02)], .08), .016, by(9, 6, 4)))
         parts.append(tube("HAND RAIL", "rail", F._soft([(X(1.2), s * .50 * k, up(X(1.2), .5 * k) - .02), (X(1.24), s * .50 * k, up(X(1.24), .5 * k) + .09), (X(1.9), s * .44 * k, up(X(1.9), .44 * k) + .09), (X(1.94), s * .44 * k, up(X(1.94), .44 * k) - .02)], .05), .014, by(9, 6, 4)))
         parts += F.cleat((X(-3.2), s * (f.side_wall(X(-3.2)) + .06), zt(-3.2) + .003)) + F.cleat((X(2.35), s * .36 * k, up(X(2.35), .36 * k)), 20 * s)
-        parts += [cyl("DRAIN", "steel", (f.stern + .01, s * y * k, f.Z(R_FLOOR) + .02), (f.stern - .014, s * y * k, f.Z(R_FLOOR) + .02), .035) for y in (.62, .76)]
+        parts += [cyl("DRAIN", "steel", (f.stern + .01, s * y * k, f.Z(R_FLOOR) + .02), (f.stern - .014, s * y * k, f.Z(R_FLOOR) + .02), .035) for y in (.38, .50)]
     parts += bollard((X(2.72), 0, up(X(2.72), 0) - .01), .24, .038)
     for q, w in ((1.62, .52), (1.98, .42), (2.32, .30)):                                               # rough patches to step on
-        parts.append(_out(grid("FOREDECK GRIT", "grit", E([[(x, y, up(x, y) + .003) for y in np.linspace(-w * k * .5, w * k * .5, 7)] for x in np.linspace(X(q) - .11, X(q) + .11, 3)]), 3, 7, 60), (0, 0, 1)))
+        parts.append(_out(grid("FOREDECK GRIT", "grit", E([[(x, y, up(x, y) + .006) for y in np.linspace(-w * k * .5, w * k * .5, 7)] for x in np.linspace(X(q) - .11, X(q) + .11, 3)]), 3, 7, 60), (0, 0, 1)))
     a = X(R_WELL[1]) - .025
     parts += [slab("LOCKER DOOR", "tube", [(a - .02, z + .12), (a, z + .12), (a, z + .60), (a - .02, z + .60)], -.34, .34, .008, .004), slab("LOCKER SEAL", "black", [(a - .006, z + .10), (a, z + .10), (a, z + .62), (a - .006, z + .62)], -.36, .36, .002, .002),
               box("LOCKER LATCH", "steel", (.02, .05, .09), (a - .028, .26, z + .36), .006)]
@@ -894,6 +1149,12 @@ def _rescue(v):
     parts += [slab("ENGINE HATCH", "tube", [(X(-3.22), e), (X(-2.50), e), (X(-2.50), e + .06), (X(-3.22), e + .06)], -.62 * k, .62 * k, .025, .02), box("HATCH GRIT", "grit", (X(-2.58) - X(-3.14), 1.04 * k, .006), ((X(-2.58) + X(-3.14)) / 2, 0, e + .062), .002)]
     parts += [box("HATCH GRIP", "steel", (.12, .02, .03), (X(-2.62), s * .5 * k, e + .075), .008) for s in (1, -1)]
     parts += [box("STEP PAD", "grit", (.40, .26, .006), (X(-3.30), s * .82 * k, e + .003), .002) for s in (1, -1)]
+    # up her stern again: a step on brackets and a handle over it on each side of the jet
+    q = f.stern
+    for s in (1, -1):
+        y0 = s * .80 * k
+        parts += [box("STERN STEP", "grit", (.16, .34, .022), (q - .085, y0, f.Z(.10)), .006), pipe("STERN STEP", "steel", [(q + .01, y0 - .15, f.Z(.10) - .10), (q - .15, y0 - .15, f.Z(.10) - .016), (q - .15, y0 + .15, f.Z(.10) - .016), (q + .01, y0 + .15, f.Z(.10) - .10)], .012, soft=.03),
+                  pipe("STERN HANDLE", "rail", [(q + .02, y0 - .13, e - .10), (q - .055, y0 - .13, e - .10), (q - .055, y0 + .13, e - .10), (q + .02, y0 + .13, e - .10)], .014, soft=.04)]
     n = 1 if v.people == "none" else 0
     if not n and not any(q[0] < X(.72) + .3 and q[1] > X(.72) - .3 and q[2] < -.1 and q[3] > -.7 for q in v.busy):
         parts += crew((X(.72), -.42 * k, z), 60, "STANDING", 5)
@@ -913,49 +1174,75 @@ def _rescue_console(v):
     d = -(.70 - .95 * v.seats) / 2
     parts, lamps = [], []
     parts += [slab("CONSOLE BODY", "tube", [(.10, 0), (.74, 0), (.70, .66), (.50, .95), (.28, 1.02), (.02, .80), (.06, .60), (.14, .5)], -.44, .44, .07, .06), slab("CONSOLE DESK", "console", [(.045, .81), (.285, 1.005), (.295, 1.025), (.02, .815)], -.39, .39, .004, .004)]
-    parts += dash((.03, .825), (.28, 1.03), .74, 2, .14)
+    A, B = (.03, .825), (.28, 1.03)
+    parts += dash(A, B, .74, 2, .27, grab=-.27)
     parts += screen([(.16, .42, .92), (.40, .40, 1.00), (.545, .28, .955), (.585, 0, .94), (.545, -.28, .955), (.40, -.40, 1.00), (.16, -.42, .92)],
                     [(.02, .40, 1.14), (.20, .385, 1.30), (.33, .27, 1.36), (.36, 0, 1.38), (.33, -.27, 1.36), (.20, -.385, 1.30), (.02, -.40, 1.14)], posts=(.5,))
     # what lifts her: a stout post with a ring, stayed to the deck
-    parts += [cyl("LIFTING POST", "steel", (.80, 0, 0), (.80, 0, 1.32), .045), *[cyl("LIFTING STAY", "steel", (.80, 0, 1.10), (x, y, .02), .020) for x, y in ((.92, .32), (.92, -.32))], slab("LIFTING HOOK", "orange", [(.74, 1.28), (.86, 1.28), (.87, 1.44), (.73, 1.44)], -.055, .055, .02, .03)]
+    parts += [cyl("LIFTING POST", "steel", (.80, 0, 0), (.80, 0, .92), .045), *[cyl("LIFTING STAY", "steel", (.80, 0, .74), (x, y, .02), .020) for x, y in ((.92, .32), (.92, -.32))], slab("LIFTING HOOK", "orange", [(.74, .88), (.86, .88), (.87, 1.03), (.73, 1.03)], -.055, .055, .02, .03)]
     n = by(20, 12, 7)
     q = np.linspace(0, 2 * math.pi, n, endpoint=False)
-    parts += [tube("LIFTING RING", "steel", np.stack([.80 + 0 * q, .075 * np.cos(q), 1.52 + .10 * np.sin(q)], 1), .017, by(9, 6, 4), closed=True), slab("LIFTING FOOT", "steel", [(.72, 0), (.95, 0), (.95, .016), (.72, .016)], -.36, .36, .004, .004)]
+    parts += [tube("LIFTING RING", "steel", np.stack([.80 + 0 * q, .075 * np.cos(q), 1.10 + .10 * np.sin(q)], 1), .017, by(9, 6, 4), closed=True), slab("LIFTING FOOT", "steel", [(.72, 0), (.95, 0), (.95, .016), (.72, .016)], -.36, .36, .004, .004)]
     for k in range(int(v.seats)):
         for y in (.30, -.30):
             parts += jockey((-.32 - .95 * k, y, 0), foot="tube", l=.78)
     if v.people != "none" and not light():
         for i, (k, y) in enumerate([(0, .30), (0, -.30), (1, .30)][:min(3, 2 * int(v.seats))]):
-            parts += crew((-.36 - .95 * k, y, -.085), 0, ASTRIDE, i + 2, 1.75 + .03 * i)
+            if k == 0:
+                c, lean = _helm(A, B)
+                hands = on_wheel(c, .27, lean) if y > 0 else (((-.055, -.19, .88), (0, 1, 0)), ((-.055, -.35, .88), (0, 1, 0)))
+            else:
+                hands = tuple(((-.32 - .95 * (k - 1) - .78 * .60 - .10, y + q, 1.11), (0, 1, 0)) for q in (.10, -.10))
+            parts += rider((-.50 - .95 * k, y, 0), ASTRIDE, i + 2, 1.75 + .03 * i, hands)
     for s, n in ((1, "L"), (-1, "R")):
         lamps.append(F.nav(parts, "side." + n, "side_red" if s > 0 else "side_green", (.20, s * .405, 1.345), d=.05, h=.06))
     return shifted(Model(parts, (), lamps), (d, 0, 0))
 
 
 def _frame(v):
-    """The frame aft that turns her upright again: two leaning legs a side and a box of foam, or a bag that blows up, on top; radar and lamps."""
+    """The low frame aft that turns her upright again: it leans forward to the crew and carries a folded bag that blows up, or a small box of foam, in its middle; radar, lamp and
+    aerials stand at its corners, clear of the bag."""
     parts, lamps = [], []
-    y, z = v.wide / 2, 1.62
+    y, z, x = v.wide / 2, 1.24, .36
     for s in (1, -1):
-        parts += [pipe("FRAME LEG", "tube", [(.33, s * y, 0), (.02, s * (y - .06), z - .22), (-.10, s * (y - .16), z)], .038, soft=.16), pipe("FRAME LEG", "tube", [(-.33, s * y, 0), (-.16, s * (y - .07), z - .34), (-.12, s * (y - .16), z)], .032, soft=.12),
-                  pipe("FRAME BAR", "tube", [(.17, s * (y - .035), z * .55), (-.27, s * (y - .035), z * .55)], .020)]
-        parts += [box("FRAME FOOT", "tube", (.14, .11, .014), (x, s * y, .007), .003) for x in (.33, -.33)]
-    parts += [pipe("FRAME BAR", "tube", [(-.10, -y + .15, z), (-.10, y - .15, z)], .034), pipe("FRAME BAR", "tube", [(-.02, -y + .06, z - .34), (-.02, y - .06, z - .34)], .022)]
-    w = y - .10
+        parts += [pipe("FRAME LEG", "tube", [(.36, s * y, 0), (.40, s * (y - .05), z - .22), (x, s * (y - .16), z)], .034, soft=.14), pipe("FRAME LEG", "tube", [(-.30, s * y, 0), (.10, s * (y - .06), z * .62), (x - .02, s * (y - .10), z - .10)], .028, soft=.14)]
+        parts += [box("FRAME FOOT", "tube", (.14, .11, .014), (q, s * y, .007), .003) for q in (.36, -.30)]
+    low = z - .34
+    parts += [pipe("FRAME BAR", "tube", [(x, -y + .15, z), (x, y - .15, z)], .032), pipe("FRAME BAR", "tube", [(x + .03, -y + .06, low), (x + .03, y - .06, low)], .020)]
+    w = max(.20, y - .54)
+    t = z + .03
     if v.upright == "box":
-        parts += [slab("FOAM BOX", "tube", [(-.52, z + .04), (.30, z + .04), (.36, z + .22), (.24, z + .40), (-.42, z + .42), (-.55, z + .26)], -w, w, .10, .10)]
-        parts += [slab("BOX STRAP", "black", [(-.53, z + .03), (.305, z + .03), (.366, z + .22), (.243, z + .406), (-.424, z + .426), (-.556, z + .26)], s * w * .55 - .025, s * w * .55 + .025, .004, .10) for s in (1, -1)] if not light() else []
-        t = z + .42
-    else:
-        parts += [box("BAG TRAY", "alu", (.40, 2 * w, .02), (-.10, 0, z + .045), .006), F.outward(revolve("BAG", "canvas", [(0, -w * .92), (.10, -w * .90), (.145, -w * .72), (.15, 0), (.145, w * .72), (.10, w * .90), (0, w * .92)], by(20, 12, 7), "y", 40)).moved(t=(-.10, 0, z + .19))]
-        parts += [cyl("BAG STRAP", "black", (-.10, q - .02, z + .19), (-.10, q + .02, z + .19), .154, by(20, 12, 7)) for q in np.linspace(-w * .7, w * .7, 4)] if not light() else []
-        t = z + .33
-    parts += [cyl("RADAR FOOT", "tube", (-.10, 0, t - .02), (-.10, 0, t + .10), .10)] + dome((-.10, 0, t + .08), .22, .22)
-    parts += [pipe("MAST", "alu", [(-.38, 0, t - .05), (-.44, 0, t + .62)], .016)] + whip((-.30, w * .72, t - .03), 1.7, -.18) + whip((-.30, -w * .72, t - .03), 1.3, -.18)
-    lamps.append(F.nav(parts, "around", "round_white", (-.44, 0, t + .64), function="mast", d=.06, h=.08))
-    lamps += [K.flood(parts, "flood.fore", (.02, .30, z - .10), (1, 0, -.35), .15, .10), K.flood(parts, "flood.aft", (-.20, -.30, z - .10), (-1, 0, -.6), .15, .10)]
-    if not light():
-        parts += F.lifebuoy((-.07, .0, z - .34 - .27), (-1, 0, 0), .27)
+        o = [(x - .17, t + .01), (x + .15, t + .01), (x + .18, t + .10), (x + .10, t + .23), (x - .12, t + .23), (x - .20, t + .11)]
+        parts += [slab("FOAM BOX", "tube", o, -w, w, .07, .07)]
+        parts += [slab("BOX STRAP", "black", [(q + (.004 if q > x else -.004), h + (.004 if h > t + .1 else -.004)) for q, h in o], s * w * .55 - .022, s * w * .55 + .022, .004, .07) for s in (1, -1)] if not light() else []
+    else:                                                                                               # folded and laced: soft, a little uneven, tucked in at its ends
+        m, n = by(27, 15, 7), by(20, 12, 7)
+        u, q = np.linspace(-1, 1, m), np.linspace(0, 2 * math.pi, n, endpoint=False)
+        fat = (1 - np.abs(u) ** 7) ** .5 * .93 + .07
+        rows = []
+        for a, f in zip(u, fat):
+            pinch = 1 - .13 * sum(math.exp(-((a - c) / .055) ** 2) for c in (-.62, 0, .62))
+            sag = .010 * math.sin(a * 9) + .006 * math.sin(a * 23)
+            r = f * pinch * (1 + .05 * np.sin(3 * q + a * 4) + .03 * np.sin(5 * q - a * 11))
+            rows.append(np.column_stack([x - .01 + .150 * r * np.cos(q), np.full(n, a * w), t + .10 + sag * f + .092 * r * np.maximum(np.sin(q), -.92)]))
+        parts += [box("BAG TRAY", "alu", (.27, 2 * w - .04, .014), (x, 0, t + .010), .004), F.outward(grid("BAG", "canvas", E(rows), m, n, 60, wrap=True, caps=True))]
+        if not light():
+            for c in (-.62, 0, .62):
+                parts.append(tube("BAG STRAP", "black", [(x - .01 + .137 * math.cos(g), c * w, t + .10 + .010 * math.sin(c * 9) + .086 * max(math.sin(g), -.98)) for g in np.linspace(0, 2 * math.pi, by(18, 10, 6), endpoint=False)], .012, 5, closed=True))
+        if close():                                                                                    # the flap over the fold, its bottle
+            parts += [cyl("BAG BOTTLE", "lining", (x + .05, -w * .8, low + .075), (x + .05, -w * .8 + .36, low + .075), .055), *[box("BOTTLE CLAMP", "steel", (.13, .025, .10), (x + .045, -w * .8 + d, low + .05), .01) for d in (.08, .28)],
+                      pipe("BAG HOSE", "black", [(x + .05, -w * .8 + .36, low + .075), (x + .05, -w * .8 + .43, low + .10), (x + .02, -w * .8 + .45, t + .03)], .010, soft=.05)]
+    # at the corners, clear of what blows up
+    s = y - .34
+    parts += [pipe("RADAR FOOT", "tube", [(x, s - .10, z), (x - .06, s - .10, z + .10), (x - .06, s + .10, z + .10), (x, s + .10, z)], .018, soft=.04), box("RADAR SHELF", "tube", (.26, .26, .012), (x - .06, s, z + .115), .004)] + dome((x - .06, s, z + .12), .185, .19)
+    parts += [pipe("MAST", "alu", [(x - .02, -y + .20, z), (x - .10, -y + .20, z + .78)], .016)]
+    lamps.append(F.nav(parts, "around", "round_white", (x - .10, -y + .20, z + .80), function="mast", d=.06, h=.08))
+    parts += whip((x - .02, -y + .34, z + .02), 1.35, -.18) + whip((x + .02, y - .07, z - .16), 1.6, -.18)
+    lamps += [K.flood(parts, "flood.fore", (x + .07, y - .30, z - .13), (1, 0, -.35), .14, .09), K.flood(parts, "flood.aft", (x - .10, -y + .34, z - .13), (-1, 0, -.6), .14, .09)]
+    if not light():                                                                                     # a lifebuoy in two hooks that hang from the lower bar
+        r, c = .27, low - .27 - .03
+        parts += F.lifebuoy((x + .03, .0, c), (-1, 0, 0), r)
+        parts += [pipe("BUOY HOOK", "steel", [(x + .03, q, low), (x + .03, q, c - .20), (x + .03, q, c - r - .07 + .035), (x - .115, q, c - r - .07 + .035), (x - .115, q, c - r + .05)], .009, soft=.02) for q in (-.10, .10)]
     return Model(parts, (), lamps)
 
 
@@ -969,8 +1256,8 @@ MODULES = (
           rooms=lambda v: (lambda d: ((-.25 - .95 * v.seats + d, d + .1, -.66, .66, 0, 1.65), (d, d + .95, -.46, .46, 0, 1.65)))(-(.70 - .95 * v.seats) / 2),
           roof=lambda v: (0.0, 0.0, 0.0, 1.65), eye=lambda v: (-.4 - (.70 - .95 * v.seats) / 2, 1.45), mass=lambda v: .20 + .05 * v.seats + (.17 * v.seats if v.people != "none" else 0), high=lambda v: .65,
           fields=(Number("seats", "Rows of seats", 1, 3, 1, "", True, "House"), PEOPLE("House")), auto={"seats": lambda f: max(1, min(3, int((f["length"] - 5.02) / .95)))}),
-    Thing("rescue_frame", "Frame aft that turns her upright", _frame, where="aft", ships=SHIPS, weight=0, fields=(Number("wide", "Breadth", 1.2, 2.6, .02, "m", True, "Ends"), pick("upright", "What turns her upright", (("box", "A box of foam"), ("bag", "A bag that blows up")), "Ends")),
-          auto={"wide": lambda f: min(2.6, max(1.2, f["wide"] - .16))}, mass=.09, size=lambda v: (.98, v.wide + .1, 3.7), rooms=lambda v: ((-.40, .40, -v.wide / 2 - .05, v.wide / 2 + .05, 0, 1.5), (-.58, .40, -v.wide / 2, v.wide / 2, 1.5, 3.7))),
+    Thing("rescue_frame", "Frame aft that turns her upright", _frame, where="aft", ships=SHIPS, weight=0, fields=(Number("wide", "Breadth", 1.2, 2.6, .02, "m", True, "Ends"), pick("upright", "What turns her upright", (("bag", "A bag that blows up"), ("box", "A box of foam", .5)), "Ends")),
+          auto={"wide": lambda f: min(2.6, max(1.2, f["wide"] - .16))}, mass=.09, size=lambda v: (1.05, v.wide + .1, 2.9), rooms=lambda v: (*((-.39, .42, *sorted((q * (v.wide / 2 - .16), q * (v.wide / 2 + .05))), 0, 1.0) for q in (1, -1)), (.18, .42, -v.wide / 2, v.wide / 2, 0, 1.0), (.0, .60, -v.wide / 2, v.wide / 2, 1.0, 2.9))),
     Hull("rib_open", "Rubber boat with an open cockpit", _rib, form=_form, family="tube", ships=SHIPS, weight=0, asks=("length", "beam", "depth", "draught", "name", "port", "busy"), size=lambda v: (v.length, v.beam, v.depth), extent=_rib_extent, distant=_rib_far,
          fields=(TUBE, PEOPLE("Hull"))),
     House("rib_console_seats", "Console with a screen and seats astride", _console, ships=SHIPS, weight=0, share=0, places=("middle",), size=lambda v: (_long(v)[1] - _long(v)[0], 1.30, 3.3 if v.cover == "top" else 1.8), rooms=_console_rooms,
@@ -980,6 +1267,6 @@ MODULES = (
     Thing("rib_arch", "Arch aft with radar and lamps", _arch, where="aft", ships=SHIPS, weight=0, fields=(Number("wide", "Breadth", 1.4, 2.6, .02, "m", True, "Ends"),), auto={"wide": lambda f: min(2.6, max(1.4, f["wide"] - .36))}, mass=.07, size=lambda v: (.86, v.wide + .1, 4.1),
           rooms=lambda v: ((-.50, .36, -v.wide / 2 - .05, v.wide / 2 + .05, 0, 2.0), (-.50, .15, -v.wide / 2, v.wide / 2, 2.0, 4.1))),
     Drive("rib_outboards", "Outboard engines", _outboards, weight=0, fields=(Number("count", "How many", 1, 3, 1, "", True, "Drive"),), asks=("spots",), what="engine", count=lambda v: int(v.count), auto={"count": lambda f: 1 if f["length"] < 7.6 else 2},
-          rooms=lambda v: tuple((x - .80, x + .40, y - .25, y + .25, z - 1.15, z + .80) for x, y, z, _k, _t in v.spots), mass=lambda v: .27 * len(v.spots), ships=SHIPS, high=lambda v: .3),
+          rooms=lambda v: tuple((x - .84, x + .42, y - .25, y + .25, min(z - 1.15, -.60), z + .80) for x, y, z, _k, _t in v.spots), mass=lambda v: .27 * len(v.spots), ships=SHIPS, high=lambda v: .3),
     Drive("rib_jets", "Water jets", _jets, weight=0, fields=(Number("count", "How many", 1, 2, 1, "", True, "Drive"),), asks=("spots",), what="jet", count=lambda v: int(v.count), auto={"count": lambda f: 1 if f["length"] < 9.6 else 2}, rooms=lambda v: tuple((x - .75, x + .02, y - .24, y + .24, z - .24, z + .24) for x, y, z, _r, _t in v.spots), mass=lambda v: .16 * len(v.spots), ships=SHIPS, high=lambda v: .3),
 )

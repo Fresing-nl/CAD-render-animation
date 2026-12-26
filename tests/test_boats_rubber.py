@@ -205,3 +205,67 @@ def test_the_ramp_lets_her_go_over_the_stern():
 def test_no_word_reads_backwards_at_the_starboard_side():
     for i in ("rescue_davit", "daughter_davit"):
         assert not {p.name for p in davit(i, "close", side="starboard")[2].parts} & {"NAME", "LETTERS"}
+
+
+# --------------------------------------------------------------------------------------------- what the review of 26 Dec found
+def _tree(p):
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    return BVHTree.FromPolygons([Vector(v) for v in p.V], [tuple(map(int, t)) for t in p.T])
+
+
+def _deep(part, points):
+    """How far the deepest of the points lies in a closed part (m)."""
+    from mathutils import Vector
+    tree, worst = _tree(part), 0.0
+    lo, hi = part.V.min(0), part.V.max(0)
+    for q in points[((points > lo) & (points < hi)).all(1)]:
+        n, at = 0, Vector(q)
+        while n < 50:
+            hit = tree.ray_cast(at, Vector((.013, .021, 1.0)))
+            if hit[0] is None:
+                break
+            n, at = n + 1, hit[0] + Vector((0, 0, 1e-5))
+        if n % 2:
+            worst = max(worst, tree.find_nearest(Vector(q))[3])
+    return worst
+
+
+@pytest.mark.parametrize("name, role", [("rib_console_2", "house"), ("fast_rescue_boat", "house")])
+def test_nobody_is_sunk_in_a_seat(name, role):
+    lay = S.FRAME.layout(spec(name))
+    p = next(q for q in lay.puts if q.module.role == role)
+    with kit.at_level("close"):
+        parts = p.module.make(p.v.at("close", False)).parts
+    people = np.concatenate([q.V for q in parts if q.name == "PERSON" and q.mat == "coverall"])
+    for seat in (q for q in parts if q.name in ("JOCKEY SEAT", "JOCKEY POD", "JOCKEY BACK")):
+        assert _deep(seat, people) < .045, seat.name                       # (a cushion gives a little)
+
+
+@pytest.mark.parametrize("name", ["rib_console_2", "fast_rescue_boat", "rib_cabin", "daughter_craft"])
+def test_the_helmsman_holds_the_wheel(name):
+    lay = S.FRAME.layout(spec(name))
+    p = next(q for q in lay.puts if q.module.role == "house")
+    with kit.at_level("close"):
+        parts = p.module.make(p.v.at("close", False)).parts
+    wheel = next(q for q in parts if q.name == "STEERING WHEEL").V
+    hands = np.concatenate([q.V for q in parts if q.name == "PERSON" and q.mat in ("dark", "skin")])
+    near = np.linalg.norm(hands[:, None] - wheel[None, ::3], axis=2).min(1) < .03
+    side = wheel[:, 1].mean()
+    assert (near & (hands[:, 1] > side)).sum() > 5 and (near & (hands[:, 1] < side)).sum() > 5
+
+
+@pytest.mark.parametrize("name", ["rib_console_2", "rib_cabin", "fast_rescue_boat", "daughter_craft"])
+def test_a_name_lies_whole_on_the_skin(name):
+    from mathutils import Vector
+    lay = S.FRAME.layout(spec(name))
+    p = next(q for q in lay.pieces() if q.module.role == "hull")
+    for level in ("close", "near"):
+        with kit.at_level(level):
+            parts = p.module.make(p.v.at(level, False)).parts
+        trees = [_tree(q) for q in parts if q.name.startswith(("TUBE", "HULL")) and q.name != "TUBE PATCH"]
+        for q in (q for q in parts if q.name == "NAME"):
+            c = q.V[q.T].mean(1)
+            for a, n in zip(c, q.N[q.T[:, 0]]):
+                gaps = [.05 - h[3] for h in (t.ray_cast(Vector(a + n * .05), Vector(-n), .12) for t in trees) if h[0] is not None]
+                assert gaps and -.012 < max(gaps) < 0, (level, max(gaps, default=None))

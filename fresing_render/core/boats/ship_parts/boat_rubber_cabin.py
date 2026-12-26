@@ -16,7 +16,7 @@ from ..model import Model
 from ..ship_forms import Area, Plan
 from ..ship_frame import House, Hull, Number, form
 from ...vehicles.kit import part, tube
-from .boat_rubber import (E, PEOPLE, TUBE, TUBES, Hose, Tubed, _out, _round, arched, bench, bollard, crew, dome, fair, grab_line, grid, pick, pipe, rubber, skin, slab, spray_rails, strap_handle,
+from .boat_rubber import (CHAIR, E, PEOPLE, TUBE, TUBES, Hose, Tubed, _out, _round, arched, bench, bollard, crew, dome, fair, grab_line, grid, lettered, on_wheel, pick, pipe, rider, rubber, skin, slab, spray_rails, strap_handle,
                           tape, whip, roof as hard_top)
 
 
@@ -32,7 +32,7 @@ RING = ((-5.27, 1.345, .62), (-2.6, 1.37, .62), (.0, 1.36, .645), (1.6, 1.28, .7
 
 
 PLAN = Plan(LINES, .58, cut=lambda f, M: f.well(M, f.X(WELL[0]), f.X(WELL[1]), f.Z(FLOOR)), fine=(20, 46), main=(-4.0, 2.05), floor=FLOOR,
-            spots={"engine": ((-4.83, .38, .70, .95, .58), (-4.83, -.38, .70, .95, .58)), "jet": ((-4.85, .46, -.20, .17, .1), (-4.85, -.46, -.20, .17, .1))})
+            spots={"engine": ((-4.83, .38, .62, .95, .58), (-4.83, -.38, .62, .95, .58)), "jet": ((-4.85, .46, -.20, .17, .1), (-4.85, -.46, -.20, .17, .1))})
 
 
 def _form(v):
@@ -60,7 +60,7 @@ def _pulpit(f, up, x0, x1, h=.62, mat="rail"):
 def _bow_things(f, up, x, k=1.0):
     """On the closed foredeck: a hatch in its frame, rough patches, a bollard, cleats, an anchor on its roller."""
     parts = []
-    g = lambda q, w, d=.22: _out(grid("FOREDECK GRIT", "grit", E([[(a, y, up(a, y) + .003) for y in np.linspace(-w, w, 9)] for a in np.linspace(q - d / 2, q + d / 2, 3)]), 3, 9, 60), (0, 0, 1))             # noqa: E731
+    g = lambda q, w, d=.22: _out(grid("FOREDECK GRIT", "grit", E([[(a, y, up(a, y) + .008) for y in np.linspace(-w, w, 9)] for a in np.linspace(q - d / 2, q + d / 2, 3)]), 3, 9, 60), (0, 0, 1))             # noqa: E731
     parts += [g(x + q, w * k) for q, w in ((.10, .62), (1.42, .42))]
     a, z = x + .76, up(x + .76, 0)
     parts += [slab("DECK HATCH", "house", [(a - .30, z - .03), (a + .30, z - .05), (a + .30, z + .035), (a - .30, z + .055)], -.30, .30, .02, .03), slab("HATCH GLASS", "glass", [(a - .23, z + .05), (a + .23, z + .035), (a + .23, z + .045), (a - .23, z + .060)], -.23, .23, .002, .002)]
@@ -90,10 +90,10 @@ def _cabin_rib(v):
     half = h.L / 2
     for g in (0, 1):
         m = lambda q, g=g: half * q if not g else h.L - half * q                                        # noqa: E731
-        for q in (.17, .40, .80):
+        for q in (.17, .40, .79):
             parts += strap_handle(h, m(q), 96)
-        a, b = sorted((m(.42), m(.94)))
-        parts += grab_line(h, a, b, 64, .66, .035) + K.letters(v.name, .16 * k, h.place(m(.68), 18, -1), mat="white" if v.tube in ("black", "own") else "mark", off=.012)
+        a, b = sorted((m(.445), m(.945)))
+        parts += grab_line(h, a, b, 78, .60, .08, "rope", mats[2]) + lettered(v.name, .16 * k, h.place(m(.68), 14, -1), mat="white" if v.tube in ("black", "own") else "mark", off=.007)
     # the cockpit aft: a bench over the engines' hatch, lockers along the sides, a towing post
     y = lambda q: f.side_wall(X(q))                                                                     # noqa: E731
     parts += [box("HATCH RIM", "alu", (.94, 1.24 * k, .008), (X(-3.30), 0, z + .004), .003), box("HATCH", "grit", (.88, 1.18 * k, .012), (X(-3.30), 0, z + .008), .003)]
@@ -119,14 +119,42 @@ def _tube_far(v, f, ring, r, mat):
 
 
 # --------------------------------------------------------------------------------------------- houses
-def _seats(parts, xs, ys, z, people, first=0, office=True):
-    n = 0
+def _seats(parts, xs, ys, z, people, first=0, office=True, wheel=None):
+    """Sprung chairs on a foot with a step for one's feet, somebody in the first ``people`` of them; ``wheel`` = ((x, z), y, how far it leans back) of the helm the first one holds."""
+    n, up = 0, .15
     for x in xs:
         for y in ys:
-            parts += K.chair((x, y, z), 0, .92, base=False)
+            parts += K.chair((x, y, z + up), 0, .92, base=False)
+            parts += [box("CHAIR FOOT", "black", (.30, .28, up + .37), (x - .02, y, z + (up + .37) / 2), .03), box("CHAIR STEP", "alu", (.24, .36, .02), (x + .42, y, z + up + .045), .004), box("CHAIR STEP", "alu", (.40, .05, .03), (x + .22, y, z + up + .025), .004)]
             if n < people:
-                parts += K.person((x + .02, y, z - .02), 0, "SITTING", "OFFICE" if office else "OFFSHORE", 1.74 + .02 * (n % 4), first + n, helmet=False)
+                q = (x + .03, y, z + up + .055)
+                h = on_wheel(wheel[0], wheel[1], wheel[2], .165) if wheel and not n else tuple(((q[0] + .30, y + s * .125, q[2] + .60), (0, 1, 0)) for s in (1, -1))         # (else on their knees)
+                parts += rider(q, CHAIR, first + n, 1.74 + .02 * (n % 4), h, False, "OFFICE" if office else "OFFSHORE", .85 if wheel and not n else .15)
             n += 1
+
+
+def _helm_wheel(at, lean):
+    """A wheel before the first seat, on its column out of the console."""
+    (x, z), y = at
+    t = math.radians(lean)
+    n = E([-math.cos(t), 0, math.sin(t)])
+    c = E([x, y, z])
+    return [*F.turned([tube("STEERING WHEEL", "black", [(0, .165 * math.cos(a), .165 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, by(22, 12, 8), endpoint=False)], .015, by(8, 5, 4), closed=True),
+                       *[tube("STEERING SPOKE", "steel", [(0, 0, 0), (0, .165 * math.cos(a), .165 * math.sin(a))], .009, 5) for a in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)]], y=-lean, t=c), cyl("STEERING HUB", "steel", c - n * -.02, c - n * .24, .032)]
+
+
+def wiper_on(wall, foot, tip, blade=.62):
+    """A wiper that stands on a wall: its motor's cap, one arm in a double bar to the middle of its blade; nothing hangs under its foot. ``tip`` = the blade's middle (metres on the wall)."""
+    s = lambda q, d: wall.space(E(q, float), d)                                                         # noqa: E731
+    f, m = E(foot, float), E(tip, float)
+    u = (m - f) / np.linalg.norm(m - f)
+    side = E([u[1], -u[0]])
+    v = u * .92 + E([0, 1]) * .08
+    v = v / np.linalg.norm(v) * blade / 2
+    out = [cyl("WIPER MOTOR", "black", s(f, .0), s(f, .050), .032), tube("WIPER ARM", "black", [s(f, .045), s(f * .5 + m * .5, .050), s(m, .036)], .009, by(6, 4, 4)), tube("WIPER BLADE", "rubber", [s(m - v, .020), s(m, .024), s(m + v, .020)], .009, by(6, 4, 4))]
+    if close():
+        out += [tube("WIPER ARM", "black", [s(f + side * .05, .040), s((f + m) / 2 + side * .035, .048), s(m + side * .015, .034)], .005, 5), cyl("WIPER PIVOT", "black", s(f + side * .05, .0), s(f + side * .05, .046), .016)]
+    return out
 
 
 def _gear_on(parts, lamps, moves, x, z, w, tall=.55, blue=False):
@@ -160,7 +188,7 @@ def _rib_cabin(v):
     m = lambda *q: tuple(K.mirrored(list(q)))                                                           # noqa: E731
     c = K.House([Ring(-.02, m((b, .54), (b - .30, w), (a, w))), Ring(1.02, m((b + .02, .60), (b - .34, w + .05), (a, w + .05))), Ring(1.97, m((b - .74, .52), (b - 1.02, w - .11), (a, w - .11)))], .07, .06, bands={1: "frame"})
     c.drop = .03
-    kw = dict(rim=.035, r=.09, stand=.014)
+    kw = dict(rim=.040, r=.09, stand=.028, mat="rubber")
     c.panes(1, 5, 2, .10, .90, .06, .07, **kw)
     for i in (0, 4):
         c.panes(1, i, 1, .10, .90, .05, **kw)
@@ -178,11 +206,10 @@ def _rib_cabin(v):
         for i, sgn in ((5, 1), (5, -1)):
             g = c.wall(1, i)
             u = g.w * (.5 + sgn * .10)
-            c.bits += K.wiper(g, (u, .05), (u + sgn * .10, .34), (u + sgn * .26, .80))
+            c.bits += wiper_on(g, (u, .055), (u + sgn * .20, .52))
         for i in (1, 3):                                                                                # a rail to hold on to, under the windows
             g = c.wall(0, i)
             c.bits.append(tube("GRAB RAIL", "rail", F._soft([g.space(E([t, .88]), o) for t, o in ((.35, 0), (.35, .07), (g.w - .35, .07), (g.w - .35, 0))], .04), .015, by(8, 6, 4)))
-    c.corner_beads(0)
     parts += c.parts()
     moves.update(c.moves)
     parts += hard_top(a - .62, b - .56, w + .03, 1.95, .085, .07, nose=.05)
@@ -190,16 +217,19 @@ def _rib_cabin(v):
     if not light():
         parts += [part(nn, mm, *H.arrays(H.prism(H.inset(c.rings[k].outline, .13), z0, z0 + .03)), 30) for nn, mm, k, z0 in (("CABIN FLOOR", "lining", 0, .02), ("CABIN CEILING", "ceiling", 2, 1.90))]
         x = b - .62
-        parts += K.console(x + .30, 0, .04, 2 * w - .34, .56, 4, .84)
-        rows = [x - .72 - .82 * k for k in range(int(v.seats)) if x - .72 - .82 * k > a + .42]
-        _seats(parts, rows, (.44, -.44), .05, 0 if v.people == "none" else 2 * len(rows) - 1, 1, False)
+        parts += [q for q in K.console(x + .30, 0, .10, 2 * w - .34, .56, 4, .84) if "WHEEL" not in q.name]
+        helm = ((x - .37, 1.02), .44, 42)
+        parts += _helm_wheel(helm[:2], helm[2])
+        rows = [x - .80 - .82 * k for k in range(int(v.seats)) if x - .80 - .82 * k > a + .42]
+        _seats(parts, rows, (.44, -.44), .05, 0 if v.people == "none" else 2 * len(rows) - 1, 1, False, helm)
         for s in (1, -1):                                                                               # rails on the roof, posts under what stands out aft
             P = [(a + .1, s * (w - .16), z - .05), (a + .18, s * (w - .16), z + .07), (b - 1.30, s * (w - .16), z + .07), (b - 1.22, s * (w - .16), z - .05)]
             parts.append(pipe("ROOF RAIL", "rail", P, .014, soft=.06))
             parts += [cyl("ROOF POST", "rail", (t, s * (w - .16), z - .04), (t, s * (w - .16), z + .07), .010) for t in np.linspace(a + .7, b - 1.8, max(1, int((L - 2) / .8)))]
-            parts.append(pipe("TOP LEG", "alu", [(a - .50, s * (w - .02), 1.97), (a - .42, s * (w + .0), 1.40), (a - .03, s * (w + .02), 1.10)], .020, soft=.22))
+            parts.append(pipe("TOP LEG", "alu", [(a - .50, s * (w - .02), 1.97), (a - .44, s * (w - .06), 1.36), (a + .01, s * (w - .09), 1.02)], .020, soft=.22))
+            parts.append(box("LEG FOOT", "alu", (.014, .09, .11), (a - .006, s * (w - .09), 1.02), .003))
         if v.raft == "yes":
-            parts += F.turned(K.raft((0, 0, 0), 90, 1.10, .27), t=(a + .22, 0, z + .02))
+            parts += F.turned(K.raft((0, 0, 0), 90, 1.10, .27, h=.09), t=(a + .16, 0, z - .045))
     _gear_on(parts, lamps, moves, a + .92, z, w, .50)
     _roof_lamps(parts, lamps, moves, a - .60, b - .56, w, 2.05, .06)
     return Model(parts, (), lamps, moves, [((.2, s * (w + .035), .74), (0, s, 0), .8, .18) for s in (1, -1)])
@@ -232,6 +262,8 @@ D_PLAN = Plan(D_LINES, .95, cut=_d_cut, fine=(22, 48), main=(-4.90, 2.28), floor
 
 class Daughter(Tubed):
     """Her deck one can stand on is the cockpit; the cabin's hole is narrower than she is."""
+    wall = .185
+
     def deck(self, x) -> float:
         return self.Z(D_FLOOR)
 
@@ -270,7 +302,7 @@ def _daughter(v):
             zz = f.Z(.48)
             parts.append(_out(grid("TAPE", "reflex", E([[side(q, zz - .03, s), side(q, zz + .03, s)] for q in x]), len(x), 2, 60), (0, s, 0)))
         P = lambda a, b, s=s: (E(side(X(1.15) - s * a, f.Z(.36) + b, s)), E((0, s, 0)))                 # noqa: E731
-        parts += K.letters(v.name, .20 * k, P, "white", off=.012)
+        parts += lettered(v.name, .20 * k, P, "white")
         # where people are taken from the water: a lower rail with a net rolled up at the cockpit's side
         a, b = X(-4.35), X(-3.05)
         e = lambda q: f.side_wall(q) + .13                                                              # noqa: E731
@@ -281,9 +313,9 @@ def _daughter(v):
         parts.append(tube("SIDE RAIL", "railing", F._soft([P[0], P[1], *mid, P[2], P[3]], .12), .018, by(9, 6, 4)))
         for x in np.linspace(X(-1.7), X(2.3), by(6, 6, 2) if f.length > 9 else 5):
             parts.append(cyl("SIDE RAIL POST", "railing", (x, s * e(x) * .985, f.top(x) - .01), (x, s * e(x) * .985, f.top(x) + .82), .014))
-        parts.append(tube("SIDE RAIL", "railing", [(x, s * e(x) * .985, f.top(x) + .42) for x in np.linspace(X(-2.62), X(2.5), 8)], .011, by(8, 5, 4)))
+        parts.append(tube("SIDE RAIL", "railing", [(x, s * e(x) * .985, f.top(x) + .42) for x in np.linspace(X(-2.62), X(2.3), 8)], .011, by(8, 5, 4)))
         parts += F.cleat((X(-4.8), s * (f.side_wall(X(-4.8)) + .05), f.top(X(-4.8)) + .003))
-        parts += grab_line(h, *sorted((h.L / 2 + s * q * h.L / 2 for q in (.30, .90))), -58, .80, .09, "orange")
+        parts += grab_line(h, *sorted((h.L / 2 + s * q * h.L / 2 for q in (.30, .90))), 48, .80, .20, "orange", "rubber")
         parts += [cyl("DRAIN", "steel", (f.stern + .01, s * y * k, z + .03), (f.stern - .014, s * y * k, z + .03), .04) for y in (.86, 1.02)]
         parts += [box("STEP", "grit", (.34, .20, .02), (X(-2.80), s * (f.side_wall(X(-2.8)) - .10), z + .27), .006)]
         a = E([X(-5.12), s * .62 * k, f.Z(.95)])                                                        # what she hangs on aft
@@ -308,7 +340,7 @@ def _daughter_house(v):
     parts, moves, lamps = [], {}, []
     m = lambda *q: tuple(K.mirrored(list(q)))                                                           # noqa: E731
     e = b - 1.95                                                                                        # where the wheelhouse begins
-    kw = dict(rim=.045, r=.085, stand=.016)
+    kw = dict(rim=.045, r=.085, stand=.028, mat="rubber")
     c = K.House([Ring(-.02, m((e + .3, w), (a, w))), Ring(.98, m((e + .3, w), (a, w))), Ring(1.78, m((e + .3, w - .10), (a + .10, w - .10)))], .08, .06)
     c.drop = .03
     n = max(2, int(round((e - a) / .92)))
@@ -332,7 +364,7 @@ def _daughter_house(v):
         for sgn in (1, -1):
             g = h.wall(1, 5)
             u = g.w * (.5 + sgn * .09)
-            h.bits += K.wiper(g, (u, .05), (u + sgn * .10, .34), (u + sgn * .30, .82))
+            h.bits += wiper_on(g, (u, .055), (u + sgn * .22, .52))
         for i in (0, 2):
             g = c.wall(0, i)
             c.bits.append(tube("GRAB RAIL", "railing", F._soft([g.space(E([t, .90]), o) for t, o in ((.45, 0), (.45, .07), (g.w - .35, .07), (g.w - .35, 0))], .04), .015, by(8, 6, 4)))
@@ -347,9 +379,11 @@ def _daughter_house(v):
     if not light():
         parts += [part(nn, mm, *H.arrays(H.prism(H.inset(r_.outline, .13), z0, z0 + .03)), 30) for nn, mm, r_, z0 in (("CABIN FLOOR", "lining", h.rings[0], .02), ("CABIN CEILING", "ceiling", h.rings[2], 1.95), ("CABIN FLOOR", "lining", c.rings[0], .02), ("CABIN CEILING", "ceiling", c.rings[2], 1.70))]
         x = b - .48
-        parts += K.console(x + .20, 0, .04, 2 * w - .40, .56, 5, .88)
+        parts += [q for q in K.console(x + .20, 0, .10, 2 * w - .40, .56, 5, .86) if "WHEEL" not in q.name]
+        helm = ((x - .47, 1.03), .50, 42)
+        parts += _helm_wheel(helm[:2], helm[2])
         crewed = v.people != "none"
-        _seats(parts, (x - .92,), (.50, -.50), .05, 2 if crewed else 0, 1)
+        _seats(parts, (x - .90,), (.50, -.50), .05, 2 if crewed else 0, 1, True, helm)
         _seats(parts, [e - .30 - .80 * i for i in range(n) if e - .30 - .80 * i > a + .45], (w - .32, -w + .32), .05, min(4, 2 * n) if crewed else 0, 3, False)
         parts += [_out(grid("ROOF GRIT", "grit", E([[(q0, y, z + .004) for y in (-w * .62, w * .62)] for q0 in (a + .45, e - .25)]), 2, 2, 30), (0, 0, 1))]
         for s in (1, -1):
@@ -358,7 +392,7 @@ def _daughter_house(v):
             P = [(e + .15, s * (w - .14), z2 - .06), (e + .22, s * (w - .14), z2 + .06), (b - 1.0, s * (w - .14), z2 + .06), (b - .93, s * (w - .14), z2 - .06)]
             parts.append(pipe("ROOF RAIL", "railing", P, .015, soft=.05))
         if v.raft == "yes":
-            parts += F.turned(K.raft((0, 0, 0), 90, 1.22, .29), t=(a + .98, 0, z))
+            parts += F.turned(K.raft((0, 0, 0), 90, 1.22, .29, h=.09), t=(a + .98, 0, z))
         w_ = K.face((a - .002, w - .02, 0), (0, -1, 0), (0, 0, 1), .5, 1.7)
         parts += K.extinguisher(w_, .16, .62) if close() else []
         parts += F.lifebuoy((a - .06, -w + .36, 1.12), (-1, 0, 0), .27)
