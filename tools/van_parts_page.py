@@ -35,6 +35,12 @@ PLACES = {
 # with 0887f's bars and rear things: made in a copy that holds its ``van_fit`` (they are not on this branch)
 BARS = (("bar_a", "bumper=bumper_grey, at_front=bar @ nose", "Grey bumper, tube before the grille"), ("bar_b", "bumper=bumper_painted, at_front=bar_low @ nose", "Painted, low tube"), ("bar_c", "bumper=bumper_step, at_front=bar @ nose", "With a step, tube before the grille"),
         ("bar_d", "four, bumper=bumper_four, at_front=guard @ nose", "Skid plate, full guard with winch"))
+ABOUT = "Pictures of every bumper, headlamp, grille, mirror, step and rear part a large panel van can get, with twelve whole fronts by day and at dusk. One ticks what is right, writes remarks and copies one line."
+# a picture opens large on the page itself
+BIG = ("dialog{border:0;padding:0;max-width:min(96vw,1400px);width:96vw;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000c}dialog p{margin:8px 14px 14px}"
+       "dialog button{position:absolute;right:10px;top:10px;min-height:44px;padding:0 16px;border:0;border-radius:6px;background:#12171c;color:#fff;font:inherit;cursor:pointer}")
+LARGE = ("{const big=document.getElementById('big');document.addEventListener('click',v=>{const a=v.target.closest('figure a');if(a){v.preventDefault();const i=a.querySelector('img'),g=big.querySelector('img');"
+         "g.src=i.src;g.alt=i.alt;big.querySelector('p').textContent=i.alt;big.showModal()}else if(v.target.closest('dialog'))big.close()})}")
 e = html.escape
 
 
@@ -93,11 +99,11 @@ def page(folder):
     intro = ("<p>Thirteen places on the large van can now be changed. Every choice is here, with the name it has in the app. Who chooses nothing gets the van you know.</p>"
              "<p><b>Tick what is right</b>, write a remark where something is off, press <b>Copy my picks</b> at the bottom and paste the line in the chat.</p>")
     title = "Parts for the large van"
-    return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{title}</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{MORE}</style></head><body>'
+    return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{title}</title><meta name="claude:search" content="{ABOUT}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{MORE}{BIG}</style></head><body>'
             f'<header class="band top"><div class="in"><h1>{title}</h1>{intro}</div></header><main class="band"><div class="in">{each}'
             '<p>The real parts these were drawn after: links in <code>tasks/0903/REF-parts.md</code>. No picture of a make is on this page.</p></div></main>'
             '<div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="Anything else? (optional)" aria-label="Anything else">'
-            f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT.replace("__TASK__", json.dumps("0903c"))}</script></body></html>\n')
+            f'<button id="copy" type="button">Copy my picks</button></div></div><dialog id="big"><button type="button" aria-label="Close">Close</button><img alt=""><p></p></dialog><script>{SCRIPT.replace("__TASK__", json.dumps("0903c"))}{LARGE}</script></body></html>\n')
 
 
 def main(argv=None):
