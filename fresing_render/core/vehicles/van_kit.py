@@ -141,8 +141,9 @@ class Form:
     over bonnet, screen and roof to the rear doors and back along the underside; ``soft`` = over how many metres a bend is spread.
     ``back`` = [(z, [(y, metres the front has gone back there)])]: from height to height. ``half`` = [(z, half width)]; ``narrow`` =
     [(x, metres less on each side)]; ``crown`` = (z from which it counts, metres the roof falls at 1 m from the middle); ``stern`` = metres the rear goes in at 1 m;
+    ``waist`` = ([(x, metres less on each side)], z0, z1): the same from z1 up, nothing below z0 (a cab that narrows towards the screen over full wings);
     ``wing`` = (outline, y0, y1, x0, x1): beside the middle, from y0 to y1 on, the outline goes over into this one, between x0 and x1 (both lines are the same there)."""
-    def __init__(self, outline, back, half, narrow=((0, 0),), crown=(2.2, .06), soft=.03, stern=.03, wing=None):
+    def __init__(self, outline, back, half, narrow=((0, 0),), crown=(2.2, .06), soft=.03, stern=.03, wing=None, waist=None):
         P = np.array([(p[0], p[1]) for p in outline], float)
         L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.concatenate([P, P[:1]]), axis=0), axis=1))])
         Q = through(P, .01, closed=True)
@@ -175,10 +176,11 @@ class Form:
         self.look = near.reshape(len(gx), len(gz))
         self.back = [(z, even(tab, .03)) for z, tab in back]
         self.half, self.narrow, self.crown = even(half, .022), even(narrow, .12), crown
+        self.waist = None if waist is None else (even(waist[0], .12), *waist[1:])
         self.front, self.rear, self.stern = float(C[:, 0].max()), float(C[:, 0].min()), stern
         self.wide = max(b for _a, b in half)
         self.top, self.low = float(C[:, 1].max()), float(C[:, 1].min())
-        self.wing = None if wing is None else (Form(wing[0], back, half, narrow, crown, soft, stern), *wing[1:])      # ``wing`` = (an outline of its own beside the middle, from y, all of it from y)
+        self.wing = None if wing is None else (Form(wing[0], back, half, narrow, crown, soft, stern, None, waist), *wing[1:])      # ``wing`` = (an outline of its own beside the middle, from y, all of it from y)
 
     def gone(self, y, z):
         """How far the front has gone back at (y, z)."""
@@ -209,7 +211,8 @@ class Form:
 
     def side(self, x, z):
         """Half width at (x, z)."""
-        return self.half(z) - self.narrow(x)
+        w = self.half(z) - self.narrow(x)
+        return w if self.waist is None else w - self.waist[0](x) * smoothstep((z - self.waist[1]) / (self.waist[2] - self.waist[1]))
 
     def field(self, P):
         """< 0 inside, > 0 outside, about metres near the surface."""
@@ -604,8 +607,8 @@ class Pressed:
             self.scores += [c, c.mirror([0, 1, 0])]
         return self
 
-    def ribs(self, ys, x0, x1, w, out, z, soft=.02, r=.03):
-        """Ribs along the roof between x0 and x1."""
+    def ribs(self, ys, x0, x1, w, out, z, soft=.02, r=.03, rows=(0, 1)):
+        """Ribs along the roof between x0 and x1; ``rows`` = where points lie across their slope (with .5 it shines evenly along the whole rib)."""
         def f(P):
             h = np.zeros(len(P))
             on = P[:, 2] > z
@@ -613,7 +616,7 @@ class Pressed:
                 h[on] = np.maximum(h[on], smoothstep(-rect_sd(P[on, 0], P[on, 1], x0, y - w / 2, x1, y + w / 2, min(r, w * .48)) / soft))
             return h * out
         self.of.append(f)
-        self.scores += [cutter(rect(x0, y - w / 2, x1, y + w / 2, min(r, w * .48), 3), TOP, z, 4)(-q) for y in ys for q in (0, soft)]
+        self.scores += [cutter(rect(x0, y - w / 2, x1, y + w / 2, min(r, w * .48), 3), TOP, z, 4)(-q * soft) for y in ys for q in rows]
         return self
 
     def more(self, f, *scores):
@@ -647,11 +650,12 @@ def halves(p):
 class Sheet:
     """One form as a skin: cut, dressed, sunk. ``look``: ``front`` / ``pair`` (left and right on the front), ``side`` (both sides), ``left``,
     ``right``, ``back``, ``backs`` (left and right on the rear), ``roof``."""
-    def __init__(self, van, form: Form, pressed=None, end=None):
+    def __init__(self, van, form: Form, pressed=None, end=None, grid=(.046, .0016)):
+        """``grid`` = Normal's mesh of the form: its cells, how far it may be off (a form with corners rounder than a cell needs smaller ones)."""
         near, close = van.near, van.close
         if PLAIN[0]:
             pressed = None
-        self.S = Shape(form, .029 if close else .046 if near else .10 if PLAIN[0] else .08, .00030 if close else .0016 if near else .014 if PLAIN[0] else .004, height=pressed if pressed and pressed.of else None, scores=pressed.scores if pressed else (),
+        self.S = Shape(form, .029 if close else grid[0] if near else .10 if PLAIN[0] else .08, .00030 if close else grid[1] if near else .014 if PLAIN[0] else .004, height=pressed if pressed and pressed.of else None, scores=pressed.scores if pressed else (),
                        lips=near, end=end, fine=(.025, .0005, .008) if close else (.09, .0018, .030) if near else None if PLAIN[0] else (.13, .003, .045))
         self.S.parts = van.out
         self.van, self.B, self.out, self.near = van, form, van.out, near
@@ -855,7 +859,7 @@ class Sheet:
             self.out += [rbox("COOLER TUBE", "castiron", (.012, 2 * y1 - .02, .006), (x, 0, z), 0, 0) for z in np.arange(z0 + .015, z1 - .01, .021)]
 
     # -- things on the sheet
-    def handle(self, x, z, look="side", w=.250, high=.118, deep=.034, hinge=1, mat="black"):
+    def handle(self, x, z, look="side", w=.250, high=.118, deep=.034, hinge=1, mat="black", lock=True):
         """A door handle; to be called before the door it is in. A bowl as wide as the grip is pressed into the sheet (the sheet's own colour, its edge folded
         in); in it the grip: its foot at the end ``hinge`` (1: towards +x, or +y at the rear), bent out and rounded for the hand, 35 mm and more free behind it; at
         the other end the fixed cap with the lock."""
@@ -927,7 +931,7 @@ class Sheet:
             u = np.cross([0, 0, 1.0], N[0])
             u /= np.linalg.norm(u)
             M = np.stack([N[0], u, np.cross(N[0], u)], 1)
-            out += [revolve("DOOR LOCK", "alu", [(0, .0012), (.0072, .0012), (.0086, .0004), (.0086, -.004)], 20, "x").moved(M, P[0] + N[0] * .0322),
+            out += [] if not lock else [revolve("DOOR LOCK", "alu", [(0, .0012), (.0072, .0012), (.0086, .0004), (.0086, -.004)], 20, "x").moved(M, P[0] + N[0] * .0322),
                     rbox("DOOR LOCK", "dark", (.0012, .0022, .0085), (0, 0, 0), 0, 0).moved(M, P[0] + N[0] * .0335)]
             u = np.cross([0, 0, 1.0], N[1])
             u /= np.linalg.norm(u)
@@ -989,7 +993,7 @@ SMALL = ("COOLER TUBE", "INSTRUMENTS", "WIPER FOOT", "RAIL ROLLER", "LEAF CLIP",
 HIDDEN = ("INNER SHELL", "JOINT BACK", "WHEEL ARCH LINER", "UNDERSIDE", "SEAT", "DASHBOARD", "INSTRUMENTS", "BULKHEAD", "STEERING", "STRUT", "ENGINE", "FUEL TANK", "CONTROL ARM", "COOLER", "HANDBRAKE", "SPRING", "DAMPER", "KNUCKLE",
           "TIE ROD", "DRIVE SHAFT", "FLOOR", "LOAD FLOOR", "WHEEL BOX", "SUBFRAME", "TAIL LAMP BOWL", "TAIL LAMP REFLECTOR", "HEAD LAMP REFLECTOR")           # seen through glass, or from below
 FINE = ("HEAD LAMP MASK", "MIRROR", "WINDSCREEN", "DOOR GLASS", "QUARTER GLASS", "REAR GLASS", "SIDE GLASS", "HANDLE BOWL", "SLIDE GUARD", "DOOR GUARD", "WING GUARD", "SIDE GUARD")
-KEEP = ("NUMBER PLATE", "BADGE", "HUB CAP", "DOOR HANDLE")                                                                # flat letters and small round things: thinned they go to pieces
+KEEP = ("NUMBER PLATE", "BADGE", "HUB CAP", "DOOR HANDLE", "PARK SENSOR", "FOG LAMP", "FOG LAMP BOWL", "AERIAL")                                                                # flat letters and small round things: thinned they go to pieces
 FAR = ("VENT SLAT", "HANDLE BOWL", "DOOR LOCK", "GRILLE FIN", "INTAKE SLAT", "BELT SEAL", "WINDOW GUIDE", "LAMP EDGE", "WIPER", "HINGE", "AERIAL",
        "REAR DOOR HINGE", "DOOR RAIL BAR", "PARK SENSOR", "ROOF DITCH", "COWL SLAT", "MIRROR GLASS", "REAR STEP TREAD")             # not seen from where Traffic is used
 
@@ -1065,28 +1069,30 @@ class Stairs:
         return q
 
 
-def fewer(parts, level="near", limit=0):
+def fewer(parts, level="near", limit=0, begin=0.0, hold=None):
     """The same van with at most ``limit`` triangles (0 = ``MOST``): small things left out, then every piece thinned until all are the same little bit off,
-    twice as much on what is no paint, four times inside or below (but the lining keeps clear of every recess). Outline, lamps and places stay."""
+    twice as much on what is no paint, four times inside or below (but the lining keeps clear of every recess). Outline, lamps and places stay.
+    ``begin`` = the first try (thinned once from the full shape is better than thinned again), ``hold`` = {name: its share} instead of the usual one."""
     if level != "close":
         parts = [p for p in parts if p.lamp or not p.name.startswith(SMALL if level == "near" else SMALL + FAR) and not p.name.endswith((" RUBBER", " DOTS"))]
     limit = limit or MOST[level]
     if triangles(parts) <= limit:
         return parts
-    ease = [0 if p.name in KEEP or len(p.T) <= 12 else .1 if p.name in ("JOINT BACK", "INNER SHELL") and level != "light" else 16 if p.name.startswith(HIDDEN) else .35 if p.name in ("SIDE PANEL", "BODY") and level == "near" else 1.5 if p.name == "ROOF" and level == "near" else 1 if p.mat == "body" or p.name.startswith(FINE) else 4 for p in parts]
+    ease = [0 if p.name in KEEP or len(p.T) <= 12 else .1 if p.name in ("JOINT BACK", "INNER SHELL") and level != "light" else 16 if p.name.startswith(HIDDEN) else .35 if p.name in ("SIDE PANEL", "BODY", "FRONT DOOR", "SLIDING DOOR", "REAR DOOR") and level == "near" else 1.5 if p.name == "ROOF" and level == "near" else 1 if p.mat == "body" or p.name.startswith(FINE) else 4 for p in parts]
+    ease = [(hold or {}).get(p.name, k) if k else k for p, k in zip(parts, ease)]
     steps, kinds = [Stairs(p, .12 if (p.mat == "body" or "GUARD" in p.name) and level == "near" else .050, .77 if p.mat == "body" and level != "light" else -1.0, .012 if p.mat == "body" and level == "near" else 0) for p in parts], {}
     for q in steps:
         group = kinds.setdefault((q.p.name, len(q.p.T), len(q.p.V)), [])
         if not any(q.like(o) for o in group):
             group.append(q)
     all_ = lambda e: [q.to(e * k) if k else q.p for q, k in zip(steps, ease)]                                   # noqa: E731
-    e = {"close": 2.6e-7, "near": 6.5e-6}.get(level, 1.5e-5)                                        # begins where it is known to be too many still
+    e = begin or {"close": 2.6e-7, "near": 6.5e-6}.get(level, 1.5e-5)                                        # begins where it is known to be too many still
     out, more = all_(e), e
     while triangles(out) > limit:
         more = e
         e *= min(2.0, max(1.06 if level == "light" else 1.15, (triangles(out) / limit) ** (1.1 if level == "light" else 2.5)))
         out = all_(e)
-    for _ in range(3):                                                                              # the last step went too far: nearer to the limit again
+    for _ in range(6):                                                                              # the last step went too far: nearer to the limit again
         if triangles(out) >= .95 * limit or more >= e:
             break
         half = math.sqrt(more * e)
@@ -1251,6 +1257,7 @@ class Van:
     def __init__(self, v):
         self.near, self.close, self.level = v.near, v.close, "close" if v.close else "near" if v.near else "light"
         self.out, self.lamps, self.doors, self.with_, self.steer = [], [], {}, {}, ()
+        self.begin, self.hold = 0.0, {}                                              # ``fewer``: its first try, what is thinned less or more than usual
 
     def pair(self, parts, lamps=()):
         a, b = both_sides(list(parts), list(lamps))
@@ -1288,9 +1295,10 @@ class Van:
         self.pair(L)
 
     # ------------------------------------------------------------------ mirrors
-    def mirror_shell(self, name, mat, x, y, z, lean=0.0, r=(.018, .05, .06, .03)):
-        """Half a mirror housing: a domed front over a rectangle y0 … y1, z0 … z1, its back open at x[0]; ``x`` = (rear edge, nose)."""
-        o = rounded([(y[0], z[0]), (y[1], z[0]), (y[1], z[1]), (y[0], z[1])], r, 5 if self.near else 2)
+    def mirror_shell(self, name, mat, x, y, z, lean=0.0, r=(.018, .05, .06, .03), outline=None):
+        """Half a mirror housing: a domed front over a rectangle y0 … y1, z0 … z1, its back open at x[0]; ``x`` = (rear edge, nose); ``outline`` (y, z)
+        instead of the rectangle."""
+        o = rounded(outline or [(y[0], z[0]), (y[1], z[0]), (y[1], z[1]), (y[0], z[1])], r, 5 if self.near else 2)
         o = resample(o, 44 if self.close else 26 if self.near else 10)
         c = o.mean(0)
         rows, k = [], len(o)
@@ -1384,7 +1392,8 @@ class Van:
         out += [rbox("FLOOR", "interior", (dash + .50 - wall, 2 * h - .1, .04), ((dash + .50 + wall) / 2, 0, floor), .005, 1)]
         ys = np.linspace(-(h - .03), h - .03, 21)
         path = np.stack([dash - .10 * (ys / h) ** 2, ys, np.full(21, sill)], 1)
-        sec = [(-.62, .02), (-.30, -.030), (-.05, -.045), (.05, -.035), (.075, .01), (.06, .10), (.02, .13), (.02, .33), (-.06, .46), (-.60, .46)]
+        q = .60 if low else 1.0                                                                  # (in a low van the wheels stand beside its lower half)
+        sec = [(-.62, .02), (-.30, -.030), (-.05, -.045), (.05, -.035), (.075, .01), (.06, .10), (.02, .13), (.02, .33 * q), (-.06, .46 * q), (-.60, .46 * q)]
         out.append(self.kept(S, bar("DASHBOARD", "van_trim", path, sec, [-1.0, 0, 0], angle=34), .05))
         out += [soft_box("INSTRUMENTS", "dark", (.20, .42, .10), (dash + .03, sy, sill + .055), r=.045), rbox("INSTRUMENTS", "gloss", (.012, .30, .075), (dash - .072, sy, sill + .05), .008, 1),
                 rbox("INSTRUMENTS", "gloss", (.018, .26, .15), (dash - .075, 0, sill - .045), .008, 1), rbox("DASHBOARD LINE", "alu", (.006, .52, .010), (dash - .080, -.58, sill - .07), .002, 1)]
@@ -1468,4 +1477,4 @@ class Van:
             self.steer = ((*self.steer[0][:2], self.steer[0][2] + ride), self.steer[1]) if self.steer else ()
         skin = s.S if end is None else Ended(s.S, end)
         skin.warp = (lambda P: np.asarray(P, float) + [0, 0, ride]) if ride else None
-        return Model(fewer(out, self.level), skin=skin, lamps=self.lamps, doors=self.doors, steer=self.steer, logo=list(logo), warp=skin.warp)
+        return Model(fewer(out, self.level, begin=self.begin, hold=self.hold), skin=skin, lamps=self.lamps, doors=self.doors, steer=self.steer, logo=list(logo), warp=skin.warp)
