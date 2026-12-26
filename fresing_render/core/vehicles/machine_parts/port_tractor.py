@@ -336,7 +336,9 @@ def side_boxes(t) -> list:
     a, b = k + .03, xa - .03
     o = [(y0 + .02, .43), (y1, .43), (y1, zt - .03), (y0 + .02, zt - .03)]
     P = np.array(o) * [-1, 1]
-    if X.near():
+    if t.v.drive == "port_tractor_electric":                          # no tank: the inverter's box
+        out += chest(t, a - .02, b + .01, y0, y1, .44, zt, -1)
+    elif X.near():
         out.append(X.pressed("FUEL TANK", "alu" if not t.old else "chassis", P, .10, FRONT, a, b, (.018, .018), pick(8, 3, 1), pick(4, 1, 1)))
         for x in (a + .16, b - .16) if K.close() else ():
             out.append(X.pressed("TANK STRAP", "zinc" if not t.old else "blackpaint", K.grown(rounded(P, 0, 1), .005), .105, FRONT, x - .025, x + .025, (.001, .001), 8, 1))
@@ -789,7 +791,7 @@ def cab(look, deep):
             m = C.far(v, f)
             return m
         m = C.close_(v, f)
-        m.parts = [p for p in m.parts if p.name not in ("REAR SHELF", *(("CAB ROOF", "CAB ROOF PAD", "ROOF GUTTER") if deep else ()))]
+        m.parts = [p for p in m.parts if p.name not in ("REAR SHELF", "AERIAL", *(("CAB ROOF", "CAB ROOF PAD", "ROOF GUTTER") if deep else ()))]
         rear = f.x(.8)                                                # (its lamps to the back stand on the roof, as things of their own)
         m.parts = [p for p in m.parts if not (p.name.startswith(("WORK LAMP", "LAMP BRACKET")) and p.V[:, 0].max() < rear)]
         m.lamps = [q for q in m.lamps if q.at[0] > rear]
@@ -809,6 +811,8 @@ def cab(look, deep):
         zb = f.z(-.055)                                               # the frame it stands on its mounts with
         m.parts.append(rbox("CAB BASE", "blackpaint", (f.L - .24, 2 * f.w - .13, .05), (f.x(.5) - .05, f.c, zb + .0235), 0, 0))
         m.parts += outside(v, f, deep)
+        x, y, z = C.roof_line(f)[0], f.c - f.w + .08, v.top           # (its aerial at two levels: a machine is as high from afar)
+        m.parts.append(tube("AERIAL", "blackpaint", [(x + .09, y, z - .02), (x + .09, y, z + .03), (x + .02, y, z + .30)], [.014, .008, .003], pick(8, 4, 3)))
         if K.close():                                                 # its number in the fleet
             m.parts += X.written("T 27", .15, (f.x(.70), f.c + f.w + .0006, f.z(.075)), (0, 1.0, 0), mat="ink")
             if not deep:                                              # the black band over the screen with its five amber markers
@@ -846,9 +850,8 @@ def lid(v, f, deep) -> list:
     r = [.09, .10, .9, .10, .09]
     out = [X.pressed("CAB ROOF", k.roof, P(0), r, TOP, z1 - k.high, z1, (.014, .050), pick(9, 4, 1), pick(6, 3, 1)),
            X.slab("ROOF GUTTER", "seal", rounded(P(.022), r, pick(6, 3, 1)), TOP, z1 - k.high - .016, z1 - k.high + .004, 0)]
-    if K.close():                                                     # two pressed ribs along it, its aerial
+    if K.close():                                                     # two pressed ribs along it
         out += [X.pressed("ROOF RIB", k.roof, [(x0 + .16, c + s * .20 - .05), (x1 - .30, c + s * .20 - .05), (x1 - .30, c + s * .20 + .05), (x0 + .16, c + s * .20 + .05)], .045, TOP, z1 - .02, z1 + .008, (0, .007), 6, 2) for s in BOTH]
-        out.append(tube("AERIAL", "blackpaint", [(x0 + .09, c - y + .10, z1 - .01), (x0 + .09, c - y + .10, z1 + .03), (x0 + .02, c - y + .10, z1 + .34)], [.014, .008, .003], 8))
     return out
 
 
@@ -1117,7 +1120,7 @@ def lifting(v):
 
 MOVES = (Move("lift", "Plate lifted", 0.0, RISE, "m", .01, 0.0),)
 WASKS = ("tyre_r", "tyre_w", "tyre", "driven")
-BASKS = ("rear", "nose", "under", "floor", "deck", "seat", "room", "arm", "wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "swing", "clear", "place", "top")
+BASKS = ("rear", "nose", "under", "floor", "deck", "seat", "room", "arm", "wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "swing", "clear", "place", "top", "drive")
 DASKS = ("rear", "nose", "seat", "room", "arm", "wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "clear", "place", "top")
 
 
