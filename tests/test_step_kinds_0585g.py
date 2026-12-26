@@ -56,7 +56,7 @@ def test_block_kinds_and_the_plus_menu_come_from_the_registry():
 def test_the_flags_say_what_the_old_lists_said():
     steps = _registry()
     assert set(steps.ids(motion=True)) == {"JOINT", "MOTOR", "CYLINDER", "MECHANISM", "GCODE", "POSE", "SEQUENCE",
-                                           "CAD", "XVIEW", "DRIVE"}
+                                           "CAD", "XVIEW", "DRIVE", "BED"}
     assert set(steps.ids(picks_joint=True)) == {"JOINT", "MOTOR"}
     assert set(steps.ids(instant_always=True)) == {"SHOW", "HIDE", "SCREEN"}
     assert {k.id for k in steps.all() if k.length != steps.LASTS} == {"GCODE", "SEQUENCE", "DRIVE"}
@@ -85,8 +85,8 @@ def test_every_kind_file_is_found_and_imports_only_the_registry_at_its_top():
     app module at its top could come back to a half-loaded ``props``."""
     steps = _registry()
     files = steps.found()
-    assert len(files) == 18 and "_common" not in files          # 15 of 0585g + screen (0579d) + drive (0846c) +
-    #                                                              camera_move (0854b)
+    assert len(files) == 19 and "_common" not in files          # 15 of 0585g + screen (0579d) + drive (0846c) +
+    #                                                              camera_move (0854b) + bed (0889c)
     for name in files + ["_common"]:
         with open(os.path.join(STEPS, name + ".py"), encoding="utf-8") as fh:
             tree = ast.parse(fh.read())
@@ -226,10 +226,10 @@ def test_the_dump_equals_the_one_made_on_main_before_the_move(tmp_path):
                        timeout=900)
     assert r.returncode == 0 and os.path.isfile(out), r.stdout[-3000:] + r.stderr[-3000:]
     want, got = D.read(DUMP), D.read(out)
-    # the dump holds the kinds of 0585g; a kind added later (SCREEN 0579d, DRIVE 0846c, CAMERA_MOVE 0854b) is in the
+    # the dump holds the kinds of 0585g; a kind added later (SCREEN 0579d, DRIVE 0846c, CAMERA_MOVE 0854b, BED 0889c) is in the
     # new dump only, and its fields
     # (appended to FRAnimBlock) are compared only where the old dump has them
-    later = {"SCREEN", "DRIVE", "CAMERA_MOVE"}             # (the crane set has a film of CAMERA_MOVE steps)
+    later = {"SCREEN", "DRIVE", "CAMERA_MOVE", "BED"}             # (the crane set has a film of CAMERA_MOVE steps)
     assert set(got["kinds_seen"]) - later == set(D.KINDS) == {k.id for k in _registry().all()} - later
     assert got["errors"] == {} and sorted(got["sets"]) == sorted(want["sets"])
     for set_id, anims in want["sets"].items():

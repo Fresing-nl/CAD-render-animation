@@ -548,6 +548,7 @@
 "machines.platform_still",
 "machines.track_make",
 "machines.track_sets",
+"machines.transporters",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicles",
@@ -907,6 +908,7 @@
 "machines.track_make",
 "machines.track_sets",
 "machines.tracks",
+"machines.transporters",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicles",
@@ -4638,6 +4640,32 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Vehicle presets"
+},
+{
+"id": "machines.transporters",
+"title": "A modular transporter drives under a load, lifts it and takes it round a corner, level",
+"family": "machines",
+"panel": "FRESING_PT_transporters",
+"fold": "",
+"button": "fresing.transporter_add",
+"text": "",
+"prop": "",
+"guide": "heavy-transporters",
+"tour": [
+"transporter_corner",
+"transporter_barge",
+"transporter_long"
+],
+"pccheck": [
+"motion.transporters"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Heavy transporters"
 },
 {
 "id": "machines.track_drive",

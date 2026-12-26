@@ -345,7 +345,7 @@ def test_every_kind_of_vehicle_drives_the_same_path_and_the_panel_draws_it():
         assert math.hypot(end[0, 3] - 70, end[1, 3] - 12) < 0.2, kind
         fake = MagicMock()
         panels.body_of(ui_drive.FRESING_PT_drive)(fake, bpy.context)
-        assert DR.slides(item) == (kind in ("crane", "tracked")), kind
+        assert DR.slides(item) == (kind in ("crane", "tracked", "spmt")), kind
 
 
 def test_refusals_leave_the_line_as_it_was():

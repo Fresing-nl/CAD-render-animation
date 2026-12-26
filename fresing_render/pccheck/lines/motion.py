@@ -1572,6 +1572,44 @@ def motion_track_sets(ctx):
             f"{got['hangs'] * 1000:.0f} mm off the ground")
 
 
+@line("motion.transporters", "A modular transporter takes a section round a corner, level", "next",
+      what="A transporter of two trains of 8 lines drives under a steel section, lifts it off its stands, takes it round a corner and sets it "
+           "down; every wheel pair rolls without sliding, the section stays level, a wheel stands where the sums say, and Stop puts "
+           "everything back", order=719)
+def motion_transporters(ctx):
+    import bpy
+
+    from ...blender import animation, cameras, render, transporter, transporter_example, workspaces
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    s = scene.fresing
+    t0 = time.time()
+    a, it, load = transporter_example.yard(scene)
+    ctx.metric("put the transporter down and add its steps", time.time() - t0, "s")
+    start = load.matrix_world.copy()
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build the film", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    got = transporter_example.measure(scene, it, load)
+    _check(got["lean"] < .02 and got["hangs"] < .001, f"the section leans {got['lean']:.2f}°, a pair hangs {got['hangs'] * 1000:.0f} mm")
+    _check(got["slide"] < .5, f"a wheel slides {got['slide']:.2f}°: at most 0.5°")
+    _check(got["up"] > .14 and got["went"] > 25.0, f"the section rose {got['up'] * 1000:.0f} mm and went {got['went']:.1f} m")
+    scene.frame_set(int(scene.frame_end * .62))
+    scene.camera = cameras.add_camera(scene, "ISO", 35.0, "Yard view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "transporter.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "transporters", "A modular transporter with a section on it, in a corner (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    back = (load.matrix_world.translation - start.translation).length
+    _check(back < 1e-4 and transporter.HOME not in load, f"Stop leaves the section {back * 1000:.2f} mm off")
+    return f"the section went {got['went']:.1f} m, level to {got['lean']:.2f}°, wheels roll to {got['slide']:.2f}°"
+
+
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
       what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
            "lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the "

@@ -96,6 +96,10 @@ fn(id="machines.vehicle_presets", order=1038, task_ws=('animator', 'builder'), s
 fn(id="machines.track_sets", order=1037, short="Track sets", task_ws=('animator', 'builder'),
    title="Set up a tracked machine: track sets that tilt with the ground", family="machines", panel="FRESING_PT_track_sets",
    button="fresing.trackset_setup", guide="track-sets", tour=("track_sets",), pccheck=("motion.track_sets",), since="0.2.662")
+fn(id="machines.transporters", order=1039, short="Heavy transporters", task_ws=('animator', 'builder'),
+   title="A modular transporter drives under a load, lifts it and takes it round a corner, level", family="machines",
+   panel="FRESING_PT_transporters", button="fresing.transporter_add", guide="heavy-transporters",
+   tour=("transporter_corner", "transporter_barge", "transporter_long"), pccheck=("motion.transporters",), since="next")     # task 0889c
 fn(id="machines.track_drive", order=1040, title="A track that follows a joint (a motor, a cable)", family="machines",
    panel="FRESING_PT_tracks", prop="drive", text="Follows", guide="track-drive", tour=("track_drive",),
    pccheck=("motion.track_drive",), since="0.2.374")
