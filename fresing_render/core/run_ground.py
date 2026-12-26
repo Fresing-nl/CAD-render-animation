@@ -30,6 +30,7 @@ RIDGE = 0.06                      # m of soil a track pushes along as it slides 
 BAND = 0.35                       # m: the ridge beside a track is this wide
 MOST = 0.30                       # m: and no higher over the ground as it was
 ROUGH = 0.05                      # m: how uneven a churned patch is
+STEP = 0.15                        # m a machine that drives a bend goes between two looks at how its tracks slide
 
 
 def sections_at(s, water, grass, higher) -> list:
@@ -94,10 +95,11 @@ class Marks:
         if k < 1 or k >= len(self.poses) or self.amount <= 0.0:
             return
         p, q = self.poses[k - 1], self.poses[k]
-        turn = q[2] - p[2]
-        if abs(turn) < 1e-5 or min(p[3], q[3]) < 0.5 or math.hypot(q[0] - p[0], q[1] - p[1]) > 1.5:
+        turn, on = q[2] - p[2], math.hypot(q[0] - p[0], q[1] - p[1])
+        if abs(turn) < 1e-5 or min(p[3], q[3]) < 0.5 or on > 1.5:
             return
-        n = max(int(math.ceil(abs(turn) / math.radians(2.0))), 1)
+        # in small steps along the way too: one print a picture is a row of rings where the film races on
+        n = max(int(math.ceil(abs(turn) / math.radians(2.0))), int(math.ceil(on / STEP)), 1)
         for i in range(n):
             g = (i + 0.5) / n
             at = p + (q - p) * g

@@ -295,3 +295,16 @@ def test_round_it_goes_through_the_user_s_points_or_says_how_many_gave_way(run):
                     assert np.hypot(*(now["points"] - p).T).min() < 0.01
         R.settings(scene).line = line
         R.apply(scene, was=now)
+
+
+def test_its_tracks_stand_in_the_live_ground_and_on_it_when_nothing_presses(run, monkeypatch):
+    from fresing_render.blender import cable_run as R
+    from fresing_render.blender import drive as DR
+    scene, _got = run
+    item = R.item_of(scene)
+    track, surface = DR.track_of(scene, item), DR.surface_of(scene, item)
+    sunk = DR.places(item, track, surface)[0]
+    monkeypatch.setattr(R, "SINKS", 0.0)
+    on = DR.places(item, track, surface)[0]
+    assert np.allclose(on[:, 2, 3] - sunk[:, 2, 3], 0.03, atol=1e-6) and np.allclose(on[:, :2], sunk[:, :2])
+    assert DR.PLACES[0] is R._places

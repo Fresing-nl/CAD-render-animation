@@ -157,6 +157,21 @@ def test_a_bend_leaves_low_ridges_and_the_same_ones_every_time():
     assert not g.sim.f.tiles
 
 
+def test_a_bend_looks_much_the_same_where_the_film_races_on():
+    """Its ridge once a picture, 0.95 m apart, was a row of rings."""
+    R, along = 25.0, []
+    for step in (0.1, 0.95):
+        h = np.arange(0, 24.0, step) / R
+        f = film_of(np.stack([R * np.sin(h), R * (1 - np.cos(h)), h, np.ones(len(h))], 1))
+        f.work(len(h) - 1)
+        a = np.arange(8.0, 14.0, 0.1) / R
+        band = np.max([f.sim.f.at((R + o) * np.sin(a), R - (R + o) * np.cos(a)) for o in np.arange(3.8, 4.3, 0.05)], axis=0)
+        along.append(band)
+    slow, fast = along
+    assert slow.min() > 0.0 and fast.min() > 0.4 * slow.min(), (slow.min(), fast.min())
+    assert abs(fast.mean() / slow.mean() - 1.0) < 0.35, (slow.mean(), fast.mean())
+
+
 def test_the_pit_opens_in_its_picture_and_its_sides_hold():
     still = np.array([(0.0, 0.0, 0.0, 0.0)] * 30)
     pit = RG.Pit(20.0, 0.0, 0.3, long=8.0, wide=4.0, deep=2.5, k=5)

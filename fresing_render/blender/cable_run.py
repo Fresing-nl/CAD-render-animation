@@ -39,6 +39,7 @@ IN = 0.5                           # m of depth over which it comes down to its 
 DEPTHS = {"WATER": 2.0, "BEACH": 2.0, "GAP": 2.0, "INLAND": 1.5}
 SPEEDS = {"WATER": 3.0, "BEACH": 3.0, "GAP": 2.0, "INLAND": 2.5}      # m/min
 PLAN = 4.0                         # rows a second the run is planned at (an hour of work)
+SINKS = 0.03                       # m its tracks sink into the live ground: standing on top of it they print dashes
 LOOK = 1.0                         # m between two looks at the ground for the sections
 CAMERA = "Cable run camera"
 KINDS = [(G.WATER, "In the water", "The line lies under the sea here", 0), (G.BEACH, "Beach", "Dry sand", 1),
@@ -918,6 +919,26 @@ def camera(scene, new: bool = True):
     return ob
 
 
+def _places(item, track, surface, z=None):
+    """``drive.PLACES``, before ``track_ride``'s own: the run's machine on its sets, sunk in a little where its tracks press the live ground."""
+    from . import soil
+    from . import track_ride as TR
+    scene = item.id_data
+    if not isinstance(scene, bpy.types.Scene) or not owns(item):
+        return None
+    top = machine_of(scene)
+    if top is None or not any(row.press and _below(ob, top) for row, ob in soil.entries(scene)):
+        return None
+    got = TR.places(item, track, surface, z)
+    if got is None:
+        return None
+    G = np.array(got[0], float)
+    G[:, 2, 3] -= SINKS
+    if item.name in TR.RIDES:
+        TR.RIDES[item.name][1].place[:, 2, 3] -= SINKS
+    return G, got[1]
+
+
 def _bake_camera(scene, film: Film, item, ob) -> None:
     from mathutils import Vector
 
@@ -1190,13 +1211,14 @@ def _forget(_dummy=None) -> None:
 def _hooks() -> list:
     from . import drive, paths_ground, soil, soil_look, video
     return [(drive.TRACKS, track_for), (drive.CLEARED, cleared), (drive.BAKE_HOOKS.setdefault("*", []), after_drive), (soil.AFTER, ground_for),
-            (paths_ground.ENDS, cable_ends), (video.CAPTIONS, captions), (soil_look.ON_SAND, sand_look)]
+            (paths_ground.ENDS, cable_ends), (video.CAPTIONS, captions), (soil_look.ON_SAND, sand_look),
+            (drive.PLACES, _places)]
 
 
 def register():
     for lst, fn in _hooks():
         if fn not in lst:
-            lst.append(fn)
+            lst.insert(0 if fn is _places else len(lst), fn)           # (before the track sets' own)
     for name in ("load_post", "undo_post", "redo_post"):
         lst = getattr(bpy.app.handlers, name)
         if _forget not in lst:

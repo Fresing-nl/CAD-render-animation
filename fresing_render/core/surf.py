@@ -34,6 +34,7 @@ FRONT_SHARE = (0.35, 1.5)  # … and between these many radians of the wave
 TROUGH = 0.42            # a breaking wave's trough: this share of its amplitude under the middle
 STAYS = 3.6              # s: the foam behind a breaker thins out over this time
 SHEET = 0.22             # m: the water that runs up the beach is about this thick at most
+UNDER = 15.0             # m: how far under the ground the water is drawn at most (task 0879b)
 ROUGH = 0.16             # the roller's lumps, x the wave's height
 EXTRA = ("water", "way", "edge")      # the tiles after the groups'
 
@@ -213,7 +214,10 @@ def drawn(F, atlas: Atlas, x, y, t, bed) -> dict:
     # 4. up the beach: never a wall of water, a sheet
     deep = mean + wave - bed
     thin = SHEET * (1.0 - F.exp(-1.0 * F.most(deep, 0.0) / SHEET)) + F.least(deep, 0.0)
-    deep = F.most(deep + (thin - deep) * on, -0.4)
-    return {"z": bed + deep, "dx": push * ux, "dy": push * uy, "deep": deep, "roller": roller, "trail": trail,
+    deep = deep + (thin - deep) * on
+    # under dry ground it lies level, as far down as the sea is: 0.4 m under the ground everywhere it looked out of hollows and of what is dug
+    z = bed + F.most(deep, -UNDER)
+    deep = F.most(deep, -0.4)
+    return {"z": z, "dx": push * ux, "dy": push * uy, "deep": deep, "roller": roller, "trail": trail,
             "ahead": ahead, "along": x * uy - y * ux, "fade": fade, "short": short, "on": on, "level": level,
             "brk": brk, "A": A, "k": k}

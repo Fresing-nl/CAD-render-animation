@@ -124,3 +124,13 @@ def test_every_kind_of_sea_packs(kind):
     at = U.pack(Q.make(t, 0.0, ST.type_spec(kind)))
     d = U.drawn(U.Arrays(at), at, X.ravel(), 0 * X.ravel(), 2.0, np.asarray(t.h, float).ravel())
     assert all(np.isfinite(np.asarray(a)).all() for a in d.values())
+
+
+def test_under_dry_land_the_water_lies_as_low_as_the_sea_and_not_just_under_the_ground():
+    """Task 0879b: 0.4 m under the ground everywhere, the sea looked out of hollows in the beach and of a slot that was dug there."""
+    _m, at = beach
+    for t in (0.0, 3.1):
+        x, bed, d = line(at, t)
+        high = bed > 1.2
+        assert high.any() and (d["z"][high] < bed[high] - 0.7).all() and np.abs(d["z"][high]).max() < 1.0
+        assert (d["deep"] >= -0.4 - 1e-9).all()
