@@ -31,6 +31,14 @@ def rows(paint):
     return r
 
 
+def outward(V, T, mat, side):
+    """The app's light wheel has its rim's disc facing into the wheel: Blender draws both sides of a face, a game only the front. Here it gets both."""
+    a = V[T]
+    n = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])
+    back = (n[:, 1] * side < -.5 * np.linalg.norm(n, axis=1)) & (mat != looks.KEYS.index("rubber"))
+    return np.concatenate([T, T[back][:, ::-1]]), np.concatenate([mat, mat[back]]), back
+
+
 def pieces(w, node, level):
     """[(look, V, N, T)] of one moving part, from its own hinge."""
     out = []
@@ -42,8 +50,11 @@ def pieces(w, node, level):
         VV, NN, T = a["V"] * t + np.array(r.at), a["N"] * t, a["T"]
         if t[0] * t[1] < 0:
             T = T[:, ::-1]
-        for k in np.unique(a["mat"]):
-            tt = T[a["mat"] == k]
+        mat = a["mat"]
+        if level == "light" and node.startswith("wheel"):
+            T, mat, _ = outward(VV, T, mat, 1 if node.endswith("l") else -1)
+        for k in np.unique(mat):
+            tt = T[mat == k]
             u, inv = np.unique(tt.ravel(), return_inverse=True)
             out.append((looks.KEYS[k], VV[u], NN[u], inv.reshape(-1, 3)))
     return out
@@ -85,6 +96,62 @@ def outline(ps, tol):
         a, nn = a[q > 1e-9], nn[q > 1e-9] / q[q > 1e-9, None]
         out.append((k, a.reshape(-1, 3), np.repeat(nn, 3, 0), np.arange(len(a) * 3).reshape(-1, 3)))
     return out
+
+
+def blocks(ps):
+    """The shape for far away: every loose lump of a look as the closed skin round its corners (nothing can tear open), wheels too."""
+    import bmesh
+    out = []
+    by = {}
+    for k, VV, NN, T in ps:
+        by.setdefault("glass" if k in looks.GLASS else k, []).append((VV, T))
+    for k, L in by.items():
+        n = np.cumsum([0] + [len(a) for a, _ in L])
+        VV, T = np.concatenate([a for a, _ in L]), np.concatenate([t + n[i] for i, (_, t) in enumerate(L)])
+        _, first, inv = np.unique(np.round(VV, 2), axis=0, return_index=True, return_inverse=True)
+        VV, T = VV[first], inv.ravel()[T]
+        root = np.arange(len(VV))
+        while True:
+            m = root[T].min(1)
+            new = root.copy()
+            for c in range(3):
+                np.minimum.at(new, T[:, c], m)
+            new = new[new]
+            if (new == root).all():
+                break
+            root = new
+        for r in np.unique(root):
+            P = VV[root == r]
+            size = np.sort(np.ptp(P, 0))
+            if size[1] < (.35 if k in ("rubber", "glass") else .5) or size[2] < .6:
+                continue
+            step = .04 if k == "glass" else .12
+            c = P.mean(0)
+            P = np.unique(np.round((P - c) / step) * step + c, axis=0)
+            if k == "glass":
+                P = P + np.sign(P - ps_mid) * (.05, .04, 0)
+            if len(P) < 4:
+                continue
+            b = bmesh.new()
+            for q in P:
+                b.verts.new(q)
+            bmesh.ops.convex_hull(b, input=b.verts)
+            bmesh.ops.dissolve_limit(b, angle_limit=.08, verts=b.verts, edges=b.edges)
+            bmesh.ops.triangulate(b, faces=b.faces)
+            a = np.array([[v.co[:] for v in f.verts] for f in b.faces])
+            b.free()
+            if not len(a):
+                continue
+            nn = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])
+            if (nn * (a.mean(1) - P.mean(0))).sum() < 0:
+                a, nn = a[:, ::-1], -nn
+            q = np.linalg.norm(nn, axis=1)
+            a, nn = a[q > 1e-6], nn[q > 1e-6] / q[q > 1e-6, None]
+            out.append(("frit" if k == "glass" else k, a.reshape(-1, 3), np.repeat(nn, 3, 0), np.arange(len(a) * 3).reshape(-1, 3)))
+    return out
+
+
+ps_mid = np.array((0., 0., 0.))
 
 
 def move(d):
@@ -139,7 +206,7 @@ def main(out, names):
         g.node("whole", g.mesh("whole", pal.prims(ps)))
         a = g.tris
         for lv, tol in (("distant", .035), ("far", .18)):
-            q = outline(ps, tol)
+            q = outline(ps, tol) if lv == "distant" else blocks(ps)
             t = g.tris
             g.node(lv, g.mesh(lv, pal.prims(q)))
             info["levels"][lv] = {"triangles": g.tris - t}
@@ -149,4 +216,5 @@ def main(out, names):
         print(name, round(time.time() - t0, 1), "s", {k: v["triangles"] for k, v in info["levels"].items()}, list(info["moves"]), flush=True)
 
 
-main(sys.argv[1], sys.argv[2:] or list(WANT))
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2:] or list(WANT))

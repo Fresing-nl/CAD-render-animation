@@ -21,6 +21,8 @@ const RIDES := [["truck", ["truck_square", "curtain"], "TRUCK WITH CURTAIN TRAIL
 	["bus", ["bus"], "BUS"], ["van", ["van"], "VAN"]]
 var rides := {}                  # id -> Ride
 var humps := []                  # [x, y, heading, kind]
+var garage: Garage
+var feel: PhysicsRayQueryParameters3D
 var words := ""
 var sea: Sea
 var levels_on := true
@@ -89,7 +91,6 @@ func _ready() -> void:
 	add_child(cam)
 	cam.make_current()
 	place_all()
-	step("humps in the road", make_humps)
 	who = opt.get("who", "fork" if map.has("hall") else "truck")
 	var layer := CanvasLayer.new()
 	hud = Label.new()
@@ -102,9 +103,11 @@ func _ready() -> void:
 	times["all"] = (Time.get_ticks_msec() - t0) / 1000.0
 	print("LOADED ", JSON.stringify(times))
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
-	busy = opt.has("check") or opt.has("measure") or opt.has("shots") or opt.has("play") or opt.has("ride")
+	busy = opt.has("check") or opt.has("measure") or opt.has("shots") or opt.has("play") or opt.has("ride") or opt.has("inspect")
 	for i in 3:
 		await get_tree().physics_frame
+	step("humps in the road", make_humps)                          # (now the roads can be felt)
+	place_all()
 	if opt.has("check"):
 		check()
 	if opt.has("shots"):
@@ -113,6 +116,21 @@ func _ready() -> void:
 		await measure()
 	if opt.has("play"):
 		await play()
+	if opt.has("inspect"):
+		await inspect(opt.inspect)
+		get_tree().quit()
+	if opt.has("kit"):
+		kit_check()
+		get_tree().quit()
+		return
+	if opt.has("garage"):
+		await garage_shots(opt.garage)
+		get_tree().quit()
+		return
+	if opt.has("traffic"):
+		traffic_check()
+		get_tree().quit()
+		return
 	if opt.has("ride"):
 		ride_check()
 	if opt.has("peek"):
@@ -369,10 +387,10 @@ func things() -> void:
 		for m in r.find_children("*", "MeshInstance3D", true, false):
 			if f != "houses":
 				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			else:
-				solid(m)
+			if f != "water":
+				solid(m, 2 if f == "houses" else 32)              # (32: only wheels feel it - the road's crown, its kerbs, the pavement)
 
-func solid(m: MeshInstance3D) -> void:                         # its own triangles as what one bumps into
+func solid(m: MeshInstance3D, layer := 2) -> void:                         # its own triangles as what one bumps into
 	var s := m.mesh.create_trimesh_shape()
 	if s == null:
 		return
@@ -380,7 +398,7 @@ func solid(m: MeshInstance3D) -> void:                         # its own triangl
 	var c := CollisionShape3D.new()
 	c.shape = s
 	b.add_child(c)
-	b.collision_layer = 2
+	b.collision_layer = layer
 	m.add_child(b)
 
 func plants() -> void:
@@ -618,14 +636,26 @@ func make_rides() -> void:
 			q.tight = 1.1
 			q.fast = 30.0 if r[0] == "van" else 22.0
 		rides[r[0]] = q
+	garage = Garage.new()
+	garage.game = self
+	add_child(garage)
+	if not garage.ready_with(A):
+		garage = null
 
-func road(x: float, y: float) -> float:                        # what a wheel stands on: the ground, the road's skin, the humps
-	var h := high(x, y) + .03
-	for q in humps:
-		var dx: float = x - q[0]
-		var dy: float = y - q[1]
-		if absf(dx) + absf(dy) < 14:
-			h += hump(q[3], dx * cos(q[2]) + dy * sin(q[2]), dy * cos(q[2]) - dx * sin(q[2]))
+func road(x: float, y: float) -> float:                        # what a wheel stands on: the road as drawn with its kerbs, else the ground; and the humps
+	var h := high(x, y)
+	if feel == null:
+		feel = PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, 32)
+	feel.from = Vector3(x, h + 1.0, -y)
+	feel.to = Vector3(x, h - .3, -y)
+	var q := get_world_3d().direct_space_state.intersect_ray(feel)
+	if q:
+		h = maxf(h, q.position.y)
+	for p in humps:
+		var dx: float = x - p[0]
+		var dy: float = y - p[1]
+		if absf(dx) + absf(dy) < 16:
+			h += hump(p[3], dx * cos(p[2]) + dy * sin(p[2]), dy * cos(p[2]) - dx * sin(p[2]))
 	return h
 
 func hump(kind: int, along: float, across: float) -> float:
@@ -634,6 +664,8 @@ func hump(kind: int, along: float, across: float) -> float:
 	var edge := clampf((2.6 - absf(across)) / .3, 0, 1)
 	if kind == 0:                                                 # one across the road, 9 cm
 		return .09 * edge * pow(cos(clampf(along / .95, -1, 1) * PI / 2), 2)
+	if kind == 2:                                                 # a crest to fly over: 30 cm high, 12 m long
+		return .30 * clampf((2.6 - absf(across)) / .6, 0, 1) * pow(cos(clampf(along / 6.0, -1, 1) * PI / 2), 2)
 	if absf(along) > 5.0:                                         # left and right in turn, 6 cm
 		return 0.0
 	var k := floori((along + 5.0) / 2.0)
@@ -644,7 +676,7 @@ func hump(kind: int, along: float, across: float) -> float:
 func make_humps() -> void:                                     # a strip to try the springs on: 40 m further along the road the truck starts on
 	var L: Array = longest().points
 	var s0 := near_line(rides.truck.x, rides.truck.y)
-	for q in [[45.0, 0], [60.0, 0], [80.0, 1]]:
+	for q in [[45.0, 0], [60.0, 0], [80.0, 1], [112.0, 2], [130.0, 2]]:
 		var p := on_line(L, s0 + q[0], 0)
 		var f := on_line(L, s0 + q[0] + 1, 0) - p
 		humps.append([p.x, p.y, f.angle(), q[1]])
@@ -654,8 +686,8 @@ func make_humps() -> void:                                     # a strip to try 
 	for q in humps:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var nu := 26 if q[3] == 0 else 80
-		var lu := 1.0 if q[3] == 0 else 5.0
+		var nu: int = [26, 80, 60][q[3]]
+		var lu: float = [1.0, 5.0, 6.1][q[3]]
 		for i in nu + 1:
 			for j in 27:
 				var u := -lu + 2 * lu * i / nu
@@ -663,7 +695,7 @@ func make_humps() -> void:                                     # a strip to try 
 				var px: float = q[0] + cos(q[2]) * u - sin(q[2]) * w
 				var py: float = q[1] + sin(q[2]) * u + cos(q[2]) * w
 				var h := hump(q[3], u, w)
-				st.add_vertex(Vector3(px, high(px, py) + (.036 + h if h > .002 else -.05), -py))
+				st.add_vertex(Vector3(px, road(px, py) + (.008 if h > .002 else -.05), -py))
 		for i in nu:
 			for j in 26:
 				var k_ := i * 27 + j
@@ -706,12 +738,19 @@ func place_all() -> void:
 		walker.position = Vector3(p[0], high(p[0], p[1]) + 1, -p[1] - 4)
 		for i in 3:
 			get_node("pallet%d" % i).position = Vector3(p[0] + 14 * cos(a) + i * 2, high(p[0], p[1]) + .5, -(p[1] + 14 * sin(a)))
-	var back := 0.0
-	for r in RIDES:                                              # one behind the other on their own side of the longest road
-		var p := on_line(L, s0 - back, 1.6)
-		var f := on_line(L, s0 - back + 1, 1.6) - p
-		rides[r[0]].put(p.x, p.y, f.angle())
-		back += {"truck": 22.0, "site": 22.0, "low": 22.0, "bus": 15.0}.get(r[0], 0.0)
+	var half: float = longest().half
+	var at := s0
+	for r in RIDES:                                              # the first on its lane, the others behind it with two wheels on the pavement, so that the traffic gets by
+		var q: Ride = rides[r[0]]
+		for i in 60:
+			var side := maxf(half + .75, 4.4)
+			var p := on_line(L, at, side)
+			var f := on_line(L, at + 1, side) - p
+			q.put(p.x, p.y, f.angle())
+			if i > 50 or (at > 30 and not bumps_into(q) and not in_the_way(q)):
+				break
+			at -= 3.0
+		at -= q.cars[0].long + (13.5 if q.cars.size() > 1 else 1.0)
 	drive.fork.v = 0.0
 	seat("fork")
 
@@ -728,7 +767,7 @@ func stand(x: float, y: float, a: float, front: float, back: float, half: float)
 	var p := Vector2(x, y)
 	var h := []
 	for q in [p + f * front + l * half, p + f * front - l * half, p + f * back + l * half, p + f * back - l * half]:
-		h.append(high(q.x, q.y))
+		h.append(road(q.x, q.y))
 	var hf: float = (h[0] + h[1]) / 2
 	var hb: float = (h[2] + h[3]) / 2
 	var X := Vector3(f.x * (front - back), hf - hb, -f.y * (front - back)).normalized()
@@ -762,7 +801,22 @@ func bumps_into(r: Ride) -> bool:
 		var z: Dictionary = c.d.size
 		var h: float = minf(z.height, 3.2) - .8
 		rows.append([c.root, Vector3(z.front - z.rear, h, z.width - .1), Vector3((z.front + z.rear) / 2, .8 + h / 2, 0)])
-	return hits(rows)
+	if hits(rows):
+		return true
+	var f := Vector2(cos(r.a), sin(r.a)) * (1 if r.v >= 0 else -1)      # other traffic: only what one drives into, so nobody gets stuck
+	for c in cars:
+		var o: Vector3 = c.T.origin
+		if absf(o.x - r.x) + absf(o.z + r.y) > 60:
+			continue
+		for e in [r.cars[0].d.size.front if r.v >= 0 else r.cars[-1].d.size.rear]:
+			var car: Ride.Car = r.cars[0] if r.v >= 0 else r.cars[-1]
+			var g := Vector2(cos(car.a), sin(car.a))
+			for side in [-1.0, 0.0, 1.0]:
+				var p: Vector2 = car.at + g * e + Vector2(-g.y, g.x) * side * car.d.size.width * .45
+				var q: Vector3 = c.T.affine_inverse() * Vector3(p.x, o.y, -p.y)
+				if q.x < c.front and q.x > -c.long and absf(q.z) < 1.3:
+					return true
+	return false
 
 func go(k: String, gas: float, turn: float, dt: float) -> void:
 	if k != "fork":
@@ -789,16 +843,18 @@ func go(k: String, gas: float, turn: float, dt: float) -> void:
 	for w in fork.info.wheels:
 		fork.n[w.node].basis = Basis(Vector3.UP, d.s * w.get("steer", 0.0)) * Basis(Vector3.BACK, -spin.get(k, 0.0) / w.r)
 
-# --- traffic: every vehicle in three levels (full, its outline from 60 m, a block from 180 m), one draw a level, its own colour each ---
+# --- traffic: every vehicle in three levels (full, its outline from 90 m, a block from 260 m), one draw a level, its own colour each ---
 
-const MIX := [[["truck_square", "curtain"], 3], [["truck_site", "tipper"], 2], [["truck_electric", "curtain"], 2], [["van"], 3], [["bus"], 1]]
+var mix := [[["truck_square", "curtain"], 3], [["truck_site", "tipper"], 2], [["truck_electric", "curtain"], 2], [["van"], 3], [["bus"], 1]]
+
+var code: Shader
 
 func make_traffic() -> void:
 	for l in js(opt.map + "/lines.json"):
 		if l.points.size() > 14:
 			lines.append(l)
-	var code := Shader.new()
-	code.code = "shader_type spatial; uniform sampler2D pic : source_color, filter_nearest; uniform sampler2D orm : filter_nearest; uniform float cell; varying vec3 own; void vertex() { own = COLOR.rgb; } void fragment() { ALBEDO = texture(pic, UV).rgb; if (abs(UV.x - cell) < .003) ALBEDO *= own; vec3 o = texture(orm, UV).rgb; ROUGHNESS = o.g; METALLIC = o.b; }"
+	code = Shader.new()
+	code.code = "shader_type spatial; uniform sampler2D pic : source_color, filter_nearest; uniform sampler2D orm : filter_nearest; uniform float cell; uniform float rows = 1.0; varying vec3 own; void vertex() { own = COLOR.rgb; } void fragment() { ALBEDO = texture(pic, UV).rgb; if (abs(UV.x - cell) < .003 && UV.y < rows) ALBEDO *= own; vec3 o = texture(orm, UV).rgb; ROUGHNESS = o.g; METALLIC = o.b; }"
 	for nm in ["truck_square", "truck_site", "truck_electric", "curtain", "tipper", "van", "bus"]:
 		var r := glb(nm + "_traffic.glb")
 		var by := named(r)
@@ -807,30 +863,195 @@ func make_traffic() -> void:
 		for lv in ["whole", "distant", "far"]:
 			var mesh: Mesh = by[lv].mesh
 			var old: BaseMaterial3D = mesh.surface_get_material(0)
-			var m := ShaderMaterial.new()
-			m.shader = code
-			m.set_shader_parameter("pic", old.albedo_texture)
-			m.set_shader_parameter("orm", old.roughness_texture)
-			m.set_shader_parameter("cell", info.body_u)
-			mesh.surface_set_material(0, m)
-			if lv != "whole" and mesh.get_surface_count() > 1:
-				mesh.surface_set_material(1, load_glass())
-			var mi := MultiMeshInstance3D.new()
-			mi.multimesh = MultiMesh.new()
-			mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-			mi.multimesh.use_colors = true
-			mi.multimesh.mesh = mesh
-			mi.custom_aabb = AABB(Vector3(-2000, -200, -2000), Vector3(4000, 400, 4000))
-			add_child(mi)
-			traffic[nm].mm.append(mi.multimesh)
+			add_level(nm, mesh, old.albedo_texture, old.roughness_texture, info.body_u, 1.0, lv != "whole")
 		r.free()
 	set_traffic(int(opt.get("trucks", "20")))
+
+func add_level(nm: String, mesh: Mesh, pic: Texture2D, orm: Texture2D, cell: float, rows: float, dark: bool) -> void:
+	var m := ShaderMaterial.new()
+	m.shader = code
+	m.set_shader_parameter("pic", pic)
+	m.set_shader_parameter("orm", orm)
+	m.set_shader_parameter("cell", cell)
+	m.set_shader_parameter("rows", rows)
+	mesh.surface_set_material(0, m)
+	if dark and mesh.get_surface_count() > 1:
+		mesh.surface_set_material(1, load_glass())
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = MultiMesh.new()
+	mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	mi.multimesh.use_colors = true
+	mi.multimesh.mesh = mesh
+	mi.custom_aabb = AABB(Vector3(-2000, -200, -2000), Vector3(4000, 400, 4000))
+	add_child(mi)
+	traffic[nm].mm.append(mi.multimesh)
+	traffic[nm].get_or_add("nodes", []).append(mi)
+
+func random_traffic() -> void:                                 # other vehicles for the same number of places on the road
+	var had := cars.size()
+	for nm in traffic.keys():
+		if nm.begins_with("own"):
+			for x in traffic[nm].nodes:
+				x.queue_free()
+			traffic.erase(nm)
+	mix = [[["van"], 3], [["bus"], 1]]
+	var i := 0
+	for one in garage.fleet(12):
+		var names := []
+		for q in one:
+			var nm := "own%d" % i
+			i += 1
+			traffic[nm] = {"info": q[0], "mm": []}
+			for lv in 3:
+				add_level(nm, q[1][lv], q[2].albedo_texture, garage.kit.orm, -1.0, 1.0, lv > 0)      # (each kind has its own colours)
+			names.append(nm)
+		mix.append([names, 1])
+	set_traffic(had)
 
 func load_glass() -> Material:                                 # from far away a pane is dark, not see-through
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(.03, .04, .045)
 	m.roughness = .08
 	return m
+
+var lanes := {}                  # [line, direction] -> {p: places 2 m apart, len}
+var joins := {}                  # [line, direction] -> where one may go on at its end: [line, direction, place]
+const EACH := 2.0
+
+func lane(j: int, way: int) -> Dictionary:
+	var key_ := j * 2 + (1 if way > 0 else 0)
+	if not lanes.has(key_):
+		var L: Array = lines[j].points
+		var end := (L.size() - 1) * 4.0
+		var p := PackedVector2Array()
+		for i in int(end / EACH):
+			var s: float = i * EACH if way > 0 else end - i * EACH
+			p.append(on_line(L, s, 1.55 * way))
+		lanes[key_] = {"p": p, "len": (p.size() - 1) * EACH, "each": EACH}
+	return lanes[key_]
+
+func ways_on(j: int, way: int) -> Array:                        # the roads that begin, end or pass where this one ends
+	var key_ := j * 2 + (1 if way > 0 else 0)
+	if not joins.has(key_):
+		var out := []
+		var e: Array = lines[j].points[-1 if way > 0 else 0]
+		for k_ in lines.size():
+			var L: Array = lines[k_].points
+			var best := 1e9
+			var at := 0
+			for i in L.size():
+				if k_ == j and absi(i - (L.size() - 1 if way > 0 else 0)) < 12:
+					continue
+				var d := Vector2(L[i][0] - e[0], L[i][1] - e[1]).length()
+				if d < best:
+					best = d
+					at = i
+			if best < 16:
+				for w in [1, -1]:
+					var s: float = at * 4.0 if w > 0 else (L.size() - 1 - at) * 4.0
+					if (L.size() - 1) * 4.0 - s > 60:
+						out.append([k_, w, s])
+		var P: PackedVector2Array = lane(j, way).p
+		var f := (P[-1] - P[-2]).normalized()
+		var good := out.filter(func(o):                                # not back the way one came, when there is another way
+			var Q: PackedVector2Array = lane(o[0], o[1]).p
+			var i := mini(int((o[2] + 9.0) / EACH), Q.size() - 3)
+			return f.dot((Q[i + 1] - Q[i]).normalized()) > -.5 and f.dot(Q[i] - P[-1]) > 1.0)
+		joins[key_] = good if good else out
+	return joins[key_]
+
+func curve(a: Vector2, fa: Vector2, b: Vector2, fb: Vector2) -> Dictionary:   # from one lane into another
+	var d := a.distance_to(b) * .9
+	var p := PackedVector2Array()
+	for i in 25:
+		p.append(a.bezier_interpolate(a + fa * d * .5, b - fb * d * .5, b, i / 24.0))
+	var long := 0.0
+	for i in 24:
+		long += p[i].distance_to(p[i + 1])
+	var n := maxi(2, roundi(long))
+	var each := long / n
+	var out := PackedVector2Array([a])
+	var gone := 0.0
+	for i in 24:
+		var l := p[i].distance_to(p[i + 1])
+		while out.size() < n and out.size() * each <= gone + l:
+			out.append(p[i].lerp(p[i + 1], (out.size() * each - gone) / l))
+		gone += l
+	out.append(b)
+	return {"p": out, "len": long, "each": each}
+
+func on_way(c: Dictionary, s: float) -> Vector2:                 # a place on the way of a car, also behind it on the road it came from
+	var i: int = c.way.size() - 1
+	while s < 0 and i > 0:
+		i -= 1
+		s += c.way[i].len
+	var w: Dictionary = c.way[i]
+	var q := clampf(s / w.each, -40, w.p.size() - 1.001)
+	var k_ := clampi(int(q), 0, w.p.size() - 2)
+	return w.p[k_].lerp(w.p[k_ + 1], q - k_)
+
+func go_on(c: Dictionary) -> void:                              # the end of a road: into another one, or - at the map's edge - in again somewhere else
+	var w: Dictionary = c.way[-1]
+	if c.has("next"):
+		c.way.append(lane(c.next[0], c.next[1]))
+		c.line = c.next[0] * 2 + (1 if c.next[1] > 0 else 0)
+		c.s = c.next[2] + (c.s - w.len)
+		if c.next[2] > 0:                                             # what lies behind it is the curve, not the part of this road before it
+			var L: Dictionary = c.way[-1]
+			var i := int(c.next[2] / EACH)
+			c.way[-1] = {"p": L.p.slice(i), "len": L.len - i * EACH, "each": EACH}
+			c.from = i * EACH
+			c.s -= i * EACH
+		c.erase("next")
+	else:
+		var j: int = c.line / 2
+		var way := 1 if c.line % 2 else -1
+		var o := ways_on(j, way)
+		if o.is_empty():
+			var many := []
+			for i in lines.size():
+				for q in [1, -1]:
+					var e: Array = lines[i].points[0 if q > 0 else -1]
+					if ways_on(i, -q).is_empty() and Vector2(e[0] - cam.position.x, e[1] + cam.position.z).length() > 60:
+						many.append([i, q])
+			for t in 12:
+				var n: Array = many.pick_random() if many else [j, way]
+				if t == 11 or not taken(n[0] * 2 + (1 if n[1] > 0 else 0), 24.0, c):
+					c.way = [lane(n[0], n[1])]
+					c.line = n[0] * 2 + (1 if n[1] > 0 else 0)
+					break
+			c.from = 0.0
+			c.s = 24.0
+		else:
+			var n: Array = o.pick_random()
+			var to: Dictionary = lane(n[0], n[1])
+			var i := mini(int((n[2] + 9.0) / EACH), to.p.size() - 3)
+			var p: PackedVector2Array = w.p
+			c.way.append(curve(p[-1], (p[-1] - p[-2]).normalized(), to.p[i], (to.p[i + 1] - to.p[i]).normalized()))
+			c.next = [n[0], n[1], i * EACH]
+			c.line = -1
+			c.s -= w.len
+	while c.way.size() > 4:
+		c.way.pop_front()
+
+func in_the_way(q: Ride) -> bool:                                # stands on another road or its corner?
+	for c in q.cars:
+		var f := Vector2(cos(c.a), sin(c.a))
+		for i in 4:
+			var p: Vector2 = c.at + f * lerpf(c.d.size.front, c.d.size.rear, i / 3.0)
+			for l in lines:
+				if l.points == longest().points:
+					continue
+				for e in l.points:
+					if absf(e[0] - p.x) + absf(e[1] - p.y) < 9.0:
+						return true
+	return false
+
+func taken(line: int, at: float, me: Dictionary) -> bool:        # is there another one at this place of that road?
+	for c in cars:
+		if c.line == line and c != me and absf(c.from + c.s - at) < 22:
+			return true
+	return false
 
 func set_traffic(k: int) -> void:
 	seed(5)
@@ -839,16 +1060,38 @@ func set_traffic(k: int) -> void:
 	for l in lines:
 		long += l.points.size()
 	var bag := []
-	for q in MIX:
+	for q in mix:
 		for i in q[1]:
 			bag.append(q[0])
 	for i in k:
-		var p := randf() * long
 		var j := 0
-		while p > lines[j].points.size():
-			p -= lines[j].points.size()
-			j += 1
-		cars.append([j, clampf(p * 4.0, 24, (lines[j].points.size() - 1) * 4.0), 1 if randf() < .5 else -1, randf_range(7, 14), bag[i % bag.size()], Color.from_hsv(randf(), randf_range(.2, .85), randf_range(.25, .8)).srgb_to_linear(), Color.from_hsv(randf(), randf_range(.0, .5), randf_range(.5, .9)).srgb_to_linear()])
+		var way := 1
+		var at := 0.0
+		for t in 12:                                                  # a place where nobody is yet
+			var p := randf() * long
+			j = 0
+			while p > lines[j].points.size():
+				p -= lines[j].points.size()
+				j += 1
+			way = 1 if randf() < .5 else -1
+			at = clampf(p * 4.0, 24, (lines[j].points.size() - 2) * 4.0)
+			var o := Vector2.ZERO
+			if not taken(j * 2 + (1 if way > 0 else 0), at, {}):
+				var free := true
+				o = on_line(lines[j].points, at if way > 0 else (lines[j].points.size() - 1) * 4.0 - at, 1.55 * way)
+				for r in rides:
+					if rides[r].cars and rides[r].cars[0].at.distance_to(o) < 26:
+						free = false
+				if free:
+					break
+		var kind: Array = bag[i % bag.size()]
+		var info: Dictionary = traffic[kind[0]].info
+		var c := {"way": [lane(j, way)], "line": j * 2 + (1 if way > 0 else 0), "from": 0.0, "s": at, "fast": randf_range(7, 14), "kind": kind,
+			"c0": Color.from_hsv(randf(), randf_range(.2, .85), randf_range(.25, .8)).srgb_to_linear(), "c1": Color.from_hsv(randf(), randf_range(.0, .5), randf_range(.5, .9)).srgb_to_linear(), "gap": 99.0, "wait": 0.0, "T": Transform3D(), "seen": 99.0}
+		c.v = c.fast
+		c.long = -info.size.rear if kind.size() == 1 else 14.5
+		c.front = info.size.front
+		cars.append(c)
 	for nm in traffic:
 		for m in traffic[nm].mm:
 			m.instance_count = k * 2
@@ -863,43 +1106,113 @@ func on_line(l: Array, s: float, side: float) -> Vector2:
 	var f := (b - a).normalized()
 	return a.lerp(b, k - i) + Vector2(f.y, -f.x) * side
 
+var turn_ := 0
+var squares := {}
+
+func gaps() -> void:                                            # how much free road everyone has ahead: the one in front on the same road, and the machines you drive
+	turn_ += 1
+	if turn_ % 6 == 1:
+		var by := {}
+		for c in cars:
+			if c.line >= 0:
+				by.get_or_add(c.line, []).append([c.from + c.s, c])
+			c.gap = 99.0
+		for q in by:
+			var L: Array = by[q]
+			L.sort_custom(func(a, b): return a[0] < b[0])
+			for i in L.size() - 1:
+				L[i][1].gap = L[i + 1][0] - L[i + 1][1].long - L[i][0] - L[i][1].front - 3.0
+	var spots := []
+	for r in rides:
+		for c in rides[r].cars:
+			var f := Vector2(cos(c.a), sin(c.a))
+			for i in 4:
+				spots.append(c.at + f * lerpf(c.d.size.front, c.d.size.rear, i / 3.0))
+	spots.append(Vector2(drive.fork.x, drive.fork.y))
+	spots.append(Vector2(walker.position.x, -walker.position.z))
+	if turn_ % 6 == 1:                                             # who is where, in squares of 12 m
+		squares.clear()
+		for c in cars:
+			for d in [0.0, .33, .67, 1.0]:
+				var p := on_way(c, c.s + lerpf(c.front, -c.long, d))
+				squares.get_or_add(Vector2i((p / 12.0).floor()), []).append([p, c])
+	for i in range(turn_ % 6, cars.size(), 6):
+		var c: Dictionary = cars[i]
+		var at := on_way(c, c.s)
+		c.cross = 99.0
+		c.wait = (c.wait + .1 if c.v < .3 else 0.0) if c.wait >= 0 else c.wait + .1
+		if c.wait > 6.0:                                              # two wait for each other: one goes
+			c.wait = -4.0
+		if c.wait >= 0:
+			for d in range(1, 22, 3):
+				var q := on_way(c, c.s + c.front + d)
+				for e in squares.get(Vector2i((q / 12.0).floor()), []):
+					if e[1] != c and (e[1].line != c.line or c.line < 0) and e[0].distance_squared_to(q) < 3.2 and d < c.cross:
+						var fa := on_way(c, c.s + 1) - on_way(c, c.s)
+						var fb := on_way(e[1], e[1].s + 1) - on_way(e[1], e[1].s)
+						if fa.dot(fb) > -.7 * fa.length() * fb.length():     # (who comes towards one passes on the other lane)
+							c.cross = float(d) - 1.0
+				if c.cross < 99:
+					break
+		var near := false
+		for p in spots:
+			if absf(p.x - at.x) < 45 and absf(p.y - at.y) < 45:
+				near = true
+				break
+		c.block = 99.0
+		if near:
+			for d in range(0, 40, 3):                                      # along its own way, bends too
+				var q := on_way(c, c.s + c.front + d)
+				for p in spots:
+					if q.distance_squared_to(p) < 5.0 and d < c.block:
+						c.block = float(d) - 2.0
+				if c.block < 99:
+					break
+
 func move_traffic(dt: float) -> void:
 	var many := {}
 	for nm in traffic:
 		many[nm] = [0, 0, 0]
 	var eye := cam.global_position if cam else Vector3.ZERO
-	for i in cars.size():
-		var c: Array = cars[i]
-		var L: Array = lines[c[0]].points
-		var end := (L.size() - 1) * 4.0
-		c[1] += c[3] * dt
-		if c[1] > end:
-			c[1] = 20.0
-			c[2] = -c[2]
-		var s: float = c[1] if c[2] > 0 else end - c[1]
-		var side: float = 1.55 * c[2]
-		var info: Dictionary = traffic[c[4][0]].info
-		var f := on_line(L, s, side)
+	if dt > 0:
+		gaps()
+	for c in cars:
+		var free := minf(minf(c.gap, c.get("block", 99.0)), c.get("cross", 99.0))
+		var want: float = c.fast * (.45 if c.line < 0 else 1.0)          # slowly round a corner
+		var left: float = c.way[-1].len - c.s
+		if c.line >= 0 and left < 40:
+			want = minf(want, maxf(c.fast * .45, left * .35))
+		want = minf(want, sqrt(maxf(free, 0.0) * 6.0))                  # as fast as it can still stop
+		c.v = move_toward(c.v, want, (5.0 if want < c.v else 1.6) * dt)
+		c.s += c.v * dt
+		if c.gap < 99:
+			c.gap -= c.v * dt * .5
+		if c.s > c.way[-1].len:
+			go_on(c)
+		var info: Dictionary = traffic[c.kind[0]].info
+		var f := on_way(c, c.s)
 		var back: float = -info.axles[-1].x
-		var b := on_line(L, s - back * c[2], side)
-		var pf := Vector3(f.x, high(f.x, f.y) + .035, -f.y)
-		var pb := Vector3(b.x, high(b.x, b.y) + .035, -b.y)
+		var b := on_way(c, c.s - back)
+		var near: bool = eye.distance_squared_to(Vector3(f.x, eye.y, -f.y)) < 8100 and dt > 0
+		var pf := Vector3(f.x, road(f.x, f.y) if near else high(f.x, f.y) + .035, -f.y)
+		var pb := Vector3(b.x, road(b.x, b.y) if near else high(b.x, b.y) + .035, -b.y)
 		var X := (pf - pb).normalized()
 		var Z := X.cross(Vector3.UP).normalized()
 		var T := Transform3D(Basis(X, Z.cross(X), Z), pf)
+		c.T = T
 		var d := eye.distance_to(pf)
-		var lv := 0 if d < 60 or not levels_on else (1 if d < 180 else 2)
-		show_one(c[4][0], lv, many, T, c[5])
-		if c[4].size() > 1:                                          # the trailer: its king pin on the fifth wheel, its axles on the road
-			var ti: Dictionary = traffic[c[4][1]].info
+		var lv := 0 if d < 90 or not levels_on else (1 if d < 260 else 2)
+		show_one(c.kind[0], lv, many, T, c.c0)
+		if c.kind.size() > 1:                                          # the trailer: its king pin on the fifth wheel, its axles on the road
+			var ti: Dictionary = traffic[c.kind[1]].info
 			var hk := T * v3(info.couplings.fifth_wheel)
 			var pin: float = ti.hitch[1][0] - ti.axles[1].x
-			var r := on_line(L, s + (info.couplings.fifth_wheel[0] - pin) * c[2], side)
-			var ax := Vector3(r.x, high(r.x, r.y) + .035 + ti.hitch[1][2], -r.y)
+			var r := on_way(c, c.s + info.couplings.fifth_wheel[0] - pin * .96)      # (it cuts the corner a little)
+			var ax := Vector3(r.x, (road(r.x, r.y) if near else high(r.x, r.y) + .035) + ti.hitch[1][2], -r.y)
 			X = (hk - ax).normalized()
 			Z = X.cross(Vector3.UP).normalized()
 			var B := Basis(X, Z.cross(X), Z)
-			show_one(c[4][1], lv, many, Transform3D(B, hk - B * v3(ti.hitch[1])), c[6])
+			show_one(c.kind[1], lv, many, Transform3D(B, hk - B * v3(ti.hitch[1])), c.c1)
 	for nm in traffic:
 		for q in 3:
 			traffic[nm].mm[q].visible_instance_count = many[nm][q]
@@ -920,18 +1233,11 @@ func _physics_process(dt: float) -> void:
 	if hud == null:
 		return
 	if sea:
-		if not busy:
-			sea.keys(dt)
-			sea.step(dt)
 		return
 	if not busy:
 		var gas := k(KEY_W) + k(KEY_UP) - k(KEY_S) - k(KEY_DOWN)
 		var turn := k(KEY_A) + k(KEY_LEFT) - k(KEY_D) - k(KEY_RIGHT)
 		go("fork", clampf(gas, -1, 1) if who == "fork" else 0.0, clampf(turn, -1, 1) if who == "fork" else 0.0, dt)
-		for v in rides:
-			if who == v or rides[v].v != 0.0:
-				go(v, clampf(gas, -1, 1) if who == v else 0.0, clampf(turn, -1, 1) if who == v else 0.0, dt)
-			rides[v].moves(dt)
 		if who == "fork":
 			hand("lift", k(KEY_R) - k(KEY_F), dt)
 			hand("tilt", k(KEY_Q) - k(KEY_E), dt)
@@ -1002,6 +1308,17 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_C:
 				if rides.has(who):
 					words = rides[who].couple()
+			KEY_B:
+				if garage and garage.shown():
+					garage.hide_it()
+				elif garage:
+					garage.show_for(who)
+			KEY_N:
+				if garage:
+					garage.random(who)
+			KEY_M:
+				if garage:
+					random_traffic()
 			KEY_V:
 				levels_on = not levels_on
 			KEY_T:
@@ -1049,23 +1366,38 @@ func look() -> void:
 	var a: float = drive.fork.a if on else rides[who].a
 	var b := Basis(Vector3.UP, a - PI / 2 + yaw + (.5 if on else .3)) * Basis(Vector3.RIGHT, pitch)
 	var eye := mid + b * Vector3(0, 0, r)
+	var wall := PhysicsRayQueryParameters3D.create(mid, eye, 2)
+	var hit := get_world_3d().direct_space_state.intersect_ray(wall)
+	if hit:                                                       # never inside a house or behind a wall
+		eye = mid + (hit.position - mid) * .93
 	eye.y = maxf(eye.y, high(eye.x, -eye.z) + .4)
 	cam.look_at_from_position(eye, mid)
 
 func _process(dt: float) -> void:
 	if hud == null:
 		return
+	var d := minf(dt, .05)
 	if sea:
+		if not busy:                                                # boats and vehicles move with every picture, not 60 times a second
+			sea.keys(d)
+			sea.step(d)
+			sea.look()
 		sea.send()
 		sea.paint.queue_redraw()
 	else:
-		move_traffic(minf(dt, .1))
+		if not busy:
+			var gas := clampf(k(KEY_W) + k(KEY_UP) - k(KEY_S) - k(KEY_DOWN), -1, 1)
+			var turn := clampf(k(KEY_A) + k(KEY_LEFT) - k(KEY_D) - k(KEY_RIGHT), -1, 1)
+			for v in rides:
+				if who == v or rides[v].v != 0.0:
+					go(v, gas if who == v else 0.0, turn if who == v else 0.0, d)
+				rides[v].moves(d)
+		move_traffic(d)
 	if busy:
 		return
 	var card := get_viewport().get_viewport_rid()
 	hud.text = "%d pictures/s   %d draw calls   %.2f million triangles   card %.1f ms" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.viewport_get_measured_render_time_gpu(card)]
 	if sea:
-		sea.look()
 		hud.text += "\n" + sea.hud()
 		return
 	look()
@@ -1077,12 +1409,14 @@ func _process(dt: float) -> void:
 	else:
 		var r: Ride = rides[who]
 		hud.text += "%s:  W A S D drive   %d km/h" % [RIDES[rides.keys().find(who)][2], absf(r.v * 3.6)]
+		if garage and garage.own.has(who):
+			hud.text += "   B put your own together   N random"
 		var some := []
 		var L := r.list()
 		for i in L.size():
 			some.append("%d %s" % [i + 1, L[i][2]])
 		hud.text += ("\nOpen and shut:  " + "   ".join(some) if some else "") + ("   C trailer off / on" if r.cars.size() > 1 else "") + ("   " + words if words else "")
-	hud.text += "\nTab next machine / on foot   Space doors of the hall near you   J L I K U O overhead crane   T more traffic   V levels %s   Backspace start again   Esc stop" % ("on" if levels_on else "OFF")
+	hud.text += "\nTab next machine / on foot   Space doors of the hall near you   J L I K U O overhead crane   T more traffic   M random traffic   V levels %s   Backspace start again   Esc stop" % ("on" if levels_on else "OFF")
 
 # --- a check, pictures, a measuring run ---
 
@@ -1190,49 +1524,280 @@ func P_near_tree() -> Vector3:
 			return Vector3(P[i * 6], P[i * 6 + 2], -P[i * 6 + 1])
 	return Vector3.ZERO
 
+func along(q: Ride, from: float, fast: float, dt: float) -> void:   # drives by itself along the middle of the longest road, at one speed
+	var L: Array = longest().points
+	var p := on_line(L, from, 0)
+	var f := on_line(L, from + 1, 0) - p
+	q.put(p.x, p.y, f.angle())
+	q.v = fast
+	var keep := q.fast
+	q.fast = maxf(fast, 1)
+	var to := near_line(humps[-1][0], humps[-1][1])
+	for i in 6000:
+		var s := near_line(q.x, q.y)
+		var aim := on_line(L, s + maxf(14, fast), 0) - Vector2(q.x, q.y)
+		q.go(1, clampf(angle_difference(q.a, aim.angle()) * 2.5, -1, 1), dt)
+		if s > to + 45 or q.v < 1:
+			break
+		seen.append([s, q])
+		look_at_it(q, dt)
+	q.fast = keep
+
+var seen := []
+var got := {}
+
+func look_at_it(q: Ride, dt: float) -> void:
+	var up := 1e9
+	for c in q.cars:
+		for w in c.wheels:
+			var air: float = w.h - w.g
+			if air > got.get("air", 0.0):
+				got.air = air
+				got.which = "%s wheel at %.1f, %.0f m on" % [c.d.name, w.x, near_line(q.x, q.y) - near_line(humps[0][0], humps[0][1])]
+			got.air = maxf(got.get("air", 0.0), air)
+			got.under = maxf(got.get("under", 0.0), -air)
+			got.travel = maxf(got.get("travel", 0.0), absf(w.h - (c.z + (w.x - c.mid) * c.p + w.y * c.r)))
+			up = minf(up, air)
+	var c: Ride.Car = q.cars[0]
+	if up > .03:
+		got.time = got.get("time", 0.0) + dt
+		if got.get("was", null) != null:                              # nothing under it: it must fall as anything falls (all its weight together, wheels too)
+			var all: float = c.vz
+			for w in c.wheels:
+				all += w.v * Ride.WHEEL / c.wheels.size()
+			if got.get("all", null) != null and q.cars.size() == 1:
+				var g: float = (got.all - all) / (1 + Ride.WHEEL) / dt
+				got.g0 = minf(got.get("g0", 99.0), g)
+				got.g1 = maxf(got.get("g1", 0.0), g)
+			got.all = all
+		got.was = true
+	else:
+		got.was = null
+		got.all = null
+	got.lean = maxf(got.get("lean", 0.0), rad_to_deg(absf(c.r)))
+	if q.cars.size() > 1:
+		got.pin = maxf(got.get("pin", 0.0), (q.cars[1].root.global_transform * v3(q.cars[1].d.hitch[1])).distance_to(c.root.global_transform * v3(c.d.couplings.fifth_wheel)) * 1000)
+	if is_nan(c.z) or absf(c.z - high(q.x, q.y)) > 5:
+		got.bad = true
+
+func same_shape(a: Node, b: Node, at := "") -> Array:          # two vehicles node by node: [nodes looked at, largest difference in mm, what differs]
+	var out := [0, 0.0, []]
+	var A_ := {}
+	var B_ := {}
+	for q in [[a, A_], [b, B_]]:
+		for x in q[0].find_children("*", "MeshInstance3D", true, false):
+			if x.mesh:
+				var box: AABB = x.mesh.get_aabb()
+				var t := Transform3D()
+				var y: Node3D = x
+				while y != q[0]:
+					t = y.transform * t
+					y = y.get_parent()
+				var n := 0
+				for i in x.mesh.get_surface_count():
+					n += x.mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX].size() / 3
+				q[1][String(x.name)] = [t * box.position, t * box.end, n]
+	for k_ in A_:
+		if not B_.has(k_):
+			out[2].append("no " + k_)
+			continue
+		out[0] += 1
+		out[1] = maxf(out[1], maxf(A_[k_][0].distance_to(B_[k_][0]), A_[k_][1].distance_to(B_[k_][1])) * 1000)
+		if A_[k_][2] != B_[k_][2]:
+			out[2].append("%s %d / %d" % [k_, A_[k_][2], B_[k_][2]])
+	for k_ in B_:
+		if not A_.has(k_):
+			out[2].append("more " + k_)
+	return out
+
+func kit_check() -> void:
+	RenderingServer.render_loop_enabled = false
+	var kit: Kit = garage.kit
+	for q in [["truck_long_square", "truck_square"], ["truck_site", "truck_site"], ["truck_electric", "truck_electric"], ["semi_curtain_long", "curtain"], ["semi_tipper_box", "tipper"], ["semi_low_ramps", "low_loader"]]:
+		if kit.designs.has(q[0]):
+			var two := kit.build(q[0], kit.usual(q[0]), Color.RED, Color.RED)
+			var other := glb(q[1] + "_near.glb")
+			print("KIT %s against the app's own: %s" % [q[0], same_shape(named(other)[q[1]], two[1])])
+			two[1].free()
+			other.free()
+	var r := RandomNumberGenerator.new()
+	r.seed = 3
+	var ms := []
+	var bad := []
+	for i in 60:
+		garage.own.truck = kit.any(r)
+		ms.append(garage.put_on("truck"))
+		var q: Ride = rides.truck
+		for c in q.cars:
+			for w in c.wheels:
+				if not c.n.has(w.node):
+					bad.append([c.d.name, w.node])
+			for m in c.d.moves:
+				if not c.n.has(Ride.key(m)):
+					bad.append([c.d.name, m])
+			if not c.root.global_transform.is_finite() or c.wheels.size() < 4:
+				bad.append(c.d.name)
+		for v in garage.own.truck:
+			for n in kit.designs[v[0]].no:
+				if Kit.same(v[1][n[0]], n[1]) and Kit.same(v[1][n[2]], n[3]):
+					bad.append(["does not go together", v[0], n])
+		for k_ in 40:
+			q.go(1, .3, 1.0 / 60)
+		if q.v < .5 and q.cars[0].holds > 0:
+			bad.append("does not drive: " + q.cars[0].d.name)
+		if q.cars.size() > 1:
+			var off: float = (q.cars[1].root.global_transform * v3(q.cars[1].d.hitch[1])).distance_to(q.cars[0].root.global_transform * v3(q.cars[0].d.couplings.fifth_wheel)) * 1000
+			if off > 1:
+				bad.append(["king pin", off])
+		place_all()
+	ms.sort()
+	print("KIT 60 vehicles at random: built in %.0f ms, the slowest %.0f ms; faults: %s" % [ms[30], ms[-1], bad.slice(0, 6)])
+	var t := Time.get_ticks_msec()
+	random_traffic()
+	print("KIT random traffic: %d ms" % (Time.get_ticks_msec() - t))
+	for nm in traffic:
+		if nm.begins_with("own"):
+			var some := []
+			for m in traffic[nm].mm:
+				var n := 0
+				for i in m.mesh.get_surface_count():
+					n += m.mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX].size() / 3
+				some.append(n)
+			print("KIT   ", traffic[nm].info.name, " ", some)
+
+func garage_shots(folder: String) -> void:                     # the panel, and nine vehicles drawn at random
+	garage.chance.seed = int(opt.get("seed", "7"))
+	who = "truck"
+	yaw = .5
+	garage.show_for("truck")
+	look()
+	set_process(false)
+	await snap_as_is(folder, "panel")
+	garage.hide_it()
+	hud.visible = false
+	set_traffic(0)
+	for i in 9:
+		garage.random("truck")
+		var q: Ride = rides.truck
+		var c: Ride.Car = q.cars[0]
+		var l: float = c.d.size.front - q.cars[-1].d.size.rear + (0.0 if q.cars.size() < 2 else 3.0)
+		var B := c.root.global_transform
+		await snap(folder, "random%d" % i, B * Vector3(c.d.size.front + 4.5, 2.6, -7.5 - l * .15), B * Vector3(-l * .22, 1.4, 0))
+	random_traffic()
+	var i := 0
+	for nm in traffic:
+		if nm.begins_with("own") and i < 9:
+			for lv in 3:
+				for m in traffic:
+					for x in traffic[m].mm:
+						x.visible_instance_count = 0
+				var mm: MultiMesh = traffic[nm].mm[lv]
+				var h := high(0, 0) + 40
+				mm.instance_count = 1
+				mm.visible_instance_count = 1
+				mm.set_instance_transform(0, Transform3D(Basis(), Vector3(0, h, 0)))
+				var z: Dictionary = traffic[nm].info.size
+				var l: float = z.front - z.rear
+				await snap(folder, "own%d_%d" % [i, lv], Vector3(z.front + l * .35, h + 3, -l * .6 - 2), Vector3((z.front + z.rear) / 2, h + 1.2, 0))
+			i += 3
+
+func snap_as_is(folder: String, nm: String) -> void:
+	for i in 4:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(folder.path_join(nm + ".png"))
+
+func traffic_check() -> void:                                 # a minute and a half of traffic: does anything jump, turn on the spot, drive through something, or stand still for ever?
+	RenderingServer.render_loop_enabled = false                  # (nothing is looked at here)
+	var dt := 1.0 / 30
+	set_traffic(int(opt.get("trucks", "160")))
+	for q in rides:
+		rides[q].put(rides[q].x, rides[q].y, rides[q].a)
+	var jumps := 0
+	var turns := 0
+	var again := 0
+	var through := 0
+	var into := 0
+	var gone := 0.0
+	var worst := 0.0
+	var where := []
+	for i in 90 * 30:
+		var was := []
+		for c in cars:
+			was.append([c.T, c.way[0], c.v])
+		move_traffic(dt)
+		for j in cars.size():
+			var c: Dictionary = cars[j]
+			var m: float = c.T.origin.distance_to(was[j][0].origin)
+			gone += c.v * dt
+			var turn := rad_to_deg(c.T.basis.x.angle_to(was[j][0].basis.x))
+			if m > 40 or (c.way.size() == 1 and m > 5):
+				again += 1                                                 # came in again at another edge of the map
+			elif i > 0:
+				if m > c.v * dt * 1.6 + .1:
+					jumps += 1
+				worst = maxf(worst, turn)
+				if turn > 12:
+					turns += 1
+					if where.size() < 4:
+						where.append([c.kind[0], c.line, snappedf(c.s, .1), snappedf(turn, 1), snappedf(m, .01)])
+		if i % 60 == 30:
+			for j in cars.size():
+				var a: Dictionary = cars[j]
+				var nose: Vector3 = a.T * Vector3(a.front, 1, 0)
+				for l in cars.size():
+					if l == j:
+						continue
+					var b: Dictionary = cars[l]
+					if absf(b.T.origin.x - nose.x) + absf(b.T.origin.z - nose.z) > 30:
+						continue
+					var q: Vector3 = b.T.affine_inverse() * nose
+					if q.x < b.front - .3 and q.x > -b.long + .5 and absf(q.z) < 1.0:
+						through += 1
+						if a.v > .2 and where.size() < 8:
+							where.append(["in", a.kind[0], a.line, b.line, snappedf(a.v, .1), snappedf(q.x, .1), snappedf(q.z, .1)])
+				for r in rides:
+					for car in rides[r].cars:
+						var q: Vector3 = car.root.global_transform.affine_inverse() * nose
+						if q.x < car.d.size.front and q.x > car.d.size.rear and absf(q.z) < 1.2:
+							into += 1
+	var still := 0
+	for c in cars:
+		if c.v < .1:
+			still += 1
+	var why := {}
+	for c in cars:
+		if c.v < .1:
+			var k_: String = "road" if c.gap < 1 else ("machine" if c.get("block", 99.0) < 1 else ("crossing" if c.get("cross", 99.0) < 1 else "other"))
+			why[k_] = why.get(k_, 0) + 1
+	print("TRAFFIC standing for ", why)
+	print("TRAFFIC %d vehicles, 90 s: %.0f m each; %d came in again at another edge; jumps %d; turned more than 12 degrees in one picture %d (most %.1f); nose inside another %d of %d looks; inside a parked machine %d; standing at the end %d; %s" % [cars.size(), gone / cars.size(), again, jumps, turns, worst, through, cars.size() * 45, into, still, where])
+
 func ride_check() -> void:                                    # road vehicles on their springs, and what opens on them
-	var dt := 1.0 / 120
+	var dt := 1.0 / 60
 	for r in rides:
+		if opt.has("only") and not r in opt.only.split(","):       # (so that they can be checked side by side)
+			continue
 		var q: Ride = rides[r]
 		var c: Ride.Car = q.cars[0]
-		var L: Array = longest().points
-		var s0 := near_line(humps[0][0], humps[0][1]) - 60
-		var p := on_line(L, s0, 0)
-		var f := on_line(L, s0 + 1, 0) - p
+		var s0 := near_line(humps[0][0], humps[0][1]) - 40
+		var p := on_line(longest().points, s0, 0)
+		var f := on_line(longest().points, s0 + 1, 0) - p
 		q.put(p.x, p.y, f.angle())
 		var z0: float = c.z
 		var most := 0.0
-		for i in 360:
+		for i in 180:
 			q.go(0, 0, dt)
 			most = maxf(most, absf(c.z - z0) * 1000)
-		# along the middle of the road over the humps at 20 km/h
-		var up := 0.0; var wheel := 0.0; var nod := 0.0; var lean := 0.0; var gap := 0.0; var stop := 0
-		for i in 3400:
-			q.v = 5.6
-			var s := near_line(q.x, q.y)
-			var to := on_line(L, s + 14, 0) - Vector2(q.x, q.y)
-			var want := clampf(angle_difference(q.a, to.angle()) * 2.5, -1, 1)
-			q.go(1, want, dt)
-			q.v = 5.6
-			if q.v == 0: stop += 1
-			for w in c.wheels:
-				wheel = maxf(wheel, absf(w.w))
-			var flat_z := (high(q.x, q.y) + .03)
-			up = maxf(up, absf(c.z - c.mid * c.p - flat_z))
-			lean = maxf(lean, rad_to_deg(absf(c.r)))
-			if q.cars.size() > 1:
-				var t: Node3D = q.cars[1].root
-				gap = maxf(gap, (t.global_transform * v3(q.cars[1].d.hitch[1])).distance_to(c.root.global_transform * v3(c.d.couplings.fifth_wheel)) * 1000)
-			if s > near_line(humps[2][0], humps[2][1]) + 24:
-				break
 		if c.root.global_transform.basis.y.y < .9 or c.root.global_transform.basis.determinant() < .99:
 			print("RIDE %s: NOT UPRIGHT" % r)
-		for w in c.wheels:                                             # and its tyres touch the road
-			var foot: Vector3 = c.root.global_transform * Vector3(c.rest[w.node].origin.x, c.rest[w.node].origin.y + w.w - w.r, c.rest[w.node].origin.z)
-			gap = maxf(gap, 0.0)
-			if absf(foot.y - road(foot.x, -foot.z)) > .02:
-				print("RIDE %s: a tyre %.0f mm off the road" % [r, (foot.y - road(foot.x, -foot.z)) * 1000])
-		print("RIDE %s: standing 3 s moves %.2f mm; over the humps at 20 km/h a wheel goes %.0f mm against the body, the body %.0f mm, leans %.1f deg, king pin off %.2f mm" % [r, most, wheel * 1000, up * 1000, lean, gap])
+		print("RIDE %s: standing 3 s moves %.2f mm" % [r, most])
+		for kmh in [20, 50, 80]:
+			got = {}
+			along(q, s0, kmh / 3.6, dt)
+			print("RIDE %s at %d km/h: wheels up to %.0f mm over the road (%s), all of them in the air for %.2f s%s; %.0f mm into the tyre; travel %.0f mm; leans %.1f deg; king pin off %.2f mm%s" % [r, kmh, got.air * 1000, got.get("which", ""), got.get("time", 0.0), (" falling at %.2f - %.2f m/s2" % [got.g0, got.g1]) if got.has("g0") else "", got.under * 1000, got.travel * 1000, got.lean, got.get("pin", 0.0), "  BAD" if got.has("bad") else ""])
+		# drawn axle beams lean as their wheels stand
+		q.put(p.x, p.y, f.angle())
 		# brake hard, then a bend (flat numbers: the ground is hilly, so taken against the same drive without springs would be better)
 		var line := []
 		for k_ in q.list().size():
@@ -1318,6 +1883,36 @@ func sea_check() -> void:
 			if i > 60 * 60:
 				lo = lo.min(Vector2(b.x, b.y)); hi = hi.max(Vector2(b.x, b.y))
 		print("SEA %s: rolls every %.2f s (the app: %.1f), lies %.3f m off her water line, %.1f knots (%.1f), circle %.0f m (%.0f), leans %.1f deg" % [b.d.name, T, b.d.figures.roll_period, b.z, top, b.d.kind.top, hi.x - lo.x, b.d.kind.turn_lengths * b.d.kind.length, rad_to_deg(b.roll)])
+	# the boat as she is drawn against the water as it is, at her four ends: does she go with the wave she lies in?
+	for k_ in Sea.TYPES:
+		sea.set_kind(k_)
+		for ahead in [0.0, .6]:
+			for b in sea.boats:
+				b.x = 4000.0; b.y = -3000.0; b.a = .4; b.gas = ahead; b.helm = 0; b.v = ahead * b.d.kind.top * .5144; b.turn = 0.0
+				sea.t = 0
+				sea.settle()
+				b.v = ahead * b.d.kind.top * .5144
+				var S := {"ends": [0.0, 0.0, 0.0], "sides": [0.0, 0.0, 0.0], "up": [0.0, 0.0, 0.0]}
+				var off := 0.0
+				var cnt := 0
+				for i in 30 * 60:
+					sea.t += 1.0 / 30
+					b.go(1.0 / 30)
+					if i < 150 or i % 3:
+						continue
+					var e := []
+					for q in [Vector3(b.L * .4, 0, 0), Vector3(-b.L * .4, 0, 0), Vector3(0, 0, -b.B / 2), Vector3(0, 0, b.B / 2)]:
+						var w: Vector3 = b.global_transform * q
+						var h: float = sea.height(w.x, -w.z)
+						e.append([w.y, h])
+						off += pow(w.y - h, 2)
+						cnt += 1
+					for r in [["ends", e[0][0] - e[1][0], e[0][1] - e[1][1]], ["sides", e[2][0] - e[3][0], e[2][1] - e[3][1]], ["up", (e[0][0] + e[1][0] + e[2][0] + e[3][0]) / 4, (e[0][1] + e[1][1] + e[2][1] + e[3][1]) / 4]]:
+						S[r[0]][0] += r[1] * r[2]; S[r[0]][1] += r[1] * r[1]; S[r[0]][2] += r[2] * r[2]
+				var say := ""
+				for q in ["up", "ends", "sides"]:
+					say += "  %s %.2f" % [{"up": "up and down", "ends": "bow to stern", "sides": "side to side"}[q], S[q][0] / sqrt(maxf(S[q][1] * S[q][2], 1e-12))]
+				print("SEA with the wave (1 = exactly, -1 = against it), %s, %s%s: %s; her water line is %.2f m off the water on average" % [k_, b.d.name, " under way" if ahead else "", say, sqrt(off / cnt)])
 	# in each sea for four minutes: how much she moves; a crate lifted from the quay onto the deck
 	for k_ in Sea.TYPES:
 		sea.set_kind(k_)
@@ -1390,6 +1985,22 @@ func lift_one(b: Boat) -> String:                              # the crane worke
 
 func sea_shots(folder: String) -> void:
 	hud.visible = false
+	if opt.has("marks"):                                          # balls where the program says the water is: half of each must stand out of the drawn water
+		var m := SphereMesh.new()
+		m.radius = .25
+		m.height = .5
+		for i in 160:
+			var x := MeshInstance3D.new()
+			x.mesh = m
+			var px: float = sea.boats[0].x - 14 + (i % 16) * 2.0
+			var py: float = sea.boats[0].y - 24 + (i / 16) * 2.0
+			x.position = Vector3(px, sea.height(px, py), -py)
+			sea.add_child(x)
+		var b0: Boat = sea.boats[0]
+		cam.look_at_from_position(Vector3(b0.x - 6, 4, -b0.y + 27), Vector3(b0.x, .5, -b0.y + 8))
+		sea.send()
+		await snap(folder, "marks", cam.position, Vector3(b0.x, .5, -b0.y + 8))
+		return
 	var only: String = opt.get("only", "")
 	var dt := 1.0 / 30
 	var b: Boat = sea.boats[0]
@@ -1584,6 +2195,59 @@ func shots(folder: String) -> void:
 	for r in rows:
 		if only == "" or r[0] in only.split(","):
 			await snap(folder, r[0], r[1], r[2])
+
+func inspect(folder: String) -> void:                        # every vehicle from close by: standing, steering, on a hump; the traffic's three levels side by side
+	hud.visible = false
+	var only: String = opt.get("only", "")
+	var home := {}
+	for r in rides:
+		var q: Ride = rides[r]
+		home[r] = [q.x, q.y, q.a]
+	for r in rides:
+		if only != "" and not r in only.split(","):
+			continue
+		for o in rides:
+			rides[o].visible = o == r
+		var q: Ride = rides[r]
+		var hx: Array = humps[2]
+		var L: Array = longest().points
+		var s0 := near_line(hx[0], hx[1])
+		var p := on_line(L, s0 - 30, 0)
+		var f := on_line(L, s0 - 29, 0) - p
+		q.put(p.x, p.y, f.angle())
+		for i in int(opt.get("steps", "330")):
+			q.v = 6.0
+			q.go(1, .0 if i < 280 else 1.0, 1.0 / 60)
+		q.moves(.01)
+		set_traffic(0)
+		for i in q.cars.size():
+			var c: Ride.Car = q.cars[i]
+			var B := c.root.global_transform
+			var m: float = (c.d.size.front + c.d.size.rear) / 2
+			var l: float = c.d.size.front - c.d.size.rear
+			for w in [["left", Vector3(m + l * .2, 1.6, -l * .62 - 2), Vector3(m, 1.1, 0)], ["right", Vector3(m - l * .2, 1.6, l * .62 + 2), Vector3(m, 1.1, 0)], ["front", Vector3(c.d.size.front + 4.5, 1.8, -3.5), Vector3(c.d.size.front - 2, 1.2, 0)], ["rear", Vector3(c.d.size.rear - 4.5, 2.2, 3.5), Vector3(c.d.size.rear + 2, 1.2, 0)], ["low", Vector3(c.d.axles[-1].x + 2.6, .45, -3.4), Vector3(c.d.axles[-1].x, .6, 0)]]:
+				await snap(folder, "%s%d_%s" % [r, i, w[0]], B * w[1], B * w[2])
+	if only == "" or "traffic" in only.split(","):
+		for o in rides:
+			rides[o].visible = false
+		var i := 0
+		for nm in traffic:
+			var c: Array = longest().points[60 + 12 * i]
+			var h := high(c[0], c[1]) + 30
+			for lv in 3:
+				for m in traffic:
+					for x in traffic[m].mm:
+						x.visible_instance_count = 0
+				var mm: MultiMesh = traffic[nm].mm[lv]
+				mm.instance_count = 1
+				mm.visible_instance_count = 1
+				mm.set_instance_transform(0, Transform3D(Basis(), Vector3(c[0], h, -c[1])))
+				mm.set_instance_color(0, Color(.5, .05, .03))
+				set_process(false)
+				var z: Dictionary = traffic[nm].info.size
+				var l: float = z.front - z.rear
+				await snap(folder, "t_%s_%d" % [nm, lv], Vector3(c[0] + z.front + l * .35, h + 3, -c[1] - l * .6 - 2), Vector3(c[0] + (z.front + z.rear) / 2, h + 1.2, -c[1]))
+			i += 1
 
 func measure() -> void:                                       # the same way through the map with 20, 160, 640 trucks; the result beside the program
 	var secs := float(opt.get("measure", "4")) if float(opt.get("measure", "4")) > 0 else 4.0

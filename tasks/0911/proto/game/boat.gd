@@ -17,6 +17,8 @@ var roll := 0.0; var vr := 0.0           # port side up +
 var T_heave := 3.0; var T_pitch := 3.0; var T_roll := 5.0
 var L := 10.0; var B := 4.0
 var spin := 0.0
+var hold := .3                            # how much the water holds her rolling back: the app's own number is less, for a ship that lies still; here she soon goes with the wave
+var last := []                            # what the waves wanted a moment ago
 var crane := {}                          # {boom, jib, out, slew, rope} and what hangs in it
 var hook_at := Vector3.ZERO; var hook_v := Vector3.ZERO
 var load_: Node3D = null
@@ -46,6 +48,7 @@ func setup(root: Node3D, info: Dictionary, s: Sea) -> void:
 	T_heave = TAU / sqrt(G * area / (2.0 * V))                       # (as much water goes along as she weighs)
 	T_pitch = TAU / sqrt(G * (L * L / 12.0 * area / V * .8) / (2.0 * pow(.25 * L, 2)))
 	T_roll = d.figures.roll_period
+	hold = maxf(d.kind.roll_damping, float(sea.game.opt.get("hold", ".5" if L < 40 else ".45")))
 	for m in d.moves:
 		if "door" in m or m == "mob":
 			open[m] = [0.0, 0.0]
@@ -94,9 +97,9 @@ static func sinc(u: float) -> float:
 static func fit(u: float) -> float:
 	return 1.0 - u * u / 10.0 if absf(u) < .02 else 3.0 * (sin(u) - u * cos(u)) / (u * u * u)
 
-func swing(is_: float, vel: float, to: float, T: float, damp: float, dt: float) -> Vector2:
-	var w := TAU / T
-	vel += (w * w * (to - is_) - 2.0 * damp * w * vel) * dt
+func swing(is_: float, vel: float, to: float, to_v: float, T: float, damp: float, dt: float) -> Vector2:
+	var w := TAU / T                                                 # the water damps her against its own movement: she goes along with a slow wave
+	vel += (w * w * (to - is_) + 2.0 * damp * w * (to_v - vel)) * dt
 	return Vector2(is_ + vel * dt, vel)
 
 func go(dt: float) -> void:
@@ -113,18 +116,23 @@ func go(dt: float) -> void:
 	x += cos(a) * v * dt
 	y += sin(a) * v * dt
 	var w := wanted()
-	var q := swing(z, vz, w[0], T_heave, .28, dt)
+	var wv := [0.0, 0.0, 0.0]
+	if last.size() and dt > 0:
+		for i in 3:
+			wv[i] = clampf((w[i] - last[i]) / dt, -6, 6)
+	last = w
+	var q := swing(z, vz, w[0], wv[0], T_heave, .45, dt)
 	z = q.x; vz = q.y
 	var trim := 0.0
 	var fr := absf(v) / sqrt(G * L)
 	if fr > .35:
 		trim = deg_to_rad(3.2) * smoothstep(.35, .9, fr)
-	q = swing(pitch, vp, w[1] + trim, T_pitch, .30, dt)
+	q = swing(pitch, vp, w[1] + trim, wv[1], T_pitch, .45, dt)
 	pitch = q.x; vp = q.y
 	var lean := v * turn / G * .8                                    # she leans out of a turn to port: port side up
 	if crane:
 		lean += heel()
-	q = swing(roll, vr, w[2] + lean, T_roll, d.kind.roll_damping, dt)
+	q = swing(roll, vr, w[2] + lean, wv[2], T_roll, hold, dt)
 	roll = q.x; vr = q.y
 	place()
 	spin += (gas * 14.0 + v) * dt
@@ -153,7 +161,7 @@ func place() -> void:
 	U = X.cross(-P).normalized()
 	if U.y < 0:
 		U = -U
-	global_transform = Transform3D(Basis(X, U, -P) * Basis(Vector3.RIGHT, roll * -1.0), Vector3(x, z, -y))
+	global_transform = Transform3D(Basis(X, U, -P) * Basis(Vector3.RIGHT, roll), Vector3(x, z, -y))
 
 # --- her deck crane: a boom and a jib with their two rams, two telescopes, a winch ---
 

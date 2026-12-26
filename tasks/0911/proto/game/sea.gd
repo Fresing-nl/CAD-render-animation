@@ -261,6 +261,7 @@ func settle() -> void:
 		var w: Array = b.wanted()
 		b.z = w[0]; b.pitch = w[1]; b.roll = w[2]
 		b.vz = 0.0; b.vp = 0.0; b.vr = 0.0
+		b.last = []
 		b.place()
 
 # --- the quay and what one lifts ---
