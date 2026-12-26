@@ -167,7 +167,12 @@ kept per length: `tests/test_ship_frame.py`'s laden ships 14 – 21 s → under 
 - `test_names_lie_on_the_plating` leaves rubber tubes out; `tests/test_boats_rubber.py` looks at those.
 - Decks, houses and masts of the four fast boats share one kit: a new small boat with a house needs mostly numbers (`boat_fast_hull.py`, `boat_fast_house.py`).
 
-RUNS
+**Runs:** one `[full run]` (51903948433, 165 jobs), green after one job was run again: `test_render_server.py::test_both_cards_share_the_film…` (task 0878a's, a matter
+of timing: the slower card got no frame; passes here). Before it one lane run red (`tests/test_ship_frame.py`: the patrol vessel's davit). `TARGET_MIN` 7.0 as in 0908a.
+**Model and effort:** Opus · High, right: hulls and houses from drawings, several at once.
+
+**Waits:** for his OK on the page (also https://claude.ai/artifact/4t4NHuhFGFDFBGFUNb4Zx4, private to him), and to queue for 0890a and 0892b on `main` (its branch holds their commits).
+Then, in a session on `claude/cool-cori-qoqchd`: his picks → `offered=True` in `core/boats/designs/<type>.py` (needs a run again), else as it is: `python3 tools/merge_train.py --queue --task 0892c`.
 
 # 0892g – In the app
 
