@@ -285,7 +285,7 @@ class FRESING_OT_more_rows(bpy.types.Operator):
 
 def button(layout, context, where: str = "") -> None:
     """More rows / Fewer rows, as the time line is now. ``where``: added to its name outside the time line."""
-    win, area = time_line(context.window, context.area)
+    win, area = time_line(getattr(context, "window", None), getattr(context, "area", None))
     high = win is not None and is_high(win.scene, win, area)
     layout.operator(FRESING_OT_more_rows.bl_idname, text=("Fewer rows" if high else "More rows") + where,
                     icon="TRIA_DOWN" if high else "TRIA_UP")
