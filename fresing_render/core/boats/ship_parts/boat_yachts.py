@@ -100,7 +100,7 @@ FLY = 3.10                                                # the flying bridge's 
 def motor_house(v, b, parts, moves, lamps):
     X = b.X
     # the saloon: a low wall, a band of raked glass all round, open to the cockpit through a glass door
-    c = K.House([C.ring(b, .90, [(9.55, .62), (8.5, 1.36), (2.62, 1.62)]), C.ring(b, 2.06, [(9.18, .60), (8.12, 1.30), (2.62, 1.56)]), C.ring(b, 2.92, [(7.52, .56), (6.66, 1.16), (2.62, 1.44)]),
+    c = K.House([C.ring(b, .90, [(9.55, .62), (8.5, 1.36), (2.66, 1.62)]), C.ring(b, 2.06, [(9.18, .60), (8.12, 1.30), (2.62, 1.56)]), C.ring(b, 2.92, [(7.52, .56), (6.66, 1.16), (2.62, 1.44)]),
                  C.ring(b, 3.02, [(7.42, .55), (6.6, 1.15), (2.60, 1.43)])], .10, .05, "gel_house", "gel_house", bands={1: "frit"})
     c.drop = .75
     kw = dict(rim=.03, r=.07, stand=.008)

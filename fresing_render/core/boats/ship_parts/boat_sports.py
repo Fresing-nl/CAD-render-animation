@@ -140,7 +140,7 @@ def kayak(v, b, parts, moves, lamps):
     else:
         z = b.deck(2.3) + .055
         parts += oar((X(2.2), -.02, z), (X(3.0), .0, z + .0), 1.09, "body", "orange", .46, .17) + oar((X(2.2), -.02, z), (X(1.4), -.04, z), 1.09, "body", "orange", .46, .17)
-    C.marks(b, v, parts, tree, (3.05, .155), None, .05)
+    C.marks(b, v, parts, tree, (3.0, .115), None, .045)
     return V, T
 
 
@@ -217,7 +217,7 @@ def board(v, b, parts, moves, lamps):
     else:
         parts += oar((X(.55), .06, .09), (X(1.8), .02, .09), 2.0, "body", "orange", .46, .18)
     if not light():                                                                                   # her name lies on the deck ahead of the rider, read from where they stand
-        parts += K.letters(v.name, .085, lambda u, w: (E([X(2.20) + w, -u, .072]), E([0, 0, 1.0])), "funnel", "NAME")
+        parts += K.letters(v.name, .085, lambda u, w: (E([X(2.20) + w, -u, .072]), E([0, 0, 1.0])), "mark", "NAME")
     return V, T
 
 
@@ -280,7 +280,7 @@ def jet_craft(v, b, parts, moves, lamps):
     if v.people == "yes" and not light():
         sit(b, parts, X(1.28), 0, .66, 0, C.ASTRIDE, 1.76, 2)
     C.marks(b, v, parts, tree, None, None, .09)
-    C.marks(b, v, parts, tree, (1.55, .22), None, .085)
+    C.marks(b, v, parts, tree, (1.9, .11), None, .07, mat="funnel")
     return V, T
 
 

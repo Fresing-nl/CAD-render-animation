@@ -152,7 +152,7 @@ def houseboat(v, b, parts, moves, lamps):
     parts += bicycle((X(2.1), -b.Y(2.30), .66), 4) + (bicycle((X(1.95), -b.Y(2.12), .66), -5, "red") if close() else [])
     g = X(3.6)
     parts += [box("GANGWAY", "plank", (.80, 2.3, .06), (g, b.Y(2.70) + 1.08, .74), .01)] + [tube("GANGWAY RAIL", "house", F._soft([(g + q, b.Y(2.72), .76), (g + q, b.Y(2.72), 1.66), (g + q, b.Y(2.70) + 2.15, 1.66), (g + q, b.Y(2.70) + 2.15, .76)], .08), .018, 8) for q in (-.38, .38)] if v.gangway == "out" else []
-    C.marks(b, v, parts, tree, (14.0, .285), None, .14)
+    C.marks(b, v, parts, tree, (14.0, .215), None, .13)
     return V, T
 
 
