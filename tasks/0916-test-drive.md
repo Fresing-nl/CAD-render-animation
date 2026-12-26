@@ -41,3 +41,31 @@ One owner per file: **a** never touches `drive_live.py`, `ops_drive_live.py`; **
 
 **An independent tester** drives with random keys and compares live against Build at 200 moments, on the flat, over the plank deck and on a slope.
 **Done when:** the above for car, truck and all-terrain crane · a clip for the owner's OK · one green `[full run]`, `changes/0916b.md`, report, queued.
+
+## Report 0916b (26 Dec 2026)
+
+**What changed.** A vehicle on its wheels moves while somebody drives it, as it does in the film: every wheel rolls and follows the ground, each front wheel
+steers with its own angle, the steering wheel goes along, the body leans, dips and swings. A crane with crab steering turns all its axles. The tracks of a machine
+on track sets run (they cost nothing extra); how its sets tilt over a bump stays Build's, because it is worked out over the whole way. Wheels turned over while it
+stands are kept in the take, so the film shows them. The stand-in of a big machine turns its wheels too. Tyres that squash (0847e) stand and roll the same; the flat
+is drawn after Build only.
+
+**How.** The sums are Build's: `core/vehicle_live.py` carries the same springs and the same rolling on from picture to picture
+(notes: `tasks/layout/0916b.md`). Nothing is keyed or made while driving.
+
+**Live against the film**, wheels, read from Blender's own places (web machine):
+
+| | flat | slope 9 % | plank deck |
+| --- | --- | --- | --- |
+| car | 1.2 mm · 0.5° | 2.2 mm · 0.5° | 2.7 mm · 0.4° |
+| truck | 1.5 mm · 0.1° | 2.3 mm · 0.2° | 0.9 mm · 0.1° |
+| all-terrain crane, road | 1.5 mm · 0.1° | 1.8 mm · 0.1° | 1.4 mm · 0.1° |
+| all-terrain crane, crab | 1.5 mm · 0.1° | 1.4 mm · 0.1° | 1.4 mm · 0.1° |
+
+@@TESTER@@
+
+@@SPEED@@
+
+**Clip for the owner's OK:** `tasks/0916/live_clip.mp4` – left while driving, right the film after Build.
+
+@@REST@@

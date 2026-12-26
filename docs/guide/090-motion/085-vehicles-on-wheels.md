@@ -57,7 +57,7 @@ them. There is nothing to set: **Drives as** shows the vehicle's own name.
 - Pick a preset under **Drives as** for how fast it goes and speeds up; axles and steering stay the vehicle's own. **Without wheels** goes along any
   line, so its wheels may slip there, and Build says so.
 - Another step or a [lead motion](#lead-motions) that steers it during the drive: Build names the two.
-- Not yet: crab steering turns no wheels (they slide sideways), and a trailer does not follow by itself. Build says the first.
+- Crab steering turns the wheels of a vehicle whose axles can all steer. On any other they slide sideways there, and Build says so.
 
 <a id="vehicle-ride"></a>
 **Over bumps and through bends.** On a drive the wheels follow whatever is under them – the floor, a ramp, a deck, an imported ground, the terrain – and its body rides on its springs: the nose dips when it
