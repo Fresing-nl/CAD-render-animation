@@ -142,8 +142,8 @@ def arm(v):
     c = cross(o)
     ring = c.offset(-.012 * k, X.m3.JoinType.Round, 2.0, 24) - c.offset(-.022 * k, X.m3.JoinType.Round, 2.0, 24)
     ring = ring - cross(M([(.43, 1.12), (.47, .42), (.575, .30), (.55, 0), (.90, -.1), (.90, 1.12)])) - cross(M([(rear[0] - .3, 0), (rear[0] + .02, 0), (rear[0] + .02, 2), (rear[0] - .3, 2)]))
-    if not straight:                                                  # room for the lifting cylinder, that lies along the arm when it is up
-        ring = ring - cross(M([(-1.15, .9), (-.42, .9), (-.42, 1.18), (-.62, 1.215), (-1.15, 1.31)]))
+    # room for the lifting cylinder, that lies along the arm when it is up
+    ring = ring - cross(M([(-1.15, .9), (-.42, .9), (-.42, 1.18), (-.62, 1.215), (-1.15, 1.31)]))
     for q in ring.simplify(pick(.0012, .005, .01)).decompose():
         out.append(K.sheet("LIFT ARM WEB", "body", q, SIDE, -t + e - .002, t - e + .002, 0))
     z, p = low, lambda a, b: (float(M((a, b))[0]), 0.0, float(M((a, b))[1]))
