@@ -267,7 +267,7 @@ def house(q):
             m = Model([])
             K.work_lamp(m, "work.front", (front - .62 * s, -(W + bay) / 2, deck + .045 * s), (1, 0, -.15), size=(.15, .11, .06))
             ym = -W - .10 * s                                         # the right mirror on a bow, on the tank's house
-            b.add(X.pipe([(front - .30 * s, -W + .06 * s, deck - .30 * s), (front - .12 * s, ym, deck - .22 * s), (front - .12 * s, ym, deck + .28 * s)], .012, .06, name="MIRROR ARM", nuts=False, n=6),
+            b.add(X.pipe([(front - .30 * s, -W + .06 * s, deck - .30 * s), (front - .12 * s, ym, deck - .22 * s), (front - .12 * s, ym, deck + .28 * s)], .012, .06, name="MIRROR ARM", nuts=False, n=6 if K.close() else 8),
                   X.pressed("MIRROR CASE", "plastic", [(front - .10 * s, deck - .12 * s), (front - .05 * s, deck - .12 * s), (front - .05 * s, deck + .26 * s), (front - .10 * s, deck + .26 * s)], .02, SIDE, ym - .09 * s, ym + .09 * s, .015, pick(4, 1, 1), pick(3, 1, 1)),
                   rbox("MIRROR GLASS", "mirror", (.004, .145 * s, .34 * s), (front - .101 * s, ym, deck + .07 * s), 0, 0))
             for e in BOTH:
@@ -351,7 +351,7 @@ def weight(q):
         m = 2 if q.fall or not X.near() else 3                                        # cast slabs on each other
         Z = np.linspace(zf, z1, m + 1) if m > 2 else np.array([zf, zf + (z1 - zf) * .40, z1])
         for i, (a, c) in enumerate(zip(Z, Z[1:])):
-            b.add(X.pressed("COUNTERWEIGHT", "greypaint" if i == 0 and q.fall else "body", o, rr, TOP, a, c - .006, (.02 * s, rim if i == m - 1 else .02 * s), pick(9, 5, 1), pick(4, 3, 1)))
+            b.add(X.pressed("COUNTERWEIGHT", "greypaint" if i == 0 and q.fall else "body", o, rr, TOP, a, c - .006, (.02 * s, rim if i == m - 1 else .02 * s), pick(14, 5, 1), pick(5, 3, 1)))
         if X.near():
             for e in BOTH:                                            # lifting eyes, tail lamps, the bolts that hold it
                 b.add(tube("LIFTING EYE", "castiron", [((x0 + x1) / 2, e * W * .5 - .07 * s, z1 - .02), ((x0 + x1) / 2, e * W * .5 - .07 * s, z1 + .06 * s), ((x0 + x1) / 2, e * W * .5 + .07 * s, z1 + .06 * s), ((x0 + x1) / 2, e * W * .5 + .07 * s, z1 - .02)], .018 * s, pick(8, 5, 3)))

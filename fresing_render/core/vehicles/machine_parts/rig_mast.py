@@ -25,7 +25,7 @@ LEAN = (Move("reach", "Mast's carrier up", -5.0, 20.0, "°", 1.0, 0.0), Move("le
 
 
 # --------------------------------------------------------------------------------------------- ropes
-def rope_way(a, wheels, b, n=8) -> list:
+def rope_way(a, wheels, b, n=13) -> list:
     """A rope from ``a`` round ``wheels`` = [(x, y, z, r, turn)] to ``b``, each straight touching both its wheels; ``turn`` = +1 it turns left there (seen from
     the machine's right side: x forward, z up), -1 right. A wheel it would run round nearly whole is passed by."""
     W = [(a[0], a[1], a[2], 0.0, 1), *wheels, (b[0], b[1], b[2], 0.0, 1)]
@@ -63,7 +63,7 @@ def bent(P, n) -> list:
     return np.stack([np.interp(at, np.arange(len(F)), F[:, k]) for k in range(3)], 1).tolist()
 
 
-def long_hose(i, name, on, a, da, b, db, r, slack=1.05, n=21, tied=False) -> Line:
+def long_hose(i, name, on, a, da, b, db, r, slack=1.05, n=45, tied=False) -> Line:
     """``machine_arm.hose`` for one of several metres: laid through more points, or its bends had corners. ``tied`` = it hangs along the
     mast however that lies, as it is strapped to it before the mast goes down."""
     q = hose(i, name, on, a, da, b, db, r, slack)
@@ -73,7 +73,7 @@ def long_hose(i, name, on, a, da, b, db, r, slack=1.05, n=21, tied=False) -> Lin
         A, B, zero = at(*a, on), at(*b, on), at("body", (0, 0, 0), on)
         return bent(hung(A, at(a[0], tuple(np.add(a[1], da)), on) - A, B, at(b[0], tuple(np.add(b[1], db)), on) - B, old.kept["long"], r, (0, 0, -1.0) if tied else at("body", (0, 0, -1), on) - zero, n), n)
     path.measure, path.kept = old.measure, old.kept
-    q.path = path
+    q.path, q.shape = path, "rig_hose"
     return q
 
 
@@ -135,7 +135,7 @@ def mast_rig(v, base, lean, side, sections, look="box", load=None, aux=True, win
     for k in range(4):
         a = p(-1.12 - .085 * k, -.60 - .05 * (k % 2), 2.70)
         b = p(.34 + .075 * k, -.425, 4.20)
-        lines.append(long_hose(f"mast_hose_{k + 1}", "Hose to the mast", base, (base, a), (.05, -.35, 1.0), ("mast", b), (-.05, -.8, -1.0), round(.021 * s, 4), 1.05, 21))
+        lines.append(long_hose(f"mast_hose_{k + 1}", "Hose to the mast", base, (base, a), (.05, -.35, 1.0), ("mast", b), (-.05, -.8, -1.0), round(.021 * s, 4), 1.05))
     top = zh + RIM + .06
     marks = [("mast", p(x, y, z)) for x in (BACK - .30, out + .05) for y in (-HALF - .05, HALF + .05) for z in (FOOT, top)] + [(base, p(HOUSE_X, y, 0)[:2] + (v.deck + 1.0 * s ** .5 + .02,)) for y in (-.5, .5)]
     feels = [("mast", p(BACK, y, z)) for y in (-HALF, HALF) for z in (*np.linspace(FOOT, sections[-1], 14),)] + [("mast", p(FACE, y, FOOT)) for y in (-HALF, HALF)]
@@ -298,6 +298,17 @@ def rope(v):
 
 
 @drawn
+def long(v):
+    """A hose of several metres: as many of its points as its distance deserves, a steel end at both ends close by."""
+    P = np.asarray(v.points, float)
+    m = pick(len(P), 24, 6)
+    out = [tube("HOSE", "hose", P[np.linspace(0, len(P) - 1, min(len(P), m)).round().astype(int)], v.r, pick(10, 6, 3))]
+    for a, c in ((P[0], P[1]), (P[-1], P[-2])) if K.close() else ():
+        out.append(tube("HOSE END", "zinc", [a, a + (c - a) / np.linalg.norm(c - a) * v.r * 5], v.r * 1.3, 8))
+    return Model(out)
+
+
+@drawn
 def box_mast(v):
     """A section of a welded box mast, its lower rear edge at 0, ``long`` up; ``sizes`` = (deep, half wide, scale); ``part`` 0 = the foot, 2 = the top."""
     (D, H, s), L = v.sizes, v.long
@@ -452,5 +463,5 @@ def hook(v):
 GEO = ("n", "ring", "wheelbase")
 MODULES = (
     Shape("carrier_arms", "Carrier's arms", arms, asks=(*GEO, "part")), Shape("mast_carrier", "Mast's carrier", carrier, asks=GEO), Shape("mast_joint", "Mast's joint", joint, asks=("r",)),
-    Shape("rig_rope", "Rope", rope, asks=("points", "r")), Shape("mast_box", "Box mast", box_mast, asks=("long", "sizes", "part")), Shape("mast_lattice", "Lattice mast", lattice_mast, asks=("long", "sizes", "part")), Shape("mast_foot", "Mast's ears", foot, asks=("r",)),
+    Shape("rig_hose", "Long hose", long, asks=("points", "r")), Shape("rig_rope", "Rope", rope, asks=("points", "r")), Shape("mast_box", "Box mast", box_mast, asks=("long", "sizes", "part")), Shape("mast_lattice", "Lattice mast", lattice_mast, asks=("long", "sizes", "part")), Shape("mast_foot", "Mast's ears", foot, asks=("r",)),
     Shape("mast_head", "Mast's head", head, asks=("r", "sizes")), Shape("rig_hook", "Auxiliary hook", hook, asks=("r",)))
