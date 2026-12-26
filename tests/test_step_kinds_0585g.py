@@ -61,7 +61,7 @@ def test_the_flags_say_what_the_old_lists_said():
     assert set(steps.ids(instant_always=True)) == {"SHOW", "HIDE", "SCREEN"}
     assert {k.id for k in steps.all() if k.length != steps.LASTS} == {"GCODE", "SEQUENCE", "DRIVE"}
     assert {k.id: k.new_duration for k in steps.all() if k.new_duration != 2.0} == {
-        "SHOW": 0.0, "HIDE": 0.0, "SCREEN": 0.0, "FADE_OUT": 1.0, "FADE_IN": 1.0, "CAMERA_MOVE": 6.0}
+        "SHOW": 0.0, "HIDE": 0.0, "SCREEN": 0.0, "FADE_OUT": 1.0, "FADE_IN": 1.0, "CAMERA_MOVE": 6.0, "BED": 12.0}
     assert all(k.label_of and k.draw and (k.bake or k.after) for k in steps.all())    # SCREEN keys once, in after (0579d)
 
 
