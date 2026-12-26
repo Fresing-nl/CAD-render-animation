@@ -416,7 +416,7 @@ def _two_rooms(v, style):
     if v.high <= .1:
         return B
     c = t.tip - t.e
-    return ((t.aft - .30, c, -t.w - .2, t.w + .2, 0.0, t.h + .1), (c, t.tip - t.e * .45, -.93 * t.w, .93 * t.w, 0.0, t.h + .1), (t.tip - t.e * .45, t.tip - t.e * .19, -.88 * t.w, .88 * t.w, 0.0, t.h), (t.tip - t.e * .19, t.tip + .05, -.72 * t.w, .72 * t.w, 0.0, t.h),
+    return ((t.aft - .30, c, -t.w - .2, t.w + .2, 0.0, t.h + .1), (c, t.tip - t.e * .45, -t.w, t.w, 0.0, t.h + .1), (t.tip - t.e * .45, t.tip - t.e * .19, -.92 * t.w, .92 * t.w, 0.0, t.h), (t.tip - t.e * .19, t.tip + .05, -.79 * t.w, .79 * t.w, 0.0, t.h),
             (t.aft, t.tip, -t.w, t.w, t.h, t.h + 1.1), *((a + t.dx, b + t.dx, y0, y1, z0 + t.h, z1 + t.h) for a, b, y0, y1, z0, z1 in B))
 
 

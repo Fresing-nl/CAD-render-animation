@@ -409,7 +409,7 @@ def _rooms(v):
         out += [(p.aft - s.over + .20, p.aft - s.over + .50, sg * (p.w - .22) - .15, sg * (p.w - .22) + .15, 0, s.head) for sg in (1, -1)]      # the posts under the roof's end
     if s.trunk > .15:
         out.append((p.front, p.tip, -p.w, p.w, min(s.sill, 1.01), s.trunk_high[0] + .75))
-    out += [(p.aft - .8, p.aft + .4, sg * (p.w - .2) - .2, sg * (p.w - .2) + .2, r + .3, r + 4.7) for sg in (1, -1)]
+    out += [(p.aft - 1.2, p.aft + .4, sg * (p.w - .05) - .4, sg * (p.w - .05) + .4, r + .3, r + 5.1) for sg in (1, -1)]
     return tuple(out)
 
 
