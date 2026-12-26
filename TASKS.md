@@ -965,7 +965,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0872 | Private practice project (owner 23 Dec) – brief and report in the private repository, not here | worker | Opus · High | part a done (23 Dec); part b: first go done (24 Dec), the second go after 0868b, 0869b, 0870b, 0871, 0874 | private |
 | 0874 | **A machine that drives from the beach into the sea** – tracks, live ground and water on one spot, digging under water; clip for his OK | worker | Opus · High | built, **clip waits for the owner's OK** in its session (**ready by 2 Jan**) – `claude/dazzling-maxwell-xbndru` | tasks/0874-into-the-sea.md |
 | 0879b | **A cable run from the sea over the beach inland, in the app** – one line, sections, turning marks, the pit at the end; clip for his OK | worker | Opus · High | open – after 0874 on `main` (0879a, 0870b, 0873a are in) | tasks/0879-a-cable-run-inland.md |
-| 0878b | **Render on the server: in the app** (0789 R3) | worker | Opus · Medium | open – **can start** (brief 26 Dec); of use once the server stands | tasks/0878-render-server.md |
+| 0878b | **Render on the server: in the app** (0789 R3) | worker | Opus · Medium | **running** (26 Dec) – `claude/fervent-curie-xoiw3e`; of use once the server stands | tasks/0878-render-server.md |
 
 ## Done
 
