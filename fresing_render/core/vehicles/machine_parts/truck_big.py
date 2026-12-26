@@ -60,7 +60,7 @@ def grip_plate(m, outline, z, mat="rubber"):
 
 def rail(m, pts, r=.017, feet=(), mat="blackpaint", bend=.07):
     """A handrail, its feet on plates."""
-    m.add(tube("HANDRAIL", mat, bent(pts, bend, 7 if m.close else 4), r, 14 if m.close else 8 if m.near else 5))
+    m.add(tube("HANDRAIL", mat, bent(pts, bend, 7 if m.close else 3), r, 14 if m.close else 6 if m.near else 5))
     if m.near:
         for p, to in feet:
             F, at = L.against(p, to)
@@ -174,7 +174,25 @@ def eye(m, x, y, z, k=1.0, f=None):
         z = min(float(hit(f, (x + q * .07 * k, y, z + .5), (0, 0, -1), 2)[0][2]) for q in (-1, 0, 1)) - .010
     o = soft([(-.084 * k, -.004), (-.045 * k, .016 * k), (-.043 * k, .098 * k), (.043 * k, .098 * k), (.045 * k, .016 * k), (.084 * k, -.004)], [0, .030 * k, .0425 * k, .0425 * k, .030 * k, 0])
     o = lean(o, .0006 if m.close else .004)
-    m.add(slab("LIFTING EYE", "body", o + [x, z], SIDE, y - .010 * k, y + .010 * k, .003, holes=[circle(x, z + .055 * k, .021 * k, 18 if m.close else 10)] if m.near else (), seg=2 if m.close else 1))
+    m.add(slab("LIFTING EYE", "body", o + [x, z], SIDE, y - .010 * k, y + .010 * k, .003, holes=[circle(x, z + .055 * k, .021 * k, 18 if m.close else 7)] if m.near else (), seg=2 if m.close else 1))
+
+
+def name_of(text, h, mat):
+    """The letters of a name, further off with fewer points round their bends."""
+    ps = L.letters(text, h, mat, .17, .0010, .12)
+    if K.close():
+        return ps
+    out = []
+    for p in ps:
+        c = p.V[p.T][:, :, :2]
+        a = np.linalg.det(np.stack([c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]], 1))
+        cs = L.m3.CrossSection([t if q > 0 else t[::-1] for t, q in zip(c, a) if abs(q) > 1e-9], L.m3.FillRule.Positive).offset(1e-5, L.m3.JoinType.Miter).simplify(.030 * h)
+        g = cs.extrude(.001).to_mesh64()
+        V, T = np.asarray(g.vert_properties)[:, :3], np.asarray(g.tri_verts, int)
+        T = T[V[T][:, :, 2].min(1) > .0005]
+        used, T = np.unique(T, return_inverse=True)
+        out.append(part(p.name, p.mat, V[used], T.reshape(-1, 3), 30))
+    return out
 
 
 def name_on(m, f, text, h, at, side, mat="white"):
@@ -183,7 +201,7 @@ def name_on(m, f, text, h, at, side, mat="white"):
         return
     p, _n = hit(f, (at[0], side * 3, at[1]), (0, -side, 0), 6)
     F = L.against(p, (0, side, 0))
-    m.add(K.stuck([q.moved(t=(-L.wide(text, h) / 2, -h / 2, 0)) for q in L.letters(text, h, mat, .17, .0010, .12)], f, F, .0008))
+    m.add(K.stuck([q.moved(t=(-L.wide(text, h) / 2, -h / 2, 0)) for q in name_of(text, h, mat)], f, F, .0008 if m.close else .0030))                       # (over the skin as it is drawn, with fewer triangles from further off)
 
 
 # --------------------------------------------------------------------------------------------- 10 – 18 t
@@ -395,8 +413,9 @@ def hit_back(f, X, y, z):
 
 
 def name_back(m, f, text, h, X, z, y=0.0, mat="white", up=-.0212):
+    up += 0 if m.close else .0022
     p, _n = hit(f, (X - 1, y, z), (1, 0, 0))
-    m.add(K.stuck([q.moved(t=(-L.wide(text, h) / 2, -h / 2, 0)) for q in L.letters(text, h, mat, .17, .0010, .12)], f, L.against(p, (-1, 0, 0)), up))
+    m.add(K.stuck([q.moved(t=(-L.wide(text, h) / 2, -h / 2, 0)) for q in name_of(text, h, mat)], f, L.against(p, (-1, 0, 0)), up))
 
 
 def m_tail(m, name, at, to, s, w=.26, h=.075):
