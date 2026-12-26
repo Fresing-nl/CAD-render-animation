@@ -1021,7 +1021,7 @@
   "tests/test_ball_ends_core.py": 0.0,
   "tests/test_crane_doors_0834.py": 125.9,
   "tests/test_parts.py": 148.5,
-  "tests/test_parts_kinds.py": 210.9,
+  "tests/test_parts_kinds.py": 330.0,
   "tests/test_moving_water_card.py": 2.7,
   "tests/test_lay_list.py": 0.0,
   "tests/test_moving_water.py": 33.9,
@@ -6588,9 +6588,9 @@
    148.5
   ],
   "tests/test_parts_kinds.py": [
-   30.7,
    44.5,
-   210.9
+   210.9,
+   330.0
   ],
   "tests/test_moving_water_card.py": [
    1.9,
