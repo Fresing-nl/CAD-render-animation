@@ -61,6 +61,8 @@ def page():
     sections = [(m["id"], m["title"], P.e(m["text"]), P.pictures(FOLDER, [(s[0], s[1]) for s in m["shots"]], "two") + table(m.get("sizes"))) for m in shown()]
     links = [tuple(q) for m in shown() for q in m.get("links", ())]
     text = P.page("Machines of the building site", intro, sections, links).replace(json.dumps("0891b"), json.dumps("0891g"))
+    text = text.replace("</title>", '</title><meta name="claude:search" content="Pictures of building-site machines drawn for a 3D render app: bulldozers, graders, rollers, pavers, drill and piling rigs, concrete '
+                        'machines, generators, light towers. Look at every machine, tick what is right, write a remark, copy the picks.">', 1)
     with open(os.path.join(FOLDER, "index.html"), "w", encoding="utf-8") as f:
         f.write(text)
 
