@@ -553,11 +553,14 @@
 "machines.track_sets",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
+"machines.vehicle_tyres",
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
+"motion.drive_blur",
 "motion.drive_device",
 "motion.drive_live",
+"motion.drive_live_wheels",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
@@ -915,6 +918,7 @@
 "machines.tracks",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
+"machines.vehicle_tyres",
 "machines.vehicles",
 "machines.waycover",
 "machines.waycover_two",
@@ -923,6 +927,7 @@
 "motion.drive",
 "motion.drive_device",
 "motion.drive_live",
+"motion.drive_live_wheels",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
@@ -1058,8 +1063,10 @@
 "looks.light_look",
 "make.parts_list",
 "motion.drive",
+"motion.drive_blur",
 "motion.drive_device",
 "motion.drive_live",
+"motion.drive_live_wheels",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
@@ -4655,6 +4662,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "machines.vehicle_tyres",
+"title": "Tyres that squash: a flat on the ground, walls that bulge, hard or soft",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "fresing.vehicle_tyres",
+"text": "Tyres",
+"prop": "",
+"guide": "vehicle-tyres",
+"tour": [
+"vehicle_tyres"
+],
+"pccheck": [
+"motion.vehicle_tyres"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1200,
+"shape every tyre by hand where it stands and key it while the wheel turns"
+],
+"headline": false,
+"short": "Soft tyres"
 },
 {
 "id": "machines.track_sets",
@@ -10995,6 +11030,30 @@
 "short": "Drive step"
 },
 {
+"id": "motion.drive_blur",
+"title": "Motion blur for a drive: rims do not seem to turn backwards",
+"family": "motion",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "",
+"text": "Motion blur for this drive",
+"prop": "drive_blur",
+"guide": "drive-blur",
+"tour": [
+"vehicle_tyres"
+],
+"pccheck": [
+"motion.vehicle_tyres"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Motion blur"
+},
+{
 "id": "motion.drive_wheels",
 "title": "A vehicle on its wheels drives as itself: its wheels steer and roll along the path",
 "family": "motion",
@@ -11050,6 +11109,34 @@
 ],
 "headline": true,
 "short": "Drive yourself"
+},
+{
+"id": "motion.drive_live_wheels",
+"title": "Drive it yourself: the wheels of a vehicle roll, steer and ride on their springs while you drive",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_live",
+"text": "Drive it yourself…",
+"prop": "",
+"guide": "drive-live-wheels",
+"tour": [
+"vehicle_drive_live"
+],
+"pccheck": [
+"motion.drive_live_wheels"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+600,
+"drive a box, build, look whether the wheels fit, and drive again"
+],
+"headline": true,
+"short": "Live wheels"
 },
 {
 "id": "motion.drive_takes",

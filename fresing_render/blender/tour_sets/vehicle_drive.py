@@ -86,6 +86,8 @@ def build_vehicle_drive(b: Build):
     for key, eye in (("car", (-6.0, -26.0, 13.0)), ("truck", (-10.0, -24.0, 26.0))):
         side_camera(b, f"Test {key} view", eye, (*AT[key], 0.0), 28.0)
         made[key].start_shot = _shot(b, f"@vehicle_drive_{key}").name
+        if key == "car":
+            _shot(b, "Tour: drive the car yourself")
 
 
 def slip(scene, rig, frames, hill: bool = False, rest: dict | None = None) -> dict:
@@ -196,3 +198,51 @@ stop("vehicle_drive_truck", MOTION, "vehicle_drive", "A truck drives a figure of
      "The test truck on a wider eight: its twin rear wheels follow a little inside the front ones, as a real truck's do.",
      where=places.where("FRESING_PT_drive"), animation=TRUCK_ANIM, play=True, since="0.2.682", models=("truck",),
      check=lambda scene: check_drive(scene, "Test truck"), auto="clip", order=684)
+
+
+LIVE_KEYS = ((2.0, ("UP",)), (1.2, ("UP", "LEFT")), (2.4, ("UP", "RIGHT")), (0.6, ("RIGHT",)), (2.0, ("SPACE",)))
+
+
+def check_live(scene, name: str) -> str:
+    """Made keys drive it as somebody would: its wheels roll and steer and its body moves on its springs at once, then all is as it was:
+    the tour's check and part of the PC check's."""
+    import bpy
+    import numpy as np
+
+    from .. import drive, drive_live, joints, vehicle_rig as VR
+    rig = next((r for r in VR.rigs(scene) if r.name == name), None)
+    _check(rig is not None and VR.is_made(rig), f"'{name}' is not set up")
+    item = drive.drive_of(scene, rig.top)
+    _check(item is not None, f"'{name}' has no path")
+    js = VR.joints_of(scene, rig)
+    was = {k: joints.get_value(j) for k, j in js.items()}
+    home = np.array(rig.top.matrix_basis)
+    live = drive_live.Live(scene, item=item, real=True)
+    try:
+        _check(live.wheels is not None, "it drives without its wheels")
+        dips, turned, ticks = [], [], []
+        for seconds, held in LIVE_KEYS:
+            ticks += drive_live.drive_with(live, ((seconds, held),))
+            turned.append(math.degrees(joints.get_value(js["steer"])))
+            dips.append(math.degrees(math.asin(max(min(float(live.wheels.F[2, 0]), 1.0), -1.0))))
+        far = {k: joints.get_value(j) * VR.roll_sign(j) - was[k] * VR.roll_sign(j) for k, j in js.items() if k.endswith(".roll")}
+        metres = live.metres
+    finally:
+        live.close()
+    bpy.context.view_layer.update()
+    _check(metres > 5.0, f"the keys drove it {metres:.1f} m only")
+    _check(max(turned) > 3.0 and min(turned) < -3.0, f"its front wheels steered from {min(turned):.0f}° to {max(turned):.0f}° only")
+    _check(min(far.values()) > 5.0, f"a wheel turned {math.degrees(min(far.values())):.0f}° only")
+    _check(max(dips) - min(dips) > 0.1, "its body does not move on its springs")
+    _check(all(joints.get_value(j) == was[k] for k, j in js.items()) and (np.array(rig.top.matrix_basis) == home).all(),
+           "it does not stand as before the drive")
+    return (f"made keys drove {metres:.1f} m: every wheel turned {min(far.values()) / math.tau:.1f} times or more, steered {min(turned):.0f}° to "
+            f"{max(turned):.0f}°, {1000.0 * float(np.median(ticks)):.1f} ms a picture, everything back in its place")
+
+
+stop("vehicle_drive_live", MOTION, "vehicle_drive", "Drive it: the wheels go with you",
+     "Click the car and press Drive it yourself…. Hold the Up arrow, then Left and Right: the wheels roll, the front ones and the steering "
+     "wheel turn, the body leans out of the bend and its nose dips when you press Space. Steer while it stands: the wheels turn over. "
+     "Enter keeps the drive; Add to animation and Build & play show what you saw. Esc: the car and its wheels stand as before.",
+     where=places.where("FRESING_PT_drive"), shot="Tour: drive the car yourself", since="next", models=("car",),
+     check=lambda scene: check_live(scene, "Test car"), order=682)
