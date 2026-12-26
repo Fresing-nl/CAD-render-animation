@@ -56,7 +56,7 @@ def wanted():
             out += [f"{i}_{o}_dusk: {i}={o} @ {'face' if i == 'headlamps' else 'taillamp'} dusk" if o != "standard" else f"{i}_{o}_dusk: @ {'face' if i == 'headlamps' else 'taillamp'} dusk" for o, _n in got]
     for n, (_name, colour, size, picks) in enumerate(FRONTS, 1):
         what = ", ".join(([size] if size else []) + [f"{k}={v}" for k, v in picks.items()])
-        out += [f"front_{n}: {what} @ nose {colour}", f"front_{n}_dusk: {what} @ nose dusk {colour}"]
+        out += [f"front_{n}: {what} @ cab {colour}", f"front_{n}_dusk: {what} @ cab dusk {colour}"]
     from fresing_render.core.vehicles import van_frame as F
     if F.module("thing", "bar"):
         out = [f"{n}: {what}" for n, what, _said in BARS]

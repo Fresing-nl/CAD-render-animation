@@ -28,14 +28,14 @@ def spot(d, y, z, back):
     return d.at(y, z)[0] - [back, 0, 0]
 
 
-def ribbon(d, nm, kind, yz, high, back, mat, fn="", tag="DAY LIGHT", look="front", frame="chrome"):
+def ribbon(d, nm, kind, yz, high, back, mat, fn="", tag="DAY LIGHT", look="front", frame="chrome", role=""):
     """A flat guide of light let into the plate."""
     s = d.s
     P, N = s.line(yz if d.near else yz[::max(1, len(yz) - 1)], look)
     b = high / 2 if d.near else max(high / 2, .010)
     if d.near and frame:
         d.out.append(bar("HEAD LAMP MASK", frame, P - N * back, [(-.010, -b - .003), (.0015, -b - .003), (.0015, b + .003), (-.010, b + .003)], N))
-    g = tagged(bar(tag, mat, P - N * back, [(-.006, -b), (.004, -b), (.0055, -.5 * b), (.0055, .5 * b), (.004, b), (-.006, b)], N), nm, "source" if d.near else "face")
+    g = tagged(bar(tag, mat, P - N * back, [(-.006, -b), (.004, -b), (.0055, -.5 * b), (.0055, .5 * b), (.004, b), (-.006, b)], N), nm, role or ("source" if d.near else "face"))
     d.out.append(g), d.lamps.append(lamp_over(nm, kind, [g], function=fn))
 
 
@@ -64,7 +64,7 @@ def halogen(v):
             d.out.append(revolve("HEAD LAMP MASK", "reflector", [(r + .001, -.010), (r + .003, .004), (r + .008, .005), (r + .010, -.010)], fine, "x", 50).moved(t=c))
         d.lamps.append(round_lamp(nm, kind, c, r))
     ribbon(d, "position.L", "front_position", [(.668, .860), (.700, .861), (.732, .863)], .014, .020, "white_lamp", tag="POSITION LAMP")
-    ribbon(d, "turn_front.L", "indicator", [(.922, z) for z in np.linspace(.905, 1.035, 6)], .034, .022, "lens_amber", "left", "INDICATOR")
+    ribbon(d, "turn_front.L", "indicator", [(.927, z) for z in np.linspace(.905, 1.035, 6)], .030, .022, "lens_amber", "left", "INDICATOR", role="face")
     return d.done()
 
 
@@ -103,7 +103,8 @@ def strip(v):
     cubes(d, row)
     # one unbroken guide of light: down beside the grille, along the lower edge, round the corner and back along the side
     ribbon(d, "drl.L", "daytime", through([(.628, 1.022), (.622, .960), (.622, .892), (.640, .876), (.70, .877), (.80, .884), (.880, .894)], .02), .013, .010, "white_lamp")
-    side = [(x, .905 + (.66 - x) * .30) for x in np.linspace(.655, .455, 10)]
+    x0 = float(d.at(.880, .894)[0][0]) - .006                                                # where the front's line ends, the side's goes on
+    side = [(x, .8955 + (x0 - x) * .26) for x in np.linspace(x0, .450, 10)]
     ribbon(d, "position.L", "front_position", side, .013, .010, "white_lamp", tag="POSITION LAMP", look="side")
     ribbon(d, "turn_front.L", "indicator", through([(.640, .845), (.74, .852), (.84, .860), (.895, .869)], .03), .012, .012, "lens_amber", "left", "INDICATOR", frame="")
     return d.done()

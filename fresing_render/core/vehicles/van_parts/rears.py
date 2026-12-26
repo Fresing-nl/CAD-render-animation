@@ -228,7 +228,7 @@ MODULES = (
     Part("rear_plain", "Grey, without a step", smooth(GREY, GREY), **REAR, weight=5),
     Part("rear_painted", "Painted, without a step", smooth("body", GREY), **REAR, weight=3),
     Part("rear_step", "With a deep step", deep, **REAR, weight=3, mass=.012, ahead=lambda v: .14, takes=("step",)),
-    Part("rear_tow", "With a step and a tow bar", tow, **REAR, weight=2, mass=.035, ahead=lambda v: .09, takes=("step", "tow", "low"), couplings={"ball": BALL}),
+    Part("rear_tow", "With a step and a tow bar", tow, **REAR, weight=2, mass=.035, ahead=lambda v: .09, takes=("step", "tow", "low"), couplings=lambda v: {"ball": BALL}),
     Part("tail_bulbs", "Bulbs, coloured lenses", bulbs, **TAIL, weight=5),
     Part("tail_led", "LED", led, **TAIL, weight=2),
     Part("plate_high", "High, on the door", high, slot="plateholder", fits=FITS, weight=2),
