@@ -23,6 +23,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | lay a cable, cable-lay lesson, cable laying lesson, lay from a carousel | #learn-lay |
 | monitor, tv, television, hmi, touch panel, pendant, tablet, control desk, console, video wall, display | #screens-ready |
 | play the video on the screen, pause the video on the screen, stop the video, switch the screen off, screen off, standby, go on, play from, video starts at, screen step, control the screen in the film | #screen-step |
+| render without the check, render anyway, clashes in my video, collision in the film, check before the render | #clash-before-render |
 | good camera, best camera, best angle, camera angle, suggest a camera, camera suggestion, composition, automatic camera | #propose-shots |
 | cut between cameras, camera cuts, change camera in the film, several cameras in one film, close shot in the film | #shots-in-film |
 | way back, there and back, backwards, reverse the film, go back, return movement, close again, undo the movement | #there-and-back |
@@ -210,3 +211,4 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
 | wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
+| saved scene in a film, visibility set in a film, label during one step, move the music, picture on the time line, title card on the time line | #scenes-and-music-on-the-time-line |

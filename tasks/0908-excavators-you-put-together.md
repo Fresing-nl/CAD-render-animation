@@ -43,7 +43,7 @@ Random by use, the page and ready machines: 0891j takes the excavators in as row
 
 # 0908p – Which real ones there are
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0908/REF-excavators.md` only (findings, `[skip ci]` pushes to `main`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done 26 Dec 2026 · **Area:** `tasks/0908/REF-excavators.md` only (findings, `[skip ci]` pushes to `main`)
 
 Each number opened at the maker's (link) / from a search / estimate, in the style of `tasks/0891/REF-machines.md`; what stands there is not looked up again. **Push part by part: c waits for 1, d for 2, e for 3; a uses 2 and 4 as they come.**
 
@@ -102,7 +102,7 @@ On wheels 7 – 22 t (twin tyres, blade and feet, axle that rocks, plates and la
 
 # 0908e – All the attachments
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note, p's part 3, 0891h green · **Starts from:** a's branch · **Area:** new files in `machine_tools/`, one per family; 0891h's files only where a tool of theirs must hang under a tiltrotator
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (26 Dec) · **Starts from:** a's branch `claude/brave-darwin-9wmb4m` · **Area:** new files in `machine_tools/`, one per family; 0891h's files only where a tool of theirs must hang under a tiltrotator
 
 1. Everything on p's list that 0891h does not have, by family: earth and trench · rock and demolition · forest and green · road, pipe and cable · foundations · water · handling. What turns, opens or cuts really moves, with its number.
 2. **Tiltrotators and couplers get their real look here,** three sizes, with hoses, gear housing and gripper cassette.

@@ -48,8 +48,8 @@
   },
   "clash": {
    "added": "0.2.53",
-   "changed": "0.2.285",
-   "fp": "d260ba128b9cbce5"
+   "changed": "0.2.680",
+   "fp": "1f31432f6daa9c8c"
   },
   "coolant": {
    "added": "0.2.48",
@@ -68,8 +68,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.671",
-   "fp": "be8182c3dbfd9564"
+   "changed": "0.2.681",
+   "fp": "ea747948d67a2991"
   },
   "crane_setup": {
    "added": "0.2.161",
