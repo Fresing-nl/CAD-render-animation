@@ -464,6 +464,7 @@
 "animation.build",
 "animation.camera_moves",
 "animation.camera_path",
+"animation.camera_shake",
 "animation.cards",
 "animation.clash",
 "animation.email_clip",
@@ -991,6 +992,7 @@
 "animation.build",
 "animation.camera_moves",
 "animation.camera_path",
+"animation.camera_shake",
 "animation.cards",
 "animation.clash",
 "animation.email_clip",
@@ -10474,6 +10476,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Camera moves"
+},
+{
+"id": "animation.camera_shake",
+"title": "Shake on any camera step: hand-held, walking, vehicle, on deck",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "cam_shake",
+"guide": "camera-shake",
+"tour": [
+"camera_more_moves"
+],
+"pccheck": [
+"camera.more_moves"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Camera shake"
 },
 {
 "id": "animation.camera_curve",

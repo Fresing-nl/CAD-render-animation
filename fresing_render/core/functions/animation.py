@@ -63,6 +63,10 @@ fn(id="animation.camera_moves", order=2215, task_ws=("animator", "video", "sales
    title="Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Fly-over, Follow, Focus pull; shake", family="animation",
    panel="FRESING_PT_animation", button="fresing.camera_ready_made", guide="camera-moves", tour=("camera_moves", "camera_more_moves"),
    pccheck=("camera.moves", "camera.more_moves"), since="0.2.664", changed="next")
+fn(id="animation.camera_shake", order=2217, task_ws=("animator", "video"), short="Camera shake",
+   title="Shake on any camera step: hand-held, walking, vehicle, on deck", family="animation",
+   panel="FRESING_PT_animation", prop="cam_shake", guide="camera-shake", tour=("camera_more_moves",),
+   pccheck=("camera.more_moves",), since="next")
 fn(id="animation.camera_curve", order=2220, short="Camera curve", title="Edit the camera path as a curve", family="animation",
    panel="FRESING_PT_animation", button="fresing.path_edit", guide="camera-curve", tour=("camera_curve",),
    pccheck=("camera.curve",), since="0.2.388", changed="0.2.668")
