@@ -31,6 +31,9 @@ Looks to use (`looks.py`): `plating walls floor trim lift` = paint on plate with
 - **Fenders in brown or pale grey:** they are nearly black, in blocks or lengths, with bolts and clamps. · **Glass as a dark hole:** something must stand behind it, and light must come through from the other side.
 - **Paint that turns milky in the sun:** little coat (≤ .12) on large hull plates. · **Hoses as one ribbon:** each its own way, two clamps, both ends in something.
 - **Thin things that end in the air:** look along every edge of the house at 5x the lens. · **A clean, tidy deck:** lashing pads, crates, a coil, mats, scratches, but no soft blobs.
+- **Curtains behind the glass that nobody drew** (work boat): the house was still solid behind its panes. Look through a window at dusk: with lamps inside one must see the skipper and the other windows.
+- **Wood grain on steel, marble on a roof:** too strong runs of dirt on small or sloping plates. · **A black side that shines like bare metal:** black paint is satin (`blender/boats.py` sees to it). · **Things that poke through the
+  side:** a rope, a pin, a roller; `tests/test_boat_work.py` looks for them slice by slice. · **Draught marks** count from the keel, the same at bow and stern.
 - **Everything the same width:** real windows, steps and rails keep their size; a longer boat gets more of them.
 
 ## 4. Rules that held
@@ -40,6 +43,9 @@ Looks to use (`looks.py`): `plating walls floor trim lift` = paint on plate with
 - **Smooth where a real one is smooth** (owner 25 Dec): run `tasks/0885/SMOOTH.md` when it is there. Small dents between the frames of a welded hull are meant; name them.
 - No names, badges, line's colours, **no cable-lay equipment in any form**.
 
+- **What does not fit is left out in silence** (the frame): try the shortest and the narrowest boat and check that house, crane and drive are still there (`limits` of length and `slim` set so that they are).
+- **While building, delete the kept parts** (`<Blender's datafiles>/fresing_render/cache/boats/<module>*.npz`), else the pictures show yesterday's boat.
+
 ## 5. Pictures and page
 `tools/boat_pictures.py --design … --out … --shots bow,side,stern,above,dusk,dusk_stern,wheelhouse,bowfender,crane,crane_work,deck,aft,dry_bow,dry_stern,grey,grey_house,grey_deck` (own `--cam` for what is not a crew vessel) · `--level near --suffix _near` · `--set '{…}'` for set-ups. Looking: width 900, 14 samples, ~50 s each, two at a time. For the page: 1200, 26 samples, ~2 min.
-Page: copy `tasks/0892_page/make_page.py` + `count_ctv.py`; tick, remark, Copy bar, 390 px. Tests: `tests/test_boat_kit.py` is the pattern (triangles, one size at all levels, floats, closed, set-ups, moves, people).
+Close-ups for a boat of another shape: `OWN` in the tool. Page: copy `tasks/0892_page/make_page.py` + `count_ctv.py`; tick, remark, Copy bar, 390 px. Tests: `tests/test_boat_kit.py` is the pattern (triangles, one size at all levels, floats, closed, set-ups, moves, people).

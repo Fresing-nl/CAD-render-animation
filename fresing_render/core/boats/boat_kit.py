@@ -88,6 +88,7 @@ class House(Cabin):
     white wall with holes. Openings are given in the wall's own metres: ``pane(k, i, a0, b0, a1, b1)``."""
     bands: dict = field(default_factory=dict)
     drop: float = .05                                                      # how much higher its floor inside lies than its foot
+    plates: list = field(default_factory=list)                             # walls put in where ``minus`` opened it, with the openings that lie in them
 
     def wall(self, k, i=None):
         return k if isinstance(k, Wall) else super().wall(k, i)
@@ -110,9 +111,9 @@ class House(Cabin):
             out.append(w.flat(w.at(a / low, b / w.h)))
         return w, E(out)
 
-    def pane(self, k, i, a0, b0, a1, b1, r=.09, rim=.055, stand=.014, glass="glass", mat="frame", bolts=False, lean=True):
-        """A window: its frame stands ``stand`` proud of the wall, a rubber lies in it, the glass 14 mm behind that."""
-        w, P = self.quad(k, i, a0, b0, a1, b1, lean)
+    def pane(self, k, i, a0, b0, a1, b1, r=.09, rim=.055, stand=.014, glass="glass", mat="frame", bolts=False, lean=True, shape=None):
+        """A window: its frame stands ``stand`` proud of the wall, a rubber lies in it, the glass 14 mm behind that. ``shape``: its own four corners in the wall's metres instead."""
+        w, P = (self.wall(k, i), E(shape, float)) if shape is not None else self.quad(k, i, a0, b0, a1, b1, lean)
         P = ccw(P)
         n = by(4, 3, 1)
         hole = ccw(rounded(P, r, n))
@@ -210,7 +211,7 @@ class House(Cabin):
             M = M + e
         inside = None
         if not light():
-            big, lo, hi = 1e3, self.rings[0].z + self.drop, self.rings[-1].z - self.drop
+            big, lo, hi = 1e3, self.rings[0].z + self.drop, self.rings[-1].z - min(self.drop, .05)
             inner = (self._solid(self.thick) ^ m3.Manifold.cube([2 * big, 2 * big, hi - lo]).translate([-big, -big, lo])).as_original()
             inside = inner.original_id()
             M = M - inner
@@ -218,6 +219,10 @@ class House(Cabin):
                 M = M - h
         for c in self.minus:
             M = M - c
+        for q in self.plates:
+            for h in self.holes if not light() else ():
+                q = q - h
+            M = M + q
         me = M.to_mesh64()
         T, V = np.asarray(me.tri_verts, int), np.asarray(me.vert_properties)[:, :3]
         ri, ro = np.asarray(me.run_index), np.asarray(me.run_original_id)
@@ -301,6 +306,7 @@ def strip(path, w=.11, h=.15, piece=3.2, mat="fender", flats="hull", out=None):
                     near = np.linalg.norm(q.V - end - o * np.clip((q.V - end) @ o, 0, None)[:, None], axis=1) < h
                     d = np.clip((q.V - end) @ o, 0, None)
                     q.V = np.where((near & (np.abs((q.V - end) @ _way(P, end)) < .01))[:, None], q.V - o * (d * .72)[:, None], q.V)
+            q = part(q.name, q.mat, *weld(q.V, q.T, 1e-5), 40)                    # (shaded again: its ends lie another way now)
         parts.append(q)
     if flats and close():
         for s in (-1, 1):
@@ -498,8 +504,8 @@ def fairlead(at, turn=0.0, k=1.0, mat="black"):
 
 
 # --------------------------------------------------------------------------------------------- ropes, hoses, boxes, safety gear
-def coil(at, r=.34, turns=5, d=.024, mat="rope", seed=1):
-    """A rope or hose laid down in rings, not quite neat, its end trailing off."""
+def coil(at, r=.34, turns=5, d=.024, mat="rope", seed=1, tail=True):
+    """A rope or hose laid down in rings, not quite neat, its end trailing off (``tail``)."""
     if light():
         return []
     rng = np.random.default_rng(seed)
@@ -512,8 +518,8 @@ def coil(at, r=.34, turns=5, d=.024, mat="rope", seed=1):
     z = d * .5 + np.floor(k) % 3 * d * .92 + d * .25 * np.sin(a * 1.7)
     P = np.stack([x0 + rr * np.cos(a), y0 + rr * np.sin(a) * .9, z], 1)
     e = P[-1]
-    tail = [e + E([.10, .22, 0]) * s + E([.12 * math.sin(s * 3), 0, d * .5 - e[2]]) * min(1, s) for s in (.5, 1, 1.6, 2.2, 2.7)]
-    return [tube("ROPE" if mat == "rope" else "HOSE", mat, np.concatenate([P, tail]), d / 2, by(6, 4, 4)).moved(t=at)]
+    tail = [] if not tail else [e + E([.10, .22, 0]) * s + E([.12 * math.sin(s * 3), 0, d * .5 - e[2]]) * min(1, s) for s in (np.linspace(.12, 2.7, 16) if close() else (.5, 1, 1.6, 2.2, 2.7))]
+    return [tube("ROPE" if mat == "rope" else "HOSE", mat, np.concatenate([P, tail]) if tail else P, d / 2, by(6, 4, 4)).moved(t=at)]
 
 
 def hose(points, r=.02, mat="rubber", node="body"):
@@ -941,7 +947,7 @@ class Crane:
         hang = p["elbow"] + p["R2"] @ tip
         turn = by(14, 9, 5)
         drop = .30 if abs(boom - self.REST[0]) < 1 else 1.5                                             # (hook block under the sheave: rope, ball, hook)
-        hook = [cyl("CRANE ROPE", "steel", (0, 0, -.07 * k), (0, 0, -drop * k), .007, 6), cyl("CRANE BALL", "red", (0, 0, -(drop - .02) * k), (0, 0, -(drop + .17) * k), .062 * k, bevel=.025), cyl("CRANE SWIVEL", "steel", (0, 0, -(drop + .16) * k), (0, 0, -(drop + .24) * k), .022 * k),
+        hook = [cyl("CRANE ROPE", "black", (0, 0, -.07 * k), (0, 0, -drop * k), .007, 6), cyl("CRANE BALL", "red", (0, 0, -(drop - .02) * k), (0, 0, -(drop + .17) * k), .062 * k, bevel=.025), cyl("CRANE SWIVEL", "steel", (0, 0, -(drop + .16) * k), (0, 0, -(drop + .24) * k), .022 * k),
                 tube("CRANE HOOK", "signal", [(0, 0, -(drop + .22) * k), (0, 0, -(drop + .28) * k), *[(.062 * k * math.sin(a), 0, -(drop + .342) * k + .062 * k * math.cos(a)) for a in np.linspace(.2, 4.3, turn)]], np.r_[.020 * k, .020 * k, np.linspace(.024, .010, turn) * k], by(8, 5, 4))]
         put([q.moved(t=(0, dy, 0)) for q in hook], n + "_hook", I, hang)
         axes = []

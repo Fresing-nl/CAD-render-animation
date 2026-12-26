@@ -97,15 +97,15 @@ class Cabin(Boat):
 
 class Upright:
     """What another depth or draught does to a height: under the aft deck all gets taller or lower, what is above it keeps its size and goes along."""
-    def __init__(self, depth, draught):
-        up = FORE - AFT
-        self.k, self.T = (depth - up) / (AFT + BOTTOM), draught
-        self.same = abs(self.k - 1) < 1e-6 and abs(draught - BOTTOM) < 1e-6
-        self.top = -draught + (AFT + BOTTOM) * self.k - AFT
+    def __init__(self, depth, draught, deck=AFT, bottom=BOTTOM, up=FORE - AFT):
+        self.deck, self.bottom = deck, bottom
+        self.k, self.T = (depth - up) / (deck + bottom), draught
+        self.same = abs(self.k - 1) < 1e-6 and abs(draught - bottom) < 1e-6
+        self.top = -draught + (deck + bottom) * self.k - deck
 
     def __call__(self, z):
         z = np.asarray(z, float)
-        g = np.where(z < AFT, -self.T + (z + BOTTOM) * self.k, z + self.top)
+        g = np.where(z < self.deck, -self.T + (z + self.bottom) * self.k, z + self.top)
         return g if g.ndim else float(g)
 
     def solid(self, M):
@@ -114,7 +114,7 @@ class Upright:
     def parts(self, parts):
         if not self.same:
             for p in parts:
-                low = p.V[:, 2] < AFT
+                low = p.V[:, 2] < self.deck
                 p.V = np.column_stack([p.V[:, :2], self(p.V[:, 2])])
                 N = np.array(p.N, float)
                 N[low, 2] /= self.k
