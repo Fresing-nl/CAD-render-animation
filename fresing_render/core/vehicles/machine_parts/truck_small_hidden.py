@@ -54,7 +54,7 @@ def ways(n=64, low=-.34):
     return np.array(out)
 
 
-def _sleek(V, T, N, most, worth=.012, off=4.5, slim_=.06, away_=.80, turn=.7, rounds=90):
+def _sleek(V, T, N, most, worth=.012, off=4.5, slim_=.06, away_=.80, turn=.7, rounds=120):
     """Triangles taken out where neither the body nor its shine changes: a fine closed mesh with its true ways out ``N`` -> fewer of its own
     points. What counts is how far a point's place AND its way out lie off the triangle drawn instead (``worth`` = metres one radian is worth;
     ``most`` = metres), so that rows stay along a rounding's beginning and end and long triangles run along it. ``off`` = degrees the light may
@@ -78,7 +78,7 @@ def _sleek(V, T, N, most, worth=.012, off=4.5, slim_=.06, away_=.80, turn=.7, ro
             Q[:, k] += np.bincount(T[:, c], G[:, k], n)
         W += np.bincount(T[:, c], ar, n)
     lean = math.sin(math.radians(off))
-    refused, idle = np.zeros(0, np.int64), 0
+    refused, idle, luck = np.zeros(0, np.int64), 0, np.random.default_rng(3)
     for _ in range(rounds):
         E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
         E.sort(1)
@@ -92,9 +92,11 @@ def _sleek(V, T, N, most, worth=.012, off=4.5, slim_=.06, away_=.80, turn=.7, ro
         cost[rim[E]] = np.inf
         far = np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1)
         cost += (.02 * most * far / .05)[:, None] ** 2
+        for b in (0, 1):                                                               # one end may be refused and the other still go
+            cost[np.isin(2 * code + b, refused), b] = np.inf
         way = cost.argmin(1)
         cost = cost.min(1)
-        ok = (cost < most ** 2) & (cnt == 2) & ~np.isin(code, refused)
+        ok = (cost < most ** 2) & (cnt == 2)
         if ok.sum() < 8:
             if idle > 1 or not len(refused):
                 break
@@ -103,7 +105,7 @@ def _sleek(V, T, N, most, worth=.012, off=4.5, slim_=.06, away_=.80, turn=.7, ro
         k = min(int(ok.sum()) - 1, max(8, int(ok.sum() * .4)))
         ok &= cost <= np.partition(cost[ok], k)[k]
         rank = np.full(len(E), len(E))
-        rank[np.argsort(cost, kind="stable")] = np.arange(len(E))
+        rank[:] = luck.permutation(len(E))                                             # among the cheap ones any order: by cost few are first among their neighbours
         rank[~ok] = len(E)
         low = np.full(n, len(E))
         for _twice in range(2):
@@ -138,7 +140,7 @@ def _sleek(V, T, N, most, worth=.012, off=4.5, slim_=.06, away_=.80, turn=.7, ro
         away = np.min([np.einsum("ij,ij->i", flat, N[Z[touched][:, c]]) for c in range(3)], 0) < np.minimum(away_, np.min([np.einsum("ij,ij->i", a0 / np.maximum(l0, 1e-15)[:, None], N[T[touched][:, c]]) for c in range(3)], 0) - .02)
         turned = (np.einsum("ij,ij->i", a0, a1) < turn * l0 * l1) | slim | away
         bad[who[T[touched[turned]]].max(1)] = True
-        refused = np.concatenate([refused, code[pick[bad]]])
+        refused = np.concatenate([refused, 2 * code[pick[bad]] + way[pick[bad]]])
         good = np.flatnonzero(~bad)
         if not len(good):
             continue
@@ -199,7 +201,7 @@ def skin(name, mat, f, h=.0085, rounds=8, most=None, off=None):
     in the middle of a long bend: flat places), then every point left out that neither the body nor its shine needs. ``most`` = metres and
     shine together a surface may be off (``_sleek``)."""
     close = K.close()
-    most, off = most or (.0006 if close else .0010), off or (1.6 if close else 2.4)
+    most, off = most or (.00028 if close else .00035), off or (1.6 if close else 2.4)
     V, T = K.nets(f, h)
     M = K.m3.Manifold(K.m3.Mesh64(V, T.astype(np.uint64)))
     if M.status() == K.m3.Error.NoError:
@@ -210,9 +212,9 @@ def skin(name, mat, f, h=.0085, rounds=8, most=None, off=None):
     N = _shine(f, V)
     if close:
         V, T, N = _sleek(V, T, N, most)
-    else:                                                                              # from some way off: twice, with edges turned in between
-        for again in (True, False):
-            V, T, N = _sleek(V, T, N, most, off=5.9, slim_=.03, away_=.60, turn=.5)
+    else:                                                                              # from some way off: three times, with edges turned in between
+        for again in (True, True, False):
+            V, T, N = _sleek(V, T, N, most, off=5.9, slim_=.015, away_=.60, turn=.5)
             T = K._flip(f, V, T, N, 2) if again else T
     p = kit.part(name, mat, V, T, 40)
     g, _v = K._grad(f, p.V)

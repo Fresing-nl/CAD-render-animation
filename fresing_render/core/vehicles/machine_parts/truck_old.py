@@ -90,7 +90,7 @@ def body(m, v):
         # the holes it was lifted by, cast all the way through the edge
         for y in (.30 * k,):
             w = less(w, rod((q.x + .17, y, q.zt - .10), (q.x + .17, y, q.zt + .1), .021).both(), .005)
-        m.add(skin("COUNTERWEIGHT", "body", w, .0070))
+        m.add(skin("COUNTERWEIGHT", "body", w, .0070, most=None if m.close else .00025))
         m.add(tube("TOW PIN", "worn", [(xp, 0, zp - .080), (xp, 0, zp + .085)], .0140, 16), tube("TOW PIN GRIP", "worn", K.bent([(xp, 0, zp + .080), (xp, 0, zp + .112), (xp - .052, 0, zp + .112), (xp - .058, 0, zp + .085)], .014), .0055, 8))
         h = K.meet(ext(plan, TOP, 0, 3, 0), ext(side, SIDE, -1, 1, 0), .024)
         t = "%d KG" % (round(v.lifts * 58) * 10)
@@ -120,7 +120,7 @@ def body(m, v):
         hd = meet(ext(hood, SIDE, -1, 1, 0), ext(rect(-9, -q.yh, 9, q.yh, 0, 1), TOP, 0, 3, 0), .018)
         for o, frame, a_, b_, r1, r2 in lou:
             hd = less(hd, ext(o, frame, a_, b_, r2).both(), r1)
-        m.add(skin("HOOD", "body", hd, .0075))
+        m.add(skin("HOOD", "body", hd, .0075, most=None if m.close else .00025))
     m.two(slab("CHASSIS SIDE", "body", rounded([(q.xj + .006, q.u + .07), (q.xf, q.u + .07), (q.xf, q.f - .16), (q.xr + .03, q.f - .16), (q.xr + .03, q.zc), (q.xj + .006, q.zc)], [.008, .02, .008, .02, .008, .008], 4), SIDE, q.yh - .10, q.y, .006 if m.near else 0))
     m.add(slab("FRAME", "chassis", rounded([(q.xf - .02, q.u + .05), (q.xf - .02, q.f - .05), (q.xj, q.f - .05), (q.xj, q.u + .05)], .01, 2), SIDE, -q.yh + .05, q.yh - .05, 0))
     if m.near:
@@ -204,7 +204,7 @@ def front(m, v, q):
     m.add(slab("FRONT FRAME", "chassis", rounded([(n, q.f - .18), (n, q.f - .025), (q.xf - .03, q.f - .015), (q.xf - .03, q.u + .05), (-.09, q.r1)], .012, 2), SIDE, -yi, yi, .005 if m.near else 0))
     zc = q.f + .46                                                                       # the cowl's upper edge
     o = soft([(q.xw, q.f - .02), (q.xw, zc - .035), (q.xw - .035, zc), (q.xw - .105, zc - .012), (q.xw - .150, zc - .110), (q.xw - .115, zc - .125), (q.xw - .03, q.f + .20), (q.xw - .03, q.f - .02)], [.004, .03, .03, .02, .012, .008, .02, .004])
-    m.add(shell("COWL", "body", [(o, SIDE, -q.yh, q.yh)], .010) if m.light else skin("COWL", "body", ext(o, SIDE, -q.yh, q.yh, .010), .0065))
+    m.add(shell("COWL", "body", [(o, SIDE, -q.yh, q.yh)], .010) if m.light else skin("COWL", "body", ext(o, SIDE, -q.yh, q.yh, .010), .006))
     m.two(slab("COWL CHEEK", "body", rounded([(q.xw + .001, q.f - .02), (q.xw + .001, zc - .02), (q.xw - .03, zc + .003), (q.xw - .108, zc - .010), (q.xw - .154, zc - .114), (q.xw - .13, q.f + .10), (q.xw - .13, q.f - .02)], [.004, .02, .02, .02, .012, .06, .004], 4), SIDE, q.yh - .006, q.yh + .004, .002 if m.near else 0))
     if m.near:                                                                           # instruments: gauges and a plate, looking up at the driver
         F, at = against((q.xw - .1300, 0, zc - .062), unit(-.90, 0, .43))
