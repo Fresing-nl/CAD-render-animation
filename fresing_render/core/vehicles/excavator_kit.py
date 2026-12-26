@@ -25,7 +25,8 @@ def drawn(make):
         was = K.DETAIL[0]
         K.DETAIL[0] = v.level
         try:
-            out = make(v, *more)
+            with K.flats_keep():                                      # a flat face keeps its own shine, the bevel beside it does the turning
+                out = make(v, *more)
         finally:
             K.DETAIL[0] = was
         return out if isinstance(out, Model) else Model([p for p in flat(out)])

@@ -96,3 +96,14 @@ def test_each_shape_is_shared():
     lay = F.FRAME.layout(new())
     assert len({(p.module.id, p.v.key()) for p in lay.pieces()}) < len(lay.pieces())
     assert M.model_of(lay.pieces()[0], "near", False, F.BUDGET) is not None
+
+
+def test_every_corner_has_a_way_out(close):
+    """A corner whose shine points nowhere shows as a dark spot (found in the shared kit, 0908b)."""
+    lost = {}
+    for m in (close, F.make(new(), "near")):
+        for p in m.parts:
+            n = np.linalg.norm(p.N[np.unique(p.T)], axis=1)
+            if not (n > .9).all():
+                lost[p.name] = int((~(n > .9)).sum())
+    assert lost == {}

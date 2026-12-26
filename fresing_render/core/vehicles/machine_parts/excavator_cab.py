@@ -57,7 +57,7 @@ def cab(v):
     shell = skin - X.cushion(K._ring(K._ccw(rounded(pts, rr, n)), .048), 0, SIDE, yi + .048, yo - .048, 0)
     curve = X.Curve(pts, rr, SIDE, yi, yo, r)                         # where its shine comes from
     # ---- the windows, drawn on the sides
-    low = lambda pts, rr: rounded(f.P(pts), rr, pick(8, 4, 1))        # noqa: E731
+    low = lambda pts, rr: rounded(f.P(pts), rr, pick(8, 3, 1))        # noqa: E731
     W1 = low([(-.565, 1.475), (-.566, UP), (-.752, 2.700), (-1.455, 2.700), (-1.455, 1.845), (-1.270, 1.845), (-.950, 1.475)], [.05, .5, .07, .07, .05, .12, .12])
     W2 = low([(-1.665, 1.845), (-1.665, 2.700), (-2.030, 2.700), (-2.110, 1.845)], [.06, .07, .07, .06])
     W3 = low([(-.565, 1.475), (-.566, UP), (-.752, 2.700), (-2.030, 2.700), (-2.110, 1.845), (-1.270, 1.845), (-.950, 1.475)], [.05, .5, .07, .07, .06, .12, .12])
@@ -82,7 +82,7 @@ def cab(v):
     under = side(np.array([*line, (x(-2.40), z(1.0)), (x(-.30), z(1.0))]), yi - .2, yo + .2)
     for name, M, to in (("CAB FRAME", wall - under, out), ("CAB SIDE", wall ^ under, out), ("CAB DOOR", leaf - under, door), ("CAB DOOR", leaf ^ under, door)):
         to.append(X.true(X.solid(name, "body" if to is out and name == "CAB SIDE" or to is door and len(door) else "blackpaint", M, 32), curve))
-    out += X.seal("DOOR SEAL", K.grown(rounded(np.array(f.P([(-.508, 1.318), (-.508, UP + .01), (-.703, 2.752), (-1.560, 2.752), (-1.560, 1.318)])), .07, 3), -.010) * [-1, 1], K.plane((0, yo - .052, 0), (-1.0, 0, 0), (0, 0, 1.0)), .012, .012)
+    out += X.seal("DOOR SEAL", K.grown(rounded(np.array(f.P([(-.508, 1.318), (-.508, UP + .01), (-.703, 2.752), (-1.560, 2.752), (-1.560, 1.318)])), .07, pick(12, 3, 1)), -.010) * [-1, 1], K.plane((0, yo - .052, 0), (-1.0, 0, 0), (0, 0, 1.0)), .012, .012)
     # ---- the panes
     L_ = K.plane((0, yo, 0), (-1.0, 0, 0), (0, 0, 1.0))
     R_ = K.plane((0, yi, 0), (1.0, 0, 0), (0, 0, 1.0))
@@ -248,8 +248,8 @@ def interior(m, v, f):
     out += s.parts
     for q in BOTH:
         y = c + q * .335
-        o = rounded(f.P([(-1.00, 1.86), (-1.00, 1.935), (-1.12, 1.975), (-1.52, 1.955), (-1.58, 1.90), (-1.50, 1.62), (-1.22, 1.62), (-1.15, 1.84)]), [.03, .04, .06, .05, .05, .06, .06, .08], pick(6, 3, 1))
-        out.append(K.cast("CONSOLE", "plastic", K.ext(o, SIDE, y - .085, y + .085, .025), pick(.012, .02, .04), tol=pick(5, 8, 1)))
+        o = f.P([(-1.00, 1.86), (-1.00, 1.935), (-1.12, 1.975), (-1.52, 1.955), (-1.58, 1.90), (-1.50, 1.62), (-1.22, 1.62), (-1.15, 1.84)])
+        out.append(X.pressed("CONSOLE", "plastic", o, [.03, .04, .06, .05, .05, .06, .06, .08], SIDE, y - .085, y + .085, .020, pick(7, 3, 1), pick(4, 1, 1)))
         out.append(X.slab("ARMREST", "vinyl", rounded([(x(-1.30), y - .05), (x(-1.62), y - .05), (x(-1.62), y + .05), (x(-1.30), y + .05)], .03, pick(5, 2, 1)), TOP, z(1.985), z(2.040), pick(.016, .010, 0), seg=pick(2, 1, 1)))
         out.append(rbox("ARMREST", "plastic", (.05, .05, .07), (x(-1.50), y, z(1.965)), pick(.006, 0, 0), pick(1, 0, 0)))
         b = np.array([x(-1.115), y, z(1.968)])                        # the joystick in its gaiter
@@ -274,8 +274,7 @@ def interior(m, v, f):
     out += few([K.laid(X.slab("SCREEN PICTURE", "seal", [(a, b), (a + e, b), (a + e, b + .012), (a, b + .012)], K.FLAT, .0008, .0012, 0), w) for a, b, e in ((-.10, .045, .07), (-.10, .02, .04), (.02, .045, .07), (.02, -.02, .08), (-.10, -.045, .06))])
     out.append(tube("SCREEN ARM", "blackpaint", [(x(-.74), yi + .085, z(1.97)), (x(-.66), yi + .05, z(1.95))], .014, pick(10, 5, 3)))
     # behind the seat: the shelf with the air vents; the lining under the roof
-    o = rounded(f.P([(-1.80, 1.32), (-1.84, 1.98), (-1.94, 2.10), (-2.165, 2.10), (-2.165, 1.32)]), [.02, .08, .06, .02, .02], pick(6, 3, 1))
-    out.append(K.cast("REAR SHELF", "plastic", K.ext(o, SIDE, yi + .055, yo - .055, .03), pick(.014, .022, .04), tol=pick(4, 7, 1)))
+    out.append(X.pressed("REAR SHELF", "plastic", f.P([(-1.80, 1.32), (-1.84, 1.98), (-1.94, 2.10), (-2.165, 2.10), (-2.165, 1.32)]), [.03, .08, .06, .03, .03], SIDE, yi + .055, yo - .055, .022, pick(9, 2, 1), pick(4, 1, 1)))
     out.append(X.slab("ROOF LINING", "headliner", rounded([(x(-.80), yi + .07), (x(-.90), yi + .07), (x(-.90), yo - .07), (x(-.80), yo - .07)], .01, 2), TOP, z(2.775), z(2.790), .004))
     out.append(X.slab("ROOF LINING", "headliner", rounded([(x(-1.56), yi + .07), (x(-2.10), yi + .07), (x(-2.10), yo - .07), (x(-1.56), yo - .07)], .03, 3), TOP, z(2.770), z(2.790), .006))
     # the floor's seal under the frame, seen from outside
@@ -289,17 +288,25 @@ def seat(m, x, y, z):
     Sd = K.Sd
     f = lambda pts: [(x + a, z + b) for a, b in pts]                  # noqa: E731
     h = pick(.012, .020, .05)
+    if not K.close():                                                 # from further off: the same outlines, pressed flat
+        for name, o, r, w, e in (("SEAT CUSHION", [(.255, -.03), (.265, .055), (.20, .100), (-.03, .080), (-.23, .090), (-.25, -.03)], [.035, .04, .06, .2, .04, .035], .255, .034),
+                                 ("SEAT BACK", [(-.170, .065), (-.190, .24), (-.250, .52), (-.300, .64), (-.350, .63), (-.355, .50), (-.300, .21), (-.275, .065)], [.035, .3, .20, .036, .036, .2, .3, .035], .235, .034),
+                                 ("SEAT HEAD REST", [(-.295, .69), (-.300, .84), (-.345, .875), (-.395, .85), (-.385, .69)], .032, .135, .030)):
+            m.parts.append(X.pressed(name, "vinyl", f(o), r, SIDE, y - w, y + w, e, pick(8, 3, 1), pick(6, 2, 1)))
     cu = K.ext(rounded(f([(.255, -.03), (.265, .055), (.20, .100), (-.03, .080), (-.23, .090), (-.25, -.03)]), [.02, .04, .06, .2, .04, .02], pick(8, 4, 1)), SIDE, y - .255, y + .255, .035)
     step = lambda q: np.clip(q, 0, 1) ** 2 * (3 - 2 * np.clip(q, 0, 1))      # noqa: E731
     dish = lambda P: .024 * step((np.abs(P[:, 1] - y) - .115) / .07) - .014   # noqa: E731
-    m.parts.append(K.cast("SEAT CUSHION", "vinyl", Sd(lambda P: cu.f(P - np.stack([0 * P[:, 0], 0 * P[:, 0], dish(P)], 1)), cu.lo - .02, cu.hi + .02), h, tol=pick(2.6, 5, 1)))
+    if K.close():
+        m.parts.append(K.cast("SEAT CUSHION", "vinyl", Sd(lambda P: cu.f(P - np.stack([0 * P[:, 0], 0 * P[:, 0], dish(P)], 1)), cu.lo - .02, cu.hi + .02), h, tol=pick(2.6, 4, 1), even=1.5))
     bk = K.ext(rounded(f([(-.170, .065), (-.190, .24), (-.250, .52), (-.300, .64), (-.350, .63), (-.355, .50), (-.300, .21), (-.275, .065)]), [.03, .3, .20, .035, .035, .2, .3, .03], pick(8, 4, 1)), SIDE, y - .245, y + .245, .035)
     wide = K.ext(rounded([(y - .245, z + .06), (y + .245, z + .06), (y + .235, z + .46), (y + .160, z + .645), (y - .160, z + .645), (y - .235, z + .46)], [.03, .03, .2, .07, .07, .2], pick(8, 4, 1)), FRONT, -20, 20, 0)
     b = K.meet(bk, wide, .035)
     b = Sd(b.f, bk.lo, bk.hi)
-    m.parts.append(K.cast("SEAT BACK", "vinyl", Sd(lambda P: b.f(P - np.stack([.028 * step((np.abs(P[:, 1] - y) - .11) / .08) - .012, 0 * P[:, 0], 0 * P[:, 0]], 1)), bk.lo - .03, bk.hi + .03), h, tol=pick(2.6, 5, 1)))
+    if K.close():
+        m.parts.append(K.cast("SEAT BACK", "vinyl", Sd(lambda P: b.f(P - np.stack([.028 * step((np.abs(P[:, 1] - y) - .11) / .08) - .012, 0 * P[:, 0], 0 * P[:, 0]], 1)), bk.lo - .03, bk.hi + .03), h, tol=pick(2.6, 4, 1), even=1.5))
     hd = K.ext(rounded(f([(-.295, .69), (-.300, .84), (-.345, .875), (-.395, .85), (-.385, .69)]), .03, pick(6, 3, 1)), SIDE, y - .135, y + .135, .04)
-    m.parts.append(K.cast("SEAT HEAD REST", "vinyl", hd, h, tol=pick(2.6, 5, 1)))
+    if K.close():
+        m.parts.append(K.cast("SEAT HEAD REST", "vinyl", hd, h, tol=pick(2.6, 4, 1), even=1.5))
     m.parts += [tube("SEAT HEAD REST", "blackpaint", [(x - .33, y + q * .06, z + .60), (x - .342, y + q * .06, z + .72)], .007, 6) for q in BOTH]
     m.parts.append(X.slab("SEAT PAN", "plastic", rounded([(x + .23, y - .24), (x - .28, y - .24), (x - .28, y + .24), (x + .23, y + .24)], .04, 4), TOP, z - .060, z - .028, .01))
     n = pick(8, 3, 1)

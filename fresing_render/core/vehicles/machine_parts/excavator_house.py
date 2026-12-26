@@ -177,11 +177,11 @@ def chassis(f) -> list:
     out += X.pin("ARM PIN", (x(-1.667), mid, z(1.70)), y0 + .076 * k, .060 * k, 1, 200)
     out += [p for q in BOTH for p in X.shim((x(-1.667), 0, z(1.70)), .062 * k, .115 * k, mid + sorted((q * (f.boom + .0225 * k), q * (y0 - .0005)))[0], mid + sorted((q * (f.boom + .0225 * k), q * (y0 - .0005)))[1])]
     # the skirts: a pressed D along both sides, closed in front by the cab's console and the steps
-    sec = lambda q: rounded([(q * (W - .20), z(1.058)), (q * (W - .05), z(1.058)), (q * W, z(1.105)), (q * W, z(1.235)), (q * (W - .20), z(1.235))], [.008, .07, .05, .012, .008], pick(8, 3, 1))    # noqa: E731
+    sec = lambda q: rounded([(q * (W - .20), z(1.058)), (q * (W - .05), z(1.058)), (q * W, z(1.105)), (q * W, z(1.235)), (q * (W - .20), z(1.235))], [.008, .07, .05, .012, .008], pick(16, 3, 1))    # noqa: E731
     for q, a in ((1, -.50), (-1, -.66)):
         out.append(X.slab("SKIRT", "blackpaint", sec(q), FRONT, x(-4.095), x(a), .008))
     lo, hi = f.mid + f.ram + .11 * k, W - .02                         # under the cab: the console with its two rubber feet
-    out.append(X.slab("SKIRT", "blackpaint", rounded(f.P([(-1.02, 1.058), (-.55, 1.058), (-.465, 1.105), (-.465, 1.235), (-1.02, 1.235)]), [0, .07, .05, .012, 0], pick(8, 3, 1)), SIDE, lo, hi, .012))
+    out.append(X.slab("SKIRT", "blackpaint", rounded(f.P([(-1.02, 1.058), (-.55, 1.058), (-.465, 1.105), (-.465, 1.235), (-1.02, 1.235)]), [0, .07, .05, .012, 0], pick(16, 3, 1)), SIDE, lo, hi, .012))
     out += few(X.slab("TOW EYE", "blackpaint", rounded([(x(-.47), W - .52), (x(-.405), W - .49), (x(-.405), W - .43), (x(-.47), W - .40)], .02, 4), TOP, z(1.125), z(1.143), .004, holes=[X.circle(x(-.437), W - .46, .017, 16)]))
     return out
 
@@ -239,9 +239,9 @@ def middle(f) -> list:
     yl, yr = f.mid + f.ram + .06 * k, f.mid - f.ram - .10 * k
     if not X.near():
         return []
-    side = rounded(f.P([(-2.005, 1.09), (-2.005, 1.56), (-2.10, 1.76), (-2.30, 1.90), (-2.62, 1.90), (-2.62, 1.09)]), [0, .05, .10, .10, 0, 0], pick(6, 3, 1))
+    side = f.P([(-2.005, 1.09), (-2.005, 1.56), (-2.10, 1.76), (-2.30, 1.90), (-2.62, 1.90), (-2.62, 1.09)])
     y0 = f.boom - .010 * k
-    out = [K.cast("VALVE COVER", "blackpaint", K.ext(side, SIDE, f.mid - y0, f.mid + y0, .025), .012, tol=pick(1.8, 3, 1))]
+    out = [X.pressed("VALVE COVER", "blackpaint", side, [.03, .05, .10, .10, .03, .03], SIDE, f.mid - y0, f.mid + y0, .025, pick(8, 4, 1), pick(5, 3, 1))]
     out += [X.slab("BULKHEAD", "blackpaint", rounded([(f.mid - f.boom - .028 * k, z(1.42)), (f.mid + f.boom + .028 * k, z(1.42)), (f.mid + f.boom + .028 * k, z(1.525)), (f.mid - f.boom - .028 * k, z(1.525))], 0, 1), FRONT, x(-2.040), x(-1.990), .003)]
     for y in (.15, .10, -.10, -.15):
         out += few(rbox("HOSE BLOCK", "blackpaint", (.036, .036, .040), (x(-1.667) - .27 * k if abs(y) < .12 else x(-1.667) - .32 * k, f.mid + y * k, z(1.70) - .185 * k), .004, 1))
