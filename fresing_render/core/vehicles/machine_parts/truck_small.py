@@ -301,7 +301,7 @@ def lamps(m, v, q, F, at, w, h):
 def tail_of(m, v, q, h, w):
     """What the back shows: a radiator behind heavy fins or a vent, the pocket with the tow pin, the eyes it is lifted by, its mass cast on."""
     k = q.k
-    zp = max(2 * q.r2 + .14, .43) if q.three else q.u + .36 * k - .010
+    zp = max(2 * q.r2 + .148, .43) if q.three else q.u + .36 * k - .010
     if q.e:
         z = q.zb - .118                                                          # a dark slot from lamp to lamp, slats in it
         o = soft([(-.235 * k, z - .030), (.235 * k, z - .030), (.255 * k, z + .030), (-.255 * k, z + .030)], .018)
@@ -323,12 +323,13 @@ def tail_of(m, v, q, h, w):
             for z in np.arange(z0, z1, .012):
                 m.add(rbox("RADIATOR FIN", "chassis", (.006, .70 * k, .0035), (q.x + .184, 0, z), 0, 0))
     # the pocket with its shelf, the pin with a grip through it
-    b, c = .088 * k ** .6, .088 * k ** .6
+    b, c = .088 * k ** .6, (.066 if q.three else .088) * k ** .6                 # over the pair's well there is less room
     pocket = ext(soft([(-b, zp - c), (b, zp - c), (b * 1.14, zp + c), (-b * 1.14, zp + c)], .024), FRONT, q.x - .3, q.x + .115, .008)
     xp = q.x + .058
     w = less(w, pocket, .008)
+    rim, zp = zp + c, zp - (.013 if q.three else 0)
     m.add(shelf_of(q, zp, b, h))
-    m.add(tube("TOW PIN", "zinc", [(xp, 0, zp - c * .68), (xp, 0, zp + .034)], .0145, 18), revolve("TOW PIN", "zinc", [(0, .042), (.019, .042), (.022, .036), (.022, .022), (0, .022)], 18, "z").moved(t=(xp, 0, zp)),
+    m.add(tube("TOW PIN", "zinc", [(xp, 0, zp - c * (.52 if q.three else .68)), (xp, 0, zp + .034)], .0145, 18), revolve("TOW PIN", "zinc", [(0, .042), (.019, .042), (.022, .036), (.022, .022), (0, .022)], 18, "z").moved(t=(xp, 0, zp)),
           tube("TOW PIN GRIP", "zinc", L.bent([(xp, -.024, zp + .035), (xp, -.024, zp + .070), (xp, .024, zp + .070), (xp, .024, zp + .035)], .018), .0045, 8))
     if not q.e:                                                                  # the eyes it was lifted by
         w = less(w, rod((q.xg - .16, .36 * k * 1.25, q.zg - .06), (q.xg - .16, .36 * k * 1.25, 2.0), .019).both(), .004)
@@ -336,7 +337,7 @@ def tail_of(m, v, q, h, w):
     kg = "%d KG" % (round(v.lifts * (430 if q.e else 520) / 10) * 10)
     # the badge
     zb = q.zb - .198 if q.e else q.zb - .292
-    p, n = hit(h, (q.x - .4, 0, max(zb, zp + c + .042)), (1, 0, 0))
+    p, n = hit(h, (q.x - .4, 0, max(zb, rim + (.033 if q.three else .040))), (1, 0, 0))
     L.badge(m, p, unit(n[0], 0, max(n[2], 0)), .050)
     y = -.075 - wide(kg, .026) / 2                                               # the mass cast on beside it, facing the reader
     p, n = hit(h, (q.x - .4, y, p[2]), (1, 0, 0))
@@ -379,7 +380,8 @@ def top_cover(m, v, q, h):
     b = q.y * .66
     o = soft([(x0, -b), (x0, b), (x1 + .03, b * .94), (x1, b * .70), (x1, -b * .70), (x1 + .03, -b * .94)], [.03, .03, .06, .07, .07, .06])
     s = np.concatenate([[(x0 + .1, z(x1) - .10), (x0 + .1, t[-1][1] + .010)], over_line(q, .010)[::-1], [(q.x - .05, z(x1) - .10)]])
-    lid = meet(ext(o, TOP, 0, 3, 0), ext(s, SIDE, -1, 1, 0), .010)
+    inner = K.Sd(lambda P: h.f(P) + .022, h.lo, h.hi)                              # it keeps inside the casting's own edge
+    lid = meet(meet(ext(o, TOP, 0, 3, 0), inner, .05), ext(s, SIDE, -1, 1, 0), .010)
     n = int((x0 - x1 - .10) / .030) if not q.e else 0
     if n > 2:                                                                    # a grille let into it: warm air comes out here
         w, a, c = b * .60, x0 - .040, x1 + .060
