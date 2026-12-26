@@ -1,0 +1,34 @@
+"""The tractor of a port's yard (task 0891e): it lifts a trailer's nose with its coupling plate and drives off. Sizes: ``tasks/0891/REF-port.md``."""
+from __future__ import annotations
+
+from ..machine_frame import Klass, Machine, Mount, Plan
+from ..machine_parts.port_tractor import PIN, STEP_OFF, TOP_Z
+
+
+def n(wheelbase, width, top, front, behind, all_):
+    return {"wheelbase": wheelbase, "width": width, "top": top, "front": front, "behind": behind, "r1": .53, "w1": .315, "r2": .53, "w2": .315, "all": all_}
+
+
+SIZES = (Klass("4x2", "4x2, for the yard", 36, n(3.30, 2.53, 3.23, 1.45, .85, 0), 4), Klass("4x4", "4x4, for a ship's ramp", 45, n(3.50, 2.55, 3.28, 1.50, .90, 1), 1))
+
+
+def plan(g) -> Plan:
+    old = g.place.endswith("_old")
+    W, x = g.width, g.front
+    wide = min(1.36, .54 * W)
+    long = min(1.52, 1.46 + .06 * (g.top - 3.0))
+    seat = (x - .055 - long / 2, W / 2 - .055 - wide / 2)
+    pin, floor = -g.wheelbase + PIN, 1.275
+    back = seat[0] - long / 2
+    xb = pin + STEP_OFF
+    mounts = {"hood": Mount((.30, -W / 2 + .5, 1.73), (0, 0, 1), .30)}
+    return Plan(rear=-g.wheelbase - g.behind, nose=x, under=.30, floor=floor, deck=1.05, seat=seat, room=(long, wide), arm=(pin, 0.0, TOP_Z), arm_wide=.8, mounts=mounts,
+                look="port_old" if old else "", solids=((back, x, W / 2, 1.2, g.top, False), (xb + .02, back, W / 2, 1.2, 2.0, False)))
+
+
+MODULE = Machine(
+    "terminal_tractor", "Terminal tractor", None, kind=("terminal_tractor", "Terminal tractor"), sizes=SIZES, plan=plan, steers=("front",), tyres=("air",),
+    has={"body": ("port_tractor", "port_tractor_old"), "drive": ("port_tractor_diesel", "port_tractor_electric"), "run": ("port_tractor_run", "port_tractor_run_old"),
+         "place": ("port_tractor_cab", "port_tractor_cab_old"), "arm": ("port_plate",), "tool": ("",)},
+    usual={"size": "4x2", "things": ("beacon", "work_rear")}, colour="RAL 1028", about="Pulls container trailers about a port: its coupling plate lifts, so the trailer's legs stay down.", often=.5,
+    starts={})
