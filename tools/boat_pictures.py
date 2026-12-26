@@ -23,7 +23,7 @@ SENSOR = 36.0
 LOOKS = ("day", "dusk", "dry", "grey")
 
 
-def shots(s, shape=.625):
+def shots(s, shape=.625, design=None):
     """{name: (at, aim, lens, look, {set-up})} for a boat of size ``s``."""
     L, b, a = s.length, s.bow, s.stern
     m = (a + b) / 2
@@ -52,7 +52,23 @@ def shots(s, shape=.625):
             at, aim, *rest = out[n]
             up = max(aim[2], s.height * .5 - .7)
             out[n] = (tuple(q + (p - q) * tall for p, q in zip(at[:2], aim[:2])) + (at[2] + (tall - 1) * 3,), (*aim[:2], up), *rest)
+    out.update(OWN.get(design, lambda *q: {})(a, b, L))
     return out
+
+
+#: Close-ups of a boat whose house and deck stand elsewhere: design -> f(stern, bow, length) -> shots that take the place of those above
+OWN = {"work_boat_2": lambda a, b, L: {
+    "wheelhouse": ((b - .2, 9.6, 5.6), (b - 6.0, 0, 3.6), 40, "day", {}),
+    "bowfender": ((b + 6.0, 5.2, 3.6), (b - 1.2, .5, 1.3), 38, "day", {}),
+    "crane": ((a + 1.4, 3.2, 4.0), (a + 7.4, -1.2, 2.2), 32, "day", {}),
+    "crane_work": ((a - 9.5, 1.0, 5.2), (a + 6.0, -1.9, 2.9), 36, "day", {"lift": True}),
+    "deck": ((a + 7.6, 1.6, 6.6), (a + 1.6, -.2, .8), 24, "day", {}),
+    "aft": ((a - 7.0, 4.6, 4.2), (a + 5.0, -.2, 1.5), 36, "day", {}),
+    "foredeck": ((b + 1.6, -3.6, 5.4), (b - 3.4, .2, 1.5), 30, "day", {}),
+    "roof": ((a + 3.2, 6.4, 7.6), (a + 10.2, 0, 4.7), 40, "day", {}),
+    "grey_house": ((b - .2, 9.6, 5.6), (b - 6.0, 0, 3.6), 40, "grey", {}),
+    "grey_deck": ((a + 7.6, 1.6, 6.6), (a + 1.6, -.2, .8), 24, "grey", {}),
+}}
 
 
 def at_work(d, sp):
@@ -290,7 +306,7 @@ def render(a):
     else:
         base.update(json.loads(a.set))
     s = d.size(base)
-    todo = shots(s, a.shape)
+    todo = shots(s, a.shape, a.design)
     if a.cam:
         q = json.loads(a.cam)
         todo["fit"] = (q["at"], q["aim"], q["lens"], a.look, {}, q.get("roll", 0))

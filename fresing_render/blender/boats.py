@@ -28,7 +28,7 @@ FOLDER = [None]                     # where shapes are kept; None = in the impor
 COLLECTION = "FR Boats"
 PAINT, WEAR = "fr_ship_", "fr_ship_wear"
 UNDER_TO, BOOT_TO = .06, .24        # m over the water: the underwater paint ends, the boot-top ends
-VERSION = 2                         # of the materials: raise it when they change
+VERSION = 3                         # of the materials: raise it when they change
 
 
 def _mix(b, f, x, y):
@@ -109,6 +109,8 @@ def _plate(b, key, rest, col, wear, streak, mid, big):
     normal = _bump(b, h, 1.0, 1.0)
     rough = {"plating": .30, "trim": .62}.get(key, .38)
     if key == "plating":
+        r_, g_, b_ = b.split(col)
+        dull = b.m("MULTIPLY", b.m("SUBTRACT", 1.0, b.step(b.m("ADD", b.m("ADD", r_, g_), b_), .05, .25)), .20)                    # a black side is satin, it does not shine like metal
         under, boot = b.m("LESS_THAN", z, UNDER_TO), b.m("LESS_THAN", z, BOOT_TO)
         col = _mix(b, boot, _mix(b, b.m("MULTIPLY", b.step(big, .35, .7), .22), col, b.v("SCALE", col, scale=.72)), _paint(b, "boot"))
         col = _mix(b, under, col, _paint(b, "under"))
@@ -118,7 +120,7 @@ def _plate(b, key, rest, col, wear, streak, mid, big):
         col = _mix(b, b.m("MULTIPLY", salt, .50), col, (.23, .245, .23))
         slime = b.m("MULTIPLY", b.m("SUBTRACT", 1.0, b.step(b.m("SUBTRACT", z, b.m("MULTIPLY", streak, .30)), -.12, .10)), b.m("MULTIPLY", wear, 1.8, clamp=True))
         col = _mix(b, b.m("MULTIPLY", slime, .60), col, (.045, .055, .025))
-        rough = b.m("ADD", .27, b.m("ADD", b.m("MULTIPLY", under, .35), b.m("MULTIPLY", b.m("MAXIMUM", rub, salt), .30)))
+        rough = b.m("ADD", b.m("ADD", .27, dull), b.m("ADD", b.m("MULTIPLY", under, .35), b.m("MULTIPLY", b.m("MAXIMUM", rub, salt), .30)))
     rust = b.m("MULTIPLY", b.step(b.m("ADD", b.m("MULTIPLY", streak, .74), b.m("MULTIPLY", mid, .26)), .625, .71), wear)
     col = _mix(b, b.m("MULTIPLY", wear, b.m("MULTIPLY", b.step(streak, .42, .72), {"plating": .38, "trim": .15}.get(key, .62))), col, b.v("ADD", b.v("SCALE", col, scale=.62), (.03, .027, .02)))      # water runs
     if key == "walls":                                                                    # soot and salt in long runs, dirt along the foot of the house and round its low corners
@@ -176,6 +178,12 @@ def material(key: str):
             c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, rest, 3.2, 6.0, .72), .50, .60), .55), c, (.018, .0205, .0235))
             c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, b.v("MULTIPLY", rest, (2.0, .5, 5.0)), 2.6, 5.0, .7), .680, .705), .40), c, (.085, .092, .098))
             normal = _bump(b, b.m("ADD", _noise(b, rest, 3.0, 2.0), b.m("MULTIPLY", _noise(b, rest, 40.0, 3.0), .10)), .5, .022)
+        if key == "ochre":                                                               # painted by hand on plate: dirt that ran down, chips, a little rust
+            run = _noise(b, b.v("MULTIPLY", rest, (7.0, 7.0, .5)), 1.0, 5.0, .7)
+            c = _mix(b, b.m("MULTIPLY", b.step(run, .50, .72), .26), c, tuple(v * .42 + .012 for v in c))
+            chip = b.step(b.m("ADD", b.m("MULTIPLY", _noise(b, rest, 6.0, 6.0, .72), .75), b.m("MULTIPLY", run, .25)), .635, .650)
+            c = _mix(b, chip, c, _mix(b, b.step(_noise(b, rest, 22.0), .42, .58), (.10, .085, .07), (.15, .05, .018)))
+            normal = _bump(b, _noise(b, rest, 1.6, 2.0), .3, .012)
         if key == "signal":                                                               # paint that is walked on and knocked: chips to the grey under it, rust in them
             chip = b.step(_noise(b, rest, 13.0, 5.0, .68), .600, .612)
             c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, rest, 2.2, 4.0, .65), .42, .68), .45), c, (.26, .17, .03))

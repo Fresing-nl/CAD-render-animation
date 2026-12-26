@@ -49,7 +49,7 @@ def _crane_rooms(v):
     tip = q["elbow"] + q["R2"] @ E([c.L2 + c.pose[2], 0])
     a = math.radians(c.pose[3])
     rest = c.points(*c.REST[:2])["elbow"][0]
-    out = [(-1.2 * k, max(.75 * k, rest + .3 * k), -1.15 * k, .72 * k, 0, 1.45 * k)]                                     # its foot, the levers beside it, the guard
+    out = [(-max(1.2 * k, .78 * k + .3), max(.75 * k, rest + .3 * k), -1.15 * k, .72 * k, 0, max(1.45 * k, 1.42))]                                     # its foot, the levers beside it, the guard
     line = [E([-.35, 1.3]) * k, q["A"], q["A"] + (q["elbow"] - q["A"]) * .5, q["elbow"], (q["elbow"] + tip) / 2, tip]
     for p, r in zip(line, line[1:]):
         b = E([(u * math.cos(a), u * math.sin(a), z) for u, z in (p, r)])

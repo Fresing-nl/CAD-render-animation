@@ -47,8 +47,8 @@ def table(rows, head):
             + "".join("<tr>" + "".join(f'<td{" class=n" if k else ""}>{e(str(c))}</td>' for k, c in enumerate(r)) + "</tr>" for r in rows) + "</tbody></table></div>")
 
 
-def measured():
-    m = json.load(open(os.path.join(B, "measured.json")))
+def measured(name="measured.json"):
+    m = json.load(open(os.path.join(B, name)))
     out, groups = "", {}
     for g, n, real, ours, *_ in m["out"]:
         groups.setdefault(g, []).append((n, f"{real:.2f} m", f"{ours:.2f} m", f"{round((ours - real) * 1000):+d} mm"))
@@ -61,6 +61,37 @@ def measured():
     return out + f"<details><summary>Steps in depth: what stands in front of what</summary>{table(rows, ('Piece', 'Real', 'Ours'))}</details>"
 
 
+WORK = (("The tug she follows most, 16.8 m: drawings and a photo", "https://medialibrary.damen.com/m/6f16341d89af7432/original/Stan-Tug-1606.pdf"),
+        ("A sister of 10.7 m with a deck crane, many photos", "https://medialibrary.damen.com/m/6585d4a3c029cf12/original/used-stan-tugboat-1004-for-sale-damen-trading-07611.pdf"),
+        ("A tug of 14.9 m", "https://medialibrary.damen.com/asset/b8618923-35db-4dca-b8d9-25c6aeaab778/used-tugboat-damen-trading-07833.pdf"),
+        ("A tender of 15 m", "https://medialibrary.damen.com/m/35bc7956fb85f87d/original/damen-product-sheet-stan-tender-1504.pdf"))
+
+
+def work_boat(n):
+    tri = table([(k, f"{v[0]:,}", f"{v[1]:,}", f"{v[2]:,}") for k, v in n["work"].items()], ("Level", "As shown", "Heaviest set-up", "Limit"))
+    links = "".join(f'<li><a href="{u}">{e(t)}</a></li>' for t, u in WORK)
+    p = lambda *q: pair(*(("w_" + a, *b) for a, *b in q))                                              # noqa: E731
+    return f"""<section class="d" id="d2"><label class="h"><input type="checkbox" value="1" data-id="work boat"><h2>1 · Steel work boat, 16.8 m</h2></label>
+<p>New. Tick the box if she is good enough. Otherwise say below what still gives her away.</p>
+<input type="text" data-n="2" placeholder="A remark on the work boat (optional)" aria-label="A remark on the work boat">
+<h3>Before and after</h3>
+{p(("before_bow.jpg", "Before: bow"), ("bow.jpg", "Now: bow", True))}{p(("before_stern.jpg", "Before: stern"), ("stern.jpg", "Now: stern"))}{p(("before_side.jpg", "Before: side"), ("side.jpg", "Now: side"))}{p(("before_above.jpg", "Before: from above"), ("above.jpg", "Now: from above"))}
+<h3>Close by</h3>
+{p(("wheelhouse.jpg", "Wheelhouse"), ("roof.jpg", "On the roof"))}{p(("crane.jpg", "Deck crane, folded; towing posts and hook"), ("crane_work.jpg", "Deck crane at work over the side"))}{p(("deck.jpg", "Working deck aft"), ("foredeck.jpg", "Foredeck"))}{p(("bowfender.jpg", "Bow fender and anchor"), ("set_20.jpg", "20 m, orange, without tyres"))}
+<h3>At dusk</h3>
+{p(("dusk.jpg", "Bow at dusk, lamps on"), ("dusk_stern.jpg", "Stern at dusk"))}
+<h3>Out of the water</h3>
+{p(("dry_bow.jpg", "Bow"), ("dry_stern.jpg", "Stern: propellers in rings, rudders"))}
+<h3>All in grey: only the shape</h3>
+{p(("grey.jpg", "Close-up"), ("grey_near.jpg", "Normal"))}{p(("grey_house.jpg", "Wheelhouse, Close-up"), ("grey_deck.jpg", "Working deck, Close-up"))}{p(("bow_near.jpg", "Normal in colour"))}
+<p>Length 16 to 20 m, width up to 8 m, with or without crane, winches, old tyres and people, colours, wear.</p>
+<h3>How close she is to the real one</h3><p>Measured in the finished model against the maker’s drawing. Goal: outline within 50 mm, windows within 30 mm and 2°.</p>{measured("measured_work.json")}
+<p><b>Different on purpose</b>, so that nobody can name her: the deck crane, the old tyres, the lamps and the things on deck, the name and the colours.</p>
+<h3>Someone who did not build her looked at the pictures</h3>{n["work_review"]}
+<h3>Triangles</h3>{tri}
+<h3>The real ones</h3><ul>{links}</ul></section>"""
+
+
 def main():
     links = "".join(f'<li><a href="{u}">{e(t)}</a></li>' for t, u in (
         ("Crew vessel 26 m, drawings and photos (her outline, wheelhouse and deck)", "https://medialibrary.damen.com/m/1144b11f77d1a383/original/fast-crew-supplier-2610-damen-trading-07758.pdf"),
@@ -70,9 +101,8 @@ def main():
         ("A third one", "https://medialibrary.damen.com/m/7e283f67ee338706/original/ctv-for-sale-damen-trading-07751.pdf")))
     n = json.load(open(os.path.join(B, "numbers.json")))
     tri = table([(k, f"{v[0]:,}", f"{v[1]:,}", f"{v[2]:,}") for k, v in n["triangles"].items()], ("Level", "As shown", "Heaviest set-up", "Limit"))
-    body = f"""<section class="d" id="d1"><label class="h"><input type="checkbox" value="1" data-id="crew vessel"><h2>1 · Crew vessel with a long foredeck, 25 m</h2></label>
-<p>Tick the box if she is good enough to be the example for all other boats. Otherwise say below what still gives her away.</p>
-<input type="text" data-n="1" placeholder="A remark on the crew vessel (optional)" aria-label="A remark on the crew vessel">
+    body = f"""{work_boat(n)}<section class="d" id="d1"><h2>2 · Crew vessel with a long foredeck, 25 m</h2>
+<p>You approved her on 25 December. She is here for comparison; since then only the ends of her fenders were made smoother.</p>
 <h3>Before and after</h3>
 {pair(("before_bow.jpg", "Before: bow"), ("bow.jpg", "Now: bow", True))}{pair(("before_stern.jpg", "Before: stern"), ("stern.jpg", "Now: stern"))}{pair(("before_side.jpg", "Before: side"), ("side.jpg", "Now: side"))}{pair(("before_above.jpg", "Before: from above"), ("above.jpg", "Now: from above"))}
 <h3>Close by</h3>
@@ -93,7 +123,7 @@ def main():
 <h3>Triangles</h3>{tri}
 <h3>The real ones</h3><ul>{links}</ul></section>"""
     page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Boats: the look, proven on two</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{MORE}</style></head><body>'
-            '<header class="band top"><div class="in"><h1>Boats: the look, proven on two</h1><p>First the crew vessel. The steel work boat comes on this page after your answer. All pictures are made with the web machine’s processor. Click a picture to see it large.</p></div></header>'
+            '<header class="band top"><div class="in"><h1>Boats: the look, proven on two</h1><p>New: the steel work boat, at the top. Under her the crew vessel you approved. All pictures are made with the web machine’s processor. Click a picture to see it large.</p></div></header>'
             f'<main class="band"><div class="in">{body}</div></main><div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="Anything else? (optional)" aria-label="Anything else">'
             f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT.replace("__TASK__", json.dumps("0892b"))}</script></body></html>\n')
     open(os.path.join(B, "index.html"), "w").write(page)
