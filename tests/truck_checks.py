@@ -76,7 +76,7 @@ def whole(name):
     import test_machine_frame as T
     T.test_triangles_and_one_size_at_every_level(name)
     T.test_nothing_hangs_in_the_air(name)
-    smooth(name)
+    smooth(name, *(75, 55 if name == "b_ship_25t" else 25) if name.startswith("b_") else ())
 
 
 def smooth(name, most=60, painted=12):

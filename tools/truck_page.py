@@ -43,7 +43,7 @@ KINDS = [
     ("heavy", "Heavy, 10 to 18 t, twin tyres", "The 16 t you saw in the first round, made again. Cab up on steps; each fork has its own cylinder.",
      usual("b_heavy_16t", "b_heavy_12t", [("Forks down, mast forward", {"to_lift": 0, "to_tilt": -5}, "low:side"), ("Forks up, mast back, wheels turned", {"to_lift": 4, "to_tilt": 10, "to_steer": 60}, "corner")],
            [("Front wheel and steps", "0 1.3 .9;.7 1 .25;2.6"), ("The tail", "-4.1 0 1.45;-1 .5 .55;1.6")]),
-     [("Wheelbase (16 t)", "3,300", "3,300"), ("Width", "2,545", "2,553"), ("Over the cab", "3,035", "3,045"), ("Tyres", "12.00-20, twin in front", "12.00-20, twin in front"), ("Mast tilts", "5° / 10°", "5° / 10°")], [("Linde H100 – H180", LINDE + "EN_ds_h100_h180_1401_en_d_1020_view.pdf")]),
+     [("Wheelbase (16 t)", "3,300", "3,300"), ("Width", "2,545", "2,558"), ("Over the cab", "3,035", "3,033"), ("Tyres", "12.00-20, twin in front", "12.00-20, twin in front"), ("Mast tilts", "5° / 10°", "5° / 10°")], [("Linde H100 – H180", LINDE + "EN_ds_h100_h180_1401_en_d_1020_view.pdf")]),
     ("steel", "For steel and stone, 25 to 45 t", "A deck to walk on, a high tail; the second look is the low one that drives into ships.",
      usual("b_steel_32t", "b_ship_25t", [("Forks down, mast forward", {"to_lift": 0, "to_tilt": -5}, "low:side"), ("Forks up, mast back, wheels turned", {"to_lift": 4, "to_tilt": 10, "to_steer": 60}, "corner")],
            [("Steps and deck", "-1.2 1.6 1.4;-.2 1 .5;3.6")], [("The largest, 45 t", "b_steel_32t", {"size": "45"}, REAR, False)], second=REAR),
@@ -51,7 +51,7 @@ KINDS = [
      [("Konecranes 10 – 65 t", "https://www.konecranes.com/sites/default/files/2025-09/forklift_brochure_en_konecranes_2025_web.pdf")]),
     ("rough", "Rough ground, 2.5 to 5 t", "Big front wheels, high above the ground; open with a roof, or a closed cab.",
      usual("b_rough_3t", "b_rough_5t", [("Forks down, mast forward", {"to_lift": 0, "to_tilt": -10}, "low:side"), ("Forks up, mast back, wheels turned", {"to_lift": 3.7, "to_tilt": 12, "to_steer": 50}, "corner")], [("Hood and tail", "-2.1 0 1.0;-1 .7 .5;2.1")], second=REAR),
-     [("Wheelbase (3 t / 5 t)", "1,990 / 2,120", "1,990 / 2,120"), ("Width", "1,920 / 2,080", "1,920 / 2,080"), ("Height", "2,450 / 2,430", "2,450 / 2,491")], [("Manitou M30-2", "https://www.colle.eu/media/3576/manitou-m30-2-en.pdf")]),
+     [("Wheelbase (3 t / 5 t)", "1,990 / 2,120", "1,990 / 2,120"), ("Width", "1,920 / 2,080", "1,920 / 2,080"), ("Height", "2,450 / 2,430", "2,450 / 2,431")], [("Manitou M30-2", "https://www.colle.eu/media/3576/manitou-m30-2-en.pdf")]),
     ("reach", "Reach truck", "The driver sits sideways; the mast slides out between the legs.",
      usual("reach_1_6t", "reach_2_5t", [("Mast in, forks down", {"to_reach": 0, "to_lift": 0}, "side"), ("Mast slid out, forks up", {"to_reach": .58, "to_lift": 7}, "side")], [("The driver's place", "-1.05 0 1.25;-.7 -1 .75;1.7")]),
      [("Length without a load", "2,366 – 2,673", "2,490 (1.6 t)"), ("Width", "1,270", "1,270"), ("Roof", "2,110", "2,110"), ("Mast slides out", "572 – 644", "580 – 640")], [("Linde R14 – R25", LINDE + "EN_ds_r14_r25_hd_w_n_1120_en_d_1224_view_1.pdf")]),
@@ -103,8 +103,8 @@ def page() -> str:
                    f'<div class="wide"><table><thead><tr><th>mm</th><th>Real</th><th>Ours</th></tr></thead><tbody>{rows}</tbody></table></div>{f'<p class="src">Real ones to compare with: {src}</p>' if src else ""}'
                    f'<label>Anything to change? <input type="text" data-n="{k}" placeholder="Leave empty when it is good"></label></section>')
     style = VS.STYLE + (":root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}.two{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;margin-bottom:14px}"
-                        "figure{margin:0}figcaption{font-size:.88em;opacity:.8;margin-top:3px}.two img{width:100%;height:auto;display:block}.wide{overflow-x:auto}table{border-collapse:collapse;font-size:.92em}td,th{text-align:left;padding:3px 14px 3px 0}.src{font-size:.88em}")
-    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forklifts and warehouse trucks (0891c)</title><style>{style}</style></head><body>'
+                        "figure{margin:0}figcaption{font-size:.88em;opacity:.8;margin-top:3px}.two img{width:100%;height:auto;display:block}.wide{overflow-x:auto}table{border-collapse:collapse;font-size:.92em}td,th{text-align:left;padding:3px 14px 3px 0}.src{font-size:.88em}.src a{color:inherit}")
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forklifts and warehouse trucks (0891c)</title><meta name="claude:search" content="Picture sheet of twenty kinds of forklift and warehouse truck drawn for Fresing Render, each from several sides, in grey, with its mast up and down, beside real sizes. Tick what is good, write remarks, copy the picks."><style>{style}</style></head><body>'
             f'<div class="band top"><div class="in"><h1>Forklifts and warehouse trucks</h1><p>{len(KINDS)} kinds, each with what moves at both ends and a second look. Tick what is good; write what should be different. Then press Copy my picks and paste it in the chat. '
             'Our own shapes, no make. Pictures, not load charts.</p></div></div><main class="band"><div class="in">' + "".join(out) +
             '</div></main><div id="bar"><div class="in"><input type="text" id="note" placeholder="A note about all of them"><button id="copy">Copy my picks</button><div id="out"></div></div></div>'
