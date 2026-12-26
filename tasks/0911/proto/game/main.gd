@@ -127,6 +127,10 @@ func _ready() -> void:
 		await garage_shots(opt.garage)
 		get_tree().quit()
 		return
+	if opt.has("jump"):
+		await jump_shots(opt.jump)
+		get_tree().quit()
+		return
 	if opt.has("traffic"):
 		traffic_check()
 		get_tree().quit()
@@ -1047,6 +1051,39 @@ func in_the_way(q: Ride) -> bool:                                # stands on ano
 						return true
 	return false
 
+var ball: PhysicsShapeQueryParameters3D
+
+func clear_view(mid: Vector3, eye: Vector3) -> Vector3:          # never inside a house or behind a wall: first from higher up, then from closer by
+	if ball == null:
+		ball = PhysicsShapeQueryParameters3D.new()
+		ball.shape = SphereShape3D.new()
+		ball.shape.radius = .7
+		ball.collision_mask = 2
+	var way := eye - mid
+	var side := way.cross(Vector3.UP).normalized()
+	var want := 0.0
+	var most := 0.0
+	for up in [0.0, .25, .5, .8]:
+		if up and way.normalized().y > .9 - up * .5:
+			break
+		var free := far_as_free(mid, way.rotated(side, up))
+		if free > most + .12:
+			most = free
+			want = up
+		if free > .98:
+			break
+	lift = lerpf(lift, want, 1.0 if shots_only else .06)             # (softly: the view must not jump)
+	var w := way.rotated(side, lift)
+	return mid + w * maxf(far_as_free(mid, w), .12)
+
+var lift := 0.0
+var shots_only := false
+
+func far_as_free(mid: Vector3, w: Vector3) -> float:
+	ball.transform = Transform3D(Basis(), mid)
+	ball.motion = w
+	return get_world_3d().direct_space_state.cast_motion(ball)[0]
+
 func taken(line: int, at: float, me: Dictionary) -> bool:        # is there another one at this place of that road?
 	for c in cars:
 		if c.line == line and c != me and absf(c.from + c.s - at) < 22:
@@ -1366,10 +1403,7 @@ func look() -> void:
 	var a: float = drive.fork.a if on else rides[who].a
 	var b := Basis(Vector3.UP, a - PI / 2 + yaw + (.5 if on else .3)) * Basis(Vector3.RIGHT, pitch)
 	var eye := mid + b * Vector3(0, 0, r)
-	var wall := PhysicsRayQueryParameters3D.create(mid, eye, 2)
-	var hit := get_world_3d().direct_space_state.intersect_ray(wall)
-	if hit:                                                       # never inside a house or behind a wall
-		eye = mid + (hit.position - mid) * .93
+	eye = clear_view(mid, eye)
 	eye.y = maxf(eye.y, high(eye.x, -eye.z) + .4)
 	cam.look_at_from_position(eye, mid)
 
@@ -1452,6 +1486,8 @@ func check() -> void:
 			turn = maxf(turn, rad_to_deg((t.basis.orthonormalized().inverse() * want.basis.orthonormalized()).get_rotation_quaternion().get_angle()))
 	print("CHECK film: %d places, largest distance %.3f mm, turn %.4f deg, %.2f s long" % [seen, far, turn, p.get_animation("Film").length])
 	for f in ["crane_packed.glb", "hoses.glb", "hoses_packed.glb"]:
+		if not FileAccess.file_exists(A + "/" + f):                       # (files of round 1's test, not in the zip)
+			continue
 		var g := glb(f)
 		print("CHECK read ", f, ": ", g.find_children("*", "MeshInstance3D", true, false).size(), " meshes")
 	print("CHECK hall joints: ", hall_joints.map(func(e): return [e.id, e.nodes.size()]))
@@ -1664,6 +1700,38 @@ func kit_check() -> void:
 					n += m.mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX].size() / 3
 				some.append(n)
 			print("KIT   ", traffic[nm].info.name, " ", some)
+
+func jump_shots(folder: String) -> void:                       # over the crest at 80 km/h, looked at from beside when it is highest
+	hud.visible = false
+	set_traffic(0)
+	set_process(false)
+	for r in ["van", "truck", "bus"]:
+		for o in rides:
+			rides[o].visible = o == r
+		var q: Ride = rides[r]
+		var best := [0.0]
+		for turn in 2:                                                  # once to find the moment, once to stop there
+			var p := on_line(longest().points, near_line(humps[0][0], humps[0][1]) - 40, 0)
+			var f := on_line(longest().points, near_line(humps[0][0], humps[0][1]) - 39, 0) - p
+			q.put(p.x, p.y, f.angle())
+			q.v = 80 / 3.6
+			for i in 700:
+				var s := near_line(q.x, q.y)
+				var aim := on_line(longest().points, s + 22, 0) - Vector2(q.x, q.y)
+				q.go(1, clampf(angle_difference(q.a, aim.angle()) * 2.5, -1, 1), 1.0 / 60)
+				var up := 0.0
+				for w in q.cars[0].wheels:
+					up += (w.h - w.g) / q.cars[0].wheels.size()
+				if turn == 0 and up > best[0]:
+					best = [up, i]
+				if turn == 1 and i == best[1]:
+					break
+		q.moves(.01)
+		var c: Ride.Car = q.cars[0]
+		var B := c.root.global_transform
+		var m: float = (c.d.size.front + c.d.size.rear) / 2
+		print("JUMP %s: %.2f m over the road on average" % [r, best[0]])
+		await snap(folder, "jump_" + r, Vector3(B.origin.x, high(q.x, q.y) + 1.3, B.origin.z) + B.basis.z * (-8.5 if r == "van" else 7.0) + B.basis.x * 5, B * Vector3(m * .6, .5, 0))
 
 func garage_shots(folder: String) -> void:                     # the panel, and nine vehicles drawn at random
 	garage.chance.seed = int(opt.get("seed", "7"))

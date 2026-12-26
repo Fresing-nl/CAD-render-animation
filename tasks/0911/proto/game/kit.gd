@@ -233,12 +233,14 @@ func build(design: String, c: Dictionary, cab: Color, body: Color) -> Array:    
 		ids[n] = x
 	return [d, root]
 
-func whole(design: String, c: Dictionary) -> Array:                       # for traffic: the light parts in one piece -> [numbers, [solid, glass]]
+func whole(design: String, c: Dictionary) -> Array:                       # for traffic: the light parts in one piece -> [numbers, [solid, glass], the same for far away]
 	var F := facts(design, c)
 	var two: Array = [null, null]
+	var far: Array = [null, null]
 	for n in F.parts:
 		arrays(F.parts[n], 1, v3(F.pivot.get(n, [0, 0, 0])), two)
-	return [info(design, c, F), two]
+		arrays(F.parts[n], 2, v3(F.pivot.get(n, [0, 0, 0])), far)
+	return [info(design, c, F), two, far]
 
 func fewer(two: Array, share: float) -> Array:                            # the same with fewer triangles, for further away
 	var im := ImporterMesh.new()

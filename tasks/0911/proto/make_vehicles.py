@@ -120,14 +120,24 @@ def blocks(ps):
             if (new == root).all():
                 break
             root = new
+        lumps, long = [], {}
         for r in np.unique(root):
             P = VV[root == r]
+            size = np.sort(np.ptp(P, 0))
+            if size[1] < .5 and size[2] > 2 and k != "glass":            # planks and beams side by side become one deck
+                long.setdefault(round(float(P[:, 2].mean()) / .3), []).append(P)
+            else:
+                lumps.append(P)
+        for P in lumps + [np.concatenate(q) for q in long.values()]:
             size = np.sort(np.ptp(P, 0))
             if size[1] < (.35 if k in ("rubber", "glass") else .5) or size[2] < .6:
                 continue
             step = .04 if k == "glass" else .12
             c = P.mean(0)
-            P = np.unique(np.round((P - c) / step) * step + c, axis=0)
+            Q = np.unique(np.round((P - c) / step) * step + c, axis=0)
+            P = Q if np.ptp(Q, 0).min() > .02 else np.unique(np.round(P, 2), axis=0)
+            if np.ptp(P, 0).min() < .02:                                   # a sheet: it gets a thickness
+                P = np.concatenate([P, P + np.eye(3)[np.ptp(P, 0).argmin()] * .03])
             if k == "glass":
                 P = P + np.sign(P - ps_mid) * (.05, .04, 0)
             if len(P) < 4:

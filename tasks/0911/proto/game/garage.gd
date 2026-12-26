@@ -23,7 +23,7 @@ func ready_with(folder: String) -> bool:
 				own[r].append([q[0], kit.usual(q[0]), Color(q[1]), Color(q[1])])
 	frame = PanelContainer.new()
 	frame.anchor_left = 1; frame.anchor_right = 1; frame.anchor_bottom = 1
-	frame.offset_left = -440; frame.offset_right = -10; frame.offset_top = 10; frame.offset_bottom = -10
+	frame.offset_left = -470; frame.offset_right = -10; frame.offset_top = 10; frame.offset_bottom = -10
 	var look := StyleBoxFlat.new()
 	look.bg_color = Color(.07, .08, .09, .88)
 	look.set_corner_radius_all(6)
@@ -85,7 +85,7 @@ func line(what: String, value: String, step: Callable, tint = null) -> void:
 	var h := HBoxContainer.new()
 	var l := Label.new()
 	l.text = what
-	l.custom_minimum_size.x = 130
+	l.custom_minimum_size.x = 160
 	l.add_theme_color_override("font_color", Color(.7, .73, .76))
 	h.add_child(l)
 	for way in [-1, 1]:
@@ -135,9 +135,9 @@ func draw() -> void:
 		head("Truck" if i == 0 else "Trailer")
 		line("Which", title(v[0]), func(way): other(i, way))
 		if i == 0:
-			line("Cab", tint_name(v[2]), func(way): tint(i, 2, way), v[2])
+			line("Cab colour", tint_name(v[2]), func(way): tint(i, 2, way), v[2])
 		if i > 0 or v[1].get("body", "tractor") != "tractor":
-			line("Body", tint_name(v[3]), func(way): tint(i, 3, way), v[3])
+			line("Body colour" if i == 0 else "Colour", tint_name(v[3]), func(way): tint(i, 3, way), v[3])
 		for f in kit.designs[v[0]].fields:
 			line(f.title, word(f, v[1][f.id]), func(way): choose(i, f, way))
 	if own[ride].size() < 2 and own[ride][0][1].get("body", "tractor") == "tractor":
@@ -218,6 +218,6 @@ func fleet(n: int) -> Array:                            # n kinds of vehicles dr
 		for v in kit.any(chance):
 			var w := kit.whole(v[0], v[1])
 			var solid := kit.skin(v[2], v[3])
-			one.append([w[0], [kit.mesh(w[1], solid), kit.mesh(kit.fewer(w[1], .3), solid), kit.mesh(kit.fewer(w[1], .08), solid)], solid])
+			one.append([w[0], [kit.mesh(w[1], solid), kit.mesh(kit.fewer(w[1], .35), solid), kit.mesh(w[2], solid)], solid])
 		out.append(one)
 	return out

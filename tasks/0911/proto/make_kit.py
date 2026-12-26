@@ -2,7 +2,7 @@
 configurator in the game.   ~/venv/bin/python make_kit.py <out>
 
 The app makes a vehicle from a list of choices; here it is asked over and over with other choices, and every part (and every number: axles,
-doors, hinges, sizes) is kept with the choices it depends on. Then 60 vehicles with choices drawn at random are put together by those rules
+doors, hinges, sizes) is kept with the choices it depends on. Then 100 vehicles with choices drawn at random are put together by those rules
 and compared with what the app itself makes of the same choices: they must be the same, part for part."""
 import itertools, json, os, random, sys, time
 from multiprocessing import get_context
@@ -10,7 +10,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.expanduser("~/w/all"), HERE]
 
-T_FIELDS = {"cab": 0, "bumper": 0, "grille": 0, "headlamps": 0, "visor": 0, "mirrors": 0, "axles": 0, "body": 0, "rim": 0, "guards": 0,
+T_FIELDS = {"cab": 0, "bumper": 0, "grille": 0, "headlamps": 0, "visor": 0, "mirrors": 0, "axles": ("4x2", "6x2", "6x4", "6x2_steered", "4x4", "8x4"), "body": 0, "rim": 0, "guards": 0,
             "+roof": "light_bar", "+front": "bull_bar", "+behind": "stack"}
 BODIES = {"truck_town": ("tractor", "box", "curtain"), "truck_site": ("tractor", "tipper", "flat")}          # (each other body wants its own cab back: 18 s and 1 MB a time)
 S_FIELDS = {"body": 0, "rim": 0, "guards": 0, "lift": 0, "steering": ("stiff", "self"), "lamps": 0, "+under": "spare_wheel"}
@@ -24,6 +24,10 @@ TITLES = {"cab": "Cab", "bumper": "Bumper", "grille": "Grille", "headlamps": "He
 T0 = time.time()
 
 
+BROKEN = {("truck_old_bonnet", "lamp_blocks")}      # the app itself stops on this one ("NoneType has no attribute lamp"): reported in the study
+PLACES = {"axles", "body", "guards", "+behind"}      # these and the cab decide together where a thing stands on a truck's frame
+
+
 class Learn:
     def __init__(self, kind, design):
         import make_vehicles as M
@@ -33,6 +37,8 @@ class Learn:
         sp = self.V.new(kind, design=design)
         self.fields, self.words = {}, {}
         for f, only in (T_FIELDS if kind == "truck" else S_FIELDS).items():
+            if design == "truck_electric" and f == "+behind":              # (no exhaust stack on an electric truck)
+                continue
             if kind == "truck" and f == "body":
                 only = BODIES.get(design, ("tractor",))
             q = self.SP.field_of(sp, f.lstrip("+"))
@@ -44,7 +50,7 @@ class Learn:
                     self.words[f] = [(False, "No", .7), (only, "Yes", .3)]
             else:
                 fit = {o.id for o in self.SP.options(sp, f)}                 # (what this design can have at all)
-                o = [o for o in q.options if o.id in (only or fit)]
+                o = [o for o in q.options if o.id in fit and (not only or o.id in only) and (design, o.id) not in BROKEN]
                 if len(o) > 1:
                     self.fields[f] = [x.id for x in o]
                     self.words[f] = [(x.id, x.label, x.weight) for x in o]
@@ -137,7 +143,12 @@ class Learn:
                     other = self.make({**c, f: o})
                     if other is not None:
                         for x in have ^ other:
-                            on.setdefault(x, set()).add(f)
+                            s = on.setdefault(x, set())
+                            s.add(f)
+                            if self.kind == "truck" and s & PLACES and not (x[0] == "part" and x[1].startswith("wheel")):
+                                s |= (PLACES | {"cab"}) & set(self.names)
+                            elif self.kind == "truck" and x[0] == "part" and x[1].startswith("wheel"):
+                                s |= {"axles", "rim"} & set(self.names)
 
     def learn(self):
         rnd = random.Random(self.design)
@@ -149,7 +160,7 @@ class Learn:
         tables = {}
         exam = random.Random("exam" + self.design)
         right = 0
-        while right < 80:
+        while right < 300:
             while True:
                 groups = {tuple(sorted(s)) for s in on.values()} - set(tables)
                 if not groups:
@@ -179,6 +190,9 @@ class Learn:
                 right += 1
             else:
                 right = 0
+                if os.environ.get("SAY"):
+                    d = [x for x in sure ^ real]
+                    print(self.design, "EXAM", len(d), {k: v for k, v in c.items() if v != self.base[k]}, [(str(x)[:90], x in real, sorted(on.get(x, ()))) for x in d[:2]], round(time.time() - T0), flush=True)
                 for x in real:
                     on.setdefault(x, set())
                 self.touch(c, on)
@@ -205,8 +219,8 @@ class Learn:
         rnd = random.Random("proof" + self.design)
         self.good = self.bad = self.refused = 0
         faults = []
-        for i in range(200):
-            if self.good + self.bad >= 60:
+        for i in range(300):
+            if self.good + self.bad >= 100:
                 break
             c = {f: rnd.choice(self.fields[f]) for f in self.names}
             self.settle(c)
@@ -272,6 +286,16 @@ def one(job):
                 uv = np.stack([(mz // 4 + .5) / len(M.looks.KEYS), (mz % 4 + .5) / 4], 1).astype("f4")
                 out.append((V[v], np.round(N[v], 2).astype("f4"), uv, inv.reshape(-1, 3)[:, ::-1].astype("i4")))
             meshes[f"{shape}|{part}|{wheel}|{lv}"] = out
+            if lv == "light":                                             # and for far away the skin round each lump of it
+                ps, tag = [], {}
+                for k in np.unique(mats.astype("i8") * 4 + np.clip(zones, 0, 3)):
+                    look = M.looks.KEYS[k // 4]
+                    tag.setdefault(k % 4, []).append((look, V, N, T[mats.astype("i8") * 4 + np.clip(zones, 0, 3) == k]))
+                got = [(look, z, A, B, C) for z, ps in tag.items() for look, A, B, C in M.blocks(ps)]
+                if got:
+                    n = np.cumsum([0] + [len(q[2]) for q in got])
+                    uv = np.concatenate([np.tile(((M.looks.KEYS.index(q[0]) + .5) / len(M.looks.KEYS), (q[1] + .5) / 4), (len(q[2]), 1)) for q in got]).astype("f4")
+                    meshes[f"{shape}|{part}|{wheel}|far"] = [(np.concatenate([q[2] for q in got]).astype("f4"), np.concatenate([q[3] for q in got]).astype("f4"), uv, np.concatenate([q[4][:, ::-1] + n[i] for i, q in enumerate(got)]).astype("i4")), None]
     d = L.SP.design(job[1])
     facts = []
     for (g, yes), xs in L.rules.items():
@@ -285,7 +309,12 @@ def main(out, only):
     jobs = [j for j in DESIGNS if not only or j[1] in only]
     with get_context("spawn").Pool(int(os.environ.get("AT_ONCE", 4))) as pool:
         got = pool.map(one, jobs, 1)
-    import make_vehicles as M
+    import make_vehicles as M, pickle
+    os.makedirs(os.path.join(out, "designs"), exist_ok=True)              # (each design is kept, so that one can be made again by itself)
+    for j, g in zip(jobs, got):
+        pickle.dump(g, open(os.path.join(out, "designs", j[1]), "wb"))
+    names = [j[1] for j in DESIGNS if os.path.exists(os.path.join(out, "designs", j[1]))]
+    got = [pickle.load(open(os.path.join(out, "designs", d), "rb")) for d in names]
     at, blob, designs, n = {}, [], [], 0
     for info, meshes in got:
         designs.append(info)
@@ -298,7 +327,9 @@ def main(out, only):
                     at[k].append(None)
                     continue
                 at[k].append([n, len(q[0]), len(q[3]) * 3])
-                for x in q:
+                for i, x in enumerate(q):
+                    if i < 2:                                             # (steps of 0.03 mm, normals of 1/128: half the size in a zip)
+                        x = (np.round(x * (32768, 128)[i]) / (32768, 128)[i]).astype("f4")
                     b = x.tobytes()
                     blob.append(b)
                     n += len(b)
@@ -309,7 +340,7 @@ def main(out, only):
         for r in d["rules"]:
             r["parts"] = [[p[0], num[f"{p[1]}|{p[2]}|{p[3]}"], p[4], p[5]] for p in r["parts"] if f"{p[1]}|{p[2]}|{p[3]}" in num]
     looks = [[k, *(M.rows((1, 1, 1)).get(k, ((.1, .1, .1), .5, 0)))] for k in M.looks.KEYS]
-    kit = {"designs": designs, "looks": looks, "meshes": [[at.get(f"{k}|near"), at.get(f"{k}|light")] for k in keys]}
+    kit = {"designs": designs, "looks": looks, "meshes": [[at.get(f"{k}|near"), at.get(f"{k}|light"), at.get(f"{k}|far")] for k in keys]}
     json.dump(kit, open(os.path.join(out, "kit.json"), "w"), separators=(",", ":"))
     open(os.path.join(out, "kit.bin"), "wb").write(b"".join(blob))
     print(len(keys), "parts,", round(n / 1e6, 1), "MB,", os.path.getsize(os.path.join(out, "kit.json")) // 1000, "kB of rules")
