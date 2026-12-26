@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Task 0914: push your change of the task list to ``main`` – and nothing else.
+
+    python3 tools/push_tasks.py TASKS.md -m "TASKS: 0914 running"
+    python3 tools/push_tasks.py TASKS.md tasks/0914-x.md -m "Brief 0914" --trailer "<attribution line>"
+
+Edit the file in your checkout, do NOT commit it, then run this. It takes ``main`` as it is on GitHub now, puts in what you
+changed in the named files since your checkout's last commit (``--base <commit>``: since that one, when you committed the
+edit already) and pushes one commit with only those files. What else your checkout holds or lacks is never looked at: a
+worktree with only part of the files cannot take one out (26 Dec 2026: 10,368 files were gone from ``main``).
+
+``TASKS.md`` is merged row by row, as the merge train does (``task_list.py``); other files line by line. Somebody changed
+the same cell, row or line meanwhile: nothing is pushed, and it says which. ``main`` moved while it pushed: once more.
+Only ``TASKS.md`` and files under ``tasks/``; never the files the merge train and the claim write themselves. It never
+deletes a file. Your checkout stays as it is. Exit 0 = on main (or it was there already), 1 = not pushed (it says why).
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import ci_status  # noqa: E402
+import merge_train  # noqa: E402
+import task_list  # noqa: E402
+
+TRIES = 6
+OWN = {merge_train.TRAIN: "tools/merge_train.py", merge_train.MERGING: "tools/ci_status.py",
+       ci_status.QUEUE: "tools/ci_status.py"}
+
+
+class Refused(Exception):
+    pass
+
+
+def _git(*args, text: bool = False):
+    return subprocess.run(["git", *args], capture_output=True, text=text)
+
+
+def _show(ref: str, path: str) -> bytes | None:
+    r = _git("show", f"{ref}:{path}")
+    return None if r.returncode else r.stdout
+
+
+def allowed(name: str, top: str) -> str:
+    """The path from the top of the checkout, or ``Refused``."""
+    full = os.path.join(os.path.realpath(os.path.dirname(os.path.abspath(name))), os.path.basename(name))
+    path = os.path.relpath(full, os.path.realpath(top)).replace(os.sep, "/")
+    if path != task_list.PATH and not path.startswith("tasks/"):
+        raise Refused(f"{name}: only {task_list.PATH} and files under tasks/ – anything else goes by a branch and the merge train")
+    if path in OWN:
+        raise Refused(f"{path} is written by {OWN[path]}, never by hand")
+    if os.path.islink(full) or not os.path.isfile(full):
+        raise Refused(f"{path} is no file in this checkout (this command never takes a file out of main; a folder: name "
+                      "its files)")
+    return path
+
+
+def _text(data: bytes | None) -> str | None:
+    """Text with \\n line ends; None = no text (a picture)."""
+    try:
+        text = (data or b"").decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    return None if "\0" in text else text.replace("\r\n", "\n")
+
+
+def _lines(what: str):
+    def words(base: str, ours: str, theirs: str) -> str:
+        got = merge_train.merge_lines(base, ours, theirs)
+        if got is None:
+            raise Refused(f"{what}: somebody changed the same lines on main meanwhile")
+        return got
+    return words
+
+
+def merged_list(base: str, main: str, mine: str) -> str:
+    """``TASKS.md`` of main with my rows in it. A row both changed in the same cell, or that main has no more: ``Refused``."""
+    clashes: list[str] = []
+    try:
+        got = task_list.merge(base, main, mine, _lines(f"{task_list.PATH}, the text round the tables"), clashes=clashes)
+        rows = [{k: r for name, t in task_list.parse(x)[1].items() for k, r in ((f"{key} under {name}", row)
+                                                                                for key, row in t.rows.items())}
+                for x in (base, main, mine, got)]
+        gone = task_list.lost(base, main, mine, got)
+    except ValueError as exc:
+        raise Refused(f"{task_list.PATH}: {exc}") from None
+    was, there, my, new = rows
+    same = lambda a, b: task_list._same(a, b)
+    for k in my:                                       # what I wrote and main would not show
+        if not same(my[k], was.get(k)) and k not in new:
+            clashes.append(k)
+    for k in was:                                      # what I took out and main still has
+        if k not in my and k in new:
+            clashes.append(k)
+    if clashes:
+        said = [f"  {k}" + (f"\n    on main now: {there[k][:400]}" if k in there else "\n    on main now: not there (moved or taken out)")
+                for k in dict.fromkeys(clashes)]
+        raise Refused(f"{task_list.PATH}: somebody changed the same row on main meanwhile:\n" + "\n".join(said)
+                      + "\n  Take main's row into your checkout, change it there, and run this again.")
+    if gone:
+        raise Refused(f"{task_list.PATH}: " + "; ".join(gone[:5]))
+    return got
+
+
+def merged(path: str, base: bytes | None, main: bytes | None, mine: bytes) -> bytes:
+    """What goes onto main for one file."""
+    if main == mine or base == main:
+        return mine
+    if main is None:
+        raise Refused(f"{path} is not on main any more (moved or taken out meanwhile)")
+    three = [_text(x) for x in (base, main, mine)]
+    if None in three or base is None:
+        raise Refused(f"{path}: main has another version of it"
+                      + (" (new on both sides)" if base is None else " and it is no text to merge"))
+    if path == task_list.PATH:
+        return merged_list(*three).encode("utf-8")
+    return _lines(path)(*three).encode("utf-8")
+
+
+def push(names: list[str], message: str, base: str = "HEAD", log=print, pause=time.sleep) -> int:
+    top = _git("rev-parse", "--show-toplevel", text=True).stdout.strip()
+    if not top:
+        log("Not pushed: run it in a checkout of the repository.")
+        return 1
+    try:
+        paths = list(dict.fromkeys(allowed(n, top) for n in names))
+        if _git("rev-parse", "-q", "--verify", f"{base}^{{commit}}").returncode:
+            raise Refused(f"no commit {base} here")
+        mine = {}
+        for p in paths:
+            with open(os.path.join(top, p), "rb") as fh:
+                data = fh.read()
+            was = _show(base, p)
+            crlf = was is not None and b"\r\n" not in was and b"\r\n" in data and _text(data) is not None
+            mine[p] = data.replace(b"\r\n", b"\n") if crlf else data           # a Windows editor's line ends
+            if mine[p] == was:
+                raise Refused(f"{p} has no change since {base} in this checkout (committed already? --base <the commit "
+                              "before your edit>)")
+        err = ""
+        for n in range(TRIES):
+            if n:
+                pause(2 * n)
+            r = _git("fetch", "-q", "origin", "main:refs/remotes/origin/main", text=True)
+            if r.returncode:
+                err = r.stderr.strip()
+                continue
+            files = {p: merged(p, _show(base, p), _show("origin/main", p), mine[p]) for p in paths}
+            files = {p: d for p, d in files.items() if d != _show("origin/main", p)}
+            if not files:
+                log("main has it already: nothing to push.")
+                return 0
+            ok, err = ci_status.push_claim(None, message, files)
+            if ok:
+                log(f"On main: {', '.join(files)} ({_git('rev-parse', '--short', 'origin/main', text=True).stdout.strip()}). "
+                    "Your checkout still has the edit uncommitted: git checkout -- <file> drops it, or commit it on your branch.")
+                return 0
+            if "not pushed:" in err:
+                break
+        log(f"Not pushed: {err}")
+    except Refused as exc:
+        log(f"Not pushed – {exc}")
+    return 1
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("files", nargs="+", help="TASKS.md and files under tasks/")
+    ap.add_argument("-m", "--message", required=True)
+    ap.add_argument("--trailer", action="append", default=[], help="a line for the end of the commit message")
+    ap.add_argument("--base", default="HEAD", help="the commit your edit started from (default: HEAD – the edit is not committed)")
+    a = ap.parse_args(argv)
+    return push(a.files, a.message + ("\n\n" + "\n".join(a.trailer) if a.trailer else ""), a.base)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -838,8 +838,9 @@ def _current_task(branch: str) -> str:
 
 
 def push_claim(new_text: str | None, message: str, extra: dict | None = None) -> tuple[bool, str]:
-    """Commit tasks/MERGING.md = new_text (None: leave it) and the files in ``extra`` (path -> text; task 0584b: the
-    queue) on top of origin/main in a worktree of its own, as ONE commit, and push it to main."""
+    """Commit tasks/MERGING.md = new_text (None: leave it) and the files in ``extra`` (path -> text or bytes; task 0584b:
+    the queue; task 0914: tools/push_tasks.py) on top of origin/main in a worktree of its own, as ONE commit, and push it
+    to main. Only the named files are staged, and a commit that holds anything else is not pushed (task 0914)."""
     files = dict(extra or {})
     if new_text is not None:
         files[MERGING] = new_text
@@ -851,13 +852,17 @@ def push_claim(new_text: str | None, message: str, extra: dict | None = None) ->
         if r.returncode:
             return False, r.stderr.strip()
         for path, text in files.items():
-            with open(os.path.join(wt, path), "w", encoding="utf-8", newline="\n") as fh:
-                fh.write(text)
-        for cmd in (["git", "-C", wt, "add", *files], ["git", "-C", wt, "commit", "-q", "-m", message],
-                    ["git", "-C", wt, "push", "-q", "origin", "HEAD:main"]):
-            r = subprocess.run(cmd, capture_output=True, text=True)
+            os.makedirs(os.path.dirname(os.path.join(wt, path)), exist_ok=True)      # main may have lost the folder
+            with open(os.path.join(wt, path), "wb") as fh:
+                fh.write(text if isinstance(text, bytes) else text.encode("utf-8"))
+        for cmd in (["add", "--sparse", "--", *files], ["commit", "-q", "-m", message],
+                    ["diff", "--name-only", "--no-renames", "-z", "HEAD^", "HEAD"], ["push", "-q", "origin", "HEAD:main"]):
+            r = subprocess.run(["git", "-C", wt, *cmd], capture_output=True, text=True)
             if r.returncode:
                 return False, (r.stderr or r.stdout).strip()
+            more = set(r.stdout.split("\0")) - {""} - set(files) if cmd[0] == "diff" else ()
+            if more:
+                return False, f"not pushed: the commit would change {len(more)} other file(s) too ({', '.join(sorted(more)[:3])})"
         return True, ""
     finally:
         subprocess.run(["git", "worktree", "remove", "--force", wt], capture_output=True)

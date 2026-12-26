@@ -35,7 +35,15 @@ App "Fresing merge train"). A session queues and ends its turn. The order:
    once (twice when only known flaky tests failed); then the tasks whose lane tests are the failing ones go back, or –
    no single task named – the next train takes half. A task that conflicts only with a fellow passenger (not with
    `main`) waits for the next train at the front; one that conflicts with `main` goes back ("merge main into your
-   branch"). **Before every new train it looks at `main`'s own run** (the newest commit of `main` that has one): red →
+   branch"). **First of all it looks whether `main` has all its files (task 0914):** `main` against the last commit known to be whole
+   (the last landed train, else `main`'s last green run). 50 or more files outside `tasks/` gone, and no green run that was
+   made without them (a moved file is not gone) → no train starts, **nobody goes back**, a riding train waits, the waiting
+   list stays; the step looks again for 5 minutes and names the commit in one line, `--queued` shows "NO TRAIN: main lost …"
+   first. Put the files back (a commit forward, no force) and it goes on by itself. A clean-up that landed by the train or
+   the claim path was tested without the files and stops nothing (largest so far: 38 files in one commit); one pushed straight
+   to `main` on purpose: Actions → Tests → Run workflow on `main`, green = the train goes on. The check, the merges and the
+   landing use the same commit.
+   **Before every new train it looks at `main`'s own run** (the newest commit of `main` that has one): red →
    its failed jobs are re-run once; still red → **no new train** (one line under "Left the train", `--queued` says "NO
    NEW TRAIN") until `main`'s run is green – the fix goes in by the claim path below.
    **It tries again by itself (task 0835j):** `main` moved while it took the claim or landed → once more in the same
@@ -74,6 +82,15 @@ App "Fresing merge train"). A session queues and ends its turn. The order:
    lead starts the task's session again ("… and continue task NNNN from its branch"); it fixes, pushes `[full run]`
    once more, its report push, and queues again (at the back).
 
+
+## A push of the task list
+
+**`python3 tools/push_tasks.py TASKS.md tasks/NNNN-x.md -m "…" [--trailer "…"]` (task 0914).** Edit the files in your
+checkout, do not commit them, run it: it takes `main` as it is on GitHub, puts in what you changed since your last commit
+(`--base <commit>`: since that one) and pushes only the named files. `TASKS.md` goes row by row; a row, cell or line somebody
+changed on `main` meanwhile is refused by name, never overwritten; `main` moved while it pushed → once more. Only `TASKS.md`
+and `tasks/`, never `TRAIN.md`, `MERGING.md`, `QUEUE.md`; it takes no file out. Your checkout keeps the edit: drop it (`git
+checkout -- <file>`) or commit it on your branch.
 
 ## For the lead
 

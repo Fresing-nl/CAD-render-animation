@@ -409,6 +409,13 @@ class FakeEnv(mt.Env):
                 return sha, run
         return "", None
 
+    def main_greens(self):
+        return [s for s, r in reversed(self.runs.items()) if r["head_branch"] == "main" and r["conclusion"] == "success"]
+
+    def proven_commit(self, sha):
+        r = self.runs.get(sha)
+        return bool(r) and r["status"] == "completed" and self.proven(r)[0]
+
     def proven(self, run):
         if run.get("lane"):
             return False, f"run {run['id']} was a lane run (only some tests): it proves nothing"
@@ -875,8 +882,9 @@ def test_claude_md_says_the_merge_train_m3_m4():
         path = fh.read()
     steps = [path.index(x) for x in ("a. **Queue and claim", "b. **Land:", "c. **Green:**", "d. **Unclaim:**")]
     assert steps == sorted(steps) and "docs/dev/merge-train.md" in text
-    assert "You have my permission\n> to push to main: the task list and the merge train's queue" in text
-    assert "push your\n> report to your branch, queue for the merge train and end your turn." in text
+    said = " ".join(text.replace("\n> ", " ").split())                  # wherever its lines break (task 0914)
+    assert "You have my permission to push to main: the task list and the merge train's queue" in said
+    assert "push your report to your branch, queue for the merge train and end your turn." in said
     assert "While a train rides, push only `TASKS.md` / `tasks/` to `main`" in text
     assert "## 7. Release procedure (the merge train" in text and "the train looks at `main`'s run" in text
 

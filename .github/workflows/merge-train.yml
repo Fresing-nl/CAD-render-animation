@@ -76,6 +76,17 @@ jobs:
           fetch-depth: 0               # the whole history WITH the file contents: never a filter (task 0792)
           token: ${{ steps.app.outputs.token }}
 
+      # Task 0914: main lost its files (26 Dec 2026, for 19 seconds) – the train's own code may be among them. The code
+      # itself then looks at the rest (merge_train.py lost_files).
+      - name: The train's own code is on main
+        run: |
+          for s in 30 60 120 240; do
+            if [ -f tools/merge_train.py ] && [ -f tools/ci_status.py ]; then break; fi
+            echo "main has lost the train's own code: looking again in $s s" | tee -a "$GITHUB_STEP_SUMMARY"
+            sleep "$s"
+            git fetch -q origin main:refs/remotes/origin/main && git checkout -q -B main origin/main
+          done
+
       - uses: actions/setup-python@v7
         id: py
         with:

@@ -107,7 +107,8 @@ Rules:
 - Two chats never work on the same area at the same time (for example two chats both in
   `blender/ui*.py`). `TASKS.md` groups the tasks in **lanes**: one running task per lane.
 - A worker that starts a task sets it to "running" in `TASKS.md` and pushes that change to
-  `main` right away. When it finishes, it moves the task to "Done" and sets the next task in
+  `main` right away – every push of the task list with **`python3 tools/push_tasks.py TASKS.md -m "…"`** (edit, do not commit;
+  only the named files go, never `git commit -a` in a second worktree: task 0914). When it finishes, it moves the task to "Done" and sets the next task in
   its lane to "open – can start" – in its report push, on its own branch: `main` shows it when the train lands the
   task (task 0584e).
 - **GitHub tests every push by itself** (section 5). The worker checks the run of its branch
