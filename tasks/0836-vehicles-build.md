@@ -308,6 +308,26 @@ Two- and three-axle, curtain side, tipper, flat. Small open box, twin-axle flat 
 
 Six designs over three sizes: small city van · medium van, low · large van with a high roof, today's · the same class ten years older and squarer · electric van with a closed face · an old working van. Two lengths and two heights where they exist; closed, with windows, crew, chassis with box / tipper / flat bed. Workshop fit-out behind open doors, roof rack, ladder. Seats and wheel seen through the glass.
 
+## Report 0836e1 – round 1 (24 Dec 2026): six designs, waiting for the owner's picks
+
+**Choice sheet:** `tasks/0836_page/e1/index.html` (6 designs x 6 pictures, same cameras and light, grey and in a colour).
+**Made:** 1 `van_city` · 2 `van_medium` · 3 `van_large` · 4 `van_large_old` · 5 `van_electric` · 6 `van_old`, on one shared file
+`core/vehicles/van_body.py` (notes: `tasks/layout/0836e1.md`). Each has its own body lines, face, lamps, rear, mirrors and wheels.
+**Sizes:** within 1.3 % of the real class in length, 0.02 m in height; sources and what was estimated: `tasks/0836/REFERENCES-VANS.md`.
+**Mended from the drafts:** faces with depth (lamps behind clear covers that wrap round the corner, grilles with real bars), joints and
+steps, mirrors with a cap and a foot, handles in pockets, glass clearer and the cab inside lighter (changes the drafts' glass too:
+materials version 2).
+**Rules:** 60,000 / 6,000 / 300 triangles and the lamps' legal places are checked by `test_vehicles_core.py` for all six (31 passed);
+`test_vehicles.py` + `test_vehicle_sheet.py` 16 passed. The old van has no daytime lamps: it is older than that rule.
+**Not yet (round 2, picked designs only):** opening doors, other lengths and heights, windows / crew / chassis bodies, fit-out, roof
+rack, ladder; a look at the light and far shapes, at dusk and beside a person; PC check, tour, guide pictures; `changes/0836e1.md`; the `[full run]`.
+To check then: the real side views of 4, 5 and 6 (kia.com and carsized.com: allowed in the environment since 25 Dec, not yet read).
+
+**Runs:** one full run started by accident (no test named the new files) and stopped by the next push; lane run 51689011273 green. Opus · High, no
+subagents: right for the bodies.
+
+**To go on:** the owner's line "0836e1 pick: …" in this session, or "… and continue task 0836e1 from its branch" with that line.
+
 # 0836e2 – Pickups and SUVs · 0836e3 – Cars
 
 **Who:** worker each · **Model:** Opus · effort High · **Status:** his OK on 0887b is there (25 Dec); start after 0887b part 2's green run (from its branch) and 0903a's note, slots from the start; 0887b's glass table, `VAN-WAY.md` and pieces-not-skin hold here too, lengths and set-ups as 0887a · **Area:** e2 `designs/pickup_*.py`, `suv_*.py`, `pickups.py` · e3 `designs/car_*.py`, `cars.py`
