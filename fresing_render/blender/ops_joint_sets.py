@@ -148,7 +148,6 @@ class FRESING_OT_joint_set_slider(bpy.types.Operator):
     bl_idname = "fresing.joint_set_slider"
     bl_label = "Pick slider"
     bl_options = {"INTERNAL"}
-    fr_client_view = "picks a row of the panel; nothing in the project moves"
 
     joint: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
 
