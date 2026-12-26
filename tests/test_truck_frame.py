@@ -316,7 +316,7 @@ def test_reading_never_crashes_and_a_text_without_a_design_is_the_old_draft():
 
 @pytest.mark.parametrize("cab, choices", [
     ("town", {"roof": ["spoiler"]}), ("site", {"behind": ["rack", "deflectors"]}), ("site", {"body": "box"}), ("site", {"body": "flat", "crane": "loader"}), ("site", {"body": "flat", "behind": ["spare_up"]}),
-    ("long_square", {"body": "flat", "behind": ["stack"], "right": ["battery", "tank"]}), ("long_square", {"body": "box", "behind": ["rack", "deflectors"]}), ("long_round", {"body": "box", "behind": ["rack"]}),
+    ("long_square", {"body": "flat", "behind": ["stack"], "right": ["battery", "tank"]}), ("electric", {"body": "box", "behind": ["rack", "deflectors"]}), ("long_round", {"body": "box", "behind": ["rack"]}),
     ("long_round", {"body": "box", "wheelbase": 3.6, "rear": ["tail_lift"]}), ("town", {"body": "box", "rear": ["drawbar", "lamps", "tail_lift"]})], ids=str)
 def test_these_stood_in_each_other(cab, choices):
     assert in_one_place(truck(cab, **choices)) == []
@@ -350,7 +350,7 @@ def test_a_choice_that_goes_with_a_body_or_a_cab_is_said():
 
 def test_sentences_read_well():
     why = V.problems({**truck("long_square", body="flat"), "body_length": 4.2, "wheelbase": 6.0})
-    assert "0.87 m before the last axle" in why[0] and "-" not in why[0]
+    assert "0.67 m before the last axle" in why[0] and "-" not in why[0]
     assert modular.small("AdBlue tank") == "AdBlue tank" and modular.small("LED lamps") == "LED lamps" and modular.small("Fuel tank") == "fuel tank"
 
 

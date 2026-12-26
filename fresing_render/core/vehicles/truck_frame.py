@@ -14,7 +14,7 @@ from . import kit, slots as SL
 from .modular import Frame, Module, Shelf, joined
 from .spec import Design, Field, Number, Option, Several
 
-SIZES = (("short_day", "Short day cab"), ("day", "Day cab"), ("sleeper", "Sleeper cab"), ("high", "High-roof sleeper cab"),
+SIZES = (("short_day", "Short day cab"), ("day", "Day cab"), ("long_day", "Long day cab"), ("sleeper", "Sleeper cab"), ("high", "High-roof sleeper cab"),
          ("extra_high", "Extra-high sleeper cab"), ("crew", "Crew cab"))
 GROUPS = ("Cab", *SL.GROUPS, "Axles and length", "On the frame", "Body", "Crane", "Things", "Wheels", "Condition")
 

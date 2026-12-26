@@ -6,8 +6,8 @@ from __future__ import annotations
 import numpy as np
 
 from .. import cab_kit
-from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, front_line, less, pressing, sym
-from ..kit import FRONT, SIDE, TOP, cutter, rbox, rect, revolve, rounded
+from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, front_line, front_slot, less, pressing, side_slot, sym
+from ..kit import Door, FRONT, SIDE, TOP, cutter, rbox, rect, revolve, rounded
 from ..truck_frame import Cab as Module, Mount, Seam
 from ..wheels import fender_liner
 
@@ -42,6 +42,14 @@ def body(size) -> Body:
         corner=[(.24, .15), (1.8, .16), (2.0, .15), (2.75, .14), (3.5, .15)],
         back=[(1.1, rear), (2.0, rear + .012), (2.9, rear + .045), (3.5, rear + .085)], rt=.11, rb=.028, crown=.035,
         rows=(1.80, 1.83, 1.86, 1.89, 1.92, 1.95, 1.98))
+
+
+def hatch_piece(B):
+    return B.piece(.935, 1.850, 1.060, HATCH, wide=.004, rt=.016, rl=.012)
+
+
+def bumper_piece(B):
+    return B.piece(.30, .905, .84, BUMPER, wide=.008, rt=.012, rl=.040, rows=(.40, .66), corner=.02)
 
 
 def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="glass", free=9.0):
@@ -111,7 +119,10 @@ def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="gla
                   [((.12, .08, .11), (.99, 1.160, 2.595)), ((.13, .07, .10), (1.03, 1.185, 1.895)), ((.08, .10, .06), (1.085, 1.388, 2.435))])
     c.front_mirror(s, -.94, 2.70)
     # ---- over the screen, on the roof, behind
-    c.visor(s, 2.752, 1.08, reach=.15, drop=.135, sag=.008, off=.060, feet=(.24, .68, 1.00), mat="body")
+    c.visor(s, 2.752, 1.08, reach=.15, drop=.135, sag=.008, off=.060, feet=(.24, .68, 1.00) if c.close else (), mat="body")
+    for p in c.out:                                                                    # its feet go with it when another visor stands there
+        if p.name == "VISOR FOOT":
+            p.name = "SUN VISOR FOOT"
     s.roof_marker(.76 if size == "day" else .74, .90)
     c.hatch(s, .24 if size == "day" else .10)
     c.antenna(s, .60, .94)
@@ -120,7 +131,10 @@ def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="gla
     if long and (d := min(.42, free - .17)) > .15:
         c.deflectors(s, UNDER - .03, B.top - .12, d)
     c.back_wall(s, tunnel=(.48, .28), intake=(-.92, 1.9, B.top - .12, .20, .34))
-    c.suspension(s, zf=1.02, x0=B.rear + .135, front=.88)
+    if long:
+        c.suspension(s, zf=1.02, x0=B.rear + .135, front=.88)
+    else:                                                                               # the cab ends just behind the wheel
+        c.suspension(s, zf=1.02, x0=B.rear - .10, front=.88, y=.495, wall=B.rear)
     c.inside(s, 1.42, 1.76, .92, seats=(.22 if long else .16, .62), wheel=.70, bunk=long, curtain=long, low=1.78, split_z=1.86, seat_z=1.30, upper=size == "high", shelf=None if size == "day" else 2.76, up=.08)
     liner(c)
     c.usual_mounts(s, bumper=.40, grille=None, over=2.72)
@@ -136,14 +150,14 @@ BAR = [(-.070, -.030), (-.012, -.036), (.002, -.030), (.006, -.022), (.003, .020
 
 def front(c, B):
     """Below the screen: the hatch with its bars, the band and the painted corners on the cab; on the frame the row of lamps, the dark bumper under it, the steps."""
-    P = B.piece(.935, 1.850, 1.060, HATCH, wide=.004, rt=.016, rl=.012)
+    P = hatch_piece(B)
     h = c.shell(P)
     # the corners: a painted cheek that stands out, a deep slot in it that blows the side windows clean
     slot = rounded([(1.020, 1.010), (1.062, 1.010), (1.082, 1.560), (1.050, 1.560)], [.015, .015, .012, .012], 4)
     h.sunk("CORNER SLOT", slot, "pair", .050, "black", "dark", (-.7, -.7, 0), P.nose - 1.075, hole=False, r=.006, lift=.022)
     h.panel("CORNER PANEL", rounded([(.884, .5), (1.5, .5), (1.5, 2.2), (.905, 2.2), (.884, 1.62)], [0, 0, 0, 0, .10], 5), "pair", deep=P.nose - 1.0605, gap=.008, r=.010, depth=.045, lift=.022)
     h.sunk("HATCH GRIP", GRIP, "pair", .040, "black", "dark", (-1, 0, -.2), P.nose - 1.08, hole=False, r=.008, lift=-.012)
-    h.panel("HATCH BAND", BAND, mat="black", deep=P.nose - 1.05, gap=.006, r=.006, depth=.03, lift=-.012)
+    h.panel("HATCH BAND", BAND, mat="black", deep=P.nose - 1.05, gap=.006, r=.006, depth=.03, lift=-.008)
     h.sunk("GRILLE", SLOT, "front", .085, "black", "dark", r=.008, gap=.003)
     h.panel("HATCH", sym([(0, .5), (1.5, .5), (1.5, 2.2), (0, 2.2)]), deep=P.nose - 1.0605, gap=0, r=.004, depth=.05)
     h.mesh("GRILLE MESH", "gloss", SLOT, .048, (.052, .030), .008, 0, thick=.010)
@@ -154,20 +168,20 @@ def front(c, B):
     h.badge(1.725, .118)
     h.seal("HATCH SEAL", .850, .975, .040, 1.10)
     # ---- the bumper: over it the row of the lamps with a low grille between them, under it dark plastic that stands out, in three
-    Q = B.piece(.30, .905, .84, BUMPER, wide=.008, rt=.012, rl=.040, rows=(.40, .66), corner=.02)
+    Q = bumper_piece(B)
     b = c.shell(Q, fixed=True)
     top_ = cutter([(0.8, -1.16), *((float(Q.front_at(y, Q.top - .06)), y) for y in np.linspace(-1.16, 1.16, 41)), (0.8, 1.16)], TOP, Q.top - .05, Q.top + .30)
     b.room("TILTING ROOM", lambda off=0.0: top_(off - .045))                            # the cab's hinge arms go up through the bumper's top
     b.headlamp("HEAD LAMP", LAMP, depth=.125, tilt=0, lift=-.004, way=(-1, -.25, 0), bezel="bezel", floor="chrome",
-               modules=[("dipped.L", "dipped", .738, .786, .070, True, .075), ("main.L", "main", .902, .786, .070, False, .080), ("turn_front.L", "indicator", 1.068, .786, .058, False, .072)],
-               lines=[("position.L", "front_position", [(.792, .708), (.820, .708), (.848, .708)], .007, .030)],
+               modules=[("main.L", "main", .738, .786, .070, False, .080), ("dipped.L", "dipped", .902, .786, .070, True, .075), ("turn_front.L", "indicator", 1.068, .786, .058, False, .072)],
+               lines=[("position.L", "front_position", [(.852, .708), (.902, .708), (.952, .708)], .007, .030)],
                fins=[([(.820, .70), (.820, .786), (.820, .872)], .08, .008), ([(.985, .70), (.985, .786), (.985, .872)], .08, .010)])
     b.sunk("INTAKE", MOUTH, "front", .125, "black", "dark")
-    b.sunk("FOG LAMP POCKET", FOG, "pair", .075, "black", "black", way=(-1, -.1, 0), lift=.026)
-    b.sunk("LOWER SLOT", SLIT, "front", .090, "black", "dark", lift=.020)
-    b.sunk("PLATE RECESS", rounded(rect(-.285, .398, .285, .532, 0), .015, 4), "front", .010, "black", "black", hole=False, r=.004, lift=.020)
-    b.panel("BUMPER CORNER", rounded([(.700, .1), (1.5, .1), (1.5, .672), (.700, .672)], [0, 0, 0, .01], 4), "pair", "black", deep=Q.nose - .905, gap=.008, r=.010, depth=.045, lift=.026)
-    b.panel("BUMPER", sym([(0, .1), (.92, .1), (.92, .672), (0, .672)]), mat="black", deep=Q.nose - 1.05, r=.010, depth=.05, lift=.020)
+    b.sunk("FOG LAMP POCKET", FOG, "pair", .075, "black", "black", way=(-1, -.1, 0), lift=.018)
+    b.sunk("LOWER SLOT", SLIT, "front", .090, "black", "dark", lift=.012)
+    b.sunk("PLATE RECESS", rounded(rect(-.285, .398, .285, .532, 0), .015, 4), "front", .010, "black", "black", hole=False, r=.004, lift=.012)
+    b.panel("BUMPER CORNER", rounded([(.700, .1), (1.5, .1), (1.5, .672), (.700, .672)], [0, 0, 0, .01], 4), "pair", "black", deep=Q.nose - .905, gap=.008, r=.010, depth=.045, lift=.018)
+    b.panel("BUMPER", sym([(0, .1), (.92, .1), (.92, .672), (0, .672)]), mat="black", deep=Q.nose - 1.05, r=.010, depth=.05, lift=.012)
     b.panel("BUMPER LAMP PANEL", sym([(0, .5), (1.5, .5), (1.5, 1.4), (0, 1.4)]), deep=Q.nose - 1.055, r=.005, depth=.05, gap=.008)
     b.backing(.060)
     b.mesh("INTAKE MESH", "black", MOUTH, .070, (.052, .030), .008, 0)
@@ -182,7 +196,7 @@ def front(c, B):
         fog += [revolve("FOG LAMP", "reflector", [(0, -.045), (.032, -.030), (.042, .002), (.037, .004), (0, -.025)], 18, "x").moved(t=(x, y, z)), revolve("FOG LAMP RIM", "gloss", [(.037, .004), (.045, .002), (.045, -.030), (.037, -.030)], 18, "x").moved(t=(x + .008, y, z)),
                 revolve("FOG LAMP GLASS", "lens_glass", [(0, .010), (.024, .007), (.037, -.002), (.037, -.008)], 18, "x").moved(t=(x + .004, y, z))]
     c.pair(fog, (), True)
-    b.plate(.465, out=.018)
+    b.plate(.465, out=.010)
     # ---- the steps: a box on the frame, two treads in it, the third is the cab's sill
     T = B.piece(.32, .872, .60, [(z, 1.24) for z in (.3, .9)], wide=.012, rt=.016, rl=.03)
     t = c.shell(T, fixed=True)
@@ -216,6 +230,22 @@ def seam(v):
     return Seam(back=B.rear, roof=3.90 if size == "sleeper" else B.top + .05, front=1.44, width=2.50, frame=1.02, side=-.95, behind=.21, mounts=mounts)
 
 
+def _slots():
+    B = body("sleeper")
+    P, Q, wrap = hatch_piece(B), bumper_piece(B), (0, .4, .8, 1.0, 1.06, 1.10, 1.14, 1.165, 1.185, 1.200, 1.212)
+    kw = dict(tags=("truck", "old", "square"))
+    return (
+        front_slot(Q, "bumper", [(-1.212, .30), (1.212, .30), (1.212, .905), (-1.212, .905)], wrap, back=1.050, drawn=("BUMPER", "LOWER SLOT", "PLATE RECESS", "NUMBER PLATE"), on="frame", room=(.12, .20), tags=(*kw["tags"], "wrap")),
+        front_slot(Q, "intake", MOUTH, drawn=("INTAKE", "COOLER"), on="frame", inside="bumper", room=(.20, .05), **kw),
+        front_slot(Q, "headlamps", LAMP, drawn=("HEAD LAMP", "DAY LIGHT", "INDICATOR"), pair=True, on="frame", inside="bumper", form="oblong", room=(.18, .05), **kw),
+        front_slot(Q, "foglamps", FOG, drawn=("FOG LAMP",), pair=True, on="frame", inside="bumper", room=(.14, .05), **kw),
+        front_slot(P, "hatch", [(-.880, .935), (.880, .935), (.880, 1.62), (.900, 1.850), (-.900, 1.850), (-.880, 1.62)], drawn=("HATCH", "BADGE"), room=(.12, .06), **kw),
+        front_slot(P, "grille", SLOT, drawn=("GRILLE",), inside="hatch", room=(.20, .05), **kw),
+        front_slot(B, "visor", [(-1.06, 2.670), (1.06, 2.670), (1.06, 2.850), (-1.06, 2.850)], drawn=("SUN VISOR",), open=False, room=(.10, .30), bare=True, out=.008, **kw),
+        side_slot(B, "mirrors", 1.020, 2.250, (-.10, -.46, .42, .42), drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.12, .42), **kw),
+        side_slot(B, "markers", -.550, 1.180, (-.07, -.025, .07, .025), drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), **kw))
+
+
 MODULE = Module("long_square", "Long distance, square front", lambda v: cab_kit.as_module("long_square", v, free=v.free), version=2, asks=("doors", "free"), seam=seam, sizes=("sleeper", "day", "high"),
-                tyre=(.46, .55), gives=("side_fairings", "air_intake"), tonnes=.30, colour="RAL 3020", often=3, waist=lambda v: 1.17, about="Long-distance truck of 10 to 20 years ago", offered=True,
+                tyre=(.46, .55), gives=("side_fairings", "air_intake"), tonnes=.30, colour="RAL 3020", often=3, waist=lambda v: 1.17, slots=_slots(), hinges={"door_fl": Door((1.045, 1.200, 0), "z", -74)}, about="Long-distance truck of 10 to 20 years ago", offered=True,
                 usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "steel", "left": ("battery", ["tank", {"style": "drum"}]), "right": ("battery", ["tank", {"style": "alu"}])})

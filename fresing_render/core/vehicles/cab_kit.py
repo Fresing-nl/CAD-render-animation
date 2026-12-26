@@ -1616,3 +1616,66 @@ def ribs(ys, z0, z1, w, out, rear, soft=.025):
         return h * behind * out
     scores = [cutter(rect(y - w / 2, z0, y + w / 2, z1, min(.03, w * .45), 3), FRONT, rear - .3, rear + .12)(-q) for y in ys for q in (0, soft)]
     return bump, scores
+
+
+# --------------------------------------------------------------------------------------------- four doors (task 0883c)
+def rear_doors(c: Cab, s: Shell, outline, hinge, degrees=70):
+    """The second pair of a crew cab's doors, ``door_rl`` and ``door_rr``; call it after ``c.door`` and before the header and the roof. Its window and its bowl are cut before it, as the first door's."""
+    o, split = np.asarray(outline), float(np.asarray(c.door_line)[:, 0].min()) - .02
+    x0 = float(o[:, 0].min()) - .02
+    c.doors |= {"door_rl": Door((*hinge, 0), "z", -degrees), "door_rr": Door((hinge[0], -hinge[1], 0), "z", degrees)}
+    box = (x0, float(o[:, 0].max()) + .02)
+    c.with_ |= {"door_rl": (c.MOVES, 1, box), "door_rr": (c.MOVES, -1, box)}
+    s.cut("CAB DOOR", s.s2(o), "body", gap=.0075, r=.0035, depth=.030)
+    if c.near:
+        s.seam("DOOR SEAL", o, "side", out=-.010, w=.007, deep=.030, n=84)
+    turn = lambda q: q if np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]) > 0 else q[::-1]
+    a, b = turn(np.asarray(c.door_line, float)), turn(o)
+    c.door_line = np.concatenate([a, a[:1], b, b[:1]])                              # both as one line, there and back between them: their linings are cut out together …
+    return split
+
+
+def rear_linings(c: Cab, x):
+    """… and shared out after ``c.inside``: what lies behind ``x`` goes with the rear doors."""
+    for p in [p for p in c.out if p.name == "DOOR LINING"]:
+        at = p.V[p.T].mean(1)[:, 0] < x
+        node = {"door_fl": "door_rl", "door_fr": "door_rr"}.get(p.node)
+        if node and at.any():
+            c.out.append(piece(p, p.T[at], node))
+            if at.all():
+                c.out.remove(p)
+            else:
+                c.out[c.out.index(p)] = piece(p, p.T[~at], p.node)
+
+
+# --------------------------------------------------------------------------------------------- slots, read off the shape (task 0883c; ``tasks/0903/PARTS-API.md``)
+def front_slot(Q: Body, name, outline, ys=None, zs=5, back=None, out=0.0, **kw):
+    """A slot at the front whose zero, bow and lean are read off the piece ``Q`` it lies on; ``outline`` in the cab's (y, z). ``ys`` = where its bow has points (|y|), ``back`` = the x
+    where it ends when it goes round the corners, ``out`` = metres its surface stands before the piece."""
+    from .slots import Slot, about
+    P = np.asarray(outline, float)
+    (y0, z0), (y1, z1) = P.min(0), P.max(0)
+    mid = 0.0 if y0 < 0 < y1 else round(float(y0 + y1) / 2, 3)
+    z = round(float(z0 + z1) / 2, 3)
+    x = round(float(Q.front_at(mid, z)), 3)
+    a = np.linspace(y0, y1, 9) if ys is None else np.array(sorted({k * q for q in ys for k in (1, -1)}))
+    X, b = Q.front_at(a, z), np.linspace(z0, z1, zs)
+    if back is not None:
+        X = np.maximum(X, back)
+    lines = [tuple((round(float(q - c), 3), round(float(w - x), 3)) for q, w in zip(L, W)) for L, c, W in ((a, mid, X), (b, z, Q.front_at(np.full(zs, mid), np.clip(b, z0 + .006, z1 - .012))))]
+    at = (round(x + out, 3), mid, z)
+    P = np.asarray(max(cross(P).simplify(.005).to_polygons(), key=len))                          # (a hole for it is cut into every bumper: few corners)
+    return Slot(name, at, about(at, P), bow=lines[0], lean=lines[1], **kw)
+
+
+def side_slot(B: Body, name, x, z, box, **kw):
+    """The same at the left side: ``box`` = (from x, from z, to x, to z) round (x, z)."""
+    from .slots import Slot, corners
+    y = float(B.side_at(x, z))
+    a, b = np.linspace(box[0], box[2], 5), np.linspace(box[1], box[3], 5)
+    line = lambda q, w: tuple((round(float(i), 3), round(float(j - y), 3)) for i, j in zip(q, w))                      # noqa: E731
+    return Slot(name, (x, round(y, 3), z), corners(*box), look="side", bow=line(a, B.side_at(x + a, np.full(5, z))), lean=line(b, B.side_at(np.full(5, x), z + b)), **kw)
+
+
+# what more of task 0883c's cabs nobody sees from far away
+FAR_UNSEEN += ("GRILLE ROD", "GRILLE STAY", "INTAKE ROD", "INTAKE BAR", "LOWER SLOT", "HATCH GRIP", "CORNER SLOT", "ROOF DEFLECTOR EDGE", "INDICATOR")
