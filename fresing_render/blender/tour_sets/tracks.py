@@ -12,7 +12,7 @@ from ..tour import Build, MOTION, _animation, _camera, _check, _look, _shot, _up
 TRACKS_ANIM = "Tracks"
 
 
-@tour_set("tracks", "Tracks and a belt", "test_tracks.step", added="0.2.87", changed="0.2.374", order=260)
+@tour_set("tracks", "Tracks and a belt", "test_tracks.step", added="0.2.87", changed="0.2.683", order=260)
 def build_tracks(b: Build):
     from .. import tracks
     sc = b.scene
