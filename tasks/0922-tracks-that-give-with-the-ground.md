@@ -27,19 +27,6 @@
 **An independent tester:** a 30 cm stone under one track, a kerb at an angle, a trench edge, a plank, driving back over the same stone, a turn on the spot on a stone.
 **Done when:** a clip, close by, of one track over a stone and a plank, and the invented machine on four sets over a rocky beach, **for the owner's OK** · one green `[full run]`, `changes/0922a.md`, report, queued.
 
-# 0922b – The library's excavators and other tracked machines
-
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0922a, 0915 and 0908b on `main`
-**Area:** `core/vehicles/machine_parts/excavator_tracks.py`, `runs.py`, `blender/vehicle_pieces.py`, `vehicle_drive.py`, `drive_live.py`
-
-1. The chain is links that go round; sprocket, idler and rollers turn with it, left and right by themselves. At Traffic and further away one moving picture or nothing, whichever is cheaper.
-2. Drives along a path, on the spot and by hand (0916b), gives with the ground as 0922a does; the upper part swings by itself on top.
-3. Bulldozer, drill, crawler crane, mini with rubber tracks: the same, by their own numbers.
-**Measure:** ten excavators driving, a picture while playing.
-**Done when:** a clip of the 22 t over a stone and up a bank **for the owner's OK** · then as a.
-
----
-
 ## Design 0922a
 
 - **`core/track_chain.py`** (new): one track as a chain in its set's own upright plane. `of_loop` = the loop, where its rollers
@@ -55,6 +42,61 @@
 - **Live ground:** a function in `track_ride.GROUNDS` that reads the ground **as it was before anything dug**, pressed in by the
   kind of soil. `soil*.py` stays untouched.
 
----
+## Report 0922a (26 Dec)
 
-## Report (filled in by the chat that did the task)
+**Built.** The shoes of a track lie over what is under them. A stone, a plank or a kerb lifts them between two rollers up to the
+chain's slack, from there on it lifts the machine; the upper run gives the length back. New choice **No pivots** in the Set-up
+window (picked by itself for two tracks without a pin): the machine climbs, balances and tips over. Tracks ticked "Presses" go into
+the live ground by 1 – 6 cm, by kind of soil, and leave their print; what digs does not lift its own machine. Tracks the app made
+work on track sets too. New tour stop, PC check line, function entry, guide section with picture, 2 guide questions.
+Notes: `tasks/layout/0922a.md`.
+
+**Measured on the 4-core test machine** (no graphics card), about 65 s of film, 8 tracks:
+
+| | before | now |
+| --- | --- | --- |
+| Build, even ground | 1.3 s | 1.4 s |
+| Build, 900 stones over the whole way | 3.8 – 5.1 s | about 12.5 s |
+| One picture while playing, even ground | 10.6 ms | 10.8 ms |
+| One picture while playing, stones | 11.2 ms | 9.3 – 11.3 ms |
+
+The test machine's tracks have **28 links, not the 90 of the brief**. The chain part alone, worked out for 8 tracks of 90 links on the
+same stony ground: 7.8 s (about 4 s with 28 links); a whole Build with 90 was not measured.
+Pins together within 1 mm everywhere (0.17 mm on made tracks; the CAD track's 0.76 mm is there without this too).
+
+**The independent tester** (a subagent that had not written the code) ran the six cases of the brief and about 25 more. My own tests
+had all passed. It found, and this was fixed and got a test:
+
+| Found | before the fix | after |
+| --- | --- | --- |
+| Build stopped with an error on a machine made larger or smaller | error | drives, links together |
+| A machine without pivots left the ground before a stone, a ramp, a ledge | 48 – 635 mm | 0 – 3 mm in the app (stone, beam, ledge); worked out without the app, on a coarser reading: ramps 1 – 2 mm, rock 6 mm, stone, beam and ledge 18 – 25 mm for up to 8 pictures |
+| The lower run shivered over a stone | pins 25 mm forth and back, 114 of 298 pictures over 5 mm | 7 mm, 2 of 298 pictures (beam: 10 mm, 6 pictures; ledge: 12 mm, 11 pictures) |
+| A stone that comes in sideways (turn on the spot) lifted the shoes at once | 75 mm in one picture | 16 mm |
+| Level over a 2.4 m trench it cannot span | 0° | its nose goes down 9°, then it reaches the other side |
+
+The first run on GitHub found one more: a machine that stands partly over nothing stopped the Build. The chain now takes any
+ground (240 random ones, walls and holes: no error, links whole).
+
+**Left open**
+- Turn on the spot on four sets: a set whose stone slides out sideways comes down fast. The
+  worst shoe drops 11.6 cm in one picture; with the old code it was 7.8 cm. The pictures after it are the same as before.
+- Live ground: with one shoe of the **upper** run ticked, the app takes the ground level from that shoe and the machine rides 0.7 m
+  too high, without a word. In `soil.py` (older code, 0920's area) – for the lead.
+- On stony ground the upper run hangs in its bow for the whole film; a track on even ground all the way stays as drawn in CAD.
+- Sharp edges sink 1 – 2 cm into the shoes. With stones on both sides a set can still hang at the end of its tilt; the app says so.
+- Seen by nobody on Windows or on a graphics card yet.
+
+**Runs:** 51985827218 (an early version, full: one real failure, the ground beside nothing) · 51994364618 (`[full run]`, still going when this was written)
+**Subagents:** one (the tester, on its own copy). **Model:** Opus, effort High – right: new solver, and the faults were hard ones.
+
+# 0922b – The library's excavators and other tracked machines
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0922a, 0915 and 0908b on `main`
+**Area:** `core/vehicles/machine_parts/excavator_tracks.py`, `runs.py`, `blender/vehicle_pieces.py`, `vehicle_drive.py`, `drive_live.py`
+
+1. The chain is links that go round; sprocket, idler and rollers turn with it, left and right by themselves. At Traffic and further away one moving picture or nothing, whichever is cheaper.
+2. Drives along a path, on the spot and by hand (0916b), gives with the ground as 0922a does; the upper part swings by itself on top.
+3. Bulldozer, drill, crawler crane, mini with rubber tracks: the same, by their own numbers.
+**Measure:** ten excavators driving, a picture while playing.
+**Done when:** a clip of the 22 t over a stone and up a bank **for the owner's OK** · then as a.
