@@ -93,17 +93,17 @@ def rig(flat):
             hung = (front + .018, 0.0, z0 + .055 * k + .012 + h)
             nodes.append(Node("flap", "Front flap", "tub", P(hung), "y", lambda p, at_: p["tip"]))
             puts += [Put("track_bed", s, "tub", at, "arm"), Put("bed_flap", s, "flap", P(hung), "arm")]
-            mark = (front, 0.0, z0)
+            marks = [(front, W - .015, z0), (front + .03, W - .015, z0 + h + .06 * k), (back, W - .015, z0 + h + .30 * k + .10)]
         else:
             zl = z0 + (top - z0) * .62
             puts.append(Put("site_tub", {"sizes": R(back, lip, z0, top, zl, W * .74, W - .03, 0.0, .010 + .010 * k), "r": round(k, 4)}, "tub", at, "arm"))
-            mark = (lip, 0.0, zl - .05 * k)
+            marks = [(lip, W - .03, zl), (back, W - .03, top)]
         rams = [Ram(f"tip_{t}" if y else "tip", f"Tipping cylinder, {t}" if y else "Tipping cylinder", (base, P((foot[0], s * y, foot[2]))), ("tub", P((eye[0], s * y, eye[2]))), r) for s, t in ((1, "left"), (-1, "right"))[:2 if y else 1]]
-        return Rig([Move("tip", "Bed tipped" if flat else "Tub tipped", 0.0, TIPS.get(v.klass, 60.0), "°", 1.0)], nodes, puts, rams, [], None, [("tub", P(mark))])
+        return Rig([Move("tip", "Bed tipped" if flat else "Tub tipped", 0.0, TIPS.get(v.klass, 60.0), "°", 1.0)], nodes, puts, rams, [], None, [("tub", P((a, s * y_, b))) for s in BOTH for a, y_, b in marks] + [(base, (v.rear, s * (W - .10), z)) for s in BOTH if big])
     return make
 
 
-ASKS = ("arm", "face", "klass", "width", "tyre_w", "n")
+ASKS = ("arm", "face", "rear", "klass", "width", "tyre_w", "n")
 MODULES = (
     Arm("track_tub", "Tub tips forward", None, weight=5, asks=ASKS, rig=rig(False), moves=(Move("tip", "Tub tipped", 0.0, 65.0, "°", 1.0),), head=""),
     Arm("track_flat", "Flat bed with sides", None, weight=3, asks=ASKS, rig=rig(True), moves=(Move("tip", "Bed tipped", 0.0, 65.0, "°", 1.0),), head=""),

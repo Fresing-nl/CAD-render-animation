@@ -179,7 +179,7 @@ def rig(turns):
         ys, zs = min(.24 * k, wi - .08 * k) + .075 * k, .56 * k       # the steering cylinder, on the left of the hinge
         rams = [Ram("tip", "Tipping cylinder", (on, P(foot)), ("tub", P(eye)), r), Ram("steer", "Steering cylinder", ("body", (v.waist - .34 * k, ys, zs)), (base, (v.waist + .30 * k, ys, zs)), .030 * k, (0.0, 0.0, 1.0))]
         lines = [hose(f"waist_hose_{i + 1}", "Hose over the hinge", "body", ("body", (v.waist - .20 * k, (.04 - .08 * i) * k, .84 * k)), (.6, 0, .8), (base, (v.waist + .20 * k, (.04 - .08 * i) * k, .80 * k)), (-.6, 0, .8), .011 * max(k, .8), 1.08) for i in range(2)]
-        return Rig([TURN, TIP] if turns else [TIP], nodes, puts, rams, lines, None, [("tub", P((lip, 0.0, sizes[4] - .05 * k)))])
+        return Rig([TURN, TIP] if turns else [TIP], nodes, puts, rams, lines, None, [("tub", P((a, s * sizes[6], b))) for s in BOTH for a, b in ((lip, sizes[4]), (back, top))])
     return make
 
 

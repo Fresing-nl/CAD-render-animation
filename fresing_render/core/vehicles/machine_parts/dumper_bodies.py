@@ -285,7 +285,7 @@ def tail(v):
             b.add(rbox("FLAP ARM", "chassis", (.05 * k, yo - yf - .04, .05 * k), (xq, s * (yo + yf) / 2, zb - .10 * k), 0, 0), X.slab("MUD FLAP", "rubber", [(s * (W / 2 - v.tyre_w), zw - .30 * k), (s * yo, zw - .30 * k), (s * yo, zb - .06 * k), (s * (W / 2 - v.tyre_w), zb - .06 * k)], FRONT, xq + .025 * k, xq + .037 * k, 0))
         # the rear lamps on a plate beside the rail
         xl, zl, wl = xt + .07 * k, zt - .38 * k, .34 * k
-        yl = s * (yf + .26 * k)
+        yl = s * min(yf + .26 * k, v.width / 2 - v.tyre_w - .03 - wl / 2)
         b.add(rbox("LAMP PLATE", "blackpaint", (.03, wl, .16 * k), (xl, yl, zl), .006 if K.close() else 0, 1), rbox("LAMP ARM", "chassis", (.05 * k, .06 * k, .30 * k), (xl + .035 * k, s * (yf + .08 * k), zl + .11 * k), 0, 0))
         c = "L" if s > 0 else "R"
         for i, (nm, fn, mm) in enumerate((("tail", "tail", "lens_red"), ("stop", "stop", "lens_red"), ("indicator_rear", "indicator", "lens_amber"))):
@@ -307,10 +307,16 @@ RAIL = .37                                                            # the rear
 def foot(v, k) -> tuple:
     """The lifting cylinder's lower pin (x, y, z) at zero."""
     x, _y, z = v.arm
-    return x + 3.02 * k, (RAIL + .264) * k, z - .33 * k
+    return x + 3.02 * k, min((RAIL + .264) * k, v.width / 2 - v.tyre_w - .154 * k), z - .33 * k
+
+
+def fits(v) -> list:
+    """Between its tyres there must be room for the frame and a cylinder on each side."""
+    need = 2 * (v.tyre_w + .955 * v.tyre_r)
+    return [] if v.width > need - 1e-6 else [(f"Between tyres of {100 * v.tyre_w:.0f} cm the frame and its two cylinders have no room: this dumper is at least {need:.2f} m wide", ("width",))]
 
 
 MODULES = (
     Body("dumper", "Sloping bonnet", front(NOW), weight=5, asks=ASKS, base="dumper_tail"), Body("dumper_old", "Of the nineties, angular", front(OLD), weight=1, asks=ASKS, base="dumper_tail"),
     Shape("dumper_tail", "Dumper's rear frame", tail, asks=(*SIZES, "n", "waist")),
-    Run("six_dumper", "Six, the last four in pairs", None, weight=5, asks=(*ROWS, "n"), wheels=six, steers=("bent",), angle={"bent": 45.0}, shapes={"wheel": "block_wheel", "axle": "earth_axle"}))
+    Run("six_dumper", "Six, the last four in pairs", None, fits=fits, weight=5, asks=(*ROWS, "n"), wheels=six, steers=("bent",), angle={"bent": 45.0}, shapes={"wheel": "block_wheel", "axle": "earth_axle"}))
