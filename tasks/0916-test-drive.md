@@ -29,7 +29,7 @@ One owner per file: **a** never touches `drive_live.py`, `ops_drive_live.py`; **
 
 # 0916b – Wheels, steering and springs move while you drive
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done, his OK on the clip 26 Dec · **Branch:** `claude/peaceful-wozniak-i4prhd`
 **Area:** `blender/drive_live.py`, `ops_drive_live.py`, additive in `vehicle_drive.py`; tests, tour, PC check, guide. Read first: reports 0846d, 0847c, 0847g, `tasks/0847/RIG-API.md`, `tasks/0846/APP-API.md`
 
 1. **While driving,** a vehicle on its wheels rolls, steers (each front wheel its own angle, the steering wheel too), and every wheel follows the ground; the body leans, dips and swings as in the film. The same sums as Build, not a second set.
@@ -92,12 +92,14 @@ the tester's 5 mm. My own check after the fixes found a ninth and it is fixed: a
 So the 3 ms hold for the middle picture, not for every one: 1 in 20 takes over 4 ms more. Beside 11,500 parts Blender itself needs 43–46 ms a picture, with and without. The start of a
 drive takes 0.3 s longer (0.55 s beside 11,500 parts).
 
-**Clip for the owner's OK:** `tasks/0916/live_clip.mp4` – left while driving, right the film after Build & play (made keys; rendered before the tester's faults were fixed).
+**Clip, OK from the owner 26 Dec:** `tasks/0916/live_clip.mp4` – left while driving, right the film after Build & play (made keys; rendered before the tester's faults were fixed).
 
 **Tested:** `tests/test_vehicle_live.py` (sums), `test_vehicle_live_app.py`, `test_vehicle_live_break.py`, all tests of drives, vehicles, trailers and track sets, the real app with made keys
 (`--only drive_live`: 43 of 43, before the tester's fixes), PC check line `motion.drive_live_wheels`, tour stop "vehicle_drive_live", guide section.
 
+**Lands after 0847e:** the branch holds 0847e's, whose squashing tyres change the same ride.
+
 **Left open:** not tried on Windows, on the owner's PC or with a real controller · squashed tyres are drawn round while driving · how track sets tilt over a bump shows after Build only, and
 a very big tracked machine (stand-in) shows no running tracks · trailers: 0884c.
 
-**Model:** Opus · High – right (new sums, eight subtle faults). One subagent (the tester). Runs: @@RUNS@@
+**Model:** Opus · High – right (new sums, eight subtle faults). One subagent (the tester). Runs: two `[full run]`s. The first (51967764209) was red: three of mine (two code rules, the tour's upper limit of 320 stops – now 340 – and a stop's title too long), `test_local_run`'s process counter (passes here), and a group over its 15 minutes because `tests/test_ship_frame.py` takes 9.5 minutes and has no recorded time. The second: 51972332957 (result still open when this was written)
