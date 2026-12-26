@@ -12,6 +12,7 @@ from ..machine_frame import Mount, Place
 from . import _lift as L
 from ._lift import FLAT, FRONT, SIDE, TOP, K, bolt, both, cast, circle, cross, drawn, ext, faired, few, grown, laid, less, m3, meet, pane_in, rbox, rect, revolve, rounded, sheet, shell, slab, soft, tube, turned, unit   # noqa: F401
 from .truck_small import spare, ASKS, beside_tyre, hoodline, lines
+from .truck_small_hidden import box, lighter
 
 LEAN = .062                                                    # the sides lean in by this per metre
 T = .050                                                       # the pressed frame's depth across
@@ -53,7 +54,7 @@ def loop(q):
 def inner(q, wide):
     """What the frame leaves open, down to the hood: a closed outline (x, z)."""
     o = loop(q)
-    c = cross(np.concatenate([o, [(q.xg, q.f - .3), (q.xa, q.f - .3)]])).offset(-wide, m3.JoinType.Round, 2.0, 40)
+    c = cross(np.concatenate([o, [(q.xg, q.f - .3), (q.xa, q.f - .3)]])).offset(-wide, m3.JoinType.Round, 2.0, 36)
     return c
 
 
@@ -142,7 +143,7 @@ def doors(m, v, q, b):
     # the opening: inside the frame, above floor, riser and hood
     line = faired([(q.xa + .2, q.za + .020), (q.xr + .050, q.za + .020)] if q.za > q.f + .02 else [(q.xa + .2, q.f + .02), (q.xr + .05, q.f + .02)], .01)
     under = [(q.xa + .3, q.za + .012), (min(q.xa - .03, q.xr + .10), q.za + .012), (hl[1][0] + .045, max(hl[1][1], q.za) + .03), (hl[2][0] + .015, hl[2][1] + .035), (hl[3][0], hl[3][1] + .035), (q.xg - .3, q.zg + .035), (q.xg - .3, 4), (q.xa + .3, 4)]
-    open_ = inner(q, b - .004) ^ cross(rounded(under, [0, .02, .12, .2, .3, 0, 0, 0], 30 if m.close else 8))
+    open_ = inner(q, b - .004) ^ cross(rounded(under, [0, .02, .12, .2, .3, 0, 0, 0], 18 if m.close else 8))
     xq = q.xs - .335                                                                     # the door's rear edge
     lo, hi = open_.bounds()[0], open_.bounds()[2]
     split = xq - lo > .22
@@ -158,12 +159,12 @@ def doors(m, v, q, b):
         m.two(sheet("GUARD POST", "blackpaint", flat(q, rest - round_(rest, .045)), FLAT, -T, -.004, .003, seg=1).moved(F, at)) if (rest - round_(rest, .045)).area() > 1e-5 else None
     else:
         door_ = open_
-    D = round_(door_.offset(-.005, m3.JoinType.Round, 2.0, 60 if m.close else 24), .045)
+    D = round_(door_.offset(-.005, m3.JoinType.Round, 2.0, 48 if m.close else 20), .045)
     D = max(D.to_polygons(), key=lambda p: abs(cross(p).area()))
     n0 = len(m.parts)
     c = cross(D)
     c = c if c.area() > 0 else cross(np.asarray(D)[::-1])
-    glass = c.offset(-.060, m3.JoinType.Round, 2.0, 60 if m.close else 24)
+    glass = c.offset(-.060, m3.JoinType.Round, 2.0, 48 if m.close else 20)
     x0, z0, x1, z1 = c.bounds()
     zb = q.zg + .075                                                                     # a bar across, above it the panes slide
     clip = lambda a, b_: max(round_(glass ^ cross(rect(-9, a, 9, b_, 0, 1)), .028).to_polygons(), key=lambda p: abs(cross(p).area()))              # noqa: E731
@@ -185,7 +186,7 @@ def doors(m, v, q, b):
             door.append(laid(slab("DOOR HINGE", "blackpaint", side_plane(q, rounded([(xe - .030, z - .042), (xe + .050, z - .042), (xe + .050, z + .042), (xe - .030, z + .042)], .012, 5)), FLAT, -.004, .018, .006), V))
             door += [laid(tube("DOOR HINGE", "blackpaint", [(-xe + .002, z_of(z) - .052, .016), (-xe + .002, z_of(z) + .052, .016)], .010, 14), V)]
             door += few([laid(p, V) for d in (-.022, .022) for p in bolt((-xe - .032, z_of(z) + d, .018), (0, 0, 1), .007, washer=False)])
-    seal = laid(slab("DOOR SEAL", "seal", side_plane(q, _o(c.offset(.010, m3.JoinType.Round, 2.0, 60 if m.close else 24).simplify(.0006))), FLAT, -T + .002, -.041, 0, holes=[side_plane(q, _o(c.offset(-.02, m3.JoinType.Round, 2.0, 60 if m.close else 24).simplify(.0006)))]), V) if m.near else None
+    seal = laid(slab("DOOR SEAL", "seal", side_plane(q, _o(c.offset(.010, m3.JoinType.Round, 2.0, 48 if m.close else 20).simplify(.0006))), FLAT, -T + .002, -.041, 0, holes=[side_plane(q, _o(c.offset(-.02, m3.JoinType.Round, 2.0, 48 if m.close else 20).simplify(.0006)))]), V) if m.near else None
     xe, ze = x0 + .004, (z0 + z1) / 2
     hinge_at = (xe, half_at(q, ze) + .012, ze)
     for s, node in ((1, "door_fl"), (-1, "door_fr")):
@@ -207,8 +208,8 @@ def _o(c):
 
 
 def round_(c, r):
-    n = 120 if K.close() else 32
-    return c.offset(-r, m3.JoinType.Round, 2.0, n).offset(r, m3.JoinType.Round, 2.0, n).simplify(.00012 if K.close() else .0015)
+    n = 60 if K.close() else 24
+    return c.offset(-r, m3.JoinType.Round, 2.0, n).offset(r, m3.JoinType.Round, 2.0, n).simplify(.0002 if K.close() else .0015)
 
 
 # --------------------------------------------------------------------------------------------- inside
@@ -227,12 +228,12 @@ def inside(m, v, q, cabin):
     fx = (xw - .010 - c[0]) / .40
     g = q.f + .02 - c[2]
     o = [(.40 * fx, g), (.355 * fx, g * .52), (.22 * fx, -.090), (.075, -.035), (.030, -.100), (.170 * fx, g * .52), (.20 * fx, g)]
-    m.add(slab("COLUMN", "plastic", soft([(c[0] + a, c[2] + b) for a, b in o], [.03, .10, .08, .04, .03, .15, .03]), SIDE, c[1] - .062, c[1] + .062, .022, seg=4 if m.close else 2), tube("COLUMN", "blackpaint", [c - t * .10, c - t * .012], .024, 16), few(tube("COLUMN LEVER", "plastic", [c - t * .055 + [0, .02, 0], c - t * .055 + [.02, .13, .01], c - t * .050 + [.03, .19, .02]], [.006, .006, .009], 8)))
+    m.add(slab("COLUMN", "plastic", soft([(c[0] + a, c[2] + b) for a, b in o], [.03, .10, .08, .04, .03, .15, .03]), SIDE, c[1] - .062, c[1] + .062, .022, seg=3 if m.close else 2), tube("COLUMN", "blackpaint", [c - t * .10, c - t * .012], .024, 12), few(tube("COLUMN LEVER", "plastic", [c - t * .055 + [0, .02, 0], c - t * .055 + [.02, .13, .01], c - t * .050 + [.03, .19, .02]], [.006, .006, .009], 8)))
     # a small wall of instruments to the right of the column
     zd = c[2] - .29
     y0, y1 = -min(q.y - .115, beside_tyre(q)), c[1] - .16
     o = soft([(xw - .006, q.f + .01), (xw - .012, zd + .010), (xw - .150, zd + .022), (xw - .215, zd - .060), (xw - .185, q.f + .20), (xw - .10, q.f + .01)], [.026, .04, .05, .05, .10, .026])
-    m.add(slab("DASH", "plastic", o, SIDE, y0, y1, .022, seg=4 if m.close else 2))
+    m.add(slab("DASH", "plastic", o, SIDE, y0, y1, .022, seg=3 if m.close else 2))
     m.add([p.moved(t=(q.xa - .175, c[1], q.f)) for p in _pedals()])
     m.add(L.screen((c[0] - .02, y0 + .10, zs + .60), (-1, .55, -.05), .165, .115, (q.xa - .16, y0 + .02, zs + .62)))
     if q.e:                                                                                 # a net pocket and a cup beside the seat
@@ -274,7 +275,7 @@ def mirrors(m, q):
     y, x = half_at(q, z), X(z)
     R4 = K.against((x + .070, y + .105, z), (-1, -.28, 0))
     a = rounded([(-.055, -.095), (.055, -.095), (.060, .088), (-.052, .095)], .024, 6)
-    mi = [laid(slab("MIRROR", "plastic", a, FLAT, -.040, -.004, .017, seg=5 if m.close else 2), R4), laid(slab("MIRROR RIM", "plastic", a, FLAT, -.006, .004, .003, holes=[grown(a, -.007)], seg=2), R4), laid(slab("MIRROR GLASS", "chrome", grown(a, -.0065), FLAT, -.005, -.001, 0), R4)]
+    mi = [laid(slab("MIRROR", "plastic", a, FLAT, -.040, -.004, 0.017, seg=3 if m.close else 2), R4), laid(slab("MIRROR RIM", "plastic", a, FLAT, -.006, .004, .003, holes=[grown(a, -.007)], seg=2), R4), laid(slab("MIRROR GLASS", "chrome", grown(a, -.0065), FLAT, -.005, -.001, 0), R4)]
     mi += [tube("MIRROR ARM", "blackpaint", K.bent([(X(z - .16) - .030, half_at(q, z - .16) - .002, z - .16), (x + .03, y + .050, z - .150), (x + .085, y + .110, z - .115), (x + .085, y + .110, z)], .035), .0075, 10),
            turned("MIRROR FOOT", "blackpaint", [(0, .012), (.014, .012), (.018, .008), (.018, -.003), (0, -.003)], 18).moved(t=(X(z - .16) - .030, half_at(q, z - .16), z - .16))]
     m.two(mi)
@@ -307,6 +308,7 @@ def guard(m, v):
         mirrors(m, q)
     boxes(m, q, xf, xr, w)
     spare(m, SMALL, .8)
+    lighter(m, under(q))
 
 
 @drawn("cab", limits=MOST)
@@ -320,7 +322,13 @@ def cab(m, v):
     mirrors(m, q)
     m.box(xr, q.xa - .15, w, q.d + .1, q.top - .1)
     spare(m, SMALL, .26)
+    lighter(m, under(q))
     boxes(m, q, xf, xr, w)
+
+
+def under(q):
+    """The hood and the floor under the driver's place: what they hide."""
+    return [box(q.xg, q.xs - .01, -q.y + .06, q.y - .06, q.f, q.d - .012), box(q.xs, q.xa - .10, -q.y + .06, q.y - .06, q.f - .03, q.f - .004)]
 
 
 def boxes(m, q, xf, xr, w):
