@@ -257,7 +257,7 @@ Real sizes: `tasks/0891/REF-machines.md` section g. **Left out, too rare:** the 
 
 ### Report 0891g (26 Dec 2026)
 
-**Built, `offered=False`, waits for the owner's OK on the page** `tasks/0891_page/g/index.html` (17 machines, 135 pictures). Model Opus · Medium: right for it.
+**Built, `offered=False`, waits for the owner's OK on the page** `tasks/0891_page/g/index.html` (https://claude.ai/artifact/V4her7hJwgon1pEznDWzr5) (17 machines, 135 pictures). Model Opus · Medium: right for it.
 **The kinds:** bulldozer 8 · 19 · 48 t; grader 12 · 16 · 24 t; rollers: one drum 7 · 12.5 · 20 t (smooth or pads), two drums 2.8 · 4 · 10 t, rubber wheels 16 · 27 t, walked behind 0.6 · 0.7 t; vibrating plate 100 · 250 · 500 kg;
 paver 10 · 19 t; trench cutter 7.4 t; drill rig 50 · 93 t; piling rig 45 · 72 t; concrete pump 2.5 · 4.9 t; mixer that loads itself 2.5 · 3.5 m³; small mixer 150 · 190 l; generator 20 · 60 · 200 kVA; compressor 2.6 · 5 m³; light tower 7.5 · 8 m.
 An old look beside today's: bulldozer, grader, the three big rollers, paver, trench cutter, both rigs, generator, light tower's lamps. One look only: pump, mixers, compressor, walked behind and plate (two forms each).
