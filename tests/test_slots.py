@@ -42,6 +42,18 @@ def shut(sp, i):
     return re.sub(r"[^a-z]", "", str(sp.get(i)))
 
 
+@pytest.fixture
+def cab():
+    """A truck cab with a slot for wheel arches and a bumper that may bring its own lamp openings, whatever the types of the day have."""
+    t = TF.module("cab", "long_square")
+    slots = tuple(replace(s, tags=(*s.tags, "lamps_in_bumper")) if s.id == "bumper" else s for s in t.slots)
+    TF.add(replace(t, id="test_cab", slots=(*slots, SL.Slot("arches", (0, 1.24, .50), SL.arch(.55, .61, -.08), look="side", pair=True, open=False, room=(.03, .08), tags=("truck",)))))
+    S.register_design(next(d for d in TF.designs() if d.id == "truck_test_cab"))
+    yield "test_cab"
+    S._DESIGNS.pop("truck_test_cab", None)
+    TF.drop("cab", "test_cab")
+
+
 def every(kind, i):
     """(slot, option) of every choice the slots of a type bring."""
     sp = new(kind, i)
@@ -135,8 +147,8 @@ def test_one_shape_per_part_never_one_per_combination(kind, i):
 
 
 # ------------------------------------------------------------------------------------------- what goes together
-def test_a_bumper_with_its_own_openings():
-    sp = new("truck", "site")
+def test_a_bumper_with_its_own_openings(cab):
+    sp = new("truck", cab)
     b = V.change(sp, bumper="plain_steel_round")
     f = lay(b).parts.fits
     assert f["headlamps"].part.id == "plain_round" and not f["headlamps"].chosen
@@ -158,8 +170,8 @@ def test_a_closed_opening():
     assert not any(q.kind == "front_fog" for q in whole(b).lamps) and any(q.kind == "front_fog" for q in whole(sp).lamps)
 
 
-def test_a_mount_moves_or_goes():
-    sp = new("truck", "site")
+def test_a_mount_moves_or_goes(cab):
+    sp = new("truck", cab)
     bar = lambda q: next(p for p in lay(q).pieces() if p.module.id == "bull_bar").at[0]                    # noqa: E731
     a = V.change(sp, front=["bull_bar"])
     b = V.change(a, bumper="plain_steel")
@@ -177,19 +189,19 @@ def test_what_a_part_takes_beside_its_slot():
     assert q["rearbumper"] == SL.STANDARD and said and lay(sp).size().rear == pytest.approx(lay(new("van", "large")).size().rear - .2)
 
 
-def test_it_stands_wider_and_longer():
-    for kind, i, slot, part in (("truck", "long_round", "arches", "plain_arches"), ("van", "city", "steps", "plain_step"), ("truck", "long_round", "bumper", "plain_steel")):
+def test_it_stands_wider_and_longer(cab):
+    for kind, i, slot, part in (("truck", cab, "arches", "plain_arches"), ("van", "city", "steps", "plain_step"), ("truck", cab, "bumper", "plain_steel")):
         a, b = new(kind, i), new(kind, i, **{slot: part})
         f = lay(b).parts.fits[slot]
         assert lay(b).seam.width == pytest.approx(typed(a)[0].seam(typed(a)[1]).width + 2 * f.part.beside(f.v))
         assert lay(b).size().front == pytest.approx(lay(a).size().front + f.part.ahead(f.v), abs=.02)
 
 
-def test_the_choices_of_a_part_are_on_the_page():
+def test_the_choices_of_a_part_are_on_the_page(cab):
     m = SL.Part("test_one", "Test", TF.modules("part")[0].make, slot="bumper", asks=TF.module("part", "plain_steel").asks, fields=(S.Field("look", "Look", (S.Option("a", "A"), S.Option("b", "B"))),))
     TF.add(m)
     try:
-        sp = new("truck", "site", bumper="test_one")
+        sp = new("truck", cab, bumper="test_one")
         f = V.field_of(sp, "bumper_look")
         assert f.group == V.field_of(sp, "bumper").group == "Front" and sp["bumper_look"] == "a"
         b = V.change(sp, bumper_look="b")
@@ -201,7 +213,7 @@ def test_the_choices_of_a_part_are_on_the_page():
 
 # ------------------------------------------------------------------------------------------- it moves with it
 def test_a_part_on_a_tilting_cab_and_one_on_the_frame():
-    t = TF.module("cab", "long_round")
+    t = TF.module("cab", "long_square")
     door = replace(t.hinges["door_fl"], on="cab")
     q = replace(t, id="test_tilt", hinges={"cab": kit.Door((1.1, 0, .8), "y", -60), "door_fl": door}, stands=lambda v: {"cab": 1.0})
     TF.add(q)
@@ -210,7 +222,7 @@ def test_a_part_on_a_tilting_cab_and_one_on_the_frame():
         S.register_design(d)
         sp = V.new("truck", design=d.id, bumper="plain_steel", visor="plain_visor", mirrors="plain_camera")
         up = {n: np.concatenate([p.V for p in whole(sp).parts if p.name == n]) for n in ("BUMPER", "SUN VISOR", "CAMERA")}
-        flat = V.new("truck", design="truck_long_round", bumper="plain_steel", visor="plain_visor", mirrors="plain_camera")
+        flat = V.new("truck", design="truck_long_square", bumper="plain_steel", visor="plain_visor", mirrors="plain_camera")
         down = {n: np.concatenate([p.V for p in whole(flat).parts if p.name == n]) for n in up}
         assert np.allclose(up["BUMPER"], down["BUMPER"]) and up["SUN VISOR"][:, 0].min() > down["SUN VISOR"][:, 0].max() + .5
         assert np.abs(up["CAMERA"].mean(0) - down["CAMERA"].mean(0)).max() > .5

@@ -151,6 +151,7 @@ class Size:
     width: float
     height: float
     conditioned: bool = False           # a refrigerated body may be 2.60 m wide
+    longer: float = 0.0                 # metres a long aerodynamic nose may be over the law's length (Directive 96/53/EC, article 9a, since 1 Sep 2020)
     special: bool = False               # for loads that cannot be divided: on the road with a permit, wider or longer than Directive 96/53/EC allows
 
     @property
@@ -373,7 +374,7 @@ def legal(sp: dict) -> list:
     def over(what, have, most):
         if have > most + 1e-4:
             out.append(f"{what}: {have:.2f} m, at most {most:.2f} m")
-    over("Too long", s.length, LEGAL["length"]) if hitch is None or hitch[0] != "fifth_wheel" else None
+    over("Too long", s.length, LEGAL["length"] + s.longer) if hitch is None or hitch[0] != "fifth_wheel" else None
     over("Too wide", s.width, LEGAL["conditioned" if s.conditioned else "width"])
     over("Too high", s.height, LEGAL["height"])
     if hitch is not None and hitch[0] == "fifth_wheel":
@@ -389,7 +390,7 @@ def legal(sp: dict) -> list:
             rear = eye[0] - at[0] + td.size(t).rear
             if td.size(t).special:
                 return out
-            over("Too long with its trailer", s.front - min(rear, s.rear), LEGAL["articulated" if how == "fifth_wheel" else "road_train"])
+            over("Too long with its trailer", s.front - min(rear, s.rear), LEGAL["articulated" if how == "fifth_wheel" else "road_train"] + s.longer)
             out += legal(t)
     return out
 

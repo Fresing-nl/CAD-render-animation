@@ -212,6 +212,30 @@ It holds 0836d1's finished branch. Its What's new is `changes/0883a.md`. **Model
 **Then stop: "WAITING FOR YOU:"** page `tasks/0883_page/b/index.html`: both types, before and after, front corner, front, side, rear corner, close at the door and at the lamp, every cab size, by day and at dusk; links to the real ones beside them; a tick, a remark, a Copy bar. For the page the cab stands on 0836c1's chassis.
 **Hand-over for c and d:** `tasks/0883/CAB-WAY.md`, one page: how to go from drawing to cab, what fooled the eye, the tools.
 
+## Report 0883b (25 Dec 2026, up to the picture page; not yet merged)
+
+**Made:** two cabs, type 1 (sleeper, high, extra high) and type 4 (short day, day, sleeper low), and the kit they are made with (`cab_kit.py`). Below the screen each front is separate blocks that stand before and behind each other. Each cab stands on four springs with dampers, hinge, roll bar, tilt cylinder, locks and hoses. It is one part with its pivot and travel written down, for 0886. `CAB-WAY.md` is the hand-over for c and d. The page: `tasks/0883_page/b/index.html`.
+
+**Measured** (`tools/cab_measure.py`, against the makers' drawings; web machine):
+- Sizes: all 35 within 30 mm (largest: wheel arch of type 4, −30). Triangles: `close` under 120,000, `near` at most 25,000, `light` at most 2,500.
+- Steps between the pieces: 14 of 22 in the range read from the pictures, 8 outside it by 2 – 15 mm: hatch over bumper 38 (drawing 25), lower grille of type 1 behind its frame 115 (40 – 100), lip 44 (20 – 40), panes 19 and 20 (8 – 14), guard bars 72 (50 – 70), site wheel arch 37 (40 – 50), site hatch before the band 47 (25 – 40). The table on the page has them all.
+- Tests: `tests/test_vehicle_cabs.py`, 21 green on the web machine. New: at rest, at every end of the travel and at three tilting angles the large pieces of the cab go through nothing of bumper, lamps and steps.
+
+**Compared:** three rounds. The last by a subagent that had not built it (the one subagent of this task). Its list, all mended afterwards:
+- *Type 1:* the hatch like a pillow, 37 mm slot to the door · corner vane only a line on paint · hatch corner lumpy, creases from nowhere · hatch over the bumper the wrong way round · daylight between cab and side fairing · the bottom of the side muddled · bare back wall · mirrors on plumbing · lamp a black hole with two balls · wheel arch stops in mid-air · door handle longer than its bowl · roof fairing one thin sheet, open at the sides · roof lamps like loose tiles.
+- *Type 4:* too soft · lamp a small square in a plain panel · bumper a receding chin · black door trim does not fit · black peg on the bumper corner · short day: headrests through the back wall · bare back wall · steps two loose bars · fog lamps like ping-pong balls · skid plate and tow eye like toys · sun visor and band one black cap. *Both:* no steering wheel to be seen through the screen.
+- *By numbers:* door, front wall and roll bar went through bumper parts when tilted or fully down.
+
+After that round I looked at the mended cabs myself; no second outsider did.
+
+**Open:**
+- How far the cab moves is an assumption (type 1: 20 mm down, 50 up; type 4: 22 and 40; about 1° nodding and leaning; tilt 60° and 55°): no source was found.
+- The chassis under it is still 0836c1's; the brackets for springs and tilt cylinder are e's.
+- Wheels steered to full lock were not checked against bumper and steps.
+- After his OK: `changes/0883b.md`, `[full run]`, the merge train.
+
+**Model · effort:** Opus · High, right for this: the shape work needed it.
+
 # 0883b, part 2 – Mend, then land (same session, branch `claude/jolly-lovelace-vwrc7h`)
 
 1. **Edges and rough places, both cabs, all sizes, Close-up and Normal.** Find them all, not only these: render grey and with a striped sky (the stripes must run on without a kink) all round from 1.5 m, list every place, mend, same pictures again. The lead sees in the page's pictures: *long distance* – the fold from hatch corner to grille ends in a dent; the corner vane stands off the body like a loose sheet, its lower edge does not meet the hatch; light bits show through the slot between hatch and bumper; the lower door reflects in waves · *site* – the upper edge of the hatch waves left and right of the badge; the slot between hatch and bumper is uneven, with a lump in the middle. Straight things straight, round things in one even curve; slots of even width.
@@ -220,6 +244,36 @@ It holds 0836d1's finished branch. Its What's new is `changes/0883a.md`. **Model
 4. **Pictures from 25, 60, 70 and 150 m,** at the size a film shows them, and the same from close by; before and after.
 5. **Into the frame:** merge 0883e's branch (`claude/nice-davinci-nob6wi`, holds 0883a); both cabs as `MODULE = Cab(…)` by `TRUCK-API.md`, on e's chassis; steered wheels checked against bumper and steps. `CAB-WAY.md` gets what was learned on edges and on Traffic: c and d work by it.
 6. `[full run]` green → report, the page brought up to date in `tasks/0883_page/b/`, queue when 0883a and 0883e are on `main`. **No second OK needed;** what he still finds goes into 0903b.
+
+## Report 0883b, part 2 (25 Dec 2026)
+
+**Page:** `tasks/0883_page/b/index.html`: edges before and now, Traffic before and now at the size of a film, every cab size and door choice named as in the app, six whole trucks on e's chassis. It asks for no OK.
+
+**1. Edges.** Both cabs looked at all round from 1.5 m, grey and under a striped sky, at Close-up and Normal. Mended: the dent at the end of the hatch fold, the corner vane (closed, meets the hatch), light through the slot over the bumper, waves in the doors, the hatch edge beside the badge, the uneven slot of the site cab. Most rough places at Normal came from the thinning, not the drawing: it is now thinned by how far a shape is really off, not by a share of its triangles.
+
+**2 – 3. From far away** (`tools/cab_outline.py`, ten sides, against Normal):
+
+| | Triangles | Outline off by | Asked |
+| --- | --- | --- | --- |
+| Normal | 24,680 – 24,973 | – | 25,000 |
+| Traffic | 6,261 – 6,489 | mostly 12 – 20 mm, at worst 31 | 6,500 · 10 mm |
+| Traffic, further away | 774 – 890 | mostly 45 – 75 mm, at worst 105 | 900 · 27 mm |
+
+**The two distances asked are not reached.** What is off most is small, dark or left out: mirror arms, step box, lamp bars, handle pocket, a strip at the foot of the wheel arch. Beside Normal at 70 m the doors, windows, front and paint look the same to me; the pictures are on the page. Reaching 27 mm needs about 1,400 – 1,500 triangles (estimate from the ladder of versions).
+
+**5. In the frame.** `MODULE = Cab(…)` for both; six trucks (tractor, box, tipper, flat bed with crane, 8x4) come out of the frame without a problem. Steered wheels, 50° each way, two tyre sizes each: bumper, steps and linings stay free. Only with the wheel 5 cm up as well does it touch the wheel house (up to 31 mm), and on the short day cab with 385/65 tyres the rear spring's seat (7 mm).
+
+**Changed in others' files** (small, named in `TRUCK-API.md`): `kit.py` `Model.made` · `modular.py` leaves such a model alone · `truck_frame.py` Traffic budget of a cab 6,500, `Seam.behind`, `free`, `longer` · `truck_space.py`, `spec.py` a longer nose by article 9a · `chassis/behind_cab.py` no second deflectors or intake · `tests/test_truck_frame.py`.
+
+**For the next ones**
+- **0885a** changed `modular.py` and `truck_frame.py` too: whoever lands second settles those two and `tests/test_truck_frame.py`. The cabs bring `distant` themselves; the frame has to ask for it.
+- **0903b:** the sleeper of the round nose has no `roof_rear` mount (its own deflector stands there): beacons, horns, spoiler are refused.
+- **0883e:** the wheels of Traffic have twelve corners and a flat hub; from 25 m that shows more than the cab.
+- A cab takes 9 – 12 s the first time at each level (Traffic was 2.4 s), then it comes from the disk.
+
+**Tests:** 54 in three files (limits, outline, panes, steered wheels, springs, tilt); the truck and vehicle files green on the web machine. **Runs:** two full runs. 51856056568 (9bd50c3e) green, 34 min. Its shape for further away was not good enough at 70 m (bent window corners), so that was made anew and needed a second: 51862253615 (0bc7f660), green after one re-run of four jobs that had nothing to do with the cabs (two hung in GitHub's fetch, `lessoni`, `test_library_keep::test_mine_has_the_two_folders`: seen red for the first time, 31 of 31 here). No subagent; nobody but me has looked at part 2.
+
+**Model · effort:** Opus · High, right for this.
 
 # 0883c – Cabs: square long distance, town and region · 0883d – Cabs: electric, old with a bonnet
 
@@ -237,6 +291,35 @@ The same way, points 1 – 7 of b, with `CAB-WAY.md`.
 | 6 old with a bonnet | Volvo N, Scania-Vabis and Scania with a bonnet | day, sleeper; bonnet short, long |
 
 Type 6: flat screens, often in two halves with a middle bar, and its body is much narrower than its wings.
+
+## Report 0883c (26 Dec 2026)
+
+**Page:** https://claude.ai/artifact/Gy2d2syhGH9fYvi6M6KLkV (the same as `tasks/0883_page/c/index.html`): before and now, both cabs in every size, every choice as named in the app, close-ups, day and dusk, grey, doors and lid open, tilted, from below; links to real ones. A look is welcome, it holds nothing up.
+
+**Made:** `long_square` (day, sleeper, high) and `town` (day, long day, sleeper, crew with four doors), the way of 0883b, with 0903a's slots. Parts that fit both cabs: 3 bumpers, 2 headlamps, 3 grilles, 2 mirrors, 2 sun visors. `cab_kit.py` only has additions at its end.
+Three small mends in other tasks' files: `slots.py` (slices were thinned twice far away), `bodies/fifth_wheel.py` (the hose panel hung in the air behind every cab: it stands on two stays now), `tools/cab_sheet.py` (dusk, single cameras, choices).
+
+**Measured** (`tools/cab_measure.py`, web machine): sizes within 30 mm of the makers' drawings. Triangles, the most of all sizes with everything that opens apart (square · town · limit): close 118,325 · 114,900 · 120,000; near 24,860 · 24,980 · 25,000; light 6,400 · 6,500 · 6,500; distant 890 · 890 · 900. Another part in a slot can add some on top.
+
+**Compared:** three rounds, the last by a subagent that had not built them (the one subagent). Its list, and what became of it:
+- *Mended, both cabs:* doorway closed by a black wall · door lining one flat sheet · no grab handles · wheel arch in pieces that do not meet · badge and hose panel float in the air · behind the front lid only a slab, the corners went up with it · air stack ends in nothing · bumper laid over the steps ·
+  round and square lamps empty from the far side · visor feet through the visor · dash not to be seen through the screen.
+- *Mended, one cab:* square: roof spoiler with a spike, over the roof hatch · red sliver at the arch · a tread more in the doorway. Town: side lamp across the rear door · strip of green inside the screen · line of green under the door trim · mirror's indicator stuck out.
+- *Left:* the thick black corner post beside the square cab's screen · the painted mirror shows flat facets close by · lamps on the visor stand on it instead of in it · the crew cab's rear door has only the box's own step · the splitter's lip ends in a small peg at the steps · no rear window in the day cabs.
+
+After that round I looked at the mended places myself; no second outsider did.
+
+**Tests:** new `tests/test_cabs_0883c.py`; the vehicle, cab, slot and frame tests green on the web machine with `main` merged. GitHub: one `[full run]`, green (51889223118, f588bf02, 166 jobs, 40 minutes). Before it one push without the words ran in full too, because the bases changed shared files; it showed that 0903a's independent test needed cabs with slots. `TARGET_MIN` 7, the same line as 0908a's: a full run had more jobs than the rule allows.
+
+**For 0903b** (it changes the same test): `tests/test_slots_random.py`, 0903a's independent test, now tries its parts on these two cabs, because 0883b's cabs have no slots until 0903b. No cab offers a place for a bumper with lamp openings of its own; that lamp check comes back with the first cab that does.
+
+**Queue:** when 0883b and 0903a are on `main` (they wait for 0883a, 0883e, 0887a): `git fetch`, merge `main`, `python3 tools/merge_train.py --queue --task 0883c`. If the merge brings other code, push it first and wait for its run.
+
+**Open:**
+- 0883b's two cabs still have the black wall in the doorway: one call of `doorways` each, for 0903b.
+- How far these cabs move on their springs and tilt is an assumption, as in b.
+
+**Model · effort:** Opus · High, right for this.
 
 # 0883e – Chassis, axles, wheels
 

@@ -150,8 +150,13 @@ class Layout:
 
     def cab_values(self):
         own = {**self.own("cab", self.cab), }
-        v = values(self.cab, own, self.facts())
+        v = values(self.cab, own, self.facts(**({"free": self.room_behind()} if hasattr(self, "gap") else {})))
         return Values(self.cab, {**v._got, "cab_size": self.one("cab"), "bonnet": self.one("bonnet") if self.cab.bonnets else "", "doors": self.one("doors")})
+
+    def room_behind(self) -> float:
+        """Metres behind the cab's back wall up to the crane, the body or the trailer's coupling, in steps: few different cabs."""
+        to = self.crane_x if self.crane and self.one("crane_at") == "behind_cab" else self.seam.back - self.gap
+        return round(min(.8, max(0.0, math.floor((self.seam.back - to) * 10 + 1e-6) / 10)), 1)
 
     # ------------------------------------------------------------------ along the truck
     def lengthwise(self) -> None:
@@ -161,7 +166,7 @@ class Layout:
         if len(A.front) > 1 and A.front[1] + self.tyre[0] > s.back + .02:
             self.clash(f"{A.label}: the second axle's wheels stand under this cab", "axles", "cab")
         # behind the cab
-        x, self.behind = s.back, []
+        x, self.behind = s.back - s.behind, []
         got, chosen = self.many("behind")
         flat = lambda i, own: F.module("thing", i).room(values(F.module("thing", i), own, self.facts(gap=0.0))) > 0        # noqa: E731
         there = {}
@@ -176,7 +181,7 @@ class Layout:
             room = t.room(v)
             if not chosen and self.tractor is False and room > 0:      # (what is usual behind a tractor's cab stands in a body's way)
                 continue
-            self.behind.append((t, k, own, x))
+            self.behind.append((t, k, own, x if room > 0 else s.back))     # (flat ones stand at the back wall itself)
             x -= room
         crane, self.crane_x, self.bed_split = self.crane, None, None
         self.crane_v = values(crane, self.own("crane", crane), self.facts()) if crane else None
@@ -217,7 +222,7 @@ class Layout:
             if L is None and wb is None:
                 L = min(max(usual, l0, ends(lo, least)), l1, ends(hi, min(top, share * hi)))
                 if self.sp.get("permit") != "yes":
-                    L = min(L, SP.LEGAL["length"] - (s.front - fixed) - self.rear_room())
+                    L = min(L, SP.LEGAL["length"] + self.cab.longer - (s.front - fixed) - self.rear_room())
                 n = max(0, math.floor((L - l0) / step + 1e-6), math.ceil((min(l1, ends(lo, least)) - l0) / step - 1e-6))
                 L = l0 + n * step
             if L is not None:
@@ -539,7 +544,7 @@ class Layout:
         if self.crane:
             top, wide = max(top, self.frame_z + self.crane.high(self.crane_v)), max(wide, self.crane.width(self.crane_v))
         front = self.seam.front + max([0.0] + [p.thing.room(values(p.thing, p.own, self.facts())) for p in self.puts if p.field == "front"])
-        return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, self.one("permit") == "yes")
+        return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, longer=self.cab.longer, special=self.one("permit") == "yes")
 
     def value(self, name: str):
         if name in self.said and self.num(name) is None:
