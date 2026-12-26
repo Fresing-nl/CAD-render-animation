@@ -20,11 +20,15 @@ META = {
 
 import os
 import subprocess
+import sys
 import traceback
 
 import bpy
 from bpy_extras import view3d_utils
 from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui_wait  # noqa: E402
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_camera_doors"))
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "data")
@@ -159,6 +163,8 @@ def s_press():
 
 @step
 def s_menu():
+    if ui_wait.more("the menu on the trolley", lambda: mod("blender.context_menu").HIT["target"]):
+        return "again"
     cm = mod("blender.context_menu")
     check("the right-click landed on the trolley", cm.HIT["target"] and "TROLLEY" in cm.HIT["target"], cm.HIT["target"])
     shot("right_click_menu")
@@ -173,6 +179,8 @@ def s_menu():
 
 @step
 def s_fly_around():
+    if ui_wait.more("the Orbit step", lambda: steps_now()):
+        return "again"
     got = steps_now()
     check("Fly around this: an Orbit round the trolley, one step", len(got) == 1 and got[0][:2] == ("CAMERA_MOVE", "ORBIT")
           and got[0][2].startswith("TROLLEY"), got)
@@ -182,6 +190,8 @@ def s_fly_around():
 
 @step
 def s_fly_undone():
+    if ui_wait.more("the Orbit taken off", lambda: not steps_now()):
+        return "again"
     check("one Ctrl+Z takes it off again", steps_now() == [], steps_now())
     with override():
         bpy.ops.wm.call_menu(name="FRESING_MT_camera_moves_add")
@@ -201,6 +211,8 @@ def s_plus_menu():
 
 @step
 def s_plus_done():
+    if ui_wait.more("the Push in step", lambda: steps_now()):
+        return "again"
     got = steps_now()
     check("the + menu: Push in at the playhead", len(got) == 1 and got[0][:2] == ("CAMERA_MOVE", "PUSH_IN"), got)
     undo()
@@ -209,6 +221,8 @@ def s_plus_done():
 
 @step
 def s_plus_undone():
+    if ui_wait.more("the Push in taken off", lambda: not steps_now()):
+        return "again"
     check("one Ctrl+Z takes it off again", steps_now() == [], steps_now())
     with override():
         bpy.ops.fresing.block_add(kind="CAMERA_MOVE")
@@ -234,6 +248,8 @@ def s_tiles():
 
 @step
 def s_tiles_done():
+    if ui_wait.more("the step as a Crane up", lambda: [g[1] for g in steps_now()] == ["CRANE_UP"]):
+        return "again"
     got = steps_now()
     check("a tile picks its move for the step", len(got) == 1 and got[0][1] == "CRANE_UP", got)
     check("... and the step was an Orbit before", STATE["before"][0][1] == "ORBIT", STATE["before"])
@@ -244,6 +260,8 @@ def s_tiles_done():
 
 @step
 def s_tiles_undone():
+    if ui_wait.more("the Orbit back", lambda: [g[1] for g in steps_now()] == ["ORBIT"]):
+        return "again"
     got = steps_now()
     check("one Ctrl+Z gives the Orbit back", len(got) == 1 and got[0][1] == "ORBIT", got)
     return 0.3
@@ -271,6 +289,8 @@ def driver():
         log("ERROR in", fn.__name__, traceback.format_exc())
         check(fn.__name__, False, "exception")
         r = 0.5
+    if r == "again":                                     # the thing is not there yet: ask this step again
+        return ui_wait.AGAIN
     _i[0] += 1
     return r
 

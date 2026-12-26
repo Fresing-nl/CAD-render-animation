@@ -284,3 +284,11 @@ A push of a merge of `main` that changed only `TASKS.md` started no run.
 **Sent back once (26 Dec).** `main` had gained the tour set "A film with six clicks", whose camera steps showed the old
 "Ready-made" menu row in the step dump. `main` merged in, the dump written again (`tools/steps_dump_0585g.py --write`)
 and queued with `--as-merged`: the menu row is replaced by the popover row on purpose.
+
+The full run after that (51867238768) was red in three pieces:
+- the task's own real-app test checked before the slow runner had done the right-click entry; it now waits for the
+  thing itself (`tools/ui_wait.py`), 9 of 9 twice on the web machine;
+- "test suite 6" hung 15 minutes downloading the code (no test ran);
+- "test suite 64": `tests/test_library_keep.py::test_mine_has_the_two_folders` found no folder. Not this task's code;
+  31 of 31 green on the web machine. For the lead: it reads `locations.paths`, which leaves out a folder not yet looked
+  at, so on a busy runner it can likely fail by chance.
