@@ -9,15 +9,17 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0904a · claude/youthful-hawking-tzkctz · 7894f729f384b2cd4fc2a181929aae19b572c5d0 · run 51867525727 · no version · queued 26 Dec 01:31
 task 0854c · claude/pensive-noether-firbaz · e3d3fa375d5a0375fa6bf2ce45baef2fe346d1c4 · run 51869722717 · queued 26 Dec 01:51
 task 0883a · claude/gracious-mccarthy-qlbccp · f1296c5edaae5b9896567fcd2e91ed3a30745ffb · run 51809257946 · queued 26 Dec 02:04
 task 0858b · claude/funny-mccarthy-1nwp28 · 78208ef20eb45913c945d12433cca468b4bb32e9 · run 51871654051 · queued 26 Dec 02:11
 task 0895c · claude/funny-archimedes-z1bhcm · e3a96d48552b095d4cda094c278c339686a6f068 · run 51859147649 · queued 26 Dec 03:04
+task 0851e · claude/practical-mendel-cc45yt · d3bb12edd5f9219285f0532c4acb28c36704aca6 · run 51801038426 · queued 26 Dec 04:24
+task 0807e · claude/optimistic-pasteur-sgz4aj · e960b5d4d279a8610c07fc515c943772b7e41d7b · run 51884875317 · queued 26 Dec 04:28
 
 ## On the train
 
-next train: at most 1 task (a red train named no task)
+train no version · train/no-version-26-Dec-0357 · 5f0f257a7e255ecaf9bf8fa386cb1361a28051e9 · tasks 0904a · started 26 Dec 03:57 · re-runs 1
+task 0904a · claude/youthful-hawking-tzkctz · 7894f729f384b2cd4fc2a181929aae19b572c5d0 · run 51867525727 · no version · queued 26 Dec 01:31
 
 ## Left the train
 
