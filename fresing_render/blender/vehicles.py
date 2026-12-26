@@ -574,7 +574,7 @@ def _add_parts(scene, sp, lib, col, name):
     col.objects.link(root)
     root[build.PROP_KIND], root[build.PROP_UID] = "assembly", f"vehicle {root.name}"
     meta, obs = meta_of(lib), {}
-    pivots, doors, at = meta["pivots"], meta["doors"], SP.get(sp["kind"]).pose(sp)
+    pivots, doors, at = meta["pivots"], meta["doors"], SP.trait(sp, "pose")
     for level in sorted(k for k in lib if k.startswith("near:")):
         node = level[5:]
         near, light = lib[level], lib.get("light:" + node)
@@ -593,7 +593,8 @@ def _add_parts(scene, sp, lib, col, name):
     for node, on in {**{n: d.get("on") for n, d in doors.items()}, **meta.get("on", {})}.items():       # a tailgate goes along with the body it hangs on, a wheel with its half of the bus
         if on in obs and node in obs:
             obs[node].parent = obs[on]
-            obs[node].location = Vector(pivots[node]) - Vector(pivots[on])
+            d = doors.get(node, {})
+            obs[node].location = Vector(pivots[node]) - Vector(pivots[on]) + (Vector(d["far"]) * at.get(node, 0) if d.get("how") == "slide" else Vector())
     return root
 
 
@@ -815,6 +816,8 @@ def rig(root) -> dict:
     """The text of ``core/vehicle_rig.py`` (``tasks/0847/RIG-API.md``) for a vehicle in parts: ``vehicle_rig.set_up(scene, root, rig(root))``."""
     if root.type == "MESH":
         raise ValueError("Only a vehicle in parts can drive on its wheels: add it with parts=True")
+    if any(not a["wheels"] for a in meta_of(_library(spec(root), True))["axles"]):
+        raise ValueError("This machine goes on tracks: it has no wheels to drive on")
     sp = spec(root)
     lib = _library(sp, True)
     meta = meta_of(lib)

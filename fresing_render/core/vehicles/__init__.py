@@ -23,7 +23,7 @@ import importlib
 import os
 import re
 
-from . import bus_frame, paint, spec, trailer_frame, truck_frame, van_frame                                             # noqa: F401
+from . import bus_frame, machine_frame, paint, spec, trailer_frame, truck_frame, van_frame                              # noqa: F401
 from .spec import Field, Number, Several, change, change_said, design, design_of, designs_of, entry, field_of, fields, get, kinds, listed, new, options, problems, random_spec, read, title, trailers, value, version_now, why_not, write    # noqa: F401
 
 _LINE = {what: re.compile(rf"^{what}\s*[:=]", re.M) for what in ("KINDS", "DESIGN")}
@@ -59,4 +59,7 @@ for _d in van_frame.designs():                      # a van type is a design of 
     spec.register_design(_d)
 bus_frame.SHELF.load()
 for _d in bus_frame.designs():                      # a bus type is a design of the kind "bus"
+    spec.register_design(_d)
+machine_frame.SHELF.load()
+for _d in machine_frame.designs():                  # a machine type is a design of its kind (tasks/0891/MACHINE-API.md)
     spec.register_design(_d)

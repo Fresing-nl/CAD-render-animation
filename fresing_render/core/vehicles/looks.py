@@ -34,3 +34,8 @@ LOADS = {"sand": ((.47, .34, .19), .95, 0, 0, 0), "gravel": ((.27, .255, .235), 
 PLAIN.update(LOADS)
 KEYS = (*KEYS, *LOADS)
 ROUGH = {"sand": (55.0, .5, .006, 4.0), "gravel": (28.0, 1.0, .020, 2.0), "asphalt": (45.0, .9, .012, 2.0), "soil": (22.0, .9, .025, 5.0), "rubble": (9.0, 1.0, .05, 3.0), "bark": (38.0, .9, .012, 4.0)}
+# what machines carry (0891h); sand, gravel and bark are those of the trucks above
+MORE = {"earth": ((.095, .060, .036), .95, 0, 0, 0), "concrete": ((.36, .355, .34), .85, 0, 0, 0),
+        "brick": ((.32, .095, .055), .85, 0, 0, 0), "straw": ((.46, .33, .13), .95, 0, 0, 0), "paper": ((.72, .69, .62), .75, 0, 0, 0), "bag": ((.70, .70, .67), .7, 0, .05, .3), "container": ((.022, .095, .20), .45, 0, .1, .8)}
+PLAIN.update(MORE)
+KEYS = (*KEYS, *MORE)
