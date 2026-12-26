@@ -228,7 +228,7 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 
 # 0847e – Tyres that squash, motion blur (V9)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, full run going · **Branch:** `claude/gracious-brahmagupta-y7rnz2` · **Area:** new `blender/vehicle_tyres.py`, the Drive step's box
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, queued · **Branch:** `claude/gracious-brahmagupta-y7rnz2` · **Area:** new `blender/vehicle_tyres.py`, the Drive step's box
 
 1. A flat where the tyre stands and a bulge above it, by the load the ride gives per frame. Prototype "FR soft ground": branch `task/0300-study-soft-parts` (0.15 – 0.20 ms a tyre). Tyre pressure: Hard · Normal · Soft.
 2. Twin wheels, tracks left alone, a tyre made of several parts. Clash check and 3D page say what they do with it.
@@ -263,7 +263,7 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 - The 3D page's tyres reach a little way into the ground. Tyres squash on a drive only, not under "Try it" or in a pose.
 - The ground itself is not pressed in (0847d's ruts are a different thing).
 
-**Runs, model:** One `[full run]` pushed (651a1bcaa), its result is still open. Opus · Medium was right. No subagents. Locally: the tests of vehicles, drives, estimate, 3D page, guide and the lists.
+**Runs, model:** One `[full run]`, green at the first try (run 51949856411, 15 min). Opus · Medium was right. No subagents. Locally: the tests of vehicles, drives, estimate, 3D page, guide and the lists.
 
 ---
 
