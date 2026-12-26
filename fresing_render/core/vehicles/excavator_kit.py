@@ -97,6 +97,18 @@ def less(P, tol=.0025) -> np.ndarray:
     return np.concatenate([lean(P[:k + 1], tol)[:-1], lean(np.concatenate([P[k:], P[:1]]), tol)[:-1]])
 
 
+def straighter(P, tol=.0016) -> np.ndarray:
+    """A hose's or pipe's points without the ones that lie on a straight stretch."""
+    P = np.asarray(P, float)
+    if len(P) < 3:
+        return P
+    d = P[-1] - P[0]
+    t = np.clip((P[1:-1] - P[0]) @ d / max(d @ d, 1e-12), 0, 1)[:, None]
+    off = np.linalg.norm(P[1:-1] - P[0] - t * d, axis=1)
+    k = int(off.argmax()) + 1
+    return np.concatenate([straighter(P[:k + 1], tol)[:-1], straighter(P[k:], tol)]) if off[k - 1] > tol else P[[0, -1]]
+
+
 def slab(name, mat, outline, frame, w0, w1, r=.003, node="body", holes=(), seg=None, both=True, angle=42):
     """``machine_kit.slab``, at Normal with the points that count."""
     return K.slab(name, mat, less(outline), frame, w0, w1, r, node, [less(h) for h in holes], seg, both, angle)
@@ -363,22 +375,22 @@ def pin(name, at, half, r, keeper=1, turn=90.0, side=(1, -1), mat="castiron", he
     x, y, z = at
     if not near():
         return [tube(name, mat, [(x, y - half, z), (x, y + half, z)], r, 5)]
-    n = pick(28, 12, 6)
+    n = pick(24, 12, 6)
     e = r * .10
     out = [turned(name, mat, [(0, -half), (r - e, -half), (r, -half + e), (r, half - e), (r - e, half), (0, half)] if K.close() else [(0, -half), (r, -half), (r, half), (0, half)], n).moved(t=at)]
     if not K.close():
         return out
     for q in side:
         end = np.array([x, y + q * half, z])
-        out.append(turned("GREASE HOLE", "dark", [(0, 0), (r * .24, 0), (r * .24, .0012), (0, .0012)], 9).moved(t=end if q > 0 else end - [0, .0012, 0]))
-        out.append(revolve("GREASE NIPPLE", "brass", [(0, .015), (.003, .014), (.0045, .009), (.0033, .006), (.0055, .004), (.0055, 0)], 6, "z").moved(K._turn((0, q, 0)), end))
+        out.append(turned("GREASE HOLE", "dark", [(r * .24, 0), (0, .0006)] if q > 0 else [(0, -.0006), (r * .24, 0)], 9).moved(t=end))
+        out.append(revolve("GREASE NIPPLE", "brass", [(0, .015), (.0045, .011), (.0033, .006), (.0055, .004), (.0055, 0)], 6, "z").moved(K._turn((0, q, 0)), end))
     if keeper:
         a = math.radians(turn)
         u, w = np.array([math.cos(a), 0, math.sin(a)]), np.array([-math.sin(a), 0, math.cos(a)])
         P = np.array([x, y + keeper * (half - .004), z]) + u * r * 1.02
         R = np.stack([w, u, np.cross(w, u)], 1)
-        o = rounded([(-r * .85, -r * .28), (r * .85, -r * .28), (r * .85, r * .30), (-r * .85, r * .30)], r * .12, 3)
-        out.append(slab("PIN KEEPER", mat, o, K.FLAT, -.004, .004, .0015).moved(R, P))
+        o = rounded([(-r * .85, -r * .28), (r * .85, -r * .28), (r * .85, r * .30), (-r * .85, r * .30)], r * .12, 2)
+        out.append(slab("PIN KEEPER", mat, o, K.FLAT, -.004, .004, .0015, seg=1).moved(R, P))
         for s in BOTH:
             out += screw(P + w * s * r * .55 + np.array([0, keeper * .004, 0]), (0, keeper, 0), .012, "zinc")
     return out
@@ -386,7 +398,7 @@ def pin(name, at, half, r, keeper=1, turn=90.0, side=(1, -1), mat="castiron", he
 
 def shim(at, r, r1, y0, y1, mat="worn") -> list:
     """A bright ring between two plates that turn on each other."""
-    return [turned("WEAR RING", mat, [(r, y0), (r1, y0), (r1, y1), (r, y1)], pick(36, 18, 6)).moved(t=(at[0], 0, at[2]))] if K.close() else []
+    return [turned("WEAR RING", mat, [(r, y0), (r1, y0), (r1, y1), (r, y1)], 26).moved(t=(at[0], 0, at[2]))] if K.close() else []
 
 
 def screw(at, to, d=.012, mat="zinc", washer=True) -> list:
@@ -518,7 +530,7 @@ def sleeve(P, r, a=.25, b=.75, mat="plastic", name="HOSE GUARD") -> list:
         return []
     P = np.asarray(P, float)
     d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
-    q = np.linspace(a * d[-1], b * d[-1], max(8, int((b - a) * d[-1] / .009)) // 2 * 2 + 1)
+    q = np.linspace(a * d[-1], b * d[-1], max(8, int((b - a) * d[-1] / .011)) // 2 * 2 + 1)
     Q = np.stack([np.interp(q, d, P[:, i]) for i in range(3)], 1)
     return [tube(name, mat, Q, [r * (1.30 if i % 2 else 1.10) for i in range(len(Q))], 7)]
 

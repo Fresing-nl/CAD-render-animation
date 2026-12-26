@@ -18,7 +18,7 @@ def eye(name, r, half, back, stem, mat) -> list:
     k = 1 if back > 0 else -1
     a = X.arc(0, 0, r, 62 if k > 0 else -118, 298 if k > 0 else 118, n)
     o = np.concatenate([a, [(back, -stem), (back, stem)] if k > 0 else [(back, stem), (back, -stem)]])
-    out = [X.slab(name, mat, o, SIDE, -half, half, .10 * r if X.near() else 0)]
+    out = [X.slab(name, mat, o, SIDE, -half, half, .10 * r if X.near() else 0, seg=1)]
     if X.K.close():
         for q in (1, -1):
             prof = [(0, half - .001), (.66 * r, half - .001), (.66 * r, half + .0025), (0, half + .0025)]
@@ -76,7 +76,7 @@ def hose(v):
     n = pick(9 if v.r > .015 else 7, 5, 3)
     P = np.array(v.points)
     if X.near():
-        P = X.K.through(P, .068 if X.K.close() else .12) if len(P) > 2 else P
+        P = X.straighter(X.K.through(P, .068)) if X.K.close() and len(P) > 2 else X.K.through(P, .12) if len(P) > 2 else P
     else:
         P = P[[k for k in range(len(P)) if k % 4 == 0 or k == len(P) - 1]]
     out = [tube("HOSE", "hose", P, v.r, n)]

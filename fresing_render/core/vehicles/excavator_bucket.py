@@ -65,6 +65,7 @@ def digging(v):
     cheek = np.concatenate([P[:-1], rim])
     if X.near():                                                      # a plate that stands over the back and the beam all round, so that its welds have a corner to lie in
         cheek = max((X.cross(cheek).offset(.011 * s, X.m3.JoinType.Round, 2.0, 24) + X.cross(beam(s)).offset(.011 * s, X.m3.JoinType.Round, 2.0, 24)).to_polygons(), key=len)
+        cheek = X.lean(cheek, .0007 * s) if X.K.close() else cheek
     if not X.near():
         out = [X.slab("BUCKET", "body", np.concatenate([P, X.shifted(P, -.03 * s)[::-1]]), SIDE, -h, h, 0), *(X.slab("BUCKET CHEEK", "body", cheek, SIDE, *sorted((q * (h - t), q * (h - .001))), 0) for q in BOTH)]
         out += [X.slab("BUCKET EAR", "body", np.array([(-.09, -.09), (.30, .02), (.31, .80), (.02, .56), (-.06, .47)]) * s, SIDE, *sorted((q * y0, q * (y0 + .045 * s))), 0) for q in BOTH]

@@ -150,7 +150,7 @@ def test_the_walker_is_whole_and_its_legs_are_what_the_solver_reckons_with():
                 p["foot_" + g.id] = r.uniform(0, g.foot[3])
         st = q.rig.solve(p)
         for g in m.legs:
-            w = next(u for u in q.rig.puts if u.shape == "wheel" and u.on == "wheel_" + g.id)
+            w = next(u for u in q.rig.puts if u.shape in ("wheel", "walk_wheel") and u.on == "wheel_" + g.id)
             assert np.allclose(st.at(w.on, w.at), g.wheel(p["lift_" + g.id], p["side_" + g.id], p["turn_" + g.id]), atol=1e-9)
             if g.foot:
                 n = q.rig.nodes["foot_" + g.id]
