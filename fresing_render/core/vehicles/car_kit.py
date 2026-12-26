@@ -752,7 +752,7 @@ def dressed(s, v, c, van):
         out.append(rbox("PLATE HOLDER", "black", (.030, .53, .118), at + [.016, 0, 0], .003, 1))
     out.extend(number_plate(at, np.array([-1.0, 0, 0])))
     for tag, y in (("L", .12), ("R", -.12)):
-        q = s.line([(y, z + .090)], "back")
+        q = s.line([(y, z + (.090 if c.more.get("bowl", True) else .069))], "back")
         p, a = lamp_box("PLATE LAMP", f"plate.{tag}", "plate", (.014, .045, .010), q[0][0] + [.008, 0, 0], (.36, 0, -.93), .0015, "white_lamp")
         out.append(p), v.lamps.append(a)
     if near and c.badge[1]:
@@ -793,6 +793,8 @@ def dressed(s, v, c, van):
     # ---- wipers, exhaust
     if near:
         wipers(s, v, c)
+        if c.more.get("rear_wiper", not c.boot):
+            rear_wiper(s, v, c)
         if c.exhaust and van.power != "battery":
             y, n = c.exhaust
             x = float(s.line([(y, .30)], "back")[0][0][0]) if len(s.line([(y, .30)], "back")[0]) else s.B.rear + .10
@@ -819,6 +821,23 @@ def wipers(s, v, c):
         ft = P[0] + [.010, 0, -.008]
         L.append(revolve("WIPER FOOT", "black", [(0, .020), (.010, .019), (.014, .012), (.015, 0)], 16, "z").moved(t=ft))
         L.append(bar("WIPER ARM", "black", through([ft + [0, 0, .012], ft + [-.012, -.05, .024], b[max(k - 4, 1)] + bn[max(k - 4, 1)] * .016, b[k] + bn[k] * .016], .03), [(-.003, -.006), (.002, -.006), (.0035, 0), (.002, .006), (-.003, .006)], [.7, 0, .7]))
+    v.out += L
+
+
+def rear_wiper(s, v, c):
+    """One at rest along the rear window's lower edge: its foot in the middle of the lid, right under the glass."""
+    z0, wide = min(q[1] for q in c.rear_glass), max(q[0] for q in c.rear_glass)
+    a, tip = .02, -.50 * wide
+    zb = z0 + .050
+    b, bn = s.line(through([(a - .02, zb - .006), ((a + tip) / 2, zb), (tip, zb + .004)], .05), "back")
+    P, N = s.line([(a, z0 + .014)], "back")
+    if len(b) < 4 or not len(P):
+        return
+    k, ft, n = len(b) // 2, P[0], N[0]
+    L = [bar("REAR WIPER BLADE", "black", b + bn * .008, [(.006, -.004), (.006, .004), (.000, .006), (-.010, .0014), (-.010, -.0014), (.000, -.006)], bn),
+         dress(s.S, "REAR WIPER FOOT", "black", ft + n * .008, n, (.050, .038, .020), .007),
+         bar("REAR WIPER ARM", "black", through([ft + n * .016, ft + n * .024 + [0, -.06, .012], b[max(k - 3, 1)] + bn[max(k - 3, 1)] * .020, b[k] + bn[k] * .018], .03),
+             [(-.004, -.010), (.002, -.009), (.004, 0), (.002, .009), (-.004, .010)], bn[k])]
     v.out += L
 
 
