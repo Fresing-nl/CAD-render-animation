@@ -151,7 +151,7 @@ def steering(at, turn=0.0, long=.60, r=.170, lean=30.0):
 
 def boot(at, r=.066):
     """The rubber boot round a column where it goes into its cowl; ``at`` = on the cowl."""
-    return turned("COLUMN BOOT", "rubber", [(.02, .040), (r - .008, .040), (r, .034), (r + .003, .022), (r + .014, .010), (r + .018, .002), (r + .018, -.004)], 32 if K.close() else 16).moved(L.UP, at)
+    return turned("COLUMN BOOT", "rubber", eased([(.02, .042), (r, .040), (r + .002, .012), (r + .020, .003), (r + .020, -.004)], .012, 9 if K.close() else 45), 40 if K.close() else 16).moved(L.UP, at)
 
 
 def rest(at, turn=0.0, n=3, side=-1):

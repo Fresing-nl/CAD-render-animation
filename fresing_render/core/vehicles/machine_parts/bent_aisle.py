@@ -106,7 +106,7 @@ def chassis(m, v):
     if m.near:
         plan = rounded([(xb - .185, -y + .012), (xb - .02, -y + .012), (xb + .055, -y + .15), (xb + .055, y - .15), (xb - .02, y - .012), (xb - .185, y - .012)], [.03, .09, .10, .10, .09, .03], 9 if m.close else 4)
         side = rounded([(xb - .19, fz - .01), (xb + .06, fz - .01), (xb + .06, ct - .14), (xb - .02, ct), (xb - .19, ct)], [.004, .004, .14, .06, .03], 8 if m.close else 4)
-        m.add(L.shell("COWL", "body", [(plan, TOP, 0, 9), (side, SIDE, -9, 9)], .016, h=.0075 if m.close else .013))
+        m.add(L.shell("COWL", "body", [(plan, TOP, 0, 9), (side, SIDE, -9, 9)], .016, h=.009 if m.close else .013))
         m.add(slab("COWL PANEL", "plastic", rounded([(-y + .055, fz + .03), (y - .055, fz + .03), (y - .055, ct - .055), (-y + .055, ct - .055)], .05, 6), FRONT, xb - .1905, xb - .182, .004))
         L.badge(m, (xb + .0555, y - .36, ct - .20), (1, 0, 0), .050) if m.close else None
     else:
