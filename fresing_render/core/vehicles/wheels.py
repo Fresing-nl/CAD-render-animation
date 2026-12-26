@@ -101,10 +101,10 @@ def steel_van(rim, w, near=True):
     return out
 
 
-def steel_truck(rim, w, near=True, rear=False):
+def steel_truck(rim, w, near=True, rear=False, n=0, hole=.022, nuts="steel"):
     """A 22.5-inch steel wheel: front with the dish out, rear (twin) with the dish deep inside."""
     b = w / 2 * .82
-    n = 32 if near else 12
+    n = n or (32 if near else 12)
     barrel = [(rim + .016, b - .002), (rim + .006, b + .003), (rim - .010, b - .012), (rim - .026, b - .045), (rim - .040, b - .075), (rim - .040, -b)]
     out = [revolve("RIM", "rim", barrel, n, angle=45)]
     if rear:                                    # dish going in
@@ -123,12 +123,12 @@ def steel_truck(rim, w, near=True, rear=False):
         rr = rim - .068
         for q in range(10):
             a = 2 * math.pi * (q + .5) / 10
-            M = M - prism(cross(circle(rr * math.cos(a), rr * math.sin(a), .022, 10)), SIDE, -.3, .3)
+            M = M - prism(cross(circle(rr * math.cos(a), rr * math.sin(a), hole, 10 if n < 40 else 20)), SIDE, -.3, .3)
         f = solid("RIM", "rim", M, 40)
     out.append(f)
-    out.append(revolve("HUB", "castiron" if rear else "rim", hub, 32 if near else 10))
+    out.append(revolve("HUB", "castiron" if rear else "rim", hub, max(n, 32) if near else 10))
     if near:
-        out.append(ring_of(nut(.030, .026).moved(t=(0, ny, 0)), 10, .1675, name="WHEEL NUTS"))
+        out.append(ring_of(nut(.030, .026, nuts).moved(t=(0, ny, 0)), 10, .1675, name="WHEEL NUTS"))
         out.append(revolve("BRAKE DRUM", "castiron", [(.10, ny - .05), (.20, ny - .05), (.205, ny - .055), (.205, -b)], 24))
     else:
         out.append(revolve("WHEEL BACK", "dark", [(0, ny - .05), (rim - .05, ny - .05)], n))

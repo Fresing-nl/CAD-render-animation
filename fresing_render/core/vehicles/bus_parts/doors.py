@@ -66,7 +66,7 @@ def door(kind):
             z = z0 + (v.floor_z - z0) * k / n if deep else v.floor_z
             y0, y1 = v.half - .03 - .28 * k, v.half - .03 - .28 * (k + 1) if k < n - 1 else .60
             if y0 - y1 > .01:
-                b.add(rbox("DOOR STEP", "trim", (L - .04, y0 - y1, .03), (-L / 2, (y0 + y1) / 2, z - .015), 0, 0) if near else flat("DOOR STEP", "trim", [(0, y1, z), (0, y0, z), (-L, y0, z), (-L, y1, z)]))
+                b.add(rbox("DOOR STEP", "grey", (L - .04, y0 - y1, .03), (-L / 2, (y0 + y1) / 2, z - .015), 0, 0) if near else flat("DOOR STEP", "grey", [(0, y1, z), (0, y0, z), (-L, y0, z), (-L, y1, z)]))
                 if near:
                     b.add(rbox("STEP EDGE", "reflex_amber", (L - 2 * F, .035, .004), (-L / 2, y0 - .030, z + .001), 0, 0))
         doors, m = {}, (x0 + x1) / 2

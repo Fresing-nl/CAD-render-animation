@@ -27,6 +27,7 @@ BELLOWS = 1.45                          # metres between two bodies (an estimate
 SECTION = 1.5                           # metres of a section of roof and floor, about
 BESIDE = .06                            # metres between two things on the roof
 POST = .002                             # what is shorter than this is no gap
+POST_FILL = .35                         # … in a band that is filled
 CAB = 1.60                              # metres the driver's place takes from where the sides begin
 STAIR = 1.9                             # metres of a staircase between two decks
 FEET = .30                              # metres of floor before a bench that stands on the box over a wheel
@@ -72,6 +73,21 @@ def tiles(room: float, band) -> tuple:
     w = band.widths[0]
     n = max(1, round(room / w))
     return [w] * (n - 1) + [round(room - (n - 1) * w, 4)], 0.0
+
+
+def under(x0: float, x1: float, joints, want: float) -> list:
+    """The panels of one stretch below the glass: their joints lie under joints of the windows, as near to ``want`` metres long as that allows."""
+    can = sorted((j for j in joints if x1 + POST_FILL < j < x0 - POST_FILL), reverse=True)
+    best = None
+    for k in range(2 ** min(len(can), 10)):
+        cut = [x0, *(j for i, j in enumerate(can) if k >> i & 1), x1]
+        long = [a - b for a, b in zip(cut, cut[1:])]
+        if min(long) < POST_FILL and len(long) > 1:
+            continue
+        cost = sum((q - want) ** 2 for q in long)
+        if best is None or cost < best[0] - 1e-9:
+            best = cost, long
+    return [round(q, 4) for q in best[1]]
 
 
 def without(free: list, a: float, b: float) -> list:
@@ -293,6 +309,17 @@ class Layout(TS.Layout):
                     what = "door" if side == self.s else "driver_side"
                     tall.append((g.x0, g.x1, many))
                     self.cells.append(Cell(what, side, g.x0, g.x1, e[0], e[many], n, more={"gap": g, "band": many}))
+                joints = []
+                if len(L.bands) > 1 and L.bands[0].fill and L.bands[1].fill:                      # where the windows meet, seen first: the panels follow
+                    free = [(b.x0, b.x1)]
+                    for x0, x1, many in tall:
+                        free = without(free, x0, x1) if many > 1 else free
+                    if self.x_step is not None:
+                        free = [q for x0, x1 in free for q in (((x0, self.x_step), (self.x_step, x1)) if x0 - POST > self.x_step > x1 + POST else ((x0, x1),))]
+                    for x0, x1 in free:
+                        for w in tiles(x0 - x1, L.bands[1])[0][:-1]:
+                            x0 = round(x0 - w, 4)
+                            joints.append(x0)
                 for k, band in enumerate(L.bands):
                     free = [(b.x0, b.x1)]
                     for x0, x1, many in tall:
@@ -307,7 +334,7 @@ class Layout(TS.Layout):
                         free = [q for x0, x1 in free for q in (((x0, self.x_step), (self.x_step, x1)) if x0 - POST > self.x_step > x1 + POST else ((x0, x1),))]
                     number = 0
                     for x0, x1 in sorted(free, reverse=True):
-                        widths, left = tiles(x0 - x1, band)
+                        widths, left = (under(x0, x1, joints, band.widths[0]), 0.0) if k == 0 and joints else tiles(x0 - x1, band)
                         e, x = self.edges((x0 + x1) / 2), x0
                         for w in (*widths, *((left,) if left > POST else ())):
                             end = x1 if x - w - x1 < 2 * POST else round(x - w, 4)

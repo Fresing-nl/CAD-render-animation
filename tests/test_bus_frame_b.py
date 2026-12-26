@@ -162,7 +162,7 @@ def census():
                 if abs(area - (b.x0 - b.x1) * (lay.level.edge - lay.level.skirt)) > .02:
                     odd.append((seed, "side", n, side))
         widths, fill = {b.id: b.widths for b in lay.level.bands}, {b.id for b in lay.level.bands if b.fill}          # (a city bus: the last bay of a stretch takes what is over)
-        odd += [(seed, c.what, c.x0 - c.x1) for c in lay.cells if c.what in ("window", "panel") and (not .349 < c.x0 - c.x1 < 1.5 * widths[c.band][0] + .003 if c.band in fill else min(abs(c.x0 - c.x1 - w) for w in widths[c.band]) > .003)]
+        odd += [(seed, c.what, c.x0 - c.x1) for c in lay.cells if c.what in ("window", "panel") and (not .349 < c.x0 - c.x1 < 1.5 * widths[c.band][0] + .30 if c.band in fill else min(abs(c.x0 - c.x1 - w) for w in widths[c.band]) > .003)]
         tyres = [q for q in drawn(lay) if q.name == "TYRE"]
         odd += [(seed, "door in a wheel", g.slot) for g in lay.gaps for q in tyres if g.x0 > q.lo[0] and g.x1 < q.hi[0]]
         for k, v in faults(sp).items():

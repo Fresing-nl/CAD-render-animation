@@ -62,7 +62,7 @@ class Band:
     widths: tuple
     glass: tuple = ()                   # the pane in it: from, to (metres above the road); () = a panel
     between: str = ""                   # another panel between the first and the last axle ("flap" = a luggage flap)
-    fill: bool = False                  # its bays follow doors and wheels, as on a city bus: every stretch in bays of ``widths[0]``, the last one takes what is over (half to one and a half as long), no post is left
+    fill: bool = False                  # its bays follow doors and wheels, as on a city bus: every stretch in bays of ``widths[0]``, the last one takes what is over; the lowest band's joints lie under the windows' (half to one and a half as long), no post is left
 
 
 @dataclass(frozen=True)

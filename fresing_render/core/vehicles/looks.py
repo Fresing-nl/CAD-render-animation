@@ -25,3 +25,8 @@ VANS = {"van_trim": ((.17, .17, .175), .8, 0, 0, 0), "cloth": ((.20, .21, .235),
 PLAIN.update(LATER)
 PLAIN.update(VANS)
 KEYS = (*KEYS, *LATER, "tarp", *VANS)
+BUSES = {"sign_blue": ((.010, .085, .42), .35, 0, .2, .3), "sign_white": ((.78, .78, .77), .35, 0, .2, .3)}                       # (0888b)
+PLAIN.update(BUSES)
+GLASS["tint"] = (.27, .305, .29)                                        # a bus's side windows
+SPECIAL = (*SPECIAL, "tint")
+KEYS = (*KEYS, *BUSES, "tint")

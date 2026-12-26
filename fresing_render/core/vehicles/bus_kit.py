@@ -23,8 +23,8 @@ from .van_kit import Cut, Form, Pressed, Sheet, Van, curve, fewer, grown, grown_
 
 LOW = .685                              # the line between skirt and side of a city bus, metres above the road
 SKIRT = "bumper"                        # what the skirt, the arches and the bumpers are painted with (the second colour)
-JOINT = .008                            # a joint between two pieces of sheet
-GLUED = .012                            # … between two panes
+JOINT = .005                            # a joint between two pieces of sheet
+GLUED = .010                            # … between two panes
 BEHIND = .024                           # how far behind the face the dark of a joint lies
 ROUND = 1.24                            # as ``van_kit._round``: a corner of radius r begins this much earlier
 
@@ -56,9 +56,10 @@ def shoulder(half, top, r=.30, fall=.012, n=9, inner=None):
 # --------------------------------------------------------------------------------------------- the sides
 class Tile(Wall):
     """A bay, a door, a post, an arch: pieces of flat sheet in the bus's side."""
-    def sheet(self, name, mat, outline, out=0.0, holes=(), gap=JOINT, r=.003, depth=.016, node="body", lip=True, low=False, look=1):
+    def sheet(self, name, mat, outline, out=0.0, holes=(), gap=JOINT, r=.003, depth=.016, node="body", lip=True, low=False, look=1, bow=0.0):
         """A piece of sheet: ``outline`` (x, z) less ``holes``, half the joint left free all round, its edge turned in. ``out`` = metres outside the bus's
-        face; ``low`` = its lower edge goes in as the skirt does; ``look`` -1: it is seen from inside."""
+        face; ``low`` = its lower edge goes in as the skirt does; ``look`` -1: it is seen from inside;
+        ``bow`` = metres it bulges in the middle of the bay: only its shine shows it, as on every real pane."""
         c = cross(outline)
         for h in holes:
             c = c - (h if isinstance(h, m3.CrossSection) else cross(h))
@@ -100,20 +101,36 @@ class Tile(Wall):
         p = Part(name, mat, P, T, N * look, node)
         if lip:
             add_lips(p, r, depth, 2 if self.v.close else 1)
+        if bow and near:
+            self.bowed(p, bow)
         self.add(p)
         return p
+
+    def bowed(self, p, deep):
+        """The shine of a sheet that is not flat: a bulge, a little lean and a ripple of its own for every size of bay. No point is moved."""
+        v = self.v
+        p.V, p.T, p.N = finer(p.V, p.T, p.N, .16 if v.close else .45)
+        q = v.length * 7.31 + v.z0 * 3.7
+        x, z = np.clip(1 + 2 * p.V[:, 0] / v.length, -1, 1), np.clip(2 * (p.V[:, 2] - v.z0) / (v.z1 - v.z0) - 1, -1, 1)
+        k = deep / .003
+        sx = -4 * deep * x * (1 - .7 * z * z) / v.length + .0016 * k * math.sin(5 * q) + .0014 * k * np.sin(9 * x + 3 * z + q) * x * x
+        sz = -4 * deep * z * (1 - .7 * x * x) / (v.z1 - v.z0) + .0022 * k * math.sin(9 * q) + .0014 * k * np.sin(7 * z - 4 * x + 2 * q) * z * z
+        on = np.abs(p.N[:, 1]) > .98
+        s = np.sign(p.N[on, 1])
+        N = p.N[on] - np.stack([sx, 0 * sx, sz], 1)[on] * s[:, None]
+        p.N[on] = N / np.linalg.norm(N, axis=1, keepdims=True)
 
     def behind(self, x0, x1, z0, z1, holes=(), deep=BEHIND, mat="dark", node="body"):
         """The dark behind the joints."""
         if self.near:
             self.sheet("JOINT BACK", mat, rect(x1, z0, x0, z1, 0, 1), -deep, holes, 0, lip=False, node=node)
 
-    def glazed(self, name, outline, clear, out=0.0, node="body", gap=GLUED, edge="frit", mat="pane"):
+    def glazed(self, name, outline, clear, out=0.0, node="body", gap=GLUED, edge="frit", mat="pane", bow=.003):
         """A pane glued on: clear inside ``clear`` (one or more outlines), black round it."""
         clear = [clear] if np.ndim(clear[0][0]) == 0 else clear
         for c in clear:
-            self.sheet(name, mat, c, out, gap=0, lip=False, node=node)
-        self.sheet(name + " EDGE", edge, outline, out, clear, gap, .0015, .006, node)
+            self.sheet(name, mat, c, out, gap=0, lip=False, node=node, bow=bow)
+        self.sheet(name + " EDGE", edge, outline, out, clear, gap, .0015, .006, node, bow=bow)
 
     def strip(self, name, mat, pts, section, node="body", closed=False, angle=35):
         """A moulding along points (x, z) on the face; ``section`` = [(out, across)]."""
@@ -260,6 +277,40 @@ def sides(half, skirt=.29):
     """The half width up the height, as the tiles beside it have it."""
     z = np.linspace(skirt - .01, skirt + .13, 8)
     return [*((float(q), half + float(tuck(q, skirt))) for q in z), (skirt + .6, half), (9.0, half)]
+
+
+# --------------------------------------------------------------------------------------------- small signs
+def stroke(points, w):
+    """A line with round ends, ``w`` wide, as a flat shape."""
+    c = [cross(circle(x, y, w / 2, 14)) for x, y in points]
+    return m3.CrossSection.batch_boolean([m3.CrossSection.batch_hull([a, b]) for a, b in zip(c, c[1:])], m3.OpType.Add)
+
+
+def arc(x, y, r, a, b, n=16):
+    return [(x + r * math.cos(t), y + r * math.sin(t)) for t in np.radians(np.linspace(a, b, n))]
+
+
+def _signs():
+    """What stands on the signs, in a square from -1 to 1 (drawn here, no maker's)."""
+    chair = [stroke([(-.18, .62), (-.12, .06), (.34, .06), (.50, -.56), (.68, -.52)], .15), stroke([(-.15, .32), (.26, .32)], .12), cross(circle(-.20, .78, .125, 18)), stroke(arc(-.02, -.30, .43, 118, 345), .12)]
+    pram = [cross([(-.52, .18), *arc(-.02, .18, .50, 180, 90), (-.02, .18)]), cross([*arc(-.02, .10, .50, 180, 360)]), stroke([(.46, .12), (.66, .46), (.80, .46)], .10), cross(circle(-.32, -.62, .17, 20)), cross(circle(.28, -.62, .17, 20))]
+    way = [stroke([(-.62, 0), (.55, 0)], .20), stroke([(.12, .46), (.60, 0), (.12, -.46)], .20)]
+    return {"chair": chair, "pram": pram, "way": way}
+
+
+def sticker(what, P, N, size=.14, up=(0, 0, 1.0), mat="sign_blue"):
+    """A small square sign stuck on at ``P``, looking along ``N``."""
+    N, up = np.asarray(N, float), np.asarray(up, float)
+    x = np.cross(up, N)
+    x = x / np.linalg.norm(x)
+    R, h = np.stack([x, np.cross(N, x), N], 1), size / 2
+    top = m3.CrossSection.batch_boolean(_signs()[what], m3.OpType.Add).scale((h, h))
+    out = []
+    for m, c, z in ((mat, cross(rect(-h, -h, h, h, .12 * h, 4)), .0006), ("sign_white", top, .0011)):
+        polys = c.to_polygons()
+        U, T = np.concatenate([np.asarray(q, float) for q in polys]), np.asarray(m3.triangulate(polys), int)
+        out.append(Part("STICKER", m, np.stack([U[:, 0], U[:, 1], np.full(len(U), z)], 1), T, np.tile([0, 0, 1.0], (len(U), 1))).moved(R, np.asarray(P, float)))
+    return out
 
 
 # --------------------------------------------------------------------------------------------- letters of lamps

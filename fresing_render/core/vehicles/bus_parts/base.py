@@ -6,7 +6,8 @@ import numpy as np
 from ..bus_frame import Shape
 from ..chassis.base import wheel as truck_wheel_of
 from ..bus_kit import shoulder
-from ..wheels import tyre
+from ..chassis.base import truck_wheel
+from ..wheels import steel_truck, tyre
 from ._kit import Bench, bar, flat, part, rbox, revolve, tube
 
 
@@ -36,7 +37,7 @@ def edged(v):
     if k:
         P = np.concatenate([[P[k - 1] + s * (P[k] - P[k - 1])], P[k:]])
     P[0, 1] += .004 if b.near else 0
-    g = .003 if b.near else 0
+    g = 0.0                                                            # one long moulding: only the ends have a joint before it
     rows = [("ROOF EDGE PANEL", "body", P, g)]
     if b.near:                                                         # its edge towards the roof, dark behind the joints
         q = P[-1]
@@ -63,7 +64,7 @@ def edged(v):
 def floor(v):
     """The middle of the floor and the box below it, between the wheels."""
     b, L, z = Bench(v), v.length, v.floor_z
-    b.add(rbox("FLOOR", "trim", (L, 1.20, .035), (-L / 2, 0, z - .0175), 0, 0) if b.near else flat("FLOOR", "trim", [(0, -.6, z), (0, .6, z), (-L, .6, z), (-L, -.6, z)]))
+    b.add(rbox("FLOOR", "grey", (L, 1.20, .035), (-L / 2, 0, z - .0175), 0, 0) if b.near else flat("FLOOR", "grey", [(0, -.6, z), (0, .6, z), (-L, .6, z), (-L, -.6, z)]))
     if z - .04 - v.skirt > .06:
         b.add(rbox("UNDERBODY", "chassis", (L, 1.10, z - .04 - v.skirt - .02), (-L / 2, 0, (z - .04 + v.skirt + .02) / 2), 0, 0))
     return b.done()
@@ -72,7 +73,7 @@ def floor(v):
 def deck(v):
     """The upper deck's floor and the ceiling under it."""
     b, L, z = Bench(v), v.length, v.upper_z
-    b.add(rbox("FLOOR", "trim", (L, 2 * v.half - .10, .06), (-L / 2, 0, z - .03), 0, 0) if b.near else flat("FLOOR", "trim", [(0, -1.2, z), (0, 1.2, z), (-L, 1.2, z), (-L, -1.2, z)]))
+    b.add(rbox("FLOOR", "grey", (L, 2 * v.half - .10, .06), (-L / 2, 0, z - .03), 0, 0) if b.near else flat("FLOOR", "grey", [(0, -1.2, z), (0, 1.2, z), (-L, 1.2, z), (-L, -1.2, z)]))
     return b.done()
 
 
@@ -91,7 +92,18 @@ def wheel(v):
     """A truck's wheel; close by its tyre is rounder: a bus is looked at from the kerb."""
     m = truck_wheel_of(v)
     if v.close:
-        m.parts[0] = tyre(v.tyre_r, v.tyre_w, v.rim_r + .016, 64, True, truck=True, block=.010)
+        R, w, r = v.tyre_r, v.tyre_w, v.rim_r + .016
+        m.parts[0] = tyre(R, w, r, 96, True, truck=True, block=0)
+        h, b = R - r, w / 2
+        for q, y, wide in ((.30, .974, .0022), (.36, .985, .0022), (.70, .977, .0035)):                   # the rings pressed on its side wall
+            c = r + q * h
+            m.parts.append(revolve("TYRE RING", "rubber", [(c - wide, y * b - .002), (c - .6 * wide, y * b + .0022), (c + .6 * wide, y * b + .0022), (c + wide, y * b - .002)], 72))
+    elif v.near:
+        m.parts[0] = tyre(v.tyre_r, v.tyre_w, v.rim_r + .016, 40, True, truck=True, block=0)
+    if v.near and v.rim == "steel":
+        k = next(i for i, p in enumerate(m.parts) if p.name == "RIM")
+        old = truck_wheel(v.rim, v.rim_r, v.tyre_w, True, dish=v.twin)
+        m.parts[k:k + len(old)] = steel_truck(v.rim_r, v.tyre_w, True, v.twin, 72 if v.close else 36, .028, "black")
     return m
 
 

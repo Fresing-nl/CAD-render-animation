@@ -27,11 +27,11 @@ def driver(v):
     """x = 0 where the sides begin: the dash stands there, the driver sits behind it, on the left. The dash, the wheel, the wall behind."""
     b, z = Bench(v), v.driver_z
     if z - v.floor_z > .05:
-        b.block("DRIVER FLOOR", "trim", (1.75, .95, .05), (-.60, .72, z - .025), 0, 0)
+        b.block("DRIVER FLOOR", "grey", (1.75, .95, .05), (-.60, .72, z - .025), 0, 0)
     seat = [rbox("BENCH", "seat", (.46, .50, .40), (-.95, .72, z + .22), 0, 0), rbox("BENCH", "seat", (.10, .50, .75), (-1.21, .72, z + .72), 0, 0)] if not v.near else [p.moved(t=(-.95, .72, z)) for p in chair("SEAT", .50, v.close)]
     b.add(*seat)
     b.block("DASH", "dark", (.40, 1.05, .34), (.04, .68, z + .72), .05 if b.near else 0, v.pick(3, 2, 0))
-    b.block("DRIVER WALL", "interior", (.04, .95, 1.1), (-1.50, .74, z + .60), .01 if b.near else 0, 1 if b.near else 0)
+    b.block("DRIVER WALL", "dark", (.04, .95, 1.62), (-1.50, .74, z + .86), .01 if b.near else 0, 1 if b.near else 0)
     if v.close:
         b.block("INSTRUMENTS", "gloss", (.03, .40, .18), (-.14, .72, z + .92), .01, 1)
         b.block("TICKET MACHINE", "black", (.18, .22, .30), (-.55, .15, z + .95), .02, 2)
@@ -49,7 +49,7 @@ def aisle(v):
     b, L, z = Bench(v), v.length, v.floor_z + v.ceiling
     bar = min(z - .20, v.floor_z + 1.95)
     for s in (1, -1):
-        b.add(rbox("CEILING LIGHT", "white_lamp", (L, .10, .02), (-L / 2, s * .62, z - .012), 0, 0) if b.near else flat("CEILING LIGHT", "white_lamp", [(0, s * .62 - .05, z - .02), (-L, s * .62 - .05, z - .02), (-L, s * .62 + .05, z - .02), (0, s * .62 + .05, z - .02)]))
+        b.add(rbox("CEILING LIGHT", "white_lamp", (L, .13, .02), (-L / 2, s * .62, z - .012), 0, 0) if b.near else flat("CEILING LIGHT", "white_lamp", [(0, s * .62 - .05, z - .02), (-L, s * .62 - .05, z - .02), (-L, s * .62 + .05, z - .02), (0, s * .62 + .05, z - .02)]))
         tagged(b.out[-1], "inside", "face")
         if b.near:
             b.rail("GRAB BAR", "alu", [(0, s * .40, bar), (-L, s * .40, bar)], .016, 10)
