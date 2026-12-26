@@ -262,7 +262,7 @@ def dress(v, p, c, aft):
             q = c.wall(0, i)
             free = q.w - (1.05 if v.style in SIDE_DOORS else 0)                                    # beside the side door, never over it
             hh = min(.42, .40 * q.h, (free - .5) / max(1, len(word)) * 1.25)
-            add(K.letters(word, hh, lambda a, b, q=q, m=free / 2 if i == 2 else q.w - free / 2: (q.space(E([m + a, q.h * .40 + b]), .002), q.n), "mark", "LETTERS"))
+            add(K.letters(word, hh, lambda a, b, q=q, m=free / 2 if i == 2 else q.w - free / 2: (q.space(E([m + a, q.h * .40 + b]), .002), q.n), "black", "LETTERS"))
 
 
 def inside(v, p, parts):

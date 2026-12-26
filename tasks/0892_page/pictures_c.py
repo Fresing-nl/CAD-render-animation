@@ -1,6 +1,7 @@
 """Task 0892c: the pictures of the page, c/img/<type>_<picture>.jpg – as she comes, at work, in her other sizes, in grey.
 
     ~/venv/bin/python tasks/0892_page/pictures_c.py [<type> …] [--again]        about a minute a picture; one that is there is left alone"""
+import glob
 import json
 import os
 import subprocess
@@ -25,11 +26,22 @@ PICTURES = {
 CAMS = {"work": {"at": [15, -13, 5.5], "aim": [0, -.6, 1.2], "lens": 46}}
 
 
+def framed(names, again):
+    """The pictures with a camera of their own, as the ones who drew the boats framed them: c/shots_*.json."""
+    for f in sorted(glob.glob(os.path.join(HERE, "c", "shots_*.json"))):
+        for o in json.load(open(f)):
+            if (names and not any(o["name"].startswith(n) for n in names)) or (os.path.exists(os.path.join(OUT, o["name"] + ".jpg")) and not again):
+                continue
+            r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "boat_pictures.py"), "--design", o["design"], "--out", OUT, "--shots", "fit", "--name", o["name"], "--look", o["look"], "--set", json.dumps(o["set"]), "--cam", json.dumps(o["cam"]),
+                                "--scheme", o.get("scheme", ""), "--width", "1200", "--samples", "26", "--quality", "84", "--dirt", ".25"], capture_output=True, text=True)
+            print(o["name"], "made" if os.path.exists(os.path.join(OUT, o["name"] + ".jpg")) else "NOT MADE " + (r.stdout + r.stderr)[-600:], flush=True)
+
+
 def main():
     again = "--again" in sys.argv
-    names = [q for q in sys.argv[1:] if not q.startswith("-")] or list(PICTURES)
+    asked = [q for q in sys.argv[1:] if not q.startswith("-")]
     os.makedirs(OUT, exist_ok=True)
-    for name in names:
+    for name in [n for n in PICTURES if n in (asked or PICTURES)]:
         groups = {}
         for pic, shot, more, paint in PICTURES[name]:
             if again or not os.path.exists(os.path.join(OUT, f"{name}_{pic}.jpg")):
@@ -46,6 +58,7 @@ def main():
                         print(name, pic, "made", flush=True)
                     else:
                         print(name, pic, "NOT MADE", (r.stdout + r.stderr)[-600:], flush=True)
+    framed(asked, again)
 
 
 if __name__ == "__main__":
