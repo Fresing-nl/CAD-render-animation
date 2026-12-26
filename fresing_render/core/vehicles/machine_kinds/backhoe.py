@@ -15,7 +15,7 @@ TOOLS = ("bucket", "forks", "forks_move", "pipe_grab", "broom", "plough", "hook"
 
 def plan(g) -> Plan:
     k = g.width / 2.35
-    room = (1.50 * k ** .5, min(1.46, 2 * (g.width / 2 - g.w2) - .04))
+    room = (1.50 * k ** .5, min(1.46, 2 * (g.width / 2 - g.w2) - .19))
     xc = g.ax - .24 * k                                               # the cab's front
     seat = (xc - room[0] / 2, 0.0)
     under = .36 * k

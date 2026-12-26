@@ -112,6 +112,8 @@ class Layout:
         self.swing()
         if self.klass.lifts > run.most:
             self.clash(f"{run.label} carry a machine of at most {run.most:g} t; this one is of the {self.klass.label} class", "run", "size")
+        for text, about in run.fits(values(run, self.own("run"), base)):
+            self.clash(text, *about)
 
     def places(self) -> None:
         run = self.has["run"]
