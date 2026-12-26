@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.687", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.688", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -626,6 +626,31 @@ def _check_clicked(scene):
     _check(not ok and "not in the project" in text and keys() == want, f"a pose that is gone: {text!r}")
     K.forget()
     return f"{len(listed['pose'])} poses and {len(listed['camera'])} cameras listed; six keys, each at its moment"
+
+
+def _check_dragged(scene):
+    """A pose held over the film, not let go: the ghost says what it does and nothing is written; on a key it says what goes;
+    off the time line nothing is left."""
+    from .. import anim_bars, animation, ops_add_drag as D
+    a = scene.fresing.animations.get(CLICK_ANIM) or animation.active(scene)
+    s = scene.fresing
+    was, s.animations_index = s.animations_index, list(s.animations).index(a)
+    try:
+        def keys():
+            return [(b.kind, b.start, b.duration) for b in a.blocks]
+        before, words = keys(), []
+        for row, t, want in ((("POSE", "Lifted", ""), 9.0, "Lifted at 9 s"),
+                             (("POSE", "Lifted", ""), 5.0, "instead of Reached out"),
+                             (("TITLE", "", ""), 2.0, "before the film starts")):
+            d = D.held(scene, row, t)
+            _check(d.ghost is not None and d.ghost.ok and want in d.ghost.words, f"held at {t:g} s it says {d.ghost.words!r}")
+            words.append(d.ghost.words)
+            d.leave()
+            _check(anim_bars.STATE["ghost"] is None and d.drop() == (False, ""), "something of the drag stayed")
+        _check(keys() == before, "the drag wrote something before it was let go")
+    finally:
+        s.animations_index = was
+    return " / ".join(words)
 
 
 SCENES_ANIM = "A film from saved scenes"
@@ -1525,6 +1550,15 @@ stop("film_things", MOTION, HUB_SET, "A film from saved scenes",
      "one, or press X over it to switch it off.",
      where="the left panel > Add to the animation: Saved scenes, Visibility sets, Labels, Cards and music", since="0.2.681",
      animation=SCENES_ANIM, play=True, setup=_as_states, check=_check_from_scenes, auto="clip", order=438)
+
+stop("add_drag", MOTION, HUB_SET, "Drag a pose onto the time line",
+     "The film from plain clicks once more: a row of the list can also be dragged to its moment. Try it: open "
+     "Add to the animation in the left panel, press the pose Lifted, hold the button and pull it down onto the time line. A "
+     "see-through bar shows where it lands and how the moves beside it change, the words beside the mouse say the time. Let "
+     "go at 9 seconds: it stands there and the film is built again. It lands on half seconds (Shift: any frame); on a key "
+     "it takes that key's place. Esc, or letting go anywhere else, changes nothing; Ctrl+Z takes it off.",
+     where="the left panel > Add to the animation, down to the time line", since="0.2.688", animation=CLICK_ANIM,
+     play=True, setup=_as_states, check=_check_dragged, auto="clip", order=439)
 
 stop("hand_key", MOTION, HUB_SET, "Your own key with I",
      f"The boom goes up to 30°, but at frame {HAND_FRAME} it dips back to {HAND_ANGLE:g}° and then goes on – smoothly, no "
