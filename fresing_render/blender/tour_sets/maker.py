@@ -220,7 +220,7 @@ stop("maker_crane", MOTION, "maker", "Overhead crane in your workshop",
      "roller door, the bridge and the trolley take it to the mill, it comes down half a metre over the mill's top. "
      "Open Fresing > Surroundings maker…, tab Workshop, More, step 6 Cranes: Add crane puts one in a room; pick it to "
      "change its capacity, girders, rail height or colours; Lift and move makes this motion. Change the hall (step 3, "
-     "the eaves) and the crane follows.",
+     "the eaves) and the crane follows, Lift and move too.",
      where="Fresing > Surroundings maker… (Workshop, More, 6 Cranes)", since="0.2.622", animation=CRANE_ANIM, at=1.0,
      play=True, check=_check_maker_crane, setup=_crane_stop, auto="clip", models=ALL, order=1045.5)
 

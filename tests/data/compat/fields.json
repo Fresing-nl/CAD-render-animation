@@ -19319,6 +19319,12 @@
    ],
    "kind": "derived"
   },
+  "fr_lift_made": {
+   "files": [
+    "blender/maker_cranes.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_lifting": {
    "files": [
     "blender/copy.py",
