@@ -114,7 +114,7 @@ def is_made(rig) -> bool:
 
 def _core(text: str) -> dict:
     d = _load(text)
-    for k in ("round", "sig", "left_out", "name", "joints", "ride"):
+    for k in ("round", "sig", "left_out", "name", "joints", "ride", "speeds"):
         d.pop(k, None)
     return d
 
@@ -992,7 +992,7 @@ def drive(scene, rig, ds: float) -> None:
         return
     sp, js = spec(rig), joints_of(scene, rig)
     steer = joints.get_value(js["steer"]) if "steer" in js else 0.0
-    M, rolls = V.roll_step(sp, steer, ds)
+    M, rolls = V.roll_step(sp, steer, ds, joints.get_value(js["crab"]) if "crab" in js else 0.0)
     f = np.array(sp.get("frame") or np.eye(4).ravel(), float).reshape(4, 4)
     D = f @ M @ np.linalg.inv(f)
     _sync(rig)
