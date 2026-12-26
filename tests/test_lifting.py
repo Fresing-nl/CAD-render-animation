@@ -328,7 +328,7 @@ def _texts(r):
 
 def test_words_never_say_safe():
     texts = [x for r in _all_results() for x in _texts(r)]
-    texts += [L.SAMPLE_MARK, L.SAMPLE_PAGE_MARK, L.NOT_CHECKED_BY_APP, L.DAF_NOTE, *L.NOT_DONE,
+    texts += [L.SAMPLE_MARK, L.SAMPLE_PAGE_MARK, L.NOT_CHECKED_BY_APP, L.DAF_NOTE, L.AT_SEA, *L.NOT_DONE,
               *L.STATUS_WORDS.values(), *L.LEAVES_OUT.values()]
     for system in L.CATEGORY_SYSTEMS:
         texts += L.suggest_category(system, cranes=2, crane_use=0.9, offshore=True)[1]

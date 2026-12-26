@@ -136,6 +136,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | undo, back to start | #back-to-cad |
 | centre of gravity, cog, center of gravity | #lifting-cog |
 | heave compensator, passive heave compensator, passive heave unit, gas spring, shock absorber on the hook, ship motion damper | #lifting-heave-unit |
+| lifting at sea with vessel motion, offshore lift, lift from a ship at sea, clearance on a moving ship | #lifting-at-sea |
 | e-mail, email, whatsapp, small video | #email-clip |
 | watermark, company logo | #watermark, #brand-kit |
 | hero shot, marketing picture, sales picture, catalogue picture | #brochure |
@@ -203,6 +204,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | path, route, drive over, let a truck drive, vehicle, forklift, moves along a line, follow a path, waypoints | #drive-path |
 | drive myself, arrow keys, keyboard, steer it, at the wheel, game, chase camera, drive with the keys, record a drive | #drive-live |
 | game controller, gamepad, joypad, joystick, xbox, stick, trigger, controller settings, dead zone, steering wheel, pedals, stick drift, turns by itself, the stick turns the car while I hold nothing | #drive-controller |
+| test track, drive ground, try a car, try the controller, play, driving game, parking, cones, figure of eight, start driving | #test-drive |
 | take, takes, second try, drive again, do it again, redo a stretch, re-drive | #drive-takes |
 | drive step, how long does the drive take, length of the drive, play the drive | #drive-step |
 | headlights, headlamps, indicators, blinkers, beacon, flashing light, brake lights, navigation lights, side lights, truck lights, car lights at night | #vehicle-lamps |
@@ -237,5 +239,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
 | bury a cable, burial, trench, slot, cable into the ground, underground cable, lay cables on land, land cable, data cable, fibre, plough, cable guide | #ground-cables |
+| not all my steps show on the time line, make the time line higher, time line too low, time line is too small | #more-rows |
 | saved scene in a film, visibility set in a film, label during one step, move the music, picture on the time line, title card on the time line | #scenes-and-music-on-the-time-line |
+| the wheels seem to turn backwards in my film | #drive-blur |
+| how far can a joint go before it hits something | #joint-limits |
 | dust, dust cloud, dust behind the machine, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |

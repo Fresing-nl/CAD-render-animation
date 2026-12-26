@@ -68,7 +68,9 @@ def values(sc, root, first, trolley, z):
     s = core.sizes(c)
     lo, hi = s.limits["trolley"]
     for key, v in (("bridge", first), ("trolley", lo + trolley * (hi - lo)), ("hoist", s.hook_high - z)):
-        joints.set_value(wc.joint(sc, root, key), v)
+        j = wc.joint(sc, root, key)
+        if j is not None:                                        # (a single track has no bridge joint: task 0831a)
+            joints.set_value(j, v)
     bpy.context.view_layer.update()
     bpy.context.view_layer.update()
 
