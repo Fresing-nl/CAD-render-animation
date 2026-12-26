@@ -27,11 +27,13 @@ Units: metres, x / y on the floor, z up. Nothing here formats a number (``core/u
 from __future__ import annotations
 
 import base64
+import importlib
 import json
 import math
 import re
 import zlib
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 import numpy as np
 
@@ -131,10 +133,15 @@ def _dist(dx, dy):
     return np.sqrt(dx * dx + dy * dy)            # never np.hypot: libm's last bit differs per processor
 
 
-def _value_noise(x, y, seed: int):
+@lru_cache(maxsize=512)
+def _tables(seed: int) -> tuple:
+    """A seed's 256 places and values, made once (task 0873a: a large terrain asks thousands of times)."""
     rng = np.random.default_rng(seed)
-    perm = rng.permutation(256)
-    vals = rng.random(256) * 2.0 - 1.0
+    return rng.permutation(256), rng.random(256) * 2.0 - 1.0
+
+
+def _value_noise(x, y, seed: int):
+    perm, vals = _tables(seed)
     xi, yi = np.floor(x).astype(np.int64), np.floor(y).astype(np.int64)
     fx, fy = x - xi, y - yi
     u, v = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
@@ -167,6 +174,9 @@ def fbm(x, y, scale: float, octaves: int = 5, seed: int = 1, gain: float = 0.5):
 # --------------------------------------------------------------------------------------------------------------------
 
 STAMPS: dict[str, type] = {}
+STAMP_MODULES = {"ground_pad": "area_pieces", "surface": "area_pieces", "quay": "area_pieces", "fence": "area_pieces",
+                 "rails": "rail_bed"}
+#                 task 0860g: kinds whose module is loaded when a saved terrain names them (nobody has to import it first)
 
 
 def stamp_kind(kind: str):
@@ -245,6 +255,8 @@ def stamp_from_data(d: dict) -> Stamp:
         raise TerrainError("This terrain's stamps are damaged")
     d = dict(d)
     kind = d.pop("kind", "")
+    if isinstance(kind, str) and kind not in STAMPS and kind in STAMP_MODULES:
+        importlib.import_module("." + STAMP_MODULES[kind], __package__)
     cls = STAMPS.get(kind) if isinstance(kind, str) else None
     if cls is None:
         raise TerrainError(f"This terrain has a '{kind}' that this version of the app does not know")

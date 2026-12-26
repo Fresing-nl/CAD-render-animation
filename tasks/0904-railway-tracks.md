@@ -1,0 +1,168 @@
+# 0904 – Railway tracks, with every kind of turnout, crossing and part (0904a – g, p)
+
+**Started by:** owner, 25 Dec 2026 · **Order:** **p, a** now, side by side · b, c on a's note · d after b · the rest by the table
+**Belongs together:** 0905 trains · 0906 the real railway of a real place · 0907 work on the track
+
+## What the owner said
+
+> "Want to add trains as well. And train tracks and all kinds of intersections and parts. And also generate from world generation from satellite data and 3D map. The generated tracks should be the same type and size as the real counterpart one. And trains can drive on them. And service trucks. And a train-track building train."
+
+(Spelling put right by the lead.)
+
+## Rules for every part of 0904 – 0907
+
+1. **Real sizes from the source,** each number marked opened (link) / from a search / estimate, in the REF note of the group. Where no source says which type lies somewhere, the app takes the usual type of that country and use, and **says that it is a guess.**
+2. **The Netherlands first,** then Germany, Belgium, France, United Kingdom, United States and one plain style. A country is one row of values (as `core/road_look.py`), never a fork in the code. A type is a row too: another rail or sleeper = a new row.
+3. **Looks:** built by looking up real ones and mixing several; no make, name, railway company's colours or logo, no reference picture in the repository; links are fine. 0885's depth rule and levels of detail hold; the grey picture is on every page he gets.
+4. **Made once, used thousands of times:** a sleeper, clip or bolt is one mesh; a kilometre of track may not make the 3D view slow. Measured on a 25,000-part project.
+5. **Everything can be changed by hand afterwards,** also what came from a map. Saved are only the choices; shapes are made again. New saved fields in `fields.json`; settings in the feature's own module (`module_props`), never in `props.py`.
+6. **Looks right, is no design tool:** no approval of a track, a bend or a speed. Said once in the guide.
+7. Nothing in Python while playing or rendering.
+8. What the owner can see brings guide, tooltip, tour stop, PC-check line and function entry; else `--no-version`. Notes on new modules go in `tasks/layout/<task>.md`.
+
+| Part | What | Model · effort | Starts when | His OK |
+| --- | --- | --- | --- | --- |
+| **p** | Which real tracks, turnouts and trackside things there are | Opus · Medium | **now** | – |
+| **a** | The core: line, height, cant, turnouts, the net. No Blender | Opus · High | **now** | drawn sheet |
+| **b** | The look of plain track, proven on three | Opus · High | a's note, p's part 1 | **pictures** |
+| **c** | Tracks on the Outdoor tab: draw, join, split | Opus · High | a's note; 0629e on `main` | – |
+| **d** | Turnouts and crossings, all kinds, that move | Opus · High | his OK on b | **pictures + clip** |
+| **e** | Level crossings, with barriers that close | Opus · Medium | c, d; 0629e on `main` | clip |
+| **f** | Beside and above the track: overhead line, signals, platforms, fences … | Opus · High | his OK on b, p's part 3 | **pictures** |
+| **g** | Bridges, dams, cuttings, tunnel mouths, workshop and port track | Opus · High | c | pictures |
+
+---
+
+# 0904p – Which real tracks there are
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec 2026) · **Area:** `tasks/0904/REF-track.md` only (findings, `[skip ci]` pushes to `main`)
+
+**Push part by part; b waits for part 1, d for part 2, f for part 3.**
+
+1. **Plain track:** rail profiles as measured outlines (54E1, 60E1, the older Dutch and German ones, UK, US, grooved tram rail, crane rail) with head, foot, height, weight a metre · gauges, and where on the rail the gauge is measured · sleepers (timber, concrete in one and two pieces, steel, slab track): sizes, spacing, how they look new and old · fastenings and pads · joints: welded, bolted, insulated, expansion · ballast: stone size, shoulder, slope, depth, new and dirty · distance between tracks · rail leaning inwards. **Which one lies where:** main line, side line, yard, port, tram, metro, industry, by country and age.
+2. **Turnouts and crossings:** for each usual angle: radius, length, place of blades, frog, check rails, long sleepers, machine, heater, lantern · left, right, curved, wye, three-way · diamond crossing, single and double slip · crossover and scissors · tram turnouts, embedded track, gauntlet track, two gauges in one track · derailer, buffer stops, turntable, traverser. **How the blades move:** way, time.
+3. **Beside and above:** overhead line (masts, arms, wire heights, zigzag, tension weights, section points) for 1,500 V, 15 kV and 25 kV, third rail · signals and boards by country, in general words · platforms: heights, distance to the track · level crossings: surface, barriers, lights, times · balises, cabinets, cable troughs, kilometre posts, fences, noise walls.
+4. **Bends:** smallest radii, transition curves, cant and its largest value, slopes, by use and speed; the space a train needs (gauge outline) on straight track and in a bend.
+5. **What open map data says and does not say** about a track (for 0906): OpenStreetMap's keys (gauge, electrified, voltage, service, speed, track class, sleepers, rails, switches, signals, crossings) and how often they are filled in; ProRail's open data for the Netherlands (tracks, turnouts, crossings, posts of the overhead line, …): which layers, which fields, does any layer name the rail or sleeper type, the licence read at its own page, how it is asked for; the same in short for Germany and Belgium. Is there an aerial photo sharp enough to tell timber from concrete sleepers, and may it be used so?
+6. What one sees most in the Netherlands, in ports (Rotterdam, Vlissingen) and at factories; what is missing above; what is too rare.
+
+**Not:** designs, code, pictures in the repository, data of a real place.
+
+**Report (25 Dec 2026).** All six parts are in `tasks/0904/REF-track.md`. Documents only, no test run.
+- **The find for 0906:** ProRail's open data (CC BY 4.0, no key) gives for the Netherlands the true bends, transition curves, cant, slopes, every turnout with its angle, posts and beams of the overhead line, signals, platforms, crossings and fences. The counts in the note are our own from it (7,291 turnouts: 62 % are 1:9 with R 195). Belgium has open totals per sleeper, rail and fastening kind.
+- **The rail profile stands in no open data;** OpenStreetMap has hardly any sleeper kinds either: both stay a guess by country and use (table in part 1).
+- **Sleeper kind in NL:** one public ProRail layer has it for nearly every track, but **without a licence text, a copy of January 2022, in no catalogue**. Ask before building on it (address in part 5).
+- **Aerial photo:** shows single sleepers and their spacing; timber and concrete looked almost the same on the three places looked at. No proof either way.
+- **Estimates:** sizes of machines, levers, cabinets, signals, boards, lamps, tram parts and most US values, all marked E. **A picture should be laid beside a real photo before his OK in 0904b, d and f.**
+- **Not read:** the drawings of the clearance outline (its half widths are E), the German open data's terms, ProRail's own rules for signals and turnouts, how well OpenStreetMap is filled in the Netherlands alone (server too busy).
+- **Model:** Opus, Medium: right. The session was long (many pages and data layers).
+- **For the lead:** 1. the owner (or you) mails ProRail about the sleeper layer; with a yes, 0906d is not needed for NL. 2. 0906c takes bends and cant as given, no fitting. 3. Rail bridges are in no task of 0904. 4. Slab panels, walking path and "how often used" (rust, weeds) fit 0904b. 5. Leave the rare turnouts (part 6.5) to the end of 0904d.
+
+# 0904a – The core
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec 2026) · **Starts from:** `main`
+**Area:** new `core/rail_line.py`, `core/rail_net.py`, `core/rail_points.py`, `core/rail_types.py` (tables; filled from p as it comes, till then the usual values, marked), tests, **`tasks/0904/RAIL-API.md` early on `main`** (`[skip ci]`). Reads `tasks/0629/ROADS-API.md`, `tasks/0627/TERRAIN-API.md`, `tasks/0846/CORE-API.md`; changes nothing there
+
+1. **A track line is straights, true arcs and transition curves between them** – not the roads' free spline: a rail bend has one radius. From clicked points, from given radii, or **fitted to a map's points** (which stand up to a few metres off and make corners): the simplest line within a given distance, the same every time.
+2. **Height and lean:** slopes with rounded changes, cant that grows along the transition, by speed and use or by hand. Asked at any metre: place, direction, bend, slope, lean, both rail heads.
+3. **Turnouts and crossings from a table row:** straight and branch line, blades (with their place at 0 – 100 % set), frog, check rails, lengths of the long sleepers; on a bent track too. Each kind of p's part 2 has its row or is named as "later".
+4. **The net:** tracks joined at turnouts, crossings, buffers, turntables. Ways through it: from here to there with each turnout's position; a place on it moves on by metres, also through a turnout from its rear and backwards. Two tracks beside each other keep their distance in a bend.
+5. **What fits:** a bend too tight for its use, a slope too steep, a turnout that has no room, tracks too close: said in words with the place and the number, never blocked.
+6. **Its bed as a terrain stamp:** dam or cutting with slopes, ballast on top, gravel painted, plants kept off; `areas()` in small boxes along the line, or a town's ground gets slow (0863a).
+7. **Settings as one text** that opens again the same; 10 km with 60 turnouts worked out within 2 s on the web machine.
+
+**Independent tester (yes, a solver):** S-bends without a straight, a loop, a turnout in a canted bend, a double slip driven all four ways, a line fitted to a noisy map, 1,000 random nets, a jump into the middle.
+**Done when:** tests · the note · a drawn sheet for the owner: plain bends, each kind of turnout and crossing, a small yard with ten tracks. No version.
+
+**Report (26 Dec 2026).** The core is there: seven files `core/rail_*.py`, no Blender, nothing to see in the app yet. How to use it:
+`tasks/0904/RAIL-API.md` (on `main`). Modules: `tasks/layout/0904a.md`. **The drawn sheet for the owner:**
+`tasks/0904_page/a/1_bends.png`, `2_turnouts.png`, `3_yard.png`.
+- **All seven points of the brief.** Kinds without a row, named "later": gauntlet track, two gauges parting, expansion joints, moving frogs.
+- **Measured on the 4-core web machine:** a net with two main tracks of ~9 km and 60 turnouts, ~27 km of track in all, is worked
+  out in 1.0 s (asked: 10 km in 2 s), its turnouts' parts 0.65 s, its sleepers 0.13 s. Five parallel tracks of 20 km: 0.5 s. A
+  line from a map's points: 1 – 1.5 s per km, so it belongs in the background; it can be stopped.
+- **Tests:** 207 in `tests/test_rail_*.py` (~33 s), 73 of them by the **independent tester** (a subagent that did not write the code).
+  35 of its 73 failed at first. Real faults, all put right: a ring where it begins (turnouts, loops, heights) · a loop too close to its
+  main track was not said · the ground differed after save and open when a bank reached less far · a wall ahead of a track's end ·
+  plain circles not found in a map · the lean jumped between two touching bends and at a joint · a parallel that runs the other way
+  leaned to the wrong side · a turntable's tracks at two heights · damaged settings gave a traceback · heights over the ground
+  that were then complained about. **One of its tests I changed:** ahead of a track's end it also measured the last metre of the
+  user's own cliff, which the bed leaves alone.
+- **Found by my own random nets after that:** no crossover fitted between tram tracks 3 m apart; two tracks side by side got
+  different heights over the ground, so the link between them was too steep. Both put right, each with a test.
+- **One line in a shared file:** `core/terrain.py`, `STAMP_MODULES` gets "rails".
+- **Open:** the gauge does not widen in tight bends and parallel tracks do not move apart there · in the middle of a crossover or
+  scissors crossing some long sleepers lie over each other (0904b draws one of two) · a turntable's pit, and a level crossing's own
+  stamp (0904f / e) · a yard off a main track that climbs is said to be too steep: it is · three tram turnouts in a scissors 3 m apart overlap, said.
+- **Not mine, please look:** `tests/test_terrain_save_breakers.py::test_real_undo_and_redo_in_a_real_blender` fails on the web machine,
+  on `main` too (the small pieces of the grounds after undo and in a render).
+- **Runs:** two full ones, no lane run (the tests of the area run here in half a minute). The first: one red test, the kinds `fr_main` / `fr_side`
+  had the prefix of the app's saved fields, now `france_…`. The second: one piece stopped at 15 minutes on a slow runner while
+  `test_parts_kinds.py` (not this task's) ran, that piece run again: green.
+- **Model:** Opus, High: right; the geometry and the tester's list needed it. Two sessions' worth of work: splitting the map fit off
+  would have been better.
+
+# 0904b – The look of plain track, proven on three
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec), pictures wait for his OK · **Area:** new `core/rail_shapes.py`, `blender/rails.py`, `blender/rail_looks.py`
+
+**Three:** a main line on concrete sleepers · an old yard track on timber, weeds and oil in the ballast · track in a port's paving with grooved rails. Rails with the true outline, worn bright on top and rusty at the sides, clips, pads, joints, welds; **ballast as real stones near the camera**, as a surface further away, with the change unseen; sleepers not all alike and not quite straight. New, used, old by 0848's words. All rows of `rail_types` work, not only the three.
+**Levels** for 1 m to 5 km; near the ground it must hold in a film at eye height beside the rail. Measured: 1 km and 25 km, view and render, beside a 25,000-part project.
+**Page for his OK** `tasks/0904_page/b/`, a clip along the rail included: stones and sleepers may not shimmer.
+
+**Report (26 Dec 2026).** Built; the pictures and the ride wait for his OK: `tasks/0904_page/b/index.html`. How the next tasks use it:
+`tasks/0904/LOOK-API.md`. Nothing to see in the app yet (0904c makes the page), so no version, guide, tour stop or PC-check line.
+
+- **Drawn:** all 28 kinds of `rail_types`, not only the three. Rails with the outline of their row (their steel weighs what the table says, within
+  8 %; the smallest within 13 %), bright on top as much as they are used, rust, welds, bolted joints with plates and a gap; sleepers in six
+  versions that lie less straight with age; fastenings; real stones laid down on the bed, none in a rail or a sleeper; paving
+  in slabs or asphalt with the groove left open; dirt, oil, weeds. No picture files: everything is numbers.
+- **Levels:** real stones to 115 m, clips to 26 m, sleepers to 130 m, then boxes and a plain surface. The same picture with all levels pushed
+  2.6 times further away differs by 1.6 % on average; by eye I saw no difference.
+- **Measured** (4-core web machine, no graphics card, beside 25,000 objects; without track → 1 km → 25 km): the view's update when a part
+  moves 72 → 77 → 73 ms, when the camera moves 73 → 76 → 83 ms; a tiny render 2.5 → 2.7 → 3.8 s; laying the track 1.9 / 3.9 s; the stones 4 s once a
+  session; memory 1.8 → 2.3 → 2.9 GB; a changed look 0.05 / 1.2 s. Drawing the view with a software screen: no difference beyond the noise.
+- **The ride:** 5 s at 1.5 m, 800 × 450, 32 samples. Looked at frame by frame in the distance: stones and sleepers stay where they are.
+- **Saved:** the net's text and the looks that differ from the usual ones; a project with three tracks is under 1.4 MB.
+- **Undo:** two rounds of 160 random steps (put, change, remove, undo, redo, brush) in the real Blender without a fault.
+- **Changed in 0904a's files:** the ground lies 18 mm under the rails' tops beside a paved track (was 5) and is dug out under its middle, or
+  grass came up through old paving.
+- **Not there:** in a turnout only the long sleepers; both tracks' rails run through each other there (0904d). No turntable bridge. The 3D web page says
+  "the railway tracks" stay behind.
+- **Not done:** no real photo was laid beside the pictures (0904p asked for that); he judges by eye. No independent tester: the brief asked for none.
+- **Model:** Opus, High: right.
+- **Runs:** two full runs. The first planned a full run by itself (the branch adds lines to shared files); one piece hung in GitHub's
+  checkout. The second, on the finished code, had two pieces hang the same way before any test; each time only those pieces were run again.
+  Only this task's own two new test files were added to the recorded times: recording that whole run made the plan 184 jobs, over the limit.
+- **His page** is also at https://claude.ai/artifact/F9kQNtNZZRzoqu89a8939h (only he can open it).
+
+# 0904c – Tracks on the Outdoor tab
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note, and 0629e on `main` (same page) · **Area:** new `blender/maker_rails.py`, `ops_maker_rails.py`, `ui_maker_rails.py`, `maker_rails_view.py`
+
+Draw a track with clicks as a road (0629c): kind, one or more tracks side by side, points dragged, added, deleted with no button first; the bend's radius shown and typed. A track ended on another one makes a **turnout** that fits (the nearest usual angle), drawn across it a **crossing**; "Yard…" lays a ladder of n tracks. Also on a hall's floor, a quay and the user's own model. Problems of a's point 5 as words at the place. Terrain, plants, roads and buildings give way as they do for a road.
+
+# 0904d – Turnouts and crossings, all kinds, that move
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on b, and p's part 2 · **Area:** new `core/rail_points_shapes.py`, `blender/rail_points.py`
+
+Every kind of p's part 2 in b's look: tapered blades that lie against the rail, frog, check rails, long sleepers, rods, machine with its cover, hand lever with its weight, lantern, heaters. **They move:** one joint a turnout (0 – 100 %), a step on the time line, set by itself for a train's way (0905e). Turntable and traverser turn and slide with what stands on them. **Pictures and a clip for his OK:** a scissors crossover and a double slip from close by, blades going over.
+
+# 0904e – Level crossings
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for c, d, and 0629e on `main`
+
+Road over track makes one by itself: the road's height meets the rails without a step, panels (rubber, concrete, timber) with the gap for the wheels, barriers half or whole, lights that blink, bell mast, signs, fence, by country; foot and farm crossings plain. **It closes for a train on the way** (0905e) with its real times, and opens again; vehicles of the drive tool stop when asked to. Clip for his OK.
+
+# 0904f – Beside and above the track
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on b, and p's part 3 · **May be split in two by its worker's first look:** f1 overhead line · f2 the rest
+
+1. **Overhead line** by itself along a track: masts at their real distances, arms for straight and bend, contact wire at its height in its zigzag, carrying wire with its sag and droppers, tension weights, over turnouts and through stations on portals; third rail. **A pantograph can touch the wire at any metre** (a number for 0905e).
+2. Signals that change, boards, balises, cabinets, cable troughs, kilometre posts · platforms with edge, tactile strip, shelter, lamps, stairs · buffer stops, fences, noise walls. Placed by themselves by use, each moved or removed with a click.
+
+# 0904g – Bridges, dams, tunnel mouths, workshop and port track
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for c
+
+Track over roads and water: steel girder, truss, concrete, with a lifting or turning one as "later" · dams and cuttings with drains and stairs · tunnel mouths (a tunnel: the train goes into the dark) · track in a hall with pit, wheel-set stands and doors on it · quay track under a port crane, crane rails · retaining walls.

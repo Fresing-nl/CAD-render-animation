@@ -56,7 +56,8 @@ from ..core import plant_regions as R
 from ..core import plant_sets
 from ..core import plant_shapes as P
 from ..core import scatter as S
-from . import maker_terrain
+from ..core import scatter_cells as C
+from . import live_made, maker_terrain
 
 COLL = "FR plants"
 COLL_TAG = "fr_scatter"            # on the collection: the layers (``Scatter.to_data``) as JSON – the user's choices
@@ -245,10 +246,17 @@ def _attribute(T, name: str, where: str, out: str = "Fac"):
     return T.n("ShaderNodeAttribute", attribute_name=name, attribute_type=where).outputs[out]
 
 
+def _own_attribute(T, name: str):
+    """A plant's own attribute: its copy carries it (INSTANCER) – in the big woods' one mesh every point does (0819)."""
+    if not T.woods:
+        return _attribute(T, name, "INSTANCER")
+    return _attribute(T, name, "GEOMETRY") if name == "fr_yaw" else 0.5
+
+
 def _own_numbers(T):
     """Two numbers 0 … 1 of the plant itself, from its turn (``fr_yaw``, a point's own chance number that its copy
     carries): the same plant keeps its colour whatever the camera leaves out."""
-    yaw = _attribute(T, "fr_yaw", "INSTANCER")
+    yaw = _own_attribute(T, "fr_yaw")
     return (T.math("FRACT", T.math("MULTIPLY", yaw, 5.37)), T.math("FRACT", T.math("MULTIPLY", yaw, 23.71)))
 
 
@@ -275,7 +283,7 @@ def _leaf_nodes(T, bsdf, out, what: str, dark, pale) -> None:
     hsv = T.n("ShaderNodeHueSaturation", {"Hue": _between(T, p1, 0.492, 0.520), "Saturation": _between(T, p2, 0.92, 1.10),
                                           "Value": _between(T, p2, 0.72, 1.28), "Color": col})
     if what != "grass":                                     # the old ones darker and duller than the young
-        age = _attribute(T, "fr_age", "INSTANCER")
+        age = _own_attribute(T, "fr_age")
         T.L.new(T.math("SUBTRACT", hsv.inputs["Value"].links[0].from_socket, T.math("MULTIPLY", T.math(
             "SUBTRACT", age, 0.5), 0.22)), hsv.inputs["Value"])
         T.L.new(T.math("SUBTRACT", hsv.inputs["Saturation"].links[0].from_socket, T.math("MULTIPLY", T.math(
@@ -344,12 +352,17 @@ def _colours(name: str) -> tuple:
     return MATS.get(name) or plant_sets.mats().get(name) or ("rock", (0.5, 0.5, 0.5), (0.5, 0.5, 0.5))
 
 
-def _material(name: str):
-    m = bpy.data.materials.get("FR plant " + name)
+WOODS_MAT = "FR woods "                # the same materials for the big woods in the 3D view (task 0819), never saved
+
+
+def _material(name: str, woods: bool = False):
+    full = (WOODS_MAT if woods else "FR plant ") + name
+    m = bpy.data.materials.get(full)
     if m is not None and m.get("fr_version") == MAT_VERSION:
         return m
     if m is None:
-        m = bpy.data.materials.new("FR plant " + name)
+        m = live_made.made("materials", bpy.data.materials.new(full))
+        m.is_runtime_data = woods
     what, c, c2 = _colours(name)
     m["fr_version"] = MAT_VERSION
     shown = c if what in ("rock", "birch") else tuple(1.35 * (a + b) / 2 for a, b in zip(c, c2))    # the Solid view
@@ -359,6 +372,7 @@ def _material(name: str):
         return m
     nt.nodes.clear()
     T = _Tree(nt)
+    T.woods = woods
     bsdf, out = T.n("ShaderNodeBsdfPrincipled"), T.n("ShaderNodeOutputMaterial")
     T.L.new(bsdf.outputs[0], out.inputs["Surface"])
     if what == "rock":
@@ -373,7 +387,7 @@ def _material(name: str):
     return m
 
 
-def _fill(me, buf: P.MeshBuf) -> None:
+def _fill(me, buf: P.MeshBuf, woods: bool = False) -> None:
     """Write a ``plant_shapes.MeshBuf`` into a mesh in place (``foreach_set``: fast); its material slots are set and
     each face's own number stored (``LEAF_ATTR``)."""
     V, loops, sizes, names, idx, u = buf.arrays()
@@ -384,7 +398,7 @@ def _fill(me, buf: P.MeshBuf) -> None:
     me.attributes[".corner_vert"].data.foreach_set("value", loops.astype(np.int32))
     me.polygons.add(len(sizes))
     me.polygons.foreach_set("loop_start", np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32))
-    mats = [_material(n) for n in names]
+    mats = [_material(n, woods) for n in names]
     if list(me.materials) != mats:
         me.materials.clear()
         for m in mats:
@@ -638,6 +652,7 @@ class _Tree:
 
     def __init__(self, ng):
         self.ng, self.N, self.L = ng, ng.nodes, ng.links
+        self.woods = False                      # a material of the big woods in the 3D view (``_own_attribute``)
 
     @staticmethod
     def _socket(sockets, key):
@@ -712,10 +727,21 @@ def _rebuild(name: str):
     return ng
 
 
-GROUP_VERSION = 3
+GROUP_VERSION = 4                  # 4 = task 0819: big woods (``Big``, ``Hide in view``)
+GRASS_VERSION = 3
 PICTURE = 1280.0                   # points: the picture's width ``Kind.lod`` and ``Kind.far`` are meant for
 LENS_35 = 2 * 35.0 / 36.0          # the projection's x scale of a 35 mm lens: what ``Kind.lod`` is meant for
 VIEW_LOD = 0.35                    # "Full plants in the view": the detailed version that share of the distance
+
+
+def thinner(T, meant):
+    """(stays?, times as wide, times as large) of a plant ``meant`` m away: few stand for many (``scatter_cells.shown``)."""
+    begin = T.math("MAXIMUM", T.attr("fr_begin", "FLOAT"), 1e-3)
+    gone = T.math("MAXIMUM", T.attr("fr_gone", "FLOAT"), 1e-3)
+    left = T.n("ShaderNodeClamp", {0: T.math("DIVIDE", T.math("SUBTRACT", gone, meant),
+                                             T.math("MULTIPLY", gone, C.LEAVE))}).outputs[0]
+    left = T.math("MAXIMUM", left, T.math("LESS_THAN", meant, begin))       # (one that never thinned out is whole)
+    return T.math("LESS_THAN", meant, gone), T.math("MAXIMUM", T.math("DIVIDE", meant, begin), 1.0), left
 
 
 def node_group():
@@ -733,7 +759,8 @@ def node_group():
                                 ("LOD", "NodeSocketFloat", 70.0), ("Reach", "NodeSocketFloat", 6.0),
                                 ("Ring", "NodeSocketFloat", RING), ("Far", "NodeSocketFloat", FAR),
                                 ("Cull", "NodeSocketBool", True), ("Cull in view", "NodeSocketBool", False),
-                                ("Full in view", "NodeSocketBool", False)):
+                                ("Full in view", "NodeSocketBool", False), ("Big", "NodeSocketBool", False),
+                                ("Hide in view", "NodeSocketBool", False)):
         _sock(ng, name, "INPUT", kind, default)
     _sock(ng, "Geometry", "OUTPUT", "NodeSocketGeometry")
     T = _Tree(ng)
@@ -753,6 +780,20 @@ def node_group():
     cull_here = T.boolean("AND", T.boolean("AND", G["Cull"], has),
                           T.boolean("IMPLY", view, G["Cull in view"]))     # renders: always; the view: if asked
     keep = T.boolean("OR", T.boolean("NOT", cull_here), T.boolean("AND", T.boolean("OR", seen, near), within))
+    # big woods (0819): nothing ends at ``Far``, far plants thin out; what the camera does not see thins out much sooner
+    unseen = T.boolean("AND", cull_here, T.boolean("NOT", T.boolean("OR", seen, near)))
+    meant = T.math("DIVIDE", T.math("MULTIPLY", dist, LENS_35 * PICTURE), T.math("MULTIPLY", T.math(
+        "MAXIMUM", T.math("ABSOLUTE", cam[3]), 0.1), T.math("MINIMUM", T.math("MAXIMUM", G["Picture"], 16.0), C.WIDEST)))
+    stays, wider, left = thinner(T, T.math("MULTIPLY", meant, T.math("ADD", 1.0, T.math("MULTIPLY", unseen, C.AWAY - 1.0))))
+
+    def if_big(kind, yes, no):                               # a single yes or no: only the side that is used is worked out
+        return T.out(T.n("GeometryNodeSwitch", {"Switch": G["Big"], "False": no, "True": yes}, input_type=kind))
+    keep = if_big("BOOLEAN", T.boolean("OR", T.boolean("NOT", cull_here), stays), keep)
+    side = T.math("MULTIPLY", wider, left)
+    broad = T.out(T.n("ShaderNodeVectorMath", {0: size, 1: T.out(T.n("ShaderNodeCombineXYZ", {
+        "X": side, "Y": side, "Z": left}))}, operation="MULTIPLY"), "Vector")
+    size = if_big("VECTOR", T.out(T.n("GeometryNodeSwitch", {"Switch": cull_here, "False": size, "True": broad},
+                                      input_type="VECTOR")), size)
     pts = T.out(T.n("GeometryNodeDeleteGeometry", {"Geometry": G["Geometry"], "Selection": T.boolean("NOT", keep)},
                     domain="POINT"))
     up = T.attr("fr_up", "FLOAT_VECTOR")
@@ -769,8 +810,9 @@ def node_group():
     own = T.math("ADD", 0.85, T.math("MULTIPLY", T.math("FRACT", T.math("MULTIPLY", yaw, 11.3)), 0.3))
     own = T.math("MULTIPLY", own, T.math("SUBTRACT", 1.0, T.math("MULTIPLY", view, 1.0 - VIEW_LOD)))
     lod_near = T.boolean("OR", T.math("LESS_THAN", zoomed, T.math("MULTIPLY", G["LOD"], own)), T.boolean("NOT", has))
-    lod_far = T.boolean("AND", T.math("GREATER_THAN", zoomed, T.math("MULTIPLY", G["Far LOD"], own)),
-                        T.boolean("NOT", lod_near))
+    lod_near = if_big("BOOLEAN", T.boolean("AND", lod_near, T.boolean("NOT", unseen)), lod_near)
+    lod_far = T.math("GREATER_THAN", zoomed, T.math("MULTIPLY", G["Far LOD"], own))
+    lod_far = T.boolean("AND", if_big("BOOLEAN", T.boolean("OR", lod_far, unseen), lod_far), T.boolean("NOT", lod_near))
     simple = T.boolean("AND", view, T.boolean("NOT", G["Full in view"]))   # the view: the view shape
     detailed = T.boolean("AND", lod_near, T.boolean("NOT", simple))
     light = T.boolean("AND", T.boolean("NOT", T.boolean("OR", lod_near, lod_far)), T.boolean("NOT", simple))
@@ -793,17 +835,19 @@ def node_group():
         else:
             T.L.new(iop.outputs[0], join.inputs[0])
     T.L.new(join.outputs[0], shown.inputs["False"])          # only the side that is shown is worked out
-    T.L.new(shown.outputs[0], out.inputs[0])
+    here = T.n("GeometryNodeSwitch", {"Switch": T.boolean("AND", view, G["Hide in view"]), "False": shown.outputs[0]},
+               input_type="GEOMETRY")                         # (hidden: the squares of maker_scatter_view are there)
+    T.L.new(T.out(here), out.inputs[0])
     return ng
 
 
 def grass_group():
     """"FR grass": clumps made near the camera from the terrain's tiles (see the module's docstring)."""
     ng = bpy.data.node_groups.get(GRASS_GROUP)
-    if ng is not None and ng.get("fr_version") == GROUP_VERSION:
+    if ng is not None and ng.get("fr_version") == GRASS_VERSION:
         return ng
     ng = _rebuild(GRASS_GROUP)
-    ng["fr_version"] = GROUP_VERSION
+    ng["fr_version"] = GRASS_VERSION
     for name, kind, default in (("Geometry", "NodeSocketGeometry", None), ("Terrain", "NodeSocketCollection", None),
                                 ("Clumps", "NodeSocketCollection", None), ("Channel", "NodeSocketString", ""),
                                 ("Density", "NodeSocketFloat", GRASS_DENSITY), ("W0", "NodeSocketColor", (1, 0, 0, 0)),
@@ -918,25 +962,29 @@ def get_input(mod, name, default=None):
 # ---------------------------------------------------------------------------------------------- writing points
 
 
-def _write_mesh(me, p: dict) -> int:
+def _write_mesh(me, p, thin: tuple | None = None) -> int:
+    """The points into the mesh. ``thin``: (begin, gone) per plant on a site with big woods (``scatter_cells``)."""
     n = len(p["x"])
     if len(me.vertices) != n:
         me.clear_geometry()
         me.vertices.add(n)
     if n:
-        co = np.stack([p["x"], p["y"], p["z"]], 1).astype(np.float32)
-        me.attributes["position"].data.foreach_set("vector", co.ravel())
-        for name, kind, val, key in (("fr_yaw", "FLOAT", p["yaw"], "value"),
-                                     ("fr_scale", "FLOAT", p["scale"], "value"),
-                                     ("fr_wide", "FLOAT", p["wide"], "value"),
-                                     ("fr_age", "FLOAT", p["age"], "value"),
-                                     ("fr_tall", "FLOAT", p["tall"], "value"),
-                                     ("fr_var", "INT", p["var"], "value"),
-                                     ("fr_up", "FLOAT_VECTOR", np.stack([p["nx"], p["ny"], p["nz"]], 1), "vector")):
+        def three(*keys):
+            return np.stack([p[k].astype(np.float32) for k in keys], 1)
+        me.attributes["position"].data.foreach_set("vector", three("x", "y", "z").ravel())
+        for name, kind, val, key in (("fr_yaw", "FLOAT", lambda k="yaw": p[k], "value"),
+                                     ("fr_scale", "FLOAT", lambda k="scale": p[k], "value"),
+                                     ("fr_wide", "FLOAT", lambda k="wide": p[k], "value"),
+                                     ("fr_age", "FLOAT", lambda k="age": p[k], "value"),
+                                     ("fr_tall", "FLOAT", lambda k="tall": p[k], "value"),
+                                     ("fr_var", "INT", lambda k="var": p[k], "value"),
+                                     ("fr_up", "FLOAT_VECTOR", lambda: three("nx", "ny", "nz"), "vector"),
+                                     *((("fr_begin", "FLOAT", lambda: thin[0], "value"), ("fr_gone", "FLOAT", lambda: thin[1], "value"))
+                                       if thin is not None else ())):
             a = me.attributes.get(name)
             if a is None:
                 a = me.attributes.new(name, kind, "POINT")
-            a.data.foreach_set(key, np.ascontiguousarray(val, np.int32 if kind == "INT" else np.float32).ravel())
+            a.data.foreach_set(key, np.ascontiguousarray(val(), np.int32 if kind == "INT" else np.float32).ravel())
     me.update()
     return n
 
@@ -950,7 +998,17 @@ def write(scene, lid: str) -> int:
     ly = sc.layer(lid)
     if ly is None or S.KINDS[ly.kind].dense:
         return 0
-    return _write_mesh(ob.data, sc.layer_points(lid))
+    from . import maker_scatter_view as V
+    if not V.big(scene):
+        return _write_mesh(ob.data, sc.layer_points(lid))
+    per = sc.tiles.get(lid, {})
+    return _write_mesh(ob.data, C.Columns(per), V.thin_all(scene, sc, ly, [per[k] for k in sorted(per)]))
+
+
+def _big(scene) -> None:
+    """Many plants on a wide site are drawn another way (``maker_scatter_view``, task 0819)."""
+    from . import maker_scatter_view as V
+    V.sync(scene)
 
 
 def _write_all(scene, lids) -> int:
@@ -958,6 +1016,7 @@ def _write_all(scene, lids) -> int:
     try:
         for lid in lids:
             n += write(scene, lid)
+        _big(scene)
     except (AttributeError, RuntimeError) as e:     # "Writing to ID classes in this context is not allowed" (a draw)
         print(f"Fresing Render: the plants are written a moment later ({e})")
         _PENDING.add(scene.name)
@@ -1001,6 +1060,7 @@ def on_tiles(scene, tiles) -> None:
             if ob.data is not None and len(ob.data.vertices):
                 ob.data.clear_geometry()
         _LIVE.pop(_key(collection(scene)), None)
+        _big(scene)
         return
     sc, fresh = _live(scene)
     if sc is None:
@@ -1184,6 +1244,7 @@ def add_layer(scene, kind: str, source_collection=None, **settings) -> S.Layer:
     _new_object(scene, coll, ly, source_collection, sc)
     write(scene, ly.id)
     maker_terrain.update(scene)                     # the tiles gain the channel's attribute (grass reads it)
+    _big(scene)
     return ly
 
 
@@ -1212,6 +1273,7 @@ def remove_layer(scene, lid: str) -> bool:
             bpy.data.meshes.remove(me)
     maker_terrain.update(scene)
     _drop_unused()
+    _big(scene)
     return True
 
 
@@ -1239,6 +1301,7 @@ def change_layer(scene, lid: str, **settings) -> bool:
             write(scene, lid)
         if {"place", "mix", "kind"} & set(settings):
             _drop_unused()
+        _big(scene)
     return moved
 
 
@@ -1269,6 +1332,7 @@ def set_region(scene, name: str) -> bool:
             _set_sources(scene, obs[ly.id], ly, source_collection(scene, ly.id), sc)
             write(scene, ly.id)
     _drop_unused()
+    _big(scene)
     return True
 
 
@@ -1302,6 +1366,7 @@ def set_view(scene, cull_in_view: bool | None = None, full_in_view: bool | None 
             set_input(mod, "Cull in view", bool(cull_in_view))
         if full_in_view is not None:
             set_input(mod, "Full in view", bool(full_in_view))
+    _big(scene)
 
 
 def layer_points(scene, lid: str) -> dict:

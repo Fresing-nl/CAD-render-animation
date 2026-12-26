@@ -844,6 +844,46 @@ def leg_pairs(placed) -> list:
 EXAMPLE_SHACKLE = 3.25            # t: a bow shackle whose pin (17.7 mm) fits the test IBC's 20 mm lifting eyes
 
 
+HEAVE_BOX = (2.0, 1.5, 1.0)          # m: the box of the heave unit's example (length, width, height)
+HEAVE_BOX_MASS = 5.0                  # t: inside the 3 .. 10 t of the smallest sample unit
+HEAVE_CHAIN = 2.5                     # m: the example's chain legs
+
+
+def set_up_heave(scene, at, name: str = "Heave box"):
+    """Task 0858g: a 5 t box at ``at`` as a load on the card '4 legs' with a passive heave unit (HU-10) snapped in
+    under the crane hook, its four top corners as lift points, Put on the load. Shared by the test tour's stop and the PC
+    check. Returns the load; ValueError with the plain reason."""
+    from mathutils import Vector
+
+    from . import lifting_rig
+    from ..core import gear_points as GP
+    ld = lifting.new_box(scene, HEAVE_BOX, HEAVE_BOX_MASS, location=at, name=name)
+    bpy.context.view_layer.update()
+    set_load(ld)
+    if bpy.ops.fresing.gear_card(card="4 legs") != {"FINISHED"}:
+        raise ValueError("The card '4 legs' did not start the set")
+    ld = the_load(scene)
+    g = graph(ld)
+    for n in g.nodes:
+        if n["kind"] == "chain":
+            n["length"] = HEAVE_CHAIN
+    GN.set_graph(ld, g, "numbers")
+    GN.select_node(next(n["id"] for n in g.nodes if n["kind"] == "crane_hook"))
+    got = GN.add("heave_unit", numbers={"ref": "builtin:HU-10"})
+    if not got.ok:
+        raise ValueError(f"The heave unit did not snap in: {got.message}")
+    ld = the_load(scene)
+    lx, wy, hz = HEAVE_BOX
+    corners = ((lx, wy), (-lx, wy), (-lx, -wy), (lx, -wy))
+    for nid, (x, y) in zip(GP.numbered(graph(ld)), corners):
+        lifting_rig.add_point(scene, ld, ld.box,
+                              np.array(ld.box.matrix_world @ Vector((x / 2.0, y / 2.0, hz))))
+        p = ld.points[len(ld.points) - 1]
+        p.node, p.hole, p.plate, p.axis = nid, 0.040, 0.020, (0.0, 1.0, 0.0)
+    put_on(bpy.context, ld)
+    return the_load(scene)
+
+
 def set_up_example(scene, part, name: str = "IBC", mass_t: float = 1.1):
     """The test IBC (``part``: its sub-assembly) as a load on a set made as a person makes it in the window – the card
     'Hoist + 2 legs', its two shackles set to 3.25 t, the hoist clicked and Swivel in the gear strip (it snaps in
@@ -978,30 +1018,26 @@ def _draw(scene, ld, g, placed, spread) -> None:
         M = np.asarray(placed.hang.poses[1], float) @ _T(shift) if len(placed.hang.poses) > 1 else _T(shift)
         m = S.spreader(bottom, float(nd.get("wll") or (LS.numbers(sp, look).wll or 0.0) / 1000.0 or 5.0), nd.get("top"))
         pieces.append(("Spreader", m.moved(M), "spreader"))
+    from ..core import gear_swell as SW                  # task 0858g: the heave unit above the link, out as far as
+    for n in SW.find(flat):                              # the load pulls it
+        u = SW.unit_of(n, look)
+        if u.problems:
+            continue
+        kg, _src = lifting.load_mass(scene, ld)
+        long = SW.position(u, SW.carried(flat, n["id"], float(kg), look)).length
+        bar = 0.0 if spread else max(0.012, 1.6 * d0)
+        pieces.append(("Heave unit", SW.mesh(u, long).moved(_T(hk + np.array([0.0, 0.0, 8 * bar + long]))),
+                       "spreader"))
     coll = parent.users_collection[0] if parent.users_collection else scene.collection
     for name, m, mat in pieces:
-        _new_mesh(f"FR gear {ld.name} {name}", m.moved(R), coll, RG._mat(mat), parent, ld)
+        _new_mesh(f"FR gear {ld.name} {name}", m.moved(R), coll, mat, parent, ld)
 
 
 def _new_mesh(name, m, coll, mat, parent, ld):
+    from . import gear_looks
     from . import lifting_rig as RG
-    me = bpy.data.meshes.new(name)
-    v = np.asarray(m.verts, np.float32)
-    t = np.asarray(m.tris, np.int32)
-    me.vertices.add(len(v))
-    me.vertices.foreach_set("co", v.ravel())
-    me.loops.add(len(t) * 3)
-    me.loops.foreach_set("vertex_index", t.ravel())
-    me.polygons.add(len(t))
-    me.polygons.foreach_set("loop_start", np.arange(0, len(t) * 3, 3, dtype=np.int32))
-    me.update()
-    me.validate()
-    for poly in me.polygons:
-        poly.use_smooth = True
-    ob = bpy.data.objects.new(name, me)
+    ob = bpy.data.objects.new(name, gear_looks.mesh(name, m, np.eye(4), mat))
     coll.objects.link(ob)
-    if mat is not None:
-        ob.data.materials.append(mat)
     ob.parent = parent
     ob.matrix_parent_inverse = parent.matrix_world.inverted()
     ob[RG.TAG] = ld.name

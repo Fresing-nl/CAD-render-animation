@@ -479,6 +479,9 @@ def marked(scene) -> dict:
         ob = by.get(m.uid)
         if ob is not None:
             out[ob.name] = m.mode
+    from . import platforms
+    for name in platforms.kept_still(scene):                # task 0857e: a platform on cylinders kept still at sea
+        out.setdefault(name, "STILL")
     return out
 
 
@@ -633,6 +636,10 @@ def moved(ob) -> Matrix:
             return M @ F
         for con in reversed(ob.constraints):
             if con.type == "CHILD_OF" and con.target is not None and not con.mute and con.name in ORDER:
+                if con.influence < 1.0:     # task 0857e: a platform that is held only so well
+                    from . import platforms
+                    U = moved(build.above(ob))
+                    return M @ platforms.partly(U, con.target.matrix_world @ U, con.influence, ob.matrix_world.translation)
                 M = M @ con.target.matrix_world
         ob = build.above(ob)
     return M
@@ -711,6 +718,8 @@ def _put_in_order(ob) -> bool:
 
 
 def _ensure_con(ob, name: str, target) -> bool:
+    from . import platforms
+    share = platforms.share_of(ob) if name == CON_STILL else 1.0            # task 0857e: how well it is kept still
     con = ob.constraints.get(name)
     changed = False
     if con is not None and con.type != "CHILD_OF":
@@ -732,6 +741,9 @@ def _ensure_con(ob, name: str, target) -> bool:
         changed = True
     if con.mute and not _STATE["resting"]:
         con.mute = False
+        changed = True
+    if abs(con.influence - share) > 1e-6:
+        con.influence = share
         changed = True
     return changed
 
@@ -880,6 +892,9 @@ def motion_key(scene, seabed: bool = True) -> str:
     text = str(v.get("fr_key", "")) if v is not None else ""
     if v is not None and len(settings(scene).ships):
         text = _fleet().motion_text(v)
+    if v is not None:
+        from . import platforms
+        text += platforms.still_key(scene)          # ('' without one: nothing is built again by an update)
     return json.dumps([text, speed])
 
 
@@ -935,7 +950,8 @@ def _signature(scene) -> tuple:
     from . import surroundings
     col = bpy.data.collections.get(surroundings.PROPS_COLLECTION)
     pl = s.lifting
-    return (s.model_count, len(col.objects) if col is not None else 0, len(s.vessel.still),
+    from . import platforms
+    return (s.model_count, platforms.still_key(scene), len(col.objects) if col is not None else 0, len(s.vessel.still),
             tuple((ld.name, ld.rig_state, len(ld.parts)) for ld in pl.loads), len(pl.cranes),
             tuple((it.uid, it.made) for it in pl.multi_lifts),
             tuple((j.name, len(j.members)) for j in s.joints) if len(s.vessel.still) else (),

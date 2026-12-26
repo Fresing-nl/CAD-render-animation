@@ -82,7 +82,7 @@ def picture_icon(item) -> int:
             return pc[key].icon_id
         except Exception:  # noqa: BLE001 - a picture Blender cannot read: the icon instead
             pass
-    if item.builtin and item.code and item.kind in ("environment", "prop"):
+    if item.builtin and item.code and item.kind in ("environment", "prop", "part"):
         from . import asset_pictures             # Fresing's own: a small drawing of the app's model, cached per PC
         icon = asset_pictures.icon_id(item.kind, item.code)
         if icon:
@@ -130,7 +130,7 @@ def forget_used() -> None:
 
 
 def use_op(item) -> str:
-    return "fresing.asset_use_photo" if item.kind == "hdri" else "fresing.asset_use"
+    return {"hdri": "fresing.asset_use_photo", "part": "fresing.part_use"}.get(item.kind, "fresing.asset_use")
 
 
 # ---------------------------------------------------------------------------------------------- the window's tabs
@@ -349,6 +349,8 @@ def _details(col, context, st, kind: str) -> None:
     b.enabled = not offline_new and not (dl is not None and dl.get("state") == "running")
     if kind == "material":
         text = "Use for the group"
+    elif kind == "part":
+        text = "Put it in the view"
     else:
         text = "Use" if it.on_pc else "Download and use"
     b.operator(use_op(it), text=text, icon="CHECKMARK").key = it.key
@@ -414,6 +416,10 @@ def strip_items(kind: str, n: int = 5) -> list:
         return AP.strip(builtins, used, by_key, n=n, n_builtin=min(3, max(1, n - 1)))
     items = all_items(kind)
     by_key = {it.key: it for it in items}
+    if kind == "part":                            # task 0859b: the last used, filled up with the ones everybody needs
+        from ..core.part_hand import STARTERS
+        keys = dict.fromkeys([*last_used(kind), *(f"fresing:part:{k}" for k in STARTERS)])
+        return [by_key[k] for k in keys if k in by_key][:n]
     return AP.strip([], last_used(kind), by_key, n=n, n_builtin=0)
 
 

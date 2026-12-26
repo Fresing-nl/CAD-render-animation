@@ -41,6 +41,7 @@ SEAT = "fr_rig_seat"            # … what it sat on before: "part:<uid>" / "joi
 OWNER = "vehicle:"              # the tables' owner: "vehicle:<name>" (the joint's panel shows it)
 MOST = 6000                     # parts below one top the finder reads
 LIFTED = 1.6                    # a level up belongs to the vehicle while it is at most this much longer than its wheels say
+AFTER_SET_UP: list = []         # fn(scene, rig, had): after a vehicle was set up; had = it was before (task 0847g: its paths)
 SAID: list = []                 # what the last ``set_up`` did to joints of the user's own, in words (its button shows it)
 _FOUND: dict = {}               # rig uid -> (top's name, number of parts, Found): read once a session
 
@@ -114,7 +115,7 @@ def is_made(rig) -> bool:
 
 def _core(text: str) -> dict:
     d = _load(text)
-    for k in ("round", "sig", "left_out", "name", "joints"):
+    for k in ("round", "sig", "left_out", "name", "joints", "ride", "speeds"):
         d.pop(k, None)
     return d
 
@@ -350,7 +351,8 @@ def find(scene, rig, forward=None) -> None:
     parts, trees, T = read(rig.top)
     found = F.look(parts, trees, forward)
     _keep(rig, found)
-    write(rig, _spec_of(rig, found, T))
+    ride = draft(rig).get("ride")
+    write(rig, dict(_spec_of(rig, found, T), **({"ride": ride} if ride else {})))
 
 
 def _top_place(rig, sp, found) -> np.ndarray:
@@ -434,7 +436,8 @@ def set_axle(rig, i: int, **values) -> None:
 
 def axle_of(item) -> tuple:
     """(rig, number) of a row of ``rig.axles``: where it stands in the project."""
-    path = item.path_from_id()                          # fresing.vehicle_rigs[0].axles[1]
+    from . import item_path
+    path = item_path.path_of(item)                      # fresing.vehicle_rigs[0].axles[1]
     a, b = path.split("vehicle_rigs[", 1)[1].split("].axles[", 1)
     return item.id_data.fresing.vehicle_rigs[int(a)], int(b.rstrip("]"))
 
@@ -745,8 +748,10 @@ def set_up(scene, top, spec_: dict | None = None, name: str = "", rig=None, _aga
     if found:
         sp["sig"] = found
     write(rig, sp)
-    rig.made = rig.data
+    had, rig.made = bool(rig.made), rig.data
     joints._update(scene)
+    for fn in AFTER_SET_UP:
+        fn(scene, rig, had)
     return rig
 
 
@@ -768,6 +773,7 @@ def _make(scene, rig_i: int, top, sp: dict, plan: list, parts: dict, own: dict, 
                 if OWN not in j.motion:
                     j.motion[SEAT] = _seat_text(scene, j)
                 _reseat(scene, j, base)
+                j = joints.find(scene, jname)                # (re-seating may change the joint list)
                 if rest:
                     joints.add_members(scene, j, [parts[k] for k in sorted(rest)])
                     j = joints.find(scene, jname)
@@ -990,7 +996,7 @@ def drive(scene, rig, ds: float) -> None:
         return
     sp, js = spec(rig), joints_of(scene, rig)
     steer = joints.get_value(js["steer"]) if "steer" in js else 0.0
-    M, rolls = V.roll_step(sp, steer, ds)
+    M, rolls = V.roll_step(sp, steer, ds, joints.get_value(js["crab"]) if "crab" in js else 0.0)
     f = np.array(sp.get("frame") or np.eye(4).ravel(), float).reshape(4, 4)
     D = f @ M @ np.linalg.inv(f)
     _sync(rig)

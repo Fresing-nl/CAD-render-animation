@@ -366,11 +366,13 @@ READ_BATCH = 20                          # moments read between two yields (the 
 
 
 def sample_times(scene) -> list:
-    """Every frame of the animation and the corners of a G-code program between frames."""
+    """Every frame of the animation and, between frames, the corners of a G-code program and the keys of a fast closed ring."""
     from . import gcode
     f0, f1 = int(scene.frame_start), int(max(scene.frame_start, scene.frame_end))
     times = {float(f) for f in range(f0, f1 + 1)}
     times |= {round(t, 6) for t in gcode.corners(scene) if f0 < t < f1}
+    from . import loops
+    times |= {t for t in loops.corners(scene) if f0 < t < f1}          # a fast closed ring (task 0857f)
     return sorted(times)
 
 

@@ -69,7 +69,7 @@ def _names(kind, s):
 
 
 def problems(kind: Kind) -> list:
-    out = []
+    out, sound = [], set()          # ``sound``: settings whose shapes were right – 6 in 10 come back (task 0803c)
 
     def tried(what, fn):
         try:
@@ -95,15 +95,19 @@ def problems(kind: Kind) -> list:
         again = tried(f"{what}: settle", lambda: kind.settle(s))
         if again and (again.s != s or again.note):
             out.append(f"{what}: settling twice changes it: {s} -> {again.s} {again.note!r}")
-        if shape:
-            out.extend(shape_problems(kind, s, what))
+        key = json.dumps(s, sort_keys=True)
+        if shape and key not in sound:
+            wrong = shape_problems(kind, s, what)
+            out.extend(wrong)
+            if not wrong:
+                sound.add(key)
 
     # -- what it says about itself
     for k in ("id", "label", "set"):
         if not getattr(kind, k):
             out.append(f"no {k}")
     keys = [f.key for f in kind.fields]
-    if sorted(keys) != sorted(kind.start):
+    if sorted([*keys, *getattr(kind, "kept", ())]) != sorted(kind.start):    # ``kept``: saved, but nothing anyone types (task 0859c)
         out.append(f"start has {sorted(kind.start)}, the fields are {sorted(keys)}")
         return out
     for f in kind.fields:

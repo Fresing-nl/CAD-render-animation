@@ -16,7 +16,7 @@
 | **d** (G4) | Things inside | Opus · Medium | a |
 | **e** (G5) | Cranes, mezzanines and doors in it | Sonnet · Medium | a, 0626a |
 | **f** (G6) | The number in saved workshops | Sonnet · Medium | b |
-| **g** (A1) | Outdoor pieces: surface in an outline, pads, quay edge, fence line | Opus · High | **now** |
+| **g** (A1) | Outdoor pieces: surface in an outline, pads, quay edge, fence line | Opus · High | done |
 | **h** (A2) | Generated yards, quays and fields | Opus · Medium | a, g |
 
 Parts without a section below are briefed by the lead when they can start; the study's build table holds until then.
@@ -83,7 +83,7 @@ lost; "changed" named looks or things that were not touched; stops on damaged da
 
 # 0860g – Outdoor pieces
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (23 Dec 2026) · **Branch:** `claude/exciting-cerf-of74uv`
 **Area:** new `core/area_pieces.py`, small additions in `core/terrain.py`, tests, `tasks/0860/AREA-API.md`. **Not:** `blender/`, roads (0629d, e), grounds that blend (0800)
 
 Read first what 0627, 0629a – c, 0630b and 0631 already give (stamps, yards, pads, roads, water); build only what is missing:
@@ -94,6 +94,60 @@ Read first what 0627, 0629a – c, 0630b and 0631 already give (stamps, yards, p
 5. Everything as data with an id: change one piece, only its tiles are made again. A real place (0863) and a generated yard (h) write the same data.
 
 **Done when:** each piece on flat, sloping and stepped ground has a test · a picture sheet from the numbers.
+
+## Report 0860g (23 Dec 2026)
+
+**What there is now** (no Blender, nothing to see in the app yet; how to use it: `tasks/0860/AREA-API.md`; pictures from the
+numbers: `tasks/0860/area_sheet.jpg`):
+- **Surface:** asphalt, concrete or gravel in any outline, on the best plane through its ground. The rain runs to one side, to
+  drain channels or off a ridge. Edge: none, an edging, or a kerb that is lowered where one drives in. Gravel frays out.
+- **Pad:** level or tilted ground at any height and angle, with banks to the ground round it. Without a height it takes the one
+  with about as much dug away as filled in. `pad_under` fits one of the workshop's buildings, its doors' aprons too.
+- **Quay:** a concrete or sheet-pile wall along a line, or closed as a basin or a pier: coping, yellow kerb, bollards, fenders,
+  ladders. The berth is dug in front; at the wall's ends the bed slopes up round it.
+- **Fence:** mesh or palisade, corners, swing and sliding gates at any opening; it follows slopes and stands in steps on a cliff.
+- **As data:** plain dicts with an id, all or none. One change works out only its own tiles and its own mesh.
+- What roads, buildings, workshop yards and water already gave (0627, 0629, 0630, 0631) is used, not made again.
+- `core/terrain.py`: one addition, a saved terrain loads these pieces' module by itself.
+
+**Tested** (`tests/test_area_pieces.py`, 141 tests, 18 s): every piece on level, sloping, stepped and hilly ground, grid 0.25 – 2 m: no ground
+comes through paving, nothing stands in the berth, the ground's step stays inside the quay wall, no gap or wire in the ground
+under a fence, rain runs off, meshes whole, data out and in gives the same ground bit for bit, 240 random pieces.
+The first run of the tests found four faults, all fixed: the pad under a building was too small for a lorry door's apron, the
+bank began right against a quay's back on a 1 m grid, a basin kept a hump in its middle, a fence's edge dipped 5 cm into a cliff.
+
+**Measured** (4-core web machine, 300 × 300 m of hills, 0.5 m grid, one run): surface 50 ms, pad 30 ms, quay of 240 m 112 ms, fence
+22 ms, moving a surface 108 ms, all meshes 84 ms.
+
+**Runs:** two full runs. The first was red in one job only: the new test file left out 9 combinations as "skipped" and a piece may skip
+one; every test had passed. The combinations are now listed, none is skipped.
+
+**Sent back once by the merge train (24 Dec):** the real-app test `liftdrawing` was red (12 of 13), not through this task. Its check "the
+drawing's own work: a few ms a step" timed the lifting plan's drawing inside a drag with the view drawn at every step. The
+drawing is worked out at most every 0.2 s; on a software screen that takes 0.7 s a picture it falls due at every step, and all of
+it counted (26.7 ms against 20). Now, without the screen: the cost of **one** working out in processor time (median of a drag, best of 3,
+on the yardstick of `tests/steady.py`), and a count that it is not worked out more often than every 0.2 s. The limit is tighter:
+100 ms once = 8 ms a mouse step, was 20.
+- Beside four busy programs: 7 of 7 green, 22 – 45 ms. A first version (work per step) failed there and was dropped.
+- Red when the app is made slow on purpose: worked out at every step (60 times of 27 allowed), and four times as dear (113 ms).
+- The whole test: 13 of 13 on a run where the old check read 79 ms. Files: `tools/ui_test_lift_drawing.py` only.
+- Third full run (51623839101): `liftdrawing` green, 25 ms. One Windows piece red: the PC check's `web3d.surroundings`, "the browser did not
+  finish in 45 s", on a slow machine (10.9 min, 6.2 planned); this task touches no web page code. That job run once more: green.
+  0791 mended this for a browser's first start; it can still happen.
+
+**Open points:**
+- The sizes (falls, kerbs, fenders, ladders, posts) are usual values, **not checked at a source**; only the quay's height over the
+  water has one (0635). It looks right, it is no design.
+- The 15 kinds of surface have plain colours; they need looks when the pieces come into the app. No brief does that yet: **the
+  Outdoor tab needs a task of its own for these pieces** (buttons, drawing, looks).
+- A road's end does not join a surface by itself: the caller gives the height (`at=`). 0860h does that.
+- **Not from this task:** `test_real_undo_and_redo_in_a_real_blender` (`tests/test_terrain_save_breakers.py`) fails on a web machine, also
+  without this change. It needs the real Blender in the home folder and is skipped where there is none. Likely
+  cause: since 0800's last fix (commit aad94e89) the ground's small pieces are made by the app's own render buttons, while the test still
+  starts Blender's render and expects them. A small test fix (Sonnet · Medium).
+
+**Model:** Opus · High, right for the quay and the banks. No subagent and no independent tester (the brief names none); the second AI's
+review after the merge is the independent check.
 
 ---
 
@@ -160,3 +214,57 @@ The generator already writes where things stand (`ws.more["things"]`: kind, plac
 3. 2,000 numbers of each kind through every check of the maker: 0 problems.
 
 **Done when:** six new examples per kind on one sheet · `[full run]`, report, queued.
+
+## Report – 0860b (24 Dec 2026)
+
+**What there is now.** Surroundings maker > Workshop > Simple has **Generate…**, Outdoor > 8 Buildings too. Seven kinds as tiles
+with a picture, size Small / Medium / Large / Typed, the fold **Hold what matters** (every wish of `G.WISHES`, "As it comes" from
+the start), the number (shown and typed), the blue **Generate**, then **Again · Back · Only the looks · Only the things**, and one
+line at the bottom that is always there: what was made, and what was asked for and did not fit.
+
+![The page, and machine shop 217 round the test mill](../docs/img/maker_generate.jpg)
+
+![The seven kinds, medium: shed, small workshop, machine shop, fabrication hall / assembly hall, warehouse, shipyard hall](0860/img/seven_kinds.jpg)
+
+- The workshop stands with its free floor under the machine; the machine is never moved. A machine bigger than that floor is
+  said in the line ("take a larger size").
+- **The question** comes only when something was changed by hand and names it: "You changed a door. The new workshop would not
+  have that." Only the looks asks only about looks, Only the things only about things. A workshop drawn by hand is asked about too.
+- **Outdoors** several generated workshops stand on one site, each with its own number; the picked one is the one that changes,
+  **+** makes a further one beside the others (`core/workshop_halls.py`; note for 0860d / f: `tasks/0860/HALLS-API.md`).
+- Nothing new is saved in the project but the workshop's own settings. **Back** remembers this session; after that it goes to the
+  number below.
+
+**Tested in the real app** (`tools/ui_test_maker_generate.py`, 15 checks, mouse clicks on the page): each of the seven kinds made by
+its tile and Generate; Again ten times = ten other workshops; Ctrl+Z ten times = the first one to the letter; the mill never moved;
+217 typed twice = the same workshop; the question with Esc and with OK, one Ctrl+Z brings the hand-made change back; a shed beside
+the machine shop outdoors, Again on the shed leaves the shop alone. It found two things the background tests could not: the tile
+pictures did not load, and a click lost while a slow drawing runs (the test's own, not the app's).
+Further: `tests/test_workshop_halls.py` (19), `tests/test_maker_generate.py` (22), tour stop "A generated workshop", PC check
+`maker.generate` (20 s), Heavy `heavy.generate`, guide section, search words.
+
+**Speed – the 2 s are not reached on this machine.** Again beside 11,500 parts (4-core web machine, no graphics card, the scene's
+update counted):
+
+| | before the speed work | now |
+| --- | --- | --- |
+| Again, machine shop (10 times) | 3.0 – 6.8 s (all kinds) | 2.3 – 4.3 s, middle one 2.6 s |
+| Again, fabrication hall (8 times) | (in the line above) | 2.3 – 4.4 s, middle one 3.3 s |
+
+What made it quicker: everything a remake takes out goes in one removal; the crane's capacity plate and every text decal draw
+their letters without updating the scene (1.2 s each time); a crane that goes takes only its own rows out of the 2 Structure list
+(0.3 s); cranes and doors share one scene update. What is left: Blender's own update of so many objects (~0.95 s, a floor), and
+looks that the project has not had yet (up to ~1.5 s: every look is written node by node, up to 2,200 nodes a workshop). The
+owner's PC should be quicker; that is an expectation, Heavy `heavy.generate` will tell.
+
+**Open**
+1. **For the lead, a follow-up if 2 s matters:** new looks from a copy of the same look in another colour or weather instead of writing
+   every node again (`maker_looks.material`; all looks get quicker, not only here). Opus · High, it touches every look.
+2. The loose things (benches, racks …) are only settings yet: Only the things changes nothing to see until 0860d.
+3. The guide's contents list of 5 Scene & Render is full at 1920 x 1080 (28 sections): this task took 8 px from the space under the
+   version line; the next section there needs a longer look (`tests/test_user_guide.py`).
+
+**Model and effort:** Opus · Medium, right for it. No subagents; the second AI's review after the merge is the independent check.
+**Runs:** one, a full run (51658550151; the precheck chose full by itself as a shared file changed). One piece of it, the test tour's, was
+stopped at its 15 minutes on a slow runner, in the middle of an ordinary import; run once more: 7.0 min, green.
+

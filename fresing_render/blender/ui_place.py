@@ -11,7 +11,7 @@ from mathutils import Matrix, Vector
 
 from . import units_fields as UF
 from ..core import place as core
-from . import build, panels, place
+from . import build, panel_cache, panels, place
 from .ui import _Panel, big, gap, header_status, hint, missing, steps, wrap
 
 PANEL = "FRESING_PT_place"
@@ -178,7 +178,7 @@ class FRESING_PT_place(_Panel, bpy.types.Panel):
         steps(self.layout, context, ["Select a model, subassembly or part (click it, or a row above)",
                                      "Type X / Y / Z or a turn, use – / +, or drag the arrows and rings",
                                      "It stays there: Build, poses and model updates keep it"],
-              key="fr_how_place", used=any(place.is_placed(o) for o in build.model_roots(context.scene)))
+              key="fr_how_place", used=any(place.is_placed(o) for o in panel_cache.model_roots(context.scene)))
         draw_place(self.layout, context)
 
 

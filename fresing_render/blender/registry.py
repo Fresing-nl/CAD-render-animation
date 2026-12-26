@@ -71,11 +71,12 @@ def texts(folder: str | None = None) -> dict:
     return got
 
 
-def declaring(pattern, folder: str | None = None) -> list[str]:
+def declaring(pattern, folder: str | None = None, word: str = "") -> list[str]:
     """The module names (sorted) whose text has a match of ``pattern`` (a compiled regex or a string, ``re.M``) – e.g.
-    ``^SETTINGS_SECTIONS\\s*[:=]`` (ui_settings) or ``^PREFS\\s*[:=]`` (prefs.gather)."""
+    ``^SETTINGS_SECTIONS\\s*[:=]`` (ui_settings) or ``^PREFS\\s*[:=]`` (prefs.gather). ``word``: a word every match
+    holds – looked for first, which spares most texts the slow pattern (77 -> 8 ms a scan, task 0880b)."""
     rx = re.compile(pattern, re.M) if isinstance(pattern, str) else pattern
-    return [name for name, text in sorted(texts(folder).items()) if rx.search(text)]
+    return [name for name, text in sorted(texts(folder).items()) if word in text and rx.search(text)]
 
 
 def found(folder: str) -> list[str]:
@@ -100,6 +101,8 @@ def classes(package: str | None = None, folder: str | None = None) -> list:
                     seen.add(cls)
                     out.append(cls)
     if package == __package__:
-        from . import prefs
+        from . import prefs, props
+        held = set(props.all_classes())       # task 0880b: a module's groups for the project, registered by props
+        out = [c for c in out if c not in held]
         prefs.gather()        # task 0585f: every module's PREFS onto FRESING_AP_prefs, before anything is registered
     return out

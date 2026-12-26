@@ -627,7 +627,8 @@ class FRESING_OT_weld_cad_find(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return bool(build.model_roots(context.scene))
+        from . import panel_cache
+        return bool(panel_cache.model_roots(context.scene))         # (asked at every redraw)
 
     def execute(self, context):
         from . import weld_cad
