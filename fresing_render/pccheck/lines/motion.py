@@ -3408,7 +3408,7 @@ def motion_drive_live_wheels(ctx):
     a.name, a.fps = "PC check: driven", "25"
     scene.fresing.animations_index = len(scene.fresing.animations) - 1
     drive.add_step(scene, item)
-    said = animation.bake(scene, a)["warnings"]
+    said = animation.bake(scene, scene.fresing.animations[scene.fresing.animations_index])["warnings"]
     _check(not said, "Build says: " + "; ".join(said[:2]))
     mm = deg = 0.0
     for f, one in was.items():

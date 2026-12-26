@@ -178,9 +178,9 @@ class Wheels:
                 out[k] = self.was[k]
         if self.steers:
             v = np.arctan(np.asarray(bend, float) * self.hand * self.size * self.base)
-            out["steer"] = np.clip(v, -self.most, self.most)
+            out.update(steer=np.clip(v, -self.most, self.most))
             if self.crabs:
-                out["crab"] = np.clip(np.asarray(crab, float) * self.hand, -self.crab_most, self.crab_most)
+                out.update(crab=np.clip(np.asarray(crab, float) * self.hand, -self.crab_most, self.crab_most))
         if np.ndim(bend):
             return {k: np.broadcast_to(np.asarray(v, float), np.shape(bend)) for k, v in out.items()}
         return {k: float(v) for k, v in out.items()}
