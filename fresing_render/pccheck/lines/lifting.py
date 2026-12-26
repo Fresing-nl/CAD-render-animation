@@ -42,6 +42,33 @@ def lifting_place(ctx):
     return msg
 
 
+@line("lifting.place_numbers", "Lifting plan: radius, capacity and use beside the mouse", "0.2.689",
+      what="The built-in AT-40 beside a box load: the numbers Place… and Set-down point… show at a point are the plan's "
+           "own (the same crane use as the panel after Above the load); a point far outside is out of reach", order=185)
+def lifting_place_numbers(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import lifting, lifting_path
+    from ...core import lift_place
+    scene = ctx.fresh(CRANE_A)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (8.0, 0.0, 0.0), math.pi)
+    _check(bpy.ops.fresing.lifting_box(size=(3.0, 2.0, 1.5), mass=4.0) == {"FINISHED"}, "no box load")
+    load = lifting.active_load(scene)
+    _check(lifting.apply_pose(scene, c, "Set up"), "no Set up pose")
+    checks = lifting_path.checks(scene, c, load, clearance=False)
+    values = lifting.values(scene, c)
+    p = lifting.above_load(scene, load, rigging=True, crane=c)
+    spot = lift_place.at_point(checks, values, lifting.to_model(c, p))
+    _check(spot.use is not None, f"no use beside the load: {spot.why}")
+    _check(bpy.ops.fresing.lifting_hook_above() == {"FINISHED"}, "Above the load failed")
+    ro = lifting.readout(scene, c, load)
+    _check(abs(ro.use - spot.use) < 0.015, f"beside the mouse {spot.use:.3f}, the panel {ro.use:.3f}")
+    far = lift_place.at_point(checks, values, lifting.to_model(c, np.asarray(p) + (200.0, 0.0, 0.0)))
+    _check(far.why == lift_place.OUT, f"200 m away is not out of reach: {far.why}")
+    return " · ".join(t for t, _st in lift_place.words(spot))
+
+
 @line("lifting.setup", "Lifting plan: set up an own crane from its STEP", "0.2.161",
       what="The built-in KB-20's bare STEP rigged through Set up a crane's buttons by names (joints with roles, "
            "cylinders, hook, stabilisers, masses, chart, poses), Check, Save into a library; the saved file equals the "
