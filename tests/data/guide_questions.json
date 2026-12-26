@@ -368,5 +368,7 @@
  ["replace a block with a track", ["make-track"]],
  ["make a trencher chain with teeth", ["make-digging-chain"]],
  ["cables from the ground into the ground", ["ground-cables"]],
- ["bury a cable in a trench", ["ground-cables"]]
+ ["bury a cable in a trench", ["ground-cables"]],
+ ["the load swings when the crane stops", ["load-swings"]],
+ ["keep the hook hanging straight in the film", ["load-swings"]]
 ]

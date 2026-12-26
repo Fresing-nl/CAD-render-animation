@@ -526,6 +526,7 @@
 "joints.follow_curve",
 "joints.hover",
 "joints.limits",
+"joints.load_swings",
 "joints.move",
 "joints.rotate",
 "joints.sits_on",
@@ -1039,6 +1040,7 @@
 "help.welcome",
 "help.whats_new",
 "help.windows",
+"joints.load_swings",
 "joints.move",
 "learn.build",
 "learn.hub",
@@ -3775,6 +3777,34 @@
 "short": "Move a joint"
 },
 {
+"id": "joints.load_swings",
+"title": "Loads that swing on the hook when a crane starts, stops or turns: None, Calm or Lively, worked out at Build",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "swing",
+"guide": "load-swings",
+"tour": [
+"load_swings"
+],
+"pccheck": [
+"scene.load_swings"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1800,
+"key a pendulum by hand so that the hook swings when the crane stops"
+],
+"headline": false,
+"short": "Load swings"
+},
+{
 "id": "joints.hand_keys",
 "title": "Your own keys with I – kept by Build",
 "family": "motion",
@@ -6311,7 +6341,7 @@
 ],
 "lesson": "",
 "since": "0.2.622",
-"changed": "0.2.682",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",
