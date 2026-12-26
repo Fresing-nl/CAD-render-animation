@@ -575,3 +575,28 @@ def test_a_camera_that_goes_in_an_arc_takes_the_steps_own_ramp(crane):
             # the first frame is as slow as the ramp says: half a frame up a ramp of so many frames
             assert steps_[0] / max(steps_) == pytest.approx(0.5 / (ramp * n), rel=0.35), (typed, arc)
     assert tops[2.0, True] < tops[0.0, True] < tops[0.4, True], tops
+
+
+def test_the_motion_check_walks_these_steps_as_build_does(crane):
+    """Task 0835f's walk of the film (``film_walk``) with the new choices: the same times and ends as Build's keys."""
+    from fresing_render.blender import film_walk
+    sc, a = crane
+    speeds(sc)
+    add(a, "JOINT", joint="Boom", duration=9.0, easing="MACHINE", to_angle=0.5, length_rule="REAL")
+    add(a, "JOINT", joint="Boom", duration=1.0, easing="MACHINE", to_angle=0.1, start_rule="STATE")
+    first, back = film_walk.walk(sc, a)
+    assert first.t0 == 0.0 and first.t1 == pytest.approx(1.6852, abs=1e-3) and back.t0 == pytest.approx(first.t1, abs=1e-3)
+    near([first.to, back.start, back.to], (0.5, 0.5, 0.1))
+    assert not build(sc, a)
+    for m in (first, back):
+        sc.frame_set(animation.frame_of(a, m.t1))
+        near([joints.get_value(joints.find(sc, "Boom"))], (m.to,))
+
+
+def test_a_vessel_at_work_with_every_motion(crane):
+    """A Vessel at work step lying still, with "Machine" and with "Smooth": Build goes through (merged with 0838b's wake)."""
+    sc, a = crane
+    for easing in ("MACHINE", "SMOOTH"):
+        add(a, "VESSEL", start=0.0, duration=2.0, easing=easing)
+        animation.bake(sc, a)
+        a.blocks.clear()

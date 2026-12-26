@@ -971,9 +971,9 @@ class FRESING_OT_ws_remove_item(bpy.types.Operator):
 
 class FRESING_OT_ws_crane_lead(bpy.types.Operator):
     """Makes the lead motion "Lift and move" for the picked crane: its hook goes up from just inside the room's
-    largest door, travels across at its highest and comes down over the machine's middle, half a metre above its top.
-    Press it again and it is made again (a motion you changed is kept and a new one made). Play it with Play and
-    the slider under the button, or Lead motions in the top bar; Ctrl+Z takes it back"""
+    largest door, travels across at its highest and comes down over the machine's middle, half a metre above its top –
+    or it says how far it gets. It follows the hall by itself; one you changed is kept and a new one made. Play it with
+    Play and the slider under the button, or Lead motions in the top bar; Ctrl+Z takes it back"""
 
     bl_idname = "fresing.ws_crane_lead"
     bl_label = "Lift and move"
@@ -999,7 +999,7 @@ class FRESING_OT_ws_crane_lead(bpy.types.Operator):
         maker_window.redraw()
         crash = maker_cranes.crash_line(context.scene, self.crane or maker_cranes.picked(context.scene)[0])
         self.report({"WARNING" if crash else "INFO"},
-                    f"Made the lead motion \"{lm.name}\": the hook {words}. " + (crash or "Press Play below"))
+                    f"Made the lead motion \"{lm.name}\": the hook {words.rstrip('.')}. " + (crash or "Press Play below"))
         return {"FINISHED"}
 
 

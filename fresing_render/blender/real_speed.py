@@ -56,7 +56,7 @@ class Walk:
         from . import lead_motions, loops
         self.scene, self.anim, self.s = scene, anim, scene.fresing
         self.worked = {j.name for j in self.s.joints if loops.is_worked(j)}
-        self.at = lead_motions._start_state(scene, anim)
+        self.at = lead_motions.start_state(scene, anim)
         self.lead_pos: dict = {}
         self.speed = {j.name: speed_of(j) for j in self.s.joints}
         self.with_it: list = []                    # (follower with a speed, the joints it goes with, its values from theirs)
@@ -164,7 +164,7 @@ def _key(scene, anim) -> tuple:
                                          for i, b in enumerate(anim.blocks) if b.enabled),
             tuple((j.name, j.kind, speed_of(j), j.follows, loops.is_worked(j), joints.limits(j),
                    joints._signature(scene, j) if j.follows and speed_of(j) > 0.0 else None) for j in s.joints),
-            tuple(lead_motions._start_state(scene, anim).items()),
+            tuple(lead_motions.start_state(scene, anim).items()),
             tuple((p.name, tuple((v.joint, v.value) for v in p.joints)) for p in s.poses if p.name in poses),
             repr(lead_motions.all_core(scene)) if leads else "",
             tuple((c.name, c.closed_length, c.full_stroke) for c in s.cylinders))

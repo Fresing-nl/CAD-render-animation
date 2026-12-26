@@ -133,4 +133,5 @@ def _check(scene, b) -> str:
 TIME_LINE = OnTimeLine(STATE, _track, check=_check)
 
 KINDS = (Kind("CYLINDER", 6, "Move cylinder", "Moves a cylinder's rod in or out (stroke from - to); the arm moves with "
-              "it", "CON_STRETCHTO", motion=True, label_of=label, bake=bake, ways=ways, draw=draw, add=add, time_line=TIME_LINE),)
+              "it", "CON_STRETCHTO", motion=True, label_of=label, bake=bake, walk=bake, ways=ways, draw=draw, add=add,
+              time_line=TIME_LINE),)

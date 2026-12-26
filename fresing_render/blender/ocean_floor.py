@@ -1201,6 +1201,10 @@ def refresh_ways(scene) -> bool:
             ob["fr_floor_parts"] = text
     ways = _cable_ways(scene, length, float(centre[2])) + parts
     sig = json.dumps([[np.round(w.points, 3).tolist(), round(w.scour, 3), round(w.reach, 3)] for w in ways])
+    from . import soil_draw
+    own = soil_draw.floor_ways(scene, F.Way)     # task 0861b: the live ground's bed keeps free too
+    if own:
+        ways, sig = ways + own, sig + json.dumps([np.round(w.points, 3).tolist() for w in own])
     if ob.get("fr_floor_sig") == sig:
         return False
     _ways_mesh(ob.data, ways, centre[:2])

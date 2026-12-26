@@ -45,7 +45,7 @@
 
 # 0894p – Real ones: the eighteen, and what is missing
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0894/REF-special.md` only (findings, `[skip ci]` pushes to `main`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Area:** `tasks/0894/REF-special.md` only (findings, `[skip ci]` pushes to `main`)
 
 Start from `tasks/0883/REF-i.md` on `claude/tender-cori-ymozxx`. For each number: opened at the maker's (link), from a search only, or an estimate. **Part by part on `main`; 1 first: mixer, refuse collector, car transporter** (b and c wait for it).
 1. Per body two or three real ones: the lengths, volumes and widths it is sold in, on which axles; height; subframe; **what moves, how far, on which pin; order of the moves at work**; what one sees close by (pieces, materials, hoses, controls, marks, wear) in ten lines; what a buyer can choose. For the car transporter: decks in pieces, their hinges, posts and angles, the place of each car, the order of loading.
@@ -55,6 +55,16 @@ Start from `tasks/0883/REF-i.md` on `claude/tender-cori-ymozxx`. For each number
 4. Rules read at the source: lights, marks and signs of fire, rescue, road works and recovery trucks.
 
 **Not:** pictures in the repository, designs, code.
+
+### Report 0894p (25 Dec 2026)
+
+- **All four parts are in `tasks/0894/REF-special.md`.** Each number is marked opened / measured / from a search / estimate. b and c each read "How to read this" and their own section; d – g theirs in parts 1 and 2; 0883l's table reads part 3.
+- **Firm** (sheets opened): mixer (all sizes, shape measured on the drawing), refuse body and its lifters, **car transporter (deck angles, posts, hinges and car places measured on four loading drawings)**, heavy recovery, crash cushions, sweepers, fuel tank, sewer truck, cherry picker sizes, workshop box, five fire trucks, suction excavator, drilling rig.
+- **Thin:** milk, water, silo, gritter, sliding bed, winch, cable drum truck, hot box, tar sprayer, feed, gas: mostly from searches or estimates. The big concrete pumps' lengths and most joint angles of booms are estimates too. Judge those on photos.
+- **Missing kinds:** 16 proposed to make now (d 5, e 5, f 4, g 2) + tyre service as a filling of the workshop; the lead puts them on the lists of d – g. Airport vehicles, outside broadcast, bridge inspection: later. Pile driver, blast hole drill, crusher: too rare on a truck. Big crane lorries belong to 0883's crane bodies.
+- **Rules:** read at the source for the United Kingdom only. Dutch and German rules and the newer UN lamp rule could not be opened; what stands there is marked as general knowledge. UN R65 is taken from 0836a's reading.
+- **Settings:** the owner allowed 29 more makers' and law sites in the environment "CAD-render-animation" (two cards); that stays for later sessions. Refused programs all the same: gesetze-im-internet.de, unece.org, ruthmann.de, haaker.com. Terberg's library wants a login.
+- No code, no pictures, no test run. Model · effort: Opus · Medium was right.
 
 # 0894b – The look, proven on two
 
@@ -67,7 +77,7 @@ Each on three truck lengths, at rest and at work. Rounds by rule 2.
 
 # 0894c – The car transporter
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0883i's green run and p's part 1
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (25 Dec) · **Branch:** `claude/charming-pasteur-x5pxaf`
 **Starts from:** `claude/tender-cori-ymozxx` · **Area:** `bodies/car_transporter.py`, new `core/vehicles/car_decks.py` (**the deck as a kit; 0884h builds the trailer and the semi-trailer from it**), tests, `tasks/0894_page/c/`
 
 1. **Decks as real ones:** pieces with hinges, each lifted and tilted by its posts and cylinders; perforated tracks with edges, wheel chocks and straps, pull-out tail, ramps, railings and ladder, part over the cab.
