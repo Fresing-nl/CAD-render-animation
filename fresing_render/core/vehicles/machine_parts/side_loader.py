@@ -209,12 +209,12 @@ def cabin(m, x0, x1, y0, y1, z0, zt, sill, door=-1, rake=.10, mat="body", roof="
               slab(name + " FRONT", mat, rect(y0 + e - yc, 0, y1 - e - yc, (zr - low + .02) * k, 0, 1), FLAT, -t, 0, .004, holes=[np.array([(a - yc, (z - low + .02) * k) for a, z in ws])]).moved(P[0], P[1]),
               rbox(name + " FLOOR", "chassis", (x1 - x0 - .05, W - .05, .03), ((x0 + x1) / 2, yc, z0 + .015), .004, 1))
     # ---- glass in its rubber
-    m.add([p.moved(P[0], P[1]) for p in pane_in(name + " FRONT", np.array([(a - yc, (z - low + .02) * k) for a, z in ws]), None, deep=.030)])
+    m.add([p.moved(P[0], P[1]) for p in pane_in(name + " FRONT", np.array([(a - yc, (z - low + .02) * k) for a, z in ws]), None, deep=.018, rubber=.011)])
     P = plane((x0 + .004, yc, 0), (0, -1, 0), (0, 0, 1))
-    m.add([p.moved(P[0], P[1]) for p in pane_in(name + " REAR", np.array([(yc - a, z) for a, z in rw]), None, deep=.026)])
+    m.add([p.moved(P[0], P[1]) for p in pane_in(name + " REAR", np.array([(yc - a, z) for a, z in rw]), None, deep=.016, rubber=.011)])
     for o, y, s, nm in [(sw, ys + so * .004, -so, " SIDE")] + [(o, yo - so * .004, so, " QUARTER") for o in qw]:
         P = plane((0, y, 0), (-s, 0, 0), (0, 0, 1))
-        m.add([p.moved(P[0], P[1]) for p in pane_in(name + nm, np.array([(-s * a, z) for a, z in o]), None, deep=.026)])
+        m.add([p.moved(P[0], P[1]) for p in pane_in(name + nm, np.array([(-s * a, z) for a, z in o]), None, deep=.016, rubber=.011)])
     # ---- the door
     d = K.grown(do, -.007)
     dw = rounded([(da + .065, sill - .10), (fx(sill - .10) - db - .065, sill - .10), (fx(zr - .12) - db - .065, zr - .12), (da + .065, zr - .12)], .06, 8 if m.close else 5)
