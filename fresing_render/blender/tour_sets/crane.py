@@ -1689,8 +1689,8 @@ stop("camera_moves", MOTION, HUB_SET, "Three ready-made camera moves",
 stop("camera_more_moves", MOTION, HUB_SET, "Fly over, focus pull, follow",
      "The camera flies over the crane from end to end. Then the trolley is sharp first and the pedestal after it: the "
      "blur shows in a render, or with Rendered in the view. At last it goes along with the boom while that goes up, a little "
-     "late, as if somebody holds it. Try it: in 6 Animation pick 'Follow: along with the boom, hand-held' and "
-     "drag Lag, Strength or Shake speed: the camera follows at once, without a new Build. Shake is on every camera step.",
+     "late, as if somebody holds it. Try it: pick 'Follow: along with the boom, hand-held' in 6 Animation and "
+     "drag Lag, Strength or Shake speed: the camera follows at once. Shake is on every camera step.",
      where="6 Animation (Ready-made move step, Shake)", since="next", animation=MORE_MOVES_ANIM, play=True,
      check=_check_more_moves, auto="clip", order=456)
 
