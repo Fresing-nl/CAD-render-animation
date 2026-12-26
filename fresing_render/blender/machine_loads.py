@@ -71,6 +71,12 @@ def _forks(sp) -> tuple:
     """(layout, the node the forks ride on, their face between them there, their sizes)."""
     lay = F.FRAME.layout(sp)
     puts = [p for p in lay.rig.puts if p.kind == "tool" and p.v.get("part") == "fork"]
+    one = next((p for p in lay.rig.puts if p.kind == "tool" and p.shape == "forks_35"), None)
+    if one is not None:                                               # both forks in one piece (the 3.5 t with its finished look): measured as drawn
+        from ..core.vehicles import modular as M
+        P = np.concatenate([p.V for q in lay.pieces() if q.module.id == "forks_35" for p in M.model_of(q, "near", False, F.BUDGET).parts if p.name in ("FORK", "FORK TIP")])
+        y, blade = P[P[:, 1] > 0, 1], P[(P[:, 0] > .8 * one.v["long"]), 2]
+        return lay, one.on, one.at, (one.v["long"], float(np.ptp(y)), float(blade.max()), float(P[:, 2].max())), float(y.max() + y.min())
     if len(puts) != 2:
         raise ValueError("This machine has no forks")
     a, b = puts

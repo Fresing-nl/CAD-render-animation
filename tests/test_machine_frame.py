@@ -88,7 +88,7 @@ def test_random_machines_in_random_poses():
             tubes = q.rig.tubes(r)
             for (_l, _r, _a, end), (long, _q, x0, x1) in zip(tubes, tubes[1:]):
                 assert x1 - long < end - .02 and x0 - long > -.001
-        assert len(q.pieces()) > 8
+        assert len(q.pieces()) > 6                                      # (a tow tractor on its own has 8)
         json.dumps(q.mechanism())
         seen.add(sp["design"])
     assert seen == set(TYPES)
