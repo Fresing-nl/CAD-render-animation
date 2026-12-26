@@ -1,0 +1,43 @@
+# SLOT-APP – the deep, narrow slot in the app (task 0920)
+
+For **0879b** (a cable run inland) and the private practice film. Branch until it is on `main`: `claude/sweet-wright-eyxpwf` (it holds
+0874 and 0861c). Written first, 26 Dec 2026: names below stay, numbers may still change. The solver: `tasks/0861/SOIL-API.md`, "A deep, narrow slot".
+
+## The user's way
+
+4 Motion > Live ground: click the digging part (a block, a boom with a CAD chain) and tick **Moves the ground**, or click a wheel of a
+chain the app made (4 Motion > Tracks and belts) and press **The chain on it**. Then, for that part, tick **Digs a narrow slot**. The
+defaults give the film. Depth = the part's own: lower its joint and the slot gets deeper.
+
+## What is stored – the part's row, `scene.fresing.soil.parts[i]`
+
+| Field | Default | Words |
+| --- | --- | --- |
+| `slot` | off | Digs a narrow slot. While it is on, `press` and `takes` do not count |
+| `slot_width` m | 0 | 0 = the part's own width |
+| `slot_hold` m | 0 | Stays open behind it for: the length of the cable guide or box behind the boom |
+| `slot_within` m | 6 | Falls shut within: metres the part goes on, not seconds |
+| `slot_own` | on | As the soil does (clay stays open, the others fall shut) |
+| `slot_shuts` % | 100 | How much falls shut, when `slot_own` is off |
+| `slot_up` % | 10 | Soil that comes up |
+| `slot_heaps` | BOTH | BOTH, LEFT, RIGHT (as the part goes), AWAY |
+
+## From a script (an example, a kit, a test)
+
+```python
+from fresing_render.blender import ops_soil, soil
+ops_soil.tick(scene, [track, …], press=True)          # what the machine stands on, first: it tells the height of the ground
+ops_soil.tick(scene, [block], slot=True)              # a plain block or a boom that digs a slot
+ops_soil.tick_chain(scene, item, slot=True)           # a made digging chain: item of scene.fresing.tracks
+row = soil.row_of(scene, block)                       # its settings, the table above
+row.slot_hold = soil.hold_for(scene, row, guide)      # m from the digging part's back to the back of the cable guide
+```
+
+- **The cable guide is not ticked.** Ticked as an ordinary digging part it stands in the slot and would shovel it out: it is refused, with the
+  reason and the metres for "Stays open behind it".
+- A boom that slides out: nothing to do, the slot follows its length.
+- Other code reads the ground as before: `soil.height_at`, `soil.dug`; what lies under it, also where the slot is shut again:
+  `soil.run_of(scene).sim.f.profile(x + h, y + h)` with `h` = half a cell (`run.shift()`), heights less `f.z0`.
+- `slot` is one choice of the part, so the same film comes out of Build, a jump, the queue and a saved project.
+
+**It looks right, it is no calculation** of depth, forces or stability.

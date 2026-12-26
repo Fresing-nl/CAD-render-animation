@@ -1,7 +1,7 @@
 # 0920 – The deep, narrow slot in the app
 
 **Started by:** lead, 26 Dec 2026 · **Group:** "Tracked machine that digs and lays cable" (0868 – 0874, 0879) · **Before everything else; ready by 1 January 2027**
-**Who:** worker · **Model:** Opus · effort High (new drawn geometry) · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (new drawn geometry) · **Status:** running · **Branch:** `claude/sweet-wright-eyxpwf`
 **Starts from:** `main`, then merge `claude/dazzling-maxwell-xbndru` (0874, his OK) and `claude/task-0861c-cad-render-oxwfc4` (0861c), unless they are on `main` by then; queues when both are
 **Area:** `blender/soil.py`, `soil_draw.py`, `ops_soil.py`, `ui_soil.py`, `soil_example.py`, `tour_sets/soil.py`; `core/soil.py` only for a fault; tests, PC check, guide. **Not:** `ground_cut.py` (0869b, in round 2), `paths_ground.py` (0870d), the looks (0861c), the tracks (0922)
 
@@ -36,6 +36,28 @@ What another branch must mend: a line in its report's section, and tell the lead
 **Not:** forces, stability, how deep a real machine can dig. Panel and guide say "It looks right, it is no calculation".
 
 **Done when:** the film above · a clip of 10 s **for the owner's OK ("WAITING FOR YOU:")**, from above and with the ground cut open · tour stop, PC-check line, guide · one green `[full run]`, `changes/0920.md`, report, queued.
+
+## Design (26 Dec 2026)
+
+Merged first: 0874 and 0861c. No new solver: `core/soil.Slot` gets its button.
+
+- **Choices** on the part's row (`FRSoilPart`, table in `tasks/0920/SLOT-APP.md`). `soil._slot(row, across)` makes the `C.Slot`; it is one more
+  part of `Shape.key`, so a tick after Build, Ctrl+Z and the queue go today's way.
+- **Sideways**: from the film's places at every Build (`C.across`). By hand: a made chain's own axis, else square to the slide joint that
+  carries the part, else the part's thin side.
+- **A made chain** = `chain_make.hull_of`, not its thousand teeth. **A boom that slides out** changes the body, and a core tool is rigid: the
+  hull at the shortest boom stands there two or more times, the copies moved along the boom by a share of its length now
+  (`Shape.slide`). Together they are the long hull; none of them ever goes away, so the slot never thinks its part left.
+- **The guide in the slot**: `soil.in_slot` looks from the slot part's side: within its width, down into its depth. Refused at the tick, and
+  at Build when the slot was ticked after it.
+- **Hand-dug ground** kept over a change of the parts: the slots' owner numbers are translated; a slot whose part is no longer one is
+  finished first (what waits in it falls in).
+- **Drawing**: a tile's picture gets a third block of rows: dx, dy (`Field.walls`), and which cells stand open. In the node tree only
+  tiles with a slot take the second way: points moved onto the wall, wall faces split along their short diagonal (no steps in a bend), flat
+  normals there, `fr_slot` = 1. The slopes beside a wall are taken from its own side, so its edge is sharp.
+- **The line "Digs deep and narrow …"**: at the bottom with the other lines, from the film's places or where the part stands.
+- **Example** `blender/slot_example.py` on a new invented model (`tools/make_test_slot.py`): deck on tracks, a boom with a made chain, a cable
+  guide, three cables. The film of the brief, the tour, the PC check, the guide and the clip all use it.
 
 ---
 
