@@ -200,10 +200,28 @@ class _Model:
 
 
 def _tracks_below(scene, top) -> list:
-    """The tracks of 4 Motion > Tracks and belts whose first wheel belongs to this object."""
+    """The tracks of 4 Motion > Tracks and belts whose first wheel, or the block they stand for, belongs to this object."""
     from . import tracks
     tree = {o.name for o in parts_below(top, scene)}
-    return [t for t in tracks.items(scene) if len(t.wheels) and t.wheels[0].part is not None and t.wheels[0].part.name in tree]
+    out = []
+    for t in tracks.items(scene):
+        ob = t.wheels[0].part if len(t.wheels) else t.make.block
+        if ob is not None and ob.name in tree and not (t.make.on and t.make.what != "TRACK"):       # (no digging chain)
+            out.append(t)
+    return out
+
+
+def _track_cloud(model, item) -> tuple:
+    """([ids of the parts a track moves], its points in the levelled model, the set as drawn). A track the app made (task
+    0868b) has no links in the model: its own drawing says where they are."""
+    from . import chain_make, tracks
+    keys = [_uid(o) for o in tracks.parts_of(model.scene, item)]
+    if not chain_make.is_made(item):
+        return keys, model.cloud(keys)
+    if not tracks._alive(model.scene, item.run) or item.carrier is None:
+        return keys, np.zeros((0, 3))
+    W = track_chain._carrier_at(model.scene, model, item) @ np.array(chain_make._state(item)["frame"], float).reshape(4, 4)
+    return keys, _verts(item.run) @ W[:3, :3].T + W[:3, 3]
 
 
 def _joint_above(scene, ob):
@@ -329,12 +347,8 @@ def _place_pivot(model, sp: dict, s: dict) -> None:
 
 def _measure(model, sp: dict, tr: dict) -> dict | None:
     """A track's outline read from its parts (links and pads, or the block that stands for it)."""
-    from . import tracks
     item = track_item(model.scene, tr.get("key", ""))
-    keys = tr["parts"]
-    if item is not None:
-        keys = [_uid(o) for o in tracks.parts_of(model.scene, item)]
-    pts = _local(model, sp, model.cloud(keys))
+    pts = _local(model, sp, _track_cloud(model, item)[1] if item is not None else model.cloud(tr["parts"]))
     return S.track(tr["name"], pts, tr.get("key", ""), tr["parts"], block=item is None)
 
 
@@ -471,8 +485,7 @@ def find(scene, rig, held: str | None = None, forward=None) -> None:
     if items:
         found = []
         for it in items:
-            keys = [_uid(o) for o in tracks.parts_of(scene, it)]
-            found.append((it, keys, model.cloud(keys)))
+            found.append((it, *_track_cloud(model, it)))
         found = [f for f in found if len(f[2])]
         F = _axes(model, forward, [p for _i, _k, p in found])
         _frame_of(model, sp, F, np.zeros(3))
@@ -516,6 +529,8 @@ def _finish(model, sp: dict, old: dict | None = None) -> None:
     S.tidy(sp)
     if old:
         S.carry(sp, old)
+    if S.is_fast(sp) and not (old or {}).get("sets"):             # (found for the first time: what it looks like)
+        sp["mode"] = S.FIXED
 
 
 def _keys_of(scene, rig, objs: list) -> list:
@@ -541,14 +556,14 @@ def add_set(scene, rig, objs: list) -> None:
         raise RuntimeError(f"These parts belong to '{hit}' already: remove that set first")
     model = _Model(scene, rig.top)
     items = [t for t in _tracks_below(scene, rig.top)
-             if {_uid(o) for o in tracks.parts_of(scene, t)} & set(keys)]
+             if {_uid(o) for o in [*tracks.parts_of(scene, t), *(tracks.wheel_parts(scene, t) if t.make.on else ())]} & set(keys)]
     blocks: list = []
     if not items:
         for ob in objs:
             own = _keys_of(scene, rig, [ob]) if ob is not None else []
             if own:
                 blocks.append((_name(ob), own))
-    clouds = [model.cloud([_uid(o) for o in tracks.parts_of(scene, t)]) for t in items] or \
+    clouds = [_track_cloud(model, t)[1] for t in items] or \
         [model.cloud(k) for _n, k in blocks]
     if not sp.get("frame"):
         _frame_of(model, sp, _axes(model, None, clouds), np.zeros(3))
@@ -674,14 +689,18 @@ def same_for_all(rig, i: int) -> None:
         write(rig, sp)
 
 
+MODES = (S.PLANE, S.LEVEL, S.FIXED)              # as the enum counts them
+
+
 def level_get(rig) -> int:
-    return 1 if draft(rig).get("mode") == S.LEVEL else 0
+    mode = draft(rig).get("mode")
+    return MODES.index(mode) if mode in MODES else 0
 
 
 def level_set(rig, value: int) -> None:
     sp = draft(rig)
     was = sp["mode"]
-    sp["mode"] = S.LEVEL if value else S.PLANE
+    sp["mode"] = MODES[value]
     if was != sp["mode"] and abs(sp["stroke"] - S.STROKE[was]) < 1e-6:
         sp["stroke"] = S.STROKE[sp["mode"]]
     write(rig, sp)
@@ -720,7 +739,7 @@ def notes(scene, rig) -> list:
         if not any(t.get("key") for t in s["tracks"]) and s["tracks"]:
             out.append(S.Note(f"'{s['name']}' stands on {plural(len(s['tracks']), 'plain part')}: it tilts, but no links run. "
                               "Add its links in 4 Motion > Tracks and belts to see them run"))
-        if s.get("from") == "middle":
+        if s.get("from") == "middle" and sp.get("mode") != S.FIXED:
             out.append(S.Note(f"No pin was found for '{s['name']}': its pivot lies in the middle of its tracks. Click the pin "
                               "in step 3 when it is elsewhere"))
         for t in s["tracks"]:
@@ -752,6 +771,8 @@ def _sorted_joints(scene, rig, sp: dict, s: dict) -> tuple:
 
 
 def _taken_over(scene, rig, sp: dict) -> list:
+    if sp.get("mode") == S.FIXED:
+        return []
     return list(dict.fromkeys(n for s in sp["sets"] for n in _sorted_joints(scene, rig, sp, s)[1]))
 
 
@@ -827,6 +848,11 @@ def _make(scene, i: int, sp: dict, old_names: dict) -> None:
         x, y, z = ((R @ Vector(v)).normalized() for v in ((1, 0, 0), (0, 1, 0), (0, 0, 1)))
         for n, (s, some, obs) in enumerate(jobs):
             at = M @ Vector(s["pivot"])
+            for k, t in enumerate(s["tracks"]):
+                if track_item(scene, t.get("key", "")) is not None:
+                    new(f"s{n}.t{k}.run", "SLIDE", f"{t['name']} run", [], at, x, base, None)
+            if sp.get("mode") == S.FIXED:                        # no pivots: the parts stay where the frame has them
+                continue
             lift = new(f"s{n}.lift", "SLIDE", f"{s['name']} up", [], at, z, base, float(sp["stroke"]))
             side = float(s.get("side", S.SIDE))
             tilt = new(f"s{n}.tilt", "ROTATE", f"{s['name']} tilt", [] if side > 0 else obs, at, -y, lift,
@@ -844,9 +870,6 @@ def _make(scene, i: int, sp: dict, old_names: dict) -> None:
                 if not on_it:
                     j.motion[SEAT] = VR._seat_text(scene, j)
                     VR._reseat(scene, j, last)
-            for k, t in enumerate(s["tracks"]):
-                if track_item(scene, t.get("key", "")) is not None:
-                    new(f"s{n}.t{k}.run", "SLIDE", f"{t['name']} run", [], at, x, base, None)
 
 
 def _follow(scene, rig) -> None:
@@ -969,8 +992,10 @@ def incomplete(scene, rig) -> bool:
     if not is_made(rig):
         return False
     want = set()
-    for n, q in enumerate(spec(rig)["sets"]):
-        want |= {f"s{n}.lift", f"s{n}.tilt"} | ({f"s{n}.side"} if float(q.get("side", S.SIDE)) > 0 else set())
+    sp = spec(rig)
+    for n, q in enumerate(sp["sets"]):
+        if sp.get("mode") != S.FIXED:
+            want |= {f"s{n}.lift", f"s{n}.tilt"} | ({f"s{n}.side"} if float(q.get("side", S.SIDE)) > 0 else set())
         want |= {f"s{n}.t{k}.run" for k, t in enumerate(q["tracks"]) if track_item(scene, t.get("key", "")) is not None}
     js = joints_of(scene, rig)
     return any(k not in js or not joints.is_valid(js[k]) for k in want)

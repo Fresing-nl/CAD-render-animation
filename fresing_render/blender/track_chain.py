@@ -136,7 +136,8 @@ def _with_out(item, ch, low: float, back, start: float) -> Drawn | None:
 def _carrier_at(scene, model, item) -> np.ndarray:
     """A made chain's carrier in the levelled model, the set as drawn."""
     ob = item.carrier
-    j = next((j for j in scene.fresing.joints if j.motion is not None and j.motion == ob), None)
+    # (a joint's frame stands where its motion stands at 0: as drawn both are one place)
+    j = next((j for j in scene.fresing.joints if j.motion is not None and ob in (j.motion, j.frame)), None)
     return model.at(ob) if j is None else model.carried_by(j)
 
 
@@ -144,7 +145,7 @@ def chains(scene, rig, sp: dict) -> list:
     """Per set, per track: ``Drawn`` or None."""
     from . import track_ride as TR
     out = [[None] * len(s["tracks"]) for s in sp["sets"]]
-    if not sp.get("give", True) or not any(t.get("key") for s in sp["sets"] for t in s["tracks"]):
+    if not any(t.get("key") for s in sp["sets"] for t in s["tracks"]):
         return out
     try:
         model = TR._Model(scene, rig.top)

@@ -9335,7 +9335,9 @@ class FRTrackRide(bpy.types.PropertyGroup):
         description="How the frame rests on its sets",
         items=[("PLANE", "Rests on its sets", "The frame lies as flat over all pivots as it can and tilts with the ground. What "
                 "is left at each pivot is said in millimetres after the Build", "", 0),
-               ("LEVEL", "Stays level", "The frame stays level; a cylinder at each set goes up and down with the ground", "", 1)])
+               ("LEVEL", "Stays level", "The frame stays level; a cylinder at each set goes up and down with the ground", "", 1),
+               ("FIXED", "No pivots", "Both tracks are fast in the frame, as on an excavator: the machine lies as its tracks lie. It "
+                "climbs over a stone, balances on it and tips over slowly", "", 2)])
     stroke: FloatProperty(name="Stroke", unit="LENGTH", min=0.0, soft_max=2.0, precision=2, options={"SKIP_SAVE"},
                           **_track_ride("stroke_get", "stroke_set"),
                           description="How far a set can go up and down against the frame, each way from where the model has it. "

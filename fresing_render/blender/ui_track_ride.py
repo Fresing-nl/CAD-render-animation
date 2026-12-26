@@ -82,7 +82,7 @@ def _sets_done(context) -> str:
     if rig is None:
         return ""
     sp = TR.draft(rig)
-    return S.count_words(sp) if len(sp["sets"]) > 1 else ""
+    return S.count_words(sp) if len(sp["sets"]) > (0 if sp.get("mode") == S.FIXED else 1) else ""
 
 
 def _sets(layout, context):
@@ -116,6 +116,8 @@ def _pivots_done(context) -> str:
     rig = TR.active(context.scene)
     if rig is None or not _sets_done(context):
         return ""
+    if TR.draft(rig).get("mode") == S.FIXED:
+        return "No pivots: both tracks are fast in the frame"
     n = sum(1 for s in TR.draft(rig)["sets"] if s.get("from") != "middle")
     m = len(rig.sets) - n
     return f"{plural(n, 'pivot')} on a pin" + (f", {m} in the middle" if m else "") if n else \
@@ -131,7 +133,11 @@ def _pivots(layout, context):
     wrap(layout, context, "The point where the frame rests on a set and the set tilts. The app takes the pin that goes "
                           "through both. Wrong? Click the pin in the main window, then press the pipette of its set.",
          icon="INFO")
+    fast = sp.get("mode") == S.FIXED
+    if fast:
+        ui.hint(layout, context, "This machine has none: step 4 says 'No pivots'. Has it one? Choose 'Rests on its sets' there.")
     col = layout.column(align=True)
+    col.enabled = not fast
     for i, s in enumerate(sp["sets"]):
         row = col.row(align=True)
         split = row.split(factor=0.40, align=True)
@@ -154,7 +160,8 @@ def _tilt_done(context) -> str:
     rig = TR.active(context.scene)
     if rig is None or not _sets_done(context):
         return ""
-    return "The frame stays level" if TR.level_get(rig) else "The frame rests on its sets"
+    return ("The frame rests on its sets", "The frame stays level", "No pivots: the machine lies as its tracks lie")[
+        TR.level_get(rig)]
 
 
 def _tilt(layout, context):
@@ -164,7 +171,9 @@ def _tilt(layout, context):
     sp = TR.draft(rig)
     wrap(layout, context, "How far each set tilts, both ways. Tilt = forwards and backwards, Side = left and right.",
          icon="INFO")
+    fast = sp.get("mode") == S.FIXED
     col = layout.column(align=True)
+    col.enabled = not fast
     if sp["sets"]:
         split = col.split(factor=0.36, align=True)
         split.label(text="")
@@ -178,13 +187,18 @@ def _tilt(layout, context):
         row.prop(item, "tilt", text="")
         row.prop(item, "side", text="")
     if len(rig.sets) > 1:
-        layout.operator("fresing.trackset_same", text=f"All as {rig.sets[0].name}", icon="DUPLICATE")
+        row = layout.row()
+        row.enabled = not fast
+        row.operator("fresing.trackset_same", text=f"All as {rig.sets[0].name}", icon="DUPLICATE")
     gap(layout)
     layout.label(text="The frame")
     layout.row(align=True).prop(rig, "level", expand=True)
     level = sp.get("mode") == S.LEVEL
-    units_fields.prop(layout, rig, "stroke", "Cylinder stroke ±" if level else "Play at a pivot ±")
-    ui.hint(layout, context, "Each set goes up and down with the ground on its own cylinder." if level else
+    col = layout.column()
+    col.enabled = not fast
+    units_fields.prop(col, rig, "stroke", "Cylinder stroke ±" if level else "Play at a pivot ±")
+    ui.hint(layout, context, "Both tracks are fast in the frame: it climbs over a stone, balances on it and tips over slowly."
+            if fast else "Each set goes up and down with the ground on its own cylinder." if level else
             "Four pivots rarely lie in one plane: the frame lies as flat over them as it can, and each set takes up the rest.")
 
 
