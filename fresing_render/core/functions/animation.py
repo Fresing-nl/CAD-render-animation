@@ -32,7 +32,10 @@ fn(id="animation.graph_keys", order=2170, short="Edit keys", title="Edit keys in
    pccheck=("animation.user_keys", "animation.edits_kept"), since="0.2.284", changed="0.2.315")     # task 0387 (0380 row 17); 0422
 fn(id="animation.starts_with", order=2180, short="Starts / Lasts", title="Steps that start together and last to the end",
    family="animation", panel="FRESING_PT_animation", prop="start_rule", guide="steps-together", tour=("ride_whole", "film"),
-   pccheck=("animation.together",), lesson="film:8", since="0.2.375", changed="0.2.597")     # task 0480b (study 0480 pick A)
+   pccheck=("animation.together",), lesson="film:8", since="0.2.375", changed="0.2.684")     # task 0480b (study 0480 pick A)
+fn(id="animation.real_speed", order=2185, short="Real speed", title="Steps as fast as the real machine", family="animation",
+   panel="FRESING_PT_joints", button="fresing.usual_speed", guide="real-speed", tour=("real_speed",),
+   pccheck=("animation.real_speed",), lesson="crane:17", since="0.2.684")     # task 0856e
 fn(id="animation.bars", order=2190, short="Step bars", title="Steps on the time line", family="animation",
    panel="FRESING_PT_animation", prop="anim_bars", guide="steps-on-the-time-line", tour=("step_bars",),
    pccheck=("anim.bars",), since="0.2.401")     # task 0480d (study 0480 picks D + E)
@@ -43,6 +46,10 @@ fn(id="animation.add_list", order=2197, task_ws=('essentials', 'animator', 'buil
    title="Poses, cameras and views on the time line with one click", family="animation", panel="FRESING_PT_add_list",
    button="fresing.key_add", guide="add-to-the-animation", tour=("add_list",), pccheck=("anim.add_list",),
    lesson="crane:12", since="0.2.671")     # task 0856b
+fn(id="animation.add_drag", order=2196, task_ws=('animator', 'builder', 'video'), short="Drag to film",
+   title="Drag a pose, a camera or a view from the list onto the time line", family="animation", panel="FRESING_PT_add_list",
+   button="fresing.key_add", guide="drag-onto-the-time-line", tour=("add_drag",), pccheck=("anim.add_drag",),
+   since="0.2.688")     # task 0856d
 fn(id="animation.add_scenes", order=2198, task_ws=('animator', 'builder', 'video'), short="Scenes to film",
    title="Saved scenes, visibility sets, labels, cards and music on the time line", family="animation",
    panel="FRESING_PT_add_list", button="fresing.key_add", guide="scenes-and-music-on-the-time-line", tour=("film_things",),
@@ -55,7 +62,7 @@ fn(id="animation.camera_path", order=2210, task_ws=('animator', 'video'), short=
 fn(id="animation.camera_moves", order=2215, task_ws=("animator", "video", "sales"), short="Camera moves",
    title="Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Crane up …", family="animation",
    panel="FRESING_PT_animation", button="fresing.camera_ready_made", guide="camera-moves", tour=("camera_moves",),
-   pccheck=("camera.moves",), since="0.2.664")
+   pccheck=("camera.moves",), since="0.2.664", changed="0.2.687")
 fn(id="animation.camera_curve", order=2220, short="Camera curve", title="Edit the camera path as a curve", family="animation",
    panel="FRESING_PT_animation", button="fresing.path_edit", guide="camera-curve", tour=("camera_curve",),
    pccheck=("camera.curve",), since="0.2.388", changed="0.2.668")

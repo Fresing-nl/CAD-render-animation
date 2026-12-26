@@ -28,11 +28,13 @@ you see it move. (A hose that hangs and bends is the other panel: **Hoses and dr
 2. Click where the cable **starts**: a winch drum or a carousel (the cable starts wrapped on it, from where you click),
    or a point on a part. Is the wire on the drum a part of its own, click that wire: [the whole drum turns with
    it](#drum-turns), flanges and shaft too.
-3. Click each **sheave, roller or chute** it runs over, in order, on the side the cable passes (click the groove or
-   the barrel; the flat end of a roller or sheave counts as that roller, on the side you click). Click the same part
-   again and the cable passes on its other side. A **tensioner** (a part named like one, its tracks not added yet):
+3. Click each **sheave, roller or chute** it runs over, in order, on the side the cable passes. Look at a sheave from
+   the side, from the top or from a corner: its rim, its flat side, its hub, its pin and the hole in the frame it sits
+   in all mean that sheave, and the cable lies in its groove on the side you click. (Right on its middle there is no
+   side: click nearer the rim.) Wrong side? Click the same part again and the cable passes on its other side, or press
+   **Flip side** in the list later. A **tensioner** (a part named like one, its tracks not added yet):
    **one click** on it – its frame, a track – takes the cable rollers between its tracks, in the cable's order.
-4. Click a **flat face** where the cable ends – it is drawn at once – or press **Enter** for a **free end**: the cable
+4. Click a **flat face** of the part where the cable ends (one that is not a wheel) – it is drawn at once – or press **Enter** for a **free end**: the cable
    goes on from the last thing you clicked the way it runs there – off a **sheave** or a **drum** it hangs straight
    down; off a **chute** it follows the chute as far as its curve goes (at most a quarter turn) and runs straight on
    from where the chute ends; off a **roller** or a **tensioner** (its rollers, or its grip when it has none) it runs
@@ -59,7 +61,11 @@ until the file is closed. The navigation gizmo, the left panel, the side panel a
 run through a part you did not click** – a tensioner skipped, so the cable would go through its track – **is not
 drawn**: the text says which part, between which two clicks, and what to do ("… 11 mm into 'TRACK PAD' (in
 'TENSIONER'), 4.6 m after 'GUIDE SHEAVE' … Go back to 'GUIDE SHEAVE' with Backspace, click the cable rollers between
-the tracks of 'TENSIONER' …"). Your clicks stay: press Backspace and go on. The whole sentence also stays at the
+the tracks of 'TENSIONER' …"). Your clicks stay: press Backspace and go on. **When one wheel is passed on the wrong
+side**, the app finds it – also when it lies two clicks back – and names it: "The cable passes 'GUIDE SHEAVE' on the
+wrong side …". Press **F**, or the button **Other side of GUIDE SHEAVE** under the message in the panel: that wheel is
+turned and the cable is drawn. When no single wheel puts it right, the button there is **Find stations…**: it opens the
+[Lay line window](#lay-window), where the app looks for what the cable runs over. The whole sentence also stays at the
 bottom of **Cables and paths** until the next message. The frame that holds a sheave you clicked may come close to the
 cable near that sheave, and the free end's drop is not looked at.
 
@@ -309,6 +315,10 @@ beside it.
 
 - **Flip side** lays the cable round the other side of the chosen sheave or chute. Use it when the app chose the
   wrong side.
+- **▲ ▼** beside it: the cable runs over the chosen sheave or chute one wheel earlier or later. The list is in the
+  order the cable runs.
+- **It is a sheave: it turns** (at a chute): the app took a wheel for a chute the cable slides over, or you clicked the
+  frame a sheave sits in. Press it: the sheave takes that place in the list and turns with the cable.
 - **Only when the cable reaches it** (a sheave or a chute): for a wheel the cable does not touch yet – a pulley on a
   frame that tilts up into the cable later. Tick it and the cable runs straight past the wheel until the wheel meets
   its line, then bends over it on the side it meets it – the side that faces the cable's straight run, whatever side
@@ -316,11 +326,15 @@ beside it.
   Untick it and the cable goes round the wheel from the start again. A wheel the cable already goes round in the
   model's own pose is refused, with why.
 - **Remove** takes the chosen part off the cable's list. It no longer turns with the cable.
-- **Add**: press it, then click a roller, sheave or chute in the 3D view that the app did not find.
+- **Add**: press it, then click a roller, sheave or chute in the 3D view that the app did not find. A part you
+  removed goes back to its old place in the list, on its old side.
 - **Turns with the cable**: on for a roller or sheave that turns as fast as the cable runs over it. Switch it off
   for a guide that stands still.
 - **Start on** / **End on**: the part each end of the cable is fixed to. Pick another part with the **pipette**
-  button; the small **×** next to it makes the end a **free end** again, which stays with the last thing the
+  button, clicking where the cable holds it: the end goes there. **Does the wire not reach its load?** – its end sits on
+  a frame that stands still while the load under the last sheave goes up on its own joint – then the line turns red
+  ("does not reach its load: it ends on 'PORTAL' … 'PUMP UNIT' goes up and down …"): press the pipette and click the
+  load. The small **×** next to it makes the end a **free end** again, which stays with the last thing the
   cable touches – a sheave, a chute or a plain roller: move the machine and the end comes along. Its line says which. How far the cable runs straight on before the first or after the last thing is in the fold
   **More** (**Free at start**, **Free at end**).
 - In **More**: **Diameter** (the cable lies higher or lower on its rollers when you change it), **Min. bend

@@ -238,7 +238,7 @@ ones not looked at). GitHub skips it: no browser on its Linux runners. It wants 
 
 # 0854c – Three doors and the tile pictures (brief 25 Dec, lead)
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – can start (0854b is in) · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** done (25 Dec), queued for the merge train · **Branch:** `claude/pensive-noether-firbaz`
 **Area:** `blender/ops_camera_moves.py`, `camera_move.move_menu` in `steps/camera_move.py`, `context_menu.py`, the tile pictures with their maker in `tools/`, tests, tour, PC check, guide. **Not:** `core/camera_moves.py` (0854e); in `ui_motion.py` at most the one line of the + menu (finished tasks are on their way in there)
 
 Read `tasks/0854/STEP-API.md`, "Add or change one": every call you need is there. Study: `tasks/0675-camera-operator-round-2.md`, choice 2 ★.
@@ -250,3 +250,68 @@ Read `tasks/0854/STEP-API.md`, "Add or change one": every call you need is there
 5. Each door is one undo step, works without an animation (it makes one) and on a built film (the camera follows; what needs a Build says so).
 
 **Done when:** all three doors in a real-app test · the tour stop of 0854b names them · guide with one picture · one green `[full run]`, `changes/0854c.md`, report, queued. No pictures for the owner's OK.
+
+## Report 0854c (25 Dec 2026)
+
+**Done.** The ten ready-made moves can be picked three ways, each one undo step, with or without an animation:
+- the Camera step's box: "Ready-made" opens picture tiles, the picked one ticked;
+- the + menu: "Camera moves" with the ten, put in at the playhead;
+- right-click on a part: "Fly around this", "Push in to this". Not on nothing, not in the Client view.
+
+On a built film the message says to press Build & play. The tiles are drawn from the test crane by
+`tools/make_camera_tiles.py` (ten pictures, about 51 kB). The notes for the next task are in `tasks/0854/STEP-API.md`.
+
+**"Follow this" is left out.** Tried with the ride-along camera on the test crane (web machine): on a sliding part
+(trolley, wheel) it is steady; on the boom turning 35° the camera swings 7.9 m while the part moves 2.7 m and ends
+0.87 m under the floor. 0854e brings following with lag.
+
+**Tested.** Real app (web machine): all three doors with undo, 9 of 9 (`tools/ui_test_camera_doors.py`). PC check line
+`camera.moves` OK. The guide has one new picture; the tiles were looked at in Light and Dark.
+GitHub full run 51775236435: green.
+
+**Runs:** two.
+1. A lane run, red: the panel tests' stand-in layout did not know a popover (fixed in `tests/test_blender.py`).
+2. The `[full run]`, green after one job was run again: it hung 15 minutes while downloading the code, no test ran.
+A push of a merge of `main` that changed only `TASKS.md` started no run.
+
+**Open.**
+- The camera moves, and so these doors, do not show in the Essentials workspace (as before).
+- For the lead: at the start of this task `merge_train.py --queued` said "NO NEW TRAIN" (`test_parts_app.py`, the
+  parts fields test, on main); not looked into here.
+
+**Model:** Sonnet · Medium, which fitted. No subagents.
+
+**Sent back once (26 Dec).** `main` had gained the tour set "A film with six clicks", whose camera steps showed the old
+"Ready-made" menu row in the step dump. `main` merged in, the dump written again (`tools/steps_dump_0585g.py --write`)
+and queued with `--as-merged`: the menu row is replaced by the popover row on purpose.
+
+The full run after that (51867238768) was red in three pieces:
+- the task's own real-app test checked before the slow runner had done the right-click entry; it now waits for the
+  thing itself (`tools/ui_wait.py`), 9 of 9 twice on the web machine;
+- "test suite 6" hung 15 minutes downloading the code (no test ran);
+- "test suite 64": `tests/test_library_keep.py::test_mine_has_the_two_folders` found no folder. Not this task's code;
+  31 of 31 green on the web machine. For the lead: it reads `locations.paths`, which leaves out a folder not yet looked
+  at, so on a busy runner it can likely fail by chance.
+
+**Sent back a second time (26 Dec 04:56).** Again the old menu row, now in the tour set "A film from saved scenes",
+which reached `main` after the last merge. `main` merged, both dumps written again. This can happen again each time
+a tour set with a Camera step lands before this task does: the train's dump check does not carry the change of the
+step box over to a set this branch has not seen.
+
+---
+
+# 0854e – Fly-over, follow with lag, focus pull, shake on any move (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0854b and c are in, 0.2.687) · **Branch:** the session's
+**Area:** `core/camera_moves.py`, `blender/camera_moves.py`, `steps/camera_move.py`, the menu entries and tiles of 0854c (`ops_camera_moves.py`, `context_menu.py`, `tools/make_camera_tiles.py`), `fields.json`, tests, tour, PC check, guide. **Not:** `ui_motion.py` beyond one line, the Cameras window, the time line's files (0856f)
+
+Read `tasks/0854/MOVES-API.md` and `tasks/0854/STEP-API.md` ("For 0854e") first. Study 0675, "Second wave".
+
+1. **Fly-over:** over the whole model from one side to the other, high to low or level, eased at both ends; never through the model or the ground. Over a long machine or a ship it follows the long side.
+2. **Follow with lag:** the camera goes along behind or beside a moving part or machine, a little late, and catches up softly. This is what 0854c left out: on the test crane's boom, turning 35°, the ride-along camera swung 7.9 m for 2.7 m of the part and ended under the floor. The same case must now be steady and stay over the ground. Then **"Follow this"** comes into the right-click on a part. It must also hold for a vehicle that drives along a path.
+3. **Focus pull:** sharp on a near part, then on a far one; the user picks both parts and the moment. The move stands close enough for it to be seen, also on a 130 m ship; it says so when it cannot.
+4. **Shake on any camera step:** None · Hand-held · Walking · Vehicle · On deck, with a strength, from `shake_at`. None is the film of before to the last bit. A loop still closes.
+5. **The arc of "Move to" keeps the whole machine in the picture** (`cm.swing`, the fault in the note: Top to Right 1.5, Top to Front 1.8 on the test crane; 1.0 is the picture's edge). Asked: 1.0 or less for all pairs of the standard views.
+6. New kinds and options are added at the **end** of their lists (the numbers are saved). The three new moves get their tiles, readable in Light and Dark.
+
+**Done when:** the three moves and the shake in the panel, the + menu and (Follow) the right-click · tests with the numbers above on the test crane, a 3 m machine and a 130 m ship · **a clip for the owner's OK ("WAITING FOR YOU:"):** each new move about 5 s, one after the other · tour stop, PC-check line, guide · one green `[full run]`, `changes/0854e.md`, report, queued. After a merge with `main` write the step dump again (0854c was sent back twice for it).

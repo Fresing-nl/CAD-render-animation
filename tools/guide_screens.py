@@ -29,11 +29,19 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   screens  the test mill's control panel with a screen playing the test video (screens.jpg, task 0579b4; as "decals");
       the panel is "panel_5_screens" in the "panels" run.
 
+  deck_cranes  8 Lifting plan > Equipment with cranes on a ship's deck (task 0858b: panel_8_deck_cranes, panel_8_a_frame;
+      as "panels").
+
   cutaway  the crane with a hatched cut through its pedestal and boom (cutaway.jpg, task 0086; as "decals").
+
+  real_speed   6 Animation with a step at real speed and one faster than the machine, 4 Motion > Joints with Real speed
+      (task 0856e; as "panels").
 
   ball_ends   4 Motion > Cylinders with ball ends and rods of one part (task 0857a; as "panels").
 
   follow_curve   4 Motion > Joints on the cams' model: a cam's curve, two leaders (task 0857b; as "panels").
+
+  ready_joints   4 Motion > Joints with the six ready joints, the ball picked (task 0857c; as "panels").
 
   tour   the Test tour panel (task 0059): the tour made and opened, a few stops marked (as "panels").
 
@@ -228,16 +236,16 @@ def add_decals():
     the pedestal, a CE mark on the trolley. Returns the type plate."""
     dec = mod("blender.decals")
     f, c, n = face_facing(ob("BOOM"), (0, -1, 0))
-    text = dec.add(ob("BOOM"), f, c, n, "TEXT", text="FRESING")
+    text = dec.add(ob("BOOM"), f, (3.125, c[1], -0.09), n, "TEXT", text="FRESING")    # between two ribs, below the rail
     text.ink_color = (1.0, 1.0, 1.0)
-    dec.fit(text)
+    text.width = 0.85
     f, c, n = face_facing(ob("BASE"), (0, -1, 0))
-    plate = dec.add(ob("BASE"), f, (3.1, c[1], c[2]), n, "STICKER", sticker="TYPE_PLATE")
+    plate = dec.add(ob("BASE"), f, (3.6, c[1], c[2]), n, "STICKER", sticker="TYPE_PLATE")
     plate.plate_company, plate.plate_type, plate.plate_serial = "FRESING", "Test crane TC-1", "SN 0001"
     plate.plate_weight = "8500 kg"
     plate.width = 0.3
     f, c, n = face_facing(ob("PEDESTAL"), (0, -1, 0))
-    warn = dec.add(ob("PEDESTAL"), f, (c[0], c[1], c[2] + 0.2), n, "STICKER", sticker="WARN_LOAD")
+    warn = dec.add(ob("PEDESTAL"), f, (0.3, c[1], 1.0), n, "STICKER", sticker="WARN_LOAD")   # above the hatch
     warn.width = 0.3
     f, c, n = face_facing(ob("TROLLEY"), (0, -1, 0))
     ce = dec.add(ob("TROLLEY"), f, c, n, "STICKER", sticker="CE")
@@ -373,7 +381,7 @@ def show_only(spec):
             pass
         _CLONES.remove(cls)
     for n, cls in _ORIG.items():
-        if getattr(bpy.types, n, None) is cls:
+        if getattr(bpy.types, n, None) is cls and n != "FRESING_PT_joint_kinds":      # (a list a button opens, 0857c)
             bpy.utils.unregister_class(cls)
     _N[0] += 1
     suffix = f"__shot{_N[0]}"
@@ -2493,6 +2501,37 @@ elif MODE == "clash":
         return 0.5
     step(_clash_view_shot)
 
+elif MODE == "real_speed":
+    # task 0856e: a step at real speed, one faster than the machine, the joint's Real speed
+    step(_start)
+    step(lambda: _import(CRANE))
+    step(_wait_import)
+
+    def _speeds():
+        T, A, J = mod("blender.tour"), mod("blender.animation"), mod("blender.joints")
+        sc = bpy.context.scene
+        T._boom_joint(sc)
+        sc.fresing.joints_index = 0
+        J.find(sc, "Boom").real_turn = 20.0
+        a = sc.fresing.animations.add()
+        a.name, a.fps, a.tail = "Lift", "25", 0.0
+        sc.fresing.animations_index = len(sc.fresing.animations) - 1
+        up = T._joint_step(a, "Boom", 0.0, 2.0, 0.5, label="The boom goes up")
+        down = T._joint_step(a, "Boom", 0.0, 1.0, 0.0, label="The boom goes back")
+        up.easing, up.length_rule = "MACHINE", "REAL"
+        down.easing, down.start_rule = "MACHINE", "STATE"
+        A.resolve_times(a)
+        a.blocks_index = 0
+        show_only([("FRESING_PT_animation", False, True)])
+        wiggle()
+        return 2.0
+    step(_speeds)
+    step(lambda: (shoot_sidebar("panel_6_real_speed"), 0.5)[1])
+    step(lambda: (setattr(bpy.context.scene.fresing.animations[-1], "blocks_index", 1), wiggle(), 2.0)[2])
+    step(lambda: (shoot_sidebar("panel_6_real_speed_fast"), 0.5)[1])
+    step(lambda: (show_only([("FRESING_PT_joints", False, True)]), wiggle(), 2.0)[2])
+    step(lambda: (shoot_sidebar("panel_4_real_speed"), 0.5)[1])
+
 elif MODE == "ball_ends":
     # task 0857a: 4 Motion > Cylinders on the ball ends' test model, the platform tilted, the tie rod's row picked
     step(_start)
@@ -2535,6 +2574,25 @@ elif MODE == "follow_curve":
     step(lambda: (shoot_sidebar("panel_4_follow_curve"), 0.5)[1])
     step(lambda: _cams_setup("Carrier"))
     step(lambda: (shoot_sidebar("panel_4_follow_two"), 0.5)[1])
+
+elif MODE == "ready_joints":
+    # task 0857c: 4 Motion > Joints with the six ready joints, the hook's ball picked and tilted
+    step(_start)
+    step(lambda: _import(os.path.join(DATA, "test_ready_joints.step")))
+    step(_wait_import)
+
+    def _ready_setup():
+        sc = bpy.context.scene
+        X = mod("blender.ready_joints_example")
+        X.set_up_test_model(sc)
+        X.put(sc, "BALL", tilt1=20, tilt2=-15, turn=40)
+        sc.fresing.joints_index = sc.fresing.joints.find("Hook: tilt 1")
+        select_only()
+        show_only([("FRESING_PT_joints", False, True)])
+        return 1.0
+
+    step(_ready_setup)
+    step(lambda: (shoot_sidebar("panel_4_ready_joints"), 0.5)[1])
 
 elif MODE == "people_panel":
     # task 0157: 6 Animation > People with the example set up on the crane, Anna selected, her third step selected
@@ -2712,6 +2770,42 @@ elif MODE in ("lifting_panel", "lifting_camera"):
         return 2.5
     step(_plan_setup)
     step(lambda: (shoot_sidebar("panel_8_lifting_plan"), 0.5)[1])
+
+elif MODE == "deck_cranes":
+    # task 0858b: 8 Lifting plan > Equipment with the test pedestal crane on the app's vessel, its boom in the A-frame's no-go
+    # area; then the Set-up window on the A-frame's steps (Stands on, Winch, Load per tilt). Same command as "panels".
+    step(_start)
+
+    def _deck_setup():
+        import math
+        DE, L, LDK = mod("blender.deck_example"), mod("blender.lifting"), mod("blender.lifting_deck")
+        L.set_understood(True)
+        sc = bpy.context.scene
+        with override():
+            a, p = DE.on_own_vessel(sc)
+            LDK.propose(sc, p)
+            LDK.add_area(sc, p, *DE.NO_GO)
+            area = next(x for x in p.areas if x.name == a.name)
+            mid = math.degrees((area.first + area.last) / 2.0) % 360.0
+            DE.set_to(sc, p, Slew=(mid - 90.0 + 180.0) % 360.0 - 180.0)
+            p.hs = 1.0
+        L.plan(sc).crane_index = 1
+        L.plan(sc).message = ""
+        for k in ("fr_lifting_areas", "fr_lifting_winch"):
+            mod("blender.ui").fold_set(k, True)
+        show_only([("FRESING_PT_lifting", False, True), ("FRESING_PT_lifting_equipment", False, True)])
+        wiggle()
+        return 4.0
+    step(_deck_setup)
+    step(lambda: (shoot_sidebar("panel_8_deck_cranes"), 0.5)[1])
+
+    def _deck_frame():
+        L = mod("blender.lifting")
+        L.plan(bpy.context.scene).crane_index = 0
+        wiggle()
+        return 2.0
+    step(_deck_frame)
+    step(lambda: (shoot_sidebar("panel_8_a_frame"), 0.5)[1])
 
 elif MODE == "house_panel":
     # task 0114: 5 Scene & Render > House from House Planner with the made-up sample house imported and one moment

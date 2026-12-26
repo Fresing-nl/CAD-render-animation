@@ -871,7 +871,12 @@ def test_claude_md_says_the_merge_train_m3_m4():
                                                  "merge_train.py --queue --task NNNN`", "**End the turn.**"))
     assert i_rep < i_q < i_end
     assert "**The claim path stays the fallback**" in text
-    assert "You have my permission\n> to push to main: the task list and the merge train's queue" in text
+    with open(os.path.join(ROOT, "docs", "dev", "merge-train.md"), encoding="utf-8") as fh:      # task 0880a: its steps
+        path = fh.read()
+    steps = [path.index(x) for x in ("a. **Queue and claim", "b. **Land:", "c. **Green:**", "d. **Unclaim:**")]
+    assert steps == sorted(steps) and "docs/dev/merge-train.md" in text
+    words = " ".join(text.replace("\n>", " ").split())                        # the sentence, however its lines are broken
+    assert "You have my permission to push to main: the task list and the merge train's queue" in words
     assert "push your\n> report to your branch, queue for the merge train and end your turn." in text
     assert "While a train rides, push only `TASKS.md` / `tasks/` to `main`" in text
     assert "## 7. Release procedure (the merge train" in text and "the train looks at `main`'s run" in text

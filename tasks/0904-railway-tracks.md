@@ -60,7 +60,7 @@
 
 # 0904a – The core
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Starts from:** `main`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec 2026) · **Starts from:** `main`
 **Area:** new `core/rail_line.py`, `core/rail_net.py`, `core/rail_points.py`, `core/rail_types.py` (tables; filled from p as it comes, till then the usual values, marked), tests, **`tasks/0904/RAIL-API.md` early on `main`** (`[skip ci]`). Reads `tasks/0629/ROADS-API.md`, `tasks/0627/TERRAIN-API.md`, `tasks/0846/CORE-API.md`; changes nothing there
 
 1. **A track line is straights, true arcs and transition curves between them** – not the roads' free spline: a rail bend has one radius. From clicked points, from given radii, or **fitted to a map's points** (which stand up to a few metres off and make corners): the simplest line within a given distance, the same every time.
@@ -74,13 +74,67 @@
 **Independent tester (yes, a solver):** S-bends without a straight, a loop, a turnout in a canted bend, a double slip driven all four ways, a line fitted to a noisy map, 1,000 random nets, a jump into the middle.
 **Done when:** tests · the note · a drawn sheet for the owner: plain bends, each kind of turnout and crossing, a small yard with ten tracks. No version.
 
+**Report (26 Dec 2026).** The core is there: seven files `core/rail_*.py`, no Blender, nothing to see in the app yet. How to use it:
+`tasks/0904/RAIL-API.md` (on `main`). Modules: `tasks/layout/0904a.md`. **The drawn sheet for the owner:**
+`tasks/0904_page/a/1_bends.png`, `2_turnouts.png`, `3_yard.png`.
+- **All seven points of the brief.** Kinds without a row, named "later": gauntlet track, two gauges parting, expansion joints, moving frogs.
+- **Measured on the 4-core web machine:** a net with two main tracks of ~9 km and 60 turnouts, ~27 km of track in all, is worked
+  out in 1.0 s (asked: 10 km in 2 s), its turnouts' parts 0.65 s, its sleepers 0.13 s. Five parallel tracks of 20 km: 0.5 s. A
+  line from a map's points: 1 – 1.5 s per km, so it belongs in the background; it can be stopped.
+- **Tests:** 207 in `tests/test_rail_*.py` (~33 s), 73 of them by the **independent tester** (a subagent that did not write the code).
+  35 of its 73 failed at first. Real faults, all put right: a ring where it begins (turnouts, loops, heights) · a loop too close to its
+  main track was not said · the ground differed after save and open when a bank reached less far · a wall ahead of a track's end ·
+  plain circles not found in a map · the lean jumped between two touching bends and at a joint · a parallel that runs the other way
+  leaned to the wrong side · a turntable's tracks at two heights · damaged settings gave a traceback · heights over the ground
+  that were then complained about. **One of its tests I changed:** ahead of a track's end it also measured the last metre of the
+  user's own cliff, which the bed leaves alone.
+- **Found by my own random nets after that:** no crossover fitted between tram tracks 3 m apart; two tracks side by side got
+  different heights over the ground, so the link between them was too steep. Both put right, each with a test.
+- **One line in a shared file:** `core/terrain.py`, `STAMP_MODULES` gets "rails".
+- **Open:** the gauge does not widen in tight bends and parallel tracks do not move apart there · in the middle of a crossover or
+  scissors crossing some long sleepers lie over each other (0904b draws one of two) · a turntable's pit, and a level crossing's own
+  stamp (0904f / e) · a yard off a main track that climbs is said to be too steep: it is · three tram turnouts in a scissors 3 m apart overlap, said.
+- **Not mine, please look:** `tests/test_terrain_save_breakers.py::test_real_undo_and_redo_in_a_real_blender` fails on the web machine,
+  on `main` too (the small pieces of the grounds after undo and in a render).
+- **Runs:** two full ones, no lane run (the tests of the area run here in half a minute). The first: one red test, the kinds `fr_main` / `fr_side`
+  had the prefix of the app's saved fields, now `france_…`. The second: one piece stopped at 15 minutes on a slow runner while
+  `test_parts_kinds.py` (not this task's) ran, that piece run again: green.
+- **Model:** Opus, High: right; the geometry and the tester's list needed it. Two sessions' worth of work: splitting the map fit off
+  would have been better.
+
 # 0904b – The look of plain track, proven on three
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (26 Dec; from where: its row in `TASKS.md`) · **Area:** new `core/rail_shapes.py`, `blender/rails.py`, `blender/rail_looks.py`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec), pictures wait for his OK · **Area:** new `core/rail_shapes.py`, `blender/rails.py`, `blender/rail_looks.py`
 
 **Three:** a main line on concrete sleepers · an old yard track on timber, weeds and oil in the ballast · track in a port's paving with grooved rails. Rails with the true outline, worn bright on top and rusty at the sides, clips, pads, joints, welds; **ballast as real stones near the camera**, as a surface further away, with the change unseen; sleepers not all alike and not quite straight. New, used, old by 0848's words. All rows of `rail_types` work, not only the three.
 **Levels** for 1 m to 5 km; near the ground it must hold in a film at eye height beside the rail. Measured: 1 km and 25 km, view and render, beside a 25,000-part project.
 **Page for his OK** `tasks/0904_page/b/`, a clip along the rail included: stones and sleepers may not shimmer.
+
+**Report (26 Dec 2026).** Built; the pictures and the ride wait for his OK: `tasks/0904_page/b/index.html`. How the next tasks use it:
+`tasks/0904/LOOK-API.md`. Nothing to see in the app yet (0904c makes the page), so no version, guide, tour stop or PC-check line.
+
+- **Drawn:** all 28 kinds of `rail_types`, not only the three. Rails with the outline of their row (their steel weighs what the table says, within
+  8 %; the smallest within 13 %), bright on top as much as they are used, rust, welds, bolted joints with plates and a gap; sleepers in six
+  versions that lie less straight with age; fastenings; real stones laid down on the bed, none in a rail or a sleeper; paving
+  in slabs or asphalt with the groove left open; dirt, oil, weeds. No picture files: everything is numbers.
+- **Levels:** real stones to 115 m, clips to 26 m, sleepers to 130 m, then boxes and a plain surface. The same picture with all levels pushed
+  2.6 times further away differs by 1.6 % on average; by eye I saw no difference.
+- **Measured** (4-core web machine, no graphics card, beside 25,000 objects; without track → 1 km → 25 km): the view's update when a part
+  moves 72 → 77 → 73 ms, when the camera moves 73 → 76 → 83 ms; a tiny render 2.5 → 2.7 → 3.8 s; laying the track 1.9 / 3.9 s; the stones 4 s once a
+  session; memory 1.8 → 2.3 → 2.9 GB; a changed look 0.05 / 1.2 s. Drawing the view with a software screen: no difference beyond the noise.
+- **The ride:** 5 s at 1.5 m, 800 × 450, 32 samples. Looked at frame by frame in the distance: stones and sleepers stay where they are.
+- **Saved:** the net's text and the looks that differ from the usual ones; a project with three tracks is under 1.4 MB.
+- **Undo:** two rounds of 160 random steps (put, change, remove, undo, redo, brush) in the real Blender without a fault.
+- **Changed in 0904a's files:** the ground lies 18 mm under the rails' tops beside a paved track (was 5) and is dug out under its middle, or
+  grass came up through old paving.
+- **Not there:** in a turnout only the long sleepers; both tracks' rails run through each other there (0904d). No turntable bridge. The 3D web page says
+  "the railway tracks" stay behind.
+- **Not done:** no real photo was laid beside the pictures (0904p asked for that); he judges by eye. No independent tester: the brief asked for none.
+- **Model:** Opus, High: right.
+- **Runs:** two full runs. The first planned a full run by itself (the branch adds lines to shared files); one piece hung in GitHub's
+  checkout. The second, on the finished code, had two pieces hang the same way before any test; each time only those pieces were run again.
+  Only this task's own two new test files were added to the recorded times: recording that whole run made the plan 184 jobs, over the limit.
+- **His page** is also at https://claude.ai/artifact/F9kQNtNZZRzoqu89a8939h (only he can open it).
 
 # 0904c – Tracks on the Outdoor tab
 

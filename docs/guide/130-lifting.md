@@ -31,11 +31,21 @@ before that. The app remembers it for you (a preference), so it asks once per us
    (mobile, crawler, knuckle-boom) and size class, then your own items from your **Lifting equipment** folders ([Locations](#locations))
    (see [Own lifting equipment](#lifting-equipment)). An item with a problem in its file shows the problem in red and
    cannot be placed.
-2. Click a crane: its picture shows. Click **Place AT-40…** (or **Place a crane…** at the top of the section).
+2. Click a crane: its picture shows. Click **Place AT-40…** (or **Place a crane…** at the top of the section; with no
+   crane picked yet, a line under that button says **Pick a crane first**).
 3. The crane's model is read (Normal detail; Esc cancels) and rigged: joints, cylinders, its poses, crawler tracks
    that run, the hoist rope as a cable that ends on the hook block. Then it **follows the mouse** over the ground,
    a deck or any surface: **turn the mouse wheel** to turn it (15° a step), **click** where its slew axis should stand.
    **Esc** or a right-click takes it out again.
+
+**The numbers beside the mouse.** With a load chosen (Load), a box beside the mouse says while you move the crane (Place…,
+Move…): the **radius** to the load, the chart's **capacity** there and the crane **use** in %, green, amber or red as in
+the plan. They are for the hook above the load, as **Above the load** puts it (with the load already on the hook: where
+the crane holds it). A crane just placed still has its outriggers in: the numbers are then for the file's **Set up**
+pose and say **outriggers out**. When there is no number, the box says why: **no load yet**, **no chart**, **out of
+reach** or **no capacity here**. With **Set-down point…** the box shows the same for the point under the mouse, and a
+circle on the ground shows the crane's **reach** with this load (the furthest radius that is in the chart and that the
+booms get to); outside it the box says **out of reach**.
 
 Each crane has the hook for its load: a **single hook** with a latch, a **double hook** (ramshorn) from 160 t, a **ball
 with a small hook** when it lifts on one fall of rope. The block has a sheave for every loop of rope, a pin with a keeper
@@ -55,7 +65,7 @@ boom head. The gear is as heavy as the crane: light yellow, grey and red slings 
 and thick mats on 500 t. A small crane carries less. This gear is only for the picture: the sample masses and the load chart leave it out.
 
 **Condition** under the crane makes it **New**, **Slightly worn** or **Worn out** – see
-[New, Slightly worn, Worn out](#condition).
+[New, Slightly worn, Worn out](#condition). A crane that is drawn in a ship's own model wears with the ship, so it has no such line.
 
 You can film the **crawler cranes** (CC) from a few metres: boom and jib in sections pinned at the
 corners, pendant bars that slide between their ropes as the boom goes up and down, an A-frame, a cab you can look into, a
@@ -654,6 +664,83 @@ load down first. In a lift with several cranes you pick the hook yourself: **Pro
 than the hook on its rope carries. With the fixed hook the line pull is not checked (there is no rope in the lift), and the lift path raises,
 carries and lowers the load with the boom.
 
+<a id="deck-cranes"></a>
+### Cranes on a ship's deck
+
+A crane can stand on a vessel: a knuckle-boom crane or a boom on a pedestal at her side, an A-frame over her stern. It belongs to
+that vessel, shows in her list and moves with her in the waves. Its angles count from the ship: **0° = to the stern, 90° = to
+starboard, 180° = to the bow, 270° = to port**.
+
+<img src="img/deck_cranes.jpg" alt="The app's work vessel with an A-frame tilted out over her stern and a knuckle-boom crane at her starboard side">
+
+**Put one on the deck**
+
+1. Have a vessel: your own ship's model with the sea on (5 Scene & Render), or the background **Vessel deck**.
+2. 8 Lifting plan > Equipment > **Place…**, pick the crane and click the spot on the deck.
+3. **Stands on** says whose deck it is. Clicked the wrong place? **Move…** and click again; a click on the quay or the water
+   takes it off the ship.
+
+**A crane that is already drawn in the ship's model**
+
+1. Import the ship. Press **Set up a crane…**, pick its kind and do the steps on the crane's own parts.
+2. In the step **Stands on** pick **A vessel**: there are no outriggers or tracks then.
+3. In the last step press **This is a crane of this vessel**. It is in 8 Lifting plan > Equipment, and its joints stay where you
+   made them. Do the same for the next crane of that ship. **Remove** takes it out of the plan only: the ship keeps every part, and
+   the crane its joints and cylinders in 4 Motion. To set it up again, remove those there first.
+
+The app finds the stern from the ship's shape: the bow is her narrow end. Wrong way round? Set **Bow** in 5 Scene & Render > Weather
+& time. Turn the ship and the angles turn with her.
+
+What holds the crane to the deck – the pedestal, the hinges, the welds, the deck itself – is **not checked** by the app; the plan
+says so.
+
+<a id="deck-crane-areas"></a>
+#### Slew range and no-go areas
+
+8 Lifting plan > Equipment > **Slew and no-go areas**.
+
+<img class="panel" src="img/panel_8_deck_cranes.png" alt="A deck crane in Equipment: it stands on the Vessel deck, its line red in the A-frame's no-go area, the wave height, the areas and the winch">
+
+- **Slew range:** tick it and type from where to where the crane may slew.
+- **No-go areas:** where the boom must not come – over the house, a mast, another crane. Type a name and two angles, or press
+  **Propose from the ship**: the app looks at what stands within the boom's reach and higher than its foot, adds a margin of 1 m
+  and makes the areas. Change or remove any of them.
+- When the boom points into an area, or outside its range, its line turns **red** and names it – also beside its slider in 4 Motion
+  > Joints and on a Move joint step that passes through one. Nothing is blocked.
+- With Clearance & zones > **On the ground** ticked they are drawn round the crane's foot in the 3D view, and in the plan's view
+  from above.
+
+With several cranes on one ship each has its own place, range and areas; Propose takes the other cranes along.
+
+<a id="deck-crane-winch"></a>
+#### The winch and the waves
+
+**Winch and leads** holds the numbers of the hoist winch: rope speed, acceleration, reaction time, its modes, and how far the rope
+may lead out of plumb (off-lead: in the boom's direction; side-lead: across it). Take them from the maker's data sheet. **Leave what
+you do not know at 0**: the app then says **not checked** and never fills in a number of its own.
+
+**Wave height (Hs).** A deck crane's chart often has a column per wave height. Paste it as it is – the first line names the columns:
+
+`radius; still water; Hs 1.0 m; Hs 1.5 m`
+
+Then pick the wave height of the day under the crane: the capacity comes from the next higher column. Above the highest column
+the app gives no capacity.
+
+<a id="a-frame"></a>
+#### An A-frame
+
+<img class="panel" src="img/panel_8_a_frame.png" alt="An A-frame in Equipment: Hold the hook's height, Tilts with the load, the wave height, Winch and leads">
+
+It tilts on two cylinders and carries a sheave at its top; the winch stands on deck. The maker rates it by **one load per tilt
+angle**, standing still and while tilting.
+
+- **Load per tilt** (in Set up a crane…): paste the table, `tilt; standing still; while tilting`, 0° = upright, + = outboard. A line
+  `Hs 1.5 m` starts the table for that wave height, or give each wave height a column: `tilt; still water; Hs 1.5 m`. The app follows
+  the names in the first line and refuses a name it does not know. Between two rows the lower load counts.
+- **Hold the hook's height:** ticked, the winch pays out while the frame tilts and the hook goes out level. Not ticked, the winch
+  stands still: the tilt lifts or lowers the hook. When the hook would come up into the sheave, the crane's line says so.
+- **Tilts with the load:** ticked, the load for tilting counts, else the one for standing still.
+
 <a id="lifting-path"></a>
 ### Lift path & checks: the whole lift, its worst moment
 
@@ -665,7 +752,8 @@ carries and lowers the load with the boom.
 1. **Pick**: the load where it hangs now (Rigging > **Hang on the hook**). Without a hung load the path is the hook's.
 2. **Hoist clear**: how far the load goes up first – that far above the higher of the pick and the set-down point.
 3. **Set-down point…**: click where the load goes (the ground, a deck, a truck bed; the crane and the load itself are
-   looked through). A **set-down marker** (a ring with a cross and a post) shows the point in the 3D view. The app proposes the steps: **hoist clear**, **slew**, **luff / telescope** (a knuckle-boom crane
+   looked through). Beside the mouse stand the [radius, capacity and use](#lifting-place) of the point under it, and the
+   crane's reach is drawn on the ground. A **set-down marker** (a ring with a cross and a post) shows the point in the 3D view. The app proposes the steps: **hoist clear**, **slew**, **luff / telescope** (a knuckle-boom crane
    folds its booms; the hook keeps its height), **travel** (a crawler, only when the point is out of reach from where
    it stands) and **lower** – so the load stands on the point. They are ordinary **Move joint** steps of an
    animation "Lift <load>" in 6 Animation, one per joint, each with its own name ("Lift · Luff / telescope 2/6
@@ -898,7 +986,7 @@ exactly as on the built-in cranes.
 1. Import the crane's STEP (File > Import STEP or 1 Model) with every joint at the place the maker's drawing calls 0:
    boom as drawn, sections in, rope up.
 2. 8 Lifting plan > Equipment > **Set up a crane…** and pick its kind: **Mobile telescopic crane**, **Crawler
-   crane**, **Knuckle-boom crane** or **Other crane**. The Set-up window opens on step 1 (also from its own kind
+   crane**, **Knuckle-boom crane**, **Other crane** or **A-frame**. The Set-up window opens on step 1 (also from its own kind
    list, next to CNC mill and mechanism).
 3. Each step: type a part or sub-assembly name in the search box (or click the parts in the main window and press
    **Use clicked**), press **Find the axes** and pick one from the list – the round faces of the parts you picked
@@ -926,13 +1014,15 @@ exactly as on the built-in cranes.
 - **Knuckle-boom crane:** Model → Slew (the column) → Main boom + its cylinder → Knuckle + its cylinder →
   Extensions (as the telescope) → Winch → Hook → Stabilisers (as the outriggers) → Masses & CoG → Load chart →
   Poses → Check → Save.
+- **A-frame:** Model → Stands on → Tilt (the frame and its hinges, then its two cylinders) → Sheave at the top → Hook →
+  Winch → Masses & CoG → Load per tilt → Poses → Check → Save. More under [An A-frame](#a-frame).
 - **Other crane:** the same building blocks in any order: pick the parts, pick the **role**, find the axes, Make.
   Slew, luff and hoist are needed.
 
 <img class="panel" src="img/setup_crane_other.png" alt="Set up another crane, step Joints: every joint with its role picked by hand">
 
 **Roles.** Every joint carries its role (you see it in 4 Motion > Joints): **Slew**, **Luff**, **Telescope**,
-**Jib**, **Knuckle**, **Extension**, **Hoist**, **Hook swing**, **Outrigger**, **Jack**, **Track**, **Travel**. Hook
+**Jib**, **Knuckle**, **Extension**, **Hoist**, **Hook swing**, **Outrigger**, **Jack**, **Track**, **Travel**, **Tilt**, **Winch payout**. Hook
 to here finds the crane's joints by them, whatever they are called. A role knows its way round: + turns the slew
 anticlockwise seen from above, raises the boom, the jib and the knuckle, slides sections, extensions and beams out,
 lets the hook and the jacks down. A joint made the other way round is turned at once.

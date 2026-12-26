@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _camera, _check, _shot, _studio, stop, tour_set
 
 
-@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.614", order=20)
+@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.685", order=20)
 def build_materials(b: Build):
     from .. import logic
     sc, s = b.scene, b.s

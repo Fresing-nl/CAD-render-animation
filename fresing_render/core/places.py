@@ -109,6 +109,7 @@ OTHER = {
     "FRESING_PT_tabs": "Sections",
     "FRESING_PT_make": "Make",
     "FRESING_PT_make_header": "Make",
+    "FRESING_PT_joint_kinds": "More kinds of joints",                # task 0857c: a list that opens from Joints
     "FRESING_PT_make_anim": "Animation video",
     "FRESING_PT_make_product": "Product video",
     "FRESING_PT_setup": "Set-up",

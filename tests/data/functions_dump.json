@@ -456,6 +456,7 @@
 ],
 "animator": [
 "animation.add",
+"animation.add_drag",
 "animation.add_list",
 "animation.add_scenes",
 "animation.back_to_cad",
@@ -526,7 +527,9 @@
 "joints.follow_curve",
 "joints.hover",
 "joints.limits",
+"joints.load_swings",
 "joints.move",
+"joints.ready",
 "joints.rotate",
 "joints.sits_on",
 "joints.slide",
@@ -583,6 +586,7 @@
 "poses.pose",
 "queue.again",
 "queue.schemes",
+"queue.server",
 "queue.start_later",
 "queue.still",
 "queue.time_first",
@@ -816,6 +820,7 @@
 ],
 "builder": [
 "animation.add",
+"animation.add_drag",
 "animation.add_list",
 "animation.add_scenes",
 "animation.brand",
@@ -877,6 +882,7 @@
 "joints.hover",
 "joints.limits",
 "joints.move",
+"joints.ready",
 "joints.rotate",
 "joints.sits_on",
 "joints.slide",
@@ -978,6 +984,7 @@
 ],
 "video": [
 "animation.add",
+"animation.add_drag",
 "animation.add_list",
 "animation.add_scenes",
 "animation.back_to_cad",
@@ -1039,6 +1046,7 @@
 "help.welcome",
 "help.whats_new",
 "help.windows",
+"joints.load_swings",
 "joints.move",
 "learn.build",
 "learn.hub",
@@ -1074,6 +1082,7 @@
 "poses.pose",
 "queue.again",
 "queue.schemes",
+"queue.server",
 "queue.start_later",
 "queue.still",
 "queue.time_first",
@@ -3753,6 +3762,34 @@
 "short": "Follow a curve"
 },
 {
+"id": "joints.ready",
+"title": "Ready joints: ball, universal joint, screw, shaft that turns and slides, flat face, pin in a slot",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.joint_set_add",
+"text": "More kinds…",
+"prop": "",
+"guide": "ready-joints",
+"tour": [
+"ready_joints"
+],
+"pccheck": [
+"joints.ready"
+],
+"lesson": "",
+"since": "0.2.688",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+900,
+"two or three joints on one middle, their order and axes, and the uneven follow of a universal joint worked out by hand"
+],
+"headline": false,
+"short": "More kinds"
+},
+{
 "id": "joints.move",
 "title": "Move a joint: its slider, CAD (0) / Min / Max – also where adding joints is hidden (Sales)",
 "family": "motion",
@@ -3773,6 +3810,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Move a joint"
+},
+{
+"id": "joints.load_swings",
+"title": "Loads that swing on the hook when a crane starts, stops or turns: None, Calm or Lively, worked out at Build",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "swing",
+"guide": "load-swings",
+"tour": [
+"load_swings"
+],
+"pccheck": [
+"scene.load_swings"
+],
+"lesson": "",
+"since": "0.2.686",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1800,
+"key a pendulum by hand so that the hook swings when the crane stops"
+],
+"headline": false,
+"short": "Load swings"
 },
 {
 "id": "joints.hand_keys",
@@ -4681,7 +4746,7 @@
 ],
 "lesson": "winch:9",
 "since": "0.2.80",
-"changed": "0.2.607",
+"changed": "0.2.685",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4708,11 +4773,12 @@
 "pccheck": [
 "motion.drawn",
 "cables.lay_route",
+"cables.wheel_side",
 "cables.big_part"
 ],
 "lesson": "winch:4",
 "since": "0.2.180",
-"changed": "0.2.600",
+"changed": "0.2.685",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -6339,7 +6405,7 @@
 ],
 "lesson": "",
 "since": "0.2.622",
-"changed": "0.2.682",
+"changed": "0.2.686",
 "workspaces": [
 "cnc",
 "offshore",
@@ -7612,6 +7678,74 @@
 "short": "Buildings"
 },
 {
+"id": "scene.car_parks",
+"title": "Car parks: bays, lanes, trees, lamps and barriers, multi-storeys with ramps, filled with vehicles",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.car_park_add",
+"text": "",
+"prop": "",
+"guide": "car-parks",
+"tour": [
+"car_parks"
+],
+"pccheck": [
+"scene.car_parks"
+],
+"lesson": "",
+"since": "0.2.686",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"look up bay sizes, model the ground, lines and lamps and place every car"
+],
+"headline": false,
+"short": "Car parks"
+},
+{
+"id": "scene.slots_here",
+"title": "Slots here: parking bays and lanes on a deck, floor or yard of your own model",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.car_park_draw",
+"text": "",
+"prop": "",
+"guide": "slots-here",
+"tour": [
+"car_parks"
+],
+"pccheck": [
+"scene.car_parks"
+],
+"lesson": "",
+"since": "0.2.686",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+3600,
+"draw bays and lanes on the surface round everything that stands on it"
+],
+"headline": false,
+"short": "Slots here"
+},
+{
 "id": "scene.moving_water",
 "title": "Moves the water: a river, pond or lake moves round a part, also while it moves",
 "family": "scene",
@@ -8432,6 +8566,7 @@
 ],
 "pccheck": [
 "lifting.place",
+"lifting.place_numbers",
 "lifting.hooks",
 "lifting.mobile_look",
 "lifting.crawlers",
@@ -8439,7 +8574,7 @@
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "0.2.656",
+"changed": "0.2.689",
 "workspaces": [
 "lifting"
 ],
@@ -8714,6 +8849,112 @@
 "short": "Two hooks"
 },
 {
+"id": "lifting.deck_crane",
+"title": "A crane on a ship's deck: it stands on the vessel you click, moves with her and counts its angles from her stern; also a crane of the vessel's own model",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.crane_adopt",
+"text": "",
+"prop": "",
+"guide": "deck-cranes",
+"tour": [
+"deck_cranes",
+"ship_own_cranes"
+],
+"pccheck": [
+"lifting.deck_cranes",
+"lifting.ship_own_cranes"
+],
+"lesson": "",
+"since": "0.2.685",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane on a deck"
+},
+{
+"id": "lifting.no_go",
+"title": "Slew and no-go areas of a crane, proposed from what stands on the ship",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "fr_lifting_areas",
+"button": "fresing.lifting_areas_propose",
+"text": "",
+"prop": "",
+"guide": "deck-crane-areas",
+"tour": [
+"deck_crane_areas"
+],
+"pccheck": [
+"lifting.deck_cranes"
+],
+"lesson": "",
+"since": "0.2.685",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "No-go areas"
+},
+{
+"id": "lifting.winch",
+"title": "A crane's winch: rope speed, acceleration, reaction time, its modes, off-lead and side-lead limits; charts per wave height",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "hs",
+"guide": "deck-crane-winch",
+"tour": [],
+"pccheck": [
+"lifting.deck_cranes"
+],
+"lesson": "",
+"since": "0.2.685",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Winch numbers"
+},
+{
+"id": "lifting.a_frame",
+"title": "An A-frame: load per tilt angle, Hold the hook's height",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "hold",
+"guide": "a-frame",
+"tour": [
+"deck_cranes",
+"ship_own_cranes"
+],
+"pccheck": [
+"lifting.deck_cranes",
+"lifting.ship_own_cranes"
+],
+"lesson": "",
+"since": "0.2.685",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "A-frame"
+},
+{
 "id": "lifting.gear",
 "title": "The Lifting gear window: cards, the set as nodes, the lifting points clicked on the load, Put on the load",
 "family": "lifting",
@@ -8941,7 +9182,7 @@
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "0.2.354",
+"changed": "0.2.689",
 "workspaces": [
 "lifting"
 ],
@@ -9505,6 +9746,30 @@
 "short": "Wake on 3D page"
 },
 {
+"id": "web.sail",
+"title": "Web 3D model: vessels that sail and things that float on the page; the view stays or goes with a vessel",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_sail",
+"guide": "web3d-sail",
+"tour": [
+"web3d_sail"
+],
+"pccheck": [
+"web3d.sail"
+],
+"lesson": "",
+"since": "0.2.688",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Sail on 3D page"
+},
+{
 "id": "web.marine_detail",
 "title": "Web 3D model: Marine detail Normal / Fine",
 "family": "web",
@@ -10018,11 +10283,35 @@
 ],
 "lesson": "film:8",
 "since": "0.2.375",
-"changed": "0.2.597",
+"changed": "0.2.684",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Starts / Lasts"
+},
+{
+"id": "animation.real_speed",
+"title": "Steps as fast as the real machine",
+"family": "animation",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.usual_speed",
+"text": "",
+"prop": "",
+"guide": "real-speed",
+"tour": [
+"real_speed"
+],
+"pccheck": [
+"animation.real_speed"
+],
+"lesson": "crane:17",
+"since": "0.2.684",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Real speed"
 },
 {
 "id": "animation.bars",
@@ -10071,6 +10360,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Time line keys"
+},
+{
+"id": "animation.add_drag",
+"title": "Drag a pose, a camera or a view from the list onto the time line",
+"family": "animation",
+"panel": "FRESING_PT_add_list",
+"fold": "",
+"button": "fresing.key_add",
+"text": "",
+"prop": "",
+"guide": "drag-onto-the-time-line",
+"tour": [
+"add_drag"
+],
+"pccheck": [
+"anim.add_drag"
+],
+"lesson": "",
+"since": "0.2.688",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Drag to film"
 },
 {
 "id": "animation.add_list",
@@ -10185,7 +10498,7 @@
 ],
 "lesson": "",
 "since": "0.2.664",
-"changed": "",
+"changed": "0.2.687",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -11778,6 +12091,30 @@
 "short": "Graphics card"
 },
 {
+"id": "queue.server",
+"title": "Render on a server of your own: your other computer's graphics cards, this PC stays free",
+"family": "queue",
+"panel": "FRESING_PT_queue",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "render_on",
+"guide": "render-server",
+"tour": [
+"renderserver"
+],
+"pccheck": [
+"queue.server"
+],
+"lesson": "",
+"since": "0.2.689",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Render server"
+},
+{
 "id": "queue.schemes",
 "title": "Every paint scheme",
 "family": "queue",
@@ -11971,7 +12308,7 @@
 ],
 "lesson": "",
 "since": "0.2.68",
-"changed": "0.2.329",
+"changed": "0.2.685",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

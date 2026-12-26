@@ -190,19 +190,20 @@ def test_the_rope_reaches_the_block_at_every_hook_height(scene, crane):
         assert abs(low[:, :2].mean(axis=0) - high[:, :2].mean(axis=0)).max() < 1e-4       # the block hangs plumb
 
 
-def test_the_ropes_driver_runs_with_scripts_off(scene):
+def test_the_rope_hangs_on_the_hoist_joint_without_python(scene):
+    """Task 0803c: a Hook modifier holds the falls' lower ends – no driver, no shape key, nothing for scripts to run."""
     root = wc.make(scene)
     rope = wc.objects(root)["rope/Hoist rope"]
-    keys = rope.data.shape_keys
-    drivers = keys.animation_data.drivers
-    assert len(drivers) == 1 and drivers[0].data_path == f'key_blocks["{wc.ROPE_KEY}"].value'
-    d = drivers[0].driver
-    assert d.type == "SCRIPTED" and d.is_simple_expression and d.is_valid
-    assert rope.animation_data is None or not rope.animation_data.drivers    # the object itself is not driven
-    assert np.allclose(np.array(rope.matrix_basis), np.eye(4))               # … and not scaled
+    assert rope.data.shape_keys is None and rope.animation_data is None
+    assert [m.type for m in rope.modifiers] == ["HOOK"] and wc.rope_hooked(rope)
+    j = wc.joint(scene, root, "hoist")
+    assert rope.modifiers[0].object == j.motion
+    s = core.sizes(wc.crane_of(root))
+    assert j.swing_top == pytest.approx(s.block_gap, abs=1e-6)
+    assert np.allclose(np.array(rope.matrix_basis), np.eye(4))               # the object itself is not moved or scaled
     assert clash.left_out(rope, scene)                                       # it touches the sheaves by design
     set_values(scene, root, hoist=3.0)
-    assert keys.key_blocks[wc.ROPE_KEY].value == pytest.approx(core.rope_value(3.0), abs=1e-5)
+    assert world_points(rope)[:, 2].min() == pytest.approx(s.z_rope - s.block_gap - 3.0, abs=1e-4)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -268,7 +269,8 @@ def test_single_and_double_girder_swap_only_their_own_pieces(scene):
     assert "bridge/Crab rails" in double - single and not any(k.startswith("pendant/") for k in single)
     assert all(wc.joint(scene, root, k) is not None for k in ("bridge", "trolley", "hoist"))
     rope = wc.objects(root)["rope/Hoist rope"]
-    assert rope.data.shape_keys.animation_data.drivers[0].driver.is_valid   # the new rope is driven again
+    assert wc.rope_hooked(rope) and rope.modifiers[0].object == wc.joint(scene, root, "hoist").motion   # hung again
+    assert wc.joint(scene, root, "hoist").swing_top == pytest.approx(core.sizes(wc.crane_of(root)).block_gap, abs=1e-6)
     new.girders, new.control = 2, "PENDANT"
     wc.remake(scene, root, new)
     assert set(wc.objects(root)) == double

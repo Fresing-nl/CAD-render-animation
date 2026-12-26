@@ -406,6 +406,43 @@ def steps_together(ctx):
     return f"camera {cam.start:.0f}–{cam.start + cam.duration:.0f} s with the lift, keyed to frame {end:.0f}, own key kept"
 
 
+@line("animation.real_speed", "Steps as fast as the real machine", "0.2.684",
+      what="Task 0856e: the boom 0.5 rad at 20 °/s takes 1.43 s at a steady speed and 1.69 s with ramps (Motion: Machine), "
+           "and is never faster in the built film; another real speed changes the length at once and the step after it "
+           "follows; a shorter time you type is kept and the step says 'Faster than real'; a step that starts from the "
+           "state before begins where that one ends", order=955)
+def real_speed_line(ctx):
+    from ...blender import animation, joints, real_speed
+    scene = ctx.fresh(CRANE_A)
+    j = _boom_joint(scene)
+    scene.fresing.joints_index = list(scene.fresing.joints).index(j)
+    j.real_turn = 20.0
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = "Real speed", "25", 0.0
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    from ...blender import tour
+    up = tour._joint_step(a, "Boom", 0.0, 9.0, 0.5)
+    back = tour._joint_step(a, "Boom", 0.0, 1.0, 0.0)
+    up.easing, up.length_rule, back.start_rule = "LINEAR", "REAL", "STATE"
+    animation.resolve_times(a)
+    _check(abs(up.duration - 1.4324) < 1e-3 and abs(back.start - up.duration) < 1e-3,
+           f"0.5 rad at 20 °/s lasts {up.duration:.3f} s, the step after it starts at {back.start:.3f} s")
+    up.easing = "MACHINE"
+    r = animation.bake(scene, a)
+    _check(abs(up.duration - 1.6852) < 1e-3, f"with ramps it lasts {up.duration:.3f} s, not 1.685 s: {r['warnings']}")
+    j = joints.find(scene, "Boom")
+    fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
+    v = [math.degrees(fc.evaluate(1 + i / 8)) for i in range(int(up.duration * 25) * 8)]
+    top = max(q - p for p, q in zip(v, v[1:])) * 200
+    _check(19.0 < top < 20.6, f"the boom's fastest moment in the film is {top:.2f} °/s, not 20")
+    text, fast = real_speed.note(scene, a, back)
+    _check(fast and text.startswith("Faster than real: Boom needs"), f"the 1 s step back says '{text}'")
+    j.real_turn = 40.0
+    _check(abs(up.duration - 1.6852 / 2) < 1e-3 and abs(back.start - up.duration) < 1e-3,
+           f"at 40 °/s it lasts {up.duration:.3f} s, the step after it starts at {back.start:.3f} s")
+    return f"1.43 s steady, 1.69 s with ramps, at most {top:.1f} °/s; '{text}'"
+
+
 @line("animation.edits_kept", "Your own keys survive a rename, a lead slider and a new duration", "0.2.315",
       what="Task 0422: a key changed by hand stays after the joint is renamed; a key added by hand and a changed one "
            "stay after a lead slider moved the joint's start; a step's new duration carries the changed key along; a "
@@ -1556,6 +1593,95 @@ def queue_one_queue(ctx):
         queue.use_store("", pc=None)
 
 
+@line("queue.server", "Render on a server of your own: set up, words when it is not there, a picture there and back", "0.2.689",
+      requires=("import.crane",),
+      what="Task 0878b: a small render server is started on this PC, reachable from this PC only, in the check's own folder "
+           "(your own server and key are not touched). A wrong key is said in words; the right one says how many graphics "
+           "cards it has and that it has this version of the app; with Render on: The server a picture of the crane goes "
+           "there, is rendered by a second copy of the app and comes back, and nothing of it stays there; switched off it "
+           "is said in words; Remove deletes the key", order=1865)
+def queue_server(ctx):
+    import json
+    import subprocess
+
+    import bpy
+
+    from ...blender import ops_server, queue, server_link
+    from ...core import server_words as SW
+    if not server_link._online():
+        return "Blender may not go online on this PC, so nothing can be sent: not tried"
+    folder = os.path.join(ctx.work, "render_server")
+    root, apps = os.path.join(folder, "server"), os.path.join(folder, "apps.json")
+    os.makedirs(root, exist_ok=True)
+    python, tool = server_link._program()
+    here = os.path.dirname(tool)
+    receiver = [python, "-u", os.path.join(here, "receiver.py"), "--root", root]
+    with open(apps, "w", encoding="utf-8") as fh:
+        json.dump({ops_server.app_version(): {
+            "package": __package__.split(".pccheck")[0], "blender": bpy.app.version_string,
+            "command": [bpy.app.binary_path, "--background", "--disable-autoexec", "--python", os.path.join(here, "card.py"),
+                        "--"]}}, fh)
+    quiet = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0), "text": True, "encoding": "utf-8"}
+    key = subprocess.run([*receiver, "--new-key", "check"], capture_output=True, check=True, timeout=60, **quiet).stdout.strip()
+    before = os.environ.get("FRESING_SERVER_FILE")
+    os.environ["FRESING_SERVER_FILE"] = os.path.join(folder, "fresing_server.json")
+    queue.use_store(os.path.join(folder, "pc_queue", "queue.json"))
+    log = open(os.path.join(folder, "server.log"), "ab")
+    server = subprocess.Popen([*receiver, "--cards", "1", "--apps", apps, "--port", "0", "--keep-free", "0"],
+                              stdout=subprocess.PIPE, stderr=log, **quiet)
+
+    def says():
+        return SW.hello_lines(server_link.hello(), ops_server.app_version(), bpy.app.version_string)
+    try:
+        said = server.stdout.readline()
+        _check("port " in said, f"the server did not start: {said.strip() or 'no word'}")
+        address = f"127.0.0.1:{int(said.split('port ')[1].split(',')[0])}"
+        server_link.save(address, "a-wrong-key")
+        ok, words = says()
+        _check(not ok and "does not know this PC's key" in words[0], f"a wrong key: {words}")
+        server_link.save(address, key)
+        ok, words = says()
+        _check(ok and "1 graphics card" in words[0] and "your version" in words[1], f"the right key: {words}")
+        did = "; no picture (this Blender has no program of its own)"
+        if bpy.app.binary_path and os.path.isfile(bpy.app.binary_path):
+            scene = ctx.fresh(CRANE_A)
+            _small_output(scene.fresing)
+            bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "Crane.blend"))
+            scene = bpy.context.scene
+            queue.on_load(scene)
+            server_link.set_on(True)
+            job = queue.add_job(scene, "STILL", quality="draft")
+            t0 = time.time()
+            queue.start(bpy.context)
+            _check(ops_server.server_runs(scene), "Start queue did not send it to the server")
+            _wait_queue(scene, 5)
+            queue.refresh(scene)
+            job = scene.fresing.queue[0]
+            _check(job.status == "DONE" and os.path.isfile(job.output), f"the picture: {job.status} – {job.message}")
+            ctx.metric("a picture there and back", time.time() - t0, "s")
+            runs = os.path.join(root, "users", "check", "runs")
+            _check(not os.path.isdir(runs) or not os.listdir(runs), "the finished render is still on the server")
+            did = "; a picture went there and came back"
+        server.kill()
+        server.wait(30)
+        ok, off = says()
+        _check(not ok and "does not answer" in off[0], f"a server that is off: {off}")
+        server_link.forget()
+        _check(not server_link.is_set_up() and not os.path.exists(server_link.state_path()), "Remove left the key there")
+        return words[0] + did
+    finally:
+        if server.poll() is None:
+            server.kill()
+            server.wait(30)
+        server.stdout.close()
+        log.close()
+        queue.use_store("", pc=None)
+        if before is None:
+            os.environ.pop("FRESING_SERVER_FILE", None)
+        else:
+            os.environ["FRESING_SERVER_FILE"] = before
+
+
 @line("anim.bars", "Steps as bars on the time line: drag, stretch, scrub one step", "0.2.401",
       what="Task 0480d: the animation's steps as bars on the time line, packed into rows; the second step dragged "
            "later, the first made longer, both built again at once with your own key carried along; a G-code step's "
@@ -1731,6 +1857,57 @@ def anim_add_list(ctx):
     _check(last >= scene.frame_end * 1.2, f"the time line shows up to frame {last:.0f} of {scene.frame_end}: no free room")
     K.forget()
     return f"six clicks, no number typed: a film of {a.blocks[-1].start + a.blocks[-1].duration:g} s, each pose exact"
+
+
+@line("anim.add_drag", "Rows of Add to the animation dragged onto the time line", "0.2.688",
+      what="Task 0856d: four poses and two cameras dragged from the list to their moments make the same film as six clicks; "
+           "nothing is written before the release; on a key the words say what goes; let go beside the time line nothing "
+           "happens; a mouse move beside 60 keys", order=2519)
+def anim_add_drag(ctx):
+    from ...blender import anim_bars, animation, cameras, joints, key_states, ops_add_drag as D, ops_key_states as K, states
+    scene = ctx.fresh(CRANE_A)
+    j = _boom_joint(scene)
+    for name, v in (("Down", 0.0), ("Half", 0.25), ("Up", 0.5)):
+        joints.set_value(j, v)
+        states.save_pose(scene, name)
+    joints.set_value(j, 0.0)
+    for name, way in (("Front", "ISO"), ("Side", "ISO_BACK")):
+        cameras.add_camera(scene, way, name=name)
+    plan = (("POSE", "Up", 2.0), ("POSE", "Half", 4.0), ("CAMERA", "Front", 0.0), ("CAMERA", "Side", 4.0),
+            ("HOME", "", 6.0), ("POSE", "Down", 5.0))
+
+    def film():
+        a = animation.active(scene)
+        return [(b.kind, b.pose, b.camera and b.camera.name, round(b.start, 3), round(b.duration, 3)) for b in a.blocks]
+    for kind, name, t in plan:
+        ok, text = K.add(scene, kind, name, at=t)
+        _check(ok, f"'{name or kind}' at {t:g} s: {text}")
+    want = film()
+    scene.fresing.animations.clear()
+    for kind, name, t in plan:
+        d = D.held(scene, (kind, name, ""), t)
+        _check(d.ghost.ok and abs(d.at - t) < 1e-6, f"'{name or kind}' held at {t:g} s: {d.ghost.words}")
+        ok, text = d.drop()
+        _check(ok, f"'{name or kind}' let go at {t:g} s: {text}")
+    _check(film() == want, f"the drags made {film()}, the clicks {want}")
+    d = D.held(scene, ("POSE", "Down", ""), 2.0)
+    _check("instead of Up" in d.ghost.words, f"held on the key of 'Up' it says {d.ghost.words!r}")
+    d.leave()
+    _check(d.drop() == (False, "") and anim_bars.STATE["ghost"] is None and film() == want, "let go beside the time line")
+    a = animation.active(scene)
+    with animation.growing():
+        for i in range(60 - len(a.blocks)):
+            key_states.drop(scene, a, key_states.pose(("Up", "Half", "Down")[i % 3]), 7.0 + i)
+    line = D.Line(px_per_frame=1.0)
+    d = D.held(scene, ("POSE", "Up", ""), 20.0, line)
+    t0 = time.perf_counter()
+    for i in range(50):
+        d.over(line, line, line.x_of(20.0) + 13 * i, 100)
+    ms = (time.perf_counter() - t0) / 50 * 1000
+    d.leave()
+    K.forget()
+    ctx.metric("a mouse move beside 60 keys", ms, "ms")
+    return f"six drags = six clicks; nothing written before the release; a mouse move beside 60 keys {ms:.1f} ms"
 
 
 @line("anim.film_things", "Saved scenes, visibility sets, labels, cards and music on the time line", "0.2.681",

@@ -57,10 +57,19 @@ def _drives_mechanism(context, op, j, what: str) -> bool:
 
 
 def _active_joint(context):
-    s = context.scene.fresing
-    if 0 <= s.joints_index < len(s.joints):
-        return s.joints[s.joints_index]
-    return None
+    """The joint the panel shows (of a ready joint: one of its sliders, task 0857c)."""
+    from . import joint_sets
+    return joint_sets.picked(context.scene)
+
+
+def _in_a_set(context, op, j, what: str) -> bool:
+    """Task 0857c: True (and a warning) when ``j``'s axis, type or order belong to a ready joint."""
+    from . import joint_sets
+    why = joint_sets.why_not(context.scene, j, what) if j is not None else ""
+    if why:
+        context.scene.fresing.last_message = why
+        op.report({"WARNING"}, why)
+    return bool(why)
 
 
 def _valid_joint(context) -> bool:
@@ -268,7 +277,8 @@ class FRESING_OT_joint_pick_axis(bpy.types.Operator):
         if self.mode == "EDIT" and not _valid_joint(context):
             self.report({"WARNING"}, "This joint is broken (its arrow was deleted): remove it and add it again")
             return {"CANCELLED"}
-        if self.mode == "EDIT" and _drives_mechanism(context, self, _active_joint(context), "change"):
+        if self.mode == "EDIT" and (_drives_mechanism(context, self, _active_joint(context), "change")
+                                    or _in_a_set(context, self, _active_joint(context), "change its axis")):
             return {"CANCELLED"}
         if self.mode == "NEW" and not self.movers:
             movers = selected_movers(context)
@@ -399,6 +409,10 @@ class FRESING_OT_joint_remove(bpy.types.Operator):
         j = _active_joint(context)
         if _drives_mechanism(context, self, j, "remove"):
             return {"CANCELLED"}
+        from . import joint_sets
+        st = joint_sets.of(scene, j)
+        if st is not None:                                    # task 0857c: the whole ready joint
+            return self._remove_set(context, st)
         name = j.name
         below = joints.rides_on(scene, j)
         below = below.name if below is not None else ""      # names only: removing shifts the list items
@@ -417,6 +431,26 @@ class FRESING_OT_joint_remove(bpy.types.Operator):
             msg = f"Joint '{name}' removed; " + "; ".join(msgs)
             scene.fresing.last_message = msg
             self.report({"INFO"}, msg)
+        return {"FINISHED"}
+
+
+    def _remove_set(self, context, st):
+        from . import joint_sets
+        scene = context.scene
+        for x in st.joints:
+            if _drives_mechanism(context, self, x, "remove"):
+                return {"CANCELLED"}
+        name, own = st.name, set(st.names)
+        above = [r.name for x in st.joints for r in joints.riders(scene, x) if r.name not in own]
+        freed = [n for n in joint_sets.remove(scene, st) if n not in own]
+        msg = f"'{name}' removed, with the {len(own)} joints it was made of"
+        if above:
+            msg += "; " + ", ".join(f"'{a}'" for a in above) + " now sit" + ("s" if len(above) == 1 else "") + " on what it sat on"
+        if freed:
+            msg += "; " + ", ".join(f"'{a}'" for a in freed) + " followed it and now move" + (
+                "s by itself" if len(freed) == 1 else " by themselves")
+        scene.fresing.last_message = msg
+        self.report({"INFO"}, msg)
         return {"FINISHED"}
 
 
@@ -466,7 +500,8 @@ class FRESING_OT_joint_flip(bpy.types.Operator):
         return _valid_joint(context)
 
     def execute(self, context):
-        if _drives_mechanism(context, self, _active_joint(context), "change"):
+        if _drives_mechanism(context, self, _active_joint(context), "change") or \
+                _in_a_set(context, self, _active_joint(context), "turn its axis round"):
             return {"CANCELLED"}
         joints.flip(context.scene, _active_joint(context))
         return {"FINISHED"}
@@ -487,7 +522,7 @@ class FRESING_OT_joint_axis_preset(bpy.types.Operator):
 
     def execute(self, context):
         j = _active_joint(context)
-        if _drives_mechanism(context, self, j, "change"):
+        if _drives_mechanism(context, self, j, "change") or _in_a_set(context, self, j, "change its axis"):
             return {"CANCELLED"}
         o, _d = joints.axis_world(j)
         joints.set_axis(context.scene, j, o, _axis_vector(self.axis), ref=None)
@@ -514,7 +549,8 @@ class FRESING_OT_joint_kind(bpy.types.Operator):
         return _valid_joint(context)
 
     def execute(self, context):
-        if _drives_mechanism(context, self, _active_joint(context), "change"):
+        if _drives_mechanism(context, self, _active_joint(context), "change") or \
+                _in_a_set(context, self, _active_joint(context), "change its type"):
             return {"CANCELLED"}
         joints.set_kind(context.scene, _active_joint(context), self.kind)
         return {"FINISHED"}
@@ -529,6 +565,7 @@ class FRESING_OT_joint_members(bpy.types.Operator):
 
     action: EnumProperty(items=[("ADD", "Add selected", ""), ("REMOVE", "Remove selected", ""),
                                 ("SELECT", "Select", "")], default="ADD")
+    joint: StringProperty(options={"SKIP_SAVE", "HIDDEN"})          # task 0857c: one of a ready joint's; '' = the picked one
 
     @classmethod
     def description(cls, context, properties):
@@ -544,8 +581,9 @@ class FRESING_OT_joint_members(bpy.types.Operator):
         return _valid_joint(context)
 
     def execute(self, context):
-        j = _active_joint(context)
+        from . import joint_sets
         scene = context.scene
+        j = joint_sets.holder(scene, scene.fresing.joints.get(self.joint) or _active_joint(context))
         if self.action == "SELECT":
             for ob in context.selected_objects:
                 ob.select_set(False)
@@ -652,6 +690,11 @@ class FRESING_OT_joint_follow(bpy.types.Operator):
             return {"CANCELLED"}
         below = joints.rides_on(scene, j)            # telescope: a section follows the one it rides on
         free = [n for n in ok if not joints.find(scene, n).follows]
+        from . import joint_sets
+        st = joint_sets.of(scene, j)                 # task 0857c: a ready joint's slider rather follows one outside it
+        if st is not None:
+            out = [n for n in (free or ok) if n not in st.names]
+            below, free = None, out or free
         pick = below.name if below is not None and below.name in ok else (free or ok)[0]
         joints.set_follows(scene, joints.find(scene, name), pick)
         joints.find(scene, name)["_follow_error"] = ""
@@ -1102,7 +1145,7 @@ class FRESING_OT_block_duplicate(bpy.types.Operator):
         from . import camera_moves
         with camera_moves.quiet():              # task 0854b: a ready-made move's options key nothing half-way
             for key in b.bl_rna.properties.keys():
-                if key in ("rna_type", "start_typed", "duration_typed"):    # other views of start / duration: setting
+                if key in ("rna_type", "start_typed", "duration_typed", "ramp_typed"):    # other views of start / duration: setting
                     continue                                                 # one switches the rule it follows (0809)
                 try:
                     setattr(nb, key, getattr(b, key))
@@ -2146,6 +2189,9 @@ class FRESING_OT_queue_stop(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
+        from . import ops_server
+        if ops_server.server_runs(context.scene):       # task 0878b
+            return ops_server.stop_tip(properties.now)
         if properties.now:
             return ("Stops the job that renders, at once; the frame being rendered is lost. The other jobs stay "
                     "waiting for Start queue. Render again on the stopped job's row goes on where a film stopped")
@@ -2157,6 +2203,13 @@ class FRESING_OT_queue_stop(bpy.types.Operator):
             msg = queue.OWN_STOP_WORDS
         elif self.now:
             queue.kill(context.scene)
+            from . import ops_server
+            if ops_server.server_runs(context.scene):    # task 0878b: the first press; it ends when the server heard it
+                msg = "The server stops this job now. Stop now again: this PC does not wait for it"
+                context.scene.fresing.last_message = msg
+                self.report({"INFO"}, msg)
+                queue.redraw()
+                return {"FINISHED"}
             n = sum(1 for j in context.scene.fresing.queue if j.status == "WAITING")
             msg = "Stopped" + (f" – {plural(n, 'other job')} still {'waits' if n == 1 else 'wait'} for Start queue"
                                if n else "")
