@@ -226,7 +226,7 @@ def _rail(b):
     at = b.new("ShaderNodeNewGeometry").outputs["Position"]
     n1, n2 = b.noise(at, 55.0, 5.0, 0.65), b.noise(at, 5.0, 4.0)
     streak = b.noise(at, 700.0, 2.0, 0.6)
-    rust = b.col(b.ramp(n1, 0.28, 0.72), (0.060, 0.035, 0.024), (0.158, 0.086, 0.052))
+    rust = b.col(b.ramp(n1, 0.28, 0.72), (0.050, 0.033, 0.026), (0.124, 0.079, 0.055))
     rust = b.vec("SCALE", rust, scale=b.ramp(n2, 0.25, 0.75, 0.62, 1.12))
     scale_ = b.col(b.ramp(n2, 0.3, 0.7), (0.075, 0.062, 0.055), (0.130, 0.098, 0.080))         # new: the mill's skin
     side = b.col(b.ramp(b.math("ADD", age, b.math("MULTIPLY_ADD", n1, 0.4, -0.2)), 0.05, 0.35), scale_, rust)
@@ -295,13 +295,20 @@ def _paving(b):
     age = b.own(AGE)
     fine, broad = b.noise(world, 210.0, 3.0, 0.7), b.noise(world, 0.9, 6.0, 0.62)
     c = b.col(age, (0.400, 0.390, 0.365), (0.235, 0.222, 0.200))
-    c = b.vec("SCALE", c, scale=b.math("MULTIPLY_ADD", own, 0.34, 0.80))
+    c = b.vec("SCALE", c, scale=b.math("MULTIPLY_ADD", own, 0.42, 0.62))
     c = b.vec("SCALE", c, scale=b.ramp(broad, 0.25, 0.75, 0.52, 1.10))
     c = b.vec("SCALE", c, scale=b.ramp(fine, 0.3, 0.7, 0.84, 1.08))
     tyres = b.ramp(b.noise(world, 1.0, 4.0, 0.6, (0.10, 1.9, 0.0)), 0.52, 0.74)       # what drives there leaves long dark smears
     c = b.vec("SCALE", c, scale=b.math("SUBTRACT", 1.0, b.math("MULTIPLY", tyres, 0.30)))
-    rust = b.times(b.hump(ay, 0.78, 0.10), b.ramp(b.noise(world, 6.0, 4.0), 0.3, 0.7, 0.3, 1.0), age)
-    c = b.col(b.math("MULTIPLY", rust, 0.65), c, (0.120, 0.066, 0.038))
+    patch = b.ramp(b.noise(world, 5.0, 5.0, 0.65), 0.30, 0.70, 0.15, 1.0)
+    # grime gathers in the joints (every 2 m) and beside the rails
+    end = b.math("MULTIPLY", b.math("ABSOLUTE", b.math("SUBTRACT", b.math("FRACT", b.math("DIVIDE", m, 2.0)), 0.5)), 2.0)
+    grime = b.math("MAXIMUM", b.math("MULTIPLY", b.ramp(end, 0.90, 1.0), 0.85), b.hump(ay, 0.76, 0.16))
+    c = b.col(b.times(grime, patch, b.math("MULTIPLY_ADD", age, 0.75, 0.10)), c, (0.055, 0.047, 0.040))
+    rust = b.times(b.hump(ay, 0.76, 0.09), patch, age)
+    c = b.col(b.math("MULTIPLY", rust, 0.55), c, (0.105, 0.062, 0.038))
+    spill = b.times(b.ramp(b.noise(world, 1.7, 3.0, 0.5), 0.60, 0.66), age)                # drips and spills
+    c = b.vec("SCALE", c, scale=b.math("SUBTRACT", 1.0, b.math("MULTIPLY", spill, 0.55)))
     crack = _cracks(b, world, 0.42, 0.004)
     crack = b.times(crack, b.ramp(age, 0.4, 0.9), b.ramp(b.noise(world, 0.22, 2.0), 0.52, 0.60))
     c = b.vec("SCALE", c, scale=b.math("SUBTRACT", 1.0, b.math("MULTIPLY", crack, 0.7)))
@@ -324,7 +331,7 @@ def _asphalt(b):
     world = b.new("ShaderNodeNewGeometry").outputs["Position"]
     age = b.own(AGE)
     fine, broad = b.noise(world, 170.0, 3.0, 0.75), b.noise(world, 0.7, 6.0, 0.6)
-    c = b.col(age, (0.030, 0.030, 0.031), (0.105, 0.101, 0.095))
+    c = b.col(age, (0.028, 0.028, 0.029), (0.082, 0.078, 0.073))
     c = b.vec("SCALE", c, scale=b.ramp(broad, 0.25, 0.75, 0.75, 1.25))
     c = b.vec("SCALE", c, scale=b.ramp(fine, 0.3, 0.7, 0.55, 1.6))
     crack = b.times(_cracks(b, world, 0.5, 0.005), b.ramp(age, 0.4, 0.9), b.ramp(b.noise(world, 0.2, 2.0), 0.50, 0.58))

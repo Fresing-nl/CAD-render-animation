@@ -57,12 +57,12 @@ class Look:
                 raise ValueError(f"{k} goes from 0 to 1, not {getattr(self, k)}")
 
 
-USED = {"high_speed": 1.0, "main": 0.9, "side": 0.65, "freight": 0.7, "tram": 0.85, "metro": 0.95, "crane": 0.6}
+USED = {"high_speed": 1.0, "main": 0.9, "side": 0.65, "yard": 0.38, "port": 0.40, "industry": 0.30, "tram": 0.85, "metro": 0.95}
 
 
 def usual_look(t: N.Laid) -> Look:
     """What a track looks like when nobody says anything: from its kind and what it is used for."""
-    k, use = t.type, USED.get(t.use.id, 0.35)
+    k, use = t.type, USED.get(t.use.id, 0.38)
     age = S.OF_TYPE[k.age]
     if age == "WORN":
         use = min(use, 0.30)
@@ -372,7 +372,7 @@ def _paving(cell: Cell, way: _Way, m0: float, m1: float) -> None:
         first, last = int(math.floor(m0 / 2.0)), int(math.ceil(m1 / 2.0))
         rng = np.random.default_rng(zlib.crc32(t.id.encode()) % 100000 + first)
         for i in range(first, last):
-            p0, p1 = max(i * 2.0, m0) + 0.005, min(i * 2.0 + 2.0, m1) - 0.005
+            p0, p1 = max(i * 2.0, m0) + 0.007, min(i * 2.0 + 2.0, m1) - 0.007
             if p1 - p0 < 0.05:
                 continue
             for y0, y1 in across:
