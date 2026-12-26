@@ -64,7 +64,7 @@ fn(id="poses.explode", order=840, task_ws=('animator', 'reviewer'), short="View 
    manual_estimate=("part", 20, "move each part out along its own direction and key it"))
 fn(id="poses.exploded_views", order=850, task_ws=('animator', 'reviewer'), headline=True, title="Exploded views: Explode in one click, then click a part and move it",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="exploded-views",
-   tour=("exploded_views", "exploded_stack", "xview_trails"), pccheck=("motion.exploded_views",), lesson="crane:12", since="0.2.380",
+   tour=("exploded_views", "exploded_stack", "xview_trails"), pccheck=("motion.exploded_views",), lesson="crane:13", since="0.2.380",
    changed="0.2.540",     # task 0696: Duplicate copies every choice (trail lines, Unscrew)
    workspaces=("offshore", "product", "education"), short="Exploded views",
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
@@ -80,7 +80,7 @@ fn(id="poses.unscrew", order=870, short="Unscrew", title="Screws and nuts unscre
 # task 0309: lead motions – one slider per function, on the top bar in every workspace and in the Client view
 fn(id="motion.lead_motions", order=2310, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Lead motions", title="Lead motions: one slider per function of the machine",
    family="motion", panel="TOPBAR_PT_fresing_lead", button="fresing.lead_play", guide="lead-motions",
-   tour=("lead_motions",), pccheck=("motion.lead_motion", "lifting.multi_slider"), lesson="crane:14", since="0.2.236", changed="0.2.544",
+   tour=("lead_motions",), pccheck=("motion.lead_motion", "lifting.multi_slider"), lesson="crane:15", since="0.2.236", changed="0.2.544",
    headline=True,
    workspaces=_WORK + ("client", "lifting"),         # (and every task workspace: _COMMON)
    manual_estimate=("use", 60, "move each joint of the function one after another in the joint box"))
@@ -126,6 +126,21 @@ fn(id="motion.drive_step", order=2329, task_ws=('animator', 'builder', 'video'),
    title="The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_add_step", guide="drive-step", tour=("drive",),
    pccheck=("motion.drive",), since="0.2.652")
+# task 0847g: a vehicle on its wheels drives as itself
+fn(id="motion.drive_wheels", order=2329.2, task_ws=('animator', 'builder', 'video'), short="Wheels turn", headline=True,
+   title="A vehicle on its wheels drives as itself: its wheels steer and roll along the path", family="motion",
+   panel="FRESING_PT_drive", text="Drives as", button="fresing.drive_kind", guide="vehicle-drive",
+   tour=("vehicle_drive_car", "vehicle_drive_truck"), pccheck=("motion.vehicle_drive",), since="0.2.682",
+   manual_estimate=("use", 900, "work out how far every wheel turns along the way and key each one and the steering"))
+fn(id="motion.soil", order=2329.82, task_ws=('animator', 'builder', 'video'), short="Live ground", headline=True,
+   title="Live ground: parts that cut, push and heap up the soil while they move, in the view and in the film", family="motion",
+   panel="FRESING_PT_soil", button="fresing.soil_tick", guide="live-ground", tour=("soil", "soil_hand"),
+   pccheck=("motion.soil",), since="0.2.676",
+   manual_estimate=("use", 3600, "model a trench and its heaps by hand for every stage of the digging"))
+fn(id="motion.soil_kind", order=2329.86, task_ws=('animator', 'builder', 'video'), short="Kind of soil",
+   title="The soil of the live ground: sand, clay, gravel or mud, hard ground below, what is taken away, what falls in again",
+   family="motion", panel="FRESING_PT_soil", prop="kind", guide="live-ground-soil", tour=("soil",),
+   pccheck=("motion.soil",), since="0.2.676")
 # task 0846d: driven with the keys, kept as takes
 fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'), short="Drive yourself", headline=True,
    title="Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
@@ -136,3 +151,7 @@ fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video
    title="Takes of a drive: keep several, pick one, drive a stretch again from any place on the line", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive again from this dot…", guide="drive-takes", tour=("drive_live",),
    pccheck=("motion.drive_live",), since="0.2.667")
+fn(id="motion.drive_device", order=2329.8, task_ws=('animator', 'builder', 'video'), short="Drive controller",
+   title="Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > "
+   "Controllers", family="motion", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="drive-controller",
+   tour=("drive_device",), pccheck=("motion.drive_device",), since="0.2.682")

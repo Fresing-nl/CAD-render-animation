@@ -222,7 +222,7 @@ Width **1,993**, with mirrors about 2,426. Rear overhang from the lengths: short
 | Height | 1,927 – 1,951 | 1,924 – 1,951 |
 | Turning circle | 11.1 – 12.5 m | 11.8 – 13.4 m |
 
-One roof. Width **1,985**, mirrors 2,212. Under the van 158, sill 632. Sliding door 757 × 1,162, rear flap 1,275 × 1,096. **Cargo** [O: [VW UK][bzc]]: 3.9 m³, room 2,208 × 1,732 × 1,279, 1,230 between the arches, sill 623; two pallets, 2 or 3 seats [S]; wheels 18 – 21 inch. **VW UK lists the closed van only in the normal length;** the long one is on the sheets as a people carrier. His taste names both: make both, but let Random take the long closed one seldom.
+One roof. Width **1,985**, mirrors 2,212. Under the van 158, sill 632. Sliding door 757 × 1,162, rear flap 1,275 × 1,096. **Cargo** [O: [VW UK][bzc]]: 3.9 m³, room 2,208 × 1,732 × 1,279, 1,230 between the arches, sill 623; two pallets, 2 or 3 seats [S]; wheels 18 – 21 inch. **VW UK lists the closed van only in the normal length;** the long one is on the sheets as a people carrier. **Make both lengths (owner, 25 Dec: "Yes also the long one");** Random takes the long closed one seldom (our proposal).
 
 ## Type 6 old: LT, first shape (1975 – 1995) [W, S]
 
@@ -438,7 +438,7 @@ The second table is general knowledge, **not read at a source**: good for pictur
 - **For a:** use "The steps for a's table"; not every length has every roof.
 - **For e:** a double cab costs 800 of bed; box, tipper and flat bed are most of what one sees.
 - **Weak spots:** all of types 4, 6 and 7 come from an encyclopedia and searches, not from VW (VW's press site has a brochure of the first Crafter but refuses automatic reading). The newest Transporter's high roof has two answers (2,480 and 1,983); 2,480 fits its load height. Bodies in section 3 are mostly estimates. The Dutch and German law sites could not be read.
-- **For the owner / lead:** (1) VW UK sells the closed ID. Buzz only in the normal length. (2) The Multivan and California of today are cars, not vans: better with 0836e3. (3) Small electric delivery vehicles need a frame of their own: with 0836e2?
+- **For the owner / lead:** (1) VW UK sells the closed ID. Buzz only in the normal length; the owner wants the long one too (25 Dec): settled. (2) The Multivan and California of today are cars, not vans: better with 0836e3. (3) Small electric delivery vehicles need a frame of their own: with 0836e2?
 - **Glass still to measure:** first Crafter, LT, both Bullis (d and i, on photos).
 - **Tests:** none, findings only. **Subagents:** none. **Model · effort:** as in the brief; right for the reading, the measuring of glass was heavier than Medium.
 

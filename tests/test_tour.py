@@ -5,6 +5,7 @@ The whole automatic run (every stop rendered, the report) runs in the real Blend
 "tour"; here it runs for a few stops.
 """
 
+import glob
 import json
 import os
 
@@ -119,8 +120,8 @@ def test_claude_md_has_the_tour_rule():
 
 # Task 0583c: the tour's sets are made when a test first needs one (``Built.need``), not all 65 before the first test
 # (4–5 min on GitHub): each test then costs about its own sets, and a shard plugin can put the tests in different jobs.
-# The whole build is still checked – in BUILD_PIECES pieces, each building its own sets (``Built.build``).
-BUILD_PIECES = 4
+# The whole build is still checked – in PARTS pieces, each building its own sets (``Built.build``).
+PARTS = 10         # the files test_tour_go_1.py … _10.py: each makes its sets and runs their stops
 
 
 class Built:
@@ -177,31 +178,51 @@ def built(tmp_path_factory):
 SET_SECONDS = json.load(open(os.path.join(os.path.dirname(__file__), "data", "tour_set_seconds.json"), encoding="utf-8"))
 # What is too much (task 0792; before it one number every new set raised, 240 -> 560 s): the sets of a piece together a
 # quarter slower than they were recorded, on the yardstick of tests/steady.py. A new set brings its own seconds along.
+# Never less than SLACK seconds on top (task 0877a): a piece is a tenth of the tour now, and on a loaded runner a tenth
+# swings more than a quarter did (127 s against 85 recorded) – the slack is what a quarter of the tour had.
 SLOWER = 1.25
+SLACK = 55.0
 
 
 def _box(sets) -> float:
     """The seconds the build of ``sets`` may take."""
     mean = sum(SET_SECONDS.values()) / len(SET_SECONDS)
-    return SLOWER * sum(SET_SECONDS.get(k, mean) for k in sets)
+    recorded = sum(SET_SECONDS.get(k, mean) for k in sets)
+    return max(SLOWER * recorded, recorded + SLACK)
 
 
-def _piece(i):
-    return [k for n, k in enumerate(tour.SETS) if n % BUILD_PIECES == i]
+# The sets that cost most in their stops' checks: they are dealt first, so the pieces come out about even.
+HEAVY = {"liquid4": 120, "lifting": 100, "liquid5": 95, "multi_lift": 60}
 
 
-@pytest.mark.parametrize("piece", range(BUILD_PIECES))
-def test_the_tour_builds_every_project(built, piece):
-    sets = _piece(piece)
+def part_sets(part: int) -> list:
+    """The sets of piece ``part`` (0 … PARTS - 1): the longest first into the piece with the least so far."""
+    mean = sum(SET_SECONDS.values()) / len(SET_SECONDS)
+    weight = {k: HEAVY.get(k, 0) + SET_SECONDS.get(k, mean) + 2 * sum(st.set == k for st in tour.STOPS)
+              for k in tour.SETS}
+    load, got = [0.0] * PARTS, [[] for _ in range(PARTS)]
+    for k in sorted(tour.SETS, key=lambda k: (-weight[k], k)):
+        i = min(range(PARTS), key=lambda i: (load[i], i))
+        load[i] += weight[k]
+        got[i].append(k)
+    return [k for k in tour.SETS if k in got[part]]
+
+
+def test_the_pieces_take_every_set():
+    assert sorted(k for i in range(PARTS) for k in part_sets(i)) == sorted(tour.SETS)
+    files = glob.glob(os.path.join(os.path.dirname(__file__), "test_tour_go_*.py"))
+    assert len(files) == PARTS, sorted(files)
+
+
+def check_build(built, sets):
     out = built.build(*sets)
     assert out["errors"] == {}
     assert set(out["files"]) == set(sets)
-    assert sorted(k for i in range(BUILD_PIECES) for k in _piece(i)) == sorted(tour.SETS)    # the pieces: every set
     if tour.HUB_SET in sets:
         assert out["hub"] == tour.hub_path(built.folder, "9.9.9") and os.path.isfile(out["hub"])
     # The box catches a set that gets much slower, not the runner's speed of the day (tasks 0371, 0583c, 0771): the clock
     # on the yardstick; making the sets lighter is the tour lane's.
-    clock = sum(out["seconds"].values())
+    clock = sum(out["seconds"][k] for k in sets)
     took = steady.scaled(clock, steady.yard())
     assert took < _box(sets), (f"{took:.0f} s on the yardstick ({clock:.0f} s clock), box {_box(sets):.0f} s – "
                                "tests/data/tour_set_seconds.json has each set's recorded seconds", out["seconds"])
@@ -212,8 +233,7 @@ def test_the_recorded_seconds_name_real_sets():
     assert all(0 < v < 60 for v in SET_SECONDS.values()), "a set of a minute: make it lighter (every run builds it)"
 
 
-@pytest.mark.parametrize("stop_id", [s.id for s in tour.STOPS])
-def test_go_sets_the_stop_up_and_its_check_passes(built, stop_id):
+def check_go(built, stop_id):
     bpy, folder, _out = built
     st = tour.find(stop_id)
     tour.open_set(folder, "9.9.9", st.set)
@@ -459,8 +479,7 @@ def test_the_queue_stop_adds_its_jobs_at_go(built):
         sc.fresing.queue.remove(i)
 
 
-@pytest.mark.parametrize("set_id", list(tour.SETS))       # row 7 + B4 row 5: every set (task 0583c: one test each)
-def test_no_learning_project_stores_an_absolute_output_folder(built, set_id):
+def check_no_absolute_output(built, set_id):              # row 7 + B4 row 5: every set (task 0583c: one test each)
     bpy, folder, out = built
     tour.open_set(folder, "9.9.9", set_id)
     assert bpy.context.scene.fresing.out_folder == "", set_id

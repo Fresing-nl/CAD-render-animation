@@ -23,7 +23,11 @@ def addon():
     fresing_render.unregister()
 
 
-@pytest.mark.parametrize("name", ["AT-40", "AT-100", "AT-250", "AT-500"])
-def test_every_own_pose_is_clean(name, tmp_path):
+def check_own_poses(name, tmp_path):
     r = LR.Rigged(name, out=str(tmp_path / "cache"))
     assert LR.clash_rows(r, LR.pose_tour(r, seconds=0.6)) == []
+
+
+@pytest.mark.parametrize("name", ["AT-40", "AT-250"])
+def test_every_own_pose_is_clean(name, tmp_path):
+    check_own_poses(name, tmp_path)

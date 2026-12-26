@@ -121,7 +121,8 @@ def _water(scene) -> set:
     """The names of what is only water (the sea and its foam, a pond): no ground."""
     from . import surroundings
     return {o.name for o in scene.objects
-            if o.get(surroundings.TAG) in ("sea", "hull_foam", "spray", "sea_cut") or "fr_terrain_water" in o}
+            if o.get(surroundings.TAG) in ("sea", "hull_foam", "spray", "sea_cut") or "fr_terrain_water" in o
+            or "fr_moving_water" in o}
 
 
 def _stands(scene, hung: _Hung, M: np.ndarray, ignore: set, ground: float) -> bool:
