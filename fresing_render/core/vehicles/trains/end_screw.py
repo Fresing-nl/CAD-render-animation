@@ -44,15 +44,17 @@ def buffer(s, v, z, X, n):
     back = [np.array([(-.090 - .012 * (1 - k), APART + y * k, z + u * k) for y, u in ring]) for k in (.92, .30)]
     s.both(M.loft("BUFFER HEAD", "castiron", [*fr, *rim, *back]))
     if v.near:                                                    # the greased patch in the middle, shiny from rubbing
-        t = np.linspace(0, 2 * math.pi, v.pick(60, 30, 12), endpoint=False)
+        t = np.linspace(0, 2 * math.pi, v.pick(60, 14, 12), endpoint=False)
         rag = .86 + .07 * np.sin(3 * t + .8) + .05 * np.sin(7 * t + 2.1) + .035 * np.sin(13 * t) + .02 * np.sin(23 * t + 1)      # smeared: no straight edge anywhere
         blot = np.stack([w * .90 * rag * np.sign(np.cos(t)) * np.abs(np.cos(t)) ** .62, h * .90 * rag * np.sign(np.sin(t)) * np.abs(np.sin(t)) ** .62], 1)
-        spot = [np.array([(face(y * k, u * k) + .0010, APART + y * k, z + u * k) for y, u in blot]) for k in np.linspace(.10, 1, v.pick(6, 3, 2))]
+        spot = [np.array([(face(y * k, u * k) + .0010, APART + y * k, z + u * k) for y, u in blot]) for k in np.linspace(.10, 1, v.pick(6, 2, 2))]
         s.both(M.loft("BUFFER GREASE", "greased", spot))
     prof = [(0, -.085), (.112, -.085), (.112, -.098), (.098, -.106), (.094, -.112), (.094, -.20), (0, -.20)]
     s.both(M.turned("BUFFER PLUNGER", "castiron", prof[::-1], n).moved(_x(), (0, APART, z)))
     case = [(0, X), (.158, X), (.158, X + .055), (.140, X + .075), (.134, X + .11), (.134, -.262), (.146, -.255), (.146, -.240), (.132, -.234), (.142, -.222), (.142, -.188), (.130, -.176), (.098, -.176), (.098, -.20), (0, -.20)]
-    s.both(M.turned("BUFFER CASE", "chassis", case, n).moved(_x(), (0, APART, z)))
+    if not v.close:
+        case = [(0, X), (.150, X), (.150, X + .06), (.134, X + .09), (.134, -.20), (0, -.20)]
+    s.both(M.turned("BUFFER CASE", "chassis", case, v.pick(28, 12, 6)).moved(_x(), (0, APART, z)))
     for k in range(4 if v.close else 0):                         # ribs from the flange to the casing
         a = math.radians(45 + 90 * k)
         s.both(M.slab("BUFFER RIB", "chassis", [(X + .02, .125), (X + .20, .125), (X + .03, .20), (X + .02, .20)], SIDE, -.007, .007, .002, seg=1).moved(np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]]), (0, APART, z)))

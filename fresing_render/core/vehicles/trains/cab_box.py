@@ -60,7 +60,7 @@ def body(c: Cabin) -> Body:
 
 def _low(*a, **k):
     """A plate of the frame: its edges broken once, not rolled."""
-    return M.slab(*a, **{"seg": 1, **k})
+    return M.slab(*(a if M.close() else [*a[:6], 0]), **{"seg": 1, **k})
 
 
 @lru_cache(8)
@@ -174,7 +174,7 @@ def face(s, q, c, v, mouth):
     q.frame("GRILLE FRAME", "black", mouth, [(-.030, -.004), (.012, -.006), (.018, .002), (.014, .016), (-.030, .020)], n=v.pick(140, 60, 20))
     P, N = front_line(q.S, [(0, z(2.165))])
     s.put(fr_badge(P[0], N[0], .175, v.close))
-    s.put(on_front(q, M.letters("905 001", .090, "white", weight=.15), .345, z(2.125)))                        # the locomotive's number beside the badge
+    s.put(on_front(q, M.letters("905 001", .088, "white", weight=.15, name="FRONT NUMBER"), .330, z(2.125)))                        # the locomotive's number beside the badge
     if v.close:                                                   # the sign that warns of the wire, on the roof's edge
         for x, h in ((.30, 3.40), (1.92, 3.40)):
             P, N = side_line(q.S, [(x, z(h))])
@@ -217,7 +217,7 @@ def wiper(s, q, c, v, sgn):
     s.put(revolve("WIPER BEARING", "blackpaint", [(0, .075), (.022, .072), (.026, .055), (.034, .048), (.036, 0), (0, 0)], v.pick(24, 14, 6), "x").moved(t=F))
     for d in (0, .030):
         A = np.array([F + [.052, d * sgn, 0], a[0] + na[0] * .052 + [0, d * sgn, 0], a[1] + na[1] * .050 + [0, d * sgn, 0], a[2] + na[2] * .036 + [0, d * .5 * sgn, 0]])
-        s.put(tube("WIPER ARM", "blackpaint", A, .0065, v.pick(8, 6, 4), spline=4))
+        s.put(tube("WIPER ARM", "blackpaint", A, .0065, v.pick(8, 5, 4), spline=v.pick(4, 2, 0)))
     s.put(bar("WIPER BLADE", "black", b + nb * .014, [(.016, -.006), (.016, .006), (.004, .010), (-.014, .002), (-.014, -.002), (.004, -.010)], nb))
     s.put(rbox("WIPER JOINT", "blackpaint", (.022, .050, .036), tuple(a[2] + na[2] * .032), .005, 1))
 
@@ -229,7 +229,7 @@ def sides(s, q, c, v):
     for x in (.345, 1.195):
         a, b = 1.150 + c.a, z(2.820)
         y = w + .046
-        s.both(tube("DOOR RAIL", "stainless", [(x, w - .02, a), (x, y - .012, a + .004), (x, y, a + .035), (x, y, (a + b) / 2), (x, y, b - .035), (x, y - .012, b - .004), (x, w - .02, b)], .0150, v.pick(12, 7, 4), spline=3))
+        s.both(tube("DOOR RAIL", "stainless", [(x, w - .02, a), (x, y - .012, a + .004), (x, y, a + .035), (x, y, (a + b) / 2), (x, y, b - .035), (x, y - .012, b - .004), (x, w - .02, b)], .0150, v.pick(12, 6, 4), spline=v.pick(3, 0, 0)))
         if v.near:
             for h in (a, b):
                 s.both(revolve("RAIL FOOT", "stainless", [(0, .008), (.030, .008), (.034, .004), (.034, 0), (0, 0)], v.pick(14, 8, 6), "y").moved(t=(x, w - .002, h)))
@@ -272,8 +272,9 @@ def inside(s, q, c, v):
         T = [t for i in range(m - 1) for j in range(n - 1) for t in ((i * n + j, i * n + j + 1, (i + 1) * n + j), (i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j))]
         s.put(part("BLIND", "headliner", P, np.array(T), 40), part("BLIND", "headliner", P - [.002, 0, 0], np.array(T)[:, ::-1], 40), tube("BLIND BAR", "alu", P[:n], .008, v.pick(8, 5, 4)))
     s.put(M.slab("DESK", "interior", [(2.05, z(1.45)), (2.68, z(1.45)), (2.80, z(2.30)), (2.72, z(2.43)), (2.45, z(2.40)), (2.12, z(2.20)), (2.05, z(2.12))], SIDE, -1.12 * c.k, 1.12 * c.k, .02))
+    sg = v.pick(2, 0, 0)
     for y in (.62, -.62):
-        s.put(rbox("SEAT", "seat", (.50, .50, .13), (1.42, y, z(1.98)), .05, 2), rbox("SEAT BACK", "seat", (.13, .48, .66), (1.17, y, z(2.36)), .05, 2), rbox("SEAT HEAD", "seat", (.10, .28, .18), (1.14, y, z(2.80)), .04, 2))
+        s.put(rbox("SEAT", "seat", (.50, .50, .13), (1.42, y, z(1.98)), .05, sg), rbox("SEAT BACK", "seat", (.13, .48, .66), (1.17, y, z(2.36)), .05, sg), rbox("SEAT HEAD", "seat", (.10, .28, .18), (1.14, y, z(2.80)), .04, sg))
         s.close(revolve("SEAT POST", "black", [(0, 0), (.06, 0), (.05, .48), (0, .48)], 16, "z").moved(t=(1.42, y, z(1.43))))
     if not v.close:
         return
@@ -308,9 +309,9 @@ def chin(s, c, v):
     ladder(s, a, w, v)
     box(s, a, c, v, top)
     # ---- before the first wheel: the sand box with its lid, the fat air duct that comes down behind the frame's side, the driver's steps' heater; it is dark and full there
-    s.box("SAND BOX", "chassis", (1.55, 2.40), (.42, w - .10), (.52 + a, top - .02), .03, 2, both=True)
-    s.box("SAND BOX", "dark", (1.20, 2.45), (-.44, .44), (.46 + a, top - .02), .02, 1)
-    s.both(tube("AIR DUCT", "chassis", [(1.36, w - .20, 1.24 + a), (1.36, w - .20, .84 + a), (1.33, w - .21, .60 + a), (1.22, w - .24, .44 + a), (1.10, w - .27, .40 + a)], .092, v.pick(24, 12, 5), spline=v.pick(5, 3, 0)))
+    s.box("SAND BOX", "chassis", (1.55, 2.40), (.42, w - .10), (.52 + a, top - .02), .03, v.pick(2, 0, 0), both=True)
+    s.box("SAND BOX", "dark", (1.20, 2.45), (-.44, .44), (.46 + a, top - .02), .02, 0)
+    s.both(tube("AIR DUCT", "chassis", [(1.36, w - .20, 1.24 + a), (1.36, w - .20, .84 + a), (1.33, w - .21, .60 + a), (1.22, w - .24, .44 + a), (1.10, w - .27, .40 + a)], .092, v.pick(24, 9, 5), spline=v.pick(5, 2, 0)))
     for h in (.70, .98):
         s.close(tube("DUCT CLAMP", "zinc", [(1.36, w - .20, h + a + .17), (1.36, w - .20, h + a + .19)], .096, 24), both=True)
 
@@ -355,9 +356,9 @@ def box(s, a, c, v, top):
         s.box("END BEAM", "chassis", (x0, LONG), (-y0, y0), (.80 + a, 1.25 + a), 0, 0)
         return
     low, xb = .800 + a, x1 - .075                                 # the closed box ends under the buffer; below it only the side goes on, set back
-    side = rounded([(x0, z0 + .06), (x0 + .08, z0), (xb, z0), (xb, low - .14), (x1, low), (x1, z1), (x0, z1)], [.02, .02, .025, .04, .03, .01, .01], 4)
+    side = rounded([(x0, z0 + .06), (x0 + .08, z0), (xb, z0), (xb, low - .14), (x1, low), (x1, z1), (x0, z1)], [.02, .02, .025, .04, .03, .01, .01] if v.close else 0, v.pick(4, 1, 1))
     inner = rounded([(x0, low), (x1, low), (x1, z1), (x0, z1)], .008, 2)
-    win = [rounded(rect(x0 + .095, z0 + h, xb - .070, z0 + h + .215, 0), .030, 4) for h in (.085, .500)]
+    win = [rounded(rect(x0 + .095, z0 + h, xb - .070, z0 + h + .215, 0), .030, v.pick(4, 1, 1)) for h in (.085, .500)]
     s.both(_low("BUFFER BOX SIDE", "chassis", side, SIDE, y1 - .014, y1, .004, holes=win), _low("BUFFER BOX SIDE", "chassis", inner, SIDE, y0, y0 + .014, .004))
     s.both(_low("BUFFER BOX FRONT", "chassis", rounded([(y0 - .010, low - .004), (y1 + .006, low - .004), (y1 + .006, z1 + .004), (y0 - .010, z1 + .004)], [.012, .075, .02, .012], 6), FRONT, x1 - .018, x1, .004))
     # the buffer's own flange, held by a bolt in each ear

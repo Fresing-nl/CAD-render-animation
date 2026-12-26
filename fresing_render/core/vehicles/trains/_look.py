@@ -13,7 +13,8 @@ from ..kit import Model, Part, flats_keep, triangles
 from ..train_frame import BUDGET, LAMPS
 from ._kit import Bench
 
-KEEP = ("GRILLE BLADE", "GRILLE FRAME", "BADGE", "CONTACT", "PANTO FRAME", "DOOR GLASS RUBBER FRAME", "WIPER BEARING", "DOOR RAIL", "BUFFER CASE", "BUFFER PLUNGER", "BRAKE DISC", "AXLE COVER", "DAMPER ARM", "DAMPER FOOT", "YAW DAMPER", "LIFT DAMPER")                   # thinned last: one sees at once when they bend
+KEEP = ("GRILLE BLADE", "GRILLE FRAME", "BADGE", "CONTACT", "PANTO FRAME", "FRONT NUMBER", "BUFFER CASE", "BUFFER BOX SIDE")                   # thinned last: one sees at once when they bend
+KEEP_CLOSE = ("DOOR GLASS RUBBER FRAME", "WIPER BEARING", "DOOR RAIL", "BUFFER", "BRAKE DISC", "AXLE COVER", "DAMPER ARM", "DAMPER FOOT", "YAW DAMPER", "LIFT DAMPER")      # these only from close by
 STEPS = {"close": (.0006, .012), "near": (.0015, .03), "light": (.006, .09)}      # how far a thinned shape may be off, metres: the first try, the last
 LIMITS = BUDGET                                 # triangles of a piece at Close-up, Normal, Traffic
 
@@ -58,7 +59,7 @@ def within(parts, limit, drop=()):
     sizes = sorted((len(p.T) for p in parts if not getattr(p, "even", False)), reverse=True)
     least = next((n for n in (120, 60, 24) if sum(q - n for q in sizes if q > n) * .55 > triangles(parts) - limit), 12)
     for p in parts:
-        fixed = len(p.T) <= least or p.uv is not None or (getattr(p, "even", False) or p.name.startswith(KEEP)) and M.DETAIL[0] != "light"
+        fixed = len(p.T) <= least or p.uv is not None or (getattr(p, "even", False) or p.name.startswith(KEEP + KEEP_CLOSE * M.close())) and M.DETAIL[0] != "light"
         todo.append((p, None if fixed else coarse.once(seen, p.V, cab_kit._one(p.V)[p.T], np.zeros(len(p.T), int), first, last, grow=1.7)))
     off = first
     while sum(len(p.T) if k is None else len(coarse.pick(k, off, whole=True)[2]) for p, k in todo) > limit and off < 2.5 * last:

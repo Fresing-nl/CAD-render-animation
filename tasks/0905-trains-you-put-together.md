@@ -54,6 +54,25 @@ The way of 0883a and `TRUCK-API.md`: one short text of choices, modules found by
 
 Modern electric or diesel **goods locomotive**, then a **container wagon** with containers. Measured against drawings as 0883b's cabs (outline, windows, steps in depth), bogies with springs, dampers, brakes and pipes; couplings with their chain; roof gear with insulators. `TRAIN-WAY.md` = what c and d work by.
 
+### Report 0905b (26 Dec 2026) – part 1, the locomotive; waits for his OK
+
+**Made:** an electric goods locomotive, four axles, two cabs, on 0905a's frame: cab, machine room with roof, bogies, buffers and screw coupling, pantographs and roof line, boxes and plough. Page: `tasks/0905_page/b/index.html`
+(pictures and tables, `tasks/0905/make_page.py`); the real sizes and where they come from: `tasks/0905/REF-looks.md`; new files: `tasks/layout/0905b.md`. Other electric sorts of the frame already use the same pieces.
+
+- **Measured** (`tests/train_measure.py`): all 26 sizes inside their limits, largest difference 16 mm (height) and 12 mm (over the handrails); 15 steps in depth, each at least as deep as asked. **The maker's drawing was not opened:** its sites are closed to
+  this session and the request to allow them was refused by the service (nothing changed). So doors, windows and boxes were measured in photographs, good to about 50 mm.
+- **Triangles:** 296,800 close by, 56,200 at Normal, 3,200 in traffic. On the 4-core web machine; no graphics card.
+- **Three rounds of comparing;** the last by a helper that did not build it. Its ten largest differences and what became of them:
+  1. pantograph too short and with a lattice arm → arms 1.90 and 2.20 m, one grey tube, the knee over the cab's roof · 2. cab black behind the glass → light walls, blinds half down · 3. daylight between the wheels → gear cases, deeper middle, sand
+  boxes and air duct before the first wheel (some light still shows just over the rail, as on the photo) · 4. two equal dampers like a toy → one thick one against swinging in an arm from the body, one upright on its foot · 5. boxes like kitchen units → four different
+  ones at different depths, one an air pump with pipes and cables · 6. thin buffers with a panel on them → thicker heads, a smear without an edge · 7. all hoses alike → two hang free, two hung up; larger taps; the coupling hung up · 8. roof line ending in the air →
+  joined to both pantographs, steps in height, horns, an aerial · 9. gutter like a zip → a deep gutter with brackets every 37 cm · 10. spotless → less copper-coloured discs, bare plough, pictures with a little dust. **Not done:** faintly wavy side sheets.
+  Its drawing faults (gap at a damper, square corner under the cab, bitten buffer sleeve, cut window corners, number missing at Normal) are mended.
+- **Shared with other vehicles:** a pantograph has a size now (`small` keeps within its place as before, `large` for this locomotive); `materials VERSION` 4.
+- **Tests:** `test_train_looks.py` (new), `test_train_frame.py`, `test_train_note.py`; the vehicle, cab and sheet tests. No full run on GitHub yet – that is after the wagon.
+- **Open:** container wagon with containers, `TRAIN-WAY.md`, full run, queue. 0905b stands on 0883b and 0905a and can only be queued once both are on `main`.
+- **Model · effort:** Opus · High: right.
+
 # 0905c – Locomotives and wagons · 0905d – Passenger trains, metro, trams
 
 **Who:** worker each · **Model:** Opus · effort High · **Status:** wait for his OK on b. Families 1 and 2 (c) and 3 (d) of p, by `TRAIN-WAY.md`; too much for one session: c1 locomotives, c2 wagons, d1 trains, d2 metro and tram. Inside of passenger trains with seats, light and people as far as one sees through the windows (0888e's seats when they are there).

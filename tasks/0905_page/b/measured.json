@@ -1,0 +1,298 @@
+{
+ "sizes": [
+  [
+   "Length over buffers",
+   18980,
+   18982,
+   2,
+   "O",
+   true
+  ],
+  [
+   "Height, pantographs down",
+   4248,
+   4232,
+   -16,
+   "O",
+   true
+  ],
+  [
+   "Width over the handrails",
+   3012,
+   3024,
+   12,
+   "O",
+   true
+  ],
+  [
+   "Bogie middles apart",
+   9500,
+   9500,
+   0,
+   "O",
+   true
+  ],
+  [
+   "Axles in a bogie apart",
+   3000,
+   3000,
+   0,
+   "O",
+   true
+  ],
+  [
+   "Wheel",
+   1250,
+   1250,
+   0,
+   "O",
+   true
+  ],
+  [
+   "Wheels, back to back",
+   1360,
+   1360,
+   0,
+   "S",
+   true
+  ],
+  [
+   "Wheel rim, width",
+   135,
+   135,
+   0,
+   "S",
+   true
+  ],
+  [
+   "Buffer middles apart",
+   1750,
+   1750,
+   0,
+   "S",
+   true
+  ],
+  [
+   "Buffer middles above the rail",
+   1055,
+   1050,
+   -5,
+   "S",
+   true
+  ],
+  [
+   "Buffer head, width",
+   450,
+   455,
+   5,
+   "S",
+   true
+  ],
+  [
+   "Buffer head, height",
+   340,
+   344,
+   4,
+   "S",
+   true
+  ],
+  [
+   "Buffer, length",
+   620,
+   624,
+   4,
+   "S",
+   true
+  ],
+  [
+   "Head lamps apart",
+   [
+    1000,
+    9999
+   ],
+   2256,
+   0,
+   "S",
+   true
+  ],
+  [
+   "Head lamps above the rail",
+   [
+    1500,
+    2000
+   ],
+   1966,
+   0,
+   "S",
+   true
+  ],
+  [
+   "Tail lamps above the rail",
+   [
+    1500,
+    2000
+   ],
+   1565,
+   0,
+   "S",
+   true
+  ],
+  [
+   "Contact head, width",
+   1950,
+   1950,
+   0,
+   "S",
+   true
+  ],
+  [
+   "Cab roof above the rail",
+   3860,
+   3860,
+   0,
+   "P",
+   true
+  ],
+  [
+   "Machine roof above the rail",
+   3550,
+   3550,
+   0,
+   "P",
+   true
+  ],
+  [
+   "Door, width",
+   660,
+   658,
+   -2,
+   "P",
+   true
+  ],
+  [
+   "Door, height",
+   1640,
+   1643,
+   3,
+   "P",
+   true
+  ],
+  [
+   "Door window, width",
+   430,
+   430,
+   0,
+   "P",
+   true
+  ],
+  [
+   "Door window, height",
+   570,
+   570,
+   0,
+   "P",
+   true
+  ],
+  [
+   "Handrails, length",
+   1730,
+   1739,
+   9,
+   "P",
+   true
+  ],
+  [
+   "Lower edge of the body above the rail",
+   1340,
+   1342,
+   2,
+   "P",
+   true
+  ],
+  [
+   "Lower edge of the frame above the rail",
+   950,
+   950,
+   0,
+   "P",
+   true
+  ]
+ ],
+ "steps": [
+  [
+   "Windscreen behind its black frame",
+   34,
+   12
+  ],
+  [
+   "Cowl with the wiper bearings behind the frame",
+   55,
+   30
+  ],
+  [
+   "Grille blades behind their frame",
+   71,
+   15
+  ],
+  [
+   "Dark behind the grille",
+   127,
+   60
+  ],
+  [
+   "Lamp behind its cover",
+   114,
+   40
+  ],
+  [
+   "Steel beam behind the buffer boxes",
+   185,
+   100
+  ],
+  [
+   "Buffer head before the box",
+   435,
+   400
+  ],
+  [
+   "Door glass behind the side",
+   12,
+   12
+  ],
+  [
+   "Bowl behind the door handle",
+   16,
+   15
+  ],
+  [
+   "Handrail before the side",
+   61,
+   50
+  ],
+  [
+   "Step in the frame",
+   185,
+   120
+  ],
+  [
+   "Frame behind the side",
+   9,
+   8
+  ],
+  [
+   "Roof louvres in their frame",
+   20,
+   15
+  ],
+  [
+   "Bogie frame behind the side",
+   346,
+   200
+  ],
+  [
+   "Wheel behind the bogie frame",
+   311,
+   100
+  ]
+ ]
+}

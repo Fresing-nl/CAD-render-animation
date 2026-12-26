@@ -27,6 +27,11 @@ SHOTS = {
 DIRT = [0.0]
 
 
+def _lamps():
+    from fresing_render.core.vehicles import train_frame
+    return train_frame.LAMPS
+
+
 def model(design, level="close", only="", **choices):
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import train_frame as T
@@ -97,7 +102,7 @@ def put(scene, design, level="close", colour="", state="OFF", grey=False, only="
     else:
         L.add(scene, ob, state, lights=state != "OFF")
         if state != "OFF":                                                        # it drives forward: white in front, red behind (the train sets this for its cars)
-            ob["fr_lamp_" + train_frame.LAMPS["rear", "red"]] = 1.0
+            ob["fr_lamp_" + _lamps()["rear", "red"]] = 1.0
     return ob
 
 
