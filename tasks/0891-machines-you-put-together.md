@@ -179,7 +179,7 @@ Everything that moves has a hinge, limits and a plain name: mast (one to four se
 - Loose by 2 – 8 cm: a load guard, a bale's string (0891h's).
 
 **Subagents:** three drew (small · large and rough · special), one tested. The warehouse trucks, the shared mast, merging and all mending of shared files were done here.
-**Runs:** RUNS
+**Runs:** one `[full run]` (52022274245), green at the first try: 185 jobs, 16.7 min. Four test jobs took 12 – 14.6 minutes on slow runners (planned 8.2); a job is stopped at 15. If one stops in the train, that job alone is run again; times of this run go into `ci_times.json` with the next task.
 **Model:** Opus · High, right for twenty new shapes; the large trucks' smooth paint took as long as all other kinds together.
 
 # 0891h – What they carry in front, and the loads
