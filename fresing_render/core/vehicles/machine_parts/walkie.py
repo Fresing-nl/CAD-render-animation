@@ -22,8 +22,11 @@ def Rz(deg):
     return L.turn_z(deg)
 
 
-def round_plan(x, r, x1, n=40):
-    """From above: straight at x1, a half circle round the drive wheel at x."""
+def round_plan(x, r, x1, n=40, c=0.0):
+    """From above: straight at x1 (its corners round with ``c``), a half circle round the drive wheel at x."""
+    if c and not K.light():
+        turn = arc(x, 0, r, 90, 270, n)
+        return rounded([(x1, -r), (x1, r), *turn], [c, c, *[0] * len(turn)], 8)
     return np.concatenate([[(x1, -r), (x1, r)], arc(x, 0, r, 90, 270, n if not K.light() else 8)])
 
 
@@ -84,7 +87,7 @@ def forks(m, v):
     m.two(slab("FORK", mat, np.concatenate([out, inn[::-1]]), FRONT, 0, long - tip, .0015))
     nose = [(soft([(long - tip - .004, y0 - w / 2 + .0005), (long - .06, y0 - w / 2 + .006), (long - .004, y0 - w * .22), (long - .004, y0 + w * .22), (long - .06, y0 + w / 2 - .006), (long - tip - .004, y0 + w / 2 - .0005)], [0, .06, .03, .03, .06, 0]), TOP, 0, 1, .0),
             (soft([(long - tip - .004, low + .004), (long - .05, low + .006), (long - .004, low + .020), (long - .012, h - .010), (long - tip * .7, h), (long - tip - .004, h)], [0, .03, .010, .010, .06, 0]), SIDE, -9, 9, .0)]
-    m.two(shell("FORK TIP", mat, nose, .008, h=.0065, even=2))
+    m.two(shell("FORK TIP", mat, nose, .008, h=.0065, even=1))
     m.two(few([slab("FORK RUB", "worn", soft([(long * .30, y0 - w * .30), (long * .84, y0 - w * .24), (long * .86, y0 + w * .10), (long * .34, y0 + w * .22)], .03), TOP, h, h + .0004, 0)]))
     m.two(few([slab("FORK MARK", "signal", rect(long - .80 - .006, y0 - w * .42, long - .80 + .006, y0 + w * .42, 0, 1), TOP, h, h + .0006, 0)]))
     if v.part == 1:                                                   # up a carriage: a heel that stands on the fork and hangs on the bars
@@ -185,8 +188,8 @@ def walked(m, v):
     base(m, x, r, x1 - .004)
     X0 = x - r
     z0 = skirt(v) + SLOT
-    side = soft([(X0, z0), (x1 - .004, z0), (x1 - .004, h), (x + .04, h), (x - r * .42, h - .030), (X0 + .055, h - .16), (X0, z0 + .12)], [.02, .01, .02, .30, .12, .16, .20])
-    m.add(shell("DRIVE COVER", "body", [(round_plan(x, r - .001, x1 - .004), TOP, 0, 3), (side, SIDE, -2, 2)], .028))
+    side = soft([(X0, z0), (x1 - .004, z0), (x1 - .004, h), (x - .05, h), (x - r * .62, h - .034), (X0 + .055, h - .16), (X0, z0 + .12)], [.036, .036, .036, .30, .30, .40, .40], 2)
+    m.add(shell("DRIVE COVER", "body", [(round_plan(x, r - .001, x1 - .004, c=.036), TOP, 0, 3), (side, SIDE, -2, 2)], .028))
     if m.near:
         z = h + .001
         m.add(slab("COVER TOP", "plastic", soft([(x + .045, -r + .075), (x1 - .03, -r + .055), (x1 - .03, r - .055), (x + .045, r - .075)], .035), TOP, h - .010, h + .007, .005))

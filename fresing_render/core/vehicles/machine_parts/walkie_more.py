@@ -28,8 +28,8 @@ def ridden(m, v):
     z1 = skirt(v) + .018
     plan = soft([(X0, -y), (X1, -y), (X1, y), (X0, y)], [.13, .02, .02, .13])
     m.add(shell("CHASSIS", "greypaint", [(plan, TOP, .045, z1)], .014, holes=[(circle(x, 0, v.rear_r + .020, 32), TOP, -1, z1 - .042, .006)]))
-    side = soft([(X0, z1 + .002), (X1, z1 + .002), (X1, h), (X0 + .17, h), (X0 + .02, h - .16), (X0, h - .40)], [.01, .01, .03, .10, .14, .25])
-    m.add(shell("DRIVE COVER", "body", [(soft([(X0, -y + .002), (X1, -y + .002), (X1, y - .002), (X0, y - .002)], [.13, .02, .02, .13]), TOP, 0, 3), (side, SIDE, -2, 2)], .030))
+    side = soft([(X0, z1 + .002), (X1, z1 + .002), (X1, h), (X0 + .17, h), (X0 + .02, h - .16), (X0, h - .40)], [.036, .036, .036, .10, .14, .25], 2)
+    m.add(shell("DRIVE COVER", "body", [(soft([(X0, -y + .002), (X1, -y + .002), (X1, y - .002), (X0, y - .002)], [.13, .036, .036, .13]), TOP, 0, 3), (side, SIDE, -2, 2)], .030))
     if m.near:
         for s in L.BOTH:
             m.add(turned("CASTOR", "poly_black", [(0, -.024), (.055, -.024), (.061, -.018), (.061, .018), (.055, .024), (0, .024)], 30).moved(t=(x + .02, s * (y - .075), .061)),
