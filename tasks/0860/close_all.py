@@ -1,4 +1,4 @@
-"""Task 0860d, round 2: every kind close up beside today's form, from 1 m and from 3 m, and in grey. One program per kind and
+"""Task 0860d, round 2: every kind close up, new, used and worn, from 1 m and from 3 m. One program per kind and
 picture, two at a time; pictures that are there already are kept.
 
     ~/venv/bin/python tasks/0860/close_all.py <folder>            makes the tiles
@@ -34,22 +34,19 @@ SHOTS = {
     "pallet_truck": ("pallet_truck:0", ("1.05,-1.0,1.2", "0.25,0,0.35"), ("1.0,-2.7,1.6", "0,0,0.4")),
     "drums": ("drums:1", ("0.3,-1.4,1.55", "0.05,-0.2,0.75"), ("1.1,-3.0,1.65", "0,0,0.5")),
 }
-FORMS = {"1_near": (0, "--near"), "1_close": (0,), "1_grey": (0, "--grey"), "3_near": (1, "--near"), "3_close": (1,), "3_grey": (1, "--grey")}
+WEAR = ("new", "used", "worn")
 
 
 def one(job):
-    kind, form, out = job
-    path = os.path.join(out, f"{kind}_{form}.png")
-    if os.path.exists(path):
+    kind, k, out = job
+    path = os.path.join(out, f"{kind}_{(1, 3)[k]}.png")
+    if all(os.path.exists(path.replace(".png", f"_{w}.png")) for w in WEAR):
         return
     things, *cams = SHOTS[kind]
-    k, *more = FORMS[form]
     cam, to = cams[k]
-    if form.endswith("grey") and k == 1:
-        return
     subprocess.run([sys.executable, "-W", "ignore", os.path.join(HERE, "close_sheet.py"), "--out", path, "--things", things, "--cam=" + cam, "--to=" + to,
-                    "--lens", "28", "--threads", "2", "--samples", "14", "--res", "960", *more, *(["--sun", "250"] if "--grey" in more else [])],
-                   stdout=subprocess.DEVNULL, timeout=240)
+                    "--lens", "28", "--threads", "2", "--samples", "14", "--res", "960", "--wear", "NEW,USED,WORN"],
+                   stdout=subprocess.DEVNULL, timeout=400)
 
 
 def join(out):
@@ -58,15 +55,13 @@ def join(out):
     import things_sheet  # noqa: F401  (paths)
     import sheets as SH
     SH.TILES, SH.OUT = out, os.path.join(HERE, "img")
-    names = {"workbench": "workbench", "bin": "skip", "steel_rack": "steel rack", "pallet_truck": "pallet truck", "gas_rack": "gas bottles", "ibc": "tank", "covered": "machine under a cover",
-             "weld_table": "welding table", "screen": "welding screen"}
+    names = {"bin": "skip", "steel_rack": "steel rack", "pallet_truck": "pallet truck", "gas_rack": "gas bottles", "ibc": "tank", "covered": "machine under a cover",
+             "weld_table": "welding table", "screen": "welding screen", "trolley": "tool trolley"}
     ks = list(SHOTS)
     for tag, part in (("a", ks[:5]), ("b", ks[5:9]), ("c", ks[9:14]), ("d", ks[14:])):
-        for d, words in (("1", "about 1 m"), ("3", "about 3 m")):
-            rows = [[(f"{k}_{d}_{f}.png", names.get(k, k) + ", " + w) for f, w in (("near", "today"), ("close", "close-up"))] for k in part]
-            SH.save(SH.grid(rows, 960, 540, heads=[f"today, from {words}", f"close-up form, from {words}"]), f"close_{d}m_{tag}.jpg", 82)
-    rows = [[(f"{k}_1_grey.png", names.get(k, k)) for k in ks[i:i + 3]] for i in range(0, 18, 3)]
-    SH.save(SH.grid(rows, 640, 360, heads=["", "", ""]), "close_grey.jpg", 84)
+        for d in "13":
+            rows = [[(f"{k}_{d}_{w}.png", names.get(k, k) + ", " + w) for w in WEAR] for k in part]
+            SH.save(SH.grid(rows, 800, 450, heads=[f"{w}, from about {d} m" for w in ("New", "Used", "Worn")]), f"wear_{d}m_{tag}.jpg", 82)
 
 
 def main():
@@ -74,9 +69,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     if "--join" in sys.argv:
         return join(out)
-    jobs = [(k, f, out) for f in FORMS for k in SHOTS]
     with ThreadPoolExecutor(2) as p:
-        list(p.map(one, jobs))
+        list(p.map(one, [(k, d, out) for d in ((0, 1) if "--3m" not in sys.argv else (1,)) for k in SHOTS]))
 
 
 if __name__ == "__main__":

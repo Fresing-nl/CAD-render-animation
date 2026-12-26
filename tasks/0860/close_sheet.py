@@ -66,6 +66,7 @@ def main():
     ap.add_argument("--res", type=int, default=960)
     ap.add_argument("--samples", type=int, default=40)
     ap.add_argument("--threads", type=int, default=1)
+    ap.add_argument("--wear", default="", help="NEW,USED,WORN: a picture of each, <out>_new.png …")
     a = ap.parse_args()
     import bpy
     sc = TS.start()
@@ -91,7 +92,13 @@ def main():
         for me in bpy.data.meshes:
             for i in range(len(me.materials)):
                 me.materials[i] = g
-    TS.shoot(sc, os.path.abspath(a.out), tuple(map(float, a.cam.split(","))), tuple(map(float, a.to.split(","))), a.lens, a.ev, a.res, a.samples, a.threads)
+    from fresing_render.blender import close_mesh as CM
+    for w in a.wear.split(","):
+        out = a.out
+        if w:
+            CM.set_wear(w)
+            out = out.replace(".png", f"_{w.lower()}.png")
+        TS.shoot(sc, os.path.abspath(out), tuple(map(float, a.cam.split(","))), tuple(map(float, a.to.split(","))), a.lens, a.ev, a.res, a.samples, a.threads)
 
 
 if __name__ == "__main__":

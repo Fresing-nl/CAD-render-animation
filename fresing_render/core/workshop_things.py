@@ -108,6 +108,13 @@ MATS = {
 }
 
 
+# How worn: six numbers, 0 (brand new) … 1, that every look of a thing reads (the rule: tasks/0921-how-worn-and-how-dirty.md).
+# MATS' last number only says how easily a look shows it. ``blender/close_mesh.wear_group`` is the one place they are set.
+WEAR_KEYS = ("paint", "rust", "faded", "dirt", "dust", "grease")
+WEAR = {"NEW": (0.0,) * 6, "NEARLY": (0.12, 0.0, 0.0, 0.08, 0.12, 0.05), "USED": (0.45, 0.25, 0.08, 0.38, 0.38, 0.35),
+        "WORN": (0.8, 0.8, 0.25, 0.8, 0.8, 0.8)}
+
+
 def _seed(*a) -> int:
     return int.from_bytes(hashlib.sha256(repr(a).encode()).digest()[:6], "big")
 

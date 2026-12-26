@@ -30,6 +30,7 @@ def main():
     ap.add_argument("--res", type=int, default=1920)
     ap.add_argument("--samples", type=int, default=48)
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--wear", default="", help="NEW,USED,WORN: a picture of each, <out>_new.png …")
     a = ap.parse_args()
     import bpy
     from mathutils import Vector
@@ -51,7 +52,13 @@ def main():
         sc.camera = c
         bpy.context.view_layer.update()
         print("close-up:", CU.still(sc, (1920, 1080)), flush=True)
-    print(TS.shoot(sc, os.path.abspath(a.out), cam, to, a.lens, a.ev, a.res, a.samples, a.threads), "s")
+    from fresing_render.blender import close_mesh as CM
+    for w in a.wear.split(","):
+        out = a.out
+        if w:
+            CM.set_wear(w)
+            out = out.replace(".png", f"_{w.lower()}.png")
+        print(TS.shoot(sc, os.path.abspath(out), cam, to, a.lens, a.ev, a.res, a.samples, a.threads), "s")
 
 
 if __name__ == "__main__":

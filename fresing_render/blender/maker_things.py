@@ -58,6 +58,14 @@ def _jitter(t, socket, amount):
     return h.outputs["Color"]
 
 
+def _pale(t, colour, fac):
+    """Bleached by the light: less colour, a little lighter."""
+    h = t.node("ShaderNodeHueSaturation", Color=colour)
+    t.link(sur._ramp(t, fac, 1.0, 0.72, 0.0, 1.0), h.inputs["Saturation"])
+    t.link(sur._ramp(t, fac, 1.0, 1.18, 0.0, 1.0), h.inputs["Value"])
+    return h.outputs["Color"]
+
+
 def _own_place(t):
     """Object coordinates, another corner of the pattern for every object."""
     rnd = t.node("ShaderNodeObjectInfo").outputs["Random"]
@@ -103,31 +111,47 @@ def _mix(t, fac, a, b):
 def _make_material(key: str, mat) -> None:
     how, colour, rough, wear = T.MATS[key]
     c, t = _colour(colour), sur._NT(mat)
+    from .close_mesh import FRESH, wear_group
+    worn = t.node("ShaderNodeGroup", _node_tree=wear_group()).outputs         # how worn: never fixed in here (0 = brand new)
+
+    def by(fac, key):
+        n = t.node("ShaderNodeMath", _operation="MULTIPLY", _use_clamp=True)
+        for i, v in enumerate((fac, worn[key])):
+            t.link(v, n.inputs[i])
+        return n.outputs[0]
+
+    def dusty(col, k=0.30):
+        z = t.node("ShaderNodeSeparateXYZ", Vector=t.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs["Z"]
+        return sur._mix_color(t, by(sur._ramp(t, z, 0.0, k, 0.55, 1.0), "dust"), col, (0.33, 0.30, 0.26))
+
     mat.diffuse_color = (*c, 0.45 if how in ("film", "curtain") else 1.0)
     if how == "paint":
         co = _own_place(t)
         n = sur._noise(t, 2.6, 3.0, 0.5, co)
         col = _jitter(t, _shade(t, c, sur._ramp(t, n, 0.94, 1.06)), 0.10)
         spots = sur._noise(t, 17.0, 6.0, 0.72, co)
-        col = sur._mix_color(t, sur._ramp(t, spots, 0.0, 0.85, 0.72 - 0.10 * wear, 0.79 - 0.06 * wear), col, PS._lin((0.30, 0.22, 0.18)))
+        col = sur._mix_color(t, by(sur._ramp(t, spots, 0.0, 0.85, 0.72 - 0.10 * wear, 0.79 - 0.06 * wear), "paint"), col, PS._lin((0.30, 0.22, 0.18)))
         z = t.node("ShaderNodeSeparateXYZ", Vector=t.node("ShaderNodeTexCoord").outputs["Object"]).outputs["Z"]
-        col = sur._mix_color(t, sur._ramp(t, z, 0.30 * wear, 0.0, 0.0, 0.5), col, PS._lin((0.24, 0.22, 0.19)))
+        col = dusty(sur._mix_color(t, by(sur._ramp(t, z, 0.30 * wear, 0.0, 0.0, 0.5), "dirt"), col, PS._lin((0.24, 0.22, 0.19))))
+        col = _pale(t, col, by(sur._ramp(t, n, 0.6, 1.0), "faded"))
         shader = sur._principled(t, col, sur._ramp(t, n, rough * 0.85, rough * 1.25), normal=sur._bump(t, n, 0.03, 0.01))
     elif how == "metal":
         co = _own_place(t)
         n = sur._noise(t, 5.0, 5.0, 0.6, co)
-        col = _shade(t, _shade(t, c, sur._ramp(t, n, 1.0 - 0.25 * wear, 1.0 + 0.1 * wear)), _island(t, 0.88, 1.08))
+        col = _shade(t, sur._mix_color(t, by(sur._ramp(t, n, 0.45 * wear, 0.0), "dirt"), c, tuple(0.45 * x for x in c)), _island(t, 0.88, 1.08))
         if wear > 0.5:                                               # mill scale with a breath of rust
-            col = sur._mix_color(t, sur._ramp(t, sur._noise(t, 3.1, 6.0, 0.7, co), 0.0, 0.6, 0.55, 0.75), col, PS._lin((0.33, 0.20, 0.13)))
+            col = sur._mix_color(t, by(sur._ramp(t, sur._noise(t, 3.1, 6.0, 0.7, co), 0.0, 0.6, 0.55, 0.75), "rust"), col, PS._lin((0.33, 0.20, 0.13)))
         shader = sur._principled(t, col, sur._ramp(t, n, rough * 0.75, min(1.0, rough * 1.35)), 1.0 if wear < 0.5 else 0.75)
     elif how == "wood":
         vm = t.node("ShaderNodeVectorMath", _operation="MULTIPLY", Vector=_own_place(t))
         vm.inputs[1].default_value = (1.6, 22.0, 22.0)
         n = sur._noise(t, 1.6, 5.0, 0.6, vm.outputs["Vector"])
+        if key == "wood_old":                                        # (its colour is that of years: fresh at 0)
+            c = sur._mix_color(t, by(sur._ramp(t, n, 1.0, 1.6), "faded"), FRESH, c)
         col = _jitter(t, _shade(t, _shade(t, c, sur._ramp(t, n, 0.80, 1.12)), _island(t, 0.86, 1.08)), 0.10)
         if wear > 0.4:
-            col = sur._mix_color(t, sur._ramp(t, sur._noise(t, 6.0, 6.0, 0.7, _own_place(t)), 0.0, 0.7, 0.55, 0.8), col, PS._lin((0.22, 0.17, 0.12)))
-        shader = sur._principled(t, col, rough, normal=sur._bump(t, n, 0.15, 0.003))
+            col = sur._mix_color(t, by(sur._ramp(t, sur._noise(t, 6.0, 6.0, 0.7, _own_place(t)), 0.0, 0.7, 0.55, 0.8), "dirt"), col, PS._lin((0.22, 0.17, 0.12)))
+        shader = sur._principled(t, dusty(col, 0.2), rough, normal=sur._bump(t, n, 0.15, 0.003))
     elif how == "card":
         n = sur._noise(t, 3.0, 3.0, 0.5, _own_place(t))
         col = _jitter(t, _shade(t, _shade(t, c, sur._ramp(t, n, 0.95, 1.04)), _island(t, 0.84, 1.10)), 0.10)
@@ -160,7 +184,7 @@ def _make_material(key: str, mat) -> None:
         shader = p.outputs["BSDF"]
     else:
         n = sur._noise(t, 6.0, 3.0, 0.5, _own_place(t))
-        shader = sur._principled(t, _shade(t, c, sur._ramp(t, n, 1.0 - 0.4 * wear, 1.0 + 0.1 * wear)), rough)
+        shader = sur._principled(t, sur._mix_color(t, by(sur._ramp(t, n, 0.6 * wear, 0.0), "dirt"), c, tuple(0.3 * x for x in c)), rough)
     sur._output(t, shader, cutaway=False)
 
 
@@ -321,7 +345,11 @@ def close_mesh(q: dict, look: int, name: str | None = None):
     prop = {"trolley": "TOOL_TROLLEY"}.get(q["kind"])
     if prop in P.CLOSE:                                              # (the library's prop has one: the same)
         from .close_props import make
-        return make({"kind": prop}, [])
+        me = make({"kind": prop}, [])
+        for i, k in enumerate(P.CLOSE[prop].looks):                  # (its shape, in the looks of this module: they can be new)
+            how, colour, rough, wear = C.PROP_LOOKS[k]
+            me.materials[i] = CM.material("FR_close prop " + k, how, _colour(colour), rough, wear, True)
+        return me
     f = C.form(q["kind"], look, q["length"], q["depth"], q["height"], int(q.get("levels") or 0))
     return CM.mesh(name or f"FR close {q['kind']}", f, close_material)
 

@@ -46,6 +46,14 @@ SPECIAL = {"mill_steel": "mill", "zinc": "zinc", "chrome": "bright", "bench_top"
            "scrap": "mill", "brass": "bright", "copper": "metal", "ply": "wood"}
 
 
+#: a library prop's Close-up form (task 0918: ``props_detail.CLOSE``) in the looks of this module, by its own names
+PROP_LOOKS = {
+    "red": ("paint", "RAL 3020", 0.27, 0.35), "grey": ("paint", "RAL 7016", 0.36, 0.35), "steel": ("metal", (0.80, 0.81, 0.82), 0.28, 0.1),
+    "zinc": ("zinc", (0.68, 0.70, 0.71), 0.42, 0.25), "rubber": ("rubber", (0.045, 0.045, 0.045), 0.8, 0.0),
+    "tyre": ("rubber", (0.20, 0.20, 0.21), 0.6, 0.0), "dark": ("plain", (0.03, 0.03, 0.035), 0.5, 0.0), "paper": ("paper", (0.92, 0.92, 0.90), 0.75, 0.0),
+}
+
+
 def spec(key: str) -> tuple | None:
     """(how, colour, roughness, wear) of a piece's material, close by."""
     if key in MATS:

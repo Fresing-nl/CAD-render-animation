@@ -176,3 +176,57 @@ def test_a_colour_of_the_users_own_keeps_it_as_it_is(scene):
     close_up.still(scene, (1920, 1080), in_view=True)
     assert ob.modifiers.get(close_up.MODIFIER) is None
     close_up.drop()
+
+
+def test_how_worn_is_never_in_a_look():
+    """The rule of task 0921: every look, near and close, reads the six numbers from one group, "Nearly new" to begin with."""
+    import bpy
+
+    from fresing_render.blender import close_mesh as CM
+    from fresing_render.blender import maker_things as MT
+    none = {"glow", "film", "weld"}                                  # a screen, stretch film, a weld: they have no wear
+    CM.set_wear("NEARLY")
+    ng = bpy.data.node_groups[CM.GROUP]
+    keys = [*T.MATS, *C.MATS]
+    mats = [MT.close_material(k) for k in keys if C.spec(k)[0] not in none]
+    mats += [MT.material(k) for k in T.MATS if T.MATS[k][0] in ("paint", "metal", "wood", "plain")]
+    for m in mats:
+        g = [n for n in m.node_tree.nodes if n.type == "GROUP" and n.node_tree == ng]
+        assert g and any(o.links for n in g for o in n.outputs), m.name
+    assert [ng.nodes[k].outputs[0].default_value for k in T.WEAR_KEYS] == pytest.approx(T.WEAR["NEARLY"])
+    CM.set_wear("NEW")
+    assert [ng.nodes[k].outputs[0].default_value for k in T.WEAR_KEYS] == [0.0] * 6
+    assert CM.wear_group() == ng                                     # a choice stays when another look is made
+    MT.close_material("bench_top")
+    assert ng.nodes["paint"].outputs[0].default_value == 0.0
+    CM.set_wear("NEARLY")
+
+
+def _socket_at_new(sock, zero, seen):
+    """Upper bound of a number at NEW: 0 when every way to it goes through one of the six numbers."""
+    if not sock.is_linked:
+        v = sock.default_value
+        return abs(v) if isinstance(v, float) else 1.0
+    n, out = sock.links[0].from_node, sock.links[0].from_socket
+    if n.type == "GROUP":
+        return 0.0
+    if n.type == "MATH" and n.operation in ("MULTIPLY", "ADD", "MAXIMUM", "SUBTRACT"):
+        a, b = (_socket_at_new(n.inputs[i], zero, seen) for i in (0, 1))
+        return a * b if n.operation == "MULTIPLY" else a + b
+    if n.type == "MAP_RANGE" and out.name == "Result":
+        x = _socket_at_new(n.inputs["Value"], zero, seen)
+        if x == 0.0 and not n.inputs["From Min"].is_linked and n.inputs["From Min"].default_value == 0.0:
+            return _socket_at_new(n.inputs["To Min"], zero, seen)
+        return 1.0
+    return 1.0
+
+
+def test_new_paint_has_no_dirt_dust_or_chips():
+    """On brand new paint every colour laid over the paint itself has a share of exactly 0."""
+    from fresing_render.blender import maker_things as MT
+    for key in ("steel_red", "skip", "box_blue", "bench_top", "zinc", "bare_steel"):
+        nt = MT.close_material(key).node_tree
+        own = {"bench_top": 2}.get(key, 0)                           # (its year rings; the two colours a drip can have)
+        laid = [n for n in nt.nodes if n.type == "MIX" and n.data_type == "RGBA" and n.blend_type == "MIX" and _socket_at_new(n.inputs[0], None, None) > 0]
+        assert len(laid) <= own, (key, [n.name for n in laid])
+
