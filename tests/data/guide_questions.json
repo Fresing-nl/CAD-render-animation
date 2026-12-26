@@ -298,6 +298,8 @@
  ["add a beam to my machine", ["parts-library"]],
  ["put a bolt in a hole", ["parts-library"]],
  ["make a library part longer", ["parts-size", "parts-library"]],
+ ["keep a part for other projects", ["parts-own"]],
+ ["save a library part as step for inventor", ["parts-step"]],
  ["check every joint one by one", ["review-motions"]],
  ["why did the mark fall off", ["review-motions"]],
  ["try another limit", ["review-try"]],

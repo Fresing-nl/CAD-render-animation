@@ -85,6 +85,7 @@ FROZEN_WINDOWS = [
     "fresing.lead_edit", "fresing.lead_keep_open",
     "fresing.learn_lessons", "fresing.learn_window", "fresing.library_add", "fresing.lifting_box",
     "fresing.lifting_make", "fresing.mat_from_blender", "fresing.mat_save", "fresing.one_part_again",
+    "fresing.part_keep",    # task 0859i
     "fresing.pattern",    # task 0798
     "fresing.pc_check", "fresing.place_window", "fresing.plan_scale", "fresing.pose_save",
     "fresing.print_model", "fresing.print_result",    # task 0871

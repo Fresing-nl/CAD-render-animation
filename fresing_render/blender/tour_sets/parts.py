@@ -29,3 +29,14 @@ stop("parts_library", MOTION, "parts", "Parts you can resize",
      "boom's pin, a pipe with a bend and a pair of gears on the floor. Try it: click the beam and type HEB 220 x 900 in its box, or pull "
      "its green arrow; Add a part… puts another one on your mouse.",
      where=places.where("FRESING_PT_parts") + " > Add a part…", since="0.2.669", models=ALL, check=_check_parts, order=988)
+
+
+def _check_own(scene):
+    from .. import parts_example
+    return parts_example.keep_and_write(scene)
+
+
+stop("parts_own", MOTION, "parts", "Keep a part, save it as STEP",
+     "The same five parts. Try it: click the beam, press Keep this part… and give it a name: it then stands in Add a part… under My own, "
+     "in every project. Save as STEP… writes it as a solid for Inventor or Fusion; Esc stops the writing.",
+     where=places.where("FRESING_PT_parts") + " > Keep this part…", since="next", models=ALL, check=_check_own, order=988.5)

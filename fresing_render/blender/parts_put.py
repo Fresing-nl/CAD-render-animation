@@ -232,17 +232,17 @@ def line(kind_id: str, s: dict, points, on: str = "", turn: float = 0.0) -> Spot
     """Through world points (m)."""
     kind = get(kind_id)
     t, frame = kind.drawn(s, [tuple(float(c) / parts.MM for c in p) for p in points])
-    L = math.dist(points[0], points[1]) if len(points) > 1 else 0.0
-    return Spot("line", t.s, parts.to_m(frame) @ Matrix.Rotation(math.radians(turn), 4, "Z"), on, note=t.note, words=f"{num(round(L / parts.MM))} mm",
+    L = sum(math.dist(a, b) for a, b in zip(points, points[1:]))
+    return Spot("line", t.s, parts.to_m(frame) @ Matrix.Rotation(math.radians(turn), 4, "Z"), on, note=t.note, words=f"{num(round(L / parts.MM))} mm" + (f" in {len(points) - 1} pieces" if len(points) > 3 else ""),
                 points=[tuple(p) for p in points])
 
 
-def place(scene, kind_id: str, spot: Spot) -> tuple:
+def place(scene, kind_id: str, spot: Spot, name: str = "", groups: dict | None = None) -> tuple:
     """The part made at its spot, fixed to what it stands on and turned by what turns there. Returns (its root, what there is to
-    say). One change of the project: the caller's undo step."""
+    say). One change of the project: the caller's undo step. ``name``, ``groups``: an own part's (``parts.make``)."""
     on = bpy.data.objects.get(spot.on) if spot.on else None
     seat = on is not None and (spot.shaft is not None or bool(spot.on_port))
-    root = parts.make(scene, kind_id, spot.s, at=spot.frame, on=None if seat else on)
+    root = parts.make(scene, kind_id, spot.s, at=spot.frame, on=None if seat else on, name=name, groups=groups)
     note = spot.note
     if seat:
         try:

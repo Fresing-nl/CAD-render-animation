@@ -958,7 +958,9 @@
 "structure.ground_drag",
 "structure.move",
 "structure.parts",
+"structure.parts_own",
 "structure.parts_size",
+"structure.parts_step",
 "structure.parts_turn",
 "structure.paste_across",
 "structure.pattern",
@@ -2828,6 +2830,66 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Resize a part"
+},
+{
+"id": "structure.parts_own",
+"title": "Keep this part… – a part of the library with your size, looks and name, kept for every project; it stands in Add a part… under My own",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_keep",
+"text": "",
+"prop": "",
+"guide": "parts-own",
+"tour": [
+"parts_own"
+],
+"pccheck": [
+"structure.parts_own"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Keep this part"
+},
+{
+"id": "structure.parts_step",
+"title": "Save as STEP… – library parts as true solids in mm for Inventor or Fusion, at the zero point or where they stand",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_step",
+"text": "",
+"prop": "",
+"guide": "parts-step",
+"tour": [
+"parts_own"
+],
+"pccheck": [
+"structure.parts_own"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Parts as STEP"
 },
 {
 "id": "structure.parts_turn",

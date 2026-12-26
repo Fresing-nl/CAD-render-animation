@@ -105,6 +105,14 @@ fn(id="structure.parts_size", order=486, task_ws=('builder',), short="Resize a p
    "green arrow or change one number; Make it … anyway for a size that does not exist", family="import", panel="FRESING_PT_parts",
    button="fresing.part_anyway", guide="parts-size", tour=("parts_library",), pccheck=("structure.parts",), since="0.2.669",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="structure.parts_own", order=486.4, task_ws=('builder',), short="Keep this part", title="Keep this part… – a part of the library with your size, "
+   "looks and name, kept for every project; it stands in Add a part… under My own", family="import", panel="FRESING_PT_parts",
+   button="fresing.part_keep", guide="parts-own", tour=("parts_own",), pccheck=("structure.parts_own",), since="next",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="structure.parts_step", order=486.6, task_ws=('builder',), short="Parts as STEP", title="Save as STEP… – library parts as true solids "
+   "in mm for Inventor or Fusion, at the zero point or where they stand", family="import", panel="FRESING_PT_parts",
+   button="fresing.part_step", guide="parts-step", tour=("parts_own",), pccheck=("structure.parts_own",), since="next",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.parts_turn", order=487, task_ws=('builder',), short="Make it turn", title="Make it turn – a wheel, gears, a belt or a chain of the parts "
    "library gets its joints in one click", family="import", panel="FRESING_PT_parts", button="fresing.part_turn", guide="parts-turn",
    tour=("parts_library",), pccheck=("structure.parts",), since="0.2.669", workspaces=("cnc", "offshore", "product", "education", "lifting"))

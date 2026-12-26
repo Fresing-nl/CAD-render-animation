@@ -6426,6 +6426,22 @@
    "code": "40b0e9bedac12b22"
   },
   {
+   "id": "structure.parts_own",
+   "title": "Parts library: a part kept as your own, placed again; parts saved as STEP and imported again",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A beam of the library kept as a small file (in the check's own folder) and put down again from it with the same size; the beam and the wheel saved as a STEP file where they stand, by the program beside the app; imported again: the same size within 0.01 mm, closed solids; the time of the writing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "structure_parts_own",
+   "code": "6ae9a90ae271b50b"
+  },
+  {
    "id": "scene.moving_water",
    "title": "Water that moves round parts",
    "since": "0.2.674",
@@ -8246,6 +8262,7 @@
   "steps_together",
   "structure_move",
   "structure_parts",
+  "structure_parts_own",
   "structure_unlock_popup",
   "there_and_back",
   "toolchange_person",
@@ -8700,6 +8717,7 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
+   "structure.parts_own",
    "scene.moving_water"
   ],
   "ci_layout.lines.H": [
@@ -9304,6 +9322,7 @@
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
     "structure.parts",
+    "structure.parts_own",
     "scene.moving_water"
    ],
    "heavy": [
@@ -9547,6 +9566,7 @@
     "tour.drive",
     "tour.drive_dots",
     "tour.parts_library",
+    "tour.parts_own",
     "tour.drive_live",
     "tour.soil",
     "tour.drive_device",
@@ -10058,6 +10078,7 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
+   "structure.parts_own",
    "scene.moving_water"
   ]
  }

@@ -418,15 +418,22 @@ class Task:
 
     def __init__(self, job: dict, meshes: list, out: str):
         self.out = out
-        self.tmp = tempfile.mkdtemp(prefix="fresing_print_")
+        self._begin("fresing_print_")
+        core.save_job(self.tmp, job, meshes)
+        os.makedirs(out, exist_ok=True)
+        self._start([core.__file__, self.tmp, out])
+
+    def _begin(self, prefix: str) -> None:
+        self.tmp = tempfile.mkdtemp(prefix=prefix)
         self.share, self.text = 0.0, "Starting"
         self.result: dict | None = None
         self.error = ""
         self.done = False
         self._lines: "queue.Queue[dict]" = queue.Queue()
         self._log: list = []
-        core.save_job(self.tmp, job, meshes)
-        os.makedirs(out, exist_ok=True)
+
+    def _start(self, args: list) -> None:
+        """The program ``args`` with Blender's Python (task 0859i: also the STEP file of library parts)."""
         from ..importer.runner import python_executable
         env = dict(os.environ)
         for var in ("PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE"):
@@ -435,7 +442,7 @@ class Task:
         env["PYTHONUNBUFFERED"] = "1"
         env["PYTHONIOENCODING"] = "utf-8"
         flags = 0x08000000 if os.name == "nt" else 0            # CREATE_NO_WINDOW
-        self.proc = subprocess.Popen([python_executable(), core.__file__, self.tmp, out], stdout=subprocess.PIPE,
+        self.proc = subprocess.Popen([python_executable(), *args], stdout=subprocess.PIPE,
                                      stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", env=env,
                                      creationflags=flags)
         self._threads = [threading.Thread(target=self._read, daemon=True), threading.Thread(target=self._read_log, daemon=True)]
@@ -476,7 +483,7 @@ class Task:
             t.join(timeout=2.0)
         self._drain()
         if self.result is None and not self.error:
-            print("Fresing Render, model for 3D printing:", *self._log[-12:], sep="\n  ")
+            print(f"Fresing Render, {type(self).__name__}:", *self._log[-12:], sep="\n  ")
             self.error = f"it stopped (code {self.proc.returncode})" + (f": {self._log[-1]}" if self._log else "")
         self._end()
         return True

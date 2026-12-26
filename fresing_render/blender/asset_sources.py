@@ -174,6 +174,11 @@ def _read_local() -> dict:
                                        {"company": "Company", "mine": "Mine"}.get(level, loc.badge),
                                        side, name, size, pic))
         out[kind] = got
+    from . import ops_parts_own as OWN                # task 0859i: the parts the user kept, each with its settings read
+    out["part"] = []
+    for _key, _name, path, loc in locations.items(OWN.PF.KIND, (OWN.PF.EXT,), walk=True):
+        level = loc.level if loc.level in AP.LEVEL_SOURCES else "mine"
+        out["part"].append(OWN.item(path, level, loc.badge if level == "department" else {"company": "Company"}.get(level, "Mine")))
     return out
 
 
@@ -211,7 +216,7 @@ def local_busy() -> bool:
 
 def _level_entries(level: str):
     def entries(kind: str) -> list:
-        if kind not in FOLDER_KIND:
+        if kind not in FOLDER_KIND and kind != "part":
             return []
         refresh_local()
         return [it for it in _LOCAL["items"].get(kind, []) if it.source == level]

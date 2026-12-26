@@ -11,6 +11,7 @@ from .parts import Typed, num, numbers, shapes
 
 CATCH_DEG = 8.0                           # a line nearer than this to an axis runs along it
 ROUND = 0.01                              # m: a drawn length in steps of 10 mm
+MANY = 40                                 # points of a line at most (a pipe line reads no more)
 STARTERS = ("beam", "bolt", "pipe", "wheel", "gears")        # the panel's strip before anything was used
 
 
@@ -74,6 +75,17 @@ def takes_three(kind, s: dict) -> bool:
         return all(kind.drawn(s, two)[0].s != three for two in ([A, B], [A, C]))     # (a cylinder reads the first and the last)
     except Exception:  # noqa: BLE001
         return False
+
+
+def most_points(kind, s: dict) -> int:
+    """How many points a line of this kind takes: 2, 3 (a pipe with its bend) or ``MANY`` (a pipe line, a handrail, a fence)."""
+    if not takes_three(kind, s):
+        return 2
+    P = [(0, 0, 0), (3000, 0, 0), (3000, 3000, 0), (6000, 3000, 0)]
+    try:
+        return MANY if kind.drawn(s, P)[0].s != kind.drawn(s, P[:3])[0].s else 3
+    except Exception:  # noqa: BLE001
+        return 3
 
 
 def along_axis(a, o, d, axes, limit: float = CATCH_DEG):

@@ -23,7 +23,7 @@ from mathutils import Vector
 
 from ..core import part_hand as H
 from ..core import parts as core
-from . import build, drive_view as V, hover, parts, parts_drives as D, parts_put as PP
+from . import build, drive_view as V, hover, ops_parts_own as OWN, parts, parts_drives as D, parts_put as PP
 
 PAUSE = 0.35                              # s after the last change of a field, 0.8 after the last typed letter
 TYPED = 0.8
@@ -139,9 +139,27 @@ class wait_cursor:
 
 # ---- starting ----------------------------------------------------------------------------------------------------------------
 
-def start_from_window(kind_id: str) -> None:
-    """Picked in the Assets window: the window closes (it lies over the view), then the part hangs on the mouse in the main view."""
-    S["start"] = kind_id
+def start_key(key: str) -> str:
+    """An item of the Assets window or the strip (``fresing:part:<kind>``, or ``mine:<file>`` for an own part) goes on the mouse; "" or
+    why it cannot."""
+    file = OWN.file_of(key)
+    if file:
+        try:
+            start_from_window(OWN.load(file).kind, file)
+        except OWN.PF.PartFileError as exc:
+            return str(exc)
+        return ""
+    kind_id = key.rsplit(":", 1)[-1]
+    if kind_id not in core.kinds():
+        return "This version of the app has no such part"
+    start_from_window(kind_id)
+    return ""
+
+
+def start_from_window(kind_id: str, file: str = "") -> None:
+    """Picked in the Assets window: the window closes (it lies over the view), then the part hangs on the mouse in the main view.
+    ``file``: an own part's."""
+    S["start"] = kind_id, file
     if bpy.app.background:
         return
     from . import ops_material_picker as OM
@@ -161,13 +179,13 @@ def _close_window():
 
 def _start():
     from . import ops_setup
-    kind_id, S["start"] = S["start"], None
+    (kind_id, file), S["start"] = S["start"] or ("", ""), None
     win, area, region = ops_setup.main_view()
     if not kind_id or area is None or region is None:
         return
     try:
         with bpy.context.temp_override(window=win, area=area, region=region):
-            bpy.ops.fresing.part_add("INVOKE_DEFAULT", kind=kind_id)
+            bpy.ops.fresing.part_add("INVOKE_DEFAULT", kind=kind_id, file=file)
     except RuntimeError as exc:
         print("Fresing Render (parts library):", exc)
 
@@ -183,16 +201,17 @@ class FRESING_OT_part_use(_Base, bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
+        if OWN.file_of(properties.key):
+            return OWN.words(OWN.file_of(properties.key)) + ". Puts it on your mouse, as you kept it: click where it goes"
         k = core.kinds().get(properties.key.rsplit(":", 1)[-1])
         return cls.__doc__ if k is None else (f"{k.label}: puts it on your mouse. Click where it goes – on a face, a shaft or a hole. "
                                               f"Type a size at any moment{', for example ' + k.tries[0] if k.tries else ''}; R turns it, Esc stops")
 
     def execute(self, context):
-        kind_id = self.key.rsplit(":", 1)[-1]
-        if kind_id not in core.kinds():
-            self.report({"WARNING"}, "This version of the app has no such part")
+        why = start_key(self.key)
+        if why:
+            self.report({"WARNING"}, why)
             return {"CANCELLED"}
-        start_from_window(kind_id)
         return {"FINISHED"}
 
 
@@ -201,15 +220,19 @@ class FRESING_OT_part_use(_Base, bpy.types.Operator):
 class Hold:
     """What hangs on the mouse. Plain Python: the drawing reads it, Blender frees an operator by itself."""
 
-    def __init__(self, scene, kind_id: str, s: dict | None = None):
+    def __init__(self, scene, kind_id: str, s: dict | None = None, own=None):
         self.kind = core.get(kind_id)
+        self.own = own                                                   # a kept part (``core/part_file.Kept``), or None
+        self.name = own.name if own is not None else self.kind.label
+        s = own.settings() if own is not None else s
         self.base = self.kind.settle(s or {}).s                          # as typed or as it starts; a spot changes a copy
         self.scene = scene.name
         self.turn = 0.0
-        self.typing, self.drawn, self.typed_at, self.note, self.anyway = "", "", 0.0, "", None
+        self.typing, self.drawn, self.typed_at, self.anyway = "", "", 0.0, None
+        self.note = core.say(OWN.PF.newer(own), own.note) if own is not None else ""
         self.lines = "line" in self.kind.places
-        self.line = self.kind.places[0] == "line"
-        self.three = self.lines and H.takes_three(self.kind, self.base)
+        self.line = self.kind.places[0] == "line" and own is None        # (a kept pipe line has its bends: one click; L draws a new one)
+        self.most = H.most_points(self.kind, self.base) if self.lines else 2
         self.points: list = []                                           # [(point, object name)]
         self.length = None                                               # m, typed after the first point
         self.next = None                                                 # where the line's next point is now
@@ -271,11 +294,11 @@ class Hold:
         self.points.append((self.next, self.next_on))
         self.length = None
         self.next = None
-        return len(self.points) >= (3 if self.three else 2)
+        return len(self.points) >= self.most
 
     def enough(self) -> bool:
         """Enter: whether there is something to put down."""
-        if self.line and self.length and len(self.points) == 1:
+        if self.line and self.length and self.points and self.next is not None:       # a typed length is a leg of its own
             return self.spot is not None
         if self.line:
             if len(self.points) > 1:                                     # what was clicked, not where the mouse is
@@ -300,6 +323,8 @@ class Hold:
         if self.typing:
             self.typing = self.typing[:-1]
             self.typed_at = time.perf_counter()
+        elif self.length:
+            self.length = None
         elif self.points:
             self.points.pop()
 
@@ -338,11 +363,13 @@ class Hold:
             t = H.takes(len(bpy.data.objects), self.spot is not None and self.spot.shaft is not None)
             return ["Putting it in" + (f": {t}" if t else "")]
         s = self.spot.s if self.spot is not None else self.base
-        head = f"{self.kind.label}  {self.typing}_" if self.typing else f"{self.kind.label}  {self.kind.text(s)}"
+        head = f"{self.name}  {self.typing}_" if self.typing else f"{self.name}  {self.kind.text(s)}"
         where = self.spot.words if self.spot is not None else \
             ("Click where it starts" if self.line and not self.points else "Move over the machine or the floor")
         if self.line and self.points and not self.typing:
-            where += " · type a length" + (" · Enter ends it" if self.three and len(self.points) > 1 else "")
+            where += " · type a length" + (" · Enter ends it" if self.most > 2 and len(self.points) > 1 else "")
+            if self.most > 3:
+                where += " · Backspace takes the last point back"
         return [head, where, *[t for t in (self.note, self.spot.note if self.spot is not None else "") if t]]
 
 
@@ -350,7 +377,9 @@ def put_down(context, h: Hold) -> tuple:
     """The part in the hand into the project: (its root, what there is to say). The caller pushes the undo step."""
     t0 = time.perf_counter()
     with wait_cursor(context):
-        root, note = PP.place(context.scene, h.kind.id, h.spot)
+        groups, more = OWN.groups_for(context.scene, h.own) if h.own is not None else (None, "")
+        root, note = PP.place(context.scene, h.kind.id, h.spot, h.own.name if h.own is not None else "", groups)
+        note = core.say(note, more)
         select(context, root)
         context.view_layer.update()
     H.took(len(bpy.data.objects), h.spot.shaft is not None, time.perf_counter() - t0)
@@ -372,6 +401,7 @@ class FRESING_OT_part_add(_Base, bpy.types.Operator):
     bl_options = {"UNDO"}
 
     kind: StringProperty(options={"SKIP_SAVE", "HIDDEN"}, description="The kind of part (its id in the library)")
+    file: StringProperty(options={"SKIP_SAVE", "HIDDEN"}, description="The file of an own part, kept with Keep this part…")
 
     def invoke(self, context, event):
         if self.kind not in core.kinds():
@@ -383,14 +413,19 @@ class FRESING_OT_part_add(_Base, bpy.types.Operator):
         if context.area is None or context.area.type != "VIEW_3D":
             self.report({"WARNING"}, "Open a 3D view first")
             return {"CANCELLED"}
-        h = self.hold = Hold(context.scene, self.kind)
+        try:
+            own = OWN.load(self.file) if self.file else None
+        except OWN.PF.PartFileError as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        h = self.hold = Hold(context.scene, self.kind, own=own)
         h.area = context.area
         RUNNING["hold"] = h
         hover.watch(self)
         _draw_on()
         self.timer = context.window_manager.event_timer_add(0.05, window=context.window)
         context.window_manager.modal_handler_add(self)
-        note_used(self.kind)
+        note_used(OWN.key_of(self.file) if self.file else f"fresing:part:{self.kind}")
         self._aim(context, event)
         self._status(context)
         return {"RUNNING_MODAL"}
@@ -403,7 +438,7 @@ class FRESING_OT_part_add(_Base, bpy.types.Operator):
         h = self.hold
         text = HINT.format(line="" if not h.lines else "L puts it on a face · " if h.line else "L draws it from point to point · ")
         try:
-            context.workspace.status_text_set(f"{h.kind.label}: {text}")
+            context.workspace.status_text_set(f"{h.name}: {text}")
         except (AttributeError, ReferenceError):
             pass
 
@@ -518,11 +553,11 @@ class FRESING_OT_part_add(_Base, bpy.types.Operator):
         V.redraw()
 
 
-def note_used(kind_id: str) -> None:
+def note_used(key: str) -> None:
     """First in the panel's strip from now on (the user's own list, never in a project)."""
     from types import SimpleNamespace
     from . import asset_use, ui_asset_picker
-    asset_use.note_used(SimpleNamespace(kind="part", key=f"fresing:part:{kind_id}"))
+    asset_use.note_used(SimpleNamespace(kind="part", key=key))
     ui_asset_picker.forget_used()
 
 
@@ -747,14 +782,21 @@ class FRESING_OT_part_anyway(_Selected, bpy.types.Operator):
 
 
 class FRESING_OT_part_new_shape(_Selected, bpy.types.Operator):
-    """This part was made with an older version of the app, which draws it better today. This gives it today's shape: same size, same
-    place, joints and look"""
+    """This part was made with an older version of the app, which draws it better today. This gives it today's shape: same settings,
+    same place, joints and look"""
     bl_idname = "fresing.part_new_shape"
     bl_label = "Take the new shape"
     bl_options = {"UNDO"}
 
+    @classmethod
+    def description(cls, context, _properties):
+        root = selected(context)
+        words = OWN.new_shape(root) if root is not None else ""
+        return cls.__doc__ + (f". {words}" if words else "")
+
     def do(self, context, root):
-        return change(context, root, {})
+        words = OWN.new_shape(root)
+        return core.say(words, change(context, root, {}))
 
 
 class FRESING_OT_part_turn(_Selected, bpy.types.Operator):

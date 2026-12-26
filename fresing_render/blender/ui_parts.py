@@ -7,8 +7,8 @@ import textwrap
 
 import bpy
 
-from . import build, lock, ops_parts as O, parts, parts_drives as D
-from ..core import part_hand as H
+from . import build, lock, ops_parts as O, ops_parts_own as OWN, parts, parts_drives as D
+from ..core import part_hand as H, parts as core
 from .ui import _Panel, _chars_per_line, big, fold, gap, header_status, hint, missing, steps, wrap
 
 PANEL = "FRESING_PT_parts"
@@ -49,7 +49,7 @@ def box(layout, context, root) -> None:
     row = b.row()
     row.scale_y = 1.2
     row.prop(wm, "fr_part_text", text="")
-    note_rows(b, context, O.said(root) or f"Type a size, for example {' or '.join(kind.tries[:2])}")
+    note_rows(b, context, core.say(OWN.new_shape(root), O.said(root)) or f"Type a size, for example {' or '.join(kind.tries[:2])}")
     row = b.row(align=True)
     row.operator("fresing.part_anyway", text=H.anyway(kind, s, O.wanted(root)))
     if parts.is_old(root):
@@ -82,6 +82,8 @@ def box(layout, context, root) -> None:
     elif kind.joints(s):
         on_ = bool(parts.turns(context.scene, root))
         big(col, "fresing.part_turn", "Take its joints away" if on_ else "Make it turn", "X" if on_ else "FILE_REFRESH")
+    gap(layout)
+    OWN.rows(layout, root)
 
 
 class FRESING_PT_parts(_Panel, bpy.types.Panel):

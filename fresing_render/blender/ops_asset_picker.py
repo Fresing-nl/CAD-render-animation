@@ -171,7 +171,9 @@ class FRESING_OT_asset_pick(bpy.types.Operator):
             return {"CANCELLED"}
         if it.kind == "part":                        # task 0859b: it hangs on the mouse in the 3D view; nothing is changed yet
             from . import ops_parts
-            ops_parts.start_from_window(it.code)
+            why = ops_parts.start_key(it.key)
+            if why:
+                self.report({"WARNING"}, why)
             return {"CANCELLED"}
         return run_use(context, self, it)
 

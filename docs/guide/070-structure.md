@@ -404,7 +404,8 @@ While it hangs on the mouse:
 | --- | --- |
 | type a size: `HEB 200`, `M16 x 60`, `DN 100` | the part takes it after a short pause, or at once with **Enter** |
 | **R** | turns it 15° |
-| **L** | beams, pipes, shafts and cylinders: from point to point. Click where it starts and where it ends; a pipe takes a third point and gets its bend. The line catches the X, Y and Z directions (hold **Ctrl** for a free one); type `2400` for an exact length |
+| **L** | beams, pipes, shafts and cylinders: from point to point. Click where it starts and where it ends; a pipe takes a third point and gets its bend. A **pipe line**, a **handrail**, a **fence** and a **cable tray** go on for up to 40 points: click on, **Enter** ends it. The line catches the X, Y and Z directions (hold **Ctrl** for a free one); type `2400` for an exact length |
+| **Enter** | ends a line of several points where you clicked last; a length you typed counts as the last piece |
 | **Backspace** | takes back a letter, or the last point |
 | **Esc** or the right button | stops, nothing is left behind |
 
@@ -427,7 +428,38 @@ When a size does not exist, the app takes the nearest one and says so (*"HEB 210
 **Make it … anyway** under it makes exactly what you typed. The i beside the text shows all of it.
 
 **Take the new shape** shows when a newer version of the app draws this kind better: your part keeps its old shape until you
-click it.
+click it. The text above it says first what gets another size (*"New shape: height 200 mm instead of 192 mm"*).
+
+<a id="parts-own"></a>
+#### Keep a part as your own
+
+A beam your workshop always uses, a motor in your colour: keep it once, use it in every project.
+
+1. Click the part, then **Keep this part…** in its box.
+2. Give it a **Name**, and pick where it goes under **Keep in**: your own folder, your department's or your company's (the
+   folders of [Fresing Settings > Locations](#locations) you may write to).
+3. When the name exists, choose **Keep both** or **Replace**. Press **Keep**.
+
+It stands in **Add a part…** under **My own**, with its picture, and goes on your mouse like any other part. Its size and its
+looks come along, its joints do not: press **Make it turn** again. A Blender material, painted faces and stickers stay behind;
+the app says so.
+
+Only the settings are kept, a small file. A kept part never changes by itself, and neither do the parts you placed from it. When
+the app draws that kind better later on, the text by the mouse says what is different before you click.
+
+A file the app cannot use stays in the list with the reason: it is damaged, it was made with a newer version of the app, or
+this version does not have that kind of part.
+
+<a id="parts-step"></a>
+#### Save it as STEP
+
+For Inventor, Fusion or a supplier: true solids in mm, with names and colours.
+
+1. Select one part of the library, or several (**Shift**-click). Parts of your CAD models in the selection are left out.
+2. **Save as STEP…**, pick a folder and a name. Tick **Where it stands** to keep every part at its place in the project, turned
+   as it is now. Without the tick one part lies at the zero point of the file, several stand side by side.
+3. The file is written beside the app: the button shows how far it is and you can go on working. **Esc** or the **X** stops it;
+   nothing is left behind then.
 
 <a id="parts-turn"></a>
 #### Make it turn, let it go

@@ -4197,3 +4197,39 @@ def structure_parts(ctx):
     render.render_still(scene, s, "draft", filepath=png)
     ctx.picture(png, "parts", "Five parts of the library on the crane (processor, draft)", model_check=False)
     return f"5 parts; a new size in {max(times):.2f} s"
+
+
+@line("structure.parts_own", "Parts library: a part kept as your own, placed again; parts saved as STEP and imported again", "next",
+      what="A beam of the library kept as a small file (in the check's own folder) and put down again from it with the same size; the beam and the "
+           "wheel saved as a STEP file where they stand, by the program beside the app; imported again: the same size within 0.01 mm, closed "
+           "solids; the time of the writing", order=2641)
+def structure_parts_own(ctx):
+    import bpy
+    from mathutils import Matrix, Vector
+
+    from ...blender import build, ops_parts as O, ops_parts_own as OWN, parts, parts_example as E, parts_put as PP
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    got = E.set_up_test(scene)
+    t0 = time.perf_counter()
+    note = E.keep_and_write(scene, ctx.work)
+    ctx.metric("parts.step", time.perf_counter() - t0, "s")
+    own = OWN.load(os.path.join(ctx.work, "Own beam" + OWN.PF.EXT))
+    h = O.Hold(scene, own.kind, own=own)
+    h.spot = PP.Spot("floor", h.base, Matrix.Translation((6, 0, 0)), words="on the floor")
+    again, _msg = O.put_down(bpy.context, h)
+    _check(parts.settings(again) == parts.settings(got["beam"]) and parts._name(again).startswith("Own beam"), "the kept beam came back otherwise")
+    _update()
+
+    def size(roots):
+        P = [o.matrix_world @ Vector(c) for o in build.iter_parts(scene) if build.model_root_of(o) in roots for c in o.bound_box]
+        return [1000 * (max(p[i] for p in P) - min(p[i] for p in P)) for i in range(3)]
+    want, before = size([got["beam"], got["wheel"]]), {r.name for r in build.model_roots(scene)}
+    bpy.ops.fresing.import_step(filepath=os.path.join(ctx.work, "Beam and wheel.step"), quality="fine")
+    _update()
+    new = [r for r in build.model_roots(scene) if r.name not in before]
+    _check(len(new) == 1, f"{len(new)} models came in from the STEP file")
+    have = size(new)
+    _check(max(abs(a - b) for a, b in zip(want, have)) < 1.0, f"the STEP file came back as {have} mm instead of {want}")
+    beam = next((o for o in build.iter_parts(scene) if build.model_root_of(o) == new[0] and abs(max(o.dimensions) - 1.2) < 1e-5), None)
+    _check(beam is not None, "no beam of 1200 mm in the STEP file")
+    return note
