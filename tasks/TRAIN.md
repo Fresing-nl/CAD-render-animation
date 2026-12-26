@@ -16,7 +16,7 @@ task 0803c · claude/sweet-brown-1tu4xw · 92435406510bdc266f808111291da991da45c
 
 ## On the train
 
-train 0.2.684 · train/0.2.684 · 0a0944d6067fbd076bbbabfa75f2cae7deab87ba · tasks 0858b, 0895c, 0851e, 0807e, 0904b, 0906a · started 26 Dec 05:46
+train 0.2.684 · train/0.2.684 · 0a0944d6067fbd076bbbabfa75f2cae7deab87ba · tasks 0858b, 0895c, 0851e, 0807e, 0904b, 0906a · started 26 Dec 05:46 · re-runs 1
 task 0858b · claude/funny-mccarthy-1nwp28 · 78208ef20eb45913c945d12433cca468b4bb32e9 · run 51871654051 · queued 26 Dec 02:11
 task 0895c · claude/funny-archimedes-z1bhcm · e3a96d48552b095d4cda094c278c339686a6f068 · run 51859147649 · queued 26 Dec 03:04
 task 0851e · claude/practical-mendel-cc45yt · d3bb12edd5f9219285f0532c4acb28c36704aca6 · run 51801038426 · queued 26 Dec 04:24
