@@ -74,9 +74,12 @@ move of 50 files into `tasks/` made the train write lines for ever; its own word
 
 **Model:** Opus · High – right for this (the faults were in the corners).
 
-**Runs:** one `[full run]` (51949043713 on f30915fd), green on the second try. First try: 2 of 170 jobs did not pass, neither in anything
+**Runs:** two `[full run]`s. The first (51949043713 on f30915fd) was green on the second try. First try: 2 of 170 jobs did not pass, neither in anything
 this task changes. Both were run again on the same code ("re-run failed jobs"):
 - Windows b4, `heavy.web3d_turn`: Edge's debugging connection timed out.
 - "Linux - test suite 23" stopped at its 15-minute limit inside `tests/test_parts_kinds.py`, no test failed; the re-run took 12.7 min
-  (planned 7.3). The file's recorded time (44.5 s) is far too low; 0903a's branch records the real one. Until that is on `main`, this
-  piece can stop other tasks' runs too.
+  (planned 7.3). The file's recorded time (44.5 s) was far too low; `main` has the real one (330 s) meanwhile.
+
+The second (51972266432 on 29cf45ab) was green at once. It was needed because the train sent the task back on 26 Dec 15:06: 0895c had
+mended the same line of `tests/test_merge_train.py` on `main`. Settled by keeping this task's form, which reads both sentences of the
+start text without their line breaks (0895c's read one); `main` with 0.2.689 is merged in.
