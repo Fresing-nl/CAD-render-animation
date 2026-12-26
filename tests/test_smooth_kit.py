@@ -104,6 +104,12 @@ def test_a_round_wall_shines_evenly_however_its_faces_are_cut():
     assert np.degrees(np.arccos(np.clip(np.abs(np.einsum("ij,ij->i", d, p.N)), -1, 1))).max() < .1
 
 
+def test_a_needle_leaves_no_point_without_a_way_out():
+    V = np.array([(0, 0, 0), (1, 0, 0), (.5, 2e-9, 0), (.5, -.4, 0)])
+    p = kit.part("N", "body", V, np.array([(0, 1, 2), (1, 0, 3)]))
+    assert np.abs(np.linalg.norm(p.N, axis=1) - 1).max() < 1e-6
+
+
 def test_every_finished_shape_near_enough_is_put_right():
     for level, want in (("near", 1.0), ("light", 50.0)):
         p = grid(6, 6)

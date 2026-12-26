@@ -43,6 +43,7 @@ OWN_CORNER = 10.0                                              # a bend of more 
 MEANT = {
     "TYRE": "tread blocks and raised letters", "LETTERS": "letters", "STICKER": "flat print", "PRINT": "flat print", "CHAIN": "links", "BOLT": "a bolt's head", "HOSE": "a hose hangs as it likes",
     "SEAT BELLOWS": "folds", "GRIP": "ribs to hold on to", "MAT RIB": "ribs", "ROLLER": "turned", "REFLECTOR": "ribs inside a lamp", "LENS": "ribs in a lamp's glass", "BADGE": "raised letters",
+    "CURTAIN": "a tarpaulin pulled in by its straps", "SHUTTER": "slats", " MESH": "a mesh", "NUT POINTER": "small plastic pointers",
     "WIPER": "thin arm", "SPRING": "a coil", "castiron": "a rough casting under the truck",
 }
 
