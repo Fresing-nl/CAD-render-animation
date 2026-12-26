@@ -132,7 +132,7 @@ def place(m, v):
     xb, x0, zf, ye, yd, zd, ht = q["xb"], q["x0"], q["zf"], q["ye"], q["yd"], q["zd"], q["ht"]
     yc = (yd + ye) / 2 - .01
     xs = x0 + .43
-    m.add(L.seat((xs, yc, zf + .17), 0, .92), rbox("SEAT BOX", "plastic", (.40, .40, .165), (xs, yc, zf + .083), .02, 3), steering((xs + .53, yc, zf + .66), 0, .62, .165))
+    m.add(L.seat((xs, yc, zf + .17), 0, .92), rbox("SEAT BOX", "plastic", (.40, .40, .165), (xs, yc, zf + .083), .02, 3), steering((xs + .53, yc, zf + .68), 0, .30, .165))
     # ---- the guard: two hoops of tube, a frame between them with bars
     r, zt, n = .026, v.top - .026, 20 if m.close else 10
     xa, xr, yi, yo = xb - .13, x0 + .10, yd - .06, ye - .035
@@ -178,7 +178,7 @@ def work(v):
 
 def rig(v, base):
     q = lines(v)
-    stand_ = across(v, way(v), 0.0, v.face, q["reach"], (-4.0, 3.5), q["xb"] + .01, v.under + .22, 2 * q["gh"], ahead=.10, left=False)
+    stand_ = across(v, way(v), 0.0, v.face, q["reach"], (-2.5, 3.5), q["xb"] + .01, v.under + .22, 2 * q["gh"], ahead=.10, left=False)
 
     def whole(b):
         r = stand_(b)

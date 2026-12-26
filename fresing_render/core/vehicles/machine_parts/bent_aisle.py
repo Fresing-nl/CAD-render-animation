@@ -104,7 +104,7 @@ def chassis(m, v):
     if m.near:
         plan = rounded([(xb - .185, -y + .012), (xb - .02, -y + .012), (xb + .055, -y + .15), (xb + .055, y - .15), (xb - .02, y - .012), (xb - .185, y - .012)], [.03, .09, .10, .10, .09, .03], 9 if m.close else 4)
         side = rounded([(xb - .19, fz - .01), (xb + .06, fz - .01), (xb + .06, ct - .14), (xb - .02, ct), (xb - .19, ct)], [.004, .004, .14, .06, .03], 8 if m.close else 4)
-        m.add(L.shell("COWL", "body", [(plan, TOP, 0, 9), (side, SIDE, -9, 9)], .016, holes=[(rounded([(-.14, fz + .02), (.14, fz + .02), (.14, .70), (-.14, .70)], .03, 4), FRONT, xb + .035, xb + .2, .004)]))
+        m.add(L.shell("COWL", "body", [(plan, TOP, 0, 9), (side, SIDE, -9, 9)], .016))
         m.add(slab("COWL PANEL", "plastic", rounded([(-y + .055, fz + .03), (y - .055, fz + .03), (y - .055, ct - .055), (-y + .055, ct - .055)], .05, 6), FRONT, xb - .1905, xb - .182, .004))
         L.badge(m, (xb + .0555, 0, ct - .20), (1, 0, 0), .055)
     else:
@@ -123,12 +123,12 @@ def chassis(m, v):
     zt = zd + .16
     if m.near:
         plan = soft([(X0, -y + .004), (xr, -y + .004), (xr, y - .004), (X0, y - .004)], [.24, .012, .012, .24])
-        side = soft([(X0 + .03, .13), (xr, .13), (xr, zt - .03), (xr - .05, zt), (X0 + .16, zt), (X0, zt - .17), (X0, .24)], [.06, .01, .02, .03, .15, .16, .08])
+        side = soft([(X0 + .04, .13), (xr, .13), (xr, zt - .03), (xr - .05, zt), (X0 + .16, zt), (X0, zt - .17), (X0, .27)], [.12, .01, .02, .03, .15, .16, .12])
         arch = np.concatenate([arc(-wb, R, R + .045, 180, 0, 26 if m.close else 14), [(-wb + R + .045, 0), (-wb - R - .045, 0)]])
         yi = y - v.rear_w - .055
         hl = [(arch, SIDE, yi, y + 1, .010), (arch, SIDE, -y - 1, -yi, .010)]
         fan = (rounded([(-.23, zd - .15), (.23, zd - .15), (.23, zd + .02), (-.23, zd + .02)], .03, 5), FRONT, X0 - 1, X0 + .035, .008)
-        m.add(L.shell("WEIGHT", "body", [(plan, TOP, 0, 9), (side, SIDE, -9, 9)], .034, holes=[*hl, fan]))
+        m.add(L.shell("WEIGHT", "body", [(plan, TOP, 0, 9), (side, SIDE, -9, 9)], .034, holes=[*hl, fan], h=.0075 if m.close else .011, tol=.8))
         m.add(L.vents((X0 + .020, 0, zd - .065), (-1, 0, 0), (0, -1, 0), .445, .155, 5))
         nm = "FR B%d" % round(v.lifts * 10)
         m.add(_name(nm, .070, (-wb + .02, -y + .0035, zt - .17), (0, -1, 0)), _name(nm, .070, (-wb + .02, y - .0035, zt - .17), (0, 1, 0)))
@@ -231,7 +231,7 @@ def wheels(v) -> list:
     return [(0.0, .285, True, False, False, False), (-v.wheelbase, v.width / 2 - v.rear_w / 2, False, False, True, False)]
 
 
-MOVES = (Move("lift", "Forks at", 0.0, 12.0, "m", .01, .10), Move("tilt", "Forks tilted back", -3.0, 5.0, "°", .5), Move("side", "Forks to the side", -.10, .10, "m", .01))
+MOVES = (Move("lift", "Forks at", 0.0, 12.0, "m", .01, .10), Move("tilt", "Forks tilted back", -2.5, 4.0, "°", .5), Move("side", "Forks to the side", -.10, .10, "m", .01))
 MODULES = (
     Body("bent_aisle", "Bends in the middle", chassis, asks=ASKS, base="bent_front"),
     Shape("bent_front", "Front half on its pin", front, asks=ASKS),
