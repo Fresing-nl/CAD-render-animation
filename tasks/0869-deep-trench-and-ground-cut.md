@@ -83,7 +83,7 @@ The picture that explains the machine: the earth cut open along the way it goes,
 
 **Done when:** three stills and a clip of 5 s for the owner's OK (**"WAITING FOR YOU:"**), then `[full run]` · tour stop, guide.
 
-### Report 0869b (24 Dec 2026) – built; pictures wait for the owner's OK
+### Report 0869b (24 Dec 2026) – round 1
 
 **What it does** (4 Motion > Look into the ground; the step "Cut the ground" in 6 Animation)
 - Cuts the ground open along the machine's way (also round a bend) or along a line; the opening goes along, stays, or is the whole
@@ -114,7 +114,6 @@ it plays or renders. Nothing but choices is needed again; the drawing objects ar
 - With live ground the view plays at about 10 pictures a second here; not measured on the owner's PC.
 - A plain floor lies at the machine's lowest point, so nothing is dug there: the panel says to make a terrain.
 - 0869a's deep narrow slot (`core/soil.Slot`) has no button in the app yet: a tick in Live ground would do it (0861's lane).
-- The render queue itself was not run with it; saved, opened again and rendered in the background it is the same.
 - A web 3D page shows the machine without the cut ground, and Export says so.
 
 **Runs so far:** one run on GitHub was red (51639268368, run in full by itself, not the `[full run]`). Four frozen lists did not know
@@ -122,9 +121,8 @@ the new step, stop, line and list yet: mended. Real app `locations` failed becau
 own folders behind: `liftingmake` puts them back. Real app `liftdrawing`: 30 ms against 20 on a runner whose screen took 685 ms a step;
 the lifting plan's code is not touched here.
 
-**Still to do after the OK:** `[full run]`, guide picture, queue – only when 0861b is on `main`.
 
-### Report 0869b, round 2 (26 Dec 2026) – built; pictures wait for the owner's OK
+### Report 0869b, round 2 (26 Dec 2026) – the owner's OK on the pictures 26 Dec
 
 `main` merged (0861b, 0880b, 0834c, 0841 and more). The owner's points (`tasks/answers/2026-12-26.md`):
 1. **Layers:** six ready-made grounds as pictures (Beach, Sand on clay, Clay coast, Peat on sand, Gravel and rock, Seabed), then changed
@@ -139,5 +137,13 @@ the lifting plan's code is not touched here.
 was dug. The panel and the guide say what to do; the example hides the buried parts while the terrain is made.
 **Tested** (4-core web machine): `test_ground_cut` + `test_ground_marks` (rules), `test_ground_cut_app` 17, `test_ground_cut_styles` 17
 (grounds, styles, brand kit follows, nothing overlaps on either side, a saved style in another scene, broken files refused), the lists.
-**Not yet:** `[full run]`, the render queue, the guide's rendered picture – after the owner's OK.
+**After the OK:** the real render queue made a short film with it: shut at the start, open at the end, its last picture the app's own
+(0.1 % of the pixels differ; `tests/test_ground_cut_queue.py`, ~50 s). The guide's picture is rendered; the example's camera and scale
+moved, because in the tour and the PC check the layer names stood outside the picture.
+**Model and effort:** Opus · High; right for the cut itself, round 2 alone would have done with Medium.
+**Runs in round 2:** 51978484068 (before the OK, full by itself): two reds, both this task's, mended (a guide picture over 250 KB, the tour's
+limit of stops). The `[full run]` is 51983080152; still going when this was written.
+**For the lead:** the tour's limit of stops (`test_tour.py`) went from 320 to 380: this task's stop is number 321.
+**Left open:** ~10 pictures a second with live ground here, not measured on the owner's PC; a web 3D page shows no cut (Export says so);
+the cables' own lay by 0870a and 0869a's deep slot have no button yet (0920).
 **Test machine:** the software graphics stopped with "Illegal instruction"; `GALLIUM_OVERRIDE_CPU_CAPS=avx` before `xvfb-run` helps.
