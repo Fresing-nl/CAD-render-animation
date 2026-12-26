@@ -5770,6 +5770,22 @@
    "code": "393b4987813ec60d"
   },
   {
+   "id": "scene.load_swings",
+   "title": "A crane's load swings when it stops",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "An overhead crane runs over the test mill and stops: its hook swings on (Lively up to 8°, Calm up to 3°, None not at all), the falls of rope lean with it and stay on the block's sheaves; a picture of the widest swing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "load_swings",
+   "code": "a1f594d7ed9facfe"
+  },
+  {
    "id": "maker.plan",
    "title": "Surroundings maker: a floor plan under the floor (PDF and DXF)",
    "since": "0.2.458",
@@ -8052,6 +8068,7 @@
   "lifting_wrap_spreader",
   "lifting_zones",
   "line",
+  "load_swings",
   "look_modes",
   "looks_adjust",
   "looks_condition",
@@ -8659,6 +8676,7 @@
    "make.parts_list",
    "make.instructions",
    "scene.overhead_crane",
+   "scene.load_swings",
    "maker.plan",
    "maker.workshop",
    "maker.looks",
@@ -9263,6 +9281,7 @@
     "make.parts_list",
     "make.instructions",
     "scene.overhead_crane",
+    "scene.load_swings",
     "maker.plan",
     "maker.workshop",
     "maker.looks",
@@ -9565,6 +9584,7 @@
     "tour.overhead_crane",
     "tour.maker_crane",
     "tour.maker_doors",
+    "tour.load_swings",
     "tour.doors_page",
     "tour.find_joints",
     "tour.find_joints_left",
@@ -10017,6 +10037,7 @@
    "make.parts_list",
    "make.instructions",
    "scene.overhead_crane",
+   "scene.load_swings",
    "maker.plan",
    "maker.workshop",
    "maker.looks",

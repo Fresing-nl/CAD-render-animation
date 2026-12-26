@@ -137,6 +137,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | spreader beam, lifting beam, lifting frame, yoke, own spreader, my own spreader, make my own spreader, make my own spreader beam, padeye, lifting tool | #lifting-own-gear |
 | bridge crane, gantry in the hall, EOT crane, travelling crane, hall crane, hoist on a beam, wireless controller, radio remote, pendant, crane colour | #overhead-crane |
 | add a crane to my workshop, crane runway, crane rail height, crane span, overhead travelling crane, crane brackets, two cranes on one runway, crane follows the hall, crane in the way of a door | #maker-cranes |
+| swinging load, load swings, pendulum, sway, hook sways, swaying hook, rope leans, swing out | #load-swings |
 | crane background, workshop background, fabrication shop, welding shop, welding bays, welding curtains, steel rack, gas bottles, machine in a workshop | #bg-workshop-crane |
 | random workshop, random hall, workshop generator, generated hall, another workshop, workshop number, seed | #workshop-generate |
 | template hall, standard hall, our hall, ready-made hall, save my workshop, company workshop, workshop as environment | #workshop-presets |
