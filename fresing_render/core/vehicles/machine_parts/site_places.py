@@ -8,7 +8,7 @@ from ..earth_kit import BOTH, K, drawn, few, np, pick, rounded, tube
 from ..kit import SIDE, TOP, Model, rbox
 from . import earth_cabs as C
 from .site_shell import UP
-from ._kit import Mount, Place, bent
+from ._kit import Mount, Place
 
 DOZER = C.Look(front=((.10, -.03), (.0, .10), (.0, .44), (.13, .93)), back=((.93, .93), (1.0, .52), (1.0, -.03)), round_=(.05, .5, .8, .08, .08, .8, .05), left=(("door", .05, .62, .03), ("pane", .67, .955, .36)), right=(("door", .05, .62, .03), ("pane", .67, .955, .36)),
                rear=.30, posts=.066, over=(.05, .05, .05), mirrors=.0, seat=.56, lamps=2)
@@ -29,7 +29,6 @@ class Roof:
 
 CANOPY = Roof(.075, .045, wheel=False)
 LIGHT = Roof(.032, .032, over=(.10, .10, .06), thick=.06)
-HOOP = Roof(.036, 0.0, over=(0, 0, 0), thick=0.0)                     # a bar over the head, no roof
 
 
 def canopy(q):
@@ -39,10 +38,9 @@ def canopy(q):
         x0, x1, w, z0, zt = x - L / 2, x + L / 2, W / 2, v.floor, v.top
         out = []
         n = pick(4, 2, 1)
-        if q.thick:
-            o = [(x0 - q.over[1] + .06, y - w - q.over[2] + .06), (x1 + q.over[0], y - w - q.over[2] + .06), (x1 + q.over[0], y + w + q.over[2] - .06), (x0 - q.over[1] + .06, y + w + q.over[2] - .06)]
-            out.append(X.pressed("CANOPY", q.mat, o, .09, TOP, zt - q.thick, zt, (.010, .030), pick(8, 4, 1), pick(4, 2, 1)))
-            out += few(X.slab("CANOPY LINING", "headliner", rounded([(a * .94 + .06 * x, b * .92) for a, b in o], .06, 4), TOP, zt - q.thick - .012, zt - q.thick + .002, .004))
+        o = [(x0 - q.over[1] + .06, y - w - q.over[2] + .06), (x1 + q.over[0], y - w - q.over[2] + .06), (x1 + q.over[0], y + w + q.over[2] - .06), (x0 - q.over[1] + .06, y + w + q.over[2] - .06)]
+        out.append(X.pressed("CANOPY", q.mat, o, .09, TOP, zt - q.thick, zt, (.010, .030), pick(8, 4, 1), pick(4, 2, 1)))
+        out += few(X.slab("CANOPY LINING", "headliner", rounded([(a * .94 + .06 * x, b * .92) for a, b in o], .06, 4), TOP, zt - q.thick - .012, zt - q.thick + .002, .004))
         for r, xp, name in ((q.rear, x0 + .06, "ROLL BAR"), (q.front, x1 - .08, "CANOPY POST")):
             if not r:
                 continue
@@ -51,14 +49,11 @@ def canopy(q):
                 ye = y + s * (w - r - .02)
                 if q.square and r > .05:
                     out.append(X.slab(name, "blackpaint" if q.front else "body", rounded([(xp - r, ye - r * .8), (xp + r, ye - r * .8), (xp + r, ye + r * .8), (xp - r, ye + r * .8)], r * .3, n), TOP, z0 - .02, top, 0))
-                elif q.thick:
+                else:
                     out.append(tube(name, "blackpaint", [(xp, ye, z0 - .02), (xp, ye, top)], r, pick(12, 6, 4)))
                 out.append(rbox(name, "blackpaint", (r * 3.4, r * 3.2, .016), (xp, ye, z0 + .008), 0, 0))
                 out += few([X.screw((xp + a * r * 1.35, ye + c * r * 1.25, z0 + .016), (0, 0, 1), .014) for a in BOTH for c in BOTH])
-            if not q.thick:
-                a, b = (xp, y + w - r - .02, z0), (xp, y - w + r + .02, z0)
-                out.append(tube(name, "body", bent([a, (xp - .06, a[1], zt - r), (xp - .06, b[1], zt - r), b], .16, pick(8, 4, 1)), r, pick(14, 8, 4)))
-            elif r > .05:
+            if r > .05:
                 out.append(rbox(name, "blackpaint", (.09, 2 * w - .1, .07), (xp, y, zt - q.thick - .03), 0, 0))
         out.append(X.slab("DRIVER'S FLOOR", "rubber", rounded([(x0 + .02, y - w + .02), (x1 - .02, y - w + .02), (x1 - .02, y + w - .02), (x0 + .02, y + w - .02)], .03, 2), TOP, z0 - .02, z0 + .012, 0))
         m = Model(X.flat(out))
@@ -75,8 +70,6 @@ def canopy(q):
 def mounts(q):
     def at(v):
         (x, y), (L, W) = v.seat, v.room
-        if not q.thick:
-            return {}
         return {"roof_front": Mount((x + L / 2 - .10, y, v.top - .001), (0, 0, 1), W / 2 - .08), "roof_rear": Mount((x - L / 2 + .14, y, v.top - .001), (0, 0, 1), W / 2 - .08)}
     return at
 
@@ -85,5 +78,5 @@ def _canopy(i, label, q, weight=2):
     return Place(i, label, canopy(q), weight=weight, asks=("floor", "top", "seat", "room"), mounts=mounts(q), gives=("roof",))
 
 
-MODULES = (C._place("dozer_cab", "Cab with a door on both sides", DOZER, 5), _canopy("dozer_canopy", "Roof on thick posts", CANOPY), _canopy("light_roof", "Roof on thin posts", LIGHT), _canopy("roll_bar", "Bar behind the seat", HOOP))
+MODULES = (C._place("dozer_cab", "Cab with a door on both sides", DOZER, 5), _canopy("dozer_canopy", "Roof on thick posts", CANOPY), _canopy("light_roof", "Roof on thin posts", LIGHT))
 del np
