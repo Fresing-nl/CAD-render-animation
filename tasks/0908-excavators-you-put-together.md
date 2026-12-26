@@ -58,7 +58,7 @@ Each number opened at the maker's (link) / from a search / estimate, in the styl
 
 # 0908a – The joints
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Starts from:** `claude/eloquent-cori-5v56x9` (0891h, holds 0891a; merge its later pushes); queues when 0891h is on `main`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec) · **Branch:** `claude/brave-darwin-9wmb4m` · **Starts from:** `claude/eloquent-cori-5v56x9` (0891h, holds 0891a; merge its later pushes); queues when 0891h is on `main`
 **Area:** new `core/vehicles/machine_parts/tilt_heads.py`, `walker_legs.py`, `digger_arms_more.py`, new `core/vehicles/machine_stand.py`; `machine_frame.py`, `machine_space.py` by additions (0891a is finished, you own them now); a plain walking excavator in `machine_kinds/walkers.py`; tests; **`tasks/0908/JOINTS-API.md` early on `main`** (`[skip ci]`). `digger_arms.py` and `machine_looks/` are b's
 
 1. **What moves between arm and tool.** Today a `Coupler` is a rigid shape. It gets a `rig` of its own as a tool has, and there can be a chain: stick – coupler – tiltrotator – coupler – tool, each may be missing. The tool, its `box`, its hoses (`digger_tools.fed` starts them at the stick) and "tool in the ground" follow through the chain, at every angle.
@@ -71,6 +71,40 @@ Each number opened at the maker's (link) / from a search / estimate, in the styl
 
 **Independent tester (yes, solvers and saved choices):** 5,000 random machines with random chains and poses; 1,000 random slopes and ditches; a walk of 30 m up a slope; every refusal a sentence.
 **Done when:** the tests · one sheet for the owner drawn from the numbers (22 t with a tiltrotator in six poses, walking excavator on 0, 20, 35, 45° along and across, six pictures of a step) · the note · one green `[full run]`. `--no-version`: nothing shows yet.
+
+### Report 0908a (26 Dec 2026)
+
+**What there is** (numbers and shapes only; nothing shows in the app yet, `offered=False` until the look has his OK). How to use it: `tasks/0908/JOINTS-API.md`.
+- **Between arm and tool:** tiltrotator (two cylinders, one, none), tilting coupler, both by size class with height and weight; a gripper under it that opens; a thumb on the stick. A machine too small for one says so.
+- **Seven more arms:** foot that swings, three pieces, long, high demolition, sliding stick, telescopic boom, front shovel.
+- **Walking excavator** (`walkers.py`): four legs up / down and sideways, front feet that slide, wheels that steer.
+- **`stand`, `steps`, `reach`** in `machine_stand.py`.
+
+**The owner's sheet:** https://claude.ai/artifact/H8G6GTX8eB2tEkCLzYjQWW (private; also `tasks/0908_page/a/index.html`): 22 t with a tiltrotator in six poses, the walking one on 0 / 20 / 35 / 45° along and across, six pictures of a step.
+
+**Measured (4-core web machine, plain Python)**
+| What | Result |
+| --- | --- |
+| Random machines, chains and poses, finished code | 6,232: no error, every refusal a sentence |
+| Random grounds (slopes, steps, holes, kerbs, bumps), finished code | 1,206, about 4,800 wheels: **7 more than 10 mm off** (10 – 22 mm, all beside a sharp edge) |
+| `stand` | 0.5 s on average, up to 18 s on a hard ground |
+| Random walks of 10 – 20 m | the last 69: a standing wheel at most 11 mm off |
+| 30 m up a slope of 25 / 35 / 40° | arrives; the upper part leans up to 5 / 15 / 20° |
+| Walks in the tests | up 40°, down 35°, a 2 m ditch, a 0.9 m step; a 5 m ditch refused with the number |
+| Machines from before (153 random) | drawn the same to the bit; only the stated size of an opened pipe grab changed (it was too small) |
+
+**Independent tester** (one subagent that had not written the code): found faults in all three parts – among them a wheel over a sharp edge, a tool or boom inside its own legs, holes, words without a number. All mended; its tests are `tests/test_machine_joints_tester.py`.
+
+**Changed in others' files:** `digger_arms.py` (0908b's): a missing "m" in one message; `machine_tools/clamps.py` (0891h's): the opened pipe grab's size; `tools/ci_layout.py`: 7 minutes a piece – **`main` itself had 179 jobs, one over the rule, so every task's full run went red on it**.
+
+**Open**
+- The 10 mm is not kept everywhere: see the 7 wheels above, beside sharp edges.
+- The upper part does not always lean the very least it could.
+- When a push crosses the edge of a hole the frame drops up to 14 cm in one row (slowed in time). Once in the random walks the bucket passed up to 17 cm through a steep slope while the upper part turned.
+- On some machines without a tilt head a hose bracket stands 3 – 5 cm free of the stick (`digger_tools.py`, from 0891h): for the look tasks.
+- It is a picture, not a load chart: nothing here says whether a real machine would tip.
+
+**Runs on GitHub:** two full runs. The first was red on one check only, the number of jobs (above); the second is green (164 jobs, 46 min, much of it waiting for runners). **Model:** Opus · High, right for this: standing and walking took most of the work.
 
 # 0908b – The look, proven on two
 

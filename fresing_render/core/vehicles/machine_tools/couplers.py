@@ -28,9 +28,9 @@ def quick(v):
     return b.done()
 
 
-def hitch(v):
-    """A digger's: hung on the stick's and the link's pin; under it two jaws hold the tool's pins, ``ahead`` further on."""
-    s, k, a = dig_scale(v), bits(dig_scale(v))["ear"], hitch_ahead(v)
+def hitch(v, a=None):
+    """A digger's: hung on the stick's and the link's pin; under it two jaws hold the tool's pins, ``ahead`` further on (``a`` metres: a lower one)."""
+    s, k, a = dig_scale(v), bits(dig_scale(v))["ear"], hitch_ahead(v) if a is None else a
     m = excavator_bucket.hitch(v, s, k, a)
     m.boxes.append(((a, .41 * s, .55 * s), (a / 2, 0, .16 * s)))
     return m

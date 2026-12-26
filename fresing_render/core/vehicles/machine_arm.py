@@ -215,10 +215,11 @@ class State:
 class Rig:
     """The moving parts of a machine. ``moves`` = its ``Move``s; ``head`` = (node, point): where the thing in front is hung on; ``base`` = the node it all
     stands on. Rigs are put together with ``add``."""
-    def __init__(self, moves=(), nodes=(), puts=(), rams=(), lines=(), head=None, marks=(), feels=()):
+    def __init__(self, moves=(), nodes=(), puts=(), rams=(), lines=(), head=None, marks=(), feels=(), groups=()):
         self.moves, self.nodes, self.puts, self.rams, self.lines, self.head = list(moves), {n.id: n for n in nodes}, list(puts), list(rams), list(lines), head
         self.marks = list(marks)                                      # (node, point): its outermost points, for the size over all
         self.feels = list(feels)                                      # (node, point): what must not get into the ``Plan.solids`` under a part that turns
+        self.groups = [tuple(g) for g in groups]                      # numbers that move cylinders and hoses of their own only (one leg, a tiltrotator): tried with one another, all groups at once
         self.key, self._got = None, None                              # ``key`` = what its measures depend on: kept for the next rig that is the same
 
     def add(self, other: "Rig") -> "Rig":
@@ -227,7 +228,7 @@ class Rig:
         if twice:
             raise ValueError(f"two moving parts are called '{sorted(twice)[0]}'")
         return Rig([*self.moves, *other.moves], [*self.nodes.values(), *other.nodes.values()], [*self.puts, *other.puts], [*self.rams, *other.rams], [*self.lines, *other.lines],
-                   other.head or self.head, [*self.marks, *other.marks], [*self.feels, *other.feels])
+                   other.head or self.head, [*self.marks, *other.marks], [*self.feels, *other.feels], [*self.groups, *other.groups])
 
     def pose(self, given: dict) -> dict:
         """A whole pose: what is not said is as it drives."""
@@ -248,14 +249,27 @@ class Rig:
     # ---- how long the cylinders and hoses are
     def tried(self) -> list:
         """The poses its cylinders and hoses are measured in: every number from end to end, two together, and the corners of all."""
-        own = {m.id: np.linspace(m.lo, m.hi, 13) for m in self.moves if m.hi > m.lo}
+        alone = {i for g in self.groups for i in g}
+        own = {m.id: np.linspace(m.lo, m.hi, 13) for m in self.moves if m.hi > m.lo and m.id not in alone}
         names, out = list(own), [self.pose({})]
         for i, a in enumerate(names):
             for b in names[i + 1:] or ([a] if len(names) == 1 else []):
                 out += [{**out[0], a: float(x), b: float(y)} for x in own[a][::1 if len(names) < 3 else 2] for y in (own[b][::2] if b != a else own[a][:1])] if b != a else [{**out[0], a: float(x)} for x in np.linspace(own[a][0], own[a][-1], 49)]
         rng = np.random.default_rng(1)
         out += [{n: float(own[n][-1 if u else 0]) if n in own else out[0][n] for n, u in zip(out[0], row)} for row in rng.integers(0, 2, (24, len(out[0])))]
-        return out
+        return out + self.tried_apart(out[0])
+
+    def tried_apart(self, rest: dict) -> list:
+        """The poses of the ``groups``: all of one group's numbers from end to end, two together, while the other groups do the same."""
+        by, runs = {m.id: m for m in self.moves}, []
+        for g in self.groups:
+            g = [i for i in g if i in by and by[i].hi > by[i].lo]
+            if len(g) == 1:
+                runs.append([{g[0]: float(x)} for x in np.linspace(by[g[0]].lo, by[g[0]].hi, 25)])
+            elif g:
+                ends = {i: np.linspace(by[i].lo, by[i].hi, 7) for i in g}
+                runs.append([{a: float(x), b: float(y)} for k, a in enumerate(g) for b in g[k + 1:] for x in ends[a] for y in ends[b]] + [{i: float(ends[i][-1 if n >> k & 1 else 0]) for k, i in enumerate(g)} for n in range(2 ** min(len(g), 6))])
+        return [{**rest, **{i: x for r in runs for i, x in r[min(k, len(r) - 1)].items()}} for k in range(max(map(len, runs), default=0))]
 
     def measured(self) -> tuple:
         """({cylinder: (shortest, longest)}, {node: (least, most)}) over every pose tried; the hoses get their lengths with it."""
