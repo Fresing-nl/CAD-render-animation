@@ -39,7 +39,7 @@ COLLECTION = "FR Vehicles"
 GROUP = "FR vehicle detail"
 LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3}
 NEAR_TO, LIGHT_TO = 25.0, 120.0     # metres from a 35 mm camera up to which the near and the light shape are shown
-VERSION = 3                         # of the materials and the node group: raise it when they change
+VERSION = 4                         # of the materials and the node group: raise it when they change
 PAINT = ("a", "b", "c", "d", "p", "q", "r")         # paint.numbers' names: the properties fr_v_a …
 FOLDER = [None]                     # where shapes are kept; None = the import cache's folder (tests: "" = nowhere)
 
@@ -176,6 +176,21 @@ def _surface(b, col, rough, metal, coat, takes, normal=None, coat_normal=None):
     return p.outputs[0]
 
 
+def _tired(b, col, rough, coat):
+    """Paint of ten or forty years: the clear coat dull, in clouds; faded most where the sun stands on it. ``fr_v_r`` z = how much (0 = new)."""
+    much = b.split(_own(b, "r"))[2]
+    up = b.split(b.new("ShaderNodeNewGeometry").outputs["Normal"])[2]
+    no = b.new("ShaderNodeTexNoise")
+    b.put(no.inputs["Vector"], _rest(b))
+    no.inputs["Scale"].default_value, no.inputs["Detail"].default_value = 1.7, 5.0
+    cloud = b.step(no.outputs[0], .34, .68)
+    t = b.m("MULTIPLY", much, b.m("ADD", b.m("MULTIPLY", cloud, .45), b.m("ADD", .55, b.m("MULTIPLY", b.m("MAXIMUM", up, 0.0), .45))), clamp=True)
+    grey = b.new("ShaderNodeHueSaturation")
+    grey.inputs["Saturation"].default_value, grey.inputs["Value"].default_value = .55, 1.06
+    b.put(grey.inputs["Color"], col)
+    return _mix(b, b.m("MULTIPLY", t, .8), col, grey.outputs[0]), b.m("ADD", rough, b.m("MULTIPLY", t, .22)), b.m("MULTIPLY", coat, b.m("SUBTRACT", 1.0, b.m("MULTIPLY", t, .92)))
+
+
 def _grain(b, scale, strength, distance, detail=1.0):
     no = b.new("ShaderNodeTexNoise")
     b.put(no.inputs["Vector"], b.attr("GEOMETRY", "rest", "Vector"))
@@ -260,7 +275,8 @@ def material(key: str):
     elif key == "body":
         g = _grouped(b, _paint_group())
         b.put(g.inputs["Zone"], b.attr("GEOMETRY", "zone"))
-        got = _surface(b, g.outputs["Color"], .38, g.outputs["Metallic"], 1.0, 1.0, coat_normal=_grain(b, 210.0, .035, .0015))
+        col, rough, coat = _tired(b, g.outputs["Color"], .38, 1.0)
+        got = _surface(b, col, rough, g.outputs["Metallic"], coat, 1.0, coat_normal=_grain(b, 210.0, .035, .0015))
         m.diffuse_color = (.8, .8, .8, 1)
     elif key == "tarp":                                          # a curtain: the paint's colours on coated cloth
         g = _grouped(b, _paint_group())

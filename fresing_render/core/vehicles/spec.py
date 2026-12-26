@@ -194,6 +194,7 @@ class Design:
     rules: tuple = ()                   # what does not go together in this design
     colour: str = "RAL 9010"            # one that suits it: its picture, the choice sheet
     about: str = ""                     # one line on what it is, for who chooses
+    tired: float = 0.0                  # how old its paint looks: 0 = new … 1 = dull and faded all over
     zones: Optional[Callable] = None    # these four: None = as its kind says
     waist: Optional[Callable] = None
     couplings: Optional[Callable] = None

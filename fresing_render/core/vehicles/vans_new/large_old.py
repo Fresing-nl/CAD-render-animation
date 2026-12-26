@@ -678,4 +678,4 @@ MODULE = VanType("large_old", "Large van, ten years older", make, seam=seam, wai
                  steps=(Step("l1", 3.250, 5.245, ("low", "high"), (*ALL, *BARE), 5.30), Step("l2", 3.665, 5.910, ("low", "high", "extra_high"), (*ALL, *BARE), 5.90), Step("l3", 4.325, 6.940, ("high", "extra_high"), (*ALL, *BARE), 6.93), Step("l4", 4.325, 7.345, ("high", "extra_high"), ("closed",))),
                  roofs={"low": Roof(2.385, .30), "high": Roof(2.630, .15), "extra_high": Roof(3.000, 0.0)}, forms={"closed": 8, "crew": 2, "half": 1, "glazed": 1, "chassis": 3, "chassis_crew": 1.5}, drives=("rear", "twin", "four"),
                  tyre=(.345, .225, .2032), twin=(.350, .195, .2032), track=(.880, .880), rims=("steel", "cover"), gross={"rear": 3.5, "twin": 5.0, "four": 3.5}, kerb=2.00, usual={"length": "l2", "roof": "high", "rear_doors": "glass"}, colour="RAL 9002", often=2,
-                 about="A large van of about 2010, four lengths and three roofs", slots=SLOTS)
+                 tired=.55, about="A large van of about 2010, four lengths and three roofs", slots=SLOTS)

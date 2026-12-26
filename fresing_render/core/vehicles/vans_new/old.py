@@ -583,4 +583,4 @@ MODULE = VanType("old", "Old working van", make, seam=seam, waist=lambda v: 1.02
                  steps=(Step("l1", 2.500, 4.84, ("low", "high"), (*ALL, "chassis"), 4.80), Step("l2", 2.950, 5.40, ("low", "high"), (*ALL, *BARE), 5.40), Step("l3", 3.650, 6.560, ("low",), BARE, 6.56)),
                  roofs={"low": Roof(2.16, .20), "high": Roof(2.58, .10)}, forms={"closed": 5, "crew": 2, "half": 1, "glazed": 2, "chassis": 2, "chassis_crew": 2}, sides=("right", "none"), rears=("glass", "doors"), drives=("rear", "twin", "four"),
                  tyre=(.335, .185, .1778), twin=(.335, .185, .1778), track=(.865, .865), rims=("steel_old",), gross={"rear": 2.8, "twin": 4.6, "four": 3.0}, kerb=1.60, usual={"length": "l1", "roof": "low"}, colour="RAL 1015", often=.8,
-                 about="A working van of the eighties", slots=SLOTS)
+                 tired=.85, about="A working van of the eighties", slots=SLOTS)

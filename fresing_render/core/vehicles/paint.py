@@ -89,7 +89,7 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None) -> dict:
 
 def numbers(sp: dict) -> dict:
     """What the paint material reads from the vehicle: colours ``a`` (cab), ``b`` (body), ``c``, ``d``; ``p`` = height of the two-colour
-    line, its half width, hatched rear 0 / 1; ``q`` = stripes: height at the front axle, slope, width; ``r`` = dirt, metallic, 0."""
+    line, its half width, hatched rear 0 / 1; ``q`` = stripes: height at the front axle, slope, width; ``r`` = dirt, metallic, how tired the paint is."""
     pt = sp.get("paint") or {}
     s = pt.get("scheme", "white")
     c1, c2 = pt.get("c1") or "RAL 9010", pt.get("c2") or pt.get("c1") or "RAL 5010"
@@ -110,7 +110,7 @@ def numbers(sp: dict) -> dict:
         a = b = c1
         p[2] = 1.0
     return {"a": linear(a), "b": linear(b), "c": linear(c), "d": linear(d), "p": tuple(p), "q": tuple(q),
-            "r": (float(sp.get("dirt", .25)), .55 if a in METALLIC else 0.0, 0.0)}
+            "r": (float(sp.get("dirt", .25)), .55 if a in METALLIC else 0.0, float(getattr(SP.design_of(sp), "tired", 0.0)))}
 
 
 def plate_text(seed) -> str:

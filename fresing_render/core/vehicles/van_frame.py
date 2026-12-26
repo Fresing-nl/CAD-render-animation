@@ -105,6 +105,7 @@ class Van(Module):
     colour: str = "RAL 9016"
     about: str = ""
     often: float = 1.0
+    tired: float = 0.0                  # how old its paint looks: 0 new … 1 dull and faded all over (``Design.tired``)
     waist: Callable = lambda v: 1.0
     slots: tuple = ()                   # ``slots.Slot``: what of it can be changed for another part (tasks/0903/PARTS-API.md)
     hinges: object = field(default_factory=dict)    # {"door_fl": kit.Door(…), "door_side": …}: what parts can hang on; a right door follows from the left one
@@ -149,7 +150,7 @@ def van_of(sp: dict) -> Van:
 
 def designs() -> list:
     """The van types as designs of the kind "van"."""
-    return [Design("van_" + t.id, t.label, "van", lambda sp: FRAME.layout(sp).size(), make, version=t.version, weight=t.often, offered=t.offered, colour=t.colour, about=t.about,
+    return [Design("van_" + t.id, t.label, "van", lambda sp: FRAME.layout(sp).size(), make, version=t.version, weight=t.often, offered=t.offered, colour=t.colour, about=t.about, tired=t.tired,
                    zones=lambda sp: form_of(sp) in OPEN and body_of(sp) is not None, waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: FRAME.layout(sp).coupling(), fields=(), frame=FRAME)
             for t in sorted(modules("van"), key=lambda t: t.id)]
 

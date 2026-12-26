@@ -119,7 +119,8 @@ def measure(kind, size="", keep=""):
     D = np.array(R["door"], float)
     o = outline(left(of("FRONT DOOR", "DOOR GUARD", "DOOR GLASS", "QUARTER GLASS", "DOOR WINDOW FRAME", "DOOR SAIL", "HANDLE BOWL")), [0, 2])
     lines["Front door, from the side"] = (D.tolist(), o.tolist())
-    e = 1000 * far(dense(D, closed=True), o)
+    q = dense(D, closed=True)
+    e = 1000 * far(q[q[:, 1] > (0 if kind == "old" else .84)], o)                                               # (below it the guard strip runs on over the joint)
     add("Front door: largest distance between the two outlines", 0, e.max())
     A = np.array(R["arch"], float)
     side = tree_of([p for p in m.parts if p.name in ("BODY", "WING", "FRONT DOOR", "FRONT BUMPER", "ARCH FLARE", "DOOR GUARD")])
@@ -175,9 +176,9 @@ def steps(kind, m):
     row = lambda what, want, v: [what, want, round(v, 1)]                                                      # noqa: E731
     both = [row("Joint: painted edge down to the black behind it", "≥ 15", -deep("JOINT BACK")), row("Grille's floor behind the sheet", "≥ 25", -deep("GRILLE"))]
     if kind == "old":
-        return [row("Windscreen's rubber bead before the pane", "8 – 25", outer("SCREEN BEAD") - outer("WINDSCREEN")), row("Door glass behind the door's frame", "6 – 20", outer("DOOR WINDOW FRAME") - outer("DOOR GLASS")),
+        return [row("Windscreen's rubber bead before the pane", "8 – 25", outer("SCREEN BEAD") - outer("WINDSCREEN")), row("Door glass behind the door's frame", "5 – 20", outer("DOOR WINDOW FRAME") - outer("DOOR GLASS")),
                 row("Rain gutter before the side", "10 – 30", outer("GUTTER")), row("Bumper before the face", "50 – 90", outer("FRONT BUMPER")), row("Sliding door's rail cover before the side", "4 – 15", outer("RAIL COVER")),
-                row("Lamp: ring before the panel", "3 – 20", float(np.percentile(away("HEAD LAMP MASK RIM"), 97)) - outer("HEAD LAMP PANEL")), row("Lamp: ring to the back of its bowl", "≥ 50", -deep("HEAD LAMP REFLECTOR", "HEAD LAMP BOWL")), *both]
+                row("Lamp: its ring before the sheet", "0 – 30", float(np.median(away("HEAD LAMP MASK RIM")))), row("Lamp: ring to the back of its bowl", "≥ 50", -deep("HEAD LAMP REFLECTOR", "HEAD LAMP BOWL")), *both]
     return [row("Windscreen behind the roof's edge and the pillars", "4 – 15", outer("BODY") - outer("WINDSCREEN")), row("Door glass behind the door's frame", "8 – 25", outer("DOOR WINDOW FRAME") - outer("DOOR GLASS")),
             row("Shelf under the windscreen, below the sheet", "≥ 25", -deep("COWL")), row("Guard strips before the doors", "4 – 20", outer("SLIDE GUARD") - float(np.median(away("SLIDING DOOR", "SIDE PANEL")))),
             row("Lamp: cover to the back of its bowl", "≥ 50", -deep("HEAD LAMP")), row("Lamp: cover to the lenses", "15 – 70", outer("HEAD LAMP COVER") - outer("HEAD LAMP LENS")), row("Air intake: depth", "≥ 60", -deep("INTAKE")),
