@@ -99,9 +99,9 @@ def make(sp, level="near", split=False):
     out.append(rbox("TAILGATE HANDLE", "black", (.022, .15, .045), (TAIL - .008, 0, .955), .008, 1))
     m.badge(0, .800, .065, "back", .012)
     m.rear_plate(TAIL - .014, .505, .30, .040)
-    P = [(x, .828, .985) for x in np.linspace(TAIL + .12, SPLIT - .14, 8)]
+    P = [(x, .816, .985) for x in np.linspace(TAIL + .12, SPLIT - .14, 8)]
     if m.near:
-        m.v.pair([rbox("ROPE HOOK", "body", (.075, .020, .014), (p[0], p[1] + .004, p[2]), .005, 1) for p in P] + [rbox("BED RAIL", "body", (SPLIT - TAIL - .02, .030, .026), ((SPLIT + TAIL) / 2, .826, 1.004), .010, 2)])
+        m.v.pair([rbox("ROPE HOOK", "body", (.075, .020, .014), (p[0], p[1] + .004, p[2]), .005, 1) for p in P] + [rbox("BED RAIL", "body", (SPLIT - TAIL - .02, .030, .026), ((SPLIT + TAIL) / 2, .814, 1.004), .010, 2)])
         m.v.pair([rbox("MUD FLAP", "black", (.008, .20, .26), (-2.85 - .43, .700, .350), .003, 1)])
         x = SPLIT - .10                                                                              # the ladder bar behind the cab, in the van's colour
         out.append(tube("LADDER BAR", "body", [(x, -.735, 1.01), (x, -.690, 1.490), (x, -.650, 1.535), (x, .650, 1.535), (x, .690, 1.490), (x, .735, 1.01)], .018, 10))
