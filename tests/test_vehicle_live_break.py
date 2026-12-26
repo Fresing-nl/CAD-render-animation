@@ -11,6 +11,7 @@ import pytest
 bpy = pytest.importorskip("bpy")
 
 import test_vehicle_live_app as A  # noqa: E402
+from fresing_render.blender import tour  # noqa: E402,F401  (before a file of tour_sets)
 from fresing_render.blender import drive as DR, drive_live as L, joints, vehicle_rig as VR  # noqa: E402
 from fresing_render.blender.tour_sets import vehicle_drive as TV  # noqa: E402
 from fresing_render.core import vehicle_live as CL  # noqa: E402
