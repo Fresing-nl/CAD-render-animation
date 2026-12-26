@@ -31,7 +31,7 @@ DRAFTS = ("van_draft", "truck_draft")          # the shapes these tests are abou
 
 
 def new(kind, **kw):
-    return V.new(kind, **{"design": kind + "_draft" if kind in ("van", "truck") else V.designs_of(kind)[0].id, **kw})
+    return V.new(kind, **{"design": kind + "_draft" if kind in ("van", "truck") else (V.designs_of(kind) or V.designs_of(kind, offered=False))[0].id, **kw})
 
 
 def drawn(seed, hold=None):

@@ -59,7 +59,8 @@ TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 # Task 0848 (23 Dec 2026): 6.5 – at 5 a full run had grown to ~190 jobs, more than three runs at once can hold
 # (ci_precheck.layout_too_big); ~163 now, and the longest single piece, which sets the run's length, is the same.
 # Task 0908a (26 Dec 2026): 7 – `main` had grown to 179 jobs at 6.5, one over that rule; 163 now, the same planned length.
-TARGET_MIN = 7.0
+# Task 0915 (26 Dec 2026): 8 – the finished vehicle tasks together bring ~55 test files (195 jobs at 7); ~162 now, the same planned length.
+TARGET_MIN = 8.0
 WIN_TARGET_MIN = None              # the Windows pieces' target (None: TARGET_MIN)
 
 # pytest-xdist (task 0583 trial 2: two groups 2.3x and 2.9x faster on GitHub's 4-core runner, no test broken)
