@@ -1047,15 +1047,16 @@ class Stairs:
         return q
 
 
-def fewer(parts, level="near", limit=0):
+def fewer(parts, level="near", limit=0, fine=()):
     """The same van with at most ``limit`` triangles (0 = ``MOST``): small things left out, then every piece thinned until all are the same little bit off,
-    twice as much on what is no paint, four times inside or below (but the lining keeps clear of every recess). Outline, lamps and places stay."""
+    twice as much on what is no paint, four times inside or below (but the lining keeps clear of every recess). Outline, lamps and places stay.
+    ``fine`` = names that stay as exact as paint (a bus's large panes)."""
     if level != "close":
         parts = [p for p in parts if p.lamp or not p.name.startswith(SMALL if level == "near" else SMALL + FAR) and not p.name.endswith((" RUBBER", " DOTS"))]
     limit = limit or MOST[level]
     if triangles(parts) <= limit:
         return parts
-    ease = [0 if p.name in KEEP or len(p.T) <= 12 else .1 if p.name in ("JOINT BACK", "INNER SHELL") and level != "light" else 16 if p.name.startswith(HIDDEN) else .35 if p.name in ("SIDE PANEL", "BODY") and level == "near" else 1.5 if p.name == "ROOF" and level == "near" else 1 if p.mat == "body" or p.name.startswith(FINE) else 4 for p in parts]
+    ease = [0 if p.name in KEEP or len(p.T) <= 12 else .1 if p.name in ("JOINT BACK", "INNER SHELL") and level != "light" else 16 if p.name.startswith(HIDDEN) else .35 if (p.name in ("SIDE PANEL", "BODY") or p.name in fine) and level == "near" else 1.5 if p.name == "ROOF" and level == "near" else 1 if p.mat == "body" or p.name.startswith(FINE) else 4 for p in parts]
     steps, kinds = [Stairs(p, .12 if (p.mat == "body" or "GUARD" in p.name) and level == "near" else .050, .77 if p.mat == "body" and level != "light" else -1.0, .012 if p.mat == "body" and level == "near" else 0) for p in parts], {}
     for q in steps:
         group = kinds.setdefault((q.p.name, len(q.p.T), len(q.p.V)), [])

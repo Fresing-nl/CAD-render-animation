@@ -90,6 +90,8 @@ def front(v):
     q = float(shoulder(v.half, t, inner=r)[-1, 1]) - .002
     out.append(part("ROOF FRONT BACK", "body", np.array([(.004, r, v.roof_z - .03), (.004, -r, v.roof_z - .03), (.004, -r, q), (.004, 0, t), (.004, r, q)]), np.array([[0, 2, 1], [0, 3, 2], [0, 4, 3]]), 20))
     e.meet(v.half, t, "ROOF FRONT PANEL")
+    e.calm(f, ("WINDSCREEN", "WINDSCREEN EDGE", "FRONT FIELD"), 1.26, 2.54, top=2.70)
+    e.calm(f, ("SIGN GLASS", "SIGN GLASS EDGE"), 2.66, 2.88, top=2.93)
     return e.finish(BUDGET["front"])
 
 
@@ -262,6 +264,7 @@ def rear(v):
     q = float(shoulder(v.half, t, inner=r)[-1, 1]) - .002
     out.append(part("ROOF REAR BACK", "body", np.array([(.004, r, v.roof_z - .03), (.004, -r, v.roof_z - .03), (.004, -r, q), (.004, 0, t), (.004, r, q)]), np.array([[0, 2, 1], [0, 3, 2], [0, 4, 3]]), 20))
     e.meet(v.half, t, "ROOF REAR PANEL")
+    e.calm(f, ("REAR GLASS", "REAR GLASS EDGE"), 1.45, 2.80, 1.02)
     return e.finish(BUDGET["rear"], True)
 
 

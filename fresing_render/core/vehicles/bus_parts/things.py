@@ -117,7 +117,7 @@ def cameras(v):
     """Two short arms at the upper edge of the front corners, a camera in each looking back along the side."""
     b, z = Bench(v), min(v.edge - .13, v.upper_z + .03 if v.upper_z else 9.0, 3.04)
     if not b.near:
-        b.pair([rbox("MIRROR CAMERA", "black", (.24, .30, .07), (.06, v.half + .12, z), 0, 0)])
+        b.pair([rbox("MIRROR CAMERA", "black", (.15, .32, .09), (-.57, v.half + .145, z), 0, 0)])
         return b.done()
     x, y = -.57, v.half                                                  # behind the joint of the front, on the flat of the side
     rows = [(.004, .150, .050, 0, 0), (.05, .125, .044, .01, .004), (.14, .105, .038, .015, .010), (.21, .130, .044, .010, .012), (.27, .165, .050, 0, .010), (.295, .150, .040, 0, .008), (.302, .10, .022, 0, .006)]

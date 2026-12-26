@@ -135,6 +135,7 @@ def box(x0, x1, z0, z1, r=.05, seg=4):
 class End(Van):
     """The front (or the rear, drawn as a front) of a bus while it is made."""
     def sheet(self, form: Form, pressed=None) -> Sheet:
+        self.even_ones = []
         return Sheet(self, form, pressed, 0.0)
 
     def meet(self, half, top, name, reach=.24):
@@ -163,15 +164,79 @@ class End(Van):
                 p.V = p.V.copy()
                 p.V[on] = W
 
+    def calm(self, form, names, low, high, wide=1.06, top=0.0):
+        """These panes mirror as one even bend: the shine of polished glass, whatever the triangles are. The bend is read from the form between the heights
+        ``low`` and ``high`` and |y| < ``wide``; round the corner, and above ``top``, the form's own takes over. Done in ``finish``, after the thinning."""
+        y, z = (q.ravel() for q in np.meshgrid(np.linspace(-wide, wide, 41), np.linspace(low, high, 9)))
+        P = form.onto(np.stack([form.front - form.gone(y, z), y, z], 1), 12)
+        N = form.normals(P)
+        a, b = (np.linalg.lstsq(f(P), N[:, k] / N[:, 0], rcond=None)[0] for f, k in ((_across, 1), (_up, 2)))
+        self.even_ones.append((form, names, top or high, wide, a, b))
+
+    even_ones: list
+
+    def _calmed(self, p: Part) -> Part:
+        for form, names, high, wide, a, b in self.even_ones:
+            if p.name in names:
+                V, T, N = finer(p.V, p.T, p.N, .13 if self.close else .22) if self.near else (p.V, p.T, p.N.copy())
+                own = form.normals(V)
+                on = np.einsum("ij,ij->i", own, N) > .95
+                M = np.stack([np.ones(len(V)), _across(V) @ a, _up(V) @ b], 1)
+                M /= np.linalg.norm(M, axis=1, keepdims=True)
+                w = ((1 - smoothstep(np.clip((np.abs(V[:, 1]) - wide + .06) / .10, 0, 1))) * (1 - smoothstep(np.clip((V[:, 2] - high) / .06, 0, 1))))[:, None]
+                M = M * w + own * (1 - w)
+                N[on] = (M / np.linalg.norm(M, axis=1, keepdims=True))[on]
+                return replace(p, V=V, T=T, N=N)
+        return p
+
     def finish(self, limits, turn=False) -> Model:
         """``limits`` = triangles (close, near, light); ``turn`` = it is the rear: turned half round."""
-        parts, lamps = fewer(self.out, self.level, limits[("close", "near", "light").index(self.level)]), self.lamps
+        most = limits[("close", "near", "light").index(self.level)]
+        parts, lamps = [self._calmed(p) for p in fewer(self.out, self.level, most - (900 if self.near and self.even_ones else 0), [n for q in self.even_ones for n in q[1]])], self.lamps
         if turn:
             R = np.diag([-1.0, -1.0, 1.0])
             parts = [replace(p.moved(R), lamp=":".join((swapped(p.lamp.rpartition(":")[0]), p.lamp.rpartition(":")[2])) if p.lamp else "") for p in parts]
             other = {"left": "right", "right": "left"}
             lamps = [replace(q, name=swapped(q.name), at=(-q.at[0], -q.at[1], q.at[2]), aim=(-q.aim[0], -q.aim[1], q.aim[2]), function=other.get(q.function, q.function)) for q in lamps]
         return Model(parts, None, lamps)
+
+
+def _across(P):
+    """How a pane's bend across the bus may go: odd in y."""
+    y, z = P[:, 1], P[:, 2] - 2
+    return np.stack([y, y ** 3, y ** 5, y * z, y ** 3 * z], 1)
+
+
+def _up(P):
+    y, z = P[:, 1], P[:, 2] - 2
+    return np.stack([np.ones(len(P)), y ** 2, y ** 4, z, y ** 2 * z], 1)
+
+
+def finer(V, T, N, longest):
+    """The same surface with no edge longer than ``longest`` (points halfway; none is moved)."""
+    for _ in range(8):
+        E = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1)
+        U, inv = np.unique(E, axis=0, return_inverse=True)
+        cut = np.linalg.norm(V[U[:, 0]] - V[U[:, 1]], axis=1) > longest
+        if not cut.any():
+            break
+        new = np.full(len(U), -1)
+        new[cut] = len(V) + np.arange(cut.sum())
+        m = new[inv.reshape(3, -1).T]                                                            # (triangle, edge): the point halfway, -1 = none
+        n = N[U[cut, 0]] + N[U[cut, 1]]
+        V, N = np.concatenate([V, (V[U[cut, 0]] + V[U[cut, 1]]) / 2]), np.concatenate([N, n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)])
+        out = [T[(m < 0).all(1)]]
+        for k in range(3):                                                                       # turned until edge 0 is the first cut one
+            t, q = np.roll(T, -k, 1), np.roll(m, -k, 1)
+            one = (q[:, 0] >= 0) & (q[:, 1] < 0) & (q[:, 2] < 0)
+            two = (q[:, 0] >= 0) & (q[:, 1] >= 0) & (q[:, 2] < 0)
+            a, b, c, d, f = t[:, 0], t[:, 1], t[:, 2], q[:, 0], q[:, 1]
+            out += [np.stack(x, 1)[one] for x in ((a, d, c), (d, b, c))] + [np.stack(x, 1)[two] for x in ((d, b, f), (a, d, f), (a, f, c))]
+        all_ = (m >= 0).all(1)
+        a, b, c, d, f, g = *T.T, *m.T
+        out += [np.stack(x, 1)[all_] for x in ((a, d, g), (d, b, f), (g, f, c), (d, f, g))]
+        T = np.concatenate(out)
+    return V, T, N
 
 
 def seen(outline, lo=-3.0, hi=3.0):
