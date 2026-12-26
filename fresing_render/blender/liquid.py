@@ -43,7 +43,7 @@ from mathutils.bvhtree import BVHTree
 from ..core import coolant as ccore
 from ..core import liquid as core
 from ..core import liquid_cache, liquid_pool
-from . import build, coolant, live_made, machining
+from . import build, coolant, live_made, machining, mesh_same
 
 VERSION = 3                          # of the bake: a change here bakes old projects' liquid again (2: task 0347)
 COLLECTION = "FR Coolant liquid"
@@ -1245,6 +1245,9 @@ def sheet(depth, bed, cell, x0, y0) -> tuple:
 def _write_sheet(me, verts, quads) -> None:
     if not len(verts) and not len(me.vertices):
         return
+    key = mesh_same.key(verts, quads if len(verts) else (), np.arange(0, len(quads) * 4, 4) if len(verts) else ())
+    if mesh_same.holds(me, key):
+        return                                  # the liquid lies as it did: no write (task 0861f)
     me.clear_geometry()
     if len(verts):
         me.vertices.add(len(verts))
@@ -1255,6 +1258,7 @@ def _write_sheet(me, verts, quads) -> None:
         me.polygons.foreach_set("loop_start", np.arange(0, len(quads) * 4, 4, dtype=np.int32))
         me.polygons.foreach_set("use_smooth", np.ones(len(quads), bool))
     me.update()
+    mesh_same.wrote(me, key)
 
 
 def _set_material(ob, mat) -> None:
