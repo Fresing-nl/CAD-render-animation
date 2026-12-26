@@ -196,9 +196,12 @@ def make(v):
             s.cut("CORNER POST", s.by("side", [(t + .460, .10), (t + .460, 1.915), (-9, 1.915), (-9, .10)], .30), "body", gap=.0022, r=.0018, depth=.010)
     if near:                                                                                                   # the front panel is a piece of its own: its joints run down the corners, behind lamp and indicator
         s.cut("FRONT PANEL", Cut(cutter(np.array([(1.4, .30), (1.4, 1.31), (.805, 1.31), (.925, 1.10), (.932, .80), (.915, .55), (.900, .30)]), SIDE, -1.7, 1.7)), "body", gap=.0022, r=.0018, depth=.010)
-    G = gutter_line(s, 0)[0]                                                                                    # the roof's joint lies hidden in the gutter
-    G = G[np.argsort(G[:, 0])]
-    s.cut("ROOF", Cut(cutter(np.concatenate([[(-9, GUTTER)], G[:, [0, 2]], [(3, G[-1, 2]), (3, 3.2), (-9, 3.2)]]), SIDE, -1.7, 1.7)), "body", gap=.002, r=.002, depth=.010)
+    G = gutter_line(s, 0)[0]                                                                                    # the roof's joint lies hidden in the gutter: along the sides seen from the side, over the screen from ahead
+    a, b = G[G[:, 0] < .450][::-1], G[G[:, 0] > .425]
+    a, b = a[a[:, 1] > .86], b[b[:, 1] < .92]
+    over = np.concatenate([[(-1.4, b[-1, 2])], b[:0:-1, 1:] * [-1, 1], b[:, 1:], [(1.4, b[-1, 2]), (1.4, 3.2), (-1.4, 3.2)]])
+    sides, ahead = cutter(np.concatenate([[(-9, GUTTER)], a[:, [0, 2]], [(.452, a[-1, 2]), (.452, 3.2), (-9, 3.2)]]), SIDE, -1.7, 1.7), cutter(over, FRONT, .430, 3)
+    s.cut("ROOF", Cut(lambda off=0.0: sides(off) + ahead(off)), "body", gap=.002, r=.002, depth=.010)
     s.rest("BODY")
     face(s, v)
     dressed(s, v, q, van, slides)
@@ -409,12 +412,12 @@ def rib_lens(c, n, w, h, k):
 def gutter_line(s, end):
     """Where the drip rail runs, on the left: over the screen, round the corner, along the side and round the rear."""
     n = 21 if s.near else 9
-    y = np.concatenate([np.linspace(0, .62, n // 2, endpoint=False), np.linspace(.62, .885, n // 2)])
-    P, N = s.line(np.stack([y, np.interp(y, [0, .30, .60, .75, .84, .885], [2.053, 2.0505, 2.043, 2.026, 2.000, 1.972])], 1), "front")
+    y = np.concatenate([np.linspace(0, .62, n // 2, endpoint=False), np.linspace(.62, .840, n // 2)])
+    P, N = s.line(np.stack([y, np.interp(y, [0, .30, .60, .70, .78, .84], [2.053, 2.0505, 2.043, 2.0365, 2.021, 1.9985])], 1), "front")
     x1 = s.B.rear + .16
-    x = np.linspace(.40, x1, 26 if s.near else 9)
-    z = np.interp(x, [x1, .10, .32, .40], [GUTTER, GUTTER, GUTTER + .006, GUTTER + .014])
-    line = [(P, N), corner(s, (.32, .82), (22, 45, 68), (1.969, 1.964, 1.960)), s.line(np.stack([x, z], 1), "side")]
+    x = np.linspace(.345, x1, 26 if s.near else 9)
+    z = np.interp(x, [x1, .10, .25, .345], [GUTTER, GUTTER, GUTTER + .004, GUTTER + .013])
+    line = [(P, N), corner(s, (.20, .70), (31, 36, 41, 46, 51), (1.990, 1.981, 1.973, 1.966, 1.961)), s.line(np.stack([x, z], 1), "side")]
     if end is None:
         a = (100, 112, 124, 136, 148, 160, 170) if s.near else (112, 135, 158)
         line += [corner(s, (s.B.rear + .15, .80), a, [GUTTER] * len(a)), s.line([(y_, GUTTER) for y_ in np.linspace(.74, 0, 9 if s.near else 4)], "back")]
