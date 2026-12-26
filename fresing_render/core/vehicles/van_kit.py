@@ -1152,8 +1152,11 @@ def plate_box(name, mat, a, b, node):
 
 def distant_wheels(parts):
     """Traffic's wheels for further away: a tyre and a disc with 16 corners in the place of each."""
-    out = []
-    for tyre, rim in ((p, q) for p in parts for q in parts if p.name == "TYRE" and q.name == "RIM" and q.mat != "black" and p.node == q.node):
+    out, pairs = [], {}
+    for p, q in ((p, q) for p in parts for q in parts if p.name == "TYRE" and q.name == "RIM" and q.mat != "black" and p.node == q.node):
+        if id(p) not in pairs or np.ptp(q.V[:, 2]) > np.ptp(pairs[id(p)][1].V[:, 2]):                                      # one disc to a tyre: a closed wheel's is made of two
+            pairs[id(p)] = p, q
+    for tyre, rim in pairs.values():
         a, b = tyre.V.min(0), tyre.V.max(0)
         mid, r, half, hole = (a + b) / 2, (b[2] - a[2]) / 2, (b[1] - a[1]) / 2, np.ptp(rim.V[:, 2]) / 2 * .82                              # (smaller: its holes and its dark cap are left out)
         side = 1.0 if mid[1] > 0 else -1.0

@@ -304,7 +304,7 @@ def steps(m):
 
 
 # what hangs below the floor and is hardly seen: not part of the outline
-UNDER = ("AERIAL", "FUEL TANK", "ENGINE", "SUBFRAME", "CONTROL", "TIE", "DRIVE", "DIFF", "SILL RAIL", "CROSS", "DAMPER", "SPRING", "EXHAUST", "SILENCER", "FRONT AXLE", "REAR AXLE", "LEAF", "BRAKE", "KNUCKLE", "MUD", "STRUT",
+UNDER = ("AERIAL", "FUEL TANK", "BATTERY", "ENGINE", "SUBFRAME", "CONTROL", "TIE", "DRIVE", "DIFF", "SILL RAIL", "CROSS", "DAMPER", "SPRING", "EXHAUST", "SILENCER", "FRONT AXLE", "REAR AXLE", "LEAF", "BRAKE", "KNUCKLE", "MUD", "STRUT",
          "UNDERSIDE", "HANDBRAKE", "PROP", "STABIL")
 
 

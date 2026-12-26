@@ -195,7 +195,8 @@ def put(scene, kind, size="", level="close", colour="", state="OFF", at=(0, 0, 0
     ob = bpy.data.objects.new(me.name, me)
     scene.collection.objects.link(ob)
     ob.location = at
-    sp["paint"] = {**sp["paint"], "scheme": "one", "c1": colour or V.design_of(sp).colour}
+    one, _, two = (colour or V.design_of(sp).colour).partition("/")                                       # "RAL 9016/RAL 6027" = above and below the waist
+    sp["paint"] = {**sp["paint"], "scheme": "line" if two else "one", "c1": one, **({"c2": two, "c3": one} if two else {})}
     for k, v in B.numbers(sp).items():
         ob[k] = v
     ob["fr_far"] = 0
