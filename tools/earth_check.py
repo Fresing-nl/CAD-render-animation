@@ -49,9 +49,32 @@ def tri(kind, size, more=""):
     print(dict(whole))
 
 
+KEPT: dict = {}
+
+
+def keep_shapes():
+    """The same shape at the next pose is not drawn again (its solid neither)."""
+    import copy
+    from fresing_render.core.vehicles import modular as M
+    if KEPT:
+        return
+    make = M.model_of
+
+    def model_of(p, level, split, budget):
+        key = p.module.id, level, split, p.mirrored, p.v.key()
+        if key not in KEPT:
+            KEPT[key] = make(p, level, split, budget)
+        m = copy.copy(KEPT[key])
+        m.parts = list(m.parts)
+        return m
+    KEPT["on"] = True
+    M.model_of = model_of
+
+
 def look(job):
     import bpy  # noqa: F401
     import machine_hits as H
+    keep_shapes()
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import machine_frame as F
     kind, what = job
