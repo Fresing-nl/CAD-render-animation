@@ -197,7 +197,7 @@ recorded dumps were older than the tour stop and PC-check line they record; writ
 
 # 0856e – Real speed, "Machine", "From the state before" (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/gracious-cerf-kczixn`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** `claude/gracious-cerf-kczixn`
 **Area:** `props.py` (adds: a speed on `FRJoint`; one item at the END of `EASE_ITEMS`, `start_rule` and `length_rule`), `core/step_times.py`, `animation.py`, the step's box and the joint's row in `ui_motion.py`, `fields.json`, tests, tour, PC check, guide. **Not:** the coupling box (0857b), the bars' drawing (0856c)
 
 1. **A speed per joint** (°/s or m/min, in the user's units), empty = unknown. Ready values to pick from, marked as usual values: boom, slew, hoist, axis, door. Cylinders and lead motions work theirs out from their joints.
@@ -209,6 +209,88 @@ recorded dumps were older than the tour stop and PC-check line they record; writ
 7. The lift plan's speeds and the Checks (0778) read the same field where they already ask for a speed; no second place.
 
 **Done when:** crane numbers by hand (boom 0.5 rad at 20 °/s = 1.43 s plus its ramps) · an older project's keys unchanged · one green `[full run]`, `changes/0856e.md`, report, queued.
+
+### Report 0856e (23 Dec 2026)
+
+**What there is now**
+- **Real speed** per joint (4 Motion > Joints; °/s or m/min in the user's units, 0 = not known) with a small list of usual
+  values, marked as such: boom 2, slew 4, rotary axis 150, hinged door 30 °/s; hoist 18, machine axis 30, sliding door
+  12 m/min.
+- **Lasts: At real speed** – the slowest joint sets the length, the others arrive with it. Worked out for Move joint, Go to
+  pose, Back to CAD, Move cylinder, Lift height and Lead motion; a joint that follows another one counts with its own
+  speed. A new pose or speed changes the length at once (not only at the next Build) and the steps that follow move along.
+- **Faster than real** – the line under the step: "At real speed: 1.69 s (Boom)", or with an amber mark "Faster than real:
+  Boom needs 1.69 s". Also for Run motor. Never refused; no line while no speed is known.
+- **Motion: Machine** – ramp up, steady, ramp down, exact at both ends; the ramp is 15 % of the step's **time** until its
+  seconds are typed. Joints, poses, cameras (move, path), cylinders, lifts, lead motions and their rows, fades, exploded
+  views, sequences, motors, weather, vessel at work; on the 3D page too.
+- **Starts: From state before** (the brief's "From the state before" was cut off in the panel). The step begins where the
+  last related one before it ended (0856a's `related` / `covers` decide); **its length stays its own**, so its end moves
+  along. Two steps with the same start count in the list's order, as Build takes them.
+- **Lifting plan > Propose** takes the crane's real speeds where given; without any it gives the same plan as before.
+- New for b and c: `tasks/0856/KEYS-API.md`, "Real speed" (`real_speed.too_fast` for the bars).
+
+**Checked by hand** – boom 0.5 rad at 20 °/s: 1.43 s steady, 1.69 s with ramps of 15 %, 1.73 s with ramps of 0.3 s, 2.25 s
+Smooth. In the built keys the fastest moment is the real speed within 5 % for a pose, a cylinder and a scissor lift (the
+last two are no straight line of the angle), within 3 % for the boom alone.
+
+**Older projects** – every keyed curve of the 16 tour sets with every kind of step is the same as on `main` (the frozen step
+dump: only the two new, unset fields and the new tour film differ). 60,000 random lists without the new rules: the same times.
+
+**Tested** (4-core web machine): `tests/test_real_speed.py` (40), the lifting plan on every built-in crane (12), 59 test files of
+the area, the real-app tests "steps" and "lesson"; PC-check line, tour stop, the crane lesson's last step, guide with pictures.
+**Measured** (same machine, 40 steps): the line under a step 0.4 ms a redraw, 1.1 ms when something changed, nothing without a
+speed.
+
+**After merging `main` (0857b):** a follower with a curve, two leaders or a stop at its limits counts at its fastest moment too –
+checked on that task's test model against its own formulas (carrier between two leaders, bolt at its stop, Geneva wheel).
+
+**Queued with `--as-merged`:** 0856c and this task each added a film to the crane set. In the step dump this film moved from
+`animations[6]` to `[7]`, it has 0856c's row "Drawn as", and 0856c's film shows this task's line "Faster than real". No step, stop
+or row is gone. The third merge: the same again (the Turntable film `[11]` → `[12]`, 0854b's film `[9]` → `[10]` with this task's line
+"At real speed" under its boom step). The fourth: 0856b's "A film with six clicks" stands before this film, so it and the crane films
+after it moved one number up, and 0856b's pose steps show this task's line "At real speed" / "Faster than real". Nothing is gone.
+
+**Not as in the brief / open**
+- The review's Checks (0778) ask for no speed anywhere today, so nothing reads the field there yet.
+- Run motor, a G-code program and an Assembly sequence have their own speed or length: "At real speed" keeps the motor's
+  typed time.
+- A closed ring's worked-out joints are not checked: only the user's own joints say how long a step needs.
+- A Ready-made camera move with "Machine" keeps 0854b's own ramp (1.5 s); its box has no Ramp row.
+- Parts moved by hand in a pose have no speed; they arrive with the joints.
+- Older apps do not know the three new choices (before the baseline, no upgrade step needed).
+- No independent tester (usage): the second AI's review after the merge should try "From state before" with exploded views
+  and the lifting plan with slow cranes.
+- "Start here after an update" builds nearly every tour model and has little time left under its limit: worth splitting (CI lane). It ran
+  out of its 10 minutes twice here; the last full run (51467953379) is green after that one job was run again.
+- `ui_test_key_bars.py` (0856c) fails one check on the web machine ("X over the orbit takes the step off"), on plain `main` too;
+  green on GitHub.
+- Nothing was tried on the owner's PC.
+
+**Model:** Opus · effort High – right for the rules and the curves. **Runs on GitHub:** two green full runs (the first, 51447674092, left one
+tooltip the checker could not trace: only the documentation check looks at that – run `tools/tooltip_report.py --strict` before
+the `[full run]`; I had, and read past it) after one red (51440320645: the PC check still counted 15 steps
+in the crane lesson; "Start here after an update" passed its 10-minute limit – it normally takes ~8, the tour builds were no
+slower than on `main`, and it was green the next time in 8.9 min for the piece) and two stopped early by a newer push;
+a last one because `main` had changed the followers and two files clashed;
+then once more after the train of 24 Dec sent it back: `CLAUDE.md` is `main`'s again (the module notes are in
+`tasks/layout/0856e.md`), the joint's box has 0852j's "Find the limits" and below it Real speed, its picture made again;
+and once more the same evening (seven code files). New with what `main` brought: a joint that a closed ring works out (0857f) has no
+real speed of its own – its field is greyed out and no step waits for it –, and "Move to" in an arc (0854b) takes the step's own
+ramp with Motion "Machine", as the straight way does (two new tests, 38 now).
+Sent back a fourth time on 25 Dec (0856b landed): the crane lesson has 0856b's step 12 (one click) **and** this task's step, now the
+17th; the crane set has both films. The real-app tests "lesson" (55/55) and "lessoni" (40/40) passed on the merged code;
+full run 51825697524 green at the first try (27 min). `--as-merged` also covers the lesson's count and this step's number (16 → 17).
+Sent back a fifth time on 26 Dec (0835f and 0856g landed): every step kind now has both 0835f's `walk` (the motion check follows
+the film) and this task's `ways`; the crane set has 0856g's "A film from saved scenes" after this film, so the crane films moved one
+number up once more (`--as-merged`, nothing gone). Two things git merged without a word and the checks found: 0835f had renamed
+`lead_motions._start_state`, and a new line of `main` in `vessel_work.py` read the steps with three values where this task keeps
+four – Build stopped on a Vessel at work step. Both fixed, two new tests (40 now). For later: `walk` and `ways` say nearly the same
+thing; one of them could read the other.
+Two `[full run]`s this time: 51885352154 was red on one check only, the number of jobs (179, one over the rule; `main` alone stood
+at 178). `TARGET_MIN` 6.5 → 7.0 as the lead's note and 0908a's branch have it, the same lines: 162 jobs, the same planned length.
+The second, 51891624280, is green at the first try (44 min, GitHub was short of machines).
+(`CLAUDE.md` section 5 still says 6.5: left to the lead, that file sends tasks back.)
 
 ---
 
