@@ -260,3 +260,5 @@ Its random films that ended beside the path: about 1 in 4 before, about 1 in 20 
 **Subagent:** one, the tester above. **Runs:** two full runs, no lane run. The first (51707496004) was red in three pieces: the tour stop did not name its models, and two tests hold lists of all step kinds. The second (51710307088) was green after one job was run again: `ui_test_setup_crane` looks for its window after a fixed 3 s and did not find it; not this task's code, the same happened to 0870b.
 **Model:** Opus · High – right: how a cable comes off a rack, over a machine and into another task's cable was new geometry, and the tester's faults needed it too.
 
+**26 Dec, on the newest `main` (0870b is in):** merged by hand where both sides had added lines, nothing changed in how the step works; its tests, the clash check of its tour set and its real-app test (8 of 8) pass again. A full run had grown to 180 jobs (178 is the most): `TARGET_MIN` in `tools/ci_layout.py` is 7.0 instead of 6.5, 164 jobs, the planned length is the same (9.6 min); 0908a does the same on its branch. Full run 51890274491: green at once.
+
