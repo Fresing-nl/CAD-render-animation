@@ -33,13 +33,15 @@ REAL = {"large": {
 
 
 # task 0887c: what was read from the makers' drawings for the others (tasks/0887/REF-vans.md, metres, as above). ``foot``, ``top`` = the screen's middle line (x, z);
-# ``low``, ``up`` = its corners (y, x, z); ``door`` = the corners of the door's window
+# ``low``, ``up`` = its corners (y, x, z); ``door`` = the corners of the door's window with its
+# frame, read once more from the enlarged side view and set back by how much further from the drawing's eye the window lies than the sill; the electric van's
+# is black to the door's edge: its frame begins 7 mm inside the gap that was read
 READ = {
     "medium": {"foot": (.210, 1.295), "top": (-.570, 1.855), "low": (.800, 0.0, 1.290), "up": (.680, -.640, 1.825), "slope": (37, 40),
-               "door": [(-1.271, 1.810), (-.801, 1.805), (-.383, 1.490), (-.222, 1.335), (-.100, 1.205), (-1.207, 1.250)],
+               "door": [(-1.270, 1.796), (-.795, 1.765), (-.597, 1.645), (-.398, 1.490), (-.221, 1.337), (-.107, 1.190), (-.140, 1.168), (-1.204, 1.223)],
                "size": {"Length": 4.904, "Wheelbase": 3.000, "Width without mirrors": 1.904, "Width with mirrors": 2.297, "Height": 1.990}, "ride": .017, "side": (-1.9,)},
     "electric": {"foot": (.330, 1.255), "top": (-.400, 1.795), "low": (.864, .195, 1.235), "up": (.709, -.535, 1.780), "slope": (36, 36),
-                 "door": [(-1.433, 1.295), (-1.474, 1.783), (-.790, 1.783), (-.494, 1.295)],
+                 "door": [(-1.470, 1.305), (-1.512, 1.804), (-.787, 1.797), (-.622, 1.548), (-.478, 1.279)],
                  "size": {"Length": 4.712, "Wheelbase": 2.989, "Width without mirrors": 1.985, "Width with mirrors": 2.212, "Height": 1.940}, "ride": .013, "side": (-1.9,)}}
 
 
