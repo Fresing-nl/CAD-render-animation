@@ -113,6 +113,13 @@ near the camera is 0904b's. `rail_make.lift(laid)` = from the ground to the rail
 metres that touch no ground (a bridge, a tunnel; where a track runs 5.5 m or more over another it opens by itself). The stamp
 comes after roads and rivers (order 36): **a level crossing needs a stamp of its own above it** (0904f). A turntable's pit is not made.
 
+## Changed late (26 Dec 2026) – for a branch that started from 0904a's before that
+
+Merge `claude/youthful-hawking-tzkctz` (from `7894f729f` on) once more, then: the French kinds are called `france_main` / `france_side` ·
+a ring has no ends (`Laid.closed`, `Laid.within`, `Line.on`) · `route` past a track's end = None · `fit(stop=)` · a lean that changes
+too quickly, tracks too close beside a turnout and a turntable's tracks at two heights are said · a corner the app chooses may
+get a wider bend than before, so that nobody is pushed aside at the track's speed · a branch begins with its track's slope.
+
 ## Not there yet
 
 Gauntlet track, two gauges parting, expansion joints, moving frogs (`RT.LATER`); the gauge widened in tight bends; the long
