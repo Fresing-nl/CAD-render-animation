@@ -7,7 +7,7 @@ import numpy as np
 
 from ..bus_frame import BUDGET, Front, Rear
 from ..bus_kit import (FRONT, SIDE, SKIRT, Cut, End, Form, Pressed, bar, both, bowl, circle, cross, cutter, dress, fr_badge, grown, grown_cut, halves, lamp_box, lamp_over, less, m3, nose, number_plate, part, plate, rbox,
-                       rect, revolve, round_lamp, rounded, seen, sides, sign, sym, tagged, through, tube)
+                       rect, revolve, round_lamp, rounded, seen, shoulder, sides, sign, sym, tagged, through, tube)
 from ..van_kit import solid
 from ..kit import prism
 
@@ -17,18 +17,19 @@ WIDE = 9.0
 # --------------------------------------------------------------------------------------------- the front: (y, z) from the front, (x, z) from the side, x = 0 where the sides begin
 DEEP = .45
 NOSE = [(.22, .285, .05, .02), (.085, .292, .12, .02), (.030, .350, .14, .02), (.008, .47, .14), (0, .62, .14), (.001, .78, .14), (.008, .96, .14), (.022, 1.19, .14), (.050, 1.90, .13), (.080, 2.58, .13),
-        (.104, 2.71, .14), (.146, 2.93, .17), (.200, 3.035, .22, .035), (.290, 3.118, .27, .04), (.42, 3.163, .30, .04), (.55, 3.17, .30, .04)]
+        (.104, 2.71, .14), (.146, 2.93, .17), (.200, 3.035, .22, .035), (.290, 3.133, .27, .04), (.42, 3.190, .30, .04), (.55, 3.20, .30, .04)]
 LOWER = [(0, 0), (.40, .012), (.80, .048), (1.0, .078), (1.15, .108), (1.275, .140)]
 UPPER = [(0, 0), (.40, .010), (.80, .042), (1.0, .072), (1.14, .100), (1.275, .130)]
 SCREEN = rounded([(-1.172, 1.215), (1.172, 1.215), (1.180, 1.90), (1.140, 2.572), (-1.140, 2.572), (-1.180, 1.90)], [.10, .10, .3, .05, .05, .3], 6)
-DIP = [(0, .972), (.30, .980), (.60, 1.010), (.90, 1.052), (1.10, 1.080), (1.30, 1.095)]              # the lower edge of the black field, half of it
+DIP = [(0, .972), (.30, .980), (.60, 1.010), (.90, 1.052), (1.08, 1.090), (1.22, 1.140), (1.30, 1.167), (1.60, 1.167)]              # the lower edge of the black field, half of it
 ARCH = [(0, 2.968), (.50, 2.965), (.90, 2.950), (1.08, 2.925), (1.19, 2.880), (1.24, 2.842), (1.60, 2.840)]     # … its upper edge
-SIGN = rect(-.835, 2.640, .835, 2.935, .02, 3)
+SIGN = rect(-.800, 2.664, .800, 2.942, .02, 3)
 BREAST = [(0, .612), (.50, .622), (.80, .650), (1.0, .672), (1.60, .685)]                             # between the painted face and the bumper
 LAMP = [(.640, .700), (.700, .925), (.780, .950), (1.60, 1.005), (1.60, .706), (1.05, .694)]
 LAMP_SIDE = rounded([(1.0, 1.005), (.215, .985), (.160, .930), (.205, .790), (.270, .706), (1.0, .690)], [0, .03, .05, .04, .03, 0], 4)
 EYES = rounded([(.735, .752), (1.040, .762), (1.040, .905), (.765, .890)], .02, 4)
-MOUTH = sym([(0, .335), (.62, .335), (.74, .375), (.655, .500), (.60, .520), (0, .520)])
+MOUTH = rounded([(-.60, .345), (.60, .345), (.76, .372), (.655, .522), (-.655, .522), (-.76, .372)], [.04, .04, .03, .035, .035, .03], 4)
+FOG = circle(1.030, .455, .062, 28)
 
 
 def under(line, low=-1.0):
@@ -50,20 +51,21 @@ def front(v):
     e = End(v)
     f = form(NOSE, DEEP, LOWER, UPPER, v)
     p = Pressed()
-    p.crease([(-1.3, .845), (-.8, .838), (0, .822), (.8, .838), (1.3, .845)], .010, .045, "front", ends=.02)                                             # one soft fold across the painted face
+    p.crease([(-1.02, .846), (-.6, .834), (0, .822), (.6, .834), (1.02, .846)], .010, .045, "front", ends=.30)
+    p.crease([(-1.6, .592), (-.9, .572), (0, .560), (.9, .572), (1.6, .592)], .009, .022, "front", ends=.02)                                             # one soft fold across the painted face
     s = e.sheet(f, p)
     near, out = e.near, e.out
-    fore = seen([(.165, -1), (9, -1), (9, 9), (.165, 9)])                                                                             # ahead of the joint in the corner
+    fore = seen([(.108, -1), (9, -1), (9, 9), (.108, 9)])                                                                             # ahead of the joint in the corner
     # ---- glass: the screen, the sign above it, the black field under it, the corners
     s.cut("WINDSCREEN", s.by("front", SCREEN), "pane", gap=0, lip=False)
     s.holes.append(s.by("front", grown(SCREEN, .015))())
-    s.cut("WINDSCREEN EDGE", seen([(.165, 1.150), (9, 1.150), (9, 2.603), (.165, 2.603)]), "frit", gap=.009, r=.0015, depth=.008)
+    s.cut("WINDSCREEN EDGE", seen([(.108, 1.150), (9, 1.150), (9, 2.603), (.108, 2.603)]), "frit", gap=.009, r=.0015, depth=.008)
     s.cut("SIGN GLASS", s.by("front", SIGN), "pane", gap=0, lip=False)
     s.holes.append(s.by("front", grown(SIGN, .010))())
     field = ahead(under(ARCH))
-    s.cut("SIGN GLASS EDGE", both(field, seen([(.165, 2.603), (9, 2.603), (9, 9), (.165, 9)])), "frit", gap=.009, r=.0015, depth=.008)
+    s.cut("SIGN GLASS EDGE", both(field, seen([(.108, 2.603), (9, 2.603), (9, 9), (.108, 9)])), "frit", gap=.009, r=.0015, depth=.008)
     face = ahead(under(DIP))
-    s.cut("CORNER GLASS", Cut(lambda off=0.0: (field(off) ^ seen([(-1, -1), (.165, -1), (.165, 9), (-1, 9)])(off)) - face(-off)), "gloss", gap=.007, r=.0025, depth=.012)
+    s.cut("CORNER GLASS", Cut(lambda off=0.0: (field(off) ^ seen([(-1, -1), (.108, -1), (.108, 9), (-1, 9)])(off)) - face(-off)), "gloss", gap=.007, r=.0025, depth=.012)
     s.cut("FRONT FIELD", Cut(lambda off=0.0: (fore(off) ^ seen([(-1, -1), (9, -1), (9, 1.150), (-1, 1.150)])(off)) - face(-off)), "gloss", gap=.007, r=.003, depth=.014)
     # ---- the lamps
     lamp = s.wrap(LAMP, LAMP_SIDE)
@@ -74,6 +76,7 @@ def front(v):
         s.inset("HEAD LAMP TRIM", "bezel", Cut(lambda off=0.0: room.one(off) - eyes, True), .026, .045)
     # ---- bumper and face
     s.sunk("BUMPER MOUTH", s.by("front", MOUTH), .070, "black", "dark", gap=.003, r=.010)
+    s.sunk("FOG LAMP BOWL", Cut(cutter(FOG, FRONT, -.6, 2.0), True), .035, "black", "black", gap=.002, r=.006)
     low = ahead(under(BREAST))
     mid = ahead([(-.80, -1), (.80, -1), (.905, .60), (.905, .80), (-.905, .80), (-.905, .60)])
     s.cut("BUMPER", both(low, mid), SKIRT, gap=.006, r=.005, depth=.026, lift=.004)
@@ -83,8 +86,9 @@ def front(v):
     dressed(e, s, v)
     e.lining(s, 1.10, v.skirt + .10)
     # ---- the step down behind it to the roof between the painted edges
-    t, r = v.roof_z + v.fairing, 1.052
-    out.append(part("ROOF FRONT BACK", "body", np.array([(.004, r, v.roof_z - .03), (.004, -r, v.roof_z - .03), (.004, -r, t - .014), (.004, 0, t), (.004, r, t - .014)]), np.array([[0, 2, 1], [0, 3, 2], [0, 4, 3]]), 20))
+    t, r = v.roof_z + v.fairing, 1.050
+    q = float(shoulder(v.half, t, inner=r)[-1, 1]) - .002
+    out.append(part("ROOF FRONT BACK", "body", np.array([(.004, r, v.roof_z - .03), (.004, -r, v.roof_z - .03), (.004, -r, q), (.004, 0, t), (.004, r, q)]), np.array([[0, 2, 1], [0, 3, 2], [0, 4, 3]]), 20))
     return e.finish(BUDGET["front"])
 
 
@@ -107,35 +111,28 @@ def dressed(e, s, v):
         """A flat guide of light let into the trim (as the vans have it)."""
         P, N = s.line(yz if near else yz[::max(1, len(yz) - 1)], "front")
         b = high / 2 if near else max(high / 2, .012)
-        if near:
-            L.append(bar("HEAD LAMP MASK", "chrome", P - N * back, [(-.010, -b - .003), (.0015, -b - .003), (.0015, b + .003), (-.010, b + .003)], N))
         g = tagged(bar(tag, mat, P - N * back, [(-.006, -b), (.004, -b), (.0055, -.5 * b), (.0055, .5 * b), (.004, b), (-.006, b)], N), nm, "source" if near else "face")
         L.append(g), lamps.append(lamp_over(nm, kind, [g], function=fn))
     # our own light, as on the vans: a line under the upper edge that drops at its outer end, three short strokes under it
-    ribbon("drl.L", "daytime", through([(.715, .918), (.80, .929), (.95, .940), (1.075, .948), (1.105, .938), (1.112, .905), (1.108, .760)], .02), .016, .010, "white_lamp")
+    ribbon("drl.L", "daytime", through([(.715, .918), (.80, .929), (.95, .940), (1.075, .948), (1.105, .938), (1.113, .905), (1.106, .765)], .02), .011, .008, "white_lamp")
     for k, y in enumerate((.735, .850, .965)):
-        ribbon(f"position_{k}.L", "front_position", [(y, .738 + .001 * k), (y + .040, .738 + .001 * k), (y + .080, .739 + .001 * k)], .010, .014, "white_lamp", tag="POSITION LAMP")
-    ribbon("turn_front.L", "indicator", through([(.690, .716), (.80, .717), (.95, .718), (1.09, .722)], .03), .018, .012, "lens_amber", "left", "INDICATOR")
+        ribbon(f"position_{k}.L", "front_position", [(y, .738 + .001 * k), (y + .040, .738 + .001 * k), (y + .080, .739 + .001 * k)], .010, .010, "white_lamp", tag="POSITION LAMP")
+    ribbon("turn_front.L", "indicator", through([(.690, .716), (.80, .717), (.95, .718), (1.09, .722)], .03), .010, .010, "lens_amber", "left", "INDICATOR")
     # fog lamps in the bumper's corners, white marker lamps over the sign
-    c = at(1.02, .480, .030)
+    c = at(1.030, .455, .030)
     L += bowl("FOG LAMP", "fog.L", c, .040, .034, 1, True)
     lamps.append(round_lamp("fog.L", "front_fog", c, .040))
-    if near:
-        n = 28 if e.close else 14
-        L.append(revolve("FOG LAMP RING", "black", [(.041, .010), (.048, -.008), (.062, -.004), (.066, .006), (.066, .05), (.041, .05)], n, "x").moved([[-1, 0, 0], [0, 1, 0], [0, 0, -1]], c + [.014, 0, 0]))
-        N = s.line([(1.02, .480)], "front")[1][0]
-        L[-1] = dress(s.S, "FOG LAMP RING", "black", c + N * .022, N, (.004, .004, .004), 0) if False else L[-1]
     P, N = s.line([(.86, 2.985)], "front")
     p = tagged(dress(s.S, "OUTLINE LAMP", "white_lamp", P[0] + N[0] * .012, N[0], (.085, .030, .020), .008), "outline_front.L", "face")
     L.append(p), lamps.append(lamp_over("outline_front.L", "outline_front", [p], (1, 0, 0)))
     e.pair(L, lamps)
     # the sign: a dark board behind its pane, lamps on it
-    a, b = s.line([(0, 2.66), (0, 2.92)], "front")[0]
+    a, b = s.line([(0, 2.675), (0, 2.930)], "front")[0]
     up = (b - a) / np.linalg.norm(b - a)
     n = np.array([up[2], 0, -up[0]])
-    m = (a + b) / 2 - n * .055
+    m = (a + b) / 2 - n * .060
     M = np.stack([n, [0, 1.0, 0], up], 1)
-    out.append(rbox("DESTINATION SIGN", "black", (.03, 1.70, .31), (-.017, 0, 0), .004, 0).moved(M, m))
+    out.append(rbox("DESTINATION SIGN", "black", (.03, 1.64, .29), (-.017, 0, 0), .004, 0).moved(M, m))
     text = sign("DESTINATION SIGN LAMPS", "12 Centrum", m + n * .002, n, up, .0126)
     out.append(tagged(text, "sign_front", "face"))
     e.lamps.append(lamp_over("sign_front", "side_marker", [text]))
@@ -149,9 +146,6 @@ def dressed(e, s, v):
     if not near:
         return
     s.girdle("BUMPER LIP", "bumper_black", .322, (DEEP - 1.10, 0), 58, [(-.03, -.030), (.010, -.026), (.020, -.010), (.016, .012), (-.03, .012)])
-    P, N = s.line([(.30, .565), (-.45, .565)], "front")
-    for q, w in zip(P, N):
-        out.append(dress(s.S, "TOW COVER", SKIRT, q + w * .006, w, (.075, .055, .006), .003))
     wipers(e, s)
     # a camera that looks at the road, at the top of the screen; a sun blind behind the glass on the driver's side
     P, N = s.line([(0, 2.545)], "front")
@@ -188,15 +182,15 @@ def frame(n):
 # --------------------------------------------------------------------------------------------- the rear, drawn as a front
 BACK = .40
 STERN = [(.16, .300, .05, .02), (.070, .312, .08, .02), (.018, .385, .09, .02), (.004, .52, .09), (0, .66, .09), (.004, .82, .085), (.014, 1.20, .08), (.026, 1.60, .08), (.046, 2.40, .08), (.062, 2.86, .09),
-         (.088, 2.99, .13, .03), (.150, 3.09, .19, .035), (.255, 3.152, .27, .04), (.42, 3.17, .30, .04), (.50, 3.17, .30, .04)]
+         (.088, 2.99, .13, .03), (.150, 3.09, .19, .035), (.255, 3.172, .27, .04), (.42, 3.20, .30, .04), (.50, 3.20, .30, .04)]
 BLUNT = [(0, 0), (.60, .006), (1.0, .022), (1.15, .034), (1.275, .050)]
 PANEL = rounded([(-1.105, 1.375), (1.105, 1.375), (1.135, 1.60), (1.120, 2.70), (1.060, 2.925), (-1.060, 2.925), (-1.120, 2.70), (-1.135, 1.60)], [.05, .05, .2, .3, .10, .10, .3, .2], 6)
-WINDOW = rounded([(-.99, 1.855), (.99, 1.855), (.975, 2.465), (-.975, 2.465)], .085, 7)
-FLAP = rounded([(-.855, .770), (.855, .770), (.905, 1.345), (-.905, 1.345)], .02, 3)
+WINDOW = rounded([(-1.025, 1.850), (1.025, 1.850), (1.010, 2.462), (-1.010, 2.462)], .070, 7)
+FLAP = rounded([(-.925, .742), (.925, .742), (1.010, 1.345), (-1.010, 1.345)], .03, 4)
 GRILLE = rounded([(-.56, 1.120), (.56, 1.120), (.60, 1.270), (-.60, 1.270)], .025, 4)
-TAIL = [(.880, .735), (.930, 1.350), (1.60, 1.375), (1.60, .725)]
-TAIL_SIDE = rounded([(1.0, 1.372), (.180, 1.362), (.150, 1.330), (.225, .760), (.255, .728), (1.0, .720)], [0, .03, .03, .03, .02, 0], 4)
-SEAT = sym([(0, .400), (.50, .400), (.545, .430), (.545, .600), (.525, .620), (0, .620)])
+TAIL = [(.985, .728), (1.070, 1.352), (1.110, 1.376), (1.60, 1.392), (1.60, .722)]
+TAIL_SIDE = rounded([(1.0, 1.390), (.150, 1.372), (.120, 1.335), (.262, 1.180), (.285, .760), (.300, .728), (1.0, .720)], [0, .03, .03, .08, .03, .02, 0], 4)
+SEAT = rounded([(-.78, .352), (.78, .352), (.62, .600), (-.62, .600)], [.03, .03, .05, .05], 4)
 
 
 def rear(v):
@@ -212,11 +206,11 @@ def rear(v):
     s.sunk("REAR GRILLE", s.by("front", GRILLE), .060, "black", "dark", gap=.004, r=.005)
     s.sunk("PLATE BOWL", s.by("front", SEAT), .040, "bumper_black", "bumper_black", gap=.003, r=.010)
     s.cut("ENGINE COVER PANEL", s.by("front", FLAP), "body", gap=.008, r=.005, depth=.024, lift=.002)
-    low = ahead([(-3, -1), (3, -1), (3, .722), (.88, .722), (.86, .742), (-.86, .742), (-.88, .722), (-3, .722)])
-    mid = ahead([(-.80, -1), (.80, -1), (.80, .80), (-.80, .80)])
+    low = ahead([(-3, -1), (3, -1), (3, .722), (-3, .722)])
+    mid = ahead([(-.90, -1), (.90, -1), (.90, .80), (-.90, .80)])
     s.cut("REAR BUMPER", both(low, mid), SKIRT, gap=.006, r=.005, depth=.026, lift=.006)
     s.cut("REAR BUMPER CORNER", low, SKIRT, gap=.006, r=.005, depth=.026, lift=.006)
-    edge = seen([(-1, .722), (.135, .722), (.135, 2.84), (-1, 2.84)])
+    edge = seen([(-1, 1.32), (.135, 1.32), (.135, 2.84), (-1, 2.84)])
     s.cut("CORNER GLASS", edge, "gloss", gap=.007, r=.0025, depth=.012)
     s.rest("ROOF REAR PANEL")
     # ---- things on it
@@ -227,20 +221,25 @@ def rear(v):
         q = [tagged(revolve("REAR LAMP HIGH", mat, [(0, .010), (.6 * r, .009), (.92 * r, .005), (r, 0)], 24 if e.close else 12, "x").moved(lying(N[0]), P[0] + N[0] * .001), nm, "face")]
         L += q
         lamps.append(lamp_over(nm, kind, q, (1, 0, 0), function=fn))
-    P, N = s.line([(.99, .465)], "front")
-    q = tagged(dress(s.S, "REFLECTOR", "lens_red", P[0] + N[0] * .012, N[0], (.115, .045, .010), .003), "reflector.L", "face")
+    P, N = s.line([(1.02, .470)], "front")
+    q = tagged(dress(s.S, "REFLECTOR", "lens_red", P[0] + N[0] * .012, N[0], (.105, .034, .008), .003), "reflector.L", "face")
     L.append(q), lamps.append(lamp_over("reflector.L", "reflector_red", [q], (1, 0, 0)))
     P, N = s.line([(.92, 3.030)], "front")
     q = tagged(dress(s.S, "OUTLINE LAMP", "lens_red", P[0] + N[0] * .010, N[0], (.085, .030, .020), .008), "outline_rear.L", "face")
     L.append(q), lamps.append(lamp_over("outline_rear.L", "outline_rear", [q], (1, 0, 0)))
     e.pair(L, lamps)
+    a, c = s.line([(.62, 2.56), (.62, 2.80)], "front")[0]                                 # the line's number, on the kerb's side behind the dark pane
+    up = (c - a) / np.linalg.norm(c - a)
+    n = np.array([up[2], 0, -up[0]])
+    text = sign("DESTINATION SIGN LAMPS", "12", (a + c) / 2 + n * .003, n, up, .0125)
+    out.append(tagged(text, "sign_rear", "face")), e.lamps.append(lamp_over("sign_rear", "side_marker", [text], (1, 0, 0)))
     P, N = s.line([(0, 2.880)], "front")
     q = tagged(dress(s.S, "HIGH STOP LAMP", "lens_red", P[0] + N[0] * .004, N[0], (.42, .026, .010), .003), "stop_high", "face")
     out.append(q), e.lamps.append(lamp_over("stop_high", "stop", [q], (1, 0, 0)))
-    x = float(s.front_x(0, .50)) - .032
-    out.extend(number_plate(np.array([x, 0, .505]), np.array([1.0, 0, 0])))
+    x = float(s.front_x(0, .49)) - .032
+    out.extend(number_plate(np.array([x, 0, .490]), np.array([1.0, 0, 0])))
     for k in (1, -1):
-        q, a = lamp_box("PLATE LAMP", "plate.L" if k > 0 else "plate.R", "plate", (.014, .06, .006), (x + .018, k * .13, .604), (-.36, 0, -.93), .002, "white_lamp")
+        q, a = lamp_box("PLATE LAMP", "plate.L" if k > 0 else "plate.R", "plate", (.014, .06, .006), (x + .018, k * .13, .582), (-.36, 0, -.93), .002, "white_lamp")
         out.append(q), e.lamps.append(a)
     s.across("REAR GRILLE SLAT", "black", GRILLE, (1.145, 1.170, 1.195, 1.220, 1.245), [(-.030, -.004), (0, -.013), (.003, -.010), (-.026, .003)], .006)
     P, N = s.line([(0, 1.035)], "front")
@@ -258,8 +257,9 @@ def rear(v):
         out.append(rbox("REAR WALL", "interior", (.03, 2 * v.half - .14, 1.10), (BACK - .13, 0, 1.24), 0, 0))
     else:
         e.lining(s, 1.60, v.skirt + .10)
-    t, r = v.roof_z + v.fairing, 1.052
-    out.append(part("ROOF REAR BACK", "body", np.array([(.004, r, v.roof_z - .03), (.004, -r, v.roof_z - .03), (.004, -r, t - .014), (.004, 0, t), (.004, r, t - .014)]), np.array([[0, 2, 1], [0, 3, 2], [0, 4, 3]]), 20))
+    t, r = v.roof_z + v.fairing, 1.050
+    q = float(shoulder(v.half, t, inner=r)[-1, 1]) - .002
+    out.append(part("ROOF REAR BACK", "body", np.array([(.004, r, v.roof_z - .03), (.004, -r, v.roof_z - .03), (.004, -r, q), (.004, 0, t), (.004, r, q)]), np.array([[0, 2, 1], [0, 3, 2], [0, 4, 3]]), 20))
     return e.finish(BUDGET["rear"], True)
 
 
@@ -268,12 +268,12 @@ def lying(n):
     n = np.asarray(n, float)
     u = np.cross([0, 0, 1.0], n)
     u = u / np.linalg.norm(u)
-    return np.stack([-n, u, -np.cross(n, u)], 1)
+    return np.stack([n, u, np.cross(n, u)], 1)
 
 
 def tail_lamps(e, s, c):
     """An upright lamp round each rear corner: four chambers behind one cover. Its light is our own: a bent line with three strokes in it."""
-    rows = ((.728, .842, "reversing", "reversing", "lens_white"), (.846, .985, "turn_rear", "indicator", "lens_amber"), (.989, 1.195, "tail", "tail", "lens_red"), (1.199, 1.372, "stop", "stop", "lens_red"))
+    rows = ((.728, .800, "reversing", "reversing", "lens_white"), (.803, .905, "turn_rear", "indicator", "lens_amber"), (.908, 1.196, "tail", "tail", "lens_red"), (1.199, 1.392, "stop", "stop", "lens_red"))
     lens = []
     for z0, z1, nm, kind, mat in rows:
         band, a = cutter(rect(-1, z0 + .0015, 2, z1 - .0015, 0, 1), SIDE, -1.7, 1.7)(0), grown_cut(c, -.011)
@@ -289,22 +289,22 @@ def tail_lamps(e, s, c):
         glow = []
         if e.near:
             m = (z0 + z1) / 2
-            P, N = s.line([(1.02, m)], "front")
+            P, N = s.line([(1.12, m)], "front")
             n = np.array([1.0, .45, 0]) / math.hypot(1, .45)
-            glow.append(tagged(dress(s.S, "TAIL LAMP REFLECTOR", "reflector", P[0] - n * .036, n, (.150, (z1 - z0) * .74, .012), .010), nm + ".L", "reflector"))
+            glow.append(tagged(dress(s.S, "TAIL LAMP REFLECTOR", "reflector", P[0] - n * .036, n, (.085, (z1 - z0) * .74, .012), .010), nm + ".L", "reflector"))
             if nm == "tail":
-                q = s.line(through([(.975, z0 + .022), (.985, z1 - .024), (1.09, z1 - .020)], .012), "front")
+                q = s.line(through([(1.052, z0 + .022), (1.078, z1 - .030), (1.160, z1 - .024)], .012), "front")
                 glow.append(tagged(tube("TAIL LAMP GUIDE", "white_lamp", q[0] - q[1] * .012, .0065, 8), nm + ".L", "source"))
                 for k in range(3):
-                    q = s.line([(1.020, z0 + .040 + .040 * k), (1.085, z0 + .042 + .040 * k)], "front")
+                    q = s.line([(1.095, z0 + .045 + .055 * k), (1.150, z0 + .047 + .055 * k)], "front")
                     glow.append(tagged(tube("TAIL LAMP GUIDE", "white_lamp", q[0] - q[1] * .012, .0050, 8), nm + ".L", "source"))
         for q, k, fn in zip(halves(p), "LR", ("left", "right")):
             mine = [tagged(q, f"{nm}.{k}", "lens" if e.near else "face")] + (glow if k == "L" else [tagged(g.mirrored(), f"{nm}.R") for g in glow])
             e.out += mine
             lamps.append(lamp_over(f"{nm}.{k}", kind, mine[:1], (1, 0, 0), **({"function": fn} if kind == "indicator" else {})))
     # one rear fog lamp, on the side of the middle of the road, in the bumper
-    P, N = s.line([(-.70, .665)], "front")
-    q = tagged(dress(s.S, "REAR FOG LAMP", "lens_red", P[0] + N[0] * .008, N[0], (.12, .055, .012), .004), "rear_fog", "face")
+    P, N = s.line([(-.60, .660)], "front")
+    q = tagged(dress(s.S, "REAR FOG LAMP", "lens_red", P[0] + N[0] * .008, N[0], (.105, .034, .010), .004), "rear_fog", "face")
     e.out.append(q), lamps.append(lamp_over("rear_fog", "rear_fog", [q], (1, 0, 0)))
     e.lamps += lamps
 

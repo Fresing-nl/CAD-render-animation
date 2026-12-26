@@ -6,6 +6,7 @@ import numpy as np
 from ..bus_frame import Shape
 from ..chassis.base import wheel as truck_wheel_of
 from ..bus_kit import shoulder
+from ..wheels import tyre
 from ._kit import Bench, bar, flat, part, rbox, revolve, tube
 
 
@@ -87,7 +88,11 @@ def axle(v):
 
 
 def wheel(v):
-    return truck_wheel_of(v)
+    """A truck's wheel; close by its tyre is rounder: a bus is looked at from the kerb."""
+    m = truck_wheel_of(v)
+    if v.close:
+        m.parts[0] = tyre(v.tyre_r, v.tyre_w, v.rim_r + .016, 64, True, truck=True, block=.010)
+    return m
 
 
 MODULES = (

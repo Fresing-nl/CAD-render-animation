@@ -214,7 +214,7 @@ class Shape(Module):
 # what a module may ask for beside its own choices: name -> what it is
 FACTS = {
     "length": "metres along the bus: a bay, a door, a section of roof or floor, a bellows; front and rear: how deep they are", "z0": "a bay's lower edge above the road", "z1": "… its upper edge",
-    "glass": "the pane's lower and upper edge, () = none", "pane": "glazed, closed, emergency", "place": "front (before the first axle), middle (between the axles), rear (behind the last)",
+    "glass": "the pane's lower and upper edge, () = none", "pane": "glazed, closed, emergency, sign (a sign behind it says where the bus goes)", "place": "front (before the first axle), middle (between the axles), rear (behind the last)",
     "half": "half the bus's width", "skirt": "the side's lower edge", "edge": "the side's upper edge: here the roof begins", "roof_z": "the roof above the road", "fairing": "the edge along both sides stands this much above the roof", "bands": "((from, to, glass from, glass to), …) of the side it meets",
     "leaves": "a door's leaves: 1 or 2", "step": "the first step above the road", "clear": "a door's upper edge", "open": "is this door open", "floor_z": "the floor under it", "box": "a wheel arch: the box over the wheel inside begins this far from the middle, 0 = the floor lies above it", "stand": "a seat: how far below its platform the floor is, -1 = the bench sits on the box over a wheel", "ceiling": "the ceiling above that floor", "under": "the lower edge of the floor's box",
     "decks": "1 or 2", "upper_z": "the upper deck's floor, 0 = none", "driver_z": "the driver's floor", "power": "diesel, gas, hybrid, battery, hydrogen", "energy_at": "roof, rear, floor, \"\" = in a tank", "side": "1 left, -1 right",

@@ -209,6 +209,15 @@ def placed_logo(logo, p: Piece) -> list:
     return [(s * p.turn[1], x * p.turn[0] + p.at[0], z + p.at[2], w, h, y) for s, x, z, w, h, y in logo]
 
 
+def readable(q: kit.Part) -> kit.Part:
+    """Flat letters that were mirrored, turned back about their own middle."""
+    n = q.N[0] / np.linalg.norm(q.N[0])
+    u = np.cross([0, 0, 1.0], n)
+    u /= np.linalg.norm(u)
+    c = (q.V.max(0) + q.V.min(0)) / 2
+    return replace(q, V=q.V - 2 * ((q.V - c) @ u)[:, None] * u, T=q.T[:, ::-1])
+
+
 def placed(m: kit.Model, p: Piece) -> kit.Model:
     """The model where the piece stands on the vehicle."""
     R, t, flip = np.diag([*p.turn, 1.0]), np.array(p.at, float), p.turn[0] * p.turn[1] < 0
@@ -218,6 +227,8 @@ def placed(m: kit.Model, p: Piece) -> kit.Model:
         if flip and r.lamp:
             a, _, b = r.lamp.rpartition(":")
             r.lamp = f"{swapped(a)}:{b}"
+        if flip and r.name.endswith("SIGN LAMPS"):                     # letters stay readable on the other side
+            r = readable(r)
         out.parts.append(r)
     out.lamps, out.logo = placed_lamps(m.lamps, p), placed_logo(m.logo, p)
     out.boxes = [(size, on(p, a)) for size, a in m.boxes]

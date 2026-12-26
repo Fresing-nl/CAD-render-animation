@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from ..bus_frame import Seat, Shape, Thing
 from ..bus_parts._kit import Bench, flat, rbox, tube
-from ..parts import seat as chair, steering
+from ..parts import Lamp, seat as chair, steering, tagged
 
 
 def bench(high):
@@ -50,8 +50,12 @@ def aisle(v):
     bar = min(z - .20, v.floor_z + 1.95)
     for s in (1, -1):
         b.add(rbox("CEILING LIGHT", "white_lamp", (L, .10, .02), (-L / 2, s * .62, z - .012), 0, 0) if b.near else flat("CEILING LIGHT", "white_lamp", [(0, s * .62 - .05, z - .02), (-L, s * .62 - .05, z - .02), (-L, s * .62 + .05, z - .02), (0, s * .62 + .05, z - .02)]))
+        tagged(b.out[-1], "inside", "face")
         if b.near:
             b.rail("GRAB BAR", "alu", [(0, s * .40, bar), (-L, s * .40, bar)], .016, 10)
+            x = -L * (.30 if s > 0 else .80)                           # a pole from the floor up to the rail, on each side in turn
+            b.rail("GRAB POLE", "yellow_hose", [(x, s * .288, v.floor_z), (x, s * .288, bar - .30), (x, s * .305, bar - .20), (x, s * .385, bar - .05), (x, s * .40, bar)], .0155, v.pick(12, 8, 5))
+    b.lamps.append(Lamp("inside", "cab", (-L / 2, 0.0, z - .03), (0.0, 0.0, -1.0), 1.3, .3, "pos", round=False, power=12.0))
     return b.done()
 
 

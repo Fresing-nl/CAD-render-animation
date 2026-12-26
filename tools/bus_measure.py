@@ -1,0 +1,151 @@
+"""How far a bus lies from the real one (task 0888b): its glass, doors, size, and the steps in depth.
+
+    ~/venv/bin/python tools/bus_measure.py city --keep /tmp/made --out tasks/0888_page/b/city_measures.json
+
+The real numbers were read from photos (``tasks/0888/REF-buses.md`` part 2: the photos were worked out as cameras; metres; x forward from the front axle, y left, z up).
+Ours are measured on the finished mesh at Close-up, not taken from the recipe."""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
+import bpy  # noqa: E402,F401
+import numpy as np  # noqa: E402
+from van_measure import cross_at, outline, radius  # noqa: E402
+
+REAL = {"city": {
+    # the windscreen and the black field with the sign from the front (half; the corners as read), the driver's window and the panes from the side
+    "screen": [(0, 1.215), (1.175, 1.215), (1.175, 1.90), (1.140, 2.580), (0, 2.580)], "field": [(0, .965), (.60, 1.000), (.95, 1.060), (1.20, 1.125)],
+    "sign": [(.7925, 2.670), (.7925, 2.940)], "driver": [(.99, 1.340), (1.50, 1.330), (1.95, 1.200), (2.40, 1.190), (2.40, 2.600), (.99, 2.600)],
+    "size": {"length": 12.2, "wheelbase": 6.35, "width": 2.55, "height": 3.215}}}
+
+
+def city(m, V):
+    of = lambda *n: [p for p in m.parts if p.name in n]                                                       # noqa: E731
+    side = lambda s, *n: [p for p in of(*n) if p.V[:, 1].min() * s > 0 or p.V[:, 1].max() * s < 0 and s < 0]  # noqa: E731
+    R, rows, lines, L = REAL["city"], [], {}, m.layout
+    add = lambda what, lo, hi, ours, unit="mm", at="", trust=30: rows.append([what, round(lo, 1), round(hi, 1), round(ours, 1), round(ours - min(max(ours, lo), hi), 1), unit, trust])   # noqa: E731
+    # ---- the front
+    S = np.array(R["screen"], float)
+    o = outline(of("WINDSCREEN", "WINDSCREEN EDGE"), [1, 2])
+    g = outline(of("WINDSCREEN"), [1, 2])
+    k = outline(of("FRONT FIELD"), [1, 2])
+    F = np.array(R["field"], float)
+    sign = outline(of("SIGN GLASS"), [1, 2])
+    lines["Windscreen with the black under it, and the sign's pane, from the front"] = ([np.concatenate([S[1:4], (S[1:4] * [-1, 1])[::-1]]).tolist(), np.concatenate([F, [(1.20, 1.215), (-1.20, 1.215)], (F * [-1, 1])[::-1]]).tolist(),
+                                                                  [(-.7925, 2.67), (.7925, 2.67), (.7925, 2.94), (-.7925, 2.94)]], [g.tolist(), k.tolist(), sign.tolist()])
+    wide = lambda P, z: 2000 * np.abs(cross_at(P, z)).max()                                                    # noqa: E731
+    add("Windscreen: width near its upper edge", 2280, 2280, wide(g, 2.50))
+    add("Windscreen: width half way", 2310, 2390, wide(g, 1.90))
+    add("Windscreen: lower edge above the road", 1190, 1240, 1000 * cross_at(g, .01, 0).min())
+    add("Windscreen: upper edge above the road", 2580, 2580, 1000 * cross_at(g, .01, 0).max())
+    add("Windscreen: height in the middle", 1360, 1360, 1000 * np.ptp(cross_at(g, .01, 0)))
+    add("Windscreen: height at the pillar", 1310, 1410, 1000 * np.ptp(cross_at(g, 1.05, 0)))
+    add("Black panel under it: lower edge in the middle", 965, 965, 1000 * cross_at(k, .01, 0).min())
+    add("Black panel under it: lower edge at the ends (1.10 m out)", 1100, 1150, 1000 * cross_at(k, 1.10, 0).min())
+    x = lambda y, z: float(V.ray_cast((6, y, z), (-1, 0, 0))[0].x)                                             # noqa: E731
+    tilt = lambda y, a, b: math.degrees(math.atan2(x(y, a) - x(y, b), b - a))                                 # noqa: E731
+    add("Windscreen: lean", 2, 3, tilt(.55, 1.42, 2.35), "°", trust=2)
+    add("Sign's pane: lean", 10, 10, tilt(.55, 2.66, 2.92), "°", trust=2)
+    add("Bend seen from above: middle ahead of the pillar, upper edge", 120, 120, 1000 * (x(0, 2.50) - x(1.14, 2.50)))
+    corner = lambda P, y, z: 1000 * radius(P[P[:, 0] > .3], (y, z), .14)                                       # noqa: E731
+    add("Sign: the lit pane's width", 1560, 1610, 2000 * np.abs(sign[:, 0]).max()), add("Sign: height of the pane", 280, 280, 1000 * np.ptp(sign[:, 1]))
+    add("Sign: lower edge above the road", 2670, 2670, 1000 * sign[:, 1].min()), add("Sign: upper edge above the road", 2940, 2940, 1000 * sign[:, 1].max())
+    c = [p for p in of("CORNER GLASS") if p.V[:, 0].max() > 0][0]
+    add("Black glass round the corner: from the front to its joint", 300, 300, 1000 * (x(0, 1.9) - c.V[:, 0].max() + (c.V[:, 0].max() - c.V[np.abs(c.V[:, 1]) > .2][:, 0].max())))
+    # ---- the sides
+    d = side(1, "DRIVER WINDOW GLASS")
+    D = np.array(R["driver"], float)
+    o = outline(d, [0, 2])
+    lines["Driver's window, from the side (the front is on the right)"] = ([D.tolist()], [o.tolist()])
+    x0, x1 = o[:, 0].max(), o[:, 0].min()
+    add("Driver's window: length", 1400, 1400, 1000 * (x0 - x1), trust=50), add("Driver's window: upper edge", 2600, 2600, 1000 * o[:, 1].max())
+    add("Driver's window: lower edge at the rear", 1340, 1340, 1000 * cross_at(o, x1 + .15, 0).min()), add("Driver's window: lower edge at the front", 1190, 1190, 1000 * cross_at(o, x0 - .15, 0).min())
+    f = outline(side(1, "WINDOW FRAME"), [0, 2])
+    add("Driver's window: the sliding pane's width", 345, 345, 1000 * np.ptp(f[:, 0]), trust=50), add("Driver's window: the sliding pane's height", 810, 810, 1000 * np.ptp(f[:, 1]), trust=50)
+    q = np.concatenate([p.V[np.unique(p.T)] for p in side(1, "SIDE GLASS")])
+    add("Side windows: lower edge", 1340, 1340, 1000 * q[:, 2].min()), add("Side windows: upper edge", 2480, 2575, 1000 * q[:, 2].max())
+    e = np.concatenate([p.V for p in side(1, "SIDE GLASS EDGE")])
+    add("Black band over them: up to", 2850, 2850, 1000 * e[:, 2].max())
+    ends = sorted((float(p.V[:, 0].max()), float(p.V[:, 0].min())) for p in side(1, "SIDE GLASS EDGE"))
+    add("Joint between two panes", 10, 15, 1000 * np.median([b[1] - a[0] for a, b in zip(ends, ends[1:])]), trust=10)
+    long = [1000 * (a - b) for a, b in ends]
+    add("Window bays: length on average", 1610, 2650, float(np.mean(long)), trust=50)
+    k = np.concatenate([p.V[np.unique(p.T)] for p in side(1, "SIDE PANEL")])
+    add("Line between skirt and side", 670, 700, 1000 * k[:, 2].min())
+    # ---- doors: (from, to) behind the front axle
+    for n, (a, b, what, u) in enumerate(((-2.35, -.93, "Front door", 80), (None, None, "Second door", 80))):
+        t = "_1" if n == 0 else "_2"
+        w = np.concatenate([p.V for p in m.parts if p.node in ("leaf_a" + t, "leaf_b" + t) and p.name == "DOOR EDGE"])
+        real = 1420 if n == 0 else 1320
+        add(f"{what}: width with its frame", real, real, 1000 * (np.ptp(w[:, 0]) + .096), trust=u)
+        if n == 0:
+            add("Front door: its front edge ahead of the axle", 2350, 2350, 1000 * (w[:, 0].max() + .048), trust=u)
+        add(f"{what}: lower edge", 330, 330, 1000 * w[:, 2].min()), add(f"{what}: upper edge", 2520, 2520, 1000 * w[:, 2].max())
+    # ---- the rear
+    r = outline(of("REAR GLASS"), [1, 2])
+    lines["Rear window in its dark panel, from behind"] = ([[(-1.05, 1.85), (1.05, 1.85), (1.05, 2.45), (-1.05, 2.45)]], [r.tolist(), outline(of("REAR GLASS EDGE", "REAR GLASS"), [1, 2]).tolist()])
+    add("Rear window: width", 2000, 2200, 2000 * np.abs(r[:, 0]).max()), add("Rear window: height", 550, 650, 1000 * np.ptp(r[:, 1]))
+    add("Rear window: lower edge above the road", 1850, 1850, 1000 * r[:, 1].min()), add("Rear window: corners, radius", 80, 80, corner(r, .99, 2.465))
+    # ---- the whole bus
+    W = np.concatenate([p.V for p in m.parts if not p.name.startswith(("MIRROR", "WIPER", "SIDE MARKER", "MARKER HOLDER", "DOOR SENSOR"))])
+    B = R["size"]
+    add("Length", 1000 * B["length"], 1000 * B["length"], 1000 * np.ptp(W[:, 0])), add("Wheelbase", 1000 * B["wheelbase"], 1000 * B["wheelbase"], 1000 * (m.axles[0].x - m.axles[1].x))
+    add("Width without mirrors", 2550, 2550, 2000 * np.abs(W[:, 1]).max()), add("Height", 3190, 3240, 1000 * W[:, 2].max())
+    return rows, lines
+
+
+def steps(m):
+    """How deep things really are: rows [what, wanted, ours in mm]."""
+    P = {}
+    for p in m.parts:
+        P.setdefault(p.name, []).append(p.V[np.unique(p.T)])
+    y = lambda n, q=99: 1000 * float(np.percentile(np.abs(np.concatenate(P[n])[:, 1]), q))                    # noqa: E731
+    x = lambda n, q=99.5: 1000 * float(np.percentile(np.concatenate([a for a in P[n] if a[:, 0].max() > 0])[:, 0], q))  # noqa: E731
+    last = lambda n, q=.5: 1000 * float(np.percentile(np.concatenate([a for a in P[n] if a[:, 0].min() < -5])[:, 0], q))   # noqa: E731
+    row = lambda what, want, v: [what, want, round(v, 1)]                                                      # noqa: E731
+    half = 1275.0
+    jb = np.concatenate(P["JOINT BACK"])
+    return [row("Wheel housing: from the side inwards", "≥ 500", half - 1000 * float(np.abs(np.concatenate(P["WHEEL HOUSING"])[:, 1]).min())), row("Wheel arch before the side", "2 – 8", y("WHEEL ARCH") - half),
+            row("Door leaves behind the side", "10 – 20", half - y("DOOR EDGE")), row("Joint between panels: down to the dark behind it", "≥ 15", half - 1000 * float(np.abs(jb[:, 1]).max())),
+            row("Lamp: cover to the front of its lenses", "≥ 20", x("HEAD LAMP COVER") - x("HEAD LAMP LENS")), row("Lamp: cover to the back of its bowl", "≥ 80", x("HEAD LAMP COVER") - x("HEAD LAMP REFLECTOR", 1)),
+            row("Air opening in the bumper: depth", "≥ 50", x("BUMPER") - x("BUMPER MOUTH", 2)), row("Destination sign behind its glass", "20 – 90", x("SIGN GLASS", 50) - x("DESTINATION SIGN LAMPS", 50)),
+            row("Cooling opening at the rear: depth", "≥ 50", last("REAR GRILLE", 98) - last("ENGINE COVER PANEL"))]
+
+
+def main(argv=None):
+    import bus_sheet
+    from fresing_render.core.vehicles import bus_frame as F
+    from mathutils.bvhtree import BVHTree
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("kind", nargs="?", default="city")
+    p.add_argument("--size", default="")
+    p.add_argument("--out", default="")
+    p.add_argument("--keep", default="", help="the folder of made shapes (tools/bus_sheet.py)")
+    a = p.parse_args(argv)
+    m = bus_sheet.made(a.kind, a.size, "close", a.keep)
+    m.layout = F.FRAME.layout(bus_sheet.spec_of(a.kind, a.size))
+    skin = [q for q in m.parts if q.name in ("WINDSCREEN", "WINDSCREEN EDGE", "SIGN GLASS", "SIGN GLASS EDGE", "FRONT FIELD", "CORNER GLASS", "FRONT PANEL", "BUMPER")]
+    n = np.cumsum([0] + [len(q.V) for q in skin[:-1]])
+    tree = BVHTree.FromPolygons(np.concatenate([q.V for q in skin]).tolist(), np.concatenate([q.T + k for q, k in zip(skin, n)]).tolist())
+    rows, lines = globals()[a.kind](m, tree)
+    s, worst = steps(m), 0
+    for what, lo, hi, ours, off, unit, trust in rows:
+        worst += abs(off) > trust
+        print(f"{what:62s} {lo:7.0f} … {hi:5.0f} {ours:8.1f} {off:+7.1f} {unit}{'   <-- more than ' + str(trust) if abs(off) > trust else ''}")
+    for what, want, v in s:
+        print(f"{what:62s} {want:>10s} {v:8.1f} mm")
+    print(f"{len(rows)} numbers, {worst} further off than asked")
+    if a.out:
+        with open(a.out, "w", encoding="utf-8") as f:
+            json.dump({"glass": rows, "steps": s, "lines": {k: [[np.round(q, 4).tolist() for q in w] for w in v] for k, v in lines.items()}}, f, ensure_ascii=False, separators=(",", ":"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

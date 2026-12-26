@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..bus_frame import Shape, Side, Window
-from ..bus_kit import LOW, SKIRT, Tile, box, circle, cross, m3, rounded
+from ..bus_kit import LOW, SKIRT, Tile, box, circle, cross, lamp_over, m3, rounded, sign, tagged
 from ._kit import bar, flat, rbox
 
 E = .030                                # metres a window's black edge is wide at each end of its bay
@@ -57,7 +57,7 @@ def window(kind):
             b.inner("LINING", "interior", 0, -L, v.z0, v.z1)
             return b.done()
         clear = box(-E, -L + E, z0 + .012, z1, .035)
-        b.glazed("SIDE GLASS", box(0, -L, v.z0, v.z1, .006, 2), clear)
+        b.glazed("SIDE GLASS", box(0, -L, v.z0, v.z1, .006, 2), clear, mat="glass")
         if not b.near:
             return b.done()
         b.behind(0, -L, v.z0 - .02, v.z1 + .02, [box(-.024, -L + .024, z0 + .006, z1 + .006, .035)])
@@ -73,6 +73,12 @@ def window(kind):
                 b.strip("WINDOW FRAME", "black", [(-L / 2, low + .005), (-L / 2, z1 - .025)], frame)
             elif v.close:
                 b.add(rbox("WINDOW CATCH", "black", (.11, .022, .030), (-L / 2, v.half - .030, z1 - .055), .006, 2))
+        if v.pane == "sign":                                           # where it goes, for who stands at the stop
+            m = np.array([-L / 2, v.half - .060, z1 - .150])
+            b.add(rbox("SIDE SIGN", "black", (min(.96, L - .2), .03, .19), m - [0, .018, 0], .004, 0))
+            p = sign("SIDE SIGN LAMPS", "12 Centrum", m, (0, 1, 0), (0, 0, 1), .0068)
+            b.add(tagged(p, "sign_side.L", "face"))
+            b.lamps.append(lamp_over("sign_side.L", "side_marker", [p], (0, 1, 0)))
         if v.pane == "emergency":
             b.sheet("EMERGENCY STICKER", "lens_red", box(-.10, -.25, z1 - .10, z1 - .055, .005, 2), .0012, gap=0, lip=False)
         return b.done()
@@ -106,7 +112,7 @@ def arch(v):
         a = np.array([(0, v.z0), (0, LOW + .05), (-.115, top - .13), (-.215, top), (-L + .215, top), (-L + .115, top - .13), (-L, LOW + .05), (-L, v.z0)])
         a = rounded([tuple(q) for q in a[::-1]], [0, .12, .16, .10, .10, .16, .12, 0][::-1], n)
         b.behind(0, -L, LOW - .02, v.z1 + .02, [hole])
-        b.sheet("WHEEL ARCH", SKIRT, a, .004, [hole], .007, .006, .034, low=False)
+        b.sheet("WHEEL ARCH", SKIRT, a, .003, [hole], .007, .006, .034, low=False)
         b.sheet("WHEEL ARCH PANEL", "body", box(0, -L, v.z0, v.z1, 0, 1), 0, [cross(a).offset(.0035, m3.JoinType.Round, 2.0, 12)])
     else:
         b.behind(0, -L, v.z0 + .12, v.z1, [hole])
@@ -135,18 +141,18 @@ def driver_side(v):
     top = v.z1 - .24 if v.z1 - z < 1.75 else min(v.z1 - .2, v.driver_z + 1.95)
     back = max(z + .15, min(1.32, z + .3))
     low = LOW if v.z1 < 3.2 and z > LOW + .3 else v.z0
-    e = .045
+    e = .022
     line = [(0, z - .012), (-.42, z - .004), (-L + .45, back - .012), (-L, back)] if b.near else [(0, z), (-L, back)]
     b.behind(0, -L, max(low - .02, v.z0 + .12), v.z1 + .02, [[(-e, z + .10), (-e, top), (-L + e, top), (-L + e, back + .05)]])
     if low > v.z0:
         skirt(b, v, 0, -L)
     b.sheet("SIDE PANEL", "body", [*line, (-L, low), (0, low)], low=low <= v.z0)
-    clear = rounded([(-L + e, back + .055), (-L + .45, back + .040), (-.42, z + .052), (-e, z + .044), (-e, top), (-L + e, top)], [.05, .3, .3, .06, .05, .05], v.pick(4, 2, 1))
-    b.glazed("DRIVER WINDOW GLASS", [*line, (-L, v.z1), (0, v.z1)], clear)
+    clear = rounded([(-L + e, back + .018), (-L + .45, back + .006), (-.42, z + .012), (-e, z + .006), (-e, top), (-L + e, top)], [.05, .3, .3, .06, .05, .05], v.pick(4, 2, 1))
+    b.glazed("DRIVER WINDOW GLASS", [*line, (-L, v.z1), (0, v.z1)], clear, mat="glass")
     if b.near:
-        s = box(-L + e + .42, -L + e + .035, back + .20, top - .10, .045)
+        s = box(-L + e + .390, -L + e + .073, top - .892, top - .110, .045)
         b.ring("WINDOW FRAME", "black", s, [(-.016, -.014), (.003, -.012), (.005, -.006), (.005, .006), (.003, .012), (-.016, .014)], n=0)
-        b.strip("WINDOW FRAME", "black", [(-L + e + .228, back + .205), (-L + e + .228, top - .105)], [(-.010, -.010), (.002, -.008), (.002, .008), (-.010, .010)])
+        b.strip("WINDOW FRAME", "black", [(-L + e + .2315, top - .887), (-L + e + .2315, top - .115)], [(-.010, -.010), (.002, -.008), (.002, .008), (-.010, .010)])
         for x in (0, -L):
             b.add(rbox("PILLAR", "interior", (.05, .05, v.z1 - back), (x + (-.025 if x == 0 else .025), v.half - .054, (back + v.z1) / 2), 0, 0))
         b.inner("LINING", "interior", 0, -L, top - .01, v.z1, .080)

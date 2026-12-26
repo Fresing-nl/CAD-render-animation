@@ -319,6 +319,8 @@ class Layout(TS.Layout):
                                 number += w > 1.1
                                 closed = self.one("panes") == "closed" or self.one("panes") == "rear_closed" and place == "rear"
                                 more["pane"] = "closed" if closed else "emergency" if self.one("way_out") == "usual" and w > 1.1 and number % 3 == 2 else "glazed"
+                                if n == 0 and side == self.s and number == 1 and more["pane"] == "glazed" and "service" in self.bus.kin and w > 1.1 and mid > last:
+                                    more["pane"] = "sign"
                                 more["glass"] = (round(band.glass[0] + (e[k] - band.z0), 4), band.glass[1])
                             if what == "panel":
                                 more["what"] = band.between if band.between and place == "middle" else ""

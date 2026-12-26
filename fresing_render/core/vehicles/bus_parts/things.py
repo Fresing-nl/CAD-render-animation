@@ -1,6 +1,8 @@
 """What stands on the roof, hangs at the rear and along the sides, and the mirrors (task 0888a, plain). Sizes: REF-buses.md, part 5."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 
 from ..bus_frame import Mirror, Number, Thing
@@ -33,9 +35,9 @@ def whole(n) -> int:
 
 def packs(v):
     b, L = Bench(v), v.length
-    b.block("BATTERY COVER", "body", (L, 2.05, .30), (-L / 2, 0, .15), .05 if b.near else 0, v.pick(3, 1, 0), far=True)
+    b.block("BATTERY COVER", "body", (L, 2.05, .26), (-L / 2, 0, .13), .05 if b.near else 0, v.pick(3, 1, 0), far=True)
     for k in range(1, whole(v.packs)) if v.close else ():
-        b.block("BATTERY JOINT", "black", (.012, 2.0, .004), (-.05 - PACK * k, 0, .3005), 0, 0)
+        b.block("BATTERY JOINT", "black", (.012, 2.0, .004), (-.05 - PACK * k, 0, .2605), 0, 0)
     return b.done()
 
 
@@ -117,7 +119,7 @@ def cameras(v):
     if not b.near:
         b.pair([rbox("MIRROR CAMERA", "black", (.24, .30, .07), (.06, v.half + .12, z), 0, 0)])
         return b.done()
-    x, y = .10, v.half
+    x, y = -.10, v.half
     rows = [(.004, .150, .050, 0, 0), (.05, .125, .044, .01, .004), (.14, .105, .038, .015, .010), (.21, .130, .044, .010, .012), (.27, .165, .050, 0, .010), (.295, .150, .040, 0, .008), (.302, .10, .022, 0, .006)]
     n = v.pick(20, 12, 6)
     t = np.linspace(0, 2 * np.pi, n, endpoint=False)
@@ -126,13 +128,14 @@ def cameras(v):
     last = rings[-1]
     body = [loft("MIRROR CAMERA", "black", rings, 45), part("MIRROR CAMERA", "black", np.concatenate([last, [last.mean(0)]]), np.array([(k, (k + 1) % n, n) for k in range(n)]), 45)]
     eye = [revolve("MIRROR CAMERA EYE", m, [(0, d), (r, d), (r, 0)], 16, "x").moved([[-1, 0, 0], [0, 1, 0], [0, 0, -1]], (x - .080, y + .262, z + .010)) for m, r, d in (("bezel", .020, .006), ("gloss", .013, .010))]
+    body = [p if np.einsum("ij,ij->", p.V[p.T[:, 0]] - [x, y + .16, z], np.cross(p.V[p.T[:, 1]] - p.V[p.T[:, 0]], p.V[p.T[:, 2]] - p.V[p.T[:, 0]])) > 0 else replace(p, T=p.T[:, ::-1], N=-p.N) for p in body]
     b.pair([*body, *eye])
     return b.done()
 
 
 HELD = ("energy_roof", "The batteries are not on the roof here: say so under Drive")
 MODULES = (
-    Thing("batteries", "Batteries", packs, asks=("length",), room=lambda v: .10 + PACK * whole(v.packs), high=lambda v: .30, wide=lambda v: 2.05, mass=lambda v: .52 * whole(v.packs), most=1, each=True, grow="packs", likes=5, mount="rear",
+    Thing("batteries", "Batteries", packs, asks=("length",), room=lambda v: .10 + PACK * whole(v.packs), high=lambda v: .26, wide=lambda v: 2.05, mass=lambda v: .52 * whole(v.packs), most=1, each=True, grow="packs", likes=5, mount="rear",
           fields=(Number("packs", "Packs", 2, 9, 1, ""),), needs=(("battery", "Batteries on the roof belong to a battery bus"), HELD), weight=2),
     box("battery_small", "Hybrid battery", "BATTERY COVER", 1.2, 1.7, .26, mass=.35, needs=(("hybrid", "This battery belongs to a hybrid bus"), HELD)),
     Thing("gas_bottles", "Gas bottles", bottles(5, .18, "GAS BOTTLE", "white_lamp"), asks=("length",), room=lambda v: 3.4, high=lambda v: .42, wide=lambda v: 2.0, mass=.75, most=2, needs=(("gas", "Gas bottles belong to a gas bus"),)),
