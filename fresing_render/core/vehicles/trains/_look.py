@@ -11,6 +11,7 @@ from ..kit import Model, Part, flats_keep, triangles
 from ..train_frame import BUDGET, LAMPS
 from ._kit import Bench
 
+KEEP = ("GRILLE BLADE", "BADGE", "CONTACT", "PANTO FRAME")                   # thinned last: one sees at once when they bend
 LIMITS = BUDGET                                 # triangles of a piece at Close-up, Normal, Traffic
 
 
@@ -32,9 +33,11 @@ def within(parts, limit, drop=()):
         return parts
     parts = [p for p in parts if not p.name.startswith(drop) or p.lamp]
     todo, seen = [], {}
+    sizes = sorted((len(p.T) for p in parts if not getattr(p, "even", False)), reverse=True)                                       # the small ones stay as they are when the large ones have enough to give
+    least = next((n for n in (120, 60, 24) if sum(q - n for q in sizes if q > n) * .55 > triangles(parts) - limit), 12)
     for p in parts:
-        fixed = len(p.T) <= 12 or p.uv is not None
-        todo.append((p, None if fixed else coarse.once(seen, p.V, cab_kit._one(p.V)[p.T], np.zeros(len(p.T), int), .0006, .03, grow=1.4)))
+        fixed = len(p.T) <= least or p.uv is not None or (getattr(p, "even", False) or p.name.startswith(KEEP)) and M.DETAIL[0] != "light"
+        todo.append((p, None if fixed else coarse.once(seen, p.V, cab_kit._one(p.V)[p.T], np.zeros(len(p.T), int), .0006, .03, grow=1.7)))
     off = .0006
     while sum(len(p.T) if k is None else len(coarse.pick(k, off, whole=True)[2]) for p, k in todo) > limit and off < .06:
         off *= 1.07
@@ -73,6 +76,9 @@ class Look(Bench):
 
     def ready(self) -> Model:
         k = ("close", "near", "light").index(self.v.level)
+        if not self.v.near:                                                               # from further off a window is a dark, shining field
+            for p in self.out:
+                p.mat = "gloss" if p.mat in ("pane", "frit") else p.mat
         self.out = within(self.out, self.limits[k] * .985, self.drop[:0] if self.v.close else self.drop)
         return self.done(self.zone)
 

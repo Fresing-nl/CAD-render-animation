@@ -1,0 +1,114 @@
+"""What hangs low on a locomotive (task 0905b): the snow plough of folded sheets, the boxes with the batteries and the converters between the bogies."""
+from __future__ import annotations
+
+import numpy as np
+
+from .. import machine_kit as M
+from ..kit import FRONT, SIDE, revolve, rounded, tube
+from ..train_frame import Number, Thing
+from ._look import LIMITS, Look, detail
+
+SEATED = ("rail_coach", "rail_metro", "rail_tram")
+
+
+def plough(v):
+    with detail(v):
+        return _plough(v)
+
+
+def _sheet(pts, thick=.010):
+    """A bent plate through four corners (…, going round): closed with its edges."""
+    from ..kit import part
+    P = np.array(pts, float)
+    n = np.cross(P[1] - P[0], P[3] - P[0])
+    n /= np.linalg.norm(n)
+    k = len(P)
+    V = np.concatenate([P, P - n * thick])
+    T = [(0, i, i + 1) for i in range(1, k - 1)] + [(k, k + i + 1, k + i) for i in range(1, k - 1)]
+    for i in range(k):
+        j = (i + 1) % k
+        T += [(i, k + i, k + j), (i, k + j, j)]
+    return part("SNOW PLOUGH", "greypaint", V, np.array(T), 20)
+
+
+def _plough(v):
+    """Two sheets in a flat V, their upper edges folded forward, cut out over the rails; two stout brackets behind, side sheets that lead back."""
+    s = Look(v, LIMITS["thing"])
+    z0, z1, zf = .135, .400, .470
+    nose, side, w = .200, -.130, 1.300
+    x = lambda y: nose + (side - nose) * (abs(y) / w) ** 1.0                                                              # noqa: E731
+    lean = .055
+    def strip(a, b, h0, h1, d0, d1):                                # from y=a to y=b, between two heights, moved forward by d
+        return _sheet([(x(a) + d0, a, h0), (x(b) + d0, b, h0), (x(b) + d1, b, h1), (x(a) + d1, a, h1)])
+    if not v.near:
+        s.both(strip(0, w, z0, zf, lean, 0))
+        return s.ready()
+    # (y from, y to, lower edge): over the rail's head there is more room
+    for a, b, h in ((.0, .640, z0), (.640, .880, z0 + .055), (.880, w, z0)):
+        s.both(strip(a, b, h, z1, lean * (1 - (h - z0) / .3), 0), strip(a, b, z1, zf, 0, .050))
+    s.both(_sheet([(x(w) + lean, w, z0 + .02), (x(w) - .30, w + .045, z0 + .10), (x(w) - .30, w + .045, zf - .02), (x(w), w, zf - .02)]))
+    s.put(M.slab("PLOUGH NOSE", "greypaint", rounded([(nose - .012, z0), (nose + lean + .006, z0), (nose + .008, z1), (nose - .012, z1)], .004, 2), SIDE, -.020, .020, .003))
+    for y in (.34, 1.02):
+        s.both(M.slab("PLOUGH BRACKET", "chassis", rounded([(-.42, .56), (-.12, .56), (x(y) - .012, zf - .05), (x(y) + .020, z0 + .06), (x(y) - .05, z0 + .06), (-.34, .44)], [.02, .02, .01, 0, .02, .04], 3), SIDE, y - .010, y + .010, .003,
+                      holes=[M.arc(-.20, .49, .022, 0, 360, 16)[:-1]] if v.close else []))
+        for q in (-.055, .055):
+            for h in (z0 + .11, z1 - .055):
+                t = np.array([.60, .60 * .25, .12])
+                s.close(M.bolt((x(y + q) + lean * (1 - (h - z0) / .265) + .001, y + q, h), tuple(t), .018), both=True)
+    s.put(tube("PLOUGH BEAM", "chassis", [(-.30, -1.15, .50), (-.30, 1.15, .50)], .040, v.pick(14, 8, 5)))
+    return s.ready()
+
+
+def boxes(name, wide=1.26, deep=.55, kinds=1.0, mat="greypaint"):
+    def make(v):
+        with detail(v):
+            return _boxes(v, name, wide, deep, kinds, mat)
+    return make
+
+
+def _boxes(v, name, w, deep, each, mat):
+    """Steel boxes in a frame under the floor: doors with hinges and locks, louvres, a warning sign, cables that leave through glands, a red socket to charge from outside."""
+    s, L, top = Look(v, LIMITS["thing"]), v.long, v.floor - .2
+    z0 = top - deep
+    if not v.near:
+        s.box(name, mat, (-L, 0), (-w, w), (z0, top), 0, 0, far=True)
+        return s.ready()
+    s.boxes.append(((L, 2 * w, deep), (-L / 2, 0, (z0 + top) / 2)))
+    k = max(1, round(L / (.82 * each)))
+    e = np.linspace(-L + .02, -.02, k + 1)
+    s.box(name + " MIDDLE", "dark", (-L + .05, -.05), (-w + .50, w - .50), (z0 + .06, top), 0, 0)
+    for x in (-L * .5 - L * .36, -L * .5 + L * .36):              # two hangers across
+        s.put(M.slab("BOX HANGER", "chassis", [(x - .035, top - .02), (x + .035, top - .02), (x + .035, top + .10), (x - .035, top + .10)], SIDE, -w + .08, w - .08, .004))
+    for i, (a, b) in enumerate(zip(e[:-1], e[1:])):
+        a, b = a + .012, b - .012
+        h0 = z0 + (.06 if i % 2 else 0)
+        s.both(M.slab(name, mat, rounded([(a, h0), (b, h0), (b, top), (a, top)], .016, v.pick(4, 2, 1)), SIDE, w - .52, w - .022, .012))
+        d = [(a + .030, h0 + .035), (b - .030, h0 + .035), (b - .030, top - .035), (a + .030, top - .035)]
+        s.both(M.slab(name + " DOOR", mat, rounded(d, .022, v.pick(4, 2, 1)), SIDE, w - .024, w - .006, .005))
+        if not v.close:
+            continue
+        for q in (a + .15, b - .15):                              # hinges above, two locks below
+            s.both(M.hinge((q, w - .010, top - .034), (1, 0, 0), (0, 1, 0), .07, .008, .030, "chassis"))
+            s.both(revolve("BOX LOCK", "zinc", [(0, .010), (.012, .010), (.020, .004), (.022, 0), (0, 0)], 14, "y").moved(t=(q, w - .006, h0 + .070)))
+        put = lambda ps, x, h: [s.put([p.moved(np.stack([np.array([-g, 0, 0.]), np.array([0, 0, 1.]), np.array([0, g, 0.])], 1), (x, g * (w - .0055), h)) for p in ps]) for g in (1, -1)]                 # noqa: E731
+        if i % 2 == 0:
+            put(M.sticker("warn", .095), (a + b) / 2, h0 + deep * .62)
+        else:                                                      # a louvre in the door
+            for h in np.arange(h0 + .13, top - .11, .036):
+                s.both(M.slab("BOX LOUVRE", mat, [(w - .008, h), (w + .008, h - .004), (w + .008, h + .002), (w - .008, h + .020)], FRONT, a + .10, b - .10, .001, seg=1))
+    if v.close and L > 1.0:
+        x = -L + .02                                               # cables out of the end into the frame
+        for y in (w - .16, w - .22, w - .28):
+            s.both(tube("GLAND", "zinc", [(x + .004, y, z0 + .30), (x - .030, y, z0 + .30)], .017, 8), *M.hose([(x - .020, y, z0 + .30), (x - .075, y, z0 + .31), (x - .100, y, z0 + .40), (x - .095, y, top + .08)], .011, ends=False))
+        c = (e[0] + .012 + e[1] - .012) / 2 if k == 1 else e[1]
+        s.both(M.turned("SHORE SOCKET", "tap_red", [(0, 0), (.040, 0), (.048, .010), (.048, .080), (.040, .090), (0, .090)], 18).moved(np.array([[1, 0, 0], [0, .86, .5], [0, -.5, .86]]), (c, w - .03, top - .12)))
+    return s.ready()
+
+
+LONG = Number("long", "Length", .4, 8.0, .1)
+MODULES = (
+    Thing("plough", "Snow plough", plough, version=2, where="end", weight=1, kinds=("rail_loco", "rail_coach"), mass=.2),
+    Thing("battery", "Battery box", boxes("BATTERY BOX", 1.26, .5), version=2, where="below", asks=("floor",), weight=3, kinds=("rail_loco", *SEATED), room=lambda v: v.long, grow="long", likes=1.6, fields=(LONG,), high=lambda v: .5, most=4, mass=1.0),
+    Thing("converter", "Converter boxes", boxes("CONVERTER BOX", 1.24, .55, 1.3), where="below", asks=("floor",), weight=3, kinds=("rail_loco", *SEATED), room=lambda v: v.long, grow="long", likes=2.4, fields=(LONG,), high=lambda v: .55, most=4,
+          mass=1.6),
+)

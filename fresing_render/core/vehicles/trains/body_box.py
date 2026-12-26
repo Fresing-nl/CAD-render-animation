@@ -127,9 +127,6 @@ def walk(s, v, x0, x1, y, z):
         s.put(*[P[0].moved(t=(q, h, z + .006)) for i, q in enumerate(xs) for h in ys + (.0175 if i % 2 else -.0175)])
 
 
-MARKS = (("18,98 M", -.41), ("9,50 M", -.29), ("91 84 0905 001-4 FR", .06), ("FRESING", .02))
-
-
 def frame(s, v, L, w, a, z):
     """The frame's side under the skin: a deep channel with a lip, sockets in rings, brackets for the jacks, what is written on it."""
     y, top = w - .014, z(1.345) - .012
@@ -139,7 +136,7 @@ def frame(s, v, L, w, a, z):
     if not v.near:
         return
     s.box("FRAME JOINT", "dark", (-L, L), (y - .03, y - .012), (top - .004, top + .018), 0, 0, both=True)
-    for x in (-L * .78, -L * .20, L * .20, L * .78):
+    for x in (-L * .80, -L * .42, L * .42, L * .80):
         s.both(revolve("FRAME SOCKET", "greypaint", [(.0, .004), (.030, .004), (.034, .016), (.050, .016), (.066, .006), (.072, 0), (.072, -.02), (.052, -.05), (0, -.05)], v.pick(32, 16, 8), "y").moved(t=(x, y, 1.145 + a)),
                revolve("FRAME SOCKET CAP", "black", [(0, .030), (.018, .028), (.024, .016), (.024, 0)], v.pick(20, 12, 6), "y").moved(t=(x, y, 1.145 + a)))
     for x in (v.front_x, v.rear_x):                          # where a jack or a crane takes hold: a thick plate with an eye
@@ -153,15 +150,15 @@ def frame(s, v, L, w, a, z):
     def put(ps, x, h):
         for sgn in (1, -1):
             R = np.stack([np.array([-sgn, 0, 0.]), np.array([0, 0, 1.]), np.array([0, sgn, 0.])], 1)
-            s.put([p.moved(R, (x * -sgn if False else sgn * x, sgn * (y + .0005), h)) for p in ps])
-    for text, share, high in (("91 84 0905 001-4 NL-FR", .30, .070), ("18,98 M", -.42, .034), ("9,50 M", -.54, .034), ("88 T", -.64, .034), ("P 88 T", .66, .034)):
-        put(M.letters(text, high, "white", weight=.13), share * L if share > 0 else share * L, 1.115 + a if high > .05 else 1.135 + a)
+            s.put([p.moved(R, (sgn * x, sgn * (y + .0005), h)) for p in ps])
+    for text, share, high in (("91 84 0905 001-4 NL-FR", .12, .070), ("18,98 M", -.50, .034), ("9,50 M", -.60, .034), ("88 T", -.70, .034), ("P 88 T", .66, .034)):
+        put(M.letters(text, high, "white", weight=.13), share * L, 1.115 + a if high > .05 else 1.135 + a)
     if v.close:                                               # the brake's table: a frame with lines, small plates beside it
         put([M.slab("SIGN", "white", rect(0, 0, .46, .115, .004, 1), M.TOP, 0, .0008, 0, holes=[rect(.008, .008, .10, .107, 0), *[rect(.108 + .087 * i, .008 + .034 * j, .108 + .087 * i + .080, .008 + .034 * j + .028, 0) for i in range(4) for j in range(3)]])],
-            -.20 * L, 1.09 + a)
-        for x in (.44, .47, .50, -.08, .76):
+            -.19 * L, 1.09 + a)
+        for x in (.52, .55, .58, .27, .74):
             put([M.slab("SIGN", "white", rect(0, 0, .055, .075, .003, 1), M.TOP, 0, .0008, 0), M.slab("SIGN", "ink", rect(.012, .034, .043, .040, 0), M.TOP, .0008, .0012, 0), M.slab("SIGN", "ink", rect(.012, .018, .036, .024, 0), M.TOP, .0008, .0012, 0)], x * L, 1.02 + a)
-        for x in (-.70, .12, .72):
+        for x in (-.75, .20, .70):
             put([M.slab("SIGN", "tap_yellow", [(-.03, 0), (.03, 0), (0, -.045)], M.TOP, 0, .0008, 0)], x * L, 1.0 + a)
 
 

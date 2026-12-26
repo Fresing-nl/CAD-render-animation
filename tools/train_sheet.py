@@ -36,7 +36,30 @@ def model(design, level="close", only="", **choices):
     if only:
         want = tuple(only.split(","))
         pieces = [p for p in pieces if any(w in repr(p.module.id) or w == p.module.role for w in want)]
-    from fresing_render.core.vehicles.modular import joined
+    from fresing_render.core.vehicles import modular
+    joined, was = modular.joined, modular.model_of
+
+    def kept(p, *a):
+        """A module's shape from the last time, when its file has not changed since."""
+        import hashlib
+        import inspect
+        import pickle
+        import tempfile
+        if p.module.make is None:
+            return was(p, *a)
+        src = inspect.getsourcefile(inspect.unwrap(p.module.make))
+        h = hashlib.sha1((open(src).read() + open(os.path.join(ROOT, "fresing_render/core/vehicles/trains/_look.py")).read() + repr(sorted(p.v.key())) + p.v.key() + repr(a[:2]) + p.module.id + str(p.mirrored)).encode()).hexdigest()
+        f = os.path.join(tempfile.gettempdir(), "train_sheet", h)
+        if not os.path.exists(f):
+            os.makedirs(os.path.dirname(f), exist_ok=True)
+            m = was(p, *a)
+            m.skin = None
+            with open(f + str(os.getpid()), "wb") as q:
+                pickle.dump(m, q)
+            os.replace(f + str(os.getpid()), f)
+        with open(f, "rb") as q:
+            return pickle.load(q)
+    modular.model_of = kept
     return sp, joined(pieces, lay.axle_list(), level, False, T.BUDGET)
 
 
@@ -139,6 +162,7 @@ def main(argv=None):
     p.add_argument("--tag", default="")
     p.add_argument("--set", default="", help="choices as JSON")
     p.add_argument("--turn", type=float, default=42.0)
+    p.add_argument("--threads", type=int, default=0)
     p.add_argument("--no-track", action="store_true")
     a = p.parse_args(argv)
     import json
@@ -156,6 +180,8 @@ def main(argv=None):
     os.makedirs(a.out, exist_ok=True)
     t = time.time()
     scene = S.ready(a.samples)
+    if a.threads:
+        scene.render.threads_mode, scene.render.threads = "FIXED", a.threads
     cam, sun = S.stage(scene, a.dusk, a.grey)
     floor = scene.objects.get("floor")
     if floor is not None:
