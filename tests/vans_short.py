@@ -42,7 +42,8 @@ def a_level_keeps_its_limit(kind, level, most, whole):
     m = van(kind, level=level)
     assert .5 * most < itself(m) <= most and K.triangles(m.parts) <= whole
     if level != "close":                                                                   # the measuring lets the van down on its springs
-        a, b = body(m), body(van(kind, level="near"))
+        a, b = (np.concatenate([p.V for p in q.parts if not p.name.startswith(("MIRROR", "AERIAL", "DOOR HANDLE", "DOOR LOCK")) and not p.node.startswith("wheel")])
+                for q in (m, van(kind, level="near")))                                      # (handles are left away further off)
         assert np.abs(a.max(0) - b.max(0)).max() < .03 and np.abs(a.min(0)[:2] - b.min(0)[:2]).max() < .03
 
 

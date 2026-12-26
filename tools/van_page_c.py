@@ -28,20 +28,24 @@ SIZES = {"medium": "l1 low:near,l1 medium:near,l2 low:near,l2 medium:near,l2 hig
 
 
 def jobs(kind):
-    """(the picture's name, van_sheet's arguments, the name it gives the file)."""
-    out = [("day", ["--shots", "corner,rear,front,back,side,screen,door,lamp,behind,wheel"], ""), ("grey", ["--grey", "--shots", "corner,rear,lamp"], "grey"), ("dusk", ["--dusk", "--shots", "corner,rear"], "dusk")]
-    out += [("sizes", ["--row", SIZES[kind], "--apart", "2.9", "--cam", {"medium": "13.5,-14.5,3.4 -1.0,-5.7,.95 58 .52", "electric": "10.5,-9.0,2.8 -1.0,-2.7,.90 58 .56"}[kind], "--tag", "sizes"], "sizes")]
-    out += [("own", ["--shots", "nose", "--tag", "own"], "own")] + [(o, ["--size", f"{i}={o}", "--shots", "nose", "--level", "near", "--tag", "part"], "") for i, o in OWN[kind]]
+    """(the picture's name, van_sheet's arguments)."""
+    out = [("day", ["--shots", "corner,rear,front,back,side,screen,door,lamp,behind,wheel"]), ("grey", ["--grey", "--shots", "corner,rear,lamp"]), ("dusk", ["--dusk", "--shots", "corner,rear"])]
+    out += [("sizes", ["--row", SIZES[kind], "--apart", "2.9", "--cam", {"medium": "13.5,-14.5,3.4 -1.0,-5.4,.95 39 .46", "electric": "10.5,-9.0,2.8 -1.0,-2.6,.90 46 .50"}[kind], "--tag", "sizes"])]
+    out += [("own", ["--shots", "nose", "--tag", "own"])] + [(o, ["--size", f"{i}={o}", "--shots", "nose", "--tag", "part"]) for i, o in OWN[kind]]
+    out += [("normal", ["--row", ":near," + " ".join(f"{i}={o}" for i, o in OWN[kind][::2]) + ":near," + " ".join(f"{i}={o}" for i, o in OWN[kind][1::2]) + ":near", "--apart", "2.6",
+                        "--cam", "12.5,-2.6,1.5 0,-2.6,.85 62 .34", "--tag", "normal"])]
     if kind == "electric":
-        out += [("two", ["--colour", TWO, "--tag", "two", "--size", "l2", "--shots", "corner,rear"], "two")]
+        out += [("two", ["--colour", TWO, "--tag", "two", "--size", "l2", "--shots", "corner,rear"])]
     return out
 
 
 def make(kind, half, keep=""):
-    """The pictures of every other job, named as the page wants them."""
+    """The pictures of every other job that are not there yet, named as the page wants them."""
     img = os.path.join(FOLDER, "img")
     os.makedirs(img, exist_ok=True)
-    for name, args, _ in jobs(kind)[half::2]:
+    for name, args in jobs(kind)[half::2]:
+        if any(f.startswith((f"{kind}_{name}_", f"{kind}_{name}.")) for f in os.listdir(img)):                # there already: delete it to have it made again
+            continue
         with tempfile.TemporaryDirectory() as d:
             subprocess.run([sys.executable, os.path.join(ROOT, "tools", "van_sheet.py"), kind, "--out", d, "--width", "1000", "--samples", "16", *(["--keep", keep] if keep else []), *args], check=True,
                            stdout=subprocess.DEVNULL)
@@ -69,7 +73,8 @@ def sections(kind):
             pic([("day_corner", "Front corner"), ("day_rear", "Rear corner"), ("day_front", "Front"), ("day_back", "Rear")]) + pic([("day_side", "Side")], "one")),
            (f"{kind}_close", f"{n}: glass, lamps and wheel, close", "", pic([("day_screen", "Windscreen"), ("day_door", "Door window"), ("day_lamp", "Lamp and nose"), ("day_behind", "Rear lamp and bumper"), ("day_wheel", "Wheel and arch")])),
            (f"{kind}_nose", f"{n}: what you can change on its nose", "The names are those in the app. Every one goes with every other.",
-            pic([("own", "As it comes")] + [(o, f"{word[i]}: {say[o]}") for i, o in OWN[kind]]))]
+            pic([("own", "As it comes")] + [(o, f"{word[i]}: {say[o]}") for i, o in OWN[kind]])
+            + pic([("normal", "Three noses at Normal, from 12 m: as it comes, and the two sets of three")], "one"))]
     if kind == "electric":
         out.append(("electric_two", f"{n}: in two colours", "White above the line under the windows, the colour below it. The long one, 4.96 m.", pic([("two_corner", "Front corner"), ("two_rear", "Rear corner")])))
     out += [(f"{kind}_sizes", f"{n}: its sizes", {"medium": "From the left: 4.90 m low and raised, 5.30 m low, raised and high.", "electric": "From the left: 4.71 m, 4.96 m, 4.96 m with windows. One roof height."}[kind],

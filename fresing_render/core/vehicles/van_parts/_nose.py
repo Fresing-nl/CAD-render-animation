@@ -21,6 +21,27 @@ class _Fine:
         self.near, self.close = level in ("close", "near"), level == "close"
 
 
+def _corners(section, most=5):
+    """A bar's outline with its ``most`` strongest corners: from a few metres nobody sees the others."""
+    P = [tuple(map(float, q)) for q in section]
+    while len(P) > most:
+        cut = [abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) for a, b, c in zip(P[-1:] + P[:-1], P, P[1:] + P[:1])]
+        P.pop(int(np.argmin(cut)))
+    return P
+
+
+class _Lean(K.Sheet):
+    """Draws bars with few triangles at Normal, where a part has 1,800 in all: thinning a rich one tears it."""
+    def across(self, name, mat, outline, zs, section, back=.010, n=21, pair=False, short=0.0, rise=0.0):
+        super().across(name, mat, outline, zs, _corners(section, 4), back, 7, pair, short, rise)
+
+    def upright(self, name, mat, outline, ys, section, back=.03, n=5, pair=False):
+        super().upright(name, mat, outline, list(ys)[::2], _corners(section, 4), back, 2, pair)
+
+    def ring(self, o, look, n=110, *a, **k):
+        return super().ring(o, look, min(n, 26), *a, **k)
+
+
 @lru_cache(8)
 def _sheet(van, level):
     q = van.Rows()
@@ -31,6 +52,8 @@ def sheet(van, v, level):
     """A fresh start on a sheet that is made once (0.3 s)."""
     s, w = copy.copy(_sheet(van, level)), K.Van(v)
     s.S = copy.copy(s.S)
+    if level == "near":
+        s.__class__ = _Lean
     s.S.taken, s.S.parts, s.van, s.out, s.holes = [], w.out, w, w.out, []
     return s, w
 
@@ -58,7 +81,7 @@ def fewer(parts, level, limit):
     for smear, turn in ((.012, .77), (.030, .70), (.080, .50), (0, -1.0)) if level == "near" else ((0, .77), (0, -1.0)) if level == "close" else ((0, -1.0),):
         steps = [K.Stairs(p, .12 if p.mat == "body" and level == "near" else .050, turn if p.mat == "body" else -1.0, smear if p.mat == "body" else 0) for p in parts]
         e, was = {"close": 2.6e-7, "near": 6.5e-6}.get(level, 1.5e-5), 0
-        while e < (.3 if level == "light" else .02 if turn < 0 else 4e-4):
+        while e < (.3 if level == "light" else .02 if turn < 0 else 3e-5 if level == "near" else 4e-4):
             out = [q.to(e * k) if k else q.p for q, k in zip(steps, ease)]
             n = K.triangles(out)
             if n <= limit:

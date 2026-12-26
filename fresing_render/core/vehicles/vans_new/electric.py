@@ -9,7 +9,7 @@ from .. import van_more as M
 from ..slots import Also, Slot, about, corners
 from ..van_frame import Mount, Roof, Step, VanSeam
 from ..van_frame import Van as VanType
-from ..van_kit import (FRONT, SIDE, far_off, Cut, Form, Pressed, Sheet, Van, bar, circle, cross, curve, cutter, dress, fr_badge, grown, less, number_plate, part, plate, prism, rbox, rect, replace, revolve, rounded, solid, sym, tagged, through,
+from ..van_kit import (FRONT, SIDE, far_off, Cut, Form, Pressed, Sheet, Van, bar, circle, cross, curve, cutter, dress, fr_badge, grown, halves, less, number_plate, part, plate, prism, rbox, rect, replace, revolve, rounded, solid, sym, tagged, through, tube,
                        lamp_over)
 
 
@@ -33,7 +33,7 @@ def form(q: Rows) -> Form:
            (.724, .870, .06), (.711, .960, .06), (.694, 1.030, .06), (.660, 1.092, .055, .016), (.606, 1.143, .055, .016), (.549, 1.182, .055), (.447, 1.226, .05, .010), (.380, 1.246, .05, .008), (.328, 1.258, .05, .008), (.180, 1.367, .055), (-.030, 1.523, .055),
            (-.230, 1.671, .055), (-.400, 1.794, .055, .016), (-.530, 1.851, .055, .020), (-.780, 1.895, .06), (-1.188, 1.918, .06), (-1.70, 1.9265, .065), (t + 1.75, 1.927, .065), (t + 1.20, 1.918, .065), (t + .80, 1.900, .065), (t + .50, 1.878, .06), (t + .345, 1.862, .055, .012),
            (t + .320, 1.825, .055, .012), (t + .303, 1.740, .07), (t + .235, 1.560, .08), (t + .150, 1.364, .085), (t + .112, 1.270, .09), (t + .088, 1.190, .09), (t + .076, 1.105, .09), (t + .070, .950, .09), (t + .073, .800, .09),
-           (t + .098, .728, .09, .012), (t + .102, .690, .09, .012), (t + .062, .590, .09, .014), (t + .012, .545, .09, .010), (t + .001, .500, .10, .010), (t, .420, .10), (t + .030, .340, .09, .02), (t + .20, .285, .04), (-q.wb, .240, .03), (-1.5, .235, .03), (.20, .200, .03)]
+           (t + .098, .728, .09, .012), (t + .102, .690, .09, .012), (t + .062, .590, .09, .014), (t + .012, .545, .09, .010), (t + .001, .500, .10, .010), (t + .004, .420, .10), (t + .020, .372, .09, .010), (t + .046, .318, .07, .010), (t + .062, .290, .04, .010), (t + .11, .282, .03), (t + .46, .258, .03), (-q.wb, .240, .03), (-1.5, .235, .03), (.20, .200, .03)]
     bump = [(0, 0), (.25, .002), (.40, .018), (.60, .062), (.75, .122), (.84, .185), (.90, .255), (.95, .37), (.99, .55)]
     lamp = [(0, 0), (.20, .004), (.35, .019), (.50, .044), (.60, .072), (.70, .113), (.80, .175), (.87, .250), (.91, .335), (.95, .50)]
     foot = [(0, 0), (.20, .004), (.35, .015), (.50, .036), (.60, .056), (.70, .083), (.80, .117), (.864, .146), (.93, .22)]
@@ -142,8 +142,20 @@ def front(s, v, style=OWN):
     face_ = s.by("front", sym(np.concatenate([bow, [(.80, 1.00), (1.05, 1.13), (1.30, 1.16), (1.30, 1.6), (0, 1.6)]])), 1.4)
     beside = full(np.concatenate([through([(.178, 1.262), (.215, 1.180), (.290, 1.075), (.330, 1.03)], .02), [(.30, .60), (1.3, .60), (1.3, 1.7), (.178, 1.7)]]))
     s.cut("BONNET", Cut(lambda off=0.0: face_(off) ^ beside(off)), "body", gap=.004, r=.004, depth=.022, lift=.0015)
-    s.cut("BUMPER LOWER", full([(1.3, .02), (1.3, .262), (.76, .262), (.60, .242), (.42, .236), (.42, .02)]), "alu" if look == "skid" else "black", gap=.004, r=.004, depth=.020, lift=.004)
+    s.cut("BUMPER LOWER", full([(1.3, .02), (1.3, .262), (.76, .262), (.66, .274), (.56, .292), (.42, .300), (.42, .02)]), "alu" if look == "skid" else "black", gap=.004, r=.004, depth=.020, lift=.004)
     s.cut("BUMPER", full(np.concatenate([[(1.3, .05), (1.3, .955), (.52, .955)], through([(.46, .957), (.385, .945), (.315, .890), (.250, .800)], .02), [(.185, .700), (.185, .05)]])), "body", gap=.004, r=.004, depth=.026, lift=.001)
+
+
+def tucked(s, out, wb):
+    """The wheel arches' liners end behind the sheet, whose lower side stands further in than their edge, and no lower than it."""
+    for p in out:
+        if p.name == "WHEEL ARCH LINER":
+            p.V[:, 2] = np.maximum(p.V[:, 2], np.where(p.V[:, 0] < -wb, .270, .246))
+        if p.name == "WHEEL ARCH LINER" and p.mat == "black":
+            for q in p.V:
+                hit = s.S.on((q[0], 3.0, q[2]), (0, -1, 0)) if abs(q[1]) > .6 else None
+                if hit is not None:
+                    q[1] = np.sign(q[1]) * min(abs(q[1]), hit[0][1] - .014)
 
 
 def make(v):
@@ -154,7 +166,8 @@ def make(v):
     s = Sheet(v, f, pressed(q), None)
     near, out, t, wb = v.near, v.out, q.tail, q.wb
     for x in (0, -wb):
-        v.arch(s, opening(x), x, .343, .440, (.50, .925), trim=0)
+        v.arch(s, opening(x), x, .343, .466, (.50, .925), trim=0)
+    tucked(s, out, wb)
     # ---- glass: the screen, the door's window and the fixed one before it in one black band
     clear = less(grown(WS, -.034), [(-1, 1.2), (1, 1.2), (1, 1.318), (-1, 1.318)], [(-1, 1.742), (1, 1.742), (1, 2.2), (-1, 2.2)], r=.03)
     clear = less(clear, [(-.150, 1.90), (-.140, 1.72), (-.085, 1.672), (.085, 1.672), (.140, 1.72), (.150, 1.90)], r=.018)                    # the print's tongue in front of the sensors
@@ -167,6 +180,7 @@ def make(v):
     y = np.linspace(-.868, .868, 41)
     cowl = np.concatenate([np.stack([.518 - _SHELF(np.abs(y)), y], 1), np.stack([.322 - foot(y), y], 1)[::-1]])
     s.sunk("COWL", s.by("roof", cowl, f.top - 1.05), .030, "black", "black", (-.25, 0, -1), gap=.004, r=.004)
+    s.cut("BELLY", cutter(np.array([(.42, .10), (.42, .330), (-wb - .44, .330), (-wb - .44, .10)]), SIDE, -.60, .60), "black", gap=0, r=0, depth=.010)              # what the sheet is below, between the wheels
     front(s, v)
     # ---- the sides
     slides = {"right": "right", "both": "side"}.get(van.side_door, "")
@@ -176,10 +190,10 @@ def make(v):
         s.handle(-1.660, 1.083, slides, hinge=-1, **grip)
     side_windows(s, van, t)
     s.panel("FRONT DOOR", "side", DOOR, deep=.45, gap=.0045, r=.0040, depth=.030)
-    s.cut("SILL COVER", Cut(cutter(np.array([(-.450, .02), (-.450, .272), (-.505, .294), (-wb + .505, .290), (-wb + .450, .272), (-wb + .450, .02)]), SIDE, .60, 1.7), True), "black", gap=.004, r=.006, depth=.024, lift=.004)
+    s.cut("SILL COVER", Cut(cutter(np.array([(-.420, .02), (-.420, .294), (-wb + .420, .290), (-wb + .420, .02)]), SIDE, .60, 1.7), True), "black", gap=.004, r=.006, depth=.024, lift=.004)
     behind(s, v, van, q, f, slides)
     if near:
-        s.cut("ROOF", full([(-.560, 1.822), (-1.523, 1.830), (SPLIT, 1.830), (t + .80, 1.826), (t + .575, 1.822), (-9, 1.822), (-9, 3.2), (-.560, 3.2)]), "body", gap=.0025, r=.002, depth=.012)
+        s.cut("ROOF", full([(-.30, 1.690), (-.560, 1.788), (-.745, 1.803), (-.830, 1.818), (-.96, 1.825), (-1.523, 1.830), (SPLIT, 1.830), (t + .80, 1.826), (t + .575, 1.822), (-9, 1.822), (-9, 3.2), (-.30, 3.2)]), "body", gap=.0025, r=.002, depth=.012)
         s.cut("WING", Cut(cutter(np.array([(-.432, .20), (-.432, 1.273), (.178, 1.244), (.60, 1.10), (.60, .20)]), SIDE, .50, 1.7), True), "body", gap=.004, r=.003, depth=.020)
     s.rest("BODY")
     face(s, v)
@@ -196,6 +210,10 @@ def make(v):
     v.under(s, wb, .343 - RIDE, .80, .440, .955, tail=t + .10, tank=False)
     M.lower_seats(out, .53, .86)
     M.clear_arch(out, -.455, .47, .92)
+    out[:] = [p for p in out if p.name not in ("ENGINE", "ENGINE TRAY")]                       # no engine; its tray stood out under the bumper
+    for p in out:
+        if p.name == "UNDERSIDE" and p.V[:, 0].max() < -wb - .3:                               # inside the rear bumper, not through its corners
+            p.V = np.stack([np.maximum(p.V[:, 0], t + .20), np.clip(p.V[:, 1], -.74, .74), p.V[:, 2]], 1)
     return v.done(s, RIDE, split, None, [(k, (SPLIT + t + .70) / 2, 1.560, .85, .34, None) for k in (1, -1)])
 
 
@@ -272,22 +290,41 @@ def behind(s, v, van, q, f, slides):
     two, glazed = van.rear_doors != "gate", van.rear_doors != "doors"
     band = sym(np.concatenate([[(0, 1.164), (.405, 1.164)], through([(.450, 1.156), (.505, 1.118), (.545, 1.108)], .015), [(.5795, 1.108), (.5795, 1.236), (.45, 1.240), (0, 1.240)]]))
     s.cut("TAIL BAND", s.by("back", band), "gloss", gap=.003, r=.003, depth=.016, lift=.001)
-    joint = through([(t + .260, 1.236), (t + .300, 1.330), (t + .375, 1.500), (t + .470, 1.710), (t + .530, 1.848)], .03)
+    joint = through([(t + .260, 1.150), (t + .260, 1.236), (t + .300, 1.330), (t + .375, 1.500), (t + .470, 1.710), (t + .530, 1.848)], .03)
     if glazed and not two:
         s.pane("REAR GLASS", "back", REAR_GLASS, deep=.7, band=.045, back=.004, gap=.006, dots=((.006, .0032), (.015, .0022)))
     if glazed and two:
         s.pane("REAR GLASS", "backs", REAR_GLASS_2, deep=.7, band=.040, back=.005, gap=.006, dots=((.006, .0032), (.015, .0022)))
     s.sunk("PLATE BOWL", s.by("back", PLATE_BOWL), .020, "body", "body", (1, 0, .20), .975, gap=.0015, r=.006)
-    low = np.concatenate([[(0, .566), (.480, .566)], through([(.514, .576), (.540, .608), (.572, .690), (.598, .752)], .015), [(.625, .782), (.790, .786), (.796, 1.105), (.900, 1.105), (1.30, 1.105)]])
+    low = np.concatenate([[(0, .566), (.480, .566)], through([(.514, .576), (.540, .608), (.572, .690), (.598, .752)], .015), [(.625, .782), (.790, .786), (1.30, .786), (1.30, 2.2), (0, 2.2)]])
+    side = full(np.concatenate([[(t - .6, .30), (t + .260, .30)], joint, [(t + .556, 1.905), (t + .560, 2.2), (t - .6, 2.2)]]))          # round the corners to one joint in the sides and over the roof
     if two:
-        hz = [(.838, 1.105), (.838, 1.300), (.812, 1.45), (.770, 1.62), (.722, 1.760), (.690, 1.802), (.60, 1.812), (.0025, 1.818)]
-        o = np.concatenate([[(.0025, .566)], low[1:-2], hz])
-        s.cut("REAR DOOR", Cut(cutter(o, FRONT, s.B.rear - .4, t + .80), True), "body", gap=.0045, r=.0040, depth=.030)
+        corner = s.by("back", [(.586, .70), (1.4, .70), (1.4, 1.17), (.586, 1.17)], 1.2)                                            # the doors' corners are pieces of their own under the lamps
+        low[[0, -1], 0] = .0025
+        plan = s.by("backs", low, 1.2)
+        s.cut("REAR DOOR", Cut(lambda off=0.0: plan.one(off) ^ side(off) ^ corner(off), True), "body", gap=.0025, r=.002, depth=.030) if near else None
+        s.cut("REAR DOOR", Cut(lambda off=0.0: plan.one(off) ^ side(off), True), "body", gap=.0045, r=.0040, depth=.030)
     else:
-        a, b = s.by("back", sym(np.concatenate([low, [(1.30, 2.2), (0, 2.2)]])), 1.2), full(np.concatenate([[(t - .6, .30), (t + .260, .30)], joint, [(t + .28, 1.875), (t - .6, 1.875)]]))
-        s.cut("TAILGATE", Cut(lambda off=0.0: a(off) ^ b(off)), "body", gap=.0045, r=.0040, depth=.026)
-    s.cut("REAR LOWER", full([(t - .6, .02), (t - .6, .352), (t + .07, .344), (t + .24, .306), (t + .62, .276), (t + .62, .02)]), "black", gap=.004, r=.006, depth=.020, lift=.004)
+        plan = s.by("back", sym(low), 1.2)
+        s.cut("TAILGATE", Cut(lambda off=0.0: plan(off) ^ side(off)), "body", gap=.0045, r=.0040, depth=.026)
+    corner_lamps(s, v)
+    s.cut("REAR LOWER", full([(t - .6, .02), (t - .6, .372), (t + .05, .370), (t + .20, .358), (t + .62, .345), (t + .62, .02)]), "black", gap=.004, r=.006, depth=.020, lift=.004)
     s.cut("REAR BUMPER", full([(t - .6, .05), (t - .6, .788), (t + .252, .776), (t + .272, .736), (t + .490, .602), (t + .62, .545), (t + .62, .05)]), "body", gap=.0040, r=.004, depth=.024, lift=.001)
+
+
+def corner_lamps(s, v):
+    """Upright in the rear bumper's corners: the fog lamp over the reflector in one dark frame."""
+    o = rounded([(.804, .416), (.858, .416), (.858, .524), (.804, .524)], .010, 4)
+    c = s.by("backs", o, .5)
+    for z0, z1, name, nm, kind in ((.420, .480, "REFLECTOR", "reflector", "reflector_red"), (.484, .520, "FOG LAMP REAR", "rear_fog", "rear_fog")):
+        band = cutter(rect(-30, z0, 30, z1, 0, 1), SIDE, -1.7, 1.7)(0)
+        p = s.S.cut(name, Cut(lambda off=0.0, b=band: c.one(-.004) ^ b, True), "lens_red", gap=0, r=.002, depth=.008, lift=.001)
+        v.out.remove(p)
+        for half, k in zip(halves(p), "LR"):
+            half = tagged(half, f"{nm}.{k}", "face")
+            v.out.append(half), v.lamps.append(lamp_over(f"{nm}.{k}", kind, [half], (-1, 0, 0)))
+    if v.near:
+        s.cut("REAR LAMP FRAME", c, "black", gap=.002, r=.002, depth=.016, lift=-.002)
 
 
 # --------------------------------------------------------------------------------------------- the face, the things on the sheet
@@ -383,29 +420,21 @@ def dressed(s, v, q, van, slides):
         out.append(dress(s.S, "SENSOR BOX LENS", "gloss", P[0] - N[0] * .014, N[0], (.030, .030, .008), .004))
         x = t + .80                                                                                               # the aerial: a small fin
         z = float(s.line([(x, 0)], "roof")[0][0][2])
-        out.append(solid("AERIAL", "gloss", prism(cross(rounded([(x - .10, z - .006), (x + .10, z - .008), (x + .03, z + .018), (x - .055, z + .060), (x - .085, z + .058)], [.01, .01, .06, .012, .012], 4)), SIDE, -.018, .018), 40))
-        for x in (-wb,):
-            v.pair([rbox("MUD FLAP", "black", (.010, .200, .14), (x - .446, .815, .275), .004, 1)])
+        fin = prism(cross(rounded([(x - .10, z - .006), (x + .10, z - .008), (x + .03, z + .018), (x - .055, z + .060), (x - .085, z + .058)], [.01, .01, .06, .012, .012], 4)), SIDE, -.020, .020)
+        out.append(solid("AERIAL", "gloss", fin.warp(lambda p: (p[0], p[1] * (1 - .72 * min(max((p[2] - z) / .060, 0), 1)), p[2])), 40))
 
 
 def rear(s, v, t, van):
-    """Reflectors, plate with its lamps, stop lamp, handle, badge, wiper; the hinges of two doors."""
+    """Plate with its lamps, stop lamp, handle, badge, wiper; the hinges of two doors."""
     out, near, gate = v.out, v.near, van.rear_doors == "gate"
     L, lamps = [], []
-    P, N = s.line([(.835, z) for z in ((.425, .490, .550) if near else (.425, .550))], "back")
-    p = tagged(bar("REFLECTOR", "lens_red", P + N * .002, [(-.004, -.016), (.003, -.014), (.004, 0), (.003, .014), (-.004, .016)], N), "reflector.L", "face")
-    L.append(p), lamps.append(lamp_over("reflector.L", "reflector_red", [p], (-1, 0, 0)))
     if near:
         M.sensors(s, L, [(.270, .470), (.660, .470)], "back", 0, "body")
-    P, N = s.line([(.480, .337), (.640, .337)], "back")
-    p = tagged(bar("FOG LAMP REAR", "lens_red", P + N * .005, [(-.006, -.011), (.003, -.010), (.004, 0), (.003, .010), (-.006, .011)], N), "rear_fog.L", "face")
-    L.append(p), lamps.append(lamp_over("rear_fog.L", "rear_fog", [p], (-1, 0, 0)))
     if not gate:
-        edge = lambda z: float(np.interp(z, [.6, .8, 1.1, 1.30, 1.45, 1.62], [.60, .790, .796, .838, .812, .770]))                         # noqa: E731
-        M.hinges(s, L, edge, (.930, 1.335) if near else (1.335,), near, mat="black")
+        for z in (.930, 1.310) if near else (1.310,):
+            hinge(s, L, float(np.interp(z, [1.236, 1.330, 1.500], [t + .260, t + .300, t + .375])), z, near)
     v.pair(L, lamps)
-    y = 0 if gate else .295
-    M.rear_plate(s, v, y, .672, .008, holder=(.532, .122), lamp_z=.072)
+    M.rear_plate(s, v, *((0, .672) if gate else (.272, .692)), .008, holder=(.532, .122), lamp_z=.072 if gate else .066)
     if gate:
         P, N = s.line([(0, 1.128)], "back")
         out.append(dress(s.S, "GATE HANDLE", "black", P[0] + N[0] * .004, N[0], (.220, .030, .020), .008))
@@ -417,20 +446,36 @@ def rear(s, v, t, van):
     P, N = s.line([(0, 1.790)], "back")
     p = tagged(dress(s.S, "HIGH STOP LAMP", "lens_red", P[0] + N[0] * .006, N[0], (.300, .016, .012), .003), "stop_high", "face")
     out.append(p), v.lamps.append(lamp_over("stop_high", "stop", [p], (-1, 0, 0)))
-    edge = [(y, 1.836 - .040 * abs(y) ** 1.6) for y in (np.linspace(-.715, .715, 31) if near else (-.715, -.4, 0, .4, .715))]                                    # the roof's edge over the glass
-    for piece in ((edge,) if gate or not near else (edge[:15] + [(-.003, 1.836)], [(.003, 1.836)] + edge[16:])):
-        P, N = s.line(piece, "back")
-        w = np.clip((.735 - np.abs(P[:, 1])) / .14, .12, 1)[:, None]                                        # it runs out towards the corners
-        out.append(ledge("SPOILER", "body", P, w))
+    edge = np.linspace(-.735, .735, 33) if near else np.array([-.735, -.6, 0, .6, .735])                                                  # the roof runs on over the glass to a thin edge
+    for ys in ((edge,) if gate or not near else (np.append(edge[:16], -.003), np.append(.003, edge[17:]))):
+        out.append(ledge(s, "SPOILER", "body", ys))
     if near:
         P, N = s.line([(0 if gate else .40, .985)], "back")
         out.extend(fr_badge(P[0], N[0], .100, v.close))
 
 
-def ledge(name, mat, P, w):
-    """A thin edge that stands out backwards along ``P``, ``w`` = its share there."""
-    sec = [(.030, .022), (-.030, .016), (-.056, .004), (-.058, -.004), (-.050, -.010), (.0, -.024), (.030, -.030)]
-    G = np.stack([P + np.concatenate([x * np.where(x < 0, w, 1), 0 * w, z * np.maximum(w, .4)], 1) for x, z in sec], 1)
+def hinge(s, L, x, z, near):
+    """A door's outside hinge over the joint in the side at ``x``: a broad black leaf round the door's corner, a small one on the post, the pin between."""
+    for name, a, b, h in (("REAR DOOR HINGE", -.090, -.008, .036), ("HINGE PLATE", .008, .044, .027)):
+        P, N = s.line([(x + d, z) for d in np.linspace(a, b, 6 if near else 2)], "side")
+        L.append(bar(name, "black", P, [(-.004, -h), (.009, -h), (.013, .004 - h), (.013, h - .004), (.009, h), (-.004, h)] if near else [(-.004, -h), (.013, -h), (.013, h), (-.004, h)], N))
+    P, N = s.line([(x, z)], "side")
+    c = P[0] + N[0] * .013
+    L.append(tube("HINGE PIN", "black", [c - [0, 0, .038], c + [0, 0, .038]], .0095, 12 if near else 5))
+
+
+def ledge(s, name, mat, ys):
+    """The roof's thin edge over the rear glass, at each of ``ys``: on from the roof's own slope, hollow below; it runs out towards the corners."""
+    P, _n = s.line([(y, 1.812 - .040 * abs(y) ** 1.6) for y in ys], "back")
+    R, _n = s.line(np.stack([P[:, 0] + .052, ys], 1), "roof")
+    F, _n = s.line(np.stack([P[:, 0] + .152, ys], 1), "roof")
+    w = np.clip((.76 - np.abs(ys)) / .20, 0, 1)
+    w = .105 * w * w * (3 - 2 * w)
+    G = lambda x, z: np.stack([x, ys, z], 1)                                                                    # noqa: E731
+    tx, tz = R[:, 0] - w, R[:, 2] - .9 * (F[:, 2] - R[:, 2]) * w / .1 - .002
+    sec = [G(R[:, 0] + .020, R[:, 2] - .012), G(R[:, 0], R[:, 2] + .0006), G(R[:, 0] - .5 * w, (R[:, 2] + tz) / 2 + .001), G(tx, tz), G(tx - .002, tz - .004), G(tx + .003, tz - .010),
+           G(.45 * tx + .55 * P[:, 0], .75 * tz + .25 * P[:, 2] - .008), G(P[:, 0] - .001, P[:, 2]), G(P[:, 0] + .020, P[:, 2] - .002)]
+    G = np.stack(sec, 1)
     n, k = G.shape[:2]
     i = np.arange(n * k).reshape(n, k)
     j = np.roll(i, -1, 1)
@@ -443,8 +488,16 @@ def ledge(name, mat, P, w):
 
 
 def distant(v):
-    """For further away than Traffic (from 70 m)."""
-    return far_off(make, v)
+    """For further away than Traffic (from 70 m); a flat plate closes the rear arch beside the wheel, where the plain sheet lets one see through."""
+    def whole(v):                                                                           # these are cut into the sheet here: left away they would leave holes
+        m = make(v)
+        m.parts[:] = [replace(p, name="FAR " + p.name) if p.name.startswith(("PLATE BOWL", "REFLECTOR", "FOG LAMP REAR")) else p for p in m.parts if p.name != "BELLY"]
+        return m
+    m, x = far_off(whole, v), -v.wheelbase - .30
+    for k in (1, -1):
+        V = np.array([(x, k * y, z) for y, z in ((.90, .29), (.975, .29), (.975, .765), (.90, .765))])
+        m.parts.append(part("WHEEL ARCH LINER", "black", V, np.array([(0, 1, 2), (0, 2, 3), (2, 1, 0), (3, 2, 0)]), 35))
+    return m
 
 
 def seam(v):
