@@ -158,6 +158,7 @@ Render (Cycles, processor): no difference at film distance; + 20 – 30 % when d
 - Waves do not stir the cloud: it goes by the sea's mean level.
 - A seabed without **Detailed ocean floor** has no shells (it never had); a beach or a terrain neither.
 - Not tried on a real graphics card; the queue was tried by 0861b, not again with dust.
+- **Mended on the way, not of this task:** the PC-check line `looks.plain_steel` read `bare.name` after two later `ctx.fresh(...)` had closed that project; Blender crashed on GitHub (run 51990033200, 26 Dec, also when run again), and it could on the owner's PC.
 
 **Pictures for the OK:** five soils at 3 m and 20 m before / after, a still on the beach and one under water, a 6 s clip (sent in the chat, 24 Dec). The beach half was rendered just before the cloud's last smoothing; one picture made again differs by 0.7 %.
 
