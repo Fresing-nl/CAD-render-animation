@@ -516,9 +516,9 @@ def at_rest(ob):
 class Pool:
     """The tile objects of a scene. ``of`` = tile -> object number; the numbers are the order they were made in."""
 
-    def __init__(self, scene, cell: float, z0: float, kind: str, mats=(), seabed=None):
+    def __init__(self, scene, cell: float, z0: float, kind: str, mats=(), seabed=None, sand: tuple = ()):
         self.seabed = seabed                       # (the seabed's object, when this is the seabed: not dug, it looks as that)
-        self.floor = _floor_of(seabed)
+        self.floor, self.sand = _floor_of(seabed), sand                # (``soil_look.on_sand``)
         self.scene, self.cell, self.z0 = scene, float(cell), float(z0)
         self.look = bool(mats)
         self.coll = home(scene)
@@ -563,7 +563,7 @@ class Pool:
     def materials(self, kind: str, mats) -> None:
         """Slot 0 the soil, then the terrain's (what is not dug keeps its look); on a bed slot 1 = where it is dug."""
         over = next((m for m in mats if GL.mixer(m) is not None), None) if self.look else None
-        want = [material(kind, over=over, bed=self.seabed), *(mats if self.look else (material(kind, True, bed=self.seabed),))]
+        want = [material(kind, over=over, bed=self.seabed, sand=self.sand if over is not None else ()), *(mats if self.look else (material(kind, True, bed=self.seabed),))]
         me = self.mesh
         while len(me.materials) > len(want):
             me.materials.pop()

@@ -32,7 +32,7 @@ DOWN = 1.6                        # … and how many metres the tool goes down o
 EASE = 0.5                        # s: it starts and stops this softly
 SHORT, LONG = 3.0, 10.0           # s: a piece by itself is no shorter and no longer
 VIEWS = {"SIDE": "Beside it", "BACK": "Behind it", "FRONT": "Before it", "TOP": "From above", "SLOT": "Along the slot",
-         "FAR": "From far away"}
+         "FAR": "From far away", "PIT": "Into the pit"}
 # from the machine, in its sizes (length ahead, width to the left, height) and what it looks at (the same way)
 _EYE = {"SIDE": ((-0.15, 2.1, 1.1), (-0.15, 0.0, 0.25)), "BACK": ((-2.3, 0.9, 1.3), (0.1, 0.0, 0.25)),
         "FRONT": ((2.1, -1.0, 0.8), (-0.1, 0.0, 0.35)), "TOP": ((-0.7, 0.6, 4.2), (-0.35, 0.0, 0.0)),
@@ -307,9 +307,21 @@ def _soft(a, n: int):
     return (c[2 * n + 1:] - c[:-2 * n - 1]) / (2 * n + 1)
 
 
-def eyes(sched: Schedule, places, heading, takes, size, ground=None, fps: float = 25.0) -> tuple:
+def over_pit(pit, way: int = 1, q=0.0) -> tuple:
+    """(eye (n, 3), what it looks at) over the near end of ``pit`` = (x, y, z of the ground, heading, length); the machine left it along its
+    heading (``way`` 1) or against it (-1). ``q`` from -0.5 to 0.5 through the take."""
+    q = np.atleast_1d(np.asarray(q, float))
+    c, s = way * math.cos(pit[3]), way * math.sin(pit[3])
+    back, side, up = 0.5 * pit[4] + 12.0, 8.0 + 1.2 * q, 9.0 - 0.6 * q
+    return (np.stack([pit[0] - back * c - side * s, pit[1] - back * s + side * c, pit[2] + up], axis=1),
+            np.array([pit[0] + 0.2 * pit[4] * c, pit[1] + 0.2 * pit[4] * s, pit[2]]))
+
+
+def eyes(sched: Schedule, places, heading, takes, size, ground=None, fps: float = 25.0, pit=None) -> tuple:
     """(eye, look) (n, 3) per picture: every take has a camera that goes along with the machine and drifts a little, always on the side from
-    which it started. ``size`` = (length, width, height); ``ground(x, y)`` keeps it 1 m and more over the ground. Between the takes it stands."""
+    which it started. ``size`` = (length, width, height); ``ground(x, y)`` keeps it 1 m and more over the ground. ``pit`` = (x, y, z of
+    the ground, heading, length): what "Into the pit" looks at. Between the takes it goes along
+    as the next one starts."""
     P, h = np.asarray(places, float), np.asarray(heading, float)
     n = len(sched)
     eye, look = np.zeros((n, 3)), np.zeros((n, 3))
@@ -323,7 +335,11 @@ def eyes(sched: Schedule, places, heading, takes, size, ground=None, fps: float 
         h0 = float(np.mean(h[k]))                   # one way of looking a take: the machine turns, the camera does not
         c, s = math.cos(h0), math.sin(h0)
         q = np.linspace(-0.5, 0.5, m)
-        out, to = (np.array(v) * around for v in _EYE[take.view])
+        if take.view == "PIT" and pit is not None:      # it stands over the pit's near end; the machine is beyond it
+            away = float(np.mean((P[k][:, 0] - pit[0]) * math.cos(pit[3]) + (P[k][:, 1] - pit[1]) * math.sin(pit[3])))
+            eye[k], look[k] = over_pit(pit, 1 if away >= 0 else -1, q)
+            continue
+        out, to = (np.array(v) * around for v in _EYE.get(take.view, _EYE["BACK"]))
         out[:2] *= near
         turn = 0.22 * q                             # it goes round by 12° in a take
         ox, oy = out[0] * np.cos(turn) - out[1] * np.sin(turn), out[0] * np.sin(turn) + out[1] * np.cos(turn)
@@ -333,8 +349,12 @@ def eyes(sched: Schedule, places, heading, takes, size, ground=None, fps: float 
             g = np.asarray(ground(eye[k][:, 0], eye[k][:, 1]), float)
             low = _soft(np.maximum(g + 1.2 - eye[k][:, 2], 0.0), int(0.4 * fps))
             eye[k, 2] += np.maximum(low, np.maximum(g + 1.0 - eye[k][:, 2], 0.0))
+    # between two takes, and after the last, it goes along with the machine as the next one begins (the last one ends)
     done = np.flatnonzero(sched.take >= 0)
-    if len(done):                                   # between two takes it stands where the next one begins
-        nxt = done[np.minimum(np.searchsorted(done, np.arange(n)), len(done) - 1)]
-        eye, look = eye[nxt], look[nxt]
+    gap = np.flatnonzero(sched.take < 0)
+    if len(done) and len(gap):
+        nxt = done[np.minimum(np.searchsorted(done, gap), len(done) - 1)]
+        eye[gap], look[gap] = eye[nxt] + P[gap] - P[nxt], look[nxt] + P[gap] - P[nxt]
+        if ground is not None:
+            eye[gap, 2] = np.maximum(eye[gap, 2], np.asarray(ground(eye[gap, 0], eye[gap, 1]), float) + 1.0)
     return eye, look

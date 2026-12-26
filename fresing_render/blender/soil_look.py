@@ -46,9 +46,26 @@ LOOKS = {
 }
 
 
+# task 0879b: what is dug from a beach that looks dry on top – between the two sands above
+MORE = {
+    "Beach sand": dict(tile="sand", top=(0.340, 0.238, 0.134), firm=(0.196, 0.130, 0.070), loose=(0.245, 0.165, 0.090),
+                       wet=0.46, clods=("gravel", 3.4, 0.35), wall=0.45, gloss=0.9, relief=(0.9, 1.1)),
+}
+ON_SAND: list = []                 # [fn(scene) -> a look's name or ""]: how soil looks where the terrain under it is sand
+SHOWS = {**LOOKS, **MORE}
+
+
+def on_sand(scene, terrain) -> tuple:
+    """(look, the terrain's sand slots, its kinds) – () = the soil looks the same everywhere."""
+    look = next((v for fn in ON_SAND if (v := fn(scene))), "") if terrain is not None else ""
+    kinds = [s.kind for s in terrain.slots] if look else []
+    sand = tuple(i for i, k in enumerate(kinds) if "sand" in k)
+    return (look, sand, tuple(kinds)) if sand and len(sand) < len(kinds) else (look,) * bool(sand)
+
+
 def swatch(kind: str, dug: bool = False) -> tuple:
     """The plain colour of the solid view."""
-    lk = LOOKS[kind]
+    lk = SHOWS[kind]
     a = lk["firm"] if dug else lk["top"]
     return tuple(1.15 * v for v in a) if not dug else a
 
@@ -139,7 +156,7 @@ def _tilt(b, colour, k: float, east, north):
 
 def _group(kind: str):
     """The soil's look: Near (its shader close by), Far Color, Plain Color, Order (how long a spot stays covered)."""
-    key = f"{VERSION}.{G.VERSION} {kind} {LOOKS[kind]!r}"
+    key = f"{VERSION}.{G.VERSION} {kind} {SHOWS[kind]!r}"
     ng = next((g for g in bpy.data.node_groups if g.get(TAG) == key and g.library is None), None)
     if ng is not None:
         return ng
@@ -148,7 +165,7 @@ def _group(kind: str):
     for name, sock in (("Near", "Shader"), ("Far Color", "Color"), ("Plain Color", "Color"), ("Order", "Float")):
         ng.interface.new_socket(name, in_out="OUTPUT", socket_type="NodeSocket" + sock)
     b = GL.Nodes(ng)
-    lk = LOOKS[kind]
+    lk = SHOWS[kind]
     look = G.look(G.PREFIX + lk["tile"])
     geo = b.new("ShaderNodeNewGeometry")
     at, flat = geo.outputs["Position"], geo.outputs["Normal"]
@@ -335,15 +352,32 @@ def _as_it_lay(m, ob):
     return made[got.from_node.name].outputs[list(got.from_node.outputs).index(got.from_socket)] if got is not None else None
 
 
-def material(kind: str, dug: bool = False, over=None, bed=None):
+def _is_sand(b, sand: tuple, kinds: tuple):
+    """1 where the terrain's ground is one of its sand slots, 0 elsewhere, with a ragged edge."""
+    n = min(len(kinds), 4 * len(GL.LEVELS))
+    base = GL._bases(b, list(range(n)))
+    high = [GL.level(b, base[i], kinds[i]) for i in range(n)]
+    best = [GL._highest(b, [high[i] for i in range(n) if (i in sand) is yes]) for yes in (True, False)]
+    at = b.new("ShaderNodeNewGeometry").outputs["Position"]
+    any_ = b.math("MULTIPLY_ADD", _noise(b, at, 1.7, 4.0), 0.9, -0.45)
+    any_ = b.math("MULTIPLY_ADD", GL.toss(b, at, True), 0.15, any_)
+    return b.math("GREATER_THAN", b.math("ADD", b.math("SUBTRACT", *best), any_), 0.0)
+
+
+def material(kind: str, dug: bool = False, over=None, bed=None, sand: tuple = ()):
     """The soil's material. ``dug``: the same, darker in the solid view, so a trench shows there. ``over``: the material of the
-    terrain it lies on (the one that mixes its grounds). ``bed``: the seabed's object it lies in."""
+    terrain it lies on (the one that mixes its grounds). ``bed``: the seabed's object it lies in. ``sand``: ``on_sand``."""
+    if len(sand) == 1:
+        kind, sand = sand[0], ()
     ground = GL.mixer(over) if over is not None else None
     own = bed.data.materials[0] if ground is None and bed is not None and len(bed.data.materials) and bed.data.materials[0] is not None \
         and bed.data.materials[0].node_tree is not None else None
     name = f"FR live ground – {kind.lower()}{' (dug)' if dug else ''}{' on the terrain' if ground is not None else ' in the seabed' if own is not None else ''}"
     ng = _group(kind)
     want = f"{VERSION} {ng[TAG]} {ground.name if ground is not None else ''}"
+    other = _group(sand[0]) if sand and ground is not None else None
+    if other is not None:
+        want += f" {other[TAG]} {sand!r}"
     if own is not None:
         want += f" {own.name} {len(own.node_tree.nodes)} {len(own.node_tree.links)} {own.get('fr_env_version', '')} "
         want += str([[round(v, 3) for v in _of(bed, n.attribute_name)] for n in own.node_tree.nodes
@@ -367,6 +401,10 @@ def material(kind: str, dug: bool = False, over=None, bed=None):
     gn.node_tree = ng
     o = gn.outputs
     shader = _seen(b, o["Near"], o["Far Color"], o["Plain Color"])
+    if other is not None:
+        gs = b.new("ShaderNodeGroup")
+        gs.node_tree = other
+        shader = _mixed(b, _is_sand(b, *sand[1:]), shader, _seen(b, gs.outputs["Near"], gs.outputs["Far Color"], gs.outputs["Plain Color"]))
     cover = b.math("MULTIPLY", b.attribute("fr_soil").outputs["Fac"], 2.0, clamp=True)
     if ground is not None:
         gt = b.new("ShaderNodeGroup")

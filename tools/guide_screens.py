@@ -109,6 +109,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   soil          the trencher's trench rendered (render_soil.jpg, task 0861b; as "render").
   wading_panel  4 Motion > Drive along a path on the machine that goes into the sea, the fold In the sea open (panel_wading; as
       "panels", on test_wading.step, task 0874).
+  run_panel     4 Motion > Cable run with the whole line of the invented machine (panel_cable_run; as "panels", on test_cable_run.step,
+      task 0879b).
   soil          the trencher's trench rendered (render_soil.jpg, task 0861b; as "render"); soil_look = its look in clay (0861c).
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
   moving_water_panel   5 Scene & Render > Moving water (panel_5_moving_water; as "panels", the pile, rock and wheel in the test
@@ -1549,7 +1551,7 @@ elif MODE == "update":
 elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
               "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "parts_panel", "soil_panel",
-              "wading_panel"):
+              "wading_panel", "run_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1573,6 +1575,7 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
                 "vehicle_panel": os.path.join(DATA, "test_truck.step"),
                 "vehicle_presets_panel": os.path.join(DATA, "test_truck.step"),
                 "wading_panel": os.path.join(DATA, "test_wading.step"),
+                "run_panel": os.path.join(DATA, "test_cable_run.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
@@ -1903,6 +1906,19 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
             return 6.0
         step(_wading_setup)
         _grab("panel_wading", [("FRESING_PT_drive", False, True)])
+
+    elif MODE == "run_panel":
+        # task 0879b: 4 Motion > Cable run on the invented machine, the whole line
+        def _run_setup():
+            sc = bpy.context.scene
+            with override():
+                mod("blender.cable_run_example").set_up(sc)
+            mod("blender.cable_run").worked(sc)
+            sc.fresing.last_message = ""
+            select_only()
+            return 6.0
+        step(_run_setup)
+        _grab("panel_cable_run", [("FRESING_PT_cable_run", False, True)])
 
     elif MODE == "soil_panel":
         # task 0861b: 4 Motion > Live ground on the invented trencher, its film worked out, the share clicked

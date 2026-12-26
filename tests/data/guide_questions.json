@@ -393,5 +393,8 @@
  ["dust when digging in dry sand", ["live-ground-look"]],
  ["cloud of sand under water", ["live-ground-look"]],
  ["my machine drives from the beach into the sea", ["drive-into-sea"]],
- ["show the tracks under water in a cut-away", ["drive-into-sea-cut"]]
+ ["show the tracks under water in a cut-away", ["drive-into-sea-cut"]],
+ ["lay cables from the sea to a pit on land", ["cable-run"]],
+ ["the bend is too tight for my cable guide", ["cable-run-tight"]],
+ ["film of a cable run in pieces", ["cable-run-film"]]
 ]

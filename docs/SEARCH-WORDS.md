@@ -227,6 +227,11 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | drive into the water | #drive-into-sea |
 | how deep can the machine go | #drive-into-sea |
 | wet tracks | #drive-into-sea |
+| cable run | #cable-run |
+| landfall | #cable-run |
+| open pit | #cable-run |
+| smallest bend | #cable-run-tight |
+| turn on the spot | #cable-run-tight |
 | dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
 | wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |

@@ -211,3 +211,62 @@ def test_what_is_missing_is_said_in_words(run):
     assert R.worked(scene).why == ""
     j = scene.fresing.joints[got["joint"]]
     assert math.isclose(R.worked(scene).machine.tool.most, 4.4, abs_tol=0.3), j.name
+
+
+def _drawn(scene, monkeypatch):
+    import bpy
+    from test_flex_panel import Layout
+
+    from fresing_render.blender import ui as _ui
+    from fresing_render.blender import ui_cable_run as U
+    monkeypatch.setattr(_ui, "_OPEN_FOLDS", True)
+    errors, texts, head = [], [], []
+    cls = U.FRESING_PT_cable_run
+    cls.draw(_panel(cls, Layout(errors, texts)), bpy.context)
+    cls.draw_header_preset(_panel(cls, Layout(errors, head)), bpy.context)
+    s = scene.fresing.cable_run
+    for ul, rows in ((U.FRESING_UL_run_sections, s.sections), (U.FRESING_UL_run_takes, s.takes)):
+        for i, it in enumerate(rows):
+            ul.draw_item(None, bpy.context, Layout(errors, texts), s, it, 0, s, "", i)
+    assert not errors, errors
+    return texts, head
+
+
+def _panel(cls, layout):
+    names = [n for n in vars(cls) if n.startswith("_") and not n.startswith("__")]
+    return type("P", (), {"layout": layout, **{n: vars(cls)[n] for n in names}})()
+
+
+def test_the_panel_draws_and_no_row_comes_or_goes(run, monkeypatch):
+    from fresing_render.blender import cable_run as R
+    scene, _got = run
+    R.worked(scene)
+    good, head = _drawn(scene, monkeypatch)
+    assert "Everything goes through" in good and head and "m" in head[0]
+    assert "Beach" in good and "3.0 m deep" in good
+    q = R.read(scene)
+    P = q["points"].copy()
+    P[-2] += (-4.0, -22.0)
+    R.put(scene, P, q["own"], q["marks"], q["back"], q["z"])
+    R.apply(scene, was=q)
+    R.worked(scene)
+    bad, head = _drawn(scene, monkeypatch)
+    assert any(x.startswith("At ") and "needs 71 m" in x for x in bad), bad
+    assert "too tight" in head[0]
+    i, j = (x.index("Sections") for x in (good, bad))
+    assert i == j, "a warning moved the rows"
+    was = R.settings(scene).line
+    R.settings(scene).line = ""
+    none, head = _drawn(scene, monkeypatch)
+    R.settings(scene).line = was
+    assert head == ["none"] and "Draw the line…" in none
+
+
+def test_what_five_cables_have_in_common_is_said_once():
+    from fresing_render.blender.paths_ground import grouped
+    bend = "Cable 'Cable {}' bends to R {} m behind the machine at frame 5; it may take R 1.50 m (its smallest bend)"
+    side = "Cable 'Cable {}' lies {} m beside the way of its first wheel at frame 9: it is picked up from there."
+    notes = [bend.format(k, r) for k, r in ((1, 0.61), (2, 0.42), (3, 0.70))] + ["Something else"] + [side.format(k, d) for k, d in ((1, 2.6), (2, 3.1))]
+    got = grouped(notes)
+    assert len(got) == 4 and got[0].startswith("Cable 'Cable 2' bends to R 0.42") and "2 more cables bend" in got[0]
+    assert got[1:] == notes[3:]                                                 # (two alone are said as they are)

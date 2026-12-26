@@ -175,10 +175,10 @@ def camera(scene, got, cam) -> None:
     """The pit with the cables' ends and the machine beyond it, for a still at the last picture."""
     from mathutils import Vector
 
+    from ..core import run_film
     from . import cable_run as R
     from . import maker_terrain
-    x, y, along, long, _w, _d = R.kept(scene)[0]["pit"][:6]
-    z = float(maker_terrain.current(scene).height(x, y))
-    eye = Vector((x + 13.0 * math.cos(along + 2.2), y + 13.0 * math.sin(along + 2.2), z + 7.0))
-    cam.matrix_world = (Vector((x, y, z - 1.0)) - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
-    cam.location = eye
+    pit = R.worked(scene).pit
+    eye, look = run_film.over_pit((pit.x, pit.y, float(maker_terrain.current(scene).height(pit.x, pit.y)), pit.along, pit.long))
+    cam.matrix_world = Vector(look - eye[0]).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.location = eye[0]

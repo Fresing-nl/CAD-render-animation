@@ -29,7 +29,7 @@ from ..core import drive as D
 from ..core import run_film as F
 from ..core import run_ground as G
 from ..core import units_text as ut
-from . import build
+from . import build, units_fields
 
 MARK = "run"                       # in the Drive's ``extra``: this drive belongs to the cable run
 PRESET = "Excavator"               # the tracks' speeds of a machine nobody chose one for
@@ -45,7 +45,8 @@ KINDS = [(G.WATER, "In the water", "The line lies under the sea here", 0), (G.BE
 VIEWS = [(k, v, d, i) for i, (k, v, d) in enumerate((
     ("SIDE", "Beside it", "The camera goes along beside the machine"), ("BACK", "Behind it", "It follows behind the machine"),
     ("FRONT", "Before it", "It goes ahead and looks back at the machine"), ("TOP", "From above", "It looks down on the machine: good for a turn"),
-    ("SLOT", "Along the slot", "It follows close behind, low over the slot"), ("FAR", "From far away", "The machine in its landscape")))]
+    ("SLOT", "Along the slot", "It follows close behind, low over the slot"), ("FAR", "From far away", "The machine in its landscape"),
+    ("PIT", "Into the pit", "It stands over the open pit at the inland end, with the machine beyond it")))]
 _WORK: dict = {}                   # scene.session_uid -> Worked (the last one)
 _FILM: dict = {}                   # scene.session_uid -> Film: what the last Build worked out
 _BUSY = [False]
@@ -131,6 +132,11 @@ class FRCableRun(bpy.types.PropertyGroup):
     caption: BoolProperty(name="Track speeds in the caption", default=False,
                           description="The video says how fast the left and the right track run and how deep the slot is")
 
+
+units_fields.twins(FRRunSection, "distance", None, "start", "depth", "gives")
+units_fields.twins(FRRunSection, "speed", "m/min", "speed")
+units_fields.twins(FRRunTake, "distance", None, "start", "end")
+units_fields.twins(FRCableRun, "distance", None, "pit_long", "pit_wide", "pit_deep")
 
 SCENE_PROPS = {"cable_run": PointerProperty(type=FRCableRun)}
 
@@ -529,8 +535,9 @@ def _pit(s, m: C.Machine, depth: float, P, h: float, at_end: bool, soil: str):
     blades, mouth = m.tool.at(depth)
     dig = max(float(b.outline[:, 0].max()) for b in blades if b.cuts is not None)
     mx, mz = m.tool.mouth_at(depth) if mouth is not None else (min(float(b.outline[:, 0].min()) for b in blades), -depth)
-    x = 0.5 * (mx + dig) - 0.5
     deep = float(s.pit_deep) or max(-mz, 0.3)
+    # the cables' ends (1 m behind the way out, ``cable_ends``) lie past its middle, and what was dug ahead of them is inside it too
+    x = max(mx - 1.0 - 0.15 * float(s.pit_long), dig - 0.5 * float(s.pit_long) - 0.5 * deep)
     return G.Pit(float(P[0] + x * math.cos(h)), float(P[1] + x * math.sin(h)), h, float(s.pit_long), float(s.pit_wide), deep, soil), x
 
 
@@ -727,7 +734,7 @@ def make_takes(scene, w: Worked, again: bool = False) -> None:
         got = [t for t in got if t.s0 < e - 12.0]
         for t in got:
             t.s1 = min(t.s1, e - 8.0)
-        got += [F.Take(e - 8.0, e, 6.0, "SIDE"), F.Take(L - 0.8, L, 4.0, "BACK")]
+        got += [F.Take(e - 8.0, e, 6.0, "SIDE"), F.Take(L - 0.8, L, 4.0, "PIT")]
     s.takes.clear()
     for t in got:
         if t.s1 - t.s0 < 0.1:
@@ -860,6 +867,11 @@ def cleared(scene) -> None:
     run_turf.clear(scene)
 
 
+def sand_look(scene) -> str:
+    """``soil_look.ON_SAND``: along a run the soil dug from a beach looks as sand, inland as the soil that was picked."""
+    return "Beach sand" if there(scene) else ""
+
+
 def ground_for(scene, run):
     """``soil.AFTER``: turning marks and the pit, in the live ground's own numbers."""
     got = kept(scene)
@@ -920,8 +932,9 @@ def _bake_camera(scene, film: Film, item, ob) -> None:
     else:
         xy = film.rows[:, :2]
         P = np.c_[xy, DR.surface_of(scene, item).line(xy)]
-    t = maker_terrain.current(scene)
-    eye, look = F.eyes(film.sched, P, film.rows[:, 2], film.takes, DR.measured(item)["size"], t.height if t is not None else None, film.fps)
+    t, pit = maker_terrain.current(scene), film.w.pit
+    eye, look = F.eyes(film.sched, P, film.rows[:, 2], film.takes, DR.measured(item)["size"], t.height if t is not None else None, film.fps,
+                       None if pit is None else (pit.x, pit.y, float(t.height(pit.x, pit.y)) if t is not None else 0.0, pit.along, pit.long))
     rot = np.empty((len(eye), 3))
     was = None
     for i, d in enumerate(look - eye):
@@ -1166,9 +1179,9 @@ def _forget(_dummy=None) -> None:
 
 
 def _hooks() -> list:
-    from . import drive, paths_ground, soil, video
+    from . import drive, paths_ground, soil, soil_look, video
     return [(drive.TRACKS, track_for), (drive.CLEARED, cleared), (drive.BAKE_HOOKS.setdefault("*", []), after_drive), (soil.AFTER, ground_for),
-            (paths_ground.ENDS, cable_ends), (video.CAPTIONS, captions)]
+            (paths_ground.ENDS, cable_ends), (video.CAPTIONS, captions), (soil_look.ON_SAND, sand_look)]
 
 
 def register():

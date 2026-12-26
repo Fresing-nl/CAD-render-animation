@@ -3427,3 +3427,72 @@ def motion_soil_look(ctx):
     bpy.context.view_layer.update()
     return (f"{got['prints']} spots with a print, {got['crumbs']} crumbs, {got['puffs']} puffs; a small render {took[1]:.1f} s, "
             f"with dust {took[0]:.1f} s")
+
+
+@line("motion.cable_run", "A cable run: five cables from the beach to an open pit", "next", (F,),
+      what="The invented machine goes from the app's beach through the dunes into the grass: it digs a narrow slot, lays five cables, lifts its "
+           "tool and turns on the spot, and opens a pit at the end. A bend that is too tight is found, said with its radius and rounded; "
+           "the film is in pieces, the ground and the cables are there after a jump as after playing; rendered small (processor, draft): "
+           "judge the five cable ends in the open pit", order=935)
+def motion_cable_run(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, cable_run as R, cable_run_example as X, cameras, ops_cable_run, render, soil
+    scene = ctx.fresh(os.path.join(DATA, X.MODEL), quality="draft")
+    s = scene.fresing
+    t0 = time.time()
+    got = X.set_up(scene, short=True)
+    ctx.metric("cable_run.set_up", time.time() - t0, "s")
+    w = R.worked(scene)
+    _check(w is not None and w.run is not None, w.why if w is not None else "no run")
+    _check(ops_cable_run.tight(scene) is None, "the line is too tight before it was changed")
+    # a bend too tight: found, said, rounded
+    q, rows, line_ = R.read(scene), R.rows_of(scene), s.cable_run.line
+    P = np.array(q["points"], float)
+    P[-2] += (-3.0, -9.0)
+    R.put(scene, P, q["own"], q["marks"], q["back"], q["z"])
+    R.apply(scene, was=q)
+    f = ops_cable_run.tight(scene)
+    _check(f is not None and f.needs > 10.0, "a bend far too tight was not found")
+    for _i in range(6):
+        if ops_cable_run.tight(scene) is None:
+            break
+        bpy.ops.fresing.run_mend(how="round")
+    _check(ops_cable_run.tight(scene) is None, "Round it left the bend too tight")
+    s.cable_run.line = line_
+    R.keep_rows(scene, rows)
+    R.apply(scene, sections=False)
+    t0 = time.time()
+    info = animation.bake(scene, got["animation"])
+    ctx.metric("cable_run.build", time.time() - t0, "s")
+    t0 = time.time()
+    r = X.result(scene)
+    ctx.metric("cable_run.ground", 1000 * (time.time() - t0) / scene.frame_end, "ms per picture")
+    _check(r["ends"] == 5, f"{r['ends']} cables end in the pit, expected 5")
+    _check(r["pit"] > 1.8 and r["slot"] > 0.8, f"pit {r['pit']:.2f} m, slot {r['slot']:.2f} m deep")
+    _check(r["turf"] > 50 and r["marks"] > 0.03, f"{r['turf']} pieces of torn grass, marks {r['marks'] * 100:.0f} cm high")
+    _check(r["jump"] < 0.5, f"the machine jumps {r['jump']:.2f} m inside a piece")
+
+    def ground():
+        scene.frame_set(scene.frame_end)
+        soil.sync_for_render(scene)
+        pit = R.kept(scene)[0]["pit"]
+        x, y = np.meshgrid(pit[0] + np.linspace(-6, 6, 25), pit[1] + np.linspace(-6, 6, 25))
+        return np.array(soil.dug(scene, x.ravel(), y.ravel(), scene.frame_end))
+    want = ground()
+    scene.frame_set(scene.frame_start + 5)
+    _check(np.array_equal(want, ground()), "after a jump the pit looks other than before")
+    cam = cameras.add_camera(scene, "ISO", 32.0, "PC check cable run")
+    X.camera(scene, got, cam)
+    scene.camera = cam
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "cable_run.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "cable_run", "Five cables in the open pit (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _check(R.kept(scene) is None, "Stop leaves the run's film")
+    bpy.context.view_layer.update()
+    return (f"{w.run.length:.0f} m of line, {r['pieces']} pieces of film, {info['frames']} pictures; pit {r['pit']:.1f} m deep with "
+            f"{r['ends']} cable ends, {r['turf']} pieces of torn grass")

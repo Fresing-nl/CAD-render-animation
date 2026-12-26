@@ -2209,6 +2209,102 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRCableRun.camera": {
+   "default": true,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCableRun.caption": {
+   "default": false,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCableRun.line": {
+   "default": "",
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCableRun.marks": {
+   "default": 100.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCableRun.name": {
+   "default": "",
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCableRun.own_sections": {
+   "default": false,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCableRun.own_takes": {
+   "default": false,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCableRun.pit": {
+   "default": true,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCableRun.pit_deep": {
+   "default": 0.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCableRun.pit_long": {
+   "default": 8.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCableRun.pit_wide": {
+   "default": 3.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCableRun.sections": {
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "of": "FRRunSection",
+   "type": "COLLECTION"
+  },
+  "FRCableRun.sections_index": {
+   "default": 0,
+   "file": "blender/cable_run.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRCableRun.takes": {
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "of": "FRRunTake",
+   "type": "COLLECTION"
+  },
+  "FRCableRun.takes_index": {
+   "default": 0,
+   "file": "blender/cable_run.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRCableRun.turf": {
+   "default": 100.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRCallout.enabled": {
    "default": true,
    "file": "blender/props.py",
@@ -11110,6 +11206,87 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRRunSection.depth": {
+   "default": 2.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRRunSection.gives": {
+   "default": 0.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRRunSection.kind": {
+   "default": "BEACH",
+   "file": "blender/cable_run.py",
+   "items": {
+    "BEACH": 1,
+    "GAP": 2,
+    "INLAND": 3,
+    "WATER": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRRunSection.name": {
+   "default": "",
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRRunSection.speed": {
+   "default": 3.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRRunSection.start": {
+   "default": 0.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRRunTake.end": {
+   "default": 10.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRRunTake.name": {
+   "default": "",
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRRunTake.seconds": {
+   "default": 6.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRRunTake.start": {
+   "default": 0.0,
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRRunTake.view": {
+   "default": "SIDE",
+   "file": "blender/cable_run.py",
+   "items": {
+    "BACK": 1,
+    "FAR": 5,
+    "FRONT": 2,
+    "PIT": 6,
+    "SIDE": 0,
+    "SLOT": 4,
+    "TOP": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRSceneSettings.active_shot": {
    "default": "",
    "file": "blender/props.py",
@@ -11286,6 +11463,12 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRSceneSettings.cable_run": {
+   "file": "blender/cable_run.py",
+   "kind": "choice",
+   "of": "FRCableRun",
+   "type": "POINTER"
   },
   "FRSceneSettings.cable_speed": {
    "default": "",
@@ -14147,6 +14330,60 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
+  },
+  "FRSoilPart.slot": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSoilPart.slot_heaps": {
+   "default": "BOTH",
+   "file": "blender/props.py",
+   "items": {
+    "AWAY": 3,
+    "BOTH": 0,
+    "LEFT": 1,
+    "RIGHT": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSoilPart.slot_hold": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilPart.slot_own": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSoilPart.slot_shuts": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilPart.slot_up": {
+   "default": 10.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilPart.slot_width": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilPart.slot_within": {
+   "default": 6.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRSoilPart.takes": {
    "default": 100.0,
@@ -17563,6 +17800,12 @@
    ],
    "kind": "derived"
   },
+  "fr_born": {
+   "files": [
+    "blender/run_turf.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bounds_cad": {
    "files": [
     "blender/build.py"
@@ -18480,6 +18723,7 @@
     "blender/ground_drag.py",
     "blender/lay_window.py",
     "blender/lifting_around.py",
+    "blender/lifting_deck.py",
     "blender/maker_water.py",
     "blender/ocean_floor.py",
     "blender/paths_sea.py",
@@ -19174,6 +19418,12 @@
    ],
    "kind": "derived"
   },
+  "fr_green": {
+   "files": [
+    "blender/run_turf.py"
+   ],
+   "kind": "derived"
+  },
   "fr_grip": {
    "files": [
     "blender/grips.py"
@@ -19482,6 +19732,12 @@
   "fr_how_animation": {
    "files": [
     "blender/ui_motion.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_cable_run": {
+   "files": [
+    "blender/ui_cable_run.py"
    ],
    "kind": "name"
   },
@@ -19806,6 +20062,12 @@
    ],
    "kind": "derived"
   },
+  "fr_in": {
+   "files": [
+    "blender/soil_draw.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ink": {
    "files": [
     "blender/showroom_looks.py"
@@ -19938,7 +20200,6 @@
    "files": [
     "blender/assets_scene.py",
     "blender/bg_workshop.py",
-    "blender/boats.py",
     "blender/build.py",
     "blender/camera_moves.py",
     "blender/draught.py",
@@ -21249,6 +21510,7 @@
     "blender/floaters.py",
     "blender/ground_drag.py",
     "blender/lifting_around.py",
+    "blender/lifting_deck.py",
     "blender/props.py",
     "blender/surroundings.py",
     "blender/ui_floaters.py"
@@ -21782,6 +22044,18 @@
    ],
    "kind": "derived"
   },
+  "fr_run_camera": {
+   "files": [
+    "blender/cable_run.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_run_film": {
+   "files": [
+    "blender/cable_run.py"
+   ],
+   "kind": "derived"
+  },
   "fr_run_lines": {
    "files": [
     "blender/gcode.py"
@@ -21794,9 +22068,33 @@
    ],
    "kind": "derived"
   },
+  "fr_run_pieces": {
+   "files": [
+    "blender/ui_cable_run.py"
+   ],
+   "kind": "name"
+  },
+  "fr_run_rows": {
+   "files": [
+    "blender/cable_run.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_run_sods": {
+   "files": [
+    "blender/run_turf.py"
+   ],
+   "kind": "derived"
+  },
   "fr_run_steps": {
    "files": [
     "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_run_turf": {
+   "files": [
+    "blender/run_turf.py"
    ],
    "kind": "derived"
   },
@@ -22386,6 +22684,7 @@
   "fr_slot": {
    "files": [
     "blender/chips.py",
+    "blender/soil_draw.py",
     "blender/soil_look.py"
    ],
    "kind": "derived"
@@ -22399,6 +22698,7 @@
   "fr_soil": {
    "files": [
     "blender/paths_ground.py",
+    "blender/run_turf.py",
     "blender/soil_bits.py",
     "blender/soil_draw.py",
     "blender/soil_look.py"

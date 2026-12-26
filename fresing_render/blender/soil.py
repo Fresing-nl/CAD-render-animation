@@ -704,6 +704,10 @@ class Run:
                 self.looks(scene, self.film.path if self.film is not None else None)
                 self.drawn = {q: None for q in self.drawn}
             self.airs(scene)
+            if self.pool is not None and self.look is not None and self.pool.alive() and self.pool.sand != (
+                    sand := soil_look.on_sand(scene, self.look.t)):                 # (a cable run came or went: task 0879b)
+                self.pool.sand = sand
+                self.pool.materials(KINDS[s.kind], self.grounds(scene, self.look.t))
             sb = self.seabed()
             if self.bed is not None and self.pool is not None and self.bed.alive() and self.pool.alive():      # (a sea made anew)
                 self.bed.on_floor(sb)
@@ -839,22 +843,26 @@ class Run:
         comes out from under its track later than that). As soon as the view stands still, and in every render, all of it is exact."""
         return (q[0] + 2 * q[1] + self.turn) % 4 == 0
 
+    @staticmethod
+    def grounds(scene, t) -> list:
+        """The terrain's own materials (none without one)."""
+        from . import maker_terrain as MT
+        ob = next((o for o in MT.tiles(scene) if o.data is not None and len(o.data.materials)), None) if t is not None else None
+        return [m for m in ob.data.materials if m is not None] if ob is not None else []
+
     def drawing(self, scene, t) -> None:
         """The objects that draw this ground (found again after an undo or a load)."""
         f = self.sim.f
         size = C.TILE * f.cell
-        mats = ()
+        mats = self.grounds(scene, t)
         if t is not None:
-            from . import maker_terrain as MT
-            ob = next((o for o in MT.tiles(scene) if o.data is not None and len(o.data.materials)), None)
-            mats = [m for m in ob.data.materials if m is not None] if ob is not None else ()
             self.look = D.Look(scene, t, f.cell)
         else:
             self.look = None
         self.bits = soil_bits.Bits(scene, KINDS[settings(scene).kind])
         self.dust = soil_air.Dust(scene, KINDS[settings(scene).kind])
         self.pool = D.Pool(scene, f.cell, f.z0 + (LIFT if t is None else 0.0), KINDS[settings(scene).kind], mats,
-                           self.seabed())
+                           self.seabed(), soil_look.on_sand(scene, t))
         self.pool.look = t is not None
         self.pool.fits()
         for i in range(len(self.pool.obs)):

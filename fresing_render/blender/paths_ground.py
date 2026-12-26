@@ -727,6 +727,22 @@ def objects(scene) -> list:
     return list(out.values())
 
 
+_SAME = ((re.compile(r"^Cable '.*' bends to R ([\d.,]+)"), -1.0, "bend tighter than they may too"),
+         (re.compile(r"^Cable '.*' lies ([\d.,]+) .*first wheel"), 1.0, "are picked up from beside it too"))
+
+
+def grouped(notes: list) -> list:
+    """Build's warnings with what three cables or more have in common said once: the worst of them, and how many more (task 0879b)."""
+    out = list(notes)
+    for find, way, words in _SAME:
+        got = [(way * float(m[1].replace(",", ".")), n) for n in out if (m := find.match(n)) is not None]
+        if len(got) > 2:
+            worst = max(got, key=lambda q: q[0])[1]
+            rest = {n for _v, n in got} - {worst}
+            out = [n if n != worst else f"{n.rstrip('.')}. {len(got) - 1} more cables {words}: their rows say how much" for n in out if n not in rest]
+    return out
+
+
 def bake(scene, first: int, frames: int, mats: dict) -> list:
     """Build: every frame of every lay. ``mats``: the places the cables' pass read already."""
     _STATE["ground"].clear()
@@ -757,7 +773,7 @@ def bake(scene, first: int, frames: int, mats: dict) -> list:
                     it.moving = moving
         _STATE["last"].pop((scene.name, lay.name), None)
         notes += _work(scene, lay, its, got, first)
-    return notes
+    return grouped(notes)
 
 
 def after_clear(scene) -> None:
