@@ -106,7 +106,7 @@ def posts(b, k, xp1, yl, zl, zp, zf):
     """Beside the shield: the head lamps on posts that are the hand rails too."""
     for s in BOTH if X.near() else ():
         y, c = s * yl, "L" if s > 0 else "R"
-        b.add(tube("HAND RAIL", "blackpaint", bent([(xp1 - .05, y, zp - .02), (xp1 - .05, y, zl + .07), (xp1 - .22, y, zl + .07), (xp1 - .22, y, zf + .58), (xp1 - .05, y, zf + .52)], .06, pick(6, 4, 1)), .015, pick(10, 6, 3)))
+        b.add(tube("HAND RAIL", "blackpaint", bent([(xp1 - .05, y, zp - .02), (xp1 - .05, y, zl + .07), (xp1 - .22, y, zl + .07), (xp1 - .22, y, zf + .58), (xp1 - .05, y, zf + .52)], .06, pick(7, 6, 1)), .015, pick(10, 6, 3)))
         m = Model([])
         with X.level("close" if K.close() else "light"):
             K.work_lamp(m, f"dipped.{c}", (xp1 + .055, y - s * .02, zl), (1, 0, -.03), (.15, .11, .05), "dipped", bow=False)

@@ -119,7 +119,7 @@ def small_body(v):
         b.add(tube("CROSS TUBE", "chassis", [(x, -y0 + .10 * v.tyre_w, r * 1.05), (x, y0 - .10 * v.tyre_w, r * 1.05)], .035 + .02 * k, pick(18, 7, 4)))
         if near:
             b.add(*(rbox("CROSS BRACKET", "chassis", (.13, .010, top - r + .01), (x, s * (yf - .03), (top + r) / 2 - .01), 0, 0) for s in BOTH))
-    b.add(rbox("OIL TANK", "blackpaint", (.34 * L, 1.7 * yf, top - zu - .04), (-.47 * L, 0, (top + zu) / 2), pick(.02, 0, 0), pick(3, 1, 1)))
+    b.add(rbox("OIL TANK", "blackpaint", (.34 * L, 1.7 * yf, top - zu - .04), (-.47 * L, 0, (top + zu) / 2), pick(.02, 0, 0), pick(5, 1, 1)))
     # the plate under the engine over both tracks, the hood
     b.add(X.slab("ENGINE PLATE", "chassis", rounded([(xr + .015, -yh - .01), (xh + .01, -yh - .01), (xh + .01, yh + .01), (xr + .015, yh + .01)], .04, pick(5, 1, 1)), TOP, zb - .022, zb - .004, pick(.004, 0, 0), seg=1))
     b.add(rbox("ENGINE FOOT", "chassis", (abs(xr - xh) * .72, 2 * yf, max(zb - top + .02, .02)), ((xh + xr) / 2, 0, (zb + top) / 2 - .02), 0, 0))
@@ -128,7 +128,7 @@ def small_body(v):
         # a guard before the hood against what falls out of the tub, the exhaust on the left, the cap of its tank
         b.add(X.slab("HOOD GUARD", "blackpaint", rounded([(-yh + .02, zb), (yh - .02, zb), (yh - .02, v.deck + .02), (-yh + .02, v.deck + .02)], .05, pick(6, 2, 1)), FRONT, xh + .004, xh + .012, pick(.003, 0, 0), seg=1))
         x, z = xh - .16, v.deck - .012
-        b.add(tube("EXHAUST", "steel", bent([(x, .55 * yh, z - .03), (x, .55 * yh, z + .11), (x - .02, .55 * yh + .09, z + .14)], .05, pick(6, 2, 1)), .019, pick(16, 8, 4)), X.revolve("EXHAUST FOOT", "blackpaint", [(0, 0), (.036, 0), (.036, .010), (.022, .016), (0, .016)], pick(20, 8, 4), "z", 40).moved(t=(x, .55 * yh, z)))
+        b.add(tube("EXHAUST", "steel", bent([(x, .55 * yh, z - .03), (x, .55 * yh, z + .11), (x - .02, .55 * yh + .09, z + .14)], .05, pick(7, 5, 1)), .019, pick(16, 8, 4)), X.revolve("EXHAUST FOOT", "blackpaint", [(0, 0), (.036, 0), (.036, .010), (.022, .016), (0, .016)], pick(20, 14, 4), "z", 40).moved(t=(x, .55 * yh, z)))
         b.add(X.revolve("TANK CAP", "blackpaint", [(0, 0), (.034, 0), (.034, .022), (.028, .030), (0, .030)], pick(22, 9, 4), "z", 40).moved(t=(x - .04, -.55 * yh, z)))
         b.add(*(tube("LIFTING EYE", "castiron", bent([(xr + .14, s * (yh + .004), zb - .03), (xr + .14, s * (yh + .05), zb - .03), (xr + .24, s * (yh + .05), zb - .03), (xr + .24, s * (yh + .004), zb - .03)], .03, pick(5, 2, 1)), .009, pick(10, 5, 3)) for s in BOTH))
     b.boxes = [((xh - xr, 2 * yh, v.deck - zb), ((xh + xr) / 2, 0, (v.deck + zb) / 2)), ((x1 - xh, 2 * yf, .16), ((x1 + xh) / 2, 0, top - .08))]
@@ -147,7 +147,7 @@ def walk_bars(v):
         b.add(tube("HANDLE BAR", "blackpaint", bent(line, .10, pick(7, 3, 1)), .016, pick(14, 6, 4)))
         b.add(tube("GRIP", "rubber", [(end + .135, s * y, z - .001), (end - .004, s * y, z)], .021, pick(16, 7, 4)))
         if near:
-            b.add(tube("BRAKE LEVER", "alu", bent([(end + .165, s * y, z + .012), (end + .150, s * y, z + .046), (end + .02, s * y, z + .056)], .02, pick(4, 2, 1)), .006, pick(8, 4, 3)), rbox("LEVER CLAMP", "plastic", (.035, .048, .048), (end + .172, s * y, z + .004), pick(.008, 0, 0), pick(2, 1, 1)))
+            b.add(tube("BRAKE LEVER", "alu", bent([(end + .165, s * y, z + .012), (end + .150, s * y, z + .046), (end + .02, s * y, z + .056)], .02, pick(6, 5, 1)), .006, pick(8, 4, 3)), rbox("LEVER CLAMP", "plastic", (.035, .048, .048), (end + .172, s * y, z + .004), pick(.008, 0, 0), pick(2, 1, 1)))
             b.add(tube("BRAKE CABLE", "rubber", [(end + .19, s * y, z + .010), (xr - .17, s * (y - .03), z - .01), (xr - .08, s * (y - .06), zt - .04), (xr + .06, s * (y - .10), zt - .03)], .0045, pick(8, 4, 3), spline=pick(8, 4, 1)))
     b.add(tube("HANDLE BAR", "blackpaint", [(xr - .19, -y, z - .055), (xr - .19, y, z - .055)], .013, pick(12, 6, 4)))
     # the panel, leaning to who walks behind

@@ -72,13 +72,13 @@ def shine(p, *lines):
     n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0])
     n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
     c = V.mean(1)[:, None] - V                                        # looked up a hair inside it: at a corner that is not round two ways meet
-    at = V + c * np.minimum(1, .002 / (np.linalg.norm(c, axis=2, keepdims=True) + 1e-9))
+    at = V + c * np.minimum(1, .0002 / (np.linalg.norm(c, axis=2, keepdims=True) + 1e-9))
     best = np.full(len(V), .85)                                       # (a bend's own facets lean less than this)
     for P, frame in lines:
         g, off = ways(P, frame, at.reshape(-1, 3))
         g, off = g.reshape(-1, 3, 3), off.reshape(-1, 3)
         d = np.einsum("tij,tj->ti", g, n)
-        d = np.where((off < .002).all(1), np.abs(d).min(1) * (np.sign(d) == np.sign(d[:, :1])).all(1), 0)
+        d = np.where((off < .006).all(1), np.abs(d).min(1) * (np.sign(d) == np.sign(d[:, :1])).all(1), 0)
         ok = d > best
         N[ok] = g[ok] * np.sign(np.einsum("tij,tj->ti", g, n))[ok][:, :1, None]
         best[ok] = d[ok]
@@ -99,20 +99,20 @@ class Bed:
         z0, z1, xf, xr = self.z0, self.z1, self.xf, self.xr
         fl = self.fl = min(wi, w_) - .05 * k                          # half the floor
         zs = self.zs = zt + .36 * k                                   # over the tyre it goes out to here
-        half = [(fl, z0), (wi, z0 + .10 * k), (wi, zt - .02 * k), (w_ - .07 * k, zs), (w_, z1 + .4)]
-        r = [.06 * k, .08 * k, .20 * k, .22 * k, .02]
+        half = [(wi, z0), (wi, zt - .02 * k), (w_ - .07 * k, zs), (w_, z1 + .4)]
+        r = [.13 * k, .20 * k, .22 * k, .02]
         self.across, self.ra = np.array(half + [(-y, z) for y, z in half[::-1]]), np.array(r + r[::-1])
         self.xk = -.10 * k                                            # behind the hinge the floor rises
         za, self.zc = z0 + .50 * k, z1 - .36 * k                      # the lip's height, the sides' height there
         lean = .20 * k                                                # the front wall leans forward
-        self.along = np.array([(self.xk, z0), (xf - .30 * k, z0), (xf - lean, z0 + .12 * k), (xf, z1), (xr + 1.7 * k, z1), (xr, self.zc), (xr, za)])
-        self.rl = np.array([.8, .15, .15, .0, .8, .02, .02]) * k
+        self.along = np.array([(self.xk, z0), (xf - lean - .03 * k, z0), (xf, z1), (xr + 1.7 * k, z1), (xr, self.zc), (xr, za)])
+        self.rl = np.array([.8, .24, .0, .8, .02, .02]) * k
         t, up = self.t, (za - z0) / (self.xk - xr)
-        self.inside = np.array([(self.xk, z0 + t), (xf - .30 * k - .02, z0 + t), (xf - lean - t, z0 + .13 * k + t), (xf - t, z1 + 1), (xr - 1, z1 + 1), (xr - 1, za + t + up)])
-        self.ri = np.array([.8, .15, .15, 0, 0, 0]) * k
+        self.inside = np.array([(self.xk, z0 + t), (xf - lean - .03 * k - t, z0 + t), (xf - t, z1 + 1), (xr - 1, z1 + 1), (xr - 1, za + t + up)])
+        self.ri = np.array([.8, .24, 0, 0, 0]) * k
 
-    def bent(self, P, r):
-        return X.less(rounded(P, r, pick(12, 6, 1)), .003) if X.near() else np.asarray(P, float)
+    def bent(self, P, r):                                            # (near: few steps, the shine makes them round)
+        return X.less(rounded(P, r, 12), .003) if K.close() else K.rounded(P, r, 9) if X.near() else np.asarray(P, float)
 
     def lines(self) -> tuple:
         """The lines its sheets are bent to, fine enough for the shine: outside, inside, the lining's face."""
@@ -143,7 +143,7 @@ def bed(v):
     top = np.array([(xf, z1), (xr + 1.7 * k, z1), (xr + .01, f.zc)])
     band = np.concatenate([top + [0, .02 * k], (top - [0, q])[::-1]])
     for s in BOTH:
-        b.add(X.slab("BED RIM", "body", rounded(band, [.02, .5 * k, .02, .02, .5 * k, .02], pick(8, 2, 1)) if near else band, SIDE, *sorted((s * (w_ - .035 * k), s * w)), pick(.012, .006, 0), seg=pick(2, 1, 1)))
+        b.add(X.slab("BED RIM", "body", rounded(band, [0, .5 * k, 0, 0, .5 * k, 0], pick(8, 2, 1)) if near else band, SIDE, *sorted((s * (w_ - .035 * k), s * w)), pick(.012, .006, 0), seg=pick(2, 1, 1)))
     b.add(rbox("BED RIM", "body", (.10 * k, 2 * w - .01, q + .012 * k), (xf - .04 * k, 0, z1 - q / 2 + .004 * k), .012 if K.close() else 0, 1))
     # ---- the guard: it leans forward over the cab's back, posts behind it
     gw, a, h = w * .74, .32, f.zg - z1
