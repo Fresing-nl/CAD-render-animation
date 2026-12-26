@@ -352,7 +352,7 @@ As in 0883b the two distances asked (10 and 27 mm) are not reached; what is off 
 - **0883e, day cabs:** a cab that ends over the wheel has its springs behind its back wall, so the plugs' board stands about 30 cm behind it.
 - `truck_kit.py` stays: 0883c's two old cabs and `chassis/_kit.py` still use it. **0883c is the last.**
 
-**Tests:** `test_vehicle_cabs*.py` measure, open, tilt, steer and thin both cabs in every size (the low entry has its own table), `test_slots*.py` put their parts on. **Runs:** @RUNS@
+**Tests:** `test_vehicle_cabs*.py` measure, open, tilt, steer and thin both cabs in every size (the low entry has its own table), `test_slots*.py` put their parts on. **Runs:** three on GitHub. 51877205751 (work in progress; it ran everything because 0883b's and 0903a's shared files are in the branch) found the lamp's height, a seat and two van cases. 51884023102 (`[full run]`) was green but for one check: the run had 180 jobs, 178 fit. `main` alone stood at 178, so the next task with tests would have met it too: `ci_layout.TARGET_MIN` is 7.0 now (was 6.5; 164 jobs, the planned length of a run the same, 9.6 min). 51889076749 (`[full run]`, b3b89860): **green**, 172 jobs, 38 min.
 
 **Model · effort:** Opus · High, right for this.
 
