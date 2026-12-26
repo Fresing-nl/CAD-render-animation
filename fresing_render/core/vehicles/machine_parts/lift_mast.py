@@ -171,7 +171,7 @@ def rails(m, v):
         zm = h * .53
         mid = [(-y, zm - .07 * s), (-y + t * 1.3, zm - .07 * s), (-y + t * 1.3 + .05 * s, zm - .035 * s), (y - t * 1.3 - .05 * s, zm - .035 * s), (y - t * 1.3, zm - .07 * s), (y, zm - .07 * s), (y, zm + .07 * s), (y - t * 1.3, zm + .07 * s), (y - t * 1.3 - .05 * s, zm + .035 * s), (-y + t * 1.3 + .05 * s, zm + .035 * s), (-y + t * 1.3, zm + .07 * s), (-y, zm + .07 * s)]
         for q in (top, mid, low):
-            m.add(slab("MAST TIE", "blackpaint", rounded(q, .02 * s, 5 if m.close else 3), FRONT, -.018 * s - .004, .001, .003) if m.near else rbox("MAST TIE", "blackpaint", (.02, w, np.ptp([a[1] for a in q])), (-.01, 0, np.mean([a[1] for a in q])), 0, 0))
+            m.add(slab("MAST TIE", "blackpaint", rounded(q, .02 * s, 3), FRONT, -.018 * s - .004, .001, .003) if m.near else rbox("MAST TIE", "blackpaint", (.02, w, np.ptp([a[1] for a in q])), (-.01, 0, np.mean([a[1] for a in q])), 0, 0))
         for z in (h1 - .045 * s, .09 * s):
             m.add(few([bolt((-.018 * s - .004, q * (y - t * .5), z), (-1, 0, 0), .009 * s + .002) for q in (1, -1)]))
     else:                                                              # a thin plate between the rails, top and bottom
@@ -297,7 +297,7 @@ def wheel(m, v):
         m.add(pin((0, -w - .012, 0), (0, w + .012, 0), min(.013, r * .3)))
         z = r + .030
         for s in (1, -1):
-            m.add(slab("CHAIN WHEEL LUG", "blackpaint", rounded([(-r * .55, -r * .5), (r * .55, -r * .5), (r * .6, r * .4), (r * .2, z), (-r * 2.02, z), (-r * 2.02, r * .95), (-r * 1.1, r * .3)], .008, 4), SIDE, s * (w + .006) - .004, s * (w + .006) + .004, .0015))
+            m.add(slab("CHAIN WHEEL LUG", "blackpaint", rounded([(-r * .55, -r * .5), (r * .55, -r * .5), (r * .6, r * .4), (r * .2, z), (-r * 2.02, z), (-r * 2.02, r * .95), (-r * 1.1, r * .3)], .008, 2), SIDE, s * (w + .006) - .004, s * (w + .006) + .004, .0015))
 
 
 @drawn("arm")
@@ -315,7 +315,7 @@ def anchor(m, v):
         w = .011
         m.add(revolve("HOSE FITTING", "zinc", [(0, -.024), (.0085, -.024), (.0085, -.012), (.0105, -.012), (.0105, .004), (0, .004)], 6))
     a, b = sorted((-q * w, X))
-    m.add(slab("ANCHOR LUG", "blackpaint", rounded([(a, -w), (b, -w), (b, w), (a, w)], .003, 2), TOP, -.020, -.008, .0015))
+    m.add(slab("ANCHOR LUG", "blackpaint", [(a, -w), (b, -w), (b, w), (a, w)], TOP, -.020, -.008, .0015))
     if v.bend:
         m.add(rbox("ANCHOR LUG", "blackpaint", (.008, 2 * w, .036), (X - .001, 0, -.002), .001, 0))
 
