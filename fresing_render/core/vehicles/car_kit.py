@@ -227,16 +227,42 @@ def pressed(c: Car, f: CarForm) -> Press:
         for x in (0, -c.wb):
             o = o + cross(grown(opening(c, x), c.more.get("flare", .075)))
         o = o - cross(rect(-9, -1, 9, -.1))
-        p.waist(np.asarray(max(o.simplify(.002).to_polygons(), key=len)), [opening(c, 0), opening(c, -c.wb)], c.more.get("lean_from", .80), c.more.get("pit", .012), c.more.get("flare_out", .007), wide=c.more.get("flare_wide", .055), flare=.012, lip=(.020, .004),
+        p.waist(np.asarray(max(o.simplify(.002).to_polygons(), key=len)), [opening(c, 0), opening(c, -c.wb)], c.more.get("lean_from", .80), c.more.get("pit", .012), c.more.get("flare_out", .0045), wide=c.more.get("flare_wide", .036), flare=.012, lip=(.020, .004),
                 below=-.006, hollow=.004, ends=(f.rear + .30, f.front - .42), y=.55)
     for line, drop, w in c.folds:
-        p.crease(line, drop, w, "side", .10)
+        p.crease(line, 1.4 * drop, .72 * w, "side", .10)
     for line, drop, w, side in c.ridges:
         p.ridge(line, drop, w, side)
     return p
 
 
 # --------------------------------------------------------------------------------------------- the car
+def halved(p, z):
+    """A part whose triangles are cut along the height ``z``: a clean edge between two colours."""
+    V, N, T, new = list(p.V), list(p.N), [], {}
+
+    def at(a, b):
+        k = (min(a, b), max(a, b))
+        if k not in new:
+            u, w = p.V[k[0]], p.V[k[1]]
+            t = (z - u[2]) / (w[2] - u[2])
+            new[k] = len(V)
+            V.append(u + (w - u) * t), N.append(p.N[k[0]] * (1 - t) + p.N[k[1]] * t)
+        return new[k]
+    up = p.V[:, 2] > z
+    for t in p.T.tolist():
+        k = sum(bool(up[i]) for i in t)
+        if k in (0, 3):
+            T.append(t)
+            continue
+        while bool(up[t[0]]) != (k == 1) or bool(up[t[1]]) == (k == 1) or bool(up[t[2]]) == (k == 1):          # the corner that is alone comes first
+            t = t[1:] + t[:1]
+        a, b = at(t[0], t[1]), at(t[0], t[2])
+        T += [[t[0], a, b], [a, t[1], t[2]], [a, t[2], b]]
+    N = np.array(N)
+    return replace(p, V=np.array(V), T=np.array(T, p.T.dtype), N=N / np.linalg.norm(N, axis=1, keepdims=True))
+
+
 def _post(c, x0, x1, w):
     """A post between two panes: its middle stands at ``x0`` at the belt and at ``x1`` at the top of the glass."""
     o = np.asarray(c.glass, float)
@@ -255,9 +281,50 @@ def panes(c: Car):
     return sorted((np.asarray(q) for q in G.to_polygons() if np.ptp(np.asarray(q)[:, 0]) > .07), key=lambda q: -q[:, 0].mean())
 
 
+def in_posts(c: Car) -> tuple:
+    """The door joints, each in the middle of its post where it runs beside the windows."""
+    o = np.asarray(c.glass, float)
+    z0, z1 = o[:, 1].min(), o[:, 1].max()
+
+    def line(q):
+        q = [tuple(p) for p in q]
+        low = [p for p in q if p[1] < z0 + .03]
+        if not low or q[-1][1] < z0 + .15:
+            return q
+        x = low[-1][0]
+        x0, x1, w = min(c.posts, key=lambda p: abs(p[0] - x) + (1 if p[2] < .055 else 0))
+        if abs(x0 - x) > .16 or w < .055:
+            return q
+        belt = z0 + .03 + max(np.interp(x0, *np.asarray(sorted(o[o[:, 1] < (z0 + z1) / 2].tolist()), float).T) - z0, 0)
+        return [p for p in low if p[1] < belt - .03] + [(x0 + (x1 - x0) * (z - z0) / (z1 - z0), z) for z in (belt, z1)]
+    return tuple((line(a), line(b)) for a, b in c.doors)
+
+
+def flowing(o, times=2, most=34):
+    """An outline whose flat corners (a measured point on a curve) are cut until it runs as a curve; its real corners stay."""
+    P = np.asarray(o, float)
+    for _ in range(times):
+        a, b = P - np.roll(P, 1, 0), np.roll(P, -1, 0) - P
+        la, lb = np.linalg.norm(a, axis=1), np.linalg.norm(b, axis=1)
+        turn = np.degrees(np.arccos(np.clip((a * b).sum(1) / np.maximum(la * lb, 1e-12), -1, 1)))
+        out = []
+        for p, u, w, t, i, j in zip(P, a, b, turn, la, lb):
+            if 1.0 < t < most and min(i, j) > .012:
+                k = min(.26 * min(i, j), .09)
+                out += [p - u / i * k, p + w / j * k]
+            else:
+                out.append(p)
+        P = np.array(out)
+    return P
+
+
 def make_of(c: Car, v):
     """The whole car but its wheels -> ``kit.Model``."""
     van, v = v, Van(v)
+    c = replace(c, doors=in_posts(c))
+    if v.near:
+        line = lambda q: [tuple(p) for p in through(q, .06)]                                                                               # noqa: E731
+        c = replace(c, glass=flowing(c.glass), doors=tuple((line(a), line(b)) for a, b in c.doors))
     f = CarForm(**c.form)
     s = Sheet(v, f, pressed(c, f))
     near, close, out = v.near, v.close, v.out
@@ -268,21 +335,24 @@ def make_of(c: Car, v):
         liner(v, c, f, x, z)
     lo = min(q[1] for q in c.glass)
     # ---- glass
-    ws, rg = sym(c.screen), sym(c.rear_glass)
+    ws, rg = (flowing(sym(q), 2 if near else 0) for q in (c.screen, c.rear_glass))
     clear = less(grown(ws, -.040), [(-.07, ws[:, 1].max() - .17), (.07, ws[:, 1].max() - .17), (.09, 3), (-.09, 3)], r=.02)
     s.pane("WINDSCREEN", "front", ws, inner=clear, back=.004, gap=.005, deep=f.front - c.form["cabin"][0] + .35, dots=((.006, .0022), (.013, .0015)))
-    s.pane("REAR GLASS", "back", rg, band=.045, back=.004, gap=.005, deep=c.form["cabin"][1] - f.rear + .30, dots=((.006, .0022), (.013, .0015)))
-    for i, o in enumerate(panes(c)):
-        s.pane("DOOR GLASS" if i < 9 else "SIDE GLASS", "side", o, band=.004, back=.010, gap=.003, deep=.40, edge="rubber")
-    G, names = cross(grown(c.glass, .030)), ("FRONT DOOR", "REAR DOOR")
+    s.pane("REAR GLASS", "back", rg, mat="smoke" if c.more.get("tint") else "pane", band=.045, back=.004, gap=.005, deep=c.form["cabin"][1] - f.rear + .30, dots=((.006, .0022), (.013, .0015)))
+    for o in panes(c):
+        dark = c.more.get("tint") and o[:, 0].mean() < c.doors[0][1][-1][0]                                # (behind the front doors: privacy glass)
+        s.pane("DOOR GLASS", "side", o, mat="smoke" if dark else "pane", band=.004, back=.010, gap=.003, deep=.40, edge="rubber")
+    G, names = cross(grown(c.glass, -.004)), ("FRONT DOOR", "REAR DOOR")       # (round its windows a door is its black frame: the painted posts and the roof edge are the body's)
     belt = belt_of(c)
     under = cross([(-9, c.sill), (9, c.sill)] + [(9, belt[-1][1])] + [tuple(p) for p in belt[::-1]] + [(-9, belt[0][1])])
+    G = G + (cross(grown(c.glass, .016)) ^ under.offset(.022, m3.JoinType.Miter, 2.0) ^ cross(rect(-9, 0, max(q[0] for q in c.glass) - .05, 3)))       # (in one piece with the sheet below)
     leaves = {}
     for k, (a, b) in enumerate(c.doors):
         o = cross(between(a, b)) ^ (under + G)
         if k == 0:                                                       # ahead of its first joint only what the window needs
             o = o + (G ^ cross(between([(2, 0), (2, 2)], [(p[0], p[1]) for p in b])))
-        o = max(o.offset(-.045, m3.JoinType.Miter, 2.0).offset(.045, m3.JoinType.Round, 2.0, 32).to_polygons(), key=lambda q: abs(np.ptp(np.asarray(q)[:, 0])))
+        o = o.offset(-.045, m3.JoinType.Miter, 2.0).offset(.045, m3.JoinType.Round, 2.0, 32) + (o ^ cross(rect(-9, belt[0][1] - .16, 9, 3)))       # (round below, square at the window)
+        o = max(o.offset(-.002, m3.JoinType.Miter, 2.0).offset(.002, m3.JoinType.Miter, 2.0).to_polygons(), key=lambda q: abs(np.ptp(np.asarray(q)[:, 0])))
         leaves[k] = np.asarray(o, float)
     G = cross(c.glass)
     for i, o in leaves.items():                                          # the frame of each door's window, then what stands still
@@ -622,12 +692,14 @@ def dressed(s, v, c, van):
             s.strip("WINDOW LINE", c.more["glass_line"], np.concatenate([np.roll(o, -k, 0), o[k:k + 1]]) if near else o[::3], [(-.006, -.007), (.002, -.006), (.004, 0), (.002, .006), (-.006, .007)], "side")
     # ---- mirrors
     mx, my, mz = c.mirror
-    w, h, d = c.more.get("mirror_size", (.215, .135, .150))
+    w, h, d = c.more.get("mirror_size", (.172, .135, .150))
     y0, y1, z0, z1 = my - w / 2, my + w / 2, mz - h / 2, mz + h / 2
     r = (h * .34, h * .48, h * .44, h * .20)
     L, lamps = [], []
     cut = z0 + .36 * h
     cap, rim = v.mirror_shell("MIRROR", "body" if not c.old else "black", (mx - d * .42, mx + d * .58), (y0, y1), (z0, z1), .24, r)
+    if near:
+        cap = halved(cap, cut)
     m = cap.V[cap.T].mean(1)[:, 2] < cut
     if not c.old and near:
         L += [replace(piece(cap, cap.T[~m], cap.node), name="MIRROR CAP"), replace(piece(cap, cap.T[m], cap.node), mat="black")]
@@ -646,21 +718,26 @@ def dressed(s, v, c, van):
     L.append(bar("MIRROR ARM", "black", through([P - N * .010, P + N * .030 + [0, 0, .004], (P + N * .05 + b) / 2 + [0, .0, -.004], b], .02),
                  [(-.040, -.010), (-.030, -.016), (.030, -.016), (.040, -.010), (.040, .010), (.030, .016), (-.030, .016), (-.040, .010)], np.array([0, 0, 1.0])))
     tree = s.S.bvh.FromPolygons(cap.V.tolist(), cap.T.tolist())
-    hits = [q for q in (tree.ray_cast((mx + 1.0, y, cut + .010), (-1, 0, 0)) for y in np.linspace(y0 + .06, y1 - .008, 9 if near else 3)) if q[0] is not None]
+    hits = [q for q in (tree.ray_cast((mx + 1.0, y, cut + .010), (-1, 0, 0)) for y in np.linspace(y0 + .06, y1 - .020, 13 if near else 3)) if q[0] is not None]
     if c.old:                                                            # the wing's own amber lamp
         x, z = c.more["wing_lamp"]
         P, N = s.line([(x + .022, z), (x - .022, z)], "side")
         g = tagged(bar("WING LAMP", "lens_amber", P, [(-.004, -.011), (.006, -.010), (.010, 0), (.006, .010), (-.004, .011)], N), "turn_mirror.L", "face")
         L.append(g), lamps.append(lamp_over("turn_mirror.L", "indicator", [g], (0, 1, 0), function="left"))
     elif len(hits) > 1:
-        g = tagged(bar("MIRROR INDICATOR", "lens_white", [tuple(q[0]) for q in hits], [(-.008, -.006), (.001, -.006), (.002, 0), (.001, .006), (-.008, .006)], [tuple(q[1]) if q[1].x > 0 else tuple(-q[1]) for q in hits]), "turn_mirror.L", "face")
+        # (a strip that follows the shell evenly: its own line, smoothed, a hair in front of the facets)
+        Q, M = np.array([tuple(q[0]) for q in hits]), np.array([tuple(q[1]) if q[1].x > 0 else tuple(-q[1]) for q in hits]) * [1, 1, 0]
+        for _ in range(3 if near else 0):
+            Q[1:-1], M[1:-1] = (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4, (M[:-2] + 2 * M[1:-1] + M[2:]) / 4
+        M /= np.linalg.norm(M, axis=1, keepdims=True)
+        g = tagged(bar("MIRROR INDICATOR", "lens_white", Q, [(-.008, -.006), (.004, -.006), (.0055, 0), (.004, .006), (-.008, .006)], M), "turn_mirror.L", "face")
         L.append(g), lamps.append(lamp_over("turn_mirror.L", "indicator", [g], (1, 0, 0), function="left"))
     v.pair(L, lamps)
     # ---- reflectors behind, a small amber one in front
     L, lamps = [], []
     y, z = c.reflex
-    P, N = s.line([(q, z) for q in np.linspace(y - .085, y + .085, 7 if near else 2)], "back")
-    p = tagged(bar("REFLECTOR", "lens_red", P, [(-.006, -.011), (.002, -.011), (.003, 0), (.002, .011), (-.006, .011)], N), "reflector.L", "face")
+    P, N = s.line([(q, z) for q in np.linspace(y - .085, y + .085, 9 if near else 2)], "back")
+    p = tagged(bar("REFLECTOR", "lens_red", P, [(-.008, -.014), (.004, -.014), (.0055, 0), (.004, .014), (-.008, .014)], N), "reflector.L", "face")
     L.append(p), lamps.append(lamp_over("reflector.L", "reflector_red", [p], (-1, 0, 0)))
     if c.marker:
         P, N = s.line([(c.arch[0] + .13, c.marker)], "side")
@@ -690,7 +767,10 @@ def dressed(s, v, c, van):
         zz = c.more.get("spoiler_z", max(q[1] for q in c.hatch) - .02)
         P, N = s.line([(y, zz) for y in np.linspace(-c.more.get("spoiler_half", .50), c.more.get("spoiler_half", .50), 25 if near else 5)], "back")
         k = c.spoiler
-        out.append(bar("ROOF SPOILER", c.more.get("spoiler_mat", "body"), P, [(-.05, -.010), (k * .9, -.008), (k, -.002), (k * .98, .004), (k * .5, .013), (-.05, .020)], np.array([-1.0, 0, 0]), angle=50))
+        p = bar("ROOF SPOILER", c.more.get("spoiler_mat", "body"), P, [(-.05, -.010), (k * .9, -.008), (k, -.002), (k * .98, .004), (k * .5, .013), (-.05, .020)], np.array([-1.0, 0, 0]), angle=50)
+        o = np.argsort(P[:, 1])                                                                # (it runs out to nothing at its ends: no ears)
+        foot = np.stack([np.interp(p.V[:, 1], P[o, 1], P[o, j]) for j in range(3)], 1)
+        out.append(replace(p, V=foot + (p.V - foot) * np.maximum(1 - (np.abs(p.V[:, 1]) / np.abs(P[:, 1]).max()) ** 5, .02)[:, None] - [0, 0, .004]))
     # ---- on the roof
     if near:
         x = c.more.get("fin_x", c.form["cabin"][1] + .28)

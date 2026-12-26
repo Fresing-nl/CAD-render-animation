@@ -72,7 +72,8 @@ def slots_of(c: Car, tags=("car", "now")) -> tuple:
         o = max(cross(_ccw(_sym(o))).offset(w).to_polygons(), key=len) if w else _sym(o)
         out.append(Slot(name, drawn=("GRILLE",) if name == "grille" else ("INTAKE",), room=(.10, .03), **_on(f, "front", _ccw(o)), **more))
     lamp = np.asarray(c.lamp, float)[:, 1:]
-    out.append(Slot("headlamps", drawn=("HEAD LAMP", *(("DAY LIGHT",) if c.drl else ()), "POSITION LAMP", *(("INDICATOR",) if c.turn else ())), pair=True, room=(.14, .02), form="", **_on(f, "front", _ccw(lamp)), **more))
+    out.append(Slot("headlamps", drawn=("HEAD LAMP", *(("DAY LIGHT",) if c.drl else ()), "POSITION LAMP", *(("INDICATOR",) if c.turn else ())), pair=True, room=(.14, .02), form="",
+                    must=() if c.turn else ("dipped", "main", "front_position"), **_on(f, "front", _ccw(lamp)), **more))
     tail = np.asarray(c.tail, float)[:, 1:]
     kinds = ("tail", *(k for k, _o in c.zones))
     out.append(Slot("taillamps", drawn=("TAIL LAMP",), pair=True, room=(.12, .02), must=kinds, **_on(f, "rear", _ccw(tail)), **more))
