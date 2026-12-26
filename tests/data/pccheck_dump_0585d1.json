@@ -2393,13 +2393,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The invented slot digger drives over the app's beach into the sea: its digging chain, made by the app, goes down on a tilting boom and cuts a slot 4 m deep; its walls stand upright, the three cables lie on its bottom; a jump shows what playing shows; rendered small (processor, draft): judge the straight walls and the cables going in",
+   "what": "The invented slot digger drives over the app's beach: its digging chain, made by the app, goes down on a tilting boom and cuts a slot 4 m deep; its walls stand upright, the three cables lie on its bottom; a jump shows what playing shows; rendered small (processor, draft): judge the straight walls and the cables going in",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_slot",
-   "code": "90e70997cee92101"
+   "code": "763ee8b3fd85f2ca"
   },
   {
    "id": "animation.hand_keys",

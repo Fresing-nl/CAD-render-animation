@@ -3552,7 +3552,7 @@ def motion_wading(ctx):
 
 
 @line("motion.slot", "Live ground: a chain digs a deep, narrow slot, cables lie on its bottom", "next", (F,),
-      what="The invented slot digger drives over the app's beach into the sea: its digging chain, made by the app, goes down on a tilting boom and "
+      what="The invented slot digger drives over the app's beach: its digging chain, made by the app, goes down on a tilting boom and "
            "cuts a slot 4 m deep; its walls stand upright, the three cables lie on its bottom; a jump shows what playing shows; "
            "rendered small (processor, draft): judge the straight walls and the cables going in", order=936)
 def motion_slot(ctx):
@@ -3563,7 +3563,7 @@ def motion_slot(ctx):
     scene = ctx.fresh(os.path.join(DATA, slot_example.MODEL), quality="draft")
     s = scene.fresing
     t0 = time.time()
-    got = slot_example.set_up(scene, **slot_example.SHORT)
+    got = slot_example.set_up(scene, water=False, **slot_example.SHORT)     # (moving water: motion.wading)
     ctx.metric("slot.set_up", time.time() - t0, "s")
     t0 = time.time()
     animation.bake(scene, got["animation"])
