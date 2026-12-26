@@ -6,7 +6,7 @@ from __future__ import annotations
 import numpy as np
 
 from .. import cab_kit
-from ..cab_kit import Body, Cab, CabSize, CabType, arc, behind_hatch, cross, doorways, front_line, front_slot, intake_bellows, less, pressing, side_slot, sym
+from ..cab_kit import Body, Cab, CabSize, CabType, arc, behind_hatch, cross, doorways, front_arch, front_line, front_slot, intake_bellows, less, pressing, side_slot, sym
 from ..kit import Door, FRONT, SIDE, TOP, cutter, rbox, rect, revolve, rounded
 from ..truck_frame import Cab as Module, Mount, Seam
 from ..wheels import fender_liner
@@ -112,9 +112,9 @@ def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="gla
     s.strip("COWL LIP", "black", [(y, 1.934 + .014 * (abs(y) / 1.05) ** 3) for y in np.linspace(-1.02, 1.02, 21)], [(0, -.030), (.016, -.026), (.020, -.012), (.006, -.004), (0, -.004)])
     s.wipers(1.964, (.80, -.10), .72, .070)
     # ---- on the sides
-    s.flare([p for p in over[2:-1] if p[1] > .92], w=.080, out=.034, to=max(-.62, B.rear + .06))
-    s.rear_arch(-.02, .50, ARCH, 122, 178)
-    s.rear_arch(-.02, .50, ARCH, 14, 52)                                                 # before the wheel, down to the steps
+    s.flare([p for p in over[2:-1] if p[1] > .85], w=.080, out=.034, to=max(-.62, B.rear + .06))
+    s.rear_arch(-.02, .50, ARCH, 129, 178)
+    front_arch(c, -.02, .50, ARCH - .028, 14, 52, y=1.135)                                                 # before the wheel, down to the steps
     s.strip("ROOF GUTTER", "black", [(max(B.rear + .10, -.72), 2.722), (.2, 2.716), (.70, 2.700), (.88, 2.640)], [(0, -.010), (.018, -.008), (.022, .004), (.014, .008), (0, .004)], "side")
     s.marker(-.55, 1.180)
     if mirrors == "camera":
@@ -136,7 +136,7 @@ def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="gla
     if size == "sleeper":
         c.roof_deflector(s, (.12, -.74), 3.88, 1.00)
         c.out[:] = [p for p in c.out if p.name != "ROOF DEFLECTOR EDGE"]                # its ends stood out as a spike
-        if c.near:
+        if not c.away:
             for x in (-.64, -.28):
                 c.pair([rbox("DEFLECTOR FOOT", "chassis", (.10, .06, .012), (x, .62, float(B.roof_at(x, .62)) + .002), .003, 1)])
     if long and (d := min(.42, free - .17)) > .15:

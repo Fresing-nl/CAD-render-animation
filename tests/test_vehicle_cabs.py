@@ -136,7 +136,7 @@ def test_nothing_of_the_cab_goes_through_the_frames_parts(kind):
     """On its springs at every end of its travel, and tilted: the large pieces of the cab stay clear of bumper, lamps and steps."""
     from mathutils.bvhtree import BVHTree
     m = cab(kind)
-    big, still = ("CAB DOOR", "CAB", "FRONT WALL", "HATCH", "DOOR TRIM", "ARCH FLARE", "CORNER VANE"), ("BUMPER", "HEAD LAMP COVER", "INTAKE FRAME", "STEP", "LOWER LIP", "WHEEL HOUSE", "ARCH REAR")
+    big, still = ("CAB DOOR", "CAB", "FRONT WALL", "HATCH", "DOOR TRIM", "ARCH FLARE", "CORNER VANE"), ("BUMPER", "HEAD LAMP COVER", "INTAKE FRAME", "STEP", "LOWER LIP", "WHEEL HOUSE", "ARCH REAR", "ARCH FRONT", "AIR PIPE", "AIR BELLOWS")
     tree = lambda p: BVHTree.FromPolygons(p.V.tolist(), p.T.tolist())
     there = [(p.name, tree(p)) for p in m.fixed if p.name.startswith(still)]
     down, up = m.travel["up"]

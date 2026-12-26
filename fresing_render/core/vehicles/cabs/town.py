@@ -6,7 +6,7 @@ from __future__ import annotations
 import numpy as np
 
 from .. import cab_kit
-from ..cab_kit import Body, Cab, CabSize, CabType, arc, behind_hatch, cross, doorways, front_line, front_slot, intake_bellows, less, pressing, rear_doors, rear_linings, side_slot, sym
+from ..cab_kit import Body, Cab, CabSize, CabType, arc, behind_hatch, cross, doorways, front_arch, front_line, front_slot, intake_bellows, less, pressing, rear_doors, rear_linings, side_slot, sym
 from ..kit import Door, FRONT, SIDE, TOP, cutter, rbox, rect, revolve, rounded
 from ..truck_frame import Cab as Module, Mount, Seam
 from ..wheels import fender_liner
@@ -106,8 +106,8 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     s.wipers(1.792, (.70, -.08), .66, .066)
     # ---- on the sides
     s.flare([p for p in over[2:-1] if p[1] > .80], w=.105, out=.042, to=max(-.54, B.rear + .04))
-    s.rear_arch(-.04, ACZ, ARCH, 112, 176, y=1.135)
-    s.rear_arch(-.04, ACZ, ARCH, 8, 46, y=1.135)                                          # before the wheel, down to the steps
+    s.rear_arch(-.04, ACZ, ARCH, 126, 176, y=1.125)
+    front_arch(c, -.04, ACZ, ARCH - .028, 24, 50, y=1.030)                                          # before the wheel, down to the steps
     s.strip("ROOF GUTTER", "black", [(max(B.rear + .08, -1.45), 2.604), (.1, 2.602), (.62, 2.592), (.76, 2.545)], [(0, -.009), (.014, -.007), (.018, .003), (.012, .007), (0, .004)], "side")
     s.marker(*((-.158, 1.182) if short else (-.45, 1.110)))
     if mirrors == "camera":

@@ -47,6 +47,8 @@ SHOTS = [
     ("lamp_on", "--size {main} --dusk", "lamp", "The lamp at dusk", 960),
     ("under", "--size {main} --bare", "low", "From behind and below: the cab on its springs (tanks, boxes, side panels and the wheel house taken off)", 960),
     ("beside", "--size {main} --bare", "beside", "The gap between cab, frame and wheel, from the side", 960),
+    ("doorway", "--size {main} --with open_doors=door_fl", "doorway", "The driver's door open: step, floor, seats, the lining of the door", 960),
+    ("lid", "--size {main} --pose hatch=1", "lid", "The front lid open, as for the daily look", 960),
     ("tilted", "--size {main} --pose tilt=1,hatch=1", "tilted", "The cab tilted forward, its front hatch open", 960),
 ]
 SLOTS = {"bumper": "face", "headlamps": "lamp", "grille": "face", "mirrors": "door", "visor": "screen"}          # the choices of a part, and from where one sees them
@@ -149,7 +151,7 @@ def page(got, first=""):
 <h3>From every side</h3><div class="g3">{f('front')}{f('side')}{f('rear')}</div><div class="g2">{f('face')}{f('dusk')}</div>
 <h3>Every size of the cab</h3><div class="g{len(c['sizes'])}">{''.join(f('size_' + s) for s in c['sizes'])}{''.join(f('side_' + s) for s in c['sizes'])}</div>
 <h3>Close by</h3><div class="g3">{f('door')}{f('lamp')}{f('lamp_on')}</div>
-<h3>Doors</h3><div class="g2">{f('doors_driver')}{f('doors_all') if kind + '_doors_all' in J else ''}</div>
+<h3>Doors and lid</h3><div class="g3">{f('doors_driver')}{f('doorway')}{f('lid')}{f('doors_all') if kind + '_doors_all' in J else ''}</div>
 <h3>Other parts, named as in the app</h3><p>Each on the cab as it comes. They fit both cabs, and each choice changes the lamps with it.</p>{choices}
 <h3>Depth, in one grey</h3><div class="g2">{f('grey')}{f('grey_face')}</div>
 <h3>The cab on its springs</h3><p>Four air springs with a damper beside each, the tilting hinge in front, two locks behind, a roll bar, the tilt cylinder and a loop of hoses. The moving itself comes with task 0886. How far it moves is our own assumption: no maker gives a number.</p><div class="g3">{f('under')}{f('beside')}{f('tilted')}</div>

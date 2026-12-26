@@ -1687,7 +1687,7 @@ def side_slot(B: Body, name, x, z, box, **kw):
 
 
 # what more of task 0883c's cabs nobody sees from far away
-FAR_UNSEEN += ("GRILLE ROD", "GRILLE STAY", "INTAKE ROD", "INTAKE BAR", "LOWER SLOT", "HATCH GRIP", "CORNER SLOT", "ROOF DEFLECTOR EDGE", "INDICATOR", "CORNER SEAL")
+FAR_UNSEEN += ("GRILLE ROD", "GRILLE STAY", "INTAKE ROD", "INTAKE BAR", "LOWER SLOT", "HATCH GRIP", "CORNER SLOT", "ROOF DEFLECTOR EDGE", "INDICATOR", "CORNER SEAL", "DEFLECTOR STAY")
 
 
 # --------------------------------------------------------------------------------------------- open doors, and what an open cab shows (task 0883c)
@@ -1700,7 +1700,7 @@ def _shrunk(o, d):
 def doorways(c: Cab, s: Shell, doors, floor, tread=None):
     """What one sees when a door stands open; call it last, before ``done``. ``doors`` = (outline, ("door_fl", "door_fr"), (x, z) of the arm rest, (x, z) of the pocket) each.
     The dark back of the joints is opened, a rubber lies round the hole, under the floor's edge a sill box with a tread, two handles; the door gets a rim, an arm rest, a pull, a pocket."""
-    if not (c.swing and c.near):
+    if not c.swing or c.away:
         return
     S, B = s.S, s.B
     C = S.coarse(.010)
@@ -1765,9 +1765,17 @@ def doorways(c: Cab, s: Shell, doors, floor, tread=None):
                 c.out.append(w)
 
 
+def front_arch(c: Cab, x, z, r, a0, a1, y):
+    """The arch before the wheel, on the frame: it lies inside the cab's flare and runs down to the steps, so that nothing stands open there."""
+    a = np.radians(np.linspace(a0, a1, 14 if c.close else 4 if c.far else 7))
+    ring = [((x + k * math.cos(q)), z + k * math.sin(q)) for k, line in ((r + .027, a), (r, a[::-1])) for q in line]
+    p = plate("ARCH FRONT", "black", np.array(ring[::-1]), SIDE, y - .10, y, 0 if c.away else .008)
+    c.fixed += [p, p.mirrored()]
+
+
 def behind_hatch(c: Cab, s: Shell, z, half, blue=True):
     """What the daily look needs, on the wall behind the front lid: fillers for washer and coolant, the dipstick, the wipers' motor with its rods, the heater's air grille. ``z`` = (low, high)."""
-    if not c.near:
+    if c.away:
         return
     (P,), (N,) = front_line(s.S, [(0, z[0])])
     on = lambda y, q: front_line(s.S, [(y, q)])[0][0]                                                                         # noqa: E731
@@ -1787,10 +1795,12 @@ def behind_hatch(c: Cab, s: Shell, z, half, blue=True):
 def intake_bellows(c: Cab, x, y, z0, z1, r=.075, to=.16):
     """The air pipe under the stack on the back wall: a rubber bellows that stays on the frame, then a bend inwards to the filter."""
     k = 1 if y > 0 else -1
-    if not c.near:
-        c.fixed.append(tube("AIR PIPE", "black", [(x, y, z1), (x, y, z0)], r * .9, 6))
+    if c.away:
+        c.fixed.append(tube("AIR PIPE", "black", [(x, y, z1), (x, y, z0 + .05), (x, y - k * .05, z0 + .005), (x, y - k * to, z0)], r * .95, 4 if c.far else 6))
         return
     n = 9 if c.close else 4
     zs = np.linspace(z1 - .004, z0 + .16, 2 * n + 1)
     c.fixed.append(revolve("AIR BELLOWS", "rubber", [(r * (1.0 if i % 2 else .82), float(q)) for i, q in enumerate(zs)], 20 if c.close else 10, "z").moved(t=(x, y, 0)))
     c.fixed.append(tube("AIR PIPE", "black", [(x, y, z0 + .17), (x, y, z0 + .06), (x, y - k * .05, z0 + .015), (x, y - k * to, z0)], r * .80, 14 if c.close else 7, spline=3 if c.close else 0))
+COARSE["ARCH FRONT"] = COARSE["AIR PIPE"] = 2.0
+COARSE["ROOF DEFLECTOR"] = .6                                                          # it stands out by itself against the sky
