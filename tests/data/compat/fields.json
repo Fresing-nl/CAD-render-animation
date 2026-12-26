@@ -17395,6 +17395,36 @@
    ],
    "kind": "choice"
   },
+  "fr_boat": {
+   "files": [
+    "blender/boats.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_boat_level": {
+   "files": [
+    "blender/boats.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_boat_part": {
+   "files": [
+    "blender/boats.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_boat_rest": {
+   "files": [
+    "blender/boats.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_boat_shape": {
+   "files": [
+    "blender/boat_pieces.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bodies": {
    "files": [
     "blender/bodies.py"
@@ -19757,6 +19787,7 @@
    "files": [
     "blender/assets_scene.py",
     "blender/bg_workshop.py",
+    "blender/boats.py",
     "blender/build.py",
     "blender/camera_moves.py",
     "blender/draught.py",
@@ -22032,6 +22063,7 @@
   },
   "fr_ship_": {
    "files": [
+    "blender/boats.py",
     "blender/outdoor_looks.py"
    ],
    "kind": "derived"
@@ -22073,6 +22105,12 @@
   "fr_ship_way": {
    "files": [
     "blender/vessel_sail.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ship_wear": {
+   "files": [
+    "blender/boats.py"
    ],
    "kind": "derived"
   },
@@ -23045,6 +23083,7 @@
   },
   "fr_v": {
    "files": [
+    "blender/boats.py",
     "blender/lamps.py",
     "blender/outdoor_looks.py",
     "blender/underwater.py",
@@ -23172,6 +23211,7 @@
   },
   "fr_version": {
    "files": [
+    "blender/boat_pieces.py",
     "blender/condition.py",
     "blender/fade.py",
     "blender/float_wet.py",
