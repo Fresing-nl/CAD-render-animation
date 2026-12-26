@@ -24,7 +24,7 @@ pl.to_data()                                              # {"terrain", "scatter
   file with entities of its own, a cut-off JSON answer (ask again). A cut-off XML / `.osm` file is read as far as it goes and
   `notes` says so.
 - Ask for these keys: `highway railway waterway water natural landuse leisure amenity aeroway man_made building barrier
-  place=square|island`, ways and relations, plus nodes `natural=tree`.
+  place=square|island`, ways and relations, plus nodes `natural=tree` and the railway's points (`mapdata.RAIL_POINTS`, task 0906a).
 
 ## `real_place.make(…)` → `Place`
 
@@ -61,7 +61,7 @@ pl.to_data()                                              # {"terrain", "scatter
 - `building:part` is not read. A road on a slope as steep as a cliff digs as deep as it needs to stay drivable.
 - Footpaths, cycle paths, driveways and car-park aisles are **painted** on the ground, not roads of their own.
 - A road runs over a brook or a river up to 20 m wide as it is; wider, or over a road or railway, it needs a bridge.
-- Railways: the gravel bed is painted, no rails. Fences and walls are counted in `left_out`.
+- Railways: the gravel bed is painted, no rails; with `make(rails=True)` real tracks: `Place.rails` (task 0906a, `tasks/0906/REAL-RAILS.md`). Fences and walls are counted in `left_out`.
 - A river that is an area in the map is level water; one that falls more than 3 m inside the square becomes a river
   along its middle line, without islands. Ditches are cut into the ground without water.
 - A single tree stands on the plants' own grid: up to a few metres beside its place in the map.
