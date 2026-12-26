@@ -93,7 +93,7 @@ def _rooms(v, g):
     m = a + .36 * L
     out = [(min(a, g.step - g.lean) - .5, c + .5, -g.b - .2, g.b + .2, z - .2, r + .1), (a - .3, c + .4, -3.6, 3.6, r - .2, r + 1.65)]
     e = min(a, g.step - g.lean)
-    out.append((e - .3, e + .6, -.3, .3, z - .9, z))                    # the stern light under the edge of her deck
+    out.append((e - .3, e + 1.4, -.3, .3, z - .9, z))                    # the stern light under the edge of her deck
     if g.wing > 0:
         out.append((m - 3.6, m + 5.3, -w, w, z - .2, r + .6))
     else:
