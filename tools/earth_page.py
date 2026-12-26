@@ -34,11 +34,11 @@ KINDS: dict = {
     "skid_steer": ("Skid steer loader", "2.0, 2.8 and 3.8 t. Its wheels do not steer: one side runs faster than the other. The driver climbs in over the bucket.", [
         ("corner", "3.8 t, front corner", "--size 38 --shots corner"), ("rear", "3.8 t, rear corner", "--size 38 --shots rear"),
         ("up", "Arms up, bucket tipped: they go up straight, on two links", "--size 38 --pose raise=70,tip=-40 --cam \"4.6,3.4,2.3 -.5,0,1.45 36 .85\""),
-        ("small", "2 t, arms on one hinge", "--size 20 --set arm=skid_radial --shots corner"), ("cab", "Closed driver's place, door open", "--size 38 --set place=skid_cab,doors=open --pose raise=70 --cam \"4.2,2.6,1.9 -.4,0,1.15 42 .75\""),
+        ("small", "2 t, arms on one hinge", "--size 20 --set arm=skid_radial --shots corner"), ("cab", "Closed driver's place, door open", "--size 38 --set place=skid_cab,doors=open --pose raise=70 --cam \"5.4,4.0,2.3 -.35,0,1.75 36 .85\""),
         ("old", "The nineties: square body, painted cage", "--size 28 --set body=skid_old,place=skid_cage_old,arm=skid_radial,run=skid_block --shots corner"), ("grey", "Grey: only the shape speaks", "--size 38 --grey --shots corner")]),
     "track_loader": ("Compact track loader", "3.7 and 4.7 t: a skid steer on rubber tracks.", [
         ("corner", "4.7 t, front corner", "--size 47 --shots corner"), ("rear", "4.7 t, rear corner", "--size 47 --shots rear"),
-        ("up", "Arms up", "--size 47 --pose raise=70,tip=20 --cam \"4.8,3.8,2.2 -.6,0,1.6 35 .85\""), ("small", "3.7 t with a closed driver's place and forks", "--size 37 --set arm=skid_radial,place=skid_cab,tool=forks --shots corner")]),
+        ("up", "Arms up", "--size 47 --pose raise=70,tip=20 --cam \"5.6,4.4,2.5 -.45,0,1.85 35 .85\""), ("small", "3.7 t with a closed driver's place and forks", "--size 37 --set arm=skid_radial,place=skid_cab,tool=forks --shots corner")]),
     "dumper": ("Dumper that bends in the middle", "25, 29 and 39 t, six wheels. It steers by bending behind the cab and tips to the back.", [
         ("corner", "25 t, front corner", "--size 25 --shots corner"), ("rear", "25 t, rear corner", "--size 25 --shots rear"),
         ("up", "39 t: body up, bent to the side", "--size 39 --pose tip=70,steer=30 --cam \"5.5,11.5,4.2 -4.2,-.6,2.6 30 .9\""), ("large", "39 t", "--size 39 --shots corner"),

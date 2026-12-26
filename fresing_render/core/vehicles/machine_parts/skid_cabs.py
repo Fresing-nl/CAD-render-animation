@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .. import earth_kit as X
-from ..earth_kit import BOTH, K, drawn, few, pick, rounded, tube
+from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded, tube
 from ..kit import SIDE, TOP, Door, Model, rbox
 from ._kit import Mount, Place, plate
 from .earth_cabs import seat
@@ -227,10 +227,15 @@ def panes(m, c, v):
         a = at + R @ np.array([0, long - .055, .022])
         b = at + R @ np.array([.22, long * .52, .028])
         door += few(tube("WIPER", "blackpaint", [a, b], .005, 6), tube("WIPER", "seal", [b + R @ np.array([.03, .20, -.004]), b + R @ np.array([-.02, -.17, -.004])], .006, 6), rbox("WIPER MOTOR", "plastic", (.03, .09, .05), a - R[:, 2] * .008, .006, 1))
+    hinge = np.array((float(at[0]) + .11, w + .004, float(zk)))       # the foot of the door reaches forward: the hinge stands between, or it would swing into the arm
+    t = math.radians(75.0 if v.doors == "open" else 0.0)
+    Q = np.array([[math.cos(t), -math.sin(t), 0], [math.sin(t), math.cos(t), 0], [0, 0, 1.0]])
     for p in X.flat(door):
+        if t:
+            p = p.moved(Q, hinge - Q @ hinge)
         p.node = "door_fl"
         m.parts.append(p)
-    m.doors["door_fl"] = Door((float(at[0]) + .11, w + .004, float(zk)), "z", 75.0)       # the foot of the door reaches forward: the hinge stands between, or it would swing into the arm
+    m.doors["door_fl"] = Door(tuple(hinge), "z", 75.0)
 
 
 def rear_pane(c) -> list:

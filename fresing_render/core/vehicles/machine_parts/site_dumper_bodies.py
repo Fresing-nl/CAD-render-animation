@@ -82,7 +82,7 @@ def hood(b, k, xh, xr, zt, zb, yh, badge):
     if K.close():
         for s in BOTH:
             w = K.against((xh - min(long * .5, .42 * k), s * (yh + .0008), zt - .24 * k), (0, s, 0))
-            b.add(*[p.moved(t=(-(p.V[:, 0].max() + p.V[:, 0].min()) / 2, 0, 0)).moved(*w) for p in X.bold(badge, .105 * k)])
+            b.add(*[p.moved(t=(-(p.V[:, 0].max() + p.V[:, 0].min()) / 2, 0, 0)).moved(*w) for p in X.bold(badge, min(.105 * k, .17 * long))])
             b.add(X.slab("COVER LATCH", "blackpaint", rounded([(xh - .09 * k, zb + .10 * k), (xh - .05 * k, zb + .10 * k), (xh - .05 * k, zb + .17 * k), (xh - .09 * k, zb + .17 * k)], .008, 3), SIDE, *sorted((s * (yh - .003), s * (yh + .006))), .003))
     if near:
         for s in BOTH:
