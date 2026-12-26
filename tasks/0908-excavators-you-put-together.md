@@ -36,6 +36,7 @@
 | **d** | On wheels, walking, and the other special ones | Opus · High | his OK on b, a's note, p's part 2 | pictures |
 | **e** | All the attachments, also under a tiltrotator | Opus · High | a's note, p's part 3, 0891h green | pictures |
 | **f** | In the app: stands on the slope, walks, digs, grades | Opus · High | a on `main`; c or d; 0898b on `main` | **clip** |
+| **g** | Ready set-ups: bucket with thumb, demolition, long reach … (owner 26 Dec) | Opus · Medium | c, e, 0915 on `main` | pictures |
 
 Random by use, the page and ready machines: 0891j takes the excavators in as rows; no part of its own here.
 
@@ -121,3 +122,22 @@ On wheels 7 – 22 t (twin tyres, blade and feet, axle that rocks, plates and la
 5. Nothing in Python while playing.
 
 **Clip for his OK ("WAITING FOR YOU:"):** a walking excavator climbs a hillside, stands level, digs; a 22 t pulls a bank smooth with its tiltrotator.
+
+# 0908b, round 2 – More detail on the 22 t (owner, 26 Dec)
+
+> "It looks decent, but could get some more details." (Spelling put right by the lead.)
+
+**The way it is built is accepted; the 22 t gets one more round, in the same session.** Its section with the lead's list: `tasks/answers/2026-12-26.md`, 0908b. **The Close-up limit for an excavator is 350,000 triangles from now on** (was 200,000; the 22 t stands at 199,552, so there was no room left). Normal stays 60,000. Then the walking excavator, as in the brief: it does not wait for his answer on round 2. c and d still wait for that answer.
+
+# 0908g – Ready set-ups
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0908c, 0908e and 0915 on `main`
+**Started by:** owner, 26 Dec 2026: "Also different excavator configurations, like with an excavator bucket thumb and others."
+**Area:** new `core/vehicles/machine_sets/excavators.py` (or the place 0891j has made), its rows on the vehicle page, tests, guide
+
+1. **One click gives the whole machine:** size, arm, coupler, tool, extra tools beside it, guards, paint, lamps. Every choice can be changed afterwards.
+2. **To begin with, sixteen:** digging bucket · **bucket with hydraulic thumb** (sorting stone, wood, rubble) · trench with narrow bucket · ditch with tilting bucket · tiltrotator with gripper laying pipe · kerbs and paving · hydraulic hammer · demolition with shears and guards · high demolition arm · sorting grab · long reach on a dyke · clamshell for deep pits · auger or sheet-pile grab · forest with harvester or mulcher · amphibious · rail.
+3. **His own set-up is saved** and stands beside them.
+4. What does not go together (a thumb beside a hammer) is said in one sentence, as in 0908e.
+5. The thumb closes against the bucket's teeth at every size: no gap, no overlap, over its whole way.
+**Done when:** a sheet with the sixteen, large enough to judge, and the bucket with thumb holding a stone from close by, **for the owner's OK** · one green `[full run]`, report, queued.
