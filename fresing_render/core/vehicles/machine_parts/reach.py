@@ -20,6 +20,11 @@ def lines(v) -> dict:
     return {"rear": v.rear, "tower": x1 - l / 2, "battery": x1 + l / 2, "front": x1 + l / 2 + .28, "y": y, "leg": y - .175, "nose": v.tyre_r + .05}
 
 
+def slide_y(width: float) -> float:
+    """Half the distance between the two cylinders that slide the mast: beside the lifting cylinders, whatever the width."""
+    return round(min(.30, (width - .47) / 2 - .10), 4)
+
+
 @drawn("body")
 def chassis(m, v):
     q = lines(v)
@@ -28,7 +33,8 @@ def chassis(m, v):
     plan = soft([(X0, -y), (X3, -y), (X3, y), (X0, y)], [r, .03, .03, r])
     # ---- the frame all round, low, with the step cut in at the left
     step = [(soft([(X1 + .015, f - .17), (X2 - .015, f - .17), (X2 - .015, f + .5), (X1 + .015, f + .5)], .035), SIDE, y - .13, y + .1, .014), (circle(-v.wheelbase, 0, .205, 32), TOP, -.1, 2 * v.rear_r + .04)]
-    step += [(rect(s * .30 - .05, .125, s * .30 + .05, .26, .02, 3), FRONT, X1 - .02, X3 + .1) for s in L.BOTH]              # the cylinders that slide the mast
+    c = slide_y(v.width)
+    step += [(rect(s * c - .05, .125, s * c + .05, .26, .02, 3), FRONT, min(X1 - .02, X3 - .80), X3 + .1) for s in L.BOTH]              # the cylinders that slide the mast
     m.add(shell("CHASSIS", "greypaint", [(plan, TOP, u, 2.0), (soft([(X0, u + .03), (X0 + .06, u), (X3, u), (X3, f + .02), (X0, f + .02)], .025), SIDE, -y - .1, y + .1)], .018, holes=step))
     m.add(turned("DRIVE MOTOR", "castiron", [(0, 2 * v.rear_r + .004), (.075, 2 * v.rear_r + .004), (.110, 2 * v.rear_r + .03), (.110, f + .1), (0, f + .1)], 30 if m.near else 7).moved(L.UP, (-v.wheelbase, 0, 0)))
     # ---- the cover over the drive at the back, its top falling to the seat
@@ -52,7 +58,7 @@ def chassis(m, v):
         n = "FR R%d" % round(v.lifts * 10)
         m.logo = []
         for s in L.BOTH:
-            m.add([p for p in _name(n, .050, (X1 - .115 if s > 0 else X2 - .10, s * (y + .001), f + .245), (0, s, 0))])
+            m.add([p for p in _name(n, .044, ((X2 + X3) / 2, s * (y - .0025), f + .32), (0, s, 0))])
     # ---- the wall behind the seat, on the right
     m.add(shell("SIDE PANEL", "body", [(soft([(X1 - .03, f), (X2 + .03, f), (X2 + .03, D - .02), (X2 - .08, D - .09), (X1 + .08, D - .09), (X1 - .03, D - .02)], [.01, .01, .02, .08, .08, .02]), SIDE, -y + .012, -y + .045)], .012))
     m.add(L.mat_of(X1 + .01, X2 - .01, -y + .05, y - .135, f + .012), rbox("STEP MAT", "rubber", (X2 - X1 - .06, .11, .010), ((X1 + X2) / 2, y - .072, f - .167), .003, 1))
@@ -116,13 +122,13 @@ def place(m, v):
 def sled(m, v):
     """What the mast stands on: a frame across between the legs, its rollers in their rails. x = 0 the mast's back."""
     w, d, s = v.wide / 2, v.long, v.r
-    holes = [rect(-w * .40, .13, w * .40, .24, .03, 5), *[rect(q * .30 - .045, .135, q * .30 + .045, .245, .02, 3) for q in L.BOTH]]
+    holes = [rect(-w * .40, .13, w * .40, .24, .03, 5), *[rect(q * slide_y(2 * w + .37) - .045, .135, q * slide_y(2 * w + .37) + .045, .245, .02, 3) for q in L.BOTH]]
     m.add(slab("MAST SLED", "blackpaint", rect(-w + .05, .085, w - .05, .285, .02, 4), FRONT, -d, -d + .014, .004, holes=holes if m.near else ()),
           *[rbox("MAST SLED", "blackpaint", (d - .034, 2 * w - .27, .018), (-d / 2 - .007, 0, z), .004, 1) for z in (.094, .276)])
     m.two(rbox("MAST SLED CHEEK", "blackpaint", (d + .15, .022, .17), (-d / 2 + .075, w - .046, .185), .006, 1))
     if m.near:
         for x in (-d + .035, .105):
-            m.two(turned("SLED ROLLER", "greased", [(0, -.014), (.046, -.014), (.050, -.009), (.050, .009), (.046, .014), (0, .014)], 30 if m.close else 14).moved(t=(x, w - .012, .158)))
+            m.two(turned("SLED ROLLER", "greased", [(0, -.018), (.046, -.018), (.050, -.013), (.050, .013), (.046, .018), (0, .018)], 30 if m.close else 14).moved(t=(x, w - .010, .158)))
     m.box(-d, 0, w, .08, .28)
 
 
@@ -144,12 +150,13 @@ def rig(v, base):
     x0 = r.nodes["mast"].at[0]
     out = .57 + .065 * (v.lifts - 1.4)
     r.puts.insert(0, Put("reach_sled", {"wide": round(v.arm_wide, 3), "long": .095, "r": round(o.s, 3)}, "reach", (x0, 0.0, 0.0), "arm"))
-    r.rams += [Ram(f"reach_{t}", f"Cylinder that slides the mast, {t}", (base, (x0 - .88, q * .30, .19)), ("reach", (x0 - .06, q * .30, .19)), .026) for q, t in ((1, "left"), (-1, "right"))]
+    c = slide_y(v.arm_wide + .37)
+    r.rams += [Ram(f"reach_{t}", f"Cylinder that slides the mast, {t}", (base, (x0 - .88, q * c, .19)), ("reach", (x0 - .053, q * c, .19)), .026) for q, t in ((1, "left"), (-1, "right"))]
     r.moves = [Move("lift", "Forks at", 0.0, o.lift, "m", .01, .08), Move("reach", "Mast slid out", 0.0, round(out, 2), "m", .01), MOVES[2], MOVES[3]]
     return r
 
 
-MOVES = (Move("lift", "Forks at", 0.0, 10.5, "m", .01, .08), Move("reach", "Mast slid out", 0.0, .70, "m", .01), Move("tilt", "Forks tilted back", -2.0, 4.0, "°", .5), Move("side", "Forks to the left", -.07, .07, "m", .01))
+MOVES = (Move("lift", "Forks at", 0.0, 10.5, "m", .01, .08), Move("reach", "Mast slid out", 0.0, .70, "m", .01), Move("tilt", "Forks tilted back", -2.0, 4.0, "°", .5), Move("side", "Forks to the left", -.05, .05, "m", .01))
 
 
 def wheels(v):

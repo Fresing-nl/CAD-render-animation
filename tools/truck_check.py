@@ -6,6 +6,8 @@ import argparse
 import os
 import sys
 
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS"):                          # one thread each: beside other programs they wait for each other (100 s instead of 8)
+    os.environ.setdefault(_k, "1")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "tools"), os.path.join(ROOT, "tests")]
 

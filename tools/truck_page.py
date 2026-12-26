@@ -1,0 +1,102 @@
+"""The owner's page of the forklifts and warehouse trucks (task 0891c): pictures and ``index.html`` with a tick and a remark per kind.
+
+    ~/venv/bin/python tools/truck_page.py --out tasks/0891_page/c [--only stacker,reach] [--part 1/3] [--samples 14]
+    ~/venv/bin/python tools/truck_page.py --out tasks/0891_page/c --page-only
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import os
+import sys
+
+sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__))), os.path.dirname(os.path.abspath(__file__))]
+LINDE = "https://www.linde-mh.com/media/Datasheets/"
+
+# (id, title, what to look at, {start: its first look}, [(what one sees, start, {pose or choice}, view[, grey])], [(what, real, ours)], [(source, link)])
+FRONT, REAR = "low:corner", "low:rear"
+
+
+def usual(a, b, ends, close=(), more=()):
+    """The pictures each kind has: ``a`` = its start, ``b`` = the second look, ``ends`` = [(words, choices, view)] of what moves."""
+    return [("Front", a, {}, FRONT, False), ("The same, grey: only the shape", a, {}, FRONT, True), ("Rear", a, {}, REAR, False), *((w, a, {}, v, False) for w, v in close),
+            *((w, a, g, v, False) for w, g, v in ends), ("The second look", b, {}, FRONT, False), *more]
+
+
+KINDS = [
+    ("reach", "Reach truck", "The driver sits sideways; the mast slides out between the legs.",
+     usual("reach_1_6t", "reach_2_5t", [("Mast in, forks down", {"to_reach": 0, "to_lift": 0}, "side"), ("Mast slid out, forks up", {"to_reach": .58, "to_lift": 7}, "side")], [("The driver's place", "-1.05 0 1.25;-.7 -1 .75;1.7")]),
+     [("Length without a load", "2,366 – 2,673", "2,490 (1.6 t)"), ("Width", "1,270", "1,270"), ("Roof", "2,110", "2,110"), ("Mast slides out", "572 – 644", "580 – 640")], [("Linde R14 – R25", LINDE + "EN_ds_r14_r25_hd_w_n_1120_en_d_1224_view_1.pdf")]),
+    ("order_picker", "Order picker", "One stands on it and fills pallets by hand; step and back pad go up together.",
+     usual("order_picker_1_6t", "order_picker_2_5t", [("Step down", {"to_step": 0, "to_lift": 0}, "low:side"), ("Step and forks up", {"to_step": .8, "to_lift": .125}, "low:side")], [("Where he stands", "-1.75 0 .95;-.45 -1 .75;1.35")]),
+     [("Length", "2,655", "2,650"), ("Width", "800", "800"), ("Height", "1,422", "about 1,360")], [("Linde N16", LINDE + "EN_ds_n16_li_1115_en_a_0819_view.pdf")]),
+    ("stacker", "Stacker, walked", "Stacks pallets; the forks lie over two legs with rollers.",
+     usual("stacker_1_4t", "stacker_2t", [("Forks down, tiller up", {"to_lift": 0, "to_tiller": 0}, "side"), ("Forks up, tiller down", {"to_lift": 2.8, "to_tiller": 82}, "side")], [("Tiller, cover, guard", "-1.45 0 .75;-1 .7 .5;1.4")]),
+     [("Length without the tiller", "1,950", "1,950"), ("Width", "800", "800"), ("Mast, lowered", "1,915", "1,872"), ("Lifts to", "1,844 – 5,316", "1,600 – 5,400")], [("Linde L14 – L20", LINDE + "EN_ds_l14_20_br1173_en_b_0315_view.pdf")]),
+    ("pallet_ride", "Pallet truck to ride on", "The step and the side bars fold.",
+     usual("pallet_ride_2t", "pallet_ride_2_5t", [("Step down", {"to_platform": 0, "to_lift": 0}, "low:side"), ("Step folded up, forks up", {"to_platform": 88, "to_lift": .125}, "low:rear")], [("Handle and tops", "-1.35 0 1.0;-.8 .8 .7;1.0")]),
+     [("Length", "2,276 / 3,526", "2,276 / 3,526"), ("Width", "790", "790"), ("Lifts", "125", "125")], [("Linde T20 / T25", LINDE + "EN_ds_t20_25_ap_sp_1156_en_c_0225_view.pdf")]),
+    ("pallet_walk", "Pallet truck, walked", "One walks before it with the tiller; it drives itself.",
+     usual("pallet_walk_1_6t", "pallet_walk_2t", [("Forks down, tiller up", {"to_lift": 0, "to_tiller": 0}, "low:side"), ("Forks up, tiller down and turned", {"to_lift": .125, "to_tiller": 70, "to_steer": 40}, "low:rear")], [("Load rollers", "0 0 .08;.6 1 .35;.75")]),
+     [("Length, tiller up", "2,102", "about 2,050"), ("Width", "720", "700 / 720"), ("Lifts", "125", "125")], [("Linde T16P / T20P", LINDE + "EN_ds_t16_t20_p_1155_en_b_0725_view.pdf")]),
+    ("pallet_hand", "Pallet truck by hand", "Pumped with its handle; the forks push their rollers down.",
+     usual("pallet_hand_2_5t", "pallet_hand_2t", [("Down", {"to_lift": 0, "to_tiller": 0}, "low:side"), ("Pumped up, handle down", {"to_lift": .12, "to_tiller": 60}, "low:side")], [("Pump and wheels", "-1.05 0 .28;-.8 1 .45;.7")]),
+     [("Length", "1,550", "1,563"), ("Over the forks", "525", "550"), ("Lifts", "115", "120")], [("Linde M25", LINDE + "EN_ds_m25_br033_01_en_a_0318.pdf")]),
+    ("tow", "Tow tractor with trolleys", "None to four trolleys, empty or loaded; each follows on its own drawbar.",
+     usual("tow_tractor_6t", "tow_tractor_8t", [("Straight, one trolley empty", {"arm_count_": 1, "arm_load": "none"}, "low:side"), ("Train in a curve", {"to_curve": 20, "to_steer": 30}, "high")], [("Seat, wheel, step", "-.45 0 .85;-.5 1 .55;1.5")]),
+     [("Length", "1,830", "1,830 (+ coupling)"), ("Width", "996", "996"), ("Roof", "1,915", "1,915"), ("Deck", "645", "645")], [("Linde P60 / P80", LINDE + "EN_ds_p60_p80_1191_01_en_c_0523_view.pdf")]),
+    ("agv", "Stacker without a driver", "A laser on top finds the way, scanners low at the corners see people.",
+     usual("stacker_agv_1_2t", "stacker_agv_1_6t", [("Forks down", {"to_lift": 0}, "side"), ("Forks up", {"to_lift": 1.85}, "side")], [("Scanners and screen", "-1.5 0 .65;-1 .75 .35;1.3")]),
+     [("Length", "1,785", "1,910"), ("Width", "887", "887"), ("Mast, lowered", "1,415", "1,397"), ("Laser", "about 2,200", "2,146")], [("Linde L-Matic core", LINDE + "EN_ds_l_matic_core_1195_01_en_b_0425_view.pdf")]),
+]
+
+
+def page() -> str:
+    import vehicle_sheet as VS
+    e = html.escape
+    out = []
+    for k, (i, title, about, shots, sizes, links) in enumerate(KINDS, 1):
+        figs = "".join(f'<figure><a href="img/{i}_{n}.jpg"><img loading="lazy" src="img/{i}_{n}.jpg" width="760" height="570" alt="{e(title)}: {e(q[0])}"></a><figcaption>{e(q[0])}</figcaption></figure>' for n, q in enumerate(shots, 1))
+        rows = "".join(f"<tr><th>{e(a)}</th><td>{e(b)}</td><td>{e(c)}</td></tr>" for a, b, c in sizes)
+        src = " · ".join(f'<a href="{e(u)}">{e(t)}</a>' for t, u in links)
+        out.append(f'<section class="d" id="{i}"><label class="h"><input type="checkbox" data-id="{i}" value="{k}"><h2>{k}. {e(title)}</h2></label><p>{e(about)}</p><div class="two">{figs}</div>'
+                   f'<div class="wide"><table><thead><tr><th>mm</th><th>Real</th><th>Ours</th></tr></thead><tbody>{rows}</tbody></table></div><p class="src">Real ones to compare with: {src}</p>'
+                   f'<label>Anything to change? <input type="text" data-n="{k}" placeholder="Leave empty when it is good"></label></section>')
+    style = VS.STYLE + (":root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}.two{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;margin-bottom:14px}"
+                        "figure{margin:0}figcaption{font-size:.88em;opacity:.8;margin-top:3px}.two img{width:100%;height:auto;display:block}.wide{overflow-x:auto}table{border-collapse:collapse;font-size:.92em}td,th{text-align:left;padding:3px 14px 3px 0}.src{font-size:.88em}")
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forklifts and warehouse trucks (0891c)</title><style>{style}</style></head><body>'
+            f'<div class="band top"><div class="in"><h1>Forklifts and warehouse trucks</h1><p>{len(KINDS)} kinds, each with what moves at both ends and a second look. Tick what is good; write what should be different. Then press Copy my picks and paste it in the chat. '
+            'Our own shapes, no make. Pictures, not load charts.</p></div></div><main class="band"><div class="in">' + "".join(out) +
+            '</div></main><div id="bar"><div class="in"><input type="text" id="note" placeholder="A note about all of them"><button id="copy">Copy my picks</button><div id="out"></div></div></div>'
+            f'<script>{VS.SCRIPT.replace("__TASK__", json.dumps("0891c"))}</script></body></html>')
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--out", required=True)
+    p.add_argument("--only", default="", help="kinds, by commas")
+    p.add_argument("--part", default="1/1", help="which share of the kinds: 2/3")
+    p.add_argument("--width", type=int, default=760)
+    p.add_argument("--samples", type=int, default=14)
+    p.add_argument("--missing", action="store_true", help="only pictures that are not there yet")
+    p.add_argument("--page-only", action="store_true")
+    a = p.parse_args(argv)
+    img = os.path.join(a.out, "img")
+    os.makedirs(img, exist_ok=True)
+    if not a.page_only:
+        import bpy                                                     # noqa: F401
+        import truck_sheet as T
+        only, (k, n) = [q for q in a.only.split(",") if q], (int(q) for q in a.part.split("/"))
+        for i, _t, _a, shots, _s, _l in [q for q in KINDS if not only or q[0] in only][k - 1::n]:
+            for grey in (False, True):
+                todo = [(f"{i}_{m}", q[1], q[2], q[3]) for m, q in enumerate(shots, 1) if q[4] == grey and not (a.missing and os.path.exists(os.path.join(img, f"{i}_{m}.jpg")))]
+                if todo:
+                    T.shoot(todo, img, a.width, a.samples, grey)
+    with open(os.path.join(a.out, "index.html"), "w", encoding="utf-8") as f:
+        f.write(page())
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
