@@ -211,7 +211,7 @@ def house(q):
         s, x, z = g.s, g.x, g.z
         b.s = s
         near = X.near()
-        W, zr, zf = v.width / 2 - .02, v.ring[2], z(1.50)
+        W, zr, zf = g.n.get("house", v.width) / 2 - .02, v.ring[2], z(1.50)
         deck, bay = v.deck, BAY * s
         x0, x1 = x(HOUSE[0]), x(HOUSE[1])
         cab = v.seat[0] - v.room[0] / 2                               # the cab's rear
@@ -266,7 +266,7 @@ def house(q):
             m = Model([])
             K.work_lamp(m, "work.front", (front - .62 * s, -(W + bay) / 2, deck + .045 * s), (1, 0, -.15), size=(.15, .11, .06))
             ym = -W - .10 * s                                         # the right mirror on a bow, on the tank's house
-            b.add(tube("MIRROR ARM", "blackpaint", [(front - .30 * s, -W + .06 * s, deck - .30 * s), (front - .12 * s, ym, deck - .22 * s), (front - .12 * s, ym, deck + .28 * s)], .012, pick(8, 4, 3)),
+            b.add(X.pipe([(front - .30 * s, -W + .06 * s, deck - .30 * s), (front - .12 * s, ym, deck - .22 * s), (front - .12 * s, ym, deck + .28 * s)], .012, .06, name="MIRROR ARM", nuts=False, n=6),
                   X.pressed("MIRROR CASE", "plastic", [(front - .10 * s, deck - .12 * s), (front - .05 * s, deck - .12 * s), (front - .05 * s, deck + .26 * s), (front - .10 * s, deck + .26 * s)], .02, SIDE, ym - .09 * s, ym + .09 * s, .015, pick(4, 1, 1), pick(3, 1, 1)),
                   rbox("MIRROR GLASS", "mirror", (.004, .145 * s, .34 * s), (front - .101 * s, ym, deck + .07 * s), 0, 0))
             for e in BOTH:
@@ -308,7 +308,7 @@ def brackets(b, g, q) -> None:
         for i in range(5):
             y = (-.12 + .06 * i) * s
             b.add(rbox("VALVE", "greypaint", (.20 * s, .042 * s, .09 * s), (x(-1.18), y, zf + .20 * s), .004, 1))
-            b.add(*X.pipe([(x(-1.04), y, zf + .10 * s), (x(-.90), y, zf + .10 * s), (x(-.86), y - .10 * s, zf + .03 * s), (x(-.70), y - .10 * s, zf + .03 * s)], .011 * s, .03 * s) if i % 2 == 0 else ())
+            b.add(*few(*X.pipe([(x(-1.04), y, zf + .10 * s), (x(-.90), y, zf + .10 * s), (x(-.86), y - .10 * s, zf + .03 * s), (x(-.70), y - .10 * s, zf + .03 * s)], .011 * s, .03 * s) if i % 2 == 0 else ()))
 
 
 @drawn
@@ -340,7 +340,7 @@ def weight(q):
     def make(v):
         g = Spot(v)
         b = Bench(v)
-        s, W, x1 = g.s, v.width / 2, g.x(HOUSE[0]) - .015
+        s, W, x1 = g.s, g.n.get("house", v.width) / 2, g.x(HOUSE[0]) - .015
         x0, zf = v.rear, v.ring[2] + .10 * s
         z1 = v.deck + .02 * s
         cut = (.42, .30) if q.fall else (.22, .16)
@@ -349,7 +349,7 @@ def weight(q):
         m = 2 if q.fall else 3                                        # cast slabs on each other
         Z = np.linspace(zf, z1, m + 1) if m > 2 else np.array([zf, zf + (z1 - zf) * .40, z1])
         for i, (a, c) in enumerate(zip(Z, Z[1:])):
-            b.add(X.pressed("COUNTERWEIGHT", "greypaint" if i == 0 and q.fall else "body", o, rr, TOP, a, c - .006, (.02 * s, (.07 if i == m - 1 else .02) * s), pick(9, 4, 1), pick(4, 2, 1)))
+            b.add(X.pressed("COUNTERWEIGHT", "greypaint" if i == 0 and q.fall else "body", o, rr, TOP, a, c - .006, (.02 * s, (.07 if i == m - 1 else .02) * s), pick(9, 5, 1), pick(4, 3, 1)))
         if X.near():
             for e in BOTH:                                            # lifting eyes, tail lamps, the bolts that hold it
                 b.add(tube("LIFTING EYE", "castiron", [((x0 + x1) / 2, e * W * .5 - .07 * s, z1 - .02), ((x0 + x1) / 2, e * W * .5 - .07 * s, z1 + .06 * s), ((x0 + x1) / 2, e * W * .5 + .07 * s, z1 + .06 * s), ((x0 + x1) / 2, e * W * .5 + .07 * s, z1 - .02)], .018 * s, pick(8, 5, 3)))

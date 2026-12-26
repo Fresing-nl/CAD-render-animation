@@ -10,9 +10,9 @@ import numpy as np
 from .. import earth_kit as X
 from ..earth_kit import BOTH, K, drawn, math, pick, rounded, tube
 from ..kit import FRONT, SIDE, TOP, Model, cross, m3, part, prism, rbox, revolve, solid
-from ._kit import Arm, Field, Line, Move, Node, Number, Option, Put, Rig, Shape
+from ._kit import Arm, Field, Move, Node, Number, Option, Put, Rig, Shape
 from .rig_house import Bench, Spot, few, flat
-from .rig_mast import BACK, FACE, FOOT, HALF, LEAN, UP, long_hose, mast_rig
+from .rig_mast import FACE, FOOT, HALF, LEAN, UP, long_hose, mast_rig
 
 AXIS = 1.90                                                           # where the bar stands, before the mast
 DRIVE = 1.95                                                          # the drive's lower end, all the way down
@@ -73,9 +73,9 @@ def sections(top) -> tuple:
 
 
 # --------------------------------------------------------------------------------------------- the drive
-def claws(z0, z1, s, name="SLEDGE") -> list:
+def claws(z0, z1, s, name="SLEDGE", axis=AXIS) -> list:
     """What holds a sledge on both rails, from ``z0`` to ``z1``; 0 = the bar's axis."""
-    x = FACE - AXIS
+    x = FACE - axis
     out = []
     for e in BOTH:
         o = [(x + .012, .350), (x + .012, .455), (x + .130, .455), (x + .130, .225), (x + .092, .225), (x + .092, .412), (x + .040, .412), (x + .040, .350)]
@@ -102,7 +102,7 @@ def drive(v):
         b.add(*few(X.bead(np.array([(x + .166 * s, .15 * s), (x + .166 * s, 1.9 * s)]), e * .336 * s, -1, e, .010 * s)))
     # ---- the gears' case: a round body that runs back to the sledge
     R = .47 * s
-    a = np.radians(np.linspace(-118, 118, pick(48, 20, 8)))
+    a = np.radians(np.linspace(-112.7, 112.7, pick(48, 20, 8)))
     o = [(R * math.cos(t), R * math.sin(t)) for t in a] + [(-.50 * s, .30 * s), (-.50 * s, -.30 * s)]
     M = X.cushion(o, 0.0, TOP, .36 * s, .92 * s, (.05 * s, .035 * s) if near else 0, 1, pick(4, 2, 1))
     M = M - m3.Manifold.cylinder(2 * s, .285 * s, .285 * s, n).translate((0, 0, -.5 * s))
@@ -236,6 +236,7 @@ def crowd(v):
             out.append(revolve("CROWD WHEEL", "castiron", [(0, -.030 * s), (.125 * s, -.030 * s), (.105 * s, -.008 * s), (.105 * s, .008 * s), (.125 * s, .030 * s), (0, .030 * s)], pick(24, 12, 6)).moved(t=(-.060 * s, e * .11 * s, z)))
         out.append(tube("CROWD WHEEL", "castiron", [(-.06 * s, -.17 * s, z), (-.06 * s, .17 * s, z)], .026 * s, pick(10, 5, 4)))
         out += [X.slab("CROWD BRACKET", "body", rounded([(-.12 * s, z - .08 * s), (.0, z - .08 * s), (.0, z + .08 * s), (-.12 * s, z + .08 * s)], .02 * s, 1), SIDE, *sorted((e * .155 * s, e * .175 * s)), 0) for e in BOTH]
+    out += [rbox("CROWD BRACKET", "body", (.07 * s, .64 * s, .10 * s), (-.075 * s, 0, z + d * .10 * s), 0, 0) for z, d in ((.20 * s, -1), (L, 1))]
     out += [tube("CROWD ROPE", "steel", [(.052 * s, e * .11 * s, .20 * s), (.052 * s, e * .11 * s, L)], .011 * s ** .5, pick(8, 4, 3)) for e in BOTH]
     return out
 
@@ -341,4 +342,3 @@ MODULES = (
     Shape("rotary_drive", "Rotary drive", drive, asks=("r",)), Shape("drive_sleeve", "Drive's sleeve", sleeve, asks=("r",)), Shape("kelly_tube", "Kelly bar", kelly, asks=("long", "r", "part", "drop")),
     Shape("kelly_swivel", "Kelly bar's swivel", swivel, asks=("r",)), Shape("kelly_guide", "Kelly bar's guide", guide, asks=("r",)), Shape("hose_saddle", "Hoses' saddle", saddle, asks=("r",)), Shape("crowd_ropes", "Ropes of the drive", crowd, asks=("r", "long")),
     Shape("drill_bucket", "Drilling bucket", bucket, asks=("wide", "high", "r")), Shape("drill_auger", "Auger", auger, asks=("wide", "high", "r")))
-del BACK, Line
