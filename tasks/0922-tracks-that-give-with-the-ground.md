@@ -87,7 +87,7 @@ ground (240 random ones, walls and holes: no error, links whole).
 - Sharp edges sink 1 – 2 cm into the shoes. With stones on both sides a set can still hang at the end of its tilt; the app says so.
 - Seen by nobody on Windows or on a graphics card yet.
 
-**Runs:** 51985827218 (an early version, full: one real failure, the ground beside nothing) · 51994364618 (`[full run]`, still going when this was written)
+**Runs:** 51985827218 (an early version, full: one real failure, a machine partly over nothing) · 51994364618 (`[full run]`: all green but `test_chips`, red twice: its background render passed its 300 s limit) · 52000086703 (`[full run]`, main merged in). `test_chips` is not slower with this task (one try each on the web machine beside a render: 184 s, old code 220 s): it shared a piece with `test_vans_new` and `test_lightbake_break`, all three recorded far too short. Their real times are recorded here.
 **Subagents:** one (the tester, on its own copy). **Model:** Opus, effort High – right: new solver, and the faults were hard ones.
 
 # 0922b – The library's excavators and other tracked machines
