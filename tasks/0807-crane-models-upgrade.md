@@ -485,6 +485,11 @@ STEP files are not changed by this part.
   crane set's clash check takes 149 s alone (limit 190; `main` gave the set one more film). The fourth `[full run]`
   (51884875317, commit e960b5d4): green; one piece (test suite 13) hung in the
   checkout's `git fetch` before any test and was run again.
+- **Sent back a third time on 26 Dec**, 06:19 (while `main` had lost its files for a minute, 0914). The real conflict was the tour and
+  step lists only: `main` merged, both written again, no value left that is neither side's. No file of `main` or of this branch is
+  missing. 777 local tests passed, one skipped. The fifth `[full run]` (51944950998, commit c4ced2a2): green after one job was run again.
+- **For the lead, not from this task:** in that job `test_chips.py::test_queue_render_shows_chips` was stopped by its own 300 s limit.
+  63 s alone and 203 s beside two copies of itself on the web machine, 123 s recorded on GitHub: probably a slow runner (not proved).
 
 **Limits in tests that I changed, and why:**
 - `test_tour_clash.py`: the crane set may take 190 instead of 150 s. Counted, not timed, its check looks up 1.27 x as many points.
