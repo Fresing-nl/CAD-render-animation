@@ -13,7 +13,7 @@ from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_se
 DRIVE_ANIM = "Trolley drives"
 
 
-@tour_set("drive", "Drive along a path", "test_crane_a.step", added="0.2.652", changed="0.2.682", order=617)
+@tour_set("drive", "Drive along a path", "test_crane_a.step", added="0.2.652", changed="0.2.685", order=617)
 def build_drive(b: Build):
     """Task 0846c: the trolley's path with a stop and a speed dot, and its Drive step."""
     from mathutils import Vector

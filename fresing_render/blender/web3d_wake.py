@@ -2,7 +2,8 @@
 block – ``core/web3d_wake.py`` says what is in it, ``web/fr_wake.js`` draws it.
 
 ``has`` = the tick "Wake" beside Export… shows; ``block`` = for one export (nothing is changed or kept in the project).
-A vessel that sails along a line of her own (``wake.TRACKS``) lies still on the page, so her wake stays behind: task 0844b.
+The wake of a vessel that sails along a line of her own (``wake.TRACKS``) goes along with her (``sails``: the page's Sailing vessels,
+task 0844b); on a page where she lies still it stays behind.
 """
 
 from __future__ import annotations
@@ -42,7 +43,7 @@ def _foam_fade(scene, sea: dict) -> float:
     return float(own.foam_fade) if sea.get("rows") and own is not None else surroundings.WAKE_FADE
 
 
-def block(scene, sea: dict | None) -> tuple[dict, bytes | None] | None:
+def block(scene, sea: dict | None, sails: bool = False) -> tuple[dict, bytes | None] | None:
     """(the page's ``wake``, its packed picture or None) for the page's ``sea``; None: no wake, or one that stays behind."""
     from ..core import wake as W
     from . import vessel_work
@@ -57,12 +58,14 @@ def block(scene, sea: dict | None) -> tuple[dict, bytes | None] | None:
     if wake.kind_now(scene) == "map":
         f = wake.film(scene)
         tr, moves = wake.track_of(scene, int(f["end"]), float(f["fps"]))
-        if tr is None or moves:
+        if tr is None or moves and not sails:
             return None
         got = core.of_passages(tr, hull, np.arange(1, int(f["end"]) + 1) / float(f["fps"]))
         if got is None:
             return None
         out, picture = got
+        if moves:                                     # task 0844b: it lies along her line – gone when she does not sail there
+            out["sails"] = True
         from . import web3d
         if web3d.include_animation(scene):            # (its length: the page of a film in which only the water moves)
             out["plays"] = (scene.frame_end - scene.frame_start) / float(f["fps"])

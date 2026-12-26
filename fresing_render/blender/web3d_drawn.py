@@ -140,9 +140,12 @@ def one_level(me, level: int):
 
 def is_drawn(ob) -> bool:
     mod, kind, _tag = _spool_mod()
+    if ob.type == "MESH" and ob.data is not None and (ob.data.shape_keys is not None or "fr_wcrane_part" in ob):
+        from . import web3d_doors              # task 0736: an overhead crane's hoist rope
+        if web3d_doors.is_rope(ob):
+            return True
     if ob.type == "MESH" and not len(ob.modifiers):
-        from . import web3d_doors              # task 0736: a rope drawn by a shape key
-        return ob.data is not None and ob.data.shape_keys is not None and web3d_doors.is_rope(ob)
+        return False
     return ob.type == "MESH" and _on(ob) and not (
         ob.get(build.PROP_KIND) == kind and ob.get("fr_spool_role") == "solid")
 
