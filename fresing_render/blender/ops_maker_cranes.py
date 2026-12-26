@@ -342,12 +342,26 @@ def colour_rgb(scene, key: str) -> tuple:
 # ------------------------------------------------------------------------------- how its load swings (task 0803c)
 
 def hoist(scene):
-    """The picked crane's hoist joint, where the choice is kept (None: it has no model)."""
+    """The picked crane's hoist joint, where the choice is kept (None: it has no model). Asked at every redraw: found from
+    the joints, never by a look through the project's collections."""
+    from . import build
     from . import maker_cranes as MC
     from . import workshop_crane as WC
     got = picked(scene)
     root = MC.roots(scene).get(got[0]) if got is not None else None
-    return WC.joint(scene, root, "hoist") if root is not None else None
+    if root is None:
+        return None
+    for j in scene.fresing.joints:
+        if j.kind != "SLIDE":
+            continue
+        for m in j.members:
+            if m.obj is not None and m.obj.get(WC.PART) == "hook":
+                top = m.obj
+                while top is not None and top != root:
+                    top = build.above(top)
+                if top is not None:
+                    return j
+    return None
 
 
 SWINGS = ("NONE", "CALM", "LIVELY")

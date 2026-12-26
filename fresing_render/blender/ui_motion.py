@@ -501,7 +501,7 @@ def _draw_joints(context, layout, s):
                 col.row(align=True).prop(j, "swing", expand=True)
                 row = col.row(align=True)             # (an overhead crane of the app's own knows its rope's top)
                 row.active = j.swing != "NONE" and not any(workshop_crane.PART in ob for ob in mem)
-                row.prop(j, "swing_top")
+                row.prop(j, "swing_top", text="Hangs from")
 
 
 def _draw_coupling(context, box, s, j, lead) -> None:

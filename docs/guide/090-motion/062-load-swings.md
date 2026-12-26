@@ -15,7 +15,7 @@ the rope, the slower it swings, and it dies out by itself. There are three choic
 - **An overhead crane of the Surroundings maker** (also a jib crane or a gantry): **More**, step 6 Cranes, the row under
   the walkway. A new crane starts at **Calm**; a crane that was in your project before stays at **None** until you change it.
 - **Any hoist joint of your own:** in 4 Motion > Joints pick the joint and unfold **Set-up: what moves, axis, type**. The
-  row is there for a slide joint that runs straight up and down. It starts at **None**. **Rope hangs from** is how far above the
+  row is there for a slide joint that runs straight up and down. It starts at **None**. **Hangs from** is how far above the
   joint's start the rope comes off its sheave – the point the load swings about. Leave it at 0 when the joint starts
   at the sheave.
 
