@@ -28,6 +28,38 @@ RUNS = ("rust", "dirt", "lime")
 # looks
 # ----------------------------------------------------------------------------------------------------------------------
 
+#: How worn and how dirty (the rule of task 0921): six numbers, 0 … 1, on the object as ``fr_wear_<name>``. No number, or 0, is
+#: brand new. This is the only place that names them; every look reads them through ``_w`` / ``_starts``.
+WEAR = ("paint", "rust", "faded", "dirt", "dust", "grease")
+READY = {"new": dict.fromkeys(WEAR, 0.0),
+         "nearly": dict(paint=0.08, rust=0.02, faded=0.05, dirt=0.06, dust=0.10, grease=0.0),
+         "used": dict(paint=0.36, rust=0.30, faded=0.30, dirt=0.32, dust=0.38, grease=0.20),
+         "worn": dict(paint=0.72, rust=0.72, faded=0.70, dirt=0.72, dust=0.70, grease=0.50)}
+FULL = 0.7                                                   # the number at which a look is as worn as it was drawn
+
+
+def set_wear(ob, numbers) -> None:
+    """``numbers`` = {name: 0 … 1} or a name of ``READY``."""
+    numbers = READY[numbers] if isinstance(numbers, str) else numbers
+    for k in WEAR:
+        ob["fr_wear_" + k] = min(1.0, max(0.0, float(numbers.get(k, 0.0))))
+
+
+def _w(t, name: str, x=None):
+    """The number ``name`` of the thing shown (its own, also when its mesh is an instance), 1 = as worn as drawn; ``x`` times it."""
+    had = t.__dict__.setdefault("wear", {})
+    if name not in had:
+        a = t.n("ShaderNodeAttribute", _attribute_type="INSTANCER", _attribute_name="fr_wear_" + name)
+        had[name] = t.m("DIVIDE", a.outputs["Fac"], FULL)
+    return had[name] if x is None else t.m("MULTIPLY", x, had[name], clamp=True)
+
+
+def _starts(t, name: str, noise, a: float, b: float, reach: float = 0.16):
+    """What appears in patches where ``noise`` passes a … b: fewer and smaller the lower the number is, none at 0."""
+    w = _w(t, name)
+    return t.m("MULTIPLY", t.rng(t.m("ADD", noise, t.m("MULTIPLY", t.m("SUBTRACT", w, 1.0), reach)), a, b), t.rng(w, 0.0, 0.05))
+
+
 def _mask(t, wide: float, crevice: float = 0.03):
     """(0 … 1 at outer edges, 0 … 1 in corners and gaps)."""
     b = t.n("ShaderNodeBevel", _samples=4, Radius=wide)
@@ -60,14 +92,19 @@ def _mul(t, o, s):
 
 
 def _dust(t, col, rough, o, deep, amount=1.0):
-    """Dust on what faces up, dirt in the corners, a slow change of tone."""
+    """Dust on what faces up, dirt in the corners, a slow change of tone, grease that hands and hinges leave."""
     lin = _lin
     n = t.noise(o, 9.0, 4.0, 0.62)
-    top = t.m("MULTIPLY", _up(t), t.rng(n, 0.30, 0.72, 0.18, 0.62 * amount))
+    top = t.m("MULTIPLY", _up(t), _w(t, "dust", t.rng(n, 0.30, 0.72, 0.18, 0.62 * amount)))
     col = t.mix(top, col, lin((0.47, 0.43, 0.37)))
-    dirt = t.m("MULTIPLY", deep, t.rng(t.noise(o, 31.0, 3.0, 0.6), 0.25, 0.65, 0.25, 0.75 * amount))
+    dirt = t.m("MULTIPLY", deep, _w(t, "dirt", t.rng(t.noise(o, 31.0, 3.0, 0.6), 0.25, 0.65, 0.25, 0.75 * amount)))
     col = t.mix(dirt, col, lin((0.16, 0.145, 0.125)))
-    col = t.scale_col(col, t.rng(t.noise(o, 2.3, 3.0, 0.55), 0.3, 0.7, 0.93, 1.05))
+    tone = t.rng(t.noise(o, 2.3, 3.0, 0.55), 0.3, 0.7, -0.07, 0.05)
+    col = t.scale_col(col, t.m("ADD", 1.0, t.m("MULTIPLY", tone, _w(t, "dirt"))))
+    oily = t.m("MAXIMUM", t.m("MULTIPLY", deep, 0.8), t.rng(t.noise(o, 13.0, 5.0, 0.68), 0.60, 0.70))
+    oily = _w(t, "grease", t.m("MULTIPLY", oily, 0.55 * amount))
+    col = t.mix(oily, col, lin((0.075, 0.062, 0.045)))
+    rough = t.m("SUBTRACT", rough, t.m("MULTIPLY", oily, 0.25), clamp=True)
     return col, t.m("ADD", rough, t.m("MULTIPLY", t.m("MAXIMUM", top, dirt), 0.35), clamp=True)
 
 
@@ -91,28 +128,31 @@ def _paint(t, c, scraped=False, tape=False):
     col = _lin(c)
     fine, mid = t.noise(o, 210.0, 4.0, 0.62), t.noise(o, 38.0, 4.0, 0.6)
     # chips: along the edges, a few on the faces
-    chip = t.rng(t.m("ADD", t.m("MULTIPLY", edge, 0.30), t.m("ADD", t.m("MULTIPLY", fine, 0.45), t.m("MULTIPLY", mid, 0.55))), 0.735, 0.755)
+    spots = t.m("ADD", t.m("MULTIPLY", edge, 0.30), t.m("ADD", t.m("MULTIPLY", fine, 0.45), t.m("MULTIPLY", mid, 0.55)))
+    chip = _starts(t, "paint", spots, 0.735, 0.755)
     if scraped:                                              # a bumper's height: long level scrapes down to the steel
         band = t.m("MULTIPLY", t.rng(z, 0.20, 0.34, smooth=True), t.rng(z, 0.72, 0.56, smooth=True))
         s = t.noise(_mul(t, o, (2.2, 2.2, 130.0)), 1.0, 4.0, 0.65)
         where = t.noise(_mul(t, o, (7.0, 7.0, 9.0)), 1.0, 2.0, 0.5)
-        rub = t.m("MULTIPLY", band, t.m("MULTIPLY", t.rng(where, 0.47, 0.62), t.rng(s, 0.50, 0.58)))
+        rub = t.m("MULTIPLY", band, t.m("MULTIPLY", _starts(t, "paint", where, 0.47, 0.62, 0.13), t.rng(s, 0.50, 0.58)))
         chip = t.m("MAXIMUM", chip, rub)
     orange = t.m("MULTIPLY", t.noise(o, 420.0, 1.5, 0.5), 0.00010 if not tape else 0.00004)
     if tape:
         grid = t.n("ShaderNodeTexVoronoi", Vector=_mul(t, o, (1.0, 1.0, 1.0)), Scale=360.0).outputs["Distance"]
         orange = t.m("MULTIPLY", grid, 0.00012)
     normal = t.bump(t.m("SUBTRACT", orange, t.m("MULTIPLY", chip, 0.00018)))
-    base = t.scale_col(col, t.rng(t.noise(o, 5.0, 3.0, 0.55), 0.3, 0.7, 0.94, 1.05))
-    rough = t.rng(t.noise(o, 17.0, 3.0, 0.6), 0.3, 0.7, 0.34, 0.50)
+    pale = _w(t, "faded", t.m("ADD", t.rng(t.noise(o, 5.0, 3.0, 0.55), 0.3, 0.7, 0.02, 0.16), t.m("MULTIPLY", _up(t), 0.08)))
+    base = t.mix(pale, col, _lin((0.72, 0.72, 0.70)))        # the sun takes colour and gloss
+    rough = t.m("ADD", 0.31, _w(t, "faded", t.rng(t.noise(o, 17.0, 3.0, 0.6), 0.3, 0.7, 0.05, 0.19)))
     base, rough = _dust(t, base, rough, o, deep)
     # what rain left on upright faces: thin runs, thicker here and there
     wet = t.m("MULTIPLY", t.rng(t.noise(_mul(t, o, (70.0, 70.0, 1.6)), 1.0, 4.0, 0.6), 0.50, 0.70),
               t.rng(t.noise(o, 3.1, 3.0, 0.6), 0.36, 0.66, 0.05, 0.34))
+    wet = _w(t, "dirt", wet)
     base = t.mix(t.m("MULTIPLY", wet, t.m("SUBTRACT", 1.0, _up(t), clamp=True)), base, _lin((0.27, 0.24, 0.20)))
-    rusty = t.rng(t.noise(o, 95.0, 3.0, 0.6), 0.40, 0.56)
+    rusty = _starts(t, "rust", t.noise(o, 95.0, 3.0, 0.6), 0.40, 0.56, 0.3)
     bare = t.mix(rusty, _lin((0.46, 0.46, 0.45)), _lin((0.33, 0.17, 0.085)))
-    halo = t.m("MULTIPLY", t.rng(t.m("ADD", t.m("MULTIPLY", edge, 0.30), t.m("ADD", t.m("MULTIPLY", fine, 0.45), t.m("MULTIPLY", mid, 0.55))), 0.70, 0.735), 0.35)
+    halo = t.m("MULTIPLY", _starts(t, "rust", t.m("MINIMUM", spots, t.m("ADD", spots, t.m("MULTIPLY", t.m("SUBTRACT", _w(t, "paint"), 1.0), 0.16))), 0.70, 0.735), 0.35)
     base = t.mix(halo, base, _lin((0.36, 0.25, 0.17)))
     return t.bsdf(t.mix(chip, base, bare), _over(t, chip, rough, 0.62), 0.0, normal)
 
@@ -127,13 +167,14 @@ def _galv(t, c=None):
     v = t.n("ShaderNodeTexVoronoi", Vector=warp.outputs[0], Scale=120.0, Randomness=1.0)
     tone = t.n("ShaderNodeSeparateColor", Color=v.outputs["Color"]).outputs["Red"]
     col = t.scale_col(_lin((0.655, 0.67, 0.68)), t.rng(tone, 0.0, 1.0, 0.90, 1.05))
-    age = t.rng(t.noise(o, 6.0, 4.0, 0.6), 0.35, 0.68)
+    age = _w(t, "faded", t.rng(t.noise(o, 6.0, 4.0, 0.6), 0.35, 0.68, 0.15, 1.0))
     col = t.mix(t.m("MULTIPLY", age, 0.5), col, _lin((0.52, 0.53, 0.53)))
-    white = t.m("MULTIPLY", deep, t.rng(t.noise(o, 44.0, 4.0, 0.65), 0.42, 0.62, 0.0, 0.8))
+    white = t.m("MULTIPLY", deep, _starts(t, "rust", t.noise(o, 44.0, 4.0, 0.65), 0.42, 0.62))
+    white = t.m("MULTIPLY", white, 0.8)
     col = t.mix(white, col, _lin((0.80, 0.80, 0.78)))
-    rough = t.m("ADD", t.rng(tone, 0.0, 1.0, 0.38, 0.47), t.m("MULTIPLY", age, 0.12))
+    rough = t.m("ADD", t.rng(tone, 0.0, 1.0, 0.30, 0.37), t.m("MULTIPLY", age, 0.20))
     col, rough = _dust(t, col, rough, o, deep, 0.7)
-    speck = t.rng(t.m("ADD", t.noise(o, 160.0, 3.0, 0.6), t.m("MULTIPLY", edge, 0.10)), 0.735, 0.76)
+    speck = _starts(t, "rust", t.m("ADD", t.noise(o, 160.0, 3.0, 0.6), t.m("MULTIPLY", edge, 0.10)), 0.735, 0.76)
     col = t.mix(speck, col, _lin((0.36, 0.20, 0.11)))
     p = t.n("ShaderNodeBsdfPrincipled")
     t.put(p.inputs["Base Color"], col)
@@ -147,11 +188,12 @@ def _metal(t, c, rough, tarnish=None, grain=0.00003):
     o, _z = _place(t)
     _edge, deep = _mask(t, 0.0012, 0.012)
     n = t.noise(o, 60.0, 4.0, 0.62)
-    col = t.scale_col(_lin(c), t.rng(n, 0.3, 0.7, 0.86, 1.06))
-    r = t.rng(t.noise(o, 130.0, 3.0, 0.6), 0.3, 0.7, rough * 0.75, rough * 1.35)
+    col = t.scale_col(_lin(c), t.m("ADD", 1.0, t.m("MULTIPLY", t.rng(n, 0.3, 0.7, -0.14, 0.06), _w(t, "faded"))))
+    r = t.rng(t.noise(o, 130.0, 3.0, 0.6), 0.3, 0.7, rough * 0.70, rough * 0.90)
+    r = t.m("ADD", r, _w(t, "faded", 0.25 * rough))
     if tarnish is not None:                                  # age: darker all over, its colour in the corners
-        col = t.mix(t.rng(n, 0.42, 0.66, 0.05, 0.60), col, _lin(tuple(x * 0.62 for x in c)))
-        green = t.m("MULTIPLY", t.m("MAXIMUM", deep, t.rng(t.noise(o, 85.0, 4.0, 0.6), 0.60, 0.72)), t.rng(n, 0.35, 0.6))
+        col = t.mix(_w(t, "faded", t.rng(n, 0.42, 0.66, 0.05, 0.60)), col, _lin(tuple(x * 0.62 for x in c)))
+        green = t.m("MULTIPLY", t.m("MAXIMUM", deep, t.rng(t.noise(o, 85.0, 4.0, 0.6), 0.60, 0.72)), _starts(t, "rust", n, 0.35, 0.6, 0.2))
         col = t.mix(t.m("MULTIPLY", green, 0.75), col, _lin(tarnish))
         r = t.m("ADD", r, t.m("MULTIPLY", green, 0.4), clamp=True)
     col, r = _dust(t, col, r, o, deep, 0.5)
@@ -162,16 +204,16 @@ def _plastic(t, c, rough=0.46, grain=0.00007):
     """Moulded: a fine grain, bleached where the sun gets, scuffs that whiten it, dirt from below."""
     o, z = _place(t)
     edge, deep = _mask(t, 0.0030)
-    col = t.mix(t.m("MULTIPLY", _up(t), t.rng(t.noise(o, 3.0, 3.0, 0.5), 0.3, 0.7, 0.05, 0.22)), _lin(c), _lin((0.62, 0.62, 0.60)))
+    col = t.mix(_w(t, "faded", t.m("MULTIPLY", _up(t), t.rng(t.noise(o, 3.0, 3.0, 0.5), 0.3, 0.7, 0.05, 0.22))), _lin(c), _lin((0.62, 0.62, 0.60)))
     s = t.noise(_mul(t, o, (60.0, 60.0, 9.0)), 1.0, 4.0, 0.68)
     s2 = t.noise(_mul(t, o, (8.0, 8.0, 150.0)), 1.0, 4.0, 0.68)
     where = t.noise(o, 6.0, 2.0, 0.5)
-    scuff = t.m("MULTIPLY", t.m("MAXIMUM", t.rng(s, 0.62, 0.68), t.rng(s2, 0.62, 0.68)), t.rng(where, 0.45, 0.62, 0.10, 0.42))
-    scuff = t.m("MAXIMUM", scuff, t.m("MULTIPLY", edge, t.rng(t.noise(o, 80.0, 3.0, 0.6), 0.40, 0.60, 0.0, 0.40)))
+    scuff = t.m("MULTIPLY", t.m("MAXIMUM", t.rng(s, 0.62, 0.68), t.rng(s2, 0.62, 0.68)), t.m("MULTIPLY", _starts(t, "paint", where, 0.40, 0.62, 0.22), 0.42))
+    scuff = t.m("MAXIMUM", scuff, t.m("MULTIPLY", edge, t.m("MULTIPLY", _starts(t, "paint", t.noise(o, 80.0, 3.0, 0.6), 0.40, 0.60, 0.25), 0.40)))
     col = t.mix(scuff, col, t.scale_col(t.mix(0.35, _lin(c), _lin((0.75, 0.75, 0.73))), 1.25))
-    r = t.m("ADD", t.rng(t.noise(o, 22.0, 3.0, 0.6), 0.3, 0.7, rough * 0.85, rough * 1.25), t.m("MULTIPLY", scuff, 0.2), clamp=True)
+    r = t.m("ADD", t.m("ADD", rough * 0.88, _w(t, "faded", t.rng(t.noise(o, 22.0, 3.0, 0.6), 0.3, 0.7, 0.0, rough * 0.35))), t.m("MULTIPLY", scuff, 0.2), clamp=True)
     col, r = _dust(t, col, r, o, deep)
-    foot = t.m("MULTIPLY", t.rng(z, 0.42, 0.02, smooth=True), t.rng(t.noise(o, 26.0, 4.0, 0.7), 0.35, 0.70, 0.05, 0.55))
+    foot = t.m("MULTIPLY", t.rng(z, 0.42, 0.02, smooth=True), _w(t, "dirt", t.rng(t.noise(o, 26.0, 4.0, 0.7), 0.35, 0.70, 0.05, 0.55)))
     col = t.mix(foot, col, _lin((0.30, 0.265, 0.22)))
     return t.bsdf(col, r, 0.0, t.bump(t.m("MULTIPLY", t.noise(o, 900.0, 2.0, 0.55), grain)))
 
@@ -179,7 +221,7 @@ def _plastic(t, c, rough=0.46, grain=0.00007):
 def _rubber(t, c=(0.055, 0.055, 0.058), rough=0.62, dusty=0.9):
     o, _z = _place(t)
     _edge, deep = _mask(t, 0.002)
-    col = t.scale_col(_lin(c), t.rng(t.noise(o, 40.0, 4.0, 0.6), 0.3, 0.7, 0.7, 1.6))
+    col = t.scale_col(_lin(c), t.m("ADD", 1.0, _w(t, "faded", t.rng(t.noise(o, 40.0, 4.0, 0.6), 0.3, 0.7, 0.0, 0.7))))
     col, r = _dust(t, col, rough, o, deep, dusty)
     return t.bsdf(col, r, 0.0, t.bump(t.m("MULTIPLY", t.noise(o, 600.0, 3.0, 0.6), 0.00008)))
 
@@ -188,13 +230,13 @@ def _concrete(t):
     o, _z = _place(t)
     edge, deep = _mask(t, 0.006, 0.05)
     n, f = t.noise(o, 14.0, 5.0, 0.65), t.noise(o, 260.0, 3.0, 0.6)
-    col = t.scale_col(_lin((0.60, 0.585, 0.55)), t.rng(n, 0.3, 0.7, 0.72, 1.12))
+    col = t.scale_col(_lin((0.60, 0.585, 0.55)), t.m("ADD", t.rng(n, 0.3, 0.7, 0.96, 1.08), t.m("MULTIPLY", t.rng(n, 0.3, 0.7, -0.24, 0.04), _w(t, "dirt"))))
     pore = t.n("ShaderNodeTexVoronoi", Vector=o, Scale=95.0).outputs["Distance"]
     hole = t.m("MULTIPLY", t.rng(pore, 0.16, 0.10), t.rng(t.noise(o, 23.0, 2.0, 0.5), 0.46, 0.60))
     col = t.mix(t.m("MULTIPLY", hole, 0.7), col, _lin((0.20, 0.19, 0.17)))
     sand = t.n("ShaderNodeSeparateColor", Color=t.n("ShaderNodeTexVoronoi", Vector=o, Scale=420.0).outputs["Color"]).outputs["Red"]
     col = t.scale_col(col, t.rng(sand, 0.0, 1.0, 0.90, 1.08))
-    moss = t.m("MULTIPLY", t.m("MAXIMUM", deep, t.m("MULTIPLY", edge, 0.6)), t.rng(t.noise(o, 38.0, 4.0, 0.65), 0.44, 0.60, 0.0, 0.8))
+    moss = t.m("MULTIPLY", t.m("MAXIMUM", deep, t.m("MULTIPLY", edge, 0.6)), t.m("MULTIPLY", _starts(t, "dirt", t.noise(o, 38.0, 4.0, 0.65), 0.44, 0.60, 0.22), 0.8))
     col = t.mix(moss, col, _lin((0.21, 0.235, 0.12)))
     h = t.m("ADD", t.m("MULTIPLY", f, 0.0005), t.m("SUBTRACT", t.m("MULTIPLY", n, 0.0015), t.m("MULTIPLY", hole, 0.0012)))
     return t.bsdf(col, t.rng(n, 0.3, 0.7, 0.80, 0.94), 0.0, t.bump(h))
@@ -205,10 +247,10 @@ def _iron(t):
     o, z = _place(t)
     edge, deep = _mask(t, 0.0030)
     n, f = t.noise(o, 48.0, 5.0, 0.62), t.noise(o, 420.0, 3.0, 0.6)
-    worn = t.rng(t.m("ADD", n, t.m("ADD", t.m("MULTIPLY", edge, 0.15), t.m("MULTIPLY", t.rng(z, 0.12, 0.0), 0.10))), 0.60, 0.68)
+    worn = _starts(t, "rust", t.m("ADD", n, t.m("ADD", t.m("MULTIPLY", edge, 0.15), t.m("MULTIPLY", t.rng(z, 0.12, 0.0), 0.10))), 0.60, 0.68, 0.20)
     rust = t.mix(t.rng(f, 0.35, 0.65), _lin((0.24, 0.115, 0.06)), _lin((0.46, 0.25, 0.12)))
     col = t.mix(worn, _lin((0.125, 0.13, 0.135)), rust)
-    col, r = _dust(t, col, _over(t, worn, 0.50, 0.88), o, deep, 0.8)
+    col, r = _dust(t, col, _over(t, worn, 0.42, 0.88), o, deep, 0.8)
     return t.bsdf(col, r, 0.0, t.bump(t.m("ADD", t.m("MULTIPLY", f, 0.00035), t.m("MULTIPLY", n, 0.0004))))
 
 
@@ -216,7 +258,8 @@ def _leaf(t):
     o, _z = _place(t)
     n = t.noise(o, 90.0, 3.0, 0.6)
     col = t.mix(t.rng(n, 0.35, 0.65), _lin((0.42, 0.25, 0.11)), _lin((0.30, 0.155, 0.075)))
-    return t.bsdf(col, 0.62, 0.0, t.bump(t.m("MULTIPLY", n, 0.0008)))
+    lies = t.m("GREATER_THAN", _w(t, "dirt"), 0.4)          # a new gully has no leaves on it
+    return t.mix_shader(lies, t.n("ShaderNodeBsdfTransparent").outputs[0], t.bsdf(col, 0.62, 0.0, t.bump(t.m("MULTIPLY", n, 0.0008))))
 
 
 def _run(t, what: str):
@@ -230,7 +273,7 @@ def _run(t, what: str):
     fade = t.m("POWER", t.m("MAXIMUM", v, 0.0), 1.5 if what != "dirt" else 1.1)
     strong = {"rust": 0.72, "dirt": 0.42, "lime": 0.55}[what]
     a = t.m("MULTIPLY", t.m("MULTIPLY", width, fade), t.rng(long, 0.40, 0.66, 0.06, strong))
-    a = t.m("MULTIPLY", a, t.rng(v, 1.0, 0.985))
+    a = _w(t, "rust" if what == "rust" else "dirt", t.m("MULTIPLY", a, t.rng(v, 1.0, 0.985)))
     c = {"rust": (0.42, 0.215, 0.095), "dirt": (0.15, 0.14, 0.125), "lime": (0.80, 0.80, 0.77)}[what]
     col = t.scale_col(_lin(c), t.rng(t.noise(o, 60.0, 3.0, 0.6), 0.3, 0.7, 0.75, 1.2))
     clear = t.n("ShaderNodeBsdfTransparent").outputs[0]
@@ -332,8 +375,9 @@ def items(scene) -> dict:
     return out
 
 
-def show(scene, picks: dict) -> list:
-    """Close-up forms for ``picks`` = {part name: the numbers of its items, as ``items`` lists them}. Returns the objects made."""
+def show(scene, picks: dict, wear="nearly") -> list:
+    """Close-up forms for ``picks`` = {part name: the numbers of its items, as ``items`` lists them}. ``wear`` = a name of
+    ``READY`` or six numbers. Returns the objects made."""
     from . import maker_looks_small as MS
     from . import maker_workshop as MW
     from ..core import lamps as LC
@@ -368,6 +412,7 @@ def show(scene, picks: dict) -> list:
                         continue
                     ob = bpy.data.objects.new(f"FR close {it.close[0]}{tail}", mesh_of(f"FR close {it.close[0]}{tail}", part, None if tail else lamp))
                     ob[TAG] = name
+                    set_wear(ob, wear)
                     ob.location = (0.0, 0.0, level)
                     ob.hide_select = True
                     ob.visible_shadow = not tail

@@ -155,3 +155,65 @@ def test_every_look_is_made(things, scene):
             assert m is not None and m == MC.material(n)
             out = m.node_tree.nodes.get("Material Output") or next(x for x in m.node_tree.nodes if x.type == "OUTPUT_MATERIAL")
             assert out.inputs["Surface"].is_linked, n
+
+
+def test_how_worn_is_six_numbers_and_none_is_brand_new(scene, tmp_path):
+    """Task 0921's rule: the looks read the six numbers, and at 0 a painted plate has one even colour."""
+    from fresing_render.blender import maker_looks_small_close as MC
+    name, rows = next(iter(MC.items(scene).items()))
+    made = MC.show(scene, {name: [0]})
+    assert {k: round(made[0]["fr_wear_" + k], 3) for k in MC.WEAR} == MC.READY["nearly"]
+    MC.hide(scene)
+    read = set()
+    for n in ("paint RAL 9016", "scraped tape RAL 1023", "plastic RAL 6005", "galv", "steel", "brass", "rubber", "concrete", "iron", "leaf", *MC.RUNS):
+        has = {x.attribute_name[8:] for x in MC.material(n).node_tree.nodes if x.type == "ATTRIBUTE" and x.attribute_type == "INSTANCER"}
+        assert has, n
+        read |= has
+    assert read == set(MC.WEAR)
+
+    bpy.ops.wm.read_homefile(use_empty=True)
+    sc = bpy.context.scene
+    bpy.ops.mesh.primitive_plane_add(size=0.6, rotation=(1.5708, 0, 0))
+    ob = bpy.context.object
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    cam.location, cam.rotation_euler, cam.data.type, cam.data.ortho_scale = (0, -2, 0), (1.5708, 0, 0), "ORTHO", 0.4
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    sc.render.engine, sc.cycles.samples = "CYCLES", 1
+    sc.render.resolution_x = sc.render.resolution_y = 96
+    spread = {}
+    for look in ("paint RAL 3020", "plastic RAL 6005", "galv"):
+        ob.data.materials.clear()
+        ob.data.materials.append(_bare(MC.material(look)))
+        for wear in ("new", "used", "worn"):
+            MC.set_wear(ob, wear)
+            ob.update_tag()
+            spread[look, wear] = _spread(sc, tmp_path)
+        assert spread[look, "new"] < 0.5 * spread[look, "used"] or look == "galv"      # zinc keeps its flakes
+        assert spread[look, "new"] < 0.7 * spread[look, "worn"]
+    assert spread["paint RAL 3020", "new"] < 0.005
+
+
+def _bare(m):
+    """The look with only its colour, lit by itself."""
+    m = m.copy()
+    nt = m.node_tree
+    p = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(p.inputs["Base Color"].links[0].from_socket, em.inputs["Color"])
+    out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    nt.links.new(em.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def _spread(sc, folder):
+    """How uneven the plate's colour is."""
+    sc.render.image_settings.file_format = "OPEN_EXR"
+    sc.render.filepath = str(folder / "p.exr")
+    bpy.ops.render.render(write_still=True)
+    im = bpy.data.images.load(sc.render.filepath)
+    a = np.array(im.pixels[:], np.float32).reshape(-1, im.channels)[:, :3]
+    bpy.data.images.remove(im)
+    assert a.max() > 0.01
+    lo, hi = np.percentile(a, (2, 98), axis=0)               # a pixel at the picture's edge says nothing
+    return float((hi - lo).max())

@@ -53,6 +53,10 @@ of its slew at absolute heights. Nothing small is put there. Tested with a made-
 - `blender/maker_looks_small_close.py`: `items(scene)` = `{part name: [(kind, middle, half its size)]}` for a chooser by distance;
   `show(scene, {part name: numbers})` makes them and takes the same things out of the Normal part and its lamps' bodies;
   `hide(scene)` puts everything back. Only round a picture or film: the switch of task 0918 calls the two.
+- **How worn** (the rule of 0921): six numbers 0 – 1 on the object, `fr_wear_paint · rust · faded · dirt · dust · grease`; none or 0 = brand
+  new. Named only in `WEAR`; `READY` has new · nearly (the default of `show`) · used · worn; `set_wear(ob, …)` writes them. The looks read
+  them with an Attribute node of type *Instancer*, so a shared mesh shows each thing's own numbers. When `tasks/0921/WEAR-API.md`
+  names them otherwise, change `WEAR` / `_w` / `set_wear` and nothing else.
 - The real meshes are never changed: `show` puts spare meshes on the two objects and keeps the real ones' names in
   `fr_ws_close_was`. **Never save a project or push an undo step between `show` and `hide`.**
 - A thing's room is the same at every level; only sealant, glands, a pipe's foot and a cable end stand out of it (up to 27 mm,

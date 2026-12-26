@@ -1,5 +1,5 @@
-"""Task 0860c round 2: every small thing outside from 1 m and from 3 m – today's (Normal), Close-up, and Close-up in one grey
-with a low sun from the side. Venv's bpy, no graphics card; generated, invented workshops only.
+"""Task 0860c round 2: every small thing outside from 1 m and from 3 m – Close-up at New, Used and Worn (also: today = Normal,
+grey = one grey with a low sun from the side). Venv's bpy, no graphics card; generated, invented workshops only.
 
     ~/venv/bin/python tasks/0860/close_sheet.py --out <folder> --kinds meter,tap           # one process
     ~/venv/bin/python tasks/0860/close_sheet.py --out <folder> --join tasks/0860/img
@@ -134,11 +134,13 @@ def look(sc, LS, what: str, res: int, samples: int, out: str, shots) -> None:
     away = (-sg * u * 0.80 + n * 0.62)
     az = math.degrees(math.atan2(away[1], away[0]))
     views = {"1": (safe(cam(aim, near, lift)), 33.0), "3": (safe(cam(mid, far, lift)), 33.0)}
-    for form in ("today", "close", "grey"):
+    for form in ("today", "new", "used", "worn", "grey"):
+        if not any(q.startswith(form) for q in shots):
+            continue
         if form == "today":
             MC.hide(sc)
         else:
-            MC.show(sc, {f"small {rid}": beside})
+            MC.show(sc, {f"small {rid}": beside}, "new" if form == "grey" else form)
         for w in list(bpy.data.worlds):
             bpy.data.worlds.remove(w)
         old = bpy.data.objects.get("sun")
@@ -153,8 +155,8 @@ def look(sc, LS, what: str, res: int, samples: int, out: str, shots) -> None:
             g.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.22, 0.22, 0.22, 1)
             g.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.6
             lay.material_override = g
-            for o in MW.collection(sc).objects:
-                if o.name.startswith("FR close") and " runs" in o.name:
+            for o in sc.objects:                             # see-through things would turn solid: streaks, the lamps' haze
+                if " runs" in o.name or o.name.startswith(("FR lamp glow", "FR lamp beam")):
                     o.hide_render = True
         for v, ((loc, tgt), lens) in views.items():
             if f"{form}{v}" not in shots:
@@ -182,14 +184,15 @@ def scene(out, res, samples, threads):
     F = next(F for F in B.faces if F.wid == wid)
     ks = [np_mid(F, it) for it in B.items if it.where == wid]
     mid = sum(ks) / len(ks)
-    MC.show(sc, {f"small {rid}": range(len(B.items))})
     sg = 1.0 if mid < F.L / 2 else -1.0
     x, y = F.p(mid - sg * 2.6, 6.2)
     tx, ty = F.p(mid + sg * 0.3, 0.0)
     sun = [-sg * -F.u[i] * 0.55 + F.n[i] * 0.75 for i in (0, 1)]
     LS.world(34.0, math.degrees(math.atan2(sun[1], sun[0])))
     LS.CAMS["shot"] = ((x, y, 1.7), (tx, ty, 2.1), 28.0, 0.0)
-    LS.render(os.path.join(out, "scene.png"), "shot", res, samples, True)
+    for wear in ("new", "used", "worn"):
+        MC.show(sc, {f"small {rid}": range(len(B.items))}, wear)
+        LS.render(os.path.join(out, f"scene_{wear}.png"), "shot", res, samples, True)
 
 
 def np_mid(F, it):
@@ -202,7 +205,7 @@ def join(folder, out):
     for what, (_h, name, near, _a, far, _s) in KINDS.items():
         rows = []
         for v, m in (("1", near), ("3", far)):
-            for form, word in (("today", "today (Normal)"), ("close", "Close-up"), ("grey", "Close-up in one grey, low sun")):
+            for form, word in (("new", "New"), ("used", "Used"), ("worn", "Worn")):
                 f = os.path.join(folder, f"{what}_{form}{v}.png")
                 if os.path.exists(f):
                     rows += ["-label", f"{name}, from {m:g} m: {word}", f]
@@ -215,7 +218,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--kinds", default=",".join(KINDS))
-    ap.add_argument("--shots", default="today1,close1,grey1,today3,close3,grey3")
+    ap.add_argument("--shots", default="new1,used1,worn1,new3,used3,worn3")
     ap.add_argument("--res", type=int, default=1000)
     ap.add_argument("--samples", type=int, default=48)
     ap.add_argument("--threads", type=int, default=1)

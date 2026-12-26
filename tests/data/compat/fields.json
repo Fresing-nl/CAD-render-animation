@@ -23514,6 +23514,12 @@
    ],
    "kind": "derived"
   },
+  "fr_wear_": {
+   "files": [
+    "blender/maker_looks_small_close.py"
+   ],
+   "kind": "derived"
+  },
   "fr_weather": {
    "files": [
     "blender/house_bake.py",
