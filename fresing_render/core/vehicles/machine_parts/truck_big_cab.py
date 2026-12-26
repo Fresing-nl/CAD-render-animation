@@ -14,9 +14,10 @@ from ..parts import tagged                                            # noqa: F4
 from . import _lift as L
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cross, ext, few, grown, m3, rbox, rect, revolve, slab, soft, tube, turned, unit
 
-MOST = {"body": (43000, 11000, 850), "weight": (34500, 6500, 450), "cab": (30000, 8500, 850), "drive": (8000, 1900, 150), "wheel": (6000, 1200, 110),
+MOST = {"body": (43000, 11000, 850), "weight": (34500, 6500, 450), "cab": (30000, 8500, 850), "drive": (8000, 1900, 150), "wheel": (6700, 1200, 110),
         "tyre": (2800, 650, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
 
+ROUND = ("RIM", "LOCK RING", "HUB")                                 # … and a thinned rim is no longer round
 WHOLE = ("STEP", "GAP", "SEAM", "DOOR", "LID", "COVER", "FENDER", "DECK PLATE", "SHIELD HOLE", "COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "GRILLE", "TANK", "BOX", "FILTER")
 
 
@@ -96,11 +97,19 @@ def cast(name, mat, f, h=.009, node="body", tol=1.0, even=None):
     if K.light() or mat == "castiron":
         return K.cast(name, mat, f, h, node, tol, even)
     even = even if K.close() or not even else 3.0
-    for k, e in ((1.0, even), (.93, even), (1.0, 0)):
-        p = K.cast(name, mat, f, h * k, node, tol, e)
-        if _shut(p):
+    best = None
+    for k, e in ((1.0, even), (.94, even), (1.0, 0)):
+        if best and not e:
             break
-    return p
+        p = K.cast(name, mat, f, h * k, node, tol, e)
+        if not _shut(p):
+            continue
+        far = float(np.abs(f(p.V[p.T].mean(1))).max())               # a triangle that dives through the body
+        if best is None or far < .7 * best[0]:
+            best = far, p
+        if far < .012:
+            break
+    return p if best is None else best[1]
 
 
 def drawn(kind, most=24):
@@ -119,9 +128,10 @@ def drawn(kind, most=24):
                     with L.flats_keep():
                         m = L.Sheet(v)
                         fn(m, v)
-                        whole = [p for p in m.parts if any(w in p.name for w in WHOLE)]                # thinned, a plate full of holes falls apart
+                        names = WHOLE + (ROUND if kind == "wheel" and v.level == "close" else ())
+                        whole = [p for p in m.parts if any(w in p.name for w in names)]                # thinned, a plate full of holes falls apart
                         rest = MOST[kind][("close", "near", "light").index(v.level)] - K.triangles(whole)
-                        m.parts = whole + K.fewer([p for p in m.parts if not any(w in p.name for w in WHOLE)], rest)
+                        m.parts = whole + K.fewer([p for p in m.parts if not any(w in p.name for w in names)], rest)
                 finally:
                     K.DETAIL[0], L.LEVEL[0] = was, old
                 while len(kept) >= most:

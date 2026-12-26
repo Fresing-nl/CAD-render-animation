@@ -55,7 +55,7 @@ def body(m, v):
     for s in L.BOTH:
         a, e = sorted((s * (q.half - .06), s * q.out))
         x0, x1 = q.box1, q.box0
-        xs = x1 - .42                                                 # in front of this the steps, behind it the box
+        xs = max(x1 - .42, min(x0 + .29, x1 - .30))                    # in front of this the steps, behind it the box
         o = soft([(x0 + .10, q.sill + .03), (xs, q.sill + .03), (xs, q.zf - .12), (xs - .05, q.zf - .06), (x0, q.zf - .06), (x0, q.sill + .20)], [.10, .02, .03, .04, .05, .06])
         m.add(slab("TANK" if s > 0 else "BOX", "body", o, SIDE, a, e, .025, seg=5 if m.close else None))
         y = q.half - .05
@@ -65,11 +65,11 @@ def body(m, v):
             k = np.asarray(rounded([(y - .02, q.sill + .03), (q.out + .02, q.sill + .03), (q.out + .02, q.sill + .16), (q.out - .20, q.zf - .05), (y - .02, q.zf - .05)], .03, 4)) * [s, 1]
             m.add(slab("STEP SIDE", "blackpaint", k, FRONT, x - .004, x + .004, .002))
         if m.near:
-            w = max(xs - x0 - .16, .12)
+            w = min(max(xs - x0 - .16, .12), xs - x0 - .12)
             m.add(L.cover("BOX LID", "body", rounded([(x0 + .09, q.sill + .14), (x0 + .09 + w, q.sill + .14), (x0 + .09 + w, q.zf - .15), (x0 + .05, q.zf - .15)], .03, 4), s * q.out, s, .006))
             m.add([L.laid(p, L.against((x0 + .05 + w * .5, s * (q.out + .0065), q.zf - .22), (0, s, 0))) for p in L.sticker("warn", .05)])
             if s > 0:
-                m.add(revolve("FILLER CAP", "plastic", [(0, .042), (.034, .042), (.042, .034), (.042, .008), (.050, .004), (.050, 0)], 28 if m.close else 14, "z").moved(t=(xs - .16, q.out - .10, q.zf - .06)))
+                m.add(revolve("FILLER CAP", "plastic", [(0, .042), (.034, .042), (.042, .034), (.042, .008), (.050, .004), (.050, 0)], 28 if m.close else 14, "z").moved(t=(xs - min(.16, (xs - x0) * .45), q.out - .10, q.zf - .06)))
     grip_plate(m, rounded([(q.hood0 + .1, -q.half + .01), (-.06, -q.half + .01), (-.06, q.half - .01), (q.hood0 + .1, q.half - .01)], .03, 3), q.zf - .006)
     fenders(m, v, q)
     if m.near:
@@ -160,7 +160,7 @@ def tail(m, v):
                 p, _n = hit(b, (X - 1, y - s * .03, zl), (1, 0, 0))
                 k = [(y, zl - .035), (y - s * .032, zl - .035), (y - s * .062, zl + .035), (y - s * .03, zl + .035)]
                 m.add(slab("EDGE MARK", "signal" if i % 2 else "ink", k if s < 0 else k[::-1], FRONT, p[0] - .0022, p[0] + .012, 0))
-        eye(m, xb - .10, s * (c - .02), z1 - .010, .9)
+        eye(m, xb - .10, s * (c - .02), z1 - .010, .9, b)
     m.add(turned("TOW PIN", "zinc", [(0, 0), (.0155, 0), (.0155, .34), (0, .34)], 18).moved(L.UP, (X + .06, 0, z0 + .06)), tube("TOW PIN GRIP", "zinc", L.bent([(X + .06, -.03, z0 + .398), (X + .06, -.03, z0 + .45), (X + .06, .03, z0 + .45), (X + .06, .03, z0 + .398)], .02, 4), .006, 8))
 
 
@@ -176,7 +176,7 @@ def diesel(m, v):
     if m.near:
         m.add(tube("SHAFT", "chassis", [(-R - .60, 0, q.sill + .22), (-q.wb + .1, 0, q.r)], .035, 14), *(tube("HOSE", "hose", [(-R * .68, y, R + .16), (-R * .4, y, R + .20), (n - .08, y * .8, R + .06)], .010, 8, spline=4) for y in (-.12, -.07, -.02, .03, .08)))
     drive_axle(m, R, q.inner + .03, k * .92)
-    steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .26), q.r / .56, v.rear_r * .985 + q.arch)
+    steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .26), q.r / .56, v.rear_r * .985 + q.arch, v.rear_w, v.swing)
     if m.near:
         stack(m, q.x0 - .055, -q.half + .055, q.zd - .10, v.top - .08, .034)
 

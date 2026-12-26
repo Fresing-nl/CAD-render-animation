@@ -100,6 +100,10 @@ def work_of(kind, most2, most3):
     return work
 
 
+def moved(path, d):
+    return lambda at, p: np.asarray(path(at, p)) - (d, 0.0, 0.0)
+
+
 def rig_of(kind, back_, forth):
     def rig(v, base):
         o = way(v, kind)
@@ -108,14 +112,23 @@ def rig_of(kind, back_, forth):
         (fx, _z, mz), y, x0 = tilt(v), cylinder_y(v) - 1.6 * o.s * .06 - .01, back(v)
         for i, c in enumerate(r.lines):
             if c.id == "tilt_hose":                                   # over the axle, not down before it
-                r.lines[i] = hose(c.id, c.name, base, (base, (fx + .06, y - .05, mz - .16)), (1, 0, .1), ("mast", (x0 - .022, y - .05, mz - .10)), (-1, 0, .1), .010, 1.10)
+                r.lines[i] = hose(c.id, c.name, base, (base, (fx + .06, y - .05, mz - .18)), (1, 0, -.15), ("mast", (x0 - .022, y - .05, mz - .12)), (-1, 0, -.15), .010, 1.05)
             elif c.shape == "chain":
                 r.lines[i] = replace(c, v={**c.v, "thick": min(c.v["thick"], .013)})
         dx = gap(o.s) - .024
         for c in r.rams if dx > 0 else ():
             if c.id.startswith("lift_"):
                 c.a, c.b = ((n, (x - dx, y, z)) for n, (x, y, z) in (c.a, c.b))
+        db = .010 + .024 * max(o.s - 1, 0)                            # a big carriage's bars are thick: the free lift's cylinder stands further back
+        for i, c in enumerate(r.lines):
+            if c.id.startswith("free_"):
+                r.lines[i] = replace(c, path=moved(c.path, db))
+        for c in r.rams:
+            if c.id == "free_lift":
+                c.a, c.b = ((n, (x - db, y, z)) for n, (x, y, z) in (c.a, c.b))
         for i, u in enumerate(r.puts):
+            if u.on == "free":
+                r.puts[i] = replace(u, at=(u.at[0] - db, *u.at[1:]))
             if u.shape == "lm_bracket" and dx > 0:
                 r.puts[i] = replace(u, v={**u.v, "long": round(u.v["long"] + dx, 3)}, at=(u.at[0] - dx, *u.at[1:]))
         r.puts.append(Put("big_shoe", {"high": round(.46 * o.s, 3), "thick": round(.040 * o.s, 3), "wide": round(o.wide - 2 * (o.n - 1) * (o.wall + .006) - 2 * o.wall, 3), "r": round(o.s, 3)}, "carriage", (v.face - back_of(v), 0.0, .05), "arm"))

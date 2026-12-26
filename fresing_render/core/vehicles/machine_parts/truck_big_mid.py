@@ -63,8 +63,8 @@ def hull(v, q) -> Sd:
 
 def top_line(q, up=0.0):
     X, z = q.tail, q.zd + up
-    P = fair([(q.hood0 + .4, z - .012), (q.hood0 - .3, z), (-q.wb + .1, z + .012), (-q.wb - .20, z - .004), (X + .22, z - .060), (X + .05, z - .125)], .006, .04)
-    return np.concatenate([P, [(X - .05, z - .30), (X - .05, -1), (q.hood0 + .6, -1), (q.hood0 + .6, z)]])
+    P = fair([(q.hood0 + .4, z - .012), (q.hood0 - .3, z), (-q.wb + .1, z + .012), (-q.wb - .20, z - .004), (X + .22, z - .055), (X + .06, z - .090), (X - .10, z - .125)], .006, .04)
+    return np.concatenate([P, [(X - .10, -1), (q.hood0 + .6, -1), (q.hood0 + .6, z)]])
 
 
 @drawn("body")
@@ -158,8 +158,8 @@ def mid_weight(m, v):
     X, z, W, wb = q.tail, q.zd, q.W, q.wb
     side = soft([(split_x(q, v.under + .04) - .005, v.under + .04), (split_x(q, z + .4) - .005, z + .4), (X - .3, z + .4), (X - .3, v.under + .13), (X + .05, v.under + .13), (X + .30, v.under + .04)], [.02, 0, 0, 0, .05, .05])
     top = less(ext(top_line(q, .002), SIDE, -3, 3, 0), ext([(-wb + .015, q.zs + .055), (3, q.zs + .055), (3, 9), (-wb + .015, 9)], SIDE, -3, 3, 0), .012)
-    w = meet(meet(f, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .035), .014), top, .035)
-    w = less(w, corner(q, v.under + .12), .06)
+    w = less(f, corner(q, v.under + .12), .06)                       # (before the wheel's hollow: a wall thinner than a round tears it)
+    w = meet(meet(w, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .035), .014), top, .035)
     if m.near:
         hole = soft([(-W * .52, z - .44), (W * .52, z - .44), (W * .57, z - .36), (W * .50, z - .20), (-W * .50, z - .20), (-W * .57, z - .36)], .03)
         w = less(w, ext(hole, FRONT, X - 1, X + .175, .012), .014)
@@ -182,7 +182,7 @@ def mid_weight(m, v):
         m.add(slab("FIN BODY", "body", o, SIDE, y - .013, y + .013, .010, seg=4 if m.close else 1))
     for s in L.BOTH:
         lamps_up(m, f, X, s * W * .74, z - .33, s)
-        eye(m, -wb - .20, s * W * .56, z - .006, 1.0)
+        eye(m, -wb - .20, s * W * .56, z - .006, 1.0, w)
         p, n = hit_back(f, X, s * W * .60, z - .62)
         m.add(few(revolve("REFLEX", "lens_red", [(0, .007), (.026, .007), (.030, .003), (.030, 0)], 24, "z").moved(L.against(p, n)[0], p)))
     m.add(tube("TOW PIN", "zinc", [(X + .085, 0, z - .86), (X + .085, 0, z - .545)], .019, 18), tube("TOW PIN GRIP", "zinc", bent([(X + .085, -.035, z - .548), (X + .085, -.035, z - .495), (X + .085, .035, z - .495), (X + .085, .035, z - .548)], .02, 4), .0065, 8))
@@ -215,7 +215,7 @@ def mid_drive(m, v):
     if m.near:
         m.add(*(tube("HOSE", "hose", [(-R * .54, y, R + .20), (-R * .3, y, R + .22), (n - .10, y * .8, R + .10)], .010, 8, spline=4) for y in (-.12, -.07, -.02, .03, .08)))
     drive_axle(m, R, q.inner + .02, k)
-    steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .3), k, v.rear_r * .985 + q.arch)
+    steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .3), k, v.rear_r * .985 + q.arch, v.rear_w, v.swing)
     if m.near:
         stack(m, q.x0 - .10, -q.half + .02, q.zs - .03, v.top + .06, .040)
 

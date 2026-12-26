@@ -48,13 +48,18 @@ def nuts(n, circle_, y, d, mat="zinc", studs=True):
     return around([p.moved(t=(circle_, y, 0)) for p in P], n)
 
 
+def cap_bolt(at, r):
+    """A bolt's head of few triangles: a hub has a dozen, and there are six wheels."""
+    return revolve("BOLT", "zinc", [(0, r * .9), (r * .85, r * .9), (r, r * .7), (r, 0)], 6, "y", 20).moved(t=at)
+
+
 def valve(r, y):
     return few([tube("VALVE", "brass", [(0, y, r), (0, y + .035, r - .012)], .005, 6), tube("VALVE CAP", "plastic", [(0, y + .033, r - .011), (0, y + .044, r - .015)], .0066, 6)])
 
 
 def rim(m, q, b, face, dish, hand=10, hand_r=.075):
     """A rim with its lock ring, and the dish in it: from the rim's well at ``face`` to the flat where it is bolted at ``dish``; round holes in its slope."""
-    n = 56 if m.close else 28 if m.near else 11
+    n = 48 if m.close else 28 if m.near else 11
     t = .012
     out = [(q + .004, b * .80), (q + .020, b * .90), (q + .014, b * .915), (q - .004, b * .885), (q - .012, b * .83), (q - .016, b * .60), (q - .036, b * .45), (q - .036, face + .02)]
     flat = q * .66
@@ -71,7 +76,7 @@ def rim(m, q, b, face, dish, hand=10, hand_r=.075):
             nrm = nrm if nrm[1] > 0 else -nrm
             F = np.stack([[0, 0, 1.0], [d[0] / k, d[1] / k, 0], [nrm[0], nrm[1], 0]], 1)
             F[:, 0] = np.cross(F[:, 1], F[:, 2])
-            hole = slab("RIM HOLE", "dark", circle(0, 0, min(k * .30, .03), 14), L.FLAT, -.001, .0012, 0).moved(F, (c[0], c[1], 0))
+            hole = slab("RIM HOLE", "dark", circle(0, 0, min(k * .30, .03), 10), L.FLAT, -.001, .0012, 0).moved(F, (c[0], c[1], 0))
             m.add(*around([hole], 8, math.pi / 8))
     return flat
 
@@ -85,20 +90,20 @@ def big(m, v, twin):
     if v.driven:
         dish, hub, end = (-b * .30 if twin else b * .10), .275 * R, (b * .45 if twin else b * .62)
         rim(m, q, b, b * .05 if twin else b * .30, dish)
-        nn = 40 if m.close else 20 if m.near else 8
+        nn = 32 if m.close else 20 if m.near else 8
         m.add(turned("HUB", "greypaint", tight([(0, end), (hub * .52, end), (hub * .60, end - .006), (hub * .62, end - .022 * k), (hub * .90, end - .030 * k), (hub * .98, end - .040 * k), (hub, end - .055 * k), (hub, dish + .03 * k), (hub * 1.06, dish + .02 * k), (hub * 1.06, dish), (0, dish)]), nn))
         if m.near:                                                     # the planets' cover with its own ring of bolts, the oil plug
-            m.add(*around(few(bolt((hub * .77, end - .026 * k, 0), (0, 1, 0), .013 * k)), 12))
+            m.add(*around([cap_bolt((hub * .77, end - .026 * k, 0), .013 * k)], 12))
             m.add(few([revolve("OIL PLUG", "zinc", [(0, .012), (.011, .012), (.013, .008), (.013, 0)], 6, "y", 20).moved(t=(0, end, 0))]))
             m.add(*nuts(10 if R < .7 else 16, q * .66 * .86 + (.012 if R > .7 else 0), dish, .019 * k ** .7))
     else:
         dish, hub = b * .42, .20 * R
         rim(m, q, b, b * .20, dish)
-        nn = 36 if m.close else 18 if m.near else 7
+        nn = 30 if m.close else 18 if m.near else 7
         e = b * .80
         m.add(turned("HUB", "greypaint", tight([(0, e), (hub * .50, e), (hub * .62, e - .008), (hub * .66, e - .030), (hub * .92, e - .034), (hub, e - .046), (hub, dish), (0, dish)]), nn))
         if m.near:
-            m.add(*around(few(bolt((hub * .79, e - .033, 0), (0, 1, 0), .011 * k)), 6))
+            m.add(*around([cap_bolt((hub * .79, e - .033, 0), .011 * k)], 6))
             m.add(*nuts(10 if R < .7 else 16, q * .66 * .84, dish, .019 * k ** .7))
     if m.close:
         m.add(valve(q - .05, b * .45))
@@ -133,14 +138,14 @@ def rough(m, v):
     m.add(K.tyre(R, w, q + .004, [(BAR, .1), (across(BAR), .1)], 17 if v.driven else 16, deep=.040 * k, crown=.075, n=48 if m.close else 30 if m.near else 11, bulge=.02, text="" if not m.close else "INDUSTRIAL   %d/70-%d" % (round(w * 100) * 10, round(q * 78.7))))
     front = v.driven
     dish = b * (.12 if front else .34)
-    n = 56 if m.close else 28 if m.near else 11
+    n = 48 if m.close else 28 if m.near else 11
     f = q * .60
     m.add(turned("RIM", "rim", tight([(q + .002, b * .82), (q + .020, b * .90), (q + .013, b * .92), (q - .008, b * .87), (q - .014, b * .62), (q - .034, b * .50), (q - .038, b * .20), (f + .045, dish - .022), (f + .016, dish - .003), (f, dish), (0, dish), (0, dish - .022),
                                     (q - .03, -b * .1), (q - .02, -b * .80), (q + .018, -b * .90), (q + .002, -b * .80)]), n))
     hub, e = R * (.235 if front else .19), b * (.62 if front else .70)
     m.add(turned("HUB", "greypaint", tight([(0, e), (hub * .42, e), (hub * .50, e - .006), (hub * .52, e - .020), (hub * .88, e - .026), (hub, e - .040), (hub, dish + .02), (hub * 1.08, dish + .012), (hub * 1.08, dish), (0, dish)]), 40 if m.close else 20 if m.near else 7))
     if m.near:
-        m.add(*around(few(bolt((hub * .71, e - .023, 0), (0, 1, 0), .010)), 8 if front else 6), *nuts(8 if v.tyre_w < .42 else 10, (hub * 1.08 + f) / 2, dish, .018))
+        m.add(*around([cap_bolt((hub * .71, e - .023, 0), .010)], 8 if front else 6), *nuts(8 if v.tyre_w < .42 else 10, (hub * 1.08 + f) / 2, dish, .018))
         m.add(few([revolve("OIL PLUG", "zinc", [(0, .010), (.010, .010), (.012, .007), (.012, 0)], 6, "y", 20).moved(t=(0, e, 0))]))
     if m.close:
         m.add(valve(q - .05, b * .45))

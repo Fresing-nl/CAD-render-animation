@@ -187,9 +187,9 @@ def tail_(m, v, flat):
     for s in L.BOTH:
         m.add(rbox("LAMP BACK", "blackpaint", (.05, .39, .145), (X + .100, s * W * .60, zl), .01, 1))
         m_tail(m, "tail", (X + .070, s * W * .60, zl), (-1, 0, 0), s, .34, .105)
-        eye(m, X + .62 if not flat else X + .50, s * (W - .62), z1 - .006, 1.7)
+        eye(m, X + .62 if not flat else X + .50, s * (W - .62), z1 - .006, 1.7, w)
         for x in (q.cw1 - .20,):
-            eye(m, x, s * (W - .62), z1 - .006, 1.7)
+            eye(m, x, s * (W - .62), z1 - .006, 1.7, w)
     m.add(turned("TOW PIN", "zinc", [(0, 0), (.030, 0), (.030, .32), (0, .32)], 22).moved(L.UP, (X + .10, 0, zb - .12)))
     text = "%d t" % round(v.lifts)
     m.add([L.laid(p.moved(t=(-L.wide(text, .13) / 2, -.065, 0)), L.against((X - .0008, 0, zl + .02), (-1, 0, 0))) for p in L.letters(text, .13, "white", .17, .0010, .0)])
@@ -220,12 +220,14 @@ def engine(m, v):
     k = R / .62
     n = v.nose
     yb = front_beams(m, v, q.wheel, d - .06, -R - .5, q.sill + .03)[0]
-    m.add(rbox("FRAME WALL", "greypaint", (.03, 2 * yb + .02, d - q.sill - .20), (-R - .10, 0, (d + q.sill) / 2 - .02), .006, 1))
+    zw = min(d - .12, dict(v.n)["tz"] - .16)                        # the wall ends under the tilting cylinders
+    zv = min(R + .62, zw - .02)                                      # the valve block bolted to it
+    m.add(rbox("FRAME WALL", "greypaint", (.03, 2 * yb + .02, zw - q.sill - .08), (-R - .10, 0, (zw + q.sill) / 2 + .04), .006, 1))
     if m.near:
-        m.add(tube("CROSS TUBE", "greypaint", [(-R * .72, -yb - .01, d - .32), (-R * .72, yb + .01, d - .32)], .065, 22), rbox("VALVE BLOCK", "zinc", (.16, .46, .20), (-R - .008, -.04, R + .62), .012, 2),
-              *(tube("HOSE", "hose", [(-R, y, R + .62), (-R + .22, y, R + .64), (-R * .3, y * .8, R + .42), (n - .20, y * .7, R + .34)], .013, 8, spline=4) for y in (-.20, -.13, -.06, .01, .08, .15)))
+        m.add(tube("CROSS TUBE", "greypaint", [(-R * .72, -yb - .01, d - .32), (-R * .72, yb + .01, d - .32)], .065, 22), rbox("VALVE BLOCK", "zinc", (.16, .46, .20), (-R - .008, -.04, zv), .012, 2),
+              *(tube("HOSE", "hose", [(-R, y, zv), (-R + .22, y, zv + .02), (-R * .3, y * .8, min(R + .42, zv - .10)), (n - .20, y * .7, R + .34)], .013, 8, spline=4) for y in (-.20, -.13, -.06, .01, .08, .15)))
     drive_axle(m, R, q.inner + .02, k)
-    steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .3), k, v.rear_r * .985 + q.arch)
+    steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .3), k, v.rear_r * .985 + q.arch, v.rear_w, v.swing)
     if m.near:
         x = q.back - .16
         z = q.hood - .08
