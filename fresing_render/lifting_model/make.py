@@ -28,13 +28,19 @@ def builder(kind: str):
     if kind == "CC":
         from . import crawler
         return crawler.build
+    if kind == "AF":
+        from . import aframe
+        return aframe.build
+    if kind in C.SHIP_KINDS:
+        from . import pedestal
+        return pedestal.build
     from . import knuckle
     return knuckle.build
 
 
 def model(name: str):
     """(root Asm, layout) of a class."""
-    c = C.CLASSES[name]
+    c = C.find(name)
     return builder(c.kind)(c)
 
 
@@ -48,6 +54,8 @@ def cogs_of(c, root) -> dict:
     from dataclasses import replace
 
     from . import cogs, common
+    if isinstance(c, str) and c not in C.CLASSES:         # a ship's crane (task 0858c): weighed from its shapes
+        return common.group_cogs(root, E.groups(c))
     if isinstance(c, str):
         return cogs.of(c)
     for k, own in C.CLASSES.items():
@@ -155,7 +163,7 @@ def make_crane(spec: dict, out: str, progress: str | None = None, picture: bool 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("out", nargs="?", default=BUILTIN_DIR, help="folder to write into (default: the built-ins)")
-    ap.add_argument("--only", default="", help="comma-separated classes (default: all 12)")
+    ap.add_argument("--only", default="", help="comma-separated classes (default: all, the ships' cranes too)")
     ap.add_argument("--json-only", action="store_true", help="write only the JSON (keeps the STEP files)")
     ap.add_argument("--params", default="", help="a made crane's numbers (JSON: kind, name, start, values)")
     ap.add_argument("--progress", default="", help="with --params: a JSON file the maker writes its stage into")
@@ -169,8 +177,8 @@ def main(argv=None) -> int:
             print(f"NOT MADE: {exc}", flush=True)
             return 2
         return 0
-    only = [x.strip() for x in a.only.split(",") if x.strip()] or list(C.CLASSES)
-    bad = [x for x in only if x not in C.CLASSES]
+    only = [x.strip() for x in a.only.split(",") if x.strip()] or [*C.CLASSES, *C.ships()]
+    bad = [x for x in only if C.find(x, None) is None]
     if bad:
         ap.error("unknown classes: " + ", ".join(bad))
     for name in only:

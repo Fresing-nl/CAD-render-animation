@@ -350,10 +350,44 @@ def knuckle(c: C.Knuckle, cogs: dict | None = None) -> list:
     return charts
 
 
+def pedestal(c) -> list:
+    """A ship's crane (task 0858c): one chart for still water, one for each wave height – what the boom, its cylinders and
+    the pedestal hold; bolted down, it does not tip. The full load out to ``flat``, then falling to ``outer`` at the largest
+    radius; in waves a smaller share of it. Invented."""
+    L = C.layout(c)
+    luff = L.pts["luff"]
+    r0 = C.hook_radius_height(L, {luff: c.luff_max, "Knuckle": c.knuckle_min})[0]
+    r1 = C.hook_radius_height(L, {})[0]
+    grid = _radii(max(3.0, math.ceil(max(r0, 0.0))), r1 - 0.2)
+    n = math.log(c.rated / c.outer) / math.log(grid[-1] / c.flat)
+    out = []
+    for hs, share in ((None, 1.0), *c.waves):
+        rows = [(r, share * c.rated * min(1.0, (c.flat / r) ** n)) for r in grid]
+        label = "SAMPLE – still water" if hs is None else f"SAMPLE – waves of {hs:g} m"
+        out.append(_chart({} if hs is None else {"hs": hs}, rows, c, label=label))
+    return out
+
+
+def tilt_charts(c) -> list:
+    """The A-frame's load tables (t): by its tilt, standing still and while it tilts, one for each wave height. Invented."""
+    out = []
+    for hs, share in ((None, 1.0), *c.waves):
+        d = {"tilt": [float(t) for t, _s, _m in c.tilts], "still": [round(_floor(share * s), 2) for _t, s, _m in c.tilts],
+             "moving": [round(_floor(share * m), 2) for _t, _s, m in c.tilts]}
+        if hs is not None:
+            d["hs"] = hs
+        out.append(d)
+    return out
+
+
 def charts_of(name_or_cls, cogs: dict | None = None) -> list:
     """The class's SAMPLE charts; ``cogs`` (group -> [x, y, z] m, the made solids') for a mobile or knuckle-boom crane's
     tipping (task 0349), else estimated from the layout."""
-    c = C.CLASSES[name_or_cls] if isinstance(name_or_cls, str) else name_or_cls
+    c = C.find(name_or_cls) if isinstance(name_or_cls, str) else name_or_cls
+    if c.kind == "AF":
+        return []                                      # (its table goes by the tilt: ``tilt_charts``)
+    if c.kind in C.SHIP_KINDS:
+        return pedestal(c)
     if c.kind == "CC":
         return crawler(c)
     return {"AT": mobile, "KB": knuckle}[c.kind](c, cogs)

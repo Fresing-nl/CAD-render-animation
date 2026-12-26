@@ -36,7 +36,8 @@ def poses(c, L) -> list:
     """Joint values over the whole range of the boom."""
     lim = {j["name"]: j.get("limits") for j in L.joints}
     lead = {"AT": (("Luff", 10), ("Telescope", 3)), "CC": (("Luff", 9), ("Jib", 7)),
-            "KB": (("Main boom", 6), ("Knuckle", 7), ("Extension", 3))}[c.kind]
+            "KB": (("Main boom", 6), ("Knuckle", 7), ("Extension", 3)), "SC": (("Luff", 12),),
+            "SK": (("Main boom", 8), ("Knuckle", 9))}[c.kind]
     lead = [(n, k) for n, k in lead if lim.get(n)]
     return [dict(zip([n for n, _k in lead], v)) for v in itertools.product(*[np.linspace(*lim[n], k) for n, k in lead])]
 

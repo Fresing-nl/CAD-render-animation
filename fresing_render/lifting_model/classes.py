@@ -22,6 +22,7 @@ KIND_WORDS = {"AT": "mobile telescopic crane (all-terrain)", "CC": "crawler latt
               "KB": "knuckle-boom crane (truck-mounted loader crane)"}
 UP = (0.0, 0.0, 1.0)
 DOWN = (0.0, 0.0, -1.0)
+SHIP_KINDS = ("SC", "SK", "AF")   # the cranes on a ship's deck (task 0858c, ``ship_classes``)
 LUFF_AXIS = (0.0, -1.0, 0.0)     # about -y: a positive angle raises a boom that points along +x
 
 
@@ -197,6 +198,26 @@ def steering(L) -> dict:
             "most": STEER_MOST, "crab": CRAB_MOST}
 
 
+def ships() -> dict:
+    """The built-in cranes for a ship's deck by name (task 0858c): in the Place list, not in Make a crane."""
+    from . import ship_classes
+    return ship_classes.SHIP_CLASSES
+
+
+def find(name: str, default=KeyError):
+    """A built-in class by name, on wheels and tracks or for a ship's deck."""
+    c = CLASSES.get(name) or ships().get(name)
+    if c is None and default is KeyError:
+        raise KeyError(name)
+    return c if c is not None else default
+
+
+def kind_of(c) -> str:
+    """The equipment file's ``kind`` of a class."""
+    from . import ship_classes
+    return KINDS.get(c.kind) or ship_classes.KINDS[c.kind]
+
+
 def names(kind: str | None = None) -> list[str]:
     return [n for n, c in CLASSES.items() if kind is None or c.kind == kind]
 
@@ -294,7 +315,7 @@ def head_sheave_r(c, largest: float) -> float:
     """A head sheave's radius (mm): about 10 rope diameters, as real ones, at most ``largest`` (what the boom's head has
     room for; a loader crane's stand on the boom's end: no such limit) and never less than half of it."""
     d = rope_d(c.line_pull)
-    if c.kind == "KB":
+    if c.kind in ("KB", *SHIP_KINDS):
         return 10.0 * d
     return min(largest, max(10.5 * d, 0.5 * largest))
 
@@ -925,7 +946,10 @@ def knuckle_layout(c: Knuckle) -> Layout:
 
 
 def layout(name_or_cls) -> Layout:
-    c = CLASSES[name_or_cls] if isinstance(name_or_cls, str) else name_or_cls
+    c = find(name_or_cls) if isinstance(name_or_cls, str) else name_or_cls
+    if c.kind in SHIP_KINDS:
+        from . import ship_classes
+        return ship_classes.layout(c)
     return {"AT": mobile_layout, "CC": crawler_layout, "KB": knuckle_layout}[c.kind](c)
 
 
@@ -993,4 +1017,6 @@ def boom_length(L: Layout, values: dict) -> float:
         return (c.L0 + (c.sections - 1) * v["Telescope"]) / 1000.0
     if c.kind == "CC":
         return c.boom_cad / 1000.0
+    if c.kind in SHIP_KINDS:
+        return (c.leg if c.kind == "AF" else c.boom_len + c.jib_len) / 1000.0
     return (c.main_len + c.outer_len + c.extensions * v["Extension"]) / 1000.0

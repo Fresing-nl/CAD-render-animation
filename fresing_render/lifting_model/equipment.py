@@ -27,7 +27,7 @@ NOTE = ("SAMPLE DATA – NOT FOR REAL LIFTS. An invented crane of this size clas
 
 def _cls(name_or_cls):
     """A class by name, or a made crane's own dataclass (task 0204: ``params.to_class``)."""
-    return C.CLASSES[name_or_cls] if isinstance(name_or_cls, str) else name_or_cls
+    return C.find(name_or_cls) if isinstance(name_or_cls, str) else name_or_cls
 
 
 def groups(name) -> dict:
@@ -58,6 +58,23 @@ def groups(name) -> dict:
             g["jib"] = {"parts": ["LUFFING JIB.ASM"] + [f"JIB PENDANT {k} {s}" for k in ("BAR", "ROD") for s in "LR"],
                         "exclude": ["HOOK SWING.ASM"], "moves_with": "Jib"}
         return g
+    if c.kind == "AF":
+        return {
+            "base": {"parts": ["BASE.ASM", "TILT CYLINDER BARREL L", "TILT CYLINDER BARREL R"], "exclude": [], "moves_with": None},
+            "frame": {"parts": ["FRAME.ASM", "TILT CYLINDER ROD L", "TILT CYLINDER ROD R"], "exclude": ["HOOK SWING.ASM"], "moves_with": "Tilt"},
+            "hook_block": {"parts": ["HOOK BLOCK.ASM"], "exclude": [], "moves_with": "Hoist"},
+        }
+    if c.kind in C.SHIP_KINDS:
+        def pair(word):
+            return [f"{word} CYLINDER {k} {s}" for k in ("BARREL", "ROD") for s in "LR"]
+        g = {"base": {"parts": ["PEDESTAL.ASM"], "exclude": [], "moves_with": None},
+             "column": {"parts": ["COLUMN.ASM"] + pair("LUFFING"), "exclude": ["MAIN BOOM.ASM"], "moves_with": "Slew"},
+             "main_boom": {"parts": ["MAIN BOOM.ASM"], "exclude": ["HOOK SWING.ASM", "OUTER BOOM.ASM"], "moves_with": C.layout(c).pts["luff"]}}
+        if c.kind == "SK":
+            g["main_boom"]["parts"] += pair("KNUCKLE")
+            g["outer_boom"] = {"parts": ["OUTER BOOM.ASM"], "exclude": ["HOOK SWING.ASM"], "moves_with": "Knuckle"}
+        g["hook_block"] = {"parts": ["HOOK BLOCK.ASM"], "exclude": [], "moves_with": "Hoist"}
+        return g
     beams = [f"STABILISER BEAM {f}{s}.ASM" for f in "FR" for s in "LR"]
     return {
         "truck": {"parts": ["TRUCK.ASM"] + beams, "exclude": [], "moves_with": None},
@@ -80,6 +97,13 @@ def masses(name) -> dict:
              "boom": c.mass_boom, "hook_block": c.hook_mass}
         if c.jib_cad > 0:
             m["jib"] = c.mass_jib
+        return m
+    if c.kind == "AF":
+        return {"base": c.mass_base, "frame": c.mass_frame, "hook_block": c.hook_mass}
+    if c.kind in C.SHIP_KINDS:
+        m = {"base": c.mass_base, "column": c.mass_upper, "main_boom": c.mass_boom, "hook_block": c.hook_mass}
+        if c.kind == "SK":
+            m["outer_boom"] = c.mass_jib
         return m
     return {"truck": c.mass_truck, "column": c.mass_column, "main_boom": c.mass_main, "outer_boom": c.mass_outer,
             "hook_block": c.hook_mass}
@@ -106,6 +130,10 @@ def rig(name, step: str | None = None) -> dict:
                     "note": "drawn in the CAD from the head sheave to the hook block: make it a cable whose end "
                             "stays on the hook block, so it follows the hoist"}],
     }
+    if c.kind in C.SHIP_KINDS:
+        r["frame"] = ("deck z = 0, slew axis = z axis, boom along +x and level in the CAD pose (joint values 0)" if c.kind != "AF" else
+                      "deck z = 0, the hinges along y, +x = outboard, the legs upright in the CAD pose (joint values 0)")
+        r["hook"]["falls"] = c.hook_falls
     if c.kind == "CC":
         r["tracks"] = [{"name": f"{side} track", "wheels": [f"DRIVE SPROCKET {s}", f"IDLER {s}"],
                         "link": f"TRACK LINK {s}", "riders": [f"TRACK SHOE {s}"], "joint": "Travel"}
@@ -118,7 +146,15 @@ def limits(name) -> dict:
     L = C.layout(c)
     p = L.pts
     out = {"slew": [-180.0, 180.0], "hoist": [0.0, _r(p["hmax"], 2)], "max_line_pull": c.line_pull}
-    if c.kind == "AT":
+    if c.kind in C.SHIP_KINDS:
+        if c.kind == "AF":
+            out = {"hoist": out["hoist"], "max_line_pull": c.line_pull, "tilt_angle": list(c.tilt)}
+        elif c.kind == "SK":
+            out.update(main_boom_angle=[0.0, c.luff_max], knuckle_angle=[c.knuckle_min, 0.0])
+        else:
+            out.update(boom_angle=[0.0, c.luff_max])
+        out.update(off_lead=c.off_lead, side_lead=c.side_lead)
+    elif c.kind == "AT":
         out.update(boom_angle=[0.0, c.luff_max], boom_length=[_r(c.L0, 2), _r(c.Lmax, 2)],
                    telescope_sections=c.sections - 1, counterweight_steps=list(c.counterweights),
                    outrigger_spreads=[_r(s, 2) for s in c.spread])
@@ -139,6 +175,8 @@ def footprint(name) -> dict:
     c = _cls(name)
     L = C.layout(c)
     p = L.pts
+    if c.kind in C.SHIP_KINDS:                         # it stands bolted on a ship: no supports of its own
+        return {}
     if c.kind == "CC":
         tr = p["track"]
         return {"tracks": {"gauge": _r(c.gauge), "length": _r(tr["contact"]), "width": _r(c.shoe_w),
@@ -203,6 +241,8 @@ def reeving(name) -> dict:
     wx, wz, wr = p["winch"]
     drum = {"centre": [round(wx, 1), 0.0, round(wz, 1)], "r": round(wr, 1), "w": round(p["winch_w"], 1),
             "joint": p.get("winch_joint", "Slew")}
+    if c.kind in C.SHIP_KINDS:                         # its drum is a part of the model: the app draws the rope on it
+        drum["own"] = True
     if ropes > 1:
         drum["y"] = round(p["winch_side"], 1)
     way = rope_way.way(c, L, dict(drum, r=wr + d / 2), head_r)
@@ -232,7 +272,7 @@ def data(name, cogs: dict, step: str | None = None, cls_word: str | None = None)
     cog = {g: [round(float(v), 3) for v in cogs[g]] for g in m}
     d = {
         "format": FORMAT, "format_version": FORMAT_VERSION,
-        "kind": C.KINDS[c.kind], "class": cls_word or c.name, "name": c.name,
+        "kind": C.kind_of(c), "class": cls_word or c.name, "name": c.name,
         "units": {"mass": "t", "length": "m"},
         "mass": m,
         "cog": cog,
@@ -245,4 +285,13 @@ def data(name, cogs: dict, step: str | None = None, cls_word: str | None = None)
         "source": SOURCE,
     }
     d.update(footprint(name))
+    if c.kind in C.SHIP_KINDS:
+        d["stands_on"] = "vessel"
+        d["winch"] = {"speed": c.speed, "accel": c.accel, "delay": c.delay, "modes": list(c.modes)}
+        if c.kind == "AF":
+            wx, wz, wr = C.layout(c).pts["winch"]
+            d["format_version"] = "1.1"
+            d["winch"].update(lead=[round(wx, 1), 0.0, round(wz + wr, 1)], hold=True)
+            d.pop("charts")
+            d["tilt_charts"] = K.tilt_charts(c)
     return d

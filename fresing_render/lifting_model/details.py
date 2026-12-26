@@ -585,6 +585,15 @@ def mirror(width: float = 200.0, height: float = 380.0, reach: float = 450.0, li
 # ---------------------------------------------------------------------------------------------------------------------
 # hydraulics
 
+def hose_fitting(d: float):
+    """The crimped fitting at the end of a hose ``d`` thick, a **shape**: from the origin along +z, 2.6 d long."""
+    r = d / 2
+    return g.fuse(g.revolve([(0, 0), (0.62 * r, 0), (0.62 * r, 0.9 * d), (1.25 * r, 0.9 * d), (1.32 * r, d), (1.32 * r, 1.4 * d),
+                             (1.22 * r, 1.45 * d), (1.32 * r, 1.5 * d), (1.32 * r, 1.9 * d), (1.22 * r, 1.95 * d), (1.32 * r, 2.0 * d),
+                             (1.32 * r, 2.5 * d), (1.2 * r, 2.6 * d), (0, 2.6 * d)]),
+                  g.prism(hex_profile(1.45 * d), 0.6 * d, g.T(0, 0, 0.2 * d)))
+
+
 def hydraulic_hose(points, d: float = 32.0, light: bool = False) -> list:
     """A hydraulic hose as a smooth line through ``points`` (x, y, z; at least two), with a crimped steel fitting at
     both ends. In the points' own frame; the fittings lie inside the first and last bit of the line."""
@@ -619,10 +628,7 @@ def hydraulic_hose(points, d: float = 32.0, light: bool = False) -> list:
     ps.MakeSolid()
     hose = ps.Shape()
     out = [Part("HYDRAULIC HOSE", hose, HOSE)]
-    fit = g.fuse(g.revolve([(0, 0), (0.62 * r, 0), (0.62 * r, 0.9 * d), (1.25 * r, 0.9 * d), (1.32 * r, d), (1.32 * r, 1.4 * d),
-                            (1.22 * r, 1.45 * d), (1.32 * r, 1.5 * d), (1.32 * r, 1.9 * d), (1.22 * r, 1.95 * d), (1.32 * r, 2.0 * d),
-                            (1.32 * r, 2.5 * d), (1.2 * r, 2.6 * d), (0, 2.6 * d)]),
-                 g.prism(hex_profile(1.45 * d), 0.6 * d, g.T(0, 0, 0.2 * d)))
+    fit = hose_fitting(d)
     for p, u in ((pts[0], u0), (pts[-1], -u1)):
         out.append(Part("HOSE FITTING", g.xform(fit, g.on_axis(p, u)), K.STEEL))
     return out
