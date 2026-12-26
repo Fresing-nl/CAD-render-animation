@@ -196,6 +196,7 @@ class Axle:
     steered: bool = False
     driven: bool = False
     twin: bool = False
+    up: float = 0.0                                        # its middle above the road when that is more than ``r``: an axle that is lifted
 
 
 @dataclass
@@ -211,6 +212,7 @@ class Model:
     logo: list = field(default_factory=list)                # (side +1 / -1, x, z, width, height, y or None = on the skin)
     steer: tuple = ()                                       # the steering wheel: middle, axis
     warp: object = None                                     # points of the skin -> where they are after a stretch
+    made: bool = False                                      # drawn for its level already: nothing is left out or thinned any more
 
 
 def join(parts, name=None, mat=None, node=None):

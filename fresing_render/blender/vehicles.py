@@ -27,7 +27,7 @@ from mathutils.bvhtree import BVHTree
 
 from ..core import brand, vehicles as core
 from ..core.lamps import Lamp
-from ..core.vehicles import bake, looks, paint, spec as SP
+from ..core.vehicles import bake, looks, paint, spec as SP, truck_rig
 from . import build, lamps, vehicle_pieces as pieces
 from .lamps import _N
 
@@ -817,11 +817,13 @@ def rig(root) -> dict:
     lib = _library(sp, True)
     meta = meta_of(lib)
     uid = {o[PART]: o[build.PROP_UID] for o in _own_objects(root)}
-    axles = []
+    axles, more = [], truck_rig.suspension(sp, uid)
     for i, a in enumerate(meta["axles"]):
-        sides = {s: {"wheel": {"parts": [uid[w]], "at": [a["x"], a["y"] if s == "L" else -a["y"], a["r"]], "r": a["r"], "w": a["w"], "axis": [0, 1, 0], "twin": a["twin"]}}
+        sides = {s: {"wheel": {"parts": [uid[w]], "at": [a["x"], a["y"] if s == "L" else -a["y"], a.get("up") or a["r"]], "r": a["r"], "w": a["w"], "axis": [0, 1, 0], "twin": a["twin"]}}
                  for s, w in a["wheels"].items()}
         axles.append({"name": "Front" if i == 0 else "Rear" if len(meta["axles"]) == 2 else f"Axle {i + 1}", "steered": a["steered"], "suspension": "SIMPLE", "sides": sides})
+        if more:                                                      # a truck put together from modules: its axles, knuckles, dampers
+            truck_rig.onto(axles[-1], more[i])
     out = {"format": 1, "name": root.name, "max_steer": math.radians(40), "axles": axles}
     if meta["steer"] and "steer" in uid:
         out["steering_wheel"] = {"parts": [uid["steer"]], "at": list(meta["steer"][0]), "axis": list(meta["steer"][1]), "ratio": 16}
