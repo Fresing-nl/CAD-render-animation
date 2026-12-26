@@ -519,7 +519,7 @@ def bridge(half, z0, sill, head, roof=.30, foot=.20, lean=.22, door="aft", door_
     N = np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]])
     N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
     e = (m > z + .02) & (m < z + roof - .02) & (np.abs(N[:, 2]) < .8)
-    parts += [kit.Part("ROOF EDGE", fascia, *kit.auto_smooth(V, t[e], 24)), kit.Part("ROOF", mat, *kit.auto_smooth(V, t[~e], 24))]
+    parts += ([kit.Part("ROOF EDGE", fascia, *kit.auto_smooth(V, t[e], 24))] if e.any() else []) + [kit.Part("ROOF", mat, *kit.auto_smooth(V, t[~e], 24))]
     x0, x1, wide = X.min() - lean, X.max() + lean, 2 * E(O)[:, 1].max()
     if not light():
         parts += [slab("BRIDGE FLOOR", "lining", H.inset(rings[1].outline if sill - z0 > .3 else rings[0].outline, .14 + foot), z0f + .02, z0f + .05), slab("BRIDGE CEILING", "ceiling", H.inset(T, .14), z - .09, z - .06),

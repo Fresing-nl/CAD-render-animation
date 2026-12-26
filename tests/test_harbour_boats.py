@@ -59,7 +59,7 @@ def test_every_size_at_rest_and_at_work_fits_and_stays_light(n, made):
             m = made(n, level, **more)
             assert bake.triangles(m) <= MOST[level], (level, more)
             for p in m.parts:
-                assert np.isfinite(p.V).all() and np.isfinite(p.N).all(), p.name
+                assert len(p.T) and np.isfinite(p.V).all() and np.isfinite(p.N).all(), p.name
     assert bake.triangles(made(n, "close")) <= MOST["close"]
 
 

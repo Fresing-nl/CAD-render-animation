@@ -131,6 +131,33 @@ The way of b with `BOAT-WAY.md`, each type in two or three sizes, its set-ups, e
 | **e** offshore and small cargo | platform supply vessel (3 looks) · anchor handler · standby ship · coaster (3 looks) · flat barge, also with ramp and with walls · jack-up barge and self-propelled jack-up, legs that move |
 | **f** fishing, leisure, inland | beam trawler, cutter, small open boat · motor yacht, sailing yacht with furled and set sails, sloop, launch · canal and tour boat, houseboat, ferry for a river, fire boat · rowing boat, dinghy, paddle and jet craft |
 
+## Report of 0892d
+
+**Chat / date:** Claude Code on the web, branch `claude/amazing-bohr-n6hhff` (from `claude/focused-volta-1xodbn`), 26 Dec 2026. Opus · High: right for it (new geometry, twelve types).
+
+**What changed**
+- **Twelve boats, each at two or three real sizes, at rest and at work** – wait for his OK on `tasks/0892_page/d/index.html`: harbour tug with two pods, old harbour tug (motor or steam), tractor tug, sea tug, pusher, multicat, mooring
+  boat, line boat, small cutter dredger, work pontoon with spuds, bunker barge, small floating crane. Modules of 0890a's frame, one file per type in `core/boats/ship_parts/`, the types in `designs/`, two new kinds ("tug", "workcraft").
+- **What moves:** screws, rudders, pods, radar, wheelhouses that rise (old tug, pusher), cranes, the dredger's ladder and cutter, spuds, the hose crane, boom + hook of the crane barge, doors. At work: tow rope out, mast laid down, crane up, digging, spuds down.
+- **A kit for harbour boats:** `harbour_kit.py`, `_harbour.py`, `_barge.py` (0892e uses it). How it is laid out: `tasks/layout/0892d.md`.
+- **The steel work boat is not in here:** 0892b, part 2, has made it.
+- **Touched outside the boats' own files:** `tools/boat_pictures.py` (high boats fit in the picture), `looks.py` (planks, rust, concrete, stone), `tests/test_ship_frame.py` (a fin or guard may hang under the draught that is said).
+
+**Tested and measured** (web machine, 4 cores)
+
+@@TABLE@@
+
+- `tests/test_harbour_boats.py` (75): every size at rest and at work fits, floats at its weight with a closed hull, nothing hangs in the air, people stay people, lights are there. The frame's own tests with the twelve in them (102): green.
+- **Smooth surfaces** (`tasks/0885/SMOOTH.md`): @@SMOOTH@@
+- **Someone who did not build them looked** (one helper, eight points per boat, twelve boats). The five worst: the crane's frame through its driver; the tractor tug's stairs through her winch; lamps inside a roof on six types; doors that could not open on
+  four; the dredger's pipe through a stair and a spud's guide. All repaired and measured again (lights free all round, floor before every door, parts through each other).
+- Subagents: that one helper only.
+
+**Open points**
+- **The pusher is heavier than the real one** of her size (224 t at 19.3 m, the real one 140 t by a search): her hull is a full box to the draught of the 29.5 m boat. The weight is what her hull pushes away.
+- Rubber fenders show flat facets from very close; the tractor tug's long house side is a bit bare; at dusk the house's side away from the sun is dark (lamps inside only).
+- 0890a and 0892b were not on `main` when this was finished: this task can only land after them.
+
 # 0892g – In the app
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0890a built, and b · **Area:** `blender/boats.py`, one entry where vessels and props are picked, `core/ship_moves.py` beside 0890f, tour, PC check, guide
