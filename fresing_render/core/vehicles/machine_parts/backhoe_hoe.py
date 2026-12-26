@@ -75,7 +75,7 @@ def rig(v, base) -> Rig:
     lines = []
     for j, q in enumerate(BOTH):
         y = q * b.w * .30
-        lines += [hose(f"hoe_hose_{j + 1}", "Hose to the digging boom", "post", ("post", P(.18 * s, z + .10 * s, q * .165 * s)), (0, 0, 1), ("hoe", P(x + .22 * B, z + b.up * .55, q * (b.w / 2 + .016))), (1, 0, .5), .010, 1.10),
+        lines += [hose(f"hoe_hose_{j + 1}", "Hose to the digging boom", "post", ("post", P(.18 * s, z + .10 * s, q * .149 * s)), (0, 0, 1), ("hoe", P(x + .22 * B, z + b.up * .55, q * (b.w / 2 + .016))), (1, 0, .5), .010, 1.10),
                   hose(f"dip_hose_{j + 1}", "Hose to the digging stick", "hoe", ("hoe", P(x1 - .34 * s, z + .13 * s, q * (b.w / 2 + .014))), (-1, 0, .5), ("dip", P(x1 + .30 * s, z + .13 * s, q * (b.w / 2 + .010))), (1, 0, .8), .009, 1.12)]
     moves = [MOVES[0], Move("slide", MOVES[1].label, -slide, slide, "m", .01), *MOVES[2:]]
     marks += [("hoe", P(x1, z)), ("dip", P(x2, z)), ("dip", P(x1 - .35 * s, z + .070 * s)), ("scoop", P(x2 + 1.15 * b.k, z - .44 * b.k)), ("scoop_rocker", P(*high))]
@@ -150,7 +150,7 @@ def post(v):
         out += X.pin("BOOM PIN", (.26 * s, 0, z), c + t * 1.8, .036 * s, 1, 120) + X.pin("CYLINDER PIN", (fx, 0, fz), c + t * 1.7, .026 * s, 1, -60)
     n = pick(20, 9, 3)
     a = np.linspace(math.pi / 2, 3 * math.pi / 2, n)
-    disc = np.concatenate([np.stack([.082 * s * np.cos(a) - .0 * s, (c + t) * np.sin(a)], 1), [(.03 * s, -(c + t)), (.03 * s, c + t)]])
+    disc = np.concatenate([np.stack([.082 * s * np.cos(a) - .0 * s, (c + .003) * np.sin(a)], 1), [(.03 * s, -(c + .003)), (.03 * s, c + .003)]])
     for z0, z1 in ((z - .205 * s, z - .14 * s), (z + .16 * s, z + .270 * s)):
         out.append(X.slab("SWING POST", "castiron", K._ccw(disc), TOP, z0, z1, pick(.005, 0, 0), seg=1))
     out.append(rbox("SWING POST", "castiron", (.04 * s, 2 * c + .01, .36 * s), (-.045 * s, 0, z + .03 * s), 0, 0))

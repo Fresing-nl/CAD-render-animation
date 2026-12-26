@@ -102,7 +102,7 @@ def close_(v, f):
     out, door, r = [], [], .045
     n = pick(8, 4, 1)
     pts = f.side()
-    skin = X.cushion(pts, k.round_, SIDE, c - w, c + w, r, n, pick(5, 3, 1))
+    skin = X.cushion(pts, k.round_, SIDE, c - w, c + w, r, n, pick(5, 5, 1))
     line = K._ccw(rounded(pts, k.round_, n))
     shell = skin - X.cushion(K._ring(X.less(line), .045), 0, SIDE, c - w + .045, c + w - .045, 0)
     curve = X.Curve(pts, k.round_, SIDE, c - w, c + w, r)

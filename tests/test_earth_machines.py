@@ -34,6 +34,12 @@ def posed(sp, share):
     return {**out, "to_tip": 0.0} if F.FRAME.layout(out).clashes and "to_tip" in out else out
 
 
+def sizes(lay, parts) -> tuple:
+    """Wheelbase, width over the tyres, height of the cab's roof, as drawn."""
+    tyres = [p.V for pc, m in parts if pc.kind == "wheel" for p in m.parts]
+    return lay.wheelbase, 2 * max(abs(q[:, 1]).max() for q in tyres), max(p.V[:, 2].max() for pc, m in parts if pc.kind == "cab" for p in m.parts if "ANTENNA" not in p.name)
+
+
 @pytest.mark.parametrize("kind,size", sorted(REAL))
 def test_as_large_as_the_real_one(kind, size):
     lay = F.FRAME.layout(machine(kind, size))
@@ -41,9 +47,9 @@ def test_as_large_as_the_real_one(kind, size):
     assert not lay.clashes, [c.text for c in lay.clashes]
     assert lay.wheelbase == pytest.approx(wheelbase, abs=.005)
     parts = [(pc, M.placed(M.model_of(pc, "near", False, F.BUDGET), pc)) for pc in lay.pieces()]
-    tyres = [p.V for pc, m in parts if pc.kind == "wheel" for p in m.parts]
-    assert 2 * max(abs(V_[:, 1]).max() for V_ in tyres) == pytest.approx(width, abs=.06)
-    assert max(p.V[:, 2].max() for pc, m in parts if pc.kind == "cab" for p in m.parts if "ANTENNA" not in p.name) == pytest.approx(top, abs=.06)
+    _wheelbase, wide, high = sizes(lay, parts)
+    assert wide == pytest.approx(width, abs=.06)
+    assert high == pytest.approx(top, abs=.06)
 
 
 @pytest.mark.parametrize("kind", KINDS)

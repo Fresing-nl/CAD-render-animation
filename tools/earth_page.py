@@ -1,0 +1,92 @@
+"""The page on which the owner looks at the machines that dig, load and carry (task 0891f): pictures per kind, a table of sizes against the real ones, links.
+
+    ~/venv/bin/python tools/earth_page.py tasks/0891_page/f                        the page from the pictures that are there
+    ~/venv/bin/python tools/earth_page.py tasks/0891_page/f --make backhoe         first makes that kind's pictures again (~2 min; "all" = every kind)
+"""
+from __future__ import annotations
+
+import glob
+import html
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
+from tools import machine_page as P  # noqa: E402
+
+e = html.escape
+# kind -> (title, one line, [(picture's name, what it shows, the arguments of tools/earth_sheet.py)], [(the real one's size, wheelbase, width, height)])
+KINDS: dict = {
+    "wheel_loader": ("Wheel loader", "5, 12, 20 and 52 t, and one of the nineties. It bends in the middle to steer; one cylinder in the middle tips the bucket through a rocker.", [
+        ("corner", "20 t, front corner", "--size 20 --shots corner"), ("rear", "20 t, rear corner", "--size 20 --shots rear"),
+        ("up", "20 t: arms up, bucket tipped, bent to the side", "--size 20 --shots rear --pose raise=40,tip=-40,steer=30"), ("low", "12 t: bucket flat on the ground", "--size 12 --shots corner --pose raise=-40,tip=0"),
+        ("small", "5 t", "--size 5 --shots corner"), ("large", "52 t", "--size 52 --shots corner"),
+        ("old", "The nineties: square hood, painted rims", "--size 12 --set body=loader_old,place=loader_cab_old,run=four_old --shots corner"), ("grey", "Grey: only the shape speaks", "--size 20 --grey --shots corner")]),
+    "backhoe": ("Backhoe loader", "6, 8 and 9 t. In front a shovel; behind an arm that slides from side to side, swings, bends and digs, and two feet to stand on.", [
+        ("corner", "8 t, front corner", "--size 8 --shots corner"), ("rear", "8 t, rear corner", "--size 8 --shots rear"),
+        ("dig", "Digging: feet down, arm slid and swung to the left", "--size 8 --pose legs=100,slide=.45,swing=25,hoe=36,dip=-100,scoop=-35 --cam=\"-8.2,5.6,2.8 -3.4,.3,1.1 34 .68\""),
+        ("up", "Shovel up and tipped", "--size 8 --pose raise=60,tip=-40 --cam \"5.6,4.6,2.6 -.4,0,1.9 38 .68\""),
+        ("post", "The post, its frame and cylinders, close", "--size 8 --pose hoe=20,dip=-80,legs=100 --cam=\"-5.4,2.2,1.6 -3.3,0,.95 48 .68\""), ("arms", "The shovel's arms, close", "--size 8 --pose raise=-10,tip=0 --cam \"2.6,3.4,1.9 -.1,.2,1.15 48 .68\""),
+        ("small", "6 t, compact", "--size 6 --shots corner"), ("large", "9 t, four large wheels, all steered", "--size 9 --set run=four_hoe_all --pose steer=12 --shots corner"),
+        ("old", "The nineties: square hood, painted wings", "--size 8 --set body=backhoe_old --shots corner"), ("grey", "Grey: only the shape speaks", "--size 8 --grey --shots corner")]),
+}
+OUT = "What p calls too rare is left out: the stiff dump truck of a quarry."
+
+
+def make(folder, kind):
+    import shlex
+    img = os.path.join(folder, "img")
+    os.makedirs(img, exist_ok=True)
+    for name, _said, args in KINDS[kind][2]:
+        tag = f"tmp-{kind}-{name}"
+        subprocess.run([sys.executable, os.path.join(ROOT, "tools", "earth_sheet.py"), kind, *shlex.split(args), "--width", "900", "--samples", "16", "--tag", tag, "--out", img], check=True, stdout=subprocess.DEVNULL)
+        os.replace(sorted(glob.glob(os.path.join(img, tag + "_*.jpg")))[0], os.path.join(img, f"{kind}_{name}.jpg"))
+        print(kind, name, flush=True)
+
+
+def measured(kind):
+    """[(size, what, the real one's, ours)] in mm, ours from the finished pieces."""
+    import bpy  # noqa: F401
+    sys.path.insert(0, os.path.join(ROOT, "tests"))
+    import test_earth_machines as T
+    from fresing_render.core.vehicles import machine_frame as F, modular as M
+    out = []
+    for (k, size), real in T.REAL.items():
+        if k != kind:
+            continue
+        lay = F.FRAME.layout(T.machine(k, size))
+        parts = [(pc, M.placed(M.model_of(pc, "near", False, F.BUDGET), pc)) for pc in lay.pieces()]
+        ours = T.sizes(lay, parts)
+        out += [(lay.klass.label, w, a, b) for w, a, b in zip(("Wheelbase", "Width", "Height"), real, ours) if a]
+    return out
+
+
+def main(argv=None):
+    a = list(argv or sys.argv[1:])
+    folder = a[0]
+    if "--make" in a:
+        for k in (KINDS if a[a.index("--make") + 1] == "all" else a[a.index("--make") + 1].split(",")):
+            make(folder, k)
+    sections, links = [], []
+    for kind, (title, line, shots) in KINDS.items():
+        rows = "".join(f'<tr><td>{e(s)}</td><td>{e(w)}</td><td class="n">{r * 1000:,.0f}</td><td class="n">{o * 1000:,.0f}</td></tr>' for s, w, r, o in measured(kind))
+        table = f'<table><thead><tr><th>Size</th><th>mm</th><th class="n">Real</th><th class="n">Ours</th></tr></thead><tbody>{rows}</tbody></table>'
+        sections.append((kind, title, line, P.pictures(folder, [(f"{kind}_{n}", said) for n, said, _a in shots], "two") + table))
+    for f in sorted(glob.glob(os.path.join(ROOT, "tasks", "0891", "REF-*.md"))):
+        with open(f, encoding="utf-8") as g:
+            text = g.read()
+        if text.startswith("# 0891f"):
+            what = re.search(r"The real (.+?) we looked at", text)[1]
+            links += [(f"{what}: {t}", u, "") for t, u in re.findall(r"\[([^\]]+)\]\((https?://\S+?)\)", text)]
+    intro = (f"<p>The machines that dig, load and carry, each after a real one of its size. Colour, badge, name and face are ours. They are not in the app's list until you say yes. {e(OUT)}</p>"
+             "<p>Tick what looks right to you, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat.</p>")
+    text = P.page("Digging and loading", intro, sections, links).replace('"0891b"', '"0891f"')
+    with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as g:
+        g.write(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
