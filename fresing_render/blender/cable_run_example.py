@@ -4,7 +4,10 @@ user would. Shared by the test tour, the PC check, the tests, the guide's pictur
 
 from __future__ import annotations
 
+import math
+
 import bpy
+import numpy as np
 
 from . import build
 
@@ -62,13 +65,17 @@ def machine(scene) -> dict:
     return {"rig": rig, "joint": slide, "cables": out}
 
 
-def line(scene) -> tuple:
-    """(points, marks): out of the sea in a bend, up the beach, through the gap, a turn on the spot, a bend inland: about 300 m."""
+def line(scene, short: bool = False) -> tuple:
+    """(points, marks): out of the sea in a bend, up the beach, through the gap, a turn on the spot, a bend inland: about 300 m.
+    ``short``: only the last of it, about 85 m, from the gap to the pit."""
     from . import maker_coast
     c = maker_coast.current(scene)
     x, water = c.place("WATER_LINE")
     foot = float(c.at[1]) - c.stand
     back = foot - c.belt
+    if short:
+        P = [(x, back + 22.0), (x, back + 4.0), (x, back - 14.0)]
+        return [*P, (x + 13.0, back - 24.0), (x + 28.0, back - 33.0), (x + 46.0, back - 41.0)], (2,)
     P = [(x - 20.0, water + 60.0), (x - 13.0, water + 40.0), (x - 6.0, water + 18.0), (x - 1.0, water - 5.0), (x, water - 30.0), (x, foot - 10.0), (x, back + 20.0), (x, back - 24.0)]
     P += [(x + 24.0, back - 42.0), (x + 51.0, back - 53.0), (x + 82.0, back - 59.0), (x + 106.0, back - 60.0)]
     return P, (7,)
@@ -86,13 +93,13 @@ def coast(scene, **more):
     return maker_coast.current(scene)
 
 
-def set_up(scene, points=None, marks=None, depth=None, **more) -> dict:
-    """Beach, sea, machine, cables, the run and its film. Nothing is built."""
+def set_up(scene, points=None, marks=None, depth=None, short: bool = False, **more) -> dict:
+    """Beach, sea, machine, cables, the run and its film. Nothing is built. ``short``: ``line``'s short one."""
     from . import cable_run as R
     root = build.model_roots(scene)[0]
     got = machine(scene)
     coast(scene, **more)
-    P, M = line(scene) if points is None else (points, marks or ())
+    P, M = line(scene, short) if points is None else (points, marks or ())
     top = got["rig"].top
     item = R.start(scene, top, P)
     s = scene.fresing
@@ -109,3 +116,69 @@ def set_up(scene, points=None, marks=None, depth=None, **more) -> dict:
     a, b = R.set_up_film(scene)
     a.name, a.fps = ANIMATION, "25"
     return {**got, "animation": a, "step": b, "drive": item, "machine": top, "root": root}
+
+
+def cables_of(scene) -> list:
+    from . import cable_run as R
+    from . import paths_ground
+    return paths_ground.cables_of(scene, R.lay_of(scene, R.machine_of(scene)))
+
+
+def result(scene) -> dict:
+    """What the built film gives (tour, PC check, tests): ``slot`` m deep halfway, ``lie`` = m the cables lie over the slot's bottom there at
+    most, ``pit`` = its depth at the last picture, ``ends`` = how many cable ends lie in it, ``marks`` = the highest ridge the tracks left
+    where it turned, ``turf`` = pieces of torn grass, ``jump`` = the longest way between two pictures of one piece."""
+    from . import cable_run as R
+    from . import maker_terrain, paths_ground, run_turf, soil
+    q, rows = R.kept(scene)
+    w, t = R.worked(scene), maker_terrain.current(scene)
+    last = scene.frame_end
+    out = {"pieces": len(q["pieces"]), "jump": max(float(np.hypot(*np.diff(rows[a - 1:b, :2], axis=0).T).max()) for a, b in q["pieces"])}
+    scene.frame_set(last)
+    soil.sync_for_render(scene)
+    x, y, along, long, wide, deep = q["pit"][:6]
+    spot = np.array([[x, y], [x + 0.3 * long * math.cos(along), y + 0.3 * long * math.sin(along)]])
+    out["pit"] = -float(np.max(soil.dug(scene, spot[:, 0], spot[:, 1], last)))
+    turn = next((g for g in w.run.gaps if abs(g.turn) > 0.1), None)
+    if turn is not None:
+        c, _h = w.run.place(turn.s0)
+        a = np.linspace(0.0, 2 * math.pi, 240)
+        ring = np.concatenate([np.c_[c[0] + d * np.cos(a), c[1] + d * np.sin(a)] for d in (4.0, 5.0, 6.0)])
+        out["marks"] = float(np.max(soil.dug(scene, ring[:, 0], ring[:, 1], last)))
+    ob = run_turf.find(scene)
+    out["turf"] = 0 if ob is None else int(ob.get(run_turf.COUNT, 0))
+    # halfway: the slot behind the machine and the cables in it
+    a, b = q["pieces"][len(q["pieces"]) // 2 - 1]
+    f = q["f0"] - 1 + b
+    scene.frame_set(f)
+    soil.sync_for_render(scene)
+    row = rows[b - 1]
+    depth = w.machine.tool.mouth_at(float(row[5]))
+    m = np.array([row[0] + (depth[0] + 0.4) * math.cos(row[2]), row[1] + (depth[0] + 0.4) * math.sin(row[2])])
+    out["slot"], out["wants"] = -float(np.min(soil.dug(scene, m[:1], m[1:], f))), float(row[5])
+    ends, over = 0, 0.0
+    for it in cables_of(scene):
+        p = np.asarray(paths_ground.shape_now(scene, it)[0], float)
+        k = np.argmin(np.hypot(p[:, 0] - m[0], p[:, 1] - m[1]) + 0.2 * np.abs(p[:, 2] + depth[1] - float(t.height(*m))))
+        over = max(over, float(p[k, 2]) - float(t.height(*m)) + float(row[5]))
+    scene.frame_set(last)
+    for it in cables_of(scene):
+        p = np.asarray(paths_ground.shape_now(scene, it)[0], float)
+        for e in (p[0], p[-1]):
+            d = (e[0] - x) * math.cos(along) + (e[1] - y) * math.sin(along)
+            ends += abs(d) < 0.5 * long and abs(-(e[0] - x) * math.sin(along) + (e[1] - y) * math.cos(along)) < 0.5 * wide
+    out["ends"], out["lie"] = int(ends), over
+    return out
+
+
+def camera(scene, got, cam) -> None:
+    """The pit with the cables' ends and the machine beyond it, for a still at the last picture."""
+    from mathutils import Vector
+
+    from . import cable_run as R
+    from . import maker_terrain
+    x, y, along, long, _w, _d = R.kept(scene)[0]["pit"][:6]
+    z = float(maker_terrain.current(scene).height(x, y))
+    eye = Vector((x + 13.0 * math.cos(along + 2.2), y + 13.0 * math.sin(along + 2.2), z + 7.0))
+    cam.matrix_world = (Vector((x, y, z - 1.0)) - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.location = eye

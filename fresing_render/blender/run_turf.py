@@ -9,12 +9,12 @@ import bpy
 import numpy as np
 
 from ..core import run_ground as G
-from . import idprops  # noqa: F401 - (the store's home)
 
 TAG = "fr_run_turf"
 NAME = "FR torn grass"
 TREE = "FR torn grass"
 BORN = "fr_born"
+COUNT = "fr_run_sods"               # on the object: how many pieces
 SHAPES = 6
 
 
@@ -165,6 +165,7 @@ def make(scene, film):
             at += len(p)
     if not P:
         return None
+    sods = len(P)
     P, T, C, B = np.concatenate(P), np.concatenate(T), np.concatenate(C), np.concatenate(B)
     me = bpy.data.meshes.new(NAME)
     me.vertices.add(len(P))
@@ -178,7 +179,7 @@ def make(scene, film):
     me.update()
     me.materials.append(_material())
     ob = bpy.data.objects.new(NAME, me)
-    ob[TAG] = 1
+    ob[TAG], ob[COUNT] = 1, sods
     ob["fr_soil"] = 1                                             # (no machine stands on it: ``paths_ground.ground_of``)
     ob.hide_select = True
     scene.collection.objects.link(ob)
