@@ -104,7 +104,9 @@ def contact(ids, tonnes, folder, pose, own, colour, level, width, samples, name,
         if lie:
             a = R.lying(i, tonnes, O, P)
         else:
-            hangs = any(n.id == "tool_hang" for n in R.Alone(i, tonnes, O, P).rig.nodes.values())
+            A = R.Alone(i, tonnes, O, P)
+            e = np.ptp(A.points(), axis=0)
+            hangs = any(n.id == "tool_hang" for n in A.rig.nodes.values()) or e[2] > 2.2 * e[0]
             a = R.Alone(i, tonnes, O, P, under, np.eye(4) if hangs else DOWN)
         for f in a.faults():
             print("   ", i, f)
