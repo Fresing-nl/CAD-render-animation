@@ -152,6 +152,12 @@ fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'
    family="motion", panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive it yourself…", guide="drive-live",
    tour=("drive_live",), pccheck=("motion.drive_live",), since="0.2.667",
    manual_estimate=("use", 420, "draw the way, set every speed and stop, and correct them until it looks driven"))
+# task 0916b
+fn(id="motion.drive_live_wheels", order=2329.5, task_ws=('animator', 'builder', 'video'), short="Live wheels", headline=True,
+   title="Drive it yourself: the wheels of a vehicle roll, steer and ride on their springs while you drive", family="motion",
+   panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive it yourself…", guide="drive-live-wheels",
+   tour=("vehicle_drive_live",), pccheck=("motion.drive_live_wheels",), since="next",
+   manual_estimate=("use", 600, "drive a box, build, look whether the wheels fit, and drive again"))
 fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video'), short="Drive takes",
    title="Takes of a drive: keep several, pick one, drive a stretch again from any place on the line", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive again from this dot…", guide="drive-takes", tour=("drive_live",),

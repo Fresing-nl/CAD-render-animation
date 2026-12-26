@@ -3290,3 +3290,54 @@ def motion_soil(ctx):
     _check(same(ground(), want), "opened again, the project shows another ground")
     return (f"trench {got['deep']:.2f} m deep, {got['out']:.1f} m3 dug, none lost; a drag step {np.median(steps):.0f} ms; "
             f"{n} pictures worked out, the same after jumps and after opening again; project {size:.1f} MB")
+
+
+@line("motion.drive_live_wheels", "Drive the car yourself: its wheels move while it is driven, and the film shows the same", "next", (F,),
+      what="Made arrow keys drive the test car over a deck of planks that do not lie level: its wheels roll, steer and follow the planks at once. The "
+           "take is built and every wheel compared with what was seen: within 5 mm and 1°. How long a picture takes is measured", order=933)
+def motion_drive_live_wheels(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, drive, ops_vehicle_rig
+    from ...blender import build as B
+    from ...blender import drive_live as L
+    from ...blender.tour_sets import vehicle_drive as T
+    from ...blender.tour_sets import vehicle_ride as TR
+    scene = ctx.fresh(os.path.join(DATA, "test_car.step"))
+    TR.ground(scene)
+    rig = ops_vehicle_rig.example(scene, B.model_roots(scene)[0])
+    _update()
+    rest = T.hubs(rig)
+
+    def seen():
+        dg = bpy.context.evaluated_depsgraph_get()
+        out = []
+        for ob, hub, axle, _r in rest.values():
+            M = np.array(ob.evaluated_get(dg).matrix_world, float)
+            mark = np.cross(axle, [0.3, 0.1, 1.0])
+            out.append(((M @ hub)[:3], M[:3, :3] @ axle / np.linalg.norm(axle), M[:3, :3] @ mark / np.linalg.norm(mark)))
+        return out
+    live = L.Live(scene, rig.top, real=True)
+    was, ticks = {}, []
+    for seconds, held in ((1.4, ("UP",)), (3.0, ()), (0.4, ("LEFT",)), (0.8, ("RIGHT",)), (0.4, ("LEFT",)), (2.0, ("SPACE",))):
+        ticks += L.drive_with(live, ((seconds, held),), 0.02)
+        _update()
+        was[round(live.seconds * 25.0)] = seen()
+    ctx.metric("drive_live.wheels", 1000.0 * float(np.median(ticks)), "ms")
+    item, words = live.keep()
+    a = scene.fresing.animations.add()
+    a.name, a.fps = "PC check: driven", "25"
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    drive.add_step(scene, item)
+    said = animation.bake(scene, a)["warnings"]
+    _check(not said, "Build says: " + "; ".join(said[:2]))
+    mm = deg = 0.0
+    for f, one in was.items():
+        scene.frame_set(1 + min(f, scene.frame_end - 1))
+        for (p, *u), (q, *v) in zip(one, seen()):
+            mm = max(mm, 1000.0 * float(np.linalg.norm(p - q)))
+            deg = max(deg, *(math.degrees(math.atan2(float(np.linalg.norm(np.cross(x, y))), float(x @ y))) for x, y in zip(u, v)))
+    animation.clear_keys(scene)
+    _check(mm < 5.0 and deg < 1.0, f"the film shows a wheel {mm:.1f} mm and {deg:.2f}° from where it was seen")
+    return f"{words}: the film shows every wheel within {mm:.1f} mm and {deg:.2f}° of what was seen, {1000.0 * float(np.median(ticks)):.1f} ms a picture"

@@ -12,10 +12,11 @@ import addon_utils  # noqa: E402
 
 import fresing_render  # noqa: E402
 from fresing_render.blender import (animation, build, drive as DR, drive_live as L, joints, lifting, ops_vehicle_rig,  # noqa: E402
-                                    vehicle_drive as VD, vehicle_presets as VP, vehicle_rig as VR, workspaces)
+                                    tour, vehicle_drive as VD, vehicle_presets as VP, vehicle_rig as VR, workspaces)
 from fresing_render.blender.tour_sets import vehicle_drive as TV, vehicle_ride as TR  # noqa: E402
 from fresing_render.core import drive_fit  # noqa: E402
 
+assert tour.STOPS                                                      # (the tour before a file of its sets)
 HERE = os.path.dirname(os.path.abspath(__file__))
 FPS = 25
 

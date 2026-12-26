@@ -2240,6 +2240,22 @@
    "code": "fda2e2aee7e0feff"
   },
   {
+   "id": "motion.drive_live_wheels",
+   "title": "Drive the car yourself: its wheels move while it is driven, and the film shows the same",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Made arrow keys drive the test car over a deck of planks that do not lie level: its wheels roll, steer and follow the planks at once. The take is built and every wheel compared with what was seen: within 5 mm and 1°. How long a picture takes is measured",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_drive_live_wheels",
+   "code": "58c658dd9a85c1f0"
+  },
+  {
    "id": "animation.hand_keys",
    "title": "Your own key with I, kept by Build; Show its keys",
    "since": "0.2.385",
@@ -8129,6 +8145,7 @@
   "motion_drive",
   "motion_drive_device",
   "motion_drive_live",
+  "motion_drive_live_wheels",
   "motion_exploded_views",
   "motion_fade",
   "motion_flex",
@@ -8462,6 +8479,7 @@
    "motion.drive_live",
    "motion.drive_device",
    "motion.soil",
+   "motion.drive_live_wheels",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",
@@ -9067,6 +9085,7 @@
     "motion.drive_live",
     "motion.drive_device",
     "motion.soil",
+    "motion.drive_live_wheels",
     "animation.hand_keys",
     "animation.together",
     "animation.real_speed",
@@ -9504,6 +9523,7 @@
     "tour.vehicle_drive_car",
     "tour.lay_line",
     "tour.sea_floor",
+    "tour.vehicle_drive_live",
     "tour.lay_window",
     "tour.lay_touchdown",
     "tour.vehicle_drive_truck",
@@ -9823,6 +9843,7 @@
    "motion.drive_live",
    "motion.drive_device",
    "motion.soil",
+   "motion.drive_live_wheels",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",

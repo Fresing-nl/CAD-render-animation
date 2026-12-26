@@ -557,6 +557,7 @@
 "motion.drive_blur",
 "motion.drive_device",
 "motion.drive_live",
+"motion.drive_live_wheels",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
@@ -920,6 +921,7 @@
 "motion.drive",
 "motion.drive_device",
 "motion.drive_live",
+"motion.drive_live_wheels",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
@@ -1056,6 +1058,7 @@
 "motion.drive_blur",
 "motion.drive_device",
 "motion.drive_live",
+"motion.drive_live_wheels",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
@@ -10817,6 +10820,34 @@
 ],
 "headline": true,
 "short": "Drive yourself"
+},
+{
+"id": "motion.drive_live_wheels",
+"title": "Drive it yourself: the wheels of a vehicle roll, steer and ride on their springs while you drive",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_live",
+"text": "Drive it yourself…",
+"prop": "",
+"guide": "drive-live-wheels",
+"tour": [
+"vehicle_drive_live"
+],
+"pccheck": [
+"motion.drive_live_wheels"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+600,
+"drive a box, build, look whether the wheels fit, and drive again"
+],
+"headline": true,
+"short": "Live wheels"
 },
 {
 "id": "motion.drive_takes",
