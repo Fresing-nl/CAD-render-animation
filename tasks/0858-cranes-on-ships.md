@@ -285,6 +285,8 @@ of this crane or of another on her deck, pays out rope; another mode asks for th
 under that a title too long; besides, one backups check (green here) and `test_tour_clash_5.py` at its 15 minutes (as long without
 this change). 51990984827 green. 51996439818 green: the third, because 0833d had landed with a
 file of the same name and the settled code had to be tested.
+Queued with `--as-merged`: the PC-check lines `lifting.winch_sea` and `heavy.winch_sea` differ from before the merge only in the new
+module name (`lifting_sea` -> `winch_sea`) in one import line each.
 
 **For the lead:** `main`'s docs-mode run is red since 0.2.691 (51995048644): `core/vehicles/kit.py` needs `manifold3d` as the app
 starts, and the step "tooltip check, guide" of `.github/workflows/tests.yml` installs only `bpy` and `markdown`. Not from this task, not touched.
