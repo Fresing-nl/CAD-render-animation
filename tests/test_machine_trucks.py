@@ -43,6 +43,22 @@ def test_a_reach_truck_carries_a_wide_load_over_its_legs():
     assert up(narrow) < .15 and up(wide) > legs - .02
 
 
+def test_a_thin_bent_plate_covers_only_itself():
+    """A fender's edge, 9 mm wide round a wheel: rounding it folded it over itself, and a flat sheet closed the whole arch."""
+    from fresing_render.core.vehicles import machine_kit as K
+    a = np.radians(np.linspace(10, 170, 30))
+    ring = [np.stack([r * np.cos(q), r * np.sin(q)], 1) for r, q in ((.70, a), (.691, a[::-1]))]
+    was, K.DETAIL[0] = K.DETAIL[0], "close"
+    try:
+        p = K.slab("EDGE", "body", np.concatenate(ring), K.SIDE, 0, .02, .008)
+    finally:
+        K.DETAIL[0] = was
+    c = p.V[p.T]
+    n = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]) / 2
+    flat = np.abs(n[:, 1]) > .99 * np.linalg.norm(n, axis=1)
+    assert 0 < np.abs(n[flat, 1]).sum() / 2 < 1.05 * .5 * (.70 ** 2 - .691 ** 2) * np.radians(160)
+
+
 def test_trolleys_follow_one_behind_the_other():
     sp = start("tow_tractor_6t", arm_count_=4)
     at = lambda sp: [F.FRAME.layout(sp).state.at(f"trolley_{k}", next(n for n in F.FRAME.layout(sp).rig.nodes.values() if n.id == f"trolley_{k}").at) for k in range(1, 5)]        # noqa: E731
