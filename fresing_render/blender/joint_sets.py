@@ -195,6 +195,13 @@ def shown(scene, j):
     return st.sliders[0][1]
 
 
+def picked(scene):
+    """The joint picked in 4 Motion > Joints as the panel shows it (``shown``), or None: every button of the panel reads
+    this one, never ``joints[joints_index]`` itself (the index may stand on a joint its set works out)."""
+    s = scene.fresing
+    return shown(scene, s.joints[s.joints_index]) if 0 <= s.joints_index < len(s.joints) else None
+
+
 def holder(scene, j):
     """The joint that takes and gives parts for ``j``: of a set that moves one thing its top one."""
     st = of(scene, j)
@@ -216,7 +223,7 @@ def seats(st: JointSet) -> list:
     """[(words, joint)] – the joints of the set that sit on a part (the others ride on those)."""
     if len(holders(st)) > 1 or st.kind.key == J.UNIVERSAL:
         return [(w, j) for w, j in holders(st) if j.set_role != "cross"]
-    return [("", st.by[order(st)[0]])]
+    return [("", next(st.by[k] for k in order(st) if k in st.by))]      # (a screw's turn may be a joint outside the set)
 
 
 def depth(scene, j) -> int:
@@ -795,10 +802,22 @@ def set_moves(scene, st: JointSet, moves: str) -> dict:
     settings = {"set_pitch": j.set_pitch, "set_hand": j.set_hand, "set_moves": moves,
                 "set_other": "" if moves == J.NUT_SLIDES else
                 (nut if moves == J.SPINDLE_MOVES else spindle)[0].get(build.PROP_UID, "")}
+    before = {k: getattr(j, k) for k in ("set_pitch", "set_hand", "set_moves", "set_other")}
     follows = {f.name: (f.couple_ratio, f.couple_offset_angle, f.couple_offset_dist, joints.more_of(f))
                for x in (turn, j) for f in joints.followers(scene, x) if f.name not in st.names}
     if turn.follows or follows:
         raise RuntimeError("This screw is coupled to another joint: let them move by themselves first")
+    # what each of the two sits on, where the user chose it ("Sits on"); the one without a joint has no seat of its own
+    seat = {"spindle": _own_seat(turn if was != J.NUT_MOVES else None, spindle),
+            "nut": _own_seat(j if was == J.NUT_SLIDES else turn if was == J.NUT_MOVES else None, nut)}
+    if was != J.NUT_SLIDES and moves == J.NUT_SLIDES:
+        seat = dict.fromkeys(seat, seat["spindle"] or seat["nut"])
+    carried = {"spindle": moves != J.NUT_MOVES, "nut": moves != J.SPINDLE_MOVES}
+    for what, objs in (("spindle", spindle), ("nut", nut)):       # refused before anything is taken out
+        on = seat[what] if seat[what] not in (*spindle, *nut) else None
+        why = joints.check_members(scene, objs, on or joints.default_base(objs), joints.joint_of_object(scene, objs[0]))
+        if carried[what] and why:
+            raise RuntimeError(why)
     name, uid, kind = st.name, st.id, st.kind
     index = min(scene.fresing.joints.find(n) for n in st.names)
     steps = _steps_of(scene, st.names)
@@ -807,14 +826,33 @@ def set_moves(scene, st: JointSet, moves: str) -> dict:
     joints.remove_many(scene, [st.top.name, *(n for n in st.names if n != st.top.name)])
     way = np.array(frames["turn"].to_3x3().col[2].normalized())
     at = np.array(frames["turn"].translation)
-    if moves == J.NUT_SLIDES:
-        pieces = [_Piece("turn", spindle, at, way), _Piece("along", nut, np.array(frames["along"].translation), way)]
-    else:
-        pieces = [_Piece("turn", [], at, way),
-                  _Piece("along", spindle if moves == J.SPINDLE_MOVES else nut, at, way, "turn")]
-    done: list = []
-    with joints._batch(scene, objs=[*spindle, *nut]):
-        _build(scene, kind, _Plan(pieces, name, settings=settings), name, uid, done)
+
+    def again(moves: str, settings: dict) -> list:
+        if moves == J.NUT_SLIDES:
+            pieces = [_Piece("turn", spindle, at, way), _Piece("along", nut, np.array(frames["along"].translation), way)]
+        else:
+            pieces = [_Piece("turn", [], at, way),
+                      _Piece("along", spindle if moves == J.SPINDLE_MOVES else nut, at, way, "turn")]
+        done: list = []
+        try:
+            with joints._batch(scene, objs=[*spindle, *nut]):
+                _build(scene, kind, _Plan(pieces, name, settings=settings), name, uid, done)
+            for role, on in ((("turn", seat["spindle"]), ("along", seat["nut"])) if moves == J.NUT_SLIDES else
+                             (("turn", seat["spindle" if moves == J.SPINDLE_MOVES else "nut"]),)):
+                x = joints.find(scene, f"{name}: {next(r.words for r in kind.roles if r.key == role)}")
+                if on is not None and joints.rides_on(scene, x) is None:
+                    joints.set_base(scene, x, on)
+        except (RuntimeError, ValueError):
+            joints.remove_many(scene, done[::-1])
+            raise
+        return done
+
+    refused = None
+    try:
+        done = again(moves, settings)
+    except (RuntimeError, ValueError) as exc:                  # (the screw as it was, whatever the reason)
+        refused, moves = exc, was
+        done = again(was, before)
     turn = joints.find(scene, f"{name}: turn")
     joints._set_raw(turn, use_limits=keep["use_limits"], rot_min=keep["rot_min"], rot_max=keep["rot_max"],
                     is_motor=keep["motor"], real_turn=keep["real"])
@@ -826,7 +864,17 @@ def set_moves(scene, st: JointSet, moves: str) -> dict:
         js.move(js.find(n), min(index, len(js) - 1))
     scene.fresing.joints_index = js.find(f"{name}: turn")
     joints._update(scene)
-    return {"name": name}
+    if refused is not None:
+        raise _in_words(refused)
+    still = {J.SPINDLE_MOVES: "nut", J.NUT_MOVES: "spindle"}.get(moves)
+    notes = [f"'{label((nut if still == 'nut' else spindle)[0])}' has no joint now: it no longer rides on "
+             f"'{label(seat[still])}'"] if still and seat[still] is not None and was == J.NUT_SLIDES else []
+    return {"name": name, "notes": notes}
+
+
+def _own_seat(j, objs):
+    """The part ``j`` sits on when the user chose it: None for the usual one, and on another joint."""
+    return j.base if j is not None and j.base is not None and j.base != joints.default_base(objs) else None
 
 
 def _steps_of(scene, names) -> list:

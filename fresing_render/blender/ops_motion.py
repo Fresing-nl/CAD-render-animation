@@ -58,11 +58,8 @@ def _drives_mechanism(context, op, j, what: str) -> bool:
 
 def _active_joint(context):
     """The joint the panel shows (of a ready joint: one of its sliders, task 0857c)."""
-    s = context.scene.fresing
-    if 0 <= s.joints_index < len(s.joints):
-        from . import joint_sets
-        return joint_sets.shown(context.scene, s.joints[s.joints_index])
-    return None
+    from . import joint_sets
+    return joint_sets.picked(context.scene)
 
 
 def _in_a_set(context, op, j, what: str) -> bool:

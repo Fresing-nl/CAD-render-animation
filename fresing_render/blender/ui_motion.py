@@ -236,7 +236,11 @@ class FRESING_UL_joints(bpy.types.UIList):
         flags = [self.bitflag_filter_item] * len(items)
         if self.filter_name:
             needle = self.filter_name.lower()
-            flags = [f if needle in it.name.lower() else 0 for f, it in zip(flags, items)]
+            found = {it.name for it in items if needle in it.name.lower()}
+            for st in joint_sets.every(context.scene):          # (any of its joints finds the row of a ready joint)
+                if needle in st.name.lower() or found & set(st.names):
+                    found |= set(st.names)
+            flags = [f if it.name in found else 0 for f, it in zip(flags, items)]
         order, hidden = joint_sets.rows(context.scene, context.scene.fresing.joints_index)
         for i in hidden:                            # task 0857c: a ready joint has one row
             if i < len(flags):
@@ -350,8 +354,7 @@ def _draw_move_only(context, layout, s):
     gap(layout)
     layout.template_list("FRESING_UL_joints", "", s, "joints", s, "joints_index",
                          rows=list_rows(joint_sets.count(context.scene), 2, 8))
-    j = s.joints[s.joints_index] if 0 <= s.joints_index < len(s.joints) else None
-    j = joint_sets.shown(context.scene, j)
+    j = joint_sets.picked(context.scene)
     if j is None or not joints.is_valid(j):
         return
     gap(layout)
@@ -398,8 +401,7 @@ def _draw_joints(context, layout, s):
     layout.prop(s, "show_joints", text="Show joint arrows in the view")
     _arrow_look(context, layout)
 
-    j = s.joints[s.joints_index] if 0 <= s.joints_index < len(s.joints) else None
-    j = joint_sets.shown(context.scene, j)
+    j = joint_sets.picked(context.scene)
     if j is not None:
         gap(layout)
     if j is not None and not joints.is_valid(j):

@@ -547,3 +547,25 @@ def test_the_panel_draws_every_ready_joint(sc):
     finally:
         ui._OPEN_FOLDS = was
     assert not [e for e in errors if '["' not in e], errors        # (a slider is a custom property)
+
+
+def test_the_search_finds_a_ready_joint_by_any_of_its_joints(sc):
+    from types import SimpleNamespace
+    from fresing_render.blender import ui_motion
+    make(sc, "BALL", "Hook")
+    make(sc, "FLAT", "Block")
+    for typed, want in (("tilt 2", "Hook"), ("hook", "Hook"), ("slide 1", "Block"), ("nothing", None)):
+        ul = SimpleNamespace(bitflag_filter_item=1 << 30, filter_name=typed)
+        flags, _o = ui_motion.FRESING_UL_joints.filter_items(ul, bpy.context, sc.fresing, "joints")
+        assert [j.set_name for j, f in zip(sc.fresing.joints, flags) if f] == ([want] if want else []), typed
+
+
+def test_what_a_screw_carried_is_said_when_it_stays_behind(sc):
+    make(sc, "SCREW", "Spindle")
+    for n in ("Spindle: turn", "Spindle: travel"):
+        joints.set_base(sc, joints.find(sc, n), part(sc, "QUILL.ASM"))
+    got = S.set_moves(sc, S.find(sc, "Spindle"), J.SPINDLE_MOVES)
+    assert "no longer rides on" in got["notes"][0] and "NUT" in got["notes"][0]
+    assert joints.find(sc, "Spindle: turn").base == part(sc, "QUILL.ASM")
+    assert not S.set_moves(sc, S.find(sc, "Spindle"), J.NUT_SLIDES)["notes"]
+    assert {joints.find(sc, n).base for n in ("Spindle: turn", "Spindle: travel")} == {part(sc, "QUILL.ASM")}

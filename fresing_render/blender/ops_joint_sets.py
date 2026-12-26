@@ -207,10 +207,12 @@ class FRESING_OT_screw_moves(bpy.types.Operator):
 
     def execute(self, context):
         try:
-            joint_sets.set_moves(context.scene, _set_named(context, ""), self.moves)
+            got = joint_sets.set_moves(context.scene, _set_named(context, ""), self.moves)
         except RuntimeError as exc:
             _say(context, self, str(exc), "WARNING")
             return {"CANCELLED"}
+        if got.get("notes"):
+            _say(context, self, ". ".join(got["notes"]), "WARNING")
         context.scene.fresing.bounds_valid = False
         _redraw(context)
         return {"FINISHED"}
