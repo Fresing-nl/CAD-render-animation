@@ -53,7 +53,7 @@ def hung_plan(g) -> Plan:
     f = max(g.face, -g.wheelbase + ra + .20 + .27 + .048 + .225 * s)               # (the mast stays clear of the wheel behind it)
     rear, nose = -g.wheelbase - ra + .05, max(.27, f - .048 - .225 * s + .055 + g.reach + .085)
     gh, zd = g.width / 2 - g.w1 - .145, 2 * g.r2 + .075
-    return Plan(rear, nose, .267, .567, zd + .60, ((rear + f) / 2, .75), (1.0, .55), (f, 0.0, .2), 1.2, f, tool_wide=2 * gh - .16,
+    return Plan(rear, nose, .267, .567, zd + .60, ((rear + f) / 2, .75), (1.0, .55), (f, 0.0, .2), 1.2, f, tool_wide=2 * gh - .24,
                 mounts={"hood": Mount((rear + .45, -.4, zd + .595), half=.25)}, exhaust=(f - .5, -.1, zd + .9), solids=((f - .4, nose, (gh - .075,), .28, g.r1 + .115, False), (-g.r1, g.r1, (g.width / 2 - g.w1 - .02,), .0, 2 * g.r1 + .03, False)))
 
 
@@ -67,7 +67,7 @@ MODULES = (
             has={"body": ("four_way",), "run": ("four_wheels",), "place": ("four_cab",), "arm": ("four_mast",), "tool": ("forks",)}, usual={"size": "4", "things": ("beacon",)}, colour="RAL 2004",
             about="Drives ahead and sideways: long loads lie across its two decks and go down a narrow aisle lengthways.", often=1,
             starts={"x_four_4t": ("Four-way truck, 4 t", dict(size="4", tool_long=1.15, tool_spread=.62, to_steer=0.0)),
-                    "x_four_5t_pipes": ("Four-way truck, 5 t, sideways with pipes", dict(size="5", paint={"scheme": "one", "c1": "RAL 5012"}, tool_long=1.15, tool_spread=.62, tool_load="pipes", to_lift=.70, to_steer=90.0))}),
+                    "x_four_5t_pipes": ("Four-way truck, 5 t, sideways with pipes", dict(size="5", paint={"scheme": "one", "c1": "RAL 5012"}, tool_long=1.15, tool_spread=.62, tool_load="pipes", to_lift=.72, to_steer=90.0))}),
     Machine("carried", "Carried on a lorry", None, kind=("forklift", "Forklift"), sizes=HUNG, plan=hung_plan, steers=("rear",), tyres=("air",),
             has={"body": ("carried",), "run": ("carried_wheels",), "place": ("carried_seat",), "arm": ("carried_mast",), "tool": ("forks",)}, usual={"size": "2_5", "things": ("beacon",)}, colour="RAL 6018",
             about="Hangs on the back of a lorry and unloads it: light, three big wheels for rough ground, a mast that slides out.", often=1,
