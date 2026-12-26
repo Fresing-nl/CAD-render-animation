@@ -1484,8 +1484,12 @@ def test_claim_frees_a_merged_claim_and_tells_the_old_holder(tmp_path, monkeypat
     assert "freed" in capsys.readouterr().out
 
 
-def test_claude_md_has_the_claim_expiry_rule():
-    text = open(os.path.join(ROOT, "CLAUDE.md"), encoding="utf-8").read()
+def test_the_claim_expiry_rule_is_written_down():
+    """Task 0880a: the claim path stands in docs/dev/merge-train.md, CLAUDE.md sends the reader there."""
+    claude = open(os.path.join(ROOT, "CLAUDE.md"), encoding="utf-8").read()
+    assert "docs/dev/merge-train.md" in claude and "never take it over" not in claude
+    text = open(os.path.join(ROOT, "docs", "dev", "merge-train.md"), encoding="utf-8").read()
+    assert "A claim runs out by itself" in text
     assert "never take it over" not in text and "ci_status.py --check" in text and "--unclaim --force" in text
 
 

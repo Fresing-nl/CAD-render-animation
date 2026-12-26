@@ -129,6 +129,9 @@ Study 0616 sections 1 and 3; `tasks/0858/SHIP-API.md` for frames and units.
   (`heave_unit`, `a_frame`). Nothing else of this task changed. The fourth `[full run]` (51871654051) is green
   at the second attempt: the one red job was `lessoni` ("side panel closed: Show me still does the step", 39/40), 40/40 on the web machine with
   the same code. **For the lead:** the same check was red at random in 0824 and 0883b.
+- **Sent back a third time** (26 Dec: conflict with 0856e in `core/lifting_path.py`). 0856e's real speeds (4 Motion > Joints) now hold for an
+  A-frame's proposed path too: the tilt's, the hoist's, and the winch's for the rope it pays out while the frame tilts (Hold); a new test in
+  `test_lifting_frame.py`. A fifth `[full run]`: going.
 - **Open:**
   - The crane's own drum part stands still; the rope drawn on it turns with the hoist, not with the payout (0858d).
   - A pedestal drawn in one piece with a hull stays the ship's: the clearance check then calls the hull the nearest thing.

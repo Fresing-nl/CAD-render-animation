@@ -30,6 +30,8 @@ freezes them). Its settings still go at the end of ``FRAnimBlock`` in ``props.py
   ``cleared(scene)``                     Stop / Build's own clear of a built animation: put back what ``after`` made
   ``retimed(scene, a)``                  the steps of animation ``a`` got other starts, were switched on / off, removed
                                          or moved (``animation.steps_changed``; every kind with the hook is told)
+  ``ways(w, b)``                         a kind that moves joints: how far each goes, as a ``real_speed.Way`` (or None);
+                                         ``w`` = the ``real_speed.Walk`` that knows where the joints stand (task 0856e)
 
 - ``camera`` (task 0854b) = what a step does with the camera, ``(b) -> mode``: a kind with it is a camera step (its keys
   are the Animation camera's, one track for all of them). Everything else asks ``steps.camera_mode(b)``, never the id.
@@ -92,6 +94,7 @@ class Kind:
     add_label: str = ""                 # the + menu's words, when other than ``label``
     motion: bool = False                # moves joints or parts (a Back to CAD step looks past the steps that do not)
     picks_joint: bool = False           # works on one picked joint (Move joint, Run motor)
+    own_speed: bool = False             # moves at a speed typed on the step (Run motor): "At real speed" says nothing to it
     target: bool = False                # works on a subassembly picked with Use selected
     length: str = LASTS                 # LASTS: its own Lasts row; PROGRAM: from the program; PARTS: from the parts
     new_duration: float = 2.0           # the + gives a new step this length (s)
@@ -111,6 +114,7 @@ class Kind:
     after: Optional[Callable] = None
     cleared: Optional[Callable] = None
     retimed: Optional[Callable] = None
+    ways: Optional[Callable] = None             # task 0856e: how it moves the joints (``real_speed.Way``)
     camera: Optional[Callable] = None           # task 0854b: (b) -> the camera mode of this step ("CUT" … "READY")
     time_line: Optional[OnTimeLine] = None      # task 0856a: how it sits on the time line, pose to pose
 

@@ -150,3 +150,25 @@ def test_two_pieces_of_one_thing_close_together_are_one_area():
     near = D.propose(foot, 0.0, 15.0, [("Frame", np.concatenate([post(40), post(40 + w + 10)]))])[0]
     far = D.propose(foot, 0.0, 15.0, [("Frame", np.concatenate([post(40), post(40 + w + 25)]))])[0]
     assert [a.name for a in near] == ["Frame"] and [a.name for a in far] == ["Frame 1", "Frame 2"]
+
+
+def test_the_proposed_path_is_no_faster_than_the_real_frame_and_winch():
+    """0856e's real speeds hold for an A-frame too: the tilt's, the hoist's, and the winch's while it pays out under Hold."""
+    from fresing_render.core import lifting_path as P
+    rig = F.FrameRig(file(), hold=True)
+    tilt, hoist, pay = rig.role["tilt"], rig.role["hoist"], rig.payout_joint
+    v0 = {tilt: 20.0, hoist: 4000.0}
+    target = rig.hook({tilt: -20.0, hoist: 5000.0})
+    free = P.propose(rig, file(), v0, target, 500.0)
+    assert free.ok and any(tilt in st.values for st in free.steps)
+    for speeds in ({tilt: 0.5}, {hoist: 20.0}, {pay: 15.0}, {tilt: 2.0, hoist: 50.0, pay: 40.0}):
+        pr = P.propose(rig, file(), v0, target, 500.0, speeds=speeds)
+        assert [st.values for st in pr.steps] == [st.values for st in free.steps]      # the same way, only slower
+        assert sum(st.seconds for st in pr.steps) > sum(st.seconds for st in free.steps)
+        now = dict(v0)
+        for st in pr.steps:
+            after = dict(now, **st.values)
+            for n, sp in speeds.items():
+                a, b = (rig.value_of(pay, now), rig.value_of(pay, after)) if n == pay else (now.get(n, 0.0), after.get(n, 0.0))
+                assert abs(b - a) <= sp * st.seconds + 1e-6, (n, st.label)
+            now = after

@@ -212,6 +212,10 @@ PLACES = {
         "Theme-driven. Its width / region tricks are not colour."),
     B + "ui_floaters.py": row("Let it float (task 0840b): `alert` on the line that says a thing sinks or cannot float", "on the side panel",
         "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
+    B + "ui_paths_ground.py": row("From / into the ground (task 0870b): `alert` on the line that says why the cables cannot be laid",
+        "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
+    B + "ops_paths_ground.py": row("Cable from the ground… (task 0870b): the picker's line of text turns alert red when a click is refused",
+        "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "ui_follow.py": row("How a joint follows (task 0857b): `wrap(alert=True)` for what is wrong with its curve, its second joint",
         "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "ops_follow.py": row("The Ready shape window (task 0857b): `wrap(alert=True)` when a Geneva step is picked for a sliding joint",
@@ -303,6 +307,8 @@ PLACES = {
     B + "drive_view.py": row("Paths in the view (task 0846c): the line and its points in the app's line colour, what the mouse is over in the "
         "highlight's, the real way orange, speed / turn / stop dots green / yellow / red, white texts on the hover pick's "
         "dark box", "on the 3D view", "no", ASKS, "Asks ui_colours.palette() and pick() at every draw."),
+    B + "devices.py": row("Settings > Controllers (task 0846e): `wrap(alert=True)` when the own settings file cannot be read or written",
+        "Settings window", "no", FINE, "Theme-driven alert red, as every problem line; the moving bars are Blender's own."),
     B + "ops_drive_live.py": row("Drive it yourself (task 0846d): the keys, speed and words on the hover pick's dark box in white / grey, a pressed key in "
         "the highlight's line colour with dark ink, a refusal amber", "on the 3D view", "no", ASKS,
         "Asks ui_colours.palette() at every draw."),

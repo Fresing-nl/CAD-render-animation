@@ -68,8 +68,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.671",
-   "fp": "be8182c3dbfd9564"
+   "changed": "0.2.684",
+   "fp": "6f57a182f59de88d"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -98,8 +98,8 @@
   },
   "drive": {
    "added": "0.2.652",
-   "changed": "0.2.667",
-   "fp": "5ab70674fa5bfadf"
+   "changed": "0.2.682",
+   "fp": "fe500abb37403750"
   },
   "drums": {
    "added": "0.2.603",
@@ -123,8 +123,8 @@
   },
   "findjoints": {
    "added": "0.2.623",
-   "changed": "0.2.662",
-   "fp": "a8adc04599fc22bd"
+   "changed": "0.2.682",
+   "fp": "dfd0e2e441dbb123"
   },
   "fine_sea": {
    "added": "0.2.397",
@@ -176,6 +176,11 @@
    "changed": "",
    "fp": "ba69886df880883e"
   },
+  "groundcables": {
+   "added": "0.2.682",
+   "changed": "",
+   "fp": "87b3124f82c4fcb0"
+  },
   "hoses": {
    "added": "0.2.78",
    "changed": "0.2.211",
@@ -193,8 +198,8 @@
   },
   "into_sea": {
    "added": "0.2.603",
-   "changed": "",
-   "fp": "d21f7faa2a41a95b"
+   "changed": "0.2.683",
+   "fp": "9fb3fca87c1436ed"
   },
   "lamps": {
    "added": "0.2.653",
@@ -288,8 +293,8 @@
   },
   "maker": {
    "added": "0.2.458",
-   "changed": "0.2.633",
-   "fp": "3b7b7c8e90ade258"
+   "changed": "0.2.682",
+   "fp": "725eb046529cbd53"
   },
   "maker_doors": {
    "added": "0.2.499",
@@ -478,8 +483,8 @@
   },
   "sits_on": {
    "added": "0.2.543",
-   "changed": "",
-   "fp": "94914f5efe75990a"
+   "changed": "0.2.683",
+   "fp": "58a3bb1a44cb61bf"
   },
   "soil": {
    "added": "0.2.676",
@@ -518,8 +523,8 @@
   },
   "tracks": {
    "added": "0.2.87",
-   "changed": "0.2.374",
-   "fp": "2139685d735ac91e"
+   "changed": "0.2.683",
+   "fp": "5bfe4061a7bf6ce5"
   },
   "tracksets": {
    "added": "0.2.662",
@@ -536,15 +541,25 @@
    "changed": "0.2.203",
    "fp": "491378704f47758d"
   },
+  "vehicle_drive": {
+   "added": "0.2.682",
+   "changed": "",
+   "fp": "646afe01554372c7"
+  },
+  "vehicle_presets": {
+   "added": "0.2.682",
+   "changed": "",
+   "fp": "3c3f2f7dbe6d3873"
+  },
   "vehicle_ride": {
    "added": "0.2.664",
-   "changed": "",
-   "fp": "16421436ab7d85a3"
+   "changed": "0.2.682",
+   "fp": "5cd24cbe6c26cb69"
   },
   "vehicles": {
    "added": "0.2.649",
-   "changed": "",
-   "fp": "cecd742e88362091"
+   "changed": "0.2.682",
+   "fp": "c7a805f48c5cd491"
   },
   "vessel": {
    "added": "0.2.65",
@@ -553,8 +568,8 @@
   },
   "vessel_work": {
    "added": "0.2.127",
-   "changed": "0.2.196",
-   "fp": "1fe36a55e43c985b"
+   "changed": "0.2.682",
+   "fp": "94e31f5afa701982"
   },
   "water": {
    "added": "0.2.619",

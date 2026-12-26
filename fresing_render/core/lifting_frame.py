@@ -601,8 +601,9 @@ def csv_tables(text: str, mass_unit: str = "t") -> tuple[list, list]:
 # ---------------------------------------------------------------------------------------------------------------------
 # the lift's way: out, over, down
 
-def propose(rig: FrameRig, values: dict, target, clearance_mm: float = 2000.0):
-    """The steps from the hook where it is to ``target`` for a frame: up clear, tilt, down (``lifting_path.Proposal``)."""
+def propose(rig: FrameRig, values: dict, target, clearance_mm: float = 2000.0, speeds: dict | None = None):
+    """The steps from the hook where it is to ``target`` for a frame: up clear, tilt, down (``lifting_path.Proposal``).
+    ``speeds`` as in ``lifting_path.propose``; the winch's own, when known, holds for the rope it pays out while tilting."""
     from . import lifting_path as P
     cur = {k: float(v) for k, v in values.items()}
     T, up = np.asarray(target, float), rig.up
@@ -621,7 +622,14 @@ def propose(rig: FrameRig, values: dict, target, clearance_mm: float = 2000.0):
     def add(kind, label, nxt, secs=None, ease=None):
         nxt = {n: v for n, v in nxt.items() if abs(v - now.get(n, 0.0)) > (1.0 if n == hoist else 0.05)}
         if nxt:
-            steps.append(P.Step(kind, label, nxt, secs or P._seconds(rig, now, nxt), *([ease] if ease else [])))
+            t = secs if secs else P._seconds(rig, now, nxt, speeds)
+            pay = rig.payout_joint
+            if pay and tilt in nxt:                          # (it follows the tilt: no value of the step, but its speed counts)
+                t = P._known(dict(now, **{pay: rig.value_of(pay, now)}), dict(nxt, **{pay: rig.value_of(pay, dict(now, **nxt))}),
+                             speeds, ease or "SMOOTH", t)
+            elif secs:
+                t = P._known(now, nxt, speeds, ease or "SMOOTH", t)
+            steps.append(P.Step(kind, label, nxt, t, *([ease] if ease else [])))
             now.update(nxt)
 
     a0, a1 = cur.get(tilt, 0.0), end.values[tilt]
@@ -642,7 +650,7 @@ def propose(rig: FrameRig, values: dict, target, clearance_mm: float = 2000.0):
                               notes=notes)
         lo, hi = room(now)
         add("hoist", "Hoist clear", {hoist: min(max(height(now, z), lo), hi)})
-        total = P._seconds(rig, now, {tilt: a1})
+        total = P._seconds(rig, now, {tilt: a1}, speeds)
         for k in range(1, P.SUB + 1):
             q = dict(now, **{tilt: ks[k]})
             lo, hi = room(q)
