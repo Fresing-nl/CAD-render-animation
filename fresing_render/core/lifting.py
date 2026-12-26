@@ -150,7 +150,7 @@ LEAVES_OUT = {
     "C1": "Boom deflection (the radius must be the loaded radius), side load, wind above the chart's wind area.",
     "C2": "Sling stretch; hitch reduction (choke 0.8 etc.) comes from the sling's own data.",
     "C3": "Load flexibility; equalisers (switch 'equalised' when they are fitted).",
-    "C4": "Side load on shackles is only flagged (leg more than 5° out of the bow plane).",
+    "C4": "The padeye's own side load; a shackle at a point whose hole is not known counts as pulled straight.",
     "C5": "Soil capacity, mat bending and shear, deflection; the crane maker's software beats this estimate.",
     "C6": "Track and mat stiffness, soil.",
     "C7": "Attachments (their weight and offset need the maker's re-rating).",
@@ -600,9 +600,13 @@ def _cap(item: str) -> str:
 
 
 def wll_use(force: float, wll: float | None, item: str = "sling", angle: float | None = None, mode_factor: float = 1.0,
-            side_angle: float | None = None, limits: Limits = DEFAULT_LIMITS) -> Result:
+            side_angle: float | None = None, limits: Limits = DEFAULT_LIMITS, share: float | None = None,
+            own_wll: float | None = None) -> Result:
     """C4: use = force / (WLL × mode factor · g); a leg more than 60° from vertical is red; a shackle loaded more
-    than 5° out of its bow plane gets a note. No WLL entered -> not checked."""
+    than 5° out of its bow plane gets a note. No WLL entered -> not checked.
+    ``share`` (task 0833b): what is left of the shackle's WLL at ``side_angle`` (``lifting_snap.side_pull``) – the row
+    counts with it and ``details["side"]`` says so. ``own_wll``: this shackle's own WLL where ``wll`` is the smallest of
+    the set's: it carries the less of ``wll`` and its own × the share."""
     notes = []
     floor = OK
     if wll is not None and (not _finite(wll) or wll <= 0):
@@ -610,7 +614,8 @@ def wll_use(force: float, wll: float | None, item: str = "sling", angle: float |
     if angle is not None and angle > MAX_LEG_ANGLE + EPS:
         floor = RED
         notes.append(f"The leg is {ut.deg(angle, 1)} from vertical: above {ut.angle(MAX_LEG_ANGLE)} it is not rated.")
-    if side_angle is not None and side_angle > SIDE_LOAD_ANGLE + EPS:
+    side = share is not None and share < 1.0 - EPS
+    if share is None and side_angle is not None and side_angle > SIDE_LOAD_ANGLE + EPS:
         notes.append(f"Side load: {ut.deg(side_angle, 1)} out of the bow plane – use the shackle maker's reduction "
                      f"({NOT_CHECKED_BY_APP}).")
     inputs = dict(force=force, wll=wll, item=item, angle=angle, mode_factor=mode_factor, side_angle=side_angle)
@@ -618,6 +623,20 @@ def wll_use(force: float, wll: float | None, item: str = "sling", angle: float |
         return _result("C4", f"{_cap(item)} WLL", "force / (WLL × mode factor)", inputs, value=force,
                        amber_at=limits.rigging, floor=floor, notes=notes,
                        what=f"{_cap(item)}: {_ft(force)}, no WLL entered")
+    if side:
+        inputs.update(share=share, own_wll=own_wll)
+        pulled = f"pulled {ut.deg(side_angle, 0)} sideways"
+        if share <= EPS:
+            return _result("C4", f"{_cap(item)} WLL", "force / (WLL × share)", inputs, value=force, limit=0.0,
+                           amber_at=limits.rigging, floor=RED, notes=notes, details=dict(side=f"{pulled}: not allowed"),
+                           what=f"{_cap(item)}: {pulled} – its maker does not allow that")
+        own = own_wll or wll
+        rating = min(wll, own * share)
+        use = force / (rating * G)
+        words = f"{pulled}: carries {share * 100:.0f} %"
+        return _result("C4", f"{_cap(item)} WLL", "force / (WLL × share)", inputs, value=force, limit=rating, use=use,
+                       amber_at=limits.rigging, floor=floor, notes=notes, details=dict(side=words),
+                       what=f"{_cap(item)}, {words} of its {_t(own)}: {_ft(force)} on {_t(rating)}")
     rating = wll * mode_factor
     use = force / (rating * G)
     what = f"{_cap(item)}: {_ft(force)} on a WLL of {_t(rating)}"
