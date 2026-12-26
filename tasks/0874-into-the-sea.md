@@ -1,6 +1,6 @@
 # 0874 – A machine that drives from the beach into the sea
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running – 0868a is in; **starts from the finished branches**: what `main` does not have yet of 0861b (`claude/peaceful-ptolemy-3kq2eg`), 0862b (`claude/jolly-ride-zmcm7u`) and 0873a (`claude/blissful-galileo-iauq7y`), merge into yours first; queue only when all three are on `main` (lead, 24 Dec). The owner said OK to the clips of 0861b and 0862b. Their sessions merge `main` into the three branches right now: read and design first, `git fetch` them again before you merge them, and once more before your `[full run]` · **ready by 2 January** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec) – 0868a is in; **starts from the finished branches**: what `main` does not have yet of 0861b (`claude/peaceful-ptolemy-3kq2eg`), 0862b (`claude/jolly-ride-zmcm7u`) and 0873a (`claude/blissful-galileo-iauq7y`), merge into yours first; queue only when all three are on `main` (lead, 24 Dec). The owner said OK to the clips of 0861b and 0862b. Their sessions merge `main` into the three branches right now: read and design first, `git fetch` them again before you merge them, and once more before your `[full run]` · **ready by 2 January** · **Branch:** the session's
 **Started by:** lead, 23 Dec 2026 (owner: the deck stays above the water, the rest goes from land through the water)
 **Area:** new `core/wading.py`, `blender/wading.py`, `ops_wading.py`; small hooks in `moving_water.py`, `soil.py` (named in the report), `props.py` (adds), `fields.json`; tests, tour, PC check, guide. **Not:** `blender/surroundings.py` beyond one line, hulls and harbours (0862e), the surf (0842b)
 
@@ -38,7 +38,7 @@ Merged first: 0861b, 0862b, 0873a and 0842b (the surf). No new solver and no sec
 - Files: `core/wading.py`, `blender/wading.py`, `wading_look.py`, `ops_wading.py`; hooks in `moving_water.py`, `soil.py`,
   `materials.build_nodes`, `ui_drive.py`.
 
-## Report (25 Dec 2026 – built; the clip waits for the owner's OK)
+## Report (26 Dec 2026 – done; the owner said OK to the clip)
 
 **What there is now.** An invented machine (`test_wading.step`: a high deck on four track sets, a tool that digs) drives in a 20 s film
 from the dry beach into the sea and digs a trench under water.
@@ -71,4 +71,10 @@ redrawn at every moment (true for every film at sea; a task for the clash lane).
 **Not tried:** a real graphics card, Windows by hand, other ocean types than the North Sea with a machine in them, a copy of the machine by Copy
 (a deck picked by hand falls back to the automatic one).
 **Open:** the track sets drive over the ground as it was before digging. **Runs:** GitHub ran every push in full mode by itself (the merged
-branches touch shared files); run 51698817852 all green.
+branches touch shared files); runs
+51698817852 and 51704930568 all green before the clip's OK; then `main` (0.2.688) merged and the one `[full run]` (51972389602) green – after one job was run
+again: `test_render_server.py::test_both_cards_share_the_film_and_the_faster_does_more` (0878a), red once on GitHub, 3 of 3 green here, nothing to do
+with this task.
+
+**Model and effort:** Opus · High, right for this task (the sea on a moving background, the same film whatever picture comes first).
+**For the lead:** 0862e should ask `wading.ground` / `names`; the clash check redraws the whole sea at every moment it reads (0.19 s each).
