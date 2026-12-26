@@ -152,7 +152,7 @@ def cast(name, mat, f, h=.009, node="body", tol=1.0, even=None):
     if K.light() or mat == "castiron":
         return K.cast(name, mat, f, h, node, tol, even)
     even = even if K.close() or not even else 3.0
-    tol = tol if K.close() else tol * 1.8
+    tol = tol if K.close() or name not in ("COUNTERWEIGHT", "SIDE COVER", "DECK BOX") else tol * 1.8
     for k, e in ((1.0, even), (.94, even), (1.07, even), (.88, even), (1.0, 0)):
         p = K.cast(name, mat, f, h * k, node, tol, e)
         if _shut(p):
@@ -521,7 +521,7 @@ def roof_mounts(o: Cab) -> dict:
     f, out = hull_of(o), {}
     for i, x, h in (("roof_front", o.x1 - o.rake - .145, o.half - o.lean - .12), ("roof_rear", o.x0 + o.back + .10, o.half - o.lean - .14)):
         zs = [hit(f, (x, y, o.z1 + .5), (0, 0, -1), 1.5)[0][2] for y in (0.0, h - .05)]
-        out[i] = Mount((x, 0.0, round(float(min(zs)) + .001, 4)), half=h)
+        out[i] = Mount((x, 0.0, round(float(min(zs)) - .002, 4)), half=h)
     return out
 
 
