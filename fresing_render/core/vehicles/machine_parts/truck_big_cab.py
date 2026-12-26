@@ -215,7 +215,7 @@ def cast(name, mat, f, h=.009, node="body", tol=1.0, even=None):
         return K.cast(name, mat, f, h, node, tol, even)
     if even:                                                # paint the light runs along: evened to the end, then thinned by what the shine needs
         for k, rounds in ((1.0, 8), (1.0, 5), (.94, 4)):         # (where two flats meet in a sharp hollow there is always something left to divide, and at last it folds)
-            p = B.skin(name, mat, f, (.0076 if K.close() else .0115) * k, rounds, .00032 if K.close() else {"COUNTERWEIGHT": .0013, "DECK BOX": .0013, "DASH": .0025}.get(name, .0009))
+            p = B.skin(name, mat, f, (.0055 if K.close() else .0090) * k, rounds, .00032 if K.close() else {"COUNTERWEIGHT": .0013, "DECK BOX": .0013, "DASH": .0025}.get(name, .0009))
             if _shut(p):
                 p.node = node
                 return p

@@ -6,7 +6,6 @@ triangles comes to an end there too."""
 from __future__ import annotations
 
 import numpy as np
-from mathutils.kdtree import KDTree
 
 from .. import kit
 from .. import machine_kit as K
@@ -37,7 +36,7 @@ class Net:
             self.even = bool(np.abs(f(P) - f(P * [1, -1, 1])).max() < 3e-4)
         self.lo = lo - 2.5 * g
         if self.even:
-            self.lo[1] = -3.5 * g
+            self.lo[1] = -3.0 * g
         self.n = -(-(np.ceil((hi - self.lo) / g).astype(int) + 4) // B)                  # blocks
         n = self.n
         I = np.stack(np.meshgrid(*[np.arange(q) for q in n], indexing="ij"), 3).reshape(-1, 3)
@@ -52,7 +51,7 @@ class Net:
         self.v = V = np.empty((len(I), B, B, B), np.float32)
         for o in np.ndindex(2, 2, 2):                                # first from the point in the middle of every eight, then asked where the surface is
             V[:, o[0]::2, o[1]::2, o[2]::2] = C + sum(D[c] * (.25 if o[c] else -.25) for c in range(3))
-        ask = np.repeat(np.repeat(np.repeat(np.abs(C) < 2.7 * g, 2, 1), 2, 2), 2, 3)
+        ask = np.repeat(np.repeat(np.repeat(np.abs(C) < 2.3 * g, 2, 1), 2, 2), 2, 3)
         J = np.argwhere(ask)
         V[ask] = K._ask(f, self.lo + (I[J[:, 0]] * B + J[:, 1:]) * g)
         p = np.arange(-1, B + 2)
@@ -97,62 +96,92 @@ class Net:
         return v
 
     def surface(self):
-        """The surface as triangles, a point in every cell it runs through (as ``machine_kit.nets``)."""
-        g, lo = self.g, self.lo.copy()
-        F = np.repeat(np.repeat(np.repeat(self.far.reshape(self.n), B, 0), B, 1), B, 2)
-        q = np.stack(np.meshgrid(*[np.arange(B)] * 3, indexing="ij"), 3).reshape(-1, 3)
-        J = (self.at[:, None] * B + q[None]).reshape(-1, 3)
-        F[J[:, 0], J[:, 1], J[:, 2]] = self.v.reshape(-1)
-        if self.even:
-            F = np.concatenate([F[:, :3:-1], F[:, 4:]], 1)
-            lo[1] = -(F.shape[1] / 2 - .5) * g
-        S = F < 0
-        c = [S[a:S.shape[0] - 1 + a, b:S.shape[1] - 1 + b, d:S.shape[2] - 1 + d] for a in (0, 1) for b in (0, 1) for d in (0, 1)]
-        has = np.logical_or.reduce(c) & ~np.logical_and.reduce(c)
-        C = np.argwhere(has)
-        if not len(C):
-            raise ValueError("nothing there: the body is empty")
+        """The surface as triangles, a point in every cell it runs through (as ``machine_kit.nets``), read block by block; of a body the same on both sides only one half. Its cells are two
+        of the grid wide: where it bends it is divided later, on the grid itself."""
+        g, N = 2 * self.g, self.n * B // 2
+        code = lambda C: (C[:, 0] * N[1] + C[:, 1]) * N[2] + C[:, 2]                                    # noqa: E731
         corner = np.array([(a, b, d) for a in (0, 1) for b in (0, 1) for d in (0, 1)])
-        e = np.stack([F[C[:, 0] + o[0], C[:, 1] + o[1], C[:, 2] + o[2]] for o in corner], 1).astype(float)
-        V, n = np.zeros((len(C), 3)), np.zeros(len(C))
-        for i, o in enumerate(corner):
+        cells, points, edges = [], [], ([], [], [])
+        for a in range(0, len(self.at), 1500):
+            D = self.pad[a:a + 1500].reshape(-1, 11, 11, 11)
+            S = D < 0
+            at = lambda q, o: q[:, 1 + 2 * o[0]:9 + 2 * o[0]:2, 1 + 2 * o[1]:9 + 2 * o[1]:2, 1 + 2 * o[2]:9 + 2 * o[2]:2]              # noqa: E731
+            c = [at(S, o) for o in corner]
+            w = np.argwhere(np.logical_or.reduce(c) & ~np.logical_and.reduce(c))
+            C = self.at[a + w[:, 0]] * B // 2 + w[:, 1:]
+            if self.even:
+                w, C = w[C[:, 1] >= 1], C[C[:, 1] >= 1]
+            e = np.stack([D[w[:, 0], 1 + 2 * (w[:, 1] + o[0]), 1 + 2 * (w[:, 2] + o[1]), 1 + 2 * (w[:, 3] + o[2])] for o in corner], 1).astype(float)
+            V, n = np.zeros((len(C), 3)), np.zeros(len(C))
+            for i, o in enumerate(corner):
+                for ax in range(3):
+                    if not o[ax]:
+                        j = i + (4, 2, 1)[ax]
+                        x = (e[:, i] < 0) != (e[:, j] < 0)
+                        q = np.repeat(o[None].astype(float), len(C), 0)
+                        q[:, ax] += np.where(x, e[:, i] / np.where(x, e[:, i] - e[:, j], 1), 0)
+                        V += np.where(x[:, None], q, 0)
+                        n += x
+            cells.append(code(C)), points.append(self.lo + (C + V / n[:, None]) * g)
             for ax in range(3):
-                if not o[ax]:
-                    j = i + (4, 2, 1)[ax]
-                    x = (e[:, i] < 0) != (e[:, j] < 0)
-                    p = np.repeat(o[None].astype(float), len(C), 0)
-                    p[:, ax] += np.where(x, e[:, i] / np.where(x, e[:, i] - e[:, j], 1), 0)
-                    V += np.where(x[:, None], p, 0)
-                    n += x
-        idx = np.full(has.shape, -1, np.int32)
-        idx[has] = np.arange(len(C))
-        P = lo + (C + V / n[:, None]) * g
-        Q = []
-        for ax in range(3):
-            s0, s1 = [slice(1, -1)] * 3, [slice(1, -1)] * 3
-            s0[ax], s1[ax] = slice(0, -1), slice(1, None)
-            a = S[tuple(s0)]
-            w = np.argwhere(a != S[tuple(s1)])
-            i = w + 1
-            i[:, ax] -= 1
-            u, k = np.eye(3, dtype=int)[(ax + 1) % 3], np.eye(3, dtype=int)[(ax + 2) % 3]
-            f4 = np.stack([idx[tuple((i - u - k).T)], idx[tuple((i - k).T)], idx[tuple(i.T)], idx[tuple((i - u).T)]], 1)
-            Q.append(np.where(a[tuple(w.T)][:, None], f4, f4[:, ::-1]))
+                w = np.argwhere(c[0] != c[(4, 2, 1)[ax]])
+                E = self.at[a + w[:, 0]] * B // 2 + w[:, 1:]
+                into = c[0][tuple(w.T)]
+                if self.even:
+                    ok = E[:, 1] >= (1 if ax == 1 else 2)
+                    E, into = E[ok], into[ok]
+                edges[ax].append(np.concatenate([E, into[:, None]], 1))
+        cells, P = np.concatenate(cells), np.concatenate(points)
+        if not len(cells):
+            raise ValueError("nothing there: the body is empty")
+        k = np.argsort(cells)
+        self.cells, P = cells[k], P[k]
+        half = (self.cells // N[2]) % N[1] == 1 if self.even else None
         for _ in range(2):
             gr, v = K._grad(self.sd, P)
             P = P - np.clip(v / np.maximum((gr * gr).sum(1), .2), -g, g)[:, None] * gr
-        return P, K.tris(np.concatenate(Q))
+        if self.even:
+            P[half, 1] = 0
+        Q = []
+        for ax in range(3):
+            E = np.concatenate(edges[ax])
+            into, E = E[:, 3].astype(bool), E[:, :3]
+            u, k = np.eye(3, dtype=int)[(ax + 1) % 3], np.eye(3, dtype=int)[(ax + 2) % 3]
+            f4 = np.stack([np.searchsorted(self.cells, code(E - d)) for d in (u + k, k, 0 * u, u)], 1)
+            f4 = np.where(into[:, None], f4, f4[:, ::-1])
+            Q.append(f4)
+            if self.even:
+                f4 = f4[E[:, 1] >= 2] if ax == 1 else f4
+                Q.append(np.where(half[f4], f4, f4 + len(P))[:, ::-1])
+        Q = np.concatenate(Q)
+        if self.even:
+            P = np.concatenate([P, P * [1, -1, 1]])
+            used, Q = np.unique(Q, return_inverse=True)
+            P, Q = P[used], Q.reshape(-1, 4)
+        return P, K.tris(Q)
+
+    def beside(self, P):
+        """Whether each point lies by the surface: in a cell it runs through or one next to it."""
+        q = np.asarray(P, float) - self.lo
+        if self.even:
+            q[:, 1] = np.abs(P[:, 1]) - self.lo[1]
+        C, N, out = np.floor(q / self.g / 2).astype(int), self.n * B // 2, np.zeros(len(P), bool)
+        for o in np.ndindex(3, 3, 3):
+            D = C + np.array(o) - 1
+            c = (D[:, 0] * N[1] + D[:, 1]) * N[2] + D[:, 2]
+            out |= self.cells[np.minimum(np.searchsorted(self.cells, c), len(self.cells) - 1)] == c
+        return out
 
     @property
     def sd(self):
         return K.Sd(self, self.f.lo, self.f.hi)
 
 
-def _back(f, V, T, most, tree, g):
+def _back(f, V, T, most, net):
     """Points that evening the triangles threw off the body come back onto it, between their neighbours."""
     for _ in range(6):
         bad = np.abs(f(V)) > most                                    # (far beside it a body's formula may be zero once more: so near the first surface too)
-        bad |= np.array([tree.find(q)[2] > 1.5 * g for q in V.tolist()])
+        bad |= ~net.beside(V)
         if not bad.any():
             break
         e = np.unique(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=0)
@@ -177,10 +206,6 @@ def skin(name, mat, f, g, rounds=8, most=None, off=None):
     net = Net(f, g)
     f = net.sd
     V, T = net.surface()
-    tree = KDTree(len(V))
-    for i, q in enumerate(V.tolist()):
-        tree.insert(q, i)
-    tree.balance()
     M = K.m3.Manifold(K.m3.Mesh64(V, T.astype(np.uint64)))
     if M.status() == K.m3.Error.NoError:
         me = M.simplify(.0009).to_mesh64()
@@ -194,7 +219,7 @@ def skin(name, mat, f, g, rounds=8, most=None, off=None):
         for again in (True, True, False):
             V, T, N = H._sleek(V, T, N, most, off=5.9, slim_=.015, away_=.60, turn=.5)
             T = K._flip(f, V, T, N, 2) if again else T
-    V = _back(f, V, T, .35 * g, tree, g)
+    V = _back(f, V, T, .35 * g, net)
     p = kit.part(name, mat, V, T, 40)
     n = H._shine(f, p.V)
     ok = np.einsum("ij,ij->i", n, p.N) > .60
