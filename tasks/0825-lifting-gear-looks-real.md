@@ -126,6 +126,43 @@ A beam between holes only a few cm apart is drawn as strong as fits, which can b
 
 **Runs:** one full run, green (51697945292, 15.1 min, 172 jobs); no second one needed. Model Opus · effort Medium: right for it.
 
+#### Round 2: Close-up forms (owner 26 Dec 2026; rule: 0918) – WAITS FOR THE OWNER'S OK
+
+**What is new.** `core/gear_close_beams.py` draws spreader beam, frame, beam clamp, chain hoist, lever hoist, hook block and the load chain a
+second time for 0.5 – 5 m; `blender/gear_close_looks.py` has their looks. Same beams, holes, sizes and named points as the Normal form (tested).
+- **Shape:** plates and rolled sections with rounded edges; weld beads with ripples and spatter; bolts with washer, chamfered head, nut and
+  a thread that is really cut; the rated-load plate engraved, a line round it, four blind rivets; chain links with the collar of their weld;
+  chain wheels with pockets; the clamp's spindle with a left and a right thread; the bag with folds, hem and stitches; the hook with its
+  forging line, pressed latch, pin and spring; the block's hook with a forged shank in place of the eye.
+- **Look:** paint with orange peel, scratches, chips to primer and rusty steel at the edges (thick in some places, none in others), bright steel
+  where a shackle, hook or chain lies, rain streaks, dust and grease in corners; the lines a cut leaves on a plate's edge. Worked out from the shape
+  (no pictures, nothing repeats); two of the same differ. Shader nodes that work in Cycles and EEVEE.
+
+| Triangles | Close-up | Start value (0918) |
+| --- | --- | --- |
+| Beam clamp | 50,000 – 59,000 | 40,000 (small): four plates and a cut thread |
+| Lever hoist / chain hoist | 109,000 – 111,000 / 142,000 – 154,000 | 120,000: the chain hoist has a second wheel, the bag and its chain |
+| Hook block 1 / 20 / 200 t | 87,000 / 122,000 / 164,000 | 120,000: 200 t has four sheaves |
+| Spreader SB-10 / 25 / 50 | 116,000 / 138,000 / 156,000 | 250,000 |
+| Frame LF-20 | 287,000 | 250,000: four beams, eight padeyes |
+
+**Pictures:** `tasks/0825/c/close/` – per kind today's form beside Close-up from 1 m and 3 m, the same in grey; `scene.jpg` = SB-10 on the AT-40.
+
+**What would fall behind beside them:** the **shackles** (0825a: smooth, one even orange), the **chain slings** (0825b: links without weld or wear), the
+**top and bottom hook of a sling** and the **wire ropes** on the hook block. In `scene.jpg` the shackles and chains show it.
+
+**Built after real ones** (parts and how they sit; read as quoted in search results, the pages were not opened; the forms are invented, no maker's):
+hoists – [spare parts list](https://www.unirope.com/wp-content/themes/unirope/pdfs/Chain-Hoist-Spare-Parts-List.pdf), [chain block manual](https://www.fodgaard.dk/wp-content/uploads/2018/02/CB005-500_2008.08.01.pdf), [lever hoist manual](https://www.manualslib.com/manual/2070159/Tiger-Ss11.html?page=30);
+hook block – [US5476247A](https://patents.google.com/patent/US5476247), [US3250516A](https://patents.google.com/patent/US3250516A/en), [tackle blocks](https://www.thecrosbygroup.com/wp-content/uploads/2014/02/375_382.pdf);
+beam clamp – [US4371203A](https://patents.google.com/patent/US4371203) (left and right thread, nuts held in the plates), [girder clamps](https://www.unirope.com/?p=8642), the data sheets in `SIZES.md`;
+beams – [LEEA 059-4](https://devmain.leeaint.com/images/upload/news_docs/PDF/LEEA-059-4%20Documentation%20and%20Marking%20-%20Part%204%20Lifting%20Accessories,%20non-fixed%20load%20lifting%20attachments%20-%20version%202.pdf), [padeye with cheek plates](https://www.scribd.com/document/317940628/Padeye-Design-Cheek).
+
+**Tests:** `tests/test_gear_close_beams.py` (35).
+
+**Not done yet, after the OK:** nothing in the app shows these forms yet. 0918's switch (`tasks/0918/CLOSE-API.md`, branch `claude/loving-feynman-r6oiq5`) asks a shape
+function for `lv=CLOSE`; its `close_gear.make` has to take this module's own materials and the points' wear. 0825c queues after 0918 is on `main`.
+Then one `[full run]`.
+
 # 0825d – What the user sees
 
 **Who:** worker · **Model:** Sonnet · effort Medium · **Status:** waits for 0825b and c · **Branch:** `task/0825d-gear-visible`
