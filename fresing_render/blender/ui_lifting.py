@@ -296,7 +296,9 @@ def _draw_crane(layout, context, scene, c):
     gap(layout)
     from . import vehicle_presets                    # task 0847b
     if vehicle_presets.road_layout(c) is not None:
-        layout.operator("fresing.crane_road", icon="AUTO")
+        col = layout.column(align=True)
+        col.operator("fresing.crane_road", icon="AUTO")
+        col.operator("fresing.crane_arrive", icon="ANIM")          # task 0847f
         gap(layout)
     from . import ops_condition                      # task 0807b: New, Slightly worn, Worn out
     ops_condition.draw_crane(layout, c)

@@ -6,7 +6,7 @@ from __future__ import annotations
 import os
 
 import bpy
-from bpy.props import EnumProperty, StringProperty
+from bpy.props import EnumProperty, FloatProperty, StringProperty
 
 from ..core.words import plural
 from . import locations, vehicle_presets as VP, vehicle_rig as VR
@@ -237,5 +237,92 @@ class FRESING_OT_crane_road(bpy.types.Operator):
         return {"FINISHED"}
 
 
+_ENDS: list = []                # the choices of "Stands at the end" (Blender needs them kept alive)
+
+
+def _ends(self, context):
+    from . import crane_arrival as CA
+    crane = VP.crane_now(context.scene) if context is not None and context.scene is not None else None
+    rows = CA.ends(context.scene, crane) if crane is not None and crane.root is not None else []
+    _ENDS[:] = [(i, w, "How the crane stands when the animation ends", n) for n, (i, w) in enumerate(rows)] or [("", "–", "", 0)]
+    return _ENDS
+
+
+def _sides(self, context):
+    from . import crane_arrival as CA
+    crane = VP.crane_now(context.scene) if context is not None and context.scene is not None else None
+    own = crane is not None and crane.root is not None and CA.own_path(context.scene, crane) is not None
+    return SIDES if own else SIDES[:4]
+
+
+SIDES = [("AUTO", "The side that is free", "The app looks at what stands round the crane: from the left, else from the right, else from behind", 0),
+         ("LEFT", "The left", "It comes across from its left and turns into its place", 1),
+         ("RIGHT", "The right", "It comes across from its right and turns into its place", 2),
+         ("BEHIND", "Behind", "It comes straight on", 3),
+         ("OWN", "Along the path it has", "The path you drew, drove or changed for this crane stays as it is", 4)]
+
+
+class FRESING_OT_crane_arrive(bpy.types.Operator):
+    """Makes an animation in which the crane drives to where it stands now, puts its legs out and its boom up. It is made of
+    ordinary steps: change them in 6 Animation, and its path by dragging the dots. Pressed again it makes its own steps anew"""
+
+    bl_idname = "fresing.crane_arrive"
+    fr_form = "window"
+    bl_label = "Drives in and sets up…"
+    bl_options = {"REGISTER", "UNDO"}
+
+    side: EnumProperty(name="Comes from", items=_sides, description="Which way the crane comes to where it stands now")
+    far: FloatProperty(name="Straight before the bend", default=25.0, min=5.0, max=500.0, soft_max=100.0, unit="LENGTH", precision=0, step=100,
+                       description="How far it drives straight on before it turns to its place")
+    speed: FloatProperty(name="Speed (km/h)", default=10.0, min=1.0, max=60.0, soft_max=25.0, precision=0, step=100,
+                         description="How fast it drives in. Dots on its path can make it slower or faster later")
+    how: EnumProperty(name="Stands at the end", items=_ends, description="How the crane stands when the animation ends")
+
+    @classmethod
+    def poll(cls, context):
+        from . import crane_arrival as CA
+        crane = VP.crane_now(context.scene) if context.scene is not None and hasattr(context.scene, "fresing") else None
+        if crane is None:
+            return False
+        why = CA.why_not(context.scene, crane)
+        if why:
+            cls.poll_message_set(why)
+        return not why
+
+    def invoke(self, context, event):
+        from . import crane_arrival as CA
+        crane = VP.crane_now(context.scene)
+        self.side = "OWN" if CA.own_path(context.scene, crane) is not None else "AUTO"
+        from . import form_window
+        return form_window.open(self, context, width=440, height=230, title=f"{crane.name} drives in and sets up", confirm="Make the animation",
+                                icon="AUTO")
+
+    def draw(self, context):
+        from .ui import hint
+        col = self.layout.column()
+        col.use_property_split = True
+        col.use_property_decorate = False
+        col.prop(self, "side")
+        if self.side != "OWN":
+            if self.side != "BEHIND":
+                col.prop(self, "far")
+            else:
+                col.prop(self, "far", text="Drives in over")
+            col.prop(self, "speed")
+        col.prop(self, "how")
+        hint(self.layout, context, "It ends where the crane stands now. A built animation is taken off.")
+
+    def execute(self, context):
+        from . import crane_arrival as CA
+        try:
+            got = CA.make(context.scene, VP.crane_now(context.scene), self.side, self.far, self.speed / 3.6, self.how)
+        except RuntimeError as exc:
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+        self.report({"WARNING" if got["notes"] else "INFO"}, CA.words(context.scene, got))
+        _redraw()
+        return {"FINISHED"}
+
+
 CLASSES = (FRESING_OT_vehicle_preset_use, FRESING_OT_vehicle_part_show, FRESING_OT_vehicle_preset_save, FRESING_OT_vehicle_steering,
-           FRESING_OT_crane_road)
+           FRESING_OT_crane_road, FRESING_OT_crane_arrive)

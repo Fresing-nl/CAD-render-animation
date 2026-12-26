@@ -2484,6 +2484,10 @@ class Bake:
         self.busy_until[j.name] = max(f1, f0 + 1)
         self.jwin.setdefault(j.name, []).append((f0, max(f1, f0 + 1)))
         self.jsid.setdefault(j.name, []).append(self.cur_step[0])
+        if f1 <= f0 <= 1 and j.name not in self.jkeys:                 # 0 s at the very start: there from the first picture (task 0847f)
+            self.jkeys[j.name] = [(1, v_to, "CONSTANT", "AUTO")]
+            self.jstate[j.name] = v_to
+            return
         keys = self.jkeys.setdefault(j.name, [(1, self.jstate[j.name], "CONSTANT", "AUTO")])
         interp, ez = EASING.get(easing, EASING["SMOOTH"])
         _merge(keys, f0, v_from, interp, ez)

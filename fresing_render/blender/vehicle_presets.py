@@ -332,8 +332,9 @@ def why_not_ready(scene, crane) -> str:
     return ""
 
 
-def ready(scene, crane):
-    """Legs in, boom down on its rest, hook up, on its wheels and steering as on the road. Returns the rig."""
+def ready(scene, crane, mode: str = ROAD):
+    """Legs in, boom down on its rest, hook up, on its wheels and steering as on the road (``mode`` "": as it steers now; on
+    its wheels for the first time: as on site). Returns the rig."""
     from . import lifting
     lay = road_layout(crane)
     if lay is None:
@@ -344,9 +345,9 @@ def ready(scene, crane):
     name = crane.name
     rig = VR.of_top(scene, crane.root)
     if rig is None or not VR.is_made(rig):
-        rig = VR.set_up(scene, crane.root, crane_spec(crane, lay), name=name, rig=rig)
-    elif mode_of(VR.spec(rig)) == SITE:
-        rig = VR.set_up(scene, crane.root, with_mode(VR.spec(rig), ROAD), rig=rig)
+        rig = VR.set_up(scene, crane.root, with_mode(crane_spec(crane, lay), mode or SITE), name=name, rig=rig)
+    elif mode and mode_of(VR.spec(rig)) not in ("", mode):
+        rig = VR.set_up(scene, crane.root, with_mode(VR.spec(rig), mode), rig=rig)
     uid = rig.uid
     crane = lifting.crane_named(scene, name)
     if not lifting.apply_pose(scene, crane, "Travel"):

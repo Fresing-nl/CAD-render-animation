@@ -204,6 +204,8 @@ def turn_wheels(k, b, item, ob, track, f0: int) -> None:
         values.update(steer=np.r_[steer, np.repeat(steer[-1], end - last)])
     elif "steer" in js:
         values["steer"] = joints.get_value(js["steer"])
+    if "crab" in js:                                                   # (keyed by _steering for as long as Steer is)
+        values["crab"] = _dense(k.jkeys[js["crab"].name], np.maximum(frames, start)) if js["crab"].name in k.jkeys else joints.get_value(js["crab"])
     plan = _plan(rig)
     for i, s, d in V.stations(sp):
         key = V.key(i, s, "roll")
@@ -233,30 +235,39 @@ def _steering(k, item, rig, sp, js, track, f0: int, fps: float, label: str) -> t
                           f"'{rig.name}' slip. Pick a {drive_models.title(kind).lower()} under Drives as")
     W = drive_car.wheels(m, track)
     k.warnings += [f"'{label}': {t}" for t in W.notes]
-    side = np.abs(W.crab) > SIDEWAYS
-    if side.any():
-        k.warnings.append(f"'{label}': from {track.t[int(np.argmax(side))] - track.t[0]:.1f} s '{rig.name}' goes sideways (crab steering). Its Steer joint cannot turn "
-                          "all wheels the same way yet: they slide there")
+    side, over = np.abs(W.crab) > SIDEWAYS, js.get("crab")             # task 0847f: all its wheels the same way
+    if over is not None and over.follows:
+        over = None
+    if side.any() and over is None:
+        k.warnings.append(f"'{label}': from {track.t[int(np.argmax(side))] - track.t[0]:.1f} s '{rig.name}' goes sideways (crab steering), and its wheels cannot all "
+                          "turn the same way: they slide there")
     hand = -1.0 if np.linalg.det(np.array(logic.world(rig.top), float)[:3, :3] @ np.array(VR.frame(rig), float)[:3, :3]) < 0 else 1.0
     most = V.largest_steer(sp)
     v = np.clip(np.arctan(W.bend * hand * _size(rig) * V.steer_base(sp)), -most, most)
+    slant = np.clip(W.crab * hand, -V.crab_most(sp), V.crab_most(sp)) if over is not None else np.zeros(len(v))
     # it waits before this drive: it turns its wheels over while it stands
     now = float(k.jstate.get(j.name, 0.0))
     free = max(1, int(k.busy_until.get(j.name, 1)), *(int(q[1]) for q in k.driven.get(ob.name, ())[:-1]))
     need = abs(math.tan(v[0]) - math.tan(now)) / V.steer_base(sp) / (m.rate * _size(rig))
+    askew = float(k.jstate.get(over.name, 0.0)) if over is not None else 0.0
+    if over is not None:
+        free = max(free, int(k.busy_until.get(over.name, 1)))
+        need = max(need, abs(slant[0] - askew) / max(V.crab_most(sp), 1e-6) * m.spec.crab_time)
     start = min(f0, max(free, f0 - int(math.ceil(need * fps))))
     if need > (f0 - start) / fps + 0.25 and f0 > 1:
         k.warnings.append(f"'{label}': the wheels of '{rig.name}' have to be turned over before it starts: let it wait {math.ceil(need * 10) / 10:.1f} s there")
     n = f0 - start
     v = np.r_[now + (v[0] - now) * np.arange(n) / max(n, 1), v]
     drive.joint_keys(k, j, label, start, v)
+    if over is not None and (side.any() or abs(askew) > 1e-6):
+        drive.joint_keys(k, over, label, start, np.r_[askew + (slant[0] - askew) * np.arange(n) / max(n, 1), slant])
     return v, start
 
 
 def _said(k, rig, js, label: str, f0: int, last: int) -> None:
     """A step that starts during the drive and moves its steering or a wheel as well: Build names the two."""
     from . import animation, lead_motions
-    names = {j.name for key, j in js.items() if key == "steer" or key.endswith(".roll")}
+    names = {j.name for key, j in js.items() if key in ("steer", "crab") or key.endswith(".roll")}
     for x in k.anim.blocks:
         a = animation.frame_of(k.anim, x.start)
         if not x.enabled or not f0 <= a < last or x.kind == "DRIVE":

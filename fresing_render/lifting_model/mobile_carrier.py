@@ -166,6 +166,64 @@ def rim(r: float, w: float, light: bool = False):
     return g.fuse(s, *nuts)
 
 
+# task 0847f: room for the wheels to steer. A tyre turned as far as it goes (``classes.STEER_MOST``) is wider and longer than one that
+# stands straight; the frame, the mudguards and the axle keep out of its way.
+LOCK = math.radians(C.STEER_MOST + 0.5)
+TREAD = 0.95                                   # the tread's share of the tyre's width (``tyre``)
+
+
+def swept(r: float, tw: float, z: float) -> float:
+    """How far inwards from its middle a tyre reaches at height ``z`` (from its hub), however it is steered."""
+    return math.sqrt(max(r * r - z * z, 0.0)) * math.sin(LOCK) + 0.5 * tw * math.cos(LOCK)
+
+
+def turned_r(r: float, tw: float) -> float:
+    """The largest radius round its axle line that a steered tyre's tread reaches."""
+    y = 0.5 * TREAD * tw
+    return max(math.hypot(r * math.sin(t) * math.cos(d) + y * math.sin(d), r * math.cos(t))
+               for t in np.linspace(0.0, 0.5 * math.pi, 91).tolist() for d in np.linspace(0.0, LOCK, 40).tolist())
+
+
+def frame_in(c, p) -> float:
+    """Half the frame's width beside the wheels."""
+    tw = 0.72 * c.wheel_r
+    return min(frame_half(c), c.width / 2 - tw / 2 - swept(c.wheel_r, tw, max(p["deck"] - 520.0 - c.wheel_r, 0.0)) - 20.0)
+
+
+def wheel_wells(c, p, x0: float, x1: float, z0: float) -> list:
+    """What is cut from the frame's sides for the wheels: up to just over the tyres, wheels close together in one."""
+    r, half, deep = c.wheel_r, 1.03 * turned_r(c.wheel_r, 0.72 * c.wheel_r), frame_in(c, p)
+    if frame_half(c) - deep < 5.0:
+        return []
+    runs = []
+    for x in sorted(p["axles"]):
+        a, b = max(x - half, x0 - 1.0), min(x + half, x1 + 1.0)
+        if runs and a - runs[-1][1] < 260.0:
+            runs[-1][1] = b
+        else:
+            runs.append([a, b])
+    keep = [(x - K.box_half(p["beam_w"]) - 30.0, x + K.box_half(p["beam_w"]) + 30.0) for x in p["out_x"]]      # (not through an outrigger box)
+    out = []
+    for a, b in runs:
+        for k0, k1 in keep:
+            if a < k1 and b > k0:
+                a, b = (k1, b) if 0.5 * (a + b) > 0.5 * (k0 + k1) else (a, k0)
+        if b - a > 50.0:
+            out += [g.box(a, y, z0 - 1.0, b - a, W, 2 * r + 22.0 - z0) for y, W in ((deep, frame_half(c)), (-deep - frame_half(c), frame_half(c)))]
+    return out
+
+
+def hub(r: float, ri: float, tw: float, back: float):
+    """The end of an axle in its wheel, about y, the wheel's middle at the origin and the carrier towards -y: it widens as the
+    dished rim lets it when it turns, to a brake housing behind the rim's edge."""
+    most, wide = math.tan(LOCK), 0.62 * ri
+    s0 = 0.36 * r                                                   # where the housing ends
+    wide = min(wide, (0.88 * ri - 6.0 - s0 * math.sin(LOCK)) / math.cos(LOCK))
+    tip = max(0.5 * back / math.sin(LOCK), 4.0)
+    s1 = most * (wide - tip)
+    return g.revolve([(0.0, 0.0), (tip, 0.0), (wide, -s1), (wide, -s0), (0.0, -s0)], (0, 0, 0), (0, 1, 0))
+
+
 def axles(car: Asm, c, p, light: bool) -> None:
     r, W = c.wheel_r, c.width
     tw = 0.72 * r
@@ -174,26 +232,27 @@ def axles(car: Asm, c, p, light: bool) -> None:
     rm = rim(ri, tw, light)
     wheel = Part("WHEEL RIM", rm, K.STEEL)
     yc = W / 2 - tw / 2
-    # the axle: a beam with its gear housing, brake drums reaching into the rims, the steering's track rod
-    ye = yc + 0.40 * tw * 0.05 - 2.0                                # the rim's web, less 2 mm
+    # the axle: a beam with its gear housing, brake housings reaching into the rims, the steering's track rod
+    ye = yc - 0.30 * r
     room = r - 395.0                                                # up to the chassis frame's underside
     ra = min(0.13 * r, room)
     rg = min(0.30 * r, room)
     beam = [g.cyl(ra, 2 * ye, (0, -ye, r), (0, 1, 0)), g.cyl(rg, 0.62 * r, (0, -0.31 * r, r), (0, 1, 0))]
     if not light:
         beam.append(g.cyl(0.8 * rg, 0.42 * r, (0, 0, r), (-1, 0, 0)))
-    for sy in (-1, 1):
-        y0, y1 = sorted((sy * ye, sy * (yc - 0.36 * tw)))
-        beam.append(g.cyl(0.62 * ri, y1 - y0, (0, y0, r), (0, 1, 0)))
-    ya = yc - 0.50 * tw - 45.0
+    end = hub(r, ri, tw, 0.40 * tw * 0.05)
+    beam += [g.xform(end, g.T(0, yc, r)), g.xform(end, g.T(0, -yc, r) @ HALF_TURN)]
     xr, zr = 0.40 * r, r - min(0.10 * r, 60.0)
+    ya = yc - (0.5 * tw + (xr + 0.06 * r) * math.sin(LOCK)) / math.cos(LOCK) - 15.0      # beside the tyre as it is steered
     if ya > 0.4 * r and not light:
         beam.append(g.cyl(0.030 * r, 2 * ya, (xr, -ya, zr), (0, 1, 0)))
         for sy in (-1, 1):
             beam.append(g.beam((0, sy * (ya - 15), r), (xr + 0.03 * r, sy * (ya - 15), zr), 30.0, 0.09 * r))
     under = p["deck"] - 520.0                                       # two suspension struts up to the frame
     if under - r > 60.0 and not light:
-        beam += [g.cyl(min(0.11 * r, 0.3 * frame_half(c)), under - r, (0, sy * 0.62 * frame_half(c), r)) for sy in (-1, 1)]
+        rs = min(0.11 * r, 0.3 * frame_half(c))
+        ys = min(0.62 * frame_half(c), yc - swept(r, tw, 0.0) - rs - 15.0)
+        beam += [g.cyl(rs, under - r, (0, sy * ys, r)) for sy in (-1, 1)]
     ax = Part("STEERED AXLE", K.one(*beam), K.CARRIER_GREY)
     for x in p["axles"]:
         for sy in (1, -1):
@@ -210,7 +269,9 @@ def mudguards(car: Asm, c, p, light: bool) -> None:
     xs = sorted(p["axles"])
     half = K.box_half(p["beam_w"])
     room = [0.5 * (b - a) - 8.0 for a, b in zip(xs, xs[1:])] + [abs(x - k) - half - 12.0 for x in xs for k in p["out_x"]]
-    ro, ri = r + 50.0, r + 40.0
+    lift = 8.0                                                     # its flanged edge
+    ri = min(turned_r(r, tw) + 4.0 + lift, r + 66.0)
+    ro = ri + 8.0
     e = min(0.94 * ro, *room)
     a = math.asin(max(0.3, min(0.94, e / ro)))
     P = lambda q, t: (q * math.sin(t), q * math.cos(t))              # noqa: E731
@@ -220,7 +281,7 @@ def mudguards(car: Asm, c, p, light: bool) -> None:
         prof = [P(ri, -a + 2 * a * k / n) for k in range(n + 1)] + [P(ro + 4, a - 2 * a * k / n) for k in range(n + 1)]
     shape = D.across(prof, W / 2 - tw - 25.0, W / 2)
     if not light:                                                  # a flanged outer edge
-        lip = [P(ri - 14.0, -a), ("arc", P(ri - 14.0, 0.0), P(ri - 14.0, a)), P(ri + 4, a), ("arc", P(ri + 4, 0.0), P(ri + 4, -a))]
+        lip = [P(ri - lift, -a), ("arc", P(ri - lift, 0.0), P(ri - lift, a)), P(ri + 4, a), ("arc", P(ri + 4, 0.0), P(ri + 4, -a))]
         shape = g.fuse(shape, D.across(lip, W / 2 - 8.0, W / 2))
         y0, z1 = frame_half(c), p["deck"] - PLATE - 6.0 - r          # its stay on the frame's side
         if z1 > ro + 10.0:
@@ -255,6 +316,9 @@ def chassis(car: Asm, c, p, light: bool) -> None:
     if not light:                                                  # two deep beams: a recess along both sides
         d = min(60.0, 0.12 * fh)
         body = g.cut(body, *[g.box(x0 + 200, y, z0 + 45, x1 - x0 - 400, d + 1, z1 - z0 - 90) for y in (-fh - 1, fh - d)])
+    wells = wheel_wells(c, p, x0, x1, z0)
+    if wells:
+        body = g.cut(body, *wells)
     shape = K.frame_with_boxes(body, p["out_x"], bw, bh, p["beam_z"], W)
     if p["beam_z"] + (bh + 2 * K.BOX_GAP + 0.16 * bw) / 2 > deck - 1.0:   # deep beams under the slewing ring: room for it
         shape = K.largest(g.cut(shape, g.cyl(0.33 * W + 6.0, 500.0, (0, 0, deck - 0.5))))
