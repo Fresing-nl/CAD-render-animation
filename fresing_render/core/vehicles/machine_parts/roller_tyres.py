@@ -103,7 +103,7 @@ def body(q):
                 for i, (nm, fn, mm) in enumerate((("tail", "tail", "lens_red"), ("stop", "stop", "lens_red"), ("indicator_rear", "indicator", "lens_amber"))):
                     b.lamp("REAR LAMP", f"{nm}.{'L' if y > 0 else 'R'}", fn, (.012, .088, .066), (xr - .008, yl, zb + .30 * s - .078 + .078 * i), (-1, 0, 0), .006, mm, **({"function": "left" if y > 0 else "right"} if fn == "indicator" else {}))
                 b.add(X.slab("TIE DOWN EYE", "body", rounded([(xf - .30 * s, zb + .02), (xf - .30 * s, zb - .07), (xf - .18 * s, zb - .07), (xf - .18 * s, zb + .02)], .03, pick(4, 1, 1)), SIDE, *sorted((y * (w - .05), y * (w - .03))), 0))
-        if near and q.fall:
+        if K.close() and q.fall:
             b.add(*grip((xr + .30 * s, .16, z_at(P, xr + .30 * s) - .004), (xr + .30 * s, -.16, z_at(P, xr + .30 * s) - .004), (-.4, 0, 1), .010, .045))
         b.boxes = [((xf - xh, 2 * w, zf - zb), ((xf + xh) / 2, 0, (zf + zb) / 2)), ((p["x1"] - p["x0"], 2 * w, zb - p["low"]), ((p["x1"] + p["x0"]) / 2, 0, (zb + p["low"]) / 2)), ((xh - xr, 2 * half, zd - zb), ((xh + xr) / 2, 0, (zd + zb) / 2))]
         return b.done()
@@ -140,8 +140,10 @@ def rack(v):
     s = r / .53
     out = [tube("AXLE", "castiron", [(0, ys[0] - .06, 0), (0, ys[-1] + .06, 0)], .060 * s, pick(20, 9, 5))]
     gaps = [(a + b) / 2 for a, b in zip(ys, ys[1:])]
+    if not X.near():
+        gaps = [gaps[0], gaps[-1]]
     for y in gaps:
-        o = rounded([(-.26 * s, up), (-.10 * s, -.06 * s), (0, -.11 * s), (.10 * s, -.06 * s), (.26 * s, up)], [0, .06 * s, .06 * s, .06 * s, 0], pick(5, 1, 1))
+        o = [(-.26 * s, up), (0, -.11 * s), (.26 * s, up)] if not X.near() else rounded([(-.26 * s, up), (-.10 * s, -.06 * s), (0, -.11 * s), (.10 * s, -.06 * s), (.26 * s, up)], [0, .06 * s, .06 * s, .06 * s, 0], pick(5, 1, 1))
         out.append(X.slab("AXLE HANGER", "blackpaint", o, SIDE, y - .040 * s, y + .040 * s, pick(.008, 0, 0), seg=1))
         out += few([X.boss("AXLE EYE", (0, y, 0), .055 * s, .095 * s, mat="castiron")])
     if X.near():

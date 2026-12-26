@@ -21,6 +21,12 @@ def aim(to) -> np.ndarray:
     return K._turn(to) @ np.array([[1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]])
 
 
+def wide(v) -> float:
+    """Half a drum's width; a machine made wider than its class has wider drums."""
+    n = dict(v.n)
+    return round(v.tyre_w + (v.width - n["width"]) / 2, 4)
+
+
 def ring(name, mat, prof, n, angle=30):
     return X.turned(name, mat, prof, n, angle)
 
@@ -40,7 +46,7 @@ def end(R, w, t, paint, feet, deep) -> list:
     for i in range(feet):
         a = 2 * math.pi * (i + .5) / feet
         c = (rp * math.cos(a), yd, rp * math.sin(a))
-        out.append(ring("RUBBER FOOT", "rubber", foot if K.close() else [foot[i] for i in (0, 1, 6, 7)], pick(16, 6, 6), 35).moved(t=c))
+        out.append(ring("RUBBER FOOT", "rubber", foot if K.close() else [foot[i] for i in (0, 1, 6, 7)], pick(20, 7, 6), 22).moved(t=c))
         out += few(X.screw((c[0], yp, c[2]), (0, 1, 0), .020 * (R / .75) ** .5))
     g = .20 * R
     out.append(ring("DRUM BEARING", "castiron", [(0, yp), (g, yp), (g, yp + .006), (g * .8, yp + .010), (0, yp + .010)], pick(36, 14, 10)))
@@ -108,7 +114,7 @@ def scraper(R, half, x_way, up, mat="blackpaint", tooth=0, arms=(), beam=None) -
     a = math.radians(up)
     n = np.array([x_way * math.cos(a), math.sin(a)])
     u = np.array([-n[1], n[0]]) * (1 if x_way > 0 else -1)            # up along the drum
-    p = n * (R + .008)
+    p = n * (R + .005)
     q = lambda f, g: tuple(p + n * f + u * g)                         # noqa: E731
     out = [X.slab("SCRAPER", "rubber" if not tooth else "worn", K._ccw(np.array([q(.0, -.012), q(.075, .012), q(.075, .026), q(.0, .002)])), SIDE, -half, half, 0)]
     out.append(X.slab("SCRAPER BAR", mat, K._ccw(np.array([q(.045, .026), q(.13, .026), q(.13, -.030), q(.122, -.030), q(.122, .018), q(.045, .018)])), SIDE, -half, half, 0))
@@ -134,7 +140,7 @@ def hub(x, z, y0, y1, r, s, mat="body") -> list:
     if not K.close():
         p = [p[i] for i in (0, 1, 2, 4, 6, 7)]
     out = [ring("DRUM MOTOR", mat, p, n, 28).moved(t=(0, 0, 0))]
-    out += [q for i in range(8) for q in X.screw((r * 1.13 * math.cos(i * math.pi / 4 + .2), .014, r * 1.13 * math.sin(i * math.pi / 4 + .2)), (0, 1, 0), .016)] if K.close() else []
+    out += [q for i in range(8) for q in X.screw((r * 1.13 * math.cos(i * math.pi / 4 + .2), .014, r * 1.13 * math.sin(i * math.pi / 4 + .2)), (0, 1, 0), min(.016, .24 * r))] if K.close() else []
     if s < 0:
         out = [p_.mirrored() for p_ in out]
     return [p_.moved(t=(x, s * y0, z)) for p_ in out]
@@ -155,15 +161,15 @@ def tread(R, b, q) -> list:
     H = R - q
     half = [(q, .74), (q + .012, .84), (q + .05 * H + .02, .88), (q + .35 * H, .985), (q + .52 * H, 1.0), (q + .74 * H, .985), (R - .030, .955), (R - .010, .88), (R - .002, .78), (R, .55)]
     if not K.close():
-        half = [half[i] for i in ((0, 3, 5, 7, 9) if X.near() else (0, 4, 8))]
+        half = [half[i] for i in ((0, 3, 5, 7, 9) if X.near() else (0, 8))]
     P = [(r, v * b) for r, v in half]
-    return [ring("TYRE", "rubber", [(r, -y) for r, y in P] + P[::-1], pick(64, 26, 10), 34)]
+    return [ring("TYRE", "rubber", [(r, -y) for r, y in P] + P[::-1], pick(64, 26, 9), 34)]
 
 
 def dish(R, b, q, mat, nuts) -> list:
     n = pick(48, 20, 9)
     if not X.near():
-        return [ring("RIM", mat, [(0, 0), (q, -.6 * b), (q, .7 * b), (.3 * q, .2 * b), (0, .2 * b)], n, 45)]
+        return [ring("RIM", mat, [(0, -.5 * b), (q, .7 * b), (0, .25 * b)], n, 45)]
     d = .10 * b
     P = [(q - .008, -.72 * b), (q + .020, -.86 * b), (q + .024, -.90 * b), (q - .012, -.88 * b), (q - .024, -.3 * b), (q * .80, d - .02), (.30 * q, d - .02), (.30 * q, d), (q * .72, d), (q * .86, .30 * b), (q - .024, .5 * b), (q - .014, .84 * b), (q + .024, .90 * b), (q + .020, .86 * b), (q - .008, .72 * b)]
     if not K.close():

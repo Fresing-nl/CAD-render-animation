@@ -13,7 +13,7 @@ from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded, tube
 from ..kit import SIDE, TOP, rbox, revolve
 from ._kit import Bench, Body, Move, Node, Put, Ram, Run, Shape, hose
 from .loader_bodies import ears, fender, ladder, rail
-from .roller_parts import aim, hub, scraper
+from .roller_parts import aim, hub, scraper, wide as drum_half
 from .site_shell import grip, latch, letters, shell, tread, z_at
 
 ASKS = ("rear", "nose", "under", "floor", "deck", "seat", "room", "width", "wheelbase", "waist", "tyre_r", "tyre_w", "rear_r", "rear_w", "lifts", "n", "exhaust")
@@ -50,7 +50,7 @@ def rear(q):
         hw = v.room[1] / 2
         xh, x0, zd = c0 - .035, v.rear, v.deck
         yh = p["inner"] - .012
-        yf = min(.225 * s, .243, yh - .05)
+        yf = min(.205 * s, .235, yh - .05)
         zf = (zw + .13 * s, zw + .36 * s)                             # the frame over the axle
         # ---- the frame: two long plates, lower in front where the joint is
         o = [(p["xf"], p["lo"] - .13 * s), (p["xf"], zf[1]), (x0 + .20 * s, zf[1]), (x0 + .20 * s, zf[0]), (xw + .30 * s, zf[0]), (xw + R2 * .75, p["lo"] - .10 * s)]
@@ -90,7 +90,7 @@ def rear(q):
                 b.add(*latch(xm + .10 * s, e * yh, zb + .34 * s, e), *latch(xa - .07 * s, e * yh, zb + .62 * s, e))
                 b.add(*few([X.hinge((x, e * yh, z_at(P, x) - .125 * s), (1, 0, 0), (0, e, 0), .09, .009, .03) for x in (xm + .28 * s, xa - .28 * s)] if q.old else None))
             b.add(*letters(f"FR {v.lifts:.0f}", .19 * s, (xm + (.34 if not q.old else .42) * s, e * (yh + .0008), zd - (q.fall * .8 + .33) * s if not q.old else zd - .34 * s), (0, e, 0)))
-        if near and not q.old:                                        # a handle on the hood's rear edge
+        if K.close() and not q.old:                                   # a handle on the hood's rear edge
             b.add(*grip((x0 + .40 * s, .16, z_at(P, x0 + .40 * s) - .004), (x0 + .40 * s, -.16, z_at(P, x0 + .40 * s) - .004), (-.35, 0, 1), .010, .045))
         if q.old:
             b.add(revolve("AIR CLEANER", "blackpaint", [(0, .40 * s), (.09 * s, .39 * s), (.12 * s, .36 * s), (.12 * s, .27 * s), (.065 * s, .25 * s), (.065 * s, 0), (0, 0)], pick(28, 12, 6), "z").moved(t=(xh - .34 * s, .20 * s, zd - .01)))
@@ -176,7 +176,7 @@ def front(q, teeth=0):
     def make(v):
         """The drum's frame: two cheeks of welded box, a beam across in front and behind, the bars that scrape, the motors' housings."""
         b, p = Bench(v), places(v)
-        s, R, W, D = p["s"], v.tyre_r, v.width / 2, 2 * v.tyre_w
+        s, R, W, D = p["s"], v.tyre_r, v.width / 2, 2 * drum_half(v)
         zc = p["zr"]
         xf, xr = R + .06, -R - .06                                    # the beams' inner faces
         tf, tr = .17 * s, .19 * s
@@ -191,7 +191,7 @@ def front(q, teeth=0):
         for e in BOTH:
             b.add(*[q_.moved(t=(0, e * (y0 + wide / 2), 0)) for q_ in X.box("DRUM CHEEK", top, low, wide, t=.012, lip=.007, plate=.014, ends=False, r=.003)])
             # the spindle it hangs on, down in the drum's end
-            yi = v.tyre_w * .9 - (.05 if R < .5 else .10) - .01
+            yi = drum_half(v) * .9 - (.05 if R < .5 else .10) - .01
             b.add(tube("AXLE STUB", "castiron", [(0, e * yi, zc), (0, e * (y0 + .02), zc)], .15 * R, pick(28, 12, 6)))
             b.add(*hub(0, zc, W - .009, W + .036 * s, .150 * s, e, "blackpaint"))
             if K.close():                                             # hoses to the motor, along the cheek's top
@@ -251,7 +251,7 @@ def comb(r0, R, half, way, zc, rows, beam, arms) -> list:
 
 def rows(v):
     b = round((v.width - v.rear_w) / 2 - .012, 4)
-    return [(0.0, round(v.tyre_w / 2, 4), True, False, True, False), (-v.wheelbase, b, False, False, True, False)]
+    return [(0.0, round(drum_half(v) / 2, 4), True, False, True, False), (-v.wheelbase, b, False, False, True, False)]
 
 
 ROCK = Move("rock", "Drum's frame rocks", -12.0, 12.0, "°", .5)
@@ -268,7 +268,7 @@ def on_joint(drum, frame):
         rig.puts = [q for q in rig.puts if not (q.kind == "axle" and q.at[0] == 0.0)]
         for q in rig.puts:
             if q.on in ("wheel_fl", "wheel_fr"):
-                q.shape = drum
+                q.shape, q.v = drum, {**q.v, "tyre_w": drum_half(v)}
         rig.puts += [Put("soil_waist", f, "front", kind="body"), Put(frame, f, "rock", kind="body")]
         rig.moves.append(ROCK)
         s, z = p["s"], round((p["up"] + p["lo"]) / 2, 4)

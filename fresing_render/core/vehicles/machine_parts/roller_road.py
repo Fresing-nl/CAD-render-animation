@@ -14,7 +14,7 @@ from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded, tube
 from ..kit import SIDE, TOP, cross, m3, prism, rbox
 from ._kit import Bench, Body, Move, Node, Put, Ram, Run, Shape, hose
 from .loader_bodies import ears, ladder, rail
-from .roller_parts import aim, hub, scraper
+from .roller_parts import aim, hub, scraper, wide
 from .site_shell import grip, latch, letters, shell, tread, z_at
 
 ASKS = ("rear", "nose", "under", "floor", "deck", "seat", "room", "width", "wheelbase", "waist", "tyre_r", "tyre_w", "lifts", "n", "exhaust")
@@ -41,13 +41,13 @@ def places(v) -> dict:
     zc = R * .985
     z0 = zc + R + .055                                                # a cover's underside
     mid = min(zc + .16 * s, v.floor - .34 * s)                        # the joint's middle
-    return {"s": s, "zc": zc, "z0": z0, "zj": mid, "up": mid + .17 * s, "lo": mid - .17 * s, "crab": n["crab"], "cyl": mid - .30 * s, "half": v.width / 2 - .045 * s, "y0": v.tyre_w + .014}
+    return {"s": s, "zc": zc, "z0": z0, "zj": mid, "up": mid + .17 * s, "lo": mid - .17 * s, "crab": n["crab"], "cyl": mid - .30 * s, "half": v.width / 2 - .045 * s, "y0": wide(v) + .014, "D": wide(v)}
 
 
 def yoke(b, v, q, d):
     """What holds a drum: two cheeks down to its middle, a neck to the joint, two pairs of bars that scrape, two pipes that wet it."""
     p = places(v)
-    s, R, W, D, zc, z0, y0 = p["s"], v.tyre_r, v.width / 2, v.tyre_w, p["zc"], p["z0"], p["y0"]
+    s, R, W, D, zc, z0, y0 = p["s"], v.tyre_r, v.width / 2, p["D"], p["zc"], p["z0"], p["y0"]
     xa = 0.0 if d > 0 else -v.wheelbase
     near = X.near()
     X_ = lambda x: xa + d * x                                         # noqa: E731   x from the drum's middle, + = away from the joint
@@ -56,7 +56,7 @@ def yoke(b, v, q, d):
     o = [(X_(top), z0 + .06 * s), (X_(-top), z0 + .06 * s), (X_(-top), z0 - .06 * s), *[(X_(r * math.cos(t)), zc + r * math.sin(t)) for t in a], (X_(top), z0 - .06 * s)]
     for e in BOTH:
         b.add(X.slab("DRUM CHEEK", q.yoke, K._ccw(np.array(o)), SIDE, *sorted((e * y0, e * (W - .012 * s))), pick(.006, 0, 0), seg=1))
-        b.add(tube("AXLE STUB", "castiron", [(xa, e * (.9 * v.tyre_w - (.05 if R < .5 else .10) - .01), zc), (xa, e * (y0 + .01), zc)], .16 * R, pick(28, 12, 6)))
+        b.add(tube("AXLE STUB", "castiron", [(xa, e * (.9 * D - (.05 if R < .5 else .10) - .01), zc), (xa, e * (y0 + .01), zc)], .16 * R, pick(28, 12, 6)))
         b.add(*hub(xa, zc, W - .016 * s, W + .014 * s, .19 * R, e, "castiron" if q.old else "blackpaint"))
         if near:                                                      # ribs that stiffen a cheek, a pipe down to the motor
             b.add(*few(tube("HOSE", "hose", K.through([(X_(-.10 * R), e * (W + .006), zc + .10 * R), (X_(-.24 * R), e * (W + .012), zc + .42 * R), (X_(-.42 * R), e * (W + .006), zc + .80 * R), (X_(-.50 * R), e * (W - .004), z0 - .02)], .02), .010, 8)))
@@ -88,7 +88,7 @@ def cover(b, v, q, d, P, rr, half, cut, **more):
     s = p["s"]
     cuts = []
     if cut and X.near():
-        cuts = [m3.Manifold.cylinder(3.0, cut, cut, pick(120, 40, 16)).translate((v.waist, 0, 0))]
+        cuts = [m3.Manifold.cylinder(3.0, cut, cut, pick(120, 80, 16)).translate((v.waist, 0, 0))]
     b.add(*shell("WATER TANK" if d > 0 else "HOOD", "body", P, rr, half, q.edge * s, cuts=cuts, **more))
 
 
@@ -100,7 +100,7 @@ def front(q):
         yoke(b, v, q, 1)
         flange(b, v, q)
         # ---- the water tank over the drum, hollow behind so that the driver's place turns in it
-        room = math.hypot(v.seat[0] + v.room[0] / 2 - v.waist, v.room[1] / 2) + .09 * s + p["crab"] * .75
+        room = math.hypot(v.seat[0] + v.room[0] / 2 - v.waist, v.room[1] / 2) + .06 + .05 * s + p["crab"] * .75
         x0, x1 = v.waist + math.sqrt(max(room ** 2 - half ** 2, .01)), v.nose
         xm = v.waist + room
         zt = dict(v.n)["tank"]
@@ -111,7 +111,6 @@ def front(q):
         cover(b, v, q, 1, P, rr, half, room, gaps=(big,))
         for y in BOTH if near else ():
             b.add(*few(X.slab("WATER GAUGE", "lens_white", rounded([(x1 - .10 * s, z0 + .10 * s), (x1 - .075 * s, z0 + .10 * s), (x1 - .075 * s, zt - q.slope * s - .10 * s), (x1 - .10 * s, zt - q.slope * s - .10 * s)], .012 * s, 4), SIDE, *sorted((y * (half - .004), y * (half + .003))), .002)))
-        xc = (xm + x1) / 2 - .06 * s
         for y in ((.45 * half, -.45 * half) if s > .8 else (.4 * half,)) if near else ():
             b.add(*[k.moved(aim((0, 0, 1)), (xm + .22 * (x1 - xm), y, zt - .002)) for k in (X.turned("WATER CAP", "plastic", [(0, 0), (.070 * s + .01, 0), (.070 * s + .01, .020), (.058 * s + .01, .034), (0, .034)], pick(26, 10, 6)),)])
         for y in BOTH if s <= .8 else ():                             # (a small one's hood is too short for its name)
@@ -120,10 +119,9 @@ def front(q):
         zl = z0 + (zt - q.slope * s - z0) * .48
         for y in BOTH if near else ():
             lamp(b, x1 - .012 * s, y * (half - .17 * s), zl, y, s)
-        if near:                                                      # its handles, a plate to see where the drum ends
-            b.add(*grip((x1 - .05 * s, .14 * s, zt - q.slope * s - .055 * s), (x1 - .05 * s, -.14 * s, zt - q.slope * s - .055 * s), (.8, 0, .6), .010, .05) if not q.old else ())
+        if near:                                                      # its handle, eyes to tie it down by
+            b.add(*grip((x1 - .05 * s, .14 * s, zt - q.slope * s - .055 * s), (x1 - .05 * s, -.14 * s, zt - q.slope * s - .055 * s), (.8, 0, .6), .010, .05) if not q.old and K.close() else ())
             b.add(*(X.slab("TIE DOWN EYE", q.yoke, rounded([(v.tyre_r * .5, z0 - .045 * s), (v.tyre_r * .5 + .10 * s, z0 - .045 * s), (v.tyre_r * .5 + .10 * s, z0 - .13 * s), (v.tyre_r * .5, z0 - .13 * s)], .03 * s, pick(4, 1, 1)), SIDE, *sorted((y * (v.width / 2 - .014 * s), y * (v.width / 2 + .004))), 0) for y in BOTH))
-        del xc
         b.boxes = [((x1 - xm, 2 * half, zt - z0 - .1 * s), ((x1 + xm) / 2, 0, (zt + z0) / 2 - .05 * s))]
         return b.done()
     return make
@@ -185,7 +183,7 @@ def rear(q):
                 b.add(rbox("REAR LAMP", "plastic", (.026, .10 * s + .02, .22 * s), (x0 - .004, y * half * .82, z0 + .24 * s), .008 if K.close() else 0, 1 if K.close() else 0))
                 for i, (nm, fn, mm) in enumerate((("tail", "tail", "lens_red"), ("stop", "stop", "lens_red"), ("indicator_rear", "indicator", "lens_amber"))):
                     b.lamp("REAR LAMP", f"{nm}.{'L' if y > 0 else 'R'}", fn, (.010, .080 * s + .01, .058 * s), (x0 - .020, y * half * .82, z0 + (.17 + .070 * i) * s), (-1, 0, 0), .005, mm, **({"function": "left" if y > 0 else "right"} if fn == "indicator" else {}))
-            b.add(*letters(name(v), .17 * s, ((pk[0][1] + xb) / 2 + .01 * s, y * (half + .0008), z0 + h * .60), (0, y, 0)) if s > .8 else ())
+            b.add(*letters(name(v), .15 * s, ((pk[0][1] + xb) / 2 + .005 * s, y * (half + .0008), z0 + h * .60), (0, y, 0)) if s > .8 else ())
         # ---- the platform under the driver on its frame, steps up on both sides
         c1, c0, hw = v.seat[0] + v.room[0] / 2, v.seat[0] - v.room[0] / 2, v.room[1] / 2
         zp = v.floor - .012
@@ -241,7 +239,7 @@ def carriage(v):
 
 
 def rows(v):
-    b = round(v.tyre_w / 2, 4)
+    b = round(wide(v) / 2, 4)
     return [(0.0, b, True, False, True, False), (-v.wheelbase, b, True, False, True, False)]
 
 
@@ -265,7 +263,7 @@ def on_joint(drum, frame):
         rig.nodes = {**nodes, **rig.nodes}
         rig.puts = [q for q in rig.puts if q.kind != "axle"]
         for q in rig.puts:
-            q.shape = drum
+            q.shape, q.v = drum, {**q.v, "tyre_w": wide(v)}
         rig.puts += [Put("road_waist", f, "front", kind="body"), Put("road_carriage", f, "crab" if c else "front", kind="body"), Put(frame, f, "rock", kind="body")]
         rig.rams.append(Ram("steer", "Steering cylinder", ("body", (v.waist - .47 * s, -.30 * s, round(p["cyl"], 4))), ("front", (v.waist + .165 * s, -.285 * s, round(p["cyl"], 4))), .034 * s, (0, 0, 1)))
         for k, y in enumerate((.07, .13)):                            # oil and water for the front half, over the joint
