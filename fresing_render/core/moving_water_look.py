@@ -179,6 +179,9 @@ class Skin:
         self.P, self.tri = q[first] + N * (0.002 / size), tri.reshape(-1, 3)
 
 
+INWARD = 0.6         # m lower per m inwards: over a flat top a wave reaches only so far from the edge it stands at
+
+
 class Wet:
     """The water's height round one thing, picture by picture, and how wet its skin is: ``line`` per point = how far it lies
     under the wet line (m, + wet), which sinks slowly from the highest water that was there. A length, not a share: it is
@@ -186,8 +189,8 @@ class Wet:
 
     def __init__(self, thing, skin):
         self.thing, self.skin = thing, skin
-        self.high: dict = {}                                     # frame -> heights in ROUND directions (None: not in it)
-        self.stood = None                                        # (matrix, points, direction, the next, its share)
+        self.high: dict = {}                                     # frame -> (heights, how far out) in ROUND directions (None: not in it)
+        self.stood = None                                        # (matrix, points, direction, the next, its share, how far out)
         self.at, self.top = None, None                           # the frame ``top`` is of (per point, + DRIES since 0)
 
     def forget(self, frame) -> None:
@@ -216,16 +219,18 @@ class Wet:
         n = np.bincount(k, minlength=ROUND)
         got = np.flatnonzero(n)
         v = np.bincount(k, z, ROUND)[got] / n[got]
-        self.high[frame] = np.interp(np.arange(ROUND), got, v, period=ROUND).astype(F)
+        r = np.bincount(k, np.hypot(x, y), ROUND)[got] / n[got] - 2 * p.dx
+        self.high[frame] = np.stack([np.interp(np.arange(ROUND), got, a, period=ROUND) for a in (v, r)]).astype(F)
 
     def _put(self, M):
-        """(points in the world, the direction they lie in, the next one, its share) with the thing at ``M``; kept while it stands."""
+        """(points in the world, the direction they lie in, the next one, its share, how far out) with the thing at ``M``; kept while it stands."""
         if self.stood is None or len(self.stood[1]) != len(self.skin.P) or not np.array_equal(self.stood[0], M):
             V = self.skin.P @ M[:3, :3].T + M[:3, 3]
             c = self.thing.middle(M)
             a = (np.arctan2(V[:, 1] - c[1], V[:, 0] - c[0]) / (2 * math.pi) % 1.0) * ROUND - 0.5
             k = np.floor(a).astype(np.int64)
-            self.stood = (M.copy(), V.astype(F), k % ROUND, (k + 1) % ROUND, (a - k).astype(F))
+            self.stood = (M.copy(), V.astype(F), k % ROUND, (k + 1) % ROUND, (a - k).astype(F),
+                          np.hypot(V[:, 0] - c[0], V[:, 1] - c[1]).astype(F))
         return self.stood[1:]
 
     def _over(self, M, frame):
@@ -233,8 +238,9 @@ class Wet:
         H = self.high.get(frame)
         if H is None or M is None:
             return None
-        V, k, k1, s = self._put(M)
-        return H[k] * (1 - s) + H[k1] * s - V[:, 2]
+        V, k, k1, s, r = self._put(M)
+        z, out = H[:, k] * (1 - s) + H[:, k1] * s
+        return z - V[:, 2] - F(INWARD) * np.maximum(out - r, 0)
 
     def now(self, path, frame, fps):
         """(the skin's points in the world, ``line``, how far under the water (m)) at ``frame``; None = not there.

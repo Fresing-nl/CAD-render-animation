@@ -21,14 +21,17 @@ def boxes(p, least: float = 0.06) -> tuple:
     if not p.awake:
         return np.zeros(0, np.int64), np.zeros((0, 3)), np.zeros((0, 3))
     s = share(p)
-    kind = np.where(p.al >= 0.3, CLOSED, np.where(s >= least, RAISED, np.where((p.cover > 0.05) & (p.pier > 0.02) & (p.Tw > 0.5 * p.cover * p.h0), THIN, -1)))
+    brakes = np.zeros(p.h.shape, bool)                         # (a wheel that rolls into a cell is no thin part)
+    for _thing, d in p.marks:
+        brakes[d.win] |= d.drag > 0
+    kind = np.where(p.al >= 0.3, CLOSED, np.where(s >= least, RAISED, np.where(brakes & (p.cover > 0.05), THIN, -1)))
     j, i = np.nonzero((kind >= 0) & (p.h0 > 0.02))
     k = kind[j, i]
     much = np.where(k == CLOSED, np.maximum(p.al, s * p.cover)[j, i], np.where(k == THIN, p.cover[j, i], np.clip(p.cover[j, i], 0.3, 1)))
     half = 0.5 * p.dx * np.sqrt(np.clip(much, 0.05, 1))
     x, y = p.x0 + (i + 0.5) * p.dx, p.y0 + (j + 0.5) * p.dx
     low = p.b0[j, i]
-    top = np.where(k == RAISED, low + p.T[j, i], np.maximum(p.s0[j, i], p.level()[j, i] * (k == THIN)) + OVER)
+    top = np.where(k == RAISED, low + p.T[j, i], np.where(k == THIN, np.maximum(p.s0, p.level())[j, i], p.s0[j, i]) + OVER)
     return k, np.stack([x - half, y - half, low], 1), np.stack([x + half, y + half, top], 1)
 
 

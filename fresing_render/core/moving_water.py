@@ -48,6 +48,7 @@ NU = 0.010             # the wake's own mixing (eddies smaller than a cell), x s
 FULL = F(0.85)         # a cell closed all over still counts this much less water: it never becomes a hammer
 CD = 1.2               # drag of a thin round thing across the flow
 JA, JB, JC, JD, JE = 0.30, 0.7, 1.6, 0.45, 2.0     # foam: water running together, water running up a step, how fast
+DIP, WELL = 1.3, 0.8   # a hollow behind a part: v2 / 2g it may go down by itself; m2/s: how fast deeper ones fill from beside
 FADE = 0.30            # share of the foam left after 1 s (after 2 s: 9 %)
 FILLS = 1.0            # s: how long a hold takes to run full once its rim is under water
 FALLS = 0.05           # share of the cloud that settles in 1 s
@@ -605,6 +606,8 @@ class Patch:
             self.nsub += n
             self.T, self.al, self.Tw, self.cover = T1, A1, Tw, cover
             self.B = self.b0 + T1 if i == len(parts) - 1 else self.b_ref + r1 + T1
+        if self.awake and placed:
+            self._well_up(dtf)
         self.last = dict(placed)
         self._middles()
         if self.waves is not None and self.awake:
@@ -616,6 +619,44 @@ class Patch:
         self.t = self.k / self.fps
         self._rest()
         return self
+
+    def _well_up(self, dt):
+        """The hollow behind a part is never much deeper than the speed it meets the water with allows (``DIP``): water wells up
+        into it from beside and below, which a flow of upright columns cannot do by itself. It is moved, never made."""
+        if not (self.al.any() or self.pier.any()):
+            return
+        v2 = 0.0                                                 # (a part's mean speed: the top of a wheel runs twice as fast)
+        parts = [(float(d.T.sum()), d) for _thing, d in self.marks]
+        for much, d in parts:
+            T, w = d.T, d.win                                    # (the nuts of a wheel go with the wheel)
+            if much > 0 and not any(m > much and all(a.start <= b.start and b.stop <= a.stop for a, b in zip(e.win, w)) for m, e in parts):
+                vx, vy = (float((a * T).sum()) / much for a in (d.vx, d.vy))
+                v2 = max(v2, float((((self.u0c[w] - vx) ** 2 + (self.v0c[w] - vy) ** 2) * (T > 0)).max()))
+        less = 1 - FULL * self.al
+        low = self.s0 - F(DIP * v2 / (2 * G)) - F(0.02)
+        lack = (self.h / less + self.B < low) & (self.h0 > 0.05) & (self.al < 0.5)
+        if not lack.any():
+            return
+        n = int(min(max(math.ceil(WELL * dt / (0.2 * self.dx ** 2)), 1), 24))
+        share = F(min(WELL * dt / (n * self.dx ** 2), 0.2))
+        j, i = np.nonzero(lack)
+        q = (slice(max(j.min() - n, 0), j.max() + n + 1), slice(max(i.min() - n, 0), i.max() + n + 1))
+        h, B, less, low = self.h[q].copy(), self.B[q], less[q], low[q]
+        room = np.where(self.al[q] < 0.5, less, 0)
+        rx, ry = np.minimum(room[:, 1:], room[:, :-1]) * share, np.minimum(room[1:], room[:-1]) * share
+        for _ in range(n):
+            s = h / less + B
+            w = np.clip((low - s) * F(20), 0, 1)
+            fx = rx * np.maximum(w[:, 1:], w[:, :-1]) * (s[:, :-1] - s[:, 1:])
+            fy = ry * np.maximum(w[1:], w[:-1]) * (s[:-1] - s[1:])
+            fx = np.clip(fx, -F(0.2) * h[:, 1:], F(0.2) * h[:, :-1])          # (a cell never gives more than it has)
+            fy = np.clip(fy, -F(0.2) * h[1:], F(0.2) * h[:-1])
+            h[:, 1:] += fx
+            h[:, :-1] -= fx
+            h[1:] += fy
+            h[:-1] -= fy
+        self.h = self.h.copy()
+        self.h[q] = h
 
     def _middles(self):
         """The speeds in the cells' middles."""

@@ -154,6 +154,50 @@ def test_boxes_are_the_closed_cells():
     assert len(V) == 8 * len(k) and Qd.max() == len(V) - 1
 
 
+@pytest.mark.parametrize("name", ["rock", "wheel"])
+def test_the_hollow_behind_a_part_is_no_deeper_than_its_speed_allows(name):
+    """2 m/s can pull water down by about v2 / 2g = 0.2 m (it was 0.5 behind a rock); filling it makes no water."""
+    p = flat(110, 60, DX, DEEP, U=2.0, manning=0.03, fps=25)
+    P, T = rock(0.8, 0.585) if name == "rock" else wheel(0.55, 0.36)
+    th = MW.Thing(P, T, name, **({} if name == "rock" else dict(wheel=0.55, axle=(0, 1, 0))))
+    M = at(4, 3, -0.35) if name == "rock" else at(4, 3, -0.25, np.pi / 2)
+    p.start([(th, M)])
+    low, made, fill = [], [], p._well_up
+
+    def both(dt):
+        a = float(p.h.sum(dtype=np.float64))
+        fill(dt)
+        made.append(abs(float(p.h.sum(dtype=np.float64)) - a))
+    p._well_up = both
+    for k in range(60):
+        p.frame([(th, M)])
+        low.append(np.where(p.pier > 0.3, 0, p.level() - p.s0)[20:40, 36:62].min())
+    assert -0.36 < np.mean(low[30:]) < -0.1, np.mean(low[30:])
+    assert max(made) < 1e-3 and p.h.min() >= 0
+
+
+def test_a_wave_before_a_part_does_not_wet_its_whole_top():
+    p = flat(80, 40, DX, DEEP, U=2.0, manning=0.03, fps=25)
+    th = MW.Thing(*box(1.4, 1.4, -2, 0.1), "Slab")
+    M = at(3, 2)
+    w = L.Wet(th, L.Skin(th, [M], -DEEP, 0.4))
+    p.start([(th, M)])
+    for k in range(30):
+        p.frame([(th, M)])
+        w.look(p, next(iter(p.wins)), M, k)
+    V, line, _under = w.now(lambda f: M, 29, 25)
+    top = V[:, 2] > 0.095
+    assert (line[top & (V[:, 0] > 2.95)] < 0).all() and (line[top & (V[:, 0] < 2.35)] > 0).any()
+
+
+def test_a_wall_ends_at_the_water_also_when_the_river_lies_low():
+    p = flat(60, 40, DX, DEEP, fps=25)
+    p.b0, p.s0 = p.b0 - 3, p.s0 - 3
+    p.start([(MW.Thing(*cylinder(0.35, -5, 2), "Pile"), at(*MID))])
+    k, lo, hi = S.boxes(p)
+    assert (k == S.CLOSED).any() and np.abs(hi[k == S.CLOSED, 2] - (S.OVER - 3)).max() < 0.02
+
+
 def test_the_tick_shows_the_shapes_and_makes_nothing(site):  # noqa: F811
     import bpy
 

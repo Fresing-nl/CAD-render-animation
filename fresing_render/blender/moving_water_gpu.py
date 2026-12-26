@@ -307,6 +307,16 @@ class CardPatch(Patch):
         self.v = R[:, :-1, 2].copy()
         self.border += float(R[:-1, :-1, 3].sum(dtype=np.float64)) * self.dx ** 2
 
+    def _well_up(self, dt):
+        """The processor fills the hollows; the card's own copy of the water is brought up to date with it."""
+        h = self.h
+        super()._well_up(dt)
+        if self.h is not h and not self.trouble and getattr(self, "_cur", None) is not None:
+            try:
+                self._cur = _tex(self._pad(self.h, self.u, self.v))
+            except Exception as e:              # noqa: BLE001
+                self._off(e)
+
     def _foam_drift(self, dt, new):
         if self.trouble or not self.awake or getattr(self, "_cur", None) is None:
             return super()._foam_drift(dt, new)
