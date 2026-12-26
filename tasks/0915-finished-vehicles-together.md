@@ -99,6 +99,10 @@ In the order of the brief, all twelve; then `main` (0.2.685, with 0883a). Every 
 9. A lamp of a new cab vanished at a distance.
 10. Choosing a random truck took five times as long as before: the cabs worked out their curves again each time. Now 40 trucks in 0.3 s here.
 
+11. A car transporter (0883i, on `main` since) lies so low that a lifted axle's wheels stood in it: now refused in a sentence.
+12. Vacuum tanker and heavy recovery truck (0883i): a side lamp and a foot touched a wheel behind the new site cab, which stands 7 cm further back. Moved a few centimetres.
+13. Two of the new long tests had no recorded time, so the first full run stopped them at its 15-minute limit. They have one now, **measured on this machine**, not on GitHub; and a run is cut in pieces of 8 minutes instead of 7 (195 jobs would have been over the limit, now 162).
+
 `tests/test_vehicle_found.py` makes one of every design and weighs it (5 s): it finds 1, 2 and 5 at once after a merge.
 
 ### So that it does not happen again
