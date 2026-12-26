@@ -99,7 +99,7 @@ switched on in the app yet (part b); without a server set up nothing runs, nothi
 
 # 0878b – In the app: "Render on" (brief 26 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start (0878a is on `main`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, in the merge train (26 Dec) · **Branch:** the session's
 **Area:** new `blender/ops_server.py`, `ui_server.py` (a section of Fresing Settings, found by name); one row in the render queue's panel; words, tests, a real-app test, tour, PC check, guide, `docs/COMPANY-USE.md` if a word changes. **Not:** `server/`, `queue.py`'s way of sending, the server's set-up (c)
 
 Every call is in `tasks/0878/SERVER-API.md`, "For the panel and Settings (b)". There is no server yet: everything is tried against the receiver started on the same machine, as 0878a's tests do.
@@ -114,3 +114,50 @@ Every call is in `tasks/0878/SERVER-API.md`, "For the panel and Settings (b)". T
 8. Guide: one page, no address or name of a real machine in it (this repository is public).
 
 **Done when:** real-app test: set up, test the connection, send a two-frame film to a receiver on the same machine, Stop now, go on, all frames back, Remove, the row is gone · a server that goes away and a wrong key in words · one green `[full run]`, `changes/0878b.md`, report with the steps for the owner's first try once the server stands, queued.
+
+## Report (0878b)
+
+**Chat / date:** worker, Claude Code on the web, Opus · Medium, 26 Dec 2026. The effort was right: a feature along known patterns.
+
+**What changed:** the render server can now be set up and used in the app. Without a server set up only the
+section in Settings is new; everything else looks as before.
+- **Fresing > Settings > General > Render server:** address, key, Test the connection (the window does not wait), Remove.
+- **7 Render queue:** the row Render on: This PC · The server; how much goes there and when it is deleted; the tick "Delete it there at
+  once when it is done"; while it renders the MB sent, the frames per card and since when the server is away; at a refused job
+  "Render it on this PC"; at a job from before the set-up "Open its project".
+- New: `blender/ops_server.py`, `ui_server.py`, `core/server_words.py`. `server/` and the queue's way of sending are untouched.
+- Guide: "Render on a server of your own" under 7 Render queue. PC check line, test tour stop, function entry, `docs/COMPANY-USE.md`.
+
+**Tested and measured** (4-core web machine, processor only; server and PC on that one machine)
+- Real app, 25 checks, 81 s: a wrong key and a server that is off in words, set up, a two-frame film sent, Stop now after one frame,
+  Render again, the server ended while it renders and started again, both frames and the video back, Remove, the row gone.
+- The key typed by hand into the field in the real app: stars only, and Blender's own Info log does not hold it. The test also looks for
+  it in the panel's texts and the queue's log. It lies in plain text in the user's settings folder (0878a, `docs/COMPANY-USE.md`).
+- PC check line in the real Blender: a picture went to a server and came back in 7.5 s (whole line 15 s).
+- Runs: 3 `[full run]`s. The first two were red through my own misses, which local runs could have shown: the app's copy of
+  `COMPANY-USE.md` not renewed, the count of buttons allowed in the Client view, and the function list naming a button that is locked there. The third
+  was green after one "re-run failed jobs": one piece had hung fetching the code, the other is the first open point below.
+
+**The owner's first try, once the server stands** (part c; whoever sets it up has the address and the key)
+1. Update the app. Open **Fresing > Settings > General** and go down to **Render server**.
+2. Type the **Address**, paste the **Key**, click **Save and test the connection**. You should see the number of graphics cards, the free space
+   and "It has your version of the app".
+3. Open a small project. In **6 Animation** pick a short film, then in **7 Render queue** click **Animation '…'**.
+4. Click **Render on: The server**. A line says how many MB go there.
+5. Click **Start queue**. You should see the MB being sent, then the frames per card. The frames appear in the usual folder one by one.
+6. Click **Stop now**, then **Render again** on the job's row. It should go on, not start at the first frame.
+7. Close the app for a few minutes and open it again. The frames made meanwhile should come in.
+8. Compare a frame with the same one rendered with **Render on: This PC**.
+
+**What only the owner's PC and a real server can show:** all of the above between Windows and Linux, two real graphics cards, the time
+to send a big project.
+
+**Open points**
+- **For the lead, not from this task:** `test_chips.py::test_queue_render_shows_chips` goes over its 300 s limit when it shares a machine with
+  `test_tour_go_2.py` (red in two of these runs; also in 0906a and 0807e). `test_tour_go_2.py`'s real time wants recording.
+- "Frames per card" is read from the end of the server's log, which the app asks for every 10 s. On a long film opened again later the
+  beginning is missing; the line then says "Of N frames seen – …".
+- Expected times before the start are this PC's, so on the server the queue says "shown once the server has made a few frames"; with several
+  jobs "when the server is at its last job".
+- Removing the server on this PC is refused while it renders there.
+- The section in Settings stands for everybody, also without a server.

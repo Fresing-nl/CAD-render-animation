@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.688", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.689", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1200,6 +1200,21 @@ def _check_render_pace(scene):
     return f"video job: {words}; standard: {RP.short(render_pace.standard())}"
 
 
+def _check_render_server(scene):
+    """Task 0878b: the Settings section draws; without a server set up the queue has no "Render on", with one it has. The
+    user's own server and key are only looked at, never changed."""
+    import bpy
+
+    from .. import ops_server, server_link, ui_server, ui_settings
+    ui_settings.draw_general(ui_settings._Any(), bpy.context)
+    v = ops_server.fields()
+    _check(v is not None, "Settings > Render server has no fields")
+    _check(not v.key or v.key == ops_server.DOTS, "the key field gives back more than dots")
+    _check(v.render_on == ("SERVER" if server_link.is_on() else "PC"), f"Render on says {v.render_on}")
+    ui_server.draw_render_on(ui_settings._Any(), bpy.context, scene, False)
+    return "a server is set up: Render on is there" if server_link.is_set_up() else "no server set up: the queue is as before"
+
+
 def _check_schemes(scene):
     from .. import queue
     s = scene.fresing
@@ -1675,6 +1690,15 @@ stop("render_pace", OUT, HUB_SET, "Graphics card while rendering",
      "When done: Nothing, Sleep or Shut down. A long render's question offers the same choices with their times.",
      where="Fresing > Settings > General; 7 Render queue (a job's Change, When done)", shot="Render queue: start later",
      check=_check_render_pace, setup=_queue_jobs, since="0.2.435", order=1380)
+
+stop("renderserver", OUT, HUB_SET, "Render on a server of your own",
+     "Fresing > Settings > General, near the bottom: Render server with Address, Key and Test the connection. Without a server "
+     "it says 'None: everything renders on this PC' and 7 Render queue is as before. With one set up the queue has a row "
+     "'Render on: This PC / The server'; pick The server and a line says how much goes there and when it is deleted "
+     "there. Leave it on This PC to go on with the tour.",
+     where="Fresing > Settings > General (Render server); 7 Render queue (Render on)",
+     shot="Render queue: start later", check=_check_render_server,
+     setup=_queue_jobs, since="0.2.689", order=1385)
 
 stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
      "7 Render queue > Every paint scheme lists the schemes 'Factory colours' and 'Blue', both ticked. Animation "
