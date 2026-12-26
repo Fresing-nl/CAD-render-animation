@@ -42,6 +42,8 @@ def across(o):
 
 def nuts(n, circle_, y, d, mat="zinc", studs=True):
     """A ring of wheel nuts on washers, the studs' ends out of them."""
+    if not K.close():
+        return around([revolve("WHEEL NUT", mat, [(0, .95 * d), (.56 * d, .85 * d), (.62 * d, 0)], 5, "y", 20).moved(t=(circle_, y, 0))], n)
     P = [revolve("WHEEL NUT", mat, [(0, .95 * d), (.42 * d, .95 * d), (.56 * d, .80 * d), (.56 * d, .16 * d), (.78 * d, .15 * d), (.78 * d, 0)], 6, "y", 20)]
     if studs and K.close():
         P.append(revolve("WHEEL STUD", mat, [(0, 1.45 * d), (.26 * d, 1.45 * d), (.30 * d, 1.38 * d), (.30 * d, .9 * d)], 8, "y", 30))
@@ -50,7 +52,8 @@ def nuts(n, circle_, y, d, mat="zinc", studs=True):
 
 def cap_bolt(at, r):
     """A bolt's head of few triangles: a hub has a dozen, and there are six wheels."""
-    return revolve("BOLT", "zinc", [(0, r * .9), (r * .85, r * .9), (r, r * .7), (r, 0)], 6, "y", 20).moved(t=at)
+    o = [(0, r * .9), (r * .85, r * .9), (r, r * .7), (r, 0)] if K.close() else [(0, r * .9), (r, 0)]
+    return revolve("BOLT", "zinc", o, 6 if K.close() else 5, "y", 20).moved(t=at)
 
 
 def valve(r, y):
