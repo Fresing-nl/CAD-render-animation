@@ -57,5 +57,5 @@ stop("deep_slot", MOTION, "slot", "Live ground: a deep, narrow slot",
      "Press Build & play and wait until the bar is full. The boom goes down, its chain digs a slot 4 m deep and less than a metre wide. Its "
      "walls stand straight, low heaps lie beside it, and three cables run over the wheels into the slot and lie on its bottom. Behind the "
      "machine it falls shut over them. In the panel, pick Digging chain in the list: the box Digs a narrow slot has the width, how long it "
-     "stays open and how much falls shut. Try Falls shut within 2 m and Build again. It looks right, it is no calculation.",
+     "stays open and how much falls shut. Try Shuts within 2 m and Build again. It looks right, it is no calculation.",
      where=places.where("FRESING_PT_soil"), animation=ANIM, play=True, since="next", check=_check_slot, auto="clip", order=989.8)

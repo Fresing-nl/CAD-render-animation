@@ -71,12 +71,12 @@ The panel says so when a part goes deeper than about twice its width.
 The settings are good as they are. Change them when you want to:
 
 - **Width**: 0 = as wide as the part.
-- **Stays open behind it for**: so many metres behind the part the walls keep standing. Type at least the length of a cable guide
+- **Open behind**: so many metres behind the part the walls keep standing. Type at least the length of a cable guide
   or box that follows in the slot. Do not tick that guide itself: it stands in the open slot. The app refuses it and says how
   many metres to type.
-- **Falls shut within**: over so many metres after that, the slot fills up.
-- **As the soil does**: clay stays open, the other soils fall shut. Untick it to type **How much falls shut** yourself.
-- **Soil that comes up**: how much of it lies beside the slot. The rest falls back in.
+- **Shuts within**: over so many metres after that, the slot fills up.
+- **As the soil does**: clay stays open, the other soils fall shut. Untick it to type how much **Falls shut** yourself.
+- **Comes up**: how much of it lies beside the slot. The rest falls back in.
 - **Heaps**: on both sides, left or right as the part goes, or taken away.
 
 **Presses** and **Takes soil away** do not count for such a part and are grey.

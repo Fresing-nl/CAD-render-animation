@@ -385,15 +385,33 @@ def _slides_along(scene, ob):
     return None
 
 
-def _sideways(scene, sh: Shape, places=None) -> tuple:
+def _rim(P: np.ndarray) -> np.ndarray:
+    """The few points of a shape that are its outermost ones in some direction."""
+    if len(P) < 200:
+        return P
+    k = np.arange(300) + 0.5
+    z, a = 1.0 - 2.0 * k / 300, math.pi * (1.0 + math.sqrt(5.0)) * k
+    r = np.sqrt(1.0 - z * z)
+    return P[np.unique((P @ np.array((r * np.cos(a), r * np.sin(a), z))).argmax(0))]
+
+
+def _sideways(scene, sh: Shape, places=None, ground=None) -> tuple:
     """The slot's sideways direction in the part's own axes, to its left as it goes. ``places``: a film's (it says which way
-    the part goes); without them the level slide that carries it, else the part's thin side."""
+    the part goes in the ``ground``); without them the level slide that carries it, else the part's thin side."""
     from . import logic
     way = None
     if places is not None:
-        ms = [M for M in places]
-        if any(a is not None and b is not None and 1e-5 < math.hypot(*(b[:2, 3] - a[:2, 3])) < 1.5 for a, b in zip(ms, ms[1:])):
-            way = np.array(C.across(ms))
+        if sh.verts is None:
+            _fill(sh)
+        rim = _rim(sh.verts)
+
+        def digs(M):
+            W = rim @ M[:3, :3].T + M[:3, 3]
+            q = W[int(W[:, 2].argmin())]
+            return q[2] < float(ground(q[:1], q[1:2])[0])
+        if any(a is not None and b is not None and 1e-5 < math.hypot(*(b[:2, 3] - a[:2, 3])) < 1.5 and digs(b)
+               for a, b in zip(places, places[1:])):
+            way = np.array(C.across(places, rim, ground))
     else:
         d = _slides_along(scene, sh.top)
         if d is not None:
@@ -424,31 +442,46 @@ def _half_down(P: np.ndarray) -> np.ndarray:
     return P[z <= 0.5 * (z.min() + z.max()) + 1e-6]
 
 
-def in_slot(slots, guide):
+def in_slot(slots, guide, ground=None):
     """Does a part stand in the slot others dig? ``slots``: [(points (n, 3) in the world, sideways (world), width)] of one slot
-    part, ``guide``: the points of the other. None, or how many metres behind the digging part it reaches. In: it reaches
-    into the lower half of the digging part's height, and what reaches there lies within the slot's width."""
+    part, ``guide``: the points of the other, ``ground(x, y)``: how high the ground was. None, or how many metres behind the digging
+    part it reaches. In: it reaches down into the ground there (a quarter as deep as the digging part, 0.3 to 1 m: a wheel or a share that
+    only touches the ground does not count), what reaches there lies within the slot's width, and it stands no further off than the slot
+    lasts. While the digging part is out of the ground nothing stands in its slot; without ``ground`` its lower half is the slot."""
     P = np.concatenate([q[0] for q in slots])
     v = np.array((*slots[0][1][:2], 0.0))
     n = np.linalg.norm(v)
     if n < 0.1:
         return None
-    v, wide = v / n, max(q[2] for q in slots)
+    v, wide, lasts = v / n, max(q[2] for q in slots), max(q[3] for q in slots)
     f = np.array((v[1], -v[0], 0.0))
-    half = 0.5 * (P[:, 2].min() + P[:, 2].max())
-    low = guide[guide[:, 2] < half]
+    if ground is None:
+        low = guide[guide[:, 2] < 0.5 * (P[:, 2].min() + P[:, 2].max())]
+    else:
+        deep = float((ground(P[:, 0], P[:, 1]) - P[:, 2]).max())
+        if deep <= 0.3:
+            return None
+        low = guide[ground(guide[:, 0], guide[:, 1]) - guide[:, 2] > min(max(0.25 * deep, 0.3), 1.0)]
     if not len(low):
         return None
     t, mid = low @ v, 0.5 * ((P @ v).min() + (P @ v).max())
-    if np.abs(t - mid).max() > 0.5 * wide + 0.05:
+    if np.abs(t - mid).max() > 0.5 * wide + max(0.05, 0.15 * wide):
         return None
     a, b = low @ f, _half_down(P) @ f
-    return max(float(b.min() - a.min()), float(a.max() - b.max()), 0.0)
+    if b.min() - a.max() > lasts or a.min() - b.max() > 1.0:
+        return None
+    return max(float(b.min() - a.min()), 0.0)
+
+
+def _lasts(slot) -> float:
+    """How far behind a digging part something may stand and still be in its slot."""
+    return max(slot.hold + slot.within, 1.0)
 
 
 def _guide_says(name: str, slot: str, far: float) -> str:
-    return (f"{name} stands in the slot that {slot} digs: as a digging part it would shovel the slot out, so it does not dig. Take it off the "
-            f"list and give {slot} \"Stays open behind it for\" {units.show(math.ceil(far * 10 - 1e-6) / 10, 'distance', stored='m')}")
+    more = f" and give {slot} \"Open behind\" {units.show(math.ceil(far * 10 - 1e-6) / 10, 'distance', stored='m')}" if far > 1e-3 else ""
+    return (f"{name} stands in the slot that {slot} digs: as a digging part it would shovel the slot out, so it does not dig. Take it off "
+            f"the list{more}")
 
 
 def _points(sh: Shape) -> np.ndarray:
@@ -469,26 +502,31 @@ def _slot_parts(scene) -> dict:
             P = _points(sh)
             wide = C.Tool(sh.verts, sh.tris, cell=0.1, name=sh.name, slot=sh.slot).width
             across = _np(_world(sh.top))[:3, :3] / sh.size @ np.array(sh.slot.across)
-            out.setdefault(sh.row, (sh.name, []))[1].append((P, across, wide))
+            out.setdefault(sh.row, (sh.name, []))[1].append((P, across, wide, _lasts(sh.slot)))
     return out
 
 
-def _reach(slots, scene, guide):
+def _reach(slots, scene, guide, ground=None):
     P = [np.c_[_arrays(o)[0], np.ones(len(o.data.vertices))] @ _np(_world(o)).T[:, :3] for o in _meshes(scene, guide)]
-    return in_slot(slots, np.concatenate(P)) if P else None
+    return in_slot(slots, np.concatenate(P), ground) if P else None
 
 
 def stands_in(scene, ob) -> str:
     """Why a part cannot be ticked as an ordinary digging part: it stands in the slot another one digs ('' = it does not)."""
-    for name, slots in _slot_parts(scene).values():
-        far = _reach(slots, scene, ob)
+    got = _slot_parts(scene)
+    run = run_of(scene) if got else None
+    if run is not None and (run.sim is None or run.stale):
+        refresh(scene)
+    ground = run.ground if run is not None and run.sim is not None else None
+    for name, slots in got.values():
+        far = _reach(slots, scene, ob, ground)
         if far is not None:
             return _guide_says(shown_name(ob), name, far)
     return ""
 
 
 def hold_for(scene, row, guide) -> float:
-    """Metres for "Stays open behind it for" (``slot_hold``): from the digging part's back to the back of ``guide``, the cable guide
+    """Metres for "Open behind" (``slot_hold``): from the digging part's back to the back of ``guide``, the cable guide
     or box behind it, as they stand now. 0: it does not stand in the slot."""
     n = next((k for k, (it, _ob) in enumerate(entries(scene)) if it == row), None)
     got = _slot_parts(scene).get(n)
@@ -500,9 +538,13 @@ def _slot(row, across):
     """A row's choices as the core's ``Slot`` (None: it digs none)."""
     if not row.slot:
         return None
-    return C.Slot(width=float(row.slot_width) or None, shuts=None if row.slot_own else float(row.slot_shuts) / 100.0,
-                  within=round(float(row.slot_within), 4), hold=round(float(row.slot_hold), 4), up=round(float(row.slot_up) / 100.0, 4),
-                  heaps=row.slot_heaps.lower(), across=tuple(across))
+
+    def number(v, top=1000.0):                                    # (a script may write past the panel's limits)
+        v = float(v)
+        return round(min(max(v, 0.0), top), 4) if math.isfinite(v) else 0.0
+    return C.Slot(width=number(row.slot_width, 100.0) or None, shuts=None if row.slot_own else number(row.slot_shuts, 100.0) / 100.0,
+                  within=number(row.slot_within), hold=number(row.slot_hold), up=round(number(row.slot_up, 100.0) / 100.0, 4),
+                  heaps=row.slot_heaps.lower() or "both", across=tuple(across))
 
 
 def _fill(shape: Shape) -> None:
@@ -618,7 +660,8 @@ class Run:
         self.stale = True                 # something changed: look at everything again
         self.path_sig = None
         self.check_path = True
-        self.pool = self.holes = self.look = self.bed = None
+        self.pool = self.holes = self.look = self.bed = self.base = None
+        self.level = 0.0
         self.drawn: dict = {}
         self.first = 1
         self.last_places = None
@@ -716,7 +759,7 @@ class Run:
         if self.key is not None and self.sim is not None and self.film is None and same_t and hand:       # or height is changed
             if _fits(self.key, key):
                 old, same_tools = self.sim.keep(), self.key[1] == key[1]
-        self.shapes, self.key, self.kind, self.level = good, key, kind, level
+        self.shapes, self.key, self.kind, self.level, self.base = good, key, kind, level, t
         c = cell
         h = 0.5 * c
         if t is None:
@@ -812,10 +855,14 @@ class Run:
 
     def undug(self, x, y):
         """World height of the ground before anything was dug, in the core's coordinates."""
-        t, h = self.look.t if self.look is not None else None, self.shift()
+        t, h = self.look.t if self.look is not None else self.base, self.shift()
         if t is None:
             return np.full(np.shape(x), self.level, float)
         return np.asarray(t.height(np.asarray(x) - h, np.asarray(y) - h), float)
+
+    def ground(self, x, y):
+        """The same at places in the world."""
+        return self.undug(np.asarray(x) + self.shift(), np.asarray(y) + self.shift())
 
     def marked(self, tile, S, out) -> None:
         """The second half of a tile's picture (``soil_draw.numbers``)."""
@@ -890,22 +937,27 @@ class Run:
 
         def points(n, W):
             return self.shapes[n].verts @ (W[:3, :3] / self.shapes[n].size).T + W[:3, 3]
+        other: dict = {}
         for n, sh in enumerate(self.shapes):
-            if sh.slot is not None or sh.press:
-                continue
+            if sh.slot is None and not sh.press:
+                other.setdefault(sh.row, []).append(n)
+        for its in other.values():                                # (a sub-assembly is one part: one reason)
             for mine in rows.values():
-                far = None
+                inside = {}
                 for ws in poses:
-                    if ws[n] is None or any(ws[k] is None for k in mine):
+                    if any(ws[k] is None for k in mine):
                         continue
-                    got = in_slot([(points(k, ws[k]), (ws[k][:3, :3] / self.shapes[k].size) @ np.array(self.shapes[k].slot.across),
-                                    self.sim.tools[k].width) for k in mine], points(n, ws[n]))
-                    if got is not None:
-                        far = max(far or 0.0, got)
-                if far is not None:
-                    sh.off = _guide_says(sh.name, self.shapes[mine[0]].name, far)
-                    if sh.off not in self.refused:
-                        self.refused.append(sh.off)
+                    slots = [(points(k, ws[k]), (ws[k][:3, :3] / self.shapes[k].size) @ np.array(self.shapes[k].slot.across),
+                              self.sim.tools[k].width, _lasts(self.shapes[k].slot)) for k in mine]
+                    for n in its:
+                        got = in_slot(slots, points(n, ws[n]), self.undug) if ws[n] is not None else None
+                        if got is not None:
+                            inside[n] = max(inside.get(n, 0.0), got)
+                if inside:
+                    says = _guide_says(self.shapes[its[0]].name, self.shapes[mine[0]].name, max(inside.values()))
+                    self.refused.append(says)
+                    for n in inside:
+                        self.shapes[n].off = says
                     break
 
     def aim(self, scene, path) -> bool:
@@ -913,7 +965,7 @@ class Run:
         new = False
         for n, sh in enumerate(self.shapes):
             if sh.slot is not None:
-                a = _sideways(scene, sh, [p[n] for p in path])
+                a = _sideways(scene, sh, [p[n] for p in path], self.undug)
                 if a != tuple(sh.slot.across):
                     sh.slot, new = dataclasses.replace(sh.slot, across=a), True
         new = new or any(t.slot != sh.slot for t, sh in zip(self.sim.tools, self.shapes))
@@ -948,7 +1000,7 @@ class Run:
                     continue
                 P = np.concatenate(P)
                 k = int(P[:, 2].argmin())
-                ground = float(self.undug(P[k:k + 1, 0], P[k:k + 1, 1])[0]) if self.look is not None else self.level
+                ground = float(self.undug(P[k:k + 1, 0], P[k:k + 1, 1])[0])
                 deep = ground - float(P[k, 2])
                 if deep < DEEP_FROM:
                     continue

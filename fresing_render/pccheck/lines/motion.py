@@ -3373,7 +3373,7 @@ def motion_wading(ctx):
 @line("motion.slot", "Live ground: a chain digs a deep, narrow slot, cables lie on its bottom", "next", (F,),
       what="The invented slot digger drives over the app's beach into the sea: its digging chain, made by the app, goes down on a tilting boom and "
            "cuts a slot 4 m deep; its walls stand upright, the three cables lie on its bottom; a jump shows what playing shows; "
-           "rendered small (processor, draft): judge the straight walls and the cables going in", order=932.5)
+           "rendered small (processor, draft): judge the straight walls and the cables going in", order=935)
 def motion_slot(ctx):
     import numpy as np
 

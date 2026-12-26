@@ -346,6 +346,14 @@ def test_which_way_is_across():
     assert soil.across([at(0.1 * k, 0.1 * k, yaw=math.pi / 4 + 0.1) for k in range(5)]) == (0.0, 1.0, 0.0)
     assert soil.across([None, at(0, 0), at(0, 0.1), None, at(5, 5), at(5, 5.2)]) == (-1.0, 0.0, 0.0)
     assert soil.across([at(0, 0)] * 3) == (0.0, 1.0, 0.0)
+    # a wobble back before it goes forward does not swap left and right (found by the tester of task 0920)
+    assert soil.across([at(0, 0), at(-0.01, 0)] + [at(0.1 * k, 0) for k in range(1, 9)]) == (0.0, 1.0, 0.0)
+    assert soil.across([at(0.1 * k, 0) for k in range(9)] + [at(0.79, 0)]) == (0.0, 1.0, 0.0)
+    # nor does a turn on the spot with the tool in the air, 5 m from the middle, turn the slot
+    turn = [at(5 - 5 * math.cos(a), -5 * math.sin(a), z=9.0, yaw=a) for a in np.radians(np.arange(0, 91, 3))]
+    box = np.array([(x, y, z) for x in (-.6, .6) for y in (-.3, .3) for z in (-3, 3)])
+    way = [at(-6 + 0.1 * k, 0, z=0.0) for k in range(61)]
+    assert soil.across(way + turn, box, lambda x, y: np.zeros(len(x))) == (0.0, 1.0, 0.0)
     v, t = boom(4.0, 1.0, 1.0)                                          # a part drawn along y does the same
     s = soil.Sim(soil.Field("Clay", cell=0.1), [soil.Tool(v[:, (1, 0, 2)] * (-1, 1, 1), t, cell=0.1, slot=soil.Slot(across=(-1, 0, 0)))])
     go(s, 5.0, yaw=0.0)

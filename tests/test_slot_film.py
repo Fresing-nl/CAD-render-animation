@@ -12,6 +12,7 @@ import addon_utils  # noqa: E402
 import fresing_render  # noqa: E402
 from fresing_render.blender import soil  # noqa: E402
 from fresing_render.blender import slot_example as X  # noqa: E402
+import fresing_render.blender.tour  # noqa: E402,F401  (before a file of its sets)
 from fresing_render.blender.tour_sets import slot as tour  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))

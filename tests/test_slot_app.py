@@ -215,6 +215,17 @@ def test_a_guide_in_the_slot_is_refused_with_the_reason():
     ops_soil.tick(sc, [box])
     r = put(ob, 3.25, 3.0)
     assert r.refused and "GUIDE" in r.refused[0]
+    # what only touches the ground behind it, or stands far off in the same line, is no guide
+    bpy.context.view_layer.update()
+    for loc, size in (((1.0, 0, 0.45), (1.0, 0.4, 1.0)), ((-20.0, 0, 3.0), (1.2, 0.6, 12.0)), ((30.0, 0, 3.0), (1.2, 0.6, 12.0))):
+        box.location, box.scale = loc, size
+        bpy.context.view_layer.update()
+        assert soil.stands_in(sc, box) == "", loc
+    box.scale = (1.5, 0.72, 5.0)                                                         # a little wider than the slot: it stands in it
+    box.location = (1.4, 0.0, 0.0)
+    bpy.context.view_layer.update()
+    assert "GUIDE stands in the slot" in soil.stands_in(sc, box)
+    box.scale = (1.5, 0.4, 5.0)
     # beside the slot it is an ordinary part
     box.location = (1.0, 6.0, 2.3)
     bpy.context.view_layer.update()
