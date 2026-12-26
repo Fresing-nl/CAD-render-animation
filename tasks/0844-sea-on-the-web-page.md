@@ -156,7 +156,9 @@ The keys of 0839 and 0840 go along, thinned. The view can stay where it is or go
 **A fault found on the way:** lines meant for a page with a riding hose *and* a sailing vessel stayed in pages without one and stopped
 them. Fixed before the first push; the pages' own tests and the new ones hold it.
 
-**Runs:** one `[full run]` (51955233131, commit 955d3b9), still running when this was written; its result follows here.
+**Runs:** one `[full run]` (51955233131, commit 955d3b9), green after one re-run of a single piece: `test_library_keep.py::test_mine_has_the_two_folders`, which
+this task does not touch, was red once (31 of 31 green three times on the web machine; the same failure as in 0883b on 25 Dec). It has now
+hit two tasks: worth a small fix.
 
 **Open points**
 - No wake along a sailing vessel's line yet: the app itself draws none until 0839d. The page takes it along by itself then.
