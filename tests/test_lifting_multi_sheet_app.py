@@ -68,6 +68,10 @@ def test_the_set_is_written_for_a_load_in_a_multi_crane_lift():
     assert gear_rating.SEVERAL_PLAN in d.words                             # task 0833a: the slings are not rated, said
     from fresing_render.core import lifting as core
     assert core.AT_SEA not in d.words                                      # task 0833d: only said with vessel motion on
+    from fresing_render.blender import lifting_sea
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(lifting_sea, "on", lambda _sc: True)
+        assert core.AT_SEA in MP._data(sc, it, False).words
     assert d.views and all(len(v.cranes) == 2 and v.cranes[0].groups and v.load for v in d.views)
     assert _fingerprint(sc, it) == before                                  # nothing in the project changed
     # the DXF: one plan and one side view per event, read back as the single sheet's are

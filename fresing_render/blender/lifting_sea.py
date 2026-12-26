@@ -22,7 +22,8 @@ from mathutils import Euler, Matrix, Vector
 from ..core import lifting as core
 
 STRETCH = 120.0                     # s: a full stretch of waves (as the Vessel motion panel's "Over 2 minutes")
-STEP = 0.25                         # s: the waves are looked at this often in it
+STEP = 0.5                          # s: the waves are looked at this often in it …
+FINE = 0.05                         # s: … and this often round the worst moment found
 POSES = 3                           # of the path's poses, those closest to what does not ride along
 CLOSE = 1e-3                        # m: a motion read here must give the place shown now this well
 UNKNOWN = "what moves on the water in its own way (it counts as it lies now)"
@@ -308,16 +309,20 @@ class Clearance:
                 poses.append(t)
             if len(poses) >= POSES:
                 break
-        best = None
         start = _seconds(self.scene, times[0])
-        for t in poses:
-            vals = at_vals(t)
-            self.frame = float(t)
-            for s in np.arange(start, start + STRETCH, STEP):
+
+        def worst(t, seconds) -> tuple:
+            vals, self.frame, best = at_vals(t), float(t), None
+            for s in seconds:
                 self.seconds = float(s)
                 r = self.only.row(vals)
                 if best is None or r.key > best[0].key:
-                    best = (r, t)
+                    best = (r, t, self.seconds)
+            return best
+        best = max((worst(t, np.arange(start, start + STRETCH, STEP)) for t in poses), key=lambda b: b[0].key)
+        s0 = best[2]
+        fine = worst(best[1], np.arange(max(start, s0 - STEP), min(start + STRETCH, s0 + STEP), FINE))
+        best = max((best, fine), key=lambda b: b[0].key)
         return {"row": best[0], "t": best[1], "poses": len(poses)}
 
 

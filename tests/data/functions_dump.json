@@ -1312,6 +1312,7 @@
 "learn-winch",
 "learn-workspaces",
 "lifting",
+"lifting-at-sea",
 "lifting-equipment",
 "make-a-library",
 "navigate",
@@ -9154,7 +9155,7 @@
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "0.2.689",
+"changed": "next",
 "workspaces": [
 "lifting"
 ],
@@ -9206,7 +9207,7 @@
 ],
 "lesson": "",
 "since": "0.2.275",
-"changed": "0.2.671",
+"changed": "next",
 "workspaces": [
 "lifting"
 ],
