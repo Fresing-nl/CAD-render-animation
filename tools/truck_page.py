@@ -25,6 +25,18 @@ def usual(a, b, ends, close=(), more=(), second=FRONT):
 
 
 KINDS = [
+    ("electric3", "Electric, three wheels", "Small and turns on the spot: its pair of wheels behind stands across.",
+     usual("s_e3_16", "s_e3_20", [("Forks down, mast forward", {"to_lift": 0, "to_tilt": -5}, "low:side"), ("Forks up, mast back, wheels across", {"to_lift": 3, "to_tilt": 7, "to_steer": 85}, "rear")], [("The pair of wheels, turned", "-1.35 0 .5;-1 .55 .1;1.7")]),
+     [("Length to the forks (1.6 t)", "1,861 – 2,077", "1,902"), ("Width", "1,086", "1,110"), ("Roof", "2,053", "2,182 with its beacon"), ("Mast tilts", "5° / 7°", "5° / 7°")], [("Linde E14 – E20", LINDE + "EN_ds_e14_e20_1251_en_a_1024_view.pdf")]),
+    ("electric4", "Electric, four wheels", "2 to 5 t, open or with a closed cab.",
+     usual("s_e4_25", "s_e4_50", [("Forks down, mast forward", {"to_lift": 0, "to_tilt": -5}, "low:side"), ("Forks up, mast back, wheels turned", {"to_lift": 3.2, "to_tilt": 8, "to_steer": 80}, "corner")], [("Seat, wheel, step", "-.75 0 1.05;.1 1 .4;1.9")], second=REAR),
+     [("Mast tilts", "5° / 7°", "5° / 8°"), ("Sizes", "read up to 2 t", "2.5 – 5 t worked out from them")], [("Linde E16 – E20", LINDE + "EN_ds_e16_e20_p_1251_en_a_1024_view.pdf")]),
+    ("engine", "Gas or diesel, 2 to 5 t", "Gas with an open guard, diesel with a closed cab.",
+     usual("s_ic_25g", "s_ic_35d", [("Forks down, mast forward", {"to_lift": 0, "to_tilt": -5}, "low:side"), ("Forks up, mast back, wheels turned", {"to_lift": 3.1, "to_tilt": 8, "to_steer": 80}, "corner")], [("The gas bottle", "-1.8 0 1.1;-1 .7 .6;1.5")]),
+     [("Length to the forks (2.5 t)", "2,659 – 2,699", "2,585"), ("Width", "1,180", "1,204"), ("Roof", "2,275 – 2,322", "2,353 with its beacon"), ("Mast tilts", "5° / 8°", "5° / 8°")], [("Linde H20 – H35", LINDE + "EN_ds_h20_h35_1202_en_c_1020_view.pdf")]),
+    ("old", "Old gas truck", "Square sheet, one cylinder in the middle of the mast, worn paint.",
+     usual("s_old_25", "s_old_15", [("Forks down, mast forward", {"to_lift": 0, "to_tilt": -6}, "low:side"), ("Forks up, mast back, wheels turned", {"to_lift": 3, "to_tilt": 9, "to_steer": 80}, "corner")], [("Where he sits", "-.8 .3 1.0;-.5 1 .5;1.7")]),
+     [("Sizes", "no sheet found", "estimated from today's of the same class")], []),
     ("reach", "Reach truck", "The driver sits sideways; the mast slides out between the legs.",
      usual("reach_1_6t", "reach_2_5t", [("Mast in, forks down", {"to_reach": 0, "to_lift": 0}, "side"), ("Mast slid out, forks up", {"to_reach": .58, "to_lift": 7}, "side")], [("The driver's place", "-1.05 0 1.25;-.7 -1 .75;1.7")]),
      [("Length without a load", "2,366 – 2,673", "2,490 (1.6 t)"), ("Width", "1,270", "1,270"), ("Roof", "2,110", "2,110"), ("Mast slides out", "572 – 644", "580 – 640")], [("Linde R14 – R25", LINDE + "EN_ds_r14_r25_hd_w_n_1120_en_d_1224_view_1.pdf")]),
@@ -73,7 +85,7 @@ def page() -> str:
         rows = "".join(f"<tr><th>{e(a)}</th><td>{e(b)}</td><td>{e(c)}</td></tr>" for a, b, c in sizes)
         src = " · ".join(f'<a href="{e(u)}">{e(t)}</a>' for t, u in links)
         out.append(f'<section class="d" id="{i}"><label class="h"><input type="checkbox" data-id="{i}" value="{k}"><h2>{k}. {e(title)}</h2></label><p>{e(about)}</p><div class="two">{figs}</div>'
-                   f'<div class="wide"><table><thead><tr><th>mm</th><th>Real</th><th>Ours</th></tr></thead><tbody>{rows}</tbody></table></div><p class="src">Real ones to compare with: {src}</p>'
+                   f'<div class="wide"><table><thead><tr><th>mm</th><th>Real</th><th>Ours</th></tr></thead><tbody>{rows}</tbody></table></div>{f'<p class="src">Real ones to compare with: {src}</p>' if src else ""}'
                    f'<label>Anything to change? <input type="text" data-n="{k}" placeholder="Leave empty when it is good"></label></section>')
     style = VS.STYLE + (":root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}.two{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;margin-bottom:14px}"
                         "figure{margin:0}figcaption{font-size:.88em;opacity:.8;margin-top:3px}.two img{width:100%;height:auto;display:block}.wide{overflow-x:auto}table{border-collapse:collapse;font-size:.92em}td,th{text-align:left;padding:3px 14px 3px 0}.src{font-size:.88em}")
