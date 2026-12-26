@@ -9,8 +9,8 @@ scene's side of `core/camera_moves.py`), `blender/ops_camera_moves.py` (buttons 
   pace rule, the side it starts on (stored), and a built film's camera follows. "Fly around this" = `ORBIT` + the part.
 - At a moment on the time line: `key_states.drop(scene, anim, key_states.camera_move(scene, anim, "ORBIT", part=ob,
   height="HIGH"), t)`.
-- The menu's button is `fresing.camera_ready_made(move=…)`: it changes the picked camera step. The **+** menu has one row
-  "Ready-made move" (an Orbit) today. Picture tiles go where `camera_move.move_menu` draws the menu.
+- The box's tiles (popover `FRESING_PT_camera_tiles`) call `fresing.camera_ready_made(move=…)`: it changes the picked camera
+  step. The + menu (`camera_move.add_menu`) and the right-click call `fresing.camera_move_add(move=…, part=…)` (0854c).
 - `camera_moves.aim_at(scene, b, ob | None)`, `side_from(scene, b, place)`.
 - Every option is a property `mv_<option>` with a getter and a setter: setting it is enough, the camera follows. Several
   in one go: `with camera_moves.quiet():`, then `camera_moves.rekey(scene, b)`.

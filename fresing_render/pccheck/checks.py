@@ -32,6 +32,7 @@ DATA = os.path.join(HERE, "data")
 MACHINE = os.path.join(DATA, "test_machine.step")
 MATERIALS = os.path.join(DATA, "test_materials.step")
 CRANE_A = os.path.join(DATA, "test_crane_a.step")
+DECK = os.path.join(DATA, "test_deck.step")                    # task 0895c
 CRANE_B = os.path.join(DATA, "test_crane_b.step")
 FACES = os.path.join(DATA, "test_faces_a.step")
 PAINTED = os.path.join(DATA, "test_painted.step")     # task 0340: painted, bare and partly painted as Inventor writes them

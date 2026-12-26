@@ -13,6 +13,7 @@ import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, StringProperty
 from mathutils import Vector
 
+from ..core.words import plural
 from . import joints, longjob, own_chain, setup_crane as SC
 
 ROLE_ITEMS = [(k, w, "") for k, w in SC.ROLE_WORDS.items()]
@@ -47,7 +48,8 @@ class FRESING_OT_crane_setup(bpy.types.Operator):
         items=[("CRANE_MOBILE", "Mobile telescopic crane", "A telescopic crane on wheels with outriggers"),
                ("CRANE_CRAWLER", "Crawler crane", "A lattice-boom crane on tracks, with or without a luffing jib"),
                ("CRANE_KNUCKLE", "Knuckle-boom crane", "A truck-mounted knuckle-boom crane with stabilisers"),
-               ("CRANE_OTHER", "Other crane", "Any other crane: you give each joint its role")],
+               ("CRANE_OTHER", "Other crane", "Any other crane: you give each joint its role"),
+               ("CRANE_AFRAME", "A-frame", "Two legs on hinges at a ship's edge, tilted by cylinders, with a winch on deck")],
         description="The kind of crane: each has its own steps")
 
     def execute(self, context):
@@ -378,6 +380,7 @@ class FRESING_OT_crane_sheave(bpy.types.Operator):
             return {"CANCELLED"}
         cs.sheave, cs.sheave_set = tuple(p), True
         cs.pick = ""
+        SC.measure_tilt(scene)                       # task 0858b: an A-frame's angle, from its hinges to here
         SC.changed(scene)
         _say(context, f"Head sheave: {SC.name_of(objs[0])}")
         _redraw()
@@ -404,8 +407,10 @@ class FRESING_OT_crane_hook(bpy.types.Operator):
         if bad or not objs:
             self.report({"WARNING"}, "; ".join(bad) or "Pick the hook block first")
             return {"CANCELLED"}
-        if SC.first(scene, "luff") is None:
-            self.report({"WARNING"}, "Make the boom's joint first (Luff / Boom / Main boom)")
+        frame = SC.kind_of(scene) == "a_frame"
+        if SC.first(scene, "tilt" if frame else "luff") is None:
+            self.report({"WARNING"}, "Make the frame's joint first (Tilt)" if frame else
+                        "Make the boom's joint first (Luff / Boom / Main boom)")
             return {"CANCELLED"}
         try:
             got = SC.make_hook(scene, objs[0], Vector(cs.sheave))
@@ -415,12 +420,43 @@ class FRESING_OT_crane_hook(bpy.types.Operator):
             return {"CANCELLED"}
         cs.hook_part = SC.name_of(objs[0])
         cs.pick = ""
+        SC.refresh_payout(scene)
         try:
             SC.make_rope(scene)
         except Exception as exc:  # noqa: BLE001 - a rope that cannot follow must not stop the set-up
             _say(context, f"The rope stays as drawn: {exc}")
         else:
             _say(context, f"Made: {got['hoist']} and {len(got['swings'])} hook swing joint(s)")
+        _redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_crane_winch(bpy.types.Operator):
+    """Uses the picked part as the winch drum: the rope runs from there up to the sheave. For an A-frame it also tells which side
+    is outboard"""
+
+    bl_idname = "fresing.crane_winch"
+    bl_label = "Use as winch drum"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        return _has_model(context) and bool(SC.settings(context.scene).pick)
+
+    def execute(self, context):
+        scene = context.scene
+        cs = SC.settings(scene)
+        objs, bad = SC.objects_of(scene, cs.pick)
+        if bad or not objs:
+            self.report({"WARNING"}, "; ".join(bad) or "Pick the winch drum first")
+            return {"CANCELLED"}
+        try:
+            SC.set_winch(scene, objs)
+        except RuntimeError as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        cs.pick = ""
+        _say(context, f"Winch drum: {SC.name_of(objs[0])}")
         _redraw()
         return {"FINISHED"}
 
@@ -640,6 +676,85 @@ class FRESING_OT_crane_chart_csv(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_crane_tilt_add(bpy.types.Operator):
+    """Adds a table of loads per tilt angle (or a row to one), or removes a table"""
+
+    bl_idname = "fresing.crane_tilt_add"
+    bl_label = "Load per tilt"
+    bl_options = {"REGISTER", "UNDO"}
+
+    row_of: IntProperty(default=-1, options={"SKIP_SAVE"})
+    remove: IntProperty(default=-1, options={"SKIP_SAVE"})
+
+    @classmethod
+    def description(cls, context, properties):
+        if getattr(properties, "remove", -1) >= 0:
+            return "Removes this table and its rows"
+        if getattr(properties, "row_of", -1) >= 0:
+            return "Adds a row (a tilt and its loads) to this table"
+        return "Adds a table: what the frame may hold at each tilt, for one wave height"
+
+    def execute(self, context):
+        ts = SC.settings(context.scene).tilt_tables
+        if self.remove >= 0:
+            if self.remove < len(ts):
+                ts.remove(self.remove)
+        elif self.row_of >= 0:
+            if self.row_of < len(ts):
+                ts[self.row_of].rows.add()
+        else:
+            ts.add().rows.add()
+        SC.changed(context.scene)
+        _redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_crane_tilt_csv(bpy.types.Operator):
+    """Reads the load per tilt angle: pasted from a spreadsheet or from a CSV file"""
+
+    bl_idname = "fresing.crane_tilt_csv"
+    bl_label = "Load per tilt from CSV"
+    bl_options = {"REGISTER", "UNDO"}
+
+    paste: BoolProperty(default=True, options={"SKIP_SAVE"})
+    text: StringProperty(default="", options={"SKIP_SAVE", "HIDDEN"}, description="The table's text (empty: the clipboard)")
+    filepath: StringProperty(subtype="FILE_PATH", options={"SKIP_SAVE"})
+    filter_glob: StringProperty(default="*.csv;*.txt", options={"HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        what = "one row per tilt angle: tilt; standing still; while tilting. A row 'Hs 1.5 m' starts the table for that wave " \
+               "height. Refused rows are named"
+        return f"Reads the loads {'copied from a spreadsheet' if getattr(properties, 'paste', True) else 'from a CSV file'} – {what}"
+
+    def invoke(self, context, event):
+        if self.paste:
+            return self.execute(context)
+        context.window_manager.fileselect_add(self)
+        return {"RUNNING_MODAL"}
+
+    def execute(self, context):
+        from ..core import lifting_frame as F
+        if self.paste:
+            text = self.text or context.window_manager.clipboard
+        else:
+            try:
+                with open(self.filepath, encoding="utf-8-sig", errors="replace") as fh:
+                    text = fh.read(2_000_000)
+            except OSError:
+                self.report({"WARNING"}, "Pick a CSV file")
+                return {"CANCELLED"}
+        tables, bad = F.csv_tables(text or "", "t")
+        if bad:
+            SC.settings(context.scene).message = "Loads not taken: " + " ".join(bad[:5])
+            self.report({"WARNING"}, "Loads not taken: " + " ".join(bad[:3]))
+            return {"CANCELLED"}
+        n = SC.fill_tilt(context.scene, tables)
+        _say(context, f"{plural(n, 'table')} read")
+        _redraw()
+        return {"FINISHED"}
+
+
 CHECK_TICK = 0.12                      # s of checking between two redraws of the panel (as the clash check's)
 
 
@@ -816,6 +931,7 @@ CLASSES = (FRESING_OT_crane_setup, FRESING_OT_crane_pick, FRESING_OT_crane_axes,
            FRESING_OT_crane_cylinder, FRESING_OT_crane_sheave, FRESING_OT_crane_hook, FRESING_OT_crane_corner,
            FRESING_OT_crane_track, FRESING_OT_crane_group_parts, FRESING_OT_crane_groups,
            FRESING_OT_crane_group_work,
+           FRESING_OT_crane_winch, FRESING_OT_crane_tilt_add, FRESING_OT_crane_tilt_csv,
            FRESING_OT_crane_chart_add, FRESING_OT_crane_chart_csv, FRESING_OT_crane_check, FRESING_OT_crane_check_cancel,
            FRESING_OT_crane_go,
            FRESING_OT_crane_save)

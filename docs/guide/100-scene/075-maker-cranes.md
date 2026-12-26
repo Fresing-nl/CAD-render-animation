@@ -26,6 +26,8 @@ Each crane has a row; pick one there, or with **Pick** by a click inside its run
 - **Along the hall** or **Across**: which way the runway runs. Across, it hangs on the other two walls – use it when it
   would cross a big door. The bridge gets longer, so the hook may stay lower;
 - **Control** (a pendant, or radio with the remote standing in the scene) and the **Walkway**;
+- **Load swings**: None, Calm or Lively – how much the hook swings in a film when the crane stops, see [Loads that swing
+  on the hook](#load-swings);
 - the colour of the bridge, trolley, hook block and runway: the search button, then a few letters or the RAL number.
 
 **The crane follows the hall.** Higher eaves raise the rail, a moved corner changes the span; the crane keeps its

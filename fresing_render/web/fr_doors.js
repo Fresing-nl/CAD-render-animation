@@ -52,7 +52,7 @@
       return [p[0] + u * p[2], p[1] + u * p[3], p[2], p[3]];
     };
   }
-  // ---- an overhead crane's hoist rope: its lower ends (low = 1) go down with the hook
+  // ---- an overhead crane's hoist rope: its lower ends (low = 1) go down with the hook (and lean with it: lean)
   function fallRows(n, lift) { return function (m, low) { return [0, m - low * (lift + n.short), 0, 1]; }; }
   DOORS.rows = function (kind, n, lift) {
     if (kind === 'fall') return fallRows(n, lift);
@@ -108,7 +108,17 @@
         old.setDrawRange(0, 0);
         c.castShadow = false;
         meshes.push(mesh);
-        list.push({ mesh: mesh, spec: spec, by: by, w: w, row: row, rows: rows, nw: nw, nu: nu, lift: null, name: o.name });
+        var item = { mesh: mesh, spec: spec, by: by, w: w, row: row, rows: rows, nw: nw, nu: nu, lift: null, name: o.name };
+        if (spec.q) {                               // task 0803c: a rope that leans with its hook
+          item.on = o;
+          item.x = new Float32Array(count);
+          for (i = 0; i < count; i++) item.x[i] = pos[3 * i];
+          item.rest = new T.Quaternion(-spec.q[1], -spec.q[2], -spec.q[3], spec.q[0]);      // (turned back)
+          item.Q = new T.Quaternion();
+          item.was = new T.Quaternion(0, 0, 0, 0);
+          item.v = new T.Vector3();
+        }
+        list.push(item);
       });
     });
     DOORS.update();
@@ -119,10 +129,22 @@
     var p = d.by.position, s = d.spec;
     return s.lift + (p.x - s.p0[0]) * s.ax[0] + (p.y - s.p0[1]) * s.ax[1] + (p.z - s.p0[2]) * s.ax[2];
   };
+  // the turn by which the hook leans, in the rope's own coordinates (core/web3d_doors.py lean): 1 when it changed
+  function lean(d) {
+    d.Q.copy(d.on.quaternion).invert().multiply(d.by.quaternion).multiply(d.rest);
+    var a = d.Q, b = d.was;
+    var same = Math.abs(Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w) - 1) < 1e-12;
+    b.copy(a);
+    return !same;
+  }
   DOORS.update = function () {
     list.forEach(function (d) {
-      var lift = DOORS.liftOf(d);
-      if (d.lift !== null && Math.abs(lift - d.lift) < 1e-6) return;
+      var lift = DOORS.liftOf(d), turned = d.on ? lean(d) : false, s = d.spec;
+      if (d.on) {                                   // as long as it is, along the way it hangs
+        d.v.set(s.dn[0], s.dn[1], s.dn[2]).applyQuaternion(d.Q);
+        lift = (lift + s.top) / (d.v.x * s.dn[0] + d.v.y * s.dn[1] + d.v.z * s.dn[2]) - s.top;
+      }
+      if (!turned && d.lift !== null && Math.abs(lift - d.lift) < 1e-6) return;
       d.lift = lift;
       var at = DOORS.rows(d.spec.k, d.spec, lift);
       var fr = d.rows.map(function (r) { return at(r[0], r[1]); });
@@ -133,6 +155,10 @@
         p[3 * i + 2] = f[1] - w * f[2];
         n[3 * i + 1] = d.nu[i] * f[2] + d.nw[i] * f[3];
         n[3 * i + 2] = d.nu[i] * f[3] - d.nw[i] * f[2];
+        if (d.on && d.rows[d.row[i]][1] > 0.5) {
+          d.v.set(d.x[i] - s.piv[0], p[3 * i + 1] - s.piv[1], p[3 * i + 2] - s.piv[2]).applyQuaternion(d.Q);
+          p[3 * i] = d.v.x + s.piv[0]; p[3 * i + 1] = d.v.y + s.piv[1]; p[3 * i + 2] = d.v.z + s.piv[2];
+        }
       }
       P.needsUpdate = N.needsUpdate = true;
       g.computeBoundingBox();

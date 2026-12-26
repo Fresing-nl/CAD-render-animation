@@ -891,6 +891,8 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
             notes += linkages.rebuild_from_specs(scene, mspecs, by_uid)
             notes += cylinders.rebuild_from_specs(scene, cspecs, by_uid)
             for one in lot:
+                from . import workshop_crane        # task 0803c: a copied overhead crane's rope on its own hoist
+                workshop_crane.hang_copied(scene, one["_copies"].values())
                 if one.get("_lspecs"):      # task 0857f
                     notes += loops.copy_to(scene, one["_lspecs"], one["_uids"], one["_by_uid"], one["names_j"], one.get("names_c", {}))
                 hoses = hoses or bool(one["_flex"])

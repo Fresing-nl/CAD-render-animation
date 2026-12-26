@@ -27,6 +27,9 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   screens  the test mill's control panel with a screen playing the test video (screens.jpg, task 0579b4; as "decals");
       the panel is "panel_5_screens" in the "panels" run.
 
+  deck_cranes  8 Lifting plan > Equipment with cranes on a ship's deck (task 0858b: panel_8_deck_cranes, panel_8_a_frame;
+      as "panels").
+
   cutaway  the crane with a hatched cut through its pedestal and boom (cutaway.jpg, task 0086; as "decals").
 
   real_speed   6 Animation with a step at real speed and one faster than the machine, 4 Motion > Joints with Real speed
@@ -231,16 +234,16 @@ def add_decals():
     the pedestal, a CE mark on the trolley. Returns the type plate."""
     dec = mod("blender.decals")
     f, c, n = face_facing(ob("BOOM"), (0, -1, 0))
-    text = dec.add(ob("BOOM"), f, c, n, "TEXT", text="FRESING")
+    text = dec.add(ob("BOOM"), f, (3.125, c[1], -0.09), n, "TEXT", text="FRESING")    # between two ribs, below the rail
     text.ink_color = (1.0, 1.0, 1.0)
-    dec.fit(text)
+    text.width = 0.85
     f, c, n = face_facing(ob("BASE"), (0, -1, 0))
-    plate = dec.add(ob("BASE"), f, (3.1, c[1], c[2]), n, "STICKER", sticker="TYPE_PLATE")
+    plate = dec.add(ob("BASE"), f, (3.6, c[1], c[2]), n, "STICKER", sticker="TYPE_PLATE")
     plate.plate_company, plate.plate_type, plate.plate_serial = "FRESING", "Test crane TC-1", "SN 0001"
     plate.plate_weight = "8500 kg"
     plate.width = 0.3
     f, c, n = face_facing(ob("PEDESTAL"), (0, -1, 0))
-    warn = dec.add(ob("PEDESTAL"), f, (c[0], c[1], c[2] + 0.2), n, "STICKER", sticker="WARN_LOAD")
+    warn = dec.add(ob("PEDESTAL"), f, (0.3, c[1], 1.0), n, "STICKER", sticker="WARN_LOAD")   # above the hatch
     warn.width = 0.3
     f, c, n = face_facing(ob("TROLLEY"), (0, -1, 0))
     ce = dec.add(ob("TROLLEY"), f, c, n, "STICKER", sticker="CE")
@@ -2750,6 +2753,42 @@ elif MODE in ("lifting_panel", "lifting_camera"):
         return 2.5
     step(_plan_setup)
     step(lambda: (shoot_sidebar("panel_8_lifting_plan"), 0.5)[1])
+
+elif MODE == "deck_cranes":
+    # task 0858b: 8 Lifting plan > Equipment with the test pedestal crane on the app's vessel, its boom in the A-frame's no-go
+    # area; then the Set-up window on the A-frame's steps (Stands on, Winch, Load per tilt). Same command as "panels".
+    step(_start)
+
+    def _deck_setup():
+        import math
+        DE, L, LDK = mod("blender.deck_example"), mod("blender.lifting"), mod("blender.lifting_deck")
+        L.set_understood(True)
+        sc = bpy.context.scene
+        with override():
+            a, p = DE.on_own_vessel(sc)
+            LDK.propose(sc, p)
+            LDK.add_area(sc, p, *DE.NO_GO)
+            area = next(x for x in p.areas if x.name == a.name)
+            mid = math.degrees((area.first + area.last) / 2.0) % 360.0
+            DE.set_to(sc, p, Slew=(mid - 90.0 + 180.0) % 360.0 - 180.0)
+            p.hs = 1.0
+        L.plan(sc).crane_index = 1
+        L.plan(sc).message = ""
+        for k in ("fr_lifting_areas", "fr_lifting_winch"):
+            mod("blender.ui").fold_set(k, True)
+        show_only([("FRESING_PT_lifting", False, True), ("FRESING_PT_lifting_equipment", False, True)])
+        wiggle()
+        return 4.0
+    step(_deck_setup)
+    step(lambda: (shoot_sidebar("panel_8_deck_cranes"), 0.5)[1])
+
+    def _deck_frame():
+        L = mod("blender.lifting")
+        L.plan(bpy.context.scene).crane_index = 0
+        wiggle()
+        return 2.0
+    step(_deck_frame)
+    step(lambda: (shoot_sidebar("panel_8_a_frame"), 0.5)[1])
 
 elif MODE == "house_panel":
     # task 0114: 5 Scene & Render > House from House Planner with the made-up sample house imported and one moment

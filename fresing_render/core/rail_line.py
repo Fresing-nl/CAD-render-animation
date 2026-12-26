@@ -128,34 +128,41 @@ _GX, _GW = (a.reshape(12, 1) for a in np.polynomial.legendre.leggauss(12))
 _GAUSS = tuple((float(g), float(w)) for g, w in zip(_GX[:, 0], _GW[:, 0]))
 
 
-def _run(h, k, dk, u):
-    """How far a piece gets after ``u`` metres: it starts in direction ``h`` with bend ``k`` that grows ``dk`` a metre."""
+def _run(h, k, dk, u, more=None):
+    """How far a piece gets after ``u`` metres: it starts in direction ``h`` with bend ``k`` that grows ``dk`` a metre.
+    ``more``: angles as many as ``u``: their (sine, cosine) too – all angles go through ``sincos`` at once (for the few
+    places a fit asks at a time that takes a third of the time; the same numbers to the last bit)."""
     h, k, dk, u = np.broadcast_arrays(*(np.asarray(v, float) for v in (h, k, dk, u)))
-    # an arc in closed form (any length), a straight comes out of it exactly
+    shape = u.shape
+    h, k, dk, u = h.ravel(), k.ravel(), dk.ravel(), u.ravel()
+    n = len(u)
+    # an arc in closed form (any length), a straight comes out of it exactly; a transition: 12 places of Gauss, all at once
     a = 0.5 * k * u
-    sa, _ = sincos(a)
-    big = np.abs(a) > 1e-4
-    q = np.where(big, sa / np.where(big, a, 1.0), 1.0 - a * a / 6.0)
-    sm, cm = sincos(h + a)
-    x, y = u * q * cm, u * q * sm
+    ask = [a, h + a]
+    if more is not None:
+        ask.append(np.asarray(more, float).ravel())
     grows = dk != 0.0
-    if grows.any():                                       # a transition: 12 places of Gauss, all at once
-        if grows.ndim == 0:
-            grows, x, y = np.ones(1, bool), x.reshape(1), y.reshape(1)
-            h, k, dk, u, one = h.reshape(1), k.reshape(1), dk.reshape(1), u.reshape(1), True
-        else:
-            one = False
-        hh, kk, dd, uu = h[grows], k[grows], dk[grows], u[grows]
+    some = bool(grows.any())
+    if some:
+        uu = u[grows]
         v = 0.5 * uu * (1.0 + _GX)
-        sn, cs = sincos(hh + v * (kk + 0.5 * dd * v))
+        ask.append((h[grows] + v * (k[grows] + 0.5 * dk[grows] * v)).ravel())
+    sn, cs = sincos(np.concatenate(ask))
+    big = np.abs(a) > 1e-4
+    q = np.where(big, sn[:n] / np.where(big, a, 1.0), 1.0 - a * a / 6.0)
+    x, y = u * q * cs[n:2 * n], u * q * sn[n:2 * n]
+    if some:
+        g = n * (2 if more is None else 3)
+        sg, cg = sn[g:].reshape(12, -1), cs[g:].reshape(12, -1)
         px, py = np.zeros(len(uu)), np.zeros(len(uu))
         for i in range(12):
-            px = px + _GW[i, 0] * cs[i]
-            py = py + _GW[i, 0] * sn[i]
+            px = px + _GW[i, 0] * cg[i]
+            py = py + _GW[i, 0] * sg[i]
         x[grows], y[grows] = 0.5 * uu * px, 0.5 * uu * py
-        if one:
-            x, y = x[0], y[0]
-    return x, y
+    x, y = x.reshape(shape), y.reshape(shape)
+    if more is None:
+        return x, y
+    return x, y, sn[2 * n:3 * n].reshape(shape), cs[2 * n:3 * n].reshape(shape)
 
 
 class Line:
@@ -224,11 +231,11 @@ class Line:
         c = np.clip(s, 0.0, self.length)
         i = self._piece(c)
         u = c - self.s[i]
-        dx, dy = _run(self.h[i], self.k0[i], self.dk[i], u)
-        sn, cs = sincos(self.h[i] + u * (self.k0[i] + 0.5 * self.dk[i] * u))
+        h, k0, dk = self.h[i], self.k0[i], self.dk[i]
+        dx, dy, sn, cs = _run(h, k0, dk, u, h + u * (k0 + 0.5 * dk * u))
         e = s - c
         return (np.stack([self.x[i] + dx + e * cs, self.y[i] + dy + e * sn], -1), np.stack([cs, sn], -1),
-                np.where(e == 0.0, self.k0[i] + self.dk[i] * u, 0.0))
+                np.where(e == 0.0, k0 + dk * u, 0.0))
 
     def side(self, s, o):
         """The places ``o`` metres to the left of the metres ``s``."""
@@ -596,6 +603,8 @@ def from_corners(points, radii=(), transitions=None, rule=None, closed: bool = F
                 f = min(f, max(half, free if turnround else half) / c[mine])
             new[i] = min(1.0, f)
         share = new
+        if not turnround and all(f == 1.0 for f in new.values()):
+            break                                         # (room for all of them: the next rounds say the same)
     for _ in range(2):                                    # nobody takes more than there is
         for i, c in at.items():
             leg, other = i, ((i + 1) % n if closed else i + 1)
