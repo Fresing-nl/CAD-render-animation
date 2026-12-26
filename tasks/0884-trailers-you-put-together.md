@@ -213,6 +213,11 @@ Tests of the task: 27 + 27, the real app 18 checks, PC-check line `motion.traile
 - A project with only the app's own vehicles shows no section 4 Motion (an older rule: it needs an imported model).
 - Not tried: two scenes in one file, a changed STEP of a coupled imported trailer beyond carry-over, the terrain maker's ground.
 
+**Runs:** two full runs. The first (51950577892) was red in three pieces: a tour title too long and a set without a model of its own · an array written into a
+dict the wrong way by our rule · `main`'s own `CLAUDE.md` line, mended there meanwhile.
+
+**Queue:** this branch holds 0884a, which lands with 0915. So 0884c queues when 0915 is on `main`: merge `main`, a green run, then `merge_train.py --queue --task 0884c`.
+
 **Model:** Opus · High was right (many states in time, live and built).
 
 # 0884d – Under the bed: chassis, axles, legs, hoses, lamps
