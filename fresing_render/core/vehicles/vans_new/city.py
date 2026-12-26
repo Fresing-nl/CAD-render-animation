@@ -167,7 +167,7 @@ def pressed(q: Rows, form="closed", rear="doors") -> Pressed:
     p.ribs((-.47, -.16, .16, .47), t + .32, -1.62, .060, -.006, 1.60, rows=(0, .5, 1))
 
     # the bonnet: a long edge on each side, the middle a little lower; the front bumper's edge out of the slot, the soft one over it
-    p.crease([(-.02, .545), (.20, .530), (.40, .512), (.68, .485)], .011, .060, "roof", .14)
+    p.crease([(-.02, .545), (.20, .530), (.40, .512), (.68, .485)], .011, .060, "roof", .30)
     p.crease([(.56, .543), (.66, .541), (.76, .546), (.90, .545)], .011, .045, "front", .07)
     p.crease([(0, .620), (.465, .620), (.595, .626), (.706, .640), (.80, .664)], .006, .026, "front", .06)
     return p
@@ -186,9 +186,9 @@ def make(v):
     van = v
     v, glazed, split = Van(v), van.rear_doors != "doors", van.split
     if v.level == "near":
-        v.begin, v.hold = 9.0e-6, {"BODY": .20}
+        v.begin, v.hold = 1.1e-5, {"BODY": .20, "REAR DOOR": .15, "SIDE GLASS EDGE": 1.5, "REAR GLASS EDGE": 1.5}
     f = form(q)
-    s = Sheet(v, f, pressed(q, van.form, van.rear_doors), grid=(.034, .0008))
+    s = Sheet(v, f, pressed(q, van.form, van.rear_doors), grid=(.034, .0008, .035))
     near, out, t, wb = v.near, v.out, q.tail, q.wb
     full = lambda o: Cut(cutter(np.asarray(o, float), SIDE, -1.7, 1.7))                                               # noqa: E731
     for x in (0, -wb):
@@ -335,7 +335,7 @@ def behind(s, v, van, q, f, slides, glazed):
 
 def rear_lamps(s, v, t):
     """A black post up each rear corner; in it a slim lamp of five chambers behind one cover."""
-    side = [(t - .5, .772), (t + .122, .772), (t + .118, .995), (t + .132, 1.312), (t + .156, 1.500), *through([(t + .163, 1.550), (t + .157, 1.595), (t + .133, 1.632), (t + .085, 1.655)], .015), (t - .5, 1.6620)]
+    side = [(t - .5, .772), (t + .092, .772), (t + .088, .995), (t + .102, 1.312), (t + .126, 1.500), *through([(t + .133, 1.550), (t + .128, 1.595), (t + .108, 1.632), (t + .068, 1.655)], .015), (t - .5, 1.6620)]
     lens_, lamps, lens = rounded(LENS, .006, 2), [], []
     c = s.by("backs", lens_, .30)
     for z0, z1, nm, kind, mat in CHAMBERS:
@@ -534,7 +534,7 @@ def mirrors(s, v):
                [tuple(h[1]) if h[1].x > 0 else tuple(-h[1]) for h in hits])
     P, N = s.line([(-.640, 1.066)], "side")
     P, N = P[0], N[0]                                                                             # a flat arm that runs on under the housing, a piece of its own
-    L.append(bar("MIRROR ARM", "black", through([P - N * .012, P + N * .020 + [-.002, 0, -.004], [-.668, .915, 1.0595], [-.694, 1.030, 1.0620]], .03), [(-.010, -.058), (-.017, -.046), (-.017, .036), (-.006, .046), (.010, .046), (.017, .034), (.017, -.050), (.010, -.058)],
+    L.append(bar("MIRROR ARM", "black", through([P - N * .012, P + N * .020 + [-.002, 0, -.004], [-.668, .915, 1.0595], [-.690, .985, 1.0615]], .03), [(-.010, -.058), (-.017, -.046), (-.017, .036), (-.006, .046), (.010, .046), (.017, .034), (.017, -.050), (.010, -.058)],
                  np.array([0, 0, 1.0])))
     L.append(dress(s.S, "MIRROR FOOT", "black", P + N * .006 + [0, 0, 0], N, (.150, .062, .022), .010))
     band = tagged(band, "turn_mirror.L", "face")
@@ -611,11 +611,11 @@ def seam(v):
 # --------------------------------------------------------------------------------------------- what of it can be changed for another part (task 0903a)
 TAGS = ("van", "now", "new", "small")
 up = lambda o, d=RIDE: [(round(float(a), 3), round(float(b) + d, 3)) for a, b in o]                                              # noqa: E731  (an outline of the drawing on the finished van)
-SPOT = {"bumper": (.890, 0, .540), "foglamps": (.683, .742, .424), "headlamps": (.618, .660, .828), "grille": (.793, 0, .819), "mirrors": (-.63, .860, 1.150), "handles": (-1.397, .904, .919), "steps": (-1.38, .890, .310),
-        "arches": (0, .915, .372), "railcover": (-2.905, .856, 1.140), "rearbumper": (-3.605, 0, .450), "taillamps": (-3.427, .735, 1.140), "plateholder": (-3.502, .278, .960)}
+SPOT = {"bumper": (.890, 0, .540), "foglamps": (.683, .742, .424), "headlamps": (.618, .660, .828), "grille": (.793, 0, .819), "mirrors": (-.63, .823, 1.150), "handles": (-1.397, .904, .919), "steps": (-1.38, .890, .310),
+        "arches": (0, .915, .372), "railcover": (-2.905, .858, 1.140), "rearbumper": (-3.605, 0, .450), "taillamps": (-3.440, .735, 1.140), "plateholder": (-3.502, .278, .960)}
 NOSE = ((0, 0), (.2, -.005), (.3, -.015), (.4, -.025), (.5, -.042), (.6, -.085), (.65, -.121), (.7, -.166), (.75, -.216), (.8, -.275), (.85, -.363), (.88, -.454), (.9, -.534))
 BUMPER = [(0, .235), (.55, .235), (.80, .250), (.895, .280), (.915, .42), (.915, .690), (.872, .775), (.838, .735), (.705, .728), (.617, .738), (.527, .757), (.458, .771), (0, .768)]
-TAIL = ((0, 0), (.4, -.018), (.6, -.040), (.75, -.062), (.8, -.129), (.85, -.278), (.88, -.424), (.9, -.741))
+TAIL = ((0, 0), (.4, -.018), (.6, -.040), (.75, -.062), (.8, -.071), (.85, -.176), (.88, -.334), (.9, -.633))
 
 
 def _both(table):
@@ -660,16 +660,16 @@ SLOTS = (
          drawn=("HEAD LAMP", "DAY LIGHT", "POSITION LAMP", "INDICATOR"), pair=True, room=(.20, .06), form="city_van", corner=(.25, .50), tags=TAGS,
          bow=((-.20, .102), (-.12, .071), (-.04, .029), (0, 0), (.04, -.035), (.08, -.078), (.12, -.131), (.16, -.194), (.20, -.269)), lean=((-.11, .088), (-.055, .042), (0, 0), (.055, -.035), (.11, -.077))),
     Slot("grille", SPOT["grille"], tuple(about(SPOT["grille"], up(BAND))), drawn=("GRILLE", "BADGE@front"), room=(.16, .07), tags=TAGS, bow=_both(((0, 0), (.16, -.008), (.24, -.016), (.32, -.030), (.40, -.048), (.48, -.074))), lean=((-.055, .032), (0, 0), (.055, -.033))),
-    Slot("mirrors", SPOT["mirrors"], corners(-.20, -.10, .08, .15), look="side", drawn=("MIRROR",), pair=True, open=False, room=(.05, .30), tags=TAGS, lean=((-.10, .020), (0, 0), (.15, -.027))),
+    Slot("mirrors", SPOT["mirrors"], corners(-.20, -.10, .08, .15), look="side", drawn=("MIRROR",), pair=True, open=False, room=(.05, .30), tags=TAGS, bow=((-.2, .014), (0, 0), (.2, -.012)), lean=((-.10, .024), (-.05, .010), (0, 0), (.15, -.026))),
     Slot("handles", SPOT["handles"], corners(-.17, -.070, .17, .070), look="side", drawn=("DOOR HANDLE@side", "DOOR LOCK@side"), pair=True, open=False, room=(.05, .09), tags=TAGS, sized=_handles, lean=((-.09, .010), (0, 0), (.09, -.015))),
     Slot("steps", SPOT["steps"], corners(-.86, -.045, .86, .045), look="side", pair=True, open=False, room=(.35, .20), tags=TAGS, sized=_steps, label="Side step", lean=((-.03, -.007), (0, 0), (.06, .009))),
     Slot("arches", SPOT["arches"], _arch_edge(), look="side", pair=True, open=False, room=(.012, .07), tags=TAGS, sized=lambda v: {"also": (Also((-v.wheelbase, *SPOT["arches"][1:])),)}),
     Slot("railcover", SPOT["railcover"], corners(-.37, -.03, .37, .03), look="side", drawn=("DOOR RAIL",), pair="right", room=(.07, .05), tags=TAGS, only={"side_door": ("right", "both")}, sized=_rail,
          bow=((-.4, -.044), (-.3, -.023), (-.2, -.010), (0, 0), (.4, .005))),
     Slot("rearbumper", outline=tuple(about(SPOT["rearbumper"], sym([(0, .285), (.80, .285), (.895, .300), (.905, .830), (.712, .830), (.712, .560), (.668, .522), (0, .522)]))), drawn=("REAR BUMPER", "REFLECTOR", "PARK SENSOR@rear", "TOW CAP@rear"), room=(.16, .34),
-         corner=(.12, .62), must=("reflector_red",), bow=_both(TAIL), lean=((-.165, -.100), (-.14, -.055), (-.06, -.014), (-.02, 0), (.02, -.002), (.06, -.035), (.10, -.080), (.38, -.090)), **_rear("rearbumper")),
+         corner=(.12, .62), must=("reflector_red",), bow=_both(TAIL), lean=((-.165, -.140), (-.14, -.080), (-.10, -.030), (-.06, -.014), (-.02, 0), (.02, -.002), (.06, -.030), (.10, -.082), (.30, -.070), (.38, -.090)), **_rear("rearbumper")),
     Slot("taillamps", outline=tuple(about(SPOT["taillamps"], up(LENS))), drawn=("TAIL LAMP",), pair=True, room=(.12, .06), form="city_van_rear", must=("tail", "stop", "indicator", "reversing", "rear_fog"),
-         bow=((-.06, .025), (-.02, .012), (0, 0), (.02, -.016), (.04, -.037), (.06, -.069)), lean=((-.31, .027), (-.155, .019), (0, 0), (.155, -.032), (.31, -.084)), **_rear("taillamps")),
+         bow=((-.06, .013), (-.02, .006), (0, 0), (.02, -.009), (.04, -.023), (.06, -.042)), lean=((-.31, .016), (-.155, .011), (0, 0), (.10, -.015), (.31, -.065)), **_rear("taillamps")),
     Slot("plateholder", outline=corners(-.360, -.112, .360, .112), drawn=("NUMBER PLATE@rear", "PLATE HOLDER", "PLATE VISOR", "PLATE LAMP"), open=False, room=(.045, .08), bow=((-.36, .009), (-.12, .006), (0, 0), (.12, -.010), (.36, -.037)), lean=(), **_rear("plateholder")),
 )
 # lengths, wheelbases and what is sold with what: tasks/0887/REF-vans.md, type 1. Roof loads and empty weights are estimates

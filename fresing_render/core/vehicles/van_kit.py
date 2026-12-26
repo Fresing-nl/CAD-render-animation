@@ -650,13 +650,13 @@ def halves(p):
 class Sheet:
     """One form as a skin: cut, dressed, sunk. ``look``: ``front`` / ``pair`` (left and right on the front), ``side`` (both sides), ``left``,
     ``right``, ``back``, ``backs`` (left and right on the rear), ``roof``."""
-    def __init__(self, van, form: Form, pressed=None, end=None, grid=(.046, .0016)):
-        """``grid`` = Normal's mesh of the form: its cells, how far it may be off (a form with corners rounder than a cell needs smaller ones)."""
+    def __init__(self, van, form: Form, pressed=None, end=None, grid=(.046, .0016, .09)):
+        """``grid`` = Normal's mesh of the form: its cells, how far it may be off, how far its shine may be off between two points (radians) (a form with corners rounder than a cell needs smaller ones)."""
         near, close = van.near, van.close
         if PLAIN[0]:
             pressed = None
         self.S = Shape(form, .029 if close else grid[0] if near else .10 if PLAIN[0] else .08, .00030 if close else grid[1] if near else .014 if PLAIN[0] else .004, height=pressed if pressed and pressed.of else None, scores=pressed.scores if pressed else (),
-                       lips=near, end=end, fine=(.025, .0005, .008) if close else (.09, .0018, .030) if near else None if PLAIN[0] else (.13, .003, .045))
+                       lips=near, end=end, fine=(.025, .0005, .008) if close else (grid[2], .0018, .030) if near else None if PLAIN[0] else (.13, .003, .045))
         self.S.parts = van.out
         self.van, self.B, self.out, self.near = van, form, van.out, near
         self.brow = lambda y: 0 * y + form.front + .3                                 # look "screen" = the front seen from here on, x at y: a windscreen whose foot lies lower than the bonnet's rear edge

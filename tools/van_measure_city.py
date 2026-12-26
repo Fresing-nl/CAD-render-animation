@@ -95,9 +95,8 @@ def measure(size="", keep=""):
         e = 1000 * M.far(M.dense(P, closed=key == "lamp"), o)
         add(nm + ": largest distance between the two outlines", 0, e.max())
         add(nm + ": distance on average", 0, e.mean())
-    P = np.concatenate([p.V for p in of("BONNET")])
     b = np.array(R["bonnet"])
-    ours = np.array([P[np.abs(P[:, 1] - q) < .012, 0].min() for q in b[:, 0]])
+    ours = np.array([_cut(of("BONNET"), 1, q + 1e-6)[:, 0].min() for q in b[:, 0]])
     add("Bonnet: rear edge from above, largest distance", 0, 1000 * np.abs(ours - b[:, 1]).max())
     lines["Bonnet's rear edge, from above"] = ([(q, w) for q, w in b], [(q, w) for q, w in zip(b[:, 0], ours)])
     A = np.array(R["arch"])
@@ -128,10 +127,21 @@ def _bow(z, x):
     return ((x - x[0]) * (z[-1] - z[0]) - (z - z[0]) * (x[-1] - x[0])) / a
 
 
+def _cut(parts, axis, at):
+    """Where the triangles of some parts pass through a plane -> points."""
+    out = [np.zeros((0, 3))]
+    for p in parts:
+        E = np.concatenate([p.T[:, [0, 1]], p.T[:, [1, 2]], p.T[:, [2, 0]]])
+        a, b = p.V[E[:, 0]], p.V[E[:, 1]]
+        u, w = a[:, axis] - at, b[:, axis] - at
+        on = u * w < 0
+        out.append(a[on] + (b[on] - a[on]) * (u[on] / (u[on] - w[on]))[:, None])
+    return np.concatenate(out)
+
+
 def _edge(parts, z):
     """x of the rearmost point at a height."""
-    P = np.concatenate([p.V for p in parts])
-    return P[np.abs(P[:, 2] - z) < .02, 0].min()
+    return _cut(parts, 2, z)[:, 0].min()
 
 
 def steps(m):
