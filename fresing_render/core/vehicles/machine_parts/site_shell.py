@@ -85,14 +85,17 @@ def mesh(x, y, w, z0, z1, way, lean=0.0, bars=9, mat="blackpaint") -> list:
     return [p.moved(R, (x, y, (z0 + z1) / 2)) for p in out]
 
 
-def letters(text, high, at, to=(0, 1, 0)) -> list:
-    """Big painted letters in the middle of a place on a side that looks ``to``. Close-up only."""
+def letters(text, high, at, to=(0, 1, 0), wide=9.0, mat=None) -> list:
+    """Big painted letters in the middle of a place on a side that looks ``to``, smaller where they would be wider than ``wide``. Close-up only."""
     if not K.close():
         return []
     q, w = X.bold(text, high), K.against(at, to)
     a = min(p.V[:, 0].min() for p in q)
     b = max(p.V[:, 0].max() for p in q)
-    return [p.moved(t=(-(a + b) / 2, 0, 0)).moved(*w) for p in q]
+    k = min(1.0, wide / (b - a))
+    for p in q:
+        p.mat = mat or p.mat
+    return [p.moved(t=(-(a + b) / 2, 0, 0)).moved(np.diag([k, k, 1.0])).moved(*w) for p in q]
 
 
 def latch(x, y, z, s) -> list:

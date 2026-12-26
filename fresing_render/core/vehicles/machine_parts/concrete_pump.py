@@ -20,7 +20,7 @@ T = .036
 FOOT = .26
 OPEN = 78.0
 MOVES = (Move("hood_left", "Hood open, left side", 0.0, OPEN, "°", 2.0), Move("hood_right", "Hood open, right side", 0.0, OPEN, "°", 2.0), Move("grille", "Hopper's grille open", 0.0, 100.0, "°", 5.0),
-         Move("agitator", "Agitator turned", -180.0, 180.0, "°", 5.0), Move("s_pipe", "S-pipe swung over", -1.0, 1.0, "", .1, 1.0))
+         Move("agitator", "Agitator turned", -180.0, 180.0, "°", 5.0), Move("s_pipe", "S-pipe, from one cylinder (-1) to the other (1)", -1.0, 1.0, "", .1, 1.0))
 FEET = (Move("feet_down", "Feet wound down", 0.0, FOOT, "m", .01),)
 
 

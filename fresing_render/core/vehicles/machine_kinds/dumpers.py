@@ -53,7 +53,8 @@ def site_plan(g) -> Plan:
     deck = floor + .74 * k ** .5
     back = x1 - g.room
     on = (g.rear + back) / 2                                          # on the hood, which falls a little to the rear
-    return Plan(g.rear, g.face, .28 * k, floor, deck, seat, (g.room, min(g.width - .10, 1.70)), (.48 * k, 0.0, .80 * k), g.width, g.face, waist=waist, mounts={"hood": Mount((on, 0.0, deck - .10 * k * (back - .02 - on) / (back - .02 - g.rear - .16 * k)), (0, 0, 1), .3 * k)},
+    solids = ((back, x1 + .11, g.width / 2, floor, g.top, False),)     # the driver's place with its lamps in front: a tub turned to the side while the machine is bent
+    return Plan(g.rear, g.face, .28 * k, floor, deck, seat, (g.room, min(g.width - .10, 1.70)), (.48 * k, 0.0, .80 * k), g.width, g.face, waist=waist, solids=solids, mounts={"hood": Mount((on, 0.0, deck - .10 * k * (back - .02 - on) / (back - .02 - g.rear - .16 * k)), (0, 0, 1), .3 * k)},
                 exhaust=(back - .12 * k, -.42 * k, deck - .03))
 
 

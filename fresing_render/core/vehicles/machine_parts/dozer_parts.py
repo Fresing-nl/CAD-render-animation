@@ -11,6 +11,7 @@ import numpy as np
 from .. import earth_kit as X
 from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded, tube
 from ..kit import FRONT, SIDE, Model, part, rbox, revolve
+from ..machine_arm import Line
 from ._kit import Arm, Bench, Body, Extra, Move, Node, Number, Put, Ram, Rig, Shape, hose
 from .loader_bodies import lamp, rail
 from .site_shell import AHEAD, UP, latch, letters, shell, tread, z_at
@@ -107,8 +108,8 @@ def body(q):
             b.add(*shell("REAR HOOD", "body", o, [.02, .05, .30 * s, .10 * s, .06 * s], ht, .07 * s, back=(ht * .66, lo + .20 * s, z2 - .36 * s, 9), gaps=(rounded([(xt - .08 * s, lo + .08 * s), (v.rear + .16 * s, lo + .08 * s), (v.rear + .16 * s, z2 - .34 * s), (xt - .08 * s, z2 - .16 * s)], .05, 4),)))
             zr = lo + .14 * s
         for e in BOTH:                                                # its name behind the cab, clear of the cylinders; on the old one in front
-            xn_, zn_ = ((xt + v.rear) / 2 + .06 * s, zf + .52 * s) if not q.round_tank else (xn - .42 * s, zd - .38 * s)
-            b.add(*letters(f"FR {v.lifts:.0f}", .19 * s, (xn_, e * ((h if q.round_tank else ht) + .0008), zn_), (0, e, 0)))
+            xn_, zn_, wn = ((xt + v.rear) / 2 + .02 * s, zf + .52 * s, .60 * (xt - v.rear)) if not q.round_tank else (xn - .30 * s, zd - .30 * s, .38 * s)
+            b.add(*letters(f"FR {v.lifts:.0f}", .19 * s, (xn_, e * ((h if q.round_tank else ht) + .0008), zn_), (0, e, 0), wn))
         for e in BOTH if near else ():                                # rear lamps, the hitch
             y = e * ht * .84
             b.lamp("REAR LAMP", f"tail.{'L' if e > 0 else 'R'}", "tail", (.012, .07, .07), (v.rear + .004, y, zr), (-1, 0, 0), .006, "lens_red") if not q.round_tank else None
@@ -178,6 +179,9 @@ def blade(v):
                     out += X.screw((x - .002, y, z * e - low), (.1 * e, 0, -d), .020 * s, "castiron", washer=False)
         for q in BOTH:                                                # the end bits, a little deeper
             out.append(X.slab("END BIT", "worn", np.concatenate([Eo + [0, -.020], E[::-1] + [0, -.020]]), SIDE, *sorted((q * (H - .22 * s), q * (H + .012 * s))), 0))
+            for y, z in ((H - .16 * s, .45), (H - .05 * s, .45), (H - .16 * s, .80), (H - .05 * s, .80)) if K.close() else ():
+                x, d = (float(np.interp(c * e - low, Eo[:, 1], Eo[:, 0])) for c in (z, z + .1))
+                out += X.screw((x - .002, q * y, z * e - low), (.1 * e, 0, x - d), .020 * s, "castiron", washer=False)
         # ---- its back: two beams, ribs between, the rolled top edge
         xb = lambda z: float(np.interp(z - low, B[:, 1], B[:, 0]))    # noqa: E731
         deep = .13 * s
@@ -239,6 +243,25 @@ def swing(xh, zh, xe, moves):
     return lambda h: math.degrees(math.asin(max(-1, min(1, (h - zh) / R))) - a0)
 
 
+def lift_hoses(v, base, rams) -> list:
+    """Each lifting cylinder's two hoses: out of the hood beside its pin and along the barrel."""
+    s, out = dict(v.n)["big"], []
+    for r in rams:
+        if not r.id.startswith("lift_"):
+            continue
+        for k, (f, up) in enumerate(((.20, .0), (.42, .035))):
+            def path(at, p, r=r, f=f, up=up):
+                A, B = np.array(r.a[1], float), np.asarray(at(*r.b, base), float)
+                u = (B - A) / np.linalg.norm(B - A)
+                q = np.sign(A[1])
+                n = np.array([u[2], 0, -u[0]]) * (1 if u[2] > 0 else -1)          # square to the barrel, ahead and up
+                n = n if n[2] > 0 else -n
+                P = [A + [-.10 * s - up, -q * .16 * s, .13 * s], A + [-.05 * s - up, -q * .02 * s, .15 * s], A + u * .10 * s + n * (r.r * 1.35 + up * .5), A + u * f * s + n * r.r * 1.22, A + u * (f + .05) * s + n * r.r * .7]
+                return [tuple(c) for c in K.through(P, .03)]
+            out.append(Line(f"{r.id}_hose_{k + 1}", "Hose to the lifting cylinder", base, path, "hose", {"r": .010}, False))
+    return out
+
+
 def inside(v, base) -> Rig:
     """The frame inside the tracks; the blade turns on its ball, tilts and lifts: six ways."""
     W, h, n = sizes_of(v)
@@ -262,7 +285,7 @@ def inside(v, base) -> Rig:
     lines = [hose(f"blade_hose_{k + 1}", "Hose to the blade", base, (base, (v.nose + .01, (.10 + .07 * k) * s, zh + .42 * s)), (1, 0, .2), ("swivel", (xb - .04 * s, (.05 + .05 * k) * s, zb + .52 * s)), (-1, 0, .5), .012, 1.03) for k in range(2)]
     moves = [Move("raise", MOVES[0].label, -round(n["down"], 2), round(n["up"], 2), "m", .01, .30), Move("angle", MOVES[1].label, -24.0, 24.0), Move("tilt", MOVES[2].label, -7.5, 7.5, "°", .5)]
     marks = [("blade", (x, q * W / 2, z)) for q in BOTH for x, z in ((xe, 0.0), (xe - .02 * h, h))]
-    return Rig(moves, nodes, puts, rams, lines, ("blade", (xe, 0, .02)), marks)
+    return Rig(moves, nodes, puts, rams, lines + lift_hoses(v, base, rams), ("blade", (xe, 0, .02)), marks)
 
 
 def outside(v, base) -> Rig:
@@ -295,7 +318,7 @@ def outside(v, base) -> Rig:
     moves = [Move("raise", MOVES[0].label, -round(n["down"], 2), round(n["up"], 2), "m", .01, .30), Move("tilt", MOVES[2].label, -4.0, 4.0, "°", .5)]
     w = (W * .14) * math.tan(math.radians(20))
     marks = [("blade", (x + w, q * W / 2, z)) for q in BOTH for x, z in ((xe, 0.0), (xe - .02 * h, h))]
-    return Rig(moves, nodes, puts, rams, [], ("blade", (xe, 0, .02)), marks)
+    return Rig(moves, nodes, puts, rams, lift_hoses(v, base, rams), ("blade", (xe, 0, .02)), marks)
 
 
 MOVES = (Move("raise", "Blade's edge at", -.80, 1.50, "m", .01, .30), Move("angle", "Blade turned", -24.0, 24.0), Move("tilt", "Blade tilted", -7.5, 7.5, "°", .5))
@@ -455,7 +478,7 @@ def rip_beam(v):
 
 def winch(v, base) -> Rig:
     s = dict(v.n)["big"]
-    return Rig([], [], [Put("dozer_winch", {"r": round(.20 * s, 3), "drop": round(1.35 * v.tyre_r - v.under, 3)}, base, (v.rear - .06 * s, 0, 1.35 * v.tyre_r), "arm")], [], [], None, [(base, (v.rear - .50 * s, 0, 1.35 * v.tyre_r))])
+    return Rig([], [], [Put("dozer_winch", {"r": round(.20 * s, 3), "drop": round(1.35 * v.tyre_r - v.under, 3)}, base, (v.rear - .035 * s, 0, 1.35 * v.tyre_r), "arm")], [], [], None, [(base, (v.rear - .50 * s, 0, 1.35 * v.tyre_r))])
 
 
 @drawn

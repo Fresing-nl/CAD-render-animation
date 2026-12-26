@@ -415,7 +415,7 @@
     "12.5 t of the eighties",
     "roller_soil",
     "12",
-    "body=soil_roller_old,run=soil_old,place=dozer_canopy",
+    "body=soil_roller_old,run=soil_old,place=roller_canopy",
     "",
     "corner",
     ""

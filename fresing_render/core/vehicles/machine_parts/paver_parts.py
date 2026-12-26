@@ -95,7 +95,8 @@ def body(q):
         cover = lambda a, c: rounded([(a, lo), (c, lo), (c, up), (a, up)], .03, 3)                        # noqa: E731
         m = (xe + x0) / 2
         b.add(*shell("SIDE PANEL", "body", o, [.12 * s, .034, .034, .05, .16 * s], h, q.e * .7 * s, gaps=(cover(m + .03, x0 - .10 * s), cover(xe + .14 * s, m - .03)), pockets=((xe + .26 * s, m - .14 * s, lo + .08 * s, up - .08 * s, 4),)))
-        b.add(*letters(f"FR {v.lifts:.0f}", .20 * s, (m + (x0 - .1 * s - m) / 2, h + .0008, (lo + up) / 2)), *letters(f"FR {v.lifts:.0f}", .20 * s, (m + (x0 - .1 * s - m) / 2, -h - .0008, (lo + up) / 2), (0, -1, 0)))
+        xl, xw = (m + .03 + x0 - .10 * s) / 2, x0 - .10 * s - m - .03
+        b.add(*(p for e in BOTH for p in letters(f"FR {v.lifts:.0f}", .20 * s, (xl, e * (h + .0008), (lo + up) / 2), (0, e, 0), .74 * xw)))
         # ---- behind: the augers that spread, their box in the middle, what holds them
         xa, za, R = v.rear - .30 * s, .30 * s, .17 * s
         w = H - .06 * s
@@ -292,8 +293,8 @@ def side(v):
         for x in np.linspace(x0 + .10 * s, x1 - .10 * s, 5):         # ribs under it
             out.append(X.slab("HOPPER RIB", "body", np.concatenate([line[1:], (X.shifted(line, -.055 * s))[1:][::-1]]), FRONT, x - .006, x + .006, 0))
         xr, y, zz = .80 * s, .42 * s, .035 * s
-        zb = float(np.interp(y, line[:, 0], line[:, 1]))
-        out += [X.slab("CYLINDER EAR", "castiron", rounded([(y - .06 * s, zb + .004), (y - .04 * s, zz - .035 * s), (y + .04 * s, zz - .035 * s), (y + .06 * s, zb + .012)], .02 * s, pick(4, 1, 1)), FRONT, xr + d * .052 * s - .006, xr + d * .052 * s + .006, 0) for d in BOTH]
+        zb = lambda a: float(np.interp(a, line[:, 0], line[:, 1])) + .004      # noqa: E731    (inside the sheet, not through it)
+        out += [X.slab("CYLINDER EAR", "castiron", rounded([(y - .06 * s, zb(y - .06 * s)), (y - .04 * s, zz - .035 * s), (y + .04 * s, zz - .035 * s), (y + .06 * s, zb(y + .06 * s))], .02 * s, pick(4, 1, 1)), FRONT, xr + d * .052 * s - .006, xr + d * .052 * s + .006, 0) for d in BOTH]
         out.append(tube("CYLINDER PIN", "castiron", [(xr - .068 * s, y, zz), (xr + .068 * s, y, zz)], .020 * s, pick(12, 6, 4)))
         o = [(-.02 * s, -.02), (b * .92, z * .8), (W - .14 * s, h * .9), (W - .18 * s, h * .9 + .005), (.20 * s, .34 * s), (-.02 * s, .30 * s)]
         out.append(X.slab("RUBBER APRON", "rubber", rounded(o, [0, .06, .02, .02, .10, .02], n), FRONT, x1 + .001, x1 + .009, 0))

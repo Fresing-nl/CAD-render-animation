@@ -112,7 +112,7 @@ def body(v):
         b.add(P.box("TANK BRACKET", "chassis", (ta + tb) / 2 - .05, (ta + tb) / 2 + .05, *sorted((s * (y + .03), s * (yi + .03))), zr + .02, z1 - .02, 0))
         b.add(P.drum("TANK CAP", "container" if s > 0 else "blackpaint", .045, 0, .024, ((ta + tb) / 2 + .12, s * (yo - .10), z1 + .003), (0, 0, 1), .005, pick(26, 9, 5)))
         b.add(rbox("SIDE REFLECTOR", "reflex_amber", (.09, .006, .036), ((ta + tb) / 2, s * (yo + .002), zu + .11), 0, 0))
-        b.add(*(letters(f"FR {int(dict(v.n)['mark'])}", .108 * k, ((ta + tb) / 2, s * (yo + .0008), zu + .27 * k), (0, s, 0)) if s > 0 else []))
+        b.add(*(letters(f"FR {int(dict(v.n)['mark'])}", .092 * k, ((ta + tb) / 2, s * (yo + .0008), zu + .27 * k), (0, s, 0)) if s > 0 else []))
         # mudguards
         for x, p0, p1 in ((0.0, 25, 158), (-wb, 28, 158)):
             b.add(*fender("MUDGUARD", "plastic", x, R * .985, R + .055, p0, p1, s * (w - v.tyre_w - .02), s * (w - .01), .010, .03))
@@ -120,7 +120,7 @@ def body(v):
             xg, zg = x + (R + .058) * math.cos(math.radians(a_)), R * .985 + (R + .058) * math.sin(math.radians(a_))
             ym = s * (w - v.tyre_w * .5 - .02)
             b.add(P.box("MUDGUARD ARM", "chassis", *sorted((xg - e * .012, xg + e * .20)), ym - .10, ym + .10, zg - .030, zg - .004, pick(.004, 0, 0)))
-    b.add(*louvres("OIL COOLER", ta + .10, tb - .10, zu + .16, z1 - .02, 9, -(w - .098), -1, .004)) if K.close() else None
+    b.add(*louvres("OIL COOLER", ta + .10, tb - .10, zu + .16, z1 - .02, 9, -(w - .088), -1, .012)) if K.close() else None
     # ---- in front: the driver's platform on the left with its steps, on the right a deck of tread plate, the towers of the arms
     c0, c1, ca, cb = a.cab
     b.add(X.pressed("PLATFORM", "body", [(c0 - .02, zr + .02), (c1 - .02, zr + .02), (c1 + .02, zr + .16), (c1 + .02, v.floor), (c0 - .02, v.floor)], [.02, .06, .04, .01, .01], SIDE, ca - .02, cb, .010, pick(5, 2, 1), pick(3, 1, 1)))
@@ -304,6 +304,7 @@ def cradle(v):
     ue = -1.62 * a.b - .020
     out += [P.spun("DRUM GEAR BOX", "castiron", [(0, ua - .06 * k), (.13 * k, ua - .06 * k), (.17 * k, ua), (.17 * k, ue - .06 * k), (.21 * k, ue - .055 * k), (.21 * k, ue + .002), (0, ue + .002)], (0, 0, h), (1, 0, 0), n), P.drum("DRUM MOTOR", "greypaint", .075 * k, ua - .24 * k, ua - .05 * k, (0, 0, h), (1, 0, 0), .010, pick(26, 9, 5))]
     out += few(*[X.screw((ua - .002, .19 * k * math.cos(w), h + .19 * k * math.sin(w)), (-1, 0, 0), .014) for w in np.arange(10) * math.pi / 5], K.hose([(ua - .16 * k, .05 * k, h - .05 * k), (ua - .17 * k, .10 * k, h - .30 * k), (ua - .06 * k, .16 * k, w0 + .20 * k), (ua - .01, .18 * k, w0 + .06 * k)], .012, ends=False), K.hose([(ua - .12 * k, .07 * k, h), (ua - .13 * k, .16 * k, h - .30 * k), (ua - .05 * k, .21 * k, w0 + .20 * k), (ua - .01, .23 * k, w0 + .06 * k)], .012, ends=False))
+    out += few(P.box("HOSE BLOCK", "zinc", ua - .035 * k, ua + .004, .145 * k, .265 * k, w0 + .035 * k, w0 + .095 * k, 0))
     # in front: a beam across, two posts with the rollers under the track
     um, rr = track(a)
     q = math.radians(36)
@@ -466,7 +467,6 @@ def arms(v):
             ya, yb = s * (w - t + .004), s * (w - .155 * k)
             out += [tube("CYLINDER PIN", "castiron", [(x, ya, z), (x, yb, z)], r, pick(22, 9, 5)), P.spun("PIN EYE", "body", [(r * .98, 0), (r * 1.9, 0), (r * 1.7, .030 * k), (r * .98, .030 * k)], (x, ya, z), (0, -s, 0), pick(26, 10, 5))]
         out += few(X.pipe([(.14 * L, s * (w - t - .016), .03 * k), (.30 * L, s * (w - t - .016), .05 * k), (tx - .05 * k, s * (w - t - .016), tz + .012 * k)], .009, .10), X.clamp((.24 * L, s * (w - t), .043 * k), (0, -s, 0), (1, 0, .1), 1, .03, .009))
-        out += few(P.box("REFLECTOR STRIP", "signal", .62 * L, .62 * L + .22 * k, *sorted((s * (w + t), s * (w + t + .0008))), -.03 * k, .03 * k, 0))
     xc = L - .30 * k
     r = .052 * k
     out.append(X.turned("CROSS TUBE", "body", [(r * .8, -w + t - .002), (r, -w + t - .002), (r, w - t + .002), (r * .8, w - t + .002)], pick(32, 12, 6)).moved(t=(xc, 0, -.02 * k)))

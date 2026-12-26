@@ -366,9 +366,9 @@ def weight(q):
 
 # --------------------------------------------------------------------------------------------- the cab
 CAB = C.Look(front=((.05, -.04), (.0, .10), (.0, .40), (.10, .93)), back=((.95, .93), (1.0, .50), (1.0, -.04)), round_=(.05, .8, .9, .09, .09, .8, .05), left=(("door", .04, .62, .03), ("pane", .67, .955, .34)), right=(("pane", .04, .60, .30), ("pane", .64, .955, .34)),
-             rear=.34, posts=.058, over=(.04, .03, .02), high=.09, pad=False, mirrors=.15, lamps=1, seat=.56, lever=False)
+             rear=.34, posts=.058, over=(.04, .03, .02), high=.09, pad=False, mirrors=.15, lamps=1, seat=.56, wheel=False)
 CAB_OLD = C.Look(front=((.02, -.04), (.0, .04), (.0, .40), (.05, .93)), back=((.98, .93), (1.0, .42), (1.0, -.04)), round_=(.03, .3, .3, .05, .05, .3, .03), left=(("door", .035, .60, .02), ("pane", .665, .955, .40)), right=(("pane", .035, .50, .40), ("pane", .54, .955, .40)),
-                 posts=.080, frame="body", roof="body", over=(.08, .05, .03), high=.08, pad=False, mirrors=.15, lamps=1, lever=False)
+                 posts=.080, frame="body", roof="body", over=(.08, .05, .03), high=.08, pad=False, mirrors=.15, lamps=1, wheel=False)
 
 
 def guarded(look):

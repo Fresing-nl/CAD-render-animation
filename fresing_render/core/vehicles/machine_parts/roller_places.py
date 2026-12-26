@@ -4,6 +4,8 @@ from __future__ import annotations
 from .. import earth_kit as X
 from ..earth_kit import BOTH, drawn, few, pick, rounded, tube
 from ..kit import SIDE, TOP, Model, rbox
+from types import SimpleNamespace
+
 from . import earth_cabs as C
 from ._kit import Mount, Place
 
@@ -23,8 +25,8 @@ def open_seat(v):
     x0, x1, w, z0, zt = x - L / 2, x + L / 2, W / 2, v.floor, v.top
     h = min(.40, .30 * (zt - z0))
     m = Model([X.slab("DRIVER'S FLOOR", "rubber", rounded([(x0 + .03, y - w + .03), (x1 - .02, y - w + .05), (x1 - .02, y + w - .05), (x0 + .03, y + w - .03)], .04, pick(3, 1, 1)), TOP, z0 - .02, z0 + .010, 0)])
-    xs = x0 + .36
-    C.driver(m, xs, y, z0 + .010, slim=min(1.0, W / 1.05), pedals=False, high=h, console=-1)
+    xs, foot, near_ = C.room_for(SimpleNamespace(k=SimpleNamespace(seat=1 - .36 / L), z0=z0, x=lambda a: x1 - a * L, front_at=lambda _z: x1 + .05))
+    C.driver(m, xs, y, z0 + .010, slim=min(1.0, W / 1.05), pedals=False, high=h, console=-1, foot=foot, near_=near_)
     out = m.parts
     # the bar: a hoop behind the seat, its feet bolted to the floor, a joint half way where it folds for a trailer
     r, xb, ye = .030, x0 + .055, w - .055

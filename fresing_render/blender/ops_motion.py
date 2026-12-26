@@ -316,8 +316,9 @@ class FRESING_OT_joint_pick_axis(bpy.types.Operator):
                 joints.note_rests(scene, j)              # task 0558: parts that rest on another joint's parts
             else:
                 j = _active_joint(context)
-                joints.set_axis(scene, j, origin, direction, ref=ob)
-                msg = f"Axis of '{j.name}' set on a {desc}"
+                name = j.name
+                joints.set_axis(scene, j, origin, direction, ref=ob)     # (may change the joint list)
+                msg = f"Axis of '{name}' set on a {desc}"
         except RuntimeError as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
@@ -351,12 +352,12 @@ class FRESING_OT_joint_sits_on(bpy.types.Operator):
             self.report({"WARNING"}, "That joint or part is no longer in the project")
             return {"CANCELLED"}
         try:
-            joints.set_base(scene, j, onto)
+            joints.set_base(scene, j, onto)               # (may change the joint list)
         except RuntimeError as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
         name = onto.get(build.PROP_NAME, onto.name)
-        msg = f"'{j.name}' sits on {name} now and moves along with it"
+        msg = f"'{self.joint}' sits on {name} now and moves along with it"
         scene.fresing.last_message = msg
         self.report({"INFO"}, msg)
         return {"FINISHED"}
@@ -638,8 +639,9 @@ class FRESING_OT_joint_follow(bpy.types.Operator):
         j = _active_joint(context)
         if self.mode == "FREE":
             if j.follows:
-                joints.set_follows(scene, j, "")
-                j["_follow_error"] = ""
+                name = j.name
+                joints.set_follows(scene, j, "")       # (may change the joint list)
+                joints.find(scene, name)["_follow_error"] = ""
             return {"FINISHED"}
         if j.follows:
             return {"FINISHED"}

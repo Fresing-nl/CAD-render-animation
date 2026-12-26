@@ -102,7 +102,7 @@ def yoke(v):
     t = .018
     out = []
     o = [(-h - t, .045), (-h - t, zb + .13), (-h + .15, zb - t), (h - .15, zb - t), (h + t, zb + .13), (h + t, .045), (h - t, .045), (h - t, zb + .14), (h - .16, zb + t), (-h + .16, zb + t), (-h + t, zb + .14), (-h + t, .045)]
-    out.append(X.slab("DRUM YOKE", "body", rounded(o, [.004, .10, .10, .10, .10, .004, .004, .08, .08, .08, .08, .004], pick(6, 2, 1)), SIDE, -.024, .024, pick(.005, 0, 0), seg=1))
+    out.append(X.slab("DRUM YOKE", "body", rounded(o, [.004, .10, .10, .10, .10, .004, .004, .08, .08, .08, .08, .004], pick(6, 2, 1)), SIDE, -.024, .024, pick(.003, 0, 0), seg=1))
     n = pick(22, 9, 5)
     for s in BOTH:
         out.append(tube("STUB SHAFT", "zinc", [(s * (h - t + .002), 0, 0), (s * (a.half + (.146 if s < 0 else .058)), 0, 0)], .0215, n))
@@ -131,7 +131,7 @@ def motor(v):
     if K.close():
         out += [X.slab("MOTOR VENT", "dark", P.rect(-.085, .085, z - .004, z + .004, .003, 2), FRONT, xb1 - .001, xb1 + .0008, 0) for z in np.linspace(-.12, -.02, 6)]
         out += [p for q in BOTH for z in (-.145, .075) for p in X.screw((xb1, q * .12, z), (1, 0, 0), .009, washer=False)]
-        out += [p for s in BOTH for p in letters(f"FR {int(dict(v.n)['litres'])}", .026, ((xb0 + .048 + xb1) / 2 - .004, s * .1508, -.05), (0, s, 0))]
+        out += [p for s in BOTH for p in letters(f"FR {int(dict(v.n)['litres'])}", .026, ((xb0 + .048 + xb1) / 2 - .004, s * .1508, -.05), (0, s, 0), mat="white")]
         out += [P.box("SWITCH", "blackpaint", xb1 - .001, xb1 + .016, -.055, .055, .030, .105, .005), P.drum("SWITCH", "mark_green", .013, 0, .007, (xb1 + .015, -.024, .067), (1, 0, 0), .002, 18), P.drum("SWITCH", "gasred", .013, 0, .010, (xb1 + .015, .024, .067), (1, 0, 0), .002, 18)]
         out += [P.drum("LEAD GLAND", "plastic", .013, 0, .022, ((xb0 + xb1) / 2, -.06, -.169), (0, 0, -1), .002, 14), *K.hose([((xb0 + xb1) / 2, -.06, -.185), ((xb0 + xb1) / 2 + .01, -.05, -.25), ((xb0 + xb1) / 2 + .01, .02, -.27), ((xb0 + xb1) / 2, .05, -.23)], .006, ends=False), P.drum("PLUG", "plastic", .024, 0, .060, ((xb0 + xb1) / 2, .045, -.24), (0, .3, 1), .004, 20)]
     return Model(X.flat(out))

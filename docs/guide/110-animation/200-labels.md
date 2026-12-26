@@ -14,7 +14,8 @@ A label is a few words in a box with a thin line to a spot on a part: "Gripper",
 4. The spot belongs to the part you clicked: when that part moves in an animation, the line follows it in
    every frame. When the part is hidden (a **Hide** step, or its subassembly is hidden), its label is hidden too.
 5. **Only during**: pick an animation step and the label shows only while that step happens, fading in
-   and out. Empty: all the time. In stills every label that is on shows.
+   and out. Empty: all the time. In stills every label that is on shows. The same with one click: **Labels** in
+   [Add to the animation](#scenes-and-music-on-the-time-line).
 6. **Move the point** clicks a new spot; **Select part** shows which part the label points at.
    **Text size** makes all words bigger or smaller; **Draw labels in renders** switches them all off.
    **Show in the camera view** draws them over the 3D view's camera view as the video has them

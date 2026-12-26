@@ -743,6 +743,11 @@ def remove(scene, crane) -> dict:
     from . import lifting_rig, lifting_rope           # task 0232: a load on its hook is set down, its rope goes
     with on_still_sea(scene):                         # (task 0817: set down where the ship rests)
         lifting_rig.on_crane_removed(scene, crane)
+    from . import vehicle_rig                         # task 0847b: a crane on its own wheels
+    mine = vehicle_rig.of_top(scene, root) if root is not None else None
+    if mine is not None:
+        vehicle_rig.take_off(scene, mine)
+        crane = crane_named(scene, name)
     from . import lifting_multi                       # task 0610: a lift on it stays, says so and plays nothing
     lifting_multi.crane_removed(scene, crane)
     # task 0687: the rope's objects go in the one removal below (unreeve took them out one by one: each a look through

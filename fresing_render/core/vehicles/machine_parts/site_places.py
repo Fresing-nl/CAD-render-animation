@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from types import SimpleNamespace
 
 from .. import earth_kit as X
 from ..earth_kit import BOTH, K, drawn, few, np, pick, rounded, tube
@@ -11,7 +12,7 @@ from .site_shell import UP
 from ._kit import Mount, Place
 
 DOZER = C.Look(front=((.10, -.03), (.0, .10), (.0, .44), (.13, .93)), back=((.93, .93), (1.0, .52), (1.0, -.03)), round_=(.05, .5, .8, .08, .08, .8, .05), left=(("door", .05, .62, .03), ("pane", .67, .955, .36)), right=(("door", .05, .62, .03), ("pane", .67, .955, .36)),
-               rear=.30, posts=.066, over=(.05, .05, .05), mirrors=.0, seat=.56, lamps=2)
+               rear=.30, posts=.066, over=(.05, .05, .05), mirrors=.0, seat=.56, lamps=2, wheel=False)
 
 
 @dataclass(frozen=True)
@@ -57,7 +58,8 @@ def canopy(q):
                 out.append(rbox(name, "blackpaint", (.09, 2 * w - .1, .07), (xp, y, zt - q.thick - .03), 0, 0))
         out.append(X.slab("DRIVER'S FLOOR", "rubber", rounded([(x0 + .02, y - w + .02), (x1 - .02, y - w + .02), (x1 - .02, y + w - .02), (x0 + .02, y + w - .02)], .03, 2), TOP, z0 - .02, z0 + .012, 0))
         m = Model(X.flat(out))
-        C.driver(m, x - .10 * L, y, z0 + .012, wheel=q.wheel, slim=min(1.0, W / 1.1), high=min(.44, (zt - z0) * .26))
+        xs, foot, near_ = C.room_for(SimpleNamespace(k=SimpleNamespace(seat=.60), z0=z0, x=lambda a: x1 - a * L, front_at=lambda _z: x1 + .03))
+        C.driver(m, xs, y, z0 + .012, console=0 if W < .84 else -1, wheel=q.wheel, slim=min(1.0, W / 1.1), high=min(.44, (zt - z0) * .26), foot=foot, near_=near_, side=min(.345, W / 2 - .10))
         if not q.wheel:                                               # levers before the seat, on a box
             m.parts += X.flat([X.pressed("DASHBOARD", "blackpaint", [(x1 - .06, z0), (x1 - .06, z0 + .72), (x1 - .16, z0 + .84), (x1 - .30, z0 + .74), (x1 - .24, z0)], [.01, .03, .04, .04, .01], SIDE, y - w * .60, y + w * .60, .015, pick(4, 1, 1), pick(3, 1, 1)),
                                [tube("LEVER", "blackpaint", [(x1 - .34, y + a, z0), (x1 - .34, y + a, z0 + .55), (x1 - .40, y + a, z0 + .80)], .011, pick(8, 4, 3)) for a in (-.09, .09)], [tube("LEVER", "plastic", [(x1 - .385, y + a, z0 + .74), (x1 - .41, y + a, z0 + .85)], .020, pick(12, 5, 3)) for a in (-.09, .09)],
@@ -78,5 +80,5 @@ def _canopy(i, label, q, weight=2):
     return Place(i, label, canopy(q), weight=weight, asks=("floor", "top", "seat", "room"), mounts=mounts(q), gives=("roof",))
 
 
-MODULES = (C._place("dozer_cab", "Cab with a door on both sides", DOZER, 5), _canopy("dozer_canopy", "Roof on thick posts", CANOPY), _canopy("light_roof", "Roof on thin posts", LIGHT))
+MODULES = (C._place("dozer_cab", "Cab with a door on both sides", DOZER, 5), _canopy("dozer_canopy", "Roof on thick posts", CANOPY), _canopy("roller_canopy", "Roof on thick posts", Roof(.075, .045)), _canopy("light_roof", "Roof on thin posts", LIGHT))
 del np

@@ -58,7 +58,7 @@ class Plan:
     legs: tuple = ()                    # free stretches for legs: ((x from, x to), …), the front one first
     leg_z: float = .6
     mounts: dict = field(default_factory=dict)      # roof_front, roof_rear, hood, rear, side, post, … -> Mount; the driver's place brings the roof's
-    exhaust: tuple = ()                 # where an exhaust comes out: (x, y, z); () = beside the hood's rear
+    exhaust: tuple = ()                 # where an exhaust comes out: (x, y, z), a fourth number: its end turns to that side; () = beside the hood's rear
     bottle: tuple = ()                  # where a gas bottle lies: the middle of its cradle's foot
     flap: tuple = ()                    # the engine's or battery's cover on the side: (x from, x to, y, z from, z to)
     solids: tuple = ()                  # what a tool may not go into: ((x0, x1, half width, z0, z1, turns with the upper part), …)
@@ -251,7 +251,7 @@ FACTS = {
     "tyre_r": "the (front) tyre's radius", "tyre_w": "its width", "rear_r": "the rear tyre's radius", "rear_w": "its width", "tyre": "air, solid or foam", "run": "the wheels' module", "steer": "which wheels steer",
     "swing": "degrees the steered wheels turn at most, the inner one", "clear": "half the width that stays free between the wheels, turned too",
     "drive": "the drive's module", "place": "the driver's place's module", "weight": "the counterweight's module", "tool": "the tool's module", "doors": "closed or open", "n": "the size class's other numbers, as ((name, number), …)",
-    "exhaust": "x, y, z where an exhaust comes out", "bottle": "x, y, z of a gas bottle's cradle", "flap": "x from, x to, y, z from, z to of the engine's or battery's cover",
+    "exhaust": "x, y, z where an exhaust comes out (a fourth number: which side its end turns to)", "bottle": "x, y, z of a gas bottle's cradle", "flap": "x from, x to, y, z from, z to of the engine's or battery's cover",
     "half": "a small thing: half the length of the edge it sits on",
     # shapes: what ``Put.v`` may say
     "long": "a shape's length", "high": "its height", "wide": "its width", "thick": "its wall", "r": "its radius", "bore": "a tube's inner radius", "foot": "a cylinder's barrel: it has the lower eye",

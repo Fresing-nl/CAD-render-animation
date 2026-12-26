@@ -17,7 +17,7 @@ def plan(g) -> Plan:
     x0 = g.rear                                                       # the platform's end
     room = (1.45 * s, round(max(g.full, g.width + .22 * s), 2) - .06)
     seat = (x0 + room[0] / 2, 0.0)
-    return Plan(x0, 1.57 * s, .20 * s, g.floor, 2.05 * s + .04, seat, room, (-.95 * s, 0.0, .52 * s), .9 * s, 1.57 * s, exhaust=(-.62 * s, .55 * s, 2.02 * s), solids=((x0, 1.5 * s, g.full / 2, 0.0, g.floor, False),))
+    return Plan(x0, 1.57 * s, .20 * s, g.floor, 2.05 * s + .04, seat, room, (-.95 * s, 0.0, .52 * s), .9 * s, 1.57 * s, exhaust=(-.62 * s, .55 * s, 2.02 * s, 1), solids=((x0, 1.5 * s, g.full / 2, 0.0, g.floor, False),))
 
 
 MODULE = Machine("paver", "Paver", None, kind=("paver", "Paver"), sizes=SIZES, plan=plan, steers=("skid",),

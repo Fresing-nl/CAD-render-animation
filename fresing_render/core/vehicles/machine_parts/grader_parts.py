@@ -75,6 +75,13 @@ def front(q):
         N = pick(8, 2, 1)
         o = rounded([*top, *low[::-1]], [*rt, *rl[::-1]], N)
         web = X.less(K._ccw(np.array(o)))
+        O = np.array(o)
+
+        def over(x):                                                  # the neck's upper line as it is drawn, its corners round
+            a, c = O, np.roll(O, -1, 0)
+            i = (a[:, 0] - x) * (c[:, 0] - x) <= 0
+            d = np.where(np.abs(c[i, 0] - a[i, 0]) < 1e-9, 1.0, c[i, 0] - a[i, 0])
+            return float((a[i, 1] + (c[i, 1] - a[i, 1]) * np.clip((x - a[i, 0]) / d, 0, 1)).max())
         if near:                                                      # (under its flanges, not in one plane with them)
             web = max(X.K.m3.CrossSection([web]).offset(-.005 * s, m3.JoinType.Miter, 4.0).to_polygons(), key=len)
         b.add(X.slab("NECK", "body", web, SIDE, -h + .012 * s, h - .012 * s, pick(.003, 0, 0), seg=1))
@@ -139,13 +146,15 @@ def front(q):
         # ---- its number, valves and pipes on the neck
         xm = (p["yoke"] + xc) / 2 + .03 * s
         for e in BOTH:
-            b.add(*letters(f"FR {v.lifts:.0f}", .145 * s, (xm, e * (h - .012 * s + .0008), z_at(top, xm) - .175 * s), (0, e, 0)))
+            b.add(*letters(f"FR {v.lifts:.0f}", .115 * s, (xm + .10 * s, e * (h - .012 * s + .0008), z_at(top, xm) - .18 * s), (0, e, 0)))
         if near:
             for k, y in enumerate((.055, .085, .115)):
-                f = [(xc + .10 * s, zt), (xy + .02, zt), (p["circle"] + p["ring"] + .22 * s, zt - .06 * s), (-.34 * s, zp + .42 * s), (-.10 * s, zp + .385 * s)]
-                b.add(tube("PIPE", "steel", K.through([(x, y * s, z + .018 * s) for x, z in f], pick(.04, .15, .5)), .0085 * s, pick(8, 4, 3)))
-            for x in (xc + .24 * s, (xy + p["circle"] + p["ring"]) / 2 + .1 * s, -.75 * s):
-                b.add(rbox("PIPE CLAMP", "blackpaint", (.035, .10 * s, .022 * s), (x, .085 * s, z_at(top, x) + .016 * s), 0, 0))
+                f = np.linspace(xc + .34 * s, -.46 * s, pick(34, 14, 4))              # along the neck's own line, from block to block
+                b.add(tube("PIPE", "steel", [(x, y * s, over(x) + .016 * s) for x in f], .0085 * s, pick(8, 4, 3)))
+            for x in (xc + .34 * s, -.46 * s):
+                b.add(rbox("PIPE BLOCK", "zinc", (.06 * s, .13 * s, .045 * s), (x, .085 * s, over(x) + .016 * s), 0, 0))
+            for x in (xc + .60 * s, (xy + p["circle"] + p["ring"]) / 2 + .1 * s, -.75 * s):
+                b.add(rbox("PIPE CLAMP", "blackpaint", (.035, .10 * s, .022 * s), (x, .085 * s, over(x) + .016 * s), 0, 0))
         L = np.asarray(top[1:5])
         b.boxes = [((x0 - x1_, 2 * h, .36 * s), ((x0 + x1_) / 2, 0, (z0 + z1) / 2 - .16 * s)) for (x0, z0), (x1_, z1) in zip(L, L[1:])] + [((xc - xw, 2 * h, .5 * s), ((xc + xw) / 2, 0, zf - .32 * s))]
         return b.done()

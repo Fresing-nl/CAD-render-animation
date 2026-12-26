@@ -505,6 +505,17 @@ def bold(text, high, weight=.17) -> list:
     return [Part("LETTERS", "ink", V, np.asarray(m3.triangulate(q), int), np.tile((0, 0, 1.0), (len(V), 1)), "body")]
 
 
+def badge(text, x0, x1, z0, z1, y, side, high=9.0) -> list:
+    """The machine's name on a flat side at ``y`` (``side`` 1 = left, -1 = right), as large as fits between ``x0`` and ``x1``, ``z0`` and ``z1``, and in its middle."""
+    q = bold(text, 1.0)
+    if not q:
+        return []
+    lo, hi = min(p.V[:, 0].min() for p in q), max(p.V[:, 0].max() for p in q)
+    h = min(high, (x1 - x0) / (hi - lo), z1 - z0)
+    R, at = K.against(((x0 + x1) / 2, y + side * .0008, (z0 + z1 - h) / 2), (0, side, 0))
+    return [p.moved(t=(-(lo + hi) / 2, 0, 0)).moved(np.asarray(R) * h, at) for p in q]
+
+
 def pipe(pts, r=.013, bend=.05, mat="blackpaint", name="PIPE", nuts=True, n=5) -> list:
     """A steel pipe along corners, each bent with the radius ``bend``, with a nut at both ends."""
     from .machines import bent

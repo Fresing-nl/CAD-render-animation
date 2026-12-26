@@ -81,8 +81,7 @@ def hood(b, k, xh, xr, zt, zb, yh, badge):
     b.add(*grille(xr + .045 * k, -gy, gy, gz0, gz1, -1, 0, 7))
     if K.close():
         for s in BOTH:
-            w = K.against((xh - min(long * .5, .42 * k), s * (yh + .0008), zt - .24 * k), (0, s, 0))
-            b.add(*[p.moved(t=(-(p.V[:, 0].max() + p.V[:, 0].min()) / 2, 0, 0)).moved(*w) for p in X.bold(badge, .105 * k)])
+            b.add(*X.badge(badge, xh - min(long - .20 * k, .72 * k), xh - .06 * k, zt - .27 * k, zt - .12 * k, s * yh, s, .105 * k))
             b.add(X.slab("COVER LATCH", "blackpaint", rounded([(xh - .09 * k, zb + .10 * k), (xh - .05 * k, zb + .10 * k), (xh - .05 * k, zb + .17 * k), (xh - .09 * k, zb + .17 * k)], .008, 3), SIDE, *sorted((s * (yh - .003), s * (yh + .006))), .003))
     if near:
         for s in BOTH:
@@ -158,7 +157,8 @@ def rear(v):
     # ---- in front of the feet: a shield, the lamps on posts beside it that are the hand rails too
     zd = zf + .42
     ys = min(half - .10, .46 * k + .06)
-    b.add(X.pressed("SHIELD", "body", [(-ys, zp - .01), (ys, zp - .01), (ys - .03, zd), (-ys + .03, zd)], [.02, .02, .09, .09], FRONT, xp1 - .055, xp1 - .012, .014, n, g) if near else rbox("SHIELD", "body", (.04, 2 * ys, zd - zp), (xp1 - .035, 0, (zd + zp) / 2), 0, 0))
+    if v.place != "site_cab":                                         # a cab has its own front
+        b.add(X.pressed("SHIELD", "body", [(-ys, zp - .01), (ys, zp - .01), (ys - .03, zd), (-ys + .03, zd)], [.02, .02, .09, .09], FRONT, xp1 - .055, xp1 - .012, .014, n, g) if near else rbox("SHIELD", "body", (.04, 2 * ys, zd - zp), (xp1 - .035, 0, (zd + zp) / 2), 0, 0))
     posts(b, k, xp1, half - .06, max(dict(v.n)["tub"] + .16 * k, zf + .75), zp, zf)
     b.boxes = [((xh - xr, 2 * yh, zt - zb - .06), ((xh + xr) / 2, 0, (zt + zb) / 2 - .03)), ((xp1 - xh, 2 * half, .5 * k), ((xp1 + xh) / 2, 0, zp - .25 * k))]
     return b.done()
@@ -176,7 +176,10 @@ def open_place(v):
     x, y, zj, zt = bar_at(v)
     z0, r, small = v.floor, .034, v.room[1] < 1.05
     m = Model([])
-    driver(m, x + (.36 if small else .42), 0.0, z0, not small, 0 if small else -1, .9 if small else 1.0)
+    s = .36 if small else .42
+    reach = v.room[0] - .06 - s - .055 - .015                         # from the seat's middle to the back of the shield
+    foot = min(max((reach - .455) / .345, .30), 1.0)
+    driver(m, x + s, 0.0, z0, not small, 0 if small else -1, .9 if small else 1.0, foot=foot, near_=max(.455 + .345 * foot - reach, 0.0))
     b.out += m.parts
     b.lamps += m.lamps
     b.add(X.pressed("SEAT BASE", "blackpaint", [(x + .02, z0), (x + .62, z0), (x + .58, z0 + .20), (x + .02, z0 + .20)], .03, SIDE, -.24, .24, .02, pick(5, 2, 1), pick(3, 1, 1)))

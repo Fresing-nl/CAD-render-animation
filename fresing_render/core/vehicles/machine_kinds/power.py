@@ -29,7 +29,7 @@ def c(long, width, top, air, eng, cyl, screw, valves, r, w, ride, scale, bar, ey
     return {"wheelbase": 1.0, "width": width, "top": top + ride, "r1": r, "w1": w, "long": long, "air": air, "eng": eng, "cyl": cyl, "screw": screw, "valves": valves, "ride": ride, "scale": scale, "bar": bar, "tuck": -.060, "eye": eye}
 
 
-AIRS = (Klass("26", "2.6 m3/min", .5, c(1.57, 1.06, .99, 26, .56, 3, .80, 2, .272, .145, .26, .9, .86, .02), 4), Klass("50", "5 m3/min", .75, c(1.94, 1.18, 1.15, 50, .66, 4, 1.0, 3, .290, .155, .28, 1.0, .95, .03), 3))
+AIRS = (Klass("26", "2.6 m³/min", .5, c(1.57, 1.06, .99, 26, .56, 3, .80, 2, .272, .145, .26, .9, .86, .02), 4), Klass("50", "5 m³/min", .75, c(1.94, 1.18, 1.15, 50, .66, 4, 1.0, 3, .290, .155, .28, 1.0, .95, .03), 3))
 
 
 def compressor(q) -> Plan:
@@ -60,7 +60,7 @@ MODULES = (
                     "generator_old": ("Generator, 60 kVA, of the nineties", {"body": "genset_house_old", "extra": "genset_doors_old", "run": "power_trailer"})}),
     Machine("compressor", "Compressor", None, kind=("compressor", "Compressor"), sizes=AIRS, plan=compressor, steers=("skid",), tyres=("air",),
             has={"body": ("air_base",), "drive": ("air_diesel",), "run": ("power_trailer",), "extra": ("air_lid",)}, usual={"size": "50", "things": ()}, colour="RAL 5015",
-            about="Air for breakers and drills, towed by a van; its hood opens as one piece.", starts={"compressor_50": ("Compressor, 5 m3/min", {}), "compressor_26": ("Compressor, 2.6 m3/min", {"size": "26"})}),
+            about="Air for breakers and drills, towed by a van; its hood opens as one piece.", starts={"compressor_50": ("Compressor, 5 m³/min", {}), "compressor_26": ("Compressor, 2.6 m³/min", {"size": "26"})}),
     Machine("light_tower", "Light tower", None, kind=("light_tower", "Light tower"), sizes=TOWERS, plan=light_tower, steers=("skid",), tyres=("air",),
             has={"body": ("tower_cabinet",), "drive": ("tower_set",), "run": ("power_trailer",), "arm": ("tower_mast", "tower_mast_old"), "legs": ("tower_feet",), "extra": ("tower_doors",)}, usual={"size": "80", "things": ()}, colour="RAL 2011",
             about="Four lamps on a mast that slides up to 8 m, for work at night; brings its own power.",

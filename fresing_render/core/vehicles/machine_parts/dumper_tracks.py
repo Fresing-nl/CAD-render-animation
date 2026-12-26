@@ -229,7 +229,8 @@ def upper(v):
         else:
             b.add(X.slab("SKIRT", "body", [(x0, z0), (xp1 - .01, z0), (xp1 - .01, z1), (x0, z1)], SIDE, *sorted((a, a - s * .012)), 0))
     zs, ys = zf + .42, .46 * k + .06
-    b.add(X.pressed("SHIELD", "body", [(-ys, zp - .01), (ys, zp - .01), (ys - .03, zs), (-ys + .03, zs)], [.02, .02, .09, .09], FRONT, xp1 - .055, xp1 - .012, .014, n, g) if near else rbox("SHIELD", "body", (.04, 2 * ys, zs - zp), (xp1 - .035, 0, (zs + zp) / 2), 0, 0))
+    if v.place != "site_cab":                                         # a cab has its own front
+        b.add(X.pressed("SHIELD", "body", [(-ys, zp - .01), (ys, zp - .01), (ys - .03, zs), (-ys + .03, zs)], [.02, .02, .09, .09], FRONT, xp1 - .055, xp1 - .012, .014, n, g) if near else rbox("SHIELD", "body", (.04, 2 * ys, zs - zp), (xp1 - .035, 0, (zs + zp) / 2), 0, 0))
     posts(b, k, xp1, half - .06, max(dict(v.n)["tub"] + .14 * k, zf + .75), zp, zf)
     b.boxes = [((xh - xr, 2 * yh, v.deck - zb - .04), ((xh + xr) / 2, 0, (v.deck + zb) / 2 - .02)), ((x1 - xr, 2 * yf, .2), ((x1 + xr) / 2, 0, zd + .1))]
     return b.done()

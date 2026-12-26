@@ -56,7 +56,7 @@ def rig(v, base) -> Rig:
             Put("bucket_ears", {"wide": round(2 * w, 3), "sizes": (round(ear[0] - tip[0], 4), round(ear[2] - tip[2], 4)), "r": round(.055 * s, 3), "long": round(out - back_of(v), 3), "bend": round(hooks_at(v)[0] + .06, 3), "high": round(hooks_at(v)[2] + .06 - .15, 3)}, "bucket", tip, "arm")]
     rams = [Ram(f"raise_{t}", f"Lifting cylinder, {t}", (base, (x + .02 * s, q * (w - .045 * s - .15 * s), z - .62 * s)), ("arms", (x + .52 * L, q * (w - .045 * s - .15 * s), z - .05 * s)), .065 * s) for q, t in ((1, "left"), (-1, "right"))]
     rams.append(Ram("tip", "Tipping cylinder", (base, (x - .02 * s, 0.0, z + .12 * s)), ("rocker", high), .075 * s))
-    lines = [hose(f"arm_hose_{k + 1}", "Hose to the arms", base, (base, (x - .06, .14 * (1 - 2 * k) * s, z + .05 * s)), (0, 0, 1), ("arms", (x + .22 * L, .14 * (1 - 2 * k) * s, z + .02 * s)), (-1, 0, .3), .014, 1.12) for k in range(2)]
+    lines = [hose(f"arm_hose_{k + 1}", "Hose to the arms", base, (base, (x - .06, .14 * (1 - 2 * k) * s, z + .05 * s)), (0, 0, 1), ("arms", (x + .22 * L, (w - .035 * s - .016) * (1 - 2 * k), z + .02 * s)), (-1, 0, .3), .014, 1.12) for k in range(2)]
     moves = [Move("raise", "Arms at", round(down, 1), round(up, 1), "°", .5, round(rest, 1)), MOVES[1]]
     return Rig(moves, nodes, puts, rams, lines, ("bucket", (tip[0] + out, 0.0, tip[2] - .15)), [("arms", (x + L, 0.0, z)), ("rocker", high)])
 

@@ -20,8 +20,9 @@ def flap(v, b, name="ENGINE COVER"):
 def exhaust(v, b, r=.030):
     if not v.exhaust:
         return
-    x, y, z = v.exhaust
-    b.add(tube("EXHAUST", "steel", bent([(x, y, z - .32), (x, y, z + .42), (x - .10, y, z + .50)], .06), r, v.pick(18, 12, 5)), revolve("EXHAUST FOOT", "black", [(0, 0), (r * 1.7, 0), (r * 1.7, .015), (0, .015)], 18, "z").moved(t=(x, y, z)))
+    x, y, z, *side = v.exhaust                                        # a fourth number: its end turns to that side, away from a driver behind it
+    ex, ey = (.04, .11 * side[0]) if side else (-.10, 0)
+    b.add(tube("EXHAUST", "steel", bent([(x, y, z - .32), (x, y, z + .42), (x + ex, y + ey, z + .50)], .06), r, v.pick(18, 12, 5)), revolve("EXHAUST FOOT", "black", [(0, 0), (r * 1.7, 0), (r * 1.7, .015), (0, .015)], 18, "z").moved(t=(x, y, z)))
     if v.near:
         b.add(tube("HEAT SHIELD", "black", [(x, y, z + .06), (x, y, z + .34)], r * 1.45, v.pick(18, 12, 5)))
 

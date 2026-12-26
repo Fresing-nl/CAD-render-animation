@@ -38,7 +38,7 @@ def closed(b, v, p, bow=None):
     pk = [(x0 + .14 * L, x0 + .44 * L, z0 + .17 * h, z0 + .52 * h, 6)]
     b.add(*shell("HOOD", "body", P, [1.3 * e, .10 * L, .12 * L, .08 * L, .08 * L, 1.3 * e], w, e, gaps=(o,), pockets=pk, back=(w * .62, z0 + .16 * h, z0 + .62 * h, 7)))
     for y in BOTH:
-        xa, xb = x0 + .115 * L, (x1 - .25 * L if bow is None else bow - .030)        # over the louvres, inside the cover's seam (and behind the bow it is lifted by)
+        xa, xb = x0 + .115 * L, (x1 - .25 * L if bow is None else bow - .085)        # over the louvres, inside the cover's seam (and behind the bow it is lifted by)
         b.add(*letters(name(v), min(.14 * h, (xb - xa) / 6.0), ((xa + xb) / 2, y * (w + .0008), z0 + .655 * h), (0, y, 0)))
         if X.near():
             b.add(*latch(x1 - .23 * L, y * w, z0 + .17 * h, y))
@@ -150,8 +150,8 @@ def base(v):
     up, back = .26 * L, .16 * L if p["flat"] else .26 * L             # how far each end is bent up
     lift, lb = .42 * up, .22 * back if p["flat"] else .42 * back
     under = [(L0, lb), (L0 + back, 0), (L1 - up, 0), (L1, lift)]
-    a = rounded([(L0, lb), (L0 + back, 0), (L1 - up, 0), (L1, lift), (L1 - .004, lift + t), (L1 - up, t), (L0 + back, t), (L0 + .004, lb + t)], [.004, .12 * s, .12 * s, .004, .004, .10 * s, .10 * s, .004], pick(8, 2, 1))
-    out = [X.slab("BASE PLATE", "castiron", K._ccw(np.array(a)), SIDE, -W, W, pick(.004, 0, 0), seg=1)]
+    a = rounded([(L0, lb), (L0 + back, 0), (L1 - up, 0), (L1, lift), (L1 - .004, lift + t), (L1 - up, t), (L0 + back, t), (L0 + .004, lb + t)], [.003, .12 * s, .12 * s, .003, .003, .10 * s, .10 * s, .003], pick(8, 2, 1))
+    out = [X.slab("BASE PLATE", "castiron", K._ccw(np.array(a)), SIDE, -W, W, pick(.002, 0, 0), seg=1)]
     out += [X.slab("PLATE RIB", "castiron", K._ccw(np.array(rounded([(L0 + .5 * back, .5 * lb), (L0 + .6 * back, p["z"] * .42), (L1 - .75 * up, p["z"] * .42), (L1 - .20 * up, lift * .80), (L1 - up, .004), (L0 + back, .004)], .02, pick(4, 1, 1)))), SIDE, y - .007, y + .007, 0) for y in (-.52 * W, .52 * W)]
     xe, ze, r = L1 - up - .16 * L * (1 if p["flat"] else 1.3), .092 * s + .01, .066 * s   # the shaker
     out.append(tube("SHAKER", "castiron", [(xe, -.60 * W, ze), (xe, .60 * W, ze)], r, pick(36, 14, 7)))

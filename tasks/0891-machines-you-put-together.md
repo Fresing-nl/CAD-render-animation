@@ -205,6 +205,37 @@ Shared pieces to use, not to copy: `earth_cabs.py` (`cab(Look(...))`, `driver`, 
 `four_bar`, `six_bent`), `loader_bodies.py` helpers (`fender`, `louvres`, `grille`, `ladder`, `rail`, `ears`, `lamp`, `groove`), `shapes.py` cylinders and hoses (0908b makes them better: leave them).
 **Left out, too rare:** the stiff dumper of the quarries (40 and 63 t). Real sizes: `tasks/0891/REF-machines.md` section f.
 
+## Report 0891f (26 Dec 2026)
+
+Opus · High; right for new shapes and linkages.
+
+**Built, none offered in the app yet (`offered=False` until the owner's OK):** wheel loader (5, 12, 20, 52 t), backhoe loader (6, 8, 9 t), skid steer (2.0, 2.8, 3.8 t), compact track loader (3.7, 4.7 t),
+dumper that bends in the middle (25, 29, 39 t), site dumper (1, 3, 6, 9 t; the tub tips in front or also turns; roll bar that folds, or a cab), tracked dumper (0.7, 1.2 t walked behind; 3.7 t whose top turns).
+A second, older look: wheel loader, backhoe, skid steer, bent dumper. **Left out, too rare:** the stiff dump truck (quarries only).
+**His page:** `tasks/0891_page/f/index.html` (48 pictures, a table of sizes against the real ones, links in `tasks/0891/REF-*.md`).
+
+**Checked:** `tests/test_earth_machines.py` (new) – sizes within 6 cm of the real ones, nothing in anything else or loose at rest and at both ends of every movement for every size and look, no piece thinned, no two
+movements of one name; `test_machine_frame / _pieces / _note / _looks / _tools / _loads` green. `tools/smooth_check.py` at Close-up and Normal: clean for the standard size of each kind but for pieces that are not
+this task's: `ram_tube` (0908b's `cylinders.py` takes its place) and the beacon (0891a). A few places 1 – 3 degrees over the limit stay on the small cabs (6 t backhoe, 5 t loader) and one on the
+backhoe's digging stick; at Normal the wheel loader's cast weight has up to four of 7 – 9 degrees and the digging bucket's rim one edge of 2.4 mm.
+
+**Changed outside its own files:** `machine_frame.py` (`Run.shapes`, `Run.fits`; no steering number on a machine whose wheels are fixed), `machine_space.py` (`trails` = the driver sits on the front half, the rear
+half turns; the size over all follows a tool's own movements), `machine_tools/buckets.py`, `clamps.py`, `road.py` (smoother edges, `marks`). 0908a / 0908e own these: merge, do not overwrite.
+**Two of one kind:** `earth_kit.py` grew from 0908b's `excavator_kit.py`; make them one when both are on `main`.
+
+**Known differences from the real ones:** in the three REF files; the main ones – the big dumper's hinge does not turn lengthwise and its rocking beams stand still, rubber belts do not run, the backhoe's digging bucket
+turns 115 instead of 187 degrees.
+**Subagents:** one built the dumpers, one the skid steers and track loaders (own files each, own worktree); one that built nothing looked at the result last. It found twelve faults, all put right: the steering column and pedals stood
+through the front window (all sizes of loaders, backhoe loaders and site dumpers: the seat, the wheel and the column now fit the cab), two hoses on the loader's arms and those over the site dumper's hinge ended in the air, the skid
+steer's front door opened through the bucket (the arms now go up by themselves when it is open), a tub on a turntable turned to the side of a machine that is bent hit the driver's place (the app now says so), names that ran over
+a seam, a rail or a round corner, the backhoe's name without its size, two pictures that did not show what they said. The column, the hoses, the door and the turned tub have a test each that would find them again; the names and pictures were looked at.
+**Runs:** one `[full run]`, green the first time (run 51896139924, commit 89408d1f, 26 Dec 2026). `TARGET_MIN` 7 in `tools/ci_layout.py`, the same lines as 0908a: at 6.5 the plan had 181 jobs, over the limit of 178.
+**His page as a private link:** https://claude.ai/artifact/4JgKyfTQoyEZs5tcEzrvVR
+**Open:** his OK on the look, then `offered=True`; merging `main` once 0891a, b and h are on it (0891b's newer commits touch the same shared files: a new `[full run]` then).
+**A fault in the merge tooling, for the lead:** `tools/merge_train.py --merge-driver` calculated for over 15 minutes on `tests/data/compat/fields.json` when the two branches had three merge bases (git first merges those,
+and the driver gets a file of 44,000 lines); stopped by hand, `git merge-file` as the driver for that one merge did it in seconds. `tools/ci_times.json` held `test_vehicle_sheet`, `test_vehicles` and `test_vehicles_core`
+twice after the merge of `main`; the measured numbers were kept.
+
 ## Design 0891g (26 Dec 2026)
 
 Modules of the frame, the way of 0891f and 0908b. **The bulldozer is the pattern** (`machine_kinds/bulldozer.py`, `machine_parts/dozer_parts.py`): read its files first.

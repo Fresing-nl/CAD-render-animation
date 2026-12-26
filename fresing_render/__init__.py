@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.680"
+__version__ = "0.2.683"
 
 _modules = []
 
@@ -179,6 +179,8 @@ def register():
     drive.register()                         # task 0846c: the kinds of vehicles, a load forgets what was worked out
     from .blender import vehicle_ride
     vehicle_ride.register()                  # task 0847c: a vehicle on its wheels rides over the ground it drives on
+    from .blender import vehicle_drive
+    vehicle_drive.register()                 # task 0847g: its wheels turn and steer on a drive (after the ride's hook)
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
     from .blender import ops_parts, parts_arrows
@@ -623,6 +625,8 @@ def unregister():
     drive_live.unregister()                  # task 0846d
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
+    from .blender import vehicle_drive
+    vehicle_drive.unregister()               # task 0847g
     from .blender import vehicle_ride
     vehicle_ride.unregister()                # task 0847c
     drive.unregister()

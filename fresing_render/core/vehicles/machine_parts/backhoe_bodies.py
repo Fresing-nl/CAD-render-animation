@@ -70,7 +70,7 @@ def body(look):
                 lamp(b, x0 - .015 * k, q * (yh - .09 * k), zf - .075 * k, q, .13 * k)
                 if L.name:
                     wall = K.against((x0 - .42 * k, q * (yh + .0008), zf - .20 * k), (0, q, 0))
-                    t = X.bold("FR B", .11 * k)
+                    t = X.bold(f"FR {v.klass}", .11 * k)
                     lo, hi = min(p.V[:, 0].min() for p in t), max(p.V[:, 0].max() for p in t)
                     b.add(*[p.moved(t=(-(lo + hi) / 2, 0, 0)).moved(*wall) for p in t])
         # ---- the frame
@@ -124,6 +124,6 @@ def body(look):
     return make
 
 
-MODULES = (Body("backhoe", "Hood between the arms", body(NOW), weight=5, asks=(*SIZES, "face")), Body("backhoe_old", "Of the nineties", body(OLD), weight=1, asks=(*SIZES, "face")),
+MODULES = (Body("backhoe", "Hood between the arms", body(NOW), weight=5, asks=(*SIZES, "face", "klass")), Body("backhoe_old", "Of the nineties", body(OLD), weight=1, asks=(*SIZES, "face", "klass")),
            Run("four_hoe", "Four wheels, small ones in front", None, weight=5, asks=ROWS, wheels=four, steers=("front",), angle={"front": 32.0}, shapes={"wheel": "bar_wheel", "axle": "earth_axle"}),
            Run("four_hoe_all", "Four wheels, all steered", None, weight=2, asks=ROWS, wheels=four, steers=("all",), fits=lambda v: [("These large rear wheels have no room to steer under the cab", ("run", "size"))] if v.rear_r > .68 else [], angle={"all": 12.0}, shapes={"wheel": "bar_wheel", "axle": "earth_axle"}))

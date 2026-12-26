@@ -78,7 +78,6 @@ def body(q):
         b.add(shell("HOOD", "body", P, rr, h, q.edge, gaps=(cover,), pockets=((xn - .72, xn - .30, z0 + .14, ztop - .14, 7),), front=(h * .80, z0 + .06, ztop - .16, 9), top=(x1 + .10,)))
         for e in BOTH if near else ():
             b.add(*latch(x1 + .24, e * h, z0 + .20, e), *latch(xn - .26, e * h, z0 + .20, e))
-            b.add(letters("FR 7", .17, (x1 + .56, e * (h + .0008), (z0 + ztop) / 2 + .03), (0, e, 0)))
         # ---- a cast plate before it, for the blade
         b.add(X.slab("NOSE PLATE", "castiron", rounded([(-h, v.under + .16), (h, v.under + .16), (h, zf + .01), (-h, zf + .01)], .04, pick(4, 1, 1)), FRONT, xn - .03, xn + .022, pick(.006, 0, 0), seg=1))
         # ---- tanks over the tracks beside the hood, mudguards behind them
@@ -88,6 +87,7 @@ def body(q):
             b.add(shell("TANK" if e < 0 else "TOOL BOX", q.boxes, o, [.032, .06, .06, .06, .032], (yb - ya) / 2, .025, y=e * (ya + yb) / 2, sides=(e,), gaps=() if e < 0 else (rounded([(x1 + .10, zt + .07), (xn - .74, zt + .07), (xn - .74, zf + .15), (x1 + .10, zf + .15)], .03, 3),)))
             if near:
                 b.add(latch((x1 + xn - .74) / 2, e * yb, zf + .12, e) if e > 0 else few(X.turned("TANK CAP", "blackpaint", [(0, 0), (.05, 0), (.05, .026), (.042, .036), (0, .036)], 20).moved(K._turn((0, 0, 1)), (x1 + .45, e * (yb - .16), zf + .22))))
+                b.add(letters("FR 7", .17, ((x1 + xn - .74) / 2 - .12, e * (yb + .0008), (zt + zf) / 2 + .10), (0, e, 0)))
             f = 1.0 if v.wheelbase < 2.25 else 0.0                     # bent down behind, where no wheel stands below its end
             b.add(X.slab("MUDGUARD", "body", rounded([(x0 - .16, zt - .12 * f), (x0 - .06, zt), (x1 - .01, zt), (x1 - .01, zt + .03), (x0 - .08, zt + .03), (x0 - .19, zt + .03 - .13 * f)], .02, 1), SIDE, *sorted((e * (inner + .02), e * (W - .03))), 0))
         # ---- the driver's floor, steps up to it left and right

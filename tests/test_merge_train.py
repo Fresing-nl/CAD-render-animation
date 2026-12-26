@@ -425,6 +425,25 @@ class FakeEnv(mt.Env):
     def released(self):
         return {"0.2.544"}
 
+    # task 0902: never the real GitHub. ``searches``: False = it refuses to start one; else the runs, newest last
+    searches = False
+
+    def start_search(self, key, main_sha, tests, riders):
+        if self.searches is False:
+            return False
+        self.searches.append({"key": key, "id": 900 + len(self.searches), "status": "in_progress", "minutes": 0.0,
+                              "main": main_sha, "tests": tests, "riders": riders, "answers": {}})
+        return True
+
+    def search_of(self, key):
+        return next((s for s in reversed(self.searches or []) if s["key"] == key), None)
+
+    def search_answers(self, search_id):
+        return next(s["answers"] for s in self.searches if s["id"] == search_id)
+
+    def stop_search(self, search_id):
+        self.stopped = search_id
+
 
 def main_file(env, rel):
     git(env.cwd, "fetch", "-q", "origin")
@@ -542,13 +561,13 @@ def test_a_merge_git_gives_up_on_sends_nobody_back(repo, monkeypatch):
     three_tasks(repo)
     queued(env, "0601", "0602")
     before = main_file(env, mt.TRAIN)
-    plain = mt.git
+    plain = mt.git_in_time
 
     def refuses(*a, **k):
         if a[:2] == ("merge", "--no-ff"):
             return subprocess.CompletedProcess(a, 128, "", "fatal: could not fetch 2d4afd0f from promisor remote")
         return plain(*a, **k)
-    monkeypatch.setattr(mt, "git", refuses)
+    monkeypatch.setattr(mt, "git_in_time", refuses)
     assert mt.step(env, log=out.append) == 1
     assert "could not fetch 2d4afd0f" in out[-1] and "keeps its place" in out[-1]
     assert main_file(env, mt.TRAIN) == before
@@ -891,7 +910,7 @@ def test_the_train_wakes_at_the_end_of_any_branchs_tests_run():
     wf = open(os.path.join(ROOT, ".github", "workflows", "merge-train.yml"), encoding="utf-8").read()
     on = wf[wf.index("\non:"):wf.index("\nconcurrency:")]
     run = on[on.index("  workflow_run:"):on.index("  schedule:")]
-    assert "workflows: [Tests]" in run and "types: [completed]" in run
+    assert "workflows: [Tests, Merge train search]" in run and "types: [completed]" in run
     assert "branches" not in run.split("#")[0] and not any(
         ln.strip().startswith("branches") for ln in run.splitlines()), run
     assert "  push:" in on and "tasks/TRAIN.md" in on          # a queue line still wakes it at once

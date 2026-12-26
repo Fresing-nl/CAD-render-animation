@@ -13,7 +13,7 @@ def plan(g) -> Plan:
     x1 = -1.06
     seat = (x1 - room[0] / 2, 0.0)
     mounts = {"back": Mount((x1 - room[0] - .055, 0.0, g.floor - .10), (-1, 0, 0), .30), "hood": Mount((x1 + .30, 0.0, g.deck + .002), (0, 0, 1), .30)}
-    return Plan(g.rear, nose, .34, g.floor, g.deck, seat, room, (SHAFT[0], 0.0, SHAFT[1]), .47, nose + .06, mounts=mounts, exhaust=(x1 + .62, -.26, g.deck - .08),
+    return Plan(g.rear, nose, .34, g.floor, g.deck, seat, room, (SHAFT[0], 0.0, SHAFT[1]), .47, nose + .06, mounts=mounts, exhaust=(x1 + .62, -.26, g.deck - .08, -1),
                 solids=((-g.wheelbase - g.r1, g.r1, g.width / 2, 0.0, 2 * g.r1, False), (x1, nose, .47, g.floor, g.deck - .2, False), (x1 - room[0], x1, room[1] / 2, g.floor, g.top, False)))
 
 

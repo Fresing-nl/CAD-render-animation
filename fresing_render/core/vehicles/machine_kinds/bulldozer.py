@@ -22,7 +22,7 @@ def plan(g) -> Plan:
     seat = (x1 - room[0] / 2, 0.0)
     hood = .46 * s
     mounts = {"back": Mount((g.rear + .012, 0.0, g.floor * .80), (-1, 0, 0), .30 * s), "hood": Mount((nose - .9 * s, 0.0, g.deck - .10 * s), (0, 0, 1), hood * .6)}
-    return Plan(g.rear, nose, g.r1 * .85, g.floor, g.deck, seat, room, (-1.35 * s, 0.0, 1.16 * r), hood, 1.70 * s, mounts=mounts, exhaust=(x1 + .32 * s, .30 * s, g.deck - .06), solids=((-L - r, r, W / 2, 0.0, 2 * r, False), (x0, x1, room[1] / 2, g.floor, g.top, False)))
+    return Plan(g.rear, nose, g.r1 * .85, g.floor, g.deck, seat, room, (-1.35 * s, 0.0, 1.16 * r), hood, 1.70 * s, mounts=mounts, exhaust=(x1 + .32 * s, .30 * s, g.deck - .06, 1), solids=((-L - r, r, W / 2, 0.0, 2 * r, False), (x0, x1, room[1] / 2, g.floor, g.top, False)))
 
 
 MODULE = Machine("bulldozer", "Bulldozer", None, kind=("bulldozer", "Bulldozer"), sizes=SIZES, plan=plan, steers=("skid",),
