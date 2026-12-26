@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from .. import port_kit as X
-from ..kit import FRONT, SIDE, TOP, Model, cross, m3, rbox, revolve
+from ..kit import FRONT, SIDE, TOP, Model, Part, cross, m3, rbox, revolve
 from ..machine_arm import along
 from ..port_kit import BOTH, K, drawn, math, near, pick, rounded, tube
 from ._kit import Arm, Drive, Legs, Line, Move, Mount, Node, Number, Place, Put, Ram, Rig, Run, Shape, Weight, Body
@@ -134,13 +134,51 @@ def grate(name, x0, x1, y0, y1, z, t=.05, mat="galv", gap=.085) -> list:
     return out
 
 
+def bent(name, mat, pts, r, n=8, closed=False, **more):
+    """A thin tube along points: mitred where it turns sharply, and each straight run shines as a straight tube (one ring of directions for both runs
+    of a corner leans the shine over the whole length of a rail); round a slow bend it runs through."""
+    P = np.asarray(pts, float)
+    P = P[np.concatenate([[True], np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-6])]
+    if K.light() or len(P) < 2 or more:
+        return tube(name, mat, pts, r, n, closed=closed, **more)
+    k, m = len(P), len(P) if closed else len(P) - 1
+    d = np.array([unit(P[(i + 1) % k] - P[i]) for i in range(m)])
+    a, j = 2 * np.pi * np.arange(n) / n, (np.arange(n) + 1) % n
+    u = unit(np.cross((0, 0, 1.0) if abs(d[0][2]) < .9 else (1.0, 0, 0), d[0]))
+    rings = []
+    for i in range(m):                                                # the way round, carried along without a twist
+        if i:
+            c = d[i] + d[i - 1]
+            u = unit(u - (u @ d[i]) / (1 + d[i] @ d[i - 1]) * c)
+        rings.append(np.cos(a)[:, None] * u + np.sin(a)[:, None] * np.cross(d[i], u))
+    V, N, T, q = [], [], [], np.arange(n)
+    for i in range(m):
+        for e, at in ((-1, i), (1, (i + 1) % k)):
+            o = (i + e) % m if closed else i + e
+            C, S = rings[i], rings[i]
+            if 0 <= o < m:                                            # both runs end in the plane half way between them
+                w = unit(d[i] + d[o])
+                C = C - (C @ w)[:, None] / (d[i] @ w) * d[i]
+                if d[i] @ d[o] > .82:
+                    S = np.array([unit(x) for x in rings[i] - (rings[i] @ w)[:, None] * w])
+            V.append(P[at] + r * C), N.append(S)
+        b = 2 * i * n
+        T += [np.stack([b + q, b + j, b + n + j], 1), np.stack([b + q, b + n + j, b + n + q], 1)]
+    if not closed:
+        fan = np.array([(0, x, x + 1) for x in range(1, n - 1)])
+        for x, e in ((0, -1), (2 * m - 1, 1)):
+            T.append(len(V) * n + (fan if e > 0 else fan[:, ::-1]))
+            V.append(V[x]), N.append(np.tile(e * d[0 if e < 0 else -1], (n, 1)))
+    return Part(name, mat, np.concatenate(V), np.concatenate(T), np.concatenate(N))
+
+
 def railing(line, high=1.05, mat=RAILS, gap=1.6, closed=False, r=.021, toe=True) -> list:
     """A railing along points (x, y, z): posts never farther apart than ``gap``, a top and a middle rail, a kick plate at the foot."""
     P = [np.asarray(p, float) for p in line]
     if not near():
         return []
     up, n = np.array([0, 0, high]), pick(8, 5, 3)
-    out = [tube("HAND RAIL", mat, [p + up for p in P], r, n, closed=closed), tube("HAND RAIL", mat, [p + up * .52 for p in P], r * .8, pick(6, 4, 3), closed=closed)]
+    out = [bent("HAND RAIL", mat, [p + up for p in P], r, n, closed=closed), bent("HAND RAIL", mat, [p + up * .52 for p in P], r * .8, pick(6, 4, 3), closed=closed)]
     posts = []
     for a, b in zip(P, P[1:] + (P[:1] if closed else [])):
         m = max(1, math.ceil(float(np.linalg.norm(b - a)) / gap - .05))
@@ -148,7 +186,7 @@ def railing(line, high=1.05, mat=RAILS, gap=1.6, closed=False, r=.021, toe=True)
         if toe and K.close() and abs(a[2] - b[2]) < .01:
             out.append(bar("KICK PLATE", mat, a + (0, 0, .055), b + (0, 0, .055), .10, .006, (0, 0, 1.0)))
     for p in posts + ([] if closed else [P[-1]]):
-        out.append(tube("HAND RAIL", mat, [p, p + up], r, pick(6, 4, 3)))
+        out.append(bent("HAND RAIL", mat, [p, p + up], r, pick(6, 4, 3)))
     return out
 
 
@@ -189,7 +227,7 @@ def cage_ladder(x, y, z0, z1, way, mat=RAILS, wide=.44, cage=True, off=.16) -> l
         hoop = lambda t, z: p(R * math.cos(t), off + .05 + 1.95 * R * math.sin(t) ** .8, z)      # noqa: E731
         zs = np.linspace(z0 + 2.3, z1 - .05, max(2, round((z1 - z0 - 2.3) / pick(.9, 1.4, 3)) + 1))
         for z in zs:
-            out.append(tube("LADDER CAGE", mat, [p(wide / 2, off, z), *(hoop(t, z) for t in a), p(-wide / 2, off, z)], .016, pick(5, 3, 3)))
+            out.append(bent("LADDER CAGE", mat, [p(wide / 2, off, z), *(hoop(t, z) for t in a), p(-wide / 2, off, z)], .016, pick(5, 3, 3)))
         for t in np.radians(pick((20, 55, 90, 125, 160), (35, 90, 145), (90,))):
             out.append(rod("LADDER CAGE", mat, hoop(t, zs[0]), hoop(t, zs[-1]), .013, 4, 3))
     return out
@@ -220,7 +258,7 @@ def spiral(x, y, z0, z1, r=.80, start=0.0, end=None, rise=.21, turn=27.0, mat=RA
         if i % pick(2, 4, 1) == 0:
             out.append(rod("HAND RAIL", mat, at(i, r, 0), at(i, r, .95), .014, 5, 3))
     g = np.arange(0, n + .01, 1)
-    out += [tube("HAND RAIL", mat, [at(i, r, h) for i in g], .019, pick(6, 3, 3)) for h in pick((.95, .50), (.95,), ())]
+    out += [bent("HAND RAIL", mat, [at(i, r, h) for i in g], .019, pick(6, 3, 3)) for h in pick((.95, .50), (.95,), ())]
     return out
 
 
@@ -241,7 +279,7 @@ def flood(m, name, at, to, size=(.46, .36, .18), arm=None):
     if K.close():
         out.append(X.slab("FLOODLIGHT", "blackpaint", rounded(o, .03, 2), FRONT, -.03, .02, .004, seg=1, holes=[o * .86]))
         out += [rbox("FLOODLIGHT", "blackpaint", (.05, .012, h * .8), (-d - .035, y, 0), 0, 0) for y in np.linspace(-.38, .38, 6) * w]
-        out.append(tube("FLOODLIGHT BOW", "galv", [(-d * .5, -w * .54, 0), (-d * .5, -w * .54, h * .72), (-d * .5, w * .54, h * .72), (-d * .5, w * .54, 0)], .014, 5))
+        out.append(bent("FLOODLIGHT BOW", "galv", [(-d * .5, -w * .54, 0), (-d * .5, -w * .54, h * .72), (-d * .5, w * .54, h * .72), (-d * .5, w * .54, 0)], .014, 5))
     m.parts += [p.moved(R, at) for p in out] + [face]
     if arm is not None:
         m.parts.append(rod("LAMP ARM", "galv", np.asarray(at) - t * d * .5, arm, .025, 7, 4))
@@ -572,7 +610,7 @@ def pad(v):
     if near():
         for x, y in ((-L * .55, W * .5), (-L * .55, -W * .5), (L * .55, W * .5), (L * .55, -W * .5)):
             z = e + (t - e) * (L - abs(x)) / (L - m)
-            out.append(tube("LIFTING BOW", STEEL, [(x, y - .12, z - .03), (x, y - .12, z + .12), (x, y - .08, z + .16), (x, y + .08, z + .16), (x, y + .12, z + .12), (x, y + .12, z - .03)], .018, pick(8, 4, 3)))
+            out.append(bent("LIFTING BOW", STEEL, [(x, y - .12, z - .03), (x, y - .12, z + .12), (x, y - .08, z + .16), (x, y + .08, z + .16), (x, y + .12, z + .12), (x, y + .12, z - .03)], .018, pick(8, 4, 3)))
         for s in BOTH:
             out.append(X.slab("FOOT EAR", STEEL, rounded([(-.16, t - .02), (.16, t - .02), (.08, t + .26), (-.08, t + .26)], [.01, .01, .07, .07], pick(4, 1, 1)), SIDE, *sorted((s * W * .62, s * (W * .62 + .04))), 0))
         if K.close():
@@ -703,7 +741,7 @@ def deck(m, v, c) -> list:
             inner = np.array([(x1 - .02 + (rx - .30) * math.cos(t), zd - rz + (rz - .30) * math.sin(t)) for t in a])
             out.append(X.slab("STAIR CHEEK", RAILS, K._ccw(np.concatenate([line, inner[::-1]])), SIDE, ys + q * .36 - .008, ys + q * .36 + .008, 0))
             L = np.array([(p[0], ys + q * .38, p[1]) for p in line[::pick(2, 2, 1)]])
-            out.append(tube("HAND RAIL", RAILS, L + (0.10, 0, .92), .020, pick(8, 5, 3)))
+            out.append(bent("HAND RAIL", RAILS, L + (0.10, 0, .92), .020, pick(8, 5, 3)))
             out += [rod("HAND RAIL", RAILS, p, p + (.10, 0, .92), .016, 6, 4) for p in L[::2]]
         for t in np.radians(np.linspace(80, 12, 6)):
             out.append(rbox("STAIR TREAD", RAILS, (.24, .70, .03), (x1 - .01 + (rx - .15) * math.cos(t), ys, zd - rz + (rz - .15) * math.sin(t)), 0, 0))
@@ -1161,7 +1199,8 @@ def tower_box(m, v, c) -> list:
         zp = tz - .80 * k
         xa, xb, yp = front(zp) + .01, tx + .75, 1.05 * k
         out += grate("FOOT PLATFORM", xa, xb, -yp, yp, zp, .05, RAILS)
-        out += railing([(xa + .03, -yp + .02, zp), (xb - .02, -yp + .02, zp), (xb - .02, yp - .02, zp), (xa + .03, yp - .02, zp)], toe=False)
+        for s in BOTH:                                                # open in the middle, where the cylinder goes through
+            out += railing([(xa + .03, s * (yp - .02), zp), (xb - .02, s * (yp - .02), zp), (xb - .02, s * (.34 * k + .10), zp)], toe=False)
         out += [bar("PLATFORM ARM", PAINT, (xa - .03, s * .75 * k, zp - .60), (xb - .2, s * .75 * k, zp - .06), .06, .08) for s in BOTH]
         for s in BOTH:                                                # welds, slots, covers, lifting eyes on its sides
             y = s * (w + .001)
@@ -1178,7 +1217,7 @@ def tower_box(m, v, c) -> list:
             for z in np.arange(12.2, 25, 3.1):
                 out.append(X.slab("COVER", MAST, rounded([(-.17, -.17), (.17, -.17), (.17, .17), (-.17, .17)], .06, pick(3, 1, 1)), SIDE, *sorted((y - s * .01, y + s * .014)), 0).moved(t=((back(Z(z)) + front(Z(z))) / 2 - .1, 0, Z(z))))
         for z in np.arange(Z(10.4), Z(16.3), .33):                    # rungs up its front
-            out.append(tube("LADDER RUNG", RAILS, [(front(z) - .07, -.20, z), (front(z) + .15, -.20, z), (front(z) + .15, .20, z), (front(z) - .07, .20, z)], .014, pick(5, 3, 3)) if K.close() or round(z * 3) % 2 else None)
+            out.append(bent("LADDER RUNG", RAILS, [(front(z) - .07, -.20, z), (front(z) + .15, -.20, z), (front(z) + .15, .20, z), (front(z) - .07, .20, z)], .014, pick(5, 3, 3)) if K.close() or round(z * 3) % 2 else None)
     return out + top_box(m, v, c, w)
 
 

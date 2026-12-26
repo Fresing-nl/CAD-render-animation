@@ -122,7 +122,7 @@ def skin(v, L, xs, zs, half, hood, arch):
     """The large skin: the hood over the rear wheels (its outline from above) and the side between the wheels, one solid; ``xs`` = (tail, before the rear wheel,
     the side's front end), ``zs`` = (sill, over the rear wheel, hood)."""
     (x0, xa, x1), (z0, za, z1) = xs, zs
-    n, g = pick(18 if L.crown > .1 else 14, 5, 1), pick(14 if L.crown > .1 else 8, 3, 1)
+    n, g = pick(18 if L.crown > .1 else 14, 8 if L.crown > .1 else 5, 1), pick(14 if L.crown > .1 else 8, 6 if L.crown > .1 else 3, 1)
     cut = L.cut
     o = [(xa + .5, -half), (xa + .5, half), (x0 + cut, half), (x0, half - cut * 1.15), (x0, -half + cut * 1.15), (x0 + cut, -half)]
     rr = [0, 0, L.corner * 1.6, L.corner, L.corner, L.corner * 1.6]

@@ -61,7 +61,7 @@ class Plan:
     bottle: tuple = ()                  # where a gas bottle lies: the middle of its cradle's foot
     flap: tuple = ()                    # the engine's or battery's cover on the side: (x from, x to, y, z from, z to)
     look: str = ""                      # the finished look these places are for ("forklift_35"): the modules that have it draw it, the others are as ever
-    solids: tuple = ()                  # what a tool may not go into: ((x0, x1, half width, z0, z1, turns with the upper part), …)
+    solids: tuple = ()                  # what a tool may not go into: ((x0, x1, half width, z0, z1, turns with the upper part – or the name of the node it moves with), …)
 
 
 # --------------------------------------------------------------------------------------------- what a module says
