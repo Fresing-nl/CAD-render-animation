@@ -159,6 +159,9 @@ Render (Cycles, processor): no difference at film distance; + 20 – 30 % when d
 - A seabed without **Detailed ocean floor** has no shells (it never had); a beach or a terrain neither.
 - Not tried on a real graphics card; the queue was tried by 0861b, not again with dust.
 - **Mended on the way, not of this task:** the PC-check line `looks.plain_steel` read `bare.name` after two later `ctx.fresh(...)` had closed that project; Blender crashed on GitHub (run 51990033200, 26 Dec, also when run again), and it could on the owner's PC.
+- **Together with 0869b (look into the ground, ahead in the train):** its branch is merged in here. Its cut took away *all* crumbs of the live ground, not only those over the opening, and did not know the finds and the floor's stones: mended (`ground_cut_draw._points`, `ground_cut.surfaces`, `test_what_lies_loose_goes_with_the_ground`).
+- **A fault of this task found by that test:** the hole for the live ground took away the detailed floor's pebbles, shells and stones *everywhere* when the ground lay over the floor's origin – mended (`soil_draw._trim_nodes`); the pictures the owner saw had none round the live ground, now they lie there too.
+- **`main` was red on 26 Dec 21:10 – 21:20 (run 51995048644), not by this task:** the documentation checks of a docs / catch-up run load the app without `manifold3d`, which `core/vehicles/kit.py` and `core/boats/*` (0915) import at their top. One line in `tests.yml` puts it there; it is on this branch in a commit of its own.
 
 **Pictures for the OK:** five soils at 3 m and 20 m before / after, a still on the beach and one under water, a 6 s clip (sent in the chat, 24 Dec). The beach half was rendered just before the cloud's last smoothing; one picture made again differs by 0.7 %.
 
