@@ -20,6 +20,8 @@ from .truck_small_hidden import light_wheel, lighter, revolve
 LUG = [(-.375, 1.005), (-.385, .56), (-.22, .15), (.13, .07), (.35, .19), (.375, .58), (.36, 1.005)]
 AIR = [(-.30, 1.005), (-.36, .60), (-.40, .22), (-.20, .16), (.02, .20), (.08, .52), (.18, 1.005)]
 
+PLAIN = {False: [(-.38, 1.005), (-.25, .12), (.27, .10), (.365, 1.005)], True: [(-.31, 1.005), (-.40, .20), (.02, .18), (.17, 1.005)]}      # the same lugs from some way off: their four corners
+
 
 def rim_of(v) -> float:
     return v.tyre_r * (.50 if v.tyre_r < .26 else .56)
@@ -29,9 +31,28 @@ WHEEL = (5450, 1480, 110)                                                # trian
 
 
 def plain_tread(m):
-    """From some way off the tread and the tyre are the cheap ones, so that rim, hub and nuts stay as they are."""
-    k = {"TYRE BLOCK": .66, "TYRE": .80, "WHEEL NUT": .75} if m.close else {"TYRE BLOCK": .20, "TYRE": .26, "RIM": .75, "HUB": .5, "HUB CAP": .5, "DISC": .6, "WHEEL NUT": .6}
-    m.parts[:] = [K.thinned(p, k[p.name]) if p.name in k else p for p in m.parts]
+    """Close up the tread and the tyre are the cheap ones, so that rim, hub and nuts stay as they are."""
+    if m.close:
+        k = {"TYRE BLOCK": .66, "TYRE": .80, "WHEEL NUT": .75}
+        m.parts[:] = [K.thinned(p, k[p.name]) if p.name in k else p for p in m.parts]
+
+
+def tyre(m, R, w, rim, lugs, count, deep, crown, bulge, n):
+    """``machine_kit.tyre``; from some way off its own plain form: every lug a block of four corners, nothing thinned by a share (that tears them)."""
+    if m.close:
+        return K.tyre(R, w, rim, [(o, 0) for o in lugs], count, deep, crown=crown, bulge=bulge, n=n)
+    b, H, P = w / 2, R - rim, 2 * math.pi * R / count
+    fall = lambda v: crown * b * (np.abs(v) / b) ** 2.6                                             # noqa: E731
+    half = [(rim, b * .72), (rim + .016, b * .86), (rim + .46 * H, b * (1 + bulge)), (rim + .84 * H, b * (.96 + .6 * bulge)), (R - deep - fall(b * .9), b * .9)]
+    out = [K._revolved("TYRE", "solid_rubber", [(half[0][0], -half[0][1]), (rim + .46 * H, -b), *[(r_, -y) for r_, y in half[-1:]], (R - deep, 0), *half[::-1]], n // 2, 42)]
+    ps = []
+    for o in lugs:
+        q = np.asarray(o, float) * [P, b]
+        q = q if np.dot(q[:, 0], np.roll(q[:, 1], -1)) > np.dot(q[:, 1], np.roll(q[:, 0], -1)) else q[::-1]
+        V = np.concatenate([np.c_[q, np.full(4, -.010)], np.c_[q, np.full(4, deep)]])
+        T = np.array([(4, 5, 6), (4, 6, 7), *[t for i in range(4) for t in ((i, (i + 1) % 4, 4 + (i + 1) % 4), (i, 4 + (i + 1) % 4, 4 + i))]])
+        ps.append(K._wrapped(K.part("TYRE BLOCK", "solid_rubber", V, T, 35), R - deep, fall))
+    return [*out, K._around(K.joined(ps), count)]
 
 
 @drawn("wheel", limits=WHEEL)
@@ -43,15 +64,16 @@ def wheel(m, v):
         return
     air = v.tyre == "air"
     lug = AIR if air else LUG
+    lug = lug if m.close else PLAIN[air]
     other = [(u + .5, -y) for u, y in lug[::-1]]
-    n = 26 if air else 21 if R > .26 else 17
-    m.add(K.tyre(R, W, rim, [(lug, 0), (other, 0)], n, (.016 if air else .021) * (R / .366) ** .5, crown=.060, bulge=.035 if air else 0, n=40 if m.close else 28))
+    n = (26 if m.close else 22) if air else 21 if R > .26 else 17
+    m.add(tyre(m, R, W, rim, [lug, other], n, (.016 if air else .021) * (R / .366) ** .5, .060, .035 if air else 0, 40 if m.close else 44))
     b, k = W / 2, rim / .205
     f = v.driven
     face = b * (.56 if f else .38)
     mat = "rim"
     X = lambda P: [(r * k, y) for r, y in P]                                                       # noqa: E731
-    m.add(turned("RIM", mat, X([(.150, face - .012), (.176, face + .004), (.186, face + .012), (.190, b * .77), (.204, b * .84), (.212, b * .86), (.2135, b * .83), (.206, b * .77), (.196, b * .72), (.194, -b * .8), (.170, -b * .8), (.170, face - .03), (.150, face - .024)]), 34 if m.close else 16)) if m.near else None
+    m.add(turned("RIM", mat, X([(.150, face - .012), (.176, face + .004), (.186, face + .012), (.190, b * .77), (.204, b * .84), (.212, b * .86), (.2135, b * .83), (.206, b * .77), (.196, b * .72), (.194, -b * .8), (.170, -b * .8), (.170, face - .03), (.150, face - .024)]), 34)) if m.close else m.add(turned("RIM", mat, X([(.150, face - .012), (.186, face + .012), (.190, b * .77), (.2125, b * .86), (.2135, b * .82), (.196, b * .72)]), 40)) if m.near else None
     hub = (.128 if f else .112)
     m.add(turned("DISC", mat, X([(0, face - .010), (hub, face - .010), (hub + .010, face - .006), (.150, face - .006), (.156, face - .012), (.156, face - .03), (0, face - .03)]), 34 if m.close else 16, 15))
     if f:

@@ -15,7 +15,7 @@ from .lift_mast import Way, height, stand, tall
 from .runs import four
 from .truck_small import axles, mast_scale, mast_wide, tilt_rams
 from .truck_small_hidden import box, light_wheel, lighter, revolve, skin
-from .truck_small_lift import ASKED, MOVES, joined_up, plain_tread, rim_of
+from .truck_small_lift import ASKED, MOVES, joined_up, plain_tread, rim_of, tyre
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "lifts", "seat", "clear", "face", "arm_wide")
 
@@ -355,7 +355,7 @@ def wheel(m, v):
         return
     n = 22 if R > .28 else 18
     bl = BLOCK + [[(u + .5, -y) for u, y in o[::-1]] for o in BLOCK]
-    m.add(K.tyre(R, W, rim, [(o, 0) for o in bl], n, .013, crown=.075, bulge=.03, n=44 if m.close else 28))
+    m.add(tyre(m, R, W, rim, bl, n, .013, .075, .03, 44))
     face = b * (.50 if f else .34)
     N = 40 if m.close else 16
     X = lambda P: [(r * k, y) for r, y in P]                                                       # noqa: E731

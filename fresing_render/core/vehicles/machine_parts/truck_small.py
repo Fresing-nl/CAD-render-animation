@@ -271,7 +271,7 @@ def body(m, v):
     thin(m, ("FLOOR MAT RIB", "FIN BODY", "FRONT WALL", "VENT FIN", "BRAKE DRUM", "FRAME"), .65, .6)
     thin(m, ("BADGE", "BOLT"), .75, .5)
     sleek(m, ("FENDER",))
-    thin(m, ("STEP WELL",), 1, 1 if q.three else .6)
+    thin(m, ("STEP WELL",), 1, .6)
     thin(m, ("REAR LAMP", "STEERING AXLE", "FRONT PILLAR", "BADGE", "STEP", "TOW PIN", "TOW PIN GRIP", "FLOOR"), 1, .6)
     thin(m, ("FIN BODY", "FRONT WALL", "VENT FIN", "TOW SHELF", "DRIVE AXLE", "FLOOR MAT", "STEP", "TOW PIN"), 1, .6)
     lighter(m, [block([(q.sb + .003, q.u + .08), (q.sb + .003, q.zs), (q.st + .003, q.d - .08), (q.st + .003, q.zg - .045), (q.xs - .12, q.d - .02), (q.xr + .02, q.d - .02), (q.xr + .02, q.zs), (q.xf, q.zs - .03), (q.xf, q.u + .08)], q.y - .02)])
@@ -305,7 +305,7 @@ def weight(m, v, q, h, a):
         lw, lh = (.036, .098) if q.e else (.044 * q.k ** .5, .076 * q.k ** .5)
         w = less(w, ext(rect(-lw - .0045, -lh - .0045, lw + .0045, lh + .0045, .016, 5), FLAT, -.020, .2, .008).at(at, F).both(), .006)
         w, signs = tail_of(m, v, q, h, w)
-        m.add(skin("COUNTERWEIGHT", "body", w, .0085, most=None if m.close or q.three else .00048 if q.e else .00064))
+        m.add(skin("COUNTERWEIGHT", "body", w, .0085, most=None if m.close else .00042 if q.three else .00048 if q.e else .00064))
         signs()
         lamps(m, v, q, F, at, lw, lh)
     top_cover(m, v, q, h)
@@ -564,13 +564,13 @@ def flanks(m, v):
                 zz, dx = zv - .036 * i, .011 * i
                 side = less(side, ext(soft([(xv0 + dx, zz), (xv1 + dx, zz), (xv1 + dx + .006, zz + .018), (xv0 + dx + .006, zz + .018)], .0085), SIDE, q.y - .055, 1.2, .005), .007)
             ps.append(slab("VENT", "dark", rect(xv0 - .012, zv - .036 * nv + .020, xv1 + .055, zv + .026, .01, 2), SIDE, q.y - .061, q.y - .053, 0))
-        ps.append(skin("SIDE COVER", "body", side, .0085 if m.close else .009 if q.e else .0105, most=None if m.close or q.three else .0008))
+        ps.append(skin("SIDE COVER", "body", side, .0085 if m.close else .009 if q.e else .0105, most=None if m.close else .00046 if q.three else .0008))
         ps += [rbox("COVER LATCH", "plastic", (pk[1] - pk[0] - .02, .010, (pk[3] - pk[2]) * .5), ((pk[0] + pk[1]) / 2, yp - .012, pk[3] - .018), .004, 2 if m.close else 1)]
         ps += few(revolve("LOCK", "zinc", [(0, .004), (.007, .004), (.009, .002), (.009, -.004), (0, -.004)], 14).moved(t=(pk[1] + .022, yp - .001, (pk[2] + pk[3]) / 2)))
         m.two(ps)
         # ---- the chassis under it: two tones, a bumper strip
         sill = meet(Sd(lambda P: h.f(P) + .003, h.lo, h.hi), ext(soft([(q.sb + g, q.u + (.02 if q.e else .08)), (q.sb + g - .03, low + .055), (q.xr - .05, low + .055), (q.xr + .015, low), (q.xf, low), (q.xf, q.u + (.02 if q.e else .08))], [.01, .008, .06, .06, .025, .03]), SIDE, .28, 1, .010), .016)
-        m.two(skin("SILL", "greypaint", sill, .0068 if m.close else .0075, most=None if m.close or q.three else .00048 if q.e else .0006))
+        m.two(skin("SILL", "greypaint", sill, .0068 if m.close else .0075, most=None if m.close else .00048 if q.e else .0006))
     lighter(m, [box(q.sb - .3, q.xf, -yi + .006, yi - .006, q.u, q.d - .01)])
     # ---- its name, two signs
     name = ("FR E%d" if q.e else "FR %dD" if v.drive == "truck_diesel" else "FR %dG") % round(v.lifts * 10)
