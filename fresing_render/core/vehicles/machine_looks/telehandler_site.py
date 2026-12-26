@@ -24,7 +24,7 @@ AXIS = -.246                                                   # the boom's midd
 SECTION = [(.180, .232), (.153, .204), (.128, .177), (.100, .135)]    # the four sections: half their width and height
 OFF = [0, -.006, -.012, -.030]                                 # and how much lower it lies: on its pads
 FRONTS = [4.47, 4.585, 4.70, 5.150]                             # where each one ends, along the boom from its pin
-E1 = 3.30                                                      # how far each of the three comes out
+E1 = 3.52                                                      # how far each of the three comes out
 KNEE = (1.540, .300)                                           # the carriage's pin
 HINGE, FOOT = (.580, .585), (1.125, 1.505)                     # a stabiliser's hinge and its foot's pin, folded (y, z)
 SWING = -(math.degrees(math.atan2(FOOT[1] - HINGE[1], FOOT[0] - HINGE[0])) + math.degrees(math.asin((HINGE[1] - .085) / math.dist(HINGE, FOOT))))    #                                                 # how far it turns down
@@ -175,17 +175,18 @@ def chassis(m, pose):
 
 def weight(m, pose):
     """Behind: the counterweight, one casting, and the tank beside the tower with its flat top."""
-    lower = ext(flowing([(-3.500, .775), (-3.590, .960), (-3.650, .985), (-4.265, .985), (-4.326, .955), (-4.306, .838), (-4.020, .775), (-3.920, .712), (-3.545, .722)],
-                        [.05, .06, .05, .05, .035, .06, .10, .08, .05], .016), SIDE, -1.06, 1.06, .022)
+    lower = ext(flowing([(-3.500, .775), (-3.590, .960), (-3.650, .985), (-4.265, .985), (-4.326, .955), (-4.306, .838), (-4.020, .768), (-3.920, .712), (-3.545, .722)],
+                        [.05, .06, .05, .05, .035, .06, .07, .08, .05], .016), SIDE, -1.06, 1.06, .022)
     plan = flowing([(-3.40, -1.06), (-3.40, 1.06), (-4.10, 1.06), (-4.330, .70), (-4.330, -.70), (-4.10, -1.06)], [.02, .02, .16, .30, .30, .16], .040)
     b = meet(lower, ext(plan, TOP, .5, 1.3, 0), .022)
-    mid = ext(flowing([(-3.95, .94), (-4.160, 1.375), (-4.250, 1.375), (-4.262, 1.080), (-4.275, .94)], [.02, .07, .06, .2, .02], .030), SIDE, -.420, .420, .022)
-    b = join(b, mid, .035)
+    mid = ext(flowing([(-3.95, .94), (-4.150, 1.387), (-4.268, 1.387), (-4.280, 1.300), (-4.240, 1.070), (-4.228, .94)], [.02, .06, .035, .10, .15, .02], .018), SIDE, -.420, .420, .022)
+    b = join(b, mid, .025)
     b = less(b, ext(soft([(-.150, .70), (.150, .70), (.150, .940), (-.150, .940)], .035), FRONT, -4.40, -4.200, .010), .016)          # the pocket for the tow pin
+    b = less(b, ball_box((-3.62, -.21, .5), (-3.2, .21, 1.2), .03), .012)                                                         # room for the lifting ram's eye
     m.parts.append(cast("COUNTERWEIGHT", "body", b, .0135, even=1) if not light() else rbox("COUNTERWEIGHT", "body", (.80, 2.1, .26), (-3.92, 0, .855), 0, 0))
     if not light():
-        m.parts += [tube("TOW PIN", "zinc", [(-4.275, 0, .700), (-4.275, 0, .985)], .019, 18), slab("TOW EYE", "blackpaint", rounded([(-4.20, -.10), (-4.330, -.10), (-4.330, .10), (-4.20, .10)], .03, 4), TOP, .775, .800, .004),
-                    slab("TOW EYE", "blackpaint", rounded([(-4.20, -.10), (-4.330, -.10), (-4.330, .10), (-4.20, .10)], .03, 4), TOP, .875, .900, .004), tube("TOW PIN", "zinc", bent([(-4.275, 0, .985), (-4.275, 0, 1.020), (-4.275, .05, 1.020), (-4.275, .05, .990)], .012), .006, 8)]
+        m.parts += [tube("TOW PIN", "zinc", [(-4.350, 0, .700), (-4.350, 0, .985)], .019, 18), slab("TOW EYE", "blackpaint", rounded([(-4.20, -.075), (-4.420, -.075), (-4.420, .075), (-4.20, .075)], .035, 4), TOP, .775, .800, .004),
+                    slab("TOW EYE", "blackpaint", rounded([(-4.20, -.075), (-4.420, -.075), (-4.420, .075), (-4.20, .075)], .035, 4), TOP, .875, .900, .004), tube("TOW PIN", "zinc", bent([(-4.350, 0, .985), (-4.350, 0, 1.020), (-4.350, .05, 1.020), (-4.350, .05, .990)], .012), .006, 8)]
     # the tank behind the cab: flat on top to climb on
     sec = flowing([(.262, .960), (.400, .960), (.430, 1.200), (.560, 1.385), (.830, 1.400), (.850, 1.470), (.800, 1.532), (.262, 1.532)], [.01, .04, .12, .10, .05, .05, .035, .01], .018)
     t = ext(sec, FRONT, -3.300, -2.260, .025)
@@ -292,10 +293,10 @@ def rim_24():
     return ps
 
 
-def _mudguard(x0, a0, a1):
+def _mudguard(x0, a0, a1, end=.030):
     """A black guard over a wheel: a bent sheet with rolled edges, its ends drawn out."""
     a = np.radians(np.linspace(a0, a1, 40 if close() else 20 if not light() else 7))
-    r = .698 + .030 * ease((np.abs(np.degrees(a) - (a0 + a1) / 2) - abs(a1 - a0) / 2 + 30) / 60)
+    r = .698 + np.where(np.degrees(a) > (a0 + a1) / 2, end, .030) * ease((np.abs(np.degrees(a) - (a0 + a1) / 2) - abs(a1 - a0) / 2 + 30) / 60)
     P = np.stack([x0 + r * np.cos(a), 0 * a, R + r * np.sin(a)], 1)
     out = np.stack([np.cos(a), 0 * a, np.sin(a)], 1)
     y0, y1 = TR - W / 2 - .005, TR + W / 2 + .012
@@ -309,7 +310,7 @@ def wheels(m, pose):
     t = traction_tyre() + rim_24()
     m.parts += on_axle(t, 0, TR, R, ("wheel_fl", "wheel_fr")) + on_axle(t, -WB, TR, R, ("wheel_rl", "wheel_rr"))
     m.axles = [Axle(0, TR, R, W, {"L": "wheel_fl", "R": "wheel_fr"}, driven=True, steered=True), Axle(-WB, TR, R, W, {"L": "wheel_rl", "R": "wheel_rr"}, driven=True, steered=True)]
-    m.parts += both([_mudguard(0, 53, 163), _mudguard(-WB, 64, 168)])
+    m.parts += both([_mudguard(0, 53, 163), _mudguard(-WB, 64, 168, .012)])
     if light():
         m.parts += [rbox("AXLE", "castiron", (.2, 1.6, .2), (x, 0, R), 0, 0) for x in (0, -WB)]
         return
@@ -356,7 +357,7 @@ def legs(m, pose):
             a, b = .30 + k * .095, .30 + k * .095 + .048
             ps.append(slab("LEG STRIPE", "white" if k % 2 else "gasred", [at(a, -.030), at(b, -.030), at(b + .045, .055), at(a + .045, .055)], FRONT, .952, .9527, 0, "leg_l"))
     # the foot hangs on its pin and lies flat on the ground at the end
-    foot = [slab("LEG FOOT", "blackpaint", cut([(-.215, -.085), (.215, -.085), (.235, -.070), (.215, -.062), (-.215, -.062), (-.235, -.070)], .008), FRONT, .700, 1.000, .006)]
+    foot = [slab("LEG FOOT", "blackpaint", cut([(-.222, -.085), (.222, -.085), (.244, -.070), (.222, -.062), (-.222, -.062), (-.244, -.070)], .008), FRONT, .765, 1.145, .006)]
     foot += [slab("LEG FOOT EAR", "blackpaint", cut([(-.110, -.064), (.110, -.064), (.045, .030), (.0, .050), (-.045, .030)], [.01, .01, .05, .04, .05]), FRONT, x, x + .016, .003) for x in (.732, .956)]
     k = float(pose.get("legs", 0))
     foot = [p.moved(_rx(90 * (1 - k)), (0, *f), node="leg_l") for p in foot]
@@ -578,7 +579,7 @@ def inside(m, pose):
 def _tube_of(name, k, s0, s1, node, mat):
     """Section ``k`` from s0 to s1 along the boom: a box with round corners, open at its front."""
     (w, h), mid = SECTION[k], AXIS + OFF[k]
-    o = soft([(-w, mid - h), (w, mid - h), (w, mid + h), (-w, mid + h)], [.075 - .012 * k] * 2 + [.040 - .006 * k] * 2, 10.0 if k else 5.0)
+    o = soft([(-w, mid - h), (w, mid - h), (w, mid + h), (-w, mid + h)], [.075 - .012 * k] * 2 + [.040 - .006 * k] * 2, 5.0)
     if light():
         return slab(name, mat, o, FRONT, s0, s1, 0, node)
     return slab(name, mat, o, FRONT, s0, s1, .0025, node, holes=[grown(o, -.011)], seg=1)
@@ -587,7 +588,7 @@ def _tube_of(name, k, s0, s1, node, mat):
 def _collar(k, s, node, mat):
     """The thick ring at a section's mouth, its wear pads and their screws."""
     (w, h), mid = SECTION[k], AXIS + OFF[k]
-    o = soft([(-w, mid - h), (w, mid - h), (w, mid + h), (-w, mid + h)], [.075 - .012 * k] * 2 + [.040 - .006 * k] * 2, 10.0 if k else 5.0)
+    o = soft([(-w, mid - h), (w, mid - h), (w, mid + h), (-w, mid + h)], [.075 - .012 * k] * 2 + [.040 - .006 * k] * 2, 5.0)
     ps = [slab("BOOM COLLAR", mat, grown(o, .013), FRONT, s - .085, s, .004, node, holes=[grown(o, -.002)], seg=1)]
     if light():
         return []
@@ -606,7 +607,7 @@ def boom(m, pose):
     nodes = ("boom", "boom_2", "boom_3", "boom_4")
     for k in range(4):
         mat = "body" if k == 0 else "greypaint" if k < 3 else "greypaint"
-        s0 = -.10 if k == 0 else [0, .33, .50, .67][k]
+        s0 = -.10 if k == 0 else [0, .15, .22, .29][k]
         ps = [_tube_of("BOOM", k, s0, FRONTS[k], nodes[k], mat)]
         if k < 3:
             ps += _collar(k, FRONTS[k], nodes[k], "body" if k == 0 else "blackpaint")
@@ -614,7 +615,7 @@ def boom(m, pose):
     N = "boom"
     w, h = SECTION[0]
     ps = []
-    cheek = cut([(-.250, AXIS - h + .02), (-.250, -.02), (-0.154, 0.130), (0.225, 0.163), (0.576, 0.166), (0.833, 0.113), (1.094, 0.019), (1.351, -0.041), (1.10, AXIS - .02), (.55, AXIS - h - .015), (.0, AXIS - h - .015)], [.08, .12, .05, .4, .4, .5, .5, .03, .4, .3, .10])
+    cheek = cut([(-.250, AXIS - h + .02), (-.250, -.02), (-0.154, 0.130), (0.225, 0.163), (0.576, 0.166), (0.833, 0.113), (1.075, 0.008), (1.215, -0.034), (1.460, -0.052), (1.470, -.085), (1.15, AXIS - .02), (.55, AXIS - h - .015), (.0, AXIS - h - .015)], [.08, .12, .05, .4, .4, .5, .5, .4, .012, .012, .4, .3, .10])
     left = [slab("BOOM CHEEK", "body", cheek, SIDE, w - .002, w + .020, .005, N)]
     left.append(turned("BOOM PIN BUSH", "greased", [(.058, 0), (.058, .012), (.084, .012), (.088, .008), (.088, 0)], 40).moved(t=(0, w + .020, 0), node=N))
     if not light():
@@ -646,7 +647,7 @@ def boom(m, pose):
     bw = _ry(angle(pose) - DOWN) @ (np.array([b0[0], 0, b0[1]]) - [PIVOT[0], 0, PIVOT[1]]) + [PIVOT[0], 0, PIVOT[1]]
     ears = [side("RAM EAR", "body", cut([(b0[0] - .16, b0[1] + .10), (b0[0] + .20, b0[1] + .062), (b0[0] + .07, b0[1] - .055), (b0[0] - .06, b0[1] - .06)], [.01, .01, .06, .06]), y, y + .022, .004, N) for y in (-.112, .090)]
     m.parts += placed(ears + pin((b0[0], -.1115, b0[1]), (b0[0], .1115, b0[1]), .036, node=N), pose)
-    m.parts += ram("LIFT RAM", (a0[0], 0, a0[1]), tuple(bw), .078, 1.03, "lift_ram", "lift_rod", rod=.60, width=1.9, ports=(.10, .90))
+    m.parts += ram("LIFT RAM", (a0[0], 0, a0[1]), tuple(bw), .076, 1.38, "lift_ram", "lift_rod", rod=.60, width=1.9, ports=(.10, .90))
     m.parts += pin((a0[0], -.2615, a0[1]), (a0[0], .2615, a0[1]), .042)
     m.parts += both([side("RAM FOOT", "body", cut([(a0[0] - .10, a0[1] - .12), (a0[0] + .12, a0[1] - .12), (a0[0] + .08, a0[1] + .08), (a0[0] - .08, a0[1] + .08)], .05), .085, .235, .01)])
     # hoses over the tower into the boom: loops that give when it lifts
@@ -658,7 +659,7 @@ def boom(m, pose):
         m.parts += few(clip((-3.02 - .055, .318, 1.532), (0, 0, 1), (0, 1, 0), 1, .013) + [rbox("HOSE CLIP", "plastic", (.03, .11, .075), (-3.585, .318, 2.145), .008, 1), rbox("HOSE CLIP", "blackpaint", (.03, .05, .05), (-3.60, .278, 2.085), .004, 1)])
 
 
-LIFT_A, LIFT_B = (-3.700, .800), (-2.420, 1.318)                 # the lifting ram's pins: in the tower, under the boom (boom down)
+LIFT_A, LIFT_B = (-3.440, .800), (-1.807, 1.226)                 # the lifting ram's pins: in the tower, under the boom (boom down)
 
 
 # --------------------------------------------------------------------------------------------- the head, the carriage, the forks

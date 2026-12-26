@@ -30,6 +30,26 @@ REAL = {"forklift_diesel": {
     "post": ((1042, 545), (1165, 172)),
     "sheet": {"Length to the fork face": 3051, "Wheelbase": 2030, "Width over the front tyres": 1446, "Width over the body": 1410, "Height of the guard": 2414, "Mast lowered": 2425, "Mast raised (3.1 m lift)": 4023, "Front track": 1221, "Rear track": 1123,
               "Fork: length": 1200, "Fork: width": 120, "Fork: thickness": 50, "Clearance under the mast": 158, "Tyre: diameter": 735}}}
+# the telehandler: read from the maker's side and front view in steps of 1/600 and 1/500 m, scaled by the sheet's wheelbase, overhangs, height and width
+_at = lambda P, x0, z0=2.75, s=600: [(x0 - x / s, z0 - y / s) for x, y in P]             # noqa: E731
+_cab, _ahead, _back = (lambda P: _at(P, -.3)), (lambda P: _at(P, 2.1)), (lambda P: _at(P, -2.0, 2.4))
+_front = lambda P: [(x / 500 - 1.4, 2.75 - y / 500) for x, y in P]                      # noqa: E731
+REAL["telehandler_site"] = {
+    # name: (points, pieces of ours, seen from, side)
+    "Cab: its front edge and windscreen, from the side": (_cab([(193, 553), (205, 510), (222, 460), (240, 406), (262, 345), (290, 285), (310, 230), (330, 190), (361, 152)]), ("CAB",), "side"),
+    "Cab: its roof, from the side": (_cab([(445, 62), (500, 57), (560, 50), (700, 38), (830, 35), (940, 38), (1020, 43)]), ("CAB",), "side"),
+    "Cab: its back, from the side": (_cab([(1020, 43), (1050, 53), (1075, 73), (1090, 97), (1112, 150), (1140, 230), (1160, 290), (1181, 370), (1200, 450), (1211, 510), (1217, 560), (1217, 590), (1210, 625), (1200, 642), (1180, 665),
+                                          (1140, 710), (1100, 755), (1060, 805), (1020, 865), (990, 913), (965, 950), (940, 968), (910, 980), (885, 983)]), ("CAB",), "side"),
+    "Counterweight: its back, from the side": (_back([(1310, 610), (1350, 609), (1361, 625), (1366, 648), (1360, 720), (1350, 790), (1340, 820), (1350, 840), (1385, 851), (1397, 865), (1393, 910), (1365, 937), (1240, 968)]),
+                                               ("COUNTERWEIGHT", "CHASSIS PLATE"), "side"),
+    "Tower behind the boom, from the side": (_back([(1120, 178), (1250, 183), (1275, 198), (1297, 235), (1318, 355), (1330, 470), (1336, 560), (1335, 605)]), ("CHASSIS PLATE", "COUNTERWEIGHT"), "side"),
+    "Boom's side plate: its upper edge, from the side": (_back([(198, 358), (300, 350), (380, 328), (440, 298), (520, 254), (600, 212), (680, 188), (770, 167), (900, 158), (1130, 147)]), ("BOOM CHEEK",), "side"),
+    "Rear mudguard, from the side": (_back([(262, 664), (330, 638), (447, 624), (560, 638), (660, 680), (740, 745), (800, 820), (850, 900), (880, 963)]), ("FENDER",), "side"),
+    "Head: its front and upper edge, from the side": (_ahead([(505, 833), (297, 850), (297, 1380), (285, 1450)]), ("HEAD", "CARRIAGE ARM"), "side"),
+    "Stabiliser folded up, from the side": (_ahead([(572, 640), (575, 615), (785, 612), (795, 660), (797, 760), (793, 887), (585, 887), (572, 840), (567, 740)]), ("LEG FOOT", "LEG PLATE"), "side"),
+    "Cab: outline from the front": (_front([(836, 700), (836, 60), (845, 38), (862, 28), (1300, 28), (1314, 38), (1319, 55), (1318, 500)]), ("CAB",), "front"),
+    "sheet": {"Length to the carriage": 6360, "Wheelbase": 2750, "Width over the tyres": 2440, "Height": 2690, "Ground clearance": 400, "Front axle to the carriage": 1940, "Rear axle to the rearmost point (tow jaw)": 1670,
+              "Width with the stabilisers down": 3550, "Lift height": 16700, "Reach: front tyres to the load's middle (0.6 m on the forks)": 12500, "Tyre: diameter": 1290}}
 
 
 def outline(parts, axes):
@@ -131,6 +151,73 @@ def forklift():
     return {"sizes": sizes, "glass": rows, "lines": lines, "steps": depth(m)}
 
 
+def telehandler():
+    from fresing_render.core.vehicles import machine_kit as K
+    R = REAL["telehandler_site"]
+    m = K.machine("telehandler_site", "close")
+    of = lambda ps, *names: [p for p in ps if p.name in names]                           # noqa: E731
+    span = lambda ps, ax: (min(p.V[:, ax].min() for p in ps), max(p.V[:, ax].max() for p in ps))                                       # noqa: E731
+    rows, lines = [], {}
+    add = lambda what, real, ours, unit="mm": rows.append([what, round(float(real), 1), round(float(ours), 1), round(float(ours - real), 1), unit])          # noqa: E731
+    tyres, face = of(m.parts, "TYRE", "TYRE BLOCK"), at_height(outline([p for p in of(m.parts, "FORK") if p.V[:, 1].mean() > 0], [0, 2])[0], .35).max()
+    up = K.machine("telehandler_site", "close", only="head", lift=1.0, reach=1.0)
+    best = 0
+    for lift in np.linspace(0, .2, 11):
+        q = K.machine("telehandler_site", "near", only="head", lift=float(lift), reach=1.0)
+        best = max(best, span(of(q.parts, "FORK"), 0)[0])
+    down = K.machine("telehandler_site", "near", only="legs", legs=1.0)
+    top = lambda ps: max(p.V[np.abs(p.V[:, 1]) > .3][:, 2].min() for p in ps)            # noqa: E731
+    back = span(m.parts, 0)[0]
+    ours = {"Length to the carriage": face - back, "Wheelbase": m.axles[0].x - m.axles[1].x, "Width over the tyres": np.ptp(span(tyres, 1)), "Height": span(of(m.parts, "CAB"), 2)[1],
+            "Ground clearance": min(span(of(m.parts, "BELLY", "FRONT BEAM", "FUEL TANK", "LEG BRACKET", "CHASSIS PLATE"), 2)[0], 9), "Front axle to the carriage": face, "Rear axle to the rearmost point (tow jaw)": -2.75 - back,
+            "Width with the stabilisers down": np.ptp(span(of(down.parts, "LEG FOOT"), 1)), "Lift height": top(of(up.parts, "FORK")), "Reach: front tyres to the load's middle (0.6 m on the forks)": best + .6 - m.axles[0].r, "Tyre: diameter": 2 * m.axles[0].r}
+    sizes = [[k, v, round(1000 * float(ours[k])), round(1000 * float(ours[k]) - v), "mm"] for k, v in R["sheet"].items()]
+    for k, v in R.items():
+        if k == "sheet":
+            continue
+        P, names, view = v
+        A = outline([p for p in of(m.parts, *names) if view == "front" or p.V[:, 1].mean() > -.02], [0, 2] if view == "side" else [1, 2])
+        e = 1000 * np.min([far(dense(P), q) for q in A], axis=0)
+        lines[k] = [P, A[0].tolist()]
+        add(f"{k}: largest distance", 0, e.max()), add(f"{k}: distance on average", 0, e.mean())
+    # ---- the panes: their openings in the cab and the door
+    glass = {"Door's upper pane": ("DOOR PANE SEAL", {2.00: (308, 780), 2.30: (380, 780), 1.90: (285, 780)}, 1.9), "Side pane behind the door": ("QUARTER PANE SEAL", {2.45: (865, 1072), 2.20: (865, 1125), 2.00: (865, 1155), 1.55: (865, 1025)}, 1.5)}
+    for nm, (piece, at, _z) in glass.items():
+        W = [q for p in of(m.parts, piece) if p.V[:, 1].mean() > 0 and p.V[:, 2].max() > 2.2 for q in outline([p], [0, 2])[:1]]
+        for z, (a, b) in at.items():
+            x = np.concatenate([at_height(q, z) for q in W])
+            add(f"{nm}: width at {z:.2f} m", (b - a) / .6, 1000 * np.ptp(x))
+    W = outline(of(m.parts, "WINDSCREEN GLASS", "WINDSCREEN SEAL"), [1, 2])[0]
+    add("Windscreen: width", (1285 - 870) / .5, 1000 * np.ptp(at_height(W, 2.1)))
+    return {"sizes": sizes, "glass": rows, "lines": lines, "steps": depth_telehandler(m)}
+
+
+def depth_telehandler(m):
+    """Steps in depth of the telehandler (mm)."""
+    from mathutils.bvhtree import BVHTree
+
+    def hit(at, way, *names):
+        ps = [p for p in m.parts if p.name in names]
+        n = np.cumsum([0] + [len(p.V) for p in ps[:-1]])
+        t = BVHTree.FromPolygons(np.concatenate([p.V for p in ps]).tolist(), np.concatenate([p.T + k for p, k in zip(ps, n)]).tolist())
+        q = t.ray_cast(at, way)
+        return 1000 * float(q[3]) if q[0] is not None else float("nan")
+    y = lambda x, z, *n: hit((x, 3.0, z), (0, -1, 0), *n)                                # noqa: E731
+    r = lambda x, z, *n: hit((x, -3.0, z), (0, 1, 0), *n)                                # noqa: E731
+    b = lambda y_, z, *n: hit((-6, y_, z), (1, 0, 0), *n)                                # noqa: E731
+    f = lambda y_, z, *n: hit((4, y_, z), (-1, 0, 0), *n)                                # noqa: E731
+    box = lambda n, ax, s=1: max(s * p.V[:, ax].max() if s > 0 else -p.V[:, ax].min() for p in m.parts if p.name == n)                 # noqa: E731
+    bar = next(p for p in m.parts if p.name == "GRILLE BAR").V.mean(0)
+    half = lambda n: max(p.V[:, 1].max() for p in m.parts if p.name == "BOOM" and p.node == n)                                          # noqa: E731
+    return [["Door pane behind the door's frame", "5–15", y(-1.25, 2.10, "DOOR PANE GLASS") - y(-1.25, 1.75, "CAB DOOR")],
+            ["Black grille behind the engine cover", "15 or more", min(r(bar[0] + d, bar[2] + .03, "GRILLE BAR", "GRILLE FIN", "ENGINE GRILLE BACK") for d in (.01, .03)) - r(bar[0], bar[2] - .20, "ENGINE COVER")],
+            ["Each boom section inside the one before it, a side", "20–35", 1000 * (half("boom") - half("boom_4")) / 3],
+            ["Forks before the shaft they hang on", "10–60", f(.30, .565, "FORK SHAFT") - f(.565, .45, "FORK")],
+            ["Pocket for the tow pin, deep", "80 or more", b(.05, .86, "COUNTERWEIGHT") - b(.30, .86, "COUNTERWEIGHT")],
+            ["Mudguard beyond the tyre, outwards", "0–30", 1000 * (box("FENDER", 1) - max(box("TYRE", 1), box("TYRE BLOCK", 1)))],
+            ["Rim's plate behind the tyre's wall", "60 or more", y(0, .645 + .20, "RIM", "DISC") - y(0, .645 + .43, "TYRE")]]
+
+
 def _under(P, x):
     """The lowest edge above the opening at x."""
     z = np.sort(at_height(np.asarray(P)[:, ::-1], x))
@@ -174,7 +261,7 @@ def main(argv=None):
     p.add_argument("kind", choices=list(REAL))
     p.add_argument("--out", default="")
     a = p.parse_args(argv)
-    d = {"forklift_diesel": forklift}[a.kind]()
+    d = {"forklift_diesel": forklift, "telehandler_site": telehandler}[a.kind]()
     for k in ("sizes", "glass"):
         for w, r, o, x, u in d[k]:
             print(f"{w:75} {r:8} {o:8} {x:+7} {u}")
