@@ -43,8 +43,8 @@ def _true(fa, fb, a, b, P, r):
     ga, gb = _step(fa, Q, a[k]), _step(fb, Q, b[k])
     la, lb = np.maximum(np.linalg.norm(ga, axis=1), .3), np.maximum(np.linalg.norm(gb, axis=1), .3)
     u, v = a[k] / la + r, b[k] / lb + r
-    c = np.clip(np.einsum("ij,ij->i", ga, gb) / la / lb, -.985, .985)
-    i = (u - c * v > 0) & (v - c * u > 0) & (np.maximum(u, v) > 0)
+    c = np.clip(np.einsum("ij,ij->i", ga, gb) / la / lb, -.55, .985)          # (never sharper: where a wall is thinner than the round, or a body has its own crease inside, it would dig holes)
+    i = (u - c * v > 0) & (v - c * u > 0) & (np.maximum(u, v) > 0) & (la < 1.7) & (lb < 1.7)          # (steeper: a jump deep inside one of them)
     u, v, c = u[i], v[i], c[i]
     m = np.sqrt((u * u + v * v - 2 * c * u * v) / (1 - c * c))
     wide = np.arccos(c)
@@ -92,24 +92,66 @@ def _shut(p) -> bool:
     return not (np.unique(e, axis=0, return_counts=True)[1] % 2).any()
 
 
+def mended(f, p):
+    """The body with a point on every edge that dives through it (what is drawn even leaves such an edge alone: it takes it for a corner's)."""
+    _u, i, j = np.unique(p.V.round(6), axis=0, return_index=True, return_inverse=True)
+    V, T = p.V[i], j.reshape(-1)[p.T]
+    N, was = K._way(f, V)[0], len(V)
+    for _ in range(4):
+        E, of = K._edges(T)
+        if len(of) * 3 != 2 * len(E):
+            break
+        a, b = V[E[:, 0]], V[E[:, 1]]
+        L = np.linalg.norm(b - a, axis=1)
+        w = np.flatnonzero((np.abs(f((a + b) / 2)) > .0022) & (L > .010))
+        P = (a[w] + b[w]) / 2
+        for _i in range(6):
+            g, v = K._way(f, P)
+            P = P - g * np.clip(v, -.012, .012)[:, None]
+        g, v = K._way(f, P)
+        ok = (np.abs(v) < .0006) & (np.linalg.norm(P - (a[w] + b[w]) / 2, axis=1) < .45 * L[w])
+        w, P, g = w[ok], P[ok], g[ok]
+        if not len(w):
+            break
+        new = np.full(len(E), -1)
+        new[w] = len(V) + np.arange(len(w))
+        V, N = np.concatenate([V, P]), np.concatenate([N, g])
+        m = new[of]
+        q = np.concatenate([T[:, :1], m[:, :1], T[:, 1:2], m[:, 1:2], T[:, 2:], m[:, 2:]], 1)      # each triangle with its new points in turn
+        out = [T[(m < 0).all(1)]]
+        for r in q[(m >= 0).any(1)]:
+            r = [k for k in r if k >= 0]
+            while len(r) > 2:                                         # the shortest cut first
+                n = len(r)
+                d = [np.linalg.norm(V[r[k - 1]] - V[r[(k + 1) % n]]) for k in range(n)]
+                for k in np.argsort(d):
+                    x, y, z = V[r[k - 1]], V[r[k]], V[r[(k + 1) % n]]
+                    if n == 3 or np.linalg.norm(np.cross(y - x, z - x)) > 1e-9:
+                        break
+                out.append(np.array([[r[k - 1], r[k], r[(k + 1) % n]]]))
+                r.pop(k)
+        T = np.concatenate(out)
+    if len(V) == was:
+        return p
+    p = K.part(p.name, p.mat, V, K._flip(f, V, T, N, 2), 40, p.node)
+    g, _v = K._grad(f, p.V)                                          # the light as in ``K.cast``
+    n = np.linalg.norm(g, axis=1, keepdims=True)
+    g = g / np.maximum(n, 1e-9)
+    ok = (n[:, 0] > .7) & (np.einsum("ij,ij->i", g, p.N) > .60)
+    p.N[ok] = g[ok]
+    return p
+
+
 def cast(name, mat, f, h=.009, node="body", tol=1.0, even=None):
     """``machine_kit.cast``; further off with calmer triangles, and drawn again a little finer when evening them out has torn the skin."""
     if K.light() or mat == "castiron":
         return K.cast(name, mat, f, h, node, tol, even)
     even = even if K.close() or not even else 3.0
-    best = None
     for k, e in ((1.0, even), (.94, even), (1.0, 0)):
-        if best and not e:
-            break
         p = K.cast(name, mat, f, h * k, node, tol, e)
-        if not _shut(p):
-            continue
-        far = float(np.abs(f(p.V[p.T].mean(1))).max())               # a triangle that dives through the body
-        if best is None or far < .7 * best[0]:
-            best = far, p
-        if far < .012:
+        if _shut(p):
             break
-    return p if best is None else best[1]
+    return mended(f, p) if K.close() and even else p
 
 
 def drawn(kind, most=24):

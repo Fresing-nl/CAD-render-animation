@@ -56,14 +56,14 @@ def hull(v, q) -> Sd:
     def low(P):
         x, z = P[:, 0], P[:, 2]
         flare = .010 * ease(1 - (ar.f(np.stack([x, 0 * x, z], 1)) - .016) / .055) * ease(-at(P) / .05)
-        return o.f(P) - flare + .13 * ease((.80 - z) / .62) * ease((-wb - .20 - x) / .4)
+        return o.f(P) - flare + .085 * ease((.80 - z) / .62) * ease((-wb - .20 - x) / .4)
     q.inner_ = lambda P: np.maximum(u.f(P) + .16 * np.maximum(at(P) - .10, -.13), -at(P) - .20)      # the narrow upper part: the hood
     return shouldered(low, q.inner_, lambda P: at(P) - .042, .035, .050, .18, [X - .02, -W - .02, -.3], [xf, W + .02, 2.6])
 
 
 def top_line(q, up=0.0):
     X, z = q.tail, q.zd + up
-    P = fair([(q.hood0 + .4, z - .012), (q.hood0 - .3, z), (-q.wb + .1, z + .012), (-q.wb - .20, z - .004), (X + .22, z - .055), (X + .06, z - .090), (X - .10, z - .125)], .006, .04)
+    P = fair([(q.hood0 + .4, z - .012), (q.hood0 - .3, z), (-q.wb + .1, z + .012), (-q.wb - .20, z - .004), (X + .22, z - .053), (X + .06, z - .078), (X - .10, z - .100)], .006, .04)
     return np.concatenate([P, [(X - .10, -1), (q.hood0 + .6, -1), (q.hood0 + .6, z)]])
 
 
