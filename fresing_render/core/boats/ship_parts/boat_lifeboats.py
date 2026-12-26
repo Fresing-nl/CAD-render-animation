@@ -86,6 +86,9 @@ class Canopy:
         return _out(p, (0, 0, 1))
 
 
+FINE = lambda: by(.07, .11, .30)                                        # so fine is a flat shape cut where it lies on a bent skin                                                                # noqa: E731
+
+
 def ring(place, outline, r=.014, mat="black", off=.008, name="HATCH SEAL"):
     """A round rubber along an outline on a skin."""
     P = E(outline, float)
@@ -100,13 +103,13 @@ def door(place, w, h, mat="tube", window=None, node="", moves=None, title="Door"
     r = min(.12, .3 * min(w, h))
     if light():
         return K.patch(place, out(0, r), mat if window is None else mat, .02, "HATCH")
-    fix = K.patch(place, out(.028, r), "black", .005, "HATCH RIM", .2)
-    leaf = K.patch(place, out(0, r), mat, thick, "HATCH", .2)
+    fix = K.patch(place, out(.028, r), "black", .008, "HATCH RIM", FINE())
+    leaf = K.patch(place, out(0, r), mat, thick, "HATCH", FINE())
     leaf += [_wall(place, out(0, r), .0, thick, mat)]
     if window:
         a, b, c, d = window
         q = soft([(a, b), (c, b), (c, d), (a, d)], .05, n)
-        leaf += K.patch(place, q, "dark", thick + .002, "HATCH PANE", .2) + K.patch(place, q, "glass", thick + .006, "HATCH PANE", .2) + [ring(place, q, .012, "black", thick + .004)]
+        leaf += K.patch(place, q, "dark", thick + .002, "HATCH PANE", FINE()) + K.patch(place, q, "glass", thick + .006, "HATCH PANE", FINE()) + [ring(place, q, .012, "black", thick + .004)]
     s = 1 if left else -1
     if handle:
         at = lambda u, t, o: place(u, t)[0] + place(u, t)[1] * o                                        # noqa: E731
@@ -219,7 +222,7 @@ def _collar(f, r, mat="fender", s0=.02):
     y = P[0][1]
     aft = [(f.stern, t * y, P[0][2]) for t in np.linspace(.0, .85, 4)]
     half = [p for p in P[::max(1, len(P) // 26)][1:] if p[1] > .10]                                    # (two points at one place have no line through them)
-    path = fair([*aft, *half, P[-1], *[(a, -b, c) for a, b, c in half[::-1]], *[(a, -b, c) for a, b, c in aft[:0:-1]]], n)
+    path = fair([*aft, *half, P[-1], *[(a, -b, c) for a, b, c in half[::-1]], *[(a, -b, c) for a, b, c in aft[::-1]]], n)
     return Hose(path, r)
 
 
@@ -244,6 +247,13 @@ def _loops(h, f, can, s0, s1, step, r=.011):
             out.append(cyl("LINE FLOAT", "white", P[i] - [.05, 0, 0], P[i] + [.05, 0, 0], .026))
     way.append(h.at(S[-1:], -35.0, .012)[0])
     return [tube("GRAB LINE", "orange", np.concatenate(way), r, by(6, 4, 3))] + out
+
+
+def _mould(can, x0, x1, angles, r=.018, mat="tube"):
+    """The raised lines a moulded roof is stiffened with: along her, both sides, and round at each end."""
+    n = by(60, 30, 8)
+    out = [tube("MOULD LINE", mat, [can.at(x, a, .002)[0] for x in np.linspace(x0, x1, n)], r, by(8, 6, 4)) for q in angles for a in (q, 180 - q)]
+    return out
 
 
 def _under(f, k, x0=-3.4, x1=-1.2):
@@ -331,8 +341,8 @@ def _lifeboat(v):
         z = can.z(x)
         q = can.place(x, 90, 1)
         if not light():
-            parts += K.patch(q, soft([(-.30, -.22), (.30, -.22), (.30, .22), (-.30, .22)], .09, 4), "black", .004, "HOOK WELL", .15)
-        parts += release_hook((x, 0, z - .06), turn, 1.0 if k < 1.3 else 1.35)
+            parts += K.patch(q, soft([(-.30, -.22), (.30, -.22), (.30, .22), (-.30, .22)], .09, 4), "black", .004, "HOOK WELL", FINE())
+        parts += release_hook((x, 0, z - .06), turn, 1.25 if k < 1.3 else 1.6)
     names = [(S(.75), 1), (S(-.75) if big else S(.75), -1)]
     dw, dh = .74, .98 * min(1.25, hi)
     for n, (x, s) in zip("ps", names):
@@ -346,22 +356,24 @@ def _lifeboat(v):
         lamps.append(F.nav(parts, "position", "round_white", (tx - .35, 0, top + .28), d=.06, h=.08, function="mast"))
         return Model(parts, (V, T), lamps, moves)
     parts += _loops(h, f, can, .62, h.L - .62, .78)
+    parts += _mould(can, S(-3.3), S(2.9), (31, 71), .018) + [_out(grid("ROOF GRIT", "grit", E([[can.at(S(x), 90 + q, .004)[0] for q in np.linspace(-13, 13, 5)] for x in np.linspace(a, b, by(12, 6, 3))]), by(12, 6, 3), 5, 60), (0, 0, 1)) for a, b in ((-.45, .85), (1.40, 1.78), (2.48, 2.95))]
+    q = lambda s, t: _stern(can, f, s, t - .10 * hi)                                                    # noqa: E731
+    parts += door(q, .56 * min(1.3, k), .60, "tube", (-.14, -.06, .14, .16), "door_stern", moves, "Stern hatch", left=True, dogs=False)
     # portholes along the side, rails on the roof, tapes
     for s in (1, -1):
         for x in ((-1.95, 1.9) if big else (-1.2, 2.0)) if s > 0 else ((-1.9, 2.2) if big else (-1.2, 2.0)):
             q = can.place(S(x), 48, s)
             o = soft([(-.17, -.12), (.17, -.12), (.17, .12), (-.17, .12)], .09, by(5, 3, 1))
-            parts += K.patch(q, o, "dark", .003, "PORT PANE", .2) + K.patch(q, o, "glass", .006, "PORT PANE", .2) + [ring(q, o, .016, "black", .006, "PORT SEAL")]
+            parts += K.patch(q, o, "dark", .003, "PORT PANE", FINE()) + K.patch(q, o, "glass", .006, "PORT PANE", FINE()) + [ring(q, o, .016, "black", .006, "PORT SEAL")]
         a = 66
         P = [can.at(S(x), a if s > 0 else 180 - a, d)[0] for x, d in ((-1.75, 0), (-1.70, .10), (-1.0, .10), (0, .10), (1.0, .10), (1.62, .10), (1.67, 0))]
         parts.append(tube("ROOF RAIL", "rail", F._soft(P, .05), .016, by(9, 6, 4)))
         parts += [tube("ROOF RAIL POST", "rail", [can.at(S(x), a if s > 0 else 180 - a, d)[0] for d in (0, .10)], .012, by(8, 5, 4)) for x in (-1.0, -.35, .35, 1.0)]
         P = [can.at(S(x), 24 if s > 0 else 156, d)[0] for x, d in ((2.35, 0), (2.4, .07), (2.95, .07), (3.0, 0))]
         parts.append(tube("GRAB RAIL", "rail", F._soft(P, .04), .013, by(9, 6, 4)))
-        P = lambda a_, b_, s=s: (E([S(2.45) - s * a_, s * (f.side(S(2.45) - s * a_, f.Z(.26) + b_) + .003), f.Z(.26) + b_]), E((0, s, 0)))                                                   # noqa: E731
-        parts += K.letters(v.name, .15 * k, P, "black" if low == "white" else "white", off=.003)
-    spots = [(S(x), a, s, .34, "-") for s in (1, -1) for x, a in ((-3.1, 22), (-1.9, 20), (2.45, 40), (1.45, 16), (-.1, 78))]
-    parts += tapes(can, spots + [(S(1.12), 90, 1, .62, "+"), (S(-.65), 90, 1, .62, "+")])
+        parts += K.letters(v.name, .17 * k, can.place(S(2.25), 15, s), "black", off=.004)
+    spots = [(S(x), a, s, .34, "-") for s in (1, -1) for x, a in ((-3.1, 20), (-1.9, 20), (3.1, 20), (.65, 14), (-.1, 78))]
+    parts += tapes(can, spots + [(S(1.12), 90, 1, .62, "+"), (S(-.95), 90, 1, .62, "+")])
     if v.spray == "yes":                                                                                # pipes that keep her wet in burning oil
         for a in (56, 124):
             P = [can.at(S(x), a, .055)[0] for x in np.linspace(-3.1, 2.9, 14)]
@@ -390,7 +402,7 @@ FREE = Plan((
     H.Line(((-3.66, .66, -.02), (-2.8, .88, -.36), (-1.4, 1.00, -.44), (.6, .98, -.42), (2.1, .76, -.26), (3.1, .43, -.02), (3.78, .14, .22), (4.13, .0, .36)), .04, 3),
     H.Line(((-3.70, 1.02, .50), (-2.8, 1.23, .50), (-1.4, 1.33, .50), (.6, 1.29, .50), (2.1, 1.04, .50), (3.1, .64, .50), (3.78, .24, .49), (4.16, .0, .48)))),
     .50, fine=(16, 40), main=(-.5, .5), spots={"prop": ((-3.34, .0, -.50, .29, -.20),)})
-FREE_OWN = {"over": (.09, .05), "wide": 2.8, "lean": .20, "power": .56,
+FREE_OWN = {"over": (.34, .05), "wide": 2.8, "lean": .20, "power": .56,
             "side": ((-3.69, 0), (-3.70, .55), (-3.66, 1.10), (-3.46, 1.52), (-3.0, 1.70), (-2.3, 1.72), (-1.5, 1.60), (-.4, 1.36), (1.0, 1.12), (2.2, .84), (3.1, .55), (3.75, .27), (4.08, .08), (4.15, 0))}
 
 
@@ -436,17 +448,22 @@ def _free_fall(v):
     if light():
         return Model(parts, (V, T), lamps, moves)
     parts.append(pipe("LAMP STICK", "tube", [(x - .28, 0, top - .03), (x - .28, 0, top + .16)], .014))
-    parts += _loops(h, f, can, .9, h.L - .9, .85)
+    parts += _loops(h, f, can, .9, h.L - .9, .85) + _mould(can, S(-2.9), S(3.0), (27, 72), .018)
+    for sgn in (1, -1):
+        g = c.wall(1, 5)
+        u = g.w * (.5 + sgn * .10)
+        parts += K.wiper(g, (u, .02), (u + sgn * .08, .16), (u + sgn * .20, e - .10)) if close() else []
+    z = f.top(f.stern)
+    parts += [slab("STERN STEP", "tube", [(f.stern - .30, z - .02), (f.stern + .05, z - .10), (f.stern + .05, z + .02), (f.stern - .30, z + .02)], -.52, .52, .015, .02), _out(grid("STERN GRIT", "grit", E([[(f.stern - q, y, z + .024) for y in (-.46, .46)] for q in (.27, .02)]), 2, 2, 30), (0, 0, 1))]
     for s in (1, -1):
         for x0 in (-1.35, -.35, .75):
             g = can.place(S(x0), 40, s)
             o = soft([(-.15, -.10), (.15, -.10), (.15, .10), (-.15, .10)], .08, by(5, 3, 1))
-            parts += K.patch(g, o, "dark", .003, "PORT PANE", .2) + K.patch(g, o, "glass", .006, "PORT PANE", .2) + [ring(g, o, .015, "black", .006, "PORT SEAL")]
+            parts += K.patch(g, o, "dark", .003, "PORT PANE", FINE()) + K.patch(g, o, "glass", .006, "PORT PANE", FINE()) + [ring(g, o, .015, "black", .006, "PORT SEAL")]
         P = [can.at(S(x0), 62 if s > 0 else 118, d)[0] for x0, d in ((-1.20, 0), (-1.14, .09), (-.4, .09), (.5, .09), (1.5, .09), (2.02, .09), (2.08, 0))]
         parts.append(tube("ROOF RAIL", "rail", F._soft(P, .05), .016, by(9, 6, 4)))
         parts += [tube("ROOF RAIL POST", "rail", [can.at(S(x0), 62 if s > 0 else 118, d)[0] for d in (0, .09)], .012, by(8, 5, 4)) for x0 in (-.5, .2, .9, 1.5)]
-        P = lambda a_, b_, s=s: (E([S(1.55) - s * a_, s * (f.side(S(1.55) - s * a_, f.Z(.16) + b_) + .003), f.Z(.16) + b_]), E((0, s, 0)))                                                   # noqa: E731
-        parts += K.letters(v.name, .15 * k, P, "white", off=.003)
+        parts += K.letters(v.name, .17 * k, can.place(S(1.35), 15, s), "black", off=.004)
         # what she slides on: a bar along her, low at her side
         t = np.linspace(S(-2.9), S(1.9), by(24, 14, 4))
         parts.append(F.outward(kit.bar("SLIDE BAR", "alu", [(a, s * f.side(a, f.Z(-.12)), f.Z(-.12)) for a in t], [(-.02, -.045), (.055, -.035), (.055, .035), (-.02, .045)], up=(0, s, 0))))
@@ -454,7 +471,7 @@ def _free_fall(v):
         for x0 in (-2.7, 2.35):
             p, n = can.at(S(x0), 14 if s > 0 else 166)
             parts += [slab("LIFTING LUG", "steel", [(p[0] - .08, p[2] - .10), (p[0] + .08, p[2] - .10), (p[0] + .05, p[2] + .12), (p[0] - .05, p[2] + .12)], p[1] + s * .0, p[1] + s * .035, .006, .02), cyl("LIFTING PIN", "alu", (p[0], p[1] - s * .01, p[2] + .06), (p[0], p[1] + s * .05, p[2] + .06), .026)]
-    parts += tapes(can, [(S(x0), a, s, .34, "-") for s in (1, -1) for x0, a in ((-2.9, 24), (-1.9, 22), (.2, 22), (1.7, 30), (2.7, 40))] + [(S(1.45), 90, 1, .60, "+"), (S(-.85), 90, 1, .60, "+")])
+    parts += tapes(can, [(S(x0), a, s, .34, "-") for s in (1, -1) for x0, a in ((-2.9, 20), (-1.9, 20), (-.2, 18), (2.3, 20), (2.9, 24))] + [(S(1.45), 90, 1, .60, "+"), (S(-.85), 90, 1, .60, "+")])
     x = f.stern
     parts += [cyl("RELEASE HOOK", "steel", (x - .02, 0, f.Z(.10)), (x - .16, 0, f.Z(.10)), .05), slab("RELEASE JAW", "steel", [(x - .10, f.Z(.10) - .10), (x - .02, f.Z(.10) - .10), (x - .02, f.Z(.10) + .10), (x - .10, f.Z(.10) + .10)], -.10, .10, .01, .02), cyl("EXHAUST", "steel", (x + .06, -.5 * k, f.Z(.30)), (x - .05, -.5 * k, f.Z(.29)), .04)]
     parts.append(pipe("STERN RAIL", "rail", [(x + .02, .55 * ys / 1.0, f.top(x) + .30), (x - .07, .55 * ys, f.top(x) + .34), (x - .07, .55 * ys, f.top(x) + .95), (x + .02, .55 * ys, f.top(x) + .99)], .014, soft=.05))

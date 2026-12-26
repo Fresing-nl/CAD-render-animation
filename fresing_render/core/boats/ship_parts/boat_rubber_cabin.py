@@ -93,7 +93,7 @@ def _cabin_rib(v):
         for q in (.17, .40, .80):
             parts += strap_handle(h, m(q), 96)
         a, b = sorted((m(.42), m(.94)))
-        parts += grab_line(h, a, b, 46, .66, .045) + K.letters(v.name, .16 * k, h.place(m(.68), 20, -1), mat="mark", off=.0075)
+        parts += grab_line(h, a, b, 46, .66, .045) + K.letters(v.name, .16 * k, h.place(m(.68), 20, -1), mat="white" if v.tube in ("black", "own") else "mark", off=.0075)
     # the cockpit aft: a bench over the engines' hatch, lockers along the sides, a towing post
     y = lambda q: f.side_wall(X(q))                                                                     # noqa: E731
     parts += [box("HATCH RIM", "alu", (.94, 1.24 * k, .008), (X(-3.30), 0, z + .004), .003), box("HATCH", "grit", (.88, 1.18 * k, .012), (X(-3.30), 0, z + .008), .003)]
@@ -274,7 +274,6 @@ def _daughter(v):
         # where people are taken from the water: a lower rail with a net rolled up at the cockpit's side
         a, b = X(-4.35), X(-3.05)
         e = lambda q: f.side_wall(q) + .13                                                              # noqa: E731
-        parts += [slab("SIDE DOOR", "white", [(a, f.Z(.52)), (b, f.Z(.52)), (b, f.Z(.95) - .02), (a, f.Z(.95) - .02)], s * (f.side_wall(a) - .015), s * (f.side_wall(a) - .05), .01, .03)] if False else []
         q = np.linspace(a, b, 5)
         parts += [tube("RESCUE NET", "orange", [(x, s * (e(x) + .02), f.top(x) + .075) for x in q], .062, by(12, 8, 5)), *[tube("NET STRAP", "black", [(x + d, s * (e(x) + .02), f.top(x) + .075) for d in (-.015, .015)], .066, by(12, 8, 5)) for x in q[1:4]]]
         P = [(X(-2.7), s * e(X(-2.7)), f.top(X(-2.7)) - .01), (X(-2.62), s * e(X(-2.62)), f.top(X(-2.62)) + .82), (X(2.5), s * e(X(2.5)) * .985, f.top(X(2.5)) + .82), (X(2.72), s * e(X(2.72)) * .97, f.top(X(2.72)) + .72)]
@@ -284,11 +283,14 @@ def _daughter(v):
             parts.append(cyl("SIDE RAIL POST", "railing", (x, s * e(x) * .985, f.top(x) - .01), (x, s * e(x) * .985, f.top(x) + .82), .014))
         parts.append(tube("SIDE RAIL", "railing", [(x, s * e(x) * .985, f.top(x) + .42) for x in np.linspace(X(-2.62), X(2.5), 8)], .011, by(8, 5, 4)))
         parts += F.cleat((X(-4.8), s * (f.side_wall(X(-4.8)) + .05), f.top(X(-4.8)) + .003))
+        parts += grab_line(h, *sorted((h.L / 2 + s * q * h.L / 2 for q in (.30, .90))), -58, .80, .09, "orange")
         parts += [cyl("DRAIN", "steel", (f.stern + .01, s * y * k, z + .03), (f.stern - .014, s * y * k, z + .03), .04) for y in (.86, 1.02)]
         parts += [box("STEP", "grit", (.34, .20, .02), (X(-2.80), s * (f.side_wall(X(-2.8)) - .10), z + .27), .006)]
         a = E([X(-5.12), s * .62 * k, f.Z(.95)])                                                        # what she hangs on aft
         parts += [slab("LIFTING PLATE", "steel", [(a[0] - .09, a[2]), (a[0] + .09, a[2]), (a[0] + .06, a[2] + .16), (a[0] - .06, a[2] + .16)], a[1] - .012, a[1] + .012, .003, .03), cyl("LIFTING PIN", "alu", a + [0, -.03, .11], a + [0, .03, .11], .028)]
     parts += [box("HATCH RIM", "alu", (1.24, 1.60 * k, .010), (X(-3.95), 0, z + .005), .003), box("HATCH", "grit", (1.18, 1.54 * k, .016), (X(-3.95), 0, z + .009), .003)] + [box("HATCH GRIP", "steel", (.12, .02, .02), (X(-3.95) + dx, dy * k, z + .02), .006) for dx in (-.45, .45) for dy in (.6, -.6)]
+    a = E([X(4.05), 0, up(X(4.05), 0)])                                                                 # and forward
+    parts += [slab("LIFTING PLATE", "steel", [(a[0] - .10, a[2] - .02), (a[0] + .10, a[2] - .02), (a[0] + .06, a[2] + .24), (a[0] - .06, a[2] + .24)], -.014, .014, .003, .03), cyl("LIFTING PIN", "alu", a + [0, -.035, .18], a + [0, .035, .18], .030)]
     a = E([X(-5.12), 0, f.Z(.95)])
     parts += [pipe("TOWING POST", "steel", [a + [0, -.22, 0], a + [0, -.22, .42], a + [0, .22, .42], a + [0, .22, 0]], .040, soft=.10), cyl("TOWING BITT", "steel", a + [-.03, 0, .42], a + [-.15, 0, .42], .040), box("STERN PAD", "grit", (.26, 2.3 * k, .006), a + [.16, 0, .003], .002)]
     if v.people != "none":
