@@ -26,11 +26,19 @@ KINDS: dict = {
         ("old", "The nineties: square hood, painted rims", "--size 12 --set body=loader_old,place=loader_cab_old,run=four_old --shots corner"), ("grey", "Grey: only the shape speaks", "--size 20 --grey --shots corner")]),
     "backhoe": ("Backhoe loader", "6, 8 and 9 t. In front a shovel; behind an arm that slides from side to side, swings, bends and digs, and two feet to stand on.", [
         ("corner", "8 t, front corner", "--size 8 --shots corner"), ("rear", "8 t, rear corner", "--size 8 --shots rear"),
-        ("dig", "Digging: feet down, arm slid and swung to the left", "--size 8 --pose legs=100,slide=.45,swing=25,hoe=36,dip=-100,scoop=-35 --cam=\"-8.2,5.6,2.8 -3.4,.3,1.1 34 .68\""),
+        ("dig", "Digging: feet down, arm slid and swung to the left", "--size 8 --pose legs=100,slide=.45,hoe_swing=25,hoe=36,dip=-100,scoop=-35 --cam=\"-8.2,5.6,2.8 -3.4,.3,1.1 34 .68\""),
         ("up", "Shovel up and tipped", "--size 8 --pose raise=60,tip=-40 --cam \"5.6,4.6,2.6 -.4,0,1.9 38 .68\""),
         ("post", "The post, its frame and cylinders, close", "--size 8 --pose hoe=20,dip=-80,legs=100 --cam=\"-5.4,2.2,1.6 -3.3,0,.95 48 .68\""), ("arms", "The shovel's arms, close", "--size 8 --pose raise=-10,tip=0 --cam \"2.6,3.4,1.9 -.1,.2,1.15 48 .68\""),
         ("small", "6 t, compact", "--size 6 --shots corner"), ("large", "9 t, four large wheels, all steered", "--size 9 --set run=four_hoe_all --pose steer=12 --shots corner"),
         ("old", "The nineties: square hood, painted wings", "--size 8 --set body=backhoe_old --shots corner"), ("grey", "Grey: only the shape speaks", "--size 8 --grey --shots corner")]),
+    "skid_steer": ("Skid steer loader", "2.0, 2.8 and 3.8 t. Its wheels do not steer: one side runs faster than the other. The driver climbs in over the bucket.", [
+        ("corner", "3.8 t, front corner", "--size 38 --shots corner"), ("rear", "3.8 t, rear corner", "--size 38 --shots rear"),
+        ("up", "Arms up, bucket tipped: they go up straight, on two links", "--size 38 --pose raise=70,tip=-40 --cam \"4.6,3.4,2.3 -.5,0,1.45 36 .85\""),
+        ("small", "2 t, arms on one hinge", "--size 20 --set arm=skid_radial --shots corner"), ("cab", "Closed driver's place, door open", "--size 38 --set place=skid_cab,doors=open --pose raise=70 --cam \"4.2,2.6,1.9 -.4,0,1.15 42 .75\""),
+        ("old", "The nineties: square body, painted cage", "--size 28 --set body=skid_old,place=skid_cage_old,arm=skid_radial,run=skid_block --shots corner"), ("grey", "Grey: only the shape speaks", "--size 38 --grey --shots corner")]),
+    "track_loader": ("Compact track loader", "3.7 and 4.7 t: a skid steer on rubber tracks.", [
+        ("corner", "4.7 t, front corner", "--size 47 --shots corner"), ("rear", "4.7 t, rear corner", "--size 47 --shots rear"),
+        ("up", "Arms up", "--size 47 --pose raise=70,tip=20 --cam \"4.8,3.8,2.2 -.6,0,1.6 35 .85\""), ("small", "3.7 t with a closed driver's place and forks", "--size 37 --set arm=skid_radial,place=skid_cab,tool=forks --shots corner")]),
 }
 OUT = "What p calls too rare is left out: the stiff dump truck of a quarry."
 

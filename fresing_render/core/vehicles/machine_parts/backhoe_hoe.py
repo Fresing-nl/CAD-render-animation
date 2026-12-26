@@ -14,7 +14,7 @@ from .digger_arms import bits
 FACING = np.array([[0, 0, 1.0], [1.0, 0, 0], [0, 1.0, 0]])          # (y, z) seen from in front
 UPRIGHT = np.array([[1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]])          # what turns about y stands up
 ROUND = (-1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0)              # half a turn about z
-MOVES = (Move("legs", "Feet down", 0.0, 100.0, "%", 5.0), Move("slide", "Arm along its frame, to the left", -.55, .55, "m", .01), Move("swing", "Arm swung to the left", -90.0, 90.0, "°", 1.0),
+MOVES = (Move("legs", "Feet down", 0.0, 100.0, "%", 5.0), Move("slide", "Arm along its frame, to the left", -.55, .55, "m", .01), Move("hoe_swing", "Arm swung to the left", -90.0, 90.0, "°", 1.0),
          Move("hoe", "Digging boom at", -45.0, 95.0, "°", 1.0, 95.0), Move("dip", "Digging stick bent", -150.0, -38.0, "°", 1.0, -150.0), Move("scoop", "Digging bucket turned", -92.0, 25.0, "°", 1.0, -80.0))
 
 
@@ -49,7 +49,7 @@ def rig(v, base) -> Rig:
     low, high, ear = (x2 + k["rocker"][0], z + k["rocker"][1]), (x2 + k["arm"][0], z + k["arm"][1]), (x2 + k["ear"][0], z + k["ear"][1])
     flat = lambda q: np.array([q[0], 0.0, q[1]])                      # noqa: E731
     nodes = [Node("slide", "Carriage of the digging arm", base, P(0, z), "slide", lambda p, at: p["slide"], (0.0, 1.0, 0.0)),
-             Node("post", "Post that swings", "slide", P(0, z), "z", lambda p, at: p["swing"]),
+             Node("post", "Post that swings", "slide", P(0, z), "z", lambda p, at: p["hoe_swing"]),
              Node("hoe", "Digging boom", "post", P(x, z), "y", lambda p, at: -p["hoe"]), Node("dip", "Digging stick", "hoe", P(x1, z), "y", lambda p, at: -p["dip"]),
              Node("scoop", "Digging bucket", "dip", P(x2, z), "y", lambda p, at: -p["scoop"]),
              Node("scoop_rocker", "Rocker of the digging bucket", "dip", P(*low), "y", lambda p, at: -linked(flat(low), flat(high), b.seen(at("scoop", P(*ear), "dip")), k["bar"], 1)),
@@ -71,7 +71,7 @@ def rig(v, base) -> Rig:
     t = np.radians(np.arange(-90, 91))
     way = np.hypot(yl * np.cos(t) - .03 * s, ya - yl * np.sin(t))     # a swing cylinder is shortest somewhere on the way, not at an end
     span = float(way.min()) - .004, float(way.max()) + .004
-    rams = [Ram(f"swing_{n}", f"Swing cylinder, {n}", ("slide", P(-.03 * s, z - (.40 if q > 0 else .325) * s, q * ya)), ("post", P(-yl, z - (.40 if q > 0 else .325) * s)), .026 * s, (0.0, 0.0, 1.0), span) for q, n in ((1, "left"), (-1, "right"))]
+    rams = [Ram(f"hoe_swing_{n}", f"Swing cylinder, {n}", ("slide", P(-.03 * s, z - (.40 if q > 0 else .325) * s, q * ya)), ("post", P(-yl, z - (.40 if q > 0 else .325) * s)), .026 * s, (0.0, 0.0, 1.0), span) for q, n in ((1, "left"), (-1, "right"))]
     foot = (x + .27 * s * math.cos(math.radians(-58)), z + .27 * s * math.sin(math.radians(-58)))
     rams += [Ram("hoe", "Cylinder of the digging boom", ("post", P(*foot)), ("hoe", P(x + .40 * B, z + .80 * b.up)), .048 * s), Ram("dip", "Cylinder of the digging stick", ("hoe", P(x + .40 * B, z + b.up + .275 * s)), ("dip", P(x1 - .35 * s, z + .070 * s)), .045 * s),
              Ram("scoop", "Cylinder of the digging bucket", ("dip", P(x1 + .02 * s, z + .26 * s)), ("scoop_rocker", P(*high)), .040 * s)]
@@ -209,8 +209,8 @@ def stick(v):
     k = bits(v.r)
     ex, ez = -.35 * s, .070 * s
     rx, rz = L + k["rocker"][0], k["rocker"][1]
-    o = rounded([(.0, -.080 * s), (.10 * s, -.105 * s), (.60 * s, -.10 * s), (L - .10 * s, -.060 * s), (L + .058 * s, -.058 * s), (L + .058 * s, .052 * s), (rx, rz + .045 * s), (.55 * s, .095 * s), (.12 * s, .112 * s), (-.080 * s, .095 * s), (-.080 * s, -.070 * s)],
-                np.array([.10, .15, 1.0, .4, .055, .055, .3, .8, .5, .06, .05]) * s, pick(16, 7, 1))
+    o = rounded([(-.080 * s, -.094 * s), (.60 * s, -.100 * s), (L - .10 * s, -.060 * s), (L + .058 * s, -.058 * s), (L + .058 * s, .052 * s), (rx, rz + .045 * s), (.55 * s, .095 * s), (-.080 * s, .116 * s)],
+                np.array([.065, 1.0, .4, .055, .055, .3, .8, .07]) * s, pick(24, 8, 1))
     out = [X.slab("DIG STICK", "body", o, SIDE, -w / 2, w / 2, pick(.008, .004, 0), seg=pick(2, 1, 1))]
     fx, fz = .02 * s, .26 * s
     ear = rounded([(ex - .056 * s, ez - .056 * s), (ex, ez - .056 * s), (.14 * s, -.085 * s), (.17 * s, .080 * s), (.0, .115 * s), (ex, ez + .056 * s), (ex - .056 * s, ez + .056 * s)], np.array([.055, .1, .06, .06, .3, .1, .055]) * s, pick(10, 8, 1))

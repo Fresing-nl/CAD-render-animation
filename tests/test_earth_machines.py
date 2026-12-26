@@ -79,3 +79,13 @@ def test_large_rear_wheels_do_not_steer():
     sp, said = V.change_said(machine("backhoe", "8"), run="four_hoe_all")
     assert sp["size"] != "8" and any("no room to steer" in q for q in said), said
     assert F.FRAME.layout(machine("backhoe", "9", run="four_hoe_all")).steer == "all"
+
+
+@pytest.mark.parametrize("kind", sorted({k for k, _s in REAL}))
+def test_no_two_movements_share_a_name(kind):
+    """A digging arm that swings and a plough that swings are two things."""
+    m = F.module("machine", kind)
+    for t in m.has["tool"] if "tool" in m.has else (None,):
+        rig = F.FRAME.layout(machine(kind, m.usual["size"], **({"tool": t} if t else {}))).rig
+        for what in ([q.id for q in rig.moves], [r.id for r in rig.rams]):
+            assert len(what) == len(set(what)), (kind, t, sorted(q for q in what if what.count(q) > 1))

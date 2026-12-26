@@ -114,7 +114,7 @@ def d_bucket(v):
                 b.add(plate("WEAR PLATE", "castiron", rounded([(.10 * D, .02), (D * .9, .02), (D * .82, .13 * H), (.22 * D, .16 * H), (.08 * D, .10 * H)], .02, 3), SIDE, *sorted((q * W / 2, q * (W / 2 + .008 * s))), 0))
         e = {"new": .17, "used": .16, "worn": .13}[wear] * s
         x = D + .05 * s - (.17 * s - e)
-        o = [(D - .14 * s, .0), (x, .0), (x - .012, .010 * s), (x - .035 * s, .026 * s), (D - .14 * s, .026 * s)]
+        o = [(D - .14 * s, .0), (x, .0), (x - .035 * s, .026 * s), (D - .14 * s, .026 * s)]
         b.add(plate("BUCKET EDGE", bright(v, wear), o, SIDE, -W / 2 - .008 * s, W / 2 + .008 * s, 0))
         if teeth == "yes":
             n = max(5, round(W / (.30 * s ** .7)))
@@ -128,7 +128,7 @@ def d_bucket(v):
     if v.near:
         for y in np.linspace(-W / 2 + .12 * W, W / 2 - .12 * W, 4):    # wear strips under it, ribs on its back
             b.add(rbox("WEAR STRIP", "castiron", ((.60 if kind != "open" else .18) * D, .06 * s, .014), ((.56 if kind != "open" else .20) * D, y, .005), .003, 1))
-        b.add(tube("BUCKET RIM", "body", [(.10 * H, -W / 2, H), (.10 * H, W / 2, H)], .024 * s, v.pick(14, 8, 5)))
+        b.add(tube("BUCKET RIM", "body", [(.10 * H, -W / 2, H), (.10 * H, W / 2, H)], .024 * s, v.pick(20, 10, 5)))
         if kind == "light":                                           # the guard over its back
             b.add(*(rbox("SPILL GUARD", "body", (.02, .03, .20 * s), (.10 * H, y, H + .10 * s), .003, 1) for y in np.linspace(-W / 2 + .05, W / 2 - .05, v.pick(15, 11, 0))), tube("SPILL GUARD", "body", [(.10 * H, -W / 2 + .03, H + .20 * s), (.10 * H, W / 2 - .03, H + .20 * s)], .018 * s, 8))
     for q in BOTH:                                                    # what it hangs by

@@ -2,7 +2,7 @@
 
     ~/venv/bin/python tools/earth_check.py tri wheel_loader 12 [body=loader_old,run=four_old]     triangles and seconds of every piece at three levels; !! = over its budget
     ~/venv/bin/python tools/earth_check.py hits wheel_loader [40] [--with body=loader_old]        every size and look at rest, both ends of every movement, steered; + 40 random ones
-    ~/venv/bin/python tools/earth_check.py smooth wheel_loader                                    tools/smooth_check.py at Close-up and Normal, one line per piece's name
+    ~/venv/bin/python tools/earth_check.py smooth wheel_loader [5 body=loader_old]                 tools/smooth_check.py at Close-up and Normal, one line per piece's name
 """
 from __future__ import annotations
 
@@ -127,8 +127,19 @@ def hits(kind, n=0, more=""):
         print(len(v), k, *max(v, key=lambda q: q[0]))
 
 
-def smooth(kind, levels="close,near"):
-    runs = [(q, subprocess.Popen([sys.executable, os.path.join(ROOT, "tools", "smooth_check.py"), "machine_" + kind, "--level", q, "--most", "400"], stdout=subprocess.PIPE, text=True)) for q in levels.split(",")]
+def look():
+    """The machine ``EARTH_LOOK`` names, for tools/smooth_check.py."""
+    from earth_sheet import layout
+    kind, size, more, level = os.environ["EARTH_LOOK"].split("|")
+    sp, F = layout(kind, size or None, **choices(more))
+    return F.make(sp, level)
+
+
+def smooth(kind, size="", more="", levels="close,near"):
+    def run(q):
+        env = {**os.environ, "EARTH_LOOK": "|".join((kind, size, more, q)), "PYTHONPATH": os.pathsep.join(sys.path[:3])}
+        return subprocess.Popen([sys.executable, os.path.join(ROOT, "tools", "smooth_check.py"), "earth_check:look", "--level", q, "--most", "400"], stdout=subprocess.PIPE, text=True, env=env)
+    runs = [(q, run(q)) for q in levels.split(",")]
     for level, p in runs:
         text, got = p.communicate()[0], defaultdict(list)
         for q in text.splitlines():
