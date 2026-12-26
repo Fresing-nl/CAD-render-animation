@@ -30,7 +30,7 @@ def set_up(scene, loads: bool = True) -> dict:
     """The vessel, the sea, the three cranes with their boxes and modes: {mode: the crane's name}."""
     import bpy
 
-    from . import deck_example as DE, lifting, lifting_rig, lifting_sea as LS, vessel_motion as VM
+    from . import deck_example as DE, lifting, lifting_rig, winch_sea as LS, vessel_motion as VM
     scene.fresing.background = "DECK"
     bpy.context.view_layer.update()
     names = {}
@@ -73,7 +73,7 @@ def add_lift(scene, anim, names: dict, start: float = 2.0, seconds: float = 4.0,
 
 def measured(scene, first: int, last: int, step: int = 3) -> dict:
     """{mode: ± m each hook moves between two frames}, read from the film as Blender shows it."""
-    from . import lifting_sea as LS
+    from . import winch_sea as LS
     js = {m: LS.hoist(scene, c).motion.name for m, c in of(scene).items()}
     z = {m: [] for m in js}
     for f in range(first, last + 1, step):

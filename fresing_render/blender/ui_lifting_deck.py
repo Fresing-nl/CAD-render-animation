@@ -7,7 +7,7 @@ from __future__ import annotations
 from ..core import lifting_deck as D
 from ..core import lifting_reach as LR
 from ..core import units_text as ut
-from . import lifting, lifting_deck as LDK, lifting_sea as LS
+from . import lifting, lifting_deck as LDK, winch_sea as LS
 from .ui import fold, gap, hint, split_props, wrap
 
 

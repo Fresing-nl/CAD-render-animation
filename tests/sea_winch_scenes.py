@@ -57,12 +57,12 @@ def crane(sc, name=P):
 
 
 def hoist(sc, name=P):
-    from fresing_render.blender import lifting_sea as LS
+    from fresing_render.blender import winch_sea as LS
     return LS.hoist(sc, crane(sc, name))
 
 
 def mode(sc, m, name=P):
-    from fresing_render.blender import lifting_sea as LS
+    from fresing_render.blender import winch_sea as LS
     LS.set_mode(sc, crane(sc, name), m)
     update()
 

@@ -368,8 +368,8 @@ def _work_out(scene, j, at: dict, hung: _Hung, water: set, ground: float) -> dic
     A = np.linalg.inv(at[root.name])
     A = at[root.name][0] @ A                                            # (in the world as at the first frame)
     own = M[:, :3, 3]                                                   # … and without what a winch at sea adds (0858d)
-    from . import lifting_sea
-    more = lifting_sea.extra(scene, j, n)
+    from . import winch_sea
+    more = winch_sea.extra(scene, j, n)
     if more is not None:
         own = own - F[:, :3, 2] * more[:, None]
     p = np.einsum("nij,nj->ni", A[:, :3, :3], own) + A[:, :3, 3]
@@ -511,8 +511,8 @@ def straight(scene):
             fr.delta_location, fr.delta_rotation_euler = _rest(fr) if straight_now else (at, turn)
         if lean:
             bpy.context.view_layer.update()
-    from . import lifting_sea
-    with lifting_sea.slack(scene) as winches:       # (task 0858d: nor the rope a winch pays out against the waves)
+    from . import winch_sea
+    with winch_sea.slack(scene) as winches:       # (task 0858d: nor the rope a winch pays out against the waves)
         try:
             show(True)
             yield bool(lean) or winches

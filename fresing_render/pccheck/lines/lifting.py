@@ -792,7 +792,7 @@ def lifting_deck_cranes(ctx):
            "winch Off the hook goes up and down with the ship, Passive and Active hold it; a mode whose number is not known is "
            "refused by that number's name; the crane's own drum turns with the rope paid out", order=268)
 def lifting_winch_sea(ctx):
-    from ...blender import animation, lifting, lifting_rope, lifting_sea as LS, winch_sea_example as X, workspaces
+    from ...blender import animation, lifting, lifting_rope, winch_sea as LS, winch_sea_example as X, workspaces
     import bpy
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene

@@ -2002,14 +2002,14 @@ def register():
     lifting_path.register()
     from . import lifting_zones                 # task 0349: reach rings, exclusion zone, ground footprint
     lifting_zones.register()
-    from . import lifting_sea                   # task 0858d: the winches of cranes at sea
-    lifting_sea.register()
+    from . import winch_sea                   # task 0858d: the winches of cranes at sea
+    winch_sea.register()
 
 
 def unregister():
-    from . import lift_readout, lifting_path, lifting_sea, lifting_zones
+    from . import lift_readout, lifting_path, winch_sea, lifting_zones
     lift_readout.unregister()
-    lifting_sea.unregister()
+    winch_sea.unregister()
     lifting_zones.unregister()
     lifting_path.unregister()
     if _DRAW["handle"] is not None:

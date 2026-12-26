@@ -381,7 +381,7 @@ def _drum(scene, crane, rig, rv, D, s, carrier, coll) -> list:
 
 def _inputs(scene, crane) -> list:
     """[(object, data path)] whose sum is the way the hook block has gone down by rope: the hoist first."""
-    from . import lifting_sea
+    from . import winch_sea
     try:
         rig = lifting.rig_of(crane)
     except Exception:  # noqa: BLE001 - its file is gone: the hoist alone, as it was
@@ -391,8 +391,8 @@ def _inputs(scene, crane) -> list:
     if hj is None or hj.motion is None:
         return []
     out = [(hj.motion, joints.COUPLING_PATH)]
-    if lifting_sea.is_on(hj.motion):
-        out.append((hj.motion, f"{lifting_sea.PATH}[{lifting_sea.AXIS}]"))
+    if winch_sea.is_on(hj.motion):
+        out.append((hj.motion, f"{winch_sea.PATH}[{winch_sea.AXIS}]"))
     pay = joints.find(scene, p + rig.payout_joint) if getattr(rig, "frame", False) and rig.payout_joint else None
     if pay is not None and pay.motion is not None and pay.follows:
         out.append((pay.motion, "location[2]"))

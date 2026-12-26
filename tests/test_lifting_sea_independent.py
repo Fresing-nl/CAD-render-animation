@@ -35,7 +35,7 @@ def registered():
 
 
 def _m():
-    from fresing_render.blender import animation, lifting, lifting_sea as LS, vessel_motion as VM, vessel_sail as VS
+    from fresing_render.blender import animation, lifting, winch_sea as LS, vessel_motion as VM, vessel_sail as VS
     return animation, lifting, LS, VM, VS
 
 
@@ -787,7 +787,7 @@ def test_every_missing_number_is_named(files):
 
 def test_no_word_judges_it():
     """Nothing the panel, Build or a tooltip can say has 'safe' in it."""
-    from fresing_render.blender import lifting_sea as LS, ops_lifting_sea as OPS
+    from fresing_render.blender import winch_sea as LS, ops_winch_sea as OPS
     texts = [str(x) for row in LS.MODES for x in row] + [OPS.FRESING_OT_lifting_sea_mode.__doc__,
                                                          OPS.FRESING_OT_lifting_sea_against.__doc__]
     for d in (LS.CRANE_PROPS, LS.WINCH_PROPS):
@@ -796,7 +796,7 @@ def test_no_word_judges_it():
         for limit in (0.0, 0.001, 0.4):
             for film in (False, True):
                 texts.append(core.words(core.Numbers(1.0, None if mode == K.OFF else 0.2, 0.8, limit, film), mode))
-    for name in ("lifting_sea.py", "ops_lifting_sea.py"):
+    for name in ("winch_sea.py", "ops_winch_sea.py"):
         with open(os.path.join(os.path.dirname(LS.__file__), name), encoding="utf-8") as f:
             texts += re.findall(r'"([^"\n]*)"', f.read())
     assert len(texts) > 60 and not [t for t in texts if re.search(r"\b(un)?safe", t, re.I)]

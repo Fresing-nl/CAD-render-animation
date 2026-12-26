@@ -30,8 +30,8 @@ def registered():
 
 @pytest.fixture
 def LS():
-    from fresing_render.blender import lifting_sea
-    return lifting_sea
+    from fresing_render.blender import winch_sea
+    return winch_sea
 
 
 def swing(v):

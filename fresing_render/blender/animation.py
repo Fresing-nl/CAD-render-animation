@@ -1987,8 +1987,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     trails.after_clear(scene)
     from . import swing
     swing.after_clear(scene)                       # loads hang straight again (task 0803a)
-    from . import lifting_sea
-    lifting_sea.after_clear(scene)                 # the winches of cranes at sea stand still (task 0858d)
+    from . import winch_sea
+    winch_sea.after_clear(scene)                 # the winches of cranes at sea stand still (task 0858d)
     from . import track_ride
     track_ride.after_clear(scene)                  # a machine on track sets moves straight on its joint again (0868a)
     from . import platforms
@@ -2868,8 +2868,8 @@ def _bake(scene, anim) -> dict:
     warnings += vessel_sail.bake(scene)
 
     # ---- the winches of cranes at sea (task 0858d): on the ship's real motion, before the loads that swing on them ------
-    from . import lifting_sea
-    warnings += lifting_sea.bake(scene, f_end)
+    from . import winch_sea
+    warnings += winch_sea.bake(scene, f_end)
 
     # ---- loads that swing on the hook (task 0803a): before the camera, trails, hoses and cables, which see it --------
     from . import swing
@@ -2912,7 +2912,7 @@ def _bake(scene, anim) -> dict:
             scene.camera = cam
     refined = vessel_sail.refine(scene)            # task 0839b: vessels far from the camera ride on the waves drawn there
     if refined:                                    # … and what was worked out on them before, again
-        lifting_sea.again(scene, f_end)
+        winch_sea.again(scene, f_end)
         swing.again(scene, f_end)
         floaters.again(scene, f_end)
 

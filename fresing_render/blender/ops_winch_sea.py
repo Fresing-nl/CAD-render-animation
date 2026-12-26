@@ -1,12 +1,12 @@
 """The buttons of a crane's winch at sea (task 0858d): its mode and what the hook holds still against. What they do:
-``lifting_sea.py``."""
+``winch_sea.py``."""
 
 from __future__ import annotations
 
 import bpy
 from bpy.props import EnumProperty
 
-from . import build, lifting_sea as LS
+from . import build, winch_sea as LS
 from .ops_lifting_deck import _crane, _redraw
 
 _ITEMS: list = []                 # (Blender keeps no copy of a dynamic list's words)

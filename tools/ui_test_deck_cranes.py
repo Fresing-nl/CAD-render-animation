@@ -363,7 +363,7 @@ def s_second():
 def winch():
     """(the crane, its hoist's motion, does the winch work in the view)"""
     sc = bpy.context.scene
-    LS, L = mod("blender.lifting_sea"), mod("blender.lifting")
+    LS, L = mod("blender.winch_sea"), mod("blender.lifting")
     c = next(c for c in plan().cranes if c.name == S["crane"])
     ob = LS.hoist(sc, c).motion
     return c, ob, LS.KEY in ob and LS.is_on(ob), L
@@ -392,13 +392,13 @@ def s_sea():
 @step
 def s_active():
     c, ob, on, _L = winch()
-    said = mod("blender.lifting_sea").line(bpy.context.scene, c)[0]
+    said = mod("blender.winch_sea").line(bpy.context.scene, c)[0]
     if not (on and "still moves" in said) and time.time() - S["t0"] < 60:
         redraw()
         return "again"
     check("Winch at sea > Active: worked out by itself in the live view, its line says how far the hook moves",
           on and "still moves" in said, f"{S['res']} {said}")
-    S["key"] = ob.get(mod("blender.lifting_sea").KEY)
+    S["key"] = ob.get(mod("blender.winch_sea").KEY)
     mod("blender.deck_example").set_to(bpy.context.scene, c, Hoist=5000.0)
     S["t0"] = time.time()
     return 1.0
@@ -407,7 +407,7 @@ def s_active():
 @step
 def s_active_posed():
     c, ob, on, L = winch()
-    now = ob.get(mod("blender.lifting_sea").KEY)
+    now = ob.get(mod("blender.winch_sea").KEY)
     if now == S["key"] and time.time() - S["t0"] < 60:
         return "again"
     check("the crane posed: the winch follows, the hoist keeps its value", on and now != S["key"] and
@@ -435,7 +435,7 @@ def s_active_undone():
     with override():
         res = bpy.ops.fresing.lifting_sea_mode("EXEC_DEFAULT", True, mode="TENSION")
     c = winch()[0]
-    why = mod("blender.lifting_sea").refusal(bpy.context.scene, c, "TENSION")
+    why = mod("blender.winch_sea").refusal(bpy.context.scene, c, "TENSION")
     check("Tension, which this winch does not have, is refused in words", res == {"CANCELLED"} and c.sea_mode == "OFF" and
           "Constant tension" in why, f"{res} {why}")
     return 0.5

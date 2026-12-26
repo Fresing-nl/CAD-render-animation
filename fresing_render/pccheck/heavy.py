@@ -2379,7 +2379,7 @@ def heavy_soil(ctx):
 def heavy_winch_sea(ctx):
     import bpy
 
-    from ..blender import animation, deck_example as DE, joints, lifting, lifting_sea as LS, vessel_motion as VM
+    from ..blender import animation, deck_example as DE, joints, lifting, winch_sea as LS, vessel_motion as VM
     from ..blender import winch_sea_example as X, world
     scene = ctx.scene_of("heavy.import")
     s = scene.fresing

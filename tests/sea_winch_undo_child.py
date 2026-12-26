@@ -30,7 +30,7 @@ sys.path.append(LIBS)          # manifold3d: the installed app brings it as a wh
 import fresing_render  # noqa: E402
 
 fresing_render.register()
-from fresing_render.blender import animation, build, deck_example as DE, joints, lifting, lifting_sea as LS  # noqa: E402
+from fresing_render.blender import animation, build, deck_example as DE, joints, lifting, winch_sea as LS  # noqa: E402
 from fresing_render.blender import panel_cache, vessel_motion as VM, vessel_sail as VS, workspaces  # noqa: E402
 
 BARGE = os.path.join(REPO, "tests", "data", "test_thrusters.step")
@@ -183,7 +183,7 @@ def pose(**values):
 
 def against(word):
     """The entry of the menu Holds still against whose word begins so, picked as the menu does."""
-    from fresing_render.blender import ops_lifting_sea as OPS
+    from fresing_render.blender import ops_winch_sea as OPS
     items = OPS._decks(None, bpy.context)
     key = next(k for k, w, _t in items if w.startswith(word))
     return bpy.ops.fresing.lifting_sea_against("EXEC_DEFAULT", True, deck=key)

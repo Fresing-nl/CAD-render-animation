@@ -4337,25 +4337,25 @@
   },
   "FRCraneWinch.unit_max": {
    "default": 0.0,
-   "file": "blender/lifting_sea.py",
+   "file": "blender/winch_sea.py",
    "kind": "choice",
    "type": "FLOAT"
   },
   "FRCraneWinch.unit_min": {
    "default": 0.0,
-   "file": "blender/lifting_sea.py",
+   "file": "blender/winch_sea.py",
    "kind": "choice",
    "type": "FLOAT"
   },
   "FRCraneWinch.unit_period": {
    "default": 0.0,
-   "file": "blender/lifting_sea.py",
+   "file": "blender/winch_sea.py",
    "kind": "choice",
    "type": "FLOAT"
   },
   "FRCraneWinch.unit_stroke": {
    "default": 0.0,
-   "file": "blender/lifting_sea.py",
+   "file": "blender/winch_sea.py",
    "kind": "choice",
    "type": "FLOAT"
   },
@@ -6810,7 +6810,7 @@
   },
   "FRLiftCrane.sea_mode": {
    "default": "OFF",
-   "file": "blender/lifting_sea.py",
+   "file": "blender/winch_sea.py",
    "items": {
     "ACTIVE": 2,
     "OFF": 0,
@@ -6822,13 +6822,13 @@
   },
   "FRLiftCrane.sea_on": {
    "default": "",
-   "file": "blender/lifting_sea.py",
+   "file": "blender/winch_sea.py",
    "kind": "choice",
    "type": "STRING"
   },
   "FRLiftCrane.sea_on_name": {
    "default": "",
-   "file": "blender/lifting_sea.py",
+   "file": "blender/winch_sea.py",
    "kind": "name",
    "type": "STRING"
   },
@@ -21998,7 +21998,7 @@
   },
   "fr_sea_built": {
    "files": [
-    "blender/lifting_sea.py"
+    "blender/winch_sea.py"
    ],
    "kind": "derived"
   },
@@ -22011,7 +22011,7 @@
   },
   "fr_sea_numbers": {
    "files": [
-    "blender/lifting_sea.py"
+    "blender/winch_sea.py"
    ],
    "kind": "derived"
   },
@@ -22036,7 +22036,7 @@
   },
   "fr_sea_winch": {
    "files": [
-    "blender/lifting_sea.py"
+    "blender/winch_sea.py"
    ],
    "kind": "derived"
   },

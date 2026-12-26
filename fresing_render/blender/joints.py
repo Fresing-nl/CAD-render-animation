@@ -1828,8 +1828,8 @@ def _settle(ob, world: Matrix) -> None:
 @contextlib.contextmanager
 def cad_pose(scene, objs=None):
     """The model in its CAD pose for a moment (``_cad_pose``), the rope a crane's winch pays out at sea taken in (0858d)."""
-    from . import lifting_sea
-    with lifting_sea.slack(scene), _cad_pose(scene, objs):
+    from . import winch_sea
+    with winch_sea.slack(scene), _cad_pose(scene, objs):
         yield
 
 

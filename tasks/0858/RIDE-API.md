@@ -26,7 +26,7 @@ was worked out for; `"film"` when built) and, only while built, `fr_sea_built` (
 | `pay_out(ride, other, tip, hook, left, plumb)` | (n,) metres of rope at the hook, down is + |
 | `numbers(...)`, `words(...)` | the panel's line |
 
-## `blender/lifting_sea.py`
+## `blender/winch_sea.py`
 
 | Call | Gives |
 | --- | --- |
@@ -48,5 +48,5 @@ C13 / C14 want the *speed and acceleration of the rope*: `K.active` / `K.passive
 numbers on the hoist's motion (`fr_sea_numbers`); `at_limit` counts full rope speed **and** full acceleration.
 
 **For 0858f (two cranes on one load):** each winch works by itself and Build says so; a shared load wants one `rise` for both.
-**Order in Build:** `vessel_sail.bake` -> `lifting_sea.bake` -> `swing.bake` -> floaters -> cameras -> `vessel_sail.refine` ->
-`lifting_sea.again` -> `swing.again`.
+**Order in Build:** `vessel_sail.bake` -> `winch_sea.bake` -> `swing.bake` -> floaters -> cameras -> `vessel_sail.refine` ->
+`winch_sea.again` -> `swing.again`.

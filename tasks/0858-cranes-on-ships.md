@@ -209,7 +209,7 @@ Read `tasks/0858/SETUP-API.md` ("The crane's file", "For 0858c") and `docs/dev/l
 # 0858d – Riding the ship, winch modes (brief 26 Dec, lead)
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/trusting-hamilton-gwjnld`
-**Area:** new `blender/lifting_sea.py` with its panel part and buttons, additive in `blender/lifting.py` and `blender/lifting_deck.py`, new saved fields of the crane in the feature's own module (`fields.json`), tests, tour, PC check with a Heavy line, guide. **Not:** `lifting_path.py`, `lifting_plan.py` and the sheet (0833d now, 0858e later), `lifting_rig.py` (0833b), sample cranes (0858c), two cranes on one load (0858f)
+**Area:** new `blender/winch_sea.py` with its panel part and buttons, additive in `blender/lifting.py` and `blender/lifting_deck.py`, new saved fields of the crane in the feature's own module (`fields.json`), tests, tour, PC check with a Heavy line, guide. **Not:** `lifting_path.py`, `lifting_plan.py` and the sheet (0833d now, 0858e later), `lifting_rig.py` (0833b), sample cranes (0858c), two cranes on one load (0858f)
 
 Read `tasks/0858/SHIP-API.md` and `tasks/0858/SETUP-API.md` ("For 0858d") first: the sums are there and are not made a second time. 0817 already lets crane, hook and load move with the ship; 0803a – c let the load swing.
 
@@ -230,7 +230,7 @@ Read `tasks/0858/SHIP-API.md` and `tasks/0858/SETUP-API.md` ("For 0858d") first:
 
 - **Pure sums** `core/lifting_sea.py`: the ride of a point on the ship (samples in, no Blender), the winch's answer from the sums of
   0858a (`active` / `passive` / constant tension) with 600 s of lead, the numbers of the panel's line.
-- **Drawing** `blender/lifting_sea.py`: settings on the crane and its winch, the rope paid out as a driver on the Hoist motion's own
+- **Drawing** `blender/winch_sea.py`: settings on the crane and its winch, the rope paid out as a driver on the Hoist motion's own
   delta place – **not on the joint**: the user's hoist steps and values stay his, and Off writes nothing at all.
 - **Order at Build:** vessels sail → winches → swing of the loads → winches once more where a swing changed what hangs. Always the real
   motion of the ship, never the film camera's.
