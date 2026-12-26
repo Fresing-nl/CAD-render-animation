@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from ..machine_frame import Body
+from ..machine_frame import Body, Weight
 from . import _lift as L
 from ._kit import back_of
 from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, against, ball_box, bolt, both, cast, circle, cross, drawn, ease, ext, faired, few, grown, hit, join, less, letters, many, meet, rbox, rect, revolve,  # noqa: F401
@@ -77,7 +77,7 @@ def axles(m, v, q, ear, room):
     put = lambda p: p.moved(t=(0, 0, z))                                                 # noqa: E731
     m.add(put(turned("AXLE PIN", "castiron", [(0, yh), (R * .78, yh), (R * .78, -yh), (0, -yh)], n)))
     b = ear - e
-    m.add(put(turned("DRIVE AXLE", "castiron", [(0, b), (R, b), (R * 1.1, b - .02), (min(R * 1.5, .3 * q.r1), b * .45), (min(R * 1.5, .3 * q.r1), -b * .45), (R * 1.1, -b + .02), (R, -b), (0, -b)], n)))
+    m.add(put(turned("DRIVE AXLE", "castiron", [(0, b), (R * .85, b), (R * .85, b * .42), (min(R * 1.5, .3 * q.r1), b * .22), (min(R * 1.5, .3 * q.r1), -b * .22), (R * .85, -b * .42), (R * .85, -b), (0, -b)], n)))
     if m.near:
         m.two(put(turned("BRAKE DRUM", "castiron", [(0, yh), (.41 * q.r1, yh), (.41 * q.r1, yi + .015), (.36 * q.r1, yi + .004), (.22 * q.r1, yi + .002), (R, max(ear + e, yi - .03)), (0, max(ear + e, yi - .03))], n)))
     if q.three:
@@ -88,7 +88,7 @@ def axles(m, v, q, ear, room):
         m.add(rbox("STEERING AXLE", "castiron", (.09, 2 * c, 2 * h), (x, 0, zr), 0, 0))
         return
     o = soft([(-c, zr - h * .72), (-c * .55, zr - h), (c * .55, zr - h), (c, zr - h * .72), (c, zr + h * .72), (c * .55, zr + h), (-c * .55, zr + h), (-c, zr + h * .72)], .02)
-    m.add(slab("STEERING AXLE", "castiron", o, FRONT, x - .050, x + .050, .010), rbox("STEERING AXLE", "castiron", (.20, .10, .09), (x, 0, zr + h + .02), .015, 2))
+    m.add(slab("STEERING AXLE", "castiron", o, FRONT, x - .050, x + .050, .010, seg=2), rbox("STEERING AXLE", "castiron", (.20, .10, .09), (x, 0, zr + h + .02), .015, 2))
     m.add(tube("STEERING RAM", "blackpaint", [(x - .080, -c * .42, zr), (x - .080, c * .42, zr)], .030, n), tube("STEERING RAM ROD", "chrome", [(x - .080, -c * .80, zr), (x - .080, c * .80, zr)], .013, 12))
     yk = (v.width * .91 - q.w2) / 2                                                        # the kingpin stands in the middle of the wheel: round, it stays there when steered
     m.two(revolve("KNUCKLE", "castiron", [(0, .34 * q.r2), (.036, .34 * q.r2), (.044, .26 * q.r2), (.044, -.26 * q.r2), (.036, -.34 * q.r2), (0, -.34 * q.r2)], n, "z").moved(t=(x, yk, zr)))
@@ -164,7 +164,7 @@ def hull(v):
         d = o.f(P)
         e = d + up * (u.f(P) - d) + .05 * soft_step(at - .085, .05) + (.16 if q.e else .13) * soft_step(q.u + .20 - z, .13)
         if q.e:                                                                      # below the shoulder the flank falls in a little, one long hollow
-            e = e + .010 * ease((at + .30) / .22) * (1 - ease((at + .06) / .05))
+            e = e + .006 * ease((at + .36) / .30) * (1 - ease((at + .06) / .05))
         if a is not None:                                                            # the edge round the wheel stands proud
             w = np.stack([x, 0 * x, z], 1)
             e = e - .008 * ease(1 - (a.f(w) - .012) / .045) * (1 - up)
@@ -182,16 +182,24 @@ def hoodline(q, d=0.0):
     return [(q.xs + .135 - d * .8, q.f), (q.xs + .075 - d * .7, q.d - .05 - d * .3), (q.xs - .075 - d * .35, q.d + .085 * k - d * .8), (q.xs - .27, q.d + .150 * k - d)]
 
 
-def top_line(q):
-    """The counterweight's upper side, front to back."""
-    return [(q.st, q.zg - .004), (q.xg - .05, q.zg + .004), ((q.xg + q.x) / 2, q.zg - .030), (q.back - .02, q.zr)]
+@functools.lru_cache(64)
+def _over(a, za, b, zb, sag):
+    return faired([(a, za), ((a + b) / 2, (za + zb) / 2 + sag), (b, zb)], .003, .02, bow=True)
+
+
+def over_line(q, up=0.0):
+    """The counterweight's top from the back to the guard's foot, one even bow: [(x, z) …]."""
+    return _over(*(round(float(c), 5) for c in (q.x - .05, q.zr + .003 - .04 + up, q.xg - .04, q.zg + .004 + up, .030)))
 
 
 def weight_side(v, q):
     lo = q.u + (.02 if q.e else .10)
     if q.three:
-        return soft([(q.st, q.zg), (q.st, q.d - .1), (q.sb, lo), (-q.wb - .02, lo), (q.x + .06, .31), (q.x - .05, .40), (q.x - .05, q.zr + .003), ((q.xg + q.x) / 2, q.zg - .024), (q.xg - .05, q.zg + .004)], [.008, .3, .012, .10, .10, 0, 0, .35, .35])
-    return soft([(q.st, q.zg), (q.st + .02, q.d - .08), (q.sb, lo), (q.x + .10, lo), (q.x - .04, lo + .20), (q.x - .05, q.zr + .003), ((q.xg + q.x) / 2, q.zg - .024), (q.xg - .05, q.zg + .004)], [.008, .3, .008, .05, 0, 0, .35, .35])
+        low, r = [(q.st, q.zg), (q.st, q.d - .1), (q.sb, lo), (-q.wb - .02, lo), (q.x + .06, .31), (q.x - .05, .40)], [.008, .6, .012, .10, .10, 0]
+    else:
+        low, r = [(q.st, q.zg + .003), (q.st + .02, q.d - .08), (q.sb, lo), (q.x + .07, lo), (q.x - .04, lo + (.20 if q.e else .125))], [.008, .3, .008, .05, 0]
+    top = over_line(q)
+    return np.concatenate([soft([*low, tuple(top[0])], [*r, 0]), top[1:]])
 
 
 def flat_side(o):
@@ -242,7 +250,7 @@ def weight(m, v, q, h, a):
         lw, lh = (.036, .098) if q.e else (.044 * q.k ** .5, .102 * q.k ** .5)
         w = less(w, ext(rect(-lw - .0045, -lh - .0045, lw + .0045, lh + .0045, .016, 5), FLAT, -.020, .2, .008).at(at, F).both(), .006)
         w = tail_of(m, v, q, h, w)
-        m.add(cast("COUNTERWEIGHT", "body", w, .0075, tol=1.6, even=1))
+        m.add(cast("COUNTERWEIGHT", "body", w, .0075, tol=1.2 if m.close else 2.4, even=1))
         lamps(m, v, q, F, at, lw, lh)
     top_cover(m, v, q, h)
 
@@ -271,7 +279,7 @@ def lamps(m, v, q, F, at, w, h):
 def tail_of(m, v, q, h, w):
     """What the back shows: a radiator behind heavy fins or a vent, the pocket with the tow pin, the eyes it is lifted by, its mass cast on."""
     k = q.k
-    zp = max(2 * q.r2 + .14, .43) if q.three else q.u + .36 * k + .02
+    zp = max(2 * q.r2 + .14, .43) if q.three else q.u + .36 * k - .010
     if q.e:
         z = q.zb - .092                                                          # a dark slot from lamp to lamp, slats in it
         o = soft([(-.235 * k, z - .030), (.235 * k, z - .030), (.255 * k, z + .030), (-.255 * k, z + .030)], .018)
@@ -280,7 +288,7 @@ def tail_of(m, v, q, h, w):
         for d in (-.018, 0, .018):
             m.add(slab("VENT FIN", "plastic", rect(-.25 * k, z + d - .0035, .25 * k, z + d + .0035, .002, 2), FRONT, q.x + .030, q.x + .052, .001))
     else:
-        z0, z1 = q.zb - .215, q.zb - .055
+        z0, z1 = q.zb - .240, q.zb - .102
         o = soft([(-.340 * k, z0), (.340 * k, z0), (.372 * k, (z0 + z1) / 2), (.326 * k, z1), (-.326 * k, z1), (-.372 * k, (z0 + z1) / 2)], .022)
         w = less(w, ext(o, FRONT, q.x - .5, q.x + .20, .02), .012)
         m.add(slab("RADIATOR", "dark", rect(-.36 * k, z0 - .01, .36 * k, z1 + .01, 0, 1), FRONT, q.x + .185, q.x + .200, 0))
@@ -306,7 +314,7 @@ def tail_of(m, v, q, h, w):
         m.two(few(revolve("PLUG", "plastic", [(0, .0), (.017, .0), (.018, -.02), (0, -.02)], 16, "z").moved(t=(q.xg - .16, .45 * k, q.zg - .022))))
     kg = "%d KG" % (round(v.lifts * (430 if q.e else 520) / 10) * 10)
     # the badge
-    zb = q.zb - .175 if q.e else q.zb - .262
+    zb = q.zb - .175 if q.e else q.zb - .276
     p, n = hit(h, (q.x - .4, 0, max(zb, zp + c + .035)), (1, 0, 0))
     L.badge(m, p, unit(n[0], 0, max(n[2], 0)), .050)
     y = -.075 - wide(kg, .026) / 2                                               # the mass cast on beside it, facing the reader
@@ -321,77 +329,62 @@ def hull_back(v, q, h, z):
     return ys, [hit(h, (q.x - .4, y, z), (1, 0, 0))[0][0] for y in ys]
 
 
+def slope_of(a, b):
+    """The frame of a slope from ``a`` back to ``b`` (x, z), its length: u along it, v across, w up."""
+    d = np.array([b[0] - a[0], b[1] - a[1]], float)
+    n = float(np.hypot(*d))
+    u = np.array([d[0] / n, 0, d[1] / n])
+    v = np.array([0, -1.0, 0])
+    return np.stack([u, v, np.cross(u, v)], 1), np.array([a[0], 0, a[1]]), n
+
+
 def top_cover(m, v, q, h):
     """The plastic lid behind the guard."""
     x0, x1 = q.xg - .085, q.back + .085
     if x0 - x1 < .06:
         return
-    z = lambda x: np.interp(x, [q.x, (q.xg + q.x) / 2, q.xg], [q.zr, q.zg - .024, q.zg + .004])          # noqa: E731
+    t = over_line(q)
+    z = lambda x: np.interp(x, t[:, 0], t[:, 1])                                                    # noqa: E731
     if m.light:
         m.add(slab("TOP COVER", "plastic", rect(x1, -.6 * q.y, x0, .6 * q.y, .05, 1), TOP, z(x1) - .03, z(x0) + .008, 0))
         return
     b = q.y * .66
     o = soft([(x0, -b), (x0, b), (x1 + .03, b * .94), (x1, b * .70), (x1, -b * .70), (x1 + .03, -b * .94)], [.03, .03, .06, .07, .07, .06])
-    s = soft([(x0 + .1, z(x0) - .04), (x0 + .1, z(x0) + .012), (x0 - .02, z(x0) + .012), ((x0 + x1) / 2, z((x0 + x1) / 2) + .012), (x1 - .1, z(x1) - .006), (x1 - .1, z(x1) - .06)], [0, 0, .2, .3, .01, 0])
+    s = np.concatenate([[(x0 + .1, z(x1) - .10), (x0 + .1, t[-1][1] + .010)], over_line(q, .010)[::-1], [(q.x - .05, z(x1) - .10)]])
     lid = meet(ext(o, TOP, 0, 3, .01), ext(s, SIDE, -1, 1, 0), .010)
-    n = int((x0 - x1 - .10) / .034) if not q.e else 0
-    if n > 1:
-        for x in np.linspace(x0 - .05, x1 + .05, n):
-            lid = less(lid, ball_box((x - .007, -b * .55, z(x) + .004), (x + .007, b * .55, z(x) + .1), .005), .003)
-    m.add(cast("TOP COVER", "plastic", lid, .008, even=1.2))
+    n = int((x0 - x1 - .10) / .030) if not q.e else 0
+    if n > 2:                                                                    # a grille let into it: warm air comes out here
+        F, at, long_ = slope_of((x0 - .035, z(x0 - .035) + .010), (x1 + .055, z(x1 + .055) + .010))
+        w = b * .60
+        lid = less(lid, ext(rect(0, -w, long_, w, .025, 5), FLAT, -.0092, .1, .002).at(at, F), .004)
+        m.add(slab("VENT", "dark", rect(-.004, -w - .004, long_ + .004, w + .004, .02, 3), FLAT, -.012, -.0085, 0).moved(F, at))
+        for i in range(1, n):
+            m.add(rbox("VENT FIN", "plastic", (.013, 2 * w + .006, .008), (long_ * i / n, 0, -.0045), .002, 1).moved(F, at))
+    m.add(cast("TOP COVER", "plastic", lid, .0075, tol=1.6, even=1.4))
 
 
 def covers(m, v, q, h):
-    """Between the axles: the battery's or engine's cover, sill, step, hood, floor."""
-    yi = q.y - .11
+    """Between the axles: step, hood, floor, frame."""
     low = q.zs - .035
-    g = .005
     hl = hoodline(q, .045)
-    zt = q.zg - .040
-    # ---- the big cover on each side
-    o = soft([(q.st + g, zt), (q.st + .02 + g, q.d - .08), (q.sb + g - .03 * (q.sb - q.st) / .15, low + .06), (q.xr - .025, low + .06), (hl[0][0], q.f), hl[1], hl[2], hl[3]], [.010, .3, .015, .03, .10, .14, .16, .25])
-    if m.light:
-        m.two(slab("SIDE COVER", "body", flat_side(o), SIDE, q.y - .06, q.y - .005, 0), rbox("SILL", "greypaint", (q.xf - q.sb, .20, low - q.u - .02), ((q.xf + q.sb) / 2, q.y - .11, (low + q.u) / 2), 0, 0))
-    else:
-        side = meet(h, ext(o, SIDE, yi, 1, .012), .010)
-        x0, x1 = max(q.st, q.sb) + .05, q.xs + .02
-        z = q.d - (.090 if q.e else .080)
-        pk = (x1 - .165, x1 - .035, z - .16, z - .105)                               # the pocket one opens it by
-        yp = hit(h, ((pk[0] + pk[1]) / 2, 1.5, (pk[2] + pk[3]) / 2), (0, -1, 0))[0][1]
-        side = less(side, ext(rect(pk[0], pk[2], pk[1], pk[3], .018, 5), SIDE, yp - .022, 1.2, .006), .004)
-        ps = []
-        nv = 4
-        xv0, xv1 = q.st + .070, min(q.st + .070 + .20 * q.k, pk[0] - .05)
-        if xv1 - xv0 > .10:
-            zv = q.d + (.00 if q.e else .02)
-            for i in range(nv):
-                zz, dx = zv - .036 * i, .011 * i
-                side = less(side, ext(soft([(xv0 + dx, zz), (xv1 + dx, zz), (xv1 + dx + .006, zz + .018), (xv0 + dx + .006, zz + .018)], .008), SIDE, q.y - .055, 1.2, .003), .004)
-            ps.append(slab("VENT", "dark", rect(xv0 - .012, zv - .036 * nv + .020, xv1 + .055, zv + .026, .01, 2), SIDE, q.y - .061, q.y - .053, 0))
-        ps.append(cast("SIDE COVER", "body", side, .0085, tol=1.8, even=1))
-        ps += [rbox("COVER LATCH", "plastic", (pk[1] - pk[0] - .02, .010, (pk[3] - pk[2]) * .5), ((pk[0] + pk[1]) / 2, yp - .012, pk[3] - .018), .004, 2)]
-        ps += few(revolve("LOCK", "zinc", [(0, .004), (.007, .004), (.009, .002), (.009, -.004), (0, -.004)], 14).moved(t=(pk[1] + .022, yp - .001, (pk[2] + pk[3]) / 2)))
-        m.two(ps)
-        # ---- the chassis under it: two tones, a bumper strip
-        sill = meet(Sd(lambda P: h.f(P) + .003, h.lo, h.hi), ext(soft([(q.sb + g, q.u + (.02 if q.e else .08)), (q.sb + g - .03, low + .055), (q.xr - .03, low + .055), (q.xr - .015, low), (q.xf, low), (q.xf, q.u + (.02 if q.e else .08))], [.01, .008, .02, .02, .025, .03]), SIDE, .20, 1, .012), .010)
-        m.two(cast("SILL", "greypaint", sill, .009, tol=1.6, even=1))
+    if m.near:
         # ---- the step in it
         well = meet(Sd(lambda P: h.f(P) + .020, h.lo, h.hi), ext(soft([(q.xf - .012, low + .012), (q.xr - .030, low + .012), (q.xr - .040, low + .06), (hl[0][0], q.f), hl[1], (hl[1][0] + .055, hl[1][1] + .015), (hoodline(q)[0][0] + .03, q.f + .01), (q.xf - .012, q.f + .008)], [0, .01, .03, .10, .02, .02, .06, 0]), SIDE, q.y - .175, 1, 0), .006)
         room = ext(rect(q.xr - .02, low + .012, q.xf + .3, q.f - .032, .03, 4), SIDE, q.y - .150, 2, 0)
-        m.two(cast("STEP WELL", "plastic", less(well, room, .010), .009))
+        m.two(cast("STEP WELL", "plastic", less(well, room, .010), .010, tol=2))
         x0, x1, y0, y1 = q.xr - .012, q.xf - .030, q.y - .152, q.y - .016
-        ys, xs = np.arange(y0 + .022, y1 - .014, .026), np.arange(x0 + .02, x1 - .014, .030)
-        at = [(x + .015 * (i % 2), y) for i, y in enumerate(ys) for x in xs[:-1]] if m.close else []
+        ys, xs = np.arange(y0 + .024, y1 - .014, .030), np.arange(x0 + .02, x1 - .014, .036)
+        at = [(x + .018 * (i % 2), y) for i, y in enumerate(ys) for x in xs[:-1]] if m.close else []
         m.two(slab("STEP PLATE", "alu", rect(x0, y0, x1, y1, .012, 3), TOP, low + .012, low + .024, .0025, holes=[circle(x, y, .0072, 8) for x, y in at], seg=1), rbox("STEP", "dark", (x1 - x0 - .01, y1 - y0 - .01, .012), ((x0 + x1) / 2, (y0 + y1) / 2, low + .005), .002, 1))
         if m.close:
-            m.two(K.joined([revolve("STEP GRIP", "alu", [(.0072, 0), (.0074, .0030), (.0112, 0)], 8, "z").moved(t=(x, y, low + .024)) for x, y in at]))
+            m.two(K.joined([revolve("STEP GRIP", "alu", [(.0072, 0), (.0074, .0030), (.0112, 0)], 6, "z").moved(t=(x, y, low + .024)) for x, y in at]))
     # ---- the hood under the seat
-    H = soft([(q.xr, q.f - .01), *hoodline(q)[1:], (q.st + .02, q.zg - .002), (q.xg - .07, q.zg - .002), (q.xg - .07, q.f - .01)], [0, .10, .20, .4, .2, 0, 0])
+    H = soft([(q.xr, q.f - .01), *hoodline(q)[1:], (q.st + .02, q.zg - .002), (q.xg - .04, q.zg - .030), (q.xg - .04, q.f - .01)], [0, .10, .20, .4, .2, 0, 0])
     if m.light:
         m.add(slab("HOOD", "blackpaint", flat_side(H), SIDE, -q.y + .05, q.y - .05, 0))
     else:
         hd = meet(ext(H, SIDE, -1, 1, 0), Sd(lambda P: h.f(P) + .007, h.lo, h.hi), .024)
-        m.add(cast("HOOD", "plastic" if q.e else "blackpaint", hd, .009, tol=2, even=1.2))
+        m.add(cast("HOOD", "plastic" if q.e else "blackpaint", hd, .008, tol=1.4, even=1.2))
     # ---- floor and mat, the wall under the seat
     xt = min(-math.sqrt(max(q.r1 ** 2 - max(q.f - .038 - q.r1 * .985, 0) ** 2, 0)) - .018, q.xa - .03)      # beside the tyres it is narrower
     bt = min(beside_tyre(q), q.y - .035)
@@ -465,4 +458,43 @@ def front(m, v, q, h):
     m.add(shell("FRONT WALL", "blackpaint", [(soft(wall, .012), SIDE, -q.y + .10, q.y - .10)], .01, holes=[*[(rect(min(s * bt, s * 2.0), q.f - .2, max(s * bt, s * 2.0), tt, 0, 1), FRONT, -2, 2, 0) for s in (1, -1)], (soft([(-.30 * q.k, q.f + .05), (.30 * q.k, q.f + .05), (.33 * q.k, top - .06), (-.33 * q.k, top - .06)], .03), FRONT, x - .045, .3, .008)]))
 
 
-MODULES = (Body("truck_small", "Small forklift", body, asks=ASKS),)
+@drawn("weight")
+def flanks(m, v):
+    """The battery's or engine's cover on each side and the sill under it: a module of its own, they carry long lights as the casting does."""
+    q = lines(v)
+    h, _a = hull(v)
+    yi = q.y - .11
+    low = q.zs - .035
+    g = .005
+    hl = hoodline(q, .045)
+    zt = q.zg - .040
+    # ---- the big cover on each side
+    o = soft([(q.st + g, zt), (q.st + .02 + g, q.d - .08), (q.sb + g - .03 * (q.sb - q.st) / .15, low + .06), (q.xr - .025, low + .06), (hl[0][0], q.f), hl[1], hl[2], hl[3]], [.010, .6, .015, .03, .10, .14, .16, .25])
+    if m.light:
+        m.two(slab("SIDE COVER", "body", flat_side(o), SIDE, q.y - .06, q.y - .005, 0), rbox("SILL", "greypaint", (q.xf - q.sb, .20, low - q.u - .02), ((q.xf + q.sb) / 2, q.y - .11, (low + q.u) / 2), 0, 0))
+    else:
+        side = meet(h, ext(o, SIDE, yi, 1, .012), .010)
+        x0, x1 = max(q.st, q.sb) + .05, q.xs + .02
+        z = q.d - (.090 if q.e else .080)
+        pk = (x1 - .165, x1 - .035, z - .16, z - .105)                               # the pocket one opens it by
+        yp = hit(h, ((pk[0] + pk[1]) / 2, 1.5, (pk[2] + pk[3]) / 2), (0, -1, 0))[0][1]
+        side = less(side, ext(rect(pk[0], pk[2], pk[1], pk[3], .018, 5), SIDE, yp - .022, 1.2, .006), .004)
+        ps = []
+        nv = 4
+        xv0, xv1 = q.st + .070, min(q.st + .070 + .20 * q.k, pk[0] - .05)
+        if xv1 - xv0 > .10:
+            zv = q.d + (.00 if q.e else .02)
+            for i in range(nv):
+                zz, dx = zv - .036 * i, .011 * i
+                side = less(side, ext(soft([(xv0 + dx, zz), (xv1 + dx, zz), (xv1 + dx + .006, zz + .018), (xv0 + dx + .006, zz + .018)], .008), SIDE, q.y - .055, 1.2, .003), .004)
+            ps.append(slab("VENT", "dark", rect(xv0 - .012, zv - .036 * nv + .020, xv1 + .055, zv + .026, .01, 2), SIDE, q.y - .061, q.y - .053, 0))
+        ps.append(cast("SIDE COVER", "body", side, .0085, tol=1.6 if m.close else 2.4, even=1))
+        ps += [rbox("COVER LATCH", "plastic", (pk[1] - pk[0] - .02, .010, (pk[3] - pk[2]) * .5), ((pk[0] + pk[1]) / 2, yp - .012, pk[3] - .018), .004, 2)]
+        ps += few(revolve("LOCK", "zinc", [(0, .004), (.007, .004), (.009, .002), (.009, -.004), (0, -.004)], 14).moved(t=(pk[1] + .022, yp - .001, (pk[2] + pk[3]) / 2)))
+        m.two(ps)
+        # ---- the chassis under it: two tones, a bumper strip
+        sill = meet(Sd(lambda P: h.f(P) + .003, h.lo, h.hi), ext(soft([(q.sb + g, q.u + (.02 if q.e else .08)), (q.sb + g - .03, low + .055), (q.xr - .03, low + .055), (q.xr - .015, low), (q.xf, low), (q.xf, q.u + (.02 if q.e else .08))], [.01, .008, .02, .02, .025, .03]), SIDE, .20, 1, .012), .010)
+        m.two(cast("SILL", "greypaint", sill, .0085, tol=1.4 if m.close else 2.4, even=1))
+
+
+MODULES = (Body("truck_small", "Small forklift", body, asks=ASKS), Weight("truck_small_covers", "Side covers", flanks, asks=ASKS))

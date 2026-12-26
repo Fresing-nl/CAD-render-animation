@@ -80,8 +80,8 @@ def frame(m, q, cabin):
     zt = q.top - .035
     w = half_at(q, zt) - .012
     for x, a in ((xf - .035, 1), (xr + .035, -1)):                                   # the beams across
-        c = soft([(x - .040, zt - .050), (x + .040, zt - .050 - a * .012), (x + .042, zt + .010 - a * .008), (x - .040, zt + .018)], .014)
-        m.add(cast("GUARD BEAM", "blackpaint", ext(c, SIDE, -w, w, .006), .010) if m.near else rbox("GUARD BEAM", "blackpaint", (.08, 2 * w, .06), (x, 0, zt - .02), 0, 0))
+        c = soft([(x - .040, zt - .050), (x + .040, zt - .050 - a * .012), (x + .042, zt + .010 - a * .008), (x - .040, zt + .018)], .018)
+        m.add(slab("GUARD BEAM", "blackpaint", c, SIDE, -w, w, .006) if m.near else rbox("GUARD BEAM", "blackpaint", (.08, 2 * w, .06), (x, 0, zt - .02), 0, 0))
     n = max(5, int((xf - xr - .14) / .105)) if m.near else 3
     for x in np.linspace(xf - .10, xr + .10, n):
         m.add(rbox("GUARD BAR", "blackpaint", (.046, 2 * w - .05, .009), (0, 0, 0), .003 if m.near else 0, 1 if m.near else 0).moved(R=[[.78, 0, .626], [0, 1, 0], [-.626, 0, .78]], t=(x, 0, zt - .012)))
@@ -142,7 +142,7 @@ def doors(m, v, q, b):
     # the opening: inside the frame, above floor, riser and hood
     line = faired([(q.xa + .2, q.za + .020), (q.xr + .050, q.za + .020)] if q.za > q.f + .02 else [(q.xa + .2, q.f + .02), (q.xr + .05, q.f + .02)], .01)
     under = [(q.xa + .3, q.za + .012), (min(q.xa - .03, q.xr + .10), q.za + .012), (hl[1][0] + .045, max(hl[1][1], q.za) + .03), (hl[2][0] + .015, hl[2][1] + .035), (hl[3][0], hl[3][1] + .035), (q.xg - .3, q.zg + .035), (q.xg - .3, 4), (q.xa + .3, 4)]
-    open_ = inner(q, b - .004) ^ cross(rounded(under, [0, .02, .12, .2, .3, 0, 0, 0], 10))
+    open_ = inner(q, b - .004) ^ cross(rounded(under, [0, .02, .12, .2, .3, 0, 0, 0], 30 if m.close else 8))
     xq = q.xs - .335                                                                     # the door's rear edge
     lo, hi = open_.bounds()[0], open_.bounds()[2]
     split = xq - lo > .22
@@ -158,12 +158,12 @@ def doors(m, v, q, b):
         m.two(sheet("GUARD POST", "blackpaint", flat(q, rest - round_(rest, .045)), FLAT, -T, -.004, .003, seg=1).moved(F, at)) if (rest - round_(rest, .045)).area() > 1e-5 else None
     else:
         door_ = open_
-    D = round_(door_.offset(-.005, m3.JoinType.Round, 2.0, 32), .045)
+    D = round_(door_.offset(-.005, m3.JoinType.Round, 2.0, 100 if m.close else 24), .045)
     D = max(D.to_polygons(), key=lambda p: abs(cross(p).area()))
     n0 = len(m.parts)
     c = cross(D)
     c = c if c.area() > 0 else cross(np.asarray(D)[::-1])
-    glass = c.offset(-.060, m3.JoinType.Round, 2.0, 32)
+    glass = c.offset(-.060, m3.JoinType.Round, 2.0, 100 if m.close else 24)
     x0, z0, x1, z1 = c.bounds()
     zb = q.zg + .075                                                                     # a bar across, above it the panes slide
     clip = lambda a, b_: max(round_(glass ^ cross(rect(-9, a, 9, b_, 0, 1)), .028).to_polygons(), key=lambda p: abs(cross(p).area()))              # noqa: E731
@@ -185,7 +185,7 @@ def doors(m, v, q, b):
             door.append(laid(slab("DOOR HINGE", "blackpaint", side_plane(q, rounded([(xe - .030, z - .042), (xe + .050, z - .042), (xe + .050, z + .042), (xe - .030, z + .042)], .012, 5)), FLAT, -.004, .018, .006), V))
             door += [laid(tube("DOOR HINGE", "blackpaint", [(-xe + .002, z_of(z) - .052, .016), (-xe + .002, z_of(z) + .052, .016)], .010, 14), V)]
             door += few([laid(p, V) for d in (-.022, .022) for p in bolt((-xe - .032, z_of(z) + d, .018), (0, 0, 1), .007, washer=False)])
-    seal = laid(slab("DOOR SEAL", "seal", side_plane(q, _o(c.offset(.010, m3.JoinType.Round, 2.0, 32))), FLAT, -T + .002, -.041, 0, holes=[side_plane(q, _o(c.offset(-.02, m3.JoinType.Round, 2.0, 32)))]), V) if m.near else None
+    seal = laid(slab("DOOR SEAL", "seal", side_plane(q, _o(c.offset(.010, m3.JoinType.Round, 2.0, 100 if m.close else 24))), FLAT, -T + .002, -.041, 0, holes=[side_plane(q, _o(c.offset(-.02, m3.JoinType.Round, 2.0, 100 if m.close else 24)))]), V) if m.near else None
     xe, ze = x0 + .004, (z0 + z1) / 2
     hinge_at = (xe, half_at(q, ze) + .012, ze)
     for s, node in ((1, "door_fl"), (-1, "door_fr")):
@@ -207,7 +207,8 @@ def _o(c):
 
 
 def round_(c, r):
-    return c.offset(-r, m3.JoinType.Round, 2.0, 40).offset(r, m3.JoinType.Round, 2.0, 40)
+    n = 120 if K.close() else 32
+    return c.offset(-r, m3.JoinType.Round, 2.0, n).offset(r, m3.JoinType.Round, 2.0, n).simplify(.0002 if K.close() else .0015)
 
 
 # --------------------------------------------------------------------------------------------- inside

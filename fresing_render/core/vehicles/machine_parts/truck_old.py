@@ -14,7 +14,7 @@ from ._lift import FLAT, FRONT, SIDE, TOP, K, against, ball_box, bolt, both, cas
 from .lift_mast import Way, height, stand, tall
 from .runs import four
 from .truck_small import axles, mast_scale, mast_wide, tilt_rams
-from .truck_small_lift import MOVES, joined_up, rim_of
+from .truck_small_lift import ASKED, MOVES, joined_up, rim_of
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "lifts", "seat", "clear", "face", "arm_wide")
 
@@ -99,8 +99,9 @@ def body(m, v):
     lamps_rear(m, v, q)
     # ---- the exhaust under it
     if m.near:
-        m.add(tube("EXHAUST", "castiron", K.bent([(-q.wb + .10, .20, q.u + .12), (q.x + .30, .24, q.u + .11), (q.x + .13, .26, q.u + .050), (q.x + .060, .265, q.u + .035)], .05), .0215, 18, spline=0))
-        m.add(slab("EXHAUST", "dark", circle(0, 0, .0185, 18), FLAT, 0, .001, 0).moved(*against((q.x + .0595, .265, q.u + .035), (-1, 0, -.21))))
+        ye = min(.24, v.clear - .055)
+        m.add(tube("EXHAUST", "castiron", K.bent([(-q.wb - .08, .10, q.u + .12), (q.x + .30, ye, q.u + .11), (q.x + .13, ye, q.u + .050), (q.x + .060, ye, q.u + .035)], .05), .0215, 18, spline=0))
+        m.add(slab("EXHAUST", "dark", circle(0, 0, .0185, 18), FLAT, 0, .001, 0).moved(*against((q.x + .0595, ye, q.u + .035), (-1, 0, -.21))))
     # ---- the engine's hood: folded sheet, louvres, a latch; the seat stands on it
     hood = soft([(q.xj + .004, q.zc - .02), (q.xr, q.zc - .02), (q.xr, q.d - .055), (q.xr - .050, q.d), (q.xj + .004, q.d)], [.004, .004, .045, .045, .010])
     lou = []
@@ -351,8 +352,6 @@ def wheel(m, v):
     if m.light:
         return
     m.add(turned("HUB", "castiron", X([(0, face + (.040 if f else .055)), (.046, face + (.040 if f else .055)), (.056, face + (.032 if f else .046)), (.062, face), (.078, face - .008), (.078, face - .02), (0, face - .02)]), 36))
-    if not f:
-        m.add(turned("KNUCKLE", "castiron", [(0, b * .2), (.16 * R, b * .2), (.16 * R, -b * .7), (.11 * R, -b * .85), (.11 * R, -b - .045), (0, -b - .045)], 20 if m.close else 10))
     e = max(.75, k)
     nut = lambda s: revolve("WHEEL NUT", "zinc", [(0, .016 * s), (.011 * s, .016 * s), (.014 * s, .012 * s), (.014 * s, 0)], 6, "y", 20)                  # noqa: E731
     m.add(K.around([nut(e).moved(t=(.098 * k, face - .014, 0))], 5), few(K.around([nut(.66 * e).moved(t=(.168 * k, face + .011, 0))], 10, .1)), few(K.around([revolve("RIM HOLE", "dark", [(0, .0006), (.013 * k, .0006), (.013 * k, 0)], 16).moved(t=(.132 * k, face - .0038, 0))], 5, .3)))
@@ -403,7 +402,7 @@ def gas(m, v):
 ROWS = ("wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "steer")
 MODULES = (
     Body("truck_old_body", "Old forklift, square", body, asks=ASKS), Place("truck_old_guard", "Roof guard of square tube", guard, asks=ASKS, mounts=mounts, gives=("roof",)),
-    Shape("truck_old_wheel", "Old forklift's wheel", wheel, asks=("tyre_r", "tyre_w", "tyre", "driven")), Run("truck_old_four", "Four wheels, old rims", None, asks=ROWS, wheels=four, steers=("rear",), angle={"rear": 72.0}, wheel="truck_old_wheel", second="truck_old_wheel", beam=False),
-    Arm("truck_old_mast", "Mast with one cylinder in the middle", None, asks=("lifts", "face", "arm_wide", "width", "tyre_r", "floor", "top", "door", "nose"), work=work, rig=rig, moves=(MOVES[0], MOVE_TILT), high=lambda v: height(way(v)), wide=.50, gives=("lifts_forks",),
+    Shape("truck_old_wheel", "Old forklift's wheel", wheel, asks=("tyre_r", "tyre_w", "tyre", "driven")), Run("truck_old_four", "Four wheels, old rims", None, asks=ROWS, wheels=four, steers=("rear",), angle={"rear": 80.0}, wheel="truck_old_wheel", second="truck_old_wheel", beam=False),
+    Arm("truck_old_mast", "Mast with one cylinder in the middle", None, asks=ASKED, work=work, rig=rig, moves=(MOVES[0], MOVE_TILT), high=lambda v: height(way(v)), wide=.50, gives=("lifts_forks",),
         stands={"half": {"lift": .5}, "up": {"lift": 1.0}}, fields=(Number("height", "Lifts to", 2.0, 4.5, .05),)),
     Drive("truck_old_gas", "Gas", gas, asks=("bottle",), gives=("engine", "bottle")))
