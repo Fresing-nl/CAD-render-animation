@@ -121,7 +121,10 @@ def measure(scene, quality: str, width: int, height: int, video: bool = False) -
         return None
     s = scene.fresing
     eevee = quality == "eevee"
-    key = _signature(scene, eevee, bool(s.use_gpu), video)
+    from . import vehicle_blur                       # task 0847e: measured without, added by the drives' share of the film
+    blur = vehicle_blur.longer(scene) if video else 1.0
+    vehicle_blur.off(scene, forget=False)
+    key = (_signature(scene, eevee, bool(s.use_gpu), video), blur)
     hit = _CACHE.get(key)
     if hit is not None and time.time() - hit[0] < KEEP_FOR:
         return hit[1]
@@ -157,6 +160,8 @@ def measure(scene, quality: str, width: int, height: int, video: bool = False) -
         sp = _speed(cold, warm, mp, eevee)
         if sp is not None and video and s.anim_baked:
             sp.frame_work = _frame_work(scene)
+        if sp is not None:
+            sp.rate *= blur
     except Exception as exc:  # noqa: BLE001 - an estimate must never stop a Make
         print("Fresing Render: the time could not be measured:", exc)
         sp = None

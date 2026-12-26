@@ -60,3 +60,11 @@ takes, so it has no **Lasts** row: change the speeds or the stops instead. When 
 
 Before its step the thing stands at the start of the path, after it at the end. **Stop animation** puts it back where it stood.
 When two steps move the same thing at the same time, Build says which two and which one takes over.
+
+<a id="drive-blur"></a>
+**Motion blur for this drive.** In a film, the rims of a fast vehicle can seem to stand still or to turn backwards. Tick **Motion blur for this
+drive** in its Drive step, in 6 Animation: what moves gets soft along its way, as a real camera shows it. The text under the tick says from which
+speed it helps this vehicle.
+
+- **Render image** and the film show it; the 3D view does not.
+- Pictures of this drive take about a third longer. The rest of the film takes no longer.

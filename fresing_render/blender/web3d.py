@@ -646,7 +646,8 @@ def needs_own_bake(ob, memo: dict | None = None) -> bool:
     """Task 0161 (0147 row 10): a part with a marine look (growth band, streaks, worn blade edge) – they follow world
     height, up and the part's own axes, which a flat 0.2 m tile cannot carry: it is baked on its own UVs. Parts drawn
     by a modifier (cables, hoses) keep the tiles. ``memo``: {material name: marine?} kept by the caller (task 0430)."""
-    if ob.type != "MESH" or len(ob.modifiers):
+    from . import web3d_drawn
+    if ob.type != "MESH" or web3d_drawn.shaped(ob):
         return False
     from . import marine_looks
     if memo is None:
@@ -2324,10 +2325,10 @@ class Job:
 
     # -- baked light (task 0107)
     def _bake_light(self, parts, marks):
-        from . import lightbake
+        from . import lightbake, web3d_drawn
         bent = {ob.name: self._drawn.mesh(ob) for ob in parts if ob.name in self._bends}     # task 0736
-        targets = [ob for ob in parts + marks if not len(ob.modifiers) or ob.name in bent]
-        live = [ob for ob in parts if len(ob.modifiers) and ob.name not in bent]  # hoses and cables stay live
+        targets = [ob for ob in parts + marks if not web3d_drawn.shaped(ob) or ob.name in bent]
+        live = [ob for ob in parts if web3d_drawn.shaped(ob) and ob.name not in bent]  # hoses and cables stay live
         ch = self.surroundings or {}
         sky = None
         if ch.get("sky_source") == "TIME":
@@ -2860,8 +2861,9 @@ def view_of(scene, ob) -> dict:
 
 def light_targets(scene) -> list:
     """The objects whose light an export bakes (task 0107): the shown parts and decals that no modifier draws."""
+    from . import web3d_drawn
     parts, marks = objects(scene)
-    return [ob for ob in parts + marks if not len(ob.modifiers)]
+    return [ob for ob in parts + marks if not web3d_drawn.shaped(ob)]
 
 
 def _panel_targets(scene) -> list:
