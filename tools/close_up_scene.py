@@ -75,14 +75,14 @@ def main() -> None:
     s = scene.fresing
     s.use_gpu = False
     s.out_format = "custom" if "custom" in [i.identifier for i in s.bl_rna.properties["out_format"].enum_items] else s.out_format
-    s.out_custom_w, s.out_custom_h = (640, 360) if a.quick else (1920, 1080)
+    s.out_custom_w, s.out_custom_h = (640, 360) if a.quick else (1600, 900)
     for level in a.only.split(","):
         s.close_best = "CLOSE" if level == "close" else "NORMAL"
         final, target, _device = render.prepare_still(scene, s, "final")
         if a.eevee:
             scene.render.engine = "BLENDER_EEVEE"
         else:
-            scene.cycles.samples = 24 if a.quick else 128
+            scene.cycles.samples = 24 if a.quick else 40
         from fresing_render.blender import close_up
         t0 = time.time()
         scene.render.filepath = os.path.join(a.out, f"scene-{level}.png")
