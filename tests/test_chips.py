@@ -221,7 +221,8 @@ def test_a_frame_change_does_not_rebuild_every_object(scene):
     rebuilt the whole dependency graph (all objects updated: 168 ms a frame with 3,000 objects)."""
     frames = anim(scene, SLOT)
     set_up(scene)
-    scene.frame_set(frames - 2)
+    mid = frames // 2                       # chips flying: chips that lie still are not written at all (task 0861f)
+    scene.frame_set(mid - 2)
     seen = []
 
     def count(_scene, depsgraph):
@@ -234,8 +235,8 @@ def test_a_frame_change_does_not_rebuild_every_object(scene):
         info = next(n for n in bpy.data.node_groups[chips.NODE_GROUP].nodes
                     if n.bl_idname == "GeometryNodeCollectionInfo")
         before = info.inputs["Collection"].default_value
-        chips.show(scene, frames - 1)
-        chips.show(scene, frames)
+        chips.show(scene, mid - 1)
+        chips.show(scene, mid)
         bpy.context.view_layer.update()
     finally:
         bpy.app.handlers.depsgraph_update_post.remove(count)

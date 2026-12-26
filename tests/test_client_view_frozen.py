@@ -67,7 +67,9 @@ FROZEN_ALLOWED = [
     "fresing.save", "fresing.save_picture",
     "fresing.screen_pause_all",    # task 0579f: one Pause / Play of all screens
     "fresing.screen_pick", "fresing.screen_view", "fresing.screens_window",    # task 0579b2: the Screens window (View only)
-    "fresing.self_test", "fresing.shot_apply", "fresing.shot_save", "fresing.show_in_folder", "fresing.show_panel",
+    "fresing.self_test",
+    "fresing.server_here",         # task 0878b: Render again on this PC, own jobs only (as fresing.queue_again)
+    "fresing.shot_apply", "fresing.shot_save", "fresing.show_in_folder", "fresing.show_panel",
     "fresing.space_key", "fresing.text_size", "fresing.text_size_pick", "fresing.time_test_esc",
     "fresing.toolbox_not_now", "fresing.toolbox_report", "fresing.turntable", "fresing.units_copy", "fresing.units_delete", "fresing.units_rename",
     "fresing.units_save", "fresing.units_save_as", "fresing.units_tip", "fresing.units_use", "fresing.user_guide",

@@ -73,8 +73,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.687",
-   "fp": "1f6f7b7c9a2146ec"
+   "changed": "0.2.689",
+   "fp": "42c30916f8060370"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -163,8 +163,8 @@
   },
   "float_hits": {
    "added": "0.2.676",
-   "changed": "",
-   "fp": "84dcd6099a946865"
+   "changed": "0.2.688",
+   "fp": "0c963f5a9435fa98"
   },
   "free_way": {
    "added": "0.2.662",
@@ -238,8 +238,8 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.675",
-   "fp": "fef42fb3ea94877c"
+   "changed": "0.2.689",
+   "fp": "aafabe8f04c6f0e7"
   },
   "lifting_make": {
    "added": "0.2.159",
@@ -435,6 +435,11 @@
    "added": "0.2.124",
    "changed": "0.2.685",
    "fp": "c37b526baf6c651a"
+  },
+  "ready_joints": {
+   "added": "0.2.688",
+   "changed": "",
+   "fp": "c62f883d420d70c3"
   },
   "ring_lift": {
    "added": "0.2.665",

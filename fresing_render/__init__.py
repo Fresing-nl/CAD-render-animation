@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.687"
+__version__ = "0.2.690"
 
 _modules = []
 
@@ -200,6 +200,8 @@ def register():
     from .blender import ops_key_states, ui_add_list
     ops_key_states.register()                # task 0856b: the place of a right click on the time line
     ui_add_list.register()                   # … Add in its header, Add here in its right-click menu
+    from .blender import ops_add_drag
+    ops_add_drag.register()                  # task 0856d: its rows dragged onto the time line
     from .blender import areas, page_fit
     areas.register()                         # task 0821: when an editor's panels were last drawn (nothing sliding is closed)
     page_fit.register()                      # task 0821: the pages of the app's windows follow a resize
@@ -209,6 +211,8 @@ def register():
     first_setup.register()                   # task 0276: the first-start set-up's values, its window closed at a load
     from .blender import render_pace
     render_pace.register()                   # task 0567: Settings > Graphics card while rendering (get / set only)
+    from .blender import ops_server
+    ops_server.register()                    # task 0878b: the render server's fields (get / set only)
     from .blender import finish_view
     finish_view.register()                   # task 0514: the labels, logo and cards over the camera view
     from .blender import about
@@ -430,6 +434,8 @@ def unregister():
     toolbox_inbox.unregister()
     from .blender import make_icons
     make_icons.unregister()
+    from .blender import ui_joint_sets
+    ui_joint_sets.unregister()               # task 0857c: the kinds' pictures
     from .blender import ops_from_project
     ops_from_project.unregister_previews()
     from .blender import side_look
@@ -640,7 +646,8 @@ def unregister():
     xview_trails.unregister()                # task 0480h
     from .blender import xview_client
     xview_client.unregister()                # task 0480g
-    from .blender import ops_key_states, ui_add_list
+    from .blender import ops_add_drag, ops_key_states, ui_add_list
+    ops_add_drag.unregister()                # task 0856d
     ui_add_list.unregister()                 # task 0856b
     ops_key_states.unregister()
     from .blender import anim_bars, ops_anim_bars
@@ -658,6 +665,8 @@ def unregister():
     form_window.unregister()                 # task 0282: (after the classes go, its property groups go)
     from .blender import first_setup
     first_setup.unregister()                 # task 0276
+    from .blender import ops_server
+    ops_server.unregister()                  # task 0878b
     from .blender import render_pace
     render_pace.unregister()                 # task 0567
     from .blender import ops_settings

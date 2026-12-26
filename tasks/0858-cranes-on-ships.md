@@ -184,3 +184,44 @@ hung while installing Ubuntu packages and hit the 15-minute limit; green when re
 **Left open.** No guide picture of the unit. No independent check by a second agent (the second AI's review after the
 merge). The unit was not looked at in a rendered picture; its look is for the owner to judge (tour stop *Lifting:
 passive heave unit*).
+
+---
+
+# 0858c – Invented ship cranes (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0858b is in 0.2.685) · **Branch:** the session's
+**Area:** new `lifting_model/pedestal.py`, `lifting_model/aframe.py`, their rows in `lifting_model/classes.py` and `make.py`, `data/lifting/<class>/`, the library's pictures, tests, tour, PC check, guide. **Not:** the hook riding the ship and the winch modes (0858d), the plan's rows (0858e), `core/lifting_ship.py`, the twelve cranes that are there
+
+Read `tasks/0858/SETUP-API.md` ("The crane's file", "For 0858c") and `docs/dev/lifting.md` first. Study 0616, table SC3; study 0180 section 2.
+
+1. **Five cranes in the Place list,** all invented and marked SAMPLE: boom on a pedestal 10 t, 50 t and 150 t · a knuckle-boom for work under water, about 100 t, with a big winch · an A-frame for the stern, about 25 t (the prototype's AF-25 has a leg of 10 m).
+2. **Sizes and layout from real ones:** two or three public brochures per class, read at the source and named in the report. No maker's name, badge or colour scheme; no reference picture in the repository.
+3. **As good in a close shot as the twelve cranes of 0848:** winch with rope on its drum, sheaves, cylinders with hoses, ladder, platform with railing, cab, lamps, boom rest, the pedestal's flange and bolts. Condition (New · Slightly worn · Worn out) works. Written with 0848's one STEP writer; file size and time to place each one stand in the report, beside KB-200's.
+4. **Numbers:** still-water chart, charts for two or three wave heights, limits for off-lead and side-lead, the winch's speed, acceleration, reaction time and modes: every one invented and marked as such. Ropes that can carry what the hook's plate says (0833e's rule).
+5. Every joint moves over its whole range with 0 clashes; the A-frame keeps the hook's height with Hold on. All five can be put on the app's own vessel with one click on the deck.
+
+**Pictures for the owner's OK ("WAITING FOR YOU:"),** on a page: each crane whole, one close shot each, two of them on the app's vessel.
+**Public repository:** the app's own ship with cranes only, no cable-lay equipment (CLAUDE.md section 6).
+**Done when:** the five are in the list, on the ship and on the 3D page · tests on joints, charts and closed solids · tour stop, PC-check line, guide · his OK · one green `[full run]`, `changes/0858c.md`, report, queued.
+
+---
+
+# 0858d – Riding the ship, winch modes (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (0858a and b are in, 0403 and 0839b too) · **Branch:** the session's
+**Area:** new `blender/lifting_sea.py` with its panel part and buttons, additive in `blender/lifting.py` and `blender/lifting_deck.py`, new saved fields of the crane in the feature's own module (`fields.json`), tests, tour, PC check with a Heavy line, guide. **Not:** `lifting_path.py`, `lifting_plan.py` and the sheet (0833d now, 0858e later), `lifting_rig.py` (0833b), sample cranes (0858c), two cranes on one load (0858f)
+
+Read `tasks/0858/SHIP-API.md` and `tasks/0858/SETUP-API.md` ("For 0858d") first: the sums are there and are not made a second time. 0817 already lets crane, hook and load move with the ship; 0803a – c let the load swing.
+
+1. **A row "Winch at sea" on a crane that stands on a vessel:** Off · Passive · Active · Constant tension. Only the modes its winch has can be picked; the others say why not. New and older cranes start on **Off, and Off is the film of today to the last bit**.
+2. **"Holds still against":** the seabed, or a deck the user picks (another vessel in the scene, a quay). Constant tension needs a deck.
+3. **At Build** the app writes the keys on the **Hoist** from `active` / `passive`, with the winch's own limits: what it cannot keep up with is seen in the film. The A-frame's payout stays as it is. The user's own hoist moves stay his; the winch adds to them. While posing, the view follows as it does for cables.
+4. **An unknown number of the winch:** the mode is refused in words that name the number. No invented default without a mark.
+5. **One line in the panel:** how far the hook still moves (± m) and whether the winch is at its limit, for the sea in the scene. It says nothing about safe or unsafe.
+6. **The real motion:** never `ride_trip` with the film's camera (it leaves small waves out); the lead of 600 s as the note says. For a ship that sails: her track.
+7. **The crane's own drum** turns with the rope that is paid out, also with the A-frame's payout (open since 0858b).
+8. With the load's swing on: swing and winch together, no jump at the first and last frame.
+9. **Speed:** time added to a Build of 1,500 frames, and per frame while playing, beside the Stress model; the Heavy line keeps it.
+
+**An independent tester:** the ship's bow the other way round, a ship that sails, mode changed on a built film, the deck it holds against removed, undo at every step, a copy of the project, a model update, the 3D page.
+**Done when:** the study's numbers come back in the app within 2 % (Rough: tip ±2.17 m, active about 93 % taken out, passive about 82 %) · **a clip for the owner's OK ("WAITING FOR YOU:"):** the same lift Off, Passive and Active beside each other · tour stop, guide · hand-over note `tasks/0858/RIDE-API.md` for e and f · one green `[full run]`, `changes/0858d.md`, report, queued.

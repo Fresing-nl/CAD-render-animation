@@ -13,7 +13,7 @@ One owner per file: **a** never touches `drive_live.py`, `ops_drive_live.py`; **
 
 # 0916a – The drive ground and the button
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, waits for the owner's OK · **Branch:** `claude/quirky-einstein-wk8thx`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, queued for the merge train · **Branch:** `claude/quirky-einstein-wk8thx`
 **Area:** new `blender/test_drive.py`, `ops_test_drive.py`; one row in 4 Motion > Drive along a path and one on Fresing Settings > Controllers; tests, a real-app test, tour stop, PC check, guide (beside `088-drive-controller.md`)
 
 1. **Test drive…** opens a small window: a picture per vehicle and per ground, the blue **Start driving**. One click later one sits at the wheel: vehicle on the ground, view behind it, keys and controller live. The open project is asked about first (save / don't / cancel), as the tour does; the test drive is a new, unsaved project.
@@ -52,8 +52,11 @@ new project). Repaired; notes in `tasks/layout/0916a.md`.
 - "Save" in the question was not pressed in the test: it is the app's own question, as for opening a project.
 - 0915's vehicles and 0884c's truck with trailer are not in the list yet: one line each in their tasks.
 
-**For the owner's OK (WAITING FOR YOU):** `tasks/img/0916a_car.jpg`, `_truck`, `_crane`, `_tracks`, `_trolley`, driven there with made-up keys
-and rendered.
+**The owner's OK** on the pictures (26 Dec): "Looks ok. Later also addmore detailed terrain and testing grounds."
+Pictures: `tasks/img/0916a_car.jpg`, `_truck`, `_crane`, `_tracks`, `_trolley`, driven there with made-up keys and rendered.
+
+**For the lead – his wish for later:** more detailed terrain and more testing grounds (no task yet). A new ground = one entry in `GROUNDS`
+of `blender/test_drive.py`, its numbers beside those of `core/drive_ground.py`, and a picture `data/test_drive/<key>.png`.
 
 **Try it with a real controller (after the update):**
 1. Plug the controller in. Open Fresing Render.

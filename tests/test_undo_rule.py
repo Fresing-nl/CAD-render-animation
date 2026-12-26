@@ -69,6 +69,8 @@ HOOK = "step hook: "
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
 # fails ``test_every_exception_is_still_needed``.
 EXCEPTIONS: dict[str, str] = {
+    "add_drag": "Letting go presses the row's own button at that moment (fresing.key_add, called with its undo step): one "
+                "step, as a click; the drag itself writes nothing (task 0856d)",
     "close_ask": "Its answers save, close or open a project; for Test drive… a new project is made: Blender's undo starts anew there, "
                  "and the test drive pushes its own first step (task 0916a)",
     "close_go": "The question's buttons: see close_ask (task 0916a)",

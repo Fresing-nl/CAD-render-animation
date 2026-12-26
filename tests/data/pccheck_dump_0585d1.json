@@ -327,6 +327,22 @@
    "code": "2761ca7e72396bf1"
   },
   {
+   "id": "lifting.place_numbers",
+   "title": "Lifting plan: radius, capacity and use beside the mouse",
+   "since": "0.2.689",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The built-in AT-40 beside a box load: the numbers Place… and Set-down point… show at a point are the plan's own (the same crane use as the panel after Above the load); a point far outside is out of reach",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_place_numbers",
+   "code": "a1fc2e49fec70937"
+  },
+  {
    "id": "lifting.setup",
    "title": "Lifting plan: set up an own crane from its STEP",
    "since": "0.2.161",
@@ -1272,6 +1288,22 @@
    "limit": 0.0,
    "fn": "joints_closed_ring",
    "code": "a1f0341f9ed20d2d"
+  },
+  {
+   "id": "joints.ready",
+   "title": "Ready joints: ball, universal, screw, shaft, flat face, pin in a slot",
+   "since": "0.2.688",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The six ready joints are made on the test model from the clicks a user makes and put in 40 positions: every part stands where its real machine would hold it; one is taken apart and one removed, nothing jumps",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_ready",
+   "code": "f5694d3909a36e60"
   },
   {
    "id": "joints.mechanism",
@@ -3730,6 +3762,22 @@
    "code": "f5bedbb2766c7c5e"
   },
   {
+   "id": "web3d.sail",
+   "title": "Web 3D model: a vessel that sails and things that float on the page",
+   "since": "0.2.688",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0844b: a workboat (test model) sails past three floating containers: saved as a web 3D page with the tick Sailing vessels and without. On the page with it every part must stand within 1 cm of where the app has it at five moments, the page without must hold nothing of it; opened in Edge or Chrome when the PC has one, the page must draw it with no error and have a button Sailing vessels",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_sail_line",
+   "code": "9fa8051626d7219d"
+  },
+  {
    "id": "camera.curve",
    "title": "The camera path as a curve you drag",
    "since": "0.2.388",
@@ -4336,6 +4384,24 @@
    "limit": 0.0,
    "fn": "queue_one_queue",
    "code": "f8f155aa90feffea"
+  },
+  {
+   "id": "queue.server",
+   "title": "Render on a server of your own: set up, words when it is not there, a picture there and back",
+   "since": "0.2.689",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "Task 0878b: a small render server is started on this PC, reachable from this PC only, in the check's own folder (your own server and key are not touched). A wrong key is said in words; the right one says how many graphics cards it has and that it has this version of the app; with Render on: The server a picture of the crane goes there, is rendered by a second copy of the app and comes back, and nothing of it stays there; switched off it is said in words; Remove deletes the key",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "queue_server",
+   "code": "92cf89fa168e0bfd"
   },
   {
    "id": "app.layout",
@@ -5706,6 +5772,22 @@
    "limit": 0.0,
    "fn": "anim_film_things",
    "code": "3523173a52121867"
+  },
+  {
+   "id": "anim.add_drag",
+   "title": "Rows of Add to the animation dragged onto the time line",
+   "since": "0.2.688",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856d: four poses and two cameras dragged from the list to their moments make the same film as six clicks; nothing is written before the release; on a key the words say what goes; let go beside the time line nothing happens; a mouse move beside 60 keys",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "anim_add_drag",
+   "code": "c24bd1539e19abd6"
   },
   {
    "id": "assets.picker",
@@ -7931,6 +8013,7 @@
   "PATHS",
   "PLATFORMS",
   "Q",
+  "READY_JOINTS",
   "RING_LIFT",
   "SAME_PARTS",
   "SEA_CABLE",
@@ -8000,6 +8083,7 @@
   "_wx",
   "_xv_drag_from_window",
   "_yard_ground",
+  "anim_add_drag",
   "anim_add_list",
   "anim_bars",
   "anim_film_things",
@@ -8112,6 +8196,7 @@
   "joints_follow_curve",
   "joints_limits",
   "joints_mechanism",
+  "joints_ready",
   "joints_rotate",
   "joints_show",
   "joints_sits_on",
@@ -8142,6 +8227,7 @@
   "lifting_own_gear_use",
   "lifting_path",
   "lifting_place",
+  "lifting_place_numbers",
   "lifting_plan",
   "lifting_reeve",
   "lifting_setup",
@@ -8284,6 +8370,7 @@
   "queue_one_queue",
   "queue_safe_end",
   "queue_schemes",
+  "queue_server",
   "queue_stop_one",
   "queue_time_test",
   "queue_video",
@@ -8399,6 +8486,7 @@
   "web3d_milling",
   "web3d_moving",
   "web3d_multi_lift",
+  "web3d_sail_line",
   "web3d_sea_type",
   "web3d_small",
   "web3d_surroundings",
@@ -8432,6 +8520,7 @@
    "faces.painted",
    "faces.undo",
    "lifting.place",
+   "lifting.place_numbers",
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",
@@ -8491,6 +8580,7 @@
    "motion.platform",
    "joints.follow_curve",
    "joints.closed_ring",
+   "joints.ready",
    "joints.mechanism",
    "motion.flex",
    "motion.drawn",
@@ -8644,6 +8734,7 @@
    "camera.path",
    "camera.moves",
    "web3d.wake",
+   "web3d.sail",
    "camera.curve",
    "video.finishing",
    "video.cards",
@@ -8680,6 +8771,7 @@
    "render.pace",
    "queue.safe_end",
    "queue.one_queue",
+   "queue.server",
    "app.layout",
    "app.editors",
    "files.model_name",
@@ -8761,6 +8853,7 @@
    "anim.key_bars",
    "anim.add_list",
    "anim.film_things",
+   "anim.add_drag",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
@@ -8920,6 +9013,9 @@
    "queue.one_queue": [
     "import.crane"
    ],
+   "queue.server": [
+    "import.crane"
+   ],
    "files.model_name": [
     "import.crane"
    ],
@@ -9045,6 +9141,7 @@
     "faces.painted",
     "faces.undo",
     "lifting.place",
+    "lifting.place_numbers",
     "lifting.setup",
     "lifting.hook",
     "lifting.hang",
@@ -9104,6 +9201,7 @@
     "motion.platform",
     "joints.follow_curve",
     "joints.closed_ring",
+    "joints.ready",
     "joints.mechanism",
     "motion.flex",
     "motion.drawn",
@@ -9257,6 +9355,7 @@
     "camera.path",
     "camera.moves",
     "web3d.wake",
+    "web3d.sail",
     "camera.curve",
     "video.finishing",
     "video.cards",
@@ -9293,6 +9392,7 @@
     "render.pace",
     "queue.safe_end",
     "queue.one_queue",
+    "queue.server",
     "app.layout",
     "app.editors",
     "files.model_name",
@@ -9374,6 +9474,7 @@
     "anim.key_bars",
     "anim.add_list",
     "anim.film_things",
+    "anim.add_drag",
     "assets.picker",
     "assets.poly_haven",
     "assets.ambientcg",
@@ -9558,6 +9659,7 @@
     "tour.key_bars",
     "tour.add_list",
     "tour.film_things",
+    "tour.add_drag",
     "tour.hand_key",
     "tour.camera_curve",
     "tour.camera_moves",
@@ -9572,6 +9674,7 @@
     "tour.cams",
     "tour.track_make",
     "tour.platform",
+    "tour.ready_joints",
     "tour.digging_chain_make",
     "tour.mechanism",
     "tour.ring_lift",
@@ -9736,6 +9839,7 @@
     "tour.queue",
     "tour.startlater",
     "tour.render_pace",
+    "tour.renderserver",
     "tour.schemes",
     "tour.shapes",
     "tour.quicklook",
@@ -9749,6 +9853,7 @@
     "tour.web3d_sea",
     "tour.web3d_wake",
     "tour.web3d_quay",
+    "tour.web3d_sail",
     "tour.web3d_light",
     "tour.house",
     "tour.house_toolbox",
@@ -9811,6 +9916,7 @@
    "faces.painted",
    "faces.undo",
    "lifting.place",
+   "lifting.place_numbers",
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",
@@ -9870,6 +9976,7 @@
    "motion.platform",
    "joints.follow_curve",
    "joints.closed_ring",
+   "joints.ready",
    "joints.mechanism",
    "motion.flex",
    "motion.drawn",
@@ -10023,6 +10130,7 @@
    "camera.path",
    "camera.moves",
    "web3d.wake",
+   "web3d.sail",
    "camera.curve",
    "video.finishing",
    "video.cards",
@@ -10059,6 +10167,7 @@
    "render.pace",
    "queue.safe_end",
    "queue.one_queue",
+   "queue.server",
    "app.layout",
    "app.editors",
    "files.model_name",
@@ -10140,6 +10249,7 @@
    "anim.key_bars",
    "anim.add_list",
    "anim.film_things",
+   "anim.add_drag",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
