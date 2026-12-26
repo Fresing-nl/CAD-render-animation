@@ -34,6 +34,10 @@ class FRAddFind(bpy.types.PropertyGroup):
     lead: _find("lead motions and stops")
     joint: _find("joints")
     weather: _find("weathers")
+    scene: _find("saved scenes")
+    shown: _find("visibility sets")
+    label: _find("labels")
+    film: _find("pictures, cards and music")
 
 
 def shown(context) -> bool:
@@ -201,7 +205,9 @@ GROUP_MENUS = tuple(type(f"FRESING_MT_add_{key}", (bpy.types.Menu,),
                          {"bl_idname": f"FRESING_MT_add_{key}", "bl_label": title, "group": key, "draw": _draw_rows,
                           "__module__": __name__, "__doc__": f"{title} to put on the time line"})
                     for key, title in (("pose", "Poses"), ("camera", "Cameras"), ("view", "Exploded views"),
-                                       ("lead", "Lead motions"), ("joint", "Selected part"), ("weather", "Weather")))
+                                       ("lead", "Lead motions"), ("joint", "Selected part"), ("weather", "Weather"),
+                                       ("scene", "Saved scenes"), ("shown", "Visibility sets"), ("label", "Labels"),
+                                       ("film", "Cards and music")))
 
 
 def _header(self, context) -> None:
