@@ -1102,7 +1102,7 @@ class FRESING_OT_block_duplicate(bpy.types.Operator):
         from . import camera_moves
         with camera_moves.quiet():              # task 0854b: a ready-made move's options key nothing half-way
             for key in b.bl_rna.properties.keys():
-                if key in ("rna_type", "start_typed", "duration_typed"):    # other views of start / duration: setting
+                if key in ("rna_type", "start_typed", "duration_typed", "ramp_typed"):    # other views of start / duration: setting
                     continue                                                 # one switches the rule it follows (0809)
                 try:
                     setattr(nb, key, getattr(b, key))

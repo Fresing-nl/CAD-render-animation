@@ -51,7 +51,7 @@ stop("transporter_barge", MOTION, "transporters", "Over a ramp onto a barge",
      "ramp follows, every arm finds its height and the load stays level.",
      where=places.where("FRESING_PT_transporters"), animation=FILMS["quay"][1], play=True, since="next",
      check=lambda scene: check_film(scene, "quay", -.2, 40.0), auto="clip", order=686)
-stop("transporter_long", MOTION, "transporters", "Two transporters under one long tank",
+stop("transporter_long", MOTION, "transporters", "Two transporters under one tank",
      "Press Build & play. The front transporter lifts and leads, the rear one keeps its distance and follows on the same way; the tank lies on "
      "both and turns with them round the corner.",
      where=places.where("FRESING_PT_transporters"), animation=FILMS["long"][1], play=True, since="next",

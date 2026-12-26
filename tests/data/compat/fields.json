@@ -116,6 +116,7 @@
     "EASE_IN": 2,
     "EASE_OUT": 3,
     "LINEAR": 1,
+    "MACHINE": 4,
     "SMOOTH": 0
    },
    "kind": "choice",
@@ -395,11 +396,18 @@
    "file": "blender/props.py",
    "items": {
     "OWN": 0,
+    "REAL": 3,
     "SAME": 2,
     "WHOLE": 1
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRAnimBlock.machine_ramp": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRAnimBlock.mechanism": {
    "default": "",
@@ -492,6 +500,7 @@
     "EASE_IN": 2,
     "EASE_OUT": 3,
     "LINEAR": 1,
+    "MACHINE": 4,
     "SMOOTH": 0
    },
    "kind": "derived",
@@ -645,6 +654,12 @@
    "default": 0.5,
    "file": "blender/props.py",
    "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.ramp_typed": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
    "type": "FLOAT"
   },
   "FRAnimBlock.ride_camera": {
@@ -873,6 +888,7 @@
    "items": {
     "AFTER": 0,
     "AT": 2,
+    "STATE": 3,
     "WITH": 1
    },
    "kind": "choice",
@@ -6144,6 +6160,18 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRJoint.real_slide": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRJoint.real_turn": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRJoint.role": {
    "default": "NONE",
    "file": "blender/props.py",
@@ -6291,6 +6319,7 @@
     "EASE_IN": 2,
     "EASE_OUT": 3,
     "LINEAR": 1,
+    "MACHINE": 4,
     "SMOOTH": 0
    },
    "kind": "choice",

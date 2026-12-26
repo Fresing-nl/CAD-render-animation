@@ -369,6 +369,8 @@
  ["make a trencher chain with teeth", ["make-digging-chain"]],
  ["cables from the ground into the ground", ["ground-cables"]],
  ["bury a cable in a trench", ["ground-cables"]],
+ ["how fast can the real crane move", ["real-speed"]],
+ ["make a step as fast as the machine", ["real-speed"]],
  ["move a ship section on many wheels", ["heavy-transporters"]],
  ["spmt", ["heavy-transporters"]],
  ["drive a heavy load onto a barge", ["heavy-transporters"]]

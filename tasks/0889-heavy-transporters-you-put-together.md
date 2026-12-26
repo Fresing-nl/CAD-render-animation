@@ -110,3 +110,9 @@ With a's wheel pair and arm where the real one has them: **yard transporter** fo
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883l, 0883m on `main`, b and d · **Area:** rows in 0883l's use table, groups on 0883m's page, starter set, tour, PC check, guide
 
 Uses from p's part 5 as rows: load, kind, lines, supports, people, place (yard, port, steel works, factory, wind harbour, refinery, building site). A logical random, locks, own set-ups saved as for trucks. Twelve ready sets, among them the owner's picture. **Prove it** as 0883l: 5,000 random ones pass a's checks; 48 pictures on one sheet, looked at one by one.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0889a:** on longer beds the GIRDER's bend is drawn in straight pieces (5 – 7° each, all along; close by): give that corner a few more. **0889e:** clean.

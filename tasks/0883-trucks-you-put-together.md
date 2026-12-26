@@ -323,3 +323,11 @@ Random starts from **what the truck is for**, not from single choices. A use is 
 ## At the end
 
 0836h (line-up, guide, lesson) takes trucks in: "Build your own truck" as a lesson, and a quay and a building site filled by l.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0883b, c, d and 0903b (`cab_kit.as_module`, which thins by itself):** end with the kit's last step, or the corners of doors, steps and lamps keep dark flecks (up to 80°): `from .kit import lit`, then `with at_level("light" if v.level in ("light", "distant") else "near"): parts = lit(c.parts)` and return `Model(parts, …)`; no work on `V` / `N` after it. Tried: 1,688 → 588 places on the two cabs.
+- Left on the cabs after that: RIM (8°), MIRROR (12°), BUMPER CORNER (28°), CAB DOOR (7°), SUN VISOR (10°), LOWER LIP (27°), MIRROR FOOT (10°), CAB (6°).
+- **0883e:** left are the rims and rails, just over the limit (6 – 9°). **0883i:** CRATE STRAP (9°), CAPSTAN (6°), RIM (8°), ARROW LAMP (7°).
