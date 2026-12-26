@@ -473,6 +473,15 @@ not be reached at large text sizes (found by the test of the edge): put right.
 
 **Checked for others:** nothing of the demo kit's `uses` was renamed. No independent tester (the brief asks for none).
 
-**Runs:** the full run (51973836681) is still going; its result follows here. A first `[full run]` push was replaced within minutes: conflict markers had got into the generated tour list.
+**Runs:** two full runs; the last one, 51979210018, is green after one piece was run again.
+- A first `[full run]` push was replaced within minutes: conflict markers had got into the generated tour list.
+- 51973836681 was red because of this task: a search question did not find its section; the button needed a window where a test draws the panel
+  without one; the recorded step boxes (`steps_0585g`) lacked the new button (written again: one line more in each of 375 boxes, nothing else
+  differs); the real-app test ran on GitHub's 1800 × 2600 screen, where every row fits from the start (now 1920 × 1300).
+- In both runs test suite 36 was stopped at GitHub's limit of 15 minutes. In the second run only that piece was run again: green in 12.3 minutes.
+
+**For the lead – test suite 36 can stop any task's run.** It holds `test_web3d_lifting.py` and `test_tour_clash_5.py`. It is planned at 7.4 minutes from
+recorded times (209 s and 168 s); the runs of 26 Dec needed 237–337 s and 369–540 s, on other tasks' branches too (784 s of processor time for the
+clash file in 51976991382, 794 s here). Not changed here: recording the times again deals out the pieces anew for everybody.
 
 ---
