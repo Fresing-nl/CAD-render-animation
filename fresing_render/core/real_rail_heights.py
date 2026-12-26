@@ -30,14 +30,18 @@ SHORT_TUNNEL = 150.0        # m: shorter, in flat ground: a covered piece of lev
 BANK = 5.0                  # m outside a bridge or tunnel where the ground is its own again
 COVERED = 4.0               # m of ground over the rails: from there on it is a tunnel, before that a cutting
 STANDS = 2.5                # m over the ground: a bridge is open under it even when the map names nothing there
+LAKE = 150.0                # m of water under a track the map names no bridge for: up to here a bridge, longer a dam
+CROSS_LEVEL = 0.10          # the steepest ground on which two tracks cross at one height
+DEEP = 20.0                 # m over or under the ground: said
 NONE = -1e6
 
 
-def _reach(s, places, slope: float) -> np.ndarray:
-    """The lowest line over all ``places`` (metre, height) that is nowhere steeper than ``slope``."""
+def _reach(s, places, slope: float, r: float) -> np.ndarray:
+    """The lowest line over all ``places`` (metre, height) that is nowhere steeper than ``slope``, its tops rounded with ``r``."""
     out = np.full(len(s), NONE)
     for m, z in places:
-        out = np.maximum(out, z - slope * np.abs(s - m))
+        d = np.abs(s - m)
+        out = np.maximum(out, z - np.where(d < slope * r, d * d / (2.0 * r), slope * d - 0.5 * r * slope * slope))
     return out
 
 
@@ -50,7 +54,10 @@ class _Work:
             if p.over:
                 self.low.setdefault(p.track, []).append(p)
         self.up: dict = {}
+        self.apart: dict = {}                              # track -> its metres where another one passes over or under it
         for a, ma, b, mb in rails.high:
+            self.apart.setdefault(a, []).append(ma)
+            self.apart.setdefault(b, []).append(mb)
             self.up.setdefault(a, []).append((ma, b, mb))
         self.said = {i: d.spans for i, d in rails.drawn.items()}
 
@@ -60,6 +67,12 @@ class _Work:
     def change(self, t: N.Laid, s, p, z, close):
         """``rail_make.fit_heights``'s hook: the heights a track should have, with its bridges and tunnels."""
         z, close = z.copy(), close.copy()
+        for m in self.apart.get(t.id, ()):                 # (there the other track is near, but not beside it)
+            for a, b in _runs(close <= MK.LEVEL_NEAR, s):
+                if a - 4.0 <= m <= b + 4.0 and b - a < 60.0:
+                    k = (s >= a) & (s <= b)
+                    z[k] = np.asarray(self.ground(p[k, 0], p[k, 1]), float) + MK.lift(t)
+                    close[k] = MK.GROUND_NEAR
         slope = 0.92 * t.use.slope
         lift = MK.lift(t)
         for a, b, what, _layer, _thing in self.said.get(t.id, []):
@@ -106,11 +119,11 @@ class _Work:
             top = np.asarray(self.ground(q[:, 0], q[:, 1]), float)
             deep += [(float(s[i]), float(h) - TB.RAIL_COVER) for i, h in zip(k, top)]
         if deep:
-            most = -_reach(s, [(m, -h) for m, h in deep], slope)
+            most = -_reach(s, [(m, -h) for m, h in deep], slope, t.use.r_height)
             k = most < z - 0.01
             z[k], close[k] = most[k], np.minimum(close[k], 0.4)
         if need:
-            least = _reach(s, need, slope)
+            least = _reach(s, need, slope, t.use.r_height)
             k = least > z + 0.01
             z[k], close[k] = least[k], np.minimum(close[k], 0.4)
             for m, _h in need:
@@ -130,7 +143,12 @@ def lay(rails, ground, water=None, trams: bool = False) -> None:
     only = [i for i in ids if not trams or rails.drawn[i].family == "tram"]
     if not only:
         return
+    if not trams:
+        _unsaid_bridges(rails, water)
+        _too_steep_to_cross(rails, ground)
     w = _Work(rails, ground, None if trams else water)
+    if not trams:
+        _steep(rails, ground)
     for turn in range(2):
         rails.net = MK.fit_heights(rails.net, ground, () if len(only) == len(ids) else only, change=None if trams else w.change)
         rails.worked = N.work(rails.net)
@@ -148,6 +166,122 @@ def lay(rails, ground, water=None, trams: bool = False) -> None:
         return
     _open(rails, w)
     _pins(rails, w)
+    _far_off(rails, ground)
+
+
+def _over(t, what, a: float = 0.0, step: float = 5.0):
+    """(metres, ``what(x, y)``) along a track."""
+    s = np.linspace(a, t.length - a, max(2, int(t.length / step) + 1))
+    p = t.line.at(s)[0]
+    return s, np.asarray(what(p[:, 0], p[:, 1]), float)
+
+
+def _runs(on, s) -> list:
+    """(from metre, to metre) of every stretch where ``on``."""
+    e = np.flatnonzero(np.diff(np.concatenate([[False], on, [False]]).astype(int)))
+    return [(float(s[a]), float(s[b - 1])) for a, b in zip(e[::2], e[1::2])]
+
+
+def _unsaid_bridges(rails, water) -> None:
+    """A river under a track without a word about a bridge: there is one all the same. A lake: a dam."""
+    if water is None:
+        return
+    new, dams = 0, 0.0
+    for i, d in sorted(rails.drawn.items()):
+        t = rails.worked.tracks.get(i)
+        if t is None or d.family == "tram":
+            continue
+        s, wet = _over(t, lambda x, y: water(x, y, False), step=2.0)
+        on = np.isfinite(wet)
+        for a, b, what, *_x in d.spans:
+            if what in ("bridge", "tunnel"):
+                on &= (s < a - 4.0) | (s > b + 4.0)
+        for a, b in _runs(on, s):
+            if b - a > LAKE:
+                dams += b - a
+                continue
+            a, b = max(a - BANK, 0.0), min(b + BANK, t.length)
+            d.spans.append((a, b, "bridge", 1, ""))
+            rails.facts.append((i, "bridge", f"{b - a:.0f} m", "guess", "the track crosses water and the map names no bridge", ""))
+            new += 1
+        d.spans.sort(key=lambda v: v[:2])
+    if new:
+        rails.notes.append(f"{plural(new, 'bridge')} over water that the map does not name: the track crosses it there (a guess).")
+    if dams:
+        rails.notes.append(f"{dams:.0f} m of track lie in wide water without a bridge in the map: a dam carries them (a guess).")
+
+
+def _too_steep_to_cross(rails, ground) -> None:
+    """Two tracks cross at one height only where the ground is near level: on a mountain side the steeper one goes over."""
+    gone = []
+    for p in rails.net.points:
+        if RT.POINTS[p.row].shape != "diamond" or p.m is None or not p.other:
+            continue
+        a, b = rails.worked.tracks.get(p.on), rails.worked.tracks.get(p.other)
+        if a is None or b is None or rails.drawn[a.id].family != "rail":
+            continue
+        at = a.line.at(np.array([p.m]))[0]
+        ways = []
+        for t, m in ((a, float(p.m)), (b, float(b.line.locate(at[:, 0], at[:, 1])[0][0]))):
+            q = t.line.at(np.clip(np.array([m - 10.0, m + 10.0]), 0.0, t.length))[0]
+            g = np.asarray(ground(q[:, 0], q[:, 1]), float)
+            ways.append((abs(float(g[1] - g[0])) / 20.0, t, m))
+        (_s2, low, mb), (steep, top, ma) = sorted(ways, key=lambda v: (v[0], v[1].id))
+        if steep < CROSS_LEVEL:
+            continue
+        gone.append(p.id)
+        rails.high.append((top.id, ma, low.id, mb))
+        d = rails.drawn[top.id]
+        d.spans.append((max(ma - 9.0, 0.0), min(ma + 9.0, top.length), "bridge", 1, ""))
+        d.spans.sort(key=lambda v: v[:2])
+    if gone:
+        rails.net = replace(rails.net, points=tuple(p for p in rails.net.points if p.id not in gone))
+        rails.worked = N.work(rails.net)
+        rails.facts = [f for f in rails.facts if f[0] not in gone]
+        rails.notes.append(f"At {plural(len(gone), 'place')} where two tracks cross the ground is too steep to do so at one height: "
+                           "the steeper one passes over the other there (a guess).")
+
+
+def _steep(rails, ground) -> None:
+    """A narrow line whose ground climbs more than its use allows is a mountain railway (the map says it only sometimes)."""
+    new = []
+    for i, d in sorted(rails.drawn.items()):
+        t = rails.worked.tracks.get(i)
+        if t is None or d.family != "rail" or t.gauge > 1.2 or t.use.slope >= RT.USES["mountain"].slope or t.length < 150.0:
+            continue
+        s, g = _over(t, ground)
+        k = int(100.0 / (s[1] - s[0]))
+        if k < 1 or len(g) <= k or float(np.abs(g[k:] - g[:-k]).max()) / 100.0 < 1.5 * t.use.slope:
+            continue
+        new.append(replace(t.track, use="mountain", type=t.type.id, speed=min(t.speed, RT.USES["mountain"].speed)))
+        rails.facts = [f for f in rails.facts if f[:2] not in ((i, "use"), (i, "speed"))]
+        rails.facts.append((i, "use", RT.USES["mountain"].words, "guess", "a narrow line on ground too steep for any other", ""))
+        rails.facts.append((i, "speed", f"{new[-1].speed:g} km/h", "guess", "the usual one for such a track", ""))
+    if new:
+        rails.net = rails.net.put(*new)
+        rails.worked = N.work(rails.net)
+
+
+def _far_off(rails, ground) -> None:
+    """Dams and cuttings no railway has: said."""
+    worst, count = (0.0, "", ""), 0
+    for i, d in sorted(rails.drawn.items()):
+        t = rails.worked.tracks.get(i)
+        if t is None:
+            continue
+        s, g = _over(t, ground)
+        off = _z(rails, i, s) - g
+        for j, a, b in rails.open:
+            if j == i:
+                off[(s >= a) & (s <= b)] = 0.0
+        k = int(np.abs(off).argmax())
+        if abs(off[k]) > DEEP:
+            count += 1
+            worst = max(worst, (abs(float(off[k])), "a dam" if off[k] > 0.0 else "a cutting", t.track.name or i))
+    if count:
+        rails.notes.append(f"{plural(count, 'track')} {'lies' if count == 1 else 'lie'} on a dam or in a cutting of more than "
+                           f"{DEEP:.0f} m (most: {worst[2]}, {worst[1]} of {worst[0]:.0f} m): the ground is steeper there than "
+                           "such a track may be, and the map names no bridge or tunnel.")
 
 
 def _level_tables(rails) -> None:
@@ -215,6 +349,7 @@ def _open(rails, w: _Work) -> None:
                     rails.bridges.append((i, float(a), float(b), ", ".join(sorted(words)), (float(z[0]), float(z[-1]))))
                     rails.facts.append((i, "bridge", f"{z.max():+.1f} m", "guess", "as high as the ground at its ends and what "
                                         "passes under it ask" + (f": {', '.join(sorted(words))}" if words else ""), thing))
+    _turnouts_on_bridges(rails)
     if flat:
         rails.notes.append(f"{plural(flat, 'tunnel')} of the railway {'has' if flat == 1 else 'have'} no room under the ground here: "
                            "the track runs through at its own height, uncovered.")
@@ -225,6 +360,28 @@ def _open(rails, w: _Work) -> None:
     if low:
         rails.notes.append(f"At {plural(low, 'place')} a track passes over another one lower than a train needs: its ramp does not "
                            "fit in the square.")
+
+
+def _turnouts_on_bridges(rails) -> None:
+    """A track that leaves another one on a bridge has no ground of its own either until that bridge ends."""
+    spans = [(i, a, b) for i, a, b, _w, _z in rails.bridges]
+    on = {p.id: p for p in rails.net.points}
+    for t in rails.net.tracks:
+        w = rails.worked.tracks[t.id]
+        for end, name in enumerate((t.start, t.end)):
+            p = on.get(name.partition(":")[0]) if name else None
+            if p is None or p.on not in rails.worked.tracks or p.on == t.id or p.m is None:
+                continue
+            for i, a, b in spans:
+                if i != p.on or not a <= p.m <= b:
+                    continue
+                s = np.arange(0.0, min(w.length, b - a + 20.0), 1.0)
+                q = w.line.at(w.length - s if end else s)[0]
+                m, o, past = rails.worked.tracks[i].line.locate_near(q[:, 0], q[:, 1], 12.0)
+                off = np.nonzero(~((past <= 0.0) & (np.abs(o) < 12.0) & (m >= a) & (m <= b)))[0]
+                far = float(s[off[0]]) if len(off) else float(s[-1])
+                if far > 1.0:
+                    rails.open.append((t.id, w.length - far, w.length) if end else (t.id, 0.0, far))
 
 
 def _pins(rails, w: _Work) -> None:

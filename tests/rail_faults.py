@@ -273,7 +273,7 @@ def height_faults(pl, natural=None) -> list:
         if most > w.use.slope * 1.02 + 1e-4 and i not in steep:
             out.append(f"track {i} ({w.use.words}) climbs {1000 * most:.1f} per mille ({1000 * w.use.slope:g} at most), and "
                        "nothing says so")
-        if most > 0.15:
+        if most > (0.48 if w.track.use == "rack" else 0.15):     # (a rack railway may: the steepest ones climb 480)
             out.append(f"track {i} climbs {1000 * most:.0f} per mille: no railway does")
         if len(z) > 1 and np.abs(np.diff(z)).max() > 4.0 * max(most, w.use.slope) + 0.3:
             out.append(f"track {i} has a step of {np.abs(np.diff(z)).max():.1f} m in its height")

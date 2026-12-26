@@ -218,8 +218,9 @@ def _corners_of(line: L.Line):
             i += 1
             continue
         j = i
-        while j + 1 < n and sign[j + 1] == sign[i] and abs(line.k1[j]) > 1e-12:
-            j += 1
+        while j + 1 < n and sign[j + 1] == sign[i] and abs(line.k1[j]) > 1e-6 and \
+                abs(line.k0[j + 1] - line.k1[j]) < 1e-6:    # (straight for a moment, another radius at once: the next bend;
+            j += 1                                         # beside a transition ``beside`` is right to some 1e-8 only)
         flat = [q for q in range(i, j + 1) if line.k0[q] == line.k1[q]]           # the arc (a bend here has one)
         top = float(k[flat].max() if flat else k[i:j + 1].max())
         a0, b0 = (float(s[flat[0]]), float(s[flat[-1] + 1])) if flat else (0.5 * float(s[i] + s[j + 1]),) * 2

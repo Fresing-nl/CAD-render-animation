@@ -188,6 +188,8 @@ USES = {u.id: u for u in (
     Use("yard", "Yard", 40.0, 180.0, 300.0, 0.0025, 2000.0, False, 6.0, 4.50, "1:9", OPENED),
     Use("port", "Port track", 25.0, 150.0, 200.0, 0.005, 2000.0, False, 6.0, 4.50, "1:9", OPENED),
     Use("industry", "Factory track", 15.0, 100.0, 150.0, 0.005, 1000.0, False, 6.0, 4.50, "1:7"),
+    Use("mountain", "Mountain railway", 40.0, 45.0, 80.0, 0.070, 1000.0, True, 10.0, 4.00, "1:7"),
+    Use("rack", "Rack railway", 20.0, 80.0, 120.0, 0.480, 300.0, False, 6.0, 4.00, "1:7"),
     Use("metro", "Metro", 80.0, 150.0, 300.0, 0.040, 2000.0, True, 10.0, 3.70, "1:9"),
     Use("tram", "Tram", 50.0, 18.0, 50.0, 0.080, 500.0, False, 0.0, 3.00, "tram 50"),
 )}

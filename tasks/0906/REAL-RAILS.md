@@ -45,6 +45,11 @@ Without a terrain: `real_rails.make(lines, points, rect, lat, lon, country, port
 5. Speed: the map's, lowered to what the bends as drawn are made for (a fact, "guess").
 6. Heights: the ground, made smooth to the use's steepest slope. Over water and other tracks it climbs what it takes; over a
    street what it climbs in 100 m, for the rest the street goes down. Short tunnels in flat ground stay level.
+7. Mountains: `rack` or `incline` in the map, or a narrow line on ground too steep for its use, makes it a "Mountain railway"
+   (70 per mille) or a "Rack railway" (480) – two new uses in `rail_types.USES`. Where two tracks cross on a slope of more than
+   10 %, the steeper one goes over the other.
+8. A river without a bridge in the map gets one (up to 150 m of water, a guess, said); a lake a dam (said). A track more than
+   20 m over or under its ground is said.
 
 **A country = its row in `rail_types.COUNTRIES`, its outline in `real_tables.COUNTRY_OUTLINES`** (rough, 5 – 20 km; near a border
 it says "guess") and the names of who runs it, `RAIL_OWNERS`. Anywhere else: "plain".
@@ -66,13 +71,18 @@ it says "guess") and the names of who runs it, `RAIL_OWNERS`. Anywhere else: "pl
 
 ## Measured (web machine, 4 cores, 26 Dec 2026, invented places; the whole place, not only its tracks)
 
-- 1 km²: country line 5 tracks 3.3 s · station of twelve tracks 3.6 s · yard 18 tracks 4.2 s · port 8 tracks 2.7 s.
-- 25 km² with 35 km of track: 5 s.
+- 1 km²: country line 5 tracks 2.5 s · station of twelve tracks 2.8 s · yard 18 tracks 3.0 s · port 8 tracks 1.9 s.
+- 25 km² with 35 km of track: 5.7 s.
+- The invented places lie 0.1 – 0.2 m from the map's lines on average, 3 m at most.
+
+**Broken by an agent that did not write it** (`tests/test_nasty_rails.py`, `rail_faults.py`: ten nasty maps and more, 134
+checks): 45 failed at first, all pass now. `rail_faults.faults(result, map)` says in words what is wrong with any result.
 
 Pictures: `tasks/0906_page/a/`; the four places: `tools/make_test_rails.py`; little maps for tests: `tests/rail_maps.py`.
 
 ## Not there yet
 
 Bridges and tunnels are open stretches, not drawn. A turntable's bridge has the app's own size. Two gauges in one track, and
-tracks of several gauges joined, are drawn as separate tracks. Balloon loops that come back to their own track at a sharp angle
-end just before it.
+tracks of several gauges joined, are drawn as separate tracks. A loop
+that comes back to its own track at too sharp an angle for a turnout ends just before it. Ways the map draws sharper than any
+train can go (a zigzag of 40 m bends) are drawn as near as a real line gets: up to 18 m off, said in `notes`.

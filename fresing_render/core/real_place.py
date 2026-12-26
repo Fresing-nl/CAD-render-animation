@@ -276,6 +276,11 @@ def _bare(z, cover_mask, step: float):
 
 # ------------------------------------------------------------------------------------------------------- the whole place
 
+def _why(e: Exception) -> str:
+    """A fault in words: its own ones when it was made for people, else what kind of fault of the app it is."""
+    return str(e) if isinstance(e, ValueError) else f"a fault in the app: {type(e).__name__}"
+
+
 class _Maker:
     def __init__(self, m: M.MapData, lat, lon, width, depth, step, ground, cover, surface_model, grass, coast=None, rails=False,
                  country=None):
@@ -525,8 +530,8 @@ class _Maker:
         try:
             got = RR.make(self.by["rail"], self.by["rail_point"], self.rect, self.loc.lat0, self.loc.lon0, self.country, port,
                           roads, self.by["rail_old"])
-        except ValueError as e:                            # (a RailError is one)
-            self.place.warnings.append(f"The railway could not be drawn from this map ({e}): only its gravel bed is.")
+        except Exception as e:                             # (a RailError in words; any other fault must not cost the place)
+            self.place.warnings.append(f"The railway could not be drawn from this map ({_why(e)}): only its gravel bed is.")
             return
         self.tracks = got
         self.place.rails = got
@@ -538,9 +543,9 @@ class _Maker:
         ground, water = self._dry, self._wet
         try:
             RH.lay(self.tracks, self._street_top if trams else ground, None if trams else water, trams)
-        except ValueError as e:
+        except Exception as e:
             RH.taken_out(self.tracks)
-            self.place.warnings.append(f"The railway's heights could not be worked out ({e}): its tracks lie level.")
+            self.place.warnings.append(f"The railway's heights could not be worked out ({_why(e)}): its tracks lie level.")
 
     def _dry(self, x, y):
         return self.t._bilinear(self.w.dry, np.asarray(x, float), np.asarray(y, float))

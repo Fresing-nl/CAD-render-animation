@@ -44,12 +44,16 @@ WITHIN = 1.5                # m a track may lie from the map's points (the map i
 LOOK = {"rail": 30.0, "metro": 30.0, "tram": 12.0}        # m from a meeting place: which way a line leaves it
 SHARP = {"rail": 38.0, "metro": 38.0, "tram": 105.0}      # degrees: more is no turnout
 FOLD = {"rail": 75.0, "metro": 75.0, "tram": 130.0}       # … and no bend in a line
+SPIKE = 145.0               # degrees at one point of a line: it turns back there, no train goes round that
+KINK = {"rail": 150.0, "metro": 100.0, "tram": 0.0}       # m: a kink drawn sharper gets this bend, up to KINK_OFF beside the map
+KINK_OFF = 8.0
 APART = {"rail": 4.0, "metro": 3.7, "tram": 3.0}          # m between two tracks at least, when the map draws them nearer
 TWICE = 1.6                 # m: a line this near to another one all along is the same track drawn twice
+NEARER = 0.4                # of APART: a line nearer to another one than this is no track beside it
 BESIDE_FAR = 13.0           # m to a neighbour a track is laid parallel to
 BESIDE_LONG = {"rail": 60.0, "metro": 60.0, "tram": 35.0}
 BESIDE_DRIFT = 1.7          # m the distance to it may vary along the way (the map's own error on both lines)
-JOIN_END, JOIN_LINE = 0.8, 1.2       # m: ends / an end and a line that were meant to meet
+JOIN_END, JOIN_LINE = 1.2, 1.2       # m: ends / an end and a line that were meant to meet
 SHORT = 12.0                # m: a shorter piece that ends at the square's edge is not drawn
 OFF_SAID = 3.0              # m: a track further than this from the map's line is named
 FOOT = ("footway", "path", "cycleway", "steps", "pedestrian", "bridleway", "corridor")
@@ -219,9 +223,17 @@ def _speed(tags) -> float:
 # 1. the map's lines
 # --------------------------------------------------------------------------------------------------------------------
 
+def _incline(said: str) -> float:
+    """"5%", "-35 per mille sign" … -> a share without its sign (0: nothing a number can be read from)."""
+    m = re.fullmatch(r"\s*[-+]?\s*(\d{1,3}(?:[.,]\d{1,3})?)\s*([%‰])\s*", said)
+    v = float(m.group(1).replace(",", ".")) / (100.0 if m.group(2) == "%" else 1000.0) if m else 0.0
+    return v if v <= 0.5 else 0.0
+
+
 class _Way:
     """One piece of the map's railway inside the square."""
-    __slots__ = ("th", "p", "keys", "family", "gauge", "type", "use", "use_from", "speed", "rank", "span", "layer", "street")
+    __slots__ = ("th", "p", "keys", "family", "gauge", "type", "use", "use_from", "speed", "rank", "span", "layer", "street",
+                 "gauge_from")
 
     def __init__(self, th, p, keys):
         self.th, self.p, self.keys = th, p, keys
@@ -292,6 +304,11 @@ class _Clean:
         w = _Way(th, p, keys)
         tags = th.tags
         w.family, _words = TB.RAIL_FAMILY[th.what]
+        for i in range(1, len(p) - 1):                     # there and back again on one line: two pieces
+            if abs(_turn(p[i] - p[i - 1], p[i + 1] - p[i])) > SPIKE:
+                self._take(th, p[:i + 1], keys[:i + 1], port)
+                self._take(th, p[i:], keys[i:], port)
+                return
         w.layer = layer_of(tags)
         tunnel = is_tunnel(tags) and tags.get("tunnel") not in ("building_passage", "covered")
         if w.family == "metro" and (tunnel or (w.layer < 0 and not is_bridge(tags))):
@@ -309,6 +326,7 @@ class _Clean:
         if 1435 in said and 1000 in said:
             w.type, near = "two_gauges", 1435
         w.gauge = near
+        w.gauge_from = "map" if any(abs(near - v) <= 12 for v in said) else "guess"
         w.speed = _speed(tags)
         self._use(w, port)
         self.ways.append(w)
@@ -343,6 +361,10 @@ class _Clean:
             w.use, w.use_from = "main" if w.speed >= 100 and w.gauge >= 1435 else "side", "guess"
         if w.gauge < 1435 and w.use in ("side", "yard"):
             w.use = "industry"
+        if tags.get("rack", "no") != "no":
+            w.use = "rack"
+        elif w.use in ("side", "industry", "yard") and _incline(tags.get("incline", "")) > 0.03:
+            w.use = "mountain"
         if port is not None and w.use in ("yard", "industry") and bool(np.mean(port(w.p[:, 0], w.p[:, 1])) >= 0.5):
             w.use, w.use_from = "port", "guess"
         if w.use in ("port", "industry", "yard") and not w.span and not w.type:
@@ -531,6 +553,7 @@ class _Run:
     slower: tuple = ()                                     # (the speed asked for, what its bends are made for)
     hosts: list = field(default_factory=list)              # the runs it leaves
     cut: list = field(default_factory=lambda: [0.0, 0.0])  # m taken off its ends on purpose
+    twin: int | None = None                                # the run it was only drawn twice of
 
 
 @dataclass
@@ -636,7 +659,8 @@ class _Graph:
             self.mate[arms[i]], self.mate[arms[j]] = arms[j], arms[i]
 
         if n == 2:
-            if bend[0, 1] <= fold:
+            near = [W[i].p[a[1] + a[2]] - W[i].p[a[1]] for i, a in enumerate(arms)]      # (a tight ring: only point to point)
+            if bend[0, 1] <= fold or bend[0, 1] < 999.0 and abs(_turn(-near[0], near[1])) <= 0.6 * fold:
                 pair(0, 1)
             else:
                 self.loose |= {arms[0], arms[1]}
@@ -854,6 +878,16 @@ def _off(line: L.Line, q) -> np.ndarray:
     return np.minimum(d, 60.0)
 
 
+def _really_off(lines, q) -> np.ndarray:
+    """m from the nearest of the lines to each of the points, however far."""
+    d = np.min([_off(ln, q) for ln in lines], 0)
+    far = np.nonzero(d > 55.0)[0]
+    if len(far):
+        c = [ln.at(np.linspace(0.0, ln.length, max(2, int(ln.length / 5.0) + 1)))[0] for ln in lines]
+        d[far] = np.min([_far(q[far], a[:-1], a[1:]) for a in c], 0)
+    return d
+
+
 def _connect(a, b, rule):
     """(corners, radii, transitions) of the bends from place ``a`` (x, y, direction) to ``b``."""
     ln = L.connect(a, b, rule)
@@ -866,23 +900,30 @@ def _fit(p, use: str, speed: float, within: float = WITHIN) -> _Ideal:
     return _of_fit(RF.fit(p, within, use, speed, False, (False, False)))
 
 
+def _place_of(r) -> list:
+    """Where a run lies, whichever way it was drawn: decides between two that are as good."""
+    return min(np.round(r.p, 3).tolist(), np.round(r.p[::-1], 3).tolist())
+
+
 class _Lines:
     """Every run's own line, one after the other: the important and long ones first, the others beside them."""
 
     def __init__(self, runs: list, use_of):
         self.done: list = []                               # (run, line, box)
         self.twice: list = []
-        order = sorted(runs, key=lambda r: (r.family != "rail", -(r.rank >= 3), -round(r.length, 1), r.n))
+        self.kept: set = set()                             # corners that go with a neighbour's: never eased by themselves
+        order = sorted(runs, key=lambda r: (r.family != "rail", -(r.rank >= 3), -round(r.length), _place_of(r)))
         for r in order:
             rule = N.rule_for(RT.USES[r.use], use_of(r))
-            r.ideal = self._one(r, use_of(r), rule)
-            if r.ideal is not None:
-                r.ideal = _eased(r.ideal, _along(_clean_points(r.p), 6.0), rule)
-            if r.ideal is not None:
+            p, back = _same_way(_clean_points(r.p), r.closed)
+            self.kept = set()
+            G = self._one(r, p, use_of(r), rule)
+            if G is not None:
+                G = _to_its_ends(_eased(G, _along(p, 6.0), rule, KINK[r.family], self.kept), p)
+                r.ideal = G.turned() if back else G
                 self.done.append((r, r.ideal.line, r.ideal.line.box(BESIDE_FAR)))
 
-    def _one(self, r: _Run, speed: float, rule) -> _Ideal | None:
-        p = _clean_points(r.p)
+    def _one(self, r: _Run, p, speed: float, rule) -> _Ideal | None:
         if len(p) < 2:
             return None
         if r.closed:
@@ -938,9 +979,18 @@ class _Lines:
         if not found:
             return None
         # drawn twice: on another one from end to end
-        if s[-1] > 30.0 and r.family != "tram" and any((np.abs(o) < TWICE).mean() > 0.9 for _k, _m, o in found):
-            self.twice.append(r)
-            return None
+        if s[-1] > 30.0 and r.family != "tram":
+            on = max((float((np.abs(o) < TWICE).mean()), -k) for k, _m, o in found)
+            for k, _m, o in found:                         # (or it touches the other one, joined to nothing: no two tracks do)
+                near = float((np.abs(o) < 0.8 * APART[r.family]).mean())
+                v = o[np.isfinite(o)]
+                if near > 0.75 and (np.abs(v).min() < 0.4 or v.min() < 0.0 < v.max()) and \
+                        not any(isinstance(e, tuple) for e in r.ends):
+                    on = max(on, (1.0 + near, -k))
+            if on[0] > 0.9:
+                self.twice.append(r)
+                r.twin = self.done[-on[1]][0].n
+                return None
         parts = self._stretches(q, s, found, need)
         if not parts:
             return None
@@ -951,6 +1001,7 @@ class _Lines:
             base = self.done[k][1]
             ln = base.part(m0, m1).beside(o)
             C, R, T = MK._corners_of(ln)
+            self.kept |= {_spot(c) for c in C}
             free = q[at:i + 1]
             if last is None:
                 if i > 0:
@@ -997,13 +1048,13 @@ class _Lines:
             for k, m, o in found:
                 i = 0
                 while i < n:
-                    if not free[i] or not np.isfinite(o[i]) or abs(o[i]) < 0.6 * least[k]:
+                    if not free[i] or not np.isfinite(o[i]) or abs(o[i]) < NEARER * least[k]:
                         i += 1
                         continue
                     lo = hi = o[i]
                     j = i
                     while j + 1 < n and free[j + 1] and np.isfinite(o[j + 1]) and max(hi, o[j + 1]) - min(lo, o[j + 1]) <= \
-                            BESIDE_DRIFT and abs(o[j + 1]) > 0.6 * least[k] and abs(m[j + 1] - m[j]) < 40.0:
+                            BESIDE_DRIFT and abs(o[j + 1]) > NEARER * least[k] and abs(m[j + 1] - m[j]) < 40.0:
                         j += 1
                         lo, hi = min(lo, o[j]), max(hi, o[j])
                     if s[j] - s[i] >= need:
@@ -1021,12 +1072,24 @@ class _Lines:
             bent = np.abs(self.done[k][1].k(m[i:j + 1])) > 1e-9
             if not bent.all():                             # not from the middle of the other one's bend on
                 a, b = int(np.argmin(bent)), int(np.argmin(bent[::-1]))
+                most = 0.3 * (s[j] - s[i])
+                a = 0 if i <= 2 or s[i + a] - s[i] > most else a          # (to its own end it goes with the other one)
+                b = 0 if j >= n - 3 or s[j] - s[j - b] > most else b
                 if s[j - b] - s[i + a] >= 0.5 * need:
                     i, j = i + a, j - b
             v = float(np.median(o[i:j + 1]))
             v = self._room(v, k, found, i, j, least)
             out.append((i, j, k, v, float(m[i]), float(m[j])))
-        return [(i, j, k, v, a, b) for i, j, k, v, a, b in sorted(out) if abs(b - a) > 5.0]
+        got: list = []
+        for e in sorted(out):                              # twice beside the same one, as far off: all along
+            last = got[-1] if got else None
+            if last and last[2] == e[2] and abs(last[3] - e[3]) < 0.6 and s[e[0]] - s[last[1]] < 80.0 and \
+                    (last[5] - last[4]) * (e[4] - last[5]) > 0.0:
+                v = last[3] if last[1] - last[0] >= e[1] - e[0] else e[3]
+                got[-1] = (last[0], e[1], e[2], v, last[4], e[5])
+            else:
+                got.append(e)
+        return [(i, j, k, v, a, b) for i, j, k, v, a, b in got if abs(b - a) > 5.0]
 
     def _room(self, v, k, found, i, j, least) -> float:
         """The distance ``v`` rounded to 5 cm, and far enough from the tracks on both sides."""
@@ -1105,13 +1168,28 @@ def _laid_out(C, R, T, rule) -> tuple:
     return [tuple(map(float, c)) for c in [*out, keep[-1]]], rr, tt
 
 
-def _eased(G: _Ideal, q, rule) -> _Ideal:
+def _eased(G: _Ideal, q, rule, kink: float = 0.0, kept=()) -> _Ideal:
     """The same line with its bends as wide as the use asks, where there is room and the map's points allow it: a map shows
     a corner's place, hardly ever its radius."""
     limit = max(float(_off(G.line, q).max()), 0.7 * WITHIN) + 0.05
     n = len(G.P)
+    if kink and not G.closed:
+        for c in [c for c in range(len(G.R)) if G.R[c] < 0.98 * kink and _spot(G.P[c + 1]) not in kept]:
+            turn = abs(float(L.wrap(L.direction(*np.subtract(G.P[c + 2], G.P[c + 1])) -
+                                    L.direction(*np.subtract(G.P[c + 1], G.P[c])))))
+            if turn > 1.0:
+                continue                                   # (a hook is a hook)
+            try:
+                new = _Ideal(G.P, [*G.R[:c], kink, *G.R[c + 1:]], [*G.T[:c], (0.0, 0.0), *G.T[c + 1:]])
+            except RailError:
+                continue
+            off = float(_off(new.line, q).max())
+            if all(v.share > 0.999 for v in new.line.bends) and off <= KINK_OFF:
+                G, limit = new, max(limit, off + 0.05)
     for c in range(len(G.R)):
         a, i, b = G.P[(c - 1) % n if G.closed else c], G.P[c if G.closed else c + 1], G.P[(c + 1) % n if G.closed else c + 2]
+        if _spot(i) in kept:
+            continue
         turn = float(L.wrap(L.direction(*np.subtract(b, i)) - L.direction(*np.subtract(i, a))))
         want, into, out = rule(turn, 0.0, 0.0)
         if G.R[c] >= 0.98 * want or abs(turn) < 1e-5:
@@ -1126,6 +1204,32 @@ def _eased(G: _Ideal, q, rule) -> _Ideal:
                 G = new
                 break
     return G
+
+
+def _spot(p) -> tuple:
+    return round(float(p[0]), 4), round(float(p[1]), 4)
+
+
+def _one_bend(a: tuple, b: tuple, R) -> list:
+    """The widest single bend from one turnout's way out to another one's, no wider than the map's (a leg of a triangle):
+    [(corners, radii, transitions)] with short transitions and without."""
+    u, v = L.unit(a[2]), L.unit(b[2])
+    w = np.subtract(b[:2], a[:2])
+    den = float(v[0] * u[1] - v[1] * u[0])
+    if abs(den) < 0.05 or not R:
+        return []
+    s, x = float(v[0] * w[1] - v[1] * w[0]) / den, float(u[0] * w[1] - u[1] * w[0]) / den
+    if min(s, x) < 5.0:
+        return []
+    half = math.tan(0.5 * abs(float(L.wrap(L.direction(*-v) - L.direction(*u)))))
+    if half < 0.02:
+        return []
+    wide = min((min(s, x) - 0.5) / half, 1.05 * max(R))
+    if wide < 0.8 * min(R):
+        return []
+    P_ = [tuple(map(float, np.array(a[:2]) + s * u))]
+    ramp = float(math.floor(min(30.0, 0.15 * min(s, x))))
+    return [(P_, [wide], [(0.0, 0.0)]), (P_, [min(wide, (min(s, x) - 0.5 - 0.5 * ramp) / half)], [(ramp, ramp)])]
 
 
 def _shared(before, P_, R, T, after, low: float) -> tuple:
@@ -1160,7 +1264,7 @@ def _room_for_turnouts(runs: list, joints: list, at):
     for r in runs:
         mine = [j for j in joints if j.host == r.n and j.branches]
         G = r.ideal
-        if G is None or G.closed or not mine or not G.R:
+        if G is None or G.closed or not mine or not G.R or len(G.P) != len(G.R) + 2:
             continue
         low, long = (25.0, 14.0) if r.family == "tram" else (190.0, 30.0)
         spots = []
@@ -1183,6 +1287,45 @@ def _room_for_turnouts(runs: list, joints: list, at):
                 r.ideal = _Ideal(G.P, R, T)
             except RailError:
                 pass
+
+
+def _same_way(p, closed: bool) -> tuple:
+    """(the points in an order that does not ask which way round the map drew the line, whether that is backwards)."""
+    if len(p) < 2:
+        return p, False
+    if not closed:
+        back = p[::-1].tolist() < p.tolist()
+        return (p[::-1], True) if back else (p, False)
+    ring = p[:-1] if float(((p[0] - p[-1]) ** 2).sum()) < 1e-9 else p
+    x, y = ring[:, 0], ring[:, 1]
+    back = float((x * np.roll(y, -1) - np.roll(x, -1) * y).sum()) < 0.0
+    ring = ring[::-1] if back else ring
+    k = min(range(len(ring)), key=lambda i: tuple(ring[i].tolist()))
+    ring = np.roll(ring, -k, 0)
+    return np.vstack([ring, ring[:1]]), back
+
+
+def _to_its_ends(G: _Ideal, p) -> _Ideal:
+    """The line as long as the map's: from its first point to its last one."""
+    if G.closed:
+        return G
+    long = G.line.length
+    first, last = (G.line.locate(*map(float, q)) for q in (p[0], p[-1]))
+    a, b = float(first[0]), float(last[0])
+    try:
+        if a > 0.3 or b < long - 0.3:
+            if b - a < 5.0:
+                return G
+            G = G.part(a if a > 0.3 else 0.0, b if b < long - 0.3 else long)
+        P_ = [np.array(q, float) for q in G.P]
+        for e, q, i, j in ((first, p[0], 0, 1), (last, p[-1], -1, -2)):
+            if float(e[2]) > 0.01:                         # it ends before the map does: straight on
+                u = P_[i] - P_[j]
+                u = u / max(math.sqrt(float(u @ u)), 1e-9)
+                P_[i] = P_[i] + u * max(float((q - P_[i]) @ u), 0.0)
+        return _Ideal([tuple(map(float, q)) for q in P_], G.R, G.T)
+    except RailError:
+        return G
 
 
 def _clean_points(p) -> np.ndarray:
@@ -1543,6 +1686,8 @@ class _Layer:
     def _lay(self, r: _Run):
         r.hosts = sorted(set(r.hosts) | self.hosts(r))
         try:
+            if r.length < 8.0 and not any(isinstance(e, tuple) for e in r.ends):
+                raise RailError("too short")
             G = self._body(r)
         except RailError:
             self.lost += 1
@@ -1585,6 +1730,10 @@ class _Layer:
             self.lost += 1
             _leave(self.out, "pieces of track that could not be laid", 1, r.length)
             self.laid.setdefault(r.n, None)
+            for e in (0, 1):
+                if isinstance(r.ends[e], tuple):
+                    v, r.ends[e] = r.ends[e], "gone"
+                    self._drop(v)
             return
         self._keep(r, *got)
 
@@ -1712,6 +1861,7 @@ class _Layer:
                 tries.append((P_, R, T))
         if names[0] and names[1] and outs[0] and outs[1]:
             tries.append(([], [], []))
+            tries += _one_bend(outs[0], outs[1], G.R)
         q = _along(r.p, 8.0)
         if max(r.cut) > 0.0:                               # (without what was cut off on purpose)
             v = _metres(q)
@@ -1742,7 +1892,8 @@ class _Layer:
             cost = off + (0.0 if P_ else 1.0) + 0.3 * more + 12.0 * max(0.0, 1.0 - low / tight) + 0.05 * len(bends)
             if best is None or cost < best[0] - 1e-9:
                 best = (cost, off, low, t, got)
-        if best is None or best[1] > 10.0 or best[2] < 0.35 * tight:
+        # (joined at both ends and some metres beside the map is better than a track that stops short of its turnout)
+        if best is None or best[1] > 10.0 + 0.02 * r.length or best[2] < 0.35 * tight:
             return None
         return best[3], best[4]
 
@@ -2022,11 +2173,17 @@ def make(lines, points=(), rect=(-500.0, -500.0, 500.0, 500.0), lat: float | Non
     lines_ = _Lines(runs, _run_speed)
     for r in lines_.twice:
         _leave(out, "tracks drawn twice in the map, side by side", 1, r.length)
+    for r in runs:
+        if r.ideal is None and r.twin is None:
+            _leave(out, "pieces of track too short to lay" if r.length < 25.0 else "pieces of track that could not be laid", 1,
+                   r.length)
+    _without_the_lost(runs, graph.joints)
     slips = _slips(out, graph, runs)
     layer = _Layer(out, runs, graph.joints, tables, marks, out.country, slips)
     _room_for_turnouts(runs, graph.joints, layer.begins)
     layer.go()
     build = layer.build
+    _stand_clear(layer)
     _crossings(out, layer, graph, slips)
     _ends(out, layer, graph, points, marks)
     out.net, out.high = build.net, layer.high
@@ -2035,6 +2192,33 @@ def make(lines, points=(), rect=(-500.0, -500.0, 500.0, 500.0), lat: float | Non
     _streets(out, layer, graph, roads)
     out.worked = build
     return out
+
+
+def _without_the_lost(runs: list, joints: list):
+    """What hung on a line that is not laid: on the one it was drawn beside, else nowhere."""
+    for j in joints:
+        moved = j.host is not None and runs[j.host].twin is not None
+        if moved:
+            j.host = runs[j.host].twin
+        lost = runs[j.host if j.host is not None else j.stem[0]].ideal is None
+        keep = []
+        for b, e in j.branches:
+            if runs[b].ideal is None:
+                continue
+            if lost or (moved and b == j.host):
+                runs[b].ends[e] = "loose"
+                continue
+            keep.append((b, e))
+        if len(keep) == 1 and j.kind == "three_way":
+            j.kind = "simple"
+            b, e = keep[0]
+            runs[b].ends[e] = ("points", runs[b].ends[e][1], "")
+        if len(keep) < 2 and j.kind == "wye":
+            for b, e in keep:
+                runs[b].ends[e] = "loose"
+            keep = []
+            runs[j.stem[0]].ends[j.stem[1]] = "free"
+        j.branches = keep
 
 
 def _country(out: Rails, lines, lat, lon, country):
@@ -2152,6 +2336,44 @@ def _layer_at(spans: list, m: float) -> int:
         if a - 0.5 <= m <= b + 0.5:
             return layer or {"bridge": 1, "tunnel": -1}.get(what, 0)
     return 0
+
+
+def _stand_clear(lay: _Layer):
+    """An end that hangs on nothing and has another track pass it too near (one laid after it) stops short of that one."""
+    net, tracks = lay.build.net, lay.build.tracks
+    for r in lay.runs:
+        k = lay.laid.get(r.n)
+        if not k or k not in tracks or r.closed or r.ideal is None:
+            continue
+        for end in (0, 1):
+            w = tracks[k]
+            if r.ends[end] != "loose" or (w.track.end if end else w.track.start):
+                continue
+            need = 0.95 * w.use.apart + 0.05
+            s = np.arange(0.0, min(40.0, 0.4 * w.length), 1.0)
+            m = w.length - s if end else s
+            p = w.line.at(m)[0]
+            cut = 0.0
+            for i, o in tracks.items():
+                if i == k or "/" in i:
+                    continue
+                b = o.line.box(need)
+                if not ((p[:, 0] >= b[0]) & (p[:, 0] <= b[2]) & (p[:, 1] >= b[1]) & (p[:, 1] <= b[3])).any():
+                    continue
+                d = _off(o.line, p)
+                joins = [q.m for q in net.points if q.on == k and q.m is not None and
+                         q.id in (o.track.start.partition(":")[0], o.track.end.partition(":")[0])]
+                last = len(s)                              # (up to where the two draw apart from their own turnout)
+                if joins:
+                    at = min(abs((w.length if end else 0.0) - q) for q in joins)
+                    last = min(last, int(at))
+                    while last > 0 and d[last - 1] < need:
+                        last -= 1
+                near = np.nonzero(d[:last] < need)[0]
+                if len(near) and near[-1] + 1 < len(s):
+                    cut = max(cut, float(s[near[-1]] + 1.0))
+            if cut > 0.0:
+                lay.shorten(k, end, w.length - cut if end else cut)
 
 
 def _crossings(out: Rails, lay: _Layer, graph: _Graph, slips: dict):
@@ -2310,6 +2532,7 @@ def _tell(out: Rails, lay: _Layer, graph: _Graph):
     build = lay.build
     far = []
     total = [0.0, 0.0, 0.0]
+    gone, every = [], []
     types: dict = {}
     for n, tid in sorted(lay.laid.items()):
         if not tid:
@@ -2317,23 +2540,32 @@ def _tell(out: Rails, lay: _Layer, graph: _Graph):
         r = lay.runs[n]
         ids = [tid, *lay.also.get(n, [])]
         q = _along(r.p, 10.0)
-        d = np.minimum(np.min([_off(build.tracks[i].line, q) for i in ids], 0), lay._on_hosts(r, q))
+        d, h = _really_off([build.tracks[i].line for i in ids], q), lay._on_hosts(r, q)
+        d = np.where(h < 55.0, np.minimum(d, h), d)
         if r.cut and max(r.cut) > 0.0:                     # (an end that was cut back on purpose)
             v = _metres(q)
-            d = d[(v >= r.cut[0]) & (v <= v[-1] - r.cut[1])]
+            keep = (v >= r.cut[0]) & (v <= v[-1] - r.cut[1])
+            d = d[keep]
             d = d if len(d) else np.zeros(1)
         w = build.tracks[tid]
         most: dict = {}                                    # what most of its length says
         for k, i, j in r.steps:
             say = graph.ways[k].th.tags
             a, b = sorted((i, j))
-            for what in (("power", _power(say)), ("gauge", "gauge" in say)):
+            for what in (("power", _power(say)), ("gauge", graph.ways[k].gauge_from == "map")):
                 most[what] = most.get(what, 0.0) + P.length(graph.ways[k].p[a:b + 1])
         power = max(((v, k[1]) for k, v in most.items() if k[0] == "power"), default=(0.0, ("", 0.0, 0.0)))[1]
         said = most.get(("gauge", True), 0.0) >= most.get(("gauge", False), 0.0) and bool(most)
         for i in ids:
             out.drawn[i] = Drawn(i, r.things, round(float(d.max()), 2), round(float(d.mean()), 2), r.family,
                                  lay.spans.get(i, []), r.street, power)
+        every = every or [w.line for i, w in build.tracks.items() if "/" not in i]
+        lost = d > 6.0                                     # … and no other track there either
+        if lost.any():
+            lost[lost] = _really_off(every, q[: len(d)][lost] if len(d) == len(q) else q[keep][lost]) > 6.0
+            step = r.length / max(len(q) - 1, 1)
+            edge = np.flatnonzero(np.diff(np.concatenate([[False], lost, [False]]).astype(int)))
+            gone += [step * (b - a) for a, b in zip(edge[::2], edge[1::2]) if step * (b - a) >= 20.0]
         total[0] += float(d.sum())
         total[1] += len(d)
         total[2] = max(total[2], float(d.max()))
@@ -2347,7 +2579,8 @@ def _tell(out: Rails, lay: _Layer, graph: _Graph):
                           f"the map says {r.slower[0]:g} km/h, its bends as drawn are made for less" if slow else
                           "the map's speed" if r.speed_from == "map" else "the usual one for such a track and its bends", thing))
         out.facts.append((tid, "gauge", f"{w.gauge * 1000.0:,.0f} mm", "map" if said else "guess",
-                          "the map's gauge" if said else "the usual one of this country", thing))
+                          "the map's gauge" if said else "the map gives none, or none there is a kind of track for: the usual or "
+                          "nearest one", thing))
         if power[0]:
             out.facts.append((tid, "power", power_words(power), "map", "the map's tags", thing))
         types.setdefault(w.type.words, []).append(tid)
@@ -2358,6 +2591,8 @@ def _tell(out: Rails, lay: _Layer, graph: _Graph):
         if not j.pid:
             continue
         out.facts.append((j.pid, "kind", RT.POINTS[j.row].words, j.row_from, j.why, j.thing))
+    if len(gone):
+        _leave(out, "stretches of the map's track that no real line follows", len(gone), sum(gone))
     if total[1]:
         n = len([t for t in lay.laid.values() if t])
         out.notes.append(f"{plural(n, 'track')} of railway: on average {total[0] / total[1]:.1f} m from the map's line, "

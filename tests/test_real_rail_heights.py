@@ -166,3 +166,59 @@ def test_25_km2_with_30_km_of_line_within_20_seconds():
     took = steady.since(mark)
     assert pl.rails.metres > 28000.0 and took < 20.0, took
     print("25 km2:", took)
+
+
+def test_a_narrow_line_on_a_mountain_side_climbs_like_one():
+    """No tag says how steep it is: the ground does. The words say that it is a guess."""
+    m = RM.new()
+    m.way([(0, -400), (0, 0), (0, 400)], railway="narrow_gauge", gauge="1000", usage="branch")
+    pl = RM.place(m, 1000.0, lambda X, Y: 0.05 * Y, "")
+    (w,) = pl.rails.worked.tracks.values()
+    q = w.at(np.arange(0.0, w.length, 10.0)).mid
+    assert w.track.use == "mountain" and np.abs(q[:, 2] + pl.zero - 0.05 * q[:, 1]).max() < 3.0
+    assert [f[3] for f in pl.rails.facts if f[1] == "use"] == ["guess"]
+    flat = RM.place(m, 1000.0, lambda X, Y: 0.0 * X, "").rails
+    assert [w.track.use for w in flat.worked.tracks.values()] == ["industry"]
+
+
+@pytest.mark.parametrize("tags, use", [(dict(rack="yes"), "rack"), (dict(rack="no", incline="-5,5 %"), "mountain"),
+                                       (dict(incline="up"), "side"), (dict(incline="12‰"), "side"),
+                                       (dict(incline="steep"), "side")])
+def test_rack_and_incline_say_what_climbs(tags, use):
+    m = RM.new()
+    m.way([(0, -400), (0, 400)], railway="rail", usage="branch", **tags)
+    assert [w.track.use for w in RM.rails(m).worked.tracks.values()] == [use]
+
+
+def test_a_river_nobody_named_a_bridge_for_is_bridged_and_said():
+    m = RM.new()
+    m.way([(-600, 0), (600, 0)], waterway="river", width="30")
+    m.way([(0, -400), (0, 400)], railway="rail", usage="branch")
+    pl = RM.place(m)
+    (bridge,) = pl.rails.bridges
+    assert "water" in bridge[3] and bridge[1] < 385 and bridge[2] > 415
+    assert any("does not name" in n for n in pl.notes)
+
+
+def test_two_tracks_do_not_cross_at_one_height_on_a_mountain_side():
+    m = RM.new()
+    m.way([(0, -400), (0, 400)], railway="narrow_gauge", gauge="1000", rack="abt")
+    m.way([(-400, 0), (400, 0)], railway="narrow_gauge", gauge="1000", usage="branch")
+    steep = RM.place(m, 1000.0, lambda X, Y: 0.15 * Y, "").rails
+    level = RM.place(m, 1000.0, lambda X, Y: 0.02 * Y, "").rails
+    crossings = [[p for p in r.net.points if RT.POINTS[p.row].shape == "diamond"] for r in (steep, level)]
+    assert [len(c) for c in crossings] == [0, 1] and len(steep.high) == 1 and any("too steep" in n for n in steep.notes)
+    a, ma, b, mb = steep.high[0]
+    over = steep.worked.tracks[a].height(np.array([ma]))[0][0] - steep.worked.tracks[b].height(np.array([mb]))[0][0]
+    assert steep.worked.tracks[a].track.use == "rack" and over > 6.0
+    assert not level.high
+
+
+def test_a_fault_in_the_tracks_does_not_cost_the_place(monkeypatch):
+    from fresing_render.core import real_rails as RR
+
+    def broken(*a, **k):
+        raise IndexError("list index out of range")
+    monkeypatch.setattr(RR, "make", broken)
+    pl = RM.sample("yard")
+    assert pl.rails is None and any("IndexError" in w for w in pl.warnings)
