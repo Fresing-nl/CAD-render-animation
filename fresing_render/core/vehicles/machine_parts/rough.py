@@ -9,10 +9,10 @@ import numpy as np
 from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_mid as MID
-from ._lift import FLAT, FRONT, SIDE, TOP, K, cast, drawn, ext, few, grown, less, meet, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned
+from ._lift import FLAT, FRONT, SIDE, TOP, K, cast, ext, few, grown, less, meet, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned
 from .truck_big import ASKS as BIG
 from .truck_big import arch_of, drive_axle, eye, front_beams, grip_plate, head, m_tail, name_on, spots, stack, steer_axle, tread
-from .truck_big_cab import Cab, hit, skin
+from .truck_big_cab import MOST, drawn, Cab, hit, skin
 
 ASKS = BIG
 
@@ -34,13 +34,12 @@ def body(m, v):
     q = lines(v)
     f = hood_body(q)
     # ---- the hood: one round shape, open at the back for the cooler, the slots in its sides
-    b = f = less(f, ext(arch_of(v, q), SIDE, v.clear - .035, 3, .02).both(), .02)
+    b = f = less(f, ext(arch_of(v, q), SIDE, -4, 4, 0), .02)
     if m.near:
-        b = less(b, meet(f.grown(-.045), ext(rect(q.tail + .12, -1, 2, 4, .06, 4), SIDE, -3, 3, 0), .01), .01)
         b = less(b, ext(rear_hole(q), FRONT, q.tail - 1, q.tail + .30, .01), .018)
         for o in louvre(q):
             b = less(b, ext(o, SIDE, .2, 2, .003).both(), .004)
-    m.add(cast("HOOD", "body", b, .010, tol=1.2, even=1.6) if m.near else cast("HOOD", "body", b, .03))
+    m.add(cast("HOOD", "body", b, .010, tol=1.4, even=1.01) if m.near else cast("HOOD", "body", b, .03))
     if m.near:
         lou = np.concatenate(louvre(q))
         lo, hi = lou.min(0) - .012, lou.max(0) + .012
@@ -153,7 +152,7 @@ def tail(m, v):
             b = less(b, ext(rect(s * (W - .21) - .125, zl - .055, s * (W - .21) + .125, zl + .055, .02, 4), FRONT, X - 1, X + .085, .008), .010)
         b = less(b, ext(rect(-.11, z0 + .10, .11, z0 + .34, .03, 4), FRONT, X - 1, X + .12, .01), .014)
         b = less(b, rod((X + .06, 0, z0), (X + .06, 0, z0 + .42), .017), .003)
-    m.add(cast("COUNTERWEIGHT", "body", b, .010, tol=1.3, even=1.6) if m.near else cast("COUNTERWEIGHT", "body", b, .03))
+    m.add(cast("COUNTERWEIGHT", "body", b, .010, tol=1.4, even=1.01) if m.near else cast("COUNTERWEIGHT", "body", b, .03))
     m.box(X, xb, W, z0, z1)
     if m.light:
         return
@@ -181,7 +180,7 @@ def diesel(m, v):
     if m.near:
         m.add(tube("SHAFT", "chassis", [(-R - .60, 0, q.sill + .22), (-q.wb + .1, 0, q.r)], .035, 14), *(tube("HOSE", "hose", [(-R * .68, y, R + .16), (-R * .4, y, R + .20), (n - .08, y * .8, R + .06)], .010, 8, spline=4) for y in (-.12, -.07, -.02, .03, .08)))
     drive_axle(m, R, q.inner + .03, k * .92)
-    steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .26), q.r / .56)
+    steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .26), q.r / .56, v.rear_r * .985 + q.arch)
     if m.near:
         stack(m, q.x0 - .055, -q.half + .055, q.zd - .10, v.top - .08, .034)
 
@@ -213,6 +212,6 @@ def cab_mounts(v):
     return MID.C.roof_mounts(cab_of(v))
 
 
-MODULES = (Body("rough_body", "High above the ground", body, asks=ASKS), Weight("rough_tail", "Cast across the back", tail, asks=ASKS), Drive("rough_diesel", "Diesel", diesel, asks=ASKS),
-           Place("rough_canopy", "Open, under a canopy", canopy, asks=ASKS, mounts=canopy_mounts), Place("rough_cab", "Slim closed cab", closed, asks=ASKS, mounts=cab_mounts))
+MODULES = (Body("rough_body", "High above the ground", body, asks=ASKS, budget=MOST["body"]), Weight("rough_tail", "Cast across the back", tail, asks=ASKS, budget=MOST["weight"]), Drive("rough_diesel", "Diesel", diesel, asks=ASKS, budget=MOST["drive"]),
+           Place("rough_canopy", "Open, under a canopy", canopy, asks=ASKS, budget=MOST["cab"], mounts=canopy_mounts), Place("rough_cab", "Slim closed cab", closed, asks=ASKS, budget=MOST["cab"], mounts=cab_mounts))
 assert FLAT is not None and K and skin

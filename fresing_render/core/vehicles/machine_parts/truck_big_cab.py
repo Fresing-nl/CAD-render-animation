@@ -14,6 +14,41 @@ from ..parts import tagged                                            # noqa: F4
 from . import _lift as L
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cast, cross, ext, few, grown, less, m3, meet, rbox, rect, revolve, slab, soft, tube, turned, unit
 
+MOST = {"body": (43000, 11000, 850), "weight": (34500, 6500, 450), "cab": (30000, 8500, 850), "drive": (8000, 1900, 150), "wheel": (6000, 1200, 110),
+        "tyre": (2800, 650, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
+
+WHOLE = ("STEP", "GAP", "SEAM", "DOOR", "LID", "COVER", "FENDER", "DECK PLATE", "SHIELD HOLE", "COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "GRILLE", "TANK", "BOX")
+
+
+def drawn(kind, most=24):
+    """As ``_lift.drawn``, with the limits of this file."""
+    def wrap(fn):
+        kept = {}
+
+        @functools.wraps(fn)
+        def make(v):
+            key = (v.key(), v.level)
+            m = kept.get(key)
+            if m is None:
+                was, K.DETAIL[0] = K.DETAIL[0], v.level
+                old, L.LEVEL[0] = L.LEVEL[0], "light" if v.level == "light" else "near"
+                try:
+                    with L.flats_keep():
+                        m = L.Sheet(v)
+                        fn(m, v)
+                        whole = [p for p in m.parts if any(w in p.name for w in WHOLE)]                # thinned, a plate full of holes falls apart
+                        rest = MOST[kind][("close", "near", "light").index(v.level)] - K.triangles(whole)
+                        m.parts = whole + K.fewer([p for p in m.parts if not any(w in p.name for w in WHOLE)], rest)
+                finally:
+                    K.DETAIL[0], L.LEVEL[0] = was, old
+                while len(kept) >= most:
+                    kept.pop(next(iter(kept)))
+                kept[key] = m
+            return L.Model(list(m.parts), None, list(m.lamps), doors=dict(m.doors), boxes=list(m.boxes), far=list(m.far), logo=list(m.logo), steer=m.steer)
+        return make
+    return wrap
+
+
 WALL = .052                                                          # how deep the posts are
 
 
@@ -121,9 +156,36 @@ def pane(m, name, f, outline, frame, way, deep=.016, h=.05, glass="pane"):
     m.add(skin(name + " GLASS", glass, f, o, frame, way, -deep, h))
     if K.light():
         return
-    m.add(skin(name + " SEAL", "seal", f, ring_of(outline, .004, .014), frame, way, -deep + .006, h))
+    m.add(skin(name + " SEAL", "seal", f, ring_of(outline, .008, .010), frame, way, .0025, h))
     if K.close():
-        m.add(skin(name + " PRINT", "frit", f, ring_of(outline, -.012, .030), frame, way, -deep + .0012, h))
+        m.add(skin(name + " PRINT", "frit", f, ring_of(outline, -.012, .030), frame, way, -deep + .0008, h))
+
+
+def solid(f: Sd, h, tol, even):
+    """A smooth body as a mesh that can be cut."""
+    k, t = K.FINE[K.DETAIL[0]]
+    V, T = K.nets(f, h * k)
+    me = m3.Manifold(m3.Mesh64(V, T.astype(np.uint64))).simplify(t * tol).to_mesh64()
+    V, T = np.asarray(me.vert_properties)[:, :3], np.asarray(me.tri_verts, int)
+    if even:
+        V, T = K.evened(f, V, T, 2.0 if K.close() else 4.0, 4 if K.close() else 2, even if K.close() else 3.0)
+    return m3.Manifold(m3.Mesh64(np.array(V, float), np.array(T, np.uint64)))
+
+
+def cut_skin(name, mat, f: Sd, cuts, wall=None):
+    """A thin-walled skin with openings cut out clean: the skin itself stays as calm as it was before (a rounding along every opening costs three times the
+    triangles, and the rubber lies over it)."""
+    wall = wall or WALL
+    M = solid(f, .012, 2.0, 1.0) - solid(f.grown(-wall), .020, 5.0, 0)
+    for c in cuts:
+        M = M - c
+    me = M.to_mesh64()
+    p = part(name, mat, np.asarray(me.vert_properties)[:, :3], np.asarray(me.tri_verts, int), 40, "body")
+    g, _v = K._grad(f, p.V)
+    g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
+    d = np.einsum("ij,ij->i", g, p.N)
+    p.N[np.abs(d) > .60] = (g * np.sign(d)[:, None])[np.abs(d) > .60]
+    return p
 
 
 # --------------------------------------------------------------------------------------------- the shell
@@ -169,7 +231,7 @@ def openings(o: Cab) -> dict:
     H = o.half - .062
     ht = lambda z: H - o.lean * (z - o.z0) / (o.z1 - o.z0) - .012                                   # noqa: E731
     zf = o.z0 + o.front
-    front = soft([(-ht(zf) + .03, zf), (ht(zf) - .03, zf), (ht(zt) - .02, zt + .012), (-ht(zt) + .02, zt + .012)], .07)
+    front = soft([(-ht(zf) + .03, zf), (ht(zf) - .03, zf), (ht(zt) - .03, zt - .035), (-ht(zt) + .03, zt - .035)], .07)
     zr = o.z0 + max(o.sill + .10, .5)
     rear = soft([(-ht(zr) + .03, zr), (ht(zr) - .03, zr), (ht(zt) - .03, zt), (-ht(zt) + .03, zt)], .06)
     xr0, xr1 = o.x0 + o.back + .16, o.x1 - o.rake - .20
@@ -198,17 +260,16 @@ def shell(m, o: Cab):
             for y in ((1, -1) if F is SIDE else (w,)):
                 m.add(skin("CAB GLASS", "glass", f, q, F, y, .004))
         return f
-    s = less(f, f.grown(-WALL), .004)
+    cuts = []
     for n, (q, F, w) in W.items():
-        far = {"DOOR": (.12, 2), "QUARTER": (.12, 2), "WINDSCREEN": (o.x1 - o.rake - .42, o.x1 + 1), "REAR": (o.x0 - 1, o.x0 + o.back + .30), "ROOF": (o.z1 - .20, o.z1 + 1)}[n]
-        if n == "WINDSCREEN":
-            far = (o.x0 + (o.x1 - o.x0) * .45, o.x1 + 1)
-        e = ext(q, F, *far, 0)
-        s = less(s, e.both() if F is SIDE else e, .010)
-    m.add(cast("CAB", o.mat, s, .0095 if m.close else .012, tol=1.7, even=0))
+        far = {"DOOR": (.12, 2), "QUARTER": (.12, 2), "WINDSCREEN": (o.x0 + (o.x1 - o.x0) * .45, o.x1 + 1), "REAR": (o.x0 - 1, o.x0 + o.back + .30), "ROOF": (o.z1 - .20, o.z1 + 1)}[n]
+        for a, b in ((far, (-far[1], -far[0])) if F is SIDE else (far,)):
+            M = m3.Manifold.extrude(cross(grown(q, -.004)), b - a).translate((0, 0, a))
+            cuts.append(M.transform(np.concatenate([np.asarray(F, float), np.zeros((3, 1))], 1)))
+    m.add(cut_skin("CAB", o.mat, f, cuts))
     for n, (q, F, w) in W.items():
         for y in ((1, -1) if F is SIDE else (w,)):
-            pane(m, n, f, q, F, y, .016 if n != "ROOF" else .012, .085)
+            pane(m, n, f, q, F, y, .003, .085)
     # ---- the door: its gap, black all round, its handle and hinges
     d = door_edge(o)
     for y in (1, -1):

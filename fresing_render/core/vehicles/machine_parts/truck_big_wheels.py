@@ -8,7 +8,8 @@ import numpy as np
 
 from ..machine_frame import Run, Shape
 from . import _lift as L
-from ._lift import K, around, bolt, circle, drawn, few, revolve, slab, SIDE, tube, turned
+from ._lift import K, around, bolt, circle, few, revolve, slab, SIDE, tube, turned
+from .truck_big_cab import MOST, drawn
 
 LUG = [(-.40, 1.004), (-.41, .60), (-.24, .12), (-.10, -.10), (.13, -.10), (.13, .10), (.26, .30), (.36, .62), (.36, 1.004)]      # a block of a port's tyre: from the shoulder past the middle
 BAR = [(-.52, 1.004), (-.50, .72), (-.10, -.05), (.17, -.05), (.17, .06), (-.10, .66), (-.10, 1.004)]                               # a tractor's bar, leaning
@@ -33,7 +34,7 @@ def valve(r, y):
 
 def rim(m, q, b, face, dish, hand=10, hand_r=.075):
     """A rim with its lock ring, and the dish in it: from the rim's well at ``face`` to the flat where it is bolted at ``dish``; round holes in its slope."""
-    n = 64 if m.close else 34 if m.near else 11
+    n = 48 if m.close else 28 if m.near else 11
     t = .012
     out = [(q + .004, b * .80), (q + .020, b * .90), (q + .014, b * .915), (q - .004, b * .885), (q - .012, b * .83), (q - .016, b * .60), (q - .036, b * .45), (q - .036, face + .02)]
     flat = q * .66
@@ -60,7 +61,7 @@ def big(m, v, twin):
     R, w, b = v.tyre_r, v.tyre_w, v.tyre_w / 2
     q = R * .455
     k = R / .56
-    m.add(K.tyre(R, w, q + .006, [(LUG, .1), (across(LUG), .1)], int(round(20 + 4 * min(k, 1.5))), deep=.030 * k, crown=.030, text="" if not m.close else "HEAVY DUTY   %d.00-%d" % (round(w * 39.4), round(q * 78.7)), n=60 if m.close else 36 if m.near else 11, bulge=.012))
+    m.add(K.tyre(R, w, q + .006, [(LUG, .1), (across(LUG), .1)], int(round(20 + 4 * min(k, 1.5))), deep=.030 * k, crown=.030, text="" if not m.close else "HEAVY DUTY   %d.00-%d" % (round(w * 39.4), round(q * 78.7)), n=48 if m.close else 30 if m.near else 11, bulge=.012))
     if v.driven:
         dish, hub, end = (-b * .30 if twin else b * .10), .275 * R, (b * .45 if twin else b * .62)
         rim(m, q, b, b * .05 if twin else b * .30, dish)
@@ -99,8 +100,8 @@ def second(m, v):
     """The inner one of a pair: its tread and the rim one sees past the outer one."""
     R, w, b = v.tyre_r, v.tyre_w, v.tyre_w / 2
     q, k = R * .455, R / .56
-    m.add(K.tyre(R, w, q + .006, [(LUG, .1), (across(LUG), .1)], int(round(20 + 4 * min(k, 1.5))), deep=.030 * k, crown=.030, n=54 if m.close else 30 if m.near else 11, bulge=.012))
-    n = 40 if m.close else 20 if m.near else 9
+    m.add(K.tyre(R, w, q + .006, [(LUG, .1), (across(LUG), .1)], int(round(20 + 4 * min(k, 1.5))), deep=.030 * k, crown=.030, n=36 if m.close else 24 if m.near else 11, bulge=.012))
+    n = 28 if m.close else 16 if m.near else 9
     m.add(turned("RIM", "rim", [(q + .004, b * .80), (q + .018, b * .90), (q - .006, b * .86), (q - .016, b * .3), (q * .45, b * .2), (q * .45, -b * .5), (q - .016, -b * .5), (q - .016, -b * .80), (q + .018, -b * .90), (q + .004, -b * .80)], n))
 
 
@@ -109,10 +110,10 @@ def rough(m, v):
     """A tyre for soft ground: high leaning bars, a round shoulder, a wide rim with its dish."""
     R, w, b = v.tyre_r, v.tyre_w, v.tyre_w / 2
     q, k = R * (.50 if v.driven else .505), R / .52
-    m.add(K.tyre(R, w, q + .004, [(BAR, .1), (across(BAR), .1)], 17 if v.driven else 16, deep=.040 * k, crown=.075, n=60 if m.close else 36 if m.near else 11, bulge=.02, text="" if not m.close else "INDUSTRIAL   %d/70-%d" % (round(w * 100) * 10, round(q * 78.7))))
+    m.add(K.tyre(R, w, q + .004, [(BAR, .1), (across(BAR), .1)], 17 if v.driven else 16, deep=.040 * k, crown=.075, n=48 if m.close else 30 if m.near else 11, bulge=.02, text="" if not m.close else "INDUSTRIAL   %d/70-%d" % (round(w * 100) * 10, round(q * 78.7))))
     front = v.driven
     dish = b * (.12 if front else .34)
-    n = 60 if m.close else 32 if m.near else 11
+    n = 48 if m.close else 28 if m.near else 11
     f = q * .60
     m.add(turned("RIM", "rim", [(q + .002, b * .82), (q + .020, b * .90), (q + .013, b * .92), (q - .008, b * .87), (q - .014, b * .62), (q - .034, b * .50), (q - .038, b * .20), (f + .045, dish - .022), (f + .016, dish - .003), (f, dish), (0, dish), (0, dish - .022),
                                     (q - .03, -b * .1), (q - .02, -b * .80), (q + .018, -b * .90), (q + .002, -b * .80)], n))
@@ -146,7 +147,7 @@ def inside(v) -> float:
 ROWS = ("wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w")
 SIZE = ("tyre_r", "tyre_w", "tyre", "driven")
 MODULES = (
-    Shape("big_outer", "Wheel, the outer one of a pair", outer, asks=SIZE), Shape("big_single", "Wheel of a big truck", single, asks=SIZE), Shape("big_second", "Wheel, the inner one of a pair", second, asks=SIZE), Shape("rough_wheel", "Wheel for soft ground", rough, asks=SIZE),
+    Shape("big_outer", "Wheel, the outer one of a pair", outer, asks=SIZE, budget=MOST["wheel"]), Shape("big_single", "Wheel of a big truck", single, asks=SIZE, budget=MOST["wheel"]), Shape("big_second", "Wheel, the inner one of a pair", second, asks=SIZE, budget=MOST["tyre"]), Shape("rough_wheel", "Wheel for soft ground", rough, asks=SIZE, budget=MOST["wheel"]),
     Run("big_twin", "Twin wheels in front", None, weight=3, asks=ROWS, wheels=rows(True), steers=("rear",), angle={"rear": 70.0}, wheel="big_outer", second="big_second", gives=("twin",)),
     Run("big_four", "Four wheels", None, weight=2, asks=ROWS, wheels=rows(False), steers=("rear",), angle={"rear": 70.0}, wheel="big_single", second="big_second"),
     Run("rough_four", "Four wheels for soft ground", None, weight=1, asks=ROWS, wheels=rows(False), steers=("rear",), angle={"rear": 52.0}, wheel="rough_wheel", second="big_second"))
