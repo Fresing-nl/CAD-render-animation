@@ -162,7 +162,7 @@ machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
 
 # 0833d – At sea: say what is left out, and follow the ship
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0813, 0852l and 0858b are in) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (26 Dec) · **Branch:** claude/wonderful-galileo-50g954
 **Findings:** 7, 8 · row E
 **Area:** `core/lifting.py`, `blender/lifting_path.py`, `lifting_plan.py` (the note), the sheet, tests, guide
 **Not:** offshore checks and heave compensation (study 0616)
@@ -170,6 +170,49 @@ machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
 1. With vessel motion on, the plan, the sheet and the gear list say in one line that the ship's motion is not in the numbers, and that an offshore lift needs its own calculation. The sentence exists (`NOT_DONE`) and is never shown.
 2. The check along the path takes the clearance over the ship's motion too: worst over a full stretch of waves, with the frame. The example reads 2.96 m red at frame 37, not 3.17 m.
 3. Its result is not "out of date" only because another frame is shown.
+
+## Report (0833d)
+
+**What changed**
+1. With vessel motion on, one line stands in Lift path & checks, on the plan sheet (page 1 and under the gear list), on the HTML plan
+   sheet, on the sheet of a lift with several cranes and under the Lifting gear window's summary: *"At sea: the ship's motion is not in
+   these loads (crane use, line pull, slings and gear). An offshore lift needs its own calculation by a competent person."*
+2. **Check along the path** works the clearance out with the ship's motion at every moment it looks at: what rides on her deck keeps its
+   distance, a quay, a platform or another ship does not. After a short film the waves go on: the 3 closest poses are held over
+   2 minutes of the same waves. The row says when that comes closer, and takes it when its colour is worse.
+3. The result is out of date after a real change (a part moved, the sea or the strength of the motion changed, motion on or off), no
+   longer because another frame is shown. A result from an older version made at sea asks for the check once more.
+
+The plan's drawings and their distances are those of a still sea, whatever frame is shown; a note on the sheet says so.
+
+**Measured** (4-core web machine; the finding's own script `s2_clearance_at_sea.py`, its scene)
+
+| | before | now | measured apart from the app |
+| --- | --- | --- | --- |
+| Check along the path | 1.60 m red, frame 301 | 1.55 m red, frame 41 | 1.55 m, frame 39 |
+| Out of date at frames 2 and 37 | yes | no | |
+
+The brief's 3.17 → 2.96 m does not come back on today's `main`: since 0852l other surfaces count in that scene. The change of colour is
+in the new test's scene: before 3.07 m amber, now 3.02 m red; the row for the pose shown, frame by frame, says 3.02 m red at frame 40.
+Time of a check: on land 0.17 s before and now; at sea 0.23 s before, 1.9 – 2.5 s now (the 2 minutes of waves; only on the button).
+
+**Tested.** `test_lifting_sea_0833d.py` (7; on `main` 6 of them fail, the seventh – all riding along – was right before) and
+`test_lifting_sea_ways_0833d.py` (4: the gap to a quay by hand, two sailing vessels against the places Blender draws, before and after
+Build). Locally the path, zones, plan, sheet, several-crane, gear window and at-sea tests. No subagent: the brief names none.
+
+**Left open**
+- The loads take nothing of the motion: no tilt of the deck, no heave in the hook load, nothing in the ground pressure (study 0616).
+- The load hangs as in a still sea, it does not swing in the check.
+- The row under "Now (the pose shown)" is that of the frame shown and changes with the frame; the path's row is the one for the lift.
+- When the 2 minutes come closer without a worse colour, the row keeps the film's number and says the other in its words.
+- A ship that sails on her line is looked at over the film only; there is no motion after it.
+
+**Runs:** two full runs. 51974156819: red in three guide-search tests, my own new question did not find its section (a line in
+`docs/SEARCH-WORDS.md`; I had not run those tests here first). 51979744647: green, after three jobs stopped at their 15 minutes were
+run again: two hung at `git fetch`, before any test; the third was `test_tour_clash_5.py`, which also stopped train 0.2.689 twice.
+**For the lead:** that file needs cutting again (`vehicle_ride` alone took 194 s there).
+
+**Model and effort:** Opus · Medium was right.
 
 ---
 
