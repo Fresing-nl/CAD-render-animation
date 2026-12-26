@@ -91,6 +91,12 @@ def rolled(place: np.ndarray, plan: list, key: str, values: dict, r: float) -> n
     return np.r_[0.0, np.cumsum(turned(place[None], B[None], np.asarray(j.at, float)[None], V.unit(j.axis)[None], np.array([r]))[0])]
 
 
+def cross(a, b) -> np.ndarray:
+    """``np.cross`` of rows of three, without its checks (it is asked for every wheel at every picture while somebody drives)."""
+    return np.stack([a[..., 1] * b[..., 2] - a[..., 2] * b[..., 1], a[..., 2] * b[..., 0] - a[..., 0] * b[..., 2],
+                     a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]], -1)
+
+
 def turned(place, B, at, axis, r) -> np.ndarray:
     """(wheels, n - 1): how far each wheel turns from one moment to the next. ``place`` (1, n, 4, 4) = the vehicle's frame, ``B`` (wheels, n, 4,
     4) = what carries each wheel, in it; ``at``, ``axis`` (wheels, 3), ``r`` (wheels,) = the wheels in the CAD pose."""
@@ -98,7 +104,7 @@ def turned(place, B, at, axis, r) -> np.ndarray:
     X = np.linalg.solve(M[:, :-1], M[:, 1:])                        # what carries the wheel: from one moment to the next
     R, at, a, r = X[..., :3, :3], at[:, None], axis[:, None], np.asarray(r, float)[:, None]
     way = (R @ at[..., None])[..., 0] + X[..., :3, 3] - at          # the wheel's middle, seen from what carries it
-    ahead = np.cross(np.broadcast_to(a, B.shape[:2] + (3,)), B[..., 2, :3])       # the way it looks: square to its axle and to the body's up
+    ahead = cross(a, B[..., 2, :3])                                 # the way it looks: square to its axle and to the body's up
     ahead = ahead / np.linalg.norm(ahead, axis=-1, keepdims=True)
     then = (R @ ahead[:, 1:, :, None])[..., 0]
     mid = ahead[:, :-1] + then
@@ -106,7 +112,7 @@ def turned(place, B, at, axis, r) -> np.ndarray:
     half = 0.5 * np.arccos(np.clip((ahead[:, :-1] * then).sum(-1), -1.0, 1.0))
     arc = np.where(half > 1e-5, half / np.where(half > 1e-5, np.sin(half), 1.0), 1.0)                  # the chord -> the arc
     along = (way * mid).sum(-1)
-    up = (way * np.cross(mid, np.broadcast_to(a, mid.shape))).sum(-1)
+    up = (way * cross(mid, a)).sum(-1)
     up = np.clip(up, -np.abs(along), np.abs(along))                 # (a wheel that is lifted or bounces does not roll)
     metres = np.sign(along) * np.hypot(along, up) * arc
     return metres / r - _turned_about(R, a)

@@ -353,6 +353,13 @@ class Live:
         rows = np.nonzero(track.piece == i)[0]
         k = int(rows[int(np.argmin(np.hypot(track.x[rows] - state.x, track.y[rows] - state.y)))]) if len(rows) else 0
         self.t0 = float(track.t[k] - track.t[0])
+        for j in (k - 1, k):                                      # (between two rows: a truck at speed goes 0.2 m from one to the next)
+            if len(rows) and rows[0] <= j < rows[-1]:
+                d = np.array([track.x[j + 1] - track.x[j], track.y[j + 1] - track.y[j]])
+                f = float(np.array([state.x - track.x[j], state.y - track.y[j]]) @ d) / max(float(d @ d), 1e-12)
+                if 0.0 < f < 1.0:
+                    self.t0 = float(track.t[j] + f * (track.t[j + 1] - track.t[j]) - track.t[0])
+                    break
         self.old_s = float(track.seconds)
         surface = DR.surface_of(self.scene, self.own, self.ground, self.old)
         G, _said = DR.places(self.own, track, surface)

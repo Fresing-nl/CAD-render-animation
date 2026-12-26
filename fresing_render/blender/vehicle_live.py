@@ -108,7 +108,7 @@ class Wheels:
         """Through the old drive up to ``t0`` s."""
         t = np.asarray(track.t, float) - float(track.t[0])
         end = max(int(np.searchsorted(t, t0 + 1e-6, side="right")), 1)
-        W = drive_car.wheels(self.model, track) if isinstance(self.model, drive_car.Wheeled) else None
+        W = drive_car.wheels(self.model, track, self.live.old.as_driven) if isinstance(self.model, drive_car.Wheeled) else None
         bend, crab = (W.bend, W.crab) if W is not None else (np.zeros(len(t)), np.zeros(len(t)))
         if W is not None:
             bend, crab = L.stood(self.live.old.extra, t, np.hypot(track.u, track.v), bend, crab, self.model.kmax)
@@ -127,7 +127,10 @@ class Wheels:
         for k in range(i + 1, end):
             self.bend, self.crab = float(bend[k]), float(crab[k])
             self._on(float(t[k]), track.x[k], track.y[k], track.heading[k], track.u[k], track.v[k], track.r[k], a[k], b[k], G[k])
-        self.t = t0
+        s = self.live.rec.state
+        self._steer(s)
+        if t0 > self.t + 1e-6:                                         # (it starts between two of the old drive's rows)
+            self._on(t0, s.x, s.y, s.heading, s.u, s.v, s.r, a[end - 1], b[end - 1])
 
     def _frame(self, x: float, y: float, h: float, G=None) -> np.ndarray:
         """The vehicle's frame as the drive itself stands it."""

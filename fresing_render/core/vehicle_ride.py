@@ -30,6 +30,7 @@ import numpy as np
 
 from . import vehicle_ground as VG
 from . import vehicle_rig as V
+from . import vehicle_roll as VL
 
 GRAVITY = 9.81
 PLANE_S = 0.15                    # s over which the carrying plane is smoothed
@@ -629,9 +630,9 @@ def _places(body: Body, at: float, held, q) -> np.ndarray:
     ex = np.stack([np.cos(h), np.sin(h), a], -1)
     ex /= np.linalg.norm(ex, axis=1)[:, None]
     ey = np.stack([-np.sin(h), np.cos(h), b], -1)
-    ez = np.cross(ex, ey)
+    ez = VL.cross(ex, ey)
     ez /= np.linalg.norm(ez, axis=1)[:, None]
-    ey = np.cross(ez, ex)
+    ey = VL.cross(ez, ex)
     R = np.stack([ex, ey, ez], -1)
     t, r = q[:, 1], q[:, 2]
     ct, st, cr, sr = np.cos(t), np.sin(t), np.cos(r), np.sin(r)

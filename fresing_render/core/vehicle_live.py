@@ -33,6 +33,7 @@ SWING = math.sqrt(2.0) / R.PLANE_S   # rad/s: the carrying plane swings after th
 LATE = 2.0 / SWING                # s that takes it: so far ahead of the wheels it looks at the ground
 AHEAD = 0.75                      # m: so far ahead it looks for what it has to climb
 EVERY = 0.05                      # m between two looks ahead
+AGAIN = 0.4                       # m it goes before it looks again whether the ground ahead is steep, and whether its tiles are there
 STEEP = 0.9                       # m per m: ground ahead that is nowhere steeper needs no such look
 SOON = 1.2                        # s of way whose ground is laid ahead
 MOST = 0.25                       # s: a longer pause is no drive
@@ -54,7 +55,7 @@ class LiveRide:
         self.steered = np.array([w.steered for w in self.wheels])
         self.sizes = R._sizes(b)
         self.far = float(np.hypot(self.wx - self.at, self.wy).max())
-        self.reach = float(max(w.r + w.w / 2 for w in self.wheels)) + VG.CELL
+        self.reach = float(max(w.r + w.w / 2 for w in self.wheels)) + VG.CELL + AGAIN
         w2 = SWING * SWING                                             # the plane: one step of DT, the pull held during it
         self.swing = np.array([[1.0 - w2 * DT * DT / 2, DT - SWING * DT * DT], [-w2 * DT, 1.0 - 2.0 * SWING * DT]])
         self.t = None
@@ -87,7 +88,7 @@ class LiveRide:
         return out, cx, cy
 
     def _lay(self, x, y, h, bend, raw, ahead) -> None:
-        """The ground's tiles under the wheels now, and a few of those they come to."""
+        """The ground's tiles under the wheels where they are and come to at once, and a few of those further on (``ahead``)."""
         lay = getattr(self.ground, "missing", None)
         if lay is None:
             return
@@ -100,29 +101,22 @@ class LiveRide:
             code, z = lay((cx.T[..., None] + dx).ravel(), (cy.T[..., None] + dy).ravel(), np.repeat(z.T.ravel(), 9))
             self.ground.lay(code[:self.tiles], z[:self.tiles])
 
-    tiles = 2                                                          # laid ahead per picture at most
+    tiles = 3                                                          # laid ahead at once at most
 
-    def _ahead(self, u, v, r, x, y, h, bend, raw) -> tuple | None:
-        """What the wheels meet next: (looks (wheels, n), cx, cy), or None where nothing is steep."""
-        fast = math.hypot(u, v) + abs(r) * self.far
-        if fast < 0.02:
-            return None
-        n = int(AHEAD / EVERY)
-        px, py, ph = _along(x, y, h, u, v, r, np.arange(1, n + 1) * EVERY / fast)
-        cx, cy, hw, z, _up, _b = self._wheels(np.r_[x, px], np.r_[y, py], np.r_[h, ph], bend, raw)
-        self._need(cx, cy, z)
-        d = np.linspace(-1.0, 1.0, 9)[:, None] * self.wr[:, None, None]      # (a coarse look first: is anything steep there?)
+    def _look_out(self, u, v, r, x, y, h, bend, raw, fast: float) -> None:
+        """Every ``AGAIN`` m, and when it turns its wheels or goes the other way: are the tiles there, is the ground ahead steep?"""
+        head = np.array([u, v, r * self.far]) / fast
+        if self.clear > 0.0 and abs(bend - self.clear_bend) * AHEAD < 0.02 and np.abs(head - self.clear_way).max() < 0.05:
+            return
+        s = np.array([0.0, 0.25, 0.5, 0.75, 1.0]) * (AHEAD + AGAIN + LATE * fast) / fast
+        now = _along(x, y, h, u, v, r, s)
+        self._lay(*now, bend, raw, _along(x, y, h, u, v, r, np.linspace(0.3, SOON, 4)))
+        self.clear, self.clear_bend, self.clear_way = AGAIN, bend, head
+        n = int((AHEAD + AGAIN) / EVERY)
+        cx, cy, hw, z, _up, _b = self._wheels(*_along(x, y, h, u, v, r, np.arange(n + 1) * EVERY / fast), bend, raw)
+        d = np.linspace(-1.0, 1.0, 9)[:, None] * self.wr[:, None, None]      # (a coarse look: is anything steep there?)
         q = self.ground.height(cx[:, None] + d * np.cos(hw)[:, None], cy[:, None] + d * np.sin(hw)[:, None], z[:, None])
-        if (np.abs(np.diff(q, axis=2)) < STEEP * EVERY).all():
-            return None
-        return self._looks(px, py, ph, bend, raw)
-
-    def _need(self, cx, cy, z) -> None:
-        lay = getattr(self.ground, "missing", None)
-        if lay is not None:
-            r = self.reach
-            q = np.array([[-r, -r], [-r, r], [r, -r], [r, r]])
-            self.ground.lay(*lay((cx[..., None] + q[:, 0]).ravel(), (cy[..., None] + q[:, 1]).ravel(), np.repeat(z.ravel(), 4)))
+        self.steep = bool((np.abs(np.diff(q, axis=2)) >= STEEP * EVERY).any())
 
     # -------------------------------------------------------------------------------------------- the drive
 
@@ -133,6 +127,7 @@ class LiveRide:
         self.on = np.array([x, y, h], float)                           # where the carrying plane is meant for
         self.pose = np.array([x, y, h], float)
         self.vel, self.acc, self.bend = np.zeros(3), np.array([along, across], float), self._bend(bend)
+        self.clear, self.steep = 0.0, False
         raw = np.array([z, 0.0, 0.0])
         for _ in range(3):
             self._lay(x, y, h, self.bend, raw, None)
@@ -166,9 +161,9 @@ class LiveRide:
         raw, self.on = self.raw, p1
         fast = math.hypot(u, v) + abs(r) * self.far
         moved = float(np.hypot(*(p1 - p0)[:2]) + abs(p1[2] - p0[2]) * self.far)
-        if fast > 0.02 or moved > 1e-6:
-            s = np.linspace(0.3, SOON, 4)
-            self._lay(np.array([p0[0], x]), np.array([p0[1], y]), np.array([p0[2], h]), bend, raw, _along(x, y, h, u, v, r, s))
+        self.clear -= moved
+        if fast > 0.02:
+            self._look_out(u, v, r, x, y, h, bend, raw, fast)
         # ---- how high the ground lifts the wheels on the way here, and what they have to climb ahead of it
         want = self.want                                               # (what the plane swings after: the ground they will stand on soon)
         if moved > 1e-6 or fast > 0.02 or bend != self.bend:
@@ -179,10 +174,10 @@ class LiveRide:
             real, cx, cy = self._looks(*way, bend, raw)
             want = self.pin @ real[:, -1]
             real, cx, cy = real[:, :-1], cx[:, :-1], cy[:, :-1]
-            more = self._ahead(u, v, r, x, y, h, bend, raw)
-            if more is None:
+            if not self.steep or fast <= 0.02:
                 lift = R._climbs(real, cx, cy) if n > 1 else real
             else:
+                more = self._looks(*_along(x, y, h, u, v, r, np.arange(1, int(AHEAD / EVERY) + 1) * EVERY / fast), bend, raw)
                 lift = R._climbs(*(np.concatenate([a, b], 1) for a, b in zip((real, cx, cy), more)))[:, :n]
             # (what it sees only now - it turned its wheels, it starts off again - does not throw it up)
             most = self.extra[:, None] + max(1.0, 1.5 * R.CLIMB * fast) * gap * e
@@ -246,6 +241,7 @@ class LiveRide:
     def back_to(self, mark: tuple) -> None:
         for k, v in zip(self.KEPT, mark):
             setattr(self, k, np.copy(v) if isinstance(v, np.ndarray) else v)
+        self.clear = 0.0
 
 
 class LiveRoll:

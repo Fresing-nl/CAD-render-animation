@@ -21,6 +21,8 @@ asked with the way's height there (``z``), which says the level.
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 import numpy as np
 
 CELL = 0.05                       # m between two heights
@@ -416,16 +418,22 @@ def _between(H, every: int, axis: int) -> np.ndarray:
     return np.moveaxis(out, 0, axis)
 
 
+@lru_cache(maxsize=256)
+def _disc(r: float, width: float, across: int) -> tuple:
+    """The points of a wheel's round that ``rest`` lays on the ground: (ahead, to the left, over the hub's depth)."""
+    n = max(int(np.ceil(2.75 * r / 0.03)) | 1, 13)
+    dx = r * np.sin(np.linspace(-1.37, 1.37, n))                       # (closer together where the round is steep)
+    dw = np.linspace(-width / 2, width / 2, across) * 0.9 if across > 1 and width > 0 else np.zeros(1)
+    return dx, dw, np.sqrt(np.maximum(r * r - dx * dx, 0.0))
+
+
 def rest(ground, x, y, heading, z, r: float, width: float, bank=0.0, across: int = 3) -> np.ndarray:
     """How high the centre of a wheel sits that rests on the ground at (x, y), rolling towards ``heading`` (arrays (n,)); ``z`` =
     the way's height there, ``bank`` = how much the tyre leans with its vehicle (up per metre to the left).
     ``ground.height(x, y, z)``."""
     x, y, h, z = (np.asarray(v, float).ravel() for v in (x, y, heading, z))
     bank = np.broadcast_to(np.asarray(bank, float).ravel(), x.shape)
-    n = max(int(np.ceil(2.75 * r / 0.03)) | 1, 13)
-    dx = r * np.sin(np.linspace(-1.37, 1.37, n))                       # (closer together where the round is steep)
-    dw = np.linspace(-width / 2, width / 2, across) * 0.9 if across > 1 and width > 0 else np.zeros(1)
-    up = np.sqrt(np.maximum(r * r - dx * dx, 0.0))
+    dx, dw, up = _disc(float(r), float(width), across)
     out = np.empty(len(x))
     for a in range(0, len(x), 20_000):
         b = slice(a, a + 20_000)

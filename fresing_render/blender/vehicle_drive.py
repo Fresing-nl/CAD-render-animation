@@ -234,8 +234,9 @@ def _steering(k, item, rig, sp, js, track, f0: int, fps: float, label: str) -> t
             return None, f0
         k.warnings.append(f"'{label}' goes as '{drive_models.title(drive.read(item).kind)}': where that turns or slides as no wheels can, the wheels of "
                           f"'{rig.name}' slip. Pick a {drive_models.title(kind).lower()} under Drives as")
-    W = drive_car.wheels(m, track)
-    W.bend, W.crab = LV.stood(drive.read(item).extra, track.t, np.hypot(track.u, track.v), W.bend, W.crab, m.kmax)      # (0916b)
+    d = drive.read(item)
+    W = drive_car.wheels(m, track, d.as_driven)
+    W.bend, W.crab = LV.stood(d.extra, track.t, np.hypot(track.u, track.v), W.bend, W.crab, m.kmax)      # (0916b)
     k.warnings += [f"'{label}': {t}" for t in W.notes]
     side, over = np.abs(W.crab) > SIDEWAYS, js.get("crab")             # task 0847f: all its wheels the same way
     if over is not None and over.follows:
