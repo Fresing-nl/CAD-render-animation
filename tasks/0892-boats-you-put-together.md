@@ -141,7 +141,8 @@ The way of b with `BOAT-WAY.md`, each type in two or three sizes, its set-ups, e
 - **What moves:** screws, rudders, pods, radar, wheelhouses that rise (old tug, pusher), cranes, the dredger's ladder and cutter, spuds, the hose crane, boom + hook of the crane barge, doors. At work: tow rope out, mast laid down, crane up, digging, spuds down.
 - **A kit for harbour boats:** `harbour_kit.py`, `_harbour.py`, `_barge.py` (0892e uses it). How it is laid out: `tasks/layout/0892d.md`.
 - **The steel work boat is not in here:** 0892b, part 2, has made it.
-- **Touched outside the boats' own files:** `tools/boat_pictures.py` (high boats fit in the picture), `looks.py` (planks, rust, concrete, stone), `tests/test_ship_frame.py` (a fin or guard may hang under the draught that is said).
+- **Touched outside the boats' own files:** `tools/boat_pictures.py` (high boats fit in the picture), `looks.py` (planks, rust, concrete, stone), `tests/test_ship_frame.py` (a fin or guard may hang under the draught that is said),
+  `tools/ci_layout.py` (7 minutes of work per job instead of 6.5: `main` stood exactly at the limit of 178 jobs; 163 now, a run lasts as long).
 
 **Tested and measured** (web machine, 4 cores)
 

@@ -1573,7 +1573,11 @@
   "tests/test_tour_clash_3.py::test_tour_set_has_no_clash[multi_lift]": 104.3,
   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[toolpath]": 76.9,
   "tests/test_tour_clash_3.py::test_tour_set_has_no_clash[vehicles]": 84.2,
-  "tests/test_tour_clash_7.py::test_tour_set_has_no_clash[workshop_crane]": 57.8
+  "tests/test_tour_clash_7.py::test_tour_set_has_no_clash[workshop_crane]": 57.8,
+  "tests/test_ship_frame.py::test_a_laden_ship_keeps_its_triangles[0]": 29.3,
+  "tests/test_ship_frame.py::test_a_laden_ship_keeps_its_triangles[1]": 22.1,
+  "tests/test_ship_frame.py::test_a_laden_ship_keeps_its_triangles[2]": 38.7,
+  "tests/test_ship_frame.py::test_a_laden_ship_keeps_its_triangles[3]": 29.6
  },
  "_history": {
   "real_app": {
@@ -9044,6 +9048,18 @@
     44.4,
     57.8,
     55.8
+   ],
+   "tests/test_ship_frame.py::test_a_laden_ship_keeps_its_triangles[0]": [
+    29.3
+   ],
+   "tests/test_ship_frame.py::test_a_laden_ship_keeps_its_triangles[1]": [
+    22.1
+   ],
+   "tests/test_ship_frame.py::test_a_laden_ship_keeps_its_triangles[2]": [
+    38.7
+   ],
+   "tests/test_ship_frame.py::test_a_laden_ship_keeps_its_triangles[3]": [
+    29.6
    ]
   }
  }

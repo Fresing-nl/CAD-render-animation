@@ -58,7 +58,8 @@ TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 # the Learning hub's PC-check line in four). 6 gave ~95 jobs; the owner asked for at least ~125.
 # Task 0848 (23 Dec 2026): 6.5 – at 5 a full run had grown to ~190 jobs, more than three runs at once can hold
 # (ci_precheck.layout_too_big); ~163 now, and the longest single piece, which sets the run's length, is the same.
-TARGET_MIN = 6.5
+# Task 0892d (26 Dec 2026): 7 – main stood exactly at the rule's 178 jobs; 163 now, the same longest piece.
+TARGET_MIN = 7.0
 WIN_TARGET_MIN = None              # the Windows pieces' target (None: TARGET_MIN)
 
 # pytest-xdist (task 0583 trial 2: two groups 2.3x and 2.9x faster on GitHub's 4-core runner, no test broken)
