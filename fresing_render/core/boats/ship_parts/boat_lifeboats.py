@@ -146,9 +146,9 @@ def tapes(can, spots, mat="reflex", w=.05):
     for x, a, s, l, how in spots:
         q = can.place(x, a, s)
         if how in "-+":
-            out += K.patch(q, [(-l / 2, -w / 2), (l / 2, -w / 2), (l / 2, w / 2), (-l / 2, w / 2)], mat, .004, "TAPE", .2)
+            out += K.patch(q, [(-l / 2, -w / 2), (l / 2, -w / 2), (l / 2, w / 2), (-l / 2, w / 2)], mat, .006, "TAPE", by(.1, .2, .2))
         if how in "|+":
-            out += K.patch(q, [(-w / 2, -l / 2), (w / 2, -l / 2), (w / 2, l / 2), (-w / 2, l / 2)], mat, .0045, "TAPE", .2)
+            out += K.patch(q, [(-w / 2, -l / 2), (w / 2, -l / 2), (w / 2, l / 2), (-w / 2, l / 2)], mat, .0065, "TAPE", by(.1, .2, .2))
     return out
 
 
@@ -194,7 +194,9 @@ CLOSED = Plan((
     H.Line(((-4.12, .34, .06), (-3.5, .70, -.34), (-2.4, 1.00, -.46), (.0, 1.13, -.50), (2.2, .98, -.46), (3.2, .62, -.22), (3.8, .23, .16), (4.08, .0, .40)), .045, 3),
     H.Line(((-4.15, .60, .62), (-3.5, 1.02, .62), (-2.4, 1.32, .62), (.0, 1.43, .62), (2.2, 1.27, .645), (3.2, .90, .68), (3.8, .47, .715), (4.17, .0, .73)))),
     .62, fine=(16, 40), main=(-.5, .5), spots={"prop": ((-3.72, .0, -.52, .30, -.10),)})
-CLOSED_OWN = {"over": (.13, .13), "wide": 3.0, "side": ((-4.14, 0), (-4.12, .42), (-3.98, .86), (-3.55, 1.22), (-2.7, 1.43), (-1.0, 1.54), (1.0, 1.52), (2.4, 1.32), (3.25, .98), (3.80, .58), (4.08, .26), (4.16, 0))}
+CLOSED_OWN = {"over": (.13, .13), "wide": 3.0, "side": ((-4.14, 0), (-4.13, .40), (-4.04, .80), (-3.72, 1.12), (-2.9, 1.28), (-1.0, 1.36), (1.0, 1.345), (2.5, 1.21), (3.35, .96), (3.86, .57), (4.09, .26), (4.16, 0))}
+
+HOOKS = (-3.74, 3.56)                                                 # where her lifting hooks stand
 
 
 def _closed_form(v):
@@ -334,14 +336,14 @@ def _lifeboat(v):
     tx = S(-2.55)
     top = _tower(can, tx, k, v.tower, parts, moves)
     # hooks fore and aft, standing in a dark well of the roof
-    for x, turn in ((S(3.42), 0), (S(-3.62), 180)):
+    for x, turn in ((S(HOOKS[1]), 0), (S(HOOKS[0]), 180)):
         z = can.z(x)
         q = can.place(x, 90, 1)
         if not light():
             parts += K.patch(q, soft([(-.30, -.22), (.30, -.22), (.30, .22), (-.30, .22)], .09, 4), "black", .004, "HOOK WELL", FINE())
         parts += release_hook((x, 0, z - .06), turn, 1.25 if k < 1.3 else 1.6)
     names = [(S(.75), 1), (S(-.75) if big else S(.75), -1)]
-    dw, dh = .74, .98 * min(1.25, hi)
+    dw, dh = .74, .90 * min(1.30, hi)
     for n, (x, s) in zip("ps", names):
         parts += door(can.place(x, 46, s), dw, dh, "tube", (-.20, .10, .20, .34), "door_" + n, moves, "Side door", left=s > 0)
     if big:                                                                                             # larger ones have two a side
@@ -366,10 +368,10 @@ def _lifeboat(v):
         P = [can.at(S(x), a if s > 0 else 180 - a, d)[0] for x, d in ((-1.75, 0), (-1.70, .10), (-1.0, .10), (0, .10), (1.0, .10), (1.62, .10), (1.67, 0))]
         parts.append(tube("ROOF RAIL", "rail", F._soft(P, .05), .016, by(9, 6, 4)))
         parts += [tube("ROOF RAIL POST", "rail", [can.at(S(x), a if s > 0 else 180 - a, d)[0] for d in (0, .10)], .012, by(8, 5, 4)) for x in (-1.0, -.35, .35, 1.0)]
-        P = [can.at(S(x), 24 if s > 0 else 156, d)[0] for x, d in ((2.35, 0), (2.4, .07), (2.95, .07), (3.0, 0))]
-        parts.append(tube("GRAB RAIL", "rail", F._soft(P, .04), .013, by(9, 6, 4)))
-        parts += K.letters(v.name, .17 * k, can.place(S(2.25), 15, s), "black", off=.004)
-    spots = [(S(x), a, s, .34, "-") for s in (1, -1) for x, a in ((-3.1, 20), (-1.9, 20), (3.1, 20), (.65, 14), (-.1, 78))]
+        P = [can.at(S(x), 24 if s > 0 else 156, d)[0] for x, d in ((2.85, 0), (2.9, .07), (3.4, .07), (3.45, 0))]
+        parts += [tube("GRAB RAIL", "rail", F._soft(P, .04), .013, by(9, 6, 4))] if big else []                                          # (a short boat has no room for it beside her name)
+        parts += K.letters(v.name, .17 * k, can.place(S(2.10), 14, s), "black", off=.007)
+    spots = [(S(x), a, s, .34, "-") for s in (1, -1) for x, a in ((-3.1, 20), (-1.9, 20), (3.45, 12), (.65, 14), (-.1, 78))]
     parts += tapes(can, spots + [(S(1.12), 90, 1, .62, "+"), (S(-.95), 90, 1, .62, "+")])
     if v.spray == "yes":                                                                                # pipes that keep her wet in burning oil
         for a in (56, 124):
@@ -460,7 +462,7 @@ def _free_fall(v):
         P = [can.at(S(x0), 62 if s > 0 else 118, d)[0] for x0, d in ((-1.20, 0), (-1.14, .09), (-.4, .09), (.5, .09), (1.5, .09), (2.02, .09), (2.08, 0))]
         parts.append(tube("ROOF RAIL", "rail", F._soft(P, .05), .016, by(9, 6, 4)))
         parts += [tube("ROOF RAIL POST", "rail", [can.at(S(x0), 62 if s > 0 else 118, d)[0] for d in (0, .09)], .012, by(8, 5, 4)) for x0 in (-.5, .2, .9, 1.5)]
-        parts += K.letters(v.name, .17 * k, can.place(S(1.35), 15, s), "black", off=.004)
+        parts += K.letters(v.name, .17 * k, can.place(S(1.35), 15, s), "black", off=.007)
         # what she slides on: a bar along her, low at her side
         t = np.linspace(S(-2.9), S(1.9), by(24, 14, 4))
         parts.append(F.outward(kit.bar("SLIDE BAR", "alu", [(a, s * f.side(a, f.Z(-.12)), f.Z(-.12)) for a in t], [(-.02, -.045), (.055, -.035), (.055, .035), (-.02, .045)], up=(0, s, 0))))
@@ -498,11 +500,12 @@ def _extent(own, form_, high):
 
 
 ASKS = ("length", "beam", "depth", "draught", "name", "port", "busy")
+# (``family`` "tube": like a rubber boat's, her name lies on a skin that is no part of the body that floats)
 MODULES = (
-    Hull("lifeboat_closed_hull", "Closed lifeboat", _lifeboat, form=_closed_form, ships=SHIPS, weight=0, asks=ASKS, size=lambda v: (v.length, v.beam, v.depth), extent=_extent(CLOSED_OWN, _closed_form, 2.65), distant=lambda v: _egg_far(v, _closed_form(v), _high(v)),
+    Hull("lifeboat_closed_hull", "Closed lifeboat", _lifeboat, family="tube", form=_closed_form, ships=SHIPS, weight=0, asks=ASKS, size=lambda v: (v.length, v.beam, v.depth), extent=_extent(CLOSED_OWN, _closed_form, 2.65), distant=lambda v: _egg_far(v, _closed_form(v), _high(v)),
          fields=(pick("tower", "Where the helmsman looks out", (("cupola", "A small house of glass"), ("dome", "A clear dome", .6)), "Hull"), pick("lower", "Below the collar", (("orange", "In her colour"), ("white", "White", .5)), "Hull"),
                  pick("spray", "Pipes that keep her wet in a fire", (("no", "No"), ("yes", "Yes", .4)), "Hull"), pick("hatch", "Roof hatch", (("shut", "Shut"), ("open", "Somebody looks out", .3)), "Hull"))),
-    Hull("lifeboat_free_fall_hull", "Lifeboat that falls free", _free_fall, form=_free_form, ships=SHIPS, weight=0, asks=ASKS, size=lambda v: (v.length, v.beam, v.depth), extent=_extent(FREE_OWN, _free_form, 2.6), distant=lambda v: _egg_far(v, _free_form(v), _high(v))),
-    Drive("lifeboat_screw", "One propeller in a steering ring", _screw, weight=0, asks=("spots",), what="prop", count=lambda v: 1, rooms=lambda v: tuple((x - 1.5 * r, x + 3.0 * r, y - 1.15 * r, y + 1.15 * r, z - 1.15 * r, z + 1.2 * r) for x, y, z, r, _t in v.spots), mass=lambda v: .12, ships=SHIPS,
+    Hull("lifeboat_free_fall_hull", "Lifeboat that falls free", _free_fall, family="tube", form=_free_form, ships=SHIPS, weight=0, asks=ASKS, size=lambda v: (v.length, v.beam, v.depth), extent=_extent(FREE_OWN, _free_form, 2.6), distant=lambda v: _egg_far(v, _free_form(v), _high(v))),
+    Drive("lifeboat_screw", "One propeller in a steering ring", _screw, weight=0, asks=("spots",), what="prop", count=lambda v: 1, rooms=lambda v: tuple((x - 1.5 * r, x + 3.0 * r, y - 1.15 * r, y + 1.15 * r, z - 1.15 * r, max(t + .28, z + 1.35 * r)) for x, y, z, r, t in v.spots), mass=lambda v: .12, ships=SHIPS,
           high=lambda v: .01),
 )

@@ -82,7 +82,7 @@ def _cabin_rib(v):
     parts = skin(f, M, mats[1], "lining", "grit")
     h, got = rubber(f, RING, .285 * k, mats, (.70, .14), panel=(.20, .36), seams=6)
     parts += got + spray_rails(f, f.stern + .02, 3.7)
-    top, up = arched(f, X(WELL[1]) - .06, X(NOSE), .20, "white" if mats[0] != "white" else "house")
+    top, up = arched(f, X(WELL[1]) - .44, X(NOSE), .20, "white" if mats[0] != "white" else "house")
     parts += top
     if light():
         return Model(parts, (V, T))
@@ -93,7 +93,7 @@ def _cabin_rib(v):
         for q in (.17, .40, .80):
             parts += strap_handle(h, m(q), 96)
         a, b = sorted((m(.42), m(.94)))
-        parts += grab_line(h, a, b, 46, .66, .045) + K.letters(v.name, .16 * k, h.place(m(.68), 20, -1), mat="white" if v.tube in ("black", "own") else "mark", off=.0075)
+        parts += grab_line(h, a, b, 64, .66, .035) + K.letters(v.name, .16 * k, h.place(m(.68), 18, -1), mat="white" if v.tube in ("black", "own") else "mark", off=.012)
     # the cockpit aft: a bench over the engines' hatch, lockers along the sides, a towing post
     y = lambda q: f.side_wall(X(q))                                                                     # noqa: E731
     parts += [box("HATCH RIM", "alu", (.94, 1.24 * k, .008), (X(-3.30), 0, z + .004), .003), box("HATCH", "grit", (.88, 1.18 * k, .012), (X(-3.30), 0, z + .008), .003)]
@@ -197,7 +197,7 @@ def _rib_cabin(v):
             P = [(a + .1, s * (w - .16), z - .05), (a + .18, s * (w - .16), z + .07), (b - 1.30, s * (w - .16), z + .07), (b - 1.22, s * (w - .16), z - .05)]
             parts.append(pipe("ROOF RAIL", "rail", P, .014, soft=.06))
             parts += [cyl("ROOF POST", "rail", (t, s * (w - .16), z - .04), (t, s * (w - .16), z + .07), .010) for t in np.linspace(a + .7, b - 1.8, max(1, int((L - 2) / .8)))]
-            parts.append(pipe("TOP LEG", "alu", [(a - .50, s * (w - .02), 1.97), (a - .42, s * (w + .0), 1.0), (a - .03, s * (w + .02), .70)], .020, soft=.22))
+            parts.append(pipe("TOP LEG", "alu", [(a - .50, s * (w - .02), 1.97), (a - .42, s * (w + .0), 1.40), (a - .03, s * (w + .02), 1.10)], .020, soft=.22))
         if v.raft == "yes":
             parts += F.turned(K.raft((0, 0, 0), 90, 1.10, .27), t=(a + .22, 0, z + .02))
     _gear_on(parts, lamps, moves, a + .92, z, w, .50)
@@ -249,8 +249,8 @@ def _daughter(v):
     r = .195 * k
     h = Hose(f.ring(D_RING, by(170, 90, 27)), r)
     parts.append(_round(h, "COLLAR", "fender", by(26, 16, 7)))
-    parts += spray_rails(f, f.stern + .02, 3.9, (.36, .68, .97), "tube", .07, .05)
-    top, up = arched(f, X(D_WELL[1]) - .06, X(D_NOSE), .13, "tube", None, 4)
+    parts += spray_rails(f, f.stern + .02, 3.9, (.34, .62, .88), "tube", .06, .045)
+    top, up = arched(f, X(D_WELL[1]) - .48, X(D_NOSE), .13, "tube", None, 4)
     parts += top
     if light():
         return Model(parts, (V, T))
@@ -270,7 +270,7 @@ def _daughter(v):
             zz = f.Z(.48)
             parts.append(_out(grid("TAPE", "reflex", E([[side(q, zz - .03, s), side(q, zz + .03, s)] for q in x]), len(x), 2, 60), (0, s, 0)))
         P = lambda a, b, s=s: (E(side(X(1.15) - s * a, f.Z(.36) + b, s)), E((0, s, 0)))                 # noqa: E731
-        parts += K.letters(v.name, .20 * k, P, "white", off=.004)
+        parts += K.letters(v.name, .20 * k, P, "white", off=.012)
         # where people are taken from the water: a lower rail with a net rolled up at the cockpit's side
         a, b = X(-4.35), X(-3.05)
         e = lambda q: f.side_wall(q) + .13                                                              # noqa: E731
@@ -380,7 +380,8 @@ def _far_house(v, h0=1.95, back=.0):
 def _rooms(v, top, back):
     L, w = v.long, v.wide / 2
     a = -L / 2 + (.92 if back else L - 1.95 + .36)
-    return ((-L / 2, L / 2, -w - .08, w + .08, 0, top), *(((-L / 2 - .62, -L / 2, -w - .05, w + .05, 1.7, top),) if back else ()), (a - .55, a + .35, -w, w, top, top + 2.75))
+    return ((-L / 2, L / 2, -w - .08, w + .08, 0, top), *(((-L / 2 - .62, -L / 2, -w - .05, w + .05, 1.02, top),) if back else ()), (-L / 2 - .16, -L / 2, -.6, .6, 0, 1.9),
+            (-L / 2 - .12, -L / 2 + 1.75, -w, w, 1.6, 3.05), (a - .55, a + .35, -w, w, top, top + 2.75), (L / 2 - 1.1, L / 2 - .7, -.2, .5, top, top + .4))
 
 
 MODULES = (

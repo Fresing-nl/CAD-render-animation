@@ -330,12 +330,12 @@ def _daughter(v):
 
 # --------------------------------------------------------------------------------------------- the closed lifeboat's: a pair of arms
 def _l_sizes(v):
-    from .boat_lifeboats import _high, canopy
+    from .boat_lifeboats import HOOKS, _high, canopy
     _sp, lay = _laid("lifeboat_closed", v.long, False, ())
     f, hv = lay.form, lay.hull_v
     k = 1.25 if f.k < 1.3 else 1.6
     can = canopy(f, _high(hv))
-    hooks = [E([x, 0, can.z(x) - .06 + .375 * k]) for x in (f.S(-3.62), f.S(3.42))]
+    hooks = [E([x, 0, can.z(x) - .06 + .375 * k]) for x in (f.S(HOOKS[0]), f.S(HOOKS[1]))]
     return f, float(f.draught) + .55, hooks, float(f.whole), can
 
 

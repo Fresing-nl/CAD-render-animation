@@ -156,7 +156,10 @@ def _out(p, way):
 def slab(name, mat, outline, y0, y1, r=.03, corner=.04, seg=None, node="body", bend=None, angle=32):
     """A moulded body: its outline from the side [(x, z)], from ``y0`` to ``y1``, all its edges round. ``bend(V)`` may curve it."""
     k = by(5, 3, 1) if seg is None else seg
-    C = rounded(outline, corner, k)
+    if light():
+        r = 0
+        corner = 0 if corner <= .06 else corner
+    C = rounded(outline, corner, k) if corner else outline
     C = E(C)[np.r_[True, np.linalg.norm(np.diff(C, axis=0), axis=1) > 1e-5]]
     if np.sum(C[:, 0] * np.roll(C[:, 1], -1) - np.roll(C[:, 0], -1) * C[:, 1]) < 0:
         C = C[::-1]
@@ -450,7 +453,7 @@ def spray_rails(f, x0, x1, shares=(.36, .70), mat="railing", w=.05, h=.035):
         return []
     out = []
     for q in shares:
-        x = np.linspace(x0, f.X(x1) if x1 < 90 else f.bow, by(24, 12, 5))
+        x = np.linspace(x0, f.X(x1) if x1 < 90 else f.bow, by(26, 18, 5))
         ych = np.interp(x, f._x, f._yz[1, 0]) * q
         z = E([f.under(a, y) for a, y in zip(x, ych)])
         for s in (1, -1):
@@ -588,7 +591,7 @@ def _rib(v):
                 parts += strap_handle(h, m(half * q), 96)
             a, b = sorted((m(half * .24), m(half * .93)))
             parts += grab_line(h, a, b, 150)
-            parts += K.letters(v.name, .15 * f.k, h.place(m(half * .70), 22, -1), mat="mark", off=.0075)
+            parts += K.letters(v.name, .15 * f.k, h.place(m(half * .70), 22, -1), mat="mark", off=.012)
         parts += people(v, f)
         # a mooring rope over the bow and one in the cockpit
         parts += K.coil((f.X(2.35), -.42 * f.k, f.deck(0)), .19, 4, .020, seed=3)
@@ -693,8 +696,8 @@ def _console_rooms(v):
     a, b = _long(v)
     d = -(a + b) / 2
     top = v.cover == "top"
-    out = [(a + d, d + .1, -.62, .62, 0, 1.25), (d, b + d, -.64, .64, 0, 1.80)]
-    return tuple(out + ([(d - 1.20, d + .92, -.80, .80, 1.95, 2.45), (d - 1.05, d + .5, -.45, .45, 2.45, 3.30)] if top else []))
+    out = [(a + d, d + .1, -.68, .68, 0, 1.70), (d, b + d, -.68, .68, 0, 1.80)]
+    return tuple(out + ([(d - 1.20, d + .92, -.80, .80, 1.95, 2.45), (d - 1.45, d + .5, -.72, .72, 2.45, 5.20)] if top else []))
 
 
 # --------------------------------------------------------------------------------------------- the arch over her stern
@@ -871,8 +874,8 @@ def _rescue(v):
             x = np.linspace(X(x0), X(x1), by(10, 6, 2))
             zz = f.Z(.30)
             parts.append(_out(grid("TAPE", "reflex", E([[out(q, zz - .028, s), out(q, zz + .028, s)] for q in x]), len(x), 2, 60), (0, s, 0)))
-        P = lambda a, b, s=s: (E(out(X(-1.75) - s * a, f.Z(.27) + b, s)), E((0, s, 0)))                                 # noqa: E731
-        parts += K.letters("RESCUE", .22 * k, P, "white", off=.004)
+        P = lambda a, b, s=s: (E(out(X(-1.75) - s * a, f.Z(.17) + b, s)), E((0, s, 0)))                                 # noqa: E731
+        parts += K.letters("RESCUE", .22 * k, P, "white", off=.012)
         # hand rails on the gunwale, cleats, lifting points
         w = lambda q: f.side_wall(X(q)) + .10                                                           # noqa: E731
         zt = lambda q: f.top(X(q))                                                                      # noqa: E731
@@ -963,7 +966,7 @@ MODULES = (
          extent=lambda v: (lambda f: (f.stern - R_OVER[0], f.bow + R_OVER[1], f.whole / 2 + .02, f.top(f.bow) + .5, f.draught + .03))(_rescue_form(v)), distant=_rescue_far,
          fields=(pick("collar", "Colour of the collar", (("black", "Black"), ("orange", "Orange"), ("grey", "Grey", .5)), "Hull"), PEOPLE("Hull"))),
     House("rescue_console", "Low console with a lifting post and seats astride", _rescue_console, ships=SHIPS, weight=0, share=0, places=("middle",), size=lambda v: (1.20 + .95 * v.seats, 1.10, 1.65),
-          rooms=lambda v: (lambda d: ((-.25 - .95 * v.seats + d, d + .1, -.60, .60, 0, 1.25), (d, d + .95, -.46, .46, 0, 1.65)))(-(.70 - .95 * v.seats) / 2),
+          rooms=lambda v: (lambda d: ((-.25 - .95 * v.seats + d, d + .1, -.66, .66, 0, 1.65), (d, d + .95, -.46, .46, 0, 1.65)))(-(.70 - .95 * v.seats) / 2),
           roof=lambda v: (0.0, 0.0, 0.0, 1.65), eye=lambda v: (-.4 - (.70 - .95 * v.seats) / 2, 1.45), mass=lambda v: .20 + .05 * v.seats + (.17 * v.seats if v.people != "none" else 0), high=lambda v: .65,
           fields=(Number("seats", "Rows of seats", 1, 3, 1, "", True, "House"), PEOPLE("House")), auto={"seats": lambda f: max(1, min(3, int((f["length"] - 5.02) / .95)))}),
     Thing("rescue_frame", "Frame aft that turns her upright", _frame, where="aft", ships=SHIPS, weight=0, fields=(Number("wide", "Breadth", 1.2, 2.6, .02, "m", True, "Ends"), pick("upright", "What turns her upright", (("box", "A box of foam"), ("bag", "A bag that blows up")), "Ends")),
@@ -977,6 +980,6 @@ MODULES = (
     Thing("rib_arch", "Arch aft with radar and lamps", _arch, where="aft", ships=SHIPS, weight=0, fields=(Number("wide", "Breadth", 1.4, 2.6, .02, "m", True, "Ends"),), auto={"wide": lambda f: min(2.6, max(1.4, f["wide"] - .36))}, mass=.07, size=lambda v: (.86, v.wide + .1, 4.1),
           rooms=lambda v: ((-.50, .36, -v.wide / 2 - .05, v.wide / 2 + .05, 0, 2.0), (-.50, .15, -v.wide / 2, v.wide / 2, 2.0, 4.1))),
     Drive("rib_outboards", "Outboard engines", _outboards, weight=0, fields=(Number("count", "How many", 1, 3, 1, "", True, "Drive"),), asks=("spots",), what="engine", count=lambda v: int(v.count), auto={"count": lambda f: 1 if f["length"] < 7.6 else 2},
-          rooms=lambda v: tuple((x - .80, x + .1, y - .25, y + .25, z - 1.15, z + .80) for x, y, z, _k, _t in v.spots), mass=lambda v: .27 * len(v.spots), ships=SHIPS, high=lambda v: .3),
+          rooms=lambda v: tuple((x - .80, x + .40, y - .25, y + .25, z - 1.15, z + .80) for x, y, z, _k, _t in v.spots), mass=lambda v: .27 * len(v.spots), ships=SHIPS, high=lambda v: .3),
     Drive("rib_jets", "Water jets", _jets, weight=0, fields=(Number("count", "How many", 1, 2, 1, "", True, "Drive"),), asks=("spots",), what="jet", count=lambda v: int(v.count), auto={"count": lambda f: 1 if f["length"] < 9.6 else 2}, rooms=lambda v: tuple((x - .75, x + .02, y - .24, y + .24, z - .24, z + .24) for x, y, z, _r, _t in v.spots), mass=lambda v: .16 * len(v.spots), ships=SHIPS, high=lambda v: .3),
 )
