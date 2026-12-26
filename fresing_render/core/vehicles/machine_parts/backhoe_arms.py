@@ -37,7 +37,7 @@ def rig(v, base) -> Rig:
     yi = w - IN * s
     tip = (x + L, 0.0, z)
     m = (x + .60 * L, 0.0, z + .16 * s)
-    low, high = (m[0] + .02 * s, 0.0, m[2] - .25 * s), (m[0] - .04 * s, 0.0, m[2] + .30 * s)
+    low, high = (m[0] + .02 * s, 0.0, m[2] - .23 * s), (m[0] - .04 * s, 0.0, m[2] + .30 * s)
     ear = (tip[0] - .15 * s, 0.0, tip[2] + .32 * s)
     bar = math.hypot(ear[0] - low[0] - .04 * s, ear[2] - low[2])
     nodes = [Node("arms", "Lifting arms", base, (x, 0.0, z), "y", lambda p, at: p["raise"]), Node("bucket", "Tool", "arms", tip, "y", lambda p, at: p["tip"] - p["raise"]),
@@ -49,7 +49,7 @@ def rig(v, base) -> Rig:
         puts += [Put("hoe_rocker", {"sizes": (round(low[2] - m[2], 4), round(high[2] - m[2], 4), round(low[0] - m[0], 4), round(high[0] - m[0], 4)), "wide": round(.028 * s, 3), "r": round(.040 * s, 3)}, "rocker", (m[0], q * yi, m[2]), "arm", (1, q)),
                  Put("hoe_link", {"long": round(bar, 4), "wide": round(.028 * s, 3), "r": round(.036 * s, 3)}, "bar", (low[0], q * (yi + .031 * s), low[2]), "arm", (1, q))]
     side = ((1, "left"), (-1, "right"))
-    rams = [Ram(f"raise_{t}", f"Lifting cylinder, {t}", (base, (x + .03 * s, q * w, z - .41 * s)), ("arms", (x + .47 * L, q * w, z - .11 * s)), .050 * s) for q, t in side]
+    rams = [Ram(f"raise_{t}", f"Lifting cylinder, {t}", (base, (x - .03 * s, q * w, z - .41 * s)), ("arms", (x + .43 * L, q * w, z - .11 * s)), .050 * s) for q, t in side]
     rams += [Ram(f"tip_{t}", f"Tipping cylinder, {t}", (base, (x - .02 * s, q * (yi - .046 * s), z + .10 * s)), ("rocker", (high[0], q * (yi - .046 * s), high[2])), .040 * s) for q, t in side]
     lines = [hose(f"arm_hose_{k + 1}", "Hose to the arms", base, (base, (x - .07 * s, (w + .049 * s) * (1 - 2 * k), z - .22 * s)), (0, 0, 1), ("arms", (x + .16 * L, (w + .052 * s) * (1 - 2 * k), z + .02 * s)), (-1, 0, -.2), .011, 1.10) for k in range(2)]
     moves = [Move("raise", "Arms at", round(down, 1), round(up, 1), "°", .5, round(rest, 1)), MOVES[1]]
@@ -64,19 +64,20 @@ def arms(v):
     """Both arms from the pin at 0 to the bucket's pin at (``long``, 0), bent down in front of the wheels; the tube between them at ``bend``."""
     L, h, w, t = v.long, v.high, v.wide / 2, v.thick / 2
     s = h / .24
-    o = rounded([(-.42 * h, -.40 * h), (.4 * h, -.40 * h), (.24 * L, .06 * h), (.60 * L, .06 * h), (L - .30 * s, -.46 * h), (L + .36 * h, -.40 * h), (L + .36 * h, .38 * h), (L - .34 * s, .56 * h), (.72 * L, 1.22 * h), (.48 * L, 1.30 * h), (.22 * L, .90 * h), (.45 * h, .44 * h), (-.42 * h, .42 * h)],
-                [.38 * h, .4 * s, .5 * s, .8 * s, .5 * s, .36 * h, .36 * h, .8 * s, .5 * s, .6 * s, .9 * s, .3 * s, .38 * h], pick(12, 8, 1))
+    o = rounded([(-.42 * h, -.41 * h), (.4 * h, -.41 * h), (.24 * L, .06 * h), (.60 * L, .06 * h), (L - .30 * s, -.42 * h), (L + .38 * h, -.39 * h), (L + .38 * h, .39 * h), (L - .34 * s, .56 * h), (.72 * L, 1.22 * h), (.48 * L, 1.30 * h), (.22 * L, .90 * h), (.45 * h, .41 * h), (-.42 * h, .41 * h)],
+                [.41 * h, .4 * s, .5 * s, .8 * s, .5 * s, .39 * h, .39 * h, .8 * s, .5 * s, .6 * s, .9 * s, .3 * s, .41 * h], pick(16, 8, 1))
     out = []
     for q in BOTH:
-        out.append(X.slab("LIFT ARM", "body", o, SIDE, q * w - t, q * w + t, pick(.007, 0, 0), seg=pick(2, 1, 1)))
-        for y in (-.060 * s, .060 * s):                               # the ears the lifting cylinder pushes on
-            out.append(X.slab("CYLINDER EAR", "body", rounded([(.47 * L - .17 * s, .12 * h), (.47 * L - .06 * s, -.17 * s), (.47 * L + .06 * s, -.17 * s), (.47 * L + .17 * s, .12 * h)], [.01, .055 * s, .055 * s, .01], pick(6, 2, 1)), SIDE, q * w + y - .008 * s, q * w + y + .008 * s, pick(.003, 0, 0), seg=1))
-        out.append(rbox("CYLINDER EAR", "body", (.30 * s, .136 * s, .014 * s), (.47 * L, q * w, .08 * h), 0, 0))
-        if not X.near():
+        out.append(X.slab("LIFT ARM", "body", o, SIDE, q * w - t, q * w + t, pick(.006, 0, 0), seg=1))
+        for y in (-.060 * s, .060 * s) if X.near() else ():                               # the ears the lifting cylinder pushes on
+            out.append(X.slab("CYLINDER EAR", "body", rounded([(.43 * L - .17 * s, .12 * h), (.43 * L - .06 * s, -.17 * s), (.43 * L + .06 * s, -.17 * s), (.43 * L + .17 * s, .12 * h)], [.01, .055 * s, .055 * s, .01], pick(6, 2, 1)), SIDE, q * w + y - .008 * s, q * w + y + .008 * s, pick(.003, 0, 0), seg=1))
+        if X.near():
+            out.append(rbox("CYLINDER EAR", "body", (.30 * s, .136 * s, .014 * s), (.43 * L, q * w, .08 * h), 0, 0))
+        else:
             continue
         for x, z, r in ((0, 0, .090 * s), (L, 0, .080 * s)):
             out += X.boss("ARM EYE", (x, q * w, z), t + .010 * s, r)
-        out += X.pin("ARM PIN", (0, q * w, 0), t + .026 * s, .040 * s, q, 60, side=(q,)) + X.pin("BUCKET PIN", (L, q * w, 0), t + .026 * s, .036 * s, q, 170, side=(q,)) + X.pin("CYLINDER PIN", (.47 * L, q * w, -.11 * s), .085 * s, .030 * s, 0, side=(q,))
+        out += X.pin("ARM PIN", (0, q * w, 0), t + .026 * s, .040 * s, q, 60, side=(q,)) + X.pin("BUCKET PIN", (L, q * w, 0), t + .026 * s, .036 * s, q, 170, side=(q,)) + X.pin("CYLINDER PIN", (.43 * L, q * w, -.11 * s), .085 * s, .030 * s, 0, side=(q,))
         out += X.pin("ROCKER PIN", (v.part, q * (w - .03 * s), .16 * s), t + .06 * s, .034 * s, 0, side=(q,))
         zl = .45 * h
         out += X.few(X.pipe([(.20 * L, q * (w - t - .016), zl), (.36 * L, q * (w - t - .016), .62 * h), (.44 * L, q * (w - t - .016), .75 * h)], .009, .08))

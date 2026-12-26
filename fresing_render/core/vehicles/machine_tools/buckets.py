@@ -219,7 +219,7 @@ def d_digging(v):
     k = bits(s)["ear"]
     yw = .222 * s
     for q in BOTH:
-        e = rounded([(-.07 * s, -.07 * s), (.17 * s, -.04 * s), (.40 * s, .36 * s), (.44 * s, .50 * s), (k[0] + .09 * s, k[1] + .075 * s), (k[0] - .07 * s, k[1] + .06 * s)], .06 * s, v.pick(6, 4, 1))
+        e = rounded([(-.07 * s, -.07 * s), (.17 * s, -.04 * s), (.42 * s, .44 * s), (k[0] + .09 * s, k[1] + .075 * s), (k[0] - .07 * s, k[1] + .06 * s)], np.array([.06, .06, .10, .06, .06]) * s, v.pick(9, 7, 1))
         b.add(plate("BUCKET EAR", "body", e, SIDE, *sorted((q * yw, q * (yw + .035 * s))), .003 if v.close else 0))
         b.add(plate("CHEEK RIM", bright(v, wear) if wear != "new" else "body", [(.15 * s, -.02 * s - .002), (x, z - .002), (x, z + .09 * s), (.15 * s, .05 * s)], SIDE, *sorted((q * (W / 2 - .02 * s), q * (W / 2 + .012 * s))), 0))
     b.add(pinned(v, "BUCKET PIN", (0, 0, 0), yw + .05 * s, .045 * s), pinned(v, "BUCKET PIN", (k[0], 0, k[1]), yw + .05 * s, .04 * s), rbox("BUCKET BEAM", "body", (.10 * s, W, .06 * s), (.19 * s, 0, .0), .010, 1))

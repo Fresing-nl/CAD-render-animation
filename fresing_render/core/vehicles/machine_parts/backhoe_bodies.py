@@ -85,18 +85,20 @@ def body(look):
         zl = az - .41 * s
         o = rounded([(ax - .20 * k, zb - .16 * k), (ax + .24 * k, zb - .16 * k), (ax + .16 * s, zl + .06 * s), (ax + .115 * s, az + .02 * s), (ax + .06 * s, az + .15 * s), (ax - .09 * s, az + .15 * s), (ax - .13 * s, az), (ax - .20 * k, zl)], np.array([.03, .05, .3, .10, .06, .06, .2, .2]) * k, pick(7, 3, 1))
         for q in BOTH:
-            for y in (yh + .008, w + .062 * s):
+            for y in (yh + .008, w + .062 * s) if near else (w + .062 * s,):
                 b.add(X.slab("ARM TOWER", "body", o, SIDE, *sorted((q * y, q * (y + .018 * k))), pick(.004, 0, 0), seg=1))
             b.add(rbox("ARM TOWER", "body", (.40 * k, w + .062 * s - yh, .05 * k), (ax + .0 * k, q * (w + .062 * s + yh) / 2, zb - .13 * k), 0, 0), rbox("ARM TOWER", "body", (.30 * k, yh + .02 - yf, .10 * k), (ax, q * (yh + .02 + yf) / 2, zb - .10 * k), 0, 0))
             if near:
-                b.add(*X.flat([*X.pin("ARM PIN", (ax, q * (w + .02 * s), az), .075 * s, .034 * s, q, 100, side=(q,)), *X.pin("CYLINDER PIN", (ax + .03 * s, q * (w + .02 * s), zl), .070 * s, .028 * s, q, -60, side=(q,)), *X.pin("CYLINDER PIN", (ax - .02 * s, q * (yh + .058 * s), az + .10 * s), .052 * s, .024 * s, 0)]))
+                b.add(*X.flat([*X.pin("ARM PIN", (ax, q * (w + .02 * s), az), .075 * s, .034 * s, q, 100, side=(q,)), *X.pin("CYLINDER PIN", (ax - .03 * s, q * (w + .02 * s), zl), .070 * s, .028 * s, q, -60, side=(q,)), *X.pin("CYLINDER PIN", (ax - .02 * s, q * (yh + .058 * s), az + .10 * s), .052 * s, .024 * s, 0)]))
         # ---- beside the frame, under the cab: tank and batteries, the steps in front of the rear wheels
         xw = -v.wheelbase + v.rear_r + .05
         xs = (xw, min(xc + .02, ax - .22 * k))
         ys = W / 2 - .10 * k
         zp = v.floor - .03
         for q in BOTH:
-            if xs[1] - xs[0] > .16:
+            if xs[1] - xs[0] > .16 and not near:
+                b.add(rbox("TANK", "blackpaint", (xs[1] - xs[0], ys - yf - .02, zp - u - .16 * k), ((xs[0] + xs[1]) / 2, q * (ys + yf) / 2, (zp + u + .16 * k) / 2), 0, 0))
+            elif xs[1] - xs[0] > .16:
                 b.add(*ladder(*xs, q * (ys - .06), v.under + .16 * k, zp, q, 2))
                 b.add(rbox("STEP ARM", "blackpaint", (xs[1] - xs[0] - .02, ys - .04 - yf, .03), ((xs[0] + xs[1]) / 2, q * (ys - .04 + yf) / 2, zp - .035), 0, 0))
                 b.add(X.pressed("TANK" if q > 0 else "BATTERY BOX", "blackpaint", [(xs[0] + .01, u + .12 * k), (xs[1] - .01, u + .12 * k), (xs[1] - .01, zp - .06), (xs[0] + .01, zp - .06)], .04, SIDE, *sorted((q * (yf + .02), q * (ys - .19))), .022, pick(5, 2, 1), pick(3, 1, 1)))

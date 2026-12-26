@@ -113,7 +113,7 @@ def carriage(v):
     out, xp = [], -.2875 * s
     o = rounded([(-.36 * s, .52 * s), (.36 * s, .52 * s), (.36 * s, 1.28 * s), (-.36 * s, 1.28 * s)], .05 * s, pick(5, 2, 1))
     out.append(X.slab("CARRIAGE", "body", o, FACING, xp, xp + .045 * s, pick(.006, 0, 0), seg=1))
-    n = pick(18, 9, 3)
+    n = pick(32, 10, 3)
     for zc, t in ((z - .235 * s, .05 * s), (z + .30 * s, .05 * s)):   # the eyes of the king pins, below and above the post
         eye = np.concatenate([[(xp + .04 * s, .16 * s), (xp + .04 * s, -.16 * s)], np.stack([.085 * s * np.cos(a := np.linspace(-math.pi / 2, math.pi / 2, n)), .085 * s * np.sin(a)], 1)])
         out.append(X.slab("KING EYE", "body", K._ccw(eye), TOP, zc - t / 2, zc + t / 2, pick(.005, 0, 0), seg=1))
@@ -121,7 +121,7 @@ def carriage(v):
             out.append(X.turned("KING PIN", "castiron", [(0, -t * .8), (.046 * s, -t * .8), (.046 * s, t * .8), (0, t * .8)], pick(20, 9, 5)).moved(UPRIGHT, (0, 0, zc)))
     for q in BOTH:
         zq = z - (.325 if q > 0 else .40) * s                         # (turned round: its left is the machine's right)
-        for d in (-.034 * s, .034 * s):
+        for d in (-.034 * s, .034 * s) if X.near() else ():
             out.append(X.slab("CYLINDER FOOT", "body", rounded([(xp + .03 * s, q * .40 * s), (xp + .03 * s, q * .54 * s), (.0 * s, q * .51 * s), (.0 * s, q * .43 * s)][::q], .03 * s, pick(4, 1, 1)), TOP, zq + d - .006 * s, zq + d + .006 * s, 0))
         out.append(rbox("CYLINDER FOOT", "body", (.045 * s, .20 * s, .20 * s), (xp + .0225 * s, q * .44 * s, z - .32 * s), 0, 0))
         out += [tube("CYLINDER PIN", "castiron", [(-.03 * s, q * .47 * s, zq - .05 * s), (-.03 * s, q * .47 * s, zq + .05 * s)], .016 * s, pick(12, 6, 4))] if X.near() else []
@@ -187,7 +187,7 @@ def boom(v):
     out.append(X.slab("DIG BOOM", "body", box, SIDE, -w / 2 + t - .001, w / 2 - t + .001, 0))
     fx, fz = .40 * L, up + .275 * s
     for q in BOTH:                                                    # the ears of the stick's cylinder on its back
-        out.append(X.slab("BOOM EAR", "body", rounded([(fx - .17 * s, top(fx) - .03 * s), (fx + .17 * s, top(fx) - .03 * s), (fx + .055 * s, fz + .050 * s), (fx - .055 * s, fz + .050 * s)], .045 * s, pick(6, 2, 1)), SIDE, *sorted((q * .044 * s, q * .062 * s)), pick(.003, 0, 0), seg=1))
+        out += [] if K.light() else [X.slab("BOOM EAR", "body", rounded([(fx - .17 * s, top(fx) - .03 * s), (fx + .17 * s, top(fx) - .03 * s), (fx + .055 * s, fz + .050 * s), (fx - .055 * s, fz + .050 * s)], .045 * s, pick(6, 2, 1)), SIDE, *sorted((q * .044 * s, q * .062 * s)), pick(.003, 0, 0), seg=1)]
     if X.near():
         out += X.pin("CYLINDER PIN", (fx, 0, fz), .078 * s, .026 * s, 1, 90) + X.pin("CYLINDER PIN", (.40 * L, 0, .80 * up), w / 2 + .02 * s, .028 * s, 1, 30) + X.pin("STICK PIN", (L, 0, 0), w / 2 + .024 * s, .036 * s, 1, 170)
         for q in BOTH:
@@ -206,11 +206,11 @@ def stick(v):
     k = bits(v.r)
     ex, ez = -.35 * s, .070 * s
     rx, rz = L + k["rocker"][0], k["rocker"][1]
-    o = rounded([(.0, -.080 * s), (.10 * s, -.105 * s), (.60 * s, -.10 * s), (L - .02, -.062 * s), (L + .062 * s, -.05 * s), (L + .05 * s, .050 * s), (rx, rz + .045 * s), (.55 * s, .095 * s), (.10 * s, .115 * s), (-.080 * s, .085 * s), (-.080 * s, -.070 * s)],
-                np.array([.10, .15, 1.0, .05, .05, .05, .3, .8, .25, .06, .05]) * s, pick(12, 6, 1))
+    o = rounded([(.0, -.080 * s), (.10 * s, -.105 * s), (.60 * s, -.10 * s), (L - .10 * s, -.060 * s), (L + .058 * s, -.058 * s), (L + .058 * s, .052 * s), (rx, rz + .045 * s), (.55 * s, .095 * s), (.12 * s, .112 * s), (-.080 * s, .095 * s), (-.080 * s, -.070 * s)],
+                np.array([.10, .15, 1.0, .4, .055, .055, .3, .8, .5, .06, .05]) * s, pick(16, 7, 1))
     out = [X.slab("DIG STICK", "body", o, SIDE, -w / 2, w / 2, pick(.008, .004, 0), seg=pick(2, 1, 1))]
     fx, fz = .02 * s, .26 * s
-    ear = rounded([(ex - .056 * s, ez - .056 * s), (ex, ez - .056 * s), (.14 * s, -.085 * s), (.17 * s, .080 * s), (.0, .115 * s), (ex, ez + .056 * s), (ex - .056 * s, ez + .056 * s)], np.array([.055, .1, .06, .06, .3, .1, .055]) * s, pick(8, 3, 1))
+    ear = rounded([(ex - .056 * s, ez - .056 * s), (ex, ez - .056 * s), (.14 * s, -.085 * s), (.17 * s, .080 * s), (.0, .115 * s), (ex, ez + .056 * s), (ex - .056 * s, ez + .056 * s)], np.array([.055, .1, .06, .06, .3, .1, .055]) * s, pick(10, 8, 1))
     for q in BOTH:                                                    # two cheeks reach behind the pin, the cylinder between them
         out.append(X.slab("STICK CHEEK", "body", ear, SIDE, *sorted((q * (w / 2 - .003), q * (w / 2 + .012 * s))), pick(.003, 0, 0), seg=1))
         out.append(X.slab("STICK EAR", "body", rounded([(fx - .12 * s, .13 * s), (fx + .20 * s, .12 * s), (fx + .055 * s, fz + .050 * s), (fx - .050 * s, fz + .050 * s)], .042 * s, pick(6, 2, 1)), SIDE, *sorted((q * .042 * s, q * .058 * s)), pick(.003, 0, 0), seg=1))

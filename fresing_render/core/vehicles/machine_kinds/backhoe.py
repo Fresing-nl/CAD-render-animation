@@ -8,8 +8,8 @@ def n(wheelbase, width, top, rear, face, nose, r1, w1, r2, w2, floor, deck, ax, 
     return {"wheelbase": wheelbase, "width": width, "top": top, "rear": rear, "face": face, "nose": nose, "r1": r1, "w1": w1, "r2": r2, "w2": w2, "floor": floor, "deck": deck, "ax": ax, "az": az, "hoe": hoe}
 
 
-SIZES = (Klass("6", "6 t, compact", 1.7, n(1.99, 1.89, 2.60, -2.66, 1.04, .58, .42, .28, .50, .32, .92, 1.42, -.80, 1.36, 2.20), 1), Klass("8", "8 t", 2.5, n(2.17, 2.35, 3.03, -3.00, 1.06, .62, .47, .33, .71, .44, 1.04, 1.64, -.86, 1.52, 2.60), 5),
-         Klass("9", "9 t, four large wheels", 3.0, n(2.22, 2.36, 3.03, -3.04, 1.26, .74, .66, .42, .66, .42, 1.08, 1.80, -.92, 1.62, 2.75), 2))
+SIZES = (Klass("6", "6 t, compact", 1.7, n(1.99, 1.89, 2.60, -2.66, 1.04, .58, .42, .28, .50, .32, .92, 1.42, -.80, 1.36, 2.00), 1), Klass("8", "8 t", 2.5, n(2.17, 2.35, 3.03, -3.00, .96, .62, .47, .33, .71, .44, 1.04, 1.64, -.86, 1.52, 2.45), 5),
+         Klass("9", "9 t, four large wheels", 3.0, n(2.22, 2.36, 3.03, -3.04, 1.26, .74, .66, .42, .66, .42, 1.08, 1.80, -.92, 1.66, 2.60), 2))
 TOOLS = ("bucket", "forks", "forks_move", "pipe_grab", "broom", "plough", "hook")
 
 

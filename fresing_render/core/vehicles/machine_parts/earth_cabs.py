@@ -272,16 +272,16 @@ def seat(m, x, y, z, slim=1.0):
     """A driver's seat on its springs: ``x`` = the middle of the cushion, ``z`` = where the cushion lies."""
     f = lambda pts: [(x + a, z + b) for a, b in pts]                  # noqa: E731
     n, g = pick(7, 2, 1), pick(5, 1, 1)
-    big, mid = pick(2.5, .12, .12), pick(.5, .12, .12)
+    big = pick(1.2, .12, .12)
     P = lambda name, o, r, a, b, e: m.parts.append(X.pressed(name, "vinyl", f(o), r, SIDE, a, b, e, n, g))      # noqa: E731
     w = .24 * slim
     P("SEAT CUSHION", [(.245, -.02), (.255, .040), (.20, .078), (-.03, .062), (-.22, .070), (-.24, -.02)], [.02, .03, .05, .2, .03, .02], y - .150 * slim, y + .150 * slim, .012)
-    P("SEAT BACK", [(-.175, .060), (-.195, .24), (-.252, .50), (-.305, .60), (-.345, .60), (-.352, .48), (-.300, .21), (-.275, .060)], [.03, big, mid, .028, .028, mid, big, .03], y - .140 * slim, y + .140 * slim, .012)
+    P("SEAT BACK", [(-.175, .060), (-.212, .36), (-.300, .60), (-.345, .60), (-.330, .36), (-.275, .060)], [.03, big, .028, .028, big, .03], y - .140 * slim, y + .140 * slim, .012)
     for s in BOTH:                                                    # the bolsters beside, a little proud
         a, b = sorted((y + s * .152 * slim, y + s * w))
         P("SEAT BOLSTER", [(.255, -.03), (.265, .055), (.20, .100), (-.03, .084), (-.23, .092), (-.25, -.03)], [.03, .04, .06, .2, .04, .03], a, b, .026)
         a, b = sorted((y + s * .142 * slim, y + s * .228 * slim))
-        P("SEAT BOLSTER", [(-.145, .080), (-.160, .24), (-.228, .49), (-.300, .585), (-.350, .585), (-.355, .48), (-.300, .21), (-.275, .080)], [.03, big, mid, .03, .03, mid, big, .03], a, b, .026)
+        P("SEAT BOLSTER", [(-.145, .080), (-.182, .36), (-.288, .585), (-.348, .585), (-.332, .36), (-.275, .080)], [.03, big, .03, .03, big, .03], a, b, .026)
     P("SEAT HEAD REST", [(-.292, .655), (-.300, .80), (-.340, .832), (-.385, .81), (-.378, .655)], .025, y - .125, y + .125, .026)
     m.parts += few(*[tube("SEAT HEAD REST", "blackpaint", [(x - .330, y + q * .06, z + .57), (x - .336, y + q * .06, z + .68)], .007, 6) for q in BOTH])
     m.parts.append(X.slab("SEAT PAN", "plastic", rounded([(x + .23, y - .22 * slim), (x - .27, y - .22 * slim), (x - .27, y + .22 * slim), (x + .23, y + .22 * slim)], .04, pick(4, 1, 1)), TOP, z - .055, z - .020, pick(.008, 0, 0)))
