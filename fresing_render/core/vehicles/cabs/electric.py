@@ -153,6 +153,9 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="camera"
     c.antenna(s, .66 + dx, .94), c.antenna(s, .60 + dx, -.94, .16)
     if (reach := min(.42, free - .17)) > .15 and not low and size != "day":         # as long as there is room before the body or the crane
         c.deflectors(s, UNDER - .02, top - .12, reach)
+        for p in c.out:                                                             # the soft strip lies behind the fold pressed into the side
+            if p.name == "FAIRING SEAL":
+                p.V[:, 1] -= np.sign(p.V[:, 1]) * .013
     c.back_wall(s, tunnel=(.46, .26))
     if c.near and free > .55:                                                       # a tractor: a hoop on the frame holds the board with the trailer's plugs; the cab tilts away from it
         x = B.rear - behind(size) + .012
