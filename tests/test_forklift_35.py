@@ -46,8 +46,7 @@ def test_other_sizes_and_weights_keep_the_plain_pieces():
 
 
 def test_its_pieces_know_where_they_are_held():
-    q = lay()
-    assert {"door_fl", "door_fr"} <= set(q.doors())
+    assert {"door_fl", "door_fr"} <= set(F.make(BASE, "near", True).doors)
     m = F.make(BASE, "near")
     P = {p.name for p in m.parts}
     assert {"COUNTERWEIGHT", "SIDE COVER", "CAB DOOR", "MAST RAIL", "INNER RAIL", "FORK", "TYRE BLOCK"} <= P

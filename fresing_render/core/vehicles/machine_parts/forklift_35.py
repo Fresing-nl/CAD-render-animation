@@ -16,8 +16,8 @@ from ..machine_frame import Mount, Plan, Shape
 from ._kit import Bench, math
 
 LOOK = "forklift_35"
-MOST = {"body": (41000, 9300, 1200), "weight": (50000, 12800, 600), "cab": (35000, 13100, 1400), "wheel": (5700, 1560, 110), "lamp": (1500, 580, 60),
-        "forks": (5400, 2000, 100), "mast": (9900, 2350, 280), "carriage": (7000, 1800, 100)}     # one casting with long lights on it: what the check for smooth surfaces needs
+MOST = {"body": (39500, 9300, 1200), "weight": (50000, 12800, 600), "cab": (35000, 12700, 1400), "wheel": (5700, 1560, 110), "lamp": (1700, 580, 60),
+        "forks": (5400, 2000, 100), "mast": (9900, 2350, 280), "carriage": (7300, 1800, 100)}     # one casting with long lights on it: what the check for smooth surfaces needs
 FLOOR = {"close": 160, "near": 60, "light": 40}
 WB, FACE, REAR, WIDE, TOP, DECK = 2.03, .512, -2.539, 1.446, 2.414, 1.262            # as drawn
 
@@ -172,7 +172,7 @@ def wheel(v) -> Model:
     try:
         with kit.flats_keep():
             ps = F.solid_tyre() + (F.disc_wheel(10, .108, .128, True) if v.driven else F.disc_wheel(6, .098, .118, False))
-            some = {"close": {"TYRE": .44, "TYRE BLOCK": .42, "WHEEL NUT": .55}, "near": {"TYRE": .22, "TYRE BLOCK": .16, "WHEEL NUT": .5, "RIM": .5, "DISC": .5, "HUB": .5}}.get(v.level, {})
+            some = {"close": {"TYRE": .44, "TYRE BLOCK": .42, "WHEEL NUT": .55, "TYRE LETTERS": .6}, "near": {"TYRE": .22, "TYRE BLOCK": .16, "WHEEL NUT": .5, "RIM": .5, "DISC": .5, "HUB": .5}}.get(v.level, {})
             return Model([replace(K.thinned(p, some[p.name]) if p.name in some else p, node="body") for p in ps if p is not None])            # (a rim's round lights need their points, a tread block does not)
     finally:
         K.DETAIL[0] = was
