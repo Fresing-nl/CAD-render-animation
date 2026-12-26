@@ -541,7 +541,8 @@ stop("lifting_place", MOTION, "lifting", "Lifting: a crane placed",
      "On a quayside yard – an IBC on its pallet, a pump skid and a 20 ft container – stands the built-in AT-40 sample "
      "crane, placed from 8 Lifting plan > Equipment and set up on its four outriggers, each on a timber crane mat "
      "(pose 'Set up': beams out, pads down). Its joints carry its name ('AT-40 · Slew', 'AT-40 · Luff' …); the panel "
-     "shows the planning-aid line and the SAMPLE line.", where="8 Lifting plan > Equipment", since="0.2.156", check=_check_lifting_place,
+     "shows the planning-aid line and the SAMPLE line. Press Move… (Equipment): beside the mouse stand the radius to the "
+     "load, the chart's capacity there and the crane use; Esc puts the crane back.", where="8 Lifting plan > Equipment", since="0.2.156", check=_check_lifting_place,
      setup=_lift_rest, models=ALL, order=760)
 
 stop("lifting_cog", MOTION, "lifting", "Lifting: the load and its CoG",
@@ -612,7 +613,8 @@ stop("lifting_path", MOTION, "lifting", "Lifting: lift path and checks",
      "(beams out, jacks down), outriggers on their 1.44 m mats against 200 kPa, sling legs and shackles; backward "
      "stability grey (the chart's counterweight). The magnifier of a row (Go there) puts the timeline on its worst "
      "moment; the lift data box beside the hook block shows the load, the radius, the crane use and the worst status so far; a use bar "
-     "sits beside the hook in the 3D view.",
+     "sits beside the hook in the 3D view. Press Set-down point…: the radius, capacity and use of the point under the "
+     "mouse stand beside it and the crane's reach is a circle on the ground; Esc leaves the path as it is.",
      where="8 Lifting plan > Lift path & checks", since="0.2.269", check=_check_lifting_path, setup=_lift_path,
      models=ALL, order=820)
 

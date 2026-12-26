@@ -83,6 +83,9 @@ def surface_hit(context, origin, direction, ignore=frozenset(), ground_z: float 
 # ---------------------------------------------------------------------------------------------------------------------
 # first use, library
 
+PICK_FIRST = "Pick a crane first: open Equipment and click one in the list."
+
+
 class FRESING_OT_lifting_understand(bpy.types.Operator):
     """Shows the planning-aid line once: tick I understand to use the Lifting plan (asked once per user)"""
     bl_idname = "fresing.lifting_understand"
@@ -139,7 +142,10 @@ class FRESING_OT_lifting_pick(bpy.types.Operator):
         return _ok(context)
 
     def execute(self, context):
-        lifting.plan(context.scene).pick = self.path
+        L = lifting.plan(context.scene)
+        L.pick = self.path
+        if L.message == PICK_FIRST:
+            L.message = ""
         return {"FINISHED"}
 
 
@@ -151,6 +157,10 @@ class _Placer:
     mouse wheel turns it, a click puts it down, Esc cancels."""
 
     STEP = math.radians(15.0)
+    _numbers = None
+
+    def cancel(self, context):                 # Blender ends the modal (a file opened): the numbers go
+        self._end(context)
 
     def _undone(self, context, event, changed: bool):
         """Task 0681: Ctrl+Z / Ctrl+Shift+Z while the crane follows the mouse ends the placing first, then the undo
@@ -177,6 +187,8 @@ class _Placer:
                                        if o.name.startswith(("Joint " + crane.name, "Cylinder " + crane.name))}
         self._heading = lifting.heading_of(crane)
         self._ground = float(crane.root.matrix_world.translation.z)
+        from .lift_readout import Readout
+        self._numbers = Readout(context, crane, self._ground)            # task 0852o: beside the mouse
         self._words = (f"{crane.name}: click where its slew axis stands (ground, deck or any surface) · mouse wheel: "
                        "turn · Esc: cancel")
         _status(context, self._words)
@@ -194,6 +206,7 @@ class _Placer:
             return
         self._spot = hit
         lifting.place_at(crane, lifting.rest_point(context.scene, hit[0]), self._heading)
+        self._numbers.stands()
         _status(context, f"{self._words} – on {hit[1]}")
 
     def _placing_event(self, context, event):
@@ -207,8 +220,13 @@ class _Placer:
             crane = self._crane_item(context)
             if crane is not None:
                 lifting.place_at(crane, lifting.location_of(crane), self._heading)
+                self._numbers.stands()
             return "run"
+        if event.type == "TIMER":
+            self._numbers.tick(context)
+            return "pass"
         if event.type == "MOUSEMOVE":
+            self._numbers.move(context, event)
             self._follow(context, event)
             return "run"
         if event.type == "LEFTMOUSE" and event.value == "PRESS":
@@ -219,6 +237,9 @@ class _Placer:
         return "pass"
 
     def _end(self, context):
+        if self._numbers is not None:
+            self._numbers.end(context)
+            self._numbers = None
         _status(context, None)
         try:
             context.window.cursor_modal_restore()
@@ -249,7 +270,9 @@ class FRESING_OT_lifting_place(_Placer, bpy.types.Operator):
     def _item(self, context):
         path = self.path or lifting.plan(context.scene).pick
         if not path:
-            self.report({"WARNING"}, "Pick a crane in the list first")
+            lifting.say(context.scene, PICK_FIRST, "main", warn=True)    # task 0852o: under the button too
+            _redraw()
+            self.report({"WARNING"}, PICK_FIRST)
             return None
         item = lifting.item_at(path)
         if not item.ok:
@@ -892,12 +915,22 @@ class FRESING_OT_lifting_set_down_point(bpy.types.Operator):
         context.window.cursor_modal_set("CROSSHAIR")
         _status(context, "Click where the load is set down · Esc: cancel")
         hover.watch(self)
+        from .lift_readout import Readout
+        self._numbers = Readout(context, c, self._ground, set_down=True)      # task 0852o
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
+    _numbers = None
+
     def _end(self, context):
+        if self._numbers is not None:
+            self._numbers.end(context)
+            self._numbers = None
         _status(context, None)
         context.window.cursor_modal_restore()
+
+    def cancel(self, context):
+        self._end(context)
 
     def modal(self, context, event):
         asked = hover.undo_asked(self, event)              # task 0681: Ctrl+Z ends the pick, then undoes
@@ -907,6 +940,13 @@ class FRESING_OT_lifting_set_down_point(bpy.types.Operator):
         if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
             self._end(context)
             return {"CANCELLED"}
+        if event.type == "TIMER":
+            self._numbers.tick(context)
+        if event.type == "MOUSEMOVE":
+            self._numbers.move(context, event)
+            ray = _region_ray(context, event)
+            if ray is not None:
+                self._numbers.look(ray, self._ignore)
         if event.type == "LEFTMOUSE" and event.value == "PRESS":
             ray = _region_ray(context, event)
             if ray is None:

@@ -327,6 +327,22 @@
    "code": "2761ca7e72396bf1"
   },
   {
+   "id": "lifting.place_numbers",
+   "title": "Lifting plan: radius, capacity and use beside the mouse",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The built-in AT-40 beside a box load: the numbers Place… and Set-down point… show at a point are the plan's own (the same crane use as the panel after Above the load); a point far outside is out of reach",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_place_numbers",
+   "code": "a1fc2e49fec70937"
+  },
+  {
    "id": "lifting.setup",
    "title": "Lifting plan: set up an own crane from its STEP",
    "since": "0.2.161",
@@ -8040,6 +8056,7 @@
   "lifting_own_gear_use",
   "lifting_path",
   "lifting_place",
+  "lifting_place_numbers",
   "lifting_plan",
   "lifting_reeve",
   "lifting_setup",
@@ -8326,6 +8343,7 @@
    "faces.painted",
    "faces.undo",
    "lifting.place",
+   "lifting.place_numbers",
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",
@@ -8930,6 +8948,7 @@
     "faces.painted",
     "faces.undo",
     "lifting.place",
+    "lifting.place_numbers",
     "lifting.setup",
     "lifting.hook",
     "lifting.hang",
@@ -9684,6 +9703,7 @@
    "faces.painted",
    "faces.undo",
    "lifting.place",
+   "lifting.place_numbers",
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",

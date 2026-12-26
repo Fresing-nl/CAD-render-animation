@@ -8404,6 +8404,7 @@
 ],
 "pccheck": [
 "lifting.place",
+"lifting.place_numbers",
 "lifting.hooks",
 "lifting.mobile_look",
 "lifting.crawlers",
@@ -8411,7 +8412,7 @@
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "0.2.656",
+"changed": "next",
 "workspaces": [
 "lifting"
 ],
@@ -8913,7 +8914,7 @@
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "0.2.354",
+"changed": "next",
 "workspaces": [
 "lifting"
 ],

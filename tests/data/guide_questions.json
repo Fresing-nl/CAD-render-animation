@@ -9,6 +9,7 @@
  ["allow online access", ["allow-online"]],
  ["turntabel", ["turntable"]],
  ["fixed hook of a loader crane", ["lifting-two-hooks"]],
+ ["crane use beside the mouse while placing", ["lifting-place"]],
  ["exploded view", ["poses", "exploded-views"]],
  ["hose", ["hoses"]],
  ["drag chain", ["hoses", "draw-chain", "chain-types"]],

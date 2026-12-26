@@ -4465,7 +4465,7 @@
    "group": "Motion",
    "set": "lifting",
    "title": "Lifting: a crane placed",
-   "see": "On a quayside yard – an IBC on its pallet, a pump skid and a 20 ft container – stands the built-in AT-40 sample crane, placed from 8 Lifting plan > Equipment and set up on its four outriggers, each on a timber crane mat (pose 'Set up': beams out, pads down). Its joints carry its name ('AT-40 · Slew', 'AT-40 · Luff' …); the panel shows the planning-aid line and the SAMPLE line.",
+   "see": "On a quayside yard – an IBC on its pallet, a pump skid and a 20 ft container – stands the built-in AT-40 sample crane, placed from 8 Lifting plan > Equipment and set up on its four outriggers, each on a timber crane mat (pose 'Set up': beams out, pads down). Its joints carry its name ('AT-40 · Slew', 'AT-40 · Luff' …); the panel shows the planning-aid line and the SAMPLE line. Press Move… (Equipment): beside the mouse stand the radius to the load, the chart's capacity there and the crane use; Esc puts the crane back.",
    "where": "8 Lifting plan > Equipment",
    "since": "0.2.156",
    "changed": "",
@@ -4822,7 +4822,7 @@
    "group": "Motion",
    "set": "lifting",
    "title": "Lifting: lift path and checks",
-   "see": "The pump skid is lifted onto a spot on the quay beside it: 8 Lifting plan > Lift path & checks proposed the steps (hoist 2 m clear, slew, luff / telescope, lower) as an animation 'Lift Pump skid' and checked it along the whole path. The table lists every check with its worst use, colour and frame – crane use, line pull, set-up (beams out, jacks down), outriggers on their 1.44 m mats against 200 kPa, sling legs and shackles; backward stability grey (the chart's counterweight). The magnifier of a row (Go there) puts the timeline on its worst moment; the lift data box beside the hook block shows the load, the radius, the crane use and the worst status so far; a use bar sits beside the hook in the 3D view.",
+   "see": "The pump skid is lifted onto a spot on the quay beside it: 8 Lifting plan > Lift path & checks proposed the steps (hoist 2 m clear, slew, luff / telescope, lower) as an animation 'Lift Pump skid' and checked it along the whole path. The table lists every check with its worst use, colour and frame – crane use, line pull, set-up (beams out, jacks down), outriggers on their 1.44 m mats against 200 kPa, sling legs and shackles; backward stability grey (the chart's counterweight). The magnifier of a row (Go there) puts the timeline on its worst moment; the lift data box beside the hook block shows the load, the radius, the crane use and the worst status so far; a use bar sits beside the hook in the 3D view. Press Set-down point…: the radius, capacity and use of the point under the mouse stand beside it and the crane's reach is a circle on the ground; Esc leaves the path as it is.",
    "where": "8 Lifting plan > Lift path & checks",
    "since": "0.2.269",
    "changed": "",
@@ -10535,7 +10535,7 @@
    }
   },
   "lifting": {
-   "fp": "fef42fb3ea94877c",
+   "fp": "aafabe8f04c6f0e7",
    "added": "0.2.156",
    "changed": "0.2.675",
    "models": [
@@ -10576,7 +10576,7 @@
    ],
    "stops": {
     "lifting_place": {
-     "fp": "e05454c8776b2987",
+     "fp": "b7028a4b015efafe",
      "since": "0.2.156",
      "changed": ""
     },
@@ -10616,7 +10616,7 @@
      "changed": ""
     },
     "lifting_path": {
-     "fp": "a1ba33725551f061",
+     "fp": "6bfa9b2dd4a2504e",
      "since": "0.2.269",
      "changed": ""
     },
