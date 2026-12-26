@@ -31,11 +31,11 @@ def test_more_on_a_slider_is_never_less_wear_and_a_tick_off_is_none():
     for i, s in enumerate(CO.SLIDERS):
         rows = [CO.curves(CO.NEW.but(s, value=x)) for x in np.linspace(0, 1, 41)]
         mine = [k for k in CO.KEYS if CO.OF[k] == s]
-        assert mine and all(rows[0][k] == 0.0 and rows[-1][k] == 1.0 for k in mine)
+        assert mine and all(rows[0][k] == 0.0 and rows[-1][k] == 2.0 for k in mine)
         assert all(a[k] < b[k] for a, b in zip(rows, rows[1:]) for k in mine)
         assert all(r[k] == 0.0 for r in rows for k in CO.KEYS if k not in mine)
         c = CO.ready("WORN").but(s, on=False)
-        assert c.v[i] == 1.0 and all((CO.curves(c)[k] == 0.0) == (k in mine) for k in CO.KEYS)
+        assert c.v[i] == 0.8 and all((CO.curves(c)[k] == 0.0) == (k in mine) for k in CO.KEYS)
 
 
 def test_a_choice_is_stored_and_read_back():
@@ -48,13 +48,22 @@ def test_a_choice_is_stored_and_read_back():
     assert CO.parse('{"v": [NaN, 9, -1, "x", null, 0.5]}').v == (0.0, 1.0, 0.0, 0.0, 0.0, 0.5)
 
 
+def test_a_slider_at_100_covers_what_can_have_it_and_nothing_else():
+    full = CO.Choice(v=(1.0,) * 6)
+    for role, row in CO.ROLES.items():
+        a = CO.amounts(role, full)
+        assert all((a[k] == 0.0) == (v == 0.0) and v <= a[k] <= 1.0 for k, v in zip(CO.KEYS, row)), role
+    assert CO.amounts("GEAR", CO.ready("SITE"))["dirt"] >= 0.6 > CO.amounts("GEAR", "WORN")["dirt"], "a muddy shackle is muddy"
+    assert CO.amounts("ROD", full)["rust"] == 0.0
+
+
 def test_differences_make_like_things_unlike_and_stay_in_bounds():
     alike = {tuple(CO.amounts("STEEL", CO.ready("SLIGHT"), CO.vary("a", str(i))).values()) for i in range(30)}
     assert len(alike) == 1
     c = CO.ready("SLIGHT", differ=1.0)
     rows = [CO.amounts("STEEL", c, CO.vary(f"crane {i}", "BOOM")) for i in range(60)]
     row = dict(zip(CO.KEYS, CO.ROLES["STEEL"]))
-    assert all(0.0 <= r[k] <= row[k] for r in rows for k in CO.KEYS)
+    assert all(0.0 <= r[k] <= CO.most(row[k]) for r in rows for k in CO.KEYS)
     rust = [r["rust"] for r in rows]
     assert max(rust) > 1.5 * np.mean(rust) and min(rust) < 0.5 * np.mean(rust)
     assert CO.vary("a", "b") == CO.vary("a", "b")
@@ -98,7 +107,7 @@ def dust(ob):
     more = sc.get(CO.S_MORE, (0.0, 0.0, 0.0))
     x = ob[CO.USED][2]
     if CO.VARY in ob:
-        x *= min(1.0, max(0.0, sc.get(CO.S_USED, (0, 0, 0))[2] * (1.0 + more[1] * ob[CO.VARY][2])))
+        x = CO.much(x, sc.get(CO.S_USED, (0, 0, 0))[2] * (1.0 + more[1] * ob[CO.VARY][2]))
     return x * (1.0 - more[2])
 
 
@@ -266,6 +275,17 @@ def test_following_the_scene_looks_as_choosing_it(two, tmp_path):
         condition.set_choice(sc, r, None)
     condition.set_scene(sc, "SLIGHT")
     scene = shot(tmp_path, "scene")
+    many = CO.Choice(v=(1.0, 0.95, 0.9, 1.0, 1.0, 1.0), differ=0.5)                # past the old Worn out, and unlike each other
+    condition.set_scene(sc, many)
+    scene2 = shot(tmp_path, "scene2")
+    condition.set_scene(sc, None)
+    for r in (a, b):
+        condition.set_choice(sc, r, many)
+    apart = np.abs(shot(tmp_path, "own2") - scene2)                 # (a rounding at the rim of a scratch may turn a pixel)
+    assert apart.mean() < 1e-4 and (apart.max(1) > 1.1 / 255).sum() <= 10
+    for r in (a, b):
+        condition.set_choice(sc, r, None)
+    condition.set_scene(sc, "SLIGHT")
     condition.show(sc, False)
     hidden = shot(tmp_path, "hidden")
     assert np.abs(own - new).mean() > 0.004

@@ -601,10 +601,10 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
                 UF.prop(col, ld, "top_length", text="Top legs")
             if len(ld.points) in (3, 4) and not ld.spreader:
                 col.prop(ld, "leg_mode", text="3 / 4 legs")
-        from . import ops_condition                      # task 0921a
-        ops_condition.draw_gear(layout, ld)
         hint(layout, context, f"Rigging {_t(RG.rigging_mass(ld))} (slings, shackles, spreader): added to the gross "
                               "load.")
+        from . import ops_condition                      # task 0921a
+        ops_condition.draw_gear(layout, ld)
         gap(layout)
         if lifting.active_crane(scene) is None:
             missing(layout, context, "No crane yet: place one under Equipment.")

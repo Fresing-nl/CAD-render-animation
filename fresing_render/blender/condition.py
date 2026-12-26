@@ -18,7 +18,7 @@ however the machine moves, and nothing runs per frame.
 **Who chooses** (``chosen``): the nearest one wins – the part, the sub-assemblies above it up to its machine's top, each
 with the user's own group it is in, then the scene, then what a thing of the libraries begins with. The choice is kept where
 it was made (``fr_condition``); parts that come later – the reeved rope, a model update, a new machine – get theirs through
-``follow`` and ``newcomers``. **A part that follows the scene** carries its role at 100 % and ``CO.VARY``; the scene's own
+``follow`` and ``newcomers``. **A part that follows the scene** carries its role's own share and ``CO.VARY``; the scene's own
 numbers (``CO.S_…``, read as View Layer attributes) do the rest, so a slider for the whole scene writes no part at all.
 
 The 3D page has no such shader: ``before`` hands it the look under the wear, ``web_tone`` an even tone on top."""
@@ -105,10 +105,12 @@ def _build_numbers(ng) -> None:
         for k, part, scene in zip(keys, three(_own(b, own)), three(_own(b, layer, "VIEW_LAYER")))]
     rows.append(("slide", b.vmath("LENGTH", _own(b, CO.ALONG)), slide))
     for k, part, scene in rows:
-        much = m("MULTIPLY", scene, by[CO.DIFFERS[k]])
-        much.node.use_clamp = True
-        times = m("ADD", m("SUBTRACT", 1.0, follows), m("MULTIPLY", follows, much))
-        ng.links.new(m("MULTIPLY", m("MULTIPLY", part, times), shown), go.inputs[k])
+        at = m("MULTIPLY", scene, by[CO.DIFFERS[k]])                    # ``CO.much``, in nodes
+        first = b.map(at, 0.0, 1.0, 0.0, 1.0)
+        more = m("MULTIPLY", b.map(at, 1.0, 2.0, 0.0, 1.0),
+                 m("SUBTRACT", m("MAXIMUM", part, m("MINIMUM", CO.TOP, m("MULTIPLY", part, CO.TIMES))), part))
+        times = m("ADD", m("SUBTRACT", 1.0, follows), m("MULTIPLY", follows, first))
+        ng.links.new(m("MULTIPLY", m("ADD", m("MULTIPLY", part, times), m("MULTIPLY", follows, more)), shown), go.inputs[k])
     ng.links.new(shown, go.inputs["shown"])
 
 
@@ -983,8 +985,8 @@ def web_tone(ob) -> tuple | None:
     at = ob.get(CO.AT, (0.0, 0.0, 1.0))
     if CO.VARY in ob:                               # it follows the scene: times the scene's own numbers
         c = CO.of(scene.get(CO.CHOICE))
-        much, off = CO.curves(c), ob[CO.VARY]
-        a = {k: x * min(1.0, max(0.0, much[k] * (1.0 + c.differ * off[CO.DIFFERS[k]]))) for k, x in a.items()}
+        now, off = CO.curves(c), ob[CO.VARY]
+        a = {k: CO.much(x, now[k] * (1.0 + c.differ * off[CO.DIFFERS[k]])) for k, x in a.items()}
     a["dirt"] *= max(0.0, min(1.0, (CO.DIRT_TOP + 0.4 - at[1] * at[2]) / CO.DIRT_TOP))      # none high up
     return CO.average(a)
 

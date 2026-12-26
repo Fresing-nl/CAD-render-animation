@@ -56,9 +56,9 @@ READY = {
     "SLIGHT": ("Used", (0.42, 0.32, 0.32, 0.60, 0.50, 0.55),
                "A few years at work: chipped edges, slide marks on the boom sections, dust on the wheels and low parts, a "
                "first touch of rust where it always starts, a greasy grey hoist rope"),
-    "HARD": ("Worn", (0.72, 0.66, 0.66, 0.78, 0.72, 0.78), "Ten years at work: much bare steel at the edges, rust with the first streaks, "
+    "HARD": ("Worn", (0.62, 0.56, 0.56, 0.70, 0.65, 0.68), "Ten years at work: much bare steel at the edges, rust with the first streaks, "
              "faded paint"),
-    "WORN": ("Old and rusty", (1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
+    "WORN": ("Old and rusty", (0.8, 0.8, 0.8, 0.8, 0.8, 0.8),
              "Many hard years: faded paint, bare steel where parts run and scrape, rust on the frame, the feet, the "
              "counterweight and round the pins with streaks running down, a dirty hoist rope with rust in stretches"),
     "STORE": ("Dusty from the store", (0.12, 0.06, 0.10, 0.0, 1.0, 0.15), "Hardly used and long on the shelf: dust on everything that looks up"),
@@ -76,8 +76,8 @@ KEYS = ("edge", "scrape", "slide", "polish", "fade", "dirt", "dust", "rust", "st
 OF = dict(edge="paint", scrape="paint", slide="paint", polish="paint", fade="fade", dirt="dirt", dust="dust", rust="rust",
           streak="rust", grease="grease")
 
-#: how much of it a part has with its slider at "Used" (bright treads and dust come first, rust last): a kind's curve runs in
-#: two straight pieces, from 0 through this to all of it at 100 %
+#: how much of its role a part has with its slider at "Used" (bright treads and dust come first, rust last). A kind's curve runs in
+#: straight pieces: from 0 through this to 1 = the role's own share at "Old and rusty", and on to 2 = ``most`` at 100 %
 SHARE = dict(edge=0.42, scrape=0.42, slide=0.45, polish=0.85, fade=0.32, dirt=0.60, dust=0.50, rust=0.32, streak=0.28, grease=0.55)
 
 ROLES = {
@@ -161,7 +161,7 @@ UP = "fr_used_up"                     # the machine's up in the part's own direc
 ALONG = "fr_used_along"               # the part's long way, as long as its slide marks are strong (0 … 1)
 AT = "fr_used_at"                     # (its origin's height, its lowest spot's height, m; heights times this for the dirt)
 VARY = "fr_used_vary"                 # a part that follows the scene: how far it is off the scene's numbers (−1 … 1 each: paint, rust,
-#                                       the rest); there = it follows, and its amounts above are those of its role at 100 %
+#                                       the rest); there = it follows, and its amounts above are its role's own share
 PROPS = (USED, EDGE, RUST, UP, ALONG, AT)
 
 #: on the scene, read by every material at once: a slider for the whole scene writes these and no part (11,500 parts are live)
@@ -288,18 +288,36 @@ def role_of(name: str, material: str = "", metallic: float = 0.0) -> str:
 
 
 _AT_USED = dict(zip(SLIDERS, READY["SLIGHT"][1]))
+_AT_OLD = dict(zip(SLIDERS, READY["WORN"][1]))
 
 
 def curve(key: str, x: float) -> float:
-    """How much of a kind of wear there is with its slider at ``x``."""
-    knee = _AT_USED[OF[key]]
+    """How much of a kind of wear there is with its slider at ``x``: 0 … 1 … 2 (see ``SHARE``)."""
+    knee, old = _AT_USED[OF[key]], _AT_OLD[OF[key]]
     if x <= knee:
         return SHARE[key] * (x / knee)
-    return 1.0 if x >= 1.0 else SHARE[key] + (1.0 - SHARE[key]) * (x - knee) / (1.0 - knee)
+    if x < old:
+        return SHARE[key] + (1.0 - SHARE[key]) * (x - knee) / (old - knee)
+    return min(2.0, 1.0 + (x - old) / (1.0 - old))
+
+
+TIMES, TOP = 3.0, 0.95
+
+
+def most(share: float) -> float:
+    """What a part gets of a kind of wear with the slider at 100 %: three times its role's share, so mud covers a shackle but only
+    films a window; none where the role has none."""
+    return max(share, min(TOP, TIMES * share))
+
+
+def much(share: float, at: float) -> float:
+    """A role's share at a point of the curve (0 … 2). The node group "FR wear numbers" works out the same."""
+    at = min(2.0, max(0.0, at))
+    return share * min(at, 1.0) + (most(share) - share) * max(0.0, at - 1.0)
 
 
 def curves(choice) -> dict:
-    """{key: 0 … 1} for a choice, before a part's role and before the differences."""
+    """{key: 0 … 2} for a choice, before a part's role and before the differences."""
     c = of(choice)
     x = {k: v if t else 0.0 for k, v, t in zip(SLIDERS, c.v, c.on)}
     return {k: curve(k, x[OF[k]]) for k in KEYS}
@@ -334,8 +352,8 @@ def amounts(role: str, choice, off=(0.0, 0.0, 0.0), drawn: dict | None = None) -
     at = curves(c) if drawn is None else drawn
     row = zip(KEYS, ROLES.get(role, ROLES["STEEL"]))
     if not c.differ:
-        return {k: round(v * at[k], 4) for k, v in row}
-    return {k: round(v * min(1.0, max(0.0, at[k] * (1.0 + c.differ * off[DIFFERS[k]]))), 4) for k, v in row}
+        return {k: round(much(v, at[k]), 4) for k, v in row}
+    return {k: round(much(v, at[k] * (1.0 + c.differ * off[DIFFERS[k]])), 4) for k, v in row}
 
 
 def scene_vectors(choice, show: bool = True) -> dict:
