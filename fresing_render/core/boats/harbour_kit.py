@@ -68,6 +68,28 @@ class Shape:
         return np.concatenate([P0[None], (1 - t) ** 2 * A + 2 * t * (1 - t) * C + t * t * B, D[None]])
 
 
+def block(b, T, D, x0, x1, corner=(.9, 1.2), rake=((2.5, .55), (3.5, .75)), flare=(.35, .5), bilge=.35, tuck=.97):
+    """The ``Shape`` of a square-ended hull from ``x0`` to ``x1``, half breadth ``b``: ``corner`` = the radius of her corners seen from above (aft, fore), ``rake`` = over
+    how many metres her bottom rises to each end and by what share of the draught, ``flare`` = how far her ends lean out, ``bilge`` = the round of the bottom's corner in metres."""
+    L = x1 - x0
+
+    def half(u):
+        d = np.minimum(E(u, float) * L, 99), np.minimum((1 - E(u, float)) * L, 99)
+        y = 0 * d[0] + b
+        for q, r in zip(d, corner):
+            if r > 0:
+                y = np.minimum(y, b - r + np.sqrt(np.maximum(0, r * r - np.maximum(0, r - q) ** 2)))
+        return y
+
+    def keel(u):
+        z = 0 * E(u, float) - T
+        for q, (m, up) in zip((E(u, float) * L, (1 - E(u, float)) * L), rake):
+            t = np.clip(1 - q / max(m, .01), 0, 1)
+            z = np.maximum(z, -T + T * up * (.35 * t + .65 * t * t))
+        return z
+    return Shape(keel, lambda u: (tuck * half(u), keel(u) + .01 + bilge * .12), lambda u: (half(u), 0 * E(u, float) + D - T), lambda s: x0 + flare[0] * (1 - s), lambda s: x1 - flare[1] * (1 - s), min(.8, bilge / (b * .97)), min(.8, bilge / D), 5)
+
+
 def closed(A):
     """The body between the rows of one half and their mirror image (``hull.loft`` for rows of any stations)."""
     r, c = A.shape[:2]
@@ -129,9 +151,9 @@ class Drawn(Lined):
         z = np.broadcast_to(np.asarray(z, float), u.shape)
         return E([[*(np.interp(z[i], A[:, i, 2], A[:, i, k]) for k in (0, 1)), z[i]] for i in range(len(u))])
 
-    def rim(self, z, a=0.0, b=1.0, n=60, out=0.0, transom=False):
+    def rim(self, z, a=0.0, b=1.0, n=60, out=0.0, transom=False, nose=False):
         """A line round her port side at height ``z`` (a number or f(x)) from share ``a`` to ``b`` of her length, moved ``out`` from the plate. ``transom``: it begins
-        in the middle of her stern. -> (points, outward directions)"""
+        in the middle of her stern; ``nose``: it ends in the middle of a square bow. -> (points, outward directions)"""
         t = spread(400)
         u = a + (b - a) * t
         if callable(z):
@@ -144,6 +166,9 @@ class Drawn(Lined):
         if transom and P[0, 1] > .01:
             m = max(2, int(P[0, 1] / .05))
             P = np.concatenate([np.column_stack([np.full(m, P[0, 0]), np.linspace(0, P[0, 1], m, endpoint=False), np.full(m, P[0, 2])]), P])
+        if nose and P[-1, 1] > .01:
+            m = max(2, int(P[-1, 1] / .05))
+            P = np.concatenate([P, np.column_stack([np.full(m, P[-1, 0]), np.linspace(P[-1, 1], 0, m + 1)[1:], np.full(m, P[-1, 2])])])
         s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
         keep = np.r_[True, np.diff(s) > 1e-9]
         P, s = P[keep], s[keep]
@@ -193,10 +218,10 @@ def along(P, step, ends=False):
 
 
 # --------------------------------------------------------------------------------------------- bulwark
-def bulwark(form, a, b, base, top, lean=.10, mat="hull", inner="crane", cap="hull", ports=(), stays=1.0, n=60, transom=False, deep=.34, capr=.045):
+def bulwark(form, a, b, base, top, lean=.10, mat="hull", inner="crane", cap="hull", ports=(), stays=1.0, n=60, transom=False, deep=.34, capr=.045, nose=False):
     """A plate wall on the deck's edge from share ``a`` to ``b`` of her length: ``base`` and ``top`` = heights, numbers or f(x); it leans in ``lean`` metres for each metre of
     height; ``ports`` = x of the freeing ports (each .55 m long). -> parts of the port side and of starboard"""
-    P, N = form.rim(base, a, b, by(n, max(14, n // 2), 9), 0.0, transom)
+    P, N = form.rim(base, a, b, by(n, max(14, n // 2), 9), 0.0, transom, nose)
     if transom and P[0, 1] < 1e-3:                                                          # both halves meet in the middle of the stern
         P[0, 1] = 0.0
     h = E([(top(x) if callable(top) else top) for x in P[:, 0]]) - P[:, 2]
@@ -323,16 +348,42 @@ def pad_block(at, size, mat="fender", turn=0.0):
     return F.turned(out, z=turn, t=at)
 
 
+def planks(x0, x1, y0, y1, z, w=.22, t=.055, holes=(), seed=3):
+    """A deck of heavy planks across her, steel strips along it; ``holes`` = (x0, x1, y0, y1) left open."""
+    if light():
+        return [box("PLANKS", "timber", (x1 - x0, y1 - y0, t), ((x0 + x1) / 2, (y0 + y1) / 2, z + t / 2), 0, seg=0)]
+    n = max(1, int(round((x1 - x0) / w)))
+    w = (x1 - x0) / n
+    rnd = np.random.default_rng(seed)
+    out = []
+    for k in range(n):
+        x = x0 + (k + .5) * w
+        runs = [(y0, y1)]
+        for a, c, d, e in holes:
+            if a - w / 2 < x < c + w / 2:
+                runs = [q for r0, r1 in runs for q in ((r0, min(r1, d)), (max(r0, e), r1)) if q[1] - q[0] > .15]
+        for r0, r1 in runs:
+            out.append(box("PLANKS", "timber", (w - .018, r1 - r0, t + rnd.uniform(-.004, .005)), (x, (r0 + r1) / 2, z + t / 2), .006 if close() else 0, seg=None if close() else 0))
+    m = max(2, int(round((y1 - y0) / 2.2)))
+    for y in np.linspace(y0 + .45, y1 - .45, m):
+        runs = [(x0, x1)]
+        for a, c, d, e in holes:
+            if d - .06 < y < e + .06:
+                runs = [q for r0, r1 in runs for q in ((r0, min(r1, a)), (max(r0, c), r1)) if q[1] - q[0] > .15]
+        out += [box("PLANK STRIP", "gear", (r1 - r0, .09, .012), ((r0 + r1) / 2, y, z + t + .008), 0, seg=0) for r0, r1 in runs]
+    return K.boxed(out)
+
+
 # --------------------------------------------------------------------------------------------- the wheelhouse
 def slab(name, mat, outline, z0, z1, angle=30):
     return part(name, mat, *arrays(H.prism(outline, z0, z1)), angle)
 
 
 def bridge(half, z0, sill, head, roof=.30, foot=.20, lean=.22, door="aft", door_y=0.0, door_x=None, low=None, sky=0.0, panes=1.35, mat="house", band="frame", fascia="trim", over=.18, title="Wheelhouse door", floor=None,
-           posts=.10, wipers=True, helm=1, chairs=2, desk=None, front=None, step=None):
+           posts=.10, wipers=True, helm=1, chairs=2, desk=None, front=None, step=None, slope=0.0):
     """A wheelhouse all of glass from the port half of its outline at the window sill, [(x, y)] from the middle of the front to the middle of the stern: it leans
     out ``lean`` metres from the sill to the head, below the sill it draws in by ``foot``. ``sky`` = a sloping ring of roof windows so many metres high over the
-    head. ``door``: "aft", "side" (both sides, at ``door_x``) or "". -> (parts, moves, the height of its roof, the outline there)"""
+    head. ``slope``: the roof's edge leans in so far (a coloured, sloping band). ``door``: "aft", "side" (both sides, at ``door_x``) or "". -> (parts, moves, the height of its roof, the outline there)"""
     pts = [q for q in half if q[1] > 1e-6]
     O = K.mirrored(pts)
     if np.sum(E(O)[:, 0] * np.roll(E(O)[:, 1], -1) - np.roll(E(O)[:, 0], -1) * E(O)[:, 1]) < 0:
@@ -404,7 +455,7 @@ def bridge(half, z0, sill, head, roof=.30, foot=.20, lean=.22, door="aft", door_
     top = rings[-1]
     T = top.outline
     z = top.z
-    r = K.House([Ring(z - .01, tuple(K.ring_out(T, .02))), Ring(z + .04, tuple(K.ring_out(T, over))), Ring(z + roof - .03, tuple(K.ring_out(T, over * .75))), Ring(z + roof, tuple(K.ring_out(T, over * .5)))], .05)
+    r = K.House([Ring(z - .01, tuple(K.ring_out(T, .02))), Ring(z + .04, tuple(K.ring_out(T, over))), Ring(z + roof - .03, tuple(K.ring_out(T, over * .75 - slope * .95))), Ring(z + roof, tuple(K.ring_out(T, over * .5 - slope)))], .05)
     V, t = arrays(r._solid())
     m = V[t].mean(1)[:, 2]
     N = np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]])
@@ -414,7 +465,7 @@ def bridge(half, z0, sill, head, roof=.30, foot=.20, lean=.22, door="aft", door_
     x0, x1, wide = X.min() - lean, X.max() + lean, 2 * E(O)[:, 1].max()
     if not light():
         parts += [slab("BRIDGE FLOOR", "lining", H.inset(rings[1].outline if sill - z0 > .3 else rings[0].outline, .14 + foot), z0f + .02, z0f + .05), slab("BRIDGE CEILING", "ceiling", H.inset(T, .14), z - .09, z - .06),
-                  tube("ROOF GUTTER", mat, [(*p, z + roof - .02) for p in K.ring_out(T, over * .75)], .014, 5, closed=True)]
+                  tube("ROOF GUTTER", mat, [(*p, z + roof - .02) for p in K.ring_out(T, over * .75 - slope * .95)], .014, 5, closed=True)]
         fx = (front if front is not None else X.max()) - .16
         d = desk or min(2.6, wide - 1.3)
         parts += K.console(fx, 0, z0f + .05, d, .60, max(2, int(d / .55)), min(.98, sill - z0f + .10))
@@ -425,7 +476,7 @@ def bridge(half, z0, sill, head, roof=.30, foot=.20, lean=.22, door="aft", door_
         parts += [box("OVERHEAD PANEL", "console", (.26, d * .8, .18), (fx - .25, 0, z - .18), .03)]
         if helm:
             parts += K.person((fx - 1.20, seats[0], z0f + .05), 0, "SITTING", "OFFICE", 1.80, 1, helmet=False)
-    return parts, dict(c.moves), z + roof, [tuple(p) for p in K.ring_out(T, over * .5)]
+    return parts, dict(c.moves), z + roof, [tuple(p) for p in K.ring_out(T, over * .5 - slope)]
 
 
 def deckhouse(outline, z0, z1, work=None, mat="house", r=.10, edge=.06, roof="deck", thick=.07, lean=0.0, rim=True):

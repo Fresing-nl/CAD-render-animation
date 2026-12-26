@@ -47,7 +47,7 @@ def house(i, label, geo, draw, span, rooms, tonnes, eye, fields=(), far=None, sh
     """``span(g)`` = (from x, to x); ``rooms(v, g)`` = its boxes in her coordinates; ``eye(g)`` = (x, z) of the wheelhouse windows. It is drawn in her coordinates and moved to its own zero."""
     def zero(v, g):
         a, b = span(g)
-        return (a + b) / 2, 0.0, g.main
+        return (a + b) / 2, 0.0, getattr(g, "stand", g.main)                       # the deck she stands on
 
     def make(v):
         g = geo_of(geo, v)
@@ -72,7 +72,7 @@ def house(i, label, geo, draw, span, rooms, tonnes, eye, fields=(), far=None, sh
         q = boxes(v)
         return b - a, wide(g) if wide else 2 * max(e[3] for e in q), max(e[5] for e in q)
     return House(i, label, make, ships=ships, weight=0, share=0, places=("middle",), asks=("length", "beam", "depth", "draught", "name", *asks), size=size, rooms=boxes, roof=lambda v: (0.0, 0.0, 0.0, size(v)[2]),
-                 eye=lambda v: (eye(geo_of(geo, v))[0] - zero(v, geo_of(geo, v))[0], eye(geo_of(geo, v))[1] - geo_of(geo, v).main), mass=lambda v: tonnes(geo_of(geo, v)), high=lambda v: high * size(v)[2], limits=limits,
+                 eye=lambda v: (eye(geo_of(geo, v))[0] - zero(v, geo_of(geo, v))[0], eye(geo_of(geo, v))[1] - zero(v, geo_of(geo, v))[2]), mass=lambda v: tonnes(geo_of(geo, v)), high=lambda v: high * size(v)[2], limits=limits,
                  fields=tuple(fields), distant=distant if far else None, **kw)
 
 

@@ -205,8 +205,7 @@ def _house_far(v, g):
 
 def INDOORS(v):
     g = Old(v.length, v.beam, v.depth, v.draught)
-    x = (g.back + g.front) / 2
-    return [(d, y, g.floor + 1.75 + _up(v, g) - g.main, 40) for d in (-.6, 1.0) for y in (.4, -.4)] if x is not None else []
+    return [(d, y, g.floor + 1.75 + _up(v, g) - g.main, 40) for d in (-.6, 1.0) for y in (.4, -.4)]
 
 
 SHIPS = (12, 27)
