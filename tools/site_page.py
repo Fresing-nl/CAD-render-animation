@@ -1,6 +1,6 @@
 """The page on which the owner looks at the building-site machines (task 0891g): every machine from two corners, close, moved and in grey, with its sizes and the real ones to compare.
 
-    ~/venv/bin/python tools/site_page.py pictures [bulldozer …]     the pictures (one Blender at a time, ~5 s each)
+    ~/venv/bin/python tools/site_page.py pictures [bulldozer dozer_old …]     the pictures, of all or of these machines and files (one Blender at a time, ~5 s each)
     ~/venv/bin/python tools/site_page.py page                       tasks/0891_page/g/index.html
 
 What is shown stands in ``tasks/0891_page/g/shots.json``: [{"id", "title", "text", "sizes": [[…], …], "links": [[name, url, more]], "shots": [[file, words, kind, size, "choice=x,…",
@@ -26,9 +26,9 @@ def shown() -> list:
 def pictures(only=()):
     jobs = defaultdict(list)
     for m in shown():
-        if only and m["id"] not in only:
-            continue
         for name, _words, kind, size, more, pose, shot, how in m["shots"]:
+            if only and m["id"] not in only and name not in only:
+                continue
             jobs[kind, size, more, pose, how].append((name, shot))
     out = os.path.join(FOLDER, "img")
     os.makedirs(out, exist_ok=True)

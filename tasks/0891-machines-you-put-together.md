@@ -223,3 +223,16 @@ bends elsewhere; `Arm.digs` = its end may go below the ground.
 `rig_tracks`, `paver_tracks`; `frames(v, look)` belongs in the body), `site_places` (`dozer_cab`, `dozer_canopy`, `light_roof`, `roll_bar`; `canopy(Roof(…))`), 0891f's `earth_cabs`, `earth_wheels`, `loader_bodies`.
 Real sizes: `tasks/0891/REF-machines.md` section g. **Left out, too rare:** the large trench cutter (18 – 27 t).
 **Stands on** 0891a, b, h and f (their code is in this branch): lands after them.
+
+### Report 0891g (26 Dec 2026)
+
+**Built, `offered=False`, waits for the owner's OK on the page** `tasks/0891_page/g/index.html` (17 machines, 135 pictures). Model Opus · Medium: right for it.
+**The kinds:** bulldozer 8 · 19 · 48 t; grader 12 · 16 · 24 t; rollers: one drum 7 · 12.5 · 20 t (smooth or pads), two drums 2.8 · 4 · 10 t, rubber wheels 16 · 27 t, walked behind 0.6 · 0.7 t; vibrating plate 100 · 250 · 500 kg;
+paver 10 · 19 t; trench cutter 7.4 t; drill rig 50 · 93 t; piling rig 45 · 72 t; concrete pump 2.5 · 4.9 t; mixer that loads itself 2.5 · 3.5 m³; small mixer 150 · 190 l; generator 20 · 60 · 200 kVA; compressor 2.6 · 5 m³; light tower 7.5 · 8 m.
+An old look beside today's: bulldozer, grader, the three big rollers, paver, trench cutter, both rigs, generator, light tower's lamps. One look only: pump, mixers, compressor, walked behind and plate (two forms each).
+**Triangles** (limits 200,000 / 60,000 / 6,000): the largest is the 93 t drill rig, 198,630 / 55,697 / 5,172; bulldozer 114,036 / 32,803 / 2,424; grader 147,956 / 37,474 / 4,178.
+**Checked:** every size and look, every movement at both ends and random ones, for what touches and what hangs loose; every cylinder's length; the smooth check at Close-up and Normal.
+**Smaller than the real one:** the grader's blade turns ±48° (real: all round) and goes less far up, down and over; the rigs' masts lie down to 75° / 72° with their drive on, no folding top; the trencher on wheels steers like a skid steer.
+**Left out, too rare:** the large trench cutter (18 – 27 t). **Estimated** sizes say so in the page's tables.
+**For others:** 0891a's cylinder tube (Normal) and beacon (Traffic, its shine) are over their budget and not smooth on every machine: 0910's. A corner radius smaller than the rounded rim folds a sheet (a black crease the smooth check does not see).
+**Subagents:** three built (rollers + grader; rigs + trench cutter; concrete + power), one that built nothing looked at all of it.
