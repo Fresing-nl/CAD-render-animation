@@ -15,7 +15,7 @@ from fresing_render.core.hull_read import Hull
 MOST = {"close": 200_000, "near": 80_000, "light": 8_000, "far": 400}
 # design: (shortest, longest, what stands on her, words of what moves, set-ups: the first is the heaviest)
 BOATS = {
-    "beam_trawler": (24, 31, {"trawler_house", "craft_screws"}, ("boom", "net_drum", "radar", "prop"), ({"hull_gear": "hauling"}, {"hull_gear": "stowed", "hull_people": "none"})),
+    "beam_trawler": (24, 31, {"trawler_house", "craft_screws"}, ("boom_p", "boom_s", "radar", "prop", "door"), ({"hull_gear": "hauling"}, {"hull_gear": "stowed", "hull_people": "none"})),
     "fishing_cutter": (23, 30, {"cutter_house", "craft_screws"}, ("landing_boom", "net_drum", "radar"), ({"hull_gear": "landing"}, {"hull_gear": "stowed", "hull_people": "none"})),
     "motor_yacht": (11, 15.5, {"motor_yacht_house", "craft_screws"}, ("door", "prop"), ({"hull_fenders": "out", "house_top": "bimini"}, {"hull_people": "none", "house_helm": "no", "hull_floor": "white"})),
     "sailing_yacht": (10, 14.5, set(), ("boom", "rudder"), ({"hull_wheels": "two"}, {"hull_sails": "furled", "hull_people": "none", "hull_hood": "none"})),
@@ -106,7 +106,7 @@ def test_nobody_and_nothing_sticks_out_through_an_open_boats_skin(name):
     mod = {"sloop": ("boat_open_boats", "SLOOP"), "open_boat": ("boat_open_boats", "OPEN"), "rowing_boat": ("boat_open_boats", "ROW"), "canoe": ("boat_sports", "CANOE"), "kayak": ("boat_sports", "KAYAK"),
            "sailing_dinghy": ("boat_sports", "DINGHY"), "tour_boat": ("boat_river", "TOUR")}[name]
     d = getattr(import_module(f"fresing_render.core.boats.ship_parts.{mod[0]}"), mod[1])
-    for more in ({}, {"length": BOATS[name][0]}):
+    for more in ({}, {"length": BOATS[name][0]}, BOATS[name][4][0]):
         sp = spec(name, more)
         lay = F.FRAME.layout(sp)
         b = _craft.Lay(d, lay.length if hasattr(lay, "length") else lay.figures()["length"], lay.figures()["beam"])
@@ -143,3 +143,14 @@ def test_a_longer_boat_gets_more_not_bigger_things():
     assert n("houseboat", 25, "SOLAR PANEL") > n("houseboat", 12, "SOLAR PANEL")
     assert np.allclose(size("fire_boat", 18, "MONITOR PLATFORM"), size("fire_boat", 32, "MONITOR PLATFORM"), atol=.002)
     assert np.allclose(size("harbour_launch", 7, "TARGA"), size("harbour_launch", 10, "TARGA"), atol=.002)
+
+
+@pytest.mark.parametrize("name", list(BOATS))
+def test_no_piece_runs_away_from_her(name):
+    """A size taken for a share of a wall once gave the houseboat a window bar 270 m long."""
+    for lv in ("close", "near", "light"):
+        m = made(name, lv)
+        hull = np.concatenate([p.V for p in m.parts if p.name.startswith("HULL")])
+        reach = np.abs(hull[:, 0]).max() * 1.3 + 1.0
+        for p in m.parts:
+            assert np.abs(p.V[:, 0]).max() < reach and np.abs(p.V[:, 1]).max() < reach, (lv, p.name)

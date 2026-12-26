@@ -61,7 +61,6 @@ def dinghy(v, b, parts, moves, lamps):
             for t in (.30, .52, .74):
                 parts.append(tube("BATTEN", "louvre", [C.on_sail(A, q, t) + [0, .006, 0] for q in np.linspace(.62, .99, 5)], .006, 4, "rig", flat=.4))
             q = C.on_sail(A, .45, .42)
-            parts += [tube("SAIL NUMBER", "black", [C.on_sail(A, .40 + .05 * k + .02 * m, .40 + .03 * j) + [0, .010 * w, 0] for j in (0, 1)], .008, 4, "rig") for k in range(5) for m in (0, 1) for w in (1, -1)] if False else []
     else:
         parts += [C.bundle("SAIL", "sail", [g + u * t + E([0, 0, .065]) for t in np.linspace(.05, 2.5, 7)], [.05, .07, .075, .07, .065, .06, .045], "rig", 2, 5, .30)]
     parts += [tube("MAIN SHEET", "rope", F._soft([end - u * .12 - [0, 0, .02], (X(.12), -.10 if set_ else 0, .36)], .05), .006, by(6, 5, 3))]
@@ -69,13 +68,13 @@ def dinghy(v, b, parts, moves, lamps):
         parts += [tube("MAIN SHEET", "rope", F._soft([g + u * 1.35 - [0, 0, .03], (X(1.55), 0, .16), (X(1.35), .18, .12), (X(1.0), -.05, .06), (X(.8), .15, .06)], .12), .006, 6), box("SHEET BLOCK", "black", (.05, .03, .07), (X(1.55), 0, .10), .01)]
     # centre board, rudder, tiller
     P = C.foil(.34, .09, by(12, 8, 5)) + [X(2.42), 0]
-    parts += [C.plain(H.prism(P, -.86, .38 if False else .12), "CENTRE BOARD", "varnish", 40)]
+    parts += [C.plain(H.prism(P, -.86, .12), "CENTRE BOARD", "varnish", 40)]
     P = C.foil(.24, .09, by(12, 8, 5))
     rud = m3.CrossSection([P]).extrude(1.0).translate([X(0) - .05, 0, -.62])
     parts += [C.plain(rud, "RUDDER", "varnish", 40, "rudder"), tube("TILLER", "varnish", [(X(-.12), 0, .37), (X(.78), .06, .43)], .014, by(8, 6, 4), "rudder"), box("RUDDER HEAD", "alu", (.16, .05, .16), (X(-.10), 0, .32), .01, "rudder")]
     moves["rudder"] = Move((X(-.05), 0, .2), (0, 0, 1), "turn", -40, 40, title="Rudder")
     if v.people == "yes" and not light():                                                             # on the weather side, feet under the strap
-        L_, R_ = sit(b, parts, X(1.05), .56, .325, -90, C.STEERING, 1.74, 2)
+        L_, R_ = sit(b, parts, X(1.05), b.Y(.54), .325, -90, C.SAILING, 1.74, 2)
         parts.append(tube("TILLER EXTENSION", "alu", [(X(.78), .06, .44), R_ if R_[0] < L_[0] else L_], .010, 7, "rudder"))
     C.marks(b, v, parts, tree, (3.1, .22), None, .085, mat="funnel")
     return V, T
@@ -114,7 +113,7 @@ def kayak(v, b, parts, moves, lamps):
     X = b.X
     x = X(1.95)
     hole = H.prism(oval(x, .40, .215), .0, 9)
-    got, V, T, tree = C.hull_parts(b, [(hole, "dark", "dark")], hull="gel", deck="gel", z=9, angle=40)
+    got, V, T, tree = C.hull_parts(b, [(hole, "dark", "dark")], hull="gel", deck="gel", z=9, angle=26)
     parts += got
     if not light():
         P = [(px, py, b.deck(b.f(px), py) + .018) for px, py in oval(x, .405, .22)]
@@ -156,7 +155,7 @@ CANOE = Draft((4.9, .90, .37, .12), CANOE_L, (1.8, 3.1), (2.3, 2.5), .034, None,
 
 def canoe(v, b, parts, moves, lamps):
     X = b.X
-    got, V, T, tree = C.hull_parts(b, [(C.well(b, .012, .03, .34, 4.56), "plank", "plank")], hull="gel", deck="varnish", z=.33, angle=36)
+    got, V, T, tree = C.hull_parts(b, [(C.well(b, .012, .03, .34, 4.56), "plank", "plank")], hull="gel", deck="varnish", z=.33, angle=24)
     parts += got + gunwale(b, .10, .032, .022, "varnish", .014, end=4.80)
     if light():
         return V, T
@@ -192,10 +191,10 @@ BOARD = Draft((3.2, .82, .10, .05), BOARD_L, (1.2, 2.0), (1.4, 1.6), .012, None,
 
 def board(v, b, parts, moves, lamps):
     X = b.X
-    got, V, T, tree = C.hull_parts(b, (), hull="board", deck="white", z=.02, angle=40)
+    got, V, T, tree = C.hull_parts(b, (), hull="board", deck="white", z=.02, angle=24)
     parts += got
     P = [(X(q), b.on(1, q)[0] - .07) for q in np.linspace(.22, 2.35, by(16, 10, 5))]
-    parts += [C.slab("DECK PAD", "engine" if False else "canvas", P + [(x, -y) for x, y in P[::-1]], .054, .061)]
+    parts += [C.slab("DECK PAD", "canvas", P + [(x, -y) for x, y in P[::-1]], .050, .071)]
     if not light():
         for f in (2.42, 2.80):
             for s in (1, -1):
@@ -233,7 +232,7 @@ JET = Draft((3.3, 1.22, .59, .29), JET_L, (1.0, 1.9), (.1, .3), .33, None, None)
 def jet_craft(v, b, parts, moves, lamps):
     X, Y = b.X, b.Y
     wells = [H.prism(kit.rounded([(X(.30), s * .25), (X(1.95), s * .25), (X(2.15), s * .34), (X(1.75), s * .50), (X(.30), s * .50)], .05, by(4, 3, 1)), .16, 9) for s in (1, -1)]
-    got, V, T, tree = C.hull_parts(b, [(wells[0] + wells[1], "white", "grit")], hull="white", deck="gel", z=.24, angle=36)
+    got, V, T, tree = C.hull_parts(b, [(wells[0] + wells[1], "white", "grit")], hull="white", deck="gel", z=.24, angle=18)
     parts += got
     parts += F.both([C.carry("BUMPER", "black", b.rim(.0, 3.28, by(34, 20, 8), 1, 0, -.035), [(-.02, -.035), (.022, -.028), (.028, 0), (.022, .028), (-.02, .035)])])
     parts += [box("BUMPER", "black", (.05, 2 * Y(.50), .06), (X(.0), 0, .245), .02)]
@@ -280,7 +279,7 @@ def jet_craft(v, b, parts, moves, lamps):
 
 
 MODULES = (
-    C.hull("dinghy_hull", "Sailing dinghy: one mast, one sail", DINGHY, dinghy, (.30, .05, lambda: 0 if False else .9, 5.9, .75) if False else (.30, .05, .9, 5.9, .75), ((.3, 2.6, -.5, .5, .05, 1.0),), lambda v: (("SAIL", "sail", .7, 2.9, .01, 1.1, 2.9), ("SAIL", "sail", 1.7, 2.9, .01, 2.9, 5.4)) if v.sails == "set" else (("SAIL", "sail", .4, 2.9, .06, .9, 1.05), ("MAST", "alu", 3.0, 3.05, .03, .3, 5.7)),
+    C.hull("dinghy_hull", "Sailing dinghy: one mast, one sail", DINGHY, dinghy, (.30, .05, .9, 5.9, .75), ((.3, 2.6, -.5, .5, .05, 1.0),), lambda v: (("SAIL", "sail", .7, 2.9, .01, 1.1, 2.9), ("SAIL", "sail", 1.7, 2.9, .01, 2.9, 5.4)) if v.sails == "set" else (("SAIL", "sail", .4, 2.9, .06, .9, 1.05), ("MAST", "alu", 3.0, 3.05, .03, .3, 5.7)),
            ships=(3.0, 5.4), limits=(45000, 18000, 2200), fields=(pick("sails", "Sail", (("set", "Set"), ("down", "Lowered", .5))), SOMEONE)),
     C.hull("kayak_hull", "Kayak for one", KAYAK, kayak, (.03, .03, 1.0, 1.4, .02), ((1.5, 2.4, -.25, .25, 0, 1.0),), (), ships=(2.9, 5.6), limits=(40000, 16000, 1500), fields=(SOMEONE,)),
     C.hull("canoe_hull", "Open canoe for two", CANOE, canoe, (.06, .06, .7, 1.4, .02), ((.4, 4.5, -.4, .4, .03, 1.2),), (), ships=(4.0, 6.2), limits=(65000, 25000, 1500), fields=(SOMEONE,)),

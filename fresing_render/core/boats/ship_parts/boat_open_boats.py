@@ -30,7 +30,7 @@ def sit(b, parts, x, y, seat, turn=0.0, pose="SITTING", height=1.76, look=0, jac
 def gunwale(b, f0, w, h, mat, out=.02, k=1, dz=.0, end=None):
     """A broad timber edge lying on the hull's rim, mitred round her bow."""
     P = b.rim(f0, end or b.d.lines[k][-1][0], by(46, 26, 10), k, 0, dz)
-    return F.both([C.carry("GUNWALE", mat, P, [(-w + out, 0), (out, 0), (out, h), (-w + out, h)], angle=30)])
+    return F.both([C.carry("GUNWALE", mat, P, [(-w + out, -.004), (out, -.004), (out, h), (-w + out, h)], angle=30)])
 
 
 def inner(b, f, t, z):
@@ -51,6 +51,33 @@ def sheet(b, name, mat, f0, f1, z, t, n=(18, 10, 4), y0=None, thick=.03, soft=.0
         P = [(x, s * y) for x, y in o] + [(x, s * y) for x, y in i[::-1]]
         out.append(C.slab(name, mat, P, z, z + thick, soft))
     return out
+
+
+def cowl(at, k):
+    """An outboard engine's cover, one soft body with a groove round it and a grille aft, and the smooth housing round its propeller shaft. ``at``: the engine's place, ``k``: its size."""
+    c = E(at, float) + [-.33, 0, 0]
+    n, m = by(40, 20, 8), by(12, 7, 3)
+    a = np.linspace(0, C.TAU, n, endpoint=False)
+
+    def body(low, top, grow=0.0):
+        P = []
+        for t in np.linspace(0, 1, m):
+            q = 1 - max(0.0, (t - .55) / .45) ** 2.6                                                      # full below, its top rounded off
+            wide, long = (.205 + .02 * min(1, t * 6)) * (.38 + .62 * q) + grow, (.335 + .03 * min(1, t * 6)) * (.45 + .55 * q) + grow
+            e = .62                                                                                      # between a box and an oval
+            x = np.sign(np.cos(a)) * np.abs(np.cos(a)) ** e * long - .05 * t
+            y = np.sign(np.sin(a)) * np.abs(np.sin(a)) ** e * wide
+            P.append(np.column_stack([x, y, np.full(n, low + (top - low) * t)]))
+        return m3.Manifold.hull_points(np.concatenate(P) * k)
+    out = [C.plain(body(.12, .78).translate(list(c)), "ENGINE COWL", "engine", 50, "engine")]
+    if not light():
+        base = m3.CrossSection([E([(np.sign(math.cos(q)) * abs(math.cos(q)) ** .62 * .345, np.sign(math.sin(q)) * abs(math.sin(q)) ** .62 * .212) for q in a]) * k])
+        out += [C.plain(base.extrude(.03 * k).translate([c[0], c[1], c[2] + .10 * k]), "ENGINE BAND", "alu", 30, "engine")]
+        out += [box("ENGINE GRILLE", "black", (.012, .20 * k, .012), (c[0] - (.405 + .012 * i) * k, c[1], c[2] + (.42 + .035 * i) * k), .003, "engine") for i in range(4)] if close() else []
+    t = np.linspace(0, 1, by(14, 8, 4))
+    prof = [(.073 * math.sin(math.pi / 2 * q) ** .8, .34 - .26 * q) for q in t] + [(.073, -.16), (.062, -.235)]
+    got = kit.revolve("ENGINE BULLET", "engine", [(1e-4, .3405), *prof[1:], (1e-4, -.2355)][::-1], by(20, 14, 7), "x", 40)
+    return out + F.turned([got.moved(np.eye(3) * k)], t=tuple(c + E([0, 0, -.84 * k])), node="engine")
 
 
 # --------------------------------------------------------------------------------------------- the sloop
@@ -76,7 +103,7 @@ SLOOP = Draft((6.5, 2.42, 1.14, .50), SLOOP_L, (1.8, 4.2), (2.9, 3.1), .95, _ske
 def sloop(v, b, parts, moves, lamps):
     X = b.X
     floor = .10
-    got, V, T, tree = C.hull_parts(b, [(C.well(b, .075, floor, .14, 6.05), "gel_house", "teak")], hull="gel", deck="gel", z=.5, angle=34)
+    got, V, T, tree = C.hull_parts(b, [(C.well(b, .075, floor, .14, 6.05), "gel_house", "teak")], hull="gel", deck="gel_house", z=.5, angle=34)
     parts += got + gunwale(b, .02, .135, .026, "teak", .028)
     parts += [C.slab("GUNWALE", "teak", [(X(-.03), -b.Y(.85)), (X(.13), -b.Y(.88)), (X(.13), b.Y(.88)), (X(-.03), b.Y(.85))], .70, .727)]
     parts += C.rope_round(b, .02, .052, -.055)
@@ -94,11 +121,9 @@ def sloop(v, b, parts, moves, lamps):
     parts += [C.slab("CUSHION", "cushion", kit.rounded([(X(.22), -.80), (X(.86), -.90), (X(.86), .90), (X(.22), .80)], .05, by(4, 3, 1)), zs, zs + .07, .02)]
     if not light():                                                                                   # back rests lie against her side
         for s in (1, -1):
-            f = np.linspace(1.1, 4.7, by(24, 14, 4))
-            P = E([(X(q), s * (inner(b, q, .085, .58) - .03), .575) for q in f])
-            for a, c in ((0, 1 / 3 - .01), (1 / 3 + .01, 2 / 3 - .01), (2 / 3 + .01, 1)):
-                i, j = int(a * (len(P) - 1)), int(math.ceil(c * (len(P) - 1)))
-                parts.append(C.carry("BACK REST", "cushion", P[i:j + 1], [(-.035, -.085), (.03, -.085), (.03, .085), (-.035, .085)], np.tile([0, float(s), 0], (j + 1 - i, 1)), angle=60))
+            for f0, f1 in ((1.1, 2.28), (2.31, 3.48), (3.51, 4.7)):
+                P = E([(X(q), s * (inner(b, q, .085, .58) - .03), .575) for q in np.linspace(f0, f1, by(9, 6, 2))])
+                parts.append(C.carry("BACK REST", "cushion", P, [(-.035, -.085), (.03, -.085), (.03, .085), (-.035, .085)], np.tile([0, float(s), 0], (len(P), 1)), angle=60))
         parts += sheet(b, "FOREDECK", "teak", 5.28, 6.18, .66, .07, (9, 6, 3), None, .025)
     # the column with the wheel; engine box; table
     x, y = X(2.05), .30
@@ -127,7 +152,7 @@ def sloop(v, b, parts, moves, lamps):
         moves["prop"] = Move((X(.83), 0, -.27), (1, 0, 0), free=True, title="Propeller")
         parts.append(cyl("SHAFT", "steel", (X(.80), 0, -.27), (X(1.12), 0, -.26), .018, 8))
     if v.people != "none" and not light():
-        sit(b, parts, x - .62, y, .52, 0, C.STEERING, 1.80, 1) if False else parts.extend(C.folk((x - .42, y, floor), 0, "OPERATOR", 1.80, 1))
+        parts.extend(C.folk((x - .42, y, floor), 0, "OPERATOR", 1.80, 1))
         for i, (f, s) in enumerate(((3.0, 1), (3.4, -1), (4.35, 1), (4.45, -1), (2.5, -1), (1.55, -1))[:3 if v.people == "some" else 6]):
             sit(b, parts, X(f), s * (z0(f) + inner(b, f, .1, zs)) / 2, zs + .06, -90 * s, "SITTING", 1.62 + .045 * ((i * 3) % 5), i + 2, False)
     C.marks(b, v, parts, tree, (5.0, .46), .42, .13, .07)
@@ -169,11 +194,12 @@ def open_boat(v, b, parts, moves, lamps):
     notch = S.box((X(-.5), X(.30)), (-.36, .36), (.43, 9))
     got, V, T, tree = C.hull_parts(b, [(C.well(b, .07, fl, .36, 4.75) + notch, "gel_house", "gel_house")], hull="gel", deck="gel_house", z=.3, angle=30)
     parts += got
-    parts += sheet(b, "FLOOR", "grit", .85, 4.0, fl, .10, (20, 12, 5), None, .008)
+    parts += sheet(b, "FLOOR", "grit", .85, 4.0, fl + .010, .17, (20, 12, 5), None, .012)
     parts += C.rope_round(b, .02, .055, -.05, "fender", stern=False, name="GUNWALE FENDER")
     z = .52
     eng = {"30": .72, "60": .90}[v.engine]
     got, mv = F.outboard((X(-.02), 0, .46), "engine", eng)
+    got = [p for p in got if p.name not in ("ENGINE COWL", "ENGINE BAND", "ENGINE BULLET")] + cowl((X(-.02), 0, .46), eng)
     parts += got
     moves.update(mv)
     # seats across, a small foredeck, fuel tank, oars along the side
@@ -256,7 +282,7 @@ def rowing_boat(v, b, parts, moves, lamps):
     got, V, T, tree = C.hull_parts(b, [(C.well(b, .022, .045, .06, 3.95), inside, "plank")], hull=skin, deck=skin, z=.36, angle=30)
     parts += got + gunwale(b, .0, .045, .022, "teak" if wood else "varnish", .020)
     if not light():                                                                                   # clinker: each plank's lower edge stands proud
-        for k, z in ((1, .115), (1, .235), (2, .05), (2, .14)):
+        for k, z in ((1, .105), (1, .205), (2, .125), (2, .215)):
             P = b.rim(.04, 4.02 if k == 1 else 3.9, by(34, 20, 8), k, 0, -z)
             P = E([(x, b.side(b.f(x), q) + .001, q) for x, _y, q in P])
             parts += F.both([C.carry("PLANK EDGE", skin, P, [(-.012, -.006), (.009, -.006), (.002, .030), (-.012, .030)], np.tile([0, 1.0, 0], (len(P), 1)))])
@@ -276,7 +302,7 @@ def rowing_boat(v, b, parts, moves, lamps):
     row = v.oars == "out"
     if row and not light():
         zl = b.on(1, 1.30)[1] + .075
-        L_, R_ = sit(b, parts, X(1.62) + .02, 0, .295, 180, C._reach("ROWING", 1.78, 1, round(zl + (zl + .06) * .33 - .40, 2)), 1.78, 1, True)
+        L_, R_ = sit(b, parts, X(1.62) + .02, 0, .295, 180, C._reach("ROWING", 1.78, 1, round(zl + (zl + .06) * .40 - .40, 2)), 1.78, 1, True)
     else:
         L_, R_ = E([X(1.95) - .75, -.16, .56]), E([X(1.95) - .75, .16, .56])
     x = (L_[0] + R_[0]) / 2
@@ -292,7 +318,7 @@ def rowing_boat(v, b, parts, moves, lamps):
         else:
             parts += oar((X(.75), s * .22, .325), (X(2.9), s * .16, .335), 2.35, "body")
     if v.people == "two" and not light():
-        sit(b, parts, X(.52), 0, .295, 0, "SITTING", 1.66, 4, True)
+        sit(b, parts, X(.52), 0, .295, 0, C.LOW_SEAT, 1.66, 4, True)
     C.marks(b, v, parts, tree, None, .40, .10, .042)
     return V, T
 

@@ -45,7 +45,7 @@ MOTOR_YACHT = Draft((12.6, 4.26, 2.30, .96), MOTOR, (3.2, 6.6), (.5, 2.4), 9.2, 
 
 def motor_yacht(v, b, parts, moves, lamps):
     X = b.X
-    well = S.box((X(.42), X(2.62)), (-b.Y(1.66), b.Y(1.66)), (COCKPIT, 9)) + S.box((X(-.5), X(.6)), (.95, b.Y(1.45)), (COCKPIT, 9))
+    well = S.box((X(.42), X(2.67)), (-b.Y(1.66), b.Y(1.66)), (COCKPIT, 9)) + S.box((X(-.5), X(.6)), (.95, b.Y(1.45)), (COCKPIT, 9))
     got, V, T, tree = C.hull_parts(b, [(well, "gel_house", _deck(v))], hull="gel", deck=_deck(v), z=1.2, angle=30)
     parts += got
     # the bathing platform with its ladder and dinghy chocks
@@ -56,8 +56,8 @@ def motor_yacht(v, b, parts, moves, lamps):
     for f0, f1, z in ((4.1, 5.5, 1.12), (6.0, 7.3, 1.21), (8.7, 9.5, 1.42)):
         for s in (1, -1):
             f = np.linspace(f0, f1, by(9, 5, 2))
-            up = [(X(q), s * (b.side(q, z + .11) + .006), z + .11 + (q - f0) * .06) for q in f]
-            lo = [(X(q), s * (b.side(q, z - .11) + .006), z - .11 + (q - f0) * .06) for q in f]
+            up = [(X(q), s * (b.side(q, z + .11) + .013), z + .11 + (q - f0) * .06) for q in f]
+            lo = [(X(q), s * (b.side(q, z - .11) + .013), z - .11 + (q - f0) * .06) for q in f]
             parts += [q for q in C.arch("PORTLIGHT", "frit", [up, lo] if s > 0 else [up, lo], .004)]
     parts += C.rubbing(b, .3, 11.9, 1, .045, .075, "gel_house", -.045) + (C.rubbing(b, .3, 11.9, 1, .062, .022, "chrome", -.045, name="RUBBING BAR") if not light() else [])
     # rails from the cockpit to the pulpit
@@ -113,6 +113,7 @@ def motor_house(v, b, parts, moves, lamps):
     aft = K.face((X(2.60), 1.50, .92), (0, -1, 0), (0, 0, 1), 3.0, 2.0)
     c.leaf(aft, None, 1.02, .10, .80, 1.82, "door_saloon", (.06, .94), title="Saloon door")
     c.pane(aft, None, 1.62, .95, 2.75, 1.86, **kw)
+    moves.update(c.moves)
     parts += c.parts()
     if not light():                                                                                   # wipers, grab rails
         w = c.wall(1, 5)
@@ -155,7 +156,7 @@ def motor_house(v, b, parts, moves, lamps):
     # the arch: two broad legs that lean aft, radar, dome, lamps on it
     leg = lambda s: [(X(3.05), s * 1.44, FLY), (X(2.30), s * 1.34, 4.35), (X(2.16), s * .95, 4.72), (X(2.12), 0, 4.78)]                                     # noqa: E731
     path = F._soft(leg(1) + leg(-1)[2::-1], .4)
-    parts.append(C.carry("ARCH", "gel_house", path, [(.05, -.22), (.05, .22), (-.05, .26), (-.05, -.18)], np.tile([0, 1.0, .001], (len(path), 1)) if False else np.stack([0 * path[:, 0], path[:, 1], np.maximum(path[:, 2] - 3.4, .05)], 1), angle=40))
+    parts.append(C.carry("ARCH", "gel_house", path, [(.05, -.22), (.05, .22), (-.05, .26), (-.05, -.18)], np.stack([0 * path[:, 0], path[:, 1], np.maximum(path[:, 2] - 3.4, .05)], 1), angle=40))
     x = X(2.18)
     parts += [cyl("RADAR DOME", "white", (x + .05, 0, 4.86), (x + .05, 0, 5.08), .30, by(26, 14, 7), bevel=.06)] + K.dome((x, .72, 4.76), .20, .42) + K.whip((x, -.80, 4.74), 2.2, (-.3, 0), .008) + K.whip((x, 1.02, 4.62), 1.6, (-.25, 0), .008)
     parts += [tube("MAST", "gel_house", [(x - .10, 0, 4.80), (x - .22, 0, 5.62)], .028, by(10, 6, 4))]
@@ -189,9 +190,7 @@ def _fin(b, M):
     up = m3.CrossSection([C.foil(2.35, .13, by(14, 9, 5))])
     fin = up.extrude(1.22, scale_top=(.72, .62)).rotate([180, 0, 0]).translate([X(7.45), 0, -.40])      # (its nose stands still: it leans aft)
     bulb = m3.Manifold.sphere(1.0, by(28, 16, 8)).scale([1.22, .235, .20]).translate([X(6.45), 0, -KEEL + .20])
-    skeg = m3.CrossSection([C.foil(.55, .12, 7)]).extrude(.25).translate([X(1.75), 0, -.30]) if False else None
-    M = M + fin + bulb
-    return M + skeg if skeg is not None else M
+    return M + fin + bulb
 
 
 SAILING_YACHT = Draft((12.3, 4.18, 3.10, KEEL), SAIL, (4.2, 7.0), (4.4, 5.0), 7.6, _fin, None, ballast=.10)
@@ -216,7 +215,7 @@ def sailing_yacht(v, b, parts, moves, lamps):
     foot = S.box((X(-.5), X(3.95)), (-.62, .62), (SOLE, 9)) - S.box((X(-1), X(.10)), (-.62, .62), (0, .50))
     seats = H.prism(kit.rounded([(X(1.55), -1.34), (X(3.98), -1.30), (X(3.98), 1.30), (X(1.55), 1.34)], .12, by(4, 3, 1)), SEAT, 9)
     roof, at = _coachroof(b)
-    got, V, T, tree = C.hull_parts(b, [(seats, "gel_house", _deck(v)), (foot - seats.translate([0, 0, 0]) if False else foot, "gel_house", _deck(v))], hull="gel", deck=_deck(v), z=.9, angle=32)
+    got, V, T, tree = C.hull_parts(b, [(seats, "gel_house", _deck(v)), (foot, "gel_house", _deck(v))], hull="gel", deck=_deck(v), z=.9, angle=32)
     parts += got
     parts += C.painted(roof, hull="gel_house", deck="gel_house", name="COACHROOF", angle=24)
     # cove line and toe rail; long dark windows
@@ -331,12 +330,11 @@ def _rig(v, b, parts, moves, lamps, at):
     if v.sails == "set":
         tack, clew = g + E([-.02, 0, .16]), end - u * .15 + [0, 0, .10]
         hd = E([rk(18.9) - .09, 0, 18.9])
-        got, A = C.sail("MAIN SAIL", tack, clew, hd, .085, .72, hd + E([-.42, -.12, -.05]), node="boom", side=1 if False else -1, twist=.09)
+        got, A = C.sail("MAIN SAIL", tack, clew, hd, .085, .72, hd + E([-.42, -.12, -.05]), node="boom", side=-1, twist=.09)
         parts += got
         if not light():
             for t in (.18, .38, .58, .76, .90):                                                         # battens
                 parts.append(tube("BATTEN", "louvre", [C.on_sail(A, q_, t) + [0, .012, 0] for q_ in np.linspace(.02, .99, 9)], .010, 4, "boom", flat=.4))
-            parts += [box("SAIL MARK", lead, (.03, .01, .01), (0, 0, 0), .001)] if False else []
         got, A = C.sail("GENOA", stay[0] + d * .012, (X(5.05), -1.42, 2.55), stay[1] - d * .03, .115, -.18, side=-1, twist=.06)
         parts += got
         c = A[0, -1]
@@ -417,6 +415,7 @@ def launch_house(v, b, parts, moves, lamps):
                 c.bits += K.wiper(w, (w.w * u, .66), (w.w * u + .04, .54), (w.w * u + .10, .16))
         for i in (1, 3):
             c.bits += K.grab(c.wall(0, i), .3, c.wall(0, i).w - .2, .92, "chrome", .013)
+    moves.update(c.moves)
     parts += c.parts()
     parts.append(C.slab("ROOF", "gel_house", [(X(f), y) for f, y in K.mirrored([(5.55, .55), (4.95, .98), (2.35, .98)])], 2.18, 2.27, .05))
     if not light():

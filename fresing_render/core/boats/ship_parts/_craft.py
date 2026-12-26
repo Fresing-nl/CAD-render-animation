@@ -314,9 +314,26 @@ def raised(b, f0, edge, camber=.05, n=(26, 16, 6)):
 def rounded_stern(b, M, r, k=1, n=9, f=0.0):
     """Her after corners rounded, seen from above."""
     y, x = b.on(k, f)[0], b.X(f)
-    a = np.linspace(0, math.pi / 2, by(n, 6, 3))
+    (y1, z1), (y3, z3) = (b.on(q, min(f + r / 2, .4)) for q in (k, k + 2))                             # she leans in towards the water: the round leans with her
+    lean = (y1 - y3) / max(.05, z1 - z3)
+    a = np.linspace(0, math.pi / 2, by(n + 5, 7, 3))
+    lo, hi = -8.0, 8.0
     P = [(x + r - r * math.cos(q), y - r + r * math.sin(q)) for q in a] + [(x + r + .01, y + 3), (x + b.L + 5, y + 3)]
-    return M ^ H.prism(P + [(u, -w) for u, w in P[::-1]], -20, 40)
+    P = E(P + [(u, -w) for u, w in P[::-1]])
+    parts = [np.column_stack([P[:, 0], P[:, 1] + np.sign(P[:, 1]) * lean * (z - z1), np.full(len(P), z)]) for z in (lo, hi)]
+    m = len(P)
+    i = np.arange(m)
+    j = (i + 1) % m
+    cap = np.asarray(m3.triangulate([P if np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]) > 0 else P[::-1]]), int)
+    if np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]) > 0:
+        T = np.concatenate([np.stack([i, j, m + j], 1), np.stack([i, m + j, m + i], 1), cap[:, ::-1], cap + m])
+    else:
+        cap = m - 1 - cap
+        T = np.concatenate([np.stack([j, i, m + j], 1), np.stack([m + j, i, m + i], 1), cap[:, ::-1], cap + m])
+    tool = m3.Manifold(m3.Mesh64(np.concatenate(parts).astype(float), T.astype(np.uint64)))
+    if tool.status() != m3.Error.NoError or tool.volume() < 0:
+        raise ValueError("the round of her stern did not close")
+    return M ^ tool
 
 
 def scaled(lines, sx, sy, sz, dz=0.0, low=None):
@@ -504,7 +521,7 @@ def block(at, r=.13, mat="gear", node="body", turn=(0, 1, 0)):
 # --------------------------------------------------------------------------------------------- people, marks
 # How people sit and stand in small boats (``props_detail.POSES`` says what the angles are; the arms were worked out so that both hands lie on the paddle's shaft with its blade in the
 # water, or on the bars)
-ROWING = {"pelvis": (8, 0, 0), "spine": (10, 0, 0), "chest": (6, 0, 0), "head": (-10, 0, 0), "l_thigh": (76, 7, 0), "r_thigh": (76, 7, 0), "l_shin": 34, "r_shin": 34, "l_foot": 8, "r_foot": 8,
+ROWING = {"pelvis": (8, 0, 0), "spine": (10, 0, 0), "chest": (6, 0, 0), "head": (-10, 0, 0), "l_thigh": (90, 7, 0), "r_thigh": (90, 7, 0), "l_shin": 28, "r_shin": 28, "l_foot": 8, "r_foot": 8,
           "l_arm": (56, 6, 0), "r_arm": (56, 6, 0), "l_forearm": 18, "r_forearm": 18, "l_fingers": .9, "r_fingers": .9}
 PADDLING = {"pelvis": (-2, 0, 0), "spine": (5, 0, 8), "chest": (4, 0, 10), "head": (0, 0, -14), "l_thigh": (80, 9, 0), "r_thigh": (80, 9, 0), "l_shin": 16, "r_shin": 16,
             "l_foot": 0, "r_foot": 0, "l_arm": (56.1, -2.2, -1.2), "r_arm": (1.8, 18.5, 6.5), "l_forearm": 19.1, "r_forearm": 37.5, "l_fingers": 0.9, "r_fingers": 0.9}
@@ -527,7 +544,9 @@ class Pose(dict):
         return hash(self.name)
 
 
-ROWING, PADDLING, PADDLE_ONE, STAND_PADDLE, STEERING, ASTRIDE = (Pose(n, d) for n, d in (("ROWING", ROWING), ("PADDLING", PADDLING), ("PADDLE_ONE", PADDLE_ONE), ("STAND_PADDLE", STAND_PADDLE), ("STEERING", STEERING), ("ASTRIDE", ASTRIDE)))
+SAILING = {**STEERING, "l_thigh": (100, 9, 0), "r_thigh": (98, 9, 0), "l_shin": 86, "r_shin": 88}
+LOW_SEAT = {**STEERING, "l_thigh": (90, 6, 0), "r_thigh": (90, 6, 0), "l_shin": 46, "r_shin": 46, "l_arm": (28, 8, 0), "r_arm": (28, 8, 0), "l_forearm": 44, "r_forearm": 44}
+ROWING, PADDLING, SAILING, LOW_SEAT, PADDLE_ONE, STAND_PADDLE, STEERING, ASTRIDE = (Pose(n, d) for n, d in (("ROWING", ROWING), ("PADDLING", PADDLING), ("SAILING", SAILING), ("LOW_SEAT", LOW_SEAT), ("PADDLE_ONE", PADDLE_ONE), ("STAND_PADDLE", STAND_PADDLE), ("STEERING", STEERING), ("ASTRIDE", ASTRIDE)))
 
 
 @functools.lru_cache(maxsize=64)
@@ -537,11 +556,14 @@ def bones(pose, height, look=0):
     from ..boat_kit import SITTING
     _s, sk, up = D._raw_person(SITTING if pose == "SITTING" else pose, "WORKSHOP", False, False, look, D.LIGHT)
     k = height / D.REST_HEIGHT if height else 1.0
-    return {n: E([-q[1], q[0], q[2] + up]) * k for n, q in ((n, (sk[n][0] + sk[n][2]) / 2 if n.endswith("hand") else sk[n][0]) for n in ("l_hand", "r_hand", "pelvis", "l_foot", "r_foot"))}
+    return {n: E([-q[1], q[0], q[2] + up]) * k for n, q in ((n, (sk[n][0] + sk[n][2]) / 2 if n.endswith("hand") else sk[n][0]) for n in ("l_hand", "r_hand", "pelvis", "l_foot", "r_foot", "l_thigh", "r_thigh", "l_shin", "r_shin"))}
 
 
 # What people wear who are not at work: (above the waist, below it)
 DRESS = (("wear_blue", "wear_tan"), ("wear_white", "canvas"), ("wear_red", "wear_black"), ("wear_tan", "wear_blue"), ("wear_green", "wear_tan"), ("wear_ochre", "canvas"), ("cloth", "wear_tan"), ("wear_black", "wear_blue"), ("wear_white", "wear_black"), ("wear_blue", "wear_black"))
+
+
+HAIR = ("hair", "hair_brown", "hair_grey", "hair", "hair_fair")
 
 
 def _halves(p, z):
@@ -579,12 +601,26 @@ def folk(at, turn=0.0, pose="STANDING", height=1.75, look=0, jacket=False, dress
     """Someone in their own clothes: a top and trousers of another colour (``DRESS``). ``above`` = what lies lower than this is left out (legs inside a closed deck)."""
     got = K.person((0, 0, 0), turn, pose, "OFFICE", height, look, helmet=False, jacket=jacket)
     top, legs = DRESS[(look if dress is None else dress) % len(DRESS)]
-    waist = bones(pose, height, look)["pelvis"][2] + .085 * height / 1.78
+    joints = bones(pose, height, look)
+    waist = joints["pelvis"][2] + .085 * height / 1.78
+    a = math.radians(turn)
+    R = E([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]])                 # rows: R.T turns
+    knees = [(joints[s + "_thigh"] @ R, joints[s + "_shin"] @ R) for s in "lr"]
     out = []
     for p in got:
         if above is not None:
             p = _halves(p, above - at[2])[0]
-        for q, mat in zip(_halves(p, waist), (top, legs)) if p.mat == "cloth" else ((p, p.mat),):
+        for q, mat in zip(_halves(p, waist), (top, legs)) if p.mat == "cloth" else ((p, HAIR[look % len(HAIR)] if p.mat == "hair" else p.mat),):
+            if mat == top and len(q.T) and pose != "STANDING":                                       # raised knees are trousers too
+                c, on = q.V[q.T].mean(1), np.zeros(len(q.T), bool)
+                for a, b in knees:
+                    t = np.clip((c - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1.15)
+                    on |= (t > .30) & (np.linalg.norm(c - a - t[:, None] * (b - a), axis=1) < .115)
+                for pick_, m in ((on, legs), (~on, top)):
+                    if pick_.any():
+                        out.append(replace(q, T=q.T[pick_]).moved(t=at))
+                        out[-1] = replace(out[-1], mat=m)
+                continue
             if len(q.T):
                 out.append(replace(q.moved(t=at), mat=mat))
     return out

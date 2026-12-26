@@ -83,6 +83,7 @@ def tour_house(v, b, parts, moves, lamps):
     c.pane(aft, None, .12, .30, 1.12, 1.08, **kw)
     c.pane(aft, None, 2 * (y - .06) - 1.12, .30, 2 * (y - .06) - .12, 1.08, **kw)
     c.leaf(aft, None, y - .06, .03, .74, 1.12, "door_aft", (.30, .90), title="Door to the after deck")
+    moves.update(c.moves)
     parts += c.parts()
     # glass in the roof: long panes on either side of a spine with the hatches
     m = b.n(6, 3.6, 12.6, 3)
@@ -204,7 +205,7 @@ def houseboat_house(v, b, parts, moves, lamps):
             low = (.35, 1.05, .35, 1.25, .35, .35)[k % 6]
             c.pane(0, i, u - wide, low, u + wide, 2.35, **kw)
             if wide > .7:
-                c.bits += [box("GLAZING BAR", "frame", (.05, .05, 2.35 - low), tuple(w.at(u, (low + 2.35) / 2, .0)), .008)] if not light() else []
+                c.bits += [box("GLAZING BAR", "frame", (.05, .05, 2.35 - low), tuple(w.space(np.array([u, (low + 2.35) / 2]))), .008)] if not light() else []
     a, f = c.wall(0, 1), c.wall(0, 3)
     c.leaf(0, 1, a.w * .30, .10, .88, 2.12, "door_terrace", (.12, .92), title="Terrace door")
     c.pane(0, 1, a.w * .48, .16, a.w * .92, 2.30, **kw)
@@ -212,6 +213,7 @@ def houseboat_house(v, b, parts, moves, lamps):
     c.pane(0, 3, f.w * .54, .9, f.w * .88, 2.25, **kw)
     if not light():
         c.bits += K.wall_lamp(a, a.w * .12, 2.0) + K.wall_box(a, a.w * .965, 1.3, .22, .32, .10, "white")
+    moves.update(c.moves)
     parts += c.parts()
     if not light() and v.wall == "timber":                                                            # the boards: thin strips that throw a shadow
         for s in (1, -1):
@@ -248,7 +250,7 @@ def car(at, turn=0.0, mat="box", k=0):
     out = []
     low = [(-2.02, .34), (-1.98, .62), (-1.90, .88), (-.95, .96), (.95, .94), (1.75, .80), (2.02, .62), (2.05, .34)]
     top = [(-1.78, .90), (-1.30, 1.42), (-.95, 1.47), (.15, 1.46), (1.05, .93)]
-    M = m3.CrossSection([kit.rounded(E(low)[::-1] if False else C.ccw(low), .10, by(5, 3, 1))]).extrude(1.76).rotate([90, 0, 0]).translate([0, .88, 0])
+    M = m3.CrossSection([kit.rounded(C.ccw(low), .10, by(5, 3, 1))]).extrude(1.76).rotate([90, 0, 0]).translate([0, .88, 0])
     for x in (-1.25, 1.25):
         M = M - m3.Manifold.cylinder(2.2, .36, .36, by(26, 14, 7), True).rotate([90, 0, 0]).translate([x, 0, .32])
     P = [(x, s * (.84 if z < 1 else .62 + .02 * (z < 1.45)), z) for x, z in top for s in (1, -1)]
@@ -263,7 +265,7 @@ def car(at, turn=0.0, mat="box", k=0):
     if not light():
         out += [box("CAR LAMP", "clear", (.06, .38, .13), (2.0, s * .60, .70), .02) for s in (1, -1)] + [box("CAR LAMP", "red", (.05, .30, .14), (-1.95, s * .66, .80), .02) for s in (1, -1)]
         out += [box("CAR PLATE", "yellow", (.02, .50, .11), (x, 0, .48), .004) for x in (2.055, -2.02)] + [box("CAR MIRROR", mat, (.12, .16, .11), (.72, s * .98, 1.0), .03) for s in (1, -1)]
-        out += [box("PILLAR", mat, (.07, 1.70 if False else .012, .5), (-.32, s * .742, 1.18), 0) for s in (1, -1)]
+        out += [box("PILLAR", mat, (.07, .012, .5), (-.32, s * .742, 1.18), 0) for s in (1, -1)]
     return F.turned(out, z=turn, t=at)
 
 
@@ -350,6 +352,7 @@ def ferry_house(v, b, parts, moves, lamps):
     y0, y1 = -4.10, -2.82
     low = K.House([C.Ring(z, tuple((X(f), y) for f, y in ((13.6, y1), (10.4, y1), (10.4, y0), (13.6, y0))), .06), C.Ring(3.18, tuple((X(f), y) for f, y in ((13.6, y1), (10.4, y1), (10.4, y0), (13.6, y0))), .06)], .06, .03)
     parts += side_house(low)
+    moves.update(low.moves)
     top = [(14.0, -2.35), (10.0, -2.35), (10.0, -4.22), (14.0, -4.22)]
     parts.append(C.slab("PLATFORM", "house", [(X(f), y) for f, y in ((14.6, -2.10), (9.4, -2.10), (9.4, -4.30), (14.6, -4.30))], 3.16, 3.30, .02))
     R = lambda q, z_: C.Ring(z_, tuple((X(12.0) + (X(f) - X(12.0)) * q, -3.28 + (y + 3.28) * q) for f, y in top), .08)                             # noqa: E731
@@ -358,6 +361,7 @@ def ferry_house(v, b, parts, moves, lamps):
     for i, n in ((0, 3), (2, 3), (1, 2), (3, 2)):
         c.panes(1, i, n, .10, .90, .10, .10, **kw)
     w = c.wall(0, 0)
+    moves.update(c.moves)
     parts += c.parts() + [C.slab("ROOF", "house", [(X(f), y) for f, y in ((14.3, -2.10), (9.7, -2.10), (9.7, -4.42), (14.3, -4.42))], 5.46, 5.60, .04)]
     if not light():
         parts += K.console(X(12.9), -3.30, 3.30, 1.4, .5, 3, .9) + K.chair((X(12.0), -3.25, 3.30), 0, .9) + [box("CEILING", "interior", (3.4, 1.6, .02), (X(12.0), -3.28, 5.44), 0), box("FLOOR", "interior", (3.4, 1.6, .02), (X(12.0), -3.28, 3.31), 0)]
@@ -437,11 +441,11 @@ def fire_boat(v, b, parts, moves, lamps):
     got, V, T, tree = C.hull_parts(b, (), hull="hull", deck="deck", z=1.0, angle=28)
     parts += got
     C.bulwark(b, parts, 9.8, [(9.8, 1.45), (12, 2.0), (16, 2.50), (22.0, 3.22)], .10, .20, stern=False, t=.010, ports=[(q, .30, .11) for q in (12.6, 14.6, 16.6)], stays=.75, cap=("black", .034))
-    parts += F.both(K.strip([(X(q), b.on(1, q)[0], b.on(1, q)[1] - .10) for q in np.linspace(.35, 21.2, by(50, 30, 10))], .15, .20, 3.0, flats=None))
+    parts += F.both(K.strip([(X(q), b.on(1, q)[0], b.on(1, q)[1] - .115) for q in np.linspace(.35, 21.2, by(50, 30, 10))], .15, .20, 3.0, flats=None))
     parts += K.strip([(X(0), y, 1.02) for y in (-2.3, 0, 2.3)], .15, .20, 2.4, out=(-1, 0, 0), flats=None)
     # a white band that rises towards the bow
     if not light():
-        parts += F.both([C.carry("BAND", "white", [(X(q), b.side(q, .74 + .045 * (q - 5)) + .004, .74 + .045 * (q - 5)) for q in np.linspace(5, 16.5, by(30, 18, 6))], [(-.003, -.10), (.003, -.10), (.003, .10), (-.003, .10)])])
+        parts += F.both([C.carry("BAND", "white", [(X(q), b.side(q, .74 + .045 * (q - 5)) + .007, .74 + .045 * (q - 5)) for q in np.linspace(5, 16.5, by(30, 18, 6))], [(-.003, -.10), (.003, -.10), (.003, .10), (-.003, .10)])])
     R = [(X(9.6), b.Y(2.92), z + .10), (X(1.1), b.Y(2.72), z), (X(.18), b.Y(2.30), z), (X(.18), -b.Y(2.30), z), (X(1.1), -b.Y(2.72), z), (X(9.6), -b.Y(2.92), z + .10)]
     parts += K.rail(R, 1.0, (.35, .68), 1.25, .021, "house")
     # monitors: two on the after deck, one ahead (the big one rides on the house)
@@ -465,7 +469,7 @@ def fire_boat(v, b, parts, moves, lamps):
             parts += [cyl("OUTLET", "bronze", q, q + [-.20, 0, 0], .045, 12), cyl("OUTLET CAP", "alu", q + [-.20, 0, 0], q + [-.27, 0, 0], .058, 12)]
         parts += K.bitts((X(1.6), s * 2.1, z), 90, .8) + K.bitts((X(17.0), s * 1.35, b.deck(17.0, 1.35)), 90, .75)
     if v.monitors == "running":
-        parts += [K.hose(np.asarray(kit.bow(p)) if False else p, .038, "red") if False else tube("FIRE HOSE", "red", F._soft([(X(4.42), .12, z + .32), (X(3.7), .15, z + .05), (X(2.6), .9, z + .04), (X(1.9), -.3, z + .04), (X(1.0), .4, z + .04), (X(.9), 1.5, z + .5)], .35), .036, 9) for p in (0,)]
+        parts += [tube("FIRE HOSE", "red", F._soft([(X(4.42), .12, z + .32), (X(3.7), .15, z + .05), (X(2.6), .9, z + .04), (X(1.9), -.3, z + .04), (X(1.0), .4, z + .04), (X(.9), 1.5, z + .5)], .35), .036, 9)]
     parts += K.coil((X(2.6), -1.5, z + .01), .30, 5, .034, "red", 4) + K.raft((X(8.6), 0, z + .06), 90, 1.35, .33, "house", .30)
     for f in (15.6, 13.6):
         parts += K.hatch((X(f), 0, b.deck(f)), .62, .62, .16, 0, "deck") if f > 15 else []
@@ -494,6 +498,7 @@ def fire_house(v, b, parts, moves, lamps):
         for i in (1, 3):
             low.bits += K.grab(low.wall(0, i), .4, low.wall(0, i).w - .3, .80, "railing")
     low.corner_beads(0)
+    moves.update(low.moves)
     parts += low.parts()
     parts.append(C.slab("HOUSE DECK", "deck", [(X(f), y) for f, y in ((9.1, -2.24), (14.2, -2.12), (15.15, -1.38), (15.15, 1.38), (14.2, 2.12), (9.1, 2.24))], 3.02, 3.10, .02))
     c = K.House([C.ring(b, 3.06, [(14.4, 1.00), (13.7, 1.62), (10.7, 1.70)]), C.ring(b, 3.86, [(14.3, .97), (13.6, 1.56), (10.75, 1.62)]), C.ring(b, 4.92, [(14.75, 1.05), (13.95, 1.66), (10.6, 1.66)]), C.ring(b, 5.20, [(14.8, 1.06), (14.0, 1.68), (10.55, 1.68)])], .06, .05, bands={1: "frit"})
@@ -508,13 +513,14 @@ def fire_house(v, b, parts, moves, lamps):
         for i in (5, 0, 4):
             q = c.wall(1, i)
             c.bits += K.wiper(q, (q.w * .5, 1.02), (q.w * .5 + .10, .84), (q.w * .5 + .20, .28))
+    moves.update(c.moves)
     parts += c.parts()
     roof = K.ring_out(C.ring(b, 0, [(14.95, 1.08), (14.1, 1.75), (10.4, 1.75)]).outline, .02)
     parts.append(C.slab("ROOF", "house", roof, 5.18, 5.32, .05))
     C.bridge(b, parts, 10.75, 14.4, 1.62, 1.22, 3.14, 5.14, (.0, -.85), 1.9, .5, 0.0 if v.helm == "yes" else None, table=True)
     for s in (1, -1):
-        parts += K.rail([(X(9.2), s * 2.12, 3.10), (X(13.9), s * 2.02, 3.10)], .90, (.35, .67), 1.2, .019, "house") + ([q for q in K.buoy((X(10.4), s * 1.76, 3.55), (0, s, 0), .32)] if not light() else [])
-    parts += K.rail([(X(9.2), 2.12, 3.10), (X(9.2), -2.12, 3.10)], .90, (.35, .67), 1.2, .019, "house")
+        parts += ([q for q in K.buoy((X(10.4), s * 1.76, 3.55), (0, s, 0), .32)] if not light() else [])
+    parts += K.rail([(X(13.9), 2.02, 3.10), (X(9.2), 2.12, 3.10), (X(9.2), -2.12, 3.10), (X(13.9), -2.02, 3.10)], .90, (.35, .67), 1.2, .019, "house")
     # the platform with the big monitor, the mast behind it
     x = X(12.9)
     parts += [C.slab("MONITOR PLATFORM", "gear", kit.rounded([(x - .85, -.85), (x + .85, -.85), (x + .85, .85), (x - .85, .85)], .2, 3), 5.72, 5.80, .01)] + [cyl("PLATFORM LEG", "gear", (x + p * .6, q * .6, 5.28), (x + p * .6, q * .6, 5.74), .05, by(10, 7, 4)) for p in (-1, 1) for q in (-1, 1)] + [cyl("FIRE MAIN", "red", (x, 0, 5.28), (x, 0, 5.82), .11, by(16, 10, 5))]

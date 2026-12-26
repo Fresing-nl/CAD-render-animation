@@ -60,7 +60,7 @@ def _hull(v, b, parts, edge, f1):
     parts.append(tube("STEM BAR", "hull", line, .055, by(9, 6, 4)))
     if not light():
         for s in (1, -1):
-            q = F.on_side(tree, b.X(23.6), 2.55, s)(0, 0)
+            q = F.on_side(tree, b.X(24.55), 2.95, s)(0, 0)
             if q:
                 P, n = E(q[0]), E(q[1])
                 u = np.cross([1.0, 0, 0], n) * -s
@@ -106,7 +106,7 @@ def _fishbox(at, turn, mat, l=.80, w=.45, h=.23):
     M = S.box((-l / 2, l / 2), (-w / 2, w / 2), (0, h)) - S.box((-l / 2 + .02, l / 2 - .02), (-w / 2 + .02, w / 2 - .02), (.02, 1))
     out = [part("FISH BOX", mat, *H.arrays(M), 30)]
     if close():
-        out += [box("FISH BOX", mat, (l + .03, w + .03, .025), (0, 0, h - .03), .004)] if False else [box("FISH BOX", mat, (l + .02, .014, .03), (0, s * (w / 2 + .004), h - .02), .003) for s in (1, -1)] + [box("FISH BOX", mat, (.03, .012, h - .05), (x, s * (w / 2 + .004), h / 2 - .01), .002) for s in (1, -1) for x in (-.25, 0, .25)]
+        out += [box("FISH BOX", mat, (l + .02, .014, .03), (0, s * (w / 2 + .004), h - .02), .003) for s in (1, -1)] + [box("FISH BOX", mat, (.03, .012, h - .05), (x, s * (w / 2 + .004), h / 2 - .01), .002) for s in (1, -1) for x in (-.25, 0, .25)]
     return F.turned(out, z=turn, t=at)
 
 
@@ -309,6 +309,7 @@ def trawler_house(v, b, parts, moves, lamps):
         low.bits += K.louvre(aft, aft.w * .56, 1.1, .7, .8) + K.wall_lamp(aft, aft.w * .27, 2.2) + K.hose_reel(aft, aft.w * .84, 1.0) + K.extinguisher(aft, aft.w * .44, 1.0)
         for i in (0, 2):
             low.bits += K.grab(low.wall(0, i), .4, low.wall(0, i).w - .4, 1.0, "railing") + K.wall_lamp(low.wall(0, i), low.wall(0, i).w * .5, 2.0) + K.wall_box(low.wall(0, i), low.wall(0, i).w * .30, .5, .4, .5, .14)
+    moves.update(low.moves)
     parts += low.parts()
     parts.append(C.slab("HOUSE DECK", "deck", [(X(f), y) for f, y in ((11.35, -2.42), (17.6, -2.42), (17.6, 2.42), (11.35, 2.42))], 3.30, 3.37))
     for s in (1, -1):
@@ -329,7 +330,6 @@ def trawler_house(v, b, parts, moves, lamps):
     for u in (.10, .36, .64, .90):
         c.pane(1, 2, w.w * u - .42, .25, w.w * u + .42, .95, **kw)
     a = c.wall(0, 1)
-    c.leaf(0, 1, a.w * .86, .18, .66, .88, "door_wheelhouse", None, title="Wheelhouse door") if False else None
     c.corner_beads(0)
     if not light():
         for i in (5, 0, 4):
@@ -338,6 +338,7 @@ def trawler_house(v, b, parts, moves, lamps):
         c.bits += K.grab(c.wall(0, 1), .3, c.wall(0, 1).w - .2, .95, "railing") + K.grab(c.wall(0, 3), .2, c.wall(0, 3).w - .3, .95, "railing")
         for i in (1, 3):
             c.bits += K.sign(c.wall(0, i), c.wall(0, i).w * .4, .40, .3, .2, "white", "red")
+    moves.update(c.moves)
     parts += c.parts()
     roof = K.ring_out(C.ring(b, 0, [(21.5, 1.56), (20.62, 2.42), (16.62, 2.42)]).outline, .02)
     parts.append(C.slab("ROOF", "house", roof, 5.90, 6.06, .06))
@@ -440,6 +441,7 @@ def cutter_house(v, b, parts, moves, lamps):
         for i in (1, 3):
             c.bits += K.grab(c.wall(0, i), .3, c.wall(0, i).w - .3, .95, "railing") + K.wall_box(c.wall(0, i), c.wall(0, i).w * (.12 if i == 1 else .84), .5, .4, .5, .14)
     c.corner_beads(0)
+    moves.update(c.moves)
     parts += c.parts()
     parts.append(C.slab("HOUSE DECK", "deck", [(X(f), y) for f, y in ((12.4, -2.60), (19.5, -2.60), (20.45, -1.75), (20.45, 1.75), (19.5, 2.60), (12.4, 2.60))], 3.26, 3.33))
     if not light():
