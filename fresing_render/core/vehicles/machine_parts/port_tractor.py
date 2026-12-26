@@ -166,7 +166,7 @@ def front_old(t, m) -> tuple:
             y = s * (H - .24)
             M = M - prism(cross(rounded([(y - .085, .925), (y + .085, .925), (y + .085, 1.055), (y - .085, 1.055)], .012, pick(3, 1, 1))), FRONT, f - .1, f + .1)
         cooler(t, out, n - .185, -.60, .60, .60, 1.097)
-        out += [rbox("FRONT EDGE", "seal", (.02, 2 * H - .2, .02), (f - .03, 0, zt + .008), 0, 0)]
+        out += [rbox("FRONT EDGE", "seal", (.02, 2 * H - .2, .02), (f - .0105, 0, zt + .009), 0, 0)]
     out.append(solid("FRONT PANEL", "body", M, 32))
     c = [(n - .20, H), (n, H), (n, -H), (n - .20, -H)] if not X.near() else [(n - .20, H - .004), (n - .045, H - .004), (n, H - .10), (n, .10 - H), (n - .045, .004 - H), (n - .20, .004 - H)]
     out.append(X.pressed("BUMPER", "blackpaint", c, .025, TOP, .49, .785, (.012, .012), pick(5, 2, 1), pick(3, 1, 1)))
@@ -185,7 +185,7 @@ def front_old(t, m) -> tuple:
         q = rounded([(y - .090, .920), (y + .090, .920), (y + .090, 1.060), (y - .090, 1.060)], .014, pick(3, 1, 1))
         out.append(X.slab("LAMP BEZEL", "bezel", q, FRONT, f - .004, f + .006, pick(.003, 0, 0), seg=1, holes=[K.circle(y, .990, .060, pick(28, 12, 6))] if X.near() else ()))
         if X.near():
-            out += [rbox("LAMP POCKET", "dark", (.004, .20, .16), (f - .070, y, .99), 0, 0), *bowl("HEADLAMP", f"dipped.{side}", (f + .001, y, .990), .0615, .055)]
+            out += [rbox("LAMP POCKET", "dark", (.008, .20, .15), (f - .088, y, .985), 0, 0), *(rbox("LAMP POCKET", "dark", (.078, .008, .15), (f - .049, y + e, .985), 0, 0) for e in (-.096, .096)), *bowl("HEADLAMP", f"dipped.{side}", (f + .001, y, .990), .0615, .055)]
         m.lamps.append(round_lamp(f"dipped.{side}", "dipped", (f + .004, y, .990), .060))
         p = X.slab("INDICATOR", "lens_amber", rounded([(y - .075, .850), (y + .075, .850), (y + .075, .905), (y - .075, .905)], .012, pick(3, 1, 1)), FRONT, f - .015, f + .018, pick(.005, 0, 0))
         tagged(p, f"indicator_front.{side}", "face")
@@ -600,7 +600,7 @@ def stack(t, x, y, old) -> list:
         out.append(X.slab("SHIELD", "chassis", o, TOP, zz[0], zz[1], 0))
     out += [rbox("SILENCER FOOT", "chassis", (.16, .16, .05), (x, y, z0 - .045), 0, 0)]
     for z in (zz[0] + .015, zz[1] - .015):
-        out += [rbox("SHIELD ARM", "chassis", (.05, .04, .02), (x + q * R * .93 - (.012 if q > 0 else -.012) * 0, y + e, z), 0, 0) for q, e in ((-1, 0),)]
+        out += [rbox("SHIELD ARM", "chassis", (.05, .04, .02), (x - R * .93, y, z), 0, 0)]
     return out
 
 
@@ -988,6 +988,7 @@ def truck_axle(v):
     """The port's cast axle; a steered one reaches into its wheels, where the pin stands they turn about."""
     m = W_.axle(v)
     if v.steered:
+        m.parts = [p for p in m.parts if p.name != "HUB"]             # (it would turn into the tyre)
         y = v.track + v.wide - .03
         for s in BOTH:
             m.parts.append(tube("STEERING ARM", "castiron", [(0, s * (v.track - .06), 0), (0, s * y, 0)], .044, v.pick(14, 7, 4)))

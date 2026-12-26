@@ -74,7 +74,7 @@ def yard(v):
             out += guide(x, s, mat, zb)
     for s in BOTH:                                                    # the thin beam along each side
         if X.near():
-            out.append(X.box_line if False else rbox("SIDE BEAM", mat, (c40[0] - c40[1] - .12, .05, .09), ((c40[0] + c40[1]) / 2, s * 1.165, zb - .085), .004 if K.close() else 0, 1))
+            out.append(rbox("SIDE BEAM", mat, (c40[0] - c40[1] - .12, .05, .09), ((c40[0] + c40[1]) / 2, s * 1.165, zb - .085), .004 if K.close() else 0, 1))
         for x, way in ((xf + .015, 1), (NOSE - D - .035, -1)):        # what stops the box in front and behind
             o = np.array([(0, zb - .15), (0, zb + .16), (way * .10, zb + .34), (way * .112, zb + .335), (way * .014, zb + .15), (way * .014, zb - .15)]) + [x, 0]
             out.append(X.slab("END GUIDE", mat, o if X.near() else o[[0, 1, 2, 5]], SIDE, s * .78 - .16, s * .78 + .16, pick(.003, 0, 0)))
@@ -92,8 +92,8 @@ def yard(v):
             P = [(xf - .10, -.10 - .06 * i, zt - .05), (-1.9, -.10 - .06 * i, zt - .05), (-2.4, -.36 - .03 * i, h(1.13)), (xa + 1.9, -.36 - .03 * i, h(1.13))]
             out.append(tube("AIR PIPE", m_, P if not K.close() else K.through(P, .12), .008, pick(7, 4, 3)))
     if K.close():
-        out += X.written("60 t", .11, ((c40[0] + c40[1]) / 2 + 1.2, yr + .0065, h(1.24)), (0, 1.0, 0), mat="white")
-        out += X.written("60 t", .11, ((c40[0] + c40[1]) / 2 + 1.2, -yr - .0065, h(1.24)), (0, -1.0, 0), mat="white")
+        out += X.written("60 t", .07, ((c40[0] + c40[1]) / 2 + 1.0, 1.1906, zb - .087), (0, 1.0, 0), mat="white")
+        out += X.written("60 t", .07, ((c40[0] + c40[1]) / 2 + 1.0, -1.1906, zb - .087), (0, -1.0, 0), mat="white")
     return out
 
 
@@ -136,14 +136,12 @@ def guide(x, s, mat, zb) -> list:
         return [X.slab("GUIDE", mat, K._ccw(q[[0, 2, 3]]), FRONT, x - w, x + w, 0)]
     out = [X.slab("GUIDE", mat, K._ccw(q), FRONT, x - w, x + w, pick(.003, 0, 0))]
     for e in (-.11, .11):
-        out.append(X.slab("GUIDE RIB", mat, K._ccw(np.array([(1.10, zb - .14), (1.25, zb - .14), (1.385, zb + .345), (1.250, zb + .092), (1.10, zb - .03)]) * [s, 1]) if False else K._ccw(np.array([(1.2505, zb - .14), (1.300, zb - .13), (1.398, zb + .30), (1.389, zb + .36), (1.2505, zb + .092)]) * [s, 1]), FRONT, x + e - .005, x + e + .005, 0))
+        out.append(X.slab("GUIDE RIB", mat, K._ccw(np.array([(1.2505, zb - .14), (1.300, zb - .13), (1.398, zb + .30), (1.389, zb + .36), (1.2505, zb + .092)]) * [s, 1]), FRONT, x + e - .005, x + e + .005, 0))
     out.append(rbox("GUIDE FOOT", mat, (.28, .11, .05), (x, s * 1.196, zb - .105), 0, 0))
     if K.close():                                                     # rubbed bright where the boxes slide down
-        n = K.unit(-s * .30, .157 * 1.0, 0)
         a, b = np.array([1.238 * s, zb + .13 - .03]), np.array([1.395 * s, zb + .40])
         d = (b - a) / np.linalg.norm(b - a)
-        nn = np.array([-s * d[1] * s * s, 0])                       # its side to the box
-        nn = np.array([-abs(d[1]) * s, abs(d[0])])
+        nn = np.array([-abs(d[1]) * s, abs(d[0])])                  # its side to the box
         c = a + (b - a) * .55 + nn * .0008
         out.append(rbox("GUIDE WEAR", "worn", (.27, .20, .0014), (0, 0, 0), 0, 0).moved(np.array([[1.0, 0, 0], [0, d[0], nn[0]], [0, d[1], nn[1]]]), (x, c[0], c[1])))
     return out
@@ -194,7 +192,7 @@ def yard_legs(v):
     if X.near():
         out += [tube("LEG SHAFT", "zinc", [(.0, -y, h(1.18)), (.0, y, h(1.18))], .016, pick(10, 5, 3)), sheet_strip("LEG BRACE", mat, [(.0, -y + .05, h(.88)), (.0, y - .05, h(1.09))], .05)]
         P = [(0, y + .06, h(1.18)), (0, y + .20, h(1.18)), (0, y + .20, h(.98)), (0, y + .30, h(.98))]
-        out.append(tube("LEG CRANK", "zinc", P if not K.close() else X.pipe_line(P) if hasattr(X, "pipe_line") else P, .011, pick(8, 4, 3)))
+        out.append(tube("LEG CRANK", "zinc", P, .011, pick(8, 4, 3)))
     return out
 
 
@@ -307,7 +305,6 @@ def roll(v):
         return [rbox("DECK", mat, (x1 - x0, 2 * H, .20), ((x0 + x1) / 2, 0, zt - .10), 0, 0), *[rbox("SIDE BEAM", mat, (x1 - x0 - .6, .12, .18), ((x0 + x1) / 2, s * .80, zt - .28), 0, 0) for s in BOTH], rbox("DECK WOOD", "wood", (x1 - x0 - .5, 1.9, .004), ((x0 + x1) / 2, 0, zt + .002), 0, 0)]
     side = rounded_line([(x0, zt - .16), (x0 + .55, zt - .17), (x0 + .95, zt - .20), (x1 - .9, zl + .02), (x1 - .15, zl), (x1, zl)], .15)
     for s in BOTH:
-        y = s * .80 if False else s * .92
         o = [*side, (x1, zt - .018), (x0, zt - .018)]
         out.append(X.slab("SIDE BEAM", mat, o, SIDE, *sorted((s * (H - .20), s * (H - .188))), 0))
         out.append(X.slab("SIDE BEAM", mat, np.concatenate([X.shifted(side, .016), side[::-1]]), SIDE, *sorted((s * (H - .27), s * (H - .12))), pick(.003, 0, 0), seg=1))
@@ -321,14 +318,12 @@ def roll(v):
             q = K.against((x, s * (H + .001), zt - .085), (0, s, 0))
             out += [K.laid(p, q) for p in (plain("LASH RING", "zinc", [(.038 * np.cos(a), -.026 + .040 * np.sin(a), .012) for a in np.linspace(0, 2 * math.pi, pick(14, 7, 5), endpoint=False)], .0085, pick(6, 4, 3), closed=True), *few(rbox("LASH LUG", mat, (.045, .030, .022), (0, .012, .011), .004, 1)))]
     for x in np.arange(x0 + .36, x1 - .1, .62 if K.close() else 1.24):
-        if abs(x - xa) < .30 and False:
-            continue
         out.append(rbox("CROSS BEAM", mat, (.012 if K.close() else .05, 2 * H - .42, .13), (x, 0, zt - .092), 0, 0))
     # the deck: steel plate, planks let in
     out.append(X.slab("DECK", mat, [(x0, -H + .005), (x1, -H + .005), (x1, H - .005), (x0, H - .005)], TOP, zt - .026, zt - .012, 0))
     for a, b in ((x0 + .008, x0 + .50), (x1 - .40, x1 - .008)):
         out.append(X.slab("DECK", mat, [(a, -H + .012), (b, -H + .012), (b, H - .012), (a, H - .012)], TOP, zt - .013, zt - .0005, pick(.002, 0, 0), seg=1))
-    out += [X.slab("DECK EDGE", "worn" if False else mat, [(x0 + .50, s * (H - .012)), (x1 - .40, s * (H - .012)), (x1 - .40, s * (H - .16)), (x0 + .50, s * (H - .16))][::s], TOP, zt - .013, zt - .0008, 0) for s in BOTH]
+    out += [X.slab("DECK EDGE", mat, [(x0 + .50, s * (H - .012)), (x1 - .40, s * (H - .012)), (x1 - .40, s * (H - .16)), (x0 + .50, s * (H - .16))][::s], TOP, zt - .013, zt - .0008, 0) for s in BOTH]
     n = pick(8, 4, 1)
     w = 2 * (H - .165) / n
     for i in range(n):
