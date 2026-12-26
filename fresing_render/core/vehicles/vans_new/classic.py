@@ -7,12 +7,12 @@ from dataclasses import replace
 
 import numpy as np
 
-from ..kit import Part
+from .. import van_kit
 from ..slots import Slot, corners
 from ..spec import Field, Option, Rule
 from ..van_frame import OPEN, Mount, Roof, Step, VanSeam
 from ..van_frame import Van as VanType
-from ..van_kit import (FRONT, SIDE, TOP, Cut, Pressed, Sheet, Van, bar, cross, cutter, dress, far_off, grown, lamp_over, number_plate, part, piece, plate, poly_sd, prism, rbox, rect, resample, revolve, rounded, smoothstep, solid, sym, tagged,
+from ..van_kit import (FRONT, SIDE, TOP, Cut, Pressed, Sheet, Van, bar, cross, cutter, dress, far_off, grown, lamp_over, number_plate, piece, plate, poly_sd, prism, rbox, rect, resample, revolve, rounded, smoothstep, solid, sym, tagged,
                        through, tube)
 from . import _classic_form as F
 from . import _classic_things as X
@@ -21,26 +21,28 @@ RIDE = .012                                                                     
 WB = F.WB
 # --------------------------------------------------------------------------------------------- outlines read from the photos
 V_LINE = {"split": [(0, .462), (.022, .470), (.050, .503), (.092, .588), (.176, .703), (.297, .838), (.432, .957), (.567, 1.055), (.668, 1.124), (.735, 1.165), (.80, 1.178)],
-          "curved": [(0, 1.196), (.5, 1.195), (.80, 1.195)]}
+          "curved": [(-9.0, 1.225), *[(float(x), 1.225 - .035 * float(q * q * (3 - 2 * q))) for x, q in zip(np.linspace(.30, .72, 9), np.linspace(0, 1, 9))], (9.0, 1.190)]}     # (the later one from the side: x, z)
 ARCH_F = [(.392, .10), (.390, .395), (.362, .475), (.318, .545), (.255, .610), (.180, .655), (.085, .680), (-.020, .682), (-.120, .668), (-.200, .630), (-.255, .572), (-.292, .490), (-.312, .395), (-.315, .10)]
 ARCH_R = [(.402, .10), (.400, .395), (.386, .470), (.350, .535), (.295, .575), (.220, .588), (-.200, .586), (-.275, .572), (-.330, .530), (-.366, .465), (-.384, .395), (-.386, .10)]
 ARCH_F2 = [(.402, .10), (.400, .410), (.380, .500), (.338, .580), (.272, .645), (.180, .690), (.075, .708), (-.050, .706), (-.150, .688), (-.225, .642), (-.280, .575), (-.312, .490), (-.325, .410), (-.328, .10)]
 ARCH_R2 = [(.420, .10), (.418, .420), (.400, .500), (.360, .570), (.300, .612), (.210, .628), (-.200, .626), (-.290, .608), (-.350, .560), (-.388, .490), (-.402, .420), (-.404, .10)]
 SCREEN = {"split": rounded([(.024, 1.300), (.632, 1.290), (.577, 1.668), (.021, 1.673)], [.045, .070, .062, .045], 7),
-          "curved": sym(np.concatenate([through([(0, 1.232), (.35, 1.234), (.55, 1.242), (.655, 1.258)], .04), through([(.697, 1.290), (.707, 1.335), (.690, 1.430), (.655, 1.560), (.628, 1.630)], .03), through([(.595, 1.672), (.545, 1.690), (.35, 1.700), (0, 1.704)], .04)]))}
+          "curved": sym(np.concatenate([through([(0, 1.234), (.35, 1.238), (.55, 1.240), (.675, 1.243)], .04), through([(.702, 1.262), (.709, 1.312), (.703, 1.380), (.691, 1.425), (.678, 1.485), (.660, 1.545), (.640, 1.595), (.621, 1.630)], .03),
+                                        through([(.582, 1.660), (.520, 1.681), (.440, 1.694), (0, 1.706)], .04)]))}
 QUARTER = {"split": rounded([(.302, 1.288), (.492, 1.282), (.350, 1.632), (.222, 1.634)], [.012, .035, .030, .012], 5), "curved": rounded([(.402, 1.286), (.590, 1.280), (.425, 1.668), (.402, 1.672)], [.012, .035, .012, .008], 5)}
-PANE = {"split": rounded([(-.370, 1.284), (.268, 1.288), (.190, 1.634), (-.342, 1.636)], [.055, .012, .012, .055], 6), "curved": rounded([(-.270, 1.298), (.372, 1.288), (.372, 1.674), (-.250, 1.678)], [.055, .012, .012, .060], 6)}
+PANE = {"split": rounded([(-.370, 1.284), (.290, 1.288), (.211, 1.634), (-.342, 1.636)], [.055, .012, .012, .055], 6), "curved": rounded([(-.270, 1.298), (.390, 1.288), (.390, 1.674), (-.250, 1.678)], [.055, .012, .012, .060], 6)}
 FRONT_DOOR = {"split": rounded([(-.400, .716), (.045, .722), (.170, .698), (.285, .620), (.372, .520), (.412, .420), (1.2, .420), (1.2, 1.262), (.509, 1.262), (.366, 1.680), (-.400, 1.682)], [.03, .10, .12, .16, .14, .02, 0, 0, 0, .05, .045], 5),
-              "curved": rounded([(-.342, .752), (.030, .756), (.165, .732), (.290, .652), (.378, .540), (.420, .425), (1.2, .425), (1.2, 1.240), (.606, 1.240), (.446, 1.712), (-.342, 1.714)], [.03, .10, .12, .16, .14, .02, 0, 0, 0, .05, .045], 5)}
-DOOR_FRONT = {"split": [(.688, -1), (.688, 1.262), (0, 1.2621), (0, 3)], "curved": [(.790, -1), (.790, .42), (.768, 1.240), (0, 1.2401), (0, 3)]}      # its front edge below the screen, seen from the front (y, z)
+              "curved": rounded([(-.342, .758), (.040, .762), (.200, .736), (.330, .668), (.410, .575), (.450, .490), (.462, .425), (.724, .425), (.736, .510), (.743, .640), (.741, .860), (.728, 1.070), (.686, 1.180), (.612, 1.250), (.446, 1.712), (-.342, 1.714)],
+                                [.03, .10, .12, .12, .12, .08, .012, .03, .1, .3, .3, .2, .12, .05, .05, .045], 6)}     # (its front edge seen from the side)
+DOOR_FRONT = {"split": [(.688, -1), (.688, 1.262), (0, 1.2621), (0, 3)]}      # its front edge below the screen, seen from the front (y, z)
 WINDOWS = {"split": ((-.512, -.972, 1.274, 1.632), (-1.102, -1.562, 1.274, 1.630), (-1.692, -2.152, 1.274, 1.626), (-2.252, -2.690, 1.274, 1.620)), "curved": ((-.452, -1.518, 1.306, 1.688), (-1.666, -2.800, 1.306, 1.690))}
 SIDE_DOOR = {"split": (-.436, -1.030, -1.618), "curved": (-.384, None, -1.600)}                 # from x, the joint between two leaves, to x
 bow = lambda y, z, up: [(y * math.sin(a), z + up * math.cos(a) ** 2) for a in np.linspace(1.25, .12, 7)]                 # noqa: E731 – an upper edge a little higher in the middle
-TAILGATE = {"split": rounded([(0, .912), (.592, .908), (.600, 1.15), (.548, 1.655), *bow(.42, 1.658, .012), (0, 1.670)], [0, .06, .3, .07, *[0] * 8], 6),
-            "curved": rounded([(0, 1.006), (.622, 1.002), (.630, 1.20), (.590, 1.700), *bow(.46, 1.703, .012), (0, 1.715)], [0, .06, .3, .07, *[0] * 8], 6)}
-REAR_GLASS = {"split": sym(rounded([(0, 1.262), (.535, 1.264), (.498, 1.596), (0, 1.606)], [0, .070, .070, 0], 7)), "curved": sym(rounded([(0, 1.352), (.556, 1.356), (.522, 1.652), (0, 1.662)], [0, .075, .075, 0], 7))}
+TAILGATE = {"split": rounded([(0, .912), (.628, .908), (.634, 1.15), (.566, 1.655), *bow(.42, 1.658, .012), (0, 1.670)], [0, .06, .3, .07, *[0] * 8], 6),
+            "curved": rounded([(0, 1.006), (.645, 1.002), (.650, 1.20), (.606, 1.688), *bow(.46, 1.691, .010), (0, 1.701)], [0, .06, .3, .07, *[0] * 8], 6)}
+REAR_GLASS = {"split": sym(rounded([(0, 1.262), (.555, 1.262), (.518, 1.600), (0, 1.606)], [0, .070, .070, 0], 7)), "curved": sym(rounded([(0, 1.338), (.572, 1.341), (.556, 1.664), (0, 1.673)], [0, .075, .075, 0], 7))}
 ENGINE_LID = {"split": sym(rounded([(0, .438), (.470, .440), (.482, .850), *bow(.36, .853, .013), (0, .866)], [0, .06, .05, *[0] * 8], 6)), "curved": sym(rounded([(0, .505), (.482, .507), (.486, .945), *bow(.36, .950, .018), (0, .968)], [0, .06, .05, *[0] * 8], 6))}
-HEAD = {"split": (.508, .762, .094), "curved": (.522, .790, .090)}                              # y, z, radius of the glass
+HEAD = {"split": (.508, .765, .108), "curved": (.522, .790, .090)}                              # y, z, radius of the glass
 DECK = .955                                                                                     # the pick-up's flat floor, over the engine
 CAB = {"chassis": -.440, "chassis_crew": -1.330}                                                # where the pick-up's bed begins
 LOUVRES = (-2.460, -2.745)
@@ -60,6 +62,8 @@ def above(P, face):
     if face.id == "split" and on.any():
         o = sym([(0, 9.0)] + [(9.0, 9.0), (9.0, 1.178)] + V_LINE["split"][::-1])
         out[on] = -poly_sd(np.stack([np.abs(P[on, 1]), P[on, 2]], 1), o[np.r_[True, np.linalg.norm(np.diff(o, axis=0), axis=1) > 1e-9]])
+    elif face.id == "curved":
+        out = P[:, 2] - np.interp(P[:, 0], *np.array(V_LINE["curved"]).T)
     return out
 
 
@@ -77,13 +81,12 @@ def pressed(face, van):
         L += [cutter(rect(-9, face.belt + q, 0.0, 1.62, 0, 1), SIDE, -1.7, 1.7)(0) for q in rows]
         p.more(edge, *L)
     else:                                                                                        # a broad shoulder under the windows, its lower edge sharp
-        z0 = face.belt
-
         def edge(P):
-            q = P[:, 2]
+            q = above(P, face)
             fade = 1 - smoothstep((P[:, 0] - .55) / .25)
-            return fade * (.0100 * smoothstep((q - z0 + .004) / .012) * (1 - smoothstep((q - z0 - .052) / .032)))
-        p.more(edge, *[cutter(rect(-9, z0 + q, 1.6, 2.6, 0, 1), SIDE, -1.7, 1.7)(0) for q in (-.004, 0, .002, .008, .052, .068, .084)])
+            return fade * (.0100 * smoothstep((q + .004) / .012) * (1 - smoothstep((q - .044) / .032)))
+        line = np.array(V_LINE["curved"])
+        p.more(edge, *[cutter(np.concatenate([line + [0, q], [(9.0, 2.6), (-9.0, 2.6)]]), SIDE, -1.7, 1.7)(0) for q in (-.004, 0, .002, .008, .044, .060, .076)])
     for a in arches(face):                                                                       # the lip rolled out round each wheel
         def lip(P, a=a):
             on = (np.abs(P[:, 1]) > .62) & (P[:, 2] < .85) & (np.abs(P[:, 0] - a[:, 0].mean()) < .55)
@@ -128,7 +131,7 @@ def make(v):
         s.gone(full([(back, DECK), (-9, DECK), (-9, 4), (back, 4)]))
     for x, o in zip((0, -WB), arches(face)):
         k = len(v.out)
-        v.arch(s, o, x, .322, .365, (.50, .775), trim=0)
+        v.arch(s, o, x, .322, .365, (.50, .775 if split or x < 0 else .745), trim=0)
         for p in v.out[k:]:
             if p.name == "WHEEL ARCH LINER":
                 p.V[:, 2] = np.maximum(p.V[:, 2], .385)
@@ -173,24 +176,24 @@ def rows(van, face):
     return w if van.form == "glazed" else w[:3] if van.form == "half" and face.id == "split" else w[:1] if van.form == "half" else ()
 
 
-def rubbered(s, name, look, o, wide=.016, mat="pane", bright=False, deep=None):
+def rubbered(s, name, look, o, wide=.009, mat="pane", bright=False, deep=None):
     """A pane in thick rubber: the clear glass behind, the rubber standing a little before the sheet."""
     o = np.asarray(o, float)
     s.pane(name, look, o, band=wide, mat=mat, back=.010, gap=.0025, edge="rubber", rubber=False, deep=deep)
     if s.near:
-        s.seam(name + " RIM", grown(o, -.004), look, out=.0055, w=.0105, deep=.012)
+        s.seam(name + " RIM", grown(o, -.002), look, out=.0055, w=.0085, deep=.012)
         if bright:
             s.seam(name + " TRIM", grown(o, -.004), look, out=.0072, w=.0030, mat="chrome", deep=.003)
 
 
 def glass(s, van, face):
     i = face.id
-    rubbered(s, "WINDSCREEN", "pair" if i == "split" else "front", SCREEN[i], .020)
+    rubbered(s, "WINDSCREEN", "pair" if i == "split" else "front", SCREEN[i], .011)
     s.pane("QUARTER GLASS", "side", QUARTER[i], band=.007, back=.012, gap=.004, edge="rubber", rubber=False, deep=.40)
     s.pane("DOOR GLASS", "side", PANE[i], band=.010, back=.014, gap=.004, edge="rubber", rubber=False, deep=.40)
     if s.near:
         q, d = QUARTER[i], PANE[i]
-        s.seam("QUARTER GLASS FRAME", grown(q, -.002), "side", out=.004, w=.007, mat="chrome", deep=.014)
+        s.seam("QUARTER GLASS FRAME", grown(q, .003), "side", out=.004, w=.0062, mat="chrome", deep=.014)
         s.seam("DOOR GLASS RIM", grown(d, -.002), "side", out=.001, w=.006, deep=.014)
         x = (d[:, 0].min() + d[:, 0].max()) / 2 - .02
         if i == "split":                                                                         # the pane slides: two halves, a bright post between them
@@ -201,11 +204,9 @@ def glass(s, van, face):
         a, b = (-.512, -1.120) if i == "split" else (-.452, -1.130)
         rubbered(s, "SIDE GLASS", "side", rounded([(b, 1.284), (a, 1.284), (a, 1.632 if i == "split" else 1.676), (b, 1.632 if i == "split" else 1.676)], .062, 6))
     if van.sky == "windows" and van.form == "glazed" and i == "split":                             # eight small windows in the roof's slope
-        n = len(s.out)
-        for x0, x1 in ((.082, -.350), (-.502, -.935), (-1.090, -1.525), (-1.680, -2.115)):
+        for x0, x1 in ((.105, -.375), (-.480, -.960), (-1.068, -1.548), (-1.655, -2.135)):
             for look in ("left", "right"):
-                rubbered(s, "ROOF WINDOW", look, rounded([(x1, 1.738), (x0, 1.738), (x0 - .022, 1.792), (x1 + .022, 1.792)], [.026, .026, .024, .024], 4), .010, deep=.30)
-        del n
+                rubbered(s, "ROOF WINDOW", look, rounded([(x1, 1.735), (x0, 1.735), (x0 - .030, 1.832), (x1 + .030, 1.832)], [.036, .036, .034, .034], 5), .007, deep=.30)
 
 
 def front(s, v, face):
@@ -224,24 +225,24 @@ def front(s, v, face):
     if i == "split":
         P, N = s.line([(.600, .982)], "front")
         n = N[0] * [1, .75, .4]
-        a, b = X.small_round("INDICATOR", "turn_front.L", "indicator", P[0] - n / np.linalg.norm(n) * .002, n, .043, .036, fine=v.close, function="left")
+        a, b = X.small_round("INDICATOR", "turn_front.L", "indicator", P[0] - n / np.linalg.norm(n) * .002, n, .060, .040, fine=v.close, function="left")
         L += a
         lamps += b
         P, N = s.line([(0, .985)], "front")
-        out.extend(X.badge(P[0], N[0], .146, "chrome", near, v.close))
+        out.extend(X.badge(P[0], N[0], .160, "chrome", near, v.close))
     else:
-        P, N = s.line([(.672, .553)], "front")
+        P, N = s.line([(.622, .553)], "front")
         p = tagged(dress(s.S, "INDICATOR", "lens_amber", P[0] + N[0] * .010, N[0], (.150, .058, .026), .010), "turn_front.L", "face")
         L.append(p), lamps.append(lamp_over("turn_front.L", "indicator", [p], (1, 0, 0), function="left"))
         if near:
             L.append(dress(s.S, "INDICATOR RING", "chrome", P[0] + N[0] * .002, N[0], (.166, .074, .014), .006))
         slot = rounded([(-.432, .998), (.432, .998), (.432, 1.100), (-.432, 1.100)], .022, 5)
         s.sunk("GRILLE", s.by("front", slot), .050, "black", "dark", gap=.002, r=.006)
-        s.upright("GRILLE FIN", "black", grown(slot, -.004), [k * .0165 for k in range(-25, 26) if k], [(-.020, -.0035), (.0, -.0028), (.0, .0028), (-.020, .0035)], .008)
+        s.upright("GRILLE FIN", "body", grown(slot, -.004), [k * .0165 for k in range(-25, 26) if k], [(-.020, -.0035), (.0, -.0028), (.0, .0028), (-.020, .0035)], .008)
         if near:
             s.upright("GRILLE FIN", "body", grown(slot, .004), [0], [(-.03, -.012), (.0, -.010), (.0, .010), (-.03, .012)], .002)
         P, N = s.line([(0, .800)], "front")
-        out.extend(X.badge(P[0], N[0], .134, "chrome", near, v.close))
+        out.extend(X.badge(P[0], N[0], .130, "chrome", near, v.close))
     v.pair(L, lamps)
 
 
@@ -254,9 +255,13 @@ def doors(s, v, van, face, back):
     """The doors, the air slots behind the rear wheels' top, the fuel flap."""
     near, i, open_ = v.near, face.id, van.form in OPEN
     fine = dict(gap=.0055, r=.004, depth=.026)
-    side, nose = cutter(FRONT_DOOR[i], SIDE, .40, 1.7), np.array(DOOR_FRONT[i] + [(2.0, 3.0), (2.0, -1.0)])
-    ahead = lambda off: cutter(nose - [.55 * off, 0] * np.array([[1.0]] * (len(nose) - 2) + [[0.0]] * 2), FRONT, -.60, 1.6)(0)      # noqa: E731
-    s.cut("FRONT DOOR", Cut(lambda off=0.0: side(off) ^ ahead(off), True), "body", **fine)
+    side = cutter(FRONT_DOOR[i], SIDE, .40, 1.7)
+    if i == "split":
+        nose = np.array(DOOR_FRONT[i] + [(2.0, 3.0), (2.0, -1.0)])
+        ahead = lambda off: cutter(nose - [.55 * off, 0] * np.array([[1.0]] * (len(nose) - 2) + [[0.0]] * 2), FRONT, -.60, 1.6)(0)      # noqa: E731
+        s.cut("FRONT DOOR", Cut(lambda off=0.0: side(off) ^ ahead(off), True), "body", **fine)
+    else:
+        s.cut("FRONT DOOR", Cut(side, True), "body", **fine)
     low = .392 if i == "split" else .420
     top = 1.682 if i == "split" else 1.716
     if van.form == "chassis_crew":
@@ -268,7 +273,7 @@ def doors(s, v, van, face, back):
             for x0, x1 in ((a, m + .003), (m - .003, b)) if m else ((a, b),):
                 s.panel("SIDE DOOR" if m else "SLIDING DOOR", look, rounded([(x1, low), (x0, low), (x0, top), (x1, top)], .045, 5), **fine)
             if not m:                                                                            # the rail of the sliding door lies in the shoulder
-                s.sunk("DOOR RAIL", s.by(look, rounded([(-2.800, 1.232), (b - .012, 1.232), (b - .012, 1.258), (-2.800, 1.258)], .005, 2)), .020, "black", "black", (0, -1 if look == "left" else 1, 0), gap=.002, r=.003)
+                s.sunk("DOOR RAIL", s.by(look, rounded([(-2.800, 1.252), (b - .012, 1.252), (b - .012, 1.276), (-2.800, 1.276)], .005, 2)), .020, "black", "black", (0, -1 if look == "left" else 1, 0), gap=.002, r=.003)
     if open_:                                                                                    # the low room under the bed: a lid on the right
         a = back - .16
         s.panel("LOCKER LID", "right", rounded([(-1.90, .455), (a, .455), (a, .880), (-1.90, .880)], .04, 5), **fine)
@@ -309,13 +314,12 @@ def rear(s, v, van, face):
     i, near, open_ = face.id, v.near, van.form in OPEN
     fine = dict(gap=.0055, r=.004, depth=.026)
     if not open_:
-        rubbered(s, "REAR GLASS", "back", REAR_GLASS[i], .018)
-        s.panel("TAILGATE", "back", np.concatenate([TAILGATE[i], (TAILGATE[i] * [-1, 1])[::-1]]) if False else sym(TAILGATE[i]), **fine)
+        rubbered(s, "REAR GLASS", "back", REAR_GLASS[i], .010)
+        s.panel("TAILGATE", "back", sym(TAILGATE[i]), **fine)
     lid = ENGINE_LID[i]
     if open_:
         lid = np.minimum(lid, [9, .905])
     s.panel("ENGINE LID", "back", lid, **fine)
-    del near
 
 
 def rail(s, v, face, van, back):
@@ -346,11 +350,11 @@ def things(s, v, van, face, back):
     out, near, i, open_ = v.out, v.near, face.id, van.form in OPEN
     # ---- bumpers
     if i == "split":
-        out += X.bumper(s, "FRONT BUMPER", .438, .46, .048, "cream", high=.112)
-        out += X.bumper(s, "REAR BUMPER", .430, -2.86, .052, "cream", True, high=.112)
+        out += X.bumper(s, "FRONT BUMPER", .438, .46, .104, "cream", high=.112)
+        out += X.bumper(s, "REAR BUMPER", .430, -2.86, .106, "cream", True, high=.112)
     else:
-        out += X.bumper(s, "FRONT BUMPER", .432, .52, .052, "cream", high=.130)
-        out += X.bumper(s, "REAR BUMPER", .452, -2.96, .054, "cream", True, high=.128)
+        out += X.bumper(s, "FRONT BUMPER", .432, .52, .068, "cream", high=.130)
+        out += X.bumper(s, "REAR BUMPER", .452, -2.96, .072, "cream", True, high=.128)
     # ---- handles, hinges, lock
     L, R = [], []
     L += X.lever_handle(s, -.345 if i == "split" else -.275, 1.030 if i == "split" else 1.055, "side", 1)
@@ -377,13 +381,20 @@ def things(s, v, van, face, back):
             R.append(revolve("LOCKER LOCK", "chrome", [(0, .012), (.012, .010), (.014, 0)], 14, "x").moved(X.turned(N[0]), P[0]))
     out += [p.mirrored() for p in R]
     # ---- mirrors
-    L += X.arm_mirror(s, v, (.560, 1.215) if i == "split" else (.650, 1.225), 12, (.500, .985, 1.300) if i == "split" else (.585, 1.000, 1.330), (.058, .092) if i == "split" else (.066, .100))
+    L += X.arm_mirror(s, v, (.560, 1.215) if i == "split" else (.650, 1.225), 12, (.490, .850, 1.300) if i == "split" else (.560, .840, 1.330), (.058, .092) if i == "split" else (.066, .100))
     v.pair(L)
     if near:
-        out += X.wipers(s, 1.235 if i == "split" else 1.180, ((.500, .125), (-.110, -.490)) if i == "split" else ((.560, .080), (-.060, -.540)))
+        out += X.wipers(s, 1.262, 1.334, ((.330, .160), (-.300, -.470))) if i == "split" else X.wipers(s, 1.195, 1.290, ((.440, .010), (-.215, -.635)))
         x = .66
         P, N = s.line([(x, 1.20)], "right")
         out.append(tube("AERIAL", "chrome", [P[0], P[0] + N[0] * .05 + [0, 0, .06], P[0] + N[0] * .05 + [-.02, 0, .85]], [.007, .004, .0018], 6))
+        top = float(SCREEN[i][:, 1].max())
+        for y0, y1 in ((-.52, -.03), (.03, .52)):                                                # the sun shades, folded up behind the glass's upper edge
+            P, N = s.line([(y, top - .018 * abs(y)) for y in np.linspace(y0, y1, 9)], "front")
+            out.append(bar("SUN SHADE", "cream", P - N * .055, [(-.006, -.068), (.006, -.068), (.006, .030), (-.006, .030)], N, angle=40))
+        P, N = s.line([(0, top - .055)], "front")                                                # the driver's mirror
+        c = P[0] - N[0] * .10
+        out += [rbox("CAB MIRROR", "black", (.016, .200, .052), c, .012, 2), tube("CAB MIRROR FOOT", "chrome", [P[0] - N[0] * .035 + [0, 0, .010], c + [.006, 0, 0]], .006, 8)]
     # ---- rear lamps, plate, lock
     L, lamps = [], []
     if i == "split":
@@ -402,10 +413,10 @@ def things(s, v, van, face, back):
         n = N[0]
         o = rounded([(-.046, -.098), (.046, -.098), (.046, .098), (-.046, .098)], .040, 6 if near else 2)
         M = np.stack([X.turned(n)[:, 1], X.turned(n)[:, 2], X.turned(n)[:, 0]], 1)
-        L.append(plate("TAIL LAMP RING", "chrome", grown(o, .008), TOP, -.012, .012, .005).moved(M, P[0]))
+        L.append(plate("TAIL LAMP BEZEL", "chrome", grown(o, .008), TOP, -.012, .012, .005).moved(M, P[0]))
         for z0, z1, nm, kind, mat, fn in ((.030, .098, "turn_rear", "indicator", "lens_amber", {"function": "left"}), (-.098, .030, "tail", "tail", "lens_red", {})):
             q = np.asarray(max((cross(grown(o, -.002)) ^ cross(rect(-.2, z0 + .001, .2, z1 - .001, 0, 1))).to_polygons(), key=len))
-            p = tagged(plate("TAIL LAMP", mat, q, TOP, 0, .024, .009).moved(M, P[0]), nm + ".L", "face")
+            p = tagged(plate("TAIL LAMP DOME", mat, q, TOP, 0, .024, .009).moved(M, P[0]), nm + ".L", "face")
             L.append(p), lamps.append(lamp_over(nm + ".L", kind, [p], (-1, 0, 0), **fn))
             if nm == "tail":
                 lamps.append(replace(lamps[-1], name="stop.L", kind="stop"))
@@ -420,13 +431,10 @@ def things(s, v, van, face, back):
             L.append(p), lamps.append(lamp_over(tag + ".L", kind, [p], (0, 1, 0)))
             if near:
                 L.append(dress(s.S, "SIDE MARKER RING", "chrome", P[0] + N[0] * .002, N[0], (.104, .048, .010), .004))
-    P, N = s.line([(.36, .52 if i == "split" else .565)], "back")
-    p = tagged(revolve("REFLECTOR", "lens_red", [(0, .008), (.026, .007), (.030, 0)], 16 if near else 6, "x").moved(X.turned(N[0]), P[0]), "reflector.L", "face")
+    P, N = s.line([(.600, .530 if i == "split" else .578)], "back")
+    p = tagged(revolve("REFLECTOR DISC", "lens_red", [(0, .008), (.021, .007), (.025, 0)], 16 if near else 6, "x").moved(X.turned(N[0]), P[0]), "reflector.L", "face")
     L.append(p), lamps.append(lamp_over("reflector.L", "reflector_red", [p], (-1, 0, 0)))
     v.pair(L, lamps)
-    q, lamp = X.fog_lamp(FOG[i], near)
-    out += q
-    v.lamps += lamp
     z = .632 if i == "split" else .735
     P, N = s.line([(0, z)], "back")
     n = np.array([-1.0, 0, 0])
@@ -435,7 +443,7 @@ def things(s, v, van, face, back):
     out.append(X.soft_box("PLATE HOOD", "chrome", (.045, .115, .034), P[0] + n * .016, near, 0, .012))
     p = tagged(rbox("PLATE LAMP", "white_lamp", (.020, .080, .004), P[0] + n * .022 - [0, 0, .018], .001, 1), "plate", "face")
     out.append(p), v.lamps.append(lamp_over("plate", "plate", [p], (0, 0, -1)))
-    x = float(s.front_x(0, .50)) + .050 + .034
+    x = float(s.front_x(0, .50)) + (.104 if i == "split" else .068) + .030
     out.extend(number_plate(np.array([x + .010, 0, .440]), np.array([1.0, 0, 0])))
     if near:
         for q in ((0, 1.010 if i == "split" else 1.060),) * (not open_) + ((0, .487 if i == "split" else .553),):
@@ -444,10 +452,7 @@ def things(s, v, van, face, back):
         for y in (.330, -.330):
             zt = float(ENGINE_LID[i][:, 1].max()) - .008 if not open_ else .905
             P, N = s.line([(y, zt)], "back")
-            out.append(rbox("LID HINGE", "body", (.022, .062, .030), P[0] + N[0] * .008, .006, 1))
-        for y in (.40, -.40) if not open_ else ():
-            P, N = s.line([(y, float(TAILGATE[i][:, 1].max()) - .004)], "back")
-            out.append(rbox("LID HINGE", "body", (.024, .085, .026), P[0] + N[0] * .006, .006, 1))
+            out.append(rbox("LID HINGE", "body", (.016, .044, .020), P[0] + N[0] * .005, .005, 1))
 
 
 def cab_back(s, v, van, face, back):
@@ -456,7 +461,7 @@ def cab_back(s, v, van, face, back):
     o = max((np.asarray(q)[:, ::-1] * [1, -1] for q in M), key=lambda q: np.ptp(q[:, 0]) * np.ptp(q[:, 1]))
     o = resample(o, 90 if s.near else 22)
     z0 = DECK - .02
-    wall = cross(np.maximum(o, [-9, z0]) if False else o) ^ cross(rect(-2, z0, 2, 4, 0, 1))
+    wall = cross(o) ^ cross(rect(-2, z0, 2, 4, 0, 1))
     hole = rounded([(-.480, 1.305), (.480, 1.305), (.440, 1.625), (-.440, 1.625)], .07, 6 if s.near else 2)
     wall = wall - cross(hole) if s.near else wall
     for z, z2 in ((0, face.belt), (face.belt, 4)):                                               # in two colours as the sides
@@ -485,7 +490,6 @@ def two_tone(v, face, van):
     v.out[:] = got
 
 
-FOG = {"split": (-3.150, .46, .330), "curved": (-3.290, .46, .345)}                               # the rear fog lamp
 BACK, FLOOR, TRACK = -.430, .480, (.688, .695)
 
 
@@ -509,40 +513,40 @@ def by_face(split, curved):
 
 
 _T = ("classic", "old")
-_LAMP = {"split": {"at": (.800, .508, .770), "outline": ((-.145, -.130), (.115, -.130), (.150, .0), (.150, .290), (.030, .290), (-.030, .130), (-.145, .130)), "bow": ((-.140, .055), (0, 0), (.120, -.070), (.162, -.120)), "lean": ((-.120, .003), (0, 0), (.120, -.016), (.210, -.035), (.280, -.060))},
-         "curved": {"at": (.930, .522, .788), "outline": ((-.125, -.115), (.055, -.270), (.240, -.270), (.240, -.175), (.125, -.100), (.125, .125), (-.125, .125)), "bow": ((-.120, .029), (0, 0), (.120, -.036), (.148, -.050), (.228, -.120)), "lean": ((-.260, -.018), (-.120, -.005), (0, 0), (.120, -.004))}}
+_LAMP = {"split": {"at": (.800, .508, .770), "outline": ((-.145, -.130), (.130, -.130), (.170, .0), (.172, .292), (.012, .292), (-.030, .130), (-.145, .130)), "bow": ((-.140, .055), (0, 0), (.120, -.070), (.162, -.120)), "lean": ((-.120, .003), (0, 0), (.120, -.016), (.210, -.035), (.280, -.060))},
+         "curved": {"at": (.930, .522, .788), "outline": ((-.125, -.115), (.010, -.275), (.200, -.275), (.200, -.170), (.125, -.100), (.125, .125), (-.125, .125)), "bow": ((-.120, .025), (0, 0), (.120, -.045), (.148, -.062), (.228, -.260)), "lean": ((-.260, -.018), (-.120, -.005), (0, 0), (.120, -.004))}}
 _BUMP = {"split": {"at": (.902, 0, .438), "outline": ((-.880, -.085), (.880, -.085), (.880, .135), (-.880, .135)), "bow": ((-.853, -.600), (-.80, -.484), (-.75, -.354), (-.70, -.263), (-.60, -.156), (-.45, -.074), (-.25, -.028), (.25, -.028), (.45, -.074), (.60, -.156), (.70, -.263), (.75, -.354), (.80, -.484), (.853, -.600))},
-         "curved": {"at": (.947, 0, .432), "outline": ((-.910, -.085), (.910, -.085), (.910, .085), (.560, .085), (.520, .165), (-.520, .165), (-.560, .085), (-.910, .085)), "bow": ((-.879, -.500), (-.80, -.269), (-.75, -.153), (-.70, -.116), (-.60, -.070), (-.45, -.029), (-.25, -.008), (.25, -.008), (.45, -.029), (.60, -.070), (.70, -.116), (.75, -.153), (.80, -.269), (.879, -.500))}}
+         "curved": {"at": (.962, 0, .432), "outline": ((-.845, -.085), (.845, -.085), (.845, .085), (.500, .085), (.460, .165), (-.460, .165), (-.500, .085), (-.845, .085)), "bow": ((-.826, -.620), (-.800, -.560), (-.780, -.500), (-.750, -.354), (-.700, -.180), (-.600, -.092), (-.450, -.050), (-.250, -.028), (.250, -.028), (.450, -.050), (.600, -.092), (.700, -.180), (.750, -.354), (.780, -.500), (.800, -.560), (.826, -.620))}}
 _REAR = {"split": {"at": (-3.110, 0, .430), "outline": ((-.900, -.130), (.900, -.130), (.900, .150), (-.900, .150)), "bow": ((-.880, -.400), (-.80, -.226), (-.75, -.161), (-.70, -.125), (-.60, -.040), (0, 0), (.60, -.040), (.70, -.125), (.75, -.161), (.80, -.226), (.880, -.400))},
          "curved": {"at": (-3.248, 0, .452), "outline": ((-.910, -.130), (.910, -.130), (.910, .160), (-.910, .160)), "bow": ((-.890, -.400), (-.80, -.161), (-.75, -.094), (-.70, -.057), (-.60, -.022), (0, 0), (.60, -.022), (.70, -.057), (.75, -.094), (.80, -.161), (.890, -.400))}}
 _NOSE = {"split": {"at": (.864, 0, .985), "outline": tuple((round(float(y), 3), round(float(z), 3)) for y, z in circle_at(0, 0, .335, 16)), "bow": ((-.35, -.030), (-.25, -.013), (0, 0), (.25, -.013), (.35, -.030)), "lean": ((-.33, -.010), (-.10, .020), (0, 0), (.10, -.027), (.20, -.066), (.30, -.112))},
          "curved": {"at": (.983, 0, .800), "outline": tuple((round(float(y), 3), round(float(z), 3)) for y, z in circle_at(0, 0, .150, 16)), "bow": ((-.15, -.003), (0, 0), (.15, -.003))}}
 _ARM = {"split": {"at": (.566, .678, 1.218), "outline": corners(-.160, -.055, .050, .200), "bow": ((-.160, .085), (-.100, .055), (-.060, .035), (0, 0), (.060, -.070)), "lean": ((0, 0), (.100, -.050), (.180, -.130))},
-        "curved": {"at": (.654, .708, 1.229), "outline": corners(-.170, -.055, .050, .210), "bow": ((-.200, .120), (-.100, .075), (-.050, .040), (0, 0), (.050, -.080)), "lean": ((0, 0), (.090, -.070), (.170, -.160))}}
+        "curved": {"at": (.654, .718, 1.225), "outline": corners(-.170, -.055, .050, .210), "bow": ((-.254, .068), (-.154, .058), (-.054, .030), (0, 0), (.046, -.049)), "lean": ((-.055, .016), (0, 0), (.095, -.004), (.175, -.150))}}
 SLOTS = (
     Slot("bumper", _BUMP["split"]["at"], _BUMP["split"]["outline"], drawn=("FRONT BUMPER", "NUMBER PLATE@front"), open=False, room=(.12, .30), tags=_T, sized=by_face(_BUMP["split"], _BUMP["curved"])),
     Slot("headlamps", _LAMP["split"]["at"], _LAMP["split"]["outline"], drawn=("HEAD LAMP", "POSITION LAMP", "INDICATOR@front"), pair=True, open=False, room=(.20, .14), form="classic", tags=_T, sized=by_face(_LAMP["split"], _LAMP["curved"])),
     Slot("badge", _NOSE["split"]["at"], _NOSE["split"]["outline"], drawn=("BADGE",), open=False, room=(.03, .25), tags=_T, bare=True, sized=by_face(_NOSE["split"], _NOSE["curved"])),
     Slot("grille", (.972, 0, 1.049), corners(-.436, -.056, .436, .056), drawn=("GRILLE",), room=(.10, .05), tags=_T, bow=((-.436, -.030), (-.25, -.009), (0, 0), (.25, -.009), (.436, -.030)), lean=((-.056, .006), (0, 0), (.056, -.008)), only={"face": ("curved",), "van_face": ("curved",)}),
     Slot("mirrors", _ARM["split"]["at"], _ARM["split"]["outline"], look="side", drawn=("MIRROR",), pair=True, open=False, room=(.05, .47), tags=_T, sized=by_face(_ARM["split"], _ARM["curved"])),
-    Slot("rearbumper", _REAR["split"]["at"], _REAR["split"]["outline"], "rear", drawn=("REAR BUMPER", "REFLECTOR", "REAR FOG LAMP"), open=False, room=(.12, .30), tags=_T, sized=by_face(_REAR["split"], _REAR["curved"])),
+    Slot("rearbumper", _REAR["split"]["at"], _REAR["split"]["outline"], "rear", drawn=("REAR BUMPER", "REFLECTOR"), open=False, room=(.12, .30), tags=_T, must=("reflector_red",), sized=by_face(_REAR["split"], _REAR["curved"])),
 )
 FIELDS = (Field("age", "Condition", (Option("kept", "Well kept", 5), Option("restored", "Restored, shining", 3), Option("faded", "Faded", 2), Option("rusty", "Rusty", 1)), False, "Condition"),
           Field("face", "Front", (Option("split", "Windscreen in two halves (until 1967)", 1), Option("curved", "One curved windscreen (until 1979)", 1)), True, "Van"),
           Field("sky", "Roof windows", (Option("none", "None", 5), Option("windows", "Small windows along the roof", 1)), True, "Van"),
           Field("curtains", "Curtains", (Option("none", "None", 3), Option("orange", "Orange", 1), Option("cream", "Cream", 1)), True, "Van"),
           Field("awning", "Awning", (Option("none", "None", 8), Option("rolled", "Rolled up", 1.5), Option("out", "Out, on two poles", .4)), True, "Van"))
+van_kit.RIMS.update(classic=X.painted_wheel, whitewall=X.painted_wheel)
 MODULE = VanType("classic", "Classic van", make, seam=seam, waist=lambda v: F.FACES[v.face].belt + RIDE, fields=FIELDS,
                  steps=(Step("l1", WB, 4.280, ("low", "medium", "high", "extra_high"), ("closed", "crew", "half", "glazed", "chassis", "chassis_crew")),),
                  roofs={"low": Roof(1.940, .08), "medium": Roof(2.045, 0.0), "high": Roof(2.300, 0.0), "extra_high": Roof(2.950, 0.0)}, forms={"closed": 2, "crew": 1, "half": 1, "glazed": 4, "chassis": 1, "chassis_crew": .6},
-                 sides=("right", "none", "both"), rears=("gate",), drives=("rear",), powers=("engine_rear",), tyre=(.332, .165, .1905), track=TRACK, rims=("steel_old", "steel", "slots"), gross={"rear": 2.10}, kerb=1.10, behind=(.50, .37),
-                 seats=3, usual={"rear_doors": "gate"}, colour="RAL 5024", often=.15, belt=True, slots=SLOTS, gives=("classic", "own_frame"),
-                 words={"length": {"l1": "4.28 m, or 4.51 m with the curved windscreen"}, "roof": {"low": "Steel roof", "medium": "Lifting roof, down", "high": "High roof", "extra_high": "Lifting roof, up"},
+                 sides=("right", "none", "both"), rears=("gate",), drives=("rear",), powers=("engine_rear",), tyre=(.332, .165, .1905), track=TRACK, rims=("classic", "whitewall", "steel_old", "slots"), gross={"rear": 2.10}, kerb=1.10, behind=(.50, .37),
+                 seats=3, usual={"rear_doors": "gate", "wall": "none"}, colour="RAL 5024", often=.15, belt=True, slots=SLOTS, gives=("classic", "own_frame"),
+                 words={"length": {"l1": "4.28 m, or 4.42 m with the curved windscreen"}, "roof": {"low": "Steel roof", "medium": "Lifting roof, down", "high": "High roof", "extra_high": "Lifting roof, up"},
                         "side_door": {"right": "Side door on the right", "both": "Side doors on both sides"}, "form": {"chassis": "Pick-up", "chassis_crew": "Pick-up with crew cab"}},
-                 odds={"roof": {"low": 6, "medium": 1.5, "high": .5, "extra_high": .5}},
+                 odds={"roof": {"low": 6, "medium": 1.5, "high": .5, "extra_high": .5}, "wall": {"none": 4, "solid": 2, "window": 1}},
                  rules=(Rule({"van_sky": "windows"}, {"form": ("closed", "crew", "half", "chassis", "chassis_crew")}, "The small roof windows belong to the bus with windows all round"),
                         Rule({"van_sky": "windows"}, {"van_face": "curved"}, "The small roof windows ended with the windscreen in two halves"),
                         Rule({"van_sky": "windows"}, {"roof": ("medium", "high", "extra_high")}, "A camper's roof leaves no place for the small roof windows"),
                         Rule({"form": ("chassis", "chassis_crew")}, {"van_awning": ("rolled", "out")}, "A pick-up has no side to hang an awning on")),
                  about="The classic bus with its engine at the rear, two faces: van, bus, camper and pick-up")
-_USED = (Part, math, part)

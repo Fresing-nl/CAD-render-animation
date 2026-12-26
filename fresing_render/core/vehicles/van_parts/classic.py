@@ -16,10 +16,10 @@ from ..van_kit import FRONT, grown, soft_box, solid, prism, cross, through
 from ..vans_new import _classic_things as X
 
 # the bumpers' line, half of it from the middle: (out of the slot's zero, across)
-FRONT_LINE = {"split": ((.042, 0), (.038, .101), (.032, .203), (.019, .307), (-.003, .412), (-.039, .517), (-.096, .615), (-.173, .698), (-.264, .763), (-.363, .813), (-.464, .847)),
-              "curved": ((.070, 0), (.068, .100), (.065, .201), (.059, .305), (.047, .413), (.026, .524), (-.010, .635), (-.065, .747), (-.169, .832), (-.298, .870), (-.424, .879))}
-REAR_LINE = {"split": ((-.063, 0), (-.063, .087), (-.061, .175), (-.059, .265), (-.057, .358), (-.053, .455), (-.047, .562), (-.023, .675), (.035, .778), (.128, .854), (.247, .894)),
-             "curved": ((-.070, 0), (-.070, .090), (-.069, .181), (-.067, .274), (-.063, .371), (-.059, .473), (-.052, .586), (-.021, .703), (.049, .804), (.155, .874), (.286, .902))}
+FRONT_LINE = {"split": ((.098, 0), (.094, .104), (.088, .208), (.072, .316), (.047, .425), (.002, .536), (-.070, .634), (-.161, .711), (-.262, .767), (-.365, .807), (-.468, .832)),
+              "curved": ((.071, 0), (.069, .098), (.067, .197), (.060, .300), (.048, .406), (.027, .517), (-.016, .630), (-.106, .722), (-.231, .761), (-.348, .782), (-.453, .800))}
+REAR_LINE = {"split": ((-.117, 0), (-.117, .087), (-.115, .176), (-.113, .266), (-.110, .359), (-.106, .458), (-.099, .569), (-.066, .691), (.014, .795), (.129, .852), (.251, .869)),
+             "curved": ((-.088, 0), (-.088, .090), (-.087, .181), (-.085, .274), (-.081, .371), (-.077, .474), (-.069, .588), (-.031, .707), (.051, .803), (.163, .855), (.288, .870))}
 METAL = Field("finish", "Finish", (Option("chrome", "Chromed", 4), Option("cream", "Painted white", 2), Option("body", "In the van's colour", 1), Option("black", "Black", .3)))
 
 
@@ -27,7 +27,7 @@ def line(half, near):
     """The whole line and its level normals, from the right end round to the left one."""
     h = np.array(half, float)
     P = np.concatenate([h[:0:-1] * [1, -1], h])
-    P = through([(x, y, 0.0) for x, y in P], .030 if near == 2 else .102) if near else np.column_stack([P[::2], 0 * P[::2, 0]])
+    P = through([(x, y, 0.0) for x, y in P], .030 if near == 2 else .130) if near else np.column_stack([P[::2], 0 * P[::2, 0]])
     d = np.gradient(P, axis=0)
     N = np.stack([d[:, 1], -d[:, 0], 0 * d[:, 0]], 1)
     return P, N / np.linalg.norm(N, axis=1, keepdims=True) * (1 if half[0][0] > half[-1][0] else -1)
@@ -37,7 +37,7 @@ def bumper(rear, guards):
     def make(v):
         b = Bench(v)
         wide = max(p[0] for p in v.outline)
-        face = "split" if (wide < .895 if not rear else wide < .905) else "curved"
+        face = "split" if (wide > .86 if not rear else wide < .905) else "curved"
         P, N = line((REAR_LINE if rear else FRONT_LINE)[face], v.pick(2, 1, 0))
         if rear:                                                                                 # (as in the van's own: from the right end to the left)
             assert P[0, 1] < 0
@@ -46,12 +46,8 @@ def bumper(rear, guards):
         name = "REAR BUMPER" if rear else "FRONT BUMPER"
         b.add(*X.blade(P, N, name, v.finish, v.pick(2, 1, 0), "ends" if rear else "mid" if face == "curved" else "all", .112 if face == "split" else .130, "black" if v.strip == "rubber" else "", kind))
         if rear:
-            F = FOG[face]
-            q, lamp = X.fog_lamp(np.array(F[0]), v.near)
-            b.add(*q)
-            b.lamps += lamp
-            at, look = F[1], (-1.0, 0, 0)
-            p = tagged(revolve("REFLECTOR", "lens_red", [(0, .008), (.026, .007), (.030, 0)], 16 if v.near else 6, "x").moved(X.turned(look), at), "reflector.L", "face")
+            at, look = REFLEX[face], (-1.0, 0, 0)
+            p = tagged(revolve("REFLECTOR DISC", "lens_red", [(0, .008), (.021, .007), (.025, 0)], 16 if v.near else 6, "x").moved(X.turned(look), at), "reflector.L", "face")
             b.pair([p], [lamp_over("reflector.L", "reflector_red", [p], look)])
         else:
             b.add(*number_plate(np.array([float(P[:, 0].max()) + .034 + (.012 if kind else 0.0), 0, .003]), np.array([1.0, 0, 0])))
@@ -59,7 +55,7 @@ def bumper(rear, guards):
     return make
 
 
-FOG = {"split": ((-.040, .46, -.100), (.012, .36, .090)), "curved": ((-.042, .46, -.107), (-.006, .36, .113))}      # rear fog lamp, reflector
+REFLEX = {"split": (.014, .600, .100), "curved": (.008, .600, .126)}                                # where its reflectors sit, from the slot's middle
 GUARD = Field("guard", "Guards", (Option("bar", "Overriders and a rail", 2), Option("posts", "Overriders", 2)))
 STRIP = Field("strip", "Strip", (Option("none", "None", 3), Option("rubber", "Rubber strip", 1)))
 
@@ -73,7 +69,7 @@ def lamps(kind):
     def make(v):
         b, near = Bench(v), v.near
         old = older(v)
-        c, r = (np.array([.0538, 0, -.008]), .094) if old else (np.array([.0376, 0, .002]), .090)
+        c, r = (np.array([.0538, 0, -.005]), .108) if old else (np.array([.0376, 0, .002]), .090)
         look = (1, .13, .04) if old else (1, .05, .02)
         names = ("dipped.L", "main.L")
         if kind == "yellow":
@@ -96,13 +92,13 @@ def lamps(kind):
         p = tagged(revolve("POSITION LAMP", "white_lamp", [(0, .004), (.010, .0), (.011, -.012)], 10, "x").moved(t=c + [-.045, 0, -r * .62]), "position.L", "face")
         got.append(p), lit.append(lamp_over("position.L", "front_position", [p]))
         if old:
-            q, s = X.small_round("INDICATOR", "turn_front.L", "indicator", np.array([-.0836, .091, .2118]), (.769, .456, .08), .043, .036, fine=v.close, function="left")
+            q, s = X.small_round("INDICATOR", "turn_front.L", "indicator", np.array([-.0836, .091, .2118]), (.769, .456, .08), .060, .040, fine=v.close, function="left")
             got += q
             lit += s
         else:
-            n = np.array([.887, .435, -.156])
+            n = np.array([.868, .472, -.153])
             M = X.turned(n)
-            o = np.array([-.066, .1525, -.236])
+            o = np.array([-.049, .100, -.2355])
             p = tagged(soft_box("INDICATOR", "lens_amber", (.026, .150, .058), (.008, 0, 0), near, 0, .010).moved(M, o), "turn_front.L", "face")
             got.append(p), lit.append(lamp_over("turn_front.L", "indicator", [p], (1, 0, 0), function="left"))
             if near:
@@ -174,7 +170,7 @@ def spare(v):
 def round_mirror(v):
     """A round bright mirror on the same arm."""
     b = Bench(v)
-    b.add(*X.mirror(np.zeros(3), np.array([.62, .64, .455]), 12, (-.067, .300, .092), (.066, .066), v.finish, v.near))
+    b.add(*X.mirror(np.zeros(3), np.array([.62, .64, .455]), 12, (-.080, .152, .092), (.066, .066), v.finish, v.near))
     return b.done()
 
 

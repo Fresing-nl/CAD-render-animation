@@ -1441,5 +1441,14 @@ class Van:
 
 
 # the classic van's round lamps and bright rings (0887i): thinned they go to pieces; from 70 m their glass goes
-KEEP += ("HEAD LAMP BEZEL", "HEAD LAMP DOME", "HEAD LAMP BARREL", "INDICATOR BEZEL", "INDICATOR DOME", "TAIL LAMP BEZEL", "TAIL LAMP DOME", "BADGE RING")
+KEEP += ("HEAD LAMP BEZEL", "HEAD LAMP DOME", "HEAD LAMP BARREL", "INDICATOR BEZEL", "INDICATOR DOME", "TAIL LAMP BEZEL", "TAIL LAMP DOME", "BADGE RING", "REFLECTOR DISC", "MIRROR SHELL")
 AWAY += ("HEAD LAMP DOME",)
+
+
+# wheels a type brings itself: rim -> make(v, the usual wheel) -> parts (0887i)
+RIMS, _usual_wheel = {}, wheel
+
+
+def wheel(v):                                                          # noqa: F811
+    """A left wheel, as above; a kind in ``RIMS`` draws its own."""
+    return RIMS[v.rim](v, _usual_wheel) if v.rim in RIMS else _usual_wheel(v)

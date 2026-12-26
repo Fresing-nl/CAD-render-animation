@@ -89,7 +89,7 @@ def way_round(s, z, out, x0, back=False, n=61):
     for _ in range(6):
         N[1:-1] = k[0] * N[:-2] + k[1] * N[1:-1] + k[2] * N[2:]
     N /= np.linalg.norm(N, axis=1, keepdims=True)
-    return P + N * out, N
+    return P + N * (.022 + (out - .022) * np.abs(N[:, :1]) ** 1.5), N                             # beside the wheels it lies close to the sheet
 
 
 def bumper(s, name, z, x0, out, mat, back=False, high=.118, strip="", guards="", tube_r=.017):
@@ -136,27 +136,20 @@ def blade(P, N, name, mat, near=True, rail_on="all", high=.118, strip="", guards
     return L
 
 
-def fog_lamp(at, near=True):
-    """The one rear fog lamp, hanging under the bumper on the left: added when the van was registered again."""
-    p = tagged(rbox("REAR FOG LAMP", "lens_red", (.016, .100, .044), np.add(at, [-.020, 0, 0]), .006, 1), "fog_rear", "face")
-    out = [p, rbox("REAR FOG LAMP HOUSING", "black", (.030, .112, .056), at, .008, 1)]
-    if near:
-        out.append(rbox("REAR FOG LAMP FOOT", "black", (.018, .024, .06), np.add(at, [.004, 0, .045]), .003, 1))
-    return out, [lamp_over("fog_rear", "rear_fog", [p], (-1, 0, 0))]
-
-
 # --------------------------------------------------------------------------------------------- on the sheet
-def wipers(s, z, span, up=.215):
-    """Two short wipers at rest."""
+def wipers(s, foot, z, span):
+    """Two short wipers at rest: ``foot`` = the height of their spindles under the glass, ``z`` = where the blades lie on it, ``span`` = [(y of the spindle and the blade's near end, its far end)]."""
     L = []
-    for k, (y, tip) in enumerate(span):
-        b, bn = s.line([(q, w) for q, w in through([(y - .02, z + .055), ((y + tip) / 2, z + .058), (tip, z + .066)], .06)], "front")
+    for y, tip in span:
+        way = 1 if y > tip else -1
+        b, bn = s.line([(q, w) for q, w in through([(y + way * .10, z), ((y + tip) / 2, z + .002), (tip, z + .004)], .06)], "front")
         b = b - bn * .008
-        L.append(bar("WIPER BLADE", "black", b + bn * .014, [(.006, -.005), (.006, .005), (.0, .006), (-.012, .0015), (-.012, -.0015), (.0, -.006)], bn))
-        f, fn = s.line([(y + .03, z - .045)], "front")
+        L.append(bar("WIPER BLADE", "black", b + bn * .012, [(.006, -.005), (.006, .005), (.0, .006), (-.012, .0015), (-.012, -.0015), (.0, -.006)], bn))
+        f, fn = s.line([(y + way * .10, foot)], "front")
         L.append(revolve("WIPER FOOT", "chrome", [(0, .026), (.010, .024), (.013, .012), (.017, .004), (.018, -.004)], 18, "x").moved(turned(fn[0]), f[0]))
-        c = b[len(b) // 2] + bn[len(b) // 2] * .024
-        L.append(bar("WIPER ARM", "chrome", through([f[0] + fn[0] * .020, (f[0] + fn[0] * .026) * .6 + c * .4, c], .03), [(-.002, -.005), (.002, -.004), (.003, 0), (.002, .004), (-.002, .005)], fn[0]))
+        i = len(b) // 2
+        c = b[i] + bn[i] * .022
+        L.append(bar("WIPER ARM", "chrome", through([f[0] + fn[0] * .020, (f[0] + fn[0] * .030) * .5 + (c + bn[i] * .006) * .5, c], .03), [(-.002, -.005), (.002, -.004), (.003, 0), (.002, .004), (-.002, .005)], fn[0]))
     return L
 
 
@@ -177,7 +170,7 @@ def mirror(P, N, look, head, r, mat="chrome", near=True):
     i, j = np.arange(k), (np.arange(k) + 1) % k
     T = np.concatenate([np.concatenate([np.stack([a * k + i, a * k + j, (a + 1) * k + j], 1), np.stack([a * k + i, (a + 1) * k + j, (a + 1) * k + i], 1)]) for a in range(len(rows) - 1)]
                        + [np.stack([np.full(k - 2, (len(rows) - 1) * k), (len(rows) - 1) * k + np.arange(1, k - 1), (len(rows) - 1) * k + np.arange(2, k)], 1)])
-    shell = part("MIRROR", mat, V, T, 60)
+    shell = part("MIRROR SHELL", mat, V, T, 60)
     g = o * .95
     glass = Part("MIRROR GLASS", "mirror", np.stack([np.full(k, .002), g[:, 0], g[:, 1]], 1), np.stack([np.zeros(k - 2, int), np.arange(2, k), np.arange(1, k - 1)], 1), np.tile([-1.0, 0, 0], (k, 1)))
     back = Part("MIRROR", "black", glass.V + [-.0006 + .0012, 0, 0], glass.T.copy(), glass.N.copy())
@@ -323,7 +316,7 @@ def below(v, s, face, wb, z, track):
     out.append(rbox("ENGINE", "castiron", (.46, .62, .30), (-2.80, 0, .47), .05, 1 if near else 0))
     ex, low = t + .10, .335
     out.append(tube("SILENCER", "steel", [(ex, -.36, low + .06), (ex, .36, low + .06)], .062, 16 if near else 6))
-    for y in ((.27,) if face.id == "split" else (.30, .20)):                                       # the tail pipe comes out under the bumper on the left
+    for y in (.27,):                                       # the tail pipe comes out under the bumper on the left
         out.append(tube("TAIL PIPE", "chrome", [(ex + .02, y, low + .03), (ex - .10, y + .01, low - .02), (ex - .26, y + .015, low - .045)], .017, 12 if near else 5))
     if not near:
         return
@@ -455,3 +448,34 @@ def awning(v, s, face, kind):
 
 __all__ = [n for n in dir() if not n.startswith("_")]
 _USED = (SIDE, circle, m3, number_plate, resample, sym)
+
+
+# --------------------------------------------------------------------------------------------- the wheels
+class With:
+    """The same settings but for some of them."""
+    def __init__(self, v, **other):
+        self.__dict__.update(other)
+        self._v = v
+
+    def __getattr__(self, name):
+        return getattr(self._v, name)
+
+
+def painted_wheel(v, usual):
+    """A steel wheel painted in a light colour with a large domed bright cap, as these vans left the works; ``whitewall`` = with a white band on the tyre."""
+    r, w, rim, n = v.tyre_r, v.tyre_w, v.rim_r, 56 if v.close else 32
+    b = w / 2 * .80
+    if not v.near:
+        got = usual(With(v, rim="cover"))
+        for p in got:
+            if p.name == "RIM":
+                p.mat = "cream" if np.ptp(p.V[:, 0]) > .2 else "chrome"
+    else:
+        got = [p for p in usual(With(v, rim="steel_old")) if p.name not in ("RIM", "HUB CAP", "WHEEL BOLTS")]
+        got.append(revolve("RIM", "cream", [(rim + .010, b), (rim + .004, b + .003), (rim - .010, b - .008), (rim - .016, b - .024), (rim - .030, b - .036), (rim - .040, b - .030), (.128, b - .024), (.100, b - .030), (.0, b - .030)], n, angle=45))
+        got.append(revolve("RIM", "cream", [(rim - .045, b - .040), (rim - .045, -b)], n))
+        got.append(revolve("HUB CAP", "chrome", [(0, b + .012), (.030, b + .0115), (.060, b + .008), (.088, b + .001), (.110, b - .009), (.124, b - .018), (.129, b - .026)], n, angle=60))
+    if v.rim == "whitewall":
+        h = r - rim - .012
+        got.append(revolve("TYRE WALL", "cream", [(rim + .012 + .62 * h, w / 2 * .985 + .0012), (rim + .012 + .45 * h, w / 2 + .0012), (rim + .012 + .22 * h, w / 2 * .965 + .0012)], n if v.near else 20, angle=60))
+    return got

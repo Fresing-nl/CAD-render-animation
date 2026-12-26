@@ -29,7 +29,8 @@ REARS = (("doors", "Two doors"), ("glass", "Two doors with windows"), ("wide", "
 DRIVES = (("front", "Front-wheel drive"), ("rear", "Rear-wheel drive"), ("twin", "Rear-wheel drive, twin tyres"), ("four", "Four-wheel drive, raised"))
 POWERS = (("engine", "Engine"), ("battery", "Battery"), ("engine_rear", "Engine at the rear"))
 WALLS = (("solid", "Closed"), ("window", "With a window"), ("none", "None"))
-RIMS = (("cover", "Wheel covers"), ("steel", "Steel"), ("slots", "Steel, silver"), ("steel_old", "Steel, old, chromed cap"), ("aero", "Smooth covers"))
+RIMS = (("cover", "Wheel covers"), ("steel", "Steel"), ("slots", "Steel, silver"), ("steel_old", "Steel, old, chromed cap"), ("aero", "Smooth covers"),
+        ("classic", "Painted steel, domed bright cap"), ("whitewall", "The same with white-wall tyres"))
 DOORS = (("closed", "Closed"), ("driver", "Driver's door open"), ("slide", "Sliding door open"), ("rear", "Rear doors open"), ("work", "Sliding and rear doors open"))
 GROUPS = ("Van", *SL.GROUPS, "Doors", "Drive", "Inside", "On the roof", "Outside", "Body", "Wheels", "Condition")
 
