@@ -131,9 +131,9 @@ def d_upper(v):
     o = [*lowr, *end]
     left = [side("UPPER FRAME", o, ye + s * .058 - .012, ye + s * .058 + .012, .004) for s in BOTH]
     left += [rbox("UPPER FRAME", MAT, (xf - x - .36, .106, .018), ((x + xf) / 2 + .22, ye, z - .138), 0, 0), slab("UPPER FRAME", MAT, np.array([(x + .85, ye - .056), (xf + .10, ye - .056), (xf + .10, ye + .056), (x + .85, ye + .056)]), TOP, z + .064, z + .082, 0)]
-    left += cap("CROSS TUBE", (x, ye + .083, z), .017, r * 1.06, MAT)
-    left += [X.turned("CROSS TUBE", MAT, [(0, 0), (r * .66, 0), (r * .66, .010), (r * .60, .016), (0, .016)], pick(28, 10, 6)).moved(t=(x, ye + .092, z))]
-    left += few(X.screw((x + r * .46 * math.cos(a), ye + .108, z + r * .46 * math.sin(a)), (0, 1, 0), .020) for a in (.5, 2.07, 3.64, 5.21))
+    n, R = pick(28, 12, 6), r * 1.06
+    left += [K._revolved("CROSS TUBE", MAT, [(R, .055), (R, .092), (R - .006, .098), (r * .66, .098), (r * .66, .106), (r * .60, .112), (0, .112)] if K.close() else [(R, .055), (R, .098), (0, .098)], n, max(32, 380 / n)).moved(t=(x, ye, z))]          # its cap, a cover on it
+    left += few(X.screw((x + r * .46 * math.cos(a), ye + .112, z + r * .46 * math.sin(a)), (0, 1, 0), .020) for a in (.5, 2.07, 3.64, 5.21))
     # the cylinders' upper ears: in front on the beam, at the rear on the side plates
     for xh in (xr, xf):
         s0 = rounded([(yh - .055, TOPH + .10), (yh + .055, TOPH + .10), (yh + .055, TOPH - .005), (yh + .03, TOPH - .055), (yh - .03, TOPH - .055), (yh - .055, TOPH - .005)], [0, 0, .03, .03, .03, .03], pick(3, 2, 1))
