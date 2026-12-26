@@ -140,6 +140,9 @@ PLACES = {
         "on the 3D view", "partly", ASKS,
         "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: The bar sits on its own dark box (fine); the text '78 % · words' to its right (blf.color 1,1,1, l.763) and the orange marker label "
         "(l.712) have no backing: white text on a light view vanishes. OK/AMBER/RED bar colours are meaning colours."),
+    B + "lift_readout.py": row("Beside the mouse while a crane is placed (task 0852o): a dark box (0.08, 0.92) with white ink and "
+        "the use in lifting_path's BAR_RGB; the reach circle in MARK_RGB over palette().under", "on the 3D view", "no", FINE,
+        "Its own dark box carries the ink, so it reads on a light view too."),
     B + "lifting_zones.py": row("Reach / zone / footprint fills RGBA ok-green / amber / red with alpha 0.55-0.7 (l.593) + loop lines (l.629-637)",
         "on the 3D view", "no", FINE, "Meaning colours with alpha on the ground plane; fine on light. Check amber on a light ground."),
     B + "people.py": row("Person path: yellow line (1,0.75,0.1,0.9) + yellow numbers (1,0.85,0.2) with no backing (l.901, 910)",

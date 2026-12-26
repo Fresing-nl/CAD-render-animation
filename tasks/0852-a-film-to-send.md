@@ -581,3 +581,37 @@ From 0830b's rows 9, 12 and the ✕ of 16 (`tasks/0830-a-customers-film.md`): tw
 5. At most 5 ms a mouse move beside the 11,500-part model, measured.
 
 **Done when:** a real-app test places a crane at a wanted use with the numbers shown · one green `[full run]`, `changes/0852o.md`, report, queued.
+
+## Report 0852o (26 Dec 2026)
+
+**What changed**
+- **Place… and Move…:** beside the mouse the radius to the load, the capacity there and the use in %, green / amber / red.
+  It is the plan's own check (C1) at the pose Hook to here would take with the hook above the load.
+- **A crane just placed has its outriggers in**, for which no chart exists. The numbers are then for the file's "Set up"
+  pose and the line says "outriggers out".
+- **Set-down point…:** the same for the point under the mouse, and the crane's reach as a circle on the ground. A crane
+  with a limited slew gets only the part it can slew to; an A-frame gets no circle.
+- **No number:** "no load yet", "no chart", "out of reach" or "no capacity here".
+- **Place a crane…** with none picked: "Pick a crane first" under the button.
+- **The ✕** of a lift point stands beside the point's name, not beside its leg length (still one undo step). The guide's
+  Rigging picture is made again.
+
+**Measured** (web machine, 4 cores, no graphics card, 11,500 made-up parts, AT-40)
+- What a mouse move adds for the numbers: at most 0.11 ms (18 moves).
+- The numbers themselves are worked out on a 0.05 s timer, not in the mouse move: median 13 ms, worst 43 ms.
+- The reach circle, once at the click of Set-down point: 47 ms.
+- The use beside the mouse while placing 60.6 %, the panel after Above the load 60.6 %.
+- **Not measured:** the whole mouse move while placing (moving the crane in the project is as before), and large cranes in
+  the app (Hook to here alone took up to 26 ms for a KB-200, without Blender).
+
+**Tests:** `tests/test_lift_place.py`, real-app `tools/ui_test_place_numbers.py` (13 checks), PC-check line
+`lifting.place_numbers`, two tour stop texts, guide.
+
+**Left open**
+- A loader crane whose load hangs on the fixed hook is not treated apart in these numbers; not tried.
+- A-frame: tried only off its tilt plane, where it says "out of reach"; no number beside the mouse was seen for one.
+
+**Runs on GitHub:** two full runs. The first was red on two tests (the new drawing file missing from the colour list; a
+ship-deck test's stand-in window has no timer). The second, on ddaadec, is green.
+
+**Model and effort:** Sonnet · Medium, right. No subagents.
