@@ -110,10 +110,44 @@ def forklift(folder):
         ("table", "Glass, guard and counterweight, measured", "The real numbers were read from the maker's own side and top view, ours from the finished truck. Asked: outlines within 20 mm, glass within 30 mm, slopes within 2°. One spot of the counterweight's back is 1 mm over; the windscreen is 24 to 30 mm narrower.",
          key + f'<div class="two">{"".join(drawing(k, v) for k, v in m["lines"].items())}</div>' + glass(m["glass"])),
         ("steps", "Steps in depth, measured", "How far one piece stands before or behind its neighbour.", steps(m))]
+    if os.path.exists(os.path.join(folder, "telehandler_measures.json")):
+        new, more = telehandler(folder)
+        out = new + [(i, "Forklift (you have seen it): " + t[0].lower() + t[1:], a, b) for i, t, a, b in out]
+        intro = ("<p>New: the telehandler, sections 1 to 10. Drawn after a real 4 t, 17 m machine (JCB 540-170): its proportions, cab, boom and build. Colour, badge, name, lamps and engine cover are ours.</p>"
+                 "<p>Tick what looks right to you, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat. The forklift you liked follows below it, unchanged.</p>")
+        return page("The telehandler, and the diesel forklift", intro, out, more + [("Linde H35 – H50, data sheet", SHEET, " – the forklift's sizes and views"), ("Linde H20 – H35, brochure", BROCHURE, " – the forklift's photos")])
     intro = ("<p>Drawn after a real 3.5 t diesel truck of today (Linde H35): its proportions, posts, glass, mast and build. Colour, badge, name, fins and lamps are ours.</p>"
              "<p>Tick what looks right to you, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat. You liked this truck; new are the smooth back, the check for smooth surfaces and that it now comes in pieces: other masts, a roof guard instead of the cab, gas or electric fit on it.</p>")
     links = [("Linde H35 – H50, data sheet", SHEET, " – our sizes, the side view and the top view come from here"), ("Linde H20 – H35, brochure", BROCHURE, " – the photos we compared with")]
     return page("The diesel forklift", intro, out, links)
+
+
+JCB = "https://d1d8ii8cvb88ki.cloudfront.net/pktrucks/product-specsheets/Q00534-jcb-540-170-4x4-telehandler-brochure.pdf"
+MANITOU = "https://l-lynch.com/uploads/Product%20Specification%20Sheets/Lynch_Telehandlers-Manitou-MT1840.pdf"
+
+
+def telehandler(folder):
+    """The sections of the telehandler: they stand first, the forklift he has seen comes after them."""
+    with open(os.path.join(folder, "telehandler_measures.json"), encoding="utf-8") as f:
+        m = json.load(f)
+    pic = lambda names, cols="two": pictures(folder, [("t_" + n, w) for n, w in names], cols)                 # noqa: E731
+    key = '<div class="key"><span class="real"><i></i>the real one</span><span class="ours"><i></i>ours</span></div>'
+    out = [
+        ("t_sides", "Telehandler: from all sides", "4 t, 17 m, with stabilisers. Click a picture to see it large.", pic([("corner", "Front corner"), ("rear", "Rear corner"), ("side", "Left side"), ("right", "Right side"), ("front", "Front"), ("back", "Rear")])),
+        ("t_up", "Telehandler: low, half way and up", "Stabilisers down on their feet, the four sections out, cylinders and hoses follow, the forks stay level. It is a picture, not a load chart: what a machine may lift stands on its own plate.",
+         pic([("low", "Low, as it drives"), ("half", "Half way"), ("top", "Fully up: forks at 16.7 m")], "three")),
+        ("t_boom", "Telehandler: boom and head, close", "Four sections in each other, each with its collar, white wear pads and screws; the cylinder that pushes them out on top; the head with its coupler, the forks on their shaft.",
+         pic([("head", "Head, carriage and forks"), ("collars", "Collars and wear pads")])),
+        ("t_legs", "Telehandler: stabilisers and wheels, close", "Folded up while driving, down on a flat foot while lifting.", pic([("legs", "Stabilisers folded up"), ("legs_down", "Stabiliser down"), ("wheel", "Wheel, hub, mudguard"), ("under", "The lifting cylinder under the boom")])),
+        ("t_cab", "Telehandler: the cab, close", "Door in its rubber with two panes, hinges, handle, steps; inside the seat, wheel, levers and the load display.", pic([("door", "Cab door and steps"), ("inside", "Seen into the cab")])),
+        ("t_back", "Telehandler: engine side and tower, close", "Engine box beside the boom with its grille, exhaust and air filter; the tower with the boom's pin and hoses; the counterweight with its tow pin.", pic([("engine", "Engine side"), ("tower", "Tower, tank and counterweight")])),
+        ("t_grey", "Telehandler: the grey picture and the smooth check", f"One grey, a low sun: only the shape speaks. The check finds {m['places'][0]} small places at Close-up (the forklift has 63): most on seals, dark edges and where nobody looks, a few small ones at the edges of the counterweight and the engine box.",
+         pic([("grey_corner", "Front corner"), ("grey_rear", "Rear corner"), ("stripes", "Black gloss under striped lights: even stripes = smooth"), ("near", "In colour at Normal, 60,000 triangles")])),
+        ("t_sizes", "Telehandler: the sizes, against the data sheet", "All within 25 mm. The reach is measured to the middle of a load, 0.6 m out on the forks; the sheet does not say to where it measures.", glass(m["sizes"])),
+        ("t_table", "Telehandler: outlines and glass, measured", "The real numbers were read from the maker's own side and front view (± 5 mm), ours from the finished machine. Asked: outlines within 20 mm, glass within 30 mm. One is over: the folded stabiliser, 22.5 mm at one corner of its foot.",
+         key + f'<div class="two">{"".join(drawing(k, v) for k, v in m["lines"].items())}</div>' + glass(m["glass"])),
+        ("t_steps", "Telehandler: steps in depth, measured", "How far one piece stands before or behind its neighbour.", steps(m))]
+    return out, [("JCB 540-170, brochure with sizes and views", JCB, " – the telehandler's sizes, side view and front view come from here"), ("Manitou MT 1840, data sheet", MANITOU, " – the photo we compared details with")]
 
 
 def main(argv=None):

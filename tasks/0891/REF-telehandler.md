@@ -13,6 +13,6 @@ width with the stabilisers down 3.55 · boom from −4° to 73° · lift 16.7 ·
 **Where ours differs on purpose:** colour, name, badge, the clean engine cover, the lamps, the wheels' eight nuts, the plain lower pane in the door (the real one's front edge is S-shaped); no maker's lettering anywhere.
 **Where ours differs and it is known:** the wheels stand 2.03 m apart, not 1.90: over the tyres it is as wide as the sheet says, and our tyre is 0.41 m wide. The boom starts at −5.7°: that is how the maker's own side view shows it. Our reach is
 the sheet's 12.5 m measured to the middle of a load 0.6 m out on the forks; the sheet does not say to where it measures.
-**Where the pins of the lifting cylinder are** the sheet does not show. Ours are placed so that one cylinder can do it: 1.69 m long when in, 3.09 m when out, clear of the boom at every height (`tests/test_telehandler_site.py`).
+**Where the pins of the lifting cylinder are** the sheet does not show. Ours are placed so that one cylinder can do it: 1.69 m long when in, 3.10 m when out, clear of the boom at every height (`tests/test_telehandler_site.py`).
 
 The outlines the tables compare with were read from the sheet's side and front view, scaled with its own wheelbase, overhangs, height and width: about ± 5 mm.

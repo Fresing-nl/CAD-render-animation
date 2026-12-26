@@ -105,3 +105,14 @@ def test_the_look_lies_near_the_real_one():
     deep = {w: v for w, _want, v in d["steps"]}
     assert 5 <= deep["Door pane behind the door's frame"] <= 15 and deep["Black grille behind the engine cover"] >= 15
     assert deep["Pocket for the tow pin, deep"] >= 80 and 0 <= deep["Mudguard beyond the tyre, outwards"] <= 30
+
+
+def test_its_surfaces_stay_smooth():
+    """The check of tasks/0885/SMOOTH.md: what is left is small, on seals, edges and where nobody looks (143 places when it was drawn)."""
+    import os
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+    import smooth_check as C
+    found = C.check(C.parts_of("telehandler_site", "close"))[0]
+    assert len(found) <= 160, [q.text() for q in found[:10]]
+    assert sum(q.piece == "ENGINE COVER" for q in found) <= 6

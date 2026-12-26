@@ -160,6 +160,24 @@ Page: `tasks/0891_page/b/index.html`. `offered=False`: **nothing shows in the ap
 **Model:** Opus · High – right for the shapes; most time went into comparing with the real one and into the check.
 
 
+## Report 0891b2: the 4 t / 17 m telehandler (26 Dec 2026) – **waits for the owner's OK**
+
+**Built:** `machine_looks/telehandler_site.py`, drawn after a real one (`tasks/0891/REF-telehandler.md`). Moves: boom up, four sections out, forks tilt, stabilisers down; cylinders and hoses follow. Page: `tasks/0891_page/b/index.html`.
+
+- **Sizes against the data sheet:** all within 4 mm, but the width with the stabilisers down 25 mm less. Lift height 16,704 mm (sheet 16,700). The reach fits when it is measured to the middle of a load, 0.6 m out on the forks; the sheet does not say to where it measures.
+- **Outlines, largest distance (20 mm asked):** nine of ten 13.8 – 19.8 mm; the folded stabiliser **22.5 mm** at one corner of its foot. Glass within 30 mm (the door's upper pane 29.5 narrower).
+- **A reading corrected:** the counterweight's first read point lay behind the tower's side plate, so inside the machine's outline, and gave 37.7 mm. The line now starts where the edge comes out (looked at on the drawing): 15.4 mm.
+- **Triangles:** Close-up 198,452 (200,000 allowed), Normal 59,892 (60,000), Traffic 5,970 (6,000).
+- **Smooth check:** 143 places at Close-up, 238 at Normal (the forklift: 63 at Close-up): most on seals, dark edges and inside; a few small ones at the counterweight, the tank and the engine box.
+- **The independent check** (a subagent that had not built it, after the third round) named 15 faults: hoses and a stay ending in the air, a gap behind the cab, arms running through the head, glitter at the glass … 14 mended, one left open (next line); it has not looked again.
+
+**Left open**
+- Nothing stops a pose that cannot be: with the boom fully down and fully out the forks go 1.04 m under the ground. Limits that depend on each other belong to 0891d.
+- Its own `[full run]` comes after the owner's OK.
+
+**Tested here (4-core web machine):** 40 tests – its own 14, the forklift's and the looks' 26 –, all passed.
+
+
 # 0891c – g – All the kinds
 
 **Who:** one worker each · **Status:** his OK on b's forklift is there (25 Dec); start when b's part 2 has put `MACHINE-WAY.md` and `tasks/0885/SMOOTH.md` on `main` (d also after his OK on the telehandler), from b's branch · **every kind passes the smooth check before he sees it** · **Area:** own files in `machine_kinds/` and `machine_parts/`; `machine_kit.py` only by additions at the end

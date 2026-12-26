@@ -8,6 +8,7 @@ All of it is drawn with the boom down and drawn in; ``placed`` turns it to the p
 from __future__ import annotations
 
 import functools
+from dataclasses import replace
 
 from ..kit import cross as _cross
 from ..machine_kit import *  # noqa: F401,F403
@@ -134,7 +135,7 @@ def _plain_head(p):
 
 
 # what a cast piece may have at Normal, so that nothing that is looked at is thinned by chance at the end
-MOST = {"CAB": 4200, "COUNTERWEIGHT": 3000, "ENGINE COVER": 3000, "TANK COVER": 1100, "CAB SKIRT": 1000, "FRONT BEAM": 1000, "HEAD": 1000, "FORK": 700, "SEAT CUSHION": 640, "SEAT BACK": 420, "AXLE": 420, "MIRROR": 260, "ENGINE TUB": 400, "FENDER": 440,
+MOST = {"CAB": 4200, "COUNTERWEIGHT": 3800, "ENGINE COVER": 3400, "TANK COVER": 1100, "TANK": 700, "CAB SKIRT": 1000, "FRONT BEAM": 1000, "HEAD": 1000, "FORK": 700, "SEAT CUSHION": 640, "SEAT BACK": 420, "AXLE": 420, "MIRROR": 260, "ENGINE TUB": 400, "FENDER": 440,
         "BADGE": 160, "SEAT BOX": 120, "CONSOLE": 260, "DASH": 240}
 
 
@@ -180,10 +181,10 @@ def weight(m, pose):
     plan = flowing([(-3.40, -1.06), (-3.40, 1.06), (-4.10, 1.06), (-4.330, .70), (-4.330, -.70), (-4.10, -1.06)], [.02, .02, .16, .30, .30, .16], .040)
     b = meet(lower, ext(plan, TOP, .5, 1.3, 0), .022)
     mid = ext(flowing([(-3.95, .94), (-4.150, 1.387), (-4.268, 1.387), (-4.280, 1.300), (-4.240, 1.070), (-4.228, .94)], [.02, .06, .035, .10, .15, .02], .018), SIDE, -.420, .420, .022)
-    b = join(b, mid, .025)
+    b = join(b, mid, .030)
     b = less(b, ext(soft([(-.150, .70), (.150, .70), (.150, .940), (-.150, .940)], .035), FRONT, -4.40, -4.200, .010), .016)          # the pocket for the tow pin
     b = less(b, ball_box((-3.62, -.21, .5), (-3.2, .21, 1.2), .03), .012)                                                         # room for the lifting ram's eye
-    m.parts.append(cast("COUNTERWEIGHT", "body", b, .0135, even=1) if not light() else rbox("COUNTERWEIGHT", "body", (.80, 2.1, .26), (-3.92, 0, .855), 0, 0))
+    m.parts.append(cast("COUNTERWEIGHT", "body", b, .0150, even=1) if not light() else rbox("COUNTERWEIGHT", "body", (.80, 2.1, .26), (-3.92, 0, .855), 0, 0))
     if not light():
         m.parts += [tube("TOW PIN", "zinc", [(-4.350, 0, .700), (-4.350, 0, .985)], .019, 18), slab("TOW EYE", "blackpaint", rounded([(-4.20, -.075), (-4.420, -.075), (-4.420, .075), (-4.20, .075)], .035, 4), TOP, .775, .800, .004),
                     slab("TOW EYE", "blackpaint", rounded([(-4.20, -.075), (-4.420, -.075), (-4.420, .075), (-4.20, .075)], .035, 4), TOP, .875, .900, .004), tube("TOW PIN", "zinc", bent([(-4.350, 0, .985), (-4.350, 0, 1.020), (-4.350, .05, 1.020), (-4.350, .05, .990)], .012), .006, 8)]
@@ -191,7 +192,10 @@ def weight(m, pose):
     sec = flowing([(.262, .960), (.400, .960), (.430, 1.200), (.560, 1.385), (.830, 1.400), (.850, 1.470), (.800, 1.532), (.262, 1.532)], [.01, .04, .12, .10, .05, .05, .035, .01], .018)
     t = ext(sec, FRONT, -3.300, -2.260, .025)
     t = meet(t, ext(flowing([(-2.200, .90), (-2.310, 1.60), (-3.060, 1.60), (-3.460, 1.02), (-3.300, .90)], [.05, .06, .20, .15, .05], .030), SIDE, 0, 1, 0), .022)
-    m.parts.append(cast("TANK COVER", "body", t, .0125) if not light() else rbox("TANK COVER", "body", (.95, .55, .30), (-2.75, .54, 1.38), 0, 0))
+    m.parts.append(cast("TANK COVER", "body", t, .0145) if not light() else rbox("TANK COVER", "body", (.95, .55, .30), (-2.75, .54, 1.38), 0, 0))
+    arc_ = [(-2.75 + .735 * math.cos(math.radians(a)), .645 + .735 * math.sin(math.radians(a))) for a in (7, 17, 27, 37, 48, 57)]
+    low = flowing([(-1.700, .735)] + arc_ + [(-2.400, 1.430), (-2.190, 1.430), (-1.975, 1.160), (-1.890, 1.085), (-1.790, .900)], [.03, .04, .5, .5, .5, .5, .10, .04, .04, .3, .15, .3], .020)
+    m.parts.append(cast("TANK", "body", ext(low, SIDE, .255, .985, (.0, .045)), .026, even=1) if not light() else side("TANK", "body", [(-1.70, .735), *arc_[::2], (-2.40, 1.43), (-2.19, 1.43), (-1.90, 1.09)], .255, .985))
     m.parts += seen([revolve("FILLER CAP", "black", [(0, .034), (.040, .034), (.048, .028), (.050, .004), (.058, 0)], 28, "z").moved(t=(-2.52, .56, 1.530)),
                      slab("GRIP STRIP", "solid_rubber", rounded([(-2.66, .36), (-2.98, .36), (-2.98, .76), (-2.66, .76)], .03, 4), TOP, 1.530, 1.5345, .001)])
     m.parts += few([p for x in np.arange(-2.685, -2.98, -.032) for p in [slab("GRIP STRIP RIB", "solid_rubber", rect(x - .006, .38, x + .006, .74, .004, 1), TOP, 1.533, 1.5385, .0015, seg=1, both=False)]])
@@ -300,7 +304,7 @@ def _mudguard(x0, a0, a1, end=.030):
     P = np.stack([x0 + r * np.cos(a), 0 * a, R + r * np.sin(a)], 1)
     out = np.stack([np.cos(a), 0 * a, np.sin(a)], 1)
     y0, y1 = TR - W / 2 - .005, TR + W / 2 + .012
-    s = [(-.030, y1), (-.028, y1 + .008), (.004, y1 + .008), (.014, y1 - .004), (.018, y1 - .03), (.022, (y0 + y1) / 2), (.018, y0 + .03), (.012, y0), (.005, y0), (.010, y0 + .03), (.014, (y0 + y1) / 2), (.010, y1 - .032), (.004, y1 - .008), (-.004, y1), (-.022, y1)]
+    s = [(-.030, y1), (-.028, y1 + .008), (.003, y1 + .008), *([(.009, y1 + .004)] if close() else []), (.014, y1 - .004), (.018, y1 - .03), (.022, (y0 + y1) / 2), (.018, y0 + .03), (.012, y0), (.005, y0), (.010, y0 + .03), (.014, (y0 + y1) / 2), (.010, y1 - .032), (.004, y1 - .008), (-.004, y1), (-.022, y1)]
     if light():
         s = [(0, y0), (0, y1), (.015, y1), (.015, y0)]
     return bar("FENDER", "plastic", P, s, out, angle=20)
@@ -310,7 +314,7 @@ def wheels(m, pose):
     t = traction_tyre() + rim_24()
     m.parts += on_axle(t, 0, TR, R, ("wheel_fl", "wheel_fr")) + on_axle(t, -WB, TR, R, ("wheel_rl", "wheel_rr"))
     m.axles = [Axle(0, TR, R, W, {"L": "wheel_fl", "R": "wheel_fr"}, driven=True, steered=True), Axle(-WB, TR, R, W, {"L": "wheel_rl", "R": "wheel_rr"}, driven=True, steered=True)]
-    m.parts += both([_mudguard(0, 53, 163), _mudguard(-WB, 64, 168, .012)])
+    m.parts += both([_mudguard(0, 53, 163), _mudguard(-WB + .010, 64, 168, .010)])
     if light():
         m.parts += [rbox("AXLE", "castiron", (.2, 1.6, .2), (x, 0, R), 0, 0) for x in (0, -WB)]
         return
@@ -326,7 +330,8 @@ def wheels(m, pose):
     for x0, ang in ((0, 75), (0, 135), (-WB, 85), (-WB, 140)):
         a = math.radians(ang)
         p = np.array([x0 + .699 * math.cos(a), 0, R + .699 * math.sin(a)])
-        m.parts += both([tube("FENDER STAY", "blackpaint", [(p[0], .255, p[2] - .020), (p[0], 1.10, p[2] - .008)], .016, 12)])
+        path = [(p[0], .255, p[2] - .020), (p[0], 1.10, p[2] - .008)] if x0 else bent([(p[0], .280, .960), (p[0], .280, p[2] - .018), (p[0], 1.10, p[2] - .008)], .07)
+        m.parts += both([tube("FENDER STAY", "blackpaint", path, .016, 12)] + ([rbox("FENDER STAY", "blackpaint", (.09, .012, .12), (p[0], .268, .985), .003, 1)] if not x0 and not light() else []))
 
 
 # --------------------------------------------------------------------------------------------- the stabilisers
@@ -346,10 +351,10 @@ def legs(m, pose):
     at = lambda s, k: tuple(h + t * s + n * k)                                                                         # noqa: E731 – along the leg, across it
     pin_leg, pin_frame = np.array((.915, 1.622)), np.array((.560, .895))
     o = cut([at(-.075, -.030), at(-.055, .075), at(.45, .120), at(.900, .240), at(1.035, .262), at(1.105, .190), at(1.075, .075), at(L + .075, .055), at(L + .080, -.060), at(L * .6, -.085), at(.10, -.080)], [.05, .06, .3, .10, .06, .05, .05, .05, .05, .3, .06])
-    ps = [slab("LEG PLATE", "body", o, FRONT, x, x + .018, .004, "leg_l") for x in (.752, .934)]
+    ps = [slab("LEG PLATE", "body", o, FRONT, x, x + .018, .004, "leg_l") for x in (.766, .934)]
     inner = cut([at(.06, -.055), at(.06, .055), at(.47, .085), at(.84, .155), at(L - .15, .040), at(L - .15, -.050), at(L * .6, -.065)], .03)
-    ps.append(slab("LEG BOX", "body", inner, FRONT, .768, .936, .008, "leg_l"))
-    ps += pin((.7325, *f), (.9715, *f), .026, node="leg_l") + pin((.7525, *pin_leg), (.9595, *pin_leg), .024, node="leg_l")
+    ps.append(slab("LEG BOX", "body", inner, FRONT, .778, .936, .008, "leg_l"))
+    ps += pin((.7325, *f), (.9715, *f), .026, node="leg_l") + pin((.7665, *pin_leg), (.9595, *pin_leg), .024, node="leg_l")
     ps += [turned("PIN BOSS", "body", [(.030, 0), (.030, .008), (.050, .008), (.054, .004), (.054, 0)], 28).moved(R=[[0, 1, 0], [-1, 0, 0], [0, 0, 1]], t=(.952, *q), node="leg_l") for q in (f, pin_leg)] if not light() else []
     # a stripe that says: keep clear
     if not light():
@@ -462,11 +467,11 @@ def shell(m, pose):
     m.parts.append(cast("CAB", "blackpaint", _shell(DETAIL[0]), .0115, even=2.6, tol=1.6))
     # the skirt under it, bent round the front wheel
     o = flowing([(-.660, .725), (-.700, .900), (-.620, 1.080), (-.560, 1.200), (-.560, 1.420), (-.690, 1.420), (-.900, 1.118), (-1.880, 1.118), (-1.800, .900), (-1.690, .725)], [.03, .15, .15, .05, .05, .06, .06, .03, .2, .04], .020)
-    b = ext(o, SIDE, .300, 1.215, (.02, .030))
-    b = less(b, ball_box((-1.492, .985, .60), (-1.068, 1.4, 1.075), .025), .016)
+    b = ext(o, SIDE, .300, 1.215, (.02, .036))
+    b = less(b, ball_box((-1.492, .985, .60), (-1.068, 1.4, 1.075), .035), .024)
     if not light():                                                                                                         # two lids that lie in it
         m.parts += [side("SKIRT LID", "plastic", cut([(x0, .770), (x0, 1.070), (x1, 1.070), (x1 + .02, .770)], .035), 1.208, 1.2185, .004) for x0, x1 in ((-.780, -1.040), (-1.520, -1.720))]
-    m.parts.append(cast("CAB SKIRT", "plastic", b, .0125, even=2) if not light() else rbox("CAB SKIRT", "plastic", (1.15, .9, .40), (-1.25, .75, .92), 0, 0))
+    m.parts.append(cast("CAB SKIRT", "plastic", b, .0115, even=2) if not light() else rbox("CAB SKIRT", "plastic", (1.15, .9, .40), (-1.25, .75, .92), 0, 0))
     m.parts.append(slab("FUEL TANK", "blackpaint", flowing([(-.720, .500), (-.680, .720), (-2.060, .720), (-2.010, .500)], .04, .016), SIDE, .262, 1.040, .025, seg=5 if close() else 2) if not light() else rbox("FUEL TANK", "blackpaint", (1.3, .75, .22), (-1.37, .65, .61), 0, 0))
     m.parts.append(both([side("SIDE BOX", "blackpaint", cut([(-.720, .500), (-.680, .640), (-2.040, .640), (-2.010, .500)], .03), .262, .960, .012)])[1])
     m.parts += both([rbox("CAB MOUNT", "rubber", (.10, .10, .11), (x, .300, 1.075), .008, 1) for x in (-1.05, -1.75)])[:2]
@@ -579,10 +584,10 @@ def inside(m, pose):
 def _tube_of(name, k, s0, s1, node, mat):
     """Section ``k`` from s0 to s1 along the boom: a box with round corners, open at its front."""
     (w, h), mid = SECTION[k], AXIS + OFF[k]
-    o = soft([(-w, mid - h), (w, mid - h), (w, mid + h), (-w, mid + h)], [.075 - .012 * k] * 2 + [.040 - .006 * k] * 2, 5.0)
+    o = soft([(-w, mid - h), (w, mid - h), (w, mid + h), (-w, mid + h)], [.075 - .012 * k] * 2 + [.040 - .006 * k] * 2, 5.0 if close() or not k else 8.0)
     if light():
         return slab(name, mat, o, FRONT, s0, s1, 0, node)
-    return slab(name, mat, o, FRONT, s0, s1, .0025, node, holes=[grown(o, -.011)], seg=1)
+    return slab(name, mat, o, FRONT, s0, s1, .0025, node, holes=[soft([(-w + .011, mid - h + .011), (w - .011, mid - h + .011), (w - .011, mid + h - .011), (-w + .011, mid + h - .011)], [.064 - .012 * k] * 2 + [.030 - .006 * k] * 2, 9.0 if close() else 15.0)], seg=1)
 
 
 def _collar(k, s, node, mat):
@@ -599,6 +604,18 @@ def _collar(k, s, node, mat):
         ps += bolt((s - .042, y, mid + h + .013), (0, 0, 1), .013, node=node)
         ps += [q for sg in (1, -1) for q in bolt((s - .042, sg * (w + .013), mid + y), (0, sg, 0), .013, node=node)]
     return ps
+
+
+def _loop(a, da, b, db, long):
+    """A hose of that length from ``a`` (leaving along ``da``) to ``b`` (coming in against ``db``): what is left over hangs in the bend."""
+    da, db = unit(*da), unit(*db)
+    t = np.linspace(0, 1, 25)[:, None]
+    curve = lambda k: (1 - t) ** 3 * a + 3 * t * (1 - t) ** 2 * (a + da * k) + 3 * t * t * (1 - t) * (b + db * k) + t ** 3 * b                       # noqa: E731
+    lo, hi = .02, 3.0
+    for _i in range(30):
+        k = (lo + hi) / 2
+        lo, hi = (k, hi) if np.linalg.norm(np.diff(curve(k), axis=0), axis=1).sum() < long else (lo, k)
+    return list(curve(lo))
 
 
 def boom(m, pose):
@@ -622,18 +639,28 @@ def boom(m, pose):
         left += [bar("BOOM SEAM", "body", np.array([(s, w, AXIS - h + .135) for s in np.linspace(1.42, FRONTS[0] - .09, 12)]), [(-.001, -.004), (.0035, -.002), (.0035, .002), (-.001, .004)], (0, 1, 0), N)]
         left += [slab("BOOM PATCH", "body", cut([(3.25, AXIS - h + .03), (3.25, AXIS - h + .20), (3.35, AXIS - h + .24), (4.36, AXIS - h + .24), (4.36, AXIS - h + .03)], .035), SIDE, w - .001, w + .007, .003, N)]
     ps += both(left)
+    if not light():                                                                                                         # the tube its pin runs in, and the box closed round it
+        ps += [tube("BOOM PIN TUBE", "body", [(0, -w - .001, 0), (0, w + .001, 0)], .084, 40, N),
+               slab("BOOM END", "body", soft([(-w, AXIS - h), (w, AXIS - h), (w, AXIS + h), (-w, AXIS + h)], [.075, .075, .040, .040]), FRONT, -.102, -.088, .003, N,
+                    holes=[rounded([(-.125, AXIS - .110), (.125, AXIS - .110), (.125, AXIS + .150), (-.125, AXIS + .150)], .05, 6)[::-1]]),
+               slab("CHAIN PLATE", "blackpaint", rounded([(-.105, AXIS - .160), (.105, AXIS - .160), (.105, AXIS - .015), (-.105, AXIS - .015)], .015, 3), FRONT, .100, .120, .003, N)]
+        ps += [q for y in (-.055, .055) for q in few([tube("CHAIN ANCHOR", "zinc", [(-.010, y, AXIS - .080), (.30, y, AXIS - .080)], .013, 12, N), tube("CHAIN ANCHOR", "zinc", [(.075, y, AXIS - .080), (.100, y, AXIS - .080)], .024, 6, N), tube("CHAIN ANCHOR", "zinc", [(.048, y, AXIS - .080), (.070, y, AXIS - .080)], .024, 6, N)])]
+        ps += [q for k, y in enumerate((-.045, 0, .045)) for q in hose([(1.6, y, AXIS + .115), (.55, y, AXIS + .110), (.16, y, AXIS + .085), (.06, y * 1.3, AXIS + .020), (.09, y * 1.5, AXIS - .040 - .012 * k)], .0125, N)]
     if light():
         ps.append(tube("EXTEND RAM", "blackpaint", [(.55, 0, .062), (4.40, 0, .062)], .072, 6, N))
     else:
         # the long ram: its foot on the outer box, its rod on the second one
         z = .066
-        ps += [tube("EXTEND RAM", "blackpaint", [(.62, 0, z), (4.34, 0, z)], .0720, 32, N), revolve("EXTEND RAM GLAND", "blackpaint", [(.048, .045), (.076, .045), (.082, .036), (.082, -.060), (.0725, -.070)], 32, "x").moved(t=(4.34, 0, z), node=N)]
+        ps += [tube("EXTEND RAM EYE", "blackpaint", [(.60, -.050, z), (.60, .050, z)], .060, 32, N), rbox("EXTEND RAM EYE", "blackpaint", (.12, .086, .100), (.665, 0, z), .008, 1, N), tube("EXTEND RAM", "blackpaint", [(.70, 0, z), (4.34, 0, z)], .0720, 32, N), revolve("EXTEND RAM GLAND", "blackpaint", [(.048, .045), (.076, .045), (.082, .036), (.082, -.060), (.0725, -.070)], 32, "x").moved(t=(4.34, 0, z), node=N)]
         ps += [slab("RAM SADDLE", "body", cut([(-.120, AXIS + h - .004), (.120, AXIS + h - .004), (.095, z + .060), (-.095, z + .060)], .02), FRONT, s, s + .020, .003, N, holes=[circle(0, z, .0735, 20)[::-1]]) for s in (.78, 2.10, 3.40, 4.12)]
         ps += [slab("RAM EAR", "body", cut([(.48, AXIS + h - .01), (.80, AXIS + h - .01), (.66, z + .055), (.56, z + .055)], [.01, .01, .05, .05]), SIDE, y, y + .018, .004, N) for y in (-.070, .052)]
         ps += pin((.60, -.0695, z), (.60, .0695, z), .026, node=N)
         # two pipes beside it, in clamps
-        for y in (.112, .138):
-            ps.append(tube("PIPE", "zinc", [(1.02, y, AXIS + h + .022), (4.30, y, AXIS + h + .022)], .009, 10, N))
+        zz = AXIS + h + .022
+        for k, y in enumerate((.112, .138)):
+            far = bent([(4.24, y, zz), (4.32, y, zz), (4.32, .080, .040), (4.32, .060, .050)], .03) if k == 0 else bent([(4.24, y, zz), (4.345, y, zz), (4.345, y, AXIS + h - .01)], .03)
+            ps.append(tube("PIPE", "zinc", list(bent([(.26 + .06 * k, .185, .046), (.26 + .06 * k, .150 - .02 * k, .046), (.80 + .06 * k, y, zz), (1.05, y, zz)], .05))[:-1] + [np.array(q) for q in far], .009, 10, N))
+        ps += [tube("PIPE", "zinc", bent([(.38, .185, .046), (.38, .105, .046), (.72, .100, .040), (.76, .066, .060)], .03), .009, 10, N)]
         ps += [q for s in (1.3, 2.3, 3.2, 4.0) for q in clip((s, .125, AXIS + h), (0, 0, 1), (1, 0, 0), 2, .0095, N)]
     m.parts += placed(on_boom(ps, N), pose)
     # its rod: from the gland to the yoke on the second section, as long as that is out
@@ -652,11 +679,20 @@ def boom(m, pose):
     m.parts += both([side("RAM FOOT", "body", cut([(a0[0] - .10, a0[1] - .12), (a0[0] + .12, a0[1] - .12), (a0[0] + .08, a0[1] + .08), (a0[0] - .08, a0[1] + .08)], .05), .085, .235, .01)])
     # hoses over the tower into the boom: loops that give when it lifts
     if not light():
-        for k, y in enumerate((.292, .318, .344)):
-            up_ = [(-3.02 - .055 * k, y, 1.535), (-3.11 - .055 * k, y, 1.76), (-3.27 - .045 * k, y, 1.985 + .012 * k), (-3.46 - .02 * k, y, 2.105 + .016 * k), (-3.62, y, 2.135 + .018 * k)]
-            m.parts += hose(up_, .0125, "hoses")
-            m.parts += few([tube("PIPE", "zinc", [(-3.630, y, 2.135 + .018 * k), (-3.72, y, 2.142 + .018 * k), (-3.90, y, 2.135 + .018 * k), (-3.985, y - .015, 2.085), (-4.00, .255, 2.030)], .010, 8, spline=4)])
-        m.parts += few(clip((-3.02 - .055, .318, 1.532), (0, 0, 1), (0, 1, 0), 1, .013) + [rbox("HOSE CLIP", "plastic", (.03, .11, .075), (-3.585, .318, 2.145), .008, 1), rbox("HOSE CLIP", "blackpaint", (.03, .05, .05), (-3.60, .278, 2.085), .004, 1)])
+        ps = [rbox("HOSE BLOCK", "zinc", (.185, .040, .046), (.32, w + .038, .046), .004, 1, N), rbox("HOSE BLOCK", "blackpaint", (.215, .012, .070), (.32, w + .024, .046), .003, 1, N)]
+        m.parts += placed(on_boom(ps, N), pose)
+        for k in range(3):
+            q = placed(on_boom([rbox("X", "zinc", (.002, .002, .002), (.26 + .06 * k, w + .045, .012), 0, 0, N), rbox("X", "zinc", (.002, .002, .002), (.30 + .06 * k, w + .075, -.088), 0, 0, N)], N), pose)
+            end, on_ = q[0].V.mean(0), q[1].V.mean(0)
+            m.parts += hose(_loop(np.array([-2.90 - .062 * k, .300 + .022 * k, 1.545]), np.array([.12, 0, 1.0]), end, on_ - end, 1.12), .0125, "hoses", spline=1)
+        m.parts += few([rbox("HOSE BLOCK", "blackpaint", (.20, .090, .020), (-2.962, .322, 1.538), .004, 1)])
+        # the lifting ram's: one at its foot, one along a pipe from its far end
+        a, b, u = (a0[0], 0, a0[1]), tuple(bw), unit(bw[0] - a0[0], 0, bw[2] - a0[1])
+        p, q = (port(a, b, .076, 1.38, f, (0, 1, 0)) for f in (.10, .90))
+        m.parts += few([tube("PIPE", "zinc", bent([q - [0, .012, 0], q + [0, .018, 0], q + [0, .018, 0] - u * .09, p + [0, .018, 0] + u * .16], .02), .009, 10, "lift_ram")])
+        m.parts += hose([p, p + [0, .030, 0], np.array([a0[0] + .10, .165, a0[1] + .16]), np.array([a0[0] + .02, .205, a0[1] + .22]), np.array([a0[0] - .06, .236, a0[1] + .24])], .0105, "hoses")
+        e = p + [0, .018, 0] + u * .16
+        m.parts += hose([e, e - u * .06 + [0, .010, 0], np.array([a0[0] + .16, .180, a0[1] + .24]), np.array([a0[0] + .06, .208, a0[1] + .30]), np.array([a0[0] - .02, .236, a0[1] + .32])], .0105, "hoses")
 
 
 LIFT_A, LIFT_B = (-3.440, .800), (-1.807, 1.226)                 # the lifting ram's pins: in the tower, under the boom (boom down)
@@ -672,7 +708,9 @@ def head(m, pose):
     else:
         b = ext(neck, SIDE, -.122, .122, .007)
         b = less(b, ball_box((1.00, -.092, -1), (1.440, .092, 1.015), .02), .008)                       # open towards the back: there the ram works
-        b = less(b, ext(soft([(-.070, .43), (.070, .43), (.070, .86), (-.070, .86)], .03), FRONT, 1.575, 1.8, .006), .014)
+        b = less(b, ext(soft([(-.070, .43), (.070, .43), (.070, .86), (-.070, .86)], .03), FRONT, 1.575, 1.8, .010), .020)
+        for q in (-1, 1):
+            b = less(b, ext(circle(KNEE[0], KNEE[1], .185, 40), SIDE, *sorted((q * .052, q * .094)), 0), .004)
         ps = [cast("HEAD", "blackpaint", b, .010, N, even=3.2)]
         ps += both([side("HEAD RIB", "blackpaint", cut([(1.585, .930), (1.270, .930), (1.262, .905), (1.585, .905)], .006), .121, .134, .003, N),
                     turned("HEAD BOSS", "blackpaint", [(.036, 0), (.036, .014), (.050, .014), (.056, .009), (.056, 0)], 36).moved(t=(1.400, .121, 1.215), node=N),
@@ -709,10 +747,10 @@ def head(m, pose):
     ps += [tube("CARRIAGE TUBE", "blackpaint", [(1.790, -.692, .118), (1.790, .692, .118)], .068, 32, n), tube("FORK SHAFT", "greased", [(1.856, -.706, .548), (1.856, .706, .548)], .031, 24, n),
            rbox("CARRIAGE RAIL", "blackpaint", (.040, 1.29, .062), (1.862, 0, .812), .006, 2, n)]
     if not light():
-        ps += [rbox("CARRIAGE BAR", "blackpaint", (.024, 1.28, .11), (1.725, 0, .400), .005, 2, n)]
-        ps += both([side("CARRIAGE WEB", "blackpaint", cut([(1.712, .10), (1.712, .905), (1.850, .905), (1.868, .840), (1.760, .700), (1.745, .10)], .02), y, y + .014, .003, n) for y in (.115, .400)])
+        ps += [rbox("CARRIAGE BAR", "blackpaint", (.024, 1.28, .11), (1.725, 0, .400), .005, 2, n), rbox("FORK REST", "blackpaint", (.044, 1.274, .060), (1.868, 0, .118), .005, 1, n)]
+        ps += both([side("CARRIAGE WEB", "blackpaint", cut([(1.712, .10), (1.712, .800), (1.745, .838), (1.850, .838), (1.868, .790), (1.760, .660), (1.745, .10)], .02), y, y + .014, .003, n) for y in (.150, .400)])
     # a fork: 1,200 x 125 x 50
-    y, w, z0, F0 = .585, .0625, .012, FACE - .050
+    y, w, z0, F0 = .565, .0625, .012, FACE - .050
     prof = rounded([(F0, .610), (FACE, .610), (FACE, z0 + .050), (FACE + 1.202, z0 + .048), (FACE + 1.202, z0 + .034), (FACE + .62, z0), (F0, z0)], [.010, .008, .026, .003, .005, .5, .052], 8)
     if light():
         ps += both([slab("FORK", "chassis", prof, SIDE, y - w, y + w, 0, n)])
@@ -782,9 +820,8 @@ def rest(m, pose):
     w, h = SECTION[0]
     ps = []
     for s in (1, -1):
-        U = plane((3.36 if s < 0 else 4.26, s * (w + .0005), AXIS + .030), (-s, 0, 0), (0, 0, 1))
-        ps += [laid(p, U) for p in letters("FR 4017", .135, "white", .19, .0014, .18)]
-    ps += [laid(q, plane((4.24, w + .0078, AXIS - .09), (-1, 0, 0), (0, 0, 1))) for q in sticker("hook", .075)]
+        U = plane((3.47 if s < 0 else 4.33, s * (w + .0005), AXIS + .030), (-s, 0, 0), (0, 0, 1))
+        ps += [laid(p, U) for p in letters("FR 4017", .128, "white", .19, .0014, .16)]
     m.parts += placed(on_boom(ps, "boom"), pose)
     back = [p for p in m.parts if p.name == "COUNTERWEIGHT"]
     x = float(back[0].V[(np.abs(back[0].V[:, 1]) < .30) & (np.abs(back[0].V[:, 2] - 1.235) < .06)][:, 0].min()) if back and close() else -4.262
@@ -798,15 +835,35 @@ def rest(m, pose):
 GROUPS = (chassis, weight, engine, wheels, legs, shell, panes, inside, boom, head, rest)
 
 
+def _true(p, least=.72):
+    """A thin triangle at an edge whose light comes from round the corner glitters white: it gets the light of its own plane."""
+    A = p.V[p.T]
+    g = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
+    n = np.linalg.norm(g, axis=1)
+    g = g / np.maximum(n, 1e-12)[:, None]
+    k = np.nonzero((np.einsum("tij,tj->ti", p.N[p.T], g).min(1) < least) & (n > 1e-8))[0]
+    if not len(k):
+        return p
+    T = p.T.copy()
+    T[k] = len(p.V) + np.arange(3 * len(k)).reshape(-1, 3)
+    return replace(p, V=np.concatenate([p.V, A[k].reshape(-1, 3)]), N=np.concatenate([p.N, np.repeat(g[k], 3, 0)]), T=T)
+
+
 def make(m, pose):
     only = pose.get("only")
     for g in GROUPS:
         if not only or g.__name__ in str(only).split("+"):
             g(m, pose)
+    for i, p in enumerate(m.parts):                                                                                         # the black print lies clear behind its glass, or it glitters in a picture
+        if p is not None and p.name.endswith(" PRINT"):
+            g = min((q for q in m.parts if q is not None and q.name == p.name[:-5] + "GLASS"), key=lambda q: np.linalg.norm(q.V.mean(0) - p.V.mean(0)))
+            m.parts[i] = p.moved(t=tuple(-.0022 * unit(*g.N.mean(0))))
     if close():                                                                                                             # small round things nobody measures
         m.parts = [thinned(p, .55) if p is not None and p.name in ("WORK LAMP CUP", "SEAT CUSHION", "SEAT BACK", "SEAT BELLOWS") else p for p in m.parts]
     if normal():
         m.parts = [thinned(p, MOST[p.name] / len(p.T)) if p is not None and len(p.T) > MOST.get(p.name, 1e9) else p for p in m.parts]
+    if not light():
+        m.parts = [_true(p) if p is not None and p.name in ("CAB", "CAB DOOR", "CAB SKIRT", "HEAD") else p for p in m.parts]
 
 
 def size(pose) -> Size:
