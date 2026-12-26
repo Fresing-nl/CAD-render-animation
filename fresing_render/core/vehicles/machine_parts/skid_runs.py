@@ -122,16 +122,21 @@ def tracks(v):
         for e in BOTH:
             ps.append(X.turned("ROLLER", "blackpaint", [(0, .060), (ra - .003, .060), (ra, .064), (ra, b * .74), (ra - .006, b * .78), (ra * .62, b * .78), (ra * .55, b * .74), (0, b * .74)] if K.close() else [(0, .060), (ra, .060), (ra, b * .78), (0, b * .78)], pick(30, 11, 5), 30).moved(np.diag([1.0, e, e * 1.0]), (x, 0, d + ra)))
         ps.append(tube("ROLLER PIN", "castiron", [(x, -.07, d + ra), (x, .07, d + ra)], ra * .30, pick(12, 6, 4)))
+    zr = d + 2 * ra                                                   # over the rollers
+    # one roller holds the upper run up
+    zu = float(np.interp(-.46 * L, [xs, xi], [zs + rs, zi + ri]))
+    ps.append(X.turned("ROLLER", "blackpaint", [(0, -b * .55), (ra * .82, -b * .55), (ra * .82, b * .55), (0, b * .55)], pick(26, 10, 5), 30).moved(t=(-.46 * L, 0, zu - ra * .82)))
+    ps.append(rbox("ROLLER FOOT", "body", (.07, .05, zu - ra * .8 - zr - .05), (-.46 * L, -b * .66, (zu - ra * .8 + zr + .05) / 2), 0, 0))
+    ps.append(tube("ROLLER PIN", "castiron", [(-.46 * L, -b * .70, zu - ra * .82), (-.46 * L, -b * .50, zu - ra * .82)], ra * .4, pick(12, 6, 4)))
     # the frame: a cast beam over the rollers with a skirt outside, an arm up to the body, a fork round the front idler
-    zr = d + 2 * ra
-    top = min(zs - rs - .02, zr + .15)
-    f = rounded([(x0 - .10, zr - ra * .55), (xi - ri * .15, zr - ra * .55), (xi + .06, zi - .055), (xi + .06, zi + .055), (xi - ri - .06, zi + .075), (-L * .52, min(zr + .20 * r / .37, 2 * r - .11)), (x0 + .02, top)], [.02, .10, .05, .05, .2, .25, .05], pick(7, 3, 1))
+    q = r / .37
+    f = rounded([(x0 + .01, zr - ra * .55), (xi - ri * .15, zr - ra * .55), (xi + .06, zi - .055), (xi + .06, zi + .055), (xi - ri - .02, zi + .070), (x0 + (x1 - x0) * .42, zr + .165 * q), (x0 + .01, zr + .165 * q)], [.035, .10, .05, .05, .25, .35, .05], pick(7, 3, 1))
     for e in BOTH:
         a, c = sorted((e * (b * .80), e * (b * .80 + .014)))
         if e > 0:                                                     # outside one sees rollers and idler: the skirt is cut up between
-            hole = [rounded([(x0 + (x1 - x0) * t0, zr + .035), (x0 + (x1 - x0) * t1, zr + .035), (x0 + (x1 - x0) * t1, zr + .085 * r / .37), (x0 + (x1 - x0) * t0, zr + .085 * r / .37)], .02, pick(5, 2, 1)) for t0, t1 in ((.16, .42), (.52, .78))]
+            hole = [rounded([(x0 + (x1 - x0) * t0, zr + .025 * q), (x0 + (x1 - x0) * t1, zr + .025 * q), (x0 + (x1 - x0) * t1, zr + .110 * q), (x0 + (x1 - x0) * t0, zr + .110 * q)], .025 * q, pick(5, 2, 1)) for t0, t1 in ((.10, .34), (.44, .68))]
         ps.append(X.slab("TRACK FRAME", "body", f, SIDE, a, c, pick(.004, 0, 0), seg=1, holes=hole if e > 0 else ()))
-    ps.append(X.slab("TRACK FRAME", "body", rounded([(x0 - .02, zr + .010), (xi - ri - .05, zr + .010), (xi - ri - .05, zr + .10), (x0 - .02, zr + .10)], .02, pick(4, 1, 1)), SIDE, -b * .80, b * .80, 0))
+    ps.append(X.slab("TRACK FRAME", "body", rounded([(x0 + .02, zr + .010), (xi - ri - .05, zr + .010), (xi - ri - .05, zr + .10 * q), (x0 + .02, zr + .10 * q)], .02, pick(4, 1, 1)), SIDE, -b * .80, b * .80, 0))
     out = [q.moved(np.diag([1.0, s, 1.0]), (0, s * y0, 0)) if s > 0 else q.mirrored().moved(t=(0, -y0, 0)) for s in BOTH for q in ps]
     # the arms the frames hang on the body with
     hb = v.width / 2 - w - .052

@@ -228,7 +228,7 @@ def link(v):
     for q in BOTH:
         out.append(X.slab("REAR LINK", "body", o, SIDE, *sorted((q * .066 * k, q * .080 * k)), pick(.004, 0, 0), seg=pick(2, 1, 1)))
         out += X.pin("LINK PIN", (0, q * .086 * k, 0), .026 * k, .027 * k, 0, 90, side=(q,)) if X.near() else []
-    out.append(rbox("REAR LINK WEB", "body", (.030 * k, .134 * k, .20 * k), (x * .62 - r * .55, 0, z * .62), 0, 0)) if X.near() else None
+    out.append(rbox("REAR LINK WEB", "body", (.026 * k, .134 * k, .12 * k), (x * .74 - r * .60, 0, z * .74), 0, 0)) if X.near() else None
     return Model(X.flat(out))
 
 
