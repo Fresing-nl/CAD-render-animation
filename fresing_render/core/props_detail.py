@@ -883,5 +883,5 @@ def _trolley():
     return close_trolley.trolley()
 
 
-CLOSE = {"TOOL_TROLLEY": CloseProp(_trolley, ("red", "grey", "steel", "zinc", "rubber", "tyre", "dark"),
+CLOSE = {"TOOL_TROLLEY": CloseProp(_trolley, ("red", "grey", "steel", "zinc", "rubber", "tyre", "dark", "paper"),
                                    ((-0.34, -0.27, 0.0), (0.43, 0.23, 0.962)))}
