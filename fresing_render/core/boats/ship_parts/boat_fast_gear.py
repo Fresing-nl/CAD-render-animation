@@ -1,5 +1,4 @@
-"""What the fast boats carry (task 0892c): a survey boat's sonar on a pole that swings down over her side, a mast with two satellite aerials for her place,
-and the cargo on a crew vessel's working deck."""
+"""What the fast boats carry (task 0892c): a survey boat's sonar on a pole that swings down over her side, and the cargo on a crew vessel's working deck."""
 import numpy as np
 
 from .. import boat_kit as K, fit as F
@@ -37,16 +36,6 @@ def _pole_rooms(v):
     if v.rest == "work":
         return ((-.3, .3, -.10, .95, 0, 1.0), (-.32, .32, .42, .92, .34 - L, 0.0))
     return ((-L + .1, .95, .28, .95, 0.0, .62), (-.3, .3, -.10, .95, 0, .62))
-
-
-def _aerials(v):
-    """Two aerials far apart on one beam across a post: from them she knows where she is and where she heads."""
-    h, w = v.high, .95
-    out = [tube("AERIAL POST", "house", [(0, 0, 0), (0, 0, h)], .045, by(16, 9, 5)), box("AERIAL FOOT", "house", (.26, .26, .02), (0, 0, .01), .004), box("AERIAL BEAM", "house", (.07, 2 * w, .06), (0, 0, h), .01)]
-    for s in (1, -1):
-        out += [cyl("AERIAL", "white", (0, s * w, h + .03), (0, s * w, h + .11), .15, by(36, 18, 8), r2=.11), cyl("AERIAL", "white", (0, s * w, h - .02), (0, s * w, h + .03), .035, by(12, 8, 5))]
-        out += [tube("AERIAL STAY", "house", [(0, s * .55, h - .02), (0, 0, h - .55)], .016, by(9, 6, 4))]
-    return Model(K.dressed(K.seen(out)))
 
 
 # --------------------------------------------------------------------------------------------- the crew vessel's cargo
@@ -88,8 +77,6 @@ MODULES = (
     Thing("sonar_pole", "Sonar on a pole over the side", _pole, where="edge", asks=("tall", "draught"), ships=(12, 30), weight=0, likes=.95, over=True, size=lambda v: (.7, .75, 1.0), rooms=_pole_rooms, mass=lambda v: .12, high=lambda v: .2, limits=(9000, 3000, 300),
           far="gear", fields=(Field("rest", "It is", (Option("stowed", "Swung up along the rail"), Option("work", "Down in the water", .5)), True, "On deck"), Field("side", "Side", (Option("port", "Port"), Option("starboard", "Starboard")), True, "On deck"),
                               Number("deep", "How deep its head hangs", .8, 3.0, .05, "m", True, "On deck")), auto={"deep": lambda f: round(f["draught"] + .35, 2)}),
-    Thing("survey_aerials", "Two satellite aerials on a beam", _aerials, where="aft", ships=(12, 30), weight=0, size=lambda v: (.35, 2.2, v.high + .15), mass=lambda v: .05, high=lambda v: v.high * .7, limits=(4000, 1500, 200), far="house",
-          fields=(Number("high", "Height", 1.5, 4.0, .05, "m", True, "On deck"),), auto={"high": lambda f: 2.6}),
     Load("supply_cargo", "Containers and crates on the working deck", _supply, ships=(30, 80), weight=0, once=True, asks=("bed", "wide"), fields=(Number("rows", "Rows", 1, 8, 1, "", True, "Load"),), auto={"rows": lambda f: 3},
          size=_supply_size, mass=lambda v: sum(n * (2.6 if k == "box" else 1.0) for k, _x, n in _rows(v)), limits=(40000, 14000, 600)),
 )

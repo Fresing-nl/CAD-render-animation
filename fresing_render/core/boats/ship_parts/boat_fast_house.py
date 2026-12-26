@@ -127,7 +127,7 @@ def trunk(p, parts):
         x = p.front + long * (k + .55) / (n + .1)
         if x < b - .5 and long > 1.2:
             parts += F.turned([box("HATCH COAMING", "house", (.66, .66, .08), (0, 0, .03), .03), box("HATCH LID", "frame", (.60, .60, .03), (0, 0, .08), .02), *([] if light() else [box("HATCH GRIP", "steel", (.03, .16, .02), (.22, 0, .10), .006)])], y=tilt, t=(x, 0, top(x)))
-    if long > 2.0:                                                                         # a low rail to hold on to along both edges, round the front
+    if long > 1.1:                                                                         # a low rail to hold on to along both edges, round the front
         L = [(b - e + e * math.sin(u) ** .80 - .10, .97 * w * math.cos(u) ** .62 - .13) for u in (0, .35, .65, .88, 1.12)]
         L = [(x, y, top(x) - .01) for x, y in ((p.front + .10, w - .13), *L)]
         parts += K.rail([*L, *[(x, -y, z) for x, y, z in L[::-1]]], .42, (), 1.05, .021)
@@ -310,7 +310,7 @@ def mast(v, p, parts, moves, lamps, x, r):
     parts += K.shelf((mx + .30, 0, top - .012), .95, .36) + got
     moves.update(mv)
     pole = {"tall": 1.95, "short": 1.05}[v.mast] * big
-    parts += [tube("MAST POLE", "house", [(mx, 0, top - .05), (mx - .06, 0, top + pole)], [.050, .030], by(14, 9, 5))]
+    parts += [tube("MAST POLE", "house", [(mx, 0, top - .05), (mx - .06, 0, top + pole)], [.050 * big ** .8, .030 * big ** .8], by(14, 9, 5))]
     for h, wide in ((.62, 1.05), *(((1.22, .62),) if v.mast == "tall" else ())):
         parts += [tube("MAST YARD", "house", [(mx - .03, -wide / 2, top + h * big), (mx - .03, wide / 2, top + h * big)], .018, by(9, 6, 4))]
     if not light():
@@ -328,8 +328,8 @@ def mast(v, p, parts, moves, lamps, x, r):
         parts += [q for sg in (1, -1) for q in (cyl("BLUE LAMP FOOT", "black", (x + .75, sg * .42, r - .08), (x + .75, sg * .42, r - .01), .10), cyl("BLUE LAMP", "crate_blue", (x + .75, sg * .42, r - .01), (x + .75, sg * .42, r + .16), .088, bevel=.02))]
     e = p.front + s.lean
     for sg in (1, -1):
-        lamps.append(K.flood(parts, f"flood.{'ps'[sg < 0]}.0", (e - .05, sg * p.w * .46, r + .02), (1, .1 * sg, -.4), .22, .15))
-        lamps.append(K.flood(parts, f"flood.{'ps'[sg < 0]}.1", (p.aft + .18 - s.over, sg * p.w * .55, (s.head + .23 if s.over else r) + .02), (-1, .1 * sg, -.6), .22, .15))
+        lamps.append(K.flood(parts, f"flood.{'ps'[sg < 0]}.0", (e - .05, sg * p.w * .46, s.head + .275), (1, .1 * sg, -.4), .22, .15))
+        lamps.append(K.flood(parts, f"flood.{'ps'[sg < 0]}.1", (p.aft + .18 - s.over, sg * p.w * .55, s.head + (.25 if s.over else .275)), (-1, .1 * sg, -.6), .22, .15))
 
 
 def on_roof(v, p, parts):
@@ -347,6 +347,10 @@ def on_roof(v, p, parts):
         parts += K.dome((x0 + .5, p.w * .5, r - .08), .27, .62) + K.dome((x0 + .5, -p.w * .5, r - .08), .20, .42, .08)
     for sg in (1, -1):
         parts += K.whip((p.aft + .25, sg * (p.w - s.tuck - .05), r - .10), 4.6 if sg > 0 else 3.1, (-.9, sg * .06), .015)
+    if v.style == "survey":                                                                     # two satellite aerials far apart: from them she knows where she is and where she heads
+        for sg in (1, -1):
+            a, y = p.aft + .75, sg * (p.w - .42)
+            parts += [tube("AERIAL POST", "house", [(a, y, r - .10), (a, y, r + .40)], .028, by(10, 7, 4)), cyl("AERIAL", "white", (a, y, r + .40), (a, y, r + .49), .16, by(36, 18, 8), r2=.11)]
     if not light():
         parts += K.cooler((x0 + .15, 0, r - .10), 180, .75, .34, .55) if v.roof != "cowls" else []
         q = p.w - s.tuck - .20

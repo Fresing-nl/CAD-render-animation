@@ -35,8 +35,8 @@ SMALL = Lines(19.4, 2.30, 1.18, 1.00,
               keel=((0, 0, -.42), (3, 0, -.50), (6, 0, -.66), (10, 0, -.88), (14, 0, -.98), (17.8, 0, -1.0), (18.75, 0, -.97), (18.98, 0, -.80)))
 PATROL = Lines(42.8, 3.45, 1.80, 2.0,
                deck=((0, 2.95, 1.80), (5, 3.20, 1.80), (14, 3.42, 1.83), (22, 3.40, 1.98), (27, 3.10, 2.26), (31, 2.60, 2.60), (35, 1.90, 2.98), (39, 1.00, 3.40), (41.6, .33, 3.72), (42.8, 0, 3.87)),
-               side=((0, 2.90, .95), (5, 3.14, .95), (14, 3.33, .98), (22, 3.24, 1.16), (27, 2.80, 1.46), (31, 2.18, 1.80), (35, 1.43, 2.20), (38.6, .68, 2.60), (40.8, .20, 2.88), (41.7, 0, 3.0)),
-               chine=((0, 2.72, .02), (5, 2.95, .02), (14, 3.10, .10), (22, 2.86, .34), (27, 2.30, .66), (31, 1.65, 1.02), (35, .94, 1.44), (38.2, .38, 1.82), (39.8, .10, 2.02), (40.45, 0, 2.11)),
+               side=((0, 2.90, .95), (5, 3.14, .95), (14, 3.33, .98), (22, 3.24, 1.16), (27, 2.80, 1.46), (31, 2.18, 1.80), (35, 1.43, 2.20), (38.6, .68, 2.60), (40.9, .20, 2.90), (41.9, 0, 3.02)),
+               chine=((0, 2.72, .02), (5, 2.95, .02), (14, 3.10, .10), (22, 2.86, .34), (27, 2.30, .66), (31, 1.65, 1.02), (35, .94, 1.44), (38.4, .38, 1.84), (40.2, .10, 2.06), (41.0, 0, 2.16)),
                bilge=((0, 1.45, -.36), (5, 1.60, -.50), (14, 1.78, -.88), (22, 1.52, -1.02), (28, 1.02, -1.02), (33, .52, -.92), (36.6, .18, -.76), (38.9, 0, -.55)),
                keel=((0, 0, -.62), (5, 0, -.92), (10, 0, -1.42), (16, 0, -1.84), (24, 0, -1.98), (32, 0, -2.0), (35.4, 0, -1.93), (37.1, 0, -1.62), (37.9, 0, -1.25)), turn=.35)
 
@@ -187,11 +187,19 @@ def collar(b, parts):
     P = port_side(b, -.30, f1=.996, n=by(44, 26, 10), wrap=.28)
     O = outward_of(P)
     O[0] = O[1] = (-1, 0, 0)
+    a = np.linspace(math.atan2(O[-1][0], O[-1][1]), math.pi / 2, by(9, 6, 3))[1:]                       # round the stem to the middle, where it meets its other half
+    c = E([b.bow - .05, 0, P[-1][2]])
+    P = np.concatenate([P[:-1], [c * [1, 0, 1] + [-(.10 * (1 - math.sin(q))), .09 * math.cos(q), 0] for q in a]])
+    O = np.concatenate([O[:-1], [(math.sin(q), math.cos(q), 0) for q in a]])
     f = np.clip((P[:, 0] - b.stern) / b.length, 0, 1)
     w, h = np.interp(f, (0, .3, .75, 1), (.50, .50, .42, .20)), np.interp(f, (0, .3, .75, 1), (.80, .80, .66, .46))
     a = np.linspace(-math.pi / 2, math.pi / 2, by(17, 9, 5))
     g = 1 - .035 * (np.arange(len(a)) % 4 == 2) * (not light())
     Sx = [[(-.10, -hh / 2 * .9), *[(ww * abs(math.cos(t)) ** .55 * k, hh / 2 * math.sin(t)) for t, k in zip(a, g)], (-.10, hh / 2 * .9)] for ww, hh in zip(w, h)]
+    d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]                                   # its aft end is round
+    for k in np.nonzero(d < .32)[0]:
+        q = math.sqrt(max(.03, 1 - (1 - d[k] / .32) ** 2))
+        Sx[k] = [(x * q if x > 0 else x, y_ * (.45 + .55 * q)) for x, y_ in Sx[k]]
     parts += F.both([swept("COLLAR", "fender", P, O, Sx)])
     if not light():
         for q in np.linspace(.10, .90, by(8, 5, 0)):                                         # straps over it
@@ -252,6 +260,11 @@ def landing(b, parts):
     b.nose = top
 
 
+def brackets(x0, zp, long, ys):
+    """Plates under the platform at her stern that carry it."""
+    return [part("PLATFORM BRACKET", "hull", *H.arrays(H.side_prism([(x0 + .03, zp - .02), (x0 - long, zp - .02), (x0 - long, zp - .09), (x0 + .03, zp - .40)], y - .012, y + .012)), 25) for y in ys]
+
+
 def small_deck(b, v, parts, moves):
     """Rails, mooring gear, hatches, what lies about."""
     X, two = (lambda q: b.stern + q * b.length), F.both
@@ -273,11 +286,11 @@ def small_deck(b, v, parts, moves):
     zp = max(.34, .36 * z)
     parts += K.grating([(x0 - .92, -w / 2), (x0 - .02, -w / 2), (x0 - .02, w / 2), (x0 - .92, w / 2)], zp, .045)
     parts += [tube("PLATFORM FRAME", "railing", F._soft([(x0 - .01, -w / 2, zp + .01), (x0 - .93, -w / 2, zp + .01), (x0 - .93, w / 2, zp + .01), (x0 - .01, w / 2, zp + .01)], .16), .030, by(9, 6, 4))]
-    parts += [tube("PLATFORM STAY", "railing", [(x0 - .78, s * w * .42, zp - .01), (x0 - .0, s * w * .42, zp - .32)], .022, by(8, 5, 4)) for s in (1, -1)]
+    parts += brackets(x0, zp, .86, (w * .40, -w * .40))
     if not light():
-        parts += [tube("LADDER", "steel", [(x0 - .95, y, zp), (x0 - .97, y, zp - .75)], .016, 7) for y in (-.18, .18)] + [tube("LADDER", "steel", [(x0 - .97, -.18, zp - q), (x0 - .97, .18, zp - q)], .013, 6) for q in (.22, .46, .70)]
+        parts += [tube("LADDER", "steel", [(x0 - .95, y, zp), (x0 - 1.0, y, zp - 1.30)], .018, 7) for y in (-.19, .19)] + [box("LADDER", "steel", (.07, .38, .025), (x0 - .98, 0, zp - q), .006) for q in (.20, .46, .72, .98, 1.24)]
     steps = 2
-    parts += [box("STERN STEP", "hull", (.24, .74, .05), (x0 - .10, 0, zp + (z - zp) * (k + 1) / (steps + 1)), .01) for k in range(steps)]
+    parts += [box("STERN STEP", "hull", (.24, .56, .05), (x0 - .10, 0, zp + (z - zp) * (k + 1) / (steps + 1)), .01) for k in range(steps)]
     # mooring
     for q in (.045, .905 if v.bow != "landing" else .80):
         x = X(q)
@@ -307,8 +320,9 @@ def small_deck(b, v, parts, moves):
     y1 = min((.78 + y0 - .22) / 2, 1.30)                                                       # a buoy in each half of the stern rail, held by its two lower rows
     parts += two([box("LIFEBUOY CLIP", "railing", (.05, .07, .05), (x0 + .13, y1, z + h), .01) for h in (.36, .68)]) + K.buoy((x0 + .12, y1, z + .55), (-1, 0, 0), .25) + K.buoy((x0 + .12, -y1, z + .55), (-1, 0, 0), .25)
     if free > 3.8:                                                                              # life rafts along the side, aft of the casings
-        for s in ((1, -1) if v.bow == "landing" else (1,)):
-            q = x0 + free * .60 - .55 - .78
+        q = x0 + free * .60 - .55 - .78
+        clear = [s for s in (1, -1) if not any(a < q + .75 and c > q - .75 and lo < s * b.rim(q) + (0 if s > 0 else 1.05) and hi > s * b.rim(q) - (1.05 if s > 0 else 0) for a, c, lo, hi, *_z in v.busy)]
+        for s in clear[:2 if v.bow == "landing" else 1]:                                        # (not where a crane or a sonar stands)
             parts += K.raft((q, s * (b.rim(q) - .58), z), 0, 1.20, .29, "steel", .14)
 
 
@@ -348,16 +362,16 @@ def paint(b, v, parts, tree, h=.30):
         rise = (float(b.at(x + .6)[1][3]) - float(b.at(x - .6)[1][3])) / 1.2 if v.fender == "collar" else 0.0      # (under the collar it runs along with her side, or its end goes behind it)
         parts += K.letters(v.name, h, lambda a, c, s=s, rise=rise: F.on_side(tree, x, z - s * a * rise, s)(a, c), "mark", "NAME", bold=.22, off=.012, cell=by(.06, .10, .3))          # (her side is hollow here and there: .004 let it look through the letters)
         parts += F.draught_marks(tree, b.stern + .93 * b.length, -.9 * b.draught, .5, s)
-    zs, q = b.deck(b.stern) - .47, .19
+    zs, q = b.deck(b.stern) - .47, .19 if v.fender == "strip" else .165
     parts += K.letters(v.name, .13, F.on_stern(tree, -q * b.beam, zs), "mark", "NAME", bold=.20) + K.letters(v.port, .10, F.on_stern(tree, q * b.beam, zs), "mark", "NAME", bold=.20)
 
 
-def stripes(b, parts, tree, f=.565):
+def stripes(b, parts, tree, f=.565, k=1.0):
     """A broad and a narrow slanting stripe on her side, in her second colour."""
     x = b.stern + f * b.length
     hi, lo = b.deck(x) - .30, .16
     for s in (1, -1):
-        for a0, a1 in ((0, 1.05), (1.30, 1.55)):
+        for a0, a1 in ((0, 1.05 * k), (1.30 * k, 1.55 * k)):
             P = [(a0, lo), (a1, lo), (a1 - .55 * (hi - lo), hi), (a0 - .55 * (hi - lo), hi)]                     # (metres aft of x; both lean forward)
             parts += K.patch(lambda t, z, s=s: F.on_side(tree, x, 0, s)(s * t, z), P, "funnel", .014, cell=by(.07, .11, .3))
 
@@ -398,7 +412,7 @@ def _small(v):
         if v.bow == "slanted":
             slanted(b, parts, .70, .90, 3)
         if v.bow != "landing" and not light():
-            parts.append(tube("STEM RUBBER", "fender", [(b.bow - .02, 0, b.deck(b.bow) - .02), (b.bow - .035, 0, b.deck(b.bow) - .5), (b.bow - .085, 0, .55 * b.deck(b.bow))], .085, by(12, 8, 5)))
+            parts.append(tube("STEM RUBBER", "fender", [(b.bow - .02, 0, b.deck(b.bow) - .02), (b.bow - .035, 0, b.deck(b.bow) - .5), (b.bow - .075, 0, .58 * b.deck(b.bow)), (b.bow - .16, 0, .54 * b.deck(b.bow))], [.085, .085, .08, .04], by(12, 8, 5)))
     # a spray rail along the chine
     k = len(b.lines) - 3
     x = b.stern + b.length * np.linspace(.01, .965, by(36, 20, 8))
@@ -409,6 +423,12 @@ def _small(v):
     small_deck(b, v, parts, moves)
     small_under(b, parts)
     paint(b, v, parts, tree)
+    if v.fender == "collar" and not light():                                                     # a net to climb by, rolled up along the rail
+        q0, y = b.stern + 1.05, .16
+        q1 = q0 + 1.7
+        N = [(q, -(b.rim(q) - y - .10), b.deck(q) + .84) for q in np.linspace(q0, q1, 5)]
+        parts.append(tube("SCRAMBLE NET", "orange", N, .10, by(14, 9, 5)))
+        parts += [tube("SCRAMBLE NET STRAP", "black", [(N[k][0] + .106 * 0, N[k][1] + .104 * math.cos(t), N[k][2] + .104 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, by(16, 10, 6), endpoint=False)], .012, by(5, 4, 3), closed=True) for k in range(1, 4)]
     if v.stripe == "yes" and not light():
         stripes(b, parts, tree)
     people(b, v, parts, ((b.stern + 1.5, .55, 150, "STANDING", 1.78, 1), (b.stern + .885 * b.length, .35, 20, "STANDING", 1.82, 2), (b.stern + 2.6, -.9, 60, "POINTING", 1.72, 0)) if v.people == "work" else ((b.stern + 1.5, .55, 150, "STANDING", 1.78, 1),))

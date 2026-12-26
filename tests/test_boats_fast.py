@@ -18,8 +18,8 @@ SET_UPS = {
     "ctv_wheelhouse_forward_2": [{"hull_bow": "plain"}, {"house_roof": "all"}, {"house_seats": "none"}, {"house_word": "none"}],
     "rescue_boat": [{"hull_fender": "strip"}, {"house_word": "none"}, {"house_helm": "no"}],
     "patrol_boat": [{"drive": "jets"}, {"house_word": "none", "hull_stripe": "no"}, {"hull_bow": "slanted"}],
-    "survey_boat": [{"stands": []}, {"stands": POLE(rest="work")}, {"ends": []}, {"house_word": "none"}],
-    "patrol_vessel": [{"house_mast": "short"}, {"house_roof": "bare"}, {"house_high": 0.0}],
+    "survey_boat": [{"stands": []}, {"stands": POLE(rest="work")}, {"cranes": []}, {"house_word": "none"}],
+    "patrol_vessel": [{"house_mast": "short"}, {"house_roof": "bare"}, {"house_high": 0.0}, {"stands": []}, {"house_word": "none", "hull_stripe": "no"}],
     "ctv_large_2": [{"load": "none", "cranes": []}, {"load_rows": 1}, {"hull_aft": 45.0}, {"length": 74.0}, {"drive": "open_shafts"}],
 }
 
@@ -94,11 +94,11 @@ def test_every_set_up_can_be_made(name, more, made):
 @pytest.mark.parametrize("name", list(BOATS))
 def test_what_moves_has_a_node_of_its_own_and_people_can_stay_ashore(name, made):
     for lv in ("close", "near"):
-        nodes = {p.node for p in made(name, lv).parts}
+        nodes = {p.node for p in made(name, lv).parts} | {q.on for q in made(name, lv).moves.values()}                # (one that only carries another has no parts)
         assert set(made(name, lv).moves) <= nodes
         assert any(n.startswith("door") for n in made(name, lv).moves)
     assert "PERSON" in {p.name for p in made(name, "near").parts}
-    assert "PERSON" not in {p.name for p in bake.model(spec(name, hull_people="none", house_helm="no"), "near").parts}
+    assert "PERSON" not in {p.name for p in bake.model(spec(name, hull_people="none", house_helm="no", **({"stands": []} if name == "patrol_vessel" else {})), "near").parts}
 
 
 @pytest.mark.parametrize("name", list(BOATS))
@@ -112,8 +112,23 @@ def test_the_dark_band_of_the_glass_stays_above_the_white_wall(name, made):
     lo = np.min([p.V.min(0) for p in house], 0)
     hi = np.max([p.V.max(0) for p in house], 0)
     for p in m.parts:
-        if p.name.startswith(("CONSOLE", "CHAIR", "SCREEN")):
+        if p.name.startswith(("CONSOLE", "CHAIR", "SCREEN")) and p.node != "rescue_boat":                    # (not the ones of the boat in her davit)
             assert (p.V.min(0) > lo - .01).all() and (p.V.max(0) < hi + .01).all(), p.name
+
+
+def test_who_stands_on_the_foam_bow_stands_on_its_grating(made):
+    """He stood on the deck below it: up to his shins in the grating."""
+    parts = made("ctv_wheelhouse_forward_2", "close").parts
+    top = max(p.V[:, 2].max() for p in parts if p.name == "STEP OVER")
+    feet = [V[:, 2].min() for p in parts if p.name == "PERSON" for V in [p.V[p.V[:, 0] > 5]] if len(V)]
+    assert min(feet) == pytest.approx(top, abs=.03)
+
+
+@pytest.mark.parametrize("length", [18.0, 22.0, 28.0])
+def test_the_survey_boats_crane_stands_behind_her_house_at_every_length(length):
+    puts = C.design("survey_boat").frame.layout(spec("survey_boat", length=length)).puts
+    at = {p.kind if p.kind in ("house", "crane") else p.module.id: p for p in puts}
+    assert at["crane"].at[0] < at["house"].at[0] - at["house"].v.long / 2 + .3
 
 
 def test_the_sonar_hangs_in_the_water_only_at_work():

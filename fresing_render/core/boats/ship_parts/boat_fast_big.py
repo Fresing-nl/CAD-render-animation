@@ -18,7 +18,7 @@ from ...vehicles import kit
 from ...vehicles.kit import part, tube
 from . import boat_fast_house as W
 from ..hull import weld
-from .boat_fast_hull import ASKS, PATROL, PEOPLE, Fast, _pick, finish, outward_of, paint, people, port_side, slanted, tree_of, turn_
+from .boat_fast_hull import ASKS, PATROL, PEOPLE, Fast, _pick, finish, outward_of, brackets, paint, people, port_side, slanted, stripes, tree_of, turn_
 
 E = np.array
 
@@ -111,6 +111,23 @@ def windows(b, parts, z, x0, x1, tree, wide=.92, high=.32, pitch=1.45):
             parts += W.port_light(w, 0, 0, wide, high)
 
 
+def band(b, parts, z, x0, x1, tree, h=.72):
+    """A long dark band of glass in her side, running out to a point forward, with its panes in it."""
+    if light():
+        return
+    for s in (1, -1):
+        place = lambda t, u, s=s: F.on_side(tree, 0, z, s)(-s * t, u)                                 # noqa: E731  (t = x)
+        parts += K.patch(place, [(x0 + .45, -h / 2), (x1 - 2.4, -h / 2), (x1, h / 2 - .04), (x1 - .15, h / 2), (x0, h / 2)], "frame", .012, "GLASS BAND", by(.35, .7, 2))
+        n = max(2, int((x1 - x0 - 1.6) / 1.55))
+        xs = np.linspace(x0 + .20, x1 - 1.0, n + 1)
+        for k, (a, c) in enumerate(zip(xs[:-1], xs[1:])):
+            low = lambda q: max(-h / 2 + .06, h / 2 - .06 - (x1 - .20 - q) / 2.4 * h) if q > x1 - 2.4 else -h / 2 + .06      # noqa: E731
+            a0 = a + (.42 if k == 0 else 0)
+            P = [(a0, low(a)), (c - .06, low(c - .06)), (c - .06, h / 2 - .06), (a, h / 2 - .06)]
+            if P[2][1] - P[1][1] > .10:
+                parts += K.patch(place, P, "glass", .018, "PANE", by(.5, .9, 2))
+
+
 def heavy_rail(b, parts, x0, x1, inboard=.30, high=1.15):
     """The cargo rail: thick tubes on stout posts, to keep the cargo off the side."""
     n = max(2, int(round((x1 - x0) / 2.1)))
@@ -127,24 +144,24 @@ def _large(v):
         M = b.solid((80, 110 if v.close else 40 if v.near else 20))
     parts, moves, two = [], {}, F.both
     _V, _T, tree = tree_of(b, M)
-    parts += S.hull_parts(M, b.low - .35, 24)
+    parts += S.hull_parts(M, b.low - .35, 9)                                                    # (her chine runs out into the round of the bow: it is an edge until it is nearly flat)
     X = lambda q: b.stern + q * b.length                                                        # noqa: E731
     s, z = b.step
-    x = np.linspace(b.stern + .5, X(.985), by(44, 26, 10))                                         # the fender strake at the working deck's height
+    x = np.linspace(b.stern + .5, X(.9985), by(46, 27, 10))                                         # the fender strake at the working deck's height
     zs = z - .16
     P = E([(q, b.side(q, zs), zs) for q in x])
     parts += two(K.strip(P, .13, .26, 3.0, "hull", "hull"))
     for h in ((.55, .28) if b.length < 60 else (.55,)):                                             # two more at the bow, where she lies against things
-        Q = E([(q, b.side(q, z * h), z * h) for q in np.linspace(X(.88), X(.985), by(12, 7, 4))])
+        Q = E([(q, b.side(q, z * h), z * h) for q in np.linspace(X(.88), X(.995), by(12, 7, 4))])
         parts += two(K.strip(Q, .10, .12, 3.0, "hull", "hull"))
-    for q in (.09, .17, .27, *((.39, .46) if b.length < 60 else (.35, .43))):                              # tyres hung along her side
+    for q in (*np.arange(.05, .37, 3.1 / b.length), *((.46, .50) if b.length < 60 else (.40, .43))):                              # tyres hung along her side
         q = X(q)
         parts += two(F.tyre((q, b.side(q, zs - .42) + .10, zs - .42), (0, 1, 0), .48, .28))
     w = b.rim(b.stern + .6)
     parts += two([box("CORNER RUBBER", "rubber", (.5, .30, 1.1), (b.stern - .10, w - .55, z - .60), .06), box("STERN RUBBER", "rubber", (.30, .9, .9), (b.stern - .10, w * .62, z - .52), .06)])
     T = b.swoop(.02)                                                                              # a bead along the sweep of the side
     parts += two([tube("SWEEP EDGE", "hull", [(a, b.side(a, min(h, b.top)) - .10, h) for a, h in T], .045, by(9, 6, 4))])
-    windows(b, parts, b.low + 1.35, s + 2.6, X(.80), tree)
+    band(b, parts, b.low + 1.40, s + 1.7, X(.83), tree)
     large_deck(b, v, parts, moves)
     paint_large(b, v, parts, tree)
     people(b, v, parts, ((s - 2.2, .2 * b.beam, 160, "POINTING", 1.80, 1), (s - 3.6, -.1 * b.beam, 30, "STANDING", 1.75, 2), (b.stern + 2.2, -.22 * b.beam, 80, "STANDING", 1.83, 0), (X(.86), .3, 0, "STANDING", 1.76, 3)))
@@ -271,6 +288,8 @@ def _patrol(v):
     windows(b, parts, .62 * b.deck(X(.6)), X(.42), X(.70), tree, .42, .30, 2.4)
     patrol_deck(b, v, parts, moves)
     paint_patrol(b, v, parts, tree)
+    if v.stripe == "yes" and not light():
+        stripes(b, parts, tree, .665, 1.5)
     people(b, v, parts, ((b.stern + 2.2, .9, 150, "STANDING", 1.78, 1), (X(.84), .4, 15, "STANDING", 1.82, 2), (b.stern + 3.4, -1.4, 60, "POINTING", 1.72, 0)))
     return finish(b, v, parts, moves, M)
 
@@ -287,6 +306,7 @@ def patrol_deck(b, v, parts, moves):
     parts.append(box("BOW PLATE", "black", (.5, .28, .07), (b.bow - .42, 0, b.deck(b.bow - .3) + .03), .02))
     w, zp = b.beam * .52, .34 * z                                                                 # the low platform at her stern
     parts += K.grating([(x0 - 1.0, -w / 2), (x0 - .02, -w / 2), (x0 - .02, w / 2), (x0 - 1.0, w / 2)], zp, .05)
+    parts += brackets(x0, zp, .95, (w * .42, 0, -w * .42))
     parts += [tube("PLATFORM FRAME", "railing", F._soft([(x0 - .01, -w / 2, zp + .01), (x0 - 1.02, -w / 2, zp + .01), (x0 - 1.02, w / 2, zp + .01), (x0 - .01, w / 2, zp + .01)], .16), .032, by(9, 6, 4))]
     for q in (.035, .30, .72, .915):
         x = X(q)
@@ -367,13 +387,16 @@ def tier(v, t, parts, moves, top):
         m = int(wl.w / 1.75)
         for k in range(m):
             a = (k + .5) * wl.w / m
-            if min(abs(a - q * wl.w) for q in doors) > .85 and not light():
+            busy = ((.47, 1.55), (.36, .60), (.62, .75), (.74, .95)) if v.style == "cutter" else ()             # the word, the box, the buoy, the louvre
+            if min(abs(a - q * wl.w) for q in doors) > .85 and not light() and all(abs(a - q * wl.w) > d for q, d in busy):
                 c.bits += W.port_light(wl, u(a) - .36, h * .60, .72, .36)
         if not light():
             c.bits += K.grab(wl, .4, wl.w - .4, 1.05) + [q for a in (.12, .52, .80) for q in K.wall_lamp(wl, u(a * wl.w), h - .30, .09)]
-            c.bits += K.wall_box(wl, u(.40 * wl.w), .75, .34, .48, .16, "red", None) + K.buoy(tuple(wl.space(E([[u(.62 * wl.w), 1.25]]), .02)[0]), tuple(wl.n), .30)
+            c.bits += K.wall_box(wl, u(.36 * wl.w), .75, .34, .48, .16, "red", None) + K.buoy(tuple(wl.space(E([[u(.62 * wl.w), 1.25]]), .02)[0]), tuple(wl.n), .30)
             if v.style == "cutter":
                 c.bits += K.louvre(wl, u(.74 * wl.w) - .45, .9, .9, 1.0)
+                if v.word == "patrol":
+                    c.bits += K.letters("PATROL", min(.62, .034 * wl.w), lambda a, b_, q=wl, m=u(.47 * wl.w): (q.space(E([m + a, h * .52 + b_]), .002), q.n), "black", "LETTERS", bold=.22)
             else:                                                                                  # (the patrol vessel's name stands on her bow: here it would lie behind the rail)
                 c.bits += K.letters(v.name, .34, lambda a, b_, q=wl, m=u(.17 * wl.w): (q.space(E([m + a, h * .28 + b_]), .002), q.n), "black", "LETTERS")
     aft = c.wall(0, n - 1)
@@ -431,7 +454,7 @@ def two(style, i, label, ships, auto, tonnes, roof):
                  fields=(_pick("style", "Character", ((style, label),), "House"), Number("long", "Length of the lower house", 5.0, 48.0, .1, "m", True, "House"), Number("wide", "Breadth", 3.0, 10.0, .05, "m", True, "House"), Number("high", "Height of the lower house", 0, 3.0, .05, "m", True, "House"),
                          Number("stand", "Wheelhouse stands at", 10, 90, 1, "%", True, "House"), Number("bridge_long", "Length of the wheelhouse", 4.0, 12.0, .05, "m", True, "House"), Number("bridge_wide", "Breadth of the wheelhouse", 2.6, 8.0, .05, "m", True, "House"),
                          _pick("mast", "Mast", (("tall", "Tall"), ("short", "Short", .5)), "House"), _pick("roof", "On its roof", first((("cowls", "Low cowls over the air inlets"), ("domes", "Domes and air conditioner", .6), ("all", "Both", .4), ("bare", "Nothing", .3)), roof), "House"),
-                         _pick("helm", "Someone at the wheel", (("yes", "Yes"), ("no", "No", .5)), "House")),
+                         _pick("helm", "Someone at the wheel", (("yes", "Yes"), ("no", "No", .5)), "House"), *((_pick("word", "Word on the side", (("patrol", "PATROL"), ("none", "Nothing", .5)), "House"),) if style == "cutter" else ())),
                  auto=auto)
 
 
@@ -447,7 +470,7 @@ MODULES = (
          extent=lambda v: (-v.length / 2 - .3, v.length / 2 + .1, v.beam / 2 + .45, v.depth - v.draught + 2.5 + .012 * v.length + 1.1, v.draught), distant=_large_far, limits=(90000, 38000, 4200),
          fields=(Number("aft", "Working deck's share of her length", 20, 60, .5, "%", True, "Hull"), _pick("stair", "Stairs to the upper deck", (("yes", "Yes"), ("none", "None", 0))), PEOPLE), auto={"aft": lambda f: round(100 * share_aft(f["length"]), 1)}),
     Hull("fast_leaning_bow", "Fast hull with a leaning bow", _patrol, form=_patrol_form, ships=(29, 46), weight=0, asks=ASKS, size=lambda v: (v.length, v.beam, v.depth),
-         extent=lambda v: (-v.length / 2 - 1.1, v.length / 2 + .1, v.beam / 2 + .2, 2.2 * (v.depth - v.draught) + 1.1, v.draught), distant=_patrol_far, limits=(90000, 38000, 3800), fields=(PEOPLE,)),
+         extent=lambda v: (-v.length / 2 - 1.1, v.length / 2 + .1, v.beam / 2 + .2, 2.2 * (v.depth - v.draught) + 1.1, v.draught), distant=_patrol_far, limits=(90000, 38000, 3800), fields=(_pick("stripe", "Slanting stripes on her side", (("no", "No"), ("yes", "Yes", .15))), PEOPLE)),
     two("cutter", "fast_cutter_house", "Long low house, the wheelhouse on it", (29, 46), CUTTER_AUTO, 1.5, "domes"),
     two("bridge", "fast_bridge_house", "Wheelhouse of glass on top", (34, 74), LARGE_AUTO, 1.4, "domes"),
 )
