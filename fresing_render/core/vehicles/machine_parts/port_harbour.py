@@ -890,7 +890,7 @@ def head(m, v, c) -> list:
         ex, ez = c.P(-.50, 28.55)
         out += X.pin("STAY PIN", (ex, s * w, ez), g + .09, .08 * k) if near() else []
     out.append(X.turned("CROSS TUBE", MAST, [(0, -w), (.52 * k, -w), (.52 * k, w), (0, w)], pick(32, 14, 6)).moved(t=(c.X(.02), 0, c.Z(28.95))))
-    out.append(revolve("TOWER CAP", MAST, [(0, zt - .1), (c.look.r * k ** .7, zt - .1), (c.look.r * k ** .7, zt), (0, zt + .12)], pick(36, 16, 7), "z").moved(t=(c.X(.15), 0, 0)))
+    out.append(revolve("TOWER CAP", MAST, [(0, zt - .1), (c.look.r * k ** .7, zt - .1), (c.look.r * k ** .7, zt), (0, zt + .10 * k)], pick(36, 16, 7), "z").moved(t=(c.X(.15), 0, 0)))
     if near():
         zp, x0, x1, y = c.Z(29.55), c.X(1.05), c.X(2.75), w + g + .75
         out += grate("TOP PLATFORM", x0, x1, -y, y, zp, mat=RAILS)
