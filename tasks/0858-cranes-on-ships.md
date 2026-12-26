@@ -237,3 +237,43 @@ Read `tasks/0858/SHIP-API.md` and `tasks/0858/SETUP-API.md` ("For 0858d") first:
 - **Everything that reads the drawing's place** (joints, lowest point of a load, 3D page) takes the winches out first with `slack`.
 - **One example for tour, PC check, picture and clip:** `blender/winch_sea_example.py`.
 - Independent tester: one subagent that did not write the code. No other split.
+
+**Report** (0858d, 26 Dec 2026, Opus · High: right – a wrong sign or a double count here looks like a good film; web machine, 4 cores)
+
+**What is there now.** 8 Lifting plan > Equipment, on a crane that stands on a vessel: **Winch at sea** (Off · Passive · Active · Tension),
+**Holds still against** (the seabed, another vessel, a selected part) and one line that says how far the hook still moves. The winch works
+in the view while posing (0.25 s after the crane stands still) and in the film at Build, always from the ship's real motion with 600 s of
+lead. The user's hoist steps stay his. Passive got its own numbers under Winch and leads (stroke, own period, load range). The crane's own
+drum turns with all rope paid out, the A-frame's too. A mode with a number missing is refused by that number's name. Off writes nothing.
+Hand-over for e and f: `tasks/0858/RIDE-API.md`; notes: `tasks/layout/0858d.md`.
+
+**The study's numbers in the app** (Rough): tip ±2.17 m, active 93 % and passive 82 % taken out, all within 2 % (`test_lifting_sea.py`). Off
+gives the film of before to the last bit. **The owner's clip** (three cranes, the same lift, made with `winch_sea_example.py`): hook
+±1.07 / ±0.19 / ±0.09 m; **his OK 26 Dec 2026**.
+
+**Speed** (processor time, web machine, no graphics card, three cranes of which two work): a Build of 1,500 pictures +0.33 s in an empty
+project, +0.11 s (of 2.6 s) with 25,000 simple parts beside it; a played picture no slower that could be measured (100 – 113 ms with, both
+ways); the panel's line 0.1 – 0.15 ms. The 25,000 parts were triangles made for the measurement, not the Stress model itself. The
+Heavy line `heavy.winch_sea` keeps the numbers; it ran here scaled down (300 parts), **not yet on the owner's PC**.
+
+**The independent tester** (one subagent, wrote no app code): 51 tests and 70 undo checks in the real Blender; ten faults and some notes.
+Mended: Passive over another deck counted that deck twice (hook ±0.48 instead of ±0.03 m); 0.04 – 0.4 m too high on the ocean sea
+types; a deck that floats taken as standing still (now refused in words); "Build & play again" for ever when a mode could not work; the
+curve left on a ship's own crane after Remove; the 3D page of a film not built; the line after opening a project; a deck point taken
+along the leaning deck instead of straight down; Build silent about a crane without its hoist. Undo was clean from the start. Found in the real
+app besides: a winch held back by its acceleration said "at its limit 14 % of the time" – acceleration counts now, and the line says
+"too slow for this sea" when the hook moves as much as with Off.
+
+**Tests.** `test_lifting_sea*.py` (79 with the tester's), real app `deckcranes` 11 → 15 checks (it also waits for the Set-up window and
+for Place to end now), tour stop `winch_sea` (0 clashes), PC-check line and Heavy line, guide "Winch at sea" with two pictures.
+
+**Left open.**
+- One mode for the whole film; no change of mode in the middle.
+- The time line made longer after Build: the rope stands still after the film's old end and nothing asks for Build. Pictures before 0 too.
+- Constant tension over another deck, hook over the deck straight below it, a winch without limits, after the mending: Rough within 1 mm,
+  Atlantic 4 mm, Storm up to 0.13 m (the deck itself goes ±8.2 m; the tester had seen 0.38 m). The rest was not looked for.
+- Off in the film of a ship that sails: the line gives the numbers of her lying still.
+- After a model update from a script the curve is back only at the next change of the scene.
+- A still 3D page keeps the swing of a load as it was at that moment (also before this task).
+
+**GitHub.** One `[full run]` (51982064314), going.
