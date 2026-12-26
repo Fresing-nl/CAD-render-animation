@@ -142,7 +142,7 @@ def _pivots(layout, context):
         row = col.row(align=True)
         split = row.split(factor=0.40, align=True)
         split.label(text=s["name"], translate=False)
-        split.label(text=f"{FROM.get(s.get('from'), '')}, {ut.m(s['pivot'][2], 2)} up", translate=False)
+        split.label(text="none" if fast else f"{FROM.get(s.get('from'), '')}, {ut.m(s['pivot'][2], 2)} up", translate=False)
         op = row.operator("fresing.trackset_pivot", text="", icon="EYEDROPPER")
         op.index, op.clear = i, False
         sub = row.row(align=True)
@@ -192,7 +192,7 @@ def _tilt(layout, context):
         row.operator("fresing.trackset_same", text=f"All as {rig.sets[0].name}", icon="DUPLICATE")
     gap(layout)
     layout.label(text="The frame")
-    layout.row(align=True).prop(rig, "level", expand=True)
+    layout.column(align=True).prop(rig, "level", expand=True)            # (three beside each other are cut off)
     level = sp.get("mode") == S.LEVEL
     col = layout.column()
     col.enabled = not fast
