@@ -36,11 +36,11 @@ def main():
     look = os.path.join(B, "review.html")
     n = {"triangles": {f[10:-5]: json.load(open(os.path.join(B, f))) for f in sorted(os.listdir(B)) if f.startswith("triangles_")}, "review": open(look).read() if os.path.exists(look) else ""}
     m = [r for f in sorted(os.listdir(B)) if f.startswith("measured_") for r in json.load(open(os.path.join(B, f)))]
-    top = "".join(f'<li><a href="#d{k}">{k} · {e(s["title"])}</a></li>' for k, s in enumerate(SHIPS, 1))
-    body = (f'<section><p>Tick a ship when she is good enough. Below each one you can write what still gives her away. Then press "Copy my picks" and paste the line in the chat.</p><ul>{top}</ul></section>'
+    top = "".join(f'<a href="#d{k}"><img src="img/{s["id"]}_bow.jpg" alt="" width="1200" height="750"><b>{k} · {e(s["title"])}</b></a>' for k, s in enumerate(SHIPS, 1))
+    body = (f'<section><p>Tick a ship when she is good enough. Below each one you can write what still gives her away. Then press "Copy my picks" and paste the line in the chat.</p><div class="all">{top}</div></section>'
             + "".join(ship(k, s, m, n) for k, s in enumerate(SHIPS, 1))
             + f'<section class="d"><h2>Someone who did not build them looked at the pictures</h2>{n.get("review", "")}</section>')
-    page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Boats: offshore ships, coasters, barges, jack-ups</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{P.MORE}</style></head><body>'
+    page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Boats: offshore ships, coasters, barges, jack-ups</title><meta name="claude:search" content="A picture page of eleven drawn ships: supply ships, an anchor handler, a standby ship, coasters, a flat barge and jack-ups. You tick the ones that look real enough, write a remark, and copy your picks."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{P.MORE}.all{{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));margin-bottom:26px}}@media(max-width:600px){{.all{{grid-template-columns:1fr 1fr;gap:10px;font-size:14px}}}}.d input[type=text]{{margin-bottom:12px}}</style></head><body>'
             '<header class="band top"><div class="in"><h1>Offshore ships, coasters, barges, jack-ups</h1><p>All pictures are made with the web machine’s processor. Click a picture to see it large.</p></div></header>'
             f'<main class="band"><div class="in">{body}</div></main><div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="Anything else? (optional)" aria-label="Anything else">'
             f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT.replace("__TASK__", json.dumps("0892e"))}</script></body></html>\n')
