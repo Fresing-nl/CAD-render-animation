@@ -1,5 +1,5 @@
 <a id="ready-joints"></a>
-**More kinds: a ball, a universal joint, a screw …**
+### More kinds: a ball, a universal joint, a screw …
 
 <img class="panel" src="img/panel_4_ready_joints.png" alt="4 Motion > Joints: a hook's ball joint is one row; under it its three sliders and Turn by hand">
 

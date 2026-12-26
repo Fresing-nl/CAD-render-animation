@@ -460,7 +460,8 @@ def _turns_already(scene, objs, line: _Round) -> str:
         j = joints.find(scene, n)
         if j.kind != "ROTATE" or not joints.is_valid(j):
             continue
-        p, d = joints._place(scene, j.frame).translation, joints._place(scene, j.frame).to_3x3().col[2]
+        at = joints._place(scene, j.frame)
+        p, d = at.translation, at.to_3x3().col[2]
         if abs(float(np.array(d.normalized()) @ line.axis)) > J.SAME_WAY and _off(p, line) < SAME_LINE:
             return n
     return ""
@@ -753,6 +754,7 @@ def _write_curves(scene, cross: str, out: str, lead: str, x: J.Cross) -> None:
         j = joints.find(scene, name)
         if j.follows != lead:
             joints.set_follows(scene, j, lead, 1.0)
+            j = joints.find(scene, name)
         if len(j.curve) and np.allclose(joints.curve_points(j), points, atol=1e-3) and j.curve_repeat:
             continue
         joints.set_curve(scene, joints.find(scene, name), points, True)
