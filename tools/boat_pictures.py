@@ -65,6 +65,25 @@ OWN = {"work_boat_2": lambda a, b, L: {
 }}
 
 
+def around(high, middle=None):
+    """The same views for a boat of another shape (task 0892f): ``high`` = how high over the water what one looks at reaches, ``middle`` = where the eye goes (its height)."""
+    def of(a, b, L):
+        m, z = (a + b) / 2, high * .42 if middle is None else middle
+        R = max(L, high * 1.75)                                                                        # a tall mast asks for more room
+        k = max(.6, min(1.0, L / 14))
+        return {
+            "bow": ((b + R * .62, R * .80, 1.0 + 2.4 * k), (m, 0, z), 46, "day", {}), "side": ((m, R * 1.95, 1.2 + 2.6 * k), (m, 0, z), 62, "day", {}), "stern": ((a - R * .58, R * .72, 1.4 + 3.2 * k), (m, 0, z), 46, "day", {}),
+            "above": ((b + R * .34, -R * .62, R * .78), (m, 0, z * .4), 46, "day", {}), "dusk": ((b + R * .55, -R * .78, .9 + 2.0 * k), (m, 0, z), 44, "dusk", {}), "dusk_stern": ((a - R * .50, -R * .62, 1.2 + 2.6 * k), (m, 0, z), 44, "dusk", {}),
+            "near_bow": ((b + L * .28, L * .42, 1.0 + 2.6 * k), (m + L * .12, 0, z), 38, "day", {}), "near_stern": ((a - L * .26, -L * .40, 1.4 + 3.0 * k), (m - L * .14, 0, z), 38, "day", {}), "down": ((m - L * .30, L * .34, z + L * .42), (m, 0, z * .5), 34, "day", {}),
+            "dry_bow": ((b + L * .55, L * .72, .5 * k), (m, 0, z * .5), 44, "dry", {}), "dry_stern": ((a - L * .42, L * .46, .3), (a + L * .3, 0, z * .4), 40, "dry", {}), "grey": ((b + R * .62, R * .80, 1.0 + 2.4 * k), (m, 0, z), 44, "grey", {}),
+            "grey_near": ((a - L * .26, -L * .40, 1.4 + 3.0 * k), (m - L * .14, 0, z), 38, "grey", {})}
+    return of
+
+
+OWN.update(beam_trawler=around(14.5, 4.2), fishing_cutter=around(11.5, 3.4), motor_yacht=around(4.8, 1.9), sailing_yacht=around(19.5, 8.6), harbour_launch=around(2.9, 1.1), tour_boat=around(2.9, 1.0), houseboat=around(4.0, 1.6), river_ferry=around(8.5, 2.2),
+           fire_boat=around(11, 3.6), sloop=around(1.6, .7), open_boat=around(1.6, .8), rowing_boat=around(1.0, .45), sailing_dinghy=around(5.2, 2.0), kayak=around(.9, .4), canoe=around(.9, .4), paddle_board=around(1.8, .8), jet_craft=around(1.5, .6))
+
+
 def at_work(d, sp):
     """Her cranes at work and the people on deck clear of the hook, as far as she has such choices."""
     from fresing_render.core import boats as C

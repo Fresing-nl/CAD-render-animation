@@ -134,6 +134,85 @@ def _plate(b, key, rest, col, wear, streak, mid, big):
     return col, b.m("ADD", rough, b.m("MULTIPLY", rust, .4)), normal
 
 
+def _gloss(b, key):
+    """Paint on a smooth skin (a yacht, a sloop): it shines, no plate shows, no rust runs; a grey film where the water comes and goes."""
+    rest = b.attr("GEOMETRY", "rest", "Vector")
+    _x, _y, z = b.split(rest)
+    wear, col = b.attr("INSTANCER", WEAR), _paint(b, looks.GLOSS[key])
+    big, streak = _noise(b, rest, .7), _noise(b, b.v("MULTIPLY", rest, (5.5, 5.5, .32)), 1.0, 4.0, .65)
+    if key == "gel_deck":                                                              # non-slip: fine grit, dirty where one walks
+        col = _mix(b, b.m("MULTIPLY", b.step(_noise(b, rest, 2.6, 4.0, .65), .45, .70), b.m("MULTIPLY", wear, .45)), col, (.30, .29, .27))
+        return _surface(b, col, .72, normal=_bump(b, _noise(b, rest, 300.0, 2.0), .3, .002))
+    rough = b.m("ADD", .10, b.m("MULTIPLY", wear, b.m("MULTIPLY", big, .35)))
+    if key == "gel":
+        col = _mix(b, b.m("LESS_THAN", z, BOOT_TO * .55), col, _paint(b, "boot"))
+        under = b.m("LESS_THAN", z, UNDER_TO * .5)
+        col = _mix(b, under, col, _paint(b, "under"))
+        rough = b.m("ADD", rough, b.m("MULTIPLY", under, .45))
+        col = _mix(b, b.m("MULTIPLY", b.m("MULTIPLY", b.step(b.m("ADD", z, b.m("MULTIPLY", streak, -.35)), .10, -.15), wear), .5), col, (.16, .155, .11))
+    col = _mix(b, b.m("MULTIPLY", wear, b.m("MULTIPLY", b.step(streak, .50, .80), .22)), col, (.33, .31, .26))
+    return _surface(b, col, rough, 0.0, .45)
+
+
+#: looks with a pattern of their own that runs along the boat (task 0892f)
+WOVEN = ("teak", "varnish", "plank", "sail", "net", "net_warm", "brick", "water", "leaf")
+
+
+def _woven(b, key):
+    c, rough, _metal, coat = looks.PLAIN[key]
+    rest = b.attr("GEOMETRY", "rest", "Vector")
+    x, y, z = b.split(rest)
+    if key in ("teak", "varnish", "plank"):
+        wide, half = {"teak": (.052, .0030), "varnish": (.105, .0010), "plank": (.14, .0035)}[key]
+        across = b.m("ADD", y, b.m("MULTIPLY", z, 1.0))                                 # (a deck shows its planks side by side, a side one above the other)
+        plank = b.m("FLOOR", b.m("DIVIDE", across, wide))
+        cx = b.new("ShaderNodeCombineXYZ")
+        b.put(cx.inputs[0], b.m("MULTIPLY", plank, 7.31))
+        b.put(cx.inputs[1], b.m("FLOOR", b.m("ADD", b.m("DIVIDE", x, 2.1), b.m("MULTIPLY", plank, .37))))
+        own = _noise(b, cx.outputs[0], 1.7, 0.0)
+        grain = _noise(b, b.v("MULTIPLY", rest, (3.0, 60.0, 60.0)), 1.0, 4.0, .6)
+        t = b.m("ADD", b.m("MULTIPLY", own, .9), b.m("MULTIPLY", grain, .6))
+        col = _mix(b, b.step(t, .45, 1.05), tuple(v * .62 for v in c), tuple(min(1, v * 1.35) for v in c))
+        if key != "varnish":                                                          # sun and salt turn it grey
+            col = _mix(b, b.m("MULTIPLY", b.step(_noise(b, rest, 1.3, 4.0, .6), .40, .75), .55), col, (.30, .285, .255))
+        seam = _seam(b, across, wide, half, 0.0)
+        col = _mix(b, b.m("MULTIPLY", seam, 1.0 if key == "teak" else .75), col, (.012, .011, .010))
+        return _surface(b, col, rough, 0.0, coat, _bump(b, b.m("SUBTRACT", b.m("MULTIPLY", grain, .15), seam), .25, .002) if key != "varnish" else None)
+    if key == "sail":                                                                  # panels sewn together; light comes through
+        seam = b.m("MAXIMUM", _seam(b, z, .92, .010, .3), b.m("MULTIPLY", _seam(b, b.m("ADD", b.m("MULTIPLY", z, .35), x), 3.1, .008), .6))
+        col = _mix(b, b.m("MULTIPLY", seam, .35), c, (.42, .41, .38))
+        n = _bump(b, b.m("ADD", _noise(b, b.v("MULTIPLY", rest, (1.2, 1.2, 2.4)), 1.1, 3.0), b.m("MULTIPLY", seam, .1)), .25, .05)
+        t = b.new("ShaderNodeBsdfTranslucent")
+        b.put(t.inputs["Color"], col)
+        mx = b.new("ShaderNodeMixShader")
+        mx.inputs[0].default_value = .38
+        b.nt.links.new(_surface(b, col, rough, normal=n), mx.inputs[1])
+        b.nt.links.new(t.outputs[0], mx.inputs[2])
+        return mx.outputs[0]
+    if key in ("net", "net_warm"):                                                     # knotted twine both ways, dark behind it
+        q = b.m("ADD", b.m("ADD", x, y), b.m("MULTIPLY", z, .8))
+        r = b.m("SUBTRACT", b.m("MULTIPLY", z, .8), b.m("ADD", x, b.m("MULTIPLY", y, -1.0)))
+        line = b.m("MAXIMUM", _seam(b, q, .055, .013), _seam(b, r, .055, .013))
+        col = _mix(b, line, tuple(v * .22 for v in c), c)
+        col = _mix(b, b.m("MULTIPLY", b.step(_noise(b, rest, 2.4, 4.0, .7), .45, .75), .55), col, (.10, .095, .075))
+        return _surface(b, col, rough, normal=_bump(b, b.m("ADD", line, b.m("MULTIPLY", _noise(b, rest, 5.0, 3.0), 2.0)), .6, .012))
+    if key == "brick":
+        row = b.m("FLOOR", b.m("DIVIDE", z, .065))
+        s = b.m("ADD", b.m("ADD", x, y), b.m("MULTIPLY", b.m("PINGPONG", row, 1.0), .11))
+        seam = b.m("MAXIMUM", _seam(b, z, .065, .005, 0.0), _seam(b, s, .22, .005, 0.0))
+        col = _mix(b, _noise(b, rest, 7.0, 2.0), tuple(v * .6 for v in c), tuple(v * 1.4 for v in c))
+        return _surface(b, _mix(b, seam, col, (.42, .40, .36)), rough, normal=_bump(b, seam, -.4, .004))
+    if key == "water":                                                                 # a jet thrown through the air: white, full of holes
+        t = b.new("ShaderNodeBsdfTransparent")
+        mx = b.new("ShaderNodeMixShader")
+        b.put(mx.inputs[0], b.m("MULTIPLY", b.step(_noise(b, rest, 5.0, 6.0, .75), .40, .62), .75))
+        b.nt.links.new(t.outputs[0], mx.inputs[1])
+        b.nt.links.new(_surface(b, (.80, .84, .86), .45), mx.inputs[2])
+        return mx.outputs[0]
+    n = _noise(b, rest, 26.0, 3.0, .7)                                                 # leaves
+    return _surface(b, _mix(b, b.step(n, .35, .65), tuple(v * .35 for v in c), tuple(v * 2.0 for v in c)), rough, normal=_bump(b, n, .8, .03))
+
+
 def material(key: str):
     """The boat material ``key`` (``core/boats/looks.KEYS``)."""
     name = "FR boat " + key
@@ -162,6 +241,13 @@ def material(key: str):
         nt.links.new(gl.outputs[0], mx.inputs[2])
         nt.links.new(mx.outputs[0], out)
         m.diffuse_color = (.05, .06, .07, 1)
+        return m
+    if key in looks.GLOSS:
+        nt.links.new(_gloss(b, key), out)
+        return m
+    if key in WOVEN:
+        m.diffuse_color = (*looks.PLAIN[key][0], 1)
+        nt.links.new(_woven(b, key), out)
         return m
     if key not in looks.PAINT and key not in looks.PLATED:
         c, rough, metal, coat = looks.PLAIN[key]

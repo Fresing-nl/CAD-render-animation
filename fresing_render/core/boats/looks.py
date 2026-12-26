@@ -16,6 +16,13 @@ PLAIN = {
     "ceiling": ((.62, .62, .60), .8, 0, 0), "lining": ((.30, .31, .32), .75, 0, 0), "rope_new": ((.62, .40, .05), .85, 0, 0), "warm": ((1.0, .82, .60), .5, 0, 0), "green": ((.01, .22, .09), .45, 0, .1), "railing": ((.022, .024, .027), .38, 0, .2), "coverall": ((.58, .075, .004), .9, 0, 0), "fender": ((.0105, .0120, .0135), .72, 0, 0), "signal": ((.66, .38, .006), .5, 0, .1), "jacket": ((.30, .009, .010), .75, 0, 0),
     "ochre": ((.40, .215, .045), .5, 0, .12),
 }
+# task 0892f: wood, cloth and nets
+PLAIN.update({
+    "teak": ((.36, .235, .125), .72, 0, 0), "varnish": ((.215, .072, .022), .22, 0, .9), "plank": ((.30, .215, .13), .75, 0, 0), "sail": ((.80, .79, .74), .75, 0, 0),
+    "net": ((.020, .165, .095), .85, 0, 0), "net_warm": ((.52, .17, .030), .85, 0, 0), "board": ((.03, .30, .38), .45, 0, .3), "cushion": ((.62, .59, .52), .85, 0, 0), "brick": ((.30, .115, .065), .85, 0, 0),
+    "water": ((.05, .32, .42), .08, 0, .5), "leaf": ((.045, .13, .030), .75, 0, 0),
+})
 PLATED = {"plating": "hull", "walls": "house", "floor": "deck", "trim": "funnel", "lift": "crane"}               # the same paints on plate: seams, welds, slight waves, wear where it is walked and rubbed
 GLASS = {"glass": (.36, .42, .42), "clear": (.93, .95, .95)}
-KEYS = (*PAINT, *GLASS, *PLAIN, *PLATED)
+GLOSS = {"gel": "hull", "gel_house": "house", "gel_deck": "deck", "gel_band": "band"}                                # the same paints on polyester or sprayed smooth: no plates, no rust
+KEYS = (*PAINT, *GLASS, *PLAIN, *PLATED, *GLOSS)
