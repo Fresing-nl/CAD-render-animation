@@ -148,6 +148,40 @@ The way of b with `MACHINE-WAY.md`: each kind in its real size steps, two looks 
 | **f** | (excavators moved to 0908, 25 Dec) · wheel loader small to large · backhoe loader · skid steer on wheels and tracks · dumper bent in the middle, stiff, small site dumper on tracks and wheels |
 | **g** | bulldozer · grader · rollers · paver · trench cutter · concrete pump and mixer for the site · drill rig · piling rig · generator, compressor and light tower on skids |
 
+## Report 0891c (26 Dec 2026)
+
+**What there is: twenty kinds of forklift and warehouse truck**, each in its real sizes, with a ready one and a second look (40 starts), our own shapes and badge, no make.
+- **Warehouse:** reach truck · order picker · stacker · stacker without driver · pallet truck you stand on, walk behind, push by hand · tow tractor with trolleys that follow each other
+- **Yard:** electric with three and four wheels · gas or diesel, with guard or cab · old gas truck
+- **Large:** 5 – 9 t · 10 – 18 t with twin tyres · 25 – 45 t for steel and stone (also low, for ships) · rough ground
+- **Special:** side loader · four-way for pipes · bent in the middle for narrow aisles · carried behind a truck
+
+Everything that moves has a hinge, limits and a plain name: mast (one to four sections, chains and hoses over their wheels), tilt, reach, side shift, steered wheels (each kind its own way), cab doors, tiller, platform, trolleys. Loads and tools of 0891h fit all of them. **Nothing shows in the app** (`offered=False`) before his OK. Notes: `tasks/layout/0891c.md`.
+
+**Pictures for his OK:** `tasks/0891_page/c/index.html` (140 pictures: front, grey, rear, close up, both ends, the second look, real sizes beside ours), the same page for him: https://claude.ai/artifact/FA1y7VDqyCjzR8CGw3vtLv.
+
+**Left out, too rare (0891p):** the very narrow aisle truck where the driver goes up with the forks; the reach truck that drives sideways.
+
+**Checks** (web machine, 4 cores)
+- `test_machine_trucks*.py` (4 files, a family each), 189 tests: seen from afar, signs lying on sheet metal, triangles with the dearest load, every ready one whole at every level, nothing in something else (4 random machines per kind), **the smooth check**. `test_machine_frame.py`: 166.
+- **Smooth check, close by:** 0 – 38 uneven places per truck, large ones 29 – 66 (the approved 3.5 t may have 75). On paint 0 – 8 (limits 12), large ones 9 – 21 (25); most on the low ship truck, 47, nearly all under its tail. From some way off (near) the large ones have 25 – 69.
+- Triangles with the dearest load, at most: close 199,800 of 200,000 · near 59,800 of 60,000.
+- **Two rounds by a tester who had not drawn them.** The second found a flat sheet over the big trucks' front wheels, louvres sticking out 8 m on one size, tyres like lumps, steered wheels joined to nothing, 0.86 m of headroom, hoses ending in the air. All mended; the sheet's cause (`machine_kit.slab` folding a thin outline over itself) has its own test.
+
+**Changed in files of other tasks:** 0891a `machine_space.py`, `machine_arm.py`, `modular.py`, `test_machine_frame.py` (drawing the trucks moved to the new files) · 0891b `machine_kit.slab`, `forklift_35.py`, `forklift_diesel.py`, `forks.py`, `MACHINE-API.md` · 0891h `goods.py` (bags half as heavy), `machine_loads.py` (Put on the forks knows the 3.5 t's own forks). Looks are files now: `looks/machine_blacks.py` (0891b's), `looks/trucks_lift.py`.
+
+**Open**
+- **Lands after 0891b** (its 3.5 t forklift is in this branch, its telehandler is not); 0891a and h are on `main`.
+- **Drawing takes long:** 12 – 60 s per truck the first time, large ones up to 95 s close by, 27 – 43 s near (web machine). 0891j should draw them in the background.
+- Forks set by hand further apart than a small truck's carriage hang beside it (`forks.py`). Forks on 45 t look small: the shared tool's bars end at 2.40 m.
+- Estimated, no sheet found: electric 2.5 – 5 t, 5 – 9 t and old gas trucks, widths of 25 – 45 t; the low ship truck is 3,036 mm high, a real one about 2,900.
+- Trolley wheels do not roll. In the far shape steered wheels stand straight.
+- Loose by 2 – 8 cm: a load guard, a bale's string (0891h's).
+
+**Subagents:** three drew (small · large and rough · special), one tested. The warehouse trucks, the shared mast, merging and all mending of shared files were done here.
+**Runs:** RUNS
+**Model:** Opus · High, right for twenty new shapes; the large trucks' smooth paint took as long as all other kinds together.
+
 # 0891h – What they carry in front, and the loads
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** done, waits for his OK on the pictures · **Area:** `core/vehicles/machine_tools/`, one file each

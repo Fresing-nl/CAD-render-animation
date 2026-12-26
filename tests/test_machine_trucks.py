@@ -59,6 +59,11 @@ def test_a_thin_bent_plate_covers_only_itself():
     assert 0 < np.abs(n[flat, 1]).sum() / 2 < 1.05 * .5 * (.70 ** 2 - .691 ** 2) * np.radians(160)
 
 
+def test_a_new_forklift_is_an_ordinary_one():
+    from fresing_render.core import vehicles as V
+    assert V.new("forklift")["design"] not in {"machine_" + k for k in C.WAREHOUSE + C.SPECIAL}
+
+
 def test_trolleys_follow_one_behind_the_other():
     sp = start("tow_tractor_6t", arm_count_=4)
     at = lambda sp: [F.FRAME.layout(sp).state.at(f"trolley_{k}", next(n for n in F.FRAME.layout(sp).rig.nodes.values() if n.id == f"trolley_{k}").at) for k in range(1, 5)]        # noqa: E731
