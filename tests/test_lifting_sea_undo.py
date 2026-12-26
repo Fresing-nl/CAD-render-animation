@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 
+import manifold3d
 import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -17,7 +18,7 @@ def test_undo_and_redo_with_a_winch_at_sea(tmp_path):
     if not os.path.isfile(BLENDER):
         pytest.skip("no real Blender here")
     r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python", os.path.join(HERE, "sea_winch_undo_child.py"), "--",
-                        os.path.dirname(HERE), str(tmp_path)], capture_output=True, text=True, timeout=300)
+                        os.path.dirname(HERE), str(tmp_path), os.path.dirname(manifold3d.__file__)], capture_output=True, text=True, timeout=300)
     out = r.stdout + r.stderr
     done = re.search(r"^DONE (\d+)", out, re.M)
     assert done is not None, out[-3000:]

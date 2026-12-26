@@ -1,7 +1,7 @@
 """Task 0858d, written by the independent tester: REAL undo and redo with a crane's winch at sea, in a real Blender 5.2.3
 (background; Blender as a Python module keeps no undo stack). Started by ``tests/test_lifting_sea_undo.py``.
 
-    blender -b --factory-startup --python tests/sea_winch_undo_child.py -- <repo> <work folder>
+    blender -b --factory-startup --python tests/sea_winch_undo_child.py -- <repo> <work folder> <folder of manifold3d>
 
 Every step is one undo step. After it the state is written down as the user sees it: the mode, what the hook holds against, the
 crane's values, where the hook is over the film (read from Blender's matrices). Then Ctrl+Z and redo one by one and all the way,
@@ -19,13 +19,14 @@ import traceback
 
 faulthandler.enable()
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-REPO, WORK = argv[0], argv[1]
+REPO, WORK, LIBS = argv[0], argv[1], argv[2]
 sys.path.insert(0, REPO)
 os.environ["FRESING_LIFTING_UNDERSTOOD"] = "1"
 
 import bpy  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 
+sys.path.append(LIBS)          # manifold3d: the installed app brings it as a wheel, a bare Blender has none
 import fresing_render  # noqa: E402
 
 fresing_render.register()

@@ -36,7 +36,7 @@ def _check_winch_sea(scene):
         _check(False, str(exc))
 
 
-stop("winch_sea", MOTION, "winch_sea", "A crane's winch at sea: Off, Passive, Active",
+stop("winch_sea", MOTION, "winch_sea", "A crane's winch at sea",
      "Three small cranes on the app's own work vessel in a rough sea do the same lift. Left the winch is Off: the box goes up and "
      "down with the ship, more than a metre each way. In the middle Passive: a gas spring takes most of it out. Right Active: "
      "the winch pays out and in against the ship's motion and the box nearly stands still – its drum turns all the time. Pick a "

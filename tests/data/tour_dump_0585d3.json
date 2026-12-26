@@ -5024,7 +5024,7 @@
    "id": "winch_sea",
    "group": "Motion",
    "set": "winch_sea",
-   "title": "A crane's winch at sea: Off, Passive, Active",
+   "title": "A crane's winch at sea",
    "see": "Three small cranes on the app's own work vessel in a rough sea do the same lift. Left the winch is Off: the box goes up and down with the ship, more than a metre each way. In the middle Passive: a gas spring takes most of it out. Right Active: the winch pays out and in against the ship's motion and the box nearly stands still – its drum turns all the time. Pick a crane in 8 Lifting plan > Equipment and look at Winch at sea: one line says how far the hook still moves.",
    "where": "8 Lifting plan > Equipment > Winch at sea",
    "since": "next",
@@ -11258,7 +11258,7 @@
    }
   },
   "winch_sea": {
-   "fp": "65c0396239fd550b",
+   "fp": "2af6dd4e7485d9dd",
    "added": "next",
    "changed": "",
    "models": [],
@@ -11267,7 +11267,7 @@
    ],
    "stops": {
     "winch_sea": {
-     "fp": "e1d26f50c47aaf8d",
+     "fp": "c730523c6ad4ed87",
      "since": "next",
      "changed": ""
     }
