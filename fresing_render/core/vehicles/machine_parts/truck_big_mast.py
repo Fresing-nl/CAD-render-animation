@@ -115,6 +115,7 @@ def rig_of(kind, back_, forth):
                 q, yh = sizes(v)["tilt_r"], cylinder_y(v) - max(.05, sizes(v)["tilt_r"] + .045)
                 high = next(u.v["high"] for u in r.puts if u.shape == "lm_rails" and u.v["part"] == 0)
                 a, b = (fx + 1.5 * q - .002, yh, tilt(v)[1] - 2.4 * q - .051), (back(v) - .018 * o.s - .002, yh, o.foot + .53 * high)
+                r.puts = [u for u in r.puts if u.shape != "lm_anchor" or u.v["part"] != 2]                      # (the block the small ones end theirs on)
                 r.puts += [Put("big_block", {}, base, a, "arm"), Put("big_block", {}, "mast", b, "arm", (-1, 1))]
                 r.lines[i] = hose(c.id, c.name, base, (base, (a[0] + .044, yh, a[2])), (1, 0, .3), ("mast", (b[0] - .044, yh, b[2])), (-1, 0, -.6), .010, 1.06)
             elif c.shape == "chain":
