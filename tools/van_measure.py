@@ -32,6 +32,99 @@ REAL = {"large": {
     "size": {"length with the step": 5.986, "wheelbase": 3.640, "width without mirrors": 2.040, "width with mirrors": 2.427, "height, laden": 2.488}}}
 
 
+# task 0887c: what was read from the makers' drawings for the others (tasks/0887/REF-vans.md, metres, as above). ``foot``, ``top`` = the screen's middle line (x, z);
+# ``low``, ``up`` = its corners (y, x, z); ``door`` = the corners of the door's window
+READ = {
+    "medium": {"foot": (.210, 1.295), "top": (-.570, 1.855), "low": (.800, 0.0, 1.290), "up": (.680, -.640, 1.825), "slope": (37, 40),
+               "door": [(-1.271, 1.810), (-.801, 1.805), (-.383, 1.490), (-.222, 1.335), (-.100, 1.205), (-1.207, 1.250)],
+               "size": {"Length": 4.904, "Wheelbase": 3.000, "Width without mirrors": 1.904, "Width with mirrors": 2.297, "Height": 1.990}, "ride": .017, "side": (-1.9,)},
+    "electric": {"foot": (.330, 1.255), "top": (-.400, 1.795), "low": (.864, .195, 1.235), "up": (.709, -.535, 1.780), "slope": (36, 36),
+                 "door": [(-1.433, 1.295), (-1.474, 1.783), (-.790, 1.783), (-.494, 1.295)],
+                 "size": {"Length": 4.712, "Wheelbase": 2.989, "Width without mirrors": 1.985, "Width with mirrors": 2.212, "Height": 1.940}, "ride": .013, "side": (-1.9,)}}
+
+
+def tree_of(parts):
+    from mathutils.bvhtree import BVHTree
+    n = np.cumsum([0] + [len(p.V) for p in parts[:-1]])
+    return BVHTree.FromPolygons(np.concatenate([p.V for p in parts]).tolist(), np.concatenate([p.T + k for p, k in zip(parts, n)]).tolist())
+
+
+def measure_read(kind, size=""):
+    """The vans of task 0887c: fewer points were read for them, the same questions."""
+    from fresing_render.core.vehicles import van_kit as K
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import van_sheet
+    R, m = READ[kind], van_sheet.made(kind, size, "close")
+    for p in m.parts:
+        if not p.node.startswith("wheel"):
+            p.V = p.V - [0, 0, R["ride"]]
+    of = lambda *names: [p for p in m.parts if p.name in names]                                              # noqa: E731
+    left = lambda ps: [K.halves(p)[0] if p.V[:, 1].min() < 0 < p.V[:, 1].max() else p for p in ps if p.V[:, 1].max() > 0]      # noqa: E731
+    rows, lines = [], {}
+    add = lambda what, real, ours, unit="mm": rows.append([what, round(real, 1), round(float(ours), 1), round(float(ours) - real, 1), unit])        # noqa: E731
+    (xf, zf), (xt, zt), (yl, xl, zl), (yu, xu, zu) = R["foot"], R["top"], R["low"], R["up"]
+    o = outline(of("WINDSCREEN", "WINDSCREEN EDGE"), [1, 2])
+    half = [(yl, zl), (yu, zu)]
+    lines["Windscreen, from the front (of the real one: its corners and its middle)"] = ([(0, zf), *half, (0, zt), *[(-y, z) for y, z in half[::-1]]], o.tolist())
+    wide = lambda z: 2000 * np.abs(cross_at(o, z)).max()                                                      # noqa: E731
+    at = lambda y, f: float(f(cross_at(o, y, 0)))                                                             # noqa: E731
+    ys = np.abs(o[:, 0])
+    add("Windscreen: width at its lower corners", 2000 * yl, 2000 * ys[o[:, 1] < zl + .10].max())
+    add("Windscreen: width near its upper corners", 2000 * yu, wide(zu - .03))
+    add("Windscreen: foot in the middle, height over the road", 1000 * zf, 1000 * at(.02, np.min))
+    add("Windscreen: top in the middle, height over the road", 1000 * zt, 1000 * at(.02, np.max))
+    add("Upper edge: how much higher in the middle than at the corners", 1000 * (zt - zu), 1000 * (at(.02, np.max) - at(yu - .03, np.max)))
+    glass = tree_of(of("WINDSCREEN", "WINDSCREEN EDGE"))
+    x = lambda y, z: float(glass.ray_cast((4, y, z), (-1, 0, 0))[0].x)                                         # noqa: E731
+    tilt = lambda a, b: math.degrees(math.atan2(b[1] - a[1], a[0] - b[0]))                                    # noqa: E731
+    z0, z1 = at(.02, np.min) + .012, at(.02, np.max) - .012
+    add("Windscreen: slope in the middle", tilt((xf, zf), (xt, zt)), tilt((x(0, z0), z0), (x(0, z1), z1)), "°")
+    zc0, zc1 = zl + .06, zu - .05
+    yc = lambda z: np.abs(cross_at(o, z)).max() - .012                                                        # noqa: E731
+    add("Windscreen: slope along the pillar, from the side", tilt((xl, zl), (xu, zu)), tilt((x(yc(zc0), zc0), zc0), (x(yc(zc1), zc1), zc1)), "°")
+    mid = lambda z: xf + (xt - xf) * (z - zf) / (zt - zf)                                                       # the real screen's middle line and its pillar at a height   # noqa: E731
+    post = lambda z: xl + (xu - xl) * (z - zl) / (zu - zl)                                                     # noqa: E731
+    add("Windscreen: its middle near the foot, before the front axle", 1000 * mid(z0), 1000 * x(0, z0))
+    add("Windscreen: its middle near the top, behind the front axle", -1000 * mid(z1), -1000 * x(0, z1))
+    add("Bend: the pillar behind the middle, near the foot", 1000 * (mid(zc0) - post(zc0)), 1000 * (x(0, zc0) - x(yc(zc0), zc0)))
+    add("Bend: the pillar behind the middle, near the top", 1000 * (mid(zc1) - post(zc1)), 1000 * (x(0, zc1) - x(yc(zc1), zc1)))
+    D = np.array(R["door"], float)
+    d = outline(left(of("DOOR GLASS", "DOOR GLASS EDGE", "DOOR WINDOW FRAME")), [0, 2])
+    lines["Door window, from the side (of the real one: its corners)"] = (D.tolist(), d.tolist())
+    e = 1000 * far(D, d)
+    add("Door window: largest distance of a corner from our outline", 0, e.max())
+    add("Door window: distance of the corners on average", 0, e.mean())
+    zm = float(D[:, 1].mean())
+    add("Door window: length half way up", 1000 * np.ptp(cross_at(D, zm)), 1000 * np.ptp(cross_at(d, zm)))
+    add("Door window: height at 1.10 m behind the axle", 1000 * np.ptp(cross_at(D, -1.10, 0)), 1000 * np.ptp(cross_at(d, -1.10, 0)))
+    V = np.concatenate([p.V for p in m.parts if "AERIAL" not in p.name])
+    W = np.concatenate([p.V for p in m.parts if not any(w in p.name for w in ("MIRROR", "AERIAL", "DOOR HANDLE", "DOOR LOCK"))])
+    B, r = R["size"], R["ride"]
+    add("Length", 1000 * B["Length"], 1000 * np.ptp(W[:, 0]))
+    add("Wheelbase", 1000 * B["Wheelbase"], 1000 * (m.axles[0].x - m.axles[1].x))
+    add("Width without mirrors and handles", 1000 * B["Width without mirrors"], 2000 * np.abs(W[:, 1]).max())
+    add("Width with mirrors", 1000 * B["Width with mirrors"], 2000 * np.abs(V[:, 1]).max())
+    add("Height, empty, without aerial", 1000 * B["Height"], 1000 * (W[:, 2].max() + r))
+    # how far pieces stand before or behind the smooth skin they are cut from
+    f = m.skin.form
+    away = lambda *n: np.concatenate([1000 * f.field(p.V[np.unique(p.T)]) for p in m.parts if p.name in n])      # noqa: E731
+    deep = lambda *n: -float(np.percentile(away(*n), 4))                                                       # noqa: E731
+    outer = lambda *n: float(np.percentile(away(*n), 75))                                                      # noqa: E731
+    skin = tree_of([p for p in m.parts if p.name in ("WING", "BODY", "FRONT DOOR", "SLIDING DOOR", "SIDE PANEL")])
+    y = lambda x, z: 1000 * float(skin.ray_cast((x, 3, z), (0, -1, 0))[0].y)                                  # noqa: E731
+    row = lambda what, want, v: [what, want, round(float(v), 1)]                                               # noqa: E731
+    back = R["side"][0]
+    steps_ = [row("Windscreen behind the sheet round it", "3 – 15", outer("BODY") - outer("WINDSCREEN")), row("Door glass behind the door's frame", "5 – 20", outer("DOOR WINDOW FRAME") - outer("DOOR GLASS")),
+              row("Shelf under the windscreen, below the sheet", "25 – 80", deep("COWL")), row("Flare over the front wheel before the door's sheet beside it", "15 – 45", y(0, .80 if kind == "medium" else .85) - y(back, .60)),
+              row("Lamp: cover to the back of its bowl", "≥ 50", deep("HEAD LAMP")), row("Rail of the sliding door: depth", "30 – 60", deep("DOOR RAIL")), row("Rear lamp: cover to its bowl", "≥ 40", deep("TAIL LAMP BOWL")),
+              row("Rear glass behind the tailgate", "3 – 12", outer("TAILGATE") - outer("REAR GLASS"))]
+    if kind == "medium":
+        steps_ += [row("Grille's floor behind its opening", "≥ 60", deep("GRILLE")), row("Air intake: depth", "≥ 60", deep("INTAKE"))]
+    else:
+        steps_ += [row("Slot beside the lower face: depth", "≥ 40", deep("AIR SLOT")), row("Dark room behind the lower face's pattern", "≥ 40", deep("FACE BACK"))]
+    return m, rows, lines, steps_
+
+
 def outline(parts, axes):
     """The outer border of some parts seen along an axis -> polygon."""
     from fresing_render.core.vehicles.kit import m3
@@ -269,8 +362,11 @@ def main(argv=None):
             for side, (worst, most, holes) in outline_off(full, van_sheet.made(a.kind, a.size, level, a.keep)).items():
                 print(f"{level:8s} {side:13s} 99 % within {most:3d} mm, worst {worst:3d} mm, holes {holes} cm²", flush=True)
         return 0
-    m, rows, lines = measure(a.kind, a.size)
-    s = steps(m)
+    if a.kind in READ:
+        m, rows, lines, s = measure_read(a.kind, a.size)
+    else:
+        m, rows, lines = measure(a.kind, a.size)
+        s = steps(m)
     for what, real, ours, d, unit in rows:
         print(f"{what:70s} {real:8.1f} {ours:8.1f} {d:+7.1f} {unit}{'   <-- more than allowed' if abs(d) > (2 if unit == '°' else 30) else ''}")
     for what, want, v in s:
