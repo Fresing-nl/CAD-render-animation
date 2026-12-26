@@ -57,6 +57,7 @@ def outer(v):
         b.add(X.slab("BOOM WING", mat, [(1.0, -h), (1.0, h), (2.35, y + .2), (3.05, y + .2), (4.7, h), (4.7, -h), (3.05, -y - .2), (2.35, -y - .2)], TOP, 1.0, 1.32, 0))
         b.boxes = [((m + .95, W, .9), ((m - .95) / 2, 0, .82))]
         return b.done()
+    b.add(rbox("HOSE BLOCK", "castiron", (.085, .38, .075), (.415, 0, .250), .006 if K.close() else 0, 1))
     # ---- closed at the back, a frame round its mouth with wear pads
     b.add(X.slab("BOOM", mat, [(-.96, .53), (-.94, .53), (-.94, .89), (-.96, .89)], SIDE, -h + .02, h - .02, 0))
     ring = cross([(-h - .045, .385), (h + .045, .385), (h + .045, 1.315), (-h - .045, 1.315)]) - cross([(-h + .02, .45), (h - .02, .45), (h - .02, 1.25), (-h + .02, 1.25)])

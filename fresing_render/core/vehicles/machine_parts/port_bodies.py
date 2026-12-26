@@ -186,7 +186,7 @@ def reach(L):
         o = [(max(p[0], x0 + .02), p[1]) for p in o]
         if o[0][0] - o[2][0] < .05:                                   # a short tail: its corners begin behind the wheel
             o[2], o[5] = (o[0][0] - .06, o[2][1]), (o[0][0] - .06, o[5][1])
-        w0 = X.cushion(o, [.02, .02, .10, .12, .12, .10], TOP, v.under + .22, za - .003, (.07, .02), pick(12, 5, 1), pick(8, 3, 1))
+        w0 = X.cushion(o, [.02, .02, .10, .12, .12, .10], TOP, v.under + .22, za - .003, (.07, .02), pick(12, 5, 1), pick(8, 5, 1))
         if near:
             w0 = w0 - prism(cross(rounded([(-.16, .98), (.16, .98), (.16, 1.20), (-.16, 1.20)], .02, 3)), FRONT, x0 - .1, x0 + .20)
         b.add(solid("COUNTERWEIGHT", L.weight, w0, 32), rbox("TOW POCKET", "dark", (.004, .31, .21), (x0 + .199, 0, 1.09), 0, 0), tube("TOW PIN", "steel", [(x0 + .10, 0, .90), (x0 + .10, 0, 1.27)], .028, pick(16, 7, 4)))
@@ -249,6 +249,8 @@ def reach(L):
                 rib = [(s * (yt + t - .002), tz), (s * (yt + .50), tz), (s * (yt + t - .002), pz - .30)]
                 b.add(*(X.prism_x("TOWER", "body", rib, px + e, px + e + .025) for e in (.42, -.25)))
         b.add(rbox("TOWER", "body", (.05, 2 * yt, (pz - tz) * .55), (px + .38, 0, tz + (pz - tz) * .275), 0, 0))
+        if near:                                                      # where the boom's hoses come out
+            b.add(rbox("HOSE BLOCK", "castiron", (.090, .38, .080), (px + .448, 0, pz - .492), .006 if K.close() else 0, 1))
         # ---- the cylinders' feet
         fx, fz = n["foot_x"], n["foot_z"]
         yc = n["ram_y"]
@@ -304,7 +306,7 @@ def truck(L):
         zt = 2 * R + .09                                              # the front fenders, the walk along the hood
         zs, za, zh = .30 + .10 * (R > .7), 2 * Rr + .10, max(n["hood"], 2 * Rr + .34)
         near = X.near()
-        g, m_ = pick(8, 3, 1), pick(12, 5, 1)
+        g, m_ = pick(8, 3, 1), pick(12, 7, 1)
         c0, c1 = v.seat[0] - v.room[0] / 2, v.seat[0] + v.room[0] / 2  # the cab's back and front
         ch = v.room[1] / 2
         xe = -R - .10                                                 # the sides' front end, over the bottom
@@ -360,14 +362,15 @@ def truck(L):
         # ---- the weight behind the wheels
         xw = -wb - Rr - .06
         if xw - x0 > .10:
+            big = v.lifts > 20
             o = [(xw, -half + .02), (xw, half - .02), (min(x0 + cut, xw - .03), half - .02), (x0 + .015, half - cut * 1.15), (x0 + .015, -half + cut * 1.15), (min(x0 + cut, xw - .03), -half + .02)]
-            w0 = X.cushion(o, [.02, .02, .08, .10, .10, .08], TOP, .34, za - .003, (.06, .02), m_, pick(8, 3, 1))
+            w0 = X.cushion(o, [.13, .13, .13, .22, .22, .13] if big else [.02, .02, .08, .10, .10, .08], TOP, .34, za - .003, (.12 if big else .06, .02), m_, pick(8, 5, 1))
         else:
             o = [(x0 + .015, .56), (x0 + .015, -.56), (xw + .30, -.56), (xw + .30, .56)]          # between the wheels, turned too
-            w0 = X.cushion(K._ccw(np.array(o)), [.08] * 4, TOP, .34, za - .003, (.06, .02), m_, pick(8, 3, 1))
+            w0 = X.cushion(K._ccw(np.array(o)), [.08] * 4, TOP, .34, za - .003, (.06, .02), m_, pick(8, 5, 1))
         if near:
             w0 = w0 - prism(cross(rounded([(-.14, .62), (.14, .62), (.14, .82), (-.14, .82)], .02, 3)), FRONT, x0 - .1, x0 + .16)
-        b.add(solid("COUNTERWEIGHT", L.weight, w0, 32), rbox("TOW POCKET", "dark", (.004, .27, .19), (x0 + .159, 0, .72), 0, 0), tube("TOW PIN", "steel", [(x0 + .08, 0, .55), (x0 + .08, 0, .90)], .026, pick(16, 7, 4)))
+        b.add(solid("COUNTERWEIGHT", "body" if v.lifts > 20 else L.weight, w0, 32), rbox("TOW POCKET", "dark", (.004, .27, .19), (x0 + .159, 0, .72), 0, 0), tube("TOW PIN", "steel", [(x0 + .08, 0, .55), (x0 + .08, 0, .90)], .026, pick(16, 7, 4)))
         ym = half - cut * 1.15
         for s in BOTH:
             tail_lamps(b, x0 - .006, s * (ym - .16), (za + zh) / 2 - .02, s)
@@ -376,6 +379,8 @@ def truck(L):
                 hi, lo = zh - .06, za + .03
                 a, c = x0 + L.cut + .55, x0 + L.cut + .06
                 b.add(*X.stripes("STRIPES", [(-s * a, lo), (-s * c, lo), (-s * c, hi), (-s * a, hi)], K.plane((0, s * half, 0), (-s, 0, 0), (0, 0, 1.0)), .11, .9 * s))
+        behind_cab(b, v, x0, c0, half, cut, zh, ch)
+        way_up(b, v, (c0, c1, ch), half, (xm - .10 if not old else xm, zh, -R * 1.75 if not old else xm + .02, zt + .02), ty + tr)
         # ---- the cab's seat, the engine's hood before it
         zf = v.floor - .012
         cw = min(ch - .03, ty - tr - .06) if ty and tx - tr - .25 < c1 + .12 else ch - .03
@@ -401,7 +406,8 @@ def truck(L):
             if near:
                 for s in BOTH:
                     b.add(rbox("COVER LATCH", "plastic", (.12, .014, .035), (e0 + .42, s * (hw + .006), zt + .16), .004 if K.close() else 0, 1))
-                    b.add(*few(X.louvres("LOUVRE", (e0 + e1) / 2 + .02, e1 - (.22 if old else .48), zt + .10, ze1 - .12, 6, s * hw, s, .030)))
+                    if min(ze0, ze1) - zt > .34:
+                        b.add(*few(X.louvres("LOUVRE", min((e0 + e1) / 2 + .02, e1 - 1.10), e1 - (.22 if old else .74), zt + .10, min(ze0, ze1) - .12, 6, s * hw, s, .030)))
                 b.add(revolve("AIR CLEANER", "plastic", [(0, .27), (.10, .265), (.145, .24), (.145, .13), (.10, .11), (.09, .09), (.09, -.05), (0, -.05)], pick(28, 12, 6), "z").moved(t=(e0 + .22, -hw + .22, ze0 - .02)))
         # ---- the front frame: what the mast turns on
         x1f = -.34 - .10 * (R > .7)
@@ -427,6 +433,54 @@ def truck(L):
         b.boxes = [((xa + .3 - x0, 2 * half, zh - .5), ((xa + .3 + x0) / 2, 0, (zh + .5) / 2)), ((xe - xa, 2 * half, zt - zs), ((xe + xa) / 2, 0, (zt + zs) / 2)), ((c1 - c0, 2 * ch, max(.1, zf - zt)), ((c0 + c1) / 2, 0, (zf + zt) / 2))]
         return b.done()
     return make
+
+
+def behind_cab(b, v, x0, c0, half, cut, zh, ch):
+    """The raised cover over a heavy truck's weight with its lifting eyes; the exhaust behind the cab."""
+    big, top = v.lifts > 20, v.top
+    if big:
+        x1, y, k = c0 - .46, half - .10, cut + .02
+        o = [(x1, -y), (x1, y), (x0 + k, y), (x0 + .08, y - cut * 1.05), (x0 + .08, -y + cut * 1.05), (x0 + k, -y)]
+        b.add(X.slab("COVER SEAM", "dark", rounded([(x, w * .985) for x, w in o], .12, pick(4, 1, 1)), TOP, zh - .01, zh + .016, 0))
+        b.add(X.pressed("REAR COVER", "body", o, [.10, .10, .26, .26, .26, .26], TOP, zh + .012, zh + .34, (.012, .15), pick(12, 6, 1), pick(12, 6, 1)))
+        if X.near():
+            for x, w in ((x1 - .30, 0.0), (x0 + .62, y - .46), (x0 + .62, -y + .46)):
+                o = rounded([(x - .10, zh + .32), (x + .10, zh + .32), (x + .055, zh + .46), (x - .055, zh + .46)], [0, 0, .05, .05], pick(6, 2, 1))
+                a = np.linspace(0, 2 * math.pi, pick(15, 7, 4))[:-1]
+                b.add(X.slab("LIFTING EYE", "body", o, SIDE, w - .016, w + .016, pick(.004, 0, 0), holes=[np.stack([x + .026 * np.cos(a), zh + .405 + .026 * np.sin(a)], 1)], seg=1))
+            for s in BOTH:
+                b.add(rbox("COVER LATCH", "plastic", (.12, .014, .035), ((x0 + x1) / 2 + .2, s * (y + .004), zh + .10), .004 if K.close() else 0, 1))
+    x, y = c0 - .22, -(ch + .10 if big else .45)
+    n = pick(24, 10, 5)
+    b.add(X.turned("EXHAUST FOOT", "blackpaint", [(0, 0), (.115, 0), (.115, .016), (.080, .022), (.080, top - zh - .45), (.062, top - zh - .43), (0, top - zh - .43)], n).moved(np.array([[1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]]), (x, y, zh)))
+    b.add(tube("EXHAUST", "stainless", K.through([(x, y, top - .45), (x, y, top + .22), (x - .03, y, top + .33), (x - .15, y, top + .41)], pick(12, 5, 1)) if X.near() else [(x, y, top - .45), (x, y, top + .36)], .052, n))
+
+
+def way_up(b, v, cab, half, side, clear):
+    """The platform beside the cab's door, the steps to it from the walk on the hood, their rails; ``side`` = (x, z, x, z): where the hood's edge falls."""
+    c0, c1, ch = cab
+    zp, y1 = v.floor - .05, half - .13
+    if zp - side[1] < .12 or not X.near():
+        return
+    xa, y0 = c0 + .10, ch + .012
+    top = lambda x: float(np.interp(x, side[::2], side[1::2]))        # noqa: E731
+    b.add(*X.tread("PLATFORM", xa, c1 - .02, y0, y1, zp))
+    for x in (xa + .05, c1 - .09):
+        b.add(rbox("PLATFORM POST", "blackpaint", (.05, .05, zp - side[1] - .015), (x, y1 - .06, (zp + side[1]) / 2 - .012), 0, 0))
+    w0 = min(max(y0, clear + .04), y1 - .30)
+    k, x, z = 0, c1 - .02, zp
+    while z - .27 > top(x + .30) + .10 and k < 7:
+        k, x, z = k + 1, x + .27, z - .27
+        b.add(*X.tread("STEP TREAD", x - .25, x - .01, w0 + .012, y1 - .012, z, t=.028))
+    if k:
+        xe, ze = x + .06, max(top(x + .06) - .01, z - .30)
+        for y in (w0, y1 - .010):
+            b.add(X.slab("STEP", "blackpaint", [(c1 - .03, zp), (c1 - .03, zp - .13), (xe - .12, ze), (xe, ze), (xe, z - .02), (c1 + .06, zp)], SIDE, y, y + .010, 0))
+    r, h = .017, .95
+    b.add(*X.rail([(c1 - .08, y1 - .02, zp - .01), (c1 - .08, y1 - .02, zp + h), (xa + .02, y1 - .02, zp + h), (xa + .02, y1 - .02, zp - .01)], r, .10))
+    b.add(tube("HAND RAIL", "blackpaint", [(c1 - .08, y1 - .02, zp + h * .5), (xa + .02, y1 - .02, zp + h * .5)], r * .8, pick(10, 6, 3)))
+    if y1 - y0 > .3:
+        b.add(*X.rail([(xa + .02, y1 - .02, zp + h - .04), (xa + .02, y0 + .05, zp + h - .04), (xa + .02, y0 + .05, zp - .01)], r, .10))
 
 
 LIMITS = (43000, 11500, 1600)            # from afar too it is a frame of many large pieces
