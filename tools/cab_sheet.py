@@ -325,7 +325,7 @@ def main(argv=None):
     put(scene, a.kind, a.size, a.level, a.colour, None if a.grey else "DRIVING" if a.dusk else "OFF", pose=pose, bare=a.bare,
         choices=dict(w.split("=", 1) for w in a.choice), **{k: tuple(v.split(",")) if k == "open_doors" else v for k, v in (w.split("=", 1) for w in a.more)})
     print("ready", round(time.time() - t, 1), "s", flush=True)
-    todo = [(n, *SHOTS[n]) for n in (a.shots or "corner").split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]
+    todo = [(n, *SHOTS[n]) for n in (a.shots or ("" if a.cam else "corner")).split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]
     for n, at, to, lens, shape in todo:
         if a.kind != "long_round" and n in ("low", "beside", "backwall"):              # its back wall stands elsewhere
             dx = .42 if a.kind == "site" else BACK.get((a.kind, a.size), 0.0)

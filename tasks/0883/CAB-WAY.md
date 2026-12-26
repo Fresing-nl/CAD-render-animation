@@ -56,3 +56,14 @@ stripe = a wrong triangle; a stripe that jumps at a joint is right. Look at **ev
 - The steered wheel, 50 degrees each way, with the widest tyre of the truck, against steps, bumper, springs and linings. The step box and the springs behind the day cab had to move for it.
 
 **Into the frame:** `MODULE = Cab("<id>", …, lambda v: cab_kit.as_module("<id>", v, size), seam=…, gives=…)`, see the ends of both files. Roof markers and position lamps must stand within 400 mm of the vehicle's side (UN R48); the frame's test says so.
+
+## Task 0883c: two more, with slots from the start
+
+- **Slots are read off the shape, not typed in:** `cab_kit.front_slot(Q, name, outline, ys, zs, back, out)` and `side_slot(...)` take zero, bow and lean from the piece the part lies on. Move the bumper and its slot follows.
+  Every slot names what of the cab stands in it (`drawn`); `slots.check_type` and `check_part` say what is wrong in words. An outline becomes a hole in every other bumper: few corners.
+- **Parts that fit several cabs** are drawn on `cab_parts/_shaped.py` `Face`: plates, strips, bars, nets and wells in the slot's own (across, up, out); the bow of the cab comes in at the end. A bumper that goes round the corners needs a slot with
+  `back=` and the tag "wrap". Dipped lamps go outside, main beams inside: UN R48 wants the dipped one within 400 mm of the side.
+- **Four doors:** `rear_doors` after `c.door`, `rear_linings` after `c.inside`. Look at them open: they were never made in the tests until a picture was.
+- **Manifold's triangulation fills a hole now and then** when it lies near the edge, on one side only (the steel bumper went over the left lamp, all checks green): `_shaped._filled` compares the area. Compare left and right of every new part.
+- **A small cab wants small wheels:** give the steered-wheel test its own tyres (`tests/test_vehicle_cabs_near.py`), and a door edge that ends above the arch wants a black sill under it, or a strip of paint shows behind the flare.
+- **At dusk** the pictures' scene has no clock: `cab_sheet.py --dusk` now switches dipped beam and small lamps on by hand; before, only the daytime lamps showed.

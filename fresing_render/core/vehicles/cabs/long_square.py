@@ -78,7 +78,7 @@ def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="gla
     big = lambda q: max(arch_.offset(q).to_polygons(), key=len)
     door = less(rounded([(0, 1.0), (0, 2.700), (.74, 2.682), (.945, 2.590), (1.005, 2.45), (1.052, 1.98), (1.062, 1.6), (1.062, .912), (.5, .912)], [0, .035, .20, .09, .15, .4, .3, .03, 0], 6), big(.050))
     s.handle(.175, 1.565, rise=0)
-    low = less(rounded([(.03, 1.0), (.03, 1.200), (1.040, 1.150), (1.040, .932), (.5, .932)], [0, .04, .04, .03, 0], 5), big(.075))
+    low = less(rounded([(.03, 1.0), (.03, 1.200), (1.040, 1.150), (1.040, .922), (.5, .922)], [0, .04, .04, .03, 0], 5), big(.054))
     s.over("DOOR TRIM", s.s2(low), "black", lift=.012, r=.006, depth=.012)
     c.door(s, door, (1.045, 1.200), degrees=74)
     if long:                                                                           # the locker under the bunk: its flap, one from each side

@@ -572,7 +572,7 @@ def _cut(whole: Piece, slot: str) -> Piece:
         if not slot:
             return replace(m, parts=parts, lamps=lamps, seen=m.parts)
         nodes = {p.node for p in parts}
-        return kit.Model(parts, None, lamps, doors={n: d for n, d in m.doors.items() if n in nodes or any(m.doors[k].on == n for k in nodes if k in m.doors)})
+        return kit.Model(parts, None, lamps, doors={n: d for n, d in m.doors.items() if n in nodes or any(m.doors[k].on == n for k in nodes if k in m.doors)}, made=m.made)
     # 0885a: the levels after ``near`` are thinned from it. The whole type is thinned, then cut: slices thinned one by one would not meet
     mod = replace(t, id=f"{t.id}-{slot or 'core'}", make=make, **{k: make for k in ("light", "distant") if hasattr(t, k)})
     return replace(whole, module=mod, v=Values(mod, whole.v._got))

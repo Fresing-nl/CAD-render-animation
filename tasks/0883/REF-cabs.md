@@ -24,3 +24,19 @@ Each row of the table says which. `tools/cab_measure.py` holds all numbers besid
 **The roof deflector of the round nose's sleeper** ends at 3.90 m: with the chassis of 0883e and its tyres the truck then stays under 4.00 m.
 
 **Part 2** (opened 25 Dec 2026): how long a nose may be: Directive 96/53/EC article 9a and Decision (EU) 2019/984 (from 1 Sep 2020), <https://eur-lex.europa.eu/eli/dec/2019/984>. Both cabs' lamps are placed by UN R48 as 0836a read it.
+
+# The real cabs 0883c was measured on
+
+Links only, opened on 25 and 26 Dec 2026.
+
+| For | What | Where |
+| --- | --- | --- |
+| Type 2 | Volvo FH before 2012, extra high sleeper · high sleeper: drawings with sizes | <https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FH-XHSL_Eng_03_1282249.pdf> · <https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FH-HSLP5_Ger_01_312416335.pdf> |
+| Type 2 | Scania 4 series, R: pictures from many sides | <https://en.wikipedia.org/wiki/Scania_4-series> · <https://en.wikipedia.org/wiki/Scania_PRT-range> |
+| Types 2, 3 | Scania's cab sizes beside each other (page 43) | <https://www.scania.com/content/dam/scanianoe/market/au/experience-scania/spec-sheets/Tailored-for-perfect-fit.pdf> |
+| Type 3 | Volvo FL day · sleeper · crew cab: drawings with sizes | <https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FL-DAY2_Eng_03_337547153.pdf> · <https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FL-SSLP2_Eng_03_337548976.pdf> · <https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FL-CREW2_Eng_03_337547152.pdf> |
+| Type 3 | Volvo FL 4x2: chassis, tyres, picture of the front corner | <https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fl42r512l_gbr_eng.pdf> |
+| Parts | Volvo: sun visors, roof deflectors | <https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/VISIFL_Eng_02_339203760.pdf> · <https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/AIRFLOW_Eng_04_339504346.pdf> |
+
+**How:** as above: the sizes a drawing gives in mm set its scale, the rest was read off it in pixels (about ± 10 mm). Steps in depth without a drawing are estimated from photographs (± 10 – 15 mm);
+each row of the page's table says which. **Our own, no source gives it:** the long day cab (between day cab and sleeper), how far the cabs move on their springs, the tilt angles (60, 55 and, with four doors, 40 degrees).
