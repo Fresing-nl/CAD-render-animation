@@ -15,7 +15,7 @@
 
 ## Report (26 Dec 2026, Claude Code on the web, `claude/determined-hypatia-0av7vm`)
 
-**Result:** 33,420 uneven places → 7,310 on 25 groups of vehicles, boats and ships, by mending the kit they share. How bad they are together: see `tasks/0910/FOUND.md` (the list, worst first, per group). **The page to look at: `tasks/0910_page/index.html`** (before | after, and the worst left of each group).
+**Result:** 33,420 uneven places → 7,310 on 25 groups of vehicles, boats and ships, by mending the kit they share. How bad they are together: see `tasks/0910/FOUND.md` (the list, worst first, per group). **The page to look at: `tasks/0910_page/index.html`** (before | after, and the worst left of each group). As an artifact: https://claude.ai/artifact/DRPmT9YAYMuNZePJK9mSj3
 
 **What changed**
 - `core/vehicles/kit.py`: flat faces keep their own shine everywhere (`FLATS`); `rbox` knows its exact shine; `rounded` without a number takes as many pieces as keep within 0.5 mm; `light_right` / `lit` = the last step, right shine at the corners of cuts and pressings; rolled edges, scaled pieces and needles in castings. Seven causes, a table in FOUND.md. `bake.CODE` holds `kit.DRAWN`: what a PC kept is made again.
@@ -33,5 +33,5 @@
 - Not looked at: what was still being built on 26 Dec (named in FOUND.md), and twelve of eighteen ship designs. The new test looks at the first design of each kind when it lands; a kind over 60 turns that branch's run red, with the places named.
 - `tests/data` of 0893a (above).
 
-**Runs:** 2 full. The first (51877773165, before the last kit changes) was meant as a lane run, but `kit.py` stands on too much; two pieces hung at GitHub's checkout. The second (51894978079) is the `[full run]`: one piece red, the real-app sling table's window (a slow runner, nothing of this task), run again alone.
+**Runs:** 2 full. The first (51877773165, before the last kit changes) was meant as a lane run, but `kit.py` stands on too much; two pieces hung at GitHub's checkout. The second (51894978079) is the `[full run]`: one piece red, the real-app sling table's window (a slow runner, nothing of this task); run again alone it passed: green.
 **Model · effort:** Opus · Medium: right; most of the time was measuring, not thinking.
