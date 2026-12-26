@@ -587,6 +587,7 @@
 "poses.pose",
 "queue.again",
 "queue.schemes",
+"queue.server",
 "queue.start_later",
 "queue.still",
 "queue.time_first",
@@ -1083,6 +1084,7 @@
 "poses.pose",
 "queue.again",
 "queue.schemes",
+"queue.server",
 "queue.start_later",
 "queue.still",
 "queue.time_first",
@@ -8566,6 +8568,7 @@
 ],
 "pccheck": [
 "lifting.place",
+"lifting.place_numbers",
 "lifting.hooks",
 "lifting.mobile_look",
 "lifting.crawlers",
@@ -8573,7 +8576,7 @@
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "0.2.656",
+"changed": "0.2.689",
 "workspaces": [
 "lifting"
 ],
@@ -9181,7 +9184,7 @@
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "0.2.354",
+"changed": "0.2.689",
 "workspaces": [
 "lifting"
 ],
@@ -12088,6 +12091,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Graphics card"
+},
+{
+"id": "queue.server",
+"title": "Render on a server of your own: your other computer's graphics cards, this PC stays free",
+"family": "queue",
+"panel": "FRESING_PT_queue",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "render_on",
+"guide": "render-server",
+"tour": [
+"renderserver"
+],
+"pccheck": [
+"queue.server"
+],
+"lesson": "",
+"since": "0.2.689",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Render server"
 },
 {
 "id": "queue.schemes",
