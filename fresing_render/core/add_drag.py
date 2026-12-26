@@ -21,8 +21,8 @@ OVER = 56.0                  # px at UI scale 1: past the time line's side by th
 REST_S = 30.0                # s without a move over the panel: the watch ends (Blender saves by itself only without one)
 MIN_ROOM = 5.0               # px: ``core.anim_bars.ROW_MIN``
 
-NO_ROOM = "the time line is too low to show it: drag its top edge up, or click the row"
-FOLDED = "The time line is folded: drag its top edge up, or click the row"
+NO_ROOM = "the time line is too low to show it: press More rows on it, or click the row"
+FOLDED = "The time line is folded: press More rows on it, or click the row"
 STATUS = "Drag '{name}' onto the time line and let go · Shift: any frame · Esc: stop"
 
 

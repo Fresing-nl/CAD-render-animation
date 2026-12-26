@@ -1910,6 +1910,52 @@ def anim_add_drag(ctx):
     return f"six drags = six clicks; nothing written before the release; a mouse move beside 60 keys {ms:.1f} ms"
 
 
+@line("anim.more_rows", "More rows on the time line: a row for everything in the film", "next",
+      what="Task 0856f: a film with a pose, two cameras, two joints at the same time and a title card – on the app's low time "
+           "line not all of it shows and a drag names the button; at the height More rows gives, every row stands there with "
+           "its name, at 100, 125, 150 and 200 % text size and never over half the window", order=2516)
+def anim_more_rows(ctx):
+    from ...blender import anim_bars, animation, cameras, joints, ops_add_drag as D, ops_key_states as K, states
+    from ...core import add_drag, anim_bars as core
+    scene = ctx.fresh(CRANE_A)
+    scene.fresing.bars_view = "STATES"
+    j = _boom_joint(scene)
+    joints.set_value(j, 0.5)
+    states.save_pose(scene, "Up")
+    joints.set_value(j, 0.0)
+    for name, way in (("Front", "ISO"), ("Side", "ISO_BACK")):
+        cameras.add_camera(scene, way, name=name)
+    for kind, name, t in (("CAMERA", "Front", 0.0), ("POSE", "Up", 3.0), ("CAMERA", "Side", 3.0), ("TITLE", "", 0.0)):
+        ok, text = K.add(scene, kind, name, at=t)
+        _check(ok, f"'{name or kind}' at {t:g} s: {text}")
+    a = animation.active(scene)
+    for kind in ("SHOW", "JOINT", "MOTOR"):
+        b = a.blocks.add()
+        b.kind, b.joint, b.start, b.duration = kind, j.name, 3.0, 2.0
+    animation.resolve_times(a)
+    bars = anim_bars.state_bars(scene, a)
+    extras = anim_bars._extras(scene, a, bars)
+
+    def x_of(t):
+        return 40 + 175 * t
+    low = core.lay_out_states(bars, x_of, core.LOW - 27, extras=extras)
+    _check(low.hidden or low.unseen, "the low time line shows everything already")
+    said = []
+    for scale in (1.0, 1.25, 1.5, 2.0):
+        rows = core.rows_wanted(bars, extras, True, 175.0, scale)
+        high = core.more_height(rows, 27 * scale, 1440, scale)
+        lay = core.lay_out_states(bars, x_of, high - 27 * scale, scale, extras=extras)
+        _check(high <= 720 and not lay.hidden and not lay.unseen and lay.text,
+               f"at {scale * 100:.0f} %: {high} px, {lay.hidden} steps and {lay.unseen} other things left out")
+        said.append(f"{high} px at {scale * 100:.0f} %")
+    for height, want in ((30, True), (253, False)):
+        d = D.held(scene, ("POSE", "Up", ""), 8.0, D.Line(height=height))
+        _check((add_drag.NO_ROOM in d.ghost.words) == want, f"held over a time line of {height} px it says {d.ghost.words!r}")
+        d.leave()
+    K.forget()
+    return f"{rows} rows: " + ", ".join(said)
+
+
 @line("anim.film_things", "Saved scenes, visibility sets, labels, cards and music on the time line", "0.2.681",
       what="Task 0856g: a saved scene put on the time line with one click – at its moment the crane stands in its pose, the "
            "camera at its place, the trolley hidden –, everything shown again, a label during one step, a picture card moved "

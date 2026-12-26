@@ -1298,6 +1298,8 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         row.active = s.anim_bars
         row.label(text="Drawn as")
         row.prop(s, "bars_view", expand=True)
+        from . import more_rows                               # task 0856f (it is in the time line's header too)
+        more_rows.button(layout, context, " on the time line")
 
         if 0 <= a.blocks_index < len(a.blocks):
             b = a.blocks[a.blocks_index]
