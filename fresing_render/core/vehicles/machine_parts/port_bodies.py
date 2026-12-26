@@ -395,7 +395,7 @@ def truck(L):
             hw = min(hb + .10, .64, ty - tr - .05 if ty else .64)
             mat = "white" if old else "body"
             q = [(e0, zt - .05), (e1, zt - .05), (e1 - (.10 if old else .34), ze1 - (.02 if old else .12)), (e1 - (.16 if old else .70), ze1), (e0, ze0)]
-            H = prism(cross(rounded(q, [0, .02, .06, .10, .03], pick(6, 2, 1))), SIDE, -hw, hw)
+            H = prism(cross(rounded(q, [0, .02, .06, .10, .03], pick(9, 3, 1))), SIDE, -hw, hw)
             if K.close():
                 xm_ = (e0 + e1) / 2 - .1
                 H = H - prism(cross([(xm_, -2), (xm_ + .006, -2), (xm_ + .006, 2), (xm_, 2)]), TOP, zt + .06, ze0 + .5) ^ (prism(cross(K.grown(np.array(rounded(q, .02, 2)), .02)) - cross(K.grown(np.array(rounded(q, .02, 2)), -.010)), SIDE, -hw - .1, hw + .1))
@@ -467,7 +467,7 @@ def way_up(b, v, cab, half, side, clear):
     b.add(*X.tread("PLATFORM", xa, c1 - .02, y0, y1, zp))
     for x in (xa + .05, c1 - .09):
         b.add(rbox("PLATFORM POST", "blackpaint", (.05, .05, zp - side[1] - .015), (x, y1 - .06, (zp + side[1]) / 2 - .012), 0, 0))
-    w0 = min(max(y0, clear + .04), y1 - .30)
+    w0 = min(max(y0, clear + .07), y1 - .27)
     k, x, z = 0, c1 - .02, zp
     while z - .27 > top(x + .30) + .10 and k < 7:
         k, x, z = k + 1, x + .27, z - .27
