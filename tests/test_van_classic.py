@@ -70,6 +70,17 @@ def test_the_same_outline_from_far(face):
         assert np.abs(a.min(0) - b.min(0)).max() < .03 and np.abs(a.max(0) - b.max(0)).max() < .03, level
 
 
+@pytest.mark.parametrize("face", FACES)
+def test_two_colours_from_far(face):
+    """Further away than Traffic the skin is coarse, yet the roof keeps the colour above the line and the sides the one below it, cut at the line itself."""
+    import van_sheet as S
+    m = S.made("classic", "glazed van_face=" + face, "distant")
+    C = sys.modules[F.module("van", "classic").make.__module__]
+    low, up = (np.concatenate([p.V[p.T].reshape(-1, 3) for p in m.parts if p.name == "BODY" and p.zone == z]) - [0, 0, C.RIDE] for z in (0, 1))
+    assert up[:, 2].max() > 1.85 and len(low) > 100
+    assert C.above(low, C.F.FACES[face]).max() < .03 and C.above(up, C.F.FACES[face]).min() > -.03
+
+
 def test_the_later_face_is_longer_and_its_words_say_so():
     size = [F.FRAME.layout(new(form="glazed", van_face=f)).size() for f in FACES]
     long = [s.front - s.rear for s in size]

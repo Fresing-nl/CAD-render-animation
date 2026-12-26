@@ -505,9 +505,66 @@ def two_tone(v, face, van):
 BACK, FLOOR, TRACK = -.430, .480, (.688, .695)
 
 
+def for_far(v):
+    """The van without what is too small to be seen from there: its triangles are worth more in the outline."""
+    m = make(v)
+    m.parts = [p for p in m.parts if not p.name.startswith(("DRIP RAIL", "AIR SLOT LIP", "ENGINE", "PLATE HOOD", "PLATE LAMP", "INDICATOR BEZEL", "TAIL LAMP BEZEL")) or p.name == "ENGINE LID"]
+    return m
+
+
 def distant(v):
-    """Further away than Traffic."""
-    return far_off(make, v)
+    """Further away than Traffic, in its two colours: the thin skin is cut along the dividing line (a white roof that turned red far away would show)."""
+    face, limit = F.FACES[v.face], van_kit.MOST["distant"]
+    for less in range(70, 400, 30):
+        m = far_off(for_far, v, limit - less)
+        m.parts = [q for p in m.parts for q in (cut_in_two(p, face) if p.mat == "body" and not p.lamp else [p])]
+        if van_kit.triangles(m.parts) <= limit:
+            break
+    return m
+
+
+def cut_in_two(p, face):
+    """A coarse piece in two along the dividing line itself: every triangle it runs through is cut there (those of the nose in four first, so the V keeps its shape)."""
+    V, T = [tuple(q) for q in p.V - [0, 0, RIDE]], p.T
+    off = lambda P: (lambda s: np.where(np.abs(s) < .025, 0, s))(above(P, face))                          # noqa: E731 – a corner nearly on the line counts as on it: no slivers
+    s = off(np.array(V))
+    split = lambda s, T: (s[T].min(1) < 0) & (s[T].max(1) > 0)                                                 # noqa: E731
+    N = np.array(V)[T]
+    more = (N[:, :, 0].min(1) > .55) & (split(s, T) | (off(N.mean(1)) * s[T].mean(1) < 0)) if face.id == "split" else np.zeros(len(T), bool)
+    if more.any():
+        P = N[more]
+        M = (P + np.roll(P, -1, 1)) / 2
+        at = len(V) + 3 * np.arange(len(P))[:, None] + np.arange(3)
+        V += [tuple(q) for q in M.reshape(-1, 3)]
+        a, b, c = T[more].T
+        x, y, z = at.T
+        T = np.concatenate([T[~more], np.stack([a, x, z], 1), np.stack([x, b, y], 1), np.stack([z, y, c], 1), np.stack([x, y, z], 1)])
+        s = off(np.array(V))
+    out = {0: [], 1: []}
+    met = {}
+
+    def between(a, b):
+        k = (min(a, b), max(a, b))
+        if k not in met:
+            lo, hi = (np.array(V[q]) for q in (k if s[k[0]] < s[k[1]] else k[::-1]))
+            for _ in range(12):
+                q = (lo + hi) / 2
+                lo, hi = (q, hi) if above(q[None], face)[0] < 0 else (lo, q)
+            met[k] = len(V)
+            V.append(tuple((lo + hi) / 2))
+        return met[k]
+    for t in T.tolist():
+        up = [bool(s[q] > 0) for q in t]
+        if s[t].min() >= 0 or s[t].max() <= 0:
+            out[int(s[t].sum() > 0)].append(t)
+            continue
+        i = up.index(sum(up) == 1)                                                                # the corner that is alone on its side
+        a, b, c = t[i], t[(i + 1) % 3], t[(i + 2) % 3]
+        d, e = between(a, b), between(a, c)
+        out[int(up[i])].append([a, d, e])
+        out[int(not up[i])] += [[d, b, c], [d, c, e]]
+    W = np.array(V) + [0, 0, RIDE]
+    return [replace(van_kit.part(p.name, p.mat, W, np.array(t), 35, p.node), zone=z) for z, t in out.items() if t]
 
 
 def seam(v):

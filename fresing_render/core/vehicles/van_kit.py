@@ -1078,7 +1078,7 @@ AWAY = ("BADGE", "GRILLE FIN", "STOP LAMP HOUSING", "MIRROR ARM", "DOOR HANDLE",
 PLAIN = [False]                                                                                     # the sheet without its folds, for further away
 
 
-def far_off(make, v):
+def far_off(make, v, limit=0):
     """A van for further away from its own ``make``: Traffic's, drawn on the smooth sheet, as one skin. -> ``kit.Model``"""
     PLAIN[0] = True
     try:
@@ -1086,7 +1086,7 @@ def far_off(make, v):
             m = make(v)
     finally:
         PLAIN[0] = False
-    m.parts = distant(light_only(m.parts))
+    m.parts = distant(light_only(m.parts), limit)
     return m
 
 

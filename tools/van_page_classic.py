@@ -36,7 +36,7 @@ DRAW = {
     "parts_split": (BUS + " bumper=classic_guards bumper_guard=bar headlamps=classic_yellow mirrors=classic_round rim=whitewall", BLUE, WHITE, "corner"),
     "parts_curved": (LATE + " bumper=classic_chrome headlamps=classic_led grille=classic_bars mirrors=classic_round rim=slots", ORANGE, WHITE, "corner"), "parts_spare": ("glazed badge=classic_spare bumper=classic_guards", GREEN, WHITE, "front"),
     "dusk": (BUS, RED, WHITE, "corner", "--dusk"), "dusk_rear": (LATE, GREEN, WHITE, "rear", "--dusk"),
-    "levels": (BUS, RED, WHITE, "4.6,-9.2,2.1 -1.0,2.2,.7 38 .5", f"--row={BUS}:close,{BUS}:near,{BUS}:light,{BUS}:distant", "--apart=2.6")}
+    "levels": (BUS, RED, WHITE, "12.5,-7.6,2.9 -1.0,-3.9,.75 42 .42", f"--row={BUS}:close,{BUS}:near,{BUS}:light,{BUS}:distant", "--apart=2.6")}
 
 
 def draw(folder, only=()):

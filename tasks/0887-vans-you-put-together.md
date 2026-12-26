@@ -263,7 +263,8 @@ Pictures for his OK: both faces from the front corner, front, side and rear corn
 - **Bodies, each with either face:** closed · crew · half and all round windows (the early bus also with eight small roof windows) · pick-up with single and crew cab on a bed of its own (flaps, slats, canvas) · camper: lifting roof down or up, fixed high roof, awning, curtains.
 - **Engine at the rear:** a power of its own in 0887a's frame, with the raised floor at the rear, the engine lid, air slots (nine pressed ones, or the later sickle) and no bonnet.
 - **Paint:** one colour or two along the dividing line · restored, well kept, faded, rusty. Badge, lamp rings and line are our own.
-- **Slots (0903a's way):** bumper, rear bumper, headlamps, badge, mirrors, grille (later face only): ten own parts beside the van's own, two or three choices a place, checked on both faces. The large van's slot list was taken from 0903c.
+- **Slots (0903a's way):** bumper, rear bumper, headlamps, badge (or a spare wheel, early face only), mirrors, grille (later face only): ten own parts beside the van's own, two or three choices a place, checked on both faces. The large van's slot list was taken from 0903c.
+- **Lamps:** the brake light is a glass of its own beside the tail light (GitHub's run asked for it).
 - **Random** gives it seldom (weight .15 against 1 and more for the others), as private van, bus, camper or pick-up; the trades of 0887h decide where it is seen.
 
 **Compared with twelve photos of real ones, from fitted cameras, three rounds:**
@@ -281,12 +282,13 @@ Pictures for his OK: both faces from the front corner, front, side and rear corn
 | triangles of the van: Close-up / Normal / Traffic / further away | 98,000 (roof windows) / 47,400 / 5,600 / 970 | – / 46,700 / 5,100 / 980 |
 | whole, the same | 124,000 / 53,700 / 7,300 / 1,300 | – / 53,000 / 6,700 / 1,300 |
 
-Outline from the front and the corners: Traffic within 20 mm, further away within 60 mm (99 % of it). From the side the later levels are up to 115 mm off in the gap over the wheels only.
+Outline from the front and the corners: Traffic within 20 mm, further away within 60 mm (99 % of it). From the side the later levels are up to 115 mm off in the gap over the wheels only. Further away the coarse skin is cut along the dividing line, so a white roof stays white.
 
 **Added to 0887a's frame, for any van** (`tasks/0887/VAN-API.md`, "Added with the classic van"): a type's own words and odds, a dividing line, a bed of its own, other rims, the condition of the paint.
 
 **Tests:** `tests/test_van_classic.py` (glass, sizes, limits of every body with both faces, outline from far away, nothing in the wheels' way, beds, slots, 120 random ones); `tools/van_measure.py` knows its underside.
 **Subagents:** one, the third comparison. **Sites that were blocked** (drawings, the maker's press page) were not needed: photos and the maker's published sizes were enough.
+**GitHub runs:** three stopped by newer pushes while building; the first full one (51887729319) had 5 tests of the shared van and slot files that did not know this van, and one that is not ours: with every new test file a full run passed the rule's 178 jobs. `TARGET_MIN` 7 as in 0908a (the same lines) and the van tests' real times: 165 jobs. The full run after it: RUNLINE
 **Model · effort:** Opus · High, right for it: the shape is new geometry throughout.
 **Open:** queues when 0883a, 0883e, 0887a, 0903a and 0887b are on `main`. 0903c (`claude/kind-lamport-3tl7ah`) also changes the list `REAL` in `tests/test_slots.py`: keep both names there.
 
