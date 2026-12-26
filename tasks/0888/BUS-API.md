@@ -42,6 +42,9 @@ The shapes there now are plain ones of the right size. **Better ones: give them 
 
 A type's `Level` says how high everything is (one choice of "Floor"). Its `bands` cut the side into strips from the skirt to where the roof begins, each filled from front to rear with bays of its own `widths`; the first width is the usual one, the others fill up what is left; a post of less than about 0.4 m takes the rest. **So no bay is ever cut.** Doors go through as many bands as they are high; a wheel arch cuts only the lowest band; opposite the front door is the driver's window. The second door moves by up to `slack` so that the posts get small.
 
+- `Band(…, fill=True)` (0888b, the city bus): no post is left; every stretch between doors and wheels takes bays of `widths[0]`, its last one takes what is over (half to one and a half as long).
+- `Level(fairing=…)` = metres the painted roof edge stands above the roof deck (`v.fairing`); the units on the roof lie between the edges. `Bus(arch=…)` = metres of the arch beyond the tyre, each way.
+- `v.pane == "sign"`: the first window behind the front door, on the doors' side: the line's number stands in it.
 - `between="flap"`: panels between the first and the last axle are the module `flap` (luggage).
 - `floor_rear` and `up`: behind the second door the floor and the band edges are higher ("low entry").
 - A bay knows its own `v.length`, `v.z0`, `v.z1`; a window also `v.glass` = (lower, upper edge of the pane) and `v.pane` = glazed · closed · emergency. A front and a rear can ask for `v.bands` = ((from, to, glass from, glass to), …) of the side it meets, so the pane line runs on.

@@ -1,0 +1,36 @@
+# The way a bus is drawn (task 0888b) – for 0888c and d
+
+Worked example: the city bus. `buses/city_ends.py` = front and rear, `bus_parts/sides.py` = windows, panels, arches, `bus_parts/doors.py`, `bus_parts/base.py` = roof edge, `buses/_floors.py` = heights and bays. Tools: `core/vehicles/bus_kit.py`.
+Read `tasks/0887/VAN-WAY.md` first (it all counts here too), then `BUS-API.md` (how a type is handed to the frame).
+
+## The order that worked
+
+1. **Numbers from photos.** Fit a camera to each photo with what is known (length, wheelbase, width, tyre), then read glass, doors and joints (`REF-buses.md` part 2). Links only, no picture in the repository.
+2. **Heights and bays first** (`_floors.py`): skirt line, lower edge of the glass, band above it, roof edge. They make the bus; nothing on the front saves a wrong band.
+3. **The ends** are a van's skin cut off where the sides begin: `nose(…)` = the outline of the middle, `sides(…)` = the half width as the tiles have it, two plan lines (`LOWER`, `UPPER`). Then all words of `van_kit.Sheet` work: `cut`, `sunk`, `strip`, `girdle`.
+4. **`End.meet`** lays the end's roof line exactly on the tiles' (`shoulder`). **`End.calm`** gives each pane one even bend, also after thinning. `End.finish(limits, turn=True)` turns a rear round.
+5. **The sides** are flat tiles: `Tile.sheet` (turned edge, real joint, dark behind it), `Tile.glazed` (pane, black print, joint).
+6. **Measure** `tools/bus_measure.py <type>` (a block in `REAL`), **look** `tools/bus_sheet.py <type> --shots … --keep <folder>`, page `tools/bus_page.py`.
+
+## What makes it real, by how much it helped
+
+- **One black band of glass** from the screen round the corner to the rear: panes glued over the pillars, 12 mm joints, the lower edge falling at the driver.
+- **One looks through**: tinted glass (not black), seats, yellow poles, daylight on the other side; at dusk the inside brighter than the street (`Lamp("inside", …, power=150)` per tile).
+- **A calm screen.** Look at it in the striped light: a pane with few points tears the mirrored picture.
+- **The painted roof edge** (`fairing`), round, 0.25 m above the deck, with the units between. A flat roof with boxes on it says "model".
+- **Two colours**: skirt, arches and bumpers in the second one (`SKIRT`), a line at 0.69 m.
+- **Doors as frames**: black frame round each leaf, seal between, bar inside, a dark pillar with arms behind.
+- Wheels flush (3 mm before the side), arch with 0.6 m of depth. Letters of lamps behind the glass, not on it.
+
+## Traps
+
+- A tile is drawn on the left; on the right it is mirrored. Text must be named "… SIGN LAMPS" (`modular.readable` keeps it readable).
+- `resample` closes a line unless told `False`.
+- Road lamps have places (R48: `lamps.places`): position lamps within 0.40 m of the side, indicators below 1.50 m – the second pair high up is allowed on a bus and left out of the test by its name (`turn_high`, `stop_high`). A lit sign is the kind `sign`.
+- Bays follow the doors: another door pattern gives other bays. Do not tune the picture of one length only; look at two.
+- An end takes 5 – 8 s at each level, so tests keep made shapes in one folder (`kept` in `tests/test_bus_frame.py`).
+- What hangs on the side stays behind the front's joint (x < -0.5): the front goes back round the corner.
+
+## Triangles (whole bus: 300,000 / 60,000 / 6,000 / 300)
+
+The city bus: about 105,000 at Close-up, 47,000 at Normal, 3,200 in Traffic. Limits per piece: `bus_frame.BUDGET`.
