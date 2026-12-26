@@ -6,6 +6,7 @@ import math
 
 import numpy as np
 
+from .parts import facing, round_lamp
 from .van_kit import (FRONT, SIDE, Cut, Part, bar, cross, cutter, dress, grown_cut, halves, join, lamp_box, lamp_over, m3, number_plate, prism, rbox, rect, resample, revolve, solid, tagged, through, tube)
 from .van_people._seat import seats
 
@@ -101,6 +102,54 @@ def lens_box(s, L, lamps, nm, kind, y, z, w, h, back, r=.008, mask="bezel", ring
     if near:
         L.append(rbox("HEAD LAMP REFLECTOR", "reflector", (.004, w * .92, h * .90), c - [.020, 0, 0], .002, 1))
     return c
+
+
+def spot(s, y, z, back):
+    """A place ``back`` behind the front's sheet."""
+    return s.line([(y, z)], "front")[0][0] - [back, 0, 0]
+
+
+def mirror_lamp(s, L, lamps, nm, kind, y, z, r, back):
+    """A round lamp with a bulb: a deep mirror, the bulb in it behind a small cap, a bright rim."""
+    c, near, close = spot(s, y, z, back), s.near, s.van.close
+    if not near:
+        p = [tagged(facing(revolve("HEAD LAMP REFLECTOR", "reflector", [(0, 0), (r, 0)], 8, "x", 60), 1).moved(t=c), nm, "face")]
+    else:
+        n, t = 40 if close else 20, np.linspace(.12, 1, 14 if close else 6)
+        p = [tagged(revolve("HEAD LAMP REFLECTOR", "reflector", [(r * q, -.8 * r * (1 - q * q)) for q in t] + [(r + .004, .002)], n, "x", 60), nm, "reflector"),
+             tagged(revolve("HEAD LAMP SOURCE", "white_lamp", [(0, -.020), (.009, -.022), (.010, -.78 * r)], 12, "x", 50), nm, "source"),
+             revolve("HEAD LAMP MASK", "chrome", [(0, -.007), (.010, -.009), (.014, -.017), (.015, -.032)], 16, "x", 50),
+             revolve("HEAD LAMP MASK", "chrome", [(r + .001, -.010), (r + .002, .004), (r + .006, .005), (r + .008, -.010)], n, "x", 50)]
+        p = [q.moved(t=c) for q in p]
+    L.extend(p), lamps.append(round_lamp(nm, kind, c, r))
+
+
+def ring_lamp(s, L, lamps, nm, kind, y, z, r, back):
+    """A round projector: a glass ball in a dark tube with a bright rim."""
+    c, near, close = spot(s, y, z, back), s.near, s.van.close
+    if not near:
+        p = [tagged(facing(revolve("HEAD LAMP REFLECTOR", "reflector", [(0, 0), (r, 0)], 8, "x", 60), 1).moved(t=c), nm, "face")]
+    else:
+        n, t = 36 if close else 18, np.linspace(0, 1, 9 if close else 4)
+        p = [tagged(revolve("HEAD LAMP LENS", "lens_glass", [(r * q, .55 * r * np.sqrt(1.0001 - q * q)) for q in t], n, "x", 60), nm, "lens"),
+             tagged(revolve("HEAD LAMP SOURCE", "white_lamp", [(0, 0), (.62 * r, -.001)], 16, "x", 50), nm, "source").moved(t=[-.006, 0, 0]),
+             revolve("HEAD LAMP MASK", "chrome", [(r - .001, -.010), (r + .0005, .006), (r + .003, .007), (r + .004, -.010)], n, "x", 50),
+             revolve("HEAD LAMP MASK", "gloss", [(r + .003, -.010), (r + .005, .003), (r + .013, .002), (r + .014, -.020)], n, "x", 50)]
+        p = [q.moved(t=c) for q in p]
+    L.extend(p), lamps.append(round_lamp(nm, kind, c, r))
+
+
+def round_fog(s, L, lamps, y, z, r, tag="BUMPER FOG LAMP"):
+    """A round fog lamp in a plate of the bumper's plastic."""
+    c = spot(s, y, z, .040)
+    if not s.near:
+        p = [tagged(facing(revolve(tag, "lens_white", [(0, 0), (r, 0)], 8, "x", 60), 1).moved(t=c), "fog.L", "face")]
+    else:
+        n = 36 if s.van.close else 18
+        p = [tagged(revolve(tag, "lens_white", [(0, .008), (.6 * r, .005), (r, 0)], n, "x", 50), "fog.L", "face"),
+             revolve(tag + " RING", "bumper_black", [(r - .001, -.004), (r + .001, .010), (r + .008, .012), (r + .030, -.004), (r + .032, -.030)], n, "x", 50)]
+        p = [q.moved(t=c) for q in p]
+    L.extend(p), lamps.append(round_lamp("fog.L", "front_fog", c, r))
 
 
 def chambers(s, v, c, rows, bowl=.060, deep=.0, way=(1, -.55, 0), frame="gloss", look=("back", .84), guide=None, split="z"):
