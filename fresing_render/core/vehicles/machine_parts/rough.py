@@ -11,7 +11,7 @@ from . import _lift as L
 from . import truck_big_mid as MID
 from ._lift import FRONT, SIDE, TOP, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned
 from .truck_big import ASKS as BIG
-from .truck_big import arch_of, drive_axle, eye, front_beams, grip_plate, head, m_tail, name_on, pressed, spots, stack, steer_axle, stripes, tread
+from .truck_big import arch_of, drive_axle, eye, front_beams, grip_plate, head, lean, m_tail, name_on, pressed, spots, stack, steer_axle, stripes, tread
 from .truck_big_skin import fine
 from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, hit, skin
 
@@ -124,7 +124,7 @@ def fenders(m, v, q):
     n = np.gradient(P, axis=0)
     n /= np.linalg.norm(n, axis=1, keepdims=True)
     d = np.stack([-n[:, 1], n[:, 0]], 1)
-    m.two(slab("FENDER", "plastic", np.concatenate([P, (P + d * .018)[::-1]]), SIDE, y0, W - .002, .008), slab("FENDER", "plastic", np.concatenate([P[1:-1], (P + d * .055)[1:-1][::-1]]), SIDE, W - .024, W, .010))
+    m.two(slab("FENDER", "plastic", lean(np.concatenate([P, (P + d * .018)[::-1]])), SIDE, y0, W - .002, .008), slab("FENDER", "plastic", lean(np.concatenate([P[1:-1], (P + d * .055)[1:-1][::-1]])), SIDE, W - .024, W, .010))
     if m.near:
         m.two(*(tube("FENDER ARM", "blackpaint", [(x, q.half - .02, z), (x, W - .10, z)], .016, 12) for x, z in ((R * .42, t - .045), (-R * .55, t - .060))))
     for s in L.BOTH:
