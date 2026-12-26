@@ -228,11 +228,42 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 
 # 0847e – Tyres that squash, motion blur (V9)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0847c · **Area:** new `blender/vehicle_tyres.py`, the Drive step's box
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, full run going · **Branch:** `claude/gracious-brahmagupta-y7rnz2` · **Area:** new `blender/vehicle_tyres.py`, the Drive step's box
 
 1. A flat where the tyre stands and a bulge above it, by the load the ride gives per frame. Prototype "FR soft ground": branch `task/0300-study-soft-parts` (0.15 – 0.20 ms a tyre). Tyre pressure: Hard · Normal · Soft.
 2. Twin wheels, tracks left alone, a tyre made of several parts. Clash check and 3D page say what they do with it.
 3. **"Motion blur for this drive"**, one tick, off, with the reason beside it: at 25 pictures a second a five-spoke rim seems to turn backwards from 20 km/h. It says what it costs, measured.
+
+## Report 0847e (26 Dec 2026)
+
+**What changed**
+- **4 Motion > Vehicles on their wheels > Tyres:** Round · Hard · Normal · Soft. After Build & play each tyre stands on a flat and its walls bulge beside the ground, by
+  the weight the ride gives that wheel at that picture. The vehicle stands that much lower, and rides harder or softer. **Round is the start value** (as before),
+  so no existing film changes its look by itself – say so if new vehicles should start with Normal.
+- **Drive step > Motion blur for this drive**, off. On only for the pictures of that drive, in the film and in Render image; Stop puts Blender's settings back. The text
+  beside it gives this vehicle's own speed ("from 20 km/h" for the test car, 29 for the test truck) and what it costs.
+- Twin tyres bulge without touching; a tyre of several parts and a wheel of one part work (tried on the test car with its wheels joined into one part, not on a library vehicle); wheels in a track stay round and Build says so. The clash
+  check uses a tyre cut to its smallest radius (0 rows on the ground); the 3D page takes the tyres round and says that.
+- New: `core/vehicle_tyres.py`, `blender/vehicle_tyres.py`, `blender/vehicle_blur.py`, `blender/ops_vehicle_tyres.py`; tour stop "Soft tyres", PC check line
+  "A truck on soft tyres", two function entries, guide text and pictures, two guide questions. Hand-over: `tasks/0847/RIG-API.md` section 4.
+
+**Measured** (web machine, 4 cores, no graphics card)
+| What | Number |
+| --- | --- |
+| Normal tyres, standing still | test car gives 2 cm; test truck's soft tyres stand on flats of 38 – 45 cm |
+| Tyre against the ground, read back from Blender (what the tests hold it to) | 3 mm on a floor, 4 mm on slopes (18 % along, 12 % across), 6 mm in a bend |
+| The nodes against the sums (test limit) | 0.1 mm |
+| Playing | about 1 ms a tyre and picture (6 ms for the truck's six) – more than the study's 0.15 – 0.20 ms: a CAD tyre's wall is one strip high and is cut finer first, and its shading goes along |
+| Build, truck, 1 km (2,082 pictures) | 7.2 s round, 7.9 s with tyres |
+| Motion blur, test car, 960 × 540, Preview, processor | 23.1 s → 31.4 s a picture: about a third longer; the time said before a film counts it |
+
+**Left open**
+- What motion blur costs on the graphics card: only the owner's PC can say; the PC check line times it on the processor only.
+- In sunlight that just grazes a tyre's wall, short faint stripes can show above the flat (test truck, soft).
+- The 3D page's tyres reach a little way into the ground. Tyres squash on a drive only, not under "Try it" or in a pose.
+- The ground itself is not pressed in (0847d's ruts are a different thing).
+
+**Runs, model:** One `[full run]` pushed (651a1bcaa), its result is still open. Opus · Medium was right. No subagents. Locally: the tests of vehicles, drives, estimate, 3D page, guide and the lists.
 
 ---
 
