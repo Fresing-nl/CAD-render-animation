@@ -34,6 +34,7 @@ def plan(g) -> Plan:
 ABOUT = ("A crane on rubber tyres that loads and unloads ships at any quay: it drives beside the ship, puts four feet down and turns. A picture for scenes and films – it has no load "
          "chart, and nothing here says what it may lift.")
 MODULE = Machine("harbour_crane", "Mobile harbour crane", None, kind=("harbour_crane", "Mobile harbour crane"), sizes=SIZES, plan=plan, gives=("turns",), steers=("all",), tyres=("air",), offered=False, colour="RAL 1003", about=ABOUT,
-                 has={"body": ("port_mhc",), "weight": ("port_mhc_weight",), "drive": ("port_mhc_diesel",), "run": ("port_mhc_sets",), "place": ("port_mhc_cab",), "arm": ("port_mhc_boom",), "coupler": ("",), "tool": ("port_hook",), "legs": ("port_mhc_feet",)},
+                 has={"body": ("port_mhc",), "weight": ("port_mhc_weight",), "drive": ("port_mhc_diesel",), "run": ("port_mhc_sets",), "place": ("port_mhc_cab", "port_mhc_cab_box"), "arm": ("port_mhc_boom", "port_mhc_boom_box"), "coupler": ("",), "tool": ("port_hook",), "legs": ("port_mhc_feet",)},
                  usual={"size": "124", "things": ()},
-                 starts={"harbour_124t": ("Mobile harbour crane, 124 t", {}), "harbour_42t": ("Mobile harbour crane, 42 t", {"size": "42"})})
+                 starts={"harbour_124t": ("Mobile harbour crane, 124 t", {}), "harbour_42t": ("Mobile harbour crane, 42 t", {"size": "42"}),
+                         "harbour_box": ("Mobile harbour crane, box tower", {"arm": "port_mhc_boom_box", "place": "port_mhc_cab_box"})})
