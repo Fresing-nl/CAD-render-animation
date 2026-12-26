@@ -112,6 +112,13 @@ def sea(scene, hull, wind=5.0, foam=1.0, speed=0.0):
             V_.append(g.reshape(-1, 3))
             F_.append(np.stack([q, q + 1, q + c + 1, q + c], -1).reshape(-1, 4))
             n += c * c
+            if step > 1:                                                               # a flap under its neighbour: no gap where a coarse tile meets a fine one
+                e = np.r_[k * 0 + np.arange(c), np.arange(1, c) * c + c - 1, (c - 1) * c + np.arange(c - 2, -1, -1), np.arange(c - 2, -1, -1) * c]
+                w = g.reshape(-1, 3)
+                V_.append(w[e] + (w[e] - w.mean(0)) * [.02, .02, 0] - [0, 0, .04])
+                r = np.arange(len(e) - 1)
+                F_.append(np.stack([n - c * c + e[:-1], n - c * c + e[1:], n + r + 1, n + r], -1))
+                n += len(e)
     far = 9000.0
     V_.append(np.array([(-far, -far, -.16), (far, -far, -.16), (far, far, -.16), (-far, far, -.16)]))
     F_.append(np.array([(n, n + 1, n + 2, n + 3)]))
