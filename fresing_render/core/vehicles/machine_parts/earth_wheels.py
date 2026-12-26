@@ -7,8 +7,8 @@ from __future__ import annotations
 import numpy as np
 
 from .. import earth_kit as X
-from ..earth_kit import BOTH, K, drawn, math, pick
-from ..kit import Model, cross, prism, rbox, revolve, rounded, tube
+from ..earth_kit import BOTH, K, drawn, math, pick, rounded
+from ..kit import Model, cross, prism, rbox, revolve, tube
 from ._kit import SIDE, Run, Shape
 from .runs import ROWS, four
 
@@ -35,7 +35,7 @@ def tyre(R, w, q, style="block") -> list:
     half = [(r, v) for r, v in out if r < top[0][0] - .004] + top
     P = [(r, v * b) for r, v in half]
     ps = [X.turned("TYRE", "rubber", [(r, -y) for r, y in P[:-1]] + P[::-1], pick(50, 22, 9), pick(50, 46, 45))]
-    n = max(12, round(2 * math.pi * R / ({"block": .215, "bar": .245}[style] * (R / .67) ** .65)))
+    n = min(20, max(12, round(2 * math.pi * R / ({"block": .215, "bar": .245}[style] * (R / .67) ** .65))))
     step = 2 * math.pi * R / n
     o = np.array(BLOCK if style == "block" else BAR)
     if not K.close():
@@ -66,7 +66,7 @@ def rim(R, w, q, nuts=16, mat="rim_satin", drum="greypaint", hub=.34) -> list:
     case = [(0, -.20 * w), (g * .96, -.20 * w), (g * .96, d + .012), (q * .60, d + .012), (q * .60, d + .026), (g * 1.02, d + .034), (g, d + .040), (g * .97, h - .022), (g * .90, h), (g * .66, h), (g * .64, h - .008), (g * .30, h - .008), (g * .28, h + .006), (0, h + .006)]
     if not K.close():
         case = [case[i] for i in (0, 3, 7, 8, 13)]
-    out.append(X.turned("HUB", drum, case, pick(40, 14, 9), 34))
+    out.append(X.turned("HUB", drum, case, pick(44, 14, 9), 14))
     ring = lambda k, r, y, dd, mat_="zinc": [p for i in range(k) for p in X.screw((r * math.cos(i * 2 * math.pi / k), y, r * math.sin(i * 2 * math.pi / k)), (0, 1, 0), dd, mat_, washer=False)]      # noqa: E731
     if K.close():
         out += ring(nuts, q * .535, d + .024, .022 * (R / .67) ** .5) + ring(9, g * .78, h, .014 * (R / .67) ** .5, "castiron")

@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from ..kit import Model
 from .. import earth_kit as X
-from ..earth_kit import BOTH, drawn, pick
-from ._kit import SIDE, back_of, hooks_at, Arm, Bench, Field, Move, Node, Number, Option, Put, Ram, Rig, Shape, angle_xz, hose, linked, math, np, pinned, plate, rbox, rounded, tube  # noqa: F401
+from ..earth_kit import BOTH, K, drawn, pick, rounded
+from ._kit import SIDE, back_of, hooks_at, Arm, Bench, Field, Move, Node, Number, Option, Put, Ram, Rig, Shape, angle_xz, hose, linked, math, np, pinned, plate, rbox, tube  # noqa: F401
 
 
 def pin(v) -> tuple:
@@ -22,7 +22,7 @@ def reach(v) -> tuple:
     x, _y, z = v.arm
     px, pz, _o = pin(v)
     L = math.hypot(px - x, z - pz)
-    return L, -math.degrees(math.asin((z - .22) / L)), math.degrees(math.asin(min(.95, (v.height - z) / L))), -math.degrees(math.asin((z - pz) / L))
+    return L, -math.degrees(math.asin((z - min(.22 + .03 * L / 2.45, pz - .004)) / L)), math.degrees(math.asin(min(.95, (v.height - z) / L))), -math.degrees(math.asin((z - pz) / L))
 
 
 def work(v):
@@ -69,14 +69,14 @@ def arms(v):
     """Both arms from the pin at 0 to the bucket's pin at (``long``, 0): thick plates with cast eyes, the tube between them with the rocker's ears."""
     L, h, w, t = v.long, v.high, v.wide / 2, v.thick / 2
     s = h / .34
-    o = rounded([(-.34 * h, -.34 * h), (.30 * L, -.44 * h), (.70 * L, -.52 * h), (L - .02, -.34 * h), (L + .34 * h, -.30 * h), (L + .30 * h, .32 * h), (.80 * L, .36 * h), (.57 * L, .84 * h), (.30 * L, .60 * h), (.0, .36 * h), (-.36 * h, .34 * h)],
-                [.32 * h, 1.2 * s, 1.5 * s, .5 * s, .30 * h, .30 * h, 1.1 * s, .75 * s, 1.2 * s, .5 * s, .32 * h], pick(8, 4, 1))
+    o = rounded([(-.34 * h, -.34 * h), (.30 * L, -.44 * h), (.70 * L, -.52 * h), (L - .02, -.34 * h), (L + .34 * h, -.30 * h), (L + .30 * h, .32 * h), (.80 * L, .36 * h), (.57 * L, .84 * h), (.30 * L, .60 * h), (.40 * h, .37 * h), (-.36 * h, .34 * h)],
+                [.32 * h, 1.2 * s, 1.5 * s, .5 * s, .30 * h, .30 * h, 1.1 * s, .75 * s, 1.2 * s, .5 * s, .32 * h], pick(10, 9, 1))
     out, m, c = [], (.56 * L, .20 * s), (.52 * L, -.05 * s)
     for q in BOTH:
-        out.append(X.slab("LIFT ARM", "body", o, SIDE, q * w - t, q * w + t, pick(.008, .006, 0), seg=pick(2, 1, 1)))
+        out.append(X.slab("LIFT ARM", "body", o, SIDE, q * w - t, q * w + t, pick(.008, 0, 0), seg=pick(2, 1, 1)))
         for x, z, r in ((0, 0, .125 * s), (L, 0, .108 * s)):
             out += X.boss("ARM EYE", (x, q * w, z), t + .014 * s, r) if X.near() else []
-        out += X.pin("ARM PIN", (0, q * w, 0), t + .034 * s, .052 * s, q, 60) + X.pin("BUCKET PIN", (L, q * w, 0), t + .034 * s, .047 * s, q, 170)
+        out += X.pin("ARM PIN", (0, q * w, 0), t + .034 * s, .052 * s, q, 60) + X.pin("BUCKET PIN", (L, q * w, 0), t + .034 * s, .047 * s, q, 170) if X.near() else []
         # the lifting cylinder's pin on the inner side, in a boss of its own
         y0, y1 = q * (w - t), q * (w - .27 * s)
         out.append(tube("CYLINDER PIN", "castiron", [(c[0], y0, c[1]), (c[0], y1, c[1])], .052 * s, pick(24, 10, 5)))
@@ -86,10 +86,10 @@ def arms(v):
         zl = .30 * h
         out += X.few(X.pipe([(.10 * L, q * (w - t - .022), zl * .2), (.34 * L, q * (w - t - .022), zl), (.52 * L, q * (w - t - .022), zl * 1.5)], .012, .10), X.clamp((.26 * L, q * (w - t), zl * .72), (0, -q, 0), (1, 0, .3), 1, .03, .012))
         out += X.few(X.seam((.30 * L, -.435 * h), (.30 * L, .60 * h), q * (w + t), q, .006)) if h > .3 else []
-    r = .115 * s
-    out.append(X.turned("CROSS TUBE", "body", [(r * .8, -w + t - .002), (r, -w + t - .002), (r, w - t + .002), (r * .8, w - t + .002)], pick(36, 16, 6)).moved(t=(m[0], 0, m[1])))
+    r = .095 * s
+    out.append(X.turned("CROSS TUBE", "body", [(r * .8, -w + t - .002), (r, -w + t - .002), (r, w - t + .002), (r * .8, w - t + .002)], pick(36, 14, 6)).moved(t=(m[0], 0, m[1])))
     if X.near():
-        for q in BOTH:                                                # collars where the tube meets the arms, the rocker's two ears on it
+        for q in BOTH if K.close() else ():                           # collars where the tube meets the arms, the rocker's two ears on it
             out.append(X.turned("CROSS TUBE", "body", [(r * .9, 0), (r + .030 * s, 0), (r + .004, .035 * s), (r * .9, .035 * s)], pick(32, 14, 5)).moved(np.diag([1.0, -q, -q * 1.0]), (m[0], q * (w - t), m[1])))
             out.append(X.slab("ROCKER EYE", "body", rounded([(m[0] - .19 * s, m[1] - .16 * s), (m[0] + .19 * s, m[1] - .16 * s), (m[0] + .12 * s, m[1] + .14 * s), (m[0] - .12 * s, m[1] + .14 * s)], .10 * s, pick(7, 3, 1)), SIDE, *sorted((q * .125 * s, q * .165 * s)), pick(.004, 0, 0), seg=1))
         out += X.pin("ROCKER PIN", (m[0], 0, m[1]), .195 * s, .055 * s, 1, 90)
@@ -107,8 +107,8 @@ def z_rocker(v):
     h = v.wide / 2
     out = [X.slab("ROCKER", "castiron", o, SIDE, q * h - .34 * r, q * h + .34 * r, pick(.007, .004, 0), seg=pick(2, 1, 1)) for q in BOTH]
     if X.near():
-        out += [X.turned("ROCKER", "castiron", [(.9 * r, -h), (1.55 * r, -h), (1.55 * r, h), (.9 * r, h)], pick(30, 14, 5)), rbox("ROCKER WEB", "castiron", (.55 * r, 2 * h, (z1 - r) * .55), (x1 * .5, 0, 1.2 * r + (z1 - r) * .30), 0, 0),
-                rbox("ROCKER WEB", "castiron", (.55 * r, 2 * h, -(z0 + r) * .5), (x0 * .5, 0, -1.2 * r + (z0 + r) * .28), 0, 0)]
+        out += [X.turned("ROCKER", "castiron", [(.9 * r, -h), (1.55 * r, -h), (1.55 * r, h), (.9 * r, h)], pick(30, 14, 5)), rbox("ROCKER WEB", "castiron", (.55 * r, 2 * h, z1 - 5.2 * r), (x1 * .6, 0, (z1 - .8 * r) / 2), 0, 0),
+                rbox("ROCKER WEB", "castiron", (.55 * r, 2 * h, -z0 - 4.2 * r), (x0 * .6, 0, (z0 - .2 * r) / 2), 0, 0)]
     for q in ((x0, 0, z0), (x1, 0, z1)):
         out += X.pin("ROCKER PIN", q, h + .62 * r, .52 * r, 1, 90 if q[2] > 0 else -90)
     return Model(X.flat(out))
@@ -139,7 +139,7 @@ def bucket_ears(v):
         rr = [1.4 * r, .01, .01, 1.3 * r, 1.3 * r] if up else [1.65 * r, .01, .01, 1.65 * r]
         out.append(X.slab("BUCKET EAR", "castiron", rounded(o, rr, n), SIDE, y - .32 * r, y + .32 * r, pick(.004, 0, 0), seg=1))
     out += X.pin("BUCKET PIN", (x, 0, z), 2.15 * r, .56 * r, 1, 120)
-    out.append(rbox("EAR PLATE", "castiron", (.03, 2 * max(w - r, v.bend), v.high + r + .12), (v.long - .015, 0, (v.high - r - .12) / 2), pick(.004, 0, 0), pick(1, 0, 0)))
+    out.append(rbox("EAR PLATE", "castiron", (.03, 2 * max(w - r, v.bend), v.high + r + .07), (v.long - .015, 0, (v.high - r - .07 - .05) / 2), pick(.004, 0, 0), pick(1, 0, 0)))
     return Model(X.flat(out))
 
 

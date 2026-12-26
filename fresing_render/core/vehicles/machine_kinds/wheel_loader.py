@@ -15,7 +15,7 @@ TOOLS = ("bucket", "forks", "forks_move", "forks_turn", "clamp_bale", "coil_ram"
 
 def plan(g) -> Plan:
     wb, W, r = g.wheelbase, g.width, g.r1
-    s = r / .75
+    s, k = r / .75, r / .67
     under = .45 * s + .05
     floor = 2 * r + .16
     waist = -wb / 2
@@ -23,12 +23,12 @@ def plan(g) -> Plan:
     seat = (waist - .12 - room[0] / 2, 0.0)
     deck = floor + .34 * (g.top - floor) + .02
     back = seat[0] - room[0] / 2
-    mounts = {"back": Mount((g.rear + .018, 0.0, under + .12), (-1, 0, 0), W * .20), "hood": Mount((back - .5 * s, 0.0, deck - .02), (0, 0, 1), W * .16)}
+    mounts = {"back": Mount((g.rear + .018, 0.0, under + .12), (-1, 0, 0), W * .20), "hood": Mount((back - .5 * s, 0.0, deck - .12 * k * (.5 * s - .035) / (back - .035 - g.rear - .45 * k) - .004), (0, 0, 1), W * .16)}
     return Plan(g.rear, r + .10 * s, under, floor, deck, seat, room, (g.ax, 0.0, g.az), min(W - 2 * g.w1 - .20, 1.15 * s), g.face, waist=waist, mounts=mounts, exhaust=(back - .30 * s, -.24 * s, deck - .04), solids=((-wb - r, r, W / 2, 0.0, 2 * r, False), (back, seat[0] + room[0] / 2, room[1] / 2, floor, g.top, False)))
 
 
 MODULE = Machine("wheel_loader", "Wheel loader", None, kind=("wheel_loader", "Wheel loader"), sizes=SIZES, plan=plan, steers=("bent",), tyres=("air", "foam"), version=2,
-                 has={"body": ("loader", "loader_old"), "drive": ("diesel", "electric"), "run": ("four_block", "four_old"), "place": ("loader_cab", "loader_cab_old", "canopy"), "arm": ("loader",), "coupler": ("", "quick"), "tool": TOOLS},
+                 has={"body": ("loader", "loader_old"), "drive": ("diesel", "electric"), "run": ("four_block", "four_old"), "place": ("loader_cab", "loader_cab_old"), "arm": ("loader",), "coupler": ("", "quick"), "tool": TOOLS},
                  usual={"size": "12", "things": ("beacon",)}, colour="RAL 1004", about="Scoops and carries; it bends in the middle to steer.",
                  starts={"loader_12t": ("Wheel loader, 12 t", {}), "loader_5t": ("Wheel loader, 5 t", {"size": "5"}), "loader_20t": ("Wheel loader, 20 t", {"size": "20"}), "loader_52t": ("Wheel loader, 52 t", {"size": "52"}),
                          "loader_old": ("Wheel loader of the nineties, 12 t", {"body": "loader_old", "place": "loader_cab_old", "run": "four_old"})})

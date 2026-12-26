@@ -11,8 +11,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from .. import earth_kit as X
-from ..earth_kit import BOTH, K, drawn, few, math, pick, tube
-from ..kit import FRONT, SIDE, TOP, Door, Model, cross, m3, prism, rbox, revolve, rounded, solid
+from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded, tube
+from ..kit import FRONT, SIDE, TOP, Door, Model, cross, m3, prism, rbox, revolve, solid
 from ._kit import Mount, Place
 
 ROUND = m3.JoinType.Round
@@ -22,7 +22,7 @@ ROUND = m3.JoinType.Round
 class Look:
     front: tuple = ((.05, -.05), (.0, .16), (.0, .46), (.15, .93))    # its front edge from below, seen from the side
     back: tuple = ((.95, .93), (1.0, .50), (1.0, -.05))               # its rear edge from above
-    round_: tuple = (.06, .5, .9, .10, .10, .6, .06)                  # the corners' radii, metres
+    round_: tuple = (.06, 1.6, .9, .10, .10, 1.6, .06)                  # the corners' radii, metres
     panes: tuple = ((1, 2), (2, 3))                                   # between which points of the front edge a pane stands
     left: tuple = (("door", .035, .62, .02), ("pane", .66, .955, .34))      # (what, from, to, its lower edge)
     right: tuple = (("pane", .035, .50, .10), ("pane", .54, .955, .34))
@@ -82,8 +82,8 @@ def opening(f, inner, a, b, low, r=.055, hi=1.2):
 
 
 def round_(q, r):
-    n = pick(36, 18, 4)
-    P = q.offset(-r, ROUND, 2.0, n).offset(r, ROUND, 2.0, n).simplify(pick(.0004, .0015, .006)).to_polygons()
+    n = pick(40, 36, 4)
+    P = q.offset(-r, ROUND, 2.0, n).offset(r, ROUND, 2.0, n).simplify(pick(.00005, .00005, .006)).to_polygons()
     return np.asarray(max(P, key=lambda p: abs(cross(p).area())))
 
 
@@ -104,7 +104,7 @@ def close_(v, f):
     pts = f.side()
     skin = X.cushion(pts, k.round_, SIDE, c - w, c + w, r, n, pick(5, 3, 1))
     line = K._ccw(rounded(pts, k.round_, n))
-    shell = skin - X.cushion(K._ring(line, .045), 0, SIDE, c - w + .045, c + w - .045, 0)
+    shell = skin - X.cushion(K._ring(X.less(line), .045), 0, SIDE, c - w + .045, c + w - .045, 0)
     curve = X.Curve(pts, k.round_, SIDE, c - w, c + w, r)
     inner = K.grown(line, -k.posts)
     push = lambda q, a, b: prism(q if isinstance(q, m3.CrossSection) else cross(q), SIDE, a, b)       # noqa: E731
@@ -117,13 +117,13 @@ def close_(v, f):
         for what, f0, f1, low in sides:
             if what == "pane":
                 W = opening(f, inner, f0, f1, low)
-                frame = frame - push(W, a, b)
+                frame = frame - push(X.less(W, .0004), a, b)      # (the rubber lies over this edge)
                 glass.append((out, "SIDE", W * [-s, 1], where))
                 continue
             edge = opening(f, K.grown(line, -.020), f0 - .02, f1 + .015, low - .02, .06)
             gap = cross(edge)
-            leaf = (shell ^ push(gap.offset(-.004, ROUND, 2.0, 24), *sorted((yo - s * .060, yo + s * .1)))) - push(W := opening(f, K.grown(edge, -k.posts * .82), f0, f1, low + .035, .06), a, b)
-            frame = frame - push(gap.offset(.004, ROUND, 2.0, 24), a, b)
+            leaf = (shell ^ push(gap.offset(-.004, ROUND, 2.0, 48), *sorted((yo - s * .060, yo + s * .1)))) - push(X.less(W := opening(f, K.grown(edge, -k.posts * .82), f0, f1, low + .035, .06), .0004), a, b)
+            frame = frame - push(gap.offset(.004, ROUND, 2.0, 48), a, b)
             leaves.append((leaf, edge, s, yo))
             glass.append((door, "DOOR", W * [-s, 1], where))
     wide = w - k.posts - .012
@@ -135,8 +135,8 @@ def close_(v, f):
         L = np.linalg.norm(u)
         where = K.plane((A[0], c, A[1]), (0, 1.0, 0), u / L)
         lo, hi = .040 if i else .07, L - (.040 if j < len(F) - 1 else k.posts + .03)
-        o = rounded([(-wide, lo), (wide, lo), (wide, hi), (-wide, hi)], .055, pick(7, 4, 1))
-        frame = frame - prism(cross(o), where[0], -.10, .10).translate(tuple(where[1]))
+        o = rounded([(-wide, lo), (wide, lo), (wide, hi), (-wide, hi)], .055, pick(10, 9, 1))
+        frame = frame - prism(cross(X.less(o, .0004)), where[0], -.10, .10).translate(tuple(where[1]))
         glass.append((out, "FRONT", o, where))
         fronts.append((where, L, lo, hi))
     if k.rear:
@@ -144,15 +144,15 @@ def close_(v, f):
         u = np.array([B[0] - A[0], 0, B[1] - A[1]])
         L = np.linalg.norm(u)
         where = K.plane((A[0], c, A[1]), (0, -1.0, 0), u / L)
-        o = rounded([(-wide, z(k.rear) - A[1]), (wide, z(k.rear) - A[1]), (wide, L - k.posts - .03), (-wide, L - k.posts - .03)], .06, pick(7, 4, 1))
-        frame = frame - prism(cross(o), where[0], -.12, .12).translate(tuple(where[1]))
+        o = rounded([(-wide, z(k.rear) - A[1]), (wide, z(k.rear) - A[1]), (wide, L - k.posts - .05), (-wide, L - k.posts - .05)], .06, pick(10, 9, 1))
+        frame = frame - prism(cross(X.less(o, .0004)), where[0], -.12, .12).translate(tuple(where[1]))
         glass.append((out, "REAR", o, where))
     out.append(X.true(solid("CAB FRAME", k.frame, frame, 32), curve))
     for leaf, edge, s, yo in leaves:
         door.append(X.true(solid("CAB DOOR", k.frame, leaf, 32), curve))
         out += X.seal("DOOR SEAL", K.grown(edge, -.012) * [-s, 1], K.plane((0, yo - s * .055, 0), (-s, 0, 0), (0, 0, 1.0)), .012, .012)
     for to, name, o, where in glass:
-        to += K.pane_in(name, o, where)
+        to += X.pane(name, o, where)
     out += roof(v, f)
     out += outside(f, fronts, leaves, door)
     m = Model(out)
@@ -208,7 +208,7 @@ def roof(v, f) -> list:
     pad = .022 if k.pad else 0.0
     o = [(x0, c - y), (x1, c - y), (x1, c + y), (x0, c + y)]
     out = [X.pressed("CAB ROOF", k.roof, o, [.10, .12, .12, .10], TOP, z1 - k.high, z1 - pad, (.016, .046), pick(10, 5, 1), pick(6, 3, 1))]
-    if pad:                                                           # raised fields, as pressed roofs have
+    if pad and K.close():                                             # raised fields, as pressed roofs have
         i = [(x0 + .13, c - y + .15), (x1 - .16, c - y + .15), (x1 - .16, c + y - .15), (x0 + .13, c + y - .15)]
         out.append(X.pressed("CAB ROOF PAD", k.roof, i, .09, TOP, z1 - pad - .01, z1, (0, .016), pick(8, 4, 1), pick(4, 2, 1)))
     out.append(X.slab("ROOF GUTTER", "seal", rounded([(x0 + .02, c - y + .02), (x1 - .02, c - y + .02), (x1 - .02, c + y - .02), (x0 + .02, c + y - .02)], .09, pick(6, 3, 1)), TOP, z1 - k.high - .012, z1 - k.high + .004, 0))
@@ -240,15 +240,15 @@ def outside(f, fronts, leaves, door) -> list:
                                          rbox("DOOR HANDLE", "plastic", (.02, .018, .024), (0, -.045, .014), 0, 0), X.turned("DOOR HANDLE", "zinc", [(0, 0), (.008, 0), (.008, .004), (0, .004)], 12).moved(np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]]), (0, .066, .010))))]
         # the rail behind the door
         xr = x0 - .055
-        rail = K.through([(xr, yo - s * .004, f.z(.10)), (xr, yo + s * .05, f.z(.13)), (xr, yo + s * .058, f.z(.30)), (xr, yo + s * .05, f.z(.50)), (xr, yo - s * .004, f.z(.53))], pick(.03, .09, .4))
-        out.append(tube("CAB RAIL", "blackpaint", rail, .014, pick(10, 5, 3)))
+        rail = K.through([(xr, yo - s * .004, f.z(.10)), (xr, yo + s * .05, f.z(.13)), (xr, yo + s * .058, f.z(.30)), (xr, yo + s * .05, f.z(.50)), (xr, yo - s * .004, f.z(.53))], pick(.03, .04, .4))
+        out.append(tube("CAB RAIL", "blackpaint", rail, .014, pick(10, 4, 3)))
     if k.mirrors:
         for s in BOTH:
             zt = f.z(.86)
             at = np.array([f.front_at(zt) - .05, c + s * w, zt])
             d = k.mirrors
-            arm = K.through([at, at + [.05, s * d * .4, .02], at + [.09, s * d, .0], at + [.09, s * (d + .03), -.12], at + [.09, s * (d + .03), -.36]], pick(.03, .10, .3))
-            out.append(tube("MIRROR ARM", "blackpaint", arm, .011, pick(10, 5, 3)))
+            arm = K.through([at, at + [.05, s * d * .4, .02], at + [.09, s * d, .0], at + [.09, s * (d + .03), -.12], at + [.09, s * (d + .03), -.36]], pick(.02, .022, .3))
+            out.append(tube("MIRROR ARM", "blackpaint", arm, .011, pick(10, 4, 3)))
             w_ = K.against(at + [.045, s * (d + .03), -.23], (-1.0, -.34 * s, 0))
             o = rounded([(-.095, -.165), (.095, -.165), (.095, .165), (-.095, .165)], .04, pick(7, 3, 1))
             out += [X.pressed("MIRROR", "plastic", [(-.095, -.165), (.095, -.165), (.095, .165), (-.095, .165)], .04, K.FLAT, -.060, 0, (.022, .004), pick(7, 3, 1), pick(4, 2, 1)).moved(*w_), X.slab("MIRROR GLASS", "chrome", K.grown(o, -.012), K.FLAT, -.002, .0008, 0).moved(*w_)]
@@ -272,15 +272,16 @@ def seat(m, x, y, z, slim=1.0):
     """A driver's seat on its springs: ``x`` = the middle of the cushion, ``z`` = where the cushion lies."""
     f = lambda pts: [(x + a, z + b) for a, b in pts]                  # noqa: E731
     n, g = pick(7, 2, 1), pick(5, 1, 1)
+    big, mid = pick(2.5, .12, .12), pick(.5, .12, .12)
     P = lambda name, o, r, a, b, e: m.parts.append(X.pressed(name, "vinyl", f(o), r, SIDE, a, b, e, n, g))      # noqa: E731
     w = .24 * slim
     P("SEAT CUSHION", [(.245, -.02), (.255, .040), (.20, .078), (-.03, .062), (-.22, .070), (-.24, -.02)], [.02, .03, .05, .2, .03, .02], y - .150 * slim, y + .150 * slim, .012)
-    P("SEAT BACK", [(-.175, .060), (-.195, .24), (-.252, .50), (-.305, .60), (-.345, .60), (-.352, .48), (-.300, .21), (-.275, .060)], [.03, .3, .20, .028, .028, .2, .3, .03], y - .140 * slim, y + .140 * slim, .012)
+    P("SEAT BACK", [(-.175, .060), (-.195, .24), (-.252, .50), (-.305, .60), (-.345, .60), (-.352, .48), (-.300, .21), (-.275, .060)], [.03, big, mid, .028, .028, mid, big, .03], y - .140 * slim, y + .140 * slim, .012)
     for s in BOTH:                                                    # the bolsters beside, a little proud
         a, b = sorted((y + s * .152 * slim, y + s * w))
         P("SEAT BOLSTER", [(.255, -.03), (.265, .055), (.20, .100), (-.03, .084), (-.23, .092), (-.25, -.03)], [.03, .04, .06, .2, .04, .03], a, b, .026)
         a, b = sorted((y + s * .142 * slim, y + s * .228 * slim))
-        P("SEAT BOLSTER", [(-.145, .080), (-.160, .24), (-.228, .49), (-.300, .585), (-.350, .585), (-.355, .48), (-.300, .21), (-.275, .080)], [.03, .3, .20, .03, .03, .2, .3, .03], a, b, .026)
+        P("SEAT BOLSTER", [(-.145, .080), (-.160, .24), (-.228, .49), (-.300, .585), (-.350, .585), (-.355, .48), (-.300, .21), (-.275, .080)], [.03, big, mid, .03, .03, mid, big, .03], a, b, .026)
     P("SEAT HEAD REST", [(-.292, .655), (-.300, .80), (-.340, .832), (-.385, .81), (-.378, .655)], .025, y - .125, y + .125, .026)
     m.parts += few(*[tube("SEAT HEAD REST", "blackpaint", [(x - .330, y + q * .06, z + .57), (x - .336, y + q * .06, z + .68)], .007, 6) for q in BOTH])
     m.parts.append(X.slab("SEAT PAN", "plastic", rounded([(x + .23, y - .22 * slim), (x - .27, y - .22 * slim), (x - .27, y + .22 * slim), (x + .23, y + .22 * slim)], .04, pick(4, 1, 1)), TOP, z - .055, z - .020, pick(.008, 0, 0)))
@@ -317,12 +318,13 @@ def driver(m, x, y, z0, lever=True, console=-1, slim=1.0, wheel=True, pedals=Tru
     if console:
         yy = y + console * .345
         out.append(X.pressed("CONSOLE", "plastic", [(x + .34, z + .17), (x + .33, z + .245), (x + .20, z + .285), (x - .20, z + .235), (x - .30, z + .20), (x - .28, z - .10), (x + .02, z - .10), (x + .16, z + .13)], [.03, .04, .06, .05, .04, .04, .08, .10], SIDE, yy - .085, yy + .085, .020, pick(7, 3, 1), pick(4, 1, 1)))
-        out.append(X.slab("ARMREST", "vinyl", rounded([(x + .06, yy - .055), (x - .26, yy - .055), (x - .26, yy + .055), (x + .06, yy + .055)], .03, pick(5, 1, 1)), TOP, z + .245, z + .300, pick(.016, .010, 0), seg=pick(2, 1, 1)))
+        out.append(X.slab("ARMREST", "vinyl", rounded([(x + .06, yy - .055), (x - .26, yy - .055), (x - .26, yy + .055), (x + .06, yy + .055)], .03, pick(5, 1, 1)), TOP, z + .245, z + .300, pick(.016, .010, 0), seg=pick(3, 1, 1)))
         if lever:
             b = np.array([x + .205, yy, z + .275])
             out += few(X.revolve("LEVER BOOT", "rubber", [(0, .062), (.014, .060), (.018, .050), (.028, .046), (.025, .036), (.037, .030), (.034, .020), (.047, .012), (.049, 0), (0, 0)], 16, "z", 50).moved(t=b))
             g = [(0, 0, .04, .009), (.004, 0, .085, .017), (.008, 0, .115, .021), (.010, 0, .150, .019), (.016, 0, .185, .024), (.026, 0, .205, .020), (.030, 0, .214, .012)]
-            out.append(tube("LEVER", "plastic", [b + p[:3] for p in g], [p[3] for p in g], pick(12, 5, 4)))
+            q = K.through([(*p[:3], p[3]) for p in g], pick(.008, .03, .1))
+            out.append(tube("LEVER", "plastic", b + q[:, :3], q[:, 3], pick(14, 6, 4)))
         for i in range(6):
             out += few(rbox("SWITCH", "greypaint" if i % 2 else "ink", (.022, .024, .008), (x + .115 - .030 * (i // 2), yy + (.030 if i % 2 else -.030), z + .272 - .004 * (i // 2)), 0, 0))
     m.parts += out

@@ -13,7 +13,8 @@ import math
 import numpy as np
 
 from . import machine_kit as K
-from .kit import FRONT, SIDE, TOP, Model, bar, circle, cross, m3, part, prism, rbox, revolve, rounded, solid          # noqa: F401
+from .kit import FRONT, SIDE, TOP, Model, bar, circle, cross, m3, part, prism, rbox, revolve, solid          # noqa: F401
+from .kit import rounded as _rounded
 from .kit import Part, tube as _tube
 from .machine_kit import arc, through                              # noqa: F401
 
@@ -110,6 +111,56 @@ def turned(name, mat, prof, n=48, angle=32):
 
 def seal(name, outline, where, w=.010, up=.008):
     return K.seal(name, less(outline, .016), where, w, up)
+
+
+def rounded(corners, radii, seg=6) -> np.ndarray:
+    """``kit.rounded``, a wide bend of a few degrees in as many steps as it takes to look bent (3 degrees each, but not in traffic)."""
+    if K.light() or np.ndim(corners) != 2 or len(corners) < 3:
+        return _rounded(corners, radii, seg)
+    P, R = [np.asarray(q[:2], float) for q in corners], [radii] * len(corners) if np.isscalar(radii) else list(radii)
+    out = []
+    for i, p in enumerate(P):
+        a, b = P[i - 1] - p, P[(i + 1) % len(P)] - p
+        la, lb = np.linalg.norm(a), np.linalg.norm(b)
+        ang = math.acos(np.clip(a @ b / (la * lb), -1, 1))
+        if R[i] <= 0 or ang > math.pi - 1e-3:
+            out.append(p)
+            continue
+        d = min(R[i] / math.tan(ang / 2), .49 * la, .49 * lb)
+        r, m = d * math.tan(ang / 2), a / la + b / lb
+        c = p + m / np.linalg.norm(m) * r / math.sin(ang / 2)
+        p0, p1 = p + a / la * d - c, p + b / lb * d - c
+        t0 = math.atan2(p0[1], p0[0])
+        dt = (math.atan2(p1[1], p1[0]) - t0 + math.pi) % (2 * math.pi) - math.pi
+        k = max(2, round(seg * abs(dt) / (math.pi / 2)), min(math.ceil(abs(dt) / math.radians(2.0 if K.close() else 3.0)), 15) if r > .12 else 0)
+        out += [c + r * np.array([math.cos(t0 + dt * q / k), math.sin(t0 + dt * q / k)]) for q in range(k + 1)]
+    return np.array(out)
+
+
+def sheet(name, mat, outline, holes=(), z=0.0, node="body"):
+    """One flat face in (u, v), seen from + w."""
+    q = [K._ccw(outline), *(K._ccw(h)[::-1] for h in holes)]
+    T, V = np.asarray(m3.triangulate(q), int).reshape(-1, 3), np.concatenate(q)
+    return part(name, mat, np.concatenate([V, np.full((len(V), 1), z)], 1), T, 60, node)
+
+
+def pane(name, outline, where, node="body", band=.022, rubber=.013, deep=.022) -> list:
+    """``machine_kit.pane_in`` for a flat pane with the triangles spent where one sees them: the rubber's outside, round in its corners; the black print's
+    inner edge, that nobody can follow, from few points at Normal."""
+    o = K._ccw(np.asarray(outline, float))
+    inner = K.grown(o, -rubber * .5)
+    ps = [sheet(name + " GLASS", "pane", inner, node=node)]
+    if K.light():
+        return [K.laid(p, where) for p in ps]
+    thin = less(o, .0025) if not K.close() else o
+    ps.append(sheet(name + " PRINT", "frit", K.grown(thin, -rubber * .8), [K.grown(thin, -band - rubber * .6)], -.0003, node))
+    R, d = rubber, deep
+    s = [(R * .30, -d * .5), (R * .30, d * .18), (R * .12, d * .30), (-R * .45, d * .28), (-R, d * .10), (-R, -.002)] if K.close() else [(R * .30, -d * .5), (R * .20, d * .28), (-R, -.002)]
+    ring = np.concatenate([o, np.zeros((len(o), 1))], 1)
+    out = np.concatenate([K._ring(o, -1.0) - o, np.zeros((len(o), 1))], 1)
+    out /= np.linalg.norm(out, axis=1, keepdims=True)
+    ps.append(K._rim(name + " SEAL", "seal", ring, out, np.array(s), node, 14))
+    return [K.laid(p, where) for p in ps]
 
 
 def shifted(P, t) -> np.ndarray:

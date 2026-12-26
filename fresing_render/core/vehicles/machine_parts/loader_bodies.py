@@ -9,8 +9,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from .. import earth_kit as X
-from ..earth_kit import BOTH, K, drawn, few, math, pick, tube
-from ..kit import FRONT, SIDE, TOP, Model, cross, m3, prism, rbox, revolve, rounded, solid
+from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded, tube
+from ..kit import FRONT, SIDE, TOP, Model, cross, m3, prism, rbox, revolve, solid
 from ._kit import Bench, Body, Shape
 from .bodies import SIZES
 
@@ -96,7 +96,7 @@ def ladder(x0, x1, y, z0, z1, s, n=3) -> list:
 
 def rail(P, r=.016, bend=.05, mat="blackpaint") -> list:
     from ..machines import bent
-    q = bent([tuple(p) for p in P], bend, pick(5, 2, 1)) if X.near() else P
+    q = bent([tuple(p) for p in P], bend, pick(8, 8, 1)) if X.near() else P
     return [tube("HAND RAIL", mat, q, r, pick(10, 5, 3))]
 
 
@@ -162,7 +162,7 @@ def rear(look):
                 b.add(*[p.moved(t=(-(p.V[:, 0].max() + p.V[:, 0].min()) / 2, 0, 0)).moved(*w) for p in q])
         # ---- on the hood: the air filter's cap
         if near:
-            at = (x1 - .30 * k, .22 * k, zt - .02 * k)
+            at = (x1 - .30 * k, .22 * k, zt - .10 * k)
             b.add(revolve("AIR CLEANER", "plastic", [(0, .20 * k), (.075 * k, .195 * k), (.098 * k, .17 * k), (.098 * k, .12 * k), (.072 * k, .105 * k), (.060 * k, .09 * k), (.060 * k, 0), (0, 0)], pick(24, 12, 6), "z").moved(t=at))
         # ---- the cast weight behind
         zu = v.under + .06 * k
@@ -170,8 +170,8 @@ def rear(look):
         xr = min(xw - R - .06, x0 + .85 * k)                          # behind the wheels
         o = [(x0 + .015, -yw * .80), (x0 + .015, yw * .80), (x0 + .17 * k, yw), (xr, yw), (xr, -yw), (x0 + .17 * k, -yw)]
         zc = zb - .012
-        w0 = X.cushion(o, [.14 * k, .14 * k, .10 * k, .05, .05, .10 * k], TOP, zu, zc, (.05 * k, .022), n, g)
-        cw = X.Curve(o, [.14 * k, .14 * k, .10 * k, .05, .05, .10 * k], TOP, zu, zc, (.05 * k, .022))
+        w0 = X.cushion(o, [.14 * k, .14 * k, .16 * k, .05, .05, .16 * k], TOP, zu, zc, (.05 * k, .022), n, g)
+        cw = X.Curve(o, [.14 * k, .14 * k, .16 * k, .05, .05, .16 * k], TOP, zu, zc, (.05 * k, .022))
         if near:
             w0 = w0 - prism(cross(rounded([(-.13 * k, zu + .10 * k), (.13 * k, zu + .10 * k), (.13 * k, zu + .30 * k), (-.13 * k, zu + .30 * k)], .02, 3)), FRONT, x0 - .1, x0 + .16 * k)
         b.add(X.true(solid("COUNTERWEIGHT", L.weight, w0, 32), cw))
@@ -226,6 +226,7 @@ def rear(look):
         zs = max(.42, v.under)
         if xs1 - xs0 > .20:
             b.add(*ladder(xs0, xs1, ys, zs + .02, zp, 1, max(2, round((zp - zs) / .34))))
+            b.add(*(rbox("STEP BRACKET", "chassis", (.05, ys - yf + .02, .05), (x, (ys + yf) / 2, zp - .10), 0, 0) for x in (xs0 + .02, xs1 - .02)))
             for s in BOTH:                                            # tank and batteries
                 ya, yb = sorted((s * (yf + .03), s * (ys - .13 if s > 0 else ys)))
                 if yb - ya > .10:
@@ -262,16 +263,16 @@ def front(look):
         t = .016 * k
         near = X.near()
         x0, x1 = v.waist + .16 * k, v.nose
-        ex = ax - .02
+        xc = x1 - .30 * k                                             # open in front: the bucket's link comes down there
         # ---- the two tall plates with the arms' and the cylinders' eyes
         zc = az - .62 * (math.hypot(v.face - ax, az) / 2.45)
-        o = [(x0, u + .06 * k), (x1 - .06 * k, u), (x1, u + .10 * k), (x1 - .02 * k, u + .42 * k), (ax + .40 * k, zw + .42 * k), (ax + .19 * k, az + .05 * k), (ax + .02 * k, az + .185 * k), (ax - .17 * k, az + .08 * k), (x0 + .10 * k, zw + .36 * k), (x0, zw + .22 * k)]
+        o = [(x0, u + .06 * k), (x1 - .06 * k, u), (x1, u + .10 * k), (x1 - .02 * k, u + .28 * k), (ax + .40 * k, zw + .26 * k), (ax + .19 * k, az + .05 * k), (ax + .02 * k, az + .185 * k), (ax - .17 * k, az + .08 * k), (x0 + .10 * k, zw + .36 * k), (x0, zw + .22 * k)]
         rr = np.array([.04, .05, .05, .20, .35, .14, .17, .14, .30, .04]) * k
-        hole = rounded([(ax - .02 * k, zw + .30 * k), (ax + .24 * k, zw + .26 * k), (ax + .02 * k, az - .24 * k), (ax - .10 * k, az - .24 * k)], .05 * k, pick(5, 2, 1))
+        hole = rounded([(ax - .02 * k, zw + .30 * k), (ax + .20 * k, zw + .27 * k), (ax + .02 * k, az - .24 * k), (ax - .10 * k, az - .24 * k)], .05 * k, pick(5, 2, 1))
         for q in BOTH:
             b.add(X.slab("FRONT FRAME", "body", rounded(o, rr, pick(8, 3, 1)), SIDE, *sorted((q * (y - t), q * (y + t))), pick(.006, 0, 0), seg=1, holes=[hole] if near else ()))
             b.add(*(X.flat([X.boss("PIN EYE", (ax, q * (y + .004), az), t + .016, .115 * k), X.boss("PIN EYE", (ax + .02 * s_, q * (y - .01), zc), t + .02, .10 * k)]) if near else ()))
-        b.add(X.slab("FRONT FRAME", "body", [(x0, u + .06 * k), (x1 - .06 * k, u), (x1, u + .02 * k), (x1, u + .04 * k), (x0, u + .10 * k)], SIDE, -y, y, pick(.004, 0, 0), seg=1), rbox("FRONT FRAME", "body", (.035, 2 * y, .40 * k), (x1 - .05 * k, 0, u + .22 * k), 0, 0), rbox("FRONT FRAME", "body", (.035, 2 * y, max(az - .36 * k - zw - .1 * k, .1)), (x0 + .30 * k, 0, (az - .36 * k + zw + .1 * k) / 2), 0, 0))
+        b.add(X.slab("FRONT FRAME", "body", [(x0, u + .06 * k), (xc - .06 * k, u + .01 * k), (xc, u + .02 * k), (xc, u + .05 * k), (x0, u + .10 * k)], SIDE, -y, y, pick(.004, 0, 0), seg=1), rbox("FRONT FRAME", "body", (.035, 2 * y, .18 * k), (xc - .05 * k, 0, u + .10 * k), 0, 0), rbox("FRONT FRAME", "body", (.035, 2 * y, max(az - .36 * k - zw - .1 * k, .1)), (x0 + .30 * k, 0, (az - .36 * k + zw + .1 * k) / 2), 0, 0))
         b.add(tube("CROSS TUBE", "body", [(ax - .02 * s_, -y, az - .14 * k), (ax - .02 * s_, y, az - .14 * k)], .055 * k, pick(20, 9, 5)))
         # the tipping cylinder's foot between them
         for q in BOTH:
@@ -292,10 +293,10 @@ def front(look):
         for q in BOTH:
             b.add(*fender("FRONT FENDER", look.fender, 0.0, zw, R + .075 * k, 55, 168, q * yi, q * yo))
             if near:
-                b.add(rbox("FENDER ARM", "blackpaint", (.09 * k, yi - y + .10, .035), (-.30 * k, q * (yi + y) / 2, zw + R * .93 + .05 * k), 0, 0))
+                b.add(rbox("FENDER ARM", "blackpaint", (.05 * k, yi - y + .10, .07 * k), (-(R + .070 * k) * .866, q * (yi + y) / 2, zw + (R + .070 * k) * .5), 0, 0))
                 zt = zw + R + .075 * k
                 xp, yp = .02, W / 2 - w1 * .72
-                b.add(*X.flat([tube("LAMP POST", "blackpaint", K.through([(xp - .12, q * yp, zt - .02), (xp - .12, q * yp, zt + .12 * k), (xp - .06, q * yp, zt + .21 * k)], pick(.03, .1, .5)), .020, pick(10, 5, 3))]))
+                b.add(*X.flat([tube("LAMP POST", "blackpaint", K.through([(xp - .12, q * yp, zt - .02), (xp - .12, q * yp, zt + .12 * k), (xp - .06, q * yp, zt + .21 * k)], pick(.02, .03, .5)), .020, pick(10, 5, 3))]))
                 lamp(b, xp, q * yp, zt + .27 * k, q, .19 * k ** .5)
         b.boxes = [((x1 - x0, 2 * y, az - u), ((x1 + x0) / 2, 0, (az + u) / 2))]
         return b.done()
