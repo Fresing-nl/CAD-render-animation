@@ -335,6 +335,7 @@
  ["draw a path on the ground", ["drive-path"]],
  ["how long does the drive take", ["drive-step"]],
  ["drive it myself with the arrow keys", ["drive-live"]],
+ ["try driving a car on a test track", ["test-drive"]],
  ["steer a truck with the keyboard", ["drive-live"]],
  ["drive a stretch again", ["drive-takes"]],
  ["see the wheels turn while I drive the car myself", ["drive-live-wheels", "drive-live"]],

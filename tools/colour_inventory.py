@@ -320,6 +320,8 @@ PLACES = {
         "Asks ui_colours.palette() at every draw."),
     B + "drive_live.py": row("The stand-in of a big machine that is driven: its parts in their own material's colour, shaded",
         "on the 3D view", "no", FINE, "Task 0846d: the model's colours, not the app's."),
+    B + "test_drive.py": row("Test drive (task 0916a): the paint, cones and planks of the drive ground, the far land's plain colours; the "
+        "window's pictures of vehicles and grounds", "3D model, a window", "no", OUT_, "Colours of things in the project, and rendered pictures."),
     B + "name_sheet.py": row("The names on the time line's bars, drawn from one white sheet (task 0856c)", "on the time line", "no",
         FINE, "Takes its colour from the caller (anim_bars.ink)."),
     B + "anim_bars.py": row("Step bars on the time line: GREY (0.52,0.52,0.52,0.50) l.33, selected = app base 0.70 (l.217-220), "

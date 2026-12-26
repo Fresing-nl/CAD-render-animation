@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.692"
+__version__ = "0.2.693"
 
 _modules = []
 
@@ -721,6 +721,8 @@ def unregister():
     measure.unregister()
     from .blender import item_window
     item_window.unregister()                 # task 0579b2: the item windows' picture timer and pictures
+    from .blender import test_drive
+    test_drive.unregister()                  # task 0916a: the pictures of its window
     from .blender import screens
     screens.unregister()                     # task 0579b0
     decals.unregister()

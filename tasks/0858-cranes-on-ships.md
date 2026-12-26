@@ -283,4 +283,4 @@ of this crane or of another on her deck, pays out rope; another mode asks for th
 
 **GitHub.** Full runs: 51982064314 red – the tour held one stop more than its test allowed (`main` raised the number meanwhile), and
 under that a title too long; besides, one backups check (green here) and `test_tour_clash_5.py` at its 15 minutes (as long without
-this change). 51990984827 green. RUN3
+this change). 51990984827 green. A third for the merge with 0833d.

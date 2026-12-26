@@ -18493,6 +18493,7 @@
     "blender/showroom_looks.py",
     "blender/surroundings.py",
     "blender/tagged.py",
+    "blender/test_drive.py",
     "blender/tour_sets/vessel.py",
     "blender/underwater.py",
     "blender/vessel_work.py",
@@ -22751,6 +22752,24 @@
     "selftest.py"
    ],
    "kind": "derived"
+  },
+  "fr_test_drive": {
+   "files": [
+    "blender/test_drive.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_test_drive_at": {
+   "files": [
+    "blender/test_drive.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_test_drive_thing": {
+   "files": [
+    "blender/test_drive.py"
+   ],
+   "kind": "choice"
   },
   "fr_test_old": {
    "files": [
