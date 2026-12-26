@@ -101,12 +101,20 @@ Bends, switches and extending bridges in the track · vacuum lifters and balance
 **Independent tester (a subagent that did not write it):** about 850 extreme cranes, 236 changes of kind in Blender. Six faults, all fixed:
 a changed crane also changed its copy (**the overhead, jib and gantry cranes had this too**); a low, long jib's cable went through its switch
 box; a huge length stalled; 0.08 t and 3.2 t as Blender stores them were refused; two wheels overlapped with a small load on a long bridge;
-bolts nobody could see. Its test stays: `tests/test_workshop_crane_light_independent.py`.
+bolts nobody could see. The pictures showed a seventh: the light crane's bridge had blank capacity plates (they looked inwards). Its test stays: `tests/test_workshop_crane_light_independent.py`.
 
 **Changed on the way:** a jib's `K.start` now begins with the chain hoist; `core/web3d_doors.py` and `web/fr_doors.js` know a moving cable
 ("feed"); two new derived keys (`fr_crane_draw`, `fr_crane_end`).
 
+**Pictures:** `tasks/0831/img/` (`tools/workshop_crane_light_pictures.py`). The owner's OK: asked 26 Dec, waiting.
+
+**Runs on GitHub:** three. The first `[full run]` had one red piece twice: `tests/test_ship_frame.py` (0890a, 440 s on the web machine, no
+recorded time) overfilled its piece past 15 minutes. The second was needed for the plates; it carries the times of all 33 files that had none.
+
 **Open / not made**
+
+- For the lead: `tests/test_ship_frame.py` is over the 5 minutes a test file may take (0877a) and wants cutting.
+- `tests/test_chips.py::test_queue_render_shows_chips` hit its 300 s limit on GitHub once more (93 s alone on the web machine).
 
 - Castors do not swivel when the gantry rolls across.
 - On the 3D page the trailing cable's thickness varies by up to a few mm where a loop hangs steeper than when it was drawn.
