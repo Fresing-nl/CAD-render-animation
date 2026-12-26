@@ -71,7 +71,7 @@ def keep_shapes():
     M.model_of = model_of
 
 
-def look(job):
+def looked(job):
     import bpy  # noqa: F401
     import machine_hits as H
     keep_shapes()
@@ -115,7 +115,7 @@ def hits(kind, n=0, more=""):
     jobs += [(kind, 1000 + i) for i in range(int(n))]
     bad = defaultdict(list)
     with ProcessPoolExecutor(int(os.environ.get("EARTH_JOBS", "3"))) as pool:
-        for said, pose, cl, h, lo in pool.map(look, jobs, chunksize=2):
+        for said, pose, cl, h, lo in pool.map(looked, jobs, chunksize=2):
             for c in cl:
                 bad["DOES NOT GO " + c].append((0, said, pose))
             for a, deep in h:

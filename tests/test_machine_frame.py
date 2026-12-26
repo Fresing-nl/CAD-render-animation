@@ -74,6 +74,9 @@ def test_every_choice_fits_or_says_why(design):
                 assert lay(sp).clashes == [] and sp["size"] == k.id and sp[f.id] == o.id
 
 
+SMALL = {"machine_plate", "machine_roller_hand", "machine_site_mixer", "machine_generator", "machine_compressor"}                 # an engine, a handle or a hood, what they stand on
+
+
 def test_random_machines_in_random_poses():
     rng, seen = random.Random(891), set()
     for k in range(90):                                                   # every design at least once
@@ -88,7 +91,7 @@ def test_random_machines_in_random_poses():
             tubes = q.rig.tubes(r)
             for (_l, _r, _a, end), (long, _q, x0, x1) in zip(tubes, tubes[1:]):
                 assert x1 - long < end - .02 and x0 - long > -.001
-        assert len(q.pieces()) > (3 if sp["design"] == "machine_plate" else 8)                  # (an engine on a plate, a handle)
+        assert len(q.pieces()) > (3 if sp["design"] in SMALL else 8)
         json.dumps(q.mechanism())
         seen.add(sp["design"])
     assert seen == set(TYPES)

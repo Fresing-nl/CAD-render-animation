@@ -88,7 +88,8 @@ def body(q):
             b.add(shell("TANK" if e < 0 else "TOOL BOX", q.boxes, o, [.032, .06, .06, .06, .032], (yb - ya) / 2, .025, y=e * (ya + yb) / 2, sides=(e,), gaps=() if e < 0 else (rounded([(x1 + .10, zt + .07), (xn - .74, zt + .07), (xn - .74, zf + .15), (x1 + .10, zf + .15)], .03, 3),)))
             if near:
                 b.add(latch((x1 + xn - .74) / 2, e * yb, zf + .12, e) if e > 0 else few(X.turned("TANK CAP", "blackpaint", [(0, 0), (.05, 0), (.05, .026), (.042, .036), (0, .036)], 20).moved(K._turn((0, 0, 1)), (x1 + .45, e * (yb - .16), zf + .22))))
-            b.add(X.slab("MUDGUARD", "body", rounded([(x0 - .16, zt - .12), (x0 - .06, zt), (x1 - .01, zt), (x1 - .01, zt + .03), (x0 - .08, zt + .03), (x0 - .19, zt - .10)], .02, 1), SIDE, *sorted((e * (inner + .02), e * (W - .03))), 0))
+            f = 1.0 if v.wheelbase < 2.25 else 0.0                     # bent down behind, where no wheel stands below its end
+            b.add(X.slab("MUDGUARD", "body", rounded([(x0 - .16, zt - .12 * f), (x0 - .06, zt), (x1 - .01, zt), (x1 - .01, zt + .03), (x0 - .08, zt + .03), (x0 - .19, zt + .03 - .13 * f)], .02, 1), SIDE, *sorted((e * (inner + .02), e * (W - .03))), 0))
         # ---- the driver's floor, steps up to it left and right
         b.add(rbox("PLATFORM", "chassis", (x1 - x0 + .02, 2 * W - .12, .05), ((x1 + x0) / 2, 0, zf - .046), 0, 0))
         if near:

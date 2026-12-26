@@ -197,157 +197,6 @@
   ]
  },
  {
-  "id": "paver",
-  "title": "Paver",
-  "text": "10 and 19 t on tracks. The hopper's sides fold up, the screed slides out from 2.55 to 5 m, the roof comes down for travel, both seats slide out so the driver sees along the side.",
-  "links": [
-   [
-    "Vögele Super 1800-3, brochure",
-    "https://www.wirtgen-group.com/binary/full/o5361v89_SUPER_18003_EN_2865467_mPW_0620.pdf",
-    " – paver, 19 t: our sizes"
-   ],
-   [
-    "Vögele Super 1100-3, brochure",
-    "https://www.wirtgen-group.com/binary/full/o15957v89_SUPER_11003_EN_2724392_mPW_0119.pdf",
-    " – paver, 10 t: our sizes"
-   ]
-  ],
-  "shots": [
-   [
-    "paver_corner",
-    "19 t, hopper folded, as it drives",
-    "paver",
-    "19",
-    "",
-    "",
-    "corner",
-    ""
-   ],
-   [
-    "paver_rear",
-    "At work: screed down and slid out to 5 m",
-    "paver",
-    "19",
-    "",
-    "raise=0,wide=5,wings=0,seats=.4",
-    "rear",
-    ""
-   ],
-   [
-    "paver_work",
-    "At work from the front, hopper open",
-    "paver",
-    "19",
-    "",
-    "raise=0,wide=5,wings=0,seats=.4",
-    "corner",
-    ""
-   ],
-   [
-    "paver_small",
-    "10 t",
-    "paver",
-    "10",
-    "",
-    "",
-    "corner",
-    ""
-   ],
-   [
-    "paver_low",
-    "Roof lowered for the trailer",
-    "paver",
-    "19",
-    "",
-    "roof=.7",
-    "side",
-    ""
-   ],
-   [
-    "paver_old",
-    "19 t of the nineties",
-    "paver",
-    "19",
-    "body=paver_old",
-    "",
-    "corner",
-    ""
-   ],
-   [
-    "paver_hopper",
-    "The hopper, its chains and push rollers",
-    "paver",
-    "19",
-    "",
-    "",
-    "3.2,2.2,2.4 .6,0,.9 40 .7",
-    ""
-   ],
-   [
-    "paver_screed",
-    "Augers, screed and its cylinders",
-    "paver",
-    "19",
-    "",
-    "raise=0,wide=4",
-    "-6,2.6,2.2 -3.9,.3,.6 40 .7",
-    ""
-   ],
-   [
-    "paver_grey",
-    "Grey",
-    "paver",
-    "19",
-    "",
-    "",
-    "corner",
-    "grey"
-   ],
-   [
-    "paver_near",
-    "At Normal",
-    "paver",
-    "19",
-    "",
-    "",
-    "rear",
-    "near"
-   ]
-  ],
-  "sizes": [
-   [
-    "",
-    "10 t",
-    "19 t"
-   ],
-   [
-    "Length with screed",
-    "4.90 m",
-    "6.18 m"
-   ],
-   [
-    "Width as it drives",
-    "1.85 m",
-    "2.55 m"
-   ],
-   [
-    "Hopper open",
-    "3.35 m",
-    "3.27 m"
-   ],
-   [
-    "Screed",
-    "1.85 – 3.40 m",
-    "2.55 – 5.00 m"
-   ],
-   [
-    "Roof up / down",
-    "3.50 / 2.91 m",
-    "3.86 / 3.14 m"
-   ]
-  ]
- },
- {
   "id": "grader",
   "title": "Grader",
   "text": "12, 16 and 24 t. The long blade hangs on a toothed ring under the neck: it goes up, down, turns, tips and slides. The front wheels lean, the rear half bends away, the rear pairs rock.",
@@ -1059,6 +908,561 @@
     "estimate",
     "estimate",
     "estimate"
+   ]
+  ]
+ },
+ {
+  "id": "paver",
+  "title": "Paver",
+  "text": "10 and 19 t on tracks. The hopper's sides fold up, the screed slides out from 2.55 to 5 m, the roof comes down for travel, both seats slide out so the driver sees along the side.",
+  "links": [
+   [
+    "Vögele Super 1800-3, brochure",
+    "https://www.wirtgen-group.com/binary/full/o5361v89_SUPER_18003_EN_2865467_mPW_0620.pdf",
+    " – paver, 19 t: our sizes"
+   ],
+   [
+    "Vögele Super 1100-3, brochure",
+    "https://www.wirtgen-group.com/binary/full/o15957v89_SUPER_11003_EN_2724392_mPW_0119.pdf",
+    " – paver, 10 t: our sizes"
+   ]
+  ],
+  "shots": [
+   [
+    "paver_corner",
+    "19 t, hopper folded, as it drives",
+    "paver",
+    "19",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "paver_rear",
+    "At work: screed down and slid out to 5 m",
+    "paver",
+    "19",
+    "",
+    "raise=0,wide=5,wings=0,seats=.4",
+    "rear",
+    ""
+   ],
+   [
+    "paver_work",
+    "At work from the front, hopper open",
+    "paver",
+    "19",
+    "",
+    "raise=0,wide=5,wings=0,seats=.4",
+    "corner",
+    ""
+   ],
+   [
+    "paver_small",
+    "10 t",
+    "paver",
+    "10",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "paver_low",
+    "Roof lowered for the trailer",
+    "paver",
+    "19",
+    "",
+    "roof=.7",
+    "side",
+    ""
+   ],
+   [
+    "paver_old",
+    "19 t of the nineties",
+    "paver",
+    "19",
+    "body=paver_old",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "paver_hopper",
+    "The hopper, its chains and push rollers",
+    "paver",
+    "19",
+    "",
+    "",
+    "3.2,2.2,2.4 .6,0,.9 40 .7",
+    ""
+   ],
+   [
+    "paver_screed",
+    "Augers, screed and its cylinders",
+    "paver",
+    "19",
+    "",
+    "raise=0,wide=4",
+    "-6,2.6,2.2 -3.9,.3,.6 40 .7",
+    ""
+   ],
+   [
+    "paver_grey",
+    "Grey",
+    "paver",
+    "19",
+    "",
+    "",
+    "corner",
+    "grey"
+   ],
+   [
+    "paver_near",
+    "At Normal",
+    "paver",
+    "19",
+    "",
+    "",
+    "rear",
+    "near"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "10 t",
+    "19 t"
+   ],
+   [
+    "Length with screed",
+    "4.90 m",
+    "6.18 m"
+   ],
+   [
+    "Width as it drives",
+    "1.85 m",
+    "2.55 m"
+   ],
+   [
+    "Hopper open",
+    "3.35 m",
+    "3.27 m"
+   ],
+   [
+    "Screed",
+    "1.85 – 3.40 m",
+    "2.55 – 5.00 m"
+   ],
+   [
+    "Roof up / down",
+    "3.50 / 2.91 m",
+    "3.86 / 3.14 m"
+   ]
+  ]
+ },
+ {
+  "id": "trencher",
+  "title": "Trench cutter",
+  "text": "7.4 t. The boom behind goes 1.83 m into the ground, its chain with teeth really runs round it and two augers push the soil aside. A plough blade in front, on tracks or wheels. The large one (18 – 27 t) is left out: too rare.",
+  "links": [
+   [
+    "Vermeer T655, data sheet (the large one)",
+    "https://www.vermeer.com/getmedia/3b4a50e9-3429-44e9-9891-b0614bbcb4cd/t655-pipeline-trencher-spec-sheet?ext=.pdf",
+    " – the way it is built"
+   ]
+  ],
+  "shots": [
+   [
+    "trench_corner",
+    "On tracks",
+    "trencher",
+    "7",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "trench_rear",
+    "From behind, the boom up",
+    "trencher",
+    "7",
+    "",
+    "",
+    "rear",
+    ""
+   ],
+   [
+    "trench_down",
+    "Boom in the ground, blade down",
+    "trencher",
+    "7",
+    "",
+    "boom=61,blade=0",
+    "rear",
+    ""
+   ],
+   [
+    "trench_wheels",
+    "On wheels",
+    "trencher",
+    "7",
+    "run=four_block",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "trench_old",
+    "Of the eighties, a bar over the seat",
+    "trencher",
+    "7",
+    "body=trencher_old,place=roll_bar",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "trench_close",
+    "Boom, chain and augers",
+    "trencher",
+    "7",
+    "",
+    "boom=0",
+    "-5.0,2.8,2.4 -3.1,0,.9 40 .7",
+    ""
+   ],
+   [
+    "trench_grey",
+    "Grey",
+    "trencher",
+    "7",
+    "",
+    "",
+    "corner",
+    "grey"
+   ],
+   [
+    "trench_near",
+    "At Normal",
+    "trencher",
+    "7",
+    "",
+    "",
+    "rear",
+    "near"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "7.4 t"
+   ],
+   [
+    "Length without boom × width × height",
+    "4.22 × 2.34 × 2.77 m"
+   ],
+   [
+    "Digs",
+    "1.83 m deep, 0.20 – 0.46 m wide"
+   ],
+   [
+    "Sizes from",
+    "maker's figures, second hand"
+   ]
+  ]
+ },
+ {
+  "id": "drill_rig",
+  "title": "Drill rig",
+  "text": "50 and 93 t. The mast leans, goes sideways and lies down; the drive slides along it and turns the bar, which comes out in four pieces down to 54 m. The upper part turns, the tracks move apart to 4.38 m.",
+  "links": [
+   [
+    "Bauer BG 28, data sheet",
+    "https://equipment.bauer.de/en/media/2089/download",
+    " – 93 t: our sizes"
+   ]
+  ],
+  "shots": [
+   [
+    "drill_whole",
+    "93 t, 25 m high",
+    "drill_rig",
+    "93",
+    "",
+    "",
+    "34,24,7 0,0,11.6 40 1.3",
+    ""
+   ],
+   [
+    "drill_corner",
+    "Its lower half, the bucket on the bar",
+    "drill_rig",
+    "93",
+    "",
+    "",
+    "15,9,5 1,0,3.6 40 .7",
+    ""
+   ],
+   [
+    "drill_rear",
+    "From behind",
+    "drill_rig",
+    "93",
+    "",
+    "",
+    "-15,9,6 -1.5,0,3.2 40 .7",
+    ""
+   ],
+   [
+    "drill_lie",
+    "Mast laid down",
+    "drill_rig",
+    "93",
+    "",
+    "lie=75",
+    "20,17,6 0,0,4.6 38 .62",
+    ""
+   ],
+   [
+    "drill_lean",
+    "Upper part turned, mast leaning, bar 8 m in the ground",
+    "drill_rig",
+    "93",
+    "",
+    "slew=40,lean=15,drive=0,kelly=8",
+    "34,24,7 0,0,11.6 40 1.3",
+    ""
+   ],
+   [
+    "drill_small",
+    "50 t with an auger",
+    "drill_rig",
+    "50",
+    "arm_bit=auger",
+    "",
+    "28,20,6 0,0,10 40 1.3",
+    ""
+   ],
+   [
+    "drill_old",
+    "50 t of the eighties, lattice mast",
+    "drill_rig",
+    "50",
+    "arm=drill_mast_lattice,body=rig_house_old,weight=rig_weight_old,place=rig_cab_old",
+    "",
+    "13,8.5,4.6 .8,0,3.2 40 .7",
+    ""
+   ],
+   [
+    "drill_head_close",
+    "The drive on the mast",
+    "drill_rig",
+    "93",
+    "",
+    "",
+    "8,4.5,5.2 2.4,0,3.9 40 .8",
+    ""
+   ],
+   [
+    "drill_foot_close",
+    "Cab and tracks",
+    "drill_rig",
+    "93",
+    "",
+    "",
+    "7.5,6.5,2.8 -.6,0,1.7 38 .7",
+    ""
+   ],
+   [
+    "drill_grey",
+    "Grey",
+    "drill_rig",
+    "93",
+    "",
+    "",
+    "15,9,5 1,0,3.6 40 .7",
+    "grey"
+   ],
+   [
+    "drill_near",
+    "At Normal",
+    "drill_rig",
+    "93",
+    "",
+    "",
+    "15,9,5 1,0,3.6 40 .7",
+    "near"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "50 t",
+    "93 t"
+   ],
+   [
+    "Mast, whole height",
+    "about 22 m",
+    "24.97 m"
+   ],
+   [
+    "Tracks in / out",
+    "2.60 / 3.15 m wide",
+    "2.98 / 4.38 m wide"
+   ],
+   [
+    "Drive slides",
+    "5.0 m",
+    "6.5 m"
+   ],
+   [
+    "Bar down",
+    "36 m",
+    "54 m"
+   ],
+   [
+    "Sizes from",
+    "estimate",
+    "maker's sheet"
+   ]
+  ]
+ },
+ {
+  "id": "piling_rig",
+  "title": "Piling rig with hammer",
+  "text": "45 and 72 t, on the drill rig's base. The mast leans 18° every way, the hammer slides 11.6 m and its weight drops. Piles: steel tube, sheets, concrete, or none.",
+  "links": [
+   [
+    "Liebherr LRH 100, data sheet",
+    "https://www-assets.liebherr.com/media/bu-media/lhbu-lwn/pdf/data-sheets/lrh/liebherr-piling-rig-lrh-100-unplugged-data-sheet-specifications-en-2.pdf",
+    " – 72 t: our sizes"
+   ]
+  ],
+  "shots": [
+   [
+    "pile_whole",
+    "72 t with a steel tube",
+    "piling_rig",
+    "72",
+    "",
+    "",
+    "27,19,6 0,0,9 40 1.3",
+    ""
+   ],
+   [
+    "pile_corner",
+    "Its lower half",
+    "piling_rig",
+    "72",
+    "",
+    "",
+    "14,8.5,4.6 .8,0,3.2 40 .7",
+    ""
+   ],
+   [
+    "pile_lean",
+    "Mast leaning 18° sideways",
+    "piling_rig",
+    "72",
+    "",
+    "side=18",
+    "30,6,6 0,0,9 40 1.3",
+    ""
+   ],
+   [
+    "pile_lie",
+    "Mast laid down",
+    "piling_rig",
+    "72",
+    "",
+    "lie=72",
+    "18,15,6 0,0,4 38 .62",
+    ""
+   ],
+   [
+    "pile_sheet",
+    "45 t with sheet piles, lattice mast",
+    "piling_rig",
+    "45",
+    "arm=piling_mast_lattice,arm_pile=sheet",
+    "",
+    "26,18,6 0,0,9 40 1.3",
+    ""
+   ],
+   [
+    "pile_old",
+    "45 t of the eighties, concrete pile",
+    "piling_rig",
+    "45",
+    "arm=piling_mast_lattice,body=rig_house_old,weight=rig_weight_old,place=rig_cab_old,arm_pile=concrete",
+    "",
+    "13,8.5,4.4 .8,0,3.0 40 .7",
+    ""
+   ],
+   [
+    "pile_hammer_close",
+    "Hammer on the pile",
+    "piling_rig",
+    "72",
+    "",
+    "hammer=1,blow=.6",
+    "9,5,7 2.0,0,6.2 40 1.1",
+    ""
+   ],
+   [
+    "pile_grey",
+    "Grey",
+    "piling_rig",
+    "72",
+    "",
+    "",
+    "14,8.5,4.6 .8,0,3.2 40 .7",
+    "grey"
+   ],
+   [
+    "pile_near",
+    "At Normal",
+    "piling_rig",
+    "72",
+    "",
+    "",
+    "14,8.5,4.6 .8,0,3.2 40 .7",
+    "near"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "45 t",
+    "72 t"
+   ],
+   [
+    "Mast, whole height",
+    "about 19 m",
+    "19.5 m"
+   ],
+   [
+    "Tracks in",
+    "2.80 m wide",
+    "3.49 m wide"
+   ],
+   [
+    "Hammer slides",
+    "9.5 m",
+    "11.6 m"
+   ],
+   [
+    "Its weight drops",
+    "0.91 m",
+    "1.10 m"
+   ],
+   [
+    "Sizes from",
+    "estimate",
+    "maker's sheet, partly second hand"
    ]
   ]
  },
