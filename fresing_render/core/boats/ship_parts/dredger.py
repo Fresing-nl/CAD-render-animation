@@ -10,7 +10,7 @@ from ..model import Move
 from ..ship_frame import Number
 from ...vehicles.kit import revolve, tube
 from ._barge import Box, bollard, cabin, floating_pipe, lids, pipe, rails, spud, tyres, valve
-from ._harbour import house, hull, pick, roof, slabs
+from ._harbour import aerial, house, hull, pick, roof, slabs
 
 E = np.array
 
@@ -102,9 +102,11 @@ def _gear(v, g, f, parts, moves, lamps):
     for s in (1, -1):
         y = s * (sy + .90 * q)
         parts += G.tow_winch((wx + .1, y, z0), .36 * q, .22, 1, 180, motor=0)
-        end = side + E([0, s * .4 * q, 0])
-        parts += [cyl("FAIRLEAD", "yellow", (X(16.0), s * (sy + .30), z0), (X(16.0), s * (sy + .30), z0 + .55), .08, by(16, 9, 6))]
-        parts += [tube("SWING WIRE", "gear", [(wx + .3, y, z0 + .65 * q), (X(16.0), s * (sy + .30), z0 + .35), tuple(end), tuple(end + E([1.5, s * 9.0, -.6 if v.dig > 0 else -(end[2] + .6)]))], .012, 4)] if v.dig > 0 else [tube("SWING WIRE", "gear", [(wx + .3, y, z0 + .65 * q), (X(16.0), s * (sy + .30), z0 + .35), tuple(end)], .012, 4)]
+        end = side + E([0, s * .80 * q, .10])
+        parts += [cyl("SWING SHEAVE", "gear", end - E([0, 0, .07]), end + E([0, 0, .07]), .20 * q, by(24, 13, 7)), box("SHEAVE CHEEK", "yellow", (.16 * q, .34 * q, .22), tuple(end - E([0, s * .12 * q, 0])), .015)]
+        end = end + E([-.05, s * .20 * q, 0])
+        parts += [cyl("FAIRLEAD", "yellow", (X(16.0), s * (sy + .95 * q), z0), (X(16.0), s * (sy + .95 * q), z0 + .55), .08, by(16, 9, 6))]
+        parts += [tube("SWING WIRE", "gear", [(wx + .3, y, z0 + .65 * q), (X(16.0), s * (sy + .95 * q + .08), z0 + .35), tuple(end), tuple(end + E([1.5, s * 9.0, -.6 if v.dig > 0 else -(end[2] + .6)]))], .012, 4)] if v.dig > 0 else [tube("SWING WIRE", "gear", [(wx + .3, y, z0 + .65 * q), (X(16.0), s * (sy + .95 * q + .08), z0 + .35), tuple(end)], .012, 4)]
     # engine house aft of the cabin
     a, c = X(2.9), g.back - .25
     h = 1.75 * min(1.25, q)
@@ -119,18 +121,19 @@ def _gear(v, g, f, parts, moves, lamps):
             for m in range(n):
                 k.bits += K.louvre(u, u.w * (m + .13) / n, h * .22, u.w / n * .74, h * .60)
     p, _mv = G.deckhouse(O, z0, z0 + h, work, mat="funnel", roof="funnel", edge=.05, rim=False)
-    parts += p + [cyl("SILENCER", "louvre", (a + .8, .5 * w, z0 + h + .21 * q), (a + 2.0 * q, .5 * w, z0 + h + .21 * q), .22 * q, by(22, 12, 7), bevel=.05), tube("EXHAUST", "louvre", F._soft([(a + .85, .5 * w, z0 + h + .21 * q), (a + .85, .5 * w, z0 + h + 1.2), (a + .60, .5 * w, z0 + h + 1.45)], .15), .085, by(14, 9, 6))]
-    # the pump's pipe: out of the engine house, along starboard, over the stern
+    parts += p + [*[box("SADDLE", "gear", (.07, .34 * q, .14 * q), (a + .8 + d, .5 * w, z0 + h + .04 * q), .008) for d in (.25, 2.0 * q - 1.05)], cyl("SILENCER", "louvre", (a + .8, .5 * w, z0 + h + .21 * q), (a + 2.0 * q, .5 * w, z0 + h + .21 * q), .22 * q, by(22, 12, 7), bevel=.05), tube("EXHAUST", "louvre", F._soft([(a + .85, .5 * w, z0 + h + .21 * q), (a + .85, .5 * w, z0 + h + 1.2), (a + .60, .5 * w, z0 + h + 1.45)], .15), .085, by(14, 9, 6))]
+    # the pump stands in the engine house: its pipe comes in from the ladder and leaves over the stern
     r = .175 * q
-    y = -min(b - .55, w + .55)
+    y = 0.0                                                                                                  # (the only way free of the spuds, their winches and the stairs)
     zq = z0 + .42
-    parts += pipe([(g.pivot[0] - .5, -.35 * sy, z0 + .35), (g.pivot[0] - 1.0, y, zq), (X(1.0), y, zq), (g.x0 - .25, y, zq)], r, "crate_blue", 2.2, .5) + valve((X(1.7), y, zq + .2), 90, .9, "crate_blue")
-    parts += [box("PIPE CRADLE", "gear", (.12, .5 * q, .30), (x, y, z0 + .15), .01) for x in (X(1.4), X(4.4), X(7.4))]
+    ys = -.70 * q
+    parts += pipe([(g.pivot[0] - .5, -.35 * sy, z0 + .36), (g.pivot[0] - .95, ys, z0 + .36), (c - .03, ys, z0 + .36)], r, "crate_blue", 2.2, .4) + pipe([(a + .04, y, zq), (g.x0 - .25, y, zq)], r, "crate_blue", 1.6) + valve((X(1.9), y, zq + .2), 90, .9, "crate_blue")
+    parts += [box("PIPE CRADLE", "gear", (.12, .5 * q, .30), (x, y, z0 + .15), .01) for x in (X(.5), X(2.4))] + [box("PIPE CRADLE", "gear", (.12, .4 * q, .26), (g.back + .5, ys, z0 + .13), .01)]
     end = (g.x0 - .25, y, zq)
     if v.line == "out":
         parts += [tube("PIPE BEND", "rubber", F._soft([end, (g.x0 - 1.0, y, zq), (g.x0 - 2.0, y - .1, .12)], .5), r * 1.12, by(18, 11, 6))] + floating_pipe((g.x0 - 1.9, y - .1, .12), [(g.x0 - 8, y + 1.0, .06), (g.x0 - 16, y - 2.5, .06), (g.x0 - 25, y + .5, .06)], r)
     else:
-        parts += [cyl("BLIND FLANGE", "crate_blue", (end[0] - .03, y, zq), (end[0] + .03, y, zq), r * 1.6, by(20, 11, 6))]
+        parts += [F.outward(revolve("BALL JOINT", "gear", [(r * 1.5, .02), (r * 1.75, -.10 * q), (r * 1.6, -.24 * q), (r * 1.15, -.34 * q), (r * .92, -.34 * q), (r * .92, .02)], by(26, 14, 7), "x", 30, closed=True)).moved(t=end), cyl("PIPE", "dark", (end[0] - .30 * q, y, zq), (end[0] - .02, y, zq), r * .93, by(22, 12, 6))]
     # spuds outside the stern, their lifting rams
     Ls = 10.5 * q + 1.5
     for n, s in (("p", 1), ("s", -1)):
@@ -154,16 +157,16 @@ def _house(v, g, parts, moves, lamps):
     p, mv, r, T = G.bridge([(c, w - .02), (c - .05, w), (a + .05, w), (a, w - .05)], zf, zf + .72, zf + 1.95, .10, 0.0, .20, "aft", door_y=.35, panes=1.6, over=.22, fascia="funnel", helm=v.helm == "yes", chairs=1, floor=zf, desk=1.4)
     parts += p
     moves.update(mv)
-    y = -w - .42                                                                                             # the way up at starboard, a landing round the after side
-    parts += [box("LANDING", "grating", (.80, 2 * w + .80, .04), (a - .42, -.40, zf - .03), .006)] + K.stairs((a + 1.45, y, z0), (a - .02, y, zf), .60, 6, "house")
-    parts += K.rail([(a - .02, w, zf), (a - .80, w, zf), (a - .80, -w - .78, zf), (a - .04, -w - .78, zf)], 1.0, step=1.0)
-    roof(parts, moves, lamps, a + .15, c - .10, w - .15, r, (a + .45, r - .02), (a - .02, zf + 1.7), 2.3, zf + 2.0, side=(a + 1.1, w + .16), search=1, radars=1, yards=((.5, 1.2), (.84, 1.6)), floods=3, tow=0, whips=1, down=v.mast == "down", domes=0, work=True)
+    y = w + .42                                                                                             # the way up at port, a landing round the after side
+    parts += [box("LANDING", "grating", (1.05, 2 * w + .80, .04), (a - .54, .40, zf - .03), .006)] + K.stairs((a + 1.45, y, z0), (a - .02, y, zf), .60, 6, "house")
+    parts += K.rail([(a - .02, -w, zf), (a - 1.04, -w, zf), (a - 1.04, w + .78, zf), (a - .04, w + .78, zf)], 1.0, step=1.0)
+    roof(parts, moves, lamps, a + .15, c - .10, w - .15, r, (a + .45, r - .02), 2.3, side=a + 1.1, search=1, radars=1, yards=((.5, 1.2), (.84, 1.6)), floods=3, tow=0, whips=1, down=v.mast == "down", domes=0, work=True)
 
 
 def _rooms(v, g):
     a, c, w, z0, zf = g.back, g.front, g.w, g.main, g.floor
     r = zf + 2.1
-    return [(a - .85, c, -w - .8, w + .1, z0, zf), (a - .85, c + .3, -w - .8, w + .25, zf, r), (a, a + 1.6, -.95, .95, r, r + 3.1) if v.mast != "down" else (a - 2.2, a + 1.8, -1, 1, r - .5, r + 1.4)]
+    return [aerial(a + .15, w - .15, r), (a - .1, c + .35, -w - .25, w + .25, r - .1, r + .85), (a - 1.1, c, -w - .1, w + .8, z0, zf), (a - 1.1, c + .3, -w - .25, w + .8, zf, r), (a, a + 1.6, -.95, .95, r, r + 3.1) if v.mast != "down" else (a - 2.2, a + 1.8, -1, 1, r - .5, r + 1.4)]
 
 
 def _house_far(v, g):
@@ -190,7 +193,7 @@ def INDOORS(v):
 
 SHIPS = (14, 32)
 MODULES = (
-    hull("dredger_hull", "Pontoon with a cutter ladder and two spuds", Dredge, _gear, _extent, ships=SHIPS, far=_far, name=lambda g: (g.X(15.0), g.main - .36), stern=lambda g: (0, g.main - .30), size=.24, port=.10, limits=(125000, 52000, 5400),
+    hull("dredger_hull", "Pontoon with a cutter ladder and two spuds", Dredge, _gear, _extent, ships=SHIPS, far=_far, name=lambda g: (g.X(15.0), g.main - .47), stern=lambda g: (0, g.main - .52), size=.24, port=.10, limits=(125000, 52000, 5400),
          fields=(Number("dig", "Digs at a depth of (0 = the ladder is up)", 0, 14, .5, "m", True, "Hull"), pick("spuds", "Spuds", (("up", "Both up"), ("one", "She stands on one", 0), ("both", "She stands on both", 0))), pick("line", "Floating pipe", (("off", "Taken off"), ("out", "Behind her", 0))),
                  pick("fender", "Along the side", (("tyres", "Strip and tyres"), ("strip", "Strip", .8))), pick("people", "People on deck", (("crew", "At their work"), ("none", "Nobody", .5)))), auto={"dig": lambda f: 0.0}),
     house("dredger_cabin", "Control cabin on legs", Dredge, _house, lambda g: (g.back, g.front), _rooms, lambda g: 3.2, lambda g: (g.front, g.floor + 1.2), ships=SHIPS, far=_house_far, limits=(70000, 30000, 2900),
