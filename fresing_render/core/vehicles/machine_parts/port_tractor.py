@@ -21,6 +21,7 @@ ROUND = m3.JoinType.Round
 HINGE, PIN = 1.25, .45                  # metres from the king pin forward to the lifting frame's hinge; from the rear axle to the king pin
 HZ, PZ, TOP_Z = .88, 1.068, 1.187          # heights: the hinge, the plate's own pin, the plate's upper side
 RISE = .45
+DRIVES = .15                             # the plate of a tractor that drives off with a trailer on legs
 LONG = 9.0                              # the trailer the plate lies against when it lifts: metres from its king pin to its wheels
 R_ARM = math.hypot(HINGE, PZ - HZ)
 E_ARM = math.asin((PZ - HZ) / R_ARM)
@@ -388,7 +389,7 @@ def gangway(t) -> list:
     H, out = t.H, []
     x1, x0 = t.back - .035, t.xb - .02
     yl, yr = H - .03, t.right + .02
-    z = 1.150
+    z = BOARD_Z
     out += X.tread("PLATFORM", x0, x1, yr, yl, z, "galv", .038)
     if X.near():
         out += [rbox("PLATFORM BEAM", "chassis", (.05, yl - yr - .03, .035), (x, (yl + yr) / 2, z - .0565), 0, 0) for x in (x0 + .05, x1 - .05)]
@@ -417,9 +418,50 @@ def helix(a, b, r, turns, sag, n) -> np.ndarray:
     return c + (r * k)[:, None] * (np.cos(w)[:, None] * p + np.sin(w)[:, None] * q)
 
 
+BOARD_Z = 1.150                          # the platform the hose board stands on
+COUPLED = {"air": (.10, .66), "electric": (.38, .66)}      # what leads to a trailer: how far across the board from its right edge, how high over the platform it leaves
+
+
+def outlet(pin, right, which) -> tuple:
+    """Where a hose to the trailer leaves the board."""
+    y, z = COUPLED[which]
+    return pin + STEP_OFF + .015 - .045, right - .02 + y, BOARD_Z + z
+
+
+def coil(v) -> Model:
+    """The hose from the board to a trailer, coiled: ``points`` = its middle line. The hose is always as long; pulled out, its turns get narrower."""
+    mat, turns = ("red_hose" if v.part == "air" else "hose"), 16
+    was, K.DETAIL[0] = K.DETAIL[0], v.level
+    try:
+        C = np.asarray(v.points, float)
+        if not v.near:
+            return Model([tube("AIR HOSE", mat, C[[0, len(C) // 2, -1]], .012, 3)])
+        C = K.through(C, .015)
+        d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
+        far = d[-1]
+        r = math.sqrt(max(1.0 + (2 * math.pi * turns * .034) ** 2 - far * far, .04)) / (2 * math.pi * turns)
+        u = np.linspace(0, 1, turns * pick(8, 4, 3) + 1)
+        P = np.stack([np.interp(u * far, d, C[:, k]) for k in range(3)], 1)
+        T_ = np.gradient(P, axis=0)
+        T_ /= np.linalg.norm(T_, axis=1)[:, None]
+        a = np.cross(T_[0], (0, 0, 1.0))
+        A = []
+        for q in T_:                                                  # the frame is carried along: the turns run even round a bend
+            a = a - q * (a @ q)
+            a /= np.linalg.norm(a)
+            A.append(a)
+        A = np.array(A)
+        w, k = 2 * math.pi * turns * u, r * np.clip(np.minimum(u, 1 - u) * far / .07 - .7, 0, 1)
+        return Model([tube("AIR HOSE", mat, P + k[:, None] * (np.cos(w)[:, None] * A + np.sin(w)[:, None] * np.cross(T_, A)), .0075 if v.part == "air" else .0065, pick(5, 3, 3))])
+    finally:
+        K.DETAIL[0] = was
+
+
 def couplings(t, x0, z) -> list:
-    """The post behind the cab: a zinced panel, the two air hoses and the lamps' cable, coiled, both ends in their couplings."""
+    """The post behind the cab: a zinced panel, the two air hoses and the lamps' cable, coiled, both ends in their couplings. With a trailer behind it
+    the red one and the cable lead there (``coil``); the yellow one, for a trailer with two lines, stays."""
     y0, y1 = t.right - .02, t.right + .46
+    coupled = t.v.tool != "none"
     x = x0 + .035
     zp0, zp1 = z + .06, z + .72
     if not X.near():
@@ -428,15 +470,18 @@ def couplings(t, x0, z) -> list:
     out += [rbox("HOSE PANEL", "galv", (.04, .04, zp0 + .10 - z), (x + .024, y, (z + zp0 + .10) / 2), 0, 0) for y in (y0 + .05, y1 - .05)]
     for i, (mat, col) in enumerate((("red_hose", "gasred"), ("yellow_hose", "signal"), ("hose", "blackpaint"))):
         y = y0 + .10 + .14 * i
-        a, b = (x - .045, y, zp1 - .13), (x - .045, y + .005, zp0 + .16)
+        used = coupled and i != 1
+        a, b = (x - .045, y, z + COUPLED["air"][1] if used else zp1 - (.25 if coupled else .13)), (x - .045, y + .005, zp0 + .16)
         for (px, py, pz), up in ((a, 1), (b, -1)):                    # fixed to the panel: a block with a nut; parked: a coupling's head on a dummy
             out.append(rbox("COUPLING", "castiron" if up > 0 else "alu", (.045, .045, .038), (px + .022, py, pz), .006 if K.close() else 0, 1))
             if K.close():
                 out.append(plain("COUPLING NUT", "brass", [(px + .004, py, pz), (px - .022, py, pz)], .013, 6))
-                if up < 0:
+                if up < 0 and not used:
                     out.append(revolve("COUPLING HEAD", col, [(0, .030), (.026, .028), (.032, .020), (.032, -.002), (0, -.002)], 18, "z").moved(t=(px + .010, py, pz + .019)))
+        if used:
+            continue
         A, B = np.array(a) + [.008, 0, 0], np.array(b) + [.008, 0, 0]
-        P = helix(A - [.06, 0, .02], B - [.06, 0, -.02], .034, pick(8, 4, 1), 0.0, pick(88, 15, 5))
+        P = helix(A - [.06, 0, .02], B - [.06, 0, -.02], .034, pick(6 if coupled else 8, 4, 1), 0.0, pick(62 if coupled else 88, 15, 5))
         P = np.concatenate([[A, A - [.03, 0, .002]], P, [B - [.03, 0, -.002], B]])
         out.append(tube("AIR HOSE", mat, P, .0075, pick(6, 3, 3)))
     return out
@@ -1075,7 +1120,8 @@ def arm_rig(v, base):
     fx, fz = foot_at(x)
     rams = [Ram("lift_" + s, f"Lifting cylinder, {n}", (base, (fx, q * RAM_Y, fz)), ("lift_frame", (x + .24, q * RAM_Y, .955)), .048) for q, s, n in ((1, "l", "left"), (-1, "r", "right"))]
     marks = [("plate", (x + a, b, TOP_Z)) for a in (-.45, .45) for b in (-.44, .44)]
-    return Rig([MOVES[0]], nodes, puts, rams, [], ("plate", (x, 0.0, TOP_Z)), marks)
+    move = replace(MOVES[0], rest=DRIVES) if v.tool == "port_yard_trailer" else MOVES[0]      # so high that the trailer's legs are off the road
+    return Rig([move], nodes, puts, rams, [], ("plate", (x, 0.0, TOP_Z)), marks)
 
 
 def frame(v):
@@ -1170,7 +1216,7 @@ def lifting(v):
 
 MOVES = (Move("lift", "Plate lifted", 0.0, RISE, "m", .01, 0.0),)
 WASKS = ("tyre_r", "tyre_w", "tyre", "driven")
-BASKS = ("rear", "nose", "under", "floor", "deck", "seat", "room", "arm", "wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "swing", "clear", "place", "top", "drive")
+BASKS = ("rear", "nose", "under", "floor", "deck", "seat", "room", "arm", "wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "swing", "clear", "place", "top", "drive", "tool")
 DASKS = ("rear", "nose", "seat", "room", "arm", "wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "clear", "place", "top")
 
 
@@ -1189,5 +1235,6 @@ MODULES = (
     Shape("port_truck_axle", "Truck axle", truck_axle, asks=("track", "r", "driven", "steered", "wide")),
     _run("port_tractor_run", "One in front, two behind each other's side", "port_truck_wheel", 4), _run("port_tractor_run_old", "The same, painted rims", "port_truck_wheel_old", 1),
     Shape("port_truck_wheel", "Truck wheel", wheel("rim"), asks=WASKS), Shape("port_truck_wheel_old", "Truck wheel, painted", wheel("white"), asks=WASKS), Shape("port_truck_inner", "Truck wheel, the inner one", inner, asks=WASKS),
+    Shape("port_coil", "Coiled hose to the trailer", coil, budget=(1500, 420, 40), asks=("points", "part")),
     Shape("port_lift", "Lifting frame and coupling plate", lifting, asks=("part", "sizes")),
     Arm("port_plate", "Coupling plate that lifts", None, weight=1, asks=("arm", "wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "rear", "nose", "seat", "room", "clear", "tool"), rig=arm_rig, moves=MOVES, head="plate"))
