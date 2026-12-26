@@ -202,9 +202,9 @@ def bake(scene, k, frames: int) -> None:
                     continue
                 run = travel(scene, d.item, f)
                 if run is not None:
-                    jobs.append((d, run, _heights(d, [p[i][t] for p, _n in got], which, row), got[0][0][i][t][1]))
-        for d, run, (keys, G), x0 in jobs:
-            _bake_one(scene, d, run, keys, G, x0)
+                    jobs.append((d, run, _heights(d, [p[i][t] for p, _n in got], which, row), got[0][0][i][t][1::2]))
+        for d, run, (keys, G), (x0, step) in jobs:
+            _bake_one(scene, d, run, keys, G, x0, step)
 
 
 def travel(scene, item, frames):
@@ -235,7 +235,7 @@ def _heights(d: Drawn, ps: list, which, row) -> tuple:
     return keys, G
 
 
-def _bake_one(scene, d: Drawn, run, keys, G, x0: float) -> None:
+def _bake_one(scene, d: Drawn, run, keys, G, x0: float, step: float) -> None:
     ch = d.chain
     # frames that stand still are one row
     same = np.unique(np.stack([keys.astype(float), np.round(run, 6)], 1), axis=0, return_index=True, return_inverse=True)
@@ -243,7 +243,7 @@ def _bake_one(scene, d: Drawn, run, keys, G, x0: float) -> None:
     at = run[pick] + d.start
     order = np.argsort(pick)                                            # (in the film's own order: the solver starts from its neighbour)
     pins = np.empty((len(pick), ch.links, 2))
-    pins[order] = K.solve(ch, at[order], x0, K.FINE, G[pick[order]])
+    pins[order] = K.solve(ch, at[order], x0, step, G[pick[order]])
     off = (pins - ch.drawn(at)) @ d.back.T                              # (rows, links, 3)
     _put(scene, d, off, of + 1)
     STATS[build_key(d.item)] = {"rows": len(pick), "frames": len(run), "links": ch.links}

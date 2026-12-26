@@ -35,6 +35,7 @@ DULL = 0.5                  # of a pitch: this near a roller no shoe gives
 FINE = 0.03                 # m between two places looked at along a link
 STIFF, HELD = 300.0, 100.0  # of the ground and of a roller against the chain's own pull (1): soft enough that a stiff shoe
                             # rocking on a roller neither jumps nor digs in; some mm of both on the worst stones
+WHEEL = 2000.0              # … of a wheel at an end: the pin that comes off it stays on its round, so the chain never shifts there
 TABLE = 0.004               # m between two points of the loop's table
 FLAT = 0.0015               # m: ground this even lifts no shoe
 ROUNDS = 4
@@ -335,6 +336,7 @@ def _string(Z, hold, du, kappa, g, t, kr, wr, top):
     Z = Z.copy()
     go = np.arange(Z.shape[1])
     rest = 1.0 - t
+    hard = np.where(np.arange(kr.shape[1]) < kr.shape[1] - 6, HELD, WHEEL)
 
     def look(z, w):
         """What presses, and the slope of the sum (m + 1, w)."""
@@ -346,7 +348,7 @@ def _string(Z, hold, du, kappa, g, t, kr, wr, top):
         K, W = kr[w], wr[w]
         lift = z[K, fr] * (1 - W) + z[K + 1, fr] * W - top[w]
         on_r = lift > 0.0
-        pull = HELD * np.where(on_r, lift, 0.0)
+        pull = hard * np.where(on_r, lift, 0.0)
         flat = (K * n + fr).ravel()
         add = lambda v: np.bincount(flat, v.ravel(), m * n).reshape(m, n)       # noqa: E731
         f = np.diff(z, axis=0) / d
@@ -359,7 +361,7 @@ def _string(Z, hold, du, kappa, g, t, kr, wr, top):
 
     slope, on, on_r, add, W = look(Z, go)
     for _ in range(40):
-        k, h, d = k0 * on, HELD * on_r, du[:, go]
+        k, h, d = k0 * on, hard * on_r, du[:, go]
         mid = np.zeros((m + 1, len(go)))
         mid[:-1] += 1.0 / d + k @ rest ** 2 + add(h * (1 - W) ** 2)
         mid[1:] += 1.0 / d + k @ t ** 2 + add(h * W * W)

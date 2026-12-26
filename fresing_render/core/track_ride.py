@@ -193,18 +193,24 @@ class Raster:
             if (e - a) > 1 and np.prod((i1 - i0 + 1).astype(float)) > 1e6:         # far apart: in halves
                 todo += [((a + e) // 2, e), (a, (a + e) // 2)]
                 continue
-            f, i = p - i, i - i0
-            need = np.zeros(tuple(i1 - i0 + 1), bool)
-            four = [(i[:, 0] + dx, i[:, 1] + dy) for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1))]
+            u, v = (p - i).T
+            wide = int(i1[1] - i0[1] + 1)
+            at = (i[:, 0] - i0[0]) * wide + i[:, 1] - i0[1]
+            need = np.zeros((int(i1[0] - i0[0] + 1), wide), bool)
+            flat = need.reshape(-1)
+            four = (at, at + wide, at + 1, at + wide + 1)
             for k in four:
-                need[k] = True
-            grid = self._window(i0, i1, int(lays[a]), need)
-            w = [(1 - f[:, 0]) * (1 - f[:, 1]), f[:, 0] * (1 - f[:, 1]), (1 - f[:, 0]) * f[:, 1], f[:, 0] * f[:, 1]]
-            H = [grid[k] for k in four]
-            h = H[0] * w[0] + H[1] * w[1] + H[2] * w[2] + H[3] * w[3]
-            hole = np.minimum(np.minimum(H[0], H[1]), np.minimum(H[2], H[3])) <= AIR + 1.0
-            if hole.any():                       # beside a hole's edge: the nearest node, never a mean with nothing
-                HH, WW = np.stack(H, 1)[hole], np.stack(w, 1)[hole]
+                flat[k] = True
+            grid = self._window(i0, i1, int(lays[a]), need).reshape(-1)
+            H = [grid.take(k) for k in four]
+            h = H[0] + u * (H[1] - H[0])
+            h += v * (H[2] + u * (H[3] - H[2]) - h)
+            low = np.minimum(np.minimum(H[0], H[1]), np.minimum(H[2], H[3]))
+            if low.min() <= AIR + 1.0:           # beside a hole's edge: the nearest node, never a mean with nothing
+                hole = np.flatnonzero(low <= AIR + 1.0)
+                uu, vv = u[hole], v[hole]
+                WW = np.stack([(1 - uu) * (1 - vv), uu * (1 - vv), (1 - uu) * vv, uu * vv], 1)
+                HH = np.stack([q[hole] for q in H], 1)
                 h[hole] = HH[np.arange(len(HH)), WW.argmax(1)]
             out[a:e] = h.reshape(-1, m)
         return out

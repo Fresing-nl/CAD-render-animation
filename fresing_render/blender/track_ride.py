@@ -1124,8 +1124,13 @@ def ground_under(scene, rig, ground) -> T.Raster:
     a, b = S.footprint(spec(rig))
     head = max(HEAD, min(0.3 * math.hypot(a, b), 3.0 * _height(rig))) + 0.5       # (a storey of the raster is 1 m: ± 0.5)
 
+    from . import track_soil
+    soil = track_soil.pressed(scene, rig, spec(rig), getattr(ground, "ground", ground))
+
     def cast(xy, z):
         h, who = ground.under(xy, z + head)
+        if soil is not None:                                      # (task 0922a: on the live ground, a little pressed in)
+            return soil(h, who)
         # nothing there: the floor counts, but not one far over the machine (it stands on ground that lies lower)
         return np.where((who == -2) & (ground.floor > z + 1.1), np.nan, h)
     return T.Raster(cast, small=small)
