@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _check, _look, _shot, _update, stop, tour_set
 
 
-@tour_set("fine_sea", "The fine sea", "test_crane_a.step", added="0.2.397", changed="0.2.397", order=480)
+@tour_set("fine_sea", "The fine sea", "test_crane_a.step", added="0.2.397", changed="0.2.685", order=480)
 def build_fine_sea(b: Build):
     """The crane on a North Sea at Quality Medium, the camera 8 m above the water close to it. The fine sea itself is
     not made here (a few hundred MB): the stop asks the user to press Make the fine sea."""

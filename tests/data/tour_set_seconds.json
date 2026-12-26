@@ -107,5 +107,7 @@
  "parts": 3.0,
  "made_chains": 6.0,
  "vehicle_drive": 9.0,
- "groundcables": 9.0
+ "groundcables": 9.0,
+ "deck_cranes": 9.0,
+ "ship_own_cranes": 12.0
 }
