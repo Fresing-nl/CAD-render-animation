@@ -399,7 +399,8 @@ class FRESING_OT_presence(bpy.types.Operator):
             usage.presence(event.type, event.mouse_x, event.mouse_y)
         except Exception:  # noqa: BLE001 - never stop an event
             pass
-        from . import ops_main
+        from . import hide_later, ops_main
+        hide_later.input_seen(event.type, event.mouse_x, event.mouse_y)      # task 0875b: is the mouse resting?
         ops_main.look_after()                            # task 0822: a finished picture whose timer did not come
         return {"PASS_THROUGH"}
 
