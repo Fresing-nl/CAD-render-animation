@@ -3076,6 +3076,7 @@ def render_ground_cut():
     sc = bpy.context.scene
     s = sc.fresing
     X.set_up_test(sc)
+    mod("blender.ground_cut_styles").use_ground(sc, "SAND_CLAY")
     mod("blender.ops_soil").tick(sc, [X.named(sc, "TRACK L"), X.named(sc, "TRACK R")], press=True)
     mod("blender.ops_soil").tick(sc, [X.named(sc, "CHAIN")])
     s.background, s.env_look, s.sun_elevation, s.light_rotation = "SKY", "REAL", 48, 212
@@ -3088,7 +3089,7 @@ def render_ground_cut():
     cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
     sc.camera = cam
     mod("blender.ground_cut").refresh(sc)
-    s.out_format, s.out_resolution, s.use_gpu, s.out_folder = "presentation", "preview", False, SCRATCH
+    s.out_format, s.out_resolution, s.use_gpu, s.out_folder = "presentation", "hd", False, SCRATCH
     mod("blender.render").apply_output(sc, s)
     assert bpy.ops.fresing.render(quality="draft") == {"FINISHED"}
     path = os.path.join(OUT, "render_ground_cut.jpg")
