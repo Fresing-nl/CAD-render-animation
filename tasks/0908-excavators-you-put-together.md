@@ -110,6 +110,32 @@ On wheels 7 – 22 t (twin tyres, blade and feet, axle that rocks, plates and la
 4. A rack or row of tools on the ground beside the machine, as on a real site; changing a tool is a ready move of f.
 **Pictures for his OK:** one sheet per family, and 22 t and 8 t with twelve tools each.
 
+### Report (0908e, 26 Dec 2026)
+
+**55 attachments hang on every excavator** (43 new, 12 of 0891h's), in seven families: earth and trench 12, rock and demolition 12, forest and green 12, road, pipe and cable 8, foundations 5,
+water 1, handling 5. What opens, turns or cuts moves with its own number. No make in any name or picture.
+
+- **Tiltrotators and couplers** have their real look: tilt pin with two, one or no cylinders, turning gear with worm and motor, hoses, lower coupler, gripper cassette with two fingers, thumb. Three sizes, each drawn for its class.
+- **On which machines:** every tool says from and to which weight it goes, and the biggest machine it also suits under a tiltrotator (less than straight on the stick). What does not fit says so in one sentence.
+  Four tools (levelling beam, kerb clamp, vacuum lifter, pipe hook) are refused beside a gripper: it would be in the way.
+- **How the arm stands** with a long tool is part of the tool (a drill's mast upright, a harvester head out in front); what the user sets wins.
+- **On the ground:** `tool_row.py` lays tools on timbers beside the machine, each on the side it lies on best, with the place of its pins for 0908f's "change the tool".
+- **What buckets hold (for 0898b):** `machine_tools/_holds.py`; a 22 t digging bucket 1.0 m³ heaped, ditch .74, cable .54, rock .92, clamshell .49.
+- **For the others:** `tasks/0908/TOOLS-API.md`; the files in `tasks/layout/0908e.md`.
+
+**Tested (web machine, 4 cores):** every tool on 8, 22 and 50 t on tracks and on the 14 t walking excavator, straight on and under a tiltrotator, over its whole way: nothing stands in anything else (12 mm), every hose
+whole, the right number of hoses; random machines in random poses; triangles within the budget.
+
+**Changed in files of others:** `machine_frame.py` (a tool may say how the arm starts; it is told whether something tilts), `machine_space.py` (uses it; a coupler is drawn with a tool's share of triangles),
+`tilt_heads.py` (0908a's: how it moves stays, the shapes are in the new `_heads.py`), `couplers.py` (0891h's quick coupler drawn again), `digger_arms_more.py` (front shovel: its size counts the stick's butt; sliding stick: boom hoses 3 cm forward).
+
+**Open:** excavators on wheels do not exist yet (0908d): they take the same list, their pictures are made there · buckets made of bars (sorting, mowing) have no "how much is in it" yet (0898b) · rail tools belong to 0907 ·
+changing a tool by itself is 0908f · nothing shows in the app until his OK (`offered=False`).
+
+**Pictures for his OK:** `tasks/0908_page/e/index.html` = https://claude.ai/artifact/DzYw7SKbq6PBvmER9C6cV7 (private).
+**Model:** Opus · High – right for this one (new shapes, 43 of them, that must not touch). Subagents: none; the checks go through every tool on every machine by the numbers.
+**GitHub runs:** RUNS
+
 # 0908f – In the app: on the slope, walking, digging
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for a on `main`, c or d, 0898b on `main` · **Area:** new `blender/machine_stand.py`, `ops_machine_stand.py`, `ui_machine_stand.py`; hooks into 0797's drag over the ground and 0846's drives; rows in 0884j's / 0891i's list of ready moves; tour, PC check, guide
