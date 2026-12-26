@@ -62,6 +62,8 @@ def body(v):
     b.add(X.slab("DECK", "blackpaint", rounded([(a.box[0] - .1, zu), (v.nose, zu), (v.nose, zf), (a.box[0] - .1, zf)], .004, 1), SIDE, -w, w, pick(.003, 0, 0), seg=1))
     if not X.near():
         b.add(X.slab("HOOD", "body", [(-w, zf), (w, zf), (w, z1 - .1), (w - .1, z1), (-w + .1, z1), (-w, z1 - .1)], FRONT, x0, x1, 0), rbox("GRILLE", "dark", (.004, 1.4 * w, .5 * (z1 - zf)), (x1 + .001, 0, (z1 + zf) / 2), 0, 0))
+        xe, re = x0 + .55 * (x1 - x0), n["stack"]
+        b.add(P.box("FUNNEL", "steel", xe - re, xe + re, -.34 * w - re, -.34 * w + re, z1, v.top - .01, 0))
         b.boxes = [((x1 - x0, 2 * w, z1 - zu), ((x0 + x1) / 2, 0, (z1 + zu) / 2))]
         return b.done()
     # ---- the hood: a house with rounded edges, open on both sides, its roof fallen to the sides
@@ -145,8 +147,8 @@ def hopper(v):
         b.add(tube("DELIVERY PIPE", "chassis", [(a.x0, 0, a.zp), (v.rear, 0, a.zp)], a.pipe, 6))
         return b.done()
     t = .008
-    n = pick(8, 3, 1)
-    rr = [.19 * k, .19 * k, .03, .02, .001, .001, .02, .03]
+    n = pick(8, 5, 1)
+    rr = [.15 * k, .09 * k, .03, .02, .001, .001, .02, .03]
     # its width grows with the height: two planes cut the block
     zl = a.zp + .24 * k
     side = lambda g: [(-w + g, a.zp - .3 * k), (w - g, a.zp - .3 * k), (w - g, zl), (a.out[2] - g, zt - .13 * k), (a.out[2] - g, zt + .01), (-a.out[2] + g, zt + .01), (-a.out[2] + g, zt - .13 * k), (-w + g, zl)]      # noqa: E731
@@ -369,7 +371,7 @@ def rig(v, base) -> Rig:
     if v.fill == "full":
         x, y, at = filled(a)
         puts.append(Put("pump_fill", {"long": round(x, 3), "wide": round(y, 3)}, base, at, "thing"))
-    return Rig(MOVES, nodes, puts, rams, marks=[("body", (a.hood[0] + .55 * (a.hood[1] - a.hood[0]), 0, v.top))])
+    return Rig(MOVES, nodes, puts, rams, marks=[("body", (a.hood[0] + .55 * (a.hood[1] - a.hood[0]), 0, v.top)), ("hood_left", (xm, w, za)), ("hood_right", (xm, -w, za)), ("grille", (X0, 0.0, a.top + .03))])
 
 
 # --------------------------------------------------------------------------------------------- the feet

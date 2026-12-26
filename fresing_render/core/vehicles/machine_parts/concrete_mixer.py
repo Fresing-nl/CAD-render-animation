@@ -116,7 +116,10 @@ def body(v):
         # mudguards
         for x, p0, p1 in ((0.0, 25, 158), (-wb, 28, 158)):
             b.add(*fender("MUDGUARD", "plastic", x, R * .985, R + .055, p0, p1, s * (w - v.tyre_w - .02), s * (w - .01), .010, .03))
-            b.add(tube("MUDGUARD ARM", "chassis", bent([(x - .10, s * (y + .02), z1 - .06), (x - .10, s * (y + .05), R * .985 + math.sqrt((R + .055) ** 2 - .01) + .002), (x - .10, s * (w - v.tyre_w * .6), R * .985 + math.sqrt((R + .055) ** 2 - .01) + .002)], .08, pick(8, 6, 1)), .016, pick(10, 5, 4)))
+            e, a_ = (-1, 158) if x == 0 else (1, 28)                  # held at the tank between the wheels: nothing over it, the drum's frame turns there
+            xg, zg = x + (R + .058) * math.cos(math.radians(a_)), R * .985 + (R + .058) * math.sin(math.radians(a_))
+            ym = s * (w - v.tyre_w * .5 - .02)
+            b.add(P.box("MUDGUARD ARM", "chassis", *sorted((xg - e * .012, xg + e * .20)), ym - .10, ym + .10, zg - .030, zg - .004, pick(.004, 0, 0)))
     b.add(*louvres("OIL COOLER", ta + .10, tb - .10, zu + .16, z1 - .02, 9, -(w - .098), -1, .004)) if K.close() else None
     # ---- in front: the driver's platform on the left with its steps, on the right a deck of tread plate, the towers of the arms
     c0, c1, ca, cb = a.cab
@@ -178,7 +181,7 @@ def shell(v):
     n = pick(64, 32, 9)
     q = smooth_shell(a)
     if not X.near():
-        out = [P.spun("DRUM", "white", [*q, (q[-1][0], 0)], (0, 0, 0), (1, 0, 0), n), P.drum("DRUM MOUTH", "worn", a.mr * .92, a.mouth, a.mouth + .003, (0, 0, 0), (1, 0, 0), 0, 9)]
+        out = [P.spun("DRUM", "white", [(r, u) for u, r in q] + [(0, q[-1][0])], (0, 0, 0), (1, 0, 0), n), P.drum("DRUM MOUTH", "worn", a.mr * .92, a.mouth, a.mouth + .003, (0, 0, 0), (1, 0, 0), 0, 9)]
         return Model(out)
     t = .010
     if not K.close():                                                 # every second place is enough from a little way off
@@ -316,7 +319,7 @@ def cradle(v):
         out.append(tube("ROLLER PIN", "castiron", [(um - .085, yr, wr), (um + .085, yr, wr)], .018 * k, pick(16, 7, 4)))
         # the bar that carries the chute's hinge under the mouth
         c_ = chute_at(a)
-        out.append(tube("CHUTE POST", "chassis", bent([(um + .03, s * .36 * k, zb + .02 * k), (um + .34 * k, s * .35 * k, h - a.r(.70 * k) - .045 * k), (c_[0], s * .275 * k, c_[1])], .22 * k, pick(12, 5, 1)), .022 * k, pick(11, 5, 4)))
+        out.append(tube("CHUTE POST", "chassis", bent([(um + .03, s * .36 * k, zb + .02 * k), (um + .34 * k, s * .35 * k, h - math.sqrt(a.r(.70 * k) ** 2 - (.35 * k) ** 2) - .055 * k), (c_[0], s * .275 * k, c_[1])], .22 * k, pick(12, 5, 1)), .022 * k, pick(11, 5, 4)))
     c_ = chute_at(a)
     out.append(tube("CHUTE PIN", "castiron", [(c_[0], -.30 * k, c_[1]), (c_[0], .30 * k, c_[1])], .016 * k, pick(14, 6, 4)))
     # a lip that leads what runs out into the chute
@@ -404,7 +407,8 @@ def drum(v, base) -> Rig:
     (bx, bz), tu, ty, tw = tip_pins(a)
     rams = [Ram(f"drum_{t}", f"Drum's tipping cylinder, {t}", ("drum_ring", (H[0] + bx, s * ty, H[2] + bz)), ("drum_frame", (H[0] + tu, s * ty, H[2] + tw)), .042 * k) for s, t in ((1, "left"), (-1, "right"))]
     top = (H[0] - .22 * a.b, 0.0, H[2] + a.h + a.R)
-    return Rig(DRUM, nodes, puts, rams, marks=[("drum_frame", top), ("drum_frame", (H[0] - .6 * a.b, 0.0, top[2]))])
+    return Rig(DRUM, nodes, puts, rams, marks=[("drum_frame", top), ("drum_frame", (H[0] - .6 * a.b, 0.0, top[2])), *(("chute", (hang[0] + d * k, s * .26 * k, hang[2] + u * k)) for s in BOTH for d in (0.0, .78) for u in (-.07, .12))]
+               + [("drum_frame", (H[0] + u * a.b, s * r * a.R, H[2] + a.h)) for u, r in (SHELL[1], SHELL[3], SHELL[-1]) for s in BOTH] + [("drum_frame", (H[0] + u * a.b, 0.0, H[2] + a.h + s * r * a.R)) for u, r in (SHELL[1], SHELL[-1]) for s in BOTH] + [("drum_frame", (H[0] - 1.87 * k, s * .54 * k, H[2] + u * k)) for u in (-.13, 1.16) for s in BOTH])
 
 
 # --------------------------------------------------------------------------------------------- the shovel
@@ -439,7 +443,7 @@ def shovel(v, base) -> Rig:
         rams += [Ram(f"raise_{t}", f"Lifting cylinder, {t}", (base, (foot[0], s * foot[1], foot[2])), ("arms", (x + ea, s * foot[1], z + eo)), .050 * k),
                  Ram(f"tip_{t}", f"Shovel's tipping cylinder, {t}", ("arms", (ti[0], s * ys, z + ti[1])), ("shovel", (ear[0], s * ys, z + ear[1])), .040 * k)]
     rams.append(Ram("gate", "Gate's cylinder", ("shovel", (pin[0] - .03 * k, 0.0, z + .50 * k)), ("gate", (pin[0] - .07 * k, 0.0, z - .02 * k)), .021 * k))
-    return Rig(ARM, nodes, puts, rams, marks=[("shovel", (pin[0] + .76 * k, 0.0, z - .16 * k)), ("shovel", (pin[0] + .5 * k, y, z)), ("shovel", (pin[0] + .5 * k, -y, z))])
+    return Rig(ARM, nodes, puts, rams, marks=[("shovel", (pin[0] + .76 * k, 0.0, z - .16 * k)), ("shovel", (pin[0] + .5 * k, y, z)), ("shovel", (pin[0] + .5 * k, -y, z)), *(("shovel", (pin[0] + d * k, 0.0, z + u * k)) for d, u in ((.06, -.23), (.06, .42), (.24, .50), (.50, .36), (.76, -.23)))])
 
 
 @drawn

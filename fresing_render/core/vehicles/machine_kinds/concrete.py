@@ -17,7 +17,7 @@ PUMPS = (Klass("30", "2.5 t, 30 m3/h", 2.5, p(30, -1.70, 1.62, 1.12, 2.02, .50, 
 
 
 def pump(q) -> Plan:
-    c = q.long - .30
+    c = q.long - .165                                                 # ahead of the hood's flaps, whose edges swing out
     return Plan(q.back, q.long, q.under_, q.under_ + .012, q.top - q.hat, (0.0, 0.0), (1.0, .6), (0.0, 0.0, 1.0), .5, q.long, legs=((c - .16, c + .16), (q.back + .86 * q.hop - .16, q.back + .86 * q.hop + .16)), leg_z=q.under_ - .02)
 
 

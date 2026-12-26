@@ -8,7 +8,7 @@ import numpy as np
 
 from .. import earth_kit as X
 from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded, tube
-from ..kit import FRONT, SIDE, TOP, Model, cross, prism, rbox, solid
+from ..kit import FRONT, SIDE, TOP, Model, solid
 from ..machines import bent
 from . import power_kit as P
 from .site_shell import letters
@@ -96,7 +96,7 @@ def frame(v):
 
 @drawn
 def yoke(v):
-    """What tips: a yoke of square tube under the drum, its two stub shafts, the motor's box on one, the hand wheel on the other, the pinion's shaft."""
+    """What tips: a yoke of square tube under the drum, its two stub shafts, the pinion's shaft, the spindle the drum turns on."""
     a = At(v)
     h, R, zb = a.arm, a.R, -1.10 * a.R - .062
     t = .018
@@ -107,10 +107,25 @@ def yoke(v):
     for s in BOTH:
         out.append(tube("STUB SHAFT", "zinc", [(s * (h - t + .002), 0, 0), (s * (a.half + (.146 if s < 0 else .058)), 0, 0)], .0215, n))
         out.append(P.spun("DRUM YOKE", "body", [(.02, 0), (.045, 0), (.034, .022), (.02, .022)], (s * (h + t), 0, 0), (s, 0, 0), n)) if X.near() else None
-    # ---- the box: motor and gear, its vents, switch, lead
+    if not X.near():
+        return Model(out)
+    # ---- the shaft beside the arm to the pinion under the ring gear
+    rg = a.R + .020
+    zp = -.02 * a.R - .030
+    out += [P.spun("PINION", "castiron", [(.008, -.004), (.030, -.004), (.040, .018), (.012, .026), (.008, .026)], (rg - .012, 0, zp - .012), (0, 0, 1), pick(22, 8, 5)), tube("PINION SHAFT", "zinc", [(rg - .012, 0, zp - .05), (rg - .012, 0, zp + .012)], .008, pick(10, 5, 4)), P.box("PINION BRACKET", "castiron", rg - .030, h - t + .004, -.020, .020, zp - .060, zp - .030, pick(.004, 0, 0))] if rg + .02 < h - t else []
+    # ---- the spindle the drum turns on
+    out += [P.spun("DRUM SPINDLE", "castiron", [(0, zb + t - .004), (.050, zb + t - .004), (.050, zb + t + .008), (.030, zb + t + .014), (.030, -1.10 * R + .001), (0, -1.10 * R + .001)], (0, 0, 0), (0, 0, 1), pick(26, 9, 5))]
+    return Model([p for p in X.flat(out) if p is not None])
+
+
+@drawn
+def motor(v):
+    """The box on the yoke's shaft: motor and gear, its vents, switch, lead."""
+    a = At(v)
     xb0, xb1 = a.half + .042, a.half + .042 + dict(v.n)["box"]
     if not X.near():
-        return Model([p for p in out if p] + [P.box("MOTOR BOX", "body", xb0, xb1, -.15, .15, -.17, .17, 0), P.drum("HAND WHEEL", "blackpaint", .20, 0, .02, (-a.half - .12, 0, 0), (-1, 0, 0), 0, 8)])
+        return Model([P.box("MOTOR BOX", "body", xb0, xb1, -.15, .15, -.17, .17, 0)])
+    out = []
     e = [(-.15, -.17), (.15, -.17), (.15, .10), (.08, .17), (-.08, .17), (-.15, .10)]
     out += [X.pressed("MOTOR BOX", "body", e, [.03, .03, .05, .06, .06, .05], FRONT, xb0, xb1, .014, pick(7, 2, 1), pick(4, 1, 1)), X.slab("MOTOR BOX SEAM", "seal", K.grown(np.asarray(rounded(e, [.03, .03, .05, .06, .06, .05], pick(7, 2, 1))), .0012), FRONT, xb0 + .045, xb0 + .048, 0)]
     if K.close():
@@ -119,13 +134,16 @@ def yoke(v):
         out += [p for s in BOTH for p in letters(f"FR {int(dict(v.n)['litres'])}", .026, ((xb0 + .048 + xb1) / 2 - .004, s * .1508, -.05), (0, s, 0))]
         out += [P.box("SWITCH", "blackpaint", xb1 - .001, xb1 + .016, -.055, .055, .030, .105, .005), P.drum("SWITCH", "mark_green", .013, 0, .007, (xb1 + .015, -.024, .067), (1, 0, 0), .002, 18), P.drum("SWITCH", "gasred", .013, 0, .010, (xb1 + .015, .024, .067), (1, 0, 0), .002, 18)]
         out += [P.drum("LEAD GLAND", "plastic", .013, 0, .022, ((xb0 + xb1) / 2, -.06, -.169), (0, 0, -1), .002, 14), *K.hose([((xb0 + xb1) / 2, -.06, -.185), ((xb0 + xb1) / 2 + .01, -.05, -.25), ((xb0 + xb1) / 2 + .01, .02, -.27), ((xb0 + xb1) / 2, .05, -.23)], .006, ends=False), P.drum("PLUG", "plastic", .024, 0, .060, ((xb0 + xb1) / 2, .045, -.24), (0, .3, 1), .004, 20)]
-    # ---- the shaft beside the arm to the pinion under the ring gear
-    rg = a.R + .020
-    zp = -.02 * a.R - .030
-    out += [P.spun("PINION", "castiron", [(.008, -.004), (.030, -.004), (.040, .018), (.012, .026), (.008, .026)], (rg - .012, 0, zp - .012), (0, 0, 1), pick(22, 8, 5)), tube("PINION SHAFT", "zinc", [(rg - .012, 0, zp - .05), (rg - .012, 0, zp + .012)], .008, pick(10, 5, 4)), P.box("PINION BRACKET", "castiron", rg - .030, h - t + .004, -.020, .020, zp - .060, zp - .030, pick(.004, 0, 0))] if rg + .02 < h - t else []
-    # ---- the spindle the drum turns on
-    out += [P.spun("DRUM SPINDLE", "castiron", [(0, zb + t - .004), (.050, zb + t - .004), (.050, zb + t + .008), (.030, zb + t + .014), (.030, -1.10 * R + .001), (0, -1.10 * R + .001)], (0, 0, 0), (0, 0, 1), pick(26, 9, 5))]
-    # ---- the hand wheel: a rim of tube, three spokes, a knob
+    return Model(X.flat(out))
+
+
+@drawn
+def hand_wheel(v):
+    """The wheel the drum is tipped by: a rim of tube, four spokes, its hub on the shaft."""
+    a = At(v)
+    if not X.near():
+        return Model([P.drum("HAND WHEEL", "blackpaint", dict(v.n)["hand"], 0, .02, (-a.half - .12, 0, 0), (-1, 0, 0), 0, 8)])
+    out = []
     xw, rw = -a.half - .115, dict(v.n)["hand"]
     out.append(X.turned("HAND WHEEL", "blackpaint", [(rw + .013 * math.cos(i), .013 * math.sin(i)) for i in np.arange(pick(12, 6, 4)) * 2 * math.pi / pick(12, 6, 4)], pick(48, 18, 8), 40).moved(np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]]), (xw, 0, 0)))
     out.append(P.drum("HAND WHEEL", "blackpaint", .036, -.026, .020, (xw, 0, 0), (-1, 0, 0), .004, pick(24, 9, 5)))
@@ -133,22 +151,48 @@ def yoke(v):
         an = math.pi / 4 + i * math.pi / 2
         c, s = math.cos(an), math.sin(an)
         out.append(tube("HAND WHEEL", "blackpaint", [(xw, .030 * c, .030 * s), (xw, (rw - .006) * c, (rw - .006) * s)], .009, pick(10, 5, 4)))
-    return Model([p for p in X.flat(out) if p is not None])
+    return Model(X.flat(out))
 
 
-@drawn
-def drum(v):
-    """The drum round its axis, open on top: two pressed halves bolted at the flange, the ring gear, three paddles inside."""
-    a = At(v)
-    R, n = a.R, pick(64, 32, 9)
-    pts = [(z * R, r * R) for z, r in SHELL]
-    if not X.near():
-        return Model([P.spun("DRUM", "body", [(r, z) for z, r in pts] + [(0, pts[-1][0])], (0, 0, 0), (0, 0, 1), n)])
+def profile(a) -> list:
+    """The drum's outside, [(z, r)], its corners rolled."""
+    pts = [(z * a.R, r * a.R) for z, r in SHELL]
+    R = a.R
     q = np.asarray(rounded([*pts, (pts[-1][0], 0)], [0, .16 * R, .45 * R, .60 * R, 0, 0], pick(6, 2, 1)))
     q = np.roll(q, -int(np.argmin(np.hypot(q[:, 0] - pts[0][0], q[:, 1]))), axis=0)
     if q[1, 1] < 1e-6:
         q = np.concatenate([q[:1], q[:0:-1]])
     q = [p for p in q if p[1] > 1e-6 or p[0] < 0]
+    return q
+
+
+@drawn
+def paddles(v):
+    """The three paddles inside: flat bars that follow its wall from the floor up."""
+    a = At(v)
+    if not X.near():
+        return Model([])
+    R, q, out = a.R, profile(a), []
+    for i in range(3):                                                # the paddles: bent flat bars from its floor up the wall
+        an = i * 2 * math.pi / 3
+        Rm = np.array([[math.cos(an), -math.sin(an), 0], [math.sin(an), math.cos(an), 0], [0, 0, 1.0]])
+        wall = np.asarray(q[1:])
+        zz = np.linspace(-1.02, 1.0, pick(12, 5, 3)) * R              # along the wall, just inside it
+        o = np.argsort(wall[:, 0])
+        g = [*[(float(np.interp(z, wall[o, 0], wall[o, 1])) - .0045, z) for z in zz], (R * .62, .92 * R), (R * .66, .20 * R), (R * .66, -.52 * R), (R * .50, -1.02 * R)]
+        out.append(X.slab("DRUM PADDLE", "worn", g, SIDE, -.003, .003, 0).moved(Rm))
+    return Model(X.flat(out))
+
+
+@drawn
+def drum(v):
+    """The drum round its axis, open on top: two pressed halves bolted at the flange, the ring gear."""
+    a = At(v)
+    R, n = a.R, pick(64, 32, 9)
+    pts = [(z * R, r * R) for z, r in SHELL]
+    if not X.near():
+        return Model([P.spun("DRUM", "body", [(r, z) for z, r in pts] + [(0, pts[-1][0])], (0, 0, 0), (0, 0, 1), n)])
+    q = profile(a)
     t = .004
     inn = [(z + (t if i == 0 else 0), max(r - t, 0)) for i, (z, r) in enumerate(q) if i % 2 == 0 or i > len(q) - 2]
     out = [P.spun("DRUM", "body", [(r, z) for z, r in q] + [(r, z) for z, r in inn[::-1]], (0, 0, 0), (0, 0, 1), n)]
@@ -170,14 +214,6 @@ def drum(v):
         out += [p for i in range(8) for p in X.screw(((R + .009) * math.cos(i * math.pi / 4 + .2), (R + .009) * math.sin(i * math.pi / 4 + .2), zf + .006), (0, 0, 1), .008, washer=False)]
     else:
         out.append(P.spun("RING GEAR", "castiron", [(R - .002, zf - .018), (rg - .004, zf - .018), (rg - .004, zf - .003), (R - .002, zf - .003)], (0, 0, 0), (0, 0, 1), n))
-    for i in range(3):                                                # the paddles: bent flat bars from its floor up the wall
-        an = i * 2 * math.pi / 3
-        Rm = np.array([[math.cos(an), -math.sin(an), 0], [math.sin(an), math.cos(an), 0], [0, 0, 1.0]])
-        wall = np.asarray(q[1:])
-        zz = np.linspace(-1.02, 1.0, pick(12, 5, 3)) * R              # along the wall, just inside it
-        o = np.argsort(wall[:, 0])
-        g = [*[(float(np.interp(z, wall[o, 0], wall[o, 1])) - .0045, z) for z in zz], (R * .62, .92 * R), (R * .66, .20 * R), (R * .66, -.52 * R), (R * .50, -1.02 * R)]
-        out.append(X.slab("DRUM PADDLE", "worn", g, SIDE, -.003, .003, 0).moved(Rm))
     return Model(X.flat(out))
 
 
@@ -201,11 +237,11 @@ def rig(v, base) -> Rig:
     f = {k: getattr(v, k) for k in ASKS}
     lean = MOVES[0].rest
     nodes = [Node("yoke", "Drum's yoke with hand wheel", base, at, "x", lambda p, q: p["drum_tip"]), Node("drum", "Drum", "yoke", at, "z", lambda p, q: p["drum_spin"])]
-    puts = [Put("site_yoke", f, "yoke", at), Put("site_drum", f, "drum", at, "weight")]
+    puts = [Put("site_yoke", f, "yoke", at), Put("site_motor", f, "yoke", at), Put("site_hand", f, "yoke", at), Put("site_drum", f, "drum", at, "weight"), Put("site_paddles", f, "drum", at)]
     if v.fill == "full":
         puts.append(Put("site_fill", {"deck": v.deck, "width": v.width, "n": v.n, "bend": lean}, "yoke", at, "thing"))
     top = 1.60 * a.R + .008
-    return Rig(MOVES, nodes, puts, marks=[("yoke", (a.mid, s * (.60 * a.R + .008), a.z + top)) for s in BOTH] + [("yoke", (-2 * a.half - .13, 0.0, a.z)), ("yoke", (.042 + dict(v.n)["box"], 0.0, a.z))])
+    return Rig(MOVES, nodes, puts, marks=[("yoke", (a.mid, s * (.60 * a.R + .008), a.z + top)) for s in BOTH] + [("yoke", (a.mid, s * r * a.R, a.z + z * a.R)) for z, r in SHELL[1:4] for s in BOTH] + [("yoke", (-2 * a.half - .13, 0.0, a.z)), ("yoke", (.042 + dict(v.n)["box"], 0.0, a.z))])
 
 
 FILL = (Field("fill", "Concrete in the drum", (Option("none", "Empty", 2), Option("full", "Filled", 1))),)
@@ -213,6 +249,4 @@ MODULES = (
     Run("site_wheels", "Two small wheels", None, asks=("wheelbase", "width", "tyre_r", "tyre_w", "steer"), wheels=rows, steers=("skid",), shapes={"wheel": "site_wheel", "axle": "site_axle"}),
     Body("site_frame", "Frame of tube", frame, asks=ASKS), Extra("site_drum", "Drum in its yoke", None, asks=ASKS, rig=rig, moves=MOVES, fields=FILL),
     Shape("site_wheel", "Small wheel", wheel, asks=("tyre_r", "tyre_w", "tyre", "driven")), Shape("site_axle", "Axle", axle, asks=("track", "r", "driven", "steered", "wide")),
-    Shape("site_yoke", "Yoke, motor, hand wheel", yoke, asks=ASKS), Shape("site_drum", "Drum with its ring gear", drum, asks=ASKS), Shape("site_fill", "Concrete", fill, asks=("deck", "width", "n", "bend")))
-
-del rbox
+    Shape("site_yoke", "Yoke", yoke, asks=ASKS), Shape("site_motor", "Motor in its box", motor, asks=ASKS), Shape("site_hand", "Hand wheel", hand_wheel, asks=ASKS), Shape("site_drum", "Drum with its ring gear", drum, asks=ASKS), Shape("site_paddles", "Paddles in the drum", paddles, asks=ASKS), Shape("site_fill", "Concrete", fill, asks=("deck", "width", "n", "bend")))

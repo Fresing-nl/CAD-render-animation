@@ -127,7 +127,7 @@ def doors(v, base) -> Rig:
     nodes.append(Node("flap", "Flap before the panel", base, (x0, e[1], e[2]), "z", lambda p, at: -p["flap"]))
     puts.append(Put("power_flap", {"long": round(e[1] - e[0], 3), "high": round(e[3] - e[2], 3)}, "flap", (x0, e[1], e[2]), rot=(0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0)))
     puts.append(Put("tower_rest", {k: getattr(v, k) for k in ("rear", "nose", "floor", "deck", "width", "n")}, base, kind="weight"))
-    return Rig(DOORS, nodes, puts)
+    return Rig(DOORS, nodes, puts, marks=[("door_left", (d, w, z)), ("door_right", (d, -w, z)), ("flap", (x0, e[0], e[2]))])
 
 
 def small(v):

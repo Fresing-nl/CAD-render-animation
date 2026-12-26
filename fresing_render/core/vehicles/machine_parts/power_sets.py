@@ -99,8 +99,7 @@ def house(q):
         b.add(*P.eye(xm, 0, z1 - .004, .070, .020, .026, mat="signal"))
         if q.stack:
             rs = .030 * (k / 60) ** .25
-            b.add(tube("EXHAUST", "steel", [(xe, .5 * gw, z1 - .3), (xe, .5 * gw, z1 + n["stack"])], rs, pick(18, 8, 5)), P.drum("EXHAUST FOOT", "blackpaint", rs * 1.7, 0, .012, (xe, .5 * gw, z1 - .001), (0, 0, 1), .002))
-            b.add(X.slab("RAIN FLAP", "steel", K.circle(0, 0, rs * 1.15, pick(20, 10, 6)), K.FLAT, 0, .004, 0).moved(np.array([[.82, 0, .57], [0, 1.0, 0], [-.57, 0, .82]]), (xe - .01, .5 * gw, z1 + n["stack"] + .024)))
+            b.add(tube("EXHAUST", "steel", [(xe, .5 * gw, z1 - .3), (xe, .5 * gw, z1 + .010)], rs, pick(18, 8, 5)), P.drum("EXHAUST FOOT", "blackpaint", rs * 1.7, 0, .012, (xe, .5 * gw, z1 - .001), (0, 0, 1), .002))
         else:
             rs = .034 * (k / 60) ** .25
             b.add(P.spun("EXHAUST", "steel", [(rs - .003, 0), (rs, 0), (rs, .066), (rs - .003, .066)], (xe, .07, z1 - .082), (0, 0, 1), pick(24, 10, 6)), P.drum("EXHAUST FOOT", "castiron", rs * 1.5, 0, .008, (xe, .07, z1 - .081), (0, 0, 1), .002))
@@ -246,8 +245,21 @@ def doors(q):
         puts.append(Put("power_flap", {"long": round(2 * e["w"], 3), "high": round(e["z1"] - e["z0"], 3)}, "flap", (v.rear, e["w"], e["z0"]), rot=TURNED))
         puts.append(Put("genset_rest", {k: getattr(v, k) for k in ASKS}, base, kind="weight"))
         zz, n_ = v.deck, dict(v.n)
-        return Rig(MOVES, nodes, puts, marks=[("body", (v.nose - .10 - n_["blow"] / 2, 0, zz + n_["stack"] + .03))] if q.stack else [])
+        if q.stack:
+            puts.append(Put("genset_stack", {"r": round(.030 * (n_["kva"] / 60) ** .25, 4), "high": n_["stack"]}, base, (v.nose - .10 - n_["blow"] / 2, .5 * (w - .15), zz + .008), "thing"))
+        edges = [(f"door_{i + 1}{'l' if s > 0 else 'r'}", (xh + d * L, s * w, z)) for i, s, xh, d, L, z, H in all_] + [("flap", (v.rear, -e["w"], e["z0"]))]
+        return Rig(MOVES, nodes, puts, marks=edges + ([("body", (v.nose - .10 - n_["blow"] / 2, 0, zz + n_["stack"] + .03))] if q.stack else []))
     return rig
+
+
+@drawn
+def stack(v):
+    """The pipe on the old one's roof with its rain flap; on its foot at 0."""
+    r, h = v.r, v.high
+    if not X.near():
+        return Model([P.box("FUNNEL", "steel", -r, r, -r, r, 0, h, 0)])
+    return Model(X.flat([P.spun("EXHAUST", "steel", [(r - .002, 0), (r + .0015, 0), (r + .0015, h), (r - .002, h)], (0, 0, 0), (0, 0, 1), pick(20, 8, 5)),
+                         X.slab("RAIN FLAP", "steel", K.circle(0, 0, r * 1.15, pick(20, 10, 6)), K.FLAT, 0, .004, 0).moved(np.array([[.82, 0, .57], [0, 1.0, 0], [-.57, 0, .82]]), (-.01, 0, h + .024))]))
 
 
 @drawn
@@ -289,6 +301,6 @@ MODULES = (
     Body("genset_house", "Hood with doors", house(NOW), weight=4, asks=ASKS), Body("genset_house_old", "Square hood, exhaust on top", house(OLD), weight=1, asks=ASKS),
     Drive("genset", "Diesel", inside, asks=ASKS),
     Extra("genset_doors", "Doors and a flap", None, asks=ASKS, rig=doors(NOW), moves=MOVES), Extra("genset_doors_old", "Doors with louvres above", None, asks=ASKS, rig=doors(OLD), moves=MOVES),
-    Shape("genset_rest", "Alternator, cooler, filters", beside, asks=ASKS), Shape("power_door", "Door", door, asks=SHAPES), Shape("power_flap", "Flap", flap, asks=("long", "high")))
+    Shape("genset_rest", "Alternator, cooler, filters", beside, asks=ASKS), Shape("genset_stack", "Exhaust on the roof", stack, asks=("r", "high")), Shape("power_door", "Door", door, asks=SHAPES), Shape("power_flap", "Flap", flap, asks=("long", "high")))
 
 del Number
