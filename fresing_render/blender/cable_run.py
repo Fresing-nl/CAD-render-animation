@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import dataclass
 
 import bpy
@@ -1181,6 +1182,17 @@ def smallest_words(scene, r) -> str:
         except ValueError as exc:
             _TURNS[key] = str(exc)
     return _TURNS[key]
+
+
+_AT_THE_TURN = re.compile(r"Cable '.*' (bends to R .* behind the machine|lies .* beside the way of its first wheel) at frame "
+                          r"|The guide's (mouth stands .* beside the cables' line|foot stands .* above where the cables lie) at frame ")
+
+
+def without_the_turn(scene, warnings: list) -> list:
+    """Build's words less what a run that turns on the spot always says (the test tour shows that turn and explains it)."""
+    if not there(scene) or not read(scene)["marks"]:
+        return list(warnings)
+    return [w for w in warnings if not _AT_THE_TURN.match(w)]
 
 
 def queue_pieces(scene) -> int:

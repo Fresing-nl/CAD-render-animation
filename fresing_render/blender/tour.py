@@ -1467,8 +1467,9 @@ def apply(st: Stop, scene=None) -> list[str]:
         s.animations_index = list(s.animations).index(a)
         if s.anim_baked != a.name:
             r = animation.bake(scene, a)
-            from . import paths_sea                 # (task 0531: the moving model's 0.5 m sheave under its cable's
-            warnings += paths_sea.without_default_mbr(r["warnings"])   # 10 x Ø MBR – the stop sea_bends shows it)
+            from . import cable_run, paths_sea      # (task 0531: the moving model's 0.5 m sheave under its cable's
+            warnings += cable_run.without_the_turn(  # 10 x Ø MBR – the stop sea_bends shows it; 0879b: the turn on the spot)
+                scene, paths_sea.without_default_mbr(r["warnings"]))
         scene.frame_set(frame_for(scene, st))
     else:
         shot = shot_name(st)
