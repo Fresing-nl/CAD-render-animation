@@ -153,7 +153,7 @@ SLOTS = (
     Slot("grille", (.837, 0, .834), about((0, 0, .834), BAND), drawn=("GRILLE",), room=(.15, .05), tags=_T, bow=((-.505, -.045), (-.327, -.01), (.327, -.01), (.505, -.045)), lean=((-.044, 0), (.044, -.05))),
     Slot("mirrors", (-.60, .896, 1.18), corners(-.10, -.12, .16, .12), look="side", drawn=("MIRROR",), pair=True, open=False, room=(.10, .36), tags=_T, lean=((-.12, 0), (.12, -.06))),
     Slot("handles", (-1.49, .926, .94), corners(-.10, -.035, .10, .035), look="side", drawn=("DOOR HANDLE@side", "HANDLE POCKET@side"), pair=True, open=False, room=(.02, .08), tags=_T),
-    Slot("steps", (-1.38, .909, .27), corners(-.88, -.04, .88, .04), look="side", pair=True, open=False, room=(.05, .18), tags=_T, label="Side step", lean=((-.04, -.035), (.04, -.015)),
+    Slot("steps", (-1.38, .909, .27), corners(-.88, -.04, .88, .04), look="side", pair=True, open=False, room=(.35, .18), tags=_T, label="Side step", lean=((-.04, -.035), (.04, -.015)),
          sized=lambda v: {"at": (round(-v.wheelbase / 2, 4), .909, .27), "outline": corners(-v.wheelbase / 2 + .48, -.04, v.wheelbase / 2 - .48, .04)}),
     Slot("arches", (0, .92, .326), arch(.388, .432, -.08), look="side", pair=True, room=(.03, .06), tags=_T, sized=lambda v: {"also": (Also((-v.wheelbase, .92, .326)),)}),
     Slot("railcover", (-2.915, .885, 1.10), corners(-.36, -.025, .36, .025), look="side", drawn=("DOOR RAIL",), pair="right", room=(.07, .05), tags=_T, only={"side_door": ("right", "both")}),

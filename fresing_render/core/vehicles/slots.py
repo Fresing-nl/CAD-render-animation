@@ -78,6 +78,7 @@ class Slot:
     sized: Callable = None              # sized(v) -> {"at": …, "outline": …}: what is different at another size of the type
     label: str = ""                     # another name than in ``SLOTS``: "Side step"
     must: tuple = ()                    # the lamps the law asks for here when they are others than ``MUST`` says: a van with the rear fog lamp in its rear lamps
+    corner: tuple = ()                  # (from, to) metres behind its zero: there the vehicle's side runs, and a part goes on along it as the type's own does; not held against outline and room
 
 
 @dataclass(frozen=True)
@@ -364,7 +365,7 @@ class Fits:
         s, p = f.slot, f.part
         (a0, a1), (b0, b1) = box(s)
         own = lay.own(s.id, p) if f.chosen else {}
-        return values(p, own, {**lay.facts(), "slot_wide": a1 - a0, "slot_high": b1 - b0, "outline": s.outline, "bow": s.bow, "lean": s.lean, "holes": holes})
+        return values(p, own, {**({"rear": self.tv._got["rear"]} if "rear" in self.tv._got else {}), **lay.facts(), "slot_wide": a1 - a0, "slot_high": b1 - b0, "outline": s.outline, "bow": s.bow, "lean": s.lean, "holes": holes})
 
     def _holes(self, s) -> tuple:
         """The openings in a part, from its own zero: of the slots cut into it, whatever stands there."""
@@ -706,7 +707,10 @@ def check_part(p: Part, s: Slot, v: Values, limit: dict, seam=None, rear=None) -
     if not near.parts:
         return [*out, "draws nothing"]
     P = np.concatenate([q.V for q in near.parts]) + s.at
-    Q, d = _depths(s, P)
+    back = (s.at[0] - P[:, 0]) * (-1 if s.look == "rear" else 1)
+    if s.corner and back.max() > s.corner[1] + .02:
+        out.append(f"goes {back.max() - s.corner[1]:.2f} m too far round the corner")
+    Q, d = _depths(s, P[back < s.corner[0]] if s.corner else P)
     for e, where in ((_beyond(s.outline, Q).max(), "past its outline"), (-d.min() - s.room[0], "behind its room"), (d.max() - s.room[1], "out of its room")):
         if e > .02:
             out.append(f"stands {e:.2f} m {where}")

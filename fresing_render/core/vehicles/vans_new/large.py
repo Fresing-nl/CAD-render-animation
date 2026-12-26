@@ -97,6 +97,34 @@ def opening(x):
     return np.concatenate([[ARCH[0]], through(ARCH[1:-1], .03), [ARCH[-1]]]) + [x, 0]
 
 
+LAMP_EDGE = [(.572, .80), (.609, 1.06), (.650, 1.06), (.612, .80)]
+UPPER = [(1.3, .620), (1.3, 1.10), (.775, 1.10), (.775, .84), (.500, .912), (.222, .700), (.300, .637), (.956, .614)]          # the bumper's upper half seen from the side
+LOWER = [(1.3, .1), (1.3, .614), (.956, .614), (.300, .637), (.20, .60), (.44, .1)]                                             # … and its lower one
+
+
+def bonnet(s) -> Cut:
+    """The bonnet: over the wings to its shut line, forward to the edge over grille and lamps."""
+    yy = np.linspace(0, .885, 24)
+    half = np.concatenate([np.stack([.200 - foot(yy) * 1.02, yy], 1), rounded([(.02, .902), (.30, .898), (.56, .885), (.80, .86), (1.3, .80), (1.3, 0)], [.015, .3, .2, 0, 0, 0], 5)])
+    top = s.by("roof", np.concatenate([half, [(x, -y) for x, y in half[::-1]]]), s.B.top - .95)
+    over = s.by("front", sym([(0, 1.040), (.30, 1.041), (.622, 1.047), (.70, 1.056), (.802, 1.072), (.934, 1.101), (1.3, 1.16), (1.3, 1.44), (0, 1.44)]), 1.2)
+    return Cut(lambda off=0.0: top(off) ^ over(off))
+
+
+def guards(wb, t, open_=False) -> list:
+    """The strips along a side, each (name, its outline)."""
+    lips = [grown(opening(x), .047) for x in (0, -wb)]                                                                                    # the strip ends before the lip round the wheel
+    guard = lambda x0, x1, z0=.418, z1=.640: rounded(less(rect(x0, z0, x1, z1, 0, 1), *lips, r=.0005), .008, 2)                             # noqa: E731
+    out = [("DOOR GUARD", rounded([(-1.452, .418), (-.565, .418), (-.543, .530), (-.497, .634), (-1.452, .645)], .006, 2)),
+           ("WING GUARD", less([(-.545, .418), (-.523, .530), (-.478, .632), (-.30, .632), (-.30, .418)], lips[0], r=.0005))]
+    if open_:
+        return out + [("SIDE GUARD", guard(-3.0, -1.478, .418, .652))]
+    out.append(("SLIDE GUARD", guard(-3.033, -1.478, .418, .652)))
+    if -wb + .50 < -3.08:
+        out.append(("SIDE GUARD", guard(-wb + .30, -3.054, .418, .660)))
+    return out + [("SIDE GUARD", guard(t + .345, -wb - .30, .425, .680))]
+
+
 def pressed(q: Rows, form="closed") -> Pressed:
     """The side's fields, folds and flares, the bonnet's two folds, the ribs of the roof."""
     t, p = q.tail, Pressed()
@@ -181,28 +209,13 @@ def make(v):
     s.sunk("BUMPER SLOT", s.by("front", SLOT), .070, "black", "dark", gap=.002, r=.006)
     s.sunk("INTAKE", s.by("front", INTAKE), .115, "black", "dark", gap=.002, r=.006)
     s.sunk("BUMPER VENT", s.wrap(VENT, VENT_SIDE), .055, "black", "black", (-1, -.6, 0), .80, gap=.002, r=.006)
-    # the bonnet: over the wings to its shut line, forward to the edge over grille and lamps
-    yy = np.linspace(0, .885, 24)
-    half = np.concatenate([np.stack([.200 - foot(yy) * 1.02, yy], 1), rounded([(.02, .902), (.30, .898), (.56, .885), (.80, .86), (1.3, .80), (1.3, 0)], [.015, .3, .2, 0, 0, 0], 5)])
-    top = s.by("roof", np.concatenate([half, [(x, -y) for x, y in half[::-1]]]), f.top - .95)
-    over = s.by("front", sym([(0, 1.040), (.30, 1.041), (.622, 1.047), (.70, 1.056), (.802, 1.072), (.934, 1.101), (1.3, 1.16), (1.3, 1.44), (0, 1.44)]), 1.2)
-    s.cut("BONNET", Cut(lambda off=0.0: top(off) ^ over(off)), "body", gap=.0045, r=.004, depth=.022, lift=.002)
-    s.cut("LAMP EDGE", s.by("pair", [(.572, .80), (.609, 1.06), (.650, 1.06), (.612, .80)]), "gloss", gap=.001, r=.002, depth=.02, lift=-.002)
-    s.cut("BUMPER", full([(1.3, .620), (1.3, 1.10), (.775, 1.10), (.775, .84), (.500, .912), (.222, .700), (.300, .637), (.956, .614)]), "body", gap=.005, r=.005, depth=.030, lift=.007)
-    s.cut("BUMPER LOWER", full([(1.3, .1), (1.3, .614), (.956, .614), (.300, .637), (.20, .60), (.44, .1)]), "bumper_black", gap=.005, r=.007, depth=.030, lift=.018)
+    s.cut("BONNET", bonnet(s), "body", gap=.0045, r=.004, depth=.022, lift=.002)
+    s.cut("LAMP EDGE", s.by("pair", LAMP_EDGE), "gloss", gap=.001, r=.002, depth=.02, lift=-.002)
+    s.cut("BUMPER", full(UPPER), "body", gap=.005, r=.005, depth=.030, lift=.007)
+    s.cut("BUMPER LOWER", full(LOWER), "bumper_black", gap=.005, r=.007, depth=.030, lift=.018)
     # ---- the sides
-    lips = [grown(opening(x), .047) for x in (0, -wb)]                                                                                    # the strip ends before the lip round the wheel
-    guard = lambda x0, x1, z0=.418, z1=.640: rounded(less(rect(x0, z0, x1, z1, 0, 1), *lips, r=.0005), .008, 2)                             # noqa: E731
-    low = dict(gap=.002, r=.005, depth=.018, lift=.006)
-    s.cut("DOOR GUARD", s.by("side", rounded([(-1.452, .418), (-.565, .418), (-.543, .530), (-.497, .634), (-1.452, .645)], .006, 2)), "black", **low)
-    s.cut("WING GUARD", s.by("side", less([(-.545, .418), (-.523, .530), (-.478, .632), (-.30, .632), (-.30, .418)], lips[0], r=.0005)), "black", **low)
-    if not open_:
-        s.cut("SLIDE GUARD", s.by("side", guard(-3.033, -1.478, .418, .652)), "black", **low)
-        if -wb + .50 < -3.08:
-            s.cut("SIDE GUARD", s.by("side", guard(-wb + .30, -3.054, .418, .660)), "black", **low)
-        s.cut("SIDE GUARD", s.by("side", guard(t + .345, -wb - .30, .425, .680)), "black", **low)
-    else:
-        s.cut("SIDE GUARD", s.by("side", guard(-3.0, -1.478, .418, .652)), "black", **low)
+    for nm, o in guards(wb, t, open_):
+        s.cut(nm, s.by("side", o), "black", gap=.002, r=.005, depth=.018, lift=.006)
     slides = {"right": "right", "both": "side"}.get(van.side_door, "")                                   # where a sliding door is
     s.handle(-1.225, 1.152, "side", hinge=1)                                                            # x or y, z, seen from, its hinge's end
     if slides:
@@ -581,7 +594,7 @@ up = lambda o, d=RIDE: [(round(float(a), 3), round(float(b) + d, 3)) for a, b in
 SPOT = {"bumper": (.985, 0, .60), "foglamps": (.739, .858, .462), "headlamps": (.712, .768, 1.000), "grille": (.924, 0, .948), "mirrors": (-.40, .958, 1.52), "handles": (-1.225, .985, 1.202),
         "steps": (-1.82, .962, .370), "strips": (-1.82, .985, .590), "arches": (0, .996, .406), "railcover": (-3.80, .965, 1.379), "rearbumper": (-4.893, 0, .557), "taillamps": (-4.868, .885, 1.020), "plateholder": (-4.890, .375, .692)}
 NOSE = ((0, 0), (.30, -.003), (.50, -.018), (.65, -.074), (.75, -.151), (.85, -.237), (.92, -.313), (.96, -.413), (.98, -.489), (1.0, -.66))    # how the front goes back towards its corners
-BUMPER = [(0, .285), (.80, .285), (.93, .345), (.990, .42), (.990, .955), (.968, .955), (.945, .888), (.900, .902), (.660, .868), (.606, .862), (.583, .826), (.533, .826), (0, .822)]
+BUMPER = [(0, .285), (.54, .285), (.80, .305), (.945, .330), (.990, .42), (.990, .955), (.968, .955), (.945, .888), (.900, .902), (.660, .868), (.606, .862), (.583, .840), (.533, .840), (0, .822)]
 
 
 def _nose(at):
@@ -610,7 +623,10 @@ def strip_line(wb, rear, z0=.418, z1=.650):
     c = cross(rect(rear + .073 + .345, z0, -.36, z1))
     for x in (0, -wb):
         c = c - cross(grown(opening(x), .047))
-    c = c + cross(rect(-wb - .55, z0 + .002, -wb + .55, z0 + .010))
+    c = c + (cross(rect(rear + .073 + .345, z1 - .01, -wb - .30, .672)) - cross(grown(opening(-wb), .047)))
+    for a, b in ((-1.478, -1.452), (-3.054, -3.033)):                                              # the doors' joints
+        c = c - cross(rect(a, z0 - .1, b, z1 + .1))
+    c = c + cross(rect(-3.60, z0 + .002, -1.40, z0 + .010)) + cross(rect(-wb - .55, z0 + .002, -wb + .55, z0 + .010))
     return tuple(about(SPOT["strips"], up(max(c.simplify(.002).to_polygons(), key=len)), "side"))
 
 
@@ -640,11 +656,11 @@ def _handles(v):
 
 
 SLOTS = (
-    Slot("bumper", SPOT["bumper"], tuple(about(SPOT["bumper"], [*BUMPER, *[(-y, z) for y, z in BUMPER[::-1] if y]])), drawn=("BUMPER", "INTAKE", "VENT SLAT", "PLATE PANEL", "PARK SENSOR", "NUMBER PLATE@front"), room=(.17, .10), tags=TAGS, bow=_nose(SPOT["bumper"]),
+    Slot("bumper", SPOT["bumper"], tuple(about(SPOT["bumper"], [*BUMPER, *[(-y, z) for y, z in BUMPER[::-1] if y]])), drawn=("BUMPER", "INTAKE", "VENT SLAT", "PLATE PANEL", "PARK SENSOR", "NUMBER PLATE@front"), room=(.24, .10), corner=(.36, .80), tags=TAGS, bow=_nose(SPOT["bumper"]),
          lean=((-.30, -.018), (-.24, -.002), (-.15, 0), (0, -.006), (.10, -.018), (.20, -.033), (.26, -.045), (.355, -.08))),
     Slot("foglamps", SPOT["foglamps"], corners(-.066, -.044, .066, .044), drawn=("FOG LAMP",), pair=True, inside="bumper", room=(.10, .04), tags=TAGS, bow=((-.09, .080), (-.01, 0), (.062, -.069), (.10, -.16))),
     Slot("headlamps", SPOT["headlamps"], tuple(about(SPOT["headlamps"], up([(.590, .815), (.628, 1.048), (.802, 1.072), (.940, 1.103), (.972, 1.098), (.972, .858), (.90, .848)]))), drawn=("HEAD LAMP", "DAY LIGHT", "POSITION LAMP", "INDICATOR"), pair=True, room=(.20, .06),
-         form="large_van", tags=TAGS, bow=_nose(SPOT["headlamps"]), lean=((-.14, .062), (-.05, .022), (0, 0), (.05, -.022), (.09, -.055), (.145, -.10))),
+         form="large_van", corner=(.25, .50), tags=TAGS, bow=_nose(SPOT["headlamps"]), lean=((-.14, .062), (-.05, .022), (0, 0), (.05, -.022), (.09, -.055), (.145, -.10))),
     Slot("grille", SPOT["grille"], tuple(about(SPOT["grille"], up(GRILLE))), drawn=("GRILLE", "BADGE@front"), room=(.16, .07), tags=TAGS, bow=_nose(SPOT["grille"]), lean=((-.126, .024), (-.048, 0), (.05, -.042), (.142, -.095))),
     Slot("mirrors", SPOT["mirrors"], corners(-.19, -.18, .13, .18), look="side", drawn=("MIRROR",), pair=True, open=False, room=(.05, .42), tags=TAGS, lean=((-.17, .020), (-.07, .005), (0, 0), (.08, -.009), (.18, -.022))),
     Slot("handles", SPOT["handles"], corners(-.17, -.095, .17, .095), look="side", drawn=("DOOR HANDLE@side", "DOOR LOCK@side"), pair=True, open=False, room=(.05, .09), tags=TAGS, sized=_handles, lean=((-.095, -.025), (-.03, 0), (.06, 0), (.095, -.004))),
@@ -654,9 +670,9 @@ SLOTS = (
     Slot("arches", SPOT["arches"], arch_edge(-.012, .046), look="side", pair=True, open=False, room=(.012, .07), tags=TAGS, only=SHUT, sized=lambda v: {"also": (Also((-v.wheelbase, .986, .406)),)}),
     Slot("railcover", SPOT["railcover"], corners(-.75, -.035, .744, .035), look="side", drawn=("DOOR RAIL",), pair="right", room=(.07, .05), tags=TAGS, only={"form": ALL, "side_door": ("right", "both")}, sized=_rail,
          bow=((-.75, -.036), (-.5, -.021), (-.3, -.012), (.3, .005), (.744, .007))),
-    Slot("rearbumper", outline=tuple(about(SPOT["rearbumper"], sym([(0, .300), (.80, .300), (.965, .345), (.965, .794), (.822, .794), (.822, .612), (.790, .562), (0, .562)]))), drawn=("REAR BUMPER", "REAR STEP", "STEP TREAD", "REFLECTOR"), room=(.12, .34), must=("reflector_red",),
+    Slot("rearbumper", outline=tuple(about(SPOT["rearbumper"], sym([(0, .338), (.85, .338), (.965, .355), (.965, .794), (.822, .794), (.822, .612), (.790, .562), (0, .562)]))), drawn=("REAR BUMPER", "REAR STEP", "STEP TREAD", "REFLECTOR"), room=(.12, .34), corner=(.14, .36), must=("reflector_red",),
          **_rear("rearbumper", ((0, 0), (.8, -.019), (.88, -.034), (.92, -.080), (.94, -.27), (.97, -.36)))),
-    Slot("taillamps", outline=corners(-.066, -.216, .062, .216), drawn=("TAIL LAMP",), pair=True, room=(.12, .06), form="large_van_rear", must=("tail", "stop", "indicator", "reversing", "rear_fog"), **_rear("taillamps", ((.80, 0), (.85, -.004), (.88, -.012), (.922, -.046), (.945, -.19), (.956, -.36)))),
+    Slot("taillamps", outline=corners(-.066, -.216, .062, .216), drawn=("TAIL LAMP",), pair=True, room=(.12, .06), form="large_van_rear", corner=(.14, .36), must=("tail", "stop", "indicator", "reversing", "rear_fog"), **_rear("taillamps", ((.80, 0), (.85, -.004), (.88, -.012), (.922, -.046), (.945, -.19), (.956, -.36)))),
     Slot("plateholder", outline=tuple(about(SPOT["plateholder"], [(.080, .572), (.672, .572), (.672, 1.225), (.080, 1.225)])), drawn=("NUMBER PLATE@rear", "PLATE HOLDER", "PLATE VISOR", "PLATE LAMP"), open=False, room=(.045, .08), **_rear("plateholder", ((.08, .002), (.70, -.013)))),
 )
 # lengths, wheelbases and what is sold with what: tasks/0887/REF-vans.md, type 3. The roofs as drawn, half loaded (empty the maker says 2.355, 2.590, 2.798). Roof loads and empty weights are estimates

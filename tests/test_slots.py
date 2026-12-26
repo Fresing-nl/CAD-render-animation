@@ -15,6 +15,9 @@ import numpy as np                                                   # noqa: E40
 from fresing_render.core import lamps as L, vehicles as V             # noqa: E402
 from fresing_render.core.vehicles import assembly, bake, kit, modular, slots as SL, spec as S, truck_frame as TF, van_frame as VF   # noqa: E402
 
+from plain_van_parts import plain_vans                              # noqa: E402,F401
+
+pytestmark = pytest.mark.usefixtures("plain_vans")
 FRAMES = {"truck": TF, "van": VF}
 TYPES = [("truck", t.id) for t in TF.modules("cab") if t.slots] + [("van", t.id) for t in VF.modules("van") if t.slots]
 
