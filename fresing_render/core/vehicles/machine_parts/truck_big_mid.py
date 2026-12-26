@@ -2,7 +2,6 @@
 a guard or in a cab. The skin is one body (``hull``); covers, hood and counterweight are cut from it. Sizes: ``tasks/0891/REF-trucks-big.md``."""
 from __future__ import annotations
 
-import math
 from types import SimpleNamespace as NS
 
 import numpy as np
@@ -10,10 +9,10 @@ import numpy as np
 from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_cab as C
-from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, ball_box, bent, ease, ext, faired, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube
+from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, ball_box, bent, ease, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube
 from .truck_big import ASKS as BIG
-from .truck_big import arch_of, corner, drive_axle, eye, front_beams, grip_plate, head, hit_back, m_tail, name_on, pressed, shouldered, rail, stack, steer_axle, tread
-from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, fair, hit, skin
+from .truck_big import arch_of, corner, drive_axle, eye, front_beams, grip_plate, head, hit_back, name_on, pressed, shouldered, stack, steer_axle, tread
+from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, fair, hit
 
 ASKS = BIG
 
@@ -78,7 +77,7 @@ def mid(m, v):
     b = meet(b, ext(top_line(q), SIDE, -3, 3, 0), .030)
     foot = ext(seam_line(q, -.16, True), SIDE, -3, 3, 0)
     b = less(b, meet(Sd(lambda P: q.inner_(P) - .0375, f.lo, f.hi), foot, .01), .010)
-    m.add(cast("SIDE COVER", "body", b, .010, tol=1.4, even=1.01) if m.near else cast("SIDE COVER", "body", b, .03))
+    m.add(cast("SIDE COVER", "body", b, .008, tol=1.4, even=.8) if m.near else cast("SIDE COVER", "body", b, .03))
     if m.near:
         pressed(m, f, louvre(q))
         for s in L.BOTH:
@@ -137,7 +136,6 @@ def louvre(q):
 def fenders(m, v, q):
     """One round cover over the front wheels, thick at its edge."""
     R, W, y0 = q.R, q.W, q.inner - .02
-    z = R * .985
     top = 2 * R + .055
     P = fair([(R * .88, top - .115), (R * .62, top - .035), (R * .20, top), (-R * .30, top - .002), (-R * .82, top - .085), (-R - .040, R * 1.35), (-R - .072, R * .88), (-R - .075, q.sill + .06)], .008, .03, True)
     n = np.gradient(P, axis=0)
@@ -147,7 +145,6 @@ def fenders(m, v, q):
     m.two(slab("FENDER", "plastic", np.concatenate([P, (P + down * .024)[::-1]]), SIDE, y0, yo - .003, .010), slab("FENDER", "plastic", np.concatenate([P[1:-1], (P + down * .062)[1:-1][::-1]]), SIDE, yo - .030, yo, .012))
     k = P[:, 0] < v.nose - .16
     m.two(slab("FENDER INSIDE", "blackpaint", np.concatenate([(P + down * .02)[k], [(-R - .07, q.sill + .06), (-R * .5, R * .9), (-R * .2, R * 1.4)]]), SIDE, y0 - .02, y0, .003))
-    assert z
 
 
 @drawn("weight")
@@ -224,7 +221,7 @@ def mid_drive(m, v):
 def engine_front(m, v, q, ahead=.30):
     """The hood under the seat, sloping to the floor."""
     x, z, h = v.seat[0], q.zd, q.hw - .02
-    o = soft([(q.hood0 + .006, q.zf - .02), (x + ahead + .06, q.zf - .02), (x + ahead + .01, z - .13), (x + ahead - .10, z - .010), (q.hood0 + .006, z - .004)], [0, 0, .10, .06, .01])
+    o = soft([(q.hood0 + .006, q.zf - .02), (x + ahead + .06, q.zf - .02), (x + ahead + .01, z - .13), (x + ahead - .10, z - .010), (q.hood0 + .006, z - .004)], [0, 0, .10, .06, .035])
     b = meet(ext(o, SIDE, -3, 3, 0), ext(soft([(-h, q.zf - .1), (h, q.zf - .1), (h - .03, z), (-h + .03, z)], [0, 0, .06, .06]), FRONT, -9, 9, 0), .035)
     m.add(cast("HOOD", "blackpaint", b, .012, tol=1.6, even=1) if m.near else rbox("HOOD", "blackpaint", (x + ahead - q.hood0, 2 * h, z - q.zf), ((x + ahead + q.hood0) / 2, 0, (z + q.zf) / 2), 0, 0))
     if m.near:
@@ -308,4 +305,3 @@ def cab_mounts(v):
 
 MODULES = (Body("mid_body", "Two steps up", mid, asks=ASKS, budget=MOST["body"]), Weight("mid_weight", "Cast, round at the back", mid_weight, asks=ASKS, budget=MOST["weight"]), Drive("mid_diesel", "Diesel, exhaust standing up", mid_drive, asks=ASKS, budget=MOST["drive"]),
            Place("mid_guard", "Open, under a guard", guard_place, asks=ASKS, budget=MOST["cab"], mounts=guard_mounts), Place("mid_cab", "Closed cab on the hood", cab_place, asks=ASKS, budget=MOST["cab"], mounts=cab_mounts))
-assert m_tail and rail and faired and math

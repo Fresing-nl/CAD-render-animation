@@ -11,7 +11,6 @@ from ..machine_frame import Arm, Field, Number, Option, Shape
 from . import _lift as L                                              # noqa: F401
 from ._kit import back_of, tool_scale
 from .lift_mast import FREE, STAGES, Way, height, stand
-from .masts import lifts as lifts_of                                   # noqa: F401
 
 SHIFT = .06                                                           # metres to each side
 SIDE_SHIFT = Field("side", "Shifts the forks sideways", (Option("yes", "Yes", 3), Option("no", "No", 1)))

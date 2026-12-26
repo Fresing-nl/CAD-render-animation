@@ -8,7 +8,7 @@ import numpy as np
 
 from ..machine_frame import Run, Shape
 from . import _lift as L
-from ._lift import K, around, bolt, circle, few, revolve, slab, SIDE, tube, turned
+from ._lift import K, around, circle, few, revolve, slab, tube, turned
 from .truck_big_cab import MOST, drawn
 
 LUG = [(-.40, 1.004), (-.41, .60), (-.24, .12), (-.10, -.10), (.13, -.10), (.13, .10), (.26, .30), (.36, .62), (.36, 1.004)]      # a block of a port's tyre: from the shoulder past the middle
@@ -176,4 +176,3 @@ MODULES = (
     Run("big_twin", "Twin wheels in front", None, weight=3, asks=ROWS, wheels=rows(True), steers=("rear",), angle={"rear": 70.0}, wheel="big_outer", second="big_second", gives=("twin",)),
     Run("big_four", "Four wheels", None, weight=2, asks=ROWS, wheels=rows(False), steers=("rear",), angle={"rear": 70.0}, wheel="big_single", second="big_second"),
     Run("rough_four", "Four wheels for soft ground", None, weight=1, asks=ROWS, wheels=rows(False), steers=("rear",), angle={"rear": 52.0}, wheel="rough_wheel", second="big_second"))
-assert SIDE is not None

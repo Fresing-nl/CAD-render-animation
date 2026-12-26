@@ -10,9 +10,9 @@ from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_cab as C
 from . import truck_big_mast as M
-from ._lift import (FLAT, FRONT, SIDE, TOP, K, arc, bolt, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned)         # noqa: F401
-from .truck_big import ASKS, arch_of, drive_axle, eye, fin, flanged, front_beams, grip_plate, head, intake, m_tail, name_on, rail, stack, steer_axle, tread
-from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, hit, skin
+from ._lift import FRONT, SIDE, TOP, ext, few, grown, rbox, rect, revolve, rounded, slab, soft, tube, turned
+from .truck_big import ASKS, arch_of, drive_axle, eye, flanged, front_beams, grip_plate, head, intake, m_tail, rail, stack, steer_axle, tread
+from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, hit
 
 
 def lines(v) -> NS:
@@ -40,7 +40,7 @@ def cab_of(v, top, low=False) -> Cab:
 @drawn("body")
 def steel(m, v, flat=False):
     q = lines(v)
-    W, R, wb = q.W, q.R, q.wb
+    W, R = q.W, q.R
     wall = W - .50                                                   # the frame's side behind the steps
     d = q.deck
     front = q.cw1 + .02
@@ -148,10 +148,10 @@ def rails(m, v, q):
         for x in np.linspace(xa, xb, n + 2)[1:-1]:
             rail(m, [(x, s * y, d + .01), (x, s * y, d + .915)], .015)
         for x in np.linspace(xa, xb, n + 2):
-            m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.036, .012), (.042, .006), (.042, -.004), (0, -.004)], 22, "z").moved(t=(x, s * y, d + .008)))
+            m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.036, .012), (.042, .006), (.042, -.004), (0, -.004)], 22 if m.close else 12, "z").moved(t=(x, s * y, d + .008)))
         rail(m, [(q.step0 + .05, s * y, d + .01), (q.step0 + .05, s * y, d + .86), (q.step0 + .36, s * y, d + .86), (q.step0 + .36, s * y, d + .02)], .017)
         for x in (q.step0 + .05, q.step0 + .36):
-            m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.036, .012), (.042, .006), (.042, -.004), (0, -.004)], 22, "z").moved(t=(x, s * y, d + .010)))
+            m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.036, .012), (.042, .006), (.042, -.004), (0, -.004)], 22 if m.close else 12, "z").moved(t=(x, s * y, d + .010)))
 
 
 # --------------------------------------------------------------------------------------------- the tail
@@ -216,7 +216,7 @@ def tail_flat(m, v):
 def engine(m, v):
     """The frame in front with its axle, the steered axle, the exhaust and the air filter on the bonnet's side."""
     q = lines(v)
-    R, b, d = q.R, q.beam, q.deck
+    R, d = q.R, q.deck
     k = R / .62
     n = v.nose
     yb = front_beams(m, v, q.wheel, d - .06, -R - .5, q.sill + .03)[0]
@@ -229,7 +229,6 @@ def engine(m, v):
     drive_axle(m, R, q.inner + .02, k)
     steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .3), k, v.rear_r * .985 + q.arch, v.rear_w, v.swing)
     if m.near:
-        x = q.back - .16
         z = q.hood - .08
         stack(m, q.cw1 + .16, -q.hw - .16, d + .02, (v.top if not q.low else q.hood + .75) - .10, .058)
         # the air filter lying on its feet beside the bonnet, its snorkel up
@@ -237,7 +236,6 @@ def engine(m, v):
         m.add(turned("AIR FILTER", "plastic", [(0, .30), (.13, .30), (.145, .285), (.145, .20), (.150, .195), (.150, .180), (.145, .175), (.145, -.29), (.13, -.30), (0, -.30)], 40).moved(np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]]), (q.cw1 + .72, y, d + .22)))
         m.add(*(rbox("FILTER FOOT", "blackpaint", (.04, .24, .09), (q.cw1 + .72 + s * .17, y, d + .055), .006, 1) for s in L.BOTH))
         intake(m, q.cw1 + .72 + .20, y, d + .30, z + .52, .062)
-        assert x
 
 
 # --------------------------------------------------------------------------------------------- the cabs
@@ -289,4 +287,3 @@ def mounts(low):
 MODULES = (Body("steel_deck", "Long, with a deck to walk on", steel, asks=ASKS, budget=MOST["body"]), Weight("steel_tail", "High behind the bonnet", tail_high, asks=ASKS, budget=MOST["weight"]), Weight("steel_flat", "Flat, one sees over it", tail_flat, asks=ASKS, budget=MOST["weight"]),
            Drive("steel_diesel", "Diesel", engine, asks=ASKS, budget=MOST["drive"]), Place("steel_cab", "High cab with a grid", high_place, asks=ASKS, budget=MOST["cab"], mounts=mounts(False)),
            Place("ship_cab", "Low cab for ships", ship_place, asks=ASKS, budget=MOST["cab"], mounts=mounts(True), roof=False, high=ship_top))
-assert skin and bolt and K and FLAT is not None and name_on and fin

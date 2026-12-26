@@ -9,12 +9,12 @@ from types import SimpleNamespace as NS
 import numpy as np
 
 from ..kit import part
-from ..machine_frame import Body, Drive, Mount, Place, Weight
+from ..machine_frame import Body, Drive, Place, Weight
 from . import _lift as L
 from . import truck_big_cab as C
 from . import truck_big_mast as M
-from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, arc, around, ball_box, bent, bolt, circle, cross, ease, ext, faired, few, grown, pin,       # noqa: F401
-                    rbox, rect, revolve, rod, rounded, seen, sheet, shell, slab, soft, tube, turned, unit, vents)
+from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, arc, ball_box, bent, bolt, circle, cross, ease, ext, few, grown, pin, rbox, rect, revolve, rod, rounded,
+                    shell, slab, soft, tube, turned, unit)
 from .truck_big_cab import MOST, cast, join, less, meet, Cab, drawn, fair, hit, skin
 
 ASKS = ("wheelbase", "width", "rear", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "face", "lifts", "seat", "room", "nose", "n", "swing", "clear", "arm_wide", "run", "place")
@@ -37,7 +37,7 @@ def tread(m, x0, x1, y0, y1, z, side=1, mat="alu", lip=.045):
     if m.close:
         e = max(1.0, ((x1 - x0) * (b - a) / .16) ** .5)
         n, k = max(2, int((x1 - x0 - .06) / .10 / e)), max(1, int((b - a - .03) / .066 / e))
-        holes = [[(x + p * e, y + r * e) for p, r in ((-.027, 0), (-.018, -.0095), (.018, -.0095), (.027, 0), (.018, .0095), (-.018, .0095))] for i, x in enumerate(np.linspace(x0 + .055, x1 - .055, n)) for y in np.linspace(a + .040, b - .040, k)]
+        holes = [[(x + p * e, y + r * e) for p, r in ((-.027, 0), (-.018, -.0095), (.018, -.0095), (.027, 0), (.018, .0095), (-.018, .0095))] for x in np.linspace(x0 + .055, x1 - .055, n) for y in np.linspace(a + .040, b - .040, k)]
     m.add(slab("STEP", mat, o, TOP, z - .006, z, 0, holes=holes), rbox("STEP EDGE", mat, (x1 - x0, .006, lip), ((x0 + x1) / 2, side * (y1 - .003), z - lip / 2), .002, 1 if m.near else 0))
     if m.near:
         m.add(*(rbox("STEP END", mat, (.006, b - a, lip), (x, (a + b) / 2, z - lip / 2), .002, 1) for x in (x0 + .003, x1 - .003)))
@@ -62,7 +62,7 @@ def rail(m, pts, r=.017, feet=(), mat="blackpaint", bend=.07):
     if m.near:
         for p, to in feet:
             F, at = L.against(p, to)
-            m.add(L.laid(slab("RAIL FOOT", mat, rect(-.034, -.034, .034, .034, .010, 3), FLAT, 0, .008, .002), (F, at)), few([L.laid(q, (F, at)) for a in (-.022, .022) for q in bolt((a, 0, .008), (0, 0, 1), .008)]))
+            m.add(L.laid(slab("RAIL FOOT", mat, rect(-.034, -.034, .034, .034, .010, 3 if m.close else 1), FLAT, 0, .008, .002), (F, at)), few([L.laid(q, (F, at)) for a in (-.022, .022) for q in bolt((a, 0, .008), (0, 0, 1), .008)]))
 
 
 def drive_axle(m, R, half, k):
@@ -157,14 +157,15 @@ def eye(m, x, y, z, k=1.0, f=None):
     if f is not None:
         z = min(float(hit(f, (x + q * .07 * k, y, z + .5), (0, 0, -1), 2)[0][2]) for q in (-1, 0, 1)) - .010
     o = soft([(-.084 * k, -.004), (-.045 * k, .016 * k), (-.043 * k, .098 * k), (.043 * k, .098 * k), (.045 * k, .016 * k), (.084 * k, -.004)], [0, .030 * k, .0425 * k, .0425 * k, .030 * k, 0])
-    m.add(slab("LIFTING EYE", "body", o + [x, z], SIDE, y - .010 * k, y + .010 * k, .003, holes=[circle(x, z + .055 * k, .021 * k, 18)] if m.near else ()))
+    o = o if m.close else cross(o).simplify(.004).to_polygons()[0]
+    m.add(slab("LIFTING EYE", "body", o + [x, z], SIDE, y - .010 * k, y + .010 * k, .003, holes=[circle(x, z + .055 * k, .021 * k, 18 if m.close else 10)] if m.near else ()))
 
 
 def name_on(m, f, text, h, at, side, mat="white"):
     """The machine's name on the skin itself."""
     if m.light:
         return
-    p, n = hit(f, (at[0], side * 3, at[1]), (0, -side, 0), 6)
+    p, _n = hit(f, (at[0], side * 3, at[1]), (0, -side, 0), 6)
     F = L.against(p, (0, side, 0))
     m.add(K.stuck([q.moved(t=(-L.wide(text, h) / 2, -h / 2, 0)) for q in L.letters(text, h, mat, .17, .0010, .12)], f, F, .0008))
 
@@ -237,16 +238,15 @@ def arch_of(v, q):
 @drawn("body")
 def heavy(m, v):
     q = lines(v)
-    W, R, wb, X = q.W, q.R, q.wb, q.tail
+    W, R, X = q.W, q.R, q.tail
     f = hull(v, q)
     arch = arch_of(v, q)
     # ---- the side covers, from a leaning front edge to the counterweight
-    top = q.hood - .05
     xa, xb = q.step1, q.split
     side = soft([(xa + .02, q.sill), (xb - .04, q.sill), (xb - .04, 3.0), (xa - .38, 3.0), (xa - .30, q.plat + .10), (xa - .14, q.plat + .005)], [.05, 0, 0, 0, .15, .05])
     b = meet(f, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .035), .022)
     b = meet(b, ext(hood_line(q), SIDE, -3, 3, 0), .05)
-    m.add(cast("SIDE COVER", "body", b, .012, tol=1.4, even=1.01) if m.near else cast("SIDE COVER", "body", b, .03))
+    m.add(cast("SIDE COVER", "body", b, .010, tol=1.4, even=.9) if m.near else cast("SIDE COVER", "body", b, .03))
     if m.near:
         louvres(m, q, f)
     hood_top(m, v, q, f)
@@ -268,12 +268,10 @@ def frame(m, v, q):
     """The welded frame: two beams between the front wheels with the room for the tilting cylinders between them, a wall across, the sills."""
     b, z1, R = q.beam, q.plat - .02, q.R
     x0, n = q.step1 - .1, v.nose
-    zc = R * 1.985
     o = soft([(x0, v.under + .05), (-R * .5, v.under + .05), (-R * .5, z1), (x0, z1)], [0, .06, .03, 0])
     plan = rect(x0, -b, 1, b, .03, 4)
     room = [(rect(-R - .38, -b + .055, 1, b - .055, .03, 3), TOP, R + .21, 3, .012)]
     front_beams(m, v, q.wheel, z1, -R * .62, v.under + .05)
-    assert zc and n
     m.add(shell("FRAME", "greypaint", [(o, SIDE, -3, 3, 0), (plan, TOP, -3, 3, 0)], .010, holes=room, h=.016, tol=2.0, even=0))
     if m.near:                                                        # what one sees in there past the mast: hoses, a valve block, the cross tube
         x = -R - .30
@@ -301,7 +299,7 @@ def louvres(m, q, f):
         m.add(skin("VENT FRAME", "plastic", f, o, SIDE, s, .004, .05), skin("VENT", "dark", f, grown(o, -.016), SIDE, s, .0055, .05))
         x0, x1 = o[:, 0].min() + .012, o[:, 0].max() - .012
         for z in np.arange(o[:, 1].max() - .035, o[:, 1].min() + .040, -.034):
-            (a, _n), (b, k) = hit(f, (x0 + .01, s * 3, z), (0, -s, 0)), hit(f, (x1 - .01, s * 3, z), (0, -s, 0))
+            (a, _n), (b, _k) = hit(f, (x0 + .01, s * 3, z), (0, -s, 0)), hit(f, (x1 - .01, s * 3, z), (0, -s, 0))
             m.add(fin(a + [0, s * .010, 0], b + [0, s * .010, 0], s, .028))
 
 
@@ -330,7 +328,7 @@ def heavy_weight(m, v):
     """The cast counterweight round the rear wheels, its band with the lamps, the tow pin; the steered axle under it."""
     q = lines(v)
     f, arch = hull(v, q), arch_of(v, q)
-    W, wb, X, z = q.W, q.wb, q.tail, q.hood
+    W, X, z = q.W, q.tail, q.hood
     s0 = q.split
     side = soft([(s0 - .025, v.under + .02), (s0 - .025, 3), (X - .3, 3), (X - .3, v.under + .12), (X - .02, v.under + .10), (X + .30, v.under + .02)], [0, 0, 0, 0, 0, .15])
     w = less(f, corner(q, v.under + .06), .075)                      # (before the wheel's hollow: where the wall is thinner than a round, the round is torn)
@@ -439,7 +437,7 @@ def steps(m, v, q, f):
             rail(m, [(p[0], s * yr, z0 - .01), (p[0], s * yr, z0 + .78), (xe, s * (yr - .06), z0 + .78), (xe, s * (yr - .06), z1 - .01)], .017)
             rail(m, [(p[0] - .003, s * yr, z0 + .42), (xe, s * (yr - .06), z0 + .42)], .012)
             for x, yy, zz in ((p[0], s * yr, z0), (xe, s * (yr - .06), z1)):
-                m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.035, .012), (.040, .006), (.040, -.006), (0, -.006)], 22, "z").moved(t=(x, yy, zz)))
+                m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.035, .012), (.040, .006), (.040, -.006), (0, -.006)], 22 if m.close else 12, "z").moved(t=(x, yy, zz)))
     name = "FR %d" % round(v.lifts * 10)
     for s in L.BOTH:
         name_on(m, f, name, .13, ((x0 + q.split) / 2 - .08, q.plat - .20), s)
@@ -451,7 +449,7 @@ def steps(m, v, q, f):
             p, n = hit(f, (xb + .45, s * 3, q.plat - .42), (0, -s, 0), 6)
             m.add([L.laid(k, L.against(p, n)) for k in (slab("LATCH", "plastic", rect(-.045, -.022, .045, .022, .012, 4), FLAT, -.002, .006, .003), slab("LATCH", "dark", rect(-.030, -.012, .030, .012, .009, 3), FLAT, .005, .0062, 0))])
         for s in L.BOTH:
-            for i, (kind, dx) in enumerate((("warn", 0), ("hook", .09))):
+            for kind, dx in (("warn", 0), ("hook", .09)):
                 p, n = hit(f, (x0 - .30 - dx, s * 3, q.plat - .075), (0, -s, 0), 6)
                 m.add([K.stuck(k, f, L.against(p, (0, s, 0)), .0008) for k in L.sticker(kind, .062)])
 
@@ -459,7 +457,6 @@ def steps(m, v, q, f):
 def fenders(m, v, q):
     """Over the twin wheels: a pressed cover with a round shoulder, black inside, its edge turned down."""
     R, W, y0 = q.R, q.W, q.wheel - .012
-    z = R * .985
     g = R + .055
     top = 2 * R + .075
     line = [(R * .72, top - .10), (R * .50, top - .012), (R * .20, top), (-R * .45, top), (-R * .92, top - .085), (-g - .035, R * 1.35), (-g - .055, R * .82)]
@@ -470,10 +467,13 @@ def fenders(m, v, q):
     inn = P + np.stack([-n[:, 1], n[:, 0]], 1) * t
     o = np.concatenate([P, inn[::-1]])
     yo = W + .004
+    if m.near:
+        o = grown(grown(o, -.011), .011)                             # its ends' corners rounded
     if m.light:
         m.two(slab("FENDER", "body", o, SIDE, y0, yo))
         return
     lip = np.concatenate([P[1:-1] * 1.0, (P + (inn - P) * 2.4)[1:-1][::-1]])
+    lip = grown(grown(lip, -.016), .016)
     m.two(slab("FENDER", "body", o, SIDE, y0, yo - .002, .012), slab("FENDER", "body", lip, SIDE, yo - .034, yo, .010))
     m.two(slab("FENDER LINER", "blackpaint", np.concatenate([inn + (inn - P) * .02, (inn + (inn - P) * .25)[::-1]]), SIDE, y0 + .01, yo - .035, .002))
     # the lamps that light the way, on the fender's front
@@ -490,7 +490,7 @@ def head(m, name, at, s):
     L.work(m, name, at, (1, s * .06, -.10), (.15, .10, .06), kind="dipped", bow=False)
     x, y, z = at
     d = "L" if s > 0 else "R"
-    m.add(rbox("LAMP FOOT", "blackpaint", (.05, .10, .035), (x - .035, y, z - .062), .006, 2))
+    m.add(rbox("LAMP FOOT", "blackpaint", (.05, .10, .035), (x - .035, y, z - .062), .006, 2 if m.close else 1))
     o = rect(-.03, -.045, .03, .045, .012, 4)
     F = L.against((x, y + s * .115, z), (1, 0, 0))
     m.add(L.laid(slab("INDICATOR", "black", grown(o, .006), FLAT, -.045, 0, .006), F), L.tagged(L.laid(slab("INDICATOR", "lens_amber", o, FLAT, -.002, .010, .004), F), f"turn_front.{d}", "face"), rbox("LAMP FOOT", "blackpaint", (.02, .06, .02), (x - .025, y + s * .085, z), .004, 1))
