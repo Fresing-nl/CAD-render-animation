@@ -142,7 +142,7 @@ def test_the_roles_of_the_built_ins_come_from_their_names():
     assert LR.role_of({"name": "Luff", "role": "none"}) is None       # an explicit role wins over the name
     assert LR.role_of({"name": "Luff", "role": ""}) == "luff"
     assert set(LR.ROLE_KEYS) == {"slew", "luff", "telescope", "jib", "knuckle", "extension", "hoist", "swing",
-                                 "outrigger", "jack", "track", "travel"}
+                                 "outrigger", "jack", "track", "travel", "tilt", "payout"}      # (0858b: an A-frame's)
 
 
 # ---------------------------------------------------------------------------------------------------------------------

@@ -10,8 +10,8 @@ import math
 
 import bpy
 
-from . import (animation, ball_pick, build, cylinders, joint_show, joints, linkages, ops_free_way, queue, real_speed, ui,
-               workspaces)
+from . import (animation, ball_pick, build, cylinders, joint_show, joints, linkages, ops_free_way, queue, real_speed, swing,
+               ui, workshop_crane, workspaces)
 from . import units_fields as UF
 from . import steps as step_kinds  # task 0585g (``steps`` here is ui's how-to list)
 from . import render_pace  # task 0567
@@ -87,6 +87,15 @@ def limits_note(row, beyond: bool, text: str = "Beyond limits",
         sub.operator("fresing.limits_note", text=text, icon="ERROR", emboss=False).why = why
     else:
         sub.label(text="")
+
+
+def _no_go(scene, j) -> str:
+    """'' or why a crane's slew joint should not stand there: "KB-50: in no-go area House" (task 0858b)."""
+    if j.role != "slew" or not len(scene.fresing.lifting.cranes):
+        return ""
+    from . import lifting, lifting_deck
+    why = lifting_deck.joint_state(scene, j.name)
+    return f"{j.name.split(lifting.SEP)[0]} points {why}" if why else ""
 
 
 # ---------------------------------------------------------------------------
@@ -429,6 +438,9 @@ def _draw_joints(context, layout, s):
             if said:
                 limits_note(row, True, "Clamped", said + ". Build holds the joint at its limit: change the step, or "
                                                   "the limits (Limits, below)", keep=False)
+            elif _no_go(scene, j):                      # task 0858b: a crane's boom over a no-go area
+                limits_note(row, True, "No-go area", _no_go(scene, j) + ". Nothing is blocked: turn the crane on, or change "
+                                                      "the area in 8 Lifting plan > Equipment", keep=False)
             elif not joints.is_motor(j):
                 _plus_note(row, scene, j)           # task 0694: which way + is ("+ = up"), on the value row
         if joints.is_motor(j):
@@ -504,6 +516,13 @@ def _draw_joints(context, layout, s):
             if below is None:                         # a joint in a stack sits on the joint under it
                 col = split_props(body)
                 col.prop(j, "base", text="Sits on")
+            if swing.offered(j):                      # task 0803c: a hoist – its load may swing
+                gap(body, size=0.5)
+                col = split_props(body)
+                col.row(align=True).prop(j, "swing", expand=True)
+                row = col.row(align=True)             # (an overhead crane of the app's own knows its rope's top)
+                row.active = j.swing != "NONE" and not any(workshop_crane.PART in ob for ob in mem)
+                row.prop(j, "swing_top", text="Hangs from")
 
 
 def _draw_coupling(context, box, s, j, lead) -> None:
@@ -1604,7 +1623,7 @@ class FRESING_MT_block_add(bpy.types.Menu):  # task 0480e; its docstring is the 
     def draw(self, context):
         from ..core import anim_presets as P
         layout = self.layout
-        layout.operator_enum("fresing.block_add", "kind")
+        step_kinds.camera_move.add_menu(layout)
         layout.separator()
         layout.label(text="Ready-made", icon="PRESET")
         layout.operator("fresing.anim_ready", text=P.TITLES[P.APART], icon="MOD_EXPLODE").preset = P.APART

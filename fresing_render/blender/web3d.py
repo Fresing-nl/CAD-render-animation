@@ -2272,6 +2272,9 @@ class Job:
             uv, own_uv = np.asarray(bake_uv, np.float32), True
         if bend is not None and uv is not None:          # task 0736: a curtain's look lies on it as when it is shut
             uv = core.box_uv(rest_co(bend.ob.data), vert.reshape(-1, 3)).reshape(-1, 2)
+        if bend is not None and bend.hang:               # task 0803c: the page leans a rope from where it hangs straight
+            co = np.array(co)
+            co[:, 0] = rest_co(bend.ob.data)[:, 0]
         keep_uv = False
         if uv is not None and not (is_decal or own_uv) and any(m in self._coords for m in mats):         # task 0737
             from . import web3d_size
@@ -2544,6 +2547,9 @@ class Job:
 
     def _reach(self, ob) -> float:
         """How far the part reaches from its own origin (m): a turn by an angle moves its far end that much more."""
+        for b in self._bends.values():         # task 0803c: a hoist joint's empty – its rope and load hang below it
+            if b.motion == ob:
+                return b.reach()
         it = self._drawn.items.get(ob.name) if self._drawn is not None else None
         if it is not None and it.kind == "RIGID":
             return it.reach
