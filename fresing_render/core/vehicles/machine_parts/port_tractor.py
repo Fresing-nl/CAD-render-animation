@@ -90,14 +90,14 @@ def springs(t) -> list:
     return out
 
 
-def front(t, mats=("signal", "ink"), old=False) -> tuple:
+def front(t, mats=("signal", "ink")) -> tuple:
     """The bumper: one folded plate round the front with slots before the cooler, its underside rising to the sides, lamps in the corners. -> (parts, [lamp places])"""
     v, H, n = t.v, t.H, t.nose
     xr, zt, th = t.arch - .02, 1.105, .014
     xc, yc = n - .34, H - .50
     half = [(xr, H - .012), (xc, H - .004), (n - .035, yc), (n, yc - .16)]
     plan = np.array([*half, *[(x, -y) for x, y in half[::-1]]])
-    r = [0, .10, .10, .5, .5, .10, .10, 0] if not old else [0, .03, .03, .05, .05, .03, .03, 0]
+    r = [0, .10, .10, .5, .5, .10, .10, 0]
     outer = rounded(plan, r, pick(8, 4, 1))
     o = cross(outer)
     inner = o.offset(-th, ROUND, 2.0, 48).translate((-.0001, 0)) + m3.CrossSection([[(xr - .2, -H + th + .012), (xr + .03, -H + th + .012), (xr + .03, H - th - .012), (xr - .2, H - th - .012)]])
@@ -106,14 +106,10 @@ def front(t, mats=("signal", "ink"), old=False) -> tuple:
     out, spots = [], []
     slots = []
     if X.near():
-        for z in (.98, .845, .71, .575) if not old else ():
+        for z in (.98, .845, .71, .575):
             for y in BOTH:
                 w = .56 if z > .5 else .4
                 slots.append(rounded([(y * .045, z - .042), (y * w, z - .042), (y * (w + .02), z + .042), (y * .045, z + .042)], .026, pick(5, 2, 1)))
-        if old:                                                       # one opening with bars behind it
-            slots = [rounded([(-.50, .60), (.50, .60), (.50, 1.0), (-.50, 1.0)], .03, pick(4, 1, 1))]
-            out += [rbox("GRILLE BAR", "chassis", (.012, .010, .40), (n - .035, y, .80), 0, 0) for y in np.arange(-.48, .49, pick(.06, .12, 1))]
-            out += [rbox("GRILLE BAR", "chassis", (.014, 1.02, .030), (n - .022, 0, z), 0, 0) for z in (.70, .80, .90)]
         for q in slots:
             M = M - prism(cross(K._ccw(q)), FRONT, n - .12, n + .1)
     for s in BOTH:                                                   # the corners
@@ -153,6 +149,51 @@ def front(t, mats=("signal", "ink"), old=False) -> tuple:
     return out, spots
 
 
+def front_old(t, m) -> tuple:
+    """The nineties' front: a painted panel with upright slots and square lamps, a straight black channel before it."""
+    from ..parts import bowl, lamp_over, round_lamp, tagged
+    H, n, xr, z0, zt = t.H, t.nose, t.arch - .02, .80, 1.105
+    f = n - .055                                                      # the panel's face
+    P = [(xr, H - .014), (f - .05, H - .014), (f, H - .075), (f, .075 - H), (f - .05, .014 - H), (xr, .014 - H)]
+    out = []
+    o = cross(rounded(P, [0, .03, .03, .03, .03, 0], pick(5, 2, 1)))
+    inner = o.offset(-.012, ROUND, 2.0, 32) + m3.CrossSection([[(xr - .2, .028 - H), (xr + .03, .028 - H), (xr + .03, H - .028), (xr - .2, H - .028)]])
+    M = prism(o - inner, TOP, z0, zt)
+    if X.near():
+        for y in np.arange(-.40, .41, .10 if K.close() else .20):
+            M = M - prism(cross(rounded([(y - .026, .865), (y + .026, .865), (y + .026, 1.055), (y - .026, 1.055)], .012, pick(3, 1, 1))), FRONT, f - .1, f + .1)
+        for s in BOTH:
+            y = s * (H - .24)
+            M = M - prism(cross(rounded([(y - .085, .925), (y + .085, .925), (y + .085, 1.055), (y - .085, 1.055)], .012, pick(3, 1, 1))), FRONT, f - .1, f + .1)
+        cooler(t, out, n - .185, -.60, .60, .60, 1.097)
+        out += [rbox("FRONT EDGE", "seal", (.02, 2 * H - .2, .02), (f - .03, 0, zt + .008), 0, 0)]
+    out.append(solid("FRONT PANEL", "body", M, 32))
+    c = [(n - .20, H), (n, H), (n, -H), (n - .20, -H)] if not X.near() else [(n - .20, H - .004), (n - .045, H - .004), (n, H - .10), (n, .10 - H), (n - .045, .004 - H), (n - .20, .004 - H)]
+    out.append(X.pressed("BUMPER", "blackpaint", c, .025, TOP, .49, .785, (.012, .012), pick(5, 2, 1), pick(3, 1, 1)))
+    if X.near():
+        for s in BOTH:                                                # what it is bolted to
+            out.append(rbox("BUMPER ARM", "chassis", (.40, .014, .20), (n - .36, s * (t.ry - .03), .75), 0, 0))
+    if K.close():
+        out += [rbox("BUMPER SLOT", "dark", (.004, .050, .10), (n - .0012, y, .655), 0, 0) for y in np.arange(-.30, .31, .10)]
+        for s in BOTH:
+            for y in (.52, .62):
+                for z in (.56, .71):
+                    out += X.screw((n - .001, s * y, z), (1, 0, 0), .018)
+    out += tow(t, n, .56)
+    for s in BOTH:
+        side, y = "L" if s > 0 else "R", s * (H - .24)
+        q = rounded([(y - .090, .920), (y + .090, .920), (y + .090, 1.060), (y - .090, 1.060)], .014, pick(3, 1, 1))
+        out.append(X.slab("LAMP BEZEL", "bezel", q, FRONT, f - .004, f + .006, pick(.003, 0, 0), seg=1, holes=[K.circle(y, .990, .060, pick(28, 12, 6))] if X.near() else ()))
+        if X.near():
+            out += [rbox("LAMP POCKET", "dark", (.004, .20, .16), (f - .070, y, .99), 0, 0), *bowl("HEADLAMP", f"dipped.{side}", (f + .001, y, .990), .0615, .055)]
+        m.lamps.append(round_lamp(f"dipped.{side}", "dipped", (f + .004, y, .990), .060))
+        p = X.slab("INDICATOR", "lens_amber", rounded([(y - .075, .850), (y + .075, .850), (y + .075, .905), (y - .075, .905)], .012, pick(3, 1, 1)), FRONT, f - .015, f + .018, pick(.005, 0, 0))
+        tagged(p, f"indicator_front.{side}", "face")
+        m.parts.append(p)
+        m.lamps.append(lamp_over(f"indicator_front.{side}", "indicator", [p], (1, 0, 0), function="left" if s > 0 else "right"))
+    return out, []
+
+
 def cooler(t, out, x, y0, y1, z0, z1):
     out.append(rbox("COOLER", "dark", (.05, y1 - y0, z1 - z0), (x, (y0 + y1) / 2, (z0 + z1) / 2), 0, 0))
     if K.close():
@@ -160,11 +201,11 @@ def cooler(t, out, x, y0, y1, z0, z1):
         out += [tube("COOLER PIPE", "alu", [(x + .032, y, z0 + .02), (x + .032, y, z1 - .02)], .006, 5) for y in np.linspace(y0 + .06, y1 - .06, 7)]
 
 
-def tow(t, n) -> list:
+def tow(t, n, z=.50) -> list:
     """The jaw in the middle of the bumper with its pin on a chain."""
     if not X.near():
         return []
-    z, out = .50, []
+    out = []
     for q in BOTH:
         out.append(X.slab("TOW JAW", "chassis", rounded([(n - .02, -.085), (n + .055, -.060), (n + .055, .060), (n - .02, .085)], .02, pick(4, 1, 1)), TOP, z + q * .045 - .008, z + q * .045 + .008, pick(.002, 0, 0)))
     out.append(revolve("TOW PIN", "steel", [(0, .10), (.010, .10), (.016, .094), (.016, -.075), (0, -.075)], pick(14, 6, 4), "z").moved(t=(n + .030, 0, z)))
@@ -172,19 +213,13 @@ def tow(t, n) -> list:
     return out
 
 
-def front_lamps(m, t, spots, old=False):
+def front_lamps(m, t, spots):
     for where, nrm, mid, z, s in spots:
         side = "L" if s > 0 else "R"
         way = np.array([nrm[0], nrm[1] * .55, 0])
         u = np.array([-nrm[1] * s, nrm[0] * s])                        # along the corner, outwards
         at = lambda a, deep: (*(mid + u * a - nrm * deep), z)         # noqa: E731
-        if old:
-            from ..parts import round_lamp, bowl
-            if X.near():
-                m.parts += [p.moved(K.against((0, 0, 0), (*nrm, 0))[0] @ np.array([[0, 1.0, 0], [0, 0, 1.0], [1.0, 0, 0]]), at(-.07, .012)) for p in bowl("HEADLAMP", f"dipped.{side}", (0, 0, 0), .072, .055)]
-            m.lamps.append(replace(round_lamp(f"dipped.{side}", "dipped", at(-.07, .012), .072), aim=(1.0, 0.0, 0.0)))
-        else:
-            K.work_lamp(m, f"dipped.{side}", at(-.06, .008), way, size=(.20, .115, .06), kind="dipped", bow=False)
+        K.work_lamp(m, f"dipped.{side}", at(-.06, .008), way, size=(.20, .115, .06), kind="dipped", bow=False)
         w = K.against(at(.13, .034), (*nrm, 0))
         from ..parts import lamp_over, tagged
         p = K.laid(X.slab("INDICATOR", "lens_amber", rounded([(-.040, -.055), (.040, -.055), (.040, .055), (-.040, .055)], .010, pick(3, 1, 1)), K.FLAT, -.045, .012, pick(.004, 0, 0)), w)
@@ -250,6 +285,13 @@ def tail(t, m) -> list:
             round_rear(m, f"{kind}_rear.{side}" if kind == "indicator" else f"{kind}.{side}", kind, (x + (.012 if K.close() else 0), s * y, .955), r, mat, ("left" if s > 0 else "right") if kind == "indicator" else "")
         round_rear(m, f"reversing.{side}", "reversing", (x + (.012 if K.close() else 0), s * (w - .46), .955), .032, "lens_white")
         out.append(rbox("REFLECTOR", "lens_red", (.006, .07, .035), (x - .003, s * (w - .22), .82), 0, 0))
+    if X.near():                                                      # the ramps a trailer's nose slides up on
+        for s in BOTH:
+            L = X.lean(np.array([(x - .06, 1.00), (x - .02, 1.062), (x + .06, 1.098), (t.pin - .70, 1.128)]))
+            y = s * .30
+            out.append(X.slab("RAMP", "worn", np.concatenate([L, X.shifted(L, -.014)[::-1]]), SIDE, y - .085, y + .085, pick(.003, 0, 0), seg=1))
+            out += [X.slab("RAMP RIB", "chassis", [(x + .012, 1.02), (t.pin - .72, 1.02), (t.pin - .72, 1.116), (x + .06, 1.088), (x + .012, 1.070)], SIDE, y + e - .005, y + e + .005, 0) for e in (-.06, .06)]
+        out.append(rbox("RAMP BEAM", "chassis", (.05, 2 * t.ry - .02, .10), (t.pin - .75, 0, .975), 0, 0))
     z = .78                                                           # the hook
     if X.near():
         out.append(rbox("HOOK PLATE", "chassis", (.018, .24, .22), (x - .009, 0, z), .004 if K.close() else 0, 1))
@@ -296,10 +338,8 @@ def side_boxes(t) -> list:
     P = np.array(o) * [-1, 1]
     if X.near():
         out.append(X.pressed("FUEL TANK", "alu" if not t.old else "chassis", P, .10, FRONT, a, b, (.018, .018), pick(8, 3, 1), pick(4, 1, 1)))
-        w = pick(8, 3, 1)
         for x in (a + .16, b - .16) if K.close() else ():
-            ring = cross(rounded(P, .10, w))
-            out.append(solid("TANK STRAP", "zinc" if not t.old else "blackpaint", prism(ring.offset(.006, ROUND, 2.0, 32) - ring.offset(.001, ROUND, 2.0, 32), FRONT, x - .025, x + .025), 32))
+            out.append(X.pressed("TANK STRAP", "zinc" if not t.old else "blackpaint", K.grown(rounded(P, 0, 1), .005), .105, FRONT, x - .025, x + .025, (.001, .001), 8, 1))
         out += [rbox("BOX ARM", "chassis", (.06, .10, .30), (x, -(y0 - .005), .82), 0, 0) for x in (a + .10, b - .10)]
         out.append(rbox("TANK SHELF", "chassis", (b - a - .06, .50, .05), ((a + b) / 2, -(y0 + .28), .402), 0, 0))
         out.append(revolve("TANK CAP", "blackpaint", [(0, .060), (.040, .058), (.046, .050), (.046, .028), (.036, .026), (.036, -.01), (0, -.01)], pick(20, 9, 5), "z").moved(t=(b - .30, -(y1 - .14), zt - .03)))
@@ -393,7 +433,7 @@ def couplings(t, x0, z) -> list:
                 if up < 0:
                     out.append(revolve("COUPLING HEAD", col, [(0, .030), (.026, .028), (.032, .020), (.032, -.002), (0, -.002)], 18, "z").moved(t=(px + .010, py, pz + .019)))
         A, B = np.array(a) + [.008, 0, 0], np.array(b) + [.008, 0, 0]
-        P = helix(A - [.06, 0, .02], B - [.06, 0, -.02], .034, pick(8, 4, 1), 0.0, pick(88, 28, 5))
+        P = helix(A - [.06, 0, .02], B - [.06, 0, -.02], .034, pick(8, 4, 1), 0.0, pick(88, 23, 5))
         P = np.concatenate([[A, A - [.03, 0, .002]], P, [B - [.03, 0, -.002], B]])
         out.append(tube("AIR HOSE", mat, P, .0075, pick(6, 3, 3)))
     return out
@@ -419,10 +459,10 @@ def body(old):
     def make(v):
         t = T(v)
         m = Model([])
-        got, spots = front(t, ("signal", "ink") if not old else ("white", "gasred"), old)
+        got, spots = front(t) if not old else front_old(t, m)
         ps = [rails(t), springs(t), got, fenders(t), side_boxes(t), gangway(t), shaft(t), tail(t, m), feet(t)]
         m.parts += X.flat(ps)
-        front_lamps(m, t, spots, old)
+        front_lamps(m, t, spots)
         if X.near():
             m.parts += X.flat(ram_feet(t))
         m.boxes = far_boxes(t)
@@ -503,7 +543,7 @@ def hood(t, high=.60, front=.30) -> list:
     if K.close():
         for x in (x0 + .20, x1 - .62):
             out += X.hinge((x, y1 - .06, 1.128 + high * .985 if x < .5 else 1.128 + high * .94), (1, 0, 0), (0, 0, 1), .09, .008, .026)
-            out += [K.laid(p, K.against((x, y0 - .0005, 1.128 + .19), (0, -1, 0))) for p in (rbox("HOOD LATCH", "rubber", (.030, .085, .012), (0, .02, .006), .004, 1), rbox("HOOD LATCH", "zinc", (.040, .018, .016), (0, -.026, .008), .003, 1))]
+            out += [K.laid(p, K.against((x, y0 - .0005, 1.128 + .12), (0, -1, 0))) for p in (rbox("HOOD LATCH", "rubber", (.030, .085, .012), (0, .02, .006), .004, 1), rbox("HOOD LATCH", "zinc", (.040, .018, .016), (0, -.026, .008), .003, 1))]
         out += [K.laid(p, K.against((.62, y0 - .0005, 1.128 + .42), (0, -1, 0))) for p in K.sticker("warn", .11)]
         out += [rbox("HOOD GRIP", "blackpaint", (.02, .16, .012), (x0 - .016, y, 1.128 + high * .8), .004, 1), *[rbox("HOOD GRIP", "blackpaint", (.02, .02, .012), (x0 - .006, y + q * .07, 1.128 + high * .8), 0, 0) for q in BOTH]]
     return out
@@ -764,14 +804,17 @@ def cab(look, deep):
         back_door(m, v, f, bool(deep))
         m.parts += face(f, deep)
         if deep:
-            bend(m, f, deep, pick(10, 5, 2))
+            bend(m, f, deep, pick(10, 4, 2))
             m.parts += lid(v, f, deep)
         zb = f.z(-.055)                                               # the frame it stands on its mounts with
         m.parts.append(rbox("CAB BASE", "blackpaint", (f.L - .24, 2 * f.w - .13, .05), (f.x(.5) - .05, f.c, zb + .0235), 0, 0))
         m.parts += outside(v, f, deep)
         if K.close():                                                 # its number in the fleet
-            m.parts += X.written("T 27", .15, (f.x(.80), f.c + f.w + .0006, f.z(.075)), (0, 1.0, 0), mat="ink")
-            m.parts += [q for i in range(5) for q in (rbox("ROOF MARKER", "lens_amber", (.05, .09, .035), (C.roof_line(f)[1] - .03, f.c + (i - 2) * .26, v.top + .012), .010, 2),)] if not deep else []
+            m.parts += X.written("T 27", .15, (f.x(.70), f.c + f.w + .0006, f.z(.075)), (0, 1.0, 0), mat="ink")
+            if not deep:                                              # the black band over the screen with its five amber markers
+                x = C.roof_line(f)[1]
+                m.parts.append(rbox("ROOF BAND", "blackpaint", (.014, 2 * f.w - .10, .062), (x - .002, f.c, v.top - .046), .004, 1))
+                m.parts += [rbox("ROOF MARKER", "lens_amber", (.022, .085, .030), (x + .012, f.c + (i - 2) * .27, v.top - .046), .008, 2) for i in range(5)]
         return m
     return make
 
