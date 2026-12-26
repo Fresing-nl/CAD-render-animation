@@ -201,7 +201,7 @@ def name_on(m, f, text, h, at, side, mat="white"):
         return
     p, _n = hit(f, (at[0], side * 3, at[1]), (0, -side, 0), 6)
     F = L.against(p, (0, side, 0))
-    m.add(K.stuck([q.moved(t=(-L.wide(text, h) / 2, -h / 2, 0)) for q in name_of(text, h, mat)], f, F, .0008 if m.close else .0030))                       # (over the skin as it is drawn, with fewer triangles from further off)
+    m.add(K.stuck([q.moved(t=(-L.wide(text, h) / 2, -h / 2, 0)) for q in name_of(text, h, mat)], f, F, .0016 if m.close else .0030))                       # (over the skin as it is drawn, with fewer triangles from further off)
 
 
 # --------------------------------------------------------------------------------------------- 10 – 18 t
@@ -413,7 +413,7 @@ def hit_back(f, X, y, z):
 
 
 def name_back(m, f, text, h, X, z, y=0.0, mat="white", up=-.0212):
-    up += 0 if m.close else .0022
+    up += .0006 if m.close else .0022
     p, _n = hit(f, (X - 1, y, z), (1, 0, 0))
     m.add(K.stuck([q.moved(t=(-L.wide(text, h) / 2, -h / 2, 0)) for q in name_of(text, h, mat)], f, L.against(p, (-1, 0, 0)), up))
 
