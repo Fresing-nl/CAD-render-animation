@@ -65,7 +65,7 @@ and rendered.
 7. Press **Enter** to keep a drive, then **Add to animation** and **Build & play**: it plays as you drove it.
 8. Tell the lead: is the picture smooth, does it steer too hard or too softly, how many seconds from Start driving to the wheel.
 
-**Model and effort:** Opus · Medium: right. **Full runs:** one, its result is added here when it is through.
+**Model and effort:** Opus · Medium: right. **Full runs:** two. The first (51958120568) was red for the tour stop's title, longer than the panel allows: repaired; two pieces ran out of time there (one planned too short, mended on `main`). The second (51961855539) is green after one machine that hung while fetching the code was run again.
 
 ---
 
