@@ -5,9 +5,11 @@ from ..forklifts import low_seat
 from ..kit import Model
 from ..machines import levers, pane, post, rail
 from ..parts import steering
+from . import forklift_35 as F35
 from ._kit import SIDE, TOP, Bench, Mount, Place, bar, frame_of, math, np, plate, rbox, rounded, tube  # noqa: F401
 
 ASKS = ("seat", "room", "floor", "deck", "top", "width", "under", "tyre_r")
+REAL = (*ASKS, "wheelbase", "look")
 
 
 def driver(b, x, z, floor, wx, wz, y=0.0, w=.48):
@@ -59,6 +61,8 @@ def seat_on_hood(v, b):
 
 
 def guard(v):
+    if v.look == F35.LOOK:
+        return F35.place(v, "guard")
     b = Bench(v)
     _q, xf, xr, w = guard_posts(v, b)
     for x in np.linspace(xr, xf, v.pick(9, 9, 5))[1:-1]:
@@ -81,6 +85,8 @@ def between(name, P, Q, wp, wq, out, mat="clear"):
 
 def half_cab(v):
     """The guard with a front and a rear pane and glass in the roof, open at the sides."""
+    if v.look == F35.LOOK:
+        return F35.place(v, "half")
     b = Bench(v)
     q, xf, xr, w = guard_posts(v, b, .065)
     f, r = q["front"], q["rear"]
@@ -107,6 +113,8 @@ def door_panel(v, b, name, o, y, side, node):
 def closed(v):
     """The guard with panes all round and a door on both sides; the left one opens."""
     from ..kit import Door
+    if v.look == F35.LOOK:
+        return F35.place(v)
     b = Bench(v)
     q, xf, xr, w = guard_posts(v, b, .07)
     f, r = q["front"], q["rear"]
@@ -220,6 +228,8 @@ def tiller(v):
 
 
 def roofs(v) -> dict:
+    if v.look == F35.LOOK:
+        return F35.mounts(v)
     q = lines_of(v)
     xf, xr, w = q["front"][-1][0], q["rear"][-1][0], q["w"]
     f, r = q["front"][1], q["rear"][1]
@@ -240,7 +250,7 @@ def canopy_mounts(v) -> dict:
 
 
 MODULES = (
-    Place("guard", "Roof guard", guard, weight=5, asks=ASKS, mounts=roofs, gives=("roof",)), Place("half", "Half a cab", half_cab, weight=2, asks=ASKS, mounts=roofs, gives=("roof",)),
-    Place("cab", "Closed cab", closed, weight=3, asks=(*ASKS, "doors"), mounts=roofs, gives=("roof", "door")), Place("cabin", "Cab", cabin, weight=6, asks=(*ASKS, "doors"), mounts=cabin_mounts, gives=("roof", "door")),
-    Place("canopy", "Canopy", canopy, weight=1, asks=ASKS, mounts=canopy_mounts, gives=("roof",)), Place("stand", "Standing", standing, weight=.6, asks=ASKS, mounts=roofs, gives=("roof",)),
+    Place("guard", "Roof guard", guard, version=2, weight=5, budget=F35.MOST["cab"], asks=REAL, mounts=roofs, gives=("roof",)), Place("half", "Half a cab", half_cab, version=2, weight=2, budget=F35.MOST["cab"], asks=REAL, mounts=roofs, gives=("roof",)),
+    Place("cab", "Closed cab", closed, version=2, weight=3, budget=F35.MOST["cab"], asks=(*REAL, "doors"), mounts=roofs, gives=("roof", "door")), Place("cabin", "Cab", cabin, weight=6, asks=(*ASKS, "doors"), mounts=cabin_mounts, gives=("roof", "door")),
+    Place("canopy", "Canopy", canopy, weight=1, asks=ASKS, mounts=canopy_mounts, gives=("roof",)), Place("stand", "Standing", standing, weight=.6, asks=(*ASKS, "look"), mounts=roofs, gives=("roof",)),
     Place("walk", "Walking behind it", tiller, weight=.6, asks=("rear", "deck"), roof=False, high=lambda v: v.deck + .72))

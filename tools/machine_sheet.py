@@ -33,7 +33,8 @@ def ready(samples=24):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     addon_utils.enable("cycles", default_set=True)
     import fresing_render
-    fresing_render.register()
+    if not hasattr(bpy.types.Scene, "fresing"):                       # (a second sheet in one go)
+        fresing_render.register()
     scene = bpy.context.scene
     r, c = scene.render, scene.cycles
     r.engine, c.samples, c.use_denoising, c.transparent_max_bounces = "CYCLES", samples, True, 24
@@ -106,15 +107,22 @@ def stage(scene, dusk=False, grey=False):
     return cam, sun
 
 
-def put(scene, kind, level="close", colour="", state="OFF", at=(0, 0, 0), old="", grey=False, **pose):
-    """The machine in the scene -> its object. ``old`` = a design of round 1 in its place; ``grey`` = all of it in one mid grey, the panes dark."""
+def put(scene, kind, level="close", colour="", state="OFF", at=(0, 0, 0), old="", frame="", grey=False, **pose):
+    """The machine in the scene -> its object. ``old`` = a design of round 1 in its place; ``frame`` = the
+    machine of the frame that starts so (diesel_3_5t; ``pose`` = its choices); ``grey`` = all of it in one mid grey, the panes dark."""
     import bpy
     from fresing_render.blender import lamps as L, vehicles as B
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import bake, machine_kit
     base = "forklift_diesel_cab" if kind.startswith("forklift") else "telehandler_site"
-    sp = V.new(V.design(base).kind, design=base, dirt=0.0, seed=3)
-    m = V.design_of(sp).make(sp, "near") if old else machine_kit.machine(kind, level, **pose)
+    if frame:
+        from fresing_render.core.vehicles import machine_frame
+        sp = {**machine_frame.starts()[frame][1], "dirt": 0.0, "seed": 3, **pose}                   # (pose: to_lift=2.0, drive=gas)
+        print(V.problems(sp))
+        m = machine_frame.make(sp, level)
+    else:
+        sp = V.new(V.design(base).kind, design=base, dirt=0.0, seed=3)
+        m = V.design_of(sp).make(sp, "near") if old else machine_kit.machine(kind, level, **pose)
     a, names = bake._arrays(m.parts, m, {})
     me = B._mesh(f"{old or kind} {level}", a, names, m.lamps)
     ob = bpy.data.objects.new(me.name, me)
@@ -173,6 +181,7 @@ def main(argv=None):
     p.add_argument("--samples", type=int, default=12)
     p.add_argument("--level", default="close")
     p.add_argument("--old", action="store_true", help="round 1's design in its place")
+    p.add_argument("--frame", default="", help="put together from the frame's pieces: diesel_3_5t")
     p.add_argument("--dusk", action="store_true")
     p.add_argument("--grey", action="store_true")
     p.add_argument("--colour", default="")
@@ -189,12 +198,12 @@ def main(argv=None):
     if a.row:
         for i, q in enumerate(a.row.split(";")):
             level, _, text = q.partition("@")
-            put(scene, a.kind, level or a.level, a.colour, "OFF", (0, -i * a.apart, 0), grey=a.grey, **pose(text))
+            put(scene, a.kind, level or a.level, a.colour, "OFF", (0, -i * a.apart, 0), frame=a.frame, grey=a.grey, **pose(text))
     else:
-        ob = put(scene, a.kind, a.level, a.colour, "DRIVING" if a.dusk else "OFF", old=a.old, grey=a.grey, **pose(a.pose))
+        ob = put(scene, a.kind, a.level, a.colour, "DRIVING" if a.dusk else "OFF", old=a.old, frame=a.frame, grey=a.grey, **pose(a.pose))
         print(len(ob.data.polygons), "triangles")
     print("ready", round(time.time() - t, 1), "s", flush=True)
-    stem = "_".join(q for q in (a.kind, "old" if a.old else "", "" if a.level == "close" else a.level, "dusk" if a.dusk else "", "grey" if a.grey else "", a.tag) if q)
+    stem = "_".join(q for q in (a.kind, "old" if a.old else "", "frame" if a.frame else "", "" if a.level == "close" else a.level, "dusk" if a.dusk else "", "grey" if a.grey else "", a.tag) if q)
     for n, at, to, lens, shape in [(n, *SHOTS[a.kind][n]) for n in a.shots.split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]:
         t = time.time()
         f = os.path.join(a.out, f"{stem}_{n}.jpg")
