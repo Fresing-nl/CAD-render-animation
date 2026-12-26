@@ -1,0 +1,1013 @@
+{
+"ctv_long_foredeck": {
+"crane": {
+"lo": [
+-13.313,
+-4.66,
+-1.4
+],
+"hi": [
+12.62,
+4.66,
+10.685
+],
+"near": 49986,
+"light": 0,
+"nodes": [
+"crane_boom",
+"crane_jib",
+"crane_slew",
+"door_1",
+"door_2",
+"jet_p",
+"jet_s",
+"radar",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+},
+"hull": {
+"weight": 89.92,
+"length": 24.026,
+"beam": 8.882,
+"draught": 1.32,
+"below": 0.078,
+"bm": 11.912,
+"kb": 0.824,
+"x": -0.287
+},
+"said": {
+"size": [
+-13.3,
+12.7,
+9.3,
+12.0,
+1.4
+],
+"weight": 96.0,
+"length": 25.2,
+"beam": 9.2,
+"depth": 3.65,
+"draught": 1.4,
+"below": 0.0
+},
+"clear": {
+"lo": [
+-13.313,
+-4.66,
+-1.4
+],
+"hi": [
+12.62,
+4.66,
+10.685
+],
+"near": 48328,
+"light": 0,
+"nodes": [
+"door_1",
+"door_2",
+"jet_p",
+"jet_s",
+"radar",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+},
+"container": {
+"lo": [
+-13.313,
+-4.66,
+-1.4
+],
+"hi": [
+12.62,
+4.66,
+10.685
+],
+"near": 51396,
+"light": 0,
+"nodes": [
+"door_1",
+"door_2",
+"jet_p",
+"jet_s",
+"radar",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+},
+"both": {
+"lo": [
+-13.313,
+-4.66,
+-1.4
+],
+"hi": [
+12.62,
+4.66,
+10.685
+],
+"near": 53054,
+"light": 0,
+"nodes": [
+"crane_boom",
+"crane_jib",
+"crane_slew",
+"door_1",
+"door_2",
+"jet_p",
+"jet_s",
+"radar",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+}
+},
+"rib_console": {
+"clear": {
+"lo": [
+-4.649,
+-1.545,
+-0.625
+],
+"hi": [
+4.735,
+1.545,
+3.941
+],
+"near": 25396,
+"light": 0,
+"nodes": [
+"engine_p",
+"engine_p_prop",
+"engine_s",
+"engine_s_prop",
+"search"
+],
+"lamps": [
+"around",
+"flood.aft",
+"search",
+"side.L",
+"side.R"
+]
+},
+"hull": {
+"weight": 2.77,
+"length": 7.41,
+"beam": 1.944,
+"draught": 0.467,
+"below": 0.028,
+"bm": 1.089,
+"kb": 0.306,
+"x": -0.245
+},
+"said": {
+"size": [
+-4.9,
+4.72,
+3.05,
+4.0,
+0.85
+],
+"weight": 2.9,
+"length": 8.7,
+"beam": 3.0,
+"depth": 1.0,
+"draught": 0.5,
+"below": 0.35
+},
+"gear": {
+"lo": [
+-4.649,
+-1.545,
+-0.625
+],
+"hi": [
+4.735,
+1.545,
+3.941
+],
+"near": 26392,
+"light": 0,
+"nodes": [
+"engine_p",
+"engine_p_prop",
+"engine_s",
+"engine_s_prop",
+"search"
+],
+"lamps": [
+"around",
+"flood.aft",
+"search",
+"side.L",
+"side.R"
+]
+}
+},
+"ctv_axe_bows": {
+"crane": {
+"lo": [
+-13.857,
+-5.19,
+-1.78
+],
+"hi": [
+13.25,
+5.19,
+11.165
+],
+"near": 49510,
+"light": 0,
+"nodes": [
+"crane_boom",
+"crane_jib",
+"crane_slew",
+"door_1",
+"door_2",
+"jet_p",
+"jet_s",
+"radar",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+},
+"hull": {
+"weight": 75.69,
+"length": 25.727,
+"beam": 10.04,
+"draught": 1.387,
+"below": 0.296,
+"bm": 18.288,
+"kb": 0.898,
+"x": -0.036
+},
+"said": {
+"size": [
+-13.85,
+13.3,
+10.4,
+11.4,
+1.78
+],
+"weight": 78.0,
+"length": 26.0,
+"beam": 10.1,
+"depth": 4.0,
+"draught": 1.75,
+"below": 0.0
+},
+"clear": {
+"lo": [
+-13.857,
+-5.19,
+-1.78
+],
+"hi": [
+13.25,
+5.19,
+11.165
+],
+"near": 47852,
+"light": 0,
+"nodes": [
+"door_1",
+"door_2",
+"jet_p",
+"jet_s",
+"radar",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+},
+"container": {
+"lo": [
+-13.857,
+-5.19,
+-1.78
+],
+"hi": [
+13.25,
+5.19,
+11.165
+],
+"near": 50920,
+"light": 0,
+"nodes": [
+"door_1",
+"door_2",
+"jet_p",
+"jet_s",
+"radar",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+},
+"both": {
+"lo": [
+-13.857,
+-5.19,
+-1.78
+],
+"hi": [
+13.25,
+5.19,
+11.165
+],
+"near": 52578,
+"light": 0,
+"nodes": [
+"crane_boom",
+"crane_jib",
+"crane_slew",
+"door_1",
+"door_2",
+"jet_p",
+"jet_s",
+"radar",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+}
+},
+"ctv_large": {
+"crane": {
+"lo": [
+-16.025,
+-5.68,
+-1.6
+],
+"hi": [
+15.15,
+5.68,
+14.225
+],
+"near": 62000,
+"light": 0,
+"nodes": [
+"crane_boom",
+"crane_jib",
+"crane_slew",
+"door_1",
+"door_2",
+"jet_p",
+"jet_s",
+"radar",
+"radar2",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+},
+"hull": {
+"weight": 147.67,
+"length": 29.85,
+"beam": 10.725,
+"draught": 1.549,
+"below": 0.04,
+"bm": 15.077,
+"kb": 0.948,
+"x": 0.025
+},
+"said": {
+"size": [
+-16.0,
+15.2,
+11.4,
+15.0,
+1.6
+],
+"weight": 150.0,
+"length": 30.2,
+"beam": 11.0,
+"depth": 4.45,
+"draught": 1.6,
+"below": 0.0
+},
+"clear": {
+"lo": [
+-16.025,
+-5.68,
+-1.6
+],
+"hi": [
+15.15,
+5.68,
+14.225
+],
+"near": 60342,
+"light": 0,
+"nodes": [
+"door_1",
+"door_2",
+"jet_p",
+"jet_s",
+"radar",
+"radar2",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+},
+"container": {
+"lo": [
+-16.025,
+-5.68,
+-1.6
+],
+"hi": [
+15.15,
+5.68,
+14.225
+],
+"near": 66478,
+"light": 0,
+"nodes": [
+"door_1",
+"door_2",
+"jet_p",
+"jet_s",
+"radar",
+"radar2",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+},
+"both": {
+"lo": [
+-16.025,
+-5.68,
+-1.6
+],
+"hi": [
+15.15,
+5.68,
+14.225
+],
+"near": 68136,
+"light": 0,
+"nodes": [
+"crane_boom",
+"crane_jib",
+"crane_slew",
+"door_1",
+"door_2",
+"jet_p",
+"jet_s",
+"radar",
+"radar2",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+}
+},
+"ctv_wheelhouse_forward": {
+"crane": {
+"lo": [
+-9.81,
+-3.77,
+-1.305
+],
+"hi": [
+9.45,
+3.77,
+7.711
+],
+"near": 52340,
+"light": 0,
+"nodes": [
+"crane_boom",
+"crane_jib",
+"crane_slew",
+"door_1",
+"prop_p",
+"prop_s",
+"radar",
+"rudder_p",
+"rudder_s",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+},
+"hull": {
+"weight": 23.61,
+"length": 17.452,
+"beam": 7.119,
+"draught": 0.896,
+"below": 0.088,
+"bm": 15.983,
+"kb": 0.607,
+"x": -0.474
+},
+"said": {
+"size": [
+-9.85,
+9.5,
+7.6,
+8.2,
+1.35
+],
+"weight": 24.0,
+"length": 19.2,
+"beam": 7.4,
+"depth": 2.65,
+"draught": 0.9,
+"below": 0.41
+},
+"clear": {
+"lo": [
+-9.81,
+-3.77,
+-1.305
+],
+"hi": [
+9.45,
+3.77,
+7.711
+],
+"near": 50682,
+"light": 0,
+"nodes": [
+"door_1",
+"prop_p",
+"prop_s",
+"radar",
+"rudder_p",
+"rudder_s",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+},
+"container": {
+"lo": [
+-9.81,
+-3.77,
+-1.305
+],
+"hi": [
+9.45,
+3.77,
+7.711
+],
+"near": 53654,
+"light": 0,
+"nodes": [
+"door_1",
+"prop_p",
+"prop_s",
+"radar",
+"rudder_p",
+"rudder_s",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+},
+"both": {
+"lo": [
+-9.81,
+-3.77,
+-1.305
+],
+"hi": [
+9.45,
+3.77,
+7.711
+],
+"near": 55312,
+"light": 0,
+"nodes": [
+"crane_boom",
+"crane_jib",
+"crane_slew",
+"door_1",
+"prop_p",
+"prop_s",
+"radar",
+"rudder_p",
+"rudder_s",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+}
+},
+"landing_craft": {
+"clear": {
+"lo": [
+-6.649,
+-1.99,
+-0.58
+],
+"hi": [
+5.766,
+1.99,
+5.501
+],
+"near": 25718,
+"light": 0,
+"nodes": [
+"bow_door",
+"door_1",
+"jet_p",
+"jet_s",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+},
+"hull": {
+"weight": 13.62,
+"length": 10.848,
+"beam": 3.509,
+"draught": 0.547,
+"below": 0.03,
+"bm": 2.642,
+"kb": 0.338,
+"x": -0.526
+},
+"said": {
+"size": [
+-6.65,
+5.8,
+4.0,
+5.55,
+0.58
+],
+"weight": 14.0,
+"length": 11.7,
+"beam": 3.9,
+"depth": 1.9,
+"draught": 0.57,
+"below": 0.0
+},
+"gear": {
+"lo": [
+-6.649,
+-1.99,
+-0.58
+],
+"hi": [
+5.766,
+1.99,
+5.501
+],
+"near": 29098,
+"light": 0,
+"nodes": [
+"bow_door",
+"door_1",
+"jet_p",
+"jet_s",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+}
+},
+"work_boat": {
+"clear": {
+"lo": [
+-7.19,
+-2.815,
+-1.426
+],
+"hi": [
+7.33,
+2.815,
+7.55
+],
+"near": 37640,
+"light": 0,
+"nodes": [
+"crane_boom",
+"crane_jib",
+"crane_slew",
+"door_1",
+"prop_m",
+"radar",
+"rudder_m",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+},
+"hull": {
+"weight": 44.28,
+"length": 13.776,
+"beam": 4.717,
+"draught": 1.299,
+"below": 0.057,
+"bm": 1.871,
+"kb": 0.807,
+"x": -0.262
+},
+"said": {
+"size": [
+-7.2,
+7.35,
+5.65,
+7.6,
+1.45
+],
+"weight": 44.0,
+"length": 14.6,
+"beam": 4.9,
+"depth": 2.15,
+"draught": 1.36,
+"below": 0.1
+},
+"gear": {
+"lo": [
+-7.19,
+-2.815,
+-1.426
+],
+"hi": [
+7.33,
+2.815,
+7.55
+],
+"near": 39448,
+"light": 0,
+"nodes": [
+"crane_boom",
+"crane_jib",
+"crane_slew",
+"door_1",
+"prop_m",
+"radar",
+"rudder_m",
+"search"
+],
+"lamps": [
+"anchor",
+"flood.aft.-1",
+"flood.aft.1",
+"flood.fore.-1",
+"flood.fore.1",
+"masthead",
+"ram.high",
+"ram.low",
+"ram.mid",
+"search",
+"side.L",
+"side.R",
+"stern"
+]
+}
+}
+}

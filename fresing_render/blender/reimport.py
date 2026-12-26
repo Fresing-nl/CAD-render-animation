@@ -1309,6 +1309,8 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
     notes += track_ride.after_model_update(scene, by_uid, mapping)           # machines on track sets (task 0868a)
     from . import platforms
     notes += platforms.after_model_update(scene, by_uid, mapping)            # platforms on cylinders (task 0857e)
+    from . import maker_car_park
+    notes += maker_car_park.after_model_update(scene, by_uid, mapping)       # bays on a part (task 0895c)
     return notes
 
 
@@ -1350,6 +1352,8 @@ def _roll_back(scene, st) -> None:
         screens.sync([ob for ob in old if ob.type == "MESH" and ob.get(build.PROP_KIND) == "part"])
     if st.welds_undo is not None:
         st.welds_undo()
+    from . import maker_car_park
+    maker_car_park.put_back(scene)                   # task 0895c
     logic.rebuild_tree(scene)
 
 
@@ -1669,8 +1673,12 @@ def _carry_over(context, st) -> dict:
             ob_new["fr_tree_open"] = ob_old["fr_tree_open"]
         from . import ground_drag                # task 0797: how it stands on the ground goes along
         ground_drag.carry_over(ob_old, ob_new)
+        from . import soil                       # task 0861b: what moves the ground still does
+        soil.carry_over(scene, ob_old, ob_new)
         from . import drive                      # task 0846c: what drives along a path drives on in the new revision
         drive.carry_over(scene, ob_old, ob_new)
+        from . import moving_water               # task 0862b: what moves the water goes on moving it
+        moving_water.carry_over(scene, ob_old, ob_new)
         if ob_new is not new_root:
             from . import place                  # task 0292: a placed part stays placed in the new revision
             place.carry_over(ob_old, ob_new, st.kept.cad_was(ob_new) if st.kept is not None else None)

@@ -9,6 +9,9 @@ A click = ``fresing.key_add``: ``key_states.drop`` at the playhead (``at`` < 0) 
 when there is none, the film built (up to ``ops_anim_bars.BIG`` objects; above it, it is marked out of date). One
 click = one undo step. What came of it is in ``SAID`` for the row that was clicked: session memory, nothing is saved.
 The hand-over note for 0856d and g: tasks/0856/LIST-API.md.
+
+Task 0856g: saved scenes, visibility sets (``scene_keys.py``), labels, cards and music (``film_extras.py``) are rows too;
+they are not one step each (``WHOLE``).
 """
 
 from __future__ import annotations
@@ -32,7 +35,7 @@ PLAYHEAD = -1.0              # ``at``: at the playhead
 @dataclass(frozen=True)
 class Row:
     """One thing that can be put on the time line. ``side``: a second button on the same row (its text, its ``more``)."""
-    kind: str                       # HOME / POSE / CAMERA / VIEW / LEAD / WEATHER / JOINT
+    kind: str                       # HOME / POSE / CAMERA / VIEW / LEAD / WEATHER / JOINT; ``WHOLE``'s
     name: str
     text: str
     icon: str
@@ -106,6 +109,41 @@ def _weathers() -> list:
     return [Row("WEATHER", k, weather.PRESETS[k][0], "OUTLINER_DATA_LIGHTPROBE") for k in weather.PRESET_ORDER]
 
 
+def _sets(scene) -> list:
+    return [Row("SHOWN", n, n or "Everything shown", "HIDE_OFF", "", ("Fade", "fade"))
+            for n in ("", *(v.name for v in scene.fresing.visibility_sets))]
+
+
+def _labels(scene) -> list:
+    from . import film_extras
+    return [Row("LABEL", film_extras.label_text(scene, i), film_extras.label_text(scene, i), "FONT_DATA", str(i),
+                ("Always", f"{i}:always")) for i in range(len(scene.fresing.callouts))]
+
+
+def _film(scene) -> list:
+    """The picture cards, the title and the end card, the music of the animation in use."""
+    from . import video
+    a = animation.active(scene)
+    if a is None:
+        return []
+    out = [Row("CARD", video.card_name(c), video.card_name(c), "IMAGE_DATA", str(i)) for i, c in enumerate(a.cards)]
+    out += [Row("TITLE", "", "Title card", "FONT_DATA", "", ("Off", "off") if a.fin_title_on else ()),
+            Row("ENDCARD", "", "End card", "FONT_DATA", "", ("Off", "off") if a.fin_end_on else ())]
+    if a.music_file:
+        out.append(Row("MUSIC", "", "Music", "SOUND", "", ("Off", "off") if a.music_on else ()))
+    return out
+
+
+def _film_missing(scene) -> str:
+    from ..core.places import where
+    a = animation.active(scene)
+    if a is None:
+        return "Put a pose or a camera on the time line first: cards and music belong to a film"
+    missing = [t for t, there in ((f"pictures: {where('FRESING_PT_cards')}", len(a.cards)),
+                                  (f"music: {where('FRESING_PT_music')}", a.music_file)) if not there]
+    return "Add " + ", ".join(missing) if missing else ""
+
+
 def groups(scene, ob=None) -> list:
     """Everything that can be added, in the order it is listed. ``ob``: the selected part."""
     from ..core.places import where
@@ -114,6 +152,9 @@ def groups(scene, ob=None) -> list:
     poses = [Row("POSE", p.name, p.name, "ARMATURE_DATA") for p in s.poses]
     out = [Group("pose", "Poses", "ARMATURE_DATA", [Row("HOME", "", "As in the CAD file", "HOME"), *poses],
                  "" if poses else f"No pose yet: move the machine, then + in {where('FRESING_PT_poses')}"),
+           Group("scene", "Saved scenes", "SCENE_DATA",
+                 [Row("SCENE", x.name, x.name, "SCENE_DATA") for x in s.shots],
+                 f"No saved scene yet: {where('FRESING_PT_shots')}"),
            Group("camera", "Cameras", "VIEW_CAMERA", _cameras(scene), f"No camera yet: {where('FRESING_PT_camera')}"),
            Group("view", "Exploded views", "FULLSCREEN_EXIT", _views(scene),
                  "No exploded view yet: Fresing > Exploded views… on the top bar"),
@@ -121,11 +162,16 @@ def groups(scene, ob=None) -> list:
                  "No lead motion yet: Lead motions > Make one… on the top bar"),
            Group("joint", "Selected part", "RESTRICT_SELECT_OFF", _joints(scene, ob),
                  "Click a part that a joint moves: its joints stand here, each where it is now"),
-           Group("weather", "Weather", "OUTLINER_DATA_LIGHTPROBE", _weathers(), closed=True)]
-    hide = {"view": "poses.explode", "lead": "motion.lead_motions", "weather": "scene.weather"}
-    out = [g if g.key == "pose" or not g.rows else replace(g, empty="") for g in out]
-    return [g for g in out if g.key not in hide or workspaces.shows(scene, hide[g.key])
-            or (g.key != "weather" and g.rows)]
+           Group("shown", "Visibility sets", "HIDE_OFF", _sets(scene), "" if s.visibility_sets else
+                 f"No visibility set yet: hide parts, then + in {where('FRESING_PT_visibility')}", closed=True),
+           Group("weather", "Weather", "OUTLINER_DATA_LIGHTPROBE", _weathers(), closed=True),
+           Group("label", "Labels", "FONT_DATA", _labels(scene), f"No label yet: {where('FRESING_PT_labels')}", closed=True),
+           Group("film", "Cards and music", "IMAGE_DATA", _film(scene), _film_missing(scene), closed=True)]
+    hide = {"view": "poses.explode", "lead": "motion.lead_motions", "weather": "scene.weather", "scene": "scene.save",
+            "shown": "structure.visibility", "label": "animation.labels", "film": "animation.finishing"}
+    used = {"weather": False, "shown": bool(s.visibility_sets), "film": any(r.kind == "CARD" or r.side for r in out[-1].rows)}
+    out = [g if g.key in ("pose", "shown", "film") or not g.rows else replace(g, empty="") for g in out]
+    return [g for g in out if g.key not in hide or workspaces.shows(scene, hide[g.key]) or used.get(g.key, bool(g.rows))]
 
 
 def found(rows: list, text: str) -> tuple[list, int]:
@@ -136,8 +182,39 @@ def found(rows: list, text: str) -> tuple[list, int]:
     return hits[:SHORT], max(0, len(hits) - SHORT)
 
 
+def _put_scene(scene, a, name, more, t):
+    from . import scene_keys
+    return scene_keys.put_scene(scene, a, name, t)
+
+
+def _put_shown(scene, a, name, more, t):
+    from . import scene_keys
+    return scene_keys.put_visibility(scene, a, name, t, more == "fade")
+
+
+def _put_extra(kind):
+    def put(scene, a, name, more, t):
+        from . import film_extras as X
+        i = int(more.split(":")[0]) if kind in ("LABEL", "CARD") and more.split(":")[0].isdigit() else -1
+        if kind == "LABEL":
+            return X.put_label(scene, a, i, t, more.endswith(":always"))
+        if kind == "CARD":
+            return X.put_card(scene, a, i, t)
+        if kind == "MUSIC":
+            return X.put_music(scene, a, t, more != "off")
+        return (X.put_title if kind == "TITLE" else X.put_end)(scene, a, more != "off")
+    return put
+
+
+# task 0856g: rows that are not ONE step – ``fn(scene, animation, name, more, seconds)`` -> (did it go, the words). They
+# have no ``Thing`` (``thing_of``: None): a drag from the list shows its line and calls ``add`` at the release
+WHOLE = {"SCENE": _put_scene, "SHOWN": _put_shown, **{k: _put_extra(k) for k in ("LABEL", "CARD", "TITLE", "ENDCARD", "MUSIC")}}
+STEPS = ("SCENE", "SHOWN")           # … of them, those whose steps make a new Build
+
+
 def thing_of(scene, kind: str, name: str, more: str = ""):
-    """The ``key_states.Thing`` of a row, or None when it is gone (removed since the list was drawn)."""
+    """The ``key_states.Thing`` of a row, or None when it is gone (removed since the list was drawn) or not one step
+    (``WHOLE``)."""
     s = scene.fresing
     ks = key_states
     if kind == "HOME":
@@ -215,9 +292,18 @@ def add(scene, kind: str, name: str, more: str = "", at: float = PLAYHEAD) -> tu
     s, key = scene.fresing, (kind, name, more)
     a = animation.active(scene)
     t = playhead(scene, a) if at < 0 else at
-    thing = thing_of(scene, kind, name, more)
+    whole = WHOLE.get(kind)
+    thing = thing_of(scene, kind, name, more) if whole is None else None
     new = False
-    if thing is None:
+    if whole is not None:
+        if a is None:
+            a, new = _new_animation(scene), True
+        ok, text = whole(scene, a, name, more, t)
+        if ok and kind in STEPS:
+            text += _built_after(scene, a)
+        elif not ok and new:
+            s.animations.remove(len(s.animations) - 1)
+    elif thing is None:
         ok, text = False, f"'{name}' is not in the project any more"
     else:
         if a is None:
@@ -226,17 +312,21 @@ def add(scene, kind: str, name: str, more: str = "", at: float = PLAYHEAD) -> tu
         ok, text = got.ok, got.refused
         if ok:
             t = got.end if got.role == "STATE" else got.start
-            text = _words(scene, a, got)
-            frame = scene.frame_current
-            with animation.growing():                             # (the time line never zooms in after a click)
-                text += build_after(scene, a)
-            if frame != scene.frame_current:                      # the playhead stays where the user put it
-                scene.frame_set(frame)
+            text = _words(scene, a, got) + _built_after(scene, a)
         elif new:
             s.animations.remove(len(s.animations) - 1)            # nothing went in: no empty animation is left behind
     SAID.clear()
     SAID.update(row=key, scene=scene.name, frame=scene.frame_current, ok=ok, text=text, at=t)
     return ok, text
+
+
+def _built_after(scene, a) -> str:
+    frame = scene.frame_current
+    with animation.growing():                                     # (the time line never zooms in after a click)
+        text = build_after(scene, a)
+    if frame != scene.frame_current:                              # the playhead stays where the user put it
+        scene.frame_set(frame)
+    return text
 
 
 def _new_animation(scene):
@@ -249,6 +339,28 @@ def _new_animation(scene):
         a.start_shot = s.active_shot
     s.animations_index = len(s.animations) - 1
     return a
+
+
+def _whole_tip(kind: str, name: str, more: str, when: str) -> str:
+    if kind == "SCENE":
+        return (f"All of the saved scene '{name}' arrives at the moment {when} on the time line: its pose, exploded view, "
+                "camera, what is shown and its weather. At 0 seconds it becomes the scene the film starts from. What a "
+                "film has only once, as its paint scheme and its light, stays: it is named. Ctrl+Z takes it off again")
+    if kind == "SHOWN":
+        what = f"The film shows what the visibility set '{name}' shows" if name else "The film shows every part"
+        return (f"{what} from the moment {when} on the time line: Show and Hide steps for what is different then"
+                f"{', faded over a second' if more == 'fade' else ''}. Ctrl+Z takes them off again")
+    if kind == "LABEL":
+        return f"The label '{name}' shows all the time again" if more.endswith(":always") else \
+            (f"The label '{name}' shows only during the step that is at work {when} on the time line. A step without a "
+             "Label gets one: that is how the label finds it")
+    if kind == "CARD":
+        return f"The picture '{name}' appears {when} on the time line, for as long as its Seconds say (MP4 videos)"
+    if kind == "MUSIC":
+        return "Switches the music off" if more == "off" else f"The music starts {when} on the time line (MP4 videos)"
+    where = "before the film starts" if kind == "TITLE" else "after the film's end"
+    card = "title card" if kind == "TITLE" else "end card"
+    return f"Switches the {card} off" if more == "off" else f"Switches the {card} on: it shows {where} (MP4 videos)"
 
 
 class FRESING_OT_key_add(bpy.types.Operator):
@@ -275,6 +387,8 @@ class FRESING_OT_key_add(bpy.types.Operator):
             "JOINT": f"The joint '{p.name}' stands where it is now",
             "WEATHER": "The film has this weather",
         }.get(p.kind)
+        if p.kind in WHOLE:
+            return _whole_tip(p.kind, p.name, p.more, when)
         if p.kind == "LEAD" and not p.more.startswith("stop:"):
             return (f"Plays the whole lead motion '{p.name}'{' backwards' if p.more == 'back' else ''} from the moment "
                     f"{when} on the time line")

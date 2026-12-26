@@ -863,6 +863,7 @@ def follow(scene, rode=None, changed: bool = False) -> int:
     ``changed``: a crane changed (for a motion without a record). Returns how many were made again."""
     if HOLD[0] or not len(scene.fresing.lead_motions):
         return 0
+    MW.empty_bin()                                       # (task 0860b: what this change took away, before a scene update)
     n = 0
     for cid, root in roots(scene).items():
         try:

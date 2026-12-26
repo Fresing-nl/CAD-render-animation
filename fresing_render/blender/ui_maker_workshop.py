@@ -726,6 +726,9 @@ def draw_cranes(col, context, scene, ws) -> None:
     sub.prop(mk, "crane_remote", text="Remote")
     if kind not in ("JIB_PILLAR", "JIB_WALL"):
         s.row(align=True).prop(mk, "crane_walkway", expand=True)
+    row = s.row(align=True)                         # task 0803c
+    row.active = K.hoist(scene) is not None
+    row.prop(mk, "crane_swing", expand=True)
     ui.gap(col, size=0.3)
     for key, prop in (("colour", "crane_paint_bridge"), ("colour_trolley", "crane_paint_trolley"),
                       ("colour_hook", "crane_paint_hook"), ("colour_runway", "crane_paint_runway")):

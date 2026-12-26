@@ -11,8 +11,8 @@ import os
 import re
 import time
 
-from ..checks import (CRANE_A, F, line, MILL, SEA_CABLE, SPOOL, WELDMENT, _check, _mill_scene, _ob,  # noqa: F401
-                      _tandem_beam)
+from ..checks import (CRANE_A, DATA, F, line, MILL, SEA_CABLE, SPOOL, WELDMENT, _check, _mill_scene,  # noqa: F401
+                      _ob, _tandem_beam)
 
 
 def _web_page(path: str, browser: str, query: str, seconds: float = 90.0) -> dict:
@@ -1016,6 +1016,51 @@ def web3d_surroundings(ctx):
     return f"{out['text']}; on the page: {out.get('env_items', '')}; {note}"
 
 
+@line("web3d.around", "Web 3D model: the quay and its ship, people and props on the page", "0.2.676",
+      what="The crane on the quayside with a person beside it, exported with the tick People and props: the quay, the "
+           "ship and the person must be on the page, the project must be as it was, and the page opened in Edge or "
+           "Chrome when the PC has one must report no error", order=1425)
+def web3d_around(ctx):
+    import bpy
+
+    from ...blender import surroundings, web3d, web3d_env, world
+    from ...blender import web3d_around as around
+    from ...core import web3d as core
+    from ...core import web3d_env as env
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.background = "QUAY"
+    world.apply(scene, s)
+    surroundings.add_prop(scene, "PERSON")
+    w = s.web3d
+    w.env_mode = "PROJECT"
+    web3d_env.fill_from_project(scene)
+    _check(not (w.env_ground or w.env_hall or w.env_people), "a tick that must start off is on")
+    est = around.estimate(scene)
+    _check(est["people"] is not None and est["hall"] is None, "the ticks do not match what the project has")
+    w.env_people = True
+    before = (len(scene.objects), len(bpy.data.meshes), len(bpy.data.materials))
+    out = web3d.export(scene, os.path.join(ctx.work, "web3d", "Crane on the quay web 3D.glb"), size=256,
+                       surroundings=web3d_env.choice(scene), light="LIVE")
+    _check(before == (len(scene.objects), len(bpy.data.meshes), len(bpy.data.materials)),
+           "the export left something behind in the project")
+    with open(out["path"], "rb") as fh:
+        data = fh.read()
+    bad = core.problems(data)
+    _check(not bad, f"the file breaks the glTF rules: {bad[:2]}")
+    pieces = sum("fr_ar" in n.get("extras", {}) for n in core.read_glb(data)[0]["nodes"])
+    _check(pieces >= 3, f"only {pieces} pieces of the quay and its ship are on the page")
+    ctx.metric("export", out["seconds"], "s")
+    ctx.metric("page", os.path.getsize(out["html"]) / 1e6, "MB")
+    note = "no Edge or Chrome on this PC: the page itself was not opened"
+    browser = env.find_browser()
+    if browser:
+        got = _web_page(out["html"], browser, "auto=0&frames=3", seconds=45)
+        _check(got["state"].startswith("ready"), f"the page did not get ready: {got['state'][:80]}")
+        note = f"opened without a window in {os.path.basename(browser)}: {got['state']}" + env.tries_note(got)
+    return f"{out['text']}; on the page: {out['env_items']}; {pieces} pieces; {note}"
+
+
 @line("web3d.sea", "Web 3D model: the project's own ocean type on the page", "0.2.646",
       what="Task 0407: the crane on the open sea of type Storm with vessel motion, saved as a web 3D page: the page "
            "holds the type's 64 waves with its colours and white caps, its water is as high as the app's own sea "
@@ -1083,6 +1128,113 @@ def web3d_sea_type(ctx):
         note = f"opened without a window in {os.path.basename(browser)}: {got['state']}" + env.tries_note(got)
     return (f"{out['text']}; on the page: {out.get('env_items', '')}; its water within {worst * 1000:.1f} mm of the "
             f"app's; {note}")
+
+
+@line("web3d.wake", "Web 3D model: the wake on the page, and none of it without the tick", "0.2.682",
+      what="Task 0844a: a workboat (test model) sails ahead at 8 knots, then stops in a film: saved as a web 3D page with "
+           "the tick Wake and without. The page with it must hold her trail and add at most 0.5 MB, the one without "
+           "nothing of it; opened in Edge or Chrome when the PC has one, the page must draw the water with no error and "
+           "have a button Wake beside Sea", order=1565)
+def web3d_wake_line(ctx):
+    from ...blender import animation, vessel_work, web3d, web3d_env, web3d_wake
+    from ...core import web3d_env as env
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    vessel_work.set_up_test_model(scene)
+    w = scene.fresing.web3d
+    w.env_mode = "PROJECT"
+    web3d_env.fill_from_project(scene)
+    _check(web3d_wake.has(scene) and w.env_wake, "the panel has no tick Wake although the boat sails")
+
+    def save(name, on):
+        out = web3d.export(scene, os.path.join(ctx.work, "web3d", f"{name}.glb"), size=256, light="LIVE",
+                           surroundings=dict(web3d_env.choice(scene), wake=on, sea_detail=False))
+        with open(out["html"], encoding="utf-8") as fh:
+            return out, fh.read(), os.path.getsize(out["html"])
+    live = env.page_settings(save("Workboat straight web 3D", True)[1])["wake"]
+    _check(live["kind"] == "STRAIGHT", "one course at one speed must need no picture")
+    anim = scene.fresing.animations.add()
+    anim.name, anim.tail = "PC check wake page", 4.0
+    blk = anim.blocks.add()
+    blk.kind, blk.start, blk.duration, blk.vw_mode = "VESSEL", 4.0, 4.0, "STILL"
+    animation.bake(scene, anim)
+    w.animation_shown = True
+    _out, bare, least = save("Workboat without wake web 3D", False)
+    _check("FRWake" not in bare and "wake" not in env.page_settings(bare), "unticked, the page still holds the wake")
+    out, page, size = save("Workboat web 3D", True)
+    _check(env.page_settings(page)["wake"]["kind"] == "MAP", "the film with a stop has no trail on the page")
+    more = (size - least) / 1e3
+    _check(more < 500.0, f"the wake adds {more:.0f} kB to the page (at most 500)")
+    ctx.metric("the wake in the page", more, "kB")
+    note = "no Edge or Chrome on this PC: the page itself was not opened"
+    browser = env.find_browser()
+    if browser:
+        got = _web_page(out["html"], browser, "auto=0&frames=3", seconds=45)
+        _check(got["state"].startswith("ready"), f"the page did not get ready: {got['state'][:200]}")
+        _check((got["player"] or {}).get("items", [])[:2] == ["sea", "wake"], "the page has no Wake beside Sea")
+        note = f"opened without a window in {os.path.basename(browser)}: {got['state']}" + env.tries_note(got)
+    return f"the wake adds {more:.0f} kB; unticked nothing of it; {note}"
+
+
+@line("web3d.sail", "Web 3D model: a vessel that sails and things that float on the page", "0.2.688",
+      what="Task 0844b: a workboat (test model) sails past three floating containers: saved as a web 3D page with the tick "
+           "Sailing vessels and without. On the page with it every part must stand within 1 cm of where the app has it at five "
+           "moments, the page without must hold nothing of it; opened in Edge or Chrome when the PC has one, the page "
+           "must draw it with no error and have a button Sailing vessels", order=1566)
+def web3d_sail_line(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, build, float_example, web3d, web3d_env, web3d_sail
+    from ...core import web3d as core, web3d_env as env, web3d_sail as sail
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    got = float_example.set_up_bumps(scene, build.model_roots(scene)[0])
+    got["animation"].blocks[0].duration = 6.0
+    animation.bake(scene, got["animation"])
+    w = scene.fresing.web3d
+    w.env_mode = "PROJECT"
+    web3d_env.fill_from_project(scene)
+    w.animation_shown = True
+    _check(web3d_sail.has(scene) and web3d_sail.goes(scene), "the panel has no tick Sailing vessels although the boat sails")
+
+    def save(name, on):
+        job = web3d.Job(scene, os.path.join(ctx.work, "web3d", f"{name}.glb"), size=256, hide_names=False, light="LIVE",
+                        animation=True, surroundings=dict(web3d_env.choice(scene), sail=on, sea_detail=False))
+        out = job.run()
+        with open(out["html"], encoding="utf-8") as fh:
+            return job, out, fh.read()
+    _job, bare, text = save("Boat lies web 3D", False)
+    _check("FRSail" not in text and "sail" not in env.page_settings(text), "unticked, the page still holds it")
+    job, out, text = save("Boat sails web 3D", True)
+    st = env.page_settings(text)
+    block = st.get("sail")
+    _check(block and len(block["ships"]) == 1 and len(block["floats"]) == 3, "the boat and its containers are not on the page")
+    with open(out["path"], "rb") as fh:
+        doc = core.read_glb(fh.read())[0]
+    still = {ob.name: (np.array(doc["nodes"][k]["matrix"], float).reshape(4, 4).T, (doc["nodes"][k].get("extras") or {}).get("fr_vm", ""))
+             for ob, k in job._nodes if "matrix" in doc["nodes"][k]}
+    _check(len(still) > 3, "too few parts to compare")
+    worst, fps = 0.0, scene.render.fps / scene.render.fps_base
+    for part in (0.0, 0.2, 0.45, 0.7, 1.0):
+        f = scene.frame_start + round(part * (scene.frame_end - scene.frame_start))
+        scene.frame_set(f)
+        bpy.context.view_layer.update()
+        for name, (M, group) in still.items():
+            ob = scene.objects[name]
+            G = sail.matrix(block, st.get("vessel"), group, (f - scene.frame_start) / fps) @ M
+            worst = max(worst, float(np.abs(G[:3, 3] - np.array(ob.matrix_world)[:3, 3]).max()))
+    scene.frame_set(scene.frame_start)
+    _check(worst < 0.01, f"a part on the page is {worst * 100:.1f} cm from its place in the app (at most 1 cm)")
+    more = (os.path.getsize(out["html"]) - os.path.getsize(bare["html"])) / 1e3
+    ctx.metric("the vessels in the page", more, "kB")
+    note = "no Edge or Chrome on this PC: the page itself was not opened"
+    browser = env.find_browser()
+    if browser:
+        seen = _web_page(out["html"], browser, "auto=0&frames=3", seconds=45)
+        _check(seen["state"].startswith("ready"), f"the page did not get ready: {seen['state'][:200]}")
+        _check("sail" in (seen["player"] or {}).get("items", []), "the page has no switch Sailing vessels")
+        note = f"opened without a window in {os.path.basename(browser)}: {seen['state']}" + env.tries_note(seen)
+    return (f"the boat goes {block['far']:.0f} m on the page, every part within {worst * 1000:.1f} mm of the app; it adds "
+            f"{more:.0f} kB, unticked nothing; {note}")
 
 
 @line("web3d.milling", "Web 3D model: the milled block is cut on the page as the program plays", "0.2.441",

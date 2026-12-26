@@ -290,13 +290,44 @@ Each stop was repeated first in the real app (web machine, 4 cores, simulated cl
 
 # 0852h – Clashes are seen before the render
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start: **starts from 0852g's finished branch** (green, waiting for the merge train): if `main` does not have 0852g yet, merge `claude/intelligent-johnson-esfys5` into yours first; queue only when 0852g is on `main` · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec 2026) · **Branch:** `claude/adoring-brahmagupta-47tcel`, stands on 0852g
 **Area:** `blender/estimate.py`, `clash.py` (called, not changed), `ui_video.py`
 
 1. **★ Render animation and Start queue / Start later check by themselves** when the film was not checked since the last change, with progress and "Render without the check". Clashes: "3 clashes, worst 38 mm: tool in the workpiece – Look / Render anyway". None: it goes on without a click.
 2. "Look" opens the list on the worst row and goes to that moment.
 3. Longer than about a minute on this model: the check runs beside, the choice is there at once.
 4. Accepted clashes (*Render anyway*) are not asked again until something changes. A film without moving parts, a turntable, a Quick look and a time test never ask.
+
+### Report 0852h (25 Dec 2026)
+
+**Fault repeated first** (old code): Render animation on the test film whose arms run 6.0 mm into each other started the render without a word.
+
+**What changed**
+- Render animation (also Ctrl+F12), Start queue, Start now and Start later check a film first when it was not checked since its last change. In the button's place: how far the check is, "Render without the check", the cross. Esc stops it and renders nothing.
+- Clashes: "3 clashes, worst 38 mm: A in B" with Look, Render anyway, Cancel – at the mouse, and as buttons in the panel when that menu is closed. No clash: it goes on without a click.
+- Look goes to the deepest clash in the list and to its moment, both parts red. Render anyway is remembered until a step, a part or the clash depth changes; a check made with "Check for clashes" counts too.
+- Expected to take longer than a minute: "Render now, check beside". The check goes on and says afterwards what it found.
+- Never asked: a film without moving parts, a turntable, a picture, Quick look, a Time test, the Client view.
+
+**Good to know**
+- A film that is not built, or whose settings changed, is built for the check; what was built before stands again when the render starts. The Build itself stops the app for a moment, as Build & play does.
+- When a Build would move keys set by hand, nothing is built: the film renders unchecked and one line says so.
+- A check that fails never stops a render.
+
+**Files outside the brief's area,** a few lines each: `ops_motion.py`, `lock.py`, `queue.py`, `ops_clash.py`, `ui_motion.py`, `ui_top.py`. The work is in the new `blender/film_check.py` and `core/film_check.py`. `estimate.py` and `clash.py` are unchanged.
+
+**Tested** (4-core web machine and GitHub, no graphics card): `tests/test_film_check_0852h.py` (19, new); the new real-app test `ui_test_film_check.py` (16 checks: Ctrl+F12, the question, Look, Esc, Render anyway, beside the render, Ctrl+Z; the render's start is noted there, not run); a PC-check line and a tour stop. The marks that tell whether a film changed were the same at another frame and after a second Build on 9 films of 9 test sets, but for a cylinder's and a cable's live numbers, now left out.
+
+**Not measured or tried:** Windows, and a model whose check really takes over a minute (the long case was set by hand in the tests).
+
+**Left open**
+- Films of other projects in the queue, and Render again on a stopped job, are not checked.
+- Start later checks when you click it, not at 22:00.
+
+**Runs:** two `[full run]`s. 51767481126 red: two titles of mine too long (fixed), and three stops that are not from this task (the Set-up window's 3 s wait in `setupcrane`; the PC check Heavy piece that hung after saving its project, as in the train's run 51718346677; `test_studio_cameras.py`'s piece at its 15 minutes). 51770309120 green, after two jobs that hung in GitHub's checkout were run once more.
+
+**For the lead – the train stands still, and `main` is not the cause:** `test_every_setting_of_every_kind_has_a_field` is green on `main`'s code (here and in both runs above). It fails on the kind "handrail", which `main` does not have: it comes with task 0859d, whose setting "more" the test (from 0859b) does not find in the panel. 0859e failed the same test with its own kind ("pipe_line", "points") and is already sent back. 0859d waits at place 1, so every new train takes it along again. It has to leave `tasks/TRAIN.md` and be mended on its own branch; then a step by hand starts the train.
+**Effort:** Medium, right for this.
 
 ---
 
@@ -477,7 +508,7 @@ Report 0830b, rows 1 and 13; answer 4: ship and deck cargo count.
 
 # 0852n + 0738 – The quay, the ship and the surroundings on the 3D page
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0407 is merged) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** the session's
 **Area:** `blender/web3d_env.py`, `core/web3d_env.py`, `blender/ui_web3d.py`, `props.py` (adds), tests, guide
 
 Report 0830b, rows 3 and 10; answer 5; and 0738 (study 0678 B3, choice 4 ★).
@@ -487,3 +518,66 @@ Report 0830b, rows 3 and 10; answer 5; and 0738 (study 0678 B3, choice 4 ★).
 4. **An honest time:** "about 2 min" took 22. Worked out from this PC's own last export; without one, a range.
 5. The page stays within its size (say the limit) and draws at 30 pictures a second on a plain laptop's number of triangles; far things in their light form.
 6. A page without these ticks stays the same, byte for byte.
+
+## Report 0852n (25 Dec 2026)
+
+**What changed**
+- **The fault, repeated:** a crane on the Quayside came out standing on open sea. Now the quay, the ship, the van, the gangway
+  and the land behind go along with the tick Sea, as the vessel deck does (`test_the_quay_and_its_ship_go_along_without_a_tick`).
+- **Three ticks, off at the start** (also after Take from the project): Ground, Hall, People and props. Each says its MB and
+  its time; grey with "none here" when the project has nothing of it.
+- **Before Export** two lines under the button: "Export takes …" and "Not on the page: …".
+- **The time** comes from this PC's last export from the window (`fresing_web3d_times.json` in the settings folder, light bake
+  and the rest apart, processor and graphics card apart). Without one: a range from as worked out to ten times that. The case
+  of the report ("about 2 min" that took 22) reads "2 – 22 min". The light bake's line and Export's question say it the same way.
+- **The limit:** 400,000 triangles round the machine; the furthest things and plants stay behind first and the result says so.
+  The 20 MB is what that comes to, not a separate stop. Trees go in their far form, a big terrain at 1 or 2 m, a wide ground as
+  one picture that is fine at the machine. Grass stays behind.
+- **Pages without the ticks and without a quay:** compared with `main` in four cases (sky, plain, vessel deck, hall): page and
+  model file the same, byte for byte.
+
+**Measured** (web machine, 4 cores, no graphics card, small test crane, Live only, Texture size 1024; some ran side by side)
+
+| What | Triangles | Page | Export |
+| --- | --- | --- | --- |
+| nothing round it | 7,046 | 1.4 MB | 6 s |
+| quay and ship | 56,432 | 2.8 MB | 46 – 56 s |
+| open ground | 37,154 | 2.1 MB | 16 s |
+| terrain with trees | 214,784 | 4.9 MB | 40 s |
+| terrain with roads | 182,544 | 5.4 MB | 56 s |
+| showroom / CNC hall | 9,776 / 8,138 | 1.6 / 1.7 MB | 7 / 32 s |
+
+**Not measured:** 30 pictures a second on a plain laptop – no machine here has a graphics card; the limit is an expectation.
+The owner can see it on his PC in the page's settings (pictures a second).
+
+**Tests:** all `test_web3d*` files, the new `test_web3d_around*.py`, one PC-check line (`web3d.around`), one tour stop
+(`web3d_quay`). `test_web3d_film_blender.py::test_the_page_shows_blenders_camera` fails on the web machine, on `main` with the
+same number (0.996° at frame 13); GitHub skips it (no browser there). Not this task's; needs its own look (web lane).
+
+**Left open**
+- The ground, quay and hall get the page's live light only: the soft baked light is on the machine, not round it.
+- For 0844a: the page's lines for this are marked `// [around]`; the ticks sit in `ui_web3d.draw_around`.
+
+**Runs on GitHub:** two full runs. The first (178 jobs) was red on one thing: the new tour stop's title was longer than its
+32 characters. The second is the green one, after one job was
+run again: GitHub stopped test suite 80 at its 15 minutes while it was working in `test_studio_cameras.py` (a slow runner,
+not this change; the file passes here, 112 tests in 140 s).
+
+**Model and effort:** Opus · Medium, right. No subagents.
+
+---
+
+# 0852o – Placing a crane with numbers beside the mouse (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – can start (0852l is on `main`) · **Branch:** the session's
+**Area:** the operators that place a crane and pick the set-down point (8 Lifting plan), `ui_lifting.py`'s *Place a crane…* row, tests, tour, PC check, guide. **Not:** the checks themselves, `lifting_path.py` (0858b), the lift's end (0852m)
+
+From 0830b's rows 9, 12 and the ✕ of 16 (`tasks/0830-a-customers-film.md`): two testers placed the crane by eye and stood at 94 % and 113 %.
+
+1. **While the crane is placed:** beside the mouse the radius to the load, the capacity there and the use in %, green / amber / red as in the plan, live. Numbers from the plan's own check, not a second sum; when it cannot say (no load yet, no chart), one plain word why.
+2. **While the set-down point is picked:** the same, plus the crane's reach as a circle on the ground and "out of reach" outside it.
+3. **Place a crane… with none picked:** the row says "Pick a crane first" where the user looks, not in the status bar only.
+4. **The ✕ beside a leg's length** removes the lift point though it looks like "clear the number": say so on the button or move it, one undo step either way.
+5. At most 5 ms a mouse move beside the 11,500-part model, measured.
+
+**Done when:** a real-app test places a crane at a wanted use with the numbers shown · one green `[full run]`, `changes/0852o.md`, report, queued.

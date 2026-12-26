@@ -9,7 +9,7 @@ from ...core import places
 from ..tour import Build, LOOK, _check, _shot, _update, stop, tour_set
 
 
-@tour_set("lamps", "Vehicle lamps", "test_crane_a.step", added="0.2.653", order=617)
+@tour_set("lamps", "Vehicle lamps", "test_crane_a.step", added="0.2.653", changed="0.2.685", order=617)
 def build_lamps(b: Build):
     """Task 0836a: the lamps' bench at night, the truck driving, the van with its hazard lamps."""
     from .. import lamps_bench

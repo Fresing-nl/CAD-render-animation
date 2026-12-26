@@ -313,6 +313,40 @@ def test_never_inside_the_machine_random_halls():
     assert min(kinds.get(k, 0) for k in ("over", "outside", "low")) >= 5, kinds
 
 
+def test_a_hall_generated_again_leaves_no_motion_of_the_old_one():
+    """Beside 0860b's Generate…, which puts another hall round the machine and throws the old one away in one call: what
+    is left of *Lift and move* plays a crane that stands, and no hook ends inside the machine."""
+    from fresing_render.blender import ops_maker_generate as OG
+    MW, MC, _, _ = _mods()
+    bpy.ops.wm.read_homefile(use_empty=True)
+    sc = bpy.context.scene
+    OG.forget()
+    _machine(sc, at=(0.0, 0.0))
+    OG.FORM["kind"] = "machine"
+    seen = 0
+    for number in ("1001", "1002", "1003", "1004", "1005", "1006"):
+        OG.generate(sc, number)
+        bpy.context.view_layer.update()
+        there = MC.roots(sc)
+        for _pass in range(2):
+            for cid in there:
+                for lm in MC.motions_of(sc, cid):
+                    assert all(sc.fresing.joints.get(r.joint) for r in lm.rows) and not MC.stale(sc, lm)
+                    was, lm.position = lm.position, 100.0
+                    bpy.context.view_layer.update()
+                    x, y, z = MC.WC.hook_point(sc, there[cid])
+                    lm.position = was
+                    assert not (abs(x) < 1.5 and abs(y) < 1.0 and z < 2.5), (number, cid, x, y, z)
+                    seen += 1
+            for cid in there:
+                try:
+                    MC.lift_and_move(sc, cid)
+                except MW.W.WorkshopError:                         # (the hook has no place in this one)
+                    pass
+        assert not [o.name for o in sc.objects if o.name.startswith("FR gone")]
+    assert seen >= 6
+
+
 def test_the_plate_never_says_more_than_the_crane_lifts():
     assert C.capacity_text(4.996) == "4.99 t"                      # finding A22: it said "5 t"
     assert [C.capacity_text(v) for v in (10, 3.2, 12.5, 6.3, 0.25)] == ["10 t", "3.2 t", "12.5 t", "6.3 t", "0.25 t"]

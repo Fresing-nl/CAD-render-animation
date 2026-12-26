@@ -123,6 +123,11 @@ New: `core/crane_lift.py` (where the hook can end, no Blender); the record of wh
 
 **GitHub:** one `[full run]`, green the first time (run 51690067007, 178 jobs, 34 min: GitHub was short of runners).
 
+**Sent back once by the merge train** (25 Dec, conflicts in `maker_cranes.py` and `place.py`) and merged by hand: the cranes
+now come before the doors (0860b), and what a change takes away is thrown out before the hook's way is worked out again.
+New test: Generate… six times over with a Lift and move standing. 20 affected test files: 295 passed.
+A second `[full run]` (run 51846829774, 180 jobs) is green; one job had hung in GitHub's own checkout and was run once more.
+
 **Model · effort:** Opus as the brief says; the session stood at effort Low, not Medium. It was enough. No subagents.
 
 # 0834c – Machine, building and ground keep one height
