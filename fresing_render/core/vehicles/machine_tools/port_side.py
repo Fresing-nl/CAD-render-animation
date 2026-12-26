@@ -10,9 +10,9 @@ from __future__ import annotations
 from types import GeneratorType
 
 from .. import port_kit as X
-from ..kit import FRONT, SIDE, TOP, Model, bar, rbox
+from ..kit import FRONT, SIDE, Model, bar, rbox
 from ..port_kit import BOTH, K, drawn, math, np, pick, rounded, slab, tube
-from ._kit import Line, Move, Node, Put, Ram, Rig, Shape, Tool, carries, goods, load_mass, load_put, plus, tool_scale  # noqa: F401
+from ._kit import Line, Move, Node, Put, Ram, Rig, Shape, Tool, carries, goods, load_mass, load_put, plus
 
 MAT = "greypaint"
 LOCK = 2.30                             # the locks over the ground, mast down

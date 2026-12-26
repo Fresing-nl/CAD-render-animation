@@ -23,6 +23,7 @@ TUBE = (.31, 3.80, .165)                # the cross tube: x, z, radius
 ARM = .47                               # the arms' and sleeves' middle to each side
 B0, B1 = .205, .665                     # the beams' lower and upper side over the box
 BX = ((-.545, -.075), (.075, .545))     # the two beams, along the machine
+PUSH, PUSH_AT, PUSH_Z = .058, 2.10, .440              # the push cylinders: so far beside their beam, their eye's place from the middle
 OUT = 2.62                              # half their length
 HANG = (-.70, .70, 1.33)                # the four cylinders: rear x, front x, y
 TOPZ = TUBE[1] - LOW                    # the cross tube over the box's upper side
@@ -170,12 +171,12 @@ def d_beams(v):
         ps += [rbox("FRAME BEAM", MAT, (t, 2 * OUT, B1 - B0 - .02), (x, 0, (B0 + B1) / 2), 0, 0) for x in (a + .012, b - .012)]
         ps += [rbox("FRAME BEAM", MAT, (b - a, 2 * OUT, t), ((a + b) / 2, 0, z), .003, 1) for z in (B0 + t / 2, B1 - t / 2)]
         ps += few(tube("WELD", MAT, [(x, -OUT, z), (x, OUT, z)], .006, 5) for x in (a + .004, b - .004) for z in (B0 + t, B1 - t))
-        ps += [rbox("BEAM INSIDE", "dark", (b - a - .05, .006, B1 - B0 - .04), ((a + b) / 2, s * (OUT - .30), (B0 + B1) / 2), 0, 0) for s in BOTH]
+        ps += [rbox("BEAM INSIDE", "dark", (b - a - .05, .006, B1 - B0 - .04), ((a + b) / 2, (-1 if a > 0 else 1) * (OUT - .30), (B0 + B1) / 2), 0, 0)]
         c = [(a - .022, B0 - .022), (b + .022, B0 - .022), (b + .022, B1 + .022), (a - .022, B1 + .022)]
         h = [(a + .004, B0 + .004), (b - .004, B0 + .004), (b - .004, B1 - .004), (a + .004, B1 - .004)]
         for y in (OUT - .020, OUT - .36):                             # collars at the ends
             left.append(slab("BEAM COLLAR", MAT, np.array(c), SIDE, y, y + .022, pick(.003, 0, 0), seg=1, holes=[h[::-1]]) if K.close() else rbox("BEAM COLLAR", MAT, (b - a + .044, .022, .022), ((a + b) / 2, y + .011, B1 + .011), 0, 0))
-        left += [rbox("SLIDE BLOCK", "plastic", (b - a - .10, .030, .022), ((a + b) / 2, OUT + .010, z), .003, 1) for z in (B0 + .030, B1 - .030)]
+        left += [rbox("SLIDE BLOCK", "plastic", (b - a - .10, .030, .022), ((a + b) / 2, OUT + .010, z), pick(.003, 0, 0), pick(1, 0, 0)) for z in (B0 + .030, B1 - .030)]
         out = a if a < 0 else b
         q = -1 if a < 0 else 1
         # what makes them stronger: a plate along the upper half, low plates at the hangers, their edges in a wave
@@ -186,15 +187,12 @@ def d_beams(v):
         xh, yh = (HANG[0] if q < 0 else HANG[1]), HANG[2]
         o = [(out - q * .01, B0 + .02), (xh - q * .02, B0 + .04), (xh + q * .055, LOWH - .06), (xh + q * .055, LOWH + .03), (xh, LOWH + .055), (out - q * .01, LOWH + .10)]
         o = np.array(o if q > 0 else o[::-1])
-        left += [side("HANG BRACKET", o, yh + s * .062 - .011, yh + s * .062 + .011, .003) for s in BOTH]
+        left += [slab("HANG BRACKET", MAT, o, SIDE, yh + s * .062 - .011, yh + s * .062 + .011, pick(.003, 0, 0), seg=1, holes=[K.circle(out + q * PUSH, PUSH_Z, .054, pick(20, 10, 6))]) for s in BOTH]          # the push cylinder runs through them
         left += [tube("HANG PIN", "castiron", [(xh, yh - .092, LOWH), (xh, yh + .092, LOWH)], .028, pick(14, 8, 4)), rbox("HANG BRACKET", MAT, (abs(xh - out) - .01, .12, .014), ((xh + out) / 2, yh, B0 + .055), 0, 0)]
-        # the cylinders that push the ends out, beside the beam
-        y0 = -.35 if q > 0 else .35
-        ps += [rbox("PUSH BRACKET", MAT, (.085, .05, .13), (out + q * .045, -y0 * 1.0, B0 + .33), .004, 1)]
-        xo = out + q * .050
-        for s in BOTH:
-            ps += [tube("PUSH CYLINDER", "chassis", [(xo, s * .12, B1 - .075), (xo, s * (OUT - .52), B1 - .075)], .036, pick(18, 8, 5)), tube("PUSH ROD", "chrome", [(xo, s * (OUT - .53), B1 - .075), (xo, s * (OUT + .05), B1 - .075)], .021, pick(12, 6, 4))] if q == s else []
-            ps += few(rbox("CYLINDER CLAMP", MAT, (.085, .030, .10), (out + q * .036, s * y, B1 - .075), .004, 1) for y in (.35, 1.05, 1.75, OUT - .54)) if q == s else []
+        # the cylinder that pushes this beam's end out lies beside it: its eye's bracket here
+        ps += [rbox("PUSH BRACKET", MAT, (.012, .10, .13), (out + q * (PUSH - .030 + k), -q * PUSH_AT, PUSH_Z), .003, 1) for k in (0, .060)]
+        ps += [rbox("PUSH BRACKET", MAT, (.100, .014, .13), (out + q * PUSH, -q * (PUSH_AT + .05), PUSH_Z), .002, 0), tube("PUSH PIN", "castiron", [(out + q * (PUSH - .045), -q * PUSH_AT, PUSH_Z), (out + q * (PUSH + .045), -q * PUSH_AT, PUSH_Z)], .020, pick(12, 6, 4))]
+        ps += [rbox("CYLINDER CLAMP", MAT, (.100, .030, .022), (out + q * .046, q * y, PUSH_Z - .048), .003, 1) for y in (-.60, 1.10)]
     ps += both(left)
     # between them: cross plates, pipes, the valve box, the chain for the hoses
     ps += [rbox("FRAME TIE", MAT, (.17, .30, .016), (0, y, z), .003, 1) for y in (-2.0, -.75, .75, 2.0) for z in (B1 - .010, B0 + .012)]
@@ -211,17 +209,17 @@ def d_beams(v):
 
 
 def d_end(v):
-    """The left end: two sliding beams and the cross-beam with its locks' housings. y = 0 the locks' line."""
+    """The left end: its long sliding beam in the front one of the two and the cross-beam with its locks' housings. y = 0 the locks' line."""
     e = ACROSS / 2 + .115
     z0, z1 = .052, .330                                               # the cross-beam's box
     s0, s1 = B0 + .040, B1 - .040
-    long = 2.60
-    ps = [rbox("SLIDE BEAM", "blackpaint", (b - a - .060, long, s1 - s0), ((a + b) / 2, -long / 2, (s0 + s1) / 2), pick(.012, .012, 0), pick(2, 1, 0)) for a, b in BX]
+    long, own = 4.95, BX[1:]                                          # it reaches past the middle: at 40 ft 1.6 m of it are still inside
+    ps = [rbox("SLIDE BEAM", "blackpaint", (b - a - .060, long, s1 - s0), ((a + b) / 2, -long / 2, (s0 + s1) / 2), pick(.012, .012, 0), pick(2, 1, 0)) for a, b in own]
     if not X.near():
         m = Model([*ps, rbox("END BEAM", MAT, (2 * e, .27, z1 - z0), (0, 0, (z0 + z1) / 2), 0, 0)])
         m.boxes = [((2 * e, .27, z1 - z0), (0, 0, (z0 + z1) / 2))]
         return m
-    ps += [rbox("SLIDE WAY", "worn", (.14, long - .25, .002), ((a + b) / 2, -long / 2, s1 + .0008), 0, 0) for a, b in BX]
+    ps += [rbox("SLIDE WAY", "worn", (.14, long - .25, .002), ((a + b) / 2, -long / 2, s1 + .0008), 0, 0) for a, b in own]
     t, y0, y1 = .016, -.135, .135
     ps += [rbox("END BEAM", MAT, (2 * e, t, z1 - z0), (0, y, (z0 + z1) / 2), .003, 1) for y in (y0 + t / 2, y1 - t / 2)] + [rbox("END BEAM", MAT, (2 * e - .012, y1 - y0 - 2 * t + .004, t), (0, 0, z), 0, 0) for z in (z0 + t / 2, z1 - t / 2)]
     ps += few(tube("WELD", MAT, [(-e, y, z1 - .001), (e, y, z1 - .001)], .006, 5) for y in (y0 + t, y1 - t))
@@ -253,8 +251,8 @@ def d_end(v):
         ps += few(tube("LOCK ROD", "zinc", [(x - q * .0, .075, z1 + .045), (q * .10, .075, z1 + .045)], .009, 8))
     ps += [rbox("LOCK CYLINDER", "blackpaint", (.30, .055, .055), (0, .075, z1 + .045), .010, pick(2, 1, 0))]
     # where the push cylinders hold, and the marks for the driver
-    ps += [rbox("ROD BRACKET", MAT, (.09, .035, .14), (q * (BX[1][1] + .050), y0 - .016, B1 - .075), .004, 1) for q in BOTH]
-    ps += few(tube("ROD NUT", "zinc", [(q * (BX[1][1] + .050), y0 - .034, B1 - .075), (q * (BX[1][1] + .050), y0 - .060, B1 - .075)], .032, 6) for q in BOTH)
+    xp = BX[1][1] + PUSH
+    ps += [rbox("ROD BRACKET", MAT, (.012, .13, .12), (xp + k, y0 - .055, PUSH_Z), .003, 1) for k in (-.030, .030)] + [tube("ROD PIN", "castiron", [(xp - .045, y0 - .080, PUSH_Z), (xp + .045, y0 - .080, PUSH_Z)], .018, pick(12, 6, 4))]
     m = Model(ps)
     if K.close():
         for q in BOTH:
@@ -287,6 +285,8 @@ def rig(v, base, at):
             Q.append(Put("port_frame", {"part": "lock", "sizes": ()}, f"lock_{name}_{end}", L, "tool"))
     rams = [Ram(f"hang_{a}_{b}", f"Hanging cylinder, {a} {b}", ("top_shift", plus(C, x, s * HANG[2], TOPH)), ("top_frame", plus(C, x, s * HANG[2], LOWH)), .040, (1.0, 0.0, 0.0)) for s, a in ((1, "left"), (-1, "right")) for x, b in ((HANG[1], "front"), (HANG[0], "back"))]
     rams += [Ram(f"reach_{a}", f"Reach cylinder, {a}", (base, plus(at, .185, s * .20, 2.31)), ("top_reach", plus(at, .33, s * .20, 3.03)), .036) for s, a in ((1, "left"), (-1, "right"))]
+    xp, zp = BX[1][1] + PUSH, PUSH_Z
+    rams += [Ram(f"push_{t}", f"Cylinder of the {t} end", ("top_frame", plus(C, s * xp, -s * PUSH_AT, zp)), (f"top_{t}", plus(C, s * xp, s * (LO / 2 - .135 - .080), zp)), .036, (1.0, 0.0, 0.0)) for s, t in ((1, "left"), (-1, "right"))]
     M = [Move("long", "Between the locks", LO, HI, "m", .001, lo), Move("reach", "Frame forward", 0.0, REACH, "m", .01), Move("shift", "Frame to the side", -SHIFT, SHIFT, "m", .01), Move("slope", "Left side higher", -SLOPE, SLOPE, "°", .5), Move("locks", "Locks turned", 0.0, 90.0, "°", 1.0, 0.0 if v.load == "none" else 90.0)]
     c = goods.GOODS[v.load].size if v.load != "none" else None
     if c:
@@ -296,7 +296,7 @@ def rig(v, base, at):
 
 def box(v):
     if v.load == "none":
-        return (0.0, -3.10, .42), (XC + 1.29, 3.10, TUBE[1] + .27)
+        return (0.0, -3.10, .70), (XC + 1.29, 3.10, TUBE[1] + .27)
     a, b, c = goods.GOODS[v.load].size
     return (0.0, -max(b / 2, 3.10), LOW - c), (XC + 1.29, max(b / 2, 3.10), TUBE[1] + .27)
 
