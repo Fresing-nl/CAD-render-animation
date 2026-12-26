@@ -93,6 +93,39 @@ The way of b with `BOAT-WAY.md`, each type in two or three sizes, its set-ups, e
 | **e** offshore and small cargo | platform supply vessel (3 looks) · anchor handler · standby ship · coaster (3 looks) · flat barge, also with ramp and with walls · jack-up barge and self-propelled jack-up, legs that move |
 | **f** fishing, leisure, inland | beam trawler, cutter, small open boat · motor yacht, sailing yacht with furled and set sails, sloop, launch · canal and tour boat, houseboat, ferry for a river, fire boat · rowing boat, dinghy, paddle and jet craft |
 
+## Report 0892c (26 Dec, crew and fast boats)
+
+**Built:** sixteen new types in the look of the crew vessel, none offered in the app before his OK (`offered=False`). Page: `tasks/0892_page/c/index.html`.
+Crew: wheelhouse forward (15 – 24 m), large with the bridge on top (34 – 74 m), axe bows (24 – 34 m), on two torpedoes (22 – 28 m), landing craft (14 – 37 m).
+Fast: pilot, rescue, patrol, survey boat (14 – 28 m), patrol vessel (30 – 45 m). Rubber: with console, with cabin. Ships' boats: fast rescue boat and
+daughter craft each with a davit that moves, closed lifeboat with davits, free-fall lifeboat on its ramp. New modules: `tasks/layout/0892c.md`.
+
+**Measured in the finished models against the makers' drawings** (`c/measured_*.json`, on the page): the crew boats, pilot, rescue and patrol boats within
+10 cm, except the patrol boat's bow deck (13 cm too high). Larger differences: 6.63 m fast rescue boat 0.46 m too wide; closed lifeboat's
+hooks 0.6 – 1.3 m closer together, her roof 0.34 m low at 12 m; 7.95 m free-fall boat 0.28 m narrow; axe bows' cabin 0.49 m narrow; landing craft's ramp
+0.32 m narrow. **Not measured** (no drawing opened): survey boat, torpedo boat, cabin RIB, daughter craft.
+
+**Triangles** (close / near / light / far): within the way's limits as shown (page). Over them only in the largest set-ups of the console RIB (12 m,
+three engines and arch: near 48,262 of 45,000, light 5,928 of 5,000) and the cabin RIB (near 45,110).
+**Smooth check** (`tools/smooth_check.py`, close): what is left are ends of fenders (45°, square rubber; `boat_kit.strip`), straps on the collar and shallow
+dents of 3 – 6° at the corners of the stern and in the houses' inside walls; the torpedo boat's leg has a fold of 24° over 20 cm where its sharp edge runs into the bow.
+
+**Helpers:** two subagents drew nine types (rubber and ships' boats; catamarans and landing craft), a third that built nothing compared all of them with
+photos in two rounds; every fault it named was mended, or is on the page as left. The rest is this session's.
+
+**In files of others, additions only:** `boat_kit.letters(cell=)` (bold letters bent round a hull; without it as before). The davits' rooms are
+kept per length: `tests/test_ship_frame.py`'s laden ships 14 – 21 s → under 1 s each.
+
+**Open**
+- The shape cache is keyed by a module's choices, not by its code (0890a): after a change in a module, delete its files in `…/cache/boats/` or old shapes come back.
+- The landing craft's ramp cylinders are two moves of their own (`ramp_ram`, `ramp_rod`): who moves only `beach_ramp` (0892g) must move them along.
+- `C.change` drops a module that finds no place without a word; `Frame.change` says it. 0892g should use the second.
+- `tools/boat_pictures.py`'s standard cameras fit boats of about 25 m; smaller and larger ones have their own in `c/shots_*.json`.
+- `test_names_lie_on_the_plating` leaves rubber tubes out; `tests/test_boats_rubber.py` looks at those.
+- Decks, houses and masts of the four fast boats share one kit: a new small boat with a house needs mostly numbers (`boat_fast_hull.py`, `boat_fast_house.py`).
+
+RUNS
+
 # 0892g – In the app
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0890a built, and b · **Area:** `blender/boats.py`, one entry where vessels and props are picked, `core/ship_moves.py` beside 0890f, tour, PC check, guide
