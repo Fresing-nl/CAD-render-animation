@@ -147,11 +147,14 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="camera"
     if (reach := min(.42, free - .17)) > .15 and not low and size != "day":         # as long as there is room before the body or the crane
         c.deflectors(s, UNDER - .02, top - .12, reach)
     c.back_wall(s, tunnel=(.46, .26))
-    if long:
-        c.suspension(s, zf=.985, x0=max(B.rear + .12, -.735) if not low else -.212, front=1.30 if low else .80, y=None if not low else .488, wall=None if not low else -.14)
-    else:                                                                           # the day cab ends over the wheel
-        c.suspension(s, zf=.985, x0=min(B.rear - .10, -.44), front=.80, y=.495, wall=B.rear)
-    c.inside(s, 1.225 if not low else 1.075, 1.600 + dz, .88 + dx, seats=(max(B.rear + .58, .16) if not low else .62, .60), wheel=.66 + dx, bunk=long and not low, curtain=long and not low, low=1.60 + dz, split_z=1.72 + dz,
+    if c.near and free > .55:                                                       # a tractor: two arms hold the board with the trailer's plugs, which stands behind the springs
+        x0, x1 = B.rear - behind(size) - .020, B.rear + .02
+        c.out += [rbox("PLUG BOARD ARM", "chassis", (x1 - x0, .030, .040), ((x0 + x1) / 2, y, 1.705), .004, 1) for y in (-.33, .25)]
+    if long and not low:
+        c.suspension(s, zf=.985, x0=max(B.rear + .12, -.735), front=.80)
+    else:                                                                           # the day cab and the low one end over the wheel: springs behind the back wall, close to the rails
+        c.suspension(s, zf=.985, x0=min(B.rear - .10, -.44), front=1.30 if low else .80, y=.495, wall=B.rear)
+    c.inside(s, 1.225 if not low else 1.075, 1.600 + dz, .88 + dx, seats=(max(B.rear + .58, .16) if not low else .652, .60), wheel=.66 + dx, bunk=long and not low, curtain=long and not low, low=1.60 + dz, split_z=1.72 + dz,
              seat_z=1.165 if not low else .905, upper=hi, shelf=2.72 if hi else None, up=.10)
     # nobody looks through the joint where the hatch, the door and the wheel arch come together
     c.pair([rbox("HATCH SEAL", "rubber", (.030, .05, .13), (1.094 + dx, 1.130, 1.225 + dz), .004, 0), rbox("HATCH SEAL", "rubber", (.034, .05, .07), ((-.006, 1.150, 1.260) if not low else (.491, 1.150, .985)), .004, 0)])
@@ -220,8 +223,8 @@ def front(c, B, low, F):
     if low:                                                                          # one wide step ahead of the wheel, a black sill round it
         T = B.piece(.300, .466, .60, [(q, 1.60) for q in (.2, .8)], wide=.012, rt=.014, rl=.025)
         t = c.shell(T, fixed=True)
-        t.steps(rounded([(.735, .345), (1.470, .345), (1.470, .464), (.735, .464)], [.02, .02, 0, 0], 4), (.400,), deep=.30, mat="black")
-        t.cut("STEP HOUSING", t.s2(rect(.642, .1, 1.545, 1.0, 0)), "black", r=.010, depth=.04)
+        t.steps(rounded([(.735, .345), (1.470, .345), (1.470, .464), (.735, .464)], [.02, .02, 0, 0], 4), (.400,), deep=.29, mat="black")
+        t.cut("STEP HOUSING", t.s2(rect(.656, .1, 1.545, 1.0, 0)), "black", r=.010, depth=.04)
     else:
         T = B.piece(.325, .632, .56, [(q, 1.30) for q in (.24, .8)], wide=.012, rt=.018, rl=.03)
         t = c.shell(T, fixed=True)
@@ -251,6 +254,11 @@ CAB = CabType("electric", "Electric", (CabSize("day", "Day cab"), CabSize("sleep
 FORE, LEFT = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
 
 
+def behind(size):
+    """Metres the springs of a short cab take behind its back wall."""
+    return .10 if size in ("sleeper", "high") else .32
+
+
 def seam(v):
     r = ROWS[v.cab_size]
     low, long, dx, dz = r.dx > 0, r.rear < -.6, r.dx, r.dz
@@ -263,7 +271,7 @@ def seam(v):
               "back": Mount((back + .015, 0.0, 1.8), (-1.0, 0.0, 0.0), 1.0, .6)}
     if long:                                                                            # there is nothing behind the day cab's door
         mounts["door"] = Mount((-.55 + dx, 1.225, 1.80 + dz), LEFT, .18, .60)
-    return Seam(back=back, roof=r.top + dz + .06, front=front_, width=2.51, frame=.985, side=-.93, behind=.10 if long and not low else .32, mounts=mounts)
+    return Seam(back=back, roof=r.top + dz + .06, front=front_, width=2.51, frame=.985, side=-.93, behind=behind(v.cab_size), mounts=mounts)
 
 
 # ---- what can be changed for another part (tasks/0903/PARTS-API.md): measured from the pieces above

@@ -289,6 +289,7 @@ def main(argv=None):
     p.add_argument("--size", default="")
     p.add_argument("--shots", default="")
     p.add_argument("--cam", action="append", default=[])
+    p.add_argument("--no-shot", action="store_true", help="only what --cam says")
     p.add_argument("--out", required=True)
     p.add_argument("--width", type=int, default=640)
     p.add_argument("--samples", type=int, default=12)
@@ -322,7 +323,7 @@ def main(argv=None):
     put(scene, a.kind, a.size, a.level, a.colour, None if a.grey else "DRIVING" if a.dusk else "OFF", pose=pose, bare=a.bare,
         choices={k: __import__("json").loads(v) if v[:1] == "[" else v for k, v in (w.split("=", 1) for w in a.choice)}, **{k: tuple(v.split(",")) if k == "open_doors" else v for k, v in (w.split("=", 1) for w in a.more)})
     print("ready", round(time.time() - t, 1), "s", flush=True)
-    todo = [(n, *SHOTS[n]) for n in (a.shots or "corner").split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]
+    todo = [(n, *SHOTS[n]) for n in ("" if a.no_shot else a.shots or "corner").split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]
     for n, at, to, lens, shape in todo:
         if a.kind == "site" and n in ("low", "beside"):                                # its back wall stands further forward
             at, to = ((q[0] + .42, *q[1:]) for q in (at, to))

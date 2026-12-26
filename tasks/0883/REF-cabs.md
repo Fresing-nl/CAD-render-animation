@@ -24,3 +24,24 @@ Each row of the table says which. `tools/cab_measure.py` holds all numbers besid
 **The roof deflector of the round nose's sleeper** ends at 3.90 m: with the chassis of 0883e and its tyres the truck then stays under 4.00 m.
 
 **Part 2** (opened 25 Dec 2026): how long a nose may be: Directive 96/53/EC article 9a and Decision (EU) 2019/984 (from 1 Sep 2020), <https://eur-lex.europa.eu/eli/dec/2019/984>. Both cabs' lamps are placed by UN R48 as 0836a read it.
+
+# The real cabs 0883d was measured on
+
+Links only, opened on 26 Dec 2026.
+
+| For | What | Where |
+| --- | --- | --- |
+| Type 5 | Volvo FM Electric tractor: drawings front, side, above, with sizes, and pictures | <https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fm42te_gbr_eng.pdf> |
+| Type 5 | Volvo FM Electric, low sleeper · sleeper · high sleeper: cab heights and lengths | <https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FME-LSL6_Eng_02_339513723.pdf> · <https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FME-SLP6_Eng_02_339513725.pdf> · <https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FME-HSL6_Eng_02_338876022.pdf> |
+| Type 5 | Volvo FM Low Entry: drawing with sizes; its cabs | <https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fml42re_swe_swe.pdf> · <https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FMLE-CR_Eng_03_339513728.pdf> · <https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FMLE-HCR_Eng_03_339513729.pdf> |
+| Type 5 | Scania L, low entry: cab lengths, roof heights, step | <https://www.scania.com/group/en/home/products-and-services/trucks/l-series.html> |
+| Type 6 | Scania 111: overhang and wheelbase from a published leaflet; photographs | <https://es.scribd.com/document/564097901/Scania-L-111> · <https://commons.wikimedia.org/wiki/Category:Scania_L111> |
+| Type 6 | Scania-Vabis L76, Volvo N7, N10: photographs | <https://commons.wikimedia.org/wiki/Category:Scania-Vabis_L76> · <https://commons.wikimedia.org/wiki/Category:Volvo_N7> · <https://commons.wikimedia.org/wiki/Category:Volvo_N10> |
+
+**The electric cab** was read off Volvo's drawings as in 0883b: about ± 10 mm. The high roof (3.34 m) is read from a picture, not a drawing; the day cab's back wall is the FMX day cab's of 0883b.
+
+**The old cab: no maker's drawing was found.** Its sizes come from two photographs of one type, brought together by the points seen in both and scaled by the published overhang (1360 mm)
+and wheelbase (4200 mm): ± 30 – 100 mm, so "within 30 mm" says how near ours is to that reading, not to the truck. **Our own choice**: how long the sleeper is and how short the short bonnet is.
+
+**Not as on the real old one:** its headlamps stand 58 mm lower. UN R48 lets a dipped lamp end 1.20 m over the road at most, and the app keeps every vehicle to that; the real ones are from before the rule.
+For the same rule the electric cab's daytime lamps are in its headlamps, and the line under the screen is only a bright line (a daytime lamp may be 1.50 m high at most).
