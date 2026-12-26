@@ -1586,7 +1586,8 @@ class Job:
                     from . import web3d_ride
                     hold = web3d_ride.held().__enter__()     # task 0866a: drawn things stay as the app has them now
                     # task 0858d: a crane's winch works on a page whose film and ship both move, else it stands still too
-                    rest = vessel_motion.at_rest(self.scene, winches=bool(self.animation and self.surroundings.get("vessel")))
+                    rest = vessel_motion.at_rest(self.scene, winches=bool(
+                        self.animation and self.scene.fresing.anim_baked and self.surroundings.get("vessel")))
                     rest.__enter__()
                     self._rested = True
                     if sails:

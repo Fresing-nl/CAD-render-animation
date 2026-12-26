@@ -21991,6 +21991,12 @@
    ],
    "kind": "name"
   },
+  "fr_sea_numbers": {
+   "files": [
+    "blender/lifting_sea.py"
+   ],
+   "kind": "derived"
+  },
   "fr_sea_state": {
    "files": [
     "blender/surroundings.py"

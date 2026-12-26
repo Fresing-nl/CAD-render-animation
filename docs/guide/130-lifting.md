@@ -734,7 +734,8 @@ that. **Winch at sea** shows it in the view and in the film. The row stands unde
    - **Active:** the winch pays out and in against the motion, as fast as its numbers let it.
    - **Tension** (constant tension): the load stands on another deck and goes along with it; the winch keeps the rope tight.
 3. **Holds still against:** the seabed, another vessel in the scene, or the part you selected – a quay, a platform. Constant tension
-   needs a deck here.
+   needs a deck here. A part that floats by itself cannot be picked. A passive unit hangs from the boom and does not follow a deck:
+   only the line counts over it.
 4. **Build & play**. The film shows what the winch cannot keep up with too.
 
 **The line under it** says how far the hook still moves, how far the boom's tip does, and how often the winch is at its limit, in ten

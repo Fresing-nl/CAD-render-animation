@@ -46,12 +46,10 @@ class Ride:
         return np.einsum("nij,nj->ni", self.deck.R, np.broadcast_to(q, self.deck.o.shape))
 
     def lifted(self, world) -> np.ndarray:
-        """(n,): how much higher her deck is now under the places ``world`` (n, 3) than it lay there. Taken at the height of
-        the point she turns about: a deck 5 m higher differs by 2 cm at 5 degrees."""
-        d = np.asarray(world, float) - self.deck.o
-        q = np.einsum("nji,nj->ni", self.deck.R, d)
-        q[:, 2] = 0.0
-        return self.deck.o[:, 2] - self.origin[2] + np.einsum("nj,nj->n", self.deck.R[:, 2, :], q)
+        """(n,): how much higher her deck is now **straight under** the places ``world`` (n, 3) than it lay there. Taken at the
+        height of the point she turns about: a deck 5 m higher differs by 2 cm at 5 degrees."""
+        d, up = np.asarray(world, float) - self.deck.o, self.deck.R[:, :, 2]
+        return self.deck.o[:, 2] - self.origin[2] - (up[:, 0] * d[:, 0] + up[:, 1] * d[:, 1]) / up[:, 2]
 
     def level(self) -> "Ride":
         """The same without her roll and pitch: a part of her that stays level."""
@@ -88,7 +86,8 @@ def lying(motion: VM.Motion, t, origin, turn_put: float | None = None) -> Ride:
     world's axes; else a vessel of a list, which rolls about her own."""
     t = np.asarray(t, float)
     s = motion.sample(t)                        # (the curves of the drawn ship take their T0 out again themselves)
-    o = np.asarray(origin, float) + np.c_[np.zeros(len(t)), np.zeros(len(t)), s["heave"]]
+    up = s["heave"] - (motion.heave.base if turn_put is None else 0.0)       # (the scene's one vessel is drawn without the set-
+    o = np.asarray(origin, float) + np.c_[np.zeros(len(t)), np.zeros(len(t)), up]                 # down of a long sea)
     T = K.turn(s["roll"], s["pitch"])
     R0 = np.eye(3) if turn_put is None else K._about_up(turn_put)
     return Ride(_Few(t, o, T if turn_put is None else R0 @ T), R0, np.asarray(origin, float))
@@ -149,6 +148,7 @@ class Numbers:
     taken: float | None           # share of the tip's motion that does not reach the hook
     at_limit: float = 0.0         # share of the time
     film: bool = False            # of the built film, else of ten minutes of this sea
+    bare: float | None = None     # ± m: how far the hook would move with the winch Off, over what it holds against
     notes: list = field(default_factory=list)
 
 
@@ -170,9 +170,10 @@ def words(n: Numbers, mode: str, against: str = "") -> str:
         text += "; the unit stays off its end stops"
     else:
         text += "; the winch keeps below its limit"
-    if mode != K.PASSIVE and n.hook >= 0.9 * n.tip > 0.0:
+    bare = n.tip if n.bare is None else n.bare
+    if mode != K.PASSIVE and n.hook >= 0.9 * bare > 0.0:
         text += ". It is too slow for this sea: with the winch Off the hook moves about as much, or less"
-    elif mode == K.PASSIVE and n.hook >= 0.9 * n.tip > 0.0:
+    elif mode == K.PASSIVE and n.hook >= 0.9 * bare > 0.0:
         text += ". It does not hold this sea: with the winch Off the hook moves about as much, or less"
     return text
 

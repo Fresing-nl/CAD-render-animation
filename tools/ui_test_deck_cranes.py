@@ -371,6 +371,10 @@ def winch():
 
 @step
 def s_sea():
+    win = main_window()
+    if [o for o in win.modal_operators if "lifting_place" in o.bl_idname.lower()] and time.time() - S["t0"] < 120:
+        win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=S["px"][0] + 3, y=S["px"][1])
+        return "again"                             # (Place ends with the next mouse event and adds its own undo step then)
     sc = bpy.context.scene
     DE, VM = mod("blender.deck_example"), mod("blender.vessel_motion")
     S["crane"] = plan().cranes[0].name

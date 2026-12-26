@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import json
 import math
 
@@ -35,6 +36,7 @@ from . import build, joints, lifting
 
 KEY = "fr_sea_winch"              # on the hoist's motion empty: what its curve was worked out for
 BUILT = "fr_sea_built"            # on it while built: the settings the film was made with
+SAID = "fr_sea_numbers"           # on it while built: the numbers of the panel's line
 PATH, AXIS = "delta_location", 2
 SHIP, THING = "SHIP:", "THING:"   # ``sea_on``: + a vessel's uid / + a part id or an object's name
 SEABED = "the seabed"
@@ -208,6 +210,16 @@ def _thing(scene, key: str):
     return ob if ob is not None else next((o for o in scene.objects if o.get(build.PROP_UID) == k), None)
 
 
+def _floats(ob) -> bool:
+    """Does it go up and down in the water by itself (Let it float), or stand on something that does?"""
+    from . import floaters
+    while ob is not None:
+        if any(con.name == floaters.CON for con in ob.constraints):
+            return True
+        ob = ob.parent
+    return False
+
+
 def key_of(ob) -> str:
     """How ``sea_on`` names an object: by its part id, which a model update keeps, else by its name."""
     return THING + str(ob.get(build.PROP_UID) or ob.name)
@@ -235,6 +247,8 @@ def against(scene, crane, j=None) -> tuple:
         if ob is None:
             return None, name, f"{name}, which the hook held still against, is gone: pick what it holds against again"
         name = str(ob.get(build.PROP_NAME, ob.name))
+        if _floats(ob):
+            return None, name, f"{name} floats by itself: the winch cannot follow it. Pick a vessel, or a part that stands still"
         if len(VS.ships(scene)):
             other = VS.ship_of(scene, ob)
         else:
@@ -441,9 +455,8 @@ def _work(scene, crane, j, tip, hook, last: int, film: bool, mode: str | None = 
     dt = float(t[1] - t[0])
     key = core.MODE_KEYS[mode]
     left, limit = core.hold(key, u, dt, winch, unit, at0, own)
-    if key == K.PASSIVE and under is not None:                       # (it holds against nothing but the boom's own motion)
-        left = left + u - own
     n = core.numbers(own if own is not None else u, left, limit, at0, film)
+    n.bare = K.swing_through(u[at0:])
     STATS["worked"] += 1
     out = {"frames": frames, "numbers": n, "left": left[rows], "rise": u[rows], "dt": dt, "sails": sails}
     if key == K.OFF:
@@ -452,6 +465,8 @@ def _work(scene, crane, j, tip, hook, last: int, film: bool, mode: str | None = 
     if film:
         drawn = _own_level(_drawn(scene, sh, frames, drawn), how)
         below = _drawn(scene, other, frames, below) if other is not None else None
+    if key == K.PASSIVE and under is not None:           # (a unit hangs from the boom, whatever is below: only the line counts
+        below, left = None, left + own - u               # it over the deck)
     out["paid"] = core.pay_out(drawn, below, few(tip), few(hook), left[rows], film and swings(scene, j))
     return out
 
@@ -525,12 +540,17 @@ def _write(scene, j, frames, paid, axis, key: str) -> int:
 
 def _take_out(scene, motion) -> bool:
     """The hoist without a winch at sea: as before this module."""
-    if motion is None or KEY not in motion:
+    if motion is None:
+        return False
+    if KEY not in motion:                                  # (a mode that was on in the film but could not work)
+        for k in (BUILT, SAID):
+            if k in motion:
+                del motion[k]
         return False
     if _curve(motion) is not None:
         motion.driver_remove(PATH, AXIS)
     motion.delta_location[AXIS] = 0.0
-    for k in (KEY, BUILT):
+    for k in (KEY, BUILT, SAID):
         if k in motion:
             del motion[k]
     if motion.animation_data is not None and not len(motion.animation_data.drivers) and motion.animation_data.action is None \
@@ -546,11 +566,11 @@ def _hoists(scene) -> list:
 
 
 def _on(scene) -> list:
-    """The names of the motion empties that carry a winch's curve now."""
-    pl = getattr(getattr(scene, "fresing", None), "lifting", None)
-    if pl is None or not len(pl.cranes):
+    """The names of the motion empties that carry a winch's curve now (also of a crane the plan forgot)."""
+    s = getattr(scene, "fresing", None)
+    if s is None:
         return []
-    return [j.motion.name for j in scene.fresing.joints if j.motion is not None and KEY in j.motion and is_on(j.motion)]
+    return [j.motion.name for j in s.joints if j.motion is not None and KEY in j.motion and is_on(j.motion)]
 
 
 @contextlib.contextmanager
@@ -708,7 +728,7 @@ def line(scene, crane) -> tuple[str, bool]:
     why = state(scene, crane, j)
     if why:
         return why, crane.sea_mode != "OFF" and VM.effective(scene)
-    got = _NUMBERS.get(names)
+    got = _NUMBERS.get(names) or _said(j)
     if got is None or got[0] != _line_key(scene, crane, j):
         if names not in _WANTED:
             _WANTED.add(names)
@@ -718,6 +738,17 @@ def line(scene, crane) -> tuple[str, bool]:
     if got[1] is None:
         return got[2], crane.sea_mode != "OFF"
     return core.words(got[1], core.MODE_KEYS[crane.sea_mode]), False
+
+
+def _said(j):
+    """The numbers of the built film, kept with it: after opening the project or an undo nothing is worked out again."""
+    m = j.motion
+    if SAID not in m or BUILT not in m:
+        return None
+    try:
+        return m[BUILT], core.Numbers(**json.loads(m[SAID])), ""
+    except (TypeError, ValueError):
+        return None
 
 
 def _ask(wait: float = 0.05) -> None:
@@ -811,6 +842,9 @@ def bake(scene, frames: int) -> list[str]:
     _FILM.clear()
     changed = False
     notes, todo = [], []
+    for c in lifting.plan(scene).cranes:
+        if c.sea_mode != "OFF" and (c.root is None or hoist(scene, c) is None):
+            notes.append(f"Winch at sea: {c.name}'s hoist joint is gone: place the crane again")
     for c, j in _hoists(scene):
         changed |= _take_out(scene, j.motion)
         if c.sea_mode == "OFF":
@@ -818,6 +852,7 @@ def bake(scene, frames: int) -> list[str]:
         why = state(scene, c, j)
         if why:
             notes.append(f"Winch at sea: {why}")
+            j.motion[BUILT] = _settings_key(scene, c, j)   # (the film is up to date with that: ``_ask_again``)
         else:
             todo.append((c.name, j.name))
     if todo:
@@ -839,11 +874,13 @@ def _bake(scene, todo: list, frames: int) -> list[str]:
         tip, hook, axis = _FILM[jname]
         if not all(_runs_down(a) for a in axis[[0, len(axis) // 2, -1]]):
             notes.append(f"Winch at sea: {cname}'s hoist does not run up and down: its winch holds nothing")
+            j.motion[BUILT] = _settings_key(scene, c, j)
             continue
         r = _work(scene, c, j, tip, hook, frames, True)
         key = _settings_key(scene, c, j)
         n = _write(scene, j, r["frames"], r["paid"], axis, "film")
         j.motion[BUILT] = key
+        j.motion[SAID] = json.dumps(dataclasses.asdict(r["numbers"]))
         _NUMBERS[_names(scene, c)] = (key, r["numbers"], "")
         LAST.append({"crane": cname, "joint": jname, "keys": n, **r})
         why = core.outside(numbers_of(c)[1], _load_on(scene, j)) if c.sea_mode == "PASSIVE" else ""
@@ -902,9 +939,8 @@ def extra(scene, j, frames: int) -> np.ndarray | None:
 def after_clear(scene) -> None:
     """Stop, or the next Build: the winches stand still. While posing they follow the sea again (``sync``)."""
     done = False
-    for m in [bpy.data.objects[n] for n in _on(scene)]:
-        if BUILT in m:
-            done |= _take_out(scene, m)
+    for m in {j.motion.name: j.motion for j in scene.fresing.joints if j.motion is not None and BUILT in j.motion}.values():
+        done |= _take_out(scene, m)
     if done:
         _NUMBERS.clear()
         _drums(scene)
@@ -924,6 +960,14 @@ def _drums(scene) -> None:
 # =====================================================================================================================
 # the rest of the app
 # =====================================================================================================================
+
+def let_go(scene, crane) -> None:
+    """A crane is taken out of the plan and its joints stay (a ship's own crane)."""
+    j = hoist(scene, crane)
+    if j is not None and _take_out(scene, j.motion):
+        _drums(scene)
+        bpy.context.view_layer.update()
+
 
 def forget() -> None:
     _NUMBERS.clear()

@@ -797,10 +797,11 @@ def adopt(scene, path: str, name: str = ""):
 def let_go(scene, crane) -> dict:
     """Remove for a crane drawn in the ship's model: the plan forgets it, its joints and poses lose the crane's name in front;
     every part of the ship stays."""
-    from . import animation, cylinders, lifting_multi, lifting_rig, lifting_rope
+    from . import animation, cylinders, lifting_multi, lifting_rig, lifting_rope, lifting_sea
     gone = {"cables": 0, "tracks": 0, "cylinders": 0, "poses": 0, "joints": 0, "objects": 0, "animations": 0}
     if animation.has_keys(scene):
         animation.clear_keys(scene)
+    lifting_sea.let_go(scene, crane)                                  # (its hoist joint stays: without the winch's curve)
     gone["animations"] = lifting._remove_lift_paths(scene, crane)
     with lifting.on_still_sea(scene):
         lifting_rig.on_crane_removed(scene, crane)
