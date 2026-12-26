@@ -19,8 +19,8 @@ def plan(g) -> Plan:
     x3 = face - .064 - .040 * s - .018 - (.115 + .015 * (g.lifts - 1.4)) - .115
     x2 = x3 - .28
     x1 = rear + .24
-    return Plan(rear, x3, .06, .38, .99, ((x1 + x2) / 2, -.22), (x2 - x1, W - .1), (0.0, 0.0, .1), W - .37, face, tool_wide=.80,
-                mounts={"back": Mount((rear - .002, 0.0, .86), (-1, 0, 0), .35), "side_l": Mount((x3 - .14, W / 2 - .002, .80), (0, 1, 0), .10)}, solids=((rear, x3, W / 2, .06, .98, False), (rear, x3, W / 2, .98, 2.11, False)))
+    return Plan(rear, x3, .06, .38, .99, ((x1 + x2) / 2, -.22), (x2 - x1, W - .1), (0.0, 0.0, .1), W - .37, face, tool_wide=min(.80, W - .47),
+                mounts={"back": Mount((rear - .002, 0.0, .86), (-1, 0, 0), .35), "side_l": Mount((x3 - .14, W / 2 - .002, .80), (0, 1, 0), .10)}, solids=((rear, x3, W / 2, .06, .98, False), (rear, x3, W / 2, .98, 2.11, False), (x3, g.r1 + .07, (W / 2 - .20, ), .0, 2 * g.r1 + .075, False)))
 
 
 MODULE = Machine(

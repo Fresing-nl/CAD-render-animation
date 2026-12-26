@@ -282,7 +282,8 @@ class Layout:
             pair = run.pair and k == n - 1
             if pair:
                 nodes.append(Node("bogie", "Steered pair", on, (x, 0.0, z), "z", turned(x, 0.0) if steer else (lambda q, at: 0.0)))
-                puts.append(Put("bogie", {"tyre_r": r, "track": y, "high": round(self.plan.under + .28, 3)}, "bogie", (x, 0.0, z), "axle"))
+                if run.beam:
+                    puts.append(Put("bogie", {"tyre_r": r, "track": y, "high": round(self.plan.under + .28, 3)}, "bogie", (x, 0.0, z), "axle"))
             elif run.beam:
                 inner = y - w / 2 - (w + .03 if twin else 0) - .16 * w
                 end = inner
@@ -500,7 +501,9 @@ class Layout:
                 continue
             M = np.linalg.inv(self.state.M[self.upper if up else "body"])
             q = P @ M[:3, :3].T + M[:3, 3]
-            if ((q[:, 0] > x0 + .02) & (q[:, 0] < x1 - .02) & (np.abs(q[:, 1]) < half - .02) & (q[:, 2] > z0 + .02) & (q[:, 2] < z1 - .02)).any():
+            y = np.abs(q[:, 1])
+            aside = y > half[0] + .02 if isinstance(half, tuple) else y < half - .02           # (a pair: outside it on both sides – a truck's legs)
+            if ((q[:, 0] > x0 + .02) & (q[:, 0] < x1 - .02) & aside & (q[:, 2] > z0 + .02) & (q[:, 2] < z1 - .02)).any():
                 return True
         return False
 
