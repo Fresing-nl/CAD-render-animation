@@ -11,7 +11,8 @@ import numpy as np
 
 from .. import cab_kit
 from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, less, pressing, shield, sym
-from ..kit import FRONT, SIDE, TOP, cutter, rbox, rect, rounded
+from ..kit import FRONT, SIDE, TOP, Door, cutter, rbox, rect, rounded
+from ..slots import Slot, about, corners
 from ..truck_frame import Cab as Module, Mount, Seam
 from ..wheels import fender_liner
 
@@ -133,9 +134,13 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="camera"
         c.mirrors([((1.110 + dx, 1.375, 2.300 + dz), .42, .225, .16, 14, "gloss", ((-.46, .46),)), ((1.110 + dx, 1.375, 1.965 + dz), .21, .225, .15, 14, "gloss", ((-.44, .44),))],
                   [([(1.00 + dx, 1.14, 2.515 + dz), (1.09 + dx, 1.24, 2.545 + dz), (1.125 + dx, 1.33, 2.53 + dz), (1.13 + dx, 1.37, 2.48 + dz)], .016), ([(1.07 + dx, 1.17, 1.79 + dz), (1.115 + dx, 1.27, 1.80 + dz), (1.13 + dx, 1.33, 1.83 + dz), (1.13 + dx, 1.37, 1.88 + dz)], .016)],
                   [((.12, .08, .10), (.995 + dx, 1.155, 2.51 + dz)), ((.13, .07, .08), (1.055 + dx, 1.190, 1.79 + dz)), ((.09, .10, .05), (1.125 + dx, 1.375, 2.085 + dz))])
+    n = len(c.out)
     c.front_mirror(s, -.96, 2.700 + dz)
+    for p in c.out[n:]:                                                             # it stays when the ones at the doors are changed
+        p.name = "KERB " + p.name
     if not low:
         c.visor(s, 2.730, 1.07, reach=.16, drop=.10, sag=.018, off=.052, feet=(.22, .66, 1.0))
+        own_feet(c)
     s.roof_marker((.70 if hi else .78) + dx, .905)
     c.hatch(s, (.16 if hi else .22) + dx)
     c.antenna(s, .66 + dx, .94), c.antenna(s, .60 + dx, -.94, .16)
@@ -154,8 +159,9 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="camera"
     c.usual_mounts(s, bumper=.44 if not low else .42, grille=1.40 + dz, over=2.74 + dz, door=(.55 + dx, 1.45 + dz), roof=(.62 + dx, B.rear + .26))
     P, N = c.shells[1].on_front([(0, 1.38 + dz)])
     c.mount("grille", P[0], N[0])
+    c.mount("bumper", (1.380, 0, .74) if not low else (1.980, 0, .59), (1, 0, 0))
     return c.done(s, UNDER, open_doors, logo=[(k, .50 + dx, 1.56 + dz, .56, .20, None) for k in (1, -1)], pivot=c.pivot, tilt=50.0 if low else 45.0,
-                  hatch=((1.26 + dx, 0.0, 1.715 + dz), 100.0, ("HATCH", "GRILLE", "LIGHT LINE", "DAY LIGHT")), travel={"up": (-.020, .045), "nod": 1.0, "lean": 1.0})
+                  hatch=((1.26 + dx, 0.0, 1.715 + dz), 100.0, ("HATCH", "GRILLE", "LIGHT LINE")), travel={"up": (-.020, .045), "nod": 1.0, "lean": 1.0})
 
 
 def front(c, B, low, F):
@@ -170,7 +176,7 @@ def front(c, B, low, F):
     day = [(y, 1.606 + dz) for y in np.linspace(.300, 1.030, 15)]                       # (R48: 0.60 m between the two)
     rod = [(-.024, -.0095), (-.017, -.0095), (-.0135, 0), (-.017, .0095), (-.024, .0095)]
     h.strip("LIGHT LINE MIDDLE", "lens_glass", [(y, 1.606 + dz) for y in np.linspace(-.285, .285, 9)], rod)
-    lens = h.strip("DAY LIGHT", "lens_white", day, rod, two=True)
+    lens = h.strip("LIGHT LINE LAMP", "lens_white", day, rod, two=True)
     lamp(c, h, lens, "drl.L", "daytime", day)
     h.sunk("GRILLE", F(TRAY), "front", .026, "gloss", "body", shrink=.985, r=.007, hole=False)
     h.panel("HATCH", F(sym([(0, .9), (1.5, .9), (1.5, 2.2), (0, 2.2)])), deep=P.nose - 1.1005 - dx, gap=0, r=.004, depth=.05)
@@ -198,9 +204,12 @@ def front(c, B, low, F):
     b.panel("LOWER LIP", [(-1.5, .1), (1.5, .1), (1.5, lip), (-1.5, lip)], mat="black", deep=Q.nose - .70, gap=.010, r=.010, depth=.05, lift=.010 if low else -.020)
     corner = [(.800, .20), (1.5, .20), (1.5, 1.4), (.900, 1.4), (.900, .95), (.812, .57)] if not low else [(.775, .20), (1.5, .20), (1.5, 1.4), (.870, 1.4), (.870, .80), (.790, .52)]
     b.panel("BUMPER CORNER", rounded(corner, [0, 0, 0, 0, .08, .05], 5), "pair", deep=Q.nose - 1.1155 - dx, gap=.009, r=.008, depth=.045, lift=.012)
-    b.sunk("PLATE RECESS", rounded(rect(-.30, .755, .30, .885, 0), .02, 4) if not low else rounded(rect(-.30, .345, .30, .475, 0), .015, 4), "front", .010, "body", "body", hole=False, r=.005, lift=.010 if low else 0) if not low else None
+    b.sunk("BUMPER RECESS", rounded(rect(-.30, .755, .30, .885, 0), .02, 4) if not low else rounded(rect(-.30, .345, .30, .475, 0), .015, 4), "front", .010, "body", "body", hole=False, r=.005, lift=.010 if low else 0) if not low else None
     b.panel("BUMPER", sym([(0, .1), (1.0, .1), (1.0, 1.5), (0, 1.5)]), deep=Q.nose - 1.1155 - dx, r=.005, depth=.05)
     b.backing(.055)
+    for p in b.out:                                                                         # what closes its joints goes with it when it is changed for another
+        if p.name == "JOINT BACK":
+            p.name = "BUMPER BACK"
     m = MOUTH[low]
     z0, z2 = m[:, 1].min(), m[:, 1].max()
     b.mesh("INTAKE MESH", "black", m, .080, (.080, .036), .008, .45)
@@ -218,6 +227,13 @@ def front(c, B, low, F):
         t = c.shell(T, fixed=True)
         t.steps(rounded([(.735, .385), (1.000, .385), (1.000, .630), (.700, .630)], [.02, .02, 0, 0], 4), (.415,), mat="black")
         t.cut("STEP HOUSING", t.s2(rect(.650, .1, 1.030, 1.0, 0)), "black", r=.010, depth=.04)
+
+
+def own_feet(c):
+    """The visor's feet go with it when it is changed for another."""
+    for p in c.out:
+        if p.name == "VISOR FOOT":
+            p.name = "SUN VISOR FOOT"
 
 
 def lamp(c, h, lens, name, kind, line, w=.017):
@@ -254,13 +270,73 @@ def seam(v):
     back = r.rear + dx
     front_ = 1.40 + (.60 if low else 0)
     mounts = {"roof_front": Mount((.42 + dx, 0.0, on(.42)), half=.80, deep=.10), "roof_rear": Mount((back + (.36 if long else .22), 0.0, on(r.rear + .36)), half=1.0, deep=.28 if long else .15),
-              "screen": Mount((1.18 + dx, 0.0, 2.74 + dz), FORE, 1.05, .09), "bumper": Mount((front_ - .02, 0.0, .44), FORE, 1.05, .16), "grille": Mount((1.37 + dx, 0.0, 1.38 + dz), FORE, 1.05, .16),
+              "screen": Mount((1.18 + dx, 0.0, 2.74 + dz), FORE, 1.05, .09), "bumper": Mount((front_ - .02, 0.0, .74 if not low else .59), FORE, 1.05, .32 if not low else .26), "grille": Mount((1.37 + dx, 0.0, 1.38 + dz), FORE, 1.05, .16),
               "back": Mount((back + .015, 0.0, 1.8), (-1.0, 0.0, 0.0), 1.0, .6)}
     if long:                                                                            # there is nothing behind the day cab's door
         mounts["door"] = Mount((-.55 + dx, 1.225, 1.80 + dz), LEFT, .18, .60)
     return Seam(back=back, roof=r.top + dz + .06, front=front_, width=2.51, frame=.985, side=-.93, behind=.10 if long and not low else .32, mounts=mounts)
 
 
+# ---- what can be changed for another part (tasks/0903/PARTS-API.md): measured from the pieces above
+_T = ("truck", "new", "closed_nose", "lamps_in_bumper")
+_LOW = {False: dict(bumper=(1.362, 0, .736), intake=(1.363, 0, .617), headlamps=(1.317, 1.0, .815)), True: dict(bumper=(1.899, 0, .588), intake=(1.897, 0, .632), headlamps=(1.849, 1.0, .665))}
+_BEND = {"bumper": ((0, 0), (.4, -.007), (.8, -.026), (1.0, -.044), (1.06, -.064), (1.10, -.087), (1.14, -.123), (1.18, -.160), (1.204, -.200)), "intake": ((0, 0), (.35, -.005), (.69, -.019)),
+         "hatch": ((0, 0), (.4, -.007), (.8, -.027), (1.0, -.047), (1.06, -.068), (1.10, -.092), (1.14, -.130), (1.17, -.170), (1.19, -.210)), "grille": ((0, 0), (.3, -.004), (.6, -.015), (.865, -.032)),
+         "visor": ((0, 0), (.35, -.007), (.7, -.028), (.9, -.046), (1.05, -.077))}
+_bow = lambda i: tuple((-y, d) for y, d in _BEND[i][:0:-1]) + _BEND[i]                                                                                  # noqa: E731
+
+
+def _edge(r, a0, a1):
+    """The outline of the wheel arch's edge about the wheel's middle."""
+    return tuple((round(float(a), 3), round(float(b), 3)) for a, b in arc(0, 0, r + .072, a0, a1, 12) + arc(0, 0, r, a1, a0, 12))
+
+
+def _sized(i):
+    """What a slot is at another size: the low entry's nose is another one, and all of it stands further ahead and lower."""
+    def at(v):
+        r, low = ROWS[v.cab_size], v.cab_size == "low_entry"
+        if i in ("grille", "hatch", "mirrors", "visor"):
+            s = {q.id: q for q in SLOTS}[i]
+            return {"at": tuple(round(a + b, 3) for a, b in zip(s.at, (r.dx, 0, r.dz)))}
+        if i == "markers":
+            return {"at": (round(min(-.10, (r.rear + r.dx) / 2 - .04) if not low else -.262, 3), 1.224, 1.190 if not low else 1.200)}
+        if not low:
+            return {}
+        if i == "arches":
+            return {"outline": _edge(.640, 11, 105)}
+        if i == "steps":
+            return {"at": (1.085, 1.217, .383), "outline": corners(-.458, -.083, .458, .083)}
+        z = _LOW[True][i]
+        return {"bumper": {"at": z, "outline": corners(-1.204, -.284, 1.204, .284), "lean": ((-.284, -.10), (-.243, .039), (-.208, .068), (-.138, .067), (-.088, .032), (-.028, .004), (0, 0), (.284, -.021))},
+                "intake": {"at": z, "outline": about(z, MOUTH[True]), "lean": ()},
+                "headlamps": {"at": z, "outline": about(z, LAMP[True]), "lean": ((-.135, .019), (-.065, .004), (0, 0), (.135, -.009)), "form": "closed_flat"}}[i]
+    return at
+
+
+SLOTS = (
+    Slot("bumper", _LOW[False]["bumper"], corners(-1.204, -.404, 1.204, .404), drawn=("BUMPER", "LOWER LIP", "NUMBER PLATE"), on="frame", room=(.09, .20), tags=_T, bow=_bow("bumper"),
+         lean=((-.404, -.100), (-.366, -.053), (-.336, -.030), (-.276, -.006), (-.136, 0), (0, 0), (.114, -.002), (.284, -.011), (.404, -.028)), sized=_sized("bumper")),
+    Slot("intake", _LOW[False]["intake"], about(_LOW[False]["intake"], MOUTH[False]), drawn=("INTAKE",), on="frame", inside="bumper", room=(.14, .06), tags=_T, bow=_bow("intake"), sized=_sized("intake")),
+    Slot("headlamps", _LOW[False]["headlamps"], about(_LOW[False]["headlamps"], LAMP[False]), drawn=("HEAD LAMP", "DAY LIGHT"), pair=True, on="frame", inside="bumper", room=(.24, .06), form="closed_tall", tags=_T,
+         bow=((-.15, .015), (-.10, .011), (-.05, .007), (0, 0), (.04, -.011), (.08, -.030), (.11, -.050), (.14, -.078), (.166, -.112)), lean=((-.215, .002), (-.115, .002), (0, 0), (.105, -.003), (.215, -.011)), sized=_sized("headlamps")),
+    Slot("hatch", (1.355, 0, 1.431), corners(-1.19, -.259, 1.19, .259), drawn=("HATCH", "LIGHT LINE", "BADGE"), room=(.10, .06), tags=_T, bow=_bow("hatch"),
+         lean=((-.259, -.012), (-.181, 0), (-.081, .002), (0, 0), (.089, -.003), (.169, -.008), (.259, -.028)), sized=_sized("hatch")),
+    Slot("grille", (1.356, 0, 1.385), about((0, 0, 1.385), TRAY), drawn=("GRILLE",), inside="hatch", room=(.10, .05), tags=_T, bow=_bow("grille"), sized=_sized("grille")),
+    Slot("visor", (1.155, 0, 2.745), corners(-1.05, -.140, 1.05, .055), drawn=("SUN VISOR",), open=False, room=(.13, .36), bare=True, tags=_T, bow=_bow("visor"), lean=((-.140, .046), (-.055, .026), (0, 0), (.055, -.044)),
+         only={"cab": ("sleeper", "day", "high")}, sized=_sized("visor")),
+    Slot("mirrors", (.92, 1.187, 2.24), ((-.17, -.50), (.34, -.50), (.34, .32), (.10, .32), (.10, .53), (-.17, .53)), look="side", drawn=("MIRROR@side",), pair=True, on="door_fl", open=False, room=(.05, .45), tags=_T,
+         bow=((-.17, 0), (.05, 0), (.14, -.020), (.20, -.060), (.26, -.120), (.34, -.200)), lean=((-.50, .010), (-.25, .004), (0, -.004), (.25, -.010), (.53, -.014)), sized=_sized("mirrors")),
+    Slot("steps", (.840, 1.227, .479), corners(-.190, -.154, .190, .154), look="side", drawn=("STEP",), pair=True, on="frame", room=(.30, .05), tags=_T, sized=_sized("steps")),
+    Slot("arches", (-.020, 1.244, .500), _edge(.668, 21, 116), look="side", drawn=("ARCH FLARE",), pair=True, room=(.06, .06), tags=_T, sized=_sized("arches")),
+    Slot("markers", (-.470, 1.224, 1.190), corners(-.070, -.022, .070, .022), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T, sized=_sized("markers")),
+)
+
+
+def hinges(v):
+    low = v.cab_size == "low_entry"
+    return {"door_fl": Door((1.075 + ROWS[v.cab_size].dx, 1.195, 0), "z", -82 if low else -79)}
+
+
 MODULE = Module("electric", "Electric, closed face", lambda v: cab_kit.as_module("electric", v, free=v.free), version=2, asks=("doors", "free"), seam=seam, sizes=("sleeper", "day", "high", "low_entry"),
                 tyre=(.46, .54), tonnes=.90, colour="RAL 9016", often=1.5, waist=lambda v: 1.17 if v.cab_size != "low_entry" else .92, about="Battery truck with a closed, smooth face", offered=True,
-                usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "cover", "left": ("traction", "skirts"), "right": ("traction", "skirts")})
+                usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "cover", "left": ("traction", "skirts"), "right": ("traction", "skirts")}, slots=SLOTS, hinges=hinges)

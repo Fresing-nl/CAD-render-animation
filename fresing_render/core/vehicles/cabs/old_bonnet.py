@@ -9,8 +9,9 @@ import numpy as np
 
 from .. import cab_kit
 from ..cab_kit import Body, Cab, CabSize, CabType, Link, Tapered, arc, cross, curve, less, pressing, soft_box, sym
-from ..kit import FRONT, SIDE, TOP, bar, both, circle, cutter, plate, rbox, rect, revolve, rounded, tube
+from ..kit import FRONT, SIDE, TOP, Door, bar, both, circle, cutter, plate, rbox, rect, revolve, rounded, tube
 from ..parts import dress, facing, number_plate, on_line, round_lamp, side_line, tagged
+from ..slots import Slot, about, corners
 from ..truck_frame import Cab as Module, Mount, Seam
 from ..wheels import fender_liner
 
@@ -95,6 +96,9 @@ def make(size="day", level="close", split=False, open_doors=(), length="long", m
     s.strip("ROOF GUTTER", "body", line, [(-.004, -.012), (.020, -.010), (.030, .006), (.024, .010), (.014, -.001), (-.004, .003)], "side")
     s.strip("BELT STRIP", "chrome", [(x, 1.912) for x in np.linspace(rear + .16, -.52, 21)], [(-.004, -.012), (.007, -.010), (.011, 0), (.007, .010), (-.004, .012)], "side")
     c.visor(s, 2.415, .780, reach=.200, drop=.045, sag=.020, off=.012, up=.012, feet=(.30, .70), mat="body")
+    for p in c.out:                                                                   # its feet go with it when it is changed for another
+        if p.name == "VISOR FOOT":
+            p.name = "SUN VISOR FOOT"
     if mirrors == "tubes":                                                            # a tall glass on a bow of tube from the door's hinges
         bow = [(-.545, 1.005, 2.300), (-.500, 1.180, 2.330), (-.470, 1.315, 2.300), (-.465, 1.330, 2.10), (-.470, 1.315, 1.865), (-.500, 1.180, 1.795), (-.530, 1.030, 1.800)]
         c.mirrors([((-.450, 1.300, 2.090), .34, .185, .060, 10, "black", ((-.47, .47),))], [(bow, .0095)], [((.05, .035, .06), (-.550, .985, 2.300)), ((.05, .035, .06), (-.530, 1.015, 1.800))], mat="chrome")
@@ -287,6 +291,39 @@ def seam(v):
     return Seam(back=r, roof=2.66, front=1.40 + d, width=2.51, frame=.985, side=min(-1.36, -1.36), behind=.03, mounts=mounts)
 
 
+# ---- what can be changed for another part (tasks/0903/PARTS-API.md): measured from the pieces above
+_T = ("truck", "old", "bonnet")
+_IRON = ((0, 0), (.2, -.002), (.4, -.008), (.55, -.026), (.70, -.060), (.82, -.110), (.92, -.170), (1.0, -.236), (1.08, -.315), (1.14, -.387), (1.19, -.455), (1.235, -.530))
+_FACE = ((0, 0), (.12, -.003), (.24, -.010), (.30, -.016), (.366, -.026))
+_PEAK = ((0, 0), (.25, -.005), (.50, -.019), (.65, -.033), (.78, -.048))
+_two = lambda line: tuple((-y, d) for y, d in line[:0:-1]) + line                         # noqa: E731
+
+
+def _short(i, at):
+    """With the short bonnet its nose and the bumper's middle stand further back; the wings do not."""
+    def sized(v):
+        d = NOSE[v.bonnet or "long"]
+        if i == "markers":
+            return {"at": (round(REAR[v.cab_size] + .13, 3), *at[1:])}
+        if not d:
+            return {}
+        out = {"at": (round(at[0] + d, 3), *at[1:])}
+        if i == "bumper":                                                                   # its ends stay at the wings
+            out["bow"] = _two(tuple((y, round(q - d * min(1, (y / 1.235) ** 2.2), 3)) for y, q in _IRON))
+        return out
+    return sized
+
+
+SLOTS = (
+    Slot("bumper", (1.360, 0, .795), corners(-1.235, -.085, 1.235, .085), drawn=("BUMPER", "NUMBER PLATE", "TOW HOOK"), on="frame", room=(.17, .12), tags=_T, bow=_two(_IRON), sized=_short("bumper", (1.360, 0, .795))),
+    Slot("headlamps", (.866, 1.010, 1.110), rounded(rect(-.182, -.118, .182, .118, 0), .035, 4).round(4).tolist(), drawn=("HEAD LAMP", "INDICATOR", "WING LAMP"), pair=True, room=(.14, .10), form="wing", tags=_T,
+         bow=((-.19, .010), (-.13, .005), (-.07, 0), (-.01, -.007), (.04, -.019), (.09, -.040), (.13, -.067), (.17, -.107), (.19, -.136)), lean=((-.13, .001), (-.07, .003), (0, 0), (.06, -.015), (.13, -.054))),
+    Slot("grille", (1.244, 0, 1.290), about((0, 0, 1.290), GRILLE), drawn=("GRILLE",), room=(.10, .05), tags=_T, bow=_two(_FACE), lean=((-.36, -.009), (-.19, -.002), (0, 0), (.16, -.003), (.36, -.021)), sized=_short("grille", (1.244, 0, 1.290))),
+    Slot("visor", (-.641, 0, 2.415), corners(-.780, -.110, .780, .030), drawn=("SUN VISOR",), open=False, room=(.10, .30), bare=True, tags=_T, bow=_two(_PEAK), lean=((-.110, .065), (-.055, .039), (-.025, .019), (0, 0), (.030, -.026))),
+    Slot("mirrors", (-.550, 1.005, 2.050), corners(-.08, -.32, .24, .30), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.05, .52), tags=_T, lean=((-.32, -.010), (-.10, -.035), (0, -.075), (.30, -.140))),
+    Slot("steps", (-.995, 1.150, .725), corners(-.305, -.343, .305, .343), look="side", drawn=("STEP",), pair=True, on="frame", room=(.35, .05), tags=_T),
+    Slot("markers", (-1.640, 1.046, 1.215), corners(-.068, -.022, .068, .022), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T, sized=_short("markers", (-1.640, 1.046, 1.215))),
+)
 MODULE = Module("old_bonnet", "Old, with a bonnet", lambda v: cab_kit.as_module("old_bonnet", v, length=v.bonnet or "long"), version=2, asks=("doors", "bonnet"), seam=seam, sizes=("day", "sleeper"),
                 bonnets=("long", "short"), tyre=(.50, .555), tonnes=-.20, colour="RAL 5024", often=.4, waist=lambda v: 1.30, about="A truck of the sixties and seventies: bonnet, round wings, a narrow cab", offered=True,
-                usual={"axles": "4x2", "body": "tractor", "tyre": "295/80R22.5", "rim": "old", "springs": "steel", "left": (["tank", {"style": "drum"}],), "right": ("battery",), "rear": ("lamps_round",), "roof": ("horns",)})
+                usual={"axles": "4x2", "body": "tractor", "tyre": "295/80R22.5", "rim": "old", "springs": "steel", "left": (["tank", {"style": "drum"}],), "right": ("battery",), "rear": ("lamps_round",), "roof": ("horns",)}, slots=SLOTS, hinges={"door_fl": Door((-.515, 1.015, 0), "z", -68)})

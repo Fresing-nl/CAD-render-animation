@@ -13,11 +13,11 @@ FRONT = ("outline", "bow", "lean")
 WHITE, RED, AMBER = "lens_white", "lens_red", "lens_amber"
 
 
-def simple(slot, look, name, mat, out=0.0, thick=.03, extra=None):
+def simple(slot, look, name, mat, out=0.0, thick=.03, extra=None, step=None):
     """``make`` of a plate over the whole outline, with ``extra(v, b)`` on it."""
     def make(v):
         b = Bench(v)
-        b.add(panel(v, look, name, mat, out=out, thick=thick))
+        b.add(panel(v, look, name, mat, out=out, thick=thick, step=step and v.pick(*step)))
         if extra:
             extra(v, b)
         return b.done()
@@ -51,9 +51,9 @@ def bumper(up):
     def extra(v, b):
         plate(up)(v, b)
         (a0, a1), (b0, _b1) = box(v)
-        if v.slot_wide > 2.2:                                          # a tube under it: the plate for a bull bar stands further out
+        if v.near and v.slot_wide > 2.2:                                          # a tube under it: the plate for a bull bar stands further out
             b.add(panel(v, "front", "BUMPER TUBE", "steel", ((-.9, b0 + .01), (.9, b0 + .01), (.9, b0 + .07), (-.9, b0 + .07)), (), out=.08, thick=.05))
-    return simple("bumper", "front", "BUMPER", "steel", thick=.05, extra=extra)
+    return simple("bumper", "front", "BUMPER", "steel", thick=.05, extra=extra, step=(.10, .24, .60))
 
 
 def camera(v):
@@ -64,11 +64,12 @@ def camera(v):
 
 
 STEEL = dict(slot="bumper", asks=(*FRONT, "slot_wide", "holes"), weight=0)
+CHANNEL = {**STEEL, "high": (.40, 1.0)}                                                       # (not where an old truck has its narrow channel)
 CABS = (
-    Part("plain_steel", "Plain steel bumper", bumper(-.20), **STEEL, fits=("truck",), mass=.05, ahead=lambda v: .08, gives=("towing_eye",), mounts=lambda v: {"bumper": Mount((.08, 0, .1), (1.0, 0, 0), 1.0, .32)}),
-    Part("plain_steel_round", "Plain steel bumper, round lamps", bumper(-.20), **STEEL, fits=("truck", "lamps_in_bumper"), mass=.06, ahead=lambda v: .08, gives=("towing_eye",),
+    Part("plain_steel", "Plain steel bumper", bumper(-.20), **CHANNEL, fits=("truck",), mass=.05, ahead=lambda v: .08, gives=("towing_eye",), mounts=lambda v: {"bumper": Mount((.08, 0, .1), (1.0, 0, 0), 1.0, .32)}),
+    Part("plain_steel_round", "Plain steel bumper, round lamps", bumper(-.20), **CHANNEL, fits=("truck", "lamps_in_bumper"), mass=.06, ahead=lambda v: .08, gives=("towing_eye",),
          openings={"headlamps": Opening((-.14, .86, .10), ROUND, fill="plain_round", form="round_34"), "foglamps": None}, mounts=lambda v: {"bumper": Mount((.08, 0, .1), (1.0, 0, 0), 1.0, .32)}),
-    Part("plain_front", "Plain bumper without a lower grille", bumper(-.20), **STEEL, fits=("truck",), openings={"intake": None}, mounts=lambda v: {"bumper": None}, ahead=lambda v: .08),
+    Part("plain_front", "Plain bumper without a lower grille", bumper(-.20), **CHANNEL, fits=("truck",), openings={"intake": None}, mounts=lambda v: {"bumper": None}, ahead=lambda v: .08),
     Part("plain_lamps", "Plain lamps", simple("headlamps", "front", "HEAD LAMP PLATE", "black", extra=lamps(HEAD)), slot="headlamps", asks=FRONT, wide=(.3, .6), high=(.2, .5), weight=0),
     Part("plain_round", "Plain round lamps", simple("headlamps", "front", "HEAD LAMP PLATE", "steel", extra=lamps(HEAD, size=.045)), slot="headlamps", asks=FRONT, forms=("round_34",), weight=0),
     Part("plain_grille", "Plain grille", simple("grille", "front", "GRILLE", "steel"), slot="grille", asks=FRONT, weight=0),

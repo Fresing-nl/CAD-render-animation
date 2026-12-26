@@ -22,7 +22,7 @@ from fresing_render.core.vehicles.chassis._kit import Bench
 from fresing_render.core.vehicles.kit import rbox
 
 SEEDS = int(os.environ.get("FRESING_SLOT_SEEDS", 160))
-TYPES = ("truck_long_round", "truck_site", "van_large", "van_city")
+TYPES = ("truck_electric", "truck_old_bonnet", "van_large", "van_city")
 FRAMES = {"truck": TF, "van": VF}
 SEEN = {}
 
@@ -190,9 +190,9 @@ def test_random_sets_of_parts(part):
 
 
 # ------------------------------------------------------------------------------------------------ lamps
-SETS = [("truck_long_round", {"headlamps": "plain_lamps"}), ("truck_long_round", {"foglamps": "plain_fog"}), ("truck_long_round", {"arches": "plain_arches"}),
-        ("truck_site", {}), ("truck_site", {"bumper": "plain_steel_round"}), ("truck_site", {"headlamps": "plain_lamps", "mirrors": "plain_camera", "markers": "plain_marker"}),
-        ("van_large", {"headlamps": "plain_lamps"}), ("van_large", {"taillamps": "plain_tail", "rearbumper": "plain_rear_step", "plateholder": "plain_holder"}),
+SETS = [("truck_electric", {"headlamps": "nose_eye"}), ("truck_electric", {"intake": "plain_intake"}), ("truck_electric", {"arches": "plain_arches"}),
+        ("truck_electric", {}), ("truck_electric", {"bumper": "plain_steel_round"}), ("truck_electric", {"headlamps": "nose_small", "mirrors": "plain_camera", "markers": "plain_marker"}),
+        ("van_large", {"headlamps": "nose_eye"}), ("van_large", {"taillamps": "plain_tail", "rearbumper": "plain_rear_step", "plateholder": "plain_holder"}),
         ("van_city", {}), ("van_city", {"headlamps": "plain_lamps", "foglamps": "plain_fog"})]
 NAMES = [f"{d}-{'-'.join(ch) or 'standard'}" for d, ch in SETS]
 MUST = ("dipped", "main", "front_position", "indicator", "tail", "stop", "rear_fog", "reflector_red", "reversing")
@@ -231,7 +231,7 @@ def test_no_vehicle_without_the_lamps_the_law_asks_for(shelf, why):
     kw = {"taken": {"takes": ("headlamps",)}, "closed": {"openings": {"headlamps": None}}, "fill gone": {"openings": {"headlamps": SL.Opening((0, .9, 0), SL.corners(-.1, -.1, .1, .1), "no_such_part")}}}[why]
     shelf(TF, cube("tester_one", "bumper", **kw))
     try:
-        sp, said = V.change_said(V.new("truck", design="truck_site"), bumper="tester_one")
+        sp, said = V.change_said(V.new("truck", design="truck_electric"), bumper="tester_one")
     except ValueError:
         return
     kinds = {q.kind for q in lamps_of(sp)}
@@ -267,8 +267,8 @@ def test_nothing_of_the_type_shows_through_a_part(design):
 
 
 @pytest.mark.parametrize("design,ch", (("van_city", {"rearbumper": "plain_rear_step", "at_rear": ["towbar"]}), ("van_large", {"rearbumper": "plain_rear_step", "at_rear": ["towbar"]}),
-                                       ("truck_site", {"bumper": "plain_steel", "front": ["bull_bar"]}), ("truck_long_round", {"visor": "plain_visor", "roof": ["light_bar"], "deflectors": "plain_corner"}),
-                                       ("truck_long_round", {"arches": "plain_arches", "steps": "plain_steps"})), ids=("tow bar", "tow bar, large", "bull bar", "light bar", "arches"))
+                                       ("truck_electric", {"bumper": "plain_steel", "front": ["bull_bar"]}), ("truck_electric", {"visor": "plain_visor", "roof": ["light_bar"], "hatch": "plain_hatch"}),
+                                       ("truck_electric", {"arches": "plain_arches", "steps": "plain_steps"})), ids=("tow bar", "tow bar, large", "bull bar", "light bar", "arches"))
 def test_a_part_and_what_stands_beside_it_are_not_in_one_place(design, ch):
     from manifold3d import Error, Manifold, Mesh
 
@@ -297,7 +297,7 @@ def test_a_part_for_cabs_and_one_for_vans_may_have_one_name(shelf):
     """The shelves are two (``plain_lamps`` is on both), the shapes in a project and on the disk are one lot: their keys must say which."""
     shelf(TF, cube("tester_two", "arches", .1))
     shelf(VF, cube("tester_two", "arches", .3))
-    keys = [{p.key for p in lay(new(d, arches="tester_two")).pieces() if p.kind == "part"} for d in ("truck_site", "van_large")]
+    keys = [{p.key for p in lay(new(d, arches="tester_two")).pieces() if p.kind == "part"} for d in ("truck_electric", "van_large")]
     assert not keys[0] & keys[1]
 
 
@@ -310,7 +310,7 @@ def test_a_front_bumper_leaves_the_rear_where_it_is(ch):
 def test_core_and_slices_in_any_order():
     """Whatever was drawn before, and at which level: core, slices and what went are the type."""
     rnd, jobs = random.Random(5), []
-    for d in ("truck_site", "van_city"):
+    for d in ("truck_electric", "van_city"):
         jobs += [(new(d, bumper="plain_steel", mirrors="plain_camera"), level, split) for level, split in (("light", False), ("light", True))]
     rnd.shuffle(jobs)
 
@@ -358,7 +358,7 @@ def test_a_text_with_nonsense_in_a_slot(design):
 def test_a_part_that_is_gone_comes_back(shelf):
     colour = TF.Field("colour", "Colour", (TF.Option("steel", "Steel"), TF.Option("black", "Black")))
     p = shelf(TF, cube("tester_three", "bumper", fields=(colour,)))
-    text = V.write(new("truck_site", bumper=p.id, bumper_colour="black"))
+    text = V.write(new("truck_electric", bumper=p.id, bumper_colour="black"))
     TF.drop("part", p.id)
     sp = V.read(text)
     assert V.write(sp) == text and len(V.problems(sp)) == 1
@@ -368,7 +368,7 @@ def test_a_part_that_is_gone_comes_back(shelf):
 
 
 def test_another_type_another_build():
-    sp = new("truck_site", bumper="plain_steel_round", visor="none", arches="plain_arches")
+    sp = new("truck_electric", bumper="plain_steel_round", visor="none", arches="plain_arches")
     for d in ("truck_long_round", "truck_town", "truck_old_bonnet"):
         out, said = V.change_said(sp, design=d)
         assert V.problems(out) == [] and said and all(sentence(t) for t in said)

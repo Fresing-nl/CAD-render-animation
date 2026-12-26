@@ -38,6 +38,11 @@ def assembled(kind: str, size: str = "", level: str = "close", pose=None, bare=F
     size = {"sleeper_low": "sleeper"}.get(size, size)
     sp, _said = V.change_said(sp, **{**({"cab": size} if size else {}), "roof": [], **dict(choices)})
     lay = F.FRAME.layout(sp)
+    from fresing_render.core.vehicles.slots import SLOTS
+    if set(dict(choices)) & set(SLOTS) and not pose:                                                               # parts in its slots (tasks/0903/PARTS-API.md): as the app puts it together
+        m = modular.joined([p for p in lay.pieces() if not (bare and p.kind in ("thing", "body"))], lay.axle_list(), level, False, F.BUDGET)
+        m.cab = c
+        return m.parts, m.lamps, m, sp
     rest = [p for p in lay.pieces() if p.kind != "cab" and not (bare and p.kind in ("thing", "body"))]            # bare: to see what is between cab and frame
     m = modular.joined(rest, lay.axle_list(), "light" if level == "distant" else level, False, F.BUDGET)
     up = (0.0, 0.0, lay.drop)

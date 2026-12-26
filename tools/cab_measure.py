@@ -188,7 +188,7 @@ STEPS = {                                                                       
         ("Joint between hatch and bumper", "20 – 25 (drawing)", lambda m, r: edge(m, "HATCH", 2, "min") - edge(m, "BUMPER", 2, "max")),
         ("Hatch before the band under the screen", "15 – 40 (photograph)", lambda m, r: r.front(0, 1.67, "HATCH") - r.front(0, 1.75, "COWL")),
         ("Tray behind the hatch", "20 – 40 (photograph)", lambda m, r: r.front(0, 1.54, "HATCH") - r.front(0, 1.512, "GRILLE")),
-        ("Line of light behind the hatch", "8 – 25 (photograph)", lambda m, r: r.front(.60, 1.640, "HATCH") - r.front(.60, 1.606, "DAY LIGHT")),
+        ("Line of light behind the hatch", "8 – 25 (photograph)", lambda m, r: r.front(.60, 1.640, "HATCH") - r.front(.60, 1.606, "LIGHT LINE LAMP")),
         ("Bumper corner before its middle", "10 – 20 (photograph)", lambda m, r: edge(m, "BUMPER CORNER", 0, "max", (1, .93, .02)) - edge(m, "BUMPER", 0, "max", (1, .87, .02)) + .004),
         ("Grille behind its frame", "40 – 100 (rule)", lambda m, r: edge(m, "INTAKE FRAME", 0, "max", (1, 0, .3)) - edge(m, "INTAKE MESH", 0, "max", (1, 0, .3))),
         ("Lip behind the bumper", "20 – 40 (drawing)", lambda m, r: edge(m, "BUMPER", 0, "max", (1, 0, .3)) - edge(m, "LOWER LIP", 0, "max", (1, 0, .3))),

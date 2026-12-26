@@ -1620,8 +1620,9 @@ def ribs(ys, z0, z1, w, out, rear, soft=.025):
 
 # --------------------------------------------------------------------------------------------- with a bonnet (task 0883d)
 # what nobody sees of it from 25 metres, and from 70
-UNSEEN += ("COWL SLOT", "BUMPER BOLT", "BONNET CATCH", "INNER WING", "INDICATOR RIM", "CAB MOUNT", "CAB SILL", "BUMPER IRON")
-FAR_UNSEEN += (*UNSEEN[-8:], "BONNET LOUVRE", "BONNET LINE", "BONNET STRIP", "WING EDGE", "SCREEN BAR", "WING LAMP", "HEAD LAMP POCKET", "GRILLE RIB", "LIGHT LINE")
+UNSEEN += ("COWL SLOT", "BUMPER BOLT", "BONNET CATCH", "INNER WING", "INDICATOR RIM", "CAB MOUNT", "CAB SILL", "BUMPER IRON", "SUN VISOR FOOT", "BUMPER BACK")
+HIDDEN += ("BUMPER BACK",)
+FAR_UNSEEN += (*UNSEEN[-10:], "BUMPER RECESS", "BONNET LOUVRE", "BONNET LINE", "BONNET STRIP", "WING EDGE", "SCREEN BAR", "WING LAMP", "HEAD LAMP POCKET", "GRILLE RIB", "LIGHT LINE MIDDLE")
 
 
 @dataclass
