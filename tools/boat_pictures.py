@@ -23,10 +23,11 @@ SENSOR = 36.0
 LOOKS = ("day", "dusk", "dry", "grey")
 
 
-def shots(s):
+def shots(s, shape=.625):
     """{name: (at, aim, lens, look, {set-up})} for a boat of size ``s``."""
     L, b, a = s.length, s.bow, s.stern
     m = (a + b) / 2
+    tall = max(1.0, (s.height + 1.2) / (.80 * shape * L))                                       # a short boat with a tall mast: further off, and aimed higher
     out = {
         "bow": ((b + L * .62, L * .80, 3.4), (m + 1.2, 0, 2.6), 46, "day", {}),
         "side": ((m, L * 1.95, 4.2), (m, 0, 3.1), 62, "day", {}),
@@ -46,6 +47,11 @@ def shots(s):
         "grey_house": ((b - 4.2, 7.0, 6.3), (b - 18.2, 0, 5.2), 42, "grey", {}),
         "grey_deck": ((b - 1.4, -2.9, 6.1), (b - 14.5, .7, 3.2), 26, "grey", {}),
     }
+    if tall > 1:
+        for n in ("bow", "side", "stern", "dusk", "dusk_stern", "grey"):
+            at, aim, *rest = out[n]
+            up = max(aim[2], s.height * .5 - .7)
+            out[n] = (tuple(q + (p - q) * tall for p, q in zip(at[:2], aim[:2])) + (at[2] + (tall - 1) * 3,), (*aim[:2], up), *rest)
     return out
 
 
@@ -256,6 +262,7 @@ def render(a):
     from fresing_render.blender import boats as B
     from fresing_render.core import boats as C
     from fresing_render.core.boats import bake
+    B.FOLDER[0] = ""                                                                   # drawn anew every time: the code may have changed since
     scene = bpy.context.scene
     os.makedirs(a.out, exist_ok=True)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
@@ -276,7 +283,7 @@ def render(a):
     else:
         base.update(json.loads(a.set))
     s = d.size(base)
-    todo = shots(s)
+    todo = shots(s, a.shape)
     if a.cam:
         q = json.loads(a.cam)
         todo["fit"] = (q["at"], q["aim"], q["lens"], a.look, {}, q.get("roll", 0))
