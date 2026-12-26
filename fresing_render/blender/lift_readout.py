@@ -79,6 +79,9 @@ class Readout:
     # -- the reach circle -------------------------------------------------------------------------------------------
     def _ring(self, scene, crane, load) -> None:
         """The furthest radius at which the hook can be put down on the crane's ground with a capacity in the chart."""
+        rig = self.checks.rig
+        if getattr(rig, "frame", False):               # an A-frame reaches along its tilt only: no circle
+            return
         rows = [float(r) for c in self.checks.charts for r in c.radius]
         if not rows:
             return
@@ -86,20 +89,31 @@ class Readout:
         centre = np.array(self.checks.rig.slew_centre(self.values), float)           # model, mm
         c = (M @ np.r_[centre / 1000.0, 1.0])[:3]
         bottom = lifting.above_load(scene, load, rigging=False, crane=crane)
-        d = np.array(bottom[:2] - c[:2]) if bottom is not None else np.array((1.0, 0.0))
-        d = d / (np.linalg.norm(d) or 1.0)
+        d = bottom[:2] - c[:2] if bottom is not None else np.array((1.0, 0.0))
+        first = math.atan2(d[1], d[0])
         z = self._ground + self.up
 
-        def ok(r):
-            p = np.array((c[0] + d[0] * r, c[1] + d[1] * r, z))
+        def ok(a, r):
+            p = np.array((c[0] + r * math.cos(a), c[1] + r * math.sin(a), z))
             got = core.at_point(self.checks, self.values, _model(M, p), self.boom)
             return got.why not in (core.OUT, core.NO_CAPACITY) and got.capacity is not None
-        far = core.reach(ok, max(rows) + 2.0)
+        far = None
+        for turn in range(8):                          # towards the load; a slew range (deck crane) may not go there
+            a = first + turn * math.pi / 4.0
+            far = core.reach(lambda r: ok(a, r), max(rows) + 2.0)
+            if far is not None:
+                break
         if far is None:
             return
+        slew = rig.role.get("slew")
+        lo, hi = rig.limits(slew) if slew else (-360.0, 360.0)
+        limited = hi - lo < 359.0
+        angles = np.linspace(0.0, 2.0 * math.pi, RING)
+        pts = [(float(c[0] + far * math.cos(a)), float(c[1] + far * math.sin(a)), self._ground + 0.05)
+               for a in angles]
+        can = [not limited or ok(float(a), far) for a in angles]
         SHOWN["reach"] = far
-        SHOWN["ring"] = [(float(c[0] + far * math.cos(a)), float(c[1] + far * math.sin(a)), self._ground + 0.05)
-                         for a in np.linspace(0.0, 2.0 * math.pi, RING)]
+        SHOWN["ring"] = [q for i in range(RING - 1) if can[i] and can[i + 1] for q in (pts[i], pts[i + 1])]
 
     # -- the mouse ----------------------------------------------------------------------------------------------------
     def move(self, context, event) -> None:
@@ -152,11 +166,11 @@ class Readout:
             if self.hung:                       # the load rides along: the pose is what it is
                 return core.at_pose(self.checks, self.values)
             return core.at_point(self.checks, self.values, _model(M, self.target), self.boom)
-        from .ops_lifting import surface_hit
-        hit = surface_hit(context, asked[1], asked[2], self._ignore, self._ground)
+        from .ops_lifting import surface_ob
+        hit = surface_ob(context, asked[1], asked[2], self._ignore, self._ground)
         if hit is None:
             return None
-        p = np.array(lifting.rest_point(context.scene, hit[0]), float)
+        p = np.array(lifting.rest_point(context.scene, hit[0], hit[2]), float)
         p[2] += self.up
         return core.at_point(self.checks, self.values, _model(M, p), self.boom)
 
@@ -188,7 +202,7 @@ def _draw_ring() -> None:
     sh = gpu.shader.from_builtin("UNIFORM_COLOR")
     gpu.state.blend_set("ALPHA")
     under = lifting_path._under()
-    batch = batch_for_shader(sh, "LINE_STRIP", {"pos": ring})
+    batch = batch_for_shader(sh, "LINES", {"pos": ring})
     for width, colour in ((6.0, under), (2.5, lifting_path.MARK_RGB)):
         if colour is None:
             continue

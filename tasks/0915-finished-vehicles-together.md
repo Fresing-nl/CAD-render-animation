@@ -1,6 +1,6 @@
 # 0915 – The finished vehicle tasks onto `main` together
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/blissful-sagan-1mh2iq`
 **Area:** `core/vehicles/`, `blender/vehicles.py` and what the branches below bring; `tools/merge_train.py` (one option). **Nobody else merges these branches meanwhile.**
 
 ## Goal

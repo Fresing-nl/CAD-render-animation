@@ -50,6 +50,8 @@ def at_pose(checks, values: dict) -> Spot:
         out.why = NO_CHART
     elif ro.chart is None:
         out.why = "no chart for this set-up"
+    elif ro.capacity is None and ro.tilt:
+        out.why = NO_CAPACITY
     elif ro.capacity is None:
         longest = max((float(r) for r in ro.chart.radius), default=0.0)
         out.why = OUT if ro.radius > longest else NO_CAPACITY
@@ -63,7 +65,7 @@ def at_point(checks, values: dict, target_mm, boom_m: float | None = None) -> Sp
                    load_kg=max(p.load_kg, 0.0) * max(p.contingency, 0.0), hook_block_kg=p.hook_block_kg,
                    boom_m=boom_m)
     if not a.ok:
-        return Spot(radius=a.radius, status=lifting.RED, why=OUT)
+        return Spot(radius=a.radius or None, status=lifting.RED, why=OUT)      # an A-frame gives none
     return at_pose(checks, {**values, **a.values})
 
 
