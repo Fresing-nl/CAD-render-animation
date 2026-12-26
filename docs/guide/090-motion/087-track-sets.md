@@ -29,6 +29,7 @@ pivots, and every track runs as far as the ground passes under it.
 | --- | --- |
 | Rests on its sets | The frame lies as well as it can on all pivots, so it leans with a slope. What is left – on rough ground four pivots never lie in one plane – is said per set in mm, for example "Front left 34 mm". |
 | Stays level | The frame stays upright; a cylinder at each set takes up the difference, as far as its stroke. |
+| No pivots | The tracks stand fast in the frame, as on an excavator. The machine lies as its tracks lie: it climbs a stone, balances and tips over. The app picks this by itself for two tracks without a pin. |
 
 **Let it move**
 
@@ -40,12 +41,31 @@ pivots, and every track runs as far as the ground passes under it.
 
 The sets follow the ground when you press **Build & play**: nothing is worked out while it plays or renders.
 
+<a id="track-stones"></a>
+#### Over stones, planks and kerbs
+
+<img class="wide" src="img/view_track_stones.jpg" alt="A test machine without pivots on a stone and a plank: the shoes lie over them between the rollers">
+
+The shoes of a track lie on what is under them. A stone between two rollers lifts the shoes there by a few centimetres, until the
+chain is tight; from then on it lifts the machine. The chain keeps its length: the upper run hangs in a bow and gets tight or loose.
+
+- There is nothing to switch on: **Build & play** does it where the ground is uneven. On even ground a track stays as it was.
+- Stones, planks and kerbs are any objects under the way: parts of a model, the app's own props, or a shape you made.
+- It works for tracks from the CAD file and for tracks the app [made](#make-track).
+- A machine without pivots tips over slowly at the top, never in a jump.
+- **On the [live ground](#live-ground):** tick the tracks there with **Presses** on. They go in a little – 1 cm in gravel, 1.5 cm in
+  wet sand, 2 cm in clay, 3 cm in dry sand, 6 cm in mud – and leave their print. The machine rides on the ground as it was before
+  anything was dug, so its own share or bucket never lifts it.
+
+It looks right, but it is no calculation of forces, ground pressure or stability.
+
 **Good to know**
 
 - The ground is read under the whole track. A hollow shorter than the track is bridged, as with a real one.
 - A set at the end of its tilt or stroke, or with nothing under it, is named after a Build with the frames in which it happens.
 - A track that cannot reach down – the edge of a trench, a hump under the middle – is said with how far it hangs.
-- The ground is read every 10 cm. On a rail or a post narrower than that a track can sink up to 4 cm.
+- The ground is read every 10 cm, and every 3 cm where something lies on it. On a sharp stone a shoe can still go in 1 – 2 cm.
+- Much rough ground makes a Build longer: 60 seconds with 900 stones under eight tracks took 10 s on a test machine, 4 s before.
 - Changed something in the steps, made the machine larger or smaller, or removed one of its joints? Press **Set it up again**. A Build
   says so too.
 - Copy the machine and the copy is set up too; add its tracks again in Tracks and belts – tracks are not copied.

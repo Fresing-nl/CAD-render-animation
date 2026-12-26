@@ -323,6 +323,8 @@
  ["crab steering", ["crane-road", "vehicle-presets"]],
  ["let the tracks of a machine tilt with the ground", ["track-sets"]],
  ["set up a tracked machine", ["track-sets"]],
+ ["a track drives over a stone", ["track-stones"]],
+ ["machine without pivots climbs a kerb", ["track-stones", "track-sets"]],
  ["what if the disk is full", ["queue", "image-size"]],
  ["room on the disk for a long render", ["queue"]],
  ["the truck dips its nose when it brakes", ["vehicle-ride"]],

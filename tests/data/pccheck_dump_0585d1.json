@@ -1738,6 +1738,22 @@
    "code": "39ac9a9319535a8a"
   },
   {
+   "id": "motion.track_stones",
+   "title": "Tracks over a stone and a plank",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented machine with two tracks fast in its frame, the tracks made by the app: it is set up as a machine without pivots, drives over a stone, a plank and two small stones – the shoes give between the rollers, the machine climbs, balances and tips over without a jump – and Stop puts it back",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_track_stones",
+   "code": "270ef6c114e84473"
+  },
+  {
    "id": "motion.vehicle_presets",
    "title": "A vehicle preset, and a crane ready for the road",
    "since": "0.2.682",
@@ -8309,6 +8325,7 @@
   "motion_toolchange",
   "motion_track_drive",
   "motion_track_sets",
+  "motion_track_stones",
   "motion_tracks",
   "motion_vehicle_drive",
   "motion_vehicle_presets",
@@ -8589,6 +8606,7 @@
    "motion.made_chains",
    "motion.track_sets",
    "motion.ground_cables",
+   "motion.track_stones",
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
@@ -9206,6 +9224,7 @@
     "motion.made_chains",
     "motion.track_sets",
     "motion.ground_cables",
+    "motion.track_stones",
     "motion.vehicle_presets",
     "motion.vehicle_drive",
     "motion.vehicle_ride",
@@ -9677,6 +9696,7 @@
     "tour.vehicle_ride_car",
     "tour.track_sets",
     "tour.ground_cables",
+    "tour.track_stones",
     "tour.vehicle_preset",
     "tour.vehicle_ride_truck",
     "tour.crane_road",
@@ -9979,6 +9999,7 @@
    "motion.made_chains",
    "motion.track_sets",
    "motion.ground_cables",
+   "motion.track_stones",
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
