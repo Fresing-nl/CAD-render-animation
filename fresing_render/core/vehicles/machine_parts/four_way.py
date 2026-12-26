@@ -38,7 +38,7 @@ def fork(m, r, w, drive):
         return
     leg = rounded([(-r * .26, -r * .24), (r * .26, -r * .24), (r * .46, z), (-r * .46, z)], [r * .24, r * .24, .004, .004], 5)
     m.add(slab("WHEEL FORK", "blackpaint", leg, SIDE, y - t / 2, y + t / 2, .005),
-          slab("WHEEL FORK", "blackpaint", rounded([(-r * .46, y - t / 2), (r * .46, y - t / 2), (r * .46, .0), (r * .30, w * .42), (-r * .30, w * .42), (-r * .46, 0)], [.002, .002, .05, .06, .06, .05], 3), TOP, z - .004, z + .018, .004),
+          slab("WHEEL FORK", "blackpaint", rounded([(-r * .46, y - t / 2), (r * .46, y - t / 2), (r * .46, .0), (r * .30, w * .42), (-r * .30, w * .42), (-r * .46, 0)], [.002, .002, .05, .06, .06, .05], 5), TOP, z - .004, z + .018, .004),
           turned("SLEWING RING", "castiron", [(0, .046), (r * .44, .046), (r * .46, .040), (r * .46, .016)], 28).moved(L.UP, (0, 0, z)),
           turned("WHEEL MOTOR", "blackpaint", [(0, .0), (r * .30, 0), (r * .32, -.01), (r * .32, -.05 - .05 * drive), (r * .24, -.07 - .05 * drive), (0, -.07 - .05 * drive)], 24).moved(t=(0, y + t / 2, 0)))
     if m.close:
@@ -76,7 +76,7 @@ def chassis(m, v):
         if s > 0 and m.near:
             m.add(rbox("STEP", "blackpaint", (a - b, .170, .020), ((a + b) / 2, y - .088, u + .11), .004, 1), few([rbox("STEP TOOTH", "zinc", (.012, .140, .006), (x, y - .088, u + .122), .001, 1) for x in np.linspace(b + .03, a - .03, 10)]),
                   rbox("STEP", "blackpaint", (a - b, .170, .020), ((a + b) / 2, y - .088, H - .010), .004, 1), few([rbox("STEP TOOTH", "zinc", (.012, .140, .006), (x, y - .088, H + .002), .001, 1) for x in np.linspace(b + .03, a - .03, 10)]))
-        m.add(slab("FRAME BEAM", "greypaint", np.array([(xb - .05, u), (X1 - .10, u), (X1 - .012, u + .09), (X1 - .012, H), (xb - .05, H)]), SIDE, *sorted((s * gh, s * (gh + .030))), .004))
+        m.add(slab("FRAME BEAM", "greypaint", rounded([(xb - .05, u), (X1 - .012, u), (X1 - .012, H), (xb - .05, H)], [.004, .10, .004, .004], 14 if m.close else 5), SIDE, *sorted((s * gh, s * (gh + .030))), .004))
         m.add(tube("WHEEL PIVOT", "castiron", [(0, s * yw, 1.985 * R + .006), (0, s * yw, zt)], .030, 12))
         # over the front wheel: the plate its ring turns in, and the deck's edge round it
         m.add(rbox("WHEEL PLATE", "chassis", (fr + X1 - .01, y - gh - .03, H - zt), ((X1 - .01 - fr) / 2, s * (gh + y) / 2, (H + zt) / 2), .004, 1))
@@ -114,7 +114,7 @@ def chassis(m, v):
         m.add(L.shell("MIDDLE COVER", "body", [(rect(X0 + .012, hy + .012, xb - .06, gh + .010, .02, 5), TOP, 0, 9), (side, SIDE, -9, 9)], .020))
         m.add(turned("FUEL CAP", "plastic", [(0, .040), (.030, .040), (.038, .034), (.040, .012), (.044, 0), (0, 0)], 30, 26).moved(L.UP, (xb - .24, -.16, mz - .005)), turned("OIL CAP", "plastic", [(0, .030), (.022, .030), (.028, .025), (.030, .008), (.034, 0), (0, 0)], 26, 26).moved(L.UP, (xb - .24, .16, mz - .005)))
         c0, c1 = X0 + .22, hx - .08                                   # the engine's door on the side
-        m.add(L.cover("ENGINE DOOR", "body", rounded([(c0, D - .01), (c1, D - .01), (c1, ht - .11), (c0, ht - .11)], .05, 7), yl - .002, -1, .006), L.vents(((c0 + c1) / 2 + .02, -yl - .001, D + .36), (0, -1, 0), (1, 0, 0), (c1 - c0) * .60, .17, 6),
+        m.add(L.cover("ENGINE DOOR", "body", rounded([(c0, D - .01), (c1, D - .01), (c1, ht - .11), (c0, ht - .11)], .05, 7), yl - .002, -1, .006), L.vents(((c0 + c1) / 2 + .02, -yl - .001, D + .28), (0, -1, 0), (1, 0, 0), (c1 - c0) * .60, .17, 6),
               [K.hinge((x, -yl, ht - .108), (1, 0, 0), (0, -1, 0), .085, .008) for x in (c0 + .15, c1 - .15)])
         m.add([p.moved(t=((c0 + c1) / 2, -yl - .002, D + .08)) for p in (slab("LATCH", "plastic", rounded([(-.055, -.026), (.055, -.026), (.055, .026), (-.055, .026)], .012, 4), SIDE, -.006, .002, .003), slab("LATCH", "blackpaint", rounded([(-.036, -.012), (.036, -.012), (.036, .012), (-.036, .012)], .006, 3), SIDE, -.012, -.004, .002))])
         ex, ey = hx - .16, hy - .13                                   # the exhaust
@@ -130,7 +130,7 @@ def chassis(m, v):
         tow_pin(m, (X0 - .001, 0, D - .035), -1)
         L.signs(m, [("warn", .075, (-fr - .16, y + .003, u + .16), (0, 1, 0)), ("round", .075, (-fr - .26, y + .003, u + .16), (0, 1, 0)), ("hook", .055, (-fr - .09, y + .003, H - .10), (0, 1, 0)), ("load", .10, (hx + .001, (hy - yl) / 2, ht - .20), (1, 0, 0)),
                     ("warn", .075, (hx + .001, (hy - yl) / 2 - .14, ht - .20), (1, 0, 0))])
-        m.add(_name("FR F%d" % round(v.lifts * 10), .080, ((c0 + c1) / 2 - .13, -yl - .0035, ht - .20), (0, -1, 0)))
+        m.add(_name("FR F%d" % round(v.lifts * 10), .080, ((c0 + c1) / 2 - .13, -yl - .0045, ht - .23), (0, -1, 0)))
         L.badge(m, (X0 + .011, 0, D + .14), (-1, 0, 0), .060)
     else:
         m.add(rbox("HOOD", "body", (hx - X0, yl + hy, ht - H), ((hx + X0) / 2, (hy - yl) / 2, (ht + H) / 2), 0, 0), rbox("HOOD", "body", (xb - .07 - X0, 2 * gh, D + .42 - H), ((xb - .07 + X0) / 2, 0, (D + .42 + H) / 2), 0, 0), tube("EXHAUST", "castiron", [(hx - .16, hy - .13, ht), (hx - .16, hy - .13, v.top - .2)], .045, 5))

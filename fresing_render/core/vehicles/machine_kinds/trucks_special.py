@@ -21,7 +21,7 @@ def side_plan(g) -> Plan:
     face = y - g.deckw
     return Plan(rear, nose, .30, D - .025, D, ((xm + gh + nose) / 2, (face - y) / 2), (nose - xm - gh, g.width - g.deckw), (xm, 0.0, .2), 1.3, face, tool_wide=2 * gh - .23,
                 mounts={"hood": Mount((rear + .5, (face - y) / 2, D + .595), half=.25)}, exhaust=(rear + .4, -y + .2, D + .6),
-                solids=((xm + gh, nose, y, .30, D - .03, False), (rear, xm - gh, y, .30, D - .03, False)))
+                solids=((xm + gh - .075, nose, y, .30, D - .03, False), (rear, xm - gh + .075, y, .30, D - .03, False)))
 
 
 def four(lifts, wheelbase, width, top, deckh, deckl, r1, w1, r2, w2, reach=1.2, often=1):
@@ -37,7 +37,7 @@ def four_plan(g) -> Plan:
     rear, nose = -g.wheelbase - g.r2 - .10, .22
     face, gh = nose - g.deckl, (.68 + .03 * g.lifts) / 2 + .125
     return Plan(rear, nose, .19, D - .02, D, ((rear + face) / 2, (gh + y) / 2), (face - rear, y - gh), (face, 0.0, .2), 1.0, face, tool_wide=2 * gh - .19,
-                mounts={"hood": Mount((rear + .45, -(gh + y) / 2, D + .655), half=.25)}, exhaust=(face - .2, -gh - .15, D + .66), solids=((face, nose, (gh,), .30, D - .03, False),))
+                mounts={"hood": Mount((rear + .45, -(gh + y) / 2, D + .655), half=.25)}, exhaust=(face - .2, -gh - .15, D + .66), solids=((face, nose, (gh - .075,), .19, D - .03, False),))
 
 
 MODULES = (

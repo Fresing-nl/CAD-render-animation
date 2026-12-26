@@ -184,15 +184,15 @@ def cabin(m, x0, x1, y0, y1, z0, zt, sill, door=-1, rake=.10, mat="body", roof="
     fx = lambda z: x1 - lean(z)                                                           # noqa: E731
     prof = [(x0, z0), (x1, z0), (x1, low - .02), (x1 - rake, zr), (x0, zr)]
     plan = soft([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], .055)
-    ws = rounded([(y0 + .065, low), (y1 - .065, low), (y1 - .065, zr - .075), (y0 + .065, zr - .075)], .055, 7)
-    rw = rounded([(y0 + .075, rear_low), (y1 - .075, rear_low), (y1 - .075, zr - .085), (y0 + .075, zr - .085)], .055, 7)
-    side = lambda a, b, z, g=0.0: rounded([(a, z), (fx(z) - b, z), (fx(zr - .085) - b, zr - .085 - g), (a, zr - .085 - g)], .055, 7)              # noqa: E731
+    ws = rounded([(y0 + .065, low), (y1 - .065, low), (y1 - .065, zr - .075), (y0 + .065, zr - .075)], .060, 7 if m.close else 5)
+    rw = rounded([(y0 + .075, rear_low), (y1 - .075, rear_low), (y1 - .075, zr - .085), (y0 + .075, zr - .085)], .060, 7 if m.close else 5)
+    side = lambda a, b, z, g=0.0: rounded([(a, z), (fx(z) - b, z), (fx(zr - .085) - b, zr - .085 - g), (a, zr - .085 - g)], .060, 7 if m.close else 5)              # noqa: E731
     sw = side(x0 + .085, .085, sill)
     da, db = door_x or (x0 + .075, .070)
-    do = rounded([(da, z0 + .05), (fx(low) - db, z0 + .05), (fx(low) - db, low), (fx(zr - .055) - db, zr - .055), (da, zr - .055)], .05, 7)
+    do = rounded([(da, z0 + .05), (fx(low) - db, z0 + .05), (fx(low) - db, low), (fx(zr - .055) - db, zr - .055), (da, zr - .055)], .06, 8 if m.close else 5)
     ys, yo = (y1, y0) if door < 0 else (y0, y1)                       # the wall without a door, the one with it
     so = -1 if door < 0 else 1
-    qw = [side(x0 + .075, fx(sill) - da + .075, sill)] if da - x0 > .27 and not m.light else []                 # a window between the door and the rear post
+    qw = [rounded([(x0 + .075, sill), (da - .075, sill), (da - .075, zr - .085), (x0 + .075, zr - .085)], .035, 10 if m.close else 4)] if da - x0 > .27 and not m.light else []                 # a window between the door and the rear post
     holes = [(rounded([(x0 + t, y0 + t), (x1 - t, y0 + t), (x1 - t, y1 - t), (x0 + t, y1 - t)], .03, 4), TOP, z0 + .03, zr - .001, .002),
              (ws, FRONT, x1 - rake - .12, x1 + .1, .010), (rw, FRONT, x0 - .1, x0 + .10, .010), (sw, SIDE, *sorted((ys - so * -.10, ys + so * -.10)), .010), (do, SIDE, *sorted((yo - so * .10, yo + so * .10)), .008)]
     k = np.hypot(rake, zr - low + .02) / (zr - low + .02)
@@ -217,13 +217,13 @@ def cabin(m, x0, x1, y0, y1, z0, zt, sill, door=-1, rake=.10, mat="body", roof="
         m.add([p.moved(P[0], P[1]) for p in pane_in(name + nm, np.array([(-s * a, z) for a, z in o]), None, deep=.026)])
     # ---- the door
     d = K.grown(do, -.007)
-    dw = rounded([(da + .065, sill - .10), (fx(sill - .10) - db - .065, sill - .10), (fx(zr - .12) - db - .065, zr - .12), (da + .065, zr - .12)], .05, 7)
+    dw = rounded([(da + .065, sill - .10), (fx(sill - .10) - db - .065, sill - .10), (fx(zr - .12) - db - .065, zr - .12), (da + .065, zr - .12)], .06, 8 if m.close else 5)
     a, b = sorted((yo - so * .034, yo + so * .004))
     m.add(slab(name + " DOOR", mat, d, SIDE, a, b, .007, holes=[dw]) if m.near else slab(name + " DOOR", mat, [(da, z0 + .05), (x1 - db, z0 + .05), (x1 - db, sill - .10), (da, sill - .10)], SIDE, a, b, 0))
     P = plane((0, yo - so * .001, 0), (-so, 0, 0), (0, 0, 1))
     m.add([p.moved(P[0], P[1]) for p in pane_in(name + " DOOR WINDOW", np.array([(-so * q, z) for q, z in dw]), None, deep=.018)])
     if m.near:
-        m.add(slab("DOOR SEAL", "seal", K.grown(do, .001), SIDE, *sorted((yo - so * .040, yo - so * .018)), .002, holes=[K.grown(do, -.022)]))
+        m.add(slab("DOOR SEAL", "seal", K.grown(do, .001), SIDE, *sorted((yo - so * .040, yo - so * .018)), 0, holes=[K.grown(do, -.022)]))
         for z in (z0 + .20, sill + .02, zr - .22):
             m.add(L.K.hinge((da - .004, yo + so * .002, z), (0, 0, 1), (0, so, 0), .080, .008))
         hx = fx(sill - .10) - db - .035
