@@ -9,12 +9,12 @@ import numpy as np
 
 from ..machine_frame import Arm, Body, Drive, Mount, Place, Run, Shape
 from . import _lift as L
-from ._kit import Number, back_of
+from ._kit import Number
 from ._lift import FLAT, FRONT, SIDE, TOP, K, against, ball_box, bolt, both, cast, circle, cross, drawn, ext, few, grown, hit, join, laid, less, letters, many, meet, rbox, rect, revolve, rod, rounded, shell, slab, soft, stuck, tube, turned, unit, wide   # noqa: F401
 from .lift_mast import Way, height, stand, tall
 from .runs import four
-from .truck_small import mast_scale, mast_wide
-from .truck_small_lift import MOVES, rim_of
+from .truck_small import axles, mast_scale, mast_wide, tilt_rams
+from .truck_small_lift import MOVES, joined_up, rim_of
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "lifts", "seat", "clear", "face", "arm_wide")
 
@@ -31,13 +31,16 @@ def lines(v) -> SimpleNamespace:
     q.xw = -.060 - .3 * (q.r1 - .29)                          # the cowl's front
     q.yh = q.y - .115                                         # the hood is narrower than the chassis
     q.zc = q.f + .13                                          # the chassis' side boxes
-    q.yc = tilt_y(v)
+    q.yc, q.three = tilt_y(v), False
     return q
 
 
 def tilt_y(v) -> float:
-    s = mast_scale(v)
-    return mast_wide(v) / 2 - .055 * s
+    return ears_y(v) - (.083 * mast_scale(v) + .022)
+
+
+def ears_y(v) -> float:
+    return mast_wide(v) / 2 - .040 * mast_scale(v)
 
 
 # --------------------------------------------------------------------------------------------- the body
@@ -96,8 +99,8 @@ def body(m, v):
     lamps_rear(m, v, q)
     # ---- the exhaust under it
     if m.near:
-        m.add(tube("EXHAUST", "castiron", K.bent([(-q.wb + .10, .20, q.u + .12), (q.x + .20, .24, q.u + .10), (q.x + .05, .26, q.u + .050), (q.x - .012, .265, q.u + .035)], .05), .0215, 18, spline=0))
-        m.add(slab("EXHAUST", "dark", circle(0, 0, .0185, 18), FLAT, 0, .001, 0).moved(*against((q.x - .0125, .265, q.u + .035), (-1, 0, -.24))))
+        m.add(tube("EXHAUST", "castiron", K.bent([(-q.wb + .10, .20, q.u + .12), (q.x + .30, .24, q.u + .11), (q.x + .13, .26, q.u + .050), (q.x + .060, .265, q.u + .035)], .05), .0215, 18, spline=0))
+        m.add(slab("EXHAUST", "dark", circle(0, 0, .0185, 18), FLAT, 0, .001, 0).moved(*against((q.x + .0595, .265, q.u + .035), (-1, 0, -.21))))
     # ---- the engine's hood: folded sheet, louvres, a latch; the seat stands on it
     hood = soft([(q.xj + .004, q.zc - .02), (q.xr, q.zc - .02), (q.xr, q.d - .055), (q.xr - .050, q.d), (q.xj + .004, q.d)], [.004, .004, .045, .045, .010])
     lou = []
@@ -120,11 +123,15 @@ def body(m, v):
         # the tanks' fillers in the chassis' sides
         m.add(turned("FILLER CAP", "blackpaint", [(0, .026), (.024, .026), (.030, .020), (.030, .0), (0, .0)], 28).moved(L.UP, (q.xj + .13, q.y - .055, q.zc)), few(rbox("FILLER GRIP", "blackpaint", (.052, .010, .010), (q.xj + .13, q.y - .055, q.zc + .030), .003, 1)))
         name = "FR %d" % round(v.lifts * 10)
+        x0, x1, z0, z1 = q.xj + .055, q.xr - .005, q.u + .165, q.zc - .070                          # the tank's plate, screwed on
+        xm = (x0 + x1) / 2
+        hh = .085 * k
         for s in L.BOTH:
-            x = (q.xj + .26 * k + q.xr) / 2
-            hh = .070 * k
-            m.add([laid(p.moved(t=(-wide(name, hh) / 2, -hh / 2, 0)), against((x, s * q.yh, q.zc + (q.d - q.zc) * .56), (0, s, 0))) for p in letters(name, hh, "white", .20, .0010)])
-            m.add(few([laid(p, against((q.xj + .10, s * q.y, q.zc - .075), (0, s, 0))) for p in L.sticker("warn", .044)]))
+            m.add(slab("TANK PLATE", "body", rect(x0, z0, x1, z1, .018, 4), SIDE, *sorted((s * (q.y - .004), s * (q.y + .0035))), .0025))
+            m.add(few([p for i, x in enumerate((x0 + .022, xm, x1 - .022)) for z in (z0 + .022, z1 - .022) for p in bolt((x, s * (q.y + .0035), z), (0, s, 0), .0075)]))
+            m.add([laid(p.moved(t=(-wide(name, hh) / 2, -hh / 2, 0)), against((xm, s * (q.y + .0035), (z0 + z1) / 2 + .01), (0, s, 0))) for p in letters(name, hh, "white", .20, .0010)])
+            m.add(few([laid(p, against((q.xj + .10, s * q.y, q.zc - .036), (0, s, 0))) for p in L.sticker("warn", .040)]))
+            m.add(L.seam((q.xj + .012, s * q.y, q.u + .118), (q.xf - .008, s * q.y, q.u + .118), (0, s, 0), .0035))          # the frame's rail under it
         flat = plane_y(q.y)
         scuffs(m, flat, [((x, s * 1.2, z), (0, -s, 0), r, i) for s in (1, -1) for i, (x, z, r) in enumerate(((q.xf - .03, q.u + .11, .020), (q.xf - .055, q.f - .175, .015), ((q.xj + q.xf) / 2, q.u + .085, .026), (q.xr + .025, q.zc - .02, .012)))])
     # ---- step, floor plates
@@ -147,17 +154,21 @@ def plane_y(y):
 
 
 def scuffs(m, h, rows):
-    """Places where the paint is gone, down to dark iron: uneven spots."""
+    """Places where the paint is gone, down to dark iron: a spot with smaller ones round it and a scratch or two."""
     if not m.close:
         return
     for at, to, r, seed in rows:
         g = np.random.default_rng(int(seed) + 17)
-        a = np.linspace(0, 2 * math.pi, 15, endpoint=False)
-        o = np.stack([np.cos(a) * r * g.uniform(.55, 1.5, 15), np.sin(a) * r * g.uniform(.25, .70, 15)], 1)
-        p, n = hit(h, at, to)
-        if not np.isfinite(p).all() or abs(p @ unit(*to) - np.asarray(at) @ unit(*to)) > 2:
-            continue
-        m.add(stuck([slab("SCUFF", "castiron", K._ccw(o), FLAT, 0, .0006, 0)], h, against(p, n)))
+        for j in range(5):
+            size, off = (r, np.zeros(2)) if j == 0 else (r * g.uniform(.15, .38), g.uniform(-2.4, 2.4, 2) * r * [1, .5])
+            n = 13
+            a = np.linspace(0, 2 * math.pi, n, endpoint=False)
+            flat_ = g.uniform(.10, .18) if j > 2 else g.uniform(.35, .7)
+            o = np.stack([np.cos(a) * size * (2.4 if j > 2 else 1), np.sin(a) * size * flat_ * (2 if j > 2 else 1)], 1) * g.uniform(.62, 1.35, (n, 1)) + off
+            p, d = hit(h, at, to)
+            if not np.isfinite(p).all() or np.linalg.norm(p - np.asarray(at)) > 1.5:
+                continue
+            m.add(stuck([slab("SCUFF", "castiron", K._ccw(o), FLAT, 0, .0005, 0)], h, against(p, d)))
 
 
 def lamps_rear(m, v, q):
@@ -174,6 +185,7 @@ def lamps_rear(m, v, q):
 
 def front(m, v, q):
     """The cowl with its sheet folded back, the fenders of flat plate, the frame that carries the mast."""
+    axles(m, v, q, ears_y(v), .044)
     k = q.k
     n = v.nose
     yi = q.yc - .055 * mast_scale(v)
@@ -272,20 +284,19 @@ def seat(m, v, q):
     m.add(cast("SEAT CUSHION", "vinyl", K.Sd(lambda P: c.f(P - np.stack([0 * P[:, 0], 0 * P[:, 0], dent(P)], 1)), c.lo, c.hi), .008, even=1.5))
     b = meet(ext(soft([(x - .190, z + .175), (x - .225, z + .455), (x - .245, z + .480), (x - .285, z + .470), (x - .262, z + .175)], [.02, .03, .02, .03, .02]), SIDE, -2, 2, 0), ext(soft([(y - .225, z + .165), (y + .225, z + .165), (y + .205, z + .485), (y - .205, z + .485)], [.05, .05, .09, .09]), FRONT, -9, 9, 0), .028)
     m.add(cast("SEAT BACK", "vinyl", b, .008, even=1.5))
-    m.two([]), m.add([tube("SEAT FRAME", "blackpaint", K.bent([(x - .19, y + s * .15, z + .036), (x - .255, y + s * .15, z + .040), (x - .278, y + s * .15, z + .24), (x - .292, y + s * .15, z + .40)], .04), .011, 12) for s in L.BOTH])
+    m.add([tube("SEAT FRAME", "blackpaint", K.bent([(x - .19, y + s * .15, z + .036), (x - .255, y + s * .15, z + .040), (x - .278, y + s * .15, z + .24), (x - .292, y + s * .15, z + .40)], .04), .011, 12) for s in L.BOTH])
     m.add(few([rbox("BELT BUCKLE", "blackpaint", (.045, .012, .070), (x - .13, y - .248, z + .12), .004, 1), rbox("BELT BUCKLE", "gasred", (.020, .008, .014), (x - .13, y - .255, z + .14), .002, 1), rbox("SEAT BELT", "seal", (.046, .003, .30), (x - .15, y + .240, z + .11), .001, 1).moved(np.eye(3), (0, 0, 0))]))
 
 
 def controls(m, v, q):
     """A big thin wheel on a long upright column, three levers with balls beside it, pedals, the hand brake."""
     y = q.ys
-    c = np.array([q.xs + .400, y, q.d + .365])
-    t = unit(-.36, 0, .933)
+    c = np.array([q.xs + .440, y, q.d + .355])
+    t = unit(-.27, 0, .963)
     R1 = np.stack([unit(*np.cross([0, 1.0, 0], t)), [0, 1.0, 0], t], 1)
     n = 44 if m.close else 20 if m.near else 9
     a = np.linspace(0, 2 * math.pi, n, endpoint=False)
     m.add(tube("STEERING WHEEL", "gloss", np.stack([.190 * np.cos(a), .190 * np.sin(a), 0 * a], 1), .0115, 10 if m.close else 6, closed=True, node="steer").moved(R1, c))
-    m.steer = (tuple(c.tolist()), tuple(t.tolist())) if False else m.steer
     foot = (q.xw - .075, y, q.f)
     m.add(tube("COLUMN", "blackpaint", [c - t * .025, foot], .021, 16 if m.close else 6))
     if m.light:
@@ -328,7 +339,7 @@ def wheel(m, v):
     b, k, f = W / 2, rim / .205, v.driven
     n = 22 if R > .28 else 18
     bl = BLOCK + [[(u + .5, -y) for u, y in o[::-1]] for o in BLOCK]
-    m.add(K.tyre(R, W, rim, [(o, 0) for o in bl], n, .013, crown=.075, text="FR  %d-%d" % (round(W * 100) * 10, round(rim * 2 / .0254)), bulge=.03))
+    m.add(K.tyre(R, W, rim, [(o, 0) for o in bl], n, .013, crown=.075, bulge=.03))
     face = b * (.50 if f else .34)
     N = 44 if m.close else 24 if m.near else 10
     X = lambda P: [(r * k, y) for r, y in P]                                                       # noqa: E731
@@ -340,6 +351,8 @@ def wheel(m, v):
     if m.light:
         return
     m.add(turned("HUB", "castiron", X([(0, face + (.040 if f else .055)), (.046, face + (.040 if f else .055)), (.056, face + (.032 if f else .046)), (.062, face), (.078, face - .008), (.078, face - .02), (0, face - .02)]), 36))
+    if not f:
+        m.add(turned("KNUCKLE", "castiron", [(0, b * .2), (.16 * R, b * .2), (.16 * R, -b * .7), (.11 * R, -b * .85), (.11 * R, -b - .045), (0, -b - .045)], 20 if m.close else 10))
     e = max(.75, k)
     nut = lambda s: revolve("WHEEL NUT", "zinc", [(0, .016 * s), (.011 * s, .016 * s), (.014 * s, .012 * s), (.014 * s, 0)], 6, "y", 20)                  # noqa: E731
     m.add(K.around([nut(e).moved(t=(.098 * k, face - .014, 0))], 5), few(K.around([nut(.66 * e).moved(t=(.168 * k, face + .011, 0))], 10, .1)), few(K.around([revolve("RIM HOLE", "dark", [(0, .0006), (.013 * k, .0006), (.013 * k, 0)], 16).moved(t=(.132 * k, face - .0038, 0))], 5, .3)))
@@ -348,10 +361,8 @@ def wheel(m, v):
 def way(v) -> Way:
     s = mast_scale(v)
     deep = .125 * s
-    x0 = v.face - back_of(v) - .040 * s - .018 - deep
-    cr = .029 * s
-    z1 = max(v.floor + .020, v.tyre_r + .20 * s)
-    return Way(2, "small", v.height or 3.0, s, deep, .058 * s ** .7, mast_wide(v), min(v.width - .05, .90 + .07 * v.lifts), tilt=(0.0, v.tyre_r * .985), cylinders=(round(x0 - .030 - cr - (.34 + .10 * s), 4), round(tilt_y(v), 4), round(v.floor - .115, 4), round(z1, 4), round(cr, 4)), middle=True, side=False)
+    fx, _y, fz, mz, cr = tilt_rams(v, .125)
+    return Way(2, "small", v.height or 3.0, s, deep, .058 * s ** .7, mast_wide(v), min(v.width - .05, .90 + .07 * v.lifts), tilt=(0.0, v.tyre_r * .985), cylinders=(fx, round(tilt_y(v), 4), fz, mz, cr), ears=round(ears_y(v), 4), middle=True, side=False)
 
 
 def work(v):
@@ -362,7 +373,9 @@ def work(v):
 
 
 def rig(v, base):
-    r = stand(v, base, way(v))
+    o = way(v)
+    r = stand(v, base, o)
+    joined_up(v, r, o)
     r.moves = [L_MOVE(v), MOVE_TILT]
     return r
 
@@ -390,7 +403,7 @@ def gas(m, v):
 ROWS = ("wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "steer")
 MODULES = (
     Body("truck_old_body", "Old forklift, square", body, asks=ASKS), Place("truck_old_guard", "Roof guard of square tube", guard, asks=ASKS, mounts=mounts, gives=("roof",)),
-    Shape("truck_old_wheel", "Old forklift's wheel", wheel, asks=("tyre_r", "tyre_w", "tyre", "driven")), Run("truck_old_four", "Four wheels, old rims", None, asks=ROWS, wheels=four, steers=("rear",), angle={"rear": 72.0}, wheel="truck_old_wheel", second="truck_old_wheel"),
+    Shape("truck_old_wheel", "Old forklift's wheel", wheel, asks=("tyre_r", "tyre_w", "tyre", "driven")), Run("truck_old_four", "Four wheels, old rims", None, asks=ROWS, wheels=four, steers=("rear",), angle={"rear": 72.0}, wheel="truck_old_wheel", second="truck_old_wheel", beam=False),
     Arm("truck_old_mast", "Mast with one cylinder in the middle", None, asks=("lifts", "face", "arm_wide", "width", "tyre_r", "floor", "top", "door", "nose"), work=work, rig=rig, moves=(MOVES[0], MOVE_TILT), high=lambda v: height(way(v)), wide=.50, gives=("lifts_forks",),
         stands={"half": {"lift": .5}, "up": {"lift": 1.0}}, fields=(Number("height", "Lifts to", 2.0, 4.5, .05),)),
     Drive("truck_old_gas", "Gas", gas, asks=("bottle",), gives=("engine", "bottle")))

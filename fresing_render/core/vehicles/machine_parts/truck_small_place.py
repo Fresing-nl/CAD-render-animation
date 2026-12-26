@@ -11,7 +11,7 @@ from ..kit import Door
 from ..machine_frame import Mount, Place
 from . import _lift as L
 from ._lift import FLAT, FRONT, SIDE, TOP, K, bolt, both, cast, circle, cross, drawn, ext, faired, few, grown, laid, less, m3, meet, pane_in, rbox, rect, revolve, rounded, sheet, shell, slab, soft, tube, turned, unit   # noqa: F401
-from .truck_small import ASKS, hoodline, lines
+from .truck_small import ASKS, beside_tyre, hoodline, lines
 
 LEAN = .062                                                    # the sides lean in by this per metre
 T = .050                                                       # the pressed frame's depth across
@@ -230,7 +230,7 @@ def inside(m, v, q, cabin):
     m.add(cast("COLUMN", "plastic", col, .011, tol=2), tube("COLUMN", "blackpaint", [c - t * .10, c - t * .012], .024, 16), few(tube("COLUMN LEVER", "plastic", [c - t * .055 + [0, .02, 0], c - t * .055 + [.02, .13, .01], c - t * .050 + [.03, .19, .02]], [.006, .006, .009], 8)))
     # a small wall of instruments to the right of the column
     zd = c[2] - .29
-    y0, y1 = -q.y + .115, c[1] - .16
+    y0, y1 = -min(q.y - .115, beside_tyre(q)), c[1] - .16
     dash = ext(soft([(xw - .006, q.f + .01), (xw - .012, zd + .010), (xw - .150, zd + .022), (xw - .215, zd - .060), (xw - .185, q.f + .20), (xw - .10, q.f + .01)], [.01, .04, .05, .05, .10, .02]), SIDE, y0, y1, .022)
     m.add(cast("DASH", "plastic", dash, .012, tol=2))
     m.add([p.moved(t=(q.xa - .175, c[1], q.f)) for p in _pedals()])

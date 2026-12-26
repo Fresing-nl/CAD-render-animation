@@ -5,14 +5,14 @@ import math
 
 import numpy as np
 
-from ..machine_arm import Move
+from ..machine_arm import Move, Put
 from ..machine_frame import Arm, Drive, Run, Shape
 from . import _lift as L
 from ._kit import Number, back_of
 from ._lift import FLAT, FRONT, SIDE, TOP, K, bolt, both, cast, circle, drawn, ext, few, join, less, pin, plate_, rbox, rect, revolve, rounded, slab, soft, tube, turned    # noqa: F401
-from .lift_mast import FREE, STAGES, Way, height, stand, tall
+from .lift_mast import FREE, GAP, STAGES, Way, height, stand, tall
 from .runs import four, three
-from .truck_small import mast_scale, mast_wide, tilt_y
+from .truck_small import ears_y, mast_scale, mast_wide, tilt_rams
 
 
 # --------------------------------------------------------------------------------------------- wheels
@@ -26,14 +26,13 @@ def rim_of(v) -> float:
 
 @drawn("wheel")
 def wheel(m, v):
-    """The left wheel, its outer side +y: a solid tyre with heavy lugs or one with air, a pressed disc in its rim, a hub with its nuts."""
+    """The left wheel (the right one is its mirror image: no letters on it), its outer side +y: a solid tyre with heavy lugs or one with air, a pressed disc in its rim, a hub with its nuts."""
     R, W, rim = v.tyre_r, v.tyre_w, rim_of(v)
     air = v.tyre == "air"
     lug = AIR if air else LUG
     other = [(u + .5, -y) for u, y in lug[::-1]]
     n = 26 if air else 21 if R > .26 else 17
-    size = "%d-%d" % (round(W * 1000 / 10) * 10, round(rim * 2 / .0254))
-    m.add(K.tyre(R, W, rim, [(lug, 0), (other, 0)], n, (.016 if air else .021) * (R / .366) ** .5, crown=.060, text=("FR AIR  " if air else "FR SOLID  ") + size, bulge=.035 if air else 0))
+    m.add(K.tyre(R, W, rim, [(lug, 0), (other, 0)], n, (.016 if air else .021) * (R / .366) ** .5, crown=.060, bulge=.035 if air else 0))
     b, k = W / 2, rim / .205
     f = v.driven
     face = b * (.56 if f else .38)
@@ -48,6 +47,7 @@ def wheel(m, v):
         m.add(turned("HUB", "castiron", X([(0, face + .034), (.040, face + .034), (.052, face + .028), (.060, face + .012), (hub - .012, face + .004), (hub, face - .004), (hub, face - .02), (0, face - .02)]), 40), turned("HUB CAP", "zinc", X([(0, face + .038), (.012, face + .038), (.016, face + .035), (.016, face + .02), (0, face + .02)]), 20))
     else:
         m.add(turned("HUB", "castiron", X([(0, face + .050), (.034, face + .050), (.044, face + .044), (.050, face + .018), (.062, face + .010), (hub, face - .002), (hub, face - .02), (0, face - .02)]), 40))
+        m.add(turned("KNUCKLE", "castiron", [(0, b * .2), (.16 * R, b * .2), (.16 * R, -b * .7), (.11 * R, -b * .85), (.11 * R, -b - .045), (0, -b - .045)], 20 if m.close else 10))
     e = max(.72, k)
     nut = [revolve("WHEEL NUT", "zinc", [(.0, .024 * e), (.0075 * e, .024 * e), (.0085 * e, .022 * e), (.0085 * e, .016 * e), (.0145 * e, .015 * e), (.0165 * e, .012 * e), (.0165 * e, 0)], 6, "y", 20), revolve("WHEEL NUT", "zinc", [(0, .004), (.021 * e, .003), (.022 * e, 0)], 10)] if m.close else [revolve("WHEEL NUT", "zinc", [(.0, .018 * e), (.0165 * e, .018 * e), (.0165 * e, 0)], 6, "y", 20)]
     c = (.106 if f else .090) * k
@@ -60,11 +60,8 @@ def way(v) -> Way:
     s, n = mast_scale(v), int(v.stages)
     deep, wall = .135 * s, .060 * s ** .7
     lift = v.height or 3.0
-    x0 = v.face - back_of(v) - .040 * s - .018 - deep
-    cr = .030 * s
-    z1 = max(v.floor + .025, v.tyre_r + .20 * s)
-    fx = x0 - .030 - cr - (.34 + .10 * s)
-    return Way(n, v.free, lift, s, deep, wall, mast_wide(v), min(v.width - .05, .88 + .075 * v.lifts), tilt=(0.0, v.tyre_r * .985), cylinders=(round(fx, 4), round(tilt_y(v), 4), round(v.floor - .115, 4), round(z1, 4), round(cr, 4)))
+    fx, y, fz, mz, cr = tilt_rams(v)
+    return Way(n, v.free, lift, s, deep, wall, mast_wide(v), min(v.width - .05, .88 + .075 * v.lifts), tilt=(0.0, v.tyre_r * .985), cylinders=(fx, y, fz, mz, cr), ears=round(ears_y(v), 4))
 
 
 MOST = {2: 5.0, 3: 7.0}
@@ -86,9 +83,43 @@ def work(v):
 MOVES = (Move("lift", "Forks at", 0.0, 7.0, "m", .01, .08), Move("tilt", "Mast tilted back", -6.0, 9.0, "°", .5), Move("side", "Forks to the left", -.10, .10, "m", .01))
 
 
+def joined_up(v, r, o):
+    """What holds the chain wheels on the ties behind them and the forks' bars on the carriage."""
+    b, s = v.face - back_of(v), o.s
+    x0 = b - .040 * s - .018 - o.deep
+    for p in [p for p in r.puts if p.shape == "lm_wheel" and p.on.startswith("mast")]:
+        k = int(p.on[5:] or 1) - 1
+        xb = x0 + GAP * k + .007
+        rc = p.v["r"]
+        r.puts.append(Put("truck_hanger", {"long": round(p.at[0] - xb, 4), "r": rc, "wide": p.v["wide"]}, p.on, p.at, "arm"))
+    r.puts.append(Put("truck_hooks", {"r": round(s, 3), "high": round(.46 * s, 3), "thick": round(.040 * s, 3), "wide": round(o.wide * .5, 3)}, "carriage", (b, 0.0, .05), "arm"))
+
+
+@drawn("arm")
+def hanger(m, v):
+    """Under a tie: the block a chain wheel's lugs are welded to. 0 = the wheel's middle; ``long`` = back to the tie."""
+    if m.light:
+        return
+    w, z = v.wide / 2 + .015, v.r + .030
+    m.add(slab("CHAIN WHEEL BLOCK", "blackpaint", rounded([(-v.long, z - .022), (v.r * .2, z - .022), (v.r * .2, z), (-v.long, z)], .004, 3), SIDE, -w, w, .002),
+          slab("CHAIN WHEEL BLOCK", "blackpaint", rect(-v.long, -v.r * .6, min(-v.r * 1.02, -v.long + .012), z, .003, 2), SIDE, -w, w, .002))
+
+
+@drawn("arm")
+def hooks(m, v):
+    """The slides the forks' bars run on: 0 = their front, at the carriage's foot."""
+    if m.light:
+        return
+    s, z, t = v.r, v.high, v.thick
+    for y in (1, -1):
+        for zz, h in ((.095 * s, .060 * s), (z - .072 * s, .050 * s)):
+            m.add(rbox("FORK BAR SLIDE", "greased", (t * .40, v.wide * .28, h), (-t * .88, y * v.wide * .36, zz), .003, 1))
+
+
 def rig(v, base):
     o = way(v)
     r = stand(v, base, o)
+    joined_up(v, r, o)
     back = 7.0 if v.lifts < 2.01 else 8.0
     r.moves = [Move("lift", "Forks at", 0.0, o.lift, "m", .01, .08), Move("tilt", "Mast tilted back", -5.0, back, "°", .5), Move("side", "Forks to the left", -.09, .09, "m", .01)]
     return r
@@ -141,7 +172,8 @@ ROWS = ("wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "steer")
 FIELDS = (STAGES, FREE, Number("height", "Lifts to", 2.0, 7.0, .05))
 MODULES = (
     Shape("truck_wheel", "Forklift wheel", wheel, asks=("tyre_r", "tyre_w", "tyre", "driven")),
-    Run("truck_four", "Four wheels", None, asks=ROWS, wheels=four, steers=("rear",), angle={"rear": 80.0}, wheel="truck_wheel", second="truck_wheel"),
-    Run("truck_three", "Three wheels, the rear pair together", None, asks=ROWS, wheels=three, steers=("rear",), angle={"rear": 88.0}, most=2.0, pair=True, wheel="truck_wheel", second="truck_wheel"),
+    Shape("truck_hanger", "Chain wheel's block", hanger, asks=("long", "r", "wide")), Shape("truck_hooks", "Slides of the forks' bars", hooks, asks=("r", "high", "thick", "wide")),
+    Run("truck_four", "Four wheels", None, asks=ROWS, wheels=four, steers=("rear",), angle={"rear": 80.0}, wheel="truck_wheel", second="truck_wheel", beam=False),
+    Run("truck_three", "Three wheels, the rear pair together", None, asks=ROWS, wheels=three, steers=("rear",), angle={"rear": 85.0}, most=2.0, pair=True, wheel="truck_wheel", second="truck_wheel", beam=False),
     Arm("truck_mast", "Mast", None, asks=("lifts", "face", "arm_wide", "width", "tyre_r", "floor", "top", "door", "nose"), work=work, rig=rig, moves=MOVES, high=lambda v: height(way(v)), wide=.50, gives=("lifts_forks",), stands={"half": {"lift": .5}, "up": {"lift": 1.0}}, fields=FIELDS),
     Drive("truck_battery", "Battery", battery, gives=("battery",)), Drive("truck_diesel", "Diesel", diesel, gives=("engine",)), Drive("truck_gas", "Gas", gas, asks=("bottle",), gives=("engine", "bottle")))

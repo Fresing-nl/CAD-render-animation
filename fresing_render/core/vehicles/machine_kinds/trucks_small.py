@@ -88,5 +88,5 @@ MODULES = (
     Machine("truck_old", "Old gas forklift", None, kind=("forklift", "Forklift"), offered=False, sizes=OLD, plan=plan_old, steers=("rear",), tyres=("solid", "air"),
             has={"body": ("truck_old_body",), "drive": ("truck_old_gas",), "run": ("truck_old_four",), "place": ("truck_old_guard",), "arm": ("truck_old_mast",), "tool": TOOLS}, usual={"size": "2_5"}, colour="RAL 1006",
             about="Forty years old and still at work: square sheet, one cylinder in the middle of the mast, the bottle across the back.", often=1.0,
-            starts={"s_old_25": ("Old gas forklift, 2.5 t", dict(paint=OLDYELLOW, dirt=.55, size="2_5", tyre="air", arm_height=3.0, tool_long=1.10, tool_guard="yes")),
-                    "s_old_15": ("Old gas forklift, 1.5 t", dict(paint=OLDBLUE, dirt=.5, size="1_5", tyre="solid", arm_height=3.0, tool_long=1.00, things=["beacon"]))}))
+            starts={"s_old_25": ("Old gas forklift, 2.5 t", dict(paint=OLDYELLOW, dirt=.75, size="2_5", tyre="air", arm_height=3.0, tool_long=1.10, tool_guard="yes")),
+                    "s_old_15": ("Old gas forklift, 1.5 t", dict(paint=OLDBLUE, dirt=.7, size="1_5", tyre="solid", arm_height=3.0, tool_long=1.00, things=["beacon"]))}))
