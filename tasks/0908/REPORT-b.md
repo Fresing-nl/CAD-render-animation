@@ -24,7 +24,7 @@ Nothing touches or hangs loose in digging, far and transport pose; the tests of 
 
 **Open, not 0908b's**
 - Telescopic boom: its ring and brackets touch the tanks and the tool's hoses by 12 – 32 mm; sliding stick: collar against the hose brackets 15 mm; thumb and peel grab against tools folded in: `digger_arms_more.py`, `tilt_heads.py` (0908a / 0908c).
-- `test_machine_looks.py` (0891b's older state here): see below.
+- `test_machine_looks.py` (forklift, 0891b): one check fails here by 2.4 mm at a wheel arch, as in round 1: this branch holds an older state of 0891b. The 9 others pass. It settles when 0891b is on `main`.
 
 ## Round 1
 
