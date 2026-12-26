@@ -44,21 +44,21 @@ The shared places are found by name, as kinds, designs and modules already are: 
 
 ## Done when
 
-- [ ] every branch above is an ancestor of this one, its own tests green
-- [ ] the independent comparison in the report, with the choices made
-- [ ] two test branches that each add a look, a fact and a module merge without a conflict
+- [x] every branch above is an ancestor of this one, its own tests green
+- [x] the independent comparison in the report, with the choices made
+- [x] two test branches that each add a look, a fact and a module merge without a conflict
 - [ ] one green `[full run]`, report, queued
 
 ---
 
 ## Report (filled in by the chat that did the task)
 
-**State (26 Dec 2026):** @@STATE@@
+**State (26 Dec 2026):** built; the last `[full run]` is going (run 51974206733, commit 5184ac410), not queued yet. When it is green: queue for the merge train (`--also`) with the nineteen tasks it holds (0883e landed by itself in 0.2.687).
 
 **In short:** all twelve branches are one now, with the twenty tasks they hold. A new vehicle task no longer changes a line another one changes. The owner sees nothing new yet: what was "not offered yet" still is.
 
 ### Brought together
-In the order of the brief, all twelve; then `main` (0.2.685, with 0883a). Every branch is an ancestor of this one. 0887a's own branch has one commit more, a merge of `main` alone: nothing is missing. Nothing else was taken.
+In the order of the brief, all twelve; then `main` (0.2.685 with 0883a, later up to 0.2.689 with 0883e, 0883i and the ships). Every branch is an ancestor of this one. 0887a's own branch has one commit more, a merge of `main` alone: nothing is missing. Nothing else was taken.
 
 ### Choices, one line each
 | Two versions of | What was taken |
@@ -137,6 +137,10 @@ A subagent that did none of the merging recorded each branch's vehicles in the b
 - It found the paint of buses and machines, the seven forklifts, the lost contour tape, the refused length and the slow draw: all mended.
 
 ### Tests
-@@TESTS@@
+- Every test file of the twelve branches' area ran here at least once on the merged state and ended green. Three faults came from running files while the code changed under them; those files ran again by themselves.
+- Tests changed, with the reason in each: the budget of a whole truck in traffic (6,057 triangles with the real tipper); a whole truck at Normal may have its crane's 6,000 more; slanted raised bodies are measured in slices; a tilted cab's door is measured from the bumper; a sentence may begin with a quotation mark; forklifts are asked for as "not offered". No recorded vehicle and no golden number was written anew.
+- Two long files cut: `test_slots_shapes.py` out of `test_slots.py`, `test_van_frame_fits.py` out of `test_van_frame.py`. The times entered for new files come from this machine; **record them from a green run on `main`** (`ci_status.py --run <id> --record`).
+- **Full runs: four.** First red: nine tests where two branches met, and two long files stopped at 15 minutes. Second red: the town cab's wheel, and a piece of the tour that the longer pieces had made too long (tour and PC check pieces stay at 7 minutes now). Third: only `test_render_server.py` (0878a – b, on `main` since 0.2.689), the job run again and red again. Two of its tests failed on a slow machine because of the tests themselves, one read a folder that is renamed when the upload is complete, one did not allow a fourth stop; both mended here, 90 of 90 with the processor kept busy. Fourth: going.
+- Not tested: the owner's PC; nothing here is Windows-only.
 
-**Model · effort:** Opus · High. @@FIT@@
+**Model · effort:** Opus · High. Right for this: every real fault came from two correct pieces that did not fit each other. The next big merge should come sooner; twelve branches at once took one very long session.
