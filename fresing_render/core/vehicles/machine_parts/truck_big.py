@@ -509,7 +509,7 @@ def head(m, name, at, s):
 def heavy_place(m, v):
     q = lines(v)
     o = q.cab
-    f = C.shell(m, o)
+    f = C.shell(m, o, v.doors)
     C.fit_out(m, o)
     m.box(o.x0, o.x1 - .1, o.half, o.z0, o.z1)
     if m.light:
@@ -527,4 +527,4 @@ def roof_mounts(v):
     return C.roof_mounts(o)
 
 
-MODULES = (Body("big_heavy", "Heavy truck", heavy, asks=ASKS, budget=MOST["body"]), Weight("heavy_weight", "Cast round the rear wheels", heavy_weight, asks=ASKS, budget=MOST["weight"]), Drive("heavy_diesel", "Diesel", heavy_drive, asks=ASKS, budget=MOST["drive"]), Place("heavy_cab", "Closed cab in the middle", heavy_place, asks=ASKS, budget=MOST["cab"], mounts=roof_mounts))
+MODULES = (Body("big_heavy", "Heavy truck", heavy, asks=ASKS, budget=MOST["body"]), Weight("heavy_weight", "Cast round the rear wheels", heavy_weight, asks=ASKS, budget=MOST["weight"]), Drive("heavy_diesel", "Diesel", heavy_drive, asks=ASKS, budget=MOST["drive"]), Place("heavy_cab", "Closed cab in the middle", heavy_place, asks=(*ASKS, "doors"), budget=MOST["cab"], gives=("roof", "door"), mounts=roof_mounts))

@@ -210,4 +210,4 @@ def cab_mounts(v):
 
 
 MODULES = (Body("rough_body", "High above the ground", body, asks=ASKS, budget=MOST["body"]), Weight("rough_tail", "Cast across the back", tail, asks=ASKS, budget=MOST["weight"]), Drive("rough_diesel", "Diesel", diesel, asks=ASKS, budget=MOST["drive"]),
-           Place("rough_canopy", "Open, under a canopy", canopy, asks=ASKS, budget=MOST["cab"], mounts=canopy_mounts), Place("rough_cab", "Slim closed cab", closed, asks=ASKS, budget=MOST["cab"], mounts=cab_mounts))
+           Place("rough_canopy", "Open, under a canopy", canopy, asks=ASKS, budget=MOST["cab"], mounts=canopy_mounts), Place("rough_cab", "Slim closed cab", closed, asks=(*ASKS, "doors"), budget=MOST["cab"], gives=("roof", "door"), mounts=cab_mounts))

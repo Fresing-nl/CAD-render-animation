@@ -277,7 +277,7 @@ def cab_place(m, v):
 
 
 def closed_place(m, v, q, o):
-    f = C.shell(m, o)
+    f = C.shell(m, o, v.doors)
     engine_front(m, v, q)
     x, z = v.seat[0], q.place
     m.add(C.seat(m, (x, 0, z - .006)))
@@ -307,4 +307,4 @@ def cab_mounts(v):
 
 
 MODULES = (Body("mid_body", "Two steps up", mid, asks=ASKS, budget=MOST["body"]), Weight("mid_weight", "Cast, round at the back", mid_weight, asks=ASKS, budget=MOST["weight"]), Drive("mid_diesel", "Diesel, exhaust standing up", mid_drive, asks=ASKS, budget=MOST["drive"]),
-           Place("mid_guard", "Open, under a guard", guard_place, asks=ASKS, budget=MOST["cab"], mounts=guard_mounts), Place("mid_cab", "Closed cab on the hood", cab_place, asks=ASKS, budget=MOST["cab"], mounts=cab_mounts))
+           Place("mid_guard", "Open, under a guard", guard_place, asks=ASKS, budget=MOST["cab"], mounts=guard_mounts), Place("mid_cab", "Closed cab on the hood", cab_place, asks=(*ASKS, "doors"), budget=MOST["cab"], gives=("roof", "door"), mounts=cab_mounts))

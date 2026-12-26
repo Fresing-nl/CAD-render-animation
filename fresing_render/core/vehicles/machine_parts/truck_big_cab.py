@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from ..kit import Part, part, weld
+from ..kit import Door, Part, part, weld
 from ..machine_frame import Mount
 from . import _lift as L
 from . import truck_big_skin as B
@@ -361,9 +361,10 @@ def solid(f: Sd, h, tol, even):
     return m3.Manifold(m3.Mesh64(np.array(V, float), np.array(T, np.uint64)))
 
 
-def cut_skin(name, mat, o, f, cuts, wall=None):
+def cut_skin(name, mat, o, f, cuts, wall=None, door=None):
     """The cab's thin-walled skin with its openings cut out clean: the rows of ``shell_net``, the light on them exactly as before the cut (a rounding along
-    every opening costs three times the triangles, and the rubber lies over it)."""
+    every opening costs three times the triangles, and the rubber lies over it). ``door``: the outline of the left door, which becomes a piece of its own.
+    -> the shell, the door."""
     V, T, N = shell_net(o, f)
     out = m3.Manifold(m3.Mesh64(np.concatenate([V, N], 1), T.astype(np.uint64))).as_original()
     U, S, M = shell_net(o, f, -(wall or WALL), .55 if K.close() else .4, 4 if K.close() else 2)
@@ -371,6 +372,20 @@ def cut_skin(name, mat, o, f, cuts, wall=None):
     b = out - in_
     for c in cuts:
         b = b - c
+    if door is None:
+        return [_light(name, mat, b, out, in_)]
+    return [_light(name, mat, b - _to_left(grown(door, .0035)), out, in_), _light("CAB DOOR", mat, b ^ _to_left(grown(door, -.0035)), out, in_)]
+
+
+def _to_left(outline):
+    """All that lies behind an outline seen from the side, on the machine's left."""
+    F = np.concatenate([np.asarray(SIDE, float), np.zeros((3, 1))], 1)
+    c = m3.Manifold.extrude(cross(outline), 9)
+    return (c if np.asarray(SIDE, float)[1, 2] > 0 else c.translate((0, 0, -9))).transform(F)
+
+
+def _light(name, mat, b, out, in_):
+    """A cut skin as a part: what was there keeps its light, what the cut made is flat."""
     me = b.to_mesh64()
     Q, T = np.asarray(me.vert_properties), np.asarray(me.tri_verts, int)
     at, who = np.asarray(me.run_index, int) // 3, np.asarray(me.run_original_id)
@@ -555,7 +570,7 @@ def door_edge(o: Cab):
     return soft([(xd, o.z0 + .035), (fx(o.z0) - .02, o.z0 + .035), (fx(o.z0 + .3), o.z0 + .30), (fx(o.z1 - .085), o.z1 - .085), (xd, o.z1 - .085)], [.05, .08, .3, .07, .05])
 
 
-def shell(m, o: Cab):
+def shell(m, o: Cab, doors="closed"):
     """The shell with its openings, panes, door gaps, handles, hinges. -> the hull, for what is laid on it."""
     f = hull_of(o)
     W = openings(o)
@@ -574,14 +589,24 @@ def shell(m, o: Cab):
         for a, b in ((far, (-far[1], -far[0])) if F is SIDE else (far,)):
             M = m3.Manifold.extrude(cross(grown(q, -.004)).simplify(.0006 if K.close() else .004), b - a).translate((0, 0, a))
             cuts.append(M.transform(np.concatenate([np.asarray(F, float), np.zeros((3, 1))], 1)))
-    m.add(cut_skin("CAB", o.mat, o, f, cuts))
+    d = door_edge(o)
+    cab, leaf = cut_skin("CAB", o.mat, o, f, cuts, door=d)
+    m.add(cab)
     for n, (q, F, w) in W.items():
         for y in ((1, -1) if F is SIDE else (w,)):
+            if n == "DOOR" and y > 0:
+                continue
             pane(m, n, f, q, F, y, .003, .085)
     # ---- the door: its gap, black all round, its handle and hinges
-    d = door_edge(o)
+    n0 = len(m.parts)
+    m.add(leaf)
+    pane(m, "DOOR", f, W["DOOR"][0], SIDE, 1, .003, .085)
+    m.add(skin("DOOR SEAL", "seal", f, ring_of(d, .013, .013), SIDE, 1, -WALL + .004, .06))          # behind its gap; what it closes on
+    m.parts[-1].node, own = "body", m.parts.pop()
     for y in (1, -1):
-        m.add(skin("DOOR GAP", "dark", f, ring_of(d, .0035, .0035), SIDE, y, .0006, .06))
+        if y < 0:
+            _hung(m, m.parts[n0:], o, d, doors)
+            m.add(own, skin("DOOR GAP", "dark", f, ring_of(d, .0035, .0035), SIDE, y, .0006, .06))
         m.add(few(skin("DOOR SEAL", "seal", f, ring_of(d, .013, -.0045), SIDE, y, .0010, .10)))
         xd = o.x0 + (o.x1 - o.x0) * o.split
         for z in (o.z0 + .22, o.z1 - .32):
@@ -596,6 +621,22 @@ def shell(m, o: Cab):
     m.add(few(rubber_foot(o)))
     wiper(m, o, f)
     return f
+
+
+def _hung(m, ps, o, d, doors):
+    """The left door on its hinges: all its pieces, turned about them when it stands open."""
+    xd = o.x0 + (o.x1 - o.x0) * o.split
+    a = np.array((xd - .006, o.half + .010, (o.z0 + o.z1) / 2))
+    Q = L.turn_z(DOOR)
+    for p in ps:
+        p.node = "door_fl"
+    if doors == "open":
+        n0 = len(m.parts) - len(ps)
+        m.parts[n0:] = [replace(p.moved(Q, a - Q @ a), node="door_fl") for p in ps]
+    m.doors["door_fl"] = Door(tuple(a.tolist()), "z", DOOR)
+
+
+DOOR = 78.0                                                          # degrees it opens
 
 
 def handle(y):

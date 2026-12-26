@@ -244,7 +244,7 @@ def engine(m, v):
 # --------------------------------------------------------------------------------------------- the cabs
 def cab_place(m, v, top, low):
     o = cab_of(v, top, low)
-    f = C.shell(m, o)
+    f = C.shell(m, o, v.doors)
     C.fit_out(m, o)
     m.box(o.x0, o.x1 - .1, o.half, o.z0, o.z1)
     C.roof_bars(m, o, 9)
@@ -288,5 +288,5 @@ def mounts(low):
 
 
 MODULES = (Body("steel_deck", "Long, with a deck to walk on", steel, asks=ASKS, budget=MOST["body"]), Weight("steel_tail", "High behind the bonnet", tail_high, asks=ASKS, budget=MOST["weight"]), Weight("steel_flat", "Flat, one sees over it", tail_flat, asks=ASKS, budget=MOST["weight"]),
-           Drive("steel_diesel", "Diesel", engine, asks=ASKS, budget=MOST["drive"]), Place("steel_cab", "High cab with a grid", high_place, asks=ASKS, budget=MOST["cab"], mounts=mounts(False)),
-           Place("ship_cab", "Low cab for ships", ship_place, asks=ASKS, budget=MOST["cab"], mounts=mounts(True), roof=False, high=ship_top))
+           Drive("steel_diesel", "Diesel", engine, asks=ASKS, budget=MOST["drive"]), Place("steel_cab", "High cab with a grid", high_place, asks=(*ASKS, "doors"), budget=MOST["cab"], gives=("roof", "door"), mounts=mounts(False)),
+           Place("ship_cab", "Low cab for ships", ship_place, asks=(*ASKS, "doors"), budget=MOST["cab"], gives=("door",), mounts=mounts(True), roof=False, high=ship_top))
