@@ -22,4 +22,4 @@ MODULES = (
     Machine("walker", "Walking excavator", None, kind=("walker", "Walking excavator"), sizes=WALKERS, plan=walker, gives=("turns",), steers=("each",), tyres=("air", "foam"),
             has={"body": ("walker",), "weight": ("block",), "drive": ("diesel",), "run": ("legs",), "place": ("cabin",), "legs": ("walker",), "arm": ("digger_slide",), "coupler": ("", "hitch"), "tilt": ("", "rotor_two", "rotor_one", "rotor_none", "tilt_only"),
                  "under": ("", "low", "gripper"), "tool": (*ATTACHMENTS, "")},
-            usual={"size": "14", "things": ("work_front", "mirror_l")}, colour="RAL 2011", about="Stands on four legs with wheels and walks where nothing drives: up a steep slope, over a ditch.", starts={"walker_14t": ("Walking excavator, 14 t", {})}),)
+            usual={"size": "14", "things": ("work_front", "mirror_l")}, colour="RAL 2011", drives={"raise": 26.0, "stick": -120.0, "curl": -30.0}, about="Stands on four legs with wheels and walks where nothing drives: up a steep slope, over a ditch.", starts={"walker_14t": ("Walking excavator, 14 t", {})}),)

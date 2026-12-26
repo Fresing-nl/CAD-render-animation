@@ -236,6 +236,7 @@ def families() -> dict:
 
 def shots() -> list:
     """[(name of the picture, heading, words, what is in it)] of the page."""
+    groups = families()
     from fresing_render.core.vehicles import machine_frame as F
     lab = lambda T: [F.module("tool", t).label for t in T]             # noqa: E731
     out = [("m22", "On a 22 t excavator: twelve tools", "Straight on the stick, as the heavy ones are used. The drill's mast stands up beyond the stick.", lab(ON_22)),
@@ -243,7 +244,7 @@ def shots() -> list:
            ("row", "In a row beside the machine", "On timbers, with room for a man to walk through. Changing a tool with the machine itself is a ready move of task 0908f.", [F.module("tool", t).label for t in ROW[::-1]]),
            ("heads", "The tiltrotator, three sizes at one scale", "Head plate, tilt pin with two cylinders, turning gear with its worm and motor, the ring that turns, the lower quick coupler. Each size is drawn for its class, not stretched.", ["for an 8 t machine", "for 14 t", "for 22 t"]),
            ("kinds", "The other heads, couplers, gripper and thumb", "Each is as big as the others here.", ["Two cylinders, with a gripper, tilted 25°", "One cylinder", "Without cylinders, with a gripper", "Tilts only", "Quick coupler", "Coupler and thumb"])]
-    for k, (f, T) in enumerate(families().items(), 1):
+    for k, (f, T) in enumerate(groups.items(), 1):
         out.append((f"f{k}", f, "", lab(T)))
     return out
 

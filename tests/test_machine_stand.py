@@ -22,10 +22,10 @@ def slope(a, way=0.0):
     return lambda x, y: (x * math.cos(math.radians(way)) + y * math.sin(math.radians(way))) * tan(a)
 
 
-def low(ground, g, pose, matrix) -> float:
+def low(ground, g, pose, matrix, foot=False) -> float:
     """How far a wheel, or the foot when it is out, is above the ground: looked at every quarter degree round its tyre."""
-    if pose.get("to_foot_" + g.id):
-        P = g.sole(pose["to_lift_" + g.id], M.side(g), pose["to_foot_" + g.id])
+    if foot:
+        P = g.sole(pose["to_lift_" + g.id], pose.get("to_side_" + g.id, M.side(g)), pose["to_foot_" + g.id])
     else:
         P = g.tyre(pose["to_lift_" + g.id], pose.get("to_side_" + g.id, M.side(g)), pose.get("to_turn_" + g.id, M.turn(g)), np.linspace(-90, 90, 721))
     W = P @ matrix[:3, :3].T + matrix[:3, 3]
@@ -34,7 +34,9 @@ def low(ground, g, pose, matrix) -> float:
 
 def held(ground, S):
     for g, f in zip(M.legs, S.feet):
-        d = low(ground, g, S.pose, S.matrix())
+        d = low(ground, g, S.pose, S.matrix(), f.on == "foot")
+        assert not g.foot or low(ground, g, S.pose, S.matrix(), True) > -.010, (g.id, f)       # and no foot in the ground beside its wheel
+        assert low(ground, g, S.pose, S.matrix()) > -.010
         assert d > -.010 and (not f.on or d < .010), (g.id, f, d)
 
 
@@ -119,7 +121,7 @@ def test_what_it_can_reach_it_finds():
 
 def test_too_far_and_the_wrong_way_are_said():
     far = MS.reach(DIGGER, (20, 0, 0))
-    assert far.off > 5 and "m away" in far.words[0] and "at its end" in far.words[0]
+    assert far.off > 5 and "m away" in far.words[0] and "At its end" in far.words[0]
     turned = MS.reach(DIGGER, (6, 0, .2), edge=(1, 0, 0))             # without a tiltrotator the edge lies across, whatever one does
     assert turned.words and "° off" in turned.words[0]
     for R in (far, turned, MS.reach(DIGGER, (math.nan, 0, 0)), MS.reach(DIGGER, (6, 0, 0), edge=(0, 0, 0))):
@@ -153,7 +155,7 @@ def walked(ground, W):
             T[:3, 3] = np.array(r0.place) * (1 - t) + np.array(r1.place) * t
             for g in M.legs:
                 d = low(ground, g, pose, T)
-                assert d > -.010, (r0.t, r0.what, g.id, d)
+                assert d > -.010 and (not g.foot or low(ground, g, pose, T, True) > -.010), (r0.t, r0.what, g.id, d)
                 if g.id in r0.down and (t == 0 or g.id in r1.down):
                     assert d < .010, (r0.t, r0.what, g.id, d)
             if r0.bucket and (t == 0 or r1.bucket):

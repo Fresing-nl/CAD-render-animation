@@ -20,7 +20,6 @@ from .modular import Clash, Piece, Posed, first, small, strange, values
 from .spec import Size, entry
 
 LOAD = .50                              # metres from the forks' heel to the middle of the load (VDI 2198)
-LEG = .06                               # metres round the middle of a walking machine's leg that a tool keeps clear of
 HANGS = 45.0                            # degrees a boom may be turned about its length with something that hangs from it
 SPARE = .02                             # metres that stay free under a door
 FRONT = (*F.CHAIN, "tool", "thumb")      # what hangs on the arm's head
@@ -96,7 +95,7 @@ class Layout:
             x = self.num(i)
             lo, hi = n[i] * .88, n[i] * 1.12
             if x is not None and not lo - .005 <= x <= hi + .005:
-                self.clash(f"A {k.label} machine has a {name} from {m2(lo)} to {m2(hi)}, not {m2(x)}", i, "size")
+                self.clash(f"{'An' if k.label[:1] == '8' or k.label[:2] == '11' else 'A'} {k.label} machine has a {name} from {m2(lo)} to {m2(hi)}, not {m2(x)}", i, "size")
         place = self.has.get("place")
         roof = place is None or place.roof
         self.top = self.num("top") or n["top"]
@@ -416,7 +415,7 @@ class Layout:
     # ------------------------------------------------------------------ how it stands
     def stands(self) -> None:
         way, arm = self.one("stand"), self.has.get("arm")
-        shares = {} if way == "drive" or arm is None else arm.stands.get(way, {q.id: {"half": .45, "up": 1.0, "out": .8}[way] for q in arm.moves})
+        shares = {k: (v,) for k, v in self.m.drives.items()} if way == "drive" else {} if arm is None else arm.stands.get(way, {q.id: {"half": .45, "up": 1.0, "out": .8}[way] for q in arm.moves})
         self.pose = {}
         with_it = dict(self.has["tool"].starts) if way == "drive" and "tool" in self.has else {}
         for q in self.rig.moves:
@@ -450,7 +449,7 @@ class Layout:
         def bad(pose, least=-.03):
             self.state = self.rig.solve(pose)
             C = self.corners()
-            return bool(len(C)) and (not tool.digs and C[:, 2].min() < least or self.within(C) or self.on_a_leg(C))
+            return bool(len(C)) and (not tool.digs and C[:, 2].min() < least or self.within(C))
         if tool.carried and "tip" in {q.id for q in free}:             # an arm that tips: level, not tipped back as with a bucket
             self.even(tool.carried == "ground", next(q for q in free if q.id == "tip"), next((q for q in free if q.id == "raise"), None))
         elif tool.carried == "ground" and any(q.id == "lift" for q in free):      # a mast comes all the way down
@@ -461,7 +460,7 @@ class Layout:
             return
         up = [q for q in free if q.id in ("lift", "raise")]
         turns = [q for q in free if q.id in ("stick", "curl")]
-        rest = {q.id: q.rest if q.id not in dict(tool.starts) else self.pose[q.id] for q in free}
+        rest = {q.id: self.pose[q.id] if q.id in dict(tool.starts) else self.m.drives.get(q.id, q.rest) if q in up else q.rest for q in free}
         for t in [None, *((q, x) for q in turns[::-1] for x in np.linspace(rest[q.id], q.hi if rest[q.id] < (q.lo + q.hi) / 2 else q.lo, 7)[1:])]:
             for q in up:
                 n = max(1, min(60, math.ceil((q.hi - rest[q.id]) / q.step)))
@@ -525,13 +524,18 @@ class Layout:
                     if c.a[0] == self.upper:
                         A, B = self.state.at(*c.a), self.state.at(*c.b)
                         Q = np.vstack([Q, *([A + (B - A) * k - (0, 0, 1.25 * c.r)] for k in (.15, .3, .45, .6))])
+            legs = self.has.get("legs")
+            if legs is not None and legs.feet is not None:
+                if self.in_legs(np.vstack([Q, self.edges()])):
+                    self.clash(f"The {small(self.has['arm'].label).split(',')[0]} would come down on its own legs", *moves, "stand")
+                    return
             if self.inside(Q, False):
                 self.clash(f"The {small(self.has['arm'].label)} would hit the machine itself", *moves, "stand")
                 return
         if tool is None and self.rig.marks:
             low = min(self.state.at(n, a)[2] for n, a in [*self.rig.marks, *([self.rig.head] if self.rig.head else [])])
             if low < -.03:
-                self.clash(f"The end of the {small(self.has['arm'].label)} would be {m2(-low)} in the ground", *moves, "stand")
+                self.clash(f"The end of the {small(self.has['arm'].label).split(',')[0]} would be {m2(-low)} in the ground", *moves, "stand")
         if abs(self.pose.get("roll", 0.0)) > HANGS + 1e-6 and "tool_hang" in self.rig.nodes:
             self.clash(f"{tool.label}: with the boom turned {abs(self.pose['roll']):.0f}° about its length it would lie against it; it hangs free up to {HANGS:.0f}°", "to_roll", "tool")
         if not len(C):
@@ -540,27 +544,43 @@ class Layout:
             self.clash(f"{tool.label} would be {m2(-C[:, 2].min())} in the ground", *moves, "stand")
         if self.within(C):
             self.clash(f"{tool.label} would hit the machine itself", *moves, "stand", "tool")
-        elif self.on_a_leg(C):
-            self.clash(f"{tool.label} would hit one of the machine's own legs", *moves, "stand", "tool")
 
     def within(self, C) -> bool:
         """Does the tool's box reach into the machine?"""
         t = np.stack(np.meshgrid(*[np.linspace(0, 1, 7)] * 3), -1).reshape(-1, 3)      # points all through it
-        return self.inside(C[0] + t @ np.array((C[4] - C[0], C[2] - C[0], C[1] - C[0])))
-
-    def on_a_leg(self, C) -> bool:
-        """Does the tool's box reach one of a walking machine's own legs or feet?"""
-        A = np.array((C[4] - C[0], C[2] - C[0], C[1] - C[0]))
-        L = np.linalg.norm(A, axis=1)
-        if not len(C) or L.min() < 1e-6:
-            return False
-        for i in [n.removeprefix("head_") for n in self.rig.nodes if n.startswith("head_")]:
-            at = [self.state.at(n, self.rig.nodes[n].at) for n in (f"leg_{i}", f"head_{i}", f"foot_{i}") if n in self.rig.nodes]
-            at += [self.state.at(n, a) for n, a in self.rig.marks if n == f"foot_{i}"]
-            P = np.concatenate([a + (np.asarray(b) - a) * np.linspace(0, 1, 9)[:, None] for a, b in zip(at, at[1:])])
-            q = (P - C[0]) @ (A / L[:, None]).T
-            if ((q > -LEG) & (q < L + LEG)).all(axis=1).any():
+        E = np.array((C[4] - C[0], C[2] - C[0], C[1] - C[0]))
+        if self.inside(C[0] + t @ E):
+            return True
+        if "tilts" in self.tags and len(self.rig.feels) > 3:
+            q = (self.edges() - C[0]) @ np.linalg.inv(E)                    # its own boom, on a tool that hangs lower and turns
+            m = .03 / np.linalg.norm(E, axis=1)
+            if ((q > m) & (q < 1 - m)).all(1).any():
                 return True
+        legs = self.has.get("legs")
+        return legs is not None and legs.feet is not None and self.in_legs(C[0] + np.stack(np.meshgrid(*[np.linspace(0, 1, 17)] * 3), -1).reshape(-1, 3) @ E)
+
+    def edges(self) -> np.ndarray:
+        """Points close together along the boom's two lower edges (``Rig.feels``) and between them, in the world."""
+        Q = np.array([self.state.at(n, a) for n, a in self.rig.feels])
+        n = len(Q)
+        return np.vstack([Q, *(A[:-1] + (A[1:] - A[:-1]) * k for A in (Q[:n:2], Q[1:n:2], (Q[:n:2] + Q[1:n:2]) / 2) for k in np.linspace(0, 1, 9)[:-1])])
+
+    def in_legs(self, P) -> bool:
+        """Is one of these points in one of the legs it stands on, its wheel or its foot?"""
+        for g in self.has["legs"].feet(self.v("legs")):
+            a, b = (np.asarray(self.state.at("leg_" + g.id, self.rig.nodes[n + g.id].at)) for n in ("leg_", "head_"))
+            t = np.clip((P - a) @ (b - a) / ((b - a) @ (b - a)), .15, 1)
+            if (np.linalg.norm(P - a - t[:, None] * (b - a), axis=1) < .17 * g.long / 1.46).any():
+                return True
+            M = np.linalg.inv(self.state.M["wheel_" + g.id])
+            q = P @ M[:3, :3].T + M[:3, 3] - self.rig.nodes["wheel_" + g.id].at
+            if ((np.hypot(q[:, 0], q[:, 2]) < g.r + .02) & (np.abs(q[:, 1]) < g.w / 2 + .03)).any():
+                return True
+            if g.foot:
+                M, k = np.linalg.inv(self.state.M["foot_" + g.id]), g.foot[2] / .42
+                q = P @ M[:3, :3].T + M[:3, 3] - self.rig.nodes["foot_" + g.id].at
+                if ((np.abs(q[:, 0]) < .14 * k) & (np.abs(q[:, 1]) < .13 * k) & (np.abs(q[:, 2] - .29 * k) < .75 * k)).any():
+                    return True
         return False
 
     def inside(self, P, upper=True) -> bool:

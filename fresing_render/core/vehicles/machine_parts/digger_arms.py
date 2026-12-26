@@ -21,7 +21,7 @@ def work(v):
     if stick is None:
         stick = round(.51 * B, 1)
     elif not lo - 1e-6 <= stick <= hi + 1e-6:
-        bad.append((f"To this boom goes a stick of {lo:g} to {hi:g} m, not {stick:g}", ("stick",)))
+        bad.append((f"To this boom goes a stick of {lo:g} to {hi:g} m, not {stick:g} m", ("stick",)))
         stick = min(hi, max(lo, stick))
     if v.offset == "yes" and B > 5.0:
         bad.append(("A boom that swings beside the machine is made for diggers up to 10 t", ("offset",)))
