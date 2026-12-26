@@ -1,6 +1,7 @@
 """A hatchback, 4.28 m, five doors (task 0836e3): measured on photos of a common one (tasks/0836/REF-cars.md)."""
 from __future__ import annotations
 
+from ..car_frame import car
 from ..car_kit import Car, leaning
 from ..kit import rounded
 from ..van_kit import through
@@ -42,3 +43,5 @@ CAR = Car(
     handles=((-1.41, .857), (-2.317, .915)), mirror=(-.70, .99, .990), mirror_foot=.862, bumper=[(.30, .655), (.36, .600), (.40, .50)], rear_bumper=[(-3.085, .760), (-3.02, .72), (-2.99, .56)],
     front_skirt=[(0, .10), (.80, .10), (.80, .225), (.50, .236), (0, .236)], rear_skirt=[(0, .10), (.80, .10), (.764, .238), (.700, .380), (.60, .408), (.366, .417), (0, .417)], reflex=(.565, .563),
     seats=(-1.42, -2.26), wheel=(-1.02, .87, .42), fuel=[(-2.86, .76), (-2.70, .76), (-2.70, .90), (-2.86, .90)])
+
+MODULE = car("hatchback", "Hatchback", CAR, colour="RAL 5015", often=5, about="A five-door hatchback of today, 4.28 m")

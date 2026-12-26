@@ -15,7 +15,7 @@ import numpy as np
 
 from . import wheels
 from .kit import FRONT, LEVEL, SIDE, TOP, Door, Part, bar, circle, cross, m3, part, plate, prism, rbox, rect, revolve, rounded, smoothstep, solid, triangles, tube
-from .parts import dress, fr_badge, lamp_box, lamp_over, number_plate, piece, resample, round_lamp, seat, steering, tagged
+from .parts import opened, dress, fr_badge, lamp_box, lamp_over, number_plate, piece, resample, round_lamp, seat, steering, tagged
 from .van_kit import PLAIN, Cut, Form, Pressed, Sheet, Stairs, Van, _round, bowl, cutter, even, far_off, grown, grown_cut, halves, less, soft_box, sym, through
 
 
@@ -127,6 +127,7 @@ class Car:
     pillar: str = ""                                # the last roof post's material, when it is another
     boot: bool = False                              # a boot lid of its own (saloon): the rear window stays in the body
     ride: float = 0.0
+    power: tuple = ("engine",)                      # what it is sold with, the usual first: "engine", "battery"
     more: dict = field(default_factory=dict)
 
 
@@ -273,6 +274,22 @@ def make_of(c: Car, v):
     s.pane("REAR GLASS", "back", rg, band=.045, back=.004, gap=.005, deep=c.form["cabin"][1] - f.rear + .30, dots=((.006, .0022), (.013, .0015)))
     for i, o in enumerate(panes(c)):
         s.pane("DOOR GLASS" if i < 9 else "SIDE GLASS", "side", o, band=.004, back=.010, gap=.003, deep=.40, edge="rubber")
+    G, names = cross(grown(c.glass, .030)), ("FRONT DOOR", "REAR DOOR")
+    belt = belt_of(c)
+    under = cross([(-9, c.sill), (9, c.sill)] + [(9, belt[-1][1])] + [tuple(p) for p in belt[::-1]] + [(-9, belt[0][1])])
+    leaves = {}
+    for k, (a, b) in enumerate(c.doors):
+        o = cross(between(a, b)) ^ (under + G)
+        if k == 0:                                                       # ahead of its first joint only what the window needs
+            o = o + (G ^ cross(between([(2, 0), (2, 2)], [(p[0], p[1]) for p in b])))
+        o = max(o.offset(-.045, m3.JoinType.Miter, 2.0).offset(.045, m3.JoinType.Round, 2.0, 32).to_polygons(), key=lambda q: abs(np.ptp(np.asarray(q)[:, 0])))
+        leaves[k] = np.asarray(o, float)
+    G = cross(c.glass)
+    for i, o in leaves.items():                                          # the frame of each door's window, then what stands still
+        q = G ^ cross(o).offset(-.002, m3.JoinType.Miter, 2.0)
+        for w in q.to_polygons():
+            if len(leaves) > 1 or v.near:
+                s.cut(f"DOOR WINDOW FRAME {i + 1}", s.by("side", np.asarray(w), .40), c.trim, gap=.0015, r=.0012, depth=.010, lift=-.002)
     s.cut("DOOR WINDOW FRAME", s.by("side", c.glass, .40), c.trim, gap=.003, r=.002, depth=.010, lift=-.002)
     # ---- the shelf under the screen
     b0 = np.asarray(c.bonnet, float)
@@ -283,7 +300,10 @@ def make_of(c: Car, v):
     q = np.concatenate([q, (q * [1, -1])[::-1]])
     cowl = cross(q)
     q = np.asarray(max(cowl.to_polygons(), key=len))
-    s.sunk("COWL", s.by("roof", q, f.top - lo + .16), .035, "black", "black", (-.25, 0, -1), gap=.003, r=.003)
+    if c.more.get("cowl") == "panel":                                    # a black panel level with the sheet, from the bonnet to the screen
+        s.panel("COWL", "roof", q, "gloss", f.top - lo + .30, gap=.003, r=.003, depth=.014)
+    else:
+        s.sunk("COWL", s.by("roof", q, f.top - lo + .16), .035, "black", "black", (-.25, 0, -1), gap=.003, r=.003)
     # ---- the face
     lamp = cone(c.lamp)
     s.cut("HEAD LAMP COVER", lamp, "clear", gap=.004, r=.002, depth=.008, lift=-.001)
@@ -298,8 +318,14 @@ def make_of(c: Car, v):
         s.inset("HEAD LAMP TRIM", "bezel", Cut(lambda off=0.0: a(off - .004) - E, True), .022, .035)
     for k, o in enumerate(c.grille):
         s.sunk("GRILLE" if k == c.more.get("grille", 0) else "INTAKE", s.by("front", sym(o), .75), .10, "black", "dark", gap=.002, r=.005)
+    for k, w, mat in c.more.get("frames", ()):                            # a bright or black edge round an opening
+        s.cut("GRILLE FRAME", s.by("front", grown(sym(c.grille[k]), w), .75), mat, gap=.0015, r=.002, depth=.014, lift=.003)
     for o in c.vents:
         s.sunk("BUMPER VENT", cone(o, .018), .045, "black", "black", (-1, -.5, 0), .85, gap=.002, r=.005)
+    if c.more.get("fog"):                                                 # round fog lamps
+        y, zz, r = c.more["fog"]
+        O = np.asarray(circle(y, zz, r, 24 if near else 10), float)
+        s.sunk("FOG LAMP", cone(np.c_[f_x(f, O[:, 0], O[:, 1]), O], .004), .050, "chrome" if c.old else "bezel", "bezel", (-1, -.3, 0), .9, gap=.002, r=.004)
     for o in c.dark:
         s.panel("FRONT PANEL", "front", sym(o), "gloss", .75, gap=.002, r=.002, depth=.010, lift=-.002)
     # the bonnet
@@ -318,7 +344,9 @@ def make_of(c: Car, v):
     if c.more.get("bowl", True):
         z = c.plate[1]
         s.sunk("PLATE BOWL", s.by("back", rounded([(-.315, z - .070), (.315, z - .070), (.300, z + .098), (-.300, z + .098)], .03, 5), .5), .024, c.more.get("bowl_mat", "body"), c.more.get("bowl_mat", "body"), (1, 0, 0), .97, gap=0, r=.010)
-    s.panel("BOOT LID" if c.boot else "TAILGATE", "back", sym(c.hatch), deep=c.more.get("hatch_deep", 1.05), gap=.0045, r=.004, depth=.024)
+    for o, mat in c.more.get("rear_panels", ()):                          # dark fields between the lamps
+        s.panel("REAR PANEL", "back", sym(o), mat, .6, gap=.002, r=.002, depth=.010, lift=-.002)
+    s.panel("BOOT LID" if c.boot else "TAILGATE", "back", sym(c.hatch), c.more.get("hatch_mat", "body"), deep=deep_of(c), gap=.0045, r=.004, depth=.024)
     # ---- the sides
     for x, zz in c.handles:
         if c.handle == "flush":
@@ -333,15 +361,8 @@ def make_of(c: Car, v):
             s.handle(x, zz, "side", w=.200, high=.078, deep=.026, hinge=1, mat="body")
     if c.fuel:
         s.panel("FUEL FLAP", c.more.get("fuel_side", "right"), c.fuel, gap=.003, r=.0025, depth=.012)
-    G, names = cross(grown(c.glass, .030)), ("FRONT DOOR", "REAR DOOR")
-    belt = belt_of(c)
-    under = cross([(-9, c.sill), (9, c.sill)] + [(9, belt[-1][1])] + [tuple(p) for p in belt[::-1]] + [(-9, belt[0][1])])
-    for k, (a, b) in enumerate(c.doors):
-        o = cross(between(a, b)) ^ (under + G)
-        if k == 0:                                                       # ahead of its first joint only what the window needs
-            o = o + (G ^ cross(between([(2, 0), (2, 2)], [(p[0], p[1]) for p in b])))
-        o = max(o.offset(-.045, m3.JoinType.Miter, 2.0).offset(.045, m3.JoinType.Round, 2.0, 32).to_polygons(), key=lambda q: abs(np.ptp(np.asarray(q)[:, 0])))
-        s.panel(names[k], "side", np.asarray(o), deep=.45, gap=.0042, r=.0036, depth=.024)
+    for i, o in leaves.items():
+        s.panel(names[i], "side", o, deep=.45, gap=.0042, r=.0036, depth=.024)
     # ---- the joints of the sheet itself
     if c.skirt:
         s.cut("SILL", s.by("side", [(.0, .05), (.0, c.skirt), (-c.wb, c.skirt + c.more.get("skirt_rise", 0)), (-c.wb, .05)], .5), "bumper_black", gap=.002, r=.004, depth=.016, lift=.003)
@@ -367,12 +388,21 @@ def make_of(c: Car, v):
     if c.back:
         c.back(s, v, c)
     # ---- inside and below
-    v.lining(s, float(np.mean([p[1] for p in belt])), .24)
+    share = {n: 1.0 for n, when in OPEN.items() if getattr(van, "doors", "closed") in when}
+    if near and (van.split or share):                                      # the lining of a door goes with the door
+        leaf_lining(s, v, c, leaves, float(np.mean([p[1] for p in belt])), .24)
+        hang(v, c, belt)
+    else:
+        v.lining(s, float(np.mean([p[1] for p in belt])), .24)
+        if van.split or share:
+            hang(v, c, belt)
     cabin(s, v, c, belt)
     below(s, v, c, van)
-    if van.split:
-        hang(v, c, belt)
-    return v.done(s, c.ride, van.split, None, [(k, -1.55 if len(c.doors) > 1 else -1.2, .62, 1.0, .30, None) for k in (1, -1)])
+    m = v.done(s, c.ride, van.split or bool(share), None, [(k, -1.55 if len(c.doors) > 1 else -1.2, .62, 1.0, .30, None) for k in (1, -1)])
+    if share and not van.split:
+        m.parts = [p.moved(node="body") if p.node in m.doors else p for p in opened(m.parts, m.doors, share)]
+        m.doors = {}
+    return m
 
 
 def liner(v, c, f, x, z):
@@ -412,6 +442,17 @@ def f_x(f, y, z):
         o = f.field(np.stack([m, y, z], 1)) > 0
         a, b = np.where(o, a, m), np.where(o, m, b)
     return a
+
+
+def f_z(f, xs, ys):
+    """The roof's or the bonnet's height at (x, y), seen from above."""
+    xs, ys = np.broadcast_arrays(np.asarray(xs, float), np.asarray(ys, float))
+    a, b = np.full(xs.shape, .30), np.full(xs.shape, f.top + .10)       # (inside … outside)
+    for _k in range(26):
+        m = (a + b) / 2
+        inside = f.field(np.stack([xs, ys, m], -1).reshape(-1, 3)).reshape(xs.shape) < 0
+        a, b = np.where(inside, m, a), np.where(inside, b, m)
+    return (a + b) / 2
 
 
 def belt_of(c: Car):
@@ -486,6 +527,13 @@ def face(s, v, c, van):
             M = cross(circle(y - .018, z, r + .008, 32 if v.close else 18)) - cross(circle(y - .018, z, r + .002, 32 if v.close else 18))
             L.append(solid("HEAD LAMP MASK", "chrome", prism(M, FRONT, at[0] - .012, at[0] + .010), 40))
 
+    if c.more.get("fog"):
+        y, z, r = c.more["fog"]
+        P, N = s.line([(y, z)], "front")
+        at = P[0] - [.034, .010, 0]
+        L += bowl("FOG LAMP", "fog.L", at, r * .82, .7 * r, 1, True)
+        lamps.append(round_lamp("fog.L", "front_fog", at, r * .82))
+
     def ribbon(nm, kind, pts, high, back, mat, fn="", tag="DAY LIGHT"):
         pts = np.asarray(pts, float)
         if pts.shape[1] == 3:                                             # round the corner: points on the car
@@ -529,8 +577,17 @@ def dressed(s, v, c, van):
     """What sits on the sheet: belt line, mirrors, markers, plate and lamps behind, aerial, wipers, exhaust, roof rails."""
     out, near = v.out, v.near
     belt = belt_of(c)
+    if near:                                                              # (short pieces: a door takes its own along)
+        belt = np.asarray(belt, float)
+        q = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(belt, axis=0), axis=1))])
+        t = np.linspace(0, q[-1], int(q[-1] / .04))
+        belt = np.stack([np.interp(t, q, belt[:, 0]), np.interp(t, q, belt[:, 1])], 1)
     sec = [(-.008, -.010), (.0025, -.009), (.0045, 0), (.0025, .009), (-.008, .010)]
     s.strip("BELT SEAL", c.line or "black", [(x, z + .010) for x, z in belt], sec, "side")
+    if c.more.get("glass_line"):                                          # a bright line round the side windows
+        o = np.asarray(grown(c.glass, .004), float)
+        k = int(np.argmin(np.abs(o - belt[0]).sum(1)))
+        s.strip("WINDOW LINE", c.more["glass_line"], np.concatenate([np.roll(o, -k, 0), o[k:k + 1]]) if near else o[::3], [(-.006, -.007), (.002, -.006), (.004, 0), (.002, .006), (-.006, .007)], "side")
     # ---- mirrors
     mx, my, mz = c.mirror
     w, h, d = c.more.get("mirror_size", (.215, .135, .150))
@@ -702,21 +759,128 @@ def below(s, v, c, van):
                 soft_box("SILENCER", "steel", (.24, .52, .15), (B.rear + .34, y0 * .45, .27), r=.05, taper=.02), soft_box("FUEL TANK", "black", (.48, .98, .13), (-wb + .52, 0, .24), r=.05, taper=.02)]
 
 
-DOOR_PARTS = ("FRONT DOOR", "REAR DOOR", "DOOR GLASS", "DOOR WINDOW FRAME", "BELT SEAL", "DOOR HANDLE", "HANDLE BOWL", "DOOR LOCK", "MIRROR")
+DOOR_PARTS = ("FRONT DOOR", "REAR DOOR", "DOOR GLASS", "BELT SEAL", "DOOR HANDLE", "HANDLE BOWL", "DOOR LOCK", "MIRROR")
+
+
+def leaf_lining(s, v, c, leaves, split, floor):
+    """As ``Van.lining``, cut along the doors and the tailgate: what lies behind a door moves with it, and door and opening have an edge."""
+    S, thick = s.S, .058
+    C = S.coarse(.008)
+    M = C.solid
+    for w in s.holes:
+        M = M - w
+    where = {}
+    for k, o in leaves.items():
+        for t, side in (("l", 1), ("r", -1)):
+            where[("door_f", "door_r")[k] + t] = prism(cross(o), SIDE, *sorted((side * .40, side * 1.7)))
+    where["tailgate"] = s.by("back", sym(c.hatch), deep_of(c))(0)
+    rest = M
+    for w in where.values():
+        rest = rest - w
+    room = m3.Manifold.cube([40, 10, 10], True).translate([0, 0, floor - 5.0])
+    big = m3.Manifold.cube([40, 10, 20], True).translate([0, 0, split + 10])
+    for node, q in [("body", rest), *((n, M ^ w) for n, w in where.items())]:
+        V, T = C.surface(q)
+        if len(T):
+            N = S.normals(V)
+            v.out.append(Part("JOINT BACK", "dark", V - N * .026, T, N, node))
+        for w, mat in ((q - room - big, "van_trim" if node == "body" else "interior"), ((q - room) ^ big, "headliner" if node == "body" else "interior")):
+            V, T = C.surface(w)
+            if len(T):
+                N = S.normals(V)
+                v.out.append(Part("INNER SHELL", mat, V - N * (.042 if node == "body" else thick), T[:, ::-1], -N, node))
+    edges = [(("door_f", "door_r")[k] + "l", o, "side") for k, o in leaves.items()] + [("tailgate", sym(c.hatch), "back")]
+    for node, o, look in edges:
+        o = np.asarray(o, float)
+        o = resample(o, int(np.linalg.norm(o - np.roll(o, 1, 0), axis=1).sum() / .03))
+        o = np.concatenate([o, o[:1]])
+        P, N = s.line(o, look)
+        if len(P) < 8:
+            continue
+        got = []
+        for name, node_, grow in (("DOOR EDGE", node, -1), ("DOOR FRAME", "body", 1)):
+            a, b = P - N * .020, P - N * (thick + .002)
+            d = np.gradient(P, axis=0)
+            n = np.cross(d, N) * grow
+            n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
+            m = len(P)
+            V = np.concatenate([a, b])
+            T = np.array([t for i in range(m - 1) for t in ((i, i + 1, m + i), (i + 1, m + i + 1, m + i))])
+            T = T[np.linalg.norm(V[T[:, 0]] - V[T[:, 1]], axis=1) < .12]
+            for f in (1, -1):                                               # (seen from both sides)
+                got.append(Part(name, "body", V, T if f > 0 else T[:, ::-1], np.concatenate([n, n]) * f, node_))
+        if look == "side":                                                # what one rests an arm on, and a pocket
+            for z, w, h in ((split - .20, .085, .050), (o[:, 1].min() + .13, .060, .11)):
+                near_ = o[(np.abs(o[:, 1] - z) < h / 2 + .035), 0]
+                mid = o[:, 0].mean()
+                if not (near_ > mid).any() or not (near_ < mid).any():
+                    continue
+                x1, x0 = near_[near_ < mid].max() + .05, near_[near_ > mid].min() - .06
+                Q, M_ = s.line([(x, z) for x in np.linspace(x0, x1, 9)], "side")
+                if len(Q) > 2:
+                    got.append(bar("DOOR ARMREST", "interior", Q - M_ * thick, [(.004, -h / 2), (-w, -h / 2), (-w - .006, 0), (-w, h / 2), (.004, h / 2)], M_, node))
+        v.out += got
+        if look == "side":
+            v.out += [q.moved(node=q.node.replace("l", "r") if q.node != "body" else "body", R=np.diag([1.0, -1.0, 1.0])) for q in got]
+
+
+OPEN = {"door_fl": ("driver", "all"), "door_fr": ("all",), "door_rl": ("all",), "door_rr": ("all",), "tailgate": ("tailgate",)}     # which choice opens what
+
+
+def inside(cs, Q):
+    """Which points lie in an outline."""
+    Q, m = np.asarray(Q, float), np.zeros(len(Q), bool)
+    for o in cs.to_polygons():
+        a, b = np.asarray(o, float), np.roll(np.asarray(o, float), -1, 0)
+        for (x0, y0), (x1, y1) in zip(a, b):
+            if y0 != y1:
+                m ^= ((y0 > Q[:, 1]) != (y1 > Q[:, 1])) & (Q[:, 0] < (x1 - x0) * (Q[:, 1] - y0) / (y1 - y0) + x0)
+    return m
+
+
+def deep_of(c):
+    """How far the tailgate or the boot lid reaches forward from the car's end."""
+    return c.more.get("hatch_deep") or -min(q[0] for q in c.form["outline"]) + hinge_of(c)[0]
+
+
+def hinge_of(c) -> tuple:
+    """(x, z) of the tailgate's hinge."""
+    return c.more.get("hinge", (c.form["cabin"][1] + .04, max(q[1] for q in c.hatch) - .02))
+
+
+def hinges_of(c) -> dict:
+    """{"door_fl": Door, … "tailgate": Door}: where they turn, how far."""
+    out = {}
+    for k, (a, _b) in enumerate(c.doors):
+        for t, side in (("l", 1), ("r", -1)):
+            out[("door_f", "door_r")[k] + t] = Door((float(a[-1][0]) - .02, side * (v_half(c) - .02), 0), "z", (-62, -60)[k] * side)
+    x = hinge_of(c)
+    out["tailgate"] = Door((x[0], 0, x[1]), "y", -c.more.get("hatch_open", 72))
+    return out
 
 
 def hang(v, c, belt):
     """The doors on their hinges, the tailgate on its own."""
+    v.doors.update(hinges_of(c))
+    whole = {"FRONT DOOR": "door_f", "REAR DOOR": "door_r", "DOOR WINDOW FRAME 1": "door_f", "DOOR WINDOW FRAME 2": "door_r"}                       # (whole parts: their triangles are long)
+    v.out[:] = [q for p in v.out for q in ([piece(p, p.T[m], whole[p.name] + t) for t, m in (("l", p.V[p.T].mean(1)[:, 1] > 0), ("r", p.V[p.T].mean(1)[:, 1] < 0)) if m.any()] if p.name in whole else
+                                           [p.moved(node="tailgate")] if p.name in ("BOOT LID", "TAILGATE", "REAR GLASS") else [p])]
     for k, (a, b) in enumerate(c.doors):
         n = ("door_f", "door_r")[k]
         x0, x1 = float(a[-1][0]), float(b[-1][0])
         for t, side in (("l", 1), ("r", -1)):
-            v.doors[n + t] = Door((x0 - .02, side * (v_half(c) - .02), 0), "z", -62 * side if k == 0 else -60 * side)
             v.with_[n + t] = (DOOR_PARTS if k == 0 else tuple(p for p in DOOR_PARTS if p != "MIRROR"), side, (x1, 9.0 if k == 0 else x0))
-    top = max(c.hatch, key=lambda q: q[1])
-    lid = ("BOOT LID", "BADGE") if c.boot else ("TAILGATE", "REAR GLASS", "HIGH STOP LAMP", "ROOF SPOILER")
-    x = c.more.get("hinge", (c.form["cabin"][1] + .04, top[1] - .02))
-    v.doors["tailgate"] = Door((x[0], 0, x[1]), "y", -c.more.get("hatch_open", 72))
+    H = cross(sym(c.hatch))
+    for i, p in enumerate(list(v.out)):                                    # the part of the rear lamps that sits in the lid
+        if p.name.startswith("TAIL LAMP") and p.node == "body":
+            m = inside(H, p.V[p.T].mean(1)[:, 1:])
+            if m.any():
+                v.out[i] = piece(p, p.T[~m], "body") if (~m).any() else piece(p, p.T[m], "tailgate")
+                if (~m).any():
+                    v.out.append(piece(p, p.T[m], "tailgate"))
+    lid = ("BOOT LID", "BADGE", "REAR PANEL") if c.boot else ("TAILGATE", "REAR GLASS", "HIGH STOP LAMP", "ROOF SPOILER", "BADGE", "REAR PANEL", "REAR WIPER")
+    if min(q[1] for q in c.hatch) < c.plate[1] - .05:
+        lid += ("NUMBER PLATE", "PLATE HOLDER", "PLATE LAMP", "PLATE BOWL")
     v.with_["tailgate"] = (lid, 0, (-9, c.form["cabin"][1] + .4))
 
 

@@ -10,6 +10,7 @@
   (``tasks/0883/TRUCK-API.md``)
   vans: ``van_frame.py`` ``van_space.py`` and ``van_base/`` ``van_bodies/`` ``van_fit/`` ``van_people/`` ``vans_new/`` ``vans_first/`` (``tasks/0887/VAN-API.md``)
 - ``designs/``  one file per design = the whole look of one vehicle: what a kind's choices are made with
+  cars: ``car_frame.py`` ``car_kit.py`` and ``car_types/`` ``car_fit/`` ``car_base/`` ``car_parts/`` (``tasks/layout/0836e3.md``)
 
 **A new kind is a line** ``KINDS = (Kind(...),)`` in a file of this package, **a new design a line** ``DESIGN = Design(...)`` in a file of its
 own in ``designs/``; both are found by name (like ``blender/steps``). How to write one: ``tasks/0836/VEHICLE-API.md``.
@@ -20,7 +21,7 @@ import importlib
 import os
 import re
 
-from . import paint, spec, truck_frame, van_frame                                                            # noqa: F401
+from . import car_frame, paint, spec, truck_frame, van_frame                                                            # noqa: F401
 from .spec import Field, Number, Several, change, change_said, design, design_of, designs_of, entry, field_of, fields, get, kinds, listed, new, options, problems, random_spec, read, title, trailers, value, version_now, why_not, write    # noqa: F401
 
 _LINE = {what: re.compile(rf"^{what}\s*[:=]", re.M) for what in ("KINDS", "DESIGN")}
@@ -52,4 +53,7 @@ for _d in truck_frame.designs():                    # a cab is a design of the k
     spec.register_design(_d)
 van_frame.SHELF.load()
 for _d in van_frame.designs():                      # a van type is a design of the kind "van"
+    spec.register_design(_d)
+car_frame.SHELF.load()
+for _d in car_frame.designs():                      # a car type is a design of the kind "car"
     spec.register_design(_d)
