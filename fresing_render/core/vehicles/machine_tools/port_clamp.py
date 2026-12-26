@@ -86,12 +86,12 @@ def d_heap(v):
             continue
         if logs:                                                      # thinner to one end, a little crooked
             s = 1 if i % 3 else -1
-            n = pick(9, 3, 1)
+            n = pick(5, 3, 1)
             t = np.linspace(-1, 1, n + 1)
             P = np.stack([.012 * np.sin(2.4 * t + i), t * l2, .006 * np.cos(3.1 * t + 2 * i)], 1)
             m_ = pick(22, 10, 6)
             a = np.linspace(0, 2 * math.pi, m_, endpoint=False)
-            rr = r / math.cos(math.pi / m_) * (.975 + .015 * np.sin(3 * a + i) + .010 * np.cos(5 * a + 2.0 * i))
+            rr = r / math.cos(math.pi / m_) * (.978 + .018 * np.sin(2 * a + i))
             sec = np.stack([rr * np.cos(a), rr * np.sin(a)], 1)
             thin = 1 - .012 * (1 + s * t)
             p = bar("LOG", "bark", P, sec, (0, 0, 1), angle=50)
@@ -106,6 +106,7 @@ def d_heap(v):
                 d_ = c - P[k][[0, 2]]
                 c = c[np.argsort(np.arctan2(d_[:, 1], d_[:, 0]))]
                 c = c[np.linalg.norm(c - np.roll(c, 1, 0), axis=1) > .002]       # one point where the ring closes
+                c = c.mean(0) + (c - c.mean(0)) * .985                   # within the bark
                 ps.append(slab("LOG END", "straw" if i % 3 else "wood", c, SIDE, *sorted((P[k][1] - e * .02, P[k][1] + e * .001)), 0).moved(t=(x, off, z)))
         else:
             n = pick(32, 14, 7)
@@ -179,8 +180,10 @@ def d_fork(v):
     if K.close():                                                     # narrower towards the tip
         V = p.V.copy()
         f = np.clip((V[:, 0] - (x1 + L * .72)) / (L * .28), 0, 1)
-        V[:, 1] *= 1 - .45 * f ** 2
-        p.V = V
+        g = 1 - .45 * f ** 2
+        N = np.stack([p.N[:, 0] + p.N[:, 1] * V[:, 1] * .90 * f / (L * .28) / g, p.N[:, 1] / g, p.N[:, 2]], 1)          # the light turns with the edge
+        V[:, 1] *= g
+        p.V, p.N = V, N / np.linalg.norm(N, axis=1)[:, None]
     if not X.near():
         return [p]
     ps = [p, rbox("FORK WEAR", "worn", (L * .86, w * .72, .0016), (x1 + L * .47, 0, z + .0012), 0, 0)]
@@ -298,5 +301,5 @@ def piece(v):
 MODULES = (Shape("port_clamp_piece", "Grab for logs and pipes", piece, asks=("part", "sizes")),
            Tool("port_clamp", "Grab for logs and long pipes", None, carried="level", weight=5, asks=("lifts", "face"), heads=("carriage",), box=box, rig=rig, takes=(16.0, 50.0), mass=lambda v: 0.0, least=lambda v: MASS.get(v.load, 0.0),
                 moves=(Move("close", "Arms closed", 0.0, 84.0, "°", 1.0),),
-                fields=(Number("long", "Forks' length", 1.8, 2.6, .05, long_of), Field("forks", "Forks", (Option("2", "Two", 2), Option("4", "Four, for long pipes", 2))),
+                fields=(Number("long", "Forks' length", 1.8, 2.6, .05), Field("forks", "Forks", (Option("2", "Two", 2), Option("4", "Four, for long pipes", 2))),
                         Field("load", "Carries", (Option("none", "Nothing", 2), Option("heap_logs", "Logs, 6 m", 2), Option("heap_pipes", "Pipes, 12 m", 2))))))

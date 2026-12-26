@@ -199,7 +199,7 @@ def d_beams(v):
     ps += [rbox("FRAME TIE", MAT, (.17, .020, B1 - B0 - .03), (0, y, (B0 + B1) / 2), 0, 0) for y in (-.75, .75)]
     ps += [p for k in range(3) for p in X.pipe([((k - 1) * .036, -2.3, B1 + .030), ((k - 1) * .036, .0, B1 + .030), ((k - 1) * .036, 2.3, B1 + .030)], .012)]
     ps += few(X.clamp((0, y, B1 + .012), (0, 0, 1), (0, 1, 0), 3, .036, .012) for y in (-1.9, -1.0, 1.0, 1.9))
-    ps += [rbox("VALVE BOX", "blackpaint", (.34, .46, .16), (.31, 0, B1 + .08), .014, pick(2, 1, 0)), rbox("CONTROL BOX", "galv", (.26, .38, .17), (-.31, .10, B1 + .085), .010, pick(2, 1, 0)), rbox("CONTROL BOX", "galv", (.27, .39, .012), (-.31, .10, B1 + .172), .003, 1)]
+    ps += [rbox("VALVE BOX", "blackpaint", (.34, .46, .16), (.31, 0, B1 + .08), .014, pick(3, 1, 0)), rbox("CONTROL BOX", "galv", (.26, .38, .17), (-.31, .10, B1 + .085), .010, pick(2, 1, 0)), rbox("CONTROL BOX", "galv", (.27, .39, .012), (-.31, .10, B1 + .172), .003, 1)]
     ps += few(X.screw((.31 + a * .15, b * .20, B1 + .16), (0, 0, 1), .010) for a in BOTH for b in BOTH)
     ps += few(K.hose([(-.31, .10 + k * .05, B1 + .06), (-.31 + .16, .10 + k * .04, B1 + .05), (-.05, .12 + k * .03, B1 + .045)], .009) for k in (-1, 0, 1))
     ps += few(front("LIFTING EYE", rounded([(y - .10, B1 - .01), (y + .10, B1 - .01), (y + .045, B1 + .13), (y - .045, B1 + .13)], [0, 0, .045, .045], 5), x - .011, x + .011, .003, [K.circle(y, B1 + .08, .026, 14)], "signal") for x in (BX[0][0] + .06, BX[1][1] - .06) for y in (-2.05, 2.05))
@@ -214,7 +214,7 @@ def d_end(v):
     z0, z1 = .052, .330                                               # the cross-beam's box
     s0, s1 = B0 + .040, B1 - .040
     long, own = 4.95, BX[1:]                                          # it reaches past the middle: at 40 ft 1.6 m of it are still inside
-    ps = [rbox("SLIDE BEAM", "blackpaint", (b - a - .060, long, s1 - s0), ((a + b) / 2, -long / 2, (s0 + s1) / 2), pick(.012, .012, 0), pick(2, 1, 0)) for a, b in own]
+    ps = [rbox("SLIDE BEAM", "blackpaint", (b - a - .060, long, s1 - s0), ((a + b) / 2, -long / 2, (s0 + s1) / 2), pick(.012, .012, 0), pick(3, 1, 0)) for a, b in own]
     if not X.near():
         m = Model([*ps, rbox("END BEAM", MAT, (2 * e, .27, z1 - z0), (0, 0, (z0 + z1) / 2), 0, 0)])
         m.boxes = [((2 * e, .27, z1 - z0), (0, 0, (z0 + z1) / 2))]
@@ -242,10 +242,10 @@ def d_end(v):
         ps += [tube("LOCK SHAFT", "worn", [(x, 0, z1), (x, 0, z1 + .045)], .026, pick(14, 7, 4)), slab("LOCK LEVER", "zinc", rounded([(x - .03, -.03), (x + .03, -.03), (x + .022, .10), (x - .022, .10)], [.03, .03, .022, .022], pick(5, 2, 1)), TOP, z1 + .026, z1 + .038, 0)]
         ps += few(rbox("SENSOR", "plastic", (.034, .05, .034), (x - q * .10, .0, z1 + .018), 0, 0), rbox("SENSOR", "signal", (.022, .022, .05), (x - q * .055, .055, .045), .004, 1))
         # guide flaps beside the lock: on the outer face, and across the end
-        o = rounded([(x - .07, -.15), (x + .07, -.15), (x + .10, .0), (x + .10, z0 + .055), (x - .10, z0 + .055), (x - .10, .0)], [.03, .03, .05, .01, .01, .05], pick(4, 1, 1))
+        o = rounded([(x - .07, -.15), (x + .07, -.15), (x + .10, .0), (x + .10, z0 + .055), (x - .10, z0 + .055), (x - .10, .0)], pick([.03, .03, .05, .01, .01, .05], 0, 0), pick(4, 1, 1))
         ps += [side("GUIDE FLAP", o, y1 + .002, y1 + .016, .003)]
         ps += few(X.screw((x + a * .065, y1 + .016, z0 + .025), (0, 1, 0), .018) for a in BOTH)
-        ps += [front("GUIDE FLAP", rounded([(-.07, -.15), (.07, -.15), (.10, .02), (.10, .20), (-.10, .20), (-.10, .02)], [.03, .03, .05, .01, .01, .05], pick(4, 1, 1)), *sorted((q * (e + .002), q * (e + .016))), .003)]
+        ps += [front("GUIDE FLAP", rounded([(-.07, -.15), (.07, -.15), (.10, .02), (.10, .20), (-.10, .20), (-.10, .02)], pick([.03, .03, .05, .01, .01, .05], 0, 0), pick(4, 1, 1)), *sorted((q * (e + .002), q * (e + .016))), .003)]
         ps += few(X.screw((q * (e + .016), a * .06, z0 + .10), (q, 0, 0), .018) for a in BOTH)
         # rods to the locks
         ps += few(tube("LOCK ROD", "zinc", [(x - q * .0, .075, z1 + .045), (q * .10, .075, z1 + .045)], .009, 8))
