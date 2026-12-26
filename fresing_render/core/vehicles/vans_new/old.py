@@ -101,6 +101,10 @@ def pressed(q: Rows, open_=False) -> Pressed:
         p.ribs((-.50, 0, .50), t + .42, -.10, .050, .008, 2.03, soft=.022)
     else:
         p.ribs((-.46, 0, .46), t + .42, -.35, .050, .008, 2.45, soft=.022)
+        for z in np.arange(2.08, 2.45, .06):                                 # the wide wall over the rear doors is nearly flat: rows of points keep its shine even
+            p.scores.append(cutter(rect(-1, 0, 1, z, 0, 1), FRONT, t - .2, t + .19)(0))
+        for y in np.arange(-.72, .73, .16):
+            p.scores.append(cutter(rect(-2, 2.0, y, 2.44, 0, 1), FRONT, t - .2, t + .19)(0))
     return p
 
 
@@ -123,7 +127,7 @@ def make(v):
     s = Sheet(v, f, pressed(q, open_), end)
     near, out, t, wb = v.near, v.out, q.tail, q.wb
     if v.close:
-        s.S.fine, v.begin = (.06, .0009, .018), 1.5e-9                     # so many long steps in the sheet: a little less fine, and hardly anything has to be thinned
+        s.S.fine, v.begin, v.own = (.06, .0009, .018), 1.5e-9, {"ROOF": .2}                     # so many long steps in the sheet: a little less fine, and hardly anything has to be thinned
     elif not near and v.level == "light":
         v.begin = 2e-6
     for x in (0, -wb)[:1 if open_ else 2]:
@@ -187,6 +191,9 @@ def make(v):
             p.V = p.V * [1, .99, .985] + [0, 0, .011]
     inside(v, van, end)
     v.under(s, wb, .335 - RIDE, .865, .400, 1.000, floor=.46, tail=t, tank=not open_)
+    for p in out:
+        if p.name == "ENGINE TRAY":                                         # the engine stands between the seats: its tray lies further back and higher
+            p.V = p.V + [-.46, 0, .125]
     if open_:                                                                                     # its back wall, with a window
         o = section(s, end + .004)
         out.append(plate("CAB BACK", "body", o, FRONT, end - .002, end + .012))

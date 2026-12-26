@@ -176,6 +176,9 @@ def make(v):
     v, glazed, split = Van(v), van.rear_doors != "doors", van.split
     f = form(q)
     s = Sheet(v, f, pressed(q, open_), end)
+    if v.close:
+        s.S.fine = (.020, *s.S.fine[1:])
+        v.own = {"BODY": .3, "SIDE PANEL": .3, "SLIDING DOOR": .3}                                # the wide sheet keeps the rows beside its pressed fields: without them the light breaks there
     if v.level == "light":
         v.begin = 2e-6                                                     # nearly few enough: hardly anything has to be thinned
     near, out, t, wb = v.near, v.out, q.tail, q.wb
