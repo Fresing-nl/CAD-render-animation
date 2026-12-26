@@ -16,7 +16,7 @@ task 0895c · claude/funny-archimedes-z1bhcm · e3a96d48552b095d4cda094c278c3396
 
 ## On the train
 
-train no version · train/no-version-26-Dec-0357 · 5f0f257a7e255ecaf9bf8fa386cb1361a28051e9 · tasks 0904a · started 26 Dec 03:57
+train no version · train/no-version-26-Dec-0357 · 5f0f257a7e255ecaf9bf8fa386cb1361a28051e9 · tasks 0904a · started 26 Dec 03:57 · re-runs 1
 task 0904a · claude/youthful-hawking-tzkctz · 7894f729f384b2cd4fc2a181929aae19b572c5d0 · run 51867525727 · no version · queued 26 Dec 01:31
 
 ## Left the train
