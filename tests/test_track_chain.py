@@ -238,3 +238,95 @@ def test_the_shoes_on_the_ground_stand_still_where_it_rises_under_a_wheel(drive,
         both = run[1:] & run[:-1]
         d = np.diff(P[..., 0] - ref[..., 0], axis=0)
         assert max(abs(float(np.median(q[b]))) for q, b in zip(d, both)) < 0.002
+
+
+# ---------------------------------------------------------------------------------------- what an independent tester found
+
+def back_and_forth(P):
+    """(n - 3, links): how far a pin jumps forth and back again from one picture to the next."""
+    v = np.diff(P, 2, axis=0)
+    n = np.linalg.norm(v, axis=2)
+    return np.where((v[1:] * v[:-1]).sum(2) < -0.3 * n[1:] * n[:-1], np.minimum(n[1:], n[:-1]), 0.0)
+
+
+def solved(m, xy, r, f, small=None):
+    g, _ = field(f, small)
+    out = []
+    for i, one in enumerate(T.profiles(m, r, g)):
+        rough, x0, H, step = one[0]
+        w = np.flatnonzero(rough)
+        P = K.solve(m.sets[i].tracks[0].chain, r.run[i][w, 0], x0, step, H)
+        out.append((w, P))
+    return out
+
+
+@pytest.mark.parametrize("name,f", [
+    ("stone", lambda x, y: 0.3 * ((np.abs(x - 2.5) < 0.175) & (np.abs(y - 0.9) < 0.175))),
+    ("kerb", lambda x, y: 0.15 * ((x - 3) * np.cos(0.5) + y * np.sin(0.5) > 0)),
+    ("plank", lambda x, y: 0.05 * (np.abs(x - 3) < 0.125)),
+    ("trench", lambda x, y: np.where(np.abs(x - 3.0) < 0.5, -1.0, 0.0))])
+def test_the_chain_does_not_shiver(name, f):
+    """The edge of a stone is the same edge in every picture, however the machine stands to it."""
+    m, xy, r = go(f, 6.0)
+    for w, P in solved(m, xy, r, f):
+        j = back_and_forth(P)[np.diff(w)[2:] == 1]
+        # (a shoe that rolls over the edge ticks once: as many times as shoes go past)
+        assert j.max() < 0.018 and (j.max(1) > 0.005).sum() <= 24, (name, j.max(), (j.max(1) > 0.005).sum())
+
+
+def lowest(m, r, f):
+    """(n,): how far the lowest point of the machine's tracks is off the ground."""
+    out = []
+    for M in r.place:
+        q = np.concatenate([T._track_points(t)[0] for s in m.sets for t in s.tracks]) @ M[:3, :3].T + M[:3, 3]
+        out.append((q[:, 2] - f(q[:, 0], q[:, 1])).min())
+    return np.array(out)
+
+
+@pytest.mark.parametrize("name,f", [
+    ("ramp", lambda x, y: math.tan(math.radians(20.0)) * np.maximum(x - 3.0, 0.0)),
+    ("steep ramp", lambda x, y: math.tan(math.radians(30.0)) * np.maximum(x - 3.0, 0.0)),
+    ("stone", lambda x, y: 0.3 * ((np.abs(x - 3.5) < 0.2) & (np.abs(y - 0.9) < 0.2))),
+    ("ledge", lambda x, y: np.where(x < 3.0, 0.0, -0.4)),
+    ("rock", lambda x, y: 0.8 * ((np.abs(x - 4.0) < 0.75) & (np.abs(y - 0.9) < 1.2)))])
+def test_without_pivots_it_never_flies(name, f):
+    m, xy, r = go(f, 8.0)
+    off = lowest(m, r, f)
+    assert off.max() < 0.035 and (off > 0.01).mean() < 0.05, (name, off.max(), (off > 0.01).sum())
+    assert np.abs(np.diff(angles(r)[0])).max() < 0.6
+
+
+def test_a_trench_wider_than_half_the_track_takes_its_nose():
+    """Its middle is past the edge and the other side is out of reach: the nose goes down."""
+    f = lambda x, y: np.where((x > 3.0) & (x < 5.4), -1.5, 0.0)          # noqa: E731
+    m, xy, r = go(f, 9.0)
+    pitch = angles(r)[0]
+    assert pitch.max() > 3.0 and np.abs(np.diff(pitch)).max() < 0.6
+    assert np.abs(r.place[-1, :3, :3] - np.eye(3)).max() < 1e-3
+
+
+def test_a_stone_that_comes_in_sideways_lifts_the_shoes_bit_by_bit():
+    """A turn on the spot over a stone: no pin of the lower run goes up or down by more than 4 cm in a picture."""
+    f = lambda x, y: 0.3 * ((np.abs(x - 0.9) < 0.18) & (np.abs(y - 1.5) < 0.18))       # noqa: E731
+    m = machine()
+    n = 300
+    xy, head = np.zeros((n, 2)), np.radians(np.linspace(0.0, 90.0, n))
+    g, _ = field(f)
+    r = T.ride(m, xy, head, g, z0=np.zeros(n))
+    seen = 0
+    for w, P in solved(m, xy, r, f):
+        d = np.abs(np.diff(P[..., 1], axis=0)) * (P[1:, :, 1] < 0.6)
+        d = d[np.diff(w) == 1]
+        seen += len(d)
+        assert d.max() < 0.04
+    assert seen > 100
+
+
+def test_a_machine_twice_as_large_has_a_chain_twice_as_long():
+    a, b = made()[1], None
+    m = made()[0]
+    small = [(q[2], q[3]) for q in C.statics(m) if q[1] < 0]
+    b = K.of_loop(m.loop, m.links, [[2, 0, 0], [0, 2, 0]], 2 * m.out, small, small, 0)
+    assert abs(b.length - 2 * a.length) < 1e-9 and abs(b.pitch - 2 * a.pitch) < 1e-9
+    way = np.linspace(0, 1, 5)
+    assert np.abs(b.drawn(2 * way) - 2 * a.drawn(way)).max() < 1e-6

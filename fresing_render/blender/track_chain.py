@@ -67,10 +67,11 @@ def _at(b, geo, index):
 
 class Drawn:
     """A track's ``core.track_chain.Chain`` with what ties it to what is drawn: ``back`` (3, 2) turns the set's x, z into the
-    table's coordinates; ``start`` is the loop's place of pin 0."""
+    table's coordinates; ``start`` is the loop's place of pin 0; ``size``: how many times larger the machine stands in the scene
+    than its track was read (metres of ``chain`` per metre of the track's own travel)."""
 
-    def __init__(self, item, chain, back, start):
-        self.item, self.chain, self.back, self.start = item, chain, back, start
+    def __init__(self, item, chain, back, start, size=1.0):
+        self.item, self.chain, self.back, self.start, self.size = item, chain, back, start * size, size
 
 
 def of_track(scene, model, M: np.ndarray, item, tr: dict) -> Drawn | None:
@@ -95,7 +96,7 @@ def of_track(scene, model, M: np.ndarray, item, tr: dict) -> Drawn | None:
         ch = K.of_loop(m.loop, m.links, plane, 0.0, small, small)
         back = np.zeros((3, 2))
         back[:2] = np.linalg.inv(plane[:, :2])
-        return _with_out(item, ch, low, back, 0.0)
+        return _with_out(item, ch, low, back, 0.0, math.sqrt(abs(float(np.linalg.det(plane[:, :2])))))
     rows = [r for r in tracks._rows_of_data(item) if r["kind"] == "link"]
     part = next((o for o in ((bpy.data.objects.get(r["name"]), r) for r in rows) if o[0] is not None), None)
     if part is None or len(rows) != item.links:
@@ -120,17 +121,18 @@ def of_track(scene, model, M: np.ndarray, item, tr: dict) -> Drawn | None:
             small.append((c[0], c[2]))
         elif drive is None:
             drive = (c[0], c[2])
-    ch = K.of_points(P[:, [0, 2]], float(item.length), int(item.links), float(item.length) / int(item.links), 0.0, small, small,
-                     drive)
-    return _with_out(item, ch, low, np.linalg.inv(W[:3, :3])[:, [0, 2]], float(rows[0]["c0"]))
+    size = abs(float(np.linalg.det(W[:3, :3]))) ** (1.0 / 3.0)
+    long = size * float(item.length)
+    ch = K.of_points(P[:, [0, 2]], long, int(item.links), long / int(item.links), 0.0, small, small, drive)
+    return _with_out(item, ch, low, np.linalg.inv(W[:3, :3])[:, [0, 2]], float(rows[0]["c0"]), size)
 
 
-def _with_out(item, ch, low: float, back, start: float) -> Drawn | None:
+def _with_out(item, ch, low: float, back, start: float, size: float = 1.0) -> Drawn | None:
     if ch is None:
         return None
     line = 0.5 * float(ch.at(ch.low[0])[1] + ch.at(ch.low[1])[1])
     ch.out = line - low                                                 # what the ride lays on the ground is ``shape``
-    return Drawn(item, ch, back, start) if 0.0 <= ch.out < 3.0 * ch.pitch else None
+    return Drawn(item, ch, back, start, size) if 0.0 <= ch.out < 3.0 * ch.pitch else None
 
 
 def _carrier_at(scene, model, item) -> np.ndarray:
@@ -202,8 +204,8 @@ def bake(scene, k, frames: int) -> None:
                     continue
                 run = travel(scene, d.item, f)
                 if run is not None:
-                    jobs.append((d, run, _heights(d, [p[i][t] for p, _n in got], which, row), got[0][0][i][t][1::2]))
-        for d, run, (keys, G), (x0, step) in jobs:
+                    jobs.append((d, run, _heights(d, [p[i][t] for p, _n in got], which, row), got[0][0][i][t][3]))
+        for d, run, (keys, G, x0), step in jobs:
             _bake_one(scene, d, run, keys, G, x0, step)
 
 
@@ -218,32 +220,34 @@ def travel(scene, item, frames):
 
 
 def _heights(d: Drawn, ps: list, which, row) -> tuple:
-    """((n,) a number per different ground, (n, G) heights) at every frame of the film."""
+    """((n,) a number per different ground, (n, G) heights, (n,) where they begin) at every frame of the film."""
     ch = d.chain
     a, b = ch.at(ch.low[0]), ch.at(ch.low[1])
-    x = ps[0][1] + ps[0][3] * np.arange(ps[0][2].shape[1])
+    first = min(a[0], b[0]) - ch.pitch
+    x = first + ps[0][3] * np.arange(ps[0][2].shape[1])
+    X0 = np.full(len(row), first)
     level = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) - ch.out
     keys, G = np.zeros(len(row), dtype=np.int64), np.tile(level, (len(row), 1))
     n = 1
-    for w, (rough, _x0, H, _step) in enumerate(ps):
+    for w, (rough, x0, H, _step) in enumerate(ps):
         at = np.cumsum(rough) - 1
         here = np.flatnonzero(which == w)
         here = here[rough[row[here]]]
         keys[here] = n + at[row[here]]
-        G[here] = H[at[row[here]]]
+        G[here], X0[here] = H[at[row[here]]], x0[at[row[here]]]
         n += len(H)
-    return keys, G
+    return keys, G, X0
 
 
-def _bake_one(scene, d: Drawn, run, keys, G, x0: float, step: float) -> None:
+def _bake_one(scene, d: Drawn, run, keys, G, x0, step: float) -> None:
     ch = d.chain
     # frames that stand still are one row
     same = np.unique(np.stack([keys.astype(float), np.round(run, 6)], 1), axis=0, return_index=True, return_inverse=True)
     pick, of = same[1], same[2].reshape(-1)
-    at = run[pick] + d.start
+    at = run[pick] * d.size + d.start
     order = np.argsort(pick)                                            # (in the film's own order: the solver starts from its neighbour)
     pins = np.empty((len(pick), ch.links, 2))
-    pins[order] = K.solve(ch, at[order], x0, step, G[pick[order]])
+    pins[order] = K.solve(ch, at[order], x0[pick[order]], step, G[pick[order]])
     off = (pins - ch.drawn(at)) @ d.back.T                              # (rows, links, 3)
     _put(scene, d, off, of + 1)
     STATS[build_key(d.item)] = {"rows": len(pick), "frames": len(run), "links": ch.links}
@@ -278,8 +282,8 @@ def _put(scene, d: Drawn, off, rows) -> None:
     tree = chain_make.ground_tree(mod.node_group) if made else tracks._tree("ground")
     mod.node_group = tree
     ins = chain_make._inputs(tree) if made else tracks._inputs(tree)
-    for key, v in (("Pins", ob), ("First", 1), ("Frames", len(rows)), ("Links", ch.links), ("Start", d.start),
-                   ("Step", ch.pitch)):
+    for key, v in (("Pins", ob), ("First", 1), ("Frames", len(rows)), ("Links", ch.links),
+                   ("Start", d.start / d.size), ("Step", ch.pitch / d.size)):       # (in the table's own metres)
         flex._put(mod, ins[key], v)
     item.run.update_tag()
 

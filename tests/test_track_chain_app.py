@@ -209,6 +209,30 @@ def test_it_climbs_a_stone_and_comes_down_again(two):
     assert TC.table(scene, items[0]) is not None and TC.on_ground(items[0])
 
 
+def test_a_scaled_machine_drives_over_a_stone_too(two, saved):  # noqa: F811
+    """Made larger or smaller and set up again: the links stay together (this Build stopped with an error)."""
+    from mathutils import Matrix
+    for path, k in ((two, 0.5), (saved, 2.0)):
+        scene, rig = opened(path)
+        top = rig.top.parent if rig.top.parent is not None else rig.top
+        top.matrix_world = Matrix.Scale(k, 4) @ top.matrix_world
+        bpy.context.view_layer.update()
+        TR.set_up(scene, rig)
+        assert TR.why_not(scene, rig) == ""
+        items = [TR.track_item(scene, t["key"]) for s in TR.spec(rig)["sets"] for t in s["tracks"]]
+        level, P = low(scene, items), points(scene, items)
+        one = max(P.values(), key=lambda q: q[:, 0].max())                       # a stone before the foremost track
+        box(one[:, 0].max() + 0.5 * k, 0.5 * (one[:, 1].min() + one[:, 1].max()), level, 0.35 * k, 0.35 * k, 0.15 * k)
+        drive(scene, top, [(0, 0), (3 * k, 0)], k)
+        assert any(TC.table(scene, it) is not None for it in items)
+        for f in (scene.frame_end // 3, scene.frame_end // 2):
+            scene.frame_set(f)
+            assert low(scene, items) > level - 0.04 * k
+            for it in items:
+                if not chain_make.is_made(it):
+                    assert hinges(scene, it) < 1e-3 * k
+
+
 # ------------------------------------------------------------------------------------------------- the live ground
 
 def live(saved, kind, press=True):  # noqa: F811

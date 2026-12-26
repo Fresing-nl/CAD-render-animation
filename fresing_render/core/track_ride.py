@@ -52,6 +52,10 @@ HOLLOW = (0.12, 0.24)       # m: a dip shorter than the track and deeper than th
 EARLY = 0.08                    # m before an upright edge it counts already
 HANGS = 0.03                    # m: a track with less than this under it is not worth a word
 NEAR = 25                       # frames between two stretches at an end that count as one
+CLIMB = 0.8                     # m of height per metre of way
+SIDE = 1.5                      # m a stone comes up under a track per metre it comes in sideways
+SIDEWAYS = 16                   # frames before and after rough ground looked at too where a track goes sideways
+ONE = "*"                       # the name of the one set of a machine without pivots
 NEAR_END = math.radians(0.05)
 
 
@@ -382,9 +386,10 @@ def _read(s: Set, rows, ground, xy, at, Rs, z, lean, moves=None, shares=None):
         P = xy[:, None] + at[:, None, :2] + rel
         plain = ground(P, z).reshape(len(xy), kk, nr)
         h = _early(plain, P, ground, z, Rs[:, :2, 0], moves)
-        flat = h.transpose(0, 2, 1).reshape(-1, kk)
-        flat = bridged(flat, g.span, np.repeat(lean, nr)[:, None] * g.step, most)
-        h = flat.reshape(len(xy), nr, kk).transpose(0, 2, 1)
+        if s.name != ONE:                                       # (without pivots its own balance takes it over a hollow)
+            flat = h.transpose(0, 2, 1).reshape(-1, kk)
+            flat = bridged(flat, g.span, np.repeat(lean, nr)[:, None] * g.step, most)
+            h = flat.reshape(len(xy), nr, kk).transpose(0, 2, 1)
         if g.fine is not None:
             k = np.flatnonzero(_rough(plain, P, ground))
             if len(k):
@@ -699,7 +704,7 @@ def _as_one(m: Machine) -> Machine:
     tracks = [t for s in m.sets for t in s.tracks]
     p = np.mean([s.pivot for s in m.sets], axis=0)
     wide = math.radians(60.0)
-    return Machine([Set(tuple(float(v) for v in p), tracks, wide, wide, wide, "*")], False, 0.0, True)
+    return Machine([Set(tuple(float(v) for v in p), tracks, wide, wide, wide, ONE)], False, 0.0, True)
 
 
 def _hanging(m, r, ground):
@@ -728,6 +733,13 @@ def _no_jump(grid, v, rate=1.5):
     """``v`` raised where it goes up or down faster than ``rate`` metres per metre of way (one number, or one per sample)."""
     w = rate * (grid - grid[0]) if np.ndim(rate) == 0 else np.concatenate([[0.0], np.cumsum(rate[1:] * np.diff(grid))])
     return np.maximum(np.maximum.accumulate(v + w) - w, np.maximum.accumulate((v - w)[::-1])[::-1] + w)
+
+
+def _in_time(grid, h, z):
+    """The heights ``h`` (n, points) under a machine without pivots, each going up and down no faster than ``CLIMB`` along the
+    way: the nose is up when it meets a stone while the tail still stands – nothing lifts the machine as a whole."""
+    out = _no_jump(grid[:, None], h, CLIMB)
+    return np.where((h < AIR / 2) & (out < z[:, None] - 1.0), h, out)
 
 
 def _calm(grid, v, rate=1.0):
@@ -861,6 +873,8 @@ def _on_grid(m, feet, grid, xy, head, z, ground, tell=None) -> dict:
                                                       s.pivot[2] + slide[:, i]], 1))        # pivot from the origin
             rel = np.einsum("nij,mj->nmi", Rs, pts - np.asarray(s.pivot, float))              # points from the pivot
             h = _read(s, rows[i], ground, xy, at, Rs, cF, A[:, i], moves[i], shares[i])
+            if m.fixed:
+                h = _in_time(grid, h, cF + at[:, 2])
             X = rel[..., 0] * ch[:, None] + rel[..., 1] * sh[:, None]
             Y = -rel[..., 0] * sh[:, None] + rel[..., 1] * ch[:, None]
             up = np.sqrt(1.0 + A[:, i] ** 2 + C[:, i] ** 2)
@@ -1003,8 +1017,30 @@ def runs(m: Machine, place, tilt, side, slide) -> list:
     return out
 
 
+def _wide(on, k: int):
+    return np.convolve(on.astype(float), np.ones(2 * k + 1), "same")[:len(on)] > 0.5
+
+
+def _sideways(Z, fr, cell, most):
+    """Heights ``Z`` (n, G; of the world) of places on the ground, ``cell`` (n,): which one is the first in each frame ``fr``.
+    What a track slides over sideways comes in and leaves by ``most`` (n, G) a frame, in place of being there at once."""
+    n, G = Z.shape
+    out = Z.copy()
+    for order in (range(1, n), range(n - 2, -1, -1)):
+        d = 1 if order.step > 0 else -1
+        for i in order:
+            j = i - d
+            if abs(fr[i] - fr[j]) != 1:
+                continue
+            k = int(cell[i] - cell[j])                              # place g of i = place g + k of j
+            a, b = max(0, -k), min(G, G - k)
+            if b > a:
+                np.maximum(out[i, a:b], out[j, a + k:b + k] - most[max(i, j), a:b], out=out[i, a:b])
+    return out
+
+
 def profiles(m: Machine, r: Ride, ground, frames=None) -> list:
-    """Per set, per track: (rough (n,), x0, H (k, G), step) – how high the ground stands under a track at x0 + i * step, in the
+    """Per set, per track: (rough (n,), x0 (k,), H (k, G), step) – how high the ground stands under a track at x0 + i * step, in the
     set's own upright plane as drawn, the highest place across a shoe; H only for the ``k`` rough frames (the others lie on one
     even slope). None for a track without a chain."""
     fr = np.arange(len(r.place)) if frames is None else np.asarray(frames)
@@ -1029,20 +1065,39 @@ def profiles(m: Machine, r: Ride, ground, frames=None) -> list:
             rough = _rough(h.reshape(len(fr), k, rows), P, ground) | (np.abs(off[:, flat]).max(1) > BENT)
             a, b = sorted((t.chain.at(t.chain.low[0])[0], t.chain.at(t.chain.low[1])[0]))
             step = FINE
-            x = a - t.chain.pitch + step * np.arange(int(math.ceil((b - a + 2.0 * t.chain.pitch) / step)) + 1)
+            x = a - t.chain.pitch + step * np.arange(int(math.ceil((b - a + 2.0 * t.chain.pitch) / step)) + 2)
             v = np.linspace(-t.half, t.half, max(3, int(math.ceil(2.0 * t.half / (1.5 * FINE))) + 1))
             low = float(t.chain.at(0.5 * (t.chain.low[0] + t.chain.low[1]))[1] - t.chain.out)
-            Q = np.stack([np.repeat(x, len(v)), np.tile(t.y + v, len(x)), np.full(len(x) * len(v), low)], 1) - piv
+            # the places looked at stay where they are on the ground while the track drives on: an edge is the same edge in
+            # every picture. ``along``: metres driven, ``aside``: how far each place went sideways since the frame before
+            mid = np.array([0.5 * (a + b), t.y, low]) - piv
+            c = (T + at)[:, :2] + np.einsum("nij,j->ni", Rs[:, :2], mid)
+            f = Rs[:, :2, 0] / np.linalg.norm(Rs[:, :2, 0], axis=1)[:, None]
+            dc, turn = np.diff(c, axis=0, prepend=c[:1]), np.diff(np.unwrap(np.arctan2(f[:, 1], f[:, 0])), prepend=0.0)
+            turn[0] = 0.0
+            along = np.cumsum((dc * f).sum(1))
+            cell = np.floor(along / step + 1e-9).astype(np.int64)
+            x0 = x[0] - (along - cell * step)
+            aside = np.abs((f[:, 0] * dc[:, 1] - f[:, 1] * dc[:, 0])[:, None] + turn[:, None] * (x[None] - 0.5 * (a + b)))
+            slips = aside.max(1) > 5e-4
+            if slips.any():
+                near = np.convolve((rough & _wide(slips, SIDEWAYS)).astype(float), np.ones(2 * SIDEWAYS + 1), "same") > 0.5
+                rough = rough | near[:len(rough)]
+            Q = np.stack([np.repeat(x - x[0], len(v)), np.tile(t.y + v, len(x)), np.full(len(x) * len(v), low)], 1)
+            Q -= np.array([0.0, piv[1], piv[2]])
             which = np.flatnonzero(rough)
             H = np.empty((len(which), len(x)))
             fine = getattr(ground, "fine", ground)
-            for c in range(0, len(which), 128):
-                e = which[c:c + 128]
-                q = np.einsum("nij,mj->nmi", Rs[e], Q) + (T[e] + at[e])[:, None]
+            for c0 in range(0, len(which), 128):
+                e = which[c0:c0 + 128]
+                q = np.einsum("nij,mj->nmi", Rs[e], Q) + (T[e] + at[e] + Rs[e, :, 0] * (x0[e] - piv[0])[:, None])[:, None]
                 g = fine(q[..., :2], T[e, 2])
-                d = np.where(g > AIR / 2, (g - q[..., 2]) * Rs[e, 2, 2][:, None], AIR)
-                H[c:c + 128] = low + d.reshape(len(e), len(x), len(v)).max(2)
-            one.append((rough, float(x[0]), H, step))
+                H[c0:c0 + 128] = np.where(g > AIR / 2, g - q[..., 2], AIR).reshape(len(e), len(x), len(v)).max(2)
+            if slips.any():
+                up = (T + at)[which, 2, None] + Rs[which, 2, 0][:, None] * (x0[which, None] + x - x[0] - piv[0])
+                H = _sideways(H + up, which, cell[which], SIDE * aside[which] + np.linalg.norm(dc[which], axis=1)[:, None]) - up
+            H = low + np.where(H > AIR / 2, H * Rs[which, 2, 2][:, None], AIR)
+            one.append((rough, x0[which], H, step))
         out.append(one)
     return out
 

@@ -32,13 +32,16 @@ PLAY_SHARE = 0.004          # … and at most this share of its pitch
 BOW = 0.03                  # the bow of a span of the upper run on flat ground, as a share of the span
 MOST_GIVE = 0.07            # m
 DULL = 0.5                  # of a pitch: this near a roller no shoe gives
-FINE = 0.03                 # m between two places looked at along a link
+FINE = 0.03                 # m between two places of the ground
+LOOK = 0.02                 # m between two places looked at along a link
 STIFF, HELD = 300.0, 100.0  # of the ground and of a roller against the chain's own pull (1): soft enough that a stiff shoe
                             # rocking on a roller neither jumps nor digs in; some mm of both on the worst stones
 WHEEL = 2000.0              # … of a wheel at an end: the pin that comes off it stays on its round, so the chain never shifts there
 TABLE = 0.004               # m between two points of the loop's table
 FLAT = 0.0015               # m: ground this even lifts no shoe
-ROUNDS = 4
+ROUNDS = 6              # how often the string is worked out anew
+LEVER = 0.3                 # m of lift per metre from a wheel, at most
+SHOULDER = 0.5              # how steep the ground goes down beside an edge, at most (0.5 = 27°)
 AIR = -900.0
 
 
@@ -108,13 +111,15 @@ class Chain:
 
 def of_loop(loop: T.Loop, links: int, plane, out: float, rollers=(), carriers=(), drive: int = 0) -> Chain | None:
     """``of_points`` of a ``core.tracks.Loop``. ``plane`` (2, 3): the loop's own x, y (, 1) -> x, z of the set. ``rollers`` /
-    ``carriers``: loop x, y; the wheels the chain only touches count as both. ``drive``: its place in ``loop.wheels``."""
+    ``carriers``: loop x, y; the wheels the chain only touches count as both. ``drive``: its place in ``loop.wheels``. A machine
+    made larger or smaller has a ``plane`` that does the same: the chain is as long as it is there."""
     G = np.asarray(plane, float)
+    size = math.sqrt(abs(float(np.linalg.det(G[:, :2]))))
     to = lambda q: np.asarray(q, float).reshape(-1, 2) @ G[:, :2].T + G[:, 2]                   # noqa: E731
     m = max(64, int(math.ceil(loop.length / TABLE)))
     touch = [w.centre for w in loop.wheels if w.wrap <= 0.6]
     small = [to(list(q) + touch) if len(q) or touch else () for q in (rollers, carriers)]
-    return of_points(to(loop.point2(np.arange(m) * (loop.length / m))), loop.length, links, loop.pitch, out, *small,
+    return of_points(to(loop.point2(np.arange(m) * (loop.length / m))), size * loop.length, links, size * loop.pitch, out, *small,
                      drive=to(loop.wheels[drive].centre)[0])
 
 
@@ -219,14 +224,40 @@ def _tri(a, b, c, d):
 
 
 def _read(ground, x0, step, x):
-    """``ground`` (n, G) on an even grid from x0, read at x (n, ...)."""
+    """``ground`` (n, G) on an even grid from x0, read at x (n, ...); ``x0``: one number or one per row."""
     n, G = ground.shape
+    x0 = np.reshape(x0, (-1,) + (1,) * (x.ndim - 1))
     f = np.clip((x - x0) / step, 0.0, G - 1.000001)
     i = f.astype(np.int64)
     f = f - i
     at = i + (np.arange(n) * G).reshape((n,) + (1,) * (x.ndim - 1))
     flat = ground.ravel()
     return flat[at] * (1.0 - f) + flat[at + 1] * f
+
+
+def _shoulders(ground, step: float):
+    """The ground with a slope of ``SHOULDER`` beside every upright side: a shoe whose middle has passed an edge goes down over it,
+    in place of losing it from one picture to the next."""
+    out = ground.copy()
+    d = SHOULDER * step
+    for k in range(1, out.shape[1]):
+        np.maximum(out[:, k], out[:, k - 1] - d, out=out[:, k])
+    for k in range(out.shape[1] - 2, -1, -1):
+        np.maximum(out[:, k], out[:, k + 1] - d, out=out[:, k])
+    return out
+
+
+def _by_wheels(ch, x0, step, G, way, line):
+    """The highest ground (n, G) that lifts a shoe beside a wheel: none under the wheel itself (the machine is up there), and from
+    there on more and more, up to ``LEVER`` per metre. A link held at the wheel would stand up like a lever over an edge just beside it."""
+    x = x0[:, None] + step * np.arange(G)
+    out = np.full(x.shape, np.inf)
+    for s, w in ((ch.low[0], way), (ch.low[1], -way)):
+        d = w * (x - ch.at(s)[0])
+        up = ch.wheel - np.sqrt(np.maximum(ch.wheel ** 2 - np.clip(-d, 0.0, ch.wheel) ** 2, 0.0))
+        d = np.maximum(d, 0.0)
+        out = np.minimum(out, up + LEVER * d * d / (d + ch.pitch))
+    return out + line(x) - ch.out
 
 
 def _bows(ch: Chain):
@@ -242,14 +273,15 @@ def bow(ch: Chain) -> float:
 
 def solve(ch: Chain, travel, x0: float = 0.0, step: float = FINE, ground=None, part: int = 1500):
     """(n, links, 2): pin i of the chain at every frame – the pin that stands at ``i * pitch + travel`` on the loop as drawn, x and
-    z of the set. ``ground`` (n, G): how high the ground stands (z of the set, ``AIR``: none) at x0 + k * step."""
+    z of the set. ``ground`` (n, G): how high the ground stands (z of the set, ``AIR``: none) at x0 (one number, or one per frame) + k * step."""
     T_ = np.atleast_1d(np.asarray(travel, float))
     n = len(T_)
     if ground is None:
         ground = np.full((n, 2), AIR)
+    x0 = np.broadcast_to(np.asarray(x0, float), (n,))
     out = np.empty((n, ch.links, 2))
     for i in range(0, n, part):
-        out[i:i + part] = _solve(ch, T_[i:i + part], x0, step, np.asarray(ground[i:i + part], float))
+        out[i:i + part] = _solve(ch, T_[i:i + part], x0[i:i + part], step, np.asarray(ground[i:i + part], float))
     return out
 
 
@@ -275,11 +307,15 @@ def _solve(ch: Chain, travel, x0, step, ground):
     pin = ch.at(s)
     X, Z = pin[..., 0].copy(), pin[..., 1].copy()
     _e, cube = _bows(ch)
-    looks = max(2, int(math.ceil(p / (1.4 * FINE))))
+    looks = max(2, int(math.ceil(p / LOOK)))
     t = (np.arange(looks) + 0.5) / looks
     lagged = np.full(n, -m * ch.play)
-    low_k, high_k = np.zeros(n), np.full(n, math.sqrt(ch.slack / max(cube, 1e-12)))
-    kappa = high_k.copy()
+    cube = max(cube, 1e-12)
+    # how much both runs bend, squared: what the lower run leaves of the slack is what the upper run hangs with
+    most = ch.slack / cube
+    lo_u, hi_u, lo_h, hi_h = np.zeros(n), np.full(n, most), np.full(n, ch.slack), np.full(n, -ch.slack)
+    square = np.full(n, 0.5 * most)
+    ground = np.minimum(_shoulders(ground, step), _by_wheels(ch, x0, step, ground.shape[1], way, line))
     for turn in range(ROUNDS):
         # the string: heights of the pins at the x they have now
         du = np.maximum(np.abs(np.diff(X, axis=0)), 0.2 * p)        # (m, n)
@@ -290,15 +326,24 @@ def _solve(ch: Chain, travel, x0, step, ground):
         hold |= on
         hold[m] = True
         want = np.where(hold, ch.at(s - np.where(on, lagged, 0.0))[..., 1], 0.0)
-        Z = _string(np.where(hold, want, Z), hold, du, kappa, g, t, *_rollers(ch, X, way, line))
+        Z = _string(np.where(hold, want, Z), hold, du, np.sqrt(square), g, t, *_rollers(ch, X, way, line),
+                    tol=1e-5 if turn == ROUNDS - 1 else 1e-4)
         X, Z, lag, over = _lay(ch, X, Z, on, s, A, q, way, line, lagged)
-        got = np.sqrt(np.maximum(ch.slack - over, 0.0) / max(cube, 1e-12))                     # how the upper run bends with what is left
-        high_k = np.where(got < kappa, np.minimum(high_k, kappa), high_k)
-        low_k = np.where(got >= kappa, np.maximum(low_k, kappa), low_k)
         lagged = lag
-        if turn < ROUNDS - 1:
-            mid = 0.5 * (got + kappa)
-            kappa = np.clip(mid, low_k, np.maximum(high_k, low_k))
+        if turn == ROUNDS - 1:
+            break
+        h = ch.slack - over - cube * square                         # falls as they bend more; 0 is the answer
+        up = h > 0.0
+        lo_u, lo_h = np.where(up, square, lo_u), np.where(up, h, lo_h)
+        hi_u, hi_h = np.where(up, hi_u, square), np.where(up, hi_h, h)
+        if turn == 0:
+            square = np.zeros(n)                                    # (straight: does the ground alone take all there is?)
+        else:
+            f = np.clip(lo_h / np.maximum(lo_h - hi_h, 1e-12), 0.0, 1.0)
+            square = np.where(lo_h > 0.0, lo_u + f * (hi_u - lo_u), 0.0)
+        if turn == 1:                                               # (its shape has settled: only now it counts)
+            square = np.where(up, square, 0.0)
+            hi_u = np.where(up, hi_u, 0.0)
     much = over > 0.95 * ch.slack
     if much.any():                                                  # more than the chain has: the stone wins less
         w = np.flatnonzero(much)
@@ -327,10 +372,10 @@ def _rollers(ch, X, way, line):
                             line(way * u[near, fr]) + ch.wheel - np.sqrt(ch.wheel ** 2 - off ** 2)], 1))
 
 
-def _string(Z, hold, du, kappa, g, t, kr, wr, top):
+def _string(Z, hold, du, kappa, g, t, kr, wr, top, tol=1e-6):
     """The heights of the pins of the lower run (m + 1, n): the least of the pull along the links, the weight ``kappa``, the
     ground ``g`` (m, n, looks) under them and the rollers over them. A sum of squares, some one-sided: Newton's steps, each
-    one cut short where the sum starts to grow again; a frame that has come to rest takes no part any more."""
+    one cut short where the sum starts to grow again; a frame that has come to rest (``tol``, m) takes no part any more."""
     m, looks = len(du), len(t)
     k0 = STIFF * 4.0 / looks
     Z = Z.copy()
@@ -390,7 +435,7 @@ def _string(Z, hold, du, kappa, g, t, kr, wr, top):
                 if not far.any():
                     break
         Z[:, go] = z + a * way
-        more = np.abs(a * way).max(0) > 1e-6
+        more = np.abs(a * way).max(0) > tol
         if not more.any():
             break
         slope, on, on_r, add, W = got
