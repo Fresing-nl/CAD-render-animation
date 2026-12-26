@@ -276,6 +276,35 @@ class AddDrag:
         return put(self.scene, self.row, at) if at is not None else (False, "")
 
 
+class Line:
+    """A time line that is nowhere on the screen – area, region and its view in one –, for a drag without a mouse (the tour's
+    check, the PC check, the tests): ``x_of(seconds)`` is where to hold it."""
+    type = "WINDOW"
+
+    def __init__(self, width: int = 1900, height: int = 200, px_per_frame: float = 7.0, fps: int = 25, key: int = 7):
+        self.width, self.height, self.px, self.fps, self.key, self.view2d = width, height, px_per_frame, fps, key, self
+
+    def as_pointer(self) -> int:
+        return self.key
+
+    def tag_redraw(self) -> None:
+        pass
+
+    def view_to_region(self, x: float, y: float, clip: bool = True) -> tuple:
+        return 70.0 + (x - 1.0) * self.px, y
+
+    def x_of(self, seconds: float) -> float:
+        return self.view_to_region(1.0 + seconds * self.fps, 0.0)[0]
+
+
+def held(scene, row: tuple, at: float, line: Line | None = None, free: bool = False) -> AddDrag:
+    """A row pressed and dragged to ``at`` seconds of a ``Line``, not let go yet."""
+    line, d = line or Line(), AddDrag(scene, row)
+    for off in (120, 40, 0):
+        d.over(line, line, line.x_of(at) + off, line.height / 2, free)
+    return d
+
+
 def put(scene, row: tuple, at: float = K.PLAYHEAD) -> tuple[bool, str]:
     """What the row's button does, with its undo step."""
     kind, name, more = row

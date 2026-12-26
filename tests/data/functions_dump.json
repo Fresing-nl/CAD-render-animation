@@ -456,6 +456,7 @@
 ],
 "animator": [
 "animation.add",
+"animation.add_drag",
 "animation.add_list",
 "animation.add_scenes",
 "animation.back_to_cad",
@@ -816,6 +817,7 @@
 ],
 "builder": [
 "animation.add",
+"animation.add_drag",
 "animation.add_list",
 "animation.add_scenes",
 "animation.brand",
@@ -978,6 +980,7 @@
 ],
 "video": [
 "animation.add",
+"animation.add_drag",
 "animation.add_list",
 "animation.add_scenes",
 "animation.back_to_cad",
@@ -10067,6 +10070,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Time line keys"
+},
+{
+"id": "animation.add_drag",
+"title": "Drag a pose, a camera or a view from the list onto the time line",
+"family": "animation",
+"panel": "FRESING_PT_add_list",
+"fold": "",
+"button": "fresing.key_add",
+"text": "",
+"prop": "",
+"guide": "drag-onto-the-time-line",
+"tour": [
+"add_drag"
+],
+"pccheck": [
+"anim.add_drag"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Drag to film"
 },
 {
 "id": "animation.add_list",

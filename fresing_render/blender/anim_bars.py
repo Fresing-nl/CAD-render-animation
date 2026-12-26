@@ -633,7 +633,7 @@ def ghost_new(scene, a, thing, result, want: float, rows: dict | None = None, ba
     label = state_name(b, k.label_of(b) if k.label_of is not None else k.label)
     new = core.Bar(index=-1, start=result.start, duration=max(0.0, result.end - result.start), label=label,
                    kind=thing.kind, instant=result.end - result.start < 1e-6, role=result.role, track=result.track)
-    old = next((x.label for x in bars if result.replaced and x.index == result.index), "")
+    old = next((state_name(a.blocks[x.index], x.label) for x in bars if result.replaced and x.index == result.index), "")
     now = core.previewed(bars, result, new=new)
     words = " · ".join([core.key_words(label, result.role, result.start, result.end, new.instant),
                         *([f"instead of {old}"] if old else []), *result.said[:1]])
