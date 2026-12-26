@@ -1987,7 +1987,7 @@ def _main_now(env, log, sha: str = "", dry: bool = False) -> str:
         if not lost and not was:
             return sha
         if not lost:
-            line = f"{env.now()} {lost_words(was)}: they are back; the train waited and nobody went back"
+            line = f"{env.now()} {lost_words(was)}: main is whole again; the train waited and nobody went back"
             ok, err = _write_state(env, lambda st: (st, [line]), "Merge train: main has its files again")
             exc = MainLost(line + ("" if ok else f" (could not write: {err})"))
             exc.woken = ok

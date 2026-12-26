@@ -88,7 +88,8 @@ App "Fresing merge train"). A session queues and ends its turn. The order:
 **`python3 tools/push_tasks.py TASKS.md tasks/NNNN-x.md -m "…" [--trailer "…"]` (task 0914).** Edit the files in your
 checkout, do not commit them, run it: it takes `main` as it is on GitHub, puts in what you changed since your last commit
 (`--base <commit>`: since that one) and pushes only the named files. `TASKS.md` goes row by row; a row, cell or line somebody
-changed on `main` meanwhile is refused by name, never overwritten; `main` moved while it pushed → once more. Only `TASKS.md`
+changed on `main` meanwhile is refused by name, never overwritten; a second change of your own row ("running", later "built")
+goes; `main` moved while it pushed → once more. Only `TASKS.md`
 and `tasks/`, never `TRAIN.md`, `MERGING.md`, `QUEUE.md`; it takes no file out. Your checkout keeps the edit: drop it (`git
 checkout -- <file>`) or commit it on your branch.
 

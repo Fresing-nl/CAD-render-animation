@@ -103,7 +103,7 @@ def test_files_that_come_back_while_the_step_waits(big):
     assert mt.step(env, log=out.append) == 0
     st = train(env)
     assert st["train"]["tasks"] == ["0601", "0602", "0603"], out
-    assert any("they are back" in x and bad[:9] in x for x in st["log"]) and not any("sent back" in x for x in st["log"])
+    assert any("main is whole again" in x and bad[:9] in x for x in st["log"]) and not any("sent back" in x for x in st["log"])
 
 
 def test_the_waiting_list_and_the_claim_survive_when_they_are_lost_too(big):
@@ -329,6 +329,31 @@ def test_the_same_row_is_refused_by_name(two):
     assert go(b, "TASKS.md")[0] == 0
     code, out = go(a, "TASKS.md")
     assert code == 1 and "0601" in out and "running b" in out and "running b" in on_github(a)
+
+
+def test_my_own_second_change_goes_and_takes_nothing_else_back(two):
+    """"running", later "built": what stands on main is this checkout's own last push."""
+    a, b = two
+    change(a, "TASKS.md", "| T1 | open", "| T1 | running a")
+    change(a, "TASKS.md", "| T3 | open", "| T3 | running a")
+    assert go(a, "TASKS.md")[0] == 0
+    change(b, "TASKS.md", "| T2 | open", "| T2 | running b")
+    assert go(b, "TASKS.md")[0] == 0
+    change(a, "TASKS.md", "| T1 | running a", "| T1 | built")
+    code, out = go(a, "TASKS.md")
+    got = on_github(a)
+    assert code == 0 and all(x in got for x in ("| T1 | built |", "| T2 | running b |", "| T3 | running a |")), out
+    git(a, "checkout", "--", "TASKS.md")                                  # set back: T3 is "open" here, nobody meant that
+    change(a, "TASKS.md", "| T1 | open", "| T1 | ready")
+    code, out = go(a, "TASKS.md")
+    assert code == 1 and "--base" in out and "| T3 | running a |" in on_github(a)
+    change(b, "TASKS.md", "| T4 | open", "| T4 | running b")
+    assert go(b, "TASKS.md")[0] == 0
+    change(b, "TASKS.md", "| T4 | running b", "| T4 | built b")
+    write(a, "TASKS.md", on_github(a).replace("| T4 | running b", "| T4 | the lead's words") + "\n")
+    assert go(a, "TASKS.md", base="origin/main")[0] == 0
+    code, out = go(b, "TASKS.md")                                         # my last push, but somebody changed it since
+    assert code == 1 and "the lead's words" in out and "the lead's words" in on_github(a)
 
 
 def test_a_row_that_moved_to_done_is_refused_not_dropped(two):

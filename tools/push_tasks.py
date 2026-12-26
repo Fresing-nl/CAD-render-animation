@@ -10,18 +10,21 @@ edit already) and pushes one commit with only those files. What else your checko
 worktree with only part of the files cannot take one out (26 Dec 2026: 10,368 files were gone from ``main``).
 
 ``TASKS.md`` is merged row by row, as the merge train does (``task_list.py``); other files line by line. Somebody changed
-the same cell, row or line meanwhile: nothing is pushed, and it says which. ``main`` moved while it pushed: once more.
+the same cell, row or line meanwhile: nothing is pushed, and it says which. What stands there from your own last push out
+of this checkout ("running", now "built") is no somebody else's. ``main`` moved while it pushed: once more.
 Only ``TASKS.md`` and files under ``tasks/``; never the files the merge train and the claim write themselves. It never
 deletes a file. Your checkout stays as it is. Exit 0 = on main (or it was there already), 1 = not pushed (it says why).
 """
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
 import sys
 import time
+from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -37,6 +40,10 @@ OWN = {merge_train.TRAIN: "tools/merge_train.py", merge_train.MERGING: "tools/ci
 
 class Refused(Exception):
     pass
+
+
+class Clash(Refused):
+    """Both sides changed the same thing."""
 
 
 def _git(*args, text: bool = False):
@@ -75,7 +82,7 @@ def _lines(what: str):
     def words(base: str, ours: str, theirs: str) -> str:
         got = merge_train.merge_lines(base, ours, theirs)
         if got is None:
-            raise Refused(f"{what}: somebody changed the same lines on main meanwhile")
+            raise Clash(f"{what}: somebody changed the same lines on main meanwhile")
         return got
     return words
 
@@ -103,8 +110,7 @@ def merged_list(base: str, main: str, mine: str) -> str:
     if clashes:
         said = [f"  {k}" + (f"\n    on main now: {there[k][:400]}" if k in there else "\n    on main now: not there (moved or taken out)")
                 for k in dict.fromkeys(clashes)]
-        raise Refused(f"{task_list.PATH}: somebody changed the same row on main meanwhile:\n" + "\n".join(said)
-                      + "\n  Take main's row into your checkout, change it there, and run this again.")
+        raise Clash(f"{task_list.PATH}: somebody changed the same row on main meanwhile:\n" + "\n".join(said))
     gone += _not_mine(base, mine, got)
     if gone:
         raise Refused(f"{task_list.PATH}: " + "; ".join(gone[:5]))
@@ -158,6 +164,53 @@ def merged(path: str, base: bytes | None, main: bytes | None, mine: bytes) -> by
     return _lines(path)(*three).encode("utf-8")
 
 
+def _memory() -> str:
+    return os.path.abspath(_git("rev-parse", "--git-path", "push_tasks.json", text=True).stdout.strip())
+
+
+def _remember(mine: dict[str, bytes]) -> None:
+    """What this checkout's files were at its last push: a second change of the same row starts from there."""
+    try:
+        with open(_memory(), encoding="utf-8") as fh:
+            known = json.load(fh)
+    except (OSError, ValueError):
+        known = {}
+    for p, data in mine.items():
+        known[p] = subprocess.run(["git", "hash-object", "-w", "--stdin"], input=data, capture_output=True).stdout.decode().strip()
+    try:
+        with open(_memory(), "w", encoding="utf-8") as fh:
+            json.dump(known, fh)
+    except OSError:
+        pass                                           # then a second change is refused, with the way out
+
+
+def _last_push(path: str) -> bytes | None:
+    try:
+        with open(_memory(), encoding="utf-8") as fh:
+            r = _git("cat-file", "blob", json.load(fh)[path])
+        return None if r.returncode else r.stdout
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _apart(a: bytes, b: bytes) -> int:
+    """How many lines two versions do not share."""
+    x, y = Counter(a.splitlines()), Counter(b.splitlines())
+    return sum(((x - y) + (y - x)).values())
+
+
+def _merged_or_own(path: str, base: bytes | None, main: bytes | None, mine: bytes) -> bytes:
+    """``merged``; where both changed the same thing, once more from this checkout's own last push – if the edit goes on from
+    that one (it is no further from it than from ``base``: a checkout set back since would take its other rows out again)."""
+    try:
+        return merged(path, base, main, mine)
+    except Clash:
+        last = _last_push(path)
+        if last is None or _apart(last, mine) > _apart(base or b"", mine):
+            raise
+        return merged(path, last, main, mine)
+
+
 def push(names: list[str], message: str, base: str = "HEAD", log=print, pause=time.sleep) -> int:
     top = _git("rev-parse", "--show-toplevel", text=True).stdout.strip()
     if not top:
@@ -165,8 +218,10 @@ def push(names: list[str], message: str, base: str = "HEAD", log=print, pause=ti
         return 1
     try:
         paths = list(dict.fromkeys(allowed(n, top) for n in names))
-        if _git("rev-parse", "-q", "--verify", f"{base}^{{commit}}").returncode:
-            raise Refused(f"no commit {base} here")
+        # its commit now: a name such as origin/main means another one after the fetch
+        name, base = base, _git("rev-parse", "-q", "--verify", f"{base}^{{commit}}", text=True).stdout.strip()
+        if not base:
+            raise Refused(f"no commit {name} here")
         mine = {}
         for p in paths:
             with open(os.path.join(top, p), "rb") as fh:
@@ -174,11 +229,11 @@ def push(names: list[str], message: str, base: str = "HEAD", log=print, pause=ti
             was = _show(base, p)
             if _git("ls-files", "-u", "--", f":(top,literal){p}").stdout or (
                     MARKS.search(data) and not MARKS.search(was or b"")):
-                raise Refused(f"{p} has an unsettled conflict in this checkout (<<<<<<<): settle it first")
+                raise Refused(f"{p} has an unsettled conflict in this checkout (<<<<<<<): settle it, then git add {p}")
             crlf = was is not None and b"\r\n" not in was and b"\r\n" in data and _text(data) is not None
             mine[p] = data.replace(b"\r\n", b"\n") if crlf else data           # a Windows editor's line ends
             if mine[p] == was:
-                raise Refused(f"{p} has no change since {base} in this checkout (committed already? --base <the commit "
+                raise Refused(f"{p} has no change since {name} in this checkout (committed already? --base <the commit "
                               "before your edit>)")
         err = ""
         for n in range(TRIES):
@@ -189,13 +244,19 @@ def push(names: list[str], message: str, base: str = "HEAD", log=print, pause=ti
                 err = r.stderr.strip()
                 continue
             now = _git("rev-parse", "origin/main", text=True).stdout.strip()      # one commit: what is read is pushed on
-            files = {p: merged(p, _show(base, p), _show(now, p), mine[p]) for p in paths}
+            try:
+                files = {p: _merged_or_own(p, _show(base, p), _show(now, p), mine[p]) for p in paths}
+            except Clash as exc:
+                raise Refused(f"{exc}\n  Start from main's version (your edit of the file goes, note it first): git checkout "
+                              f"{now[:12]} -- <file>, make your change again, and run this with --base {now[:12]}") from None
             files = {p: d for p, d in files.items() if d != _show(now, p)}
             if not files:
+                _remember(mine)
                 log("main has it already: nothing to push.")
                 return 0
             ok, err = ci_status.push_claim(None, message, files, base=now)
             if ok:
+                _remember(mine)
                 log(f"On main: {', '.join(files)}. "
                     "Your checkout still has the edit uncommitted: git checkout -- <file> drops it, or commit it on your branch.")
                 return 0
