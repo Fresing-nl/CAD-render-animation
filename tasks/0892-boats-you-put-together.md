@@ -168,11 +168,13 @@ The way of b with `BOAT-WAY.md`, each type in two or three sizes, its set-ups, e
 - **Someone who did not build them looked** (one helper, eight points per boat, twelve boats). The five worst: the crane's frame through its driver; the tractor tug's stairs through her winch; lamps inside a roof on six types; doors that could not open on
   four; the dredger's pipe through a stair and a spud's guide. All repaired and measured again (lights free all round, floor before every door, parts through each other).
 - Subagents: that one helper only.
+- **GitHub:** one `[full run]`, 51886583098: all jobs green but one, "test suite 27", stopped at its 15 minutes in `tests/test_parts_kinds.py` (not a file of this task); that job is being repeated, its result is still open
 
 **Open points**
 - **The pusher is heavier than the real one** of her size (224 t at 19.3 m, the real one 140 t by a search): her hull is a full box to the draught of the 29.5 m boat. The weight is what her hull pushes away.
 - Rubber fenders show flat facets from very close; the tractor tug's long house side is a bit bare; at dusk the house's side away from the sun is dark (lamps inside only).
-- 0890a and 0892b were not on `main` when this was finished: this task can only land after them.
+- **Not queued:** 0890a and 0892b were not on `main` when this was finished (0883a, which they wait for, was second in the train's list). After them and his OK: merge `main`, one more `[full run]`, queue.
+- `tests/test_parts_kinds.py` has 44.5 s in `tools/ci_times.json` and takes about 6 minutes: its piece can run into the 15 minutes (0903a's branch records the real time).
 
 # 0892g – In the app
 
