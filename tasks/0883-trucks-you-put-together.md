@@ -299,7 +299,7 @@ Type 6: flat screens, often in two halves with a middle bar, and its body is muc
 **Made:** `long_square` (day, sleeper, high) and `town` (day, long day, sleeper, crew with four doors), the way of 0883b, with 0903a's slots. Parts that fit both cabs: 3 bumpers, 2 headlamps, 3 grilles, 2 mirrors, 2 sun visors. `cab_kit.py` only has additions at its end.
 Three small mends in other tasks' files: `slots.py` (slices were thinned twice far away), `bodies/fifth_wheel.py` (the hose panel hung in the air behind every cab: it stands on two stays now), `tools/cab_sheet.py` (dusk, single cameras, choices).
 
-**Measured** (`tools/cab_measure.py`, web machine): sizes within 30 mm of the makers' drawings. Triangles by the limits: TRIANGLES.
+**Measured** (`tools/cab_measure.py`, web machine): sizes within 30 mm of the makers' drawings. Triangles, the most of all sizes with everything that opens apart (square · town · limit): close 118,325 · 114,900 · 120,000; near 24,860 · 24,980 · 25,000; light 6,400 · 6,500 · 6,500; distant 890 · 890 · 900. Another part in a slot can add some on top.
 
 **Compared:** three rounds, the last by a subagent that had not built them (the one subagent). Its list, and what became of it:
 - *Mended, both cabs:* doorway closed by a black wall · door lining one flat sheet · no grab handles · wheel arch in pieces that do not meet · badge and hose panel float in the air · behind the front lid only a slab, the corners went up with it · air stack ends in nothing · bumper laid over the steps ·
@@ -310,6 +310,8 @@ Three small mends in other tasks' files: `slots.py` (slices were thinned twice f
 After that round I looked at the mended places myself; no second outsider did.
 
 **Tests:** new `tests/test_cabs_0883c.py`; the vehicle, cab, slot and frame tests green on the web machine with `main` merged. RUNS
+
+**For 0903b** (it changes the same test): `tests/test_slots_random.py`, 0903a's independent test, now tries its parts on these two cabs, because 0883b's cabs have no slots until 0903b. No cab offers a place for a bumper with lamp openings of its own; that lamp check comes back with the first cab that does.
 
 **Open:**
 - 0883b's two cabs still have the black wall in the doorway: one call of `doorways` each, for 0903b.
