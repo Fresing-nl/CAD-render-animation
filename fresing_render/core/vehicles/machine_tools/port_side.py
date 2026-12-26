@@ -20,7 +20,8 @@ BOX = .405                              # where the box's long side is
 SHORT, LONG = 6.058, 12.192
 OUT = 2.70                              # half the middle beam
 X0, X1 = .090, .350                     # the middle beam
-Z0, Z1 = .255, .915
+Z0, ZE, Z1 = .350, .455, .915            # its lower edge in the middle and at its ends, its upper one
+MID = 1.12                              # so far to each side it is at its highest
 POST = .092                             # a post's middle from the box's end
 SHIFT_AT = (-.88, 1.32, .145)           # its x too;                # the side shift's cylinder: its foot on the hanger, its rod on the beam
 LONG_X = (.240, .322)                   # the long cylinders beside each other: the left one's x, the right one's
@@ -69,13 +70,13 @@ def d_hanger(v):
         left += [slab("SLIDE HOOK", MAT, o, SIDE, y - .075, y + .075, pick(.003, 0, 0), seg=1), rbox("SLIDE BLOCK", "plastic", (.055, .13, .012), (.100, y, .949), .002, 1)]
         left += few(X.screw((.09 + k * .035, y + q * .045, 1.000), (0, 0, 1), .012) for k in (0, 1) for q in BOTH)
     for y in (.35, .85):                                              # blocks behind the beam
-        left += [rbox("SLIDE BLOCK", "plastic", (.056, .16, .10), (.059, y, .34), .004, 1), rbox("SLIDE BLOCK", "plastic", (.056, .16, .10), (.059, y, .80 if y < .5 else .55), .004, 1)]
+        left += [rbox("SLIDE BLOCK", "plastic", (.056, .16, .10), (.059, y, .44), .004, 1), rbox("SLIDE BLOCK", "plastic", (.056, .16, .10), (.059, y, .80 if y < .5 else .55), .004, 1)]
     # the box below the beam, its brackets with two bolts each
-    left += [slab("KEEPER", MAT, rounded([(.030, .150), (.332, .150), (.372, .20), (.372, .335), (.354, .335), (.354, .240), (.030, .240)], [0, .02, .02, .004, .004, 0, 0], pick(4, 2, 1)), SIDE, .70, .84, pick(.003, 0, 0), seg=1),
-             rbox("SLIDE BLOCK", "plastic", (.24, .14, .014), (.215, .77, .247), .002, 1)]
-    left += few(X.screw((.372, .77 + q * .04, .272 + k * .036), (1, 0, 0), .014) for q in BOTH for k in (0, 1))
+    left += [slab("KEEPER", MAT, rounded([(.030, .150), (.332, .150), (.372, .20), (.372, .440), (.354, .440), (.354, .335), (.030, .335)], [0, .02, .02, .004, .004, 0, 0], pick(4, 2, 1)), SIDE, .70, .84, pick(.003, 0, 0), seg=1),
+             rbox("SLIDE BLOCK", "plastic", (.24, .14, .014), (.215, .77, .342), .002, 1)]
+    left += few(X.screw((.372, .77 + q * .04, .372 + k * .040), (1, 0, 0), .014) for q in BOTH for k in (0, 1))
     ps += left + [a.mirrored() for a in left]
-    ps += [rbox("KEEPER BEAM", MAT, (.27, 1.42, .010), (.165, 0, .150), .002, 1), rbox("KEEPER BEAM", MAT, (.012, 1.42, .080), (.292, 0, .194), .002, 1), rbox("KEEPER BEAM", MAT, (.012, 1.42, .080), (.048, 0, .194), 0, 0)]
+    ps += [rbox("KEEPER BEAM", MAT, (.27, 1.42, .010), (.165, 0, .150), .002, 1), rbox("KEEPER BEAM", MAT, (.012, 1.42, .165), (.292, 0, .237), .002, 1), rbox("KEEPER BEAM", MAT, (.012, 1.42, .165), (.048, 0, .237), 0, 0)]
     # the plate between the ears, the side shift's foot
     ps += [plate_x("HANGER", rounded([(-.462, 1.03), (.462, 1.03), (.462, 1.36), (.30, 1.42), (-.30, 1.42), (-.462, 1.36)], [0, 0, .02, .06, .06, .02], pick(4, 2, 1)), .030, .048), rbox("HANGER BEAM", MAT, (.085, .92, .10), (.054, 0, 1.075), .005, 1)]
     yf = SHIFT_AT[0]
@@ -105,24 +106,25 @@ def d_middle(v):
         m.boxes = [((X1 - X0, 2 * OUT, Z1 - Z0), ((X0 + X1) / 2, 0, (Z0 + Z1) / 2))]
         return m
     t = .012
-    side = [(-OUT, Z0 + t), (OUT, Z0 + t), (OUT, Z1 - t), (-OUT, Z1 - t)]
-    win = []
-    ps = [plate_x("SPREADER BEAM", side, X1 - .010 - t, X1 - .010, 0, win), plate_x("SPREADER BEAM", side, X0 + .006, X0 + .006 + t, 0)]
-    ps += [rbox("SPREADER BEAM", MAT, (X1 - X0, 2 * OUT, t), ((X0 + X1) / 2, 0, z), .003, 1) for z in (Z0 + t / 2, Z1 - t / 2)]
-    ps += few(tube("WELD", MAT, [(X1 - .009, -OUT, z), (X1 - .009, OUT, z)], .005, 5) for z in (Z0 + t, Z1 - t))
+    low = [(-OUT, ZE), (-MID, Z0), (MID, Z0), (OUT, ZE)]
+    face = [*[(y, z + t) for y, z in low], (OUT, Z1 - t), (-OUT, Z1 - t)]
+    ps = [plate_x("SPREADER BEAM", face, X1 - .010 - t, X1 - .010, 0), plate_x("SPREADER BEAM", face, X0 + .006, X0 + .006 + t, 0)]
+    ps += [rbox("SPREADER BEAM", MAT, (X1 - X0, 2 * OUT, t), ((X0 + X1) / 2, 0, Z1 - t / 2), .003, 1), plate_x("SPREADER BEAM", [*low, *[(y, z + t) for y, z in low[::-1]]], X0, X1, .002)]
+    ps += few(tube("WELD", MAT, [(X1 - .009, -OUT, Z1 - t), (X1 - .009, OUT, Z1 - t)], .005, 5), tube("WELD", MAT, [(X1 - .009, y, z + t) for y, z in low], .005, 5))
     # plates that make it stronger: over the ends and round the middle, their edges cut in a wave
     n = pick(10, 4, 1)
     wave = lambda y0, y1, z0, z1: [(y0 + (y1 - y0) * k / n, z0 + (z1 - z0) * (1 - math.cos(math.pi * k / n)) / 2) for k in range(n + 1)]                    # noqa: E731
     left = []
-    o = [(OUT - .004, Z0 + .030), (OUT - .004, Z1 - .030), *[(OUT - .62, Z1 - .030)], *wave(OUT - .70, OUT - .86, Z1 - .05, Z1 - .24), *wave(OUT - .98, OUT - 1.14, Z1 - .24, Z1 - .05)[1:0], *wave(OUT - .98, OUT - .62, Z1 - .30, Z0 + .22), (OUT - .60, Z0 + .10), (OUT - .66, Z0 + .030)]
-    left.append(plate_x("BEAM PLATE", rounded(o, [0, 0, .02, *[0] * (len(o) - 5), .03, .02], 3), X1 - .010, X1, .003))
-    o = [(.0, Z0 + .030), (1.42, Z0 + .030), (1.42, Z0 + .11), *wave(1.36, .92, Z0 + .13, Z0 + .28), (.0, Z0 + .28)]
+    zm, zh = (ZE + Z1) / 2, (Z1 - ZE) / 2 - .035                      # a round tongue
+    o = [(OUT - .004, zm - zh), (OUT - .004, zm + zh), *[(OUT - .66 - .26 * math.sin(a) ** 1.5, zm + zh * math.cos(a)) for a in np.linspace(0, math.pi, pick(18, 6, 2))]]
+    left.append(plate_x("BEAM PLATE", o, X1 - .010, X1, .003))
+    o = [(.0, Z0 + .022), (MID, Z0 + .022), (1.42, Z0 + .080), (1.42, Z0 + .12), *wave(1.36, .92, Z0 + .13, Z0 + .27), (.0, Z0 + .27)]
     ps.append(plate_x("BEAM PLATE", [*o, *[(-y, z) for y, z in o[::-1] if y > 0]], X1 - .010, X1 + .001, .003))
     # the collar at its end with the blocks the sliding beam runs on
-    left += [rbox("BEAM COLLAR", MAT, (.012, .20, Z1 - Z0 + .044), (X1 + .008, OUT - .10, (Z0 + Z1) / 2), .003, 1), *(rbox("BEAM COLLAR", MAT, (X1 - X0 + .03, .20, .012), ((X0 + X1) / 2 + .006, OUT - .10, z), .003, 1) for z in (Z0 - .010, Z1 + .010))]
-    left += [rbox("SLIDE BLOCK", "plastic", (.20, .020, .030), ((X0 + X1) / 2, OUT + .004, z), .003, 1) for z in (Z0 + .030, Z1 - .030)]
-    left += few(X.screw((X1 + .014, OUT - .10 + a * .06, (Z0 + Z1) / 2 + b * .25), (1, 0, 0), .014) for a in BOTH for b in (-1, 0, 1))
-    left += [rbox("BEAM MOUTH", "dark", (X1 - X0 - .05, .002, Z1 - Z0 - .05), ((X0 + X1) / 2, OUT - .30, (Z0 + Z1) / 2), 0, 0)]
+    left += [rbox("BEAM COLLAR", MAT, (.012, .20, Z1 - ZE + .044), (X1 + .008, OUT - .10, (ZE + Z1) / 2), .003, 1), *(rbox("BEAM COLLAR", MAT, (X1 - X0 + .03, .20, .012), ((X0 + X1) / 2 + .006, OUT - .10, z), .003, 1) for z in (ZE - .010, Z1 + .010))]
+    left += [rbox("SLIDE BLOCK", "plastic", (.20, .020, .030), ((X0 + X1) / 2, OUT + .004, z), .003, 1) for z in (ZE + .030, Z1 - .030)]
+    left += few(X.screw((X1 + .014, OUT - .10 + a * .06, (ZE + Z1) / 2 + b * .17), (1, 0, 0), .014) for a in BOTH for b in (-1, 0, 1))
+    left += [rbox("BEAM MOUTH", "dark", (X1 - X0 - .05, .002, Z1 - ZE - .05), ((X0 + X1) / 2, OUT - .30, (ZE + Z1) / 2), 0, 0)]
     # a lamp in its cage at the end, a cable to it
     x = .300
     left += few([K.arc(0, 0, 1, 0, 1)[0:0]][1:])
@@ -169,13 +171,13 @@ def d_end(v):
     xa = X0 + .020 + (.110 if f else 0)
     ya = -(SHORT / 2 - OUT) - .02
     if not X.near():
-        m = Model([rbox("SLIDE BEAM", MAT, (.108, 4.0, .60), (xa + .054, -2.2, .585), 0, 0), rbox("END POST", MAT, (.24, .22, 1.33), (.215, y0, .945), 0, 0)])
+        m = Model([rbox("SLIDE BEAM", MAT, (.108, 4.0, .40), (xa + .054, -2.2, .685), 0, 0), rbox("END POST", MAT, (.24, .22, 1.33), (.215, y0, .945), 0, 0)])
         m.boxes = [((.24, .22, 1.40), (.215, y0, .95))]
         return m
-    ps = [rbox("SLIDE BEAM", "blackpaint", (.108, 4.00, Z1 - Z0 - .064), (xa + .054, y0 - .11 - 2.0, (Z0 + Z1) / 2), .008, 2)]
-    ps += [rbox("SLIDE WAY", "worn", (.080, 3.9, .002), (xa + .054, y0 - 2.12, z), 0, 0) for z in (Z0 + .0315, Z1 - .0315)]
+    ps = [rbox("SLIDE BEAM", "blackpaint", (.108, 4.00, Z1 - ZE - .064), (xa + .054, y0 - .11 - 2.0, (ZE + Z1) / 2), .008, 2)]
+    ps += [rbox("SLIDE WAY", "worn", (.080, 3.9, .002), (xa + .054, y0 - 2.12, z), 0, 0) for z in (ZE + .0315, Z1 - .0315)]
     # the end plate, ribs to the post
-    ps += [rbox("END PLATE", MAT, (X1 - X0 - .02, .020, Z1 - Z0 - .03), ((X0 + X1) / 2, y0 - .122, (Z0 + Z1) / 2), .003, 1)]
+    ps += [rbox("END PLATE", MAT, (X1 - X0 - .02, .020, Z1 - ZE - .03), ((X0 + X1) / 2, y0 - .122, (ZE + Z1) / 2), .003, 1)]
     ps += [slab("END RIB", MAT, np.array([(y0 - .30, z), (y0 - .13, z), (y0 - .13, z + s * .14)]), FRONT, X1 - .055, X1 - .043, pick(.002, 0, 0), seg=1) for z, s in ((Z1 - .034, 1),)]
     # the post: a square tube, open above, with bolted collars and guide blocks
     x0, x1 = .092, .338

@@ -82,7 +82,7 @@ def d_heap(v):
         u = ((i * 37) % 17) / 16 - .5
         off, l2 = (.16 * u, L / 2 - .05 + .10 * (((i * 11) % 7) / 6 - .5)) if logs else (.05 * u, L / 2)
         if not X.near():
-            ps.append(revolve("LOG" if logs else "PIPE", "bark" if logs else "blackpaint", [(0, -l2), (r, -l2), (r, l2), (0, l2)], 5 if logs else 7, "y", 40).moved(t=(x, off, z)))
+            ps.append(revolve("LOG" if logs else "PIPE", "bark" if logs else "blackpaint", [(0, -l2), (r, -l2), (r, l2), (0, l2)], 4 if logs else 7, "y", 40).moved(t=(x, off, z)))
             continue
         if logs:                                                      # thinner to one end, a little crooked
             s = 1 if i % 3 else -1
@@ -91,9 +91,9 @@ def d_heap(v):
             P = np.stack([.012 * np.sin(2.4 * t + i), t * l2, .006 * np.cos(3.1 * t + 2 * i)], 1)
             m_ = pick(22, 10, 6)
             a = np.linspace(0, 2 * math.pi, m_, endpoint=False)
-            rr = r * (.965 + .022 * np.sin(3 * a + i) + .013 * np.cos(5 * a + 2.0 * i))
+            rr = r / math.cos(math.pi / m_) * (.975 + .015 * np.sin(3 * a + i) + .010 * np.cos(5 * a + 2.0 * i))
             sec = np.stack([rr * np.cos(a), rr * np.sin(a)], 1)
-            thin = 1 - .05 * (1 + s * t)
+            thin = 1 - .012 * (1 + s * t)
             p = bar("LOG", "bark", P, sec, (0, 0, 1), angle=50)
             V, u_ = p.V.copy(), np.clip(p.V[:, 1] / l2, -1, 1)
             for c_ in (0, 2):
