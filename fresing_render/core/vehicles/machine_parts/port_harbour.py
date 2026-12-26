@@ -383,7 +383,7 @@ def front_end(m, v, c, S, zb, ze) -> list:
     out += steps((x1 + .15, zp), (x1 + 1.35, .42), yp, w)
     out += railing([(xa, yp + w / 2, zp), (x1 + .12, yp + w / 2, zp)], toe=False) + railing([(xa, yp - w / 2, zp), (x1 + .12, yp - w / 2, zp)], toe=False)
     xr = c.x0 - c.half
-    z, r = ze + .55, .95                                              # the drum of the shore cable stands on the rear end
+    z, r = ze + .85, 1.22                                              # the drum of the shore cable stands on the rear end
     n = pick(28, 14, 6)
     y0 = -.10
     for s in BOTH:
@@ -391,7 +391,7 @@ def front_end(m, v, c, S, zb, ze) -> list:
         out.append(tube("CABLE DRUM", RAILS, ring, .024, pick(8, 5, 3), closed=True))
         for a in np.linspace(0, 2 * math.pi, pick(20, 10, 4), endpoint=False):
             out.append(rod("CABLE DRUM", RAILS, (xr + .1 + .16 * math.cos(a), y0 + s * .12, z + .16 * math.sin(a)), (xr + .1 + r * math.cos(a), y0 + s * .30, z + r * math.sin(a)), .014, 6, 3))
-    out += [X.turned("CABLE DRUM", "castiron", [(0, -.36), (.16, -.36), (.16, .36), (0, .36)], pick(20, 10, 6)).moved(t=(xr + .1, y0, z)), X.turned("SHORE CABLE", "hose", [(.42, -.16), (.60, -.20), (.60, .20), (.42, .16)], pick(40, 18, 6)).moved(t=(xr + .1, y0, z)),
+    out += [X.turned("CABLE DRUM", "castiron", [(0, -.36), (.16, -.36), (.16, .36), (0, .36)], pick(20, 10, 6)).moved(t=(xr + .1, y0, z)), X.turned("SHORE CABLE", "hose", [(.50, -.17), (.86, -.23), (.86, .23), (.50, .17)], pick(40, 18, 6)).moved(t=(xr + .1, y0, z)),
             bar("DRUM FOOT", STEEL, (xr + .45, y0 + .42, ze - .05), (xr + .1, y0 + .42, z), .05, .16), bar("DRUM FOOT", STEEL, (xr + .45, y0 - .42, ze - .05), (xr + .1, y0 - .42, z), .05, .16),
             rod("CABLE DRUM", "castiron", (xr + .1, y0 - .46, z), (xr + .1, y0 + .46, z), .05)]
     for e, s in ((x1 - .16, -1), (xr + .7, 1)):                      # beacons on short posts
@@ -1316,8 +1316,8 @@ def slide_rig(v, base, c) -> Rig:
             nodes += [Node("beam_" + m, f"Support beam, {SIDES[a]} {SIDES[b]}", base, (x, sy * (i + t / 2), z), "slide", come, (0, float(sy), 0)),
                       Node("foot_" + m, f"Support beam's end, {SIDES[a]} {SIDES[b]}", "beam_" + m, (x, sy * f, z), "slide", come, (0, float(sy), 0)),
                       Node("pad_" + m, f"Foot, {SIDES[a]} {SIDES[b]}", "foot_" + m, (x, sy * f, 0.0), "slide", lambda p, at: (1 - p["legs"] / 100) * UP, (0, 0, 1.0))]
-            puts += [Put("port_mhc_slide", {"long": round(W - i + .07, 3), "wide": round(.95 * q, 3), "high": round(.89 * q, 3)}, "beam_" + m, (x, sy * (i + t / 2), z), "leg", (1, 1), R),
-                     Put("port_mhc_sleeve", {"long": round(f - t - i - .04, 3), "wide": round(.87 * q, 3), "high": round(.81 * q, 3), "drop": round(z, 3)}, "foot_" + m, (x, sy * f, z), "leg", (1, 1), R),
+            puts += [Put("port_mhc_slide", {"long": round(W - i + .07, 3), "wide": round(1.04 * q - .115, 3), "high": round(.98 * q - .082, 3)}, "beam_" + m, (x, sy * (i + t / 2), z), "leg", (1, 1), R),
+                     Put("port_mhc_sleeve", {"long": round(f - t - i - .04, 3), "wide": round(1.04 * q - .22, 3), "high": round(.98 * q - .154, 3), "drop": round(z, 3)}, "foot_" + m, (x, sy * f, z), "leg", (1, 1), R),
                      Put("port_mhc_pad", {"long": n["padl"], "wide": n["padw"], "high": 1.45}, "pad_" + m, (x, sy * f, 0.0), "leg", (sx, sy))]
     return Rig([OUT, DOWN], nodes, puts + forks(v))
 
