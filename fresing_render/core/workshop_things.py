@@ -29,7 +29,8 @@ from dataclasses import dataclass, replace
 
 from . import props_detail as P
 from . import workshop as W
-from .surroundings import Beam, Box, Loft, Sphere, Tube, place
+from . import surroundings as sur
+from .surroundings import Beam, Box, Loft, Sphere, Tube
 
 KEY = "things"
 FRONT = 0.75                            # m a chair or an open door may reach out in front (the rows keep that floor free)
@@ -111,14 +112,81 @@ def _seed(*a) -> int:
     return int.from_bytes(hashlib.sha256(repr(a).encode()).digest()[:6], "big")
 
 
+# --------------------------------------------------------------------------------------------- the same thing, close up
+
+@dataclass
+class Detail:
+    """One small thing as Close-up draws it (``core/workshop_things_close.py``): which function draws it near, with what,
+    and the near shapes it made. So both stand at the same place, in the same size, with the same choices – by build."""
+    name: str
+    args: tuple
+    near: tuple                         # its near shapes (and Details in them), in its own frame
+    at: tuple = (0.0, 0.0, 0.0, 0.0)    # that frame: x, y, z, turn
+
+
+_CLOSE = [False]                        # Close-up shapes are being collected
+
+
+def place(shapes, dx: float = 0.0, dy: float = 0.0, dz: float = 0.0, rot: float = 0.0) -> list:
+    """``surroundings.place``, Details too."""
+    if not _CLOSE[0]:
+        return sur.place(shapes, dx, dy, dz, rot)
+    out = []
+    for s in shapes:
+        if isinstance(s, Detail):
+            x, y, z, r = s.at
+            x, y = sur._rot(x, y, rot)
+            out.append(replace(s, at=(x + dx, y + dy, z + dz, r + rot)))
+        else:
+            out += sur.place([s], dx, dy, dz, rot)
+    return out
+
+
+def _detailed(one: bool = False):
+    """Marks a function whose piece has a Close-up form of its own; it runs as it always does, so the same dice fall."""
+    def wrap(fn):
+        @functools.wraps(fn)
+        def run(*a, **k):
+            got = fn(*a, **k)
+            if not _CLOSE[0]:
+                return got
+            d = Detail(fn.__name__.strip("_"), a + tuple(k.values()), (got,) if one else tuple(got))
+            return d if one else [d]
+        return run
+    return wrap
+
+
+def close_shapes(kind: str, look: int = 0, length: float | None = None, depth: float | None = None, height: float | None = None,
+                 levels: int = 0) -> Detail:
+    """What ``workshop_things_close.form`` draws a thing from: its near shapes with their Details."""
+    ln, dp, hi = KINDS[kind].size
+    L, D, H = length or ln, depth or dp, height or hi
+    _CLOSE[0] = True
+    try:
+        near = tuple(shapes(kind, look, L, D, H, True, levels))
+    finally:
+        _CLOSE[0] = False
+    return Detail("thing_" + kind, (look, L, D, H, levels), near)
+
+
+def close_load_shapes(which: int) -> Detail:
+    _CLOSE[0] = True
+    try:
+        return Detail("load", (which,), tuple(load_shapes(which, True)))
+    finally:
+        _CLOSE[0] = False
+
+
 # ------------------------------------------------------------------------------------------------------ small pieces
 
+@_detailed(True)
 def _rbox(mat, x, y, z, sx, sy, sz, r, n, rot=0.0):
     """A box with broken edges; a single chamfer stays flat (shaded smooth, a sheet-metal door looks blown up)."""
     s = P.rbox(mat, x, y, z, sx, sy, sz, r, n, rot)
     return replace(s, smooth=False) if n <= 1 else s
 
 
+@_detailed()
 def _legs(mat, L, D, h, w=0.045, inset=0.03, foot=True) -> list:
     out = []
     for sx in (-1, 1):
@@ -130,21 +198,37 @@ def _legs(mat, L, D, h, w=0.045, inset=0.03, foot=True) -> list:
     return out
 
 
+@_detailed()
 def _drawers(mat, face, x, y, z, w, d, h, rows, near, pull="chrome") -> list:
     """A cabinet body whose front (−y) is drawers with gaps and a pull bar."""
     out = [_rbox(mat, x, y, z, w, d, h, 0.006, 1) if near else Box(mat, x, y, z, w, d, h)]
     if not near:
         return out + [Box(face, x, y - d / 2 - 0.004, z + 0.02, w - 0.03, 0.01, h - 0.04)]
     total, at = sum(rows), z + h - 0.02
-    for r in rows:
+    pulled = pulled_drawer(x, w, d, h, rows)
+    for i, r in enumerate(rows):
         dh = (h - 0.04) * r / total
         at -= dh
-        out.append(_rbox(face, x, y - d / 2 - 0.004, at + 0.003, w - 0.03, 0.016, dh - 0.006, 0.003, 1))
-        out.append(Box(pull, x, y - d / 2 - 0.02, at + dh - 0.028, w * 0.62, 0.014, 0.012))
-        out.append(Box("paper", x - w * 0.36, y - d / 2 - 0.0128, at + dh - 0.030, 0.045, 0.002, 0.018))
+        o = PULLED if i == pulled else 0.0
+        out.append(_rbox(face, x, y - d / 2 - 0.004 - o, at + 0.003, w - 0.03, 0.016, dh - 0.006, 0.003, 1))
+        out.append(Box(pull, x, y - d / 2 - 0.02 - o, at + dh - 0.028, w * 0.62, 0.014, 0.012))
+        out.append(Box("paper", x - w * 0.36, y - d / 2 - 0.0128 - o, at + dh - 0.030, 0.045, 0.002, 0.018))
+        if o:                                                        # it stands open: its sides and its floor
+            out += [Box("steel_light", x + s * (w / 2 - 0.03), y - d / 2 - o / 2 + 0.002, at + 0.012, 0.004, o, dh - 0.035) for s in (-1, 1)]
+            out.append(Box("steel_light", x, y - d / 2 - o / 2 + 0.002, at + 0.012, w - 0.06, o, 0.004))
     return out
 
 
+PULLED = 0.11                           # m a drawer somebody left open stands out
+
+
+def pulled_drawer(x, w, d, h, rows) -> int:
+    """Which drawer of a unit was left open, −1 = none (every second one has one)."""
+    k = _seed("pulled", round(x, 3), round(w, 3), round(d, 3), round(h, 3), rows)
+    return k // 7 % max(1, len(rows) - 1) if k % 2 else -1
+
+
+@_detailed()
 def _pallet(rng, near) -> list:
     """A euro pallet, its boards a few mm out of line and one of two colours."""
     m = "wood" if rng.random() < 0.6 else "wood_old"
@@ -163,6 +247,7 @@ def _pallet(rng, near) -> list:
 GOODS = ("boxes", "wrap", "crate", "bins", "boxes", "drums", "sacks", "coil", "wrap", "tubes", "part", "empties")
 
 
+@_detailed()
 def _goods(rng, what, h, near) -> list:
     """What stands on a pallet, from z = 0 up to about ``h``, inside 1.2 x 0.8 m."""
     out: list = []
@@ -294,6 +379,7 @@ def _oval(rx, ry, z, power=2.0, n=24, cx=0.0, cy=0.0) -> tuple:
     return tuple(out)
 
 
+@_detailed(True)
 def _pillow(mat, L, D, h, n, rng) -> Loft:
     """A filled sack lying flat."""
     f = [rng.uniform(0.94, 1.0) for _ in range(5)]
@@ -302,6 +388,7 @@ def _pillow(mat, L, D, h, n, rng) -> Loft:
                 True, True, True)
 
 
+@_detailed(True)
 def _ring(mat, w, r, ri, z, seg, x=0.0) -> Loft:
     """A thick ring lying on its side, its axis along x."""
     rings = []
@@ -311,6 +398,7 @@ def _ring(mat, w, r, ri, z, seg, x=0.0) -> Loft:
     return Loft(mat, tuple(rings), True, False, False)
 
 
+@_detailed()
 def _drum(mat, h, near) -> list:
     """A steel drum with its two hoops, rims and bungs."""
     if not near:
@@ -325,6 +413,7 @@ def _drum(mat, h, near) -> list:
             Box("paper", 0.0, -r - 0.002, h * 0.42, 0.16, 0.004, 0.12)]
 
 
+@_detailed()
 def _vice(x, y, z) -> list:
     """A bench vice, its jaws to the front (−y)."""
     m = "steel_blue"
@@ -336,6 +425,7 @@ def _vice(x, y, z) -> list:
             Sphere("chrome", (x - 0.09, y - 0.225, z + 0.09), 0.011, 8), Sphere("chrome", (x + 0.09, y - 0.225, z + 0.05), 0.011, 8)]
 
 
+@_detailed()
 def _spanner(x, y, z, ln, up=True) -> list:
     """A combination spanner hanging down a board (``up``), or lying along x."""
     if up:
@@ -345,6 +435,7 @@ def _spanner(x, y, z, ln, up=True) -> list:
             Tube("chrome", (x + ln / 2, y, z), (x + ln / 2, y, z + 0.009), ln * 0.10, 12)]
 
 
+@_detailed()
 def _hammer(x, y, z, up=True) -> list:
     if up:
         return [Box("handle_yellow", x, y, z - 0.33, 0.028, 0.02, 0.18), Box("ply", x, y, z - 0.16, 0.022, 0.018, 0.17),
@@ -352,6 +443,7 @@ def _hammer(x, y, z, up=True) -> list:
     return [Box("ply", x, y, z, 0.3, 0.024, 0.02), Box("mill_steel", x + 0.14, y, z, 0.03, 0.11, 0.03)]
 
 
+@_detailed()
 def _grinder(x, y, z, rot) -> list:
     s = [Tube("steel_blue", (-0.14, 0, 0.045), (0.09, 0, 0.045), 0.032, 14), Tube("plastic_black", (-0.2, 0, 0.045), (-0.14, 0, 0.045), 0.026, 12),
          _rbox("bare_steel", 0.12, 0, 0.018, 0.07, 0.06, 0.055, 0.012, 2), Tube("mill_steel", (0.12, 0, 0.006), (0.12, 0, 0.010), 0.062, 20),
@@ -359,10 +451,12 @@ def _grinder(x, y, z, rot) -> list:
     return place(s, x, y, z, rot)
 
 
+@_detailed()
 def _cup(x, y, z) -> list:
     return [Tube("mark_white", (x, y, z), (x, y, z + 0.095), 0.04, 16), Tube("plastic_black", (x, y, z + 0.094), (x, y, z + 0.0955), 0.035, 14)]
 
 
+@_detailed()
 def _small_boxes(rng, x0, x1, y, z, d, hmax, near, both=False) -> list:
     """Boxes, cases and tins side by side from x0 to x1 on a shelf (``both``: their labels at the back too)."""
     out, x = [], x0
@@ -721,6 +815,7 @@ def _desk(rng, L, D, H, near) -> list:
     return out
 
 
+@_detailed()
 def _chair(near) -> list:
     """An office chair, its back to −y."""
     seg = 12 if near else 6

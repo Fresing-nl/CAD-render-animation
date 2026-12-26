@@ -300,6 +300,31 @@ def mesh_for(q: dict, look: int):
     return _write(name, key, [(1, T.shapes(*a, True, lv)), (2, T.shapes(*a, False, lv))])
 
 
+# ---------------------------------------------------------------------------------------------- close up (task 0918 shows it)
+
+def close_material(key: str):
+    from ..core import workshop_things_close as C
+    from . import close_mesh as CM
+    how, colour, rough, wear = C.spec(key)
+    return CM.material("FR_close " + key, how, _colour(colour), rough, wear)
+
+
+def close_mesh(q: dict, look: int, name: str | None = None):
+    """A new mesh of a thing as a photo from 0.5 – 5 m shows it (of racking its steel; its goods: ``close_load``). The
+    caller keeps it and throws it away: nothing in the project points at it."""
+    from ..core import workshop_things_close as C
+    from . import close_mesh as CM
+    f = C.form(q["kind"], look, q["length"], q["depth"], q["height"], int(q.get("levels") or 0))
+    return CM.mesh(name or f"FR close {q['kind']}", f, close_material)
+
+
+def close_load(which: int, name: str | None = None):
+    """A new mesh of one of the ``T.LOADS`` pallets of goods, close up."""
+    from ..core import workshop_things_close as C
+    from . import close_mesh as CM
+    return CM.mesh(name or f"FR close goods {which:02d}", C.load_form(which), close_material)
+
+
 def _load_object(i: int, near: bool):
     """One pallet of goods for the racks: an object outside every scene that the racks' nodes point at."""
     name = f"FR goods {i:02d}" + ("" if near else " far")
