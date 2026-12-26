@@ -335,3 +335,23 @@ title, music, label by mouse, a drag, X, Ctrl+Z), tour stop "A film from saved s
 **Model:** Opus · Medium, right for this one. No subagents. **Runs:** three `[full run]`s: one more after merging `main` once 0856b had landed (the owner's ask); the first was red on four small things (a list item
 read after its list grew, twice; the guide file's name; the step dump not written again) – the whole of these tests was not run
 locally first.
+
+---
+
+# 0856d – Drag from the list with the ghost bar (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (0856b, c, e and g are on `main`) · **Branch:** the session's
+**Area:** new `blender/ops_add_drag.py`; `ui_add_list.py` (the row takes a press), additive in `blender/anim_bars.py` / `ops_anim_bars.py`; tests, a real-app test, tour, PC check, guide. **Not:** `key_states.py`'s rules, more rows (0856f), a drag out of other windows (later)
+
+Read `tasks/0856/BARS-API.md` ("The ghost bar") and `tasks/0856/LIST-API.md` first: every call is there.
+
+1. **Press a row of "Add to the animation" and drag it onto the time line.** From the first pixels of movement the ghost shows where it lands, what the neighbours become, and the words beside the mouse. Release = `K.add(…, at=t)`, one undo step. **A click without a drag stays exactly what it is today.**
+2. **Rules picked by the owner (★):** snaps to half seconds, bar ends and the playhead, Shift = free · a drop on a key replaces it and says "instead of …" · the move fills the gap · near the side the time line scrolls.
+3. **Rows without a `Thing`** (saved scene, shown parts, label, card, title, music): a line at the moment, the same release.
+4. **Moves or States (lead's choice):** the ghost is drawn in the view that is in use; a drag never switches it.
+5. **Finding the time line:** `context.area` stays the panel's: look under the mouse yourself, also in a second window. Let go anywhere else, Esc, right button, undo, another project meanwhile (`LIVE`): nothing happens, no ghost stays.
+6. **No room:** below about 1,200 px of window height the time line has no row to aim at. The drag says so in words and what to do (make the time line taller, or click the row), it does not fail in silence.
+7. **A big project:** ghost under 10 ms a mouse move beside 25,000 objects and 60 steps, measured; nothing over the whole scene while dragging.
+
+**An independent tester** breaks it: a drag that ends outside the window, two presses, a row whose pose is deleted meanwhile, a film under Build, the smallest window.
+**Done when:** ten films made only by drags hold the same steps as the same films made by `K.add` · real mouse drags in the real app (Linux; Windows is the owner's try: steps in the report) · one green `[full run]`, `changes/0856d.md`, report with what 0856f needs, queued.
