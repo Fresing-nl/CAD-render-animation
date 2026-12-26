@@ -20,7 +20,7 @@ ASKS = BIG
 
 def lines(v) -> NS:
     R, W, wb = v.tyre_r, v.width / 2, v.wheelbase
-    q = NS(W=W, R=R, wb=wb, B=W - .012, zf=v.floor, zd=v.deck, tail=v.rear, sill=v.under + .03, arch=v.rear_r + .075, inner=W - v.tyre_w * (2 if v.run == "big_twin" else 1) - (.06 if v.run == "big_twin" else .03))
+    q = NS(W=W, R=R, wb=wb, B=W - .012, zf=v.floor, zd=v.deck, place=v.deck, tail=v.rear, sill=v.under + .03, arch=v.rear_r + .075, inner=W - v.tyre_w * (2 if v.run == "big_twin" else 1) - (.06 if v.run == "big_twin" else .03))
     q.wheel = q.inner + .03
     q.half = min(v.room[1] / 2, W - .24)                              # the cab, the guard
     q.hw = q.half - .075                                              # the hood between its sides
@@ -223,7 +223,7 @@ def mid_drive(m, v):
 # --------------------------------------------------------------------------------------------- where the driver sits
 def engine_front(m, v, q, ahead=.30):
     """The hood under the seat, sloping to the floor."""
-    x, z, h = v.seat[0], q.zd, q.hw - .02
+    x, z, h = v.seat[0], q.place, q.hw - .02
     o = soft([(q.hood0 + .006, q.zf - .02), (x + ahead + .06, q.zf - .02), (x + ahead + .01, z - .13), (x + ahead - .10, z - .010), (q.hood0 + .006, z - .004)], [0, 0, .10, .06, .035])
     b = meet(ext(o, SIDE, -3, 3, 0), ext(soft([(-h, q.zf - .1), (h, q.zf - .1), (h - .03, z), (-h + .03, z)], [0, 0, .06, .06]), FRONT, -9, 9, 0), .035)
     m.add(cast("HOOD", "blackpaint", b, .012, tol=1.6, even=1) if m.near else rbox("HOOD", "blackpaint", (x + ahead - q.hood0, 2 * h, z - q.zf), ((x + ahead + q.hood0) / 2, 0, (z + q.zf) / 2), 0, 0))
@@ -240,7 +240,7 @@ def guard_place(m, v):
 
 def open_place(m, v, q, zr):
     """``zr`` = what the rear posts stand on."""
-    x, z = v.seat[0], q.zd
+    x, z = v.seat[0], q.place
     top, h = v.top, q.half
     engine_front(m, v, q)
     L.guard(m, [(q.x1 - .02, q.zf - .01), (q.x1 - .06, q.zf + .35), (q.x1 - .32, top - .025)], [(q.x0 + .02, zr - .01), (q.x0 + .05, top - .40), (q.x0 + .17, top - .025)], h, top, .085, .070, 13, inset=.05, bend=.14)
@@ -279,7 +279,7 @@ def cab_place(m, v):
 def closed_place(m, v, q, o):
     f = C.shell(m, o)
     engine_front(m, v, q)
-    x, z = v.seat[0], q.zd
+    x, z = v.seat[0], q.place
     m.add(C.seat(m, (x, 0, z - .006)))
     xw = x + .47
     m.add(L.wheel_column((xw, 0, z + .50), 0, .60))

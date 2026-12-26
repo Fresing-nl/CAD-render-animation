@@ -20,11 +20,11 @@ ASKS = BIG
 
 def lines(v) -> NS:
     R, W, wb = v.tyre_r, v.width / 2, v.wheelbase
-    q = NS(R=R, W=W, wb=wb, r=v.rear_r, tail=v.rear, zf=v.floor, zd=v.deck, sill=v.under + .02, arch=v.rear_r + .08, inner=W - v.tyre_w - .035, wheel=W - v.tyre_w)
+    q = NS(R=R, W=W, wb=wb, r=v.rear_r, tail=v.rear, zf=v.floor, zd=max(v.rear_r * 1.985 + .33, v.deck + .04), place=v.deck, sill=v.under + .02, arch=v.rear_r + .08, inner=W - v.tyre_w - .035, wheel=W - v.tyre_w)
     q.half = v.room[1] / 2 - .004                                     # the cab stands between the front wheels
     q.hw = q.half - .05
     q.x1, q.x0 = v.seat[0] + v.room[0] / 2, v.seat[0] - v.room[0] / 2
-    q.hood0 = v.seat[0] - .26
+    q.hood0 = v.seat[0] - .42                                         # the seat stands lower than the hood behind it
     q.box0, q.box1 = -R - .09, -wb + v.rear_r + .20                    # the steps and the tank between the wheels
     q.out = W - .10
     return q
@@ -43,8 +43,8 @@ def body(m, v):
         pressed(m, f, louvre(q))
         for s in L.BOTH:
             m.add(skin("SEAM", "dark", f, rect(q.hood0 - .3425, q.sill + .42, q.hood0 - .3375, q.zd - .22, 0, 1), SIDE, s, .0007, .05))
-            for x in (q.hood0 - .10, q.hood0 - .62):
-                p, n = hit(f, (x, s * 2, q.zd - .20), (0, -s, 0))
+            for x in (q.hood0 - .34,):
+                p, n = hit(f, (x, s * 2, q.zd - .25), (0, -s, 0))
                 m.add(few(rbox("HOOD LATCH", "rubber", (.040, .020, .095), p + n * .006, .007, 2)))
         grille(m, q)
         # the air filter's pot on the hood
@@ -75,7 +75,7 @@ def body(m, v):
     fenders(m, v, q)
     if m.near:
         for s in L.BOTH:
-            name_on(m, f, "FR %d" % round(v.lifts * 10), .080, (-q.wb - .10, q.zd - .205), s)
+            name_on(m, f, "FR %d" % round(v.lifts * 10), .080, (-q.wb - .02, q.zd - .160), s)
     m.box(q.tail + .1, q.hood0, q.half, q.sill + .3, q.zd - .1), m.box(q.box1, q.box0, q.out, q.sill, q.zf - .06), m.box(q.box0, 0, q.half, q.sill + .2, q.zf)
 
 
@@ -97,8 +97,8 @@ def rear_hole(q):
 
 
 def louvre(q):
-    x1, z = q.hood0 - .30, q.zd - .20
-    return [soft([(x1 - .30 + .012 * k, z - .046 * k), (x1 + .012 * k, z - .046 * k), (x1 + .018 + .012 * k, z + .018 - .046 * k), (x1 - .294 + .012 * k, z + .018 - .046 * k)], .008) for k in range(6)]
+    x1, z = q.hood0 - .05, q.zd - .15
+    return [soft([(x1 - .24 + .012 * k, z - .046 * k), (x1 + .012 * k, z - .046 * k), (x1 + .018 + .012 * k, z + .018 - .046 * k), (x1 - .234 + .012 * k, z + .018 - .046 * k)], .008) for k in range(4)]
 
 
 def grille(m, q):
