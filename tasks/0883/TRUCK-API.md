@@ -45,7 +45,7 @@ What is still over the limit is thinned by itself; planned thinning looks better
 
 `make(v) -> kit.Model`. `v` holds the module's own choices and the facts it lists in `asks`; asking for anything else is an error, on purpose.
 Facts (`truck_frame.FACTS`): `frame_z`, `axle_z`, `tyre_r`, `tyre_w`, `rim_r`, `rim`, `tread`, `cab_back`, `cab_roof`, `cab_width`, `cab_size`, `bonnet`, `doors`, `length`, `gap`, `bed`, `load`, `springs`, `side`, `half`, `deep` (a cab's mount, for what stands on it); since 0883e `lead`, `first`, `partner`, `lifts`, `pusher`, `guards`, `hubs`, `motor` …
-**Ask for as little as you can:** every fact more is one more reason for a mesh of its own. A new fact: one line in `FACTS` and one in `Layout.facts`, agreed with whoever has 0883a's files.
+**Ask for as little as you can:** every fact more is one more reason for a mesh of its own. A new fact: a line `FACTS = {"name": Fact("what it is", lambda lay: …, example)}` in your own file or in `bodies/facts.py` (task 0915; `VEHICLE-API.md` section 7).
 
 `chassis/_kit.py` `Bench(v)` collects parts: `add`, `block` (`far=True`: also in the far shape), `rail`, `pair` (left → both sides), `lamp`, `done(zone)`; everything of `kit.py` and `parts.py` works too.
 

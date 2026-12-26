@@ -32,7 +32,7 @@ worked out from the vehicle. **0883l:** its uses name one of these rows. How oft
 - **Places for letters are found, not drawn:** `lettering.free` looks at the finished shape from the left, the right and behind and keeps the largest flat painted
   rectangle of each (`meta["places"]`). Something that sticks out in the middle of a side splits the place; a gap up to 15 cm does not.
 - **Contour tape:** `contour.asked(tonnes, length, width, …)` says what the rule wants, `contour.side` / `contour.rear` give the strips, `contour.problems` checks them.
-  `bodies/plain.py`, `Semi.tape(…, top=…)` and the closed semi-trailers box, curtain and refrigerated (long ones) use it; a flat, low, tank or skeletal trailer needs only the line.
+  `Semi.tape(…, top=…)` and the closed semi-trailers box, curtain and refrigerated (long ones) use it; a flat, low, tank or skeletal trailer needs only the line.
 
 ## The numbers (`paint.NAMES` → `fr_v_…`)
 
