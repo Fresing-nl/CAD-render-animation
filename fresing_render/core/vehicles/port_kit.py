@@ -40,7 +40,7 @@ def flat(q) -> list:
     """Pieces in lists of lists as one list."""
     out = []
     for p in q:
-        out += flat(p) if isinstance(p, (list, tuple)) else [p] if p is not None else []
+        out += flat(p) if not hasattr(p, "T") and p is not None else [p] if p is not None else []
     return out
 
 

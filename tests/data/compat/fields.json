@@ -17711,6 +17711,12 @@
    ],
    "kind": "derived"
   },
+  "fr_film_check": {
+   "files": [
+    "blender/film_check.py"
+   ],
+   "kind": "derived"
+  },
   "fr_fine": {
    "files": [
     "blender/shore.py",
@@ -18464,6 +18470,12 @@
   "fr_highlight_iface": {
    "files": [
     "blender/highlight.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_holds": {
+   "files": [
+    "core/carried_marks.py"
    ],
    "kind": "derived"
   },
