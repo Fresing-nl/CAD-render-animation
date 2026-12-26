@@ -17,7 +17,7 @@ task 0895c · claude/funny-archimedes-z1bhcm · e3a96d48552b095d4cda094c278c3396
 
 ## On the train
 
-next train: at most 2 tasks (a red train named no task)
+next train: at most 1 task (a red train named no task)
 
 ## Left the train
 
