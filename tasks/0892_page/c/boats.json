@@ -1,0 +1,164 @@
+[
+ {
+  "id": "ctv_wheelhouse_forward_2",
+  "label": "Crew boat, wheelhouse forward",
+  "sizes": "15 to 24 m",
+  "says": "Everybody in one broad cabin, the roof drawn out over the deck behind it, a foam bow to step over from.",
+  "choose": "length, beam, depth, foam bow or plain, two kinds of fender, roof gear, mast, word on the side, seats, jets or propellers, people, colours",
+  "links": [
+   [
+    "16 m, drawings and photo",
+    "https://medialibrary.damen.com/m/522263655a367b7a/original/damen-product-sheet-fcs-1605-frp.pdf"
+   ],
+   [
+    "27 m",
+    "https://medialibrary.damen.com/m/2476f78515ca948b/original/product-sheet-damen-fcs-2506.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "Bow",
+   "stern": "Stern",
+   "side": "Side",
+   "grey": "All in grey: only the shape",
+   "long": "24 m, orange, more on the roof"
+  }
+ },
+ {
+  "id": "ctv_large_2",
+  "label": "Large crew vessel, bridge on top",
+  "sizes": "34 to 74 m",
+  "says": "A deep upright bow, seats in the high fore part, the wheelhouse of glass on top, a long low deck for cargo.",
+  "choose": "length, share of the working deck, cargo and how many rows, deck crane, a second row of cabins from 60 m, stairs, mast, people, colours",
+  "links": [
+   [
+    "34 m",
+    "https://medialibrary.damen.com/asset/01c6ac9a-c5aa-4c0f-9c6e-b98c9dcf1ac4/product-sheet-vsx-3307.pdf"
+   ],
+   [
+    "53 m",
+    "https://medialibrary.damen.com/m/13726f9712bf9401/original/product-sheet-vsx-5209-crew.pdf"
+   ],
+   [
+    "74 m",
+    "https://medialibrary.damen.com/m/524c947c2bbe4e5/original/product-sheet-fcs-7011.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "34 m, bow",
+   "stern": "34 m, stern, with cargo and crane",
+   "side": "53 m, side",
+   "grey": "All in grey: only the shape",
+   "empty": "53 m, green, deck empty",
+   "long": "74 m, green, two rows of windows"
+  }
+ },
+ {
+  "id": "pilot_boat",
+  "label": "Pilot boat",
+  "sizes": "14 to 22 m",
+  "says": "Brings a pilot to a ship under way: a low house with a trunk before it, broad side decks, rubber all round, slanting rubbers on the bow.",
+  "choose": "length, bow, fender, mast, roof gear, word on the side, jets or propellers, people, colours",
+  "links": [
+   [
+    "19 m, drawings",
+    "https://medialibrary.damen.com/m/6cf6fc36854cad06/original/stan-pilot-1905-product-sheet.pdf"
+   ],
+   [
+    "16 m",
+    "https://medialibrary.damen.com/m/4f5c83bf50118013/original/Stan-Pilot-1605-FRP-WATERJET-STD-DS.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "Bow",
+   "stern": "Stern",
+   "side": "Side",
+   "grey": "All in grey: only the shape",
+   "small": "15.7 m, orange, plain bow, short mast"
+  }
+ },
+ {
+  "id": "rescue_boat",
+  "label": "Rescue boat",
+  "sizes": "14 to 22 m",
+  "says": "A thick foam collar all round that rises to the bow, front glass that leans back, a low deck aft. The word RESCUE, no service's signs.",
+  "choose": "length, collar or rubber, roof gear, mast, word on the side, people, colours",
+  "links": [
+   [
+    "19 m, drawings",
+    "https://medialibrary.damen.com/m/541920e96a8219da/original/product-sheet-search-and-rescue-1906.pdf"
+   ],
+   [
+    "16 m",
+    "https://medialibrary.damen.com/m/23d0472230e7e34a/original/product-sheet-search-and-rescue-1605-frp.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "Bow",
+   "stern": "Stern",
+   "side": "Side",
+   "grey": "All in grey: only the shape",
+   "small": "15.7 m, red, rubber instead of the collar"
+  }
+ },
+ {
+  "id": "patrol_boat",
+  "label": "Patrol boat",
+  "sizes": "14 to 28 m",
+  "says": "A house in the middle with a long low trunk before it, rails all round. No service's signs, unarmed.",
+  "choose": "length, bow, fender, mast, roof gear, word on the side or none, jets or propellers, people, colours",
+  "links": [
+   [
+    "23 m, drawings",
+    "https://medialibrary.damen.com/m/7de3d8339edf4d4/original/product-sheet-stan-patrol-2205-frp.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "Bow",
+   "stern": "Stern",
+   "side": "Side",
+   "grey": "All in grey: only the shape",
+   "small": "14.5 m, black"
+  }
+ },
+ {
+  "id": "patrol_vessel",
+  "label": "Patrol vessel",
+  "sizes": "30 to 45 m",
+  "says": "A leaning bow, a long low house with the wheelhouse on it, a tall mast. No service's signs, unarmed.",
+  "choose": "length, height of the lower house, place of the wheelhouse, mast, roof gear, people, colours",
+  "links": [
+   [
+    "43 m, drawings",
+    "https://medialibrary.damen.com/m/3a2a60b65e07adf7/original/product-sheet-stan-patrol-4207.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "Bow",
+   "stern": "Stern",
+   "side": "Side",
+   "grey": "All in grey: only the shape",
+   "small": "30 m, light blue"
+  }
+ },
+ {
+  "id": "survey_boat",
+  "label": "Survey boat",
+  "sizes": "15 to 28 m",
+  "says": "Measures the sea bed: a work room behind the wheelhouse, a clear deck aft, two satellite aerials, a sonar on a pole at her side.",
+  "choose": "length, sonar swung up or in the water, its side and depth, aerials, roof gear, word on the side, people, colours",
+  "links": [
+   [
+    "16 m, drawings",
+    "https://medialibrary.damen.com/m/24af3a0ab1725ef5/original/product-sheet-survevey-boat-esb-1604.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "Bow",
+   "stern": "Stern",
+   "side": "Side",
+   "grey": "All in grey: only the shape",
+   "work": "At work: the sonar in the water",
+   "long": "28 m, dark blue"
+  }
+ }
+]

@@ -201,7 +201,7 @@ def walls(v, p, parts, moves):
         d = (wa.w / 2 - .60) / 2 - .09
         if d > .12:
             c.pane(1, 3, a - d, .16, a + d, h - .07, **kw)
-    if v.style in ("crew", "rescue", "bridge", "cutter"):                                                           # a low door in each side as well
+    if v.style in SIDE_DOORS:                                                           # a low door in each side as well
         for i, sg in ((2, 1), (4, -1)):
             wl = c.wall(0, i)
             c.leaf(0, i, wl.w - .62 if sg > 0 else .62, .20, .66, wl.h - .26, "door_side_" + "ps"[sg < 0], left=sg < 0, window=None if v.style in ("crew", "rescue") else (.60, .92), title="Side door")
@@ -225,6 +225,10 @@ def cased(c, x, y, z):
     c.bits.append(part("DOOR CASING", "house", *H.arrays(M), 25))
 
 
+#: the styles with a low door in each side too
+SIDE_DOORS = ("crew", "rescue", "bridge", "cutter")
+
+
 def strip(w, a0, a1, z0, z1):
     e = lambda a, z: (w.flat(w.at(a / w.w, z / w.h))[0], z)                                 # noqa: E731
     return [e(a0, z0), e(a1, z0), e(a1, z1), e(a0, z1)]
@@ -245,7 +249,8 @@ def dress(v, p, c, aft):
         w1, w0 = c.wall(1, i), c.wall(0, i)
         c.bits.append(wall_plate("HOUSE SILL", "house", w1, strip(w1, -.01, w1.w + .01, -.03, .022), .0, .030))
         add(K.grab(w0, .25, w0.w - .25, w0.h - .16))
-        add(K.wall_lamp(w0, w0.w * .5, w0.h - .34, .075) if p.w > 1.4 else [])
+        by_door = 1.13 if v.style in SIDE_DOORS else .30                                     # (beside the door; the middle is the word's)
+        add(K.wall_lamp(w0, w0.w - by_door if i == 2 else by_door, w0.h - .30, .075) if p.w > 1.4 else [])
     c.bits.append(wall_plate("HOUSE SILL", "house", fr, strip(fr, -.01, fr.w + .01, -.03, .018), .0, .026))
     w = aft.w
     add(K.wall_lamp(aft, w / 2 - .56, 1.95 if s.head > 2 else 1.7, .075) + K.extinguisher(aft, w / 2 + .62, .55) + K.sign(aft, w / 2 - .60, 1.35, .14, .18, "white", "red"))
@@ -255,8 +260,9 @@ def dress(v, p, c, aft):
     if word:
         for i in (2, 4):
             q = c.wall(0, i)
-            hh = min(.42, .40 * q.h, (q.w - 1.2) / max(1, len(word)) * 1.25)
-            add(K.letters(word, hh, lambda a, b, q=q: (q.space(E([q.w * .5 + a, q.h * .40 + b]), .002), q.n), "mark", "LETTERS"))
+            free = q.w - (1.05 if v.style in SIDE_DOORS else 0)                                    # beside the side door, never over it
+            hh = min(.42, .40 * q.h, (free - .5) / max(1, len(word)) * 1.25)
+            add(K.letters(word, hh, lambda a, b, q=q, m=free / 2 if i == 2 else q.w - free / 2: (q.space(E([m + a, q.h * .40 + b]), .002), q.n), "mark", "LETTERS"))
 
 
 def inside(v, p, parts):
@@ -284,10 +290,14 @@ def inside(v, p, parts):
         parts += K.person((x + .02, y, z), 0, "SITTING", "OFFICE", 1.80, 1, helmet=False)
 
 
+#: how much larger the mast of a large boat is
+MAST = {"bridge": 1.75, "cutter": 2.3}
+
+
 def mast(v, p, parts, moves, lamps, x, r):
     """The mast on the roof: a leaning foot of plate, a radar, a pole with lamps and aerials; what stands about it."""
     s = p.s
-    big = {"bridge": 1.75, "cutter": 2.3}.get(v.style, 1.0 if p.l > 6 else .85)
+    big = MAST.get(v.style, 1.0 if p.l > 6 else .85)
     parts += K.pylon((x, 0, r - .06), .74 * big, 1.05 * big, .46, .42, .26, -.32)
     top = r - .06 + .74 * big
     mx = x - .32
@@ -387,14 +397,18 @@ def _rooms(v):
     s = _style(v)
     p = Plan_(s, v.long, v.wide)
     r, e = p.top, p.front + max(s.lean, 0) + .35
+    big = MAST.get(v.style, 1.0 if p.l > 6 else .85)
     t = p.tip - p.front                                                 # (the trunk narrows towards the bow, as the deck does)
     cut = p.front + .45 * t
-    low = [(p.aft - .25, p.front, p.w + .16), (p.front, cut, p.w), (cut, p.tip - .22 * t, .93 * p.w), (p.tip - .22 * t, p.tip + .02, .66 * p.w)] if s.trunk > .15 else [(p.aft - .25, p.front - 1.1 * s.corner, p.w + .10), (p.front - 1.1 * s.corner, p.front - .4 * s.corner, .92 * p.w), (p.front - .4 * s.corner, p.tip + .02, (s.nose + .10) * p.w)]
-    out = [*((a, b, -y, y, 0.0, min(s.sill, .99)) for a, b, y in low), (p.aft - .25, p.tip if s.trunk <= .15 else p.front + .1, -p.w - .16, p.w + .16, min(s.sill, 1.01), s.sill + .02), (p.aft - .2, e, -p.w - .24, p.w + .24, s.sill, r + .3), (p.aft - 1.0, p.front, -.75, .75, r + .3, r + 3.4)]
+    low = [(p.aft - .25, p.front, p.w + .16), (p.front, cut, p.w), (cut, p.tip - .22 * t, .93 * p.w), (p.tip - .22 * t, p.tip - .10 * t, .80 * p.w), (p.tip - .10 * t, p.tip + .02, .66 * p.w)] if s.trunk > .15 else [(p.aft - .25, p.front - 1.1 * s.corner, p.w + .10), (p.front - 1.1 * s.corner, p.front - .4 * s.corner, .92 * p.w), (p.front - .4 * s.corner, p.tip + .02, (s.nose + .10) * p.w)]
+    out = [*((a, b, -y, y, 0.0, min(s.sill, .99)) for a, b, y in low), (p.aft - .25, p.tip if s.trunk <= .15 else p.front + .1, -p.w - .16, p.w + .16, min(s.sill, 1.01), s.sill + .02), (p.aft - .2, e, -p.w - .24, p.w + .24, s.sill, r + .65), (p.aft - 1.0, p.front, -.58 * big - .1, .58 * big + .1, r + .65, r + 2.85 * big + .35)]
+    if v.style in MAST:
+        out.append((p.aft, p.front, -p.w - .75, p.w + .75, s.head - .15, r + .3))                 # her side lamps on their shelves
     if s.over:
         out += [(p.aft - s.over - .35, p.aft - .2, -p.w - .1, p.w + .1, s.head, r + .5), (p.aft - s.over - .05, p.aft - s.over + .65, -p.w + .30, -p.w + 1.15, 0, s.head)]
+        out += [(p.aft - s.over + .20, p.aft - s.over + .50, sg * (p.w - .22) - .15, sg * (p.w - .22) + .15, 0, s.head) for sg in (1, -1)]      # the posts under the roof's end
     if s.trunk > .15:
-        out.append((p.front, p.tip, -p.w, p.w, s.sill, s.trunk_high[0] + .55))
+        out.append((p.front, p.tip, -p.w, p.w, min(s.sill, 1.01), s.trunk_high[0] + .75))
     out += [(p.aft - .8, p.aft + .4, sg * (p.w - .2) - .2, sg * (p.w - .2) + .2, r + .3, r + 4.7) for sg in (1, -1)]
     return tuple(out)
 

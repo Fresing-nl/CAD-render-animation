@@ -230,11 +230,11 @@ def paint_large(b, v, parts, tree):
     if light():
         return
     for s in (1, -1):
-        parts += K.letters(v.name, .46, F.on_side(tree, b.stern + .885 * b.length, b.top - .42, s), "mark", "NAME")
+        parts += K.letters(v.name, .46, F.on_side(tree, b.stern + .885 * b.length, b.top - .42, s), "mark", "NAME", off=.012)
         for q in (.04, .5, .955):
             parts += F.draught_marks(tree, b.stern + q * b.length, -.85 * b.draught * (.25 if q < .1 else 1), .6, s)
     zs = b.low - .42
-    parts += K.letters(v.name, .30, F.on_stern(tree, 0, zs), "mark", "NAME") + K.letters(v.port, .18, F.on_stern(tree, 0, zs - .42), "mark", "NAME")
+    parts += K.letters(v.name, .30, F.on_stern(tree, 0, zs), "mark", "NAME", off=.012) + K.letters(v.port, .18, F.on_stern(tree, 0, zs - .42), "mark", "NAME")
 
 
 def _large_far(v):
@@ -304,11 +304,11 @@ def paint_patrol(b, v, parts, tree):
     if light():
         return
     for s in (1, -1):
-        parts += K.letters(v.name, .48, F.on_side(tree, b.stern + .80 * b.length, .60 * b.deck(b.stern + .8 * b.length), s), "mark", "NAME")
+        parts += K.letters(v.name, .48, F.on_side(tree, b.stern + .80 * b.length, .60 * b.deck(b.stern + .8 * b.length), s), "mark", "NAME", off=.012)
         for q in (.04, .5, .86):
             parts += F.draught_marks(tree, b.stern + q * b.length, -.85 * b.draught * (.3 if q < .1 else 1), .5, s)
     zs = b.deck(b.stern) - .42
-    parts += K.letters(v.name, .24, F.on_stern(tree, 0, zs), "mark", "NAME") + K.letters(v.port, .15, F.on_stern(tree, 0, zs - .34), "mark", "NAME")
+    parts += K.letters(v.name, .24, F.on_stern(tree, 0, zs), "mark", "NAME", off=.012) + K.letters(v.port, .15, F.on_stern(tree, 0, zs - .34), "mark", "NAME")
 
 
 def _patrol_far(v):
@@ -416,7 +416,7 @@ def _two_rooms(v, style):
     if v.high <= .1:
         return B
     c = t.tip - t.e
-    return ((t.aft - .30, c, -t.w - .2, t.w + .2, 0.0, t.h + .1), (c, t.tip - t.e * .45, -.93 * t.w, .93 * t.w, 0.0, t.h + .1), (t.tip - t.e * .45, t.tip + .05, -.72 * t.w, .72 * t.w, 0.0, t.h),
+    return ((t.aft - .30, c, -t.w - .2, t.w + .2, 0.0, t.h + .1), (c, t.tip - t.e * .45, -.93 * t.w, .93 * t.w, 0.0, t.h + .1), (t.tip - t.e * .45, t.tip - t.e * .19, -.88 * t.w, .88 * t.w, 0.0, t.h), (t.tip - t.e * .19, t.tip + .05, -.72 * t.w, .72 * t.w, 0.0, t.h),
             (t.aft, t.tip, -t.w, t.w, t.h, t.h + 1.1), *((a + t.dx, b + t.dx, y0, y1, z0 + t.h, z1 + t.h) for a, b, y0, y1, z0, z1 in B))
 
 
