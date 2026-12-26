@@ -43,9 +43,14 @@ review). The owner starts them by hand. **The lead tells the owner when a task s
 chat and gives the exact sentence to paste, with where, which model and which effort**, for example:
 
 > **Claude Code on the web · Opus · effort High**
+> 0013 – Drag chains.
 > Read CLAUDE.md and TASKS.md in github.com/Fresing-nl/CAD-render-animation and do task 0013. You have my permission
 > to push to main: the task list and the merge train's queue, without asking me. When your full run is green, push your
 > report to your branch, queue for the merge train and end your turn.
+
+**Every task chat's name starts with its task number** (owner, 26 Dec 2026: he could not find 0854c's chat): the start
+sentence begins with "NNNN – short name.", and the chat is called that. When a chat has to go on, the lead gives its **link**
+with the number: the `Claude-Session:` line in the commits of the task's branch.
 
 **A start sentence only when the task can start now** (owner, 20 Nov 2026): the lead gives a task's sentence only
 when the owner can start it at that moment – its brief is on `main`, every task it waits for is merged and its lane is free
