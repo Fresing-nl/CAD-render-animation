@@ -164,7 +164,7 @@ fn(id="scene.maker_workshop_doors", order=1509, title="Workshop: doors that open
    manual_estimate=("use", 1800, "model and rig the hall's doors so they open in the animation"))     # task 0622
 fn(id="scene.maker_cranes", order=1493, title="Workshop: an overhead crane that follows the hall – size, rail, colours; Lift and move",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_crane_add", guide="maker-cranes",
-   tour=("maker_crane",), pccheck=("maker.crane",), since="0.2.622", changed="0.2.646", short="Workshop cranes",
+   tour=("maker_crane",), pccheck=("maker.crane",), since="0.2.622", changed="0.2.682", short="Workshop cranes",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "model an overhead crane with its runway to the hall's size and rig it to move"))    # task 0623d
 fn(id="scene.maker_presets", order=1493.2, title="Workshop: ready-made halls round the machine, and your own saved workshops",
@@ -336,8 +336,8 @@ fn(id="scene.shapes", order=1700, task_ws=('sales', 'quick', 'animator', 'weldin
    prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
    changed="0.2.371")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list
 fn(id="scene.save", order=1710, task_ws=('essentials', 'sales', 'animator', 'reviewer', 'welding', 'video', 'houses'), title="Saved scenes", family="scene", panel="FRESING_PT_shots", button="fresing.shot_save",
-   guide="saved-scenes", tour=("still", "usebox"), pccheck=("states.poses",), lesson="crane:8", since="0.2.12",
-   changed="0.2.443")                                  # task 0517 (V7): the box lists everything Use sets
+   guide="saved-scenes", tour=("still", "usebox"), pccheck=("states.poses", "scene.saved_sea"), lesson="crane:8", since="0.2.12",
+   changed="0.2.676")                                     # task 0866d: the sea and its floor come back too
 # task 0322: measuring in the 3D view – on the top bar in every workspace and in the Client view, keys M / Alt+M
 fn(id="view.measure", order=2330, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Measure", title="Measure in the 3D view: distance, edge, gap, angle, Ø, point to axis",
    family="scene", panel="TOPBAR_PT_fresing_measure", button="fresing.measure", guide="measure", tour=("measure",),

@@ -526,6 +526,8 @@ class Ground:
         t0 = time.perf_counter()
         from . import maker_terrain
         self.scene = scene
+        skip = set(skip) | {c.part.name for c in scene.fresing.cables       # (task 0870b: a machine that lays cables drives on
+                            if c.a_kind == "GROUND" and c.part is not None}     # the ground they lie on, not over them)
         self.dg = bpy.context.evaluated_depsgraph_get()
         self.terrain = maker_terrain.current(scene)
         if self.terrain is not None and not any(o.visible_get() for o in maker_terrain.tiles(scene)):

@@ -38,11 +38,19 @@ the same; when no more fits, it says why. **Remove** takes the picked one out. A
 (a room without a roof) takes no crane.
 
 **Lift and move** makes the crane's move for you: the hook goes up just inside the room's largest door, travels at its
-highest and comes down half a metre over the machine. **Play** and the slider under the button move it right there; it
+highest and comes down half a metre over the machine's middle. **Play** and the slider under the button move it right there; it
 is also a lead motion under **Lead motions** in the top bar, and plays in an animation with a *Lead motion* step in
-[6 Animation](#animation). Press the button again and the same motion is made again, for instance after you moved the
-machine; a motion you changed yourself is kept and a new one is made. With two cranes on one runway a red sentence under
+[6 Animation](#animation). With two cranes on one runway a red sentence under
 the buttons says when this motion would run into the other crane: set that crane's *Bridge* joint back to 0 first. When
 the room's lamps hang too low for a crane (after you changed the room), the whole sentence stands at the bottom of the
 step with **Set it**, which raises them. The crane's three joints (bridge, trolley, hoist) are in 4 Motion > Joints.
 More about the crane itself: [Overhead crane](#overhead-crane).
+
+**The motion follows the hall.** Change the hall, the crane or the machine's place, and the app makes *Lift and move*
+again by itself. An animation that plays it is taken off then: Build & play again. A motion you changed yourself stays
+as you made it: a line under the buttons says that it was made for the hall as it was, and the button reads **Make
+again** – it makes a new one and keeps yours.
+
+**When the hook does not get there**, the button's message and the line under the buttons say so, for instance "It stops
+beside the machine, 2.77 m short of its middle: its highest point is 0.59 m below the machine's top". The hook never ends inside
+the machine. Raise the eaves or the rail, or move the machine into the crane's reach.

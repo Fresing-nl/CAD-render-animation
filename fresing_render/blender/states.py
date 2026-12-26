@@ -11,6 +11,7 @@ survive re-parenting by joints and re-imports.
 
 from __future__ import annotations
 
+import functools
 import json
 
 import bpy
@@ -19,6 +20,8 @@ from mathutils import Matrix, Vector
 from . import build, joints, logic
 
 _joints = joints        # (``capture_pose`` / ``save_pose`` take a ``joints`` argument, task 0686)
+from ..core import sea_types as _sea_types
+from ..core import surroundings as _env
 from ..core import underwater as _under
 from ..core import units
 
@@ -123,6 +126,25 @@ def apply_pose_data(scene, pose, joints_only: bool = False) -> None:
     from . import paths
     paths.refresh(scene)                            # cables too (task 0078)
     scene.fresing.bounds_valid = False
+
+
+def pose_leaves(scene, pose) -> list[str]:
+    """Task 0866d, asked BEFORE the pose is put on: the vehicles on their wheels that are a whole model and were driven
+    to another place since (or before) this pose was saved. A whole model stays where it stands (task 0093, as 2 Structure
+    > Place has it), so its wheels turn as saved and it does not go along: said in words."""
+    if pose is None or not len(scene.fresing.vehicle_rigs):
+        return []
+    from . import vehicle_rig
+    saved = {v.joint: v.value for v in pose.joints}
+    out = []
+    for rig in scene.fresing.vehicle_rigs:
+        if rig.top is None or not rig.top.get(build.PROP_ROOT):
+            continue
+        if any(k.endswith(".roll") and j.name in saved and abs(saved[j.name] - joints.get_value(j)) > 1e-3
+               for k, j in vehicle_rig.joints_of(scene, rig).items()):
+            out.append(f"'{rig.name}' stays where it stands: the place of a whole model is not part of a pose or a saved "
+                       f"scene (Forward drives it there)")
+    return out
 
 
 def apply_pose(scene, name: str) -> bool:
@@ -278,7 +300,7 @@ WORLD_KEYS = ("background", "background_color", "lighting", "hdri_path", "light_
               "light_strength", "sun_elevation", "exposure", "floor", "floor_offset", "floor_use_own_color",
               "floor_color",
               # surroundings and props (task 0016)
-              "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "sea_under_look", "sea_uw_sight", "sea_uw_bright", "sea_uw_contrast",
+              "env_detail", "env_floor", "sea_state", "sea_foam", "sea_moving", "water_level", "sea_under_look", "sea_uw_sight", "sea_uw_bright", "sea_uw_contrast",
               "sea_uw_hue", "sea_uw_strong", "sea_uw_deep", "sea_uw_glow", "sea_uw_beams", "sea_uw_dance", "sea_uw_bits",
               "photo_ground", "photo_height",
               "props_visible", "operator_visible",
@@ -288,6 +310,22 @@ WORLD_KEYS = ("background", "background_color", "lighting", "hdri_path", "light_
               "weather",
               # what the vessel does (task 0154): Vessel at work's setting (not its thruster list)
               "vessel_work")
+# Task 0866d: the sea's other choices (ocean type and its controls, depth, clarity, ocean floor, cut-away) are not named
+# one by one: ``sea_names`` / ``sea_group`` read them from the settings themselves, so a later one comes along by itself.
+# What a saved scene does not keep, with the reason (tests/test_saved_scene_sea.py fails on one with neither):
+LEFT_OUT = {
+    "water_suggested": "the app's note of the level it put in for a hull; the level itself is kept",
+    "water_keel": "the same note: how much of that level lies under the keel",
+    "vessel_work.thrusters_index": "which row of the thruster list is picked",
+    "env_show_in_view": "how the window shows the project while you work, not the picture",
+    "sea.state_code": "worked out from the wave height",
+    "sea.bake_project": "the folder name of the project's own fine seas, the same for every scene",
+    "weather.change_to": "what the next 'Change to' step gets, not the weather shown",
+    "weather.change_seconds": "what the next 'Change to' step gets, not the weather shown",
+    "weather.real_clock": "real_hour typed as a clock time",
+    "weather.real_to_clock": "real_to_hour typed as a clock time",
+    "weather.real_arrow": "the north arrow in the window, not in the picture",
+}
 OUTPUT_KEYS = ("out_format", "out_resolution", "out_orientation", "out_dpi", "out_use_bleed", "out_bleed_mm",
                "out_custom_w", "out_custom_h", "out_file_type", "quality")
 OUTDOOR = ("SKY", "HDRI", "DECK", "QUAY")    # task 0638: the backgrounds that have a Look (Real / Plain)
@@ -306,7 +344,7 @@ def _plain(v):
 WEATHER_KEYS = ("enabled", "preset", "hour", "use_date", "day", "latitude", "north", "clouds", "low_clouds",
                 "visibility", "rain", "drop_size", "wet", "snow", "snow_cover", "wind", "wind_from", "wind_ref",
                 "floodlights", "flood_strength", "spray", "flag", "vessel_speed",
-                "lightning", "flash_still", "mist", "hail", "heat",
+                "lightning", "flash_still", "mist", "hail", "heat", "bow",
                 # task 0863e: the real sun for a place and a date
                 "real_sun", "real_place", "real_known", "real_lat", "real_lon", "real_day", "real_month", "real_year",
                 "real_hour", "real_zone", "real_offset", "real_north", "real_film", "real_to_hour", "real_took_on")
@@ -314,10 +352,10 @@ WEATHER_KEYS = ("enabled", "preset", "hour", "use_date", "day", "latitude", "nor
 WEATHER_LATER = {"lightning": 0.0, "flash_still": False, "mist": 0.0, "hail": 0.0, "heat": 0.0, "real_sun": False}
 REAL_SILENT = ("real_place", "real_known", "real_took_on")      # follow from the others: not named in a warning
 VESSEL_WORK_NAMES = {"mode": "The vessel", "side": "Push / turn to", "thrust": "Thrust",
-                     "trail": "Trail"}    # (task 0154)
+                     "trail": "Trail", "trail_from": "Trail from current"}    # (task 0154)
 
 
-VESSEL_WORK_KEYS = ("mode", "side", "thrust", "trail")      # what the vessel does (task 0154): saved with the scene
+VESSEL_WORK_KEYS = ("mode", "side", "thrust", "trail", "trail_from")      # what the vessel does (task 0154): saved with the scene
 
 # what Build puts back from the start scene and says so when it differs (task 0160, bug hunt 0147 row 12): the sea,
 # the water and Weather & time (vessel speed included). Key -> its name in a warning.
@@ -334,11 +372,74 @@ WEATHER_NAMES = {"enabled": "Weather", "preset": "Weather", "hour": "Time of day
                  "snow": "Snow", "snow_cover": "Snow cover", "wind": "Wind", "wind_from": "Wind from",
                  "wind_ref": "Wind measured", "floodlights": "Floodlights", "flood_strength": "Floodlight strength",
                  "spray": "Spray", "flag": "Flag", "vessel_speed": "Vessel speed", "lightning": "Lightning",
-                 "flash_still": "Flash in the picture", "mist": "Sea mist", "hail": "Hail", "heat": "Heat",
+                 "flash_still": "Flash in the picture", "bow": "Bow points", "mist": "Sea mist", "hail": "Hail", "heat": "Heat",
                  "real_sun": "Real sun", "real_lat": "Place", "real_lon": "Place", "real_day": "Day",
                  "real_month": "Month", "real_year": "Year", "real_hour": "Clock time", "real_zone": "Clock",
                  "real_offset": "Hours ahead of UTC", "real_north": "North", "real_film": "Time runs in the film",
                  "real_to_hour": "Until"}
+
+
+def _group(name: str = ""):
+    """The settings of ``scene.fresing`` (or of its group ``name``) as Blender describes them."""
+    top = bpy.types.Scene.bl_rna.properties["fresing"].fixed_type
+    return (top.properties[name].fixed_type if name else top).properties
+
+
+def _choices(name: str = "") -> list:
+    """Those of them a project stores as a value: no lists, no groups, not the shown twins in the user's unit."""
+    from . import units_fields
+    top = bpy.types.Scene.bl_rna.properties["fresing"].fixed_type
+    group = top.properties[name].fixed_type if name else top
+    return [p for p in group.properties if p.identifier not in ("rna_type", "name") and not p.is_readonly
+            and p.type not in ("POINTER", "COLLECTION") and not units_fields.is_twin(group.identifier, p.identifier)]
+
+
+@functools.lru_cache(maxsize=1)
+def sea_names() -> tuple:
+    """The sea's settings on ``scene.fresing`` that ``WORLD_KEYS`` does not name (task 0866d), in their own order (the
+    cut-away's ground after the cut-away, whose own update may switch it on)."""
+    return tuple(p.identifier for p in _choices() if p.identifier.startswith(("sea_", "water_"))
+                 and p.identifier not in WORLD_KEYS and p.identifier not in LEFT_OUT)
+
+
+@functools.lru_cache(maxsize=1)
+def sea_group() -> tuple:
+    """The settings of ``scene.fresing.sea`` (the ocean type and its controls)."""
+    return tuple(p.identifier for p in _choices("sea") if "sea." + p.identifier not in LEFT_OUT)
+
+
+def sea_data(s) -> dict:
+    """Every choice of the sea and its floor that ``WORLD_KEYS`` does not name, as a saved scene and a template keep it."""
+    return {**{k: _plain(getattr(s, k)) for k in sea_names()}, "sea": {k: _plain(getattr(s.sea, k)) for k in sea_group()}}
+
+
+def put_sea_group(s, data) -> None:
+    """The ocean type and its controls as saved, without one build per value (the caller builds the sea once)."""
+    from . import sea_settings
+    if not isinstance(data, dict):
+        return
+    with sea_settings.quiet():
+        for k in sea_group():
+            if k in data:
+                try:
+                    setattr(s.sea, k, data[k])
+                except (TypeError, ValueError):
+                    pass
+
+
+def water_follows(scene) -> None:
+    """After a saved sea was put in and built: a cable into the sea lies on the seabed as it is now."""
+    if len(scene.fresing.cables):
+        from . import paths_sea
+        paths_sea.water_changed(scene)
+
+
+def before_the_sea(data) -> bool:
+    """A saved scene or a template that shows a sea but was saved before the sea was kept."""
+    return data.get("background") in _env.SEA_KINDS and "sea" not in data
+
+
+_TOLD: set = set()           # (file, scene, saved scene) whose missing sea was said, this session
 
 
 def _enum_name(key: str, v) -> str:
@@ -372,6 +473,10 @@ def _shown_value(key: str, v) -> str:
         return "on" if v else "off"
     if isinstance(v, str) and _enum_name(key, v):
         return _enum_name(key, v)
+    if key in ("sea_depth", "sea_clarity") or key.startswith("sea_cut_"):
+        return units.show(float(v), "distance", mdec=1)
+    if key == "sea_floor_much":
+        return f"{v:.0%}"
     if isinstance(v, float) and key == "weather.visibility":
         return distance_words(v)
     if isinstance(v, float):
@@ -412,6 +517,7 @@ def start_scene_changes(scene, shot_name: str, keys=None) -> list[tuple]:
             continue                             # (no sky seen on either side: Sunny / Overcast changes nothing)
         if k in data and (keys is None or k in keys) and _differs(_plain(getattr(s, k)), data[k]):
             out.append((k, name, _plain(getattr(s, k)), data[k]))
+    out += _sea_changes(s, data, keys)
     w = data.get("weather")
     if isinstance(w, dict):
         w = {**WEATHER_LATER, **w}
@@ -444,6 +550,34 @@ def start_scene_changes(scene, shot_name: str, keys=None) -> list[tuple]:
     return out
 
 
+def _sea_changes(s, data, keys=None) -> list[tuple]:
+    """Task 0866d: the rows of ``start_scene_changes`` for the ocean type and its controls (``sea.<name>``), the ocean
+    floor and the cut-away – only what is seen on either side. ``keys``: "sea" = all of them."""
+    then = data.get("sea")
+    grounds = {s.background, data.get("background")}
+    if not isinstance(then, dict) or not grounds & set(_env.SEA_KINDS):
+        return []
+    out = []
+
+    def row(k, name, now, was):
+        if (keys is None or "sea" in keys or k in keys) and _differs(now, was):
+            out.append((k, name, now, was))
+
+    if s.sea.type != then.get("type", s.sea.type):
+        row("sea.type", "Ocean type", s.sea.type, then["type"])      # (its controls go with it: not named one by one)
+    elif s.sea.type != _sea_types.CUSTOM:
+        for k in sea_group():
+            if k in then:
+                row(f"sea.{k}", _group("sea")[k].name, _plain(getattr(s.sea, k)), then[k])
+    for k in sea_names():
+        part = "sea_cutaway" if k.startswith("sea_cut_") else "sea_floor" if k.startswith("sea_floor_") else ""
+        if k not in data or part and not (getattr(s, part) or data.get(part)) or k != "sea_clarity" and "SEA" not in grounds:
+            continue
+        name = _group()[k].name
+        row(k, f"Cut-away, {name[0].lower()}{name[1:]}" if k.startswith("sea_cut_") else name, _plain(getattr(s, k)), data[k])
+    return out
+
+
 _SEEN: dict = {}             # (file, scene) -> the sea / weather values at the last Build or scene switch (task 0160;
 #                              kept in this session only: switching a saved scene leaves no trace on the scene)
 
@@ -454,6 +588,9 @@ def _tracked(scene) -> dict:
     out.update({f"weather.{k}": _plain(getattr(s.weather, k)) for k in WEATHER_KEYS})
     out.update({f"vessel_work.{k}": _plain(getattr(s.vessel_work, k)) for k in VESSEL_WORK_KEYS})
     out["ship"] = _ship().text_of(s)
+    sea = sea_data(s)
+    out.update({f"sea.{k}": v for k, v in sea.pop("sea").items()})
+    out.update(sea)
     return out
 
 
@@ -508,7 +645,12 @@ def save_into_start_scene(scene, shot_name: str, keys=None) -> list[str]:
     if any(k in ("background",) + LOOK_KEYS for k, *_r in changes):
         for k in LOOK_SETS:                  # (a light look sets these together: keep them together, task 0452)
             data[k] = _plain(getattr(s, k))
+    if any(k.startswith("sea.") for k, *_r in changes):
+        data.update(sea_data(s))             # (an ocean type and its controls are one choice: kept together)
+        changes = [c for c in changes if not c[0].startswith("sea.")] + [c for c in changes if c[0].startswith("sea.")]
     for k, _name, now, _then in changes:
+        if k.startswith("sea."):
+            continue
         if k.startswith("weather."):
             data.setdefault("weather", {})[k.split(".", 1)[1]] = now
         elif k.startswith("vessel_work."):
@@ -548,9 +690,10 @@ def settings_json(s, keys) -> str:
         keys = tuple(keys) + ("ship",)           # task 0837b
     if "background" in keys and s.background == "SHOWROOM":
         keys = tuple(keys) + STAND_KEYS          # task 0643
-    return json.dumps({k: _ship().data_of(s) if k == "ship" else ({w: _plain(getattr(s.weather, w)) for w in WEATHER_KEYS} if k == "weather"
+    sea = sea_data(s) if "background" in keys else {}      # task 0866d
+    return json.dumps({**sea, **{k: _ship().data_of(s) if k == "ship" else ({w: _plain(getattr(s.weather, w)) for w in WEATHER_KEYS} if k == "weather"
                            else {w: _plain(getattr(s.vessel_work, w)) for w in VESSEL_WORK_KEYS}
-                           if k == "vessel_work" else _plain(getattr(s, k))) for k in keys})
+                           if k == "vessel_work" else _plain(getattr(s, k))) for k in keys}})
 
 
 def _apply_weather(w, data) -> None:
@@ -589,6 +732,7 @@ def apply_settings_json(scene, text: str) -> None:
     from . import props
     keep, props.KEEP_LOOK[0] = props.KEEP_LOOK[0], True      # task 0638: a saved scene never changes Look by itself
     from . import cameras
+    level, props.QUIET_LEVEL[0] = props.QUIET_LEVEL[0], True      # (cables into the sea: once, on the new seabed)
     hold = cameras.hold_still()              # (the scene's own camera goes with its own size: no fitting, task 0452)
     hold.__enter__()
     try:
@@ -597,6 +741,9 @@ def apply_settings_json(scene, text: str) -> None:
                 _apply_weather(s.weather, v)
                 continue
             if k == "ship":
+                continue
+            if k == "sea":
+                put_sea_group(s, v)
                 continue
             if k == "vessel_work":
                 if isinstance(v, dict):
@@ -621,10 +768,15 @@ def apply_settings_json(scene, text: str) -> None:
     finally:
         s.live_update = live
         props.KEEP_LOOK[0] = keep
+        props.QUIET_LEVEL[0] = level
         hold.__exit__(None, None, None)
     render.apply_output(scene, s)
     if any(k in data for k in WORLD_KEYS):
-        world.apply(scene, s)
+        from . import rebake
+        with rebake.gathered():
+            world.apply(scene, s)
+            if "water_level" in data or "sea_depth" in data:
+                water_follows(scene)
     if "props_visible" in data:
         from . import surroundings
         surroundings.set_props_visible(scene, s.props_visible)
@@ -734,6 +886,10 @@ def shot_weather_words(shot) -> str:
     bits = []
     if data.get("background"):
         bits.append(_enum_name("background", data["background"]) or str(data["background"]))
+        sea = data.get("sea")                    # task 0866d
+        if data["background"] in _env.SEA_KINDS and isinstance(sea, dict) and sea.get("type") in _sea_types.TYPES:
+            bits.append(_sea_types.title(sea["type"], {**_sea_types.DEFAULTS, **{k: data[k] for k in _sea_types.SHARED
+                                                                                 if k in data}, **sea}))
     w = data.get("weather")
     if isinstance(w, dict):
         if not w.get("enabled"):
@@ -745,6 +901,19 @@ def shot_weather_words(shot) -> str:
     elif data:
         bits.append("weather off")
     return " · ".join(bits)
+
+
+def _no_sea_kept(scene, shot) -> list[str]:
+    """Said once: this saved scene is older than task 0866d, so the sea stayed as it was."""
+    try:
+        data = json.loads(shot.world or "{}")
+    except ValueError:
+        return []
+    key = (bpy.data.filepath, scene.name, shot.name)
+    if not before_the_sea(data) or key in _TOLD:
+        return []
+    _TOLD.add(key)
+    return [f"Scene '{shot.name}' was saved before the sea was kept: update it to keep the sea too"]
 
 
 def apply_shot(scene, name: str, output: bool = True) -> list[str]:
@@ -770,6 +939,8 @@ def apply_shot(scene, name: str, output: bool = True) -> list[str]:
         if not L.apply_scheme(scene, shot.scheme):
             warnings.append(f"Paint scheme '{shot.scheme}' not found")
     # pose
+    pose = shot.own_pose if shot.pose == CURRENT else s.poses.get(shot.pose) if shot.pose else None
+    warnings += pose_leaves(scene, pose)
     if shot.pose == CURRENT:
         apply_pose_data(scene, shot.own_pose)
     elif shot.pose:
@@ -792,6 +963,7 @@ def apply_shot(scene, name: str, output: bool = True) -> list[str]:
     if output:
         apply_settings_json(scene, shot.output)
     apply_settings_json(scene, shot.world)
+    warnings += _no_sea_kept(scene, shot)
     from . import section
     section.apply_saved(scene, shot.cuts)           # cuts on/off (task 0086); where they are is the pose
     s.active_shot = shot.name

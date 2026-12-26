@@ -294,6 +294,10 @@ def _draw_crane(layout, context, scene, c):
         hint(layout, context, "The hoist rope is one piece: Reeve the rope runs it in its falls.")
         layout.operator("fresing.lifting_reeve", text="Reeve the rope", icon="CON_FOLLOWPATH")
     gap(layout)
+    from . import vehicle_presets                    # task 0847b
+    if vehicle_presets.road_layout(c) is not None:
+        layout.operator("fresing.crane_road", icon="AUTO")
+        gap(layout)
     from . import ops_condition                      # task 0807b: New, Slightly worn, Worn out
     ops_condition.draw_crane(layout, c)
     gap(layout)
