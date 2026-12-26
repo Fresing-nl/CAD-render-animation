@@ -23,7 +23,7 @@ MM = 0.001
 
 def test_every_owner_pick_is_there():
     assert [k.id for k in K.kinds("hose")] == ["HYDRAULIC", "BRAIDED", "PNEUMATIC", "SLEEVE"]
-    assert [k.id for k in K.kinds("cable")] == ["MACHINE", "POWER", "OFFSHORE", "ROPE"]
+    assert [k.id for k in K.kinds("cable")] == ["MACHINE", "POWER", "OFFSHORE", "ROPE", "LAND", "DATA"]
     assert [k.id for k in K.kinds("chain")] == ["OPEN", "CLOSED", "HALF", "STEEL"]
     numbers = [k.number for k in K.KINDS]
     assert len(set(numbers)) == len(numbers) and 0 not in numbers           # 0 = "NONE" in the enums

@@ -138,3 +138,9 @@ What round 2 of 0837c1 was to do: put a boat on the sea at the clicked place, af
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0890g's page or 0883m, and two of c – f · **Area:** rows in 0890g's use table for ships, starter set, tour, PC check, guide
 
 Uses and places: wind farm, harbour, marina, river, beach, open sea. Logical random with locks, own set-ups saved. Moored boats along a quay and in a marina by number. 3,000 random ones float upright and pass the checks; 48 pictures on one sheet, looked at one by one. Sixteen ready boats.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0892b (and c – f, which use its kit):** BOW FENDER (9°), HULL HULL (7°), EXTINGUISHER (7°), FENDER (6°).

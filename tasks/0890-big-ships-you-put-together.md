@@ -146,3 +146,9 @@ Water over the deck looks right (0862's or the sea's own means; say what was use
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for b and two of c – e · **Area:** use table for ships, the page (0836g's and 0883m's words; ships beside vehicles), Things around, starter set, tour, PC check, guide
 
 Uses and places as rows: open sea, shipping lane, anchorage, wind farm, container port, car terminal, yard, river. Logical random with locks, own set-ups saved as `.frvehicle` or its ship twin. **Ships in the distance** for any sea background: a number, a seed, each on its own course, lit at night, next to nothing in cost. Twelve ready ships. 3,000 random ones pass a's checks; 40 pictures on one sheet, looked at one by one.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0890b (and c – e, which use its hull):** the shine of HULL HULL jumps up to 33° (146 places on six ships; where: the list); then RADAR SCANNER (14°), PROPELLER HUB (6°), DOME (9°). Pieces over 20 m² were looked at for shine only, not cut every 20 mm.

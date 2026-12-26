@@ -313,7 +313,7 @@ def test_a_page_without_a_workshop_is_what_it_was(tmp_path):
         raw = fh.read()
     kept = [ln for ln in raw.splitlines(keepends=True)
             if not any(mark in ln for mark in (env.HALL_LINE, env.BENT_LINE, env.SEA_LINE, env.RIDE_LINE,
-                                               env.TWO_LINE, env.AROUND_LINE))]      # (tasks 0407, 0866a, 0857b, 0852n)
+                                               env.TWO_LINE, env.AROUND_LINE, env.WAKE_LINE))]      # (0407, 0866a, 0857b, 0852n, 0844a)
     assert "".join(kept) == script
     sc = T._new(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "test_crane_a.step"))
     m = export(sc, tmp_path)
