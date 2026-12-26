@@ -95,10 +95,7 @@ def outer(v):
         n = pick(4, 2, 1)
         b.add(*(tube("HOSE", "hose", [(3.75, h + .03 + .025 * k, .625 + .010 * k), (m - .25, h + .03 + .025 * k, .625 + .010 * k)], .012, pick(8, 4, 3)) for k in range(n)))
         b.add(*(rbox("TRAY FOOT", "blackpaint", (.05, .14, .05), (a, h + .06, .575), 0, 0) for a in np.linspace(4.2, m - .5, pick(6, 3, 1))))
-    for k in range(3):
-        b.add(*X.pipe([(1.4, -h + .004, .42 + .05 * k), (3.2, -h + .004, .42 + .05 * k), (4.9, -h + .004, .58 + .05 * k), (m - .34, -h + .004, .58 + .05 * k)], .012, .10))
-    b.add(*few(*[X.clamp((a, -h + .012, .63), (0, -1, 0), (1, 0, 0), 3, .05, .012) for a in np.linspace(5.1, m - .7, 4)]))
-    ink = "white" if v.part or mat == "body" else "ink"
+    ink = "white" if v.part else "ink"                                # (readable on every paint)
     for q in BOTH:
         b.add(*X.written("FRESING", .30, ((m + 4.4) / 2 + .1, q * (h - .0155), 1.02), (0, q, 0), mat=ink))
     b.boxes = [((m + .95, W, .9), ((m - .95) / 2, 0, .82))]

@@ -20,12 +20,12 @@ def plan(g) -> Plan:
     rear = -wb - g.tail
     hb = g.width / 2 - 2 * g.w1 - .03 - .085
     mounts = {"back": Mount((rear, 0.0, 2.10), (-1, 0, 0), .5), "hood": Mount((rear + .75, 0.0, g.hood), (0, 0, 1), .75)}
-    return Plan(rear, .80, .30, floor, g.hood, seat, room, (px, 0.0, 3.35), 2 * hb, g.past, mounts=mounts,
+    return Plan(rear, .80, .30, floor, g.hood, seat, room, (px, 0.0, round(3.35 + max(0.0, g.top - 3.53), 3)), 2 * hb, g.past, mounts=mounts,
                 solids=((-wb - .82, .82, g.width / 2, 0.0, 1.70, False), (rear, -1.8, 1.66, .6, g.hood, False), (seat[0] - room[0] / 2, seat[0] + room[0] / 2, room[1] / 2, floor, g.top, False)))
 
 
 MODULE = Machine("reach_stacker", "Reach stacker", None, kind=("reach_stacker", "Reach stacker"), sizes=SIZES, plan=plan, steers=("rear",), tyres=("air",),
                  has={"body": ("port_reach", "port_reach_old"), "run": ("port_twin", "port_twin_old"), "place": ("port_cab", "port_cab_old"), "arm": ("port_boom", "port_boom_old"), "tool": ("port_spreader",)},
-                 usual={"size": "45", "things": ("beacon",)}, colour="RAL 5015", about="Lifts a full container by its top and reaches over the first row; it is a picture, not a load chart.",
+                 usual={"size": "45", "things": ("beacon",)}, colour="RAL 1028", about="Lifts a full container by its top and reaches over the first row; it is a picture, not a load chart.",
                  starts={"reach_45t": ("Reach stacker, 45 t", {}), "reach_old": ("Reach stacker of the nineties", {"body": "port_reach_old", "place": "port_cab_old", "run": "port_twin_old", "arm": "port_boom_old"}),
                          "reach_box": ("Reach stacker with a 40 ft container", {"tool_load": "c40"})})
