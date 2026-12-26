@@ -13,7 +13,7 @@ import bpy
 from . import animation, ball_pick, build, cylinders, joint_show, joints, linkages, ops_free_way, queue, ui, workspaces
 from . import steps as step_kinds  # task 0585g (``steps`` here is ui's how-to list)
 from . import render_pace  # task 0567
-from ..core import ball_ends, units
+from ..core import ball_ends, queue_words, units
 from ..core.words import plural
 from . import loops  # task 0857f
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing,
@@ -1168,6 +1168,15 @@ def _draw_product_video(layout, context, window: bool = False) -> None:
     ui_video.draw_output_time_test(layout, context, a, "PRODUCT", None)
 
 
+def _essentials_hint(layout, context) -> None:
+    """Task 0852d: Essentials stays short – one line says where the film's other things are."""
+    if workspaces.current(context.scene).key != "essentials" or workspaces.shows(context.scene, "animation.clash"):
+        return
+    gap(layout)
+    hint(layout, context, "Title card, logo and clash check are in the Animator workspace")
+    layout.operator("fresing.workspace_pick", text="Switch to Animator", icon="RENDER_ANIMATION").name = "Animator"
+
+
 class FRESING_PT_animation(_Panel, bpy.types.Panel):
     bl_label = "6  Animation"
     bl_order = 5
@@ -1205,6 +1214,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         col.operator("fresing.anim_remove", text="", icon="REMOVE")
         a = animation.active(scene)
         if a is None:
+            _essentials_hint(layout, context)
             return
         col = split_props(layout)
         col.prop(a, "start_shot_pick", text="Start scene", icon="SCENE_DATA")     # task 0480b: the newest first
@@ -1311,11 +1321,14 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         gap(box, size=0.5)
         op = box.operator("fresing.queue_add", text=f"Time test: {a.name}", icon="SORTTIME")
         op.kind, op.name, op.start = "TEST", a.name, True
-        op = big(box, "fresing.queue_add", "Render animation", "RENDER_ANIMATION")
-        op.kind, op.name, op.start = "ANIMATION", a.name, True
+        from . import film_check                                        # task 0852h: the clash check in its place
+        if not film_check.draw_row(box, context, MEDIUM):
+            op = big(box, "fresing.queue_add", "Render animation", "RENDER_ANIMATION")
+            op.kind, op.name, op.start = "ANIMATION", a.name, True
         from . import ui_video                                          # task 0514 (V5): the short clip
         gap(box, size=0.5)
         ui_video.draw_email_clip(box, context)
+        _essentials_hint(layout, context)
 
 
 # =============================================================================
@@ -1346,8 +1359,11 @@ class FRESING_UL_queue(bpy.types.UIList):
         sub.alignment = "RIGHT"
         # task 0445 (B4 row 15): quality, size and the time left on every row – "Draft · 480 × 270 · 23 % · 6 min left"
         # task 0703 (0663 row 13): shorter words when the job's name would be cut ("E-mai…")
-        room = ui._chars_per_line(context, QUEUE_ROW_INSET) - len(text) - 3
+        again = item.status in ("STOPPED", "FAILED") and queue.may_change(context.scene, item)
+        room = ui._chars_per_line(context, QUEUE_ROW_INSET + (20 if again else 0)) - len(text) - 3
         sub.label(text=queue.row_words(context.scene, item, room=room))
+        if again:                                    # task 0852g: Start queue leaves it out until this is pressed
+            row.operator("fresing.queue_again", text="", icon="FILE_REFRESH", emboss=False).job_id = item.job_id
 
 
 def _queue_status(scene) -> tuple[str, str, bool]:
@@ -1358,13 +1374,17 @@ def _queue_status(scene) -> tuple[str, str, bool]:
     if run:
         if queue.stopping(scene):
             return "stopping…", "NONE", False
-        return f"{run[0].progress:.0f}% done", "NONE", False
-    wait = sum(1 for j in s.queue if j.status in ("WAITING", "STOPPED", "RUNNING"))   # RUNNING here: none renders
+        first = queue_words.picture_state(run[0].message, run[0].progress)      # task 0852g
+        return first or f"{run[0].progress:.0f}% done", "NONE", False
+    wait = sum(1 for j in s.queue if j.status in ("WAITING", "RUNNING"))   # RUNNING here: none renders
     failed = sum(1 for j in s.queue if j.status == "FAILED")
     if failed:
         return f"{failed} failed", "NONE", True
     if wait:
         return f"{wait} waiting", "NONE", False
+    stopped = sum(1 for j in s.queue if j.status == "STOPPED")
+    if stopped:
+        return f"{stopped} stopped", "NONE", False
     if s.queue:
         return "all done", "NONE", False
     return "empty", "NONE", False
@@ -1472,10 +1492,16 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
                      icon="INFO", inset=12)
             render_pace.draw_queue_job(box, context, scene, job)    # task 0567: the graphics card's limits
             if job.status == "RUNNING":
-                left = queue.state_words(scene, job)
-                box.progress(factor=job.progress / 100.0, text=left + (" left" if " · " in left else ""))
+                box.progress(factor=job.progress / 100.0, text=queue.left_words(scene, job))
             if job.status == "WAITING":
                 wrap(box, context, queue.waiting_words(scene, job), icon="TIME", inset=12)
+                took = queue.expected_words(scene, job)         # task 0852g
+                if took:
+                    wrap(box, context, took, icon="SORTTIME", inset=12)
+            if job.status in ("STOPPED", "FAILED") and queue.may_change(scene, job):
+                row = box.row(align=True)
+                row.scale_y = MEDIUM
+                row.operator("fresing.queue_again", text="Render again", icon="FILE_REFRESH").job_id = job.job_id
             if job.message and not (job.status == "WAITING" and job.message == "Waiting"):
                 text = job.message
                 film = s.animations.get(job.animation) if job.kind == "TEST" else None
@@ -1492,6 +1518,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
                 row.operator("fresing.queue_open", text="Open", icon="PLAY" if job.kind == "ANIMATION" else "IMAGE")
                 row.operator("fresing.show_in_folder", text="Show in folder", icon="FILE_FOLDER").path = job.output
         gap(layout)
+        from . import film_check
         if running:
             row = big_row(layout, MEDIUM)
             if queue.stopping(scene):                # B4 row 18: the press shows
@@ -1505,11 +1532,20 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             wrap(layout, context, "Keeps going if you close the app", icon="INFO")
         elif queue.delay_pending():
             pass                                 # Start now in the box below does it (0068 row 5)
-        elif any(j.status in ("WAITING", "STOPPED", "FAILED") for j in s.queue):
+        elif film_check.draw_row(layout, context, BIG):
+            pass                                 # task 0852h: the clash check before it starts, in its place
+        elif any(j.status == "WAITING" for j in s.queue):
             primary(layout, "fresing.queue_start", "Start queue", "PLAY")
         else:
             row = big_row(layout)
             row.operator("fresing.queue_start", text="Start queue", icon="PLAY")
+        if any(j.status in ("WAITING", "RUNNING") for j in s.queue):             # task 0852g
+            wrap(layout, context, film_check.line(scene) or queue.ready_words(scene) or
+                 "Ready at: not known yet – a film's Time test says it",
+                 icon="TIME")
+        out = queue.left_out_words(scene)
+        if out:
+            wrap(layout, context, out, icon="INFO")
         if queue.delay_pending():
             box = layout.box()
             if queue.delay_waits_for_run(scene):
@@ -1517,14 +1553,15 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
                      inset=12)
             else:
                 wrap(box, context, queue.describe_delay(), icon="TIME", inset=12)
-            row = box.row(align=True)
-            row.scale_y = MEDIUM
-            if not running:
-                row.operator("fresing.queue_start_now", text="Start now", icon="PLAY")
-            row.operator("fresing.queue_start_cancel", text="Cancel", icon="CANCEL")
+            if running or not film_check.draw_row(box, context, MEDIUM):     # task 0852h
+                row = box.row(align=True)
+                row.scale_y = MEDIUM
+                if not running:
+                    row.operator("fresing.queue_start_now", text="Start now", icon="PLAY")
+                row.operator("fresing.queue_start_cancel", text="Cancel", icon="CANCEL")
             wrap(box, context, "Keep the PC on until then. Opening another project keeps the start; closing the app "
                  "asks whether to keep it", icon="INFO", inset=12)
-        elif not running and any(j.status in ("WAITING", "STOPPED", "FAILED") for j in s.queue):
+        elif not running and any(j.status == "WAITING" for j in s.queue):
             box = layout.box()
             row = box.row(align=True)
             row.prop(s, "queue_delay_mode", expand=True)

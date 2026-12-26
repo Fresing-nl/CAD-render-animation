@@ -9,11 +9,13 @@ STOPPED), ``progress`` (0–100), ``message`` (the runner's last line). The queu
 from __future__ import annotations
 
 import re
+import time
 
 from .render_time import duration_words, left_words
 from .words import plural
 
-PENDING = ("WAITING", "RUNNING", "STOPPED", "FAILED")      # a job Start queue still renders
+PENDING = ("WAITING", "RUNNING")      # a job the queue still renders (task 0852g: a stopped or failed one waits for
+#                                       "Render again")
 KIND_WORD = {"STILL": "picture", "ANIMATION": "video", "TEST": "time test", "INSTRUCTIONS": "instructions PDF"}
 
 # the runner's frame line: "Frame 12 of 240 on GPU (4.1 s per frame, about 16 min left)" (queue.render_animation)
@@ -64,11 +66,72 @@ def short_facts(quality_name: str, size: tuple[int, int] | None) -> str:
     return f"{quality_name} {size[1]}p" if size else quality_name
 
 
-def row_state(status: str, progress: float, left: float | None, place: int = 0, stopping: bool = False) -> str:
-    """The right-hand words of a queue row: "23 % · 6 min left", "Waiting · 2nd", "Done"."""
+# ---------------------------------------------------------------------------
+# task 0852g: the first picture, the time a film takes, what Start queue leaves out
+# ---------------------------------------------------------------------------
+
+AGAIN = "Render again"
+OPENING = "Opening project"
+BUILDING = "Building the animation"
+_PICTURE = re.compile(r"[Rr]endering picture (\d+)(?: of \d+)?(?:, (\d+) %)?")
+
+
+def picture_line(n: int, of: int, part: float | None) -> str:
+    """The runner's line while a film's picture renders: "Rendering picture 1 of 240, 40 %"; before its first sample
+    "Rendering picture 1 of 240 – reading the model"."""
+    base = f"Rendering picture {n} of {of}"
+    return base + (" – reading the model" if part is None else f", {part * 100:.0f} %")
+
+
+def picture_state(message: str, progress: float) -> str:
+    """What a rendering job's row says before its first picture is done, instead of "0 %": "starting", "picture 1",
+    "picture 1 · 40 %"; '' once pictures are done (or for a job that is one picture)."""
+    text = message or ""
+    if progress <= 0.0 and text.startswith((OPENING, BUILDING)):
+        return "starting"
+    m = _PICTURE.match(text)
+    if not m:
+        return ""
+    return f"picture {m.group(1)}" + (f" · {m.group(2)} %" if m.group(2) else "")
+
+
+def stopped_words(kind: str = "") -> str:
+    """A stopped job's line: Start queue leaves it out until the user says so."""
+    return "Stopped – " + (f"{AGAIN} goes on where it stopped" if kind == "ANIMATION" else f"{AGAIN} renders it")
+
+
+def left_out_words(stopped: int, failed: int) -> str:
+    """"2 stopped jobs are left out" ('' when none)."""
+    parts = [plural(n, f"{w} job") for n, w in ((stopped, "stopped"), (failed, "failed")) if n]
+    if not parts:
+        return ""
+    return " and ".join(parts) + (" is" if stopped + failed == 1 else " are") + " left out"
+
+
+def ready_words(now: float, seconds: float, without: int = 0, started: bool = True) -> str:
+    """"Ready about 05:40" (another day: "Ready about 05:40 on Sunday" once it is more than 20 hours away);
+    ``without``: jobs whose time is not known are not in it."""
+    end = now + max(0.0, seconds)
+    text = "Ready about " + time.strftime("%H:%M", time.localtime(end))
+    if seconds > 20 * 3600:
+        text += time.strftime(" on %A", time.localtime(end))
+    if not started:
+        text += " if started now"
+    if without:
+        text += f", without {plural(without, 'job')} whose time is not known"
+    return text
+
+
+def row_state(status: str, progress: float, left: float | None, place: int = 0, stopping: bool = False,
+              message: str = "") -> str:
+    """The right-hand words of a queue row: "23 % · 6 min left", "Waiting · 2nd", "Done". ``message``: the runner's
+    line – before a film's first picture is done it says "picture 1 · 40 %" (task 0852g)."""
     if status == "RUNNING":
         if stopping:
             return f"{progress:.0f} % · stopping"
+        first = picture_state(message, progress)
+        if first:
+            return first
         words = left_words(left)
         short = words.replace("about ", "").replace("less than a minute left", "< 1 min left").replace(" left", "")
         return f"{progress:.0f} %" + (f" · {short}" if short else "")
@@ -89,8 +152,7 @@ def behind_words(ahead_kinds, running_left: float | None, running: bool, in_run:
     the job rendering now (None: not known yet); ``running``: the queue runs; ``in_run``: the running queue took this
     job when it started (a job added later waits for the next Start)."""
     if running and not in_run:
-        return ("Added after the queue started: it renders at the next Start queue (the running queue only renders "
-                "the jobs it started with)")
+        return ("It renders at the next Start queue (the running queue only renders the jobs it started with)")
     if not ahead_kinds:
         return "Next to render" if running else "Waiting – Start queue renders it"
     text = "Waiting behind " + kinds_words(ahead_kinds)

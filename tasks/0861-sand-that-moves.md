@@ -14,7 +14,7 @@
 | **b** (B) | In the app | Opus · High | a |
 | **c** (C) | The look: five kinds, crumbs, dust, wet, cloud | Opus · Medium | b |
 | **d** (D) | Helper program and single grains | Opus · High | b, the owner's test |
-| **e** (E) | Final level, bucket that lifts soil | Opus · High | d |
+| **e** (E) | Final level (the bucket that lifts soil went to **0898a**, 25 Dec) | Opus · High | d |
 | **f** (F) | The quick drawing trick for milling and coolant | Opus · High | b |
 
 Parts without a section below are briefed by the lead when they can start; the study's build table holds until then.
@@ -68,7 +68,7 @@ Slopes after a column falls: dry sand 34° (33), wet sand 40° (38), gravel 39°
 
 # 0861b – The live ground in the app (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done – the owner said OK to the clip (24 Dec 2026) · **Branch:** claude/peaceful-ptolemy-3kq2eg
 **Area:** new `blender/soil.py`, `ops_soil.py`, `ui_soil.py`; `props.py` (adds), `fields.json`; small hooks in `handlers.py`, `maker_terrain.py` (its ground gets a hole where the live one lies), `places.py`; tests, tour, PC check, guide. **Not:** the look beyond a plain earth material (0861c), single grains (0861d), milling and coolant (0861f), 0862b's files
 
 `tasks/0861/SOIL-API.md` first; study 0795, "Two findings for the rest of the app".
@@ -82,6 +82,34 @@ Slopes after a column falls: dry sand 34° (33), wet sand 40° (38), gravel 39°
 
 **An independent tester** (a subagent that did not write it) breaks it in the real app: undo while it works, delete the tool, jump about, save halfway.
 **Done when:** an invented trencher and an excavator's bucket cut a trench in a tour set · numbers on the web machine alone and beside the stress model, a Heavy line for the owner's PC · a short clip for the owner's OK before queueing ("WAITING FOR YOU:").
+
+## Report 0861b (23 – 24 Dec 2026)
+
+**What changed:** 4 Motion > **Live ground**. Click a part, tick Moves the ground: the soil is there by itself – the terrain, the seabed or a flat bed. Five soils, Hard ground, Takes soil away, Falls in again, wheels and tracks press. A dragged part or slider digs at once; Build works the film out in the background with a bar, then it plays and jumps freely; a changed movement is worked out again from the first changed picture. Floors, terrain and the detailed seabed get an opening under a bed. Only the choices are saved. Code: `blender/soil.py`, `soil_draw.py`, `ops_soil.py`, `ui_soil.py`, `soil_example.py`; hand-over note `tasks/0861/APP-API.md`. Tour set "Live ground" (2 stops), PC-check lines `motion.soil` and `heavy.soil`, guide section, real-app test `ui_test_soil.py` (26 checks), `tests/test_soil_app.py`.
+
+**Measured** (web machine, 4 cores, no graphics card; the invented trencher + excavator, 6 parts):
+
+| | alone | beside the 11,500-part stress model |
+| --- | --- | --- |
+| a drag step, the ground's own work | 28 – 32 ms | 41 ms (longest 48), + 30 ms Blender's own scene update |
+| a film worked out | 51 pictures in 2.7 – 3.8 s of work | 101 pictures in 4.2 s |
+| playing it, a picture | 6 – 7 ms (longest 11) | 21.7 ms with the ground, 12.5 ms without |
+| the project | 0.41 MB | + nothing |
+
+The drawing is 9 ms a picture beside the big model (the brief's aim was 10). A drag step is above the 25 ms the study hoped for on this machine; `heavy.soil` gives the owner's PC.
+
+**Independent tester** (a subagent, real app, ~45 min): no crash in any run; 8 faults, all mended and proved with its own scripts again – Ctrl+Z gave the wrong ground when the parts had stood in one place twice; Smooth again and a changed setting lost what was dug; a failed save left the ground blank; all parts hidden kept the timer running and the hole in the floor; saving before the first picture; a full copy of a scene shared its pictures; a renamed scene stood still; a bed on a terrain was filled by it. Also: long moves in one go, other frames or speed after Build, hard ground at the surface.
+Also tried: a render through the queue's own Blender (24 of 26 pictures, then stopped by my time box: right), a machine driven along a path (bed and terrain).
+
+**Open points**
+- A bucket does not lift soil along (0861e); the guide and the tour say so. **The owner asked for it (24 Dec) as a task of its own**: scoop, carry as a heap, tip out, the amount of soil stays right.
+- `track_ride.GROUNDS` (0868a) does not ask the live ground yet (`soil.height_at` is there for it): 0874.
+- What is dug by hand is not in a render from the queue; the panel and the guide say so. Another Detail or Hard ground starts smooth.
+- A machine moved by a path, a ship or a mechanism: its movement is read in a pass through the frames (slower on a big model) instead of from the joints' keys. Not tried: a ship's motion.
+- Not tried on a real graphics card.
+- The web 3D page shows the machine without the ground (said under Export…).
+
+**Runs on GitHub:** nine full runs. 1: list checks of a new tour set, the real-app test's closing line. 2: Find in… did not know the list, the test bucket stood 4.5 mm in its arm. 3 (after merging `main`): one guide-search rank; `startupdate` at its 10-minute limit (known). 4 (`main` merged once more, 51469493653): `test_workshop_gen::test_quick`, a known clock check outside this task – that one piece run again, green. 5 (51619900660, after `main` brought 0868a into the same lines of `copy.py`): red in two pieces outside this task – `liftdrawing` (22.7 of 20 ms on a runner whose screen drew 605 ms a step, known) green when run again, and `Locations and Exports` twice: not chance – `liftingmake` leaves its temporary library in the shared settings and now runs just before it (train 0.2.663 was red on it too). 0873a's fix in `tools/ci_real_app.py` taken over word for word. 6 (51626978823): the full run with it, green after one re-run of `test_map_to_pieces` (10.03 of 10.0 s) and `liftdrawing`, both clock checks outside this task. Queued 24 Dec 18:46; **sent back by the train 20:56**: other tasks had landed in the same lines of `copy.py`, `test_find_in.py` and `test_part_rows.py`. 7: `main` (0.2.668) merged, both sides kept in ten files; the two Live ground entries of the function list moved behind 0846d's (one had the same number); red in one test: 0875a's new table of list addresses (`item_path.HELD`) did not know the soil list (51682892621). 8 (51688003009): every piece green but one, stopped at GitHub's 15 minutes inside `test_track_sets_break` (0868a's, 1:46 on the web machine). Meanwhile 0859b had landed in the same lines again. 9: `main` merged once more, and this task's lines in the shared files moved to places where none of the 20 waiting or riding branches writes (tried with `git merge-tree` against each): the ground is worked out before the cut-away and the terrain's pieces, its floor way sits in `soil_draw.floor_ways`. Real app on the web machine that day: not possible, Blender 5.2.3 with a window stops there with "Illegal instruction" also without the app. **Subagents:** one (the tester). **Model · effort:** Opus · High, right: undo, saving and copies in Blender were the hard part.
 
 ---
 

@@ -15,7 +15,7 @@ from ..tour import (  # noqa: F401
 VESSEL_PROPS = ("PERSON", "IBC")          # beside the 8 m test crane on the deck
 
 
-@tour_set("vessel", "Vessel motion", "test_crane_a.step", added="0.2.65", changed="0.2.646", order=470)
+@tour_set("vessel", "Vessel motion", "test_crane_a.step", added="0.2.65", changed="0.2.676", order=470)
 def build_vessel(b: Build):
     from mathutils import Vector
 
@@ -238,5 +238,5 @@ stop("web3d_quay", OUT, "vessel", "Quay and ship on the 3D page",
      "the sea behind and the land round it; drag to turn, scroll out to see it all. In Surroundings on the page the "
      "ticks Ground, Hall and People and props each say what they add in MB and in time; a tick with nothing in this "
      "project is grey. Under Export… two lines say how long the export takes on this PC and what will not be on the "
-     "page.", where="5 Scene & Render > Web 3D model > Surroundings on the page", since="next",
+     "page.", where="5 Scene & Render > Web 3D model > Surroundings on the page", since="0.2.676",
      check=_check_web3d_quay, setup=_quay_page, order=1487)

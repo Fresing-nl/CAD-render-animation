@@ -337,14 +337,13 @@ def queue_seconds(scene, pace: dict | None = None) -> float | None:
         if size is None:
             continue
         if j.kind in ("ANIMATION", "TEST"):
-            if not queue.is_own(scene, j):          # task 0515: another project's film – its length is not known here
-                continue
-            a = _anim(scene, j.animation)
-            if a is None:
-                continue
+            a = _anim(scene, j.animation) if queue.is_own(scene, j) else None
             piece = (j.piece_first, j.piece_last) if j.piece_first else (0, 0)
-            secs = video_seconds(scene, a, quality=j.quality, piece=piece)
-            if secs is not None and j.kind == "TEST":            # two frames
+            if a is None:                           # task 0515: another project's film – its length is not known here
+                secs = queue.expected(scene, j)     # (task 0852g: what that project worked out, when it did)
+            else:
+                secs = video_seconds(scene, a, quality=j.quality, piece=piece)
+            if secs is not None and a is not None and j.kind == "TEST":            # two frames
                 fps, frames = _film(a)
                 n = (piece[1] - piece[0] + 1) if piece[0] else frames
                 secs = E.START + (secs - E.START) * min(1.0, 2.0 / max(1, n))
@@ -355,6 +354,8 @@ def queue_seconds(scene, pace: dict | None = None) -> float | None:
                 n = int((queue._EXTRA.get(j.job_id) or {}).get("pictures", 1) or 1)
                 secs = E.video_seconds(sp, _samples(j.quality or "draft"), size[0], size[1], n)
         if secs is not None:
+            if j.status == "WAITING":
+                queue.note_guess(scene, j, secs)       # task 0852g: each row and "Ready about …" say it
             if j.kind == "ANIMATION":             # a picture or a Time test's two frames: no rests
                 secs = render_pace.paced(secs, pace if pace is not None else queue.job_pace(j), start + total,
                                          cpu=E.START)

@@ -1048,8 +1048,8 @@ set-up file says to skip it (see `docs/COMPANY-USE.md`).
 ### The welcome window
 
 **Fresing > Welcome screen…** shows a short welcome: what the app is for, and the Learning hub with how long making
-it takes ("about 3 minutes" – measured on the 4-core test machine; once you have made the tour, the time it took on
-your PC). **Open the Learning hub** makes the tour in the background and offers to open it when it is ready. (Before
+it takes ("about 12 minutes" – measured on the 4-core test machine; once you have made the tour, the time it took on
+your PC). While it is made, the time left is worked out from the projects made so far. **Open the Learning hub** makes the tour in the background and offers to open it when it is ready. (Before
 0.2.235 this welcome showed at the first starts; the set-up above took its place.)
 
 <a id="whats-new-start"></a>

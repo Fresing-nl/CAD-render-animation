@@ -186,9 +186,6 @@ def test_exactly_touching_is_red_with_a_finite_use():
     assert "nan" not in r.value.lower() and "inf" not in r.value.lower()
 
 
-@pytest.mark.xfail(reason="open point (task 0349): a part wholly inside a closed obstacle further than the search "
-                          "(here 9.5 m) is not found; within the search the facing test reads it as 0 m (next test)",
-                   strict=True)
 def test_a_part_inside_an_obstacle_is_not_clear():
     """FOUND: a hook block (0.5 m cube) wholly inside a hall modelled as a closed box 20 m across: nothing within the
     search (the nearest wall is 9.5 m away) – row "more than 1.47 m", status ok. A part inside a closed obstacle is a
@@ -206,8 +203,6 @@ def test_no_obstacles_at_all():
         assert c.distances({}) == [] and c.nearest({}).distance >= Z.FAR / 2
         r = c.row({})
         assert r.status == lifting.OK and "more than" in r.value
-        c.leave_out_touching([{}])
-        assert c.ignore == {}
 
 
 def test_no_bodies():
@@ -259,10 +254,7 @@ def test_what_the_load_stands_on_does_not_hide_a_wall_beside_it():
     (Blender's BVH ``find_nearest`` in the app has the same one-answer shape.)"""
     load = Z.body("SKID", "load", "H", *_box((0, 0, 0), (1, 1, 0.2)))
     ob = Z.Triangles([("PALLET", *_box((-0.2, -0.2, -0.15), (1.2, 1.2, 0))), ("WALL", *_box((1.5, -1, 0), (2, 2, 1)))])
-    # author: 0.4 m needed – a wall nearer than the clearance needed at the pick counts only once the load moved away
-    c = Z.Clearance([load], ob, _identity, required=0.4)
-    c.leave_out_touching([{}])
-    assert c.ignore == {0: {0}}                                    # by body and obstacle (author: names repeat)
+    c = Z.Clearance([load], ob, _identity, required=0.4, stand={0})     # (task 0852l: by obstacle – names repeat)
     n = c.nearest({})
     assert n.distance == pytest.approx(0.5, abs=1e-6) and n.obstacle == "WALL", n
 
@@ -274,13 +266,12 @@ def test_two_obstacles_with_the_same_name():
     load = Z.body("SKID", "load", "H", *_box((0, 0, 0), (1, 1, 1)))
     ob = Z.Triangles([("PALLET", *_box((-0.5, -0.5, -0.2), (1.5, 1.5, 0))),
                       ("PALLET", *_box((2.0, 0, 0), (3, 1, 1)))])
-    c = Z.Clearance([load], ob, _identity, required=1.0)
-    c.leave_out_touching([{}])
+    c = Z.Clearance([load], ob, _identity, required=1.0, stand={0})
     assert c.nearest({}).distance == pytest.approx(1.0, abs=1e-6)
 
 
-def test_leave_out_touching_is_only_for_the_load_and_its_rigging_and_counts_the_end_too():
-    floor = ("SLAB", *_box((-5, -5, -1), (5, 5, 0)))
+def test_what_the_load_stands_on_is_left_out_only_for_the_load_and_its_rigging():
+    floor = ("PALLET", *_box((-5, -5, -1), (5, 5, 0)))
     target = ("PLINTH", *_box((10, -1, -1), (12, 1, 0.5)))
     load = Z.body("SKID", "load", "H", *_box((0, 0, 0), (1, 1, 1)))
     sling = Z.body("SLING", "rigging", "H", *_box((0.4, 0.4, 1.0), (0.6, 0.6, 3.0)))
@@ -291,13 +282,11 @@ def test_leave_out_touching_is_only_for_the_load_and_its_rigging_and_counts_the_
         if j == "H":
             M[0, 3], M[2, 3] = v.get("x", 0.0), v.get("z", 0.0)
         return M
-    c = Z.Clearance([load, sling, boom], Z.Triangles([floor, target]), mot, required=1.0)
-    c.leave_out_touching([{"x": 0.0, "z": 0.0}, {"x": 10.5, "z": 0.5}])
-    assert c.ignore.get(0) == {0, 1}                               # SKID: SLAB, PLINTH (indices)
-    assert 2 not in c.ignore                                       # not the boom
+    c = Z.Clearance([load, sling, boom], Z.Triangles([floor, target]), mot, required=1.0, stand={0, 1})
+    assert c._skips(c._mats({})) == [{0, 1}, {0, 1}, set()]
     # the boom still sees the slab
     n = c.nearest({"x": 5.0, "z": 5.0})
-    assert n.body == "BOOM" and n.obstacle == "SLAB" and n.distance == pytest.approx(0.001, abs=1e-6)
+    assert n.body == "BOOM" and n.obstacle == "PALLET" and n.distance == pytest.approx(0.001, abs=1e-6)
 
 
 def test_distances_gives_every_body_within_the_search():

@@ -43,13 +43,16 @@ STANDS = 0.05                     # m/s: below this a wheel's own way does not s
 @dataclass(frozen=True)
 class Axle:
     """``x`` = metres ahead of the front axle (behind it: negative), ``track`` = between the middles of its left and right wheels (0:
-    one wheel in the middle), ``steer`` = the furthest its inner wheel turns, rad (0: it does not steer), ``r`` = the tyre's radius."""
+    one wheel in the middle), ``steer`` = the furthest its inner wheel turns, rad (0: it does not steer), ``r`` = the tyre's radius.
+    ``only`` = "L" or "R" when just that wheel of an axle is there (``track`` = 0), ``y`` where it is, + = left."""
     x: float
     track: float
     steer: float = 0.0
     driven: bool = False
     r: float = 0.36
     twin: bool = False
+    only: str = ""
+    y: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -90,10 +93,16 @@ class Chassis:
         return all(a.steer > 0.0 for a in self.axles)
 
     def stations(self) -> list:
-        """(name, axle, y) of every wheel: "1L", "1R", "2L" … – the names of 0847's joints; "M" = one in the middle."""
+        """(name, axle, y) of every wheel: "1L", "1R", "2L" … – the names of 0847's joints; "M" = one in the middle, an
+        axle with one side's wheel missing keeps the other's name."""
         out = []
         for i, a in enumerate(self.axles):
-            out += [(f"{i + 1}L", a, a.track / 2), (f"{i + 1}R", a, -a.track / 2)] if a.track > 0.0 else [(f"{i + 1}M", a, 0.0)]
+            if a.only:
+                out.append((f"{i + 1}{a.only}", a, a.y))
+            elif a.track > 0.0:
+                out += [(f"{i + 1}L", a, a.track / 2), (f"{i + 1}R", a, -a.track / 2)]
+            else:
+                out.append((f"{i + 1}M", a, 0.0))
         return out
 
     def bends(self, crab: float = 0.0) -> tuple:
@@ -419,10 +428,17 @@ def _way(track, x: float, y: float, line: float) -> tuple:
 def wheels(model, track) -> Wheels:
     """Every wheel of ``model`` (a ``Wheeled``, or a trailer's ``Unit``) along a ``Track`` of its own turning point. A wheel's angle is
     the direction its own middle moves in, its rolling the metres it goes that way; so none slides, but for the axles of a
-    group that does not steer: those are dragged sideways a little in a bend, as they really are. No wheel is turned over much
+    group that does not steer: those are dragged sideways a little in a bend, as they really are. The axles of a trailer that steers
+    stand as ``drive_trailer.behind`` worked them out (``Unit.stands``). No wheel is turned over much
     faster than it can be: a sudden change is spread a little."""
     ch = model.chassis
-    st, line, n = ch.stations(), ch.line, len(track)
+    n, stands = len(track), getattr(model, "stands", None)
+    if ch is None:                                                # the load of a turning bogie, a bar: no wheels of its own
+        z = np.zeros((n, 0))
+        return Wheels([], np.zeros((0, 2)), np.zeros(0), z, z.copy(), z.copy(), np.zeros(n), np.zeros(n))
+    if stands is not None and len(stands) != n:
+        raise ValueError("How the axles of this trailer stand was worked out for another drive: work out the train again.")
+    st, line = ch.stations(), ch.line
     at = np.array([(a.x, y) for _n, a, y in st])
     r = np.array([a.r for _n, a, _y in st])
     names, notes = [q[0] for q in st], []
@@ -436,7 +452,7 @@ def wheels(model, track) -> Wheels:
     sign = np.where(track.u < 0.0, -1.0, 1.0)
     safe = np.where(moves, sign * speed, 1.0)
     turn = track.r
-    if np.abs(track.v).max() > 1e-3 and n > 2:                    # crabbing, a planned ``r`` is smoothed over half its length: as it really turns
+    if np.abs(track.v).max() > 1e-3 and n > 2 and stands is None:                    # crabbing, a planned ``r`` is smoothed over half its length: as it really turns
         way = np.r_[0.0, np.cumsum(np.hypot(np.diff(track.x), np.diff(track.y)))] + 1e-9 * np.arange(n)
         a, b = np.maximum(way - 0.5 * EVEN, 0.0), np.minimum(way + 0.5 * EVEN, way[-1])
         turn = speed * (np.interp(b, way, track.heading) - np.interp(a, way, track.heading)) / np.maximum(b - a, 1e-9)
@@ -453,6 +469,10 @@ def wheels(model, track) -> Wheels:
     for i, (_name, a, y) in enumerate(st):
         if a.steer > 0.0:
             steer[:, i] = np.arctan2(sc + bend * (a.x - line), cc - bend * y)
+            if stands is not None:                                # a trailer that steers: as its rods set it, left and right as they roll
+                mid, axle = np.arctan2(sc + bend * (a.x - line), cc), stands[:, int(_name[:-1]) - 1]
+                share = np.clip(axle / np.where(np.abs(mid) > 1e-6, mid, 1.0), 0.0, 1.0)
+                steer[:, i] = np.clip(axle + share * (steer[:, i] - mid), -a.steer, a.steer)
             k = int(np.argmax(np.abs(steer[:, i])))
             over = abs(steer[k, i]) - a.steer
             if over > max(math.radians(1.0), 0.05 * a.steer) and (worst is None or over > worst[0]):
@@ -611,10 +631,21 @@ def from_rig(rig: dict, like: Wheeled) -> Wheeled:
         if not w:
             raise ValueError("Every axle needs a wheel on both sides, or one in the middle.")
         at = {s: q["at"] for s, q in w.items()}
+        only = next(iter(w)) if len(w) == 1 and "M" not in w else ""      # one side's wheel is missing: drive on the other
         axles.append(Axle(sum(p[0] for p in at.values()) / len(at), abs(at["L"][1] - at["R"][1]) if "L" in at and "R" in at else 0.0,
                           longest if a.get("steered") else 0.0, not a.get("steered"), float(next(iter(w.values()))["r"]),
-                          bool(next(iter(w.values())).get("twin"))))
+                          bool(next(iter(w.values())).get("twin")), only, float(at[only][1]) if only else 0.0))
     every = bool(axles) and all(a.steer > 0.0 for a in axles)
     ch = Chassis(tuple(axles), sum(a.x for a in axles) / len(axles) if every else None)       # as the rig's own turning line
     q = like.spec
-    return Wheeled(replace(q, title=str(rig.get("name") or q.title), chassis=ch, crab=q.crab if every else 0.0), like.kind)
+    return Wheeled(replace(q, title=str(rig.get("name") or q.title), chassis=ch, crab=q.crab if every else 0.0,
+                           fifth=_fifth(rig, q, ch)), like.kind)
+
+
+def _fifth(rig: dict, q: Spec, ch: Chassis) -> float | None:
+    """Where the fifth wheel of a vehicle from a rig is: its own coupling; else as far from the line it turns about as the
+    preset's is (the preset's place from the front axle would not fit another wheelbase)."""
+    own = rig.get("coupling") or {}
+    if own.get("kind") == "FIFTH_WHEEL":
+        return float(own["at"][0])
+    return None if q.fifth is None else ch.line + q.fifth - q.chassis.line

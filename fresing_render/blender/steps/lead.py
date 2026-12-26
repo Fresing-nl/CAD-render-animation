@@ -65,4 +65,4 @@ TIME_LINE = OnTimeLine(_role, ("motion",), check=_check, name_of=_name)
 
 KINDS = (Kind("LEAD", 15, "Lead motion", "Moves a whole function of the machine – one of its lead motions (Boom up, "
               "Outriggers) – from one slider position to another: every joint in it moves, each in its own part of the "
-              "slider", "CON_ACTION", label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)
+              "slider", "CON_ACTION", label_of=label, bake=bake, walk=bake, draw=draw, add=add, time_line=TIME_LINE),)

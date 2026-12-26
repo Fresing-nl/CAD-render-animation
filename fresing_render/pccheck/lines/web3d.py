@@ -1016,7 +1016,7 @@ def web3d_surroundings(ctx):
     return f"{out['text']}; on the page: {out.get('env_items', '')}; {note}"
 
 
-@line("web3d.around", "Web 3D model: the quay and its ship, people and props on the page", "next",
+@line("web3d.around", "Web 3D model: the quay and its ship, people and props on the page", "0.2.676",
       what="The crane on the quayside with a person beside it, exported with the tick People and props: the quay, the "
            "ship and the person must be on the page, the project must be as it was, and the page opened in Edge or "
            "Chrome when the PC has one must report no error", order=1425)
