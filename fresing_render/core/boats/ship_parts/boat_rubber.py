@@ -853,6 +853,7 @@ def _console(v):
     parts += screen(lo, hi)
     if not light():
         parts += [pipe("CONSOLE RAIL", "rail", [(.24, s * (w - .02), .58), (.24, s * (w + .05), .60), (.42, s * (w + .05), .80), (.64, s * (w + .05), .74), (.64, s * (w - .02), .72)], .014, soft=.05) for s in (1, -1)]
+        parts += [cyl("RAIL FOOT", "rail", (x, s * (w - .01), z), (x, s * (w + .010), z), .026) for x, z in ((.24, .58), (.64, .72)) for s in (1, -1)]
         parts += [box("CONSOLE DOOR", "house", (.36, .012, .46), (.46, w + .005, .36), .02), box("CONSOLE LATCH", "black", (.04, .016, .07), (.32, w + .012, .38), .006)]
         W = K.face((.78, -w, .1), (-1, 0, 0), (0, 0, 1), .6, .6)
         parts += K.extinguisher(W, .28, .30) if close() else []
