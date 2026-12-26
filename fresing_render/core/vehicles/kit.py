@@ -19,7 +19,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-LEVEL = ["near"]          # what the simple shapes are made for: "near" or "light"
+LEVEL = ["near"]          # what the simple shapes are made for: "close", "near" or "light"
 
 
 @contextlib.contextmanager
@@ -211,6 +211,7 @@ class Model:
     logo: list = field(default_factory=list)                # (side +1 / -1, x, z, width, height, y or None = on the skin)
     steer: tuple = ()                                       # the steering wheel: middle, axis
     warp: object = None                                     # points of the skin -> where they are after a stretch
+    look: list = field(default_factory=list)                # what the far shape's picture is taken of, when that is not its parts
 
 
 def join(parts, name=None, mat=None, node=None):
@@ -802,6 +803,8 @@ def within(parts, limit, keep=("BODY", "CAB", "LETTERS", "INNER SHELL"), skin=("
         return parts
     can = [p for p in parts if len(p.T) >= (150 if limit > 9000 else 40) and p.name not in keep and not any(w in p.name for w in (PAINT if limit > 9000 else skin))]
     c = triangles(can)
+    if not c:
+        return parts
     f = max(.25, 1 - (n - limit) * 1.04 / c)
     ids = {id(p) for p in can}
     return [thinned(p, f) if id(p) in ids else p for p in parts]

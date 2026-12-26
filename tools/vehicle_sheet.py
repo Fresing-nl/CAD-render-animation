@@ -214,7 +214,7 @@ def about(sp: dict) -> str:
     d, k = V.design_of(sp), V.get(sp["kind"])
     s = d.size(sp)
     out = ([d.about] if d.about else []) + [f"{s.length:.2f} m long, {s.width:.2f} m wide, {s.height:.2f} m high."]
-    for f in k.fields:
+    for f in k.fields if d.frame is None else ():                         # (a truck put together: what it can have says its own page)
         got = [o.label for o in f.options if o.id in d.only.get(f.id, f.ids())]
         if len(got) > 1 and f.id not in ("doors", "extra", "load", "legs"):
             out.append(f"{f.label}: {', '.join(got)}.")
@@ -253,7 +253,7 @@ def main(argv=None) -> int:
             return 2
         if ids and len(kinds) > 1:
             groups[ids[0]] = V.get(kind).title
-        sps += specs(kind, ids, {k: v for k, v in wish.items() if len(kinds) == 1 or V.get(kind).field(k) is not None})
+        sps += specs(kind, ids, {k: v for k, v in wish.items() if len(kinds) == 1 or V.field_of(V.new(kind, design=(ids or [V.designs_of(kind)[0].id])[0]), k) is not None})
     fresing_render.register()
     try:
         if not a.page_only:
