@@ -47,6 +47,17 @@ fn(id="joints.follow_curve", order=795, task_ws=('animator', 'builder'), short="
    panel="FRESING_PT_joints", button="fresing.joint_by", guide="follow-curve", tour=("cams",),
    pccheck=("joints.follow_curve",), since="0.2.659",
    manual_estimate=("use", 1200, "a driver with a formula per cam, keys for every turn, and none that stops at a limit"))
+fn(id="joints.ready", order=797, task_ws=('animator', 'builder'), short="More kinds",
+   title="Ready joints: ball, universal joint, screw, shaft that turns and slides, flat face, pin in a slot", family="motion",
+   panel="FRESING_PT_joints", button="fresing.joint_set_add", text="More kinds…", guide="ready-joints", tour=("ready_joints",),
+   pccheck=("joints.ready",), since="0.2.688",
+   manual_estimate=("use", 900, "two or three joints on one middle, their order and axes, and the uneven follow of a universal "
+                                "joint worked out by hand"))                                                    # task 0857c
+fn(id="joints.load_swings", order=805, task_ws=('animator', 'video'), short="Load swings",
+   title="Loads that swing on the hook when a crane starts, stops or turns: None, Calm or Lively, worked out at Build",
+   family="motion", panel="FRESING_PT_joints", prop="swing", guide="load-swings", tour=("load_swings",),
+   pccheck=("scene.load_swings",), since="0.2.686",
+   manual_estimate=("use", 1800, "key a pendulum by hand so that the hook swings when the crane stops"))       # task 0803c
 fn(id="joints.hand_keys", order=810, short="Key (I)", title="Your own keys with I – kept by Build", family="motion",
    panel="FRESING_PT_joints", button="fresing.joint_key", guide="hand-keys", tour=("hand_key",),
    pccheck=("animation.hand_keys",), since="0.2.385", changed="0.2.543")     # task 0527 (user tests M1); 0694: keys on
@@ -126,6 +137,12 @@ fn(id="motion.drive_step", order=2329, task_ws=('animator', 'builder', 'video'),
    title="The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_add_step", guide="drive-step", tour=("drive",),
    pccheck=("motion.drive",), since="0.2.652")
+# task 0847g: a vehicle on its wheels drives as itself
+fn(id="motion.drive_wheels", order=2329.2, task_ws=('animator', 'builder', 'video'), short="Wheels turn", headline=True,
+   title="A vehicle on its wheels drives as itself: its wheels steer and roll along the path", family="motion",
+   panel="FRESING_PT_drive", text="Drives as", button="fresing.drive_kind", guide="vehicle-drive",
+   tour=("vehicle_drive_car", "vehicle_drive_truck"), pccheck=("motion.vehicle_drive",), since="0.2.682",
+   manual_estimate=("use", 900, "work out how far every wheel turns along the way and key each one and the steering"))
 fn(id="motion.soil", order=2329.82, task_ws=('animator', 'builder', 'video'), short="Live ground", headline=True,
    title="Live ground: parts that cut, push and heap up the soil while they move, in the view and in the film", family="motion",
    panel="FRESING_PT_soil", button="fresing.soil_tick", guide="live-ground", tour=("soil", "soil_hand"),
@@ -145,3 +162,7 @@ fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video
    title="Takes of a drive: keep several, pick one, drive a stretch again from any place on the line", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive again from this dot…", guide="drive-takes", tour=("drive_live",),
    pccheck=("motion.drive_live",), since="0.2.667")
+fn(id="motion.drive_device", order=2329.8, task_ws=('animator', 'builder', 'video'), short="Drive controller",
+   title="Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > "
+   "Controllers", family="motion", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="drive-controller",
+   tour=("drive_device",), pccheck=("motion.drive_device",), since="0.2.682")

@@ -922,8 +922,9 @@ def take_off(scene, rig, with_item: bool = True) -> None:
         top = rig.top
         obs = [o for n in names for o in joints.members(joints.find(scene, n))]
         with joints._batch(scene, objs=[o for o in [top, *obs] if o is not None]):
-            for r in list(scene.fresing.joints):
-                if r.motion is not None and SEAT in r.motion and r.frame is not None and r.frame.parent is not None \
+            for rname in [x.name for x in scene.fresing.joints]:     # (giving one back may change the list)
+                r = joints.find(scene, rname)
+                if r is not None and r.motion is not None and SEAT in r.motion and r.frame is not None and r.frame.parent is not None \
                         and r.frame.parent.name in motions:
                     _give_back(scene, r, top)
             for n in sorted(names, key=lambda n: joints.depth(scene, joints.find(scene, n))):    # the lowest first

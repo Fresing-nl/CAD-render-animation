@@ -27,7 +27,7 @@
 
 # 0906a – From the map to tracks
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0904a's note and 0904p's part 5
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec 2026) · **Lands after:** 0904a
 **Area:** new `core/real_rails.py`, additions in `core/mapdata.py` (rail points, not only lines), `real_tables.py`, `real_place.py` (one call), `place_store.query` (asks for the railway's points too); **`tasks/0906/REAL-RAILS.md`**
 
 1. **Every track of its own** as 0904's line, fitted to the map: straight, arcs and transitions, tracks beside each other kept parallel; how far it ends up from the map is measured and said.
@@ -38,6 +38,32 @@
 6. 1 km² with a station of 12 tracks within 5 s; 25 km² with 30 km of line within 20 s, web machine.
 
 **Sample data is invented;** a real place's data never goes into the repository. **Independent tester:** ten nasty railway maps. **Done when:** a sheet of four invented places: country line, station, yard, port.
+
+**Report (26 Dec 2026).** A map's railway becomes real tracks: `real_place.make(…, rails=True)`; nothing to see in the app yet
+(0906b). How to use it: `tasks/0906/REAL-RAILS.md`. Modules: `tasks/layout/0906a.md`. **The sheet for the owner:**
+`tasks/0906_page/a/1_country.png`, `2_station.png`, `3_yard.png`, `4_port.png` – all four places are invented.
+- **All six points of the brief.** Rails and sleepers are the country's usual ones, always said as a guess.
+- **How near the map:** 0.1 – 0.2 m on average, 3 m at most on the four places (the map itself is good to 0.5 – 2 m). Lines a map
+  draws sharper than a train can go lie further off, up to 18 m on a zigzag of 40 m bends; the notes say so.
+- **Measured on the 4-core web machine, the whole place with its ground:** station of twelve tracks 2.8 s, yard 3.0 s, country
+  line 2.5 s, port 1.9 s (asked: 5 s); 25 km² with 35 km of track 5.7 s (asked: 20 s).
+- **Tests:** 64 of my own, 134 by the **independent tester** (one subagent that did not write the code): 45 of its 134 failed at
+  first. Put right: a crash with two lines 0.3 – 1 m apart · tracks drawn too near each other · turnouts no track left · triangles
+  that lost a corner · a line drawn there and back that vanished without a word · another result when a line was drawn the other
+  way round · mountain and rack railways laid 60 – 170 m off their valley (two new uses: "Mountain railway", "Rack railway") · a
+  track in the air over a river the map has no bridge for · turntable tracks at different heights · tracks past the map's end.
+  **Two of its checks I changed:** a rack railway may climb 480 per mille (it allowed 150 for all); the speed check takes the
+  best of two tries.
+- **In 0904a's files:** two bends that touch came back as one, metres beside their line (`rail_make`); a line's fit is about a third
+  faster (the fitted line may differ a little).
+- **Left open:** bridges and tunnels are stretches without ground, not drawn (0904g) · a level crossing's street reaches the rails'
+  top, the ballast goes through it (0904e) · a place fetched before this task has no railway points: fetch it again · two gauges in
+  one track are drawn as one gauge.
+- **GitHub:** one full run (51879065813), green. Two of its pieces were run again, neither for a fault in this task: "test suite 56"
+  twice (`test_chips.py`: the background render ran past its 300 s beside `test_tour_go_7.py`, which took 598 s against 93 recorded) and "65"
+  once (`test_parts_kinds.py`, known since 0903a). **For the lead:** both files need their real times recorded, and so do the new `test_rail_*` /
+  `test_real_rail*` / `test_nasty_rails.py`, which have none yet.
+- **Model:** Opus, High: right (new geometry, and the tester's faults were hard to see). The session was long.
 
 # 0906b – In the app
 

@@ -8,7 +8,7 @@ import bpy
 
 from . import units_fields as UF
 from ..core import web3d as core
-from . import animation, ui, vessel_motion, web3d, web3d_around, web3d_env, web3d_film
+from . import animation, ui, vessel_motion, web3d, web3d_around, web3d_env, web3d_film, web3d_sail, web3d_wake
 from .ui import BIG, MEDIUM, _has_model, _Panel, big, big_row, gap, header_status, hint, split_props, wrap
 
 
@@ -375,9 +375,17 @@ def draw_surroundings(context, layout, w):
         sub = col.row()
         sub.enabled = w.env_sea and w.env_sea_state == "TYPE"
         sub.prop(w, "env_sea_detail", text="Fine waves")
+    if web3d_wake.has(scene):                         # task 0844a: only when the project's water shows one
+        sub = col.row()
+        sub.enabled = w.env_sea
+        sub.prop(w, "env_wake", text="Wake")
     sub = col.row()
     sub.enabled = w.env_sea and vessel_motion.effective(scene)
     sub.prop(w, "env_vessel", text="Vessel motion")
+    if web3d_sail.has(scene):                         # task 0844b: only when a vessel sails or something floats
+        sub = col.row()
+        sub.enabled = w.env_sea and w.env_vessel and web3d.include_animation(scene)
+        sub.prop(w, "env_sail", text=web3d_sail.title(scene))
     draw_around(col, scene, w)
     col.prop(w, "env_sky", text="Sky")
     if w.env_sky:

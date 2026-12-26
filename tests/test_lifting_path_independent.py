@@ -616,3 +616,26 @@ def test_search_on_a_real_slew_matches_every_frame():
         if ref.worst[cid].measure is not None:
             assert fd.worst[cid].measure >= ref.worst[cid].measure * 0.995, cid
     assert fd.evaluations < len(ref.moments) / 5
+
+
+@pytest.mark.parametrize("name", CRANES)
+def test_propose_with_the_cranes_real_speeds(name):
+    """Task 0856e: a joint whose real speed is known sets the time – no step is faster than it at any moment, also a slow
+    one past MAX_S –; without any the plan is the one it always was."""
+    from fresing_render.core import real_speed as RS
+    data, charts, rig, start = working(name)
+    slew = rig.role["slew"]
+    for what, tgt in targets(rig, start).items():
+        plain = P.propose(rig, data, start, tgt, 2000.0, charts, None, 5000.0, 0.0)
+        same = P.propose(rig, data, start, tgt, 2000.0, charts, None, 5000.0, 0.0, speeds={})
+        assert [(s.values, s.seconds, s.easing) for s in plain.steps] == [(s.values, s.seconds, s.easing) for s in same.steps]
+        speeds = {slew: 1.0, rig.role["hoist"]: 100.0, rig.role["luff"]: 0.5}
+        pr = P.propose(rig, data, start, tgt, 2000.0, charts, None, 5000.0, 0.0, speeds=speeds)
+        now = dict(start)
+        for s in pr.steps:
+            need = RS.needed([(n, [now.get(n, 0.0), v], speeds.get(n, 0.0)) for n, v in s.values.items()], s.easing)[0]
+            assert s.seconds >= need - 1e-6, (what, s.label)
+            if s.kind == "slew":
+                assert s.seconds == pytest.approx(need, abs=0.11) or s.seconds == P.MIN_S
+            now.update(s.values)
+        assert np.linalg.norm(rig.hook(pr.end) - tgt) < 50.0

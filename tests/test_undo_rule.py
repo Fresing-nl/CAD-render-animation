@@ -69,9 +69,15 @@ HOOK = "step hook: "
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
 # fails ``test_every_exception_is_still_needed``.
 EXCEPTIONS: dict[str, str] = {
+    "add_drag": "Letting go presses the row's own button at that moment (fresing.key_add, called with its undo step): one "
+                "step, as a click; the drag itself writes nothing (task 0856d)",
     "copy": "It writes a file outside the project. With a value being tried, the old value stands in the project while "
             "the file is written and the try stands again before it ends: nothing is changed (task 0835h)",
     "copy_key": "It presses Copy: see there (task 0835h)",
+    "queue_start": "It looks at the waiting films first and hands over to fresing.film_check, which has its own step; "
+                   "the button is pressed again after it, at the top (task 0852h)",
+    "queue_start_later": "It hands the waiting films over to fresing.film_check, as queue_start (task 0852h)",
+    "queue_start_now": "It hands the waiting films over to fresing.film_check, as queue_start (task 0852h)",
     "review_notes": "It settles which folder beside the project holds the review notes; of the project only the folder's "
                     "id is stamped, and an undo keeps that on purpose (review_things._after_undo, task 0835h)",
     "proposal_accept_all": "accepts the cards one by one: each card pushes its own step (review_proposals.accept), so "

@@ -48,6 +48,23 @@ def boxes(p, level="light"):
     return np.stack([a.min(1), a.max(1)], 1)
 
 
+def in_the_wheel(lay, wheel, body) -> bool:
+    """Does the body's drawn surface go into this wheel? For a bed that lies at a slope the box round it says nothing."""
+    b, r = boxes(wheel), lay.tyre[0]
+    y0, y1 = b[:, 0, 1].min(), b[:, 1, 1].max()
+    rnd = np.random.default_rng(1)
+    for p in modular.model_of(body, "light", False, F.BUDGET).parts:
+        A = (p.V * [*body.turn, 1] + body.at)[p.T]
+        n = 1 + int(np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1).max() * 200)        # a point per 50 cm2 of its largest triangle
+        u = rnd.random((n, len(A), 2))
+        u = np.where(u.sum(2, keepdims=True) > 1, 1 - u, u)
+        S = (A[:, 0] + u[..., :1] * (A[:, 1] - A[:, 0]) + u[..., 1:] * (A[:, 2] - A[:, 0])).reshape(-1, 3)
+        S = np.concatenate([S, A.reshape(-1, 3)])
+        if ((np.hypot(S[:, 0] - wheel.at[0], S[:, 2] - wheel.at[2]) < r - .04) & (S[:, 1] > y0 + .04) & (S[:, 1] < y1 - .04)).any():
+            return True
+    return False
+
+
 def into(a, b) -> np.ndarray:
     """How deep the two pieces' parts stand into each other, metres each way, where that is most."""
     deep = np.minimum(a[:, None, 1], b[None, :, 1]) - np.maximum(a[:, None, 0], b[None, :, 0])
@@ -94,7 +111,8 @@ def sizes_of(m):
 
 FACT = {"frame_z": 1.06, "axle_z": .52, "tyre_r": .506, "tyre_w": .315, "rim_r": .2858, "rim": "steel", "tread": "road", "cab_back": -.58, "cab_roof": 3.4, "cab_width": 2.5, "cab_size": "day",
         "bonnet": "", "doors": "closed", "length": 1.0, "gap": .6, "front": 1.2, "axles_x": (0.0, -3.8), "driven": True, "steered": False, "twin": True, "springs": "air", "track": 1.08,
-        "to_axle": 0.0, "wide": 2.55, "bed": 6.2, "load": 0.0, "side": 1, "half": .95, "deep": .34}
+        "to_axle": 0.0, "wide": 2.55, "bed": 6.2, "load": 0.0, "side": 1, "half": .95, "deep": .34,
+        "lead": False, "first": False, "partner": 0.0, "lifts": False, "pusher": False, "guards": "three", "hubs": "plain", "motor": "diesel"}
 OTHERS = [(r, m.id) for r in ("body", "crane", "thing", "shape") for m in F.modules(r)]
 
 
@@ -149,7 +167,8 @@ def test_a_whole_truck_keeps_the_rules(cab, choices, tmp_path):
     sp = truck(cab, **choices)
     lay, size = layout(sp), V.design_of(sp).size(sp)
     w = assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), F.BUDGET, F.FAR, str(tmp_path))
-    for level, most in (("near", 60000), ("light", 6000)):
+    more = max(0, len(lay.axle_list()) - 3)                           # (a truck with four or five axles has the wheels of a small one more: 0883e)
+    for level, most in (("near", 60000 + 4000 * more), ("light", 6000)):
         assert sum(len(w.shapes[r.shape].data[level]["T"]) for r in w.rows["body"] if level in w.shapes[r.shape].data) <= most
     assert len(w.far["V"]) // 3 + len(w.far["lamp_T"]) <= far.LIMIT and np.isfinite(w.far["V"]).all()
     lamps = w.lamps["body"]
@@ -207,6 +226,8 @@ def in_one_place(sp) -> list:
     for (p, a), (q, b) in itertools.combinations(ps, 2):
         deep = into(a, b)
         if deep.min() > .04 and not (p.kind == q.kind == "wheel" and p.node == q.node):
+            if {p.kind, q.kind} == {"wheel", "body"} and not in_the_wheel(lay, *((p, q) if p.kind == "wheel" else (q, p))):
+                continue
             out.append((p.module.id, q.module.id, deep.round(2).tolist()))
     s = lay.seam
     cab = np.array([[[s.back, -s.width / 2, lay.frame_z + s.under + .1], [s.front, s.width / 2, s.roof + lay.drop - .1]]])

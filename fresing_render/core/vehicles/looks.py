@@ -31,7 +31,9 @@ MACHINES = {
     "greased": ((.075, .066, .055), .26, .8, .3, .4), "hose": ((.016, .016, .017), .50, 0, .15, .5), "ink": ((.008, .008, .009), .45, 0, 0, .3), "signal": ((.82, .50, .01), .4, 0, .2, .3), "white": ((.80, .80, .78), .4, 0, .2, .3),
     "led": ((.86, .80, .45), .3, 0, .5, 0), "vinyl": ((.024, .025, .028), .52, 0, .1, 0), "gasred": ((.36, .02, .018), .4, 0, .3, .8), "solid_rubber": ((.0105, .0104, .0102), .88, 0, 0, 1.0), "wheelpaint": ((.030, .031, .033), .46, 0, .15, 1.2),
 }
+LATEST = {"mark_blue": ((.012, .070, .42), .35, 0, .2, .4)}            # 0883e: the AdBlue cap; always behind "tarp"
 PLAIN.update(LATER)
+PLAIN.update(LATEST)
 PLAIN.update(LOADS)
 PLAIN.update(MACHINES)
-KEYS = (*KEYS, *LATER, "tarp", *LOADS, *MACHINES)
+KEYS = (*KEYS, *LATER, "tarp", *LATEST, *LOADS, *MACHINES)

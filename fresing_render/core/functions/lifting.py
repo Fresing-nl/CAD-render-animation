@@ -19,11 +19,14 @@ fn(id="lifting.first_use", order=1720, title="Lifting plan: the planning-aid lin
    workspaces=_LIFT)
 fn(id="lifting.place", order=1730, short="Place a crane", title="Place a crane from the lifting library", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_place", guide="lifting-place", tour=("lifting_place",),
-   pccheck=("lifting.place", "lifting.hooks", "lifting.mobile_look", "lifting.crawlers", "lifting.truck_cranes"), lesson="ws_lifting:2", since="0.2.156", changed="0.2.656",
+   pccheck=("lifting.place", "lifting.place_numbers", "lifting.hooks", "lifting.mobile_look", "lifting.crawlers", "lifting.truck_cranes"), lesson="ws_lifting:2", since="0.2.156", changed="0.2.689",
    workspaces=_LIFT)     # task 0687: much quicker beside a big model; 0807a: real hooks; 0807b: mobile cranes; 0807c: crawler cranes in detail; 0807d: the knuckle-boom cranes made again
 fn(id="lifting.setup", order=1740, short="Crane pose", title="Crane pose and chart set-up (counterweight, outrigger spread)", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_setup_value", guide="lifting-setup",
    tour=("lifting_place",), pccheck=("lifting.place",), since="0.2.156", workspaces=_LIFT)
+fn(id="lifting.crane_road", order=1745, short="Crane on road", title="Ready for the road: an all-terrain crane rolls, steers and crabs",
+   family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.crane_road", guide="crane-road",
+   tour=("crane_road",), pccheck=("motion.vehicle_presets",), since="0.2.682", workspaces=_LIFT)     # task 0847b
 fn(id="lifting.crane_setup", order=1750, short="Own crane", title="Set up your own crane: joints, hook, masses, load chart, Save", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.crane_setup", guide="lifting-own-crane",
    tour=("crane_setup",), pccheck=("lifting.setup",), since="0.2.161", changed="0.2.528", workspaces=_LIFT)
@@ -51,6 +54,23 @@ fn(id="lifting.reeve", order=1810, short="Reeve the rope", title="The hoist rope
 fn(id="lifting.hook_choice", order=1812, short="Two hooks", title="A loader crane's two hooks: the rope's own and the one fixed "
    "to the boom's end, picked by the load", family="lifting", panel="FRESING_PT_lifting_equipment", prop="hook_choice",
    guide="lifting-two-hooks", tour=("lifting_two_hooks",), pccheck=("lifting.two_hooks",), since="0.2.663", workspaces=_LIFT)
+# task 0858b: cranes on a ship's deck
+fn(id="lifting.deck_crane", order=1813, short="Crane on a deck", title="A crane on a ship's deck: it stands on the vessel you "
+   "click, moves with her and counts its angles from her stern; also a crane of the vessel's own model", family="lifting",
+   panel="FRESING_PT_lifting_equipment", button="fresing.crane_adopt", guide="deck-cranes",
+   tour=("deck_cranes", "ship_own_cranes"), pccheck=("lifting.deck_cranes", "lifting.ship_own_cranes"), since="0.2.685",
+   workspaces=_LIFT)
+fn(id="lifting.no_go", order=1814, short="No-go areas", title="Slew and no-go areas of a crane, proposed from what "
+   "stands on the ship", family="lifting", panel="FRESING_PT_lifting_equipment", fold="fr_lifting_areas",
+   button="fresing.lifting_areas_propose", guide="deck-crane-areas", tour=("deck_crane_areas",),
+   pccheck=("lifting.deck_cranes",), since="0.2.685", workspaces=_LIFT)
+fn(id="lifting.winch", order=1815, short="Winch numbers", title="A crane's winch: rope speed, acceleration, reaction time, its "
+   "modes, off-lead and side-lead limits; charts per wave height", family="lifting", panel="FRESING_PT_lifting_equipment",
+   prop="hs", guide="deck-crane-winch", pccheck=("lifting.deck_cranes",), since="0.2.685", workspaces=_LIFT)
+fn(id="lifting.a_frame", order=1816, short="A-frame", title="An A-frame: load per tilt angle, Hold the hook's height",
+   family="lifting", panel="FRESING_PT_lifting_equipment", prop="hold", guide="a-frame",
+   tour=("deck_cranes", "ship_own_cranes"), pccheck=("lifting.deck_cranes", "lifting.ship_own_cranes"), since="0.2.685",
+   workspaces=_LIFT)
 fn(id="lifting.gear", order=1820, short="Lifting gear", title="The Lifting gear window: cards, the set as nodes, the "
    "lifting points clicked on the load, Put on the load", family="lifting", panel="FRESING_PT_lifting_rigging",
    button="fresing.gear_window", guide="lifting-gear-window", tour=("lifting_gear",),
@@ -98,7 +118,7 @@ fn(id="lifting.multi", order=1827, short="Multi-crane lift", title="Multi-crane 
 fn(id="lifting.path", order=1830, short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
    button="fresing.lifting_set_down_point", guide="lifting-path", tour=("lifting_path",), pccheck=("lifting.path",),
-   since="0.2.269", changed="0.2.354", workspaces=_LIFT)
+   since="0.2.269", changed="0.2.689", workspaces=_LIFT)
 fn(id="lifting.data_box", order=1840, short="Lift data box", title="Lift data box in renders and videos: load, radius, crane use, "
    "worst so far", family="lifting", panel="FRESING_PT_lifting_path", prop="data_box", guide="lifting-data-box",
    tour=("lifting_path",), pccheck=("lifting.path",), since="0.2.269", workspaces=_LIFT)
