@@ -277,7 +277,7 @@ REACH, SHIFT, SLOPE = .24, .20, 5.0
 
 
 def rig(v, base, at):
-    lo = LOCKS.get(v.load, LO)
+    lo = LOCKS.get(v.load, LO)                              # a box it holds says how long it is
     C = plus(at, XC, 0, LOW)                                          # the middle of the box's upper side
     q = lambda part, on, p, turn=(1, 1), M=(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0): Put("port_top_piece", {"part": part}, on, tuple(p), "tool", turn, M)      # noqa: E731
     N = [Node("top_reach", "Container frame, forward", base, tuple(at), "slide", lambda p, _a: p["reach"], (1.0, 0.0, 0.0)), Node("top_shift", "Container frame, to the side", "top_reach", C, "slide", lambda p, _a: p["shift"], (0.0, 1.0, 0.0)),
@@ -286,7 +286,7 @@ def rig(v, base, at):
     half = (-1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0)
     for s, name in ((1, "left"), (-1, "right")):
         on, P = f"top_{name}", plus(C, 0, s * LO / 2, 0)
-        N.append(Node(on, f"Frame's {name} end", "top_frame", P, "slide", lambda p, _a, s=s: s * (p["long"] - LO) / 2, (0.0, 1.0, 0.0)))
+        N.append(Node(on, f"Frame's {name} end", "top_frame", P, "slide", lambda p, _a, s=s: s * (p.get("long", lo) - LO) / 2, (0.0, 1.0, 0.0)))
         Q.append(q("end", on, P) if s > 0 else q("end", on, P, (1, 1), half))
         for e, end in ((1, "front"), (-1, "back")):
             L = plus(P, e * ACROSS / 2, 0, 0)
@@ -296,7 +296,7 @@ def rig(v, base, at):
     rams += [Ram(f"reach_{a}", f"Reach cylinder, {a}", (base, plus(at, .185, s * .20, 2.31)), ("top_reach", plus(at, .33, s * .20, 3.03)), .036) for s, a in ((1, "left"), (-1, "right"))]
     xp, zp = BX[1][1] + PUSH, PUSH_Z
     rams += [Ram(f"push_{t}", f"Cylinder of the {t} end", ("top_frame", plus(C, s * xp, -s * PUSH_AT, zp)), (f"top_{t}", plus(C, s * xp, s * (LO / 2 - .135 - .080), zp)), .036, (1.0, 0.0, 0.0)) for s, t in ((1, "left"), (-1, "right"))]
-    M = [Move("long", "Between the locks", LO, HI, "m", .001, lo), Move("reach", "Frame forward", 0.0, REACH, "m", .01), Move("shift", "Frame to the side", -SHIFT, SHIFT, "m", .01), Move("slope", "Left side higher", -SLOPE, SLOPE, "°", .5), Move("locks", "Locks turned", 0.0, 90.0, "°", 1.0, 0.0 if v.load == "none" else 90.0)]
+    M = [*([Move("long", "Between the locks", LO, HI, "m", .001, lo)] if v.load == "none" else []), Move("reach", "Frame forward", 0.0, REACH, "m", .01), Move("shift", "Frame to the side", -SHIFT, SHIFT, "m", .01), Move("slope", "Left side higher", -SLOPE, SLOPE, "°", .5), Move("locks", "Locks turned", 0.0, 90.0, "°", 1.0, 0.0 if v.load == "none" else 90.0)]
     c = goods.GOODS[v.load].size if v.load != "none" else None
     if c:
         Q += load_put(v, "top_frame", plus(C, -c[0] / 2, 0, -c[2] - .001))

@@ -272,14 +272,14 @@ SHIFT, SLOPE = .60, .10
 def rig_of(n):
     def rig(v, base, at):
         c = goods.GOODS[v.load].size if v.load != "none" else None
-        rest = c[1] if c else SHORT
+        rest = c[1] if c else SHORT                              # a box it holds says how long it is
         q = lambda part, sizes, on, p, turn=(1, 1): Put("port_side_piece", {"part": part, "sizes": tuple(sizes)}, on, tuple(p), "tool", turn)      # noqa: E731
         N = [Node("spreader", "Spreader", base, tuple(at), "slide", lambda p, _a: p["shift"], (0.0, 1.0, 0.0))]
         Q = [q("hanger", (), base, at), q("middle", (), "spreader", at)]
         rams, lines = [], []
         for s, t in ((1, "left"), (-1, "right")):
             E = plus(at, 0, s * SHORT / 2, 0)
-            N += [Node(f"end_{t}", f"Spreader's {t} end", "spreader", E, "slide", lambda p, _a, s=s: s * (p["long"] - SHORT) / 2, (0.0, 1.0, 0.0)),
+            N += [Node(f"end_{t}", f"Spreader's {t} end", "spreader", E, "slide", lambda p, _a, s=s: s * (p.get("long", rest) - SHORT) / 2, (0.0, 1.0, 0.0)),
                   Node(f"head_{t}", f"Lock head, {t}", f"end_{t}", plus(E, .2, 0, 1.5), "slide", lambda p, _a, s=s: s * p["slope"])]
             f = 1 if s > 0 else 0
             Q += [q("end", (f,), f"end_{t}", E, (1, s)), q("head", (n,), f"head_{t}", E, (1, s))]
@@ -297,11 +297,11 @@ def rig_of(n):
             t_ = np.linspace(math.pi / 2, -math.pi / 2, 11)
             return [tuple(a), *[(a[0], y + r * math.cos(k), (a[2] + b[2]) / 2 + r * math.sin(k)) for k in t_], tuple(b)]
         lines.append(Line("spreader_chain", "Energy chain", base, way, "port_energy", {"wide": .10, "thick": .040}))
-        M = [Move("long", "Length of the box", SHORT, LONG, "m", .001, rest), Move("shift", "Box to the left", -SHIFT, SHIFT, "m", .01), Move("slope", "Left end higher", -SLOPE, SLOPE, "m", .01)]
+        M = [*([Move("long", "Length of the box", SHORT, LONG, "m", .001, rest)] if v.load == "none" else []), Move("shift", "Box to the left", -SHIFT, SHIFT, "m", .01), Move("slope", "Left end higher", -SLOPE, SLOPE, "m", .01)]
         marks = [(f"head_{t}", plus(at, .1, s * SHORT / 2, TOPS[n])) for s, t in ((1, "left"), (-1, "right"))]
         if c:
             z = LOCK + .058
-            N.append(Node("box", "Box it carries", "spreader", plus(at, BOX, 0, LOCK), "x", lambda p, _a: math.degrees(math.asin(2 * p["slope"] / (p["long"] - 2 * POST)))))
+            N.append(Node("box", "Box it carries", "spreader", plus(at, BOX, 0, LOCK), "x", lambda p, _a: math.degrees(math.asin(2 * p["slope"] / (p.get("long", rest) - 2 * POST)))))
             for k in range(n):
                 Q += load_put(v, "box", plus(at, BOX + .002, 0, z - c[2] + k * (c[2] + .002)))
         g = Rig(M, N, Q, rams, lines, marks=marks)
