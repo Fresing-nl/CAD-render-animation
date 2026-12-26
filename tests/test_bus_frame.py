@@ -22,6 +22,12 @@ TYPES = sorted(t.id for t in F.modules("bus"))
 LEVELS = ("close", "near", "light")
 
 
+@pytest.fixture(scope="session")
+def kept(tmp_path_factory) -> str:
+    """Where the drawn shapes stay for all tests of this run: the same front is drawn once."""
+    return str(tmp_path_factory.mktemp("shapes"))
+
+
 def bus(t="city", **choices):
     sp = V.new("bus", design="bus_" + t)
     return V.change(sp, **choices) if choices else sp
@@ -76,9 +82,12 @@ def faults(sp) -> list:
             for c in mine:
                 if c.x0 - c.x1 <= 0 or c.x0 > b.x0 + .001 or c.x1 < b.x1 - .001:
                     out.append(f"{c.what} from {c.x0} to {c.x1} is not on body {n}")
-    widths = {b.id: b.widths for b in levels}
+    widths, fill = {b.id: b.widths for b in levels}, {b.id for b in levels if b.fill}
     for c in lay.cells:
-        if c.what in ("window", "panel") and min(abs(c.x0 - c.x1 - w) for w in widths[c.band]) > .003:
+        if c.band in fill:                                             # a city bus: usual bays between doors and wheels, the last one takes what is over (0888b)
+            if c.what in ("window", "panel") and not .349 < c.x0 - c.x1 < 1.5 * widths[c.band][0] + .003:
+                out.append(f"a {c.what} of {c.x0 - c.x1:.3f} m where bays are about {widths[c.band][0]} m")
+        elif c.what in ("window", "panel") and min(abs(c.x0 - c.x1 - w) for w in widths[c.band]) > .003:
             out.append(f"a {c.what} of {c.x0 - c.x1:.3f} m: no bay of this type")
     for g in lay.gaps:
         for x, _k in lay.xs:
@@ -138,7 +147,7 @@ def test_random_buses(part):
 
 
 # --------------------------------------------------------------------------------------------- the shapes
-FACT = {"length": 1.0, "z0": .30, "z1": 1.12, "glass": (1.16, 2.56), "pane": "glazed", "place": "middle", "half": 1.275, "skirt": .30, "edge": 2.80, "roof_z": 2.95, "bands": ((.3, 1.12, 0.0, 0.0), (1.12, 2.8, 1.16, 2.56)), "leaves": 2, "step": .32,
+FACT = {"length": 1.0, "z0": .30, "z1": 1.12, "glass": (1.16, 2.56), "pane": "glazed", "place": "middle", "half": 1.275, "skirt": .30, "edge": 2.80, "roof_z": 2.95, "fairing": .25, "bands": ((.3, 1.12, 0.0, 0.0), (1.12, 2.8, 1.16, 2.56)), "leaves": 2, "step": .32,
         "clear": 2.52, "open": False, "floor_z": .37, "ceiling": 2.3, "under": .3, "decks": 1, "upper_z": 0.0, "driver_z": .35, "power": "diesel", "energy_at": "", "side": 1, "tyre_r": .48, "tyre_w": .275, "rim_r": .2858, "rim": "steel", "tread": "road",
         "box": .40, "stand": .28, "twin": True, "driven": True, "steered": False, "track": .925, "axle_z": .47, "arch_r": .62, "outline": ((-1.0, -2.0, 1.1, 2.8, "glass"),), "wheels": ((-2.8, .48, .286),), "ends": (True, True)}
 KIND = {"front": "front", "rear": "rear", "panel": "side", "window": "side", "door": "door", "seat": "seat", "mirror": "thing"}
@@ -193,20 +202,21 @@ def span(p, level="near"):
 
 
 @pytest.mark.parametrize("t", TYPES)
-def test_a_whole_bus_keeps_the_rules(t, tmp_path):
+def test_a_whole_bus_keeps_the_rules(t, kept):
     big = max(F.module("bus", t).steps, key=lambda s: (s.length <= 18.75, s.length))
     sp = bus(t, length=big.id)
     lay, size = layout(sp), V.design_of(sp).size(sp)
     large = lay.articulated or lay.level.upper
     ps = lay.pieces()
     assert sum(kit.triangles(modular.model_of(p, "close", False, F.BUDGET).parts) for p in {p.key: p for p in ps}.values()) < 120000
-    w = assembly.put_together(ps, lay.axle_list(), lay.size(), F.BUDGET, F.FAR, str(tmp_path))
+    w = assembly.put_together(ps, lay.axle_list(), lay.size(), F.BUDGET, F.FAR, kept)
     for level, most in (("near", 60000), ("light", 6000)):
         assert 0 < sum(len(w.shapes[r.shape].data[level]["T"]) for r in w.rows["body"] if level in w.shapes[r.shape].data) <= most
     assert len(w.far["V"]) // 3 + len(w.far["lamp_T"]) <= far.LIMIT and np.isfinite(w.far["V"]).all()
     lamps = w.lamps["body"]
     assert L.check(lamps) == [] and len({p.name for p in lamps}) == len(lamps)
-    assert L.places([p for p in lamps if not p.name.startswith("stop_high")], size.width / 2) == []
+    low = [p for p in lamps if not p.name.startswith(("stop_high", "turn_high"))]           # (R48 lets a bus have these a second time, high up)
+    assert L.places(low, size.width / 2) == []
     assert {"front_position", "indicator", "tail", "stop", "reversing", "rear_fog", "plate", "dipped", "main", "side_marker", "outline_front", "outline_rear"} <= {p.kind for p in lamps}
     assert min(p.at[0] for p in lamps if p.kind == "tail") < size.rear + .1 and max(p.at[0] for p in lamps if p.kind == "dipped") > size.front - .1
     lo, hi = np.min([span(p)[0] for p in ps if span(p)], 0), np.max([span(p)[1] for p in ps if span(p)], 0)
@@ -231,10 +241,10 @@ def test_a_part_stays_in_the_place_it_was_given():
             assert max(-a[1], b[1]) <= lay.bus.width / 2 + .03
 
 
-def test_what_moves_has_its_own_node_and_the_rear_half_goes_along(tmp_path):
+def test_what_moves_has_its_own_node_and_the_rear_half_goes_along(kept):
     sp = bus("articulated", doors="four")
     lay = layout(sp)
-    args = (lay.pieces(), lay.axle_list(), lay.size(), F.BUDGET, F.FAR, str(tmp_path))
+    args = (lay.pieces(), lay.axle_list(), lay.size(), F.BUDGET, F.FAR, kept)
     w, whole = assembly.put_together(*args, split=True), assembly.put_together(*args)
     leaves = {f"leaf_{q}_{g.number}" for g in lay.gaps for q in "ab"}
     assert len(leaves) == 8 and set(w.rows) == {"body", "body_2", "steer", *leaves, *(n for a in lay.axle_list() for n in a.wheels.values())}
@@ -263,7 +273,7 @@ def test_a_longer_bus_has_more_bays_and_rows_not_other_ones():
     for kind in ("seat", "door", "wheel", "front", "rear"):
         assert {p.key for p in a.pieces() if p.kind == kind} == {p.key for p in b.pieces() if p.kind == kind}, kind
     ka, kb = {p.key for p in a.pieces()}, {p.key for p in b.pieces()}
-    assert len(kb - ka) <= 9 and len(b.pieces()) > 1.25 * len(a.pieces()) and b.seats > a.seats + 10
+    assert len(kb - ka) <= 11 and len(b.pieces()) > 1.25 * len(a.pieces()) and b.seats > a.seats + 10
     two = layout(bus("articulated", power="battery"))
     small = layout(bus("city", length="l3"))
     new = {p.key for p in two.pieces()} - {p.key for p in small.pieces()}

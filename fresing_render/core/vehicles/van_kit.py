@@ -1064,7 +1064,7 @@ def fewer(parts, level="near", limit=0):
     all_ = lambda e: [q.to(e * k) if k else q.p for q, k in zip(steps, ease)]                                   # noqa: E731
     e = {"close": 2.6e-7, "near": 6.5e-6}.get(level, 1.5e-5)                                        # begins where it is known to be too many still
     out = all_(e)
-    while triangles(out) > limit:
+    while triangles(out) > limit and e < 1:                                                         # (what is kept whole may be more than the limit by itself)
         e *= min(2.0, max(1.06 if level == "light" else 1.15, (triangles(out) / limit) ** (1.1 if level == "light" else 2.5)))
         out = all_(e)
     return out

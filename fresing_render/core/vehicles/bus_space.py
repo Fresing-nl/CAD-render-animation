@@ -69,8 +69,9 @@ def tiles(room: float, band) -> tuple:
     """The bays of one stretch of a band and what is left over."""
     if not band.fill:
         return bays(room, band.widths)
-    n = max(1, round(room / band.widths[0]))
-    return [round(room / n, 3)] * n, 0.0
+    w = band.widths[0]
+    n = max(1, round(room / w))
+    return [w] * (n - 1) + [round(room - (n - 1) * w, 4)], 0.0
 
 
 def without(free: list, a: float, b: float) -> list:

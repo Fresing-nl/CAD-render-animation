@@ -89,6 +89,7 @@ def front(v):
     t, r = v.roof_z + v.fairing, 1.050
     q = float(shoulder(v.half, t, inner=r)[-1, 1]) - .002
     out.append(part("ROOF FRONT BACK", "body", np.array([(.004, r, v.roof_z - .03), (.004, -r, v.roof_z - .03), (.004, -r, q), (.004, 0, t), (.004, r, q)]), np.array([[0, 2, 1], [0, 3, 2], [0, 4, 3]]), 20))
+    e.meet(v.half, t, "ROOF FRONT PANEL")
     return e.finish(BUDGET["front"])
 
 
@@ -115,8 +116,8 @@ def dressed(e, s, v):
         L.append(g), lamps.append(lamp_over(nm, kind, [g], function=fn))
     # our own light, as on the vans: a line under the upper edge that drops at its outer end, three short strokes under it
     ribbon("drl.L", "daytime", through([(.715, .918), (.80, .929), (.95, .940), (1.075, .948), (1.105, .938), (1.113, .905), (1.106, .765)], .02), .011, .008, "white_lamp")
-    for k, y in enumerate((.735, .850, .965)):
-        ribbon(f"position_{k}.L", "front_position", [(y, .738 + .001 * k), (y + .040, .738 + .001 * k), (y + .080, .739 + .001 * k)], .010, .010, "white_lamp", tag="POSITION LAMP")
+    for k, y in enumerate((.810, .910, 1.010)):
+        ribbon(f"position_{k}.L", "front_position", [(y, .738 + .001 * k), (y + .034, .738 + .001 * k), (y + .069, .739 + .001 * k)], .010, .010, "white_lamp", tag="POSITION LAMP")
     ribbon("turn_front.L", "indicator", through([(.690, .716), (.80, .717), (.95, .718), (1.09, .722)], .03), .010, .010, "lens_amber", "left", "INDICATOR")
     # fog lamps in the bumper's corners, white marker lamps over the sign
     c = at(1.030, .455, .030)
@@ -135,7 +136,7 @@ def dressed(e, s, v):
     out.append(rbox("DESTINATION SIGN", "black", (.03, 1.64, .29), (-.017, 0, 0), .004, 0).moved(M, m))
     text = sign("DESTINATION SIGN LAMPS", "12 Centrum", m + n * .002, n, up, .0126)
     out.append(tagged(text, "sign_front", "face"))
-    e.lamps.append(lamp_over("sign_front", "side_marker", [text]))
+    e.lamps.append(lamp_over("sign_front", "sign", [text]))
     # plate, badge, mouth
     x = float(s.front_x(0, .43)) - .012
     out.append(rbox("PLATE PANEL", "bumper_black", (.05, .60, .15), (x - .028, 0, .428), .006, 1))
@@ -232,7 +233,7 @@ def rear(v):
     up = (c - a) / np.linalg.norm(c - a)
     n = np.array([up[2], 0, -up[0]])
     text = sign("DESTINATION SIGN LAMPS", "12", (a + c) / 2 + n * .003, n, up, .0125)
-    out.append(tagged(text, "sign_rear", "face")), e.lamps.append(lamp_over("sign_rear", "side_marker", [text], (1, 0, 0)))
+    out.append(tagged(text, "sign_rear", "face")), e.lamps.append(lamp_over("sign_rear", "sign", [text], (1, 0, 0)))
     P, N = s.line([(0, 2.880)], "front")
     q = tagged(dress(s.S, "HIGH STOP LAMP", "lens_red", P[0] + N[0] * .004, N[0], (.42, .026, .010), .003), "stop_high", "face")
     out.append(q), e.lamps.append(lamp_over("stop_high", "stop", [q], (1, 0, 0)))
@@ -260,6 +261,7 @@ def rear(v):
     t, r = v.roof_z + v.fairing, 1.050
     q = float(shoulder(v.half, t, inner=r)[-1, 1]) - .002
     out.append(part("ROOF REAR BACK", "body", np.array([(.004, r, v.roof_z - .03), (.004, -r, v.roof_z - .03), (.004, -r, q), (.004, 0, t), (.004, r, q)]), np.array([[0, 2, 1], [0, 3, 2], [0, 4, 3]]), 20))
+    e.meet(v.half, t, "ROOF REAR PANEL")
     return e.finish(BUDGET["rear"], True)
 
 
@@ -310,5 +312,5 @@ def tail_lamps(e, s, c):
 
 
 ASKS = ("length", "half", "skirt", "roof_z", "fairing")
-MODULES = (Front("city", "Curved screen", front, asks=ASKS, fits=("city",), deep=DEEP, weight=6),
-           Rear("city", "With a rear window", rear, asks=ASKS, fits=("city",), deep=BACK, gives=("rear_window",), weight=6))
+MODULES = (Front("city", "Curved screen", front, asks=ASKS, fits=("city",), not_for=("double",), deep=DEEP, weight=6),
+           Rear("city", "With a rear window", rear, asks=ASKS, fits=("city",), not_for=("double",), deep=BACK, gives=("rear_window",), weight=6))

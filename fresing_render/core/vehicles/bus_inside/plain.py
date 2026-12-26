@@ -55,7 +55,7 @@ def aisle(v):
             b.rail("GRAB BAR", "alu", [(0, s * .40, bar), (-L, s * .40, bar)], .016, 10)
             x = -L * (.30 if s > 0 else .80)                           # a pole from the floor up to the rail, on each side in turn
             b.rail("GRAB POLE", "yellow_hose", [(x, s * .288, v.floor_z), (x, s * .288, bar - .30), (x, s * .305, bar - .20), (x, s * .385, bar - .05), (x, s * .40, bar)], .0155, v.pick(12, 8, 5))
-    b.lamps.append(Lamp("inside", "cab", (-L / 2, 0.0, z - .03), (0.0, 0.0, -1.0), 1.3, .3, "pos", round=False, power=12.0))
+    b.lamps.append(Lamp("inside", "cab", (-L / 2, 0.0, z - .03), (0.0, 0.0, -1.0), 1.3, .3, "pos", round=False, power=50.0))
     return b.done()
 
 

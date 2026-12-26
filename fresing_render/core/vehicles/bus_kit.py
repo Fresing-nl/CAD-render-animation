@@ -137,6 +137,32 @@ class End(Van):
     def sheet(self, form: Form, pressed=None) -> Sheet:
         return Sheet(self, form, pressed, 0.0)
 
+    def meet(self, half, top, name, reach=.24):
+        """The roof's line at x = 0 made exactly the one the roof tiles have (``shoulder``), eased out over ``reach``: the pieces meet without a step."""
+        line, c = resample(np.pad(shoulder(half, top, n=120, inner=0.0), ((0, 0), (0, 1))), 400, False)[:, :2], np.array([half - .50, top - .70])
+        a = lambda y, z: np.arctan2(z - c[1], np.abs(y) - c[0])                                                 # noqa: E731
+        V = np.concatenate([p.V for p in self.out if p.name == name])
+        V = V[(np.abs(V[:, 0]) < .006) & (V[:, 2] > top - .40)]
+        if len(V) < 4:
+            return
+        q, r = a(V[:, 1], V[:, 2]), np.hypot(np.abs(V[:, 1]) - c[0], V[:, 2] - c[1])
+        i = np.digitize(q, np.linspace(q.min(), q.max(), 24))
+        own = np.array([(q[k], r[k]) for b in np.unique(i) for k in [np.flatnonzero(i == b)[np.argmax(r[i == b])]]])      # the outermost: a turned edge lies further in
+        own = own[np.argsort(own[:, 0])]
+        t = a(*line.T)
+        far = np.hypot(line[:, 0] - c[0], line[:, 1] - c[1])
+        o = np.argsort(t)
+        for p in self.out:
+            on = (p.V[:, 0] < reach) & (p.V[:, 2] > top - .40)
+            if on.any() and not p.name.endswith("BACK"):
+                W, w = p.V[on], 1 - smoothstep(np.clip(p.V[on][:, 0] / reach, 0, 1))
+                b = a(W[:, 1], W[:, 2])
+                d = (np.interp(b, t[o], far[o]) - np.interp(b, *own.T)) * w * smoothstep(np.clip((W[:, 2] - top + .40) / .06, 0, 1))
+                W[:, 1] += np.sign(W[:, 1]) * np.cos(b) * d
+                W[:, 2] += np.sin(b) * d
+                p.V = p.V.copy()
+                p.V[on] = W
+
     def finish(self, limits, turn=False) -> Model:
         """``limits`` = triangles (close, near, light); ``turn`` = it is the rear: turned half round."""
         parts, lamps = fewer(self.out, self.level, limits[("close", "near", "light").index(self.level)]), self.lamps
@@ -200,6 +226,10 @@ def sign(name, text, P, N, up, pitch=.0165, mat="lens_amber", size=.78):
     x = x / np.linalg.norm(x)
     z = np.cross(N, x)
     Q = dots(text, pitch)
+    if LEVEL[0] == "light":                                                                    # from far: one lit line
+        w, h = Q.max(0) + pitch / 2
+        V = np.asarray(P, float) + np.array([(-w, -.3 * h), (w, -.3 * h), (w, .3 * h), (-w, .3 * h)]) @ np.stack([x, z])
+        return Part(name, mat, V, np.array([[0, 1, 2], [0, 2, 3]]), np.tile(N, (4, 1)))
     h = pitch * size / 2
     c = np.array([(-h, -h), (h, -h), (h, h), (-h, h)])
     U = (Q[:, None] + c[None]).reshape(-1, 2)

@@ -119,7 +119,7 @@ def cameras(v):
     if not b.near:
         b.pair([rbox("MIRROR CAMERA", "black", (.24, .30, .07), (.06, v.half + .12, z), 0, 0)])
         return b.done()
-    x, y = -.10, v.half
+    x, y = -.57, v.half                                                  # behind the joint of the front, on the flat of the side
     rows = [(.004, .150, .050, 0, 0), (.05, .125, .044, .01, .004), (.14, .105, .038, .015, .010), (.21, .130, .044, .010, .012), (.27, .165, .050, 0, .010), (.295, .150, .040, 0, .008), (.302, .10, .022, 0, .006)]
     n = v.pick(20, 12, 6)
     t = np.linspace(0, 2 * np.pi, n, endpoint=False)

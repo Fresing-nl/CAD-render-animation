@@ -78,7 +78,7 @@ def window(kind):
             b.add(rbox("SIDE SIGN", "black", (min(.96, L - .2), .03, .19), m - [0, .018, 0], .004, 0))
             p = sign("SIDE SIGN LAMPS", "12 Centrum", m, (0, 1, 0), (0, 0, 1), .0068)
             b.add(tagged(p, "sign_side.L", "face"))
-            b.lamps.append(lamp_over("sign_side.L", "side_marker", [p], (0, 1, 0)))
+            b.lamps.append(lamp_over("sign_side.L", "sign", [p], (0, 1, 0)))
         if v.pane == "emergency":
             b.sheet("EMERGENCY STICKER", "lens_red", box(-.10, -.25, z1 - .10, z1 - .055, .005, 2), .0012, gap=0, lip=False)
         return b.done()
