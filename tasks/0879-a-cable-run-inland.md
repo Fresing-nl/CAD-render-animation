@@ -118,7 +118,7 @@ Test tour set "Cable run", PC-check line `motion.cable_run`, guide page, mouse t
 
 | Asked | Measured |
 | --- | --- |
-| five cables over 300 m, two bends, one turn on the spot, sea → dune gap → pit | 304 m; 1,503 pictures = 60 s of film in 7 pieces; Build 65 s; 2.0 m deep in the sea, 2.4 m on the beach and in the gap, 2.2 m inland |
+| five cables over 300 m, two bends, one turn on the spot, sea → dune gap → pit | 304 m; 1,599 pictures = 64 s of film in 7 pieces; Build 67 s; 2.0 m deep in the sea, 2.4 m on the beach and in the gap, 2.2 m inland |
 | clashes | 0 in the stretches checked (start, turn on the spot, the tool coming up at the pit); **the whole film was not checked in one go** (over 30 min) |
 | smallest bend beside every depth | yes; for this machine about the same at every depth, 2.5 m is its deepest before its yoke meets its frame |
 | undo | mouse test: every edit is one Ctrl+Z; objects before and after compared for depth, grass, Build |
