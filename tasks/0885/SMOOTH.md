@@ -9,7 +9,7 @@ Owner, 25 Dec 2026: "there are some bumps/not fine curves. This should be made n
 ~/venv/bin/python tools/smooth_check.py <what> --level close --most 20 --pictures <folder>
 ```
 
-`<what>` = a machine's id (`forklift_diesel`), a vehicle design's id, or `package.module:function` that gives `Part`s (boats). `--only <word>` = pieces with that word in the name, `--views rear_left,left` = only
+`<what>` = a machine's id (`forklift_diesel`), `frame:diesel_3_5t` = a machine put together from its pieces, a vehicle design's id, or `package.module:function` that gives `Part`s (boats). `--only <word>` = pieces with that word in the name, `--views rear_left,left` = only
 those sides. Run it at `close` and at `near`. It gives a list, worst first (place, size, piece), and pictures: **stripes_…** = dark gloss under long striped lights, where a good surface shows stripes that run in
 even curves; **map_…** = grey, faults red; **close_…** = the four worst places. Look at the stripes too: the list is only as good as its limits.
 
@@ -34,7 +34,8 @@ What the check does not see: a wrong shape that is smooth. That is what the phot
 5. `cast(…)` makes the triangles even by itself: `even=1` = painted skins and big covers, 2 = black and grey castings, 0 = rough iron. About three times the triangles of a plain cast at `even=1`: spend it on what one sees.
 6. **Pressed, turned and boxed pieces** (0910: everything now, trucks, vans and boats too; `flats_keep()` is no longer needed): a flat face keeps its own shine and the bevel beside it does the turning.
    `rbox` knows its exact shine; do not build a rounded box from loose points through `part`. `rounded` / `rect` without `seg` take as many pieces as a round corner needs (within 0.5 mm); say `seg` only to get fewer or more.
-7. **Too many triangles?** Thin what is hidden or small (chains, nuts) at its source. `fewer` thins what is left over the limit, and thinning a curved piece brings bumps back: run the check on the finished machine, not on one piece.
+7. **Too many triangles?** Thin what is hidden or small (chains, nuts) at its source. `fewer` thins what is left over the limit, and thinning a curved piece brings bumps back: run the check on the finished machine, not on one piece. Pieces of the frame that need more than their kind's limit say `budget=(close, near, light)`
+   (`tasks/0891/MACHINE-API.md`).
 8. **Pieces cut out of a skin** (`Skin.cut`, `Skin.rest`): the last step of a shape is `kit.within` or `kit.lit(parts)`, which puts right the shine at the corners of cuts and the borders of pressings (`light_right`: a point gets
    a second direction, no triangle more). **Who thins by himself and does not end in `kit.within` calls `kit.lit(parts)` last** (the truck cabs' `as_module`), and never works on `V` / `N` after it.
 

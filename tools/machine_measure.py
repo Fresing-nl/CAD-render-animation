@@ -152,10 +152,10 @@ def depth(m):
     b = lambda y_, z, *n: 1000 * hit((-4, y_, z), B, *n)                                 # noqa: E731
     f = lambda y_, z, *n: 1000 * hit((3, y_, z), (-1, 0, 0), *n)                         # noqa: E731
     c = [p for p in m.parts if p.name == "REAR LAMP" and p.V[:, 1].min() > 0]
-    c, w = np.mean([p.V.mean(0) for p in c], 0), np.array([.812, -.584, 0])
+    c, w = next(p.V.mean(0) for p in c if p.mat == "black"), np.array([.812, -.584, 0])
     t = np.array([.584, .812, 0])
     at = lambda q, *n: 1000 * hit(tuple(q - w * .5), tuple(w), *n)                        # noqa: E731
-    lamp = at(c, "REAR LAMP") - np.mean([at(c + [0, 0, z], "COUNTERWEIGHT") for z in (-.13, .13)])
+    lamp = min(at(c + [0, 0, z], "REAR LAMP") for z in (-.02, 0, .02, .05)) - np.mean([at(c + s * .060 * t, "COUNTERWEIGHT") for s in (-1, 1)])
     fender = [p.V[:, 1].max() for n_ in ("FENDER", "TYRE") for p in m.parts if p.name == n_ and p.node in ("body", "wheel_fl")]
     return [["Gap between side cover and counterweight: how deep it is dark", "15 or more", max(y(x, .75) - y(-1.40, .75, "SIDE COVER") for x in np.linspace(-1.575, -1.535, 41))],
             ["Door pane behind the door's frame", "5–15", y(-.90, 1.70, "DOOR PANE GLASS") - y(-.93, 1.465, "CAB DOOR")],

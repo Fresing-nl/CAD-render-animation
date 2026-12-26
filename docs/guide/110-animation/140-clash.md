@@ -111,8 +111,34 @@ clashes (with how many on its right); fold it shut to hide the list. Clicking a 
 The result is kept with the project. Building the animation again with other steps clears it (the same steps
 built again keep it). Building again *while* the check runs drops its result ("…built again while the clash check
 ran: check again"): it would belong to neither build. You can scrub the time line while it runs; milling and coolant
-follow. Adding an animation to the render queue that has clashes, or was never checked, gives a
-one-line note in the status bar; the video is rendered anyway.
+follow. **Render animation** checks a film by itself before it renders
+([Clashes before the render](#clash-before-render)); only adding a film to the queue without starting it gives just a
+one-line note in the status bar.
+
+<a id="clash-before-render"></a>
+#### Clashes before the render
+
+**Render animation** (also <kbd>Ctrl</kbd>+<kbd>F12</kbd>), **Start queue**, **Start now** and **Start later** look for
+clashes first when the film was not checked since you last changed it. You need not press Build & play or Check for
+clashes before.
+
+1. In place of the button you see how far the check is, with **Render without the check** beside it. The cross (or
+   <kbd>Esc</kbd>) stops the check and renders nothing.
+2. **No clash:** the render starts by itself.
+3. **Clashes:** the app asks, for example "3 clashes, worst 38 mm: TOOL in WORKPIECE". **Look** opens the list on the
+   deepest clash and goes to that moment; nothing renders. **Render anyway** renders the film as it is.
+
+- Clashes you accepted with **Render anyway** are not asked about again until you change the film, a part or the clash
+  depth. **Check for clashes** in the panel counts too: no second check for the same film.
+- **Does the check take longer than about a minute?** Then the button says **Render now, check beside**: the render
+  starts at once, the check goes on, and tells you afterwards if it found something. If it did, **Look** shows it and
+  **Let it render** closes the question; the render itself goes on until you stop it.
+- **Start queue** checks every waiting film of the open project, one after the other. Films of other projects in the
+  queue are not checked, and neither is **Render again** on a stopped job.
+- A film in which no part moves, a turntable, a picture, a Quick look and a Time test never ask. The Client view does
+  not check either.
+- When a Build would move keys you set by hand, the app does not build it for the check: the film renders unchecked and
+  one line says so.
 
 How long it takes, measured on the 4-core cloud test machine: the test crane's animations 2.5–3.5 s (its luffing
 cylinder slides in its barrel; 0.1–0.3 s before version 0.2.101), the CNC
