@@ -27,7 +27,7 @@ task 0909 · claude/relaxed-lamport-9flfws · 38eedcc5c6af39b49b4958095c625deacb
 
 ## On the train
 
-train 0.2.680 · train/0.2.680 · 70b394e09d56ab4ed21e3e5f4f50d2f4ac25cdb9 · tasks 0836d1, 0859e, 0884b, 0878a, 0852h · started 26 Dec 00:53
+train 0.2.680 · train/0.2.680 · 70b394e09d56ab4ed21e3e5f4f50d2f4ac25cdb9 · tasks 0836d1, 0859e, 0884b, 0878a, 0852h · started 26 Dec 00:53 · re-runs 1
 task 0836d1 · claude/dreamy-pasteur-ejw2ug · 7b1f13ba611b2ba8968fe05a911c936e1e4aa76e · run 51799903438 · queued 25 Dec 15:47
 task 0859e · claude/trusting-ride-75jitb · aa127d9e4a216698ec0f621534bcd18be83b30b5 · run 51803202607 · no version · queued 25 Dec 16:41
 task 0884b · claude/sleepy-euler-7igbbb · 47d1aa194c4d919cb41a617d3f7a317a04d87972 · run 51807243986 · no version · queued 25 Dec 17:11
