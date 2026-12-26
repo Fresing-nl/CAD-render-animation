@@ -122,14 +122,14 @@ def skin(v, L, xs, zs, half, hood, arch):
     """The large skin: the hood over the rear wheels (its outline from above) and the side between the wheels, one solid; ``xs`` = (tail, before the rear wheel,
     the side's front end), ``zs`` = (sill, over the rear wheel, hood)."""
     (x0, xa, x1), (z0, za, z1) = xs, zs
-    n, g = pick(14, 5, 1), pick(8, 3, 1)
+    n, g = pick(18 if L.crown > .1 else 14, 5, 1), pick(14 if L.crown > .1 else 8, 3, 1)
     cut = L.cut
     o = [(xa + .5, -half), (xa + .5, half), (x0 + cut, half), (x0, half - cut * 1.15), (x0, -half + cut * 1.15), (x0 + cut, -half)]
     rr = [0, 0, L.corner * 1.6, L.corner, L.corner, L.corner * 1.6]
     A = X.cushion(o, rr, TOP, za, z1, (L.edge * .5, L.crown), n, g)
     top = hood
     P = [(xa, z0), (x1, z0), (x1 - L.lean * .35, z0 + (top - z0) * .45), (x1 - L.lean, top), (xa, top)]
-    B = prism(cross(rounded(P, [.03, .05, .4, .14, 0], pick(16, 5, 1))), SIDE, -half, half)
+    B = prism(cross(rounded(P, [.03, .05, .4, .05, 0], pick(16, 5, 1))), SIDE, -half, half)
     if X.near():                                                      # the side's own edge along the top: round, by cutting its corner away
         r = L.crown
         for s in BOTH:
@@ -169,7 +169,8 @@ def reach(L):
                 M = M - prism(cross([(xa - .04, zs), (xa - .034, zs), (xa - .034, zh + 1), (xa - .04, zh + 1)]), SIDE, *sorted((s * (half - .010), s * (half + .1))))
         if K.close():
             for q in ((x0 + L.cut + .10), xa - .55):
-                M = M - prism(cross([(q, -half + .02), (q + .006, -half + .02), (q + .006, half - .02), (q, half - .02)]), TOP, zh - .010, zh + .1)
+                yg = half - (.02 if L.crown < .1 else L.crown + .01)      # a wide bend: the seam ends before it
+                M = M - prism(cross([(q, -yg), (q + .006, -yg), (q + .006, yg), (q, yg)]), TOP, zh - .010, zh + .1)
         M = cooler(b, M, x0, half - L.cut * 1.15 - .40, za + .12, zh - L.crown - .06)
         b.add(solid("HOOD", "body", M, 34))
         for s in BOTH:
@@ -428,7 +429,7 @@ def truck(L):
     return make
 
 
-LIMITS = (43000, 9000, 1600)            # from afar too it is a frame of many large pieces
+LIMITS = (43000, 9600, 1600)            # from afar too it is a frame of many large pieces
 FACTS = (*SIZES, "n", "lifts", "top")
 MODULES = (Body("port_reach", "Of today, plain faces", reach(NOW), weight=5, budget=LIMITS, asks=FACTS), Body("port_reach_old", "Of the nineties, round hood", reach(OLD), weight=1, budget=LIMITS, asks=FACTS),
            Body("port_truck", "Large truck of today, plain faces", truck(NOW_T), weight=5, budget=LIMITS, asks=FACTS), Body("port_truck_old", "Large truck of the nineties, round hood", truck(OLD_T), weight=2, budget=LIMITS, asks=FACTS))
