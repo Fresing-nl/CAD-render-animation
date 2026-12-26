@@ -21,6 +21,7 @@ import numpy as np
 from . import rail_types as RT
 
 LEVELS = ("close", "near", "far")
+LIP = 4.0                   # … on a grooved rail's lip: no wheel runs there, but vehicles do
 OFF = 9.0                   # ``band`` of a point that is not on the running surface (minus on its minus side: no jump in between)
 
 
@@ -178,7 +179,7 @@ def _grooved(rail: RT.Rail, level: str) -> tuple:
                 (-WEB_OFF + 0.5 * web, -63.0, 8.0), (right, -50.0, 8.0), (right, -LIP_LOW, 3.0), (h + wide, -LIP_LOW, 3.0),
                 (h + wide - g, -GROOVE_DEEP, 10.0), (h + g, -GROOVE_DEEP, 10.0), (h, -1.5, 10.0), (0.0, 0.0, 0.0)]
         pts = _rounded(line, n)[:-1]
-    band = [x / h if z > -7.0 and abs(x) <= h + 0.01 else math.copysign(OFF, x) for x, z in pts]
+    band = [x / h if z > -7.0 and abs(x) <= h + 0.01 else LIP if x > h + wide - 0.01 and z > -LIP_LOW - 3.0 else math.copysign(OFF, x) for x, z in pts]
     return pts, band
 
 

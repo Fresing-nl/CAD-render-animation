@@ -446,38 +446,43 @@ def update(scene, new: bool = True, force: bool = False) -> int:
     wide = MS.picture_width(scene)
     many = sum(int((c.points["kind"] == RT.TIE).sum()) for c in cells.values()) > VIEW_MANY
     keep, n, shapes, all_there = set(), 0, {}, True
+    todo = []
     for k, cell in cells.items():
-        base = _tags(cell, k)
         for what, a in (("mesh", cell.mesh), ("places", cell.points)):
-            at = a["co"] if what == "mesh" else a["at"]
-            if not len(at):
+            if len(a["co"] if what == "mesh" else a["at"]):
+                tag = f"{what}|{_tags(cell, k)}"
+                keep.add(tag)
+                todo.append((tag, what, cell, a, _digest(a)))
+    # a track that only looks other keeps its objects
+    spare = {(ob[TAG].split("|", 1)[0], ob.get(KEY)): ob for tag, ob in have.items() if tag not in keep and len(ob.data.vertices)} if new else {}
+    for tag, what, cell, a, d in todo:
+        at = a["co"] if what == "mesh" else a["at"]
+        ob = have.get(tag) or spare.pop((what, d), None)
+        if ob is None:
+            if not new:
+                all_there = False
                 continue
-            tag = f"{what}|{base}"
-            keep.add(tag)
-            ob = have.get(tag)
-            if ob is None:
-                if not new:
-                    all_there = False
-                    continue
-                ob = _new_object(coll, tag, bed_group() if what == "mesh" else places_group())
-                ob.location = cell.at
-            d = _digest(a)
-            if ob.get(KEY) != d or not len(ob.data.vertices):
-                _fill_mesh(ob.data, a) if what == "mesh" else _fill_points(ob.data, a)
-                ob[KEY] = d
-                n += 1
-            _dress(ob, cell)
-            m = ob.modifiers[0]
-            for name, v in (("At", tuple(float(x) for x in cell.at)), ("Picture", wide), ("Radius", _radius(at))):
-                _set(m, name, v)
-            if what == "places":
-                _set(m, "Light view", many)
-                if new:
-                    for name, (thing, level) in _INPUTS.items():
-                        q = (cell.type, cell.look.age, thing, level) if thing != "weed" else ("", "", thing, level)
-                        if q not in shapes:
-                            shapes[q] = _shape_coll(*q)
-                        MS.set_input(m, name, shapes[q])
+            ob = _new_object(coll, tag, bed_group() if what == "mesh" else places_group())
+            ob.location = cell.at
+        elif ob[TAG] != tag:
+            have.pop(ob[TAG], None)
+            ob[TAG] = tag
+        if ob.get(KEY) != d or not len(ob.data.vertices):
+            _fill_mesh(ob.data, a) if what == "mesh" else _fill_points(ob.data, a)
+            ob[KEY] = d
+            n += 1
+        _dress(ob, cell)
+        m = ob.modifiers[0]
+        for name, v in (("At", tuple(float(x) for x in cell.at)), ("Picture", wide), ("Radius", _radius(at))):
+            _set(m, name, v)
+        if what == "places":
+            _set(m, "Light view", many)
+            if new:
+                for name, (thing, level) in _INPUTS.items():
+                    q = (cell.type, cell.look.age, thing, level) if thing != "weed" else ("", "", thing, level)
+                    if q not in shapes:
+                        shapes[q] = _shape_coll(*q)
+                    MS.set_input(m, name, shapes[q])
     if new:
         gone = [ob for tag, ob in have.items() if tag not in keep]
         if gone:

@@ -367,6 +367,8 @@ def _paving(cell: Cell, way: _Way, m0: float, m1: float) -> None:
                 _strip(cell, way, m, np.array([y0, 0.5 * (y0 + y1), y1]), np.array([low, low - 0.002, low]), "rubber", True)
     across = [(-PAVED, -a - out), (-a + inn, a - inn), (a + out, PAVED)]
     if look.surface == "panels":
+        for y0, y1 in across:                              # sand and dirt in the joints
+            _strip(cell, way, _steps(t, m0, m1, 2.0), np.array([y0 + 0.012, y1 - 0.012]), np.full(2, z - 0.016), "rubber", True)
         first, last = int(math.floor(m0 / 2.0)), int(math.ceil(m1 / 2.0))
         rng = np.random.default_rng(zlib.crc32(t.id.encode()) % 100000 + first)
         for i in range(first, last):
@@ -410,7 +412,7 @@ def _weeds(cell: Cell, way: _Way, m0: float, m1: float) -> None:
     if much <= 0 or t.type.bed != "ballast":
         return
     rng = np.random.default_rng(zlib.crc32(t.id.encode()) + int(m0) + 5)
-    n = rng.poisson((m1 - m0) * 9.0 * much)
+    n = rng.poisson((m1 - m0) * 26.0 * much)
     if not n:
         return
     m = rng.uniform(m0, m1, n)
@@ -432,7 +434,7 @@ def _weeds(cell: Cell, way: _Way, m0: float, m1: float) -> None:
     up /= np.linalg.norm(up, axis=1)[:, None]
     x = np.stack([np.cos(w), np.sin(w), -(up[:, 0] * np.cos(w) + up[:, 1] * np.sin(w)) / up[:, 2]], 1)
     x /= np.linalg.norm(x, axis=1)[:, None]
-    big = rng.uniform(0.10, 0.34, len(m)) * np.where(side < 0.30, 0.6, 1.0)
+    big = (0.05 + 0.30 * rng.random(len(m)) ** 2.0) * np.where(side < 0.30, 0.6, 1.0)
     cell.put(at, np.stack([x, np.cross(up, x), up], -1), np.repeat(big[:, None], 3, 1), WEED, rng.integers(0, WEEDS, len(m)), rng.random(len(m)))
 
 

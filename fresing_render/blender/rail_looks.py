@@ -16,6 +16,7 @@ from __future__ import annotations
 import bpy
 
 from ..core import rail_shapes as S
+from ..core.rail_profiles import LIP
 from .ground_looks import Nodes
 
 VERSION = 1
@@ -25,11 +26,11 @@ STONE_A, STONE_B = "fr_ra_a", "fr_ra_b"
 PLACE = "fr_ra_place"            # points of a rail or a bed
 OWN = "fr_ra_u"                  # points: a stone's own number 0 … 1
 NAMES = {m: "FR rail " + m.replace("_", " ") for m in S.MATS}
-DUST = (0.105, 0.060, 0.036)     # brake dust and rust, washed into everything beside the rails
+DUST = (0.088, 0.054, 0.036)     # brake dust and rust, washed into everything beside the rails
 MOSS = (0.050, 0.062, 0.022)
 # what a stone's colour goes between, per kind of rock (REF-track.md 1.7)
 STONES = {"grey": ((0.105, 0.102, 0.098), (0.330, 0.315, 0.295)), "basalt": ((0.050, 0.051, 0.054), (0.145, 0.145, 0.148)),
-          "red": ((0.120, 0.075, 0.062), (0.290, 0.215, 0.185)), "pale": ((0.170, 0.162, 0.148), (0.430, 0.410, 0.375))}
+          "red": ((0.098, 0.068, 0.060), (0.275, 0.222, 0.200)), "pale": ((0.170, 0.162, 0.148), (0.430, 0.410, 0.375))}
 
 
 class _B(Nodes):
@@ -112,14 +113,14 @@ def _place(b):
 def _dusty(b, colour, ay, world, much=1.0):
     """Brake dust: a band along each rail that fades outwards, thicker the more trains run and the older it is."""
     band = b.math("ADD", b.hump(ay, 0.75, 0.42), b.math("MULTIPLY", b.math("LESS_THAN", ay, 0.75), 0.30), clamp=True)
-    k = b.times(b.own(AGE), b.math("MULTIPLY_ADD", b.own(USE), 0.75, 0.25), band)
-    k = b.times(k, b.ramp(b.noise(world, 1.1, 3.0), 0.25, 0.72, 0.55, 1.35), much)
+    k = b.times(b.ramp(b.own(AGE), -0.05, 0.75), b.math("MULTIPLY_ADD", b.own(USE), 0.70, 0.38), band)
+    k = b.times(k, b.ramp(b.noise(world, 1.1, 3.0), 0.25, 0.72, 0.60, 1.30), much)
     return b.col(b.math("MINIMUM", k, 0.93), colour, DUST)
 
 
 def _oily(b, colour, ay, world):
     """(colour, how oily): dark patches between the rails where engines stand."""
-    k = b.times(b.own(DIRT), b.ramp(b.noise(world, 0.75, 4.0), 0.50, 0.66), b.ramp(ay, 0.95, 0.35))
+    k = b.times(b.own(DIRT), b.ramp(b.noise(world, 0.75, 4.0), 0.44, 0.62), b.ramp(ay, 0.95, 0.35))
     return b.col(b.math("MULTIPLY", k, 0.80), colour, (0.012, 0.011, 0.010)), k
 
 
@@ -171,10 +172,10 @@ def _steel(b, sleeper=False):
     at, _x, _y, z, ay, world = _place(b)
     age = b.own(AGE)
     n1, n2 = b.noise(at, 60.0, 5.0, 0.65), b.noise(at, 9.0, 3.0)
-    rust = b.col(b.ramp(n1, 0.3, 0.7), (0.070, 0.033, 0.018), (0.215, 0.100, 0.048))
-    rust = b.vec("SCALE", rust, scale=b.ramp(n2, 0.25, 0.75, 0.55, 1.15))
+    rust = b.col(b.ramp(n1, 0.3, 0.7), (0.052, 0.030, 0.021), (0.150, 0.080, 0.047))
+    rust = b.vec("SCALE", rust, scale=b.ramp(n2, 0.25, 0.75, 0.50, 1.20))
     c = b.col(b.ramp(b.math("ADD", age, b.math("MULTIPLY_ADD", n2, 0.5, -0.25)), 0.12, 0.42), (0.36, 0.355, 0.34), rust)
-    c = _dusty(b, c, ay, world, 0.35)
+    c = _dusty(b, c, ay, world, 0.45)
     metal = b.ramp(age, 0.35, 0.1)
     b.done(c, b.ramp(age, 0.0, 0.5, 0.42, 0.80), b.bump(n1, 0.0008, 0.6), metal)
 
@@ -225,7 +226,7 @@ def _rail(b):
     at = b.new("ShaderNodeNewGeometry").outputs["Position"]
     n1, n2 = b.noise(at, 55.0, 5.0, 0.65), b.noise(at, 5.0, 4.0)
     streak = b.noise(at, 700.0, 2.0, 0.6)
-    rust = b.col(b.ramp(n1, 0.28, 0.72), (0.068, 0.033, 0.019), (0.205, 0.098, 0.050))
+    rust = b.col(b.ramp(n1, 0.28, 0.72), (0.060, 0.035, 0.024), (0.158, 0.086, 0.052))
     rust = b.vec("SCALE", rust, scale=b.ramp(n2, 0.25, 0.75, 0.62, 1.12))
     scale_ = b.col(b.ramp(n2, 0.3, 0.7), (0.075, 0.062, 0.055), (0.130, 0.098, 0.080))         # new: the mill's skin
     side = b.col(b.ramp(b.math("ADD", age, b.math("MULTIPLY_ADD", n1, 0.4, -0.2)), 0.05, 0.35), scale_, rust)
@@ -247,8 +248,10 @@ def _rail(b):
     shine = b.col(bright, (0.30, 0.255, 0.215), (0.63, 0.615, 0.595))
     shine = b.vec("SCALE", shine, scale=b.ramp(streak, 0.3, 0.7, 0.93, 1.04))
     halo = b.times(b.ramp(d, 0.30, 0.0), b.ramp(use, 0.1, 0.5), 0.75)               # beside it: dark, smooth, greasy
-    halo = b.math("MULTIPLY", halo, b.math("LESS_THAN", b.math("ABSOLUTE", across), 5.0))
-    c = b.col(halo, side, (0.055, 0.047, 0.042))
+    halo = b.math("MULTIPLY", halo, b.math("LESS_THAN", b.math("ABSOLUTE", across), 1.5))
+    lip = b.math("LESS_THAN", b.math("ABSOLUTE", b.math("SUBTRACT", b.math("ABSOLUTE", across), LIP)), 1.0)      # vans drive over a grooved rail's lip
+    halo = b.math("MAXIMUM", halo, b.math("MULTIPLY", lip, b.ramp(n1, 0.3, 0.6, 0.45, 0.95)))
+    c = b.col(halo, side, (0.060, 0.052, 0.047))
     c = b.col(on, c, shine)
     r = b.mix("FLOAT", halo, b.ramp(age, 0.0, 0.4, 0.62, 0.84), 0.46)
     r = b.mix("FLOAT", on, r, b.math("MULTIPLY_ADD", bright, -0.24, 0.42))
@@ -293,8 +296,10 @@ def _paving(b):
     fine, broad = b.noise(world, 210.0, 3.0, 0.7), b.noise(world, 0.9, 6.0, 0.62)
     c = b.col(age, (0.400, 0.390, 0.365), (0.235, 0.222, 0.200))
     c = b.vec("SCALE", c, scale=b.math("MULTIPLY_ADD", own, 0.34, 0.80))
-    c = b.vec("SCALE", c, scale=b.ramp(broad, 0.25, 0.75, 0.66, 1.16))
-    c = b.vec("SCALE", c, scale=b.ramp(fine, 0.3, 0.7, 0.86, 1.10))
+    c = b.vec("SCALE", c, scale=b.ramp(broad, 0.25, 0.75, 0.52, 1.10))
+    c = b.vec("SCALE", c, scale=b.ramp(fine, 0.3, 0.7, 0.84, 1.08))
+    tyres = b.ramp(b.noise(world, 1.0, 4.0, 0.6, (0.10, 1.9, 0.0)), 0.52, 0.74)       # what drives there leaves long dark smears
+    c = b.vec("SCALE", c, scale=b.math("SUBTRACT", 1.0, b.math("MULTIPLY", tyres, 0.30)))
     rust = b.times(b.hump(ay, 0.78, 0.10), b.ramp(b.noise(world, 6.0, 4.0), 0.3, 0.7, 0.3, 1.0), age)
     c = b.col(b.math("MULTIPLY", rust, 0.65), c, (0.120, 0.066, 0.038))
     crack = _cracks(b, world, 0.42, 0.004)
@@ -339,8 +344,8 @@ def _weed(b):
     tone = b.own(TONE)
     at = b.new("ShaderNodeTexCoord").outputs["Object"]
     v = b.math("FRACT", b.math("MULTIPLY_ADD", u, 9.1, b.math("MULTIPLY", tone, 5.0)))
-    c = b.col(v, (0.040, 0.070, 0.016), (0.120, 0.150, 0.040))
-    c = b.col(b.ramp(v, 0.80, 0.86), c, (0.300, 0.225, 0.110))
+    c = b.col(v, (0.085, 0.140, 0.032), (0.215, 0.255, 0.075))
+    c = b.col(b.ramp(v, 0.80, 0.86), c, (0.360, 0.280, 0.150))
     c = b.vec("SCALE", c, scale=b.ramp(b.noise(at, 30.0), 0.3, 0.7, 0.8, 1.2))
     d, t, m = b.new("ShaderNodeBsdfDiffuse"), b.new("ShaderNodeBsdfTranslucent"), b.new("ShaderNodeMixShader")
     b.links.new(c, d.inputs[0])
@@ -353,7 +358,7 @@ def _weed(b):
 
 _MAKE = {"rail": _rail, "concrete": _concrete, "timber": _timber, "steel": _steel, "pad": _pad, "stone": _stone, "fines": _fines,
          "paving": _paving, "rubber": _rubber, "weed": _weed, "steel_sleeper": _steel, "bed": _bed, "asphalt": _asphalt}
-ON_MESH = ("rail", "bed", "paving", "rubber", "asphalt")       # drawn by objects of their own; the rest are instances
+ON_MESH = ("rail", "bed", "paving", "rubber", "asphalt")      # drawn by objects of their own; the rest are instances
 
 
 def material(what: str):
