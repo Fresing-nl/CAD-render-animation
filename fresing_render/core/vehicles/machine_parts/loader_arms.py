@@ -73,7 +73,7 @@ def arms(v):
                 [.32 * h, 1.2 * s, 1.5 * s, .5 * s, .30 * h, .30 * h, 1.1 * s, .75 * s, 1.2 * s, .5 * s, .32 * h], pick(10, 9, 1))
     out, m, c = [], (.56 * L, .20 * s), (.52 * L, -.05 * s)
     for q in BOTH:
-        out.append(X.slab("LIFT ARM", "body", o, SIDE, q * w - t, q * w + t, pick(.008, 0, 0), seg=pick(2, 1, 1)))
+        out.append(X.slab("LIFT ARM", "body", o, SIDE, q * w - t, q * w + t, pick(.007, 0, 0), seg=1))
         for x, z, r in ((0, 0, .125 * s), (L, 0, .108 * s)):
             out += X.boss("ARM EYE", (x, q * w, z), t + .014 * s, r) if X.near() else []
         out += X.pin("ARM PIN", (0, q * w, 0), t + .034 * s, .052 * s, q, 60) + X.pin("BUCKET PIN", (L, q * w, 0), t + .034 * s, .047 * s, q, 170) if X.near() else []

@@ -114,7 +114,7 @@ def d_bucket(v):
                 b.add(plate("WEAR PLATE", "castiron", rounded([(.10 * D, .02), (D * .9, .02), (D * .82, .13 * H), (.22 * D, .16 * H), (.08 * D, .10 * H)], .02, 3), SIDE, *sorted((q * W / 2, q * (W / 2 + .008 * s))), 0))
         e = {"new": .17, "used": .16, "worn": .13}[wear] * s
         x = D + .05 * s - (.17 * s - e)
-        o = [(D - .14 * s, .0), (x, .0), (x - .012, .010 * s), (x - .035 * s, .026 * s), (D - .14 * s, .026 * s)]
+        o = [(D - .14 * s, .0), (x, .0), (x - .035 * s, .026 * s), (D - .14 * s, .026 * s)]
         b.add(plate("BUCKET EDGE", bright(v, wear), o, SIDE, -W / 2 - .008 * s, W / 2 + .008 * s, 0))
         if teeth == "yes":
             n = max(5, round(W / (.30 * s ** .7)))
@@ -128,7 +128,7 @@ def d_bucket(v):
     if v.near:
         for y in np.linspace(-W / 2 + .12 * W, W / 2 - .12 * W, 4):    # wear strips under it, ribs on its back
             b.add(rbox("WEAR STRIP", "castiron", ((.60 if kind != "open" else .18) * D, .06 * s, .014), ((.56 if kind != "open" else .20) * D, y, .005), .003, 1))
-        b.add(tube("BUCKET RIM", "body", [(.10 * H, -W / 2, H), (.10 * H, W / 2, H)], .024 * s, v.pick(14, 8, 5)))
+        b.add(tube("BUCKET RIM", "body", [(.10 * H, -W / 2, H), (.10 * H, W / 2, H)], .024 * s, v.pick(20, 10, 5)))
         if kind == "light":                                           # the guard over its back
             b.add(*(rbox("SPILL GUARD", "body", (.02, .03, .20 * s), (.10 * H, y, H + .10 * s), .003, 1) for y in np.linspace(-W / 2 + .05, W / 2 - .05, v.pick(15, 11, 0))), tube("SPILL GUARD", "body", [(.10 * H, -W / 2 + .03, H + .20 * s), (.10 * H, W / 2 - .03, H + .20 * s)], .018 * s, 8))
     for q in BOTH:                                                    # what it hangs by
@@ -219,10 +219,10 @@ def d_digging(v):
     k = bits(s)["ear"]
     yw = .222 * s
     for q in BOTH:
-        e = rounded([(-.07 * s, -.07 * s), (.17 * s, -.04 * s), (.40 * s, .36 * s), (.44 * s, .50 * s), (k[0] + .09 * s, k[1] + .075 * s), (k[0] - .07 * s, k[1] + .06 * s)], .06 * s, v.pick(6, 4, 1))
+        e = rounded([(-.07 * s, -.07 * s), (.17 * s, -.04 * s), (.42 * s, .44 * s), (k[0] + .09 * s, k[1] + .075 * s), (k[0] - .07 * s, k[1] + .06 * s)], np.array([.06, .06, .10, .06, .06]) * s, v.pick(9, 7, 1))
         b.add(plate("BUCKET EAR", "body", e, SIDE, *sorted((q * yw, q * (yw + .035 * s))), .003 if v.close else 0))
         b.add(plate("CHEEK RIM", bright(v, wear) if wear != "new" else "body", [(.15 * s, -.02 * s - .002), (x, z - .002), (x, z + .09 * s), (.15 * s, .05 * s)], SIDE, *sorted((q * (W / 2 - .02 * s), q * (W / 2 + .012 * s))), 0))
-    b.add(pinned(v, "BUCKET PIN", (0, 0, 0), yw + .05 * s, .045 * s), pinned(v, "BUCKET PIN", (k[0], 0, k[1]), yw + .05 * s, .04 * s), rbox("BUCKET BEAM", "body", (.10 * s, W, .06 * s), (.19 * s, 0, .0), .010, 1))
+    b.add(pinned(v, "BUCKET PIN", (0, 0, 0), yw + .05 * s, .045 * s), pinned(v, "BUCKET PIN", (k[0], 0, k[1]), yw + .05 * s, .04 * s), rbox("BUCKET BEAM", "body", (.10 * s, W, .06 * s), (.19 * s, 0, .0), min(.010, .02 * s), 1))
     R = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], float)           # a tooth along +x -> along -z
     n = max(1, min(max(3, round(W / (.25 * s))), int((W - .10 * s) / (.125 * s)) + 1))
     b.add(plate("BUCKET EDGE", bright(v, wear), [(x - .012 * s, z + .16 * s), (x + .028 * s, z + .16 * s), (x + .028 * s, z - .03 * s), (x - .002 * s, z - .05 * s)], SIDE, -W / 2 - .012 * s, W / 2 + .012 * s, 0))

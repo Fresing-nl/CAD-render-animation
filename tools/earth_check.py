@@ -2,7 +2,7 @@
 
     ~/venv/bin/python tools/earth_check.py tri wheel_loader 12 [body=loader_old,run=four_old]     triangles and seconds of every piece at three levels; !! = over its budget
     ~/venv/bin/python tools/earth_check.py hits wheel_loader [40] [--with body=loader_old]        every size and look at rest, both ends of every movement, steered; + 40 random ones
-    ~/venv/bin/python tools/earth_check.py smooth wheel_loader                                    tools/smooth_check.py at Close-up and Normal, one line per piece's name
+    ~/venv/bin/python tools/earth_check.py smooth wheel_loader [5 body=loader_old]                 tools/smooth_check.py at Close-up and Normal, one line per piece's name
 """
 from __future__ import annotations
 
@@ -49,9 +49,32 @@ def tri(kind, size, more=""):
     print(dict(whole))
 
 
+KEPT: dict = {}
+
+
+def keep_shapes():
+    """The same shape at the next pose is not drawn again (its solid neither)."""
+    import copy
+    from fresing_render.core.vehicles import modular as M
+    if KEPT:
+        return
+    make = M.model_of
+
+    def model_of(p, level, split, budget):
+        key = p.module.id, level, split, p.mirrored, p.v.key()
+        if key not in KEPT:
+            KEPT[key] = make(p, level, split, budget)
+        m = copy.copy(KEPT[key])
+        m.parts = list(m.parts)
+        return m
+    KEPT["on"] = True
+    M.model_of = model_of
+
+
 def look(job):
     import bpy  # noqa: F401
     import machine_hits as H
+    keep_shapes()
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import machine_frame as F
     kind, what = job
@@ -85,6 +108,10 @@ def hits(kind, n=0, more=""):
             sp = V.change(sp, **{k: v})
         ids = [q.id for q in F.FRAME.layout(sp).rig.moves]
         jobs += [(kind, (c, p)) for p in [{}, *({q: u} for q in ids for u in (0, .5, 1)), {q: 1 for q in ids}, {q: 0 for q in ids if q not in ("raise",)}]]
+    if os.environ.get("EARTH_PART"):                                  # "1/2" = the first half of them
+        a, b = map(int, os.environ["EARTH_PART"].split("/"))
+        jobs = jobs[a - 1::b]
+    print(len(jobs), "to look at", flush=True)
     jobs += [(kind, 1000 + i) for i in range(int(n))]
     bad = defaultdict(list)
     with ProcessPoolExecutor(int(os.environ.get("EARTH_JOBS", "3"))) as pool:
@@ -100,8 +127,19 @@ def hits(kind, n=0, more=""):
         print(len(v), k, *max(v, key=lambda q: q[0]))
 
 
-def smooth(kind, levels="close,near"):
-    runs = [(q, subprocess.Popen([sys.executable, os.path.join(ROOT, "tools", "smooth_check.py"), "machine_" + kind, "--level", q, "--most", "400"], stdout=subprocess.PIPE, text=True)) for q in levels.split(",")]
+def look():
+    """The machine ``EARTH_LOOK`` names, for tools/smooth_check.py."""
+    from earth_sheet import layout
+    kind, size, more, level = os.environ["EARTH_LOOK"].split("|")
+    sp, F = layout(kind, size or None, **choices(more))
+    return F.make(sp, level)
+
+
+def smooth(kind, size="", more="", levels="close,near"):
+    def run(q):
+        env = {**os.environ, "EARTH_LOOK": "|".join((kind, size, more, q)), "PYTHONPATH": os.pathsep.join(sys.path[:3])}
+        return subprocess.Popen([sys.executable, os.path.join(ROOT, "tools", "smooth_check.py"), "earth_check:look", "--level", q, "--most", "400"], stdout=subprocess.PIPE, text=True, env=env)
+    runs = [(q, run(q)) for q in levels.split(",")]
     for level, p in runs:
         text, got = p.communicate()[0], defaultdict(list)
         for q in text.splitlines():
