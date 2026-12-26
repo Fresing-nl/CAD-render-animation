@@ -76,8 +76,8 @@ def test_every_choice_fits_or_says_why(design):
 
 def test_random_machines_in_random_poses():
     rng, seen = random.Random(891), set()
-    for _k in range(70):
-        sp = H.anyone(rng)
+    for k in range(len(TYPES) + 50):
+        sp = H.anyone(rng, [V.design(TYPES[k])]) if k < len(TYPES) else H.anyone(rng)      # every kind once, then any
         q = lay(sp)
         assert all(H.sentence(c.text) for c in q.clashes), q.clashes
         assert all(set(c.fields) - {f.id for f in F.fields(sp)} <= {"arm", "size", "run", "steer", "tool", "stand", "weight", "coupler", "legs"} for c in q.clashes)
@@ -88,7 +88,7 @@ def test_random_machines_in_random_poses():
             tubes = q.rig.tubes(r)
             for (_l, _r, _a, end), (long, _q, x0, x1) in zip(tubes, tubes[1:]):
                 assert x1 - long < end - .02 and x0 - long > -.001
-        assert len(q.pieces()) > 8
+        assert len(q.pieces()) > 6                                      # (a tow tractor on its own has 8)
         json.dumps(q.mechanism())
         seen.add(sp["design"])
     assert seen == set(TYPES)

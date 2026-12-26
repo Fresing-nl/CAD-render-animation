@@ -88,10 +88,11 @@ def lists(o):
 # --------------------------------------------------------------------------------------------- painted covers and castings
 def body_of(cut, r=.02):
     """One body out of its views [(outline, frame, from, to), …], the edges where they meet round with ``r``."""
+    from .truck_big_cab import meet as true_meet                                  # ``kit``'s quick one bends unevenly where two roundings meet
     f = None
     for o, frame, a, b, *own in cut:
         e = ext(o, frame, a, b, own[0] if own else r)
-        f = e if f is None else meet(f, e, r)
+        f = e if f is None else true_meet(f, e, r)
     return f
 
 
@@ -114,7 +115,12 @@ def shell(name, mat, cut, r=.02, holes=(), h=.009, tol=1.4, node="body", even=No
         f = less(f, q.both() if both_ else q, own[0] if own else .008)
     if more is not None:
         f = more(f)
-    return cast(name, mat, f, h, node, tol, 1 if even is None and mat in ("body", "greypaint") else even)
+    if (even is None and mat in ("body", "greypaint")) or even == 1:            # paint the light runs along: evened to the end, then only what neither shape nor shine needs goes
+        from .truck_small_hidden import skin
+        p = skin(name, mat, f, min(h, .0065 if K.close() else .009))
+        p.node = node
+        return p
+    return cast(name, mat, f, h, node, tol, even)
 
 
 def boxy(name, mat, x0, x1, half, z0, z1, r=.03, y=0.0, **kw):

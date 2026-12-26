@@ -8,7 +8,7 @@ from ..machine_frame import Arm, Body, Number
 from . import _lift as L
 from ._lift import FRONT, SIDE, TOP, arc, circle, drawn, few, rbox, rect, revolve, rounded, shell, slab, soft, tube, turned              # noqa: F401
 from .lift_mast import STAGES, Way, height, stand
-from .walkie import ASKS, SLOT, buttons, skirt, tiller_marks, tiller_nodes
+from .walkie import ASKS, SLOT, buttons, round_plan, skirt, tiller_marks, tiller_nodes
 
 DEEP, FOOT = .090, .075
 RB = .335                                                      # the round of the drive's cover
@@ -56,8 +56,8 @@ def walked(m, v):
     m.add(slab("CHASSIS DRUM", "blackpaint", np.concatenate([[(xb + .05, -RB + .055), (xb + .05, RB - .055)], arc(x, 0, RB - .055, 90, 270, 8 if m.light else 36)]), TOP, z1 - .004, z0 + .006, 0))
     legs(m, v, x1 - .02, v.face - .016, min(W, .38))
     hood(m, xb, x1, W - .002, z1 + .004, h)
-    side = soft([(x - RB, z0), (xb + .03, z0), (xb + .03, low + .02), (x - .02, low), (x - RB + .05, low - .12), (x - RB, z0 + .14)], [.02, .01, .02, .25, .16, .16])
-    m.add(shell("DRIVE COVER", "body", [(np.concatenate([[(xb + .03, -RB + .001), (xb + .03, RB - .001)], arc(x, 0, RB - .001, 90, 270, 8 if m.light else 40)]), TOP, 0, 3), (side, SIDE, -2, 2)], .028))
+    side = soft([(x - RB, z0), (xb + .03, z0), (xb + .03, low + .008), (x - .04, low), (x - RB + .05, low - .11), (x - RB, z0 + .14)], [.036, .036, .036, .25, .16, .16], 2)
+    m.add(shell("DRIVE COVER", "body", [(round_plan(x, RB - .001, xb + .03, c=.036), TOP, 0, 3), (side, SIDE, -2, 2)], .028))
     if m.near:
         for s in L.BOTH:
             m.add(turned("CASTOR", "poly_black", [(0, -.020), (.045, -.020), (.050, -.015), (.050, .015), (.045, .020), (0, .020)], 30).moved(t=(x + .16, s * (W - .075), .050)),
@@ -87,10 +87,10 @@ def driverless(m, v):
     z1 = .30
     ear = .150                                                 # what is cut off at the two rear corners for the scanners
     plan = soft([(x0, -W + ear), (x0 + ear, -W), (x1, -W), (x1, W), (x0 + ear, W), (x0, W - ear)], [.05, .05, .012, .012, .05, .05])
-    big = soft([(x0, -W), (x1, -W), (x1, W), (x0, W)], [.10, .012, .012, .10])
+    big = soft([(x0, -W), (x1, -W), (x1, W), (x0, W)], [.10, .036, .036, .10])
     m.add(shell("CHASSIS", "greypaint", [(big, TOP, .040, .105)], .012, holes=[(circle(x, 0, v.rear_r + .020, 32), TOP, -1, .3, .006)]), shell("CHASSIS", "greypaint", [(plan, TOP, .104, z1)], .010, holes=[(circle(x, 0, v.rear_r + .020, 32), TOP, -1, 1.985 * v.rear_r + .008, .006)]))
     m.add(shell("CHASSIS", "greypaint", [(big, TOP, z1 - .001, z1 + .05)], .012))
-    side = soft([(x0, z1 + .060), (x1, z1 + .060), (x1, h), (x0 + .10, h), (x0 + .012, h - .14)], [.012, .012, .02, .10, .20])
+    side = soft([(x0, z1 + .060), (x1, z1 + .060), (x1, h), (x0 + .10, h), (x0 + .012, h - .14)], [.036, .036, .036, .10, .20], 2)
     m.add(shell("AGV COVER", "body", [(big, TOP, 0, 3), (side, SIDE, -2, 2)], .030))
     m.add(slab("LIGHT BOW", "led", soft([(x0 + .008, -W + .008), (x1 - .01, -W + .008), (x1 - .01, W - .008), (x0 + .008, W - .008)], [.095, .01, .01, .095]), TOP, z1 + .046, z1 + .062, 0))
     legs(m, v, x1 - .02, v.face - .016, min(W, .42))
