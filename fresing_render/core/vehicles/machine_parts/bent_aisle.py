@@ -114,7 +114,7 @@ def chassis(m, v):
     # ---- the battery's box under the seat, a door on each side
     xr = -wb + .245
     m.add(slab("BATTERY BOX", "body", rounded([(xr - .02, -y + .012), (xs, -y + .012), (xs, y - .012), (xr - .02, y - .012)], [.004, .045, .045, .004], 7 if m.close else 3), TOP, u, zd - .052, .008))
-    m.add(slab("BATTERY HOOD", "body", rounded([(xr - .02, -y + .006), (xs + .008, -y + .006), (xs + .008, y - .006), (xr - .02, y - .006)], [.004, .050, .050, .004], 7 if m.close else 3), TOP, zd - .046, zd, .016))
+    m.add(slab("BATTERY HOOD", "body", rounded([(xr - .02, -y + .006), (xs + .008, -y + .006), (xs + .008, y - .006), (xr - .02, y - .006)], [.020, .050, .050, .020], 7 if m.close else 3), TOP, zd - .046, zd, .016))
     if m.near:
         a, b = xr + .035, xs - .06
         for s in L.BOTH:

@@ -18,6 +18,9 @@ SEVEN = {"electric_2t": (-1.61, 1.47, 1.15, 2.06, 1.25), "diesel_3_5t": (-2.539,
          "compact_6m": (-2.92, 2.188, 1.81, 1.92, 2.30), "site_17m": (-3.85, 3.450, 2.38, 2.52, 2.85), "rotating_25m": (-4.07, 5.042, 2.48, 3.05, 3.05)}
 STARTS = F.starts()
 TYPES = [d.id for d in F.designs()]
+TRUCKS = {"machine_" + k for k in ("reach_truck", "order_picker", "stacker", "stacker_agv", "pallet_walk", "pallet_ride", "pallet_hand", "tow_tractor", "side_loader", "four_way", "carried", "bent_aisle",
+                                   "truck_e3", "truck_e4", "truck_ic", "truck_old", "truck_mid", "truck_heavy", "truck_steel", "rough")}      # drawn in test_machine_trucks*.py, a family each
+DRAWN = [i for i in STARTS if STARTS[i][1]["design"] not in TRUCKS]
 
 
 def lay(sp):
@@ -45,7 +48,7 @@ def test_the_seven_have_their_sizes(i):
     assert abs(P[:, 0].min() - s.rear) < .06 and abs(P[:, 0].max() - s.front) < .02                       # what is drawn is what is said
 
 
-@pytest.mark.parametrize("i", STARTS)
+@pytest.mark.parametrize("i", DRAWN)
 def test_triangles_and_one_size_at_every_level(i):
     sp, box = STARTS[i][1], {}
     for level, most in (("close", 200000), ("near", 60000), ("light", 6000)):
@@ -244,10 +247,10 @@ def test_the_steel_things_stand_beside_each_other():
     assert any("battery" in c.text for c in q.clashes)
 
 
-@pytest.mark.parametrize("design", TYPES)
-def test_nothing_stands_in_something_else(design):
-    rng, bad, n = random.Random(7), {}, 0
-    while n < 5:
+@pytest.mark.parametrize("design", [t for t in TYPES if t not in TRUCKS])
+def test_nothing_stands_in_something_else(design, seed=7, most=5):
+    rng, bad, n = random.Random(seed), {}, 0
+    while n < most:
         sp = H.anyone(rng, [V.design(design)])
         if lay(sp).clashes:                                               # (a pose into the ground is refused, not drawn)
             continue
@@ -335,9 +338,9 @@ def test_the_size_said_is_the_size_drawn():
         assert P[:, 0].min() > s.rear - .15 and P[:, 0].max() < s.front + .15 and P[:, 2].max() < s.height + .15 and np.abs(P[:, 1]).max() < s.width / 2 + .15, (q.sp["design"], q.pose)
 
 
-@pytest.mark.parametrize("i", STARTS)
+@pytest.mark.parametrize("i", DRAWN)
 def test_nothing_hangs_in_the_air(i):
-    fine = {"BEACON FOOT / BEACON", "MAST CROSS / CHAIN WHEEL", "MAST RAIL / CHAIN WHEEL", "MAST CROSS / CYLINDER PORT"}         # a lamp in its dome; the wheels of a mast of three or four are 0891c's
+    fine = {"BEACON FOOT / BEACON", "MAST CROSS / CHAIN WHEEL", "MAST RAIL / CHAIN WHEEL", "MAST CROSS / CYLINDER PORT"}         # a lamp in its dome
     got = {n: d for n, d in H.loose(lay(STARTS[i][1])) if n not in fine}
     assert got == {}
 

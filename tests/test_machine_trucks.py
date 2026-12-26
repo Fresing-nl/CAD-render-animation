@@ -100,3 +100,14 @@ def test_signs_and_names_lie_on_a_sheet(kind):
 @pytest.mark.parametrize("kind", C.WAREHOUSE)
 def test_with_its_dearest_load_it_stays_within_the_limits(kind):
     C.dearest(kind)
+
+
+@pytest.mark.parametrize("name", C.starts(C.WAREHOUSE))
+def test_a_ready_one_is_whole_at_every_level(name):
+    C.whole(name)
+
+
+@pytest.mark.parametrize("seed", C.POSES)
+@pytest.mark.parametrize("kind", C.WAREHOUSE)
+def test_nothing_stands_in_something_else(kind, seed):
+    C.stands(kind, seed)
