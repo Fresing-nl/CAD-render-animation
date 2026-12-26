@@ -2,6 +2,7 @@
 How each is built: ``_dig.py``; sizes: ``tasks/0908/REF-excavators.md`` part 3."""
 from __future__ import annotations
 
+from ._dig import HIGH
 from ._dig import (BOTH, FACE, WEAR, Bench, Field, FRONT, Move, Node, Number, Option, Ram, Rig, SIDE, T, TOP, about, bent, between, bits, boxed, bright, bucket_ears, by, cheeks, cross, dig_scale, dig_view, ears, fed, frame,  # noqa: F401
                    front, m3, math, mid, motor, np, nut, offset, pick, pieces, pinned, plain, plate, plus, prism, put, rbox, revolve, rounded, sheet, shell, solid, spin, tooth, tube, turning, wide)
 from ._kit import Shape
@@ -162,7 +163,7 @@ def d_rock(v):
     x, z = P[-1]
     m = bright(v, wear)
     b.add(rbox("BUCKET BEAM", "body", (.12 * s, W, .10 * s), (.19 * s, 0, .0), .014 * s, 1), plate("BUCKET EDGE", m, [(x - .022 * s, z + .24 * s), (x + .040 * s, z + .24 * s), (x + .040 * s, z - .04 * s), (x - .002 * s, z - .07 * s)], SIDE, -W / 2 - .03 * s, W / 2 + .03 * s, 0))
-    b.add(*(plate("CHEEK RIM", "body", [(.15 * s, -.03 * s), (x, z - .004), (x, z + .15 * s), (.15 * s, .08 * s)], SIDE, *sorted((q * (W / 2 - .03 * s), q * (W / 2 + .022 * s))), 0) for q in BOTH))
+    b.add(*(plate("CHEEK RIM", "body", [(.15 * s, -.036 * s), (x, z - .010), (x, z + .15 * s), (.15 * s, .08 * s)], SIDE, *sorted((q * (W / 2 - .03 * s), q * (W / 2 + .022 * s))), 0) for q in BOTH))
     n = max(3, round(W / (.30 * s)))
     ys = np.linspace(-W / 2 + .06 * s, W / 2 - .06 * s, n)
     for y in ys:
@@ -215,8 +216,9 @@ def d_beam(v):
         b.add(plate("BEAM BLADE", "steel", [(H * .55, e - .010), (H * .55, e + .010), (H - .012, e + .010), (H, e - .004), (H, e - .010)], SIDE, -y0 - .004, y0 + .004, 0))
         if v.near:
             b.add(*(rbox("BLADE BOLT", "castiron", (.024, .024, .012), (H * .66, y, e + q * .012), .003, 1) for y in np.linspace(-y0 * .92, y0 * .92, max(6, round(W / .22)))))
+    low = max(H - 1.96 * r - .014, top + .02)                         # over the rollers
     for y in (-W * .30, -W * .10, W * .10, W * .30):
-        b.add(rbox("BEAM TIE", "body", (H * .34, .06, 2 * zf - .06), (top + H * .20, y, 0), .008, 1))
+        b.add(rbox("BEAM TIE", "body", (low - top, .06, 2 * zf - .06), ((low + top) / 2, y, 0), .006, 1))
     b.add(rbox("BEAM DECK", "body", (.012, min(.62 * s + .2, W * .55), D * .60), (top + .006, 0, 0), .003, 1))
     for q in BOTH:                                                    # the end plates hold both rollers
         o = rounded([(top + .02, -zf + .02), (H - r * 1.1, -zf + .10), (H - r * .72, -zf + .16 + r), (H - r * .72, zf - .16 - r), (H - r * 1.1, zf - .10), (top + .02, zf - .02)], .03, v.pick(4, 2, 1))
@@ -372,7 +374,7 @@ def trench_size(v):
 def trench_way(L, s):
     """The chain's two wheels on the plate's frame: (upper x, its radius, lower x, its radius)."""
     r = .150 * s + .03
-    return .36 * s, r, .36 * s + L, r * .72
+    return .43 * s, r, .43 * s + L, r * .72
 
 
 def chain_path(L, s, run=0.0, n=0):
@@ -410,11 +412,12 @@ def d_trenchframe(v):
     x0, r0, x1, r1 = trench_way(L, s)
     frame(b, s, .23 * s, .30 * s, .25, "body")
     y = W / 2 + .035 * s
-    b.add(rbox("TRENCHER GEARBOX", "body", (.26 * s, 2 * y + .05 * s, .24 * s), (.17 * s, 0, 0), .02 * s, 2), *(plate("TRENCHER CHEEK", "body", rounded([(.05 * s, -.12 * s), (x0 + .10 * s, -.10 * s), (x0 + .14 * s, 0), (x0 + .10 * s, .10 * s), (.05 * s, .12 * s)], .05 * s, v.pick(5, 3, 1)), SIDE, *sorted((q * y, q * (y + .03 * s))), 0) for q in BOTH))
+    b.add(rbox("TRENCHER GEARBOX", "body", (.13 * s, 2 * y + .05 * s, .24 * s), (.095 * s, 0, 0), .02 * s, 2), *(plate("TRENCHER CHEEK", "body", rounded([(.05 * s, -.12 * s), (x0 + .10 * s, -.10 * s), (x0 + .14 * s, 0), (x0 + .10 * s, .10 * s), (.05 * s, .12 * s)], .05 * s, v.pick(5, 3, 1)), SIDE, *sorted((q * y, q * (y + .03 * s))), 0) for q in BOTH))
     motor(b, (x0, y + .03 * s, 0), .10 * s, .20 * s)
     b.add(tube("TRENCHER PIN", "steel", [(x0, -y - .03 * s, 0), (x0, y + .03 * s, 0)], .05 * s, v.pick(16, 10, 5)))
     k = r1 * .78
-    b.add(plate("TRENCHER BAR", "castiron", rounded([(x0 + .02 * s, -k), (x1 - .02, -k * .8), (x1 - .02, k * .8), (x0 + .02 * s, k)], .01, 2), SIDE, -.022 * s - .008, .022 * s + .008, .003 if v.near else 0))
+    b.add(plate("TRENCHER BAR", "castiron", rounded([(x0 + r0 * 1.02, -k), (x1 - r1 * 1.06, -k * .8), (x1 - r1 * 1.06, k * .8), (x0 + r0 * 1.02, k)], .01, 2), SIDE, -.022 * s - .008, .022 * s + .008, .003 if v.near else 0),
+          *(plate("BAR NOSE", "castiron", rounded([(x1 - r1 * 1.7, -k * .7), (x1, -k * .7), (x1 + r1 * .35, 0), (x1, k * .7), (x1 - r1 * 1.7, k * .7)], .02 * s, 3), SIDE, *sorted((q * (.021 * s + .005), q * (.031 * s + .010))), 0) for q in BOTH))
     # the foot it slides on, and the shield over the side that comes up
     zf = -(r0 + .16 * s)
     b.add(plate("TRENCHER SLEDGE", "body", rounded([(x0 + .22 * s, zf + .02 * s), (x0 + .22 * s, zf - .52 * s), (x0 + .14 * s, zf - .62 * s), (x0 + .12 * s, zf - .62 * s), (x0 + .20 * s, zf - .52 * s), (x0 + .20 * s, zf + .02 * s)], .01 * s, 2), SIDE, -y - .13 * s, y + .13 * s, 0),
@@ -431,7 +434,7 @@ def d_sprocket(v):
         for f, r in ((-.34, .84), (-.16, 1.0), (.16, 1.0), (.34, .84)):
             a = 2 * math.pi * (i + f) / n
             o.append((R * r * math.cos(a), R * r * math.sin(a)))
-    b.add(plate("SPROCKET", "steel", o, SIDE, -.018 * s - .004, .018 * s + .004, 0), tube("SPROCKET HUB", "castiron", [(0, -W * .42, 0), (0, W * .42, 0)], R * .45, v.pick(20, 12, 6)))
+    b.add(plate("SPROCKET", "steel", o, SIDE, -.018 * s - .004, .018 * s + .004, 0), tube("SPROCKET BOSS", "castiron", [(0, -W * .42, 0), (0, W * .42, 0)], R * .45, v.pick(20, 12, 6)))
     return b.done()
 
 
@@ -510,5 +513,5 @@ MODULES = (
       fields=(Number("wide", "Width of the wheel", .25, 1.50, .01), Field("rings", "Rings of feet", (Option("three", "Three", 2), Option("two", "Two", 2), Option("one", "One", 1)))), fits=between((5, .40), (8, .61), (20, .915), (50, 1.10), least=.45, what="A packer wheel"), takes=(3.0, 60.0),
       mass=lambda v: by(v, (5, .35), (8, .60), (20, 1.27), (50, 2.2))),
     T("asphalt_cutter", "Asphalt cutter, a disc", r_edge, boxed(0.0, lambda v: .10 * dig_scale(v) + 1.9 * cutter_size(v)[0], .12, lambda v: -cutter_size(v)[0], lambda v: cutter_size(v)[0]), moves=(PACK,), takes=(1.0, 24.0), weight=.5, mass=lambda v: .035 if v.lifts <= 6 else .10),
-    T("trench_cutter", "Trench cutter with a chain", fed(r_trencher, 2, True), boxed(0.0, lambda v: trench_way(*trench_size(v)[::2])[2] + .20 * dig_scale(v), lambda v: trench_size(v)[1] / 2 + .24 * dig_scale(v), lambda v: -1.02 * dig_scale(v), lambda v: .30 * dig_scale(v)), under=0, moves=(CHAIN,), weight=.5,
+    T("trench_cutter", "Trench cutter with a chain", fed(r_trencher, 2, True), boxed(0.0, lambda v: trench_way(*trench_size(v)[::2])[2] + .20 * dig_scale(v), lambda v: trench_size(v)[1] / 2 + .24 * dig_scale(v), lambda v: -1.02 * dig_scale(v), lambda v: .30 * dig_scale(v)), under=0, moves=(CHAIN,), starts=HIGH, weight=.5,
       fields=(Number("deep", "How deep it cuts", .50, 2.40, .05), Number("wide", "How wide", .10, .45, .01)), takes=(2.5, 40.0), mass=lambda v: by(v, (3, .20), (10, .70), (20, 1.7), (35, 2.6))))

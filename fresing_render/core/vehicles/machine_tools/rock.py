@@ -2,6 +2,7 @@
 How each is built: ``_dig.py``; sizes: ``tasks/0908/REF-excavators.md`` part 3."""
 from __future__ import annotations
 
+from ._dig import HIGH
 from ._dig import (BOTH, FACE, FRONT, SIDE, T, TOP, WEAR, Bench, Field, Move, Node, Number, Option, Ram, Rig, about, bent, bits, boxed, bright, bucket_ears, by, cheeks, dig_scale, ears, fed, frame, front, math, mid, motor,      # noqa: F401
                    np, nut, offset, pick, picks, pieces, pinned, plain, plate, plus, put, rbox, revolve, rounded, sheet, shell, solid, spin, spun, tooth, tube, turning, wide)
 
@@ -27,7 +28,7 @@ def d_ripper(v):
     h = .50 * s
     o = rounded(shank(L, s, h), [.02 * s, .3 * s, .2 * s, .01 * s, .01 * s, .12 * s, .2 * s, .2 * s, .06 * s, .02 * s], v.pick(7, 4, 1))
     b.add(plate("RIPPER SHANK", "body", o, SIDE, -t / 2, t / 2, .010 * s if v.near else 0))
-    b.add(plate("RIPPER HEAD", "body", rounded([(.05 * s, -.06 * s), (.22 * s, -.15 * s), (.30 * s, .10 * s), (.42 * s, .40 * s), (.38 * s, .52 * s), (.10 * s, .47 * s)], .05 * s, v.pick(5, 3, 1)), SIDE, -.262 * s, .262 * s, .005 * s if v.near else 0))
+    b.add(plate("RIPPER HEAD", "body", rounded([(.11 * s, -.06 * s), (.22 * s, -.15 * s), (.30 * s, .10 * s), (.42 * s, .40 * s), (.38 * s, .52 * s), (.17 * s, .47 * s)], .05 * s, v.pick(5, 3, 1)), SIDE, -.262 * s, .262 * s, .005 * s if v.near else 0))
     d = np.array([.35, -1.0]) / math.hypot(.35, 1.0)                  # the way its point goes
     P = np.array([L * .97, -.45 * s])
     n = np.array([-d[1], d[0]])
@@ -60,13 +61,15 @@ def d_vripper(v):
     frame(b, s, .30 * s, .30 * s, .34, "body", .045)
     o = rounded([(.03 * s, -.42 * s), (.40 * s, -.46 * s), (.96 * s, -.16 * s), (1.00 * s, .10 * s), (.86 * s, .34 * s), (.40 * s, .46 * s), (.03 * s, .38 * s)], [.05 * s, .10 * s, .16 * s, .12 * s, .12 * s, .1 * s, .05 * s], v.pick(6, 3, 1))
     cheeks(b, "RIPPER FRAME", "body", o, y, .045 * s, .006 * s)
-    b.add(tube("ACCUMULATOR", "body", [(.22 * s, 0, .10 * s), (.22 * s, 0, .55 * s)], .135 * s, v.pick(30, 18, 7)), revolve("ACCUMULATOR CAP", "castiron", [(0, .0), (.10 * s, 0), (.10 * s, .03 * s), (.05 * s, .05 * s), (0, .05 * s)], v.pick(26, 14, 6), "z").moved(t=(.22 * s, 0, .55 * s)))
-    b.add(rbox("RIPPER BRIDGE", "body", (.10 * s, 2 * y - .05 * s, .10 * s), (.40 * s, 0, -.36 * s), .012 * s, 1), rbox("RIPPER BRIDGE", "body", (.08 * s, 2 * y - .05 * s, .12 * s), (.84 * s, 0, .24 * s), .012 * s, 1))
+    b.add(tube("ACCUMULATOR", "body", [(.185 * s, 0, .10 * s), (.185 * s, 0, .55 * s)], .105 * s, v.pick(30, 18, 7)), revolve("ACCUMULATOR CAP", "castiron", [(0, .0), (.08 * s, 0), (.08 * s, .03 * s), (.05 * s, .05 * s), (0, .05 * s)], v.pick(26, 14, 6), "z").moved(t=(.185 * s, 0, .55 * s)))
+    b.add(rbox("ACCUMULATOR CLAMP", "body", (.05 * s, 2 * y - .06 * s, .06 * s), (.185 * s, 0, .38 * s), .006 * s, 1))
+    b.add(rbox("RIPPER BRIDGE", "body", (.10 * s, 2 * y - .05 * s, .10 * s), (.40 * s, 0, -.36 * s), .012 * s, 1), rbox("RIPPER BRIDGE", "body", (.08 * s, 2 * y - .05 * s, .12 * s), (.80 * s, 0, .29 * s), .012 * s, 1))
     b.add(pinned(v, "RIPPER PIN", (.86 * s, 0, 0), y + .05 * s, .075 * s))
     if v.near:
         b.add(*(tube("PIN COVER", "castiron", [(.86 * s, q * (y - .002), 0), (.86 * s, q * (y + .035 * s), 0)], .13 * s, v.pick(28, 16, 6)) for q in BOTH))
         b.add(*(nut((.86 * s + .10 * s * math.cos(a), q * (y + .035 * s) - (.012 * s if q < 0 else 0), .10 * s * math.sin(a)), .014 * s, "y") for q in BOTH for a in np.radians(range(0, 360, 60))))
         b.add(*(plate("FRAME RIB", "body", [(.10 * s, -.03 * s), (.72 * s, -.03 * s), (.72 * s, .0), (.10 * s, .0)], SIDE, *sorted((q * y, q * (y + .03 * s))), 0) for q in BOTH))
+    b.add(*(rbox("OIL SPRING", "rubber", (.20 * s, .060 * s, .16 * s), (.53 * s, q * .228 * s, -.02 * s), .012 * s, 1) for q in BOTH))
     motor(b, (.55 * s, y - .002, -.10 * s), .095 * s, .20 * s)
     b.boxes.append(((.95 * s, 2 * y, .85 * s), (.5 * s, 0, 0)))
     return b.done()
@@ -219,7 +222,7 @@ def d_crusher(v):
     for y in np.linspace(-h + .08 * s, h - .08 * s, max(4, round(W / (.24 * s)))):
         if v.near:
             b.add(*(p.moved(np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], float)).moved(t=(D - .03 * s, y, -.93 * s)) for p in tooth(v, .85 * s, "used")))
-    jaw(b, [(.80 * s, .54 * s), (.93 * s, .0), (1.08 * s, -.62 * s)], h - .05 * s, .030 * s, -1, s)
+    jaw(b, [(.80 * s, .54 * s), (.93 * s, .0), (1.08 * s, -.62 * s)], h - .036 * s, .030 * s, -1, s)
     # a flywheel's box on each side, the motor on one
     P = (.42 * s, .34 * s)
     for q in BOTH:
@@ -249,7 +252,7 @@ def d_crushjaw(v):
     b.add(tube("CRUSHER SHAFT", "steel", [(0, -h - .02 * s, 0), (0, h + .02 * s, 0)], .09 * s, v.pick(28, 16, 6)))
     o = [(-.10 * s, .10 * s), (.09 * s, .13 * s), (.22 * s, -.20 * s), (.24 * s, -.62 * s), (.12 * s, -.66 * s), (-.10 * s, -.30 * s)]
     b.add(plate("CRUSHER JAW", "body", rounded(o, .05 * s, v.pick(4, 2, 1)), SIDE, -h, h, 0))
-    jaw(b, [(.095 * s, .11 * s), (.225 * s, -.20 * s), (.245 * s, -.60 * s)], h - .01 * s, .026 * s, -1 if False else 1, s)
+    jaw(b, [(.095 * s, .11 * s), (.225 * s, -.20 * s), (.245 * s, -.60 * s)], h - .01 * s, .026 * s, 1, s)
     b.boxes.append(((.3 * s, 2 * h, .8 * s), (.05 * s, 0, -.25 * s)))
     return b.done()
 
@@ -287,7 +290,7 @@ def d_screener(v):
     b.add(plate("SCOOP FLOOR", "body", [(x + R * 1.03, z0 - .78 * s), (x + R * 1.08, z0 - .78 * s), (x + R * 1.08, z0 - .02 * s), (x + R * 1.03, z0 - .02 * s)], SIDE, -h + t, h - t, 0), rbox("SCOOP BACK", "body", (t, W - 2 * t, .52 * s), (.075 * s, 0, z0 - .28 * s), .003, 1))
     b.add(plate("BUCKET EDGE", "steel", [(x + R * 1.01, z0 - .70 * s), (x + R * 1.08 + .016 * s, z0 - .70 * s), (x + R * 1.08 + .016 * s, z0 - .86 * s), (x + R * 1.05, z0 - .92 * s)], SIDE, -h - .01 * s, h + .01 * s, 0))
     # the plate between scoop and drum: a square with a round hole
-    b.add(plate("SCREEN FRONT", "body", rounded([(-h + t, .06 * s), (h - t, .06 * s), (h - t, x + R * 1.05), (-h + t, x + R * 1.05)], .02 * s, 2), np.array([[0, 1.0, 0], [1.0, 0, 0], [0, 0, 1.0]]) if False else FRONT_Z, z0 - .05 * s, z0 - .02 * s, 0, holes=(ring_o(x, R * .97, v.pick(40, 24, 10)),)))
+    b.add(plate("SCREEN FRONT", "body", rounded([(-h + t, .06 * s), (h - t, .06 * s), (h - t, x + R * 1.05), (-h + t, x + R * 1.05)], .02 * s, 2), FRONT_Z, z0 - .05 * s, z0 - .02 * s, 0, holes=(ring_o(x, R * .97, v.pick(40, 24, 10)),)))
     # the rear: four arms to the drive
     zr = z0 + L + .10 * s
     b.add(*(rbox("DRIVE ARM", "body", (.09 * s, .12 * s, R * 1.05), (0, 0, R * .55), .008 * s, 1).moved(spun((0, 0, 0), "y")).moved(np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])).moved(np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])).moved(t=(x, 0, zr + .02 * s)) for a in np.radians((45, 135, 225, 315))))
@@ -344,8 +347,7 @@ def d_sifter(v):
     o = rounded([(.05 * s, -.55 * s), (.05 * s, .56 * s), (.30 * s, .70 * s), (.80 * s, .60 * s), (1.10 * s, -.60 * s), (1.06 * s, -.70 * s)], [.05 * s, .08 * s, .1 * s, .16 * s, .03 * s, .05 * s], v.pick(6, 3, 1))
     cheeks(b, "BUCKET CHEEK", "body", o, h, t, .004 * s)
     b.add(rbox("BUCKET BACK", "body", (.04 * s, W - 2 * t, 1.08 * s), (.075 * s, 0, 0), .008 * s, 1), plate("BUCKET BACK", "body", sheet([(.07 * s, .54 * s), (.30 * s, .665 * s), (.50 * s, .62 * s)], -.03 * s), SIDE, -h + t, h - t, 0))
-    e = (1.06 * s, -.42 * s)
-    b.add(plate("BUCKET FLOOR", "body", [(e[0] - .055 * s, e[1] + .04 * s), (e[0] - .015 * s, e[1] + .05 * s), (1.10 * s, -.58 * s), (1.06 * s, -.60 * s)], SIDE, -h + t, h - t, 0), plate("BUCKET EDGE", "steel", [(1.045 * s, -.52 * s), (1.105 * s, -.52 * s), (1.115 * s, -.72 * s), (1.08 * s, -.76 * s)], SIDE, -h - .015 * s, h + .015 * s, 0))
+    b.add(plate("BUCKET FLOOR", "body", [(1.02 * s, -.51 * s), (1.06 * s, -.50 * s), (1.10 * s, -.58 * s), (1.06 * s, -.60 * s)], SIDE, -h + t, h - t, 0), plate("BUCKET EDGE", "steel", [(1.045 * s, -.52 * s), (1.105 * s, -.52 * s), (1.115 * s, -.72 * s), (1.08 * s, -.76 * s)], SIDE, -h - .015 * s, h + .015 * s, 0))
     for q in BOTH:                                                    # the box with the chains that drive the shafts
         b.add(plate("DRIVE BOX", "body", rounded([(.44 * s, .60 * s), (.86 * s, .54 * s), (1.06 * s, -.34 * s), (.72 * s, -.40 * s)], .08 * s, v.pick(5, 3, 1)), SIDE, *sorted((q * h, q * (h + .10 * s))), .010 * s if v.near else 0))
         if v.near:
@@ -400,7 +402,7 @@ MODULES = (
     T("cutter_head", "Cutter with one drum along", fed(r_head, 2, True), boxed(0, lambda v: head(v)[0] + head(v)[2] + .06 * dig_scale(v), lambda v: head(v)[1], lambda v: -head(v)[1], lambda v: head(v)[1]), under=6, moves=(HEADSPIN,), takes=(1.5, 24.0), weight=.7, mass=lambda v: by(v, (3, .15), (6, .25), (12, .41))),
     T("crusher", "Crusher bucket", fed(r_crusher, 2, True), boxed(0, lambda v: 1.26 * dig_scale(v), lambda v: wide(v, *CRUSH) / 2 + .37 * dig_scale(v), lambda v: -1.10 * dig_scale(v), lambda v: .78 * dig_scale(v)), under=0, moves=(JAW,), fields=(Number("wide", "Width of the mouth", .60, 1.60, .05),), takes=(9.0, 60.0),
       mass=lambda v: by(v, (10, 1.40), (18, 1.95), (30, 3.50)), points=(0.0, 0.0, -1.0)),
-    T("screener", "Screening bucket with a drum", fed(r_screener, 2, True), boxed(0, lambda v: .22 * dig_scale(v) + 2.15 * screen_size(v)[0], lambda v: screen_size(v)[2] / 2 + .04, lambda v: -1.15 * dig_scale(v), lambda v: screen_size(v)[1] + .35 * dig_scale(v)), under=0, moves=(CAGE,), fields=(Number("wide", "Width of the scoop", .80, 1.80, .05),),
+    T("screener", "Screening bucket with a drum", fed(r_screener, 2, True), boxed(0, lambda v: .22 * dig_scale(v) + 2.15 * screen_size(v)[0], lambda v: screen_size(v)[2] / 2 + .04, lambda v: -1.15 * dig_scale(v), lambda v: screen_size(v)[1] + .35 * dig_scale(v)), under=0, moves=(CAGE,), starts=HIGH, fields=(Number("wide", "Width of the scoop", .80, 1.80, .05),),
       takes=(7.0, 45.0), mass=lambda v: by(v, (8, .70), (15, 1.10), (30, 1.9)), points=(0.0, 0.0, -1.0)),
     T("screener_shafts", "Screening bucket with shafts", fed(r_sifter, 2), boxed(0, lambda v: 1.13 * dig_scale(v), lambda v: wide(v, *SHAFTS) / 2 + .29 * dig_scale(v), lambda v: -.78 * dig_scale(v), lambda v: .72 * dig_scale(v)), under=0, moves=(SIFT,), takes=(5.0, 50.0),
       fields=(Number("wide", "Width of the bucket", .60, 2.40, .05), Field("shafts", "Shafts", (Option("3", "Three", 3), Option("2", "Two", 1), Option("4", "Four", 1)))), mass=lambda v: by(v, (6, .55), (14, 1.2), (25, 2.5)), points=(0.0, 0.0, -1.0)))

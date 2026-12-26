@@ -217,6 +217,7 @@ class Tool(Module):
     rig: Optional[Callable] = None      # rig(v, base, at) -> Rig of its own moving parts, standing on ``base`` at the point ``at``; its ``make`` is then not used
     tip: Optional[Callable] = None      # tip(v) -> the point it works with (a bucket: the middle of its edge); None = the middle of its box's far side
     tip_on: str = ""                    # the node of its own that point sits on; "" = the one the tool hangs on
+    starts: tuple = ()                  # ((a move of the arm, its number), …): how the arm stands with it when nobody says (a drill's mast stands up beyond the stick, task 0908e)
     points: tuple = (1.0, 0.0, 0.0)     # the way it works, in the same frame: a hammer along the stick, a bucket's teeth down
     role = "tool"
 

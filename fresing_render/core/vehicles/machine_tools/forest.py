@@ -91,7 +91,7 @@ def d_treebody(v):
     b, (g, s) = Bench(v), v.sizes
     lo, hi = -.30 * g, .62 * g
     b.add(rbox("SHEAR BACK", "body", (.09 * g, .50 * g, hi - lo + .04 * g), (.045 * g, 0, (lo + hi) / 2), .012 * g, 1))
-    for z, t in ((lo, .05), (lo + .13 * g, .03), (.30 * g, .03), (hi, .03)):
+    for z, t in ((lo, .05), (lo + .22 * g, .03), (.30 * g, .03), (hi, .03)):
         w = .36 if z < 0 else .30
         b.add(plate("SHEAR DECK", "body", rounded([(.03 * g, -w * g), (.26 * g, -w * g - .04 * g), (.34 * g, -.20 * g), (.36 * g, 0), (.34 * g, .20 * g), (.26 * g, w * g + .04 * g), (.03 * g, w * g)], .05 * g, v.pick(5, 3, 1)), TOP, z - t * g / 2, z + t * g / 2, 0))
     # the anvil that stands still, on the left
@@ -99,11 +99,11 @@ def d_treebody(v):
     b.add(plate("SHEAR ANVIL", "steel", a, TOP, lo + .028 * g, lo + .075 * g, .004 if v.near else 0))
     for q in BOTH:
         y = q * .30 * g
-        b.add(tube("SHEAR PIN", "castiron", [(.20 * g, y, lo - .05 * g), (.20 * g, y, lo + .19 * g)], .055 * g, v.pick(20, 12, 6)), tube("ARM PIN", "castiron", [(.20 * g, y, .26 * g), (.20 * g, y, hi + .045 * g)], .038 * g, v.pick(18, 10, 5)))
-    b.add(tube("CYLINDER PIN", "castiron", [(.14 * g, .16 * g, lo - .02 * g), (.14 * g, .16 * g, lo + .16 * g)], .030 * g, v.pick(14, 9, 5)))
+        b.add(tube("SHEAR PIN", "castiron", [(.20 * g, y, lo - .05 * g), (.20 * g, y, lo + .27 * g)], .055 * g, v.pick(20, 12, 6)), tube("ARM PIN", "castiron", [(.20 * g, y, .26 * g), (.20 * g, y, hi + .045 * g)], .038 * g, v.pick(18, 10, 5)))
+    b.add(tube("CYLINDER PIN", "castiron", [(.14 * g, .16 * g, lo - .02 * g), (.14 * g, .16 * g, lo + .24 * g)], .030 * g, v.pick(14, 9, 5)))
     if v.near:
-        b.add(*(plate("BACK RIB", "body", [(.03 * g, z0), (.24 * g, z0 + .03 * g), (.24 * g, z1 - .03 * g), (.03 * g, z1)], SIDE, y - .012 * g, y + .012 * g, 0) for z0, z1 in ((lo + .15 * g, .28 * g), (.32 * g, hi - .02 * g)) for y in (-.12 * g, .12 * g)))
-        b.add(*(plate("TREE REST", "steel", [(.30 * g, z0), (.385 * g, z0 + .015 * g), (.385 * g, z0 + .06 * g), (.30 * g, z0 + .075 * g)], SIDE, y - .03 * g, y + .03 * g, 0) for z0 in (lo + .17 * g, hi - .11 * g) for y in (-.12 * g, .12 * g)))
+        b.add(*(plate("BACK RIB", "body", [(.03 * g, z0), (.24 * g, z0 + .03 * g), (.24 * g, z1 - .03 * g), (.03 * g, z1)], SIDE, y - .012 * g, y + .012 * g, 0) for z0, z1 in ((lo + .23 * g, .28 * g),) for y in (-.12 * g, .12 * g)))
+        b.add(*(plate("TREE REST", "steel", [(.30 * g, z0), (.385 * g, z0 + .015 * g), (.385 * g, z0 + .06 * g), (.30 * g, z0 + .075 * g)], SIDE, y - .03 * g, y + .03 * g, 0) for z0 in (lo + .228 * g, hi - .083 * g) for y in (-.12 * g, .12 * g)))
     b.boxes += [((.35 * g, .7 * g, hi - lo), (.17 * g, 0, (lo + hi) / 2))]
     return b.done()
 
@@ -112,20 +112,20 @@ def d_knife(v):
     """The knife, 0 = its pin on the right (z along the tree); closed it lies across the trunk's place."""
     b, (g,) = Bench(v), v.sizes
     o = rounded([(-.07 * g, -.05 * g), (.05 * g, -.10 * g), (.30 * g, -.09 * g), (.60 * g, .02 * g), (.70 * g, .16 * g), (.66 * g, .24 * g), (.44 * g, .20 * g), (.16 * g, .19 * g), (.03 * g, .205 * g), (-.07 * g, .205 * g), (-.12 * g, .06 * g)], [.05 * g, .06 * g, .12 * g, .1 * g, .03 * g, .02 * g, .1 * g, .06 * g, .04 * g, .04 * g, .04 * g], v.pick(6, 3, 1))
-    b.add(plate("SHEAR KNIFE", "steel", o, TOP, .046 * g, .088 * g, .010 * g if v.near else 0), tube("KNIFE BOSS", "castiron", [(0, 0, .035 * g), (0, 0, .11 * g)], .085 * g, v.pick(22, 12, 6)), tube("CYLINDER PIN", "castiron", [(-.02 * g, .15 * g, .02 * g), (-.02 * g, .15 * g, .115 * g)], .026 * g, v.pick(14, 9, 5)))
+    b.add(plate("SHEAR KNIFE", "steel", o, TOP, .046 * g, .088 * g, .010 * g if v.near else 0), tube("KNIFE BOSS", "castiron", [(0, 0, .035 * g), (0, 0, .205 * g)], .085 * g, v.pick(22, 12, 6)), tube("CYLINDER PIN", "castiron", [(-.02 * g, .15 * g, .02 * g), (-.02 * g, .15 * g, .20 * g)], .026 * g, v.pick(14, 9, 5)))
     return b.done()
 
 
 def d_holdarm(v):
     """An arm that holds the tree, 0 = its pin; ``z`` levels."""
-    b, (g,) = Bench(v), v.sizes
+    b, (g, up) = Bench(v), v.sizes
     m = v.pick(12, 7, 4)
     P = np.concatenate([[(-.03 * g, -.03 * g), (.12 * g, -.08 * g)], arc((.36 * g, .30 * g), .42 * g, 262, 362, m)])
     o = claw(P, np.concatenate([[.06 * g, .062 * g], np.linspace(.058, .018, m) * g]))
-    b.add(*(plate("HOLDING ARM", "body", o, TOP, z * g, (z + .03) * g, .003 if v.near else 0) for z in (.06, .22)))
+    b.add(*(plate("HOLDING ARM", "body", o, TOP, z * g, (z + .03) * g, .003 if v.near else 0) for z in (.06 + up, .22 + up)))
     if v.near:
         for k in (4, m - 2):
-            b.add(tube("ARM BAR", "body", [(P[k][0], P[k][1], .06 * g), (P[k][0], P[k][1], .25 * g)], .020 * g, v.pick(10, 7, 4)))
+            b.add(tube("ARM BAR", "body", [(P[k][0], P[k][1], (.06 + up) * g), (P[k][0], P[k][1], (.25 + up) * g)], .020 * g, v.pick(10, 7, 4)))
     b.add(tube("ARM BOSS", "castiron", [(0, 0, .05 * g), (0, 0, .26 * g)], .055 * g, v.pick(18, 10, 5)), plate("CYLINDER EAR", "body", rounded([(-.05 * g, .0), (-.035 * g, .165 * g), (.035 * g, .165 * g), (.05 * g, .0)], .03 * g, 3), TOP, .062 * g, .088 * g, 0), plate("CYLINDER EAR", "body", rounded([(-.05 * g, .0), (-.035 * g, .165 * g), (.035 * g, .165 * g), (.05 * g, .0)], .03 * g, 3), TOP, .222 * g, .248 * g, 0), tube("CYLINDER PIN", "castiron", [(0, .13 * g, .055 * g), (0, .13 * g, .255 * g)], .018 * g, v.pick(12, 8, 5)))
     b.boxes.append(((.7 * g, .3 * g, .2 * g), (.35 * g, 0, .15 * g)))
     return b.done()
@@ -139,12 +139,12 @@ def r_treeshear(v, base, at):
     K = plus(C, .20 * g, -.30 * g, lo)
     N = [Node("knife", "Knife", base, K, "z", lambda p, _a: -p["open"])]
     Q = [plain(s, base, at), put("forest", "treebody", (g, s), base, C), put("forest", "knife", (g,), "knife", K)]
-    rams = [Ram("knife", "Knife's cylinder", (base, plus(C, .14 * g, .16 * g, lo + .068 * g)), ("knife", plus(K, -.02 * g, .15 * g, .068 * g)), .034 * g, (0.0, 0.0, 1.0)),
+    rams = [Ram("knife", "Knife's cylinder", (base, plus(C, .14 * g, .16 * g, lo + .145 * g)), ("knife", plus(K, -.02 * g, .15 * g, .145 * g)), .034 * g, (0.0, 0.0, 1.0)),
             Ram("hold", "Holding arms' cylinder", ("hold_left", plus(C, .20 * g, .17 * g, .455 * g)), ("hold_right", plus(C, .20 * g, -.17 * g, .455 * g)), .030 * g, (0.0, 0.0, 1.0))]
     for q, name in ((1, "left"), (-1, "right")):
         A = plus(C, .20 * g, q * .30 * g, .30 * g)
         N.append(Node(f"hold_{name}", f"Holding arm, {name}", base, A, "z", lambda p, _a, q=q: q * p["open"]))
-        a = put("forest", "holdarm", (g,), f"hold_{name}", A)
+        a = put("forest", "holdarm", (g, .038 if q > 0 else 0.0), f"hold_{name}", A)
         Q.append(a if q < 0 else Put(a.shape, a.v, a.on, a.at, a.kind, (1, -1)))
     return Rig([Move("open", "Tool opened", 0.0, 55.0, "°", 1.0, 0.0)], N, Q, rams)
 
@@ -157,7 +157,8 @@ def d_harvframe(v):
     o = rounded([(-.98 * g, zt + .30 * g), (-.98 * g, -.10 * g), (-.60 * g, .06 * g), (-.12 * g, .10 * g), (.12 * g, .10 * g), (.52 * g, .02 * g), (.70 * g, -.12 * g), (.70 * g, zt + .30 * g)], .07 * g, v.pick(5, 3, 1))
     cheeks(b, "HEAD CHEEK", "body", o, .27 * g, .035 * g, .004 * g)
     b.add(rbox("HEAD SPINE", "body", (1.55 * g, .50 * g, .05 * g), (-.14 * g, 0, zt + .335 * g), .01 * g, 1), rbox("HEAD END", "body", (.04 * g, .50 * g, .22 * g), (-.95 * g, 0, -.20 * g), .01 * g, 1), rbox("HEAD END", "body", (.04 * g, .50 * g, .20 * g), (.665 * g, 0, -.22 * g), .01 * g, 1))
-    b.add(rbox("VALVE COVER", "body", (.62 * g, .46 * g, .10 * g), (-.45 * g, 0, -.02 * g), .03 * g, 2), tube("BAIL PIN", "castiron", [(0, -.40 * g, 0), (0, .40 * g, 0)], .045 * g, v.pick(18, 10, 5)))
+    b.add(rbox("VALVE COVER", "body", (.62 * g, .46 * g, .10 * g), (-.45 * g, 0, -.02 * g), .03 * g, 2), tube("BAIL PIN", "castiron", [(0, -.40 * g, UP * g), (0, .40 * g, UP * g)], .045 * g, v.pick(18, 10, 5)))
+    b.add(*(plate("BAIL LUG", "body", rounded([(-.24 * g, -.06 * g), (.24 * g, -.06 * g), (.08 * g, (UP + .07) * g), (-.08 * g, (UP + .07) * g)], .05 * g, v.pick(5, 3, 1)), SIDE, *sorted((q * .268 * g, q * .312 * g)), .003 if v.near else 0) for q in BOTH))
     b.add(plate("TOP KNIFE", "steel", arcplate(zt, .30 * g, 50, 130, .045 * g, v.pick(12, 7, 4)), FRONT, .60 * g, .66 * g, 0))
     # the pins of its arms, all along x
     for x, r in ((.52, .030), (-.42, .030), (.04, .038)):
@@ -166,11 +167,11 @@ def d_harvframe(v):
         for q in BOTH:
             b.add(*(plate("CYLINDER EAR", "body", rounded([(q * .26 * g, -.10 * g), (q * .26 * g, .06 * g), (q * .335 * g, .09 * g), (q * .37 * g, .05 * g), (q * .30 * g, -.10 * g)][::q], .02 * g, 3), FRONT, (x + e * .040 - .010) * g, (x + e * .040 + .010) * g, 0) for e in BOTH), tube("CYLINDER PIN", "castiron", [((x - .060) * g, q * .33 * g, .05 * g), ((x + .060) * g, q * .33 * g, .05 * g)], .016 * g, v.pick(12, 8, 5)))
     # the saw's box
-    b.add(plate("SAW BOX", "body", rounded([(-.24 * g, zt + .24 * g), (.42 * g, zt + .24 * g), (.42 * g, zt + .42 * g), (.24 * g, zt + .56 * g), (-.24 * g, zt + .56 * g)], .05 * g, v.pick(5, 3, 1)), FRONT, -1.10 * g, -1.075 * g, 0), plate("SAW BOX", "body", rounded([(-.24 * g, zt + .36 * g), (.42 * g, zt + .36 * g), (.42 * g, zt + .42 * g), (.24 * g, zt + .56 * g), (-.24 * g, zt + .56 * g)], .03 * g, 3), FRONT, -1.08 * g, -.96 * g, 0))
-    motor(b, (-.97 * g, .30 * g, zt + .46 * g), .065 * g, .16 * g, "x")
+    b.add(plate("SAW BOX", "body", rounded([(-.24 * g, zt + .24 * g), (.42 * g, zt + .24 * g), (.42 * g, zt + .42 * g), (.24 * g, zt + .56 * g), (-.24 * g, zt + .56 * g)], .05 * g, v.pick(5, 3, 1)), FRONT, -1.10 * g, -1.075 * g, 0), plate("SAW BOX", "body", rounded([(-.24 * g, zt + .36 * g), (.42 * g, zt + .36 * g), (.42 * g, zt + .42 * g), (.24 * g, zt + .56 * g), (-.24 * g, zt + .56 * g)], .03 * g, 3), FRONT, -1.0 * g, -.955 * g, 0), rbox("SAW BOX", "body", (.15 * g, .46 * g, .02 * g), (-1.025 * g, 0, zt + .555 * g), .004, 1), rbox("SAW BRACKET", "body", (.05 * g, .22 * g, .12 * g), (-.955 * g, .27 * g, zt + .46 * g), .008 * g, 1))
+    motor(b, (-.985 * g, .33 * g, zt + .46 * g), .065 * g, .16 * g, "x")
     if v.near:
         b.add(*(nut((x * g, q * .27 * g - (.010 * g if q < 0 else 0), -.05 * g), .016 * g, "y") for q in BOTH for x in (-.55, -.30, .28, .45)))
-        b.add(*(tube("HEAD HOSE", "black", [((.18 + k * .05) * g, q * .16 * g, .05 * g), ((.22 + k * .05) * g, q * .24 * g, .10 * g), ((.26 + k * .05) * g, q * .33 * g, .0), ((.12 + k * .04) * g, q * .34 * g, -.16 * g)], .012 * g, v.pick(8, 5, 3), spline=v.pick(4, 2, 0)) for q in BOTH for k in (0, 1)))
+        b.add(*(tube("HEAD HOSE", "black", [((-.14 + k * .05) * g, q * (.12 + .013 * k) * g, .02 * g), ((-.06 + k * .05) * g, q * (.16 + .015 * k) * g, (.10 + .012 * k) * g), ((.16 + k * .05) * g, q * (.18 + .015 * k) * g, (.11 + .012 * k) * g), ((.34 + k * .04) * g, q * (.17 + .013 * k) * g, -.02 * g), ((.36 + k * .04) * g, q * .16 * g, -.24 * g)], .012 * g, v.pick(8, 5, 3), spline=v.pick(4, 2, 0)) for q in BOTH for k in (0, 1)))
         b.add(revolve("MEASURING WHEEL", "steel", [(0, -.012 * g), (.085 * g, -.012 * g), (.085 * g, .012 * g), (0, .012 * g)], v.pick(28, 16, 7)).moved(t=(-.66 * g, 0, zt + .25 * g)))
     b.boxes += [((1.6 * g, .52 * g, .42 * g), (-.14 * g, 0, -.18 * g))]
     return b.done()
@@ -195,10 +196,10 @@ def d_delimb(v):
     b, (g, wide, r) = Bench(v), v.sizes
     n = v.pick(16, 9, 5)
     C = (-.30 * g, -.33 * g)                                          # the trunk's middle seen from the pin
-    a = arc(C, r, 62, -62, n)
-    P = np.concatenate([[(-.02 * g, .02 * g)], a])
-    o = claw(P, np.concatenate([[.045 * g], np.interp(np.linspace(0, 1, n), [0, .5, 1], [.045, .034, .008]) * g]))
-    b.add(plate("DELIMBING KNIFE", "steel", o, FRONT, -wide / 2, wide / 2, .006 * g if v.near else 0), tube("ARM BOSS", "castiron", [(-.085 * g, 0, 0), (.085 * g, 0, 0)], .055 * g, v.pick(18, 10, 5)))
+    a = arc(C, r, 32, -62, n)
+    P = np.concatenate([[(.0, .015 * g), (.012 * g, -.07 * g)], a])
+    o = claw(P, np.concatenate([[.030 * g, .036 * g], np.interp(np.linspace(0, 1, n), [0, .5, 1], [.045, .034, .008]) * g]))
+    b.add(plate("DELIMBING KNIFE", "steel", o, FRONT, -wide / 2, wide / 2, .006 * g if v.near else 0), tube("ARM BOSS", "castiron", [(-.085 * g, 0, 0), (.085 * g, 0, 0)], .045 * g, v.pick(18, 10, 5)))
     b.add(plate("CYLINDER EAR", "body", rounded([(-.02 * g, .045 * g), (.10 * g, .025 * g), (.17 * g, -.005 * g), (.14 * g, -.055 * g), (-.02 * g, -.045 * g)], .02 * g, 3), FRONT, .030 * g, .050 * g, 0), plate("CYLINDER EAR", "body", rounded([(-.02 * g, .045 * g), (.10 * g, .025 * g), (.17 * g, -.005 * g), (.14 * g, -.055 * g), (-.02 * g, -.045 * g)], .02 * g, 3), FRONT, -.050 * g, -.030 * g, 0), tube("CYLINDER PIN", "castiron", [(-.060 * g, .13 * g, -.02 * g), (.060 * g, .13 * g, -.02 * g)], .016 * g, v.pick(12, 8, 5)))
     b.boxes.append(((wide, .1 * g, .5 * g), (0, 0, -.25 * g)))
     return b.done()
@@ -207,8 +208,8 @@ def d_delimb(v):
 def d_rollarm(v):
     """The arm of a feed roller on the left, 0 = its pin (along x): the motor sits in the roller's upper end."""
     b, (g,) = Bench(v), v.sizes
-    b.add(plate("ROLLER ARM", "body", rounded([(-.05 * g, -.05 * g), (.05 * g, -.07 * g), (.20 * g, -.05 * g), (.22 * g, .02 * g), (.10 * g, .09 * g), (-.03 * g, .07 * g)], .04 * g, v.pick(5, 3, 1)), FRONT, -.08 * g, .08 * g, .008 * g if v.near else 0),
-          revolve("ROLLER MOTOR", "castiron", [(0, .0), (.09 * g, 0), (.09 * g, .10 * g), (.06 * g, .13 * g), (0, .13 * g)], v.pick(24, 14, 6), "z").moved(t=(.155 * g, 0, 0)) if False else tube("ROLLER MOTOR", "castiron", [(0, .15 * g, -.12 * g), (0, .15 * g, .10 * g)], .075 * g, v.pick(24, 14, 6)))
+    b.add(plate("ROLLER ARM", "body", rounded([(-.020 * g, -.045 * g), (.05 * g, -.07 * g), (.20 * g, -.05 * g), (.22 * g, .02 * g), (.10 * g, .09 * g), (-.020 * g, .055 * g)], .04 * g, v.pick(5, 3, 1)), FRONT, -.08 * g, .08 * g, .008 * g if v.near else 0),
+          tube("ROLLER MOTOR", "castiron", [(0, .15 * g, -.12 * g), (0, .15 * g, .10 * g)], .075 * g, v.pick(24, 14, 6)))
     b.boxes.append(((.16 * g, .3 * g, .15 * g), (0, .09 * g, 0)))
     return b.done()
 
@@ -235,11 +236,14 @@ def d_sawbar(v):
     L, w = .80 * g, .055 * g
     n = v.pick(12, 7, 3)
     o = np.concatenate([arc((-L + w, 0), w, 90, 270, n), arc((0, 0), w * 1.1, -90, 90, n)])
-    b.add(plate("SAW BAR", "steel", o, FRONT, -.006 * g, .006 * g, 0), tube("SAW SPROCKET", "castiron", [(-.03 * g, 0, 0), (.03 * g, 0, 0)], w * .9, v.pick(18, 10, 5)))
+    b.add(plate("SAW BAR", "steel", o, FRONT, -.006 * g, .006 * g, 0), tube("SAW SPROCKET", "castiron", [(-.016 * g, 0, 0), (.016 * g, 0, 0)], w * .9, v.pick(18, 10, 5)))
     if v.near:
         O = np.concatenate([arc((-L + w, 0), w * 1.12, 90, 270, n), arc((0, 0), w * 1.22, -90, 90, n)])
         b.add(tube("SAW CHAIN", "castiron", [(0, y, z) for y, z in O], .008 * g, 5, closed=True))
     return b.done()
+
+
+UP = .34                                # how far over its back a harvester head's hinge is, at scale 1
 
 
 def harv(v):
@@ -255,8 +259,9 @@ def r_harvester(v, base, at):
     R0 = plus(H, 0, 0, -drop - .20 * s)                               # under the rotator
     B = plus(R0, 0, 0, -h)
     zt = -.62 * g
-    Q += [put("digger_tools", "rotator", (s, .20 * s - .02 * s), "tool_ring", R0), put("forest", "bail", (g, h), "tool_ring", B), put("forest", "harvframe", (g,), "head", B)]
+    Q += [put("digger_tools", "rotator", (s, .20 * s - .02 * s), "tool_ring", R0), put("forest", "bail", (g, h), "tool_ring", B), put("forest", "harvframe", (g,), "head", plus(B, 0, 0, -UP * g))]
     N.append(Node("head", "Head, laid down", "tool_ring", B, "y", lambda p, _a: p["upright"]))
+    B = plus(B, 0, 0, -UP * g)                                        # from here on: the head's own middle
     K, rams = {}, []
     for q, side in ((1, "left"), (-1, "right")):
         for i, x, part, sizes in (("knife_front", .52, "delimb", (g, .16 * g, .33 * g)), ("knife_rear", -.42, "delimb", (g, .10 * g, .33 * g)), ("roller_arm", .04, "rollarm", (g,))):
@@ -356,7 +361,7 @@ def r_stumpshear(v, base, at):
     s = dig_scale(v)
     C = front(at, s)
     P = plus(C, .42 * s, 0, -.10 * s)
-    return Rig([Move("open", "Tool opened", 0.0, 60.0, "°", 1.0, 0.0)], [Node("hook", "Hook", base, P, "y", lambda p, _a: -p["open"])], [plain(s, base, at), put("forest", "stumphook", (s,), base, C), put("forest", "stumpjaw", (s, v.wear), "hook", P)],
+    return Rig([Move("open", "Tool opened", 0.0, 40.0, "°", 1.0, 0.0)], [Node("hook", "Hook", base, P, "y", lambda p, _a: -p["open"])], [plain(s, base, at), put("forest", "stumphook", (s,), base, C), put("forest", "stumpjaw", (s, v.wear), "hook", P)],
                [Ram("hook", "Hook's cylinder", (base, plus(C, .16 * s, 0, .20 * s)), ("hook", plus(P, .13 * s, 0, .22 * s)), .045 * s)])
 
 
@@ -406,5 +411,5 @@ MODULES = (
       mass=lambda v: by(v, (4, .185), (8, .35), (14, .90), (22, 2.0), (33, 2.8))),
     T("harvester", "Harvester head", fed(r_harvester, 2, True), hanging, under=0, moves=(TURN, UPRIGHT, Move("open", "Tool opened", 0.0, 60.0, "°", 1.0, 15.0), FEED, SAW), takes=(8.0, 36.0), mass=lambda v: by(v, (8, .77), (14, 1.05), (22, 1.45), (33, 1.9))),
     T("stump_cutter", "Stump cutter", fed(r_stumpcutter, 2, True), boxed(0, lambda v: stump(v)[1] + stump(v)[0], lambda v: .40 * S(v), lambda v: -stump(v)[0] - .02, lambda v: stump(v)[0] + .11 * S(v)), under=0, moves=(WHEEL,), takes=(2.5, 45.0), mass=lambda v: by(v, (3, .20), (8, .32), (20, 1.13), (40, 1.5))),
-    T("stump_shear", "Stump shear", fed(r_stumpshear), boxed(0, lambda v: 1.60 * S(v), lambda v: .22 * S(v), lambda v: -.85 * S(v), lambda v: .45 * S(v)), under=0, moves=(Move("open", "Tool opened", 0.0, 60.0, "°", 1.0, 0.0),), fields=(WEAR,), takes=(10.0, 50.0), mass=lambda v: by(v, (11, .60), (20, .90), (36, 1.3))),
+    T("stump_shear", "Stump shear", fed(r_stumpshear), boxed(0, lambda v: 1.60 * S(v), lambda v: .22 * S(v), lambda v: -.85 * S(v), lambda v: .45 * S(v)), under=0, moves=(Move("open", "Tool opened", 0.0, 40.0, "°", 1.0, 0.0),), fields=(WEAR,), takes=(10.0, 50.0), mass=lambda v: by(v, (11, .60), (20, .90), (36, 1.3))),
     T("splitter", "Cone that splits wood", fed(r_splitter), boxed(0, lambda v: split(v)[2] + split(v)[1], .20, -.20, .20), under=15, moves=(CONE,), takes=(2.5, 18.0), weight=.6, mass=lambda v: by(v, (3, .12), (8, .155), (15, .32))))

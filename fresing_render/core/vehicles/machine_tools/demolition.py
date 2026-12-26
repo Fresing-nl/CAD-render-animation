@@ -33,13 +33,13 @@ def d_pulvbody(v):
             for f in np.linspace(-1, 1, k + i % 2):
                 b.add(cone("CRUSHING TOOTH", m, (x * s, f * (W / 2 - .06 * s), (-.235 + (x - 1.0) * .066) * s), .050 * s, h, v.pick(10, 6, 4)))
         b.add(*(plate("BED TIP", m, [(1.53 * s, -.30 * s), (1.62 * s, -.27 * s), (1.60 * s, -.10 * s), (1.55 * s, -.14 * s)], SIDE, a, a + .10 * s, .004 * s) for a in np.linspace(-W / 2, W / 2 - .10 * s, 3)))
-        b.add(*(rbox("BAR CUTTER", "steel", (.16 * s, .035 * s, .05 * s), (.97 * s, q * .145 * s, -.13 * s), .004, 1).moved(t=(0, 0, 0)) for q in BOTH))
+        b.add(*(rbox("BAR CUTTER", "steel", (.16 * s, .035 * s, .05 * s), (.97 * s, q * .172 * s, -.13 * s), .004, 1) for q in BOTH))
         b.add(*(plate("CHEEK RIB", "body", [(.10 * s, -.03 * s), (.52 * s, -.12 * s), (.52 * s, -.09 * s), (.10 * s, .0)], SIDE, *sorted((q * (y + .04 * s), q * (y + .07 * s))), 0) for q in BOTH), *(plate("BED RIB", "body", [(.90 * s, -.45 * s), (1.36 * s, -.42 * s), (1.40 * s, -.38 * s), (.90 * s, -.39 * s)], SIDE, a - .015 * s, a + .015 * s, 0) for a in (-W * .36, W * .36)))
     P = (PIN[0] * s, 0, PIN[1] * s)
     b.add(pinned(v, "JAW PIN", P, y + .085 * s, .075 * s), *(tube("PIN COVER", "castiron", [(P[0], q * (y + .04 * s), P[2]), (P[0], q * (y + .07 * s), P[2])], .125 * s, v.pick(28, 16, 6)) for q in BOTH))
     if v.close:
         b.add(*(nut((P[0] + .10 * s * math.cos(a), q * (y + .07 * s) - (.010 * s if q < 0 else 0), P[2] + .10 * s * math.sin(a)), .012 * s, "y") for q in BOTH for a in np.radians(range(0, 360, 60))))
-    b.add(tube("CYLINDER PIN", "castiron", [(.06 * s, -y - .06 * s, -.12 * s), (.06 * s, y + .06 * s, -.12 * s)], .045 * s, v.pick(16, 10, 5)))
+    b.add(tube("CYLINDER PIN", "castiron", [(.10 * s, -y - .06 * s, -.19 * s), (.10 * s, y + .06 * s, -.19 * s)], .045 * s, v.pick(16, 10, 5)))
     b.boxes += [((.9 * s, 2 * y, .5 * s), (.45 * s, 0, -.08 * s)), ((.65 * s, W, .15 * s), (1.25 * s, 0, -.31 * s))]
     return b.done()
 
@@ -83,7 +83,7 @@ def pulv(turns: bool):
         P = plus(C, PIN[0] * s, 0, PIN[1] * s)
         N.append(Node("jaw", "Pulveriser's jaw", on, P, "y", lambda p, _a: p["open"]))
         Q = [top, put("demolition", "pulvbody", (s, W, v.wear, int(not turns)), on, C), put("demolition", "pulvjaw", (s, W, v.wear), "jaw", P)]
-        return Rig([TURN, OPEN] if turns else [OPEN], N, Q, [Ram("jaw", "Pulveriser's cylinder", (on, plus(C, .06 * s, 0, -.12 * s)), ("jaw", plus(P, -.20 * s, 0, .23 * s)), (.055 if turns else .062) * s)])
+        return Rig([TURN, OPEN] if turns else [OPEN], N, Q, [Ram("jaw", "Pulveriser's cylinder", (on, plus(C, .10 * s, 0, -.19 * s)), ("jaw", plus(P, -.20 * s, 0, .23 * s)), (.050 if turns else .054) * s)])
     return rig
 
 

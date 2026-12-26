@@ -74,7 +74,7 @@ def d_flap(v):
     h = W / 2 - .015
     P = [(.0, .0), (R * .55, .14 * R), (R * 1.15, .02 * R), (R * 1.45, -.22 * R)]
     b.add(plate("MULCHER FLAP", "body", sheet(P, .014 * s + .004), SIDE, -h, h, 0), tube("FLAP HINGE", "castiron", [(0, -h, 0), (0, h, 0)], .020 * s + .004, v.pick(14, 8, 5)))
-    b.add(*(plate("FLAP EAR", "body", rounded([(.0, .0), (.02 * s, .15 * s), (.09 * s, .16 * s), (.18 * s, .03 * s)], .02 * s, 3), SIDE, e * .20 * W - .012 * s, e * .20 * W + .012 * s, 0) for e in BOTH), *(tube("CYLINDER PIN", "castiron", [(.05 * s, e * .20 * W - .05 * s, .125 * s), (.05 * s, e * .20 * W + .05 * s, .125 * s)], .018 * s, v.pick(12, 8, 5)) for e in BOTH))
+    b.add(*(plate("FLAP EAR", "body", rounded([(.0, .0), (.02 * s, .15 * s), (.09 * s, .16 * s), (.18 * s, .03 * s)], .02 * s, 3), SIDE, e * .20 * W + k * .038 * s - .009 * s, e * .20 * W + k * .038 * s + .009 * s, 0) for e in BOTH for k in BOTH), *(tube("CYLINDER PIN", "castiron", [(.05 * s, e * .20 * W - .05 * s, .125 * s), (.05 * s, e * .20 * W + .05 * s, .125 * s)], .018 * s, v.pick(12, 8, 5)) for e in BOTH))
     if v.near:
         b.add(tube("FLAP EDGE", "body", [(P[-1][0], -h, P[-1][1] + .01), (P[-1][0], h, P[-1][1] + .01)], .014 * s + .003, v.pick(12, 7, 4)))
     b.boxes.append(((R * 1.3, W, .1 * R), (R * .7, 0, 0)))

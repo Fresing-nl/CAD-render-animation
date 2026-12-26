@@ -46,7 +46,7 @@ def paint_of(colour) -> dict:
     return B.numbers(V.change(V.new(d.kind, design=d.id), paint={"scheme": "one", "c1": colour}))
 
 
-def draw(scene, pieces, colour, name="thing", level="near", at=(0, 0, 0)):
+def draw(scene, pieces, colour, name="thing", level="near", at=(0, 0, 0), paint=None):
     """Pieces as one mesh with the app's own materials."""
     import bpy
     from fresing_render.blender import build, vehicles as B
@@ -72,7 +72,7 @@ def draw(scene, pieces, colour, name="thing", level="near", at=(0, 0, 0)):
     B._attribute(me, "spray", "FLOAT", "POINT", np.zeros(len(V), "f4"))
     B._attribute(me, "zone", "FLOAT", "FACE", np.zeros(len(T), "f4"))
     ob = bpy.data.objects.new(name, me)
-    for k, v in paint_of(colour).items():
+    for k, v in (paint or paint_of(colour)).items():
         ob[k] = v
     ob["fr_v_dirt"] = 0.0
     ob.location = at
@@ -126,6 +126,58 @@ def contact(ids, tonnes, folder, pose, own, colour, level, width, samples, name,
     print(f"{name}: {time.time() - t0:.0f} s", flush=True)
 
 
+def machine(text):
+    """'digger:22:drill:coupler=hitch+to_feed=2' -> a machine with that tool."""
+    from fresing_render.core import vehicles as V
+    kind, size, tool, more = (text.split(":") + ["", ""])[:4]
+    sp = V.new(kind, design="machine_" + kind, size=size)
+    two = [(a, num(b)) for a, b in (q.split("=") for q in more.split("+") if q)]
+    for a, b in two:
+        if a in ("arm", "tilt", "coupler", "under", "thumb"):
+            sp = V.change(sp, **{a: b})
+    sp = V.change(sp, tool=tool)
+    for a, b in two:
+        if a not in ("arm", "tilt", "coupler", "under", "thumb"):
+            sp = V.change(sp, **{a: b})
+    return sp
+
+
+def machines(texts, folder, colour, level, width, samples, name, cols=3, turn=-32.0, near=False):
+    """Whole machines, each as big as the others in its cell; ``near`` = what hangs on the stick only."""
+    import bpy                                                        # noqa: F401  (mathutils)
+    from mathutils import Matrix
+    from fresing_render.blender import vehicles as B
+    from fresing_render.core import vehicles as V
+    from fresing_render.core.vehicles import machine_frame as F, modular as M
+    t0 = time.time()
+    rows_ = math.ceil(len(texts) / cols)
+    scene, cam, sun = scene_of(width, round(width / cols * .80 * rows_), samples)
+    cam.data.type, cam.data.ortho_scale = "ORTHO", cols * 1.0
+    up = math.radians(14)
+    for k, text in enumerate(texts):
+        sp = machine(text)
+        lay = F.FRAME.layout(sp)
+        pcs = lay.pieces()
+        if near:
+            pcs = [q for q in pcs if q.kind in ("tool", "line", "ram", "arm") and q.node not in ("boom", "body", "house")]
+        ob, tris = draw(scene, pcs, YELLOW, text, level, paint=B.numbers(V.change(sp, paint={"scheme": "one", "c1": YELLOW if colour else GREY})))
+        P = np.concatenate([p.V for q in pcs if q.kind == "tool" or not near for p in M.placed(M.model_of(q, "light", False, F.BUDGET), q).parts if len(p.V)])
+        a = math.radians(turn)
+        X = P[:, 0] * math.cos(a) - P[:, 1] * math.sin(a)
+        Z = P[:, 2] * math.cos(up) + (P[:, 0] * math.sin(a) + P[:, 1] * math.cos(a)) * math.sin(up)
+        S = min(.94 / np.ptp(X), .75 / np.ptp(Z))
+        x, z = k % cols - (cols - 1) / 2, ((rows_ - 1) / 2 - k // cols) * .80
+        ob.matrix_world = Matrix.Translation((x - (X.max() + X.min()) / 2 * S, 0, 5 + (z - (Z.max() + Z.min()) / 2 * S) / math.cos(up))) @ Matrix.Scale(S, 4) @ Matrix.Rotation(a, 4, "Z")
+        print(f"{text}: {tris} triangles", [c.text for c in lay.clashes], flush=True)
+    d = 30
+    look_at(cam, sun, (0, 0, 5), (0, -d * math.cos(up), 5 + d * math.sin(up)))
+    import bpy
+    bpy.data.objects["floor"].location.z = -20
+    scene.render.filepath = os.path.join(folder, name + ".jpg")
+    bpy.ops.render.render(write_still=True)
+    print(f"{name}: {time.time() - t0:.0f} s", flush=True)
+
+
 def num(x):
     try:
         return float(x)
@@ -135,7 +187,7 @@ def num(x):
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=("contact",))
+    p.add_argument("what", choices=("contact", "machines"))
     p.add_argument("--out", required=True)
     p.add_argument("--only", default="")
     p.add_argument("--tonnes", type=float, default=22.0)
@@ -150,9 +202,13 @@ def main(argv=None) -> int:
     p.add_argument("--samples", type=int, default=12)
     p.add_argument("--colour", action="store_true")
     p.add_argument("--lie", action="store_true")
+    p.add_argument("--near", action="store_true", help="machines: only what hangs on the stick")
     a = p.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     pairs = lambda t: {k: num(v) for k, v in (q.split("=") for q in t.split(",") if q)}      # noqa: E731
+    if a.what == "machines":
+        machines(a.only.split(","), a.out, a.colour, a.level, a.width, a.samples, a.name, a.cols, a.turn, a.near)
+        return 0
     contact(a.only.split(","), a.tonnes, a.out, pairs(a.pose), pairs(a.own), a.colour, a.level, a.width, a.samples, a.name, a.cols, a.turn, a.under, a.lie)
     return 0
 

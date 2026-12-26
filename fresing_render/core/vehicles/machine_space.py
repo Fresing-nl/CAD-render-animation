@@ -417,8 +417,11 @@ class Layout:
         way, arm = self.one("stand"), self.has.get("arm")
         shares = {} if way == "drive" or arm is None else arm.stands.get(way, {q.id: {"half": .45, "up": 1.0, "out": .8}[way] for q in arm.moves})
         self.pose = {}
+        with_it = dict(self.has["tool"].starts) if way == "drive" and "tool" in self.has else {}
         for q in self.rig.moves:
             got = self.num("to_" + q.id)
+            if got is None and q.id in with_it:
+                got = min(q.hi, max(q.lo, with_it[q.id]))
             if got is None and q.id in shares:
                 got = q.share(shares[q.id]) if not isinstance(shares[q.id], tuple) else shares[q.id][0]
             v = q.rest if got is None else got

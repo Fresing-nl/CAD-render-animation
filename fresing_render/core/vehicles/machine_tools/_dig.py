@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from ._kit import (BOTH, OIL, Bench, Field, FRONT, Move, Node, Number, Option, Put, Ram, Rig, SIDE, TOP, Tool, WEAR, bits, bright, carries, cross, dig_scale, ears, hose, level, load_mass, load_put, lugs, m3, math, np,       # noqa: F401
+from ._kit import (BOTH, OIL, Bench, Field, FRONT, Line, Move, Node, Number, Option, Put, Ram, Rig, SIDE, TOP, Tool, WEAR, bits, bright, carries, cross, dig_scale, ears, hose, level, load_mass, load_put, lugs, m3, math, np,       # noqa: F401
                    nut, pieces, pinned, plate, plumb, plus, prism, put, rbox, revolve, ring, rounded, solid, tube)
 from .buckets import dig_view, offset, shell, tooth                                                                               # noqa: F401
 from .digger_tools import HANG, HEAD, MID, hanger, mid, oil                                                                       # noqa: F401
@@ -16,6 +16,7 @@ FACE = HEAD + .027                      # the front of the head plate, metres al
 TURN = Move("turn", "Tool turned", -180.0, 180.0)
 HOSE = .055                             # metres between two hoses beside each other, at scale 1
 FREE = ("n", "lifts")
+HIGH = (("raise", 47.0),)                # what hangs deep, or stands far out below: carried higher
 
 
 def by(v, *rows, step=.01) -> float:
@@ -48,14 +49,14 @@ def front(at, s, u=0.0, y=0.0, w=0.0) -> tuple:
     return plus(at, FACE * s + u, y, mid(s) + w)
 
 
-def T(i, label, rig, box, *, weight=1.0, moves=(), fields=(), needs=(), takes=(0.0, 1e9), fits=lambda v: (), mass=None, tip=None, tip_on="", points=(1.0, 0.0, 0.0), asks=FREE, under=1e9):
+def T(i, label, rig, box, *, weight=1.0, moves=(), fields=(), needs=(), takes=(0.0, 1e9), fits=lambda v: (), mass=None, tip=None, tip_on="", points=(1.0, 0.0, 0.0), asks=FREE, under=1e9, starts=()):
     """A digger's tool. ``under`` = the biggest machine (t) on which it also goes under something that tilts and turns."""
     if under <= 0:
         needs = (*needs, ("-tilts", f"{label}: too heavy, or too hungry for oil, to hang under something that tilts or turns; it goes on the stick or its coupler"))
     elif under < 1e8:
         fits = _both(fits, label, under)
         asks = (*asks, "tilt")
-    return replace(_T(i, label, rig, box, weight, moves, fields, needs), takes=takes, fits=fits, tip=tip, tip_on=tip_on, points=points, asks=asks, **({"mass": mass} if mass is not None else {}))
+    return replace(_T(i, label, rig, box, weight, moves, fields, needs), takes=takes, fits=fits, tip=tip, tip_on=tip_on, points=points, asks=asks, starts=starts, **({"mass": mass} if mass is not None else {}))
 
 
 def _both(fits, label, under):
@@ -129,7 +130,7 @@ def fed(rig, n: int = 2, drain: bool = False):
         on, back, up = oil(base)
         still = on == "stick"
         k, d = (n, drain) if still else (2, False)
-        lines = [hose(f"tool_hose_{i + 1}", "Drain hose of the tool" if t < 1 else "Hose to the tool", on, (on, plus(at, -back * s, y * s, up * s)), (1, 0, 0), (base, plus(at, (HEAD + .02) * s, y * s, mid(s))), (0, 0, 1), round(.016 * max(s, .6) * t, 4), 1.04)
+        lines = [hose(f"tool_hose_{i + 1}", "Drain hose of the tool" if t < 1 else "Hose to the tool", on, (on, plus(at, -back * s, y * s, up * s)), (1, 0, 0), (base, plus(at, (HEAD + .02) * s, y * s, mid(s) + 1.9 * .016 * max(s, .6) - .010)), (0, 0, 1), round(.016 * max(s, .6) * t, 4), 1.04)
                  for i, (y, t) in enumerate(rows(k, d))]
         Q = [put("dig_parts", "plugs", (s, k, int(d)), base, plus(at, (HEAD + .02) * s, 0, mid(s)))]
         if still:
