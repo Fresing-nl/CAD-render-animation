@@ -65,9 +65,9 @@ def _gear(v, g, f, parts, moves, lamps):
         parts += [tube("BOAT HOOK", "timber", [(X(6.6), -g.b + .12, z0 + .30), (X(10.2), -g.b + .26, z0 + .34)], .018, 6)] + [box("HOOK CLIP", "steel", (.04, .14, .03), (x, -g.b + y, z0 + .30 + (x - X(6.6)) / (X(10.2) - X(6.6)) * .04), .006) for x, y in ((X(7.2), .08), (X(9.4), .16))]
     if v.line == "out":                                                                                      # two of a ship's lines on board, their eyes on the bitt
         a = [(X(12.0), .04, z0 + .66), (-g.x0 - .02, .12, g.nose + .10)]
-        parts += [tube("MOORING LINE", "rope", a, .042, by(12, 8, 5))] + G.drop_line(a[-1], (-g.x0 + 12, 3.0, -.5), .042, .6)
-        b = [(hx, -.10, z0 + .72), (X(3.9), -.2, z0 + 1.52), (X(1.9), -.24, z0 + 1.22), (g.x0 - .02, -.26, g.tail + .09)]
-        parts += [tube("MOORING LINE", "rope", b, .042, by(12, 8, 5))] + G.drop_line(b[-1], (g.x0 - 12, -2.4, -.5), .042, .5)
+        parts += [tube("MOORING LINE", "rope_new", a, .042, by(12, 8, 5))] + G.drop_line(a[-1], (-g.x0 + 12, 3.0, -.5), .042, .6)
+        b = [(hx, -.10, z0 + .72), (hx - .30, -.13, z0 + .96), (X(3.9) + .12, -.2, z0 + 1.50), (X(3.9), -.2, z0 + 1.53), (X(3.9) - .15, -.2, z0 + 1.50), (X(1.9), -.24, z0 + 1.22), (g.x0 - .02, -.26, g.tail + .09)]
+        parts += [tube("MOORING LINE", "rope_new", b, .042, by(12, 8, 5))] + G.drop_line(b[-1], (g.x0 - 12, -2.4, -.5), .042, .5)
     if v.people != "none":
         G.people(v, [(((X(10.9), .15, z0, 15),), "OPERATOR", 1.79, 1), (((X(4.35), -.10 - .5 * g.kb, z0, 190),), "STANDING", 1.83, 2)][:2 if g.L > 9.2 else 1], parts, z0)
 

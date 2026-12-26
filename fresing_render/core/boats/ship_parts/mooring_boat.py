@@ -114,7 +114,7 @@ def _gear(v, g, f, parts, moves, lamps):
         parts += [cyl("TOW POST", "gear", (hx, 0, z0), (hx, 0, z0 + .85), .075, by(18, 10, 6)), cyl("TOW POST", "gear", (hx, -.30, z0 + .68), (hx, .30, z0 + .68), .045, by(14, 8, 5)), tube("TOW POST STAY", "gear", [(hx, 0, z0 + .60), (hx + .55, 0, z0 + .02)], .035, by(10, 7, 4))]
     if v.line == "out":                                                                                      # a ship's line, from the nose up to a ship ahead
         a = [(g.X(6.2), .10, z0 + .14), (g.X(7.5), .05, nz + .05), (nx + .05, 0, nz + .10)]
-        parts += [tube("MOORING LINE", "rope", a, .042, by(12, 8, 5))] + G.drop_line(a[-1], (nx + 13, -1.5, -.5), .042, .5)
+        parts += [tube("MOORING LINE", "rope_new", a, .042, by(12, 8, 5))] + G.drop_line(a[-1], (nx + 13, -1.5, -.5), .042, .5)
     if v.people != "none":
         G.people(v, [(((g.X(6.6), .25 * g.k, z0 + .012, 25), (g.X(6.4), -.5 * g.k, z0 + .012, 25)), "OPERATOR", 1.80, 1)], parts, z0)
 
