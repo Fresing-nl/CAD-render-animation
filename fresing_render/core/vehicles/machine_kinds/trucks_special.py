@@ -21,7 +21,7 @@ def side_plan(g) -> Plan:
     face = y - g.deckw
     return Plan(rear, nose, .30, D - .025, D, ((xm + gh + nose) / 2, (face - y) / 2), (nose - xm - gh, g.width - g.deckw), (xm, 0.0, .2), 1.3, face, tool_wide=2 * gh - .23,
                 mounts={"hood": Mount((rear + .5, (face - y) / 2, D + .595), half=.25)}, exhaust=(rear + .4, -y + .2, D + .6),
-                solids=((xm + gh - .075, nose, y, .30, D - .03, False), (rear, xm - gh + .075, y, .30, D - .03, False)))
+                solids=((xm + gh - .075, nose, y, .30, D + .034, False), (rear, xm - gh + .075, y, .30, D + .034, False)))
 
 
 def four(lifts, wheelbase, width, top, deckh, deckl, r1, w1, r2, w2, reach=1.2, often=1):
@@ -35,9 +35,10 @@ FOUR = (four(3, 1.80, 2.10, 2.42, .620, 1.10, .230, .200, .270, .220, 1.10, ofte
 def four_plan(g) -> Plan:
     D, y = g.deckh, g.width / 2
     rear, nose = -g.wheelbase - g.r2 - .10, .22
-    face, gh = nose - g.deckl, (.68 + .03 * g.lifts) / 2 + .125
+    s, gh = max(.75, (g.lifts / 3.5) ** .45), (.68 + .03 * g.lifts) / 2 + .125
+    face = max(nose - g.deckl, -g.wheelbase + float((g.r2 ** 2 + (g.w2 / 2 + .05) ** 2) ** .5) + .02 + .07 + .30 + .048 + .225 * s)            # (clear of the wheel behind the mast)
     return Plan(rear, nose, .19, D - .02, D, ((rear + face) / 2, (gh + y) / 2), (face - rear, y - gh), (face, 0.0, .2), 1.0, face, tool_wide=2 * gh - .19,
-                mounts={"hood": Mount((rear + .45, -(gh + y) / 2, D + .655), half=.25)}, exhaust=(face - .2, -gh - .15, D + .66), solids=((face, nose, (gh - .075,), .19, D - .03, False),))
+                mounts={"hood": Mount((rear + .45, -(gh + y) / 2, D + .655), half=.25)}, exhaust=(face - .2, -gh - .15, D + .66), solids=((face, nose, (gh - .075,), .19, D + .034, False),))
 
 
 def hung(lifts, wheelbase, width, top, face, r, w, reach, often=1):
@@ -48,10 +49,12 @@ HUNG = (hung(2, 1.60, 2.36, 2.36, -.46, .350, .355, .85, often=2), hung(2.5, 1.7
 
 
 def hung_plan(g) -> Plan:
-    rear, nose = -g.wheelbase - float((g.r2 ** 2 + (g.w2 / 2 + .075) ** 2) ** .5) + .03, .27
+    ra, s = float((g.r2 ** 2 + (g.w2 / 2 + .075) ** 2) ** .5) + .02, max(.75, (g.lifts / 3.5) ** .45)
+    f = max(g.face, -g.wheelbase + ra + .20 + .27 + .048 + .225 * s)               # (the mast stays clear of the wheel behind it)
+    rear, nose = -g.wheelbase - ra + .05, max(.27, f - .048 - .225 * s + .055 + g.reach + .085)
     gh, zd = g.width / 2 - g.w1 - .145, 2 * g.r2 + .075
-    return Plan(rear, nose, .267, .567, zd + .60, ((rear + g.face) / 2, .75), (1.0, .55), (g.face, 0.0, .2), 1.2, g.face, tool_wide=2 * gh - .16,
-                mounts={"hood": Mount((rear + .45, -.4, zd + .595), half=.25)}, exhaust=(g.face - .5, -.1, zd + .9), solids=((g.face - .4, nose, (gh - .075,), .28, g.r1 + .115, False),))
+    return Plan(rear, nose, .267, .567, zd + .60, ((rear + f) / 2, .75), (1.0, .55), (f, 0.0, .2), 1.2, f, tool_wide=2 * gh - .16,
+                mounts={"hood": Mount((rear + .45, -.4, zd + .595), half=.25)}, exhaust=(f - .5, -.1, zd + .9), solids=((f - .4, nose, (gh - .075,), .28, g.r1 + .115, False), (-g.r1, g.r1, (g.width / 2 - g.w1 - .02,), .0, 2 * g.r1 + .03, False)))
 
 
 MODULES = (

@@ -42,6 +42,7 @@ def wheel(m, v):
 def rear_fork(m, v):
     """What the wheel behind hangs in; it turns with it."""
     fork(m, v.r, v.wide, True)
+    m.add(tube("LEG AXLE", "castiron", [(0, -v.wide / 2 - .03, 0), (0, .4 * v.wide - .078, 0)], .045, 16))
 
 
 @drawn("body")
@@ -54,6 +55,7 @@ def chassis(m, v):
         o = rounded([(xb - .30, u + .03), (-.34, u + .03), (-.16, R - .13), (.10, R - .13), (X1, R - .06), (X1, zl), (xb - .30, zl)], [.004, .10, .10, .05, .05, .03, .004], 7)
         m.add(slab("LEG", "greypaint", o, SIDE, *sorted((s * gh, s * yo)), .012))
         m.add(turned("LEG HUB", "castiron", [(0, -.005), (.135, -.005), (.150, .005), (.150, .030), (.110, .040), (.110, .115), (0, .115)], 40 if m.close else 14).moved(np.diag([1.0, s, 1]) if s > 0 else np.diag([-1.0, -1, 1]), (0, s * yo, R * .985)))
+        m.add(tube("LEG AXLE", "castiron", [(0, s * yo, R * .985), (0, s * (q["yw"] + .4 * v.tyre_w - .078), R * .985)], .045, 16))
         if m.near:
             m.add(turned("LEG MOTOR COVER", "greypaint", [(0, .012), (.105, .012), (.118, .006), (.118, 0), (0, 0)], 36).moved(np.diag([-1.0, -1, 1]) if s > 0 else np.diag([1.0, 1, 1]), (0, s * gh, R * .985)))
             for a in range(0, 360, 60):
@@ -69,12 +71,11 @@ def chassis(m, v):
                   *[rbox("HOSE CLAMP", "blackpaint", (.024, .030, .070), (x, s * (yo + .012), zl - .085), .004, 1) for x in (xb + .02, -.32)])
     long_rails(m, gh, xb + .02, X1 - .02, v.under + .22)
     # ---- the frame across: a beam behind the mast, the plate over the rear wheel, its walls
-    m.add(slab("FRAME BEAM", "greypaint", rounded([(xb - .19, u + .02), (xb - .004, u + .02), (xb - .004, zd + .05), (xb - .19, zd + .05)], .015, 4), SIDE, -ye, ye, .006))
+    m.add(slab("FRAME BEAM", "greypaint", rounded([(xb - .19, u + .02), (xb - .004, u + .02), (xb - .004, zd + .05), (xb - .19, zd + .05)], .015, 4), SIDE, -ye, ye - .006, .006))
     plan = [(x0, -ye + .02), (xb - .02, -ye + .02), (xb - .02, yd), (x0, yd)]
     m.add(slab("FRAME DECK", "greypaint", rounded(plan, [.16, .01, .01, .06], 10 if m.close else 4), TOP, zd, zd + .06, .008))
     if m.near:
         m.add(turned("WHEEL RING", "castiron", [(0, .0), (v.rear_r * .52, 0), (v.rear_r * .52, .014), (0, .014)], 40).moved(L.UP, (-wb, 0, zd - .0135)))
-    m.add(tube("WHEEL PIVOT", "castiron", [(-wb, 0, 1.985 * v.rear_r + .006), (-wb, 0, zd)], .034, 12))
     # the tank at the right, the driver's floor at the left, each a box beside the wheel
     a, b = x0 + .16, xb - .185
     tank = rounded([(a, -ye + .025), (b, -ye + .025), (b, -ra - .02), (a, -ra - .02)], [.08, .01, .01, .05], 8 if m.close else 4)
@@ -83,7 +84,7 @@ def chassis(m, v):
         m.add(slab("TANK", "blackpaint", tank, TOP, u + .06, zd + .002, .014))
     floor = [(x0 + .05, yd - .03), (xb - .10, yd - .03), (xb - .10, ye), (x0 + .05, ye)]
     m.add(slab("STEP FRAME", "greypaint", rounded(floor, [.02, .01, .02, .09], 8 if m.close else 4), TOP, zf - .10, zf, .008))
-    m.add(rbox("STEP FRAME", "greypaint", (.05, ye - yd + .02, zd - zf + .16), (xb - .165, (ye + yd) / 2 - .02, (zd + zf) / 2 - .02), .006, 1), slab("STEP WALL", "body", rounded([(x0 + .06, zf - .08), (xb - .12, zf - .08), (xb - .12, zd + .05), (x0 + .06, zd + .05)], .01, 3), SIDE, yd - .028, yd - .012, .003))
+    m.add(rbox("STEP FRAME", "greypaint", (.05, ye - yd, zd - zf + .16), (xb - .165, (ye + yd) / 2 - .008, (zd + zf) / 2 - .02), .006, 1), slab("STEP WALL", "body", rounded([(x0 + .06, zf - .08), (xb - .12, zf - .08), (xb - .12, zd + .05), (x0 + .06, zd + .05)], .01, 3), SIDE, yd - .028, yd - .012, .003))
     # ---- the hood over the engine: across the back and along the right
     xf, xr, yl, yr = xb - .030, x0 + .012, yd - .012, -ye + .034
     if m.near:
@@ -91,7 +92,7 @@ def chassis(m, v):
         cut = soft([(yr, zd + .03), (yl, zd + .03), (yl, ht + .02), (yr + .24, ht + .02), (yr, ht - .16)], [.01, .01, .04, .20, .16])
         plan = soft([(xr, yr), (xf, yr), (xf, yl), (xr, yl)], [.14, .04, .02, .06])
         gr = (rounded([(yr + .17, zd + .10), (yl - .10, zd + .10), (yl - .10, ht - .27), (yr + .17, ht - .27)], .04, 6), FRONT, xr - .1, xr + .066, .010)
-        m.add(L.shell("HOOD", "body", [(plan, TOP, 0, 9), (side, SIDE, -9, 9), (cut, FRONT, -9, 9)], .030, holes=[gr]))
+        m.add(L.shell("HOOD", "body", [(plan, TOP, 0, 9), (side, SIDE, -9, 9), (cut, FRONT, -9, 9)], .030, holes=[gr], h=.0075 if m.close else .011, tol=.8))
         m.add(L.vents((xr + .050, (yl + yr) / 2 + .035, zd + .10 + (ht - .37 - zd) / 2), (-1, 0, 0), (0, -1, 0), yl - yr - .30, ht - .39 - zd, 7))
         c0, c1 = xr + .24, xf - .09
         m.add(L.cover("ENGINE DOOR", "body", rounded([(c0, zd + .09), (c1, zd + .09), (c1, ht - .22), (c0, ht - .22)], .04, 7), -yr - .001, -1, .006), L.vents(((c0 + c1) / 2, yr - .004, zd + .22), (0, -1, 0), (1, 0, 0), (c1 - c0) * .66, .13, 5))
@@ -177,7 +178,7 @@ def work(v):
 
 def rig(v, base):
     q = lines(v)
-    stand_ = across(v, way(v), 0.0, v.face, q["reach"], (-6.0, 5.0), q["xb"] + .01, v.under + .22, 2 * q["gh"], ahead=.10, left=False)
+    stand_ = across(v, way(v), 0.0, v.face, q["reach"], (-4.0, 3.5), q["xb"] + .01, v.under + .22, 2 * q["gh"], ahead=.10, left=False)
 
     def whole(b):
         r = stand_(b)
