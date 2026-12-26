@@ -16,7 +16,7 @@ def suspension(sp: dict, uid: dict) -> list:
         return []
     out = []
     for p in d.frame.layout(sp).pieces():
-        if p.kind != "axle":
+        if p.kind != "axle" or "axle_z" not in p.module.asks:         # a forklift's or loader's axle has no springs under a frame
             continue
         part = lambda node: [uid[p.prefix + node]] if p.prefix + node in uid else []                   # noqa: B023, E731
         one = {"beam": {k: q for k, q in (("parts", part("beam")), ("springs", part("springs")), ("track_rod", part("track_rod"))) if q}}

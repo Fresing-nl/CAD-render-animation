@@ -126,7 +126,7 @@ def roller(name, x, y, z, r, half, k, flange=1.30, mat="chain") -> list:
         return [X.turned(name, mat, q, 10).moved(t=(x, y, z))]
     prof = [(0, -half), (.40 * r, -half), (.55 * r, -half + .010 * k), (f, -half + .012 * k), (f, -half + .026 * k), (r, -half + .032 * k), (r, -half + .078 * k), (.70 * r, -half + .085 * k)]
     prof = prof + [(a, -b) for a, b in prof[::-1]]
-    return [X.turned(name, mat, prof, 10 if X.near() else 5).moved(t=(x, y, z))]
+    return [X.turned(name, mat, prof, 26).moved(t=(x, y, z))]
 
 
 @drawn
@@ -164,7 +164,7 @@ def base(v):
             for q in BOTH if X.K.close() else ():                     # the collar its shaft lies in, bolted up under the frame
                 c = rounded([(f(x) - .062 * k, lo + .002), (f(x) - .062 * k, lo - .020 * k), (f(x) - .036 * k, zr0 - .030 * k), (f(x) + .036 * k, zr0 - .030 * k), (f(x) + .062 * k, lo - .020 * k), (f(x) + .062 * k, lo + .002)], [0, .008 * k, .028 * k, .028 * k, .008 * k, 0], 2)
                 one.append(X.slab("ROLLER COLLAR", mat, c, SIDE, *sorted((y + q * .126 * k, y + q * .160 * k)), 0))
-                one.append(X.slab("ROLLER SHAFT", dark, X.circle(f(x), zr0 + .004 * k, .020 * k, 8), SIDE, *sorted((y + q * .158 * k, y + q * .1635 * k)), 0))
+                one.append(X.slab("ROLLER SHAFT", dark, X.circle(f(x), zr0 + .004 * k, .020 * k, 14), SIDE, *sorted((y + q * .158 * k, y + q * .1635 * k)), 0))
         for x in (-1.20, -2.46):
             o = rounded([(f(x) - .215 * k, lo + .004), (f(x) - .195 * k, .115 * k), (f(x), .066 * k), (f(x) + .195 * k, .115 * k), (f(x) + .215 * k, lo + .004)], [0, .03 * k, .10 * k, .03 * k, 0], pick(4, 2, 1))
             for q in BOTH if X.K.close() else (1,):
@@ -178,7 +178,7 @@ def base(v):
             zc = .80 * k + (r - .40 * k) - HALF * k - .060 * k
             one += roller("CARRIER ROLLER", -L * x, y, zc, .060 * k, .125 * k, k, 1.34)
             one.append(X.slab("ROLLER BRACKET", mat, rounded([(-L * x - .12 * k, hi - .02), (-L * x - .05 * k, zc + .05 * k), (-L * x + .05 * k, zc + .05 * k), (-L * x + .12 * k, hi - .02)], .03 * k, 3), SIDE, y - .165 * k, y - .135 * k, .003, seg=1))
-            one.append(tube("ROLLER SHAFT", dark, [(-L * x, y - .16 * k, zc), (-L * x, y + .02 * k, zc)], .028 * k, pick(10, 6, 4)))
+            one.append(tube("ROLLER SHAFT", dark, [(-L * x, y - .16 * k, zc), (-L * x, y + .02 * k, zc)], .028 * k, pick(18, 6, 4)))
         # ---- the sprocket: its teeth between the chain's bushes; the drum with the gears outside it, the motor inside
         P, p = pins(L, r, k)
         R = r - TIP * k
