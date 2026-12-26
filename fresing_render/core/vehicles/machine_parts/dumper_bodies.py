@@ -110,7 +110,7 @@ def front(look):
         if K.close():
             t = f"FR {v.lifts:.0f}"
             for s in BOTH:
-                w = K.against((xa + .52 * k, s * (yh + .0008), zb + .87 * k), (0, s, 0))
+                w = K.against((xa + .52 * k, s * (yh + .0008), zt + slope * .52 * k - e - .13 * k), (0, s, 0))
                 for p in X.bold(t, L.badge * k):
                     hood.append(p.moved(t=(-(p.V[:, 0].max() + p.V[:, 0].min()) / 2, 0, 0)).moved(*w))
                 x, z = xf - .33 * k, zb + .30 * k

@@ -34,4 +34,32 @@ BENT = Machine("dumper", "Articulated dumper", None, kind=("dumper", "Articulate
                starts={"dumper_25t": ("Articulated dumper, 25 t", {}), "dumper_29t": ("Articulated dumper, 29 t", {"size": "29"}), "dumper_39t": ("Articulated dumper, 39 t", {"size": "39"}),
                        "dumper_old": ("Articulated dumper of the nineties, 25 t", {"body": "dumper_old"})})
 
-MODULES = (BENT,)
+
+# ------------------------------------------------------------------------------------------------- the site's small one
+def small(wheelbase, width, long, face, top, bar, tub, room, r, w):
+    return {"wheelbase": wheelbase, "width": width, "top": top, "rear": face - long, "face": face, "bar": bar, "tub": tub, "room": room, "r1": r, "w1": w, "r2": r, "w2": w}
+
+
+SITE = (Klass("1", "1 t", 1.0, small(1.50, .990, 3.08, 1.02, 2.40, 2.55, 1.34, 1.10, .36, .25), 2), Klass("3", "3 t", 3.0, small(1.95, 1.78, 3.90, 1.18, 2.70, 2.85, 1.52, 1.20, .43, .33), 3), Klass("6", "6 t", 6.0, small(2.48, 2.28, 4.752, 1.36, 3.14, 3.39, 1.80, 1.26, .53, .42), 3),
+        Klass("9", "9 t", 9.0, small(2.70, 2.493, 5.185, 1.48, 3.16, 3.353, 1.95, 1.32, .59, .50), 2))
+
+
+def site_plan(g) -> Plan:
+    k = g.r1 / .53
+    waist = -.44 * g.wheelbase
+    floor = 2 * g.r1 + .09 * k
+    x1 = waist - .27 * k
+    seat = (x1 - g.room / 2, 0.0)
+    deck = floor + .74 * k ** .5
+    back = x1 - g.room
+    return Plan(g.rear, g.face, .28 * k, floor, deck, seat, (g.room, min(g.width - .10, 1.70)), (.48 * k, 0.0, .80 * k), g.width, g.face, waist=waist, mounts={"hood": Mount(((g.rear + back) / 2, 0.0, deck - .07 * k), (0, 0, 1), .3 * k)},
+                exhaust=(back - .12 * k, -.42 * k, deck - .03))
+
+
+SMALL = Machine("site_dumper", "Site dumper", None, kind=("site_dumper", "Site dumper"), sizes=SITE, plan=site_plan, steers=("bent",), tyres=("air",),
+                has={"body": ("site_dumper",), "drive": ("diesel", "electric"), "run": ("four_site",), "place": ("roll_bar", "site_cab"), "arm": ("site_tub", "site_turntable")},
+                usual={"size": "6", "things": ("beacon",)}, colour="RAL 1003", about="Carries earth over a building site; the tub is in front of the driver and tips forward.",
+                starts={"site_dumper_6t": ("Site dumper, 6 t, the tub turns", {"arm": "site_turntable"}), "site_dumper_cab": ("Site dumper, 6 t, with a cab", {"place": "site_cab"}), "site_dumper_1t": ("Site dumper, 1 t", {"size": "1"}),
+                        "site_dumper_3t": ("Site dumper, 3 t", {"size": "3"}), "site_dumper_9t": ("Site dumper, 9 t", {"size": "9", "arm": "site_turntable"})})
+
+MODULES = (BENT, SMALL)

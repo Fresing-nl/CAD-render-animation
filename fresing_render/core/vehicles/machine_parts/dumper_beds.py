@@ -37,6 +37,18 @@ def rig(v, base) -> Rig:
     return Rig([Move("tip", "Body tipped", 0.0, top, "°", 1.0)], nodes, puts, rams, lines, None, [("bed", (v.rear, 0.0, zb + .52 * k))])
 
 
+def shine(p, *lines):
+    """The shine of bent sheets taken from the lines they are bent to: ``lines`` = (closed outline, frame), …; inside and outside alike."""
+    if not X.near():
+        return p
+    for P, frame in lines:
+        g, off = X.Curve(P, [0] * len(P), frame, -99.0, 99.0, 0).at(p.V)
+        d = np.einsum("ij,ij->i", g, p.N)
+        ok = (off < .002) & (np.abs(d) > .75)
+        p.N[ok] = g[ok] * np.sign(d[ok])[:, None]
+    return p
+
+
 class Bed:
     """Its two outlines: across (y, z) and along (x, z), the hinge at 0. ``sizes`` = front, back, the floor's underside, the sides' top, half the width, half the
     width between the tyres, the tyres' top, the guard's top, the cylinder's eye."""
@@ -63,6 +75,11 @@ class Bed:
     def bent(self, P, r):
         return X.less(rounded(P, r, pick(12, 3, 1)), .006) if X.near() else np.asarray(P, float)
 
+    def lines(self) -> tuple:
+        """The lines its sheets are bent to, fine enough for the shine: outside, inside, the lining's face."""
+        o, a, i = (rounded(P, r, 40) for P, r in ((self.across, self.ra), (self.along, self.rl), (self.inside, self.ri)))
+        return (o, FRONT), (a, SIDE), (self.in_(o, self.t), FRONT), (i, SIDE)
+
     def body(self, less=0.0):
         """The room inside the sheets, ``less`` smaller all round."""
         return prism(cross(self.in_(self.bent(self.across, self.ra), self.t + less)), FRONT, self.xr - 1, self.xf + .1) ^ prism(cross(self.in_(self.bent(self.inside, self.ri), less) if less else self.bent(self.inside, self.ri)), SIDE, -self.w, self.w)
@@ -78,10 +95,11 @@ def bed(v):
     b, f, near = Bench(v), Bed(v), X.near()
     k, xf, xr, z0, z1, w = f.k, f.xf, f.xr, f.z0, f.z1, f.w
     outer = prism(cross(f.bent(f.across, f.ra)), FRONT, xr - .5, xf + .1) ^ prism(cross(f.bent(f.along, f.rl)), SIDE, -w, w)
-    b.add(solid("BED", "body", outer - f.body(), 32))
+    b.add(shine(solid("BED", "body", outer - f.body(), 32), *f.lines()) if near else solid("BED", "body", outer - f.body(), 32))
     if near:
         rub = [(xr + .02, z0 - .5), (xf - .02, z0 - .5), (xf - .02, z1 - .26 * k), (xr + 1.7 * k, z1 - .30 * k), (xr + .02, f.zc - .12 * k)]
-        b.add(solid("BED LINING", "worn", (f.body() - f.body(.004)) ^ prism(cross(rub), SIDE, -w, w), 32))
+        in_ = f.lines()[2:]                                           # (its face lies 4 mm inside the sheets' own)
+        b.add(shine(solid("BED LINING", "worn", (f.body() - f.body(.004)) ^ prism(cross(rub), SIDE, -w, w), 32), *((f.in_(P, .004), F) for P, F in in_)))
     q, w_ = .085 * k, f.w_
     top = np.array([(xf, z1), (xr + 1.7 * k, z1), (xr + .01, f.zc)])
     band = np.concatenate([top + [0, .02 * k], (top - [0, q])[::-1]])
