@@ -8,7 +8,8 @@ from types import SimpleNamespace as NS
 
 import numpy as np
 
-from ..machine_frame import Body, Mount, Place
+from ..kit import part
+from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_cab as C
 from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, arc, around, ball_box, bent, bolt, cast, circle, cross, drawn, ease, ext, faired, few, grown, join, less, meet, pin,       # noqa: F401
@@ -19,15 +20,23 @@ ASKS = ("wheelbase", "width", "rear", "floor", "deck", "top", "under", "tyre_r",
 
 
 # --------------------------------------------------------------------------------------------- pieces the big ones share
+def spots(name, mat, outline, where, node="body"):
+    """The same small flat outline laid down many times [(frame, at), …]: holes one looks at, not through."""
+    o = np.pad(np.asarray(outline, float), ((0, 0), (0, 1)))
+    n = len(o)
+    T = np.array([(0, i, i + 1) for i in range(1, n - 1)])
+    return part(name, mat, np.concatenate([o @ F.T + np.asarray(at) for F, at in where]), np.concatenate([T + n * i for i in range(len(where))]), 40, node)
+
+
 def tread(m, x0, x1, y0, y1, z, side=1, mat="alu", lip=.045):
     """A step: a folded plate with grip holes, its front edge turned down."""
     a, b = sorted((side * y0, side * y1))
     o = rect(x0, a, x1, b, .012, 3)
     holes = []
     if m.close:
-        n, k = max(2, int((x1 - x0 - .06) / .062)), max(1, int((b - a - .03) / .052))
-        holes = [circle(x, y, .013, 10) for x in np.linspace(x0 + .045, x1 - .045, n) for y in np.linspace(a + .036, b - .036, k)]
-    m.add(slab("STEP", mat, o, TOP, z - .006, z, .0015, holes=holes), rbox("STEP EDGE", mat, (x1 - x0, .006, lip), ((x0 + x1) / 2, side * (y1 - .003), z - lip / 2), .002, 1 if m.near else 0))
+        n, k = max(2, int((x1 - x0 - .06) / .10)), max(1, int((b - a - .03) / .066))
+        holes = [rect(x - .026, y - .010, x + .026, y + .010, .0099, 2) for i, x in enumerate(np.linspace(x0 + .055, x1 - .055, n)) for y in np.linspace(a + .040, b - .040, k)]
+    m.add(slab("STEP", mat, o, TOP, z - .006, z, 0, holes=holes), rbox("STEP EDGE", mat, (x1 - x0, .006, lip), ((x0 + x1) / 2, side * (y1 - .003), z - lip / 2), .002, 1 if m.near else 0))
     if m.near:
         m.add(*(rbox("STEP END", mat, (.006, b - a, lip), (x, (a + b) / 2, z - lip / 2), .002, 1) for x in (x0 + .003, x1 - .003)))
 
@@ -38,9 +47,11 @@ def grip_plate(m, outline, z, mat="blackpaint"):
     if m.close:
         o = cross(grown(outline, -.035))
         lo, hi = np.asarray(outline)[:, :2].min(0), np.asarray(outline)[:, :2].max(0)
-        P = [slab("DECK GRIP", mat, rounded([(x - .016, y - .006), (x + .016, y - .006), (x + .016, y + .006), (x - .016, y + .006)], .005, 1), TOP, z + .003, z + .0065, .001, seg=1, both=False)
-             for i, x in enumerate(np.arange(lo[0] + .05, hi[0] - .03, .07)) for y in np.arange(lo[1] + .05 + (i % 2) * .035, hi[1] - .03, .07) if not (o ^ cross(circle(x, y, .004, 6))).is_empty()]
-        m.add(P)
+        e = .07 * max(1.0, (abs(cross(outline).area()) / .5) ** .4)
+        dot = np.array([(-.019, 0), (-.010, -.006), (.010, -.006), (.019, 0), (.010, .006), (-.010, .006)])
+        at = [(x, y, z + .0062) for i, x in enumerate(np.arange(lo[0] + .05, hi[0] - .03, e)) for y in np.arange(lo[1] + .05 + (i % 2) * e / 2, hi[1] - .03, e) if not (o ^ cross(circle(x, y, .004, 6))).is_empty()]
+        turn = np.array([[0, -1.0, 0], [1.0, 0, 0], [0, 0, 1.0]])
+        m.add(spots("DECK GRIP", mat if mat != "blackpaint" else "greypaint", dot, [(TOP if i % 2 else turn, q) for i, q in enumerate(at)]))
 
 
 def rail(m, pts, r=.017, feet=(), mat="blackpaint", bend=.07):
@@ -55,15 +66,13 @@ def rail(m, pts, r=.017, feet=(), mat="blackpaint", bend=.07):
 def drive_axle(m, R, half, k):
     """The front axle: its housing with the differential, the brakes' drums at the wheels."""
     z = R * .985
-    ring = [(0, .02), (.60 * R, .02), (.61 * R, .0), (.60 * R, -.02), (0, -.02)]
     m.add(cast("DRIVE AXLE", "castiron", join(join(rod((0, -half + .06, z), (0, half - .06, z), .150 * k, .02), rod((-.12 * k, 0, z), (.16 * k, 0, z), .235 * k, .05), .06), ball_box((-.12 * k, -half + .10, z - .12 * k), (.12 * k, half - .10, z + .12 * k), .04), .04), .016, tol=2.0) if m.near else tube("DRIVE AXLE", "castiron", [(0, -half, z), (0, half, z)], .15 * k, 6))
     if m.near:
         m.two(turned("BRAKE", "castiron", [(0, 0), (.27 * R * 1.25, 0), (.30 * R * 1.2, -.02), (.30 * R * 1.2, -.10 * k), (0, -.10 * k)], 36).moved(t=(0, half, z)))
         m.add(few([bolt((.16 * k * 1.0, .185 * k * math.cos(a), z + .185 * k * math.sin(a)), (1, 0, 0), .014) for a in np.linspace(0, 2 * math.pi, 10, endpoint=False)]))
-    assert ring
 
 
-def steer_axle(m, x, R, y_in, y_hub, k):
+def steer_axle(m, x, R, y_in, k):
     """The rear axle: a deep welded beam, its steering cylinder across, the arms to the hubs, the pin it swings on."""
     z = R * .985
     b = y_in
@@ -74,7 +83,6 @@ def steer_axle(m, x, R, y_in, y_hub, k):
     m.add(tube("STEERING CYLINDER", "blackpaint", [(x - .19 * k, -b * .42, z), (x - .19 * k, b * .42, z)], .062 * k, 24 if m.close else 12), tube("STEERING ROD", "chrome", [(x - .19 * k, -b * .80, z), (x - .19 * k, b * .80, z)], .032 * k, 14), rod_eyes(x, z, b, k))
     m.two(turned("KINGPIN", "castiron", [(0, .16 * k), (.05 * k, .16 * k), (.062 * k, .14 * k), (.062 * k, -.14 * k), (.05 * k, -.16 * k), (0, -.16 * k)], 26).moved(L.UP, (x, b + .01, z)), rbox("STEERING ARM", "castiron", (.24 * k, .05 * k, .055 * k), (x - .10 * k, b * .86, z), .015, 2))
     m.add(pin((x - .17 * k, 0, z + .15 * k), (x + .17 * k, 0, z + .15 * k), .05 * k))
-    assert y_hub
 
 
 def rod_eyes(x, z, b, k):
@@ -89,12 +97,9 @@ def stack(m, x, y, z0, z1, r=.048, side=1):
     R = r * 1.52
     m.add(revolve("HEAT SHIELD", "alu", [(R - .004, zs0), (R, zs0), (R, zs1), (R - .004, zs1), (R - .004, zs0)], n, "z").moved(t=(x, y, 0)))
     if m.close:
-        dot = []
-        for i, z in enumerate(np.arange(zs0 + .05, zs1 - .03, .045)):
-            for a in np.linspace(0, 2 * math.pi, 9, endpoint=False) + (i % 2) * .35:
-                F = np.stack([[-math.sin(a), math.cos(a), 0], [0, 0, 1.0], [math.cos(a), math.sin(a), 0]], 1)
-                dot.append(slab("HEAT SHIELD HOLE", "dark", rect(-.006, -.013, .006, .013, .0058, 2), FLAT, 0, .0006, 0).moved(F, (x + (R + .0002) * math.cos(a), y + (R + .0002) * math.sin(a), z)))
-        m.add(dot)
+        o = np.array([(0, -.013), (.005, -.009), (.005, .009), (0, .013), (-.005, .009), (-.005, -.009)])
+        rows = [(a, z) for i, z in enumerate(np.arange(zs0 + .05, zs1 - .03, .042)) for a in np.linspace(0, 2 * math.pi, 10, endpoint=False) + (i % 2) * .314]
+        m.add(spots("HEAT SHIELD HOLE", "dark", o, [(np.stack([[-math.sin(a), math.cos(a), 0], [0, 0, 1.0], [math.cos(a), math.sin(a), 0]], 1), (x + (R + .0008) * math.cos(a), y + (R + .0008) * math.sin(a), z)) for a, z in rows]))
     if m.near:
         for z in (zs0 + .02, zs1 - .02):
             m.add(revolve("SHIELD CLAMP", "zinc", [(R + .001, z - .008), (R + .004, z - .008), (R + .004, z + .008), (R + .001, z + .008)], n, "z").moved(t=(x, y, 0)))
@@ -191,7 +196,6 @@ def heavy(m, v):
     W, R, wb, X = q.W, q.R, q.wb, q.tail
     f = hull(v, q)
     arch = arch_of(v, q)
-    frame(m, v, q)
     # ---- the side covers, from a leaning front edge to the counterweight
     top = q.hood - .05
     xa, xb = q.step1, q.split
@@ -200,20 +204,15 @@ def heavy(m, v):
     b = less(meet(f, ext(side, SIDE, -3, 3, 0), .014), ext(arch, SIDE, v.clear - .02, 3, .02).both(), .014)
     b = meet(b, ext(hood_line(q), SIDE, -3, 3, 0), .05)
     if m.near:
-        b = less(b, ext(rect(xb - .5, -1, q.back - .05, top - .10, .05, 3), SIDE, -W + .34, W - .34, 0), .01)
-        # louvres' opening in the hood's flank
-        lou = soft([(q.back - .62, q.plat + .16), (q.back - .13, q.plat + .12), (q.back - .13, q.hood - .17), (q.back - .62, q.hood - .13)], .035)
-        b = less(b, ext(lou, SIDE, q.cab.half - .035, 2, .01).both(), .010)
-    m.add(cast("SIDE COVER", "body", b, .012, tol=1.2) if m.near else cast("SIDE COVER", "body", b, .03))
-    # ---- the counterweight
-    weight(m, v, q, f, arch)
+        b = less(b, meet(f.grown(-.060), ext(rect(xb - .5, -1, q.back - .05, top - .06, .05, 3), SIDE, -W + .10, W - .10, 0), .01), .01)
+        # louvres' hollow in the hood's flank
+        b = less(b, less(ext(louvre(q), SIDE, .2, 2, 0).both(), f.grown(-.036), .004), .010)
+    m.add(cast("SIDE COVER", "body", b, .013, tol=1.6, even=1.7) if m.near else cast("SIDE COVER", "body", b, .03))
     if m.near:
-        louvres(m, q)
+        louvres(m, q, f)
     hood_top(m, v, q, f)
     steps(m, v, q, f)
     fenders(m, v, q)
-    steer_axle(m, -wb, v.rear_r, max(v.clear * .98, .3), W, min(R / .56, 1.1))
-    drive_axle(m, R, q.inner + .02, min(R / .56, 1.15))
     m.box(X, q.step0, W * .96, v.under, q.plat), m.box(X + .1, q.back, q.cab.half, q.plat, q.hood), m.box(q.step0, .3, q.beam, v.under, q.plat - .1)
     for s in L.BOTH:
         m.box(q.step0, R * .7, (W - q.inner) / 2, 2 * R + .04, 2 * R + .12, s * (W + q.inner) / 2)
@@ -223,7 +222,7 @@ def hood_line(q):
     """Its upper side, seen from the side: level behind the cab, falling at the tail."""
     X, z = q.tail, q.hood
     P = fair([(q.back + .3, z), (q.back - .4, z + .004), (-q.wb - .1, z - .012), (X + .30, z - .070), (X + .08, z - .17)], .006, .04)
-    return np.concatenate([P, [(X - .3, z - .60), (X - .3, -1), (q.back + .3, -1)]]) if False else np.concatenate([P, [(X - .05, z - .40), (X - .05, -1), (q.step1 + .5, -1), (q.step1 + .5, z)]])
+    return np.concatenate([P, [(X - .05, z - .40), (X - .05, -1), (q.step1 + .5, -1), (q.step1 + .5, z)]])
 
 
 def frame(m, v, q):
@@ -234,7 +233,7 @@ def frame(m, v, q):
     o = soft([(x0, v.under + .05), (-R * .5, v.under + .05), (-R * .42, R * .62), (n - .02, R * .62), (n, R * .72), (n, zc), (n - .10, z1), (x0, z1)], [0, .06, .06, .03, .05, .05, .06, 0])
     plan = rect(x0, -b, n + .1, b, .03, 4)
     room = [(rect(-R - .38, -b + .055, n + .5, b - .055, .03, 3), TOP, R + .21, 3, .012)]
-    m.add(shell("FRAME", "greypaint", [(o, SIDE, -3, 3, 0), (plan, TOP, -3, 3, 0)], .010, holes=room, h=.014, tol=2.0))
+    m.add(shell("FRAME", "greypaint", [(o, SIDE, -3, 3, 0), (plan, TOP, -3, 3, 0)], .010, holes=room, h=.016, tol=2.0, even=0))
     if m.near:                                                        # what one sees in there past the mast: hoses, a valve block, the cross tube
         x = -R - .30
         m.add(rbox("VALVE BLOCK", "zinc", (.14, .40, .16), (x, -.05, R + .42), .012, 2), *(tube("HOSE", "hose", [(x + .08, y, R + .44), (x + .20, y, R + .46), (x + .34, y * .8, R + .34), (n - .16, y * .7, R + .25)], .011, 8, spline=4) for y in (-.18, -.12, -.06, .0, .06, .12)),
@@ -244,18 +243,38 @@ def frame(m, v, q):
     m.add(slab("STEP WALL", "blackpaint", rounded([(q.step1 - .06, q.sill), (q.step0 + .03, q.sill), (q.step0 + .03, q.plat - .012), (q.step1 - .06, q.plat - .012)], .02, 3), SIDE, -y, y, .006))
 
 
-def louvres(m, q):
+def louvre(q):
+    x1, x0 = q.back - .14, q.back - .74
+    lo, hi = q.plat + (q.hood - q.plat) * .30, q.hood - .075
+    return soft([(x0, lo + .05), (x1, lo), (x1, hi), (x0, hi)], .03)
+
+
+def louvres(m, q, f):
     """Fins in the hood's flank, dark behind."""
-    x0, x1, z0, z1 = q.back - .62, q.back - .13, q.plat + .12, q.hood - .13
-    y = q.cab.half - .030
+    o = louvre(q)
     for s in L.BOTH:
-        m.add(slab("VENT", "dark", rect(x0 - .02, z0 - .02, x1 + .02, z1 + .02, .02, 3), SIDE, *sorted((s * (y - .004), s * y)), 0))
-        n = 7
-        for z in np.linspace(z0 + .02, z1 - .02, n):
-            m.add(rbox("VENT FIN", "plastic", (x1 - x0 + .01, .034, .006), (0, 0, 0), .002, 1).moved(np.array([[1, 0, 0], [0, .82, s * .57], [0, -s * .57, .82]]), ((x0 + x1) / 2, s * (y + .018), z)))
+        m.add(skin("VENT", "dark", f, grown(o, -.002), SIDE, s, -.0345, .06))
+        x0, x1 = o[:, 0].min(), o[:, 0].max()
+        for z in np.linspace(o[:, 1].min() + .045, o[:, 1].max() - .035, 5):
+            (a, _n), (b, k) = hit(f, (x0 + .01, s * 3, z), (0, -s, 0)), hit(f, (x1 - .01, s * 3, z), (0, -s, 0))
+            m.add(fin(a - [0, s * .017, 0], b - [0, s * .017, 0], s))
 
 
-def weight(m, v, q, f, arch):
+def fin(a, b, s, w=.034, t=.006):
+    d = b - a
+    u = unit(*d)
+    n = unit(*np.cross(u, [0, 0, 1.0]))
+    n = n if n[1] * s > 0 else -n
+    v = unit(*(n * .84 + np.array([0, 0, -1.0]) * .54))
+    F = np.stack([u, v, np.cross(u, v)], 1)
+    return rbox("VENT FIN", "plastic", (np.linalg.norm(d), w, t), (0, 0, 0), .002, 1).moved(F, (a + b) / 2)
+
+
+@drawn("weight")
+def heavy_weight(m, v):
+    """The cast counterweight round the rear wheels, its band with the lamps, the tow pin; the steered axle under it."""
+    q = lines(v)
+    f, arch = hull(v, q), arch_of(v, q)
     W, wb, X, z = q.W, q.wb, q.tail, q.hood
     s0 = q.split
     side = soft([(s0 - .025, v.under + .02), (s0 - .025, 3), (X - .3, 3), (X - .3, v.under + .12), (X + .02, v.under + .12), (X + .30, v.under + .02)], 0)
@@ -271,7 +290,7 @@ def weight(m, v, q, f, arch):
         shelf = meet(f.grown(-.035), ball_box((X - 1, -.4, z - .84), (X + 1, .4, z - .795), .008), .01)
         w = less(w, less(pocket, shelf, .012), .02)
         w = less(w, rod((X + .10, 0, z - 1.0), (X + .10, 0, z - .60), .026), .003)
-    m.add(cast("COUNTERWEIGHT", "body", w, .012, tol=1.2) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
+    m.add(cast("COUNTERWEIGHT", "body", w, .013, tol=2.0, even=2.4) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
     if m.light:
         return
     m.add(skin("REAR BAND", "plastic", f, grown(band, -.004), FRONT, -1, -.022, .06))
@@ -281,8 +300,20 @@ def weight(m, v, q, f, arch):
         m_tail(m, "tail", p + n * -.020, unit(n[0], n[1], 0), s)
     name_back(m, f, "FR %d" % round(v.lifts * 10), .085, X, z - .38)
     m.add(turned("TOW PIN", "zinc", [(0, 0), (.024, 0), (.024, .30), (.017, .33), (0, .33)], 22).moved(L.UP, (X + .10, 0, z - 1.0)), tube("TOW PIN GRIP", "zinc", bent([(X + .10, -.05, z - .665), (X + .10, -.05, z - .625), (X + .10, .05, z - .625), (X + .10, .05, z - .665)], .02, 4), .008, 10))
-    m.two(few([K.rod and revolve("REFLEX", "lens_red", [(0, .007), (.030, .007), (.034, .003), (.034, 0)], 24, "z").moved(L.against(*hit_back(f, X, W * .74, z - .60))[0], hit_back(f, X, W * .74, z - .60)[0])]))
-    m.two(few([K.hinge((s0 - .025, W * .5, z + .0), (0, 1, 0), (0, 0, 1))]) if False else [])
+    m.two(few([revolve("REFLEX", "lens_red", [(0, .007), (.030, .007), (.034, .003), (.034, 0)], 24, "z").moved(L.against(*hit_back(f, X, W * .74, z - .60))[0], hit_back(f, X, W * .74, z - .60)[0])]))
+
+
+@drawn("drive")
+def heavy_drive(m, v):
+    """What drives it: the frame with the front axle, the rear one, the exhaust and the air pipe beside the cab."""
+    q = lines(v)
+    o, k = q.cab, min(q.R / .56, 1.15)
+    frame(m, v, q)
+    drive_axle(m, q.R, q.inner + .02, k)
+    steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .3), min(k, 1.1))
+    if m.near:
+        stack(m, o.x0 - .10, -o.half - .13, q.hood - .30, v.top + .02)
+        intake(m, o.x0 - .10, o.half + .13, q.hood - .30, v.top - .06)
 
 
 def hit_back(f, X, y, z):
@@ -315,7 +346,7 @@ def hood_top(m, v, q, f):
         m.add(rbox("HOOD GRILLE", "plastic", (x1 - x0, 2 * h, .02), ((x0 + x1) / 2, 0, z + .004), 0, 0))
         return
     o = soft([(x0, -h - .02), (x1, -h), (x1, h), (x0, h + .02)], .06)
-    m.add(slab("HOOD GRILLE", "plastic", o, TOP, z - .015, z + .020, .008, holes=[grown(o, -.05)]), slab("HOOD GRILLE", "dark", grown(o, -.04), TOP, z - .010, z + .003, 0))
+    m.add(slab("HOOD GRILLE", "plastic", o, TOP, z - .015, z + .020, .008, holes=[grown(o, -.05)]), slab("HOOD GRILLE", "dark", grown(o, -.04), TOP, z - .010, z + .0085, 0))
     for x in np.arange(x0 + .075, x1 - .05, .052 if m.close else .08):
         m.add(rbox("HOOD FIN", "plastic", (.034, 2 * h - .06, .006), (0, 0, 0), .002, 1).moved(np.array([[.88, 0, .47], [0, 1, 0], [-.47, 0, .88]]), (x, 0, z + .010)))
     m.add(*(rbox("HOOD RIB", "plastic", (x1 - x0 - .08, .018, .020), ((x0 + x1) / 2, y, z + .012), .004, 1) for y in (-h * .36, h * .36)))
@@ -385,10 +416,8 @@ def fenders(m, v, q):
     if m.light:
         m.two(slab("FENDER", "body", o, SIDE, y0, yo))
         return
-    b = ext(o, SIDE, y0, yo, .006)
-    lip = np.concatenate([P + (P - inn) * .0, (P + (inn - P) * 2.3)[::-1]])
-    b = join(b, ext(lip, SIDE, yo - .030, yo, .008), .012)
-    m.two(cast("FENDER", "body", b, .008, tol=1.0, even=1))
+    lip = np.concatenate([P[1:-1] * 1.0, (P + (inn - P) * 2.4)[1:-1][::-1]])
+    m.two(slab("FENDER", "body", o, SIDE, y0, yo - .002, .012), slab("FENDER", "body", lip, SIDE, yo - .034, yo, .010))
     m.two(slab("FENDER LINER", "blackpaint", np.concatenate([inn + (inn - P) * .02, (inn + (inn - P) * .25)[::-1]]), SIDE, y0 + .01, yo - .035, .002))
     # the lamps that light the way, on the fender's front
     for s, i in ((1, "dipped.L"), (-1, "dipped.R")):
@@ -426,9 +455,6 @@ def heavy_place(m, v):
         a, _n = hit(f, (xd, s * 3, o.z0 + .40), (0, -s, 0), 5)
         b, _n = hit(f, (xd, s * 3, o.z0 + 1.15), (0, -s, 0), 5)
         m.add(L.grab(m, [a - [0, s * .004, 0], a + [0, s * .065, 0], b + [0, s * .065, 0], b - [0, s * .004, 0]], .0125))
-    if m.near:
-        stack(m, o.x0 - .10, -o.half - .13, q.hood - .30, v.top + .02)
-        intake(m, o.x0 - .10, o.half + .13, q.hood - .30, v.top - .06)
 
 
 def roof_mounts(v):
@@ -436,4 +462,4 @@ def roof_mounts(v):
     return {"roof_front": Mount((o.x1 - o.rake - .24, 0.0, v.top + .004), half=o.half - o.lean - .10), "roof_rear": Mount((o.x0 + o.back + .13, 0.0, v.top + .004), half=o.half - o.lean - .12)}
 
 
-MODULES = (Body("big_heavy", "Heavy truck", heavy, asks=ASKS), Place("heavy_cab", "Closed cab in the middle", heavy_place, asks=ASKS, mounts=roof_mounts))
+MODULES = (Body("big_heavy", "Heavy truck", heavy, asks=ASKS), Weight("heavy_weight", "Cast round the rear wheels", heavy_weight, asks=ASKS), Drive("heavy_diesel", "Diesel", heavy_drive, asks=ASKS), Place("heavy_cab", "Closed cab in the middle", heavy_place, asks=ASKS, mounts=roof_mounts))

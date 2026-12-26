@@ -132,7 +132,6 @@ def hull_of(o: Cab) -> Sd:
                 [.02, .10, .10, .5, .10, .12, .8, .10, .5])
     H = o.half
     R = o.round_
-    front = [(o.x1 - o.bow - R * .55 * k ** 2.2 * 1.8, y) for y, k in ((H, 1.0),)]
     n = 21
     ys = np.linspace(-H, H, n)
     fx = o.x1 - o.bow * (np.abs(ys) / H) ** 2
@@ -140,7 +139,6 @@ def hull_of(o: Cab) -> Sd:
     zt = o.z1 + .3
     t = o.lean / (o.z1 - o.z0 - .2)
     face = soft([(-H, o.z0 - .2), (H, o.z0 - .2), (H, o.z0 + .2), (H - t * (zt - o.z0 - .2), zt), (-H + t * (zt - o.z0 - .2), zt), (-H, o.z0 + .2)], [0, 0, 1.2, 0, 0, 1.2])
-    assert front
     # the plan's front goes back with the windscreen: sheared along x with the height
     P_ = ext(plan, TOP, o.z0 - 1, o.z1 + 1, 0)
     sh = o.rake / (o.z1 - .10 - o.z0 - .30)
@@ -206,7 +204,7 @@ def shell(m, o: Cab):
             far = (o.x0 + (o.x1 - o.x0) * .45, o.x1 + 1)
         e = ext(q, F, *far, 0)
         s = less(s, e.both() if F is SIDE else e, .010)
-    m.add(cast("CAB", o.mat, s, .0085 if m.close else .012, tol=1.0, even=2))
+    m.add(cast("CAB", o.mat, s, .0095 if m.close else .012, tol=1.2, even=0))
     for n, (q, F, w) in W.items():
         for y in ((1, -1) if F is SIDE else (w,)):
             pane(m, n, f, q, F, y, .016 if n != "ROOF" else .012, .055)
@@ -305,11 +303,9 @@ def mirrors(m, o: Cab, f, z=None, reach=.30):
         slope = o.rake / (o.z1 - .10 - o.z0 - .30)
         x = o.x1 - o.bow - .075 - slope * (z + .20 - o.z0 - .3)
         p, _n = hit(f, (x, s * 2, z + .20), (0, -s, 0))
-        q, _n = hit(f, (x + slope * .36, s * 2, z - .16), (0, -s, 0))
         out = p[1] + s * reach
         mirror(m, (x + .06, out, z + .02), (-1, -s * .30, 0), arm=[p, (x + .06, out, z + .20), (x + .075, out, z + .02)])
-        m.add(*(rbox("MIRROR FOOT", "blackpaint", (.05, .016, .05), r + [0, s * .004, 0], .004, 1) for r in (p,)))
-        assert q is not None
+        m.add(rbox("MIRROR FOOT", "blackpaint", (.05, .016, .05), p + [0, s * .004, 0], .004, 1))
 
 
 def roof_bars(m, o: Cab, n=7, wide=None):
@@ -347,4 +343,3 @@ def sun_wiper_lamps(m, o: Cab, f, names=("work_a", "work_b")):
     for s, i in ((1, names[0]), (-1, names[1])):
         x = o.x1 - o.rake - .20
         L.work(m, i, (x + .10, s * (o.half - o.lean - .16), o.z1 + .065), (1, s * .15, -.45))
-    assert math.pi and Cab

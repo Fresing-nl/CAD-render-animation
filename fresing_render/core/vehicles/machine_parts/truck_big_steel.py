@@ -1,0 +1,286 @@
+"""Forklifts of 25 – 45 t for steel and stone (task 0891c, group B): a long frame with a deck one walks on, the cab high up in front with a grid before its
+glass, a bonnet and a heavy tail, or a flat one; a low cab for going into ships. Sizes: ``tasks/0891/REF-trucks-big.md``."""
+from __future__ import annotations
+
+from types import SimpleNamespace as NS
+
+import numpy as np
+
+from ..machine_frame import Body, Drive, Mount, Place, Weight
+from . import _lift as L
+from . import truck_big_cab as C
+from ._lift import (FLAT, FRONT, SIDE, TOP, K, arc, bolt, cast, drawn, ext, few, grown, less, meet, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned)         # noqa: F401
+from .truck_big import ASKS, arch_of, drive_axle, eye, fin, flanged, grip_plate, head, intake, m_tail, name_on, rail, stack, steer_axle, tread
+from .truck_big_cab import Cab, hit, skin
+
+
+def lines(v) -> NS:
+    R, W, wb = v.tyre_r, v.width / 2, v.wheelbase
+    deck = 2 * R + .07
+    q = NS(W=W, R=R, wb=wb, deck=deck, sill=v.under + .02, inner=W - 2 * v.tyre_w - .07, tail=v.rear, arch=v.rear_r + .11, hood=v.deck, low=v.floor < deck)
+    x1, x0 = v.seat[0] + v.room[0] / 2, v.seat[0] - v.room[0] / 2
+    q.beam = min(q.inner, .80)
+    q.half = min(v.room[1] / 2, q.beam + .02)
+    q.x0, q.x1, q.base = x0, x1, v.floor - C.WALL
+    q.step0 = -R - .33                                                # behind the skirt of the fender
+    q.step1 = q.step0 - .80
+    q.cw = -wb + v.rear_r + .62                                       # the counterweight's front, at the ground
+    q.cw1 = -wb + .10                                                 # … at its top
+    q.back = x0 - .03
+    q.hw = q.half + .02                                               # half the bonnet
+    return q
+
+
+def cab_of(v, top, low=False) -> Cab:
+    q = lines(v)
+    return Cab(q.x0, q.x1, q.base, top, q.half, lean=.05, rake=.20 if low else .26, back=.05, bow=.09, round_=.17, sill=.40, front=.20, roof=.085, mat="greypaint", split=.46, grid=True)
+
+
+@drawn("body")
+def steel(m, v, flat=False):
+    q = lines(v)
+    W, R, wb = q.W, q.R, q.wb
+    wall = W - .50                                                   # the frame's side behind the steps
+    d = q.deck
+    front = q.cw1 + .02
+    # ---- the frame's upper part: the deck's box, from the front wheels to the counterweight
+    side = soft([(front - .3, q.sill), (-R - .06, q.sill), (-R - .06, 1.5 * R), (-R + .05, d - .16), (.08, d - .16), (.08, d - .02), (front - .3, d - .02)], [0, .03, .1, .06, .03, .03, 0])
+    f = meet(ext(side, SIDE, -3, 3, 0), ext(rect(front - .3, -wall, 1, wall, .02, 3), TOP, -1, 4, 0), .018)
+    b = f
+    if m.near:
+        b = less(b, ext(rect(front - 1, -q.beam + .10, .02, q.beam - .10, .03, 3), TOP, q.sill + .15, d - .10 if q.x1 > -R else 4, .01), .01)
+        if q.low:                                                    # the low cab stands in a well between the wheels
+            b = less(b, ext(rect(q.x0 - .06, -q.half - .02, 1.5, q.half + .02, .03, 3), TOP, q.base - .06, 4, .01), .012)
+        b = less(b, ext(rect(-1.1, -q.beam + .06, 1.5, q.beam - .06, .03, 3), TOP, d - .55, 4, .01), .012)             # the room for the tilting cylinders
+    m.add(cast("DECK BOX", "body", b, .013, tol=1.2, even=1.6) if m.near else cast("DECK BOX", "body", f, .03))
+    for s in L.BOTH:                                                 # the plate one walks on, to the machine's edge
+        o = rounded([(front, q.hw + .012), (-R * .40, q.hw + .012 if q.x1 > -R * .4 else q.beam - .04), (-R * .40, W - .03), (front, W - .03)], .03, 3)
+        o = np.asarray(o) * [1, s]
+        grip_plate(m, o if s > 0 else o[::-1], d + .004)
+        m.add(slab("DECK EDGE", "body", rounded([(front - .02, d - .10), (-R * .5, d - .10), (-R * .5, d + .010), (front - .02, d + .010)], .012, 3), SIDE, *sorted((s * (W - .050), s * (W - .012))), .008))
+    fenders(m, v, q)
+    # ---- the tank with its door, the running board under it
+    t0, t1 = q.step1 - .02, q.cw + .10
+    if t0 - t1 > .35:
+        y = W - .10
+        o = soft([(t1 - .24, q.sill + .10), (t0, q.sill + .10), (t0, d - .28), (t0 - .08, d - .20), (t1 - .34, d - .20)], [0, .04, .05, .05, 0])
+        for s in L.BOTH:
+            m.add(slab("TANK", "body", o, SIDE, *sorted((s * (wall - .05), s * y)), .022))
+            if m.near:
+                lo, hi = q.sill + .20, d - .36
+                xx = t0 - .12 - min(.55, (t0 - t1) * .6)
+                flanged(m, "TANK DOOR", "body", rounded([(xx, lo), (t0 - .12, lo), (t0 - .12, hi), (xx, hi)], .04, 5), y, s)
+                m.add([L.laid(k, L.against((xx - .09, s * y, hi - .02), (0, s, 0))) for k in L.sticker("warn", .06)])
+        if m.near:                                                    # filler caps on the tank
+            for i, x in enumerate((t0 - .20, t0 - .34)):
+                m.add(revolve("FILLER CAP", "plastic" if i else "zinc", [(0, .050), (.036, .050), (.044, .042), (.044, .010), (.052, .006), (.052, 0)], 28 if m.close else 14, "z").moved(t=(x, W - .28, d - .20)))
+    for s in L.BOTH:
+        tread(m, q.cw + .06, q.step0 - .02, W - .34, W + .0, q.sill + .05, s)
+        n = max(3, int(round((d - q.sill) / .33)))
+        for k in range(1, n):                                         # the steps between the skirt and the tank
+            z = q.sill + .05 + (d - q.sill - .05) * k / n
+            tread(m, q.step1 + .012, q.step0 - .012, wall - .002, W - .06 - .20 * k / n, z, s)
+        if m.near:
+            m.add(slab("STEP SIDE", "body", np.asarray(rounded([(wall - .02, q.sill + .03), (W - .06, q.sill + .03), (W - .20, d - .01), (wall - .02, d - .01)], .03, 3)) * [s, 1], FRONT, q.step1 - .004, q.step1 + .010, .003))
+    bonnet(m, v, q, flat)
+    if m.near:
+        rails(m, v, q)
+    name = "FR %d" % round(v.lifts * 10)
+    x = (q.back + q.cw1) / 2
+    for s in L.BOTH:
+        if m.near:
+            m.add([L.laid(p.moved(t=(-L.wide(name, .15) / 2, -.075, 0)), L.against((x, s * (q.hw + .0012), d + (q.hood - d) * .46), (0, s, 0))) for p in L.letters(name, .15, "white", .17, .0010, .12)])
+    m.box(front, -R - .1, wall, q.sill, d), m.box(q.cw1, q.back, q.hw, d, q.hood)
+    for s in L.BOTH:
+        m.box(-R - .3, R * .7, (W - q.inner) / 2, d - .06, d, s * (W + q.inner) / 2)
+
+
+def fenders(m, v, q):
+    """A folded cover over the twin wheels, its rear skirt down to the running board."""
+    R, W, d, y0 = q.R, q.W, q.deck, q.inner - .03
+    P = [(R * .86, d - .30), (R * .52, d + .004), (-R * .50, d + .004), (-R - .15, R * 1.28), (-R - .30, q.sill + .02)]
+    a = soft([*P, *[(x, z) for x, z in ((-R - .335, q.sill + .02), (-R - .19, R * 1.30), (-R * .50 - .03, d + .038), (R * .52 + .02, d + .038), (R * .86 + .035, d - .285))]], [.004, .10, .10, .16, .004, .004, .20, .14, .14, .004])
+    lip = soft([(R * .80, d - .30), (R * .50, d - .035), (-R * .49, d - .035), (-R - .105, R * 1.26), (-R - .25, q.sill + .02), (-R - .335, q.sill + .02), (-R - .19, R * 1.30), (-R * .50 - .03, d + .038), (R * .52 + .02, d + .038), (R * .86 + .035, d - .285)],
+               [.004, .09, .09, .15, .004, .004, .20, .14, .14, .004])
+    m.two(slab("FENDER", "body", a, SIDE, y0, W, .008), slab("FENDER", "body", lip, SIDE, W - .035, W + .004, .010))
+    for s, i in ((1, "dipped.L"), (-1, "dipped.R")):
+        head(m, i, (R * .48, s * (W - .34), d + .115), s)
+    if m.near:
+        o = rounded([(-R * .38, y0 + .12), (R * .30, y0 + .12), (R * .30, W - .10), (-R * .38, W - .10)], .03, 3)
+        for s in L.BOTH:
+            k = np.asarray(o) * [1, s]
+            grip_plate(m, k if s > 0 else k[::-1], d + .040, "rubber")
+
+
+def bonnet(m, v, q, flat):
+    """The engine's bonnet, its long edges bevelled, cooling slots in its sides, the air through its top."""
+    x0, x1, h, d, z = q.cw1 - .05, q.back, q.hw, q.deck, q.hood
+    o = soft([(-h, d - .02), (h, d - .02), (h, z - .20), (h - .17, z), (-h + .17, z), (-h, z - .20)], [0, 0, .06, .05, .05, .06])
+    m.add(slab("BONNET", "body", o, FRONT, x0, x1, .018) if m.near else rbox("BONNET", "body", (x1 - x0, 2 * h, z - d), ((x0 + x1) / 2, 0, (z + d) / 2), 0, 0))
+    if m.light:
+        return
+    long = x1 - x0
+    for s in L.BOTH:
+        a, b = x1 - .13 - long * .28, x1 - .10
+        m.add(L.vents(((a + b) / 2, s * (h + .001), d + (z - .2 - d) * .55), (0, s, 0), (-s, 0, 0), b - a, max((z - .22 - d) * .66, .10), 6))
+        m.add(L.seam((x1 - .16 - long * .28, s * (h + .0005), d + .02), (x1 - .16 - long * .28, s * (h + .0005), z - .21), (0, s, 0)))
+        for x in (x0 + .30, x1 - .35):
+            m.add(few(rbox("BONNET LATCH", "rubber", (.05, .022, .11), (x, s * (h + .010), z - .27), .008, 2)))
+    xa, xb = x0 + .12, x1 - .30
+    m.add(slab("BONNET GRILLE", "plastic", rect(xa, -h + .24, xb, h - .24, .04, 4), TOP, z - .01, z + .016, .006, holes=[rect(xa + .04, -h + .28, xb - .04, h - .28, .02, 3)]), slab("BONNET GRILLE", "dark", rect(xa + .03, -h + .27, xb - .03, h - .27, .02, 3), TOP, z - .008, z + .004, 0))
+    for x in np.arange(xa + .07, xb - .05, .060 if m.close else .09):
+        m.add(rbox("BONNET FIN", "plastic", (.040, 2 * h - .57, .006), (0, 0, 0), .002, 1).moved(np.array([[.88, 0, .47], [0, 1, 0], [-.47, 0, .88]]), (x, 0, z + .010)))
+
+
+def rails(m, v, q):
+    """The rails along the deck, a high one at the steps."""
+    W, d = q.W, q.deck
+    y = W - .07
+    xa, xb = q.step1 - .05, q.cw1 + .12
+    for s in L.BOTH:
+        rail(m, [(xa, s * y, d + .01), (xa, s * y, d + .92), (xb, s * y, d + .92), (xb, s * y, d + .01)], .019, bend=.10)
+        rail(m, [(xa + .003, s * y, d + .48), (xb - .003, s * y, d + .48)], .014)
+        n = 1 if xa - xb < 1.7 else 2
+        for x in np.linspace(xa, xb, n + 2)[1:-1]:
+            rail(m, [(x, s * y, d + .01), (x, s * y, d + .915)], .015)
+        for x in np.linspace(xa, xb, n + 2):
+            m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.036, .012), (.042, .006), (.042, -.004), (0, -.004)], 22, "z").moved(t=(x, s * y, d + .008)))
+        rail(m, [(q.step0 + .02, s * (W - .05), d + .04), (q.step0 + .02, s * (W - .05), d + .80), (q.step0 + .02, s * (q.half + .10), d + .80)] if not q.low else [(q.step0 + .02, s * (W - .05), d + .04), (q.step0 + .02, s * (W - .05), d + .80), (q.step0 + .24, s * (W - .05), d + .80), (q.step0 + .24, s * (W - .05), d + .04)], .017)
+
+
+# --------------------------------------------------------------------------------------------- the tail
+def tail_(m, v, flat):
+    q = lines(v)
+    W, X, wb = q.W, q.tail, q.wb
+    z1 = q.deck + .03 if flat else q.hood + .14
+    side = soft([(q.cw, q.sill), (q.cw1 + .02, z1), (X + .34, z1), (X + .05, z1 - .26), (X, z1 - .55), (X, .62), (X + .16, v.under + .10), (-wb, v.under + .10), (-wb + .3, q.sill)], [.05, .08, .14, .16, .10, .10, .10, 0, 0])
+    plan = soft([(q.cw + .1, -W + .015), (q.cw + .1, W - .015), (-wb - .30, W - .015), (X + .02, W * .66), (X, 0), (X + .02, -W * .66), (-wb - .30, -W + .015)], [0, 0, .30, .22, 0, .22, .30])
+    c = .20 if flat else .30
+    face = soft([(-W, -.2), (W, -.2), (W, z1 - c), (W - c * .85, z1 + .001), (-W + c * .85, z1 + .001), (-W, z1 - c)], [0, 0, .08, .07, .07, .08])
+    f = meet(meet(ext(side, SIDE, -4, 4, 0), ext(plan, TOP, -2, 6, 0), .030), ext(face, FRONT, -20, 4, 0), .030)
+    arch = arch_of(v, q)
+    w = less(f, ext(arch, SIDE, v.clear - .03, 4, .02).both(), .018)
+    zl = q.deck - .18
+    if m.near:
+        w = less(w, ext(rect(-wb - v.rear_r * .4, -1, 4, z1 - .16, .05, 3), SIDE, -W + .55, W - .55, 0), .012)
+        zb = .82
+        grille = soft([(-W * .42, zb), (W * .42, zb), (W * .42, zl - .12), (-W * .42, zl - .12)], .05)
+        w = less(w, ext(grille, FRONT, X - 1, X + .10, .01), .016)
+        for s in L.BOTH:                                              # the lamps' boxes at the corners, looking back
+            w = less(w, ext(rect(s * W * .60 - .17, zl - .06, s * W * .60 + .17, zl + .06, .03, 4), FRONT, X - 1, X + .20, .01), .012)
+        w = less(w, rod((X + .10, 0, .5), (X + .10, 0, zb + .02), .034), .004)
+    m.add(cast("COUNTERWEIGHT", "body", w, .015, tol=1.6, even=1.8) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
+    if m.light:
+        return
+    # ---- the cooler's grid at the back
+    g = grown(grille, -.004)
+    m.add(slab("REAR GRILLE", "dark", g, FRONT, X + .086, X + .094, 0))
+    x0, x1, z0, z2 = -W * .42, W * .42, zb, zl - .12
+    for y in np.arange(x0 + .035, x1 - .02, .055 if m.close else .09):
+        m.add(rbox("REAR GRILLE BAR", "blackpaint", (.024, .008, z2 - z0 - .01), (X + .072, y, (z0 + z2) / 2), .003, 1))
+    for z in np.linspace(z0, z2, 5)[1:-1]:
+        m.add(rbox("REAR GRILLE BAR", "blackpaint", (.014, x1 - x0 - .01, .014), (X + .080, 0, z), .003, 1))
+    for s in L.BOTH:
+        m.add(rbox("LAMP BACK", "blackpaint", (.05, .33, .115), (X + .19, s * W * .60, zl), .01, 1))
+        m_tail(m, "tail", (X + .165, s * W * .60, zl), (-1, 0, 0), s, .28, .085)
+        eye(m, X + .62 if not flat else X + .50, s * (W - .62), z1 - .006, 1.7)
+        for x in (q.cw1 - .20,):
+            eye(m, x, s * (W - .62), z1 - .006, 1.7)
+    m.add(turned("TOW PIN", "zinc", [(0, 0), (.030, 0), (.030, .32), (0, .32)], 22).moved(L.UP, (X + .10, 0, zb - .12)))
+    text = "%d t" % round(v.lifts)
+    m.add([L.laid(p.moved(t=(-L.wide(text, .13) / 2, -.065, 0)), L.against((X - .0008, 0, zl + .02), (-1, 0, 0))) for p in L.letters(text, .13, "white", .17, .0010, .0)])
+    if m.near:
+        for s in L.BOTH:                                              # red and white along its lower edge: it swings out
+            for i in range(6):
+                y = s * (W * .47 + i * .055)
+                m.add(slab("EDGE MARK", "signal" if i % 2 else "ink", [(y, .665), (y + s * .055, .665), (y + s * .085, .745), (y + s * .03, .745)][:: s], FRONT, X - .0012, X + .004, 0) if y * s < W * .62 - .055 else None)
+
+
+@drawn("weight")
+def tail_high(m, v):
+    """A tail that stands above the bonnet, bevelled, a cooler's grid behind."""
+    tail_(m, v, False)
+
+
+@drawn("weight")
+def tail_flat(m, v):
+    """A tail as low as the deck: one sees over it."""
+    tail_(m, v, True)
+
+
+@drawn("drive")
+def engine(m, v):
+    """The frame in front with its axle, the steered axle, the exhaust and the air filter on the bonnet's side."""
+    q = lines(v)
+    R, b, d = q.R, q.beam, q.deck
+    k = R / .62
+    n = v.nose
+    o = soft([(-R - .5, q.sill + .03), (-R * .55, q.sill + .03), (-R * .42, R * .60), (n - .03, R * .60), (n, R * .72), (n, R * 1.985), (n - .22, d - .12), (-R - .5, d - .12)], [0, .06, .06, .04, .05, .06, .08, 0])
+    m.two(slab("FRAME BEAM", "greypaint", o, SIDE, b - .055, b, .006))
+    m.add(rbox("FRAME WALL", "greypaint", (.03, 2 * b - .10, d - q.sill - .20), (-R - .10, 0, (d + q.sill) / 2 - .02), .006, 1))
+    if m.near:
+        m.add(tube("CROSS TUBE", "greypaint", [(-R * .72, -b + .05, d - .32), (-R * .72, b - .05, d - .32)], .065, 22), rbox("VALVE BLOCK", "zinc", (.16, .46, .20), (-R + .02, -.04, R + .62), .012, 2),
+              *(tube("HOSE", "hose", [(-R + .10, y, R + .62), (-R + .24, y, R + .64), (-R * .3, y * .8, R + .42), (n - .20, y * .7, R + .34)], .013, 8, spline=4) for y in (-.20, -.13, -.06, .01, .08, .15)))
+    drive_axle(m, R, q.inner + .02, k)
+    steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .3), k)
+    if m.near:
+        x = q.back - .16
+        z = q.hood - .08
+        stack(m, q.cw1 + .16, -q.hw - .16, d + .02, (v.top if not q.low else q.hood + .75) - .10, .058)
+        # the air filter lying on its feet beside the bonnet, its snorkel up
+        y = q.hw + .20
+        m.add(turned("AIR FILTER", "plastic", [(0, .30), (.13, .30), (.145, .285), (.145, .20), (.150, .195), (.150, .180), (.145, .175), (.145, -.29), (.13, -.30), (0, -.30)], 40).moved(np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]]), (q.cw1 + .72, y, d + .22)))
+        m.add(*(rbox("FILTER FOOT", "blackpaint", (.04, .24, .09), (q.cw1 + .72 + s * .17, y, d + .055), .006, 1) for s in L.BOTH))
+        intake(m, q.cw1 + .72 + .20, y, d + .30, z + .52, .062)
+        assert x
+
+
+# --------------------------------------------------------------------------------------------- the cabs
+def cab_place(m, v, top, low):
+    o = cab_of(v, top, low)
+    f = C.shell(m, o)
+    C.fit_out(m, o)
+    m.box(o.x0, o.x1 - .1, o.half, o.z0, o.z1)
+    C.roof_bars(m, o, 9)
+    C.front_grid(m, o, f, 11)
+    if m.light:
+        return
+    C.mirrors(m, o, f, reach=.34)
+    q = lines(v)
+    if not low:                                                       # the pedestal it stands on
+        d = q.deck
+        m.add(slab("CAB PEDESTAL", "blackpaint", soft([(o.x0 + .06, d - .02), (o.x1 - .32, d - .02), (o.x1 - .22, o.z0 - .035), (o.x0 + .06, o.z0 - .035)], .02), SIDE, -o.half + .10, o.half - .10, .01))
+    for s in L.BOTH:
+        xd = o.x0 + (o.x1 - o.x0) * o.split - .09
+        a, _n = hit(f, (xd, s * 3, o.z0 + .36), (0, -s, 0), 5)
+        b, _n = hit(f, (xd, s * 3, o.z0 + 1.12), (0, -s, 0), 5)
+        m.add(L.grab(m, [a - [0, s * .004, 0], a + [0, s * .065, 0], b + [0, s * .065, 0], b - [0, s * .004, 0]], .0125))
+
+
+@drawn("cab")
+def high_place(m, v):
+    """A cab high above the wheels, bars before its windscreen and over its roof."""
+    cab_place(m, v, v.top, False)
+
+
+def ship_top(v) -> float:
+    return round(v.floor + 1.56, 3)
+
+
+@drawn("cab")
+def ship_place(m, v):
+    """A cab sunk between the wheels: under three metres, for a ship's decks."""
+    cab_place(m, v, ship_top(v), True)
+
+
+def mounts(low):
+    def of(v):
+        o = cab_of(v, ship_top(v) if low else v.top, low)
+        return {"roof_front": Mount((o.x1 - o.rake - .17, 0.0, o.z1 + .052), half=o.half - o.lean - .10), "roof_rear": Mount((o.x0 + o.back + .13, 0.0, o.z1 + .052), half=o.half - o.lean - .12)}
+    return of
+
+
+MODULES = (Body("steel_deck", "Long, with a deck to walk on", steel, asks=ASKS), Weight("steel_tail", "High behind the bonnet", tail_high, asks=ASKS), Weight("steel_flat", "Flat, one sees over it", tail_flat, asks=ASKS),
+           Drive("steel_diesel", "Diesel", engine, asks=ASKS), Place("steel_cab", "High cab with a grid", high_place, asks=ASKS, mounts=mounts(False)),
+           Place("ship_cab", "Low cab for ships", ship_place, asks=ASKS, mounts=mounts(True), roof=False, high=ship_top))
+assert skin and bolt and K and FLAT is not None and name_on and fin

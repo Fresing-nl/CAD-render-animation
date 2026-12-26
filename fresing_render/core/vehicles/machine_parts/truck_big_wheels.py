@@ -39,9 +39,9 @@ def rim(m, q, b, face, dish, hand=10, hand_r=.075):
     flat = q * .66
     s = 1 if dish > face else -1
     prof = out + [(q - .040, face), (flat + .035, dish - s * .028), (flat + .010, dish - s * .004), (flat, dish), (0, dish), (0, dish - t * 2), (q - .02, min(face, dish) - .03), (q - .02, -b * .80), (q + .018, -b * .90), (q + .004, -b * .80)]
-    m.add(turned("RIM", "wheelpaint", prof, n, 32))
+    m.add(turned("RIM", "rim", prof, n, 32))
     if m.near:
-        m.add(turned("LOCK RING", "wheelpaint", [(q - .010, b * .805), (q + .012, b * .84), (q + .014, b * .87), (q - .006, b * .85)], n, 32))
+        m.add(turned("LOCK RING", "rim", [(q - .010, b * .805), (q + .012, b * .84), (q + .014, b * .87), (q - .006, b * .85)], n, 32))
         if m.close:                                                    # the holes one reaches the inner tyre's valve through
             a, z = np.array([q - .040, face]), np.array([flat + .035, dish - s * .028])
             c, d = (a + z) / 2, z - a
@@ -101,7 +101,7 @@ def second(m, v):
     q, k = R * .455, R / .56
     m.add(K.tyre(R, w, q + .006, [(LUG, .1), (across(LUG), .1)], int(round(20 + 4 * min(k, 1.5))), deep=.030 * k, crown=.030, n=54 if m.close else 30 if m.near else 11, bulge=.012))
     n = 40 if m.close else 20 if m.near else 9
-    m.add(turned("RIM", "wheelpaint", [(q + .004, b * .80), (q + .018, b * .90), (q - .006, b * .86), (q - .016, b * .3), (q * .45, b * .2), (q * .45, -b * .5), (q - .016, -b * .5), (q - .016, -b * .80), (q + .018, -b * .90), (q + .004, -b * .80)], n))
+    m.add(turned("RIM", "rim", [(q + .004, b * .80), (q + .018, b * .90), (q - .006, b * .86), (q - .016, b * .3), (q * .45, b * .2), (q * .45, -b * .5), (q - .016, -b * .5), (q - .016, -b * .80), (q + .018, -b * .90), (q + .004, -b * .80)], n))
 
 
 @drawn("wheel")
@@ -114,7 +114,7 @@ def rough(m, v):
     dish = b * (.12 if front else .34)
     n = 60 if m.close else 32 if m.near else 11
     f = q * .60
-    m.add(turned("RIM", "wheelpaint", [(q + .002, b * .82), (q + .020, b * .90), (q + .013, b * .92), (q - .008, b * .87), (q - .014, b * .62), (q - .034, b * .50), (q - .038, b * .20), (f + .045, dish - .022), (f + .016, dish - .003), (f, dish), (0, dish), (0, dish - .022),
+    m.add(turned("RIM", "rim", [(q + .002, b * .82), (q + .020, b * .90), (q + .013, b * .92), (q - .008, b * .87), (q - .014, b * .62), (q - .034, b * .50), (q - .038, b * .20), (f + .045, dish - .022), (f + .016, dish - .003), (f, dish), (0, dish), (0, dish - .022),
                                     (q - .03, -b * .1), (q - .02, -b * .80), (q + .018, -b * .90), (q + .002, -b * .80)], n))
     hub, e = R * (.235 if front else .19), b * (.62 if front else .70)
     m.add(turned("HUB", "greypaint", [(0, e), (hub * .42, e), (hub * .50, e - .006), (hub * .52, e - .020), (hub * .88, e - .026), (hub, e - .040), (hub, dish + .02), (hub * 1.08, dish + .012), (hub * 1.08, dish), (0, dish)], 40 if m.close else 20 if m.near else 7))
