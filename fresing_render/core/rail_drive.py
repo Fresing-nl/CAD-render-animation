@@ -42,6 +42,7 @@ USED = 0.80                 # the share of the pull and the power that is used
 TURNS = 1.06                # wheels and motors have to be turned too: so much heavier it seems
 PUSHED = 40.0               # km/h with a wagon or a coach without a cab in front
 SIDE = 0.65                 # m/s² a bend may push aside
+ROOM = (12, 24, 48, 96, 192)   # m kept slow before and after a slow place, by how fast it is
 SLOWEST = 0.02              # m/s²: a train too heavy for its climb still moves
 
 
@@ -107,19 +108,26 @@ def from_text(text: str) -> Trip:
 
 
 def _num(v, words: str, least: float = 0.0, most: float = 1e9) -> None:
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not least <= v <= most:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not least <= v <= most:       # (NaN is never between them)
         raise _Bad(words)
+
+
+def _speed(v) -> None:
+    _num(v, "A speed is a number of km/h, 0 or more", most=1000.0)
+    if 0.0 < v < 0.1:
+        raise _Bad("A speed is at least 0.1 km/h, or 0: as fast as it may")
 
 
 def check(trip: Trip) -> None:
     """Refuses in words what is no trip."""
-    if not isinstance(trip.train, str) or not isinstance(trip.at.track, str):
+    if not isinstance(trip.train, str) or not isinstance(trip.at, Place) or not isinstance(trip.at.track, str) or \
+            not isinstance(trip.goals, tuple) or not all(isinstance(g, Goal) for g in trip.goals):
         raise _Bad("This is no trip of a train")
     _num(trip.at.m, "The place of the train needs a metre", -1e9)
     if trip.at.way not in (1, -1):
         raise _Bad("A train looks one way or the other along its track")
     _num(trip.wait, "A waiting time is a number of seconds, 0 or more", most=1e6)
-    _num(trip.speed, "A speed is a number of km/h, 0 or more", most=1000.0)
+    _speed(trip.speed)
     _num(trip.sway, "How much it sways is a number from 0 to 5", most=5.0)
     if len(trip.goals) > MOST:
         raise _Bad(f"At most {MOST} places in one trip")
@@ -129,7 +137,7 @@ def check(trip: Trip) -> None:
             raise _Bad(f"Place {i + 1} of the trip is no place")
         _num(g.m, f"Place {i + 1} of the trip needs a metre", -1e9)
         _num(g.wait, "A waiting time is a number of seconds, 0 or more", most=1e6)
-        _num(g.speed, "A speed is a number of km/h, 0 or more", most=1000.0)
+        _speed(g.speed)
     if trip.goals and trip.goals[-1].through:
         raise _Bad("The last place of a trip is where the train stops")
 
@@ -159,11 +167,21 @@ def train_of(text: str) -> RP.Train:
     except (TypeError, ValueError, RecursionError):
         d = None
     if isinstance(d, dict) and "axles" in d:
-        try:
-            return RP.of_axles(d["axles"], *(float(d.get(k, v)) for k, v in (("length", 0.0), ("mass", 0.0), ("gauge", 1.435))),
-                               name=str(d.get("name") or "Your model"), speed=float(d.get("speed", 0.0)), middle=float(d.get("middle", 0.0)))
-        except (TypeError, IndexError):
-            raise _Bad("A model on rails needs the place and the size of its wheels") from None
+        rows = d["axles"]
+        if not isinstance(rows, list) or not 1 <= len(rows) <= 400 or not all(isinstance(q, (list, tuple)) and len(q) >= 2 for q in rows):
+            raise _Bad("A model on rails needs the place and the size of its wheels")
+        for q in rows:
+            _num(q[0], "The place of a wheel is a number of metres", -1000.0, 1000.0)
+            _num(q[1], "The radius of a wheel is a number of metres, from 0.01 to 5", 0.01, 5.0)
+        for k, words, least, most in (("length", "The length of a model on rails is a number of metres, at most 1000", 0.0, 1000.0),
+                                      ("middle", "The middle of a model on rails is a number of metres", -1000.0, 1000.0),
+                                      ("mass", "The weight of a model on rails is a number of tonnes, 0 or more", 0.0, 1e6),
+                                      ("gauge", "The gauge of a model on rails is a number of metres, from 0.1 to 100", 0.1, 100.0)):
+            if k in d:
+                _num(d[k], words, least, most)
+        _speed(d.get("speed", 0.0))
+        return RP.of_axles(rows, float(d.get("length", 0.0)), float(d.get("mass", 0.0)), float(d.get("gauge", 1.435)),
+                           name=str(d.get("name") or "Your model"), speed=float(d.get("speed", 0.0)), middle=float(d.get("middle", 0.0)))
     from .vehicles import consist
     t = consist.read(text) if isinstance(d, dict) else None
     if t is None:
@@ -249,11 +267,12 @@ def pulling(train: RP.Train, v: float, held: float, climb: float, share: float =
     return min((force / train.mass - G * (0.002 + 3e-7 * kmh * kmh + 1e-3 * held + climb)) / TURNS, up)
 
 
-def _run(train: RP.Train, line: RP.Line, a: float, b: float, most: float, pushed: bool, notes: list) -> Run:
-    """The front goes from the metre ``a`` to ``b`` of the line, at most ``most`` m/s (0: no limit of its own)."""
+def _run(train: RP.Train, line: RP.Line, a: float, b: float, most: float, pushed: bool, notes: list, caps=()) -> Run:
+    """The front goes from the metre ``a`` to ``b`` of the line, at most ``most`` m/s (0: no limit of its own). ``caps`` = [(from metre, to metre,
+    m/s)] for the end that goes first."""
     way, D, L = (1 if b >= a else -1), abs(b - a), train.length
     down, soft = braking(train), SORTS[train.sort][2]
-    lo, hi = min(a, b) - L - 12.0, max(a, b) + 12.0
+    lo, hi = min(a, b) - L - ROOM[-1] - 2.0, max(a, b) + ROOM[-1] + 2.0
     line.ready(lo, hi)
     g = np.arange(lo, hi + 1.0, 1.0)
     k, cant = np.abs(line.bend(g)), -line.cant(g) * np.sign(line.bend(g)) / 1000.0 / 1.5     # (the outer rail higher helps)
@@ -262,13 +281,20 @@ def _run(train: RP.Train, line: RP.Line, a: float, b: float, most: float, pushed
     top = min(q for q in (train.speed / 3.6, most, PUSHED / 3.6 if pushed else 0.0, 1e3) if q > 0.0)
     allowed = np.minimum(allowed, top)
     n = int(math.ceil(L)) + 1
-    slow = _lowest(np.append(allowed, [allowed[-1]] * 10), n + 20)[10:]       # the whole train, and 10 m before and after
+    # the whole train, and before and after it 10 m and what it goes while a brake comes on
+    need, slow = 10.0 + 0.55 * soft * allowed, np.full(len(g), np.inf)
+    for least, m in zip((0, *ROOM), ROOM):
+        part = np.where((need > least) & (need <= m) if m < ROOM[-1] else need > least, allowed, np.inf)
+        slow = np.minimum(slow, _lowest(np.append(part, np.full(m, np.inf)), n + 2 * m)[m:])
     push = np.convolve(np.minimum(650.0 * k, 25.0), np.ones(n) / n)[:len(g)]     # a bend holds it back: so many per mille
     cells = int(min(max(D, 40), 200000)) if D > 0 else 1
     x = np.linspace(0.0, D, cells + 1)
     f = a + way * x
     i = np.clip((f - lo).astype(int), 0, len(g) - 2)
     vmax2 = np.minimum(slow[i], slow[i + 1]) ** 2
+    for m0, m1, v in caps:
+        lead, spare = f if way > 0 else f - L, 1.0 + 0.55 * soft * v
+        vmax2 = np.where((lead > min(m0, m1) - spare) & (lead < max(m0, m1) + spare), np.minimum(vmax2, v * v), vmax2)
     climb = way * (line.pos(f)[:, 2] - line.pos(f - L)[:, 2]) / L
     if train.row is not None and train.pull <= 0.0:
         notes.append("Nothing in this train has a motor: it moves by itself here")
@@ -381,7 +407,7 @@ class _Planner:
         self.front = 0.0
         self.rear = self._rear(self.line, self.front)
         if left and self.rear < self.line.first - 1e-6:
-            raise _Bad(f"The train is {T.length:.0f} m long, from its front there are {back:.0f} m of track behind it")
+            raise _Bad(f"The train is {T.length:.1f} m long, from its front there are {math.floor(10.0 * back) / 10.0:.1f} m of track behind it")
         self.stand |= {(n, d): v for _m, n, d, v in self.line.needs(self.rear, self.front)}    # (what lies under it is set for it)
         self._stay(trip.wait)
 
@@ -411,10 +437,8 @@ class _Planner:
         for g in goals:
             if g.track not in self.worked.tracks:
                 raise _Bad(f"Place {n + 1} of the trip: there is no track '{g.track}'")
-            if self.line.over(g.track, g.m, g.m):
-                for a, _b in self.line.over(g.track, g.m, g.m):
-                    if self.rear + 1e-6 < a < self.front - 1e-6 and not g.through:
-                        raise _Bad(f"Place {n + 1} of the trip lies under the train")
+            if g is goals[0] and any(self.rear + 1e-6 < a < self.front - 1e-6 for a, _b in self.line.over(g.track, g.m, g.m)):
+                why = "under"
         for first in (1, -1):
             end = self.line.place(self.front) if first > 0 else self.line.place(self.rear, False)
             here = end if first > 0 else replace(end, way=-end.way)
@@ -422,7 +446,7 @@ class _Planner:
             for g in goals:
                 r = self.worked.route(here, Place(g.track, g.m, g.way), turn_back=L + CLEAR, avoid=g.avoid)
                 if r is None:
-                    if self.worked.route(here, Place(g.track, g.m, g.way), turn_back=1.0, avoid=g.avoid) is not None:
+                    if why != "under" and self.worked.route(here, Place(g.track, g.m, g.way), turn_back=1.0, avoid=g.avoid) is not None:
                         why = f": there is one, but the track where it has to turn back is too short for its {L:.0f} m"
                     break
                 routes.append(r)
@@ -432,15 +456,21 @@ class _Planner:
                 cost += 0.0 if self.train.cabs[0 if first > 0 else 1] else 100.0
                 if best is None or cost < best[0]:
                     best = (cost, first, routes)
+        if best is None and why == "under":
+            raise _Bad(f"Place {n + 1} of the trip lies under the train, and there is no way round to it")
         if best is None:
+            on = {self.line.place(self.front).track, self.line.place(self.rear, False).track}
+            table = next((q.id for q in self.worked.nodes.values() if q.shape in TABLES and any(t.startswith(q.id + "/") for t in on)), "")
+            if table:
+                raise _Bad(f"The train stands on {self.worked.name(table)}: a trip begins on a track beside it")
             where = self.worked.name(goals[-1].track)
             raise _Bad(f"There is no way for this train to place {n + len(goals)} of the trip, on {where}{why}")
         _cost, dirn, routes = best
         self.routes += [(n + i, r) for i, r in enumerate(routes)]
-        top = min([g.speed for g in goals if g.speed > 0.0] or [0.0]) or self.trip.speed
-        top = min(top, self.trip.speed) if self.trip.speed > 0.0 else top
-        parts, sets, gone = [], [], 0.0
-        for r in routes:
+        parts, sets, caps, gone = [], [], [], 0.0
+        for g, r in zip(goals, routes):
+            if g.speed > 0.0:
+                caps.append((gone, gone + r.length, g.speed / 3.6))
             more = _parts(r)
             if parts and parts[-1].why == "end":
                 more[0] = Part([*parts.pop().legs, *more[0].legs], more[0].why, more[0].table)
@@ -450,12 +480,13 @@ class _Planner:
         prev, done = None, 0.0
         for p in parts:
             mine = [(m - done, *q) for m, *q in sets if done - 1e-6 <= m <= done + p.length + 1e-6]
-            dirn = self._part(p, dirn, prev, top / 3.6, mine)
+            slow = [(max(a - done, 0.0), b - done, v) for a, b, v in caps if b > done and a < done + p.length]
+            dirn = self._part(p, dirn, prev, slow, mine)
             done += p.length
             prev = p
         self._stay(goals[-1].wait)
 
-    def _part(self, p: Part, dirn: int, prev: Part | None, top: float, sets: list) -> int:
+    def _part(self, p: Part, dirn: int, prev: Part | None, slow: list, sets: list) -> int:
         """Drives one part of the way; gives which end goes first now (1 = its front)."""
         self.stand |= {(node, drive): pos for _m, node, drive, pos in sets}
         T, L, n = self.train, self.front - self.rear, None
@@ -495,7 +526,8 @@ class _Planner:
         more = 0.5 * L if p.why == "table" else 0.0        # (a turntable: its middle)
         to = end + more if dirn > 0 else self._front(line, end - more)
         if abs(to - self.front) > 1e-9:
-            run = _run(T, line, self.front, to, top, not T.cabs[0 if dirn > 0 else 1], self.notes)
+            run = _run(T, line, self.front, to, self.trip.speed / 3.6, not T.cabs[0 if dirn > 0 else 1], self.notes,
+                       [(base + dirn * a, base + dirn * b, v) for a, b, v in slow])
             self.stretches.append(Stretch(self.t, self.t + run.seconds, line, self.front, to, run))
             self.t += run.seconds
         self.line, self.front, self.rear = line, to, self._rear(line, to)
@@ -605,7 +637,7 @@ def blades(worked, passes: list, start: dict) -> dict:
         now, free, keys = float(start.get(key, 0)), 0.0, []
         for a, b, pos in mine:
             if pos != now:
-                if a - free < need and not keys:           # no time for it: it stood so from the beginning
+                if a - free < need and a == mine[0][0]:           # no time for it: it stood so from the beginning
                     keys = [(0.0, float(pos))]
                 else:
                     end = min(max(a - EARLY, free + need), max(a, free))
@@ -639,7 +671,7 @@ class Ride:
         self.blades = blades(worked, self.passes, start)
         self.bridges = bridges(worked, turned, [q.move for q in stretches if q.move is not None], start)
         self.notes = list(dict.fromkeys([*train.notes, *notes, *self._fits()]))
-        self._rock = {}
+        self._rock, self._bumps = {}, {}
 
     def _swept(self):
         """(stretch, from, to): the metres of each stretch's line the train comes over."""
@@ -736,11 +768,20 @@ class Ride:
         return Frames(self, times)
 
     # ---- swaying
-    def rock(self, k: int):
-        """How vehicle ``k`` sways, every 1/``RATE`` s from the start: (roll, nod, lift) – its top to the right, its front up, metres."""
-        if k not in self._rock:
-            self._rock[k] = _rock(self, k)
-        return self._rock[k]
+    def rock(self, k: int, t) -> np.ndarray:
+        """How vehicle ``k`` sways at the seconds ``t``, n x 3: its top to the right, its front up (rad), metres up. Worked out ``BLOCK`` rows at a time,
+        so that a long wait costs nothing."""
+        t = np.asarray(t, float)
+        x = np.clip(t, 0.0, self.seconds) * RATE
+        i = x.astype(np.int64)
+        out = np.zeros((len(t), 3))
+        for b in np.unique(i // BLOCK):
+            if (k, b) not in self._rock:
+                self._rock[k, b] = _rock(self, k, int(b))
+            m = np.nonzero(i // BLOCK == b)[0]
+            rows, j = self._rock[k, b], i[m] - b * BLOCK
+            out[m] = rows[j] + (rows[j + 1] - rows[j]) * (x[m] - i[m])[:, None]
+        return out
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -748,6 +789,7 @@ class Ride:
 # --------------------------------------------------------------------------------------------------------------------
 
 RATE = 60.0                 # rows a second
+BLOCK = 6000                # rows worked out at a time
 # How far a body leans out per m/s² that pushes it aside, of 1 g [as measured on usual coaches: 0.2 – 0.4], and how much of the bumps it feels
 SOFT = {"goods": (0.20, 1.0), "coaches": (0.35, 0.8), "set": (0.30, 0.8), "tram": (0.25, 1.0), "own": (0.0, 0.0)}
 NOD = 0.04                  # rad per g of braking
@@ -760,9 +802,9 @@ DIP, SIDEWAYS, WIDE = 0.010, 0.006, 1.2     # at a joint: m down, rad aside, m t
 RAIL = 25.0                 # m between the joints of an old, bolted track
 
 
-def _bumps(ride: Ride, q: Stretch, lo: float, hi: float) -> tuple:
+def _bumps(ride: Ride, q: Stretch) -> tuple:
     """(metres, which side) of every rail joint and turnout on the line of a stretch."""
-    rows = []
+    rows, lo, hi = [], min(q.a, q.b) - 1.03 * ride.train.length - 5.0, max(q.a, q.b) + 5.0
     for tid, a, b, d in q.line.cut(lo, hi):
         w = ride.worked.tracks[tid]
         if w.type.age == "old":
@@ -775,11 +817,16 @@ def _bumps(ride: Ride, q: Stretch, lo: float, hi: float) -> tuple:
     return np.array([r[0] for r in rows]), np.array([r[1] for r in rows])
 
 
+def _lasts(hz: float, dies: float) -> int:
+    """Rows until a bump has died out."""
+    return int(7.0 / (dies * 2.0 * math.pi * hz) * RATE)
+
+
 def _spring(x, hz: float, dies: float):
-    """What a mass on a spring does when its foot goes as ``x`` (a row each 1/RATE s; before it as at first)."""
+    """What a mass on a spring does when its foot goes as ``x`` (a row each 1/RATE s); right from the row ``_lasts`` on."""
     w = 2.0 * math.pi * hz
     wd = w * math.sqrt(1.0 - dies * dies)
-    t = np.arange(int(7.0 / (dies * w) * RATE)) / RATE
+    t = np.arange(_lasts(hz, dies)) / RATE
     h = np.exp(-dies * w * t) * np.sin(wd * t)
     h /= h.sum()
     y = x - x[0]
@@ -787,14 +834,15 @@ def _spring(x, hz: float, dies: float):
     return x[0] + np.fft.irfft(np.fft.rfft(y, n) * np.fft.rfft(h, n), n)[:len(y)]
 
 
-def _rock(ride: Ride, k: int) -> np.ndarray:
+def _rock(ride: Ride, k: int, block: int) -> np.ndarray:
+    """The rows of one block, and the first of the next."""
     T, v = ride.train, ride.train.vehicles[k]
-    n = int(math.ceil(ride.seconds * RATE)) + 2
-    out = np.zeros((n, 3))
+    before = max(_lasts(*ROLLS), _lasts(*NODS))            # what came before still swings: so many rows
+    out = np.zeros((before + BLOCK + 1, 3))
     lean, feel = SOFT[T.sort]
     if ride.sway <= 0.0 or not (lean or feel):
-        return out
-    t = np.arange(n) / RATE
+        return out[before:]
+    t = np.clip((block * BLOCK - before + np.arange(len(out))) / RATE, 0.0, ride.seconds)
     s, speed, acc = ride.motion(t)
     u = T.middle(k)
     feet = [u + v.u_of(q) for q in v.on] or [u]
@@ -807,7 +855,7 @@ def _rock(ride: Ride, k: int) -> np.ndarray:
         line.ready(min(lo, float(x.min()) - T.length), max(hi, float(x.max())))
         out[i, 0] = lean * (speed[i] ** 2 * line.bend(x + u) + G * line.cant(x + u) / 1000.0 / 1.5) / G
         out[i, 1] = NOD * acc[i] / G
-        at, side = _bumps(ride, q, lo, hi)
+        at, side = ride._bumps.get(id(q)) or ride._bumps.setdefault(id(q), _bumps(ride, q))
         lift, over = [], []
         for f in feet:
             p = line.pos(x + f)
@@ -825,7 +873,7 @@ def _rock(ride: Ride, k: int) -> np.ndarray:
         out[i, 2] = feel * 0.5 * (lift[0] + lift[-1])
     for j, how in enumerate((ROLLS, NODS, NODS)):
         out[:, j] = _spring(out[:, j], *how)
-    return ride.sway * out
+    return ride.sway * out[before:]
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -871,12 +919,9 @@ class Frames:
         p, R = self._all(lambda st: {"": st.body(k)})[""]
         if not sway or self.ride.sway <= 0.0:
             return p, R
-        rows = self.ride.rock(k)
-        x = np.minimum(self.t * RATE, len(rows) - 1.0)
-        i = np.minimum(x.astype(int), len(rows) - 2)
-        roll, nod, lift = (rows[i] + (rows[i + 1] - rows[i]) * (x - i)[:, None]).T
+        roll, nod, lift = self.ride.rock(k, self.t).T
         way = self.ride.train.vehicles[k].way
-        cr, sr, cn, sn, o = np.cos(way * roll), np.sin(way * roll), np.cos(way * nod), np.sin(way * nod), np.zeros(len(x))
+        cr, sr, cn, sn, o = np.cos(way * roll), np.sin(way * roll), np.cos(way * nod), np.sin(way * nod), np.zeros(len(self.t))
         lean = np.stack([np.stack([o + 1.0, o, o], -1), np.stack([o, cr, -sr], -1), np.stack([o, sr, cr], -1)], 1)
         tip = np.stack([np.stack([cn, o, -sn], -1), np.stack([o, o + 1.0, o], -1), np.stack([sn, o, cn], -1)], 1)
         new = R @ lean @ tip
@@ -949,6 +994,10 @@ def fork(worked, place: Place, far: float, stand: dict | None = None, skip: floa
                 ways.append((tuple(straight), Place(tid, float(a + d * x), d)))
             if len(ways) < 2 or i and x < 1e-6 and ways[-1][1].track == tid and straight is None:
                 continue
+            if straight is not None and worked.nodes[node].shape == "three_way":     # its second pair of blades is a part of the choice
+                more = fork(worked, ways[-1][1], worked.nodes[node].row.shift + 1e-6, {**stand, **{(q, k): v for q, k, v in straight}}, 1e-3)
+                if more is not None and more.node == node:
+                    ways[-1:] = [(tuple(dict.fromkeys((*straight, *needs))), p) for needs, p in more.ways]
             here = worked.tracks[tid].at(np.array([a + d * x]))
             left = []
             for needs, p in ways:
@@ -968,48 +1017,58 @@ def other_way(worked, trip: Trip, node: str, train: RP.Train | None = None) -> T
     At a turnout with three ways: the next one to the right, then again from the left. ``ValueError`` in words when there is none."""
     train = train or train_of(trip.train)
     ride = drive(worked, trip, train)
-    why = f"The train does not come through {worked.name(node)}" if node in worked.nodes else f"There is no turnout '{node}'"
+    met = _choices(worked, ride, node)
+    if not met:
+        if node not in worked.nodes:
+            raise _Bad(f"There is no turnout '{node}'")
+        if any(q == node for _n, r in ride.routes for _m, q, *_x in r.sets):
+            raise _Bad(f"The train comes from behind at {worked.name(node)}: there is only one way on")
+        raise _Bad(f"The train does not come through {worked.name(node)}")
+    n, f = met[0]
+    goals, k, was = list(trip.goals), n, False
+    if goals[k].through and _behind(worked, node, goals[k]):                 # it was put there by an earlier click
+        del goals[k]
+        was = True
+    elif k and goals[k - 1].through and _behind(worked, node, goals[k - 1]):
+        k -= 1
+        del goals[k]
+        was = True
+    for step in range(1, len(f.ways)):
+        needs, p = f.ways[(f.now + step) % len(f.ways)]
+        q = _clear(worked, node, p, needs)
+        for own in ((False, True) if was else (True,)):    # first without a place on the way: perhaps it was only the last click
+            put = [replace(goals[k], track=q.track, m=q.m, way=q.way, wait=0.0, through=True)] if own else []
+            new = replace(trip, goals=(*goals[:k], *put, *goals[k:]))
+            try:
+                got = drive(worked, new, train)
+            except ValueError:
+                continue
+            there = _choices(worked, got, node)
+            if there and there[0][1].ways[there[0][1].now][0] == needs and \
+                    (not own or sum(len(g.turns) for _i, g in got.routes) <= sum(len(g.turns) for _i, g in ride.routes)):
+                return new
+    raise _Bad(f"There is no other way on from {worked.name(node)} to where the train goes")
+
+
+def _choices(worked, ride: Ride, node: str) -> list:
+    """[(number of the goal, ``Fork`` with the way it took as ``now``)] for every time the train meets the blades of ``node`` first."""
+    out = []
     for n, r in ride.routes:
         gone = 0.0
         for tid, a, b, d in r.legs:
-            stand = {(q, i): v for _m, q, i, v in r.sets}
-            at, skip = Place(tid, a, d), 0.0
-            while True:
-                f = fork(worked, at, abs(b - a) + 1e-6, stand, skip)
-                if f is None or f.m > abs(b - a) + 1e-6 or f.node == node:
-                    break
+            skip = 0.0
+            while (f := fork(worked, Place(tid, a, d), abs(b - a) + 1e-6, None, skip)) is not None and f.m <= abs(b - a) + 1e-6:
                 skip = f.m + 1e-3
-            if f is None or f.node != node or f.m > abs(b - a) + 1e-6:
-                gone += abs(b - a)
-                if any(q == node for _m, q, *_x in r.sets):
-                    why = f"The train comes from behind at {worked.name(node)}: there is only one way on"
-                continue
-            goals = list(trip.goals)
-            k = n
-            if goals[k].through and _behind(worked, node, goals[k]):         # it was put there by an earlier click
-                del goals[k]
-            elif k and goals[k - 1].through and _behind(worked, node, goals[k - 1]):
-                k -= 1
-                del goals[k]
-            for step in range(1, len(f.ways)):
-                needs, p = f.ways[(f.now + step) % len(f.ways)]
-                q = _clear(worked, node, p, needs)
-                for own in (False, True):                  # first without a place on the way: perhaps it was only the last click
-                    new = replace(trip, goals=tuple([*goals[:k], *([replace(goals[k], track=q.track, m=q.m, way=q.way, wait=0.0, through=True)] if own else []),
-                                                     *goals[k:]]))
-                    try:
-                        got = drive(worked, new, train)
-                    except ValueError:
-                        continue
-                    if _takes_way(got, needs) and sum(len(g.turns) for _i, g in got.routes) <= sum(len(g.turns) for _i, g in ride.routes):
-                        return new
-            raise _Bad(f"There is no other way on from {worked.name(node)} to where the train goes")
-    raise _Bad(why)
-
-
-def _takes_way(ride: Ride, needs) -> bool:
-    have = {q[2:] for q in ride.passes}
-    return all((n, k, v) in have for n, k, v in needs)
+                if f.node != node:
+                    continue
+                far = worked.nodes[node].row.shift + 1e-3 if worked.nodes[node].shape == "three_way" else 1e-3
+                have = {(q, i, v) for m, q, i, v in r.sets if gone + f.m - 1e-3 <= m <= gone + f.m + far}
+                now = [j for j, (needs, _p) in enumerate(f.ways) if set(needs) <= have]
+                if now:
+                    out.append((n, replace(f, now=now[0])))
+                skip += far
+            gone += abs(b - a)
+    return out
 
 
 def _clear(worked, node: str, p: Place, needs) -> Place:

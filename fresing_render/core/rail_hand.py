@@ -58,7 +58,7 @@ class Driver(Model):
         return Limits(r_min=0.0, yaw_max=0.0, acc=self.up, dec=self.dec, u_max=self.top, u_reverse=self.top)
 
     def begin(self) -> State:
-        return self._state(State(own={"s": 0.0, "line": self.first, "acc": 0.0, "reverse": False, "stood": 0.0, "held": False, "sets": ()}), 0.0, 0.0)
+        return self._state(State(own={"s": 0.0, "line": self.first, "acc": 0.0, "reverse": False, "stood": 0.0, "held": False, "sets": (), "t": 0.0}), 0.0, 0.0)
 
     def start(self, x=0.0, y=0.0, heading=0.0, u=0.0) -> State:
         """It stands where it was put on the track, whatever is asked."""
@@ -74,6 +74,11 @@ class Driver(Model):
         p, a = line.pos(m)[0], line.ahead(m)[0]
         return State(float(p[0]), float(p[1]), math.atan2(a[1], a[0]), v, 0.0, v * float(line.bend(m)[0]), t, o)
 
+    @staticmethod
+    def metre(s: State) -> float:
+        """The metre of its front at this state. (A recorder's row lies between two steps; what the model keeps is from the later one.)"""
+        return s.own["s"] + s.u * (s.t - s.own["t"])
+
     def _ready(self, line, s: float, room: float) -> None:
         lo, hi = s - 1.03 * self.length - 12.0, s + 12.0
         g = line._grid
@@ -81,7 +86,7 @@ class Driver(Model):
             line.ready(lo - room - VIEW, hi + room + VIEW)
 
     def step(self, s: State, c, dt: float, env=None) -> State:
-        o = dict(s.own)
+        o = dict(s.own, s=self.metre(s), t=s.t)
         go = max(-1.0, min(1.0, c.go)) * (-1.0 if o["reverse"] else 1.0)          # on the lever of the way it goes
         if c.stop:
             go = -1.0
@@ -120,7 +125,7 @@ class Driver(Model):
         end = self._end(line, way)
         if end is not None:
             gone = min(gone, max(way * (end - self._lead(m, way)) - 0.5 * ENDS, 0.0))
-        o |= {"s": m + way * gone, "acc": acc if new > 0.0 else 0.0}
+        o |= {"s": m + way * gone, "acc": acc if new > 0.0 else 0.0, "t": s.t + dt}
         return self._state(State(own=o), way * new, s.t + dt)
 
     # ---- the track ahead
@@ -152,11 +157,12 @@ class Driver(Model):
         """The next turnout the driver can still set: (``rail_drive.Fork`` as it is seen going that way, the metre of the line where it lies),
         or None."""
         o, way = s.own, -1 if s.own["reverse"] else 1
-        line, lead = o["line"], self._lead(o["s"], way)
-        self._ready(line, o["s"], 0.0)
+        line, at = o["line"], self.metre(s)
+        lead = self._lead(at, way)
+        self._ready(line, at, 0.0)
         p = line.place(lead) if way > 0 else line.place(lead, False)
         p = p if way > 0 else Place(p.track, p.m, -p.way)
-        stand = {**line.stand, **{(n, d): v for _m, n, d, v in line.needs(o["s"] - self.length, o["s"])}}
+        stand = {**line.stand, **{(n, d): v for _m, n, d, v in line.needs(at - self.length, at)}}
         # what the line itself goes over ahead (perhaps back over where it came from) is how the turnouts stand
         lo, hi = (lead, line.last) if way > 0 else (line.first, lead)
         rows = line.needs(lo, hi)
@@ -168,7 +174,7 @@ class Driver(Model):
 
     def _set(self, o: dict, s: State, side: int) -> None:
         """The turnout ahead one way further to the ``side`` (+1 = left)."""
-        got = self.ahead(State(s.x, s.y, s.heading, s.u, own=o))
+        got = self.ahead(State(s.x, s.y, s.heading, s.u, t=s.t, own=o))
         if got is None:
             return
         f, at = got
@@ -192,6 +198,8 @@ def _switched(line, row: tuple, s: float, length: float):
     lo, hi = (min(line.first, s - 1.03 * length - 12.0), at) if way > 0 else (at, max(line.last, s))
     line.reach(lo, hi)
     lo, hi = max(lo, line.first), min(hi, line.last)
+    if not hi - lo > 1e-6:
+        raise D._Bad("The tracks of this drive are no longer as they were: drive it again")
     return RP.Line(line.worked, line.cut(lo, hi), lo, stand)
 
 
@@ -204,7 +212,7 @@ def take(driver: Driver, rec) -> str:
     st = rec.states
     t = np.array([q.t - st[0].t for q in st])
     n = max(int(math.ceil(t[-1] / EVERY - 1e-6)), 1)
-    x = np.interp(np.arange(n + 1) * EVERY, t, [q.own["s"] for q in st])
+    x = np.interp(np.arange(n + 1) * EVERY, t, [driver.metre(q) for q in st])
     x[-1] += st[-1].u * max(n * EVERY - t[-1], 0.0)        # (it runs on to the end of the last step)
     mm = np.rint(1000.0 * x).astype(int)
     sets = [[[round(a[0] - st[0].t, 3), round(a[1], 6), *a[2:]] for a in row] for row in st[-1].own["sets"]]
@@ -254,7 +262,8 @@ def ride_of(worked, text: str, train: RP.Train | None = None) -> D.Ride:
         s = np.cumsum(np.array(d["mm"], float)) / 1000.0
         sets = [tuple((float(a[0]), float(a[1]), int(a[2]), str(a[3]), int(a[4]), int(a[5])) for a in row) for row in d["sets"]]
         sway, own = float(d.get("sway", 1.0)), d.get("train", "")
-        if len(s) < 2 or not np.isfinite(s).all() or not all(sets):
+        if len(s) < 2 or not np.isfinite(s).all() or not all(sets) or not 0.0 <= sway <= 5.0 or \
+                not all(math.isfinite(a[0]) and math.isfinite(a[1]) and a[2] in (1, -1) and a[:3] == row[0][:3] for row in sets for a in row):
             raise ValueError
     except D._Bad:
         raise

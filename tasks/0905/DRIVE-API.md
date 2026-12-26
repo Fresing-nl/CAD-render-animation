@@ -25,7 +25,8 @@ f = ride.on(frames / fps)                  # any moments, in any order: one mome
   `D.own(spec, length, middle, mass=…)` makes that text from 0847a's `vehicle_find.spec_of` (a rail wheel is measured there over its flange: 28 mm are taken off);
   the wheelsets are then "axle_1" … Two axles nearer than 3.5 m stand in one bogie, the others by the gaps between them.
 - `Goal(track, m, way=0, wait=0, speed=0, through=False, avoid=())`: **the end that goes first stops there** (going back: the rear). It chooses by itself which end goes
-  first, where it turns back (its length + 3 m past the turnout, 8 s of standing) and every turnout. `through` = it runs on without stopping.
+  first, where it turns back (its length + 3 m past the turnout, 8 s of standing) and every turnout. `speed` holds on the way there only. `through` = it runs on without stopping.
+  A train that stands on a turntable cannot begin a trip there (said in words).
 - **Three clicks**: pick the train, click a place (`Goal`), done. A click on a turnout on its way: `D.other_way(w, trip, "w3")` → a new trip by the other
   way to the same places (again = back), or words why not. It adds a `through` goal just behind the turnout.
 - `D.fork(w, place, far, stand)` → the next turnout that gives a choice: `.m .node .ways` (left to right) `.now`.
@@ -72,5 +73,5 @@ back; one nearer than its blades need is left alone. Turnouts met from behind se
 metre each 0.2 s (about 1.6 kB a minute). `Recorder.states` is new (added to `core/drive.py`). The kind is **not** registered in `drive_models`:
 the panel would offer it before it can be used; it needs a net and a place, not a preset. A turntable cannot be turned by hand yet.
 
-For drawing the live train: `rail_drive`'s frames need a ride; while driving use `rail_pose.Stood(d.train, state.own["line"], state.own["s"])` → `.body .under .roll .coupling`
+For drawing the live train: `rail_drive`'s frames need a ride; while driving use `rail_pose.Stood(d.train, state.own["line"], d.metre(state))` → `.body .under .roll .coupling`
 (not swaying; 61 vehicles at one moment: 45 ms on the 4-core web machine, 5 vehicles 4 ms).

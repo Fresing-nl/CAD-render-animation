@@ -374,11 +374,20 @@ def of_axles(axles, length: float = 0.0, mass: float = 0.0, gauge: float = 1.435
         length = rows[0][0] - rows[-1][0] + 2.0 * max(rows[0][1], rows[-1][1])
     if abs(rows[0][0] - middle) > length / 2 + 1e-6 or abs(rows[-1][0] - middle) > length / 2 + 1e-6:
         raise ValueError("Its wheels stand beyond its ends")
-    names = [n or f"set_{i + 1}" for i, (_x, _r, n) in enumerate(rows)]
-    unders = []
+    names, unders = [], []
+
+    def free(name: str) -> str:                            # every node has a name of its own
+        k, out = 1, name
+        while out in names:
+            k, out = k + 1, f"{name}_{k + 1}"
+        names.append(out)
+        return out
+
+    for i, (_x, _r, n) in enumerate(rows):
+        free(n or f"set_{i + 1}")
     for i, g in enumerate(_groups([x for x, _r, _n in rows])):
         u = 0.5 * (rows[g[0]][0] + rows[g[-1]][0])
-        unders.append(Under(f"bogie_{i + 1}", u - middle, tuple(rows[j][0] - u for j in g), tuple(names[j] for j in g),
+        unders.append(Under(free(f"bogie_{i + 1}"), u - middle, tuple(rows[j][0] - u for j in g), tuple(names[j] for j in g),
                             tuple(rows[j][1] for j in g)))
     on = (0,) if len(unders) == 1 else (0, len(unders) - 1)
     ends = {"front": ("own", length / 2, 1.0, 0.0), "rear": ("own", -length / 2, 1.0, 0.0)}
