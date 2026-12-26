@@ -265,7 +265,7 @@ CLEAR = ("clear", "glass", "pane")
 
 
 WHOLE = ("COUNTERWEIGHT", "HOOD", "COVER", "SILL", "FENDER", "SEAT", "GUARD", "DOOR", "DASH", "COLUMN", "WELL")      # skins: whole so far round what is seen
-ROUND = .045, .025                                                                 # metres: close, near
+ROUND = .070, .025                                                                 # metres: close, near
 
 
 def hidden(parts, extra=(), least=300, only=None) -> dict:
