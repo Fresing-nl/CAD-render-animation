@@ -36,6 +36,8 @@ class Look:
 
 NOW = Look()
 OLD = Look(.62, .34, .06, .30, .22, False, False, "body", "body", "galv", .34)
+NOW_T = Look(.12, .36, .04, .05, .4)
+OLD_T = Look(.50, .30, .05, .22, .22, False, False, "body", "body", "galv", .26)
 
 
 # --------------------------------------------------------------------------------------------- pieces both have
@@ -108,14 +110,14 @@ def skin(v, L, xs, zs, half, hood, arch):
     """The large skin: the hood over the rear wheels (its outline from above) and the side between the wheels, one solid; ``xs`` = (tail, before the rear wheel,
     the side's front end), ``zs`` = (sill, over the rear wheel, hood)."""
     (x0, xa, x1), (z0, za, z1) = xs, zs
-    n, g = pick(10, 4, 1), pick(6, 2, 1)
+    n, g = pick(14, 5, 1), pick(8, 3, 1)
     cut = L.cut
     o = [(xa + .5, -half), (xa + .5, half), (x0 + cut, half), (x0, half - cut * 1.15), (x0, -half + cut * 1.15), (x0 + cut, -half)]
     rr = [0, 0, L.corner * 1.6, L.corner, L.corner, L.corner * 1.6]
     A = X.cushion(o, rr, TOP, za, z1, (L.edge * .5, L.crown), n, g)
     top = hood
     P = [(xa, z0), (x1, z0), (x1 - L.lean * .35, z0 + (top - z0) * .45), (x1 - L.lean, top), (xa, top)]
-    B = prism(cross(rounded(P, [.03, .05, .4, .14, 0], pick(8, 3, 1))), SIDE, -half, half)
+    B = prism(cross(rounded(P, [.03, .05, .4, .14, 0], pick(16, 5, 1))), SIDE, -half, half)
     if X.near():                                                      # the side's own edge along the top: round, by cutting its corner away
         r = L.crown
         for s in BOTH:
@@ -156,24 +158,26 @@ def reach(L):
         if K.close():
             for q in ((x0 + L.cut + .10), xa - .55):
                 M = M - prism(cross([(q, -half + .02), (q + .006, -half + .02), (q + .006, half - .02), (q, half - .02)]), TOP, zh - .010, zh + .1)
+        M = cooler(b, M, x0, half - L.cut * 1.15 - .40, za + .12, zh - L.crown - .06)
         b.add(solid("HOOD", "body", M, 34))
         for s in BOTH:
             if L.slats:
                 q0, q1, z0_, z1_ = louvre[0][0], louvre[1][0], louvre[0][1], louvre[2][1]
                 b.add(*slanted(q0, q1, z0_, z1_, L.lean * .62, s * half, s))
-            b.add(rbox("SILL", L.sill, (x1 - xa - .06, .16, .20), ((x1 + xa) / 2, s * (half - .02), zs - .085), .02 if K.close() else 0, 2))
+            elif K.close():
+                skirt_boxes(b, xa + 1.42, x1 - .62, s * half, zs + .16, zs + .80, s, "TANK DOOR", "body")
+                b.add(*X.louvres("LOUVRE", xa + 1.42, x1 - .72, zd - .62, zd - .24, 7, s * half, s), X.turned("FILLER CAP", "plastic", [(0, -.01), (.055, -.01), (.055, .035), (.045, .045), (0, .045)], 28).moved(np.diag([1.0, s, s]), (xa + .55, s * half, zd - .12)))
+            b.add(rbox("SILL", L.sill, (x1 - xa - .06, .16, .20), ((x1 + xa) / 2, s * (half - .02), zs - .085), .02 if K.close() else 0, 4))
         # ---- the tail: the cast weight under the hood, behind the wheels
         o = [(-wb - v.rear_r - .075, -half + .02), (-wb - v.rear_r - .075, half - .02), (x0 + L.cut, half - .02), (x0 + .02, half - L.cut * 1.15), (x0 + .02, -half + L.cut * 1.15), (x0 + L.cut, -half + .02)]
         o = [(max(p[0], x0 + .02), p[1]) for p in o]
         if o[0][0] - o[2][0] < .05:                                   # a short tail: its corners begin behind the wheel
             o[2], o[5] = (o[0][0] - .06, o[2][1]), (o[0][0] - .06, o[5][1])
-        w0 = X.cushion(o, [.02, .02, .10, .12, .12, .10], TOP, v.under + .22, za - .012, (.07, .02), pick(9, 4, 1), pick(5, 2, 1))
+        w0 = X.cushion(o, [.02, .02, .10, .12, .12, .10], TOP, v.under + .22, za - .012, (.07, .02), pick(12, 5, 1), pick(8, 3, 1))
         if near:
             w0 = w0 - prism(cross(rounded([(-.16, .98), (.16, .98), (.16, 1.20), (-.16, 1.20)], .02, 3)), FRONT, x0 - .1, x0 + .20)
         b.add(solid("COUNTERWEIGHT", L.weight, w0, 32), rbox("TOW POCKET", "dark", (.004, .31, .21), (x0 + .199, 0, 1.09), 0, 0), tube("TOW PIN", "steel", [(x0 + .10, 0, .90), (x0 + .10, 0, 1.27)], .028, pick(16, 7, 4)))
         zg = (za + zh) / 2 - .02
-        if near:
-            b.add(*X.grille(x0 - .002, -half + L.cut * 1.15 + .42, half - L.cut * 1.15 - .42, za + .10, zh - .13, -1, 16))
         for s in BOTH:
             tail_lamps(b, x0 - .008, s * (half - L.cut * 1.15 - .20), zg, s)
         if L.stripes:                                                 # red and white over the corners
@@ -250,6 +254,14 @@ def reach(L):
     return make
 
 
+def cooler(b, M, x, y, z0, z1):
+    """A pocket in the tail for the cooler's mesh; gives the skin with the pocket."""
+    if not X.near():
+        return M
+    b.add(*X.grille(x + .055, -y, y, z0, z1, -1, 14))
+    return M - prism(cross(rounded([(-y, z0), (y, z0), (y, z1), (-y, z1)], .04, pick(5, 2, 1))), FRONT, x - .3, x + .13)
+
+
 def slanted(x0, x1, z0, z1, lean, y, s, deep=.075):
     """The large slats of a side whose front edge leans back by ``lean``."""
     out = [X.slab("LOUVRE", "dark", [(x0, z0), (x1, z0), (x1 - lean, z1), (x0, z1)], SIDE, *sorted((y - s * .088, y - s * .084)), 0)]
@@ -265,5 +277,129 @@ def slanted(x0, x1, z0, z1, lean, y, s, deep=.075):
     return out
 
 
+# --------------------------------------------------------------------------------------------- the large truck's with a mast
+def truck(L):
+    @drawn
+    def make(v):
+        b, W, wb, R, Rr = Bench(v), v.width / 2, v.wheelbase, v.tyre_r, v.rear_r
+        n = dict(v.n)
+        old = L.fender == "body"
+        half = n["rear_half"] + v.rear_w / 2 - .012
+        x0, xa = v.rear, -wb + Rr + .08
+        hb = v.arm_wide / 2
+        zt = 2 * R + .09                                              # the front fenders, the walk along the hood
+        zs, za, zh = .30 + .10 * (R > .7), 2 * Rr + .10, max(n["hood"], 2 * Rr + .34)
+        near = X.near()
+        g, m_ = pick(8, 3, 1), pick(12, 5, 1)
+        c0, c1 = v.seat[0] - v.room[0] / 2, v.seat[0] + v.room[0] / 2  # the cab's back and front
+        ch = v.room[1] / 2
+        xe = -R - .10                                                 # the sides' front end, over the bottom
+        # ---- the skin: over the rear wheels, then falling forwards
+        cut = min(L.cut, -(x0 + wb) - .22 if old else L.cut)
+        o = [(xa + .35, -half), (xa + .35, half), (x0 + cut, half), (x0, half - cut * 1.15), (x0, -half + cut * 1.15), (x0 + cut, -half)]
+        M = X.cushion(o, [0, 0, L.corner * 1.6, L.corner, L.corner, L.corner * 1.6], TOP, za, zh, (L.edge * .5, L.crown), pick(14, 5, 1), g)
+        xm = c1 + .15                                                 # from here the upper edge falls
+        if old:                                                       # two legs like fenders with a recess between them
+            side = [(xa - .02, zs), (xa + .34, zs), (xa + .30, zt * .60), (xa + .62, zt - .02), (xe - .30, zt - .02), (xe - .16, zt * .62), (xe - .20, zs), (xe, zs), (xe + .10, zt + .015), (xm, zt + .015), (xm - .30, zh), (xa - .02, zh)]
+            rr = [.02, .04, .16, .18, .18, .16, .04, .02, .05, .25, .20, 0]
+        else:
+            side = [(xa - .02, zs), (xe - .06, zs), (xe + .12, zt + .015), (-R * 1.75, zt + .02), (xm - .10, zh), (xa - .02, zh)]
+            rr = [.03, .03, .03, .30, .30, 0]
+        B = prism(cross(rounded(side, rr, pick(16, 5, 1))), SIDE, -half, half)
+        if near and not old:                                          # a fold along the side
+            q = [(xa + .06, zs + .10), (xe - .14, zs + .10), (xe - .08, zs + .34), (xa + .06, zs + .34)]
+            for s in BOTH:
+                B = B - prism(cross(rounded(q, .02, 3)), SIDE, *sorted((s * (half - .012), s * (half + .1))))
+        if K.close():
+            for s in BOTH:
+                B = B - prism(cross([(xa + .02, zs), (xa + .026, zs), (xa + .026, zh + 1), (xa + .02, zh + 1)]), SIDE, *sorted((s * (half - .010), s * (half + .1))))
+        # ---- between the sides the machinery: open below, the cab's seat above
+        B = B - BIG((xe + .5 - xa - .10, 2 * half - .16, zt - zs - .06)).translate((xa + .10, -half + .08, zs - .06))
+        M = cooler(b, M + B, x0, half - cut * 1.15 - .36, za + .06, zh - L.crown * .9 - .05)
+        b.add(solid("HOOD", "body", M, 34))
+        if old:
+            b.add(X.slab("SIDE PANEL", "body", [(xa + .2, zs + .06), (xe - .1, zs + .06), (xe - .1, zt), (xa + .2, zt)], SIDE, -half + .30, half - .30, 0))
+            for s in BOTH:
+                b.add(X.slab("STEP PLATE", "galv", rounded([(xa + .30, s * (half - .31)), (xe - .17, s * (half - .31)), (xe - .17, s * (half + .10)), (xe - .40, s * (half + .16)), (xa + .50, s * (half + .16)), (xa + .30, s * (half + .02))], .03, pick(4, 1, 1)), TOP, zs - .01, zs + .025, pick(.004, 0, 0), seg=1))
+                if K.close():
+                    skirt_boxes(b, xa + .42, xa + .92, s * (half - .30), zs + .20, zt - .28, s, "BATTERY DOOR", "body")
+        else:
+            for s in BOTH:
+                b.add(rbox("SILL", L.sill, (xe - xa - .20, .15, .17), ((xe + xa) / 2, s * (half - .02), zs - .075), .02 if K.close() else 0, 4))
+                b.add(*few(X.louvres("LOUVRE", xe - .42, xe - .10, zt - .40, zt - .12, 7, s * half, s)))
+                if near:
+                    b.add(*X.written(f"FR {v.lifts:.0f}", .20, ((xa + xe) / 2 - .1, s * half, zs + .60), (0, s, 0), mat="ink"))
+        # ---- the weight behind the wheels
+        xw = -wb - Rr - .06
+        if xw - x0 > .10:
+            o = [(xw, -half + .02), (xw, half - .02), (min(x0 + cut, xw - .03), half - .02), (x0 + .015, half - cut * 1.15), (x0 + .015, -half + cut * 1.15), (min(x0 + cut, xw - .03), -half + .02)]
+            w0 = X.cushion(o, [.02, .02, .08, .10, .10, .08], TOP, .34, za - .010, (.06, .02), m_, pick(8, 3, 1))
+        else:
+            o = [(x0 + .015, .62), (x0 + .015, -.62), (xw + .30, -.62), (xw + .30, .62)]
+            w0 = X.cushion(K._ccw(np.array(o)), [.08] * 4, TOP, .34, za - .010, (.06, .02), m_, pick(8, 3, 1))
+        if near:
+            w0 = w0 - prism(cross(rounded([(-.14, .62), (.14, .62), (.14, .82), (-.14, .82)], .02, 3)), FRONT, x0 - .1, x0 + .16)
+        b.add(solid("COUNTERWEIGHT", L.weight, w0, 32), rbox("TOW POCKET", "dark", (.004, .27, .19), (x0 + .159, 0, .72), 0, 0), tube("TOW PIN", "steel", [(x0 + .08, 0, .55), (x0 + .08, 0, .90)], .026, pick(16, 7, 4)))
+        ym = half - cut * 1.15
+        for s in BOTH:
+            tail_lamps(b, x0 - .006, s * (ym - .16), (za + zh) / 2 - .02, s)
+        if L.stripes:
+            for s in BOTH:
+                hi, lo = zh - .06, za + .03
+                a, c = x0 + L.cut + .55, x0 + L.cut + .06
+                b.add(*X.stripes("STRIPES", [(-s * a, lo), (-s * c, lo), (-s * c, hi), (-s * a, hi)], K.plane((0, s * half, 0), (-s, 0, 0), (0, 0, 1.0)), .11, .9 * s))
+        # ---- the cab's seat, the engine's hood before it
+        zf = v.floor - .012
+        if zf - zh > .06:
+            o = [(c0 + .02, zh - .3), (c1 + (.02 if old else .12), zh - .3), (c1 - .02, zf - .10), (c1 - .02, zf), (c0 + .02, zf), (c0 + .02, zf - .10), (c0 + .20, zh)]
+            b.add(X.slab("CAB SEAT", "body", rounded(o, [0, .02, .10, .02, .02, .06, .08], pick(6, 2, 1)), SIDE, -ch + .03, ch - .03, pick(.012, 0, 0), seg=pick(2, 1, 1)))
+            if K.close():
+                skirt_boxes(b, c0 + .38, c1 - .16, ch - .03, zh + .06, zf - .06, 1, "CAB SEAT DOOR", "body")
+        e0, e1 = c1 + .10, -.42 - R * .25
+        ze0, ze1 = (min(zh + .16, zf + .02), zt + .40) if not old else (min(zh + .22, zf - .02), zt + .44)
+        if e1 - e0 > .5:
+            hw = min(hb + .10, .64)
+            mat = "white" if old else "body"
+            q = [(e0, zt - .05), (e1, zt - .05), (e1 - (.10 if old else .34), ze1 - (.02 if old else .12)), (e1 - (.16 if old else .70), ze1), (e0, ze0)]
+            H = prism(cross(rounded(q, [0, .02, .06, .10, .03], pick(6, 2, 1))), SIDE, -hw, hw)
+            if K.close():
+                xm_ = (e0 + e1) / 2 - .1
+                H = H - prism(cross([(xm_, -2), (xm_ + .006, -2), (xm_ + .006, 2), (xm_, 2)]), TOP, zt + .06, ze0 + .5) ^ (prism(cross(K.grown(np.array(rounded(q, .02, 2)), .02)) - cross(K.grown(np.array(rounded(q, .02, 2)), -.010)), SIDE, -hw - .1, hw + .1))
+                for s in BOTH:
+                    door = rounded([(e0 + .12, zt + .06), (xm_ - .10, zt + .06), (xm_ - .10, min(ze0, ze1) - .08), (e0 + .12, min(ze0, ze1) - .08)], .04, 5)
+                    H = H - prism(X.groove(door), SIDE, *sorted((s * (hw - .010), s * (hw + .1))))
+            b.add(solid("ENGINE HOOD", mat, H, 34))
+            if near:
+                for s in BOTH:
+                    b.add(rbox("COVER LATCH", "plastic", (.12, .014, .035), (e0 + .42, s * (hw + .006), zt + .16), .004 if K.close() else 0, 1))
+                    b.add(*few(X.louvres("LOUVRE", (e0 + e1) / 2 + .02, e1 - (.22 if old else .48), zt + .10, ze1 - .12, 6, s * hw, s, .030)))
+                b.add(revolve("AIR CLEANER", "plastic", [(0, .27), (.10, .265), (.145, .24), (.145, .13), (.10, .11), (.09, .09), (.09, -.05), (0, -.05)], pick(28, 12, 6), "z").moved(t=(e0 + .22, -hw + .22, ze0 - .02)))
+        # ---- the front frame: what the mast turns on
+        x1f = -.34 - .10 * (R > .7)
+        P = [(xe + .10, .42), (x1f, .42), (x1f, zt - .10), (xe + .10, zt - .10)]
+        b.add(X.slab("FRONT FRAME", "chassis", rounded(P, .05, pick(4, 1, 1)), SIDE, -hb + .02, hb - .02, pick(.010, 0, 0), seg=1))
+        b.add(rbox("DECK", "chassis", (x1f - e0 + .1, 2 * hb, .05), ((x1f + e0 - .1) / 2, 0, zt - .045), 0, 0))
+        axle_frame(b, xa + .02, xe + .16, min(.50, hb - .05), R - .24, R + .26)
+        # ---- fenders, the walk, steps, railings, mirrors
+        front_fenders(b, v, L, hb + .01, zt)
+        for s in BOTH:
+            y0, y1 = sorted((s * max(hb, .66), s * (half - .03)))
+            xw0 = min(xm + .55, xe - .45)
+            if near:
+                b.add(*X.tread("WALKWAY", xw0, xe + .02, y0, y1, zt + .012))
+            b.add(*X.ladder(xe - .52, xe - .02, s * (W - .26), .34, zt, s, 3 if zt < 1.35 else 4, .28, .05))
+            if near:
+                ry = s * (W - .44)
+                b.add(*X.rail([(xe + .02, ry, zt - .01), (xe + .02, ry, zt + .92), (xe + .30, ry, zt + .72), (xe + .30, ry, zt - .01)], .018, .10, feet=(0, -1)))
+                ra = s * (half - .08)
+                b.add(*X.rail([(xe - .56, ra, zt), (xe - .56, ra, zt + 1.0), (max(c1 + .02, xa + .1), ra, zh + .95), (max(c1 + .02, xa + .1), ra, zh - .02)], .018, .10, feet=(0, -1)))
+                b.add(*X.mirror((.02, s * (W - .14), zt), s, .20, -.55, (.22, .36)))
+        b.boxes = [((xa + .3 - x0, 2 * half, zh - .5), ((xa + .3 + x0) / 2, 0, (zh + .5) / 2)), ((xe - xa, 2 * half, zt - zs), ((xe + xa) / 2, 0, (zt + zs) / 2)), ((c1 - c0, 2 * ch, max(.1, zf - zt)), ((c0 + c1) / 2, 0, (zf + zt) / 2))]
+        return b.done()
+    return make
+
+
+LIMITS = (40000, 9000, 1600)            # from afar too it is a frame of many large pieces
 FACTS = (*SIZES, "n", "lifts", "top")
-MODULES = (Body("port_reach", "Of today, plain faces", reach(NOW), weight=5, asks=FACTS), Body("port_reach_old", "Of the nineties, round hood", reach(OLD), weight=1, asks=FACTS))
+MODULES = (Body("port_reach", "Of today, plain faces", reach(NOW), weight=5, budget=LIMITS, asks=FACTS), Body("port_reach_old", "Of the nineties, round hood", reach(OLD), weight=1, budget=LIMITS, asks=FACTS),
+           Body("port_truck", "Large truck of today, plain faces", truck(NOW_T), weight=5, budget=LIMITS, asks=FACTS), Body("port_truck_old", "Large truck of the nineties, round hood", truck(OLD_T), weight=2, budget=LIMITS, asks=FACTS))

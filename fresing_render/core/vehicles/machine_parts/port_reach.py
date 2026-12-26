@@ -100,7 +100,7 @@ def outer(v):
     b.add(*few(*[X.clamp((a, -h + .012, .63), (0, -1, 0), (1, 0, 0), 3, .05, .012) for a in np.linspace(5.1, m - .7, 4)]))
     ink = "white" if v.part or mat == "body" else "ink"
     for q in BOTH:
-        b.add(*X.written("FRESING", .40, ((m + 4.4) / 2 + .1, q * (h - .0155), .93), (0, q, 0), mat=ink))
+        b.add(*X.written("FRESING", .30, ((m + 4.4) / 2 + .1, q * (h - .0155), 1.02), (0, q, 0), mat=ink))
     b.boxes = [((m + .95, W, .9), ((m - .95) / 2, 0, .82))]
     return b.done()
 
@@ -137,7 +137,7 @@ def head(v):
     b.boxes = [((1.1, 2 * w, .75), (-.06, 0, .82)), ((.5, 2 * w, .8), (0, 0, 0))]
     if near:
         b.add(rbox("BOOM HEAD PLATE", g, (.40, .34, .016), (-.30, 0, 1.216), .004, 1), *few(*[X.screw((-.30 + a * .16, c * .13, 1.224), (0, 0, 1), .016) for a in BOTH for c in BOTH]))
-        b.add(*few(rbox("CAMERA", "plastic", (.12, .08, .07), (.56, 0, .62), .012, 2), X.turned("CAMERA GLASS", "gloss", [(0, 0), (.022, 0), (.022, .004), (0, .004)], 14).moved(np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]]), (.619, 0, .62))))
+        b.add(*few(rbox("CAMERA", "plastic", (.12, .08, .07), (.56, 0, .62), .012, 4), X.turned("CAMERA GLASS", "gloss", [(0, 0), (.022, 0), (.022, .004), (0, .004)], 14).moved(np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]]), (.619, 0, .62))))
     b.add(*(rbox("HOSE PLATE", g, (.09, .50, .10), (.34, 0, -.005), .008 if K.close() else 0, 1) for _k in (1,)))
     return b.done()
 
@@ -171,4 +171,4 @@ STANDS = {"half": {"raise": .55, "extend": .25}, "up": {"raise": 1.0, "extend": 
 WANTS = ("n", "arm", "face")
 MODULES = (Arm("port_boom", "Boom of two sections", None, weight=5, asks=WANTS, rig=rig(0), moves=MOVES, head="frame", high=lambda v: v.arm[2] + 1.32, stands=STANDS),
            Arm("port_boom_old", "Boom of two sections, dark", None, weight=1, asks=WANTS, rig=rig(1), moves=MOVES, head="frame", high=lambda v: v.arm[2] + 1.32, stands=STANDS),
-           Shape("port_boom_outer", "Boom, first section", outer, asks=ASKS), Shape("port_boom_inner", "Boom, second section", inner, asks=ASKS), Shape("port_boom_head", "Boom's head", head, asks=ASKS), Shape("port_boom_hang", "Hanging head", hang, asks=("part",)))
+           Shape("port_boom_outer", "Boom, first section", outer, asks=ASKS, budget=(11000, 1950, 280)), Shape("port_boom_inner", "Boom, second section", inner, asks=ASKS), Shape("port_boom_head", "Boom's head", head, asks=ASKS), Shape("port_boom_hang", "Hanging head", hang, asks=("part",)))
