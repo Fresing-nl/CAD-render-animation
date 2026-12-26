@@ -190,7 +190,8 @@ def side_house(b, name, x0, x1, y, half, z0, z1, n, sides, q, slats=(0, 1, 2), f
     s = b.s
     e = q.edge * s
     P = [(x0, z0), (x1, z0), (x1, z1 - slope), (x1 - min(.5 * s, .4 * (x1 - x0)), z1), (x0, z1)] if slope else [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
-    rr = [.015, .015, .10 * s, .20 * s, .05 * s] if slope else [.015, .015, .06 * s, .04 * s]
+    lo = max(.015, e + .004)                                         # (sharper than the rim and its rows fold)
+    rr = [lo, lo, max(.10 * s, lo), .20 * s, max(.05 * s, lo)] if slope else [lo, lo, max(.06 * s, lo), max(.04 * s, lo)]
     D = doors(x0 + .05 * s, x1 - .05 * s, z0 + .07 * s, z1 - (slope + .11) * s, n)
     gaps = [rounded([(a, c), (d, c), (d, f), (a, f)], .03 * s, pick(4, 1, 1)) for a, d, c, f in D]
     pockets = [(a + .13 * s, d - .13 * s, c + (.20 if i % 2 else .42) * (f - c), f - .10 * s, q.bars) for i, (a, d, c, f) in enumerate(D) if d - a > .4 * s and i in slats]
@@ -273,7 +274,7 @@ def house(q):
                 K.work_lamp(m, f"work.rear.{'L' if e > 0 else 'R'}", (x0 + .02, e * (W - .22 * s), zt + .08 * s), (-1, 0, -.25), size=(.15, .11, .06))
             b.out += m.parts
             b.lamps += m.lamps
-        b.add(*letters(f"FR {v.lifts:.0f}", (.34 if q.doors < 3 else .30) * s, (x1 + (front - x1) * (.74 if q.doors < 3 else .67), -W - .0008, (zf + deck) / 2 + .02 * s), (0, -1, 0)))
+        b.add(*letters(f"FR {v.lifts:.0f}", (.24 if q.doors < 3 else .165) * s, (x1 + (front - x1) * (.74 if q.doors < 3 else .81), -W - .0008, (zf + deck) / 2 + .02 * s), (0, -1, 0)))
         b.boxes = [((x1 - x0, 2 * W, deck - zf), ((x0 + x1) / 2, 0, (deck + zf) / 2)), ((front - x1, W - bay, deck - zf), ((front + x1) / 2, -(W + bay) / 2, (deck + zf) / 2)), ((front - x0, 1.1 * s, zf - zr), ((front + x0) / 2, 0, (zf + zr) / 2))]
         return b.done()
     return make
