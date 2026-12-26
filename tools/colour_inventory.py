@@ -230,6 +230,7 @@ PLACES = {
         "Theme-driven text and alert. Mentions 'theme' only as a Blender choice it writes (blender_choices)."),
     B + "floor_looks.py": row("The workshop floors' wear map (task 0621e): a picture of numbers – traffic, dust, stains",
                               "n/a", "no", OUT_, "Render content: data read by a material, never shown."),
+    B + "close_looks.py": row("Materials of the Close-up forms: paint, zinc, steel, rubber (task 0918)", "n/a", "no", OUT_, "Render content."),
     B + "surroundings.py": row("Surroundings meshes and procedural materials (3 hex strings)", "n/a", "no", OUT_, "Render content."),
     B + "showroom_looks.py": row("Task 0643: the exhibition stand's logo picture and looks", "n/a", "no", OUT_, "Render content."),
     "fresing_render/core/ocean_floor.py": row("Task 0805: the ocean floors' ground colours and the light at a depth", "n/a", "no",

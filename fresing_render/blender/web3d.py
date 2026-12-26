@@ -1629,6 +1629,8 @@ class Job:
     def _steps_inner(self):
         scene = self.scene
         self.text = "Reading the model"
+        from . import close_up
+        close_up.drop()                        # task 0918: the page takes Normal or Light, also when the view shows Close-up
         parts, marks = objects(scene)
         if not parts:
             raise RuntimeError("No part is shown: nothing to export")

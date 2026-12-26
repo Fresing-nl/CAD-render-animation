@@ -65,7 +65,7 @@ def make(recipe: dict, have: list):
     return me
 
 
-def _choice(scene, ob) -> str:
+def choice(scene, ob) -> str:
     """The level chosen for the gear of the load it belongs to."""
     from . import lifting_rig
     name = ob.get(lifting_rig.TAG)
@@ -76,6 +76,14 @@ def _choice(scene, ob) -> str:
     return getattr(ld, "gear_detail", "AUTO") if ld is not None else "AUTO"
 
 
+def changed(ld, scene) -> None:
+    """``gear_detail`` of a load was changed: its gear shows it at once (Normal or Light in the view)."""
+    from . import props_scale as PS
+    for r in ld.rig_objects:
+        if r.obj is not None and r.obj.modifiers.get(PS.MODIFIER) is not None:
+            PS.ensure_modifier(r.obj, scene)
+
+
 from .close_up import Source  # noqa: E402
 
-CLOSE_UP = (Source("gear", make, choice=_choice),)
+CLOSE_UP = (Source("gear", make, choice=choice),)

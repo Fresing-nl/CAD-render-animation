@@ -1522,6 +1522,8 @@ class FRESING_PT_props(_Panel, bpy.types.Panel):
                 body.prop(s, "props_detail", text="")
                 if s.props_detail == "AUTO":
                     UF.prop(body, s, "props_far")
+                from . import ui_close_up                  # task 0918: this one thing's own level
+                ui_close_up.draw_thing(body, context)
 
 
 class FRESING_PT_output(_Panel, bpy.types.Panel):
@@ -1584,6 +1586,8 @@ class FRESING_PT_output(_Panel, bpy.types.Panel):
             row.operator("fresing.show_in_folder", text="Show in folder", icon="FILE_FOLDER").path = last
 
         gap(layout)
+        from . import ui_close_up                         # task 0918
+        ui_close_up.draw(layout, context)
         body = fold(layout, "fr_output_more", "Files & graphics card")
         if body:
             col = split_props(body)
