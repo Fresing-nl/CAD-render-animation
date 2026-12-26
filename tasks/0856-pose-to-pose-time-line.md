@@ -340,7 +340,7 @@ locally first.
 
 # 0856d – Drag from the list with the ghost bar (brief 26 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (0856b, c, e and g are on `main`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (26 Dec) · **Branch:** `claude/charming-cerf-mrh3gg`
 **Area:** new `blender/ops_add_drag.py`; `ui_add_list.py` (the row takes a press), additive in `blender/anim_bars.py` / `ops_anim_bars.py`; tests, a real-app test, tour, PC check, guide. **Not:** `key_states.py`'s rules, more rows (0856f), a drag out of other windows (later)
 
 Read `tasks/0856/BARS-API.md` ("The ghost bar") and `tasks/0856/LIST-API.md` first: every call is there.
