@@ -55,24 +55,9 @@ def front(v):
     return b.done()
 
 
-@drawn
-def rear(v):
-    b, W, near = Bench(v), v.width / 2, X.near()
-    k, wi, yf = halves(v)
-    R, xw, zw = v.rear_r, -v.wheelbase, v.rear_r * .985
-    L, wide = v.room
-    xp1, xp0 = v.seat[0] + L / 2, v.seat[0] - L / 2                   # the platform, front and back
-    zf, xr, zu = v.floor, v.rear, v.under + .08 * k
-    zr = min(.80 * k, zf - .10 * k)                                   # the frame's top
-    n, g = pick(10, 4, 1), pick(6, 2, 1)
-    frame(b, k, v.waist, xr + .14 * k, v.under + .06 * k, zr, yf, True, "REAR FRAME")
-    if near:
-        b.add(*(rbox("CYLINDER FOOT", "chassis", (.09 * k, .11 * k, .018 * k), (v.waist - .34 * k, yf + .055 * k, .56 * k + q * .036 * k), 0, 0) for q in BOTH))
-    b.add(rbox("AXLE SEAT", "castiron", (.24 * k, 2 * yf + .10 * k, .10 * k), (xw, 0, R + .11 * k), 0, 0))
-    # ---- the hood behind the seat
-    xh = xp0 - .02
-    zt, zb = v.deck, zf - .03 * k
-    yh, e = min(W - .10 * k, .80 * k), .050 * k
+def hood(b, k, xh, xr, zt, zb, yh, badge):
+    """The cover over the engine from ``xh`` to its back ``xr``: its grille and lamps there, louvres and the badge on its sides."""
+    e, near, n, g = .050 * k, X.near(), pick(10, 4, 1), pick(6, 2, 1)
     P = [(xh, zb), (xh, zt), (xr + .16 * k, zt - .10 * k), (xr + .02 * k, zt - .30 * k), (xr + .03 * k, zb)]
     far = .3 * k
     P_ = [(xh + far, zb - far), (xh + far, zt + far * .10 / max((xh - xr) / k - .16, .1)), P[2], P[3], (P[4][0] + .02 * k, zb - far)]
@@ -91,23 +76,59 @@ def rear(v):
     if K.close():
         for s in BOTH:
             w = K.against((xh - min(long * .5, .42 * k), s * (yh + .0008), zt - .24 * k), (0, s, 0))
-            b.add(*[p.moved(t=(-(p.V[:, 0].max() + p.V[:, 0].min()) / 2, 0, 0)).moved(*w) for p in X.bold(f"FR {v.lifts:.0f}", .105 * k)])
+            b.add(*[p.moved(t=(-(p.V[:, 0].max() + p.V[:, 0].min()) / 2, 0, 0)).moved(*w) for p in X.bold(badge, .105 * k)])
             b.add(X.slab("COVER LATCH", "blackpaint", rounded([(xh - .09 * k, zb + .10 * k), (xh - .05 * k, zb + .10 * k), (xh - .05 * k, zb + .17 * k), (xh - .09 * k, zb + .17 * k)], .008, 3), SIDE, *sorted((s * (yh - .003), s * (yh + .006))), .003))
-    # ---- the cast weight under it with its towing pin, the lamps beside the grille
-    zc, xc = zb - .008, xr + .34 * k
-    yw = W - .08 * k
-    if xc > xw - R - .04:                                             # no room behind the wheels: between them
-        yw = min(wi - .03, .80 * k)
     if near:
-        b.add(X.pressed("COUNTERWEIGHT", "greypaint", [(xr, -yw), (xc, -yw), (xc, yw), (xr, yw)], .07 * k, TOP, zu, zc, .028 * k, n, g))
-        jaw = rounded([(xr + .02, -.09 * k), (xr + .02, .09 * k), (xr - .075 * k, .06 * k), (xr - .075 * k, -.06 * k)], .02, 2)
-        b.add(*(X.slab("TOW JAW", "castiron", jaw, TOP, zu + z * k, zu + (z + .025) * k, pick(.004, 0, 0), seg=1) for z in (.10, .20)), tube("TOW PIN", "steel", [(xr - .038 * k, 0, zu + .07 * k), (xr - .038 * k, 0, zu + .29 * k)], .014 * k, pick(14, 7, 4)))
         for s in BOTH:
             y, h = s * (gy + (yh - gy) * .48), .052 * k
             for i, (nm, fn, mm) in enumerate((("tail", "tail", "lens_red"), ("stop", "stop", "lens_red"), ("indicator_rear", "indicator", "lens_amber"))):
                 b.lamp("REAR LAMP", f"{nm}.{'L' if s > 0 else 'R'}", fn, (.016, .070 * k, h), (xr + .030 * k, y, gz0 + .06 * k + i * (h + .008)), (-1, 0, 0), .006, mm, **({"function": "left" if s > 0 else "right"} if fn == "indicator" else {}))
+
+
+def weight(b, k, xr, xc, yw, zu, zc):
+    """The cast weight under the hood, with its towing pin."""
+    near, n, g = X.near(), pick(10, 4, 1), pick(6, 2, 1)
+    if near:
+        b.add(X.pressed("COUNTERWEIGHT", "greypaint", [(xr, -yw), (xc, -yw), (xc, yw), (xr, yw)], .07 * k, TOP, zu, zc, .028 * k, n, g))
+        jaw = rounded([(xr + .02, -.09 * k), (xr + .02, .09 * k), (xr - .075 * k, .06 * k), (xr - .075 * k, -.06 * k)], .02, 2)
+        b.add(*(X.slab("TOW JAW", "castiron", jaw, TOP, zu + z * k, zu + (z + .025) * k, pick(.004, 0, 0), seg=1) for z in (.10, .20)), tube("TOW PIN", "steel", [(xr - .038 * k, 0, zu + .07 * k), (xr - .038 * k, 0, zu + .29 * k)], .014 * k, pick(14, 7, 4)))
     else:
         b.add(X.slab("COUNTERWEIGHT", "greypaint", [(xr, -yw), (xc, -yw), (xc, yw), (xr, yw)], TOP, zu, zc, 0))
+
+
+def posts(b, k, xp1, yl, zl, zp, zf):
+    """Beside the shield: the head lamps on posts that are the hand rails too."""
+    for s in BOTH if X.near() else ():
+        y, c = s * yl, "L" if s > 0 else "R"
+        b.add(tube("HAND RAIL", "blackpaint", bent([(xp1 - .05, y, zp - .02), (xp1 - .05, y, zl + .07), (xp1 - .22, y, zl + .07), (xp1 - .22, y, zf + .58), (xp1 - .05, y, zf + .52)], .06, pick(6, 2, 1)), .015, pick(10, 5, 3)))
+        m = Model([])
+        with X.level("close" if K.close() else "light"):
+            K.work_lamp(m, f"dipped.{c}", (xp1 + .055, y - s * .02, zl), (1, 0, -.03), (.15, .11, .05), "dipped", bow=False)
+        b.out += m.parts
+        b.lamps += m.lamps
+        b.add(rbox("LAMP ARM", "blackpaint", (.07, .03, .03), (xp1 - .015, y - s * .01, zl), 0, 0), rbox("TURN LAMP CASE", "plastic", (.05, .05, .09), (xp1 - .01, y + s * .035, zl - .10), 0, 0))
+        b.lamp("TURN LAMP", f"indicator_front.{c}", "indicator", (.012, .042, .08), (xp1 + .018, y + s * .035, zl - .10), (1, 0, 0), .004, "lens_amber", function="left" if s > 0 else "right")
+
+
+@drawn
+def rear(v):
+    b, W, near = Bench(v), v.width / 2, X.near()
+    k, wi, yf = halves(v)
+    R, xw, zw = v.rear_r, -v.wheelbase, v.rear_r * .985
+    L, wide = v.room
+    xp1, xp0 = v.seat[0] + L / 2, v.seat[0] - L / 2                   # the platform, front and back
+    zf, xr, zu = v.floor, v.rear, v.under + .08 * k
+    zr = min(.80 * k, zf - .10 * k)                                   # the frame's top
+    n, g = pick(10, 4, 1), pick(6, 2, 1)
+    frame(b, k, v.waist, xr + .14 * k, v.under + .06 * k, zr, yf, True, "REAR FRAME")
+    if near:
+        b.add(*(rbox("CYLINDER FOOT", "chassis", (.09 * k, .11 * k, .018 * k), (v.waist - .34 * k, yf + .055 * k, .56 * k + q * .036 * k), 0, 0) for q in BOTH))
+    b.add(rbox("AXLE SEAT", "castiron", (.24 * k, 2 * yf + .10 * k, .10 * k), (xw, 0, R + .11 * k), 0, 0))
+    # ---- the hood behind the seat, under it the cast weight: between the wheels when there is no room behind them
+    xh, zt, zb, yh = xp0 - .02, v.deck, zf - .03 * k, min(W - .10 * k, .80 * k)
+    hood(b, k, xh, xr, zt, zb, yh, f"FR {v.lifts:.0f}")
+    yw = W - .08 * k if xr + .34 * k <= xw - R - .04 else min(wi - .03, .80 * k)
+    weight(b, k, xr, xr + .34 * k, yw, zu, zb - .008)
     # ---- the platform: a box between the wheels, the plate one stands on, the wings over the rear wheels
     zp = zf - .012
     half = min(wide / 2, W - .02)
@@ -132,17 +153,7 @@ def rear(v):
     zd = zf + .42
     ys = min(half - .10, .46 * k + .06)
     b.add(X.pressed("SHIELD", "body", [(-ys, zp - .01), (ys, zp - .01), (ys - .03, zd), (-ys + .03, zd)], [.02, .02, .09, .09], FRONT, xp1 - .055, xp1 - .012, .014, n, g) if near else rbox("SHIELD", "body", (.04, 2 * ys, zd - zp), (xp1 - .035, 0, (zd + zp) / 2), 0, 0))
-    yl, zl = half - .06, max(dict(v.n)["tub"] + .16 * k, zf + .75)
-    for s in BOTH if near else ():
-        y, c = s * yl, "L" if s > 0 else "R"
-        b.add(tube("HAND RAIL", "blackpaint", bent([(xp1 - .05, y, zp - .02), (xp1 - .05, y, zl + .07), (xp1 - .22, y, zl + .07), (xp1 - .22, y, zf + .58), (xp1 - .05, y, zf + .52)], .06, pick(6, 2, 1)), .015, pick(10, 5, 3)))
-        m = Model([])
-        with X.level("close" if K.close() else "light"):
-            K.work_lamp(m, f"dipped.{c}", (xp1 + .055, y - s * .02, zl), (1, 0, -.03), (.15, .11, .05), "dipped", bow=False)
-        b.out += m.parts
-        b.lamps += m.lamps
-        b.add(rbox("LAMP ARM", "blackpaint", (.07, .03, .03), (xp1 - .015, y - s * .01, zl), 0, 0), rbox("TURN LAMP CASE", "plastic", (.05, .05, .09), (xp1 - .01, y + s * .035, zl - .10), 0, 0))
-        b.lamp("TURN LAMP", f"indicator_front.{c}", "indicator", (.012, .042, .08), (xp1 + .018, y + s * .035, zl - .10), (1, 0, 0), .004, "lens_amber", function="left" if s > 0 else "right")
+    posts(b, k, xp1, half - .06, max(dict(v.n)["tub"] + .16 * k, zf + .75), zp, zf)
     b.boxes = [((xh - xr, 2 * yh, zt - zb - .06), ((xh + xr) / 2, 0, (zt + zb) / 2 - .03)), ((xp1 - xh, 2 * half, .5 * k), ((xp1 + xh) / 2, 0, zp - .25 * k))]
     return b.done()
 
