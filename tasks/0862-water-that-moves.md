@@ -239,6 +239,18 @@ as the wheel; brush strokes and fingerprint rings in the foam (the pattern was w
 part; ripples and foam that stopped at the window's end down the river (now fade over 4 m). Foam is weaker everywhere (rate 5.0 to 2.0; two tests' limits lowered with it).
 Not mended: the pale green flecks are the river's own look, also with moving water off.
 
+**2b. An independent agent that did not write it** looked at the stills of three cameras up to picture 112 (its list, and what came of it):
+
+| Seen | Answer |
+| --- | --- |
+| A pit round the rolling wheel, far too deep | **True, a fault of the flow**: 0.68 m of 0.8 m, where the speed allows about 0.3. Water now wells up into such hollows from beside (none made or lost): **0.44 m** at the wheel, behind a rock 0.49 -> 0.30 m, behind a still wheel 0.36 -> 0.29 m. The pile was right and stayed |
+| A muddy mound behind the wheel | Measured: 5 - 12 cm high. An eddy; its swirling foam makes it look taller. Not changed |
+| Flashing white blobs, haze | Sun glitter smeared at 640 x 360 with 6 samples; fine sparkle at 1280 x 720. A faint haze before the rock is left in some pictures |
+| Pale green dashes | The river's own look, not this task's |
+| A flat wet patch on top of the rock | **True**: the wet line reached to the rock's middle. It now falls off inwards |
+| Thin blue posts beside the wheel in the overlay | **True**: cells the wheel just rolls into. Gone. Also mended: the red walls ended at height 0 instead of at the water |
+| Grey sheet at the far bank, mud too even, bow wave at the rock hardly flickers, smooth beside rippled water at the start | Its "maybe" list; not changed |
+
 **3. Against real water.** No footage with a known speed could be watched from this machine, and the measured papers could not be
 opened; so this compares with the known rules, not with a film.
 
