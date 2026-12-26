@@ -458,6 +458,11 @@ def porthole(c, i, a, b, r=.17):
     return c.pane(0, i, a - r, b - r, a + r, b + r, r=r * .98, rim=.045, stand=.02, mat="steel" if close() else "frame", lean=False)
 
 
+def square(c, i, a, b, w=.62, h=.62, r=.10, rim=.05, mat="frame"):
+    """A window in a rubber frame, its middle at (a, b) on wall ``i``, metres."""
+    return c.pane(0, i, a - w / 2, b - h / 2, a + w / 2, b + h / 2, r=r, rim=rim, stand=.016, mat=mat, lean=False)
+
+
 # --------------------------------------------------------------------------------------------- towing gear
 def drum(r, w, rope=.055, full=1.35, flange=1.75, mat="gear", line="rope", y=0.0):
     """A winch's drum along y with its rope wound on it turn beside turn; ``r`` = its core, ``full`` = how far the rope fills it."""

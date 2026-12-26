@@ -88,3 +88,64 @@ def slabs(*B):
 def tow_lights(parts, mast, y=.0, n=2):
     """The lights of a boat that tows: ``n`` more white ones over each other in the mast (three when the tow is longer than 200 m)."""
     return [F.nav(parts, f"tow.{k}", "masthead", (mast[0], mast[1] + y, mast[2] - .55 * (k + 1)), function="tow", d=.10, h=.13) for k in range(n)]
+
+
+def roof(parts, moves, lamps, x0, x1, w, r, mast, aft, high, head, side=None, search=1, radars=1, yards=None, floods=3, tow=0, whips=1, down=False, domes=1, mat="house", work=False):
+    """What stands on a wheelhouse's roof from ``x0`` to ``x1``, ``w`` = half its breadth, ``r`` its height: mast at ``mast`` = (x, height of its foot) and ``high`` metres tall, side lights
+    at ``side`` = (x, y), stern light at ``aft`` = (x, z), flood and search lights, horn, aerials. ``down`` = the mast lies aft on its hinge. ``tow`` = so many towing lights in the mast."""
+    import math
+    from .. import harbour_kit as G
+    from ...vehicles import kit
+    E = np.array
+    mx, mz = mast
+    p, mv, tip = G.ladder_mast((mx, 0, mz), high, .40, *((yards,) if yards else ()), mat=mat, radars=radars, fold=down)
+    tip = E(tip)
+    if down:
+        a = math.radians(-83)
+        R, at = E([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]), E([mx, 0, mz + .05])
+        p = [q.moved(R, at - R @ at, node=q.node) for q in p if not q.name.startswith(("RADAR", "MAST SHELF", "MAST BRACKET"))]
+        mv, tip = {}, E([mx + .25, 0, mz + 1.3])
+        parts.append(K.cyl("MAST", mat, (mx + .25, 0, r - .02), (mx + .25, 0, mz + 1.25), .05))
+    parts += p
+    moves.update(mv)
+    L = x1 - x0
+    for k in range(search):
+        s = (0,) if search == 1 else (1, -1)
+        n = "search" if search == 1 else f"search_{'ps'[k]}"
+        a = len(parts)
+        q, mv = F.search(parts, n, (x1 - .55, s[k] * w * .55, r - .02), .16, n)
+        lamps.append(q)
+        moves[n] = mv.get(n) or mv["search"]
+        del a
+    if not K.light():
+        parts += F.horn((x1 - .9, -w * .35, r)) + K.camera((x1 - .25, w * .3, r - .05)) + K.mushroom((x0 + .5, -w * .5, r)) + K.mushroom((x0 + .5, w * .2, r), .09, .22)
+    for k in range(whips):
+        parts += K.whip((x0 + .3, (w - .25) * (1, -1)[k % 2], r), 2.9 - .5 * k, (-.25, 0))
+    if domes:
+        parts += K.dome((x0 + .45 * L, -w * .62, r - .02), .22, .48)
+    sx, sy = side or (x0 + .7 * L, w + .16)
+    with kit.at_level("close" if K.close() else "light"):
+        lamps += S.lights(parts, (sx, sy, head), tuple(tip + [.10, 0, -.40]), (aft[0], 0, aft[1]), tuple(tip + [0, 0, .12]), (mx + .12, .16, tip[2] - 2.1) if work else None)
+        if tow and not down:
+            lamps += tow_lights(parts, tip + [.10, 0, -.40], n=tow)
+        if tow:
+            lamps.append(F.nav(parts, "towing", "towing", (aft[0], 0, aft[1] + .45), (-1, 0, 0), function="tow"))
+    for s in (1, -1):
+        for n, (x, y, aim) in enumerate(((x1 - .12, w * .72, (1, .2 * s, -.45)), (x0 + .12, w * .72, (-1, .2 * s, -.6)), ((x0 + x1) / 2, w - .02, (0, s, -.7)))[:floods]):
+            lamps.append(K.flood(parts, f"flood.{'ps'[s < 0]}.{n}", (x, s * y, r + .10), aim, .24, .17))
+    return tip
+
+
+def lifted(parts, moves, node, up, title, reach, at=(0, 0, 0), slim=()):
+    """These parts and what moves on them ride on ``node``, a slide straight up; they are drawn ``up`` metres higher. ``reach`` = how far it goes."""
+    out = [p.moved(t=(0, 0, up), node=node if p.node == "body" else p.node) for p in parts]
+    from dataclasses import replace
+    got = {n: replace(m, at=(m.at[0], m.at[1], m.at[2] + up), on=node if m.on == "body" else m.on) for n, m in moves.items()}
+    from ..model import Move
+    got[node] = Move(tuple(at), (0, 0, 1), "slide", -up, reach - up, title=title)
+    return out, got
+
+
+def risen(lamps, up):
+    from dataclasses import replace
+    return [replace(p, at=(p.at[0], p.at[1], p.at[2] + up)) for p in lamps]
