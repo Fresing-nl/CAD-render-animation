@@ -612,6 +612,9 @@ def short_name(kind: str, d: dict) -> str:
         return f"{name} · {hitch} · picked" if name else f"{hitch.capitalize()} · picked"
     if kind == "hoist":
         return "Lever hoist" if cls.startswith("LH") else "Chain hoist"
+    if kind == LS.HEAVE_UNIT:                          # task 0858g
+        from ..core import gear_swell
+        return gear_swell.label_of(d)
     if kind == "spreader":
         b = d.get("bottom")
         return f"Spreader {len(b)} eyes" if isinstance(b, list) and b else "Spreader"
@@ -2052,6 +2055,7 @@ def _categories():
     fams = (("FRGEAR_START", "Hooks and fixed points", LS.STARTS),
             ("FRGEAR_CONN", "Links and shackles", ("master_link", "quad_set", "shackle", "hook")),
             ("FRGEAR_LEGS", "Legs and slings", LS.LEGS), ("FRGEAR_HOIST", "Hoists and swivels", ("hoist", "swivel")),
+            ("FRGEAR_HEAVE", "Heave units", (LS.HEAVE_UNIT,)),
             ("FRGEAR_OTHER", "Spreaders and ends", ("spreader", "lift_point", LS.ROUND_PART)))
     return nodeitems_utils, [Cat(i, lab, items=[NodeItem(IDNAME[k]) for k in ks]) for i, lab, ks in fams]
 

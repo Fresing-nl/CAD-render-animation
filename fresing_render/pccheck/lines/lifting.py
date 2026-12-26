@@ -234,6 +234,32 @@ def lifting_own_gear(ctx):
     return f"{name}: 1 top · 4 bottom, WLL {OG.EXAMPLE_WLL:g} t; saved and opened again"
 
 
+@line("lifting.heave_unit", "Lifting gear: a passive heave unit under the hook, the box hung on the crane", "0.2.675",
+      what="The AT-40 on the yard of test_loads.step; a 5 t box on a set with the sample heave unit HU-10 (the card "
+           "'4 legs'), hung on the hook: the unit drawn, its mass with the gear, the plan's row 'Heave unit' saying "
+           "not checked", order=241)
+def lifting_heave_unit(ctx):
+    import bpy
+
+    from ...blender import gear_window, lifting, lifting_rig
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0))
+    ld = gear_window.set_up_heave(scene, (6.0, -2.0, 0.0))
+    p = lifting.above_load(scene, ld)
+    p[2] += 9.0 - ld.clearance
+    a = lifting.hook_to(scene, c, p, ld)
+    _check(a.ok, f"Hook to here above the box: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    r = lifting_rig.result(ld)
+    row = next((x for x in r["checks"] if x.get("check") == "Heave unit"), None)
+    _check(row is not None and row["status"] == "not_checked", "the plan's row 'Heave unit' does not say not checked")
+    drawn = [o.obj for o in ld.rig_objects if o.obj is not None]
+    _check(any("Heave" in o.name for o in drawn), "the heave unit is not drawn")
+    mass = lifting_rig.rigging_mass(ld)
+    _check(mass > 900.0, f"the gear weighs {mass:.0f} kg: the unit alone is 900 kg")
+    ctx.metric("gear mass", mass, "kg")
+
+
 @line("lifting.gear_window", "Lifting gear window: a set made from a card, two eyes picked, Put on the load", "0.2.419",
       what="The IBC of test_loads.step (1.1 t) as a load; the window's steps without the window (task 0546): the card "
            "'Hoist + 2 legs', a swivel snapped in under the hoist, two opposite lifting eyes picked from their holes, "

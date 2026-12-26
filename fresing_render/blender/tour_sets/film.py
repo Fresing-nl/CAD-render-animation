@@ -15,7 +15,7 @@ from ..tour import Build, MOTION, _check, _look, _update, stop, tour_set
 FILM_ANIM = "Film"                      # = lessons/film.ANIM
 
 
-@tour_set("film", "A short film with three cameras", "test_crane_a.step", added="0.2.599", order=652)
+@tour_set("film", "A short film with three cameras", "test_crane_a.step", added="0.2.599", changed="0.2.676", order=652)
 def build_film(b: Build):
     """The film lesson's 12 steps (the boom's joint, three cameras, the saved scene "Opening", the animation "Film":
     a flight through the cameras with the boom going up beside it, a cut to the front camera with the boom coming

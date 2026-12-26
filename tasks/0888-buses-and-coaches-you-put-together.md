@@ -77,7 +77,7 @@ For each number say: opened at the source (link), from a search only, or an esti
 
 # 0888b – The look, proven on two
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on 0887b's first van, (p's glass table is there)
+**Who:** worker · **Model:** Opus · effort High · **Status:** his OK on 0887b's first van is there (25 Dec); starts after 0887b part 2's green run (from its branch; p's glass table is there)
 **Area:** `core/vehicles/buses/city.py`, `coach.py`, new `bus_kit.py`, `tasks/0888_page/b/`, `tasks/0888/BUS-WAY.md`; takes the pane, frame and lamp tools of 0887b and 0883b, never a second copy
 **Where it runs:** where pictures can be looked at (as 0887b)
 

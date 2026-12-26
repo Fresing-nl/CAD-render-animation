@@ -362,6 +362,16 @@ def test_every_setting_of_every_kind_has_a_field(empty):
             assert g.bl_rna.properties[key].description, (k.id, key)
 
 
+def test_the_colours_are_typed_in_a_field(empty):
+    wm = bpy.context.window_manager
+    for kind, key, typed, got in (("button_box", "buttons", "noodstop groen", "stop green black"),
+                                  ("signal_lamp", "colours", "blue white", "blue white")):
+        root = P.make(empty, kind)
+        O.select(bpy.context, root)
+        setattr(getattr(wm, f"fr_part_{kind}"), key, typed)
+        assert P.settings(root)[key] == got == getattr(getattr(wm, f"fr_part_{kind}"), key), kind
+
+
 def test_make_it_turn_and_back(empty):
     for kind in ("gears", "toothbelt"):
         root = P.make(empty, kind)
