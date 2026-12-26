@@ -268,12 +268,13 @@ def test_only_a_slide_that_runs_up_and_down_has_the_row(registered):
 
 # ---------------------------------------------------------------------------------------------------------- the 3D page
 
-@pytest.fixture(scope="module")
-def page(tmp_path_factory):
+@pytest.fixture(scope="module", params=("ROPE", "CHAIN"))       # (a small jib's chain hoist: task 0831a)
+def page(request, tmp_path_factory):
     from test_web3d_workshop import export
     from fresing_render.blender import cameras, web3d_doors as WD
     sc = T._new()
-    root = crane(sc, "JIB_PILLAR", Matrix.Translation((1, 2, 0)) @ Matrix.Rotation(0.7, 4, "Z"))
+    root = WC.make(sc, kinds.start("JIB_PILLAR", hoist=request.param), at=Matrix.Translation((1, 2, 0)) @ Matrix.Rotation(0.7, 4, "Z"))
+    update()
     a = film(sc, root, "LIVELY")
     sc.camera = cameras.add_camera(sc, "ISO")
     animation.bake(sc, a)
@@ -283,6 +284,7 @@ def page(tmp_path_factory):
     rope = WC.objects(root)[WC.ROPE]
     m["rope"], m["fps"] = rope.name, sc.render.fps / sc.render.fps_base
     m["lean"] = math.degrees(swing.LAST[0]["angle"][top])
+    m["parts"] = 1 if request.param == "ROPE" else 3          # (with the trailing cable and its carriers)
     m["want"] = {}
     for f in (0, 30, top, sc.frame_end - 3):
         sc.frame_set(f + 1)
@@ -326,4 +328,4 @@ def test_the_rope_leans_in_a_browser(registered, page):
     assert o["ok"], o
     for i, (f, want) in enumerate(page["want"].items()):
         got = list(o["out"][3 * i + 3].values())
-        assert len(got) == 1 and _far(want, got[0]) < 1.5e-3, f
+        assert len(got) == page["parts"] and min(_far(want, g) for g in got) < 1.5e-3, f

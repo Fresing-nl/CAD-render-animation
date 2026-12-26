@@ -90,6 +90,11 @@ fn(id="machines.vehicles", order=1035, short="Vehicles", task_ws=('animator', 'b
 fn(id="machines.vehicle_ride", order=1036, task_ws=('animator', 'builder'), title="A vehicle rides over the ground on its springs",
    family="machines", panel="FRESING_PT_vehicles", prop="ride_firm", text="Soft – Firm", guide="vehicle-ride",
    tour=("vehicle_ride_car", "vehicle_ride_truck"), pccheck=("motion.vehicle_ride",), since="0.2.664")
+# task 0847e
+fn(id="machines.vehicle_tyres", order=1036.5, task_ws=('animator', 'builder'), short="Soft tyres",
+   title="Tyres that squash: a flat on the ground, walls that bulge, hard or soft", family="machines", panel="FRESING_PT_vehicles",
+   button="fresing.vehicle_tyres", text="Tyres", guide="vehicle-tyres", tour=("vehicle_tyres",), pccheck=("motion.vehicle_tyres",), since="0.2.691",
+   manual_estimate=("use", 1200, "shape every tyre by hand where it stands and key it while the wheel turns"))
 fn(id="machines.vehicle_presets", order=1038, task_ws=('animator', 'builder'), short="Vehicle presets", title="Vehicle presets: keep a set-up, use it on another model",
    family="machines", panel="FRESING_PT_vehicles", button="fresing.vehicle_preset_save", guide="vehicle-presets",
    tour=("vehicle_preset",), pccheck=("motion.vehicle_presets",), since="0.2.682")     # task 0847b

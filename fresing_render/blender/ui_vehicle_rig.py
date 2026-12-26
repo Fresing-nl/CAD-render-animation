@@ -467,6 +467,7 @@ def draw_ride(layout, context, rig) -> None:
     col.prop(rig, "ride_load", slider=True)
     col.prop(rig, "ride_firm", slider=True)
     col.prop(rig, "ride_lean", slider=True)
+    draw_tyres(layout, rig, made)
     col = layout.column(align=True)
     col.enabled = made
     row = col.row(align=True)
@@ -477,6 +478,19 @@ def draw_ride(layout, context, rig) -> None:
     row.prop(rig, "speed_dec", text="Brakes")
     ui.hint(layout, context, f"Give it a path in {where('drive')}: at Build & play its wheels follow the ground and its body "
                              "swings on its springs.")
+
+
+def draw_tyres(layout, rig, made: bool) -> None:
+    """Task 0847e: round, or how much air is in them."""
+    from ..core import vehicle_tyres as T
+    from . import vehicle_tyres
+    now = vehicle_tyres.get(rig)
+    split = layout.row().split(factor=0.2)
+    split.label(text="Tyres")
+    row = split.row(align=True)
+    row.enabled = made
+    for air, title in T.TITLES.items():
+        row.operator("fresing.vehicle_tyres", text=title, depress=air == now).air = air
 
 
 CLASSES = (FRESING_UL_vehicles, FRESING_MT_vehicle_presets, FRESING_PT_vehicles)
