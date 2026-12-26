@@ -29,6 +29,10 @@ def plan(g) -> Plan:
 MODULE = Machine(
     "terminal_tractor", "Terminal tractor", None, kind=("terminal_tractor", "Terminal tractor"), sizes=SIZES, plan=plan, steers=("front",), tyres=("air",),
     has={"body": ("port_tractor", "port_tractor_old"), "drive": ("port_tractor_diesel", "port_tractor_electric"), "run": ("port_tractor_run", "port_tractor_run_old"),
-         "place": ("port_tractor_cab", "port_tractor_cab_old"), "arm": ("port_plate",), "tool": ("",)},
+         "place": ("port_tractor_cab", "port_tractor_cab_old"), "arm": ("port_plate",), "tool": ("", "port_yard_trailer", "port_roll_trailer")},
     usual={"size": "4x2", "things": ("beacon", "work_rear")}, colour="RAL 1028", about="Pulls container trailers about a port: its coupling plate lifts, so the trailer's legs stay down.", often=.5,
-    starts={})
+    starts={
+        "terminal_tractor": ("Terminal tractor with a container trailer", dict(paint={"scheme": "one", "c1": "RAL 1028"}, size="4x2", tool="port_yard_trailer", tool_load="box")),
+        "terminal_tractor_alone": ("Terminal tractor, electric", dict(paint={"scheme": "one", "c1": "RAL 9016"}, size="4x2", drive="port_tractor_electric", tool="none")),
+        "terminal_tractor_ramp": ("Terminal tractor 4x4 with a roll trailer", dict(paint={"scheme": "one", "c1": "RAL 2004"}, size="4x4", tool="port_roll_trailer", tool_load="coil")),
+        "terminal_tractor_old": ("Terminal tractor of the nineties", dict(paint={"scheme": "one", "c1": "RAL 9010"}, size="4x2", body="port_tractor_old", place="port_tractor_cab_old", run="port_tractor_run_old", tool="none"))})
