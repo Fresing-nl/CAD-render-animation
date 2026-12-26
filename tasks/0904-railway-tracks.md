@@ -60,7 +60,7 @@
 
 # 0904a – The core
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Starts from:** `main`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec 2026) · **Starts from:** `main`
 **Area:** new `core/rail_line.py`, `core/rail_net.py`, `core/rail_points.py`, `core/rail_types.py` (tables; filled from p as it comes, till then the usual values, marked), tests, **`tasks/0904/RAIL-API.md` early on `main`** (`[skip ci]`). Reads `tasks/0629/ROADS-API.md`, `tasks/0627/TERRAIN-API.md`, `tasks/0846/CORE-API.md`; changes nothing there
 
 1. **A track line is straights, true arcs and transition curves between them** – not the roads' free spline: a rail bend has one radius. From clicked points, from given radii, or **fitted to a map's points** (which stand up to a few metres off and make corners): the simplest line within a given distance, the same every time.
@@ -73,6 +73,34 @@
 
 **Independent tester (yes, a solver):** S-bends without a straight, a loop, a turnout in a canted bend, a double slip driven all four ways, a line fitted to a noisy map, 1,000 random nets, a jump into the middle.
 **Done when:** tests · the note · a drawn sheet for the owner: plain bends, each kind of turnout and crossing, a small yard with ten tracks. No version.
+
+**Report (26 Dec 2026).** The core is there: seven files `core/rail_*.py`, no Blender, nothing to see in the app yet. How to use it:
+`tasks/0904/RAIL-API.md` (on `main`). Modules: `tasks/layout/0904a.md`. **The drawn sheet for the owner:**
+`tasks/0904_page/a/1_bends.png`, `2_turnouts.png`, `3_yard.png`.
+- **All seven points of the brief.** Kinds without a row, named "later": gauntlet track, two gauges parting, expansion joints, moving frogs.
+- **Measured on the 4-core web machine:** a net with two main tracks of ~9 km and 60 turnouts, ~27 km of track in all, is worked
+  out in 1.0 s (asked: 10 km in 2 s), its turnouts' parts 0.65 s, its sleepers 0.13 s. Five parallel tracks of 20 km: 0.5 s. A
+  line from a map's points: 1 – 1.5 s per km, so it belongs in the background; it can be stopped.
+- **Tests:** 207 in `tests/test_rail_*.py` (~33 s), 73 of them by the **independent tester** (a subagent that did not write the code).
+  35 of its 73 failed at first. Real faults, all put right: a ring where it begins (turnouts, loops, heights) · a loop too close to its
+  main track was not said · the ground differed after save and open when a bank reached less far · a wall ahead of a track's end ·
+  plain circles not found in a map · the lean jumped between two touching bends and at a joint · a parallel that runs the other way
+  leaned to the wrong side · a turntable's tracks at two heights · damaged settings gave a traceback · heights over the ground
+  that were then complained about. **One of its tests I changed:** ahead of a track's end it also measured the last metre of the
+  user's own cliff, which the bed leaves alone.
+- **Found by my own random nets after that:** no crossover fitted between tram tracks 3 m apart; two tracks side by side got
+  different heights over the ground, so the link between them was too steep. Both put right, each with a test.
+- **One line in a shared file:** `core/terrain.py`, `STAMP_MODULES` gets "rails".
+- **Open:** the gauge does not widen in tight bends and parallel tracks do not move apart there · in the middle of a crossover or
+  scissors crossing some long sleepers lie over each other (0904b draws one of two) · a turntable's pit, and a level crossing's own
+  stamp (0904f / e) · a yard off a main track that climbs is said to be too steep: it is · three tram turnouts in a scissors 3 m apart overlap, said.
+- **Not mine, please look:** `tests/test_terrain_save_breakers.py::test_real_undo_and_redo_in_a_real_blender` fails on the web machine,
+  on `main` too (the small pieces of the grounds after undo and in a render).
+- **Runs:** two full ones, no lane run (the tests of the area run here in half a minute). The first: one red test, the kinds `fr_main` / `fr_side`
+  had the prefix of the app's saved fields, now `france_…`. The second: one piece stopped at 15 minutes on a slow runner while
+  `test_parts_kinds.py` (not this task's) ran, that piece run again: green.
+- **Model:** Opus, High: right; the geometry and the tester's list needed it. Two sessions' worth of work: splitting the map fit off
+  would have been better.
 
 # 0904b – The look of plain track, proven on three
 
