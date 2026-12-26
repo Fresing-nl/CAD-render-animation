@@ -273,6 +273,7 @@ def on_joint(drum, frame):
         rig.moves.append(ROCK)
         s, z = p["s"], round((p["up"] + p["lo"]) / 2, 4)
         for e, side in ((1, "left"), (-1, "right")):
+            rig.marks.append(("rock", (v.tyre_r + .06 + .17 * s, e * v.width / 2, p["zr"])))              # the frame's corners swing out ahead
             rig.rams.append(Ram(f"steer_{side}", f"Steering cylinder, {side}", ("body", (p["xf"] - .26 * s, e * .30 * s, z)), ("front", (v.waist + .20 * s, e * .29 * s, z)), .038 * s, (0, 0, 1)))
         for k, y in enumerate((-.05, .05)):                           # oil for the drum's motors, over the joint
             rig.lines.append(hose(f"hose_drum_{k + 1}", "Hose to the drum", "body", ("body", (p["xf"] + .03, y * s * 1.6, p["up"] + .115 * s)), (1, 0, .45), ("rock", (-v.tyre_r - .06 - .19 * s, y * s * 2.4, p["zr"] + .20 * s)), (-1, 0, .35), .014, 1.05))

@@ -32,7 +32,7 @@ MIXERS = (Klass("25", "2.5 m3", 4.8, m(25, 1.92, -2.60, 1.46, 2.14, 2.62, .46, .
 
 
 def mixer(q) -> Plan:
-    x0, x1, y0, y1 = q.cx0, q.cx1, q.cy0, q.width / 2 - .28
+    x0, x1, y0, y1 = q.cx0, q.cx1, q.cy0, q.width / 2 - .30
     arm = (q.px, round(q.width / 2 - .10, 4), q.pz)
     return Plan(q.over - q.wheelbase, q.front, .40 * q.r1 / .55, q.floor_, q.deck_, ((x0 + x1) / 2, (y0 + y1) / 2), (x1 - x0, y1 - y0), arm, 2 * arm[1], q.front)
 

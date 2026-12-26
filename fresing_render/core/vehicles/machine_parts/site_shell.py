@@ -105,7 +105,7 @@ def grip(a, b, out_, r=.011, off=.05) -> list:
     if not X.near():
         return []
     a, b, o = np.asarray(a, float), np.asarray(b, float), np.asarray(out_, float) * off
-    return [tube("GRAB HANDLE", "blackpaint", bent([tuple(a), tuple(a + o), tuple(b + o), tuple(b)], off * .5, pick(4, 1, 1)), r, pick(8, 4, 3))]
+    return [tube("GRAB HANDLE", "blackpaint", bent([tuple(a), tuple(a + o), tuple(b + o), tuple(b)], off * .5, pick(5, 3, 1)), r, pick(8, 5, 3))]
 
 
 def tread(name, mat, x0, x1, y0, y1, z, t=.008) -> list:

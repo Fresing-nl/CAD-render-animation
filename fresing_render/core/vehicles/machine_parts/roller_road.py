@@ -266,6 +266,7 @@ def on_joint(drum, frame):
             q.shape, q.v = drum, {**q.v, "tyre_w": wide(v)}
         rig.puts += [Put("road_waist", f, "front", kind="body"), Put("road_carriage", f, "crab" if c else "front", kind="body"), Put(frame, f, "rock", kind="body")]
         rig.rams.append(Ram("steer", "Steering cylinder", ("body", (v.waist - .47 * s, -.30 * s, round(p["cyl"], 4))), ("front", (v.waist + .165 * s, -.285 * s, round(p["cyl"], 4))), .034 * s, (0, 0, 1)))
+        rig.marks += [("rock", (v.tyre_r + .05 * s, e * v.width / 2, p["zj"])) for e in BOTH]               # the front half's corners swing out ahead
         for k, y in enumerate((.07, .13)):                            # oil and water for the front half, over the joint
             rig.lines.append(hose(f"hose_front_{k + 1}", ("Hose to the front drum", "Water to the front drum")[k], "body", ("body", (v.waist - .235 * s, y * s, p["up"] + .080 * s)), (1, 0, .35), ("rock", (v.waist + .22 * s, y * s, p["up"] + .10 * s)), (-1, 0, .35), .012 * s ** .5, 1.06))
         return rig
