@@ -140,8 +140,9 @@ class Form:
     """``outline`` = [(x, z, radius of the corner between it and the side, soft)] round the middle of the van, from the lower edge of the nose up
     over bonnet, screen and roof to the rear doors and back along the underside; ``soft`` = over how many metres a bend is spread.
     ``back`` = [(z, [(y, metres the front has gone back there)])]: from height to height. ``half`` = [(z, half width)]; ``narrow`` =
-    [(x, metres less on each side)]; ``crown`` = (z from which it counts, metres the roof falls at 1 m from the middle); ``stern`` = metres the rear goes in at 1 m."""
-    def __init__(self, outline, back, half, narrow=((0, 0),), crown=(2.2, .06), soft=.03, stern=.03):
+    [(x, metres less on each side)]; ``crown`` = (z from which it counts, metres the roof falls at 1 m from the middle); ``stern`` = metres the rear goes in at 1 m;
+    ``wing`` = (outline, y0, y1, x0, x1): beside the middle, from y0 to y1 on, the outline goes over into this one, between x0 and x1 (both lines are the same there)."""
+    def __init__(self, outline, back, half, narrow=((0, 0),), crown=(2.2, .06), soft=.03, stern=.03, wing=None):
         P = np.array([(p[0], p[1]) for p in outline], float)
         L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.concatenate([P, P[:1]]), axis=0), axis=1))])
         Q = through(P, .01, closed=True)
@@ -177,6 +178,7 @@ class Form:
         self.front, self.rear, self.stern = float(C[:, 0].max()), float(C[:, 0].min()), stern
         self.wide = max(b for _a, b in half)
         self.top, self.low = float(C[:, 1].max()), float(C[:, 1].min())
+        self.wing = None if wing is None else (Form(wing[0], back, half, narrow, crown, soft, stern), *wing[1:])      # ``wing`` = (an outline of its own beside the middle, from y, all of it from y)
 
     def gone(self, y, z):
         """How far the front has gone back at (y, z)."""
@@ -214,7 +216,14 @@ class Form:
         x, y, z = np.asarray(P, float).T
         z0, fall = self.crown
         ahead, aft = smoothstep((x + 2.3) / 1.3), smoothstep((self.rear + 1.6 - x) / 1.2)
-        p, r = self.middle(x + self.gone(y, z) * ahead - self.stern * y * y * aft, z + fall * y * y * smoothstep((z - z0) / .20))
+        u, v = x + self.gone(y, z) * ahead - self.stern * y * y * aft, z + fall * y * y * smoothstep((z - z0) / .20)
+        p, r = self.middle(u, v)
+        if self.wing:
+            f, y0, y1, x0, x1 = self.wing
+            on = (np.abs(y) > y0) & (u > x0) & (u < x1)
+            if on.any():
+                g, (q, rq) = smoothstep((np.abs(y[on]) - y0) / (y1 - y0)), f.middle(u[on], v[on])
+                p[on], r[on] = p[on] + (q - p[on]) * g, r[on] + (rq - r[on]) * g
         return _round(p, np.abs(y) - self.side(x, z), r)
 
     def grad(self, P, e=5e-4):
@@ -646,11 +655,16 @@ class Sheet:
                        lips=near, end=end, fine=(.025, .0005, .008) if close else (.09, .0018, .030) if near else None if PLAIN[0] else (.13, .003, .045))
         self.S.parts = van.out
         self.van, self.B, self.out, self.near = van, form, van.out, near
+        self.brow = lambda y: 0 * y + form.front + .3                                 # look "screen" = the front seen from here on, x at y: a windscreen whose foot lies lower than the bonnet's rear edge
         self.holes = []                                                              # where one looks through the lining behind the sheet
 
     # -- outlines through the skin
     def by(self, look, outline, deep=None):
         o, B = np.asarray(outline, float), self.B
+        if look == "screen":
+            y = np.linspace(-1.1, 1.1, 45)
+            c, behind = Cut(cutter(o, FRONT, B.front - (deep or 1.2), B.front + .4)), cutter(np.concatenate([np.stack([self.brow(y), y], 1), [(B.rear - 1, 1.1), (B.rear - 1, -1.1)]]), TOP, B.low - 1, B.top + 1)(0)
+            return Cut(lambda off=0.0: c.one(off) ^ behind)
         if look in ("front", "pair"):
             return Cut(cutter(o, FRONT, B.front - (deep or 1.2), B.front + .4), look == "pair")
         if look in ("back", "backs"):
@@ -734,6 +748,8 @@ class Sheet:
     def line(self, pts, look="side"):
         p = np.asarray(pts, float)
         u, v, far = p[:, 0], p[:, 1], lambda q: np.full(len(p), q)
+        if look == "screen":
+            return self.S.on_many(np.stack([self.brow(u), u, v], 1), (-1, 0, 0))
         O, D = {"roof": (np.stack([u, v, far(9.0)], 1), (0, 0, -1)), "right": (np.stack([u, far(-3.0), v], 1), (0, 1, 0)), "front": (np.stack([far(3.0), u, v], 1), (-1, 0, 0)),
                 "back": (np.stack([far(-12.0), u, v], 1), (1, 0, 0)), "side": (np.stack([u, far(3.0), v], 1), (0, -1, 0))}[{"pair": "front", "backs": "back", "left": "side"}.get(look, look)]
         return self.S.on_many(O, D)
@@ -973,7 +989,7 @@ SMALL = ("COOLER TUBE", "INSTRUMENTS", "WIPER FOOT", "RAIL ROLLER", "LEAF CLIP",
 HIDDEN = ("INNER SHELL", "JOINT BACK", "WHEEL ARCH LINER", "UNDERSIDE", "SEAT", "DASHBOARD", "INSTRUMENTS", "BULKHEAD", "STEERING", "STRUT", "ENGINE", "FUEL TANK", "CONTROL ARM", "COOLER", "HANDBRAKE", "SPRING", "DAMPER", "KNUCKLE",
           "TIE ROD", "DRIVE SHAFT", "FLOOR", "LOAD FLOOR", "WHEEL BOX", "SUBFRAME", "TAIL LAMP BOWL", "TAIL LAMP REFLECTOR", "HEAD LAMP REFLECTOR")           # seen through glass, or from below
 FINE = ("HEAD LAMP MASK", "MIRROR", "WINDSCREEN", "DOOR GLASS", "QUARTER GLASS", "REAR GLASS", "SIDE GLASS", "HANDLE BOWL", "SLIDE GUARD", "DOOR GUARD", "WING GUARD", "SIDE GUARD")
-KEEP = ("NUMBER PLATE", "BADGE", "HUB CAP")                                                                # flat letters and small round things: thinned they go to pieces
+KEEP = ("NUMBER PLATE", "BADGE", "HUB CAP", "DOOR HANDLE")                                                                # flat letters and small round things: thinned they go to pieces
 FAR = ("VENT SLAT", "HANDLE BOWL", "DOOR LOCK", "GRILLE FIN", "INTAKE SLAT", "BELT SEAL", "WINDOW GUIDE", "LAMP EDGE", "WIPER", "HINGE", "AERIAL",
        "REAR DOOR HINGE", "DOOR RAIL BAR", "PARK SENSOR", "ROOF DITCH", "COWL SLAT", "MIRROR GLASS", "REAR STEP TREAD")             # not seen from where Traffic is used
 
@@ -1065,10 +1081,19 @@ def fewer(parts, level="near", limit=0):
             group.append(q)
     all_ = lambda e: [q.to(e * k) if k else q.p for q, k in zip(steps, ease)]                                   # noqa: E731
     e = {"close": 2.6e-7, "near": 6.5e-6}.get(level, 1.5e-5)                                        # begins where it is known to be too many still
-    out = all_(e)
+    out, more = all_(e), e
     while triangles(out) > limit:
+        more = e
         e *= min(2.0, max(1.06 if level == "light" else 1.15, (triangles(out) / limit) ** (1.1 if level == "light" else 2.5)))
         out = all_(e)
+    for _ in range(3):                                                                              # the last step went too far: nearer to the limit again
+        if triangles(out) >= .95 * limit or more >= e:
+            break
+        half = math.sqrt(more * e)
+        if triangles(got := all_(half)) <= limit:
+            e, out = half, got
+        else:
+            more = half
     return out
 
 
@@ -1114,6 +1139,8 @@ def distant(parts, limit=0):
             rows.setdefault(("MIRROR", "black", p.node), []).append(p)
         elif p.name.startswith(("UNDERSIDE", "SUBFRAME", "FUEL TANK", "ENGINE TRAY")):
             rows.setdefault(("UNDERSIDE", "dark", p.node), []).append(p)
+        elif p.mat == "bumper_black":
+            rows.setdefault(("BUMPER", "bumper_black", p.node), []).append(p)
         elif p.mat in ("black", "dark", "gloss", "frit", "rubber", "bezel"):
             rows.setdefault((p.name if p.name.endswith("EDGE") else "BLACK", "black", p.node), []).append(p)
         else:
@@ -1155,7 +1182,9 @@ def plate_box(name, mat, a, b, node):
 def distant_wheels(parts):
     """Traffic's wheels for further away: a tyre and a disc with 16 corners in the place of each."""
     out = []
-    for tyre, rim in ((p, q) for p in parts for q in parts if p.name == "TYRE" and q.name == "RIM" and q.mat != "black" and p.node == q.node):
+    rims = [q for q in parts if q.name == "RIM" and q.mat != "black"]
+    of = lambda p: min((q for q in rims if q.node == p.node), key=lambda q: abs(q.V[:, 1].mean() - p.V[:, 1].mean()), default=None)             # noqa: E731  (a rim may be of two pieces: one disc)
+    for tyre, rim in ((p, of(p)) for p in parts if p.name == "TYRE" and of(p)):
         a, b = tyre.V.min(0), tyre.V.max(0)
         mid, r, half, hole = (a + b) / 2, (b[2] - a[2]) / 2, (b[1] - a[1]) / 2, np.ptp(rim.V[:, 2]) / 2 * .82                              # (smaller: its holes and its dark cap are left out)
         side = 1.0 if mid[1] > 0 else -1.0

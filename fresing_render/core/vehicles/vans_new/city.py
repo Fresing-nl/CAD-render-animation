@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
+from ..slots import Also, Slot, about, corners
 from ..van_frame import Mount, Roof, Step, VanSeam
 from ..van_frame import Van as VanType
 from ..van_kit import (FRONT, SIDE, TOP, far_off, Cut, Form, Part, Pressed, Sheet, Van, bar, bowl, circle, cross, curve, cutter, dress, fr_badge, grown, halves, lamp_box, lamp_over, less, m3,
@@ -43,12 +44,14 @@ def form(q: Rows) -> Form:
     doors = [(t + .075, 1.642, .08, .015), (t + .062, 1.52, .08), (t + .036, 1.318, .09), (t + .010, 1.12, .09), (t, .95, .09), (t - .002, .80, .09, .015), (t - .003, .778, .09, .005), (t - .005, .767, .09, .004), (t - .0078, .756, .088, .004), (t - .0235, .699, .08, .004), (t - .0255, .690, .078, .004), (t - .0248, .680, .076, .004), (t - .020, .60, .055, .02), (t - .012, .50, .032, .02), (t - .014, .462, .026, .02), (t - .084, .441, .026, .022), (t - .094, .400, .026, .02),
              (t - .092, .340, .024, .015), (t - .074, .322, .024, .015), (t - .058, .262, .03, .012), (t - .019, .235, .03)]
     out = nose + roof + doors + [(t + .31, .192, .03), (-q.wb, .20, .03), (-1.4, .20, .03), (0, .185, .03)]
+    a, b = next(i for i, q in enumerate(nose) if q[0] == .030), next(i for i, q in enumerate(nose) if q[0] == -.258)
+    wing = nose[:a] + [(.030, 1.060, .08), (-.050, 1.066, .07), (-.120, 1.082, .06)] + nose[b:] + out[len(nose):]                      # beside the shelf the wing runs on to the pillar
     low = [(0, 0), (.2, .005), (.3, .016), (.4, .025), (.5, .041), (.55, .057), (.6, .083), (.65, .12), (.7, .165), (.75, .215), (.8, .272), (.85, .345), (.9, .51), (.93, .62)]
     lamp = [(0, 0), (.2, .012), (.3, .028), (.4, .050), (.5, .085), (.6, .13), (.7, .205), (.8, .33), (.85, .42), (.9, .53)]
     foot = [(0, 0), (.25, .004), (.373, .014), (.497, .036), (.622, .073), (.746, .119), (.85, .17), (.9, .20)]
     head = [(0, 0), (.139, .006), (.278, .020), (.417, .042), (.555, .071), (.694, .100), (.80, .13)]
     half = [(.15, .870), (.20, .882), (.27, .893), (.337, .902), (.50, .911), (.60, .914), (.76, .915), (.88, .901), (.94, .891), (1.0, .880), (1.04, .870), (1.10, .858), (1.20, .842), (1.30, .821), (1.44, .787), (1.50, .769), (1.55, .753), (1.645, .717), (1.70, .682), (1.80, .61)]
-    return Form(out, [(.55, low), (.80, lamp), (1.06, foot), (1.53, head)], half, [(t - .10, .175), (t, .12), (t + .10, .072), (t + .25, .034), (t + .40, .012), (t + .60, .006), (t + 1.2, 0), (.20, 0), (.50, .012), (.90, .040)], (1.58, .075), stern=.11)
+    return Form(out, [(.55, low), (.80, lamp), (1.06, foot), (1.53, head)], half, [(t - .10, .175), (t, .12), (t + .10, .072), (t + .25, .034), (t + .40, .012), (t + .60, .006), (t + 1.2, 0), (.20, 0), (.50, .012), (.90, .040)], (1.58, .075), stern=.11, wing=(wing, .69, .745, -.45, .35))
 
 
 # --------------------------------------------------------------------------------------------- outlines, metres, read from the maker's side view and the two photos
@@ -104,9 +107,9 @@ def pressed(q: Rows, form="closed", rear="doors") -> Pressed:
     """The folds in the side, the flares, the fields, the bonnet's two edges, the rear doors, the roof's ribs."""
     t, p, wb = q.tail, Pressed(), q.wb
     if form == "closed":
-        p.field(fields(q), -.010, .013)
+        p.field(fields(q), -.009, .019)
     elif form in ("crew", "half"):
-        p.field(rounded([(q.slide - .045, 1.123), (t + .510, 1.133), (t + .352, 1.240), (t + .350, 1.545), (t + .75, 1.572), (q.slide - .045, 1.581)], [.03, .10, .10, .05, 0, .03], 6), -.010, .013)
+        p.field(rounded([(q.slide - .045, 1.123), (t + .510, 1.133), (t + .352, 1.240), (t + .350, 1.545), (t + .75, 1.572), (q.slide - .045, 1.581)], [.03, .10, .10, .05, 0, .03], 6), -.009, .019)
     p.crease([(.33, .846), (-.10, .880), (-.45, .904), (-1.04, .945), (-1.41, .963), (-1.93, .980), (-2.58, .997), (t + .48, 1.004), (t + .10, 1.003)], .013, .050, "side", .12)
 
     # low in the doors: the sheet goes in softly and comes out again to a sharp edge above the sill; it runs out before both wheels
@@ -149,7 +152,8 @@ def pressed(q: Rows, form="closed", rear="doors") -> Pressed:
         beds = [(sym([(0, 1.040), (.540, 1.044), (.600, 1.075), (.642, 1.172), (.605, 1.510), (.560, 1.583), (0, 1.597)]), -.008)]
     if rear != "doors":
         beds = []
-    beds.append((rounded([(-.075, .795), (.640, .795), (.600, .960), (-.045, .960)], [.03, .03, .01, .01], 4), -.007))
+    y = -.282 if rear == "gate" else 0.0
+    beds.append((rounded([(-.075 + y, .795), (.640 + y, .795), (.600 + y, .960), (-.045 + y, .960)], [.03, .03, .01, .01], 4), -.007))
 
     def press(P):
         on = P[:, 0] < t + .22
@@ -189,14 +193,15 @@ def make(v):
     # ---- glass
     clear = less(grown(WS, -.040), [(-1, 1), (1, 1), (1, 1.058), (-1, 1.058)], [(-1, 1.506), (1, 1.506), (1, 1.7), (-1, 1.7)], r=.028)
     clear = less(clear, [(-.150, 1.56), (-.142, 1.495), (-.095, 1.452), (.095, 1.452), (.142, 1.495), (.150, 1.56)], r=.016)                  # the print's tongue in front of the sensors
-    s.pane("WINDSCREEN", "front", WS, inner=clear, back=.007, gap=.007, deep=1.96, dots=((.006, .0024), (.013, .0017), (.019, .0011)))
+    s.brow = lambda y: -.042 - .80 * foot(y)
+    s.pane("WINDSCREEN", "screen", WS, inner=clear, back=.007, gap=.007, deep=1.96, dots=((.006, .0024), (.013, .0017), (.019, .0011)))
     pane_ = less(grown(FRAME, -.021), [(-.722, .9), (0, .9), (0, 1.7), (-.752, 1.7)], r=.012)
     s.pane("DOOR GLASS", "side", pane_, band=.004, back=.012, gap=.004, deep=.45, edge="rubber")
     s.pane("QUARTER GLASS", "side", less(grown(FRAME, -.010), [(-2, .9), (-.560, .9), (-.592, 1.7), (-2, 1.7)], r=.008), band=.012, back=.008, gap=.004, deep=.45)
     s.cut("DOOR WINDOW FRAME", s.by("side", less(FRAME, [(-.556, .9), (0, .9), (0, 1.7), (-.588, 1.7)], r=.004), .45), "black", gap=.003, r=.002, depth=.012, lift=-.003)
     s.cut("QUARTER FRAME", s.by("side", less(FRAME, [(-2, .9), (-.556, .9), (-.588, 1.7), (-2, 1.7)], r=.004), .45), "black", gap=.003, r=.002, depth=.012, lift=-.003)
     # ---- the shelf in front of the screen
-    y = np.linspace(-.765, .765, 41)
+    y = np.linspace(-.735, .735, 41)
     cowl = np.concatenate([np.stack([.022 - bonnet_edge(y), y], 1), np.stack([-.066 - foot(y), y], 1)[::-1]])
     s.sunk("COWL", s.by("roof", cowl, f.top - .93), .045, "black", "black", (-.25, 0, -1), gap=.004, r=.004)
     # ---- the face
@@ -215,7 +220,7 @@ def make(v):
     s.cut("BONNET", Cut(lambda off=0.0: top(off) ^ line(off) ^ over(off)), "body", gap=.0040, r=.004, depth=.022, lift=.001)
     s.cut("GRILLE PANEL", s.by("front", PANEL), "bumper_black", gap=.003, r=.003, depth=.020)
     s.sunk("BUMPER SLOT", s.by("front", SLOT), .060, "black", "dark", gap=.002, r=.006)
-    s.sunk("INTAKE", s.by("front", INTAKE), .085, "black", "dark", gap=.002, r=.005)
+    s.sunk("INTAKE", s.by("front", INTAKE), .085 if near else .030, "black", "dark", gap=.002, r=.005)
     s.sunk("FOG LAMP BOWL", s.by("pair", circle(.742, .362, .048, 32)), .045, "black", "black", (-1, -.55, 0), .92, gap=.002, r=.004)
     s.cut("INTAKE PANEL", s.by("front", FIELD), "bumper_black", gap=.004, r=.004, depth=.022, lift=-.003)
     if near:
@@ -232,7 +237,7 @@ def make(v):
     behind(s, v, van, q, f, slides, glazed)
     if near:
         s.cut("SILL", s.by("side", [(-wb + .30, .05), (-wb + .30, .2625), (-1.576, .2625), (-.50, .2565), (-.30, .2565), (-.30, .05)], .55), "body", gap=.004, r=.004, depth=.020)
-        s.cut("WING", Cut(cutter(np.array([(-.60, .05), (-.60, 1.000), (-.360, 1.000), (-.352, 1.055), (-.285, 1.098), (-.255, 1.095), (-.205, 1.035), (1.3, 1.035), (1.3, .05)]), SIDE, .55, 1.7), True), "body", gap=.0030, r=.0025, depth=.020)
+        s.cut("WING", Cut(cutter(np.array([(-.60, .05), (-.60, 1.000), (-.360, 1.000), (-.352, 1.055), (-.285, 1.098), (-.255, 1.125), (1.3, 1.125), (1.3, .05)]), SIDE, .55, 1.7), True), "body", gap=.0030, r=.0025, depth=.020)
     s.rest("BODY")
     face(s, v)
     dressed(s, v, q, van, slides)
@@ -241,7 +246,7 @@ def make(v):
     wall = back_at(van) + .012
     v.room(s, .38, 1.015, -.36, (-1.02, .37), (-.66, .985, .50), wall, single=True, behind=van.wall, low=.23)
     inside(v, van)
-    v.under(s, wb, .326 - RIDE, .79, .389, .905, floor=.36, tail=t + .10, tank=van.power == "engine")
+    v.under(s, wb, .326 - RIDE, .79, .425, .905, floor=.36, tail=t + .10, tank=van.power == "engine")
     return v.done(s, RIDE, split, None, [(k, (-1.70 + t + .37) / 2, 1.355, 1.15, .34, None) for k in (1, -1)])
 
 
@@ -295,10 +300,10 @@ def behind(s, v, van, q, f, slides, glazed):
     s.panel("FUEL FLAP", "left", rounded(flap, [.02, .03, .02, .03, .02, .03, .02, .05, .02], 4), gap=.0035, r=.002, depth=.012)
     rear_lamps(s, v, t)
     # ---- the doors, or the gate
-    left = [(JOINT, .462), (.655, .462), *EDGE, (.560, 1.626), (.450, 1.6395), (.287, 1.6455), (.10, 1.649), (JOINT, 1.650)]
-    right = [(JOINT - 1e-4, 1.650), (-.287, 1.6455), (-.450, 1.6395), (-.560, 1.626), *[(-y, z) for y, z in EDGE[::-1]], (-.655, .462), (JOINT - 1e-4, .462)]
+    left = [(JOINT, .473), (.655, .473), *EDGE, (.560, 1.626), (.450, 1.6395), (.287, 1.6455), (.10, 1.649), (JOINT, 1.650)]
+    right = [(JOINT - 1e-4, 1.650), (-.287, 1.6455), (-.450, 1.6395), (-.560, 1.626), *[(-y, z) for y, z in EDGE[::-1]], (-.655, .473), (JOINT - 1e-4, .473)]
     radii = [.004, .045, .03, .02, .02, .04, .05, .05, .03, .2, .3, .3, .02, .03, .2, .2, .2, .004]
-    gate = [(-.655, .462), *left[1:-1], (0, 1.650), *right[1:-2]]
+    gate = [(-.655, .473), *left[1:-1], (0, 1.650), *right[1:-2]]
     if glazed:
         a = rounded([(.058 + JOINT, 1.062), (.545, 1.066), (.604, 1.115), (.624, 1.180), (.590, 1.500), (.548, 1.570), (.058 + JOINT, 1.583)], [.03, .06, .05, .1, .10, .04, .03], 5)
         b = rounded([(-.058 + JOINT, 1.062), (-.058 + JOINT, 1.583), (-.548, 1.570), (-.590, 1.500), (-.624, 1.180), (-.604, 1.115), (-.545, 1.066)], [.03, .03, .04, .10, .1, .05, .06], 5)
@@ -334,7 +339,7 @@ def rear_lamps(s, v, t):
         p.name = "TAIL LAMP LENS"
         lens.append((p, nm, kind))
     s.sunk("TAIL LAMP BOWL", c, .050, "bezel", "bezel", (1, -.40, 0), .92, cut=False)
-    s.cut("TAIL LAMP FRAME", s.wrap(POST, side, True), "gloss", gap=.0045, r=.003, depth=.018, lift=.001)
+    s.cut("CORNER TRIM", s.wrap(POST, side, True), "gloss", gap=.0045, r=.003, depth=.018, lift=.001)
     for p, nm, kind in lens:
         v.out.remove(p)
         z0, z1 = next(r[:2] for r in CHAMBERS if r[2] == nm)
@@ -401,13 +406,13 @@ def face(s, v):
     P, _N = s.line([(0, .757)], "front")
     n = np.array([1.0, 0, .34]) / math.hypot(1, .34)
     at_ = P[0] + n * .008
-    out.extend(fr_badge(at_, n, .112, v.close) if near else [replace(p, name="FRONT MARK") for p in fr_badge(at_, n, .112, near)])
+    out.extend(fr_badge(at_, n, .112, v.close) if near else [replace(p, name="GRILLE MARK") for p in fr_badge(at_, n, .112, near)])
     if near:
         c, d = n[0], n[2]
         out.append(revolve("BADGE FOOT", "black", [(0, .046), (.056, .046), (.060, .040), (.060, 0)], 28, "x").moved([[c, 0, -d], [0, 1, 0], [d, 0, c]], at_ - n * .050))
     # the lower face: rows of short bars, each row half a step on
     slat = [(-.026, -.0045), (.000, -.0055), (.004, 0), (.000, .0045), (-.026, .0035)]
-    rows = (.300, .336, .372) if near else (.318, .360)
+    rows = (.300, .336, .372)                                                               # (Traffic draws the first and the last)
     s.across("INTAKE SLAT", "black", INTAKE, rows, slat, .004)
     if near:
         for k, (z0, z1) in enumerate(zip((.270, *rows), (*rows, .412))):
@@ -478,7 +483,7 @@ def dressed(s, v, q, van, slides):
         x = t + .235
         z = float(s.line([(x + .05, 0)], "roof")[0][0][2])
         out.append(fin(x, z, v.close))
-        P, N = s.line([(0, 1.490)], "front")                                                       # the sensors behind the print, over the mirror
+        P, N = s.line([(0, 1.490)], "screen")                                                       # the sensors behind the print, over the mirror
         out.append(dress(s.S, "SENSOR BOX", "dark", P[0] - N[0] * .045, N[0], (.20, .10, .050), .012))
         out.append(dress(s.S, "SENSOR BOX LENS", "gloss", P[0] - N[0] * .015, N[0], (.028, .028, .008), .004))
         P, N = s.line([(-.415, .758)], "side")                                                      # a small stud in the wing
@@ -575,7 +580,7 @@ def wipers(s, v):
     L = []
     for y, tip in ((.555, -.090), (-.110, -.665)):
         blade = through([(y - .040, 1.046), ((y + tip) / 2, 1.049), (tip, 1.057)], .06)
-        b, bn = s.line(blade, "front")
+        b, bn = s.line(blade, "screen")
         b = b - bn * .008
         L.append(bar("WIPER BLADE", "black", b + bn * .012, [(.008, -.006), (.008, .006), (.000, .008), (-.012, .0015), (-.012, -.0015), (.000, -.008)], bn))
         k = len(b) // 2
@@ -599,7 +604,71 @@ def seam(v):
                    top=(-1.55, round(v.rear + .33, 4), .58), mounts={"bumper": Mount((.90, 0.0, .55), (1.0, 0.0, 0.0), .83, .25)})
 
 
+# --------------------------------------------------------------------------------------------- what of it can be changed for another part (task 0903a)
+TAGS = ("van", "now", "new", "small")
+up = lambda o, d=RIDE: [(round(float(a), 3), round(float(b) + d, 3)) for a, b in o]                                              # noqa: E731  (an outline of the drawing on the finished van)
+SPOT = {"bumper": (.890, 0, .540), "foglamps": (.683, .742, .424), "headlamps": (.618, .660, .828), "grille": (.793, 0, .819), "mirrors": (-.63, .860, 1.150), "handles": (-1.397, .904, .919), "steps": (-1.38, .890, .310),
+        "arches": (0, .915, .372), "railcover": (-2.905, .856, 1.140), "rearbumper": (-3.605, 0, .450), "taillamps": (-3.427, .735, 1.140), "plateholder": (-3.502, .278, .960)}
+NOSE = ((0, 0), (.2, -.005), (.3, -.015), (.4, -.025), (.5, -.042), (.6, -.085), (.65, -.121), (.7, -.166), (.75, -.216), (.8, -.275), (.85, -.363), (.88, -.454), (.9, -.534))
+BUMPER = [(0, .235), (.55, .235), (.80, .250), (.895, .280), (.915, .42), (.915, .690), (.872, .775), (.838, .735), (.705, .728), (.617, .738), (.527, .757), (.458, .771), (0, .768)]
+TAIL = ((0, 0), (.4, -.018), (.6, -.040), (.75, -.062), (.8, -.129), (.85, -.278), (.88, -.424), (.9, -.741))
+
+
+def _both(table):
+    """The same to both sides of the middle."""
+    return tuple((-y, d) for y, d in table[:0:-1]) + tuple(table)
+
+
+def _rear(i):
+    """At the rear end, wherever that is."""
+    x, y, z = SPOT[i]
+    return dict(at=SPOT[i], look="rear", tags=TAGS, sized=lambda v: {"at": (round(x + v.rear + 3.610, 4), 0.0 if i == "plateholder" and v.rear_doors == "gate" else y, z)})
+
+
+def _arch_edge(d0=-.012, d1=.046, low=.31):
+    """A wheel arch's edge from the wheel's middle: from ``d0`` outside the opening to ``d1``."""
+    c = (cross(grown(ARCH, d1)) - cross(grown(ARCH, d0))) ^ cross(rect(-1, low, 1, 1.2))
+    return tuple(about(SPOT["arches"], up(max(c.simplify(.002).to_polygons(), key=len)), "side"))
+
+
+def _steps(v):
+    a, b = -.52, -v.wheelbase + .52
+    return {"at": (round((a + b) / 2, 4), *SPOT["steps"][1:]), "outline": corners(round((b - a) / 2, 4), -.045, round((a - b) / 2, 4), .045)}
+
+
+def _rail(v):
+    q = Rows(v.wheelbase, -v.rear - v.wheelbase)
+    a, b = q.tail + .224, q.slide
+    x = round((a + b) / 2, 4)
+    return {"at": (x, *SPOT["railcover"][1:]), "outline": tuple(about((x, 0, SPOT["railcover"][2]), up([(b, 1.046), (b, 1.106), (a, 1.110), (a, 1.054)]), "side"))}
+
+
+def _handles(v):
+    side = {"right": "right", "both": True}.get(v.side_door)
+    return {"also": (Also((-1.769, SPOT["handles"][1], .925), side),)} if side else {}
+
+
+SLOTS = (
+    Slot("bumper", SPOT["bumper"], tuple(about(SPOT["bumper"], [*BUMPER, *[(-y, z) for y, z in BUMPER[::-1] if y]])), drawn=("BUMPER", "INTAKE", "PLATE PANEL", "PARK SENSOR@front", "TOW CAP@front", "RADAR COVER", "GRILLE PANEL", "NUMBER PLATE@front"), room=(.24, .10),
+         corner=(.36, .80), tags=TAGS, bow=_both(NOSE), lean=((-.30, -.075), (-.269, -.055), (-.218, -.005), (-.167, 0), (.036, -.002), (.087, -.007), (.138, -.020), (.189, -.045), (.24, -.075))),
+    Slot("foglamps", SPOT["foglamps"], corners(-.050, -.050, .050, .050), drawn=("FOG LAMP",), pair=True, inside="bumper", room=(.10, .04), tags=TAGS, bow=((-.06, .059), (0, 0), (.06, -.070))),
+    Slot("headlamps", SPOT["headlamps"], tuple(about(SPOT["headlamps"], up([(.462, .711), (.527, .698), (.617, .680), (.660, .672), (.705, .671), (.790, .680), (.846, .705), (.858, .785), (.846, .863), (.784, .859), (.691, .844), (.576, .824), (.481, .811)]))),
+         drawn=("HEAD LAMP", "DAY LIGHT", "POSITION LAMP", "INDICATOR"), pair=True, room=(.20, .06), form="city_van", corner=(.25, .50), tags=TAGS,
+         bow=((-.20, .102), (-.12, .071), (-.04, .029), (0, 0), (.04, -.035), (.08, -.078), (.12, -.131), (.16, -.194), (.20, -.269)), lean=((-.11, .088), (-.055, .042), (0, 0), (.055, -.035), (.11, -.077))),
+    Slot("grille", SPOT["grille"], tuple(about(SPOT["grille"], up(BAND))), drawn=("GRILLE", "BADGE@front"), room=(.16, .07), tags=TAGS, bow=_both(((0, 0), (.16, -.008), (.24, -.016), (.32, -.030), (.40, -.048), (.48, -.074))), lean=((-.055, .032), (0, 0), (.055, -.033))),
+    Slot("mirrors", SPOT["mirrors"], corners(-.20, -.10, .08, .15), look="side", drawn=("MIRROR",), pair=True, open=False, room=(.05, .30), tags=TAGS, lean=((-.10, .020), (0, 0), (.15, -.027))),
+    Slot("handles", SPOT["handles"], corners(-.17, -.070, .17, .070), look="side", drawn=("DOOR HANDLE@side", "DOOR LOCK@side"), pair=True, open=False, room=(.05, .09), tags=TAGS, sized=_handles, lean=((-.09, .010), (0, 0), (.09, -.015))),
+    Slot("steps", SPOT["steps"], corners(-.86, -.045, .86, .045), look="side", pair=True, open=False, room=(.35, .20), tags=TAGS, sized=_steps, label="Side step", lean=((-.03, -.007), (0, 0), (.06, .009))),
+    Slot("arches", SPOT["arches"], _arch_edge(), look="side", pair=True, open=False, room=(.012, .07), tags=TAGS, sized=lambda v: {"also": (Also((-v.wheelbase, *SPOT["arches"][1:])),)}),
+    Slot("railcover", SPOT["railcover"], corners(-.37, -.03, .37, .03), look="side", drawn=("DOOR RAIL",), pair="right", room=(.07, .05), tags=TAGS, only={"side_door": ("right", "both")}, sized=_rail,
+         bow=((-.4, -.044), (-.3, -.023), (-.2, -.010), (0, 0), (.4, .005))),
+    Slot("rearbumper", outline=tuple(about(SPOT["rearbumper"], sym([(0, .285), (.80, .285), (.895, .300), (.905, .830), (.712, .830), (.712, .560), (.668, .522), (0, .522)]))), drawn=("REAR BUMPER", "REFLECTOR", "PARK SENSOR@rear", "TOW CAP@rear"), room=(.16, .34),
+         corner=(.12, .62), must=("reflector_red",), bow=_both(TAIL), lean=((-.165, -.100), (-.14, -.055), (-.06, -.014), (-.02, 0), (.02, -.002), (.06, -.035), (.10, -.080), (.38, -.090)), **_rear("rearbumper")),
+    Slot("taillamps", outline=tuple(about(SPOT["taillamps"], up(LENS))), drawn=("TAIL LAMP",), pair=True, room=(.12, .06), form="city_van_rear", must=("tail", "stop", "indicator", "reversing", "rear_fog"),
+         bow=((-.06, .025), (-.02, .012), (0, 0), (.02, -.016), (.04, -.037), (.06, -.069)), lean=((-.31, .027), (-.155, .019), (0, 0), (.155, -.032), (.31, -.084)), **_rear("taillamps")),
+    Slot("plateholder", outline=corners(-.360, -.112, .360, .112), drawn=("NUMBER PLATE@rear", "PLATE HOLDER", "PLATE VISOR", "PLATE LAMP"), open=False, room=(.045, .08), bow=((-.36, .009), (-.12, .006), (0, 0), (.12, -.010), (.36, -.037)), lean=(), **_rear("plateholder")),
+)
 # lengths, wheelbases and what is sold with what: tasks/0887/REF-vans.md, type 1. Roof loads and empty weights are estimates
 MODULE = VanType("city", "Small city van", make, seam=seam, waist=lambda v: .95,
                  steps=(Step("l1", 2.755, 4.500), Step("l2", 2.970, 4.853)), roofs={"low": Roof(1.82, .10)}, forms={"closed": 7, "crew": 1.5, "glazed": 3}, rears=("doors", "glass", "gate", "wide"), drives=("front", "four"),
-                 tyre=(.326, .205, .2032), track=(.79, .79), rims=("cover", "steel"), gross={"front": 2.25, "four": 2.30}, kerb=1.46, seats=2, usual={"length": "l1"}, often=3, about="A small van for town, two lengths")
+                 tyre=(.326, .205, .2032), track=(.79, .79), rims=("cover", "steel"), gross={"front": 2.25, "four": 2.30}, kerb=1.46, seats=2, usual={"length": "l1"}, often=3, about="A small van for town, two lengths", slots=SLOTS)

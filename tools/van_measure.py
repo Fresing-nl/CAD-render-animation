@@ -32,8 +32,8 @@ REAL = {"large": {
     "size": {"length with the step": 5.986, "wheelbase": 3.640, "width without mirrors": 2.040, "width with mirrors": 2.427, "height, laden": 2.488}}}
 
 
-def outline(parts, axes):
-    """The outer border of some parts seen along an axis -> polygon."""
+def outline(parts, axes, close=0.0):
+    """The outer border of some parts seen along an axis -> polygon; ``close`` = gaps up to twice this do not divide them."""
     from fresing_render.core.vehicles.kit import m3
     tris = []
     for p in parts:
@@ -43,6 +43,8 @@ def outline(parts, axes):
         a[s < 0] = a[s < 0][:, ::-1]
         tris += [t for t in a[np.abs(s) > 1e-9]]
     C = m3.CrossSection.batch_boolean([m3.CrossSection([t]) for t in tris], m3.OpType.Add)
+    if close:
+        C = C.offset(close, m3.JoinType.Miter).offset(-close, m3.JoinType.Miter)
     return max((np.asarray(q) for q in C.to_polygons()), key=lambda q: abs(np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1])))
 
 
@@ -89,7 +91,9 @@ def radius(P, at, reach=.09):
     return float((s[j] - s[i]) / abs(a[j] - a[i])) if j > i else 0.0
 
 
-def measure(kind="large", size=""):
+def measure(kind="large", size="", keep=""):
+    if kind != "large":                                                                                      # each van its own file: tools/van_measure_city.py
+        return own(kind).measure(size, keep)
     from fresing_render.core.vehicles import van_kit as K
     from mathutils.bvhtree import BVHTree
     sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -180,6 +184,12 @@ def measure(kind="large", size=""):
     return m, rows, lines
 
 
+def own(kind):
+    import importlib
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    return importlib.import_module("van_measure_" + kind)
+
+
 def steps(m):
     """How far pieces stand before or behind the smooth skin they are cut from: median of their outer faces -> rows [what, wanted, ours mm]."""
     f = m.skin.form
@@ -258,7 +268,7 @@ def main(argv=None):
     p.add_argument("kind", nargs="?", default="large")
     p.add_argument("--size", default="")
     p.add_argument("--out", default="")
-    p.add_argument("--keep", default="", help="the folder of made vans (tools/van_sheet.py), for --outlines")
+    p.add_argument("--keep", default="", help="the folder of made vans (tools/van_sheet.py), for --outlines and the vans with a file of their own")
     p.add_argument("--outlines", action="store_true", help="only Traffic's and the farthest shape's outline against Normal's")
     a = p.parse_args(argv)
     if a.outlines:
@@ -269,8 +279,8 @@ def main(argv=None):
             for side, (worst, most, holes) in outline_off(full, van_sheet.made(a.kind, a.size, level, a.keep)).items():
                 print(f"{level:8s} {side:13s} 99 % within {most:3d} mm, worst {worst:3d} mm, holes {holes} cm²", flush=True)
         return 0
-    m, rows, lines = measure(a.kind, a.size)
-    s = steps(m)
+    m, rows, lines = measure(a.kind, a.size, a.keep)
+    s = steps(m) if a.kind == "large" else own(a.kind).steps(m)
     for what, real, ours, d, unit in rows:
         print(f"{what:70s} {real:8.1f} {ours:8.1f} {d:+7.1f} {unit}{'   <-- more than allowed' if abs(d) > (2 if unit == '°' else 30) else ''}")
     for what, want, v in s:
