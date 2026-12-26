@@ -580,9 +580,6 @@ def rest(m, pose):
             q = put(slab("x", mat, o, FLAT, -.005, -.004, 0))
             nn = F[:, 2] * [1, side, 1]
             m.lamps.append(Lamp(f"{nm}.{tail}", kind, tuple(q.V.mean(0).tolist()), tuple(nn.tolist()), .072, z1 - z0, function=fn if kind == "indicator" else ""))
-        if close():
-            for z in np.linspace(.010, .088, 6):                                                              # the rows behind the red
-                m.parts.append(put(rbox("REAR LAMP", "lens_red", (.066, .003, .002), (0, z, -.0032), 0, 0)))
     # ---- work lamps: at the front posts, on the rear beam
     for s, t in ((1, "L"), (-1, "R")):
         q = np.array([-.335, s * .625, 2.075])
