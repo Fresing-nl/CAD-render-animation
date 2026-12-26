@@ -33,7 +33,7 @@ fn(id="looks.rust", order=570, task_ws=('welding',), title="Rust: a slider per g
    since="0.2.237")
 # task 0807b: a whole machine new, slightly worn or worn out; task 0921a: six sliders, for a thing, a group or the scene
 fn(id="looks.condition", order=575, task_ws=('sales', 'quick'), short="Wear and dirt",
-   title="How worn, how dirty: worn paint, rust, faded, mud, dust and grease for a thing, a group or the whole scene", family="looks",
+   title="How worn, how dirty: worn paint, rust, faded, mud, dust and grease on a part, a machine or the whole scene", family="looks",
    panel="FRESING_PT_wear", button="fresing.condition", guide="condition", tour=("condition",),
    pccheck=("looks.condition", "looks.wear"), since="0.2.656", changed="next")
 # task 0273: the material picker (a window of pictures), this project's materials, own / department / company materials

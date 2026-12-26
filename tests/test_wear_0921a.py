@@ -433,3 +433,18 @@ def test_a_copy_is_as_worn_and_changes_by_itself(two):
     condition.set_choice(sc, new, "NEW")
     assert dust(parts(sc, new)[0]) == 0.0 < dust(parts(sc, a)[0])
     assert new in build.model_roots(sc)
+
+
+def test_a_weld_is_as_worn_as_its_part_and_stays_the_same_weld(two):
+    """The weld is a copy of the paint: whether it was made before or after the paint got its wear, it wears, and is not made anew."""
+    from fresing_render.blender import condition, materials, weld_looks
+    paint = materials.ensure_material("Weld paint", "paint_satin", "RAL 1003")
+    sig = weld_looks.source_signature(paint)
+    weld = weld_looks.painted(paint, "STICK", {})
+    assert weld.node_tree.nodes.get(condition.NODE) is None
+    for m in (paint, weld):
+        condition.ensure(m)
+        assert m.node_tree.nodes.get(condition.NODE) is not None
+    assert weld_looks.source_signature(paint) == sig and weld_looks.painted(paint, "STICK", {}) is weld
+    condition.unwire(paint)
+    assert weld_looks.source_signature(paint) == sig and condition.nodes_of(paint) == 0

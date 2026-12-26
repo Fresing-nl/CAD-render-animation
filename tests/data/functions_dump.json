@@ -3103,7 +3103,7 @@
 },
 {
 "id": "looks.condition",
-"title": "How worn, how dirty: worn paint, rust, faded, mud, dust and grease for a thing, a group or the whole scene",
+"title": "How worn, how dirty: worn paint, rust, faded, mud, dust and grease on a part, a machine or the whole scene",
 "family": "looks",
 "panel": "FRESING_PT_wear",
 "fold": "",

@@ -312,7 +312,13 @@ def source_signature(src) -> str:
     return json.dumps([src.name, src.get("fr_material", ""), src.get("fr_color", ""),
                        round(float(src.get("fr_wear", 0.0)), 4), int(src.get("fr_look_version", 0)),
                        bool(src.get("fr_weather_wrap")), bool(src.get("fr_section_wrap")),
-                       bool(src.get("fr_fade_wrap")), len(src.node_tree.nodes) if src.node_tree else 0])
+                       bool(src.get("fr_fade_wrap")), _own_nodes(src)])
+
+
+def _own_nodes(src) -> int:
+    """The nodes of the look itself: the wear of ``condition.wire`` comes and goes without making the weld another one."""
+    from . import condition
+    return len(src.node_tree.nodes) - condition.nodes_of(src) if src.node_tree else 0
 
 
 def _principled_of(nt):

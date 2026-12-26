@@ -311,6 +311,15 @@ def wire(mat, spec: dict, rusts: bool) -> bool:
     return True
 
 
+def nodes_of(mat) -> int:
+    """How many of its nodes ``wire`` put in."""
+    n = mat.node_tree.nodes.get(NODE) if mat.node_tree is not None else None
+    if n is None:
+        return 0
+    s = n.inputs["Normal"]
+    return 1 + (s.is_linked and s.links[0].from_node.type == "NEW_GEOMETRY")
+
+
 def unwire(mat) -> None:
     """The node out again: the look exactly as it was."""
     if WIRED in mat:
@@ -341,7 +350,7 @@ def ensure(mat) -> None:
         return
     from . import materials
     from ..core import materials_lib
-    mid = mat.get("fr_material")
+    mid = mat.get("fr_material") or mat.get("fr_src_material")       # (a weld's own copy of the paint, ``weld_looks.painted``)
     if not mid or mid in ("blender_material", "from_file"):
         return
     from ..core import finishes as fin_core
