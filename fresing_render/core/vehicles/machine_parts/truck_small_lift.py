@@ -24,7 +24,10 @@ def rim_of(v) -> float:
     return v.tyre_r * (.50 if v.tyre_r < .26 else .56)
 
 
-@drawn("wheel")
+WHEEL = (5600, 1450, 110)                                                # triangles
+
+
+@drawn("wheel", limits=WHEEL)
 def wheel(m, v):
     """The left wheel (the right one is its mirror image: no letters on it), its outer side +y: a solid tyre with heavy lugs or one with air, a pressed disc in its rim, a hub with its nuts."""
     R, W, rim = v.tyre_r, v.tyre_w, rim_of(v)
@@ -101,9 +104,9 @@ def knuckle(m, v):
         return
     R, y = v.long + .014, v.thick + .014
     a0 = math.asin(min(y / R, .95))
-    arc = [(R * math.cos(a), -R * math.sin(a)) for a in np.linspace(a0, math.pi - a0, 40 if m.close else 16)]
-    hole = [circle(q * R * .40, -(y + (R - y) * .42), (R - y) * .24, 20 if m.close else 10) for q in (1, -1)] if R - y > .08 else []
-    m.add(slab("KNUCKLE PLATE", "castiron", arc, TOP, -.010, .010, .003 if m.close else 0, holes=hole))
+    arc = [(R * math.cos(a), -R * math.sin(a)) for a in np.linspace(a0, math.pi - a0, 26 if m.close else 14)]
+    hole = [circle(q * R * .40, -(y + (R - y) * .42), (R - y) * .24, 14 if m.close else 8) for q in (1, -1)] if R - y > .08 else []
+    m.add(slab("KNUCKLE PLATE", "castiron", arc, TOP, -.010, .010, .003 if m.close else 0, seg=1, holes=hole))
 
 
 @drawn("arm")
@@ -146,7 +149,10 @@ def gas(m, v):
 def bottle(m, at, r=.150, h=.27, mat="alu"):
     x, y, z = at
     zc = z + r + .042
-    prof = [(0, -h - .060), (.040, -h - .062), (.060, -h - .055), (r * .62, -h - .047), (r * .88, -h - .020), (r, -h + .030), (r, h - .045), (r * .90, h - .002), (r * .66, h + .028), (r * .36, h + .042), (.034, h + .046), (.034, h + .066), (0, h + .066)]
+    t = np.linspace(0, .5 * math.pi, 13 if m.close else 6)                          # its ends are flat bowls
+    low = [(r * math.sin(a), -h + .030 - .085 * math.cos(a)) for a in t]
+    top = [(r * math.cos(a), h - .045 + .092 * math.sin(a)) for a in t if r * math.cos(a) > .036]
+    prof = [*low, *top, (.034, h + .046), (.034, h + .066), (0, h + .066)]
     m.add(turned("GAS BOTTLE", mat, prof, 60 if m.close else 26 if m.near else 9).moved(t=(x, y, zc)))
     for s in (-.165, .130):
         if m.light:
@@ -173,7 +179,7 @@ ASKED = ("lifts", "face", "arm_wide", "width", "tyre_r", "floor", "top", "door",
 ROWS = ("wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "steer")
 FIELDS = (STAGES, FREE, Number("height", "Lifts to", 2.0, 7.0, .05))
 MODULES = (
-    Shape("truck_wheel", "Forklift wheel", wheel, asks=("tyre_r", "tyre_w", "tyre", "driven")),
+    Shape("truck_wheel", "Forklift wheel", wheel, budget=WHEEL, asks=("tyre_r", "tyre_w", "tyre", "driven")),
     Shape("truck_knuckle", "Steered hub with its plate", knuckle, asks=("long", "wide", "r", "thick", "part")),
     Shape("truck_hooks", "Slides of the forks' bars", hooks, asks=("r", "high", "thick", "wide")),
     Run("truck_four", "Four wheels", None, asks=ROWS, wheels=four, steers=("rear",), angle={"rear": 80.0}, wheel="truck_wheel", second="truck_wheel", beam=False),
