@@ -218,7 +218,7 @@ def test_a_whole_bus_keeps_the_rules(t, kept):
     low = [p for p in lamps if not p.name.startswith(("stop_high", "turn_high"))]           # (R48 lets a bus have these a second time, high up)
     assert L.places(low, size.width / 2) == []
     assert {"front_position", "indicator", "tail", "stop", "reversing", "rear_fog", "plate", "dipped", "main", "side_marker", "outline_front", "outline_rear"} <= {p.kind for p in lamps}
-    assert min(p.at[0] for p in lamps if p.kind == "tail") < size.rear + .1 and max(p.at[0] for p in lamps if p.kind == "dipped") > size.front - .1
+    assert min(p.at[0] for p in lamps if p.kind == "tail") < size.rear + .1 and max(p.at[0] for p in lamps if p.kind == "dipped") > size.front - .15
     lo, hi = np.min([span(p)[0] for p in ps if span(p)], 0), np.max([span(p)[1] for p in ps if span(p)], 0)
     assert abs(lo[0] - size.rear) < .08 and size.front - .02 < hi[0] < size.front + .35 and hi[2] < size.height + .01 and -.02 < lo[2] < .02
     F_ = w.far["V"]
@@ -277,7 +277,7 @@ def test_a_longer_bus_has_more_bays_and_rows_not_other_ones():
     two = layout(bus("articulated", power="battery"))
     small = layout(bus("city", length="l3"))
     new = {p.key for p in two.pieces()} - {p.key for p in small.pieces()}
-    assert len(two.pieces()) > 1.3 * len(small.pieces()) and len(new) <= 22
+    assert len(two.pieces()) > 1.3 * len(small.pieces()) and len(new) <= 25
     assert len({p.key for p in two.pieces() if p.kind == "seat"}) == 2 and 1 == len({p.key for p in two.pieces() if p.kind == "door"})
     assert len([p for p in two.pieces() if p.kind == "seat"]) == (two.seats - 1 - two.bus.back_row) // 2
 

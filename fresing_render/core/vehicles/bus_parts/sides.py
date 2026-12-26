@@ -38,7 +38,7 @@ def panel(flap):
             for x in (-.16, -L + .16):
                 b.sheet("FLAP HANDLE", "black", box(x + .07, x - .07, v.z0 + .16, v.z0 + .20, .018), .003, gap=0, r=.002, depth=.004)
         if L > .9:
-            z = v.z0 + (.225 if low > v.z0 else .07)
+            z = v.z0 + .07
             b.lamp("SIDE MARKER", "side.L", "side_marker", (.095, .016, .032), (-L / 2, v.half + .001, z), (0, 1, 0), .005, "reflex_amber")
             if v.close:
                 b.ring("MARKER HOLDER", "black", box(-L / 2 + .053, -L / 2 - .053, z - .021, z + .021, .006, 2), [(-.004, -.003), (.004, -.002), (.004, .002), (-.004, .003)], n=0)
