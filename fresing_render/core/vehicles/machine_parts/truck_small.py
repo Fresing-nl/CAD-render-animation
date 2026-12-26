@@ -67,7 +67,7 @@ def tilt_rams(v, deep=.135) -> tuple:
     return tuple(round(a, 4) for a in (x0 - .030 - cr - (.34 + .10 * s), tilt_y(v), top - .035, top, cr))
 
 
-def axles(m, v, q, ear, room):
+def axles(m, v, q, ear, room, roof=0.0):
     """The drive axle between the front wheels – slim where the mast's ears clasp it (``ear``) and beside its cylinders (``room`` = the radius
     free there) – and the steered one under the counterweight, with its cylinder and rods."""
     s, z = mast_scale(v), q.r1 * .985
@@ -90,8 +90,9 @@ def axles(m, v, q, ear, room):
     if m.light:
         m.add(rbox("STEERING AXLE", "castiron", (.09, 2 * c, 2 * h), (x, 0, zr), 0, 0))
         return
+    top = roof or zr + h + .065                                                          # it hangs in the casting's hollow
     o = soft([(-c, zr - h * .72), (-c * .55, zr - h), (c * .55, zr - h), (c, zr - h * .72), (c, zr + h * .72), (c * .55, zr + h), (-c * .55, zr + h), (-c, zr + h * .72)], .02)
-    m.add(slab("STEERING AXLE", "castiron", o, FRONT, x - .050, x + .050, .010, seg=2), rbox("STEERING AXLE", "castiron", (.20, .10, .09), (x, 0, zr + h + .02), .015, 2))
+    m.add(slab("STEERING AXLE", "castiron", o, FRONT, x - .050, x + .050, .010, seg=2), rbox("STEERING AXLE", "castiron", (.20, .10, top - zr), (x, 0, (zr + top) / 2), .015, 2))
     m.add(tube("STEERING RAM", "blackpaint", [(x - .080, -c * .42, zr), (x - .080, c * .42, zr)], .030, n), tube("STEERING RAM ROD", "chrome", [(x - .080, -c * .80, zr), (x - .080, c * .80, zr)], .013, 12))
     yk = (v.width * .91 - q.w2) / 2                                                        # the kingpin stands in the middle of the wheel: round, it stays there when steered
     m.two(revolve("KNUCKLE", "castiron", [(0, .34 * q.r2), (.036, .34 * q.r2), (.044, .26 * q.r2), (.044, -.26 * q.r2), (.036, -.34 * q.r2), (0, -.34 * q.r2)], n, "z").moved(t=(x, yk, zr)))
@@ -206,7 +207,7 @@ def weight_side(v, q):
     else:
         low, r = [(q.st + .02, q.d - .08), (q.sb, lo), (q.x + .07, lo), (q.x - .04, lo + .125)], [.3, .008, .05, 0]
     top = over_line(q)
-    return np.concatenate([soft([*low, tuple(top[0])], [*r, 0]), top[1:]])
+    return np.concatenate([soft([tuple(top[-1]), *low, tuple(top[0])], [0, *r, 0]), top[1:-1]])
 
 
 def flat_side(o):
@@ -446,7 +447,7 @@ def covers(m, v, q, h):
     for s in (1, -1):
         p, n = hit(h, (xn, s * 1.5, zn), (0, -s, 0))
         m.add(stuck([t.moved(t=(-wide(name, hh) / 2, -hh / 2, 0)) for t in letters(name, hh, "white", .19, .0012, .18)], h, against(p, n)))
-        for (x, z), kind, sz in (((q.xs + .02, q.d - .075), "warn", .042), ((q.sb + .06, zn + .012), "hook", .036)):
+        for (x, z), kind, sz in (((q.xs + .02, q.d - .075), "warn", .042), ((q.sb + .06, zn + (.012 if xn - wide(name, hh) / 2 - q.sb > .10 else hh * .5 + .050)), "hook", .036)):
             p, n = hit(h, (x, s * 1.5, z), (0, -s, 0))
             m.add(few(stuck(L.sticker(kind, sz), h, against(p, n))))
 
@@ -490,7 +491,7 @@ def front(m, v, q, h):
     y0, y1 = q.yc + .029 * mast_scale(v) + .014, beside_tyre(q)
     if y1 - y0 > .02:
         m.two(slab("FRONT PILLAR", "blackpaint", rounded([(x + .030, q.f - .05), (x + .030, zt + .02), (x - .066, zt + .02), (x - .082, q.f - .05)], .010, 3), SIDE, y0, y1, .005 if m.near else 0))
-    axles(m, v, q, ears_y(v), front_room(v))
+    axles(m, v, q, ears_y(v), front_room(v), q.r2 + 1.16 * q.ra + .010)
     top = q.f + .30 * (q.d - q.f) / .36 + .10
     bt, tt = beside_tyre(q), q.r1 * 1.985 + .014
     wall = [(x - .025, q.f - .02), (x - .030, top - .04), (x - .055, top), (x - .085, top), (x - .085, q.f - .02)]
@@ -515,7 +516,10 @@ def flanks(m, v):
     hl = hoodline(q, .045)
     zt = q.zg - .040
     # ---- the big cover on each side
-    o = soft([(q.st + g, zt), (q.st + .02 + g, q.d - .08), (q.sb + g - .03 * (q.sb - q.st) / .15, low + .06), (q.xr - .025, low + .06), (hl[0][0], q.f), hl[1], hl[2], hl[3]], [.010, .6, .015, .03, .10, .14, .16, .25])
+    if hl[3][0] < q.st + .09:                                                           # a short one: the line ends at the joint
+        hl = [*hl[:3], (q.st + .04, float(np.interp(q.st + .04, (hl[3][0], hl[2][0]), (hl[3][1], hl[2][1]))))]
+        zt = min(zt, hl[3][1] - .004)
+    o = soft([(q.st + g, zt), (q.st + .02 + g, q.d - .08), (q.sb + g - .03 * (q.sb - q.st) / .15, low + .06), (q.xr - .025, low + .06), (hl[0][0], q.f), hl[1], hl[2], hl[3]], [.010, .6, .015, .03, .10, .14, .16, .25 if hl[3][0] > q.st + .09 else .01])
     if m.light:
         m.two(slab("SIDE COVER", "body", flat_side(o), SIDE, q.y - .06, q.y - .005, 0), rbox("SILL", "greypaint", (q.xf - q.sb, .20, low - q.u - .02), ((q.xf + q.sb) / 2, q.y - .11, (low + q.u) / 2), 0, 0))
     else:

@@ -124,7 +124,7 @@ def rig(v, base):
     o = way(v)
     r = stand(v, base, o)
     joined_up(v, r, o)
-    back, w = 7.0 if v.lifts < 2.01 else 8.0, .09 if o.s < 1.1 else .05
+    back, w = 7.0 if v.lifts < 2.01 else 8.0, .09 if o.s < 1.1 else .04
     r.moves = [Move("lift", "Forks at", 0.0, o.lift, "m", .01, .08), Move("tilt", "Mast tilted back", -5.0, back, "°", .5), Move("side", "Forks to the left", -w, w, "m", .01)]
     return r
 
