@@ -140,6 +140,7 @@ class Run(Module):
     angle: dict = field(default_factory=lambda: {"rear": 75.0, "front": 38.0, "all": 36.0, "bent": 40.0})
     most: float = 1e9                   # tonnes of the size class it is made for
     pair: bool = False                  # the last axle's two wheels turn together about their middle
+    shapes: dict = field(default_factory=dict)      # {"wheel": the id of its own shape for it, "axle": …, "tyre": …} (0891f)
     role = "run"
 
 
