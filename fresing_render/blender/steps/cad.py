@@ -11,6 +11,21 @@ def label(b) -> str:
     return "Back to CAD" if b.cad_whole or not b.target_name else f"Back to CAD: {b.target_name}"
 
 
+def _joints(k, b, values: dict, f0, f1) -> None:
+    for name, v in values.items():
+        if abs(v - k.jstate[name]) > 1e-9:
+            k.joint_move(k.s.joints[name], k.jstate[name], v, f0, f1, b.easing)
+
+
+def walk(k, b, f0, f1) -> None:
+    """The joints only; ``k.late`` = the share of the step they wait while a Take apart plays backwards."""
+    from .. import animation
+    got = animation.cad_targets(k.scene, b, k.jstate, {}, k.tree, k.uids)
+    if got is not None:
+        k.late = animation.REVERSE_SHARE if animation.apart_before(k.anim, b) is not None else 0.0
+        _joints(k, b, got[0], f0, f1)
+
+
 def bake(k, b, f0, f1) -> None:
     from .. import animation, sequence
     from .sequence import keys as seq_keys
@@ -23,14 +38,7 @@ def bake(k, b, f0, f1) -> None:
         return
     values, objs = got
     scope = None if b.cad_whole else uids.get(b.target_uid)
-
-    def inside(uid, scope=scope):
-        ob = uids.get(uid)
-        while ob is not None and scope is not None:
-            if ob == scope:
-                return True
-            ob = ob.parent
-        return False
+    inside = _inside(uids, scope)
     apart = animation.apart_before(anim, b, inside)
     if apart is not None:
         # the Take apart right before it, backwards (task 0132); joints and other parts after it
@@ -42,9 +50,7 @@ def bake(k, b, f0, f1) -> None:
         d_rev = b.duration * (animation.REVERSE_SHARE if rest else 1.0)
         sequence.bake_step(scene, animation._Reversed(apart, b.start, d_rev), f0, seq_keys(k))
         f0 = min(animation.frame_of(anim, b.start + d_rev), f1)
-    for name, v in values.items():
-        if abs(v - jstate[name]) > 1e-9:
-            k.joint_move(k.s.joints[name], jstate[name], v, f0, f1, b.easing)
+    _joints(k, b, values, f0, f1)
     for name in objs:
         d_from = ostate.get(name, ident)
         if any(abs(d_from[r][c] - ident[r][c]) > 1e-9 for r in range(4) for c in range(4)):
@@ -56,6 +62,31 @@ def bake(k, b, f0, f1) -> None:
             stack[:] = [(u, ident.copy()) for u, _d in stack if not inside(u)]
         if not stack:
             seq_home.pop(name, None)
+
+
+def _inside(uids, scope):
+    """uid -> does it lie in ``scope`` (or is it that sub-assembly)?"""
+    def inside(uid):
+        ob = uids.get(uid)
+        while ob is not None and scope is not None:
+            if ob == scope:
+                return True
+            ob = ob.parent
+        return False
+    return inside
+
+
+def ways(w, b):
+    """Every joint back to 0; with a Take apart played backwards first, in the last part of the step."""
+    from .. import animation, logic, states
+    from ..real_speed import Way
+    uids = None if b.cad_whole else states.by_uid(w.scene)
+    got = animation.cad_targets(w.scene, b, w.at, {}, None if b.cad_whole else logic.cached_tree(w.scene), uids)
+    if got is None:
+        return None
+    apart = animation.apart_before(w.anim, b, None if b.cad_whole else _inside(uids, uids.get(b.target_uid)))
+    return Way({n: [w.at[n], v] for n, v in got[0].items()},
+               part=1.0 if apart is None else 1.0 - animation.REVERSE_SHARE)
 
 
 def draw(context, box, col, scene, a, b) -> None:
@@ -97,5 +128,5 @@ TIME_LINE = OnTimeLine(STATE, ("motion",), covers=(("xview",), ("parts",)), chec
 
 KINDS = (Kind("CAD", 13, "Back to CAD", "Brings every joint (of the whole model or of one subassembly) back to where the "
               "CAD file has it, and moved parts back to their places, over the step's duration: undoes a pose",
-              "LOOP_BACK", motion=True, label_of=label, bake=bake, draw=draw, add=add, picked=picked,
+              "LOOP_BACK", motion=True, label_of=label, bake=bake, walk=walk, ways=ways, draw=draw, add=add, picked=picked,
               time_line=TIME_LINE),)

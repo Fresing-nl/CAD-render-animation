@@ -1072,13 +1072,21 @@ def after(*_args) -> None:
     refill()
 
 
-_HANDLERS = (("save_pre", save_pre), ("save_post", after), ("load_post", after))
+@persistent
+def _on_load(*_args) -> None:
+    from . import floor_ways
+    floor_ways.forget()
+
+
+_HANDLERS = (("save_pre", save_pre), ("save_post", after), ("load_post", after), ("load_post", _on_load))
 
 
 def register() -> None:
     for name, f in _HANDLERS:
         if f not in getattr(bpy.app.handlers, name):
             getattr(bpy.app.handlers, name).append(f)
+    from . import floor_ways, live_made
+    live_made.draw_again_after_undo(floor_ways.touch)         # task 0866c: Ctrl+Z moves parts too
 
 
 def unregister() -> None:
@@ -1146,74 +1154,9 @@ def _slide(scene):
 
 
 def _cable_ways(scene, length: float, bed_z: float) -> list:
-    """A way per cable that lies on the bed: along its lay, as wide as it strays from it in any built moment."""
-    from . import paths, paths_sea, vessel_motion
-    out = []
-    for it in paths_sea.sea_cables(scene):
-        if not it.enabled:
-            continue
-        try:
-            got = paths_sea.tdp_world(scene, it, cad=True)
-            if got is None:
-                continue
-            at = np.array(got[1], float)
-            u = np.array(it.sea_dir, float)[:2]
-            u /= max(float(np.hypot(*u)), 1e-9)
-            side = 0.0
-            arr = paths._arrays(scene, it)
-            if vessel_motion.effective(scene):      # (the vessel rolls: the touch-down goes from side to side)
-                arr = None
-                roll = math.radians(float(vessel_motion.peaks(scene).get("roll", 0.0)))
-                side = min((float(got[0][2]) - bed_z - float(scene.fresing.sea_depth) + 5.0) * math.sin(roll), 3.0)
-            if arr is not None:                      # the cable on the bed in up to 60 of the built moments
-                m = np.array(paths._cad(it.part, {}), float)
-                pts = np.asarray(arr[0][::len(arr[0]) // 60 + 1], float).reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
-                low = pts[pts[:, 2] < bed_z + 0.5 * float(it.diameter) + 0.1]
-                if len(low):
-                    side = float(np.abs((low[:, :2] - at[:2]) @ np.array((-u[1], u[0]))).max())
-            out.append(F.cable_way(at, u, float(it.diameter), length, side))
-        except Exception as exc:              # never stop the surroundings over this
-            print("Fresing Render: the ocean floor could not read a cable's way:", exc)
-    return out
-
-
-def _part_ways(scene, bed_z: float, centre, reach: float, slide, length: float) -> list:
-    """A way per part of the model that touches the bed inside the window."""
-    from . import paths_sea, vessel_motion
-    skip = {it.part for it in paths_sea.sea_cables(scene) if it.part is not None}
-    skip |= {p.part for it in paths_sea.sea_cables(scene) for r in it.riders for p in r.parts if p.part is not None}
-    out, cache = [], {}
-    with vessel_motion.at_rest(scene):
-        for ob in build.iter_parts(scene):
-            if ob in skip or ob.get(build.PROP_EXCLUDED) or ob.hide_render or ob.type != "MESH" or ob.data is None:
-                continue
-            mw = np.array(ob.matrix_world)
-            bb = np.array([list(c) + [1.0] for c in ob.bound_box]) @ mw.T
-            lo, hi = bb[:, :3].min(0), bb[:, :3].max(0)
-            if lo[2] > bed_z + 0.3 or hi[2] < bed_z - 0.3:
-                continue
-            if np.any(lo[:2] > centre + reach) or np.any(hi[:2] < centre - reach):
-                continue
-            got = cache.get(ob.data.name)
-            if got is None:
-                me = ob.data
-                co = np.empty(len(me.vertices) * 3, np.float32)
-                me.vertices.foreach_get("co", co)
-                ed = np.empty(len(me.edges) * 2, np.int32)
-                me.edges.foreach_get("vertices", ed)
-                got = cache[me.name] = (co.reshape(-1, 3).astype(float), ed.reshape(-1, 2))
-            w = got[0] @ mw[:3, :3].T + mw[:3, 3]
-            pts = [w[np.abs(w[:, 2] - bed_z) < 0.35][:, :2]]
-            a, c = w[got[1][:, 0]], w[got[1][:, 1]]
-            cross = (a[:, 2] - bed_z) * (c[:, 2] - bed_z) < 0.0
-            if np.any(cross):
-                a, c = a[cross], c[cross]
-                t = ((bed_z - a[:, 2]) / (c[:, 2] - a[:, 2]))[:, None]
-                pts.append((a + (c - a) * t)[:, :2])
-            pts = np.concatenate(pts)
-            if len(pts):
-                out.append(F.part_way(F.hull(pts), bed_z - float(lo[2]), slide, length))
-    return out
+    """A way per cable that lies on the bed (``floor_ways.cable_ways``)."""
+    from . import floor_ways
+    return floor_ways.cable_ways(scene, length, bed_z)
 
 
 def _ways_mesh(me, ways, centre) -> None:
@@ -1232,18 +1175,39 @@ def _ways_mesh(me, ways, centre) -> None:
     me.update()
 
 
-def refresh_ways(scene) -> bool:
-    """The clear ways read again (a cable placed or built since the sea was made); True when they changed."""
+def ways_object():
     ob = next((o for o in _objects() if o.name == WAYS), None)
-    if ob is None or "fr_floor_parts" not in ob:
+    return ob if ob is not None and "fr_floor_parts" in ob else None
+
+
+def refresh_ways(scene) -> bool:
+    """The clear ways read again – a part put down, moved, hidden or taken away, a cable placed or built since the sea was
+    made (task 0866c: before it, only the cables); True when they changed. The stones have their places from the seabed's
+    own coordinates: only what a way covers goes, and it comes back when the way goes."""
+    from . import floor_ways
+    ob = ways_object()
+    if ob is None:
         return False
-    parts = [F.Way(tuple(map(tuple, p)), s, r) for p, s, r in json.loads(ob["fr_floor_parts"])]
-    centre = np.array(ob["fr_floor_centre"], float)[:2]
-    ways = _cable_ways(scene, float(ob["fr_floor_length"]), float(ob["fr_floor_centre"][2])) + parts
+    centre = np.array(ob["fr_floor_centre"], float)
+    length = float(ob["fr_floor_length"])
+    parts = floor_ways.part_ways(scene, centre, length, _slide(scene))
+    if parts is None:                               # a built film whose motion this session has not read: as it was built
+        if floor_ways.unread(scene):
+            return False
+        parts = [F.Way(tuple(map(tuple, p)), s, r) for p, s, r in json.loads(ob["fr_floor_parts"])]
+    else:
+        text = json.dumps([[np.round(w.points, 4).tolist(), w.scour, w.reach] for w in parts])
+        if ob["fr_floor_parts"] != text:
+            ob["fr_floor_parts"] = text
+    ways = _cable_ways(scene, length, float(centre[2])) + parts
     sig = json.dumps([[np.round(w.points, 3).tolist(), round(w.scour, 3), round(w.reach, 3)] for w in ways])
+    from . import soil_draw
+    own = soil_draw.floor_ways(scene, F.Way)     # task 0861b: the live ground's bed keeps free too
+    if own:
+        ways, sig = ways + own, sig + json.dumps([np.round(w.points, 3).tolist() for w in own])
     if ob.get("fr_floor_sig") == sig:
         return False
-    _ways_mesh(ob.data, ways, centre)
+    _ways_mesh(ob.data, ways, centre[:2])
     ob["fr_floor_sig"] = sig
     return True
 
@@ -1303,16 +1267,16 @@ def make(s, col, root, level: float, box, ground: bool) -> dict:
     at = np.array(root.location, float)
     bed_z = float(at[2] + z)
     length = 0.6 * (sx + sy)
-    slide = _slide(scene)
-    centre = np.array((x, y))
-    parts = F.merged(_part_ways(scene, bed_z, centre, max(sx, sy) / 2, slide, length))
     ways = sur._new_object(WAYS, bpy.data.meshes.new(WAYS), "floor_ways", col, root)
     ways.location = (x - at[0], y - at[1], z)
     ways.hide_render = True
     ways.display_type = "WIRE"
-    ways["fr_floor_parts"] = json.dumps([[np.round(w.points, 4).tolist(), w.scour, w.reach] for w in parts])
+    ways["fr_floor_parts"] = "[]"
     ways["fr_floor_centre"] = (x, y, bed_z)
     ways["fr_floor_length"] = length
+    _ways_mesh(ways.data, [], np.array((x, y)))
+    from . import floor_ways
+    floor_ways.read_film(scene)                     # (a built film: where its parts go)
     refresh_ways(scene)
     ways.hide_viewport = True
     me = plain_mesh("FR Sea: seabed", sur.sea_core.SEABED_EXTENT)

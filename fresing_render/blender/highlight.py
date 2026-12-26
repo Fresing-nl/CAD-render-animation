@@ -393,7 +393,8 @@ class _L:
     def _marked(k: dict) -> dict:
         """The target keeps its place and size: only its icon becomes the marker (no row added, nothing moves)."""
         k = dict(k)
-        k.pop("icon", None)
+        icon = k.pop("icon", None)
+        _S["plus"] = icon == "ADD" and not k.get("text")   # task 0852f: an icon-only + keeps looking like a +
         k["icon_value"] = _S["icons"]["button"].icon_id
         _S["marked"] = True                             # the first one drawn is the target, no second
         return k
@@ -466,7 +467,7 @@ def _swap(cls, attr: str) -> None:
         def wrapped(self, context):
             t = _S["target"]
             if t is not None and name == t["panel"]:
-                _S["marked"] = _S["fold_next"] = _S["outside"] = _S["menu"] = False
+                _S["marked"] = _S["fold_next"] = _S["outside"] = _S["menu"] = _S["plus"] = False
                 inner(_Self(self), context)
                 if _S["outside"] and not _S["marked"]:
                     _S["anywhere"] = _S["again"] = True
@@ -763,9 +764,15 @@ def _cover(px, mark) -> None:
 
 
 def _sign(mark, col) -> None:
-    """A small calm arrow in the marker's place (the same for both looks: seen without telling colours apart)."""
+    """A small calm arrow in the marker's place (the same for both looks: seen without telling colours apart). On a
+    button that is only a + the sign is a +, so the button the lesson asks for is still seen (task 0852f)."""
     x0, y0, x1, y1 = mark
     cx, cy, s = (x0 + x1) / 2, (y0 + y1) / 2, (y1 - y0) * 0.38
+    if _S.get("plus"):
+        a, t = (y1 - y0) * 0.55, max((y1 - y0) * 0.11, 1.0)
+        _rect(round(cx - a), round(cy - t), round(cx + a), round(cy + t), (*col, 1.0))
+        _rect(round(cx - t), round(cy - a), round(cx + t), round(cy + a), (*col, 1.0))
+        return
     _tris2d([(cx - s * 0.8, cy - s), (cx - s * 0.8, cy + s), (cx + s * 0.9, cy)], (*col, 1.0))
 
 

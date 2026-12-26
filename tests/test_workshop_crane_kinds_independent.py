@@ -535,7 +535,7 @@ def test_a_sub_assembly_deleted_by_hand_comes_back(scene, kind, to):
                                             ("GANTRY", {}, "SEMI_GANTRY", {})])
 def test_lead_motion_pose_and_animation_after_a_remake(scene, tmp_path, kind, kw, to, kw2):
     """The crane's lead motion, a saved pose and a built animation still work with the crane made again."""
-    from fresing_render.blender import animation, lead_motions, states
+    from fresing_render.blender import animation, lead_motions, states, swing
     wc, joints, _ = mods()
     scene.fresing.out_folder = str(tmp_path)
     root = wc.make(scene, start(kind, **kw))
@@ -550,7 +550,8 @@ def test_lead_motion_pose_and_animation_after_a_remake(scene, tmp_path, kind, kw
     animation.bake(scene, a)
     scene.frame_set(12)
     wc.remake(scene, root, start(to, **kw2))
-    check(scene, root)
+    with swing.straight(scene):                      # (a new crane's load swings while built, task 0803c)
+        check(scene, root)
     lm = lead_motions.find(scene, wc.LIFT_AND_MOVE)
     assert lead_motions.problems(scene, lm) == []
     animation.bake(scene, scene.fresing.animations[0])
@@ -558,7 +559,8 @@ def test_lead_motion_pose_and_animation_after_a_remake(scene, tmp_path, kind, kw
     upd()
     lm = lead_motions.find(scene, wc.LIFT_AND_MOVE)
     assert {r.joint for r in lm.rows} == {wc.joint(scene, root, k).name for k in KEYS}
-    check(scene, root)
+    with swing.straight(scene):
+        check(scene, root)
     animation.clear_keys(scene)
     assert states.apply_pose(scene, "P")
     upd()

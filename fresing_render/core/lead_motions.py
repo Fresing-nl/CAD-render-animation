@@ -46,7 +46,9 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-EASINGS = ("SMOOTH", "LINEAR", "EASE_IN", "EASE_OUT")
+from . import real_speed
+
+EASINGS = ("SMOOTH", "LINEAR", "EASE_IN", "EASE_OUT", "MACHINE")
 SAME = 1e-6                   # rad or m: a joint "did not move" (a pose or a recording that differs by less)
 SECONDS = 4.0                 # a play-through, when the lead motion names none
 
@@ -60,6 +62,8 @@ def ease(kind: str, p: float) -> float:
         return 1.0 - math.cos(p * math.pi / 2)
     if kind == "EASE_OUT":
         return math.sin(p * math.pi / 2)
+    if kind == "MACHINE":
+        return real_speed.machine(p)
     return 0.5 - 0.5 * math.cos(math.pi * p)
 
 

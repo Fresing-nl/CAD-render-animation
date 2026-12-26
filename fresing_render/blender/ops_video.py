@@ -91,6 +91,22 @@ class FRESING_OT_brand_delete(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_brand_auto_colors(bpy.types.Operator):
+    """Gives the card and text colour back to the app: it makes the title and end card light or dark by itself so that
+    the logo and the words read. Greyed out while you have not chosen a colour"""
+    bl_idname = "fresing.brand_auto_colors"
+    bl_label = "Pick the card colours for me"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        s = context.scene.fresing
+        s.property_unset("brand_color1")
+        s.property_unset("brand_color2")
+        s.brand_contact = s.brand_contact          # the same value: the stand in the showroom wears the kit again
+        context.area and context.area.tag_redraw()
+        return {"FINISHED"}
+
+
 class FRESING_MT_brand_kits(bpy.types.Menu):
     bl_label = "Load a kit"
     bl_description = ("The Fresing kit that comes with the app and the brand kits in your Brand kits folders (Company, "
@@ -526,7 +542,7 @@ class FRESING_OT_email_clip(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_brand_save, FRESING_OT_brand_load, FRESING_OT_brand_delete, FRESING_MT_brand_kits,
-           FRESING_OT_make_quick_look, FRESING_OT_quick_look_keys, FRESING_OT_quick_look_cancel,
+CLASSES = (FRESING_OT_brand_save, FRESING_OT_brand_load, FRESING_OT_brand_delete, FRESING_OT_brand_auto_colors,
+           FRESING_MT_brand_kits, FRESING_OT_make_quick_look, FRESING_OT_quick_look_keys, FRESING_OT_quick_look_cancel,
            FRESING_OT_quick_look_solid, FRESING_OT_quick_look_look, FRESING_OT_eevee_slow, FRESING_OT_make_estimate_start, FRESING_OT_make_estimate_cancel,
            FRESING_OT_make_smaller, FRESING_OT_email_clip)

@@ -68,11 +68,22 @@ def _is_turn(b, degrees: float) -> bool:
 
 
 def move_menu(box, b) -> None:
-    """"Ready-made ▾": the ten moves by name (their pictures come with task 0854c)."""
+    """"Ready-made ▾": the ten moves as picture tiles (the popover ``FRESING_PT_camera_tiles``)."""
     from .. import camera_moves
     ready = b.kind == camera_moves.KIND
     row = box.row(align=True)
-    row.menu("FRESING_MT_ready_made", text=f"Ready-made: {camera_moves.kind_of(b).label}" if ready else "Ready-made", icon="CAMERA_DATA")
+    row.popover("FRESING_PT_camera_tiles", text=f"Ready-made: {camera_moves.kind_of(b).label}" if ready else "Ready-made",
+                icon="CAMERA_DATA")
+
+
+def add_menu(layout) -> None:
+    """The + menu's step kinds, the ready-made moves as "Camera moves ▸" in place of their one row."""
+    from . import all as kinds
+    for k in kinds():
+        if k.id == "CAMERA_MOVE":
+            layout.menu("FRESING_MT_camera_moves_add", text="Camera moves", icon=k.icon)
+        else:
+            layout.operator("fresing.block_add", text=k.menu_label(), icon=k.icon).kind = k.id
 
 
 def draw_motion(col, b) -> None:
