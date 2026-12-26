@@ -12,7 +12,7 @@ import math
 
 import numpy as np
 
-from .. import kit
+from .. import contour, kit
 from ..chassis._kit import Bench, markers
 from ..kit import FRONT, SIDE, TOP, Door, Part, plate, rbox, rect, revolve, tube, vertex_normals
 from ..parts import lamp_box, opened
@@ -155,14 +155,21 @@ def base(b: Closed, floor="plywood", sill="alu", rail=True):
     markers(b, np.linspace(-.5, -L + .6, max(2, int(math.ceil((L - 1.1) / 2.9)) + 1)), h + .006, .100, 4)
 
 
-def tape(b: Closed, y=None, z=.185, rear=None):
-    """The reflecting line along the side, and the red one across the doors (UN R48 6.21: at least 0.05 m wide)."""
+def tape(b: Closed, y=None, z=.185, rear=None, wall=None):
+    """Reflecting contour tape (``contour.py``; UN R48 6.21): the line along the side with, ``wall`` = where the side's face lies under the roof rail
+    (None: nothing to stick on), its two upper corners; ``rear`` = ``tape_rear``'s."""
     y = b.h - .0085 if y is None else y
-    p, q = lamp_box("CONTOUR TAPE", "tape_side.L", "tape_white", (b.L - .30, .002, .05), (-b.L / 2, y, z), (0, 1, 0), 0, "lens_white")
-    b.pair([p], [q])
+    for k, (x, u, dx, dz) in enumerate(contour.side(-b.L + .15, -.15, z, b.top - .14, "line" if wall is None else "contour")):
+        p, q = lamp_box("CONTOUR TAPE", f"tape_side{k or ''}.L", "tape_white", (dx, .002, dz), (x, wall if k else y, u), (0, 1, 0), 0, "lens_white")
+        b.pair([p], [q])
     if rear is not None:
-        d, y1, zr = rear
-        p, q = lamp_box("CONTOUR TAPE", "tape_rear.L", "tape_red", (.002, y1 - .10, .05), (-d, y1 / 2, zr), (-1, 0, 0), 0, "lens_red")
+        tape_rear(b, *rear)
+
+
+def tape_rear(b: Closed, d, y1, z0, z1):
+    """The red one round the doors: ``y1`` = half the opening, ``z0`` the lower line's middle, ``z1`` the upper one's edge."""
+    for k, (w, u, dy, dz) in enumerate(contour.rear(y1 - .05, z0, z1, middle=.05)):
+        p, q = lamp_box("CONTOUR TAPE", f"tape_rear{k or ''}.L", "tape_red", (.002, dy, dz), (-d, w, u), (-1, 0, 0), 0, "lens_red")
         b.pair([p], [q])
 
 

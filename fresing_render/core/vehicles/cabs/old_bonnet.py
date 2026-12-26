@@ -380,7 +380,7 @@ SLOTS = (
          bow=((-.19, .010), (-.13, .005), (-.07, 0), (-.01, -.007), (.04, -.019), (.09, -.040), (.13, -.067), (.17, -.107), (.19, -.136)), lean=((-.13, .001), (-.07, .003), (0, 0), (.06, -.015), (.13, -.054))),
     Slot("grille", (1.244, 0, 1.290), about((0, 0, 1.290), GRILLE), drawn=("GRILLE",), room=(.10, .05), tags=_T, bow=_two(_FACE), lean=((-.36, -.009), (-.19, -.002), (0, 0), (.16, -.003), (.36, -.021)), sized=_short("grille", (1.244, 0, 1.290))),
     Slot("visor", (-.641, 0, 2.415), corners(-.780, -.110, .780, .030), drawn=("SUN VISOR",), open=False, room=(.10, .30), bare=True, tags=_T, bow=_two(_PEAK), lean=((-.110, .065), (-.055, .039), (-.025, .019), (0, 0), (.030, -.026))),
-    Slot("mirrors", (-.550, 1.005, 2.050), corners(-.08, -.32, .24, .30), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.05, .52), tags=_T, lean=((-.32, -.010), (-.10, -.035), (0, -.075), (.30, -.140))),
+    Slot("mirrors", (-.550, 1.005, 2.050), corners(-.10, -.36, .26, .41), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.05, .52), tags=_T, lean=((-.32, -.010), (-.10, -.035), (0, -.075), (.30, -.140))),
     Slot("steps", (-.995, 1.150, .725), ((-.305, -.343), (.305, -.343), (.305, .02), (.330, .175), (.460, .367), (-.305, .367)), look="side", drawn=("STEP",), pair=True, on="frame", room=(.35, .05), tags=_T),
     Slot("markers", (-1.570, 1.046, 1.215), corners(-.068, -.022, .068, .022), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T, sized=_short("markers", (-1.570, 1.046, 1.215))),
 )

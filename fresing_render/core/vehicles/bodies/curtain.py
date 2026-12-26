@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..truck_frame import Body, Field, Option
-from ._closed import CARGO, FLOOR, OPEN, REAR, SUB, W, Closed, base, bearing, bunch, cloth, cloth_roof, front, height, loading, rear, tape
+from ._closed import CARGO, FLOOR, OPEN, REAR, SUB, W, Closed, base, bearing, bunch, cloth, cloth_roof, front, height, loading, rear, tape, tape_rear
 
 USUAL, BOARD = 2.60, .60
 
@@ -61,11 +61,9 @@ def make(v):
                 if v.look == "smooth":                                       # pulled tight by a rail along its foot
                     b.box("CURTAIN RAIL", "alu", (.085, b.L - .10), (b.h - .020, b.h + .004), (.070, .135), .008, both=True)
     if v.look != "smooth":
-        tape(b, b.h + .0045, .175)
+        tape(b, b.h + .0045, .175, wall=None if sides else b.h + .0045)
     if not behind:
-        from ..parts import lamp_box
-        p, q = lamp_box("CONTOUR TAPE", "tape_rear.L", "tape_red", (.002, fr[0] - .10, .05), (-b.L - .010, fr[0] / 2, FLOOR + .10), (-1, 0, 0), 0, "lens_red")
-        b.pair([p], [q])
+        tape_rear(b, b.L + .010, fr[0], FLOOR + .10, fr[2] - .07)
     loading(b, v, .16, b.L - .2, behind or bool(sides))
     return b.finish(logo=.006 if not sides else False)
 

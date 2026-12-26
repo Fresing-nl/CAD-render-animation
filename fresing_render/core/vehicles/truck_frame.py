@@ -46,6 +46,7 @@ class Seam:
     under: float = 1.0                  # its lower edge above the frame
     side: float = -.90                  # from here back the frame's sides are free
     behind: float = 0.0                 # metres its own air intake takes behind the back wall: what needs room there stands after it
+    middle: Optional[float] = None      # … and how much of that a trailer's front needs to stay clear of, turning before a tractor's cab (an intake far out to one side does not count: the front is round there)
     mounts: dict = field(default_factory=dict)      # roof_front, roof_rear, screen, bumper, grille, door, back -> Mount
 
 
@@ -284,6 +285,7 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
 
 
 class TruckFrame(Frame):
+    most = (60000, 8000)                                    # normal, traffic: ``bake.model`` (the cabs of 0883b – d draw 6,400 for traffic, a real tipper 900)
     shelf = SHELF
     limits = (BUDGET, FAR)
     order = ("side", "front", "roof", "rear", "behind", "right", "left", "load", "overhang", "wheelbase", "height", "springs", "tyre", "twins", "body_length", "crane_at",

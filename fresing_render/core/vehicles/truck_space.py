@@ -32,6 +32,7 @@ TAIL = .22                              # the last metres of the frame: lamps an
 LIFT = .08                              # a lifted axle stands this much higher
 SHAFT = -1.47                           # where the gearbox ends: the propeller shaft begins there (``chassis/rails.py``)
 FIFTH = .175                            # the fifth wheel's plate above the frame
+CORNER = 1.65                           # … and to its corner where that comes past the air deflectors at the cab's sides (1.18 m out), with a hand's room
 TURN = 2.04                             # metres from the king pin to the farthest point of a trailer's front (Directive 96/53/EC, Annex I 4.4)
 FRONT_AXLE = 9.0                        # tonnes on a steered front axle (Volvo FMX 8 x 4 tridem: 9 t by design, 8 t on the road)
 ALLOWED = {2: 18.0, 3: 26.0, 4: 32.0}   # tonnes by the number of axles (Directive 96/53/EC, Annex I 2.3)
@@ -159,7 +160,10 @@ class Layout:
     def room_behind(self) -> float:
         """Metres behind the cab's back wall up to the crane, the body or the trailer's coupling, in steps: few different cabs."""
         to = self.crane_x if self.crane and self.one("crane_at") == "behind_cab" else self.seam.back - self.gap
-        return round(min(.8, max(0.0, math.floor((self.seam.back - to) * 10 + 1e-6) / 10)), 1)
+        room = self.seam.back - to
+        if self.tractor and self.seam.middle is not None:
+            room = min(room, self.seam.back - self.fifth_x - CORNER)                                             # the air deflectors end before a trailer's corner that comes round
+        return round(min(.8, max(0.0, math.floor(room * 10 + 1e-6) / 10)), 1)
 
     # ------------------------------------------------------------------ along the truck
     def lengthwise(self) -> None:
@@ -204,6 +208,8 @@ class Layout:
             if not A.tractor:
                 self.clash(f"There is no {A.label} with a fifth wheel", "axles", "body")
             lo, hi = A.tractor or A.wheelbase
+            if s.middle is not None and x > s.back - s.behind - 1e-6:   # (nothing stands behind the cab but its own intake)
+                x = s.back - s.middle
             lead = .58 if len(A.rear) == 1 else last / 2 + .55         # the fifth wheel stands a little before the middle of the rear axles
             if wb is None:                                             # just long enough for a trailer's front to swing behind the cab
                 wb = min(hi, max(lo, math.ceil((lead - x + TURN) / .05 - 1e-6) * .05))
@@ -366,11 +372,12 @@ class Layout:
         for name in ("roof", "front", "side"):
             got, chosen = self.with_permit(name)
             taken = self.parts.on_mounts()
+            mine = len(self.many(name)[0]) if chosen else 0            # (what a wide load brings comes after them and stays away without a word)
             for k, (i, own) in enumerate(got):
                 t = F.module("thing", i)
                 M = self.seam.mounts.get(t.mount)
                 if M is None:
-                    if chosen:
+                    if k < mine:
                         self.clash(f"This cab has no place for this: {small(t.label)}", name, *(f.slot.id for f in self.parts), "cab", entry=(name, k))
                     continue
                 facts = self.facts(half=M.half, deep=M.deep)
@@ -385,7 +392,7 @@ class Layout:
                 out = next((r for r in rects if max(-r[1], r[2]) > M.half + 1e-6 or max(-r[3], r[4]) > M.deep + 1e-6), None)
                 hit = next((o for o, qs in taken for q in qs for r in rects if q[0] == r[0] and q[1] < r[2] - 1e-6 and r[1] < q[2] - 1e-6 and q[3] < r[4] - 1e-6 and r[3] < q[4] - 1e-6), None)
                 if out or hit:
-                    if chosen:
+                    if k < mine:
                         self.clash(f"{t.label}: there is no room on this cab" if out else already(t, hit),
                                    name, *(("cab", *(f.slot.id for f in self.parts)) if out else (hit.slot,) if hit.role == "part" else ()), entry=(name, k))
                     continue

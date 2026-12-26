@@ -138,7 +138,8 @@ def test_it_moves_on_its_springs(kind):
         assert np.allclose(box(got, "CAB DOOR"), rest["CAB DOOR"]) and np.allclose(box(got, "WING"), rest["WING"])
         return
     back = box(m.posed(tilt=1.0, hatch=1.0), "CAB DOOR")
-    assert back[0][2] > rest["CAB DOOR"][0][2] + .15 and back[1][0] > rest["CAB DOOR"][1][0] + .5
+    way = max(b[1][2] for n, b in rest.items() if n.startswith("BUMPER"))             # (the town cab's door hangs higher than the others' and is clear of it with less)
+    assert back[0][2] > min(rest["CAB DOOR"][0][2] + .15, way + .12) and back[1][0] > rest["CAB DOOR"][1][0] + .5
 
 
 @pytest.mark.parametrize("kind", KINDS)

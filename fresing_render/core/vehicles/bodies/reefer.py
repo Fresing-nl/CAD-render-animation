@@ -60,7 +60,7 @@ def make(v):
     fr = rear(b, v.rear, behind, "stainless", post=.085, head=.18, **({"leaf": .078, "metal": "stainless", "hinges": 5} if v.rear == "double" else {}))
     if b.near:
         b.box("DOOR STAY", "stainless", (b.L + .024, b.L + .032), (-fr[0], fr[0]), (.03, .12), .004)       # the scuff plate on the sill
-    tape(b, b.h - .0085, .190, (b.L + .010, fr[0], FLOOR + .10) if not behind and v.rear == "double" else None)
+    tape(b, b.h - .0085, .190, (b.L + .010, fr[0], FLOOR + .10, fr[2] - .07) if not behind and v.rear == "double" else None, b.h - .0105)
     boxes = [((0, b.L), (-b.h, b.h), (.04, b.top))]
     if v.unit == "front":
         unit(b, .006, b.top - .06)

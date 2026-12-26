@@ -241,7 +241,7 @@ def seam(v):
               "door": Mount((-.55 if size != "day" else -.30, 1.218, 1.75), LEFT, .18, .50), "back": Mount((B.rear, 0.0, 1.8), (-1.0, 0.0, 0.0), 1.0, .6)}
     if size == "sleeper":                                                              # its own roof deflector stands there
         del mounts["roof_rear"]
-    return Seam(back=B.rear, roof=3.90 if size == "sleeper" else B.top + .05, front=1.44, width=2.50, frame=1.02, side=-.95, behind=.21, mounts=mounts)
+    return Seam(back=B.rear, roof=3.90 if size == "sleeper" else B.top + .05, front=1.44, width=2.50, frame=1.02, side=-.95, behind=.21, middle=.10, mounts=mounts)      # (the intake stands beside y = .75)
 
 
 def _slots():

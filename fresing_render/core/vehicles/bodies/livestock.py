@@ -70,7 +70,7 @@ def make(v):
         b.box("STRAW", "yellow_hose", (.10, e - .05), (-h + .07, h - .07), (FLOOR, FLOOR + .03), 0, seg=0) if v.cargo == "straw" else None
     fr = rear_frame(b, sill=.15, head=.14, buffer=False)
     ramp(b, fr, down, levels, z1)
-    tape(b, h - .008 if v.look == "planks" else h - .0105, .235)
+    tape(b, h - .008 if v.look == "planks" else h - .0105, .235, wall=h - .0085)
     return b.finish(logo=False)
 
 

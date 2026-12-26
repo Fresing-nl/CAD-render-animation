@@ -99,7 +99,8 @@ class Face(Bench):
         for h in [*holes, *(self.holes if open else ())]:
             cs = cs - (h if isinstance(h, m3.CrossSection) else cross(h))
         if not self.near:
-            cs, r = cs.simplify(.035), 0
+            rough = cs.simplify(.035)
+            cs, r = rough if rough.area() >= 1e-5 or "LENS" not in name else cs.simplify(.008), 0      # (a lens never goes: from far away it is what lights)
         elif not self.v.close:
             cs = cs.simplify(.003)
         if cs.area() < 1e-5:

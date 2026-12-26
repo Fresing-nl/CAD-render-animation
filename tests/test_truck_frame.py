@@ -31,8 +31,22 @@ def layout(sp):
 @lru_cache(None)
 def _box(key, level):
     m = modular.model_of(_PIECE[key], level, False, F.BUDGET)
-    P = [p.V for p in m.parts]
+    P = [q for p in m.parts for q in (_slices(p) if _PIECE[key].kind == "body" else [p.V])]
     return np.array([(q.min(0), q.max(0)) for q in P]) if P else None                 # a box round each part
+
+
+def _slices(p) -> list:
+    """The points of a part of a body, in pieces of 0.25 m along the truck when it stands slanted (a tipper that is up): one box round all of it
+    would fill the air under it."""
+    size = np.ptp(p.V, axis=0)
+    if size[0] < .5 or size[2] < 1.5:
+        return [p.V]
+    A = p.V[p.T]
+    E = np.concatenate([A[:, [0, 1]], A[:, [1, 2]], A[:, [2, 0]]])
+    t = np.linspace(0, 1, 1 + int(np.linalg.norm(E[:, 1] - E[:, 0], axis=1).max() / .05))[:, None, None]
+    Q = (E[:, 0] * (1 - t) + E[:, 1] * t).reshape(-1, 3)
+    i = np.floor(Q[:, 0] / .25).astype(int)
+    return [Q[i == k] for k in np.unique(i)]
 
 
 _PIECE: dict = {}
@@ -151,8 +165,8 @@ def test_a_whole_truck_keeps_the_rules(cab, choices, tmp_path):
     sp = truck(cab, **choices)
     lay, size = layout(sp), V.design_of(sp).size(sp)
     w = assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), F.BUDGET, F.FAR, str(tmp_path))
-    more = max(0, len(lay.axle_list()) - 3)                           # (a truck with four or five axles has the wheels of a small one more: 0883e)
-    for level, most in (("near", 60000 + 4000 * more), ("light", 15000)):
+    more = max(0, len(lay.axle_list()) - 3)                           # (a truck with four or five axles has the wheels of a small one more: 0883e; a real crane its own: 0883j)
+    for level, most in (("near", 60000 + 4000 * more + F.BUDGET["crane"][1] * (lay.crane is not None)), ("light", 15000)):
         assert sum(len(w.shapes[r.shape].data[level]["T"]) for r in w.rows["body"] if level in w.shapes[r.shape].data) <= most
     assert len(w.far["V"]) // 3 + len(w.far["lamp_T"]) <= far.LIMIT and np.isfinite(w.far["V"]).all()
     lamps = w.lamps["body"]

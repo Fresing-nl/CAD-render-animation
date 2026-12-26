@@ -22,7 +22,7 @@ from .spec import draw, entry, pick
 VERSION = 1
 PLACES = {"motorway": "Motorway", "town": "Town", "industry": "Industrial estate", "port": "Port road", "quay": "Quay", "site": "Building site",
           "wind": "Wind farm site", "farm": "Farm road"}
-TRIES = 40                              # so many trucks are thrown before "No vehicle fits what is held"
+TRIES = 80                              # so many trucks are thrown before "No vehicle fits what is held"
 APART = 10                              # neighbours: none of the last nine is the same
 
 
@@ -350,7 +350,8 @@ def _throw(s, k: int, u: Use, w: Way, H: Hold, ok: set) -> Optional[dict]:
                     or {m.id: m.weight for m in F.modules("axles") if H.of(name) is None and H.axle_count[0] <= m.count <= H.axle_count[1]}
             else:
                 want = H.among(name, want)
-            fits = [(i, x) for i, x in want.items() if i in f.ids() and (t.get(name) == i or not frame.why_not(t, name, i))]
+            can = lambda i: t.get(name) == i or not frame.why_not(t, name, i) or name == "axles" and _legs_back(q := frame._with(t, name, i)) is not q      # noqa: E731, B023
+            fits = [(i, x) for i, x in want.items() if i in f.ids() and can(i)]
             got = pick(s, name, fits)
             if got is None and (held is not None or name == "axles"):
                 got = pick(s, name, [(i, x) for i, x in want.items() if i in f.ids()])      # (the rest gives way)
@@ -365,13 +366,13 @@ def _throw(s, k: int, u: Use, w: Way, H: Hold, ok: set) -> Optional[dict]:
                 raise ValueError("No vehicle fits what is held")
         elif f.sort == "number":
             lo, hi = want
-            hi = max(lo, hi - (hi - f.lo) * k / TRIES) if H.long[1] < 900 else hi            # too long: the next ones are shorter
+            hi = max(lo, hi - (hi - f.lo) * min(1.0, k / 40)) if H.long[1] < 900 else hi            # too long: the next ones are shorter
             t = {**t, name: f.on_step(lo + (hi - lo) * draw(s, name))}
         if held is not None:
             keep.add(name)
     keep |= {n for n in ("crane", "permit") if n in t}
     try:
-        t = frame.give_way(t, keep)[0]
+        t = frame.give_way(_legs_back(t), keep)[0]
     except ValueError:
         return None
     if w.trailer and "trailer" not in t or not _within(t, frame, H):
@@ -380,10 +381,26 @@ def _throw(s, k: int, u: Use, w: Way, H: Hold, ok: set) -> Optional[dict]:
         return None
     t = _things(s, t, frame, w, H)
     if t.get("load") is None and draw(s, "load") < u.empty and "load" not in H.h:
-        t["load"] = 0.0
+        t = {**t, "load": 0.0} if "trailer" not in t or not SP.problems({**t, "load": 0.0}) else t     # (what a trailer rests on it with is a load)
         if "body_cargo" not in H.h and (f := frame.field(t, "body_cargo")) is not None:            # … and nothing lies on it
             t["body_cargo"] = next((i for i in ("none", "empty") if i in f.ids()), t["body_cargo"])
     return t if _within(t, frame, H) and not SP.problems(t) and not SP.legal(t) else None
+
+
+def _legs_back(t: dict) -> dict:
+    """The truck with its trailer's legs further back, and a longer neck where they need one, when its own rear end would reach them in a bend: a tractor
+    with three axles does (0884a's rule; the trailer's usual legs are set for one with two)."""
+    from . import truck_frame as F
+    tr = t.get("trailer")
+    if not isinstance(tr, dict) or F.module("axles", t["axles"]).count < 3:
+        return t
+    for want in ({"legs_at": 2.4}, {"neck": 3.4, "legs_at": 2.4}, {"neck": 3.9}):
+        fields = {n: SP.field_of(tr, n) for n in want}
+        if all(f is not None and f.takes(x) for f, x in zip(fields.values(), want.values())):
+            new = {**tr, **want}
+            if not SP.problems(new) and len(SP.problems({**t, "trailer": new})) < len(SP.problems(t)):
+                return {**t, "trailer": new}
+    return t
 
 
 def _within(t: dict, frame, H: Hold) -> bool:

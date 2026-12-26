@@ -52,7 +52,7 @@ def make(v):
         nose(b, z0)
         boxes.append(((-REACH, 0), (-b.h, b.h), (z0, b.top)))
     fr = rear(b, "double", behind, hinges=5)
-    tape(b, b.h - .009, .188, (b.L + .010, fr[0], FLOOR + .10) if not behind else None)
+    tape(b, b.h - .009, .188, (b.L + .010, fr[0], FLOOR + .10, fr[2] - .07) if not behind else None, b.h - .0105)
     if v.cargo != "none" and (behind or beside and n):
         household(b)
     m = b.finish(boxes, logo=-.0115)

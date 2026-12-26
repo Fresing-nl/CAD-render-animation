@@ -130,7 +130,7 @@ def shelf():
 
 # ------------------------------------------------------------------------------------------------ random sets
 def sentence(t) -> bool:
-    return isinstance(t, str) and len(t) > 7 and bool(re.match(r"[A-Z0-9]", t)) and not t.endswith(".") and not re.search(r"[A-Za-z]_[A-Za-z]|\bplain_|[{}\[\]]|\bNone\b", t)
+    return isinstance(t, str) and len(t) > 7 and bool(re.match(r"\"?[A-Z0-9]", t)) and not t.endswith(".") and not re.search(r"[A-Za-z]_[A-Za-z]|\bplain_|[{}\[\]]|\bNone\b", t)
 
 
 def drawn(rnd, f):

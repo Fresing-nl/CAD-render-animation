@@ -22,7 +22,7 @@ def make(v):
             wall(b, {"smooth": "plain"}.get(v.look, v.look), hole)
     roof(b)
     fr = rear(b, v.rear, behind, hinges=5 if b.top > 2.8 else 4)
-    tape(b, b.h - .009, .188, (b.L + .010, fr[0], FLOOR + .10) if not behind and v.rear == "double" else None)
+    tape(b, b.h - .009, .188, (b.L + .010, fr[0], FLOOR + .10, fr[2] - .07) if not behind and v.rear == "double" else None, b.h + {"posts": .0015, "ribbed": -.0045}.get(v.look, -.0105))
     loading(b, v, .15, b.L - .2, behind or beside and v.side_door != "none")
     return b.finish(logo=-.0115 if v.look != "posts" else .002)
 
