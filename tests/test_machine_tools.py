@@ -11,6 +11,9 @@ from machine_hits import hits, loose
 ON = {"forklift": "forklift", "telehandler": "telehandler", "wheel_loader": "wheel_loader", "digger": "digger"}
 
 
+UNDER_A_ROTOR = {"level_beam"}                                    # goes only under a tiltrotator (task 0908e)
+
+
 def tools(machine) -> list:
     m = V.design("machine_" + machine)
     return [o.id for o in V.field_of(V.new(m.kind, design=m.id), "tool").options if o.id != "none"]
@@ -25,6 +28,8 @@ def with_tool(machine, tool, sizes=("3_5", "22", "12", "5", "16", "2_5")):
     for size in [*sizes, *(o.id for o in V.field_of(V.new(d.kind, design=d.id), "size").options)]:
         try:
             sp = V.new(d.kind, design=d.id, size=size)
+            if tool in UNDER_A_ROTOR:
+                sp = V.change(V.change(sp, tilt="rotor_two"), under="low")
             sp = V.change(sp, tool=tool)
         except ValueError:
             continue

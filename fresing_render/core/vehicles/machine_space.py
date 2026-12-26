@@ -235,7 +235,7 @@ class Layout:
         if rig.head is not None and (arm.head in tool.heads if tool is not None else "tilt" in self.has and arm.head in self.has["tilt"].heads):
             node, at = arm_end = rig.head
             if cp is not None and self.ahead is not None:
-                rig.puts.append(Put("coupler/" + cp.id, self.small or f, node, at, "arm"))
+                rig.puts.append(Put("coupler/" + cp.id, self.small or f, node, at, "tool"))
                 at = tuple(np.add(at, (self.ahead, 0, 0)).tolist())
             for r in ("tilt", "under"):                               # what tilts and turns, and the coupler under it: each hangs on the one before
                 g = self.has.get(r)
@@ -246,7 +246,7 @@ class Layout:
                     rig = rig.add(g.rig(gv, node, at))
                     node, at = rig.head
                 else:
-                    rig.puts.append(Put(f"{r}/{g.id}", self.small or f, node, at, "arm"))
+                    rig.puts.append(Put(f"{r}/{g.id}", self.small or f, node, at, "tool"))
                     at = tuple(np.add(at, (g.ahead(gv), 0, 0)).tolist())
             self.tool_at = (node, at)
             if "thumb" in self.has:
@@ -460,10 +460,11 @@ class Layout:
             return
         up = [q for q in free if q.id in ("lift", "raise")]
         turns = [q for q in free if q.id in ("stick", "curl")]
-        for t in [None, *((q, x) for q in turns[::-1] for x in np.linspace(q.rest, q.hi if q.rest < (q.lo + q.hi) / 2 else q.lo, 7)[1:])]:
+        rest = {q.id: q.rest if q.id not in dict(tool.starts) else self.pose[q.id] for q in free}
+        for t in [None, *((q, x) for q in turns[::-1] for x in np.linspace(rest[q.id], q.hi if rest[q.id] < (q.lo + q.hi) / 2 else q.lo, 7)[1:])]:
             for q in up:
-                n = max(1, min(60, math.ceil((q.hi - q.rest) / q.step)))
-                for x in np.linspace(q.rest, q.hi, n + 1):
+                n = max(1, min(60, math.ceil((q.hi - rest[q.id]) / q.step)))
+                for x in np.linspace(rest[q.id], q.hi, n + 1):
                     pose = {**self.pose, q.id: q.on_step(float(x)), **({t[0].id: t[0].on_step(float(t[1]))} if t else {})}
                     if not bad(pose, .10):
                         self.pose = pose

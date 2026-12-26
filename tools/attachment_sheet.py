@@ -46,7 +46,7 @@ def paint_of(colour) -> dict:
     return B.numbers(V.change(V.new(d.kind, design=d.id), paint={"scheme": "one", "c1": colour}))
 
 
-def draw(scene, pieces, colour, name="thing", level="near", at=(0, 0, 0), paint=None):
+def draw(scene, pieces, colour, name="thing", level="near", at=(0, 0, 0), paint=None, clay=False):
     """Pieces as one mesh with the app's own materials."""
     import bpy
     from fresing_render.blender import build, vehicles as B
@@ -58,7 +58,7 @@ def draw(scene, pieces, colour, name="thing", level="near", at=(0, 0, 0), paint=
                 V.append(p.V)
                 N.append(p.N)
                 T.append(np.asarray(p.T) + n)
-                mats += [p.mat] * len(p.T)
+                mats += ["body" if clay else p.mat] * len(p.T)
                 n += len(p.V)
     V, N, T = np.concatenate(V), np.concatenate(N), np.concatenate(T)
     me = build._new_mesh(name, V.astype("f4"), N.astype("f4"), T.astype("i4"))
@@ -158,10 +158,12 @@ def machines(texts, folder, colour, level, width, samples, name, cols=3, turn=-3
         sp = machine(text)
         lay = F.FRAME.layout(sp)
         pcs = lay.pieces()
-        if near:
+        if near == "head":
+            pcs = [q for q in pcs if q.module.id in ("tilt_heads", "low", "hitch", "gripper", "digger_stick" if "thumb=thumb" in text else "") or q.node.startswith(("tilt_", "grip_", "finger", "thumb"))]
+        elif near:
             pcs = [q for q in pcs if q.kind in ("tool", "line", "ram", "arm") and q.node not in ("boom", "body", "house")]
-        ob, tris = draw(scene, pcs, YELLOW, text, level, paint=B.numbers(V.change(sp, paint={"scheme": "one", "c1": YELLOW if colour else GREY})))
-        P = np.concatenate([p.V for q in pcs if q.kind == "tool" or not near for p in M.placed(M.model_of(q, "light", False, F.BUDGET), q).parts if len(p.V)])
+        ob, tris = draw(scene, pcs, YELLOW, text, level, paint=B.numbers(V.change(sp, paint={"scheme": "one", "c1": YELLOW if colour else GREY})), clay=near == "head" and not colour)
+        P = np.concatenate([p.V for q in pcs if q.kind == "tool" or near != "stick" for p in M.placed(M.model_of(q, "light", False, F.BUDGET), q).parts if len(p.V)])
         a = math.radians(turn)
         X = P[:, 0] * math.cos(a) - P[:, 1] * math.sin(a)
         Z = P[:, 2] * math.cos(up) + (P[:, 0] * math.sin(a) + P[:, 1] * math.cos(a)) * math.sin(up)
@@ -202,7 +204,7 @@ def main(argv=None) -> int:
     p.add_argument("--samples", type=int, default=12)
     p.add_argument("--colour", action="store_true")
     p.add_argument("--lie", action="store_true")
-    p.add_argument("--near", action="store_true", help="machines: only what hangs on the stick")
+    p.add_argument("--near", nargs="?", const="stick", default="", choices=("stick", "head"), help="machines: only what hangs on the stick, or only its tilting head and coupler")
     a = p.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     pairs = lambda t: {k: num(v) for k, v in (q.split("=") for q in t.split(",") if q)}      # noqa: E731

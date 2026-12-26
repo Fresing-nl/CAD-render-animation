@@ -88,7 +88,7 @@ def d_grading(v):
             b.add(plate("BUCKET RIB", "body", np.concatenate([offset(Q, t), offset(Q, t + .028 * s)[::-1]]), SIDE, y - .012 * s, y + .012 * s, 0))
         b.add(*(nut((x + .018 * s, y, z + .07 * s), .015 * s) for y in np.linspace(-W * .45, W * .45, max(6, round(W / (.20 * s))))))
         if holes:
-            b.add(*(tube("DRAIN HOLE", "dark", [(x - .004 * s - t, y, q * s), (x + .004 * s, y, q * s)], .024 * s, v.pick(14, 8, 4)) for y in np.linspace(-W * .40, W * .40, max(5, round(W / (.22 * s)))) for q in (-.08, .04)))
+            b.add(*(tube("DRAIN HOLE", "dark", [(x - .010 * s - t, y, q * s), (x + .009 * s, y, q * s)], .024 * s, v.pick(14, 8, 4)) for y in np.linspace(-W * .40, W * .40, max(5, round(W / (.22 * s)))) for q in (-.08, .04)))
     b.boxes = [((.65 * s, W, .8 * s), (.48 * s, 0, 0))]
     return b.done()
 
@@ -507,7 +507,7 @@ MODULES = (
     T("rock_bucket", "Rock bucket", r_rock, lambda v: ((-.07 * dig_scale(v), -wide(v, *ROCK) / 2 - .06 * dig_scale(v), -.82 * dig_scale(v)), (1.25 * dig_scale(v), wide(v, *ROCK) / 2 + .06 * dig_scale(v), .54 * dig_scale(v))), under=0,
       fields=(Number("wide", "Width of the bucket", .60, 3.20, .05), WEAR), fits=between(*ROCK, what="A rock bucket"), takes=(12.0, 1000.0), mass=lambda v: by(v, (14, .70), (23, 1.5), (32, 2.3), (50, 3.6), (100, 8.0)), tip=tip(1.18, -.80), points=(0.0, 0.0, -1.0)),
     T("level_beam", "Levelling beam with rollers", r_beam, boxed(0.0, lambda v: beam_size(v)[2] + .01, lambda v: beam_size(v)[0] / 2, lambda v: -beam_size(v)[1] / 2 - .02, lambda v: beam_size(v)[1] / 2 + .02), moves=(ROLL, WINGS),
-      fields=(Number("wide", "Width of the beam", 1.00, 3.60, .05), Field("wings", "Wings at its ends that fold up", (Option("no", "No", 1), Option("yes", "Yes", 1)))), fits=between(*BEAM, what="A levelling beam"), takes=(4.0, 35.0),
+      fields=(Number("wide", "Width of the beam", 1.00, 3.60, .05), Field("wings", "Wings at its ends that fold up", (Option("no", "No", 1), Option("yes", "Yes", 1)))), fits=between(*BEAM, what="A levelling beam"), gripper=False, takes=(4.0, 35.0),
       needs=(("tilts", "A levelling beam lies flat only under something that tilts and turns: choose a tiltrotator too"),), mass=lambda v: by(v, (5, .16), (10, .38), (24, .55), (33, .645))),
     T("packer_wheel", "Packer wheel", r_packer, boxed(0.0, lambda v: 2 * packer_size(v)[1] + .13 * dig_scale(v), lambda v: packer_size(v)[0] / 2 + .09 * dig_scale(v), lambda v: -packer_size(v)[1], lambda v: packer_size(v)[1]), moves=(PACK,), under=10,
       fields=(Number("wide", "Width of the wheel", .25, 1.50, .01), Field("rings", "Rings of feet", (Option("three", "Three", 2), Option("two", "Two", 2), Option("one", "One", 1)))), fits=between((5, .40), (8, .61), (20, .915), (50, 1.10), least=.45, what="A packer wheel"), takes=(3.0, 60.0),

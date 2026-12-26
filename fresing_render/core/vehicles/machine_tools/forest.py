@@ -2,6 +2,7 @@
 ``digger_tools.py``; mulcher, mowers and hedge cutters: ``green.py``. How each is built: ``_dig.py``; sizes: ``tasks/0908/REF-excavators.md`` part 3."""
 from __future__ import annotations
 
+from ._dig import OUT_FRONT
 from ._dig import (BOTH, FRONT, SIDE, T, TOP, TURN, WEAR, Bench, Field, Move, Node, Number, Option, Ram, Rig, about, bits, boxed, bright, by, cheeks, dig_scale, fed, frame, front, hanger, hanging, lugs, math, mid, motor,     # noqa: F401
                    np, nut, pieces, pinned, plain, plate, plus, put, rbox, revolve, rounded, spin, spun, tube, turner, turning)
 
@@ -361,7 +362,7 @@ def r_stumpshear(v, base, at):
     s = dig_scale(v)
     C = front(at, s)
     P = plus(C, .42 * s, 0, -.10 * s)
-    return Rig([Move("open", "Tool opened", 0.0, 40.0, "°", 1.0, 0.0)], [Node("hook", "Hook", base, P, "y", lambda p, _a: -p["open"])], [plain(s, base, at), put("forest", "stumphook", (s,), base, C), put("forest", "stumpjaw", (s, v.wear), "hook", P)],
+    return Rig([Move("open", "Tool opened", 0.0, 35.0, "°", 1.0, 0.0)], [Node("hook", "Hook", base, P, "y", lambda p, _a: -p["open"])], [plain(s, base, at), put("forest", "stumphook", (s,), base, C), put("forest", "stumpjaw", (s, v.wear), "hook", P)],
                [Ram("hook", "Hook's cylinder", (base, plus(C, .16 * s, 0, .20 * s)), ("hook", plus(P, .13 * s, 0, .22 * s)), .045 * s)])
 
 
@@ -409,7 +410,7 @@ MODULES = (
     T("grab_finger", "Finger grab, three and two", fed(r_fingers), boxed(0, lambda v: 1.36 * fingers(v)[0], lambda v: .30 * fingers(v)[0], lambda v: -.55 * fingers(v)[0], lambda v: .55 * fingers(v)[0]), moves=(OPEN,), fields=(WEAR,), weight=1.5, takes=(1.0, 40.0), mass=lambda v: by(v, (1.5, .053), (3, .08), (6, .24), (10, .35), (16, .57), (22, .72), (33, 1.0))),
     T("tree_shear", "Tree shear", fed(r_treeshear), boxed(0, lambda v: 1.02 * shear_size(v)[0], lambda v: .62 * shear_size(v)[0], lambda v: -.37 * shear_size(v)[0], lambda v: .68 * shear_size(v)[0]), under=10, moves=(Move("open", "Tool opened", 0.0, 55.0, "°", 1.0, 0.0),), takes=(3.5, 36.0),
       mass=lambda v: by(v, (4, .185), (8, .35), (14, .90), (22, 2.0), (33, 2.8))),
-    T("harvester", "Harvester head", fed(r_harvester, 2, True), hanging, under=0, moves=(TURN, UPRIGHT, Move("open", "Tool opened", 0.0, 60.0, "°", 1.0, 15.0), FEED, SAW), takes=(8.0, 36.0), mass=lambda v: by(v, (8, .77), (14, 1.05), (22, 1.45), (33, 1.9))),
+    T("harvester", "Harvester head", fed(r_harvester, 2, True), hanging, under=0, moves=(TURN, UPRIGHT, Move("open", "Tool opened", 0.0, 60.0, "°", 1.0, 15.0), FEED, SAW), starts=OUT_FRONT, takes=(8.0, 36.0), mass=lambda v: by(v, (8, .77), (14, 1.05), (22, 1.45), (33, 1.9))),
     T("stump_cutter", "Stump cutter", fed(r_stumpcutter, 2, True), boxed(0, lambda v: stump(v)[1] + stump(v)[0], lambda v: .40 * S(v), lambda v: -stump(v)[0] - .02, lambda v: stump(v)[0] + .11 * S(v)), under=0, moves=(WHEEL,), takes=(2.5, 45.0), mass=lambda v: by(v, (3, .20), (8, .32), (20, 1.13), (40, 1.5))),
-    T("stump_shear", "Stump shear", fed(r_stumpshear), boxed(0, lambda v: 1.60 * S(v), lambda v: .22 * S(v), lambda v: -.85 * S(v), lambda v: .45 * S(v)), under=0, moves=(Move("open", "Tool opened", 0.0, 40.0, "°", 1.0, 0.0),), fields=(WEAR,), takes=(10.0, 50.0), mass=lambda v: by(v, (11, .60), (20, .90), (36, 1.3))),
+    T("stump_shear", "Stump shear", fed(r_stumpshear), boxed(0, lambda v: 1.60 * S(v), lambda v: .22 * S(v), lambda v: -.85 * S(v), lambda v: .45 * S(v)), under=0, moves=(Move("open", "Tool opened", 0.0, 35.0, "°", 1.0, 0.0),), fields=(WEAR,), takes=(10.0, 50.0), mass=lambda v: by(v, (11, .60), (20, .90), (36, 1.3))),
     T("splitter", "Cone that splits wood", fed(r_splitter), boxed(0, lambda v: split(v)[2] + split(v)[1], .20, -.20, .20), under=15, moves=(CONE,), takes=(2.5, 18.0), weight=.6, mass=lambda v: by(v, (3, .12), (8, .155), (15, .32))))

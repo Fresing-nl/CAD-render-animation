@@ -16,6 +16,7 @@ FACE = HEAD + .027                      # the front of the head plate, metres al
 TURN = Move("turn", "Tool turned", -180.0, 180.0)
 HOSE = .055                             # metres between two hoses beside each other, at scale 1
 FREE = ("n", "lifts")
+OUT_FRONT = (("raise", 45.0), ("stick", -110.0), ("curl", -70.0))      # what hangs long and wide: further out, clear of legs and tracks
 HIGH = (("raise", 47.0),)                # what hangs deep, or stands far out below: carried higher
 
 
@@ -49,8 +50,10 @@ def front(at, s, u=0.0, y=0.0, w=0.0) -> tuple:
     return plus(at, FACE * s + u, y, mid(s) + w)
 
 
-def T(i, label, rig, box, *, weight=1.0, moves=(), fields=(), needs=(), takes=(0.0, 1e9), fits=lambda v: (), mass=None, tip=None, tip_on="", points=(1.0, 0.0, 0.0), asks=FREE, under=1e9, starts=()):
-    """A digger's tool. ``under`` = the biggest machine (t) on which it also goes under something that tilts and turns."""
+def T(i, label, rig, box, *, weight=1.0, moves=(), fields=(), needs=(), takes=(0.0, 1e9), fits=lambda v: (), mass=None, tip=None, tip_on="", points=(1.0, 0.0, 0.0), asks=FREE, under=1e9, starts=(), gripper=True):
+    """A digger's tool. ``under`` = the biggest machine (t) on which it also goes under something that tilts and turns; ``gripper`` = also beside a gripper there."""
+    if not gripper:
+        needs = (*needs, ("-grips", f"{label}: the gripper would be in its way; take the plain quick coupler under what tilts and turns"))
     if under <= 0:
         needs = (*needs, ("-tilts", f"{label}: too heavy, or too hungry for oil, to hang under something that tilts or turns; it goes on the stick or its coupler"))
     elif under < 1e8:

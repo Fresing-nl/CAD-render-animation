@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ._dig import (BOTH, FACE, FRONT, SIDE, T, TOP, TURN, WEAR, Bench, Field, Line, Move, Node, Number, Option, Ram, Rig, bent, between, boxed, by, cheeks, dig_scale, fed, frame, front, hanger, hanging, math, mid, motor, np, nut,       # noqa: F401
                    pieces, pinned, plain, plate, plus, put, rbox, revolve, rounded, sheet, spin, tube, turner, turning, wide)
-from ._dig import HIGH
+from ._dig import HIGH, OUT_FRONT
 from .forest import arc, claw
 
 BROOM = ((3, 1.00), (8, 1.40), (14, 1.60), (22, 1.90), (33, 2.00))
@@ -236,7 +236,7 @@ def d_vacbeam(v):
     b, (k, L, D, H) = Bench(v), v.sizes
     z = -.205 * k
     b.add(rbox("VACUUM BEAM", "body", (L * .92, .22 * k, .20 * k), (0, 0, z), .02 * k, 2), rbox("BEAM HEAD", "body", (.40 * k, .34 * k, .14 * k), (0, 0, z + .13 * k), .02 * k, 1))
-    b.add(rbox("MOTOR BOX", "body", (.85 * k, .52 * k, .42 * k), (L * .25, 0, z + .32 * k), .05 * k, 2), tube("VACUUM TANK", "body", [(-L * .42, 0, z + .24 * k), (-L * .13, 0, z + .24 * k)], .15 * k, v.pick(26, 16, 6)), tube("MOTOR EXHAUST", "steel", [(L * .34, .15 * k, z + .50 * k), (L * .34, .15 * k, z + .64 * k), (L * .36, .15 * k, z + .68 * k)], .025 * k, v.pick(12, 8, 4)))
+    b.add(rbox("MOTOR BOX", "body", (.85 * k, .52 * k, .42 * k), (L * .25, 0, z + .295 * k), .05 * k, 2), tube("VACUUM TANK", "body", [(-L * .42, 0, z + .24 * k), (-L * .13, 0, z + .24 * k)], .15 * k, v.pick(26, 16, 6)), tube("MOTOR EXHAUST", "steel", [(L * .34, .15 * k, z + .50 * k), (L * .34, .15 * k, z + .64 * k), (L * .36, .15 * k, z + .68 * k)], .025 * k, v.pick(12, 8, 4)))
     r = D / 2 + .030
     a = math.degrees(min(1.05, .30 * k / r + .35))
     n = v.pick(14, 8, 4)
@@ -388,11 +388,11 @@ MODULES = (
                                                "chook": d_chook, "conpipe": d_conpipe, "vacbeam": d_vacbeam, "steelpipe": d_steelpipe, "polebeam": d_polebeam, "polearm": d_polearm, "pole": d_pole, "plough": d_plough, "cable": d_cable}),
     T("sweeper", "Broom", fed(r_broom), boxed(0, lambda v: broom(v)[2] + broom(v)[1] + .04, lambda v: broom(v)[0] / 2 + .05 + .20 * S(v), lambda v: -broom(v)[1] - .08, lambda v: broom(v)[1] + .10), moves=(BRUSH,), fields=(Number("wide", "Width it sweeps", .80, 2.60, .10),), fits=between(*BROOM, what="A broom"), takes=(2.5, 36.0),
       mass=lambda v: by(v, (3, .14), (5, .205), (14, .26), (33, .32))),
-    T("kerb_clamp", "Clamp for kerbs and slabs", r_kerb, hanging, moves=(TURN, Move("open", "Jaws opened", 0.0, .30, "m", .01, 0.0)), fields=(PIECE,), takes=(1.5, 30.0), weight=1.5, mass=lambda v: by(v, (3, .03), (8, .045), (22, .06))),
-    T("vacuum", "Vacuum lifter for slabs", r_vacuum, hanging, moves=(TURN,), fields=(PIECE,), takes=(1.5, 30.0), mass=lambda v: by(v, (2, .07), (8, .11), (22, .18))),
+    T("kerb_clamp", "Clamp for kerbs and slabs", r_kerb, hanging, moves=(TURN, Move("open", "Jaws opened", 0.0, .30, "m", .01, 0.0)), fields=(PIECE,), gripper=False, takes=(1.5, 30.0), weight=1.5, mass=lambda v: by(v, (3, .03), (8, .045), (22, .06))),
+    T("vacuum", "Vacuum lifter for slabs", r_vacuum, hanging, moves=(TURN,), fields=(PIECE,), gripper=False, starts=OUT_FRONT, takes=(1.5, 30.0), mass=lambda v: by(v, (2, .07), (8, .11), (22, .18))),
     T("vacuum_pipe", "Vacuum lifter for pipes", fed(r_vacpipe), hanging, under=0, moves=(TURN,), fields=(Number("pipe", "Pipe's outside", .20, 1.50, .05, .60), HOLDS["pipe"]), takes=(12.0, 95.0), weight=.7, starts=HIGH, mass=lambda v: by(v, (12, .97), (20, 1.09), (45, 1.6))),
     T("ring_clamp", "Claws for manhole rings", r_ringclamp, hanging, moves=(TURN,), fields=(Number("ring", "Ring's outside", .90, 1.50, .05, 1.20), HOLDS["ring"]), takes=(5.0, 60.0), weight=.7, starts=HIGH, mass=lambda v: .08),
-    T("pipe_hook", "Hook for pipes", r_chook, hanging, moves=(TURN,), fields=(Number("pipe", "Pipe's outside", .40, 1.20, .05, .60), HOLDS["pipe"]), takes=(8.0, 95.0), weight=.7, starts=HIGH, mass=lambda v: .22),
+    T("pipe_hook", "Hook for pipes", r_chook, hanging, moves=(TURN,), fields=(Number("pipe", "Pipe's outside", .40, 1.20, .05, .60), HOLDS["pipe"]), gripper=False, takes=(8.0, 95.0), weight=.7, starts=HIGH, mass=lambda v: .22),
     T("pole_grab", "Grab for pipes and poles", fed(r_polegrab, 4), boxed(0, lambda v: .20 * S(v) + .80 * poles(v)[0], lambda v: poles(v)[1] / 2 + .16 * poles(v)[0], lambda v: -.55 * poles(v)[0], lambda v: .55 * poles(v)[0]), under=16,
       moves=(TURN, Move("open", "Tool opened", 0.0, 55.0, "°", 1.0, 0.0)), fields=(Field("holds", "Holds", (Option("none", "Nothing", 3), Option("pole", "A wooden pole", 1), Option("pipe", "A pipe", 1))),), takes=(4.0, 36.0), mass=lambda v: by(v, (5, .40), (8, .45), (14, .65), (30, 1.095))),
     T("cable_plough", "Cable plough", r_plough, boxed(0, lambda v: plough_long(v) + .05, lambda v: .20 * S(v), lambda v: -.48 * S(v), lambda v: .62 * S(v)), under=0, fields=(HOLDS["cable"], WEAR), takes=(9.0, 40.0), weight=.7, mass=lambda v: by(v, (10, .26), (13, .30), (18, .34), (30, .5)),
