@@ -80,7 +80,7 @@ def _cable_looks():
 
 def _cranes():
     from ..lifting_model import classes
-    return classes.CLASSES
+    return {**classes.CLASSES, **classes.ships()}              # (task 0858c: the cranes for ships too)
 
 
 def _effects():

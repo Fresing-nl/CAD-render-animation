@@ -680,6 +680,31 @@ starboard, 180° = to the bow, 270° = to port**.
 3. **Stands on** says whose deck it is. Clicked the wrong place? **Move…** and click again; a click on the quay or the water
    takes it off the ship.
 
+<a id="ship-cranes"></a>
+#### Cranes for ships
+
+Five cranes for ships come with the app. They are in 8 Lifting plan > Equipment > **Place…** under **Cranes for ships**:
+
+| Crane | What it is | Lifts at most (still water) |
+| --- | --- | --- |
+| **SC-10** | straight 16 m boom on a pedestal: stores, small gear | 10 t up to 9 m, 4.8 t at 16 m |
+| **SC-50** | straight 28 m boom on a pedestal | 50 t up to 14 m, 17 t at 28 m |
+| **SC-150** | straight 35 m boom on a pedestal: heavy cargo | 150 t up to 16 m, 58 t at 34 m |
+| **SK-100** | knuckle-boom for work under water, a big winch on its boom, 200 m of wire | 100 t at 16 m, 26 t at 30 m |
+| **AF-25** | A-frame for the stern with its winch, 6 m between its legs, about 12 m high | 25 t, 15 t tilted right out |
+
+<img src="img/ship_cranes.jpg" alt="The app's work vessel with the knuckle-boom crane SK-100 at her side and the A-frame AF-25 over her stern">
+
+- **A pedestal crane** lies along the ship in its boom rest when it is stowed. Leave room for the rest behind the crane, and lift
+  the boom out of it before you slew.
+- **The A-frame** stands with its hinges near the stern; its winch is 9.5 m further forward. Keep that strip of the deck free.
+- Each has a chart for still water and for two or three wave heights: set the **wave height** in Equipment. Limits for the rope's
+  angle and the winch's speed, acceleration and reaction time are filled in.
+- The cranes look like real ones from close by: rope on the winch drum, cylinders with their hoses, ladders, platforms, cab, lamps,
+  bolts. **Condition** wears them.
+
+None is a real crane and **every number is a SAMPLE**. For a real lift enter your crane's own numbers.
+
 **A crane that is already drawn in the ship's model**
 
 1. Import the ship. Press **Set up a crane…**, pick its kind and do the steps on the crane's own parts.

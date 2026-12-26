@@ -39,7 +39,7 @@ A chart can also be read from CSV: one line per row, `radius;capacity` (decimal 
 capacity of 0 or less, a capacity that rises with the radius, or a wave-height column holding more than a calmer one;
 it names the line. The capacity is always taken at the next longer radius of the chart, never in between.
 
-**The cranes that come with the app** (twelve invented size classes, each with its model, its joints and its sample
+**The cranes that come with the app** (seventeen invented size classes, each with its model, its joints and its sample
 charts; 8 Lifting plan > Equipment places them):
 
 - **Mobile telescopic cranes (all-terrain)** AT-40, AT-100, AT-250, AT-500 – the number is the t at the shortest
@@ -48,6 +48,9 @@ charts; 8 Lifting plan > Equipment places them):
   Charts per boom length (and jib length) and counterweight.
 - **Knuckle-boom cranes on a truck** KB-20, KB-50, KB-100, KB-200 – the number is the lifting
   moment in t·m. Charts per outreach (how many extensions are out) and stabiliser spread.
+- **Cranes for ships** SC-10, SC-50, SC-150 (a straight boom on a pedestal), SK-100 (a knuckle-boom for work under water) and AF-25 (an
+  A-frame) – the number is the t they lift at most. Charts for still water and for two or three wave heights; the A-frame has a
+  load per tilt angle. See [Cranes for ships](#ship-cranes).
 
 None of them is a real crane, and every chart says "SAMPLE": the shape of each chart is plausible, the numbers are not
 a maker's. Before you plan a real lift, copy the class nearest your crane and enter its real chart.

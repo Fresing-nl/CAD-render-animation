@@ -1,0 +1,596 @@
+{
+  "format": "fresing-lifting-equipment",
+  "format_version": "1.0",
+  "kind": "offshore_crane",
+  "class": "SC-150",
+  "name": "SC-150",
+  "units": {
+    "mass": "t",
+    "length": "m"
+  },
+  "mass": {
+    "base": 58.0,
+    "column": 78.0,
+    "main_boom": 44.0,
+    "hook_block": 3.2
+  },
+  "cog": {
+    "base": [
+      4.104,
+      -0.016,
+      3.375
+    ],
+    "column": [
+      -0.549,
+      -0.006,
+      8.066
+    ],
+    "main_boom": [
+      14.435,
+      0.004,
+      11.629
+    ],
+    "hook_block": [
+      35.767,
+      0.0,
+      8.804
+    ]
+  },
+  "rig": {
+    "step": "SC-150.step",
+    "units": "mm",
+    "angles": "deg",
+    "up_axis": "Z",
+    "frame": "deck z = 0, slew axis = z axis, boom along +x and level in the CAD pose (joint values 0)",
+    "joints": [
+      {
+        "name": "Slew",
+        "kind": "ROTATE",
+        "parts": [
+          "COLUMN.ASM"
+        ],
+        "point": [
+          0.0,
+          0.0,
+          5600.0
+        ],
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "rides_on": null,
+        "limits": [
+          -180.0,
+          180.0
+        ],
+        "role": "slew"
+      },
+      {
+        "name": "Luff",
+        "kind": "ROTATE",
+        "parts": [
+          "MAIN BOOM.ASM"
+        ],
+        "point": [
+          785.0,
+          0.0,
+          11500.0
+        ],
+        "direction": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "rides_on": "Slew",
+        "limits": [
+          0.0,
+          78.0
+        ],
+        "role": "luff"
+      },
+      {
+        "name": "Hook swing",
+        "kind": "ROTATE",
+        "parts": [
+          "HOOK SWING.ASM"
+        ],
+        "point": [
+          35785.0,
+          0.0,
+          11033.496
+        ],
+        "direction": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "rides_on": "Luff",
+        "limits": null,
+        "follows": "Luff",
+        "ratio": -1.0,
+        "role": "swing"
+      },
+      {
+        "name": "Hoist",
+        "kind": "SLIDE",
+        "parts": [
+          "HOOK BLOCK.ASM"
+        ],
+        "point": [
+          35785.0,
+          0.0,
+          11033.496
+        ],
+        "direction": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "rides_on": "Hook swing",
+        "limits": [
+          0.0,
+          60000.0
+        ],
+        "role": "hoist"
+      },
+      {
+        "name": "Winch drum",
+        "kind": "ROTATE",
+        "parts": [
+          "HOIST WINCH DRUM"
+        ],
+        "point": [
+          3162.5,
+          0.0,
+          13520.232
+        ],
+        "direction": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "rides_on": "Luff",
+        "limits": null,
+        "follows": "Hoist",
+        "ratio": 0.474499
+      }
+    ],
+    "cylinders": [
+      {
+        "name": "Luffing cylinder L",
+        "barrel": [
+          "LUFFING CYLINDER BARREL L",
+          "LUFFING CYLINDER BARREL L HYDRAULIC PIPE",
+          "LUFFING CYLINDER BARREL L OUT HOSE",
+          "LUFFING CYLINDER BARREL L IN HOSE",
+          "LUFFING CYLINDER BARREL L OUT PORT FITTING",
+          "LUFFING CYLINDER BARREL L OUT END FITTING",
+          "LUFFING CYLINDER BARREL L IN PORT FITTING",
+          "LUFFING CYLINDER BARREL L IN END FITTING"
+        ],
+        "rod": [
+          "LUFFING CYLINDER ROD L"
+        ],
+        "barrel_pin": {
+          "point": [
+            2307.5,
+            455.5,
+            6831.0
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "carrier": "COLUMN.ASM"
+        },
+        "rod_pin": {
+          "point": [
+            10935.0,
+            455.5,
+            9948.5
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "carrier": "MAIN BOOM.ASM"
+        }
+      },
+      {
+        "name": "Luffing cylinder R",
+        "barrel": [
+          "LUFFING CYLINDER BARREL R",
+          "LUFFING CYLINDER BARREL R HYDRAULIC PIPE",
+          "LUFFING CYLINDER BARREL R OUT HOSE",
+          "LUFFING CYLINDER BARREL R IN HOSE",
+          "LUFFING CYLINDER BARREL R OUT PORT FITTING",
+          "LUFFING CYLINDER BARREL R OUT END FITTING",
+          "LUFFING CYLINDER BARREL R IN PORT FITTING",
+          "LUFFING CYLINDER BARREL R IN END FITTING"
+        ],
+        "rod": [
+          "LUFFING CYLINDER ROD R"
+        ],
+        "barrel_pin": {
+          "point": [
+            2307.5,
+            -455.5,
+            6831.0
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "carrier": "COLUMN.ASM"
+        },
+        "rod_pin": {
+          "point": [
+            10935.0,
+            -455.5,
+            9948.5
+          ],
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "carrier": "MAIN BOOM.ASM"
+        }
+      }
+    ],
+    "poses": [
+      {
+        "name": "Working",
+        "values": {
+          "Slew": 90.0,
+          "Luff": 48.0,
+          "Hoist": 6000.0
+        }
+      },
+      {
+        "name": "Long reach",
+        "values": {
+          "Slew": 90.0,
+          "Luff": 15.0,
+          "Hoist": 4800.0
+        }
+      },
+      {
+        "name": "Steep",
+        "values": {
+          "Slew": 90.0,
+          "Luff": 75.0,
+          "Hoist": 7200.0
+        }
+      },
+      {
+        "name": "Stowed",
+        "values": {}
+      }
+    ],
+    "start_pose": "Working",
+    "groups": {
+      "base": {
+        "parts": [
+          "PEDESTAL.ASM"
+        ],
+        "moves_with": null
+      },
+      "column": {
+        "parts": [
+          "COLUMN.ASM",
+          "LUFFING CYLINDER BARREL L",
+          "LUFFING CYLINDER BARREL R",
+          "LUFFING CYLINDER ROD L",
+          "LUFFING CYLINDER ROD R"
+        ],
+        "moves_with": "Slew"
+      },
+      "main_boom": {
+        "parts": [
+          "MAIN BOOM.ASM"
+        ],
+        "moves_with": "Luff"
+      },
+      "hook_block": {
+        "parts": [
+          "HOOK BLOCK.ASM"
+        ],
+        "moves_with": "Hoist"
+      }
+    },
+    "hook": {
+      "assembly": "HOOK BLOCK.ASM",
+      "point": [
+        35785.0,
+        0.0,
+        7662.616
+      ],
+      "joint": "Hoist",
+      "plumb": "the hook swing joints follow the boom's turns (ratio -1): the block hangs plumb",
+      "falls": 4
+    },
+    "cables": [
+      {
+        "name": "Hoist rope",
+        "part": "HOIST ROPE",
+        "end_on": "HOOK BLOCK.ASM",
+        "look": "ROPE",
+        "note": "drawn in the CAD from the head sheave to the hook block: make it a cable whose end stays on the hook block, so it follows the hoist"
+      }
+    ]
+  },
+  "charts": [
+    {
+      "name": "SAMPLE – still water",
+      "config": {},
+      "radius": [
+        9.0,
+        10.0,
+        11.0,
+        12.0,
+        14.0,
+        16.0,
+        18.0,
+        20.0,
+        22.0,
+        24.0,
+        26.0,
+        28.0,
+        30.0,
+        32.0,
+        34.0
+      ],
+      "capacity": [
+        150.0,
+        150.0,
+        150.0,
+        150.0,
+        150.0,
+        150.0,
+        138.6,
+        120.0,
+        105.3,
+        93.4,
+        83.7,
+        75.6,
+        68.8,
+        63.0,
+        58.0
+      ],
+      "includes_hook_block": false,
+      "interpolate": false,
+      "wind_max": 15.0,
+      "sample": true
+    },
+    {
+      "name": "SAMPLE – waves of 1 m",
+      "config": {
+        "hs": 1.0
+      },
+      "radius": [
+        9.0,
+        10.0,
+        11.0,
+        12.0,
+        14.0,
+        16.0,
+        18.0,
+        20.0,
+        22.0,
+        24.0,
+        26.0,
+        28.0,
+        30.0,
+        32.0,
+        34.0
+      ],
+      "capacity": [
+        117.0,
+        117.0,
+        117.0,
+        117.0,
+        117.0,
+        117.0,
+        108.1,
+        93.6,
+        82.1,
+        72.9,
+        65.3,
+        59.0,
+        53.7,
+        49.1,
+        45.2
+      ],
+      "includes_hook_block": false,
+      "interpolate": false,
+      "wind_max": 15.0,
+      "sample": true
+    },
+    {
+      "name": "SAMPLE – waves of 1.5 m",
+      "config": {
+        "hs": 1.5
+      },
+      "radius": [
+        9.0,
+        10.0,
+        11.0,
+        12.0,
+        14.0,
+        16.0,
+        18.0,
+        20.0,
+        22.0,
+        24.0,
+        26.0,
+        28.0,
+        30.0,
+        32.0,
+        34.0
+      ],
+      "capacity": [
+        96.0,
+        96.0,
+        96.0,
+        96.0,
+        96.0,
+        96.0,
+        88.7,
+        76.8,
+        67.4,
+        59.8,
+        53.6,
+        48.4,
+        44.0,
+        40.3,
+        37.1
+      ],
+      "includes_hook_block": false,
+      "interpolate": false,
+      "wind_max": 15.0,
+      "sample": true
+    },
+    {
+      "name": "SAMPLE – waves of 2 m",
+      "config": {
+        "hs": 2.0
+      },
+      "radius": [
+        9.0,
+        10.0,
+        11.0,
+        12.0,
+        14.0,
+        16.0,
+        18.0,
+        20.0,
+        22.0,
+        24.0,
+        26.0,
+        28.0,
+        30.0,
+        32.0,
+        34.0
+      ],
+      "capacity": [
+        75.0,
+        75.0,
+        75.0,
+        75.0,
+        75.0,
+        75.0,
+        69.3,
+        60.0,
+        52.6,
+        46.7,
+        41.8,
+        37.8,
+        34.4,
+        31.5,
+        29.0
+      ],
+      "includes_hook_block": false,
+      "interpolate": false,
+      "wind_max": 15.0,
+      "sample": true
+    }
+  ],
+  "hook_blocks": [
+    {
+      "name": "main",
+      "mass": 3.2,
+      "falls": 4,
+      "sheaves": 2,
+      "wll": 150.0
+    }
+  ],
+  "limits": {
+    "slew": [
+      -180.0,
+      180.0
+    ],
+    "hoist": [
+      0.0,
+      60.0
+    ],
+    "max_line_pull": 40.0,
+    "boom_angle": [
+      0.0,
+      78.0
+    ],
+    "off_lead": 4.0,
+    "side_lead": 3.0
+  },
+  "reeving": {
+    "units": "mm",
+    "rope_d": 46.0,
+    "ropes": 1,
+    "head_r": 426.9,
+    "block_r": 426.9,
+    "head_pitch": 101.2,
+    "block_pitch": 101.2,
+    "dead_end": 138.0,
+    "block_above_hook": 1739.7,
+    "drum": {
+      "centre": [
+        3162.5,
+        0.0,
+        13520.2
+      ],
+      "r": 460.0,
+      "w": 1110.0,
+      "joint": "Luff",
+      "own": true,
+      "leave": 87.63
+    },
+    "guides": [
+      {
+        "name": "boom head",
+        "joint": "Luff",
+        "centre": [
+          35375.4,
+          0.0,
+          12489.0
+        ],
+        "r": 184.0,
+        "from": 87.63,
+        "to": 24.96,
+        "y": -50.6
+      },
+      {
+        "name": "lead sheave",
+        "joint": "Luff",
+        "centre": [
+          35785.0,
+          0.0,
+          11033.5
+        ],
+        "r": 426.9,
+        "from": 24.96,
+        "to": -33.0,
+        "y": -50.6
+      }
+    ],
+    "onto": 45.0,
+    "k": 1.0204,
+    "bearings": "roller",
+    "source": "sheave efficiency 0.98 (rolling bearings), DIN 15020-1: K = 1 / 0.98"
+  },
+  "sample": true,
+  "source": "invented sample – Fresing Render",
+  "stands_on": "vessel",
+  "winch": {
+    "speed": 1.2,
+    "accel": 0.6,
+    "delay": 0.3,
+    "modes": [
+      "passive",
+      "tension"
+    ]
+  }
+}

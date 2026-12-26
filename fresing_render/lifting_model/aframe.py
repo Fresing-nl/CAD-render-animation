@@ -3,7 +3,7 @@
     AF-25
       BASE.ASM            the hinges' and the cylinders' foundations, the winch on its skid with its power unit and stand
       FRAME.ASM           (Tilt) legs and top beam, sheave, ladders, lamps; the hook in its swing
-      TILT CYLINDER BARREL / ROD L, R      (top level: the app's cylinders move them)
+      TILT HYDRAULIC CYLINDER BARREL / ROD L, R      (top level: the app's cylinders move them)
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def build(c):
     frame = Asm("FRAME.ASM")
     K.put(root, frame)
     legs(frame, c, L)
-    S.cylinders(root, L, "TILT")
+    S.cylinders(root, L, "TILT HYDRAULIC")
     return root, L
 
 

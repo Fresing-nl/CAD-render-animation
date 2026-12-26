@@ -60,8 +60,8 @@ def groups(name) -> dict:
         return g
     if c.kind == "AF":
         return {
-            "base": {"parts": ["BASE.ASM", "TILT CYLINDER BARREL L", "TILT CYLINDER BARREL R"], "exclude": [], "moves_with": None},
-            "frame": {"parts": ["FRAME.ASM", "TILT CYLINDER ROD L", "TILT CYLINDER ROD R"], "exclude": ["HOOK SWING.ASM"], "moves_with": "Tilt"},
+            "base": {"parts": ["BASE.ASM", "TILT HYDRAULIC CYLINDER BARREL L", "TILT HYDRAULIC CYLINDER BARREL R"], "exclude": [], "moves_with": None},
+            "frame": {"parts": ["FRAME.ASM", "TILT HYDRAULIC CYLINDER ROD L", "TILT HYDRAULIC CYLINDER ROD R"], "exclude": ["HOOK SWING.ASM"], "moves_with": "Tilt"},
             "hook_block": {"parts": ["HOOK BLOCK.ASM"], "exclude": [], "moves_with": "Hoist"},
         }
     if c.kind in C.SHIP_KINDS:

@@ -117,14 +117,18 @@ def library(force: bool = False) -> list:
 
 def by_kind(items) -> list:
     """(heading, [items]) in the panel's order: built-ins by kind and class, then the user's own."""
+    ship = [i for i in items if i.builtin and i.data.get("stands_on") == "vessel"]
     kinds = {"mobile_crane": "Mobile cranes", "crawler_crane": "Crawler cranes", "knuckle_boom_crane": "Knuckle-boom "
              "cranes", "a_frame": "A-frames"}
     out = []
     for k, title in kinds.items():
-        got = [i for i in items if i.builtin and i.kind == k]
+        got = [i for i in items if i.builtin and i.kind == k and i not in ship]
         if got:
             out.append((title + " (built-in samples)", sorted(got, key=lambda i: _class_order(i.cls))))
-    other = [i for i in items if i.builtin and i.kind not in kinds]
+    if ship:                                               # task 0858c: pedestal cranes, then the A-frame
+        out.append(("Cranes for ships (built-in samples)", sorted(ship, key=lambda i: (i.kind == "a_frame", i.kind == "knuckle_boom_crane",
+                                                                                       _class_order(i.cls)))))
+    other = [i for i in items if i.builtin and i.kind not in kinds and i not in ship]
     if other:
         out.append(("Other built-ins", other))
     tables = [i for i in items if not i.builtin and i.kind == "sling_standard"]     # task 0657b: never own equipment
@@ -1793,7 +1797,7 @@ def _layout(crane):
     try:
         cls = params.class_of_data(item_at(path_of(crane)).data)
     except (OSError, ValueError, LL.LibraryError):
-        cls = C.CLASSES.get(crane.item_name)
+        cls = C.find(crane.item_name, None)
     return C.layout(cls) if cls is not None else None
 
 

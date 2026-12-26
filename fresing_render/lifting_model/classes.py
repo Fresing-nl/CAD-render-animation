@@ -1005,7 +1005,8 @@ def hook_radius_height(L: Layout, values: dict) -> tuple[float, float]:
     """(radius from the slew axis, height above the ground) of the hook, m. A crawler's radius is from its slew axis
     where it stands (after Travel)."""
     p = hook_point(L, values)
-    centre = motions(L, values)["Slew"] @ np.array([0.0, 0.0, 0.0, 1.0])
+    turn = motions(L, values).get("Slew")                      # (an A-frame has none: from its hinge line's middle)
+    centre = turn @ np.array([0.0, 0.0, 0.0, 1.0]) if turn is not None else (0.0, 0.0)
     return float(math.hypot(p[0] - centre[0], p[1] - centre[1]) / 1000.0), float(p[2] / 1000.0)
 
 

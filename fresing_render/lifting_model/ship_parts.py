@@ -69,7 +69,7 @@ def cylinders(root: Asm, L, word: str, color=K.BOOM_YELLOW, hose_out: float = 1.
     """The two cylinders ``word`` (LUFFING, KNUCKLE, TILT): barrel with eye, gland, ports and pipe, two hoses that end at the
     lower pin's axis (so they stay whole while the cylinder turns), the rod with its piston."""
     for cy in L.cylinders:
-        if not cy["name"].upper().startswith(word):
+        if not cy["name"].upper().startswith(word.split()[0]):
             continue
         side = cy["name"][-1]
         sg = 1.0 if side == "L" else -1.0
@@ -117,9 +117,10 @@ def cylinders(root: Asm, L, word: str, color=K.BOOM_YELLOW, hose_out: float = 1.
                 y2, z2 = ye + 8.5 * u * q, start[2]
                 way = [start, (start[0] - 5.5 * q, y1, z2), (start[0] - 5.5 * q, y2, z2), (ends, y2, z2), (ends, y2, 0.0), (ends, ye, 0.0)]
             for i, p in enumerate(hose(way, 1.5 * q)):
-                K.put(root, Part(f"{name} HOSE" if i == 0 else f"{name} FITTING", g.xform(p.shape, A), p.color))
+                way = ("OUT", "IN")[k]
+                K.put(root, Part(f"{name} {way} HOSE" if i == 0 else f"{name} {way} {('PORT', 'END')[i - 1]} FITTING", g.xform(p.shape, A), p.color))
     for cy in L.cylinders:
-        if not cy["name"].upper().startswith(word):
+        if not cy["name"].upper().startswith(word.split()[0]):
             continue
         side, fit, e = cy["name"][-1], cy["fit"], eye(cy["fit"])
         b, r = (np.asarray(cy[k]["point"], float) for k in ("barrel_pin", "rod_pin"))
@@ -127,7 +128,8 @@ def cylinders(root: Asm, L, word: str, color=K.BOOM_YELLOW, hose_out: float = 1.
         A = np.eye(4)
         A[:3, 0], A[:3, 1], A[:3, 2], A[:3, 3] = d, Y, np.cross(d, Y), r
         br, rr, rl = fit["barrel_r"], fit["rod_r"], fit["rod_len"]
-        rod = K.one(D.cylinder_eye(e["pin"], e["w"], 0.88 * e["w"], 2.35 * rr), g.cyl(rr, rl - 2.25 * rr, (2.25 * rr, 0, 0), (1, 0, 0)),
+        # (2.5 mm of play round the pin, hidden in the fork: as facets the two would cut into each other while the eye turns)
+        rod = K.one(D.cylinder_eye(e["pin"] + 5.0, e["w"], 0.88 * e["w"], 2.35 * rr), g.cyl(rr, rl - 2.25 * rr, (2.25 * rr, 0, 0), (1, 0, 0)),
                     g.cyl(0.84 * br - 1.0, 0.4 * br, (rl - 0.4 * br, 0, 0), (1, 0, 0)))
         K.put(root, Part(f"{word} CYLINDER ROD {side}", g.xform(rod, A), K.CHROME))
 

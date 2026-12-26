@@ -24,6 +24,7 @@ from fresing_render.lifting_model import equipment as E  # noqa: E402
 
 DATA = os.path.join(ROOT, "fresing_render", "data", "lifting")
 NAMES = list(C.CLASSES)
+SHIPS = list(C.ships())          # the five cranes for ships (task 0858c): their own tests are in test_ship_cranes.py
 # makers of cranes, loader cranes and their charts / software: none of these words may appear
 MAKERS = ("liebherr", "tadano", "grove", "manitowoc", "terex", "demag", "sany", "xcmg", "zoomlion", "kobelco",
           "palfinger", "hiab", "fassi", "effer", "link-belt", "linkbelt", "sennebogen", "kato", "faun", "hitachi",
@@ -62,7 +63,7 @@ def test_files_are_up_to_date_and_small():
     # 11.4 MB before task 0425, 11.7 MB after it (parts cut round each other instead of drawn into each other)
     # task 0807 (cranes made again, owner 22 Dec 2026: "good in close shots"): 66 MB as plain files, 13.2 MB packed (0848);
     # never above 20 MB without asking him
-    assert total < 20.0e6, f"{total / 1e6:.1f} MB: the 12 cranes stay under 20 MB (task 0848)"
+    assert total < 20.0e6, f"{total / 1e6:.1f} MB: the 17 cranes stay under 20 MB (task 0848)"
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -278,7 +279,7 @@ def test_no_maker_names_anywhere():
         for f in fs:
             if f.endswith((".json", ".step.gz")):
                 texts.append((f, packed.read_bytes(os.path.join(dp, f.removesuffix(".gz"))).decode("utf-8", "replace")))
-    assert len(texts) == 24
+    assert len(texts) == 2 * (len(NAMES) + len(SHIPS)) == 34
     src = os.path.join(ROOT, "fresing_render", "lifting_model")
     for f in os.listdir(src):
         if f.endswith(".py"):
@@ -300,7 +301,7 @@ def test_every_built_in_reads_with_the_library():
     picture."""
     from fresing_render.core import lifting_library as LL
     items = LL.list_items(None)
-    assert sorted(it.cls for it in items) == sorted(NAMES)
+    assert sorted(it.cls for it in items) == sorted(NAMES + SHIPS)
     for it in items:
         assert it.builtin and it.sample and it.ok, (it.cls, it.problems)
         assert it.warnings == [] and it.notes == [], (it.cls, it.warnings, it.notes)

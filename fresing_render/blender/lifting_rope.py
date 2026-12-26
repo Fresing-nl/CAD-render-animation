@@ -83,6 +83,24 @@ def _disc(vs, fs, c, u, v, w, r, half, n=24):
     fs.append(tuple(base + n + k for k in range(n)))
 
 
+def _turns(vs, fs, y0: float, half: float, d: float, r: float, n: int = 48) -> None:
+    """The rope on a drum, turn beside turn, about local z: outside radius 1 (scaled to the real one), a rope ``d`` thick on an
+    outside radius ``r``; ``half`` its width. One closed surface."""
+    turns = max(1, int(round(2 * half / (1.03 * d))))
+    pitch = 2 * half / turns
+    ang = [math.radians(a) for a in (-72.0, -40.0, 0.0, 40.0, 72.0)]
+    line = [(y0 - half + (k + 0.5) * pitch + 0.5 * pitch * math.sin(a) / math.sin(ang[-1]) * 0.98, 1.0 - 0.5 * d * (1.0 - math.cos(a)) / r)
+            for k in range(turns) for a in ang]
+    base = len(vs)
+    for z, q in line:
+        vs.extend(np.array([q * math.cos(2 * math.pi * k / n), q * math.sin(2 * math.pi * k / n), z]) for k in range(n))
+    for i in range(len(line) - 1):
+        a, b = base + i * n, base + (i + 1) * n
+        fs.extend((a + k, a + (k + 1) % n, b + (k + 1) % n, b + k) for k in range(n))
+    fs.append(tuple(base + k for k in reversed(range(n))))
+    fs.append(tuple(base + (len(line) - 1) * n + k for k in range(n)))
+
+
 def _mesh_object(name: str, vs, fs, coll, material=None):
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(map(float, p)) for p in vs], [], fs)
@@ -356,9 +374,15 @@ def _drum(scene, crane, rig, rv, D, s, carrier, coll) -> list:
     # the rope on the drum: a unit cylinder about local z, scaled out to the rope's outside radius by a table driver
     vs, fs = [], []
     for ym in mids:
+        if rv.own_drum:                                      # task 0858c: a drum one sees from close by: every turn of the rope
+            _turns(vs, fs, ym * s, rv.drum_w / 2 * s * 0.995, rv.rope_d * s, float(table.outside.max()) * s)
+            continue
         _disc(vs, fs, np.array([0.0, 0.0, ym * s]), np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0]), 1.0,
               rv.drum_w / 2 * s * 0.98, n=32)
     coil = _mesh_object(COIL + crane.name, vs, fs, coll, _material("rope"))
+    if rv.own_drum:
+        coil.data.polygons.foreach_set("use_smooth", [True] * len(coil.data.polygons))
+        coil.data.update()
     F = np.eye(4)
     F[:3, 0], F[:3, 1], F[:3, 2], F[:3, 3] = u, v, w, c
     coil.matrix_world = Matrix(F.tolist())

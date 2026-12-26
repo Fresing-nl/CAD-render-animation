@@ -787,6 +787,27 @@ def lifting_deck_cranes(ctx):
     return f"{msg}; {was / 1000:g} t in still water, {now / 1000:g} t at Hs 1.2 m; both move with her"
 
 
+@line("lifting.ship_cranes", "Lifting plan: the five cranes for ships", "next",
+      what="SC-10, SC-50, SC-150, SK-100 and AF-25 put on the app's own vessel one after the other: each is hers, its rope runs over its "
+           "sheaves, it reads a load at its pose and a lower one in waves of 1.5 m; the A-frame's hook stays level over its whole "
+           "tilt", order=268)
+def lifting_ship_cranes(ctx):
+    from ...blender import lifting, ship_crane_example as SX, workspaces
+    import bpy
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    workspaces.use_all(scene)
+    out, slowest = [], 0.0
+    for n in SX.NAMES:
+        t0 = time.time()
+        c = SX.on_own_vessel(scene, (n,))[0]
+        slowest = max(slowest, time.time() - t0)
+        out.append(SX.check(scene, c))
+        lifting.remove(scene, lifting.crane_named(scene, c.name))
+    ctx.metric("slowest of five placed", round(slowest, 1), "s")
+    return "; ".join(out)
+
+
 @line("lifting.ship_own_cranes", "Lifting plan: a vessel's own cranes set up", "0.2.685",
       what="The small test workboat's model with an A-frame and a knuckle-boom crane drawn on it: both set up with Set up a "
            "crane's own buttons (Stands on: A vessel; the winch drum; load per tilt; a chart with wave heights), Check, then "

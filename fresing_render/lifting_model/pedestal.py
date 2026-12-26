@@ -501,7 +501,7 @@ def head(a: Asm, c, L, z, x0: float, z0: float, end: float, w: float) -> None:
     for q in X.camera():
         K.put(a, q, g.T(xb - 260.0, 0.0, z0 + _low(c, L, end - 260.0) - 6.0) @ g.Rot((1, 0, 0), 180.0))
     for sy in (-1.0, 1.0):
-        S.lamp(a, (xb - 700.0, sy * 0.3 * w, z0 + _low(c, L, end - 700.0) - 1.0), tilt=70.0, size=min(200.0, 0.5 * w))
+        S.lamp(a, (xb - 700.0, sy * 0.3 * w, z0 + _low(c, L, end - 700.0) - (12.0 if c.kind == "SK" else 1.0)), tilt=70.0, size=min(200.0, 0.5 * w))
     K.hook_tree(a, p["sheave"], p["head_sheave_r"], p["d0"], c.block_h, d / 2, s, swings=2 if c.kind == "SK" else 1, fixed_end=True)
 
 

@@ -8927,6 +8927,32 @@
 "short": "A-frame"
 },
 {
+"id": "lifting.ship_cranes",
+"title": "Five cranes for ships that come with the app: a boom on a pedestal (10, 50, 150 t), a knuckle-boom for work under water (100 t), an A-frame (25 t)",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.lifting_pick",
+"text": "",
+"prop": "",
+"guide": "ship-cranes",
+"tour": [
+"ship_cranes"
+],
+"pccheck": [
+"lifting.ship_cranes"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Cranes for ships"
+},
+{
 "id": "lifting.gear",
 "title": "The Lifting gear window: cards, the set as nodes, the lifting points clicked on the load, Put on the load",
 "family": "lifting",

@@ -8,7 +8,7 @@
     python tools/make_lifting_cranes.py --check            the shipped JSON files equal a fresh make (no STEP, no
                                                            pictures); exit 1 when one differs
 
-The makers are ``fresing_render/lifting_model/`` (mobile.py, crawler.py, knuckle.py on classes.py, charts.py,
+The makers are ``fresing_render/lifting_model/`` (mobile.py, crawler.py, knuckle.py and, for ships (task 0858c), pedestal.py, aframe.py on classes.py, charts.py,
 equipment.py); everything is invented – no maker's name, model or chart. Needs OpenCascade (OCP) for the STEP files;
 the pictures need ``bpy`` as well. The STEP files are packed (``importer/packed.py``: the app still calls
 them ``<class>.step``). The STEP writer is not byte-stable (time stamp): a rebuild changes every STEP file.
@@ -28,7 +28,7 @@ from fresing_render.lifting_model import classes as C  # noqa: E402
 from fresing_render.lifting_model import make as M  # noqa: E402
 
 PICTURE_SIZE = (480, 320)
-PICTURE_POSE = "Working"
+PICTURE_POSES = ("Working", "Over the stern")       # the first one it has
 
 
 def check(folder: str = M.BUILTIN_DIR, names=None) -> list[str]:
@@ -36,7 +36,7 @@ def check(folder: str = M.BUILTIN_DIR, names=None) -> list[str]:
     need OpenCascade)."""
     from fresing_render.lifting_model import equipment as E
     bad = []
-    for name in names or C.CLASSES:
+    for name in names or [*C.CLASSES, *C.ships()]:
         path = os.path.join(folder, name, f"{name}.json")
         if not os.path.isfile(path):
             bad.append(f"{name}: no {name}.json")
@@ -89,7 +89,7 @@ def picture(name: str, folder: str = M.BUILTIN_DIR, size=PICTURE_SIZE, samples: 
     sh = paths.shape_now(sc, it)
     c = np.array(hb.matrix_world.translation)
     paths.set_end(sc, it, "a" if np.linalg.norm(sh[0] - c) < np.linalg.norm(sh[-1] - c) else "b", hb)
-    pose = next(p for p in r.sheet["poses"] if p["name"] == PICTURE_POSE)
+    pose = next(p for n in PICTURE_POSES for p in r.sheet["poses"] if p["name"] == n)
     r.set(pose["values"])
     paths.refresh(sc, force=True)
     bpy.context.view_layer.update()
@@ -139,13 +139,13 @@ def shrink(path: str) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", default=M.BUILTIN_DIR, help="folder (default: fresing_render/data/lifting)")
-    ap.add_argument("--only", default="", help="comma-separated classes (default: all 12)")
+    ap.add_argument("--only", default="", help="comma-separated classes (default: all 17)")
     ap.add_argument("--json-only", action="store_true")
     ap.add_argument("--pictures", action="store_true", help="only the pictures (the STEP and JSON must be there)")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args(argv)
-    names = [x.strip() for x in a.only.split(",") if x.strip()] or list(C.CLASSES)
-    bad = [x for x in names if x not in C.CLASSES]
+    names = [x.strip() for x in a.only.split(",") if x.strip()] or [*C.CLASSES, *C.ships()]
+    bad = [x for x in names if C.find(x, None) is None]
     if bad:
         ap.error("unknown classes: " + ", ".join(bad))
     if a.check:

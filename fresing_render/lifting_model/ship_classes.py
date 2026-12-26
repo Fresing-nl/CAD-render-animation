@@ -125,7 +125,7 @@ SHIP_CLASSES = {c.name: c for c in (
              16.0, 26.0, ((1.0, 0.92), (1.5, 0.84), (2.5, 0.68)), 2.5, 1.6, 0.10, ("passive", "active", "tension"), 6.0, 5.0,
              drum_ds=15.0, drum_w=1.25, jib_len=12500.0, jib_w=1050.0, jib_h=1250.0, mass_jib=22.0, luff_max=80.0, knuckle_min=-110.0, rest_at=0.485, kind="SK"),
     AFrame("AF-25", 25.0, 10000.0, 3000.0, 2100.0, 620.0, 460.0, 900.0, (-20.0, 45.0), (-5500.0, 650.0), (-560.0, 4500.0), 150.0,
-           -15500.0, 1500.0, 2, 13.3, 1100.0, 0.5, 60.0, 16.0, 19.0, 1.5, 0.8, 0.12, ("passive", "active"),
+           -9500.0, 1500.0, 2, 13.3, 1100.0, 0.5, 60.0, 16.0, 19.0, 1.5, 0.8, 0.12, ("passive", "active"),
            ((-20.0, 25.0, 15.0), (0.0, 25.0, 15.0), (20.0, 25.0, 13.0), (35.0, 20.0, 10.0), (45.0, 15.0, 7.0)),
            ((1.0, 0.80), (1.5, 0.64), (2.0, 0.48)), 5.0, 4.0),
 )}
@@ -140,7 +140,8 @@ def _pin(point, carrier) -> dict:
 def barrel(word: str, side: str) -> list:
     """What moves with a cylinder's barrel: its pipe and its hoses."""
     n = f"{word} CYLINDER BARREL {side}"
-    return [n, f"{n} HYDRAULIC PIPE", f"{n} HOSE", f"{n} FITTING"]
+    return [n, f"{n} HYDRAULIC PIPE", *[f"{n} {q} HOSE" for q in ("OUT", "IN")],
+            *[f"{n} {q} FITTING" for q in ("OUT PORT", "OUT END", "IN PORT", "IN END")]]
 
 
 def cylinder(*args, **kw) -> dict:
@@ -310,7 +311,7 @@ def aframe(c: AFrame):
     fit = cylinder(h, b, q, c.tilt, axis=out, rod_r=0.66 * c.barrel_r, barrel_r=c.barrel_r)
     for side, sg in (("L", 1.0), ("R", -1.0)):
         o = np.array([0.0, sg * leg_y(c, c.lug[1]), 0.0])
-        L.cylinders.append({"name": f"Tilt cylinder {side}", "barrel": barrel("TILT", side), "rod": [f"TILT CYLINDER ROD {side}"],
+        L.cylinders.append({"name": f"Tilt cylinder {side}", "barrel": barrel("TILT HYDRAULIC", side), "rod": [f"TILT HYDRAULIC CYLINDER ROD {side}"],
                             "barrel_pin": _pin(b + o, "BASE.ASM"), "rod_pin": _pin(q + o, "FRAME.ASM"), "fit": fit})
     L.hook_point = (float(sheave[0]), 0.0, float(sheave[2] - d0))
     L.poses = [{"name": "Over the deck", "values": {"Tilt": -18.0, "Hoist": 2500.0}},

@@ -129,7 +129,7 @@ def main(argv) -> int:
         todo = [("test loads", loads)]
     else:
         from fresing_render.lifting_model import classes as C
-        todo = [(n, lambda n=n: crane(n)) for n in (argv[1:] or list(C.CLASSES))]
+        todo = [(n, lambda n=n: crane(n)) for n in (argv[1:] or [*C.CLASSES, *C.ships()])]
     bad = 0
     for name, fn in todo:
         rows = fn()

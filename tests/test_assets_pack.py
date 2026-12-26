@@ -385,7 +385,7 @@ def test_code_ids_are_read_from_the_code():
     assert c["environment"] == {k.id for k in surroundings.KINDS} and "FACTORY" in c["environment"]
     assert c["prop"] == set(surroundings.PROPS) and c["person"] == set(props_detail.OUTFITS)
     assert c["decal"] == set(decal_art.STICKER_KEYS) and c["cable_look"] == set(cable_looks.KINDS)
-    assert c["crane"] == set(classes.CLASSES) and c["weather"] == set(weather.PRESETS) and c["hdri"] == set()
+    assert c["crane"] == {*classes.CLASSES, *classes.ships()} and c["weather"] == set(weather.PRESETS) and c["hdri"] == set()
     assert {"crane", "mill", "weather", "looks"} <= c["project"]                      # tour sets + lessons
 
 
