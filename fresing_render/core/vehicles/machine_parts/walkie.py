@@ -28,6 +28,11 @@ def round_plan(x, r, x1, n=40):
 
 
 # --------------------------------------------------------------------------------------------- the tiller
+def tiller_marks(x, z, long):
+    """How far a tiller reaches, for the size: its head's rear, front and top."""
+    return [("tiller", (x + d, 0.0, z + long + u)) for d, u in ((-.16, -.115), (0.0, .01), (.10, -.03))]
+
+
 def tiller_nodes(base, x, reach, z, long, rest=8.0):
     """The head that turns with the drive wheel at ``x`` and the tiller on its pin, ``reach`` behind it at height ``z``."""
     at = (x - reach, 0.0, z)
@@ -55,6 +60,7 @@ def tiller(m, v):
         m.add(few([tube("HOSE", "hose", [(.03, .012, .02), (.034, .012, .20), (.030, .010, .34)], .006, 8)]))
     else:
         m.add(rbox("TILLER", "blackpaint", (.045, w, h - .10), (0, 0, (h - .16) / 2), 0, 0))
+    m.box(-.03, .03, w / 2, 0, h - .10), m.box(-.10, .07, .17, h - .13, h - .05)
     X, Z = np.array([-math.sin(a), 0, math.cos(a)]), np.array([math.cos(a), 0, math.sin(a)])
     F = np.stack([X, np.cross(Z, X), Z], 1)
     m.add([p.moved(F, top + X * .085) for p in L.tiller_head()])
@@ -121,7 +127,7 @@ def lift_rig(v, base, *, frame, steer_r=0.0, tiller_=None, kind=1):
     marks = [("lift", (v.face, 0.0, v.deck))]
     if tiller_:
         x_, reach, z, long = tiller_
-        marks.append(("tiller", (x_ - reach, 0.0, z + long + .01)))
+        marks += tiller_marks(x_ - reach, z, long)
     return Rig(moves, nodes, puts, head=("lift", (v.face, 0.0, 0.0)), marks=marks)
 
 
@@ -220,7 +226,7 @@ def fork_rig(v, base, at):
 def fork_fits(v):
     long = v.long or .17 - v.face
     tip = v.face + long
-    return [] if -1e-6 <= tip - .099 and tip <= .50 else [(f"Its rollers are made for forks of {.17 - v.face:.2f} m", ("long",))]
+    return [] if -1e-6 <= tip - .099 and tip <= .50 else [(f"The rollers sit in the tips of this truck's forks: they are {.17 - v.face:.2f} m long, no other length fits it", ("long",))]
 
 
 def fork_box(v):
