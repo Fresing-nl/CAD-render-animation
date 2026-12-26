@@ -19,6 +19,7 @@ from ..core import vehicle_ground as VG
 from ..core import vehicle_live as L
 from ..core import vehicle_ride as R
 from ..core import vehicle_rig as V
+from ..core import vehicle_tyres as VT
 from . import animation, joints, logic
 from . import vehicle_drive as VD
 from . import vehicle_ride as RD
@@ -31,6 +32,8 @@ STATS: dict = {}
 def of(live):
     """The wheels of what ``live`` drives, or None: no vehicle on its wheels, or several in one."""
     scene, ob = live.scene, live.ob
+    if live.kind == "tracked":
+        return Tracks.of(live)
     if len(RD.vehicles_of(scene, ob)) != 1 or live.kind not in VD.KINDS:
         return None
     rig = VD.vehicle_of(scene, ob)
@@ -79,7 +82,9 @@ class Wheels:
             climb = live.climb
             shapes: dict = {}
             ground = VG.Growing(lambda ways, reach, up, cells: RD.fine(live.ground, ways, reach, up, cells, shapes), climb)
-            self.ride = L.LiveRide(sp, ground, RD.feel(rig), live.kind, RD.limits(js))
+            self.ride = L.LiveRide(sp, ground, RD.feel(rig), live.kind, RD.limits(js), walls=self._walls())
+            if self.ride.squash:                                       # (as ``vehicle_tyres.rolling``: its flat does not slip)
+                self.roll.r = np.array([VT.rolling(float(r), self.ride.squash) for r in self.roll.r])
         self.fps = float(animation.fps_of(animation.active(scene)) if animation.active(scene) is not None else 25)
         self.rows: list = []                                           # (s, speed, bend, crab) of every moment, for the stops
         self.marks: list = []
@@ -87,6 +92,12 @@ class Wheels:
         self.over = None                                               # a stand-in's groups: which rig joint carries each
         self._begin()
         STATS.update(start_s=time.perf_counter() - t0, wheels=len(st), rides=self.ride is not None)
+
+    def _walls(self) -> dict | None:
+        """How high its tyres' walls are when they squash (task 0847e). While it is driven they are drawn round and go that far into the ground:
+        the flat and the bulge are Build's."""
+        from . import vehicle_tyres
+        return None if VT.pressure_of(self.sp) == VT.ROUND else vehicle_tyres.Wheels(self.live.scene, self.rig, self.sp).walls()
 
     # ------------------------------------------------------------------------------------------------ the drive
 
@@ -298,3 +309,74 @@ class Wheels:
             if j.motion is not None and joints.get_value(j) != self.was[k]:
                 j.motion[joints.VALUE] = self.was[k]                   # (exactly as it stood, also outside its limits)
                 joints.tag_moved(j.motion)
+
+
+class Tracks:
+    """The tracks of a machine on track sets (``track_ride.py``) run while it is driven: the way of every track's own foot along itself, as
+    ``core/track_ride.runs`` counts it. Its sets stay as they stood: how they tilt is worked out over the whole way (bumps smoothed ahead and
+    behind), so that is Build's. A stand-in shows no tracks running."""
+    last = 0.0
+
+    @staticmethod
+    def of(live):
+        from . import track_ride as TR
+        rig = TR.rig_of_thing(live.scene, live.ob)
+        if rig is None or not isinstance(live.move, _real()):
+            return None
+        got = Tracks(live, rig)
+        return got if got.js else None
+
+    def __init__(self, live, rig):
+        from ..core import track_ride as T
+        from ..core import track_sets as S
+        from . import track_ride as TR
+        self.live, self.T, self.m = live, T, S.machine(TR.spec(rig))
+        js = TR.joints_of(live.scene, rig)
+        keys = [(n, t, f"s{n}.t{t}.run") for n, s in enumerate(self.m.sets) for t in range(len(s.tracks))]
+        self.js = [(n, t, js[k]) for n, t, k in keys if k in js and not js[k].follows and js[k].motion is not None]
+        self.was = [joints.get_value(j) for _n, _t, j in self.js]
+        self.C = live.home @ TR.place_now(live.scene, rig)
+        self.run = np.zeros(len(self.js))
+        track = getattr(live, "old_track", None)
+        if track is not None and live.t0 > 0.0:                        # a stretch driven again: as far as they ran up to there
+            n = max(int(np.searchsorted(np.asarray(track.t, float) - float(track.t[0]), live.t0, side="right")), 1)
+            self.run = self._runs(np.concatenate([live.old_places[:n], live.G[None]]))
+        self.G = live.G.copy()
+        self.marks = [(0.0, self.G, self.run)]
+
+    def _runs(self, G) -> np.ndarray:
+        P, no = np.asarray(G, float) @ self.live.N @ self.C, np.zeros((len(G), len(self.m.sets)))
+        got = self.T.runs(self.m, P, no, no, no)
+        return np.array([got[n][-1, t] for n, t, _j in self.js])
+
+    def go(self, _a, _b, _dt: float) -> None:
+        self.run = self.run + self._runs(np.stack([self.G, self.live.G]))
+        self.G = self.live.G.copy()
+        self.marks.append((self.live.rec.seconds, self.G, self.run))
+
+    def back(self) -> None:
+        while len(self.marks) > 1 and self.marks[-1][0] > self.live.rec.seconds + 1e-6:
+            self.marks.pop()
+        _s, self.G, self.run = self.marks[-1]
+
+    def place(self):
+        return None
+
+    def stands(self) -> list:
+        return []
+
+    def show(self, _move) -> None:
+        for (_n, _t, j), v0, v in zip(self.js, self.was, self.run):
+            j.motion[joints.VALUE] = float(v0 + v)
+            joints.tag_moved(j.motion)
+
+    def put_back(self) -> None:
+        for (_n, _t, j), v in zip(self.js, self.was):
+            if j.motion is not None and joints.get_value(j) != v:
+                j.motion[joints.VALUE] = v
+                joints.tag_moved(j.motion)
+
+
+def _real():
+    from .drive_live import Real
+    return Real

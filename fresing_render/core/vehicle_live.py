@@ -27,6 +27,7 @@ from . import vehicle_ground as VG
 from . import vehicle_ride as R
 from . import vehicle_rig as V
 from . import vehicle_roll as VL
+from . import vehicle_tyres as VT
 
 DT = R.STEP
 SWING = math.sqrt(2.0) / R.PLANE_S   # rad/s: the carrying plane swings after the ground as smoothly as Build's
@@ -41,9 +42,10 @@ MOST = 0.25                       # s: a longer pause is no drive
 
 class LiveRide:
     """The ride of ``spec`` over ``ground`` (``height(x, y, z)``; a ``Growing`` one is laid as it goes). ``at`` = where on the vehicle the point
-    is that follows the way (``x``, ``y``, ``heading``), ``z`` = the way's height there."""
+    is that follows the way (``x``, ``y``, ``heading``), ``z`` = the way's height there. ``walls``: as ``solve`` has them – its tyres squash."""
 
-    def __init__(self, spec: dict, ground, feel: R.Feel | None = None, kind: str = "", limits: dict | None = None, at: float = 0.0):
+    def __init__(self, spec: dict, ground, feel: R.Feel | None = None, kind: str = "", limits: dict | None = None, at: float = 0.0,
+                 walls: dict | None = None):
         self.spec, self.ground, self.at = spec, ground, float(at)
         b = self.body = R.Body(spec, feel or R.feel_of(spec), kind, limits)
         self.wheels = b.wheels
@@ -57,6 +59,7 @@ class LiveRide:
         self.far = float(np.hypot(self.wx - self.at, self.wy).max())
         self.reach = float(max(w.r + w.w / 2 for w in self.wheels)) + VG.CELL + AGAIN
         w2 = SWING * SWING                                             # the plane: one step of DT, the pull held during it
+        self.squash = VT.still(b.sink, list(walls.values()), VT.pressure_of(spec)) if walls and VT.pressure_of(spec) != VT.ROUND else 0.0
         self.swing = np.array([[1.0 - w2 * DT * DT / 2, DT - SWING * DT * DT], [-w2 * DT, 1.0 - 2.0 * SWING * DT]])
         self.t = None
 
@@ -230,6 +233,7 @@ class LiveRide:
         off = (b.JW @ q - (self.lift - self.A @ raw))[:, None]
         R._stand(b, self.spec, self.ground, place, travel, off, hw, z)
         self.place, self.travel = place[0], travel[:, 0]
+        self.place[:3, 3] -= self.place[:3, 2] * self.squash
 
     # -------------------------------------------------------------------------------------------- back
 

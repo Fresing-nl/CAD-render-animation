@@ -31,6 +31,7 @@ import numpy as np
 from . import vehicle_ground as VG
 from . import vehicle_rig as V
 from . import vehicle_roll as VL
+from . import vehicle_tyres as VT
 
 GRAVITY = 9.81
 PLANE_S = 0.15                    # s over which the carrying plane is smoothed
@@ -78,12 +79,13 @@ class Feel:
     firm: float = 0.5
     lean: float = 1.0
     stabiliser: float | None = None   # None = the class's
+    tyre: float = 1.0                 # its tyres' stiffness, times its class's (task 0847e: hard, soft)
 
     def bounded(self) -> "Feel":
         def b(v, lo, hi, d):
             return min(max(float(v), lo), hi) if math.isfinite(float(v)) else d
         return Feel(b(self.load, 0.0, 1.0, 0.0), b(self.firm, 0.0, 1.0, 0.5), b(self.lean, 0.0, 3.0, 1.0),
-                    None if self.stabiliser is None else b(self.stabiliser, 0.0, 20.0, 0.0))
+                    None if self.stabiliser is None else b(self.stabiliser, 0.0, 20.0, 0.0), b(self.tyre, 0.2, 5.0, 1.0))
 
 
 def class_of(spec: dict, kind: str = "") -> str:
@@ -119,7 +121,7 @@ def feel_of(spec: dict) -> Feel:
     r = r if isinstance(r, dict) else {}
     ok = {k: float(r[k]) for k in ("load", "firm", "lean", "stabiliser")
           if isinstance(r.get(k), (int, float)) and not isinstance(r.get(k), bool) and math.isfinite(r[k])}
-    return Feel(**ok).bounded()
+    return Feel(**ok, tyre=VT.STIFF.get(VT.pressure_of(spec), 1.0)).bounded()
 
 
 # ----------------------------------------------------------------------------------------------- the masses and springs
@@ -204,7 +206,7 @@ class Body:
                 S[i] = self.JW[i] - self.JB[i]
         self.sprung = np.array([i in col for i in range(len(W))])
         damp = 2.0 * c.damping * np.sqrt(firm * k * share * m)
-        kt = np.where(self.sprung, c.tyre * k, share * (2 * math.pi * c.swings) ** 2)
+        kt = np.where(self.sprung, c.tyre * k, share * (2 * math.pi * c.swings) ** 2) * feel.tyre
         ct = np.where(self.sprung, 0.04 * 2 * np.sqrt(kt * c.unsprung * share), damp)
         on = np.where(self.sprung, 1.0, 0.0)[:, None]
         K, C = S.T @ (S * k[:, None] * on), S.T @ (S * damp[:, None] * on)
@@ -242,6 +244,7 @@ class Body:
         self.weigh = (weigh + more @ self.JW) / max(far, 1.0)          # (a vehicle for that load has springs that keep 40 %)
         self.mid = mid
         self.still = share * GRAVITY * (1 + (c.unsprung if len(col) else 0.0)) + more      # each tyre's load, standing
+        self.sink = float((share * GRAVITY * (1 + (c.unsprung if len(col) else 0.0)) / kt).min())      # m a tyre gives, standing
         self.takes = -(self.JW * kt[:, None]) @ flex @ self.pull.T / self.still[:, None]      # leaning: share of it per m/s²
         lo = np.array([w.travel[0] for w in W])
         self.lo, self.hi = np.where(self.sprung, lo, -np.inf), np.where(self.sprung, up, np.inf)
@@ -484,11 +487,14 @@ class Ride:
     state: tuple                  # to go on from: (place of the last drive row, its state there and in each row of the tail)
     notes: list = field(default_factory=list)
     air: np.ndarray | None = None      # (wheels, n): in the air
+    squash: float = 0.0           # m its tyres give standing still (``core/vehicle_tyres.py``); 0 = they stay round
+    contact: dict = field(default_factory=dict)      # wheel key -> (reach (n,), normal (n, 3)) of the ground under it, when they squash
 
 
 def solve(spec: dict, way: Way, ground, feel: Feel | None = None, kind: str = "", limits: dict | None = None,
-          state=None, tail: bool = True, crest: bool = True) -> Ride:
-    """The vehicle of ``spec`` (``core/vehicle_rig.py``) along ``way`` over ``ground`` (``height(x, y, z)``: ``vehicle_ground.Fine``)."""
+          state=None, tail: bool = True, crest: bool = True, walls: dict | None = None) -> Ride:
+    """The vehicle of ``spec`` (``core/vehicle_rig.py``) along ``way`` over ``ground`` (``height(x, y, z)``: ``vehicle_ground.Fine``).
+    ``walls``: wheel key -> how high its tyre's wall is: its tyres squash as its text says, and it stands that much lower."""
     body = Body(spec, feel or feel_of(spec), kind, limits)
     W, fps, rows = body.wheels, way.fps, len(way.x)
     sub = max(int(math.ceil(1.0 / (fps * STEP) - 1e-9)), 1)
@@ -563,6 +569,8 @@ def solve(spec: dict, way: Way, ground, feel: Feel | None = None, kind: str = ""
         out.load[w.key] = load[:, i]
         out.air[i] = load[:, i] <= 0.0
         out.rolled[w.key] = np.r_[rolled[i], np.repeat(rolled[i, -1], end)]
+    if walls and VT.pressure_of(spec) != VT.ROUND:
+        _squash(body, spec, ground, out, walls, hw[:, rows], zs[:, rows])
     out.notes = _said(spec, body, out, way, (lift - real).max(0)[pick])
     return out
 
@@ -671,6 +679,20 @@ def _sizes(body: Body) -> list:
     for i, w in enumerate(body.wheels):
         by.setdefault((w.r, w.w), []).append(i)
     return list(by.values())
+
+
+def _squash(body: Body, spec, ground, ride: Ride, walls: dict, hw, z) -> None:
+    """Its tyres give (task 0847e): it stands lower by what they give standing still. What they give more or less on the way is in the
+    places already – ``run`` counts each tyre as a spring – so a hub's height above the ground says how flat its tyre is."""
+    d = ride.squash = VT.still(body.sink, [walls[w.key] for w in body.wheels], VT.pressure_of(spec))
+    place = ride.place
+    place[:, :3, 3] -= place[:, :3, 2] * d
+    for i, w in enumerate(body.wheels):
+        at = V.centre(spec["axles"][w.axle]["sides"][w.side])
+        hub = place[:, :3, :3] @ at + place[:, :3, 3] + place[:, :3, 2] * ride.travel[w.key][:, None]
+        gap = _gap(spec, w, place, ride.travel[w.key], ground, hw[i], z[i])
+        bank = place[:, 2, 1] / np.hypot(place[:, 0, 1], place[:, 1, 1])
+        ride.contact[w.key] = VT.contact(ground, hub, gap, hw[i], bank, z[i], w.r, w.w, d, walls[w.key])
 
 
 def _gap(spec, w: Wheel, place, travel, ground, heading, z) -> np.ndarray:

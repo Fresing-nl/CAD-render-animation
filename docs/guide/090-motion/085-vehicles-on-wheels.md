@@ -65,7 +65,7 @@ brakes, it leans out of a bend, and it comes to rest after it stops. **On a driv
 
 <img class="wide" src="img/view_vehicle_ride.jpg" alt="The test car drives up a ramp onto a deck of planks: every wheel on the wood, its nose up">
 
-<img class="panel" src="img/panel_vehicle.png" alt="Vehicles on their wheels: the test truck in the list, Forward, Steer and the four wheels under Try it, and Load, Soft – Firm and Lean under On a drive">
+<img class="panel" src="img/panel_vehicle.png" alt="Vehicles on their wheels: the test truck in the list, Forward, Steer and the four wheels under Try it, and Load, Soft – Firm, Lean and Tyres under On a drive">
 
 - **Load**: from empty to full. A loaded vehicle stands lower, swings slower and leans more.
 - **Soft – Firm**: its springs. The middle is a usual vehicle of its kind; the panel says which kind it took, for example "Rides as a truck".
@@ -77,6 +77,19 @@ without its springs.
 
 - **Top km/h**, **Back km/h**, **Speeds up** and **Brakes** belong to this vehicle: they start as a usual vehicle of its kind, and are saved in
   its preset.
+
+<a id="vehicle-tyres"></a>
+**Tyres that squash.** Pick **Hard**, **Normal** or **Soft** beside **Tyres**, under **On a drive**, then press **Build & play**. Each tyre now
+stands on a flat and its walls bulge beside the ground. The more weight on a wheel, the flatter its tyre: the front ones when it brakes, the outer
+ones in a bend. **Round** leaves the tyres as they are drawn.
+
+<img class="wide" src="img/view_vehicle_tyres.jpg" alt="The rear twin tyres of the test truck: round on the left, on soft tyres with flats and bulging walls on the right">
+
+- The vehicle stands lower by what its tyres give, and soft tyres ride softer than hard ones.
+- It shows while an animation is built. **Stop animation** makes the tyres round again.
+- Twin tyres bulge without touching each other, and a tyre made of several parts works too. Wheels that run in a
+  [track](#tracks) stay round; Build says so.
+- The clash check counts the ground under a tyre as no hit. The web 3D page shows the tyres round, a little way into the ground.
 
 <a id="vehicle-presets"></a>
 **Presets: a set-up for the next model**

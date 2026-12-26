@@ -1706,6 +1706,22 @@
    "code": "2684d0f9a3613e2b"
   },
   {
+   "id": "motion.vehicle_tyres",
+   "title": "A truck on soft tyres: a flat under each tyre, motion blur while it drives",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test truck drives past on soft tyres and brakes. Every tyre is read back from Blender: it must stand flat on the road and not in it. One picture is made without and one with the motion blur (processor, draft) and timed; Stop must leave nothing behind. Judge the flats, the walls beside them and the rims",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_vehicle_tyres",
+   "code": "abc24908d05ce7bf"
+  },
+  {
    "id": "motion.track_drive",
    "title": "A belt that follows a motor",
    "since": "0.2.374",
@@ -8141,6 +8157,7 @@
   "motion_vehicle_drive",
   "motion_vehicle_presets",
   "motion_vehicle_ride",
+  "motion_vehicle_tyres",
   "motion_vehicles",
   "online_allow",
   "outputs_customer",
@@ -8412,6 +8429,7 @@
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -9016,6 +9034,7 @@
     "motion.vehicle_presets",
     "motion.vehicle_drive",
     "motion.vehicle_ride",
+    "motion.vehicle_tyres",
     "motion.track_drive",
     "motion.hose_clash",
     "motion.gcode",
@@ -9479,6 +9498,7 @@
     "tour.vehicle_preset",
     "tour.vehicle_ride_truck",
     "tour.crane_road",
+    "tour.vehicle_tyres",
     "tour.sea_cable",
     "tour.along",
     "tour.vehicle_drive_car",
@@ -9770,6 +9790,7 @@
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",

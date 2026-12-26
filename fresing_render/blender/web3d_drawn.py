@@ -45,7 +45,14 @@ def _spool_mod():
 
 def _on(ob) -> bool:
     """A modifier of the object changes what is drawn (shown in renders)."""
-    return any(m.show_render for m in ob.modifiers)
+    from . import vehicle_tyres                 # task 0847e: a tyre goes along round, as the part it is
+    return any(m.show_render and not vehicle_tyres.ours(m) for m in ob.modifiers)
+
+
+def shaped(ob) -> bool:
+    """It has a modifier the page has to look at (a squashed tyre goes along as it was drawn)."""
+    from . import vehicle_tyres
+    return any(not vehicle_tyres.ours(m) for m in ob.modifiers)
 
 
 def spool_objects(scene) -> list:
@@ -140,7 +147,7 @@ def one_level(me, level: int):
 
 def is_drawn(ob) -> bool:
     mod, kind, _tag = _spool_mod()
-    if ob.type == "MESH" and not len(ob.modifiers):
+    if ob.type == "MESH" and not shaped(ob):
         from . import web3d_doors              # task 0736: a rope drawn by a shape key
         return ob.data is not None and ob.data.shape_keys is not None and web3d_doors.is_rope(ob)
     return ob.type == "MESH" and _on(ob) and not (

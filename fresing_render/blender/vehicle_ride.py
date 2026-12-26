@@ -29,6 +29,7 @@ from ..core import vehicle_ride as R
 from ..core import vehicle_rig as V
 from . import build, drive, joints
 from . import vehicle_rig as VR
+from . import vehicle_tyres
 
 KINDS = ("glide", "car", "truck", "forklift", "crane")
 AFTER: list = []                    # fn(k, scene, rig, ride, f0): after a ride was keyed (tyres that squash: task 0847e)
@@ -205,7 +206,8 @@ def ride(k, b, item, ob, track, f0: int) -> None:
     go_on = None                                                       # the drive before this one: it may swing still
     if before is not None and 0 <= f0 - before[0] < len(before[1][1]):
         go_on = (before[1][0], before[1][1][f0 - before[0]])
-    r = R.solve(sp, way, ground, feel(rig), item_kind(item), limits(js), go_on)
+    walls = vehicle_tyres.before(k, scene, rig, sp, label)              # task 0847e: its tyres squash
+    r = R.solve(sp, way, ground, feel(rig), item_kind(item), limits(js), go_on, walls=walls)
     t2 = time.perf_counter()
     k.rides[ob.name] = (last, r.state)
     more = max(min(r.tail, _film_end(k) - last), 0)
