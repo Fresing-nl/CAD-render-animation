@@ -115,7 +115,7 @@ def in_hold(kind, x0, x1, hw, z, top, seed=5):
         n, m = by(30, 16, 6), by(26, 14, 6)
         u, w = np.meshgrid(np.linspace(0, 1, n), np.linspace(-1, 1, m), indexing="ij")
         q = top - .9 + .55 * np.exp(-((u - .5) * 2.6) ** 2 - (w * 1.5) ** 2) + .10 * np.sin(5 * u + 3 * w) + rnd.uniform(-.015, .015, u.shape)
-        V = np.stack([x0 + u * L, w * hw, q], -1).reshape(-1, 3)
+        V = np.stack([x0 - .38 + u * (L + .76), w * (hw + .38), q], -1).reshape(-1, 3)
         i = np.arange(n * m).reshape(n, m)
         a, b, c, d = i[:-1, :-1].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel(), i[:-1, 1:].ravel()
         return [part("GRAIN", "crate_tan", V, np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)]), 60)]
