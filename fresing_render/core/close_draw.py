@@ -268,6 +268,8 @@ class Form:
         nx = (k + 1) % m
         F = np.concatenate([np.stack([t * m + k, t * m + nx, (t + 1) * m + nx, (t + 1) * m + k], 1) for t in strips])
         C = np.stack([np.repeat(rows[:, 1:], m, 1).ravel(), (np.repeat(ang[None], len(rows), 0) * max(prof[:, 0])).ravel(), rad.ravel()], 1)
+        flat = np.repeat(np.repeat(np.abs(nn[:, 1]) > 0.9, 2), m)         # a lid: seen from above, not wound round its middle
+        C[flat] = V[flat]
         with self.at(along(p0, p1)):
             if flute is not None:
                 self.mesh(mat, V, F, 50.0, np.repeat(ed, m), C)

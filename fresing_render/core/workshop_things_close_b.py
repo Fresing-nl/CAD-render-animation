@@ -739,7 +739,7 @@ def _ibc(f, d):
     f.bolt((0.052, y - 0.033, 0.262), (0, 0, 1), 0.006, nut=True)
     for k in range(9):                                                   # moulded level marks
         z = 0.24 + 0.085 * k
-        with f.at(front(0.47, -0.4735, z)):
+        with f.at(front(0.47, -0.4800, z)):
             f.box("ink", 0, 0, 0, 0.05, 0.0022, 0.0008, 0.0001, 1)
             f.text("ink", str((k + 1) * 100), 0.013, -0.050, 0, 0, 0.0006, most=0.04)
     r, top = 0.009, 1.16

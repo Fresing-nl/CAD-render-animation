@@ -153,7 +153,7 @@ def grip(f, w, mat="aluminium", tag=True, words=""):
     """A drawer's or bin's pull: a drawn aluminium section over its whole width, a label under its window. Frame: x along,
     y up, z out."""
     f.profile(mat, [(0, 0), (0.0045, 0), (0.0045, 0.010), (0.013, 0.0165), (0.0175, 0.0165), (0.0175, 0.0135), (0.0195, 0.0135), (0.0195, 0.0195),
-                    (0.0115, 0.0195), (0.0025, 0.0125), (0.0025, 0.021), (0, 0.021)], (-w / 2, 0, 0), (w / 2, 0, 0), (0, 1, 0))
+                    (0.0115, 0.0195), (0.0025, 0.0125), (0.0025, 0.021), (0, 0.021)], (w / 2, 0, 0), (-w / 2, 0, 0), (0, 1, 0))
     for s in (-1, 1):
         f.box("plastic_grey", s * (w / 2 + 0.001), 0.0105, 0.009, 0.0022, 0.022, 0.0195, 0.0008, 1, mid=True)
     if tag:

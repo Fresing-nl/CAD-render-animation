@@ -288,7 +288,7 @@ def _plastic(t, c, rough, wear):
     grain, soft = t.noise(t.own, 900.0, 2.0, 0.5), t.noise(t.own, 11.0, 4.0, 0.6)
     col = t.scale_col(c, t.m("MULTIPLY", t.rng(t.piece, 0, 1, 0.90, 1.06), t.rng(soft, 0.3, 0.7, 0.93, 1.04)))
     scuff = t.sum(t.m("MULTIPLY", t.cuts(0.045, 0.0004, 0.6), 0.35), t.m("MULTIPLY", t.edge, t.rng(t.noise(t.own, 80.0, 4.0, 0.7), 0.45, 0.65, 0.0, 0.32)))
-    col = t.mix(scuff, col, tuple(0.5 * v + 0.30 for v in c))
+    col = t.mix(scuff, col, tuple(0.6 * v + 0.05 + 0.25 * max(c) for v in c))
     dust = t.dust(0.10 + 0.6 * wear)
     col = t.mix(dust, col, (0.32, 0.29, 0.25))
     r = t.sum(t.rng(soft, 0.3, 0.7, rough * 0.85, rough * 1.2), t.m("MULTIPLY", dust, 0.3))
