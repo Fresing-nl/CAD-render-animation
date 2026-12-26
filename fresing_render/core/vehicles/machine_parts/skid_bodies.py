@@ -198,6 +198,10 @@ def towers(b, v, g, look):
         # pins: the cylinder's foot goes through both plates; the arm's own pins stand on the arm, the link's here
         x, z = S(G)
         b.add(*X.flat(X.pin("TOWER PIN", (x, s * g.y, z), tb + .016 * k, .024 * k, s, 150, side=(s,))))
+        # the cover over the hoses, screwed on the outer plate
+        z4, z5, xa, xb, y = S((0, .90))[1], S((0, 1.33))[1], back + .055 * k, S((-1.475, 0))[0], s * (g.y + tb)
+        b.add(X.pressed("TOWER COVER", "body", [(xa, z4), (xb, z4), (xb, z5), (xa, z5)], .035 * k, SIDE, *sorted((y - s * .006, y + s * .008)), .005, pick(6, 2, 1), pick(3, 1, 1)))
+        b.add(*X.flat([K.bolt((x, y + s * .008, z), (0, s, 0), .010, "blackpaint") for x in (xa + .022 * k, xb - .022 * k) for z in (z4 + .022 * k, z5 - .022 * k)]))
         # inside, between tower and body
         b.add(rbox("TOWER FOOT", "body", (.16 * k, g.y - tb - g.hb + .014, .20 * k), (back + .13 * k, s * (g.y - tb + g.hb) / 2, zb + .22 * k), 0, 0), rbox("TOWER FOOT", "body", (.14 * k, g.y - tb - g.hb + .014, .12 * k), (back + .13 * k, s * (g.y - tb + g.hb) / 2, v.deck + .08 * k), 0, 0))
         lamps(b, v, g, look, s, back)
