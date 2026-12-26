@@ -8,16 +8,20 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..kit import part, weld
+from ..kit import Part, part, weld
 from ..machine_frame import Mount
 from . import _lift as L
+from . import truck_big_skin as B
+from . import truck_small_hidden as H
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cross, ext, few, grown, m3, rbox, rect, revolve, slab, soft, tube, turned, unit
 
-MOST = {"body": (33500, 8600, 850), "weight": (35000, 4900, 450), "cab": (26500, 6200, 850), "drive": (8000, 1900, 150), "wheel": (6200, 1230, 110),
+MOST = {"body": (33500, 8600, 850), "weight": (35000, 4900, 450), "cab": (33000, 7600, 850), "drive": (8000, 1900, 150), "wheel": (6200, 1230, 110),
         "tyre": (2800, 700, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
 
 ROUND = ("RIM", "LOCK RING", "HUB", "WHEEL NUT")                                 # … and a thinned rim is no longer round
 WHOLE = ("STEP", "GAP", "SEAM", "DOOR", "LID", "COVER", "FENDER", "DECK PLATE", "SHIELD HOLE", "COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "GRILLE", "TANK", "BOX", "FILTER")
+
+CALM = ("COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "FENDER", "CAB", "SEAT", "DASH", "CONSOLE", "COWL", "HOOD", "BONNET", "GUARD")          # drawn as light as they may be: thinned by a share, their shine breaks up
 
 
 # --------------------------------------------------------------------------------------------- true rounds
@@ -50,6 +54,36 @@ def _true(fa, fb, a, b, P, r):
     t = np.arccos(np.clip(v / m, -1, 1)) / wide
     out[k[i]] = m * (1 - (wide / (2 * math.pi)) ** 2 * np.sin(math.pi * np.clip(t, 0, 1)) ** 2) - r
     return out
+
+
+def wide(outline, frame, w0, w1) -> Sd:
+    """An outline pushed along, its ends square, whose distance is right far outside too: ``machine_kit.ext`` knows it only to 10 cm beyond the outline's box, and a
+    hollow corner with a larger round begins with a kink there."""
+    o = K._Outline(np.asarray(outline, float))
+    F = np.asarray(frame, float)
+    S = ext(outline, frame, w0, w1, 0)
+
+    def flat(p):
+        d = o(p)
+        i = np.flatnonzero(d > .055)
+        if len(i):
+            q = p[i]
+            c = np.clip(q, o.lo + .035, o.lo + (o.n - 1) * o.g - .035)
+            for _ in range(4):                                       # the nearest place on the line, looked for from close by
+                v = o(c)
+                g = np.stack([o(c + e) - o(c - e) for e in np.eye(2) * 4e-4], 1)
+                g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
+                on = c - g * v[:, None]
+                w = q - on
+                r = np.linalg.norm(w, axis=1)
+                c = on + w * (np.minimum(r, .05) / np.maximum(r, 1e-9))[:, None]
+            d[i] = r
+        return d
+
+    def f(P):
+        q = P @ F
+        return np.maximum(flat(q[:, :2]), np.maximum(q[:, 2] - w1, w0 - q[:, 2]))
+    return Sd(f, S.lo, S.hi)
 
 
 def _near(b, P, r):
@@ -152,9 +186,8 @@ def cast(name, mat, f, h=.009, node="body", tol=1.0, even=None):
     if K.light() or mat == "castiron":
         return K.cast(name, mat, f, h, node, tol, even)
     if even:                                                # paint the light runs along: evened to the end, then thinned by what the shine needs
-        from . import truck_small_hidden as H
-        for k in (1.0, .94, 1.07):
-            p = H.skin(name, mat, f, h * k, most=.00038 if K.close() else .0006)
+        for k, rounds in ((1.0, 8), (1.0, 5), (.94, 4)):         # (where two flats meet in a sharp hollow there is always something left to divide, and at last it folds)
+            p = B.skin(name, mat, f, (.0076 if K.close() else .0115) * k, rounds, .00032 if K.close() else .0006)
             if _shut(p):
                 p.node = node
                 return p
@@ -184,9 +217,8 @@ def drawn(kind, most=24):
                         m = L.Sheet(v)
                         fn(m, v)
                         names = WHOLE + (ROUND if kind in ("wheel", "tyre") and v.level != "light" else ())
-                        if v.level == "near":                                                          # the cab's own shell keeps its share: lamps stand on it
-                            shell = K.fewer([p for p in m.parts if p.name == "CAB"], 900)
-                            m.parts, names = [p for p in m.parts if p.name != "CAB"] + shell, (*names, "CAB")
+                        if v.level != "light":
+                            names = (*names, *CALM)
                         whole = [p for p in m.parts if any(w in p.name for w in names)]                # thinned, a plate full of holes falls apart
                         rest = MOST[kind][("close", "near", "light").index(v.level)] - K.triangles(whole)
                         m.parts = whole + K.fewer([p for p in m.parts if not any(w in p.name for w in names)], rest)
@@ -279,7 +311,7 @@ def skin(name, mat, f: Sd, outline, frame, way, up=0.0, h=.05, node="body"):
     w = np.asarray(frame, float)[:, 2]
     far = max(f.lo @ w, f.hi @ w) if way > 0 else min(f.lo @ w, f.hi @ w)
     P = V2 @ np.asarray(frame, float)[:, :2].T + w * (far + way * .02)
-    e = 4e-4
+    e = 6e-3 if name.split()[-1] in ("GLASS", "SEAL", "PRINT", "GAP") else 4e-4        # (on a cab: its outline is a line of short pieces, their ways out taken together)
     G = lambda Q: np.stack([(f(Q + d) - f(Q - d)) / (2 * e) for d in np.eye(3) * e], 1)              # noqa: E731
     for _ in range(60):
         d = f(P) - up
@@ -323,50 +355,169 @@ def solid(f: Sd, h, tol, even):
     return m3.Manifold(m3.Mesh64(np.array(V, float), np.array(T, np.uint64)))
 
 
-def cut_skin(name, mat, f: Sd, cuts, wall=None):
-    """A thin-walled skin with openings cut out clean: the skin itself stays as calm as it was before (a rounding along every opening costs three times the
-    triangles, and the rubber lies over it)."""
-    wall = wall or WALL
-    M = solid(f, .012, 2.0, 1.0) - solid(f.grown(-wall), .020, 5.0, 0)
+def cut_skin(name, mat, o, f, cuts, wall=None):
+    """The cab's thin-walled skin with its openings cut out clean: the rows of ``shell_net``, the light on them exactly as before the cut (a rounding along
+    every opening costs three times the triangles, and the rubber lies over it)."""
+    V, T, N = shell_net(o, f)
+    out = m3.Manifold(m3.Mesh64(np.concatenate([V, N], 1), T.astype(np.uint64))).as_original()
+    U, S, M = shell_net(o, f, -(wall or WALL), .55 if K.close() else .4, 4 if K.close() else 2)
+    in_ = m3.Manifold(m3.Mesh64(np.concatenate([U, -M], 1), S.astype(np.uint64))).as_original()
+    b = out - in_
     for c in cuts:
-        M = M - c
-    me = M.to_mesh64()
-    p = part(name, mat, np.asarray(me.vert_properties)[:, :3], np.asarray(me.tri_verts, int), 40, "body")
-    g, _v = K._grad(f, p.V)
-    g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
-    d = np.einsum("ij,ij->i", g, p.N)
-    p.N[np.abs(d) > .60] = (g * np.sign(d)[:, None])[np.abs(d) > .60]
-    return p
+        b = b - c
+    me = b.to_mesh64()
+    Q, T = np.asarray(me.vert_properties), np.asarray(me.tri_verts, int)
+    at, who = np.asarray(me.run_index, int) // 3, np.asarray(me.run_original_id)
+    V, N, Ts, n = [], [], [], 0
+    for a, z, k in zip(at[:-1], at[1:], who):
+        if z <= a:
+            continue
+        i, t = np.unique(T[a:z], return_inverse=True)
+        t = t.reshape(-1, 3)
+        if k in (out.original_id(), in_.original_id()):              # what was there keeps its light, what the cut made is flat
+            v, g = Q[i, :3], Q[i, 3:6]
+        else:
+            q = part(name, mat, Q[i, :3], t, 40)
+            v, t, g = q.V, q.T, q.N
+        V.append(v), N.append(g), Ts.append(t + n)
+        n += len(v)
+    V, N, T = (np.concatenate(q) for q in (V, N, Ts))
+    a = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1)
+    return Part(name, mat, V, T[a > 1e-10], N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9))
 
 
 # --------------------------------------------------------------------------------------------- the shell
-def hull_of(o: Cab) -> Sd:
-    """The cab's outside as one body."""
-    side = soft([(o.x0, o.z0), (o.x1 - .10, o.z0), (o.x1, o.z0 + .16), (o.x1 - .01, o.z0 + .30), (o.x1 - o.rake - .035, o.z1 - .018), (o.x0 + o.back + .42, o.z1 + .012), (o.x0 + o.back + .035, o.z1 - .012), (o.x0 + .01, o.z0 + .6)],
-                [.02, .10, .10, .5, .15, .8, .10, .5])
-    H = o.half
-    R = o.round_
-    n = 21
-    ys = np.linspace(-H, H, n)
-    fx = o.x1 - o.bow * (np.abs(ys) / H) ** 2
-    plan = soft([(o.x0, -H), *[(x, y) for x, y in zip(fx, ys)], (o.x0, H)], [.07, R, *[0] * (n - 2), R, .07])
-    zt = o.z1 + .3
-    t = o.lean / (o.z1 - o.z0 - .2)
-    face = soft([(-H, o.z0 - .2), (H, o.z0 - .2), (H, o.z0 + .2), (H - t * (zt - o.z0 - .2), zt), (-H + t * (zt - o.z0 - .2), zt), (-H, o.z0 + .2)], [0, 0, 1.2, 0, 0, 1.2])
-    # the plan's front goes back with the windscreen: sheared along x with the height
-    P_ = ext(plan, TOP, o.z0 - 1, o.z1 + 1, 0)
-    sh = o.rake / (o.z1 - .10 - o.z0 - .30)
+def _from(z, z0, w=.16):
+    """How far above ``z0``, begun in a long arc and not in a crease."""
+    u = z - z0
+    return np.where(u > w, u, np.where(u < -w, 0.0, (u + w) ** 2 / (4 * w)))
 
-    def back(P):
-        q = P.copy()
-        zz = np.maximum(P[:, 2] - o.z0 - .30, 0)
-        s = np.clip((P[:, 0] - (o.x0 + .3)) / max(o.x1 - o.x0 - .5, .2), 0, 1)
-        q[:, 0] = P[:, 0] + sh * zz * s
-        return q
-    S, F = ext(side, SIDE, -3, 3, 0), ext(face, FRONT, -9, 9, 0)
-    a = Sd(lambda P: P_.f(back(P)), [o.x0, -H, o.z0], [o.x1, H, o.z1 + .02])
-    b = K.meet(Sd(S.f, [o.x0, -H, o.z0], [o.x1, H, o.z1 + .02]), a, o.roof)
-    return K.meet(b, F, o.roof * 1.0)
+
+@functools.lru_cache(64)
+def plan_of(o: Cab, step=.008):
+    """Its outline from above at the sill: flat sides, a bowed front, four corners whose bend grows and fades."""
+    H = o.half
+    ys = np.linspace(-H, H, 61)
+    c = K.cross([(o.x0, -H), *[(o.x1 - o.bow * (y / H) ** 2, y) for y in ys], (o.x0, H)])
+    back = max(.12, o.roof + .045)
+    r = max(min(o.round_, H * .6), back + .01)
+    rnd = lambda a, r: a.offset(-r, K.m3.JoinType.Round, circular_segments=240).offset(r, K.m3.JoinType.Round, circular_segments=240)      # noqa: E731
+    half = lambda a, b: K.cross([(a, -9), (b, -9), (b, 9), (a, 9)])   # noqa: E731
+    m = (o.x0 + o.x1) / 2 - .1
+    P = max(((rnd(c, r) ^ half(m, 99)) + (rnd(c, back) ^ half(-99, m + 1e-4))).to_polygons(), key=len)
+    d = np.linalg.norm(np.roll(P, -1, 0) - P, axis=1)
+    run = np.concatenate([[0], np.cumsum(d)])
+    n = int(run[-1] / .004)
+    Q = np.concatenate([P, P[:1]])
+    at = np.arange(n) * run[-1] / n
+    Z = np.interp(at, run, Q[:, 0]) + 1j * np.interp(at, run, Q[:, 1])
+    f = np.fft.fftfreq(n, run[-1] / n)
+    Z = np.fft.ifft(np.fft.fft(Z) * np.exp(-2 * (math.pi * f * .022) ** 2))      # evened over a few centimetres: the bend no longer jumps where an arc begins
+    k = max(1, int(round(step / .004)))
+    return np.stack([Z.real, Z.imag], 1)[::k]
+
+
+def leans(o: Cab):
+    """(the roof's height at x, how far the front leans back a metre, the back forward, the sides in)"""
+    x1 = o.x0 + o.back + .42
+    top = lambda x: o.z1 + .012 - np.where(x < x1, .05 * (x1 - x), .030 / max(o.x1 - o.rake - x1 - .04, .2) * (x - x1)) - .0016 * np.exp(-((x - x1) / .06) ** 2)      # noqa: E731
+    return top, o.rake / (o.z1 - .40 - o.z0), (o.back + .03) / (o.z1 - o.z0 - .6), o.lean / (o.z1 - o.z0 - .2)
+
+
+def hull_of(o: Cab) -> Sd:
+    """The cab's outside as one body: its plan drawn upwards, leaning in on all four sides, so that every corner stays one round from the sill to the roof."""
+    H, r = o.half, o.roof
+    plan = ext(plan_of(o), TOP, o.z0 - 9, o.z1 + 9, 0)
+    top, rake, rear, side = leans(o)
+
+    def f(P):
+        z = P[:, 2]
+        s = np.clip((P[:, 0] - o.x0 - .15) / max(o.x1 - o.x0 - .40, .2), 0, 1)
+        s = s * s * (3 - 2 * s)
+        a = plan.f(np.stack([P[:, 0] + rake * _from(z, o.z0 + .30) * s - rear * _from(z, o.z0 + .6) * (1 - s), P[:, 1] * H / (H - side * _from(z, o.z0 + .2)), z], 1))
+        b = np.maximum(z - top(P[:, 0]), o.z0 - z)
+        u, v = np.maximum(a + r, 0), np.maximum(b + r, 0)             # one round, floor and roof, as ``shell_net`` draws it
+        m = np.sqrt(u * u + v * v)
+        return np.where((u > 0) & (v > 0), m * (1 - .0625 * (2 * u * v / np.maximum(m * m, 1e-12)) ** 2) - r, np.maximum(a, b))
+    return Sd(f, [o.x0, -H, o.z0], [o.x1, H, o.z1 + .02])
+
+
+def _along(o: Cab, turn):
+    """Where the rows' points stand on its outline: in even turns of ``turn`` degrees, on a flat side far apart -> (places in metres along it, the outline's table)."""
+    P = plan_of(o, .004)
+    d = np.linalg.norm(np.roll(P, -1, 0) - P, axis=1)
+    t = np.roll(P, -1, 0) - np.roll(P, 1, 0)
+    out = np.stack([t[:, 1], -t[:, 0]], 1) / np.linalg.norm(t, axis=1, keepdims=True)
+    run = np.concatenate([[0], np.cumsum(d)])
+    a = np.unwrap(np.arctan2(out[:, 1], out[:, 0]))
+    bend = np.degrees(np.abs(np.roll(a, -1) - a)) % 360
+    bend = np.minimum(bend, 360 - bend)
+    per = bend / d
+    kind = np.where(per < 4, 0, np.where(per < 60, 1, 2))
+    cut = [k for k in range(len(P)) if kind[k] != kind[k - 1]]
+    at = []
+    for a, b in zip(cut, cut[1:] + [cut[0] + len(P)]):
+        w = np.arange(a, b) % len(P)
+        L_ = d[w].sum()
+        n = max(1, math.ceil(bend[w].sum() / turn - .3), math.ceil(L_ / (.35 if K.close() else .7) - .2))
+        at.append(run[a] + np.arange(n) * L_ / n)
+    return np.concatenate(at) % run[-1], (run, np.concatenate([P, P[:1]]), np.concatenate([out, out[:1]]))
+
+
+def shell_net(o: Cab, f: Sd, off=0.0, fine=1.0, k=None):
+    """The cab's skin as rows all round it, from the middle of its floor to the middle of its roof: they follow the bends, so few triangles are smooth ones.
+    ``off`` = metres out of ``f``'s surface. Gives points, triangles and the ways out."""
+    r, e, H = o.roof, .02, o.half
+    s, (run, P, O) = _along(o, (7.5 if K.close() else 18) / fine)
+    top, rake, rear, side = leans(o)
+
+    def at(s, w):                                                    # the surface: ``s`` along the outline, ``w`` 0 … 5 up: floor, round, wall, round, roof
+        s = s % run[-1]
+        p, u = (np.stack([np.interp(s, run, Q[:, i]) for i in (0, 1)], 1) for Q in (P, O))
+        c = np.clip(np.where(w < 2.5, 2 - w, w - 3), 0, 1) * math.pi / 2
+        big = r / (1 - .0625 * np.sin(2 * c) ** 2)
+        d = r - big * np.cos(c) + e * np.clip(np.where(w < 2.5, 1 - w, w - 4), 0, 1)
+        low = w < 2.5
+        z = np.where(low, o.z0 + r - big * np.sin(c), 0)
+        X = p - u * d[:, None]
+        x = X[:, 0].copy()
+        for _ in range(12):                                          # leaning in: what stands at ``x`` came from ``X``
+            zt = top(x)
+            zw = np.where(w <= 2, z, np.where(w < 3, o.z0 + r + (w - 2) * (zt - r - o.z0 - r), zt - r + big * np.sin(c)))
+            q = np.clip((x - o.x0 - .15) / max(o.x1 - o.x0 - .40, .2), 0, 1)
+            q = q * q * (3 - 2 * q)
+            x += .8 * (X[:, 0] - (x + rake * _from(zw, o.z0 + .30) * q - rear * _from(zw, o.z0 + .6) * (1 - q)))
+        return np.stack([x, X[:, 1] * (H - side * _from(zw, o.z0 + .2)) / H, zw], 1)
+    k = k or int(round((8 if K.close() else 3) * fine))
+    h = o.z1 - o.z0 - 2 * r
+    wall = np.concatenate([np.arange(.10, .80 - r, .09 if K.close() else .22), np.linspace(.86 - r, h, 4 if K.close() else 2)[:-1]]) / h
+    ws = np.concatenate([[0], 1 + np.arange(k + 1) / k, 2 + wall, 3 + np.arange(k + 1) / k, [5]])
+    n, m = len(s), len(ws)
+    A, B = np.tile(s, m), np.repeat(ws, n)
+    V = at(A, B)
+    a, b = at(A + .006, B) - at(A - .006, B), at(A, np.minimum(B + .04, 5)) - at(A, np.maximum(B - .04, 0))
+    N = np.cross(a, b)
+    N /= np.linalg.norm(N, axis=1, keepdims=True)
+    mid = np.array([(o.x0 + o.x1) / 2, 0.0])
+    for q, inner in ((0, (.75, .35, 0)), (m - 1, (.75, .35, 0))):     # and on to the middle, below and above
+        R = V[q * n:(q + 1) * n]
+        for u in inner:
+            W = R[:1] * 0 + [*mid, 0] if u == 0 else np.concatenate([mid + (R[:, :2] - mid) * u, R[:, 2:]], 1)
+            W[:, 2] = top(W[:, 0]) if q else o.z0
+            g = K._grad(f, W)[0]
+            V, N = np.concatenate([V, W]), np.concatenate([N, g / np.linalg.norm(g, axis=1, keepdims=True)])
+    i, j = np.arange(n), (np.arange(n) + 1) % n
+    b0 = n * m                                                        # floor: two rings and a point, then the roof's
+    t0 = b0 + 2 * n + 1
+    order = [b0 + n, b0, *(q * n for q in range(m)), t0, t0 + n]
+    T = []
+    for p, q in zip(order[:-1], order[1:]):                          # of a quad's two diagonals the one the light lies along
+        a, b, c, d = p + i, p + j, q + j, q + i
+        lean = lambda s, t: np.abs(np.einsum("ij,ij->i", V[t] - V[s], N[s] - N[t]))      # noqa: E731
+        one = lean(a, c) <= lean(b, d)
+        T += [np.where(one[:, None], np.stack([a, b, c], 1), np.stack([a, b, d], 1)), np.where(one[:, None], np.stack([a, c, d], 1), np.stack([b, c, d], 1))]
+    T += [np.stack([b0 + n + j, b0 + n + i, 0 * i + b0 + 2 * n], 1), np.stack([t0 + n + i, t0 + n + j, 0 * i + t0 + 2 * n], 1)]
+    return V + N * off, np.concatenate(T), N
 
 
 def openings(o: Cab) -> dict:
@@ -415,9 +566,9 @@ def shell(m, o: Cab):
     for n, (q, F, w) in W.items():
         far = {"DOOR": (.12, 2), "QUARTER": (.12, 2), "WINDSCREEN": (o.x0 + (o.x1 - o.x0) * .45, o.x1 + 1), "REAR": (o.x0 - 1, o.x0 + o.back + .30), "ROOF": (o.z1 - .20, o.z1 + 1)}[n]
         for a, b in ((far, (-far[1], -far[0])) if F is SIDE else (far,)):
-            M = m3.Manifold.extrude(cross(grown(q, -.004)), b - a).translate((0, 0, a))
+            M = m3.Manifold.extrude(cross(grown(q, -.004)).simplify(.0006 if K.close() else .004), b - a).translate((0, 0, a))
             cuts.append(M.transform(np.concatenate([np.asarray(F, float), np.zeros((3, 1))], 1)))
-    m.add(cut_skin("CAB", o.mat, f, cuts))
+    m.add(cut_skin("CAB", o.mat, o, f, cuts))
     for n, (q, F, w) in W.items():
         for y in ((1, -1) if F is SIDE else (w,)):
             pane(m, n, f, q, F, y, .003, .085)
@@ -478,27 +629,42 @@ def lean_(ps, f=.55):
     return [K.thinned(p, f) if len(p.T) > 60 else p for p in (ps if isinstance(ps, (list, tuple)) else [ps])]
 
 
+def seat(m, at, k=1.0):
+    """The sprung seat, its cushions and shell in only the triangles their shine needs."""
+    ps = L.seat(at, 0, k)
+    if m.light:
+        return ps
+    from . import truck_small_place as P_
+    skin_ = ("SEAT CUSHION", "SEAT BACK")
+    out = [L._scaled(p, np.eye(3) * k, at) for p in P_.cushions(m.close)]
+    for p in ps:
+        if p.name not in skin_:
+            out.append(H.sleeked(p, .0002 if m.close else .0015, 3 if m.close else 5.9) if p.name.startswith("SEAT") and p.name != "SEAT BELLOWS" and len(p.T) > 60 else lean_(p)[0])
+    return out
+
+
 def dash(m, o: Cab, z=None):
     """A low dash under the windscreen, following the front."""
     z = z or o.z0 + o.front + .02
     f = hull_of(o).grown(-WALL - .004)
-    b = meet(f, ext(soft([(o.x1 - .46, z - .30), (o.x1 + .2, z - .30), (o.x1 + .2, z), (o.x1 - .30, z), (o.x1 - .46, z - .10)], [.02, 0, 0, .05, .05]), SIDE, -2, 2, 0), .012)
-    m.add(cast("DASH", "plastic", b, .014, tol=2.5))
+    b = meet(f, ext(soft([(o.x1 - .46, z - .30), (o.x1 + .2, z - .30), (o.x1 + .2, z), (o.x1 - .30, z), (o.x1 - .46, z - .10)], [.02, 0, 0, .06, .06]), SIDE, -2, 2, 0), .024)
+    m.add(cast("DASH", "plastic", b, .008 if m.close else .010, even=1))
 
 
 def fit_out(m, o: Cab, k=1.0):
     """Seat, wheel, pedals, console, screen, mat, a coat hook's worth of what one sees through the glass."""
     x = o.x0 + (o.x1 - o.x0) * .40
     z = o.z0 + WALL
-    m.add(rbox("SEAT BOX", "plastic", (.46, .44, .17), (x, 0, z + .085), .02, 3), lean_(L.seat((x, 0, z + .165), 0, k)))
+    m.add(rbox("SEAT BOX", "plastic", (.46, .44, .17), (x, 0, z + .085), .02, 3 if m.close else 1), seat(m, (x, 0, z + .165), k))
     xw = x + .46
     m.add(L.wheel_column((xw, 0, z + .73), 0, .62 if o.x1 - x > .8 else .5))
     m.steer = ((xw, 0.0, z + .73), tuple(unit(-.5, 0, .866).tolist()))
     if m.light:
         return
     dash(m, o)
-    m.add(lean_(L.mat_of(x + .24, o.x1 - .20, -o.half + .14, o.half - .14, z)), lean_(L.pedals((xw + .22, -.02, z + .012), 0)), lean_(L.armrest((x, 0, z + .165), 0)))
-    m.add(rbox("CONSOLE", "plastic", (.62, .17, .46), (x + .02, -o.half + .16, z + .23), .035, 2), rbox("CONSOLE", "plastic", (.50, .12, .34), (x - .04, o.half - .13, z + .17), .03, 2))
+    m.add(lean_(L.mat_of(x + .24, o.x1 - .20, -o.half + .14, o.half - .14, z)), lean_(L.pedals((xw + .22, -.02, z + .012), 0)), [H.sleeked(p, .0003, 3) if m.close and p.name.startswith("ARMREST") else lean_(p)[0] for p in L.armrest((x, 0, z + .165), 0)])
+    for x_, y_, a, b, h, r in ((x + .02, -o.half + .16, .62, .17, .46, .035), (x - .04, o.half - .13, .50, .12, .34, .03)):      # the two boxes beside the seat
+        m.add(slab("CONSOLE", "plastic", rect(x_ - a / 2, y_ - b / 2, x_ + a / 2, y_ + b / 2, r, 6 if m.close else 2), TOP, z, z + h, r * .8, seg=6 if m.close else 2, both=False))
     p = (o.x1 - .34, -.36, z + .78)
     m.add(L.screen(p, (-1, .45, .12), .22, .15, (o.x1 - .32, -.40, z + .50)))
     m.add(few([L.turned("CUP", "white", [(0, .10), (.036, .10), (.030, 0), (0, 0)], 20).moved(L.UP, (x + .18, -o.half + .16, z + .46))]))
@@ -507,7 +673,7 @@ def fit_out(m, o: Cab, k=1.0):
 def mirror(m, at, to, node="body", w=.17, h=.28, arm=()):
     """A mirror on its arm: a round-edged housing, the glass set in it."""
     F = L.against(at, to)
-    ps = [slab("MIRROR", "plastic", rect(-w / 2, -h / 2, w / 2, h / 2, .035, 5), FLAT, -.045, 0, .016), slab("MIRROR GLASS", "chrome", rect(-w / 2 + .010, -h / 2 + .010, w / 2 - .010, h / 2 - .010, .028, 5), FLAT, 0, .0012, 0)]
+    ps = [slab("MIRROR", "plastic", soft([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], .035, 6 if m.close else 12), FLAT, -.045, 0, .016, seg=6 if m.close else 2), slab("MIRROR GLASS", "chrome", rect(-w / 2 + .010, -h / 2 + .010, w / 2 - .010, h / 2 - .010, .028, 5), FLAT, 0, .0012, 0)]
     m.add(*[L.laid(p, F).moved(node=node) for p in ps])
     if len(arm):
         m.add(tube("MIRROR ARM", "blackpaint", bent(arm, .05, 6), .010, 10 if m.close else 6, node))

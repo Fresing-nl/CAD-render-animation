@@ -12,6 +12,7 @@ from . import truck_big_cab as C
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, ball_box, bent, ease, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube
 from .truck_big import ASKS as BIG
 from .truck_big import arch_of, corner, drive_axle, eye, front_beams, grip_plate, head, hit_back, lean, name_on, pressed, shouldered, stack, steer_axle, tread
+from .truck_big_skin import fine
 from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, fair, hit
 
 ASKS = BIG
@@ -27,7 +28,7 @@ def lines(v) -> NS:
     q.step0 = -R - .10
     q.step1 = q.step0 - .50
     q.hood0 = v.seat[0] - .26                                         # behind the seat the hood is the body's, before it the place's
-    q.split = -wb + v.rear_r + .13                                    # between side cover and counterweight, at the ground
+    q.split = -wb + v.rear_r + .045                                   # between side cover and counterweight, at the ground
     q.zs = q.zf - .035                                                # the shoulder in front
     return q
 
@@ -45,12 +46,12 @@ def hull(v, q) -> Sd:
     h = q.hw + .03
     u_ = [(xf, h), (-wb * .55, h), (-wb + .1, h - .004), (-wb - .20, h - .05), (X + .27, min(h - .16, W * .66)), (X + .17, W * .36), (X + .110, 0)]
     upper = fair(u_ + [(x, -y) for x, y in u_[-2::-1]], .015, .03, True)
-    o, u = ext(plan, TOP, -.5, 3.5, 0), ext(upper, TOP, -.5, 3.5, 0)
+    o, u = ext(plan, TOP, -.5, 3.5, 0), C.wide(upper, TOP, -.5, 3.5)
     ar = ext(arch_of(v, q), SIDE, -2, 2, 0)
     z0, z1 = q.zs, q.zd - .13
 
     def at(P):
-        return P[:, 2] - (z0 + (z1 - z0) * ease((-wb + .55 - P[:, 0]) / 1.0))
+        return P[:, 2] - (z0 + (z1 - z0) * ease((-wb + .85 - P[:, 0]) / 1.55))
 
     def low(P):
         x, z = P[:, 0], P[:, 2]
@@ -72,12 +73,12 @@ def mid(m, v):
     W, R, wb, B = q.W, q.R, q.wb, q.B
     f, arch = hull(v, q), arch_of(v, q)
     # ---- side covers with their leaning front edge, cut round the wheel
-    side = soft([(q.step1, q.sill), (split_x(q, q.sill) + .005, q.sill), (split_x(q, q.zd + .4) + .005, q.zd + .4), (q.hood0 + .002, q.zd + .4), (q.hood0 + .002, q.zs + .02), (q.step1 - .07, q.zs - .03), (q.step1 - .01, q.sill + .30)], [.03, .01, 0, 0, .03, .10, .4])
-    b = meet(f, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .035), .014)
-    b = meet(b, ext(top_line(q), SIDE, -3, 3, 0), .030)
+    side = fine([(q.step1, q.sill), (split_x(q, q.sill) + .005, q.sill), (split_x(q, q.zd + .4) + .005, q.zd + .4), (q.hood0 + .002, q.zd + .4), (q.hood0 + .002, q.zs + .02), (q.step1 - .07, q.zs - .03), (q.step1 - .01, q.sill + .30)], [.03, .01, 0, 0, .03, .10, .4])
+    b = meet(f, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .060), .014)
+    b = meet(b, ext(top_line(q), SIDE, -3, 3, 0), .050)
     foot = ext(seam_line(q, -.16, True), SIDE, -3, 3, 0)
     b = less(b, meet(Sd(lambda P: q.inner_(P) - .0375, f.lo, f.hi), foot, .01), .010)
-    m.add(cast("SIDE COVER", "body", b, .008, tol=1.4, even=.8) if m.near else cast("SIDE COVER", "body", b, .03))
+    m.add(cast("SIDE COVER", "body", b, .008, even=1) if m.near else cast("SIDE COVER", "body", b, .03))
     if m.near:
         pressed(m, f, louvre(q))
         for s in L.BOTH:
@@ -87,13 +88,13 @@ def mid(m, v):
             m.add([K.stuck(k, f, L.against(p, (0, s, 0)), .0008) for k in L.sticker("warn", .055)])
     # ---- the hood behind the seat, its lines pressed in
     xh = -wb + .02
-    hood = meet(f, ext(top_line(q), SIDE, -3, 3, 0), .030)
+    hood = meet(f, ext(top_line(q), SIDE, -3, 3, 0), .050)
     hood = meet(meet(hood, meet(Sd(lambda P: q.inner_(P) - .0335, f.lo, f.hi), foot, .01), .010), ext(rect(xh, -1, q.hood0, 5, 0, 1), SIDE, -3, 3, 0), .012)
     if m.near:
         for y in (.30, .0):
             for s in ((1, -1) if y else (1,)):
                 hood = less(hood, ball_box((xh + .06, s * y - .010, q.zd - .006), (q.hood0 - .06, s * y + .010, q.zd + .2), .006), .008)
-    m.add(cast("HOOD", "blackpaint", hood, .010, tol=1.4, even=1.01) if m.near else cast("HOOD", "blackpaint", hood, .03))
+    m.add(cast("HOOD", "blackpaint", hood, .010, even=1) if m.near else cast("HOOD", "blackpaint", hood, .03))
     # ---- steps, the deck they lead to, fenders
     y = q.half - .06
     zs = np.linspace(q.sill + .10, q.zf, 3)
@@ -153,10 +154,10 @@ def mid_weight(m, v):
     q = lines(v)
     f, arch = hull(v, q), arch_of(v, q)
     X, z, W, wb = q.tail, q.zd, q.W, q.wb
-    side = soft([(split_x(q, v.under + .04) - .005, v.under + .04), (split_x(q, z + .4) - .005, z + .4), (X - .3, z + .4), (X - .3, v.under + .13), (X + .05, v.under + .13), (X + .30, v.under + .04)], [.02, 0, 0, 0, .05, .05])
+    side = fine([(split_x(q, v.under + .04) - .005, v.under + .04), (split_x(q, z + .4) - .005, z + .4), (X - .3, z + .4), (X - .3, v.under + .13), (X + .05, v.under + .13), (X + .30, v.under + .04)], [.02, 0, 0, 0, .05, .05])
     top = less(ext(top_line(q, .002), SIDE, -3, 3, 0), ext([(-wb + .015, q.zs + .055), (3, q.zs + .055), (3, 9), (-wb + .015, 9)], SIDE, -3, 3, 0), .012)
     w = less(f, corner(q, v.under + .12), .06)                       # (before the wheel's hollow: a wall thinner than a round tears it)
-    w = meet(meet(w, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .035), .014), top, .035)
+    w = meet(meet(w, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .016), .014), top, .05)
     pin = X + .085
     if m.near:
         hole = soft([(-W * .52, z - .44), (W * .52, z - .44), (W * .57, z - .36), (W * .50, z - .20), (-W * .50, z - .20), (-W * .57, z - .36)], .03)
@@ -170,7 +171,7 @@ def mid_weight(m, v):
             p, n = hit_back(f, X, s * W * .74, z - .33)
             F, at = L.against(p, n * [1, 1, 0])
             w = less(w, ext(rect(-.052, -.118, .052, .118, .022, 5), FLAT, -.024, .2, .01).at(at, F), .008)
-    m.add(cast("COUNTERWEIGHT", "body", w, .010, tol=1.5, even=1.2) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
+    m.add(cast("COUNTERWEIGHT", "body", w, .0085, even=1) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
     if m.light:
         return
     m.add(slab("COOLER", "dark", grown(hole, -.002), FRONT, X + .170, X + .176, 0))
@@ -243,7 +244,7 @@ def open_place(m, v, q, zr):
     top, h = v.top, q.half
     engine_front(m, v, q)
     L.guard(m, [(q.x1 - .02, q.zf - .01), (q.x1 - .06, q.zf + .35), (q.x1 - .32, top - .025)], [(q.x0 + .02, zr - .01), (q.x0 + .05, top - .40), (q.x0 + .17, top - .025)], h, top, .085, .070, 13, inset=.05, bend=.14)
-    m.add(C.lean_(L.seat((x, 0, z - .006), 0, 1.0)))
+    m.add(C.seat(m, (x, 0, z - .006)))
     xw = x + .47
     m.add(L.wheel_column((xw, 0, z + .50), 0, .60))
     m.steer = ((xw, 0.0, z + .50), tuple(L.unit(-.5, 0, .866).tolist()))
@@ -279,7 +280,7 @@ def closed_place(m, v, q, o):
     f = C.shell(m, o)
     engine_front(m, v, q)
     x, z = v.seat[0], q.zd
-    m.add(C.lean_(L.seat((x, 0, z - .006), 0, 1.0)))
+    m.add(C.seat(m, (x, 0, z - .006)))
     xw = x + .47
     m.add(L.wheel_column((xw, 0, z + .50), 0, .60))
     m.steer = ((xw, 0.0, z + .50), tuple(L.unit(-.5, 0, .866).tolist()))

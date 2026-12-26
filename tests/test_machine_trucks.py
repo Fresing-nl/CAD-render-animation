@@ -11,7 +11,7 @@ from fresing_render.core import vehicles as V                                   
 from fresing_render.core.vehicles import machine_frame as F, modular as M                      # noqa: E402
 
 KINDS = ("reach_truck", "order_picker", "stacker", "stacker_agv", "pallet_walk", "pallet_ride", "pallet_hand", "tow_tractor", "side_loader", "four_way", "carried", "bent_aisle", "truck_e3", "truck_e4",
-         "truck_ic", "truck_old", "truck_mid", "truck_heavy", "truck_steel", "truck_rough")
+         "truck_ic", "truck_old", "truck_mid", "truck_heavy", "truck_steel", "rough")
 
 
 def start(name, **more):

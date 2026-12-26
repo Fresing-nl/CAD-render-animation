@@ -12,6 +12,7 @@ from . import truck_big_mid as MID
 from ._lift import FRONT, SIDE, TOP, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned
 from .truck_big import ASKS as BIG
 from .truck_big import arch_of, drive_axle, eye, front_beams, grip_plate, head, m_tail, name_on, pressed, spots, stack, steer_axle, tread
+from .truck_big_skin import fine
 from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, hit, skin
 
 ASKS = BIG
@@ -34,10 +35,10 @@ def body(m, v):
     q = lines(v)
     f = hood_body(q)
     # ---- the hood: one round shape, open at the back for the cooler, the slots in its sides
-    b = f = less(f, ext(arch_of(v, q), SIDE, -4, 4, 0), .02)
+    b = f = less(f, ext(arch_of(v, q), SIDE, -4, 4, 0), .014)
     if m.near:
-        b = less(b, ext(rear_hole(q), FRONT, q.tail - 1, q.tail + .30, .01), .018)
-    m.add(cast("HOOD", "body", b, .009, tol=1.4, even=.8) if m.near else cast("HOOD", "body", b, .03))
+        b = less(b, ext(rear_hole(q), FRONT, q.tail - 1, q.tail + .30, .01), .014)
+    m.add(cast("HOOD", "body", b, .009, even=1) if m.near else cast("HOOD", "body", b, .03))
     if m.near:
         pressed(m, f, louvre(q))
         for s in L.BOTH:
@@ -80,12 +81,12 @@ def body(m, v):
 
 def hood_body(q):
     X, z = q.tail, q.zd
-    side = soft([(q.hood0 + .3, q.sill + .35), (q.hood0 + .3, z + .005), (-q.wb + .25, z - .015), (X + .26, z - .17), (X + .03, z - .40), (X + .03, .92 * z - .26), (X + .10, q.sill + .35)], [0, 0, .8, .35, .16, .05, 0])
+    side = fine([(q.hood0 + .3, q.sill + .35), (q.hood0 + .3, z + .005), (-q.wb + .25, z - .015), (X + .26, z - .17), (X + .03, z - .40), (X + .03, .92 * z - .26), (X + .10, q.sill + .35)], [0, 0, .8, .35, .16, .05, 0])
     h = q.half
-    plan = soft([(q.hood0 + .3, -h), (q.hood0 + .3, h), (-q.wb - .10, h), (X + .10, h - .075), (X + .028, h * .45), (X + .018, 0), (X + .028, -h * .45), (X + .10, -h + .075), (-q.wb - .10, -h)], [0, 0, .5, .13, .3, .5, .3, .13, .5])
-    face = soft([(-h, -1), (h, -1), (h, z - .42), (h - .18, z + .51), (-h + .18, z + .51), (-h, z - .42)], [0, 0, 1.2, 0, 0, 1.2])
+    plan = fine([(q.hood0 + .3, -h), (q.hood0 + .3, h), (-q.wb - .10, h), (X + .10, h - .075), (X + .028, h * .45), (X + .018, 0), (X + .028, -h * .45), (X + .10, -h + .075), (-q.wb - .10, -h)], [0, 0, .5, .24, .4, .5, .4, .24, .5])
+    face = fine([(-h, -1), (h, -1), (h, z - .42), (h - .18, z + .51), (-h + .18, z + .51), (-h, z - .42)], [0, 0, 1.2, 0, 0, 1.2])
     b = meet(meet(ext(side, SIDE, -3, 3, 0), ext(plan, TOP, -2, 5, 0), .075), ext(face, FRONT, -9, 9, 0), .075)
-    return meet(b, ext(rect(X - 1, -1, q.hood0, 5, 0, 1), SIDE, -3, 3, 0), .024)
+    return meet(b, ext(rect(X - 1, -1, q.hood0, 5, 0, 1), SIDE, -3, 3, 0), .014)
 
 
 def rear_hole(q):
@@ -137,18 +138,18 @@ def tail(m, v):
     X, wb, W = q.tail, q.wb, q.W - .03
     z0, z1 = q.sill + .03, .92 * q.zd - .275
     xb = -wb - v.rear_r - .055
-    plan = soft([(-wb + .25, -v.clear + .03), (-wb + .25, v.clear - .03), (xb, v.clear - .03), (xb, W), (X + .13, W), (X + .012, W * .62), (X, 0), (X + .012, -W * .62), (X + .13, -W), (xb, -W), (xb, -v.clear + .03)], [.03, .03, .05, .03, .09, .4, 0, .4, .09, .03, .05])
-    side = soft([(-wb + .3, z0 + .30), (-wb + .3, z1), (X + .10, z1), (X, z1 - .09), (X, z0 + .20), (X + .16, z0), (xb + .1, z0), (-wb - .18, z0 + .22)], [0, 0, .04, .05, .12, .08, .05, .05])
+    plan = fine([(-wb + .25, -v.clear + .03), (-wb + .25, v.clear - .03), (xb, v.clear - .03), (xb, W), (X + .16, W), (X + .052, W - .078), (X + .012, W * .62), (X, 0), (X + .012, -W * .62), (X + .052, -W + .078), (X + .16, -W), (xb, -W), (xb, -v.clear + .03)], [.03, .03, .05, .016, .016, .016, .4, 0, .4, .016, .016, .016, .05])
+    side = fine([(-wb + .3, z0 + .30), (-wb + .3, z1), (X + .10, z1), (X, z1 - .09), (X, z0 + .20), (X + .16, z0), (xb + .1, z0), (-wb - .18, z0 + .22)], [0, 0, .016, .016, .25, .25, .016, .05])
     c = q.half
-    face = soft([(-W, z0 + .07), (-c, z0 - .01), (c, z0 - .01), (W, z0 + .07), (W, z1 - .15), (c + .10, z1 - .045), (c - .05, z1), (-c + .05, z1), (-c - .10, z1 - .045), (-W, z1 - .15)], [.05, .2, .2, .05, .06, .25, .10, .10, .25, .06])
-    b = meet(meet(ext(plan, TOP, -1, 3, 0), ext(side, SIDE, -3, 3, 0), .035), ext(face, FRONT, -9, 9, 0), .035)
+    face = fine([(-W, z0 + .07), (-c, z0 - .01), (c, z0 - .01), (W, z0 + .07), (W, z1 - .15), (c + .10, z1 - .045), (c - .05, z1), (-c + .05, z1), (-c - .10, z1 - .045), (-W, z1 - .15)], [.05, .2, .2, .05, .06, .25, .10, .10, .25, .06])
+    b = meet(meet(ext(plan, TOP, -1, 3, 0), ext(side, SIDE, -3, 3, 0), .055), ext(face, FRONT, -9, 9, 0), .055)
     zl = z1 - .245
     if m.near:
         for s in L.BOTH:
             b = less(b, ext(rect(s * (W - .21) - .125, zl - .055, s * (W - .21) + .125, zl + .055, .02, 4), FRONT, X - 1, X + .085, .008), .010)
         b = less(b, ext(rect(-.11, z0 + .10, .11, z0 + .34, .03, 4), FRONT, X - 1, X + .12, .01), .014)
         b = less(b, rod((X + .06, 0, z0), (X + .06, 0, z0 + .42), .017), .003)
-    m.add(cast("COUNTERWEIGHT", "body", b, .009, tol=1.4, even=.8) if m.near else cast("COUNTERWEIGHT", "body", b, .03))
+    m.add(cast("COUNTERWEIGHT", "body", b, .009, even=1) if m.near else cast("COUNTERWEIGHT", "body", b, .03))
     m.box(X, xb, W, z0, z1)
     if m.light:
         return

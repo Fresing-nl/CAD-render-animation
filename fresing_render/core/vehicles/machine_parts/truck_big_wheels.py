@@ -115,9 +115,17 @@ def big(m, v, twin):
         m.add(valve(q - .05, b * .45))
 
 
+def afar(m, v):
+    """What one sees of a steered wheel from far away, as it stands: the far shape's own wheels do not turn, and lie round this one while it is straight."""
+    if not v.driven:
+        R = v.tyre_r
+        m.boxes.append(((1.80 * R, v.tyre_w - .01, .80 * R), (0, 0, 0)))
+
+
 @drawn("wheel")
 def outer(m, v):
     """The outer one of a pair in front, deep and hollow; a rear one, its hub standing out."""
+    afar(m, v)
     big(m, v, True)
 
 
@@ -139,6 +147,7 @@ def second(m, v):
 @drawn("wheel")
 def rough(m, v):
     """A tyre for soft ground: high leaning bars, a round shoulder, a wide rim with its dish."""
+    afar(m, v)
     R, w, b = v.tyre_r, v.tyre_w, v.tyre_w / 2
     q, k = R * (.50 if v.driven else .505), R / .52
     m.add(K.tyre(R, w, q + .004, [(BAR, .1), (across(BAR), .1)], 17 if v.driven else 16, deep=.040 * k, crown=.075, n=48 if m.close else 30 if m.near else 11, bulge=.02, text="" if not m.close else "INDUSTRIAL   %d/70-%d" % (round(w * 100) * 10, round(q * 78.7))))

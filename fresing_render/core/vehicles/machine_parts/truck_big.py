@@ -15,6 +15,7 @@ from . import truck_big_cab as C
 from . import truck_big_mast as M
 from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, arc, ball_box, bent, bolt, circle, cross, ease, ext, few, grown, pin, rbox, rect, revolve, rod, rounded,
                     shell, slab, soft, tube, turned, unit)
+from .truck_big_skin import fine
 from .truck_big_cab import MOST, cast, join, less, meet, Cab, drawn, fair, hit, skin
 
 ASKS = ("wheelbase", "width", "rear", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "face", "lifts", "seat", "room", "nose", "n", "swing", "clear", "arm_wide", "run", "place")
@@ -212,7 +213,7 @@ def hull(v, q) -> Sd:
     h = q.cab.half + .06
     up_ = [(xf, h), (q.back - .55, h), (-wb + .1, h), (-wb - .30, h - .05), (X + .32, min(h - .16, W * .62)), (X + .20, W * .35), (X + .150, 0)]
     upper = fair(up_ + [(x, -y) for x, y in up_[-2::-1]], .02, .03, bow=True)
-    o, u = ext(plan, TOP, -.5, 3.5, 0), ext(upper, TOP, -.5, 3.5, 0)
+    o, u = ext(plan, TOP, -.5, 3.5, 0), C.wide(upper, TOP, -.5, 3.5)
     ar = ext(arch_of(v, q), SIDE, -2, 2, 0)
     z0, z1 = q.plat, q.hood - .235                                  # the shoulder: at the platform in front, higher at the tail
 
@@ -230,12 +231,12 @@ def hull(v, q) -> Sd:
 def corner(q, z, up=.42) -> Sd:
     """What is cut off below at the tail's corners: from behind one sees the tyres there, and no tip is left beside the wheel."""
     W = q.W
-    return ext(soft([(W * .42, z - .6), (W * .42, z), (W * .80, z + up * .62), (W + .1, z + up), (W + .1, z - .6)], [0, .26, .30, 0, 0]), FRONT, -30, -q.wb, 0).both()
+    return ext(fine([(W * .42, z - .6), (W * .42, z), (W * .80, z + up * .62), (W + .1, z + up), (W + .1, z - .6)], [0, .26, .30, 0, 0]), FRONT, -30, -q.wb, 0).both()
 
 
 def arch_of(v, q):
     r, x, z = q.arch, -q.wb, v.rear_r * .985
-    A = arc(x, z, r, 180, 0, 37)
+    A = arc(x, z, r, 180, 0, 37 if K.light() else 121)
     A[:, 0] = np.where(A[:, 0] < x, x + (A[:, 0] - x) * (1 - .030 / r), A[:, 0])         # a little closer behind: more iron there, and the steered tyre still goes past
     return np.concatenate([[(A[0, 0] - .02, -.2)], A, [(x + r + .05, -.2)]])
 
@@ -248,10 +249,10 @@ def heavy(m, v):
     arch = arch_of(v, q)
     # ---- the side covers, from a leaning front edge to the counterweight
     xa, xb = q.step1, q.split
-    side = soft([(xa + .02, q.sill), (xb - .04, q.sill), (xb - .04, 3.0), (xa - .38, 3.0), (xa - .30, q.plat + .10), (xa - .14, q.plat + .005)], [.05, 0, 0, 0, .15, .05])
-    b = meet(f, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .035), .022)
-    b = meet(b, ext(hood_line(q), SIDE, -3, 3, 0), .05)
-    m.add(cast("SIDE COVER", "body", b, .010, tol=1.7, even=1.0) if m.near else cast("SIDE COVER", "body", b, .03))
+    side = soft([(xa + .02, q.sill), (xb - .04, q.sill), (xb - .04, 3.0), (xa - .38, 3.0), (xa - .30, q.plat + .10), (xa - .14, q.plat + .005)], [.09, 0, 0, 0, .15, .05])
+    b = meet(f, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .060), .014)
+    b = meet(b, ext(hood_line(q), SIDE, -3, 3, 0), .055)
+    m.add(cast("SIDE COVER", "body", b, .010, even=1) if m.near else cast("SIDE COVER", "body", b, .03))
     if m.near:
         louvres(m, q, f)
     hood_top(m, v, q, f)
@@ -335,7 +336,7 @@ def heavy_weight(m, v):
     f, arch = hull(v, q), arch_of(v, q)
     W, X, z = q.W, q.tail, q.hood
     s0 = q.split
-    side = soft([(s0 - .025, v.under + .02), (s0 - .025, 3), (X - .3, 3), (X - .3, v.under + .12), (X - .02, v.under + .10), (X + .30, v.under + .02)], [0, 0, 0, 0, 0, .15])
+    side = fine([(s0 - .025, v.under + .02), (s0 - .025, 3), (X - .3, 3), (X - .3, v.under + .12), (X - .02, v.under + .10), (X + .30, v.under + .02)], [0, 0, 0, 0, 0, .15])
     w = less(f, corner(q, v.under + .06), .075)                      # (before the wheel's hollow: where the wall is thinner than a round, the round is torn)
     w = meet(meet(w, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .035), .016), ext(hood_line(q), SIDE, -3, 3, 0), .05)
     if m.near:
