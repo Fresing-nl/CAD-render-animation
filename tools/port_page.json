@@ -295,6 +295,43 @@
       "12,-12,3.2 -1,0,3.6 42 1.0"
      ]
     ]
+   ],
+   "table": [
+    [
+     "Mast lowered: 5 / 6 / 7 / 8 high",
+     "7.47 / 8.77 / 10.12 / 11.40 m",
+     "the same"
+    ],
+    [
+     "Locks at the top",
+     "13.50 / 16.10 / 18.76 / 21.40 m",
+     "the same"
+    ],
+    [
+     "Highest point",
+     "13.74 / 16.34 / 19.00 / 21.82 m",
+     "13.75 / 16.35 / 19.00 / 21.65 m"
+    ],
+    [
+     "Width in front",
+     "3.5 / 3.5 / 4.0 / 4.2 m",
+     "the same"
+    ],
+    [
+     "Length",
+     "6.15 / 6.15 / 6.65 / 6.35 m",
+     "6.23 / 6.23 / 6.73 / 6.53 m"
+    ],
+    [
+     "Wheelbase",
+     "4.0 / 4.0 / 4.5 / 4.5 m",
+     "the same"
+    ],
+    [
+     "Mast tilts",
+     "3° forward, 6° back",
+     "the same"
+    ]
    ]
   },
   {
@@ -410,6 +447,43 @@
       "11,-12,3.6 -.6,0,2.8 42 .8"
      ]
     ]
+   ],
+   "table": [
+    [
+     "Mast lowered: 3 / 4 high",
+     "6.15 / 7.60 m",
+     "the same"
+    ],
+    [
+     "Locks at the top",
+     "9.5 / 12.4 m",
+     "the same"
+    ],
+    [
+     "Highest point",
+     "11.40 / 14.30 m",
+     "11.27 / 14.17 m"
+    ],
+    [
+     "Width in front",
+     "4.16 m",
+     "4.16 m"
+    ],
+    [
+     "Length, 37 / 45 t",
+     "9.76 / 10.25 m",
+     "10.0 / 10.5 m"
+    ],
+    [
+     "Cab roof, 37 / 45 t",
+     "3.66 / 4.50 m",
+     "the same"
+    ],
+    [
+     "Frame: forward, sideways, slope",
+     "0.24 m, ± 0.2 m, ± 5°",
+     "the same"
+    ]
    ]
   },
   {
@@ -504,6 +578,28 @@
       "--cam",
       "9,-9,3.0 -.2,0,2.4 45 .8"
      ]
+    ]
+   ],
+   "table": [
+    [
+     "Wheelbase: 25 / 33 / 42 t",
+     "4.25 / 4.75 / 5.5 m",
+     "the same"
+    ],
+    [
+     "Width",
+     "no figure in the sheet",
+     "3.62 / 4.16 / 4.16 m, my estimate"
+    ],
+    [
+     "Mast lowered",
+     "no figure in the sheet",
+     "5.00 / 5.40 / 5.40 m, my estimate"
+    ],
+    [
+     "Lift",
+     "no figure in the sheet",
+     "4.60 / 5.40 / 5.40 m, my estimate"
     ]
    ]
   },
@@ -824,6 +920,11 @@
    "Container lift trucks",
    "https://www.konecranes.com/sites/default/files/download/konecranes_brochure_lifttrucks_clt_en_0.pdf",
    "empty and full, sizes and photos"
+  ],
+  [
+   "Lift trucks, class table",
+   "https://konecranes.com/sites/default/files/2019-06/Konecranes%20Stapler.pdf",
+   "load and wheelbase of the log handlers"
   ],
   [
    "Terminal tractor YT223",

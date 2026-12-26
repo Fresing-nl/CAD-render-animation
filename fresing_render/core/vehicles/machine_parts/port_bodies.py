@@ -363,7 +363,7 @@ def truck(L):
             o = [(xw, -half + .02), (xw, half - .02), (min(x0 + cut, xw - .03), half - .02), (x0 + .015, half - cut * 1.15), (x0 + .015, -half + cut * 1.15), (min(x0 + cut, xw - .03), -half + .02)]
             w0 = X.cushion(o, [.02, .02, .08, .10, .10, .08], TOP, .34, za - .003, (.06, .02), m_, pick(8, 3, 1))
         else:
-            o = [(x0 + .015, .62), (x0 + .015, -.62), (xw + .30, -.62), (xw + .30, .62)]
+            o = [(x0 + .015, .56), (x0 + .015, -.56), (xw + .30, -.56), (xw + .30, .56)]          # between the wheels, turned too
             w0 = X.cushion(K._ccw(np.array(o)), [.08] * 4, TOP, .34, za - .003, (.06, .02), m_, pick(8, 3, 1))
         if near:
             w0 = w0 - prism(cross(rounded([(-.14, .62), (.14, .62), (.14, .82), (-.14, .82)], .02, 3)), FRONT, x0 - .1, x0 + .16)

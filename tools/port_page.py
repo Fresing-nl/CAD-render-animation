@@ -47,14 +47,14 @@ def make(only):
 
 def table(rows):
     body = "".join(f'<tr><td>{P.e(w)}</td><td class="n">{P.e(real)}</td><td class="n">{P.e(ours)}</td></tr>' for w, real, ours in rows)
-    return f'<table><thead><tr><th>What</th><th class="n">Real</th><th class="n">Ours</th></tr></thead><tbody>{body}</tbody></table>'
+    return f'<table class="wrap"><thead><tr><th>What</th><th class="n">Real</th><th class="n">Ours</th></tr></thead><tbody>{body}</tbody></table>'
 
 
 def write():
     b = book()
     out = [(s["id"], s["title"], P.e(s["line"]), P.pictures(FOLDER, [(n, said) for n, said, _a in s["pictures"]], "two") + (table(s["table"]) if s.get("table") else "")) for s in b["sections"]]
     out.append(("left", "Left out, and why", "Tick when you agree; a remark when you want one of them after all.", "<ul>" + "".join(f"<li>{P.e(q)}</li>" for q in b["left"]) + "</ul>"))
-    text = P.page(b["title"], "".join(f"<p>{q}</p>" for q in b["intro"]), out, [tuple(q) for q in b["links"]]).replace('"0891b"', '"0891e"')
+    text = P.page(b["title"], "".join(f"<p>{q}</p>" for q in b["intro"]), out, [tuple(q) for q in b["links"]]).replace('"0891b"', '"0891e"').replace("</style>", "table.wrap .n{white-space:normal}table.wrap td:first-child{min-width:7.5em}</style>", 1)
     with open(os.path.join(FOLDER, "index.html"), "w", encoding="utf-8") as f:
         f.write(text)
 

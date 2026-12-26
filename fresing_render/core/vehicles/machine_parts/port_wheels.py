@@ -130,7 +130,7 @@ def inner(v):
     return [tyre(R, w, q, "block"), X.turned("RIM", "rim", [(q - .03, -.78 * w / 2), (q, -.78 * w / 2), (q, .78 * w / 2), (q - .03, .78 * w / 2)], pick(36, 14, 8))]
 
 
-ANGLE = {"rear": 48.0}
+ANGLE = {"rear": 42.0}
 MODULES = (
     Shape("port_wheel", "Wheel with wide blocks", wheel("block", 20, "wheelpaint", "greypaint"), asks=WASKS), Shape("port_wheel_old", "Wheel with wide blocks, bright rim", wheel("block", 16, "rim", "body"), asks=WASKS),
     Shape("port_inner", "Inner tyre", inner, asks=("tyre_r", "tyre_w", "tyre")), Shape("port_axle", "Axle", axle, asks=("track", "r", "driven", "steered", "wide")),
