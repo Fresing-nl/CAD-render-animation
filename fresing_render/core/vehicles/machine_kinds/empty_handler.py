@@ -29,7 +29,7 @@ def plan(g) -> Plan:
 
 MODULE = Machine(
     "empty_handler", "Empty container handler", None, kind=("empty_handler", "Empty container handler"), sizes=SIZES, plan=plan, steers=("rear",),
-    has={"body": ("forklift",), "run": ("port_twin", "port_twin_old"), "place": ("port_cab", "port_cab_old"), "arm": ("port_mast",), "tool": ("port_side", "port_side_two")},
+    has={"body": ("port_truck", "port_truck_old"), "run": ("port_twin", "port_twin_old"), "place": ("port_cab", "port_cab_old"), "arm": ("port_mast",), "tool": ("port_side", "port_side_two")},
     usual={"size": "6", "things": ("beacon",)}, colour="RAL 9003", about="Stacks empty containers up to eight high, each held by its long side.", often=1.0,
     starts={"empty_6": ("Empty container handler, 6 high", dict(size="6", things=["beacon"])),
-            "empty_5_old": ("Empty container handler of the nineties", dict(paint={"scheme": "one", "c1": "RAL 2004"}, size="5", run="port_twin_old", place="port_cab_old", things=["beacon"]))})
+            "empty_5_old": ("Empty container handler of the nineties", dict(paint={"scheme": "one", "c1": "RAL 2004"}, size="5", run="port_twin_old", body="port_truck_old", place="port_cab_old", things=["beacon"]))})
