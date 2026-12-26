@@ -110,5 +110,6 @@
  "vehicle_drive": 9.0,
  "groundcables": 9.0,
  "deck_cranes": 9.0,
+ "winch_sea": 10.0,
  "ship_own_cranes": 12.0
 }

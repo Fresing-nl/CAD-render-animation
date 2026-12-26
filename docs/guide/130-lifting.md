@@ -739,7 +739,8 @@ that. **Winch at sea** shows it in the view and in the film. The row stands unde
 
 **The line under it** says how far the hook still moves, how far the boom's tip does, and how often the winch is at its limit, in ten
 minutes of the sea you set – after Build in the film. It says what moves, not whether that is good enough: the limits for a lift
-come from its plan and from the people who are responsible for it.
+come from its plan and from the people who are responsible for it. A winch that is too slow for the sea comes after the ship all the
+time and can make it worse than Off: the line says so.
 
 **A mode is grey?** Click it and the app names what is missing. Active and Tension need the winch's rope speed, acceleration and
 reaction time; Passive needs the unit's stroke and its own period (seconds for one up and down on the gas alone). Type them

@@ -1,7 +1,8 @@
 """Real-app test, cranes on a ship's deck (task 0858b): the test workboat's own A-frame and knuckle-boom crane set up through the
 Set-up window's buttons (every step of the A-frame drawn, a picture each) and taken into the plan with "This is a crane of this
 vessel"; then, on the app's own vessel, Place a crane… with a real click on the deck: the crane belongs to her; Propose from the
-ship, a no-go area typed, Ctrl+Z after each; a click on the deck's edge beside her side with Move.
+ship, a no-go area typed, Ctrl+Z after each; a click on the deck's edge beside her side with Move. Then its winch at sea (task
+0858d): Active worked out in the live view, the panel's line, the crane posed, Ctrl+Z.
 
 Install the extension and the app template first (see ui_test_app.py), then run:
     xvfb-run -a -s "-screen 0 1800x2600x24" blender --app-template fresing_render --enable-event-simulate \\
@@ -12,11 +13,11 @@ Screenshots and ui_test_deck_cranes.log go to $UITEST_OUT (default ~/fresing_ui_
 # Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender)
 META = {
     "key": "deckcranes",
-    "checks": 11,
+    "checks": 15,
     "run": "app",
     "about": ("Real app: cranes on a ship's deck – an A-frame and a pedestal crane set up in the workboat's model with the "
               "Set-up window, This is a crane of this vessel, a crane clicked onto the app's vessel, Propose from the ship, "
-              "Ctrl+Z (ui_test_deck_cranes.py)"),
+              "Ctrl+Z; its winch at sea in the live view (ui_test_deck_cranes.py)"),
 }
 
 import importlib
@@ -196,6 +197,8 @@ def s_rig():
     sc = bpy.context.scene
     setup, DE, SC = mod("blender.ops_setup"), mod("blender.deck_example"), mod("blender.setup_crane")
     wins = setup.setup_windows()
+    if not wins and time.time() - S["import"][2] < 90:
+        return "again"                             # (it opens from a timer: late on a busy machine)
     check("the Set-up window is open", len(wins) == 1, f"{len(wins)} windows")
     if wins:
         setup.restore_tabs()
@@ -354,6 +357,83 @@ def s_second():
     names = [a.name for a in plan().cranes[0].areas]
     check("Propose finds the A-frame beside it", plan().cranes[1].name in names, str(names) if ok else "")
     subprocess.run(["import", "-window", "root", os.path.join(OUT, "deck_two.png")], check=False)
+    return 0.5
+
+
+def winch():
+    """(the crane, its hoist's motion, does the winch work in the view)"""
+    sc = bpy.context.scene
+    LS, L = mod("blender.lifting_sea"), mod("blender.lifting")
+    c = next(c for c in plan().cranes if c.name == S["crane"])
+    ob = LS.hoist(sc, c).motion
+    return c, ob, LS.KEY in ob and LS.is_on(ob), L
+
+
+@step
+def s_sea():
+    sc = bpy.context.scene
+    DE, VM = mod("blender.deck_example"), mod("blender.vessel_motion")
+    S["crane"] = plan().cranes[0].name
+    DE.set_to(sc, plan().cranes[0], Slew=0.0, **{"Main boom": 40.0, "Knuckle": -45.0, "Hoist": 4000.0})
+    sc.fresing.sea_state = "ROUGH"
+    VM.settings(sc).enabled = True
+    VM.changed(sc)
+    with override():
+        bpy.ops.ed.undo_push(message="Sea on")
+        S["res"] = bpy.ops.fresing.lifting_sea_mode("EXEC_DEFAULT", True, mode="ACTIVE")
+    S["t0"] = time.time()
+    return 1.0
+
+
+@step
+def s_active():
+    c, ob, on, _L = winch()
+    said = mod("blender.lifting_sea").line(bpy.context.scene, c)[0]
+    if not (on and "still moves" in said) and time.time() - S["t0"] < 60:
+        redraw()
+        return "again"
+    check("Winch at sea > Active: worked out by itself in the live view, its line says how far the hook moves",
+          on and "still moves" in said, f"{S['res']} {said}")
+    S["key"] = ob.get(mod("blender.lifting_sea").KEY)
+    mod("blender.deck_example").set_to(bpy.context.scene, c, Hoist=5000.0)
+    S["t0"] = time.time()
+    return 1.0
+
+
+@step
+def s_active_posed():
+    c, ob, on, L = winch()
+    now = ob.get(mod("blender.lifting_sea").KEY)
+    if now == S["key"] and time.time() - S["t0"] < 60:
+        return "again"
+    check("the crane posed: the winch follows, the hoist keeps its value", on and now != S["key"] and
+          abs(L.values(bpy.context.scene, c)["Hoist"] - 5000.0) < 1.0, str(L.values(bpy.context.scene, c)))
+    subprocess.run(["import", "-window", "root", os.path.join(OUT, "winch_sea.png")], check=False)
+    mod("blender.deck_example").set_to(bpy.context.scene, c, Hoist=4000.0)
+    return 1.5
+
+
+@step
+def s_active_undo():
+    key("Z", ctrl=True)
+    S["t0"] = time.time()
+    return 1.5
+
+
+@step
+def s_active_undone():
+    c, _ob, on, _L = winch()
+    if on and time.time() - S["t0"] < 30:
+        return "again"
+    check("Ctrl+Z takes the mode back to Off and the winch out of the view", c.sea_mode == "OFF" and not on,
+          f"{c.sea_mode}, winch in the view: {on}, hoist {_L.values(bpy.context.scene, c)['Hoist']:.0f}, "
+          f"{len(bpy.context.window_manager.windows)} windows")
+    with override():
+        res = bpy.ops.fresing.lifting_sea_mode("EXEC_DEFAULT", True, mode="TENSION")
+    c = winch()[0]
+    why = mod("blender.lifting_sea").refusal(bpy.context.scene, c, "TENSION")
+    check("Tension, which this winch does not have, is refused in words", res == {"CANCELLED"} and c.sea_mode == "OFF" and
+          "Constant tension" in why, f"{res} {why}")
     return 0.5
 
 

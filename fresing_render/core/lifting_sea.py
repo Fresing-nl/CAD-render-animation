@@ -119,7 +119,11 @@ def hold(mode: str, u, dt: float, winch: K.Winch, unit: K.Unit, start: int = 0, 
         return u - h.paid, h.at_limit
     if mode in (K.ACTIVE, K.TENSION):
         h = K.active(u, dt, winch, start)
-        return h.left, h.at_limit
+        # At its limit: at full rope speed, or speeding up as hard as it can. (K's own share counts the rope speed only: a
+        # slow winch in a rough sea is held back by its acceleration nearly all the time.)
+        full = np.abs(h.accel[start:]) >= winch.accel / winch.falls * (1.0 - 1e-6)
+        fast = np.abs(h.speed[start:]) >= winch.speed / winch.falls * (1.0 - 1e-9)
+        return h.left, max(h.at_limit, float(np.mean(full | fast)))
     return u, 0.0
 
 
@@ -166,6 +170,10 @@ def words(n: Numbers, mode: str, against: str = "") -> str:
         text += "; the unit stays off its end stops"
     else:
         text += "; the winch keeps below its limit"
+    if mode != K.PASSIVE and n.hook >= 0.9 * n.tip > 0.0:
+        text += ". It is too slow for this sea: with the winch Off the hook moves about as much, or less"
+    elif mode == K.PASSIVE and n.hook >= 0.9 * n.tip > 0.0:
+        text += ". It does not hold this sea: with the winch Off the hook moves about as much, or less"
     return text
 
 

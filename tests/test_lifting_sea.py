@@ -203,6 +203,21 @@ def test_a_slow_winch_is_seen(LS):
     assert n.hook > 2.0 * good.hook and n.at_limit > 0.2 and "at its limit" in core.words(n, K.ACTIVE)
 
 
+def test_a_winch_held_back_by_its_acceleration_says_so():
+    """A winch fast enough but too slow in speeding up: it lags, the hook moves as much as with Off – in words (found in the
+    real app: "±1.40 m, the winch is at its limit 14 % of the time" for one that is at it nearly always)."""
+    import numpy as np
+    t = np.arange(0.0, 700.0, 0.04)
+    u = 1.07 * np.sin(2.0 * np.pi * t / 7.0)
+    start = 2500
+    left, at = core.hold(K.ACTIVE, u, 0.04, K.Winch(speed=4.0, accel=0.8, delay=0.15, falls=2), K.Unit(), start)
+    n = core.numbers(u, left, at, start)
+    assert at > 0.7 and "too slow for this sea" in core.words(n, K.ACTIVE)
+    left, at = core.hold(K.ACTIVE, u, 0.04, K.Winch(speed=4.0, accel=3.0, delay=0.1, falls=2), K.Unit(), start)
+    n = core.numbers(u, left, at, start)
+    assert at == 0.0 and "too slow" not in core.words(n, K.ACTIVE) and "keeps below its limit" in core.words(n, K.ACTIVE)
+
+
 # ---- what a mode needs -----------------------------------------------------------------------------------------------
 
 def test_what_is_missing_is_said_by_name(LS):
