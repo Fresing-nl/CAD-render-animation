@@ -168,7 +168,7 @@ SHIPS = (22, 40)
 MODULES = (
     hull("tug_sea_hull", "Raised fore body, low after deck with a roller", Sea, _gear, lambda g, f: (g.x0 - .45, -g.x0 + .45, g.b + .46, g.nose + .1, g.T + .02), ships=SHIPS,
          far=lambda v, g: slabs(("BULWARK", "hull", g.X(.3), g.X(12.5), (g.b - .2, g.b - .05), g.main, g.tail), ("BULWARK", "hull", g.X(.3), g.X(12.5), (.05 - g.b, .2 - g.b), g.main, g.tail), ("WINCH", "gear", g.X(10.6), g.X(12.2), 1.4, g.main, g.main + 1.6)),
-         name=lambda g: (g.X(21.2), g.fore + .52), stern=lambda g: (0, g.main - .95), size=.36, port=.15, limits=(125000, 48000, 5600),
+         name=lambda g: (g.X(21.2), g.top(g.X(21.2)) - 2.15), stern=lambda g: (0, g.main - .95), size=.36, port=.15, limits=(125000, 48000, 5600),
          fields=(pick("fender", "Along the side", (("tyres", "Tyres all round"), ("strip", "Rubber strip", .4))), pick("winch", "Winch", (("double", "Towing and anchor drum"), ("single", "Towing drum", .5))), pick("load", "On the after deck", (("yes", "A buoy, chain, boxes"), ("no", "Nothing", .7))),
                  pick("tow", "Towing wire", (("in", "On the drum"), ("out", "Out over the stern", 0))), pick("people", "People on deck", (("crew", "At their work"), ("tow", "At a tow", 0), ("none", "Nobody", .5))))),
     house("tug_sea_house", "Wheelhouse on the fore body, coloured roof", Sea, _house, lambda g: (g.back, g.front), _rooms, lambda g: 16 * g.k, lambda g: (g.front - 1.0, g.sill + .75), ships=SHIPS, far=_house_far, limits=(90000, 38000, 3600),

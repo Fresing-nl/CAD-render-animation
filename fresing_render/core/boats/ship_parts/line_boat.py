@@ -45,7 +45,7 @@ def _gear(v, g, f, parts, moves, lamps):
     N = np.concatenate([N, (N[:-1] * [1, -1, 1])[::-1]])
     parts += G.blocks(G.whole(P), N, .17, .62 * (g.nose - g.main), .24)
     if v.fender == "tyres":
-        P, N = f.rim(z0 - .16, us(X(3.0)), us(X(11.4)), 60, .20)
+        P, N = f.rim(z0 - .16, us(X(3.0)), us(X(8.2)), 60, .20)
         parts += G.both(G.tyres(P, N, 1.05, .28, .17, .50, .10))
     # bitts, hook, hatch, hoops
     e = f.edge
@@ -104,7 +104,7 @@ def INDOORS(v):
 SHIPS = (7.5, 14)
 MODULES = (
     hull("line_boat_hull", "Steel boat with a soft nose and hoops", Line, _gear, lambda g, f: (g.x0 - .26, -g.x0 + .34, g.b + .26, g.nose + .35, g.T + .02), ships=SHIPS, far=lambda v, g: slabs(("NOSE", "fender", -g.x0 - .3, -g.x0 + .2, .7, g.main, g.nose)),
-         name=lambda g: (g.X(9.4), g.main + .28), stern=lambda g: (0, g.main + .13), size=.20, port=.09, limits=(90000, 36000, 4200),
+         name=lambda g: (g.X(10.0), g.main + .33), stern=lambda g: (0, g.main + .13), size=.20, port=.09, limits=(90000, 36000, 4200),
          fields=(pick("fender", "Along the side", (("tyres", "Rubber and tyres"), ("log", "Rubber only", .8))), pick("hoops", "Hoops over the after deck", (("yes", "Yes"), ("no", "No", .3))), pick("line", "A ship's lines", (("in", "None on board"), ("out", "One ahead, one astern", 0))),
                  pick("people", "People on deck", (("crew", "At their work"), ("none", "Nobody", .5))))),
     house("line_boat_house", "Round wheelhouse in the middle", Line, _house, lambda g: (g.back, g.front), _rooms, lambda g: .9 * g.k, lambda g: (g.front - .3, g.main + 1.55), ships=SHIPS, far=_house_far, limits=(70000, 30000, 3000),

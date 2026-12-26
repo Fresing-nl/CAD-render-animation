@@ -191,7 +191,7 @@ def INDOORS(v):
 SHIPS = (22, 37)
 MODULES = (
     hull("tug_tractor_hull", "Oval tug hull, works over her stern", Tractor, _gear, lambda g, f: (g.x0 - .55, -g.x0 + .52, g.b + .36, g.top(g.x0) + .55, g.T + 2.2 * g.k), ships=SHIPS, far=lambda v, g: slabs(("STERN FENDER", "fender", g.X(-.4), g.X(1.2), g.Y(3.4), g.main, g.top(g.x0))),
-         name=lambda g: (g.X(20.4), g.main - .22), stern=lambda g: (g.Y(0), g.main - .62), size=.36, port=.17, limits=(125000, 48000, 5200),
+         name=lambda g: (g.X(20.4), g.main - .85), stern=lambda g: (g.Y(0), g.main - .62), size=.36, port=.17, limits=(125000, 48000, 5200),
          fields=(pick("fender", "Along the side", (("strip", "Rubber strip"), ("tyres", "Strip and tyres", .5))), pick("winch", "Towing winch", (("double", "Two drums"), ("single", "One drum", .5))), pick("tow", "Towing rope", (("in", "On deck"), ("out", "Out over the stern", 0))),
                  pick("people", "People on deck", (("crew", "At their work"), ("tow", "At a tow", 0), ("none", "Nobody", .5))))),
     house("tug_tractor_house", "House in the middle, panes all round", Tractor, _house, lambda g: (g.back, g.front), _rooms, lambda g: 34 * g.k * g.kb, lambda g: (g.mid + 1.2, g.up + 1.9), ships=SHIPS, far=_house_far, limits=(100000, 44000, 4200),
