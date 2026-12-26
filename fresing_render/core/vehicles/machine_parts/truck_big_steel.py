@@ -173,7 +173,7 @@ def tail_(m, v, flat):
         w = less(w, ext(grille, FRONT, X - 1, X + .10, .01), .016)
         for s in L.BOTH:                                              # the lamps' boxes at the corners, looking back
             w = less(w, ext(rect(s * W * .60 - .20, zl - .075, s * W * .60 + .20, zl + .075, .03, 4), FRONT, X - 1, X + .105, .01), .012)
-    m.add(cast("COUNTERWEIGHT", "body", w, .013, tol=1.5, even=1.2) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
+    m.add(cast("COUNTERWEIGHT", "body", w, .010, tol=1.7, even=.95) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
     if m.light:
         return
     # ---- the cooler's grid at the back

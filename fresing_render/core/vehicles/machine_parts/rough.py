@@ -37,7 +37,7 @@ def body(m, v):
     b = f = less(f, ext(arch_of(v, q), SIDE, -4, 4, 0), .02)
     if m.near:
         b = less(b, ext(rear_hole(q), FRONT, q.tail - 1, q.tail + .30, .01), .018)
-    m.add(cast("HOOD", "body", b, .010, tol=1.4, even=1.01) if m.near else cast("HOOD", "body", b, .03))
+    m.add(cast("HOOD", "body", b, .009, tol=1.4, even=.8) if m.near else cast("HOOD", "body", b, .03))
     if m.near:
         pressed(m, f, louvre(q))
         for s in L.BOTH:
@@ -148,7 +148,7 @@ def tail(m, v):
             b = less(b, ext(rect(s * (W - .21) - .125, zl - .055, s * (W - .21) + .125, zl + .055, .02, 4), FRONT, X - 1, X + .085, .008), .010)
         b = less(b, ext(rect(-.11, z0 + .10, .11, z0 + .34, .03, 4), FRONT, X - 1, X + .12, .01), .014)
         b = less(b, rod((X + .06, 0, z0), (X + .06, 0, z0 + .42), .017), .003)
-    m.add(cast("COUNTERWEIGHT", "body", b, .010, tol=1.4, even=1.01) if m.near else cast("COUNTERWEIGHT", "body", b, .03))
+    m.add(cast("COUNTERWEIGHT", "body", b, .009, tol=1.4, even=.8) if m.near else cast("COUNTERWEIGHT", "body", b, .03))
     m.box(X, xb, W, z0, z1)
     if m.light:
         return

@@ -157,8 +157,8 @@ def eye(m, x, y, z, k=1.0, f=None):
     if f is not None:
         z = min(float(hit(f, (x + q * .07 * k, y, z + .5), (0, 0, -1), 2)[0][2]) for q in (-1, 0, 1)) - .010
     o = soft([(-.084 * k, -.004), (-.045 * k, .016 * k), (-.043 * k, .098 * k), (.043 * k, .098 * k), (.045 * k, .016 * k), (.084 * k, -.004)], [0, .030 * k, .0425 * k, .0425 * k, .030 * k, 0])
-    o = o if m.close else cross(o).simplify(.004).to_polygons()[0]
-    m.add(slab("LIFTING EYE", "body", o + [x, z], SIDE, y - .010 * k, y + .010 * k, .003, holes=[circle(x, z + .055 * k, .021 * k, 18 if m.close else 10)] if m.near else ()))
+    o = cross(o).simplify(.0006 if m.close else .004).to_polygons()[0]
+    m.add(slab("LIFTING EYE", "body", o + [x, z], SIDE, y - .010 * k, y + .010 * k, .003, holes=[circle(x, z + .055 * k, .021 * k, 18 if m.close else 10)] if m.near else (), seg=2 if m.close else 1))
 
 
 def name_on(m, f, text, h, at, side, mat="white"):
@@ -246,7 +246,7 @@ def heavy(m, v):
     side = soft([(xa + .02, q.sill), (xb - .04, q.sill), (xb - .04, 3.0), (xa - .38, 3.0), (xa - .30, q.plat + .10), (xa - .14, q.plat + .005)], [.05, 0, 0, 0, .15, .05])
     b = meet(f, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .035), .022)
     b = meet(b, ext(hood_line(q), SIDE, -3, 3, 0), .05)
-    m.add(cast("SIDE COVER", "body", b, .010, tol=1.4, even=.9) if m.near else cast("SIDE COVER", "body", b, .03))
+    m.add(cast("SIDE COVER", "body", b, .010, tol=1.7, even=1.0) if m.near else cast("SIDE COVER", "body", b, .03))
     if m.near:
         louvres(m, q, f)
     hood_top(m, v, q, f)
@@ -345,7 +345,7 @@ def heavy_weight(m, v):
         shelf = meet(f.grown(-.035), ball_box((X - 1, -.4, z - .84), (X + 1, .4, z - .795), .008), .01)
         w = less(w, less(pocket, shelf, .012), .02)
         w = less(w, rod((X + .10, 0, z - 1.0), (X + .10, 0, z - .60), .026), .003)
-    m.add(cast("COUNTERWEIGHT", "body", w, .010, tol=1.2, even=1.2) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
+    m.add(cast("COUNTERWEIGHT", "body", w, .010, tol=1.5, even=1.35) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
     if m.light:
         return
     m.add(skin("REAR BAND", "plastic", f, grown(band, -.004), FRONT, -1, -.022, .06))
@@ -403,7 +403,7 @@ def hood_top(m, v, q, f):
     o = soft([(x0, -h - .02), (x1, -h), (x1, h), (x0, h + .02)], .06)
     m.add(slab("HOOD GRILLE", "plastic", o, TOP, z - .015, z + .020, .008, holes=[grown(o, -.05)]), slab("HOOD GRILLE", "dark", grown(o, -.04), TOP, z - .010, z + .0085, 0))
     for x in np.arange(x0 + .075, x1 - .05, .052 if m.close else .08):
-        m.add(rbox("HOOD FIN", "plastic", (.034, 2 * h - .06, .006), (0, 0, 0), .002, 1).moved(np.array([[.88, 0, .47], [0, 1, 0], [-.47, 0, .88]]), (x, 0, z + .010)))
+        m.add(rbox("HOOD FIN", "plastic", (.034, 2 * h - .06, .006), (0, 0, 0), 0).moved(np.array([[.88, 0, .47], [0, 1, 0], [-.47, 0, .88]]), (x, 0, z + .010)))
     m.add(*(rbox("HOOD RIB", "plastic", (x1 - x0 - .08, .018, .020), ((x0 + x1) / 2, y, z + .012), .004, 1) for y in (-h * .36, h * .36)))
     for s in L.BOTH:
         eye(m, x0 - .16, s * h * .92, z - .030)
