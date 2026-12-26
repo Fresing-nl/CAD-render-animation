@@ -282,7 +282,8 @@ class Layout:
             pair = run.pair and k == n - 1
             if pair:
                 nodes.append(Node("bogie", "Steered pair", on, (x, 0.0, z), "z", turned(x, 0.0) if steer else (lambda q, at: 0.0)))
-                puts.append(Put("bogie", {"tyre_r": r, "track": y, "high": round(self.plan.under + .28, 3)}, "bogie", (x, 0.0, z), "axle"))
+                if run.beam:
+                    puts.append(Put("bogie", {"tyre_r": r, "track": y, "high": round(self.plan.under + .28, 3)}, "bogie", (x, 0.0, z), "axle"))
             elif run.beam:
                 inner = y - w / 2 - (w + .03 if twin else 0) - .16 * w
                 end = inner
