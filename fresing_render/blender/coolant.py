@@ -29,7 +29,7 @@ from bpy.app.handlers import persistent
 from mathutils import Matrix, Vector
 
 from ..core import coolant as core
-from . import build, live_made
+from . import build, live_made, mesh_same
 from .idprops import store_array
 
 ROOT = "FR coolant"
@@ -955,16 +955,20 @@ def _nozzles(scene, r, aim) -> list:
 def _write_mesh(me, verts, faces) -> None:
     if not len(verts) and not len(me.vertices):
         return                                         # still empty: no update for Blender to work out
+    if len(verts):
+        sizes = np.array([len(f) for f in faces], np.int32)
+        corners = np.array([i for f in faces for i in f], np.int32)
+        starts = np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32)
+        if mesh_same.holds(me, verts, corners, starts):
+            return                                     # nothing moved (task 0861f)
     me.clear_geometry()
     if len(verts):
         nv = len(verts)
         me.vertices.add(nv)
         me.vertices.foreach_set("co", np.asarray(verts, np.float32).reshape(-1))
-        sizes = np.array([len(f) for f in faces], np.int32)
         me.loops.add(int(sizes.sum()))
-        me.loops.foreach_set("vertex_index", np.array([i for f in faces for i in f], np.int32))
+        me.loops.foreach_set("vertex_index", corners)
         me.polygons.add(len(faces))
-        starts = np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32)
         me.polygons.foreach_set("loop_start", starts)
         me.polygons.foreach_set("use_smooth", np.ones(len(faces), bool))
     me.update()
@@ -973,6 +977,8 @@ def _write_mesh(me, verts, faces) -> None:
 def _write_points(me, pos, size) -> None:
     n = len(pos)
     if not n and not len(me.vertices) and "fr_size" in me.attributes:
+        return
+    if n and mesh_same.holds(me, pos, attrs=(("fr_size", "value", np.asarray(size, np.float32)),)):
         return
     me.clear_geometry()
     if n:

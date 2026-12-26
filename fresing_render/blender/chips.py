@@ -31,7 +31,7 @@ from mathutils.bvhtree import BVHTree
 
 from ..core import chips as core
 from ..core import machining as mcore
-from . import air, build, live_made, machining
+from . import air, build, live_made, machining, mesh_same
 
 COLLECTION = "FR Chips"
 SHAPES_COLLECTION = "FR Chip shapes"
@@ -676,16 +676,19 @@ def _ensure_shapes(scene, bk) -> None:
 
 
 def _write_points(me, pos, rot, slot, scale, tint, wet=0.0) -> None:
-    me.clear_geometry()
     n = len(pos)
+    rows = (("fr_slot", "INT", np.asarray(slot, np.int32)),
+            ("fr_rot", "QUATERNION", np.asarray(rot, np.float32)),
+            ("fr_scale", "FLOAT", np.asarray(scale, np.float32)),
+            ("fr_tint", "FLOAT", np.asarray(tint, np.float32)),
+            ("fr_wet", "FLOAT", np.full(n, float(wet), np.float32)))
+    if mesh_same.holds(me, pos, attrs=[(name, "value", data) for name, _kind, data in rows]):
+        return                                  # the chips lie where they lay (task 0861f)
+    me.clear_geometry()
     if n:
         me.vertices.add(n)
         me.vertices.foreach_set("co", np.asarray(pos, np.float32).reshape(-1))
-    for name, kind, data in (("fr_slot", "INT", np.asarray(slot, np.int32)),
-                             ("fr_rot", "QUATERNION", np.asarray(rot, np.float32)),
-                             ("fr_scale", "FLOAT", np.asarray(scale, np.float32)),
-                             ("fr_tint", "FLOAT", np.asarray(tint, np.float32)),
-                             ("fr_wet", "FLOAT", np.full(n, float(wet), np.float32))):
+    for name, kind, data in rows:
         a = me.attributes.get(name)
         if a is None or a.data_type != kind:
             if a is not None:
