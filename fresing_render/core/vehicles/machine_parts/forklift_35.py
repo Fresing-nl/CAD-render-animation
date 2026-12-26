@@ -16,7 +16,7 @@ from ..machine_frame import Mount, Plan, Shape
 from ._kit import Bench, math
 
 LOOK = "forklift_35"
-MOST = {"body": (39500, 9300, 1200), "weight": (50000, 12800, 600), "cab": (35000, 12700, 1400), "wheel": (5700, 1560, 110), "lamp": (1700, 580, 60),
+MOST = {"body": (39500, 8900, 1200), "weight": (50000, 9900, 600), "cab": (35000, 9600, 1400), "wheel": (5700, 1400, 110), "lamp": (1700, 580, 60),
         "forks": (5400, 2000, 100), "mast": (9900, 2350, 280), "carriage": (7300, 1800, 100)}     # one casting with long lights on it: what the check for smooth surfaces needs
 FLOOR = {"close": 160, "near": 60, "light": 40}
 WB, FACE, REAR, WIDE, TOP, DECK = 2.03, .512, -2.539, 1.446, 2.414, 1.262            # as drawn
@@ -283,7 +283,9 @@ def outer(v) -> Model:
 
 
 def inner(v) -> Model:
-    return piece(v, [p for p in group("mast", v.level, v.high).parts if p.node == "mast_in" and p.name not in NOT_RIG], "mast")
+    out = piece(v, [p for p in group("mast", v.level, v.high).parts if p.node == "mast_in" and p.name not in NOT_RIG], "mast")
+    out.boxes = [((.15, .05, v.high - .20), (.234, s * .31 * v.wide, (v.high + .20) / 2)) for s in (1, -1)]        # from far away too the raised mast shows
+    return out
 
 
 BARS = ("CARRIAGE BAR", "CARRIAGE END", "BOLT", "SHIFT PLATE")

@@ -12,7 +12,7 @@ def n(wheelbase, width, r, w, rear_half, down, lift, floor, top, tail, **more):
             "mast_down": down, "mast_lift": lift, "tilt_front": 8.0, "tilt_back": 6.0, "tilt_x": -(1.10 + 1.13 * r), "tilt_z": round(2 * r + .295, 3), "tilt_down": .195, "tilt_y": round(tilt_y(LADEN), 3), "tilt_r": LADEN.tilt_r, "face": .87, **more}
 
 
-SIZES = (Klass("25", "25 t", 25.0, n(4.5, 3.62, .680, .370, 1.10, 5.00, 4.60, 1.66, 3.42, 1.20), 2), Klass("33", "33 t", 33.0, n(5.0, 4.16, .81, .50, 1.306, 5.40, 5.40, 1.90, 3.66, 1.35), 3), Klass("42", "42 t", 42.0, n(5.5, 4.16, .81, .50, 1.306, 5.40, 5.40, 2.72, 4.50, 1.35), 1))
+SIZES = (Klass("25", "25 t", 25.0, n(4.25, 3.62, .680, .370, 1.10, 5.00, 4.60, 1.66, 3.42, 1.20), 2), Klass("33", "33 t", 33.0, n(4.75, 4.16, .81, .50, 1.306, 5.40, 5.40, 1.90, 3.66, 1.35), 3), Klass("42", "42 t", 42.0, n(5.5, 4.16, .81, .50, 1.306, 5.40, 5.40, 2.72, 4.50, 1.35), 1))
 
 MODULE = Machine(
     "log_handler", "Log and pipe handler", None, kind=("log_handler", "Log and pipe handler"), sizes=SIZES, plan=plan_of, steers=("rear",),

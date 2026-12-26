@@ -155,12 +155,13 @@ def d_legs_frame(v):
 
 def rig(v, base, at):
     lo = LOCKS.get(v.load, LO)
+    # (a container it holds says how long it is)
     N = [Node("frame_turn", "Container frame", base, at, "z", lambda p, _a: p["turn"]), Node("frame_shift", "Container frame, to the side", "frame_turn", at, "slide", lambda p, _a: p["shift"], (0.0, 1.0, 0.0))]
     Q = [put("port_frame", "yoke", (), "frame_turn", at), put("port_frame", "middle", (), "frame_shift", at)]
     for q, name in ((1, "left"), (-1, "right")):
         on = f"frame_{name}"
         P = plus(at, 0, q * LO / 2, 0)
-        N.append(Node(on, f"Frame's {name} end", "frame_shift", P, "slide", lambda p, _a, q=q: q * (p["long"] - LO) / 2, (0.0, 1.0, 0.0)))
+        N.append(Node(on, f"Frame's {name} end", "frame_shift", P, "slide", lambda p, _a, q=q: q * (p.get("long", lo) - LO) / 2, (0.0, 1.0, 0.0)))
         end = put("port_frame", "end", (v.marks,), on, P)
         Q.append(end if q > 0 else half_round(end))
         for e, side in ((1, "front"), (-1, "back")):
@@ -169,7 +170,7 @@ def rig(v, base, at):
             Q.append(put("port_frame", "lock", (), f"lock_{name}_{side}", L))
     rams = [Ram(f"push_{t}", f"Cylinder for the {t} end", ("frame_shift", plus(at, q * .66, -q * PUSH, -1.0)), (f"frame_{t}", plus(at, q * .66, q * (LO / 2 - .25), -1.0)), .058, (1.0, 0.0, 0.0)) for q, t in ((1, "left"), (-1, "right"))]
     rams += [Ram("shift", "Shifting cylinder", ("frame_turn", plus(at, 0, -.50, -.60)), ("frame_shift", plus(at, 0, 1.62, -.60)), .045, (1.0, 0.0, 0.0))]
-    moves = [Move("turn", "Frame turned", -125.0, 210.0, "°", 1.0, 0.0), Move("shift", "Frame to the side", -.80, .80, "m", .01, 0.0), Move("long", "Between the locks", LO, HI, "m", .001, lo), Move("locks", "Locks turned", 0.0, 90.0, "°", 1.0, 0.0 if v.load == "none" else 90.0)]
+    moves = [Move("turn", "Frame turned", -125.0, 210.0, "°", 1.0, 0.0), Move("shift", "Frame to the side", -.80, .80, "m", .01, 0.0), *([Move("long", "Between the locks", LO, HI, "m", .001, lo)] if v.load == "none" else []), Move("locks", "Locks turned", 0.0, 90.0, "°", 1.0, 0.0 if v.load == "none" else 90.0)]
     if v.legs_down == "yes":
         x0, x1 = LEG[0] + .06, LEG[0] + .24
         Q.append(put("port_frame", "legs_frame", (x0, x1), "frame_shift", at))
@@ -182,7 +183,12 @@ def rig(v, base, at):
                 Q.append(leg if q > 0 else half_round(leg))
         moves.append(Move("legs", "Legs down", 0.0, 90.0, "°", 1.0, 0.0))
     c = goods.GOODS[v.load].size if v.load != "none" else None
-    return Rig(moves, N, Q + (load_put(v, "frame_shift", plus(at, -c[0] / 2, 0, -TOP_ - c[2])) if c else []), rams)
+    # what must not get into the machine or its boom when it is turned: the ends with their beams, the container's outside
+    feels = [(f"frame_{t}", plus(at, x, q * LO / 2 - q * y, z)) for q, t in ((1, "left"), (-1, "right")) for x in np.linspace(-1.28, 1.28, 9) for y in (-.12, .12) for z in (-TOP_, -.85)]
+    feels += [("frame_shift", plus(at, x, y, z)) for x in (-.55, .55) for y in np.linspace(-LO / 2, LO / 2, 13) for z in (-1.25, -.85)]
+    if c:
+        feels += [("frame_shift", plus(at, x, y, -TOP_ - z)) for x in np.linspace(-c[0] / 2, c[0] / 2, 7) for y in np.linspace(-c[1] / 2, c[1] / 2, 25) for z in np.linspace(.02, c[2], 6) if abs(x) > c[0] / 2 - .01 or abs(y) > c[1] / 2 - .01 or z < .03 or z > c[2] - .01]
+    return Rig(moves, N, Q + (load_put(v, "frame_shift", plus(at, -c[0] / 2, 0, -TOP_ - c[2])) if c else []), rams, feels=feels)
 
 
 def half_round(p):

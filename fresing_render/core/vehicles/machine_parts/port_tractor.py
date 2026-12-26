@@ -98,7 +98,7 @@ def front(t, mats=("signal", "ink")) -> tuple:
     half = [(xr, H - .012), (xc, H - .004), (n - .035, yc), (n, yc - .16)]
     plan = np.array([*half, *[(x, -y) for x, y in half[::-1]]])
     r = [0, .10, .10, .5, .5, .10, .10, 0]
-    outer = rounded(plan, r, pick(8, 4, 1))
+    outer = rounded(plan, r, pick(8, 8, 1))
     o = cross(outer)
     inner = o.offset(-th, ROUND, 2.0, 48).translate((-.0001, 0)) + m3.CrossSection([[(xr - .2, -H + th + .012), (xr + .03, -H + th + .012), (xr + .03, H - th - .012), (xr - .2, H - th - .012)]])
     end = [(-H - .06, zt), (-H - .06, .64), (-H + .34, .40), (H - .34, .40), (H + .06, .64), (H + .06, zt)]
@@ -108,7 +108,7 @@ def front(t, mats=("signal", "ink")) -> tuple:
     if X.near():
         for z in (.98, .845, .71, .575):
             for y in BOTH:
-                w = .56 if z > .5 else .4
+                w = .53 if z > .5 else .4
                 slots.append(rounded([(y * .045, z - .042), (y * w, z - .042), (y * (w + .02), z + .042), (y * .045, z + .042)], .026, pick(5, 2, 1)))
         for q in slots:
             M = M - prism(cross(K._ccw(q)), FRONT, n - .12, n + .1)
@@ -122,7 +122,8 @@ def front(t, mats=("signal", "ink")) -> tuple:
         if X.near():
             q = rounded([(-.235, -.085), (.235, -.085), (.235, .085), (-.235, .085)], .035, pick(5, 2, 1))
             M = M - prism(cross(q), where[0], -.09, .09).translate(tuple(where[1]))
-    out.append(solid("BUMPER", "chassis", M, 32))
+    p = solid("BUMPER", "chassis", M, 32)
+    out.append(X.true(p, X.Curve(plan, r, TOP, .2, zt + .2, .001)) if X.near() else p)
     if X.near():                                                      # behind the holes
         for where, nrm, mid, z, s in spots:
             q = rounded([(-.255, -.105), (.255, -.105), (.255, .105), (-.255, .105)], .04, pick(4, 1, 1))
@@ -353,7 +354,7 @@ def side_boxes(t) -> list:
         for x in (t.pin + 1.62,):
             for s in BOTH:
                 out += [rbox("TANK HOOP", "zinc", (.035, .05, .14), (x + e, s * (t.ry - .16), .742), 0, 0) for e in (-.17, .17)] + [rbox("TANK HOOP", "zinc", (.035, .17, .012), (x + e, s * (t.ry - .09), .80), 0, 0) for e in (-.17, .17)]
-                out.append(revolve("AIR TANK", "blackpaint", [(0, -.30), (.06, -.295), (.095, -.26), (.10, -.23), (.10, .23), (.095, .26), (.06, .295), (0, .30)], pick(20, 9, 5), "x").moved(t=(x, s * (t.ry - .16), .60)))
+                out.append(revolve("AIR TANK", "blackpaint", [(0, -.30), (.06, -.295), (.095, -.26), (.10, -.23), (.10, .23), (.095, .26), (.06, .295), (0, .30)] if K.close() else [(0, -.30), (.07, -.29), (.10, -.23), (.10, .23), (.07, .29), (0, .30)], pick(20, 9, 5), "x").moved(t=(x, s * (t.ry - .16), .60)))
     return out
 
 
@@ -435,7 +436,7 @@ def couplings(t, x0, z) -> list:
                 if up < 0:
                     out.append(revolve("COUPLING HEAD", col, [(0, .030), (.026, .028), (.032, .020), (.032, -.002), (0, -.002)], 18, "z").moved(t=(px + .010, py, pz + .019)))
         A, B = np.array(a) + [.008, 0, 0], np.array(b) + [.008, 0, 0]
-        P = helix(A - [.06, 0, .02], B - [.06, 0, -.02], .034, pick(8, 4, 1), 0.0, pick(88, 23, 5))
+        P = helix(A - [.06, 0, .02], B - [.06, 0, -.02], .034, pick(8, 4, 1), 0.0, pick(88, 15, 5))
         P = np.concatenate([[A, A - [.03, 0, .002]], P, [B - [.03, 0, -.002], B]])
         out.append(tube("AIR HOSE", mat, P, .0075, pick(6, 3, 3)))
     return out
@@ -519,7 +520,7 @@ def hood_line(t, high, front):
 def hood(t, high=.60, front=.30) -> list:
     y0, y1 = -t.H + .035, t.right - .035
     P = hood_line(t, high, front)
-    r = [0, .03, .12, .35, 0, .05]
+    r = [0, .05, .12, .35, 0, .05]
     n, g = pick(8, 4, 1), pick(5, 2, 1)
     if not X.near():
         return [X.slab("HOOD", "body", P, SIDE, y0, y1, 0)]
@@ -698,7 +699,7 @@ def electric(v):
     for i in range(3):                                                # the thick orange cables down behind it
         yy = y1 - .12 - .055 * i
         A = [(x0 + .02, yy, z0 + .34), (x0 - .07, yy, z0 + .33), (x0 - .10, yy, z0 + .20), (x0 - .10, yy, z0 - .02), (x0 - .05, yy, .98)]
-        out.append(tube("POWER CABLE", "orange_plate", K.through(A, pick(.02, .08, .5)), .016, pick(10, 5, 3)))
+        out.append(tube("POWER CABLE", "orange_plate", K.through(A, pick(.02, .02, .5)), .016, pick(10, 5, 3)))
         out += few(plain("CABLE GLAND", "plastic", [(x0 + .012, yy, z0 + .34), (x0 - .035, yy, z0 + .338)], .024, 8))
     out += [rbox("SHELF", "chassis", (.16, y1 - y0, .012), (x0 - .055, y, 1.119), 0, 0)] if not K.close() else []
     out += mirror_post(t)
@@ -709,9 +710,9 @@ def electric(v):
 
 
 # --------------------------------------------------------------------------------------------- the cab
-YARD = C.Look(front=((.0, -.055), (.0, .06), (.0, .19), (.10, .945)), back=((1.0, .945), (1.0, -.055)), round_=(.05, .5, .30, .13, .06, .05), panes=((2, 3),),
+YARD = C.Look(front=((.0, -.055), (.0, .06), (.0, .19), (.10, .945)), back=((1.0, .945), (1.0, -.055)), round_=(.05, .5, .30, .18, .06, .05), panes=((2, 3),),
               left=(("pane", .11, .50, .16), ("pane", .54, .94, .16)), right=(("pane", .11, .50, .30), ("pane", .54, .94, .30)), rear=0, posts=.062, frame="body", roof="body", over=(.10, .05, .02), high=.115, pad=False, mirrors=0, lamps=1, seat=.56)
-YARD_OLD = C.Look(front=((.0, -.055), (.0, .12), (.02, .24), (.17, .94)), back=((1.0, .94), (1.0, -.055)), round_=(.03, .3, .06, .06, .05, .03), panes=((2, 3),),
+YARD_OLD = C.Look(front=((.0, -.055), (.0, .12), (.02, .24), (.17, .94)), back=((1.0, .94), (1.0, -.055)), round_=(.05, .3, .06, .06, .05, .05), panes=((2, 3),),
                   left=(("pane", .13, .44, .28), ("pane", .50, .94, .36)), right=(("pane", .13, .50, .34), ("pane", .55, .94, .34)), rear=0, posts=.070, frame="body", roof="body", over=(.03, .05, .025), high=.085, pad=True, mirrors=0, lamps=1, seat=.55)
 BEND = .13                              # how far the corners of today's screen stand back
 
@@ -873,8 +874,8 @@ def back_door(m, v, f, black=False) -> None:
     pts = f.side()
     line = X.Curve(pts, k.round_, SIDE, c - w, c + w, .045)
     if black:                                                         # the screen's surround is black, as are the posts beside it
-        za, zb_ = z(.205), z(1.2)
-        band = prism(cross([(f.front_at(za) - .085, za), (f.front_at(za) + .3, za), (f.front_at(zb_) + .3, zb_), (f.front_at(zb_) - .085, zb_)]), SIDE, c - w - .1, c + w + .1)
+        za, zb_ = z(.200), z(1.2)
+        band = prism(cross([(f.front_at(za) - .105, za), (f.front_at(za) + .3, za), (f.front_at(zb_) + .3, zb_), (f.front_at(zb_) - .105, zb_)]), SIDE, c - w - .1, c + w + .1)
         m.parts[i] = X.true(solid("CAB FRAME", k.frame, M - band, 32), line)
         m.parts.insert(i, X.true(solid("SCREEN SURROUND", "gloss", M ^ band, 32), line))
     else:
@@ -900,7 +901,7 @@ def back_door(m, v, f, black=False) -> None:
         m.parts.append(X.slab("DOOR RAIL", "alu" if zz > zt else "blackpaint", [(x - .001, zz - high / 2), (x - .001, zz + high / 2), (x - .052, zz + high / 2), (x - .052, zz - high / 2 + .018), (x - .046, zz - high / 2 + .018), (x - .046, zz + high / 2 - .006), (x - .010, zz + high / 2 - .006), (x - .010, zz - high / 2)] if K.close() else
                               [(x - .001, zz - high / 2), (x - .001, zz + high / 2), (x - .052, zz + high / 2), (x - .052, zz - high / 2)], SIDE, c - w + .05, c + w - .03, 0))
     ys = y1 + .045                                                    # the bar one holds on to
-    m.parts.append(tube("CAB RAIL", "signal", K.through([(x + .002, ys - .02, z(.10)), (x - .075, ys - .02, z(.12)), (x - .085, ys - .02, z(.20)), (x - .085, ys - .02, z(.50)), (x - .075, ys - .02, z(.56)), (x + .002, ys - .02, z(.58))], pick(.03, .08, .4)), .014, pick(10, 5, 3)))
+    m.parts.append(tube("CAB RAIL", "signal", K.through([(x + .002, ys - .02, z(.10)), (x - .075, ys - .02, z(.12)), (x - .085, ys - .02, z(.20)), (x - .085, ys - .02, z(.50)), (x - .075, ys - .02, z(.56)), (x + .002, ys - .02, z(.58))], pick(.03, .025, .4)), .014, pick(10, 5, 3)))
 
 
 def outside(v, f, deep) -> list:
@@ -939,7 +940,7 @@ def truck_tyre(R, w, q, hidden=False, lugs=True) -> list:
     H, b = R - q, w / 2
     if not X.near():
         return [X.turned("TYRE", "rubber", [(R - .02, -.94 * b), (R - .02, .94 * b), (q, .80 * b)], 9, 45)]
-    d, n = .016, pick(30 if hidden else 52 if lugs else 40, 20, 9)
+    d, n = .016, pick(24 if hidden else 52 if lugs else 36, 20, 9)
     wall = [(q - .004, .72), (q + .012, .85), (q + .045, .91), (q + .30 * H, .985), (q + .59 * H, 1.0), (q + .62 * H, 1.014), (q + .66 * H, 1.012), (q + .68 * H, .985), (R - .020, .915)]
     if not K.close():
         wall = [wall[i] for i in (0, 2, 4, 8)]
@@ -962,17 +963,66 @@ def truck_tyre(R, w, q, hidden=False, lugs=True) -> list:
     return out
 
 
+def shone(p, prof, n, angle=20):
+    """A turned part that holes were cut in: its shine again as the lathe left it (``prof``: closed, [(radius, y)], turned with ``n`` sides)."""
+    P = np.asarray(prof, float)
+    d = np.roll(P, -1, 0) - P
+    L = np.linalg.norm(d, axis=1)
+    m = np.stack([d[:, 1], -d[:, 0]], 1) / L[:, None]
+    m *= np.sign((P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]).sum())
+    b = np.roll(m, 1, 0)                                              # at each corner: both sides' or, over a soft one, one between them
+    soft = (b * m).sum(1) > math.cos(math.radians(angle))
+    mid = (b + m) / np.maximum(np.linalg.norm(b + m, axis=1, keepdims=True), 1e-9)
+    n0, n1 = np.where(soft[:, None], mid, m), np.where(np.roll(soft, -1)[:, None], np.roll(mid, -1, 0), m)
+    a = np.arctan2(p.V[:, 2], p.V[:, 0])
+    w = 2 * math.pi / n
+    r = np.hypot(p.V[:, 0], p.V[:, 2]) * np.cos(np.mod(a, w) - w / 2) / math.cos(w / 2)
+    Q, own = np.stack([r, p.V[:, 1]], 1), np.stack([p.N[:, 0] * np.cos(a) + p.N[:, 2] * np.sin(a), p.N[:, 1]], 1)
+    t = np.clip(((Q[:, None] - P) * d).sum(2) / L ** 2, 0, 1)
+    look = own @ m.T
+    far = np.linalg.norm(Q[:, None] - P - t[..., None] * d, axis=2) + 1.0 * (look < .75)
+    k = (far - .002 * look).argmin(1)                                 # (at a crisp corner: the side it looks along)
+    ok = far[np.arange(len(k)), k] < .0012
+    t = t[np.arange(len(k)), k][:, None]
+    N = n0[k] * (1 - t) + n1[k] * t
+    N /= np.linalg.norm(N, axis=1, keepdims=True)
+    p.N = np.where(ok[:, None], np.stack([N[:, 0] * np.cos(a), N[:, 1], N[:, 0] * np.sin(a)], 1), p.N)
+    return p
+
+
+def truck_rim(q, w, rear, mat="rim", sides=38) -> list:
+    """The 22.5-inch steel wheel of ``wheels.steel_truck``, its rim and dish pressed with round bends and round enough for a picture close by."""
+    ps = [p for p in steel_truck(q, w, K.close(), rear=rear) if p.name != "RIM"]
+    b, n = w / 2 * .82, pick(sides, 20, 8)
+    barrel = [(q + .016, b - .002), (q + .006, b + .003), (q - .012, b - .016), (q - .026, b - .045), (q - .040, b - .075), (q - .040, -b)]
+    ps.append(revolve("RIM", "rim", barrel, n, angle=50))
+    i, k = b - .085, b - (.165 if rear else .012)
+    a, z = ([(q - .034, i), (q - .055, i - .012), (q - .085, i - .045), (.185, k)], [(.187, k - .012), (q - .092, i - .056), (q - .060, i - .026), (q - .040, i - .014)]) if rear else \
+        ([(q - .034, i), (q - .050, i + .020), (q - .080, k - .014), (.190, k)], [(.187, k - .012), (q - .086, k - .028), (q - .058, i + .008), (q - .040, i - .012)])
+    P = rounded([*a, (.105, k), (.105, k - .012), *z], [0, .016, .016, .012, 0, 0, 0, 0, 0, 0], 4) if K.close() else np.array([*a, (.105, k), (.105, k - .012), z[0], z[-1]])
+    if not K.close():
+        ps.append(revolve("RIM", "rim", P, n, closed=True, angle=50))
+    else:
+        M = manifold(revolve("RIM", "rim", P, n, closed=True, angle=50))
+        for j in range(10):
+            e = 2 * math.pi * (j + .5) / 10
+            M = M - prism(cross(K.circle((q - .068) * math.cos(e), (q - .068) * math.sin(e), .022, 12)), SIDE, -.3, .3)
+        ps.append(shone(solid("RIM", "rim", M, 20), P, n))
+    for p in ps:
+        if p.mat == "rim":
+            p.mat = mat
+    return ps
+
+
 def wheel(mat):
     @drawn
     def make(v):
         R, w = v.tyre_r, v.tyre_w
         q = .286 * min(1.0, R / .52)
-        ps = steel_truck(q, w, K.close(), rear=v.driven and w < .35)
+        ps = truck_rim(q, w, v.driven and w < .35, mat) if X.near() else []
         if not X.near():
             ps = [X.turned("RIM", "rim", [(0, w * .30), (q * .95, w * .34), (q * .95, w * .30), (0, w * .26)], 7)]
-        for p in ps:
-            if p.mat == "rim":
-                p.mat = mat
+            ps[0].mat = mat
         return [truck_tyre(R, w, q), ps]
     return make
 
@@ -1129,7 +1179,7 @@ def _place(i, label, look, deep, weight):
 
 
 def _run(i, label, wheel_, weight):
-    return Run(i, label, None, weight=weight, asks=(*("wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "steer"), "n"), wheels=rows, steers=("front",), angle={"front": 42.0}, shapes={"wheel": wheel_, "tyre": "port_truck_inner", "axle": "port_truck_axle"})
+    return Run(i, label, None, weight=weight, asks=(*("wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "steer"), "n"), wheels=rows, steers=("front",), angle={"front": 40.0}, shapes={"wheel": wheel_, "tyre": "port_truck_inner", "axle": "port_truck_axle"})
 
 
 MODULES = (

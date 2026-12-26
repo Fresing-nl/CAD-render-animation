@@ -89,10 +89,10 @@ def d_hanger(v):
     for k in range(5):
         y = -.02 + (k - 2) * .068
         ps += few(rbox("VALVE COIL", "plastic", (.042, .046, .062), (.09, y, 1.54), .007, 1), tube("VALVE NUT", "zinc", [(.09, y, 1.57), (.09, y, 1.582)], .011, 6))
-        ps += few(K.hose([(.122, y, 1.46), (.150, y, 1.45), (.158, y + .02 * (k - 2), 1.40), (.150, y + .05 * (k - 2), 1.36), (.10, y + .055 * (k - 2), 1.345)], .0095, spline=4))
+        ps += few(K.hose([(.122, y, 1.46), (.150, y, 1.45), (.158, y + .02 * (k - 2), 1.40), (.150, y + .05 * (k - 2), 1.36), (.10, y + .055 * (k - 2), 1.345)], .0095, spline=3))
     for k in range(4):
         y = .20 + k * .030
-        ps += few(K.hose([(.09, .17, 1.48 - .0 * k), (.10 + k * .012, y + .06, 1.50 + k * .012), (.10 + k * .010, .60 + k * .02, 1.56 + k * .01), (.10 + k * .018, .92, 1.662), (.10 + k * .018, 1.06, 1.664)], .009, spline=4))
+        ps += few(K.hose([(.09, .17, 1.48 - .0 * k), (.10 + k * .012, y + .06, 1.50 + k * .012), (.10 + k * .010, .60 + k * .02, 1.56 + k * .01), (.10 + k * .018, .92, 1.662), (.10 + k * .018, 1.06, 1.664)], .009, spline=3))
     m = Model(ps)
     m.boxes = [((.07, 1.9, 1.0), (.035, 0, .70))]
     return m
@@ -203,7 +203,7 @@ def d_end(v):
     # warning stripes on its outer side
     where = K.plane(((x0 + x1) / 2, y0 + w + .0005, 0), (-1, 0, 0), (0, 0, 1))
     ps += X.stripes("STRIPES", [(-.105, .46), (.105, .46), (.105, 1.50), (-.105, 1.50)], where, .10, 1.0)
-    ps += few(K.hose([(.13, y0 - .13, 1.12), (.12, y0 - .20, 1.20), (.115, y0 - .19, 1.45), (.13, y0 - .135, 1.62)], .009, spline=4))
+    ps += few(K.hose([(.13, y0 - .13, 1.12), (.12, y0 - .20, 1.20), (.115, y0 - .19, 1.45), (.13, y0 - .135, 1.62)], .009, spline=3))
     m = Model(ps)
     m.boxes = [((.24, .22, 1.40), (.215, y0, .95))]
     return m
@@ -237,7 +237,7 @@ def d_head(v):
         lock(ps, y0, LOCK + .24)
         ps += [rbox("GUIDE PLATE", MAT, (.012, .26, .36), (xb - .010, y0, top - .20), .004, 1), rbox("GUIDE PLATE", MAT, (.14, .26, .012), (xb - .075, y0, top - .012), .004, 1)]
     # hoses down to the post, a cover with screws on the head's outer side
-    ps += few(K.hose([(xa + .02, y0 + k * .03, 2.18), (xa - .03, y0 + k * .03, 2.10), (.02, y0 + k * .03, 1.98), (.085, y0 + k * .03, 1.90), (.098, y0 + k * .03, 1.75)], .008, spline=4) for k in (-1, 0, 1))
+    ps += few(K.hose([(xa + .02, y0 + k * .03, 2.18), (xa - .03, y0 + k * .03, 2.10), (.02, y0 + k * .03, 1.98), (.085, y0 + k * .03, 1.90), (.098, y0 + k * .03, 1.75)], .008, spline=3) for k in (-1, 0, 1))
     ps += few(rbox("HEAD COVER", MAT, (.17, .006, .16), (.19, y0 + .090, LOCK - .01), .002, 1), [X.screw((.19 + a * .07, y0 + .093, LOCK - .01 + b * .065), (0, 1, 0), .009) for a in BOTH for b in BOTH])
     m = Model(ps)
     m.boxes = [((.42, .17, top - 1.9), (.185, y0, (top + 1.9) / 2))]
@@ -246,7 +246,7 @@ def d_head(v):
 
 def lock(ps, y, z):
     """A lock that lies in the side hole of a corner casting: its neck and its cross piece, turned to hold."""
-    ps += [tube("SIDE LOCK", "worn", [(BOX - .010, y, z), (BOX + .052, y, z)], .025, pick(16, 8, 4)), rbox("SIDE LOCK", "worn", (.030, .046, .092), (BOX + .048, y, z), .012, pick(3, 1, 0))]
+    ps += [tube("SIDE LOCK", "worn", [(BOX - .010, y, z), (BOX + .052, y, z)], .025, pick(16, 8, 4)), rbox("SIDE LOCK", "worn", (.030, .046, .092), (BOX + .048, y, z), pick(.010, 0, 0), pick(1, 0, 0))]
 
 
 def d_energy(v):
@@ -272,14 +272,14 @@ SHIFT, SLOPE = .60, .10
 def rig_of(n):
     def rig(v, base, at):
         c = goods.GOODS[v.load].size if v.load != "none" else None
-        rest = c[1] if c else SHORT
+        rest = c[1] if c else SHORT                              # a box it holds says how long it is
         q = lambda part, sizes, on, p, turn=(1, 1): Put("port_side_piece", {"part": part, "sizes": tuple(sizes)}, on, tuple(p), "tool", turn)      # noqa: E731
         N = [Node("spreader", "Spreader", base, tuple(at), "slide", lambda p, _a: p["shift"], (0.0, 1.0, 0.0))]
         Q = [q("hanger", (), base, at), q("middle", (), "spreader", at)]
         rams, lines = [], []
         for s, t in ((1, "left"), (-1, "right")):
             E = plus(at, 0, s * SHORT / 2, 0)
-            N += [Node(f"end_{t}", f"Spreader's {t} end", "spreader", E, "slide", lambda p, _a, s=s: s * (p["long"] - SHORT) / 2, (0.0, 1.0, 0.0)),
+            N += [Node(f"end_{t}", f"Spreader's {t} end", "spreader", E, "slide", lambda p, _a, s=s: s * (p.get("long", rest) - SHORT) / 2, (0.0, 1.0, 0.0)),
                   Node(f"head_{t}", f"Lock head, {t}", f"end_{t}", plus(E, .2, 0, 1.5), "slide", lambda p, _a, s=s: s * p["slope"])]
             f = 1 if s > 0 else 0
             Q += [q("end", (f,), f"end_{t}", E, (1, s)), q("head", (n,), f"head_{t}", E, (1, s))]
@@ -297,11 +297,11 @@ def rig_of(n):
             t_ = np.linspace(math.pi / 2, -math.pi / 2, 11)
             return [tuple(a), *[(a[0], y + r * math.cos(k), (a[2] + b[2]) / 2 + r * math.sin(k)) for k in t_], tuple(b)]
         lines.append(Line("spreader_chain", "Energy chain", base, way, "port_energy", {"wide": .10, "thick": .040}))
-        M = [Move("long", "Length of the box", SHORT, LONG, "m", .001, rest), Move("shift", "Box to the left", -SHIFT, SHIFT, "m", .01), Move("slope", "Left end higher", -SLOPE, SLOPE, "m", .01)]
+        M = [*([Move("long", "Length of the box", SHORT, LONG, "m", .001, rest)] if v.load == "none" else []), Move("shift", "Box to the left", -SHIFT, SHIFT, "m", .01), Move("slope", "Left end higher", -SLOPE, SLOPE, "m", .01)]
         marks = [(f"head_{t}", plus(at, .1, s * SHORT / 2, TOPS[n])) for s, t in ((1, "left"), (-1, "right"))]
         if c:
             z = LOCK + .058
-            N.append(Node("box", "Box it carries", "spreader", plus(at, BOX, 0, LOCK), "x", lambda p, _a: math.degrees(math.asin(2 * p["slope"] / (p["long"] - 2 * POST)))))
+            N.append(Node("box", "Box it carries", "spreader", plus(at, BOX, 0, LOCK), "x", lambda p, _a: math.degrees(math.asin(2 * p["slope"] / (p.get("long", rest) - 2 * POST)))))
             for k in range(n):
                 Q += load_put(v, "box", plus(at, BOX + .002, 0, z - c[2] + k * (c[2] + .002)))
         g = Rig(M, N, Q, rams, lines, marks=marks)

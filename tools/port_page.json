@@ -5,23 +5,956 @@
   "<b>What I need from you:</b> tick what is good, write a remark where something is not, then press Copy and paste it in the chat."
  ],
  "sections": [
-  {"id": "reach", "title": "Reach stacker, 45 t", "kind": "reach_stacker",
+  {
+   "id": "reach",
+   "title": "Reach stacker, 45 t",
+   "kind": "reach_stacker",
    "line": "Three sizes (wheelbase 6.0, 6.2 and 7.0 m), today's look and one from around 2010.",
    "pictures": [
-    ["rs_front", "As it drives", ["--size", "45", "--cam", "11,-14,3.0 -1.2,0,2.6 45 .72"]],
-    ["rs_rear", "From behind: engine side, tower, steps", ["--size", "45", "--cam", "-15.5,11,4.2 -2.0,0,2.3 48 .72"]],
-    ["rs_box", "With a 40 foot container", ["--size", "45", "--set", "tool_load=c40", "--pose", "raise=36,extend=1.5", "--cam", "17,-19,3.2 .4,0,4.0 42 .85"]],
-    ["rs_old", "The older look", ["--size", "45", "--set", "body=port_reach_old,place=port_cab_old,run=port_twin_old,arm=port_boom_old", "--colour", "RAL 2004", "--cam", "12,-13,3.2 -1.2,0,2.6 45 .72"]],
-    ["rs_low", "Boom down", ["--size", "45", "--pose", "raise=0,extend=0", "--cam", "0,-30,5 -.2,0,7.6 45 .85"]],
-    ["rs_half", "Half way", ["--size", "45", "--pose", "raise=33,extend=3.4", "--cam", "0,-30,5 -.2,0,7.6 45 .85"]],
-    ["rs_up", "Right up, extended", ["--size", "45", "--pose", "raise=65,extend=6.9", "--cam", "0,-30,5 -.2,0,7.6 45 .85"]],
-    ["rs_turn", "The frame turned 90 degrees, at 40 feet", ["--size", "45", "--pose", "raise=30,extend=2,turn=90,long=11.98", "--cam", "16,-15,6.0 2.4,0,5.0 45 .8"]],
-    ["rs_cab", "Cab, steps and hoses", ["--size", "45", "--cam", "2.4,-7.6,3.7 -2.7,0,2.5 50 .75"]],
-    ["rs_frame", "The container frame and its locks", ["--size", "45", "--cam", "8.0,-5.2,1.2 3.4,0,2.0 48 .72"]],
-    ["rs_grey", "Without colour, to judge the shape", ["--size", "45", "--grey", "--cam", "11,-14,3.0 -1.2,0,2.6 45 .72"]]
+    [
+     "rs_front",
+     "As it drives",
+     [
+      "--size",
+      "45",
+      "--cam",
+      "11,-14,3.0 -1.2,0,2.6 45 .72"
+     ]
+    ],
+    [
+     "rs_rear",
+     "From behind: engine side, tower, steps",
+     [
+      "--size",
+      "45",
+      "--cam",
+      "-15.5,11,4.2 -2.0,0,2.3 48 .72"
+     ]
+    ],
+    [
+     "rs_box",
+     "With a 40 foot container",
+     [
+      "--size",
+      "45",
+      "--set",
+      "tool_load=c40",
+      "--pose",
+      "raise=36,extend=1.5",
+      "--cam",
+      "17,-19,3.2 .4,0,4.0 42 .85"
+     ]
+    ],
+    [
+     "rs_old",
+     "The older look",
+     [
+      "--size",
+      "45",
+      "--set",
+      "body=port_reach_old,place=port_cab_old,run=port_twin_old,arm=port_boom_old",
+      "--colour",
+      "RAL 2004",
+      "--cam",
+      "12,-13,3.2 -1.2,0,2.6 45 .72"
+     ]
+    ],
+    [
+     "rs_low",
+     "Boom down",
+     [
+      "--size",
+      "45",
+      "--pose",
+      "raise=0,extend=0",
+      "--cam",
+      "0,-38,6 .8,0,9.2 45 .95"
+     ]
+    ],
+    [
+     "rs_half",
+     "Half way",
+     [
+      "--size",
+      "45",
+      "--pose",
+      "raise=33,extend=3.4",
+      "--cam",
+      "0,-38,6 .8,0,9.2 45 .95"
+     ]
+    ],
+    [
+     "rs_up",
+     "Right up, extended",
+     [
+      "--size",
+      "45",
+      "--pose",
+      "raise=65,extend=6.9",
+      "--cam",
+      "0,-38,6 .8,0,9.2 45 .95"
+     ]
+    ],
+    [
+     "rs_turn",
+     "The frame turned 90 degrees, at 40 feet",
+     [
+      "--size",
+      "45",
+      "--pose",
+      "raise=30,extend=2,turn=90,long=11.98",
+      "--cam",
+      "19,-18,6.5 3.2,0,5.0 45 .8"
+     ]
+    ],
+    [
+     "rs_cab",
+     "Cab, steps and hoses",
+     [
+      "--size",
+      "45",
+      "--cam",
+      "2.4,-7.6,3.7 -2.7,0,2.5 50 .75"
+     ]
+    ],
+    [
+     "rs_frame",
+     "The container frame and its locks",
+     [
+      "--size",
+      "45",
+      "--cam",
+      "8.6,-7,2.2 3.2,0,3.7 45 .75"
+     ]
+    ],
+    [
+     "rs_grey",
+     "Without colour, to judge the shape",
+     [
+      "--size",
+      "45",
+      "--grey",
+      "--cam",
+      "11,-14,3.0 -1.2,0,2.6 45 .72"
+     ]
+    ]
    ],
-   "table": [["Length over all, boom down", "12.29 m", "12.2 m"], ["Height, boom down", "4.66 m", "4.66 m"], ["Highest point, boom up", "18.9 m", "18.9 m"], ["Boom angle", "0 – 65°", "0 – 65°"], ["Frame turns", "+210 / -125°", "+210 / -125°"], ["Frame grows", "20 – 40 ft", "20 – 40 ft"], ["Wheelbase", "6.2 m", "6.2 m"]]}
+   "table": [
+    [
+     "Length over all, boom down",
+     "12.29 m",
+     "12.43 m"
+    ],
+    [
+     "Height, boom down",
+     "4.66 m",
+     "4.67 m"
+    ],
+    [
+     "Highest point, boom up and out",
+     "18.9 m",
+     "19.2 m"
+    ],
+    [
+     "Width over the front wheels",
+     "4.19 m",
+     "4.23 m"
+    ],
+    [
+     "Boom angle",
+     "0 – 65°",
+     "0 – 65°"
+    ],
+    [
+     "Frame turns",
+     "+210 / -125°",
+     "+210 / -125°"
+    ],
+    [
+     "Frame grows",
+     "20 – 40 ft",
+     "20 – 40 ft"
+    ],
+    [
+     "Wheelbase",
+     "6.2 m",
+     "6.2 m"
+    ]
+   ]
+  },
+  {
+   "id": "empty",
+   "title": "Empty container handler",
+   "kind": "empty_handler",
+   "line": "Stacks empty containers 5, 6, 7 or 8 high, held by their long side; today's look and one of the nineties; a frame for one box or for two at once.",
+   "pictures": [
+    [
+     "eh_front",
+     "6 high, as it drives",
+     [
+      "--size",
+      "6",
+      "--cam",
+      "12,-12,3.2 -1,0,3.6 42 1.0"
+     ]
+    ],
+    [
+     "eh_box",
+     "With an empty 40 foot container",
+     [
+      "--size",
+      "6",
+      "--set",
+      "tool_load=c40",
+      "--pose",
+      "lift=3",
+      "--cam",
+      "-15,-17,6 -.5,0,4.2 42 .9"
+     ]
+    ],
+    [
+     "eh_rear",
+     "From behind: cab, tilt cylinders, mast",
+     [
+      "--size",
+      "8",
+      "--cam",
+      "-10,-6.5,4.6 -2.2,0,2.4 48 .8"
+     ]
+    ],
+    [
+     "eh_old",
+     "The older look",
+     [
+      "--size",
+      "5",
+      "--set",
+      "run=port_twin_old,body=port_truck_old,place=port_cab_old",
+      "--colour",
+      "RAL 2004",
+      "--cam",
+      "12,-12,3.2 -1,0,3.4 42 1.0"
+     ]
+    ],
+    [
+     "eh_low",
+     "Low",
+     [
+      "--size",
+      "6",
+      "--pose",
+      "lift=0",
+      "--cam",
+      "15,-21,6 0,0,8.6 45 1.2"
+     ]
+    ],
+    [
+     "eh_half",
+     "Half way",
+     [
+      "--size",
+      "6",
+      "--pose",
+      "lift=6.9",
+      "--cam",
+      "15,-21,6 0,0,8.6 45 1.2"
+     ]
+    ],
+    [
+     "eh_up",
+     "Right up",
+     [
+      "--size",
+      "6",
+      "--pose",
+      "lift=13.8",
+      "--cam",
+      "15,-21,6 0,0,8.6 45 1.2"
+     ]
+    ],
+    [
+     "eh_frame",
+     "The frame's hooks and end posts",
+     [
+      "--size",
+      "6",
+      "--pose",
+      "lift=1",
+      "--cam",
+      "6.5,-6.5,2.6 .8,-1.2,2.0 45 .75"
+     ]
+    ],
+    [
+     "eh_grey",
+     "Without colour, to judge the shape",
+     [
+      "--size",
+      "6",
+      "--grey",
+      "--cam",
+      "12,-12,3.2 -1,0,3.6 42 1.0"
+     ]
+    ]
+   ],
+   "table": [
+    [
+     "Mast lowered: 5 / 6 / 7 / 8 high",
+     "7.47 / 8.77 / 10.12 / 11.40 m",
+     "the same"
+    ],
+    [
+     "Locks at the top",
+     "13.50 / 16.10 / 18.76 / 21.40 m",
+     "the same"
+    ],
+    [
+     "Highest point",
+     "13.74 / 16.34 / 19.00 / 21.82 m",
+     "13.75 / 16.35 / 19.00 / 21.65 m"
+    ],
+    [
+     "Width in front",
+     "3.5 / 3.5 / 4.0 / 4.2 m",
+     "the same"
+    ],
+    [
+     "Length",
+     "6.15 / 6.15 / 6.65 / 6.35 m",
+     "6.23 / 6.23 / 6.73 / 6.53 m"
+    ],
+    [
+     "Wheelbase",
+     "4.0 / 4.0 / 4.5 / 4.5 m",
+     "the same"
+    ],
+    [
+     "Mast tilts",
+     "3° forward, 6° back",
+     "the same"
+    ]
+   ]
+  },
+  {
+   "id": "laden",
+   "title": "Container forklift, 37 and 45 t",
+   "kind": "container_forklift",
+   "line": "A heavy forklift with a frame on top for full containers, 3 or 4 high; today's look and one of the nineties.",
+   "pictures": [
+    [
+     "cf_front",
+     "37 t, as it drives",
+     [
+      "--size",
+      "37",
+      "--cam",
+      "11,-12,3.6 -.6,0,2.8 42 .8"
+     ]
+    ],
+    [
+     "cf_box",
+     "With a full 40 foot container",
+     [
+      "--size",
+      "37",
+      "--set",
+      "tool_load=c40",
+      "--pose",
+      "lift=1.5",
+      "--cam",
+      "-14,-16,5.5 -.5,0,2.9 42 .8"
+     ]
+    ],
+    [
+     "cf_rear",
+     "From behind",
+     [
+      "--size",
+      "45",
+      "--cam",
+      "-12,8,4.4 -2,0,2.4 45 .75"
+     ]
+    ],
+    [
+     "cf_old",
+     "The older look",
+     [
+      "--size",
+      "37",
+      "--set",
+      "run=port_twin_old,body=port_truck_old,place=port_cab_old",
+      "--colour",
+      "RAL 1003",
+      "--cam",
+      "11,-12,3.6 -.6,0,2.8 42 .8"
+     ]
+    ],
+    [
+     "cf_low",
+     "Low",
+     [
+      "--size",
+      "37",
+      "--pose",
+      "lift=0",
+      "--cam",
+      "12,-17,5 0,0,5.6 45 1.0"
+     ]
+    ],
+    [
+     "cf_half",
+     "Half way",
+     [
+      "--size",
+      "37",
+      "--pose",
+      "lift=3.6",
+      "--cam",
+      "12,-17,5 0,0,5.6 45 1.0"
+     ]
+    ],
+    [
+     "cf_up",
+     "Right up",
+     [
+      "--size",
+      "37",
+      "--pose",
+      "lift=7.2",
+      "--cam",
+      "12,-17,5 0,0,5.6 45 1.0"
+     ]
+    ],
+    [
+     "cf_long",
+     "The frame at 40 feet, its cylinders out",
+     [
+      "--size",
+      "37",
+      "--pose",
+      "lift=1,long=11.98",
+      "--cam",
+      "9,-11,6.0 1.4,0,3.2 40 .75"
+     ]
+    ],
+    [
+     "cf_grey",
+     "Without colour, to judge the shape",
+     [
+      "--size",
+      "37",
+      "--grey",
+      "--cam",
+      "11,-12,3.6 -.6,0,2.8 42 .8"
+     ]
+    ]
+   ],
+   "table": [
+    [
+     "Mast lowered: 3 / 4 high",
+     "6.15 / 7.60 m",
+     "the same"
+    ],
+    [
+     "Locks at the top",
+     "9.5 / 12.4 m",
+     "the same"
+    ],
+    [
+     "Highest point",
+     "11.40 / 14.30 m",
+     "11.27 / 14.17 m"
+    ],
+    [
+     "Width in front",
+     "4.16 m",
+     "4.16 m"
+    ],
+    [
+     "Length, 37 / 45 t",
+     "9.76 / 10.25 m",
+     "10.0 / 10.5 m"
+    ],
+    [
+     "Cab roof, 37 / 45 t",
+     "3.66 / 4.50 m",
+     "the same"
+    ],
+    [
+     "Frame: forward, sideways, slope",
+     "0.24 m, ± 0.2 m, ± 5°",
+     "the same"
+    ]
+   ]
+  },
+  {
+   "id": "logs",
+   "title": "Log and pipe handler",
+   "kind": "log_handler",
+   "line": "Forks below, arms that close from above; for logs of 6 m or pipes of 12 m.",
+   "pictures": [
+    [
+     "lh_logs",
+     "With logs",
+     [
+      "--set",
+      "tool_load=heap_logs",
+      "--cam",
+      "11,-12,3.4 -.6,0,2.4 42 .75"
+     ]
+    ],
+    [
+     "lh_pipes",
+     "With pipes of 12 m",
+     [
+      "--set",
+      "tool_load=heap_pipes",
+      "--pose",
+      "lift=.8",
+      "--cam",
+      "15,-16,4.4 0,0,2.6 42 .75"
+     ]
+    ],
+    [
+     "lh_empty",
+     "Empty, arms half open",
+     [
+      "--cam",
+      "9,-9,3.0 -.2,0,2.4 45 .8"
+     ]
+    ],
+    [
+     "lh_old",
+     "The older look",
+     [
+      "--size",
+      "25",
+      "--set",
+      "run=port_twin_old,body=port_truck_old,place=port_cab_old,tool_load=heap_pipes",
+      "--colour",
+      "RAL 1007",
+      "--pose",
+      "lift=.6",
+      "--cam",
+      "13,-15,4 0,0,2.4 42 .75"
+     ]
+    ],
+    [
+     "lh_open",
+     "Arms open",
+     [
+      "--pose",
+      "close=0",
+      "--cam",
+      "8,-13,2.8 .2,0,2.6 42 .85"
+     ]
+    ],
+    [
+     "lh_shut",
+     "Arms closed",
+     [
+      "--pose",
+      "close=84",
+      "--cam",
+      "8,-13,2.8 .2,0,2.6 42 .85"
+     ]
+    ],
+    [
+     "lh_up",
+     "Lifted right up, tilted back",
+     [
+      "--set",
+      "tool_load=heap_logs",
+      "--pose",
+      "lift=5.4,tilt=6",
+      "--cam",
+      "17,-20,4 0,0,4.8 42 1.0"
+     ]
+    ],
+    [
+     "lh_grey",
+     "Without colour, to judge the shape",
+     [
+      "--grey",
+      "--cam",
+      "9,-9,3.0 -.2,0,2.4 45 .8"
+     ]
+    ]
+   ],
+   "table": [
+    [
+     "Wheelbase: 25 / 33 / 42 t",
+     "4.25 / 4.75 / 5.5 m",
+     "the same"
+    ],
+    [
+     "Width",
+     "no figure in the sheet",
+     "3.62 / 4.16 / 4.16 m, my estimate"
+    ],
+    [
+     "Mast lowered",
+     "no figure in the sheet",
+     "5.00 / 5.40 / 5.40 m, my estimate"
+    ],
+    [
+     "Lift",
+     "no figure in the sheet",
+     "4.60 / 5.40 / 5.40 m, my estimate"
+    ]
+   ]
+  },
+  {
+   "id": "tractor",
+   "title": "Terminal tractor with its trailers",
+   "kind": "terminal_tractor",
+   "line": "4x2 for the yard and 4x4 for a ship's ramp; diesel or electric; today's look and one of the nineties. Two trailers: one for containers, a low one for anything heavy.",
+   "pictures": [
+    [
+     "tt_box",
+     "With a container trailer",
+     [
+      "--set",
+      "tool=port_yard_trailer,tool_load=box",
+      "--cam",
+      "10,-14,3.4 -6.5,0,1.9 40 .6"
+     ]
+    ],
+    [
+     "tt_alone",
+     "The tractor alone",
+     [
+      "--set",
+      "tool=none",
+      "--cam",
+      "6,-6,2.4 -1.3,0,1.55 45 .7"
+     ]
+    ],
+    [
+     "tt_rear",
+     "From behind: coupling plate, platform, hose board",
+     [
+      "--set",
+      "tool=none",
+      "--cam",
+      "-8.5,5.5,3.0 -1.6,0,1.4 45 .7"
+     ]
+    ],
+    [
+     "tt_electric",
+     "Electric",
+     [
+      "--set",
+      "tool=none,drive=port_tractor_electric",
+      "--colour",
+      "RAL 9016",
+      "--cam",
+      "6,6,2.4 -1.3,0,1.55 45 .7"
+     ]
+    ],
+    [
+     "tt_old",
+     "The older look",
+     [
+      "--set",
+      "body=port_tractor_old,place=port_tractor_cab_old,run=port_tractor_run_old,tool=none",
+      "--colour",
+      "RAL 9010",
+      "--cam",
+      "6,-6,2.4 -1.3,0,1.55 45 .7"
+     ]
+    ],
+    [
+     "tt_roll",
+     "4x4 with a roll trailer and steel coils",
+     [
+      "--size",
+      "4x4",
+      "--set",
+      "tool=port_roll_trailer,tool_load=coil",
+      "--colour",
+      "RAL 2004",
+      "--cam",
+      "9,-13,3.6 -7,0,1.2 40 .6"
+     ]
+    ],
+    [
+     "tt_low",
+     "Plate low",
+     [
+      "--set",
+      "tool=port_yard_trailer",
+      "--pose",
+      "lift=0",
+      "--cam",
+      "-3,-9,2.0 -3.6,0,1.4 45 .6"
+     ]
+    ],
+    [
+     "tt_up",
+     "Plate up: the trailer's legs come off the ground",
+     [
+      "--set",
+      "tool=port_yard_trailer",
+      "--pose",
+      "lift=.45",
+      "--cam",
+      "-3,-9,2.0 -3.6,0,1.4 45 .6"
+     ]
+    ],
+    [
+     "tt_turn",
+     "Turned under its trailer",
+     [
+      "--set",
+      "tool=port_yard_trailer",
+      "--pose",
+      "lift=.2,turn=70,steer=40",
+      "--cam",
+      "9,-9,7 -4,0,1.0 40 .7"
+     ]
+    ],
+    [
+     "tt_grey",
+     "Without colour, to judge the shape",
+     [
+      "--set",
+      "tool=none",
+      "--grey",
+      "--cam",
+      "6,-6,2.4 -1.3,0,1.55 45 .7"
+     ]
+    ]
+   ],
+   "table": [
+    [
+     "Length, without hook and tow jaw",
+     "5.60 m",
+     "5.66 m"
+    ],
+    [
+     "Width",
+     "2.53 m",
+     "2.53 m"
+    ],
+    [
+     "Height of the cab",
+     "3.23 m",
+     "3.23 m"
+    ],
+    [
+     "Wheelbase",
+     "3.30 m",
+     "3.30 m"
+    ],
+    [
+     "Coupling plate above the ground",
+     "1.187 m",
+     "1.187 m"
+    ],
+    [
+     "Container trailer",
+     "14.2 × 2.82 m",
+     "14.2 × 2.82 m"
+    ]
+   ]
+  },
+  {
+   "id": "crane",
+   "title": "Mobile harbour crane",
+   "kind": "harbour_crane",
+   "line": "Three sizes: 42, 124 and 154 t. A round tower with its cylinder above the boom, and a box tower with the cylinder below. It is a picture: no load chart, never for a lifting plan.",
+   "pictures": [
+    [
+     "hc_front",
+     "The 124 t crane, 59 m high as it stands here",
+     [
+      "--cam",
+      "60,-70,14 8,0,27 40 1.2"
+     ]
+    ],
+    [
+     "hc_house",
+     "Its house, tower, cab and wheels",
+     [
+      "--cam",
+      "24,-26,5 -1,0,9 40 1.0"
+     ]
+    ],
+    [
+     "hc_box",
+     "The box tower, 154 t",
+     [
+      "--size",
+      "154",
+      "--set",
+      "arm=port_mhc_boom_box,place=port_mhc_cab_box",
+      "--cam",
+      "36,-38,16 2,0,14 40 1.0"
+     ]
+    ],
+    [
+     "hc_42",
+     "The small one, 42 t",
+     [
+      "--size",
+      "42",
+      "--cam",
+      "45,-50,10 5,0,12 40 1.0"
+     ]
+    ],
+    [
+     "hc_low",
+     "Boom low",
+     [
+      "--pose",
+      "raise=17.5",
+      "--cam",
+      "18,-100,16 16,0,28 40 .85"
+     ]
+    ],
+    [
+     "hc_half",
+     "Half way",
+     [
+      "--pose",
+      "raise=48",
+      "--cam",
+      "18,-100,16 16,0,28 40 .85"
+     ]
+    ],
+    [
+     "hc_up",
+     "Right up",
+     [
+      "--pose",
+      "raise=79.5",
+      "--cam",
+      "18,-100,16 16,0,28 40 .85"
+     ]
+    ],
+    [
+     "hc_cab",
+     "The cab in the tower",
+     [
+      "--cam",
+      "11,-9,25.5 0,0,24 40 .8"
+     ]
+    ],
+    [
+     "hc_drive",
+     "Ready to drive: feet up and in, wheels steered",
+     [
+      "--pose",
+      "out=0,legs=0,steer=30",
+      "--cam",
+      "22,-18,6 0,0,2.6 42 .6"
+     ]
+    ],
+    [
+     "hc_grey",
+     "Without colour, to judge the shape",
+     [
+      "--grey",
+      "--cam",
+      "36,-40,12 2,0,16 40 1.1"
+     ]
+    ]
+   ],
+   "table": [
+    [
+     "Reach, 124 t",
+     "11 – 48 m",
+     "11 – 48 m"
+    ],
+    [
+     "Top of the tower",
+     "32.8 m",
+     "32.8 m"
+    ],
+    [
+     "Boom's pin",
+     "17.8 m",
+     "17.8 m"
+    ],
+    [
+     "Driver's eye",
+     "24 m",
+     "24 m"
+    ],
+    [
+     "Feet apart",
+     "12.5 × 12.5 m",
+     "12.5 × 12.5 m"
+    ],
+    [
+     "Carriage",
+     "20 × 6 m, 16 pairs of wheels",
+     "20 × 6 m, 16 pairs of wheels"
+    ]
+   ]
+  }
  ],
- "left": ["Forklifts with forks over 45 t: a handful are built a year.", "Side loaders and straddle carriers: other machines altogether, not in the task.", "The handler for scrap and bulk with a cab that rises: another task (0908d) has it.", "Reach stackers for barges with a bent boom: rare."],
- "links": []
+ "left": [
+  "Forklifts with forks over 45 t: a handful are built a year.",
+  "Side loaders and straddle carriers: other machines altogether, not in the task.",
+  "The handler for scrap and bulk with a cab that rises: another task (0908d) has it.",
+  "Reach stackers for barges with a bent boom: rare."
+ ],
+ "links": [
+  [
+   "Reach stacker, maker's sheet",
+   "https://www.konecranes.com/sites/default/files/download/kc-td-liftace-rs-01.pdf",
+   "sizes and drawing"
+  ],
+  [
+   "Older reach stackers",
+   "https://www.konecranes.com/sites/default/files/download/konecranes_brochure_lifttrucks_rst_en_2015.pdf",
+   "photos and class table"
+  ],
+  [
+   "Empty container handler, maker's sheet",
+   "https://www.konecranes.com/sites/default/files/download/kc-td-liftace-ech-01.pdf",
+   "sizes and drawing"
+  ],
+  [
+   "Container lift trucks",
+   "https://www.konecranes.com/sites/default/files/download/konecranes_brochure_lifttrucks_clt_en_0.pdf",
+   "empty and full, sizes and photos"
+  ],
+  [
+   "Lift trucks, class table",
+   "https://konecranes.com/sites/default/files/2019-06/Konecranes%20Stapler.pdf",
+   "load and wheelbase of the log handlers"
+  ],
+  [
+   "Terminal tractor YT223",
+   "https://www.terbergspecialvehicles.com/en/products/terminal-tractors/",
+   "sizes"
+  ],
+  [
+   "Terminal tractor TT7",
+   "https://www.kalmarglobal.com/493355/contentassets/6d68c7b3a85c41e0b5edd28a305c26a8/kalmar-tt7-brochure.pdf",
+   "36 t, lift of the plate"
+  ],
+  [
+   "4x4 tractor",
+   "https://issuu.com/nc-nielsen.dk/docs/terberg_rt223_-_4x4_uk",
+   "for roll trailers"
+  ],
+  [
+   "Roll trailer 40 ft, 100 t",
+   "https://forkliftcenter.com/forklifts/files/1080-SpecificationRT40100T-8298-n5n.pdf",
+   "sizes"
+  ],
+  [
+   "Photos of terminal tractors",
+   "https://commons.wikimedia.org/wiki/Category:Terminal_tractors",
+   "Wikimedia"
+  ],
+  [
+   "Mobile harbour crane, brochure",
+   "https://assets-cdn.liebherr.com/versions/bfccc242-01b5-4f49-a315-2e9c54a6ea1f/original/",
+   "sizes, photos"
+  ]
+ ]
 }

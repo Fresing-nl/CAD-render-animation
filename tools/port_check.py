@@ -91,9 +91,13 @@ def hits(kind, n=0, more=""):
         for said, pose, cl, h, lo in pool.map(look, jobs, chunksize=2):
             for c in cl:
                 bad["DOES NOT GO " + c].append((0, said, pose))
+            if cl:                                                     # the app refuses it: what touches then is why
+                continue
             for a, deep in h:
                 bad["IN EACH OTHER " + a].append((deep, said, pose))
             for a, gap in lo:
+                if a == "BEACON FOOT / BEACON":                         # its bulb, held by the glass (not looked at)
+                    continue
                 bad["LOOSE " + a].append((gap, said, pose))
     print(len(jobs), "machines looked at")
     for k, v in sorted(bad.items(), key=lambda q: -len(q[1])):
