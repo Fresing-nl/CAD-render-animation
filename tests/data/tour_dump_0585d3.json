@@ -8,7 +8,7 @@
    ],
    "build": "build_crane",
    "added": "0.2.47",
-   "changed": "0.2.689"
+   "changed": "0.2.692"
   },
   {
    "id": "looks",
@@ -8064,7 +8064,7 @@
   "crane": {
    "fp": "7bc7737da71b33cb",
    "added": "0.2.47",
-   "changed": "0.2.689",
+   "changed": "0.2.692",
    "models": [
     "test_crane_a.step"
    ],

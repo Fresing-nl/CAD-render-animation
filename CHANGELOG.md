@@ -5,6 +5,28 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.692 – 26 Dec 2026 – Lifting at sea: the ship's motion counts, and what is left out is said (0833d) · More rows on the time line (0856f)
+
+### Lifting at sea: the ship's motion counts, and what is left out is said (task 0833d)
+
+- **8 Lifting plan > Lift path & checks**: with vessel motion on, **Check along the path** takes the ship's motion into the
+  **Clearance**: the smallest gap to a quay, a platform or another ship over the whole film, with its frame. Before, it
+  measured at the one frame you were looking at and could say amber where the film turned red.
+- A short film is not enough waves: the closest poses are also held over 2 minutes of the same waves, and the row says when
+  that comes closer.
+- The result is no longer "out of date" only because you show another frame of a ship that moves.
+- The panel, the plan sheet and the gear list say in one line that the ship's motion is **not** in the loads (crane use,
+  line pull, slings and gear) and that an offshore lift needs its own calculation by a competent person.
+- A plan checked at sea with an older version asks for the check once more.
+
+### More rows on the time line (task 0856f)
+
+- **More rows** in the time line's header: one click makes it high enough for a row per track, with labels, cards and music, at
+  most half the window. **Fewer rows** puts back the height it had. Also at 125, 150 and 200 % text size.
+- Your choice is kept for every project. A height you drag yourself stays as it is.
+- A time line that was folded opens; one that was closed comes back with **6 Animation > More rows on the time line**.
+- When a row you drag from **Add to the animation** has no room on the time line, the words name the button.
+
 ## 0.2.691 – 26 Dec 2026 – The plan counts a shackle that is pulled sideways (0833b) · Tyres that squash, motion blur for a drive (0847e) · Two real truck cabs (0883b) · Two more truck cabs, and parts to change on them (0883c) · Two more truck cabs, with parts to choose (0883d) · Closed truck bodies (0883g) · Truck bodies: open and tipping (0883h) · Cranes on the truck (0883j) · Paint for trucks, bodies, trailers and vans (0883k) · Random trucks that make sense (0883l) · Trailers put together from parts: the frame (0884a) · The large van, drawn again (0887b) · The medium and the electric van, drawn again (0887c) · Buses and coaches put together from parts: the frame (0888a) · The new vehicles in one update (with 0887a, 0891a, 0891h, 0903a, 0905a, 0905e, 0908a) (0915) · Wheels move while you drive (0916b) · Learning hub: less text above Go and Next (0917)
 
 ### The plan counts a shackle that is pulled sideways (task 0833b)

@@ -5758,7 +5758,7 @@
   {
    "id": "anim.more_rows",
    "title": "More rows on the time line: a row for everything in the film",
-   "since": "next",
+   "since": "0.2.692",
    "modes": [
     "full"
    ],

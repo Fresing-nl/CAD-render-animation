@@ -1910,7 +1910,7 @@ def anim_add_drag(ctx):
     return f"six drags = six clicks; nothing written before the release; a mouse move beside 60 keys {ms:.1f} ms"
 
 
-@line("anim.more_rows", "More rows on the time line: a row for everything in the film", "next",
+@line("anim.more_rows", "More rows on the time line: a row for everything in the film", "0.2.692",
       what="Task 0856f: a film with a pose, two cameras, two joints at the same time and a title card – on the app's low time "
            "line not all of it shows and a drag names the button; at the height More rows gives, every row stands there with "
            "its name, at 100, 125, 150 and 200 % text size and never over half the window", order=2516)

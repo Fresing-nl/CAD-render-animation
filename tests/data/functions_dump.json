@@ -9193,7 +9193,7 @@
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "next",
+"changed": "0.2.692",
 "workspaces": [
 "lifting"
 ],
@@ -9245,7 +9245,7 @@
 ],
 "lesson": "",
 "since": "0.2.275",
-"changed": "next",
+"changed": "0.2.692",
 "workspaces": [
 "lifting"
 ],
@@ -10461,7 +10461,7 @@
 "anim.more_rows"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.692",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
