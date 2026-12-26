@@ -332,11 +332,10 @@ def paint(b, v, parts, tree, h=.30):
     """Her name, port and draught figures."""
     if light():
         return
-    x = b.stern + {"slanted": .50, "landing": .36}.get(v.bow, .74) * b.length
-    z = float(b.at(x)[1][1]) * .52
-    if v.fender == "collar":
-        x, h = b.stern + .80 * b.length, .9 * h
-        z = float(b.at(x)[1][1]) * .40
+    x = b.stern + (.82 if v.fender == "collar" else {"slanted": .50, "landing": .36}.get(v.bow, .74)) * b.length
+    zs = b.at(x)[1]
+    lo, hi = float(zs[3]), min(float(zs[2]), float(zs[1]) - (.72 if v.fender == "collar" else .28))          # on one plate: between the knuckle and the line over it
+    z, h = (lo + hi) / 2, min(h, .70 * (hi - lo))
     for s in (1, -1):
         parts += K.letters(v.name, h, F.on_side(tree, x, z, s), "mark", "NAME")
         parts += F.draught_marks(tree, b.stern + .93 * b.length, -.9 * b.draught, .5, s)

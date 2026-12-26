@@ -79,7 +79,7 @@ def nose(b, e, w, n, px=2.5, py=3.2):
     turn = np.abs(np.diff(np.unwrap(np.arctan2(d[:, 1], d[:, 0]))))
     far = np.r_[0, np.cumsum(np.linalg.norm(d, axis=1))]
     way = far / far[-1] + np.r_[0, 0, np.cumsum(turn)] / max(turn.sum(), 1e-9)
-    return [tuple(q) for q in np.stack([np.interp(np.linspace(0, way[-1], n), way, P[:, k]) for k in (0, 1)], 1)[1:]]
+    return [tuple(q) for q in np.stack([np.interp(np.linspace(.5 / (n - .5), 1, n) * way[-1], way, P[:, k]) for k in (0, 1)], 1)]                      # (the first one half a step from the middle: its mirror is the next)
 
 
 def roof(parts, T, z, crown=.10, over=.16, trim="trim"):
@@ -89,9 +89,9 @@ def roof(parts, T, z, crown=.10, over=.16, trim="trim"):
     out = lambda d, B=B: K.ring_out(B, d)                                                   # noqa: E731
     L = [(out(.02), z - .02), (out(over), z + .02), (out(over * .62), z + .17), (out(over * .3), z + .19)]
     for k, (lo, hi) in enumerate(zip(L[:-1], L[1:])):
-        parts.append(part("ROOF EDGE" if k == 1 else "ROOF", trim if k == 1 else "house", *H.arrays(loft(lo[0], hi[0], lo[1], hi[1])), 26))
+        parts.append(part("ROOF EDGE" if k == 1 else "ROOF", trim if k == 1 else "house", *H.arrays(loft(lo[0], hi[0], lo[1], hi[1])), 26 if k == 1 else 10))
     C = rounded(K.ccw(T), .80, by(9, 5, 2))
-    u = np.linspace(0, 1, by(9, 5, 2))
+    u = np.linspace(0, 1, by(12, 5, 2)) ** 1.5
     rows = [K.ring_out(C, .03 - .66 * q) for q in u]                                          # it rises quickly at its edge and runs out level
     hs = z + .185 + (crown + .005) * np.sin(u * math.pi / 2)
     V = E([(*p, h) for r, h in zip(rows, hs) for p in r])
@@ -366,7 +366,11 @@ def _one(v):
     x = {"pilot": p.aft + .95, "crew": p.aft + 1.0, "rescue": p.aft + .75, "patrol": p.aft + .95, "survey": max(p.mid, p.aft + 1.0)}.get(v.style, p.aft + 1.7)
     mast(v, p, parts, moves, lamps, x, p.top)
     on_roof(v, p, parts)
-    return Model(K.dressed(K.seen(parts)), (), lamps, moves, [((p.front - 1.2, sg * (p.w + .005), s.sill * .8), (0, sg, 0), 1.2, .2) for sg in (1, -1)])
+    parts = K.dressed(K.seen(parts))
+    if v.style not in ("cutter", "bridge"):                                                   # the small ones' houses come out of a mould: no plates, no seams
+        for q in parts:
+            q.mat = "house" if q.mat == "walls" else q.mat
+    return Model(parts, (), lamps, moves, [((p.front - 1.2, sg * (p.w + .005), s.sill * .8), (0, sg, 0), 1.2, .2) for sg in (1, -1)])
 
 
 def _far(v):

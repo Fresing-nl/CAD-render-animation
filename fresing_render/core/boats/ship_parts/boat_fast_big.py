@@ -374,7 +374,8 @@ def tier(v, t, parts, moves, top):
             c.bits += K.wall_box(wl, u(.40 * wl.w), .75, .34, .48, .16, "red", None) + K.buoy(tuple(wl.space(E([[u(.62 * wl.w), 1.25]]), .02)[0]), tuple(wl.n), .30)
             if v.style == "cutter":
                 c.bits += K.louvre(wl, u(.74 * wl.w) - .45, .9, .9, 1.0)
-            c.bits += K.letters(v.name, .34, lambda a, b_, q=wl, m=u(.17 * wl.w): (q.space(E([m + a, h * .28 + b_]), .002), q.n), "mark", "LETTERS")
+            else:                                                                                  # (the patrol vessel's name stands on her bow: here it would lie behind the rail)
+                c.bits += K.letters(v.name, .34, lambda a, b_, q=wl, m=u(.17 * wl.w): (q.space(E([m + a, h * .28 + b_]), .002), q.n), "mark", "LETTERS")
     aft = c.wall(0, n - 1)
     f = K.face((t.aft - .02, .55, 0), (0, -1, 0), (0, 0, 1), 1.1, h - .05)                             # the way out aft, in an upright casing
     c.leaf(f, None, .55, .15, .76, 1.80, "door_tier_aft", title="Door aft")
