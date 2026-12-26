@@ -118,7 +118,7 @@ def rig(v, base) -> Rig:
     else:
         px, pz = at1(RAISE)
         for q, t in ((1, "left"), (-1, "right")):
-            rams.append(Ram(f"raise_{t}", f"Boom cylinder, {t}", (base, (low[0], y + q * yb, low[1])), ("boom", (px, y + q * yb, pz)), r1))
+            rams.append(Ram(f"raise_{t}", f"Boom cylinder, {t}", (base, (low[0], y + q * yb, low[1])), ("boom", (px, y + q * yb, pz)), r1, (0.0, -1.0, 0.0)))      # (its pipe on the side one sees)
         across = [("boom", px, pz)]
         fx, fz = at1(STICK_RAM)
         stick_foot = ("boom", (fx, y, fz))                            # (its ears are drawn with the boom)
@@ -140,7 +140,19 @@ def rig(v, base) -> Rig:
         start = (base, (x - (.32 - .05 * (j > 1)) * s, y + q * a * s, z - .16 * s)) if deep else (base, (x - .14 * s - min(.08, .4 * max(s - 1, 0)), y + q * (a - .05) * s, z + .24 * s + .13))
         lines.append(hose(f"boom_hose_{j + 1}", "Hose to the boom", base, start, (-.12, 0, 1) if deep else (.4, 0, 1), foot, (-1, 0, .1) if two else (-1, 0, -.75) if deep else (-1, 0, .15), .020 * max(s, .5), 1.05))
         ya = (w / 2 + (.035 if j < 2 else .078) * s) if not off else ws / 2 + .10 * s
-        lines.append(hose(f"stick_hose_{j + 1}", "Hose to the stick", last, (last, (x1 - (.62 if j < 2 else .54) * s, y + q * ya, z + (.155 if j < 2 else .10) * s)), (1, 0, .35), ("stick", (x1 + (.44 if j < 2 else .54) * s, y + q * (ws / 2 + (.045 if j < 2 else .085) * s), z + (.26 if j < 2 else .20) * s)), (-.25, 0, 1), (.0175 if j < 2 else .015) * max(s, .5), 1.10))
+        lines.append(hose(f"stick_hose_{j + 1}", "Hose to the stick", last, (last, (x1 - (.62 if j < 2 else .54) * s, y + q * ya, z + (.155 if j < 2 else .10) * s)), (1, 0, .35 if j < 2 else -.35), ("stick", (x1 + (.44 if j < 2 else .54) * s, y + q * (ws / 2 + (.045 if j < 2 else .085) * s), z + (.26 if j < 2 else .20) * s)), (-.25, 0, 1), (.0195 if j < 2 else .014) * max(s, .5), 1.08 if j < 2 else 1.22))
+    if deep:                                                          # to both cylinders of the boom, and to the bucket's
+        for c in rams:
+            if c.id.startswith("raise"):
+                m_ = 1 if c.a[1][1] > y else -1
+                puts += [Put("foot_pipes", {"r": round(r1, 4), "side": m_}, base, c.a[1], "arm")] if s > .5 else []
+                for j, (u, t, w_) in enumerate(((3.3, .30, 1.0), (2.2, -.30, 1.0))):
+                    end = (base, (c.a[1][0] + 2.2 * r1, c.a[1][1] - m_ * PIPE_IN * r1, c.a[1][2] - (1.70 - .84 * j) * r1))
+                    lines.append(on_barrel(hose(f"ram_hose_{c.id}_{j + 1}", "Hose to the boom's cylinder", base, end, (1, 0, -.15), (BARREL, (u * r1, m_ * t * r1, w_ * r1)), (0, 0, 1), .0165 * s, 1.0), c))
+            elif c.id == "curl" and not off:
+                for q in BOTH:
+                    end = ("stick", (x1 + .42 * s, y + q * (ws / 2 - .012 * s + .035 * s), z + .60 * s))
+                    lines.append(on_barrel(hose(f"curl_hose_{1 if q > 0 else 2}", "Hose to the bucket's cylinder", "stick", end, (-.2, 0, 1), (BARREL, (1.9 * r3, q * .30 * r3, 1.0 * r3)), (0, q * .5, 1), .0135 * s, 1.12), c))
     moves = [MOVES[0], *([MOVES[1]] if two else []), *([MOVES[2]] if off else []), MOVES[3], MOVES[4]]
     T = lambda q: ("stick", (x1 + q[0] * s, y, z + q[1] * s))         # noqa: E731
     marks = [("boom", (x + crook, y, z + up + h * .5)), (last, (x1, y, z)), ("stick", (xe, y, z)), T((-.92, .34)), T((-.70, .573)), T((-.364, .652)), T((CURL_RAM[0], CURL_RAM[1] + .08)), ("rocker", (P(k["arm"])[0] + .06 * s, y, P(k["arm"])[2] + .06 * s))]
@@ -152,6 +164,29 @@ def rig(v, base) -> Rig:
         feels = [("boom", (at1(a)[0], y + q * yb, at1(a)[1])) for a in LOW[2:13:2] for q in (1, -1)]
         feels += [("boom", (across[0][1], y + q * yb, across[0][2] - 2.2 * r1)) for q in (1, -1)]
     return Rig(moves, nodes, puts, rams, lines, ("bucket", (xe, y, z)), marks, feels)
+
+
+BARREL, PIPE_IN = "barrel", 1.45                                    # a place on a cylinder's barrel: (along it, across, out where its pipe runs)
+
+
+def on_barrel(line, c):
+    """A hose whose one end sits on the barrel of the cylinder ``c`` and turns with it."""
+    A, side, run = np.array(c.a[1], float), np.array(c.axis, float), line.path
+
+    def seen(at):
+        def there(node, p, base=""):
+            if node != BARREL:
+                return at(node, p, base)
+            d = at(*c.b, base) - A
+            d = d / np.linalg.norm(d, axis=-1, keepdims=True)
+            return A + d * p[0] + np.array([0, p[1], 0]) + np.cross(d, side) * p[2]
+        return there
+
+    def path(at, p):
+        return run(seen(at), p)
+    path.measure, path.kept = lambda at: run.measure(seen(at)), run.kept
+    line.path = path
+    return line
 
 
 MOVES = (Move("raise", "Boom at", -45.0, 55.0, "°", 1.0, 38.0), Move("knee", "Front piece bent", -40.0, 0.0, "°", 1.0, -35.0), Move("offset", "Arm to the left", -30.0, 50.0, "°", 1.0),
@@ -314,7 +349,7 @@ def pipes(v):
     for q in BOTH:
         c, n_ = np.array([4.12 * kx, q * (w / 2 - .0148 * s), .500 * s]), (0, q, 0)
         wh = K.against(c, n_, (math.sin(-lay), 0, math.cos(lay)))
-        out += [p.moved(t=(-K.wide("FRESING", .23 * s, .18) / 2, -.115 * s, 0)).moved(*wh) for p in X.bold("FRESING", .23 * s, .18)]
+        out += [p.moved(t=(-X.bold_wide("FRESING", .25 * s) / 2, -.125 * s, 0)).moved(*wh) for p in X.bold("FRESING", .25 * s)]
     del d
     return Model(out)
 
@@ -356,7 +391,6 @@ def stick_lines(v):
     if not X.near():
         return Model([])
     on, h, lip, out = along(L, s), w / 2, .012 * s, []
-    c = np.array([CURL_RAM[0] * s, 0, CURL_RAM[1] * s])
     for q in BOTH:
         y = q * (h - lip + .001)
         x, z = on(1.80), .092 * s
@@ -368,11 +402,8 @@ def stick_lines(v):
             out += X.pipe([(.445 * s, y + q * .044 * s, .195 * s), (.445 * s, y + q * .044 * s, .150 * s), (.62 * s, y + q * .026 * s, .150 * s), (on(1.55), y + q * .022 * s, .110 * s), (on(1.75), y + q * .022 * s, .095 * s)], .012 * s, .04 * s)
             for k in (.80, 1.40):
                 out += X.clamp((on(k), y, (.150 - (k - .62) * .040 / .93) * s), (0, q, 0), (1, 0, -.04), 1, .03, .012 * s)
-        # to the foot of the bucket's cylinder
-        a = np.array([(.42 if q < 0 else .47) * s, y + q * .034 * s, .60 * s]) if q < 0 else np.array([.445 * s, y + q * .044 * s, .255 * s])
-        t = np.array([.120 * s, q * .030 * s, .085 * s])
-        mid_ = [a + [0, q * .010 * s, .10 * s]] if q < 0 else [a + [0, q * .012 * s, .12 * s], a + [.02 * s, q * .010 * s, .32 * s]]
-        out += short_hose([a, *mid_, c + [.205 * s, q * (h * .72), .115 * s], c + [.180 * s, q * .055 * s, .135 * s], c + t], .0125 * s)
+        if q > 0:                                                     # up to the bucket's cylinder, as on the other side
+            out += X.pipe([(.445 * s, y + q * .044 * s, .255 * s), (.445 * s, y + q * .044 * s, .33 * s), (.445 * s, y + q * .030 * s, .50 * s), (.42 * s, y + q * .034 * s, .60 * s)], .012 * s, .04 * s)
         # what every one carries: keep away from under it
         wh = K.against((on(1.02), y + q * .0005, .02 * s), (0, q, 0), (-1.0, 0, 0))
         o = rounded([(-.075, -.110), (.075, -.110), (.075, .110), (-.075, .110)], .008, 2)
@@ -498,6 +529,20 @@ def ram_feet(v):
 
 
 @drawn
+def foot_pipes(v):
+    """Two pipes beside the turning motor from under the boom's foot to the hoses of one of its cylinders (0 = that one's lower pin)."""
+    r, q = v.r, v.side
+    if not X.near():
+        return Model([])
+    y, out = -q * PIPE_IN * r, []
+    for z in (-1.70, -.86):
+        P = [(-11.6 * r, y + q * .2 * r, z * r), (-4.5 * r, y, z * r), (2.2 * r, y, z * r)]
+        out += [tube("PIPE", "blackpaint", P, .19 * r, pick(8, 4, 3)), *few(tube("PIPE NUT", "zinc", [(1.85 * r, y, z * r), (2.2 * r, y, z * r)], .30 * r, 6))]
+    out += few(rbox("PIPE CLAMP", "blackpaint", (.40 * r, .46 * r, 1.45 * r), (1.1 * r, y, -1.28 * r), .003, 1))
+    return Model(out)
+
+
+@drawn
 def cross_pin(v):
     """The pin through the boom that its two cylinders push on, a round cap on both ends."""
     h, r, out = v.wide / 2, v.r, []
@@ -559,5 +604,5 @@ MODULES = (
     Arm("digger", "Digger arm", None, asks=("n", "arm", "floor", "lifts"), work=work, rig=rig, moves=MOVES, head="pins", gives=("digs",), stands={"half": {"raise": (30.0,), "stick": (-95.0,), "curl": (-60.0,)}, "up": {"raise": (50.0,), "stick": (-60.0,), "curl": (-60.0,), "knee": (-20.0,)}, "out": {"raise": (15.0,), "stick": (-50.0,), "curl": (-50.0,), "knee": (-25.0,)}},
         fields=(Field("pieces", "Boom", (Option("1", "In one piece", 4), Option("2", "In two pieces", 1))), Number("stick", "Stick", .8, 4.5, .1), Field("offset", "Swings beside the machine", (Option("no", "No", 4), Option("yes", "Yes", 1))))),
     Shape("digger_boom", "Digger's boom", boom, version=2, asks=("long", "high", "wide", "part", "bend")), Shape("boom_pipes", "Pipes on the boom", pipes, asks=("long", "high", "wide")), Shape("stick_lines", "Oil lines on the stick", stick_lines, asks=("long", "wide", "bend")), Shape("digger_stick", "Digger's stick", stick, version=2, asks=("long", "high", "wide", "bend")),
-    Shape("rocker", "Rocker", rocker, version=2, asks=("long", "wide", "r")), Shape("link_bar", "Link", link_bar, version=2, asks=("long", "wide", "r")), Shape("ram_feet", "Cylinder feet", ram_feet, version=2, asks=("wide", "r", "high")), Shape("cross_pin", "Cylinder pin", cross_pin, version=2, asks=("wide", "r")),
+    Shape("rocker", "Rocker", rocker, version=2, asks=("long", "wide", "r")), Shape("link_bar", "Link", link_bar, version=2, asks=("long", "wide", "r")), Shape("ram_feet", "Cylinder feet", ram_feet, version=2, asks=("wide", "r", "high")), Shape("foot_pipes", "Pipes to the boom's cylinders", foot_pipes, asks=("r", "side")), Shape("cross_pin", "Cylinder pin", cross_pin, version=2, asks=("wide", "r")),
     Shape("swing_link", "Offset piece", swing_link, asks=("long", "high", "wide", "r")), Shape("swing_fork", "Offset fork", swing_fork, asks=("long", "high", "wide", "r")), Shape("offset_beam", "Offset, front piece", offset_beam, asks=("long", "high", "wide", "bend")), Shape("side_lug", "Cylinder ears at the side", side_lug, asks=("long", "r")), Shape("boom_ears", "Cylinder ears", boom_ears, version=2, asks=("r", "high")))

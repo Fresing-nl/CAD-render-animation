@@ -16,7 +16,7 @@ sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
 import machine_sheet as S                                                                                  # noqa: E402
 
 # the poses of the page: digging, stretched out, folded for the lorry
-POSES = {"dig": {"raise": 22, "stick": -96, "curl": -38}, "reach": {"raise": 2, "stick": -38, "curl": -52}, "lorry": {"raise": -3.8, "stick": -157, "curl": -121}, "rest": {}}
+POSES = {"dig": {"raise": 24.3, "stick": -96, "curl": -38}, "reach": {"raise": 11.3, "stick": -38, "curl": -52}, "lorry": {"raise": -3.3, "stick": -157, "curl": -112}, "rest": {}}
 # a shot: the camera's place, what it looks at, lens in mm, picture's height by its width, the pose
 SHOTS = {
     "corner": ((8.6, 7.6, 1.75), (.25, .10, 1.72), 36, .72, "dig"), "side": ((.4, 30.0, 1.7), (.4, 0, 2.05), 100, .56, "dig"), "rear": ((-11.2, 6.6, 2.0), (-1.3, 0, 1.70), 40, .72, "dig"), "right": ((.4, -30.0, 1.7), (.4, 0, 2.05), 100, .56, "dig"),

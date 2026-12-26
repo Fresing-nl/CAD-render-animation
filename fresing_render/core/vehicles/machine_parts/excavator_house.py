@@ -117,7 +117,7 @@ def spots(P, r, frame, z, n=6) -> tuple:
     return V, T if np.linalg.det(frame) > 0 else T[:, ::-1]
 
 
-def grip(o, z, mat="blackpaint", name="GRIP PLATE", pitch=.084, frame=TOP) -> list:
+def grip(o, z, mat="blackpaint", name="GRIP PLATE", pitch=.092, frame=TOP) -> list:
     """A plate one can stand on: ``o`` in x – y (or another plane), raised rings with a hole punched in rows."""
     out = [X.slab(name, mat, o, frame, z, z + .005, .0015 if X.K.close() else 0)]
     if not X.K.close():
@@ -182,7 +182,7 @@ def chassis(f) -> list:
         out.append(X.slab("SKIRT", "blackpaint", sec(q), FRONT, x(-4.095), x(a), .008))
     lo, hi = f.mid + f.ram + .11 * k, W - .02                         # under the cab: the console with its two rubber feet
     out.append(X.slab("SKIRT", "blackpaint", rounded(f.P([(-1.02, 1.058), (-.55, 1.058), (-.465, 1.105), (-.465, 1.235), (-1.02, 1.235)]), [0, .07, .05, .012, 0], pick(16, 3, 1)), SIDE, lo, hi, .012))
-    out += few(X.slab("TOW EYE", "blackpaint", rounded([(x(-.47), W - .52), (x(-.405), W - .49), (x(-.405), W - .43), (x(-.47), W - .40)], .02, 4), TOP, z(1.125), z(1.143), .004, holes=[X.circle(x(-.437), W - .46, .017, 16)]))
+    out += few(X.slab("TOW EYE", "blackpaint", rounded([(x(-.47), W - .52), (x(-.405), W - .49), (x(-.405), W - .43), (x(-.47), W - .40)], .02, 4), TOP, z(1.125), z(1.143), .003, seg=1, holes=[X.circle(x(-.437), W - .46, .017, 10)]))
     return out
 
 
@@ -219,6 +219,7 @@ def right_front(f) -> list:
         o = [(x(-.66), yo + .02), (x(-.66), yi - .10), (x(-.565), yi - .10), (x(-.565), yo + .02)]
         out += grip(rounded(o, [.0, .0, .03, .03], 4), z(zz))
         out += [rbox("STEP", "blackpaint", (.10, .010, .05), (x(-.61), y, z(zz) - .010), .002, 1) for y in (yo + .022, yi - .102)]
+        out.append(X.slab("STEP", "blackpaint", rounded([(x(-.573), z(zz) + .001), (x(-.566), z(zz) + .001), (x(-.562), z(zz) - .038), (x(-.569), z(zz) - .038)], 0, 1), SIDE, yo + .03, yi - .11, 0))
     # tanks: two tall boxes with a gap between them
     out += cover("TANK", (x(-2.005), yo, z(1.245)), (x(-1.275), yi, z(2.105)), .045)
     out += cover("OIL TANK", (x(-2.60), yo, z(1.245)), (x(-2.015), yi, z(2.165)), .045)
@@ -246,10 +247,13 @@ def middle(f) -> list:
     for y in (.15, .10, -.10, -.15):
         out += few(rbox("HOSE BLOCK", "blackpaint", (.036, .036, .040), (x(-1.667) - .27 * k if abs(y) < .12 else x(-1.667) - .32 * k, f.mid + y * k, z(1.70) - .185 * k), .004, 1))
     # slew motor on the plate, seen between the feet
-    out.append(X.revolve("SLEW MOTOR", "blackpaint", [(0, 0), (.15, 0), (.15, .03), (.115, .05), (.115, .15), (.10, .18), (.07, .19), (.07, .25), (0, .25)], pick(28, 14, 6), "z", 35).moved(t=(x(-1.18), f.mid, z(1.085))))
+    out.append(X.revolve("SLEW MOTOR", "blackpaint", [(0, 0), (.15, 0), (.15, .03), (.115, .05), (.115, .145), (.111, .165), (.100, .180), (.084, .188), (.07, .19), (.07, .245), (.064, .25), (0, .25)], pick(32, 14, 6), "z", 46).moved(t=(x(-1.18), f.mid, z(1.085))))
     for i in range(8):
         a = i * math.pi / 4
         out += few(X.screw((x(-1.18) + .133 * math.cos(a), f.mid + .133 * math.sin(a), z(1.085) + .03), (0, 0, 1), .014, "zinc", washer=False))
+    for q in BOTH:                                                    # its two hoses, back under the boom's foot to the valves
+        out += few(tube("HOSE", "hose", K.through([(x(-1.205), f.mid + q * .062 * k, z(1.255)), (x(-1.205), f.mid + q * .125 * k, z(1.268)), (x(-1.32), f.mid + q * .128 * k, z(1.300)), (x(-1.56), f.mid + q * .075 * k, z(1.240)), (x(-2.02), f.mid + q * .070 * k, z(1.250))], .05), .0135 * k, 8),
+                   tube("HOSE END", "zinc", [(x(-1.205), f.mid + q * .060 * k, z(1.255)), (x(-1.205), f.mid + q * .100 * k, z(1.264))], .019 * k, 6))
     del yl, yr
     return out
 
@@ -345,7 +349,7 @@ def diesel(v):
     out.append(X.revolve("EXHAUST", "blackpaint", [(0, 0), (r + .045, 0), (r + .045, .010), (r + .020, .030), (r + .010, .034), (0, .034)], pick(36, 16, 6), "z").moved(t=(ex, ey, z(2.562))))
     pipe = [(ex, ey, z(2.55)), (ex, ey, z(2.72)), (ex - .02, ey, z(2.80)), (ex - .10, ey, z(2.885))]
     pipe = K.through(pipe, .025 if X.K.close() else .08)
-    out += [tube("EXHAUST", "chassis", pipe, r, pick(28, 12, 5)), tube("EXHAUST", "dark", [pipe[-1] - (pipe[-1] - pipe[-2]) * .2, pipe[-1] + (pipe[-1] - pipe[-2]) * .03], r * .88, pick(28, 12, 5))]
+    out += X.open_pipe("EXHAUST", "chassis", pipe, r, .0045, .15, pick(28, 12, 5))
     # the air cleaner's pot on the deck
     ax, ay = x(-2.80), .02
     out.append(X.revolve("AIR CLEANER", "blackpaint", [(0, 0), (.055, 0), (.055, .13), (.110, .16), (.118, .18), (.118, .30), (.108, .335), (.06, .355), (0, .36)], pick(28, 12, 6), "z", 35).moved(t=(ax, ay, zt)))
@@ -354,11 +358,12 @@ def diesel(v):
         out += few(rbox("AIR CLEANER", "dark", (.004, .012, .070), (.1175, 0, 0), 0, 0).moved(np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1.0]]), (ax, ay, zt + .24)))
     # a second flat cover over the coolers, left
     o = rounded([(x(-3.10), .05), (x(-3.10), f.half - .10), (x(-4.04), f.half - .10), (x(-4.04), .05)], .06, 6)
-    out.append(X.slab("COOLER COVER", "blackpaint", o, TOP, zt, zt + .030, .010))
-    for i in range(9):
-        out += few(X.slab("VENT", "dark", rounded([(x(-3.30) - i * .072 * f.k - .012, .22), (x(-3.30) - i * .072 * f.k + .012, .22), (x(-3.30) - i * .072 * f.k + .012, f.half - .27), (x(-3.30) - i * .072 * f.k - .012, f.half - .27)], .0115, 4), TOP, zt + .029, zt + .0305, 0))
+    slots = [K._ccw(rounded([(x(-3.30) - i * .072 * f.k - .011, .22), (x(-3.30) - i * .072 * f.k + .011, .22), (x(-3.30) - i * .072 * f.k + .011, f.half - .27), (x(-3.30) - i * .072 * f.k - .011, f.half - .27)], .0105, 2)) for i in range(9)] if X.K.close() else []
+    out.append(X.slab("COOLER COVER", "blackpaint", o, TOP, zt + .012, zt + .040, .010, holes=slots))      # it lies on its rubber: a dark gap all round; through its slots one sees into the dark
+    out.append(X.slab("VENT", "dark", K.grown(o, -.012), TOP, zt - .001, zt + .013, 0))
+    out += few(*[tube("COVER HANDLE", "blackpaint", K.through([(x(a), f.half - .155, zt + .038), (x(a), f.half - .155, zt + .075), (x(b), f.half - .155, zt + .075), (x(b), f.half - .155, zt + .038)], .03), .008, 6) for a, b in ((-3.50, -3.68),)])
     for y in (.22, f.half - .28):
-        out += few(X.hinge((x(-3.098), y, zt + .010), (0, 1, 0), (0, 0, 1), .09))
+        out += few(X.hinge((x(-3.098), y, zt + .020), (0, 1, 0), (0, 0, 1), .09))
     return Model(out)
 
 
@@ -411,8 +416,8 @@ def weight(v):
     front = np.concatenate([G[:, 0], G[::-1, -1]])
     out = [X.whole([X.skin("COUNTERWEIGHT", "body", G, closed=False), X.lid("COUNTERWEIGHT", "body", G[0], (0, 0, -1)), X.lid("COUNTERWEIGHT", "body", G[-1], (0, 0, 1)), X.lid("COUNTERWEIGHT", "body", front, (1, 0, 0))])]
     for s in BOTH:                                                    # an eye of thick bar on each side, on its boss
-        P = K.through([(x(-4.36), s * .62 - .085, c.hi - .02), (x(-4.36), s * .62 - .080, c.hi + .055), (x(-4.36), s * .62, c.hi + .105), (x(-4.36), s * .62 + .080, c.hi + .055), (x(-4.36), s * .62 + .085, c.hi - .02)], .016 if X.K.close() else .04)
-        out.append(tube("LIFTING EYE", "body", P, .016, pick(10, 6, 4)))
+        P = K.through([(x(-4.36), s * .62 - .085, c.hi - .02), (x(-4.36), s * .62 - .080, c.hi + .055), (x(-4.36), s * .62, c.hi + .105), (x(-4.36), s * .62 + .080, c.hi + .055), (x(-4.36), s * .62 + .085, c.hi - .02)], .024 if X.K.close() else .04)
+        out.append(tube("LIFTING EYE", "body", P, .016, pick(9, 6, 4)))
         out += few(*[X.revolve("LIFTING EYE", "body", [(0, .010), (.030, .010), (.036, .004), (.036, 0)], 16, "z").moved(t=(x(-4.36), s * .62 + e * .084, c.hi)) for e in BOTH])
     # a dark strip across for lamps and camera
     zc, L, H = z(1.905), 1.02 * f.k, .088 * f.k
@@ -445,9 +450,9 @@ def weight(v):
     wh = K.against(P, to - [0, 0, .12])
     out += [X.slab("CAMERA", "blackpaint", rounded([(-.045, -.036), (.045, -.036), (.045, .036), (-.045, .036)], .012, pick(4, 2, 1)), K.FLAT, -.02, .050, .008, seg=pick(2, 1, 1)).moved(*wh), X.turned("CAMERA", "pane", [(0, 0), (.020, 0), (.018, .006), (0, .009)], pick(20, 8, 5)).moved(np.array([[1.0, 0, 0], [0, 0, 1.0], [0, 1, 0]]), (0, 0, .050)).moved(*wh)]
     # its name and signs lie on the bent surface
-    let = K.letters("FR 22", .150, "ink", .17)
+    let = X.bold("FR 22", .150)
     if let:
-        out += wrapped([p.moved(t=(-K.wide("FR 22", .150, .17) / 2, -.075, 0)) for p in let], c, z(1.52))
+        out += wrapped([p.moved(t=(-X.bold_wide("FR 22", .150) / 2, -.075, 0)) for p in let], c, z(1.52))
         out += wrapped([p.moved(t=(.98, -.02, 0)) for p in K.sticker("warn", .12)], c, z(1.52))
     m = Model(out)
     m.boxes = [((.5 * f.k, 2 * f.half, z(2.2) - z(1.05)), (x(-4.35), 0, (z(2.2) + z(1.05)) / 2))]
@@ -465,7 +470,7 @@ def wrapped(ps, c, zc) -> list:
     out = []
     for p in ps:
         q = p.moved(t=(0, 0, 0))
-        got = [c.on(a, zc + b, w + .0004) for a, b, w in p.V]
+        got = [c.on(a, zc + b, w + .0009) for a, b, w in p.V]
         q.V = np.array([g[0] for g in got])
         n = np.array([g[1] for g in got])
         a = p.V[:, 0] / c.R

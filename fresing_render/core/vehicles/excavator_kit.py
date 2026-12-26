@@ -68,7 +68,7 @@ def few(*ps) -> list:
 def lean(P, tol=None) -> np.ndarray:
     """A drawn line as this level needs it: at Normal and in traffic without the points nobody sees."""
     P = np.asarray(P, float)
-    if K.close():
+    if K.close() and tol is None:
         return P
     tol, keep = tol or (.004 if near() else .02), [0]
 
@@ -420,37 +420,94 @@ def tube(name, mat, pts, r, n=10, node="body", closed=False, **more):
     return Part(name, mat, np.concatenate(V), np.concatenate(T), np.concatenate(N), node)
 
 
-def rect_of(P, w) -> np.ndarray:
-    """The upright box round a letter's line, half a stroke wider."""
-    (a, b), (c, d) = P.min(0) - w, P.max(0) + w
-    return np.array([(a, b), (c, b), (c, d), (a, d)])
+def _letter(c, b=.23) -> tuple:
+    """A capital or figure 1 high with even strokes ``b`` wide, its corners bent, its ends cut square: (outlines to join, how wide)."""
+    w, a, R = .68, b / 2, .20
+    P = {"F": [[(a, 0), (a, 1)], [(0, 1 - a), (w - .04, 1 - a)], [(0, .50), (w - .11, .50)]], "E": [[(a, 0), (a, 1)], [(0, 1 - a), (w - .02, 1 - a)], [(0, .50), (w - .09, .50)], [(0, a), (w - .02, a)]],
+         "I": [[(a, 0), (a, 1)]], "N": [[(a, 0), (a, 1)], [(w - a, 0), (w - a, 1)]], "R": [[(a, 0), (a, 1)], [(0, 1 - a), (w - a, 1 - a), (w - a, .46), (0, .46)]],
+         "S": [[(w - .02, 1 - a), (a, 1 - a), (a, .5), (w - a, .5), (w - a, a), (.02, a)]], "G": [[(w, 1 - a), (a, 1 - a), (a, a), (w - a, a), (w - a, .5)], [(w * .5, .5), (w, .5)]],
+         "2": [[(.02, 1 - a), (w - a, 1 - a), (w - a, .5), (a, .5), (a, 0)], [(0, a), (w, a)]]}.get(c)
+    if P is None:
+        return [], w * .55
+    out = []
+    for L in P:
+        L = np.array(L)
+        n = len(L)
+        if n > 2:                                                     # both edges with their own radius
+            r = [0, *[R] * (n - 2), 0]
+            L = np.array(_open(L, r, pick(7, 3, 1)))
+        out.append(np.concatenate([_edge(L, b / 2), _edge(L, -b / 2)[::-1]]))
+    if c == "N":
+        out.append(np.array([(0, 1), (b * 1.12, 1), (w, 0), (w - b * 1.12, 0)]))
+    if c == "R":
+        out.append(np.array([(w - .42, .46), (w - .15, .46), (w + .02, 0), (w - .25, 0)]))
+    return out, b if c == "I" else w
 
 
-def bold(text, high, weight=.17) -> list:
-    """Large painted letters as one flat piece, their curves round, nothing past the line they stand on."""
+def _open(P, r, n) -> list:
+    """An open line with its inner corners bent."""
+    out = [P[0]]
+    for i in range(1, len(P) - 1):
+        u, v = P[i - 1] - P[i], P[i + 1] - P[i]
+        u, v = u / np.linalg.norm(u), v / np.linalg.norm(v)
+        t = min(r[i], .499 * min(np.linalg.norm(P[i - 1] - P[i]), np.linalg.norm(P[i + 1] - P[i])))
+        for q in np.linspace(0, math.pi / 2, n + 1):                  # (all corners here are square)
+            out.append(P[i] + u * t * (1 - math.sin(q)) + v * t * (1 - math.cos(q)))
+    return [*out, P[-1]]
+
+
+def _edge(L, d) -> np.ndarray:
+    t = np.gradient(L, axis=0)
+    t[0], t[-1] = L[1] - L[0], L[-1] - L[-2]
+    t /= np.linalg.norm(t, axis=1)[:, None]
+    return L + d * np.stack([-t[:, 1], t[:, 0]], 1)
+
+
+def bold_wide(text, high) -> float:
+    return sum(_letter(c)[1] + .17 for c in text) * high - .17 * high
+
+
+def bold(text, high, mat="ink") -> list:
+    """Large painted letters as one flat piece, its lower left corner at 0."""
     if not near():
         return []
     x, whole = 0.0, None
     for ch in text.upper():
-        for line in K._STROKES.get(ch, []):
-            P, soft = K._smooth(line, n=pick(9, 2, 1))
-            one = None
-            for i in range(len(P) - 1):
-                a, b = P[i], P[i + 1]
-                d = K.unit(*(b - a)) * weight / 2
-                e, f, g = d * (not soft[i]), d * (not soft[i + 1]), np.array([d[1], -d[0]])
-                q = m3.CrossSection([np.array([a - e + g, b + f + g, b + f - g, a - e - g])])
-                if soft[i]:
-                    q = q + m3.CrossSection([a + circle(0, 0, weight / 2, pick(16, 6, 6))])
-                one = q if one is None else one + q
-            if one is not None:
-                one = (one ^ K.m3.CrossSection([rect_of(np.array(P), weight / 2)])).translate((x / high, 0))
-                whole = one if whole is None else whole + one
-        x += K.wide(ch, high, weight) + high * .2
-    q = whole.simplify(pick(.004, .03, .1)).to_polygons()
+        ps, w = _letter(ch)
+        for q in ps:
+            one = m3.CrossSection([q], m3.FillRule.NonZero)
+            one = (one if one.area() > 0 else m3.CrossSection([q[::-1]])).translate((x, 0))
+            whole = one if whole is None else whole + one
+        x += w + .17
+    q = whole.simplify(.001).to_polygons()
     V = np.concatenate(q) * high
     V = np.concatenate([V, np.zeros((len(V), 1))], 1)
-    return [Part("LETTERS", "ink", V, np.asarray(m3.triangulate(q), int), np.tile((0, 0, 1.0), (len(V), 1)), "body")]
+    return [Part("LETTERS", mat, V, np.asarray(m3.triangulate(q), int), np.tile((0, 0, 1.0), (len(V), 1)), "body")]
+
+
+def open_pipe(name, mat, pts, r, wall, deep, n) -> list:
+    """A pipe one can look into: its end shows how thick it is, ``deep`` metres down it is dark."""
+    P = np.asarray(pts, float)
+    if not near():
+        return [tube(name, mat, P, r, n)]
+    d = np.cumsum([0, *np.linalg.norm(np.diff(P[::-1], axis=0), axis=1)])
+    m = max(2, int(np.searchsorted(d, deep)) + 1)
+    outer, inner = tube(name, mat, P, r, n), tube(name, "dark", P[-m:], r - wall, n)
+    outer.T = outer.T[:-(n - 2)]                                      # (its end's lid goes)
+    a, b = (len(P) - 1) * n, (m - 1) * n
+    ring = np.concatenate([outer.V[a:a + n], inner.V[b:b + n]])
+    N = np.tile(outer.N[-1], (2 * n, 1))
+    i = np.arange(n)
+    j = (i + 1) % n
+    rim = Part(name, mat, ring, np.concatenate([np.stack([i, j, n + j], 1), np.stack([i, n + j, n + i], 1)]), N, "body")
+    t = np.cross(ring[j[0]] - ring[i[0]], ring[n + j[0]] - ring[i[0]])
+    if t @ N[0] < 0:
+        rim.T = rim.T[:, ::-1]
+    inner.T = inner.T[:-2 * (n - 2)][:, ::-1]                         # seen from inside, its lower end shut
+    k = len(inner.V) - 2 * n
+    inner.T = np.concatenate([inner.T, k + np.array([(0, q, q + 1) for q in range(1, n - 1)])])
+    inner.N = -inner.N
+    return [outer, rim, inner]
 
 
 def pipe(pts, r=.013, bend=.05, mat="blackpaint", name="PIPE", nuts=True, n=5) -> list:

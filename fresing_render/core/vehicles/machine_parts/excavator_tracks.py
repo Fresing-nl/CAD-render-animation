@@ -121,7 +121,7 @@ def roller(name, x, y, z, r, half, k, flange=1.30, mat="chain") -> list:
         return [X.turned(name, mat, q, 10).moved(t=(x, y, z))]
     prof = [(0, -half), (.40 * r, -half), (.55 * r, -half + .010 * k), (f, -half + .012 * k), (f, -half + .026 * k), (r, -half + .032 * k), (r, -half + .078 * k), (.70 * r, -half + .085 * k)]
     prof = prof + [(a, -b) for a, b in prof[::-1]]
-    return [X.turned(name, mat, prof, pick(14, 10, 5)).moved(t=(x, y, z))]
+    return [X.turned(name, mat, prof, 10 if X.near() else 5).moved(t=(x, y, z))]
 
 
 @drawn
@@ -143,7 +143,7 @@ def base(v):
         ro = r - TIP * k - HALF * k
         hub = .115 * k
         prof = [(0, -.075 * k), (hub * .75, -.075 * k), (hub, -.066 * k), (hub * 1.06, -.040 * k), (ro - .050 * k, -.034 * k), (ro - .034 * k, -.070 * k), (ro - .004, -.074 * k), (ro, -.070 * k), (ro, -.047 * k), (ro + .020 * k, -.040 * k)]
-        one.append(X.turned("IDLER", dark, prof + [(q, -d) for q, d in prof[::-1]], pick(44, 20, 8)).moved(t=(0, y, r)))
+        one.append(X.turned("IDLER", dark, prof + [(q, -d) for q, d in prof[::-1]], pick(24, 20, 8)).moved(t=(0, y, r)))
         for q in BOTH if X.K.close() else (1,):
             yo = y + q * .145 * k
             o = rounded([(f(-.37), lo), (f(-.30), .100 * k), (-.03 * k, .092 * k), (.115 * k, .24 * k), (.145 * k, .30 * k), (.145 * k, .575 * k), (.115 * k, .600 * k), (f(-.37), .600 * k)], [0, .03 * k, .06 * k, .04 * k, .03 * k, .03 * k, .03 * k, 0], pick(4, 2, 1))
@@ -156,7 +156,10 @@ def base(v):
         zr0 = TIP * k + HALF * k + .073 * k
         for x in (-.50, -.78, -1.20, -1.62, -2.04, -2.46, -2.87, -3.17):
             one += roller("TRACK ROLLER", f(x), y, zr0, .073 * k, .125 * k, k, 1.25)
-            one += few(*[rbox("ROLLER SHAFT", dark, (.075 * k, .040 * k, .085 * k), (f(x), y + q * .146 * k, zr0 + .030 * k), 0, 0) for q in BOTH])
+            for q in BOTH if X.K.close() else ():                     # the collar its shaft lies in, bolted up under the frame
+                c = rounded([(f(x) - .062 * k, lo + .002), (f(x) - .062 * k, lo - .020 * k), (f(x) - .036 * k, zr0 - .030 * k), (f(x) + .036 * k, zr0 - .030 * k), (f(x) + .062 * k, lo - .020 * k), (f(x) + .062 * k, lo + .002)], [0, .008 * k, .028 * k, .028 * k, .008 * k, 0], 2)
+                one.append(X.slab("ROLLER COLLAR", mat, c, SIDE, *sorted((y + q * .126 * k, y + q * .160 * k)), 0))
+                one.append(X.slab("ROLLER SHAFT", dark, X.circle(f(x), zr0 + .004 * k, .020 * k, 8), SIDE, *sorted((y + q * .158 * k, y + q * .1635 * k)), 0))
         for x in (-1.20, -2.46):
             o = rounded([(f(x) - .215 * k, lo + .004), (f(x) - .195 * k, .115 * k), (f(x), .066 * k), (f(x) + .195 * k, .115 * k), (f(x) + .215 * k, lo + .004)], [0, .03 * k, .10 * k, .03 * k, 0], pick(4, 2, 1))
             for q in BOTH if X.K.close() else (1,):
@@ -182,7 +185,7 @@ def base(v):
             for d, q in ((-.50, R - .026 * k), (-.30, R - .024 * k), (-.13, R + .020 * k), (0, R + .026 * k), (.13, R + .020 * k), (.30, R - .024 * k)) if X.K.close() else ((-.5, R - .026 * k), (0, R + .024 * k)):
                 t = turn + (i + .5 + d) * step
                 o.append((q * math.cos(t) - L, r + q * math.sin(t)))
-        one.append(X.slab("SPROCKET", "chain", o, SIDE, y - .030 * k, y + .030 * k, .004 if X.K.close() else 0, seg=1))
+        one.append(X.slab("SPROCKET", "chain", o, SIDE, y - .030 * k, y + .030 * k, 0))
         n = pick(36, 16, 6)
         out_ = [(0, .02 * k), (.235 * k, .02 * k), (.235 * k, .062 * k), (.200 * k, .068 * k), (.196 * k, .120 * k), (.186 * k, .134 * k), (.150 * k, .140 * k), (.146 * k, .176 * k), (.138 * k, .185 * k), (0, .185 * k)]
         one.append(X.turned("TRACK DRIVE", mat, out_, n).moved(t=(-L, y, r)))

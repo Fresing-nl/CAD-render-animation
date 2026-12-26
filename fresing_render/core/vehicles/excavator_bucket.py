@@ -59,6 +59,8 @@ def digging(v):
     t, h, y0 = .020 * s, W / 2, .200 * s
     rim = np.array(RIM) * s
     cheek = np.concatenate([P[:-1], rim])
+    if X.near():                                                      # it runs up over the end of the beam at the upper rim
+        cheek = max((X.cross(cheek) + X.cross(beam(s))).to_polygons(), key=len)
     if not X.near():
         out = [X.slab("BUCKET", "body", np.concatenate([P, X.shifted(P, -.03 * s)[::-1]]), SIDE, -h, h, 0), *(X.slab("BUCKET CHEEK", "body", cheek, SIDE, *sorted((q * (h - t), q * (h - .001))), 0) for q in BOTH)]
         out += [X.slab("BUCKET EAR", "body", np.array([(-.09, -.09), (.30, .02), (.31, .80), (.02, .56), (-.06, .47)]) * s, SIDE, *sorted((q * y0, q * (y0 + .045 * s))), 0) for q in BOTH]
@@ -75,7 +77,7 @@ def digging(v):
             out.append(X.slab("CHEEK RIM", edge(wear) if wear == "worn" else "body", R, SIDE, *sorted((q * (h - .014 * s), q * (h + .006 * s))), .004))
             heel = X.lean(P[(P[:, 0] > .30 * s) & (P[:, 1] > .60 * s) & (P[:, 0] < 1.0 * s)])      # the plate that takes the wear at its heel
             H = np.concatenate([X.shifted(heel, -.018 * s), X.shifted(heel, -.150 * s)[::-1]])
-            out.append(X.slab("WEAR PLATE", "castiron", H, SIDE, *sorted((q * (h - .013 * s), q * (h + .001 * s))), .003 if X.K.close() else 0, seg=1))
+            out.append(X.slab("WEAR PLATE", "body", H, SIDE, *sorted((q * (h - .013 * s), q * (h + .001 * s))), .003 if X.K.close() else 0, seg=1))
     out += ears(W, s, k, y0, wear) if X.near() else []
     # its edge: a thick plate across, bevelled, with the adapters and teeth on it
     R = np.array([[LIP[0], 0, -LIP[1]], [0, 1.0, 0], [LIP[1], 0, LIP[0]]])     # x along the lip's way, z away from the inside
@@ -100,17 +102,26 @@ def digging(v):
         m = max(3, round(W / (.32 * s)))
         for y in np.linspace(-h + .12 * W, h - .12 * W, m):
             o = np.concatenate([X.shifted(X.lean(Q), .001 * s), X.shifted(X.lean(Q), .020 * s)[::-1]])
-            out.append(X.slab("WEAR STRIP", "castiron", o, SIDE, y - .045 * s, y + .045 * s, .003 if X.K.close() else 0, seg=1))
+            o[[0, -1]] = o[[0, -1]] + np.diff(o[:2], axis=0) * [[0], [.45]] - np.diff(o[-3:-1], axis=0) * [[0], [0]]      # its ends cut on the slant
+            out.append(X.slab("WEAR STRIP", "body", o, SIDE, y - .045 * s, y + .045 * s, .003 if X.K.close() else 0, seg=1))
         for y in np.linspace(-h + .12 * W, h - .12 * W, m):           # with a weld along both edges
             for q in BOTH:
                 L = np.stack([Q[:, 0], np.full(len(Q), y + q * .047 * s), Q[:, 1]], 1)
                 nrm = X.shifted(Q, 1.0) - Q
-                out += few(X.bar("WELD", "castiron", L, [(-.001, -.008 * s), (.007 * s, 0), (-.001, .008 * s)], np.stack([nrm[:, 0], 0 * nrm[:, 0], nrm[:, 1]], 1), angle=60))
+                out += few(X.bar("WELD", "body", L, [(-.001, -.008 * s), (.007 * s, 0), (-.001, .008 * s)], np.stack([nrm[:, 0], 0 * nrm[:, 0], nrm[:, 1]], 1), angle=60))
+        G = X.lean(Q[(Q[:, 0] > .56 * s) & (Q[:, 1] > .17 * s)], .0015)      # where it slides over the ground the paint is gone
+        g = np.concatenate([X.shifted(G, .012 * s), X.shifted(G, .0235 * s)[::-1]])
+        out += [X.slab("WEAR STRIP", "worn", g, SIDE, y - .038 * s, y + .038 * s, 0) for y in np.linspace(-h + .12 * W, h - .12 * W, m)]
         e = rounded(np.array([(.70, .915), (.72, 1.00), (.80, 1.00), (.84, .855)]) * s, np.array([0, .035, .035, 0]) * s, pick(6, 3, 1))
         out += few(X.slab("LIFTING EYE", "body", e, SIDE, -.014 * s, .014 * s, .004, holes=[X.circle(.768 * s, .962 * s, .020 * s, 18)]))
     m = Model(out)
     m.boxes = [((1.05 * s, W, .95 * s), (.78 * s, 0, .43 * s))]
     return m
+
+
+def beam(s) -> np.ndarray:
+    """The box beam at the upper rim, running out onto the back."""
+    return rounded(np.array([(.150, -.050), (.300, .002), (.300, .36), (.252, .36), (.205, .22), (.150, .10)]) * s, np.array([.03, 0, 0, 0, .25, .06]) * s, pick(5, 2, 1))
 
 
 def ears(W, s, k, y0, wear) -> list:
@@ -119,11 +130,11 @@ def ears(W, s, k, y0, wear) -> list:
     o = np.array([(-.100, -.020), (-.040, -.098), (.060, -.092), (.240, .000), (.560, .008), (.600, .10), (.262, .16), (.250, .30), (.262, .62), (.318, .820), (.460, .930), (.560, .938), (.470, 1.0), (.330, .872), (.215, .690), (.085, .548), (-.035, .560), (-.064, .480), (-.050, .400), (-.060, .20)]) * s
     r = np.array([.07, .07, .06, .10, .02, .0, .05, .02, .02, .05, .0, .0, .03, .2, .2, .08, .05, .05, .10, .3]) * s
     del o, r                                                          # (drawn along the back's own line below, so that they stand on it)
-    B = back(s, .07)
-    B = B[B[:, 0] < .54 * s]
-    front = np.array([(.262, .010), (.10, -.075), (.040, -.100), (-.050, -.092), (-.098, -.030), (-.090, .050), (-.058, .22), (-.055, .40), (-.062, .485), (-.030, .555), (.045, .563), (.120, .585), (.200, .690), (.262, .800), (.345, .905), (.450, .972)]) * s
-    f = rounded(front, np.array([0, .10, .08, .06, .07, .10, .4, .10, .05, .06, .08, .10, .3, .3, .3, 0]) * s, pick(6, 3, 1))
-    plate = np.concatenate([f, X.shifted(B, .001)[::-1][:: pick(1, 3, 1)]])
+    B = back(s, .10)
+    B = B[B[:, 0] < .70 * s]
+    front = np.array([(.262, .010), (.10, -.075), (.040, -.100), (-.050, -.092), (-.098, -.030), (-.090, .050), (-.058, .22), (-.055, .40), (-.062, .485), (-.030, .555), (.045, .563), (.120, .585), (.200, .690), (.262, .800), (.340, .895), (.440, .957), (.545, .966), (.690, .915)]) * s
+    f = rounded(front, np.array([0, .10, .08, .06, .07, .10, .4, .10, .05, .06, .08, .10, .3, .3, .3, .3, .3, 0]) * s, pick(6, 3, 1))
+    plate = np.concatenate([f, X.shifted(B, -pick(.004, .009, .02) * s)[::-1][:: pick(1, 3, 1)]])
     for q in BOTH:
         out.append(X.slab("BUCKET EAR", "body", plate, SIDE, *sorted((q * y0, q * (y0 + t))), .005 * s))
         out += X.bead(B[B[:, 1] > .10 * s], q * (y0 + t), 1, q, .012 * s)
@@ -134,13 +145,7 @@ def ears(W, s, k, y0, wear) -> list:
     out += X.pin("BUCKET PIN", (0, 0, 0), y0 + t + .034 * s, .045 * s, 1, 150) + X.pin("BUCKET PIN", (k[0], 0, k[1]), y0 + t + .034 * s, .040 * s, 1, 150)
     # the beam: a box from cheek to cheek at the upper rim
     h = W / 2
-    o = rounded(np.array([(.135, -.040), (.300, .002), (.300, .115), (.225, .160), (.140, .110)]) * s, .022 * s, pick(4, 2, 1))
-    out.append(X.slab("BUCKET BEAM", "body", o, SIDE, -h + .020 * s, h - .020 * s, .004))
-    for q in BOTH:                                                    # a stiffener outside every ear
-        g = rounded(np.array([(y0 + t - .002, .30), (y0 + t + .10, .30), (y0 + t + .10, .33), (y0 + t + .022, .62), (y0 + t - .002, .62)]) * [1, 1], .006, 2)
-        g = np.array([(y0 + t - .002, .245 * s), (min(y0 + t + .13 * s, h - .03 * s), .245 * s), (y0 + t + .02 * s, .60 * s), (y0 + t - .002, .60 * s)])
-        g[:, 0] *= q
-        out.append(X.slab("BUCKET GUSSET", "body", g, X.FRONT, .205 * s, .225 * s, .003)) if h > y0 + t + .05 * s else None
+    out.append(X.slab("BUCKET BEAM", "body", beam(s), SIDE, -h + .0338 * s, h - .0338 * s, 0))
     return out
 
 

@@ -22,7 +22,7 @@ def eye(name, r, half, back, stem, mat) -> list:
     if X.K.close():
         for q in (1, -1):
             prof = [(0, half - .001), (.66 * r, half - .001), (.66 * r, half + .0025), (0, half + .0025)]
-            out += few(X.turned("WEAR RING", "greased", prof if q > 0 else [(a_, -b) for a_, b in prof[::-1]], 10))
+            out += few(X.turned("WEAR RING", "greased", prof if q > 0 else [(a_, -b) for a_, b in prof[::-1]], 8))
     return out
 
 
@@ -71,10 +71,10 @@ def ram_rod(v):
 
 @drawn
 def hose(v):
-    n = pick(9, 5, 3)
+    n = pick(9 if v.r > .015 else 7, 5, 3)
     P = np.array(v.points)
     if X.near():
-        P = X.K.through(P, .060 if X.K.close() else .12) if len(P) > 2 else P
+        P = X.K.through(P, .068 if X.K.close() else .12) if len(P) > 2 else P
     else:
         P = P[[k for k in range(len(P)) if k % 4 == 0 or k == len(P) - 1]]
     out = [tube("HOSE", "hose", P, v.r, n)]
