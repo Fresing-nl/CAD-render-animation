@@ -4,7 +4,8 @@ x = 0 is the forks' front face, z = 0 their underside. The blades' upper side ca
 from __future__ import annotations
 
 from ..kit import Model
-from ..machine_arm import Put, Shape
+from ..machine_arm import Put
+from ..machine_frame import Shape
 from ..machine_parts import forklift_35 as F35
 from ..machines import fork, post
 from ._kit import (BOTH, Bench, Field, FRONT, Move, Node, Number, Option, Ram, Rig, Tool, beside, back_of, carries, goods, hang, hose, load_mass, load_put, math, np, nut, pieces, plate, plus, put, rbox,  # noqa: F401
