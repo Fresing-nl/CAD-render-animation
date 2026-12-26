@@ -122,7 +122,7 @@ def chassis(v):
         b.add(P.box("AXLE TUBE", galv, xt - .04, xt + .04, -(yw - w / 2 - .055), yw - w / 2 - .055, zt - .04, zt + .04, .010))
         for s in BOTH if X.near() else ():
             o = rounded([(xt - .075, h - .002), (xt + .075, h - .002), (xt + .055, max(zt + .02, h + .03)), (xt - .055, max(zt + .02, h + .03))] if low else [(xt - .075, h - H + .002), (xt + .075, h - H + .002), (xt + .055, zt - .02), (xt - .055, zt - .02)], .012, pick(3, 1, 1))
-            for e in BOTH:
+            for e in BOTH if K.close() else (1,):
                 b.add(X.slab("AXLE SEAT", galv, o, SIDE, *sorted((s * yr + e * .030, s * yr + e * .024)), 0))
             b.add(P.box("AXLE SEAT", galv, xt - .085, xt + .085, s * yr - .045, s * yr + .045, h - H - .006, h - H + .001, 0))
             for q in BOTH:
@@ -134,7 +134,7 @@ def chassis(v):
     c0, c1 = max(xs), min(xs)
     for s in () if tucked else BOTH:
         if big:
-            line = np.concatenate([K.arc(c0, zh, R, 12, 82, pick(12, 5, 2)), K.arc(c1, zh, R, 98, 168, pick(12, 5, 2))])
+            line = np.concatenate([K.arc(c0, zh, R, 12, 82, pick(12, 5, 1)), K.arc(c1, zh, R, 98, 168, pick(12, 5, 1))])
             sec_w = (y1 - y0) / 2
             b.add(X.bar("MUDGUARD", "blackpaint", np.stack([line[:, 0], np.full(len(line), s * (y0 + y1) / 2), line[:, 1]], 1), [(-.02, -sec_w), (0, -sec_w), (.004, -sec_w + .01), (.004, sec_w - .01), (0, sec_w), (-.02, sec_w), (-.02, sec_w - .004), (-.004, sec_w - .006), (-.004, -sec_w + .006), (-.02, -sec_w + .004)], np.stack([np.gradient(line[:, 1]), 0 * line[:, 0], -np.gradient(line[:, 0])], 1) * 1.0, angle=30))
         else:

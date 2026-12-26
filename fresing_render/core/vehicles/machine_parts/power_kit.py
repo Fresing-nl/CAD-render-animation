@@ -23,6 +23,12 @@ def spun(name, mat, prof, at=(0, 0, 0), to=(0, 1, 0), n=None, angle=32):
     return X.turned(name, mat, prof, n or pick(28, 12, 6), angle).moved(np.stack([u, t, np.cross(u, t)], 1), at)
 
 
+def turned_solid(prof, n):
+    """What a line [(radius, height)] from the axis back to the axis encloses, turned about z: a solid to cut with."""
+    q = np.asarray(prof, float)
+    return X.m3.CrossSection([q if (np.roll(q[:, 1], -1) * q[:, 0] - np.roll(q[:, 0], -1) * q[:, 1]).sum() > 0 else q[::-1]]).revolve(int(n))
+
+
 def drum(name, mat, r, a, b, at, to, e=.006, n=None):
     """A round body from ``a`` to ``b`` along ``to``, its rims broken."""
     e = min(e, r * .4, abs(b - a) * .3) if X.near() else 0
@@ -445,3 +451,37 @@ def handle_x(x, y, z, way=1) -> list:
     """``handle`` on a wall that looks forward (``way`` 1) or back."""
     R = np.array([[0, float(way), 0], [-float(way), 0, 0], [0, 0, 1.0]])
     return [p.moved(R, (x, y, z)) for p in handle(0, 0, 0, 1)]
+
+
+def handle_flat(x, y, z, wide=.14) -> list:
+    """A round-bar grip lying on a lid."""
+    from ..machines import bent as _bent
+    return [tube("LID GRIP", "zinc", _bent([(x, y - wide / 2, z - .004), (x, y - wide / 2, z + .038), (x, y + wide / 2, z + .038), (x, y + wide / 2, z - .004)], .018, pick(5, 1, 1)), .007, pick(10, 5, 4))]
+
+
+def pipe_clamp(at, way, r) -> list:
+    """The clamp over two pipes' ends: two halves with ears, a lever that snaps it shut."""
+    n = pick(36, 14, 7)
+    out = [spun("PIPE CLAMP", "castiron", [(r, -.034), (r + .016, -.034), (r + .024, -.022), (r + .024, .022), (r + .016, .034), (r, .034)], at, way, n)]
+    if K.close():
+        x, y, z = at
+        o = rounded([(y + r + .010, z - .032), (y + r + .060, z - .024), (y + r + .060, z + .024), (y + r + .010, z + .032)], .010, 4)
+        out += [X.slab("PIPE CLAMP", "castiron", o, FRONT, x - .020, x + .020, .003, seg=1), X.slab("PIPE CLAMP", "castiron", [(2 * y - a, b) for a, b in o], FRONT, x - .020, x + .020, .003, seg=1)]
+        out += [tube("CLAMP LEVER", "zinc", bent([(x, y - r - .050, z - .02), (x, y - r - .062, z + .05), (x, y - .55 * r, z + r + .045), (x, y + .1 * r, z + r + .058)], .05, 5), .009, 10), drum("PIPE CLAMP", "zinc", .010, -.026, .026, (x, y + r + .042, z), (1, 0, 0), .001, 12)]
+    return out
+
+
+def reducing(name, mat, line, radii, n):
+    """A pipe along ``line`` whose radius changes: solid ends."""
+    line = np.asarray(line, float)
+    t = np.gradient(line, axis=0)
+    t /= np.linalg.norm(t, axis=1)[:, None]
+    side = np.cross(np.tile([0, 0, 1.0], (len(line), 1)), t)
+    side /= np.linalg.norm(side, axis=1)[:, None]
+    up = np.cross(t, side)
+    q = np.arange(n) * 2 * math.pi / n
+    V = np.concatenate([p + r * (np.outer(np.cos(q), s) + np.outer(np.sin(q), u)) for p, r, s, u in zip(line, radii, side, up)] + [line[:1], line[-1:]])
+    m = len(line)
+    F = [f for i in range(m - 1) for j in range(n) for f in ((i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n), (i * n + j, (i + 1) * n + (j + 1) % n, (i + 1) * n + j))]
+    F += [(m * n, (j + 1) % n, j) for j in range(n)] + [(m * n + 1, (m - 1) * n + j, (m - 1) * n + (j + 1) % n) for j in range(n)]
+    return solid(name, mat, X.m3.Manifold(X.m3.Mesh64(V, np.array(F, np.uint64))), 40)

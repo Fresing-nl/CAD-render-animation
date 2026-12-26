@@ -113,7 +113,7 @@ def flap_at(v) -> tuple:
     return -(w - .13), w - .13, v.floor + .20, v.deck - .15
 
 
-DOORS = (Move("doors_left", "Door open, left side", 0.0, 95.0, "°", 5.0), Move("doors_right", "Door open, right side", 0.0, 95.0, "°", 5.0), Move("flap", "Flap before the panel open", 0.0, 125.0, "°", 5.0))
+DOORS = (Move("doors_left", "Door open, left side", 0.0, 90.0, "°", 5.0), Move("doors_right", "Door open, right side", 0.0, 90.0, "°", 5.0), Move("flap", "Flap before the panel open", 0.0, 125.0, "°", 5.0))
 
 
 def doors(v, base) -> Rig:
@@ -277,7 +277,7 @@ def feet(v, base) -> Rig:
     zb = v.under - .09 - .032                                         # under the chassis' rails
     yj = w + .058
     nodes, puts, marks = [], [], []
-    for e, xc in (("front", v.nose - .20), ("rear", v.rear + .19)):
+    for e, xc in (("front", v.nose - .20), ("rear", v.rear + .145)):
         puts.append(Put("tower_box", {"wide": round(2 * w - .04, 3)}, base, (xc, 0.0, zb), "leg"))
         for s, t in ((1, "left"), (-1, "right")):
             i, x = f"{e[0]}{t[0]}", xc + .033 * s
