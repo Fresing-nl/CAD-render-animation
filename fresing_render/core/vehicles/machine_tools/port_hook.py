@@ -44,7 +44,7 @@ def hook(v):
         a = dy + .07 * k
         out.append(X.slab("ROCKER", RED, rounded([(y - a, zp - .02 * k), (y, zp - .11 * k), (y + a, zp - .02 * k), (y + a, zp + .09 * k), (y - a, zp + .09 * k)], .04 * k, pick(4, 1, 1)), FRONT, -.21 * k, .21 * k, .01 if K.close() else 0, seg=1))
         for q in BOTH:
-            out.append(revolve("ROPE SOCKET", "steel", [(0, zp + .05 * k), (.065 * k, zp + .05 * k), (.060 * k, zp + .14 * k), (.030 * k, zp + .34 * k), (0, zp + .34 * k)], pick(14, 7, 4), "z").moved(t=(0, y + q * dy, 0)))
+            out.append(revolve("ROPE SOCKET", "steel", [(0, zp + .05 * k), (.065 * k, zp + .05 * k), (.060 * k, zp + .14 * k), (.030 * k, zp + .34 * k), (0, zp + .34 * k)], pick(14, 7, 3), "z").moved(t=(0, y + q * dy, 0)))
     z0 = zb - .46 * k                                                 # the swivel, the yoke with its pin, the double hook
     out.append(revolve("SWIVEL", RED, [(0, z0 - .16 * k), (.15 * k, z0 - .16 * k), (.17 * k, z0 - .13 * k), (.17 * k, z0 - .05 * k), (.21 * k, z0 - .03 * k), (.21 * k, z0 + .02 * k), (0, z0 + .02 * k)], pick(28, 12, 5), "z"))
     zy = z0 - .38 * k
