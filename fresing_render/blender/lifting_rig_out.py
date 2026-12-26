@@ -19,7 +19,7 @@ from mathutils import Vector
 
 from ..core import lifting_library as LL
 from ..importer import packed
-from . import build as bld, cylinders, joints, own_chain, setup_crane as SC
+from . import build as bld, cylinders, joints, lifting_deck, own_chain, setup_crane as SC
 
 
 class RigError(RuntimeError):
@@ -55,10 +55,24 @@ def _value(j, v: float) -> float:
     return math.degrees(v) if j.kind == "ROTATE" else v * 1000.0
 
 
-def joints_out(scene, root, problems: list) -> list:
+def own_joints(scene, in_ship: bool = False) -> list:
+    """The joints that go into the file. A crane drawn in the ship's model (``in_ship``, task 0858b): only those with a crane's
+    role and what these ride on – the ship's rudders, doors and winches are not the crane's."""
+    js = SC.crane_joints(scene)
+    if not in_ship:
+        return js
+    keep = set()
+    for j in js:
+        while j is not None and j.role != "NONE" and j.name not in keep:
+            keep.add(j.name)
+            j = joints.rides_on(scene, j) or SC._carrier_of(scene, j.frame.parent if j.frame is not None else None)
+    return [j for j in js if j.name in keep]
+
+
+def joints_out(scene, root, problems: list, in_ship: bool = False) -> list:
     """The crane's joints in the file's form, joints others ride on first."""
     out = []
-    own = SC.crane_joints(scene)
+    own = own_joints(scene, in_ship)
     names = {j.name for j in own}
     for j in own:
         w = joints.world_of(scene, j.frame)
@@ -78,7 +92,7 @@ def joints_out(scene, root, problems: list) -> list:
                  "limits": lim}
         if j.follows:
             d_out["follows"] = j.follows
-            d_out["ratio"] = round(float(j.couple_ratio), 6)
+            d_out["ratio"] = 0.0 if j.role == "payout" else round(float(j.couple_ratio), 6)   # (0858b: by a table of its own)
             if joints.more_of(j):                        # task 0857b: the lift's checks work with plain ratios
                 problems.append((f"'{j.name}' follows by a curve, two joints or with a stop: a crane's file keeps only "
                                  "its ratio", "joints"))
@@ -86,7 +100,7 @@ def joints_out(scene, root, problems: list) -> list:
     return out
 
 
-def cylinders_out(scene, root, problems: list) -> list:
+def cylinders_out(scene, root, problems: list, moved: set | None = None) -> list:
     """The crane's cylinders: barrel and rod by name, each pin's point and axis (the cylinder frame's z, the pin axis:
     ``core/cylinders.axis_frame``) and the part it is pinned to."""
     from mathutils import Vector
@@ -95,6 +109,10 @@ def cylinders_out(scene, root, problems: list) -> list:
     for c in scene.fresing.cylinders:
         if not cylinders.is_valid(c) or not any(id(o) in inside for o in cylinders.barrel_objs(c)):
             continue
+        if moved is not None:                               # task 0858b: in a ship's model only what this crane moves
+            js = [SC._carrier_of(scene, bld.logical_parent(e) or e.parent) for e in (c.frame, c.pin)]
+            if not any(j is not None and j.name in moved for j in js):
+                continue
         z = np.array(c.frame.matrix_world.to_3x3() @ Vector((0.0, 0.0, 1.0)))
         pins = {}
         for key, emp in (("barrel_pin", c.frame), ("rod_pin", c.pin)):
@@ -200,8 +218,9 @@ def tracks_block(scene, root) -> dict | None:
             "width": round(width, 4), "centre": _r(((lo + hi) / 2.0)[H]), "joint": travel.name}
 
 
-def build(scene) -> dict:
-    """The equipment file's data for the crane in the project (not written). RigError when it cannot be written."""
+def build(scene, in_ship: bool = False) -> dict:
+    """The equipment file's data for the crane in the project (not written). RigError when it cannot be written. ``in_ship``
+    (task 0858b): it is drawn in the ship's own model."""
     root = SC.model_root(scene)
     if root is None:
         raise RigError("No crane model in the project: import its STEP first.", "model")
@@ -212,13 +231,14 @@ def build(scene) -> dict:
     # crane's cylinders sit on the chains of its joints (``chain_reason`` would send it the old way anyway)
     with joints.cad_pose(scene):
         bpy.context.view_layer.update()
-        js = joints_out(scene, root, problems)
-        cyls = cylinders_out(scene, root, problems)
-        tracks = tracks_out(scene, root, problems)
-        outr = outriggers_out(scene, root, cs)
-        tblock = tracks_block(scene, root)
+        js = joints_out(scene, root, problems, in_ship)
+        cyls = cylinders_out(scene, root, problems, {j["name"] for j in js} if in_ship else None)
+        vessel = cs.stands_on == "VESSEL"                    # task 0858b: fixed to a deck, no ground under it
+        tracks = [] if in_ship else tracks_out(scene, root, problems)
+        outr = None if vessel else outriggers_out(scene, root, cs)
+        tblock = None if vessel else tracks_block(scene, root)
         footprint = None
-        if outr is None and tblock is None:
+        if outr is None and tblock is None and not vessel:
             base = next((g for g in cs.groups if g.key in ("carrier", "lower", "truck", "base") and g.parts), None)
             objs = SC.objects_of(scene, base.parts)[0] if base is not None else [root]
             lo, hi = _box(scene, root, objs or [root])
@@ -277,6 +297,14 @@ def build(scene) -> dict:
         key = "knuckle_angle" if second["role"] == "knuckle" else "jib_angle_to_boom"
         s0 = math.degrees(cs.second_angle)
         limits[key] = [round(s0 + second["limits"][0], 4), round(s0 + second["limits"][1], 4)]
+    tilt = next((d for d in js if d.get("role") == "tilt" and not d.get("follows")), None)       # task 0858b
+    if tilt and tilt.get("limits"):
+        t0 = math.degrees(cs.tilt_angle)
+        limits["tilt_angle"] = [round(t0 + v, 4) for v in tilt["limits"]]
+    frame = kind == "a_frame"
+    winch, leads = lifting_deck.winch_file(cs.winch, [float(v) * 1000.0 for v in cs.winch_lead]
+                                           if frame and cs.winch_lead_set else None, bool(cs.hold) if frame else None)
+    limits.update(leads)
     if cs.model_boom > 0:
         limits["model_boom"] = round(cs.model_boom, 4)
     if cs.model_jib > 0:
@@ -298,7 +326,7 @@ def build(scene) -> dict:
                                 "falls": int(cs.falls)}]
     try:                       # task 0232: the rope's reeving (sizes guessed; the file can be edited)
         from ..core import lifting_reach as _LR, lifting_reeve as _RV
-        data["reeving"] = _RV.guess(_LR.Rig(data))
+        data["reeving"] = _RV.guess(_LR.rig_for(data), SC.winch_drum(scene))
     except Exception:  # noqa: BLE001 - a rig Hook to here cannot read gets no reeving: Reeve the rope guesses later
         pass
     if outr is not None:
@@ -307,8 +335,35 @@ def build(scene) -> dict:
         data["tracks"] = tblock
     if footprint is not None:
         data["footprint"] = footprint
+    if cs.stands_on == "VESSEL":                             # task 0858b
+        data["stands_on"] = "vessel"
+    if winch:
+        data["winch"] = winch
+    if frame:
+        data.pop("charts", None)
+        tables, bad = SC.tilt_dicts(scene)
+        problems += [("Load per tilt refused: " + b, "tilt_chart") for b in bad[:5]]
+        if tables and not bad:
+            data["tilt_charts"] = tables
     data["_problems"] = problems
     return data
+
+
+def clear_setup(cs) -> None:
+    """The set-up starts again for the next crane of the same ship (task 0858b): its model and what it stands on stay."""
+    keep = {"rna_type", "name", "root", "stands_on"}
+    for g in cs.groups:
+        if g.marker is not None:
+            bpy.data.objects.remove(g.marker)
+    for p in cs.bl_rna.properties:
+        if p.identifier in keep or p.is_readonly and p.type != "COLLECTION":
+            continue
+        if p.type == "COLLECTION":
+            getattr(cs, p.identifier).clear()
+        else:
+            cs.property_unset(p.identifier)
+    cs.name = ""
+    cs.property_unset("winch")
 
 
 def counterweight_steps(text: str) -> tuple[list, list]:
@@ -390,29 +445,41 @@ def picture(scene, path: str) -> bool:
         return False
 
 
-def save(scene, library: str) -> str:
+def save(scene, library: str, in_ship: bool = False) -> str:
     """Write the crane into the library (``<library>/<name>/<name>.json`` + the STEP + a picture). Returns the file's
-    path; RigError / LibraryError in plain words. Never into the built-ins."""
+    path; RigError / LibraryError in plain words. Never into the built-ins. ``in_ship`` (task 0858b): the crane is drawn in the
+    ship's model – no copy of that STEP, and a name of its own in the folder."""
     from . import lifting
     from ..core import lifting_reach as LR
     if not library:
         raise RigError("No folder for lifting equipment you can save into: switch one on or add one in Fresing "
                        "Settings > Locations.", "save")
-    data = build(scene)
+    data = build(scene, in_ship)
     bad = data.pop("_problems", [])
     if bad:
         raise RigError(bad[0][0], bad[0][1])
     try:
-        LR.Rig(data)
+        LR.rig_for(data)
     except LR.ReachError as exc:
         raise RigError(f"Not saved: {exc}", "hook_block") from exc
     root = SC.model_root(scene)
     src = bpy.path.abspath(str(root.get(bld.PROP_SOURCE, "") or ""))
     name = LL.folder_name(data["name"])
+    if in_ship:
+        base, n = data["name"], 1
+        while os.path.exists(os.path.join(library, name)):
+            n += 1
+            data["name"] = f"{base} {n}"
+            name = LL.folder_name(data["name"])
     folder = os.path.join(library, name)
     for b in (LL.BUILTIN_DIR,):
         if os.path.normcase(os.path.abspath(folder)).startswith(os.path.normcase(os.path.abspath(b))):
             raise RigError("The built-in equipment cannot be changed: save it as your own (Fresing Settings > Locations has your folders).", "save")
+    if in_ship:
+        written = LL.write_item(data, library)
+        picture(scene, os.path.join(os.path.dirname(written.path), name + ".png"))
+        lifting.forget()
+        return written.path
     if not packed.isfile(src):
         raise RigError(f"The crane's STEP is gone ({src}): it is copied next to the file.", "model")
     data["rig"]["step"] = name + os.path.splitext(src)[1].lower()

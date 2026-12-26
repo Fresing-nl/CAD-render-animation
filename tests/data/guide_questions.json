@@ -372,5 +372,9 @@
  ["cable passes the sheave on the wrong side", ["draw-cable", "cables"]],
  ["the wire does not reach its load", ["cables"]],
  ["how fast can the real crane move", ["real-speed"]],
- ["make a step as fast as the machine", ["real-speed"]]
+ ["make a step as fast as the machine", ["real-speed"]],
+ ["crane on a ship's deck", ["deck-cranes"]],
+ ["no-go area for the boom", ["deck-crane-areas"]],
+ ["crane chart with wave heights", ["deck-crane-winch"]],
+ ["a-frame over the stern", ["a-frame"]]
 ]
