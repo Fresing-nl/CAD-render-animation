@@ -266,7 +266,7 @@ def interior(m, v, f):
     for q in BOTH:
         y = c + q * .335
         o = f.P([(-1.00, 1.86), (-1.00, 1.935), (-1.12, 1.975), (-1.52, 1.955), (-1.58, 1.90), (-1.50, 1.62), (-1.22, 1.62), (-1.15, 1.84)])
-        out.append(X.pressed("CONSOLE", "plastic", o, [.03, .04, .06, .05, .05, .06, .06, .08], SIDE, y - .085, y + .085, .020, pick(7, 3, 1), pick(4, 1, 1)))
+        out.append(X.pressed("CONSOLE", "interior", o, [.03, .04, .06, .05, .05, .06, .06, .08], SIDE, y - .085, y + .085, .020, pick(7, 3, 1), pick(4, 1, 1)))
         out.append(X.slab("ARMREST", "vinyl", rounded([(x(-1.30), y - .05), (x(-1.62), y - .05), (x(-1.62), y + .05), (x(-1.30), y + .05)], .03, pick(5, 2, 1)), TOP, z(1.985), z(2.040), pick(.016, .010, 0), seg=pick(2, 1, 1)))
         out.append(rbox("ARMREST", "plastic", (.05, .05, .07), (x(-1.50), y, z(1.965)), pick(.006, 0, 0), pick(1, 0, 0)))
         b = np.array([x(-1.115), y, z(1.968)])                        # the joystick in its gaiter
@@ -304,7 +304,7 @@ def interior(m, v, f):
         out += [K.laid(p, w) for p in ps]
     out.append(tube("SCREEN ARM", "blackpaint", [(x(-.74), yi + .085, z(1.97)), (x(-.66), yi + .05, z(1.95))], .014, pick(10, 5, 3)))
     # behind the seat: the shelf with the air vents; the lining under the roof
-    out.append(X.pressed("REAR SHELF", "plastic", f.P([(-1.80, 1.32), (-1.84, 1.98), (-1.94, 2.10), (-2.165, 2.10), (-2.165, 1.32)]), [.03, .08, .06, .03, .03], SIDE, yi + .055, yo - .055, .022, pick(9, 2, 1), pick(4, 1, 1)))
+    out.append(X.pressed("REAR SHELF", "interior", f.P([(-1.80, 1.32), (-1.84, 1.98), (-1.94, 2.10), (-2.165, 2.10), (-2.165, 1.32)]), [.03, .08, .06, .03, .03], SIDE, yi + .055, yo - .055, .022, pick(9, 2, 1), pick(4, 1, 1)))
     out.append(X.slab("ROOF LINING", "headliner", rounded([(x(-.80), yi + .07), (x(-.90), yi + .07), (x(-.90), yo - .07), (x(-.80), yo - .07)], .01, 2), TOP, z(2.775), z(2.790), .004))
     out.append(X.slab("ROOF LINING", "headliner", rounded([(x(-1.56), yi + .07), (x(-2.10), yi + .07), (x(-2.10), yo - .07), (x(-1.56), yo - .07)], .03, 3), TOP, z(2.770), z(2.790), .006))
     # the floor's seal under the frame, seen from outside

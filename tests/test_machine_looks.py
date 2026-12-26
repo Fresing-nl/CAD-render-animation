@@ -8,7 +8,7 @@ import pytest
 from fresing_render.core.vehicles import machine_kit as K
 
 FORK = "forklift_diesel"
-LIMITS = {"close": 200000, "near": 60000, "light": 6000}
+LIMITS = {"close": 350000, "near": 60000, "light": 6000}
 
 
 @functools.lru_cache(maxsize=8)

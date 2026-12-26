@@ -8,6 +8,8 @@ Every number at scale 1 is a real 22 t machine's, read off its maker's side view
 """
 from __future__ import annotations
 
+import copy
+
 from .. import excavator_kit as X
 from ..excavator_kit import BOTH, K, box, drawn, ear, few, pick, tube
 from ..kit import Model
@@ -135,10 +137,10 @@ def rig(v, base) -> Rig:
     rams.append(Ram("curl", "Bucket cylinder", ("stick", (x1 + CURL_RAM[0] * s, y, z + CURL_RAM[1] * s)), ("rocker", P(k["arm"])), r3))
     lines, deep = [], "boom_wide" in n
     for j, (q, a) in enumerate(((1, .15), (-1, .15), (1, .10), (-1, .10))[:4 if s > .8 and not two and not off else 2]):
-        foot = ("boom", (x + .16 * B, y + q * w * .42, z + .066 * B + h * .42 + .06)) if two else ("boom", (*(c := at1((.47, .562))), )[0:1] + (y + q * a * s, c[1] + .022 * s))
+        foot = ("boom", (x + .16 * B, y + q * w * .42, z + .066 * B + h * .42 + .06)) if two else ("boom", (*(c := at1((.47, .562))), )[0:1] + (y + q * a * s, c[1] + .034 * s))
         # (behind the boom's foot from the block between the plates; on a machine without them from the deck beside the foot)
         start = (base, (x - (.32 - .05 * (j > 1)) * s, y + q * a * s, z - .16 * s)) if deep else (base, (x - .14 * s - min(.08, .4 * max(s - 1, 0)), y + q * (a - .05) * s, z + .24 * s + .13))
-        lines.append(hose(f"boom_hose_{j + 1}", "Hose to the boom", base, start, (-.12, 0, 1) if deep else (.4, 0, 1), foot, (-1, 0, .1) if two else (-1, 0, -.75) if deep else (-1, 0, .15), .020 * max(s, .5), 1.05))
+        lines.append(hose(f"boom_hose_{j + 1}", "Hose to the boom", base, start, (-.24, 0, 1) if deep else (.15, 0, 1), foot, (-1, 0, .1) if two else (-1, 0, -.60) if deep else (-1, 0, .22), .020 * max(s, .5), 1.05))
         ya = (w / 2 + (.035 if j < 2 else .078) * s) if not off else ws / 2 + .10 * s
         lines.append(hose(f"stick_hose_{j + 1}", "Hose to the stick", last, (last, (x1 - (.62 if j < 2 else .54) * s, y + q * ya, z + (.155 if j < 2 else .10) * s)), (1, 0, .35 if j < 2 else -.35), ("stick", (x1 + (.44 if j < 2 else .54) * s, y + q * (ws / 2 + (.045 if j < 2 else .085) * s), z + (.26 if j < 2 else .20) * s)), (-.25, 0, 1), (.0195 if j < 2 else .014) * max(s, .5), 1.08 if j < 2 else 1.22))
     if deep:                                                          # to both cylinders of the boom, and to the bucket's
@@ -247,7 +249,7 @@ def boom_one(v):
             out += X.seam(A2((3.49, .965)), A2((3.32, .455)), q * (h - lip), q, .008 * s)
             out += X.seam(A2((1.02, .885)), A2((1.13, .425)), q * (h - lip), q, .008 * s)
             out += X.ring_weld(c, .175 * s, q * (h - lip), q, .013 * s) + X.ring_weld(c, .098 * s, q * (h - lip + .016 * s), q, .010 * s) + X.ring_weld(A((0, 0)), .148 * s, q * h, q, .012 * s)
-            if s > .55:                                               # a hand hole over the tube inside, its cover bolted on; the plate that says what it is
+            if s > .55 and X.K.close():                               # a hand hole over the tube inside, its cover bolted on; the plate that says what it is
                 out += X.put(X.cover_plate(.26 * s, .15 * s, .008 * s, .045 * s, screws=(3, 2), d=.014), (A((1.60, .915))[0], q * (h - lip), .895 * s), (0, q, 0), (-math.sin(.42) * 1.0, 0, math.cos(.42)))
         if s > .4 and X.K.close():
             out += greased_boom(kx, s, h, lip, low, top)
@@ -429,7 +431,7 @@ def stick_lines(v):
         out += [tube("TAP", "zinc", [big, big + [.030 * u, 0, 0]], .015 * u, 6), rbox("TAP", "zinc", (.046 * u, .040 * u, .040 * u), big + [.050 * u, 0, 0], .004 if X.K.close() else 0, pick(1, 0, 0)), tube("COUPLING", "zinc", [big + [.070 * u, 0, 0], big + [.105 * u, 0, 0], big + [.106 * u, 0, 0], big + [.140 * u, 0, 0]], [.015 * u, .015 * u, .020 * u, .020 * u], k_),
                 tube("COUPLING", "lens_red" if q > 0 else "lit_blue", [big + [.140 * u, 0, 0], big + [.162 * u, 0, 0]], .0215 * u, k_)]
         out += few(tube("TAP", "zinc", [big + [.050 * u, q * .018 * u, 0], big + [.050 * u, q * .034 * u, 0]], .006 * u, 6), *[p for p in X.screw(big + [.050 * u, q * .037 * u, 0], (0, q, 0), .010 * u, "zinc", washer=False)],
-                   X.slab("TAP HANDLE", "gasred" if "gasred" in K.looks() else "lens_red", rounded([(-.012 * u, -.010 * u), (.110 * u, -.008 * u), (.110 * u, .008 * u), (-.012 * u, .010 * u)], .006 * u, 3), K.FLAT, 0, .004 * u, .001, seg=1).moved(*K.against(big + [.050 * u, q * .032 * u, 0], (0, q, 0), (0, 0, 1))),
+                   X.slab("TAP HANDLE", "gasred", rounded([(-.012 * u, -.010 * u), (.110 * u, -.008 * u), (.110 * u, .008 * u), (-.012 * u, .010 * u)], .006 * u, 3), K.FLAT, 0, .004 * u, .001, seg=1).moved(*K.against(big + [.050 * u, q * .032 * u, 0], (0, q, 0), (0, 0, 1))),
                    tube("COUPLING", "zinc", K.through(np.array([big + [.150 * u, q * .018 * u, -.012 * u], big + [.120 * u, q * .022 * u, -.045 * u], big + [.060 * u, q * .016 * u, -.040 * u], big + [.020 * u, q * .010 * u, -.012 * u]]), .02), .0016 * u, 3))
         if q > 0:                                                     # for a rotator: two small ones above it
             for dz in (.050, .078):
@@ -453,6 +455,21 @@ def stick_lines(v):
 
 @drawn
 def stick(v):
+    """The stick; one that is wide for its height (a long reach, a front arm) narrows towards its end, so its tip fits between the rocker's arms as on any other."""
+    w0 = .3168 * v.bend / .62
+    if v.wide <= w0 * 1.02:
+        return stick_even(v)
+    thin = copy.copy(v)
+    thin.wide = w0
+    m, a, b = stick_even(thin), v.long * .12, v.long - 1.0 * v.bend / .62
+    for p in [*m.parts, *m.far]:
+        V = np.array(p.V, float)
+        V[:, 1] *= v.wide / w0 + (1 - v.wide / w0) * np.clip((V[:, 0] - a) / (b - a), 0, 1)
+        p.V = V
+    return m
+
+
+def stick_even(v):
     """From its pin at 0 to the tool's at (``long``, 0), its tail with the cylinder's ear behind the pin."""
     L, w, s = v.long, v.wide, v.bend / .62
     on = along(L, s)

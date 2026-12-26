@@ -215,7 +215,7 @@ def hitch(v, s, k, a):
     for q in BOTH:
         out += few(tube("HOSE", "hose", K.through([(a - .175 * s, q * .06 * s, z0 + .05 * s), (a - .235 * s, q * .10 * s, .33 * s), (a - .24 * s, q * .13 * s, .42 * s), (a - .20 * s, q * .15 * s, .50 * s)], .02), .009 * s + .002, 8))
     # a red catch that shows whether it is locked
-    out += few(rbox("LOCK SIGN", "gasred" if "gasred" in K.looks() else "lens_red", (.05 * s, .012 * s, .014 * s), (a - .10 * s, .09 * s, zt + .052 * s), .002, 1))
+    out += few(rbox("LOCK SIGN", "gasred", (.05 * s, .012 * s, .014 * s), (a - .10 * s, .09 * s, zt + .052 * s), .002, 1))
     return Model(out)
 
 

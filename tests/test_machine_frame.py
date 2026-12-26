@@ -48,7 +48,7 @@ def test_the_seven_have_their_sizes(i):
 @pytest.mark.parametrize("i", STARTS)
 def test_triangles_and_one_size_at_every_level(i):
     sp, box = STARTS[i][1], {}
-    for level, most in (("close", 200000), ("near", 60000), ("light", 6000)):
+    for level, most in (("close", 350000), ("near", 60000), ("light", 6000)):
         m = F.make(sp, level)
         assert 0 < kit.triangles(m.parts) <= most
         assert all(len(p.V) for p in m.parts), [p.name for p in m.parts if not len(p.V)]

@@ -6,7 +6,7 @@ Every one ends in the same two pins as the plain arm (``digger_arms.bits``), so 
 """
 from __future__ import annotations
 
-from .digger_arms import MOVES, bits, scale
+from .digger_arms import CURL_RAM, MOVES, STICK_EAR, bits, scale
 from ._kit import SIDE, TOP, Arm, Bench, Field, Model, Move, Node, Number, Option, Put, Ram, Rig, Shape, angle_xz, hose, linked, math, np, pinned, plate, rbox, rounded, tube
 
 BOTH = (1, -1)
@@ -51,11 +51,11 @@ class Made:
                 self.put("boom_ears", {"r": r, "high": abs(h)}, x, z, on, y, **({"rot": UPSIDE} if h < 0 else {}))
         self.rams.append(Ram(i, name, (a[0], self.at(*a[1:], y)), (b[0], self.at(*b[1:], y)), r))
 
-    def hoses(self, x0, z0, on, x1, z1, w=None, stick="stick", back=.14, up=.24, side=.22):
+    def hoses(self, x0, z0, on, x1, z1, w=None, stick="stick", back=.14, up=.30, side=.22):
         """From the machine to the boom, and over the stick's pin."""
         s, w = self.s, w or self.w
         for j, q in enumerate(BOTH):
-            self.lines.append(hose(f"boom_hose_{j + 1}", "Hose to the boom", self.base, (self.base, self.at(self.x - back * s - min(.08, .4 * max(s - 1, 0)), up * s + .08, q * w * side)), (.4, 0, 1), (on, self.at(x0, z0, q * w * side)), (-1, 0, .1), .020 * max(s, .5), 1.05))
+            self.lines.append(hose(f"boom_hose_{j + 1}", "Hose to the boom", self.base, (self.base, self.at(self.x - back * s - min(.08, .4 * max(s - 1, 0)), up * s + .08, q * w * side)), (.4, 0, 1), (on, self.at(x0, z0, q * w * side)), (-1, 0, .15), .020 * max(s, .5), 1.05))
             self.lines.append(hose(f"stick_hose_{j + 1}", "Hose to the stick", x1[0], (x1[0], self.at(x1[1] - .55 * s, .10 * s + z1, q * (w / 2 + .05 * s))), (1, 0, .5), (stick, self.at(x1[1] + .55 * s, .16 * s + z1, q * (w / 2 + .05 * s))), (-1, 0, 1), .016 * max(s, .5), 1.10))
 
     def tip(self, x, t, foot, turn=1, on="stick", ear=True, r=None):
@@ -80,8 +80,8 @@ class Made:
         """The plain stick's shape from its pin at ``x``, drawn at the size ``t``."""
         self.hinge("stick", name, x, 0.0, "stick")
         self.put("digger_stick", {"long": S, "high": .52 * t, "wide": .44 * .72 * t if wide is None else wide, "bend": .62 * t}, x, **({} if turn > 0 else {"rot": UPSIDE}))
-        self.marks += [("stick", self.at(x + a * t, turn * c * t, q * .16 * t)) for a, c in ((-.57, .36), (-.51, .48), (-.38, .50)) for q in BOTH] + [("stick", self.at(x + .10 * S, turn * .69 * t))]
-        return ("stick", x - .48 * t, turn * .40 * t), ("stick", x + .10 * S, turn * .62 * t)
+        self.marks += [("stick", self.at(x + a * t, turn * c * t, q * .16 * t)) for a, c in ((-.90, .30), (-.86, .43), (-.70, .56)) for q in BOTH] + [("stick", self.at(x + CURL_RAM[0] * t, turn * .72 * t))]
+        return ("stick", x + STICK_EAR[0] * t, turn * STICK_EAR[1] * t), ("stick", x + CURL_RAM[0] * t, turn * CURL_RAM[1] * t)
 
     def rig(self, moves) -> Rig:
         return Rig(moves, self.nodes, self.puts, self.rams, self.lines, self.head, self.marks, self.feels)
@@ -110,6 +110,11 @@ def made_for(lo, hi, what):
     return with_stick
 
 
+def foot_top(m: Made, B, h) -> tuple:
+    """Where the hoses reach a boom in one piece: at the pipes over its foot, as ``digger_arms.boom_pipes`` draws them."""
+    return m.x + .47 * B / 5.7, .60 * h / .62
+
+
 def one_piece(m: Made, B, up, h, r, at=.43):
     """A boom in one piece with its two cylinders -> the pin at its end."""
     m.hinge("boom", "Boom", m.x, 0.0, "raise")
@@ -132,7 +137,7 @@ def r_long(v, base) -> Rig:
     ear, foot = m.stick(x, v.stick, t, wide=.44 * .72 * s)
     m.ram("stick", "Stick cylinder", ("boom", x - .42 * B, up + .62 * h), ear, r * .9, (.40 * s, None))
     m.tip(x + v.stick, t, foot)
-    m.hoses(m.x + .10 * B, .034 * B + .34 * h + .05 * s, "boom", ("boom", x), 0.0)
+    m.hoses(*foot_top(m, B, h), "boom", ("boom", x), 0.0)
     return m.rig(LONG)
 
 
@@ -210,7 +215,7 @@ def r_slide(v, base) -> Rig:
     foot = slider(m, x, S, slid(v), s, .44 * .72 * s)
     m.tip(x + S, s, foot)
     m.marks += [("stick_box", m.at(x + a * s, c * s, q * .16 * s)) for a, c in ((-.57, .36), (-.51, .48), (-.38, .50)) for q in BOTH]
-    m.hoses(m.x + .16 * B, .05 * B + .32 * s, "boom", ("boom", x), 0.0, stick="stick_box")
+    m.hoses(*foot_top(m, B, .62 * s), "boom", ("boom", x), 0.0, stick="stick_box")
     return m.rig(tuple(MOVES[k] for k in (0, 3, 4)) + (Move("out", "Stick slid out", 0.0, slid(v), "m", .05),))
 
 
@@ -264,7 +269,7 @@ def r_shovel(v, base) -> Rig:
     m.put("shovel_lug", {"wide": round(m.w * .8, 3), "high": .24 * s, "r": .05 * s}, x - 2.85 * s, -.36 * s, "boom")
     m.tip(x + S, s, foot, -1)
     m.marks += [("stick", m.at(x - .18 * s, .22 * s)), ("boom", m.at(x, .22 * s))]
-    m.hoses(m.x + .20 * B, .05 * B + .40 * s, "boom", ("boom", x), .10 * s)
+    m.hoses(*foot_top(m, B, .66 * s), "boom", ("boom", x), .10 * s)
     return m.rig(SHOVEL)
 
 

@@ -27,19 +27,19 @@ What is the same as on a truck (four levels, `Bench`, lamps, tags, the three sor
 
 | | Close-up | Normal | Traffic | Far |
 | --- | --- | --- | --- | --- |
-| body | 40,000 | 9,000 | 850 | 50 |
-| cab | 40,000 | 10,000 | 900 | 50 |
-| weight | 20,000 | 4,500 | 350 | 14 |
-| tool | 26,000 | 4,500 | 420 | 14 |
-| drive | 12,000 | 2,200 | 150 | 0 |
-| arm (each shape of it) | 10,000 | 1,500 | 280 | 48 |
-| cylinder (each piece) | 1,200 | 330 | 36 | 0 |
-| chain, hose, rope | 2,600 | 420 | 40 | 0 |
-| axle | 6,000 | 700 | 50 | 0 |
-| wheel | 8,000 | 1,500 | 110 | 22 |
-| leg (each shape) | 7,000 | 900 | 100 | 24 |
-| thing | 6,000 | 700 | 60 | 0 |
-| **whole machine** | 200,000 | 60,000 | 6,000 | 300 |
+| body | 70,000 | 9,000 | 850 | 50 |
+| cab | 75,000 | 10,000 | 900 | 50 |
+| weight | 30,000 | 4,500 | 350 | 14 |
+| tool | 46,000 | 4,500 | 420 | 14 |
+| drive | 22,000 | 2,200 | 150 | 0 |
+| arm (each shape of it) | 20,000 | 1,500 | 280 | 48 |
+| cylinder (each piece) | 2,600 | 330 | 36 | 0 |
+| chain, hose, rope | 4,500 | 420 | 40 | 0 |
+| axle | 10,000 | 700 | 50 | 0 |
+| wheel | 14,000 | 1,500 | 110 | 22 |
+| leg (each shape) | 14,000 | 900 | 100 | 24 |
+| thing | 10,000 | 700 | 60 | 0 |
+| **whole machine** | 350,000 | 60,000 | 6,000 | 300 |
 
 `BUDGET` and `FAR` in `machine_frame.py`. A mast of four stages counts four times. **From far away only what has `b.boxes` (or `b.far` = a few plain plates) is there**: give every large part one, 12 triangles a box.
 

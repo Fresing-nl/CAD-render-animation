@@ -208,7 +208,7 @@ def furnished(f) -> list:
             out += [X.slab("WALKWAY EDGE", "blackpaint", [(y - q * .002, z(2.205)), (y - q * .034, z(2.205)), (y - q * .034, z(2.205) + .005), (y - q * .008, z(2.205) + .034), (y - q * .002, z(2.205) + .034)], FRONT, x(u) - .003, x(u) + .003, 0), *X.screw((x(u) + .012, y - q * .022, z(2.2045)), (0, 0, 1), .008)]
     # the fire extinguisher in its holder on the deck
     c = np.array([x(-2.70), -.40, z(2.206)])
-    out += [X.revolve("FIRE EXTINGUISHER", "gasred" if "gasred" in K.looks() else "lens_red", [(0, .012), (.045, .012), (.056, .020), (.058, .030), (.058, .315), (.055, .335), (.044, .352), (.026, .362), (.020, .368), (0, .368)], 24, "z", 40).moved(t=c),
+    out += [X.revolve("FIRE EXTINGUISHER", "gasred", [(0, .012), (.045, .012), (.056, .020), (.058, .030), (.058, .315), (.055, .335), (.044, .352), (.026, .362), (.020, .368), (0, .368)], 24, "z", 40).moved(t=c),
             X.revolve("FIRE EXTINGUISHER", "zinc", [(0, .365), (.016, .365), (.016, .392), (0, .392)], 10, "z").moved(t=c), rbox("FIRE EXTINGUISHER", "blackpaint", (.085, .016, .010), c + [.025, 0, .418], .003, 1), rbox("FIRE EXTINGUISHER", "blackpaint", (.075, .016, .010), c + [.030, 0, .398], .003, 1),
             tube("FIRE EXTINGUISHER", "rubber", K.through(np.array([c + [-.014, 0, .382], c + [-.075, 0, .36], c + [-.084, .012, .22], c + [-.076, .020, .10]]), .03), .0085, 7), tube("FIRE EXTINGUISHER", "blackpaint", [c + [-.076, .020, .12], c + [-.074, .021, .05]], [.010, .016], 8),
             X.slab("EXTINGUISHER HOLDER", "blackpaint", X.circle(c[0], c[1], .066, 20), TOP, c[2] - .002, c[2] + .012, .002, seg=1), rbox("EXTINGUISHER HOLDER", "blackpaint", (.006, .060, .34), c + [-.064, 0, .17], 0, 0)]
@@ -220,7 +220,7 @@ def furnished(f) -> list:
     p = np.array([x(-1.46), yo + .13, z(2.105)])
     out += [X.revolve("FILLER CAP", "blackpaint", [(0, 0), (.082, 0), (.082, .005), (.066, .012), (.064, .016), (0, .016)], 24, "z").moved(t=p), *(rbox("FILLER CAP", "blackpaint", (.012, .012, .024), p + [.064 * math.cos(t), .064 * math.sin(t), .024], .003, 1) for t in np.arange(8) * math.pi / 4),
             rbox("FILLER CAP", "blackpaint", (.090, .022, .014), p + [0, 0, .046], .005, 1), X.revolve("FILLER CAP", "zinc", [(0, 0), (.008, 0), (.008, .004), (0, .004)], 10, "z").moved(t=p + [0, 0, .053])]
-    out += X.put(K.letters("DIESEL", .036, "ink", out=.0008), (x(-1.36), yo - .0004, z(1.985)), (0, -1, 0))
+    out += X.put(K.letters("DIESEL", .036, "ink", out=.0008), (x(-1.66), yo - .0004, z(1.985)), (0, -1, 0))
     b = np.array([x(-2.31), yi - .12, z(2.163)])
     out.append(X.revolve("BREATHER", "blackpaint", [(0, 0), (.012, 0), (.012, .020), (.028, .024), (.030, .030), (.030, .052), (.024, .060), (0, .062)], 16, "z", 40).moved(t=b))
     for a in (-1.42, -2.20):
@@ -234,7 +234,7 @@ def furnished(f) -> list:
     y = W
     dish = rounded([(-.060, -.050), (.060, -.050), (.060, .050), (-.060, .050)], .016, 5)
     out += X.put([X.slab("BATTERY SWITCH", "blackpaint", dish, K.FLAT, 0, .004, .0015, seg=1), X.slab("BATTERY SWITCH", "dark", K.grown(dish, -.009), K.FLAT, .003, .0045, 0), X.slab("BATTERY SWITCH", "plastic", X.circle(0, 0, .024, 18), K.FLAT, .004, .014, .002, seg=1),
-                  X.slab("BATTERY SWITCH", "gasred" if "gasred" in K.looks() else "lens_red", rounded([(-.007, -.030), (.007, -.030), (.012, .026), (-.012, .026)], .005, 3), K.FLAT, .014, .026, .003, seg=1), *[p_.moved(t=(-.052, -.078, 0)) for p_ in K.letters("0", .016, "ink")], *[p_.moved(t=(.040, -.078, 0)) for p_ in K.letters("1", .016, "ink")]],
+                  X.slab("BATTERY SWITCH", "gasred", rounded([(-.007, -.030), (.007, -.030), (.012, .026), (-.012, .026)], .005, 3), K.FLAT, .014, .026, .003, seg=1), *[p_.moved(t=(-.052, -.078, 0)) for p_ in K.letters("0", .016, "ink")], *[p_.moved(t=(.040, -.078, 0)) for p_ in K.letters("1", .016, "ink")]],
                  (x(-2.47), y, z(1.40)), (0, 1, 0))
     out += X.put(X.plate_sign(["FRESING", "FR 22", "NO. 0001  2026"], .150, .100, rows=3), (x(-2.72), y, z(1.40)), (0, 1, 0))
     out += X.put(K.sticker("warn", .10) + [p_.moved(t=(-.050, -.075, 0)) for p_ in K.letters("HOT", .024, "ink", out=.0006)], (x(-3.72), y, z(1.315)), (0, 1, 0))[:0]
