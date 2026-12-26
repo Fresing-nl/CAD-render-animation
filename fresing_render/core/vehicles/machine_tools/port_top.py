@@ -12,6 +12,7 @@ from types import GeneratorType
 from .. import port_kit as X
 from ..kit import FRONT, SIDE, TOP, Model, rbox
 from ..port_kit import BOTH, K, drawn, math, np, pick, rounded, slab, tube
+from ..machine_parts.port_masts import lamp
 from ._kit import Move, Node, Put, Ram, Rig, Shape, Tool, carries, goods, load_mass, load_put, plus
 from .containers import ACROSS, LOCKS
 
@@ -158,8 +159,7 @@ def d_upper(v):
     m = Model(ps)
     if K.close():
         for s in BOTH:
-            with X.level("near"):
-                K.work_lamp(m, "frame.L" if s > 0 else "frame.R", (xf + .03, s * .55, z - .22), (.30, 0, -1), size=(.16, .11, .065))
+            lamp(m, "frame.L" if s > 0 else "frame.R", (xf + .03, s * .55, z - .22), (.30, 0, -1), size=(.16, .11, .065))
     m.boxes = [((xf - x, .10, .24), ((x + xf) / 2, s * (yh - .16), z)) for s in BOTH] + [((.3, 2 * yh, .3), (x, 0, z)), ((.16, 2 * yh, .24), (xf, 0, z))]
     return m
 

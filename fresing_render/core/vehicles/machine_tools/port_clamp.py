@@ -10,8 +10,9 @@ from functools import lru_cache
 from types import GeneratorType
 
 from .. import port_kit as X
-from ..kit import FRONT, SIDE, Model, bar, rbox, revolve
+from ..kit import FRONT, SIDE, Model, Part, bar, part, rbox, revolve
 from ..port_kit import BOTH, K, drawn, math, np, pick, rounded, slab, tube
+from ..machine_parts.port_masts import lamp
 from ._kit import Field, Move, Node, Number, Option, Put, Ram, Rig, Shape, Tool, plus
 
 MAT = "greypaint"
@@ -74,6 +75,69 @@ def size_of(load: str) -> tuple:
     return max(x + r for x, z, r in c), LONGS[load], max(z + r for x, z, r in c)
 
 
+def log(i: int, r: float, l2: float) -> list:
+    """One tree trunk along y in its bark, never outside ``r``: thicker at its foot, a little crooked and out of round, grey-brown with paler scars, branches cut
+    off short, both ends sawn: light wood with rings."""
+    rnd = np.random.RandomState(100 + i)
+    s = 1 if i % 3 else -1                                            # where its foot is
+    n, m_ = pick(9, 3, 1), pick(14, 8, 4)
+    t = np.linspace(-1, 1, n + 1)
+    t[1:-1] += rnd.uniform(-.25, .25, n - 1) * 2 / n
+    a = np.linspace(0, 2 * math.pi, m_, endpoint=False)
+    f = 1 - .026 * (1 + s * t) + .012 * np.clip(-s * t * 6 - 5, 0, 1) - .012
+    A = a[None] + .5 * t[:, None] * rnd.uniform(-1, 1)                # the grain turns a little on its way
+    q = f[:, None] * (1 - .013 * (1 + np.sin(2 * A + i)) - .008 * (1 + np.sin(3 * A + 2 * i + 2 * t[:, None])) - rnd.uniform(0, .022, (n + 1, m_)))
+    rr = r * q
+    P = np.stack([.012 * np.sin(2.4 * t + i), t * l2, .006 * np.cos(3.1 * t + 2 * i)], 1)
+    V = np.stack([P[:, :1] + rr * np.cos(a), np.repeat(P[:, 1:2], m_, 1), P[:, 2:] + rr * np.sin(a)], 2)
+    k, j = [q.ravel() for q in np.meshgrid(np.arange(n), np.arange(m_), indexing="ij")]
+    c = lambda u, w: u * m_ + w % m_                                  # noqa: E731
+    T = np.stack([np.stack([c(k, j), c(k + 1, j), c(k + 1, j + 1)], 1), np.stack([c(k, j), c(k + 1, j + 1), c(k, j + 1)], 1)], 1).reshape(-1, 3)
+    whole = part("LOG", "bark", V.reshape(-1, 3), T, 75)
+    mid = whole.V[whole.T].mean(1)
+    ang = np.arctan2(mid[:, 2], mid[:, 0])
+    tone = np.sin(3 * ang + 3 * i + 1.5 * np.sin(2.2 * mid[:, 1] + i)) + np.sin(3.1 * mid[:, 1] + 2 * ang + 5 * i) + rnd.uniform(-1, 1, len(mid))
+    kind = (tone > .3 * (i % 3) - .1) & (K.close() or i % 2 == 0)
+    out = [Part("LOG", mat, whole.V, whole.T[kind == u], whole.N) for u, mat in enumerate(("bark", "earth")) if (kind == u).any()]
+    if K.close():                                                     # furrows in the bark; where it came off, the wood shows
+        def on(k, j, u, w):
+            Q = (V[k, j] * (1 - u) + V[k + 1, j] * u) * (1 - w) + (V[k, (j + 1) % m_] * (1 - u) + V[k + 1, (j + 1) % m_] * u) * w
+            c_ = P[k] * (1 - u) + P[k + 1] * u
+            return Q + (Q - c_) / np.linalg.norm(Q - c_) * .0025
+        dark, pale, grey = [], [], []
+        for q_ in rnd.choice(n * m_, 26, replace=False):
+            k, j = divmod(int(q_), m_)
+            u0, u1, w0 = rnd.uniform(.0, .35), rnd.uniform(.6, 1.0), rnd.uniform(.15, .85)
+            dark.append([on(k, j, u0, w0), on(k, j, rnd.uniform(.42, .55), min(w0 + rnd.uniform(.06, .12), 1)), on(k, j, u1, w0 + rnd.uniform(-.12, .12)), on(k, j, .5, w0 - .02)])
+        for g, q_ in enumerate(rnd.choice(n * m_, 7, replace=False)):
+            k, j = divmod(int(q_), m_)
+            u0, long, w0, w1 = rnd.uniform(.05, .5), rnd.uniform(.12, .45), rnd.uniform(.10, .45), rnd.uniform(.18, .45)
+            (pale if g < 4 else grey).append([on(k, j, u0 + long * a_, w0 + w1 * b_) for a_, b_ in ((0, .4), (.18, .05), (.7, .0), (1, .5), (.75, .95), (.3, 1.0))])
+        for mat, L_ in (("grease", dark), ("wood", pale), ("gravel", grey)):
+            for O in L_:
+                O = np.array(O)
+                T = np.array([(0, w, w + 1) for w in range(1, len(O) - 1)])
+                T = T if np.cross(O[1] - O[0], O[2] - O[0]) @ (O[0] - [0, O[0][1], 0]) > 0 else T[:, ::-1]
+                out.append(part("LOG BARK", mat, O, T))
+    for e, u in ((-1, 0), (1, n)):                                    # the sawn ends: one flat face, its rings scaled round a heart that is not quite the middle
+        O = V[u][:, [0, 2]]
+        h = O.mean(0) + r * rnd.uniform(-.10, .10, 2)
+        steps = [.30, .335, .64, .672, .935, 1.0] if K.close() else [1.0]
+        for g, (b0, b1) in enumerate(zip([0, *steps], steps)):
+            W = np.concatenate([h + (O - h) * b1, h + (O - h) * b0 if b0 else [h]])
+            w = np.arange(m_)
+            T = np.concatenate([np.stack([w, (w + 1) % m_, m_ + (w + 1) % m_], 1), np.stack([w, m_ + (w + 1) % m_, m_ + w], 1)]) if b0 else np.stack([w, (w + 1) % m_, 0 * w + m_], 1)
+            W3 = np.stack([W[:, 0], 0 * W[:, 0] + t[u] * l2, W[:, 1]], 1)
+            out.append(Part("LOG END", ("carton", "wood")[g % 2] if g < 5 else "bark", W3, T if e < 0 else T[:, ::-1], np.repeat([[0.0, e, 0.0]], len(W3), 0)))
+    if K.close():                                                     # branches cut off
+        for w in range(3):
+            u, b, d = rnd.uniform(-.85, .85), rnd.uniform(0, 2 * math.pi), rnd.uniform(.020, .034)
+            to = np.array([math.cos(b), 0, math.sin(b)])
+            at = np.array([np.interp(u, t, P[:, 0]), u * l2, np.interp(u, t, P[:, 2])]) + to * r * .925
+            out += [tube("KNOT", "bark", [at - to * .02, at + to * r * .062], d * 1.25, 6), tube("KNOT", "carton", [at, at + to * (r * .062 + .002)], d, 6)]
+    return out
+
+
 def d_heap(v):
     load, L = v.part, LONGS[v.part]
     logs = load == "heap_logs"
@@ -84,30 +148,8 @@ def d_heap(v):
         if not X.near():
             ps.append(revolve("LOG" if logs else "PIPE", "bark" if logs else "blackpaint", [(0, -l2), (r, -l2), (r, l2), (0, l2)], 4 if logs else 7, "y", 40).moved(t=(x, off, z)))
             continue
-        if logs:                                                      # thinner to one end, a little crooked
-            s = 1 if i % 3 else -1
-            n = pick(5, 3, 1)
-            t = np.linspace(-1, 1, n + 1)
-            P = np.stack([.012 * np.sin(2.4 * t + i), t * l2, .006 * np.cos(3.1 * t + 2 * i)], 1)
-            m_ = pick(22, 10, 6)
-            a = np.linspace(0, 2 * math.pi, m_, endpoint=False)
-            rr = r / math.cos(math.pi / m_) * (.978 + .018 * np.sin(2 * a + i))
-            sec = np.stack([rr * np.cos(a), rr * np.sin(a)], 1)
-            thin = 1 - .012 * (1 + s * t)
-            p = bar("LOG", "bark", P, sec, (0, 0, 1), angle=50)
-            V, u_ = p.V.copy(), np.clip(p.V[:, 1] / l2, -1, 1)
-            for c_ in (0, 2):
-                mid = np.interp(u_, t, P[:, c_])
-                V[:, c_] = mid + (V[:, c_] - mid) * np.interp(u_, t, thin)
-            p.V = V
-            ps.append(p.moved(t=(x, off, z)))
-            for e, k in ((-1, 0), (1, -1)):                           # sawn ends, paler
-                c = np.unique(np.round(V[np.abs(V[:, 1] - P[k][1]) < .02][:, [0, 2]], 6), axis=0)
-                d_ = c - P[k][[0, 2]]
-                c = c[np.argsort(np.arctan2(d_[:, 1], d_[:, 0]))]
-                c = c[np.linalg.norm(c - np.roll(c, 1, 0), axis=1) > .002]       # one point where the ring closes
-                c = c.mean(0) + (c - c.mean(0)) * .985                   # within the bark
-                ps.append(slab("LOG END", "straw" if i % 3 else "wood", c, SIDE, *sorted((P[k][1] - e * .02, P[k][1] + e * .001)), 0).moved(t=(x, off, z)))
+        if logs:
+            ps += [a.moved(t=(x, off, z)) for a in log(i, r, l2)]
         else:
             n = pick(32, 14, 7)
             b0 = l2 - .15
@@ -162,8 +204,7 @@ def d_frame(v):
     m = Model(ps)
     if K.close():
         for s in BOTH:
-            with X.level("near"):
-                K.work_lamp(m, "grab.L" if s > 0 else "grab.R", (.20, s * (AY + .22), 2.22), (1, 0, -.6), size=(.15, .11, .065))
+            lamp(m, "grab.L" if s > 0 else "grab.R", (.20, s * (AY + .22), 2.22), (1, 0, -.6), size=(.15, .11, .065))
             m.parts.append(rbox("LAMP BRACKET", "blackpaint", (.05, .13, .010), (.165, s * (AY + .195), 2.155), .002, 1))
     m.boxes = [((.3, 2 * half, 1.3), (.17, 0, .85))]
     return m
@@ -247,12 +288,15 @@ def d_arm(v):
     return m
 
 
+EASE = {"heap_logs": .027, "heap_pipes": .010}                      # a log is thinner than its place where the arms lie; measured on the shapes
+
+
 @lru_cache(maxsize=4)
 def touch(load: str) -> float:
     """How far the arms close (degrees from open) until they lie on the bundle."""
     C, N, h = curve(12)
     P = np.concatenate([C - N * (h[:, None] + .018), C])
-    c = np.array(heap(load)) + [BACK + .004 - PIN[0], UNDER - PIN[1], 0]
+    c = np.array(heap(load)) + [BACK + .004 - PIN[0], UNDER - PIN[1], -EASE.get(load, 0.0)]
     for k in range(0, 1000):
         a = math.radians(OPEN - k * .1)
         x, z = P[:, 0] * math.cos(a) - P[:, 1] * math.sin(a), P[:, 0] * math.sin(a) + P[:, 1] * math.cos(a)
