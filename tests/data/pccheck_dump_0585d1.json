@@ -2304,6 +2304,22 @@
    "code": "fda2e2aee7e0feff"
   },
   {
+   "id": "motion.wading",
+   "title": "Into the sea: a machine drives from the beach into the water and digs there",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented machine on its tracks drives from the app's beach into the sea: the tracks stay on the ground under water, the sea moves round them, the tool leaves a trench on the sea bed, what came under water is wet, and the line says how deep it gets and how much room is left under the deck; a jump shows what playing shows; the cut-away is put round the machine; rendered small (processor, draft): judge that the water shows no edge round the machine",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_wading",
+   "code": "0e333be1b5d13d81"
+  },
+  {
    "id": "animation.hand_keys",
    "title": "Your own key with I, kept by Build; Show its keys",
    "since": "0.2.385",
@@ -8314,6 +8330,7 @@
   "motion_vehicle_presets",
   "motion_vehicle_ride",
   "motion_vehicles",
+  "motion_wading",
   "online_allow",
   "outputs_customer",
   "overhead_crane",
@@ -8624,6 +8641,7 @@
    "motion.drive_live",
    "motion.drive_device",
    "motion.soil",
+   "motion.wading",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",
@@ -9241,6 +9259,7 @@
     "motion.drive_live",
     "motion.drive_device",
     "motion.soil",
+    "motion.wading",
     "animation.hand_keys",
     "animation.together",
     "animation.real_speed",
@@ -9679,6 +9698,7 @@
     "tour.ground_cables",
     "tour.vehicle_preset",
     "tour.vehicle_ride_truck",
+    "tour.into_the_sea",
     "tour.crane_road",
     "tour.sea_cable",
     "tour.along",
@@ -10014,6 +10034,7 @@
    "motion.drive_live",
    "motion.drive_device",
    "motion.soil",
+   "motion.wading",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",

@@ -157,6 +157,11 @@ def _refresh(scene, context, depth_was=None) -> None:
     sea's objects get the new numbers in place, ``surroundings._sea_values``); the re-bakes it causes as one pass."""
     from . import rebake, world
     s = scene.fresing
+    from . import maker_coast
+    coast = maker_coast.current(scene)                  # task 0874: a beach goes on into the sea bed, whatever ocean is picked
+    if coast is not None and depth_was is not None:
+        with quiet():
+            s.sea_depth = max(1.0, coast.edge_depth + coast.sea_level)
     if not s.live_update:
         return
     with rebake.gathered():

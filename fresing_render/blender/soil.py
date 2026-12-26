@@ -676,10 +676,12 @@ class Run:
         if self.film is not None and abs(self.film.fps - fps) < 1e-9:
             k = self.film.change(path)
             self.done = min(self.done, k)
+            _tell_water(scene, self.first + k)
         else:
             self.fresh()
             self.film = C.Film(self.sim, path, fps, every=1, limit_mb=MEMORY_MB)
             self.done = 0
+            _tell_water(scene, self.first)
         self.worked = self.worked if self.done else 0.0
         self.path_sig = sig
         self.film_rect = self.reach(path)
@@ -1024,6 +1026,8 @@ def sync(scene, budget=None) -> bool:
     if not wanted(scene):
         run = run_of(scene, new=False)
         if run is not None:
+            if run.key is not None:
+                _tell_water(scene, run.first)
             run.stop_drawing(scene)
             run.key = None
         return False
@@ -1478,6 +1482,46 @@ def height_at(scene, x, y):
         return None
     f, h = run.sim.f, 0.5 * run.sim.f.cell
     return np.asarray(f.at(np.asarray(x, float) + h, np.asarray(y, float) + h), float) + f.z0
+
+
+def dug(scene, x, y, frame=None):
+    """How much higher (+) or lower (-) than undug the ground lies at world places, for the water over it (task 0874):
+    at a ``frame`` of the film, or now. None = no live ground, or nothing moved there."""
+    run = run_of(scene, new=False)
+    if run is None or run.sim is None or not wanted(scene):
+        return None
+    f = run.sim.f
+    tiles = f.tiles
+    if frame is not None and run.film is not None and len(run.film.path):
+        k = run.picture_of(scene, frame)
+        if k in run.film.marks:
+            tiles = run.film.marks[k][0]
+        else:
+            run.work(k, None)
+            tiles = f.tiles
+    if not tiles:
+        return None
+    size = C.TILE * f.cell
+    q = np.array(list(tiles))
+    x, y = np.asarray(x, float) + 0.5 * f.cell, np.asarray(y, float) + 0.5 * f.cell
+    here = (x >= q[:, 0].min() * size) & (x < (q[:, 0].max() + 1) * size) & (y >= q[:, 1].min() * size) & \
+        (y < (q[:, 1].max() + 1) * size)
+    if not here.any():
+        return None
+    out, was = np.zeros(x.shape), f.tiles
+    f.tiles = tiles
+    try:
+        now, ground = f._places(x[here], y[here], lambda a, b: (f.tile(a, b)[0], f.undug(a, b)))
+    finally:
+        f.tiles = was
+    out[here] = np.asarray(now, float) - ground
+    return out
+
+
+def _tell_water(scene, frame: int) -> None:
+    """The water that runs over this ground is worked out again from ``frame`` on (task 0874)."""
+    from . import moving_water
+    moving_water.ground_changed(scene, frame)
 
 
 def web_left_out(scene) -> list:

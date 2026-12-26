@@ -2922,14 +2922,14 @@ def _setup_animation(scene, job: dict, progress) -> dict:
     from . import machining, section             # milling (task 0027): read the bits' motion of this animation
     machining.prepare(scene, progress)
     section.sync_for_render(scene)               # cut-away in step on the main thread (bug hunt 0118 row 15)
-    from . import moving_water                       # task 0862b: the water that moves round parts, frame by frame from here
-    moving_water.prepare(scene, progress)
     from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
     ground_pieces.sync_for_render(scene)
     from . import rails                              # task 0904b: the stones of railway tracks near the camera
     rails.sync_for_render(scene)
     from . import shore_maps                         # task 0842b: the waves on the terrain's own coast
     shore_maps.sync_for_render(scene)
+    from . import moving_water                       # task 0862b: the water that moves round parts, frame by frame from here
+    moving_water.prepare(scene, progress)
     quality = job.get("quality") or anim.quality
     size = presets.compute(anim.out_format, anim.out_resolution, "auto", 300, 0.0, 1920, 1080)
     if job.get("scale"):                         # the automatic test tour (task 0059): small frames
