@@ -21,13 +21,15 @@ You need three things first:
 
 **Sections.** The app reads the ground under the line: in the water, beach, dune gap, inland. Every section has its own **Depth**
 (0 to 10 m), **Speed** and **Walls give** (how far the slot's walls let themselves be pushed aside). Below them stands the smallest bend at that depth. Drag a section's start along the
-line, or type it. **Read again** reads the ground anew and forgets what you set yourself.
+line, or type it. **Read again** reads the ground anew: starts and kinds you set yourself go, a depth
+and a speed stay with their kind of ground.
 
 **Change the line in the view.** Drag a dot. Press on the line for a new one. X deletes the dot under the mouse, and a right-click shows what
 else it can do: turn on the spot here, a new section from here.
 
 **At the inland end** the slot opens into a pit with sloping sides. The cables come out there and lie ready for the land cable. The machine
-lifts its tool and drives clear of it. Untick **Open pit inland** for a line that just ends.
+lifts its tool and drives clear of it. Untick **Open pit inland** for a line that just ends. A line with both
+ends in the water has no pit.
 
 **Turning marks** are the ridges and the churned ground that tracks leave when they turn. **Torn grass** lies beside the slot where the ground
 has grass. 0 takes either away.
@@ -35,7 +37,7 @@ has grass. 0 takes either away.
 <a id="cable-run-tight"></a>
 #### A place that is too tight
 
-A long, stiff tool cannot follow every bend: it stands in a narrow slot, and deeper means wider bends. Where it does not fit, the line is
+A long, stiff tool cannot follow every bend: it stands in a narrow slot, and a deeper slot can need a wider bend. Where it does not fit, the line is
 red and the panel says how wide the bend is and how wide it has to be.
 
 - **Round it** makes the bend wide enough. Where it can, the line still goes through your own points. Where it cannot, they give way, and it says how many.
@@ -54,9 +56,9 @@ A run of 300 m takes the real machine more than an hour. The film shows it in sh
 above at a turn, into the pit at the end. Between two pieces time jumps, and the slot and the cables of that way are there.
 
 Open **Pieces of the film** to change them: from where to where, how many seconds, which camera. **+** adds one, the round arrow makes
-them all again. **Its own camera** off keeps the camera you set yourself. **Track speeds in the caption** writes in the video
+them all again. **Its own camera** off gives the film back to your own camera. **Track speeds in the caption** writes in the video
 how fast the left and the right track run and how deep the slot is.
 
-**Each piece to the queue** renders every piece as a video of its own, without what lies between them.
+**Pieces to the render queue** renders every piece as a video of its own, without what lies between them.
 
 **The model has changed?** After [Update model](#update-model) the line and its sections stay. Press Build & play again.

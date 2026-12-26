@@ -66,14 +66,14 @@ def make_line(scene, q: dict, rows: list, surface, worked=None, most: int = DD.F
     for i, r in enumerate(rows):
         row = float(np.interp(r.start, s, np.arange(len(s))))
         what = f"{G.NAMES[r.kind]} · {ut.m(r.depth)}" if r.depth > 0 else f"{G.NAMES[r.kind]} · tool up"
-        ln.dots.append(V.Dot(("section", i), "speed", V.place_at(ln.way, row), row, what, f"{what} from {ut.m(r.start, 0)} on"))
+        ln.dots.append(V.Dot(("section", i), "speed", V.place_at(ln.way, row), row, what, f"{what} from {ut.about(r.start)} on"))
     show(ln, worked)
     return ln
 
 
 def show(ln: RunLine, worked) -> None:
     """What the check found, into the line."""
-    ln.tight, ln.notes, ln.foot = [], [], ut.m(float(ln.s[-1]), 0)
+    ln.tight, ln.notes, ln.foot = [], [], ut.about(float(ln.s[-1]))
     run = worked.run if worked is not None else None
     if run is None:
         return
@@ -84,7 +84,7 @@ def show(ln: RunLine, worked) -> None:
         if len(k) > 1:
             ln.tight.append(ln.way[k])
         z = float(np.interp(f.s, ln.s, ln.way[:, 2]))
-        ln.notes.append(((float(f.at[0]), float(f.at[1]), z), f"Too tight: {ut.m(f.radius, 0)}, needs {ut.m(f.needs, 0)}" if f.tight and math.isfinite(f.needs)
+        ln.notes.append(((float(f.at[0]), float(f.at[1]), z), f"Too tight: {ut.about(f.radius)}, needs {ut.about(f.needs)}" if f.tight and math.isfinite(f.needs)
                          and math.isfinite(f.radius) else "Does not fit here"))
 
 
@@ -304,7 +304,7 @@ class Run(V.Source):
     def words(self, context, line, dot, row):
         s = float(np.interp(row, np.arange(len(line.s)), line.s))
         out = [dot.text] if dot is not None and dot.text else []
-        out.append(f"{ut.m(s, 0)} of {ut.m(float(line.s[-1]), 0)}")
+        out.append(f"{ut.about(s)} of {ut.about(float(line.s[-1]))}")
         w = R.known(context.scene)
         if V.STATE["hold"] is not None:
             return out

@@ -126,7 +126,7 @@ def test_every_kind_of_sea_packs(kind):
     assert all(np.isfinite(np.asarray(a)).all() for a in d.values())
 
 
-def test_under_dry_land_the_water_lies_as_low_as_the_sea_and_not_just_under_the_ground():
+def test_under_dry_land_the_water_lies_as_low_as_the_sea_and_not_just_under_the_ground(beach):
     """Task 0879b: 0.4 m under the ground everywhere, the sea looked out of hollows in the beach and of a slot that was dug there."""
     _m, at = beach
     for t in (0.0, 3.1):

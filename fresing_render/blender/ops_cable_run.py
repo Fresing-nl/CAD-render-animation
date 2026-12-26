@@ -296,7 +296,8 @@ class FRESING_OT_run_piece(_Do, bpy.types.Operator):
             a = s.takes[i].end if len(s.takes) else 0.0
             b = s.takes[i + 1].start if i + 1 < len(s.takes) else w.run.length
             if b - a < 1.0:
-                raise ValueError("The next piece starts right after this one: no room between them")
+                raise ValueError("The next piece starts right after this one: no room between them" if i + 1 < len(s.takes) else
+                                 "This piece ends where the line ends: choose another one, the new piece comes after it")
             r = s.takes.add()
             mid, half = 0.5 * (a + b), min(0.5 * (b - a), 6.0)
             r["start"], r["end"], r["seconds"] = round(mid - half, 1), round(mid + half, 1), 6.0
@@ -333,6 +334,10 @@ class FRESING_OT_run_queue(_Do, bpy.types.Operator):
         got = R.kept(context.scene)
         if got is None or got[0].get("anim") != context.scene.fresing.anim_baked:
             cls.poll_message_set("Press Build & play first")
+            return False
+        from . import animation
+        if animation.is_stale(context.scene):                  # (its pieces' pictures are counted from the last Build)
+            cls.poll_message_set("Something changed since the last Build: press Build & play again first")
             return False
         return True
 

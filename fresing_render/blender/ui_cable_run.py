@@ -19,7 +19,7 @@ class FRESING_UL_run_sections(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.split(factor=0.38, align=True)
         row.label(text="In water" if item.kind == G.WATER else G.NAMES[item.kind], icon="ANIM")
-        row.label(text=f"at {ut.m(item.start, 0)}")
+        row.label(text=f"at {ut.about(item.start)}")
         row.label(text=f"{ut.m(item.depth)} deep" if item.depth > 0 else "tool up")
 
 
@@ -27,7 +27,7 @@ class FRESING_UL_run_takes(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.split(factor=0.42, align=True)
         row.label(text=next(v[1] for v in R.VIEWS if v[0] == item.view), icon="VIEW_CAMERA")
-        row.label(text=f"{ut.m(item.start, 0)} – {ut.m(item.end, 0)}")
+        row.label(text=f"{ut.about(item.start)} – {ut.about(item.end)}")
         row.label(text=f"{item.seconds:.1f} s")
 
 
@@ -47,10 +47,11 @@ class FRESING_PT_cable_run(_Panel, bpy.types.Panel):
             header_status(self.layout, "not ready", icon="ERROR", alert=True)
         else:
             bad = sum(1 for f in w.run.findings if f.tight or f.fault)
-            header_status(self.layout, f"{bad} too tight" if bad else ut.m(w.run.length, 0), icon="ERROR" if bad else "NONE", alert=bool(bad))
+            header_status(self.layout, f"{bad} too tight" if bad else ut.about(w.run.length), icon="ERROR" if bad else "NONE", alert=bool(bad))
 
     def draw(self, context):
         layout, scene = self.layout, context.scene
+        R.words_again(scene)
         s = R.settings(scene)
         steps(layout, context, ["Make a ground: Workshop & outdoors > Beach, with its dunes and the sea",
                                 "Set the machine on its tracks, give its tool a joint, lay its cables through the guide",
@@ -101,7 +102,7 @@ class FRESING_PT_cable_run(_Panel, bpy.types.Panel):
             row.label(text="Not checked yet: see below", icon="QUESTION")
         elif found:
             q = f or found[0]
-            row.label(text=f"At {ut.m(q.s, 0)}: " + (f"bend {ut.m(q.radius, 0)}, needs {ut.m(q.needs, 0)}" if q.tight and q.needs < 1e5 else "does not fit")
+            row.label(text=f"At {ut.about(q.s)}: " + (f"bend {ut.about(q.radius)}, needs {ut.about(q.needs)}" if q.tight and q.needs < 1e5 else "does not fit")
                       + (f" · {len(found) - 1} more" if len(found) > 1 else ""), icon="ERROR")
         else:
             row.label(text="Everything goes through", icon="CHECKMARK")
@@ -181,6 +182,11 @@ class FRESING_PT_cable_run(_Panel, bpy.types.Panel):
                 wrap(layout, context, f.words, icon="ERROR" if f.tight or f.fault else "INFO", alert=bool(f.tight or f.fault))
             for q in w.run.gaps[:3]:
                 wrap(layout, context, q.words, icon="INFO")
+            for words in w.notes:
+                wrap(layout, context, words, icon="INFO")
+            wrong = R.film_words(context.scene)
+            if wrong:
+                wrap(layout, context, wrong, icon="INFO")
         hint(layout, context, SAY + ".")
 
 

@@ -28,6 +28,7 @@ from ..core import cable_run as C
 from ..core import drive as D
 from ..core import run_film as F
 from ..core import run_ground as G
+from ..core import units
 from ..core import units_text as ut
 from ..core.words import plural
 from . import build, units_fields
@@ -52,6 +53,7 @@ VIEWS = [(k, v, d, i) for i, (k, v, d) in enumerate((
 _WORK: dict = {}                   # scene.session_uid -> Worked (the last one)
 _FILM: dict = {}                   # scene.session_uid -> Film: what the last Build worked out
 _BUSY = [False]
+_TIMED: list = []
 STATS: dict = {}
 
 
@@ -69,6 +71,27 @@ def _typed(self, _context) -> None:
         apply(self.id_data)
 
 
+def _start_typed(self, _context) -> None:
+    """Between its neighbours, as in the view (``run_dots``): dragged past one it was gone, with the field still in the hand."""
+    if _BUSY[0]:
+        return
+    scene = self.id_data
+    s = settings(scene)
+    i = next((i for i, r in enumerate(s.sections) if r == self), 0)
+    if i == 0:
+        self["start"] = 0.0                                      # the first one starts where the line starts
+    else:
+        try:
+            q = read(scene)
+            end = float(way(q["points"], q["marks"])[0][-1])
+        except ValueError:
+            end = math.inf
+        lo = s.sections[i - 1].start + 1.0
+        hi = s.sections[i + 1].start - 1.0 if i + 1 < len(s.sections) else end - 1.5
+        self["start"] = round(min(max(self.start, lo), hi), 1) if hi > lo else 0.5 * (lo + hi)
+    _typed(self, _context)
+
+
 def _film_typed(self, _context) -> None:
     if not _BUSY[0]:
         self.id_data.fresing.cable_run["own_takes"] = True
@@ -80,9 +103,21 @@ def _film_changed(self, _context) -> None:
         film_changed(self.id_data)
 
 
+def _camera_typed(self, _context) -> None:
+    if _BUSY[0]:
+        return
+    scene = self.id_data
+    item = item_of(scene)
+    if self.camera and item is not None and not _no_steps_yet(scene, item):
+        take_camera(scene)
+    elif not self.camera:
+        give_camera_back(scene)
+    film_changed(scene)
+
+
 class FRRunSection(bpy.types.PropertyGroup):
     """One stretch of the line: what ground it is, how deep the slot is there and how fast the machine goes."""
-    start: FloatProperty(name="Starts at", unit="LENGTH", default=0.0, min=0.0, soft_max=2000.0, precision=1, update=_typed,
+    start: FloatProperty(name="Starts at", unit="LENGTH", default=0.0, min=0.0, soft_max=2000.0, precision=1, update=_start_typed,
                          description="Metres along the line where this stretch begins; it ends where the next one begins")
     kind: EnumProperty(name="Ground", items=KINDS, default="BEACH", update=_typed,
                        description="What the line lies in here. It is read from the terrain and the sea; pick another when it is not right")
@@ -129,7 +164,7 @@ class FRCableRun(bpy.types.PropertyGroup):
                                      "patch where the machine turned on the spot. 0 = none")
     turf: FloatProperty(name="Torn grass", default=100.0, min=0.0, max=200.0, step=500, precision=0, subtype="PERCENTAGE", update=_film_changed,
                         description="Pieces of the grass cover lie torn beside the slot, where the ground has grass. 0 = none")
-    camera: BoolProperty(name="Its own camera", default=True, update=_film_changed,
+    camera: BoolProperty(name="Its own camera", default=True, update=_camera_typed,
                          description="On: a camera of its own goes along in every piece. Off: the film's camera stays as you set it")
     caption: BoolProperty(name="Track speeds in the caption", default=False,
                           description="The video says how fast the left and the right track run and how deep the slot is")
@@ -330,7 +365,7 @@ def machine(scene) -> C.Machine:
         raise C.RunError("The run has no machine: select it and press Use selected.")
     rows = digging(scene, ob)
     if not rows:
-        raise C.RunError("Nothing digs yet: click the part that digs and press Digging part.")
+        raise C.RunError("Nothing digs yet: click the part that digs and press This part digs.")
     j = tool_joint(scene, ob)
     if j is None:
         raise C.RunError(f"'{soil.shown_name(rows[0].part)}' cannot go down: give it a joint that slides or turns (3 Joints).")
@@ -502,7 +537,8 @@ class Worked:
     def __init__(self):
         self.key = self.run = self.route = self.machine = self.pit = None
         self.why, self.inland, self.ends, self.opens = "", "", None, None
-        self.s = self.xy = None
+        self.s = self.xy = self.soil = self.units = None
+        self.notes = []                                     # what is good to know, in words
 
 
 def _key(scene) -> tuple:
@@ -511,7 +547,7 @@ def _key(scene) -> tuple:
     s = settings(scene)
     item = item_of(scene)
     ob = DR.thing_of(scene, item) if item is not None else None
-    out = [s.line, tuple((r.start, r.kind, r.depth, r.speed, r.gives) for r in s.sections), s.pit, s.pit_long, s.pit_wide, s.pit_deep]
+    out = [s.line, tuple((r.start, r.kind, r.depth, r.speed, r.gives) for r in s.sections), s.pit, s.pit_long, s.pit_wide, s.pit_deep, scene.fresing.soil.kind]
     if ob is None:
         return (*out, None)
     out += [ob.name, item.measured, tuple(item.front), DR.read(item).preset]
@@ -573,6 +609,19 @@ def _after_turns(P, marks, secs, m: C.Machine) -> list:
     return out
 
 
+def _outside(scene, s, xy) -> str:
+    """What of the line lies beside the terrain, in words ("" = nothing): the ground there is only taken on from its edge."""
+    from . import maker_terrain
+    t = maker_terrain.current(scene)
+    if t is None:
+        return ""
+    x0, y0, x1, y1 = t.rect
+    out = np.flatnonzero((xy[:, 0] < x0 - 0.1) | (xy[:, 0] > x1 + 0.1) | (xy[:, 1] < y0 - 0.1) | (xy[:, 1] > y1 + 0.1))
+    if not len(out):
+        return ""
+    return f"From {ut.about(s[out[0]])} on the line leaves the ground that is there: make the terrain bigger, or move the line."
+
+
 def work_out(scene, q: dict, rows: list) -> Worked:
     """The line ``q`` with the sections ``rows`` (the project's own, or a copy in the hand). ValueError in words."""
     w = Worked()
@@ -586,9 +635,18 @@ def work_out(scene, q: dict, rows: list) -> Worked:
     w.machine = m = machine(scene)
     secs = _after_turns(P, marks, secs, m)
     w.route = C.Route(P, secs, tuple(marks), q["back"], q["own"])
-    w.inland = "START" if kinds[-1] == G.WATER and kinds[0] != G.WATER else "END"
-    soil = _soil_name(scene)
-    if s.pit:
+    first, last = ((G.WATER, G.BEACH, G.GAP, G.INLAND).index(k) for k in (kinds[0], kinds[-1]))
+    w.inland = "START" if last < first else "END"
+    soil = w.soil = _soil_name(scene)
+    out = _outside(scene, w.s, w.xy)
+    if out:
+        w.notes.append(out)
+    if s.pit and first == last == 0:
+        w.notes.append("No open pit: both ends of the line lie in the water.")
+    elif s.pit:
+        if float(s.pit_long) > 0.5 * L:
+            raise C.RunError(f"The pit is {ut.m(s.pit_long)} long and the whole line only {ut.m(L)}: that is too short for the pit. Make the "
+                             "pit shorter, or draw the line further.")
         back = -min(p[0] for p in m.outlines[0].points)                        # its tail
         first = secs[0] if w.inland == "START" else secs[-1]
         if first.depth > 0.0:
@@ -604,6 +662,8 @@ def work_out(scene, q: dict, rows: list) -> Worked:
                 w.opens = w.ends + need
             else:
                 w.opens = 0.0
+        else:
+            w.notes.append("No open pit: the tool is up at the inland end. Give that section a depth, then the cables come out there.")
     w.run = run = C.work_out(w.route, m)
     if w.opens is not None:
         if w.inland == "END":
@@ -613,6 +673,9 @@ def work_out(scene, q: dict, rows: list) -> Worked:
         else:
             w.pit, x = _pit(s, m, float(run.depth[0]) or secs[0].depth, run.xy[0], float(run.heading[0]), False, soil)
             w.opens = x + 0.5 * float(s.pit_long) + w.pit.deep / w.pit.rise + back + 1.0
+            if w.opens > run.length - 2.0:
+                raise C.RunError(f"The line is too short for the pit: it is open when the machine has gone {ut.m(w.opens)}. Draw the line "
+                                 "further, make the pit shorter, or take it off.")
     return w
 
 
@@ -627,7 +690,7 @@ def worked(scene) -> Worked | None:
         w.why = str(exc)
         return w
     got = _WORK.get(scene.session_uid)
-    if got is not None and got.key == key:
+    if got is not None and got.key == key and got.units is units.current():
         return got
     import time
     t0 = time.perf_counter()
@@ -641,7 +704,7 @@ def worked(scene) -> Worked | None:
             w.s, w.xy = way(q["points"], q["marks"], 0.25)
         except ValueError:
             pass
-    w.key = key
+    w.key, w.units = key, units.current()
     STATS["worked"] = time.perf_counter() - t0
     _WORK[scene.session_uid] = w
     return w
@@ -654,6 +717,34 @@ def known(scene) -> Worked | None:
         return got if got is not None and there(scene) and got.key == _key(scene) else None
     except ValueError:
         return got
+
+
+def words_again(scene) -> None:
+    """The user reads other units now: the sentences are written again, from a timer (the panel only draws)."""
+    got = _WORK.get(getattr(scene, "session_uid", 0))
+    if got is None or got.units is units.current() or bpy.app.background:
+        return
+    name = scene.name
+
+    def do():
+        here = bpy.data.scenes.get(name)
+        if here is not None and there(here):
+            worked(here)
+            for win in bpy.context.window_manager.windows:
+                for area in win.screen.areas:
+                    if area.type == "VIEW_3D":
+                        area.tag_redraw()
+
+    if not _TIMED or not bpy.app.timers.is_registered(_TIMED[0]):
+        _TIMED[:] = [do]
+        bpy.app.timers.register(do, first_interval=0.05)
+
+
+def soil_changed(scene) -> None:
+    """``soil.CHANGED``: another soil stands at another slope: the pit is another one, and the film is out of date."""
+    got = _WORK.get(scene.session_uid)
+    if got is not None and got.soil is not None and got.soil != _soil_name(scene) and there(scene):
+        apply(scene, sections=False)
 
 
 # ------------------------------------------------------------------------------------------------- after a change
@@ -749,6 +840,12 @@ def make_takes(scene, w: Worked, again: bool = False) -> None:
 
 def takes(scene) -> list:
     return [F.Take(t.start, t.end, t.seconds, t.view) for t in settings(scene).takes]
+
+
+def film_words(scene) -> str:
+    """What is wrong with the film's pieces as they are typed ("" = nothing)."""
+    w = known(scene)
+    return F.wrong(takes(scene), w.run.length) if w is not None and w.run is not None and len(settings(scene).takes) else ""
 
 
 # ------------------------------------------------------------------------------------------------- the film
@@ -919,6 +1016,24 @@ def camera(scene, new: bool = True):
     return ob
 
 
+def take_camera(scene):
+    """The run's camera (made when it is not there) becomes the film's; the one before it is remembered."""
+    cam = camera(scene)
+    if scene.camera is not cam:
+        cam["fr_run_was"] = scene.camera.name if scene.camera is not None else ""
+        scene.camera = cam
+    return cam
+
+
+def give_camera_back(scene) -> None:
+    """The film is seen through the user's own camera again."""
+    cam = camera(scene, new=False)
+    if cam is not None and scene.camera is cam:
+        was = scene.objects.get(cam.get("fr_run_was") or "")
+        scene.camera = was if was is not None and was.type == "CAMERA" else \
+            next((o for o in scene.objects if o.type == "CAMERA" and o is not cam), None)
+
+
 def _places(item, track, surface, z=None):
     """``drive.PLACES``, before ``track_ride``'s own: the run's machine on its sets, sunk in a little where its tracks press the live ground."""
     from . import soil
@@ -946,8 +1061,8 @@ def _bake_camera(scene, film: Film, item, ob) -> None:
     from . import maker_terrain
     from . import track_ride as TR
     cam = camera(scene, new=False)
-    if cam is None:
-        return
+    if cam is None:                                           # (the user deleted it)
+        cam = take_camera(scene)
     ride = TR.RIDES.get(item.name)
     if ride is not None and len(ride[1].place) == len(film.rows):
         P = np.asarray(ride[1].place, float)[:, :3, 3]
@@ -1053,13 +1168,13 @@ def smallest_words(scene, r) -> str:
     w = known(scene)
     if w is None or w.machine is None or r.depth <= 0.0:
         return "Tool up: it turns on the spot" if r.depth <= 0.0 else ""
-    key = (w.key, round(r.depth, 3), round(r.gives, 4))
+    key = (w.key, round(r.depth, 3), round(r.gives, 4), units.current())
     if key not in _TURNS:
         if len(_TURNS) > 40:
             _TURNS.clear()
         try:
             t = C.smallest_turn(w.machine, float(r.depth), float(r.gives))
-            _TURNS[key] = "Only straight on at this depth" if not math.isfinite(t.radius) else f"Smallest bend at this depth: {ut.m(t.radius, 0)}"
+            _TURNS[key] = "Only straight on at this depth" if not math.isfinite(t.radius) else f"Smallest bend at this depth: {ut.about(t.radius)}"
         except ValueError as exc:
             _TURNS[key] = str(exc)
     return _TURNS[key]
@@ -1179,7 +1294,7 @@ def set_up_film(scene) -> tuple:
         a, b = DR.add_step(scene, item)
         a.tail = 0.0
     if settings(scene).camera:
-        scene.camera = camera(scene)
+        take_camera(scene)
     return a, b
 
 
@@ -1198,6 +1313,13 @@ def remove(scene) -> None:
     finally:
         _BUSY[0] = False
     cleared(scene)
+    cam = camera(scene, new=False)
+    if cam is not None:
+        give_camera_back(scene)
+        data = cam.data
+        bpy.data.objects.remove(cam)
+        if data is not None and not data.users:
+            bpy.data.cameras.remove(data)
     _WORK.pop(scene.session_uid, None)
     _FILM.pop(scene.session_uid, None)
 
@@ -1210,7 +1332,7 @@ def _forget(_dummy=None) -> None:
 
 def _hooks() -> list:
     from . import drive, paths_ground, soil, soil_look, video
-    return [(drive.TRACKS, track_for), (drive.CLEARED, cleared), (drive.BAKE_HOOKS.setdefault("*", []), after_drive), (soil.AFTER, ground_for),
+    return [(drive.TRACKS, track_for), (drive.CLEARED, cleared), (drive.BAKE_HOOKS.setdefault("*", []), after_drive), (soil.AFTER, ground_for), (soil.CHANGED, soil_changed),
             (paths_ground.ENDS, cable_ends), (video.CAPTIONS, captions), (soil_look.ON_SAND, sand_look),
             (drive.PLACES, _places)]
 

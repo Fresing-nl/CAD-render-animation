@@ -64,6 +64,7 @@ DEEP_SAYS = "Digs deep and narrow: tick Digs a narrow slot"
 HISTORY = 100
 
 AFTER: list = []                   # [fn(scene, run) -> fn(k, sim) with .key, or None]: more that happens to the ground (task 0879b)
+CHANGED: list = []                 # [fn(scene)]: a choice of the live ground was changed (task 0879b)
 _RUNS: dict = {}                   # scene.session_uid -> Run (a name can be changed)
 _STATE = {"rendering": False, "guard": 0, "wrote": 0.0, "blank": [], "undone": 0.0, "said": 0.0, "whole": False}
 _OLD = object()                    # (a tile whose prints and wetness are drawn as they were a few pictures ago)
@@ -1857,6 +1858,8 @@ def redraw(regions=()) -> None:
 
 def changed(scene) -> None:
     """A choice was changed (or the parts, or what is shown)."""
+    for fn in list(CHANGED):
+        fn(scene)
     run = run_of(scene, new=False)
     if run is not None:
         run.stale = True

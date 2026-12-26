@@ -417,16 +417,17 @@ class _Way:
             return u
         if (d[0] * h[0] + d[1] * h[1]) < 0.3 * plan:        # back or sideways, beside its line or at another depth
             self.beside = True
-            i, p = self._place(u)
-            while (p[0] - q[0]) * h[0] + (p[1] - q[1]) * h[1] > 0.0 and i >= 0:
+            near = min(at, u)                               # never farther back than beside the mouth: turned by 90 degrees on the spot all of
+            i, p = self._place(u)                           # the line lies "before" it (task 0879b: 79 m of cable came loose)
+            while (p[0] - q[0]) * h[0] + (p[1] - q[1]) * h[1] > 0.0 and i >= 0 and u > near:
                 a, b = self.pts[i], p
                 ra = (a[0] - q[0]) * h[0] + (a[1] - q[1]) * h[1]
                 if ra <= 0.0:
                     rb = (b[0] - q[0]) * h[0] + (b[1] - q[1]) * h[1]
-                    return self.cum[i] + (u - self.cum[i]) * (-ra / max(rb - ra, 1e-12))
+                    return max(self.cum[i] + (u - self.cum[i]) * (-ra / max(rb - ra, 1e-12)), near)
                 u, p = self.cum[i], a
                 i -= 1
-            return u
+            return max(u, near)
         if u < end - 1e-9 or self.beside:                   # on, but another way than before: a new line from here
             self._close()
             i, p = self._place(u)

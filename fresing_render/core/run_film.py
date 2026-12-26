@@ -21,6 +21,7 @@ from dataclasses import dataclass, field, fields, replace
 
 import numpy as np
 
+from . import units_text as ut
 from .cable_run import RunError, _num, _stretches
 
 HOP = 1.0                         # m a picture between two pieces …
@@ -97,6 +98,20 @@ def takes_of(run, before: float = 4.0, most: float = 14.0) -> list:
     return [Take(round(a, 1), round(b, 1), _seconds(run, a, b), view) for a, b, view, _n in keep]
 
 
+def wrong(takes, length: float) -> str:
+    """What is wrong with the pieces as they are typed, in words ("" = nothing): the panel says it before Build does."""
+    got = sorted(takes, key=lambda t: (t.s0, t.s1))
+    for t in got:
+        if min(t.s1, length) - max(t.s0, 0.0) < 0.1:
+            return (f"A piece of the film starts at {ut.about(t.s0)}, past the end of the line ({ut.about(length)}): it is left out."
+                    if t.s0 > length - 0.1 else f"The piece of the film at {ut.about(t.s0)} has no length: it is left out.")
+    for a, b in zip(got[:-1], got[1:]):
+        if b.s0 < a.s1 - 0.05:
+            return (f"Two pieces of the film show the same metres ({ut.about(b.s0)} – {ut.about(b.s1)}): change one, or remove it."
+                    if b.s1 <= a.s1 + 0.1 else f"Two pieces of the film overlap: the second one starts at {ut.about(a.s1)}, where the first one ends.")
+    return ""
+
+
 def checked(takes, length: float) -> list:
     """The pieces in the order of the line, inside it, none over another. RunError in words."""
     out = []
@@ -106,7 +121,7 @@ def checked(takes, length: float) -> list:
             continue
         if out and t.s0 < out[-1].s1 - 1e-6:
             if t.s1 <= out[-1].s1 + 0.1:
-                raise RunError(f"Two pieces of the film show the same metres ({t.s0:.0f} – {t.s1:.0f} m).")
+                raise RunError(f"Two pieces of the film show the same metres ({ut.about(t.s0)} – {ut.about(t.s1)}).")
             t = replace(t, s0=out[-1].s1)
         out.append(t)
     if not out:

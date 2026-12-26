@@ -890,7 +890,7 @@ def _in_slot(run: Run, a: int, b: int, cache: dict, only_tight=False):
             i = p + int(np.argmax(undug[j][p:q]))
             by = float(undug[j][i])
             found.append(Finding("undug", name, float(run.s[rows[p]]), float(run.s[rows[q - 1]]), float(run.s[rows[i]]),
-                                 f"At {ut.m(run.s[rows[i]], 0)} the tool goes down while it drives: the {name} stands {ut.m(by)} deeper than the "
+                                 f"At {ut.about(run.s[rows[i]])} the tool goes down while it drives: the {name} stands {ut.m(by)} deeper than the "
                                  "slot is dug behind the part that digs. It must be able to give way upwards there.",
                                  tuple(map(float, run.xy[rows[i]])), by=by, fault=False))
     if only_tight:
@@ -944,7 +944,7 @@ def _tool_words(run, part: int, name, rows, worst, p, q, reachm, first, cache) -
     a, b = (r0 + tight[0], r0 + tight[-1]) if len(tight) else (rows[p], rows[q - 1])
     more = f"{ut.m(needs)} or more" if math.isfinite(needs) else "a straight line"
     return Finding("tool", name, float(run.s[a]), float(run.s[b]), float(run.s[j]),
-                   f"At {ut.m(run.s[j], 0)} the bend is {ut.m(radius)}; {deep} the {name} needs {more}. "
+                   f"At {ut.about(run.s[j])} the bend is {ut.m(radius)}; {deep} the {name} needs {more}. "
                    f"It would stand {ut.mm(by)} in the slot's wall.", tuple(map(float, run.xy[j])), radius, needs, by)
 
 
@@ -958,9 +958,12 @@ def _tight_cable(xy, s, bend: float, play: float):
         return np.zeros(len(xy), bool), np.full(len(xy), np.inf)
     d = np.diff(xy, axis=0)
     ell = np.hypot(d[:, 0], d[:, 1])
-    way = np.unwrap(np.arctan2(d[:, 1], d[:, 0]))
     m = np.r_[0.0, np.cumsum(ell)]
-    mid = 0.5 * (m[1:] + m[:-1])
+    goes = ell > 1e-9                                   # (where the tool goes up or down the same place stands twice: no way there)
+    if goes.sum() < 2:
+        return np.zeros(len(xy), bool), np.full(len(xy), np.inf)
+    way = np.unwrap(np.arctan2(d[goes, 1], d[goes, 0]))
+    mid = (0.5 * (m[1:] + m[:-1]))[goes]
     window = max(math.sqrt(8.0 * bend * play), 1e-3)
     lo, hi = np.interp(m - 0.5 * window, mid, way), np.interp(m + 0.5 * window, mid, way)
     turn = np.abs(hi - lo)
@@ -983,11 +986,11 @@ def _cables_and_machine(run: Run, spans, cache) -> list:
         for rows in legs:
             r = 1.0 / np.maximum(np.abs(run.bend[rows]), 1e-12)
             say("machine", "machine", rows, r, r < m.turn_up * (1.0 - 1e-3), m.turn_up,
-                lambda s, r: f"At {ut.m(s, 0)} the bend is {ut.m(r)}; the machine turns in {ut.m(m.turn_up)} at the tightest.")
+                lambda s, r: f"At {ut.about(s)} the bend is {ut.m(r)}; the machine turns in {ut.m(m.turn_up)} at the tightest.")
     if not m.against:
         for i in run.route.marks:
             s = float(run.point_s[i])
-            out.append(Finding("machine", "machine", s, s, s, f"At {ut.m(s, 0)} it would have to turn on the spot; this machine cannot.",
+            out.append(Finding("machine", "machine", s, s, s, f"At {ut.about(s)} it would have to turn on the spot; this machine cannot.",
                                tuple(map(float, run.route.points[i])), 0.0, m.turn_up))
     for c in m.cables:
         # (a cable to the inside of the bend runs round a smaller circle: its own line is looked at)
@@ -997,14 +1000,14 @@ def _cables_and_machine(run: Run, spans, cache) -> list:
                 line = run.xy[rows] + side * np.stack([-np.sin(run.way[rows]), np.cos(run.way[rows])], axis=1)
                 bad, r = _tight_cable(line, run.s[rows], c.bend, OPEN_PLAY)
                 say("cable", c.name, rows, r, bad, c.bend + abs(c.side),
-                    lambda s, r: f"At {ut.m(s, 0)} the {c.name} lies before the machine in a bend of {ut.m(r)}; it takes {ut.m(c.bend)}.")
+                    lambda s, r: f"At {ut.about(s)} the {c.name} lies before the machine in a bend of {ut.m(r)}; it takes {ut.m(c.bend)}.")
         for (a, b), sp in spans:
             wide = np.hypot(*(sp.walls[0, 0] - sp.walls[0, 1]))
             w = run.way[a:b]
             line = sp.cables + side * np.stack([-np.sin(w), np.cos(w)], axis=1)
             bad, r = _tight_cable(line, sp.s, c.bend, max(0.5 * (wide - c.thickness), 0.01))
             say("cable", c.name, np.arange(a, b), r, bad, c.bend + abs(c.side),
-                lambda s, r: f"At {ut.m(s, 0)} the {c.name} lies in the slot in a bend of {ut.m(r)}; it takes {ut.m(c.bend)}.")
+                lambda s, r: f"At {ut.about(s)} the {c.name} lies in the slot in a bend of {ut.m(r)}; it takes {ut.m(c.bend)}.")
     return out
 
 
@@ -1168,7 +1171,7 @@ def _swings(run: Run, things) -> list:
                 room = None if th.height is None else ol.under - th.height
                 fine = room is not None and room > 0.0
                 corner = "" if where is None else _corner(ol, where)
-                words = (f"From {ut.m(s[p], 0)} to {ut.m(s[q - 1], 0)} the {ol.name}{f' ({corner})' if corner else ''} "
+                words = (f"From {ut.about(s[p])} to {ut.about(s[q - 1])} the {ol.name}{f' ({corner})' if corner else ''} "
                          f"{'swings over' if best > th.keep or not th.keep else 'comes too near'} the {th.name}"
                          + (f", {ut.m(room)} above it." if fine else "."))
                 out.append(Finding("over", th.name, float(s[p]), float(s[q - 1]), float(s[at]), words, tuple(map(float, xy[at])),
@@ -1204,7 +1207,7 @@ def _digs(run: Run, spans, things) -> list:
                 i = p + int(np.argmin(far[p:q]))
                 if not any(f.s0 - 5.0 < s[i] < f.s1 + 5.0 for f in mine):
                     mine.append(Finding("digs", th.name, float(s[p]), float(s[q - 1]), float(s[i]),
-                                        f"At {ut.m(s[i], 0)} the tool digs through the {th.name}.", tuple(map(float, line[i]))))
+                                        f"At {ut.about(s[i])} the tool digs through the {th.name}.", tuple(map(float, line[i]))))
         out += mine
     return out
 
@@ -1283,7 +1286,7 @@ def _crosses(run: Run, spans) -> list:
         where = "comes down on" if len(down) else "digs through"
         fine = bool((dd[i[a:b]] < ld[j[a:b]] - 2.0 * thick - 0.1).all())     # the slot ends above the cables
         out.append(Finding("crosses", "own cables", float(ds[i[a]]), float(ds[i[b - 1]]), s,
-                           f"At {ut.m(s, 0)} the tool {'digs over' if fine else where} the cables it laid at {ut.m(older, 0)}"
+                           f"At {ut.about(s)} the tool {'digs over' if fine else where} the cables it laid at {ut.about(older)}"
                            + (f", {ut.m(ld[j[k]] - dd[i[k]])} above them." if fine else "."),
                            tuple(map(float, dig[i[k]])), by=older, fault=not fine))
     return out
@@ -1426,7 +1429,7 @@ def _gaps(run: Run, spans, cache) -> list:
             _k, part = _shortest(p.cables[-1], np.float64(run.way[b - 1]), q.cables[0], np.float64(run.way[c]), r)
             cable = max(r * float(part.sum()), s1 - s0)
         turned = f", the machine turns {ut.deg(abs(math.degrees(turn)))} to the {'left' if turn > 0 else 'right'} on the spot" if abs(turn) > 1e-4 else ""
-        up = f"At {ut.m(s0, 0)} the tool comes up" if s1 - s0 < 1e-6 else f"From {ut.m(s0, 0)} to {ut.m(s1, 0)} the tool is up"
+        up = f"At {ut.about(s0)} the tool comes up" if s1 - s0 < 1e-6 else f"From {ut.about(s0)} to {ut.about(s1)} the tool is up"
         out.append(Gap(s0, s1, slot, cable, turn, f"{up}{turned}: {ut.m(slot)} of slot are missing, and at least {ut.m(cable)} of "
                        f"{'cable' if len(run.machine.cables) < 2 else 'every cable'} lie open."))
     return out
@@ -1560,7 +1563,7 @@ def _bent(run: Run, f: Finding, r: float, keep: bool, most: float, fine: float, 
     # (the bends between the new points: the arcs lie at most 0.5 % of r outside the chords)
     beside = float(_to_seg(old[::max(len(old) // 400, 1), None], dense[:-1], dense[1:]).min(axis=1).max()) if len(old) else 0.0
     if beside > most:
-        return f"the line would lie {ut.m(beside, 0)} beside yours", beside, sa, sb
+        return f"the line would lie {ut.about(beside)} beside yours", beside, sa, sb
     # the leg as it is to be: the old line, the new bend, the old line; and how much the old line bends
     kappa = np.concatenate([bend[s < sa - 1e-6], np.zeros(len(dense)), bend[s > sb + 1e-6]])
     line = np.concatenate([run.xy[rows][s < sa - 1e-6], dense, run.xy[rows][s > sb + 1e-6]])
@@ -1768,7 +1771,7 @@ def mend(route: Route, machine: Machine, things=(), how: str = "round", keep_poi
             if isinstance(new, str):
                 other = "" if how == "lift" else " Lift the tool and turn on the spot there, dig less deep, or move the points."
                 what = "mended" if how == "lift" else f"rounded to {ut.m(r)}" if math.isfinite(r) else "rounded"
-                refused.append((g, f, f"At {ut.m(f.s, 0)} it could not be {what}: {new}.{other}"))
+                refused.append((g, f, f"At {ut.about(f.s)} it could not be {what}: {new}.{other}"))
                 continue
             done.add(g)
             now, upto = laid[0] if laid else _laid(_carried(now, new, machine), machine), since
@@ -1782,7 +1785,7 @@ def mend(route: Route, machine: Machine, things=(), how: str = "round", keep_poi
     final = work_out(run.route, machine, things)
     for f in final.faults:                                  # nothing is too tight that was not before without a word
         if f.tight and min(off(f)) > SAME_PLACE and not any(math.dist(f.at, q.at) < 5.0 or q.s0 - 2.0 < f.s < q.s1 + 2.0 for q, _w in left):
-            left.append((f, f"At {ut.m(f.s, 0)} it is too tight now, and was not before: {f.words}"))
+            left.append((f, f"At {ut.about(f.s)} it is too tight now, and was not before: {f.words}"))
     left = [w for _f, w in sorted(left, key=lambda q: q[0].s)]
     words = []
     for f in (tightest[g] for g in sorted(done - closed) if how == "round"):
@@ -1790,7 +1793,7 @@ def mend(route: Route, machine: Machine, things=(), how: str = "round", keep_poi
         there = np.abs(final.s - final.s[k]) <= max(0.5 * (f.s1 - f.s0), 2.0)
         now = 1.0 / max(float(np.abs(final.bend[there]).max()), 1e-9)
         if now > f.radius:
-            words.append(f"At {ut.m(f.s, 0)} the bend is {ut.m(now, 0)} wide now instead of {ut.m(f.radius)}; the line lies {ut.m(math.dist(final.xy[k], f.at))} beside it there.")
+            words.append(f"At {ut.about(f.s)} the bend is {ut.about(now)} wide now instead of {ut.m(f.radius)}; the line lies {ut.m(math.dist(final.xy[k], f.at))} beside it there.")
     if how == "lift":
         words = [g.words for g in final.gaps if abs(g.turn) > 1e-4 and not any(abs(g.s0 - q.s0) < 1e-6 for q in first.gaps)]
     if done or how == "lift":
