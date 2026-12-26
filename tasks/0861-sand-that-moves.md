@@ -130,9 +130,11 @@ Also tried: a render through the queue's own Blender (24 of 26 pictures, then st
 **Push `tasks/0861/LOOK-API.md` early** (how to switch cloud and dust on for a tool), 0874 waits for it.
 **Done when:** a sheet of the five kinds at 3 m and 20 m, before and after · a trencher on the beach and under water, one still each and one clip of 6 s **for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
 
-## Report 0861c (24 Dec 2026) – built, waits for the owner's OK on the pictures
+## Report 0861c (24 – 26 Dec 2026) – done; the owner's OK on pictures and clip 26 Dec
 
 **What changed.** Dry sand, wet sand, clay, gravel and mud each have their own colour, grain, shine and broken edge; dug soil looks fresher than what lay there and runs on into the terrain or the seabed without a line. Crumbs and lumps lie on the heaps and at their foot, near the camera. Tracks and tyres leave their print. Below the sea or a typed **Ground water** height soil is wet and dark, and what comes up from there lies wet on the heap. **Dust** goes with the scene's wind; under water it is a cloud that drifts with the current, flows round the digging parts and thins out (**Cloud sight** in metres). One new box in 4 Motion > Live ground: **How it looks**. Code: `core/soil_look.py`, `core/soil_air.py`, `blender/soil_look.py`, `soil_bits.py`, `soil_air.py`; hand-over note `tasks/0861/LOOK-API.md` (on `main` since the morning, for 0874). Tour set "Live ground - how it looks", PC-check line `motion.soil_look`, guide section, `tests/test_soil_look.py` (24 tests).
+
+**Shells and stones (the owner, with his OK: "what if there is shells and small rocks on the ocean floor").** On `main`'s Detailed ocean floor (0805) the live ground showed as a hard rectangle without that floor's patches, pebbles and shells. Now the patches and ripples run on over it (no line), and the floor's own pebbles, shells and stones lie on it, each where the floor has it (a test compares the places). Dug away or driven over: gone; soil that falls on them buries them; others come up with the soil and lie on the heaps (with **Crumbs and lumps**). Small things show in renders only, as on the floor itself. A jump shows what playing shows. Files: `blender/soil_finds.py` (new), three node groups in `ocean_floor.py`, `soil_draw.py`; `tests/test_soil_finds.py` (5 tests). Cost on that floor: about 12 ms more a playing picture (60 tiles, the trencher and the excavator alone), 15 ms more a render frame, no measurable render time (3 renders each way, 5 – 6 s). Shells and stones lie, they do not roll: the parts do not push them (that would be 0861d's grains).
 
 **Mended in 0861b's drawing on the way:** the seabed's ripples and stones stood through the bed; a light dashed line along filled trenches; two lines where the bed meets the seabed; the bed kept its own colour on a seabed.
 
@@ -154,11 +156,12 @@ Render (Cycles, processor): no difference at film distance; + 20 – 30 % when d
 - The look costs more than the brief's 3 ms in the 3D view and, when soil fills the picture from about 2 m, more than its 15 % in a render (numbers above).
 - The walls of a deep, narrow slot (0869a) have their look ready (`fr_slot`: the chain's scratches); the app does not draw such a slot yet, 0869b writes that number.
 - Waves do not stir the cloud: it goes by the sea's mean level.
+- A seabed without **Detailed ocean floor** has no shells (it never had); a beach or a terrain neither.
 - Not tried on a real graphics card; the queue was tried by 0861b, not again with dust.
 
 **Pictures for the OK:** five soils at 3 m and 20 m before / after, a still on the beach and one under water, a 6 s clip (sent in the chat, 24 Dec). The beach half was rendered just before the cloud's last smoothing; one picture made again differs by 0.7 %.
 
-**Runs on GitHub:** the last one before the OK was green but for `locations` – `liftingmake` in the same job left its folders behind; the fix is on 0869b's branch and two more, not made here; the one `[full run]` follows after the owner's OK. **Subagents:** none. **Model · effort:** Opus · Medium.
+**Runs on GitHub:** two lane runs before the OK (red for `locations`: `liftingmake` in the same job left its folders behind, not this task). First `[full run]` 51975527943: red for the number of tour stops (321, `test_tour.py` allowed 320; now 400); two more jobs hung in the checkout before any test. The second `[full run]` 51982661732 holds 0874's finished branch too: both change `soil.py` and 0874 was in the queue before this task, so this one queues only once 0874 is on `main`. **Subagents:** none. **Model · effort:** Opus · Medium.
 
 ---
 
