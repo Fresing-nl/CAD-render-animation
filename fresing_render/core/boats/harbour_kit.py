@@ -273,7 +273,7 @@ def logs(P, r=.28, piece=1.05, gap=.035, mat="fender", band="steel", every=1):
         a, b = k * L + gap, (k + 1) * L - gap
         e = min(.10, r * .4)
         q = E([a, a + e * .35, a + e, *np.linspace(a + e, b - e, by(6, 3, 2))[1:-1], b - e, b - e * .35, b])
-        out.append(tube("FENDER", mat, at(q), [r * .78, r * .94, *[r] * (len(q) - 4), r * .94, r * .78], by(20, 10, 5)))
+        out.append(tube("FENDER", mat, at(q), [r * .78, r * .94, *[r] * (len(q) - 4), r * .94, r * .78], by(32 if r > .10 else 20, 12, 5)))
     if band:
         for k in range(1, n, every):
             out.append(tube("FENDER STRAP", band, at(E([k * L - .028, k * L + .028])), r * .90, by(18, 10, 5)))
@@ -292,15 +292,47 @@ def tyres(P, N, step=1.6, r=.52, w=.30, up=.75, inward=0.0):
             t = np.cross(UP, n)
             for s in (-1, 1):
                 a, b = q + n * w * .5 + t * s * r * .42 + UP * r * .72, q + t * s * r * .52 + UP * up - n * (.02 + inward)
-                out.append(chain(a, b, .018))
-                out.append(tube("CHAIN EYE", "gear", [b + n * .02, b - n * .16], .020, 5))
+                out.append(chain(a, b, .018, "black"))
+                out.append(tube("CHAIN EYE", "black", [b + n * .02, b - n * .16], .020, 5))
     return out
+
+
+def _hung(parts):
+    """The chains of the tyres end on her plate: their eye is moved to the nearest of it, the chain leans along."""
+    from mathutils.bvhtree import BVHTree
+    B = None
+    for k, p in enumerate(parts):
+        if p.name != "CHAIN EYE" or not k or parts[k - 1].name != "CHAIN":
+            continue
+        if B is None:
+            V, T, n = [], [], 0
+            for q in parts:
+                if len(q.T) and q.node == "body" and q.name.startswith(("HULL", "BULWARK", "HOUSE", "RAIL")) and not q.name.startswith(("HULL DECK", "BULWARK STAY")):
+                    V.append(np.asarray(q.V, float))
+                    T.append(np.asarray(q.T) + n)
+                    n += len(q.V)
+            if not V:
+                return
+            B = BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(T).tolist())
+        W = np.asarray(p.V, float)
+        c = (W.min(0) + W.max(0)) / 2
+        at, no, _i, d = B.find_nearest(c.tolist(), .6)
+        if at is None:
+            continue
+        to = E(at) - c
+        parts[k] = p.moved(t=tuple(to))
+        q = parts[k - 1]
+        V = np.asarray(q.V, float)
+        z = V[:, 2]
+        t = np.clip((z - z.min()) / max(1e-6, np.ptp(z)), 0, 1)[:, None]
+        q.V = V + to * t
 
 
 def held(parts):
     """An arm for every lamp whose shelf or bracket ends short of what carries it: to the nearest thing, at most 0.7 m away."""
     if light():
         return []
+    _hung(parts)
     from mathutils.bvhtree import BVHTree
     B = [(p, np.asarray(p.V).min(0), np.asarray(p.V).max(0)) for p in parts if len(p.T) and not p.name.startswith(("LAMP", "NAME", "PERSON", "PANE", "GLASS", "WIPER", "LADDER WIRE"))]
     out, trees = [], {}
@@ -434,7 +466,7 @@ def bridge(half, z0, sill, head, roof=.30, foot=.20, lean=.22, door="aft", door_
         h = w.h
         lo, hi = .07, h - .08
         if aft and door == "aft":
-            a = .5 * w.w + door_y
+            a = .5 * w.w - door_y                                                          # (seen from aft port lies left)
             for x0, x1 in ((.0, a - .50), (a + .50, w.w)):
                 if x1 - x0 > .42:
                     c.pane(1, i, x0 + posts * .8, lo, x1 - posts * .8, hi, **kw)
@@ -467,7 +499,7 @@ def bridge(half, z0, sill, head, roof=.30, foot=.20, lean=.22, door="aft", door_
     if door == "side":
         ys = E(O)[:, 1].max()
         for s in (1, -1):
-            y = s * (ys + lean * .55)
+            y = s * (ys + max(lean * .55, -foot))
             a = door_x if door_x is not None else 0.0
             c.extra.append(S.box((a - .48, a + .48), sorted((y, y - s * .9)), (z0 + .02, head - .01)))
             q = K.face((a + s * .48, y, z0f), (-s, 0, 0), (0, 0, 1), .96, head - z0f)
@@ -704,14 +736,37 @@ def ladder_mast(at, h=6.4, w=.44, yards=((.35, 1.5), (.62, 1.9), (.82, 1.5)), ma
     return parts, moves, top(1)
 
 
+def _room_for(parts, x, y, z, r=.24):
+    """Can somebody stand at (x, y) on the deck at ``z``? Nothing in the way from the ankles to the head, and something to stand on."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    C = E([(x + a * r, y + b * r, h) for h in (z + .10, z + 1.75) for a, b in ((1, 1), (-1, 1), (-1, -1), (1, -1))])
+    near = [p for p in parts if len(p.T) and (np.asarray(p.V).min(0) < C.max(0)).all() and (np.asarray(p.V).max(0) > C.min(0) - [0, 0, .4]).all()]
+    if not near:
+        return False
+    B = BVHTree.FromPolygons(C.tolist(), [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    below = False
+    for p in near:
+        V = np.asarray(p.V, float)
+        if ((V > C.min(0)) & (V < C.max(0))).all(1).any():
+            return False
+        t = BVHTree.FromPolygons(V.tolist(), np.asarray(p.T).tolist())
+        if t.overlap(B):
+            return False
+        below = below or all(t.ray_cast(Vector((x + d, y, z + .3)), Vector((0, 0, -1)), .45)[0] is not None for d in (-.12, .12))
+    return below
+
+
 def people(v, places, parts, deck, outfit="OFFSHORE"):
-    """Those on deck. ``places`` = [(((x, y, z, turn), …the first that is free), pose, height, look), …]; clear of what stands there."""
+    """Those on deck. ``places`` = [(((x, y, z, turn), …the first that is free), pose, height, look), …]; clear of what stands there, else a step or two beside it."""
     busy = getattr(v, "busy", ()) or ()
+    steps = [(0.0, 0.0)] + [(d * math.cos(q), d * math.sin(q)) for d in (.3, .6, .9, 1.2) for q in np.arange(8) * math.pi / 4]
     for places_, pose, high, look in places:
-        for x, y, z, turn in places_:
-            if not any(q[0] - .35 < x < q[1] + .35 and q[2] - .35 < y < q[3] + .35 and q[4] < z + 1.8 and q[5] > z + .1 for q in busy):
-                parts += K.person((x, y, z), turn, pose, outfit, high, look)
-                break
+        free = ((x + dx, y + dy, z, turn) for dx, dy in steps for x, y, z, turn in places_
+                if not any(q[0] - .35 < x + dx < q[1] + .35 and q[2] - .35 < y + dy < q[3] + .35 and q[4] < z + 1.8 and q[5] > z + .1 for q in busy))
+        got = next((q for q in free if light() or _room_for(parts, q[0], q[1], q[2])), None)
+        if got:
+            parts += K.person(got[:3], got[3], pose, outfit, high, look)
 
 
 def side_door(c, i, a, z, node, title="Door", window=(.60, .86), w=.72, h=1.75, lamp=True):
@@ -728,3 +783,26 @@ def drop_line(a, b, r=.04, sag=2.0, mat="rope_new", name="TOW ROPE", n=16):
     a, b = E(a, float), E(b, float)
     t = np.linspace(0, 1, by(n * 2, n, 6))[:, None]
     return [tube(name, mat, a + (b - a) * t - UP * sag * 4 * t * (1 - t), r, by(10, 7, 4))]
+
+
+def fire_hose(points, z, mat="red"):
+    """A fire hose laid out on deck: from its hydrant to its nozzle. ``points`` = (x, y) …"""
+    if light():
+        return []
+    P = [(x, y, z + .03) for x, y in points]
+    (x, y), (u, w) = points[0], points[1]
+    q = math.atan2(w - y, u - x)
+    n = E(P[-1], float) - E(P[-2], float)
+    n /= np.linalg.norm(n)
+    end = E(P[-1], float)
+    at = E([x + .20 * math.cos(q), y + .20 * math.sin(q), z + .40])
+    return K.hydrant((x, y, z), math.degrees(q)) + K.hose([tuple(at), (x + .34 * math.cos(q), y + .34 * math.sin(q), z + .16), (x + .62 * math.cos(q), y + .62 * math.sin(q), z + .03), *P[1:]], .026, mat) + [cyl("NOZZLE", "bronze", end, end + n * .24, .034, 10, r2=.018)]
+
+
+def ribbon(outline, z0, z1, mat="hull", name="STRIPE", out=.012, gap=None):
+    """A painted band round a house, only the skin of it; ``gap`` = (x0, x1, y0, y1) left out, a door."""
+    a, b = H.prism(K.ring_out(outline, out), z0, z1), H.prism(K.ring_out(outline, -.02), z0 - 1, z1 + 1)
+    M = a - b
+    if gap:
+        M = M - S.box(gap[:2], gap[2:], (z0 - 1, z1 + 1))
+    return [part(name, mat, *arrays(M), 25)]

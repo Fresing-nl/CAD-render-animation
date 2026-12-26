@@ -105,8 +105,8 @@ def _gear(v, g, f, parts, moves, lamps):
             t = np.cross(G.UP, N[i])
             at = q - N[i] * .07 + G.UP * .085
             parts += G.both([tube("CLEAT", "steel", [at - t * .13 + G.UP * .012, at - t * .05, at + t * .05, at + t * .13 + G.UP * .012], .015, 6), cyl("CLEAT FOOT", "steel", at - G.UP * .04, at, .022, 8)])
-        w = f.edge(g.X(3)) - .34
-        parts += [box("FLOOR MAT", "grit", (g.X(6.6) - g.X(.9), 2 * w, .012), ((g.X(6.6) + g.X(.9)) / 2, 0, z0 + .006), .004, seg=0)]
+        m = [(x, max(.12, float(f.edge(x)) - .27)) for x in np.linspace(g.X(.9), g.X(6.9), 14)]
+        parts += [G.slab("FLOOR MAT", "grit", [(x, -y) for x, y in m] + [(x, y) for x, y in m[::-1]], z0 + .001, z0 + .012)]
         parts += K.coil((g.X(6.3), -.25 * g.k, z0 + .02), .30, 6, .038, "rope", 4) + K.coil((g.X(1.55), .45 * g.k, z0 + .02), .30, 6, .038, "rope_new", 7)
         parts += [box("BAG", "crate_blue", (.55, .32, .28), (g.X(6.7), .4 * g.k, z0 + .15), .06), box("ANCHOR BOX", "crate", (.45, .35, .28), (g.X(7.0), -.1, z0 + .15), .03)]
     hx = g.X(1.35)                                                                                           # the towing post before the engines
@@ -135,7 +135,7 @@ def _console(v, g, parts, moves, lamps):
     if not light():
         P += [box("CONSOLE SCREEN", "screen", (.015, w * (.62 if g.small else .48), .20), (a + .125, w * .28, z0 + .985), .004, seg=0), box("CONSOLE KEYS", "louvre", (.012, .22, .12), (a + .11, -w * .45, z0 + .965), .003, seg=0), box("CONSOLE DOOR", "grit", (.012, w * 1.3, .42), (c - .015, 0, z0 + .38), .01)]
         P += F.turned([tube("WHEEL", "rubber", [(0, .17 * np.cos(q), .17 * np.sin(q)) for q in np.linspace(0, 2 * np.pi, by(22, 14, 8), endpoint=False)], .014, by(9, 6, 4), closed=True), *[tube("WHEEL SPOKE", "steel", [(0, 0, 0), (0, .16 * np.cos(q), .16 * np.sin(q))], .009, 5) for q in (.5, 2.6, 4.7)], cyl("WHEEL HUB", "black", (-.01, 0, 0), (.10, 0, -.03), .035, 10)], y=-28, t=(a - .02, -w * .30, z0 + .93))
-        P += [tube("THROTTLE", "chrome", [(a + .12, -w + .08, z0 + .98), (a + .04, -w + .08, z0 + 1.12)], .014, 6)]
+        P += [tube("THROTTLE", "chrome", [(a + .20, -w + .08, z0 + .98), (a + .06, -w + .08, z0 + 1.14)], .014, 6)]
     # screen of glass
     P += [G.part("WINDSCREEN", "clear", *G.arrays(G.H.side_prism([(c - .24, z0 + h + .15), (c - .225, z0 + h + .15), (a + .245, z0 + h + .62), (a + .23, z0 + h + .62)], -w + .03, w - .03)), 25)]
     P += [tube("WINDSCREEN FRAME", "railing", [(c - .23, -w + .02, z0 + h + .10), (a + .235, -w + .02, z0 + h + .63), (a + .235, w - .02, z0 + h + .63), (c - .23, w - .02, z0 + h + .10)], .018, by(10, 7, 4))]
@@ -187,6 +187,8 @@ def _rooms(v, g):
     out.append((a - .85 - .72 * max(0, (n - 1) // 2) - .45, a, -.62, .75, z, z + 1.1))
     if v.arch == "yes":
         out.append((a - .66, c, -.75, .95, z + 1.2, z + 3.0))
+    top = z + (2.22 if v.arch == "yes" else 1.58)
+    out.append((a - 1.05, a - .3, -w - .15, w + .15, top - .1, top + 2.2))
     return out
 
 

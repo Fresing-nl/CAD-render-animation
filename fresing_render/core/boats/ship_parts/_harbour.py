@@ -34,7 +34,12 @@ def hull(i, label, geo, draw, extent, fields=(), far=None, ships=(5, 100), limit
                 if p.name == "BULWARK":
                     W[1].append(p.T + sum(len(q) for q in W[0]))
                     W[0].append(p.V)
-            S.names(parts, {"name": v.name, "port": v.port}, np.concatenate(W[0]), np.concatenate(W[1]), name(g), stern(g) if stern else None, size, port, keel=-f.draught, marks=[q(g) for q in marks], top=((lambda x: high(g)) if high else (lambda x: f.deck(x) - .25)))
+            tree = F.tree_of(np.concatenate(W[0]), np.concatenate(W[1]))
+            _names(parts, v, tree, name(g), stern(g) if stern else None, size, port)
+            if marks and not K.light():
+                for x in (q(g) for q in marks):
+                    for s in (1, -1):
+                        parts += F.draught_marks(tree, x, -f.draught, (high(g) if high else f.deck(x) - .25) - .34, s)
         return Model(K.dressed(K.seen(parts + G.held(parts))), (V, T), lamps, moves, logo(g, f) if logo else [])
 
     def ext(v):
@@ -76,6 +81,35 @@ def house(i, label, geo, draw, span, rooms, tonnes, eye, fields=(), far=None, sh
                  fields=tuple(fields), distant=distant if far else None, **kw)
 
 
+def _names(parts, v, tree, bow, stern, h, port_h):
+    """Her name on both bows and with the home port on the stern, in whole letters; where there is no plate under a letter nothing is painted."""
+    if K.light():
+        return
+    for text, size, place in [(v.name, h, F.on_side(tree, bow[0], bow[1], s)) for s in (1, -1)] + ([(v.name, h * .72, F.on_stern(tree, stern[0], stern[1] + port_h * 1.5)), (v.port, port_h, F.on_stern(tree, *stern))] if stern else []):
+        try:
+            parts += K.letters(text, size, place)
+        except TypeError:                                                                                   # (a ray that met nothing)
+            continue
+
+
+def brim(parts, x, r):
+    """The top of a wheelhouse's roof at height ``r``: (half its breadth at ``x``, where it ends aft)."""
+    V = np.concatenate([np.asarray(p.V, float) for p in parts if p.name == "ROOF"])
+    V = V[V[:, 2] > r - .03][:, :2]
+    V = V[V[:, 1] > -.01]
+    V = V[np.lexsort((V[:, 1], V[:, 0]))]
+    u = np.unique(V[:, 0].round(2))
+    H = np.array([[q, V[np.abs(V[:, 0] - q) < .011, 1].max()] for q in u])
+    x = min(max(x, H[0, 0]), H[-1, 0])
+    best = max((a[1] + (b[1] - a[1]) * (x - a[0]) / max(b[0] - a[0], 1e-9) for a in H for b in H if a[0] <= x <= b[0]), default=H[:, 1].max())
+    return float(best), float(H[0, 0])
+
+
+def aerial(x0, w, r, high=3.0, side=1):
+    """The room of a whip aerial that ``roof`` puts up."""
+    return x0 - .40, x0 + .62, *sorted((side * (w - .75), side * (w - .25))), r - .05, r + high
+
+
 def slabs(*B):
     """Plain blocks for far away: (name, material, x0, x1, half breadth or (y0, y1), z0, z1)."""
     out = []
@@ -90,9 +124,9 @@ def tow_lights(parts, mast, y=.0, n=2):
     return [F.nav(parts, f"tow.{k}", "masthead", (mast[0], mast[1] + y, mast[2] - .55 * (k + 1)), function="tow", d=.10, h=.13) for k in range(n)]
 
 
-def roof(parts, moves, lamps, x0, x1, w, r, mast, aft, high, head, side=None, search=1, radars=1, yards=None, floods=3, tow=0, whips=1, down=False, domes=1, mat="house", work=False):
+def roof(parts, moves, lamps, x0, x1, w, r, mast, high, side=None, search=1, radars=1, yards=None, floods=3, tow=0, whips=1, down=False, domes=1, mat="house", work=False):
     """What stands on a wheelhouse's roof from ``x0`` to ``x1``, ``w`` = half its breadth, ``r`` its height: mast at ``mast`` = (x, height of its foot) and ``high`` metres tall, side lights
-    at ``side`` = (x, y), stern light at ``aft`` = (x, z), flood and search lights, horn, aerials. ``down`` = the mast lies aft on its hinge. ``tow`` = so many towing lights in the mast."""
+    on the roof's brim at x = ``side``, stern light and towing light at its after end, flood and search lights, horn, aerials. ``down`` = the mast lies aft on its hinge. ``tow`` = so many towing lights in the mast."""
     import math
     from ...vehicles import kit
     E = np.array
@@ -109,7 +143,7 @@ def roof(parts, moves, lamps, x0, x1, w, r, mast, aft, high, head, side=None, se
     moves.update(mv)
     L = x1 - x0
     for k in range(search):
-        s = (0,) if search == 1 else (1, -1)
+        s = (1,) if search == 1 else (1, -1)                                        # (clear of the radar in the middle)
         n = "search" if search == 1 else f"search_{'ps'[k]}"
         a = len(parts)
         q, mv = F.search(parts, n, (x1 - .55, s[k] * w * .55, r - .02), .16, n)
@@ -122,15 +156,20 @@ def roof(parts, moves, lamps, x0, x1, w, r, mast, aft, high, head, side=None, se
         parts += K.whip((x0 + .45, (w - .5) * (1, -1)[k % 2], r), 2.9 - .5 * k, (-.25, 0))
     if domes:
         parts += K.dome((x0 + .45 * L, -w * .62, r - .02), .22, .48)
-    sx, sy = side or (x0 + .7 * L, w + .16)
+    sx = side if side is not None else x0 + .7 * L                                                                   # on the brim of the roof: nothing stands before them
+    sy, end = brim(parts, sx, r)
+    sy, sz, aft = sy - .05, r + .17, (end + .05, .42 if down else 0.0, r + .15)
     with kit.at_level("close" if K.close() else "light"):
-        lamps += S.lights(parts, (sx, sy, head), tuple(tip + [.10, 0, -.40]), (aft[0], 0, aft[1]), tuple(tip + [0, 0, .12]), (mx + .12, .16, tip[2] - 2.1) if work else None)
+        lamps += S.lights(parts, (sx, sy, sz), tuple(tip + [.10, 0, -.40]), aft, tuple(tip + [0, 0, .12]), (mx + .02, .70, mz + (yards[-1][0] if yards else .8) * high - 1.36) if work and not down else None)
+        if work and not down:                                                                              # they hang on a rod from the upper yard
+            z = mz + (yards[-1][0] if yards else .8) * high
+            parts.append(K.tube("LAMP ROD", mat, [(mx - .03, .70, z - 1.48), (mx - .03, .70, z)], .016, 6))
         if tow and not down:
             lamps += tow_lights(parts, tip + [.10, 0, -.40], n=tow)
         if tow:
-            lamps.append(F.nav(parts, "towing", "towing", (aft[0], 0, aft[1] + .45), (-1, 0, 0), function="tow"))
+            lamps.append(F.nav(parts, "towing", "towing", (aft[0], aft[1], aft[2] + .45), (-1, 0, 0), function="tow"))
     for s in (1, -1):
-        for n, (x, y, aim) in enumerate(((x1 - .12, w * .72, (1, .2 * s, -.45)), (x0 + .12, w * .72, (-1, .2 * s, -.6)), ((x0 + x1) / 2, w - .02, (0, s, -.7)))[:floods]):
+        for n, (x, y, aim) in enumerate(((x1 - .12, w * .72, (1, .2 * s, -.45)), (x0 + .12, w * .72, (-1, .2 * s, -.6)), ((x0 + x1) / 2, brim(parts, (x0 + x1) / 2, r)[0] - .06, (0, s, -.7)))[:floods]):
             lamps.append(K.flood(parts, f"flood.{'ps'[s < 0]}.{n}", (x, s * y, r + .10), aim, .24, .17))
     return tip
 

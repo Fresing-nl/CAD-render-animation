@@ -74,7 +74,8 @@ def test_the_hull_is_closed_and_weighs_what_is_said(design):
         L, w = _weighs(sp)
         assert L.clashes == []
         assert VK.problems(B.floats(sp)) == []
-        assert w.kb + w.below == pytest.approx(L.water.kb, rel=.08) and w.bm == pytest.approx(L.water.bm, rel=.06)
+        fin = max(0.0, w.draught + w.below - L.draught)                     # (a tug's fin and guard hang under what she is said to draw)
+        assert w.kb + w.below - fin == pytest.approx(L.water.kb, rel=.08) and w.bm == pytest.approx(L.water.bm, rel=.06)
 
 
 @pytest.mark.parametrize("bow", [b[0] for b in BOWS])

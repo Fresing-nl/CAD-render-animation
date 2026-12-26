@@ -8,7 +8,7 @@ from .. import boat_kit as K, fit as F, harbour_kit as G
 from ..boat_kit import box, by, cyl, light
 from ..harbour_kit import Drawn, Shape
 from ...vehicles.kit import part, revolve, tube
-from ._harbour import house, hull, lifted, pick, risen, roof, slabs
+from ._harbour import aerial, house, hull, lifted, pick, risen, roof, slabs
 from .tug_pods import C
 
 E = np.array
@@ -71,7 +71,7 @@ def _gear(v, g, f, parts, moves, lamps):
     line = lambda x: z0 + (g.top(x) - g.tail) * .52 - .02                                               # noqa: E731
     parts += G.both(K.strip(f.rim(line, .04, 1, by(48, 24, 9), 0)[0], .09, .12, 2.6))
     if not light():                                                                                          # the white line under it
-        P, N = f.rim(lambda x: line(x) + .13, .03, .965, by(56, 28, 9), .012)
+        P, N = f.rim(lambda x: line(x) + .13, step + .012, .93, by(56, 28, 9), .012)
         parts += G.both([K.sheet("WHITE LINE", "mark", P, P + [0, 0, .075], .003, N)])
     P, N = f.rim(z0 - .02, 0, .10, 26, .06, transom=True)
     parts += G.logs(G.whole(P), .15, .9)
@@ -97,12 +97,13 @@ def _gear(v, g, f, parts, moves, lamps):
     hx = g.back - .75
     parts += [cyl("TOW BITT", "gear", (hx, s * .26, z0), (hx, s * .26, z0 + .95), .13, by(20, 11, 7)) for s in (1, -1)] + [cyl("TOW BITT", "gear", (hx, -.62, z0 + .72), (hx, .62, z0 + .72), .10, by(18, 10, 6))] + G.tow_hook((hx - .12, 0, z0 - .18), .8)
     parts += [q for s in (1, -1) for q in G.tow_winch((X(2.55), s * Y(1.28), z0), .24, .17, 1, 90, motor=0)]
-    x = X(3.15)                                                                                              # the hatch over the engine
-    parts += [box("CASING", "house", (1.5 * g.k ** .5, 1.35, .42), (x, 0, z0 + .21), .05), box("CASING LID", "band", (1.56 * g.k ** .5, 1.41, .05), (x, 0, z0 + .44), .015)]
+    half_ = .56 * g.k ** .5
+    x = min(X(3.0), hx - 1.12 - half_ - .05)                                                                                              # the hatch over the engine
+    parts += [box("CASING", "house", (2 * half_, 1.35, .42), (x, 0, z0 + .21), .05), box("CASING LID", "band", (2 * half_ + .06, 1.41, .05), (x, 0, z0 + .44), .015)]
     if not light():
-        parts += [box("CASING GLASS", "glass", (.5, .4, .012), (x + sx, sy, z0 + .472), .003, seg=0) for sx in (-.33, .33) for sy in (-.3, .3)] + F.vent((X(4.6), Y(1.25), z0), .75, .07, 180) + F.vent((X(4.6), -Y(1.25), z0), .75, .07, 180)
-        parts += K.coil((X(1.5), -.2, z0), .30, 6, .042, "rope_new", 3) + K.coil((X(10.6), .55, z1), .27, 5, .036, "rope", 6) + K.manhole((X(1.0), .75, z0), .24, "deck") + K.manhole((X(10.4), -.65, z1), .24, "deck")
-        parts += K.hose([(X(4.5), -Y(.8), z0 + .03), (X(3.9), -Y(1.4), z0 + .03), (X(2.9), -Y(.95), z0 + .03), (X(2.0), -Y(1.3), z0 + .03)], .022, "red") + [box("TOOL BOX", "red", (.42, .24, .22), (X(4.3), .75, z0 + .11), .02)]
+        parts += [box("CASING GLASS", "glass", (.40, .4, .012), (x + sx, sy, z0 + .472), .003, seg=0) for sx in (-.27, .27) for sy in (-.3, .3)] + F.vent((X(4.6), Y(1.25), z0), .75, .07, 180) + F.vent((X(4.6), -Y(1.25), z0), .75, .07, 180)
+        parts += K.coil((X(1.15), -.55, z0), .27, 6, .042, "rope_new", 3) + K.coil((X(10.6), .55, z1), .27, 5, .036, "rope", 6) + K.manhole((X(1.0), .75, z0), .24, "deck") + K.manhole((X(10.4), -.65, z1), .24, "deck")
+        parts += G.fire_hose([(X(3.75), -Y(1.72)), (X(3.2), -Y(1.45)), (X(2.4), -Y(1.75)), (X(1.7), -Y(1.35)), (X(1.0), -Y(1.2))], z0) + [box("TOOL BOX", "red", (.42, .24, .22), (X(4.3), .75, z0 + .11), .02)]
         parts += K.crate((X(4.35), -Y(.45) - .3, z0), .8, .55, .5, "crate_blue", "crate_blue", 90) if g.k > 1.2 else []
     parts += G.anchor_gear((X(11.9), 0, z1), 0, .52) + F.anchor((X(12.7), .42, z1 + .05), 0, 1.2)
     if v.tow == "out":
@@ -145,7 +146,7 @@ def _house(v, g, parts, moves, lamps):
     if v.look == "motor":
         parts += [tube("EXHAUST", "louvre", F._soft([(a + .5, -w + .38, zf + 1.0), (a + .5, -w + .38, zf + 2.5), (a + .18, -w + .38, zf + 2.85)], .18), .10, by(18, 9, 6)), tube("EXHAUST", "dark", [(a + .24, -w + .38, zf + 2.79), (a + .175, -w + .38, zf + 2.856)], .085, by(16, 9, 6))]
         if not light():
-            parts += [box("EXHAUST GUARD", "steel", (.02, .02, 1.1), (a + .5 + .15 * math.cos(q), -w + .38 + .15 * math.sin(q), zf + 1.75), .004, seg=0) for q in np.arange(8) * math.pi / 4] + [cyl("EXHAUST GUARD", "steel", (a + .5, -w + .38, zf + 1.75 + d), (a + .5, -w + .38, zf + 1.775 + d), .165, 16) for d in (-.5, 0, .5)] + F.ladder((a - .02, 0.0, z0), (a - .02, 0.0, zf + 1.0), .36)
+            parts += [box("EXHAUST GUARD", "steel", (.02, .02, 1.1), (a + .5 + .15 * math.cos(q), -w + .38 + .15 * math.sin(q), zf + 1.75), .004, seg=0) for q in np.arange(8) * math.pi / 4] + [cyl("EXHAUST GUARD", "steel", (a + .5, -w + .38, zf + 1.75 + d), (a + .5, -w + .38, zf + 1.775 + d), .165, 16) for d in (-.5, 0, .5)]
     else:                                                                                                   # the tall round funnel of a steam tug, with its bands
         h, r = 3.6 * min(1.3, g.k ** .5), .46 * min(1.4, g.k ** .6)
         lean = -.10
@@ -161,14 +162,16 @@ def _house(v, g, parts, moves, lamps):
     W = w + .02
     half = [(c + .05, W * .52), (c - .45, W), (xa + .35, W)]
     d = 1.0
-    p, mv, r, T = G.bridge(half, zf, zf + .98, zf + 1.92, .24, 0.0, .13, "aft", band="house", fascia="hull", over=.20, panes=1.05, posts=.13, desk=1.5, chairs=1, helm=v.helm == "yes", floor=zf)
+    p, mv, r, T = G.bridge(half, zf, zf + .98, zf + 1.92, .24, 0.0, .13, "side", door_x=(xa + .35 + c - .45) / 2 - .1, band="house", fascia="hull", over=.20, panes=1.05, posts=.13, desk=1.5, chairs=1, helm=v.helm == "yes", floor=zf)
     P += p
     M.update(mv)
-    e = K.ring_out(K.mirrored(half), .012)
     if not light():
-        P += [part("STRIPE", "hull", *G.arrays(G.H.prism(e, zf + .74, zf + .92)), 25)]
+        m = (xa + .35 + c - .45) / 2 - .1
+        P += [q for q in G.ribbon(K.mirrored(half), zf + .74, zf + .92, gap=(m - .47, m + .47, -9, 9))]
+        for s in (1, -1):                                                                                    # rungs up to its doors
+            parts += F.ladder((m, s * (w + .07), z0), (m, s * (w + .07), zf + .02), .42)
     mast = (xa + 1.0, r - .02)
-    roof(P, M, L, xa + .2, c + .1, W + .05, r, mast, (xa - .05, zf + 1.6), 2.9 + .8 * min(1, g.k - .95), zf + 2.05, search=1, radars=1, yards=((.45, 1.0), (.78, 1.25)), floods=2, tow=2, down=v.mast == "down", mat="yellow" if v.look == "motor" else "house", domes=0)
+    roof(P, M, L, xa + .2, c + .1, W + .05, r, mast, 2.9 + .8 * min(1, g.k - .95), search=1, radars=1, yards=((.45, 1.0), (.78, 1.25)), floods=2, tow=2, down=v.mast == "down", mat="yellow" if v.look == "motor" else "house", domes=0)
     if v.look != "steam" and g.k < 1.7:
         node = "wheelhouse"
         P, M = lifted(P, M, node, up, "Wheelhouse, up and down", RISE, ((a + c) / 2, 0, zf))
@@ -189,7 +192,10 @@ def _up(v, g):
 
 def _rooms(v, g):
     a, c, w, zf, u = g.back, g.front, g.w, g.floor, _up(v, g)
-    out = [(a - .05, c + .02, -w - .1, w + .1, g.main, zf + (1.1 if not u else .95)), (a - .05, a + 1.1, -w - .1, w + .1, zf, zf + 3.2 + (1.5 if v.look == "steam" else 0)), (a + .6, c + .35, -w - .35, w + .35, zf + u, zf + 2.9 + u), (a + .9, c - .4, -.95, .95, zf + 2.8 + u, zf + 6.4 + .8 * min(1, g.k - .95) + u)]
+    out = [(a - .05, c + .02, -w - .24, w + .24, g.main, zf + (1.1 if not u else .95)), (a - .05 if v.look != "steam" else a - 1.5, a + 1.1, -w - .1, w + .1, zf, zf + 3.6 + (1.5 if v.look == "steam" else 0)), (a + .6, c + .35, -w - .35, w + .35, zf + u, zf + 2.9 + u), (a + .9, c - .4, -.95, .95, zf + 2.8 + u, zf + 6.4 + .8 * min(1, g.k - .95) + u)]
+    out.append(aerial(a + .95, w + .07, zf + 2.0 + u))
+    if v.look != "steam" and g.k < 1.7:                                                                    # the well its column goes down in
+        out.append((a + 1.2, c - .2, -.7, .7, zf + u - RISE - .1, g.main + .05))
     if u:
         out.append((a + 1.2, c - .6, -.7, .7, zf, zf + u))
     if v.mast == "down":

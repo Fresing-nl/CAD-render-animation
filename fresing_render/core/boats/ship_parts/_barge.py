@@ -96,7 +96,7 @@ def spud(parts, moves, node, x, y, z0, T, L, r, down, title, water=6.0, guide="y
         parts.append(tube("SPUD STRUT", guide, [(x + c * (R + .02), y + s * (R + .02), z0 + h), (x + c * (R + .9), y + s * (R + .9), z0 + .02)], .065, by(12, 8, 5)))
         parts.append(tube("SPUD STRUT", guide, [(x + c * (R + .04), y + s * (R + .04), z0 + .1), (x + c * (R + .04), y + s * (R + .04), z0 + h)], .055, by(12, 8, 5)))
     # its winch beside it
-    wx, wy = x + math.cos(a) * (R + 1.25), y + math.sin(a) * (R + 1.25)
+    wx, wy = x + math.cos(a) * (R + 1.62), y + math.sin(a) * (R + 1.62)
     parts += [q for q in G.tow_winch((wx, wy, z0), .26, .20, 1, math.degrees(a) + 180, motor=0)]
     parts.append(tube("SPUD WIRE", "gear", [(wx - math.cos(a) * .2, wy - math.sin(a) * .2, z0 + .45), (x + math.cos(a) * (R + .05), y + math.sin(a) * (R + .05), z0 + h + .22)], .012, 4))
 
@@ -123,13 +123,13 @@ def cabin(x0, x1, y, w, z, h=2.55, windows=(1, 1, 1, 1), door="x-", mat="house",
     return p, mv
 
 
-def lamps(parts, side, mast, stern, high, z, mat="house", work=True):
-    """A post with her lights where there is no wheelhouse: masthead, anchor and the red - white - red of a craft at work; ``side`` = (x, y, z), ``stern`` = (x, z)."""
+def lamps(parts, side, mast, stern, high, z, mat="house", work=True, away=1):
+    """A post with her lights where there is no wheelhouse: masthead, anchor and the red - white - red of a craft at work, over all that stands on deck; its stay goes ``away`` from the cabin; ``side`` = (x, y, z), ``stern`` = (x, z)."""
     x, y = mast
-    parts += [tube("LAMP MAST", mat, [(x, y, z), (x, y, z + high)], .055, by(14, 9, 5)), box("LAMP YARD", mat, (.06, 1.5, .06), (x, y, z + high * .62), .01)] + ([tube("LAMP STAY", "steel", [(x, y, z + high * .9), (x + d, y + e, z)], .008, 4) for d, e in ((-1.4, 0), (.7, 1.1), (.7, -1.1))] if not light() else [])
-    L = S.lights(parts, side, (x + .10, y, z + high - .45), (stern[0], 0, stern[1]), (x, y, z + high + .05), (x + .04, y + .55, z + high * .62 - 1.25) if work else None)
+    parts += [tube("LAMP MAST", mat, [(x, y, z), (x, y, z + high)], .055, by(14, 9, 5)), box("LAMP YARD", mat, (.06, 1.5, .06), (x, y, z + high - .20), .01)] + ([tube("LAMP STAY", "steel", [(x, y, z + high * .9), (x + d, y + e, z)], .008, 4) for d, e in ((away * .75, 0), (away * .2, 1.0), (away * .2, -1.0))] if not light() else [])
+    L = S.lights(parts, side, (x + .10, y, z + high - .45), (stern[0], 0, stern[1]), (x, y, z + high + .05), (x + .04, y + .55, z + high - 1.42) if work else None)
     if work and not light():
-        parts.append(tube("LAMP ROD", mat, [(x, y + .55, z + high * .62 - 1.4), (x, y + .55, z + high * .62)], .016, 6))
+        parts.append(tube("LAMP ROD", mat, [(x, y + .55, z + high - 1.55), (x, y + .55, z + high - .20)], .016, 6))
     return L
 
 
@@ -174,3 +174,16 @@ def valve(at, turn=0.0, k=1.0, mat="red"):
 def hose(points, r=.09, mat="rubber"):
     """A thick hose hanging in curves."""
     return [tube("HOSE", mat, F._soft([tuple(p) for p in points], .8), r, by(16, 10, 6))]
+
+
+def stakes(x, y, z, L, half, h, mat="yellow"):
+    """What keeps a stack in its place: two posts each side, a chain with its tensioner over it."""
+    out = []
+    for d in (-1, 1):
+        u = x + d * L * .30
+        for s in (1, -1):
+            out += [box("STAKE", mat, (.12, .10, h + .22), (u, y + s * (half + .06), z + (h + .22) / 2), .01), box("STAKE FOOT", "gear", (.26, .22, .02), (u, y + s * (half + .06), z + .01), .004)]
+        if not light():
+            P = [(u + .10, y - half - .06, z + .12), (u + .10, y - half + .04, z + h + .03), (u + .10, y + half - .04, z + h + .03), (u + .10, y + half + .06, z + .12)]
+            out += [G.chain(a, b, .014, "steel") for a, b in zip(P, P[1:])] + [box("TENSIONER", "signal", (.05, .05, .36), (u + .10, y - half + .0, z + h * .55), .01)]
+    return out

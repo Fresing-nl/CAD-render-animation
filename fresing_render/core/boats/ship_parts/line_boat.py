@@ -6,7 +6,7 @@ from .. import boat_kit as K, fit as F, harbour_kit as G
 from ..boat_kit import box, by, cyl, light
 from ..harbour_kit import Drawn
 from ...vehicles.kit import part, tube
-from ._harbour import house, hull, pick, roof, slabs
+from ._harbour import aerial, house, hull, pick, roof, slabs
 from .tug_old import Old
 
 E = np.array
@@ -57,12 +57,12 @@ def _gear(v, g, f, parts, moves, lamps):
         for x, h in ((X(3.9), 1.45), (X(1.9), 1.15)):
             y = e(x) - .06
             parts.append(tube("ROPE HOOP", "yellow", F._soft([(x, -y, g.top(x) - .03), (x, -y * .86, z0 + h), (x, y * .86, z0 + h), (x, y, g.top(x) - .03)], .35), .034, by(14, 9, 5)))
-        parts += [tube("ROPE HOOP", "yellow", F._soft([(g.back - .04, 0, z0 + 1.95), (X(3.9), 0, z0 + 1.45), (X(1.9), 0, z0 + 1.15), (g.x0 + .06, 0, g.top(g.x0))], .3), .030, by(14, 9, 5))]
+        parts += [tube("ROPE HOOP", "yellow", F._soft([(g.back + .16, s * (g.w - .34), z0 + 1.99), (X(3.9), s * .42, z0 + 1.45), (X(1.9), s * .34, z0 + 1.15), (g.x0 + .06, s * .30, g.top(g.x0))], .3), .028, by(14, 9, 5)) for s in (1, -1)]    # from the roof, clear of the door
     parts += [box("CASING", "deck", (.95 * g.k ** .5, .95, .30), (X(3.05), 0, z0 + .15), .04), box("CASING LID", "house", (1.0 * g.k ** .5, 1.0, .04), (X(3.05), 0, z0 + .32), .012)]
     if not light():
         parts += K.coil((X(11.0), -.42, z0), .26, 6, .040, "rope", 4) + K.coil((X(4.35), .80 * g.kb, z0), .27, 6, .038, "rope_new", 7) + K.manhole((X(11.1), .40, z0), .20, "deck")
         parts += F.vent((X(4.4), -e(X(4.4)) + .32, z0), .62, .06, 180) + [box("TOOL BOX", "red", (.40, .24, .22), (X(4.0), -.72 * g.kb, z0 + .11), .02)]
-        parts += [tube("BOAT HOOK", "timber", [(X(6.6), -g.b + .12, z0 + .30), (X(10.2), -g.b + .26, z0 + .34)], .018, 6)]
+        parts += [tube("BOAT HOOK", "timber", [(X(6.6), -g.b + .12, z0 + .30), (X(10.2), -g.b + .26, z0 + .34)], .018, 6)] + [box("HOOK CLIP", "steel", (.04, .14, .03), (x, -g.b + y, z0 + .30 + (x - X(6.6)) / (X(10.2) - X(6.6)) * .04), .006) for x, y in ((X(7.2), .08), (X(9.4), .16))]
     if v.line == "out":                                                                                      # two of a ship's lines on board, their eyes on the bitt
         a = [(X(12.0), .04, z0 + .66), (-g.x0 - .02, .12, g.nose + .10)]
         parts += [tube("MOORING LINE", "rope", a, .042, by(12, 8, 5))] + G.drop_line(a[-1], (-g.x0 + 12, 3.0, -.5), .042, .6)
@@ -80,16 +80,16 @@ def _house(v, g, parts, moves, lamps):
     parts += p
     moves.update(mv)
     if not light():
-        parts += [part("STRIPE", "hull", *G.arrays(G.H.prism(K.ring_out(K.mirrored(half), .010), z0 + .02, z0 + .30)), 25)]
+        parts += G.ribbon(K.mirrored(half), z0 + .02, z0 + .30, gap=(a - .3, a + .2, -.47, .47))
         parts += K.buoy((a + 1.1, w + .03, z0 + .62), (0, 1, 0), .29) + F.vent((c + .30, -.55 * w, z0), .55, .06, 0)
     parts += [tube("EXHAUST", "louvre", F._soft([(a - .14, w - .20, z0), (a - .14, w - .20, r + .55), (a - .36, w - .20, r + .85)], .18), .065, by(16, 9, 6))]
-    roof(parts, moves, lamps, a + .12, c - .22, w - .10, r, (a + .55, r - .02), (a - .05, sill + .95), 1.7, sill + 1.0, side=(a + 1.2, w + .10), search=1, radars=1, yards=((.62, .9),), floods=2, tow=1, whips=1, down=v.mast == "down", domes=0)
+    roof(parts, moves, lamps, a + .12, c - .22, w - .10, r, (a + .55, r - .02), 2.15, side=a + 1.2, search=1, radars=1, yards=((.62, .9),), floods=2, tow=1, whips=1, down=v.mast == "down", domes=0)
 
 
 def _rooms(v, g):
     a, c, w, z = g.back, g.front, g.w, g.main
     r = z + 2.1
-    return [(a - .45, c + .06, -w - .14, w + .14, z, r), (a - .42, a, w - .35, w, z, r + .95), (a + .1, c - .1, -.7, .7, r, r + 2.4) if v.mast != "down" else (a - 1.6, c - .1, -.8, .8, r - .3, r + 1.4)]
+    return [aerial(a + .12, w - .10, r - .1), (c, c + .55, -w, 0, z, z + .8), (a - .3, c + .15, -w - .3, w + .3, r - .3, r + .8), (a - .45, c + .06, -w - .14, w + .14, z, r), (a - .42, a, w - .35, w, z, r + .95), (a + .1, c - .1, -.7, .7, r, r + 2.4) if v.mast != "down" else (a - 1.6, c - .1, -.8, .8, r - .3, r + 1.4)]
 
 
 def _house_far(v, g):
@@ -104,7 +104,7 @@ def INDOORS(v):
 SHIPS = (7.5, 14)
 MODULES = (
     hull("line_boat_hull", "Steel boat with a soft nose and hoops", Line, _gear, lambda g, f: (g.x0 - .26, -g.x0 + .34, g.b + .26, g.nose + .35, g.T + .02), ships=SHIPS, far=lambda v, g: slabs(("NOSE", "fender", -g.x0 - .3, -g.x0 + .2, .7, g.main, g.nose)),
-         name=lambda g: (g.X(10.0), g.main + .33), stern=lambda g: (0, g.main + .13), size=.20, port=.09, limits=(90000, 36000, 4200),
+         name=lambda g: (g.X(9.6), g.main + .19), stern=lambda g: (0, g.main + .13), size=.16, port=.09, limits=(90000, 36000, 4200),
          fields=(pick("fender", "Along the side", (("tyres", "Rubber and tyres"), ("log", "Rubber only", .8))), pick("hoops", "Hoops over the after deck", (("yes", "Yes"), ("no", "No", .3))), pick("line", "A ship's lines", (("in", "None on board"), ("out", "One ahead, one astern", 0))),
                  pick("people", "People on deck", (("crew", "At their work"), ("none", "Nobody", .5))))),
     house("line_boat_house", "Round wheelhouse in the middle", Line, _house, lambda g: (g.back, g.front), _rooms, lambda g: .9 * g.k, lambda g: (g.front - .3, g.main + 1.55), ships=SHIPS, far=_house_far, limits=(70000, 30000, 3000),

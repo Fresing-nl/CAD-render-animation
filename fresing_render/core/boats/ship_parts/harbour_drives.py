@@ -33,7 +33,7 @@ def _screws(v):
         got, mv = F.rudder((x - 1.30 * r, y, z + 1.08 * r), 2.30 * r, 1.25 * r, .16 * r, "rudder_" + a)
         for p in got:
             if p.name == "RUDDER STOCK":
-                p.V = (p.V - [x - 1.30 * r, y, z + 1.08 * r]) * [max(1, 1.8 * r), max(1, 1.8 * r), max(1, (h - .9 * r + .35) / .16)] + [x - 1.30 * r, y, z + 1.08 * r]
+                p.V = (p.V - [x - 1.30 * r, y, z + 1.08 * r]) * [max(1, 1.8 * r), max(1, 1.8 * r), max(1, (h - .9 * r + .20) / .16)] + [x - 1.30 * r, y, z + 1.08 * r]
         parts += got
         moves.update(mv)
         parts.append(box("RUDDER HEEL", "hull", (2.6 * r, .14 * r, .11 * r), (x - .35 * r, y, z - 1.27 * r), .02 * r))

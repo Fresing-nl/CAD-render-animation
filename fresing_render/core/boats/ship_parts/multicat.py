@@ -6,7 +6,7 @@ from .. import boat_kit as K, fit as F, harbour_kit as G
 from ..boat_kit import box, by, cyl, light
 from ..harbour_kit import Drawn
 from ...vehicles.kit import tube
-from ._harbour import house, hull, pick, roof, slabs
+from ._harbour import aerial, house, hull, pick, roof, slabs
 
 E = np.array
 
@@ -80,7 +80,7 @@ def _gear(v, g, f, parts, moves, lamps):
             parts += [cyl("KNEE HOLE", "dark", (xk - .28, s * ky - kw / 2 - .004, z), (xk - .28, s * ky + kw / 2 + .004, z), .075, 14) for z in np.arange(-.5 * g.T, z0 - .05, .34)]
     rr = .36 * g.k ** .4
     xr = g.x1 - .42 * g.k ** .5
-    parts += [cyl("BOW ROLLER", "gear", (xr, -wy + .08, z0 - .30), (xr, wy - .08, z0 - .30), rr, by(36, 20, 9))] + [cyl("BOW ROLLER RIM", "steel", (xr, s * (wy - .13), z0 - .30), (xr, s * (wy - .08), z0 - .30), rr + .05, by(36, 20, 9)) for s in (1, -1)] + [cyl("ROLLER PIN", "steel", (xr, s * (wy - .1), z0 - .30), (xr, s * (wy + .14), z0 - .30), rr * .35, by(16, 9, 6)) for s in (1, -1)]
+    parts += [cyl("BOW ROLLER", "gear", (xr, -wy + .08, z0 - .30), (xr, wy - .08, z0 - .30), rr, by(36, 20, 9))] + [cyl("ROLLER BEARING", "gear", (xr, s * (wy - .07), z0 - .30), (xr, s * (wy + .05), z0 - .30), rr * .62, by(24, 13, 7)) for s in (1, -1)] + [cyl("BOW ROLLER RIM", "steel", (xr, s * (wy - .13), z0 - .30), (xr, s * (wy - .08), z0 - .30), rr + .05, by(36, 20, 9)) for s in (1, -1)] + [cyl("ROLLER PIN", "steel", (xr, s * (wy - .1), z0 - .30), (xr, s * (wy + .14), z0 - .30), rr * .35, by(16, 9, 6)) for s in (1, -1)]
     # rubber
     parts += G.both(K.strip(f.rim(z0 - .10, 0, us(X(17.1)), by(50, 24, 8), 0, transom=True)[0], .10, .20))
     if v.fender == "tyres":
@@ -96,8 +96,8 @@ def _gear(v, g, f, parts, moves, lamps):
     wx = g.back + .55
     wr = .46 if g.small else .72 * g.k ** .4
     if not g.small:
-        parts += G.tow_winch((wx + .5, ym + .30, z0), wr, .27, 2 if g.L > 23 else 1, 180)
-        parts += [box("ENGINE HATCH", "deck", (2.9 * g.k, 1.25, .92), (g.back + 2.4 * g.k, -g.b + 1.02, z0 + .46), .05), box("ENGINE HATCH LID", "house", (2.7 * g.k, 1.15, .05), (g.back + 2.4 * g.k, -g.b + 1.02, z0 + .945), .015)]
+        parts += G.tow_winch((wx + .42, ym + .30, z0), wr, .27, 2 if g.L > 23 else 1, 180)
+        parts += [box("ENGINE HATCH", "deck", (2.5 * g.k, 1.25, .92), (g.back + 2.15 + 1.25 * g.k, -g.b + 1.02, z0 + .46), .05), box("ENGINE HATCH LID", "house", (2.35 * g.k, 1.15, .05), (g.back + 2.15 + 1.25 * g.k, -g.b + 1.02, z0 + .945), .015)]
     else:
         parts += G.tow_winch((wx, ym, z0), wr, .22, 1, 180, motor=0)
     hx = X(4.5)
@@ -107,7 +107,7 @@ def _gear(v, g, f, parts, moves, lamps):
     if not light():
         parts += K.coil((X(2.6), -Y(1.7), z0), .36, 6, .045, "rope_new", 3) + K.manhole((X(3.2), Y(1.6), z0), .27, "deck") + K.manhole((X(1.7), -Y(.6), z0), .27, "deck") + F.vent((X(2.0), g.b - .55, z0), .85, .09, 180) + F.vent((X(2.0), .55 - g.b, z0), .85, .09, 180)
         parts += [box("LOCKER", "crate", (.62, 1.0, .62), (X(.95), Y(1.4), z0 + .31), .03)] + K.crate((X(3.3), -g.b + 1.0, z0), 1.0, .8, .62, "crate_blue", "crate_blue", 0)
-        parts += K.hose([(X(5.4), -Y(.5), z0 + .03), (X(4.0), -Y(1.4), z0 + .03), (X(3.1), -Y(.7), z0 + .03), (X(2.3), -Y(1.2), z0 + .03)], .024, "red") + [box("TOOL BOX", "red", (.5, .28, .26), (pa - .35, -Y(.4), z0 + .13), .02)]
+        parts += G.fire_hose([(X(5.5), -g.b + .45), (X(4.6), -Y(2.0)), (X(4.0), -Y(1.3)), (X(3.1), -Y(1.55)), (X(2.3), -Y(1.1))], z0) + [box("TOOL BOX", "red", (.5, .28, .26), (pa - .35, -Y(.4), z0 + .13), .02)]
         parts += G.capstan((X(17.0), 0, z0), .55) if not g.small else []
     if v.deck == "gear":                                                                                    # what a day's work brings on deck
         z = z0 + .06
@@ -115,7 +115,7 @@ def _gear(v, g, f, parts, moves, lamps):
         if g.small:
             parts += K.crate((a + .6, -Y(1.5), z), 1.1, .8, .65, "crate_tan", "crate_tan", 0) + K.coil((a + .3, Y(.2), z), .3, 6, .04, "rope", 4)
         else:
-            parts += _pipes((a + 2.0 * g.k, -Y(1.9), z), 4.2 * g.k) + _pump((a + 1.0, Y(1.1), z)) + K.crate((a + 3.2 * g.k, Y(.4), z), 1.6, 1.0, .85, "crate_tan", "crate_tan", 6)
+            parts += _pipes((a + 2.0 * g.k + .25, -Y(1.9), z), 4.2 * g.k) + _pump((a + 1.0, Y(1.1), z)) + K.crate((a + 3.2 * g.k, Y(.4), z), 1.6, 1.0, .85, "crate_tan", "crate_tan", 6)
             parts += [G.chain((a + .3, -Y(.2), z + .04), (a + 2.6, -Y(.5), z + .04), .030, "gear")] + F.anchor((X(15.1), -Y(.4), z), 25, 1.6)
     if v.tow == "out":
         a = [(hx, .12, z0 + .75), (g.x0 - .02, 0, g.wall + .06)]
@@ -173,7 +173,7 @@ def _house(v, g, parts, moves, lamps):
     P += p
     M.update(mv)
     # exhausts in a guard at the after port corner, the stair up to the wheelhouse's door
-    n = 2 if g.small else 3
+    n = 1 if g.small else 2
     xq, yq = a - .30, w - .32
     P += [box("EXHAUST CASING", "house", (.52, .30 * n + .1, up - z0 + .5), (xq, yq - .15 * (n - 1), z0 + (up - z0 + .5) / 2), .03)]
     for k in range(n):
@@ -186,7 +186,7 @@ def _house(v, g, parts, moves, lamps):
     P += [box("LANDING", "deck", (.80, w * 1.05, .05), (a - .42, -w * .42, up - .02), .01)]
     P += K.stairs((a - .85 - (up - z0) * .62, y, z0), (a - .82, y, up), .62, 9, "house")
     P += K.rail([(a - .06, -w + .08, up), (a - .80, -w + .08, up), (a - .80, y - .36, up)], 1.0, step=.9)
-    roof(P, M, L, a + .35, c - .15, W - .22, r, (a + .75, r - .02), (a - .02, sill + 1.35), 3.7 * min(1.5, max(.8, g.k)), sill + 1.74, side=(a + .8 * (c - a), W + .24), search=1 if g.small else 2, radars=1, yards=((.5, 1.3), (.82, 1.7)), floods=3, tow=2, down=v.mast == "down", domes=0 if g.small else 1, work=True)
+    roof(P, M, L, a + .35, c - .15, W - .22, r, (a + .75, r - .02), 3.7 * min(1.5, max(.8, g.k)), side=a + .8 * (c - a), search=1 if g.small else 2, radars=1, yards=((.5, 1.3), (.82, 1.7)), floods=3, tow=2, down=v.mast == "down", domes=0 if g.small else 1, work=True)
     parts += [q.moved(t=(0, ym, 0), node=q.node) for q in P]
     from dataclasses import replace
     moves.update({n: replace(m, at=(m.at[0], m.at[1] + ym, m.at[2])) for n, m in M.items()})
@@ -197,6 +197,8 @@ def _rooms(v, g):
     a, c, w, y, up, s = g.back, g.front, g.wide, g.mid, g.up, g.sill
     r, h = s + 1.95, 3.7 * min(1.5, max(.8, g.k))
     out = [(a, c + .3, y - w - .1, y + w + .1, g.main, up), (a - .1, c + .5, y - w - .3, y + w + .3, up, r), (a - .7, a, y + w - 1.1, y + w, g.main, s + 2.1), (a - .85 - (up - g.main) * .62, a, y - w, y + .3, g.main, up + 1)]
+    q = aerial(a + .35, w - .16, r)
+    out += [(q[0], q[1], q[2] + y, q[3] + y, *q[4:]), (a - .1, c + .5, y - w - .3, y + w + .3, r - .1, r + .85)]
     out.append((a + .1, a + 2.0, y - .95, y + .95, r, r + h + .8) if v.mast != "down" else (a - h - .3, a + 2.0, y - 1.0, y + 1.0, r - .7, r + 1.4))
     return out
 
