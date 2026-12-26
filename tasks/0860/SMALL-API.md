@@ -45,3 +45,15 @@ of its slew at absolute heights. Nothing small is put there. Tested with a made-
 
 - A sign with a picture on the 3D web page is not checked (painted boards and letters are plain colours and shapes).
 - No jib, no button, no guide section, no tour stop: they come with the page (0860e).
+
+## Close-up (round 2)
+
+- `core/workshop_small_close.shape(T, B, item)` → `kit.Part`s, one per material, in the building's coordinates; `triangles(parts)`;
+  limits in `MOST` / `SIZE`. Needs Blender's `mathutils`.
+- `blender/maker_looks_small_close.py`: `items(scene)` = `{part name: [(kind, middle, half its size)]}` for a chooser by distance;
+  `show(scene, {part name: numbers})` makes them and takes the same things out of the Normal part and its lamps' bodies;
+  `hide(scene)` puts everything back. Only round a picture or film: the switch of task 0918 calls the two.
+- The real meshes are never changed: `show` puts spare meshes on the two objects and keeps the real ones' names in
+  `fr_ws_close_was`. **Never save a project or push an undo step between `show` and `hide`.**
+- A thing's room is the same at every level; only sealant, glands, a pipe's foot and a cable end stand out of it (up to 27 mm,
+  `OUT` in the test).

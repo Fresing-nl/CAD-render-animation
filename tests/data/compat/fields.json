@@ -18403,6 +18403,7 @@
     "blender/ground_drag.py",
     "blender/lay_window.py",
     "blender/lifting_around.py",
+    "blender/lifting_deck.py",
     "blender/maker_water.py",
     "blender/ocean_floor.py",
     "blender/paths_sea.py",
@@ -19860,7 +19861,6 @@
    "files": [
     "blender/assets_scene.py",
     "blender/bg_workshop.py",
-    "blender/boats.py",
     "blender/build.py",
     "blender/camera_moves.py",
     "blender/draught.py",
@@ -19938,7 +19938,8 @@
   },
   "fr_lamp_d": {
    "files": [
-    "blender/lamps.py"
+    "blender/lamps.py",
+    "blender/maker_looks_small_close.py"
    ],
    "kind": "derived"
   },
@@ -19957,7 +19958,8 @@
   "fr_lamp_i": {
    "files": [
     "blender/lamps.py",
-    "blender/maker_looks_small.py"
+    "blender/maker_looks_small.py",
+    "blender/maker_looks_small_close.py"
    ],
    "kind": "derived"
   },
@@ -19977,7 +19979,8 @@
   "fr_lamp_o": {
    "files": [
     "blender/lamps.py",
-    "blender/maker_looks_small.py"
+    "blender/maker_looks_small.py",
+    "blender/maker_looks_small_close.py"
    ],
    "kind": "derived"
   },
@@ -21164,6 +21167,7 @@
     "blender/floaters.py",
     "blender/ground_drag.py",
     "blender/lifting_around.py",
+    "blender/lifting_deck.py",
     "blender/props.py",
     "blender/surroundings.py",
     "blender/ui_floaters.py"
@@ -23892,6 +23896,18 @@
   "fr_ws_before_all": {
    "files": [
     "blender/quiet.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_close": {
+   "files": [
+    "blender/maker_looks_small_close.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_close_was": {
+   "files": [
+    "blender/maker_looks_small_close.py"
    ],
    "kind": "derived"
   },

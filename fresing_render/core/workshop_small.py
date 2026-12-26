@@ -148,6 +148,7 @@ class Item:
     draw: object
     lamps: list = field(default_factory=list)        # [(lamp kind, at, aim, w, h)]
     where: str = ""                                  # the wall or room it is on
+    close: tuple = ()                                # (what, its numbers): the Close-up form (``workshop_small_close.py``)
 
 
 class Face:
@@ -255,9 +256,9 @@ class Building:
                 return False
         return True
 
-    def take(self, kind: str, F: Face, boxes, draw, lamps=()) -> Item:
+    def take(self, kind: str, F: Face, boxes, draw, lamps=(), close=()) -> Item:
         z = F.level
-        it = Item(kind, [(F.ring(*b[:4]), b[4] + z, b[5] + z) for b in boxes], draw, list(lamps), F.wid)
+        it = Item(kind, [(F.ring(*b[:4]), b[4] + z, b[5] + z) for b in boxes], draw, list(lamps), F.wid, close)
         for ring, z0, z1 in it.solid:
             for G in self.faces:
                 G.add(ring, z0, z1, kind)
@@ -480,7 +481,8 @@ def _lamp(B, F, kind, boxes, x, z, w, h, d, what) -> None:
         zb = z + deep * s
         pen.box(x - 0.05, x + 0.05, 0.0, 0.025, zb - 0.05, zb + 0.05, DARK)
         pen.box(x - 0.02, x + 0.02, 0.025, d - deep * c, zb - 0.02, zb + 0.02, DARK)
-    B.take(kind, F, boxes, draw, [(what, (*F.p(x, d), z + F.level), (F.n[0] * c, F.n[1] * c, -s), w, h)])
+    B.take(kind, F, boxes, draw, [(what, (*F.p(x, d), z + F.level), (F.n[0] * c, F.n[1] * c, -s), w, h)],
+           ("lamp", dict(x=x, z=z, w=w, h=h, d=d, what=what)))
 
 
 def _floods(B: Building) -> None:
@@ -521,7 +523,7 @@ def _bollards(B: Building) -> None:
                         pen.tube((x, v, z), (x, v, z1), 0.08, m, 12, caps=False)
                         z = z1
                     pen.tube((x, v, 1.0), (x, v, 1.05), 0.08, YELLOW, 12, True, 0.045)
-                B.take("bollards", F, b, draw)
+                B.take("bollards", F, b, draw, close=("bollard", dict(x=x, v=v)))
 
 
 def _corners(B: Building) -> None:
@@ -542,7 +544,7 @@ def _corners(B: Building) -> None:
                 for j in range(n):
                     z0, z1 = 0.02 + 1.28 * j / n, 0.02 + 1.28 * (j + 1) / n
                     pen.box(k0, k1, 0.0, 0.040, z0, z1, BLACK if j % 2 else YELLOW)
-            B.take("corners", F, b, draw)
+            B.take("corners", F, b, draw, close=("corner", dict(k0=k0, k1=k1)))
 
 
 def _plates(B: Building) -> None:
@@ -565,7 +567,7 @@ def _plates(B: Building) -> None:
                     def draw(pen, x=x, z=z, a=a, text=text):
                         pen.box(x - a / 2, x + a / 2, 0.0, 0.02, z - a / 2, z + a / 2, WHITE)
                         pen.text(text, x, z - a * 0.32, a * (0.64 if len(text) < 2 else 0.5), 0.024, BLACK)
-                    B.take("plates", F, b, draw)
+                    B.take("plates", F, b, draw, close=("plate", dict(x=x, z=z, a=a, text=text)))
                     break
 
 
@@ -606,7 +608,8 @@ def _sign(B: Building) -> None:
                     pen.part.poly(pts, [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)], "hardware", "small logo")
                 else:
                     pen.text(text, x, z + high * 0.215, high * 0.57, 0.106, ink)
-            B.take("sign", F, b, draw)
+            B.take("sign", F, b, draw, close=("sign", dict(x=x, w=w, high=high, z=b[0][4], text=text, logo=bool(s["logo"]),
+                                                           face=WHITE if s["logo"] else face, ink=ink)))
             done = True
             break
         if done:
@@ -626,7 +629,7 @@ def _sign(B: Building) -> None:
                         for i in range(2):
                             pen.quad([(x - 0.2, 1.42 + i * 0.05, 0.024), (x + 0.2, 1.42 + i * 0.05, 0.024),
                                       (x + 0.2, 1.432 + i * 0.05, 0.024), (x - 0.2, 1.432 + i * 0.05, 0.024)], ink)
-                    B.take("sign", F, b, draw)
+                    B.take("sign", F, b, draw, close=("entrance", dict(x=x, w=w, h=h, text=text, face=face, ink=ink)))
                     return
 
 
@@ -668,7 +671,8 @@ def _ladder(B: Building) -> None:
             def draw(pen, x=x, d=d, top=top, b=b, flights=flights, step=step):
                 _draw_ladder(pen, F, x, d, w, top, b[0][5], flights, step)
             # the plate from the ladder over the edge onto the roof is part of it
-            B.take("hatch", F, b + [(c - 0.28, c + 0.28, inn - 0.01, d, top + 0.03, top + 0.09)], draw)
+            B.take("hatch", F, b + [(c - 0.28, c + 0.28, inn - 0.01, d, top + 0.03, top + 0.09)], draw,
+                   close=("ladder", dict(x=x, d=d, w=w, top=top, low=b[0][5], flights=flights, step=step)))
             if hatch is not None:
                 B.items.append(hatch)
             return
@@ -773,7 +777,7 @@ def _extract(B: Building) -> None:
                 pen.box(x - r - 0.03, x + r + 0.03, d - r - 0.03, d + r + 0.03, q, q + 0.05)
                 pen.box(x - 0.04, x + 0.04, 0.0, d - r - 0.03, q, q + 0.05)
                 q += 2.5
-        B.take("extract", F, b, draw)
+        B.take("extract", F, b, draw, close=("extract", dict(x=x, d=d, r=r, low=b[0][5], top=b[1][5])))
         n -= 1
 
 
@@ -808,7 +812,8 @@ def _meter(B: Building) -> None:
                 pen.box(x + 0.04, x + 0.06, dp, dp + 0.03, z0 + h * 0.45, z0 + h * 0.6, BLACK)
                 pen.quad([(x - w * 0.36, z0 + h * 0.66, dp + 0.003), (x - w * 0.16, z0 + h * 0.66, dp + 0.003),
                           (x - w * 0.26, z0 + h * 0.66 + w * 0.18, dp + 0.003)], YELLOW)
-            B.take("meter", F, [(x - w / 2, x + w / 2, OFF, dp + 0.05, z0, z0 + h)], draw)
+            B.take("meter", F, [(x - w / 2, x + w / 2, OFF, dp + 0.05, z0, z0 + h)], draw,
+                   close=("meter", dict(x=x, w=w, h=h, dp=dp, z0=z0)))
         if B.on("trays") and big:
             _tray(B, F, x, z0 + h, -1 if right else 1)
         return
@@ -853,7 +858,8 @@ def _tray(B: Building, F: Face, x: float, foot: float, way: int) -> None:
                 c = a + 0.12 + (b - a - 0.24) * i / (n - 1)
                 pen.box(c - 0.02, c + 0.02, 0.0, 0.25, z - 0.03, z)
                 pen.box(c - 0.02, c + 0.02, 0.0, 0.02, z, z + 0.09)
-        B.take("trays", F, [(*up[0][:4], foot, z)] + [(a, b, 0.0, 0.26, z - 0.06, z + 0.10)], draw)
+        B.take("trays", F, [(*up[0][:4], foot, z)] + [(a, b, 0.0, 0.26, z - 0.06, z + 0.10)], draw,
+               close=("tray", dict(x=x, foot=foot, z=z, a=a, b=b, way=way)))
 
 
 def _tap(B: Building) -> None:
@@ -874,7 +880,7 @@ def _tap(B: Building) -> None:
             pen.tube((x, 0.12, 0.79), (x, 0.13, 0.68), 0.014, "small RAL 1036", 8)
             pen.tube((x, 0.08, 0.79), (x, 0.08, 0.85), 0.008, "small RAL 1036", 6)
             pen.box(x - 0.045, x + 0.045, 0.07, 0.09, 0.85, 0.865, "small RAL 3020")
-        B.take("tap", F, [(x - 0.11, x + 0.11, OFF, 0.2, 0.40, 0.95)], draw)
+        B.take("tap", F, [(x - 0.11, x + 0.11, OFF, 0.2, 0.40, 0.95)], draw, close=("tap", dict(x=x)))
         n -= 1
 
 
@@ -904,7 +910,7 @@ def _units(B: Building) -> None:
                 _fan(pen, x - 0.10, 0.46, z + 0.33, 0.25, LIGHT)
                 pen.box(x + 0.42, x + 0.45, 0.20, 0.30, z + 0.10, z + 0.34, LIGHT)
                 pen.tube((x + 0.435, 0.0, z + 0.22), (x + 0.435, 0.20, z + 0.22), 0.02, WHITE, 6)
-            B.take("unit", F, boxes(x), draw)
+            B.take("unit", F, boxes(x), draw, close=("unit", dict(x=x, z=z)))
             n -= 1
 
 
@@ -928,7 +934,8 @@ def _pipe_feet(B: Building) -> None:
                     pen.box(q - 0.008, q + 0.008, v + 0.08, v + 0.22, z + 0.045, z + 0.046, BLACK)
             pen.tube((k, v, z + 0.036), (k, v, z + 0.96), min(r + 0.012, v), DARK, 10, caps=False)
             pen.tube((k, v, z + 0.96), (k, v, z + 1.0), min(r + 0.02, v), DARK, 10)
-        B.take("pipe_feet", F, ([(*g[0][:5], z + 0.05)] if slab else []) + [sleeve], draw)
+        B.take("pipe_feet", F, ([(*g[0][:5], z + 0.05)] if slab else []) + [sleeve], draw,
+               close=("foot", dict(k=k, v=v, z=z, r=r, slab=g[0] if slab else None)))
 
 
 def _bins(B: Building) -> None:
@@ -958,7 +965,7 @@ def _bins(B: Building) -> None:
                 for sg in (-0.26, 0.26):
                     pen.tube((x + sg - 0.02, 0.19, 0.125), (x + sg + 0.02, 0.19, 0.125), 0.10, BLACK, 10)
                 pen.tube((x - 0.22, 0.10, 1.03), (x + 0.22, 0.10, 1.03), 0.015, BLACK, 6)
-            B.take("bin", F, boxes(x), draw)
+            B.take("bin", F, boxes(x), draw, close=("bin", dict(x=x, colour=colour)))
             want = x + 0.75
             got += 1
         if got:
@@ -995,7 +1002,7 @@ def _louvres(B: Building) -> None:
                     s = (h - 2 * t) / m * 0.45
                     pen.quad([(x - w / 2 + t, q - s, 0.072), (x + w / 2 - t, q - s, 0.072),
                               (x + w / 2 - t, q + s, 0.02), (x - w / 2 + t, q + s, 0.02)], "")
-            B.take("vents", F, boxes(x), draw)
+            B.take("vents", F, boxes(x), draw, close=("louvre", dict(x=x, z=boxes(x)[0][4], w=w, h=h)))
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -1037,13 +1044,13 @@ def _roof_free(B: Building, sh, u0, u1, v0, v1, edge: float = 0.5) -> bool:
         not any(W._point_in(h, *ring[0]) or any(W._point_in(ring, *p) for p in h) for h in sh.holes)
 
 
-def _roof_box(B: Building, kind: str, sh, u0, u1, v0, v1, up: float, draw) -> Item:
+def _roof_box(B: Building, kind: str, sh, u0, u1, v0, v1, up: float, draw, close=()) -> Item:
     """A thing on the roof, ``up`` over its highest point there."""
     fr, lv = sh.frame, B.T.room_level.get(sh.r.id, 0.0)
     ring = [(u * fr.ux + v * fr.vx, u * fr.uy + v * fr.vy) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
     zs = [fr.under_uv(u0 + (u1 - u0) * i / 6, v0 + (v1 - v0) * j / 6) + fr.th for i in range(7) for j in range(7)]
     B.roofs[sh.r.id].append((u0, u1, v0, v1))
-    return Item(kind, [(ring, min(zs) + lv - 0.03, max(zs) + lv + up)], draw, [], sh.r.id)
+    return Item(kind, [(ring, min(zs) + lv - 0.03, max(zs) + lv + up)], draw, [], sh.r.id, close)
 
 
 def _hatch(B: Building, F: Face, k: float):
@@ -1061,7 +1068,7 @@ def _hatch(B: Building, F: Face, k: float):
             def draw(part, u=u, v=v):
                 _on_roof(part, B.T, sh, u - 0.42, u + 0.42, v - 0.42, v + 0.42, 0.30, LIGHT)
                 _on_roof(part, B.T, sh, u - 0.48, u + 0.48, v - 0.48, v + 0.48, 0.38, "", 0.30)
-            return _roof_box(B, "hatch", sh, u - a, u + a, v - a, v + a, 0.42, draw)
+            return _roof_box(B, "hatch", sh, u - a, u + a, v - a, v + a, 0.42, draw, ("lid", dict(sh=sh, u=u, v=v)))
     return None
 
 
@@ -1105,7 +1112,8 @@ def _vents(B: Building) -> None:
                             _on_roof(part, B.T, sh, c - a + 0.03, c + a - 0.03, q - 0.008, q + 0.008, 0.095 + j * 0.09, "",
                                      0.045 + j * 0.09)
                     _on_roof(part, B.T, sh, c - a - 0.05, c + a + 0.05, v - w, v + w, 0.235, "", 0.21)   # its cap
-                B.items.append(_roof_box(B, "vents", sh, c - a - 0.05, c + a + 0.05, v - w, v + w, 0.25, draw))
+                B.items.append(_roof_box(B, "vents", sh, c - a - 0.05, c + a + 0.05, v - w, v + w, 0.25, draw,
+                                         ("ridge", dict(sh=sh, u=c, v=v, a=a, w=w))))
         if sh.r.roof == "flat":
             n = min(10, max(1, round(sh.area / (250.0 if B.many else 700.0))))
             for i in range(n):
@@ -1123,7 +1131,8 @@ def _vents(B: Building) -> None:
                     part.tube((x, y, z + 0.25), (x, y, z + 0.55), 0.16, "hardware", 12, "", False)
                     part.tube((x, y, z + 0.55), (x, y, z + 0.62), 0.26, "hardware", 12, "")
                     part.tube((x, y, z + 0.62), (x, y, z + 0.72), 0.26, "hardware", 12, "", True, 0.05)
-                B.items.append(_roof_box(B, "vents", sh, u - 0.3, u + 0.3, v + dv - 0.3, v + dv + 0.3, 0.74, draw))
+                B.items.append(_roof_box(B, "vents", sh, u - 0.3, u + 0.3, v + dv - 0.3, v + dv + 0.3, 0.74, draw,
+                                         ("cowl", dict(sh=sh, u=u, v=v + dv))))
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -1159,7 +1168,8 @@ def _draw(B: Building, it: Item) -> W.Part:
     return part
 
 
-def build(T, key: str) -> W.Part:
+def build(T, key: str, without=()) -> W.Part:
+    """The building's part; ``without`` = the numbers (in ``layout(T, key).items``) of what a Close-up form stands in for."""
     B = layout(T, key)
     part = W.Part(f"small {B.id}", "trim")
     rows = [(it, _draw(B, it)) for it in B.items]
@@ -1172,8 +1182,9 @@ def build(T, key: str) -> W.Part:
             rows.remove(r)
             total -= r[1].tris() + LAMP_TRIS * len(r[0].lamps)
     B.items = [it for it, _p in rows]
-    for _it, p in rows:
-        part.add(p)
+    for i, (_it, p) in enumerate(rows):
+        if i not in without:
+            part.add(p)
     return part
 
 
