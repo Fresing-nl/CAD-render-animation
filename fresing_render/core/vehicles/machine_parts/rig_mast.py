@@ -25,7 +25,7 @@ LEAN = (Move("reach", "Mast's carrier up", -5.0, 20.0, "°", 1.0, 0.0), Move("le
 
 
 # --------------------------------------------------------------------------------------------- ropes
-def rope_way(a, wheels, b, n=13) -> list:
+def rope_way(a, wheels, b, n=12) -> list:
     """A rope from ``a`` round ``wheels`` = [(x, y, z, r, turn)] to ``b``, each straight touching both its wheels; ``turn`` = +1 it turns left there (seen from
     the machine's right side: x forward, z up), -1 right. A wheel it would run round nearly whole is passed by."""
     W = [(a[0], a[1], a[2], 0.0, 1), *wheels, (b[0], b[1], b[2], 0.0, 1)]
@@ -134,8 +134,8 @@ def mast_rig(v, base, lean, side, sections, look="box", load=None, aux=True, win
     # ---- hoses from the house to the mast, a loop that the leaning takes
     for k in range(4):
         a = p(-1.12 - .085 * k, -.60 - .05 * (k % 2), 2.70)
-        b = p(.34 + .075 * k, -.425, 4.20)
-        lines.append(long_hose(f"mast_hose_{k + 1}", "Hose to the mast", base, (base, a), (.05, -.35, 1.0), ("mast", b), (-.05, -.8, -1.0), round(.021 * s, 4), 1.05))
+        b = p(.34 + .075 * k, -.440, 4.20)
+        lines.append(long_hose(f"mast_hose_{k + 1}", "Hose to the mast", base, (base, a), (.05, -.60, 1.0), ("mast", b), (-.05, -.95, -1.0), round(.021 * s, 4), 1.05))
     top = zh + RIM + .06
     marks = [("mast", p(x, y, z)) for x in (BACK - .30, out + .05) for y in (-HALF - .05, HALF + .05) for z in (FOOT, top)] + [(base, p(HOUSE_X, y, 0)[:2] + (v.deck + 1.0 * s ** .5 + .02,)) for y in (-.5, .5)]
     feels = [("mast", p(BACK, y, z)) for y in (-HALF, HALF) for z in (*np.linspace(FOOT, sections[-1], 14),)] + [("mast", p(FACE, y, FOOT)) for y in (-HALF, HALF)]
@@ -151,7 +151,7 @@ def jib_way(p, s, zh):
     (x, y, z), r, u = JIB
     c = np.array(p(x, y, zh + z))
     U, out = np.array([u[0], u[1], 0.0]), []
-    for a in np.radians(np.linspace(95, 0, 5)):
+    for a in np.radians(np.linspace(95, 0, 8)):
         out.append(tuple(c + r * s * (math.cos(a) * U + np.array([0, 0, math.sin(a)]))))
     e = np.array(out[-1])
     return out + [tuple(e - [0, 0, 3.2 * s])]

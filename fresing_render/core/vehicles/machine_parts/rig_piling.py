@@ -48,14 +48,15 @@ def rig(look):
         R = mast_rig(v, base, (-18.0, 18.0), (-18.0, 18.0), sections(top), look, ((lambda at_: at_("hammer", eye, "mast")), AXIS), wind=lambda c: -c["hammer"], lie=72.0, reach=8.0)
         nodes = [Node("hammer", "Hammer", "mast", at, "slide", lambda c, a: c["hammer"], (0.0, 0.0, 1.0)), Node("drop_weight", "Drop weight", "hammer", at, "slide", lambda c, a: c["blow"], (0.0, 0.0, 1.0))]
         half = WIDE[v.pile]
-        puts = [Put("hammer_frame", {"r": s}, "hammer", at, "tool"), Put("hammer_head", {"r": s}, "hammer", at, "tool"), Put("hammer_weight", {"r": s}, "drop_weight", at, "arm"), Put("pile_cap", {"r": s, "sizes": half}, "hammer", at, "arm"),
-                Put("pile_gate", {"r": s, "sizes": half}, "mast", p(FACE, 0, GATE), "arm"), Put("hose_saddle", {"r": s}, "mast", p(.45, -HALF, n.get("saddle", SADDLE)), "arm")]
+        out = .26 if half[1] > .5 else 0.0                            # so much farther out the hoses leave the mast beside the wide cap of the sheet piles
+        puts = [Put("hammer_frame", {"r": s}, "hammer", at, "tool"), Put("hammer_head", {"r": s, "wide": .62 * out}, "hammer", at, "tool"), Put("hammer_weight", {"r": s}, "drop_weight", at, "arm"), Put("pile_cap", {"r": s, "sizes": half}, "hammer", at, "arm"),
+                Put("pile_gate", {"r": s, "sizes": half}, "mast", p(FACE, 0, GATE), "arm"), Put("hose_saddle", {"r": s, "wide": out}, "mast", p(.45, -HALF, n.get("saddle", SADDLE)), "arm")]
         if v.pile != "none":
             puts.append(Put("pile_" + v.pile, {"long": round(long, 3)}, "hammer", (at[0], at[1], at[2] + .25 * s), "arm"))
         lines = []
         for k in range(5):
             y, z = -.66 - .055 * (k % 2), n.get("saddle", SADDLE)
-            lines.append(long_hose(f"hammer_hose_{k + 1}", "Hose to the hammer", "mast", ("mast", p(.62 + .05 * k, y, z + .20 - .035 * k)), (.35, -.35, .85), ("hammer", p(AXIS - .22 + .075 * k, -.62, LOW + 3.93)), (.05, -.80, -.60),
+            lines.append(long_hose(f"hammer_hose_{k + 1}", "Hose to the hammer", "mast", ("mast", tuple(np.subtract(p(.62 + .05 * k, y, z + .20 - .035 * k), (0, out, 0)))), (.35, -.35, .85), ("hammer", tuple(np.subtract(p(AXIS - .22 + .075 * k, -.62, LOW + 3.93), (0, .62 * out, 0)))), (.05, -.80, -.60),
                                    round((.026 if k < 3 else .016) * s, 4), 1.05, tied=True))
         bottom = p(AXIS, 0, LOW)[2] + (.25 * s - long if v.pile != "none" else 0)
         marks = [("hammer", p(AXIS + .44, y, LOW + z)) for y in (-.66, .45) for z in (.6, TALL)] + [("mast", p(AXIS + half[0] + .14, y * (half[1] + .16), GATE)) for y in BOTH] + ([("hammer", (at[0], 0.0, bottom))] if v.pile != "none" else [])
@@ -104,7 +105,7 @@ def frame(v):
 @drawn
 def head(v):
     """What stands on the hammer's frame: the lifting cylinder's housing, gas bottles beside it, the block the hoses end in, the eye of the rope."""
-    s = v.r
+    s, w = v.r, v.wide                                                # (``wide``: the hoses' plate so much farther out)
     b = Bench(v)
     near = X.near()
     n = pick(28, 14, 6)
@@ -127,11 +128,11 @@ def head(v):
             for z in (4.02, 4.40):
                 b.add(revolve("BOTTLE STRAP", "zinc", [(r, z * s), (r + .006, z * s), (r + .006, (z + .035) * s), (r, (z + .035) * s)], n, "z").moved(t=(xx * s, y, 0)))
         b.add(rbox("VALVE BLOCK", "zinc", (.44 * s, .16 * s, .20 * s), (-.06 * s, -.264 * s, 4.06 * s), .008, 1), rbox("VALVE", "blackpaint", (.12 * s, .11 * s, .18 * s), (-.18 * s, -.262 * s, 4.25 * s), .008, 1))
-        b.add(rbox("HOSE PLATE", "body", (.46 * s, .024 * s, .14 * s), (-.07 * s, -.52 * s, 3.93 * s), 0, 0), rbox("HOSE PLATE", "body", (.46 * s, .15 * s, .024 * s), (-.07 * s, -.45 * s, 3.845 * s), 0, 0))
+        b.add(rbox("HOSE PLATE", "body", (.46 * s, .024 * s, .14 * s), (-.07 * s, -.52 * s - w, 3.93 * s), 0, 0), rbox("HOSE PLATE", "body", (.46 * s, .15 * s + w, .024 * s), (-.07 * s, -.45 * s - w / 2, 3.845 * s), 0, 0))
         for k in range(5):
             c = (-.22 + .075 * k) * s
-            b.add(tube("HOSE COUPLING", "zinc", [(c, -.50 * s, 3.93 * s), (c, -.625 * s, 3.93 * s)], .030 * s, 6))
-            b.add(*few(tube("HOSE COUPLING", "zinc", [(c, -.51 * s, 3.93 * s), (c, -.42 * s, 3.93 * s), (c, -.37 * s, 4.00 * s)], .018 * s, 8)))
+            b.add(tube("HOSE COUPLING", "zinc", [(c, -.50 * s - w, 3.93 * s), (c, -.625 * s - w, 3.93 * s)], .030 * s, 6))
+            b.add(*few(tube("HOSE COUPLING", "zinc", [(c, -.51 * s - w, 3.93 * s), (c, -.42 * s, 3.93 * s), (c, -.37 * s, 4.00 * s)], .018 * s, 8)))
     zt = 5.40 * s                                                     # the eye the rope is pinned in
     for e in BOTH:
         b.add(X.slab("HAMMER EYE", "forged", rounded([(-.20 * s, 4.80 * s), (.20 * s, 4.80 * s), (.07 * s, zt + .07 * s), (-.07 * s, zt + .07 * s)], [0, 0, .06 * s, .06 * s], pick(6, 2, 1)), SIDE, *sorted((e * .155 * s, e * .185 * s)), 0))
@@ -252,5 +253,5 @@ STANDS = {"half": {"hammer": .5, "blow": .5}, "up": {"hammer": 1.0, "lean": 0.0,
 MODULES = (
     Arm("piling_mast", "Box mast with a hammer", None, weight=3, asks=UP, work=work, rig=rig("box"), moves=MOVES, head="hook", stands=STANDS, digs=True, fields=CHOICES),
     Arm("piling_mast_lattice", "Lattice mast with a hammer", None, weight=2, asks=UP, work=work, rig=rig("lattice"), moves=MOVES, head="hook", stands=STANDS, digs=True, fields=CHOICES),
-    Shape("hammer_frame", "Hammer", frame, asks=("r",)), Shape("hammer_head", "Hammer's head", head, asks=("r",)), Shape("hammer_weight", "Drop weight", weight, asks=("r",)), Shape("pile_cap", "Cap on the pile", cap, asks=("r", "sizes")),
+    Shape("hammer_frame", "Hammer", frame, asks=("r",)), Shape("hammer_head", "Hammer's head", head, asks=("r", "wide")), Shape("hammer_weight", "Drop weight", weight, asks=("r",)), Shape("pile_cap", "Cap on the pile", cap, asks=("r", "sizes")),
     Shape("pile_gate", "Gate that leads the pile", gate, asks=("r", "sizes")), Shape("pile_sheet", "Sheet piles", sheet, asks=("long",)), Shape("pile_tube", "Steel tube pile", pipe, asks=("long",)), Shape("pile_concrete", "Concrete pile", concrete, asks=("long",)))

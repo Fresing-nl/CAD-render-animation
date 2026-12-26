@@ -49,7 +49,7 @@ def rig(look):
                  Node("kelly_guide", "Kelly bar's guide", "mast", p(AXIS, 0, tip - UNDER + .75), "slide", lambda c, a: -first(c), (0.0, 0.0, 1.0)), Node("drill", "Drill", "mast", axis, "z", lambda c, a: c["turn"])]
         names = ("Kelly bar, outer tube", "Kelly bar, second tube", "Kelly bar, third tube", "Kelly bar, inner tube")
         puts = [Put("rotary_drive", {"r": s}, "drive", at, "tool"), Put("drive_sleeve", {"r": s}, "drive_sleeve", at, "arm"), Put("kelly_guide", {"r": s}, "kelly_guide", p(AXIS, 0, tip - UNDER + .75), "arm"),
-                Put("hose_saddle", {"r": s}, "mast", p(.45, -HALF, n.get("saddle", SADDLE)), "arm"), Put("crowd_ropes", {"r": s, "long": round((n.get("saddle", SADDLE) + 1.4 - FOOT) * s, 3)}, "mast", p(FACE, 0, FOOT), "arm")]
+                Put("hose_saddle", {"r": s, "wide": 0.0}, "mast", p(.45, -HALF, n.get("saddle", SADDLE)), "arm"), Put("crowd_ropes", {"r": s, "long": round((n.get("saddle", SADDLE) + 1.4 - FOOT) * s, 3)}, "mast", p(FACE, 0, FOOT), "arm")]
         for k, r in enumerate(TUBES):
             i = f"kelly_{k + 1}"
             nodes.append(Node(i, names[k], "drill", axis, "slide", (lambda c, a, k=k: -min(c["kelly"], first(c) + k * out)) if k < 3 else lambda c, a: -c["kelly"], (0.0, 0.0, 1.0)))
@@ -103,7 +103,7 @@ def drive(v):
     # ---- the gears' case: a round body that runs back to the sledge
     R = .47 * s
     a = np.radians(np.linspace(-112.7, 112.7, pick(48, 20, 8)))
-    o = [(R * math.cos(t), R * math.sin(t)) for t in a] + [(-.50 * s, .30 * s), (-.50 * s, -.30 * s)]
+    o = [(R * math.cos(t), R * math.sin(t)) for t in a] + [(-.485 * s, .3065 * s), (-.50 * s, .30 * s), (-.50 * s, .28 * s), (-.50 * s, -.28 * s), (-.50 * s, -.30 * s), (-.485 * s, -.3065 * s)]
     M = X.cushion(o, 0.0, TOP, .36 * s, .92 * s, (.05 * s, .035 * s) if near else 0, 1, pick(4, 2, 1))
     M = M - m3.Manifold.cylinder(2 * s, .285 * s, .285 * s, n).translate((0, 0, -.5 * s))
     b.add(X.true(solid("DRIVE GEARS", "body", M, 32), X.Curve(o, 0.0, TOP, .36 * s, .92 * s, (.05 * s, .035 * s) if near else 1e-4)))
@@ -211,16 +211,16 @@ def guide(v):
 
 @drawn
 def saddle(v):
-    """The bent tray on the mast's right side the hoses leave over; 0 = on the mast's side."""
-    s = v.r
+    """The bent tray on the mast's right side the hoses leave over; 0 = on the mast's side; ``wide`` = that much farther out."""
+    s, w = v.r, v.wide
     if not X.near():
-        return [rbox("HOSE SADDLE", "blackpaint", (.40 * s, .30 * s, .05 * s), (.25 * s, -.16 * s, .0), 0, 0)]
-    out = [rbox("HOSE SADDLE", "blackpaint", (.36 * s, .012, .30 * s), (.25 * s, -.012, -.02 * s), 0, 0), rbox("HOSE SADDLE", "blackpaint", (.36 * s, .36 * s, .016), (.27 * s, -.19 * s, .05 * s), 0, 0)]
-    out += [X.slab("HOSE SADDLE", "blackpaint", [(-.02 * s, -.15 * s), (-.02 * s, .05 * s), (-.35 * s, .05 * s)], FRONT, x * s, x * s + .012, 0) for x in (.10, .43)]
+        return [rbox("HOSE SADDLE", "blackpaint", (.40 * s, .30 * s + w, .05 * s), (.25 * s, -.16 * s - w / 2, .0), 0, 0)]
+    out = [rbox("HOSE SADDLE", "blackpaint", (.36 * s, .012, .30 * s), (.25 * s, -.012, -.02 * s), 0, 0), rbox("HOSE SADDLE", "blackpaint", (.36 * s, .36 * s + w, .016), (.27 * s, -.19 * s - w / 2, .05 * s), 0, 0)]
+    out += [X.slab("HOSE SADDLE", "blackpaint", [(-.02 * s, -.15 * s), (-.02 * s, .05 * s), (-.35 * s - w, .05 * s)], FRONT, x * s, x * s + .012, 0) for x in (.10, .43)]
     for k in range(5):
         c = (.17 + .05 * k) * s
-        out.append(tube("HOSE COUPLING", "zinc", [(c, (-.30 - .055 * (k % 2)) * s, .02 * s), (c, (-.30 - .055 * (k % 2)) * s, (.20 - .035 * k) * s)], .030 * s, 6))
-        out += few(*X.pipe([(c, (-.30 - .055 * (k % 2)) * s, .045 * s), (c, (-.30 - .055 * (k % 2)) * s, -.08 * s), (c, -.075 * s, -.16 * s), (c, -.036 * s, -.42 * s)], .016 * s, .05 * s))
+        out.append(tube("HOSE COUPLING", "zinc", [(c, (-.30 - .055 * (k % 2)) * s - w, .02 * s), (c, (-.30 - .055 * (k % 2)) * s - w, (.20 - .035 * k) * s)], .030 * s, 6))
+        out += few(*X.pipe([(c, (-.30 - .055 * (k % 2)) * s - w, .045 * s), (c, (-.30 - .055 * (k % 2)) * s - w, -.08 * s), (c, -.075 * s, -.16 * s), (c, -.036 * s, -.42 * s)], .016 * s, .05 * s))
     return out
 
 
@@ -340,5 +340,5 @@ MODULES = (
     Arm("drill_mast", "Box mast with a Kelly drill", None, weight=4, asks=UP, work=work, rig=rig("box"), moves=MOVES, head="hook", stands=STANDS, digs=True, fields=CHOICES),
     Arm("drill_mast_lattice", "Lattice mast with a Kelly drill", None, weight=1, asks=UP, work=work, rig=rig("lattice"), moves=MOVES, head="hook", stands=STANDS, digs=True, fields=CHOICES),
     Shape("rotary_drive", "Rotary drive", drive, asks=("r",)), Shape("drive_sleeve", "Drive's sleeve", sleeve, asks=("r",)), Shape("kelly_tube", "Kelly bar", kelly, asks=("long", "r", "part", "drop")),
-    Shape("kelly_swivel", "Kelly bar's swivel", swivel, asks=("r",)), Shape("kelly_guide", "Kelly bar's guide", guide, asks=("r",)), Shape("hose_saddle", "Hoses' saddle", saddle, asks=("r",)), Shape("crowd_ropes", "Ropes of the drive", crowd, asks=("r", "long")),
+    Shape("kelly_swivel", "Kelly bar's swivel", swivel, asks=("r",)), Shape("kelly_guide", "Kelly bar's guide", guide, asks=("r",)), Shape("hose_saddle", "Hoses' saddle", saddle, asks=("r", "wide")), Shape("crowd_ropes", "Ropes of the drive", crowd, asks=("r", "long")),
     Shape("drill_bucket", "Drilling bucket", bucket, asks=("wide", "high", "r")), Shape("drill_auger", "Auger", auger, asks=("wide", "high", "r")))
