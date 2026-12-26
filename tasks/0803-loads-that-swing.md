@@ -49,17 +49,61 @@ Take `core/swing.py`, `blender/swing.py` and the two tests from the prototype, n
 
 # 0803c – The workshop's cranes and your own hoist joints
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0626a merged (0803a is done); beside 0626b and 0831a (whoever queues second merges `main`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (26 Dec, on the merge train) · **Branch:** `claude/sweet-brown-1tu4xw`
 **Area:** `core/workshop_crane.py` (the rope only), `blender/workshop_crane.py` (the rope's driver), one row in `ops_maker_cranes.py` / step 6 Cranes and one in `ui_motion.py`; tour, PC check, functions, guide
 
 This is where the owner's wish came from (11 Dec: the rope is "a solid cable straight down").
 
 **Done when:**
-- [ ] the falls hang on a Hook modifier and lean with the block, for the overhead crane and 0626a's jibs and gantries; an older project's crane gets it at Build; 0617's two shape-key tests rewritten; the 3D page still shows the rope
-- [ ] the row in step 6 Cranes and for a hoist joint in 4 Motion, there with "Rope hangs from"; new workshop cranes start Calm, existing ones stay None
-- [ ] tour stop, PC-check line, function entry, guide section and search words
-- [ ] a short clip of the workshop crane for the owner in the report
-- [ ] one green `[full run]`, `changes/0803c.md`, report, queued
+- [x] the falls hang on a Hook modifier and lean with the block, for the overhead crane and 0626a's jibs and gantries; an older project's crane gets it at Build; 0617's two shape-key tests rewritten; the 3D page still shows the rope
+- [x] the row in step 6 Cranes and for a hoist joint in 4 Motion, there with "Rope hangs from"; new workshop cranes start Calm, existing ones stay None
+- [x] tour stop, PC-check line, function entry, guide section and search words
+- [x] a short clip of the workshop crane for the owner in the report
+- [x] one green `[full run]`, `changes/0803c.md`, report, queued
+
+### Report – 0803c (26 Dec 2026)
+
+**What changed**
+- **The rope leans with the hook.** An overhead crane's falls – also a jib crane's and a gantry's – hang on the hoist joint by a Hook
+  modifier (before: a driven shape key that only went down). A crane from an older project gets such a rope at Build, and
+  only once its load swings; with None nothing changes. A copied crane's rope hangs on its own hook.
+- **Load swings: None · Calm · Lively** – in the Surroundings maker, step 6 Cranes (new cranes start Calm, those in a project stay None), and for a
+  hoist joint of your own in 4 Motion > Joints > *Set-up: what moves, axis, type*, for a slide within 10° of plumb. There "Rope hangs
+  from" is written **Hangs from**: the longer label was cut off at the panel's normal width. It stays grey for the app's own
+  cranes, which know it.
+- Another choice after Build marks the film as changed (Build & play again). A crane the film does not move costs nothing.
+- **3D page:** the rope leans in the Film; the sliders keep it straight. Older ropes go along as before.
+- Tour stop `load_swings`, PC-check line `scene.load_swings`, function `joints.load_swings`, guide section *Loads that swing on the hook*,
+  search words, two guide questions, picture of step 6 made again.
+- **`ci_layout.TARGET_MIN` 6.5 → 7:** `main` stood at exactly the allowed 178 jobs, so any new test file failed
+  `test_full_plan_covers_everything_once_and_fits_the_target`. The recorded times were three days old and too short (`test_parts_kinds.py` five
+  times, it ran out of its 15 minutes): times of train 0.2.682 recorded. 171 jobs now, the planned length is the same (9.6 min).
+
+**Clip for the owner:** `tasks/0803/workshop-crane-swing.mp4` (13 s, 160 kB: Calm beside Lively, an invented load).
+
+**Tested and measured** (web machine, 4 cores, no graphics card)
+- The tour's film (10 t crane, 8 m span, bridge runs 5.6 m in 3 s and stops): None 0°, Calm 2.8°, Lively 7.8°; Build 0.05 s.
+- Overhead crane, pillar jib and gantry, straight and turned in the scene: rope on the block's and the trolley's sheaves within 0.2 mm
+  in every frame looked at. An older project's rope: the same place as before within 0.1 mm.
+- The page's rope against Blender's: within 1 mm (Python twin), 1.5 mm in a real browser.
+- Drawing step 6 with two cranes: 1.4 ms (limit 5).
+- Real app: step 6 Cranes 12 / 12, workshop crane 29 / 29. The set's two films: 0 clashes. New tests: `tests/test_workshop_crane_swing.py` (18).
+  The old rope tests (shape key, driver) are rewritten for the new rope.
+- Found by the new tests and fixed: a page saved while the load leaned showed the rope up to 17 cm off; a rope deleted
+  by hand and made again hung beside its trolley; step 6 asked for the hoist by a look through the whole file at every redraw.
+
+**Runs:** two full runs. The first (51887946548) was red: the undo test still expected None on a new crane (my change), one piece ran out of
+  its 15 minutes (old test times, above), one GitHub machine hung while fetching the code. The second (51893631144): one machine hung the same way
+  before any test; that piece alone was run again. **Seen twice in one morning: `actions/checkout` hanging until the job is stopped** – a time limit on that step would
+  save the piece (for the CI lane).
+
+**Model · effort:** Opus · Medium, right for it. No subagents; the second AI's review comes after the merge.
+
+**Open points**
+- A file exported to the 3D page while the load leans holds the rope a little skewed until the page's own script draws it; only another glTF
+  viewer shows that.
+- A swinging quadrant that lays a cable (0865a's note) is not solved: Build says so, as before.
+- 0803b (placed cranes, the lifting plan) still waits; until then a placed crane's hoist has the row in 4 Motion too.
 
 ## Not in these tasks
 
