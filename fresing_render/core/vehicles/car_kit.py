@@ -16,7 +16,7 @@ import numpy as np
 from . import wheels
 from .kit import FRONT, LEVEL, SIDE, TOP, Door, Part, bar, circle, cross, m3, part, plate, prism, rbox, rect, revolve, rounded, smoothstep, solid, triangles, tube
 from .parts import opened, dress, fr_badge, lamp_box, lamp_over, number_plate, piece, resample, round_lamp, seat, steering, tagged
-from .van_kit import PLAIN, Cut, Form, Pressed, Sheet, Stairs, Van, _round, bowl, cutter, even, far_off, grown, grown_cut, halves, less, soft_box, sym, through
+from .van_kit import PLAIN, Cut, Form, Pressed, Sheet, Stairs, Van, _round, ahead, bowl, cutter, even, far_off, grown, grown_cut, halves, less, poly_sd, soft_box, sym, through
 
 
 class CarForm(Form):
@@ -1077,13 +1077,15 @@ def hang(v, c, belt):
         for t, side in (("l", 1), ("r", -1)):
             v.with_[n + t] = (DOOR_PARTS if k == 0 else tuple(p for p in DOOR_PARTS if p != "MIRROR"), side, (x1, 9.0 if k == 0 else x0))
     H = cross(sym(c.hatch))
+    edge = sym(c.hatch)
     for i, p in enumerate(list(v.out)):                                    # the part of the rear lamps that sits in the lid
         if p.name.startswith("TAIL LAMP") and p.node == "body":
-            m = inside(H, p.V[p.T].mean(1)[:, 1:])
-            if m.any():
-                v.out[i] = piece(p, p.T[~m], "body") if (~m).any() else piece(p, p.T[m], "tailgate")
-                if (~m).any():
-                    v.out.append(piece(p, p.T[m], "tailgate"))
+            d = poly_sd(p.V[:, 1:], edge)
+            if (d < 0).any():                                              # (cut along the joint: nothing of it sticks out of an open boot)
+                a, b = ahead(p, 0, d), ahead(p, 0, -d)
+                got = [replace(q, node=n) for q, n in ((a, "body"), (b, "tailgate")) if q is not None and len(q.T)]
+                v.out[i] = got[0]
+                v.out += got[1:]
     lid = ("BOOT LID", "BADGE", "REAR PANEL") if c.boot else ("TAILGATE", "REAR GLASS", "HIGH STOP LAMP", "ROOF SPOILER", "BADGE", "REAR PANEL", "REAR WIPER")
     if min(q[1] for q in c.hatch) < c.plate[1] - .05:
         lid += ("NUMBER PLATE", "PLATE HOLDER", "PLATE LAMP", "PLATE BOWL")

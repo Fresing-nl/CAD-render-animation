@@ -945,9 +945,9 @@ class Ended:
         return self.skin.whole.simplify(tol).trim_by_plane((1.0, 0.0, 0.0), self.x)
 
 
-def ahead(p: Part, x0: float):
-    """The part of ``p`` ahead of x0, or None."""
-    d = p.V[:, 0] - x0
+def ahead(p: Part, x0: float, d=None):
+    """The part of ``p`` ahead of x0 (``d``: where these numbers, one a point, are 0 or more), or None."""
+    d = p.V[:, 0] - x0 if d is None else d
     inside = d[p.T] >= 0
     n = inside.sum(1)
     if not n.any():

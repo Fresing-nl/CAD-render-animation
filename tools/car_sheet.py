@@ -91,6 +91,8 @@ def one(name, out, only, level, width, samples):
     for mode in only:
         if mode in ("grey", "colour", "stripes", "dusk"):
             VS, scene, cam, sun = fresh(samples, grey=mode == "grey", dusk=mode == "dusk", stripes=mode == "stripes")
+            if mode == "dusk":                                            # (light enough to see the car as well as its lamps)
+                scene.view_settings.exposure = 1.9
             put(scene, name, level, grey=mode == "grey", stripes=mode == "stripes", state="DRIVING" if mode == "dusk" else "OFF")
             for k, (at, to, lens) in S.items():
                 if mode != "dusk" or k != "side":
@@ -104,6 +106,8 @@ def one(name, out, only, level, width, samples):
                 VS, scene, cam, sun = fresh(samples)
                 put(scene, name, level, **q)
                 at, to, lens = S[view]
+                if q.get("doors") == "tailgate":                              # (the open lid in the picture too)
+                    to, lens = (to[0], to[1], to[2] + .22), lens * .86
                 VS.shoot(scene, cam, sun, os.path.join(out, f"{name}_setup{i}.jpg"), at, (to[0], to[1], to[2] + (.12 if {"sign", "on_roof"} & set(q) else 0)), lens * .92, SHAPE, width)
 
 
@@ -116,7 +120,7 @@ def line_up(out, names, width, samples, grey):
         c = F.module("car", name).car
         front = max(q[0] for q in c.form["outline"])
         put(scene, name, "near", at=(-front, (i - (n - 1) / 2) * -2.45, 0), grey=grey)
-    VS.shoot(scene, cam, sun, os.path.join(out, f"line_up{'_grey' if grey else ''}.jpg"), (13.5, 9.0, 3.6), (-1.0, .1, .45), 40, .40, width)
+    VS.shoot(scene, cam, sun, os.path.join(out, f"line_up{'_grey' if grey else ''}.jpg"), (16.5, 6.5, 3.8), (-1.6, .85, .35), 34, .27, width)
 
 
 def main(argv=None):
