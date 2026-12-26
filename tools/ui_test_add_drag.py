@@ -18,7 +18,7 @@ Screenshots and ui_test_add_drag.log go to $UITEST_OUT (default ~/fresing_ui_tes
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "add_drag",
-    "checks": 33,
+    "checks": 37,
     "run": "app",
     "about": ("Real app: rows of Add to the animation dragged onto the time line (task 0856d) – the ghost and its words, "
               "six drags = the film of six clicks, a click stays a click, every way out leaves nothing behind "
@@ -297,14 +297,37 @@ def shot(name):
         return 0.3
 
 
-def reds(name):
-    """How many pixels of a picture have a mark's red."""
+def pixels(name):
+    """A picture as [y, x] = r, g, b (bytes, y up)."""
     import numpy as np
     img = bpy.data.images.load(os.path.join(OUT, name))
     img.colorspace_settings.name = "Non-Color"
-    px = (np.array(img.pixels[:]).reshape(-1, 4) * 255).round().astype(int)
+    px = (np.array(img.pixels[:]).reshape(img.size[1], img.size[0], 4) * 255).round().astype(int)
     bpy.data.images.remove(img)
-    return int((((px[:, 0] & 0xF8) == M().D.MAGIC) & (px[:, 1] < 60) & (px[:, 2] < 60)).sum())
+    return px[:, :, :3]
+
+
+def reds(name):
+    """How many pixels in the cells at the rows' ends have the red of the marks of the first rows, or the soft edge of one."""
+    px, r, n = pixels(name), left(), 0
+    wide = int(22 * M()._scale(r))
+    for _q, (_x0, y0, x1, y1) in M().BOXES[r.as_pointer()]:
+        cell = px[max(y0 - 2, 0):y1 + 3, x1 + 1:min(x1 + wide, r.width - 2)]
+        n += int(((cell[:, :, 0] > 100) & (cell[:, :, 0] - cell[:, :, 2] > 60) & (cell[:, :, 1] < 0.6 * cell[:, :, 0])).sum())
+    return n
+
+
+def drawn_line(name, row):
+    """(x of the line drawn between a row's two buttons, x where the drag takes the second one to begin), from the panel's
+    left side."""
+    import numpy as np
+    r, (x0, y0, x1, y1) = left(), box(row)
+    px = pixels(name).sum(axis=2)
+    a, b = int(x0 - r.x) + 40, int(x1 - r.x) - 8
+    part = px[int(y0 - r.y) + 4:int(y1 - r.y) - 3, a:b]
+    cols = np.nonzero((np.abs(part[:, 1:-1] - part[:, :-2]) > 9).all(axis=0) & (np.abs(part[:, 1:-1] - part[:, 2:]) > 9).all(axis=0))[0]
+    first = next(b for q, b in M().BOXES[r.as_pointer()] if q.key == row)
+    return (a + 1 + int(cols[0]) if len(cols) == 1 else None), M().D.side_at(first, M()._scale(r))
 
 
 @step
@@ -379,6 +402,8 @@ shot("1_empty")
 def s_no_red():
     n = reds("1_empty_left.png")
     check("... and nobody sees the marks", n == 0, f"{n} red pixels")
+    line, cut = drawn_line("1_empty_left.png", ("SHOWN", "", ""))
+    check("a row's second button begins where its line is drawn", line is not None and abs(line - cut) <= 2, f"{line}, {cut}")
     return 0.1
 
 
@@ -390,6 +415,7 @@ press(FILM[0][0])
 @step
 def s_pressed():
     check("a press alone does nothing yet", clean_but_held() and not ends())
+    check("the row is drawn pressed", M().held_row(left()) == FILM[0][0])
     return 0.1
 
 
@@ -606,6 +632,45 @@ def s_side():
     ev("ESC", "PRESS", *STATE["at"])
     ev("ESC", "RELEASE", *STATE["at"])
     return 0.3
+
+
+let_go()
+press(("POSE", "Lifted", ""))
+
+
+@step
+def s_from():
+    STATE["from"] = STATE["at"]
+    return 0.1
+
+
+to(on_time_line(5.0))
+to(lambda: STATE["from"])
+let_go()
+nothing_came("over the time line and back onto its row: nothing")
+
+
+@step
+def s_small():
+    bpy.context.preferences.view.ui_scale = 0.7
+    return 1.0
+
+
+press(("POSE", "Lifted", ""))
+shot("6_small")
+
+
+@step
+def s_small_seen():
+    n = reds("6_small_left.png")
+    check("small text: nobody sees the marks", n == 0 and M().WATCH["held"], f"{n} red pixels")
+    ev("ESC", "PRESS", *STATE["at"])
+    ev("ESC", "RELEASE", *STATE["at"])
+    bpy.context.preferences.view.ui_scale = 1.0
+    return 1.0
+
+
+let_go()
 
 
 # -- Moves, the side, the time it takes ----------------------------------------

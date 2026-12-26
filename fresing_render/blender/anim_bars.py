@@ -630,8 +630,10 @@ def ghost_new(scene, a, thing, result, want: float, rows: dict | None = None, ba
     if thing.kind == "WEATHER" and "wx_hour" not in thing.settings:
         from . import weather
         weather.step_from_preset(scene, b, b.wx_preset)     # what choosing the preset does to a step that is there
-    label = state_name(b, k.label_of(b) if k.label_of is not None else k.label)
-    new = core.Bar(index=-1, start=result.start, duration=max(0.0, result.end - result.start), label=label,
+    step = k.label_of(b) if k.label_of is not None else k.label
+    label = state_name(b, step)                             # (in Moves its bar has the step's own name, as after the drop)
+    new = core.Bar(index=-1, start=result.start, duration=max(0.0, result.end - result.start),
+                   label=label if is_states(scene) else thing.settings.get("name") or step,
                    kind=thing.kind, instant=result.end - result.start < 1e-6, role=result.role, track=result.track)
     old = next((state_name(a.blocks[x.index], x.label) for x in bars if result.replaced and x.index == result.index), "")
     now = core.previewed(bars, result, new=new)
@@ -701,7 +703,8 @@ def _words(region, mx: float, y: float, text: str, s: float) -> None:
     if x + w + 8 * s > region.width:
         x = mx - 12 * s - w
     x = max(min(x, region.width - w - 8 * s), 6 * s)
-    y = max(min(y, region.height - h - 6 * s), 4 * s)      # (at 200 % text size the time line is lower than that place)
+    low = 14 * s if region.height >= h + 20 * s else 4 * s  # (over the scroll bar, which is drawn on top)
+    y = max(min(y, region.height - h - 6 * s), low)        # (at 200 % text size the time line is lower than that place)
     import gpu
     gpu.state.blend_set("ALPHA")
     _rects([(x - 4 * s, y - 3 * s, x + w + 4 * s, y + h + 4 * s)], (0.08, 0.08, 0.08, 0.92))

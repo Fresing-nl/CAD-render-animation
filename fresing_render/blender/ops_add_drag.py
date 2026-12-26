@@ -42,7 +42,8 @@ READ = {"n": 0, "s": 0.0, "worst": 0.0}                      # tests: what findi
 OFF = [""]                   # why the rows cannot be found in this session ("" = they can)
 STATS = {"moves": 0, "s": 0.0, "worst": 0.0}                 # tests, PC check: what a mouse move of a drag cost
 _ICONS: list = [None]
-_SHOWN = [False]             # the closed hand and the words in the status bar are on
+_SHOWN = [""]                # the closed hand and the words in the status bar are on: the workspace that has them
+HELD: list = [None]          # (panel region, (kind, name, more)): the row that is held, drawn pressed
 
 
 # ---------------------------------------------------------------------------
@@ -61,6 +62,12 @@ def start_list(region) -> None:
     else:
         MARKED.discard(key)
         BOXES.pop(key, None)
+
+
+def held_row(region) -> tuple | None:
+    """The row of this panel that is held, for ``ui_add_list``: it is drawn pressed, as another button – with the one Blender
+    had under the mouse its tooltip goes, which would stand over the view during the whole drag."""
+    return HELD[0][1] if HELD[0] is not None and region is not None and HELD[0][0] == region.as_pointer() else None
 
 
 def _icon(i: int, sign: str, ink) -> int:
@@ -132,12 +139,15 @@ def _read_rows() -> None:
         from . import side_look
         s = _scale(region)
         px = side_look._read(region.width)
-        found, rows = D.find(px, s), ROWS.get(key, [])
+        rows = ROWS.get(key, [])
+        found, m = D.find(px, s, len(rows)), 1 if s >= 1.0 else 2          # (a small icon has soft edges)
         gpu.state.blend_set("NONE")
-        for x0, y0, x1, y1 in found.values():
-            c = px[(y0 + y1) // 2, min(x1 + 2, px.shape[1] - 1), :3] / 255.0
-            anim_bars._rects([(x0 - 1, y0 - 1, x1 + 2, y1 + 2)], (*(float(v) for v in c), 1.0))
-        BOXES[key] = [(rows[i], D.row_box(px, spot, s)) for i, spot in found.items() if i < len(rows)]
+        for spot in (*found.values(), *D.edges(px, found)):
+            x0, y0, x1, y1 = spot
+            c = px[(y0 + y1) // 2, D.ground(px, spot, s), :3] / 255.0
+            anim_bars._rects([(x0 - m, y0 - m, x1 + 1 + m, y1 + 1 + m)], (*(float(v) for v in c), 1.0))
+        full = D.usual_height(found, s)
+        BOXES[key] = [(rows[i], D.row_box(px, spot, s, full)) for i, spot in found.items() if i < len(rows)]
         took = time.perf_counter() - t0
         READ.update(n=READ["n"] + 1, s=READ["s"] + took, worst=max(READ["worst"], took))
     except Exception as exc:  # noqa: BLE001 - drawing must never break the panel: the plain buttons from now on
@@ -148,11 +158,10 @@ def row_at(region, x: float, y: float):
     """((kind, name, more), box) of the row's button under (x, y) of a watched panel region, or None."""
     for r, box in BOXES.get(region.as_pointer(), ()):
         if D.inside(box, x, y):
-            s = _scale(region)
             more, (x0, y0, x1, y1) = r.more, box
             if r.side:
-                cut = x1 - round(D.SIDE * 20 * s)
-                more, x0, x1 = (r.side[1], cut, x1) if D.on_side(box, x, s) else (more, x0, cut)
+                cut = D.side_at(box, _scale(region))
+                more, x0, x1 = (r.side[1], cut, x1) if x >= cut else (more, x0, cut - 1)
             return (r.kind, r.name, more), (x0, y0, x1, y1)
     return None
 
@@ -172,7 +181,7 @@ class NoFilm:
 def time_line_under(window, x: float, y: float, scene, held=None):
     """(window, area, region, x, y in it) of the time line under the mouse – at (x, y) of ``window``, the one of the press –,
     also in another window that shows the same project; None = there is none. ``held``: the area it was over: that one also
-    a little past its sides, so that it scrolls there."""
+    a little past the window's side, so that it scrolls there. Region None: it is folded to its header, nothing can be shown."""
     wins = list(bpy.context.window_manager.windows)
     places = [D.Win(w.as_pointer(), w.x, w.y, w.width, w.height, w.parent.as_pointer() if w.parent else None) for w in wins]
     key = D.window_under(places, window.as_pointer(), x, y)
@@ -184,11 +193,15 @@ def time_line_under(window, x: float, y: float, scene, held=None):
         for area in w.screen.areas:
             if not anim_bars.is_timeline(area):
                 continue
-            side = past if area.as_pointer() == held else 0.0
+            side = past if area.as_pointer() == held and not 0 <= gx < w.width else 0.0
             if w.as_pointer() != key and not (side and key is None):
                 continue
             region = next((r for r in area.regions if r.type == "WINDOW"), None)
-            if region is None or region.height <= 1:
+            if region is None:
+                continue
+            if region.height < D.LOW_PX * anim_bars.scale():
+                if area.x <= gx < area.x + area.width and gy < area.y + area.height:
+                    return w, area, None, 0.0, 0.0
                 continue
             rx, ry = gx - region.x, gy - region.y
             if -side <= rx < region.width + side and 0 <= ry < region.height:
@@ -331,17 +344,29 @@ def others(window) -> list[str]:
     return [o.bl_idname for o in window.modal_operators if o.bl_idname != "FRESING_OT_add_drag" or WATCH["held"]]
 
 
-def _hands_off(windows=None) -> None:
+def _hands_off() -> None:
     """The mouse pointer and the status bar as they were."""
     if not _SHOWN[0]:
         return
-    _SHOWN[0] = False
-    for w in windows if windows is not None else bpy.context.window_manager.windows:
+    space, _SHOWN[0] = bpy.data.workspaces.get(_SHOWN[0]), ""
+    if space is not None:                                  # (perhaps not the one that shows now)
+        space.status_text_set(None)
+    for w in bpy.context.window_manager.windows:
         try:
             w.cursor_modal_restore()
-            w.workspace.status_text_set(None)
         except (AttributeError, ReferenceError, RuntimeError):
             pass
+
+
+class FRESING_OT_key_held(bpy.types.Operator):
+    """This row is held: let it go on the time line"""
+
+    bl_idname = "fresing.key_held"
+    bl_label = "Held"
+    bl_options = {"INTERNAL"}
+
+    def execute(self, context):
+        return {"CANCELLED"}
 
 
 class FRESING_OT_add_drag(bpy.types.Operator):
@@ -356,7 +381,9 @@ class FRESING_OT_add_drag(bpy.types.Operator):
     def poll(cls, context):
         region = context.region
         return region is not None and region.type == "TOOLS" and not OFF[0] and region.as_pointer() in ROWS \
-            and context.area is not None and context.area.type == "VIEW_3D" and not watched()
+            and context.area is not None and context.area.type == "VIEW_3D" \
+            and not (watched() and (WATCH["held"] or WATCH["region"] == region.as_pointer()))
+        # (the watch of another window's panel that never heard the mouse leave ends by itself: ``_watch``)
 
     def invoke(self, context, event):
         """The mouse came over the panel: the watch starts, the move goes on to whatever it is for."""
@@ -412,10 +439,11 @@ class FRESING_OT_add_drag(bpy.types.Operator):
         if ops_anim_bars.ACTIVE[0] is not None:            # another window's drag that lost its release
             ops_anim_bars._put_back(ops_anim_bars.ACTIVE[0])
         ops_anim_bars.LIVE[0] += 1
-        self.live, self.moved = ops_anim_bars.LIVE[0], False
+        self.live, self.moved, self.been, self.folded = ops_anim_bars.LIVE[0], False, False, False
         self.pressed = self.last
         self.hold = AddDrag(context.scene, self.row)
-        WATCH["held"] = True
+        WATCH["held"], HELD[0] = True, (self.key, self.row)
+        region.tag_redraw()
         return {"RUNNING_MODAL"}
 
     # -- the drag
@@ -427,10 +455,8 @@ class FRESING_OT_add_drag(bpy.types.Operator):
         kind, value = event.type, event.value
         if kind in {"MOUSEMOVE", "INBETWEEN_MOUSEMOVE", "LEFT_SHIFT", "RIGHT_SHIFT"} or \
                 kind == "TIMER" and self.timer is not None:
-            was = self.hold.at
             self._to(context, event)
-            # (up to the time line a move goes on: the row's button must see the mouse leave, or its tooltip comes up)
-            return {"RUNNING_MODAL", "PASS_THROUGH"} if was is None and kind != "TIMER" else {"RUNNING_MODAL"}
+            return {"RUNNING_MODAL"}
         if kind == "LEFTMOUSE" and value == "RELEASE":
             return self._let_go(context, event)
         if kind == "LEFTMOUSE" and value in {"PRESS", "DOUBLE_CLICK"}:      # the release was lost: another press
@@ -448,20 +474,29 @@ class FRESING_OT_add_drag(bpy.types.Operator):
             far = max(abs(x - self.pressed[0]), abs(y - self.pressed[1]))
             if far < D.START_PX * anim_bars.scale():
                 return
-            self.moved = _SHOWN[0] = True
-            context.window.cursor_modal_set("HAND_CLOSED")
-            context.workspace.status_text_set(D.STATUS.format(name=self.hold.name))
+            self.moved = True
+            self._show(context, False)
         got = time_line_under(context.window, x, y, context.scene, self.hold.area)
-        if got is None:
+        folded = got is not None and got[2] is None
+        if folded != self.folded:
+            self._show(context, folded)
+        if got is None or folded:
             self._no_timer(context)
             self.hold.leave()
         else:
             win, area, region, rx, ry = got
+            self.been = True
             if self.hold.area == area.as_pointer():
                 self._scroll(context, event, win, area, region, rx)
             self.hold.over(area, region, rx, ry, event.shift)
         took = time.perf_counter() - t0
         STATS.update(moves=STATS["moves"] + 1, s=STATS["s"] + took, worst=max(STATS["worst"], took))
+
+    def _show(self, context, folded: bool) -> None:
+        """The mouse pointer and the status bar while a row is held; ``folded``: the time line under the mouse is."""
+        self.folded, _SHOWN[0] = folded, context.workspace.name
+        context.window.cursor_modal_set("STOP" if folded else "HAND_CLOSED")
+        context.workspace.status_text_set(D.FOLDED if folded else D.STATUS.format(name=self.hold.name))
 
     def _scroll(self, context, event, win, area, region, x: float) -> None:
         """Near the time line's side the frames move on under the mouse, as long as it is held there."""
@@ -479,15 +514,14 @@ class FRESING_OT_add_drag(bpy.types.Operator):
             self._to(context, event)
         region, hold = context.region, self.hold
         at_row = region is not None and D.inside(self.box, self.last[0] - region.x, self.last[1] - region.y)
-        if hold.at is None and at_row:                     # let go on the row: the click it is without a drag
-            self._stop(context)
-            self._say(*put(context.scene, self.row))
-        else:
-            self._no_timer(context)
-            _hands_off()
-            self.hold, WATCH["held"] = None, False
-            if hold.at is not None:
-                self._say(*hold.drop())
+        self._no_timer(context)
+        self._let(context)
+        if hold.at is not None:
+            self._say(*hold.drop())
+        elif at_row and not self.been:                     # let go on the row: the click it is without a drag. (Back from
+            self._say(*put(context.scene, self.row))       # the time line: someone who changed their mind)
+        elif self.folded:
+            self._say(False, D.FOLDED)
         return self._go_on(context)
 
     def _say(self, ok: bool, text: str) -> None:
@@ -505,10 +539,18 @@ class FRESING_OT_add_drag(bpy.types.Operator):
     def _stop(self, context) -> None:
         """The drag is over, nothing was written."""
         self._no_timer(context)
-        _hands_off()
-        hold, self.hold, WATCH["held"] = self.hold, None, False
-        if hold is not None and self.live == ops_anim_bars.LIVE[0]:     # (else what is drawn now is another drag's)
+        hold = self.hold
+        if hold is None:
+            return
+        self._let(context)
+        if self.live == ops_anim_bars.LIVE[0]:     # (else what is drawn now is another drag's)
             hold.leave()
+
+    def _let(self, context) -> None:
+        """The row is drawn as it was, the mouse pointer and the status bar too."""
+        _hands_off()
+        self.hold, WATCH["held"], HELD[0] = None, False, None
+        _redraw()
 
     def _end(self, context) -> None:
         """… and the watch too."""
@@ -543,12 +585,13 @@ def _no_timer(context, timer) -> None:
 def _fresh(*_args) -> None:
     """Another project: its regions are new ones."""
     WATCH.update(region=0, held=False)
+    HELD[0] = None
     for d in (ROWS, BOXES, MARKED):
         d.clear()
     _hands_off()
 
 
-CLASSES = (FRESING_OT_add_drag,)
+CLASSES = (FRESING_OT_add_drag, FRESING_OT_key_held)
 _KEYMAPS: list = []
 _DRAW = [None]
 

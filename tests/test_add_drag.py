@@ -67,6 +67,25 @@ def test_rows_are_found_in_the_panels_pixels(scale, ground, button):
         assert max(abs(a - b) for a, b in zip(got, boxes[i])) <= 2 * scale, i
 
 
+@pytest.mark.parametrize("scale", [1.0, 2.0])
+def test_a_row_cut_off_at_the_panels_edge_is_found_where_it_is(scale):
+    """However little of its mark is left: it is painted over, and its box does not lie over the next row's."""
+    px, boxes = panel([0, 1, 2, 3], scale, joined=True)
+    for left in range(1, int(14 * scale)):
+        spot = D.find(px, scale)[0]
+        top = spot[1] + left                               # so much of the first row's mark is still in the panel
+        cut = px[:top]
+        found = D.find(cut, scale, 4)
+        assert sorted(found) == [0, 1, 2, 3], left
+        got = D.row_box(cut, found[0], scale, D.usual_height(found, scale))
+        assert abs(got[1] - boxes[0][1]) <= 1 and got[1] > D.row_box(cut, found[1], scale, D.usual_height(found, scale))[3], (left, got)
+        low = D.find(px, scale)[3][3] + 1 - left           # ... and of the last one's, at the bottom
+        found = D.find(px[low:], scale, 4)
+        assert sorted(found) == [0, 1, 2, 3], left
+        got = D.row_box(px[low:], found[3], scale, D.usual_height(found, scale))
+        assert abs(got[3] + low - boxes[3][3]) <= 1 and got[3] < D.row_box(px[low:], found[2], scale, D.usual_height(found, scale))[1], (left, got)
+
+
 def test_other_red_things_are_no_marks():
     px, _ = panel([3])
     px[2:4, 10:200, :3] = D.mark(9)                       # a line
@@ -86,9 +105,9 @@ def test_marks_are_apart_from_each_other_and_from_the_apps_own():
 
 
 def test_the_side_button():
-    box = (31, 100, 221, 119)
-    assert D.on_side(box, 200) and not D.on_side(box, 140)
-    assert D.inside(box, 31, 100) and not D.inside(box, 222, 100)
+    box = (31, 100, 230, 119)
+    assert D.side_at(box) == pytest.approx(31 + 0.76 * 196)
+    assert D.inside(box, 31, 100) and not D.inside(box, 231, 100)
 
 
 def test_whose_window_is_under_the_mouse():
@@ -312,6 +331,34 @@ def test_weathers_name_is_the_one_the_step_gets(crane):
     said = d.ghost.words.split(" · ")[0]
     ok, text = d.drop()
     assert ok and text.startswith(said) and "Sunset" in said
+
+
+@pytest.mark.parametrize("states_view", [True, False])
+def test_the_ghost_is_named_as_the_bar_after_the_drop(crane, states_view):
+    s = crane
+    s.fresing.bars_view = "STATES" if states_view else "MOVES"
+    for row, t in ((("POSE", "Lifted", ""), 2.0), (("HOME", "", ""), 4.0), (("CAMERA", s.camera.name, ""), 4.0)):
+        d = M.held(s, row, t)
+        want = next(b.label for b in d.ghost.bars if b.index == -1)
+        assert d.drop()[0]
+        a = animation.active(s)
+        got = {b.label for b in anim_bars.cached_bars(s, a) if abs(b.end - t) < 0.01}
+        assert want in got, (want, got)
+
+
+def test_the_animation_is_switched_or_deleted_meanwhile(crane):
+    s, F = crane, crane.fresing
+    assert K.add(s, "POSE", "Lifted", at=2.0)[0]
+    d = M.held(s, ("POSE", "Low", ""), 4.0)
+    F.animations.add().name = "Other"
+    F.animations_index = len(F.animations) - 1
+    line = M.Line()
+    d.over(line, line, line.x_of(3.0), 100)
+    assert d.ghost.ok and d.drop()[0] and [b.pose for b in F.animations["Other"].blocks] == ["Low"]
+    d = M.held(s, ("POSE", "Low", ""), 4.0)
+    F.animations.clear()
+    d.over(line, line, line.x_of(3.0), 100)
+    assert d.drop()[0] and len(F.animations) == 1 and len(F.animations[0].blocks) == 1
 
 
 def test_a_drag_costs_no_look_at_the_scene(crane, monkeypatch):
