@@ -5,10 +5,10 @@ from ..machine_frame import Klass, Machine, Mount, Plan
 
 
 def n(wheelbase, top, out, long, raise_):
-    return {"wheelbase": wheelbase, "width": 4.19, "top": top, "r1": .81, "w1": .50, "r2": .81, "w2": .50, "rear_half": 1.42, "tail": 1.30, "hood": 2.45, "boom_wide": .92, "foot_x": -.45, "foot_z": 1.98, "ram_y": .95, "out": out, "past": long, "most": raise_}
+    return {"wheelbase": wheelbase, "width": 4.19, "top": top, "r1": .81, "w1": .50, "r2": .81, "w2": .50, "rear_half": 1.42, "tail": 1.30, "hood": 2.45, "boom_wide": .92, "foot_x": -.45, "foot_z": 2.03, "ram_y": .95, "out": out, "past": long, "most": raise_}
 
 
-SIZES = (Klass("45s", "45 t, short", 45.0, n(6.0, 3.60, 6.7, 3.62, 62.0), 1), Klass("45", "45 t", 45.0, n(6.2, 3.55, 6.9, 3.62, 65.0), 4), Klass("45l", "45 t, long", 45.0, n(7.0, 3.62, 7.6, 3.70, 65.0), 2))
+SIZES = (Klass("45s", "45 t, short", 45.0, n(6.0, 3.53, 6.7, 3.62, 62.0), 1), Klass("45", "45 t", 45.0, n(6.2, 3.53, 6.9, 3.62, 65.0), 4), Klass("45l", "45 t, long", 45.0, n(7.0, 3.52, 7.6, 3.70, 65.0), 2))
 
 
 def plan(g) -> Plan:

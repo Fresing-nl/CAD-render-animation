@@ -674,7 +674,7 @@ def mirror(at, s, out_=.35, drop=.30, size=(.20, .36), mat="blackpaint") -> list
     """A mirror on a bent arm: ``at`` = its foot, ``s`` = the side it stands out to; it looks back."""
     a = np.asarray(at, float)
     e = a + [.10, s * out_, .10]
-    out = [tube("MIRROR ARM", mat, K.through([a, a + [.04, s * out_ * .4, .10], e, e - [0, 0, drop + size[1]]], pick(.03, .06, .4)), .013, pick(10, 4, 3))]
+    out = [tube("MIRROR ARM", mat, K.through([a, a + [.04, s * out_ * .4, .10], e, e - [0, 0, drop + size[1] / 2]], pick(.03, .06, .4)), .013, pick(10, 4, 3))]
     w = K.against(e + [-.035, 0, -drop - size[1] / 2 + .02], (-1.0, -.30 * s, -.04))
     o = [(-size[0] / 2, -size[1] / 2), (size[0] / 2, -size[1] / 2), (size[0] / 2, size[1] / 2), (-size[0] / 2, size[1] / 2)]
     out += [pressed("MIRROR", "plastic", o, .05, K.FLAT, -.065, 0, (.026, .005), pick(7, 3, 1), pick(4, 1, 1)).moved(*w), K.laid(slab("MIRROR GLASS", "chrome", rounded(K.grown(np.array(o), -.014), .04, pick(6, 2, 1)), K.FLAT, -.002, .0010, 0), w)]

@@ -27,9 +27,9 @@ def rig(old):
         puts = [Put("port_boom_outer", s, "boom", (x, 0.0, z)), Put("port_boom_inner", s, "boom_2", (x, 0.0, z)), Put("port_boom_head", s, "boom_2", (P, 0.0, z)), Put("port_boom_hang", {"part": old}, "hang", (P, 0.0, z + HANG))]
         rams = [Ram(f"raise_{'l' if q > 0 else 'r'}", f"Lifting cylinder, {'left' if q > 0 else 'right'}", (base, (n["foot_x"], q * y, n["foot_z"])), ("boom", (x + EAR[0], q * y, z + EAR[1])), .145) for q in BOTH]
         rams += [Ram(f"damp_{'l' if q > 0 else 'r'}", f"Damping cylinder, {'left' if q > 0 else 'right'}", ("boom_2", (P + .40, q * .46, z + .98)), ("hang", (P + .60, q * .46, z + HANG - .20)), .055) for q in BOTH]
-        lines = [hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x + 1.02, -.12 + .08 * k, z - .55)), (0, 0, 1), ("boom", (x + 1.35, -.12 + .08 * k, z + .22)), (-.6, 0, -.8), .017, 1.12) for k in range(4)]
-        lines += [hose(f"head_hose_{k + 1}", "Hose to the frame", "boom_2", ("boom_2", (P + .30, -.20 + .13 * k, z + .02)), (.7, 0, -.7), ("hang", (P + .44, -.20 + .13 * k, z + HANG - .20)), (.9, 0, .5), .014, 1.14) for k in range(4)]
-        moves = [Move("raise", "Boom at", 0.0, n["most"], "°", .5), Move("extend", "Boom out", 0.0, n["out"], "m", .05)]
+        lines = [hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x + .46, -.12 + .08 * k, z - .46)), (.4, 0, .9), ("boom", (x + .42, -.12 + .08 * k, z + .22)), (.3, 0, -.95), .017, 1.10) for k in range(4)]
+        lines += [hose(f"head_hose_{k + 1}", "Hose to the frame", "boom_2", ("boom_2", (P + .555, -.20 + .13 * k, z + .02)), (.9, 0, -.3), ("hang", (P + .50, -.20 + .13 * k, z + HANG - .155)), (.6, 0, .8), .014, 1.25) for k in range(4)]
+        moves = [Move("raise", "Boom at", 0.0, n["most"], "°", .5, 14.0), Move("extend", "Boom out", 0.0, n["out"], "m", .05)]
         marks = [("boom", (x - .9, 0, z + 1.0)), ("boom", (x + EAR[0], 0, z + 1.32)), ("boom_2", (P + .05, 0, z + 1.22)), ("boom_2", (P + .56, 0, z + .92))]
         return Rig(moves, nodes, puts, rams, lines, ("hang", (P, 0.0, z + HANG - DROP)), marks)
     return at
@@ -96,7 +96,7 @@ def outer(v):
         b.add(*(tube("HOSE", "hose", [(3.75, h + .03 + .025 * k, .625 + .010 * k), (m - .25, h + .03 + .025 * k, .625 + .010 * k)], .012, pick(8, 4, 3)) for k in range(n)))
         b.add(*(rbox("TRAY FOOT", "blackpaint", (.05, .14, .05), (a, h + .06, .575), 0, 0) for a in np.linspace(4.2, m - .5, pick(6, 3, 1))))
     for k in range(3):
-        b.add(*X.pipe([(1.4, -h - .035 - .0 * k, .42 + .05 * k), (3.2, -h - .035, .42 + .05 * k), (4.9, -h - .035, .58 + .05 * k), (m - .34, -h - .035, .58 + .05 * k)], .012, .10))
+        b.add(*X.pipe([(1.4, -h + .004, .42 + .05 * k), (3.2, -h + .004, .42 + .05 * k), (4.9, -h + .004, .58 + .05 * k), (m - .34, -h + .004, .58 + .05 * k)], .012, .10))
     b.add(*few(*[X.clamp((a, -h + .012, .63), (0, -1, 0), (1, 0, 0), 3, .05, .012) for a in np.linspace(5.1, m - .7, 4)]))
     ink = "white" if v.part or mat == "body" else "ink"
     for q in BOTH:
@@ -138,7 +138,7 @@ def head(v):
     if near:
         b.add(rbox("BOOM HEAD PLATE", g, (.40, .34, .016), (-.30, 0, 1.216), .004, 1), *few(*[X.screw((-.30 + a * .16, c * .13, 1.224), (0, 0, 1), .016) for a in BOTH for c in BOTH]))
         b.add(*few(rbox("CAMERA", "plastic", (.12, .08, .07), (.56, 0, .62), .012, 4), X.turned("CAMERA GLASS", "gloss", [(0, 0), (.022, 0), (.022, .004), (0, .004)], 14).moved(np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]]), (.619, 0, .62))))
-    b.add(*(rbox("HOSE PLATE", g, (.09, .50, .10), (.34, 0, -.005), .008 if K.close() else 0, 1) for _k in (1,)))
+    b.add(*(rbox("HOSE PLATE", g, (.18, .50, .10), (.46, 0, .02), .008 if K.close() else 0, 1) for _k in (1,)))
     return b.done()
 
 
@@ -150,23 +150,23 @@ def hang(v):
     o = rounded([(-.13, .13), (.13, .13), (.20, -.10), (.44, -.24), (.44, -.36), (-.44, -.36), (-.44, -.24), (-.20, -.10)], [.12, .12, .06, .03, .01, .01, .03, .06], pick(8, 3, 1))
     b.add(X.slab("HANGING HEAD", g, o, SIDE, -.24, .24, pick(.008, 0, 0), seg=1))
     R = np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]])                 # what is turned about y stands about z
-    prof = [(0, -DROP + .012), (.60, -DROP + .012), (.60, -DROP + .06), (.52, -DROP + .075), (.52, -.33), (0, -.33)]
+    prof = [(0, -DROP + .0015), (.60, -DROP + .0015), (.60, -DROP + .06), (.52, -DROP + .075), (.52, -.33), (0, -.33)]
     b.add(X.turned("RING HOUSING", g, prof, pick(48, 18, 8)).moved(R))
     if not near:
         return b.done()
     b.add(*few(*[X.screw((.56 * math.cos(a), .56 * math.sin(a), -DROP + .06), (0, 0, 1), .018) for a in np.radians(np.arange(0, 360, 15))]))
     for q in BOTH:                                                    # the motors with their gearboxes, the dampers' arms
-        m = [(0, -.36), (.105, -.36), (.105, -.20), (.12, -.19), (.12, -.15), (.095, -.14), (.095, .02), (.07, .03), (.07, .16), (.055, .175), (0, .175)]
-        b.add(X.turned("SLEW MOTOR", "blackpaint", m, pick(28, 12, 6)).moved(R, (-.36, q * .34, 0)))
+        m = [(0, -.36), (.105, -.36), (.105, -.20), (.12, -.19), (.12, -.15), (.095, -.14), (.095, -.03), (.07, -.02), (.07, .08), (.055, .095), (0, .095)]
+        b.add(X.turned("SLEW MOTOR", "blackpaint", m, pick(28, 12, 6)).moved(R, (-.22, q * .53, 0)))
         b.add(X.slab("DAMPER ARM", g, rounded([(.30, -.36), (.30, -.24), (.54, -.12), (.67, -.14), (.67, -.27), (.52, -.35)], [.01, .03, .06, .06, .06, .05], pick(6, 2, 1)), SIDE, *sorted((q * .33, q * .385)), pick(.005, 0, 0), seg=1))
         b.add(tube("DAMPER PIN", "castiron", [(.60, q * .36, -.20), (.60, q * .54, -.20)], .034, pick(14, 7, 4)))
-    b.add(rbox("RING BRIDGE", g, (.30, .90, .04), (.30, 0, -.335), 0, 0), rbox("VALVE BLOCK", "blackpaint", (.16, .40, .14), (.50, 0, -.28), .008 if K.close() else 0, 1), *few(*[rbox("SOLENOID", "plastic", (.05, .05, .09), (.52, -.14 + .07 * k, -.19), .006, 1) for k in range(5)]))
-    b.add(*few(*[tube("HOSE END", "zinc", [(.44, -.20 + .13 * k, -.20), (.47, -.20 + .13 * k, -.183)], .02, 6) for k in range(4)]))
+    b.add(rbox("RING BRIDGE", g, (.30, .90, .04), (.30, 0, -.335), 0, 0), rbox("VALVE BLOCK", "blackpaint", (.16, .40, .14), (.50, 0, -.28), .008 if K.close() else 0, 1), *few(*[rbox("SOLENOID", "plastic", (.05, .05, .09), (.455, -.14 + .07 * k, -.19), .006, 1) for k in range(5)]))
+    b.add(*few(*[tube("HOSE END", "zinc", [(.50, -.20 + .13 * k, -.215), (.50, -.20 + .13 * k, -.155)], .02, 6) for k in range(4)]))
     return b.done()
 
 
 ASKS = ("part", "sizes")
-MOVES = (Move("raise", "Boom at", 0.0, 65.0, "°", .5), Move("extend", "Boom out", 0.0, 8.0, "m", .05))
+MOVES = (Move("raise", "Boom at", 0.0, 65.0, "°", .5, 14.0), Move("extend", "Boom out", 0.0, 8.0, "m", .05))
 STANDS = {"half": {"raise": .55, "extend": .25}, "up": {"raise": 1.0, "extend": 1.0}, "out": {"raise": .45, "extend": 1.0}}
 WANTS = ("n", "arm", "face")
 MODULES = (Arm("port_boom", "Boom of two sections", None, weight=5, asks=WANTS, rig=rig(0), moves=MOVES, head="frame", high=lambda v: v.arm[2] + 1.32, stands=STANDS),

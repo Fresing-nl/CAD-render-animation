@@ -92,14 +92,14 @@ def axle(v):
         return [tube("AXLE", "castiron", [(0, -t, 0), (0, t, 0)], r, 5)]
     n = pick(28, 12, 5)
     c = min(.55 * t, .30 * k)                                         # half the middle's width
-    prof = [(0, -t), (r * 1.25, -t), (r * 1.25, -t + .035), (r * .80, -t + .06), (r * 1.02, -c), (r * 1.60, -c * .55), (r * 1.72, 0), (r * 1.60, c * .55), (r * 1.02, c), (r * .80, t - .06), (r * 1.25, t - .035), (r * 1.25, t), (0, t)]
+    prof = [(0, -t), (r * 1.25, -t), (r * 1.25, -t + .035), (r * .80, -t + .06), (r * 1.02, -c), (r * 1.42, -c * .55), (r * 1.52, 0), (r * 1.42, c * .55), (r * 1.02, c), (r * .80, t - .06), (r * 1.25, t - .035), (r * 1.25, t), (0, t)]
     out = [X.turned("AXLE", "castiron", prof, n, 50)]
     if v.driven:
         out += [revolve("DIFFERENTIAL", "castiron", [(r * 1.35, -.02), (r * 1.35, r * 1.4), (r * 1.15, r * 1.55), (r * .55, r * 2.0), (r * .55, r * 2.25), (0, r * 2.25)], n, "x", 40).moved(np.diag([-1.0, -1.0, 1.0]))]
         if K.close():
             out += [p for i in range(12) for p in X.screw((-r * 1.4, r * 1.22 * math.cos(i * math.pi / 6), r * 1.22 * math.sin(i * math.pi / 6)), (-1, 0, 0), .014, "castiron", washer=False)]
     for s in BOTH:
-        out.append(tube("HUB", "castiron", [(0, s * (t - .02), 0), (0, s * (t + w), 0)], r * (.55 if v.steered else .95), pick(20, 10, 5)))
+        out += [tube("AXLE ARM", "castiron", [(0, s * (t - .04), 0), (0, s * (t + w - .05), 0)], r * .50, pick(20, 10, 5)), tube("STEERING PIN", "castiron", [(0, s * (t + w - .06), -r * 1.1), (0, s * (t + w - .06), r * 1.1)], r * .42, pick(20, 10, 5))] if v.steered else [ tube("HUB", "castiron", [(0, s * (t - .02), 0), (0, s * (t + w), 0)], r * .95, pick(20, 10, 5))]
         if c + .05 < t - .10:
             y = s * (c + min(.10 * k, (t - .06 - c) / 2))
             out.append(rbox("AXLE SEAT", "castiron", (r * 1.7, .16 * k, r * .55), (0, y, r * .85), .008 if K.close() else 0, 1))
@@ -130,7 +130,7 @@ def inner(v):
     return [tyre(R, w, q, "block"), X.turned("RIM", "rim", [(q - .03, -.78 * w / 2), (q, -.78 * w / 2), (q, .78 * w / 2), (q - .03, .78 * w / 2)], pick(36, 14, 8))]
 
 
-ANGLE = {"rear": 55.0}
+ANGLE = {"rear": 48.0}
 MODULES = (
     Shape("port_wheel", "Wheel with wide blocks", wheel("block", 20, "wheelpaint", "greypaint"), asks=WASKS), Shape("port_wheel_old", "Wheel with wide blocks, bright rim", wheel("block", 16, "rim", "body"), asks=WASKS),
     Shape("port_inner", "Inner tyre", inner, asks=("tyre_r", "tyre_w", "tyre")), Shape("port_axle", "Axle", axle, asks=("track", "r", "driven", "steered", "wide")),
