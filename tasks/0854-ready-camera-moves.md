@@ -339,11 +339,12 @@ Read `tasks/0854/MOVES-API.md` and `tasks/0854/STEP-API.md` ("For 0854e") first.
 **Runs on GitHub:** four. (1) before the clip: the right-click test did not know "Follow this" (fixed), and
 `test_render_server.py::test_both_cards_share_the_film_and_the_faster_does_more` failed by chance (90 of 90 here). (2) stopped for the
 sliders. (3) the tour's ceiling of 320 stops (fixed), the lifting-gear window 2 ms over its 50 ms on a slow runner (not this
-task's), three jobs cancelled. (4) the last one.
+task's), three pieces stopped at their 15 minutes. (4) red in one piece only: "test suite 87" stopped at its 15 minutes, no test failed; it also
+stopped in run 3, so that group of long tests is packed too full (for the lead). (5) after `main` was merged in: the last one.
 
 **Open points:**
 - A Focus pull does not see a third part that stands in the way; **From side** is the way out.
 - Plain camera steps (Cut to, Move to, Orbit, Fly a path) got the shake sliders only; their speed is still their length.
-- `tests/test_tour.py`'s ceiling on the number of stops went from 320 to 360 (this stop is number 321).
+- `tests/test_tour.py`'s ceiling on the number of stops is `main`'s (340).
 
 **Model:** Opus · Medium, which fitted. No subagents; the second AI reviews after the merge.

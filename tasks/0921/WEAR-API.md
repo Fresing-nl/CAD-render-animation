@@ -17,9 +17,9 @@ Status: the names and numbers below are fixed. The code comes with 0921a; draw y
 
 ## The ten a material reads, and how they hang on the six
 
-A thing's **role** (`core/condition.py` `ROLES`: SHACKLE → GEAR, a cab → BODY …) says how much of each it gets when a slider stands
-at 100 %. `amount = role's share x curve(slider)`; the curves are such that *Used* is exactly the old "Slightly worn" and *Old and
-rusty* the old "Worn out".
+A thing's **role** (`core/condition.py` `ROLES`: SHACKLE → GEAR, a cab → BODY …) says how much of each it gets at *Old and rusty*
+(sliders at 80 %). *Used* is exactly the old "Slightly worn", *Old and rusty* the old "Worn out"; from 80 to 100 % it grows on to
+three times the role's share (at most 0.95), so mud can cover a shackle. What a role has none of stays 0.
 
 | Slider | gives | at the slider's value for "Used" |
 | --- | --- | --- |

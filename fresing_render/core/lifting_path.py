@@ -556,7 +556,10 @@ class Checks:
             row.limit = "WLL"
             what = worst.get("title") or chk.get("title", cid)
             why = leg_reason(worst, p.rig_legs)
-            if worst.get("use") is not None and why:
+            if worst.get("use") is not None and worst.get("side"):     # task 0833b: "Shackle A, pulled 42° sideways: …"
+                row.words = (f"{str(what).removesuffix(' WLL')}, {worst['side']} of its WLL – {_pct(worst['use'])} used, "
+                             f"{_limit_words(row.status, p.limits.rigging)}.")
+            elif worst.get("use") is not None and why:
                 row.words = f"{what}: {_pct(worst['use'])} of its WLL – {COLOUR[row.status]}: {why}."
             elif worst.get("use") is not None:
                 row.words = (f"{what}: {_pct(worst['use'])} of its WLL – "
