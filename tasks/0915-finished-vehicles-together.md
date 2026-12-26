@@ -66,7 +66,7 @@ In the order of the brief, all twelve; then `main` (0.2.685, with 0883a). Every 
 | Cab sizes | both: `long_day` (0883c) and `low_entry` (0883d) |
 | Drawbar coupling | 0883e's two real ones |
 | Tail lift | 0883g's (`chassis/tail_lift.py`) |
-| Plain truck bodies (`bodies/plain.py`) | gone: 0883g's and 0883h's real ones; 0883k's tape corners on that plain box went with it |
+| Plain truck bodies (`bodies/plain.py`) | gone: 0883g's and 0883h's real ones; 0883k's contour tape of that plain box is on the real closed bodies now: corners at the sides, red all round the rear doors |
 | Fifth wheel body | 0883e's / 0883c's |
 | `blender/vehicles.py` | 0883k's paint and dirt with 0883h's grain |
 | Three long closed semi-trailers | 0884a's (from parts, `version=2`), with 0883k's contour-tape corners |
@@ -76,6 +76,14 @@ In the order of the brief, all twelve; then `main` (0.2.685, with 0883a). Every 
 | Sand, gravel, bark | one of each, the trucks' (0883h): the machines' loads change in colour only |
 | Wheels and dirt | which axle throws dirt: 0884a's rule (undriven middle axle counted) |
 | A number with a step of 1 | whole numbers for counts (0884a); any value for a machine's angles (0908a), now said by `Number.fine` |
+| Mirrors of the old bonnet cab | 0883c's fit 0883d's cab: the place for them starts lower |
+| Town cab on the low frame | stands 12 cm lower there (0883d's cab, 0883e's 0.83 m frame), or a high container did not fit any more |
+| Warning beacon of a wide load | where a cab has no place for it, it is left out; before, the whole truck was refused |
+| Long-distance trailer behind a three-axle tractor | the trailer's legs step back by themselves until the tractor's rear clears them; **0883l's 400 recorded trucks come out exactly as on its own branch** |
+| Paint of buses, machines, trains | as before 0883k; its lorry schemes (haulier's names, swooshes) are for trucks, trailers and vans |
+| The first seven forklifts and telehandlers (0836f1) | not offered yet, as the brief of 0891 says; on their branch they were still drawn at random |
+| What stays when a length does not fit | axles, wheelbase and body for every kind (0884a had it for trucks and trailers only: one small shunter was refused) |
+| Triangles in traffic | 8,000 for a whole truck with its body (was 6,000): the site cab with the real tipper has 6,057 |
 | Weight of a van or bus on a rail wagon | what its frame works out; 0905e's branch still had "0.45 t per metre" there |
 
 ### Faults git did not see (it merged without a conflict)
@@ -85,6 +93,11 @@ In the order of the brief, all twelve; then `main` (0.2.685, with 0883a). Every 
 4. An excavator refused the angles of its own "reach there".
 5. A wagon could not carry a van, and a train could not be drawn in parts: `tractor` and `doors` meant two things.
 6. `changes/0836d1.md` came back though it landed in 0.2.680: taken out, or What's new would have told it twice.
+
+7. The square long-distance cab as a tractor was 16.56 m with a standard trailer, 6 cm over the law (so on 0883c's own branch too): its air intake stands at the side, the frame can be 10 cm shorter. **Changed: 4x2 tractors with that cab, wheelbase 3.70 → 3.60 m.**
+8. The front of a heavy trailer touched the tractor when its neck was longer than usual.
+9. A lamp of a new cab vanished at a distance.
+10. Choosing a random truck took five times as long as before: the cabs worked out their curves again each time. Now 40 trucks in 0.3 s here.
 
 `tests/test_vehicle_found.py` makes one of every design and weighs it (5 s): it finds 1, 2 and 5 at once after a merge.
 
