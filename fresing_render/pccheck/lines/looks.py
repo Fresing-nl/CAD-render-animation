@@ -277,6 +277,7 @@ def looks_plain_steel(ctx):
     machined = s.groups.get("Machined steel parts")
     _check(machined is not None and machined.material == "steel_machined",
            "the bare bore of BRACKET MACHINED has no 'Machined steel parts' look")
+    bare_name = bare.name                      # (``bare`` is gone with its project: read after the next one opens, it stops Blender)
     scene = ctx.fresh(WELDMENT)                # the invented weldment: plates, tubes, a post, a gusset in one colour
     by = groups_of(scene)
     steel = {by[n] for n in ("FIN", "GUSSET", "POST", "MAIN TUBE", "BRANCH")}
@@ -284,7 +285,7 @@ def looks_plain_steel(ctx):
     scene = ctx.fresh(CRANE_B)                 # revision B: the boom's lamp has no CAD colour
     lamp = groups_of(scene).get("BOOM.LAMP", "")
     _check(not lamp.startswith("Welded frames"), f"the lamp without a CAD colour is in '{lamp}'")
-    return f"bare steel: {bare.name}; weldment: {steel.pop()}; lamp: {lamp}"
+    return f"bare steel: {bare_name}; weldment: {steel.pop()}; lamp: {lamp}"
 
 
 @line("looks.picker", "Material picker: pictures, this project's list, an own material", "0.2.241",

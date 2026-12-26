@@ -1,7 +1,7 @@
-"""Test tour set "slot": a chain digs a deep, narrow slot, cables go into it (task 0920) – its build and its stop.
+"""Test tour set "slot": a chain digs a deep, narrow slot (task 0920) – its build and its stop.
 
 The invented machine of tools/make_test_slot.py on the app's own beach (``slot_example.set_up``, shared with the PC check's
-motion.slot)."""
+motion.slot, which lays the three cables in it as well)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ ANIM = "A deep slot"
 @tour_set("slot", "Live ground - a deep, narrow slot", "test_slot.step", added="next", order=618.7)
 def build_slot(b: Build):
     from .. import slot_example as X
-    got = X.set_up(b.scene, **X.SHORT)
+    got = X.set_up(b.scene, cables=False, **X.SHORT)      # (short and steep: cables cannot follow its first metres)
     _update()
     cam = _camera(b, "ISO", "Tour view", lens=28.0)
     X.camera(b.scene, got, cam, b.scene.frame_start)
@@ -30,6 +30,8 @@ def say(got: dict) -> str:
         return f"the slot is {got['deep']:.2f} m deep, not about 4.2 m"
     if not 0.6 < got["wide"] < 1.0:
         return f"the slot is {got['wide']:.2f} m wide, not about 0.65 m"
+    if "mouth" not in got:                                     # (without cables)
+        return ""
     if abs(got["mouth"]) > 0.08:
         return f"the cable shoe stands {got['mouth'] * 100:.0f} cm off the slot's bottom"
     level = got["at"] > 3.9
@@ -50,12 +52,12 @@ def _check_slot(scene):
         scene.frame_set(keep)
     wrong = say(got)
     _check(not wrong, wrong)
-    return f"slot {got['deep']:.1f} m deep, {got['wide']:.2f} m wide, {len(got['lies'])} places of the cables on its bottom"
+    return f"slot {got['deep']:.1f} m deep, {got['wide']:.2f} m wide"
 
 
 stop("deep_slot", MOTION, "slot", "Live ground: a deep, narrow slot",
      "Press Build & play and wait until the bar is full. The boom goes down, its chain digs a slot 4 m deep and less than a metre wide. Its "
-     "walls stand straight, low heaps lie beside it, and three cables run over the wheels into the slot and lie on its bottom. Behind the "
-     "machine it falls shut over them. In the panel, pick Digging chain in the list: the box Digs a narrow slot has the width, how long it "
+     "walls stand straight, low heaps lie beside it, the shoe for the cables follows in the open slot and behind it the slot "
+     "falls shut. In the panel, pick Digging chain in the list: the box Digs a narrow slot has the width, how long it "
      "stays open and how much falls shut. Try Shuts within 2 m and Build again. It looks right, it is no calculation.",
      where=places.where("FRESING_PT_soil"), animation=ANIM, play=True, since="next", check=_check_slot, auto="clip", order=989.8)

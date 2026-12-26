@@ -22130,6 +22130,12 @@
    ],
    "kind": "derived"
   },
+  "fr_run_was": {
+   "files": [
+    "blender/cable_run.py"
+   ],
+   "kind": "guess:derived"
+  },
   "fr_rust": {
    "files": [
     "blender/materials.py",

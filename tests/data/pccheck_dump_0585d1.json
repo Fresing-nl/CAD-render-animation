@@ -820,7 +820,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "looks_plain_steel",
-   "code": "8491e9f8cc8aff07"
+   "code": "dad79abdedf07e84"
   },
   {
    "id": "looks.picker",
@@ -2338,22 +2338,6 @@
    "code": "65210b4f904d24b8"
   },
   {
-   "id": "motion.soil_look",
-   "title": "Live ground: how it looks – crumbs, track prints, wet clay, dust in the wind",
-   "since": "next",
-   "modes": [
-    "full"
-   ],
-   "requires": [],
-   "what": "The same machines in clay with ground water 35 cm down, the excavator driving: crumbs on the heaps, a print for every shoe of the tracks, wet soil that came up from below the water, dust that goes with the wind; jumping about gives the same picture to the bit; rendered small with and without dust (processor, draft): judge clay, prints and dust",
-   "expected": 0,
-   "shows": "",
-   "not_shown": "",
-   "limit": 0.0,
-   "fn": "motion_soil_look",
-   "code": "2ec120ad082e13bb"
-  },
-  {
    "id": "motion.drive_live_wheels",
    "title": "Drive the car yourself: its wheels move while it is driven, and the film shows the same",
    "since": "0.2.691",
@@ -2368,6 +2352,22 @@
    "limit": 0.0,
    "fn": "motion_drive_live_wheels",
    "code": "b0a9e76ba9169a5a"
+  },
+  {
+   "id": "motion.soil_look",
+   "title": "Live ground: how it looks – crumbs, track prints, wet clay, dust in the wind",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The same machines in clay with ground water 35 cm down, the excavator driving: crumbs on the heaps, a print for every shoe of the tracks, wet soil that came up from below the water, dust that goes with the wind; jumping about gives the same picture to the bit; rendered small with and without dust (processor, draft): judge clay, prints and dust",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_soil_look",
+   "code": "2ec120ad082e13bb"
   },
   {
    "id": "motion.wading",
@@ -8782,8 +8782,8 @@
    "motion.drive_device",
    "motion.soil",
    "motion.test_drive",
-   "motion.soil_look",
    "motion.drive_live_wheels",
+   "motion.soil_look",
    "motion.wading",
    "motion.slot",
    "motion.cable_run",
@@ -9414,8 +9414,8 @@
     "motion.drive_device",
     "motion.soil",
     "motion.test_drive",
-    "motion.soil_look",
     "motion.drive_live_wheels",
+    "motion.soil_look",
     "motion.wading",
     "motion.slot",
     "motion.cable_run",
@@ -10203,8 +10203,8 @@
    "motion.drive_device",
    "motion.soil",
    "motion.test_drive",
-   "motion.soil_look",
    "motion.drive_live_wheels",
+   "motion.soil_look",
    "motion.wading",
    "motion.slot",
    "motion.cable_run",
