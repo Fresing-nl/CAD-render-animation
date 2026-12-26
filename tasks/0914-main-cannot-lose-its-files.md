@@ -21,7 +21,7 @@ No test run could catch it: a push of only the task list starts none, and this o
 - [x] a test plays the morning of 26 Dec: a waiting list of three, a `main` without its files, a step of the train, the files back, another step: nobody sent back, all three ride
 - [x] a test for each: a real clean-up of 200 files goes through · a partial worktree cannot take a file out with the new command · two chats change two rows at the same moment, both stand
 - [x] an independent subagent that did not write it tries to get a task sent back wrongly, and to stop the train for good with a harmless commit
-- [ ] one green `[full run]`, report, `--queue --no-version`
+- [x] one green `[full run]`, report, `--queue --no-version`
 
 ## Not in this task
 
@@ -62,7 +62,8 @@ move of 50 files into `tasks/` made the train write lines for ever; its own word
 `push_tasks` could overwrite another chat's row when something fetched at that moment, and refused a chat's own second change.
 
 **Also mended:** `test_merge_train.py::test_claude_md_says_the_merge_train_m3_m4` was red on `main` since `CLAUDE.md` changed on
-26 Dec (a line broken elsewhere); every full run with that `CLAUDE.md` would have been red.
+26 Dec (a line broken elsewhere); it also turned train 0.2.685's first run red. The lead put the line right on `main` meanwhile
+(ec010957); the test no longer minds where a line breaks.
 
 **Left open**
 - Fewer than 50 files lost, or many files set back to old contents, is not seen (as the brief says).
@@ -73,4 +74,9 @@ move of 50 files into `tasks/` made the train write lines for ever; its own word
 
 **Model:** Opus · High – right for this (the faults were in the corners).
 
-**Runs:** one `[full run]` on f30915fd, still going when this was written.
+**Runs:** one `[full run]` (51949043713 on f30915fd), green on the second try. First try: 2 of 170 jobs did not pass, neither in anything
+this task changes. Both were run again on the same code ("re-run failed jobs"):
+- Windows b4, `heavy.web3d_turn`: Edge's debugging connection timed out.
+- "Linux - test suite 23" stopped at its 15-minute limit inside `tests/test_parts_kinds.py`, no test failed; the re-run took 12.7 min
+  (planned 7.3). The file's recorded time (44.5 s) is far too low; 0903a's branch records the real one. Until that is on `main`, this
+  piece can stop other tasks' runs too.
