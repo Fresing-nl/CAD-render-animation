@@ -206,7 +206,12 @@ class Layout:
         if run.tracks:
             puts.append(Put("run/" + run.id, f, "body", kind="body"))
         rig = rig.add(Rig([], [], puts))
-        rig = rig.add(self.wheel_rig())
+        rig = rig.add(run.more(self.v("run"), self.wheel_rig()) if run.more else self.wheel_rig())
+        extra = self.has.get("extra")
+        if extra is not None:
+            for text, about in extra.fits(self.v("extra")):
+                self.clash(text, *("extra_" + a for a in about), "extra", "size")
+            rig = rig.add(extra.rig(self.v("extra"), self.base))
         arm = self.has.get("arm")
         if arm is not None:
             rig = rig.add(arm.rig(self.v("arm"), self.base))
@@ -237,7 +242,7 @@ class Layout:
         rig.key = tuple((f, repr(self.sp.get(f))) for f in self.f if f not in LOOSE and not f.startswith("to_")) + (self.m.id,)
         self.rig = rig
         for c, a, b in rig.impossible():
-            about = [r for r in ("arm", "legs", "tool") if r in self.has]
+            about = [r for r in ("arm", "legs", "extra", "tool") if r in self.has]
             self.clash(f"{c.name}: no cylinder goes from {m2(a)} to {m2(b)}, as this machine would need", *(f"{r}_{x.id}" for r in about for x in self.has[r].fields), *about, "wheelbase", "size")
 
     def way_of(self) -> tuple:
@@ -476,7 +481,7 @@ class Layout:
             if self.inside(Q, False):
                 self.clash(f"The {small(self.has['arm'].label)} would hit the machine itself", *moves, "stand")
                 return
-        if tool is None and self.rig.marks:
+        if tool is None and self.rig.marks and "arm" in self.has and not self.has["arm"].digs:
             low = min(self.state.at(n, a)[2] for n, a in [*self.rig.marks, *([self.rig.head] if self.rig.head else [])])
             if low < -.03:
                 self.clash(f"The end of the {small(self.has['arm'].label)} would be {m2(-low)} in the ground", *moves, "stand")

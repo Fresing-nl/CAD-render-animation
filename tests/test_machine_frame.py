@@ -80,7 +80,7 @@ def test_random_machines_in_random_poses():
         sp = H.anyone(rng)
         q = lay(sp)
         assert all(H.sentence(c.text) for c in q.clashes), q.clashes
-        assert all(set(c.fields) - {f.id for f in F.fields(sp)} <= {"arm", "size", "run", "steer", "tool", "stand", "weight", "coupler", "legs"} for c in q.clashes)
+        assert all(set(c.fields) - {f.id for f in F.fields(sp)} <= {"arm", "size", "run", "steer", "tool", "stand", "weight", "coupler", "legs", "extra"} for c in q.clashes)
         for r in q.rig.rams:                                              # a rod never leaves its tube, nor comes out of its foot
             lo, hi = q.rig.sizes()[r.id]
             now = np.linalg.norm(q.state.at(*r.b) - q.state.at(*r.a))

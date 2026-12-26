@@ -16,10 +16,11 @@ from .machine_arm import MEASURED, Move, Rig
 from .modular import Frame, Module, Shelf, joined
 from .spec import Design, Field, Kind, Number, Option, Several
 
-GROUPS = ("Machine", "Drive and wheels", "Driver", "Arm", "In front", "Legs", "Things", "How it stands", "Condition")
+GROUPS = ("Machine", "Drive and wheels", "Driver", "Arm", "In front", "Also on it", "Legs", "Things", "How it stands", "Condition")
 ROLES = {  # what a machine is made of: role -> (name of the choice, its group), in the order of the page
     "body": ("Body", "Machine"), "weight": ("Counterweight", "Machine"), "drive": ("Drive", "Drive and wheels"), "run": ("Wheels", "Drive and wheels"),
     "place": ("Driver's place", "Driver"), "arm": ("Arm", "Arm"), "coupler": ("Quick coupler", "In front"), "tool": ("In front", "In front"), "legs": ("Legs", "Legs")}
+ROLES["extra"] = ("Also on it", "Also on it")      # a second thing that moves, beside the arm: a ripper behind a bulldozer, a hood that opens (0891g)
 TYRES = (("air", "Air", 5), ("solid", "Solid rubber", 5), ("foam", "Filled with foam", 1))
 STEERS = {"rear": "Rear wheels", "front": "Front wheels", "all": "All wheels", "bent": "Bent in the middle", "skid": "One side faster than the other"}
 STANDS = (("drive", "As it drives", 4), ("half", "Half up", 0), ("up", "Up", 0), ("out", "Up and out", 0))
@@ -140,6 +141,8 @@ class Run(Module):
     most: float = 1e9                   # tonnes of the size class it is made for
     pair: bool = False                  # the last axle's two wheels turn together about their middle
     shapes: dict = field(default_factory=dict)      # {"wheel": the id of its own shape for it, "axle": …, "tyre": …} (0891f)
+    moves: tuple = ()                   # numbers of its own: front wheels that lean, a drum set off sideways (0891g)
+    more: Optional[Callable] = None     # more(v, rig) -> the wheels' ``Rig`` with what these numbers move put in (0891g)
     role = "run"
 
 
@@ -164,6 +167,7 @@ class Arm(Module):
     high: Callable = lambda v: 0.0
     wide: float = 0.0                   # metres it needs between the wheels, or beside the cab
     stands: dict = field(default_factory=dict)      # {"half": {move: share of its way up}, …} when it is not simply all of them
+    digs: bool = False                  # its end may go below the ground: a blade, a trencher's boom (0891g)
     role = "arm"
 
 
@@ -200,6 +204,16 @@ class Legs(Module):
     fits: Callable = lambda v: ()       # as ``Tool.fits``
     moves: tuple = ()
     role = "legs"
+
+
+@dataclass(frozen=True)
+class Extra(Module):
+    """A second thing that moves, not the arm: a ripper, a hood that opens (0891g). ``rig(v, base)`` stands on the node ``base`` the arm stands on – or on one the
+    wheels brought (``Run.more``)."""
+    rig: Callable = None
+    moves: tuple = ()
+    fits: Callable = lambda v: ()       # as ``Tool.fits``
+    role = "extra"
 
 
 @dataclass(frozen=True)
@@ -370,13 +384,16 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
 
 def starts(machine_id: str = "") -> dict:
     """{id: (name, the whole text)}: the machines to begin with."""
-    return {i: (label, SP.new(m.kind[0], design="machine_" + m.id, **c)) for m in modules("machine") if machine_id in ("", m.id) for i, (label, c) in m.starts.items()}
+    def clean(sp):                                                    # a movement only the first choice had is not asked for any more
+        own = {f.id for f in fields(sp)}
+        return {k: v for k, v in sp.items() if v is not None or not k.startswith("to_") or k in own}
+    return {i: (label, clean(SP.new(m.kind[0], design="machine_" + m.id, **c))) for m in modules("machine") if machine_id in ("", m.id) for i, (label, c) in m.starts.items()}
 
 
 class MachineFrame(Frame):
     shelf = SHELF
     limits = (BUDGET, FAR)
-    order = ("things", "doors", "stand", "tyre", "top", "wheelbase", "width", "weight", "coupler", "steer", "drive", "place", "legs", "run", "door", "body", "tool", "arm", "size")
+    order = ("things", "doors", "stand", "tyre", "top", "wheelbase", "width", "weight", "coupler", "steer", "drive", "place", "legs", "run", "door", "body", "extra", "tool", "arm", "size")
     size_fields = ()
     lead = ("size", "run", "arm", "tool")
     prefixes = tuple(ROLES)

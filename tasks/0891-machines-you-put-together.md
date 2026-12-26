@@ -205,3 +205,21 @@ Shared pieces to use, not to copy: `earth_cabs.py` (`cab(Look(...))`, `driver`, 
 `four_bar`, `six_bent`), `loader_bodies.py` helpers (`fender`, `louvres`, `grille`, `ladder`, `rail`, `ears`, `lamp`, `groove`), `shapes.py` cylinders and hoses (0908b makes them better: leave them).
 **Left out, too rare:** the stiff dumper of the quarries (40 and 63 t). Real sizes: `tasks/0891/REF-machines.md` section f.
 
+## Design 0891g (26 Dec 2026)
+
+Modules of the frame, the way of 0891f and 0908b. **The bulldozer is the pattern** (`machine_kinds/bulldozer.py`, `machine_parts/dozer_parts.py`): read its files first.
+**One owner per file; nobody edits another one's or a shared one:**
+
+| Who | Files (all in `fresing_render/core/vehicles/`) | Kinds |
+| --- | --- | --- |
+| the session | `machine_kinds/bulldozer.py`, `paver.py`, `machine_parts/site_*.py`, `dozer_*.py`, `paver_*.py`, every shared file, tests, page, notes | `bulldozer` (8, 19, 48 t; today's, eighties), `paver` (small, normal) |
+| helper "rollers" | `machine_kinds/rollers.py`, `grader.py`, `machine_parts/roller_*.py`, `grader_*.py` | `roller_soil` (one drum), `roller_road` (two drums, small and large), `roller_tyres`, `roller_hand` (walked behind; the plate), `grader` |
+| helper "rigs" | `machine_kinds/drill_rig.py`, `piling_rig.py`, `trencher.py`, `machine_parts/rig_*.py`, `trencher_*.py` | `drill_rig`, `piling_rig` (one tracked base, two masts), `trencher` |
+| helper "concrete and power" | `machine_kinds/concrete.py`, `power.py`, `machine_parts/concrete_*.py`, `power_*.py` | `concrete_pump` (on a trailer), `self_mixer` (loads itself), `site_mixer` (150 l), `generator`, `compressor`, `light_tower` |
+
+**New in the frame:** role `extra` = a second thing that moves beside the arm (ripper, winch, a hood that opens): `Extra(id, label, None, rig=…, moves=…)`; `Run.moves` + `Run.more(v, rig)` = wheels that lean, a frame that
+bends elsewhere; `Arm.digs` = its end may go below the ground.
+**Shared pieces, to use and not to copy:** `site_shell.shell` (a hood or box with its shape, rounded edge, gaps, louvred pockets, grilles; `latch`, `grip`, `letters`, `tread`), `site_tracks` (runs `dozer_tracks`,
+`rig_tracks`, `paver_tracks`; `frames(v, look)` belongs in the body), `site_places` (`dozer_cab`, `dozer_canopy`, `light_roof`, `roll_bar`; `canopy(Roof(…))`), 0891f's `earth_cabs`, `earth_wheels`, `loader_bodies`.
+Real sizes: `tasks/0891/REF-machines.md` section g. **Left out, too rare:** the large trench cutter (18 – 27 t).
+**Stands on** 0891a, b, h and f (their code is in this branch): lands after them.
