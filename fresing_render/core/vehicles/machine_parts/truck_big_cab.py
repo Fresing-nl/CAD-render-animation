@@ -151,6 +151,13 @@ def cast(name, mat, f, h=.009, node="body", tol=1.0, even=None):
     """``machine_kit.cast``; further off with calmer triangles, and drawn again a little finer when evening them out has torn the skin."""
     if K.light() or mat == "castiron":
         return K.cast(name, mat, f, h, node, tol, even)
+    if even:                                                # paint the light runs along: evened to the end, then thinned by what the shine needs
+        from . import truck_small_hidden as H
+        for k in (1.0, .94, 1.07):
+            p = H.skin(name, mat, f, h * k, most=.00038 if K.close() else .0006)
+            if _shut(p):
+                p.node = node
+                return p
     even = even if K.close() or not even else 3.0
     tol = tol if K.close() or name not in ("COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "CAB") else tol * (1.8 if name == "COUNTERWEIGHT" else 3.0)
     for k, e in ((1.0, even), (.94, even), (1.07, even), (.88, even), (1.0, 0)):
