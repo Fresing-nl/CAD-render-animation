@@ -64,7 +64,7 @@ def rail(m, pts, r=.017, feet=(), mat="blackpaint", bend=.07):
     if m.near:
         for p, to in feet:
             F, at = L.against(p, to)
-            m.add(L.laid(slab("RAIL FOOT", mat, rect(-.034, -.034, .034, .034, .010, 3 if m.close else 1), FLAT, 0, .008, .002), (F, at)), few([L.laid(q, (F, at)) for a in (-.022, .022) for q in bolt((a, 0, .008), (0, 0, 1), .008)]))
+            m.add(L.laid(slab("RAIL FOOT", mat, rect(-.034, -.034, .034, .034, .010, 1), FLAT, 0, .008, .002), (F, at)), few([L.laid(q, (F, at)) for a in (-.022, .022) for q in bolt((a, 0, .008), (0, 0, 1), .008)]))
 
 
 def drive_axle(m, R, half, k, W, w, twin):
@@ -173,20 +173,18 @@ def eye(m, x, y, z, k=1.0, f=None):
     if f is not None:
         z = min(float(hit(f, (x + q * .07 * k, y, z + .5), (0, 0, -1), 2)[0][2]) for q in (-1, 0, 1)) - .010
     o = soft([(-.084 * k, -.004), (-.045 * k, .016 * k), (-.043 * k, .098 * k), (.043 * k, .098 * k), (.045 * k, .016 * k), (.084 * k, -.004)], [0, .030 * k, .0425 * k, .0425 * k, .030 * k, 0])
-    o = lean(o, .0006 if m.close else .004)
-    m.add(slab("LIFTING EYE", "body", o + [x, z], SIDE, y - .010 * k, y + .010 * k, .003, holes=[circle(x, z + .055 * k, .021 * k, 18 if m.close else 7)] if m.near else (), seg=2 if m.close else 1))
+    o = lean(o, .0009 if m.close else .004)
+    m.add(slab("LIFTING EYE", "body", o + [x, z], SIDE, y - .010 * k, y + .010 * k, .003, holes=[circle(x, z + .055 * k, .021 * k, 14 if m.close else 7)] if m.near else (), seg=1))
 
 
 def name_of(text, h, mat):
-    """The letters of a name, further off with fewer points round their bends."""
+    """The letters of a name, with few points round their bends, further off with fewer."""
     ps = L.letters(text, h, mat, .17, .0010, .12)
-    if K.close():
-        return ps
     out = []
     for p in ps:
         c = p.V[p.T][:, :, :2]
         a = np.linalg.det(np.stack([c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]], 1))
-        cs = L.m3.CrossSection([t if q > 0 else t[::-1] for t, q in zip(c, a) if abs(q) > 1e-9], L.m3.FillRule.Positive).offset(1e-5, L.m3.JoinType.Miter).simplify(.030 * h)
+        cs = L.m3.CrossSection([t if q > 0 else t[::-1] for t, q in zip(c, a) if abs(q) > 1e-9], L.m3.FillRule.Positive).offset(-.066 * h, L.m3.JoinType.Miter).simplify(.012 * h).offset(.066 * h, L.m3.JoinType.Miter).simplify((.009 if K.close() else .030) * h)
         g = cs.extrude(.001).to_mesh64()
         V, T = np.asarray(g.vert_properties)[:, :3], np.asarray(g.tri_verts, int)
         T = T[V[T][:, :, 2].min(1) > .0005]

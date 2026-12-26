@@ -138,7 +138,7 @@ def bonnet(m, v, q, flat):
         m.add(L.vents(((a + b) / 2, s * (h + .001), d + (z - .2 - d) * .55), (0, s, 0), (-s, 0, 0), b - a, max((z - .22 - d) * .66, .10), 6))
         m.add(L.seam((x1 - .16 - long * .28, s * (h + .0005), d + .02), (x1 - .16 - long * .28, s * (h + .0005), z - .21), (0, s, 0)))
         for x in (x0 + .22, x1 - .30 - long * .28):
-            m.add(few(rbox("BONNET LATCH", "rubber", (.05, .022, .11), (x, s * (h + .010), z - .27), .008, 2)))
+            m.add(few(rbox("BONNET LATCH", "rubber", (.05, .022, .11), (x, s * (h + .010), z - .27), .008, 1)))
     xa, xb = x0 + .12, x1 - .30
     m.add(slab("BONNET GRILLE", "plastic", rect(xa, -h + .24, xb, h - .24, .04, 4), TOP, z - .01, z + .016, .006, holes=[rect(xa + .04, -h + .28, xb - .04, h - .28, .02, 3)]), slab("BONNET GRILLE", "dark", rect(xa + .03, -h + .27, xb - .03, h - .27, .02, 3), TOP, z - .008, z + .004, 0))
     for x in np.arange(xa + .07, xb - .05, .060 if m.close else .12):
@@ -157,10 +157,10 @@ def rails(m, v, q):
         for x in np.linspace(xa, xb, n + 2)[1:-1]:
             rail(m, [(x, s * y, d + .01), (x, s * y, d + .915)], .015)
         for x in np.linspace(xa, xb, n + 2):
-            m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.036, .012), (.042, .006), (.042, -.004), (0, -.004)] if m.close else [(0, .012), (.039, .011), (.042, -.004)], 22 if m.close else 8, "z").moved(t=(x, s * y, d + .008)))
+            m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.036, .012), (.042, .006), (.042, -.004), (0, -.004)] if m.close else [(0, .012), (.039, .011), (.042, -.004)], 14 if m.close else 8, "z").moved(t=(x, s * y, d + .008)))
         rail(m, [(q.step0 + .05, s * y, d + .01), (q.step0 + .05, s * y, d + .86), (q.step0 + .36, s * y, d + .86), (q.step0 + .36, s * y, d + .02)], .017)
         for x in (q.step0 + .05, q.step0 + .36):
-            m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.036, .012), (.042, .006), (.042, -.004), (0, -.004)] if m.close else [(0, .012), (.039, .011), (.042, -.004)], 22 if m.close else 8, "z").moved(t=(x, s * y, d + .010)))
+            m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.036, .012), (.042, .006), (.042, -.004), (0, -.004)] if m.close else [(0, .012), (.039, .011), (.042, -.004)], 14 if m.close else 8, "z").moved(t=(x, s * y, d + .010)))
 
 
 # --------------------------------------------------------------------------------------------- the tail

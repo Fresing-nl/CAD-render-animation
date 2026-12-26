@@ -15,11 +15,11 @@ from . import truck_big_skin as B
 from . import truck_small_hidden as H
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cross, ext, few, grown, m3, rbox, rect, revolve, soft, tube, turned, unit
 
-MOST = {"body": (31500, 6900, 850), "weight": (25500, 4200, 900), "cab": (30000, 6600, 850), "drive": (7000, 1900, 150), "wheel": (7300, 1540, 110),
+MOST = {"body": (30300, 6900, 850), "weight": (24600, 4200, 900), "cab": (30000, 6600, 850), "drive": (7000, 1900, 150), "wheel": (7300, 1540, 110),
         "tyre": (3000, 700, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
 
 ROUND = ("RIM", "LOCK RING", "HUB", "WHEEL NUT")                                 # … and a thinned rim is no longer round
-WHOLE = ("STEP", "GAP", "SEAM", "DOOR", "LID", "COVER", "FENDER", "DECK PLATE", "SHIELD HOLE", "COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "GRILLE", "TANK", "BOX", "FILTER", "LETTERS", "LIFTING EYE", "EDGE MARK", "HANDRAIL")
+WHOLE = ("STEP", "GAP", "SEAM", "DOOR", "LID", "COVER", "FENDER", "DECK PLATE", "SHIELD HOLE", "COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "GRILLE", "TANK", "BOX", "FILTER", "LETTERS", "LIFTING EYE", "EDGE MARK", "HANDRAIL", "DECK EDGE")
 
 CALM = ("COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "FENDER", "CAB", "SEAT", "DASH", "CONSOLE", "COWL", "HOOD", "BONNET", "GUARD")          # drawn as light as they may be: thinned by a share, their shine breaks up
 
@@ -683,7 +683,7 @@ def handle(y):
 
 def rubber_foot(o):
     """The rubber blocks the cab stands on."""
-    return [turned("CAB MOUNT", "rubber", [(0, 0), (.052, 0), (.045, -.020), (.052, -.040), (0, -.040)], 22).moved(L.UP, (x, s * (o.half - .16), o.z0 + .002)) for x in (o.x0 + .14, o.x1 - .34) for s in (1, -1)]
+    return [turned("CAB MOUNT", "rubber", [(0, 0), (.052, 0), (.045, -.020), (.052, -.040), (0, -.040)], 12).moved(L.UP, (x, s * (o.half - .16), o.z0 + .002)) for x in (o.x0 + .14, o.x1 - .34) for s in (1, -1)]
 
 
 def wiper(m, o, f, node="body"):
@@ -747,7 +747,7 @@ def fit_out(m, o: Cab, k=1.0):
     if m.light:
         return
     dash(m, o)
-    m.add(lean_(L.mat_of(x + .24, o.x1 - .20, -o.half + .14, o.half - .14, z)), lean_(L.pedals((xw + .22, -.02, z + .012), 0)), [H.sleeked(p, .0003, 3) if m.close and p.name.startswith("ARMREST") else lean_(p)[0] for p in L.armrest((x, 0, z + .165), 0)])
+    m.add(lean_(L.mat_of(x + .24, o.x1 - .20, -o.half + .14, o.half - .14, z)), lean_([K.thinned(p, .5) if p.name == "PEDAL RIB" else p for p in L.pedals((xw + .22, -.02, z + .012), 0)]), [H.sleeked(p, .0003, 3) if m.close and p.name.startswith("ARMREST") else lean_(p)[0] for p in L.armrest((x, 0, z + .165), 0)])
     for x_, y_, a, b, h, r in ((x + .02, -o.half + .16, .62, .17, .46, .035), (x - .04, o.half - .13, .50, .12, .34, .03)):      # the two boxes beside the seat
         m.add(slab("CONSOLE", "plastic", rect(x_ - a / 2, y_ - b / 2, x_ + a / 2, y_ + b / 2, r, 6 if m.close else 2), TOP, z, z + h, r * .8, seg=6 if m.close else 2, both=False))
     p = (o.x1 - .34, -.36, z + .78)
