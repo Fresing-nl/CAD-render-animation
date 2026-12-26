@@ -157,3 +157,63 @@ def test_vans_stand_on_her_deck():
     f = C.design("landing_craft_2").frame.layout(spec("landing_craft_2", length=30)).form
     assert abs(P[:, 2].min() - f.up(.93)) < .05 and np.ptp(P[:, 1]) > 4.5
     assert np.abs(P[:, 1]).max() < f.b.half - .1
+
+
+@pytest.mark.parametrize("length", (14, 21.8, 37))
+def test_the_cylinders_hold_the_ramp_raised_and_down(length):
+    """Their rods end in the eyes on the ramp, raised and down, and their own travel takes them from the one to the other."""
+    up, down = (bake.model(spec("landing_craft_2", length=length, hull_ramp=r), "near") for r in ("up", "down"))
+    end = {}
+    for k, m in (("up", up), ("down", down)):
+        ram, rod = m.moves["ramp_ram"], m.moves["ramp_rod"]
+        assert rod.on == "ramp_ram" and ram.lo <= 0 <= ram.hi and rod.lo <= 0 <= rod.hi
+        P = np.concatenate([p.V for p in m.parts if p.node == "ramp_rod"])
+        at, ax = np.array(ram.at), np.array(rod.axis)
+        end[k] = at + ax * (((P - at) @ ax).max() - .062)
+        eyes = np.concatenate([p.V for p in m.parts if p.name.startswith("RAMP EYE")])
+        assert np.linalg.norm((eyes - end[k])[:, [0, 2]], axis=1).min() < .16
+    ram, rod = up.moves["ramp_ram"], up.moves["ramp_rod"]
+    a = np.radians(ram.lo if abs(ram.lo) > ram.hi else ram.hi) * -ram.axis[1]                            # (about +y a point ahead goes up here)
+    d = end["up"] - np.array(ram.at) + np.array(rod.axis) * rod.hi
+    got = [np.array(ram.at) + [d[0] * np.cos(q) - d[2] * np.sin(q), 0, d[0] * np.sin(q) + d[2] * np.cos(q)] for q in (a, -a)]
+    assert min(np.linalg.norm(g - end["down"]) for g in got) < .03
+
+
+def test_nothing_on_her_side_lies_under_a_slanting_fender():
+    from fresing_render.core.boats.ship_parts import boat_landing as W
+    for length, beam in ((14, 4.8), (16, 5.2), (21.8, 7.9), (30, 8.4), (37, 8.8)):
+        b = W.Boat(length, beam)
+        x = W.slants(b)
+        for f, half, z0, z1 in ((6.0, .22, -.04, .81), (13.6, .22, -.04, .81), (10.2, .21, .15, .45), (2.0, .10, -.5, .75), (16.6, .10, -.5, .75)):
+            q = b.X(W.gap(b, f))
+            for z in (max(z0, -.09), z1):
+                assert np.abs(x - W.LEAN * (.84 - z) / .93 - q).min() > half + .06, (length, f, z)
+
+
+def test_the_landing_crafts_bow_is_shaded_smooth():
+    """Where her side bends round to the bow neighbouring corners look nearly the same way: no pale and dark triangles."""
+    m = bake.model(spec("landing_craft_2"), "close")
+    worst = 0
+    for p in m.parts:
+        if p.name != "HULL HULL":
+            continue
+        c = p.V[p.T].mean(1)
+        n = p.N[p.T]
+        k = (c[:, 0] > 6.5) & (np.abs(c[:, 1]) > 2.0) & (c[:, 2] > .15) & (c[:, 2] < 1.7) & (np.abs(n[:, :, 2]).max(1) < .6) & (n[:, 0, 1] * c[:, 1] > 0)
+        for i in np.flatnonzero(k):
+            near = k & (np.linalg.norm((c - c[i]), axis=1) < .35)
+            worst = max(worst, float(np.degrees(np.arccos(np.clip((n[near].mean(1) @ n[i].mean(0)).min(), -1, 1)))))
+    assert 0 < worst < 24
+
+
+def test_the_arch_between_the_axe_bows_is_round():
+    """Seen from ahead no corner of the opening between the hulls turns more than a few degrees."""
+    from fresing_render.core.boats.ship_parts import boat_axe_twin as W
+    with W.kit.at_level("close"):
+        M = W.body(W.Boat())
+    V = np.asarray(M.to_mesh().vert_properties)[:, :3]
+    P = V[(V[:, 0] > V[:, 0].max() - .001) & (V[:, 1] > .01) & (V[:, 1] < 3.55) & (V[:, 2] < 3.0) & (V[:, 2] > .2)]
+    P = P[np.argsort(P[:, 2] * 1.0 - P[:, 1])][:, 1:]
+    d = np.diff(P[np.r_[True, np.linalg.norm(np.diff(P, axis=0), axis=1) > .01]], axis=0)
+    a = np.degrees(np.unwrap(np.arctan2(d[:, 1], d[:, 0])))
+    assert len(a) > 12 and np.abs(np.diff(a)).max() < 13

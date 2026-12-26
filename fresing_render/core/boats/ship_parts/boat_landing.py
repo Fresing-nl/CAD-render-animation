@@ -18,7 +18,7 @@ from ..ship_forms import weigh
 from ..ship_frame import House, Hull, Load, Number, form
 from ...vehicles import kit
 from ...vehicles.kit import Part, part, revolve, rounded, tube
-from .boat_axe_twin import Upright, crew, pick, rail, strip_on
+from .boat_axe_twin import Upright, crew, pick, rail, skin_normals, strip_on
 
 E = np.array
 LENGTH, BEAM = 21.8, 7.9
@@ -149,7 +149,7 @@ def hull(b, parts):
     X = b.X
     M = body(b)
     V, T = H.arrays(M)
-    parts += painted(b, S.hull_parts(M, DECK, 24))
+    parts += painted(b, skin_normals(S.hull_parts(M, DECK, 24), b.lines, ((1, 4), (4, 5))))
     tree = F.tree_of(V, T)
     ends = [(0.2, OPEN[0]), (OPEN[1], 19.6)] if b.get("sides") != "closed" else [(0.2, 19.6)]
     for s in (1, -1):
@@ -169,11 +169,26 @@ def hull(b, parts):
     return V, T, tree
 
 
+LEAN = 1.02                                                 # how far a slanting fender goes aft on its way down
+
+
+def slants(b):
+    """The places of the slanting fenders, their upper ends."""
+    a, c = b.X(1.75), b.X(18.6)
+    return np.linspace(a, c, max(4, int((c - a) / 1.70)) + 1)
+
+
+def gap(b, f, z=.36):
+    """The place nearest to ``f`` in the middle between two slanting fenders, at a height: what is let into or painted on her side keeps clear of them."""
+    x = slants(b)
+    return b.F(float(min((x[:-1] + x[1:]) / 2 - LEAN * (.84 - z) / .93, key=lambda q: abs(q - b.X(f)))))
+
+
 def fenders(b, parts, tree):
     """Heavy rubber strips, slanting down her side, upright ones beside the opening, a wall of rubber round the corners of the stern."""
     X, two = b.X, F.both
-    lean, t = 1.02, np.linspace(0, 1, by(6, 4, 2))
-    rows = [((x, .84), (x - lean, -.09), .12, .17, None if light() else "hull") for x in np.linspace(X(1.75), X(18.6), max(4, int(round((X(18.6) - X(1.6)) / 1.72))) + 1)]
+    lean, t = LEAN, np.linspace(0, 1, by(6, 4, 2))
+    rows = [((x, .84), (x - lean, -.09), .12, .17, None if light() else "hull") for x in slants(b)]
     rows += [((X(f0), z0), (X(f0) - .85, 1.06), .11, .16, None) for f0, z0 in ((19.55, 2.10), (20.75, 1.74))]                 # two more over them at the bow
     for (x0, z0), (x1, z1), w, h, flats in rows:
         for s in (1, -1):
@@ -238,7 +253,7 @@ def decks(b, parts, moves):
         r = [(X(5.8), s * (b.half - .045), 2.03), (X(1.35), s * (b.half - .045), 2.03)]
         parts += rail(r, .42, (.5,), 1.5, .018)
         parts += rail([(X(16.4), s * (b.half - .045), 2.09), (X(19.2), s * (b.half - .045), 2.20)], .40, (.5,), 1.4, .018)
-        parts += steps_in(b, 6.35, s) + steps_in(b, 13.55, s)
+        parts += steps_in(b, gap(b, 6.0), s) + steps_in(b, gap(b, 13.6), s)
         parts += F.turned(F.vent((0, 0, 0), .55, .055, 90 * s, "hull"), t=(X(7.35), s * (b.half - .32), z)) if not light() else []
     parts += K.bitts((X(1.0), 0, z), 90, .9) if b.B > 6 else []
     parts += capstan((X(5.7) if b.B > 6 else X(1.2), -e(5.7, .55), z), .95) + capstan((X(14.95), -e(14.9, .62), z), .85)
@@ -284,10 +299,6 @@ def leaf(L, w0, w1, node, bars=0.0, name="RAMP"):
     P = [(0, -w0), (L, -w1), (L, w1), (0, w0)]
     half = lambda x: w0 + (w1 - w0) * x / L                                                          # noqa: E731
     cs = m3.CrossSection([ccw([(0, -half(0)), (solid, -half(solid)), (solid, half(solid)), (0, half(0))])])
-    if not light():                                                                                      # four long holes, to lash it and to let water off
-        for x in (solid * .40, solid * .62):
-            for y in (-.28, .28):
-                cs = cs - m3.CrossSection([ccw(rounded([(x - .16, y * w0 - .06), (x + .16, y * w0 - .06), (x + .16, y * w0 + .06), (x - .16, y * w0 + .06)], .055, by(5, 2, 1)))])
     out = [part(name + " PLATE", "tube", *H.arrays(cs.extrude(t).translate([0, 0, -t])), 30, node)]
     for s in (-1, 1):                                                                                     # side girders, deeper at the hinge
         M = H.side_prism([(0, 0), (L, 0), (L, -h * .55), (L * .3, -h), (0, -h)], -.045, .045)
@@ -346,10 +357,48 @@ def ramp(b, up, parts, moves, pose):
         q = [x.moved(t=(0, 0, .15)) for x in leaf(flap, w * .97, w * .93, "ramp_flap", .42, "FLAP")]
         parts += [x.moved(Rf, p, node="ramp_flap") for x in q]
         moves["ramp_flap"] = Move(tuple(p), (0, 1, 0), "turn", *((-180.0, 0.0) if pose == "up" else (0.0, 180.0)), on="beach_ramp", title="Outer half of the bow ramp")
+    rams(b, up, parts, moves, pose, first, down, w)
     if not light():                                                                                      # the cheeks' latches
         for s in (-1, 1):
             x = b.X(21.45)
             parts += [box("RAMP LATCH", "steel", (.16, .06, .10), (x, s * (b.gate + .02), up(1.95)), .01), cyl("RAMP LATCH", "steel", (x + .05, s * (b.gate - .07), up(1.95)), (x + .05, s * (b.gate + .05), up(1.95)), .022)]
+
+
+def rams(b, up, parts, moves, pose, first, down, w):
+    """The two cylinders that hold the ramp and let it down: from a bracket on each cheek to an eye on the ramp. ``ramp_ram`` turns about the bracket's pin,
+    ``ramp_rod`` slides out of it."""
+    q, at = first / 3.45, E([b.X(GATE) + .06, up(DECK) - .02])
+    foot, r, off = at + [-.92 * q, up(1.80) - up(DECK) + .20], 2.25 * q, .12
+
+    def eye(deg):
+        a = math.radians(deg)
+        return at + [r * math.cos(a) - off * math.sin(a), r * math.sin(a) + off * math.cos(a)]
+    d0, d1 = eye(UP) - foot, eye(-down) - foot
+    short, full = float(np.linalg.norm(d0)), float(np.linalg.norm(d1))
+    a0, a1 = math.degrees(math.atan2(d0[1], d0[0])), math.degrees(math.atan2(d1[1], d1[0]))
+    raised = pose == "up"
+    a, long = (a0, short) if raised else (a1, full)
+    R = F_y(a, None)
+    deep = short - .16
+    n = by(20, 12, 6)
+    for s in (-1, 1):
+        y = s * (w - .10)
+        p = E([foot[0], y, foot[1]])
+        got = [cyl("RAMP RAM", "gear", (.05, 0, 0), (deep, 0, 0), .062, n, "ramp_ram", bevel=.008), cyl("RAMP RAM", "gear", (deep - .07, 0, 0), (deep, 0, 0), .076, n, "ramp_ram", bevel=.006), cyl("RAMP RAM", "gear", (0, -.045, 0), (0, .045, 0), .070, n, "ramp_ram")]
+        got += [cyl("RAMP ROD", "chrome", (long - deep * .95, 0, 0), (long, 0, 0), .036, n, "ramp_rod"), cyl("RAMP ROD", "gear", (long, -.045, 0), (long, .045, 0), .062, n, "ramp_rod")]
+        if not light():
+            got += [tube("RAMP HOSE", "rubber", [(.16, s * .06, .02), (.22, s * .10, .07), (deep * .85, s * .075, .06), (deep - .10, s * .05, .04)], .012, by(7, 5, 3), node="ramp_ram")]
+        parts += [g.moved(R, p, node=g.node) for g in got]
+        base = up(1.80)
+        parts += [box("RAMP BRACKET", "hull", (.24, .30, .016), (foot[0], s * (w + .16), base + .006), .003), box("RAMP BRACKET", "hull", (.16, .022, foot[1] - base + .08), (foot[0], s * (w + .06), (foot[1] + base + .08) / 2), .006), cyl("RAMP PIN", "steel", (foot[0], s * (w - .17), foot[1]), (foot[0], s * (w + .10), foot[1]), .030, by(14, 9, 5))]
+        k = math.radians(UP if raised else -down)
+        Q = E([[math.cos(k), 0, -math.sin(k)], [0, 1, 0], [math.sin(k), 0, math.cos(k)]])
+        parts += [g.moved(Q, (at[0], 0, at[1]), node="beach_ramp") for t in (-.062, .062) for g in [box("RAMP EYE", "tube", (.20, .020, off + .07), (r, y + t, (off + .07) / 2), .01, "beach_ramp")]]
+    p = (float(foot[0]), 0.0, float(foot[1]))
+    lo, hi = sorted((a0 - a, a1 - a))
+    moves["ramp_ram"] = Move(p, (0, -1, 0), "turn", lo, hi, title="Ramp cylinders: turn")
+    v = (math.cos(math.radians(a)), 0.0, math.sin(math.radians(a)))
+    moves["ramp_rod"] = Move(p, v, "slide", short - long, full - long, on="ramp_ram", title="Ramp cylinders: rods")
 
 
 def ramp_box(b, up, pose):
@@ -384,9 +433,9 @@ def marks(b, name, port, parts, tree):
     for s in (1, -1):
         zone = lambda f, z: F.on_side(tree, X(f), z, s)                                               # noqa: E731, B023
         parts += K.letters(name, .32 * min(1.0, shares(b.L)[1]), zone(17.25, 1.42), "mark", "NAME", bold=.22, off=.012, cell=.12)
-        parts += F.draught_marks(tree, X(1.6), -1.50, 1.0, s) + F.draught_marks(tree, X(17.0), -1.50, 1.0, s)
+        parts += F.draught_marks(tree, X(gap(b, 2.0, .2)), -1.50, .80, s) + F.draught_marks(tree, X(gap(b, 16.6, .2)), -1.50, .80, s)
         ring = [(.14 * math.cos(a), .14 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)]          # her load line's ring
-        c = zone(10.2, .30)
+        c = zone(gap(b, 10.2, .30), .30)
         out = m3.CrossSection([ccw(E(ring))]) - m3.CrossSection([ccw(E(ring) * .80)])
         parts += K._laid(c, out, "mark", .003, "MARKING", .3) + K.patch(c, [(-.21, -.014), (.21, -.014), (.21, .014), (-.21, .014)], "mark", .004)
     parts += K.letters(name, .24, F.on_stern(tree, 0, 1.44), "mark", "NAME", bold=.22, off=.012, cell=.12) + K.letters(port, .15, F.on_stern(tree, 0, 1.12), "mark", "NAME", bold=.22, off=.012, cell=.12)
@@ -781,8 +830,12 @@ def _vehicle(v):
     parts = []
     if not n:
         return Model([])
+    fine = K.close()
     with kit.at_level("light" if light() else "near"):
         m = _van("light")
+        wheels = ("TYRE", "RIM", "HUB CAP")                                                              # (round wheels: they stand at eye height)
+        if fine:
+            m = Model([*(p for p in m.parts if p.name not in wheels), *(p for p in _van("near").parts if p.name in wheels)])
     P = np.concatenate([p.V for p in m.parts])
     mid = E([(P[:, 0].min() + P[:, 0].max()) / 2, 0, P[:, 2].min() - .005])
     body = ("white", "band", "orange")
@@ -792,9 +845,11 @@ def _vehicle(v):
             mat = body[i % 3] if p.mat == "body" else PAINT.get(p.mat, "black")
             parts.append(Part("VEHICLE " + p.name, mat, p.V - mid + at, p.T, p.N))
         if not light():
-            for x in (-1.65, 1.9):
+            for x, d in ((-.75, -.55), (1.0, .55)):                                                              # from the sills between the wheels, out to eyes in the deck, a ratchet in each
                 for s in (-1, 1):
-                    parts += [tube("LASHING STRAP", "signal", [at + [x, s * .88, .42], at + [x + (.75 if x > 0 else -.75), s * 1.14, .03]], .016, 4)]
+                    q0, q1 = at + [x, s * .97, .30], at + [x + d * .62, s * 1.19, .035]
+                    c, e = q0 + (q1 - q0) * .45, q0 + (q1 - q0) * .62
+                    parts += [tube("LASHING STRAP", "signal", [q0, q1], .018, 4, flat=.35), tube("LASHING RATCHET", "steel", [c, e], .026, 5), cyl("LASHING EYE", "steel", q1 - [0, 0, .035], q1 + [0, 0, .012], .055, by(14, 9, 5))]
     return Model(parts)
 
 
@@ -812,6 +867,6 @@ MODULES = (
           fields=(Number("long", "Length", 3.3, 9.0, .01, "m", True, "House"), Number("wide", "Breadth", 2.2, 3.4, .01, "m", True, "House"), Number("across", "Beside her middle, to port", -4, 4, .01, "m", True, "House"),
                   Number("high", "Floor of the wheelhouse over the deck", 2.2, 5.0, .01, "m", True, "House"), pick("mast", "Mast", (("tall", "Tall"), ("short", "Short", .5)), "House"), pick("helm", "Someone at the wheel", (("yes", "Yes"), ("no", "No", .5)), "House")),
           auto={"long": lambda f: house_long(f["length"]), "wide": lambda f: 2.7 if f["beam"] >= 6.6 else 2.3, "high": lambda f: house_high(f["length"]), "across": lambda f: f["beam"] / 2 - .2 - .30 - 1.35 if f["beam"] >= 6.6 else 0.0}),
-    Load("deck_vans", "Vans", _vehicle, rooms=_van_rooms, asks=("bed", "wide"), ships=SHIPS, weight=0, once=True, size=lambda v: (6.05 if _vans(v) else 0.0, max(0.0, 2.75 * _vans(v) - .28), 2.65), mass=lambda v: 2.8 * _vans(v), high=lambda v: .9, far="white", limits=(26000, 14000, 900),
+    Load("deck_vans", "Vans", _vehicle, rooms=_van_rooms, asks=("bed", "wide"), ships=SHIPS, weight=0, once=True, size=lambda v: (6.05 if _vans(v) else 0.0, max(0.0, 2.75 * _vans(v) - .28), 2.65), mass=lambda v: 2.8 * _vans(v), high=lambda v: .9, far="white", limits=(54000, 14000, 900),
          fields=(Number("count", "How many side by side", 1, 2, 1, "", True, "Load"),), auto={"count": lambda f: 1}),
 )
