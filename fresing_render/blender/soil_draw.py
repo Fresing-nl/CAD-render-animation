@@ -22,11 +22,14 @@ import bpy
 import numpy as np
 
 from ..core import soil as C
+from ..core import soil_look as CL
 from ..core import terrain as T
 from . import ground_looks as GL
 from . import live_made
+from .soil_look import material
 
 COLL = "FR live ground"
+FLOOR = "FR live ground floor"      # the bed's modifier: the ocean floor's look
 TAG = "fr_soil"                    # on the collection: its scene's name; on its objects: what each one is
 TILE_NAME = ".FR live ground"      # (a name with a dot stays out of Blender's lists)
 N = C.TILE + 1                     # points along a tile's side: the last one is the next tile's first
@@ -35,62 +38,12 @@ MOD = "FR live ground"
 HOLE = "FR live ground hole"
 CUT = "FR live ground cut"
 NUDGE = 2.4e-7
-VERSION = 1
+VERSION = 3
+RIPPLES = 0.25                     # m the cut stands over a seabed: its ripples are up to 0.15 m high
+BANDS = 3                          # a tile's picture: its heights, over them its marks (task 0861c), over those its slots' walls (0920)
+ROWS = BANDS * N
+WALL = 0.55                        # ``fr_soil`` on a slot's wall: cut, firm
 BLOCKS = 6                         # of a look picture: fr_tz0, fr_tz1, fr_tt, fr_tv, wet, the faces' materials
-LOOSE = 0.10                       # m of loose soil that looks loose all through
-
-COLOURS = {                        # firm, loose (linear), roughness, grain per metre, bump
-    "Dry sand": ((0.46, 0.35, 0.21), (0.60, 0.47, 0.30), 0.95, 140.0, 0.25),
-    "Wet sand": ((0.22, 0.155, 0.090), (0.30, 0.215, 0.13), 0.72, 110.0, 0.35),
-    "Clay": ((0.185, 0.115, 0.070), (0.245, 0.16, 0.10), 0.80, 28.0, 0.70),
-    "Gravel": ((0.23, 0.215, 0.195), (0.34, 0.32, 0.29), 0.90, 45.0, 1.00),
-    "Mud": ((0.085, 0.060, 0.040), (0.115, 0.082, 0.056), 0.38, 14.0, 0.40),
-}
-
-
-# ---------------------------------------------------------------------------------------------------- the material
-
-def material(kind: str, dug: bool = False):
-    """The plain earth of a soil (task 0861c makes the real looks): loose soil lighter, wide patches, fine grain. ``dug``:
-    the same look, only darker in the solid view, so a trench shows there."""
-    name = f"FR live ground – {kind.lower()}{' (dug)' if dug else ''}"
-    m = bpy.data.materials.get(name)
-    if m is not None and m.library is None and m.get(TAG) == VERSION:
-        return m
-    if m is None or m.library is not None:
-        m = live_made.made("materials", bpy.data.materials.new(name))
-    m[TAG] = VERSION
-    firm, loose, rough, grain, bump = COLOURS[kind]
-    m.diffuse_color = (*((0.33 if dug else 0.5) * (a + b) for a, b in zip(firm, loose)), 1.0)
-    m.use_nodes = True
-    m.node_tree.nodes.clear()
-    b = GL.Nodes(m.node_tree)
-    pos = b.new("ShaderNodeNewGeometry").outputs["Position"]
-
-    def noise(scale, detail):
-        n = b.new("ShaderNodeTexNoise")
-        n.inputs["Scale"].default_value = scale
-        n.inputs["Detail"].default_value = detail
-        b.links.new(pos, n.inputs["Vector"])
-        return n.outputs[0]
-    fine, wide = noise(grain, 3.0), noise(1.7, 3.0)
-    much = b.attribute("fr_soil").outputs["Fac"]
-    much = b.math("MULTIPLY_ADD", much, 2.0, -1.0, clamp=True)
-    much = b.math("ADD", b.math("MULTIPLY", much, 0.8), b.math("MULTIPLY_ADD", wide, 0.9, -0.35), clamp=True)
-    col = b.mix("RGBA", much, (*firm, 1.0), (*loose, 1.0))
-    tone = b.math("MULTIPLY_ADD", fine, 0.7, 0.65)
-    col = b.vec("SCALE", col, scale=tone)
-    sh = b.new("ShaderNodeBsdfPrincipled")
-    b.links.new(col, sh.inputs["Base Color"])
-    sh.inputs["Roughness"].default_value = rough
-    sh.inputs["Specular IOR Level"].default_value = 0.25
-    bm = b.new("ShaderNodeBump")
-    bm.inputs["Strength"].default_value = bump
-    bm.inputs["Distance"].default_value = 0.35 / grain
-    b.links.new(fine, bm.inputs["Height"])
-    b.links.new(bm.outputs[0], sh.inputs["Normal"])
-    b.links.new(sh.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
-    return m
 
 
 # ---------------------------------------------------------------------------------------------------- the node trees
@@ -164,10 +117,14 @@ def _xyz(b, x, y, z):
     return c.outputs[0]
 
 
-def _tile_nodes(look: bool):
+def _tile_nodes(look: bool, floor: bool = False):
     def build(b):
         gi = b.new("NodeGroupInput", -900)
-        t = _picture(b, gi.outputs["Picture"], _named(b, "fr_uv", "FLOAT_VECTOR"))
+        uv = _named(b, "fr_uv", "FLOAT_VECTOR")
+
+        def band(k: int):
+            return _picture(b, gi.outputs["Picture"], b.vec("MULTIPLY_ADD", uv, (1.0, 1.0 / BANDS, 1.0), (0.0, k / BANDS, 0.0)))
+        t = band(0)
         rgb = b.new("FunctionNodeSeparateColor")
         b.links.new(t.outputs["Color"], rgb.inputs[0])
         what = t.outputs["Alpha"]
@@ -183,6 +140,50 @@ def _tile_nodes(look: bool):
         b.links.new(put.outputs[0], way.inputs["Mesh"])
         b.put(way.inputs["Custom Normal"], b.vec("NORMALIZE", _xyz(b, rgb.outputs[1], rgb.outputs[2], 1.0)))
         geo = way.outputs[0]
+        # task 0920: a tile with a slot goes a longer way – its points on the wall, sharp edges, no step where a wall turns
+        slots = band(2)
+        wall = b.new("FunctionNodeSeparateColor")
+        b.links.new(slots.outputs["Color"], wall.inputs[0])
+        most = b.new("GeometryNodeAttributeStatistic")
+        b.links.new(gi.outputs["Geometry"], most.inputs["Geometry"])
+        b.put(most.inputs["Attribute"], slots.outputs["Alpha"])
+        has = b.math("GREATER_THAN", most.outputs["Max"], 0.5)
+
+        def either(plain, slotted):
+            n = b.new("GeometryNodeSwitch")
+            n.input_type = "GEOMETRY"
+            b.put(n.inputs["Switch"], has)
+            b.links.new(plain, n.inputs["False"])
+            b.links.new(slotted, n.inputs["True"])
+            return n.outputs[0]
+
+        def on_face(value):
+            n = b.new("GeometryNodeFieldOnDomain")
+            n.data_type, n.domain = "FLOAT" if value is not None else "FLOAT_VECTOR", "FACE"
+            if value is not None:
+                b.put(n.inputs[0], value)
+            else:
+                true = b.new("GeometryNodeInputNormal")
+                b.links.new(true.outputs["True Normal"], n.inputs[0])
+            return n.outputs[0]
+        part = on_face(wall.outputs[2])                                # how much of a face lies in the slot: a wall is some of each
+        steep = b.math("MULTIPLY", b.math("GREATER_THAN", part, 0.01), b.math("LESS_THAN", part, 0.99))
+        aside = b.new("GeometryNodeSetPosition")
+        b.links.new(put.outputs[0], aside.inputs["Geometry"])
+        b.put(aside.inputs["Offset"], _xyz(b, wall.outputs[0], wall.outputs[1], 0.0))
+        split = b.new("GeometryNodeTriangulate")
+        b.links.new(aside.outputs[0], split.inputs[0])
+        b.put(split.inputs["Selection"], steep)
+        split.inputs["Quad Method"].default_value = "Shortest Diagonal"
+        flat = b.new("GeometryNodeSetMeshNormal")
+        flat.mode, flat.domain = "FREE", "CORNER"
+        b.links.new(split.outputs[0], flat.inputs["Mesh"])
+        which = b.new("GeometryNodeSwitch")
+        which.input_type = "VECTOR"
+        b.put(which.inputs["Switch"], steep)
+        b.links.new(b.vec("NORMALIZE", _xyz(b, rgb.outputs[1], rgb.outputs[2], 1.0)), which.inputs["False"])
+        b.links.new(on_face(None), which.inputs["True"])
+        b.links.new(which.outputs[0], flat.inputs["Custom Normal"])
 
         def store(name, value, kind="FLOAT"):
             nonlocal geo
@@ -192,7 +193,25 @@ def _tile_nodes(look: bool):
             b.links.new(geo, s.inputs["Geometry"])
             b.put(s.inputs["Value"], value)
             geo = s.outputs[0]
-        store("fr_soil", b.math("MULTIPLY_ADD", what, 0.5, -0.5, clamp=True))       # 0 as it was, 0.5 … 1 dug (loose)
+        dug = b.math("MULTIPLY_ADD", what, 0.5, -0.5, clamp=True)                   # 0 as it was, 0.5 … 1 dug (loose)
+        store("fr_soil", dug)
+        cut = flat.outputs[0]
+        for name, value in (("fr_soil", b.mix("FLOAT", steep, dug, WALL)), ("fr_slot", steep)):
+            s = b.new("GeometryNodeStoreNamedAttribute")
+            s.data_type, s.domain = "FLOAT", "CORNER"                  # (a wall's own colour goes up to its edge and stops there)
+            s.inputs["Name"].default_value = name
+            b.links.new(cut, s.inputs["Geometry"])
+            b.put(s.inputs["Value"], value)
+            cut = s.outputs[0]
+        geo = either(geo, cut)
+        # task 0861c: the print there (along, across, how clear; which) and how much of the soil came up from below the water
+        m = band(1)
+        sep = b.new("FunctionNodeSeparateColor")
+        b.links.new(m.outputs["Color"], sep.inputs[0])
+        which = b.math("FLOOR", b.math("MULTIPLY", sep.outputs[2], 0.5))
+        store("fr_mark", _xyz(b, sep.outputs[0], sep.outputs[1], b.math("MULTIPLY_ADD", which, -2.0, sep.outputs[2])), "FLOAT_VECTOR")
+        store("fr_tread", which)
+        store("fr_damp", m.outputs["Alpha"])
         if look:
             pic = gi.outputs["Look"]
             info = b.new("GeometryNodeImageInfo")
@@ -235,6 +254,14 @@ def _tile_nodes(look: bool):
             b.put(slot.inputs["Selection"], b.math("GREATER_THAN", _named(b, "fr_soil"), 0.01))
             slot.inputs["Material Index"].default_value = 1
             geo = slot.outputs[0]
+            if floor:                                                  # what is not dug has the ocean floor's patches and ripples
+                from . import ocean_floor
+                n = b.new("GeometryNodeGroup")
+                n.node_tree = ocean_floor._live_tile_group()
+                b.links.new(geo, n.inputs["Geometry"])
+                for name in ("Shift", "Wide", *ocean_floor._PLACE_INS):
+                    b.links.new(gi.outputs[name], n.inputs[name])
+                geo = n.outputs[0]
         b.links.new(geo, b.new("NodeGroupOutput").inputs[0])
     return build
 
@@ -254,9 +281,9 @@ def _hole_nodes(b) -> None:
     b.links.new(gone.outputs[0], b.new("NodeGroupOutput").inputs[0])
 
 
-def _cut_nodes(b) -> None:
+def _cut_nodes(b, floor=None, gi=None) -> None:
     """A floor of any shape loses what lies in the box (one evaluation, when the box changes)."""
-    gi = b.new("NodeGroupInput", -900)
+    gi = gi or b.new("NodeGroupInput", -900)
     cube = b.new("GeometryNodeMeshCube")
     cube.inputs["Size"].default_value = (1.0, 1.0, 1.0)
     put = b.new("GeometryNodeTransform")
@@ -268,7 +295,7 @@ def _cut_nodes(b) -> None:
     b.links.new(gi.outputs["Size"], put.inputs["Scale"])
     cut = b.new("GeometryNodeMeshBoolean")
     cut.operation, cut.solver = "DIFFERENCE", "FLOAT"
-    b.links.new(gi.outputs["Geometry"], cut.inputs[0])
+    b.links.new(floor or gi.outputs["Geometry"], cut.inputs[0])
     mark = b.new("GeometryNodeStoreNamedAttribute")
     mark.data_type, mark.domain = "BOOLEAN", "FACE"
     mark.inputs["Name"].default_value, mark.inputs["Value"].default_value = "fr_box", True
@@ -296,7 +323,35 @@ def _trim_nodes(b) -> None:
     b.links.new(gone.outputs[0], b.new("NodeGroupOutput").inputs[0])
 
 
-def tile_group(look: bool):
+def _level_nodes(b) -> None:
+    """A rippled seabed runs flat towards the box (its last 2.5 m) before it is cut there: no ledge round the bed."""
+    gi = b.new("NodeGroupInput", -900)
+    pos = b.new("GeometryNodeInputPosition").outputs[0]
+    d = b.new("ShaderNodeSeparateXYZ")
+    half = b.vec("SCALE", gi.outputs["Size"], scale=0.5)
+    b.links.new(b.vec("SUBTRACT", b.vec("ABSOLUTE", b.vec("SUBTRACT", pos, gi.outputs["Middle"])), half), d.inputs[0])
+    away = b.new("ShaderNodeMapRange")
+    away.interpolation_type = "SMOOTHSTEP"
+    away.inputs["From Max"].default_value = 2.5
+    b.links.new(b.math("MAXIMUM", d.outputs[0], d.outputs[1]), away.inputs["Value"])
+    p, m, h = b.new("ShaderNodeSeparateXYZ"), b.new("ShaderNodeSeparateXYZ"), b.new("ShaderNodeSeparateXYZ")
+    b.links.new(pos, p.inputs[0])
+    b.links.new(gi.outputs["Middle"], m.inputs[0])
+    b.links.new(half, h.inputs[0])
+    level = b.math("SUBTRACT", b.math("ADD", m.outputs[2], h.outputs[2]), RIPPLES)
+    z = b.math("ADD", level, b.math("MULTIPLY", b.math("SUBTRACT", p.outputs[2], level), away.outputs[0]))
+    put = b.new("GeometryNodeSetPosition")
+    b.links.new(gi.outputs["Geometry"], put.inputs["Geometry"])
+    b.links.new(_xyz(b, p.outputs[0], p.outputs[1], z), put.inputs["Position"])
+    _cut_nodes(b, put.outputs[0], gi)
+
+
+def tile_group(look: bool, floor: bool = False):
+    if floor:
+        from . import ocean_floor
+        return _group("FR live ground on the ocean floor", (("Picture", "Image"), ("Shift", "Vector"), ("Wide", "Float"),
+                                                            *((n, "Float") for n in ocean_floor._PLACE_INS)),
+                      _tile_nodes(False, True))
     if look:
         return _group("FR live ground on a terrain", (("Picture", "Image"), ("Look", "Image")), _tile_nodes(True))
     return _group("FR live ground tile", (("Picture", "Image"),), _tile_nodes(False))
@@ -306,8 +361,10 @@ def hole_group():
     return _group(HOLE, (("Picture", "Image"), ("Origin", "Vector"), ("Size", "Vector"), ("Nudge", "Object")), _hole_nodes)
 
 
-def cut_group(fine: bool = False):
+def cut_group(fine: bool = False, seabed: bool = False):
     where = (("Middle", "Vector"), ("Size", "Vector"), ("Turn", "Vector"))
+    if seabed and not fine:
+        return _group(CUT + " (seabed)", where, _level_nodes)
     return _group(CUT + " (fine)", where, _trim_nodes) if fine else _group(CUT, where, _cut_nodes)
 
 
@@ -435,10 +492,28 @@ def _tile_mesh(me, cell: float) -> None:
     me[TAG] = float(cell)
 
 
+def _floor_of(seabed) -> dict:
+    """The numbers of the detailed ocean floor's look ({}: the seabed is a plain one, or there is none)."""
+    from . import ocean_floor
+    got = ocean_floor.values_of(seabed)
+    return {n: got[n] for n in ocean_floor._PLACE_INS} if got else {}
+
+
+def at_rest(ob):
+    """Where an object stands in the world, without what it follows (a seabed that slides under a ship)."""
+    M = ob.matrix_basis.copy()
+    while ob.parent is not None:
+        M = ob.parent.matrix_basis @ ob.matrix_parent_inverse @ M
+        ob = ob.parent
+    return M.translation
+
+
 class Pool:
     """The tile objects of a scene. ``of`` = tile -> object number; the numbers are the order they were made in."""
 
-    def __init__(self, scene, cell: float, z0: float, kind: str, mats=()):
+    def __init__(self, scene, cell: float, z0: float, kind: str, mats=(), seabed=None):
+        self.seabed = seabed                       # (the seabed's object, when this is the seabed: not dug, it looks as that)
+        self.floor = _floor_of(seabed)
         self.scene, self.cell, self.z0 = scene, float(cell), float(z0)
         self.look = bool(mats)
         self.coll = home(scene)
@@ -464,7 +539,8 @@ class Pool:
             ids = _ids(m.node_group) if m.node_group is not None else {}
             p = getattr(m.properties.inputs, ids["Picture"]).value if "Picture" in ids else None
             q = getattr(m.properties.inputs, ids["Look"]).value if "Look" in ids else None
-            self.pics.append(own(p) or picture(TILE_NAME, N, N))
+            self.pics.append(own(p) or picture(TILE_NAME, N, ROWS))
+            fit(self.pics[-1], N, ROWS)
             self.looks.append(own(q))
         self.mesh = self.obs[0].data if self.obs else None
 
@@ -481,7 +557,8 @@ class Pool:
 
     def materials(self, kind: str, mats) -> None:
         """Slot 0 the soil, then the terrain's (what is not dug keeps its look); on a bed slot 1 = where it is dug."""
-        want = [material(kind), *(mats if self.look else (material(kind, True),))]
+        over = next((m for m in mats if GL.mixer(m) is not None), None) if self.look else None
+        want = [material(kind, over=over, bed=self.seabed), *(mats if self.look else (material(kind, True, bed=self.seabed),))]
         me = self.mesh
         while len(me.materials) > len(want):
             me.materials.pop()
@@ -496,30 +573,39 @@ class Pool:
         if n <= len(self.obs):
             return False
         n = max(n, min(2 * len(self.obs), len(self.obs) + 256), 32)
-        g = tile_group(self.look)
+        g = tile_group(self.look, bool(self.floor))
         for i in range(len(self.obs), n):
             ob = live_made.made("objects", bpy.data.objects.new(f"{COLL} {i + 1}", self.mesh))
             ob[TAG] = i
             ob.hide_select = True
             m = ob.modifiers.new(MOD, "NODES")
             m.show_expanded = False
-            im = picture(f"{TILE_NAME} {i + 1}", N, N)
+            im = picture(f"{TILE_NAME} {i + 1}", N, ROWS)
             self.obs.append(ob)
             self.pics.append(im)
             self.looks.append(picture(f"{TILE_NAME} look {i + 1}", 3, 3 * BLOCKS) if self.look else None)
-            give(m, g, {"Picture": im, **({"Look": self.looks[i]} if self.look else {})})
+            give(m, g, {"Picture": im, **({"Look": self.looks[i]} if self.look else {}), **self.floor})
             self.coll.objects.link(ob)
             self.free.insert(0, i)
         return True
 
     def fits(self) -> None:
         """Every object has the tree this ground wants (bed or terrain) and its pictures."""
-        g = tile_group(self.look)
+        g = tile_group(self.look, bool(self.floor))
         for i, ob in enumerate(self.obs):
             m = ob.modifiers.get(MOD) or ob.modifiers.new(MOD, "NODES")
             if self.look and self.looks[i] is None:
                 self.looks[i] = picture(f"{TILE_NAME} look {i + 1}", 3, 3 * BLOCKS)
-            give(m, g, {"Picture": self.pics[i], **({"Look": self.looks[i]} if self.look else {})})
+            give(m, g, {"Picture": self.pics[i], **({"Look": self.looks[i]} if self.look else {}), **self.floor, **self._shift(ob)})
+
+    def _shift(self, ob) -> dict:
+        """Where the object stands on the ocean floor."""
+        return {"Shift": tuple(ob.location - at_rest(self.seabed)), "Wide": C.TILE * self.cell} if self.floor else {}
+
+    def on_floor(self, seabed) -> None:
+        """The sea was made anew: another seabed under it, or another kind of floor."""
+        self.seabed, self.floor = seabed, _floor_of(seabed)
+        self.fits()
 
     def alive(self) -> bool:
         try:
@@ -533,7 +619,7 @@ class Pool:
         ob.scale.z = 1.0 if ob.scale.z != 1.0 else 1.0 + NUDGE
 
     def put(self, tile, data, look=None) -> bool:
-        """A tile's picture (N x N x 4, rows = y). False: no object is free."""
+        """A tile's picture (ROWS x N x 4, rows = y; ``numbers``). False: no object is free."""
         i = self.of.get(tile)
         if i is None:
             if not self.free:
@@ -542,6 +628,9 @@ class Pool:
             s = C.TILE * self.cell
             ob = self.obs[i]
             ob.location = (tile[0] * s, tile[1] * s, self.z0)
+            if self.floor:
+                m = ob.modifiers[MOD]
+                give(m, m.node_group, self._shift(ob))
             if look is not None:
                 self.put_look(tile, look)
         self.pics[i].pixels.foreach_set(data.ravel())
@@ -566,21 +655,41 @@ class Pool:
             self.drop(t)
 
 
-def numbers(field, tile, slopes=None) -> np.ndarray:
-    """A tile's picture: height less ``z0``, normal x and y (over z), and 1 = as it was, 2 … 3 = dug (how loose)."""
+def numbers(field, tile, slopes=None, marks=None, shapes: dict | None = None) -> np.ndarray:
+    """A tile's picture. First N rows: height less ``z0`` (loose soil a little uneven: ``core/soil_look``), normal x and y (over z),
+    and what lies there (``core/soil_look.covered``: 1 as it was, up to 2 a thin layer, 2 … 3 dug, how loose). The next N:
+    ``marks(tile, heights)`` = metres along and across a print, 2 x which one + how clear, how much came up from the water. ``shapes``: takes the tile's (heights drawn, loose
+    soil) for the crumbs. The last N (task 0920): metres in x and y onto a slot's standing wall, 1 inside the slot, 1 = this tile has one."""
     n = C.TILE
-    S, L = field.read(tile[0] * n - 1, tile[1] * n - 1, N + 2, N + 2)
-    U = field.read_undug(tile[0] * n - 1, tile[1] * n - 1, N + 2, N + 2)
+    i0, j0 = tile[0] * n - 1, tile[1] * n - 1
+    S, L = field.read(i0 - 2, j0 - 2, N + 6, N + 6)
+    S, L = S[2:-2, 2:-2], CL.beside(L, field.cell)
+    U = field.read_undug(i0, j0, N + 2, N + 2)
+    out = np.zeros((ROWS, N, 4), np.float32)
+    out[:N, :, 3] = CL.covered((S - U)[1:-1, 1:-1], L[1:-1, 1:-1])
+    if marks is not None:
+        marks(tile, S[1:-1, 1:-1], out[N:2 * N])
+    S = S + CL.uneven(field.soil.name, L, i0, j0, field.cell)
+    if shapes is not None:
+        shapes[tile] = S, L
     D = S - U
-    out = np.empty((N, N, 4), np.float32)
-    out[..., 0] = S[1:-1, 1:-1]
+    out[:N, :, 0] = S[1:-1, 1:-1]
     k = -0.5 / field.cell
-    out[..., 1] = (D[1:-1, 2:] - D[1:-1, :-2]) * k
-    out[..., 2] = (D[2:, 1:-1] - D[:-2, 1:-1]) * k
+    walls = field.walls(i0 + 1, j0 + 1, N, N) if field.slots else None
+    if walls is None:
+        out[:N, :, 1] = (D[1:-1, 2:] - D[1:-1, :-2]) * k
+        out[:N, :, 2] = (D[2:, 1:-1] - D[:-2, 1:-1]) * k
+    else:
+        on = field.read_slots(i0, j0, N + 2, N + 2)[3] != 0
+        w = out[2 * N:]
+        w[..., 0], w[..., 1], w[..., 2], w[..., 3] = *walls, on[1:-1, 1:-1], 1.0
+        mid = (slice(1, -1), slice(1, -1))
+        for c, a, z in ((1, (mid[0], slice(None, -2)), (mid[0], slice(2, None))), (2, (slice(None, -2), mid[1]), (slice(2, None), mid[1]))):
+            sa, sz = on[a] == on[mid], on[z] == on[mid]                # (a slope is not taken across a wall)
+            rise = np.where(sz, D[z] - D[mid], 0) + np.where(sa, D[mid] - D[a], 0)
+            out[:N, :, c] = rise * np.where(sa & sz, k, 2 * k)
     if slopes is not None:
-        out[..., 1:3] += slopes
-    dug = (np.abs(D) > 5e-4) | (L > 5e-4)
-    out[..., 3] = np.where(dug[1:-1, 1:-1], 2.0 + np.minimum(L[1:-1, 1:-1] / LOOSE, 1.0), 1.0)
+        out[:N, :, 1:3] += slopes
     return out
 
 
@@ -804,8 +913,9 @@ class Bed:
     """The flat ground under the machine where there is no terrain: one face a tile, sloping down at its edges, a hole
     where tiles are drawn. ``rect`` = (first, last + 1) tiles along x and y."""
 
-    def __init__(self, scene, size: float, z: float, kind: str):
-        self.scene, self.size, self.z = scene, size, z
+    def __init__(self, scene, size: float, z: float, kind: str, seabed=None):
+        self.scene, self.size, self.z, self.seabed = scene, size, z, seabed
+        self.floor = _floor_of(seabed)
         self.rect = None
         self.px = None
         c = home(scene)
@@ -828,7 +938,7 @@ class Bed:
         self.materials(kind)
 
     def materials(self, kind: str) -> None:
-        me, m = self.ob.data, material(kind)
+        me, m = self.ob.data, material(kind, bed=self.seabed)
         if not len(me.materials):
             me.materials.append(m)
         elif me.materials[0] != m:
@@ -836,11 +946,13 @@ class Bed:
 
     def cover(self, rect, down: float) -> bool:
         """The bed over ``rect``; ``down`` = how far its edge slopes down (to the floor under it)."""
-        key = (*rect, round(down, 4))
+        # on the detailed ocean floor it has points enough for that floor's patches (a very long bed fewer)
+        fine = 1 if not self.floor else max(1, min(4, int((40000 / max((rect[1] - rect[0]) * (rect[3] - rect[2]), 1)) ** 0.5)))
+        key = (*rect, round(down, 4), fine)
         if self.rect == key and len(self.ob.data.vertices):
             return False
         a, b, c, d = rect
-        nx, ny, s = b - a, d - c, self.size
+        nx, ny, s = (b - a) * fine, (d - c) * fine, self.size / fine
         y, x = np.mgrid[:ny + 1, :nx + 1]
         co = np.c_[x.ravel() * s, y.ravel() * s, np.zeros(x.size)]
         n = nx + 1
@@ -870,14 +982,43 @@ class Bed:
         for k, m in enumerate(mats):
             if k >= len(me.materials):
                 me.materials.append(m)
+        # (flat faces: smoothed with its sloping foot, the bed's last metre was shaded darker or lighter – a line on the seabed)
+        sharp = me.attributes.get("sharp_face") or me.attributes.new("sharp_face", "BOOLEAN", "FACE")
+        sharp.data.foreach_set("value", np.ones(len(f), bool))
+        if self.seabed is not None:                               # (its few mm of foot over the seabed take the light as the seabed does)
+            me.normals_split_custom_set([(0.0, 0.0, 1.0)] * f.size)
+        rim_ = me.attributes.new("fr_rim", "FLOAT", "POINT")               # 1 at the foot: there it thins out (soil_look)
+        rim_.data.foreach_set("value", np.r_[np.zeros(len(co) - len(edge)), np.ones(len(edge))].astype(np.float32))
+        s = self.size
         self.ob.location = (a * s, c * s, self.z)
         self.rect = key
-        w, h = max(nx, 1), max(ny, 1)
+        w, h = max(b - a, 1), max(d - c, 1)
         fit(self.im, w, h)
         self.px = np.zeros((h, w, 4), np.float32)
         give(self.mod, hole_group(), {"Picture": self.im, "Origin": (0.0, 0.0, 0.0), "Size": (w * s, h * s, 1.0),
                                       "Nudge": self.holes.nudger()})
+        self.looks()
         return True
+
+    def looks(self) -> None:
+        """The ocean floor's patches and ripples on the bed."""
+        from . import ocean_floor
+        m = self.ob.modifiers.get(FLOOR)
+        if not self.floor:
+            if m is not None:
+                self.ob.modifiers.remove(m)
+            return
+        if m is None:
+            m = self.ob.modifiers.new(FLOOR, "NODES")
+            m.show_expanded = False
+        give(m, ocean_floor._live_look_group(), {**self.floor, "Shift": tuple(self.ob.location - at_rest(self.seabed))})
+
+    def on_floor(self, seabed) -> None:
+        """The sea was made anew: another seabed under it, or another kind of floor."""
+        self.seabed, self.floor = seabed, _floor_of(seabed)
+        if self.rect is not None:
+            self.cover(self.rect[:4], self.rect[4])
+            self.looks()
 
     def alive(self) -> bool:
         try:
@@ -905,7 +1046,7 @@ class Bed:
 # ---------------------------------------------------------------------------------------------------- floors make room
 
 UNDER = 50.0                       # m under the bed that are cut free
-NOT_FLOOR = {"sea", "sea_cut", "hull_foam", "spray", "photo_dome", "soil", "lights", "root", "stones", "floor_ways"}
+NOT_FLOOR = {"sea", "sea_cut", "hull_foam", "spray", "photo_dome", "soil", "lights", "root", "floor_ways"}
 
 
 def _floors(scene) -> list:
@@ -920,6 +1061,17 @@ def _floors(scene) -> list:
         c = None
     out += [ob for ob in c.objects if ob.get("fr_ws_part")] if c is not None else []
     return [ob for ob in out if ob is not None and ob.type == "MESH" and scene.objects.get(ob.name) == ob]
+
+
+def _is_seabed(ob) -> bool:
+    from . import surroundings
+    return ob.get(surroundings.TAG) == "seabed"
+
+
+def _is_stones(ob) -> bool:
+    """The plain seabed's stones, one mesh: those on the bed would hang over a trench."""
+    from . import surroundings
+    return ob.get(surroundings.TAG) == "stones"
 
 
 def _stands(ob) -> np.ndarray:
@@ -941,7 +1093,8 @@ def make_room(scene, rect, level: float) -> int:
     for ob in _floors(scene):
         m = ob.modifiers.get(CUT)
         M = _stands(ob)
-        fine = any(k.type == "NODES" and k.name != CUT for k in ob.modifiers)
+        stones = _is_stones(ob)
+        fine = stones or any(k.type == "NODES" and k.name != CUT for k in ob.modifiers)
         hit = False
         if rect is not None:
             b = np.array([tuple(q) for q in ob.bound_box]) @ M[:3, :3].T + M[:3, 3]
@@ -950,15 +1103,16 @@ def make_room(scene, rect, level: float) -> int:
                    and lo[2] < level + 0.05 and hi[2] > level - UNDER)
         if hit:
             from mathutils import Matrix, Vector
-            inset = 0.25 if fine else 0.01
-            size = Vector((max(rect[1] - rect[0] - 2 * inset, 0.01), max(rect[3] - rect[2] - 2 * inset, 0.01), UNDER + 0.05))
-            mid = Vector(((rect[0] + rect[1]) / 2, (rect[2] + rect[3]) / 2, level - UNDER / 2 + 0.025))
+            inset = 0.25 if fine and not stones else 0.01
+            over = RIPPLES if fine or _is_seabed(ob) else 0.05         # (a seabed's ripples stand up to 0.15 m over the bed)
+            size = Vector((max(rect[1] - rect[0] - 2 * inset, 0.01), max(rect[3] - rect[2] - 2 * inset, 0.01), UNDER + 2 * over))
+            mid = Vector(((rect[0] + rect[1]) / 2, (rect[2] + rect[3]) / 2, level - UNDER / 2))
             own = Matrix(M.tolist()).inverted_safe() @ Matrix.LocRotScale(mid, None, size)
             at, turn, big = own.decompose()
             if m is None:
                 m = ob.modifiers.new(CUT, "NODES")
                 m.show_expanded = False
-            give(m, cut_group(fine), {"Middle": tuple(at), "Size": tuple(big), "Turn": tuple(turn.to_euler())})
+            give(m, cut_group(fine, _is_seabed(ob)), {"Middle": tuple(at), "Size": tuple(big), "Turn": tuple(turn.to_euler())})
             n += 1
         elif m is not None:
             ob.modifiers.remove(m)

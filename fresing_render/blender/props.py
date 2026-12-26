@@ -1985,6 +1985,38 @@ class FRSoilPart(bpy.types.PropertyGroup):
     takes: FloatProperty(name="How much", default=100.0, min=0.0, max=100.0, step=500, precision=0, subtype="PERCENTAGE",
                          update=_soil_changed,
                          description="How much of the soil in its way is taken away. The rest heaps up beside it")
+    # task 0920: a deep, narrow slot (``core/soil.Slot``)
+    slot: BoolProperty(name="Digs a narrow slot", default=False, update=_soil_changed,
+                       description="For a digging chain or a box that cuts deep and narrow, 0.3 to 3 m wide and up to 10 m deep: the "
+                                   "walls stand upright, however deep, and the slot falls shut behind it. Without it a deep part "
+                                   "leaves a wide crater")
+    slot_width: FloatProperty(name="Width", default=0.0, min=0.0, soft_max=3.0, max=100.0, subtype="DISTANCE", unit="LENGTH",
+                              step=5, precision=3, update=_soil_changed,
+                              description="How wide the slot is. 0: as wide as the part itself")
+    slot_hold: FloatProperty(name="Stays open behind it for", default=0.0, min=0.0, soft_max=20.0, max=1000.0, subtype="DISTANCE",
+                             unit="LENGTH", step=10, precision=2, update=_soil_changed,
+                             description="How far behind the part the slot stays open: the length of the cable guide or box that "
+                                         "follows it. The guide itself is not ticked")
+    slot_within: FloatProperty(name="Falls shut within", default=6.0, min=0.0, soft_max=30.0, max=1000.0, subtype="DISTANCE",
+                               unit="LENGTH", step=10, precision=2, update=_soil_changed,
+                               description="Over how many metres of its way the slot falls shut behind it. While the machine stands "
+                                           "still the slot stays as it is")
+    slot_own: BoolProperty(name="Falls shut as the soil does", default=True, update=_soil_changed,
+                           description="Sand, gravel and mud fall shut behind the part, clay stays open. Untick it to choose how "
+                                       "much falls shut yourself")
+    slot_shuts: FloatProperty(name="How much falls shut", default=100.0, min=0.0, max=100.0, step=500, precision=0,
+                              subtype="PERCENTAGE", update=_soil_changed,
+                              description="100 %: shut, only a shallow dip is left. 0 %: the slot stays open")
+    slot_up: FloatProperty(name="Soil that comes up", default=10.0, min=0.0, max=100.0, step=100, precision=0,
+                           subtype="PERCENTAGE", update=_soil_changed,
+                           description="How much of the slot's soil the part brings up. The rest stays in the slot and fills it "
+                                       "again. What a slot that stays open has no room for comes up as well")
+    slot_heaps: EnumProperty(name="It goes to", default="BOTH", update=_soil_changed,
+                             items=[("BOTH", "Both sides", "A heap on each side of the slot", 0),
+                                    ("LEFT", "Left", "One heap, to the left of the way it goes", 1),
+                                    ("RIGHT", "Right", "One heap, to the right of the way it goes", 2),
+                                    ("AWAY", "Taken away", "No heap: the soil is carried off", 3)],
+                             description="Where the soil that comes up is put down")
 
 
 class FRSoilSettings(bpy.types.PropertyGroup):
@@ -2031,6 +2063,24 @@ class FRSoilSettings(bpy.types.PropertyGroup):
                                 ("COARSE", "Coarse (10 cm)", "For big machines", 3),
                                 ("ROUGH", "Rough (25 cm)", "For ship-sized buckets and long ways", 4)],
                          description="How fine the ground is worked out. Finer takes longer")
+    # task 0861c: how it looks
+    crumbs: BoolProperty(name="Crumbs and lumps", default=True, update=_soil_changed,
+                         description="Lays loose crumbs and lumps on the heaps and at the foot of the slopes, near the camera. "
+                                     "A render shows all of them, the 3D view only the larger ones")
+    water_on: BoolProperty(name="Ground water", default=False, update=_soil_changed,
+                           description="Below this height the soil is wet, dark and shining, and what is dug up from there "
+                                       "lies wet on the heap. Under the app's sea it is wet anyway")
+    water: FloatProperty(name="Height of the ground water", default=-0.5, subtype="DISTANCE", unit="LENGTH", step=5, precision=3,
+                         update=_soil_changed,
+                         description="How high the water stands in the ground, as a height in the scene (0 is the floor)")
+    dust: FloatProperty(name="Dust", default=40.0, min=0.0, max=100.0, step=500, precision=0, subtype="PERCENTAGE",
+                        update=_soil_changed,
+                        description="Dust where a part digs or drives in dry sand, dry clay or gravel. The wind of Weather & "
+                                    "time takes it along. 0 %: none. It makes a render slower")
+    sight: FloatProperty(name="Cloud sight", default=3.0, min=0.0, soft_max=10.0, max=100.0, subtype="DISTANCE",
+                         unit="LENGTH", step=10, precision=2, update=_soil_changed,
+                         description="How far you can see in the cloud of stirred-up soil under water: less is thicker. "
+                                     "0: no cloud. It drifts with the sea's current")
 
 
 def _anim_block_timing(self, context):
@@ -10270,7 +10320,7 @@ _uf.twins(FRCable, "distance", None, "a_free", "b_free")
 _uf.twins(FRJoint, "turning", "°/s", "real_turn")
 _uf.twins(FRJoint, "speed", "m/min", "real_slide")
 _uf.twins(FRDrive, "distance", "m", "radius")
-_uf.twins(FRSoilSettings, "distance", "m", "hard", "level")
+_uf.twins(FRSoilSettings, "distance", "m", "hard", "level", "water", "sight")
 _uf.twin(FRCable, "back_tension", "force", "kN")
 _uf.twin(FRCableRider, "at", "distance")
 _uf.twin(FRSpool, "wound", "distance", "m")
