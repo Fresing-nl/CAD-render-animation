@@ -340,7 +340,7 @@ locally first.
 
 # 0856d – Drag from the list with the ghost bar (brief 26 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running (26 Dec) · **Branch:** `claude/charming-cerf-mrh3gg`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec) · **Branch:** `claude/charming-cerf-mrh3gg`
 **Area:** new `blender/ops_add_drag.py`; `ui_add_list.py` (the row takes a press), additive in `blender/anim_bars.py` / `ops_anim_bars.py`; tests, a real-app test, tour, PC check, guide. **Not:** `key_states.py`'s rules, more rows (0856f), a drag out of other windows (later)
 
 Read `tasks/0856/BARS-API.md` ("The ghost bar") and `tasks/0856/LIST-API.md` first: every call is there.
@@ -355,3 +355,59 @@ Read `tasks/0856/BARS-API.md` ("The ghost bar") and `tasks/0856/LIST-API.md` fir
 
 **An independent tester** breaks it: a drag that ends outside the window, two presses, a row whose pose is deleted meanwhile, a film under Build, the smallest window.
 **Done when:** ten films made only by drags hold the same steps as the same films made by `K.add` · real mouse drags in the real app (Linux; Windows is the owner's try: steps in the report) · one green `[full run]`, `changes/0856d.md`, report with what 0856f needs, queued.
+
+## Report 0856d (26 Dec 2026)
+
+**What there is now.** In the left panel's **Add to the animation** you press a row, hold the button and pull it onto the time line. The ghost shows where it
+lands and what the moves beside it become, the words beside the mouse say the time ("Low at 8 s · the move takes 2 s · instead of …"). Let go: it is there, the film is
+built, one Ctrl+Z takes it off. A click works as before. All rows can be dragged, also a second button ("Fade", "Together"); a saved scene, a
+label, a card or music shows a line at the moment. All the owner's ★ picks are in.
+
+**How.** The rows stay ordinary buttons. Blender's Python cannot ask where a button is, and a held button tells nobody anything, so each row
+carries a small mark that the panel's drawing finds and paints over before it is seen; the drag knows its rows by that. When the marks cannot be read, the rows are
+plain buttons again and only the drag is gone. Notes: `tasks/layout/0856d.md`.
+
+**Measured (this 4-core Linux machine, software graphics).**
+
+| What | Number |
+| --- | --- |
+| What a mouse move of the drag costs beside 25,027 objects and 60 steps (75 moves in each view) | 2.4 ms on average; the slowest one 8 ms in States, 10 ms in Moves |
+| Drawing the bars with the ghost there | 1.3–1.8 ms on average, worst 4.3 ms |
+| Finding the rows at a draw of the panel | 2.7 ms on average, worst 4.0 ms |
+
+The average is well under the 10 ms asked for. A single move can reach or pass it (an earlier run had one of 17 ms). Not measured on Windows or with a graphics card.
+
+**Tested.** 26 tests without a window, among them ten films made only by drags = the same films made by `K.add` (steps, times, rules). Real app `add_drag`: 37 checks with
+simulated events. With real pointer events on Linux: drops, clicks, Esc, right button, second window, text sizes 0.6–2, panels 250–720 px.
+
+**The independent tester** (a subagent that did not write it) tried it in the real app and found nine numbered faults, the last a list of small ones; all of my own tests had passed. Put right, each with a check: a click near "Fade" took the wrong
+one of the two buttons (up to 87 px off in a wide panel) · the wrong row beside a half scrolled-out one · the marks were seen at cut-off rows and at small text sizes · the row's tooltip stood over the view
+during the drag · a time line folded to its header was silent and dropped unseen at the window's bottom edge · a second window's panel was dead for up to 30 s · words in the status bar could stay ·
+back onto the row after the time line added a step · let go beside the time line, over its channel list, dropped · the ghost's name in Moves was not the bar's.
+
+**Left as it is:**
+- After 30 s without any mouse move over the panel, the drag needs one small move first (Blender does not save by itself while something watches the mouse). A click works.
+- Ctrl+Z while a row is held does nothing; Esc stops the drag.
+- While the film plays rows cannot be dragged; the panel says so.
+- A film under Build: a build runs in one go, no mouse event comes in between – not tried with a real mouse.
+
+**Also put right:** Ctrl + dragging a weather's key on the time line stopped with an error (0856c).
+
+**For the owner to try on Windows (3 minutes):**
+1. Open a machine with at least one saved pose, for example the test tour's crane. Drag the top edge of the time line up a little.
+2. Left panel: open **Add to the animation**.
+3. Press a pose, hold the mouse button and pull it down onto the time line. The row is green, the pointer is a closed hand, and over the time line you see a see-through bar and words with the time.
+4. Let go. The key stands there, the row has a tick. **Ctrl+Z** takes it off.
+5. Drag it again and press **Esc** before you let go: nothing is added.
+6. Click a row without dragging: it goes to the playhead, as before.
+7. If you use a text size other than 100 % in Windows: look at the right end of the rows. There must be **no** small red or orange marks. If there are, please send a screenshot.
+
+**What 0856f (More rows) needs:**
+- When a drag has no room it says `core/add_drag.NO_ROOM` ("the time line is too low to show it: drag its top edge up, or click the row"), and for a folded one `FOLDED`. A "More rows" button should be named in both.
+- The limit is one row: `region.height − (TOP + BOTTOM) × scale < ROW_MIN × scale` (`AddDrag.over`). A ghost whose track has no row gets a free one or the last (`anim_bars.ghost_new`).
+- A drag without a mouse for tests: `ops_add_drag.held(scene, row, seconds, Line(height=…))` → `.ghost`, `.drop()`.
+- Do not change the row's layout in `ui_add_list.draw_group` without the real-app test `add_drag`: the split 0.76 and the cell at the end are what the drag finds the rows by.
+
+**Checked for others:** nothing of the demo kit's `uses` was renamed.
+
+**Runs:** one `[full run]`: every test passed; one job hung 15 minutes while it fetched the code (before any test) and was run again alone. **Model:** Opus · High, right: the button problem needed many tries with a real pointer. One subagent (the tester); its worktree is removed.
