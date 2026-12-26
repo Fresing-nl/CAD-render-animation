@@ -9,6 +9,15 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0904b · claude/ecstatic-turing-oohwwa · 33f34fdaae41b1f83f6bfd448b631e3961418df3 · run 51878775894 · no version · queued 26 Dec 13:04
+task 0906a · claude/happy-darwin-0kbajp · 5790a195183384065361d047b26d7c4f245e0e57 · run 51879065813 · no version · queued 26 Dec 13:05
+task 0851e · claude/practical-mendel-cc45yt · d3bb12edd5f9219285f0532c4acb28c36704aca6 · run 51801038426 · queued 26 Dec 13:05
+task 0858b · claude/funny-mccarthy-1nwp28 · d8ff9fc0c187b1ff2d6c531a22c4f542e0702c4c · run 51944369251 · queued 26 Dec 13:22
+
+## On the train
+
+train 0.2.685 · train/0.2.685 · 6b14540839161ab79d290cfd554f0841262a6fcd · tasks 0883a · started 26 Dec 13:03 · re-runs 1
+task 0883a · claude/gracious-mccarthy-qlbccp · f1296c5edaae5b9896567fcd2e91ed3a30745ffb · run 51809257946 · queued 26 Dec 13:02
 
 ## Left the train
 
