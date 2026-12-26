@@ -68,7 +68,10 @@ def rig(v, base) -> Rig:
         puts.append(Put("hoe_foot", {"high": round(s, 4)}, f"hoe_foot_{i}", (b.xk + .32 * s, q * yt, zf), "leg"))
         marks.append((f"hoe_foot_{i}", (b.xk + .32 * s, q * yt, zf)))
     ya, yl = .47 * s, .100 * s
-    rams = [Ram(f"swing_{n}", f"Swing cylinder, {n}", ("slide", P(-.03 * s, z - (.40 if q > 0 else .325) * s, q * ya)), ("post", P(-yl, z - (.40 if q > 0 else .325) * s)), .026 * s, (0.0, 0.0, 1.0)) for q, n in ((1, "left"), (-1, "right"))]
+    t = np.radians(np.arange(-90, 91))
+    way = np.hypot(yl * np.cos(t) - .03 * s, ya - yl * np.sin(t))     # a swing cylinder is shortest somewhere on the way, not at an end
+    span = float(way.min()) - .004, float(way.max()) + .004
+    rams = [Ram(f"swing_{n}", f"Swing cylinder, {n}", ("slide", P(-.03 * s, z - (.40 if q > 0 else .325) * s, q * ya)), ("post", P(-yl, z - (.40 if q > 0 else .325) * s)), .026 * s, (0.0, 0.0, 1.0), span) for q, n in ((1, "left"), (-1, "right"))]
     foot = (x + .27 * s * math.cos(math.radians(-58)), z + .27 * s * math.sin(math.radians(-58)))
     rams += [Ram("hoe", "Cylinder of the digging boom", ("post", P(*foot)), ("hoe", P(x + .40 * B, z + .80 * b.up)), .048 * s), Ram("dip", "Cylinder of the digging stick", ("hoe", P(x + .40 * B, z + b.up + .275 * s)), ("dip", P(x1 - .35 * s, z + .070 * s)), .045 * s),
              Ram("scoop", "Cylinder of the digging bucket", ("dip", P(x1 + .02 * s, z + .26 * s)), ("scoop_rocker", P(*high)), .040 * s)]

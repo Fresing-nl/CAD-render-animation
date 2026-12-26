@@ -349,7 +349,7 @@ def fields(sp: dict) -> tuple:
     out.append(Field("stand", "Stands", tuple(Option(*s) for s in STANDS), True, "How it stands"))
     out += _pose(tuple(ids))
     run = part_of(sp, "run")
-    if run is not None and not run.tracks and (sp.get("steer") or "") != "skid":
+    if run is not None and not run.tracks and m.steers != ("skid",) and (sp.get("steer") or "") != "skid":
         out.append(_number(STEER))
     if "turns" in m.gives:
         out.append(_number(SLEW))

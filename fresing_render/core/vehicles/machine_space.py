@@ -42,6 +42,7 @@ class Layout:
     def __init__(self, sp: dict):
         self.sp, self.clashes, self.auto, self.has = sp, [], {}, {}
         self.ahead = self.low = 0.0
+        self.marked = False                                           # the arm says itself where its ends are
         fs = F.fields(sp)
         self.f = {f.id: f for f in fs}
         for f in fs:
@@ -212,6 +213,7 @@ class Layout:
         arm = self.has.get("arm")
         if arm is not None:
             rig = rig.add(arm.rig(self.v("arm"), self.base))
+            self.marked = bool(rig.marks)
         self.tool_at = rig.head
         tool, cp = self.has.get("tool"), self.has.get("coupler")
         if tool is not None and rig.head is not None and arm.head in tool.heads:
@@ -478,7 +480,7 @@ class Layout:
             if self.inside(Q, False):
                 self.clash(f"The {small(self.has['arm'].label)} would hit the machine itself", *moves, "stand")
                 return
-        if tool is None and self.rig.marks:
+        if tool is None and self.marked:
             low = min(self.state.at(n, a)[2] for n, a in [*self.rig.marks, *([self.rig.head] if self.rig.head else [])])
             if low < -.03:
                 self.clash(f"The end of the {small(self.has['arm'].label)} would be {m2(-low)} in the ground", *moves, "stand")
@@ -580,7 +582,7 @@ class Layout:
             P += [s.at(*q) + d for q in (c.a, c.b) for d in np.vstack([np.eye(3), -np.eye(3)]) * c.r * 1.05]
         C = self.corners()
         P = np.concatenate([np.array(P), C])
-        top = max(self.tallest, P[:, 2].max(), *([self.low] if "arm" in self.has and not self.rig.marks else []))
+        top = max(self.tallest, P[:, 2].max(), *([self.low] if "arm" in self.has and not self.marked else []))
         return Size(round(float(P[:, 0].min()), 4), round(float(P[:, 0].max()), 4), round(float(2 * np.abs(P[:, 1]).max()), 4), round(float(top), 4), special=True)
 
     def coupling(self) -> dict:

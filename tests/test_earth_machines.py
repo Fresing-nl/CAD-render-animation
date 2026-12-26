@@ -13,7 +13,7 @@ from fresing_render.core.vehicles import machine_frame as F, modular as M      #
 
 # kind, size -> wheelbase, width over the tyres, height of the roof (REF-machines.md f), metres
 REAL = {("wheel_loader", "5"): (2.10, 1.80, 2.50), ("wheel_loader", "12"): (3.00, 2.43, 3.27), ("wheel_loader", "20"): (3.20, 2.67, 3.38), ("wheel_loader", "52"): (4.30, 4.10, 4.18),
-        ("backhoe", "6"): (1.99, 1.89, 2.60), ("backhoe", "8"): (2.17, 2.35, 3.03), ("backhoe", "9"): (2.22, 2.36, 3.03)}
+        ("backhoe", "6"): (1.99, 1.89, 2.60), ("backhoe", "8"): (2.17, 2.35, 3.03), ("backhoe", "9"): (2.22, 2.36, 3.03), ("skid_steer", "38"): (1.13, 1.832, 2.065), ("track_loader", "47"): (None, 1.981, 2.065)}
 KINDS = sorted({k for k, _s in REAL})
 NOT_OURS = ("BEACON", "ram_tube")                                # pieces of the shared shelf with a word of their own in 0891a / 0908b
 
@@ -36,8 +36,8 @@ def posed(sp, share):
 
 def sizes(lay, parts) -> tuple:
     """Wheelbase, width over the tyres, height of the cab's roof, as drawn."""
-    tyres = [p.V for pc, m in parts if pc.kind == "wheel" for p in m.parts]
-    return lay.wheelbase, 2 * max(abs(q[:, 1]).max() for q in tyres), max(p.V[:, 2].max() for pc, m in parts if pc.kind == "cab" for p in m.parts if "ANTENNA" not in p.name)
+    tyres = [p.V for pc, m in parts for p in m.parts if pc.kind == "wheel" or p.name == "TRACK"]
+    return lay.wheelbase, 2 * max(abs(q[:, 1]).max() for q in tyres), max(p.V[:, 2].max() for pc, m in parts if pc.kind == "cab" for p in m.parts if "AERIAL" not in p.name)
 
 
 @pytest.mark.parametrize("kind,size", sorted(REAL))
@@ -45,7 +45,7 @@ def test_as_large_as_the_real_one(kind, size):
     lay = F.FRAME.layout(machine(kind, size))
     wheelbase, width, top = REAL[kind, size]
     assert not lay.clashes, [c.text for c in lay.clashes]
-    assert lay.wheelbase == pytest.approx(wheelbase, abs=.005)
+    assert wheelbase is None or lay.wheelbase == pytest.approx(wheelbase, abs=.005)
     parts = [(pc, M.placed(M.model_of(pc, "near", False, F.BUDGET), pc)) for pc in lay.pieces()]
     _wheelbase, wide, high = sizes(lay, parts)
     assert wide == pytest.approx(width, abs=.06)

@@ -101,7 +101,7 @@ def r_broom(v, base, at):
     C = plus(P, cx, 0, r + .01)
     N = [floats(base, at), Node("swing", "Broom, set at an angle", "float", P, "z", lambda p, _a: p["swing"]), Node("brush", "Brush", "swing", C, "y", lambda p, _a: -p["spin"])]
     rams = [Ram("swing", "Swing cylinder", ("float", plus(at, .10 * S, .39 * S, .22 * S + .08 * s)), ("swing", plus(P, .16 * s, .24 * W, .22 * S + .08 * s)), .024 * S, (0.0, 0.0, 1.0))]
-    return Rig([FLOAT, Move("swing", "Set at an angle", -25.0, 25.0), Move("spin", "Brush turned", 0.0, 360.0)], N, [put("road", "frame", (s, x, S), base, at), put("road", "float", (s, x, S), "float", at), put("road", "hood", (s, W, r, cx), "swing", P), put("road", "brush", (s, W, r), "brush", C)], rams)
+    return Rig([FLOAT, Move("swing", "Set at an angle", -25.0, 25.0), Move("spin", "Brush turned", 0.0, 360.0)], N, [put("road", "frame", (s, x, S), base, at), put("road", "float", (s, x, S), "float", at), put("road", "hood", (s, W, r, cx), "swing", P), put("road", "brush", (s, W, r), "brush", C)], rams, marks=[("swing", plus(C, a, q * W / 2, b)) for a, b in ((r, 0), (-r, 0), (0, r)) for q in BOTH])
 
 
 def broom_box(v):
@@ -157,7 +157,7 @@ def r_plough(v, base, at):
     z = .22 * S + .08 * s
     N = [floats(base, at), Node("swing", "Plough, set at an angle", "float", P, "z", lambda p, _a: p["swing"])]
     rams = [Ram(f"swing_{name}", f"Swing cylinder, {name}", ("float", plus(at, .10 * S, q * .39 * S, z)), ("swing", plus(P, cx - .47 * s, q * .19 * S, .30 * H)), .026 * S, (0.0, 0.0, 1.0)) for q, name in ((1, "left"), (-1, "right"))]
-    return Rig([FLOAT, Move("swing", "Set at an angle", -30.0, 30.0)], N, [put("road", "frame", (s, x, S), base, at), put("road", "float", (s, x, S), "float", at), put("road", "plough", (s, W, H, cx, v.edge, S), "swing", P)], rams)
+    return Rig([FLOAT, Move("swing", "Set at an angle", -30.0, 30.0)], N, [put("road", "frame", (s, x, S), base, at), put("road", "float", (s, x, S), "float", at), put("road", "plough", (s, W, H, cx, v.edge, S), "swing", P)], rams, marks=[("swing", plus(P, a, q * W / 2, b)) for a, b in ((cx + .20 * s, 0), (cx - .1 * s, H)) for q in BOTH])
 
 
 def plough_box(v):
