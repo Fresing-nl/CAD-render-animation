@@ -10,17 +10,8 @@ sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "too
 from fresing_render.core import vehicles as V                                                  # noqa: E402
 from fresing_render.core.vehicles import machine_frame as F, modular as M                      # noqa: E402
 
-KINDS = ("reach_truck", "order_picker", "stacker", "stacker_agv", "pallet_walk", "pallet_ride", "pallet_hand", "tow_tractor", "side_loader", "four_way", "carried", "bent_aisle", "truck_e3", "truck_e4",
-         "truck_ic", "truck_old", "truck_mid", "truck_heavy", "truck_steel", "rough")
-
-
-def start(name, **more):
-    d = F.starts()[name][1]
-    return V.change(d, **more) if more else d
-
-
-def parts(sp, only=None, level="near"):
-    return [p for pc in F.FRAME.layout(sp).pieces() if only is None or only(pc) for p in M.placed(M.model_of(pc, level, False, F.BUDGET), pc).parts if len(p.V)]
+import truck_checks as C                                                                       # noqa: E402
+from truck_checks import KINDS, parts, start                                                   # noqa: E402
 
 
 def test_every_kind_is_there_with_two_ready_ones_and_waits_for_the_owner():
@@ -80,44 +71,16 @@ def test_the_page_shows_every_kind_at_both_ends():
     assert set(KINDS) <= used
 
 
-@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("kind", C.WAREHOUSE)
 def test_from_afar_it_keeps_its_mast_and_forks_when_they_are_turned(kind):
-    """The 300 triangles one sees from afar reach as far as the machine itself, tilted, slid out or steered too (they lost all that was turned)."""
-    from fresing_render.core.vehicles import far as FAR
-    name = next(i for i, (_l, sp) in F.starts().items() if sp["design"] == "machine_" + kind)
-    moves = {q.id: q for q in F.FRAME.layout(start(name)).rig.moves}
-    for pose in ({}, {"to_" + q: moves[q].hi for q in ("tilt", "reach") if q in moves}, {"to_steer": moves["steer"].hi * .6} if "steer" in moves else {}):
-        sp = start(name, **pose)
-        P = FAR.shell(F.make(sp, "near"), 300)[0]
-        Q = np.concatenate([p.V for p in parts(sp)])
-        assert len(P) <= 300
-        assert np.abs(P.reshape(-1, 3).min(0) - Q.min(0)).max() < .25 and np.abs(P.reshape(-1, 3).max(0) - Q.max(0)).max() < .25, pose
+    C.from_afar(kind)
 
 
-@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("kind", C.WAREHOUSE)
 def test_signs_and_names_lie_on_a_sheet(kind):
-    """Every badge, name and sign found ground under all its edges, in every size (names hung over their hood's edge)."""
-    from fresing_render.core.vehicles.machine_parts import _lift as L
-    name = next(i for i, (_l, sp) in F.starts().items() if sp["design"] == "machine_" + kind)
-    f = next(q for q in F.FRAME.fields(start(name)) if q.id == "size")
-    for o in f.options:
-        L.MISFITS.clear()
-        parts(start(name, size=o.id), lambda pc: pc.kind not in ("tool", "line", "ram"), "near")
-        assert not L.MISFITS, (o.id, L.MISFITS)
+    C.signs(kind)
 
 
-@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("kind", C.WAREHOUSE)
 def test_with_its_dearest_load_it_stays_within_the_limits(kind):
-    """The limits are for a machine with what it carries: the ready one and the largest size, with every load that fits."""
-    d = next(sp for i, (_l, sp) in F.starts().items() if sp["design"] == "machine_" + kind)
-    fields = {q.id: q for q in F.FRAME.fields(d)}
-    for size in {F.FRAME.read(d)["size"], fields["size"].options[-1].id}:
-        sp = V.change(d, size=size)
-        load = next((q for q in F.FRAME.fields(sp) if q.id == "tool_load"), None)
-        for o in load.options if load else ():
-            if F.FRAME.why_not(F.FRAME.read(sp), "tool_load", o.id):
-                continue
-            t = V.change(sp, tool_load=o.id)
-            for level, most in (("close", 200_000), ("near", 60_000)):
-                n = sum(len(p.T) for p in parts(t, level=level))
-                assert n <= most, (size, o.id, level, n)
+    C.dearest(kind)
