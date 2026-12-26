@@ -17,9 +17,13 @@ var cam: Camera3D
 var env: Environment
 var fork: Machine
 var fork_body: AnimatableBody3D
-var truck: Node3D
-var trailer: Node3D
-var tinfo := {}
+const RIDES := [["truck", ["truck_square", "curtain"], "TRUCK WITH CURTAIN TRAILER"], ["site", ["truck_site", "tipper"], "SITE TRUCK WITH TIPPER"], ["low", ["truck_electric", "low_loader"], "ELECTRIC TRUCK WITH LOW LOADER"],
+	["bus", ["bus"], "BUS"], ["van", ["van"], "VAN"]]
+var rides := {}                  # id -> Ride
+var humps := []                  # [x, y, heading, kind]
+var words := ""
+var sea: Sea
+var levels_on := true
 var hall: Node3D
 var hall_model: Node3D
 var hall_joints := []            # {id, kind, axis, origin, limits, v, want, nodes: [[node, rest]]}
@@ -29,10 +33,10 @@ var who := "fork"
 var yaw := 0.0
 var pitch := -0.25
 var dist := 1.0
-var drive := {"fork": {"v": 0.0, "s": 0.0, "x": 0.0, "y": 0.0, "a": 0.0}, "truck": {"v": 0.0, "s": 0.0, "x": 0.0, "y": 0.0, "a": 0.0, "t": 0.0}}
+var drive := {"fork": {"v": 0.0, "s": 0.0, "x": 0.0, "y": 0.0, "a": 0.0}}
 var lines := []
-var traffic: MultiMeshInstance3D
-var cars := []                   # [line, place, direction, speed]
+var traffic := {}                # vehicle -> [MultiMesh in full, distant, far]
+var cars := []                   # [line, place, direction, speed, which, colour]
 var hud: Label
 var busy := false                # a check, a measuring run or pictures: no keys
 var spin := {}
@@ -50,6 +54,9 @@ func _ready() -> void:
 		opt[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	A = opt.get("assets", OS.get_executable_path().get_base_dir() + "/assets")
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if opt.has("measure") else DisplayServer.VSYNC_ENABLED)
+	if opt.map == "sea":
+		await sail(t0)
+		return
 	map = js(opt.map + "/map.json")
 	if map == null:
 		OS.alert("The folder \"assets\" is not beside the program (or this map is not in it): " + A)
@@ -63,7 +70,7 @@ func _ready() -> void:
 		step("the hall", make_hall)
 		step("the film from the app", make_film)
 	step("forklift", make_fork)
-	step("truck and trailer", make_truck)
+	step("road vehicles", make_rides)
 	step("traffic", make_traffic)
 	walker = CharacterBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -82,8 +89,8 @@ func _ready() -> void:
 	add_child(cam)
 	cam.make_current()
 	place_all()
-	if not map.has("hall"):
-		who = "truck"
+	step("humps in the road", make_humps)
+	who = opt.get("who", "fork" if map.has("hall") else "truck")
 	var layer := CanvasLayer.new()
 	hud = Label.new()
 	hud.position = Vector2(18, 12)
@@ -95,7 +102,7 @@ func _ready() -> void:
 	times["all"] = (Time.get_ticks_msec() - t0) / 1000.0
 	print("LOADED ", JSON.stringify(times))
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
-	busy = opt.has("check") or opt.has("measure") or opt.has("shots") or opt.has("play")
+	busy = opt.has("check") or opt.has("measure") or opt.has("shots") or opt.has("play") or opt.has("ride")
 	for i in 3:
 		await get_tree().physics_frame
 	if opt.has("check"):
@@ -106,13 +113,58 @@ func _ready() -> void:
 		await measure()
 	if opt.has("play"):
 		await play()
+	if opt.has("ride"):
+		ride_check()
+	if opt.has("peek"):
+		await peek()
+	if opt.has("keys"):
+		await keys_check()
+	if opt.has("check") or opt.has("shots") or opt.has("play") or opt.has("ride"):
+		get_tree().quit()
+
+func sail(t0: int) -> void:                                   # the sea instead of a map
+	step("sky and light", light)
+	env.fog_density = .00012
+	cam = Camera3D.new()
+	cam.fov = 55
+	cam.near = .15
+	cam.far = 9000
+	add_child(cam)
+	cam.make_current()
+	cam.position = Vector3(0, 8, 0)
+	var layer := CanvasLayer.new()
+	hud = Label.new()
+	hud.position = Vector2(18, 12)
+	hud.add_theme_font_size_override("font_size", 19)
+	hud.add_theme_color_override("font_outline_color", Color(0, 0, 0, .8))
+	hud.add_theme_constant_override("outline_size", 6)
+	layer.add_child(hud)
+	add_child(layer)
+	busy = opt.has("check") or opt.has("measure") or opt.has("shots") or opt.has("play")
+	var s := Sea.new()
+	add_child(s)
+	step("sea and boats", s.setup.bind(self))
+	sea = s
+	times["all"] = (Time.get_ticks_msec() - t0) / 1000.0
+	print("LOADED ", JSON.stringify(times))
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	if opt.has("check") or opt.has("play"):
+		sea_check()
+	if opt.has("shots"):
+		await sea_shots(opt.shots)
+	if opt.has("peek"):
+		await peek()
+	if opt.has("keys"):
+		await keys_check()
+	if opt.has("measure"):
+		await sea_measure()
 	if opt.has("check") or opt.has("shots") or opt.has("play"):
 		get_tree().quit()
 
-func step(words: String, f: Callable) -> void:
+func step(what: String, f: Callable) -> void:
 	var t := Time.get_ticks_msec()
 	f.call()
-	times[words] = (Time.get_ticks_msec() - t) / 1000.0
+	times[what] = (Time.get_ticks_msec() - t) / 1000.0
 
 func glb(path: String) -> Node3D:
 	var d := GLTFDocument.new()
@@ -340,7 +392,7 @@ func plants() -> void:
 	var by := {}
 	for i in P.size() / 6:
 		var o := i * 6
-		var k := Vector3i(floori(P[o] / 128.0), floori(P[o + 1] / 128.0), int(P[o + 5]))
+		var k := Vector3i(floori(P[o] / 64.0), floori(P[o + 1] / 64.0), int(P[o + 5]))
 		if not by.has(k):
 			by[k] = []
 		by[k].append(Transform3D(Basis(Vector3.UP, P[o + 3]).scaled(Vector3.ONE * P[o + 4]), Vector3(P[o], P[o + 2], -P[o + 1])))
@@ -349,7 +401,11 @@ func plants() -> void:
 		var c := Vector3.ZERO
 		for t in by[k]:
 			c += t.origin / by[k].size()
-		for lev in [["_FAR", 0.0, 170.0], ["_VIEW", 170.0, 0.0]] if not nm.begins_with("bush") else [["_FAR", 0.0, 70.0], ["_VIEW", 70.0, 450.0]]:
+		var tree := not nm.begins_with("bush")
+		var some: Array = [["_FAR", 0.0, 75.0], ["_MID", 75.0, 170.0], ["_VIEW", 170.0, 0.0]] if tree else [["_FAR", 0.0, 60.0], ["_MID", 60.0, 100.0], ["_VIEW", 100.0, 450.0]]
+		if opt.get("levels", "") == "off":                       # as in round 1
+			some = [["_FAR", 0.0, 170.0], ["_VIEW", 170.0, 0.0]] if tree else [["_FAR", 0.0, 70.0], ["_VIEW", 70.0, 450.0]]
+		for lev in some:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = mesh[nm.replace("_FAR", lev[0])]
@@ -361,7 +417,7 @@ func plants() -> void:
 			mi.position = c
 			mi.visibility_range_begin = lev[1]
 			mi.visibility_range_end = lev[2]
-			if lev[1] > 0:
+			if lev[0] == "_VIEW":
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi)
 	r.free()
@@ -551,40 +607,113 @@ func pallet(i: int) -> void:
 		b.add_child(m)
 	add_child(b)
 
-func make_truck() -> void:
-	tinfo = js("truck.info.json")
-	truck = glb("truck_near.glb")
-	trailer = glb("trailer_near.glb")
-	add_child(truck)
-	add_child(trailer)
-	var legs := trailer.find_child("legs", true, false)
-	if legs:
-		legs.visible = true
+func make_rides() -> void:
+	for r in RIDES:
+		var q := Ride.new()
+		q.game = self
+		add_child(q)
+		for nm in r[1]:
+			q.add(nm)
+		if r[0] in ["bus", "van"]:
+			q.tight = 1.1
+			q.fast = 30.0 if r[0] == "van" else 22.0
+		rides[r[0]] = q
+
+func road(x: float, y: float) -> float:                        # what a wheel stands on: the ground, the road's skin, the humps
+	var h := high(x, y) + .03
+	for q in humps:
+		var dx: float = x - q[0]
+		var dy: float = y - q[1]
+		if absf(dx) + absf(dy) < 14:
+			h += hump(q[3], dx * cos(q[2]) + dy * sin(q[2]), dy * cos(q[2]) - dx * sin(q[2]))
+	return h
+
+func hump(kind: int, along: float, across: float) -> float:
+	if absf(across) > 2.6:
+		return 0.0
+	var edge := clampf((2.6 - absf(across)) / .3, 0, 1)
+	if kind == 0:                                                 # one across the road, 9 cm
+		return .09 * edge * pow(cos(clampf(along / .95, -1, 1) * PI / 2), 2)
+	if absf(along) > 5.0:                                         # left and right in turn, 6 cm
+		return 0.0
+	var k := floori((along + 5.0) / 2.0)
+	if (k % 2 == 0) != (across > 0):
+		return 0.0
+	return .06 * edge * clampf(absf(across) / .3, 0, 1) * pow(sin(fposmod(along + 5.0, 2.0) / 2.0 * PI), 2)
+
+func make_humps() -> void:                                     # a strip to try the springs on: 40 m further along the road the truck starts on
+	var L: Array = longest().points
+	var s0 := near_line(rides.truck.x, rides.truck.y)
+	for q in [[45.0, 0], [60.0, 0], [80.0, 1]]:
+		var p := on_line(L, s0 + q[0], 0)
+		var f := on_line(L, s0 + q[0] + 1, 0) - p
+		humps.append([p.x, p.y, f.angle(), q[1]])
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(.55, .42, .05)
+	m.roughness = .9
+	for q in humps:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var nu := 26 if q[3] == 0 else 80
+		var lu := 1.0 if q[3] == 0 else 5.0
+		for i in nu + 1:
+			for j in 27:
+				var u := -lu + 2 * lu * i / nu
+				var w := -2.6 + 5.2 * j / 26.0
+				var px: float = q[0] + cos(q[2]) * u - sin(q[2]) * w
+				var py: float = q[1] + sin(q[2]) * u + cos(q[2]) * w
+				var h := hump(q[3], u, w)
+				st.add_vertex(Vector3(px, high(px, py) + (.036 + h if h > .002 else -.05), -py))
+		for i in nu:
+			for j in 26:
+				var k_ := i * 27 + j
+				for o in [k_, k_ + 1, k_ + 27, k_ + 1, k_ + 28, k_ + 27]:
+					st.add_index(o)
+		st.generate_normals()
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = m
+		add_child(mi)
+
+func near_line(x: float, y: float) -> float:                   # how far along the longest road a place is
+	var L: Array = longest().points
+	var best := 1e9
+	var at := 0
+	for i in L.size():
+		var d := Vector2(L[i][0] - x, L[i][1] - y).length()
+		if d < best:
+			best = d
+			at = i
+	return at * 4.0
 
 func place_all() -> void:
+	var L: Array = longest().points
+	var s0 := 40.0
 	if map.has("hall"):
 		var x: float = map.hall[0] - 18.0
 		var y: float = map.hall[1] - 9.5
 		drive.fork.merge({"x": x - 6.0, "y": y + 14.25, "a": 0.0}, true)
-		drive.truck.merge({"x": x - 9.0, "y": y + 2.0, "a": PI / 2, "t": PI / 2}, true)
 		for i in 3:
 			var q := [Vector2(x - 1.6, y + 14.25), Vector2(x + 9, y + 14.25), Vector2(x + 14, y + 12.0)][i] as Vector2
 			get_node("pallet%d" % i).position = Vector3(q.x, map.hall[2] + .06, -q.y)
 		walker.position = Vector3(x - 5, map.hall[2] + .3, -(y + 10.35))
+		s0 = near_line(x, y) - 30.0
 	else:
-		var L: Array = longest().points
 		var p: Array = L[8]
 		var q: Array = L[9]
 		var a := atan2(q[1] - p[1], q[0] - p[0])
-		drive.truck.merge({"x": p[0], "y": p[1], "a": a, "t": a}, true)
 		drive.fork.merge({"x": p[0] + 9 * cos(a), "y": p[1] + 9 * sin(a), "a": a}, true)
 		walker.position = Vector3(p[0], high(p[0], p[1]) + 1, -p[1] - 4)
 		for i in 3:
 			get_node("pallet%d" % i).position = Vector3(p[0] + 14 * cos(a) + i * 2, high(p[0], p[1]) + .5, -(p[1] + 14 * sin(a)))
+	var back := 0.0
+	for r in RIDES:                                              # one behind the other on their own side of the longest road
+		var p := on_line(L, s0 - back, 1.6)
+		var f := on_line(L, s0 - back + 1, 1.6) - p
+		rides[r[0]].put(p.x, p.y, f.angle())
+		back += {"truck": 22.0, "site": 22.0, "low": 22.0, "bus": 15.0}.get(r[0], 0.0)
 	drive.fork.v = 0.0
-	drive.truck.v = 0.0
 	seat("fork")
-	seat("truck")
 
 func longest() -> Dictionary:
 	var best: Dictionary = lines[0]
@@ -613,28 +742,10 @@ func stand(x: float, y: float, a: float, front: float, back: float, half: float)
 
 func seat(k: String) -> void:
 	var d: Dictionary = drive[k]
-	if k == "fork":
-		fork.global_transform = stand(d.x, d.y, d.a, 0.0, -2.03, .59)
-	else:
-		truck.global_transform = stand(d.x, d.y, d.a, 0.0, -3.5, 1.0)
-		var hk := truck.global_transform * v3(tinfo.truck.couplings.fifth_wheel)
-		var pin := 6.32 + 1.31
-		var f := Vector3(cos(d.t), 0, -sin(d.t))
-		var ax := hk - f * pin
-		var h := high(ax.x, -ax.z)
-		var up := (hk.y - 1.15) - h
-		var X := Vector3(f.x * pin, up, f.z * pin).normalized()
-		var side := X.cross(Vector3.UP).normalized()
-		var B := Basis(X, side.cross(X).normalized(), side)
-		trailer.global_transform = Transform3D(B, hk - B * Vector3(6.32, 1.15, 0))
+	fork.global_transform = stand(d.x, d.y, d.a, 0.0, -2.03, .59)
 
-func hits(k: String, was: Dictionary) -> bool:                # a box over the machine against walls, doors, houses
+func hits(rows: Array) -> bool:                               # boxes over the machine against walls, doors, houses
 	var sp := get_world_3d().direct_space_state
-	var rows := []
-	if k == "fork":
-		rows = [[fork, Vector3(3.0, 1.5, 1.2), Vector3(-1.0, 1.15, 0)]]
-	else:
-		rows = [[truck, Vector3(5.6, 2.6, 2.4), Vector3(-1.3, 2.0, 0)], [trailer, Vector3(13.2, 2.6, 2.4), Vector3(1.1, 2.3, 0)]]
 	for r in rows:
 		var q := PhysicsShapeQueryParameters3D.new()
 		q.shape = BoxShape3D.new()
@@ -645,84 +756,81 @@ func hits(k: String, was: Dictionary) -> bool:                # a box over the m
 			return true
 	return false
 
+func bumps_into(r: Ride) -> bool:
+	var rows := []
+	for c in r.cars:
+		var z: Dictionary = c.d.size
+		var h: float = minf(z.height, 3.2) - .8
+		rows.append([c.root, Vector3(z.front - z.rear, h, z.width - .1), Vector3((z.front + z.rear) / 2, .8 + h / 2, 0)])
+	return hits(rows)
+
 func go(k: String, gas: float, turn: float, dt: float) -> void:
+	if k != "fork":
+		rides[k].go(gas, turn, dt)
+		return
 	var d: Dictionary = drive[k]
-	var fast: float = 5.0 if k == "fork" else 22.0
-	var acc: float = 2.5 if k == "fork" else 1.6
+	var acc := 2.5
 	if gas * d.v < 0:
 		acc *= 3
-	var want := gas * (fast if gas > 0 else (fast if k == "fork" else 3.0))
-	d.v = move_toward(d.v, want, (acc if gas else acc * 1.2) * dt)
-	var most: float = deg_to_rad(68.0 if k == "fork" else lerpf(42.0, 5.0, clampf(absf(d.v) / 22.0, 0, 1)))
-	d.s = move_toward(d.s, turn * most, (1.6 if k == "fork" else .7) * dt)
+	d.v = move_toward(d.v, gas * 5.0, (acc if gas else acc * 1.2) * dt)
+	d.s = move_toward(d.s, turn * deg_to_rad(68.0), 1.6 * dt)
 	var was := d.duplicate()
-	var L: float = 2.03 if k == "fork" else 3.5
 	var ds: float = d.v * dt
-	if k == "fork":                                             # the rear wheels steer: the front axle's middle rolls
-		d.a += ds * tan(d.s) / L
-		d.x += cos(d.a) * ds
-		d.y += sin(d.a) * ds
-	else:                                                       # the front wheels steer: the rear axle's middle rolls
-		var rx: float = d.x - cos(d.a) * L + cos(d.a) * ds
-		var ry: float = d.y - sin(d.a) * L + sin(d.a) * ds
-		var hx: float = d.x + cos(d.a) * -2.92
-		var hy: float = d.y + sin(d.a) * -2.92
-		d.a += ds * tan(d.s) / L
-		d.x = rx + cos(d.a) * L
-		d.y = ry + sin(d.a) * L
-		var mx: float = d.x + cos(d.a) * -2.92 - hx            # how far the fifth wheel went: the trailer's axles only roll
-		var my: float = d.y + sin(d.a) * -2.92 - hy
-		d.t += (-sin(d.t) * mx + cos(d.t) * my) / 7.63
-		if absf(angle_difference(d.t, d.a)) > deg_to_rad(80) and ds != 0:
-			d.merge(was, true)
-			d.v = 0.0
-			ds = 0
+	d.a += ds * tan(d.s) / 2.03                                 # the rear wheels steer: the front axle's middle rolls
+	d.x += cos(d.a) * ds
+	d.y += sin(d.a) * ds
 	seat(k)
-	if ds != 0 and hits(k, was):
+	if ds != 0 and hits([[fork, Vector3(3.0, 1.5, 1.2), Vector3(-1.0, 1.15, 0)]]):
 		d.merge(was, true)
 		d.v = 0.0
 		seat(k)
 		ds = 0
 	spin[k] = spin.get(k, 0.0) + ds
-	wheels(k)
+	for w in fork.info.wheels:
+		fork.n[w.node].basis = Basis(Vector3.UP, d.s * w.get("steer", 0.0)) * Basis(Vector3.BACK, -spin.get(k, 0.0) / w.r)
 
-func wheels(k: String) -> void:
-	var d: Dictionary = drive[k]
-	if k == "fork":
-		for w in fork.info.wheels:
-			fork.n[w.node].basis = Basis(Vector3.UP, d.s * w.get("steer", 0.0)) * Basis(Vector3.BACK, -spin.get(k, 0.0) / w.r)
-	else:
-		for t in [[truck, tinfo.truck], [trailer, tinfo.trailer]]:
-			for ax in t[1].axles:
-				for s in ["L", "R"]:
-					var w: Node3D = t[0].find_child(ax.wheels[s], true, false)
-					w.basis = Basis(Vector3.UP, d.s if ax.steered else 0.0) * Basis(Vector3.BACK, -spin.get(k, 0.0) / ax.r)
+# --- traffic: every vehicle in three levels (full, its outline from 60 m, a block from 180 m), one draw a level, its own colour each ---
 
-# --- traffic: the same truck and trailer in the far level, one mesh, one draw, its own colour each ---
+const MIX := [[["truck_square", "curtain"], 3], [["truck_site", "tipper"], 2], [["truck_electric", "curtain"], 2], [["van"], 3], [["bus"], 1]]
 
 func make_traffic() -> void:
 	for l in js(opt.map + "/lines.json"):
 		if l.points.size() > 14:
 			lines.append(l)
-	var r := glb("traffic.glb")
-	var mesh: Mesh = r.find_children("*", "MeshInstance3D", true, false)[0].mesh
-	var old: BaseMaterial3D = mesh.surface_get_material(0)
-	var s := ShaderMaterial.new()
-	s.shader = Shader.new()
-	s.shader.code = "shader_type spatial; uniform sampler2D pic : source_color, filter_nearest; uniform sampler2D orm : filter_nearest; uniform float cell; varying vec3 own; void vertex() { own = COLOR.rgb; } void fragment() { ALBEDO = texture(pic, UV).rgb; if (abs(UV.x - cell) < .003) ALBEDO *= own; vec3 o = texture(orm, UV).rgb; ROUGHNESS = o.g; METALLIC = o.b; }"
-	s.set_shader_parameter("pic", old.albedo_texture)
-	s.set_shader_parameter("orm", old.roughness_texture)
-	s.set_shader_parameter("cell", tinfo.combination.body_u)
-	mesh.surface_set_material(0, s)
-	traffic = MultiMeshInstance3D.new()
-	traffic.multimesh = MultiMesh.new()
-	traffic.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	traffic.multimesh.use_colors = true
-	traffic.multimesh.mesh = mesh
-	traffic.custom_aabb = AABB(Vector3(-2000, -200, -2000), Vector3(4000, 400, 4000))
-	add_child(traffic)
-	r.free()
+	var code := Shader.new()
+	code.code = "shader_type spatial; uniform sampler2D pic : source_color, filter_nearest; uniform sampler2D orm : filter_nearest; uniform float cell; varying vec3 own; void vertex() { own = COLOR.rgb; } void fragment() { ALBEDO = texture(pic, UV).rgb; if (abs(UV.x - cell) < .003) ALBEDO *= own; vec3 o = texture(orm, UV).rgb; ROUGHNESS = o.g; METALLIC = o.b; }"
+	for nm in ["truck_square", "truck_site", "truck_electric", "curtain", "tipper", "van", "bus"]:
+		var r := glb(nm + "_traffic.glb")
+		var by := named(r)
+		var info: Dictionary = js(nm + ".json")
+		traffic[nm] = {"info": info, "mm": []}
+		for lv in ["whole", "distant", "far"]:
+			var mesh: Mesh = by[lv].mesh
+			var old: BaseMaterial3D = mesh.surface_get_material(0)
+			var m := ShaderMaterial.new()
+			m.shader = code
+			m.set_shader_parameter("pic", old.albedo_texture)
+			m.set_shader_parameter("orm", old.roughness_texture)
+			m.set_shader_parameter("cell", info.body_u)
+			mesh.surface_set_material(0, m)
+			if lv != "whole" and mesh.get_surface_count() > 1:
+				mesh.surface_set_material(1, load_glass())
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = MultiMesh.new()
+			mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			mi.multimesh.use_colors = true
+			mi.multimesh.mesh = mesh
+			mi.custom_aabb = AABB(Vector3(-2000, -200, -2000), Vector3(4000, 400, 4000))
+			add_child(mi)
+			traffic[nm].mm.append(mi.multimesh)
+		r.free()
 	set_traffic(int(opt.get("trucks", "20")))
+
+func load_glass() -> Material:                                 # from far away a pane is dark, not see-through
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(.03, .04, .045)
+	m.roughness = .08
+	return m
 
 func set_traffic(k: int) -> void:
 	seed(5)
@@ -730,16 +838,21 @@ func set_traffic(k: int) -> void:
 	var long := 0.0
 	for l in lines:
 		long += l.points.size()
+	var bag := []
+	for q in MIX:
+		for i in q[1]:
+			bag.append(q[0])
 	for i in k:
 		var p := randf() * long
 		var j := 0
 		while p > lines[j].points.size():
 			p -= lines[j].points.size()
 			j += 1
-		cars.append([j, clampf(p * 4.0, 18, (lines[j].points.size() - 1) * 4.0), 1 if randf() < .5 else -1, randf_range(7, 14)])
-	traffic.multimesh.instance_count = k
-	for i in k:
-		traffic.multimesh.set_instance_color(i, Color.from_hsv(randf(), randf_range(.2, .85), randf_range(.25, .8)).srgb_to_linear())
+		cars.append([j, clampf(p * 4.0, 24, (lines[j].points.size() - 1) * 4.0), 1 if randf() < .5 else -1, randf_range(7, 14), bag[i % bag.size()], Color.from_hsv(randf(), randf_range(.2, .85), randf_range(.25, .8)).srgb_to_linear(), Color.from_hsv(randf(), randf_range(.0, .5), randf_range(.5, .9)).srgb_to_linear()])
+	for nm in traffic:
+		for m in traffic[nm].mm:
+			m.instance_count = k * 2
+			m.visible_instance_count = 0
 	move_traffic(0)
 
 func on_line(l: Array, s: float, side: float) -> Vector2:
@@ -751,23 +864,52 @@ func on_line(l: Array, s: float, side: float) -> Vector2:
 	return a.lerp(b, k - i) + Vector2(f.y, -f.x) * side
 
 func move_traffic(dt: float) -> void:
+	var many := {}
+	for nm in traffic:
+		many[nm] = [0, 0, 0]
+	var eye := cam.global_position if cam else Vector3.ZERO
 	for i in cars.size():
 		var c: Array = cars[i]
 		var L: Array = lines[c[0]].points
 		var end := (L.size() - 1) * 4.0
 		c[1] += c[3] * dt
 		if c[1] > end:
-			c[1] = 14.0
+			c[1] = 20.0
 			c[2] = -c[2]
 		var s: float = c[1] if c[2] > 0 else end - c[1]
 		var side: float = 1.55 * c[2]
+		var info: Dictionary = traffic[c[4][0]].info
 		var f := on_line(L, s, side)
-		var b := on_line(L, s - 11.0 * c[2], side)
+		var back: float = -info.axles[-1].x
+		var b := on_line(L, s - back * c[2], side)
 		var pf := Vector3(f.x, high(f.x, f.y) + .035, -f.y)
 		var pb := Vector3(b.x, high(b.x, b.y) + .035, -b.y)
 		var X := (pf - pb).normalized()
 		var Z := X.cross(Vector3.UP).normalized()
-		traffic.multimesh.set_instance_transform(i, Transform3D(Basis(X, Z.cross(X), Z), pf))
+		var T := Transform3D(Basis(X, Z.cross(X), Z), pf)
+		var d := eye.distance_to(pf)
+		var lv := 0 if d < 60 or not levels_on else (1 if d < 180 else 2)
+		show_one(c[4][0], lv, many, T, c[5])
+		if c[4].size() > 1:                                          # the trailer: its king pin on the fifth wheel, its axles on the road
+			var ti: Dictionary = traffic[c[4][1]].info
+			var hk := T * v3(info.couplings.fifth_wheel)
+			var pin: float = ti.hitch[1][0] - ti.axles[1].x
+			var r := on_line(L, s + (info.couplings.fifth_wheel[0] - pin) * c[2], side)
+			var ax := Vector3(r.x, high(r.x, r.y) + .035 + ti.hitch[1][2], -r.y)
+			X = (hk - ax).normalized()
+			Z = X.cross(Vector3.UP).normalized()
+			var B := Basis(X, Z.cross(X), Z)
+			show_one(c[4][1], lv, many, Transform3D(B, hk - B * v3(ti.hitch[1])), c[6])
+	for nm in traffic:
+		for q in 3:
+			traffic[nm].mm[q].visible_instance_count = many[nm][q]
+
+func show_one(nm: String, lv: int, many: Dictionary, T: Transform3D, c: Color) -> void:
+	var m: MultiMesh = traffic[nm].mm[lv]
+	var i: int = many[nm][lv]
+	m.set_instance_transform(i, T)
+	m.set_instance_color(i, c)
+	many[nm][lv] = i + 1
 
 # --- playing ---
 
@@ -777,11 +919,19 @@ func k(a: int) -> float:
 func _physics_process(dt: float) -> void:
 	if hud == null:
 		return
+	if sea:
+		if not busy:
+			sea.keys(dt)
+			sea.step(dt)
+		return
 	if not busy:
 		var gas := k(KEY_W) + k(KEY_UP) - k(KEY_S) - k(KEY_DOWN)
 		var turn := k(KEY_A) + k(KEY_LEFT) - k(KEY_D) - k(KEY_RIGHT)
-		for v in ["fork", "truck"]:
-			go(v, clampf(gas, -1, 1) if who == v else 0.0, clampf(turn, -1, 1) if who == v else 0.0, dt)
+		go("fork", clampf(gas, -1, 1) if who == "fork" else 0.0, clampf(turn, -1, 1) if who == "fork" else 0.0, dt)
+		for v in rides:
+			if who == v or rides[v].v != 0.0:
+				go(v, clampf(gas, -1, 1) if who == v else 0.0, clampf(turn, -1, 1) if who == v else 0.0, dt)
+			rides[v].moves(dt)
 		if who == "fork":
 			hand("lift", k(KEY_R) - k(KEY_F), dt)
 			hand("tilt", k(KEY_Q) - k(KEY_E), dt)
@@ -801,7 +951,6 @@ func _physics_process(dt: float) -> void:
 				e.v = move_toward(e.v, e.want, (.9 if e.kind == "slide" else 1.8) * dt)
 		pose_hall()
 	fork_body.global_transform = fork.n["forks"].global_transform
-	move_traffic(dt)
 
 func hand(f: String, way: float, dt: float) -> void:
 	for x in fork.info.functions:
@@ -820,23 +969,41 @@ func _unhandled_input(e: InputEvent) -> void:
 	if busy or hud == null:
 		return
 	if e is InputEventMouseMotion and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED):
+		if sea:
+			sea.yaw -= e.relative.x * .003
+			sea.pitch = clampf(sea.pitch - e.relative.y * .003, -1.4, .1)
+			return
 		yaw -= e.relative.x * .003
 		pitch = clampf(pitch - e.relative.y * .003, -1.4, 1.2 if who == "foot" else .1)
 	elif e is InputEventMouseButton and e.pressed:
+		var near: Array = [self] if sea == null else [sea]
 		if e.button_index == MOUSE_BUTTON_LEFT:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		elif e.button_index == MOUSE_BUTTON_WHEEL_UP:
-			dist = maxf(.35, dist * .9)
+			near[0].dist = maxf(.25, near[0].dist * .9)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			dist = minf(6, dist * 1.1)
+			near[0].dist = minf(6, near[0].dist * 1.1)
 	elif e is InputEventKey and e.pressed and not e.echo:
+		if sea and e.physical_keycode != KEY_ESCAPE:
+			sea.key(e)
+			return
+		if e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9 and rides.has(who):
+			rides[who].toggle(e.physical_keycode - KEY_1)
+			return
 		match e.physical_keycode:
 			KEY_TAB:
-				who = {"fork": "truck", "truck": "foot", "foot": "fork"}[who]
+				var all: Array = ["fork"] + rides.keys() + ["foot"]
+				who = all[(all.find(who) + 1) % all.size()]
+				words = ""
 				yaw = 0.0
 				pitch = -.25 if who != "foot" else 0.0
 			KEY_SPACE:
 				open_doors()
+			KEY_C:
+				if rides.has(who):
+					words = rides[who].couple()
+			KEY_V:
+				levels_on = not levels_on
 			KEY_T:
 				set_traffic(20 if cars.size() >= 1280 else cars.size() * 2)
 			KEY_BACKSPACE:
@@ -847,10 +1014,23 @@ func _unhandled_input(e: InputEvent) -> void:
 				else:
 					get_tree().quit()
 
-func open_doors() -> void:                                    # the doors near where one is
+func open_doors() -> void:                                    # the doors near where one is; on foot also the nearest door of a vehicle
+	var p: Vector3 = walker.global_position if who == "foot" else (fork.global_position if who == "fork" else rides[who].cars[0].root.global_position)
+	if who == "foot":
+		var best := 2.6
+		var o = null
+		for r in rides:
+			for q in rides[r].list():
+				var n: Node3D = q[0].n[Ride.key(q[1])]
+				var away := (n.global_position - p) * Vector3(1, 0, 1)
+				if away.length() < best and q[1] != "legs":
+					best = away.length()
+					o = q[0].open[q[1]]
+		if o:
+			o[1] = 0.0 if o[1] > .5 else 1.0
+			return
 	if hall == null:
 		return
-	var p: Vector3 = walker.global_position if who == "foot" else (fork.global_position if who == "fork" else truck.global_position)
 	for e in hall_joints:
 		if "door" in e.id:
 			var o: Vector3 = hall.global_transform * v3([e.origin.x, e.origin.y, 1.0])
@@ -861,23 +1041,48 @@ func look() -> void:
 	if who == "foot":
 		cam.global_transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch), walker.global_position + Vector3(0, 1.65, 0))
 		return
-	var n: Node3D = fork if who == "fork" else truck
-	var d: Dictionary = drive[who]
-	var r := (6.0 if who == "fork" else 17.0) * dist
-	var mid := n.global_transform * (Vector3(.2, 1.3, 0) if who == "fork" else Vector3(-5, 2.0, 0))
-	var b := Basis(Vector3.UP, d.a - PI / 2 + yaw + (.5 if who == "fork" else .3)) * Basis(Vector3.RIGHT, pitch)
+	var on := who == "fork"
+	var n: Node3D = fork if on else rides[who].cars[0].root
+	var long: float = 0.0 if on else rides[who].cars[0].long
+	var r := (6.0 if on else (17.0 if rides[who].cars.size() > 1 else 5.0 + long)) * dist
+	var mid := n.global_position + n.global_transform.basis.x * (.2 if on else (-5.0 if rides[who].cars.size() > 1 else -long / 3)) + Vector3(0, 1.3 if on else 2.0, 0)
+	var a: float = drive.fork.a if on else rides[who].a
+	var b := Basis(Vector3.UP, a - PI / 2 + yaw + (.5 if on else .3)) * Basis(Vector3.RIGHT, pitch)
 	var eye := mid + b * Vector3(0, 0, r)
 	eye.y = maxf(eye.y, high(eye.x, -eye.z) + .4)
 	cam.look_at_from_position(eye, mid)
 
-func _process(_dt: float) -> void:
-	if hud == null or busy:
+func _process(dt: float) -> void:
+	if hud == null:
+		return
+	if sea:
+		sea.send()
+		sea.paint.queue_redraw()
+	else:
+		move_traffic(minf(dt, .1))
+	if busy:
+		return
+	var card := get_viewport().get_viewport_rid()
+	hud.text = "%d pictures/s   %d draw calls   %.2f million triangles   card %.1f ms" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.viewport_get_measured_render_time_gpu(card)]
+	if sea:
+		sea.look()
+		hud.text += "\n" + sea.hud()
 		return
 	look()
-	var card := get_viewport().get_viewport_rid()
-	hud.text = "%d pictures/s   %d draw calls   %.2f million triangles   card %.1f ms   %d trucks on the road\n" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.viewport_get_measured_render_time_gpu(card), cars.size()]
-	hud.text += {"fork": "FORKLIFT:  W A S D drive   R / F forks up / down   Q / E mast back / forward", "truck": "TRUCK:  W A S D drive   %d km/h" % absf(drive.truck.v * 3.6), "foot": "ON FOOT:  W A S D walk   Shift faster   mouse looks (click first)"}[who]
-	hud.text += "\nTab next machine / on foot   Space open or shut the doors near you   J L I K U O overhead crane   T more trucks   Backspace start again   Esc stop"
+	hud.text += "   %d vehicles on the road\n" % cars.size()
+	if who == "fork":
+		hud.text += "FORKLIFT:  W A S D drive   R / F forks up / down   Q / E mast back / forward"
+	elif who == "foot":
+		hud.text += "ON FOOT:  W A S D walk   Shift faster   mouse looks (click first)   Space opens the door in front of you, a vehicle's too"
+	else:
+		var r: Ride = rides[who]
+		hud.text += "%s:  W A S D drive   %d km/h" % [RIDES[rides.keys().find(who)][2], absf(r.v * 3.6)]
+		var some := []
+		var L := r.list()
+		for i in L.size():
+			some.append("%d %s" % [i + 1, L[i][2]])
+		hud.text += ("\nOpen and shut:  " + "   ".join(some) if some else "") + ("   C trailer off / on" if r.cars.size() > 1 else "") + ("   " + words if words else "")
+	hud.text += "\nTab next machine / on foot   Space doors of the hall near you   J L I K U O overhead crane   T more traffic   V levels %s   Backspace start again   Esc stop" % ("on" if levels_on else "OFF")
 
 # --- a check, pictures, a measuring run ---
 
@@ -976,28 +1181,344 @@ func play() -> void:                                          # the machines pla
 			walk(1, 0, dt)
 			await get_tree().physics_frame
 		print("PLAY on foot, door %s: %.2f m past the wall, feet %.2f m over the floor" % [way, walker.global_position.x - hall.global_position.x, walker.global_position.y - hall.global_position.y])
-	# the truck: a bend, then backwards
-	var L: Array = longest().points
-	var p: Array = L[8]
-	var q: Array = L[9]
-	var a := atan2(q[1] - p[1], q[0] - p[0])
-	drive.truck.merge({"x": p[0], "y": p[1], "a": a, "t": a, "v": 0.0, "s": 0.0}, true)
-	var fold := 0.0
-	var gap := 0.0
-	for i in 1500:
-		go("truck", .3, 1.0 if i > 600 else 0.0, dt)
-		var pin := trailer.global_transform * Vector3(6.32, 1.15, 0)
-		gap = maxf(gap, pin.distance_to(truck.global_transform * v3(tinfo.truck.couplings.fifth_wheel)) * 1000)
-		fold = maxf(fold, rad_to_deg(absf(angle_difference(drive.truck.t, drive.truck.a))))
-		if i % 8 == 0:
-			await get_tree().physics_frame
-	print("PLAY truck in a bend: folded %.0f deg, king pin %.3f mm off its place" % [fold, gap])
-	drive.truck.merge({"x": p[0], "y": p[1], "a": a, "t": a, "v": 0.0, "s": 0.0}, true)
-	var s0 := truck.global_position
-	for i in 600:
-		go("truck", -.4, .12, dt)
-	print("PLAY truck backwards %.1f m with the wheel turned a little: folded %.0f deg" % [s0.distance_to(truck.global_position), rad_to_deg(absf(angle_difference(drive.truck.t, drive.truck.a)))])
 	RenderingServer.render_loop_enabled = true
+
+func P_near_tree() -> Vector3:
+	var P := FileAccess.get_file_as_bytes(A + "/" + opt.map + "/plants.f32").to_float32_array()
+	for i in range(P.size() / 12, P.size() / 6):
+		if String(map.plants.shapes[int(P[i * 6 + 5])]).begins_with("broad"):
+			return Vector3(P[i * 6], P[i * 6 + 2], -P[i * 6 + 1])
+	return Vector3.ZERO
+
+func ride_check() -> void:                                    # road vehicles on their springs, and what opens on them
+	var dt := 1.0 / 120
+	for r in rides:
+		var q: Ride = rides[r]
+		var c: Ride.Car = q.cars[0]
+		var L: Array = longest().points
+		var s0 := near_line(humps[0][0], humps[0][1]) - 60
+		var p := on_line(L, s0, 0)
+		var f := on_line(L, s0 + 1, 0) - p
+		q.put(p.x, p.y, f.angle())
+		var z0: float = c.z
+		var most := 0.0
+		for i in 360:
+			q.go(0, 0, dt)
+			most = maxf(most, absf(c.z - z0) * 1000)
+		# along the middle of the road over the humps at 20 km/h
+		var up := 0.0; var wheel := 0.0; var nod := 0.0; var lean := 0.0; var gap := 0.0; var stop := 0
+		for i in 3400:
+			q.v = 5.6
+			var s := near_line(q.x, q.y)
+			var to := on_line(L, s + 14, 0) - Vector2(q.x, q.y)
+			var want := clampf(angle_difference(q.a, to.angle()) * 2.5, -1, 1)
+			q.go(1, want, dt)
+			q.v = 5.6
+			if q.v == 0: stop += 1
+			for w in c.wheels:
+				wheel = maxf(wheel, absf(w.w))
+			var flat_z := (high(q.x, q.y) + .03)
+			up = maxf(up, absf(c.z - c.mid * c.p - flat_z))
+			lean = maxf(lean, rad_to_deg(absf(c.r)))
+			if q.cars.size() > 1:
+				var t: Node3D = q.cars[1].root
+				gap = maxf(gap, (t.global_transform * v3(q.cars[1].d.hitch[1])).distance_to(c.root.global_transform * v3(c.d.couplings.fifth_wheel)) * 1000)
+			if s > near_line(humps[2][0], humps[2][1]) + 24:
+				break
+		if c.root.global_transform.basis.y.y < .9 or c.root.global_transform.basis.determinant() < .99:
+			print("RIDE %s: NOT UPRIGHT" % r)
+		for w in c.wheels:                                             # and its tyres touch the road
+			var foot: Vector3 = c.root.global_transform * Vector3(c.rest[w.node].origin.x, c.rest[w.node].origin.y + w.w - w.r, c.rest[w.node].origin.z)
+			gap = maxf(gap, 0.0)
+			if absf(foot.y - road(foot.x, -foot.z)) > .02:
+				print("RIDE %s: a tyre %.0f mm off the road" % [r, (foot.y - road(foot.x, -foot.z)) * 1000])
+		print("RIDE %s: standing 3 s moves %.2f mm; over the humps at 20 km/h a wheel goes %.0f mm against the body, the body %.0f mm, leans %.1f deg, king pin off %.2f mm" % [r, most, wheel * 1000, up * 1000, lean, gap])
+		# brake hard, then a bend (flat numbers: the ground is hilly, so taken against the same drive without springs would be better)
+		var line := []
+		for k_ in q.list().size():
+			if q.list()[k_][1] != "legs":                                  # (legs: the app's "opened" is up, where they are on the road)
+				q.toggle(k_)
+		for i in 1400:
+			q.moves(dt)
+		var worst := 0.0
+		var seen := 0
+		for car in q.cars:
+			for e in car.d.get("check", []):
+				for i in e.rest.size():
+					var at: Vector3 = car.root.global_transform.affine_inverse() * (car.n[Ride.key(e.node)].global_transform * v3(e.rest[i]))
+					var d := at.distance_to(v3(e.world[i])) * 1000
+					worst = maxf(worst, d)
+					seen += 1
+					if d > 1 and not e.node in line:
+						line.append(e.node)
+		print("RIDE %s: everything opened: %d points, largest distance to the app %.4f mm %s" % [r, seen, worst, line])
+	# a bend and backwards with the trailer, on the flat numbers of round 1
+	var q: Ride = rides.truck
+	var p: Array = longest().points[8]
+	var n: Array = longest().points[9]
+	q.put(p[0], p[1], atan2(n[1] - p[1], n[0] - p[0]))
+	var fold := 0.0
+	for i in 1500:
+		q.go(.3, 1.0 if i > 600 else 0.0, dt)
+		fold = maxf(fold, rad_to_deg(absf(angle_difference(q.cars[1].a, q.a))))
+	print("RIDE truck in a bend: folded %.0f deg" % fold)
+	q.put(p[0], p[1], atan2(n[1] - p[1], n[0] - p[0]))              # straight on the road again
+	print("RIDE ", q.couple())
+	for i in 1200:
+		q.moves(dt)
+	print("RIDE ", q.couple())
+	var stood: Transform3D = q.cars[1].root.global_transform
+	for i in 700:
+		q.go(.3, 0, dt)
+	print("RIDE the truck is %.1f m away, the trailer moved %.3f mm; %s" % [q.hook().distance_to(q.cars[1].at + Vector2(cos(q.cars[1].a), sin(q.cars[1].a)) * 6.32), stood.origin.distance_to(q.cars[1].root.global_position) * 1000, q.couple()])
+
+func sea_check() -> void:
+	for k_ in sea.kinds:
+		sea.set_kind(k_)
+		var worst := 0.0
+		for c in sea.kinds[k_].check:
+			sea.t = c[2]
+			worst = maxf(worst, absf(sea.height(c[0], c[1], 4) - c[3]) * 1000)
+		print("SEA %s: water height at 40 places and moments, largest distance to the app %.3f mm (waves %.1f m)" % [k_, worst, sea.kinds[k_].hs])
+	for b in sea.boats:
+		if b.crane:
+			var worst := {}
+			for c in b.d.cranes[0].check:
+				b.crane.merge({"boom": c.pose[0], "jib": c.pose[1], "out": c.pose[2], "slew": c.pose[3]}, true)
+				b.pose_crane()
+				for m in c.at:
+					var nm: String = b.d.cranes[0].nodes[m]
+					var at: Vector3 = b.global_transform.affine_inverse() * (b.n[nm].get_parent().global_transform * b.n[nm].transform.origin)
+					worst[m] = maxf(worst.get(m, 0.0), at.distance_to(v3(c.at[m])) * 1000)
+			print("SEA crane of ", b.d.name, ", largest distance to the app in mm: ", worst)
+			b.crane.merge({"boom": b.d.cranes[0].pose[0], "jib": b.d.cranes[0].pose[1], "out": 0.0, "slew": b.d.cranes[0].pose[3]}, true)
+	# flat water: pushed over she rolls on her own period; full ahead, full helm
+	sea.rows = []
+	sea.set_process(false)
+	var dt := 1.0 / 60
+	for b in sea.boats:
+		b.x = 4000.0 + b.y; b.y = -3000.0
+		b.v = 0.0; b.z = 0.0; b.pitch = 0.0; b.roll = deg_to_rad(8); b.vr = 0.0; b.vz = 0.0; b.vp = 0.0; b.gas = 0; b.helm = 0; b.turn = 0.0
+		var ups := []
+		var was: float = b.roll
+		for i in 60 * 40:
+			b.go(dt)
+			if was < 0 and b.roll >= 0:
+				ups.append(i * dt)
+			was = b.roll
+		var T: float = (ups[2] - ups[0]) / 2 if ups.size() > 2 else 0.0
+		b.gas = 1.0
+		for i in 60 * 240:
+			b.go(dt)
+		var top: float = b.v / .5144
+		b.helm = 1.0
+		var lo := Vector2(1e9, 1e9); var hi := -lo
+		for i in 60 * 400:
+			b.go(dt)
+			if i > 60 * 60:
+				lo = lo.min(Vector2(b.x, b.y)); hi = hi.max(Vector2(b.x, b.y))
+		print("SEA %s: rolls every %.2f s (the app: %.1f), lies %.3f m off her water line, %.1f knots (%.1f), circle %.0f m (%.0f), leans %.1f deg" % [b.d.name, T, b.d.figures.roll_period, b.z, top, b.d.kind.top, hi.x - lo.x, b.d.kind.turn_lengths * b.d.kind.length, rad_to_deg(b.roll)])
+	# in each sea for four minutes: how much she moves; a crate lifted from the quay onto the deck
+	for k_ in Sea.TYPES:
+		sea.set_kind(k_)
+		var line := "SEA in %s:" % k_
+		for b in sea.boats:
+			b.x = 4000.0; b.y = -3000.0; b.a = .4; b.gas = 0; b.helm = 0; b.v = 0; b.turn = 0.0
+			sea.t = 0
+			sea.settle()
+			var m := [0.0, 0.0, 0.0]
+			for i in 30 * 120:
+				sea.t += 1.0 / 30
+				b.go(1.0 / 30)
+				if i > 300:
+					m = [maxf(m[0], absf(b.z)), maxf(m[1], rad_to_deg(absf(b.pitch))), maxf(m[2], rad_to_deg(absf(b.roll)))]
+			line += "  %s up/down %.2f m, nods %.1f, rolls %.1f deg" % [b.d.name, m[0], m[1], m[2]]
+		print(line)
+	sea.set_kind("NORTH_SEA")
+	var b: Boat = sea.boats[0]
+	b.x = 8.0; b.y = 6.6; b.a = 0.0; b.v = 0.0
+	b.roll = 0; b.vr = 0
+	print("SEA lift: ", lift_one(b))
+
+func lift_one(b: Boat) -> String:                              # the crane worked by the program: from the quay onto her own deck
+	var dt := 1.0 / 60
+	var th: Node3D = sea.things[0]
+	var out := ""
+	var goal := func(at: Vector3, rope: float) -> void:
+		var c: Dictionary = b.d.cranes[0]
+		var foot := b.global_transform * v3(c.at)
+		var to := at - foot
+		var ly := -to.z * cos(b.a) - to.x * sin(b.a)
+		var lx := to.x * cos(b.a) - to.z * -sin(b.a) * -1.0
+		var want := rad_to_deg(atan2(ly, lx))
+		if c.turn[0] < 0:
+			want -= 180
+		b.work("slew", clampf(angle_difference(deg_to_rad(b.crane.slew), deg_to_rad(want)) * 8, -1, 1), dt)
+		var far := Vector2(to.x, to.z).length()
+		var now := Vector2(b.tip().x - foot.x, b.tip().z - foot.z).length()
+		b.work("boom", clampf((62 - b.crane.boom) * .3, -1, 1), dt)
+		if b.crane.boom > 30:
+			b.work("jib", clampf((now - far) * 3, -1, 1), dt)
+		b.work("rope", clampf((rope - b.crane.rope) * 3, -1, 1), dt)
+	var tick := func() -> void:
+		sea.t += dt
+		for x in sea.boats:
+			x.go(dt) if x == b else null
+		sea.loose(dt)
+	b.gas = 0; b.helm = 0
+	var top := th.global_position + Vector3(0, th.get_meta("high") + .42 * b.d.cranes[0].k, 0)
+	for i in 60 * 45:
+		goal.call(top, maxf(.4, b.tip().y - top.y) if i > 60 * 25 else .5)
+		tick.call()
+		if i > 60 * 26 and b.take([th]) == "on the hook":
+			out += "hooked after %.0f s; " % (i * dt)
+			break
+	if b.load_ == null:
+		return out + "never got the hook over it: hook %s, crate %s" % [b.hook_at, top]
+	var lean := 0.0
+	for i in 60 * 60:
+		var on: Vector3 = b.global_transform * Vector3((b.d.deck[0] + b.d.deck[1]) / 2, b.d.deck[4], -(b.d.deck[2] + b.d.deck[3]) / 2)
+		goal.call(on, (1.0 if i < 60 * 35 else 9.0))
+		tick.call()
+		lean = maxf(lean, absf(rad_to_deg(b.roll)))
+		if i > 60 * 36 and b.load_.get_meta("rests", false):
+			break
+	out += b.take([]) + "; "
+	for i in 200:
+		tick.call()
+	return out + "stands on her deck: %s, %.2f m over it; she leaned up to %.1f deg" % [(th.has_meta("on") and th.get_meta("on") == b), th.position.y - b.d.deck[4], lean]
+
+func sea_shots(folder: String) -> void:
+	hud.visible = false
+	var only: String = opt.get("only", "")
+	var dt := 1.0 / 30
+	var b: Boat = sea.boats[0]
+	b.crane.merge({"boom": 48.0, "jib": 10.0, "out": .8, "slew": 90.0 if b.d.cranes[0].turn[0] > 0 else -90.0, "rope": 2.2}, true)
+	sea.boats[1].x = -90.0; sea.boats[1].y = -60.0; sea.boats[1].a = -.5
+	for i in 30 * 22:
+		sea.boats[1].gas = 1.0
+		sea.boats[1].helm = .35
+		sea.boats[2].gas = .8
+		sea.step(dt)
+	var c: Boat = sea.boats[1]
+	var u: Boat = sea.boats[2]
+	var P := func(q: Boat, lx: float, ly: float, h: float) -> Vector3: return Vector3(q.x + cos(q.a) * lx - sin(q.a) * ly, h, -(q.y + sin(q.a) * lx + cos(q.a) * ly))
+	for r in [["work_boat", P.call(b, 17, -15, 6.5), P.call(b, 0, 2, 2.6)], ["crane", P.call(b, 1, -9, 4.5), P.call(b, 6, 4, 4.0)], ["crew_boat", P.call(c, 26, -20, 4.0), P.call(c, 0, 0, 2.0)], ["crew_boat_air", P.call(c, -50, -30, 38), P.call(c, -14, 0, 0)],
+			["supply_ship", P.call(u, 70, -62, 12), P.call(u, 0, 0, 6)], ["water", P.call(c, 14, -30, 2.2), P.call(c, 80, -140, 0)], ["quay", Vector3(-34, 14, 8), Vector3(12, 2, -14)]]:
+		if only == "" or r[0] in only.split(","):
+			cam.look_at_from_position(r[1], r[2])
+			sea.send()
+			sea.paint.queue_redraw()
+			await snap(folder, r[0], r[1], r[2])
+
+func sea_measure() -> void:
+	var secs := maxf(float(opt.measure), 1.0)
+	var out := "Fresing game trial (study 0911, round 2)\nmap: sea   card: %s   driver: %s   window: %s\nloading: %s\n\n" % [RenderingServer.get_video_adapter_name(), OS.get_video_adapter_driver_info(), get_window().size, JSON.stringify(times)]
+	out += "sea | view | pictures/s | slowest 1 in 100 (ms) | card (ms) | one step of boats and waves (ms) | million triangles\n"
+	for kd in Sea.TYPES:
+		sea.set_kind(kd)
+		sea.settle()
+		for view in ["beside the crew boat", "from the air"]:
+			var ms := []
+			var gpu := 0.0; var own := 0.0; var pr := 0.0; var t := 0.0
+			var c: Boat = sea.boats[1]
+			c.x = -40.0; c.y = -60.0; c.a = -.6; c.v = 9.0
+			hud.text = "Measuring - do not touch anything (%s, %s)" % [kd, view]
+			while t < secs + .5:
+				var t0 := Time.get_ticks_usec()
+				c.gas = 1.0; c.helm = .3
+				sea.boats[2].gas = .5
+				sea.step(minf(1.0 / 60, .05))
+				own += (Time.get_ticks_usec() - t0) / 1000.0
+				var eye := Vector3(c.x + 24 * cos(c.a - 1.0), 5.0 if view[0] == "b" else 80.0, -(c.y + 24 * sin(c.a - 1.0)))
+				eye.y = maxf(eye.y, sea.height(eye.x, -eye.z) + 1.5)
+				cam.look_at_from_position(eye, Vector3(c.x, 1.5, -c.y))
+				await get_tree().process_frame
+				var d := (Time.get_ticks_usec() - t0) / 1000.0
+				t += d / 1000.0
+				if t > .5:
+					ms.append(d)
+					gpu += RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+					pr += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+			ms.sort()
+			var n: float = maxi(ms.size(), 1)
+			out += "%s | %s | %.0f | %.1f | %.1f | %.2f | %.2f\n" % [kd, view, n / maxf(t - .5, .001), ms[int((n - 1) * .99)], gpu / n, own / n, pr / n / 1e6]
+	write_result(out)
+
+func press(k: Key, secs: float) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = k
+		e.keycode = k
+		e.pressed = down
+		Input.parse_input_event(e)
+		for i in int(secs * 60) if down else 2:
+			await get_tree().physics_frame
+
+func keys_check() -> void:                                   # the keys themselves, as a hand would press them
+	RenderingServer.render_loop_enabled = false                  # no pictures needed; run with --fixed-fps 60
+	if sea:
+		var b: Boat = sea.boats[0]
+		var c0 := b.crane.duplicate()
+		for k in [KEY_J, KEY_I, KEY_O, KEY_M, KEY_F]:
+			await press(k, 1.5)
+		var out := {}
+		for q in c0:
+			out[q] = snappedf(b.crane[q] - c0[q], .01)
+		print("KEYS crane moved by ", out)
+		await press(KEY_H, .1)
+		print("KEYS H: ", sea.hud().split("\n")[-1].left(120))
+		await press(KEY_G, .1)
+		print("KEYS G: ", sea.title if "title" in sea else sea.hud().split("\n")[-1].left(90))
+		await press(KEY_TAB, .1)
+		b = sea.boats[1]
+		var at := Vector2(b.x, b.y)
+		await press(KEY_W, 12)
+		print("KEYS second boat after 12 s ahead: %.1f knots, %.0f m further" % [b.v / .5144, at.distance_to(Vector2(b.x, b.y))])
+		await press(KEY_SPACE, .1)
+	else:
+		who = "fork"
+		for r in rides:
+			await press(KEY_TAB, .1)
+			var q: Ride = rides[who]
+			var at := Vector2(q.x, q.y)
+			for i in q.list().size():
+				await press(KEY_1 + i, .1)
+			for i in 200:
+				await get_tree().physics_frame
+			var open := []
+			for e in q.list():
+				open.append("%s %.1f" % [e[1], q.list()[0][0].open.get(e[1], e[0].open.get(e[1], [9]))[0]])
+			await press(KEY_S, 2.0)
+			print("KEYS %s (%s): backwards %.1f m, open: %s" % [r, who, at.distance_to(Vector2(q.x, q.y)), open])
+		await press(KEY_TAB, .1)
+		var q: Ride = rides.truck
+		var t: Node3D = q.cars[1].n["door_rl"]
+		walker.global_position = t.global_position + q.cars[1].root.global_transform.basis.x * -1.2
+		var was: float = q.cars[1].open.door_rl[1] + q.cars[1].open.door_rr[1]
+		await press(KEY_SPACE, .1)
+		print("KEYS on foot (%s) at the trailer's door: %s -> %s" % [who, was, q.cars[1].open.door_rl[1] + q.cars[1].open.door_rr[1]])
+	get_tree().quit()
+
+func peek() -> void:                                         # plays by itself for a moment (--peek=<folder>), one picture with the help on it
+	for i in 25:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(opt.peek + "/peek_%s_%s.png" % [opt.map, opt.get("who", "")])
+	get_tree().quit()
+
+func write_result(out: String) -> void:
+	var path := OS.get_executable_path().get_base_dir() + "/result_%s.txt" % opt.map
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f:
+		f.store_string(out)
+		f.close()
+	print(out)
+	hud.text = out + "\nWritten to %s\nEsc = close" % path
+	busy = false
+	set_process(false)
+	if opt.has("quit"):
+		get_tree().quit()
 
 func snap(folder: String, nm: String, eye: Vector3, to: Vector3, fov := 55.0) -> void:
 	cam.fov = fov
@@ -1032,7 +1553,7 @@ func shots(folder: String) -> void:
 				if "door" in e.id:
 					e.v = move_toward(e.v, e.want, .02)
 	var fp := fork.global_position
-	var tp := truck.global_position
+	var tp: Vector3 = rides.truck.cars[0].root.global_position
 	var far: float = map.rect[2]
 	var L: Array = longest().points
 	var a := L[L.size() / 3] as Array
@@ -1040,6 +1561,26 @@ func shots(folder: String) -> void:
 	var rows := [["yard", o + Vector3(-19, 5, 6), o + Vector3(0, 2.5, -9)], ["forklift", fp + Vector3(3.6, 1.7, 3.4), fp + Vector3(.2, 1.3, 0)], ["two_metres", fp + Vector3(.6, 1.6, 2.6), fp + Vector3(-.3, 1.1, 0)],
 		["inside", o + Vector3(33, 2.6, -3.5), o + Vector3(4, 2.4, -12)], ["truck", tp + Vector3(-8, 3.2, -6), tp + Vector3(1, 1.8, 4)], ["street", Vector3(a[0], high(a[0], a[1]) + 2.2, -a[1]), Vector3(b[0], high(b[0], b[1]) + 1.5, -b[1])],
 		["map", Vector3(-far * .75, 170, far * .75), Vector3(0, -20, 0)], ["film", (film.global_position if film else o) + Vector3(3, 4, 9), (film.global_position if film else o) + Vector3(2.5, 2.2, -1.5)]]
+	for r in rides:                                               # round 2: everything on them open
+		var q: Ride = rides[r]
+		for i in q.list().size():
+			if q.list()[i][1] != "legs":
+				q.toggle(i)
+		for i in 1300:
+			q.moves(1.0 / 120)
+		var c: Ride.Car = q.cars[-1]
+		var B := c.root.global_transform
+		var side := -1.0 if r in ["truck", "site", "low", "bus"] else 1.0
+		if q.cars.size() > 1:
+			rows.append([r + "_open", B * Vector3(c.d.size.rear - (7.5 if r != "site" else 13.0), 3.4, side * (-6.0 if r != "site" else -2.5)), B * Vector3(c.d.size.rear + 5, 1.6 if r != "site" else 2.6, 0)])
+			rows.append([r + "_cab", B * Vector3(16.5, 2.6, 8.5), B * Vector3(7.5, 1.6, 0)])
+		else:
+			rows.append([r + "_open", B * Vector3(c.d.size.front + 5, 2.4, 7.5 if r == "bus" else 2.6), B * Vector3(-1.5, 1.2, 0)])
+	var h: Array = humps[2]
+	rows.append(["humps", Vector3(h[0] - 14 * cos(h[2]) + 5, high(h[0], h[1]) + 3.4, -(h[1] - 14 * sin(h[2])) + 4), Vector3(h[0], high(h[0], h[1]) + .3, -h[1])])
+	var tree := P_near_tree()
+	rows.append(["trees", tree + Vector3(16, 3.0, 12), tree + Vector3(0, 4.0, 0)])
+	rows.append(["trees_far", tree + Vector3(60, 9.0, 50), tree + Vector3(0, 4.0, 0)])
 	for r in rows:
 		if only == "" or r[0] in only.split(","):
 			await snap(folder, r[0], r[1], r[2])
@@ -1047,9 +1588,11 @@ func shots(folder: String) -> void:
 func measure() -> void:                                       # the same way through the map with 20, 160, 640 trucks; the result beside the program
 	var secs := float(opt.get("measure", "4")) if float(opt.get("measure", "4")) > 0 else 4.0
 	var L: Array = longest().points
-	var out := "Fresing game trial (study 0911)\nmap: %s   card: %s   driver: %s   window: %s\nloading: %s\n\n" % [opt.map, RenderingServer.get_video_adapter_name(), OS.get_video_adapter_driver_info(), get_window().size, JSON.stringify(times)]
-	out += "view | trucks | pictures/s | slowest 1 in 100 (ms) | card (ms) | draw calls | million triangles\n"
-	for tr in [20, 160, 640]:
+	var out := "Fresing game trial (study 0911, round 2)\nmap: %s   card: %s   driver: %s   window: %s\nloading: %s\n\n" % [opt.map, RenderingServer.get_video_adapter_name(), OS.get_video_adapter_driver_info(), get_window().size, JSON.stringify(times)]
+	out += "view | vehicles | pictures/s | slowest 1 in 100 (ms) | card (ms) | draw calls | million triangles\n"
+	for tr in [20, 160, 640, -640]:
+		levels_on = tr > 0                                      # the last one: every vehicle in full, as in round 1
+		tr = absi(tr)
 		set_traffic(tr)
 		for view in ["street", "from the air"]:
 			var ms := []
@@ -1063,7 +1606,7 @@ func measure() -> void:                                       # the same way thr
 				var b := on_line(L, s + 25, 0)
 				var h := 2.3 if view == "street" else 90.0
 				cam.look_at_from_position(Vector3(a.x, high(a.x, a.y) + h, -a.y), Vector3(b.x, high(b.x, b.y) + (1.8 if h < 5 else 40.0), -b.y))
-				hud.text = "Measuring - do not touch anything (%s, %d trucks)" % [view, tr]
+				hud.text = "Measuring - do not touch anything (%s, %d vehicles)" % [view, tr]
 				var t1 := Time.get_ticks_usec()
 				await get_tree().process_frame
 				var d := (Time.get_ticks_usec() - t1) / 1000.0
@@ -1075,16 +1618,6 @@ func measure() -> void:                                       # the same way thr
 					pr += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 			ms.sort()
 			var n: float = maxi(ms.size(), 1)
-			out += "%s | %d | %.0f | %.1f | %.1f | %.0f | %.2f\n" % [view, tr, n / maxf(t - .5, .001), ms[int((n - 1) * .99)] if ms.size() else 0.0, gpu / n, dc / n, pr / n / 1e6]
-	var path := OS.get_executable_path().get_base_dir() + "/result_%s.txt" % opt.map
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f:
-		f.store_string(out)
-		f.close()
-	print(out)
-	hud.text = out + "\nWritten to %s\nEsc = close" % path
+			out += "%s | %d | %.0f | %.1f | %.1f | %.0f | %.2f\n" % [view + ("" if levels_on else ", all in full"), tr, n / maxf(t - .5, .001), ms[int((n - 1) * .99)] if ms.size() else 0.0, gpu / n, dc / n, pr / n / 1e6]
 	set_traffic(20)
-	busy = false
-	set_process(false)
-	if opt.has("quit"):
-		get_tree().quit()
+	write_result(out)
