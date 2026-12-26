@@ -17,7 +17,7 @@ task 0856f · claude/eloquent-lamport-cf3lb9 · c1b2e7c4409315edc27b878eb7beeeeb
 
 ## On the train
 
-train 0.2.691 · train/0.2.691 · 2e98c825e0a12d561fdbaa9c1b56fc092085cf98 · tasks 0914, 0917, 0916b, 0833b, 0915 · started 26 Dec 18:36
+train 0.2.691 · train/0.2.691 · 2e98c825e0a12d561fdbaa9c1b56fc092085cf98 · tasks 0914, 0917, 0916b, 0833b, 0915 · started 26 Dec 18:36 · re-runs 1
 task 0914 · claude/clever-gauss-jxqgzv · 29cf45ab2b42b5bec5dc48cb26b41fa68831b7dd · run 51972266432 · no version · queued 26 Dec 17:30
 task 0917 · claude/gallant-lovelace-1lqcy8 · 4704a7d1cbe0b338daf04f57f6d9812e68b5a8a5 · run 51971334044 · queued 26 Dec 17:33
 task 0916b · claude/peaceful-wozniak-i4prhd · 32d8fb229e6dea560e8d6b1135e246943b10ae1c · run 51972332957 · queued 26 Dec 17:58
