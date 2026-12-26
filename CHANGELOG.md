@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.683 – 26 Dec 2026 – Small parts fill the picture (task 0835k)
+
+- **Cameras**: a part of 8 or 30 mm now fills the picture like a large one; the camera no longer stays 10 cm away
+  (Add camera, Propose three shots, Fit).
+- **Review**: parts hidden by a proposed change while a film is built show again at Stop – the card now says so.
+- Under the hood: places that could use a list row after the list had changed are mended (a rare cause of the app
+  stopping).
+
 ## 0.2.682 – 26 Dec 2026 – Lift and move follows the hall (0834b) · The wake on the 3D page (0844a) · Drive with a game controller (0846e) · Vehicle presets, and cranes ready for the road (0847b) · The wheels turn when it drives (0847g) · Cables from the ground into the ground (0870b)
 
 ### Lift and move follows the hall (task 0834b)
