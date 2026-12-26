@@ -97,7 +97,7 @@ sinks 13–35 mm into the end carriage – the overhead crane has the same and h
 
 ## Report – 0626b
 
-**State:** done – built and tested, full run green (25 Dec). It queues for the merge train as soon as 0834b is on `main` (this branch holds 0834b's work).
+**State:** done – built and tested, full run green (25 Dec). Queued for the merge train on 26 Dec, after 0834b landed.
 
 **What was made:** step 6 Cranes of the Workshop tab has a list beside **Add crane** with four new kinds.
 - **Put down by clicks:** a pillar jib on the floor, a wall jib on a wall (inside, outside, a wall by itself) or a column, a gantry by
@@ -127,6 +127,9 @@ Measured there: eight cranes planned in ~28 ms, four cranes made in 2.5–3.1 s,
 the crane hook and its way to remove a building stay; a generated hall now also takes its jibs and gantries along when it is
 lifted out, put back or removed (`core/workshop_halls.py`, with a test). 0834b has the same conflicts with `main` in
 `maker_cranes.py` and `place.py`; they are settled here.
+
+**Merged with `main` again (26 Dec, 0834b on `main` since 0.2.682):** the picked crane's rows were changed by 0803c too; its row
+"Load swings" shows for the new kinds as well.
 
 **Not made as the brief says:** point 4, "the kinds show in its crane list": the Simple page has no crane list, only the tick
 Overhead crane. Nothing was added there; the kinds are on the More page.
