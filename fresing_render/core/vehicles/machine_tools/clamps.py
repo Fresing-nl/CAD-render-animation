@@ -72,7 +72,7 @@ def r_bale(v, base, at):
         N.append(Node(f"clamp_{name}", f"Clamp plate, {name}", base, plus(at, x, q * rest / 2, H / 2), "slide", lambda p, _a, q=q: q * (p["open"] - rest) / 2, (0.0, 1.0, 0.0)))
         Q.append(put("clamps", "plate", (s, L, H, min(long, W / 2 + .30 * s), x), f"clamp_{name}", plus(at, 0, q * rest / 2, 0), q))
     P = plus(at, x + .01, 0, .0)
-    return Rig([Move("open", "Between the plates", lo, hi, "m", .01, rest)], N, Q + load_put(v, base, P), rams)
+    return Rig([Move("open", "Between the plates", lo, hi, "m", .01, rest)], N, Q + load_put(v, base, P), rams, marks=[(f"clamp_{name}", plus(at, x + L, q * (rest / 2 + .073 * s), z)) for q, name in ((1, "left"), (-1, "right")) for z in (0, H)])
 
 
 def bale_box(v):
@@ -321,7 +321,7 @@ def r_grab(v, base, at):
     N = [Node("grab_top", "Upper arms", base, pin, "y", lambda p, _a: p["open"])]
     lug = (P[1][0], P[1][1] - .10 * s)
     rams = [Ram(f"grab_{name}", f"Grab's cylinder, {name}", (base, plus(at, .10 * s, q * gap / 4, .54 * s)), ("grab_top", plus(pin, lug[0], q * gap / 4, lug[1])), .028 * s) for q, name in ((1, "left"), (-1, "right"))] if zh > 1.4 * s else []
-    return Rig([Move("open", "Upper arms opened", 0.0, 75.0, "°", 1.0, 0.0 if v.load != "none" else 20.0)], N, Q + load_put(v, base, plus(at, x + t + .005, 0, t)), rams)
+    return Rig([Move("open", "Upper arms opened", 0.0, 75.0, "°", 1.0, 0.0 if v.load != "none" else 20.0)], N, Q + load_put(v, base, plus(at, x + t + .005, 0, t)), rams, marks=[("grab_top", plus(pin, a, q * gap / 4, b)) for a, b in P for q in BOTH])
 
 
 def grab_box(v):

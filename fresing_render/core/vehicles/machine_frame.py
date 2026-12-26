@@ -143,6 +143,7 @@ class Run(Module):
     shapes: dict = field(default_factory=dict)      # {"wheel": the id of its own shape for it, "axle": …, "tyre": …} (0891f)
     moves: tuple = ()                   # numbers of its own: front wheels that lean, a drum set off sideways (0891g)
     more: Optional[Callable] = None     # more(v, rig) -> the wheels' ``Rig`` with what these numbers move put in (0891g)
+    fits: Callable = lambda v: ()       # as ``Tool.fits`` (0891f)
     role = "run"
 
 
@@ -362,7 +363,7 @@ def fields(sp: dict) -> tuple:
     out.append(Field("stand", "Stands", tuple(Option(*s) for s in STANDS), True, "How it stands"))
     out += _pose(tuple(ids))
     run = part_of(sp, "run")
-    if run is not None and not run.tracks and (sp.get("steer") or "") != "skid":
+    if run is not None and not run.tracks and m.steers != ("skid",) and (sp.get("steer") or "") != "skid":
         out.append(_number(STEER))
     if "turns" in m.gives:
         out.append(_number(SLEW))
