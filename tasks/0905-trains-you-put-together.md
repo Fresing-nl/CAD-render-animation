@@ -83,7 +83,7 @@ Modern electric or diesel **goods locomotive**, then a **container wagon** with 
 
 # 0905e – Trains drive on the tracks
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** the core (`core/rail_drive.py`, its tests and tester) can start (26 Dec; from where: its row in `TASKS.md`), stop and report after it · in the app: 0904c on `main`
+**Who:** worker · **Model:** Opus · effort High · **Status:** the core is built, full run green (26 Dec; report below) · the part in the app = **0905e2**: 0904c and this core on `main`
 **Area:** new `core/rail_drive.py`, `blender/rail_drive.py`, a step kind in `steps/`, rows in 4 Motion > Drive along a path. By `tasks/0846/CORE-API.md` and `APP-API.md`; the drive's own code changes only by additions
 
 1. **Every bogie stands on the rails by itself:** place, direction, slope and lean from the track at that metre; the body lies on its bogies, wheels turn by their way, the train bends in a curve and over a turnout as the real one does. Forward, backward, through turnouts.
@@ -94,6 +94,39 @@ Modern electric or diesel **goods locomotive**, then a **container wagon** with 
 6. 60 wagons over 5 km: nothing in Python while playing, Build's time measured; wheels at most 3 mm beside the rail.
 
 **Independent tester (yes, a solver). Clip for his OK:** a goods train through a yard's turnouts, close at a bogie, then from above.
+
+## Report 0905e, the core (26 Dec 2026) – the part in the app is still open, it waits for 0904c on `main`
+
+**Made** (no Blender, nothing to see in the app yet): `core/rail_pose.py` (a train's place on the rails), `core/rail_drive.py` (a trip: way,
+turnouts, speeds, sway), `core/rail_hand.py` (by hand). How the part in the app uses them: `tasks/0905/DRIVE-API.md`.
+- Every bogie and wheelset stands on the rails at its own metre; the body lies on its bogies; wheels turn by their way; couplings bend.
+- A trip = train, start, goals. The way, the turnouts' positions and the reversals come by themselves; "another way" at any turnout, both ways of a
+  three-way too. Speeds by track, branch, train and goal; it starts and brakes by its weight and climb; turntables and traversers move by themselves.
+- By hand with the drive tool's keys; left and right set the next turnout ahead. What was driven is kept as a take and played again the same.
+- The user's own model: `rail_drive.own` makes it from the wheels 0847a's finder found.
+
+**Changed in others' files:** `rail_net.py` (0904a), two faults in the way-finder: it could take a longer way than needed, and a train that turned back
+could turn off at a turnout it still stood on. `drive.py`: one property added (`Recorder.states`).
+
+**Measured** (4-core web machine, without Blender): 1 locomotive + 60 wagons over 5 km (a film of 573 s, 14,328 pictures, 61 bodies, 366 bogies and
+wheelsets): the plan 0.09 s, all places 8.6 s. Build's time in Blender is **not measured**, that belongs to the part in the app. Wheels beside the rail
+(limit 3 mm): goods and passenger trains in bends of 150 m and more at most 0.2 mm, a twenty-axle heavy wagon in 80 m 0.4 mm, a tram in 20 m 0.9 mm,
+trams in 18 – 25 m up to 1.5 mm in the tester's runs. In bends the net itself calls too tight (a locomotive in 7 – 19 m) it is 5 – 16 mm.
+
+**Independent tester** (one subagent, did not write the code): 13 faults, all mended, its 85 tests stay (`tests/test_rail_drive_breakers.py`). The worst:
+a hand-driven take jerked with a real, uneven timer; a three-way turnout never offered its right way. After mending: 202 random trips and 66 km by
+hand with an uneven timer, no jump, no turnout moving under a wheel.
+
+**Open:** the whole part in the app (three clicks, the step, Build, the clip for his OK), hoses and gangways, pantograph (0904f), level crossings (0904e).
+Two trains do not see each other. By hand not onto a turntable; a trip cannot begin on one. The sway's strength is a guess until he sees it.
+
+**Runs:** two full runs. The first stopped for a reason outside this task: `tests/test_parts_kinds.py` takes 356 s and was recorded as 44.5 s, so its job ran
+into the 15 minutes (as 0903a found); the real time is recorded here too. The second is green (51877321950, 184 jobs).
+
+**Lands after 0883a, 0905a and 0904a:** this branch stands on theirs, and the train refuses a branch without a version while 0883a's text in `changes/` is
+still there. Then: merge `main`, wait for green, `merge_train.py --queue --task 0905e --no-version`.
+
+**Model · effort:** Opus · High, right for this.
 
 # 0905f – Couple, shunt, load · 0905g – Random and the page
 
