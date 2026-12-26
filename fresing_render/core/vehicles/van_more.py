@@ -100,7 +100,7 @@ def lens_box(s, L, lamps, nm, kind, y, z, w, h, back, r=.008, mask="bezel", ring
     p = tagged(Part("HEAD LAMP", "white_lamp" if not near else "lens_white", V, T, N / np.linalg.norm(N, axis=1, keepdims=True)), nm, "source" if near else "face")
     L.append(p), lamps.append(lamp_over(nm, kind, [p], (1, 0, 0)))
     if near:
-        L.append(rbox("HEAD LAMP REFLECTOR", "reflector", (.004, w * .92, h * .90), c - [.020, 0, 0], .002, 1))
+        L.append(tagged(rbox("HEAD LAMP REFLECTOR", "reflector", (.004, w * .92, h * .90), c - [.020, 0, 0], .002, 1), nm, "reflector"))
     return c
 
 
