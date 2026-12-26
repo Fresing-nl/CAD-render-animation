@@ -185,6 +185,8 @@ Seats in four kinds (city shell, regional, coach with belts and headrests, old b
 
 **Not done:** the mast's own arm that comes down onto the bus; vehicles of a street (they are points, not parts); two stops with different kerbs in one film (the last one measured counts).
 
+**GitHub runs before his OK:** 4 – one cancelled by a newer push; one red (a missing guide picture, a stop's name); one stopped by the next push with 3 small faults; one with 177 pieces green, 1 red (a full run had 180 jobs, 178 is the most: `ci_layout.TARGET_MIN` 6.5 → 6.8, ~170 jobs) and 2 stopped while GitHub fetched the code.
+
 **Used:** Opus · Medium, right for it. No subagent; the independent check is the second AI's after the merge.
 
 # 0888g – Uses, paint, sign, random, on the page
