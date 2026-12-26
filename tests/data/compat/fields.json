@@ -14160,6 +14160,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRSoilSettings.crumbs": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSoilSettings.detail": {
    "default": "AUTO",
    "file": "blender/props.py",
@@ -14172,6 +14178,12 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRSoilSettings.dust": {
+   "default": 40.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRSoilSettings.falls": {
    "default": 0.0,
@@ -14246,6 +14258,24 @@
   },
   "FRSoilSettings.show": {
    "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSoilSettings.sight": {
+   "default": 3.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilSettings.water": {
+   "default": -0.5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilSettings.water_on": {
+   "default": false,
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
@@ -18299,6 +18329,13 @@
    ],
    "kind": "derived"
   },
+  "fr_damp": {
+   "files": [
+    "blender/soil_draw.py",
+    "blender/soil_look.py"
+   ],
+   "kind": "derived"
+  },
   "fr_decal": {
    "files": [
     "blender/decals.py",
@@ -18405,6 +18442,12 @@
    ],
    "kind": "derived"
   },
+  "fr_drift": {
+   "files": [
+    "blender/soil_air.py"
+   ],
+   "kind": "derived"
+  },
   "fr_dry": {
    "files": [
     "blender/maker_scatter.py"
@@ -18469,6 +18512,7 @@
   },
   "fr_env_version": {
    "files": [
+    "blender/soil_look.py",
     "blender/surroundings.py"
    ],
    "kind": "stamp"
@@ -19909,6 +19953,7 @@
     "blender/place.py",
     "blender/sea_detail.py",
     "blender/shore_maps.py",
+    "blender/soil_look.py",
     "blender/surroundings.py",
     "blender/tour_sets/productvideo.py",
     "blender/tour_sets/stand.py",
@@ -20420,6 +20465,8 @@
   },
   "fr_mark": {
    "files": [
+    "blender/soil_draw.py",
+    "blender/soil_look.py",
     "blender/tour_sets/crane.py",
     "core/functions/help.py"
    ],
@@ -21093,6 +21140,7 @@
   "fr_pixel_angle": {
    "files": [
     "blender/ground_looks.py",
+    "blender/soil_bits.py",
     "core/assets_pack.py",
     "core/finishes.py",
     "pccheck/assets_test_pack.py"
@@ -21585,7 +21633,9 @@
   },
   "fr_rim": {
    "files": [
-    "blender/ocean_floor.py"
+    "blender/ocean_floor.py",
+    "blender/soil_draw.py",
+    "blender/soil_look.py"
    ],
    "kind": "derived"
   },
@@ -21994,8 +22044,15 @@
    ],
    "kind": "derived"
   },
+  "fr_seabed": {
+   "files": [
+    "blender/soil_look.py"
+   ],
+   "kind": "derived"
+  },
   "fr_seabed_bump": {
    "files": [
+    "blender/soil_look.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -22328,7 +22385,8 @@
   },
   "fr_slot": {
    "files": [
-    "blender/chips.py"
+    "blender/chips.py",
+    "blender/soil_look.py"
    ],
    "kind": "derived"
   },
@@ -22341,7 +22399,9 @@
   "fr_soil": {
    "files": [
     "blender/paths_ground.py",
-    "blender/soil_draw.py"
+    "blender/soil_bits.py",
+    "blender/soil_draw.py",
+    "blender/soil_look.py"
    ],
    "kind": "derived"
   },
@@ -22353,9 +22413,51 @@
    ],
    "kind": "derived"
   },
+  "fr_soil_dug": {
+   "files": [
+    "blender/soil_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_dust": {
+   "files": [
+    "blender/soil_air.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_dust_v": {
+   "files": [
+    "blender/soil_air.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_light": {
+   "files": [
+    "blender/soil_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_look": {
+   "files": [
+    "blender/soil_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_lump": {
+   "files": [
+    "blender/soil_bits.py"
+   ],
+   "kind": "derived"
+  },
   "fr_soil_outlines": {
    "files": [
     "blender/soil_draw.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_sea": {
+   "files": [
+    "blender/soil_look.py"
    ],
    "kind": "derived"
   },
@@ -22368,6 +22470,12 @@
   "fr_soil_top": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_water": {
+   "files": [
+    "blender/soil_look.py"
    ],
    "kind": "derived"
   },
@@ -22721,7 +22829,8 @@
   },
   "fr_tint": {
    "files": [
-    "blender/chips.py"
+    "blender/chips.py",
+    "blender/soil_air.py"
    ],
    "kind": "derived"
   },
@@ -22879,6 +22988,7 @@
     "blender/copy.py",
     "blender/joints.py",
     "blender/same_setup.py",
+    "blender/soil.py",
     "blender/tracks.py"
    ],
    "kind": "derived"
@@ -22906,6 +23016,13 @@
   "fr_trail_ng": {
    "files": [
     "blender/trails.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tread": {
+   "files": [
+    "blender/soil_draw.py",
+    "blender/soil_look.py"
    ],
    "kind": "derived"
   },

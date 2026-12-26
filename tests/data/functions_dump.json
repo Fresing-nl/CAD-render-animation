@@ -567,6 +567,7 @@
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.soil_look",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -934,6 +935,7 @@
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.soil_look",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -1070,6 +1072,7 @@
 "motion.lead_motions",
 "motion.soil",
 "motion.soil_kind",
+"motion.soil_look",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -11080,6 +11083,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Drive takes"
+},
+{
+"id": "motion.soil_look",
+"title": "How the live ground looks: crumbs, track prints, wet below the water, dust in the wind, a cloud under water",
+"family": "motion",
+"panel": "FRESING_PT_soil",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "dust",
+"guide": "live-ground-look",
+"tour": [
+"soil_look"
+],
+"pccheck": [
+"motion.soil_look"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Ground look"
 },
 {
 "id": "motion.drive_device",

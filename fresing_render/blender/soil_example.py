@@ -81,11 +81,23 @@ def add_animation(scene, seconds: float = 8.0):
     return a
 
 
-def set_up_test(scene, seconds: float = 8.0) -> dict:
-    """Joints, ticked parts and the animation (not built)."""
+def set_up_test(scene, seconds: float = 8.0, drives: float = 0.0) -> dict:
+    """Joints, ticked parts and the animation (not built). ``drives``: metres the excavator drives forward all the while (task
+    0861c: its tracks leave their print)."""
     names = add_joints(scene)
+    if drives:
+        from mathutils import Vector
+        m = named(scene, "EXCAVATOR.ASM").matrix_world
+        joints.create(scene, "SLIDE", [named(scene, "EXCAVATOR.ASM")], m.translation, (m.to_3x3() @ Vector((1, 0, 0))).normalized(),
+                      name="Drive")
+        bpy.context.view_layer.update()
+        names.append("Drive")
     add_parts(scene)
     a = add_animation(scene, seconds)
+    if drives:
+        b = a.blocks.add()
+        b.kind, b.joint, b.start, b.duration, b.easing, b.use_from = "JOINT", "Drive", 0.0, seconds, "LINEAR", True
+        b.to_dist = drives
     return {"joints": names, "animation": a.name}
 
 
@@ -104,3 +116,28 @@ def result(scene) -> dict:
         out += float(-d[d < 0].sum()) * f.cell ** 2
     return {"deep": -low, "high": high, "out": out, "lost": abs(float(run.sim.amount())), "tiles": len(run.pool.of),
             "pictures": run.pictures(), "done": run.done, "worked": run.worked}
+
+
+def look(scene) -> dict:
+    """What the look shows at the frame shown (task 0861c): spots with a print, spots that lie wet above the water, crumbs drawn, puffs of
+    dust or cloud in the air and how thick they are at most (1/m)."""
+    import numpy as np
+
+    from . import soil, soil_draw as D
+    run = soil.run_of(scene, new=False)
+    if run is None or run.sim is None:
+        raise RuntimeError("the ground was not made")
+    prints = wet = 0
+    for i in run.pool.of.values():
+        p = np.empty(len(run.pool.pics[i].pixels), np.float32)
+        run.pool.pics[i].pixels.foreach_get(p)
+        p = p.reshape(D.ROWS, D.N, 4)[D.N:]
+        prints += int((p[..., 2] % 2.0 > 0.25).sum())
+        wet += int((p[..., 3] > 0.3).sum())
+    c = np.empty(len(run.bits.im.pixels), np.float32)
+    run.bits.im.pixels.foreach_get(c)
+    d = np.empty(len(run.dust.im.pixels), np.float32)
+    run.dust.im.pixels.foreach_get(d)
+    air, k = run.dust.air, run.film.k if run.film is not None else None
+    return {"prints": prints, "wet": wet, "crumbs": int((c.reshape(-1, 4)[:, 3] > 1e-4).sum()),
+            "puffs": len(air.at(k)) if air is not None and k is not None else 0, "thick": float(d.reshape(-1, 4)[:, 0].max())}

@@ -30,8 +30,11 @@ import numpy as np
 from bpy.app.handlers import persistent
 
 from ..core import soil as C
+from ..core import soil_air as SA
+from ..core import soil_look as CL
 from ..core import units
 from . import build, live_made
+from . import soil_air, soil_bits, soil_finds, soil_look
 from . import soil_draw as D
 
 SAY = "It looks right, but it is no calculation of depth, forces or stability"
@@ -53,7 +56,8 @@ MEMORY_MB = 500
 HISTORY = 100
 
 _RUNS: dict = {}                   # scene.session_uid -> Run (a name can be changed)
-_STATE = {"rendering": False, "guard": 0, "wrote": 0.0, "blank": [], "undone": 0.0, "said": 0.0}
+_STATE = {"rendering": False, "guard": 0, "wrote": 0.0, "blank": [], "undone": 0.0, "said": 0.0, "whole": False}
+_OLD = object()                    # (a tile whose prints and wetness are drawn as they were a few pictures ago)
 TIMES: dict = {}                   # the last measurements (s), for the PC check and the tests
 
 
@@ -330,7 +334,7 @@ class Was:
     """The ground at rest at one moment. ``mark``: the number the scene carried from then on (``STAMP``), ``after``: the
     one it carried before. Blender puts the scene's number back with an undo, so the ground knows which moment is meant:
     the same places can have been reached twice, over different ground. ``state`` None = smooth."""
-    __slots__ = ("mark", "after", "key", "h0", "places", "state")
+    __slots__ = ("mark", "after", "key", "h0", "places", "state", "marks")
 
     def __init__(self, mark, after, key=None, h0=None, places=None, state=None):
         self.mark, self.after, self.key, self.h0, self.places, self.state = mark, after, key, h0, places, state
@@ -379,6 +383,14 @@ class Run:
         self.rest = 0                     # steps since a part moved
         self.h0 = None                    # the terrain's heights it was worked out for
         self.film_rect = None
+        self.marks = self.damp = None     # the prints of what presses, what came up from below the water (task 0861c)
+        self.drawn_marks: dict = {}
+        self.drawn_damp: dict = {}
+        self.light, self.turn, self.seconds, self.shown_prints = False, 0, {}, None
+        self.bits = self.dust = None      # the crumbs' object, the dust's (``soil_bits``, ``soil_air``)
+        self.finds = None                 # pebbles and shells of the ocean floor (``soil_finds``)
+        self.heard: dict = {}             # picture -> where soil moved in it (dust and cloud start there)
+        self.wet_key = self.air_key = None
 
     # ---- set-up ----------------------------------------------------------------------------------------------------
     def shift(self) -> float:
@@ -430,6 +442,17 @@ class Run:
         same_t = t is None or (self.look is not None and self.look.t is t)
         if key == self.key and self.sim is not None and same_t:
             self.shapes = good
+            if self.wet_key != soil_look.water_of(scene):                       # (only the look: nothing is worked out again)
+                self.looks(scene, self.film.path if self.film is not None else None)
+                self.drawn = {q: None for q in self.drawn}
+            self.airs(scene)
+            sb = self.seabed()
+            if self.bed is not None and self.pool is not None and self.bed.alive() and self.pool.alive():      # (a sea made anew)
+                self.bed.on_floor(sb)
+                self.pool.on_floor(sb)
+                self.finds.on_floor(sb)
+                self.bed.materials(KINDS[s.kind])
+                self.pool.materials(KINDS[s.kind], ())
             return False
         hand = not self.filming(scene, good)
         old, before, same_tools = None, self.key, False   # what was dug by hand stays when another part is ticked, or the soil
@@ -463,10 +486,98 @@ class Run:
         self.done, self.worked = 0, 0.0
         self.film_rect = None
         self.h0 = None if t is None else t.h.copy()
+        self.looks(scene)
         self.drawing(scene, t)
         if old is None and hand:
             self.recall(scene)
         return True
+
+    def looks(self, scene, path=None) -> None:
+        """What only the look needs (``core/soil_look``): the parts' undersides for their prints, the way of what digs.
+        ``path``: a film's places."""
+        c, f = self.sim.f.cell, self.sim.f
+        water, sea = soil_look.water_of(scene)
+        soil_look.levels(scene, water, sea, self.kind == "SEABED")
+        self.wet_key = (water, sea)
+        first = path if path is not None else [self.now(scene)]
+        treads = []
+        for n, sh in enumerate(self.shapes):
+            M = next((p[n] for p in first if p[n] is not None), None)
+            if not sh.press or M is None:
+                continue
+            tool = self.sim.tools[n]
+            name = " ".join([sh.name] + [shown_name(o) for o, _r in sh.obs[:3]])
+            treads.append((n, CL.Tread(sh.verts, tool.points.T + tool.mid, c, M, name=name,
+                                       link=any(o.get("fr_track") for o, _r in sh.obs))))
+        self.marks = CL.Marks(f, treads)
+        top = max((v for v in (water, sea) if v is not None), default=None)
+        self.damp = CL.Damp(top)
+        self.drawn_marks, self.drawn_damp, self.seconds = {}, {}, {}
+        if path is None:
+            self.marks.path = []
+            return
+        self.marks.film(path)
+        for k, places in enumerate(path):
+            self.wets(k, places)
+
+    def airs(self, scene, again: bool = False) -> None:
+        """Dust and cloud for this film, from where its soil moved (``heard``)."""
+        now = soil_air.key(scene)
+        if self.dust is None or (now == self.air_key and not again and (self.dust.air is not None or self.film is None)):
+            return
+        self.air_key = now
+        self.dust.air = soil_air.of_film(scene, self, self.film.path) if self.film is not None else None
+        self.dust.last = None if self.film is not None else self.dust.last
+
+    def listen(self) -> None:
+        """The film's steps say where soil moved."""
+        sim, step = self.sim, self.sim.step
+
+        def heard(places, dt):
+            film = self.film
+            k = film.k + 1 if film is not None and film.k is not None and dt > 0 else 0
+            before = sim.f.tiles if k in self.heard else dict(sim.f.tiles)
+            got = step(places, dt)
+            if k not in self.heard:
+                self.heard[k] = SA.heard(before, sim.f.tiles, lambda q: sim.f.tile(*q), sim.f.cell, k) if k else None
+            return got
+        sim.step = heard
+
+    def wets(self, k: int, places) -> None:
+        if self.damp.level is None:
+            return
+        for n, sh in enumerate(self.shapes):
+            if not sh.press and places[n] is not None:
+                p = sh.verts[::max(len(sh.verts) // 200, 1)]
+                self.damp.add(k, n, places[n], p, self.undug)
+
+    def undug(self, x, y):
+        """World height of the ground before anything was dug, in the core's coordinates."""
+        t, h = self.look.t if self.look is not None else None, self.shift()
+        if t is None:
+            return np.full(np.shape(x), self.level, float)
+        return np.asarray(t.height(np.asarray(x) - h, np.asarray(y) - h), float)
+
+    def marked(self, tile, S, out) -> None:
+        """The second half of a tile's picture (``soil_draw.numbers``)."""
+        if self.light and tile in self.seconds and not self.turn_of(tile):
+            out[:] = self.seconds[tile]
+            return
+        got = self.marks.picture(tile, S, self.shown_prints) if self.marks is not None else None
+        if got is not None:
+            out[..., :3] = got
+        if self.damp is not None and self.damp.level is not None:
+            k = self.film.k if self.film is not None and self.film.k is not None else 1 << 30
+            wet = self.damp.picture(tile, k, C.TILE * self.sim.f.cell)
+            if wet is not None:
+                out[..., 3] = wet
+        if self.light:
+            self.seconds[tile] = out.copy()
+
+    def turn_of(self, q) -> bool:
+        """While it plays, a tile's prints, wetness and crumbs are drawn anew in every fourth picture, each tile in a turn of its own (a print
+        comes out from under its track later than that). As soon as the view stands still, and in every render, all of it is exact."""
+        return (q[0] + 2 * q[1] + self.turn) % 4 == 0
 
     def drawing(self, scene, t) -> None:
         """The objects that draw this ground (found again after an undo or a load)."""
@@ -480,13 +591,17 @@ class Run:
             self.look = D.Look(scene, t, f.cell)
         else:
             self.look = None
-        self.pool = D.Pool(scene, f.cell, f.z0 + (LIFT if t is None else 0.0), KINDS[settings(scene).kind], mats)
+        self.bits = soil_bits.Bits(scene, KINDS[settings(scene).kind])
+        self.dust = soil_air.Dust(scene, KINDS[settings(scene).kind])
+        self.pool = D.Pool(scene, f.cell, f.z0 + (LIFT if t is None else 0.0), KINDS[settings(scene).kind], mats,
+                           self.seabed())
         self.pool.look = t is not None
         self.pool.fits()
         for i in range(len(self.pool.obs)):
             D.wipe(self.pool.pics[i])
             self.pool.nudge(i)
         self.drawn = {}
+        self.drawn_marks, self.drawn_damp, self.seconds = {}, {}, {}
         if t is not None:
             self.drop_bed(scene)
             self.holes = D.Holes(scene, t, size)
@@ -494,14 +609,23 @@ class Run:
         else:
             self.holes = None
             self.under = None
-            self.bed = D.Bed(scene, size, f.z0 + LIFT, KINDS[settings(scene).kind])
+            self.bed = D.Bed(scene, size, f.z0 + LIFT, KINDS[settings(scene).kind], self.seabed())
             _show(self.bed.ob, True)
+        self.finds = soil_finds.Finds(scene)
+        self.finds.on_floor(self.seabed())
         self.rides(scene)
+
+    def seabed(self):
+        """The seabed's object when the soil is the seabed: what is not dug looks as it does."""
+        from . import surroundings
+        if self.kind != "SEABED":
+            return None
+        return next((o for o in surroundings.seabed_objects() if o.get(surroundings.TAG) == "seabed"), None)
 
     def rides(self, scene) -> None:
         """What is drawn slides along with the seabed when that slides."""
         from . import surroundings
-        obs = [*self.pool.obs, *([self.bed.ob] if self.bed is not None else [])]
+        obs = [*self.pool.obs, *([self.bed.ob] if self.bed is not None else []), *([self.finds.ob] if self.finds is not None else [])]
         ride = _ride(scene) is not None
         for ob in obs:
             if ride:
@@ -527,6 +651,13 @@ class Run:
             if self.under is not None:
                 self.under.show_box(None)
         D.make_room(scene, None, 0.0)
+        if self.bits is not None and self.bits.alive():
+            self.bits.clear()
+        if self.dust is not None and self.dust.alive():
+            self.dust.air = None
+            self.dust.clear()
+        if self.finds is not None and self.finds.alive():
+            self.finds.clear()
         self.under = None
         self.drawn = {}
         self.sim = self.film = None
@@ -568,6 +699,7 @@ class Run:
             self.rest = 0
         if self.last_places is None:
             self.sim.step(now, 0.0)
+            self.prints(now)
             self.last_places = now
             self.moved = True
         elif not _same(now, self.last_places):
@@ -576,7 +708,9 @@ class Run:
             self.gone_at = t0
             hops = _hops(self.last_places, now)
             for k in range(1, hops + 1):
-                self.sim.step(now if k == hops else _between(self.last_places, now, k / hops), SETTLE_DT / hops)
+                at = now if k == hops else _between(self.last_places, now, k / hops)
+                self.sim.step(at, SETTLE_DT / hops)
+                self.prints(at)
             self.last_places = now
             self.moved = True
         else:
@@ -594,6 +728,11 @@ class Run:
         self.draw(scene)
         return more
 
+    def prints(self, places) -> None:
+        if self.marks is not None:
+            self.marks.step(places)
+            self.wets(self.marks.k, places)
+
     def remember(self, scene) -> None:
         """The ground as it is now belongs to this moment; the scene carries its number into the next undo step."""
         if self.last_places is None:
@@ -602,11 +741,16 @@ class Run:
         w = next((w for w in reversed(self.history) if w.mark == now), None)
         if w is not None and (w.places is None or (w.key == self.key and _same(w.places, self.last_places))):
             w.key, w.h0, w.places, w.state = self.key, self.h0, self.last_places, self.sim.keep()
+            w.marks = self.kept_marks()
             return
         w = Was(_mark(), now, self.key, self.h0, self.last_places, self.sim.keep())
+        w.marks = self.kept_marks()
         self.history.append(w)
         del self.history[:-HISTORY]
         scene[STAMP] = w.mark
+
+    def kept_marks(self):
+        return self.marks.keep() if self.marks is not None else None
 
     def bring(self, st, key) -> None:
         """Ground dug in another soil, or with other parts (``key``), into this one: there it comes to rest again."""
@@ -642,6 +786,8 @@ class Run:
             self.last_places = None
             return
         self.sim.back(got.state)
+        if got.marks is not None and self.marks is not None:
+            self.marks.back(got.marks)
         self.last_places = got.places
         if _same(got.places, now):
             self.rest = REST                                  # (it was at rest: nothing creeps on)
@@ -677,13 +823,18 @@ class Run:
             k = self.film.change(path)
             self.done = min(self.done, k)
             _tell_water(scene, self.first + k)
+            self.heard = {q: a for q, a in self.heard.items() if q < k}
         else:
             self.fresh()
+            self.heard = {}
+            self.listen()
             self.film = C.Film(self.sim, path, fps, every=1, limit_mb=MEMORY_MB)
             self.done = 0
             _tell_water(scene, self.first)
         self.worked = self.worked if self.done else 0.0
         self.path_sig = sig
+        self.looks(scene, path)
+        self.airs(scene, True)
         self.film_rect = self.reach(path)
         self.span = _span(scene)
         self.last_places = None
@@ -731,6 +882,9 @@ class Run:
         f = self.sim.f
         tiles = f.tiles
         drawn = self.drawn
+        self.light, self.turn = _light(), self.turn + 1
+        if not self.light and self.seconds:
+            self.seconds = {}
         todo = set()
         for q, t in tiles.items():
             was = drawn.get(q, 0)
@@ -749,6 +903,18 @@ class Run:
         for q in extra:
             if q not in drawn or drawn[q] is not None or q in gone:
                 todo.add(q)
+        k = self.film.k if self.film is not None else None
+        prints = self.marks.kept(k) if self.light and k is not None and self.marks is not None else None
+        if prints is None:
+            prints = self.marks.at(k) if k is not None and self.marks is not None else self.marks.tiles if self.marks is not None else {}
+        self.shown_prints = prints
+        now = self.turn_of if self.light else lambda q: True
+        todo |= {q for q in prints if q in tiles and prints[q] is not self.drawn_marks.get(q) and now(q)}
+        damp, wet = self.damp is not None and self.damp.level is not None, {}
+        if damp:
+            here = list(tiles)
+            wet = dict(zip(here, self.damp.near(here, k if k is not None else 1 << 30, C.TILE * f.cell)))
+            todo |= {q for q in here if wet[q] != self.drawn_damp.get(q, 0) and now(q)}
         todo &= want
         away = [q for q in drawn if q not in want]
         for q in away:
@@ -762,23 +928,40 @@ class Run:
                 self.short = True
             else:
                 self.grow(scene, len(self.pool.of) + len(new))
-        n = 0
+        n, shapes = 0, {} if self.bits is not None and scene.fresing.soil.crumbs else None
         for q in sorted(todo):
             slopes = look = None
+            seen = now(q) or q not in self.seconds
             if self.look is not None:
                 slopes = self.slope(q)
                 if q not in self.pool.of:
                     look = self.look.picture(q)
-            if self.pool.put(q, D.numbers(f, q, slopes), look):
+            if self.pool.put(q, D.numbers(f, q, slopes, self.marked, shapes), look):
                 drawn[q] = tiles.get(q)
+                self.drawn_marks[q] = prints.get(q) if seen else _OLD
+                self.drawn_damp[q] = wet.get(q, 0) if seen else _OLD
                 n += 1
         show = self.holes if self.holes is not None else self.bed
         if todo or away:
             show.show(self.pool.of)
+        TIMES["bits"] = self.crumbs(scene, todo, away, k, shapes)
         if n or away:
             _STATE["wrote"] = time.perf_counter()
         TIMES["draw"], TIMES["tiles"] = time.perf_counter() - t0, n
         return n
+
+    def crumbs(self, scene, todo, away, k, shapes=None) -> float:
+        """The crumbs near the camera (``soil_bits``), dust and cloud (``soil_air``)."""
+        t0 = time.perf_counter()
+        if self.bits is not None:
+            whole = _whole()
+            self.bits.draw(scene, self, todo, away, whole, shapes or {}, self.turn_of if self.light else None)
+            TIMES["dust"] = -time.perf_counter()
+            if not self.light or self.turn % 3 == 1:
+                self.dust.draw(scene, self, k, whole)
+            TIMES["dust"] += time.perf_counter()
+            self.finds.draw(scene, self, whole)
+        return time.perf_counter() - t0
 
     def grow(self, scene, n: int) -> None:
         if self.pool.ensure(n) and _ride(scene) is not None:
@@ -1032,7 +1215,7 @@ def sync(scene, budget=None) -> bool:
             run.key = None
         return False
     run = run_of(scene)
-    if run.pool is not None and not (run.pool.alive() and (run.bed is None or run.bed.alive())):
+    if run.pool is not None and not (run.pool.alive() and (run.bed is None or run.bed.alive()) and (run.finds is None or run.finds.alive())):
         run.key = None                                       # (its objects were deleted, or an undo took them)
         run.stale = True
     if run.stale:
@@ -1060,12 +1243,25 @@ def sync(scene, budget=None) -> bool:
         most = len(run.film.marks[max(run.film.marks)][0])
         g = run.holes.group() if run.holes is not None else 1
         run.grow(scene, most * g * g)
+        if budget is not None and run.marks is not None and run.marks.path:
+            return run.marks.ahead(budget)
     return False
 
 
 def _playing() -> bool:
     from . import view_nav
     return not bpy.app.background and view_nav.playing()
+
+
+def _light() -> bool:
+    return _playing() and not _whole()
+
+
+@persistent
+def _on_played(_scene=None, _dummy=None):
+    """It stands still again: what was drawn in turns is drawn whole."""
+    if any(r.light for r in _RUNS.values()):
+        schedule(0.02)
 
 
 def _off_main_thread() -> bool:
@@ -1078,6 +1274,11 @@ def schedule(delay: float = 0.0) -> None:
         return
     if not bpy.app.timers.is_registered(_tick):
         bpy.app.timers.register(_tick, first_interval=delay)
+
+
+def _whole() -> bool:
+    """For a render: every crumb, the dust in its full fineness."""
+    return bool(bpy.app.background or _STATE["rendering"] or _STATE["whole"])
 
 
 def _waits() -> bool:
@@ -1216,6 +1417,21 @@ def _on_frame(scene, _dg=None):
 
 
 @persistent
+def _after_frame(scene, _dg=None):
+    """A render's picture: the camera stands where it stands in this frame only now, and the crumbs go by its place."""
+    if scene is None or not (bpy.app.background or _STATE["rendering"]) or _STATE["guard"]:
+        return
+    run = run_of(scene, new=False)
+    try:
+        if run is not None and run.bits is not None and run.sim is not None:
+            if scene.fresing.soil.crumbs:
+                run.bits.show(scene, run.sim.f, True, False)
+            run.finds.draw(scene, run, True)
+    except ReferenceError:
+        run.stale = True
+
+
+@persistent
 def _on_update(scene, dg=None):
     if scene is None or bpy.app.background or _waits():
         return
@@ -1291,7 +1507,7 @@ def _on_render_init(_scene=None, _dummy=None):
 @persistent
 def _on_render_done(_scene=None, _dummy=None):
     _STATE["rendering"] = False
-    if any(r.film is not None for r in _RUNS.values()):
+    if any(r.sim is not None for r in _RUNS.values()):         # (the view has fewer crumbs, a coarser dust)
         schedule(0.2)
 
 
@@ -1329,9 +1545,13 @@ def _again(run: Run, scene) -> None:
         if run.look is not None:
             run.pool.put_look(q, run.look.picture(q))
         run.pool.pics[run.pool.of[q]].pixels.foreach_set(
-            D.numbers(f, q, run.slope(q) if run.look is not None else None).ravel())
+            D.numbers(f, q, run.slope(q) if run.look is not None else None, run.marked).ravel())
     show = run.holes if run.holes is not None else run.bed
     show.show(run.pool.of, again=True)
+    for part in (run.bits, run.dust):
+        if part is not None and part.alive():
+            part.last = None
+    run.crumbs(scene, (), (), run.film.k if run.film is not None else None)
     _STATE["wrote"] = time.perf_counter()
 
 
@@ -1441,12 +1661,16 @@ def sync_for_render(scene) -> None:
         prepare(scene)
         return
     run.stale = True                                         # (a floor or a hall may have been made for this render)
-    with live_made.updating():
-        for _i in range(2000):
-            if not sync(scene, None):
-                break
-            if run.film is not None and run.film.k == run.picture_of(scene) and run.drawn:
-                break
+    _STATE["whole"] = True
+    try:
+        with live_made.updating():
+            for _i in range(2000):
+                if not sync(scene, None):
+                    break
+                if run.film is not None and run.film.k == run.picture_of(scene) and run.drawn:
+                    break
+    finally:
+        _STATE["whole"] = False
 
 
 def after_world(scene) -> None:
@@ -1532,8 +1756,8 @@ def web_left_out(scene) -> list:
 WEB_LEFT = web_left_out
 
 
-HANDLERS = (("frame_change_pre", _on_frame), ("depsgraph_update_post", _on_update), ("load_post", _on_load),
-            ("render_init", _on_render_init), ("render_complete", _on_render_done), ("render_cancel", _on_render_done),
+HANDLERS = (("frame_change_pre", _on_frame), ("frame_change_post", _after_frame), ("depsgraph_update_post", _on_update), ("load_post", _on_load),
+            ("animation_playback_post", _on_played), ("render_init", _on_render_init), ("render_complete", _on_render_done), ("render_cancel", _on_render_done),
             ("undo_pre", _before_undo), ("redo_pre", _before_undo), ("save_pre", _save_pre), ("save_post", _save_post),
             ("save_post_fail", _save_post))
 

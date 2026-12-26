@@ -315,7 +315,7 @@ def s_saved():
     im = r.pool.pics[r.pool.of[q]]
     px = np.empty(len(im.pixels), np.float32)
     im.pixels.foreach_get(px)
-    want = mod("blender.soil_draw").numbers(r.sim.f, q, None).ravel()
+    want = mod("blender.soil_draw").numbers(r.sim.f, q, None, r.marked).ravel()
     check("a save half-way: the view still shows the ground", drawn_ok() and np.array_equal(px, want))
     check("the file is small", mb < 6.0, f"{mb:.2f} MB, {len(r.pool.pics)} empty pictures")
     slide("Trencher", 0.0)

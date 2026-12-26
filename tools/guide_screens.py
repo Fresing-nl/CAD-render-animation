@@ -109,6 +109,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   soil          the trencher's trench rendered (render_soil.jpg, task 0861b; as "render").
   wading_panel  4 Motion > Drive along a path on the machine that goes into the sea, the fold In the sea open (panel_wading; as
       "panels", on test_wading.step, task 0874).
+  soil          the trencher's trench rendered (render_soil.jpg, task 0861b; as "render"); soil_look = its look in clay (0861c).
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
   moving_water_panel   5 Scene & Render > Moving water (panel_5_moving_water; as "panels", the pile, rock and wheel in the test
       river, task 0862b).
@@ -3033,29 +3034,32 @@ def render_crane(with_decals: bool = False, with_cut: bool = False):
     log("saved", name, f"{os.path.getsize(path) // 1024} KB")
 
 
-def render_soil():
-    """Task 0861b: the invented trencher and excavator near the end of their film, their trench behind them (processor)."""
+def render_soil(look: bool = False):
+    """Task 0861b: the invented trencher and excavator near the end of their film, their trench behind them (processor).
+    ``look`` (task 0861c): in clay with ground water, from nearer: lumps, track prints, dust."""
     import addon_utils
     addon_utils.enable(pkg(), default_set=True)
     X = mod("blender.soil_example")
     assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, X.MODEL), quality="normal") == {"FINISHED"}
     sc = bpy.context.scene
     s = sc.fresing
-    X.set_up_test(sc)
-    s.soil.kind, s.background = "WET", "SKY"
+    X.set_up_test(sc, drives=3.5 if look else 0.0)
+    s.soil.kind, s.background = "CLAY" if look else "WET", "SKY"
+    if look:
+        s.soil.water_on, s.soil.water, s.soil.dust = True, -0.35, 50.0
     mod("blender.animation").bake(sc, s.animations[0])
     mod("blender.soil").prepare(sc)
     sc.frame_set(191)
     cam = mod("blender.cameras").add_camera(sc, "ISO", 32.0, name="Behind the trencher")
-    look, eye = Vector((3.2, 2.4, -0.3)), Vector((-4.0, -5.0, 5.6))
-    cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
+    at, eye = (Vector((2.4, 2.0, 0.0)), Vector((-3.4, -2.6, 2.6))) if look else (Vector((3.2, 2.4, -0.3)), Vector((-4.0, -5.0, 5.6)))
+    cam.matrix_world = Matrix.LocRotScale(eye, (at - eye).to_track_quat("-Z", "Y"), None)
     sc.camera = cam
     s.out_format, s.out_resolution, s.use_gpu, s.out_folder = "presentation", "preview", False, SCRATCH
     mod("blender.render").apply_output(sc, s)
     assert bpy.ops.fresing.render(quality="draft") == {"FINISHED"}
-    path = os.path.join(OUT, "render_soil.jpg")
+    path = os.path.join(OUT, "render_soil_look.jpg" if look else "render_soil.jpg")
     subprocess.run(["convert", s.last_render, "-strip", "-resize", "1100x", "-quality", "86", path], check=True)
-    log("saved", "render_soil", f"{os.path.getsize(path) // 1024} KB")
+    log("saved", os.path.basename(path), f"{os.path.getsize(path) // 1024} KB")
 
 
 def render_operator():
@@ -3662,9 +3666,9 @@ elif MODE == "avoid":
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)
-elif MODE == "soil":
+elif MODE in ("soil", "soil_look"):
     try:
-        render_soil()
+        render_soil(MODE == "soil_look")
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)
