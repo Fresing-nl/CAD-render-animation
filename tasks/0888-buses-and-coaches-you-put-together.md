@@ -157,6 +157,36 @@ Seats in four kinds (city shell, regional, coach with belts and headrests, old b
 
 **"Stop here"** as one ready move: brake, kneel, doors open, ramp out, wait, and all back; each also alone. Every kind of door as it really goes; luggage flaps; coach lift; charging arm up to the mast (the mast and a bus stop with shelter as props); hatches; wipers; indicators and door lamps by 0836a. The articulated bus driven through a bend and round a roundabout: the bellows follows, the rear neither cuts nor slides; reversing with its limit in words. If 0884j is not on `main` yet, write the moves by its brief and let the second one join them. **Clip for his OK.**
 
+## Report 0888f (26 Dec 2026)
+
+**What there is**
+- 4 Motion > **What a vehicle can do**: Add a bus (city, articulated, regional, coach, old city bus); a slider, ▶ and + for each move: Kneel, Lower the whole bus, every door, All doors, Ramp, Luggage flaps (each side), Wheelchair lift, Charging arm, Roof hatches, Wipers.
+- **Stop here**: kneel, doors, ramp, wait, all back – ordinary Lead motion steps, each can be moved or changed. With a mast above the arm it charges too. **Stop at this point** puts the same at a clicked point of its path; it brakes and waits there as long as the stop takes.
+- Doors as they really go: swinging inwards (85°), folding, swinging out along the side, sliding out and along (plug).
+- Indicators, stop, reversing and door lamps during the film by 0836a's lamps.
+- Articulated: the rear half follows on its own wheels (0846b's `behind`), keeps them on the road when the front brakes, leans or climbs, and the bellows bends with it. Reversing too far is said in words.
+- Props for scale: a bus stop with a shelter, a charging mast. The app measures the kerb and the rails.
+
+**Measured** (4-core web machine, read from the parts as Blender moves them)
+
+| What | Result |
+| --- | --- |
+| Kneeling | door side 68 mm down, every wheel stays on the road (under 0.1 mm) |
+| Ramp on a kerb of 15 cm | its end lies on the pavement (0 mm off) |
+| Charging arm, kneeling | at the rails, 4.51 m up (under 10 mm) |
+| Articulated bus, bend + roundabout | bends up to 30°; a rear wheel's rim runs 0.15 mm a metre off, 0.2 % sideways; bellows within 3 mm of the rear half; 3.4 m beside the island |
+| Reversing | folds past 54° after 12 m without steering against it: said by Build |
+| Coach | lift up to the floor (1.33 m), down to the road (1 mm); flaps 0.76 m up, upright |
+| Build | stop of 57 s: 1.1 s; roundabout of 54 s: 1.2 s |
+
+**Mended on the way:** the rear half sank up to 6 cm and rose 13 cm at its wheels when the front braked or sped up (it hung stiff on it): it now tips at the joint. A second vehicle in a project had its parts put at zero by any joint edit (its drawn place was never stored; also 0847a's wheels): it is stored when the vehicle is made. The app needed the shape library at its start: it is read only when a shape is made.
+
+**0884j** was not on `main`: `core/vehicle_moves.py` + `blender/vehicle_moves.py` are made for every kind (`KINDS`); it adds its kinds there. **0888b** rewrites `doors.py`: whoever merges second keeps `_ways.leaves` and `_ways.hang`.
+
+**Not done:** the mast's own arm that comes down onto the bus; vehicles of a street (they are points, not parts); two stops with different kerbs in one film (the last one measured counts).
+
+**Used:** Opus · Medium, right for it. No subagent; the independent check is the second AI's after the merge.
+
 # 0888g – Uses, paint, sign, random, on the page
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883k, 0883l, 0883m on `main`, b, and one of c, d

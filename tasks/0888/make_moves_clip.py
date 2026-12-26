@@ -1,7 +1,7 @@
 """Task 0888f: the clip for the owner's OK – a bus at its stop, how each kind of door goes, what a coach opens, an articulated bus through a bend and
 round a roundabout (the tour set "bus_moves", rendered on the processor).
 
-    ~/venv/bin/python tasks/0888/make_moves_clip.py stop|ramp|arm|doors_<kind>|coach|lift|bend <out folder> [part] [of] [step]     (frames as PNG)
+    ~/venv/bin/python tasks/0888/make_moves_clip.py stop|ramp|arm|doors_<kind>|coach|lift|bend|guide <out folder> [part] [of] [step]     (frames as PNG)
     ~/venv/bin/python tasks/0888/make_moves_clip.py film <out folder> <clip.mp4>                                          (puts them together)
 """
 import os
@@ -32,11 +32,12 @@ def frames():
     workspaces.switch(scene, "All functions")
     r = scene.render
     size, move = (960, 540), None
-    if which in ("stop", "ramp", "arm"):
+    if which in ("stop", "ramp", "arm", "guide"):
         _root, a = T.at_the_stop(scene)
         k = next(b.start for b in a.blocks if b.kind == "LEAD")
         eye, at, lens, t0, t1 = {"stop": ((12.5, -12.0, 4.6), (-3.0, -.3, 1.6), 27.0, k - 6.5, k + 3.0), "ramp": ((-7.4, -4.9, 1.8), (-3.7, -1.5, .85), 30.0, k, k + 14.0),
-                                 "arm": ((6.5, -6.5, 5.4), (.6, -.7, 3.6), 45.0, k + 2.0, k + 9.0)}[which]
+                                 "arm": ((6.5, -6.5, 5.4), (.6, -.7, 3.6), 45.0, k + 2.0, k + 9.0),
+                                 "guide": ((-10.2, -7.6, 4.3), (-1.7, -.7, 1.9), 25.0, k + 12.0, k + 12.0)}[which]
     elif which.startswith("doors_"):
         kind = which[6:]
         T._mesh(scene, "Ground", [(x, y, 0.0) for x in (-30, 30) for y in (-30, 30)], [(0, 2, 3, 1)], (.16, .165, .17))

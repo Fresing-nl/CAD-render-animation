@@ -195,6 +195,7 @@ def _flat(root, on: bool) -> None:
             ob.parent = to
             ob.matrix_parent_inverse.identity()
             ob.location = Vector(m["pivots"].get(n, (0, 0, 0))) - (Vector() if on else Vector(m["pivots"].get(up, (0, 0, 0))))
+    B.drawn_here([root, *parts.values()])
     bpy.context.view_layer.update()
 
 

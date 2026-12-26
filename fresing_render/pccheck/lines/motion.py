@@ -2989,7 +2989,7 @@ def motion_vehicle_drive(ctx):
 @line("motion.bus_moves", "A bus at its stop, an articulated bus in a bend, a coach that opens up", "next",
       what="An invented city bus drives to a stop, kneels, opens its doors, lays its ramp on the pavement and lifts its charging arm to the mast; an "
            "articulated bus goes round a roundabout, every rear wheel followed picture by picture; a coach moves its flaps and its lift. All read from "
-           "the parts as Blender moves them; the stop rendered small (processor, draft)", order=717.5)
+           "the parts as Blender moves them; the stop rendered small (processor, draft)", order=719)
 def motion_bus_moves(ctx):
     import bpy
 
@@ -3007,7 +3007,7 @@ def motion_bus_moves(ctx):
         t0 = time.time()
         said = animation.bake(scene, a)["warnings"]
         ctx.metric(f"{name}: Build", time.time() - t0, "s")
-        _check(not [w for w in said if "slow it down" not in w], f"{name}: Build says: " + "; ".join(said[:2]))
+        _check(not said, f"{name}: Build says: " + "; ".join(said[:2]))
         notes.append(f"{name}: {check(scene)}")
         if make is T.at_the_stop:
             ramp = next(b for b in a.blocks if b.lead.endswith("Ramp"))

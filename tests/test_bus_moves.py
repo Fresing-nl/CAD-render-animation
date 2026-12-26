@@ -9,6 +9,7 @@ import pytest
 
 import fresing_render
 from fresing_render.blender import animation, drive, joints, ops_vehicle_moves as OPS, surroundings, vehicle_moves as VM, vehicle_rig as VR, vehicles as B
+from fresing_render.blender import tour  # noqa: F401  (before a file of tour_sets)
 from fresing_render.blender.tour_sets import bus_moves as T
 from fresing_render.core import vehicle_moves as M
 from fresing_render.core.vehicles import bus_frame, bus_moves, spec as SP
@@ -124,6 +125,20 @@ def test_it_kneels_and_its_wheels_stay_on_the_road(scene, first):
     assert leaves and all(.05 < was[n][2, 3] - now[n][2, 3] < .09 for n in leaves), {n: was[n][2, 3] - now[n][2, 3] for n in leaves}
     put(scene, root, "kneel", 0.0)
     assert max(np.abs(world(o) - was[n]).max() for n, o in parts.items()) < 1e-4
+
+
+@pytest.mark.parametrize("design", ("coach", "articulated"))
+def test_a_second_bus_stands_as_drawn(scene, design):
+    """The first bus's joints were made: the second one's parts were put at zero when it got its own."""
+    OPS.add_bus(scene, "city", (0, 20, 0))
+    for wheels in (False, True):
+        root = B.add(scene, spec(design), (0, -20 * (1 + wheels), 0), .3, parts=True)
+        bpy.context.view_layer.update()
+        was = {n: world(o) for n, o in VM._parts(root).items()}
+        VR.set_up(scene, root, B.rig(root)) if wheels else VM.set_up(scene, root)
+        VM.set_up(scene, root)
+        bpy.context.view_layer.update()
+        assert max(np.abs(world(o) - was[n]).max() for n, o in VM._parts(root).items()) < 1e-4
 
 
 def test_its_moves_go_away_again(scene):

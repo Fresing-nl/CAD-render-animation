@@ -628,7 +628,17 @@ def _add_parts(scene, sp, lib, col, name):
         if on in obs and node in obs:
             obs[node].parent = obs[on]
             obs[node].location = Vector(pivots[node]) - Vector(pivots[on])
+    drawn_here(obs.values())
     return root
+
+
+def drawn_here(obs) -> None:
+    """This is how they were drawn: what a joint edit puts them back to (``build.ensure_bases`` runs once per project: a vehicle that comes later
+    would be put at zero, task 0888f). One that a joint carries keeps its own."""
+    for o in obs:
+        if build.PROP_CAD_PARENT not in o:
+            for k in (build.PROP_CAD_BASIS, build.PROP_REST_BASIS):
+                build.set_mat(o, k, o.matrix_basis)
 
 
 def change(scene, root, **choices) -> dict:

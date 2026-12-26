@@ -11,6 +11,7 @@ from ...core import places
 from ..tour import Build, MOTION, _check, _look, _shot, _update, stop, tour_set
 
 STOP, BEND, COACH = "Bus at the stop", "Articulated bus round a roundabout", "Coach opens up"
+STOPS = {STOP: "bus_stop", BEND: "bus_bends", COACH: "bus_coach"}
 FAR = {STOP: (0.0, 0.0), BEND: (0.0, 60.0), COACH: (0.0, -40.0)}
 STAND = 6.0
 ISLAND = (9.0, 44.0)                    # the roundabout's middle, from the start of the bend
@@ -94,9 +95,9 @@ def at_the_stop(scene, ramp: bool = True):
 def ways_round() -> list:
     """The way of the articulated bus: a bend to the left, then half round the island."""
     cx, cy = ISLAND
-    ring = [(cx + RING * math.cos(math.radians(d)), cy + RING * math.sin(math.radians(d))) for d in range(-30, 91, 20)]
+    ring = [(cx + RING * math.cos(math.radians(d)), cy + RING * math.sin(math.radians(d))) for d in range(-20, 91, 22)]
     bend = [(14.0 * math.sin(math.radians(d)) - 2.0, 14.0 - 14.0 * math.cos(math.radians(d))) for d in range(0, 91, 18)]
-    return [(-34.0, 0.0), (-22.0, 0.0), (-11.0, 0.0), *bend, (12.3, 22.0), (14.2, 30.0), *ring, (cx - 10.0, cy + 12.6), (cx - 22.0, cy + 13.0), (cx - 46.0, cy + 13.0)]
+    return [(-34.0, 0.0), (-22.0, 0.0), (-11.0, 0.0), *bend, (12.3, 20.0), (14.0, 28.0), (17.0, 34.0), *ring, (cx - 6.0, cy + 12.0), (cx - 14.0, cy + 12.0), (cx - 26.0, cy + 12.0), (cx - 46.0, cy + 12.0)]
 
 
 def round_about(scene):
@@ -112,7 +113,7 @@ def round_about(scene):
     root = OPS.add_bus(scene, "articulated", (*way[0], 0.0), name="Articulated bus")
     a = _anim(scene, BEND)
     item = drive.add(scene, root, way, 0.0)
-    item.speed = 6.0
+    item.speed = 3.0
     drive.add_step(scene, item)
     return root, a
 
@@ -142,7 +143,7 @@ def build_bus_moves(b: Build):
     for name, eye, at in ((STOP, (11.5, -9.5, 4.2), (-2.0, -.5, 1.7)), (BEND, (34.0, 12.0, 26.0), (6.0, 32.0, 0.0)), (COACH, (4.0, -13.5, 3.2), (-3.6, 0.0, 1.5))):
         x, y = FAR[name]
         side_camera(b, f"{name} view", (x + eye[0], y + eye[1], eye[2]), (x + at[0], y + at[1], at[2]), 28.0)
-        sc.fresing.animations[made[name]].start_shot = _shot(b, f"@bus_{name}").name
+        sc.fresing.animations[made[name]].start_shot = _shot(b, "@" + STOPS[name]).name
 
 
 # ------------------------------------------------------------------------------------------------------------- the checks

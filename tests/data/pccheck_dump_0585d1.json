@@ -1690,22 +1690,6 @@
    "code": "097551861349d46f"
   },
   {
-   "id": "motion.bus_moves",
-   "title": "A bus at its stop, an articulated bus in a bend, a coach that opens up",
-   "since": "next",
-   "modes": [
-    "full"
-   ],
-   "requires": [],
-   "what": "An invented city bus drives to a stop, kneels, opens its doors, lays its ramp on the pavement and lifts its charging arm to the mast; an articulated bus goes round a roundabout, every rear wheel followed picture by picture; a coach moves its flaps and its lift. All read from the parts as Blender moves them; the stop rendered small (processor, draft)",
-   "expected": 0,
-   "shows": "",
-   "not_shown": "",
-   "limit": 0.0,
-   "fn": "motion_bus_moves",
-   "code": "1d79a8a34e045a71"
-  },
-  {
    "id": "motion.vehicle_ride",
    "title": "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs",
    "since": "0.2.664",
@@ -1720,6 +1704,22 @@
    "limit": 0.0,
    "fn": "motion_vehicle_ride",
    "code": "2684d0f9a3613e2b"
+  },
+  {
+   "id": "motion.bus_moves",
+   "title": "A bus at its stop, an articulated bus in a bend, a coach that opens up",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "An invented city bus drives to a stop, kneels, opens its doors, lays its ramp on the pavement and lifts its charging arm to the mast; an articulated bus goes round a roundabout, every rear wheel followed picture by picture; a coach moves its flaps and its lift. All read from the parts as Blender moves them; the stop rendered small (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_bus_moves",
+   "code": "fe596bcd49a59a3b"
   },
   {
    "id": "motion.track_drive",
@@ -8412,6 +8412,7 @@
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.bus_moves",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -8699,8 +8700,7 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water",
-   "motion.bus_moves"
+   "scene.moving_water"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -9016,6 +9016,7 @@
     "motion.vehicle_presets",
     "motion.vehicle_drive",
     "motion.vehicle_ride",
+    "motion.bus_moves",
     "motion.track_drive",
     "motion.hose_clash",
     "motion.gcode",
@@ -9303,8 +9304,7 @@
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
     "structure.parts",
-    "scene.moving_water",
-    "motion.bus_moves"
+    "scene.moving_water"
    ],
    "heavy": [
     "heavy.scene",
@@ -9772,6 +9772,7 @@
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.bus_moves",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -10059,8 +10060,7 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water",
-   "motion.bus_moves"
+   "scene.moving_water"
   ]
  }
 }
