@@ -141,7 +141,8 @@ daughter craft each with a davit that moves, closed lifeboat with davits, free-f
 **Measured in the finished models against the makers' drawings** (`c/measured_*.json`, on the page): the crew boats, pilot, rescue and patrol boats within
 10 cm, except the patrol boat's bow deck (13 cm too high). Larger differences: 6.63 m fast rescue boat 0.46 m too wide; closed lifeboat's
 hooks 0.6 – 1.3 m closer together, her roof 0.34 m low at 12 m; 7.95 m free-fall boat 0.28 m narrow; axe bows' cabin 0.49 m narrow; landing craft's ramp
-0.32 m narrow. **Not measured** (no drawing opened): survey boat, torpedo boat, cabin RIB, daughter craft.
+0.32 m narrow. Only the overall sizes known (no drawing opened): torpedo boat (one is 0.30 m
+off), cabin RIB, daughter craft. **Not measured:** survey boat.
 
 **Triangles** (close / near / light / far): within the way's limits as shown (page). Over them only in the largest set-ups of the console RIB (12 m,
 three engines and arch: near 48,262 of 45,000, light 5,928 of 5,000) and the cabin RIB (near 45,110).

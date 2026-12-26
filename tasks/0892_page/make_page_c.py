@@ -43,7 +43,7 @@ def main():
         body += (f'<section class="d" id="d{k}"><label class="h"><input type="checkbox" value="{k}" data-id="{e(b["label"].lower())}"><h2>{k} · {e(b["label"])}, {e(b["sizes"])}</h2></label><p>{e(b["says"])}</p>{figures(b["id"], b["pictures"])}'
                  f'<p><b>To choose:</b> {e(b["choose"])}</p><p>Real ones: {links}</p><input type="text" data-n="{k}" placeholder="A remark on the {e(b["label"].lower())} (optional)" aria-label="A remark on the {e(b["label"].lower())}"></section>')
     review = open(os.path.join(C, "review.html")).read()
-    body += f'<section class="d"><h2>How close they are to the real ones</h2><p>Measured in the finished models against the makers’ drawings.</p>{measured()}<h3>Someone who did not build them looked at the pictures</h3>{review}'
+    body += f'<section class="d"><h2>How close they are to the real ones</h2><p>Measured in the finished models against the makers’ drawings.</p>{measured()}<h3>A second AI that did not build them looked at the pictures</h3>{review}'
     body += f'<h3>Triangles, as shown</h3>{P.table(json.load(open(os.path.join(C, "triangles.json"))), ("Boat", "Close-up", "Normal", "Light", "Far"))}</section>'
     page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Crew and fast boats</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{P.MORE}</style></head><body>'
             f'<header class="band top"><div class="in"><h1>Crew and fast boats</h1><p>{len(BOATS)} boats in the look of the crew vessel you liked. Tick each one that is good enough to be offered in the app; write a remark where something still gives her away. '
