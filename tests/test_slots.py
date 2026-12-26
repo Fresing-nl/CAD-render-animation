@@ -19,7 +19,7 @@ from plain_van_parts import plain_vans                              # noqa: E402
 
 pytestmark = pytest.mark.usefixtures("plain_vans")
 FRAMES = {"truck": TF, "van": VF}
-REAL = ("large",)                                                        # types with parts of their own: the plain ones are not measured against them
+REAL = ("large", "city")                                                        # types with parts of their own: the plain ones are not measured against them
 TYPES = [("truck", t.id) for t in TF.modules("cab") if t.slots] + [("van", t.id) for t in VF.modules("van") if t.slots]
 
 

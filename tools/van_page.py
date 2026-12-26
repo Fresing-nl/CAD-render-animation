@@ -21,7 +21,7 @@ table{border-collapse:collapse;width:100%;max-width:980px;font-size:16px;margin:
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-right:4px}svg{display:block;width:100%;height:auto;max-height:560px}
 .key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;margin:0 0 8px}.key i{display:inline-block;width:26px;height:0;border-top:4px solid;vertical-align:middle;margin-right:7px}
 .real{color:light-dark(#b4420f,#ff9a5c)}.ours{color:light-dark(#1d62a8,#6db3f2)}a{color:light-dark(#1d62a8,#8cc4f5)}.top a{color:#8cc4f5}li{margin-bottom:6px}
-@media(max-width:800px){.two,.three{grid-template-columns:1fr}h1{font-size:29px}table{font-size:14px}th,td{padding-right:6px}.d{padding:14px}}"""
+@media(max-width:800px){.two,.three{grid-template-columns:1fr}h1{font-size:29px}table{font-size:14px}th,td{padding-right:6px}.d{padding:14px}}.part{margin:44px 0 6px;font-size:32px}"""
 
 
 def size_of(path):
@@ -74,15 +74,19 @@ def steps(m):
 
 
 def page(title, intro, sections, links):
-    """``sections`` = [(id, title, one line, the content)]: each with a tick and a remark."""
-    each = "".join(f'<section class="d" id="{i}"><label class="h"><input type="checkbox" value="{n}" data-id="{e(t)}"><h2>{n} · {e(t)}</h2></label><p>{more}</p>{body}'
-                   f'<input type="text" data-n="{n}" placeholder="A remark on {n} (optional)" aria-label="A remark on {n}, {e(t)}"></section>' for n, (i, t, more, body) in enumerate(sections, 1))
+    """``sections`` = [(id, title, one line, the content)]: each with a tick and a remark; one without a content is a heading between them."""
+    numbers, n = [], 0
+    for q in sections:
+        n += bool(q[3])
+        numbers.append(n)
+    each = "".join(f'<h2 class="part" id="{i}">{e(t)}</h2><p>{more}</p>' if not body else f'<section class="d" id="{i}"><label class="h"><input type="checkbox" value="{n}" data-id="{e(t)}"><h2>{n} · {e(t)}</h2></label><p>{more}</p>{body}'
+                   f'<input type="text" data-n="{n}" placeholder="A remark on {n} (optional)" aria-label="A remark on {n}, {e(t)}"></section>' for n, (i, t, more, body) in zip(numbers, sections))
     real = "".join(f'<li><a href="{e(u)}">{e(t)}</a>{e(more)}</li>' for t, u, more in links)
     return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(title)}</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{MORE}</style></head><body>'
             f'<header class="band top"><div class="in"><h1>{e(title)}</h1>{intro}</div></header><main class="band"><div class="in">{each}'
             f'<h2 id="real">The real ones, to look at beside ours</h2><p>Only links: pictures of a make do not go on our page.</p><ul>{real}</ul></div></main>'
             '<div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="Anything else? (optional)" aria-label="Anything else">'
-            f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT.replace("__TASK__", json.dumps("0887b"))}</script></body></html>\n')
+            f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT.replace("__TASK__", json.dumps("0887b2"))}</script></body></html>\n')
 
 
 BROCHURE = "https://www.vw.co.za/idhub/content/dam/onehub_pkw/importers/za/brochures/cv/61589%20VW%20MY24%20Brochure%20Updates%20Crafter%202023_31%20JULY%20(1).pdf"
@@ -91,11 +95,41 @@ SHEET = ("https://groupcms-services-api.porsche-holding.com/dam/files/download/e
          "abmessungen-vw-crafter-kastenwagen")
 
 
+CADDY = "https://groupcms-services-api.porsche-holding.com/dam/files/download/5ff4555ecf5d25dbdf457f447e61e9631470d08c/88407d41a6b39287e2feea43fc145da9/0dd3443e-5960-4c95-8e9a-f98a52b2ee44/abmessungen-vw-caddy.pdf"
+CARGO = "https://www.vw.co.za/idhub/content/dam/onehub_pkw/importers/za/brochures/cv/62243%20VW%20MY24%20Brochure%20Update%20Caddy%20Cargo%202023_8%20AUG%20(1).pdf"
+KEY = '<div class="key"><span class="real"><i></i>the real one</span><span class="ours"><i></i>ours</span></div>'
+
+
+INTRO = ("<p>Drawn after the Volkswagen Caddy Cargo of today: its proportions, glass, pillars, doors and build. Badge, name, grille and the lamps' light are ours.</p>"
+         "<p>Is it right as it is? Tick what is good, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat. The large van you said yes to is further down.</p>")
+
+
+def small(folder):
+    """The small city van's sections and its links."""
+    with open(os.path.join(folder, "city_measures.json"), encoding="utf-8") as f:
+        m = json.load(f)
+    pic = lambda names, cols="two": pictures(folder, [("city_" + n, t) for n, t in names], cols)              # noqa: E731
+    return [
+        ("before", "Before and after", "The small van of round 1 and the new one, from the same place in the same light.", pic([("old_corner", "Before: round 1"), ("corner", "Now"), ("old_rear", "Before: round 1"), ("rear", "Now")])),
+        ("sides", "From all sides", "White, 4.50 m long. Click a picture to see it large.", pic([("corner", "Front corner, sliding door's side"), ("rear", "Rear corner"), ("front", "Front"), ("back", "Rear"), ("side", "Driver's side"), ("right", "Sliding door's side")])),
+        ("glass", "The glass, close", "The panes lie behind the sheet in a black printed border whose dots run out inwards; the bonnet's edge stands higher than the foot of the windscreen, and the wipers lie down behind it.", pic([("screen", "Windscreen, wipers, sensor box"), ("door", "Door window with its fixed front pane, mirror")])),
+        ("face", "Lamp, face and rear, close", "Badge, grille and the lamps' lines of light are our own.", pic([("lamp", "Lamp, grille, bumper"), ("behind", "Rear lamp in its black post, hinges, bumper"), ("wheel", "Wheel and arch"), ("low", "From low down")])),
+        ("small", "Handles, plate, rail", "Made the way they were mended on the large van.", pic([("handle", "Front door's handle"), ("slide", "Sliding door's handle and its rail"), ("plate", "Number plate under its visor")], "three")),
+        ("grey", "The grey picture", "One grey, a low sun: only the shape speaks. The first four at Close-up, the last two at Normal.", pic([("grey_corner", "Front corner"), ("grey_rear", "Rear corner"), ("grey_lamp", "Lamp and bumper"), ("grey_door", "Door window and mirror"), ("grey_near_corner", "Front corner at Normal"), ("grey_near_rear", "Rear corner at Normal")])),
+        ("dusk", "At dusk, lamps on", "", pic([("dusk_corner", "Front"), ("dusk_rear", "Rear")])),
+        ("sizes", "Two lengths and its builds", "4.50 m and 4.85 m: front, doors, glass and lamps are the same pieces, only the load space grows.", pic([("sizes", "In front 4.50 m, behind it 4.85 m"), ("sizes_side", "The same from the side"), ("builds", "Two rows of seats; windows all round; one flap at the rear"), ("builds_rear", "The same from behind")])),
+        ("levels", "Near and far", "The same van at three levels: Close-up has at most 200,000 triangles, Normal 60,000, Traffic 12,000.", pic([("levels", "From the right: Close-up, Normal, Traffic")], "one")),
+        ("table", "The glass, measured", "The real numbers come from the maker's sheet of dimensions (side and top) and from photos whose camera was worked out, ours from the finished van. Asked: within 30 mm, and within 2° for a slope. No straight front view was found: widths and heights seen from the front are read from a photo and may be about 10 mm off.",
+         KEY + f'<div class="two">{"".join(drawing(k, v) for k, v in m["lines"].items())}</div>' + glass(m)),
+        ("steps", "Steps in depth, measured", "How far one piece stands before or behind its neighbour.", steps(m))], [
+        ("Volkswagen Caddy Cargo, brochure with photos", CARGO, " – the photos we compared with"), ("Volkswagen Caddy, sheet of dimensions with side and top view", CADDY, " – our numbers come from here")]
+
+
 def large(folder):
+    """The large van's sections and its links."""
     with open(os.path.join(folder, "large_measures.json"), encoding="utf-8") as f:
         m = json.load(f)
     pic = lambda names, cols="two": pictures(folder, names, cols)                                             # noqa: E731
-    key = '<div class="key"><span class="real"><i></i>the real one</span><span class="ours"><i></i>ours</span></div>'
     out = [
         ("mended", "Mended after your answer (25 Dec)", "Left: the van you said yes to. Right: now.",
          pic([("m_handle_old", "Front door's handle, before: a flap across an oval hole"), ("m_handle", "Now: bowl and grip of one width, the grip hinged in front, a lock behind it"),
@@ -114,19 +148,18 @@ def large(folder):
         ("sizes", "Lengths and heights", "Two wheelbases, three lengths, three roofs. Doors, screen and lamps are the same pieces on all six; only the load space grows.", pic([("sizes", "Front to back: 5.99 m, 6.84 m and 7.39 m, each with its two roofs"), ("sizes_side", "5.99 m, 6.84 m and 7.39 m from the side")], "two")),
         ("levels", "Near and far", "The same van at three levels: Close-up has at most 200,000 triangles, Normal 60,000, Traffic 12,000.", pic([("levels", "From the right: Close-up, Normal, Traffic")], "one")),
         ("table", "The glass, measured", "The real numbers come from the maker's own four-view drawing, ours from the finished van. Asked: within 30 mm, and within 2° for a slope. The drawing shows the van fully loaded; ours stands 50 mm higher on its springs, as an empty one does.",
-         key + f'<div class="two">{"".join(drawing(k, v) for k, v in m["lines"].items())}</div>' + glass(m)),
+         KEY + f'<div class="two">{"".join(drawing(k, v) for k, v in m["lines"].items())}</div>' + glass(m)),
         ("steps", "Steps in depth, measured", "How far one piece stands before or behind its neighbour.", steps(m))]
-    intro = ("<p>Drawn after the Volkswagen Crafter of today: its proportions, glass, pillars, doors and build. Badge, name, grille and the lamps' light are ours.</p>"
-             "<p>You said yes to its look on 25 December; this page shows it as mended. Is something still off? Write a remark, press <b>Copy my picks</b> and paste the line in the chat: it goes into task 0903c. The small van (after the Caddy Cargo) comes next, for your answer.</p>")
     links = [("Volkswagen Crafter, brochure with the four-view drawings (page 19)", BROCHURE, " – our numbers come from here"), ("Volkswagen Crafter, brochure with photos (pages 1 and 6)", PHOTOS, " – the photos we compared with"),
              ("Volkswagen Crafter, sheet of dimensions", SHEET, " – lengths, wheelbases, heights")]
-    return page("The large van", intro, out, links)
+    return out, links
 
 
 def main(argv=None):
     folder = (argv or sys.argv[1:])[0]
     with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
-        f.write(large(folder))
+        a, b = small(folder), large(folder)
+        f.write(page("The small van", INTRO, [*a[0], ("large", "The large van", "As you said yes to it on 25 December, with what was mended after your answer.", ""), *[("large_" + i, t + " – large van", more, body) for i, t, more, body in b[0]]], a[1] + b[1]))
     return 0
 
 
