@@ -19,7 +19,7 @@ from ..port_kit import BOTH, K, drawn, math, near, pick, rounded, tube
 from ._kit import Arm, Drive, Legs, Line, Move, Mount, Node, Number, Place, Put, Ram, Rig, Run, Shape, Weight, Body
 from . import port_cabs
 
-PAINT, STEEL, LATTICE, RAILS = "body", "greypaint", "galv", "galv"
+PAINT, STEEL, MAST, LATTICE, RAILS = "body", "greypaint", "grey", "galv", "galv"
 ASKS = ("n", "ring", "wheelbase", "width", "top", "look")
 
 
@@ -339,6 +339,11 @@ def pots(v, c, S, zb) -> list:
                 for a in np.radians(np.arange(0, 360, 60)):
                     out += X.screw((x + .33 * math.cos(a), s * y + .33 * math.sin(a), zb - .10), (0, 0, -1), .028, "zinc", washer=False)
                 out += X.pipe([(x + .24, s * (S + .02), zb + .20), (x + .24, s * (S + .5), zb + .16), (x + .24, s * (y + .05), zb + .03), (x + .05, s * (y + .24), zb + .10)], .016, .08, "hose", nuts=False, n=3)
+    n = dict(v.n)
+    for x in {round(-v.wheelbase * i / (n["slots"] - 1), 3) for i in range(int(n["slots"]))} - {round(x, 3) for x in slots(v)}:
+        for s in BOTH:                                                # where no wheels are: a cupboard with the valves, an oil tank
+            out.append(rbox("VALVE CUPBOARD", "grey", (.95, .42, .62), (x, s * (S + .20), zb + .16), .02, pick(1, 0, 0)))
+            out += [rbox("DOOR GAP", "dark", (.008, .006, .50), (x + .10, s * (S + .411), zb + .16), 0, 0), rbox("HANDLE", "zinc", (.03, .03, .11), (x + .20, s * (S + .42), zb + .18), 0, 0)]
     if K.close():                                                     # the pipes along the beam
         for s in BOTH:
             for k in range(3):
@@ -674,12 +679,22 @@ def deck(m, v, c) -> list:
                 out += railing([(xa, w1, zr + .10), (xb, w1, zr + .10), (xb, w0, zr + .10)])
         out += pumps(c, zd)
     # the hood that keeps the ropes' way behind the tower
-    x0, x1 = Xc(-1.05), Xc(-.10)
-    zt, w = Z(11.1), .55 * c.ky
-    o = rounded([(x0, zr - .05), (x1 + .10, zr - .05), (x1 + .02, zt), (x0 + .25 * c.k, zt - .10), (x0, zt - .9 * c.k)], [0, 0, .06, .6 * c.k, .5 * c.k], pick(8, 4, 1))
-    out.append(X.slab("ROPE HOOD", "grey", K._ccw(np.asarray(o)), SIDE, -w, w, .02 if K.close() else 0, seg=1))
+    x0, x1 = Xc(-1.12), Xc(-.02)
+    zt, w = Z(11.1), .82 * c.ky
+    t = np.radians(np.linspace(0, 90, pick(8, 4, 2)))
+    back = [(x1 - (x1 - x0) * math.cos(a), zt - 1.5 * c.k + 1.5 * c.k * math.sin(a)) for a in t]
+    o = [(x0, zr - .05), (x1 + .06, zr - .05), (x1 + .06, zt), *back[::-1]]
+    out.append(X.slab("ROPE HOOD", "grey", K._ccw(np.asarray(o)), SIDE, -w, w, .015 if K.close() else 0, seg=1))
     if near():
-        out += [rbox("ROPE HOOD", "grey", (.02, 2 * w + .03, .03), (x0 - .004 + (0 if z < zt - .9 * c.k else .1), 0, z), 0, 0) for z in np.arange(zr + .35, zt - .8 * c.k, .42)]
+        P = [(x0, zr), *back]                                         # its plates lie over each other like tiles
+        d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.array(P), axis=0), axis=1))])
+        for q in np.arange(.45, d[-1], .50):
+            x, z = (float(np.interp(q, d, [p[i] for p in P])) for i in (0, 1))
+            n = unit(np.array([x - x1 + 1e-6, 0, max(z - (zt - 1.5 * c.k), 0) * 1.0]))
+            out.append(bar("ROPE HOOD", "grey", (x + n[0] * .008, -w - .01, z + n[2] * .008), (x + n[0] * .008, w + .01, z + n[2] * .008), .035, .02, tuple(n)))
+        out += [rbox("ROPE HOOD", "dark", (.7 * c.k, .006, .9 * c.k), ((x0 + x1) / 2 + .1, s * (w + .001), zr + .75 * c.k), 0, 0) for s in BOTH]
+        for s in BOTH:
+            out += X.louvres("HOOD SLATS", (x0 + x1) / 2 + .1 - .34 * c.k, (x0 + x1) / 2 + .1 + .34 * c.k, zr + .32 * c.k, zr + 1.18 * c.k, pick(8, 4, 2), s * (w + .02), s, .05, mat="grey")
     out += winches(v, c, zr)
     return out
 
@@ -718,7 +733,7 @@ def winches(v, c, zr) -> list:
         for q in BOTH:
             o = [(x - .62 * c.k, zr), (x + .62 * c.k, zr), (x + .20 * c.k, z + .26 * c.k), (x - .20 * c.k, z + .26 * c.k)]
             out.append(X.slab("WINCH STAND", STEEL, rounded(o, [.02, .02, .16 * c.k, .16 * c.k], pick(4, 1, 1)), SIDE, *sorted((y + q * (h + .03), y + q * (h + .07))), 0))
-        out.append(X.turned("WINCH MOTOR", PAINT, [(0, 0), (.20 * c.k, 0), (.20 * c.k, .22), (.12 * c.k, .30), (0, .30)] if s > 0 else [(0, -.30), (.12 * c.k, -.30), (.20 * c.k, -.22), (.20 * c.k, 0), (0, 0)], pick(22, 10, 5)).moved(t=(x, y + s * (h + .07), z)))
+        out.append(X.turned("WINCH MOTOR", "castiron", [(0, 0), (.20 * c.k, 0), (.20 * c.k, .22), (.12 * c.k, .30), (0, .30)] if s > 0 else [(0, -.30), (.12 * c.k, -.30), (.20 * c.k, -.22), (.20 * c.k, 0), (0, 0)], pick(22, 10, 5)).moved(t=(x, y + s * (h + .07), z)))
     return out
 
 
@@ -731,29 +746,29 @@ def tower_round(m, v, c) -> list:
     e, f = unit(b - a) * 1.6 * c.k, unit(d - b) * 1.6 * c.k           # the bend: a piece of a parabola
     line = [tuple(a), *(tuple((1 - t) ** 2 * (b - e) + 2 * t * (1 - t) * b + t * t * (b + f)) for t in np.linspace(0, 1, pick(9, 5, 2))), tuple(d)]
     line[-1] = (line[-1][0], 0, c.Z(29.2))
-    out.append(tube("TOWER", STEEL, line, r, pick(40, 18, 7)))
+    out.append(tube("TOWER", MAST, line, r, pick(40, 18, 7)))
     foot = c.P(*L.tower[0])
-    out += X.boss("TOWER FOOT", (foot[0], 0, foot[1]), Y1(c, 1.34), .46 * c.k, 0, STEEL, .02)
+    out += X.boss("TOWER FOOT", (foot[0], 0, foot[1]), Y1(c, 1.34), .46 * c.k, 0, MAST, .02)
     for s in BOTH:
         o = rounded([(foot[0] - .95 * c.k, c.Z(5.70)), (foot[0] + .95 * c.k, c.Z(5.70)), (foot[0] + .42 * c.k, foot[1] + .42 * c.k), (foot[0] - .42 * c.k, foot[1] + .42 * c.k)], [.02, .02, .42 * c.k, .42 * c.k], pick(8, 3, 1))
-        out.append(X.slab("TOWER EAR", STEEL, o, SIDE, *sorted((s * Y1(c, .92), s * Y1(c, 1.10))), .01 if K.close() else 0, seg=1))
+        out.append(X.slab("TOWER EAR", MAST, o, SIDE, *sorted((s * Y1(c, .92), s * Y1(c, 1.10))), .01 if K.close() else 0, seg=1))
     x, z = c.pin
     y = Y1(c, 1.18)
-    out.append(X.turned("CROSS TUBE", STEEL, [(0, -y), (.50 * c.k, -y), (.50 * c.k, y), (0, y)], pick(36, 16, 7)).moved(t=(x - .55 * c.k, 0, z)))
+    out.append(X.turned("CROSS TUBE", MAST, [(0, -y), (.50 * c.k, -y), (.50 * c.k, y), (0, y)], pick(36, 16, 7)).moved(t=(x - .55 * c.k, 0, z)))
     for s in BOTH:                                                    # the round ears
         R = 1.04 * c.k
         e = [(0, 0), (R - .02, 0), (R, .02), (R, .11), (R - .02, .13), (0, .13)]
-        out.append(X.turned("ROUND EAR", STEEL, e if s > 0 else [(a, -b) for a, b in e[::-1]], pick(56, 24, 9)).moved(t=(x, s * y, z)))
-        out += X.boss("ROUND EAR", (x, s * (y + .15), z), .06, .34 * c.k, 0, STEEL)
+        out.append(X.turned("ROUND EAR", MAST, e if s > 0 else [(a, -b) for a, b in e[::-1]], pick(56, 24, 9)).moved(t=(x, s * y, z)))
+        out += X.boss("ROUND EAR", (x, s * (y + .15), z), .06, .34 * c.k, 0, MAST)
     if K.close():                                                     # welds round the tube, where its pieces meet
         for t in (9.4, 12.6, 15.6, 21.0, 24.2, 27.3):
             z_ = c.Z(t)
             x_ = float(np.interp(z_, [p[2] for p in line], [p[0] for p in line]))
-            out.append(revolve("WELD", STEEL, [(r - .004, -.014), (r + .006, 0), (r - .004, .014)], 32, "z").moved(t=(x_, 0, z_)))
+            out.append(revolve("WELD", MAST, [(r - .004, -.014), (r + .006, 0), (r - .004, .014)], 32, "z").moved(t=(x_, 0, z_)))
     tx, tz = c.P(*L.ram[:2])                                          # what the cylinder is pinned to
     for s in BOTH:
         o = rounded([(tx - .95 * c.k, tz - .75 * c.k), (tx + .06 * c.k, tz - .24 * c.k), (tx + .24 * c.k, tz), (tx + .06 * c.k, tz + .26 * c.k), (tx - .95 * c.k, tz + .60 * c.k)], [0, .2 * c.k, .2 * c.k, .2 * c.k, 0], pick(6, 2, 1))
-        out.append(X.slab("CYLINDER EAR", STEEL, K._ccw(np.asarray(o)), SIDE, *sorted((s * .34 * c.k, s * .41 * c.k)), .006 if K.close() else 0, seg=1))
+        out.append(X.slab("CYLINDER EAR", MAST, K._ccw(np.asarray(o)), SIDE, *sorted((s * .34 * c.k, s * .41 * c.k)), .006 if K.close() else 0, seg=1))
     out.append(X.pin("CYLINDER PIN", (tx, 0, tz), .46 * c.k, .11 * c.k) if near() else None)
     front = lambda z_: float(np.interp(z_, [p[2] for p in line], [p[0] for p in line])) + r * .97      # noqa: E731
     if near():                                                        # rungs on the tube's front, up to the ears
@@ -791,15 +806,15 @@ def head(m, v, c) -> list:
     core = rounded(P((-.72, 28.33), (.53, 28.33), (.93, 29.5), (1.22, 30.35), (.75, 30.95), (.05, 30.7), (-.60, 29.65)), .2 * k, pick(3, 1, 1))
     for s in BOTH:
         for q in BOTH if near() else ():
-            out.append(X.slab("TOWER HORN", STEEL, K._ccw(np.asarray(o)), SIDE, *sorted((s * w + q * g, s * w + q * (g + .035))), .006 if K.close() else 0, seg=1))
-        out.append(X.slab("TOWER HORN", STEEL, K._ccw(np.asarray(core)), SIDE, s * w - g - .005, s * w + g + .005, 0))
+            out.append(X.slab("TOWER HORN", MAST, K._ccw(np.asarray(o)), SIDE, *sorted((s * w + q * g, s * w + q * (g + .035))), .006 if K.close() else 0, seg=1))
+        out.append(X.slab("TOWER HORN", MAST, K._ccw(np.asarray(core)), SIDE, s * w - g - .005, s * w + g + .005, 0))
         for q in BOTH:
             out += sheave("ROPE WHEEL", wx, s * w + q * Y1(c, ROPE[1]), wz, r, .11 * k ** .5, holes=q == s)
         out.append(tube("WHEEL AXLE", "castiron", [(wx, s * w - g - .09, wz), (wx, s * w + g + .09, wz)], .10 * k, pick(16, 8, 4)))
         ex, ez = c.P(-.50, 28.55)
         out += X.pin("STAY PIN", (ex, s * w, ez), g + .09, .08 * k) if near() else []
-    out.append(X.turned("CROSS TUBE", STEEL, [(0, -w), (.52 * k, -w), (.52 * k, w), (0, w)], pick(32, 14, 6)).moved(t=(c.X(.02), 0, c.Z(28.95))))
-    out.append(revolve("TOWER CAP", STEEL, [(0, zt - .1), (c.look.r * k ** .7, zt - .1), (c.look.r * k ** .7, zt), (0, zt + .12)], pick(36, 16, 7), "z").moved(t=(c.X(.15), 0, 0)))
+    out.append(X.turned("CROSS TUBE", MAST, [(0, -w), (.52 * k, -w), (.52 * k, w), (0, w)], pick(32, 14, 6)).moved(t=(c.X(.02), 0, c.Z(28.95))))
+    out.append(revolve("TOWER CAP", MAST, [(0, zt - .1), (c.look.r * k ** .7, zt - .1), (c.look.r * k ** .7, zt), (0, zt + .12)], pick(36, 16, 7), "z").moved(t=(c.X(.15), 0, 0)))
     if near():
         zp, x0, x1, y = c.Z(29.55), c.X(1.05), c.X(2.75), w + g + .75
         out += grate("TOP PLATFORM", x0, x1, -y, y, zp, mat=RAILS)
@@ -807,7 +822,7 @@ def head(m, v, c) -> list:
             out += grate("TOP PLATFORM", c.X(-1.0), x0, *sorted((s * (w + g + .06), s * y)), zp, mat=RAILS)
         line = [(c.X(-1.0), -(w + g + .08), zp), (c.X(-1.0), -y, zp), (x1, -y, zp), (x1, y, zp), (c.X(-1.0), y, zp), (c.X(-1.0), w + g + .08, zp)]
         out += railing(line)
-        out += [bar("PLATFORM ARM", STEEL, (c.X(.6), s * (w - g), c.Z(28.6)), (x1 - .15, s * (w - g), zp - .10), .07, .12) for s in BOTH]
+        out += [bar("PLATFORM ARM", MAST, (c.X(.6), s * (w - g), c.Z(28.6)), (x1 - .15, s * (w - g), zp - .10), .07, .12) for s in BOTH]
         out += [rod("LAMP POST", RAILS, (c.X(-.1), s * .35, zt), (c.X(-.1), s * .35, v.top - (.12 if s > 0 else .5)), .022) for s in BOTH]
         a = (c.X(-.1), .35, v.top - .12)
         out += [revolve("AIRCRAFT LAMP", "lens_red", [(0, .20), (.05, .19), (.07, .13), (.07, .04), (0, .04)], pick(16, 8, 5), "z").moved(t=a), revolve("AIRCRAFT LAMP", "castiron", [(0, 0), (.08, 0), (.08, .04), (0, .04)], pick(16, 8, 5), "z").moved(t=a)]
@@ -830,13 +845,13 @@ def stays(v, c) -> list:
     tx = float(np.interp(16.25, [q[1] for q in c.look.tower], [q[0] for q in c.look.tower]))
     for s in BOTH:
         A, B, D = (a[0], s * y0, a[1] - .5), (b[0], s * y0, b[1]), (d[0], s * y1, d[1])
-        out += [bar("STAY", STEEL, A, B, w, h, r=.01), bar("STAY", STEEL, B, D, w, h, r=.01), rod("STAY PROP", STEEL, (b[0], s * y0, b[1] - .12), (c.X(tx) - .3 * k, s * .50 * k, c.Z(16.15)), .075 * k, 14, 7)]
+        out += [bar("STAY", MAST, A, B, w, h, r=.01), bar("STAY", MAST, B, D, w, h, r=.01), rod("STAY PROP", MAST, (b[0], s * y0, b[1] - .12), (c.X(tx) - .3 * k, s * .50 * k, c.Z(16.15)), .075 * k, 14, 7)]
         if near():
             out += X.pin("STAY PIN", (b[0], s * y0, b[1]), w * .9, .07 * k)
             for f in (.33, .66):                                      # where its lengths are pinned together
                 p = np.array(B) + (np.array(D) - B) * f
-                out += [bar("STAY JOINT", STEEL, p - unit(np.array(D) - B) * .22, p + unit(np.array(D) - B) * .22, w + .04, h + .03)]
-    out.append(rod("STAY PROP", STEEL, (b[0], -y0, b[1] - .12), (b[0], y0, b[1] - .12), .06 * k, 12, 7))
+                out += [bar("STAY JOINT", MAST, p - unit(np.array(D) - B) * .22, p + unit(np.array(D) - B) * .22, w + .04, h + .03)]
+    out.append(rod("STAY PROP", MAST, (b[0], -y0, b[1] - .12), (b[0], y0, b[1] - .12), .06 * k, 12, 7))
     return out
 
 
@@ -887,6 +902,9 @@ def climb(m, v, c) -> list:
 
 
 # --------------------------------------------------------------------------------------------- counterweight, engine, cab
+SAID = ("1", "2", "3", "4")                                          # painted on the blocks, from below
+
+
 @drawn
 def weight(v):
     c = crane(v)
@@ -894,18 +912,21 @@ def weight(v):
     n = 4
     zs = np.linspace(Z(5.02), Z(9.25), n + 1)
     x0, x1, x2, y = Xc(-6.78), Xc(-5.92), Xc(-5.32), Y(3.30)
-    for a, b in zip(zs, zs[1:]):
+    for i, (a, b) in enumerate(zip(zs, zs[1:])):
         h = b - a
-        out.append(rbox("COUNTERWEIGHT", "grey", (x1 - x0, 2 * y, h - .02), ((x0 + x1) / 2, 0, (a + b) / 2), .035, pick(2, 1, 0)))
+        out.append(rbox("COUNTERWEIGHT", "concrete", (x1 - x0, 2 * y, h - .025), ((x0 + x1) / 2, 0, (a + b) / 2), .04, pick(2, 1, 0)))
         if near():
-            for s in BOTH:                                            # the pocket a hook takes it by, on both ends
-                w = K.plane(((x0 + x1) / 2, s * y, a + h * .5), (-s, 0, 0), (0, 0, 1.0))
-                o = np.array([(-.30, -.32), (-.02, -.36), (.24, -.10), (.24, .22), (.02, .36), (-.30, .34)]) * [c.k, h / 1.06]
-                out += [K.laid(X.slab("WEIGHT POCKET", "white", o, K.FLAT, -.004, .002, 0), w), K.laid(X.slab("WEIGHT POCKET", "dark", np.array([(-.30, -.10), (-.05, -.30), (.17, -.06), (.17, .06), (-.05, .12)]) * [c.k, h / 1.06], K.FLAT, .002, .004, 0), w)]
+            for s in BOTH:                                            # the pockets a crane's hooks take it by, at both ends
+                q, zz = [c.k, h / 1.06], a + h * .5
+                w = K.plane(((x0 + x1) / 2 + .10 * c.k, s * y, zz), (-s, 0, 0), (0, 0, 1.0))
+                o = np.array([(-.17, -.34), (.06, -.34), (.27, -.12), (.27, .22), (.10, .36), (.10, .06), (-.17, -.10)]) * q
+                out += [K.laid(X.slab("WEIGHT POCKET", "dark", o if s < 0 else o, K.FLAT, -.004, .003, 0), w)]
+                if K.close():
+                    out += X.written(f"{SAID[i]}", .10, ((x0 + x1) / 2 - .28 * c.k, s * y, zz + .30 * h), (0, s, 0), mat="ink")
     out.append(rbox("WEIGHT FRAME", "blackpaint", (x2 - x1, 2 * y - .20, zs[-1] - zs[0] - .1), ((x1 + x2) / 2, 0, (zs[0] + zs[-1]) / 2), .03, pick(2, 0, 0)))
     if near():
         for s in BOTH:
-            out += X.ear("STAY EAR", rounded([(Xc(-5.95) - .2, zs[-1] - .12), (Xc(-5.95) + .2, zs[-1] - .12), (Xc(-5.95) + .13, zs[-1] + .32), (Xc(-5.95) - .13, zs[-1] + .32)], [0, 0, .12, .12], pick(4, 1, 1)), Y(1.62) - .5 * 0, .03, mat=STEEL) if s > 0 else []
+            out += X.ear("STAY EAR", rounded([(Xc(-5.95) - .2, zs[-1] - .12), (Xc(-5.95) + .2, zs[-1] - .12), (Xc(-5.95) + .13, zs[-1] + .32), (Xc(-5.95) - .13, zs[-1] + .32)], [0, 0, .12, .12], pick(4, 1, 1)), Y(1.62) + .08 * c.k, .03, mat=STEEL) if s > 0 else []
         out += railing([(x0 + .08, -y + .08, zs[-1]), (x0 + .08, y - .08, zs[-1])], toe=False)
     return Model(X.flat(out), boxes=[((x2 - x0, 2 * y, zs[-1] - zs[0]), ((x0 + x2) / 2, 0, (zs[0] + zs[-1]) / 2))])
 
@@ -992,7 +1013,7 @@ def lattice(v):
     q = np.array(v.sizes[:-2]).reshape(-1, 3)
     i, k = int(v.sizes[-2]), v.sizes[-1]
     out, x0 = [], q[0, 0]
-    rc, rl = (.092 if i < 3 else .078) * k ** .7, (.042 if i < 3 else .036) * k ** .7
+    rc, rl = (.112 if i < 3 else .095) * k ** .7, (.048 if i < 3 else .042) * k ** .7
     T = {s: np.array([(x - x0, s * w, 0) for x, w, d in q]) for s in BOTH}
     B = {s: np.array([(x - x0, s * w * (.96 if i else 1), -d) for x, w, d in q]) for s in BOTH}
     rod_ = lambda name, a, b, r: tube(name, LATTICE, [tuple(a), tuple(b)], r, pick(7, 4, 3), caps=False) if K.light() else tube(name, LATTICE, [tuple(a), tuple(b)], r, pick(7, 4, 3))       # noqa: E731
@@ -1072,15 +1093,19 @@ def boom_head(v):
     w, d, r, k = v.wide, v.high, v.r, v.sizes[0]
     back, up = v.sizes[1], v.sizes[2]                                 # how far behind it begins, how far the upper tubes lie below the wheels' middle
     out = []
-    o = rounded([(-back, -up - d - .06), (-back, -up + .10 * k), (-.75 * k, -up + .16 * k), (-.20 * k, r * .62), (.20 * k, r * .62), (.34 * k, 0), (.10 * k, -up - d * .62)], [.02, .02, .3 * k, .2 * k, .2 * k, .25 * k, .2 * k], pick(6, 2, 1))
+    g = .25 * k ** .5                                                 # each pair of cheeks stands so far to both sides of its wheels
+    zl = -up - d - .04
+    o = rounded([(-back - .35 * k, zl), (-back - .35 * k, -up + .08 * k), (-.95 * k, -up + .12 * k), (-.24 * k, r * .66), (.22 * k, r * .66), (.36 * k, -.05 * k), (.20 * k, zl + .30 * d), (-.35 * k, zl)], [.02, .02, .3 * k, .2 * k, .2 * k, .3 * k, .15 * k, .15 * k], pick(4, 1, 1))
     y0 = v.sizes[3]                                                   # the ropes' distance from the middle
     for s in BOTH:
-        for y in (y0 - .25 * k ** .5, y0 + .25 * k ** .5):
+        for y in (y0 - g, y0 + g) if near() else (y0 + g,):
             out.append(X.slab("BOOM HEAD", LATTICE, K._ccw(np.asarray(o)), SIDE, *sorted((s * y, s * (y + .025))), .005 if K.close() else 0, seg=1))
+        out.append(rbox("BOOM HEAD", LATTICE, (back * .55, 2 * g, .02), (-back * .95, s * y0, -up + .08 * k), 0, 0))
+        out.append(X.slab("BOOM HEAD", LATTICE, [(-back - .30 * k, zl + .02), (-.36 * k, zl + .02), (-.95 * k, -up - .02), (-back - .30 * k, -up - .02)], SIDE, s * y0 - g, s * y0 + g, 0))
         for q in BOTH:
             out += sheave("HEAD WHEEL", 0, s * y0 + q * v.sizes[4], 0, r, .10 * k ** .5, holes=q == s)
         out.append(tube("HEAD AXLE", "castiron", [(0, s * y0 - .32 * k ** .5, 0), (0, s * y0 + .32 * k ** .5, 0)], .09 * k, pick(14, 7, 4)))
-    out += [rbox("BOOM HEAD", LATTICE, (.10, 2 * w + .1, d + .1), (-back + .05, 0, -up - d / 2), 0, 0), rbox("BOOM HEAD", LATTICE, (back * .7, 2 * y0 - .5 * k ** .5, .03), (-back * .60, 0, -up + .02), 0, 0)]
+    out.append(X.slab("BOOM HEAD", LATTICE, [(-back - .3 * k, zl + .06), (-.5 * k, zl + .06), (-.75 * k, -up), (-back - .3 * k, -up)], SIDE, -(y0 - g), y0 - g, 0))
     if near():
         y1 = y0 + .25 * k ** .5 + .05
         for s in BOTH:
