@@ -27,10 +27,10 @@ def quick(v):
     return b.done()
 
 
-def hitch(v):
-    """A digger's: hung on the stick's and the link's pin; under it two jaws hold the tool's pins, ``ahead`` further on."""
+def hitch(v, a=None):
+    """A digger's: hung on the stick's and the link's pin; under it two jaws hold the tool's pins, ``ahead`` further on (``a`` metres: a lower one)."""
     b, s = Bench(v), dig_scale(v)
-    k, a = bits(s)["ear"], hitch_ahead(v)
+    k, a = bits(s)["ear"], hitch_ahead(v) if a is None else a
     y, t = .205 * s, .030 * s
     o = rounded([(-.075 * s, -.06 * s), (.06 * s, -.085 * s), (a - .11 * s, -.10 * s), (a + .02 * s, -.12 * s), (a + .045 * s, -.075 * s), (a - .050 * s, -.062 * s), (a - .062 * s, 0), (a - .050 * s, .062 * s), (a + .06 * s, .08 * s),
                  (a + .06 * s, .20 * s), (a - .02 * s, .30 * s), (a - .045 * s, k[1] - .05 * s), (a - .045 * s, k[1] + .05 * s), (a + .05 * s, k[1] + .062 * s), (a + .03 * s, k[1] + .11 * s), (k[0] + .02 * s, k[1] + .08 * s), (k[0] - .075 * s, k[1] + .04 * s), (k[0] - .02 * s, .22 * s), (-.07 * s, .06 * s)], .022 * s, v.pick(4, 2, 1))

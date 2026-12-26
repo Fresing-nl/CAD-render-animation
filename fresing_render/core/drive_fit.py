@@ -804,9 +804,11 @@ def redrive(drive: Drive, model, i: int, at: float, samples, tol: float | None =
     head = _stretch(old, 0, c0, model)
     if head is not None:
         out.append(head)
+    elif p.samples is not None and p.samples[old.first + c0, 0] - p.samples[0, 0] > 1e-3:      # the first centimetres took their time as well (0916b)
+        out.append(Piece(points=old.xy[:1].copy(), kind="wait", seconds=float(p.samples[old.first + c0, 0] - p.samples[0, 0]),
+                         samples=_rebased(p.samples[:old.first + c0 + 1])))
     elif p.wait > 0.0:
-        out.append(Piece(points=old.xy[:1].copy(), kind="wait", seconds=p.wait,
-                         samples=None if p.samples is None else _rebased(p.samples[:old.first + 1])))
+        out.append(Piece(points=old.xy[:1].copy(), kind="wait", seconds=p.wait))
     first = len(out)
     out += new
     join = _join(old, c0, new[-1], np.asarray(samples, float), model, tol)

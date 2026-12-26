@@ -2,7 +2,7 @@
 
 ``Live`` is the whole of it without a window: ``tick(held, pressed, dt)`` at any timer drives, stands the thing on the ground and
 moves it; ``back()`` = 5 s back, ``keep()`` = into the project (no undo step: the caller's), ``close()`` = everything as it was.
-The operator (``ops_drive_live.py``) gives it the keys; a game controller (0846e) sets ``Live.device`` / ``binding``.
+The operator (``ops_drive_live.py``) gives it the keys and, as ``Live.device``, the controllers (task 0846e, ``devices.py``).
 
 **What moves.** Only the top object, for real, while the file is small. In a big file every move costs a pass over all its objects
 (25,000 objects: 0.14 s), so there the thing itself is put out of sight once and a **stand-in** is drawn: its biggest parts, read
@@ -30,8 +30,9 @@ from ..core import drive as D
 from ..core import drive_edit as E
 from ..core import drive_fit, drive_models
 from ..core import drive_take as T
+from ..core import vehicle_live as LV
 from ..core.drive_controls import ControlsMap
-from . import build
+from . import build, vehicle_live
 from . import drive as DR
 
 REAL_PARTS, REAL_FILE = 300, 3000     # the thing itself moves up to so many parts, in a file of so many objects
@@ -148,6 +149,7 @@ class StandIn:
         self.members = live.members
         self.turned = {w: np.eye(4) for w in self.groups}
         self.batches: dict = {}
+        self.rolled: dict = {}                                    # 0916b: a vehicle's wheels, on top of ``turned``
         self.world = np.eye(4)
         self.faces = faces
         P = live.parent
@@ -241,11 +243,15 @@ class StandIn:
             if b is None:
                 b = self.batches[w] = batch_for_shader(sh, "TRIS", {"pos": p.astype(np.float32), "color": c})
             with gpu.matrix.push_pop():
-                gpu.matrix.multiply_matrix(Matrix(self.world @ self.turned[w] @ O))
+                gpu.matrix.multiply_matrix(Matrix(self.world @ self.placed(w) @ O))
                 sh.bind()
                 b.draw(sh)
         gpu.state.depth_mask_set(False)
         gpu.state.depth_test_set("NONE")
+
+    def placed(self, w: str) -> np.ndarray:
+        """How a group stands against where it was read."""
+        return self.rolled[w] @ self.turned[w] if w in self.rolled else self.turned[w]
 
     def close(self) -> None:
         self.batches.clear()
@@ -317,10 +323,9 @@ class Live:
         self.surface = surface
         self.rec = D.Recorder(self.model, state, surface)
         self.keys = ControlsMap(self.model.axes)
-        self.device = None                                        # 0846e: an object as ``drive_controls`` reads one
+        self.device = None                                        # 0846e: ``devices.for_drive()``; None = the keys only
         if c is not None:
             self.keys.set(c)
-        self.rest = tuple(self.keys.value.values())
         self.controls = c
         self.waiting = True                                       # nothing is recorded before the first key
         self._leads()
@@ -328,6 +333,7 @@ class Live:
         self.soft = None
         self._stand(0.0)
         self.trail.append(self._row())
+        self.wheels = vehicle_live.of(self)                       # 0916b: a vehicle on its wheels rolls, steers and rides
         self._later = None
         if real is None:
             n = scene.fresing
@@ -347,9 +353,17 @@ class Live:
         rows = np.nonzero(track.piece == i)[0]
         k = int(rows[int(np.argmin(np.hypot(track.x[rows] - state.x, track.y[rows] - state.y)))]) if len(rows) else 0
         self.t0 = float(track.t[k] - track.t[0])
+        for j in (k - 1, k):                                      # (between two rows: a truck at speed goes 0.2 m from one to the next)
+            if len(rows) and rows[0] <= j < rows[-1]:
+                d = np.array([track.x[j + 1] - track.x[j], track.y[j + 1] - track.y[j]])
+                f = float(np.array([state.x - track.x[j], state.y - track.y[j]]) @ d) / max(float(d @ d), 1e-12)
+                if 0.0 < f < 1.0:
+                    self.t0 = float(track.t[j] + f * (track.t[j + 1] - track.t[j]) - track.t[0])
+                    break
         self.old_s = float(track.seconds)
         surface = DR.surface_of(self.scene, self.own, self.ground, self.old)
         G, _said = DR.places(self.own, track, surface)
+        self.old_track, self.old_places = track, G
         return state, c, float(G[k, 2, 3]) - (self.numbers["gap"] if abs(self.numbers["gap"]) < DR.FLOATS else 0.0)
 
     # ---- standing on the ground
@@ -370,8 +384,13 @@ class Live:
             ahead, side = (max(float(v), 0.02) for v in m["foot"])
             ca, sa = math.cos(s.heading), math.sin(s.heading)
             P = [(s.x + a * ca - b * sa, s.y + a * sa + b * ca) for a, b in ((ahead, 0), (-ahead, 0), (0, side), (0, -side))]
-            last = self.z0 if self.soft is None else float(self.soft.mean())
-            z4, _who = self.ground.under(P, last + self.climb)
+            if self.soft is None:                                      # (as ``drive.Underfoot`` walks it)
+                z4 = DR.feet_from(self.ground, (s.x, s.y), P, self.z0, self.climb)
+            else:
+                own = self.feet
+                z4, who = self.ground.under(P, np.maximum(float(self.soft.mean()), own) + self.climb)
+                z4 = np.where((who == -2) & (self.ground.floor > own + DR.KERB), own, z4)
+            self.feet = z4
             f = 1.0 if self.soft is None else 1.0 - math.exp(-way / max(0.25 * ahead, 0.15))
             self.soft = z4 if self.soft is None else self.soft + (z4 - self.soft) * f
             mid, up, left = E.lie(self.soft[None], ahead, side)
@@ -389,7 +408,10 @@ class Live:
 
     def show(self) -> None:
         """The thing where the drive has it."""
-        W = self.G @ self.N
+        W = self.wheels.place() if self.wheels is not None else None
+        W = self.G @ self.N if W is None else W
+        if self.wheels is not None:
+            self.wheels.show(self.move)
         self.move.show(W @ self.home, Matrix(np.linalg.inv(self.parent) @ W))
 
     # ---- lead motions
@@ -456,12 +478,7 @@ class Live:
         held, pressed = set(held), list(pressed)
         if self.waiting:
             keys = T.DRIVING | (set(T.LEAD_KEYS) if self.leads else set()) | ({"SPACE"} if self.again is not None else set())
-            if self.device is not None:
-                c = self.keys.tick(held, pressed, self.device, dt)
-                if max(abs(a - b) for a, b in zip(self.keys.value.values(), self.rest)) < 1e-9 and \
-                        max(abs(v) for v in c.axes()) < 0.05 and not (held | set(pressed)) & keys:
-                    return False
-            elif not (held | set(pressed)) & keys:
+            if not (held | set(pressed)) & keys and not self.keys.touched(self.device, self.again is not None):
                 return False
             self.waiting = False
         dt = min(max(float(dt), 0.0), D.HITCH)
@@ -472,6 +489,8 @@ class Live:
             self.controls = self.keys.tick(held, pressed if i == 0 else (), self.device, dt / n)
             b = self.rec.tick(self.controls, dt / n)
             self._stand(math.hypot(b.x - a.x, b.y - a.y) + abs(b.heading - a.heading) * math.hypot(*self.numbers["foot"]))
+            if self.wheels is not None:
+                self.wheels.go(a, b, dt / n)
             leads = self._move_lead(held, dt / n) or leads
             self.trail.append(self._row())
         if leads:
@@ -487,8 +506,10 @@ class Live:
         t = self.rec.seconds
         while len(self.trail) > 1 and self.trail[-1][0] > t + 1e-6:
             self.trail.pop()
-        self.soft = self.trail[-1][4].copy()
+        self.soft = self.feet = self.trail[-1][4].copy()
         self._stand(0.0)
+        if self.wheels is not None:
+            self.wheels.back()
         moved = self.rows.back(t)
         for name, v in moved.items():
             self._set_lead(name, v)
@@ -528,6 +549,8 @@ class Live:
         if self.waiting:
             what = "goes on from here" if self.again is not None else "starts"
             first = "The lever's arrow keys" if self.keys.stop_is_press else "An arrow key"
+            if getattr(self.device, "name", ""):
+                first += f" or {self.device.name}"
             return f"{first}: it {what}"
         return ""
 
@@ -538,15 +561,18 @@ class Live:
     # ---- the end
     def take(self) -> tuple:
         """(the ``Drive`` it becomes, what to say about it). ValueError when it never moved."""
-        a = T.trimmed(self.rec.array(), self.model, self.rows.last)
+        a = T.trimmed(self.rec.array(), self.model, max(self.rows.last, self.wheels.last if self.wheels is not None else 0.0))
         if not T.moved(a, self.model):
             raise ValueError("It did not move: there is nothing to keep")
         leads = self.rows.data()
+        stands = self.wheels.stands() if self.wheels is not None else []
         if self.again is None:
             d, _rep = drive_fit.fit(a, self.model)
             d = replace(d, kind=self.kind, preset=self.preset, extra={"z": round(self.z0, 4)})
             if leads:
                 d.extra["leads"] = leads
+            if stands:
+                d.extra["stands"] = stands
             said = ""
         else:
             d, info = drive_fit.redrive(self.old, self.model, *self.again, a)
@@ -565,6 +591,10 @@ class Live:
             d.extra.pop("leads", None)
             if both:
                 d.extra["leads"] = both
+            both = LV.stands_spliced(self.old.extra.get("stands"), stands, self.t0, taken, shift)
+            d.extra.pop("stands", None)
+            if both:
+                d.extra["stands"] = both
         D.check(d, self.model)
         return d, said
 
@@ -589,6 +619,8 @@ class Live:
             if self.pose is not None:
                 self._later = {n: self.lead_at(n) for n in self.leads}
                 self.pose.back()
+            if self.wheels is not None:
+                self.wheels.put_back()
             self.ob.matrix_basis = self.basis
             self.ob.update_tag(refresh={"OBJECT"})
             if self.move.drawn:

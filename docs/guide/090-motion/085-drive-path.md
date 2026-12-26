@@ -41,7 +41,8 @@ says how wide it runs. Move the points apart, or make **Bend radius** smaller.
 **Its settings**
 
 - **Drives as**: a thing without wheels goes along every bend you draw; a car, a truck, a forklift, a crane on wheels or a
-  tracked machine steers as the real one does, with its own turning circle.
+  tracked machine steers as the real one does, with its own turning circle. A
+  [vehicle on its wheels](#vehicle-drive) drives as itself: you pick nothing.
 - **Speed**: how fast it goes where no speed dot says otherwise, in km/h (mph in Imperial).
 - **Bend radius**: the tightest bend it can drive (a thing without wheels; a vehicle has its own).
 - **On the ground**: **Leans with it**, **Stays upright**, or **Keeps its height** for a load that hangs.
@@ -59,3 +60,11 @@ takes, so it has no **Lasts** row: change the speeds or the stops instead. When 
 
 Before its step the thing stands at the start of the path, after it at the end. **Stop animation** puts it back where it stood.
 When two steps move the same thing at the same time, Build says which two and which one takes over.
+
+<a id="drive-blur"></a>
+**Motion blur for this drive.** In a film, the rims of a fast vehicle can seem to stand still or to turn backwards. Tick **Motion blur for this
+drive** in its Drive step, in 6 Animation: what moves gets soft along its way, as a real camera shows it. The text under the tick says from which
+speed it helps this vehicle.
+
+- **Render image** and the film show it; the 3D view does not.
+- Pictures of this drive take about a third longer. The rest of the film takes no longer.

@@ -96,7 +96,7 @@ def _drive(scene, item, name: str):
     return drive.add_step(scene, item)[0]
 
 
-@tour_set("vehicle_ride", "Wheels on any surface", "test_car.step", "test_truck.step", added="0.2.664", order=266)
+@tour_set("vehicle_ride", "Wheels on any surface", "test_car.step", "test_truck.step", added="0.2.664", changed="0.2.691", order=266)
 def build_vehicle_ride(b: Build):
     from .. import build, logic
     sc = b.scene

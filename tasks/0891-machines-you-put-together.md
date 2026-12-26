@@ -189,3 +189,9 @@ Made of ordinary steps that can be changed: pick up a pallet, back off, drive, s
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883l, 0883m on `main`, c and one of d – f · **Area:** rows in 0883l's use table, groups on 0883m's page, starter set, tour, PC check, guide
 
 Uses of p as rows: kind, size, drive, mast or boom, attachment, load, colours of a fleet, wear (a warehouse is clean, a scrap yard is not), how often and where. Locks, own set-ups saved as for trucks. **Prove it** as 0883l: 5,000 random ones pass a's checks; 48 pictures on one sheet, looked at one by one. Sixteen ready machines.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0891c – g:** what is left on the drafts: COUNTERWEIGHT (9°), RIM (8°), FRAME (11°), HOOD (12°), CAB ROOF (10°). **0891h:** COUNTERWEIGHT (8°), GRAB ARM (5°), FRAME (11°), RIM (8°), PEEL LEAF (8°).

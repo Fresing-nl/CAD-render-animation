@@ -392,6 +392,42 @@ def joints_follow_curve(ctx):
             f"{worst['Carrier']:.5f}°; a circle is refused")
 
 
+@line("joints.ready", "Ready joints: ball, universal, screw, shaft, flat face, pin in a slot", "0.2.688",
+      what="The six ready joints are made on the test model from the clicks a user makes and put in 40 positions: every part "
+           "stands where its real machine would hold it; one is taken apart and one removed, nothing jumps", order=589)
+def joints_ready(ctx):
+    import math
+
+    from ...blender import joint_sets, joints, ready_joints_example as X
+    from ...core import joint_sets as J
+    from ..checks import READY_JOINTS
+    scene = ctx.fresh(READY_JOINTS)
+    names = X.set_up_test_model(scene)
+    _check(len(joint_sets.every(scene)) == 6, f"{len(joint_sets.every(scene))} ready joints, not 6")
+    worst = {}
+    for k in range(40):
+        s = lambda m, n, k=k: m * math.sin(n * k + 0.3)                                         # noqa: E731
+        X.put(scene, J.BALL, tilt1=s(170, 0.7), tilt2=s(170, 1.1), turn=s(180, 1.9))
+        X.put(scene, J.UNIVERSAL, **{"in": 27.0 * k - 500})
+        X.put(scene, J.SCREW, turn=s(3600, 1.3))
+        X.put(scene, J.CYLINDRICAL, along=s(100, 0.9), turn=s(360, 1.7))
+        X.put(scene, J.FLAT, x=s(100, 0.8), y=s(100, 1.2), turn=s(180, 0.5))
+        X.put(scene, J.SLOT, along=s(120, 1.0), turn=s(90, 0.6))
+        _update()
+        for kind, off in X.test_errors(scene).items():
+            worst[kind] = max(worst.get(kind, 0.0), off)
+    _check(len(worst) == 6 and max(worst.values()) < 0.02, f"a part stands beside its joint (mm): {worst}")
+    hook = _ob(scene, "HOOK")
+    before = hook.matrix_world.copy()
+    joint_sets.take_apart(scene, joint_sets.find(scene, names[J.BALL]))
+    joint_sets.remove(scene, joint_sets.find(scene, names[J.FLAT]))
+    _update()
+    _check((hook.matrix_world.translation - before.translation).length < 1e-6, "the hook jumped when its joint was taken apart")
+    _check(len(joint_sets.every(scene)) == 4 and len(scene.fresing.joints) == 12
+           and joints.find(scene, "Hook: tilt 1") is not None, "taking apart or removing went wrong")
+    return "every part to " + ", ".join(f"{J.KINDS[k].name.lower()} {v:.4f}" for k, v in worst.items()) + " mm in 40 positions"
+
+
 @line("joints.mechanism", "Mechanisms: scissor lift height, slider-crank", "0.2.26",
       what="A 3-stage scissor lift is made from its arms (pins found by themselves): the platform goes to 1.5 m "
            "and every arm follows; a slider-crank's piston sits where the formula says", order=590)
@@ -1106,6 +1142,48 @@ def cables_lay_route(ctx):
     return why[:120]
 
 
+@line("cables.wheel_side", "Draw cable route: the wheel on the wrong side is found, a sheave's side is that sheave", "0.2.685",
+      what="The lay-line test model with its guide sheave clicked on its top, two clicks before the place where the "
+           "cable then runs into a tensioner: the app names the guide sheave, and on its other side the route goes free. A "
+           "click on the sheave's flat side takes the sheave, not the end of the cable (task 0851e)", order=689)
+def cables_wheel_side(ctx):
+    import numpy as np
+
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import drawn, hover, ops_drawn, paths, route_help
+    from ...blender.lessons import lay
+    scene = ctx.fresh(os.path.join(DATA, "test_lay_lesson.step"))
+
+    def cast(o, d):
+        _update()
+        return hover.cast(scene, bpy.context.evaluated_depsgraph_get(), Vector(o) * 0.001, Vector(d))
+    got = [cast(o, d) for (o, d), _name in lay.CLICKS[:9]]
+    start, wheels = drawn.spot(*got[0]), [(g[0], np.array(g[2]), False) for g in got[1:]]
+    ob = wheels[0][0]
+    c, d, reach = drawn._round_about(ob)
+    top = cast((1000 * c[0], 1000 * c[1], 9000.0), (0, 0, -1))
+    _check(top[0] == ob, f"the click for the guide sheave's top lands on '{top[0].name}'")
+    t0 = time.time()
+    why, fix = paths.route_check(scene, start, [(ob, np.array(top[2]), False)] + wheels[1:], None, 0.02)
+    ctx.metric("find the wheel on the wrong side", time.time() - t0, "s")
+    _check(fix is not None and fix["part"] == ob.name, f"the wheel on the wrong side is not found: '{why}'")
+    _check(paths.check_route(scene, start, [(ob, np.array(top[2]), True)] + wheels[1:], None, 0.02) == "",
+           "with the guide sheave on its other side the route is still refused")
+    u = np.cross(d, (0.0, 0.0, 1.0))
+    clicks = [(start["part"].name, 0, tuple(start["point"]), tuple(start["dir"]))]
+    near = c + 0.6 * reach * u / np.linalg.norm(u)
+    side = route_help.meant_wheel(scene, ob, near)
+    _check(side[0] == ob and abs(np.linalg.norm(side[1] - c) - reach) < 0.2 * reach, "the sheave's side is not its rim")
+    turn = np.array(ob.matrix_world, dtype=float)[:3, :3]
+    flat = next((p.index for p in ob.data.polygons if abs(float((turn @ np.array(p.normal)) @ d)) > 0.999), None)
+    _check(flat is not None, "the guide sheave has no flat side")
+    what = ops_drawn.click_does(scene, clicks, ob, flat, tuple(near), tuple(d))[0]
+    _check(what == "wheel", f"a click on the sheave's flat side is taken as '{what}'")
+    return why[:120]
+
+
 @line("cables.whole_winch", "A wire drawn from a winch turns the whole drum, and Add drum keeps one angle", "0.2.652",
       what="A small hoist whose wound wire is a part of its own: the wire is drawn from it over a sheave to the load, and "
            "drum, flanges, shaft, bolts and wire turn the same angle when the load goes up, frame and motor stand still; "
@@ -1479,6 +1557,51 @@ def cables_second_end(ctx):
     return note
 
 
+@line("motion.ground_cables", "Five cables from the ground into the ground", "0.2.682",
+      what="The invented machine with five lanes: five cables of three thicknesses set up by clicks on their wheels and one guide, "
+           "a drive over a beach with a bend while the guide goes to two depths; every cable lies still on the ground and in its "
+           "slot, is drawn on its line, turns its wheel, and Stop lays them over the machine where it stands",
+      order=717)
+def motion_ground_cables(ctx):
+    import bpy
+
+    from ...blender import animation, build, cameras, ground_cable_example as EX, paths, paths_ground as PG, render
+    scene = ctx.fresh(os.path.join(DATA, EX.MODEL))
+    s = scene.fresing
+    t0 = time.time()
+    a = EX.set_up_test(scene, build.model_roots(scene)[0])["animation"]
+    ctx.metric("set up five cables, the ground and the drive", time.time() - t0, "s")
+    its = PG.cables_of(scene, PG.lays(scene)[0])
+    _check(len(its) == 5, f"{len(its)} cables in the guide, expected 5")
+    bad = [paths.status(scene, it)[0] for it in its if paths.status(scene, it)[1] != "OK"]
+    _check(not bad, "; ".join(bad[:2]))
+    before = {it.name: PG.shape_now(scene, it)[0].copy() for it in its}
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build the film with five cables", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    got = EX.test_check(scene)
+    _check(got["still"] < 0.02, f"a cable on the ground or in its slot moves {got['still'] * 1000:.0f} mm: it must lie still")
+    _check(got["drawn"] < 0.002, f"a cable is drawn {got['drawn'] * 1000:.1f} mm beside its line")
+    _check(0.7 < got["deep"] < 1.3, f"the deepest cable lies {got['deep']:.2f} m under the ground, expected 0.7 to 1.3 m")
+    scene.frame_set(int(scene.frame_end * 0.6))
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Machine view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "test_ground_cables.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "ground_cables", "Five cables over a machine into the ground (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    PG.rebuild_all(scene)
+    off = 0.0
+    for it in its:
+        now = PG.shape_now(scene, it)[0]
+        off = max(off, abs(float(now[:, 2].max()) - float(before[it.name][:, 2].max())))
+    _check(off < 0.01, f"after Stop a cable's highest place is {off * 1000:.0f} mm off")
+    return (f"{got['went']:.1f} m laid, at most {got['deep']:.2f} m deep, a laid cable moves {got['still'] * 1000:.1f} mm")
+
+
 @line("motion.track_sets", "A machine on track sets over a ramp and a beach", "0.2.662",
       what="The invented machine on four sets of two tracks: sets, tracks and pins found from a click on its deck, set up as the "
            "Set-up window does; Forward runs the tracks and Back to start puts it back; then it drives up a ramp and over a "
@@ -1683,6 +1806,59 @@ def motion_vehicles(ctx):
         path = os.path.join(ctx.work, model.replace(".step", ".png"))
         render.render_still(scene, s, "draft", filepath=path)
         ctx.picture(path, model.replace(".step", ""), f"{name}: steered left, a wheel up, a wheel down (processor, draft)")
+    return "; ".join(notes)
+
+
+@line("motion.vehicle_presets", "A vehicle preset, and a crane ready for the road", "0.2.682",
+      what="The app's own preset set up on the test truck, saved as a preset of your own and read back; the 50 t all-terrain crane made "
+           "ready for the road with one button (legs in, boom down), set to On site and driven 2 m slantwise with crab steering",
+      order=717)
+def motion_vehicle_presets(ctx):
+    import bpy
+
+    from ...blender import animation, build, cameras, joints, lifting, render, vehicle_presets, vehicle_rig, workspaces
+    from ...blender.tour_sets import vehicle_presets as tour_presets, vehicles as tour_vehicles
+    scene = ctx.fresh(os.path.join(DATA, "test_truck.step"))
+    s = scene.fresing
+    root = build.model_roots(scene)[0]
+    t0 = time.time()
+    rig = tour_presets.use_brought(scene, root, "Test truck")
+    ctx.metric("use a preset on the test truck", time.time() - t0, "s")
+    rig.name, rig.speed_top = "Truck", 60.0
+    own = vehicle_presets.load(vehicle_presets.save(rig, "PC check truck", ctx.work))
+    _check(own.name == "PC check truck" and abs(own.spec["speeds"]["top"] * 3.6 - 60.0) < 0.1, "the saved preset reads back differently")
+    info = animation.bake(scene, tour_vehicles.animate_scene(scene, rig, "Truck"))
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    notes = [tour_vehicles.check_vehicle(scene, "Truck")]
+
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    s = scene.fresing
+    crane = lifting.place(bpy.context, os.path.join(DATA, "lifting", tour_presets.CRANE))
+    lifting.apply_pose(scene, crane, "Working")
+    t0 = time.time()
+    _check(bpy.ops.fresing.crane_road() == {"FINISHED"}, "Ready for the road did not run")
+    ctx.metric("crane ready for the road", time.time() - t0, "s")
+    rig = vehicle_rig.rigs(scene)[0]
+    vehicle_presets.set_mode(scene, rig, vehicle_presets.SITE)
+    rig = vehicle_rig.rigs(scene)[0]
+    joints.set_value(vehicle_rig.joint(scene, rig, "crab"), math.radians(tour_presets.CRAB))
+    at = rig.top.matrix_world.translation.copy()
+    rig.forward = 2.0
+    bpy.context.view_layer.update()
+    went = rig.top.matrix_world.translation - at
+    slant = math.degrees(math.atan2(went.y, went.x))
+    _check(abs(went.length - 2.0) < 1e-3 and abs(slant - tour_presets.CRAB) < 0.05, f"it went {went.length:.2f} m at {slant:.1f}°")
+    vehicle_rig.at_rest(scene, rig)
+    tour_presets.pose_crane(scene, rig)
+    notes.append(tour_presets.check_crane(scene))
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Crane view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "crane_road.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "crane road", "The all-terrain crane ready for the road, its wheels crabbing (processor, draft)")
     return "; ".join(notes)
 
 
@@ -2850,6 +3026,44 @@ def proposals(ctx):
     return "accepted, skipped, read back; a joint on a cylinder's barrel is refused in words"
 
 
+@line("motion.vehicle_drive", "A car drives a figure of eight: its wheels steer and roll without slipping", "0.2.682",
+      what="The test car is set up on its wheels and drives along a painted eight. Every wheel is followed picture by picture: its "
+           "rim must go exactly as far as its middle, its front wheels must steer both ways, Stop puts everything back; rendered "
+           "small (processor, draft): judge the turned front wheels", order=717)
+def motion_vehicle_drive(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, build, render, vehicle_drive
+    from ...blender.tour_sets import vehicle_drive as T
+    from ...blender.tour_sets.vehicle_ride import side_camera
+    scene = ctx.fresh(os.path.join(DATA, "test_car.step"))
+    s = scene.fresing
+    T.yard(scene, ("car",))
+    a = T.set_up(scene, build.model_roots(scene)[0], None)["car"]
+    bpy.context.view_layer.update()
+    home = {o.name: np.array(o.matrix_world) for o in scene.objects}
+    t0 = time.time()
+    said = animation.bake(scene, a)["warnings"]
+    ctx.metric("figure of eight: Build", time.time() - t0, "s")
+    ctx.metric("figure of eight: of which the wheels", vehicle_drive.STATS["seconds"] * 1000.0, "ms")
+    _check(not said, "Build says: " + "; ".join(said[:2]))
+    note = "Test car: " + T.check_drive(scene, "Test car")
+    scene.frame_set(150)
+    at = s.vehicle_rigs[0].top.matrix_world.translation
+    side_camera(_Scene(scene), "PC check drive", (at.x + 5.0, at.y - 5.0, 2.2), (at.x, at.y, 0.5), 40.0)
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "vehicle_drive.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "vehicle_drive", "The test car in a bend (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    off = max(float(np.abs(np.array(scene.objects[n].matrix_world) - m).max()) for n, m in home.items())
+    _check(off < 1e-5, f"Stop leaves something {off * 1000:.2f} mm off")
+    return note
+
+
 @line("motion.vehicle_ride", "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs", "0.2.664",
       what="The test car drives up a ramp, over a deck of planks that do not lie level and down again; the test truck speeds up "
            "and brakes. Every wheel is measured against the ground at every third picture, the body must dip and come to rest, "
@@ -2902,6 +3116,55 @@ def motion_vehicle_ride(ctx):
     ctx.metric("ride of 1 km", time.time() - t0, "s")
     _check(np.abs(core.planted(spec, ride, bumps, way)).max() < 0.07, "a wheel left the made-up bumps")
     return "; ".join(notes)
+
+
+@line("motion.vehicle_tyres", "A truck on soft tyres: a flat under each tyre, motion blur while it drives", "0.2.691",
+      what="The test truck drives past on soft tyres and brakes. Every tyre is read back from Blender: it must stand flat on the road and "
+           "not in it. One picture is made without and one with the motion blur (processor, draft) and timed; Stop must leave nothing "
+           "behind. Judge the flats, the walls beside them and the rims", order=719)
+def motion_vehicle_tyres(ctx):
+    import bpy
+
+    from ...blender import animation, build, render, vehicle_blur, vehicle_ride, vehicle_tyres
+    from ...blender.tour_sets import vehicle_ride as R
+    from ...blender.tour_sets import vehicle_tyres as T
+    scene = ctx.fresh(os.path.join(DATA, "test_truck.step"))
+    s = scene.fresing
+    root = build.model_roots(scene)[0]
+    root.location = (-6.0, R.BESIDE, 0.0)
+    R.ground(scene)
+    bpy.context.view_layer.update()
+    a = T.set_up(scene, root)
+    said = animation.bake(scene, a)["warnings"]
+    _check(not said, "Build says: " + "; ".join(said[:2]))
+    ctx.metric("tyres of the test truck: of the Build", vehicle_tyres.STATS["seconds"] * 1000.0, "ms")
+    note = T.check_tyres(scene)
+    t0 = time.perf_counter()
+    for f in range(40, 60):
+        scene.frame_set(f)
+    ctx.metric("a picture's move with 6 soft tyres", (time.perf_counter() - t0) * 50.0, "ms")
+    R.side_camera(_Scene(scene), "PC check tyres", (15.5, -13.0, 1.0), (17.5, R.BESIDE, 0.75), 32.0)
+    _small_output(s)
+    s.use_gpu = False
+    f0, ride = vehicle_ride.LAST[vehicle_ride.VR.rigs(scene)[0].uid]
+    scene.frame_set(f0 + next(i for i, m in enumerate(ride.place) if m[0, 3] > 19.0))      # it passes the camera
+    took = {}
+    for key, words in (("without", "without motion blur"), ("with", "with motion blur")):
+        kept = scene.get(vehicle_blur.BLUR)
+        if key == "without":
+            del scene[vehicle_blur.BLUR]
+        path = os.path.join(ctx.work, f"vehicle_tyres_{key}.png")
+        t0 = time.perf_counter()
+        render.render_still(scene, s, "draft", filepath=path)
+        took[key] = time.perf_counter() - t0
+        _check(scene.render.use_motion_blur == (key == "with"), f"a picture {words} has it the other way round")
+        scene[vehicle_blur.BLUR] = kept
+        ctx.metric(f"a picture {words}", took[key], "s")
+        ctx.picture(path, f"vehicle_tyres_{key}", f"The test truck on soft tyres, {words} (processor, draft)")
+    animation.clear_keys(scene)
+    _check(not vehicle_tyres.dressed(scene) and not scene.render.use_motion_blur and vehicle_blur.BLUR not in scene,
+           "Stop leaves tyres or motion blur behind")
+    return note
 
 
 class _Scene:
@@ -2961,6 +3224,23 @@ def motion_drive(ctx):
     return f"{drive.summary(scene, item)}; leans {got['lean']:.1f}°, stands {got['stands']:.1f} s"
 
 
+@line("motion.drive_device", "Drive with a controller: a made-up one drives and is pulled out; is a real one there?", "0.2.682", (F,),
+      requires=("import.crane",),
+      what="A made-up game controller drives the tool trolley and is pulled out on the way: its axes go to 0 and the arrow keys go "
+           "on. Then says which real controllers this PC has – none is no fault",
+      order=931)
+def motion_drive_device(ctx):
+    from ...blender import devices, drive
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    item, _a, _b = drive.set_up_test(scene)
+    _update()
+    got = devices.test_check(scene, item)
+    _check(got["waited"], "the drive began before the controller was touched")
+    _check(got["metres"] > 2.0 and got["turned"] > 20.0, f"it drove {got['metres']:.1f} m and turned {got['turned']:.0f}°")
+    _check(got["gone"] and got["keys"] > 0.5, "with the controller pulled out the arrow keys did not go on")
+    return f"{devices.found()}; a made-up one drove {got['metres']:.1f} m and was pulled out, the arrow keys went on"
+
+
 @line("motion.drive_live", "Drive it yourself: made keys drive a trolley, the take plays as driven, a stretch driven again", "0.2.667", (F,),
       requires=("import.crane",),
       what="Made arrow keys drive the tool trolley: Enter keeps it as Take 1 beside the drawn path, Build plays it exactly as "
@@ -3010,6 +3290,25 @@ def motion_drive_live(ctx):
     item.take = 1
     _check(item.data == first, "picking Take 1 again did not bring it back")
     return f"{words}; {off * 1000.0:.0f} mm beside the drive at most, {ms:.2f} ms a tick"
+
+
+@line("motion.test_drive", "Test drive: every vehicle on a drive ground, driven with made keys and a made-up controller", "0.2.693", (F,),
+      requires=("import.crane",),
+      what="Each vehicle of Test drive… in a new project (the first on the drive ground, the others on the flat yard): it stands at "
+           "the start and drives 20 m, half with keys and half with a made-up controller; the seconds until one can drive",
+      order=933)
+def motion_test_drive(ctx):
+    from ...blender import test_drive as TD
+    said = []
+    for i, v in enumerate(TD.vehicles()):
+        scene = TD.new(v.key, "yard" if i else "drive")
+        ctx.metric(f"test_drive.{v.key}", TD.STATS["all"], "s")
+        got = TD.test_check(scene)
+        _check(got["keys"] > 9.0 and got["controller"] > 9.0,
+               f"{v.title}: keys {got['keys']:.1f} m, controller {got['controller']:.1f} m of 10 m each")
+        _check(got["high"] < 0.01, f"{v.title} left the flat lane by {got['high'] * 1000.0:.0f} mm")
+        said.append(f"{v.title} {TD.STATS['all']:.1f} s")
+    return "ready after: " + ", ".join(said)
 
 
 SOIL = os.path.join(DATA, "test_soil.step")
@@ -3088,3 +3387,54 @@ def motion_soil(ctx):
     _check(same(ground(), want), "opened again, the project shows another ground")
     return (f"trench {got['deep']:.2f} m deep, {got['out']:.1f} m3 dug, none lost; a drag step {np.median(steps):.0f} ms; "
             f"{n} pictures worked out, the same after jumps and after opening again; project {size:.1f} MB")
+
+
+@line("motion.drive_live_wheels", "Drive the car yourself: its wheels move while it is driven, and the film shows the same", "0.2.691", (F,),
+      what="Made arrow keys drive the test car over a deck of planks that do not lie level: its wheels roll, steer and follow the planks at once. The "
+           "take is built and every wheel compared with what was seen: within 5 mm and 1°. How long a picture takes is measured", order=933)
+def motion_drive_live_wheels(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, drive, ops_vehicle_rig
+    from ...blender import build as B
+    from ...blender import drive_live as L
+    from ...blender.tour_sets import vehicle_drive as T
+    from ...blender.tour_sets import vehicle_ride as TR
+    scene = ctx.fresh(os.path.join(DATA, "test_car.step"))
+    TR.ground(scene)
+    rig = ops_vehicle_rig.example(scene, B.model_roots(scene)[0])
+    _update()
+    rest = T.hubs(rig)
+
+    def seen():
+        dg = bpy.context.evaluated_depsgraph_get()
+        out = []
+        for ob, hub, axle, _r in rest.values():
+            M = np.array(ob.evaluated_get(dg).matrix_world, float)
+            mark = np.cross(axle, [0.3, 0.1, 1.0])
+            out.append(((M @ hub)[:3], M[:3, :3] @ axle / np.linalg.norm(axle), M[:3, :3] @ mark / np.linalg.norm(mark)))
+        return out
+    live = L.Live(scene, rig.top, real=True)
+    was, ticks = {}, []
+    for seconds, held in ((1.4, ("UP",)), (3.0, ()), (0.4, ("LEFT",)), (0.8, ("RIGHT",)), (0.4, ("LEFT",)), (2.0, ("SPACE",))):
+        ticks += L.drive_with(live, ((seconds, held),), 0.02)
+        _update()
+        was[round(live.seconds * 25.0)] = seen()
+    ctx.metric("drive_live.wheels", 1000.0 * float(np.median(ticks)), "ms")
+    item, words = live.keep()
+    a = scene.fresing.animations.add()
+    a.name, a.fps = "PC check: driven", "25"
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    drive.add_step(scene, item)
+    said = animation.bake(scene, scene.fresing.animations[scene.fresing.animations_index])["warnings"]
+    _check(not said, "Build says: " + "; ".join(said[:2]))
+    mm = deg = 0.0
+    for f, one in was.items():
+        scene.frame_set(1 + min(f, scene.frame_end - 1))
+        for (p, *u), (q, *v) in zip(one, seen()):
+            mm = max(mm, 1000.0 * float(np.linalg.norm(p - q)))
+            deg = max(deg, *(math.degrees(math.atan2(float(np.linalg.norm(np.cross(x, y))), float(x @ y))) for x, y in zip(u, v)))
+    animation.clear_keys(scene)
+    _check(mm < 5.0 and deg < 1.0, f"the film shows a wheel {mm:.1f} mm and {deg:.2f}° from where it was seen")
+    return f"{words}: the film shows every wheel within {mm:.1f} mm and {deg:.2f}° of what was seen, {1000.0 * float(np.median(ticks)):.1f} ms a picture"

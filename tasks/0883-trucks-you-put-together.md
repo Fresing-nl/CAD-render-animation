@@ -89,7 +89,7 @@ Vehicles that dig, carry, empty and spray: **0898**. Lifts for garages: **0899**
 | **f** | Things on the truck | Opus · Medium | a's note, his OK on b | pictures |
 | **g** | Bodies 1: closed | Opus · Medium | a's note | pictures |
 | **h** | Bodies 2: open and tipping | Opus · Medium | a's note | pictures |
-| **i** | Bodies 3: tank, mixer, special | Opus · Medium | a's note | pictures |
+| **i** | Bodies 3: tank, mixer, special – **done, report: `tasks/0883/REPORT-i.md`** | Opus · Medium | a's note | pictures |
 | **j** | Cranes on the truck | Opus · High | a's note | pictures |
 | **k** | Paint schemes | Opus · Medium | a's note | pictures |
 | **l** | The randomizer | Opus · Medium | a's note; lands after g and h | line-up |
@@ -212,6 +212,30 @@ It holds 0836d1's finished branch. Its What's new is `changes/0883a.md`. **Model
 **Then stop: "WAITING FOR YOU:"** page `tasks/0883_page/b/index.html`: both types, before and after, front corner, front, side, rear corner, close at the door and at the lamp, every cab size, by day and at dusk; links to the real ones beside them; a tick, a remark, a Copy bar. For the page the cab stands on 0836c1's chassis.
 **Hand-over for c and d:** `tasks/0883/CAB-WAY.md`, one page: how to go from drawing to cab, what fooled the eye, the tools.
 
+## Report 0883b (25 Dec 2026, up to the picture page; not yet merged)
+
+**Made:** two cabs, type 1 (sleeper, high, extra high) and type 4 (short day, day, sleeper low), and the kit they are made with (`cab_kit.py`). Below the screen each front is separate blocks that stand before and behind each other. Each cab stands on four springs with dampers, hinge, roll bar, tilt cylinder, locks and hoses. It is one part with its pivot and travel written down, for 0886. `CAB-WAY.md` is the hand-over for c and d. The page: `tasks/0883_page/b/index.html`.
+
+**Measured** (`tools/cab_measure.py`, against the makers' drawings; web machine):
+- Sizes: all 35 within 30 mm (largest: wheel arch of type 4, −30). Triangles: `close` under 120,000, `near` at most 25,000, `light` at most 2,500.
+- Steps between the pieces: 14 of 22 in the range read from the pictures, 8 outside it by 2 – 15 mm: hatch over bumper 38 (drawing 25), lower grille of type 1 behind its frame 115 (40 – 100), lip 44 (20 – 40), panes 19 and 20 (8 – 14), guard bars 72 (50 – 70), site wheel arch 37 (40 – 50), site hatch before the band 47 (25 – 40). The table on the page has them all.
+- Tests: `tests/test_vehicle_cabs.py`, 21 green on the web machine. New: at rest, at every end of the travel and at three tilting angles the large pieces of the cab go through nothing of bumper, lamps and steps.
+
+**Compared:** three rounds. The last by a subagent that had not built it (the one subagent of this task). Its list, all mended afterwards:
+- *Type 1:* the hatch like a pillow, 37 mm slot to the door · corner vane only a line on paint · hatch corner lumpy, creases from nowhere · hatch over the bumper the wrong way round · daylight between cab and side fairing · the bottom of the side muddled · bare back wall · mirrors on plumbing · lamp a black hole with two balls · wheel arch stops in mid-air · door handle longer than its bowl · roof fairing one thin sheet, open at the sides · roof lamps like loose tiles.
+- *Type 4:* too soft · lamp a small square in a plain panel · bumper a receding chin · black door trim does not fit · black peg on the bumper corner · short day: headrests through the back wall · bare back wall · steps two loose bars · fog lamps like ping-pong balls · skid plate and tow eye like toys · sun visor and band one black cap. *Both:* no steering wheel to be seen through the screen.
+- *By numbers:* door, front wall and roll bar went through bumper parts when tilted or fully down.
+
+After that round I looked at the mended cabs myself; no second outsider did.
+
+**Open:**
+- How far the cab moves is an assumption (type 1: 20 mm down, 50 up; type 4: 22 and 40; about 1° nodding and leaning; tilt 60° and 55°): no source was found.
+- The chassis under it is still 0836c1's; the brackets for springs and tilt cylinder are e's.
+- Wheels steered to full lock were not checked against bumper and steps.
+- After his OK: `changes/0883b.md`, `[full run]`, the merge train.
+
+**Model · effort:** Opus · High, right for this: the shape work needed it.
+
 # 0883b, part 2 – Mend, then land (same session, branch `claude/jolly-lovelace-vwrc7h`)
 
 1. **Edges and rough places, both cabs, all sizes, Close-up and Normal.** Find them all, not only these: render grey and with a striped sky (the stripes must run on without a kink) all round from 1.5 m, list every place, mend, same pictures again. The lead sees in the page's pictures: *long distance* – the fold from hatch corner to grille ends in a dent; the corner vane stands off the body like a loose sheet, its lower edge does not meet the hatch; light bits show through the slot between hatch and bumper; the lower door reflects in waves · *site* – the upper edge of the hatch waves left and right of the badge; the slot between hatch and bumper is uneven, with a lump in the middle. Straight things straight, round things in one even curve; slots of even width.
@@ -220,6 +244,36 @@ It holds 0836d1's finished branch. Its What's new is `changes/0883a.md`. **Model
 4. **Pictures from 25, 60, 70 and 150 m,** at the size a film shows them, and the same from close by; before and after.
 5. **Into the frame:** merge 0883e's branch (`claude/nice-davinci-nob6wi`, holds 0883a); both cabs as `MODULE = Cab(…)` by `TRUCK-API.md`, on e's chassis; steered wheels checked against bumper and steps. `CAB-WAY.md` gets what was learned on edges and on Traffic: c and d work by it.
 6. `[full run]` green → report, the page brought up to date in `tasks/0883_page/b/`, queue when 0883a and 0883e are on `main`. **No second OK needed;** what he still finds goes into 0903b.
+
+## Report 0883b, part 2 (25 Dec 2026)
+
+**Page:** `tasks/0883_page/b/index.html`: edges before and now, Traffic before and now at the size of a film, every cab size and door choice named as in the app, six whole trucks on e's chassis. It asks for no OK.
+
+**1. Edges.** Both cabs looked at all round from 1.5 m, grey and under a striped sky, at Close-up and Normal. Mended: the dent at the end of the hatch fold, the corner vane (closed, meets the hatch), light through the slot over the bumper, waves in the doors, the hatch edge beside the badge, the uneven slot of the site cab. Most rough places at Normal came from the thinning, not the drawing: it is now thinned by how far a shape is really off, not by a share of its triangles.
+
+**2 – 3. From far away** (`tools/cab_outline.py`, ten sides, against Normal):
+
+| | Triangles | Outline off by | Asked |
+| --- | --- | --- | --- |
+| Normal | 24,680 – 24,973 | – | 25,000 |
+| Traffic | 6,261 – 6,489 | mostly 12 – 20 mm, at worst 31 | 6,500 · 10 mm |
+| Traffic, further away | 774 – 890 | mostly 45 – 75 mm, at worst 105 | 900 · 27 mm |
+
+**The two distances asked are not reached.** What is off most is small, dark or left out: mirror arms, step box, lamp bars, handle pocket, a strip at the foot of the wheel arch. Beside Normal at 70 m the doors, windows, front and paint look the same to me; the pictures are on the page. Reaching 27 mm needs about 1,400 – 1,500 triangles (estimate from the ladder of versions).
+
+**5. In the frame.** `MODULE = Cab(…)` for both; six trucks (tractor, box, tipper, flat bed with crane, 8x4) come out of the frame without a problem. Steered wheels, 50° each way, two tyre sizes each: bumper, steps and linings stay free. Only with the wheel 5 cm up as well does it touch the wheel house (up to 31 mm), and on the short day cab with 385/65 tyres the rear spring's seat (7 mm).
+
+**Changed in others' files** (small, named in `TRUCK-API.md`): `kit.py` `Model.made` · `modular.py` leaves such a model alone · `truck_frame.py` Traffic budget of a cab 6,500, `Seam.behind`, `free`, `longer` · `truck_space.py`, `spec.py` a longer nose by article 9a · `chassis/behind_cab.py` no second deflectors or intake · `tests/test_truck_frame.py`.
+
+**For the next ones**
+- **0885a** changed `modular.py` and `truck_frame.py` too: whoever lands second settles those two and `tests/test_truck_frame.py`. The cabs bring `distant` themselves; the frame has to ask for it.
+- **0903b:** the sleeper of the round nose has no `roof_rear` mount (its own deflector stands there): beacons, horns, spoiler are refused.
+- **0883e:** the wheels of Traffic have twelve corners and a flat hub; from 25 m that shows more than the cab.
+- A cab takes 9 – 12 s the first time at each level (Traffic was 2.4 s), then it comes from the disk.
+
+**Tests:** 54 in three files (limits, outline, panes, steered wheels, springs, tilt); the truck and vehicle files green on the web machine. **Runs:** two full runs. 51856056568 (9bd50c3e) green, 34 min. Its shape for further away was not good enough at 70 m (bent window corners), so that was made anew and needed a second: 51862253615 (0bc7f660), green after one re-run of four jobs that had nothing to do with the cabs (two hung in GitHub's fetch, `lessoni`, `test_library_keep::test_mine_has_the_two_folders`: seen red for the first time, 31 of 31 here). No subagent; nobody but me has looked at part 2.
+
+**Model · effort:** Opus · High, right for this.
 
 # 0883c – Cabs: square long distance, town and region · 0883d – Cabs: electric, old with a bonnet
 
@@ -238,6 +292,99 @@ The same way, points 1 – 7 of b, with `CAB-WAY.md`.
 
 Type 6: flat screens, often in two halves with a middle bar, and its body is much narrower than its wings.
 
+## Report 0883c (26 Dec 2026)
+
+**Page:** https://claude.ai/artifact/Gy2d2syhGH9fYvi6M6KLkV (the same as `tasks/0883_page/c/index.html`): before and now, both cabs in every size, every choice as named in the app, close-ups, day and dusk, grey, doors and lid open, tilted, from below; links to real ones. A look is welcome, it holds nothing up.
+
+**Made:** `long_square` (day, sleeper, high) and `town` (day, long day, sleeper, crew with four doors), the way of 0883b, with 0903a's slots. Parts that fit both cabs: 3 bumpers, 2 headlamps, 3 grilles, 2 mirrors, 2 sun visors. `cab_kit.py` only has additions at its end.
+Three small mends in other tasks' files: `slots.py` (slices were thinned twice far away), `bodies/fifth_wheel.py` (the hose panel hung in the air behind every cab: it stands on two stays now), `tools/cab_sheet.py` (dusk, single cameras, choices).
+
+**Measured** (`tools/cab_measure.py`, web machine): sizes within 30 mm of the makers' drawings. Triangles, the most of all sizes with everything that opens apart (square · town · limit): close 118,325 · 114,900 · 120,000; near 24,860 · 24,980 · 25,000; light 6,400 · 6,500 · 6,500; distant 890 · 890 · 900. Another part in a slot can add some on top.
+
+**Compared:** three rounds, the last by a subagent that had not built them (the one subagent). Its list, and what became of it:
+- *Mended, both cabs:* doorway closed by a black wall · door lining one flat sheet · no grab handles · wheel arch in pieces that do not meet · badge and hose panel float in the air · behind the front lid only a slab, the corners went up with it · air stack ends in nothing · bumper laid over the steps ·
+  round and square lamps empty from the far side · visor feet through the visor · dash not to be seen through the screen.
+- *Mended, one cab:* square: roof spoiler with a spike, over the roof hatch · red sliver at the arch · a tread more in the doorway. Town: side lamp across the rear door · strip of green inside the screen · line of green under the door trim · mirror's indicator stuck out.
+- *Left:* the thick black corner post beside the square cab's screen · the painted mirror shows flat facets close by · lamps on the visor stand on it instead of in it · the crew cab's rear door has only the box's own step · the splitter's lip ends in a small peg at the steps · no rear window in the day cabs.
+
+After that round I looked at the mended places myself; no second outsider did.
+
+**Tests:** new `tests/test_cabs_0883c.py`; the vehicle, cab, slot and frame tests green on the web machine with `main` merged. GitHub: one `[full run]`, green (51889223118, f588bf02, 166 jobs, 40 minutes). Before it one push without the words ran in full too, because the bases changed shared files; it showed that 0903a's independent test needed cabs with slots. `TARGET_MIN` 7, the same line as 0908a's: a full run had more jobs than the rule allows.
+
+**For 0903b** (it changes the same test): `tests/test_slots_random.py`, 0903a's independent test, now tries its parts on these two cabs, because 0883b's cabs have no slots until 0903b. No cab offers a place for a bumper with lamp openings of its own; that lamp check comes back with the first cab that does.
+
+**Queue:** when 0883b and 0903a are on `main` (they wait for 0883a, 0883e, 0887a): `git fetch`, merge `main`, `python3 tools/merge_train.py --queue --task 0883c`. If the merge brings other code, push it first and wait for its run.
+
+**Open:**
+- 0883b's two cabs still have the black wall in the doorway: one call of `doorways` each, for 0903b.
+- How far these cabs move on their springs and tilt is an assumption, as in b.
+
+**Model · effort:** Opus · High, right for this.
+
+## Report 0883d (26 Dec 2026): the electric cab, the old one with a bonnet
+
+**Page:** `tasks/0883_page/d/index.html` (his copy: https://claude.ai/artifact/CvRJYnZ3Si2Jm57WxBHwXq): both cabs from every side, close by, grey, striped sky, dusk, six whole trucks, every size and every part one can choose with its name from the app, from 25 to 150 m, cut through, measured. It asks for no OK (his OK of 25 Dec counts).
+
+**What there is**
+
+| | Electric (type 5) | Old, with a bonnet (type 6) |
+| --- | --- | --- |
+| Sizes | day, sleeper, high roof, low entry | day, sleeper; bonnet long or short |
+| Opens | doors, front hatch; tilts | doors, bonnet with the engine under it; does not tilt |
+| Can be changed | bumper, lower grille, headlamps, front hatch, upper grille, sun visor, mirrors, steps, wheel arch edges, side markers | bumper, headlamps, grille, sun visor, mirrors, steps, side markers |
+| Own new kinds | bumper 3, headlamps 2, upper grille 3, lower grille 1, visor 2, mirrors 1, wheel arch 1 | bumper 2, headlamps 2, grille 2, visor 1, mirrors 1 |
+
+**Measured** (`tools/cab_measure.py`, sources in `REF-cabs.md`): every size within 30 mm of the real one, but one. The old cab's headlamps stand 58 mm lower on purpose: the app keeps every dipped lamp under the 1.20 m of UN R48, and the real one is older than that rule (the test names it).
+The electric cab was read off Volvo's drawings (± 10 mm). **For the old one no maker's drawing was found:** its sizes come from two photographs brought together (± 30 – 100 mm). How long its sleeper is and how short the short bonnet is, is our own choice.
+
+**Triangles and outline** (`tools/cab_outline.py`, against Normal)
+
+| | Close-up | Normal | Traffic (outline off by) | Further away (outline off by) |
+| --- | --- | --- | --- | --- |
+| Asked | 120,000 | 25,000 | 6,500 (10 mm) | 900 (27 mm) |
+| Electric, day | 79,751 | 24,763 | 6,425 (at worst 30 mm) | 883 (108 mm) |
+| Electric, sleeper | 87,491 | 24,578 | 6,499 (30) | 883 (108) |
+| Electric, high roof | 88,993 | 24,665 | 6,225 (30) | 874 (67) |
+| Electric, low entry | 85,672 | 24,968 | 6,450 (42) | 828 (69) |
+| Old, day | 109,018 | 24,811 | 6,447 (30) | 843 (90) |
+| Old, sleeper | 110,527 | 24,566 | 6,264 (30) | 885 (90) |
+
+As in 0883b the two distances asked (10 and 27 mm) are not reached; what is off is mirror arms, wipers and steps.
+
+**Smooth surfaces** (`smooth_check.py` of 0891b, Close-up): electric 287 places, old 118; the two cabs he said OK to have 326 and 298 with the same tool. Nearly all are the rounded edges of a cut, as there. A crease in the electric windscreen and ripples in the old bonnet's side were found by eye and are gone.
+
+**The independent look** (a subagent that did not build them, about 60 pictures and rays into the shape; its 15 points):
+
+| # | Found | Now |
+| --- | --- | --- |
+| 1 | Open door: a black wall behind it | one looks in (`cab_kit.doorway`, both cabs) |
+| 2 | Electric: open slot beside the lamp corner | closed: the corner runs on round the cab |
+| 3 | Black splinters at the door's corner | gone (a seal and a shield stood through the skin) |
+| 4 | Open door is a bare board inside | arm rest, pull, pocket, speaker; the split end of the chrome strip is whole |
+| 5 | Board with the trailer's plugs floats when the cab tilts | stands on a hoop on the frame |
+| 6 | No face of its own at night | the long line in the lamp is the position lamp. The line under the screen stays unlit: it is higher than the law allows for one |
+| 6 | Dusk pictures had their lamps off | mended in `cab_sheet.py` (0883b's dusk pictures had it too) |
+| 7 | Old: a toy engine | six cylinders with pump, pipes, exhaust, filter, tank and hose (four with the short bonnet) |
+| 8 | Old: a hole between nose, wings and bumper | a panel closes it, the bumper's ends are closed |
+| 9 | Electric: the arch edge ends blunt; wavy on the low entry | runs down to the arch's foot; stands clear of the skin; the amber lamp moved |
+| 10 | Lamp cut-out runs into a joint; low entry: light bar across a lens | both have room |
+| 11 | From far away the wheels show twelve corners | **not mine:** 0883e's wheels (0883b said it too) |
+| 12 | Electric: a dead white face | dark upper grille, covers over the tow eyes, the brakes' sensor |
+| 13 | Old: the way in stands loose | one pressed panel from the wing to under the door |
+| 14 | Old: modern parts | chrome mirrors, painted roof lid, bright wiper arms, the plate on the bumper. The blue strip on the plate is the frame's |
+| 15 | Facets at the old wing's edge | twice as many points. The coiled hoses behind the cab are 0883e's |
+
+**For the others**
+- **0883b, 0903b:** the same black wall stands behind the open doors of the round nose and the site cab; one line in each after `c.inside(…)` mends it: `doorway(c, s, x, arm, pocket)`.
+- **0903b:** `tests/test_slots.py` and `tests/test_slots_random.py` spoke of `truck_long_round` and `truck_site`, which have no slots on this branch; they now use these two cabs. Whoever lands second keeps both. My parts are `nose_…` and `old_…` in `closed_nose.py`, `bonnet_front.py`, drawn with `_front.py`; I changed `_plain.py` a little (steel bumpers as a channel).
+- **0903a:** `slots.py`: a slice keeps what the type says about its thinning (`made=`), else Traffic was thinned twice.
+- **0883e, day cabs:** a cab that ends over the wheel has its springs behind its back wall, so the plugs' board stands about 30 cm behind it.
+- `truck_kit.py` stays: 0883c's two old cabs and `chassis/_kit.py` still use it. **0883c is the last.**
+
+**Tests:** `test_vehicle_cabs*.py` measure, open, tilt, steer and thin both cabs in every size (the low entry has its own table), `test_slots*.py` put their parts on. **Runs:** three on GitHub. 51877205751 (work in progress; it ran everything because 0883b's and 0903a's shared files are in the branch) found the lamp's height, a seat and two van cases. 51884023102 (`[full run]`) was green but for one check: the run had 180 jobs, 178 fit. `main` alone stood at 178, so the next task with tests would have met it too: `ci_layout.TARGET_MIN` is 7.0 now (was 6.5; 164 jobs, the planned length of a run the same, 9.6 min). 51889076749 (`[full run]`, b3b89860): **green**, 172 jobs, 38 min.
+
+**Model · effort:** Opus · High, right for this.
+
 # 0883e – Chassis, axles, wheels
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note
@@ -245,6 +392,28 @@ Type 6: flat screens, often in two halves with a middle bar, and its body is muc
 
 Every axle set and frame size of a, drawn as real ones are built: channel frame with cross members, bolts and holes, that follows wheelbase and overhang; leaf springs or air bellows with arms and dampers; axle housings, hubs, propeller shaft; brake cylinders, pipes and cables along the frame. Lifting axle up and down, steered axles turn. Tanks from 200 to 1,000 l in aluminium, steel and plastic; AdBlue, battery and air tanks; battery packs and hydrogen or gas bottles for type 5; exhaust low or upright; spare wheel carriers; side guards that follow the free length; mudguards in three makes. Tyres for road, site and winter; six rims (steel, polished, painted, covers), hub caps, nut pointers. The fifth wheel with its jaw, plate and slide; drawbar couplings, high and low. The brackets on the frame that carry the cab's springs, dampers and tilt cylinder (their upper half is b's).
 Every moving part is one 0847's rig can use (`tasks/0847/RIG-API.md`). Pictures: one frame at three lengths, every axle set from the side, one from below.
+
+## Report 0883e (25 Dec 2026) – done; the owner's OK 25 Dec ("looks good so far")
+
+**There now:** frame, every axle set of a, wheels, tanks and all that hangs on the frame, drawn piece by piece at Close-up and Normal, simpler for Traffic. Pictures: `tasks/0883_page/e/index.html` (tick, remark, Copy bar; links to the
+real ones; the measured steps in depth). Sizes and sources: `tasks/0883/REF-chassis.md`. Where what is: `tasks/layout/0883e.md`.
+
+- **Frame:** C rails 270 x 80 x 8 mm that follow wheelbase and overhang, holes, bolts, cross members, pipes and cables, engine and gearbox (or the electric motor), steering gear, the cab's bearings.
+- **Axles:** steered, driven, tag and pusher axle; bellows or leaves with arms, stays, dampers, stabiliser, brake cylinders; lifting axle down or 80 mm up. Three makes of mudguards.
+- **Wheels:** road, site, winter tyre; six rims; nut caps, nut pointers. **Tanks** 150 – 1,000 l: aluminium, round, steel box, plastic. Battery box, AdBlue, tool box, exhaust low or upright, air tanks, spare wheel carriers,
+  battery packs, gas and hydrogen bottles, side guards, skirts, chocks, lamps, underrun bar, couplings high and low. Fifth wheel fixed or on a slide.
+- **For the vehicle rig:** an axle's moving parts are nodes of their own; `core/vehicles/truck_rig.py` writes the rig's text for them, tested in the scene.
+
+**Changed in 0883a's files (small, only added to; for a's worker and the lead):** `truck_frame.py` (new facts, `Thing.around` and `shuts`: the side guard fills only what is free, rim "painted", tyre "winter", the fields `hubs`, `guards`, `lift_axle`, the limits below), `truck_space.py` (lift, shaft, facts per
+piece), `modular.py` + `assembly.py` (`Piece.prefix`), `kit.py` + `bake.py` (`Axle.up`), `looks.py` ("mark_blue"), `blender/vehicles.py` `rig()`, `tests/test_truck_frame.py`, `tasks/0883/TRUCK-API.md`. `chassis/base.py` is gone.
+
+**Limits raised – more than a planned:** wheel 15,000 Close-up / 3,100 Normal, axle 25,000 / 3,300, frame 30,000 / 2,700, a thing 1,800 Normal. The whole truck's 60,000 at Normal holds up to three axles; with four or five the test allows
+4,000 more an axle (8x4 with crane: about 64,000). Accepted with his OK.
+
+**Checked** (on the 4-core web machine): `test_truck_chassis.py` (30, new: no rod ends in the air, nothing floats, lengths, litres, lifted axle, side guard, the page), `test_truck_frame.py` (81), `test_truck_pieces.py`, `test_truck_note.py`, `test_vehicles_core.py`, `test_vehicles.py`, `test_vehicle_rig.py`, `test_vehicle_sheet.py`, `test_compat_fields.py`: green, again after 0883a's finished branch and `main` were merged in (with the tests 0883a's independent tester added).
+
+**Open:** engines, hub reduction, kinds of springs and off-road trucks are 0896's. The fifth wheel's plate does not rock yet; springs and bellows do not change length with the load, only the rig moves the axle; sizes of brakes, dampers and couplings are by eye from photographs; the tail lift is 0883g's.
+**Model:** Opus · High; right for the shapes and the tie to the vehicle rig. No subagents. **Runs on GitHub:** 51806769794 and 51810732480 (work in progress; full because shared files changed): two of this task's own tests red in the first, both mended; in each one job hung while GitHub fetched the repository. The one `[full run]`, 51824398658: green (28.8 min). Queued when 0883a is on `main`.
 
 # 0883f – Things on the truck
 
@@ -276,13 +445,68 @@ Every body has its length, height and width in the real steps, two or three look
 - A body that carries something gives its floor's height, size and strongest places as data: the user's own machine can be set on it, as on 0836d1's trailers. Loads that suit it (pallets, pipes, sand, containers, drums) as a choice, also empty.
 - Bodies of one part share a file of tools (`bodies/_closed.py`, `_open.py`, `_special.py`). Pictures: every body once on the truck that suits it, one of them at three lengths, everything that opens open.
 
+## Report 0883g – closed bodies (25 Dec 2026)
+
+**What there is now.** Six closed bodies, each in its own file and found by itself: box (smooth, posts, ribbed; two doors or a roller door; side door), refrigerated (unit over the cab or under the
+floor), curtain side (straps, smooth, over drop sides), furniture box (with or without the part over the cab), beverage body (wall that swings up, or shutters), livestock (1 – 3 decks, ramp). Two tail
+lifts: one closes against the doors, one folds away under the floor; put away, level with the floor or on the ground. Doors, curtains, walls and ramps open; inside empty or loaded. The owner's OK on all
+of them: 25 Dec, page `tasks/0883_page/g/` (47 pictures). Movable doors, the opening roof, the car box and the race team are 0893.
+
+**For h and i** (`tasks/0883/TRUCK-API.md`, `tasks/layout/0883g.md`): shared tools in `bodies/_closed.py`; a body may give its `floor`, its strongest places (`bearing`, read by `Layout.floors()`), a `check` of its
+own in words, `usual` that follows its own choices; a hinge along the vehicle (`"x"`).
+
+**Shared files changed:** `kit.py`, `parts.py`, `truck_frame.py`, `truck_space.py`, `modular.py`, `blender/vehicles.py` (the "x" hinge in the scene), `bodies/plain.py` (its plain box out; flat bed and tipper stay for h),
+`chassis/at_rear.py` (its plain tail lift out). A fault found when merging 0883a: a new truck of another cab kept the length and height of the first design's body in its text; mended in `modular.with_design`, with a test.
+An older test was widened on purpose: a rear door may now also lie folded right round against the side, not only stand behind the truck.
+
+**Tests and runs.** 44 new tests (`tests/test_truck_closed.py`: every look and level within its limit of triangles, doors, lifts, what goes with what). One `[full run]`, green at the first try (51824420950: 179 jobs, 26.5 min), on
+0883a's finished branch and `main`. The lane run before it was red (0883a's branch was not finished then); one more was cancelled by a newer push. No subagents; no independent test was made.
+
+**Open.**
+- Sizes come from search extracts of makers' sheets and sale listings, the sheets themselves were not opened; hinges, ribs and all weights are estimates (`tasks/0883/REF-bodies-closed.md` marks each).
+- A roller door is open or closed, nothing between. No animals in the livestock body. Three decks at 2.90 m on the test truck pass 4.00 m, 2.85 m fits.
+- The app does not draw Close-up yet (0885): those pictures came from a separate script. No button, guide text, tour stop or PC-check line yet: they come with the page (0836g, 0883m).
+
+**Model:** Opus · Medium, right for this one.
+
 # 0883j – Cranes on the truck
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (25 Dec 2026)
 **Area:** `core/vehicles/cranes/`; reads 0807d's shapes (KB-20 – 200), changes nothing in `lifting_library.py`
 
 A loader crane behind the cab, in the middle or at the rear, in five sizes, folded for the road, over the bed, or at work; extensions 2 – 8; jib; remote control or high seat; hook, grab, pallet fork, clamshell, winch. Outriggers in, out, down on plates. Crane tractor with fifth wheel; flat bed with crane; tipper with crane. The size decides the room behind the cab, the axles and the frame (a's rules), from makers' sheets with links.
 **One crane, two uses:** for a street the plain posed one; **"Make it a working crane"** hands over to the app's own KB crane with joints, chart and checks at the same place, so lifting plans stay with the one that has a chart. Say plainly on the page which one it is.
+
+## Report 0883j (25 Dec 2026)
+
+**What there is now.** One module "Loader crane" (`core/vehicles/cranes/`) in five sizes (6, 10, 18, 32, 70 tm), behind the cab, in the middle or at the rear, on a flat bed, a tipper or a
+tractor. Folded, over the bed or at work: at work the user says how far, how high and to which side the hook is, and booms, cylinders, links and legs follow. 2 – 8 extensions, a jib, remote
+control, levers or a high seat; hook, rope winch, grab, clamshell, pallet fork. The size decides room, weight, height and axles (large 3, very large 4). Sizes and sources:
+`tasks/0883/REF-cranes.md`; pictures: `tasks/0883_page/j/`; notes for other tasks: `tasks/layout/0883j.md`.
+
+**Owner:** first page "decent, but the folded hook can go through the crane arm". He was right: 0 mm in every size, also the rope winch's hook, a tool's motor and its hoses.
+
+**The mend.** On the road the hook lies back along the free side of the boom over a peg with a clip (as on a maker's sheet photo), a winch's hook beside its drum, a tool's motor in two arms
+with a strap. The shackle goes round the fork instead of into it; tool hoses go round the boom's end, with a jib inside it; a winch leaves the jib its room; at work the last boom goes up at
+most 45° with a hook, 42° with a winch, 30° with a tool. `tests/crane_free.py` measures on the drawn shapes: at least 20 mm from every boom, hose and rod for every size, number of extensions,
+tool, place and pose, and for the folded jib; it also proves that it sees a hook put into the boom. Rooms without a jib did not change; with one they need 4 – 12 cm more.
+
+**"Make it a working crane"** (`fresing.vehicle_working_crane`) puts the app's own KB truck at the same place, turned the same way, with joints, chart and checks; camera, sky and render
+settings stay. KB-20 stands in for the three smaller sizes, KB-50 and KB-100 for the large ones. It is another truck to look at, its weight and legs belong to its chart; the message says so.
+**It has no button on a page yet: that comes with 0836g / 0883m.**
+
+**Changed in files of others:** `truck_frame.py` + `truck_space.py` (a crane hears where it stands: `crane_at`), `bodies/fifth_wheel.py` (feet under the hose board), `blender/lifting.py`
+(`set_up=False` = the scene keeps its camera and sky; the default is as before), `tests/test_truck_frame.py`, `TRUCK-API.md`; the plain first crane is gone.
+
+**Measured** (web machine, 4 cores): Close-up at most 60,000 triangles, Normal 9,000 (the frame's limits). A crane with much on it leaves out its smallest things by itself: thinned afterwards, its round
+plates looked like domes (seen in the pictures, now a test). 45 crane tests, ~6 min on two cores.
+
+**Not done / to know:** behind the cab the crane turns at most 105° to each side; our cranes are up to 19 cm deeper than the sheets, because the column leans past the cab; the forces are not worked
+out, the plain crane is for looks. Cabs, beds and wheels on the pictures are 0883a's simple ones. More sizes, small ones for vans: 0897a. No PC-check line, tour stop, guide text or function entry:
+nothing of it can be clicked yet (0883m adds them with the page).
+
+**Runs:** two full runs: 51826458641 replaced while it still waited for machines (the thinned round plates), 51828127161 green at the first try.
+**Model:** Opus · High was right (linkage, clearances). No subagents; the second AI looks after the merge.
 
 # 0883k – Paint schemes
 
@@ -291,6 +515,31 @@ A loader crane behind the cab, in the middle or at the rear, in five sizes, fold
 
 Colours apart for cab, lower cab and bumper, frame, wheels, body, body's edges, tarpaulin, crane. Schemes that run on from the cab over body and trailer: plain · two-tone with a line · broad and fine stripes · swoosh and diagonal · fading · large lettering and number · old style with lines and shaded letters (type 6) · contractor · municipal orange with red-white · rescue and utility · heavy haulage · rental white · **the user's company** (brand kit, logo in several places and sizes). Metallic, matt, pearl. Reflecting contour tape by the rules, warning boards, company name and telephone number as invented text. Primer and unpainted for a new body. Each part's wear: washed, dusty, muddy from the site, salted in winter, faded and rusty for old ones.
 **Vans too (0887):** the same schemes on closed vans, minibuses and van bodies, with places for lettering on doors, sides and rear. No real company's livery. Weights by type of use, so a street does not look like a paint box. Pictures: one truck in all schemes, twelve different trucks.
+
+## Report 0883k (25 Dec 2026)
+
+**The owner's OK** on 50 pictures (25 Dec). Round two is 0901a.
+
+**What there is now.** 21 schemes, the user's own company among them. A pattern is drawn in metres from the front of the truck, so it runs on over the body, and with `paint.on_trailer` over the
+trailer. Cab, lower cab, frame, wheels, body, edges, tarpaulin and crane take a colour each; gloss, metallic, pearl, matt, primer, bare metal; washed, dusty, muddy, salted, faded and rusty, with a
+share per part. 28 invented companies with a line, fleet numbers; the place, size and ink of the letters are worked out from the finished shape (`lettering.free`, `lay`), so new cabs and bodies need
+nothing for it. The logo of the user's brand kit goes on side, cab and rear, in several sizes; no logo in the kit: its name. Contour tape on box bodies and the long box, curtain and refrigerated
+semi-trailers (`contour.py`, which also says what is wrong with a layout). `paint.USES` = how often each scheme comes, by use: an estimate, not a count. No buttons (0836g, 0883m).
+How to use it: `tasks/0883/PAINT-API.md`. Pictures: `tasks/0883_page/k/`, made by `tools/paint_sheet.py`.
+
+**Measured** (web machine, 4 cores, Blender as a Python module): another scheme on a truck that stands there 0.01 s (no new shape, material or picture); all names together one picture of 0.8 MB.
+
+**Tested.** `tests/test_vehicle_paint.py` (28 tests): what Blender draws is the formula in Python, scheme by scheme; the pattern meets at the coupling; letters lie in their place and can be read on
+every scheme; a vehicle from before keeps its look; no use is a paint box; tape by the rule. With 0883a's and 0836d1's tests all green.
+**GitHub:** one `[full run]`, 51824219672: green, 14.4 min, 179 jobs.
+
+**What went wrong on the way.** The container started again while the page's pictures were rendering: all 50 were lost and made once more. In the merge with 0883a's end one place was settled by hand:
+the logo (its places from here, "no logo where a door stands open" from there).
+
+**Open.** (1) UN R48 itself could not be read from here; the tape follows the British government's guide to it ([edition 7](https://assets.publishing.service.gov.uk/media/688206659fab8e2e86160fc0/conspicuity-marking-requirements-goods-vehicle.pdf)). (2) A web search for 15 of the 28 names found no real company; the other 13 were not searched. (3) Far away (from ~120 m) frame, wheels and
+edges have no colour of their own. (4) The bodies of g, h, i land without contour tape of their own unless they call `contour.side`: 0901a. (5) No independent tester (the brief asks for none).
+
+**Model and effort:** Opus · Medium, right. One subagent, to read rules on the web.
 
 # 0883l – The randomizer
 
@@ -306,6 +555,21 @@ Random starts from **what the truck is for**, not from single choices. A use is 
 - Neighbours differ: no two equal trucks within ten, but a fleet on wish ("five of ours, all different set-ups").
 
 **Prove it:** 10,000 random trucks over all uses: every one passes a's checks; a table of how often each module came; 60 pictures on one sheet, looked at one by one, and the odd ones named and mended. An independent subagent looks at the sheet for trucks that nobody would build.
+
+## Report 0883l (25 Dec 2026)
+
+Branch `claude/laughing-wozniak-b39u8v`, with `main` and the finished branches of 0883a, g and h merged in. **The owner's OK on the line-up: 25 Dec** (`tasks/0883_page/l/index.html`; round two: 0901b).
+Built: `core/vehicles/truck_uses.py`, note `tasks/0883/USES.md`, `tools/truck_line_up.py`, `tests/test_truck_uses.py`. Nothing the owner can click yet (0883m), so no tour stop, PC-check line or guide.
+
+- **30 uses, 24 drawn.** With g's and h's bodies: rigid curtain side, refrigerated, swap body, beverage, furniture, 20 ft container, steel with posts, drop sides, three-way and insulated tipper, skip loader, hook lift, timber, livestock, beaver tail;
+  drinks, farm animals and skips are new uses. Off until 0894: concrete, refuse, milk, cars, gritting, recovery.
+- **10,000 random trucks: 0 break a rule** (13 s for 5,000, 4 processes, web machine). Each of the 46 ways to build one was thrown 40 times: none fell back on another.
+- **Looked at:** 60 pictures before the owner's page (an independent subagent: 5 wrong, about 14 doubtful of 57, mended in the table), and 60 of the uses that changed with the new bodies, by me only.
+- **Mended on the way in others' files:** `random_spec` crashed (a name used twice); g's and h's `Body.floor` meant two things → `floor(v)`, else `floor_at`; `with_design` kept a body's choices on a truck without that body;
+  a swap body's legs stood in the traction batteries. **Whoever of g and h lands second gets the same five conflicts** (`bodies/plain.py`, `chassis/at_rear.py`, `kit.py`, `parts.py`, `truck_frame.py`): commit `e91d92456` has them settled.
+- **Open:** an 8 x 4 with a fifth wheel for heavy haulage (0883e, 0896); trailers behind a drawbar are not drawn in random trucks yet, only the coupling (0884). The scene does not place a truck's `trailer` by itself yet (0836g, 0884m).
+- **GitHub:** one `[full run]`, green at the first try (51825533200 on `dc945a754`: `main`, 0883a, g and h merged in; 32 min, 179 jobs). **Queues when 0883g and 0883h are on `main`.**
+- Model and effort: Opus, Medium: right.
 
 # 0883m – The truck page: put it together, save it as mine
 
@@ -323,3 +587,11 @@ Random starts from **what the truck is for**, not from single choices. A use is 
 ## At the end
 
 0836h (line-up, guide, lesson) takes trucks in: "Build your own truck" as a lesson, and a quay and a building site filled by l.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0883b, c, d and 0903b (`cab_kit.as_module`, which thins by itself):** end with the kit's last step, or the corners of doors, steps and lamps keep dark flecks (up to 80°): `from .kit import lit`, then `with at_level("light" if v.level in ("light", "distant") else "near"): parts = lit(c.parts)` and return `Model(parts, …)`; no work on `V` / `N` after it. Tried: 1,688 → 588 places on the two cabs.
+- Left on the cabs after that: RIM (8°), MIRROR (12°), BUMPER CORNER (28°), CAB DOOR (7°), SUN VISOR (10°), LOWER LIP (27°), MIRROR FOOT (10°), CAB (6°).
+- **0883e:** left are the rims and rails, just over the limit (6 – 9°). **0883i:** CRATE STRAP (9°), CAPSTAN (6°), RIM (8°), ARROW LAMP (7°).

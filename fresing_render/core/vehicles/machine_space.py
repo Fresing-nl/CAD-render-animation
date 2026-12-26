@@ -20,7 +20,9 @@ from .modular import Clash, Piece, Posed, first, small, strange, values
 from .spec import Size, entry
 
 LOAD = .50                              # metres from the forks' heel to the middle of the load (VDI 2198)
+HANGS = 45.0                            # degrees a boom may be turned about its length with something that hangs from it
 SPARE = .02                             # metres that stay free under a door
+FRONT = (*F.CHAIN, "tool", "thumb")      # what hangs on the arm's head
 LOOSE = ("things", "doors", "stand")     # choices that change no cylinder's or hose's length
 GIVES = ("load", "sleeves", "long", "wide", "kind")      # a tool's own choices that weigh or reach
 HEIGHTS = ("lift", "raise", "stick", "curl", "tip")      # numbers that bring the tool up
@@ -42,6 +44,7 @@ class Layout:
     def __init__(self, sp: dict):
         self.sp, self.clashes, self.auto, self.has = sp, [], {}, {}
         self.ahead = self.low = 0.0
+        self.small = None                                             # the facts for the tools of an arm that carries smaller ones than the machine could
         fs = F.fields(sp)
         self.f = {f.id: f for f in fs}
         for f in fs:
@@ -81,7 +84,8 @@ class Layout:
     def v(self, role: str):
         """What a module draws from."""
         wide = self.plan.tool_wide if role == "tool" and hasattr(self, "plan") else 0
-        return values(self.has[role], self.own(role), {**self.facts, "width": round(wide / .92, 4)} if wide else self.facts)
+        facts = self.small if self.small and role in FRONT else self.facts
+        return values(self.has[role], self.own(role), {**facts, "width": round(wide / .92, 4)} if wide else facts)
 
     # ------------------------------------------------------------------ sizes
     def numbers(self) -> None:
@@ -105,7 +109,7 @@ class Layout:
         n, run = self.klass.n, self.has["run"]
         self.tyre = {"tyre_r": n.get("r1", .3), "tyre_w": n.get("w1", .2), "rear_r": n.get("r2", n.get("r1", .3)), "rear_w": n.get("w2", n.get("w1", .2))}
         self.steer = self.one("steer") if "steer" in self.f else "skid"
-        base = {"lifts": self.klass.lifts, "klass": self.klass.id, "wheelbase": self.wheelbase, "width": self.width, "top": self.top, "door": self.door, **self.tyre, "steer": self.steer,
+        base = {"@": (F.SHELF, self), "lifts": self.klass.lifts, "klass": self.klass.id, "wheelbase": self.wheelbase, "width": self.width, "top": self.top, "door": self.door, **self.tyre, "steer": self.steer,
                 "tyre": self.one("tyre") or "none", "doors": self.one("doors"), "n": tuple(sorted((a, b) for a, b in n.items() if isinstance(b, (int, float)))), **{r: g.id for r, g in self.has.items() if r in F.FACTS},
                 **{r: "none" for r in ("run", "drive", "place", "weight", "tool") if r not in self.has}}
         self.facts = base
@@ -145,6 +149,9 @@ class Layout:
         for text, about in bad:
             self.clash(text, *("arm_" + a if arm_has(arm, a) else a for a in about), "arm", "size")
         self.low = arm.high(self.v("arm"))
+        k = arm.tools(self.v("arm"))
+        if k != 1.0:
+            self.small = {**self.facts, "lifts": round(self.klass.lifts * k ** 3, 2), "n": tuple((a, round(b * k, 4) if a == "boom" else b) for a, b in self.facts["n"])}
         if self.door is not None and self.low > self.door - SPARE + 1e-6 and not bad:
             self.clash(f"It does not go through a door of {m2(self.door)}: the {small(arm.label).split(',')[0]} is {m2(self.low)} high, lowered", *("arm_" + f.id for f in arm.fields), "door", "arm", "size")
 
@@ -160,6 +167,8 @@ class Layout:
         if self.one("doors") == "open" and "door" not in tags:
             self.clash("There is no cab door to open on this machine", "doors", "place")
         arm, tool, cp = self.has.get("arm"), self.has.get("tool"), self.has.get("coupler")
+        if arm is not None:
+            self.chained(arm)
         if tool is None:
             return
         head = arm.head if arm else ""
@@ -171,7 +180,6 @@ class Layout:
         lo, hi = tool.takes
         if not lo - 1e-6 <= self.klass.lifts <= hi + 1e-6:
             self.clash(f"{tool.label}: made for machines {'up to ' + format(hi, 'g') if self.klass.lifts > hi else 'from ' + format(lo, 'g')} t, this one is of the {self.klass.label} class", "tool", "size")
-        self.ahead = cp.ahead(self.v("coupler")) if cp else 0.0
         for text, about in tool.fits(self.v("tool")):
             self.clash(text, *("tool_" + a for a in about), "tool", "size")
         if head in ("carriage", "coupler"):
@@ -183,6 +191,19 @@ class Layout:
             if left < want - 1e-6:
                 self.clash(f"With {small(tool.label)} in front{' and ' + small(w.label) if w and w.holds != 1 else ''} it can carry {max(left, 0):.1f} t, and needs at least {want:.1f}: it would tip forward", *(f"tool_{q.id}" for q in tool.fields if q.id in GIVES), "tool", "weight", "coupler", "size")
 
+    def chained(self, arm) -> None:
+        """What sits between the arm and the tool: does it go there, is it of this size?"""
+        cp = self.has.get("coupler")
+        self.ahead = cp.ahead(self.v("coupler")) if cp else 0.0
+        for r in ("tilt", "under", "thumb"):
+            g = self.has.get(r)
+            if g is None:
+                continue
+            if arm.head not in getattr(g, "heads", (arm.head,)):
+                self.clash(f"{g.label}: that does not go on this {small(arm.label)}", r, "arm")
+            for text, about in g.fits(self.v(r)):
+                self.clash(text, *(f"{r}_{a}" if arm_has(g, a) else a for a in about), r, "size")
+
     # ------------------------------------------------------------------ the moving parts
     def put_together(self) -> None:
         p, f, run = self.plan, self.facts, self.has["run"]
@@ -191,7 +212,7 @@ class Layout:
         if self.turns:
             rig = rig.add(Rig([F.SLEW], [Node("upper", "Upper part", "body", p.ring, "z", lambda q, at: q["slew"])]))
         self.steer_move = None
-        if not run.tracks and self.steer != "skid":
+        if not run.tracks and self.steer not in ("skid", "each"):
             most = run.angle.get(self.steer, 35.0)
             self.steer_move = replace(F.STEER, lo=-most, hi=most)
             rig.moves.append(self.steer_move)
@@ -212,18 +233,37 @@ class Layout:
             rig = rig.add(arm.rig(self.v("arm"), self.base))
         self.tool_at = rig.head
         tool, cp = self.has.get("tool"), self.has.get("coupler")
-        if tool is not None and rig.head is not None and arm.head in tool.heads:
-            node, at = rig.head
+        if rig.head is not None and (arm.head in tool.heads if tool is not None else "tilt" in self.has and arm.head in self.has["tilt"].heads):
+            node, at = arm_end = rig.head
             if cp is not None and self.ahead is not None:
-                rig.puts.append(Put("coupler/" + cp.id, f, node, at, "arm"))
+                rig.puts.append(Put("coupler/" + cp.id, self.small or f, node, at, "arm"))
                 at = tuple(np.add(at, (self.ahead, 0, 0)).tolist())
+            for r in ("tilt", "under"):                               # what tilts and turns, and the coupler under it: each hangs on the one before
+                g = self.has.get(r)
+                if g is None:
+                    continue
+                gv = self.v(r)
+                if g.rig is not None:
+                    rig = rig.add(g.rig(gv, node, at))
+                    node, at = rig.head
+                else:
+                    rig.puts.append(Put(f"{r}/{g.id}", self.small or f, node, at, "arm"))
+                    at = tuple(np.add(at, (g.ahead(gv), 0, 0)).tolist())
             self.tool_at = (node, at)
-            if tool.rig is not None:
+            if "thumb" in self.has:
+                rig = rig.add(self.has["thumb"].rig(self.v("thumb"), arm_end))
+            if tool is None:
+                pass
+            elif tool.rig is not None:
                 tv = self.v("tool")
                 tv.look = rig.look
-                rig = rig.add(tool.rig(tv, node, at))
+                part = tool.rig(tv, node, at)
+                if self.rolls(rig) and part.nodes.get("tool_hang") is not None and part.nodes["tool_hang"].how == "y":      # held on its side: it needs a cross to hang by
+                    from .machine_tools._kit import plumb
+                    part = Rig(part.moves, [x for q in part.nodes.values() for x in (plumb(q.id, q.name, q.on, q.at) if q.id == "tool_hang" else [q])], part.puts, part.rams, part.lines, part.head, part.marks, part.feels, part.groups, part.look)
+                rig = rig.add(part)
             else:
-                rig.puts.append(Put("tool/" + tool.id, {**f, "look": rig.look, **({"width": round(p.tool_wide / .92, 4)} if p.tool_wide else {})}, node, at, "tool"))
+                rig.puts.append(Put("tool/" + tool.id, {**(self.small or f), "look": rig.look, **({"width": round(p.tool_wide / .92, 4)} if p.tool_wide else {})}, node, at, "tool"))
         legs = self.has.get("legs")
         if legs is not None:
             lv = self.v("legs")
@@ -236,6 +276,7 @@ class Layout:
                 for text, about in legs.fits(lv):
                     self.clash(text, *("legs_" + a for a in about), "legs", "size")
                 rig = rig.add(legs.rig(lv, "body"))
+                self.axles += legs.axles(lv)
         rig.key = tuple((f, repr(self.sp.get(f))) for f in self.f if f not in LOOSE and not f.startswith("to_")) + (self.m.id,)
         self.rig = rig
         for c, a, b in rig.impossible():
@@ -380,7 +421,7 @@ class Layout:
     # ------------------------------------------------------------------ how it stands
     def stands(self) -> None:
         way, arm = self.one("stand"), self.has.get("arm")
-        shares = {} if way == "drive" or arm is None else arm.stands.get(way, {q.id: {"half": .45, "up": 1.0, "out": .8}[way] for q in arm.moves})
+        shares = {k: (v,) for k, v in self.m.drives.items()} if way == "drive" else {} if arm is None else arm.stands.get(way, {q.id: {"half": .45, "up": 1.0, "out": .8}[way] for q in arm.moves})
         self.pose = {}
         for q in self.rig.moves:
             got = self.num("to_" + q.id)
@@ -394,6 +435,9 @@ class Layout:
                 v = min(q.hi, max(q.lo, v))
             self.pose[q.id] = v
             self.auto["to_" + q.id] = round(v, 3)
+        if "legs" in self.has:
+            for text, about in self.has["legs"].poses(self.v("legs"), self.pose):
+                self.clash(text, *about, "stand")
         self.lifted(way)
         self.state = self.rig.solve(self.pose)
         self.touches()
@@ -422,7 +466,7 @@ class Layout:
         for t in [None, *((q, x) for q in turns[::-1] for x in np.linspace(q.rest, q.hi if q.rest < (q.lo + q.hi) / 2 else q.lo, 7)[1:])]:
             for q in up:
                 n = max(1, min(60, math.ceil((q.hi - q.rest) / q.step)))
-                for x in np.linspace(q.rest, q.hi, n + 1):
+                for x in np.linspace(self.m.drives.get(q.id, q.rest), q.hi, n + 1):
                     pose = {**self.pose, q.id: q.on_step(float(x)), **({t[0].id: t[0].on_step(float(t[1]))} if t else {})}
                     if not bad(pose, .10):
                         self.pose = pose
@@ -458,6 +502,10 @@ class Layout:
             self.pose["float"] = round(min(q.hi, max(q.lo, z)), 3)
             self.auto["to_float"] = self.pose["float"]
 
+    @staticmethod
+    def rolls(rig) -> bool:
+        return any(q.id == "roll" for q in rig.moves)
+
     def corners(self) -> np.ndarray:
         """The tool's box now: its eight corners in the world."""
         tool = self.has.get("tool")
@@ -478,13 +526,20 @@ class Layout:
                     if c.a[0] == self.upper:
                         A, B = self.state.at(*c.a), self.state.at(*c.b)
                         Q = np.vstack([Q, *([A + (B - A) * k - (0, 0, 1.25 * c.r)] for k in (.15, .3, .45, .6))])
+            legs = self.has.get("legs")
+            if legs is not None and legs.feet is not None:
+                if self.in_legs(np.vstack([Q, self.edges()])):
+                    self.clash(f"The {small(self.has['arm'].label).split(',')[0]} would come down on its own legs", *moves, "stand")
+                    return
             if self.inside(Q, False):
                 self.clash(f"The {small(self.has['arm'].label)} would hit the machine itself", *moves, "stand")
                 return
         if tool is None and self.rig.marks:
             low = min(self.state.at(n, a)[2] for n, a in [*self.rig.marks, *([self.rig.head] if self.rig.head else [])])
             if low < -.03:
-                self.clash(f"The end of the {small(self.has['arm'].label)} would be {m2(-low)} in the ground", *moves, "stand")
+                self.clash(f"The end of the {small(self.has['arm'].label).split(',')[0]} would be {m2(-low)} in the ground", *moves, "stand")
+        if abs(self.pose.get("roll", 0.0)) > HANGS + 1e-6 and "tool_hang" in self.rig.nodes:
+            self.clash(f"{tool.label}: with the boom turned {abs(self.pose['roll']):.0f}° about its length it would lie against it; it hangs free up to {HANGS:.0f}°", "to_roll", "tool")
         if not len(C):
             return
         if not tool.digs and C[:, 2].min() < -.03:
@@ -495,7 +550,40 @@ class Layout:
     def within(self, C) -> bool:
         """Does the tool's box reach into the machine?"""
         t = np.stack(np.meshgrid(*[np.linspace(0, 1, 7)] * 3), -1).reshape(-1, 3)      # points all through it
-        return self.inside(C[0] + t @ np.array((C[4] - C[0], C[2] - C[0], C[1] - C[0])))
+        E = np.array((C[4] - C[0], C[2] - C[0], C[1] - C[0]))
+        if self.inside(C[0] + t @ E):
+            return True
+        if "tilts" in self.tags and len(self.rig.feels) > 3:
+            q = (self.edges() - C[0]) @ np.linalg.inv(E)                    # its own boom, on a tool that hangs lower and turns
+            m = .03 / np.linalg.norm(E, axis=1)
+            if ((q > m) & (q < 1 - m)).all(1).any():
+                return True
+        legs = self.has.get("legs")
+        return legs is not None and legs.feet is not None and self.in_legs(C[0] + np.stack(np.meshgrid(*[np.linspace(0, 1, 17)] * 3), -1).reshape(-1, 3) @ E)
+
+    def edges(self) -> np.ndarray:
+        """Points close together along the boom's two lower edges (``Rig.feels``) and between them, in the world."""
+        Q = np.array([self.state.at(n, a) for n, a in self.rig.feels])
+        n = len(Q)
+        return np.vstack([Q, *(A[:-1] + (A[1:] - A[:-1]) * k for A in (Q[:n:2], Q[1:n:2], (Q[:n:2] + Q[1:n:2]) / 2) for k in np.linspace(0, 1, 9)[:-1])])
+
+    def in_legs(self, P) -> bool:
+        """Is one of these points in one of the legs it stands on, its wheel or its foot?"""
+        for g in self.has["legs"].feet(self.v("legs")):
+            a, b = (np.asarray(self.state.at("leg_" + g.id, self.rig.nodes[n + g.id].at)) for n in ("leg_", "head_"))
+            t = np.clip((P - a) @ (b - a) / ((b - a) @ (b - a)), .15, 1)
+            if (np.linalg.norm(P - a - t[:, None] * (b - a), axis=1) < .17 * g.long / 1.46).any():
+                return True
+            M = np.linalg.inv(self.state.M["wheel_" + g.id])
+            q = P @ M[:3, :3].T + M[:3, 3] - self.rig.nodes["wheel_" + g.id].at
+            if ((np.hypot(q[:, 0], q[:, 2]) < g.r + .02) & (np.abs(q[:, 1]) < g.w / 2 + .03)).any():
+                return True
+            if g.foot:
+                M, k = np.linalg.inv(self.state.M["foot_" + g.id]), g.foot[2] / .42
+                q = P @ M[:3, :3].T + M[:3, 3] - self.rig.nodes["foot_" + g.id].at
+                if ((np.abs(q[:, 0]) < .14 * k) & (np.abs(q[:, 1]) < .13 * k) & (np.abs(q[:, 2] - .29 * k) < .75 * k)).any():
+                    return True
+        return False
 
     def inside(self, P, upper=True) -> bool:
         """Is one of these points in one of the machine's ``solids``? ``upper`` = in those that turn with the arm too."""
@@ -540,7 +628,7 @@ class Layout:
     def axle_list(self) -> list:
         return self.axles
 
-    def doors(self) -> dict:
+    def hinges(self) -> dict:
         """The hinges of its moving parts, for a machine in parts."""
         out, lim = {}, self.limits()
         for n in self.rig.nodes.values():

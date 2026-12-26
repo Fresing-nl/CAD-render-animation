@@ -2532,6 +2532,7 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
         for ob in objs:                         # (task 0622a: a member made in this batch – ``batch_made`` – has no
             _attach(ob, motion, world,          # place in Blender yet: it is worked out from its parents)
                     world_of(scene, ob) if ob.name in made else None)
+            j = find(scene, name)               # (working a place out may change the joint list)
             m = j.members.add()
             m.obj = ob
     sync_base(j)
@@ -2700,11 +2701,19 @@ def remove_many(scene, names, gone=(), keep=()) -> list[str]:
         for f in followers(scene, find(scene, n)):
             if f.name not in out and f.name not in freed and _lose_leader(scene, f, n):
                 freed.append(f.name)
+    # simply taken out: a joint whose parts all go, with every joint above it. One that moves nothing itself carries what
+    # rides on it (the bottom of a stack, task 0857c): it goes this way only when all of that does
+    fast = {}
+    for n in names:
+        j = find(scene, n)
+        if j.frame is not None and j.motion is not None and all(ob in gone for ob in members(j)):
+            fast[n] = [r.name for r in riders(scene, j)]
+    while any(r not in fast for above in fast.values() for r in above):
+        fast = {n: above for n, above in fast.items() if all(r in fast for r in above)}
     slow, empties = [], []
     for n in names:
         j = find(scene, n)
-        if (j.frame is None or j.motion is None or not all(ob in gone for ob in members(j))
-                or not all(r.name in out for r in riders(scene, j))):
+        if n not in fast:
             slow.append(n)
             continue
         _drop_table(j)
@@ -2744,11 +2753,13 @@ def remove(scene, j, refresh: bool = True) -> list[str]:
     touched = ([j.motion, j.frame, *members(j), *(r.frame for r in riders(scene, j))]
                if j.frame is not None and j.motion is not None else None)
     with cad_pose(scene, objs=touched):
+        j = find(scene, name)                      # (the CAD pose may change the joint list)
+        pair = (j.motion, j.frame)
         _take_out(scene, j)
-        for ob in (j.motion, j.frame):
+        for ob in pair:
             if ob is not None:
                 bpy.data.objects.remove(ob, do_unlink=True)
-        idx = next(i for i, x in enumerate(s.joints) if x == j)
+        idx = next(i for i, x in enumerate(s.joints) if x.name == name)
         s.joints.remove(idx)
         for r in s.joints:                         # the joints that rode on it show their new seat
             if r.frame is not None:
@@ -2832,6 +2843,11 @@ def swap_check(scene, j) -> str:
     if not is_valid(below) or not is_valid(j):
         broken = j.name if not is_valid(j) else below.name
         return f"'{broken}' is broken (its arrow was deleted): remove it first"
+    if j.set_id or below.set_id:                     # task 0857c: a ready joint keeps its joints together
+        from . import joint_sets
+        why = joint_sets.why_not(scene, j, "swap them") or joint_sets.why_not(scene, below, "swap them")
+        if why:
+            return why
     others =[ob.get(build.PROP_NAME, ob.name) for ob in members(below)]
     others += [f"joint '{r.name}'" for r in riders(scene, below) if r.name != j.name]
     if others:
@@ -3051,6 +3067,7 @@ def to_specs(scene, values: dict | None = None, only=None, root=None) -> list[di
             "follows": j.follows, "ratio": j.couple_ratio, "offset_angle": j.couple_offset_angle,
             "offset_dist": j.couple_offset_dist, "motor": bool(j.is_motor),
             "swing": j.swing, "swing_top": j.swing_top,         # task 0803a: the load on this hoist swings
+            "real_turn": j.real_turn, "real_slide": j.real_slide,       # task 0856e: how fast the real machine is
             # follows by a table (task 0080): its owner and the keys
             "table_owner": j.couple_table,
             "table": [float(v) for v in j.motion[TABLE]] if j.couple_table and j.motion is not None and
@@ -3243,7 +3260,9 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, objs=None) -> lis
             j.rot_min, j.rot_max = sp["rot_min"], sp["rot_max"]
             j.slide_min, j.slide_max = sp["slide_min"], sp["slide_max"]
             _set_raw(j, is_motor=bool(sp.get("motor", False)) and sp["kind"] == "ROTATE")
-            j.swing, j.swing_top = sp.get("swing", "NONE"), sp.get("swing_top", 0.0)     # task 0803a
+            if sp.get("swing", "NONE") != "NONE" or sp.get("swing_top"):                 # task 0803a (only then: each
+                j.swing, j.swing_top = sp.get("swing", "NONE"), sp.get("swing_top", 0.0)  # set updates the scene)
+            _set_raw(j, real_turn=sp.get("real_turn", 0.0), real_slide=sp.get("real_slide", 0.0))     # task 0856e
             module_props.put_joint_values(j, sp.get("module"))      # task 0880b: the modules' own settings
             for k, v in (sp.get("tags") or {}).items():         # (bug hunt 0068 row 14)
                 j.motion[k] = v
@@ -3284,6 +3303,9 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, objs=None) -> lis
             set_value(jj, v, use_limits=not jj.follows)
     # every coupling driver again: also those of other models whose leader was just rebuilt
     warnings += refresh_couplings(scene, names=None if objs is None else [sp["name"] for sp in specs])
+    if any((sp.get("module") or {}).get("set_id") for sp in specs):
+        from . import joint_sets                     # task 0857c: a universal joint's curves from where its axes are now
+        warnings += joint_sets.refresh(scene, [sp["name"] for sp in specs])
     return warnings
 
 

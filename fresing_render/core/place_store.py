@@ -307,7 +307,8 @@ def query(sq: Square) -> str:
     seconds = min(180, int(30 + 5 * sq.km2))
     memory = min(1024, int(128 + 10 * sq.km2)) * 1024 * 1024
     rows = [f'way["{k}"];' for k in _WAYS] + ['way["place"~"^(square|island|islet)$"];'] + \
-           [f'relation["type"="multipolygon"]{k};' for k in _AREAS] + ['node["natural"="tree"];']
+           [f'relation["type"="multipolygon"]{k};' for k in _AREAS] + \
+           ['node["natural"="tree"];', f'node["railway"~"^({"|".join(sorted(mapdata.RAIL_POINTS))})$"];']
     return (f"[out:json][timeout:{seconds}][maxsize:{memory}][bbox:{s:.6f},{w:.6f},{n:.6f},{e:.6f}];\n(\n"
             + "\n".join(rows) + "\n);\nout body;\n>;\nout skel qt;\n")
 

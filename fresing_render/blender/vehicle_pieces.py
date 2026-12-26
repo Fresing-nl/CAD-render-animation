@@ -88,8 +88,8 @@ def library(sp, key: str, split: bool) -> dict:
                 lamps._store(out[name].data, w.lamps[node]) if w.lamps[node] else None
     if not split:
         out["far"] = bpy.data.objects.new(f"FR {title} far", _far(f"FR {title} far", w))
-    if split and hasattr(drawn, "doors"):                              # the hinges of a machine's moving parts
-        w.meta["doors"] = {**drawn.doors(), **w.meta["doors"]}
+    if split and hasattr(drawn, "hinges"):                              # the hinges of a machine's moving parts
+        w.meta["doors"] = {**drawn.hinges(), **w.meta["doors"]}
     meta = json.dumps(w.meta)
     for level, ob in out.items():
         ob[B.SHAPE] = ob.data[B.SHAPE] = key

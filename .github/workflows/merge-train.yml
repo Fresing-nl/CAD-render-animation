@@ -4,6 +4,7 @@
 # publishes the release). A red train: failed jobs re-run once, then – few, quick tests – merge-train-search.yml tries each
 # rider alone and the one that fails alone goes back (task 0902); else the tasks the failing tests name go back – unless
 # the same test failed on a train with other tasks (task 0835j: main or the test, the tasks wait again in front).
+# A train that cannot be written (the lists every task writes again): each rider alone, in the same step (task 0912).
 # Nothing wakes a step that lost the race for main or could not reach GitHub: it starts the next one itself (this
 # workflow by hand, input "again" = how often in a row, at most 5).
 #
@@ -59,7 +60,8 @@ jobs:
     name: Merge train - one step
     if: vars.TRAIN_APP_ID != ''
     runs-on: ubuntu-24.04                # as tests.yml: its stored venv is used here
-    timeout-minutes: 20
+    timeout-minutes: 35                  # mostly 1 – 5; a train that cannot be written looks for the task that did it and is
+                                         # built again without it (task 0912; merge_train.py STEP_S, GO_ON_S)
     steps:
       - name: The train's key (GitHub App "Fresing merge train")
         id: app
@@ -73,6 +75,18 @@ jobs:
           ref: main
           fetch-depth: 0               # the whole history WITH the file contents: never a filter (task 0792)
           token: ${{ steps.app.outputs.token }}
+
+      # Task 0914: main lost its files (26 Dec 2026, for 19 seconds) – the train's own code may be among them. The code
+      # itself then looks at the rest (merge_train.py lost_files).
+      - name: The train's own code is on main
+        run: |
+          for s in 30 60 120 240; do
+            if [ -f tools/merge_train.py ] && [ -f tools/ci_status.py ] && [ -f tools/shared_lists.py ] && \
+               [ -f tools/requirements-dev.txt ] && [ -f fresing_render/__init__.py ]; then break; fi
+            echo "main has lost the train's own code: looking again in $s s" | tee -a "$GITHUB_STEP_SUMMARY"
+            sleep "$s"
+            git fetch -q origin main:refs/remotes/origin/main && git checkout -q -B main origin/main
+          done
 
       - uses: actions/setup-python@v7
         id: py

@@ -58,7 +58,10 @@ TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 # the Learning hub's PC-check line in four). 6 gave ~95 jobs; the owner asked for at least ~125.
 # Task 0848 (23 Dec 2026): 6.5 – at 5 a full run had grown to ~190 jobs, more than three runs at once can hold
 # (ci_precheck.layout_too_big); ~163 now, and the longest single piece, which sets the run's length, is the same.
-TARGET_MIN = 6.5
+# Task 0908a (26 Dec 2026): 7 – `main` had grown to 179 jobs at 6.5, one over that rule; 163 now, the same planned length.
+# Task 0915 (26 Dec 2026): 8 – the finished vehicle tasks together bring ~55 test files (195 jobs at 7); ~162 now, the same planned length.
+TARGET_MIN = 8.0
+PCC_TARGET_MIN = 7.0               # pieces of the PC check and the tour in the real app: each is stopped after 10 minutes, and one planned at 7.6 was (task 0915)
 WIN_TARGET_MIN = None              # the Windows pieces' target (None: TARGET_MIN)
 
 # pytest-xdist (task 0583 trial 2: two groups 2.3x and 2.9x faster on GitHub's 4-core runner, no test broken)
@@ -377,7 +380,7 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
     keys = [k for k in ci_real_app.TESTS if k not in PCC_KEYS and (real_keys is None or k in real_keys)]
     real = [(k, float(ra.get(k, REAL_DEFAULT)) / 60) for k in keys]
     pieces: list[tuple[str, float, dict]] = []
-    cap_line = max(0.5, target - SETUP["real"] - PCC_START)
+    cap_line = max(0.5, min(target, PCC_TARGET_MIN) - SETUP["real"] - PCC_START)
 
     def cut(kind: str, own: list[str], order: list[str], fixed: float = 0.0):
         work = [(i, float(pcc_lin.get(i, LINE_DEFAULT)) / 60) for i in own]

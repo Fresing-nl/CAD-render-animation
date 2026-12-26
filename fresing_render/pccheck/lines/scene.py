@@ -1783,10 +1783,12 @@ def camera_path(ctx):
 @line("camera.moves", "Ready-made camera moves", "0.2.664",
       what="The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the "
            "machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built "
-           "film: the camera follows at once, without a Build", order=1565)
+           "film: the camera follows at once, without a Build. The ten picture tiles are there, and a move added at the playhead "
+           "goes in", order=1565)
 def camera_moves_line(ctx):
     from ...blender import animation, camera_moves, tour
     from ...core import camera_moves as cm
+    import bpy
     scene = ctx.fresh(CRANE_A)
     s = scene.fresing
     tour._boom_joint(scene)
@@ -1808,6 +1810,14 @@ def camera_moves_line(ctx):
         slowest = max(slowest, time.time() - t0)
         _check(b.mv_kind == move and not animation.is_stale(scene), f"{cm.KINDS[move].label}: the film asks for a Build")
     ctx.metric("follow", slowest * 1000, "ms")
+    from ...blender import ops_camera_moves
+    for move in cm.KINDS:
+        ops_camera_moves.tile(move)
+        _check(tuple(ops_camera_moves._ICONS[0][move].image_size) == (180, 180), f"no picture for {cm.KINDS[move].label}")
+    n = len(a.blocks)
+    scene.frame_set(animation.frame_of(a, animation.length_seconds(a)))
+    bpy.ops.fresing.camera_move_add(move="CRANE_DOWN", part="")
+    _check(len(a.blocks) == n + 1 and a.blocks[a.blocks_index].mv_kind == "CRANE_DOWN", "the + menu's move did not go in")
     return note + f"; ten moves picked, the camera followed in {slowest * 1000:.0f} ms at most"
 
 
@@ -1967,14 +1977,17 @@ def place_move(ctx):
     o0, _d = joints.axis_world(j)
     place.move(scene, [boom], Matrix.Translation((0.0, 0.0, 0.1)))
     _update()
+    j = joints.find(scene, "Boom")                      # (a move may change the joint list)
     o1, _d = joints.axis_world(j)
     _check(abs((o1 - o0).z - 0.1) < 1e-5, f"the boom's joint did not go along: {(o1 - o0).z * 1000:.2f} mm")
     animation.bake(scene, a)
     animation.clear_keys(scene)
     _update()
+    j = joints.find(scene, "Boom")
     _check(abs((joints.axis_world(j)[0] - o0).z - 0.1) < 1e-5, "Build lost the boom's new place")
     place.back_to_cad(scene, [boom])
     _update()
+    j = joints.find(scene, "Boom")
     _check((joints.axis_world(j)[0] - o0).length < 1e-5, "Back to the CAD place did not put the joint back")
     return "crane moved 1 m + 90°: same motion; boom +100 mm: joint along, kept by Build; back again"
 
@@ -2424,6 +2437,51 @@ def overhead_crane(ctx):
             f"slider step {max(steps) * 1000:.1f} ms; {n} triangles; render {info['seconds']:.0f} s")
 
 
+@line("scene.load_swings", "A crane's load swings when it stops", "0.2.686",
+      what="An overhead crane runs over the test mill and stops: its hook swings on (Lively up to 8°, Calm up to 3°, "
+           "None not at all), the falls of rope lean with it and stay on the block's sheaves; a picture of the "
+           "widest swing", order=2561)
+def load_swings(ctx):
+    import time
+
+    import numpy as np
+
+    from ...blender import animation, cameras, render, swing
+    from ...blender import workshop_crane as wc
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    root, _lm, pick, place = wc.set_up_example(scene)
+    hoist = wc.joint(scene, root, "hoist")
+    _check(hoist.swing == "CALM", f"a new crane's Load swings is '{hoist.swing}', not Calm")
+    a = s.animations.add()
+    a.name, a.fps = "Swing", "25"
+    from ...blender.tour_sets.workshop_crane import swing_film
+    swing_film(scene, root, pick, place, a)
+    widest, f = {}, 1
+    for style, most in (("NONE", 0.0), ("CALM", 3.2), ("LIVELY", 8.5)):
+        wc.joint(scene, root, "hoist").swing = style
+        t0 = time.perf_counter()
+        animation.bake(scene, a)
+        seconds = time.perf_counter() - t0
+        angle = np.degrees(swing.LAST[0]["angle"]) if swing.LAST else np.zeros(1)
+        widest[style], f = float(angle.max()), int(np.argmax(angle)) + 1
+        _check(widest[style] <= most, f"{style.capitalize()}: the load swings out by {widest[style]:.1f}°, more than "
+               f"{most:.1f}°")
+    _check(1.0 < widest["CALM"] < widest["LIVELY"], f"the swings do not differ: {widest}")
+    scene.frame_set(f)
+    _update()
+    low, axis = wc.rope_reach(root)
+    _check(abs(low - axis) < 0.003, f"the leaning rope ends {abs(low - axis) * 1000:.1f} mm from the block's sheaves")
+    scene.camera = cameras.add_camera(scene, "FRONT", 35.0, "PC check load swings")
+    _small_output(s, 640, 360)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "load_swings.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "load_swings", "The overhead crane over the mill, its hook and rope leaning to one side")
+    ctx.metric("load_swings.build", seconds, "s")
+    return f"None 0°, Calm {widest['CALM']:.1f}°, Lively {widest['LIVELY']:.1f}°; the rope on its sheaves"
+
+
 @line("maker.plan", "Surroundings maker: a floor plan under the floor (PDF and DXF)", "0.2.458",
       what="Fresing > Surroundings maker…, Workshop, Plan: a made-up hall of 40.3 x 22.3 m loaded as a PDF page (the "
            "bundled PDF reader) and as a DXF (layers ticked), each scaled by two clicks on its long wall and a typed "
@@ -2570,8 +2628,8 @@ def maker_looks(ctx):
 @line("maker.crane", "Surroundings maker: an overhead crane that follows the workshop", "0.2.622",
       what="Fresing > Surroundings maker…, Workshop, More, 6 Cranes: Add crane in the made-up hall round the test mill – "
            "10 t with two girders by the hall's size, on brackets, as wide and high as fits; its capacity changed to "
-           "16 t and back, the hall's eaves raised 1 m: the rail goes up 1 m, the same joints stay; Lift and move from "
-           "the roller door to over the mill; rendered small from inside (processor, draft): judge the bridge across "
+           "16 t and back, the hall's eaves raised 1 m: the rail goes up 1 m, the same joints stay, Lift and "
+           "move is made again; it goes from the roller door to over the mill; rendered small from inside (processor, draft): judge the bridge across "
            "the hall on its rails, the hook hanging over the mill, the lamps above the crane", order=2579)
 def maker_crane(ctx):
     import bpy
@@ -2598,6 +2656,12 @@ def maker_crane(ctx):
     up = WC.crane_of(MC.roots(scene)[cid]).rail_z - rail
     _check(abs(up - 1.0) < 0.01, f"the eaves went up 1 m, the crane's rail {up:.2f} m")
     _check(MC.roots(scene)[cid] == root and joints_of() == names, "the crane lost its joints when the hall changed")
+    lms = scene.fresing.lead_motions                             # task 0834b: Lift and move is made again by itself
+    lms[-1].position = 100.0
+    bpy.context.view_layer.update()
+    off = (WC.hook_point(scene, root) - MC.lift_points(scene, cid)[1]).length
+    lms[-1].position = 0.0
+    _check(len(lms) == 1 and off < 0.01, f"the hall changed and Lift and move ends {off:.2f} m from its place over the mill")
     M.set_room(scene, rid, eaves=M.TEST_EAVES)
     MC.check_test(scene)
     ctx.metric("maker_crane.add", r["added"], "s")
@@ -4188,3 +4252,33 @@ def structure_parts(ctx):
     render.render_still(scene, s, "draft", filepath=png)
     ctx.picture(png, "parts", "Five parts of the library on the crane (processor, draft)", model_check=False)
     return f"5 parts; a new size in {max(times):.2f} s"
+
+
+@line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
+      what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
+           "multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small "
+           "(processor, draft): judge the cars between the lines, none on the pontoon's hatch, the slats of the multi-storey", order=2598)
+def scene_car_parks(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_car_park as M
+    from ..checks import DECK
+    scene = ctx.fresh(DECK)
+    _check(hasattr(bpy.ops.fresing, "car_park_draw"), "Slots here… is missing on the Outdoor tab")
+    t0 = _time.perf_counter()
+    ids = M.example(scene)
+    ctx.metric("car_parks.make", _time.perf_counter() - t0, "s")
+    note = M.check_example(scene)
+    t0 = _time.perf_counter()
+    M.change(scene, ids["yard"], fill=1.0)
+    fill = _time.perf_counter() - t0
+    ctx.metric("car_parks.fill", fill, "s")
+    n = len(M.objects(scene, ids["yard"])[(ids["yard"], "vehicles")].data.vertices)
+    _check(n == len(M.plan(M.park(scene, ids["yard"])).bays), "a full car park has a vehicle in every bay")
+    M.change(scene, ids["yard"], fill=0.5)
+    scene.camera = M.example_camera(scene, "PC check car parks")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "car_parks", "Bays on a deck, a car park, a multi-storey (processor, draft)", model_check=False)
+    return f"{note}; filled up in {fill:.2f} s; render {info['seconds']} s"

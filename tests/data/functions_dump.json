@@ -456,6 +456,7 @@
 ],
 "animator": [
 "animation.add",
+"animation.add_drag",
 "animation.add_list",
 "animation.add_scenes",
 "animation.back_to_cad",
@@ -474,6 +475,7 @@
 "animation.labels",
 "animation.lead_motion_step",
 "animation.lift_shares",
+"animation.more_rows",
 "animation.motor",
 "animation.music",
 "animation.people",
@@ -526,7 +528,9 @@
 "joints.follow_curve",
 "joints.hover",
 "joints.limits",
+"joints.load_swings",
 "joints.move",
+"joints.ready",
 "joints.rotate",
 "joints.sits_on",
 "joints.slide",
@@ -548,19 +552,26 @@
 "machines.platform_still",
 "machines.track_make",
 "machines.track_sets",
+"machines.vehicle_presets",
 "machines.vehicle_ride",
+"machines.vehicle_tyres",
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
+"motion.drive_blur",
+"motion.drive_device",
 "motion.drive_live",
+"motion.drive_live_wheels",
 "motion.drive_step",
 "motion.drive_takes",
+"motion.drive_wheels",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.test_drive",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -580,6 +591,7 @@
 "poses.pose",
 "queue.again",
 "queue.schemes",
+"queue.server",
 "queue.start_later",
 "queue.still",
 "queue.time_first",
@@ -813,6 +825,7 @@
 ],
 "builder": [
 "animation.add",
+"animation.add_drag",
 "animation.add_list",
 "animation.add_scenes",
 "animation.brand",
@@ -821,6 +834,7 @@
 "animation.finish_in_view",
 "animation.finishing",
 "animation.joint_step",
+"animation.more_rows",
 "animation.motor",
 "flex.avoid",
 "flex.chain_fill",
@@ -874,6 +888,7 @@
 "joints.hover",
 "joints.limits",
 "joints.move",
+"joints.ready",
 "joints.rotate",
 "joints.sits_on",
 "joints.slide",
@@ -904,22 +919,28 @@
 "machines.track_make",
 "machines.track_sets",
 "machines.tracks",
+"machines.vehicle_presets",
 "machines.vehicle_ride",
+"machines.vehicle_tyres",
 "machines.vehicles",
 "machines.waycover",
 "machines.waycover_two",
 "make.instructions",
 "make.parts_list",
 "motion.drive",
+"motion.drive_device",
 "motion.drive_live",
+"motion.drive_live_wheels",
 "motion.drive_step",
 "motion.drive_takes",
+"motion.drive_wheels",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.test_drive",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -972,6 +993,7 @@
 ],
 "video": [
 "animation.add",
+"animation.add_drag",
 "animation.add_list",
 "animation.add_scenes",
 "animation.back_to_cad",
@@ -990,6 +1012,7 @@
 "animation.labels",
 "animation.lead_motion_step",
 "animation.lift_shares",
+"animation.more_rows",
 "animation.motor",
 "animation.music",
 "animation.people",
@@ -1033,6 +1056,7 @@
 "help.welcome",
 "help.whats_new",
 "help.windows",
+"joints.load_swings",
 "joints.move",
 "learn.build",
 "learn.hub",
@@ -1044,12 +1068,17 @@
 "looks.light_look",
 "make.parts_list",
 "motion.drive",
+"motion.drive_blur",
+"motion.drive_device",
 "motion.drive_live",
+"motion.drive_live_wheels",
 "motion.drive_step",
 "motion.drive_takes",
+"motion.drive_wheels",
 "motion.lead_motions",
 "motion.soil",
 "motion.soil_kind",
+"motion.test_drive",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -1066,6 +1095,7 @@
 "poses.pose",
 "queue.again",
 "queue.schemes",
+"queue.server",
 "queue.start_later",
 "queue.still",
 "queue.time_first",
@@ -1295,6 +1325,7 @@
 "learn-winch",
 "learn-workspaces",
 "lifting",
+"lifting-at-sea",
 "lifting-equipment",
 "make-a-library",
 "navigate",
@@ -3745,6 +3776,34 @@
 "short": "Follow a curve"
 },
 {
+"id": "joints.ready",
+"title": "Ready joints: ball, universal joint, screw, shaft that turns and slides, flat face, pin in a slot",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.joint_set_add",
+"text": "More kinds…",
+"prop": "",
+"guide": "ready-joints",
+"tour": [
+"ready_joints"
+],
+"pccheck": [
+"joints.ready"
+],
+"lesson": "",
+"since": "0.2.688",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+900,
+"two or three joints on one middle, their order and axes, and the uneven follow of a universal joint worked out by hand"
+],
+"headline": false,
+"short": "More kinds"
+},
+{
 "id": "joints.move",
 "title": "Move a joint: its slider, CAD (0) / Min / Max – also where adding joints is hidden (Sales)",
 "family": "motion",
@@ -3765,6 +3824,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Move a joint"
+},
+{
+"id": "joints.load_swings",
+"title": "Loads that swing on the hook when a crane starts, stops or turns: None, Calm or Lively, worked out at Build",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "swing",
+"guide": "load-swings",
+"tour": [
+"load_swings"
+],
+"pccheck": [
+"scene.load_swings"
+],
+"lesson": "",
+"since": "0.2.686",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1800,
+"key a pendulum by hand so that the hook swings when the crane stops"
+],
+"headline": false,
+"short": "Load swings"
 },
 {
 "id": "joints.hand_keys",
@@ -4584,6 +4671,34 @@
 "short": ""
 },
 {
+"id": "machines.vehicle_tyres",
+"title": "Tyres that squash: a flat on the ground, walls that bulge, hard or soft",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "fresing.vehicle_tyres",
+"text": "Tyres",
+"prop": "",
+"guide": "vehicle-tyres",
+"tour": [
+"vehicle_tyres"
+],
+"pccheck": [
+"motion.vehicle_tyres"
+],
+"lesson": "",
+"since": "0.2.691",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1200,
+"shape every tyre by hand where it stands and key it while the wheel turns"
+],
+"headline": false,
+"short": "Soft tyres"
+},
+{
 "id": "machines.track_sets",
 "title": "Set up a tracked machine: track sets that tilt with the ground",
 "family": "machines",
@@ -4606,6 +4721,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Track sets"
+},
+{
+"id": "machines.vehicle_presets",
+"title": "Vehicle presets: keep a set-up, use it on another model",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "fresing.vehicle_preset_save",
+"text": "",
+"prop": "",
+"guide": "vehicle-presets",
+"tour": [
+"vehicle_preset"
+],
+"pccheck": [
+"motion.vehicle_presets"
+],
+"lesson": "",
+"since": "0.2.682",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Vehicle presets"
 },
 {
 "id": "machines.track_drive",
@@ -4649,7 +4788,7 @@
 ],
 "lesson": "winch:9",
 "since": "0.2.80",
-"changed": "0.2.607",
+"changed": "0.2.685",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4676,11 +4815,12 @@
 "pccheck": [
 "motion.drawn",
 "cables.lay_route",
+"cables.wheel_side",
 "cables.big_part"
 ],
 "lesson": "winch:4",
 "since": "0.2.180",
-"changed": "0.2.600",
+"changed": "0.2.685",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4689,6 +4829,34 @@
 ],
 "headline": false,
 "short": "Draw a cable"
+},
+{
+"id": "paths.ground",
+"title": "Cables from the ground, over a machine, into the ground",
+"family": "offshore",
+"panel": "FRESING_PT_cables",
+"fold": "fr_cables_ground",
+"button": "fresing.ground_cable",
+"text": "",
+"prop": "",
+"guide": "ground-cables",
+"tour": [
+"ground_cables"
+],
+"pccheck": [
+"motion.ground_cables"
+],
+"lesson": "",
+"since": "0.2.682",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"draw every cable over its wheel and through the guide, keep it lying still on and in the ground while the machine drives under it, and turn the wheels with it"
+],
+"headline": false,
+"short": "Into the ground"
 },
 {
 "id": "paths.lay_line",
@@ -6251,7 +6419,7 @@
 ],
 "lesson": "",
 "since": "0.2.622",
-"changed": "0.2.646",
+"changed": "0.2.686",
 "workspaces": [
 "cnc",
 "offshore",
@@ -7524,6 +7692,74 @@
 "short": "Buildings"
 },
 {
+"id": "scene.car_parks",
+"title": "Car parks: bays, lanes, trees, lamps and barriers, multi-storeys with ramps, filled with vehicles",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.car_park_add",
+"text": "",
+"prop": "",
+"guide": "car-parks",
+"tour": [
+"car_parks"
+],
+"pccheck": [
+"scene.car_parks"
+],
+"lesson": "",
+"since": "0.2.686",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"look up bay sizes, model the ground, lines and lamps and place every car"
+],
+"headline": false,
+"short": "Car parks"
+},
+{
+"id": "scene.slots_here",
+"title": "Slots here: parking bays and lanes on a deck, floor or yard of your own model",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.car_park_draw",
+"text": "",
+"prop": "",
+"guide": "slots-here",
+"tour": [
+"car_parks"
+],
+"pccheck": [
+"scene.car_parks"
+],
+"lesson": "",
+"since": "0.2.686",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+3600,
+"draw bays and lanes on the surface round everything that stands on it"
+],
+"headline": false,
+"short": "Slots here"
+},
+{
 "id": "scene.moving_water",
 "title": "Moves the water: a river, pond or lake moves round a part, also while it moves",
 "family": "scene",
@@ -8344,6 +8580,7 @@
 ],
 "pccheck": [
 "lifting.place",
+"lifting.place_numbers",
 "lifting.hooks",
 "lifting.mobile_look",
 "lifting.crawlers",
@@ -8351,7 +8588,7 @@
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "0.2.656",
+"changed": "0.2.689",
 "workspaces": [
 "lifting"
 ],
@@ -8384,6 +8621,32 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Crane pose"
+},
+{
+"id": "lifting.crane_road",
+"title": "Ready for the road: an all-terrain crane rolls, steers and crabs",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.crane_road",
+"text": "",
+"prop": "",
+"guide": "crane-road",
+"tour": [
+"crane_road"
+],
+"pccheck": [
+"motion.vehicle_presets"
+],
+"lesson": "",
+"since": "0.2.682",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane on road"
 },
 {
 "id": "lifting.crane_setup",
@@ -8598,6 +8861,112 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Two hooks"
+},
+{
+"id": "lifting.deck_crane",
+"title": "A crane on a ship's deck: it stands on the vessel you click, moves with her and counts its angles from her stern; also a crane of the vessel's own model",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.crane_adopt",
+"text": "",
+"prop": "",
+"guide": "deck-cranes",
+"tour": [
+"deck_cranes",
+"ship_own_cranes"
+],
+"pccheck": [
+"lifting.deck_cranes",
+"lifting.ship_own_cranes"
+],
+"lesson": "",
+"since": "0.2.685",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane on a deck"
+},
+{
+"id": "lifting.no_go",
+"title": "Slew and no-go areas of a crane, proposed from what stands on the ship",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "fr_lifting_areas",
+"button": "fresing.lifting_areas_propose",
+"text": "",
+"prop": "",
+"guide": "deck-crane-areas",
+"tour": [
+"deck_crane_areas"
+],
+"pccheck": [
+"lifting.deck_cranes"
+],
+"lesson": "",
+"since": "0.2.685",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "No-go areas"
+},
+{
+"id": "lifting.winch",
+"title": "A crane's winch: rope speed, acceleration, reaction time, its modes, off-lead and side-lead limits; charts per wave height",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "hs",
+"guide": "deck-crane-winch",
+"tour": [],
+"pccheck": [
+"lifting.deck_cranes"
+],
+"lesson": "",
+"since": "0.2.685",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Winch numbers"
+},
+{
+"id": "lifting.a_frame",
+"title": "An A-frame: load per tilt angle, Hold the hook's height",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "hold",
+"guide": "a-frame",
+"tour": [
+"deck_cranes",
+"ship_own_cranes"
+],
+"pccheck": [
+"lifting.deck_cranes",
+"lifting.ship_own_cranes"
+],
+"lesson": "",
+"since": "0.2.685",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "A-frame"
 },
 {
 "id": "lifting.gear",
@@ -8827,7 +9196,7 @@
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "0.2.354",
+"changed": "0.2.692",
 "workspaces": [
 "lifting"
 ],
@@ -8879,7 +9248,7 @@
 ],
 "lesson": "",
 "since": "0.2.275",
-"changed": "0.2.671",
+"changed": "0.2.692",
 "workspaces": [
 "lifting"
 ],
@@ -9365,6 +9734,54 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Sea on 3D page"
+},
+{
+"id": "web.wake",
+"title": "Web 3D model: the water behind the vessel on the page, with a tick at Export and a button on the page",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_wake",
+"guide": "web3d-wake",
+"tour": [
+"web3d_wake"
+],
+"pccheck": [
+"web3d.wake"
+],
+"lesson": "",
+"since": "0.2.682",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Wake on 3D page"
+},
+{
+"id": "web.sail",
+"title": "Web 3D model: vessels that sail and things that float on the page; the view stays or goes with a vessel",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_sail",
+"guide": "web3d-sail",
+"tour": [
+"web3d_sail"
+],
+"pccheck": [
+"web3d.sail"
+],
+"lesson": "",
+"since": "0.2.688",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Sail on 3D page"
 },
 {
 "id": "web.marine_detail",
@@ -9880,11 +10297,35 @@
 ],
 "lesson": "film:8",
 "since": "0.2.375",
-"changed": "0.2.597",
+"changed": "0.2.684",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Starts / Lasts"
+},
+{
+"id": "animation.real_speed",
+"title": "Steps as fast as the real machine",
+"family": "animation",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.usual_speed",
+"text": "",
+"prop": "",
+"guide": "real-speed",
+"tour": [
+"real_speed"
+],
+"pccheck": [
+"animation.real_speed"
+],
+"lesson": "crane:17",
+"since": "0.2.684",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Real speed"
 },
 {
 "id": "animation.bars",
@@ -9935,6 +10376,30 @@
 "short": "Time line keys"
 },
 {
+"id": "animation.add_drag",
+"title": "Drag a pose, a camera or a view from the list onto the time line",
+"family": "animation",
+"panel": "FRESING_PT_add_list",
+"fold": "",
+"button": "fresing.key_add",
+"text": "",
+"prop": "",
+"guide": "drag-onto-the-time-line",
+"tour": [
+"add_drag"
+],
+"pccheck": [
+"anim.add_drag"
+],
+"lesson": "",
+"since": "0.2.688",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Drag to film"
+},
+{
 "id": "animation.add_list",
 "title": "Poses, cameras and views on the time line with one click",
 "family": "animation",
@@ -9981,6 +10446,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Scenes to film"
+},
+{
+"id": "animation.more_rows",
+"title": "A higher time line with a row for everything in the film",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.more_rows",
+"text": "",
+"prop": "",
+"guide": "more-rows",
+"tour": [
+"add_drag"
+],
+"pccheck": [
+"anim.more_rows"
+],
+"lesson": "",
+"since": "0.2.692",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "More rows"
 },
 {
 "id": "animation.motor",
@@ -10047,7 +10536,7 @@
 ],
 "lesson": "",
 "since": "0.2.664",
-"changed": "",
+"changed": "0.2.687",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -10572,6 +11061,83 @@
 "short": "Drive step"
 },
 {
+"id": "motion.drive_blur",
+"title": "Motion blur for a drive: rims do not seem to turn backwards",
+"family": "motion",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "",
+"text": "Motion blur for this drive",
+"prop": "drive_blur",
+"guide": "drive-blur",
+"tour": [
+"vehicle_tyres"
+],
+"pccheck": [
+"motion.vehicle_tyres"
+],
+"lesson": "",
+"since": "0.2.691",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Motion blur"
+},
+{
+"id": "motion.drive_wheels",
+"title": "A vehicle on its wheels drives as itself: its wheels steer and roll along the path",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_kind",
+"text": "Drives as",
+"prop": "",
+"guide": "vehicle-drive",
+"tour": [
+"vehicle_drive_car",
+"vehicle_drive_truck"
+],
+"pccheck": [
+"motion.vehicle_drive"
+],
+"lesson": "",
+"since": "0.2.682",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+900,
+"work out how far every wheel turns along the way and key each one and the steering"
+],
+"headline": true,
+"short": "Wheels turn"
+},
+{
+"id": "motion.test_drive",
+"title": "Test drive: pick a vehicle and a ground, press Start driving and you sit at the wheel, with the keys or a game controller",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.test_drive",
+"text": "Test drive…",
+"prop": "",
+"guide": "test-drive",
+"tour": [
+"test_drive"
+],
+"pccheck": [
+"motion.test_drive"
+],
+"lesson": "",
+"since": "0.2.693",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": true,
+"short": "Test drive"
+},
+{
 "id": "motion.drive_live",
 "title": "Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
 "family": "motion",
@@ -10600,6 +11166,34 @@
 "short": "Drive yourself"
 },
 {
+"id": "motion.drive_live_wheels",
+"title": "Drive it yourself: the wheels of a vehicle roll, steer and ride on their springs while you drive",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_live",
+"text": "Drive it yourself…",
+"prop": "",
+"guide": "drive-live-wheels",
+"tour": [
+"vehicle_drive_live"
+],
+"pccheck": [
+"motion.drive_live_wheels"
+],
+"lesson": "",
+"since": "0.2.691",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+600,
+"drive a box, build, look whether the wheels fit, and drive again"
+],
+"headline": true,
+"short": "Live wheels"
+},
+{
 "id": "motion.drive_takes",
 "title": "Takes of a drive: keep several, pick one, drive a stretch again from any place on the line",
 "family": "motion",
@@ -10622,6 +11216,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Drive takes"
+},
+{
+"id": "motion.drive_device",
+"title": "Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > Controllers",
+"family": "motion",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.settings",
+"text": "",
+"prop": "",
+"guide": "drive-controller",
+"tour": [
+"drive_device"
+],
+"pccheck": [
+"motion.drive_device"
+],
+"lesson": "",
+"since": "0.2.682",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Drive controller"
 },
 {
 "id": "motion.soil",
@@ -11587,6 +12205,30 @@
 "short": "Graphics card"
 },
 {
+"id": "queue.server",
+"title": "Render on a server of your own: your other computer's graphics cards, this PC stays free",
+"family": "queue",
+"panel": "FRESING_PT_queue",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "render_on",
+"guide": "render-server",
+"tour": [
+"renderserver"
+],
+"pccheck": [
+"queue.server"
+],
+"lesson": "",
+"since": "0.2.689",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Render server"
+},
+{
 "id": "queue.schemes",
 "title": "Every paint scheme",
 "family": "queue",
@@ -11780,7 +12422,7 @@
 ],
 "lesson": "",
 "since": "0.2.68",
-"changed": "0.2.329",
+"changed": "0.2.685",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

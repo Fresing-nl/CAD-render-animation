@@ -321,7 +321,7 @@ def r_grab(v, base, at):
     N = [Node("grab_top", "Upper arms", base, pin, "y", lambda p, _a: p["open"])]
     lug = (P[1][0], P[1][1] - .10 * s)
     rams = [Ram(f"grab_{name}", f"Grab's cylinder, {name}", (base, plus(at, .10 * s, q * gap / 4, .54 * s)), ("grab_top", plus(pin, lug[0], q * gap / 4, lug[1])), .028 * s) for q, name in ((1, "left"), (-1, "right"))] if zh > 1.4 * s else []
-    return Rig([Move("open", "Upper arms opened", 0.0, 75.0, "°", 1.0, 0.0 if v.load != "none" else 20.0)], N, Q + load_put(v, base, plus(at, x + t + .005, 0, t)), rams)
+    return Rig([Move("open", "Upper arms opened", 0.0, 75.0, "°", 1.0, 0.0 if v.load != "none" else 20.0)], N, Q + load_put(v, base, plus(at, x + t + .005, 0, t)), rams, marks=[("grab_top", plus(pin, a, 0, c)) for a, c in P])
 
 
 def grab_box(v):

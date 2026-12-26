@@ -121,7 +121,10 @@ def measure(scene, quality: str, width: int, height: int, video: bool = False) -
         return None
     s = scene.fresing
     eevee = quality == "eevee"
-    key = _signature(scene, eevee, bool(s.use_gpu), video)
+    from . import vehicle_blur                       # task 0847e: measured without, added by the drives' share of the film
+    blur = vehicle_blur.longer(scene) if video else 1.0
+    vehicle_blur.off(scene, forget=False)
+    key = (_signature(scene, eevee, bool(s.use_gpu), video), blur)
     hit = _CACHE.get(key)
     if hit is not None and time.time() - hit[0] < KEEP_FOR:
         return hit[1]
@@ -157,6 +160,8 @@ def measure(scene, quality: str, width: int, height: int, video: bool = False) -
         sp = _speed(cold, warm, mp, eevee)
         if sp is not None and video and s.anim_baked:
             sp.frame_work = _frame_work(scene)
+        if sp is not None:
+            sp.rate *= blur
     except Exception as exc:  # noqa: BLE001 - an estimate must never stop a Make
         print("Fresing Render: the time could not be measured:", exc)
         sp = None
@@ -510,11 +515,15 @@ def _ask(context, make: Make, secs: float) -> None:
         layout = menu.layout
         layout.operator_context = "EXEC_DEFAULT"
         from . import render_pace                  # task 0567: the graphics card for this render
+        from . import server_link
+        there = server_link.is_on()                # task 0878b: this PC's times and limits are not the server's
+        if there:
+            layout.label(text="It goes to the render server – the times here are this PC's", icon="NETWORK_DRIVE")
         std = render_pace.RP.short(render_pace.for_new_job())
         mine = "" if make.what in ("PICTURE", "QUEUE") or std == "Full speed" else f" – graphics card {std}"
         layout.operator("fresing.make_estimate_start", text=f"Start{mine} ({E.short(secs)})", icon="PLAY").token = token
         for key, text, _tip in render_pace.question_rows(make.what):
-            if key == "STANDARD":
+            if key == "STANDARD" or there:
                 continue                               # = Start above
             t = paced(scene, make, raw, key) if raw is not None else None
             o = layout.operator("fresing.make_estimate_start_paced", icon="MEMORY",

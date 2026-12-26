@@ -28,6 +28,13 @@ For the Fresing Viewer (task V1) and anyone else who reads these files. The rule
 (optional) describes the picture `fr-pic-sea` with the short waves. A reader of 1 would draw flat water. Every other
 page still says 1 and is what it was; the model inside a page always says 1.
 
+**The wake** (task 0844a) is an optional `wake` in the settings block (`core/web3d_wake.py` says what each number is), in a
+film with a picture `fr-pic-wake`. It raises no number: a reader that does not know it draws the same sea without a wake.
+
+**Vessels that sail and things that float** (task 0844b) are an optional `sail` in the settings block (`core/web3d_sail.py` says
+what each number is); a node's `fr_vm` may then name a group of its own (`R1`, `L1`, `S1`, `S0`, `F0` …). It raises no number: a
+reader that does not know it shows every vessel where it was put.
+
 The House format's version **is** the number there (agreed with the House format; this app adds no field to it).
 When the Fresing Viewer reads a page it should treat `"v"` and `fresing_format` as above: older / same = open,
 newer = open and show the line.

@@ -297,6 +297,10 @@ def measure(scene, item, front=None, ground=None) -> None:
     item.measured = json.dumps(out)
 
 
+OUT = 0.25                          # m between two looks from the middle of a thing out to its feet
+UPHILL = 0.35                       # m the ground may rise between two of them
+
+
 def _climb(height: float) -> float:
     """How high a step it looks up: half its own height, 15 cm to 1 m – it drives round a table, not onto it."""
     return min(max(0.5 * height, 0.15), 1.0)
@@ -384,6 +388,18 @@ def _ground(scene, item=None):
     return GD.Ground(scene, names)
 
 
+def feet_from(ground, xy, feet, z: float, climb: float) -> np.ndarray:
+    """The height under each of the points ``feet`` (k, 2) when it stands at ``xy`` on the height ``z``: walked out to them, so on a hill the feet
+    of a long thing find the hill as well (task 0916b)."""
+    xy, feet = np.asarray(xy, float), np.asarray(feet, float)
+    n = max(int(math.ceil(np.hypot(*(feet - xy).T).max() / OUT)), 1)
+    last = np.full(len(feet), float(z))
+    for e in np.arange(1, n + 1) / n:
+        got, who = ground.under(xy + (feet - xy) * e, np.maximum(z + climb, last + UPHILL))
+        last = np.where((who == -2) & (ground.floor > last + KERB), last, got)
+    return last
+
+
 class Underfoot(D.Surface):
     """The ground along a way, walked from ``z`` on; every look starts ``climb`` above the last height."""
 
@@ -397,22 +413,23 @@ class Underfoot(D.Surface):
         n, k = P.shape[:2]
         out = np.empty((n, k))
         z = self.z if z is None else z
+        own = feet_from(self.ground, P[0].mean(0), P[0], z, self.climb) if n and k > 1 else np.full(k, float(z))
         i = 0
         gap = np.hypot(*np.diff(P.mean(1), axis=0).T).mean() if n > 1 else 1.0
         least = max(1, int(LOOK / max(gap, 1e-6)))
         size = 64
         while i < n:
             j = min(n, i + max(size, least))
-            got, who = self.ground.under(P[i:j].reshape(-1, 2), z + self.climb)
-            if self.ground.floor > z + 0.6:                       # beside ground that lies lower: the floor is no step up
-                got = np.where(who == -2, z, got)
-            got = got.reshape(-1, k)
-            far = np.abs(got.mean(1) - z) > 0.5 * self.climb      # the look starts anew before the level can change
+            # (each foot looks from its own last height, never lower than from the middle's: up a hill the front stands higher)
+            got, who = self.ground.under(P[i:j].reshape(-1, 2), np.tile(np.maximum(z, own) + self.climb, j - i))
+            got, who = got.reshape(-1, k), who.reshape(-1, k)
+            got = np.where((who == -2) & (self.ground.floor > own + KERB), own, got)       # beside ground that lies lower: the floor is no step up
+            far = np.abs(got - own).max(1) > 0.5 * self.climb     # the look starts anew before the level can change
             stop = int(np.argmax(far)) if far.any() else j - i
             stop = min(max(stop, least), j - i)
             out[i:i + stop] = got[:stop]
             i += stop
-            z = float(out[i - 1].mean())
+            z, own = float(out[i - 1].mean()), out[i - 1]
             size = 16 if far.any() else min(size * 2, 512)
         self.z = z
         return out
@@ -643,6 +660,8 @@ def bake(k, b, f0, _f1) -> None:
     for fn in (*BAKE_HOOKS.get("*", ()), *BAKE_HOOKS.get(read(item).kind, ())):
         fn(k, b, item, ob, track, f0)
     _bake_leads(k, item, label, track, f0)
+    from . import vehicle_blur
+    vehicle_blur.note(k, b, f0, last)                                  # task 0847e: motion blur while it drives
     STATS.update(keys=len(keys), frames=len(track))
 
 
@@ -683,6 +702,8 @@ def _as_keyed(ob, rest, delta) -> np.ndarray:
 
 def after(scene, _anim, _blocks, warnings) -> None:
     """Something that drives while what it hangs on moves too: its path was worked out for a carrier that stands still."""
+    from . import vehicle_tyres
+    vehicle_tyres.after(scene, warnings)                               # task 0847e: now the parts' own keys are written
     names = driven_names()
     for name in sorted(names):
         ob = scene.objects.get(name)
@@ -702,6 +723,13 @@ def _moves(ob) -> bool:
                if len(c.keyframe_points) > 1 and not c.data_path.startswith("hide"))
 
 
+def _other(k, name: str, f0: int) -> str:
+    """The label of the step that still moves a joint at frame ``f0`` (task 0847g), or ""."""
+    from . import animation
+    sid = next((i for i, (_a, z) in zip(reversed(k.jsid.get(name, [])), reversed(k.jwin.get(name, []))) if z > f0), "")
+    return next((animation.block_label(b) for b in k.anim.blocks if sid and animation._step_id(b) == sid), "")
+
+
 def joint_keys(k, joint, label: str, f0: int, values) -> bool:
     """For a kind's hook (wheels, steering): ``joint``'s value at every frame from ``f0``. When another step moves it at that
     time the later one takes over, and Build says which two."""
@@ -710,7 +738,7 @@ def joint_keys(k, joint, label: str, f0: int, values) -> bool:
     name, f1 = joint.name, f0 + len(values) - 1
     held = k.driven.setdefault(("joint", name), [])
     if k.busy_until.get(name, 0) > f0:
-        other = next((o for a, z, o in held if a < f1 and f0 < z), "")
+        other = next((o for a, z, o in held if a < f1 and f0 < z), "") or _other(k, name, f0)
         k.warnings.append(f"'{label}' and " + (f"'{other}'" if other else "another step")
                           + f" both move '{name}' at the same time; '{label}' takes over")
     held.append((f0, f1, label))
@@ -727,6 +755,9 @@ def joint_keys(k, joint, label: str, f0: int, values) -> bool:
 
 def cleared(scene) -> None:
     """Stop, or Build's own clear: everything that drove stands where it stood."""
+    from . import vehicle_blur, vehicle_tyres
+    vehicle_tyres.cleared(scene)
+    vehicle_blur.off(scene)
     for it in items(scene):
         m, mode = _home(it), _home_mode(it)
         if it.home and it.thing is not None:

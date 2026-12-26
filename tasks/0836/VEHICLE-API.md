@@ -28,7 +28,7 @@ Vehicle coordinates: **x forward, y left, z up, metres; the front axle at x = 0,
 | `kind` | van, truck … |
 | `design`, `made` | which look of that kind (section 6), and the version of its shape the vehicle was made with |
 | the kind's fields | `V.get(kind).fields`: van `doors` `load` `extra`; truck `body` `cab` `extra` `doors` |
-| `paint` | `{"scheme", "c1", "c2", "c3", "kit"}`; schemes `core.vehicles.paint.SCHEMES`; colours "RAL 5010" or "#1A2B3C" |
+| `paint` | `{"scheme", "c1", "c2", "c3", "kit"}`; schemes `core.vehicles.paint.SCHEMES`; colours "RAL 5010" or "#1A2B3C"; colours per part, finish, wear, names: `tasks/0883/PAINT-API.md` |
 | `dirt` | 0 … 1 |
 | `state` | one of 0836a's `core.lamps.STATES` |
 | `plate` | up to nine signs: A B D E F G H K L M N P R S T U V X Y Z, 0 – 9, "-" |
@@ -104,30 +104,9 @@ DESIGN = Design("truck_long_round", "Long distance, rounded nose", "truck",
 - **Better shape later = raise the design's `version`.** Vehicles that stand somewhere keep their shape until the user changes them.
 - `size(sp)` → `Size(rear, front, width, height, conditioned)` without mirrors, a beacon counted. `tests/test_vehicles_core.py` `test_a_shape` compares it with
   the shape, with the triangles, lamps and doors: add your set-ups to its list (`SETUPS`, with `"design"`).
-- `Design.about` = one line on what it is, shown to who chooses. `Size(special=True)` = with a permit: no legal limit is asked.
-- A vehicle of flat walls needs no `skin`: its far shape is made of `boxes` and `far` (parts of few triangles, a tank); too many wheels for it become one block.
-- A part that tips about a line across: `Door(pivot, "y", degrees)`.
-- A part on another moving part: `Door(..., on="tip")`: a tailgate goes along with its body (`parts.opened`, and as a child object in the scene).
-- **In parts (`split=True`) everything stands at rest** (doors shut, legs down, body down, ramps up). `Kind.pose(sp)` = `{part: share 0 … 1}` says where the
-  choices put each part; `blender/vehicles.add(parts=True)` places them so.
-
-**Parts of the semi-trailers (0836d1),** the same names in every design that has them:
-
-| Part | Hinge (`Door`) | Rest → 1.0 |
-| --- | --- | --- |
-| `wheel_1l` … `wheel_8r` | its axle (`Model.axles`; `steered` = this axle steers on the real one, nothing turns it yet: 0884b) | |
-| `legs` | slides up; the heavy ones have loose props without a hinge | down → up |
-| `door_rl`, `door_rr` | the rear corners; on the box tipper they sit on `tip` | shut → 250°, along the sides |
-| `door_side`, `tail_lift` (`semi_reefer_town`) | front edge; bottom edge. The tail lift goes down before the doors open | shut → open; upright → flat |
-| `tip`, `tailgate` (round tipper, on `tip`) | behind the last axle; above | down → 45°; shut → hangs upright |
-| `ramps` (`semi_low_ramps`) | the rear edge | upright → on the ground |
-| `bolster_f`, `bolster_r` (`semi_long_pole`) | upright, in the turntable | straight → 90°, either way |
-
-**Not parts of their own:** the rams of tipper and ramps (drawn for the state they are in), curtains, container doors, pulling out (`length` makes another
-shape: the beams of these two are too short to slide; 0884a's frame has real pulls).
 - `Model`: `parts`, `skin`, `lamps`, `axles` (`Axle`; `wheels={"L": "wheel_fl", "R": "wheel_fr"}`), `doors` (`Door(pivot, "z", degrees)`; a front-hinged left
   door opens with a **negative** angle), `boxes` (the far shape's blocks behind the cab), `logo`, `steer`.
-- **`Part`:** `mat` = a key of `looks.py` ("body" = the paint), `node` = the part that moves, `lamp` = `"<lamp>:<role>"` (0836a), `zone` 0 cab, 1 body, 2 rear that gets hatched.
+- **`Part`:** `mat` = a name of the files in `looks/` ("body" = the paint), `node` = the part that moves, `lamp` = `"<lamp>:<role>"` (0836a), `zone` 0 cab, 1 body, 2 rear that gets hatched.
 - Tools: `kit.Skin` (a rounded body from a coarse cage; `cut` lays a window, a door, a lamp into it with rolled edges), `parts.py` (lamps, mirrors, seats,
   plates, linings, wipers), `wheels.py` (tyres, rims, mudguards). `designs/truck_draft.py` is the example with the most: one cab stretched into four.
   What several designs share goes into a file of its own beside the kind (`trucks.py`), not into another design.
@@ -144,8 +123,6 @@ shape: the beams of these two are too short to slide; 0884a's frame has real pul
 Every design on offer from three cameras (front corner at eye height, side, rear corner), the same light, in mid-grey and in its own `colour`, with a page:
 numbers, a tick and a line for remarks per design, a Copy bar. `--designs a,b` = only these (drafts too), `--width 480 --samples 8` = a quick look, `--page-only` = the
 texts again. The cameras stand as far off as the largest design needs, so a small one looks small.
-Several kinds on one page: `semi_box,semi_tipper` (each kind has cameras of its own). `--also semi_tipper_box:tip=up@rear` = one more picture in another
-state; `--shape .46` = lower pictures for long, low vehicles (0836d1).
 
 ### A kind: a file in `core/vehicles/` with a line `KINDS =`
 
@@ -161,6 +138,21 @@ KINDS = (Kind("skip_truck", "Skip truck", "truck", (Field("doors", "Doors", (Opt
 **The house rules (0836):** sizes from a real one within 2 % or 30 mm, our own design; no badge, name, grille pattern or lamp signature of a make; no
 reference picture or drawing in the repository.
 
-## 7. Not in it yet
+## 7. Nothing to change in a shared file – and what a branch not on `main` yet has to move (task 0915)
+
+Everything a new vehicle brings is **a file of your own, found by its name**. When your merge of `main` conflicts in one of these places, take `main`'s side and move your lines:
+
+1. **A look** (you added to `looks.py`): `LOOKS = {"slate": (colour, roughness, metal, coat, dirt)}` in `core/vehicles/looks/<what>.py`; grain (`ROUGH`), own colour (`OWN_COLOUR`), `UNDER` go into the same file as `GRAIN`, `OWN`, `UNDER`.
+2. **A name that is there already** ("sand"): use that look; two files with different numbers for one name are refused, with both names. No `KEYS`, no order to keep.
+3. **A fact a module asks for** (you added to `FACTS` in `<family>_frame.py`, to `facts()` and to the test's list): `FACTS = {"floor": Fact("what it is", lambda lay: lay.floor_at, 0.18)}` in a file in one of the family's folders, often the module's own (`from ..modular import Fact`; `bodies/facts.py`). The third value is what the tests draw with.
+4. **A family** (you added an import, `SHELF.load()` and a loop to `__init__.py`): nothing any more. `<family>_frame.py` with `SHELF = Shelf(…)` and `designs()` is found. Its line in the package's docstring goes: say it in the first lines of your frame.
+5. **A new group** ("Boats", you added to `spec.GROUPS`): `GROUP = {"boat": "Boats"}` beside `KINDS`.
+6. **Kinds of pieces** (lists in `assembly.py`, `bake.py`): a kind whose name begins with "wheel" is a wheel; its limits stand in your family's `BUDGET` and `FAR`.
+7. **Wheels that throw up no dirt** (a line in `blender/vehicles.py`): `sprays = False` in your `Frame`.
+8. **Numbers:** a look's numbers changed → no `VERSION`; a module drawn better → its own `version`; only new nodes in `blender/vehicles.py` or `vehicle_paint.py` raise `VERSION`, only a change to every shape raises `bake.CODE` (take the higher one + 1).
+9. **`trailer_bodies.py` is `trailer_walls.py`** (0884a; a folder has the old name), `chassis/base.py` and `bodies/plain.py` are gone (0883e, 0883g / h: the real ones), `Layout.standing` of a truck is `at_work`.
+10. **Names of moving parts:** a module that is there more than once gets `Piece.prefix` ("axle2." + "beam") or `Piece.tag` ("leaf_a" + "_2"); `modular.hung` turns its hinges when it is mirrored.
+
+## 8. Not in it yet
 
 Buttons, tour stop, PC-check line and guide (0836g), the 3D page (0836h: until then "2 vehicles" stands under what is left out).

@@ -49,6 +49,7 @@ from ..core import lifting_gear as GR
 from ..core import lifting_hang as HG
 from ..core import lifting_library as LL
 from ..core import lifting_shapes as SH
+from ..core import lifting_snap as SN
 from ..core import lifting_wrap as CW
 from ..core import units_text as ut
 from . import build, gear_lug, lifting, logic, swing
@@ -889,10 +890,66 @@ def _key(scene, load) -> list:
         key.append("lugs")             # task 0825a: a hang from before it ended in the box's face, not in a lug
     if _two_shackled(load):
         key.append("two shackled legs")    # task 0816: a hang from before it rated such a set too mildly – out of date
+    pins = _pins(load)
+    if pins:                           # task 0833b: a hang from before it took these shackles as pulled straight
+        key.append(["pins", pins])
     stamp = project_stamp(scene)
     if stamp:                          # task 0607: a changed project copy (Use the new one) marks the hang out of date
         key.append([list(x) for x in stamp])
     return key
+
+
+def _pins(load) -> list:
+    """Task 0833b: [the lift point's name, its hole's axis in its part's own coordinates] of every point in a known hole."""
+    out = []
+    for p in load.points:
+        a = HK.hole_axis(p)
+        if a is not None:
+            a = np.linalg.inv(np.asarray(logic.world(p.obj), float)[:3, :3]) @ a
+            out.append([p.name, [round(abs(float(x)), 3) for x in a / np.linalg.norm(a)]])
+    return out
+
+
+def _point_shackles(load) -> dict:
+    """{lift point's name: its shackle (``lifting_snap.Shackle``)} – the set's own at each end, or the picked one at all."""
+    look = lookup()
+    g = set_of(load)
+    if g is None:
+        data = look(load.shackle) if load.shackle else None
+        return {p.name: SN.Shackle.of_item(data) for p in load.points} if data else {}
+    from ..core import lifting_set as LS
+    f = LS.flatten(g)
+    out = {}
+    for p in load.points:
+        if not p.node or f.node(p.node) is None:
+            continue
+        for x in LS.path_up(f, p.node)[1:]:
+            if f.kind(x) in LS.SLINGS:
+                break
+            if f.kind(x) == "shackle":
+                out[p.name] = SN.shackle_of_node(f.node(x), look)
+                break
+    return out
+
+
+def side_pulls(load, h, used) -> dict:
+    """Task 0833b: {leg: (degrees its shackle is pulled out of its bow's plane, the share of its WLL left, its own WLL
+    kg)} as the load hangs, by the sum of Put on the load (``lifting_snap.side_pull``). Not for a point whose hole is not
+    known, nor for a box's own lug (it stands square to its leg)."""
+    turned = np.asarray(h.poses[0], float)[:3, :3]
+    legs = {lg.name: lg for lg in h.legs}
+    sh = _point_shackles(load)
+    out = {}
+    for p, a, lug in zip(load.points, used["axes"], used["lugs"]):
+        lg, s = legs.get(p.name), sh.get(p.name)
+        if a is None or lug is not None or lg is None:
+            continue
+        pull = np.asarray(lg.top, float) - np.asarray(lg.bottom, float)
+        if s is not None:
+            out[p.name] = (*SN.side_pull(turned @ a, pull, s.side_table), s.wll)
+        elif set_of(load) is None or not p.node:       # not picked yet, or not known which: the makers' usual table
+            out[p.name] = (*SN.side_pull(turned @ a, pull), None)
+    return out
 
 
 def _shackle_that_fits(load, force_kg: float):
@@ -907,12 +964,12 @@ def _shackle_that_fits(load, force_kg: float):
     return next((x for x in bigger if gear(x.path).inside_width >= 1.1 * d), bigger[-1])
 
 
-def _auto_gear(load, h, mass) -> bool:
+def _auto_gear(load, h, used) -> bool:
     """Gear not picked yet: the smallest built-in chain sling and shackle that cover the legs' planned forces. True when
     a sling set was picked."""
     if set_of(load) is not None:                        # task 0546: the set is the gear
         return False
-    new = False
+    new, mass = False, used["mass"]
     if not load.sling:
         legs = len([lg for lg in h.legs if lg.at_hook]) if len(h.poses) == 1 else 2
         f = max(HG.design_force(h, lg, mass, MODES[load.leg_mode]) for lg in h.legs) / core.G
@@ -921,7 +978,9 @@ def _auto_gear(load, h, mass) -> bool:
             load["sling"] = it.path
             new = True
     if not load.shackle:
-        f = max(HG.design_force(h, lg, mass, MODES[load.leg_mode]) for lg in h.legs) / core.G
+        side = side_pulls(load, h, used)                # task 0833b: big enough for its side pull too
+        f = max(HG.design_force(h, lg, mass, MODES[load.leg_mode]) / max(side[lg.name][1] if lg.name in side else 1.0, 0.1)
+                for lg in h.legs) / core.G
         it = _shackle_that_fits(load, f)
         if it is not None:
             load["shackle"] = it.path
@@ -958,18 +1017,20 @@ def results(scene, h, used, load) -> dict:
     rows = HG.checks(h, mass, leg_wll=sling.wll if sling and not sling.problems else None,
                      shackle_wll=shackle.wll if shackle and not shackle.problems else None,
                      mode=MODES[load.leg_mode], spreader_wll=sp.wll if sp is not None else None,
-                     spreader_mass=sp.mass if sp is not None else 0.0)
+                     spreader_mass=sp.mass if sp is not None else 0.0, sides=side_pulls(load, h, used))
+    side = side_pulls(load, h, used)
     own, _reds = own_rows(load, h, used, scene)          # task 0607: one row for an own item (its parts: the red ones)
     return {
         "key": _key(scene, load),
         "legs": [{"name": lg.name, "force": lg.force, "angle": lg.angle, "taut": lg.taut, "at_hook": lg.at_hook,
                   "length": lg.length, "planned": HG.design_force(h, lg, mass, MODES[load.leg_mode]),
+                  **({"side_share": side[lg.name][1]} if lg.name in side and not (sp and lg.at_hook) else {}),
                   **_top_of(used, lg)} for lg in h.legs],
         **_in_hook(used["held"]),
         "tilt": h.tilts[0], "problems": list(h.problems), "notes": list(h.notes), "mass": mass,
         "rigging": rigging_mass(load),
         "checks": [{"check": r.check, "title": r.title, "status": r.status, "use": r.use, "message": r.message,
-                    "words": r.words,
+                    "words": r.words, **({"side": r.details["side"]} if r.details.get("side") else {}),
                     "parts": [{"title": p.title, "status": p.status, "use": p.use, "message": p.message}
                               for p in r.parts]} for r in rows] + own + _unit_rows(used["held"]),
     }
@@ -1244,6 +1305,9 @@ def ignored(scene, load) -> set:
         names.add(load.box.name)
     for c in lifting.plan(scene).cranes:
         if c.root is not None:
+            if c.in_ship:                             # task 0858b: the ship's deck round it is a surface like any
+                names.update(o.name for o in lifting.crane_objects(scene, c))
+                continue
             names.add(c.root.name)
             names.update(o.name for o in tree.descendants(c.root))
     names.update(o.name for o in scene.objects if o.get(TAG) or o.get("fr_cog") or o.name.startswith(HANG))
@@ -1346,7 +1410,7 @@ def rigging_height(scene, crane, load) -> tuple[float, str]:
     was = load.sling, load.shackle
     try:
         h, used = solve(scene, crane, load)
-        if h.ok and _auto_gear(load, h, used["mass"]):  # task 0813: with the gear Hang will pick (its link counts)
+        if h.ok and _auto_gear(load, h, used):          # task 0813: with the gear Hang will pick (its link counts)
             h, used = solve(scene, crane, load)
     except (ValueError, RuntimeError, lifting.LR.ReachError):
         h = None
@@ -1385,7 +1449,7 @@ def hang(scene, crane, load) -> object:
     if not h.ok:
         raise ValueError(h.problems[0])
     was = load.sling, load.shackle
-    if _auto_gear(load, h, used["mass"]):               # task 0813: the picked gear's own link hangs in the hook
+    if _auto_gear(load, h, used):                       # task 0813: the picked gear's own link hangs in the hook
         h, used = solve(scene, crane, load)
     try:
         return _hang(scene, crane, load, h, used)

@@ -327,6 +327,22 @@
    "code": "2761ca7e72396bf1"
   },
   {
+   "id": "lifting.place_numbers",
+   "title": "Lifting plan: radius, capacity and use beside the mouse",
+   "since": "0.2.689",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The built-in AT-40 beside a box load: the numbers Place… and Set-down point… show at a point are the plan's own (the same crane use as the panel after Above the load); a point far outside is out of reach",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_place_numbers",
+   "code": "a1fc2e49fec70937"
+  },
+  {
    "id": "lifting.setup",
    "title": "Lifting plan: set up an own crane from its STEP",
    "since": "0.2.161",
@@ -581,6 +597,38 @@
    "limit": 0.0,
    "fn": "lifting_two_hooks",
    "code": "1174012841f94ef6"
+  },
+  {
+   "id": "lifting.deck_cranes",
+   "title": "Lifting plan: two cranes on a ship's deck",
+   "since": "0.2.685",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "An A-frame over the stern and a knuckle-boom crane at the side of the app's own vessel: both belong to her, the A-frame's hook keeps its height while the frame tilts 60° (the winch pays out), Propose from the ship finds the A-frame as a no-go area and the slew inside it is said, a higher wave height gives a lower capacity; with vessel motion on both cranes move with her",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_deck_cranes",
+   "code": "cce04f68d5e294cb"
+  },
+  {
+   "id": "lifting.ship_own_cranes",
+   "title": "Lifting plan: a vessel's own cranes set up",
+   "since": "0.2.685",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The small test workboat's model with an A-frame and a knuckle-boom crane drawn on it: both set up with Set up a crane's own buttons (Stands on: A vessel; the winch drum; load per tilt; a chart with wave heights), Check, then This is a crane of this vessel; both read a capacity, and removing one leaves every part of the ship",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_ship_own_cranes",
+   "code": "e5ac763b5a8c8ba1"
   },
   {
    "id": "lifting.path",
@@ -1242,6 +1290,22 @@
    "code": "a1f0341f9ed20d2d"
   },
   {
+   "id": "joints.ready",
+   "title": "Ready joints: ball, universal, screw, shaft, flat face, pin in a slot",
+   "since": "0.2.688",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The six ready joints are made on the test model from the clicks a user makes and put in 40 positions: every part stands where its real machine would hold it; one is taken apart and one removed, nothing jumps",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_ready",
+   "code": "f5694d3909a36e60"
+  },
+  {
    "id": "joints.mechanism",
    "title": "Mechanisms: scissor lift height, slider-crank",
    "since": "0.2.26",
@@ -1546,6 +1610,22 @@
    "code": "59da9c5dd1a7b48a"
   },
   {
+   "id": "cables.wheel_side",
+   "title": "Draw cable route: the wheel on the wrong side is found, a sheave's side is that sheave",
+   "since": "0.2.685",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lay-line test model with its guide sheave clicked on its top, two clicks before the place where the cable then runs into a tensioner: the app names the guide sheave, and on its other side the route goes free. A click on the sheave's flat side takes the sheave, not the end of the cable (task 0851e)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_wheel_side",
+   "code": "9326a1730b647320"
+  },
+  {
    "id": "motion.moving_cable",
    "title": "A cable on a moving part: kept tight, hung on, let go, settles",
    "since": "0.2.95",
@@ -1642,6 +1722,54 @@
    "code": "264cde31e8e377f1"
   },
   {
+   "id": "motion.ground_cables",
+   "title": "Five cables from the ground into the ground",
+   "since": "0.2.682",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented machine with five lanes: five cables of three thicknesses set up by clicks on their wheels and one guide, a drive over a beach with a bend while the guide goes to two depths; every cable lies still on the ground and in its slot, is drawn on its line, turns its wheel, and Stop lays them over the machine where it stands",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_ground_cables",
+   "code": "39ac9a9319535a8a"
+  },
+  {
+   "id": "motion.vehicle_presets",
+   "title": "A vehicle preset, and a crane ready for the road",
+   "since": "0.2.682",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The app's own preset set up on the test truck, saved as a preset of your own and read back; the 50 t all-terrain crane made ready for the road with one button (legs in, boom down), set to On site and driven 2 m slantwise with crab steering",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_vehicle_presets",
+   "code": "6d9404cfaa46d5d2"
+  },
+  {
+   "id": "motion.vehicle_drive",
+   "title": "A car drives a figure of eight: its wheels steer and roll without slipping",
+   "since": "0.2.682",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test car is set up on its wheels and drives along a painted eight. Every wheel is followed picture by picture: its rim must go exactly as far as its middle, its front wheels must steer both ways, Stop puts everything back; rendered small (processor, draft): judge the turned front wheels",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_vehicle_drive",
+   "code": "097551861349d46f"
+  },
+  {
    "id": "motion.vehicle_ride",
    "title": "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs",
    "since": "0.2.664",
@@ -1656,6 +1784,22 @@
    "limit": 0.0,
    "fn": "motion_vehicle_ride",
    "code": "2684d0f9a3613e2b"
+  },
+  {
+   "id": "motion.vehicle_tyres",
+   "title": "A truck on soft tyres: a flat under each tyre, motion blur while it drives",
+   "since": "0.2.691",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test truck drives past on soft tyres and brakes. Every tyre is read back from Blender: it must stand flat on the road and not in it. One picture is made without and one with the motion blur (processor, draft) and timed; Stop must leave nothing behind. Judge the flats, the walls beside them and the rims",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_vehicle_tyres",
+   "code": "abc24908d05ce7bf"
   },
   {
    "id": "motion.track_drive",
@@ -1799,7 +1943,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "machining_waycover",
-   "code": "df694fac000f58b0"
+   "code": "d95d781a9c56a292"
   },
   {
    "id": "machining.waycover_two",
@@ -2121,7 +2265,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "user_keys",
-   "code": "dfacf3f76efd2959"
+   "code": "ea5bbc51f9d5e4e0"
   },
   {
    "id": "motion.drive_live",
@@ -2142,6 +2286,24 @@
    "code": "bf6e1f763b3656e9"
   },
   {
+   "id": "motion.drive_device",
+   "title": "Drive with a controller: a made-up one drives and is pulled out; is a real one there?",
+   "since": "0.2.682",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "A made-up game controller drives the tool trolley and is pulled out on the way: its axes go to 0 and the arrow keys go on. Then says which real controllers this PC has – none is no fault",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_drive_device",
+   "code": "a85c800b43f718b7"
+  },
+  {
    "id": "motion.soil",
    "title": "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved",
    "since": "0.2.676",
@@ -2158,6 +2320,40 @@
    "code": "fda2e2aee7e0feff"
   },
   {
+   "id": "motion.test_drive",
+   "title": "Test drive: every vehicle on a drive ground, driven with made keys and a made-up controller",
+   "since": "0.2.693",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "Each vehicle of Test drive… in a new project (the first on the drive ground, the others on the flat yard): it stands at the start and drives 20 m, half with keys and half with a made-up controller; the seconds until one can drive",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_test_drive",
+   "code": "65210b4f904d24b8"
+  },
+  {
+   "id": "motion.drive_live_wheels",
+   "title": "Drive the car yourself: its wheels move while it is driven, and the film shows the same",
+   "since": "0.2.691",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Made arrow keys drive the test car over a deck of planks that do not lie level: its wheels roll, steer and follow the planks at once. The take is built and every wheel compared with what was seen: within 5 mm and 1°. How long a picture takes is measured",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_drive_live_wheels",
+   "code": "b0a9e76ba9169a5a"
+  },
+  {
    "id": "animation.hand_keys",
    "title": "Your own key with I, kept by Build; Show its keys",
    "since": "0.2.385",
@@ -2171,7 +2367,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "hand_keys",
-   "code": "0415ca89c4a5036c"
+   "code": "ec4c282b097786e0"
   },
   {
    "id": "animation.together",
@@ -2188,6 +2384,22 @@
    "limit": 0.0,
    "fn": "steps_together",
    "code": "3e65d090ede09f97"
+  },
+  {
+   "id": "animation.real_speed",
+   "title": "Steps as fast as the real machine",
+   "since": "0.2.684",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856e: the boom 0.5 rad at 20 °/s takes 1.43 s at a steady speed and 1.69 s with ramps (Motion: Machine), and is never faster in the built film; another real speed changes the length at once and the step after it follows; a shorter time you type is kept and the step says 'Faster than real'; a step that starts from the state before begins where that one ends",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "real_speed_line",
+   "code": "688863e3e1174c7c"
   },
   {
    "id": "animation.edits_kept",
@@ -3557,13 +3769,45 @@
     "full"
    ],
    "requires": [],
-   "what": "The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built film: the camera follows at once, without a Build",
+   "what": "The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built film: the camera follows at once, without a Build. The ten picture tiles are there, and a move added at the playhead goes in",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "camera_moves_line",
-   "code": "40d41424fdbaef52"
+   "code": "3d2fcf6b4111bad3"
+  },
+  {
+   "id": "web3d.wake",
+   "title": "Web 3D model: the wake on the page, and none of it without the tick",
+   "since": "0.2.682",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0844a: a workboat (test model) sails ahead at 8 knots, then stops in a film: saved as a web 3D page with the tick Wake and without. The page with it must hold her trail and add at most 0.5 MB, the one without nothing of it; opened in Edge or Chrome when the PC has one, the page must draw the water with no error and have a button Wake beside Sea",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_wake_line",
+   "code": "f5bedbb2766c7c5e"
+  },
+  {
+   "id": "web3d.sail",
+   "title": "Web 3D model: a vessel that sails and things that float on the page",
+   "since": "0.2.688",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0844b: a workboat (test model) sails past three floating containers: saved as a web 3D page with the tick Sailing vessels and without. On the page with it every part must stand within 1 cm of where the app has it at five moments, the page without must hold nothing of it; opened in Edge or Chrome when the PC has one, the page must draw it with no error and have a button Sailing vessels",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_sail_line",
+   "code": "9fa8051626d7219d"
   },
   {
    "id": "camera.curve",
@@ -3994,7 +4238,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "queue_schemes",
-   "code": "69132a613bdf55a8"
+   "code": "0325b4b1f36f9465"
   },
   {
    "id": "queue.eevee",
@@ -4172,6 +4416,24 @@
    "limit": 0.0,
    "fn": "queue_one_queue",
    "code": "f8f155aa90feffea"
+  },
+  {
+   "id": "queue.server",
+   "title": "Render on a server of your own: set up, words when it is not there, a picture there and back",
+   "since": "0.2.689",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "Task 0878b: a small render server is started on this PC, reachable from this PC only, in the check's own folder (your own server and key are not touched). A wrong key is said in words; the right one says how many graphics cards it has and that it has this version of the app; with Render on: The server a picture of the crane goes there, is rendered by a second copy of the app and comes back, and nothing of it stays there; switched off it is said in words; Remove deletes the key",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "queue_server",
+   "code": "92cf89fa168e0bfd"
   },
   {
    "id": "app.layout",
@@ -4415,7 +4677,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "place_move",
-   "code": "d021f5e1010a4ff0"
+   "code": "b8f101db3d9a19af"
   },
   {
    "id": "place.ground_drag",
@@ -4841,13 +5103,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (15 steps: Find joints, joints, the review, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
+   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (17 steps: Find joints, joints, the review, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "f2e0c6cb575835a0"
+   "code": "e16ed31eaa944818"
   },
   {
    "id": "app.lesson_lay",
@@ -5023,7 +5285,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "assets_use_new",
-   "code": "814b440d40078f43"
+   "code": "852c4acfc553df30"
   },
   {
    "id": "panel.two",
@@ -5512,6 +5774,22 @@
    "code": "48b877cc9f62eff1"
   },
   {
+   "id": "anim.more_rows",
+   "title": "More rows on the time line: a row for everything in the film",
+   "since": "0.2.692",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856f: a film with a pose, two cameras, two joints at the same time and a title card – on the app's low time line not all of it shows and a drag names the button; at the height More rows gives, every row stands there with its name, at 100, 125, 150 and 200 % text size and never over half the window",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "anim_more_rows",
+   "code": "49fe2e3fe57c062c"
+  },
+  {
    "id": "anim.add_list",
    "title": "Add to the animation: a film from plain clicks",
    "since": "0.2.671",
@@ -5542,6 +5820,22 @@
    "limit": 0.0,
    "fn": "anim_film_things",
    "code": "3523173a52121867"
+  },
+  {
+   "id": "anim.add_drag",
+   "title": "Rows of Add to the animation dragged onto the time line",
+   "since": "0.2.688",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856d: four poses and two cameras dragged from the list to their moments make the same film as six clicks; nothing is written before the release; on a key the words say what goes; let go beside the time line nothing happens; a mouse move beside 60 keys",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "anim_add_drag",
+   "code": "c24bd1539e19abd6"
   },
   {
    "id": "assets.picker",
@@ -5672,6 +5966,22 @@
    "code": "393b4987813ec60d"
   },
   {
+   "id": "scene.load_swings",
+   "title": "A crane's load swings when it stops",
+   "since": "0.2.686",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "An overhead crane runs over the test mill and stops: its hook swings on (Lively up to 8°, Calm up to 3°, None not at all), the falls of rope lean with it and stay on the block's sheaves; a picture of the widest swing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "load_swings",
+   "code": "a1f594d7ed9facfe"
+  },
+  {
    "id": "maker.plan",
    "title": "Surroundings maker: a floor plan under the floor (PDF and DXF)",
    "since": "0.2.458",
@@ -5759,13 +6069,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Workshop, More, 6 Cranes: Add crane in the made-up hall round the test mill – 10 t with two girders by the hall's size, on brackets, as wide and high as fits; its capacity changed to 16 t and back, the hall's eaves raised 1 m: the rail goes up 1 m, the same joints stay; Lift and move from the roller door to over the mill; rendered small from inside (processor, draft): judge the bridge across the hall on its rails, the hook hanging over the mill, the lamps above the crane",
+   "what": "Fresing > Surroundings maker…, Workshop, More, 6 Cranes: Add crane in the made-up hall round the test mill – 10 t with two girders by the hall's size, on brackets, as wide and high as fits; its capacity changed to 16 t and back, the hall's eaves raised 1 m: the rail goes up 1 m, the same joints stay, Lift and move is made again; it goes from the roller door to over the mill; rendered small from inside (processor, draft): judge the bridge across the hall on its rails, the hook hanging over the mill, the lamps above the crane",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "maker_crane",
-   "code": "9eb084e5f3b2be6c"
+   "code": "286648fe9409db11"
   },
   {
    "id": "lifting.own_gear_use",
@@ -6134,6 +6444,22 @@
    "limit": 0.0,
    "fn": "maker_beach",
    "code": "2a1bc86e0f470d45"
+  },
+  {
+   "id": "scene.car_parks",
+   "title": "Car parks: bays on a deck of your own model, a car park, a multi-storey",
+   "since": "0.2.686",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small (processor, draft): judge the cars between the lines, none on the pontoon's hatch, the slats of the multi-storey",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_car_parks",
+   "code": "977e92bb08bc3782"
   },
   {
    "id": "app.client_pin",
@@ -6815,7 +7141,7 @@
    "not_shown": "The demo's video rendered in full (render it from the queue: 7 Render queue)",
    "limit": 0.0,
    "fn": "heavy_demo",
-   "code": "2d1cd6c73f0d1237"
+   "code": "73548f1962f19f82"
   },
   {
    "id": "heavy.mesh",
@@ -7703,6 +8029,7 @@
   "Cancelled",
   "DATA",
   "DECALS",
+  "DECK",
   "F",
   "FACES",
   "FINISHES",
@@ -7734,6 +8061,7 @@
   "PATHS",
   "PLATFORMS",
   "Q",
+  "READY_JOINTS",
   "RING_LIFT",
   "SAME_PARTS",
   "SEA_CABLE",
@@ -7803,10 +8131,12 @@
   "_wx",
   "_xv_drag_from_window",
   "_yard_ground",
+  "anim_add_drag",
   "anim_add_list",
   "anim_bars",
   "anim_film_things",
   "anim_key_bars",
+  "anim_more_rows",
   "anim_presets",
   "anim_xview",
   "animation_back_to_cad",
@@ -7863,12 +8193,14 @@
   "assets_use_new",
   "backups_after_a_crash",
   "backups_makes_one",
+  "build_parts",
   "cables_along",
   "cables_big_part",
   "cables_grip",
   "cables_lay_line",
   "cables_lay_route",
   "cables_second_end",
+  "cables_wheel_side",
   "cables_wheels_at_sea",
   "cables_whole_winch",
   "camera_curve",
@@ -7913,6 +8245,7 @@
   "joints_follow_curve",
   "joints_limits",
   "joints_mechanism",
+  "joints_ready",
   "joints_rotate",
   "joints_show",
   "joints_sits_on",
@@ -7924,6 +8257,7 @@
   "libraries_start",
   "libraries_travel_check",
   "lifting_crawlers",
+  "lifting_deck_cranes",
   "lifting_gear_fold",
   "lifting_gear_real",
   "lifting_gear_window",
@@ -7942,9 +8276,11 @@
   "lifting_own_gear_use",
   "lifting_path",
   "lifting_place",
+  "lifting_place_numbers",
   "lifting_plan",
   "lifting_reeve",
   "lifting_setup",
+  "lifting_ship_own_cranes",
   "lifting_sling_table",
   "lifting_truck_cranes",
   "lifting_two_hooks",
@@ -7954,6 +8290,7 @@
   "lifting_wrap_spreader",
   "lifting_zones",
   "line",
+  "load_swings",
   "look_modes",
   "looks_adjust",
   "looks_condition",
@@ -8013,13 +8350,16 @@
   "motion_doublearm",
   "motion_drawn",
   "motion_drive",
+  "motion_drive_device",
   "motion_drive_live",
+  "motion_drive_live_wheels",
   "motion_exploded_views",
   "motion_fade",
   "motion_flex",
   "motion_flex_avoid",
   "motion_flex_kinds",
   "motion_gcode",
+  "motion_ground_cables",
   "motion_hose_clash",
   "motion_hover",
   "motion_lay_window",
@@ -8034,11 +8374,15 @@
   "motion_soil",
   "motion_spool",
   "motion_swivel",
+  "motion_test_drive",
   "motion_toolchange",
   "motion_track_drive",
   "motion_track_sets",
   "motion_tracks",
+  "motion_vehicle_drive",
+  "motion_vehicle_presets",
   "motion_vehicle_ride",
+  "motion_vehicle_tyres",
   "motion_vehicles",
   "online_allow",
   "outputs_customer",
@@ -8077,11 +8421,13 @@
   "queue_one_queue",
   "queue_safe_end",
   "queue_schemes",
+  "queue_server",
   "queue_stop_one",
   "queue_time_test",
   "queue_video",
   "queue_video_whole",
   "queue_words",
+  "real_speed_line",
   "render_cpu",
   "render_eevee",
   "render_gpu",
@@ -8096,6 +8442,7 @@
   "scene_bg_workshop",
   "scene_blur",
   "scene_camera_names",
+  "scene_car_parks",
   "scene_float",
   "scene_float_hits",
   "scene_format_fit",
@@ -8190,11 +8537,13 @@
   "web3d_milling",
   "web3d_moving",
   "web3d_multi_lift",
+  "web3d_sail_line",
   "web3d_sea_type",
   "web3d_small",
   "web3d_surroundings",
   "web3d_under",
   "web3d_units",
+  "web3d_wake_line",
   "web3d_welds",
   "web3d_workshop",
   "workspace_essentials",
@@ -8222,6 +8571,7 @@
    "faces.painted",
    "faces.undo",
    "lifting.place",
+   "lifting.place_numbers",
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",
@@ -8238,6 +8588,8 @@
    "lifting.multi_window",
    "lifting.reeve",
    "lifting.two_hooks",
+   "lifting.deck_cranes",
+   "lifting.ship_own_cranes",
    "lifting.path",
    "lifting.zones",
    "lifting.plan",
@@ -8279,6 +8631,7 @@
    "motion.platform",
    "joints.follow_curve",
    "joints.closed_ring",
+   "joints.ready",
    "joints.mechanism",
    "motion.flex",
    "motion.drawn",
@@ -8298,13 +8651,18 @@
    "cables.big_part",
    "cables.along",
    "cables.second_end",
+   "cables.wheel_side",
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
    "motion.vehicles",
    "motion.made_chains",
    "motion.track_sets",
+   "motion.ground_cables",
+   "motion.vehicle_presets",
+   "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -8335,9 +8693,13 @@
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",
+   "motion.drive_device",
    "motion.soil",
+   "motion.test_drive",
+   "motion.drive_live_wheels",
    "animation.hand_keys",
    "animation.together",
+   "animation.real_speed",
    "animation.edits_kept",
    "states.poses",
    "motion.exploded_views",
@@ -8424,6 +8786,8 @@
    "scene.turntable",
    "camera.path",
    "camera.moves",
+   "web3d.wake",
+   "web3d.sail",
    "camera.curve",
    "video.finishing",
    "video.cards",
@@ -8460,6 +8824,7 @@
    "render.pace",
    "queue.safe_end",
    "queue.one_queue",
+   "queue.server",
    "app.layout",
    "app.editors",
    "files.model_name",
@@ -8539,8 +8904,10 @@
    "libraries.blendkit",
    "anim.bars",
    "anim.key_bars",
+   "anim.more_rows",
    "anim.add_list",
    "anim.film_things",
+   "anim.add_drag",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
@@ -8549,6 +8916,7 @@
    "make.parts_list",
    "make.instructions",
    "scene.overhead_crane",
+   "scene.load_swings",
    "maker.plan",
    "maker.workshop",
    "maker.looks",
@@ -8578,6 +8946,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -8647,6 +9016,12 @@
    "motion.drive_live": [
     "import.crane"
    ],
+   "motion.drive_device": [
+    "import.crane"
+   ],
+   "motion.test_drive": [
+    "import.crane"
+   ],
    "render.gpu": [
     "import.crane"
    ],
@@ -8690,6 +9065,9 @@
     "import.crane"
    ],
    "queue.one_queue": [
+    "import.crane"
+   ],
+   "queue.server": [
     "import.crane"
    ],
    "files.model_name": [
@@ -8817,6 +9195,7 @@
     "faces.painted",
     "faces.undo",
     "lifting.place",
+    "lifting.place_numbers",
     "lifting.setup",
     "lifting.hook",
     "lifting.hang",
@@ -8833,6 +9212,8 @@
     "lifting.multi_window",
     "lifting.reeve",
     "lifting.two_hooks",
+    "lifting.deck_cranes",
+    "lifting.ship_own_cranes",
     "lifting.path",
     "lifting.zones",
     "lifting.plan",
@@ -8874,6 +9255,7 @@
     "motion.platform",
     "joints.follow_curve",
     "joints.closed_ring",
+    "joints.ready",
     "joints.mechanism",
     "motion.flex",
     "motion.drawn",
@@ -8893,13 +9275,18 @@
     "cables.big_part",
     "cables.along",
     "cables.second_end",
+    "cables.wheel_side",
     "motion.moving_cable",
     "motion.swivel",
     "motion.tracks",
     "motion.vehicles",
     "motion.made_chains",
     "motion.track_sets",
+    "motion.ground_cables",
+    "motion.vehicle_presets",
+    "motion.vehicle_drive",
     "motion.vehicle_ride",
+    "motion.vehicle_tyres",
     "motion.track_drive",
     "motion.hose_clash",
     "motion.gcode",
@@ -8930,9 +9317,13 @@
     "motion.drive",
     "animation.user_keys",
     "motion.drive_live",
+    "motion.drive_device",
     "motion.soil",
+    "motion.test_drive",
+    "motion.drive_live_wheels",
     "animation.hand_keys",
     "animation.together",
+    "animation.real_speed",
     "animation.edits_kept",
     "states.poses",
     "motion.exploded_views",
@@ -9019,6 +9410,8 @@
     "scene.turntable",
     "camera.path",
     "camera.moves",
+    "web3d.wake",
+    "web3d.sail",
     "camera.curve",
     "video.finishing",
     "video.cards",
@@ -9055,6 +9448,7 @@
     "render.pace",
     "queue.safe_end",
     "queue.one_queue",
+    "queue.server",
     "app.layout",
     "app.editors",
     "files.model_name",
@@ -9134,8 +9528,10 @@
     "libraries.blendkit",
     "anim.bars",
     "anim.key_bars",
+    "anim.more_rows",
     "anim.add_list",
     "anim.film_things",
+    "anim.add_drag",
     "assets.picker",
     "assets.poly_haven",
     "assets.ambientcg",
@@ -9144,6 +9540,7 @@
     "make.parts_list",
     "make.instructions",
     "scene.overhead_crane",
+    "scene.load_swings",
     "maker.plan",
     "maker.workshop",
     "maker.looks",
@@ -9173,6 +9570,7 @@
     "scene.water",
     "maker.generate",
     "maker.beach",
+    "scene.car_parks",
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
@@ -9285,6 +9683,7 @@
     "tour.water_edge",
     "tour.moving_water",
     "tour.outdoor_beach",
+    "tour.car_parks",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -9312,10 +9711,12 @@
     "tour.fade",
     "tour.camera",
     "tour.ride_whole",
+    "tour.real_speed",
     "tour.step_bars",
     "tour.key_bars",
     "tour.add_list",
     "tour.film_things",
+    "tour.add_drag",
     "tour.hand_key",
     "tour.camera_curve",
     "tour.camera_moves",
@@ -9330,6 +9731,7 @@
     "tour.cams",
     "tour.track_make",
     "tour.platform",
+    "tour.ready_joints",
     "tour.digging_chain_make",
     "tour.mechanism",
     "tour.ring_lift",
@@ -9355,13 +9757,20 @@
     "tour.vehicle_truck",
     "tour.vehicle_ride_car",
     "tour.track_sets",
+    "tour.ground_cables",
+    "tour.vehicle_preset",
     "tour.vehicle_ride_truck",
+    "tour.crane_road",
+    "tour.vehicle_tyres",
     "tour.sea_cable",
     "tour.along",
+    "tour.vehicle_drive_car",
     "tour.lay_line",
     "tour.sea_floor",
+    "tour.vehicle_drive_live",
     "tour.lay_window",
     "tour.lay_touchdown",
+    "tour.vehicle_drive_truck",
     "tour.lay_whole",
     "tour.vessel_work",
     "tour.float_let_go",
@@ -9395,11 +9804,14 @@
     "tour.lifting_two_hooks",
     "tour.lifting_wrap_across",
     "tour.lifting_multi_window",
+    "tour.deck_cranes",
     "tour.lifting_own_gear",
+    "tour.deck_crane_areas",
     "tour.lifting_path",
     "tour.lifting_zones",
     "tour.lifting_plan",
     "tour.crane_setup",
+    "tour.ship_own_cranes",
     "tour.lifting_make",
     "tour.condition",
     "tour.clash",
@@ -9424,7 +9836,9 @@
     "tour.parts_library",
     "tour.drive_live",
     "tour.soil",
+    "tour.drive_device",
     "tour.soil_hand",
+    "tour.test_drive",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -9439,6 +9853,7 @@
     "tour.overhead_crane",
     "tour.maker_crane",
     "tour.maker_doors",
+    "tour.load_swings",
     "tour.doors_page",
     "tour.find_joints",
     "tour.find_joints_left",
@@ -9483,6 +9898,7 @@
     "tour.queue",
     "tour.startlater",
     "tour.render_pace",
+    "tour.renderserver",
     "tour.schemes",
     "tour.shapes",
     "tour.quicklook",
@@ -9494,7 +9910,9 @@
     "tour.web3d",
     "tour.web3d_env",
     "tour.web3d_sea",
+    "tour.web3d_wake",
     "tour.web3d_quay",
+    "tour.web3d_sail",
     "tour.web3d_light",
     "tour.house",
     "tour.house_toolbox",
@@ -9557,6 +9975,7 @@
    "faces.painted",
    "faces.undo",
    "lifting.place",
+   "lifting.place_numbers",
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",
@@ -9573,6 +9992,8 @@
    "lifting.multi_window",
    "lifting.reeve",
    "lifting.two_hooks",
+   "lifting.deck_cranes",
+   "lifting.ship_own_cranes",
    "lifting.path",
    "lifting.zones",
    "lifting.plan",
@@ -9614,6 +10035,7 @@
    "motion.platform",
    "joints.follow_curve",
    "joints.closed_ring",
+   "joints.ready",
    "joints.mechanism",
    "motion.flex",
    "motion.drawn",
@@ -9633,13 +10055,18 @@
    "cables.big_part",
    "cables.along",
    "cables.second_end",
+   "cables.wheel_side",
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
    "motion.vehicles",
    "motion.made_chains",
    "motion.track_sets",
+   "motion.ground_cables",
+   "motion.vehicle_presets",
+   "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -9670,9 +10097,13 @@
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",
+   "motion.drive_device",
    "motion.soil",
+   "motion.test_drive",
+   "motion.drive_live_wheels",
    "animation.hand_keys",
    "animation.together",
+   "animation.real_speed",
    "animation.edits_kept",
    "states.poses",
    "motion.exploded_views",
@@ -9759,6 +10190,8 @@
    "scene.turntable",
    "camera.path",
    "camera.moves",
+   "web3d.wake",
+   "web3d.sail",
    "camera.curve",
    "video.finishing",
    "video.cards",
@@ -9795,6 +10228,7 @@
    "render.pace",
    "queue.safe_end",
    "queue.one_queue",
+   "queue.server",
    "app.layout",
    "app.editors",
    "files.model_name",
@@ -9874,8 +10308,10 @@
    "libraries.blendkit",
    "anim.bars",
    "anim.key_bars",
+   "anim.more_rows",
    "anim.add_list",
    "anim.film_things",
+   "anim.add_drag",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
@@ -9884,6 +10320,7 @@
    "make.parts_list",
    "make.instructions",
    "scene.overhead_crane",
+   "scene.load_swings",
    "maker.plan",
    "maker.workshop",
    "maker.looks",
@@ -9913,6 +10350,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",

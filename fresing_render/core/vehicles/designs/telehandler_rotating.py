@@ -139,4 +139,4 @@ def size(sp) -> Size:
     return Size(REAR - .05, x, 5.38 if up else W, 14.65 if up else 3.21)
 
 
-DESIGN = Design("telehandler_rotating", "Turning upper part, 5 t / 25 m, four outriggers", "telehandler", size, make, weight=1.5, colour="RAL 3020", waist=lambda sp: 1.2)
+DESIGN = Design("telehandler_rotating", "Turning upper part, 5 t / 25 m, four outriggers", "telehandler", size, make, offered=False, weight=1.5, colour="RAL 3020", waist=lambda sp: 1.2)

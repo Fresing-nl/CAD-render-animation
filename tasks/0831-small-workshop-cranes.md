@@ -33,7 +33,7 @@ A small workshop, down to a garage, can have a lifting crane that really fits it
 
 # 0831a – Shapes and joints (no button)
 
-**Who:** worker · **Model:** Opus · effort High (new shapes and mechanisms) · **Status:** open – waits: 0626a and 0834b merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (new shapes and mechanisms) · **Status:** done (26 Dec) · **Branch:** `claude/amazing-noether-03iamw`
 **Area:** new `core/workshop_crane_light.py`; additive in `core/workshop_crane.py` (kinds, the hand-over) and `blender/workshop_crane.py`; tests
 **Not:** the Workshop tab (0626b, 0831b) · the overhead crane's rope (0803c runs in it) · the gear window's hoists (0825c)
 
@@ -46,13 +46,13 @@ A small workshop, down to a garage, can have a lifting crane that really fits it
 7. **Pictures for the owner:** each kind smallest and largest, a person beside it, eye height; the light crane in a 6 × 3.5 × 2.6 m garage.
 
 **Done when:**
-- [ ] 200 random cranes per kind: closed solids, no part through another over the whole travel, at most 40,000 triangles
-- [ ] joints right at both limits, chain plumb, hook where `hook_point` says
-- [ ] an independent subagent that did not write it tried extreme sizes (smallest span with the largest load, 1.9 m high)
-- [ ] every kind of 0617 and 0626a: the same parts and joints as before (test)
-- [ ] the hand-over note `tasks/0831/LIGHT-API.md`
-- [ ] **the owner's OK on the pictures before queueing**
-- [ ] one green `[full run]`, report, queued with `--no-version`
+- [x] 200 random cranes per kind: closed solids, no part through another over the whole travel, at most 40,000 triangles
+- [x] joints right at both limits, chain plumb, hook where `hook_point` says
+- [x] an independent subagent that did not write it tried extreme sizes (smallest span with the largest load, 1.9 m high)
+- [x] every kind of 0617 and 0626a: the same parts and joints as before (test)
+- [x] the hand-over note `tasks/0831/LIGHT-API.md`
+- [x] **the owner's OK on the pictures before queueing**
+- [x] one green `[full run]`, report, queued with `--no-version`
 
 # 0831b – In the Workshop tab, by the room's size
 
@@ -80,4 +80,47 @@ Bends, switches and extending bridges in the track · vacuum lifters and balance
 
 ## Report – 0831a (0831b adds its own section below)
 
-_Not started._
+**Built (Opus · High), built on 0803c's branch.** No button yet (0831b).
+
+- **Three new kinds** in `core/workshop_crane_light.py`: the light crane (hung or on its own frame, one or two girders), the single track, the
+  gantry on castors; and the **chain hoist**, electric or by hand. Pillar and wall jibs start at 0.08 t and can have it up to 1 t; a jib made
+  before keeps its rope hoist, parts and joints.
+- **In Blender:** make, change from any kind to any other, copy, save, poses, lead motions, "Lift and move", load swing. The load chain
+  has real links near the camera and is a plain tube far away; the trailing cable moves with the trolley and the bridge.
+- **On the 3D web page** the chain and the trailing cable go along (the page's film, and a real browser against Blender).
+- Hand-over for 0831b: `tasks/0831/LIGHT-API.md`. Notes: `tasks/layout/0831a.md`. New for 0831b: `C.zones(c)` answers for every kind.
+
+**Measured** (4-core web machine, no graphics card)
+
+- 200 random cranes a kind (and 200 small jibs): closed solids, no part through another over the whole travel, chain plumb, hook where `hook_point`
+  says. Most triangles seen: 37,880 of 40,000 allowed. The links near the camera come on top (40 a link).
+- Older kinds: same parts, triangles and joints as before (frozen test, and 419 random cranes against the older code by the tester).
+- A garage of 6 × 3.5 × 2.6 m: 0.25 t or 0.5 t hung under the ceiling fits; hook up to 1.56 m (electric), 1.63 m (by hand).
+- `SMALL-CRANES.md`: the makers' numbers for one girder were checked, the table for two girders is new; sources in the code.
+
+**Independent tester (a subagent that did not write it):** about 850 extreme cranes, 236 changes of kind in Blender. Six faults, all fixed:
+a changed crane also changed its copy (**the overhead, jib and gantry cranes had this too**); a low, long jib's cable went through its switch
+box; a huge length stalled; 0.08 t and 3.2 t as Blender stores them were refused; two wheels overlapped with a small load on a long bridge;
+bolts nobody could see. The pictures showed a seventh: the light crane's bridge had blank capacity plates (they looked inwards). Its test stays: `tests/test_workshop_crane_light_independent.py`.
+
+**Changed on the way:** a jib's `K.start` now begins with the chain hoist; `core/web3d_doors.py` and `web/fr_doors.js` know a moving cable
+("feed"); two new derived keys (`fr_crane_draw`, `fr_crane_end`).
+
+**Pictures:** `tasks/0831/img/` (`tools/workshop_crane_light_pictures.py`). The owner's OK: 26 Dec 2026.
+
+**Runs on GitHub:** four, none red for the cranes. The first `[full run]` had one red piece twice: `tests/test_ship_frame.py` (0890a, 440 s on the web machine, no
+recorded time) overfilled its piece past 15 minutes. The second was needed for the plates; it carries the times of all 33 files that had none.
+Its own red piece, twice: `tests/test_tour_clash_5.py` (541 s, 168 s recorded; it stopped the train of 0.2.689 too). The last run
+records that time, so the file is cut over two pieces.
+
+**Open / not made**
+
+- For the lead: `tests/test_ship_frame.py` is over the 5 minutes a test file may take (0877a) and wants cutting.
+- `tests/test_chips.py::test_queue_render_shows_chips` hit its 300 s limit on GitHub once more (93 s alone on the web machine).
+
+- Castors do not swivel when the gantry rolls across.
+- On the 3D page the trailing cable's thickness varies by up to a few mm where a loop hangs steeper than when it was drawn.
+- After a change from a light crane to a single track, an old "Lift and move" keeps its row for the bridge that is gone (shown as missing).
+
+**Model:** Opus · High was right (new geometry, Blender nodes, the page).
+

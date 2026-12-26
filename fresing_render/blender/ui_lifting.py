@@ -40,6 +40,9 @@ def cog_line(cog) -> str:
 
 def readout_lines(ro, kept: bool = False) -> list:
     """The readout box's two lines: radius + hook height, then the boom (+ jib or knuckle)."""
+    if getattr(ro, "tilt", None):                            # task 0858b: an A-frame
+        return [f"Hook {ut.m(abs(ro.radius), 2)} {'outside' if ro.radius >= 0 else 'inside'} the hinges · height "
+                f"{ut.m(ro.height, 2)}", f"Frame tilted to {ut.deg(ro.boom_angle, 1)} (0° = upright)"]
     line = f"Boom {ut.m(ro.boom, 2)}{' (kept)' if kept else ''} at {ut.deg(ro.boom_angle, 1)}"
     if ro.jib:
         line += f" · jib {ut.dist(ro.jib)} at {ut.deg(ro.second_angle, 1)} to the boom"
@@ -277,6 +280,8 @@ def _draw_crane(layout, context, scene, c):
                 sp = lifting.setup(scene, c).get("outriggers")
                 if sp is not None:
                     hint(layout, context, f"The pose gives {ut.m(sp, 2)}.")
+    from . import ui_lifting_deck                    # task 0858b: what it stands on, waves, no-go areas, the winch
+    ui_lifting_deck.draw(layout, context, scene, c)
     gap(layout)
     from . import lifting_rope
     from . import lifting_hook_choice as HC
@@ -294,11 +299,18 @@ def _draw_crane(layout, context, scene, c):
         hint(layout, context, "The hoist rope is one piece: Reeve the rope runs it in its falls.")
         layout.operator("fresing.lifting_reeve", text="Reeve the rope", icon="CON_FOLLOWPATH")
     gap(layout)
+    from . import vehicle_presets                    # task 0847b
+    if vehicle_presets.road_layout(c) is not None:
+        layout.operator("fresing.crane_road", icon="AUTO")
+        gap(layout)
     from . import ops_condition                      # task 0807b: New, Slightly worn, Worn out
-    ops_condition.draw_crane(layout, c)
+    if not c.in_ship:                                 # (a crane of the ship's own model wears with her: 3 Looks)
+        ops_condition.draw_crane(layout, c)
     gap(layout)
     row = layout.row(align=True)
-    row.operator("fresing.lifting_move", text="Move…", icon="ORIENTATION_GLOBAL")
+    sub = row.row(align=True)
+    sub.active = not c.in_ship
+    sub.operator("fresing.lifting_move", text="Move…", icon="ORIENTATION_GLOBAL")
     row.operator("fresing.lifting_remove", text="Remove", icon="TRASH")
     said(layout, context, "equip", lines=2)
 
@@ -547,10 +559,10 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
             col = layout.column(align=True)
             for i, p in enumerate(ld.points):
                 part = p.obj.get("fr_name", p.obj.name) if p.obj is not None else "(part gone)"
-                col.label(text=f"{p.name}: {part}", icon="DOT")
-                row = col.row(align=True)
-                UF.prop(row, p, "length", text="Leg")
+                row = col.row(align=True)          # task 0852o: the X beside the point's name, not its leg
+                row.label(text=f"{p.name}: {part}", icon="DOT")
                 row.operator("fresing.lifting_point_remove", text="", icon="X").index = i
+                UF.prop(col, p, "length", text="Leg")
             hint(layout, context, "Leg 0 = the sling set's leg length.")
         wr = RG.wrap_rows(scene, ld)                    # task 0604e: a row per sling round a part
         if wr:
@@ -646,6 +658,10 @@ def _draw_hang(layout, context, scene, ld):
             row.alert = x["status"] == core.RED
             use = f" {x['use'] * 100:.0f} %" if x.get("use") is not None else ""
             row.label(text=f"{chk['check']} {x['title']}:{use}", icon=STATUS_ICON[x["status"]])
+            if x.get("side"):                           # task 0833b: "pulled 42° sideways: carries 70 %"
+                row = layout.row()
+                row.alert = x["status"] == core.RED
+                row.label(text=x["side"][:1].upper() + x["side"][1:], icon="BLANK1")
     hint(layout, context, f"Limits: amber from {core.DEFAULT_LIMITS.rigging * 100:.0f} % of a WLL, red above 100 %. "
                           "Within the entered gear and limits only.")
 
@@ -708,11 +724,12 @@ class FRESING_PT_lifting_hook(_Panel, bpy.types.Panel):
         for line in readout_lines(ro, bool(lifting.boom_kept(c))):
             col.label(text=line)
         gap(layout)
-        if ro.chart is not None:
+        if ro.chart is not None or (ro.tilt and ro.chart_note and ro.capacity is not None):
             wrap(layout, context, ro.chart_note, icon="INFO")
         if ro.capacity is not None:
             col = layout.column(align=True)
-            col.label(text=f"Chart row {ut.dist(ro.row)} (next longer radius)")
+            col.label(text=f"Chart row {ut.dist(ro.row)} (next longer radius)" if not ro.tilt else
+                      f"Load row {ut.angle(ro.row)} tilt")
             col.label(text=f"Capacity {_t(ro.capacity)} · gross load {_t(ro.gross)}")
             row = layout.row()
             row.scale_y = 1.4
@@ -814,7 +831,8 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
         if r is None:
             state = "Not checked yet."
         elif stale:
-            state = "Check again: ship and quay count now." if LP.older(scene) else \
+            state = ("Check again: the ship's motion counts now." if LP.older_words(scene) == LP.OLDER_SEA_WORDS else
+                     "Check again: ship and quay count now.") if LP.older(scene) else \
                 "Changed since the check: check again."
         else:
             words = LP.P.headline(LP.rows(scene))           # task 0852l: "Not entered: ground pressure", not "grey"
@@ -824,6 +842,8 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
         row.label(text=state, icon="ERROR" if stale else "INFO")
         if r is not None:
             _draw_rows(layout, context, LP.rows(scene), go=True, stale=stale)
+        if LP.SEA.on(scene):                                # task 0833d
+            wrap(layout, context, LP.SEA.said(scene), icon="INFO")
         gap(layout)
         live = LP.live_rows(scene)
         body = fold(layout, "fr_lifting_live", "Now (the pose shown)", icon="TIME", closed=True,
@@ -908,6 +928,7 @@ class FRESING_PT_lifting_zones(_Panel, bpy.types.Panel):
         col.prop(L, "show_zone")
         col.prop(L, "show_footprint")
         col.prop(L, "show_outlines")
+        col.prop(L, "show_sectors")
         col = split_props(layout)
         UF.prop(col, L, "zone_margin", text="Zone margin")
         d = LZ.live_view(scene) if L.show_ground else None
