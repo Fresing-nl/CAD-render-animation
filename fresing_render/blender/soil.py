@@ -481,7 +481,7 @@ def _lasts(slot) -> float:
 
 
 def _guide_says(name: str, slot: str, far: float) -> str:
-    more = f" and give {slot} \"Open behind\" {units.show(math.ceil(far * 10 - 1e-6) / 10, 'distance', stored='m')}" if far > 1e-3 else ""
+    more = f" and give {slot} \"Stays open\" {units.show(math.ceil(far * 10 - 1e-6) / 10, 'distance', stored='m')}" if far > 1e-3 else ""
     return (f"{name} stands in the slot that {slot} digs: as a digging part it would shovel the slot out, so it does not dig. Take it off "
             f"the list{more}")
 
@@ -528,7 +528,7 @@ def stands_in(scene, ob) -> str:
 
 
 def hold_for(scene, row, guide) -> float:
-    """Metres for "Open behind" (``slot_hold``): from the digging part's back to the back of ``guide``, the cable guide
+    """Metres for "Stays open" (``slot_hold``): from the digging part's back to the back of ``guide``, the cable guide
     or box behind it, as they stand now. 0: it does not stand in the slot."""
     n = next((k for k, (it, _ob) in enumerate(entries(scene)) if it == row), None)
     got = _slot_parts(scene).get(n)

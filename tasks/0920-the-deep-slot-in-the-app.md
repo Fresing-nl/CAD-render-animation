@@ -1,7 +1,7 @@
 # 0920 – The deep, narrow slot in the app
 
 **Started by:** lead, 26 Dec 2026 · **Group:** "Tracked machine that digs and lays cable" (0868 – 0874, 0879) · **Before everything else; ready by 1 January 2027**
-**Who:** worker · **Model:** Opus · effort High (new drawn geometry) · **Status:** running · **Branch:** `claude/sweet-wright-eyxpwf`
+**Who:** worker · **Model:** Opus · effort High (new drawn geometry) · **Status:** built, full run green, waits for the owner's OK on the clip · **Branch:** `claude/sweet-wright-eyxpwf`
 **Starts from:** `main`, then merge `claude/dazzling-maxwell-xbndru` (0874, his OK) and `claude/task-0861c-cad-render-oxwfc4` (0861c), unless they are on `main` by then; queues when both are
 **Area:** `blender/soil.py`, `soil_draw.py`, `ops_soil.py`, `ui_soil.py`, `soil_example.py`, `tour_sets/soil.py`; `core/soil.py` only for a fault; tests, PC check, guide. **Not:** `ground_cut.py` (0869b, in round 2), `paths_ground.py` (0870d), the looks (0861c), the tracks (0922)
 
@@ -62,3 +62,75 @@ Merged first: 0874 and 0861c. No new solver: `core/soil.Slot` gets its button.
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**Built (26 Dec 2026).** 4 Motion > Live ground has the box **Digs a narrow slot** for the picked part (always as high): Width, Stays open,
+Shuts within, As the soil does / Falls shut, Comes up, Heaps; Presses and Takes soil away are grey for such a part. **The chain on it** ticks a
+chain the app made from a click on one of its wheels or plates. A part that digs deep and narrow without the tick gets one line. A cable
+guide ticked as a digging part inside the slot is refused, with the reason and the metres to type. Names and script use: `tasks/0920/SLOT-APP.md`; what
+was learned: `tasks/layout/0920.md`. New: test model `test_slot.step` (an invented machine, 270 parts), `slot_example.py` (its film), tour stop
+`deep_slot`, PC-check lines `motion.slot` and `heavy.slot`, function entry, guide section with picture, two guide questions, 21 tests of the app.
+
+**The film** (web machine; dry beach through the water line, 60 m with one bend, 4 m → 10 m → 2 m → up, three cables):
+
+| Slot | Cables over its bottom, 5 / 50 / 95 % | Soil on them when shut (middle) |
+| --- | --- | --- |
+| 4 m | −1.3 / −0.3 / +0.7 cm | 3.9 m |
+| 8 m, going down | −2.6 / −0.6 / +1.7 cm | 7.8 m |
+| 10 m | −1.1 / −0.5 / +1.2 cm | 8.6 m (part of it still open) |
+| first steep metres (0.5 – 2.6 m) | up to 38 cm above it | 0.6 – 2 m |
+| where the tool comes up again (8.5 – 9.7 m) | up to 12 cm above it | |
+
+So the 3 cm hold at 4 and 10 m, **not at 1 m and not everywhere at 8 m**: there the slot's bottom is steeper than the cables' smallest bend follows. Build
+says so in one line (0870b's message); it is right. The shoe's floor stands 0 – 3 cm off the bottom. The slot measures 0.74 – 0.85 m for a typed 0.65 m
+where the machine leans on the slanting beach: a leaning tool cuts wider.
+
+- **Under water:** the sea is whole over the slot; the water's bed is 9.8 m deeper there; the surface dips up to 0.43 m where the slot opens.
+- **Tracks beside the slot:** sink 2.2 mm, hang 0, lean 1.1° at most.
+- **Drawn:** wall faces lie on the wall to 0.001 mm in five directions; heights to 5 mm at 10 m deep; no gap between tiles; a jump gives the
+  same ground as playing, saving and opening too.
+- **Found in the clip, mended (a fault of `core/soil.py`'s slot as it is drawn):** on a bend a leaning boom's upper end goes a few cm beside its
+  foot; the outermost cells were dug to its depth only and stood as dark bars, up to 2.5 m high, in the wall. `Field.foot` draws them as deep as
+  the cells inside them; nothing dug changes. Its test failed before.
+- **Made chain with one tick** while its boom tilts to 80° and slides out 1.2 m (test_chains.step): the slot follows it.
+
+**Measured** (web machine, 4 cores, no graphics card, middle of 60 pictures):
+
+| A picture of the film | furrow 1 m deep (Live ground as before) | slot 10 m deep |
+| --- | --- | --- |
+| alone, dust off | 7.5 ms | 10.2 ms |
+| alone, dust as it is set | 42 – 50 ms | 58 – 67 ms |
+| beside the 3,000-part test machine | 76 ms | 80 ms |
+| beside 11,500 parts | 92 ms | 110 ms |
+
+**The slot itself costs under 3 ms a picture (aim: 10). With dust on it is 4 – 24 ms:** the dust cloud (0861c) costs 35 – 50 ms a picture and more over
+a deep slot, also where nothing of it is seen. Build of the 60 s film 25 s (setting the machine up 30 s before it), the ground to its middle
+picture 40 – 45 s, memory 1.45 GB at the most.
+
+**Independent tester** (subagent, did not write it): no crash, hole, seam or lost soil; crossing slots, backwards, a stop of 120 s, up and down on the
+spot, 15° of lean, 0.05 – 3 m wide, tick on and off, undo all held. Found and **mended**, each with a test: left and right were swapped after a small move back (also
+while a boom goes down); a turn on the spot with the tool in the air made the whole slot up to 3× too wide; wheels, levelling shares and machines
+25 m away were refused as "stands in the slot"; one reason came twice; values a script writes past the limits. **Left as it is:** dragged by
+hand without a joint, a block wider than long takes its thin side as the width (in the film it is right); hand moves of 3 m at a time leave steps in the
+soil that falls back; where a deep slot crosses a shallower one the wall leans one cell (0.1 m over 2 m).
+
+**What others must mend**
+- **0869b (a look into the ground)**, tried in a throw-away merge; it cuts this slot right from both sides (chain, shoe, cable, mixed soil, scale) when the machine
+  is picked by hand. (1) `ground_cut.machine()` picks the boom instead of the machine that drives: the cut opens in the wrong place. (2) A boom that
+  **slides out** is read at its shortest: 6.4 m instead of 10 m, and the slot is drawn to 6.4 m (`_hull_of`; the places of `soil.run_of(scene).shapes` are right).
+  (3) `core/ground_cut.digging` takes 127 – 137 s for the 60 s film. (4) The depth line's text plate came out as an empty dark box in a background render.
+  (5) The hole in the **sea's flat seabed** comes and goes from picture to picture (166 or 328 points; 13 of 28 pictures without it): then the seabed
+  covers the cut from 2 m down. In the clip the seabed is switched off by hand.
+  Its branch and this one conflict in `soil_draw.py` (`_dressed` beside 0874's `at_rest` / `_floor_of`), `pccheck/lines/motion.py`, `tests/test_tour.py`.
+- **The sea on a beach (shore waves):** the sea lies under the whole beach; a slot dug below its level on the dry sand shows its surf as a white
+  band on the bottom (standing water there should be still and clear). The tour's and the PC check's short film therefore have no sea.
+- **0861c (the looks):** `soil_air.box` works the whole cloud out before it says "nothing to see": let it stop early.
+
+**Not tested here:** Windows, the graphics card, the view while playing on the owner's PC (flicker), real mouse Ctrl+Z.
+
+**Runs on GitHub:** three `[full run]`s. 51997559647 red: the PC check's slot line took 148 s because of moving water in it (its group passed 10 minutes; now
+~50 s without it) and `test_chips` (its render stood still once; green here and in the next runs). 52000701512: two machines hung while fetching the
+code. **52005903233 on f905f4ef5: green**, 174 jobs, 14.6 minutes, with the wall mended after the clip showed it.
+
+**Waits for:** the owner's OK on the clip (10 s: from above at 10 m deep, then the ground cut open at 4 m; made on the web machine); then 0874 and 0861c on `main`, merge `main`, queue.
+
+**Model and effort:** Opus · High was right (drawn geometry, a film with five other modules). **Subagent:** one, the independent tester; its findings were mended here.

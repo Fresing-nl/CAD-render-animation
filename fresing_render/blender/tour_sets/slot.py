@@ -14,10 +14,10 @@ ANIM = "A deep slot"
 @tour_set("slot", "Live ground - a deep, narrow slot", "test_slot.step", added="next", order=618.7)
 def build_slot(b: Build):
     from .. import slot_example as X
-    got = X.set_up(b.scene, cables=False, **X.SHORT)      # (short and steep: cables cannot follow its first metres)
+    got = X.set_up(b.scene, cables=False, **X.DRY)      # (short and steep: cables cannot follow its first metres)
     _update()
     cam = _camera(b, "ISO", "Tour view", lens=28.0)
-    X.camera(b.scene, got, cam, b.scene.frame_start)
+    X.camera(b.scene, got, cam, b.scene.frame_start, before_build=True)
     a = got["animation"]
     a.name, a.start_shot = ANIM, _shot(b, "@deep_slot").name
     a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
@@ -34,7 +34,7 @@ def say(got: dict) -> str:
         return ""
     if abs(got["mouth"]) > 0.08:
         return f"the cable shoe stands {got['mouth'] * 100:.0f} cm off the slot's bottom"
-    level = got["at"] > 3.9
+    level = got["at"] > got["deep"] - 0.35
     if level.sum() < 60:
         return "no cables lie in the slot"
     off = float(np.percentile(np.abs(got["lies"][level]), 95))

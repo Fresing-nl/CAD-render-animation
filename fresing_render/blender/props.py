@@ -1993,7 +1993,7 @@ class FRSoilPart(bpy.types.PropertyGroup):
     slot_width: FloatProperty(name="Width", default=0.0, min=0.0, soft_max=3.0, max=100.0, subtype="DISTANCE", unit="LENGTH",
                               step=5, precision=3, update=_soil_changed,
                               description="How wide the slot is. 0: as wide as the part itself")
-    slot_hold: FloatProperty(name="Open behind", default=0.0, min=0.0, soft_max=20.0, max=1000.0, subtype="DISTANCE",
+    slot_hold: FloatProperty(name="Stays open", default=0.0, min=0.0, soft_max=20.0, max=1000.0, subtype="DISTANCE",
                              unit="LENGTH", step=10, precision=2, update=_soil_changed,
                              description="How far behind the part the slot stays open: the length of the cable guide or box that "
                                          "follows it. The guide itself is not ticked")

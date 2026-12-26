@@ -563,3 +563,29 @@ def test_a_jump_gives_the_same_with_a_blade_that_fills_the_slot(kind):
     for k in (80, 30, 100, 66):
         b.work(k)
         assert state(b) == seen[k]
+
+
+@pytest.mark.parametrize("yaw", [0.0, 0.3, 0.9])
+def test_on_a_bend_the_wall_has_no_notches(yaw):
+    """Task 0920: a leaning boom's upper end goes beside its foot on a bend; the cells it digs alone were drawn as dark bars."""
+    s = digger("Wet sand", soil.Slot(shuts=0.0), depth=4.0, width=0.85, lean=3.0)
+    f, x, y, a = s.f, 0.0, 0.0, yaw
+    for k in range(20):
+        s.step([at(x, y, 4.5 * (1 - k / 20), a)], 0.04)
+    for _k in range(120):                                               # a bend of 60 m radius
+        a += 0.1 / 60
+        x, y = x + 0.1 * math.cos(a), y + 0.1 * math.sin(a)
+        s.step([at(x, y, 0.0, a)], 0.04)
+    n = 160
+    i0, j0 = int(x / f.cell) - n // 2, int(y / f.cell) - n // 2
+    H = f.read(i0, j0, n, n)[0]
+    F_, K = f.foot(i0, j0, H), f.read_slots(i0, j0, n, n)[3]
+    I, J = np.meshgrid((np.arange(n) + i0 + 0.5) * f.cell - x, (np.arange(n) + j0 + 0.5) * f.cell - y)
+    along = I * math.cos(a) + J * math.sin(a)
+    m = (K != 0) & (along < -3.5) & (along > -7.0)
+    assert m.sum() > 100 and (H[m] > -3.7).sum() > 1                    # (they are there: dug by the upper end alone)
+    assert F_[m].max() < -3.7
+    assert np.array_equal(F_[K == 0], H[K == 0])                        # nothing beside the slot is touched
+    whole = f.foot(i0, j0, H)[40:90, 40:90]
+    part = f.foot(i0 + 38, j0 + 38, H[38:92, 38:92])[2:-2, 2:-2]        # the same from the tile beside it
+    assert np.array_equal(whole, part)

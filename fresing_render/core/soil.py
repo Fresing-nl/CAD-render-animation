@@ -244,6 +244,31 @@ class Field:
         k = np.where(edge & (n > 0), -E / np.maximum(n, F(1e-9)), 0)[1:-1, 1:-1]
         return (gx[1:-1, 1:-1] * k, gy[1:-1, 1:-1] * k) if k.any() else None
 
+    def foot(self, i0, j0, S):
+        """The heights ``S`` of a window as they are drawn: the two outermost cells of a slot as deep as the cells inside them.
+        A boom leans, so on a bend its upper end goes a few cm beside its foot and digs those cells to its own depth only:
+        drawn as they are, the wall had a dark notch there. Soil that ran in at the wall stays. Nothing dug is changed."""
+        if not self.slots:
+            return S
+        ny, nx = S.shape
+        _b, _w, _u, K, E, X = self.read_slots(i0, j0, nx, ny)
+        on = K != 0
+        E = np.maximum(E, F(-3 * self.cell))
+        gx, gy = np.zeros_like(E), np.zeros_like(E)
+        gx[:, 1:-1], gy[1:-1] = E[:, 2:] - E[:, :-2], E[2:] - E[:-2]
+        n = np.hypot(gx, gy)
+        j, i = np.nonzero(on & (E < F(2 * self.cell)) & (n > 0))
+        if not len(j):
+            return S
+        q = np.clip(j + np.rint(gy[j, i] / n[j, i]).astype(int), 0, ny - 1)
+        p = np.clip(i + np.rint(gx[j, i] / n[j, i]).astype(int), 0, nx - 1)
+        m = on[q, p]
+        j, i, q, p = j[m], i[m], q[m], p[m]
+        S, ran = S.copy(), np.maximum(X[j, i] - X[q, p], 0)
+        for _ in range(2):
+            S[j, i] = np.minimum(S[j, i], S[q, p] + ran)
+        return S
+
     def held(self, tx, ty):
         """Which cells of a tile are a slot whose walls stand (None: none)."""
         t = self.slots.get((tx, ty))

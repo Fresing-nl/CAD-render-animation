@@ -3087,7 +3087,7 @@ def render_slot():
     assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, X.MODEL), quality="normal") == {"FINISHED"}
     sc = bpy.context.scene
     s = sc.fresing
-    got = X.set_up(sc, **{**X.SHORT, "before": 1.1})
+    got = X.set_up(sc, **X.DRY)
     mod("blender.animation").bake(sc, got["animation"])
     mod("blender.soil").prepare(sc)
     cam = mod("blender.cameras").add_camera(sc, "ISO", 30.0, name="Into the slot")
