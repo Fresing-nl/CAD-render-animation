@@ -141,9 +141,12 @@ was dug. The panel and the guide say what to do; the example hides the buried pa
 (0.1 % of the pixels differ; `tests/test_ground_cut_queue.py`, ~50 s). The guide's picture is rendered; the example's camera and scale
 moved, because in the tour and the PC check the layer names stood outside the picture.
 **Model and effort:** Opus · High; right for the cut itself, round 2 alone would have done with Medium.
-**Runs in round 2:** 51978484068 (before the OK, full by itself): two reds, both this task's, mended (a guide picture over 250 KB, the tour's
-limit of stops). The `[full run]` is 51983080152; still going when this was written.
-**For the lead:** the tour's limit of stops (`test_tour.py`) went from 320 to 380: this task's stop is number 321.
+**Runs in round 2:** three. 51978484068 (before the OK, full by itself): two reds, both this task's, mended (a guide picture over 250 KB,
+the tour's limit of stops). `[full run]` 51983080152: green, after its one red job ran again (real app `hide`, "from a window without a 3D
+view"). 51990288166, full again after the merge of 0.2.691 (a list settled by hand): green, after its one red job ran again
+(`test_library_keep.py::test_mine_has_the_two_folders`).
+**For the lead:** two checks that go red at random, not touched here. `tools/ui_test_hide.py` looks for the Settings window after a fixed 1.5 s
+(it should wait for the window; the cause is likely, not proved). `test_mine_has_the_two_folders` got an empty list, as in 0883b's run on 25 Dec.
 **Left open:** ~10 pictures a second with live ground here, not measured on the owner's PC; a web 3D page shows no cut (Export says so);
 the cables' own lay by 0870a and 0869a's deep slot have no button yet (0920).
 **Test machine:** the software graphics stopped with "Illegal instruction"; `GALLIUM_OVERRIDE_CPU_CAPS=avx` before `xvfb-run` helps.
