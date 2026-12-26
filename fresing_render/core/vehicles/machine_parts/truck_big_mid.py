@@ -11,7 +11,7 @@ from . import _lift as L
 from . import truck_big_cab as C
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, ball_box, bent, ease, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube
 from .truck_big import ASKS as BIG
-from .truck_big import arch_of, corner, drive_axle, eye, front_beams, grip_plate, head, hit_back, name_on, pressed, shouldered, stack, steer_axle, tread
+from .truck_big import arch_of, corner, drive_axle, eye, front_beams, grip_plate, head, hit_back, lean, name_on, pressed, shouldered, stack, steer_axle, tread
 from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, fair, hit
 
 ASKS = BIG
@@ -142,7 +142,7 @@ def fenders(m, v, q):
     n /= np.linalg.norm(n, axis=1, keepdims=True)
     down = np.stack([-n[:, 1], n[:, 0]], 1)
     yo = W + .012
-    m.two(slab("FENDER", "plastic", np.concatenate([P, (P + down * .024)[::-1]]), SIDE, y0, yo - .003, .010), slab("FENDER", "plastic", np.concatenate([P[1:-1], (P + down * .062)[1:-1][::-1]]), SIDE, yo - .030, yo, .012))
+    m.two(slab("FENDER", "plastic", lean(np.concatenate([P, (P + down * .024)[::-1]])), SIDE, y0, yo - .003, .010), slab("FENDER", "plastic", lean(np.concatenate([P[1:-1], (P + down * .062)[1:-1][::-1]])), SIDE, yo - .030, yo, .012))
     k = P[:, 0] < v.nose - .16
     m.two(slab("FENDER INSIDE", "blackpaint", np.concatenate([(P + down * .02)[k], [(-R - .07, q.sill + .06), (-R * .5, R * .9), (-R * .2, R * 1.4)]]), SIDE, y0 - .02, y0, .003))
 

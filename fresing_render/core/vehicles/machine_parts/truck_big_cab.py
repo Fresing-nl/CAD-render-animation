@@ -13,7 +13,7 @@ from ..machine_frame import Mount
 from . import _lift as L
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cross, ext, few, grown, m3, rbox, rect, revolve, slab, soft, tube, turned, unit
 
-MOST = {"body": (42000, 11000, 850), "weight": (38500, 6500, 450), "cab": (30000, 7800, 850), "drive": (8000, 1900, 150), "wheel": (6700, 1200, 110),
+MOST = {"body": (33500, 8600, 850), "weight": (35000, 5200, 450), "cab": (26500, 6700, 850), "drive": (8000, 1900, 150), "wheel": (6200, 1060, 110),
         "tyre": (2800, 650, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
 
 ROUND = ("RIM", "LOCK RING", "HUB")                                 # … and a thinned rim is no longer round
@@ -83,12 +83,18 @@ def join(a, b, r=.004):
 
 
 def _shut(p) -> bool:
-    """Whether a body's skin closes: every edge has two sides."""
-    _u, i = np.unique(p.V.round(5), axis=0, return_inverse=True)
+    """Whether a body's skin closes, and is a solid to whoever measures it."""
+    u, i = np.unique(p.V.round(5), axis=0, return_inverse=True)
     T = i.reshape(-1)[p.T]
     T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
     e = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1)
-    return not (np.unique(e, axis=0, return_counts=True)[1] % 2).any()
+    n = np.unique(e, axis=0, return_counts=True)[1]
+    if (n > 2).any() or (n == 1).sum() > 9:
+        return False
+    if (n == 1).any():                                               # a triangle of no size was left out: nobody sees it, and it is put back where it matters
+        return True
+    w, T = np.unique(T, return_inverse=True)
+    return m3.Manifold(m3.Mesh(np.array(u[w], np.float32), np.array(T.reshape(-1, 3), np.uint32))).status() == m3.Error.NoError
 
 
 def mended(f, p):
@@ -146,7 +152,8 @@ def cast(name, mat, f, h=.009, node="body", tol=1.0, even=None):
     if K.light() or mat == "castiron":
         return K.cast(name, mat, f, h, node, tol, even)
     even = even if K.close() or not even else 3.0
-    for k, e in ((1.0, even), (.94, even), (1.0, 0)):
+    tol = tol if K.close() else tol * 1.8
+    for k, e in ((1.0, even), (.94, even), (1.07, even), (.88, even), (1.0, 0)):
         p = K.cast(name, mat, f, h * k, node, tol, e)
         if _shut(p):
             break

@@ -113,7 +113,7 @@ def rig_of(kind, back_, forth):
             if c.id == "tilt_hose":                                   # over the axle, not down before it
                 r.lines[i] = hose(c.id, c.name, base, (base, (fx + .06, y - .05, mz - .18)), (1, 0, -.15), ("mast", (x0 - .022, y - .05, mz - .12)), (-1, 0, -.15), .010, 1.05)
             elif c.shape == "chain":
-                r.lines[i] = replace(c, v={**c.v, "thick": min(c.v["thick"], .013)})
+                r.lines[i] = replace(c, v={**c.v, "thick": min(c.v["thick"], .0118)})
         dx = gap(o.s) - .024
         for c in r.rams if dx > 0 else ():
             if c.id.startswith("lift_"):

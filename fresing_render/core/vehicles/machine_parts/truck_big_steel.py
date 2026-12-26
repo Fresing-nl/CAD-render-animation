@@ -11,7 +11,7 @@ from . import _lift as L
 from . import truck_big_cab as C
 from . import truck_big_mast as M
 from ._lift import FRONT, SIDE, TOP, ext, few, grown, rbox, rect, revolve, rounded, slab, soft, tube, turned
-from .truck_big import ASKS, arch_of, drive_axle, eye, flanged, front_beams, grip_plate, head, intake, m_tail, rail, stack, steer_axle, tread
+from .truck_big import ASKS, arch_of, drive_axle, eye, flanged, front_beams, grip_plate, head, intake, lean, m_tail, rail, stack, steer_axle, tread
 from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, hit
 
 
@@ -106,6 +106,7 @@ def fenders(m, v, q):
     a = soft([*P, *[(x, z) for x, z in ((-R - .220, q.sill + .02), (-R - .132, R * 1.36), (-R * .50 - .03, d + .038), (R * .52 + .02, d + .038), (R * .86 + .035, d - .285))]], [.004, .10, .10, .16, .004, .004, .20, .14, .14, .004])
     lip = soft([(R * .80, d - .30), (R * .50, d - .035), (-R * .49, d - .035), (-R - .050, R * 1.32), (-R - .135, q.sill + .02), (-R - .220, q.sill + .02), (-R - .132, R * 1.36), (-R * .50 - .03, d + .038), (R * .52 + .02, d + .038), (R * .86 + .035, d - .285)],
                [.004, .09, .09, .15, .004, .004, .20, .14, .14, .004])
+    a, lip = lean(a), lean(lip)
     m.two(slab("FENDER", "body", a, SIDE, y0, W - .02, 0), slab("FENDER", "body", lip, SIDE, W - .035, W + .004, .010, seg=3))
     for s, i in ((1, "dipped.L"), (-1, "dipped.R")):
         head(m, i, (R * .48, s * (W - .34), d + .115), s)
@@ -173,7 +174,7 @@ def tail_(m, v, flat):
         w = less(w, ext(grille, FRONT, X - 1, X + .10, .01), .016)
         for s in L.BOTH:                                              # the lamps' boxes at the corners, looking back
             w = less(w, ext(rect(s * W * .60 - .20, zl - .075, s * W * .60 + .20, zl + .075, .03, 4), FRONT, X - 1, X + .105, .01), .012)
-    m.add(cast("COUNTERWEIGHT", "body", w, .010, tol=1.7, even=.95) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
+    m.add(cast("COUNTERWEIGHT", "body", w, .010, tol=1.7, even=1.15) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
     if m.light:
         return
     # ---- the cooler's grid at the back
@@ -181,9 +182,9 @@ def tail_(m, v, flat):
     m.add(slab("REAR GRILLE", "dark", g, FRONT, X + .086, X + .094, 0))
     x0, x1, z0, z2 = -W * .42, W * .42, zb, zl - .12
     for y in np.arange(x0 + .035, x1 - .02, .055 if m.close else .09):
-        m.add(rbox("REAR GRILLE BAR", "blackpaint", (.024, .008, z2 - z0 - .01), (X + .072, y, (z0 + z2) / 2), .003, 1))
+        m.add(rbox("REAR GRILLE BAR", "blackpaint", (.024, .008, z2 - z0 - .01), (X + .072, y, (z0 + z2) / 2), 0))
     for z in np.linspace(z0, z2, 5)[1:-1]:
-        m.add(rbox("REAR GRILLE BAR", "blackpaint", (.014, x1 - x0 - .01, .014), (X + .080, 0, z), .003, 1))
+        m.add(rbox("REAR GRILLE BAR", "blackpaint", (.014, x1 - x0 - .01, .014), (X + .080, 0, z), 0))
     for s in L.BOTH:
         m.add(rbox("LAMP BACK", "blackpaint", (.05, .39, .145), (X + .100, s * W * .60, zl), .01, 1))
         m_tail(m, "tail", (X + .070, s * W * .60, zl), (-1, 0, 0), s, .34, .105)

@@ -40,7 +40,7 @@ def tread(m, x0, x1, y0, y1, z, side=1, mat="alu", lip=.045):
         holes = [[(x + p * e, y + r * e) for p, r in ((-.027, 0), (-.018, -.0095), (.018, -.0095), (.027, 0), (.018, .0095), (-.018, .0095))] for x in np.linspace(x0 + .055, x1 - .055, n) for y in np.linspace(a + .040, b - .040, k)]
     m.add(slab("STEP", mat, o, TOP, z - .006, z, 0, holes=holes), rbox("STEP EDGE", mat, (x1 - x0, .006, lip), ((x0 + x1) / 2, side * (y1 - .003), z - lip / 2), .002, 1 if m.near else 0))
     if m.near:
-        m.add(*(rbox("STEP END", mat, (.006, b - a, lip), (x, (a + b) / 2, z - lip / 2), .002, 1) for x in (x0 + .003, x1 - .003)))
+        m.add(*(rbox("STEP END", mat, (.006, b - a, lip), (x, (a + b) / 2, z - lip / 2), 0) for x in (x0 + .003, x1 - .003)))
 
 
 def grip_plate(m, outline, z, mat="blackpaint"):
@@ -152,12 +152,17 @@ def flanged(m, name, mat, outline, y, side, to=.008):
         m.add([revolve("COVER LOCK", "zinc", [(0, .004), (.013, .004), (.016, 0)], 20, "y").moved(np.diag([1, side, 1.0]) if side > 0 else np.diag([-1, -1, 1.0]), (x, side * (y + to), z)) for x, z in ((x0 + .06, z1 - .06), (x1 - .06, z1 - .06))] if x1 - x0 > .3 and z1 - z0 > .2 else [])
 
 
+def lean(o, tol=.0007):
+    """An outline with no more points than its bends need."""
+    return np.asarray(max(cross(o).simplify(tol).to_polygons(), key=len))
+
+
 def eye(m, x, y, z, k=1.0, f=None):
     """A lifting eye: a plate with a hole, welded on; ``f`` = the skin it stands on."""
     if f is not None:
         z = min(float(hit(f, (x + q * .07 * k, y, z + .5), (0, 0, -1), 2)[0][2]) for q in (-1, 0, 1)) - .010
     o = soft([(-.084 * k, -.004), (-.045 * k, .016 * k), (-.043 * k, .098 * k), (.043 * k, .098 * k), (.045 * k, .016 * k), (.084 * k, -.004)], [0, .030 * k, .0425 * k, .0425 * k, .030 * k, 0])
-    o = cross(o).simplify(.0006 if m.close else .004).to_polygons()[0]
+    o = lean(o, .0006 if m.close else .004)
     m.add(slab("LIFTING EYE", "body", o + [x, z], SIDE, y - .010 * k, y + .010 * k, .003, holes=[circle(x, z + .055 * k, .021 * k, 18 if m.close else 10)] if m.near else (), seg=2 if m.close else 1))
 
 
@@ -345,7 +350,7 @@ def heavy_weight(m, v):
         shelf = meet(f.grown(-.035), ball_box((X - 1, -.4, z - .84), (X + 1, .4, z - .795), .008), .01)
         w = less(w, less(pocket, shelf, .012), .02)
         w = less(w, rod((X + .10, 0, z - 1.0), (X + .10, 0, z - .60), .026), .003)
-    m.add(cast("COUNTERWEIGHT", "body", w, .010, tol=1.5, even=1.35) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
+    m.add(cast("COUNTERWEIGHT", "body", w, .010, tol=1.6, even=1.55) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
     if m.light:
         return
     m.add(skin("REAR BAND", "plastic", f, grown(band, -.004), FRONT, -1, -.022, .06))
@@ -384,11 +389,11 @@ def m_tail(m, name, at, to, s, w=.26, h=.075):
     """A lying tail lamp: tail and stop outside, indicator and reversing lamp beside them."""
     L_, fn = ("L", "left") if s > 0 else ("R", "right")
     F = L.against(at, to)
-    m.add(L.laid(slab("REAR LAMP", "black", rect(-w / 2 - .008, -h / 2 - .008, w / 2 + .008, h / 2 + .008, .018, 5), FLAT, -.02, .010, .004), F))
+    m.add(L.laid(slab("REAR LAMP", "black", rect(-w / 2 - .008, -h / 2 - .008, w / 2 + .008, h / 2 + .008, .018, 4), FLAT, -.02, .010, .004, seg=2), F))
     for nm, kind, mat, a, b in (("tail", "tail", "lens_red", -.48, -.14), ("stop", "stop", "lens_red", -.12, .10), ("turn_rear", "indicator", "lens_amber", .12, .32), ("reverse", "reversing", "lens_white", .34, .48)):
         a, b = (a, b) if s > 0 else (-b, -a)                          # (seen from behind u runs to the right: the outside of the left one is at −)
         o = rect(a * w, -h / 2 + .002, b * w, h / 2 - .002, .010, 3)
-        m.add(L.tagged(L.laid(slab("REAR LAMP", mat, o, FLAT, .004, .017, .005), F), f"{nm}.{L_}", "face"))
+        m.add(L.tagged(L.laid(slab("REAR LAMP", mat, o, FLAT, .004, .017, .005, seg=2), F), f"{nm}.{L_}", "face"))
         c = F[1] + F[0] @ [(a + b) / 2 * w, 0, .017]
         m.lamps.append(L.Lamp(f"{nm}.{L_}", kind, tuple(c.tolist()), tuple(F[0][:, 2].tolist()), (b - a) * w, h * .9, function=fn if kind == "indicator" else ""))
 
@@ -401,7 +406,7 @@ def hood_top(m, v, q, f):
         m.add(rbox("HOOD GRILLE", "plastic", (x1 - x0, 2 * h, .02), ((x0 + x1) / 2, 0, z + .004), 0, 0))
         return
     o = soft([(x0, -h - .02), (x1, -h), (x1, h), (x0, h + .02)], .06)
-    m.add(slab("HOOD GRILLE", "plastic", o, TOP, z - .015, z + .020, .008, holes=[grown(o, -.05)]), slab("HOOD GRILLE", "dark", grown(o, -.04), TOP, z - .010, z + .0085, 0))
+    m.add(slab("HOOD GRILLE", "plastic", o, TOP, z - .015, z + .020, .008, holes=[lean(grown(o, -.05), .0005)], seg=2), slab("HOOD GRILLE", "dark", grown(o, -.04), TOP, z - .010, z + .0085, 0))
     for x in np.arange(x0 + .075, x1 - .05, .052 if m.close else .08):
         m.add(rbox("HOOD FIN", "plastic", (.034, 2 * h - .06, .006), (0, 0, 0), 0).moved(np.array([[.88, 0, .47], [0, 1, 0], [-.47, 0, .88]]), (x, 0, z + .010)))
     m.add(*(rbox("HOOD RIB", "plastic", (x1 - x0 - .08, .018, .020), ((x0 + x1) / 2, y, z + .012), .004, 1) for y in (-h * .36, h * .36)))
@@ -468,14 +473,14 @@ def fenders(m, v, q):
     o = np.concatenate([P, inn[::-1]])
     yo = W + .004
     if m.near:
-        o = grown(grown(o, -.011), .011)                             # its ends' corners rounded
+        o = lean(grown(grown(o, -.011), .011))                             # its ends' corners rounded
     if m.light:
         m.two(slab("FENDER", "body", o, SIDE, y0, yo))
         return
     lip = np.concatenate([P[1:-1] * 1.0, (P + (inn - P) * 2.4)[1:-1][::-1]])
-    lip = grown(grown(lip, -.016), .016)
+    lip = lean(grown(grown(lip, -.016), .016))
     m.two(slab("FENDER", "body", o, SIDE, y0, yo - .002, .012), slab("FENDER", "body", lip, SIDE, yo - .034, yo, .010))
-    m.two(slab("FENDER LINER", "blackpaint", np.concatenate([inn + (inn - P) * .02, (inn + (inn - P) * .25)[::-1]]), SIDE, y0 + .01, yo - .035, .002))
+    m.two(slab("FENDER LINER", "blackpaint", lean(np.concatenate([inn + (inn - P) * .02, (inn + (inn - P) * .25)[::-1]]), .001), SIDE, y0 + .01, yo - .035, .002, seg=1))
     # the lamps that light the way, on the fender's front
     for s, i in ((1, "dipped.L"), (-1, "dipped.R")):
         head(m, i, (R * .60, s * (W - .30), top + .055), s)
