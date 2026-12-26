@@ -36,6 +36,23 @@ def _inset(P, d):
     return P + m * (d / np.clip(np.einsum("ij,ij->i", m, n), .5, 1))[:, None]
 
 
+def _filled(rings):
+    """The triangles between an outline and its holes. Left to itself Manifold now and then fills a hole that lies near the edge: the area tells."""
+    P, want = np.concatenate(rings), sum(_area(q) for q in rings)
+    for near in (1e-6, 1e-4, 1e-9):
+        t = np.asarray(m3.triangulate(rings, near), int).reshape(-1, 3)
+        a, b, c = P[t[:, 0]], P[t[:, 1]], P[t[:, 2]]
+        if abs(np.abs((b - a)[:, 0] * (c - a)[:, 1] - (b - a)[:, 1] * (c - a)[:, 0]).sum() / 2 - want) < 1e-5:
+            return t
+    raise ValueError("this outline cannot be filled")
+
+
+def _area(q) -> float:
+    """What a ring goes round, less than nothing for a hole."""
+    x, y = q[:, 0], q[:, 1]
+    return float((x * np.roll(y, -1) - y * np.roll(x, -1)).sum() / 2)
+
+
 def _solid(cs, lo, hi, r, steps):
     """An outline with thickness, its outer edge round."""
     if r > 0:
@@ -53,10 +70,10 @@ def _solid(cs, lo, hi, r, steps):
                 i, j = s + np.arange(m), s + (np.arange(m) + 1) % m
                 A, B = q * per, (q + 1) * per
                 T += [np.stack([A + i, A + j, B + j], 1), np.stack([A + i, B + j, B + i], 1)]
-        for q, flip in ((0, True), (len(rings) - 1, False)):
-            t = np.asarray(m3.triangulate([V[q * len(loops) + k][:, :2] for k in range(len(loops))]), int).reshape(-1, 3) + q * per
-            T.append(t[:, ::-1] if flip else t)
         try:
+            for q, flip in ((0, True), (len(rings) - 1, False)):
+                t = _filled([V[q * len(loops) + k][:, :2] for k in range(len(loops))]) + q * per
+                T.append(t[:, ::-1] if flip else t)
             M = m3.Manifold(m3.Mesh(np.concatenate(V).astype(np.float32), np.concatenate(T).astype(np.uint32)))
             if M.status() == m3.Error.NoError and M.volume() > 0:
                 return M

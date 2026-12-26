@@ -94,8 +94,12 @@ def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="gla
     if size == "high":                                                                 # the high roof: a name board over the screen between two lamps
         s.sunk("NAME BOARD", sym(rounded([(0, 2.885), (.66, 2.885), (.685, top - .040), (0, top - .025)], [0, .025, .025, 0], 4)), "front", .024, "gloss", "smoke", deep=B.nose - .985, hole=False, r=.005)
         s.sunk("ROOF LAMP POCKET", rounded([(.76, 2.895), (.96, 2.895), (.95, top - .055), (.78, top - .050)], .02, 4), "pair", .050, "gloss", "dark", deep=B.nose - .955, hole=False, r=.004)
-        for k in (1, -1):
-            s.strip("ROOF LAMP", "chrome", [(k * .860, 2.915), (k * .860, top - .080)], [(-.034, -.050), (-.014, -.046), (-.014, .046), (-.034, .050)])
+        lamps = []                                                                     # two round ones over each other, as the ones in the bumper
+        for y, z in ((.856, 2.955), (.860, 3.056)) if c.near else ():
+            x = float(B.front_at(y, z)) - .034
+            lamps += [revolve("ROOF LAMP", "reflector", [(0, -.030), (.032, -.018), (.044, .008), (.039, .010), (0, -.016)], 18 if c.close else 12, "x").moved(t=(x, y, z)),
+                      revolve("ROOF LAMP GLASS", "clear", [(.041, .008), (.026, .015), (0, .018)], 18 if c.close else 12, "x").moved(t=(x, y, z))]
+        c.pair(lamps)
     s.panel("HEADER", sym([(0, 2.668), (1.5, 2.668), (1.5, top), (0, top + .010)]), mat="gloss" if size == "high" else "body", deep=B.nose - .985, r=.006, lift=.008, depth=.03)
     s.panel("PILLAR TRIM", rect(.9, 1.960, 1.5, 2.664, 0), "pair", "black", B.nose - 1.060, r=.004, lift=.004)
     s.panel("COWL", sym([(0, 1.70), (1.5, 1.70), (1.5, 1.956), (1.09, 1.956), (0, 1.930)]), mat="black", deep=B.nose - 1.085, r=.004)
@@ -103,6 +107,7 @@ def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="gla
     s.panel("FRONT WALL", sym([(0, .1), (1.5, .1), (1.5, 1.70), (0, 1.70)]), mat="dark", deep=B.nose - 1.085, r=.002)
     c.back_fields(s, UNDER + .36, 2.732 - .10)
     s.cut("ROOF", cutter(rect(-1.5, 2.732, .983, 4.6, 0), SIDE, -1.7, 1.7), "body", gap=.008, r=.006, depth=.026, lift=.004)
+    s.panel("SILL", rect(.30, .3, 1.045, .919, 0), "side", "black", r=.002, gap=.002)     # under the door, from the arch to the corner
     s.rest()
     s.strip("COWL LIP", "black", [(y, 1.934 + .014 * (abs(y) / 1.05) ** 3) for y in np.linspace(-1.02, 1.02, 21)], [(0, -.030), (.016, -.026), (.020, -.012), (.006, -.004), (0, -.004)])
     s.wipers(1.964, (.80, -.10), .72, .070)

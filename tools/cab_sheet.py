@@ -26,16 +26,23 @@ SHOTS = {
     "photo": ((11.6, 6.5, 1.45), (-.75, 0, 1.92), 62, .62), "tilted": ((4.9, 6.8, 2.6), (.75, 0, 2.05), 32, .80), "low": ((-2.75, 2.05, .62), (-.66, .30, 1.02), 55, .66), "beside": ((-1.15, 3.4, .98), (-.62, .5, 1.00), 70, .70),
          "backwall": ((-4.6, 2.6, 1.6), (-.7, .1, 1.75), 45, .90), "below": ((3.4, -2.6, .28), (.9, -.3, .55), 40, .60), "photo4": ((11.6, 5.6, 2.55), (-2.0, -.1, 1.45), 62, .45), "whole": ((8.6, -8.2, 1.65), (-1.9, 0, 1.55), 50, .56), "screen": ((4.4, -1.0, 2.0), (1.2, -.25, 2.35), 50, .66)}
 
+# how far a cab's back wall stands before the one the shots "low", "beside" and "backwall" were made for
+BACK = {("long_square", "day"): .26, ("town", ""): .60, ("town", "day"): .60, ("town", "long_day"): .28, ("town", "sleeper"): .05, ("town", "crew"): -.70}
+
 
 def assembled(kind: str, size: str = "", level: str = "close", pose=None, bare=False, choices=(), **more):
     """(parts, lamps, model, the vehicle's text) of a cab on its truck: ``choices`` = the truck's own (body, axles …). ``distant`` stands on Traffic's chassis."""
     from fresing_render.core import vehicles as V
-    from fresing_render.core.vehicles import cab_kit, modular, truck_frame as F
+    from fresing_render.core.vehicles import cab_kit, modular, slots, truck_frame as F
     sp = V.new("truck", design="truck_" + kind, dirt=0.0, seed=3)
     c = cab_kit.cab(kind, size, level, **more)
     size = {"sleeper_low": "sleeper"}.get(size, size)
     sp, _said = V.change_said(sp, **{**({"cab": size} if size else {}), "roof": [], **dict(choices)})
     lay = F.FRAME.layout(sp)
+    if set(dict(choices)) & set(slots.SLOTS):                                        # with another bumper, lamp …: the cab as the frame puts it together (it stands still)
+        m = modular.joined(lay.pieces(), lay.axle_list(), level, False, F.BUDGET)
+        m.cab = c
+        return m.parts, m.lamps, m, sp
     rest = [p for p in lay.pieces() if p.kind != "cab" and not (bare and p.kind in ("thing", "body"))]            # bare: to see what is between cab and frame
     m = modular.joined(rest, lay.axle_list(), "light" if level == "distant" else level, False, F.BUDGET)
     up = (0.0, 0.0, lay.drop)
@@ -63,6 +70,9 @@ def put(scene, kind, size="", level="close", colour="", state="OFF", at=(0, 0, 0
     ob["fr_far"] = 0
     if state is not None:
         L.add(scene, ob, state, lights=state != "OFF")
+        if state == "DRIVING":                                                       # (this scene has no clock: as from dusk)
+            for k, v in (("low", 1.0), ("pos", 1.0), ("drl", 0.0)):
+                ob["fr_lamp_" + k] = v
     return ob
 
 
@@ -317,8 +327,9 @@ def main(argv=None):
     print("ready", round(time.time() - t, 1), "s", flush=True)
     todo = [(n, *SHOTS[n]) for n in (a.shots or "corner").split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]
     for n, at, to, lens, shape in todo:
-        if a.kind == "site" and n in ("low", "beside"):                                # its back wall stands further forward
-            at, to = ((q[0] + .42, *q[1:]) for q in (at, to))
+        if a.kind != "long_round" and n in ("low", "beside", "backwall"):              # its back wall stands elsewhere
+            dx = .42 if a.kind == "site" else BACK.get((a.kind, a.size), 0.0)
+            at, to = ((q[0] + dx, *q[1:]) for q in (at, to))
         t = time.time()
         f = os.path.join(a.out, f"{a.kind}{'_' + a.size if a.size else ''}{'_dusk' if a.dusk else ''}{'_grey' if a.grey else ''}{'_pose' if a.pose else ''}{'_' + a.level if a.level != 'close' else ''}_{n}.jpg")
         shoot(scene, cam, sun, f, at, to, lens, shape, a.width, a.grey)

@@ -88,8 +88,6 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     if crew:
         back = less(rounded([(-.470, 1.045), (-.480, 1.62), (-.700, 2.590), (-1.500, 2.590), (-1.500, 1.045)], [.02, .30, .05, .05, .04], 6), big(.075))
         c.share = rear_doors(c, s, back, (-.500, 1.120), degrees=72)
-        # a dark band under the windows from the first door to the second
-        s.over("BELT PANEL", s.s2(rounded([(-.020, 1.625), (-.020, 1.785), (-.505, 1.785), (-.468, 1.625)], .010, 3)), "black", lift=.004, r=.004, depth=.012)
     # ---- black round the screen
     s.panel("HEADER", sym([(0, 2.580), (1.5, 2.580), (1.5, 2.668), (0, 2.690)]), mat="body", deep=B.nose - .800, r=.006, lift=.006, depth=.03)
     s.panel("PILLAR TRIM", rect(.8, 1.800, 1.5, 2.576, 0), "pair", "black", B.nose - .905, r=.004, lift=.004)
@@ -98,6 +96,7 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     s.panel("FRONT WALL", sym([(0, .1), (1.5, .1), (1.5, 1.55), (0, 1.55)]), mat="dark", deep=B.nose - 1.025, r=.002)
     c.back_fields(s, UNDER + .34, 2.50)
     s.cut("ROOF", cutter(rect(-1.9, 2.612, .800, 4.6, 0), SIDE, -1.7, 1.7), "body", gap=.008, r=.006, depth=.026, lift=.004)
+    s.panel("SILL", rect(.30, .3, .985, 1.004, 0), "side", "black", r=.002, gap=.002)      # under the door, from the arch to the corner
     s.rest()
     s.strip("COWL LIP", "black", [(y, 1.766 + .014 * (abs(y) / .92) ** 3) for y in np.linspace(-.90, .90, 21)], [(0, -.028), (.014, -.024), (.018, -.012), (.006, -.004), (0, -.004)])
     s.wipers(1.792, (.70, -.08), .66, .066)
@@ -105,7 +104,7 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     s.flare([p for p in over[2:-1] if p[1] > .80], w=.105, out=.042, to=max(-.54, B.rear + .04))
     s.rear_arch(-.04, ACZ, ARCH, 126, 176, y=1.125)
     s.strip("ROOF GUTTER", "black", [(max(B.rear + .08, -1.45), 2.604), (.1, 2.602), (.62, 2.592), (.76, 2.545)], [(0, -.009), (.014, -.007), (.018, .003), (.012, .007), (0, .004)], "side")
-    s.marker(-.17 if short else -.45 if not crew else -1.25, 1.110)
+    s.marker(*((-.158, 1.182) if short else (-.45 if not crew else -1.25, 1.110)))
     if mirrors == "camera":
         c.camera_wing(s, .78, 2.55)
     else:                                                                               # two square heads on one upright bar

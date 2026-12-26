@@ -1635,17 +1635,26 @@ def rear_doors(c: Cab, s: Shell, outline, hinge, degrees=70):
     return split
 
 
+def _share(p, T, node):
+    """Some triangles of a part as a part of their own."""
+    from dataclasses import replace
+    used, f = np.unique(T, return_inverse=True)
+    return replace(p, V=p.V[used], N=p.N[used], T=f.reshape(-1, 3), node=node, uv=None if p.uv is None else p.uv[used])
+
+
 def rear_linings(c: Cab, x):
     """… and shared out after ``c.inside``: what lies behind ``x`` goes with the rear doors."""
-    for p in [p for p in c.out if p.name == "DOOR LINING"]:
-        at = p.V[p.T].mean(1)[:, 0] < x
-        node = {"door_fl": "door_rl", "door_fr": "door_rr"}.get(p.node)
-        if node and at.any():
-            c.out.append(piece(p, p.T[at], node))
-            if at.all():
-                c.out.remove(p)
-            else:
-                c.out[c.out.index(p)] = piece(p, p.T[~at], p.node)
+    out = []
+    for p in c.out:
+        node = {"door_fl": "door_rl", "door_fr": "door_rr"}.get(p.node) if p.name == "DOOR LINING" else None
+        at = p.V[p.T].mean(1)[:, 0] < x if node else np.zeros(1, bool)
+        if not at.any():
+            out.append(p)
+            continue
+        out.append(_share(p, p.T[at], node))
+        if not at.all():
+            out.append(_share(p, p.T[~at], p.node))
+    c.out[:] = out
 
 
 # --------------------------------------------------------------------------------------------- slots, read off the shape (task 0883c; ``tasks/0903/PARTS-API.md``)
