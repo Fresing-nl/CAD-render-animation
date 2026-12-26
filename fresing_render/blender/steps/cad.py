@@ -11,6 +11,21 @@ def label(b) -> str:
     return "Back to CAD" if b.cad_whole or not b.target_name else f"Back to CAD: {b.target_name}"
 
 
+def _joints(k, b, values: dict, f0, f1) -> None:
+    for name, v in values.items():
+        if abs(v - k.jstate[name]) > 1e-9:
+            k.joint_move(k.s.joints[name], k.jstate[name], v, f0, f1, b.easing)
+
+
+def walk(k, b, f0, f1) -> None:
+    """The joints only; ``k.late`` = the share of the step they wait while a Take apart plays backwards."""
+    from .. import animation
+    got = animation.cad_targets(k.scene, b, k.jstate, {}, k.tree, k.uids)
+    if got is not None:
+        k.late = animation.REVERSE_SHARE if animation.apart_before(k.anim, b) is not None else 0.0
+        _joints(k, b, got[0], f0, f1)
+
+
 def bake(k, b, f0, f1) -> None:
     from .. import animation, sequence
     from .sequence import keys as seq_keys
@@ -42,9 +57,7 @@ def bake(k, b, f0, f1) -> None:
         d_rev = b.duration * (animation.REVERSE_SHARE if rest else 1.0)
         sequence.bake_step(scene, animation._Reversed(apart, b.start, d_rev), f0, seq_keys(k))
         f0 = min(animation.frame_of(anim, b.start + d_rev), f1)
-    for name, v in values.items():
-        if abs(v - jstate[name]) > 1e-9:
-            k.joint_move(k.s.joints[name], jstate[name], v, f0, f1, b.easing)
+    _joints(k, b, values, f0, f1)
     for name in objs:
         d_from = ostate.get(name, ident)
         if any(abs(d_from[r][c] - ident[r][c]) > 1e-9 for r in range(4) for c in range(4)):
@@ -97,5 +110,5 @@ TIME_LINE = OnTimeLine(STATE, ("motion",), covers=(("xview",), ("parts",)), chec
 
 KINDS = (Kind("CAD", 13, "Back to CAD", "Brings every joint (of the whole model or of one subassembly) back to where the "
               "CAD file has it, and moved parts back to their places, over the step's duration: undoes a pose",
-              "LOOP_BACK", motion=True, label_of=label, bake=bake, draw=draw, add=add, picked=picked,
+              "LOOP_BACK", motion=True, label_of=label, bake=bake, walk=walk, draw=draw, add=add, picked=picked,
               time_line=TIME_LINE),)

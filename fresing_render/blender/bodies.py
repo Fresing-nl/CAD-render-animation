@@ -158,10 +158,10 @@ def put_back_choice(root, was: dict) -> None:
 def run(context, ob, split: bool) -> dict:
     """Split the part ``ob`` (every copy of its name) into its bodies, or make the split sub-assembly ``ob`` one part
     again. Returns the model update's summary; raises ``reimport.UpdateFailed`` (the project is then as it was)."""
-    from . import copy as copy_mod, reimport
+    from . import reimport
     root = model_root(ob)
     name = str(ob.get(build.PROP_NAME, ob.name))
-    roots = [root] + [r for r in copy_mod.others(context.scene, root) if r is not root]   # a copied model splits too
+    roots = _models(context.scene, ob)
     before = [] if split else _work(context.scene, _all_copies(context.scene, roots, name, "assembly"))
     was = [(r.name, set_choice(r, name, split)) for r in roots]
     try:
@@ -197,6 +197,7 @@ def _work(scene, copies) -> list:
     each copy for itself), a logo, a label."""
     from . import faces, logic
     tree = logic.Tree(scene)
+    called = _caller(scene, copies[0]) if copies else None
     out: list = []
     holds: set = set()
     seen: set = set()
@@ -214,7 +215,7 @@ def _work(scene, copies) -> list:
                     continue
                 for f in st.get("faces", ()):
                     f = bf[f] if bf is not None and f < len(bf) else f
-                    out.append(("face", (where, f, groups[k]), b.get(build.PROP_NAME, b.name)))
+                    out.append(("face", (where, f, groups[k]), called(b)))
             items = [(it, where) for it in b.fresing_decals]
             if b.data.name not in seen:                  # (a logo on every copy is one row of their shared mesh)
                 seen.add(b.data.name)
@@ -252,14 +253,29 @@ FILM = "The built animation is taken off (its steps stay): Build again afterward
 # before OK: what cannot be carried
 # ---------------------------------------------------------------------------------------------------------------------
 
-def _copies(scene, ob) -> list:
-    """Every part / split sub-assembly of the same model and name (they split together)."""
+def _models(scene, ob) -> list:
+    """The model ``ob`` is in and that model's copies: the choice is made on all of them."""
+    from . import copy as copy_mod
     root = model_root(ob)
-    name = ob.get(build.PROP_NAME)
-    kind = ob.get(build.PROP_KIND)
+    return [root] + [r for r in copy_mod.others(scene, root) if r is not root]
+
+
+def _copies(scene, ob) -> list:
+    """Every part / split sub-assembly of the same name that changes with ``ob``: in its model and the model's copies."""
+    return _all_copies(scene, _models(scene, ob), ob.get(build.PROP_NAME), ob.get(build.PROP_KIND))
+
+
+def _caller(scene, ob):
+    """How the window and the message call a thing: its name, and its model's too when the model was copied."""
+    several = len(_models(scene, ob)) > 1
     memo: dict = {}
-    return [o for o in scene.objects if o.get(build.PROP_KIND) == kind and o.get(build.PROP_NAME) == name
-            and (kind != "assembly" or is_split(o)) and build.model_root_of(o, memo) == root]
+
+    def called(o) -> str:
+        name = o.get(build.PROP_NAME, o.name)
+        root = build.model_root_of(o, memo) if several else None
+        return f"{name} in {root.name}" if root is not None else name
+
+    return called
 
 
 CARRIED = ("rules", "callouts")     # rows of a body the way back keeps: a sorting rule, a label (it goes to the part)
@@ -275,9 +291,11 @@ def losses(scene, ob, split: bool) -> list[str]:
             out.append(line)
 
     copies = _copies(scene, ob)
+    called = _caller(scene, ob)
     if split:
+        memo: dict = {}
         for o in copies:
-            name = o.get(build.PROP_NAME, o.name)
+            name = called(o)
             if len(getattr(o, "fresing_screens", ()) or ()) or len(getattr(o.data, "fresing_screens", ()) or ()):
                 add(f"The screens on {name} (place them again)")
             try:
@@ -287,8 +305,14 @@ def losses(scene, ob, split: bool) -> list[str]:
             for p in rows:
                 if p.key == "welds":                 # a weld sits on the part's faces: they are the bodies' now
                     add(f"{p.label} – the weld on {name} (draw it again on its bodies)")
-        for line in _mesh_uses(scene, {o.get(build.PROP_UID) for o in copies} - {None}):
-            add(line)
+        where: dict = {}                              # the model -> the part IDs of its copies
+        for o in copies:
+            if o.get(build.PROP_UID):
+                where.setdefault(build.model_root_of(o, memo), set()).add(o.get(build.PROP_UID))
+        several = len(_models(scene, ob)) > 1
+        for root, uids in where.items():
+            for line in _mesh_uses(scene, uids):
+                add(f"{line} – in {root.name}" if several else line)
         return out
     # the way back: what hangs on one body alone goes
     from . import logic
@@ -310,7 +334,7 @@ def losses(scene, ob, split: bool) -> list[str]:
         except Exception:  # noqa: BLE001
             own = set()
         for c in kids:
-            name = c.get(build.PROP_NAME, c.name)
+            name = called(c)
             try:
                 places = part_rows.places_of(scene, c)
             except Exception:  # noqa: BLE001 – never "nothing is lost" over a list that cannot be read
@@ -323,12 +347,11 @@ def losses(scene, ob, split: bool) -> list[str]:
                 key, i = p.path[0]
                 coll = part_rows.BY_KEY[key].coll if key in part_rows.BY_KEY else key
                 said.add(("fresing_welds.items" if key == "welds" else coll, i))
-        uids = {c.get(build.PROP_UID): c.get(build.PROP_NAME, c.name) for c in kids if c.get(build.PROP_UID)}
-        for line in _uid_uses(scene, uids):
-            add(line)
-        for label, name in _own_work(scene, a, kids):
+        for label, name in _own_work(scene, a, kids, called):
             hangs(label, name)
-    for label, name in _pointing_at(scene, bodies_of, said) + _objects_on(bodies_of):
+    for line in _uid_uses(scene, {c.get(build.PROP_UID): called(c) for c in bodies_of if c.get(build.PROP_UID)}):
+        add(line)
+    for label, name in _pointing_at(scene, bodies_of, said, called) + _objects_on(bodies_of, called):
         hangs(label, name)
     return [f"{label} ({', '.join(names)})" for label, names in on.items()] + out
 
@@ -381,11 +404,11 @@ def _fields(cls, chain=()) -> list:
     return out
 
 
-def _pointing_at(scene, kids, said: set) -> list:
+def _pointing_at(scene, kids, said: set, called) -> list:
     """[(label, body name)] of every saved field of the scene that names one of ``kids`` by object or part ID.
     ``said``: {(list, row)} left out (named already)."""
-    by_name = {k.name: k.get(build.PROP_NAME, k.name) for k in kids}
-    by_uid = {k.get(build.PROP_UID): k.get(build.PROP_NAME, k.name) for k in kids if k.get(build.PROP_UID)}
+    by_name = {k.name: called(k) for k in kids}
+    by_uid = {k.get(build.PROP_UID): by_name[k.name] for k in kids if k.get(build.PROP_UID)}
     out: list = []
 
     def label_of(path, field, row) -> str:
@@ -424,7 +447,7 @@ def _pointing_at(scene, kids, said: set) -> list:
     return out
 
 
-def _objects_on(kids) -> list:
+def _objects_on(kids, called) -> list:
     """[(label, body name)] of the user's own objects that hang on a body or aim at it: a camera, a light, a sharp spot,
     a person, an object put there by hand. What the app draws itself (``fr_`` tags) follows its own list's row."""
     from . import cameras
@@ -443,11 +466,11 @@ def _objects_on(kids) -> list:
                 continue
             else:
                 word = "Object"
-            out.append((f'{word} "{u.name}"', kid.get(build.PROP_NAME, kid.name)))
+            out.append((f'{word} "{u.name}"', called(kid)))
     return out
 
 
-def _own_work(scene, asm, kids) -> list:
+def _own_work(scene, asm, kids, called) -> list:
     """[(label, body name)] of what the user did to a body itself: moved or placed by hand, hidden or left out alone,
     its own group, a screen on it, a review note about it."""
     from . import joints, logic, place
@@ -457,7 +480,7 @@ def _own_work(scene, asm, kids) -> list:
     shut = logic.is_hidden(asm) or asm.get(build.PROP_EXCLUDED)
     all_shut = all(logic.is_hidden(k) or k.get(build.PROP_EXCLUDED) for k in kids)
     for k in kids:
-        name = k.get(build.PROP_NAME, k.name)
+        name = called(k)
         if k.name in moved or build.get_mat(k, place.FILE) is not None:
             out.append(("Moved by hand: back to its place in the file", name))
         if not shut and not all_shut:

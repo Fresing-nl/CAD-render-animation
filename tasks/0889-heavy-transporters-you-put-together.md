@@ -48,7 +48,7 @@ Read `tasks/0884/REF-trailers.md` first, "Modules, girder frame …": what stand
 
 # 0889a – The modular transporter: frame and look
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for p's part 1
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (25 Dec), `claude/tender-hopper-s32pmf`
 **Starts from:** `main`; as long as 0883a is not on `main`, merge `claude/gracious-mccarthy-qlbccp` first, and queue only after it
 **Area:** new `core/vehicles/spmt.py`, `spmt_frame.py`, folder `heavy_parts/`; `modular.py` only by additions at the end (0884a, 0887a, 0888a add there too: merge their pushes); tests; `tasks/0889/SPMT-API.md`; `tasks/0889_page/a/`
 

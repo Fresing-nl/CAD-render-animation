@@ -189,6 +189,10 @@ def parts_of(kind: str, node: dict | None = None, lookup=None) -> list:
         return [(S.fixed_point(5.0, length=0.30), STEEL)]
     if kind == "swivel":
         return [(S.swivel(5.0), LIGHT_STEEL)]
+    if kind == "heave_unit":                           # task 0858g
+        from . import gear_swell as SW
+        u = SW.Unit(length_in=3.0, length_out=4.5, mass=900.0)
+        return [(SW.mesh(u, 3.6), STEEL)]
     if kind == "chain":
         return [(S.chain_leg(10.0, 0.16, end="none"), DARK_STEEL)]
     if kind == "wire":
@@ -275,7 +279,7 @@ def _rz(a):
 def all_nodes() -> list:
     """(kind, node) of every built-in picture (one per key): what the app can draw without your own items."""
     out = [("crane_hook", {}), ("hoist_hook", {}), ("fixed_point", {}), ("master_link", {}), ("quad_set", {}),
-           ("swivel", {}), ("chain", {}), ("wire", {})]
+           ("swivel", {}), ("chain", {}), ("wire", {}), ("heave_unit", {})]
     for style in ("bow", "d"):
         for pin in ("safety", "screw"):
             out.append(("shackle", {"style": style, "pin": pin}))

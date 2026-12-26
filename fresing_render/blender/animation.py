@@ -1918,10 +1918,14 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     vessel_work.after_clear(scene)                 # what the vessel does: the panel's setting again (task 0154)
     from . import vessel_sail
     vessel_sail.after_clear(scene, update)         # vessels lie where they were put again (task 0839b)
+    from . import moving_water
+    moving_water.after_clear(scene)                # the water follows the parts as they stand again (task 0862b)
     if was_baked:
         for kind in steps.all():                   # task 0579d: what a kind's ``after`` made goes back
             if kind.cleared is not None:
                 kind.cleared(scene)
+        from . import soil
+        soil.after_clear(scene)                    # task 0861b: the live ground follows the parts by hand again
         from . import linkages
         linkages.refresh_all(scene, force=True)    # the links kept the place of the last frame shown
     if restore and was_baked and update:
@@ -2326,10 +2330,14 @@ def bake(scene, anim) -> dict:
     review_try.gate(scene, "Build")              # task 0777: a tried value never goes into the film's keys
     _BAKING[0] += 1
     _NOTED.append({"obs": set(), "cams": set()})
-    from . import clamps
+    from . import chain_make, clamps
     try:
+        moved = chain_make.refresh(scene)        # task 0868b: made chains whose wheels ride on other joints now
         info = _bake(scene, anim)
+        info["warnings"] += moved
         clamps.after_bake(scene, anim, info)     # task 0558: a value cut by its joint's limit, said in words
+        from . import moving_water
+        info["warnings"] += moving_water.after_build(scene)     # task 0862b: the parts' way through the water
         from . import sea_cut
         sea_cut.after_build(scene, info)         # task 0532d: the sea's cut-away fitted to the animation's camera
         from . import cylinders
@@ -2464,10 +2472,43 @@ class Bake:
     keyed after the loop (``cam_blocks``, ``wx_blocks``, ``vw_blocks``, ``lead_pos``), ``last_key`` (a program that ran
     longer), ``driven`` (task 0846c: what drives when, object name -> [(first, last frame, step, end)]), ``warnings``, and
     the moves every kind shares: ``joint_move``, ``object_move``, ``free_joint``,
-    ``place_now``, ``differs``, ``merge`` (= ``_merge``)."""
+    ``place_now``, ``differs``, ``merge`` (= ``_merge``). Task 0835f: the joints' part of a step also runs without a Build
+    (``film_walk``: the motion check reads where the film takes each joint), so ``joint_move`` and ``free_joint`` stand here."""
 
     def __init__(self, **kw):
         self.__dict__.update(kw)
+
+    def joint_move(self, j, v_from, v_to, f0, f1, easing):
+        if self.busy_until.get(j.name, 0) > f0:
+            self.warnings.append(f"Two steps move '{j.name}' at the same time; the later one takes over")
+        self.busy_until[j.name] = max(f1, f0 + 1)
+        self.jwin.setdefault(j.name, []).append((f0, max(f1, f0 + 1)))
+        self.jsid.setdefault(j.name, []).append(self.cur_step[0])
+        keys = self.jkeys.setdefault(j.name, [(1, self.jstate[j.name], "CONSTANT", "AUTO")])
+        interp, ez = EASING.get(easing, EASING["SMOOTH"])
+        _merge(keys, f0, v_from, interp, ez)
+        _merge(keys, max(f1, f0 + 1), v_to, "CONSTANT")
+        self.jstate[j.name] = v_to
+
+    def free_joint(self, b):
+        """The joint a JOINT or MOTOR step moves, or None (with a warning) when it cannot."""
+        from . import loops
+        scene, warnings = self.scene, self.warnings
+        j = self.s.joints.get(b.joint)
+        if j is None:
+            warnings.append(f"'{block_label(b)}': joint '{b.joint}' not found" if b.joint else
+                            f"'{block_label(b)}': pick a joint")
+            return None
+        if j.follows:
+            top = joints.driver_of(scene, j)
+            who = f"'{top.name}'" if top is not None else "the joint it follows"
+            warnings.append(f"'{block_label(b)}': '{j.name}' follows another joint and moves with it: "
+                            f"move {who} instead")
+            return None
+        if loops.is_worked(j):                               # task 0857f
+            warnings.append(f"'{block_label(b)}': {loops.why_not(scene, j)}")
+            return None
+        return j
 
 
 def _bake(scene, anim) -> dict:
@@ -2564,42 +2605,12 @@ def _bake(scene, anim) -> dict:
     seq_home: dict = {}                  # Assembly sequence: per part a stack of its places before Take apart steps
     jumps: dict = {}                     # frame -> parts a step puts elsewhere at once (task 0132): JUMPS, clash check
 
-    def joint_move(j, v_from, v_to, f0, f1, easing):
-        if busy_until.get(j.name, 0) > f0:
-            warnings.append(f"Two steps move '{j.name}' at the same time; the later one takes over")
-        busy_until[j.name] = max(f1, f0 + 1)
-        jwin.setdefault(j.name, []).append((f0, max(f1, f0 + 1)))
-        jsid.setdefault(j.name, []).append(cur_step[0])
-        keys = jkeys.setdefault(j.name, [(1, jstate[j.name], "CONSTANT", "AUTO")])
-        interp, ez = EASING.get(easing, EASING["SMOOTH"])
-        _merge(keys, f0, v_from, interp, ez)
-        _merge(keys, max(f1, f0 + 1), v_to, "CONSTANT")
-        jstate[j.name] = v_to
-
     def object_move(name, d_from, d_to, f0, f1, easing):
         keys = okeys.setdefault(name, [(1, ostate.get(name, ident), "CONSTANT", "AUTO")])
         interp, ez = EASING.get(easing, EASING["SMOOTH"])
         _merge(keys, f0, d_from, interp, ez)
         _merge(keys, max(f1, f0 + 1), d_to, "CONSTANT")
         ostate[name] = d_to
-
-    def free_joint(b):
-        """The joint a JOINT or MOTOR step moves, or None (with a warning) when it cannot."""
-        j = s.joints.get(b.joint)
-        if j is None:
-            warnings.append(f"'{block_label(b)}': joint '{b.joint}' not found" if b.joint else
-                            f"'{block_label(b)}': pick a joint")
-            return None
-        if j.follows:
-            top = joints.driver_of(scene, j)
-            who = f"'{top.name}'" if top is not None else "the joint it follows"
-            warnings.append(f"'{block_label(b)}': '{j.name}' follows another joint and moves with it: "
-                            f"move {who} instead")
-            return None
-        if loops.is_worked(j):                               # task 0857f
-            warnings.append(f"'{block_label(b)}': {loops.why_not(scene, j)}")
-            return None
-        return j
 
     def place_now(ob):
         """Where ``ob`` stands (its delta) when the step starts, without reading the whole model's free moves
@@ -2627,7 +2638,7 @@ def _bake(scene, anim) -> dict:
     k = Bake(scene=scene, anim=anim, s=s, warnings=warnings, jstate=jstate, ostate=ostate, jkeys=jkeys, okeys=okeys,
              vkeys=vkeys, fkeys=fkeys, fxray=fxray, tree=tree, uids=uids, ident=ident, busy_until=busy_until,
              jwin=jwin, jsid=jsid, cur_step=cur_step, seq_home=seq_home, jumps=jumps, merge=_merge,
-             joint_move=joint_move, object_move=object_move, free_joint=free_joint, place_now=place_now,
+             object_move=object_move, place_now=place_now,
              differs=differs, cam_blocks=cam_blocks, wx_blocks=wx_blocks, vw_blocks=vw_blocks, lead_pos=lead_pos,
              last_key=last_key, driven={})
     for b in sorted(blocks + atc_blocks, key=lambda b: b.start):
@@ -2862,6 +2873,8 @@ def _bake(scene, anim) -> dict:
     if scene.camera is not None:
         scene[LEFT_CAMERA] = scene.camera     # task 0852b: another one active later is the user's choice
     fit_timeline(scene)
+    from . import soil
+    warnings += soil.after_build(scene)       # task 0861b: the live ground follows this movement (worked out after Build)
     return {"frames": f_end, "seconds": seconds, "warnings": warnings}
 
 

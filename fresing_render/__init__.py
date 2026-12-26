@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.672"
+__version__ = "0.2.680"
 
 _modules = []
 
@@ -116,6 +116,8 @@ def register():
     from .blender import app_colour
     app_colour.register()                    # task 0477a: the app colour into Blender's theme, Make's icons (after the set-ups)
     handlers.register()
+    from .blender import hide_later
+    hide_later.register()                    # task 0875b: the slow half of a hide waits until the mouse rests
     try:                                     # task 0557: the kept text size, before the first window is drawn
         from .blender import view_start as _text_size
         _text_size.apply_kept()
@@ -232,6 +234,8 @@ def register():
     wake.register()                          # task 0838b: a film's wake map, made again where the cache lacks it
     linkages.register()
     clash.register()
+    from .blender import film_check
+    film_check.register()                    # the clash check before a render (task 0852h): undo / load hooks
     from .blender import finishes
     finishes.register()                      # task 0274: the finishes' far-away fade follows the camera
     from .blender import web3d
@@ -294,16 +298,22 @@ def register():
     maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
     from .blender import maker_water
     maker_water.register()                   # task 0631b: the water's save / load / undo handlers, its hooks
+    from .blender import moving_water
+    moving_water.register()                  # task 0862b: water that moves round parts, after the water's own handlers
     from .blender import surroundings
     surroundings.register()                  # task 0638: the open ground follows the terrain and the workshop
     from .blender import shore_maps
     shore_maps.register()                    # task 0842b: the waves on the terrain's own coast, made in the background
+    from .blender import maker_coast
+    maker_coast.register()                   # task 0873a: the beach beyond the terrain, its save / load, its hooks
     from .blender import maker_roads
     maker_roads.register()                   # task 0629b: the roads' ribbons, holes in the ground, save / load / undo
     from .blender import maker_scatter
     from .blender import ocean_floor
     ocean_floor.register()                   # task 0805: the floor's shapes are not saved, made again at opening
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
+    from .blender import soil
+    soil.register()                          # task 0861b: the live ground's timer and handlers, after the terrain's
     from .blender import maker_scatter_view
     maker_scatter_view.register()            # task 0819: big woods, after the plants
     from .blender import maker_looks
@@ -466,6 +476,8 @@ def unregister():
     maker_doors.unregister()
     from .blender import maker_workshop
     maker_workshop.unregister()
+    from .blender import moving_water
+    moving_water.unregister()
     from .blender import maker_water
     maker_water.unregister()
     from .blender import shore_maps
@@ -495,6 +507,8 @@ def unregister():
     ops_review.unregister()                  # task 0779
     from .blender import review_motions
     review_motions.unregister()              # task 0778
+    from .blender import maker_coast
+    maker_coast.unregister()
     from .blender import maker_roads
     maker_roads.unregister()
     from .blender import ocean_floor
@@ -543,6 +557,8 @@ def unregister():
     vessel_motion.unregister()
     from .blender import floaters
     floaters.unregister()
+    from .blender import film_check
+    film_check.unregister()
     clash.unregister()
     from .blender import web3d
     web3d.unregister()
@@ -569,6 +585,8 @@ def unregister():
     from .blender import app_layout, ops_backups
     app_layout.unregister()
     ops_backups.unregister()
+    from .blender import hide_later
+    hide_later.unregister()
     handlers.unregister()
     from .blender import ops_tour
     ops_tour.unregister_handlers()
@@ -593,6 +611,8 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import ops_ground_drag
     ops_ground_drag.unregister()             # task 0797
+    from .blender import soil
+    soil.unregister()                        # task 0861b
     from .blender import ops_parts, parts_arrows
     parts_arrows.unregister()                # task 0859b
     ops_parts.unregister()
