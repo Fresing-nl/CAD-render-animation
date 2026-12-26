@@ -103,6 +103,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   moving_water_panel   5 Scene & Render > Moving water (panel_5_moving_water; as "panels", the pile, rock and wheel in the test
       river, task 0862b).
   vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c;
+      vehicle_moves_panel: 4 Motion > What a vehicle can do, a city bus (panel_vehicle_moves, task 0888f);
       vehicle_presets_panel: with an all-terrain crane on site (panel_vehicle_presets, task 0847b)).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
@@ -1537,7 +1538,7 @@ elif MODE == "update":
 
 elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "parts_panel", "soil_panel"):
+              "second_end_panel", "drive_panel", "vehicle_panel", "vehicle_moves_panel", "float_panel", "parts_panel", "soil_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1560,6 +1561,7 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
                 "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "parts_panel": CRANE,
                 "vehicle_panel": os.path.join(DATA, "test_truck.step"),
                 "vehicle_presets_panel": os.path.join(DATA, "test_truck.step"),
+                "vehicle_moves_panel": CRANE,
                 "float_panel": os.path.join(DATA, "test_float.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
@@ -1906,6 +1908,18 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
             return 2.0
         step(_vehicle_setup)
         _grab("panel_vehicle", [("FRESING_PT_vehicles", False, True)])
+
+    elif MODE == "vehicle_moves_panel":
+        # task 0888f: a city bus with its moves, the front door half open
+
+        def _moves_setup():
+            bpy.ops.fresing.bus_add(kind="city")
+            sc = bpy.context.scene
+            root = mod("blender.ops_vehicle_moves").current(bpy.context)
+            mod("blender.lead_motions").set_position(mod("blender.vehicle_moves").leads_of(sc, root)["door_1"], 60.0)
+            return 2.0
+        step(_moves_setup)
+        _grab("panel_vehicle_moves", [("FRESING_PT_vehicle_moves", False, True)])
 
     elif MODE == "vehicle_presets_panel":
         # task 0847b: the AT-40 ready for the road, on site

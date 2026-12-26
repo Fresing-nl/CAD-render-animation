@@ -93,8 +93,8 @@ def frames():
         bpy.ops.render.render(write_still=True)
 
 
-SCENES = [("stop", "It stops at the kerb"), ("ramp", "Kneel, doors, ramp"), ("arm", "Charging arm to the mast"), ("doors", ""), ("coach", "Coach: wipers, door, luggage flaps"),
-          ("lift", "Wheelchair lift"), ("bend", "Articulated bus: bend and roundabout")]
+SCENES = [("stop", "It stops at the kerb"), ("ramp", "Kneel, doors, ramp"), ("arm", "Charging arm to the mast"), ("doors", ""), ("coach", "Coach - wipers, door, luggage flaps"),
+          ("lift", "Wheelchair lift"), ("bend", "Articulated bus - bend and roundabout")]
 
 
 def film() -> None:
@@ -109,11 +109,11 @@ def film() -> None:
                 take.append(f"doors_{kind}")
                 graph.append(f"[{len(take) - 1}]scale=480:270,{word(t, 12, 16)}[d{len(n)}]")
                 n.append(kind)
-            graph.append("[d0][d1]hstack[da];[d2][d3]hstack[db];[da][db]vstack,setsar=1,tpad=stop_mode=clone:stop_duration=.6[vd]")
+            graph.append("[d0][d1]hstack[da];[d2][d3]hstack[db];[da][db]vstack,setsar=1,tpad=stop_mode=clone:stop_duration=0.6[vd]")
             tops.append("[vd]")
             continue
         take.append(name)
-        graph.append(f"[{len(take) - 1}]{word(text)},setsar=1,tpad=stop_mode=clone:stop_duration=.6[v{name}]")
+        graph.append(f"[{len(take) - 1}]{word(text)},setsar=1,tpad=stop_mode=clone:stop_duration=0.6[v{name}]")
         tops.append(f"[v{name}]")
     rate = {"coach": "12.5", "lift": "18.75", "bend": "25"}
     args = [q for n in take for q in ("-framerate", rate.get(n, "12.5" if not n.startswith("doors") else "8"), "-i", os.path.join(out, n, "%04d.png"))]

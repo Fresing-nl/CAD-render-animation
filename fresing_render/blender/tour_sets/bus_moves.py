@@ -340,7 +340,7 @@ stop("bus_stop", MOTION, "bus_moves", "A bus at the stop",
      "do made these steps: each can be moved in 6 Animation.",
      where=places.where("FRESING_PT_vehicle_moves"), animation=STOP, play=True, since="next", check=check_stop, auto="clip", order=687)
 
-stop("bus_bends", MOTION, "bus_moves", "An articulated bus round a roundabout",
+stop("bus_bends", MOTION, "bus_moves", "A long bus round a roundabout",
      "The bus of 18 m takes a bend and goes round the island. Its rear half follows on its own wheels and stays off the island; the bellows bends evenly "
      "between the halves. Drag a point of the path and build again: it follows.",
      where=places.where("FRESING_PT_drive"), animation=BEND, play=True, since="next", check=check_bend, auto="clip", order=688)

@@ -6,6 +6,8 @@ do not make a single joint yourself.
 
 <img class="wide" src="img/view_bus_stop.jpg" alt="An invented city bus at a stop with a shelter: its doors are open, its ramp lies on the pavement and its charging arm reaches the mast">
 
+<img class="panel" src="img/panel_vehicle_moves.png" alt="What a vehicle can do: a city bus with a slider for each move, its front door at 60 %, Stop here under them">
+
 1. Press **Add a bus** and pick one: City bus, Articulated bus, Regional bus, Coach or Old city bus. It stands beside your machine.
 2. Drag a slider. **▶** plays the move, **+** puts it on the time line at the moment shown. Press **+** again later on for the way back.
 3. A bus that stands there without sliders: click it and press **Make its moves**.
@@ -27,14 +29,14 @@ Each slider is a [lead motion](#lead-motions), so it is also in the menu **Lead 
 **A whole stop**
 
 - **Stop here** puts it on the time line, from the moment shown: the bus kneels, opens its doors, lays its ramp out, stands, and puts everything
-  back. **Stands** is how long it waits. Switch **Ramp out** off for a short stop.
+  back. **Stands (s)** is how long it waits. Switch **Ramp out** off for a short stop.
 - **On a path:** give the bus a path in [Drive along a path](#drive-path) and press **Add to animation**. Click the point where it has to stop, then press
   **Stop at this point**. It brakes, waits as long as the stop takes, and drives on.
 - Every part of the stop is an ordinary step in 6 Animation. Move it, change its length or remove it there.
 - Its indicators, stop lamps and door lamps work by themselves during the film.
 
 **The place around it.** In 5 Scene & Render > **Props for scale** there is a bus stop with a shelter and a charging mast. The kerb and the rails are
-measured when you press **Stop here**, or with **Measure**. The panel says in red what does not fit: a ramp that gets too steep, rails out of reach,
+measured when you press **Stop here**, or with **Measure kerb and mast**. The panel says in red what does not fit: a ramp that gets too steep, rails out of reach,
 a post in front of a door.
 
 **An articulated bus** bends by itself on a path. Its rear half follows on its own wheels, and the bellows bends with it. Backwards the

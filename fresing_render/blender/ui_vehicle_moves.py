@@ -61,9 +61,9 @@ class FRESING_PT_vehicle_moves(_Panel, bpy.types.Panel):
         ui.hint(layout, context, f"A stop is made of ordinary steps in {where('animation')}: move or change each one there.")
         gap(layout)
         p = VM.place_of(root)
-        row = layout.row(align=True)
+        row = layout.column(align=True)
         row.label(text=f"Kerb {p.kerb * 100:.0f} cm · rails {p.contact:.2f} m")
-        row.operator("fresing.vehicle_look_round", text="Measure", icon="DRIVER_DISTANCE")
+        row.operator("fresing.vehicle_look_round", text="Measure kerb and mast", icon="DRIVER_DISTANCE")
         for text in VM.notes(scene, root):
             wrap(layout, context, text, icon="ERROR", alert=True)
         gap(layout)

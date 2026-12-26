@@ -4134,7 +4134,7 @@
    "id": "bus_bends",
    "group": "Motion",
    "set": "bus_moves",
-   "title": "An articulated bus round a roundabout",
+   "title": "A long bus round a roundabout",
    "see": "The bus of 18 m takes a bend and goes round the island. Its rear half follows on its own wheels and stays off the island; the bellows bends evenly between the halves. Drag a point of the path and build again: it follows.",
    "where": "4 Motion > Drive along a path",
    "since": "next",
@@ -9373,7 +9373,7 @@
    }
   },
   "bus_moves": {
-   "fp": "61af5a38d049711c",
+   "fp": "2f21bc114fbf1efb",
    "added": "next",
    "changed": "",
    "models": [],
@@ -9404,7 +9404,7 @@
      "changed": ""
     },
     "bus_bends": {
-     "fp": "3aabf613d1681905",
+     "fp": "01c50892a81490c2",
      "since": "next",
      "changed": ""
     },
