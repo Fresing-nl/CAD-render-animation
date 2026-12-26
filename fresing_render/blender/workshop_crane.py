@@ -456,6 +456,8 @@ def _sync_parts(scene, root, c: core.Crane, was: core.Crane | None = None) -> di
             if key == ROPE and ob.get(build.PROP_NAME) != title and ob.get(build.PROP_NAME) in ROPE_NAMES:
                 ob.name = ob[build.PROP_NAME] = title            # another hoist (a name the user gave stays)
             _own_place(ob, piece)
+            if ob.data.users > 1:                                # (a copy of the crane shares its meshes)
+                ob.data = ob.data.copy()
             _write(ob.data, piece)
             _materials(scene, ob, piece, c, was)
             if piece.moves is not None:

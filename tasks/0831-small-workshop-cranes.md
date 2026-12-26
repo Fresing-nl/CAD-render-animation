@@ -80,4 +80,37 @@ Bends, switches and extending bridges in the track · vacuum lifters and balance
 
 ## Report – 0831a (0831b adds its own section below)
 
-_Not started._
+**Built (Opus · High), built on 0803c's branch.** No button yet (0831b).
+
+- **Three new kinds** in `core/workshop_crane_light.py`: the light crane (hung or on its own frame, one or two girders), the single track, the
+  gantry on castors; and the **chain hoist**, electric or by hand. Pillar and wall jibs start at 0.08 t and can have it up to 1 t; a jib made
+  before keeps its rope hoist, parts and joints.
+- **In Blender:** make, change from any kind to any other, copy, save, poses, lead motions, "Lift and move", load swing. The load chain
+  has real links near the camera and is a plain tube far away; the trailing cable moves with the trolley and the bridge.
+- **On the 3D web page** the chain and the trailing cable go along (the page's film, and a real browser against Blender).
+- Hand-over for 0831b: `tasks/0831/LIGHT-API.md`. Notes: `tasks/layout/0831a.md`. New for 0831b: `C.zones(c)` answers for every kind.
+
+**Measured** (4-core web machine, no graphics card)
+
+- 200 random cranes a kind (and 200 small jibs): closed solids, no part through another over the whole travel, chain plumb, hook where `hook_point`
+  says. Most triangles seen: 37,880 of 40,000 allowed. The links near the camera come on top (40 a link).
+- Older kinds: same parts, triangles and joints as before (frozen test, and 419 random cranes against the older code by the tester).
+- A garage of 6 × 3.5 × 2.6 m: 0.25 t or 0.5 t hung under the ceiling fits; hook up to 1.56 m (electric), 1.63 m (by hand).
+- `SMALL-CRANES.md`: the makers' numbers for one girder were checked, the table for two girders is new; sources in the code.
+
+**Independent tester (a subagent that did not write it):** about 850 extreme cranes, 236 changes of kind in Blender. Six faults, all fixed:
+a changed crane also changed its copy (**the overhead, jib and gantry cranes had this too**); a low, long jib's cable went through its switch
+box; a huge length stalled; 0.08 t and 3.2 t as Blender stores them were refused; two wheels overlapped with a small load on a long bridge;
+bolts nobody could see. Its test stays: `tests/test_workshop_crane_light_independent.py`.
+
+**Changed on the way:** a jib's `K.start` now begins with the chain hoist; `core/web3d_doors.py` and `web/fr_doors.js` know a moving cable
+("feed"); two new derived keys (`fr_crane_draw`, `fr_crane_end`).
+
+**Open / not made**
+
+- Castors do not swivel when the gantry rolls across.
+- On the 3D page the trailing cable's thickness varies by up to a few mm where a loop hangs steeper than when it was drawn.
+- After a change from a light crane to a single track, an old "Lift and move" keeps its row for the bridge that is gone (shown as missing).
+
+**Model:** Opus · High was right (new geometry, Blender nodes, the page).
+

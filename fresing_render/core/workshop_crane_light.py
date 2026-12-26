@@ -409,7 +409,7 @@ def _light_sizes(c: Crane) -> LightSizes:
     r = math.sqrt(q)
     s.gauge = round(max(0.3 + 0.12 * r, m.w + 0.16), 3) if two else 0.0
     s.bar = round((0.03 + 0.045 + 0.02 * r) if two else 0.032 + 0.008 * r, 4)       # two girders: a bar between them
-    s.truck = round(0.055 + 0.02 * r + 0.3 * m.wheel, 3)
+    s.truck = round(_half(q, m), 3)
     s.z_gb, s.z_gt = h0, h0 + m.h
     s.girder_h, s.girder_bf, s.girder_bl, s.end_h = m.h, m.w, m.w, m.h
     on(s, h, h0 - s.bar)
@@ -430,7 +430,7 @@ def _light_sizes(c: Crane) -> LightSizes:
     s.girder_len = 2.0 * b
     # ---- along: the bridge on its tracks
     rt = s.rail_t
-    wb = 0.055 + 0.02 * r + 0.3 * rt.wheel
+    wb = _half(q, rt)
     s.bridge_half = round(s.gauge / 2.0 + max(wb, m.w / 2.0 + 0.02), 3)
     wide = max(s.bridge_half, h.v)
     s.z_rb = s.z_gt + 0.06 + 0.006 * rt.size
@@ -455,6 +455,12 @@ def _light_sizes(c: Crane) -> LightSizes:
     return s
 
 
+def _half(q: float, t: Track) -> float:
+    """Half the length of a trolley for ``q`` tonnes in the track ``t``: with room for its two wheels behind each other (a
+    small load on a long bridge has the big track's wheels)."""
+    return max(0.055 + 0.02 * math.sqrt(q) + 0.3 * t.wheel, t.wheel + 0.007)
+
+
 def _feed(key, a, b, way, n, longest) -> Feed:
     return Feed(key, tuple(map(float, a)), tuple(map(float, b)), way, n, round(1.1 * max(longest, 0.2) / n, 4))
 
@@ -465,7 +471,7 @@ def _monorail_sizes(c: Crane) -> LightSizes:
     m = s.main = s.rail_t = track(float(c.bay) / 0.53, q, single=True)
     r = math.sqrt(q)
     s.bar = round(0.032 + 0.008 * r, 4)
-    s.truck = round(0.055 + 0.02 * r + 0.3 * m.wheel, 3)
+    s.truck = round(_half(q, m), 3)
     s.z_gb, s.z_gt = h0, h0 + m.h
     s.girder_h, s.girder_bf, s.girder_bl, s.end_h, s.girder_len = m.h, m.w, m.w, m.h, L
     s.z_rb, s.z_rt = s.z_gb, s.z_gt
@@ -583,6 +589,7 @@ def fitted(c: Crane) -> Crane:
     else:
         o.supports = "COLUMNS" if c.supports == "COLUMNS" else "HALL"
         o.bay = _clamp(_num(c.bay, first["bay"]), bay_least(o.supports), bay_most(o.capacity_t, o.supports))
+    o.length = min(o.length, LENGTH)                             # (first: every support is counted in ``sizes``)
     for _ in range(3):                                           # (the trailing cable grows with the length)
         s = sizes(o)
         o.length = _clamp(o.length, s.min_length, LENGTH)
@@ -600,7 +607,7 @@ def problems(c: Crane) -> list[str]:
     out = []
     for k, (a, b) in RANGES[c.kind].items():
         v = getattr(c, k)
-        if not a <= v <= b:
+        if not a - C.SAME <= v <= b + C.SAME:
             words, unit = _SAID[k]
             out.append(f"{words} {a:g} to {b:g} {unit} (not {v:g} {unit}).")
     if c.hoist not in ("CHAIN", "HAND"):
@@ -761,13 +768,14 @@ def zones(c: Crane) -> list:
     low_feed = min((f.a[2] - f.deep - f.r for f in s.feeds), default=s.z_gb)
     z_hook = float(c.hook_low) - s.hook_under - 0.002
     r = h.half + 0.01
+    back = max(h.u0 + 0.06, s.truck + 0.005)                     # (behind the hook: the hoist with its bar, or the trolley)
     out = []
     if c.kind == "MONORAIL":
         out.append(zone("tracks", rect(e.x0, e.x1, -0.13 if not frame else -s.y_post, max(e.above, 0.13)),
-                        min(s.z_gb - 0.01, low_feed - 0.005), s.z_top, False))
+                        min(s.z_gb - 0.022, low_feed - 0.005), s.z_top, False))
         if frame:
             out.append(zone("posts −y", rect(e.x0, e.x1, -s.y_post - s.foot, -s.y_post + s.foot), 0.0, s.z_top, False))
-        out.append(zone("trolley", rect(s.park - h.u0 - 0.06, s.park + t1 + max(h.u1, s.truck) + 0.005, -h.v, h.v),
+        out.append(zone("trolley", rect(s.park - back, s.park + t1 + max(h.u1, s.truck) + 0.005, -h.v, h.v),
                         _low(s) - 0.005, s.z_gt))
         out.append(zone("hoist", rect(s.park - r, s.park + t1 + r, -r, r), z_hook, s.z_gb))
         return out
@@ -792,7 +800,7 @@ def zones(c: Crane) -> list:
         out.append(zone("beam", rect(s.park - 0.2, s.park + b1 + 0.2, -half - e.below, half + e.above),
                         min(s.z_gb, low_feed) - 0.01, s.z_top))
     v = max(h.v, s.gauge / 2.0 + s.main.w / 2.0 if s.main is not None else 0.0) + 0.005
-    out.append(zone("trolley", rect(s.park - v, s.park + b1 + v, t0 - h.u0 - 0.06 - shift, t1 + max(h.u1, s.truck) + shift + 0.005),
+    out.append(zone("trolley", rect(s.park - v, s.park + b1 + v, t0 - back - shift, t1 + max(h.u1, s.truck) + shift + 0.005),
                     _low(s) - 0.005, s.z_gt))
     out.append(zone("hoist", rect(s.park - r, s.park + b1 + r, t0 - r - shift, t1 + r + shift), z_hook, s.z_gb))
     return out
@@ -969,11 +977,10 @@ def _electric(h: Hoist, zf: float, pendant_z: float) -> list:
     lip = rounded(2.0 * h.gv + 0.012, h.body + 0.006, rc, 5) + (0.0, zm)
     for u in (-0.55 * h.gu, 0.55 * h.gu):                        # the case's two flanges
         case.add(ext_x(lip, u - 0.005, u + 0.005, smooth_deg=30.0))
-    nut = ngon(0.006, 6, 0.0, 0.005)
-    for u, sd in ((-0.55 * h.gu, 1.0), (0.55 * h.gu, 1.0)):
-        for y in (-0.62 * h.gv, 0.62 * h.gv):
-            for z in (zt - 0.12 * h.body, zb + 0.12 * h.body):
-                case.add(nut.at(T(u + 0.005, y, z) @ ALONG_X), "steel")
+    nut = ngon(0.006, 6, -0.005, 0.001)                          # four bolts in the end's corners, round the motor
+    for y in (-1.0, 1.0):
+        for z in (-1.0, 1.0):
+            case.add(nut.at(T(-h.gu, y * (h.gv - 0.3 * rc - 0.012), zm + z * (h.body / 2.0 - 0.3 * rc - 0.012)) @ ALONG_X), "steel")
     case.add(_shackle(h), "steel")
     gu = (h.p if h.falls == 2 else 0.0) + 2.6 * h.d + 0.006      # the chain guide under the case
     case.add(box(-gu, gu, -2.6 * h.d - 0.006, 2.6 * h.d + 0.006, zb - 0.007, zb + 0.004, chamfer=0.003), "steel")
@@ -1227,7 +1234,7 @@ def _stop(t: Track) -> Mesh:
     """A rubber stop in a track's slot, its middle at x = 0."""
     g = t.slot / 2.0 - 0.003
     return join(box(-0.012, 0.012, -g, g, -0.02, t.wall + 0.5 * t.wheel), box(-0.012, 0.012, -t.slot / 2.0 - 0.008,
-                                                                              t.slot / 2.0 + 0.008, -0.022, -0.002))
+                                                                              t.slot / 2.0 + 0.008, -0.0205, -0.0005))
 
 
 def _tow(c: Crane, s: LightSizes) -> Mesh:
@@ -1256,7 +1263,7 @@ def _light_parts(c: Crane, s: LightSizes) -> dict:
     # ---- the bridge
     girder, trucks = Piece("Girders", "paint"), Piece("Bridge trolleys", "steel")
     xs = (-s.gauge / 2.0, s.gauge / 2.0) if c.girders == 2 else (0.0,)
-    half = 0.055 + 0.02 * math.sqrt(c.capacity_t) + 0.3 * rt.wheel
+    half = _half(c.capacity_t, rt)
     if c.girders == 2:
         half = min(half, s.gauge / 2.0 - 0.01)
     for x in xs:

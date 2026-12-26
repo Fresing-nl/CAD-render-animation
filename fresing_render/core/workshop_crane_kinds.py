@@ -497,7 +497,7 @@ def problems(c: Crane) -> list[str]:
     jib = c.kind in JIBS
     for k, (a, b) in _ranges(c.kind).items():
         v = getattr(c, k)
-        if not a <= v <= b:
+        if not a - C.SAME <= v <= b + C.SAME:
             words, unit = _SAID[k]
             out.append(f"{words} {a:g} to {b:g} {unit} (not {v:g} {unit}).")
     if not jib and c.girders not in (1, 2):
@@ -944,6 +944,8 @@ def _pillar(c: Crane, s: KindSizes) -> list:
     if c.hoist == "HAND":                                        # nothing electric on it
         return [post]
     z0 = 1.15
+    if s.feeds:                                                  # (a low arm's trailing cable goes over the box and its conduit)
+        z0 = min(z0, round(min(f.a[2] - f.deep - f.r for f in s.feeds) - 0.03 - 0.475, 3))
     xb = -r * math.cos(math.pi / _N)
     elec.add(box(xb - 0.02, xb + 0.01, -0.06, 0.06, z0 + 0.04, z0 + 0.36), "steel")
     elec.add(box(xb - 0.19, xb - 0.02, -0.13, 0.13, z0, z0 + 0.4, chamfer=0.01))

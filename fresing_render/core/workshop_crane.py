@@ -49,6 +49,7 @@ import numpy as np
 KINDS = ("BRIDGE", "JIB_PILLAR", "JIB_WALL", "GANTRY", "SEMI_GANTRY", "LIGHT", "MONORAIL", "GANTRY_CASTORS")
 SPAN = (5.0, 35.0)                      # m, rail centre to rail centre
 CAPACITY = (1.0, 50.0)                  # t
+SAME = 1e-6                             # a choice this near its range is in it (Blender keeps 3.2 as 3.2000000477)
 RAIL_Z = (2.5, 30.0)                    # m, top of the runway rail above the floor
 LENGTH = 500.0                          # m, the longest runway that is made
 SUPPORTS = ("HALL", "COLUMNS", "BRACKETS")   # the hall carries it / columns of its own / brackets (task 0623a)
