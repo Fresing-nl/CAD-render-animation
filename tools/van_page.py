@@ -82,7 +82,7 @@ def page(title, intro, sections, links):
     each = "".join(f'<h2 class="part" id="{i}">{e(t)}</h2><p>{more}</p>' if not body else f'<section class="d" id="{i}"><label class="h"><input type="checkbox" value="{n}" data-id="{e(t)}"><h2>{n} · {e(t)}</h2></label><p>{more}</p>{body}'
                    f'<input type="text" data-n="{n}" placeholder="A remark on {n} (optional)" aria-label="A remark on {n}, {e(t)}"></section>' for n, (i, t, more, body) in zip(numbers, sections))
     real = "".join(f'<li><a href="{e(u)}">{e(t)}</a>{e(more)}</li>' for t, u, more in links)
-    return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(title)}</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{MORE}</style></head><body>'
+    return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(title)}</title><meta name="claude:search" content="A page to judge a drawn delivery van: pictures from all sides, close-ups, grey and dusk pictures, tables of measured glass and depth, ticks, remarks and a copy bar."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{MORE}</style></head><body>'
             f'<header class="band top"><div class="in"><h1>{e(title)}</h1>{intro}</div></header><main class="band"><div class="in">{each}'
             f'<h2 id="real">The real ones, to look at beside ours</h2><p>Only links: pictures of a make do not go on our page.</p><ul>{real}</ul></div></main>'
             '<div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="Anything else? (optional)" aria-label="Anything else">'

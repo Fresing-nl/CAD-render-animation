@@ -186,6 +186,29 @@ Page with before and after: `tasks/0887_page/b/index.html`. The way: `VAN-WAY.md
 
 **For others:** `kit.decimate` got `turn`, `smear`, `rim_least` (off by default: nothing else changes) – worth taking for 0883b's cabs. 0885a: use `distant` + `distant_wheels`.
 
+## Report of 0887b, part 3 (0887b2): the small city van (26 Dec 2026) – waits for his answer
+
+Page: `tasks/0887_page/b/index.html` (the small van first, the large one below). The way: `VAN-WAY.md` ("Learned from the small van"). Branch `claude/peaceful-babbage-tumwii`; nothing was pushed to `claude/cool-gauss-s9znki`.
+
+**There is:** the small van drawn new after the Caddy Cargo of today (`vans_new/city.py` on `van_kit.py`), 4.50 and 4.85 m long, two rear doors or one flap, sliding door right or on both sides, closed, two rows of seats or windows all round. Bowl-and-grip handles, plate under its visor and flares as mended on the large van; 0903a's slots for its exchangeable parts. Badge, grille and lamp light are our own.
+
+**Measured** (`tools/van_measure.py city`; the maker's sheet has a side and a top view, no front: widths seen from the front are read from two photos whose camera was worked out, about 10 mm sure):
+- Glass: outlines at most 11 mm off, slopes within 0.3°, the windscreen 5 – 13 mm too narrow, belt line 2 – 3 mm too low.
+- Lamp outline 12 mm, grille opening 7, bonnet's rear edge 7, wheel arch 3, rear doors 7 mm. Length +1, wheelbase 0, width +6, with mirrors −6, height −13 mm.
+- All steps in depth are inside their aim (page, last table).
+- Triangles of the whole van: Close-up 138,000 – 153,000, Normal 52,000 – 57,400, Traffic 9,000, further away 1,300.
+- From far away, outline against Normal (99 % of it, front · front corner · rear corner · side): Traffic 8 · 8 · 8 · 22 mm, further away 40 · 38 · 32 · 52 mm (asked: 27).
+
+**Rounds:** two by the builder against a front and a rear corner photo; the third by a subagent that did not build it: ten differences in shape, twelve rough places. Mended: cab 4 – 5 cm narrower on each side at the screen's foot, rear corner squarer and its black post slimmer, rear lamp lower with its parts in the real order, mirror a wedge on a flat arm, bumper's ledge crisper and its skirt cut up in the middle, aerial, badge, bigger wheel discs, a plate in the front arch (the dashboard stuck out), dents low in the doors, broken roof ribs, joint between front and sliding door, sensors and fog lamps at Normal. It has not judged the pictures after that.
+
+**Left as it is:** the rear indicator shows amber (the real one looks clear when off); the lamp's inner tip 2.6 cm short, where our grille ends; at Normal, seen only with a mirror for paint, slight waves in the rear doors and a small swirl at the bonnet's rear corners.
+
+**Changed in shared code** (`van_kit.py`; the large van's shape is not touched): `Form(wing=, waist=)`, `Sheet(grid=)`, `Sheet.brow` + look `"screen"`, `ribs(rows=)`, `room(low=)`, `handle(lock=)`, `mirror_shell(outline=)`, `far_off(gap=)`, `Van.begin` / `hold` for the thinning; door handles are never thinned, and the thinning goes back towards its limit after the last step (the large van's too: a few more triangles, same shape).
+
+**Tests**, on the 4-core web machine, final code: `test_vans_new_city` + `test_vans_new` 28 passed, `test_slots` + `test_van_parts` 54 passed; before the last small changes to Traffic: `test_vans_new_sizes` 15, `test_van_break` + `_frame` + `_pieces` + `test_vehicles_core` 150 passed. `test_slots_random` was still running when this was written. Four faults the tests found on the way, all mended: the bumper's ledge lost at Traffic, slits in the farthest shape, two slots, and the large van's mirror slot 0.3 mm over its limit through a shared thinning setting (now the small van's own). GitHub: only lane runs so far; the one `[full run]` follows after his answer.
+
+**Model · effort:** Opus · High was right for the shape.
+
 # 0887a – The frame: a van from modules, and what fits
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** done · **Starts from:** `main`, then merge `claude/gracious-mccarthy-qlbccp` (0883a) and `claude/happy-planck-gw3q4g` (0836e1); queues when 0883a is on `main`
