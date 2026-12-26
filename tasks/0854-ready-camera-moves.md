@@ -342,6 +342,9 @@ sliders. (3) the tour's ceiling of 320 stops (fixed), the lifting-gear window 2 
 task's), three pieces stopped at their 15 minutes. (4) "test suite 87" stopped at its 15 minutes, no test failed.
 (5) after `main` was merged in: "test suite 6" stopped at its 15 minutes, "test suite 44" stopped while it fetched the code, and
 "Hide from a window without a 3D view" failed once; only these three were run again.
+They were green the second time (run 51991600898).
+**Queued with `--as-merged`:** the step boxes' word rows became sliders and two tour texts were changed after the first merge of `main`;
+all 309 rows the check named were read and are this task's own.
 **For the lead:** `tests/test_ship_frame.py` (0890a) was the test running when pieces 87 and 6 were stopped. It takes 6 min 20 s
 (89 tests, 4-core web machine), over the 5 minutes of 0877a, and has no time in `tools/ci_times.json`, so its piece gets too much. It
 needs a recorded time or a split.
