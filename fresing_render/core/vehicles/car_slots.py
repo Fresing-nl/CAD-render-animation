@@ -78,7 +78,7 @@ def slots_of(c: Car, tags=("car", "now")) -> tuple:
     kinds = ("tail", *(k for k, _o in c.zones))
     out.append(Slot("taillamps", drawn=("TAIL LAMP",), pair=True, room=(.12, .02), must=kinds, **_on(f, "rear", _ccw(tail)), **more))
     mx = c.mirror[0]
-    q = _on(f, "side", [(mx - .10, c.mirror_foot - .15), (mx + .10, c.mirror_foot - .15), (mx + .10, c.mirror_foot + .045), (mx - .10, c.mirror_foot + .045)])   # (its foot stands on the door)
+    q = _on(f, "side", [(mx - .12, c.mirror_foot - .15), (mx + .12, c.mirror_foot - .15), (mx + .12, c.mirror_foot + .075), (mx - .12, c.mirror_foot + .075)])   # (its foot stands on the door)
     out.append(Slot("mirrors", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.03, .40), **q, **more))
     H = [_on(f, "side", [(x - .13, z - .055), (x + .13, z - .055), (x + .13, z + .055), (x - .13, z + .055)], up=.0) for x, z in c.handles]
     out.append(Slot("handles", drawn=("DOOR HANDLE", *(("HANDLE BOWL",) if c.handle != "flush" else ()), *(("DOOR LOCK",) if c.handle == "bow" else ())), pair=True, on="door_fl", open=False, room=(.04, .07), also=tuple(Also(q["at"], on="door_rl") for q in H[1:]), **H[0], **more))

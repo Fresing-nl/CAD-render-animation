@@ -94,7 +94,13 @@ def measure(name, level="near"):
     d = 1000 * far(dense(up, .03), o)
     add("Outline from the side: middle of all distances", 0, np.median(d))
     add("Outline from the side: 95 of 100 places are nearer than", 0, np.percentile(d, 95))
-    return {"rows": rows, "lines": {k: [np.round(a, 3).tolist() for a in v] for k, v in lines.items()}}
+    skin = np.concatenate([p.V for p in m.parts if not p.node.startswith("wheel") and not p.name.startswith(("MIRROR", "AERIAL", "ROOF RAIL", "SHARK", "ROOF FIN", "TAXI", "SIGN"))])
+    paint = np.concatenate([p.V for p in m.parts if p.mat == "body" and "MIRROR" not in p.name and "HANDLE" not in p.name])
+    ears = np.concatenate([p.V for p in m.parts if p.name.startswith("MIRROR")])
+    size = [round(1000 * float(q)) for q in (np.ptp(skin[:, 0]), np.ptp(paint[:, 1]), np.ptp(ears[:, 1]), skin[:, 2].max(), m.axles[0].x - m.axles[1].x)]
+    from fresing_render.core.vehicles.kit import triangles
+    tris = {"near": triangles(m.parts), **{q: triangles(V.design_of(sp).make(sp, q).parts) for q in ("close", "light")}}
+    return {"rows": rows, "size": size, "triangles": tris, "lines": {k: [np.round(a, 3).tolist() for a in v] for k, v in lines.items()}}
 
 
 def main(argv=None):

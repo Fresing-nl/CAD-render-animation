@@ -108,6 +108,23 @@ def test_its_slots_are_right_and_have_a_choice(name):
     assert {"headlamps", "taillamps", "mirrors", "handles", "plateholder"} <= {s.id for s in t.slots}
 
 
+@pytest.mark.parametrize("name", ["small", "saloon", "old"])
+def test_another_part_keeps_its_place(name):
+    """As ``tests/test_slots.py`` asks of the vans and trucks: every part the slots offer fits its place or is refused with a reason."""
+    sp, seen, bad = text(name), 0, []
+    for f in V.fields(sp):
+        for o in f.options if f.id in SL.SLOTS else ():
+            if o.id in (SL.STANDARD, SL.NONE):
+                continue
+            if V.why_not(sp, f.id, o.id):
+                continue
+            a = F.FRAME.layout(V.change(sp, **{f.id: o.id}))
+            for g in a.parts:
+                bad += [f"{f.id} = {o.id}, {g.slot.id}: {x}" for x in SL.check_part(g.part, g.slot, g.v, F.BUDGET)]
+            seen += 1
+    assert not bad and seen >= 3, bad
+
+
 @pytest.mark.parametrize("name", ["small", "estate", "saloon"])
 def test_doors_turn_on_their_hinges(name):
     sp = text(name)
