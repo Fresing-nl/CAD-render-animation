@@ -12,9 +12,9 @@ import numpy as np
 from .. import port_kit as X
 from ..kit import FRONT, SIDE, TOP, cross, m3, plate as sheet_, prism, rbox, revolve, solid, tube as plain
 from ..machines import bent
-from ..machine_parts.port_tractor import TOP_Z, truck_rim, truck_tyre
+from ..machine_parts.port_tractor import COUPLED, TOP_Z, outlet, truck_rim, truck_tyre
 from ..port_kit import BOTH, K, drawn, few, pick, rounded, tube
-from ._kit import Field, Move, Node, Option, Put, Rig, Tool, goods, pieces, plus, put
+from ._kit import Field, Line, Move, Node, Option, Put, Rig, Tool, goods, pieces, plus, put
 
 BED = 1.50                              # the yard trailer's bed over the road
 NOSE = .62                              # the box's front before the king pin
@@ -22,6 +22,7 @@ R, W = .53, .30                         # its tyres
 FT40, FT45, FT20 = 12.192, 13.716, 6.058
 DECK, FRONT_X, LONG_R, WIDE_R = .80, -2.16, 12.20, 2.59      # the roll trailer: its deck over the road, its front behind the king pin, length, width
 RS, WS = .28, .40
+FOOT = .003                             # the legs' feet over the road with the plate all the way down: the trailer stands on them, the lift takes them off
 
 
 def h(z: float) -> float:
@@ -92,8 +93,8 @@ def yard(v):
             P = [(xf - .10, -.10 - .06 * i, zt - .05), (-1.9, -.10 - .06 * i, zt - .05), (-2.4, -.36 - .03 * i, h(1.13)), (xa + 1.9, -.36 - .03 * i, h(1.13))]
             out.append(tube("AIR PIPE", m_, bent(P, .30, pick(8, 5, 2)), .008, pick(7, 4, 3)))
     if K.close():
-        out += X.written("60 t", .07, ((c40[0] + c40[1]) / 2 + 1.0, 1.1906, zb - .087), (0, 1.0, 0), mat="white")
-        out += X.written("60 t", .07, ((c40[0] + c40[1]) / 2 + 1.0, -1.1906, zb - .087), (0, -1.0, 0), mat="white")
+        out += X.written("60 t", .07, ((c40[0] + c40[1]) / 2 + 1.90, 1.1906, zb - .087), (0, 1.0, 0), mat="white")
+        out += X.written("60 t", .07, ((c40[0] + c40[1]) / 2 + 1.90, -1.1906, zb - .087), (0, -1.0, 0), mat="white")
     return out
 
 
@@ -178,10 +179,10 @@ def yard_legs(v):
     out, y, zt = [], .62, h(1.30)
     for s in BOTH:
         if not X.near():
-            out.append(rbox("LEG", mat, (.12, .12, zt - h(.36)), (0, s * y, (zt + h(.36)) / 2), 0, 0))
+            out.append(rbox("LEG", mat, (.12, .12, zt - h(.02)), (0, s * y, (zt + h(.02)) / 2), 0, 0))
             continue
-        out += [rbox("LEG", mat, (.13, .13, .58), (0, s * y, h(1.01)), pick(.010, 0, 0), 2), rbox("LEG", "zinc", (.10, .10, .34), (0, s * y, h(.56)), pick(.008, 0, 0), 2),
-                X.slab("LEG FOOT", mat, [(-.13, h(.32)), (.13, h(.32)), (.13, h(.34)), (.05, h(.40)), (-.05, h(.40)), (-.13, h(.34))], SIDE, s * y - .12, s * y + .12, pick(.004, 0, 0), angle=30),
+        out += [rbox("LEG", mat, (.13, .13, .70), (0, s * y, h(.95)), pick(.010, 0, 0), 2), rbox("LEG", "zinc", (.10, .10, .60), (0, s * y, h(.38)), pick(.008, 0, 0), 2),
+                X.slab("LEG FOOT", mat, [(-.13, h(FOOT)), (.13, h(FOOT)), (.13, h(FOOT + .02)), (.05, h(FOOT + .08)), (-.05, h(FOOT + .08)), (-.13, h(FOOT + .02))], SIDE, s * y - .12, s * y + .12, pick(.004, 0, 0), angle=30),
                 rbox("LEG PLATE", mat, (.20, .10, .34), (0, s * (y - .10), h(1.14)), 0, 0)]
         P = [(0, s * (y - .02), h(.86)), (-.62, s * .47, h(1.085))]
         out.append(sheet_strip("LEG BRACE", mat, P, .06))
@@ -244,13 +245,13 @@ def yard_wheel(v):
     d, q = W / 2 + .018, .286
     if not X.near():
         return [X.turned("TYRE", "rubber", [(.06, -2 * d + .03), (R - .02, -2 * d + .02), (R - .02, 2 * d - .02), (.06, 2 * d - .03)], 9, 45), X.turned("RIM", mat, [(0, 2 * d - .028), (q - .01, 2 * d - .028), (q - .01, 2 * d - .024), (0, 2 * d - .024)], 7)]
-    rim = truck_rim(q, W, True, mat, 34)
+    rim = truck_rim(q, W, True, mat, 31)
     out = [p.moved(t=(0, d, 0)) for p in [*[truck_tyre(R, W, q, lugs=False)], *rim] for p in (p if isinstance(p, list) else [p])]
     out += [p.moved(t=(0, -d, 0)) for p in truck_tyre(R, W, q, True)]
     b = W / 2 * .82
     if not K.close():
         out.append(X.turned("RIM", mat, [(q - .036, -b), (q + .008, -b), (q + .008, b - .01), (q - .036, b - .01)], 12).moved(t=(0, d, 0)))
-    out.append(X.turned("HUB", "castiron", [(0, -d), (.105, -d), (.105, d - .03), (0, d - .03)], pick(18, 9, 5)))
+    out.append(X.turned("HUB", "castiron", [(0, -d), (.105, -d), (.105, d - .03), (0, d - .03)], pick(15, 9, 5)))
     out.append(X.turned("RIM", mat, [(q - .036, -b), (q + .008, -b), (q + .008, 2 * d - b + .004), (q - .030, 2 * d - b + .004)], pick(26, 12, 7)).moved(t=(0, -d, 0)))
     return out
 
@@ -266,8 +267,8 @@ def neck(v):
     """The swan neck: a flat head on the coupling plate, two arms down behind the tractor, a tongue in the trailer's pocket."""
     (mat,) = v.sizes
     out = []
-    low = [(.46, .026), (-1.30, .026), (-1.88, h(.86)), (-2.02, h(.44)), (FRONT_X - .42, h(.44))]
-    top = [(.46, .150), (-1.42, .235), (-2.02, .100), (-2.10, h(.70)), (FRONT_X - .42, h(.66))]
+    low = [(.46, .026), (-1.37, .026), (-1.93, h(.86)), (-2.02, h(.44)), (FRONT_X - .42, h(.44))]
+    top = [(.46, .150), (-1.46, .235), (-2.02, .100), (-2.10, h(.70)), (FRONT_X - .42, h(.66))]
     if not X.near():
         o = [*low, *top[::-1]]
         return [X.slab("SWAN NECK", mat, K._ccw(np.array(o)), SIDE, s * .36 - .06, s * .36 + .06, 0) for s in BOTH] + [rbox("RUB PLATE", mat, (1.3, .84, .03), (-.12, 0, .016), 0, 0)]
@@ -506,6 +507,71 @@ def axles(at, x, z, slope_of="trailer") -> Node:
 TURN = Move("turn", "Trailer to the side", -90.0, 90.0, "°", 1.0, 0.0)
 
 
+# ---- the hoses from the tractor
+PLUGS = {"air": (-.10, .05), "electric": (.10, -.05)}        # where they go in at the trailer's front: across, up from the middle
+
+
+@drawn
+def plugs(v):
+    """The plate at a trailer's front with what the hoses go into. 0 = the middle of its rear side."""
+    out = [rbox("PLUG PLATE", "galv", (.010, .34, .20), (.0045, 0, 0), .002 if K.close() else 0, 1)]
+    for (y, z), mat in zip((PLUGS["air"], PLUGS["electric"], (0, 0)), ("gasred", "blackpaint", "signal")):
+        if not X.near():
+            continue
+        out.append(rbox("PLUG", "castiron" if mat != "blackpaint" else mat, (.046, .044, .044), (.032, y, z), .006 if K.close() else 0, 1))
+        if K.close():                                                 # the head's round cover; the one that is not used is shut
+            out.append(X.turned("PLUG COVER", mat, [(0, 0), (.026, 0), (.026, .008), (0, .012)], 14).moved(t=(.036, y + .020, z)))
+            out.append(plain("PLUG NUT", "brass", [(.054, y, z), (.066, y, z)], .013, 6))
+    return out
+
+
+def wrapped(C, B, S) -> list:
+    """The way of a tight string from ``C`` at a trailer's front to ``B``, seen from above, round the points ``S`` (y >= 0; the other side is the same)."""
+    side = 1.0 if B[1] >= 0 else -1.0
+    P = [np.array([B[0], side * B[1]])] + [np.array(p) * min(1.0, (math.hypot(*B) - .01) / math.hypot(*p)) for p in S]      # (a corner that comes past the board: between the two)
+    now, out = np.array([C[0], side * C[1]]), [np.array(C, float)]
+    for _k in range(len(P)):
+        best = P[0]
+        for q in P[1:]:
+            a, b = best - now, q - now
+            if np.linalg.norm(b) > 1e-6 and a[0] * b[1] - a[1] * b[0] < 0:
+                best = q
+        out.append(best * [1.0, side])
+        if best is P[0]:
+            break
+        now = best
+    return out
+
+
+def to_board(v, at, front, up, outline) -> list:
+    """The air hose and the lamps' cable from the board behind the cab to the trailer's front, round its corner when it stands across. ``front``, ``up`` =
+    the plugs' middle; ``outline`` = the trailer's front half seen from above, y >= 0."""
+    at = np.asarray(at, float)
+    right = v.seat[1] - v.room[1] / 2
+    S = [(x + .125 * math.cos(a), y + .125 * math.sin(a)) for x, y in outline for a in np.radians(np.linspace(0, 90, 6))]
+
+    def way(which):
+        y, dz = PLUGS[which]
+        end = np.array([front + .066, y, up + dz])
+        o = np.array(outlet(at[0], right, which))
+
+        def path(a, _p):
+            A, L = (np.asarray(a("body", q, "trailer")) - at for q in (o, o - [.07, 0, 0]))
+            flat = wrapped((max(end[0] + .09, .82 if front > .55 else 0), y), L[:2], S)
+            Q = np.array([end[:2], *flat, A[:2]])
+            d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))])
+            u = np.linspace(0, 1, 121)
+            F = np.stack([np.interp(u * d[-1], d, Q[:, k]) for k in range(2)], 1)
+            for _k in range(14):                                      # its corners round
+                F[1:-1] = (F[:-2] + 2 * F[1:-1] + F[2:]) / 4
+            sag = .03 + .13 * min(1.0, max(0.0, (2.2 - d[-1]) / 1.2))
+            e = u * u * (3 - 2 * u)
+            z = end[2] + (A[2] - end[2]) * e - sag * 4 * u * (1 - u) + dz * np.clip((1 - u) * 8, 0, 1) * np.clip(u * 8, 0, 1) * 2 * u
+            return (np.concatenate([F, z[:, None]], 1) + at)[::6]
+        return path
+    return [Line("trailer_" + w, "Air hose to the trailer" if w == "air" else "Cable to the trailer's lamps", "trailer", way(w), "port_coil", {"part": w}, False) for w in COUPLED]
+
+
 def corners(at, x0, x1, y, z0, z1) -> list:
     return [("trailer", plus(at, a, b, c)) for a in (x0, x1) for b in (-y, y) for c in (z0, z1)]
 
@@ -520,6 +586,8 @@ def yard_rig(v, base, at):
     Q = [put("port_yard", "chassis", (D, v.coat), "trailer", at), put("port_yard", "legs", (v.coat,), "trailer", plus(at, xl)), put("port_yard", "axles", (v.coat, y), "trailer_wheels", plus(at, xa, 0, zw))]
     Q += [put("port_yard", "wheel", ("white",), "trailer_wheels", plus(at, xa + e, s * y, zw), s) for e in (.655, -.655) for s in BOTH]
     zb = h(BED)
+    Q.append(put("port_yard", "plugs", (), "trailer", plus(at, .591, 0, .18)))
+    lines = to_board(v, at, .591, .18, ((.77, .94), (.66, 1.24), (.45, 1.41), (.09, 1.41)))
     top = zb + .02
     if v.load == "box":
         i = "c45" if D == FT45 else "c40"
@@ -531,7 +599,7 @@ def yard_rig(v, base, at):
     nose = NOSE + (.0 if v.load != "none" else 0)
     marks = corners(at, xr - .07, NOSE + .12, 1.40, zb - .1, zb + .38) + corners(at, xr + .17, nose, 1.219, zb, top)
     feels = [("trailer", plus(at, NOSE + .10, s * .9, z)) for s in BOTH for z in (zb, max(top, zb + .3))] + [("trailer", plus(at, NOSE - .1, s * 1.38, zb + .3)) for s in BOTH]
-    return Rig([TURN], N, Q, marks=marks, feels=feels)
+    return Rig([TURN], N, Q, [], lines, marks=marks, feels=feels)
 
 
 def roll_rig(v, base, at):
@@ -543,6 +611,8 @@ def roll_rig(v, base, at):
     for s in BOTH:
         Q.append(put("port_roll", "rocker", (v.coat,), "trailer_wheels", plus(at, xa, s * .62, zw), s))
         Q += [put("port_roll", "wheel", (), "trailer_wheels", plus(at, xa + e, s * .62 + q * .235, zw + dz), s) for e in (.36, -.36) for q in BOTH]
+    Q.append(put("port_roll", "plugs", (), "trailer", plus(at, .452, 0, .1265)))
+    lines = to_board(v, at, .452, .1265, ((.50, .44), (-1.30, .47), (FRONT_X, 1.30)))
     zt = h(DECK) + .0025
     top, wide = zt, WIDE_R / 2
     if v.load == "box":
@@ -558,7 +628,7 @@ def roll_rig(v, base, at):
         top = zt + c
     marks = corners(at, xr, FRONT_X, wide, h(.45), max(top, zt)) + corners(at, -1.0, .50, .43, 0, .24)
     feels = [("trailer", plus(at, .50, s * .43, .15)) for s in BOTH]
-    return Rig([TURN], N, Q, marks=marks, feels=feels)
+    return Rig([TURN], N, Q, [], lines, marks=marks, feels=feels)
 
 
 def small_box(_v):
@@ -571,8 +641,8 @@ def field(coats=COATS, first="gasred"):
 
 
 MODULES = (
-    pieces("port_yard", "Container trailer", {"chassis": yard, "legs": yard_legs, "axles": yard_axles, "wheel": yard_wheel}), pieces("port_roll", "Roll trailer", {"neck": neck, "deck": roll, "rocker": rocker, "wheel": small_wheel, "held": held}),
-    Tool("port_yard_trailer", "Container trailer of a yard", None, weight=3, asks=("lifts",), heads=("plate",), box=small_box, rig=yard_rig, moves=(TURN,),
+    pieces("port_yard", "Container trailer", {"chassis": yard, "legs": yard_legs, "axles": yard_axles, "wheel": yard_wheel, "plugs": plugs}), pieces("port_roll", "Roll trailer", {"neck": neck, "deck": roll, "rocker": rocker, "wheel": small_wheel, "held": held, "plugs": plugs}),
+    Tool("port_yard_trailer", "Container trailer of a yard", None, weight=3, asks=("lifts", "seat", "room"), heads=("plate",), box=small_box, rig=yard_rig, moves=(TURN,),
          fields=(Field("load", "Carries", (Option("none", "Nothing", 2), Option("box", "One long box", 4), Option("two", "Two 20 ft boxes", 2))), Field("long", "Its length", (Option("40", "40 ft", 3), Option("45", "45 ft", 1))), field())),
-    Tool("port_roll_trailer", "Low roll trailer on a swan neck", None, weight=1.5, asks=("lifts",), heads=("plate",), box=small_box, rig=roll_rig, moves=(TURN,),
+    Tool("port_roll_trailer", "Low roll trailer on a swan neck", None, weight=1.5, asks=("lifts", "seat", "room"), heads=("plate",), box=small_box, rig=roll_rig, moves=(TURN,),
          fields=(Field("load", "Carries", (Option("none", "Nothing", 2), Option("box", "A 40 ft box", 2), Option("coil", "Steel coils", 2), Option("reel", "Cable drums", 1), Option("crate", "Crates", 1))), field(first="orange_plate"))))
