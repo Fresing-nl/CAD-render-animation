@@ -45,7 +45,7 @@ def tread(m, x0, x1, y0, y1, z, side=1, mat="alu", lip=.045):
         m.add(*(rbox("STEP END", mat, (.006, b - a, lip), (x, (a + b) / 2, z - lip / 2), 0) for x in (x0 + .003, x1 - .003)))
 
 
-def grip_plate(m, outline, z, mat="blackpaint"):
+def grip_plate(m, outline, z, mat="rubber"):
     """A deck one walks on: a dark plate with rows of raised dots."""
     m.add(slab("DECK PLATE", mat, outline, TOP, z - .004, z + .004, .002))
     if m.close:
@@ -55,7 +55,7 @@ def grip_plate(m, outline, z, mat="blackpaint"):
         dot = np.array([(-.019, 0), (-.010, -.006), (.010, -.006), (.019, 0), (.010, .006), (-.010, .006)])
         at = [(x, y, z + .0062) for i, x in enumerate(np.arange(lo[0] + .05, hi[0] - .03, e)) for y in np.arange(lo[1] + .05 + (i % 2) * e / 2, hi[1] - .03, e) if not (o ^ cross(circle(x, y, .004, 6))).is_empty()]
         turn = np.array([[0, -1.0, 0], [1.0, 0, 0], [0, 0, 1.0]])
-        m.add(spots("DECK GRIP", mat if mat != "blackpaint" else "greypaint", dot, [(TOP if i % 2 else turn, q) for i, q in enumerate(at)]))
+        m.add(spots("DECK GRIP", "plastic", dot, [(TOP if i % 2 else turn, q) for i, q in enumerate(at)]))
 
 
 def rail(m, pts, r=.017, feet=(), mat="blackpaint", bend=.07):
@@ -155,6 +155,18 @@ def flanged(m, name, mat, outline, y, side, to=.008):
 def lean(o, tol=.0007):
     """An outline with no more points than its bends need."""
     return np.asarray(max(cross(o).simplify(tol).to_polygons(), key=len))
+
+
+def stripes(m, f, y0, y1, z, s, h=.080):
+    """Black and yellow at 45° on a tail's lower corner, from ``y0`` outwards to ``y1``: it swings out."""
+    if not m.near:
+        return
+    n = max(3, int(round((y1 - y0 - h) / h)))
+    b = (y1 - y0 - h) / n
+    for i in range(n):
+        y = y0 + b * i
+        o = np.array([(s * y, z), (s * (y + b), z), (s * (y + b + h), z + h), (s * (y + h), z + h)])
+        m.add(skin("EDGE MARK", "signal" if i % 2 else "ink", f, o if s > 0 else o[::-1], FRONT, -1, .0010 if m.close else .0024, .03))
 
 
 def eye(m, x, y, z, k=1.0, f=None):
@@ -515,7 +527,11 @@ def heavy_place(m, v):
     if m.light:
         return
     C.mirrors(m, o, f)
-    for s in L.BOTH:                                                  # to hold on to, beside the door
+    xg = lambda z: o.x1 - o.bow - .012 - o.rake * max(z - .30, 0) / (o.z1 - o.z0 - .40)                          # noqa: E731
+    for s in L.BOTH:                                                  # to hold on to: on the front post, beside the door
+        a, _n = hit(f, (xg(.66), s * 3, o.z0 + .66), (0, -s, 0), 5)
+        b, _n = hit(f, (xg(1.16), s * 3, o.z0 + 1.16), (0, -s, 0), 5)
+        m.add(L.grab(m, [a - [0, s * .004, 0], a + [0, s * .055, 0], b + [0, s * .055, 0], b - [0, s * .004, 0]], .0115))
         xd = o.x0 + (o.x1 - o.x0) * o.split - .09
         a, _n = hit(f, (xd, s * 3, o.z0 + .40), (0, -s, 0), 5)
         b, _n = hit(f, (xd, s * 3, o.z0 + 1.15), (0, -s, 0), 5)

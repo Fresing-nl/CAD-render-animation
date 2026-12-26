@@ -188,8 +188,8 @@ def mid_weight(m, v):
     m.add(tube("TOW PIN", "zinc", [(pin, 0, z - .86), (pin, 0, z - .545)], .019, 18), tube("TOW PIN GRIP", "zinc", bent([(pin, -.035, z - .548), (pin, -.035, z - .495), (pin, .035, z - .495), (pin, .035, z - .548)], .02, 4), .0065, 8))
     if m.near:
         text = "%.1f T" % v.lifts
-        p, n = hit_back(f, X, W * .36, z - .62)
-        m.add(few(K.stuck([k.moved(t=(-L.wide(text, .045) / 2, 0, 0)) for k in L.letters(text, .045, "body", .24, .003)], f, L.against(p, n))))
+        p, n = hit_back(f, X, W * .36, z - .66)
+        m.add(K.stuck([k.moved(t=(-L.wide(text, .070) / 2, 0, 0)) for k in L.letters(text, .070, "body", .20, .006)], f, L.against(p, n)))
 
 
 def lamps_up(m, f, X, y, z, s):
@@ -292,9 +292,9 @@ def closed_place(m, v, q, o):
     C.mirrors(m, o, f, reach=.22)
     if m.near:
         for s in L.BOTH:
-            p, _n = hit(f, (o.x1 - .24, s * 2, o.z0 + .455), (0, -s, 0))
-            m.add(tube("LAMP ARM", "blackpaint", [p - [0, s * .01, 0], (o.x1 - .20, s * (o.half + .10), o.z0 + .455)], .014, 10))
-            head(m, "dipped.L" if s > 0 else "dipped.R", (o.x1 - .16, s * (o.half + .10), o.z0 + .53), s)
+            p, _n = hit(f, (o.x1 - .12, s * 2, o.z0 + .455), (0, -s, 0))
+            m.add(tube("LAMP ARM", "blackpaint", [p - [0, s * .01, 0], (o.x1 - .12, s * (o.half + .10), o.z0 + .455)], .014, 10))
+            head(m, "dipped.L" if s > 0 else "dipped.R", (o.x1 - .10, s * (o.half + .10), o.z0 + .53), s)
 
 
 def guard_mounts(v):

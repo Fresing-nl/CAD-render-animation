@@ -11,7 +11,7 @@ from . import _lift as L
 from . import truck_big_mid as MID
 from ._lift import FRONT, SIDE, TOP, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned
 from .truck_big import ASKS as BIG
-from .truck_big import arch_of, drive_axle, eye, front_beams, grip_plate, head, m_tail, name_on, pressed, spots, stack, steer_axle, tread
+from .truck_big import arch_of, drive_axle, eye, front_beams, grip_plate, head, m_tail, name_on, pressed, spots, stack, steer_axle, stripes, tread
 from .truck_big_skin import fine
 from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, hit, skin
 
@@ -156,11 +156,7 @@ def tail(m, v):
     for s in L.BOTH:
         m_tail(m, "tail", (X + .070, s * (W - .21), zl), (-1, 0, 0), s, .215, .075)
         if m.near:
-            for i in range(5):                                        # its ends marked: they swing out
-                y = s * (W - .40 - i * .05)
-                p, _n = hit(b, (X - 1, y - s * .03, zl), (1, 0, 0))
-                k = [(y, zl - .035), (y - s * .032, zl - .035), (y - s * .062, zl + .035), (y - s * .03, zl + .035)]
-                m.add(slab("EDGE MARK", "signal" if i % 2 else "ink", k if s < 0 else k[::-1], FRONT, p[0] - .0022, p[0] + .012, 0))
+            stripes(m, b, W * .30, W - .38, zl - .035, s, .070)
         eye(m, xb - .10, s * (c - .02), z1 - .010, .9, b)
     m.add(turned("TOW PIN", "zinc", [(0, 0), (.0155, 0), (.0155, .34), (0, .34)], 18).moved(L.UP, (X + .06, 0, z0 + .06)), tube("TOW PIN GRIP", "zinc", L.bent([(X + .06, -.03, z0 + .398), (X + .06, -.03, z0 + .45), (X + .06, .03, z0 + .45), (X + .06, .03, z0 + .398)], .02, 4), .006, 8))
 
