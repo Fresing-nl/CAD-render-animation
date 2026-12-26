@@ -83,6 +83,7 @@ def ride_rig(v, b):
         at = (X0 + .10, s * (v.width / 2 + .018), v.deck - .10)
         r.nodes[f"bar_{t}"] = Node(f"bar_{t}", "Side bar", b, at, "y", lambda q, at_: q["platform"])
         r.puts.append(Put("ride_bar", {"long": .42}, f"bar_{t}", at, "arm", (1, s)))
+        r.marks.append((b, (X0 + .10, s * (v.width / 2 + .044), .5)))
     r.moves = [r.moves[0], mv, MOVES[2]]
     return r
 
@@ -129,6 +130,7 @@ def handle(m, v):
         m.add(tube("HANDLE FOOT", "body", [(0, 0, -.022), (0, 0, .075)], .022, 18), tube("HANDLE ROLLER", "steel", [(.030, -.018, .022), (.030, .018, .022)], .013, 16), rbox("HANDLE ROLLER", "body", (.034, .036, .014), (.018, 0, .022), .003, 1))
     p = [(0, .0, h - .305), (0, .03, h - .262), (0, w * .92, h - .13), (0, w, h - .085), (0, w * .95, h - .022), (0, w * .80, h), (0, -w * .80, h), (0, -w * .95, h - .022), (0, -w, h - .085), (0, -w * .92, h - .13), (0, -.03, h - .262), (0, 0, h - .305)]
     m.add(tube("HANDLE LOOP", "body", L.bent(p, .05, 6), .0125, 16 if m.close else 7))
+    m.box(-.02, .02, .02, 0, h - .26), m.box(-.02, .02, w, h - .26, h + .015)
     m.add(tube("GRIP", "rubber", [(0, -w * .72, h), (0, w * .72, h)], .0165, 18 if m.close else 8))
     if m.near:
         m.two(tube("GRIP", "rubber", [(0, w * .985, h - .098), (0, w * .985, h - .045)], .0160, 14))

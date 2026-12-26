@@ -93,7 +93,7 @@ class Layout:
             x = self.num(i)
             lo, hi = n[i] * .88, n[i] * 1.12
             if x is not None and not lo - .005 <= x <= hi + .005:
-                self.clash(f"A {k.label} machine has a {name} from {m2(lo)} to {m2(hi)}, not {m2(x)}", i, "size")
+                self.clash(f"In the size {k.label} the {name} goes from {m2(lo)} to {m2(hi)}, not {m2(x)}", i, "size")
         place = self.has.get("place")
         roof = place is None or place.roof
         self.top = self.num("top") or n["top"]
@@ -131,8 +131,7 @@ class Layout:
         self.roof = p.deck if place is None else self.top if place.roof else place.high(self.v("place"))
         self.mounts = {**p.mounts, **(place.mounts(self.v("place")) if place else {})}
         if self.door is not None and self.roof > self.door - SPARE + 1e-6:
-            what = small(place.label) if place else "hood"
-            self.clash(f"It does not go through a door of {m2(self.door)}: with its {what} it is {m2(self.roof)} high", "top", "door", "place", "size")
+            self.clash(f"It does not go through a door of {m2(self.door)}: it is {m2(self.roof)} high" + (f" ({small(place.label)})" if place else ", over its hood"), "top", "door", "place", "size")
 
     def work(self) -> None:
         """The arm's own numbers, and what of them does not go together."""
@@ -140,14 +139,14 @@ class Layout:
         if arm is None:
             return
         if self.plan.arm_wide < arm.wide - 1e-6:
-            self.clash(f"{self.has['run'].label} leave {m2(max(self.plan.arm_wide, 0))} between them, and a {small(arm.label)} needs {m2(arm.wide)}", "run", "width", "size")
+            self.clash(f"{self.has['run'].label} leave {m2(max(self.plan.arm_wide, 0))} between them, and a {small(arm.label).split(',')[0]} needs {m2(arm.wide)}", "run", "width", "size")
         got, bad = arm.work(self.v("arm"))
         self.auto.update({"arm_" + k: v for k, v in got.items()})
         for text, about in bad:
             self.clash(text, *("arm_" + a if arm_has(arm, a) else a for a in about), "arm", "size")
         self.low = arm.high(self.v("arm"))
         if self.door is not None and self.low > self.door - SPARE + 1e-6 and not bad:
-            self.clash(f"It does not go through a door of {m2(self.door)}: the {small(arm.label)} is {m2(self.low)} high, lowered", *("arm_" + f.id for f in arm.fields), "door", "arm", "size")
+            self.clash(f"It does not go through a door of {m2(self.door)}: the {small(arm.label).split(',')[0]} is {m2(self.low)} high, lowered", *("arm_" + f.id for f in arm.fields), "door", "arm", "size")
 
     # ------------------------------------------------------------------ what goes together
     def needs(self) -> None:
@@ -159,7 +158,7 @@ class Layout:
                     about = [x.partition(":")[0] for x in [tag.lstrip("-")] if ":" in x] or [q for q, h in self.has.items() if tag.lstrip("-") in h.gives]
                     self.clash(why, r, *about)
         if self.one("doors") == "open" and "door" not in tags:
-            self.clash("This driver's place has no door to open", "doors", "place")
+            self.clash("There is no cab door to open on this machine", "doors", "place")
         arm, tool, cp = self.has.get("arm"), self.has.get("tool"), self.has.get("coupler")
         if tool is None:
             return
@@ -168,7 +167,7 @@ class Layout:
             self.clash(f"{tool.label}: that does not hang on this {small(arm.label) if arm else 'machine'}", "tool", "arm")
             return
         if cp is not None and head not in cp.heads:
-            self.clash(f"{cp.label}: that does not go on this {small(arm.label)}", "coupler", "arm")
+            self.clash(f"{cp.label}: that does not go on this {small(arm.label).split(',')[0]}", "coupler", "arm")
         lo, hi = tool.takes
         if not lo - 1e-6 <= self.klass.lifts <= hi + 1e-6:
             self.clash(f"{tool.label}: made for machines {'up to ' + format(hi, 'g') if self.klass.lifts > hi else 'from ' + format(lo, 'g')} t, this one is of the {self.klass.label} class", "tool", "size")
@@ -376,7 +375,7 @@ class Layout:
         s, arm = self.rig.solve({}), self.has["arm"]
         z = max([s.at(n, a)[2] for n, a in self.rig.marks] + [s.at(*q)[2] + c.r for c in self.rig.rams for q in (c.a, c.b)], default=0.0)
         if z > self.door - SPARE + 1e-6:
-            self.clash(f"It does not go through a door of {m2(self.door)}: the {small(arm.label)} is {m2(z)} high as it drives", *("arm_" + f.id for f in arm.fields), "door", "arm", "size")
+            self.clash(f"It does not go through a door of {m2(self.door)}: the {small(arm.label).split(',')[0]} is {m2(z)} high as it drives", *("arm_" + f.id for f in arm.fields), "door", "arm", "size")
 
     # ------------------------------------------------------------------ how it stands
     def stands(self) -> None:

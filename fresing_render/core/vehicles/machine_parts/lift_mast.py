@@ -104,14 +104,26 @@ def stand(v, base, o: Way) -> Rig:
     rc = min(o.deep * .27, .085)
     xw = x0 + o.deep * .60
 
+    names = ["mast", *(f"mast_{k + 1}" for k in range(1, o.n)), "carriage"]
+    bar = b - .040 * s - .002 - .018 * s - .004 - max(0, (s - 1) * .02)         # the back of the carriage's upper bar
+
+    def low(at):                                               # a chain's fixed end: on a lug at the section's foot, under the ones inside it
+        return o.foot + .004 * names.index(at) + .046
+
+    def held(at, x, y, z, steel, kind="chain"):
+        """What a chain or a hose ends on at (x, y, z): a lug that reaches to the steel at x = ``steel``."""
+        puts.append(Put("lm_anchor", {"long": round(steel - x, 4), "r": round(s, 3), "part": 0 if kind == "chain" else 1, "bend": 1.0 if at != "carriage" else 0.0}, at, (x, y, z), "arm"))
+
     def reeve(name, a, w, c, y, zb, kind, more, wide=0.0, r=rc, end=(xw + rc)):
-        zw, za = o.foot + L_ - .09 * s - .02 - .016, o.foot + L_ * .62
+        zw, za = o.foot + L_ - .09 * s - .02 - .016, low(a)
         if wide:
             puts.append(Put("lm_wheel", {"r": round(r, 4), "wide": round(wide, 4), "part": 0}, w, (xw, y, zw), "arm"))
+        held(a, xw - r, y, za, x0 + GAP * names.index(a) + (.006 if a != "mast" else -.004), kind)
+        if c != "carriage":
+            held(c, end, y, zb, x0 + GAP * names.index(c) + .006, kind)
         lines.append(Line(name, "Chain" if kind == "chain" else "Hose", a, lambda at, p: over(tuple(at(a, (xw - r, y, za), a)), [(tuple(at(w, (xw, y, zw), a)[[0, 2]]), r, 1)], tuple(at(c, (end, y, zb), a)), 13), kind, more))
     link = {"wide": round(.024 * s + .004, 4), "thick": round(.011 * s + .001, 4)}
-    names = ["mast", *(f"mast_{k + 1}" for k in range(1, o.n)), "carriage"]
-    ys = max(inner / 2 - .046 * s, .06)
+    ys = max(inner / 2 - max(.046 * s, .058), .06)
     if o.n == 1:
         pass
     elif free == "small":
@@ -121,18 +133,22 @@ def stand(v, base, o: Way) -> Rig:
         puts.append(Put("lm_wheel", {"r": round(rc, 4), "wide": .056, "part": 1}, "mast_2", (xw, yh, o.foot + L_ - .09 * s - .036), "arm"))
         for q in (1, -1):
             reeve(f"mast_hose_{'l' if q > 0 else 'r'}", "mast", "mast_2", "carriage", yh + q * .0125, .05 + .38 * s, "hose", {"r": .009})
+            held("carriage", xw + rc, yh + q * .0125, .05 + .38 * s, bar, "hose")
     else:
         for k in range(o.n - 2):
             for q, t in ((1, "l"), (-1, "r")):
-                reeve(f"chain_{k + 1}{t}", names[k], names[k + 1], names[k + 2], q * (ys - k * .045 * s), o.foot + .12, "chain", link, .030 * s)
+                reeve(f"chain_{k + 1}{t}", names[k], names[k + 1], names[k + 2], q * (ys - k * .045 * s), low(names[k + 2]), "chain", link, .030 * s)
         zt = o.foot + L_ * .40
         nodes.append(Node("free", "Free lift", last, (xw, 0.0, zt), "slide", lambda p, at: up(p)[1] / 2))
         rams.append(Ram("free_lift", "Free lift cylinder", (last, (xw, 0.0, o.foot + .04)), ("free", (xw, 0.0, o.foot + f / 2 + .42 * s)), .034 * s))
         zw = o.foot + f / 2 + .42 * s + rc + .012
         c = s * min(1.0, max(.35, (ys - (o.n - 3) * .045 * s - .022 * s) / (.108 * s)))
         puts.append(Put("lm_wheel", {"r": round(rc, 4), "wide": round(.20 * c, 4), "part": 2}, "free", (xw, 0.0, zw), "arm"))
+        zl = o.foot + .004 * (o.n - 1) + .10
         for y_, kind, more, nm in ((.055 * c, "chain", link, "free_chain_l"), (-.055 * c, "chain", link, "free_chain_r"), (.086 * c, "hose", {"r": .008}, "free_hose")):
-            lines.append(Line(nm, "Chain" if kind == "chain" else "Hose", last, lambda at, p, y_=y_: over((xw - rc, y_, o.foot + .10), [(tuple(at("free", (xw, y_, zw), last)[[0, 2]]), rc, 1)], tuple(at("carriage", (xw + rc, y_, .05 + .38 * s), last)), 13), kind, more))
+            held(last, xw - rc, y_, zl, x0 + GAP * (o.n - 1) + .006, "plate" if kind == "chain" else "hose")
+            held("carriage", xw + rc, y_, .05 + .38 * s, bar, kind)
+            lines.append(Line(nm, "Chain" if kind == "chain" else "Hose", last, lambda at, p, y_=y_: over((xw - rc, y_, zl), [(tuple(at("free", (xw, y_, zw), last)[[0, 2]]), rc, 1)], tuple(at("carriage", (xw + rc, y_, .05 + .38 * s), last)), 13), kind, more))
     return Rig([], nodes, puts, rams, lines, (head, (v.face, 0.0, 0.0)), marks)
 
 
@@ -192,9 +208,9 @@ def carriage(m, v):
         rr = min(v.long * .42, .058 * s)
         for zz in (z * .30, z * 1.02):
             m.two(turned("CARRIAGE ROLLER", "greased", [(0, -.013), (rr * .92, -.013), (rr, -.008), (rr, .008), (rr * .92, .013), (0, .013)], 30 if m.close else 14).moved(t=(x0 + .02 + rr, y + .008, zz)))
-        ya = max(inner / 2 - .046 * s, .06)
-        m.two(rbox("CHAIN ANCHOR", "zinc", (.020 * s, .040 * s, .034 * s), (x0 + v.long * .72, ya, z * .955), .004, 1), few(tube("CHAIN ANCHOR", "zinc", [(x0 + v.long * .72, ya, z * .74), (x0 + v.long * .72, ya, z * .95)], .0075 * s, 10)),
-              slab("CHAIN ANCHOR PLATE", "blackpaint", rect(x0 + v.long * .5, ya - .032 * s, x1, ya + .03 * s, .005, 2), TOP, z * .80, z * .84, .003))
+        ya, xa = max(inner / 2 - max(.046 * s, .058), .06), x0 + .018 + .32 * (v.long - .018) / .72 + min(.27 * (v.long - .018) / .72, .085)
+        m.two(rbox("CHAIN ANCHOR", "zinc", (.020 * s, .040 * s, .034 * s), (xa, ya, z * .955), .004, 1), few(tube("CHAIN ANCHOR", "zinc", [(xa, ya, z * .74), (xa, ya, z * .95)], .0075 * s, 10)),
+              slab("CHAIN ANCHOR PLATE", "blackpaint", rect(min(x0 + v.long * .5, xa - .02 * s), ya - .032 * s, x1, inner / 2 - .034, .005, 2), TOP, z * .80, z * .84, .003))
     m.box(x0, x1, inner / 2 - .02, 0, z)
 
 
@@ -218,8 +234,9 @@ def shift(m, v):
           [q for zz in (sum(lo) / 2, sum(hi) / 2 - .01) for q in bolt((-t * .38, w / 2 + .014 * s, zz), (0, 1, 0), .010 * s + .002)])
     if v.drop:
         zz, x, ye = z * .60, -t * .95, max(v.bend * .39, v.bend / 2 - .055)       # its rod's end: on the carriage's cheek
-        m.add(tube("SHIFT RAM", "blackpaint", [(x, -v.bend * .36, zz), (x, v.bend * .10, zz)], .024 * s, 20 if m.close else 10), tube("SHIFT RAM ROD", "chrome", [(x, v.bend * .09, zz), (x, ye + .01, zz)], .012 * s, 12), revolve("SHIFT RAM GLAND", "blackpaint", [(.013 * s, .010), (.025 * s, .010), (.028 * s, .004), (.028 * s, -.03), (.024 * s, -.036)], 18).moved(t=(x, v.bend * .10, zz)),
-              rbox("SHIFT PLATE", "blackpaint", (.020, .05 * s, .09 * s), (x + .001, ye, zz), .004, 1), rbox("SHIFT PLATE", "blackpaint", (.020, .05 * s, .09 * s), (x + .001, -v.bend * .35, zz), .004, 1))
+        yr = min(v.bend * .35, v.bend / 2 - .108 - .025 * s)           # its foot: clear of the other cheek, shifted and tilted back
+        m.add(tube("SHIFT RAM", "blackpaint", [(x, -yr - .01, zz), (x, v.bend * .10, zz)], .024 * s, 20 if m.close else 10), tube("SHIFT RAM ROD", "chrome", [(x, v.bend * .09, zz), (x, ye + .01, zz)], .012 * s, 12), revolve("SHIFT RAM GLAND", "blackpaint", [(.013 * s, .010), (.025 * s, .010), (.028 * s, .004), (.028 * s, -.03), (.024 * s, -.036)], 18).moved(t=(x, v.bend * .10, zz)),
+              rbox("SHIFT PLATE", "blackpaint", (.020, .05 * s, .09 * s), (x + .001, ye, zz), .004, 1), rbox("SHIFT PLATE", "blackpaint", (.020, .05 * s, .09 * s), (x + .001, -yr, zz), .004, 1))
 
 
 @drawn("arm")
@@ -282,6 +299,26 @@ def wheel(m, v):
             m.add(slab("CHAIN WHEEL LUG", "blackpaint", rounded([(-r * .55, -r * .5), (r * .55, -r * .5), (r * .6, r * .4), (r * .2, z), (-r * 2.02, z), (-r * 2.02, r * .95), (-r * 1.1, r * .3)], .008, 4), SIDE, s * (w + .006) - .004, s * (w + .006) + .004, .0015))
 
 
+@drawn("arm")
+def anchor(m, v):
+    """What a chain (``part`` 0) or a hose (1) ends on; 0 = its end, it comes from above. ``long`` = to the steel, forward or back; ``bend`` = 1: that steel
+    is a tie at a section's foot, the lug turns up to it."""
+    s, X = v.r, v.long
+    if m.light:
+        return
+    w, q = (.013 * s + .004, 1 if X > 0 else -1)
+    if v.part == 0:
+        m.add(rbox("CHAIN ANCHOR", "zinc", (.014 * s + .004, .022 * s + .004, .012), (0, 0, .002), .002, 1), tube("CHAIN ANCHOR", "zinc", [(0, 0, -.030), (0, 0, 0)], .0055 * s + .001, 10))
+        m.add(revolve("CHAIN ANCHOR NUT", "zinc", [(0, -.030), (.010 * s + .002, -.030), (.010 * s + .002, -.0215), (0, -.0215)], 6))
+    else:
+        w = .011
+        m.add(revolve("HOSE FITTING", "zinc", [(0, -.024), (.0085, -.024), (.0085, -.012), (.0105, -.012), (.0105, .004), (0, .004)], 6))
+    a, b = sorted((-q * w, X))
+    m.add(slab("ANCHOR LUG", "blackpaint", rounded([(a, -w), (b, -w), (b, w), (a, w)], .003, 2), TOP, -.020, -.008, .0015))
+    if v.bend:
+        m.add(rbox("ANCHOR LUG", "blackpaint", (.008, 2 * w, .036), (X - .001, 0, -.002), .001, 0))
+
+
 # --------------------------------------------------------------------------------------------- the trucks' masts
 def tall(v, n, free, s, room=None):
     """The lifting height that fits under the roof, when none is asked for."""
@@ -294,5 +331,5 @@ FREE = Field("free", "Lifts without growing", (Option("small", "A little", 4), O
 
 SHAPES = tuple(Shape(i, t, fn, asks=a) for i, t, fn, a in (
     ("lm_rails", "Mast section", rails, ("high", "wide", "long", "thick", "part", "count", "r", "bend")), ("lm_carriage", "Fork carriage", carriage, ("high", "wide", "long", "thick", "r", "bend")), ("lm_plate", "Fork bars", shift, ("high", "wide", "thick", "r", "bend", "drop")),
-    ("lm_pivot", "Mast's ears", pivot, ("long", "wide", "r", "thick", "bend", "sizes")), ("lm_foot", "Cylinder ears", foot, ("wide", "r", "long")), ("lm_bracket", "Cylinder bracket", bracket, ("long", "r", "part", "bend", "thick")), ("lm_wheel", "Chain wheel", wheel, ("r", "wide", "part"))))
+    ("lm_pivot", "Mast's ears", pivot, ("long", "wide", "r", "thick", "bend", "sizes")), ("lm_foot", "Cylinder ears", foot, ("wide", "r", "long")), ("lm_bracket", "Cylinder bracket", bracket, ("long", "r", "part", "bend", "thick")), ("lm_wheel", "Chain wheel", wheel, ("r", "wide", "part")), ("lm_anchor", "Chain anchor", anchor, ("long", "r", "part", "bend"))))
 MODULES = SHAPES

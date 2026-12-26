@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import functools
 import math
+from dataclasses import replace
 
 import numpy as np
 
@@ -67,6 +68,8 @@ def drawn(kind, most=48, limits=()):
                     with flats_keep():
                         m = Sheet(v)
                         fn(m, v)
+                        if m.light:                                 # nothing hides the driver's place: ``kit.light_only`` goes by the name
+                            m.parts = [replace(p, name=p.name.replace("SEAT", "CHAIR").replace("STEERING WHEEL", "HAND WHEEL")) for p in m.parts if p is not None]
                         m.parts = K.fewer(m.parts, (limits or BUDGET[kind])[("close", "near", "light").index(v.level)])
                 finally:
                     K.DETAIL[0], LEVEL[0] = was, old
@@ -160,22 +163,87 @@ def seam(a, b, to, w=.005, node="body"):
     return [slab("SEAM", "dark", [(0, -w / 2), (np.linalg.norm(b - a), -w / 2), (np.linalg.norm(b - a), w / 2), (0, w / 2)], FLAT, -.002, .0007, 0, node).moved(np.stack([t, u, unit(*to)], 1) if np.linalg.det(np.stack([t, u, unit(*to)], 1)) > 0 else np.stack([t, -u, unit(*to)], 1), a)]
 
 
+MISFITS: list = []                                                 # signs that found no flat place, for the test
+
+
+def _ground(m, at, n, r):
+    """The triangles that look along ``n`` within ``r`` of a point: (corner, edge, edge, twice their area as a vector, its part along n)."""
+    T = [p.V[p.T[((p.V[p.T] < at + r).any(1) & (p.V[p.T] > at - r).any(1)).all(1)]] for p in m.parts if p is not None and len(p.T) and (p.V.min(0) < at + r).all() and (p.V.max(0) > at - r).all()]
+    T = np.concatenate(T) if T else np.zeros((0, 3, 3))
+    e, f = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+    c = np.cross(e, f)
+    det = c @ n
+    ok = det > 1e-12
+    return T[ok, 0], e[ok], f[ok], c[ok], det[ok]
+
+
+def _under(ground, n, P, room=.045):
+    """How far those triangles stand over points ``P`` of a plane that looks along ``n`` (− = under it), nan = nothing within ``room``."""
+    A, e, f, c, det = ground
+    if not len(A):
+        return np.full(len(P), np.nan)
+    o = P[:, None] - A[None]                                       # (points, triangles, 3)
+    w = np.cross(n, o)                                             # where the line through a point along n meets each triangle
+    u, v = np.einsum("pti,ti->pt", w, f) / det, -np.einsum("pti,ti->pt", w, e) / det
+    d = -np.einsum("ti,pti->pt", c, o) / det
+    d = np.where((u > -1e-6) & (v > -1e-6) & (u + v < 1 + 1e-6) & (np.abs(d) < room), d, -np.inf).max(1)
+    return np.where(np.isfinite(d), d, np.nan)
+
+
+def flush(m, at, to, w, h, up=(0, 0, 1), what=""):
+    """Where a sign ``w`` x ``h`` lies flat on what is drawn already: -> (at, to, its size times …). It moves a little, or gets smaller, until its edges have
+    ground under them; what lies flat as given stays as it is."""
+    at, n = np.asarray(at, float), np.asarray(unit(*to), float)
+    ground = _ground(m, at, n, float(np.hypot(w, h)) * .8 + .05)
+    uv = np.array([(a, b) for a in (-1, -.5, 0, .5, 1) for b in (-1, 0, 1)], float)
+    for k in (1.0, .92, .84, .76, .68, .60, .52):
+        for x, y in ((0, 0), (.1, 0), (-.1, 0), (0, .2), (0, -.2), (.2, 0), (-.2, 0), (.1, .2), (-.1, .2), (.1, -.2), (-.1, -.2)):
+            F = against(at, n, up)[0]
+            c, q = at + F @ (x * w, y * h, 0), uv * (w * k / 2 + .002, h * k / 2 + .002)
+            d = _under(ground, n, c + q @ F[:, :2].T)
+            if k == 1 and not x and not y and np.isnan(d).all():
+                return at, to, 1.0                                  # nothing there: it is laid on something of another piece
+            if np.isnan(d).any():
+                continue
+            if np.ptp(d) < .0008 and abs(d.mean()) < .0008 and k == 1 and not x and not y:
+                return at, to, 1.0
+            a = np.linalg.lstsq(np.c_[q, np.ones(len(q))], d, rcond=None)[0]
+            off = d - np.c_[q, np.ones(len(q))] @ a
+            if np.abs(off).max() < .0012 + .004 * h and np.hypot(a[0], a[1]) < .6:
+                return c + n * (a[2] + off.max() + .0001), unit(*(F @ (-a[0], -a[1], 1.0))), k          # just clear of a bent sheet
+    MISFITS.append((what, tuple(np.round(at, 3))))
+    return at, to, 1.0
+
+
 def signs(m, rows, node="body"):
-    """Stickers and names: [(kind or text, size, at, to, up), …]."""
+    """Stickers and names: [(kind or text, size, at, to, up), …], each laid flat on what is there (``flush``)."""
     if m.light:
         return
+    done = []
     for what, size, at, to, *up in rows:
-        F = against(at, to, *up)
-        ps = sticker(what, size) if what in ("warn", "round", "load", "hook", "arrow") else [p.moved(t=(-wide(what, size) / 2, -size / 2, 0)) for p in letters(what, size, "white" if len(up) < 2 else up[1], .17, .0010, .12)]
-        for p in ps:
-            q = laid(p, F)
+        kind = what in ("warn", "round", "load", "hook", "arrow")
+        at, to, k = flush(m, at, to, size if kind else wide(what, size), size, *(up[:1] or [(0, 0, 1)]), what=what)
+        size *= k
+        F = against(at, to, *up[:1])
+        ps = sticker(what, size) if kind else [p.moved(t=(-wide(what, size) / 2, -size / 2, 0)) for p in letters(what, size, "white" if len(up) < 2 else up[1], .17, .0010, .12)]
+        ps = [laid(p, F) for p in ps]
+        if not kind:                                                # letters follow a bent sheet
+            n, at = np.asarray(unit(*to), float), np.asarray(at, float)
+            ground = _ground(m, at, n, wide(what, size) * .6 + .05)
+            for q in ps:
+                foot = q.V - ((q.V - at) @ n)[:, None] * n
+                d = _under(ground, n, foot, .012)
+                q.V = q.V + np.where(np.isnan(d), 0, d)[:, None] * n
+        for q in ps:
             q.node = node
-            m.add(q)
+            done.append(q)
+    m.add(done)
 
 
 def badge(m, at, to, h=.05):
     if not m.light:
-        m.add(fr_badge(np.asarray(at, float), unit(*to), h, True))
+        at, to, k = flush(m, at, to, h * 1.22, h, what="badge")
+        m.add(fr_badge(np.asarray(at, float), unit(*to), h * k, True))
 
 
 # --------------------------------------------------------------------------------------------- the driver
