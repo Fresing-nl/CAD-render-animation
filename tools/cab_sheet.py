@@ -118,6 +118,8 @@ def stage(scene, dusk=False, dim=1.0, fill=False):
     e = ramp.color_ramp.elements
     day = [(0, (.13, .14, .12, 1)), (.004, (.17, .18, .16, 1)), (.012, (.86, .90, .96, 1)), (.30, (.50, .68, .95, 1)), (1, (.16, .33, .72, 1))]
     eve = [(0, (.010, .010, .013, 1)), (.004, (.012, .012, .016, 1)), (.012, (.62, .33, .20, 1)), (.18, (.17, .20, .36, 1)), (1, (.02, .035, .10, 1))]
+    if dusk:                                                                                # the lamps themselves ask how low the sun stands
+        scene["fr_wx_sun_el"], scene["fr_wx_night"] = -5.0, 1.0
     rows = eve if dusk else day
     for i, (p, c) in enumerate(rows):
         q = e[i] if i < 2 else e.new(p)

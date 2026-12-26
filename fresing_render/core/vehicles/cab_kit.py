@@ -1667,3 +1667,23 @@ class Tapered(Body):
             out = self.field(C + D * q[:, None]) > 0
             a, b = np.where(out, a, q), np.where(out, q, b)
         return C + D * a[:, None], F
+
+
+def doorway(c: Cab, s: Shell, x, arm, pocket, back=.055):
+    """For a door that stands open, after ``inside``: what closes the joints is cut out of its opening, so that one looks in, and its inside gets an arm rest,
+    a handle to pull, a speaker and a pocket round ``x`` at the heights ``arm`` and ``pocket``."""
+    i = next((i for i, p in enumerate(c.out) if p.name == "JOINT BACK"), None)
+    if not c.swing or i is None:
+        return
+    C = s.S.coarse(.010)
+    M = C.solid
+    for w in (*s.holes, *(() if s.clear is None else (s.clear(.0),)), both(np.asarray(c.door_line), SIDE, .55, 1.6)(.0)):
+        M = M - w
+    V, T = C.surface(M)
+    N = s.S.normals(V)
+    c.out[i] = Part("JOINT BACK", "dark", V - N * .024, T, N)
+    P, _n = side_line(s.S, [(x, arm), (x, pocket)])
+    a, b = P[:, 1] - back
+    c.pair([rbox("DOOR LINING ARM", "dark", (.46, .075, .060), (x, a - .030, arm), .022, 2), rbox("DOOR LINING ARM", "interior", (.50, .024, .150), (x, a - .006, arm + .01), .011, 1),
+            tube("DOOR LINING PULL", "gloss", [(x + .15, a - .015, arm + .10), (x + .15, a - .065, arm + .13), (x + .13, a - .065, arm + .24), (x + .13, a - .015, arm + .27)], .012, 8, spline=4),
+            rbox("DOOR LINING POCKET", "dark", (.52, .050, .150), (x, b - .018, pocket), .016, 1), revolve("DOOR LINING SPEAKER", "dark", [(0, .008), (.070, .008), (.082, .002), (.084, -.012)], 24, "y").moved(np.diag([1.0, -1.0, 1.0]) @ np.diag([-1.0, 1.0, 1.0]), (x - .02, b - .002, (arm + pocket) / 2 - .01))])

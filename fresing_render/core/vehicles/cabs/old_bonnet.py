@@ -8,7 +8,7 @@ from __future__ import annotations
 import numpy as np
 
 from .. import cab_kit
-from ..cab_kit import Body, Cab, CabSize, CabType, Link, Tapered, arc, cross, curve, less, pressing, soft_box, sym
+from ..cab_kit import Body, Cab, CabSize, CabType, Link, Tapered, arc, cross, curve, doorway, less, pressing, sheet, soft_box, sym
 from ..kit import FRONT, SIDE, TOP, Door, bar, both, circle, cutter, plate, rbox, rect, revolve, rounded, tube
 from ..parts import dress, facing, number_plate, on_line, round_lamp, side_line, tagged
 from ..slots import Slot, about, corners
@@ -94,18 +94,22 @@ def make(size="day", level="close", split=False, open_doors=(), length="long", m
     # ---- on the cab: the rain gutter all round, a moulding under the windows
     line = [(max(rear + .22, -2.2), 2.408), (-1.6, 2.440), (-1.2, 2.446), (-.86, 2.436), (-.70, 2.395), (-.600, 2.300), (-.548, 2.16)] if not long else [(rear + .24, 2.415), (-1.9, 2.440), (-1.2, 2.446), (-.86, 2.436), (-.70, 2.395), (-.600, 2.300), (-.548, 2.16)]
     s.strip("ROOF GUTTER", "body", line, [(-.004, -.012), (.020, -.010), (.030, .006), (.024, .010), (.014, -.001), (-.004, .003)], "side")
-    s.strip("BELT STRIP", "chrome", [(x, 1.912) for x in np.linspace(rear + .16, -.52, 21)], [(-.004, -.012), (.007, -.010), (.011, 0), (.007, .010), (-.004, .012)], "side")
+    for a, b, n in ((rear + .16, -1.313, 9), (-1.282, -.520, 15)):                       # one on the body, one on the door
+        s.strip("BELT STRIP", "chrome", [(x, 1.912) for x in np.linspace(a, b, n)], [(-.004, -.012), (.007, -.010), (.011, 0), (.007, .010), (-.004, .012)], "side")
     c.visor(s, 2.415, .780, reach=.200, drop=.045, sag=.020, off=.012, up=.012, feet=(.30, .70), mat="body")
     for p in c.out:                                                                   # its feet go with it when it is changed for another
         if p.name == "VISOR FOOT":
             p.name = "SUN VISOR FOOT"
     if mirrors == "tubes":                                                            # a tall glass on a bow of tube from the door's hinges
         bow = [(-.545, 1.005, 2.300), (-.500, 1.180, 2.330), (-.470, 1.315, 2.300), (-.465, 1.330, 2.10), (-.470, 1.315, 1.865), (-.500, 1.180, 1.795), (-.530, 1.030, 1.800)]
-        c.mirrors([((-.450, 1.300, 2.090), .34, .185, .060, 10, "black", ((-.47, .47),))], [(bow, .0095)], [((.05, .035, .06), (-.550, .985, 2.300)), ((.05, .035, .06), (-.530, 1.015, 1.800))], mat="chrome")
-    s.marker(rear + .13, 1.215)
+        c.mirrors([((-.450, 1.300, 2.090), .34, .185, .060, 10, "chrome", ((-.47, .47),))], [(bow, .0095)], [((.05, .035, .06), (-.550, .985, 2.300)), ((.05, .035, .06), (-.530, 1.015, 1.800))], mat="chrome")
+    s.marker(rear + .20, 1.215)
     c.hatch(s, -1.12, size=(.50, .56))
+    for p in c.out:                                                                   # a steel lid in the roof, bright wiper arms
+        p.mat = "body" if p.name.startswith("ROOF HATCH") else "steel" if p.name in ("WIPER", "WIPER FOOT") else p.mat
     c.antenna(s, -.80, .78, .5)
     c.inside(s, 1.170, 1.800, -.660, seats=(rear + (.92 if long else .48), .46), wheel=-.860, bunk=long, curtain=False, low=1.80, split_z=1.93, seat_z=1.310, up=.04)
+    doorway(c, s, -.90, 1.70, 1.34)
     c.out[:] = [p for p in c.out if p.name != "SEAT"] + seats(c, rear + (.86 if long else .20))
     # ---- its four rubber blocks on the frame
     for x, name in ((-.62, "CAB FRONT MOUNT"), (rear + .16, "CAB REAR MOUNT")):
@@ -160,6 +164,12 @@ def hood(c, length):
     h.radiator(GRILLE, .115, 1.60)
     h.badge(1.700, .085)
     # a chrome line over the lid, a handle at each side, the moulding along the sides
+    if c.close:                                                                       # ribs under the lid
+        for x in np.linspace(-.28, front - .20, 4):
+            Q, _m = on_line(h.S, [(x, y, 4) for y in np.linspace(-.92, .92, 13) * float(np.interp(x, *zip(*B.half)))], (0, 0, -1), 0)
+            k = Q[:, 2] > 1.700
+            if k.sum() > 3:
+                c.out.append(tube("BONNET LID RIB", "body", Q[k] - [0, 0, .034], .012, 6))
     P, N = on_line(h.S, [(x, 0, 4) for x in np.linspace(-.36, front - .02, 15)], (0, 0, -1), 0)
     c.out.append(bar("BONNET LINE", "chrome", P, [(-.004, -.010), (.007, -.008), (.010, 0), (.007, .008), (-.004, .010)], N))
     h.strip("BONNET STRIP", "chrome", [(x, 1.585) for x in np.linspace(-.375, front - .03, 19)], [(-.004, -.010), (.006, -.008), (.009, 0), (.006, .008), (-.004, .010)], "side")
@@ -174,10 +184,42 @@ def hood(c, length):
     c.pair(side)
     # ---- under the lid: the engine, its air filter, the cooler's frame and fan
     if c.near:
-        c.out += [rbox("ENGINE BLOCK", "chassis", (.92, .40, .52), (.20, 0, 1.12), .03, 1), rbox("ENGINE HEAD", "castiron", (.86, .24, .14), (.20, 0, 1.44), .03, 2),
-                  rbox("ENGINE COVER", "body", (.80, .20, .07), (.20, 0, 1.54), .025, 2), revolve("ENGINE FILTER", "black", [(0, .17), (.115, .17), (.125, .15), (.125, -.15), (.115, -.17), (0, -.17)], 24, "x").moved(t=(.10, -.32, 1.52)),
-                  rbox("COOLER FRAME", "black", (.06, .66, .74), (B.nose - .20, 0, 1.26), .015, 1), revolve("COOLER FAN", "dark", [(.27, .05), (.31, .05), (.31, -.05), (.27, -.05)], 28, "x", closed=True).moved(t=(B.nose - .27, 0, 1.28))]
+        c.out += engine(c, -.30, B.nose - .34) + [rbox("COOLER FRAME", "black", (.06, .66, .74), (B.nose - .20, 0, 1.24), .015, 1),
+                  revolve("COOLER FAN", "dark", [(.27, .05), (.31, .05), (.31, -.05), (.27, -.05)], 28, "x", closed=True).moved(t=(B.nose - .27, 0, 1.28))]
         c.pair([rbox("INNER WING", "dark", (.90, .012, .22), (.02, .585, 1.23), .003, 0)])
+
+
+def engine(c, x0, x1):
+    """A tall straight engine between ``x0`` and ``x1``: block, a head and a cover to each pair of cylinders, pump and pipes on one side, the exhaust on the other,
+    the air filter, the cooler's tank and its hose. Of all that the truck seen from further off has only the big pieces."""
+    m, n = (x0 + x1) / 2, 6 if x1 - x0 > 1 else 4
+    w = (x1 - x0 - .06) / n
+    L = [rbox("ENGINE BLOCK", "castiron", (x1 - x0, .40, .52), (m, 0, 1.12), .03, 1)]
+    if not c.close:
+        return L + [rbox("ENGINE HEAD", "castiron", (x1 - x0 - .06, .24, .14), (m, 0, 1.44), .03, 1), rbox("ENGINE COVER", "alu", (x1 - x0 - .12, .20, .07), (m, 0, 1.54), .025, 1),
+                    rbox("ENGINE FILTER", "black", (.34, .22, .22), (m - .10, -.31, 1.50), .06, 1)]
+    xs = [x0 + .03 + w * (i + .5) for i in range(n)]
+    L += [rbox("ENGINE HEAD", "castiron", (w - .012, .28, .13), (x, 0, 1.440), .014, 1) for x in xs]
+    for a, b in zip(xs[::2], xs[1::2]):
+        L += [rbox("ENGINE COVER", "alu", (2 * w - .020, .210, .085), ((a + b) / 2, .010, 1.545), .028, 2)] + [revolve("ENGINE NUT", "steel", [(0, .020), (.014, .018), (.017, 0)], 10, "z").moved(t=(x, .010, 1.586)) for x in (a, b)]
+    # the pump, a pipe from it to every cylinder
+    L += [rbox("ENGINE PUMP", "alu", (.09 * n - .06, .105, .150), (m + .06, -.265, 1.180), .016, 1), rbox("ENGINE PUMP", "steel", (.10, .085, .10), (m + .06 - .045 * n - .02, -.265, 1.165), .02, 1)]
+    for i, x in enumerate(xs):
+        q = m + .06 + (i - (n - 1) / 2) * .075
+        L.append(tube("ENGINE PIPE", "steel", [(q, -.265, 1.250), (q, -.270, 1.330), ((q + x) / 2, -.235, 1.400), (x, -.190, 1.440), (x, -.125, 1.470)], .0055, 6, spline=3))
+    # the exhaust: a short bend from every cylinder into one pipe that goes down at the back
+    L += [tube("ENGINE EXHAUST", "castiron", [(x, .120, 1.435), (x, .185, 1.430), (x - .02, .222, 1.400)], .026, 8, spline=3) for x in xs]
+    L.append(tube("ENGINE EXHAUST", "castiron", [(xs[-1] + .03, .226, 1.395), (m, .226, 1.390), (x0 + .16, .226, 1.375), (x0 + .08, .235, 1.300), (x0 + .06, .240, 1.150), (x0 + .06, .240, .960)], .036, 12, spline=4))
+    # the filter lies on a bracket of the heads, its pipe goes into them
+    f = m - .06
+    L += [revolve("ENGINE FILTER", "black", [(0, .19), (.100, .19), (.112, .175), (.112, .02), (.116, .015), (.116, -.015), (.112, -.02), (.112, -.175), (.100, -.19), (0, -.19)], 32, "x").moved(t=(f, -.330, 1.545)),
+          rbox("ENGINE FILTER FOOT", "chassis", (.05, .200, .016), (f - .10, -.215, 1.432), .003, 0), rbox("ENGINE FILTER FOOT", "chassis", (.05, .200, .016), (f + .10, -.215, 1.432), .003, 0),
+          tube("ENGINE PIPE", "black", [(f + .18, -.330, 1.545), (f + .26, -.320, 1.545), (f + .31, -.250, 1.520), (f + .31, -.120, 1.470)], .042, 12, spline=4)]
+    # the cooler's tank with its cap, the hose back to the engine
+    t = x1 + .14
+    L += [rbox("COOLER TANK", "black", (.085, .60, .085), (t, 0, 1.640), .030, 2), revolve("COOLER CAP", "chrome", [(0, .032), (.022, .030), (.030, .018), (.030, 0)], 18, "z").moved(t=(t, .16, 1.680)),
+          tube("COOLER HOSE", "rubber", [(t - .02, -.14, 1.635), (t - .10, -.14, 1.635), (x1 + .02, -.10, 1.560), (x1 - .04, -.06, 1.470)], .028, 10, spline=4)]
+    return L
 
 
 def fenders(c, length):
@@ -197,7 +239,7 @@ def fenders(c, length):
     hole = circle(ly, lz, r + .004, 40)
     w.sunk("HEAD LAMP POCKET", hole, "pair", .100, "black", "black", deep=.30, hole=False, gap=0, r=.004)
     w.rest("WING")
-    w.strip("WING EDGE", "body", [(q[0], q[1]) for q in wheel[1:-1][::2] if q[1] > .64], [(-.030, -.006), (.004, -.006), (.010, 0), (.004, .010), (-.030, .010)], "side")
+    w.strip("WING EDGE", "body", [(q[0], q[1]) for q in wheel[1:-1][::1 if c.close else 2] if q[1] > .64], [(-.030, -.006), (.004, -.006), (.010, 0), (.004, .010), (-.030, .010)], "side")
     P, _n = w.on_front([(ly, lz), (ly, lz + r)])
     at = np.array([max(P[0][0], P[1][0]) - .004, ly, lz])
     L, lamps = round_head(c, at, r, "dipped.L", "main.L", "position.L")
@@ -258,8 +300,17 @@ def bumper(c, length):
     x = float(back(np.array([.38]))[0])
     L += [tube("TOW HOOK", "steel", [(x - .10, .38, .655), (x + .005, .38, .655), (x + .045, .38, .672), (x + .045, .38, .700), (x + .015, .38, .706)], .013, 8, spline=4), rbox("TOW HOOK FOOT", "castiron", (.12, .05, .045), (x - .11, .38, .668), .006, 1)]
     c.pair(L, (), True)
-    p = np.array([1.360 + d - .052, 0, .612])
-    c.fixed += number_plate(p, np.array([1.0, 0, 0])) + [rbox("NUMBER PLATE HOLDER", "chassis", (.014, .30, .12), p + [-.012, 0, .040], .003, 0)]
+    c.fixed += number_plate(np.array([1.360 + d + .006, 0, .795]), np.array([1.0, 0, 0]))
+    if c.near:                                                                        # its ends are closed, and a panel lies between it, the nose and the wings
+        (a, b), h = back(np.array([1.200, 1.235])), 1.228
+        t = np.array([b - a, .035]) / np.hypot(b - a, .035)
+        c.pair([rbox("BUMPER END", "body", (.105, .050, .170), (-.0525, .010, 0), .016, 2).moved([[-t[1] * -1, t[0], 0], [-t[0], t[1], 0], [0, 0, 1]], (b, h, .795))], (), True)
+
+        def low(u, v):
+            q = (2 * u - 1) * 1.10
+            x1 = back(np.abs(q).ravel()).reshape(q.shape) - .100
+            return np.stack([.800 + (x1 - .800) * v, q, .850 - .045 * v ** 2], 0)
+        c.fixed.append(sheet("VALANCE", "body", lambda u, v: low(1 - u, v), 25, 6, .010, c.near))
 
 
 def prism_iron(_k, d):
@@ -269,9 +320,15 @@ def prism_iron(_k, d):
 def steps(c, rear):
     """The way in: under the door a deep board with a bright tread, one more below it on two irons, a painted apron up to the cab, and on to the wing's rear foot."""
     x0, x1 = -1.300, -.690
-    L = [plate("STEP", "alu", rect(x0, .845, x1, 1.150, .02, 3), TOP, .662, .690, .004 if c.near else 0, holes=[rect(q - .020, w - .007, q + .020, w + .007, .003, 1) for q in np.arange(x0 + .07, x1 - .04, .075) for w in (.94, .99, 1.04, 1.09)] if c.close else ()),
-         plate("STEP APRON", "body", rounded([(x0, .640), (x1 - .01, .640), (x1 - .01, UNDER - .012), (x0, UNDER - .012)], [.02, .02, .02, .02], 4), SIDE, .835, .853, .005 if c.near else 0),
-         plate("STEP", "alu", rect(x0 + .06, .900, x1 - .02, 1.150, .02, 3), TOP, .382, .406, .004 if c.near else 0, holes=[rect(q - .020, w - .007, q + .020, w + .007, .003, 1) for q in np.arange(x0 + .13, x1 - .06, .075) for w in (.96, 1.01, 1.06, 1.11)] if c.close else ())]
+    at = lambda z: np.interp(z, (.52, .72, .90, 1.075), (-.84, -.74, -.66, -.55)) + .015     # the wing's rear foot                                    # noqa: E731
+
+    def pressed(u, v):
+        z = .650 + (UNDER - .030 - .650) * v
+        return np.stack([x0 + (at(z) - x0) * u, .850 + .120 * np.clip((v - .30) / .70, 0, 1) ** 2, z], 0)
+    panel = sheet("STEP APRON", "body", lambda u, v: pressed(1 - u, v), 9, 12, .012, c.near)
+    L = [plate("STEP", "alu", rect(x0, .845, x1, 1.150, .02, 3), TOP, .662, .690, .004 if c.near else 0, holes=[rect(q - .020, w - .007, q + .020, w + .007, 0) for q in np.arange(x0 + .07, x1 - .04, .075) for w in (.94, .99, 1.04, 1.09)] if c.close else ()),
+ panel,
+         plate("STEP", "alu", rect(x0 + .06, .900, x1 - .02, 1.150, .02, 3), TOP, .382, .406, .004 if c.near else 0, holes=[rect(q - .020, w - .007, q + .020, w + .007, 0) for q in np.arange(x0 + .13, x1 - .06, .075) for w in (.96, 1.01, 1.06, 1.11)] if c.close else ())]
     for x in (x0 + .10, x1 - .06):
         L.append(tube("STEP IRON", "chassis", [(x, 1.09, .675), (x, 1.10, .50), (x, 1.10, .400)], .013, 7 if c.near else 4))
         L.append(rbox("STEP IRON", "chassis", (.05, .42, .028), (x, .66, .648), .005, 0))
@@ -307,7 +364,7 @@ def _short(i, at):
     def sized(v):
         d = NOSE[v.bonnet or "long"]
         if i == "markers":
-            return {"at": (round(REAR[v.cab_size] + .13, 3), *at[1:])}
+            return {"at": (round(REAR[v.cab_size] + .20, 3), *at[1:])}
         if not d:
             return {}
         out = {"at": (round(at[0] + d, 3), *at[1:])}
@@ -324,8 +381,8 @@ SLOTS = (
     Slot("grille", (1.244, 0, 1.290), about((0, 0, 1.290), GRILLE), drawn=("GRILLE",), room=(.10, .05), tags=_T, bow=_two(_FACE), lean=((-.36, -.009), (-.19, -.002), (0, 0), (.16, -.003), (.36, -.021)), sized=_short("grille", (1.244, 0, 1.290))),
     Slot("visor", (-.641, 0, 2.415), corners(-.780, -.110, .780, .030), drawn=("SUN VISOR",), open=False, room=(.10, .30), bare=True, tags=_T, bow=_two(_PEAK), lean=((-.110, .065), (-.055, .039), (-.025, .019), (0, 0), (.030, -.026))),
     Slot("mirrors", (-.550, 1.005, 2.050), corners(-.08, -.32, .24, .30), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.05, .52), tags=_T, lean=((-.32, -.010), (-.10, -.035), (0, -.075), (.30, -.140))),
-    Slot("steps", (-.995, 1.150, .725), corners(-.305, -.343, .305, .343), look="side", drawn=("STEP",), pair=True, on="frame", room=(.35, .05), tags=_T),
-    Slot("markers", (-1.640, 1.046, 1.215), corners(-.068, -.022, .068, .022), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T, sized=_short("markers", (-1.640, 1.046, 1.215))),
+    Slot("steps", (-.995, 1.150, .725), ((-.305, -.343), (.305, -.343), (.305, .02), (.330, .175), (.460, .367), (-.305, .367)), look="side", drawn=("STEP",), pair=True, on="frame", room=(.35, .05), tags=_T),
+    Slot("markers", (-1.570, 1.046, 1.215), corners(-.068, -.022, .068, .022), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T, sized=_short("markers", (-1.570, 1.046, 1.215))),
 )
 MODULE = Module("old_bonnet", "Old, with a bonnet", lambda v: cab_kit.as_module("old_bonnet", v, length=v.bonnet or "long"), version=2, asks=("doors", "bonnet"), seam=seam, sizes=("day", "sleeper"),
                 bonnets=("long", "short"), tyre=(.50, .555), tonnes=-.20, colour="RAL 5024", often=.4, waist=lambda v: 1.30, about="A truck of the sixties and seventies: bonnet, round wings, a narrow cab", offered=True,

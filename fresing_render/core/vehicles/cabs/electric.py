@@ -10,8 +10,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from .. import cab_kit
-from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, less, pressing, shield, sym
-from ..kit import FRONT, SIDE, TOP, Door, cutter, rbox, rect, rounded
+from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, doorway, less, pressing, shield, sym
+from ..kit import FRONT, SIDE, TOP, Door, cutter, plate, rbox, rect, rounded, tube
 from ..slots import Slot, about, corners
 from ..truck_frame import Cab as Module, Mount, Seam
 from ..wheels import fender_liner
@@ -49,6 +49,9 @@ TRAY = sym(rounded([(0, 1.250), (.730, 1.250), (.835, 1.310), (.865, 1.490), (.8
 PLATE = sym(rounded([(0, 1.272), (.722, 1.272), (.812, 1.325), (.838, 1.480), (.815, 1.500), (0, 1.500)], [0, .05, .05, .025, .02, 0], 6))
 AZ, UNDER = .496, 1.070
 FOLDS = [([(-.86, 1.500), (-.01, 1.345), (1.12, 1.070)], .018, .035, .24), ([(-.86, 2.05), (0, 1.83), (1.12, 1.625)], .012, .035, .20)]
+
+
+MARKER = {"day": (-.290, 1.252), "sleeper": (-.470, 1.190), "high": (-.470, 1.190), "low_entry": (-.195, 1.236)}               # the amber lamp on the side: ahead of the back wall's corner, clear of the arch
 
 
 def body(size) -> Body:
@@ -124,10 +127,14 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="camera"
     s.strip("COWL LIP", "black", [(y, 1.829 + dz + .022 * (abs(y) / 1.06) ** 3) for y in np.linspace(-1.06, 1.06, 21)], [(0, -.034), (.016, -.030), (.020, -.014), (.006, -.004), (0, -.004)])
     s.wipers(1.860 + dz, (.88, -.06), .76, .075)
     # ---- on the sides
-    s.flare([p for p in over[2:-1] if p[1] > (.62 if low else .74)], w=.072, out=.026, to=max(-.60, B.rear + .06))
+    s.flare([(foot, .505), *over[2:-1]] if low else [p for p in over[2:-1] if p[1] > .668], w=.072, out=.026, to=max(-.60, B.rear + .06))
+    if low:                                                                         # the pressed side bulges over this arch: the edge stands clear of it
+        for p in c.out:
+            if p.name == "ARCH FLARE":
+                p.V[:, 1] += np.sign(p.V[:, 1]) * .011
     s.rear_arch(-.02, .50, ra, 146 if low else 133, 178)
     s.strip("ROOF GUTTER", "body", [tuple(S(p)) for p in ((max(r.rear + .10, -.70), 2.660), (-.1, 2.654), (.40, 2.638), (.70, 2.610), (.88, 2.558))], [(0, -.010), (.015, -.008), (.019, .004), (.012, .008), (0, .004)], "side")
-    s.marker(min(-.10, (r.rear + dx) / 2 - (.04 if not low else -.02)) if not low else -.262, 1.190 if not low else 1.200)
+    s.marker(*MARKER[size])
     if mirrors == "camera":
         c.camera_wing(s, .88 + dx, 2.660 + dz)
     else:
@@ -147,9 +154,9 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="camera"
     if (reach := min(.42, free - .17)) > .15 and not low and size != "day":         # as long as there is room before the body or the crane
         c.deflectors(s, UNDER - .02, top - .12, reach)
     c.back_wall(s, tunnel=(.46, .26))
-    if c.near and free > .55:                                                       # a tractor: two arms hold the board with the trailer's plugs, which stands behind the springs
-        x0, x1 = B.rear - behind(size) - .020, B.rear + .02
-        c.out += [rbox("PLUG BOARD ARM", "chassis", (x1 - x0, .030, .040), ((x0 + x1) / 2, y, 1.705), .004, 1) for y in (-.33, .25)]
+    if c.near and free > .55:                                                       # a tractor: a hoop on the frame holds the board with the trailer's plugs; the cab tilts away from it
+        x = B.rear - behind(size) + .012
+        c.fixed.append(tube("PLUG BOARD HOOP", "chassis", [(x, -.40, .98), (x, -.40, 1.62), (x, -.375, 1.685), (x, -.31, 1.71), (x, .31, 1.71), (x, .375, 1.685), (x, .40, 1.62), (x, .40, .98)], .019, 10))
     if long and not low:
         c.suspension(s, zf=.985, x0=max(B.rear + .12, -.735), front=.80)
     else:                                                                           # the day cab and the low one end over the wheel: springs behind the back wall, close to the rails
@@ -157,7 +164,11 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="camera"
     c.inside(s, 1.225 if not low else 1.075, 1.600 + dz, .88 + dx, seats=(max(B.rear + .58, .16) if not low else .652, .60), wheel=.66 + dx, bunk=long and not low, curtain=long and not low, low=1.60 + dz, split_z=1.72 + dz,
              seat_z=1.165 if not low else .905, upper=hi, shelf=2.72 if hi else None, up=.10)
     # nobody looks through the joint where the hatch, the door and the wheel arch come together
-    c.pair([rbox("HATCH SEAL", "rubber", (.030, .05, .13), (1.094 + dx, 1.130, 1.225 + dz), .004, 0), rbox("HATCH SEAL", "rubber", (.034, .05, .07), ((-.006, 1.150, 1.260) if not low else (.491, 1.150, .985)), .004, 0)])
+    c.pair([rbox("HATCH SEAL", "rubber", (.030, .05, .11), (1.094 + dx, 1.107, 1.235 + dz), .004, 0), rbox("HATCH SEAL", "rubber", (.034, .05, .07), ((-.006, 1.150, 1.260) if not low else (.491, 1.150, .985)), .004, 0)])
+    doorway(c, s, .60 + dx, 1.50 + dz, 1.27 + dz)
+    for p in c.fixed:                                                               # the shield against daylight stands between the cab's round corner and the lamps
+        if p.name == "ENGINE SHIELD" and abs(p.V[:, 1].mean()) > .5:
+            p.V[:, 0] += .066
     liner(c, ra, 14 if low else -4)
     c.usual_mounts(s, bumper=.44 if not low else .42, grille=1.40 + dz, over=2.74 + dz, door=(.55 + dx, 1.45 + dz), roof=(.62 + dx, B.rear + .26))
     P, N = c.shells[1].on_front([(0, 1.38 + dz)])
@@ -180,11 +191,11 @@ def front(c, B, low, F):
     rod = [(-.024, -.0095), (-.017, -.0095), (-.0135, 0), (-.017, .0095), (-.024, .0095)]
     h.strip("LIGHT LINE MIDDLE", "lens_glass", [(y, 1.606 + dz) for y in np.linspace(-.285, .285, 9)], rod)
     h.strip("LIGHT LINE LAMP", "lens_white", day, rod, two=True)
-    h.sunk("GRILLE", F(TRAY), "front", .026, "gloss", "body", shrink=.985, r=.007, hole=False)
+    h.sunk("GRILLE", F(TRAY), "front", .026, "gloss", "black", shrink=.985, r=.007, hole=False)
     h.panel("HATCH", F(sym([(0, .9), (1.5, .9), (1.5, 2.2), (0, 2.2)])), deep=P.nose - 1.1005 - dx, gap=0, r=.004, depth=.05)
     # nothing goes in here: the plate is closed. Short upright ribs run in from its ends, further apart the nearer to the middle
     ribs_ = np.cumsum([.030 * 1.115 ** i for i in range(12)])
-    h.upright("GRILLE RIB", "body", F(PLATE), [k * (.838 - q) for q in ribs_ for k in (1, -1)], [(-.024, -.0085), (-.010, -.0070), (-.006, -.0030), (-.006, .0030), (-.010, .0070), (-.024, .0085)], .004, lean=.030)
+    h.upright("GRILLE RIB", "black", F(PLATE), [k * (.838 - q) for q in ribs_ for k in (1, -1)], [(-.024, -.0085), (-.010, -.0070), (-.006, -.0030), (-.006, .0030), (-.010, .0070), (-.024, .0085)], .004, lean=.030)
     h.badge(1.386 + dz, .130)
     h.seal("HATCH SEAL", 1.070 + dz, 1.215 + dz, .050, 1.112 + dx)
     # ---- the bumper: a middle and two corners with the lamps, a mouth for the brakes' air low down
@@ -194,20 +205,21 @@ def front(c, B, low, F):
     top = cutter([(.8 + dx, -1.16), *((float(Q.front_at(y, Q.top - .06)), y) for y in np.linspace(-1.16, 1.16, 41)), (.8 + dx, 1.16)], TOP, Q.top - .06, Q.top + .30)
     b.room("TILTING ROOM", lambda off=0.0: top(off - .040))                              # the cab's hinge arms go up through the bumper's top
     z = (lambda q: q) if not low else (lambda q: .530 + (q - .640) * .270 / .415)                                                                       # noqa: E731
-    near_, far_ = (.975, 1.092) if low else (.990, 1.010)
+    near_, far_ = (.955, 1.068) if low else (.990, 1.010)
     b.headlamp("HEAD LAMP", LAMP[low], depth=.120, tilt=.02, lift=.003, way=(-1, -.5, 0), bezel="gloss", floor="dark",
                modules=[("dipped.L", "dipped", near_, .672 if low else .926, .044, True, .070), ("main.L", "main", far_, .672 if low else .774, .044, True, .078)],
-               lines=[("position.L", "front_position", [(.930, .775), (1.02, .775), (1.110, .775)] if low else [(.940, 1.005), (1.03, 1.005), (1.115, 1.003)], .007, .022),
+               lines=[("turn_front.L", "indicator", [(.930, .775), (1.02, .775), (1.110, .775)] if low else [(.940, 1.005), (1.03, 1.005), (1.115, 1.003)], .008, .022),
                       ("drl.L", "daytime", [(.918, .748), (1.02, .748), (1.118, .748)] if low else [(.930, .976), (1.03, .976), (1.128, .974)], .009, .022),
-                      ("turn_front.L", "indicator", [(.885, .555), (1.00, .555), (1.100, .555), (1.136, .592), (1.142, .690)] if low else [(.900, .628), (1.00, .628), (1.066, .628), (1.124, .696), (1.134, .83), (1.140, .955)], .010, .022)],
+                      ("position.L", "front_position", [(.885, .555), (1.00, .555), (1.100, .555), (1.136, .592), (1.142, .690)] if low else [(.900, .628), (1.00, .628), (1.066, .628), (1.124, .696), (1.134, .83), (1.140, .955)], .010, .022)],
                fins=[([(.880, .605), (1.0, .605), (1.12, .605)], .08, .007), ([(.910, .726), (1.02, .726), (1.13, .726)], .08, .007)] if low else
                     [([(.885, .696), (1.0, .696), (1.11, .696)], .08, .008), ([(.915, .850), (1.01, .850), (1.115, .850)], .08, .008), ([(.930, .955), (1.03, .955), (1.13, .953)], .08, .006)])
     b.sunk("INTAKE", MOUTH[low], "front", .110, "black", "dark", r=.006)
     lip = .492 if low else .418
     b.panel("LOWER LIP", [(-1.5, .1), (1.5, .1), (1.5, lip), (-1.5, lip)], mat="black", deep=Q.nose - .70, gap=.010, r=.010, depth=.05, lift=.010 if low else -.020)
-    corner = [(.800, .20), (1.5, .20), (1.5, 1.4), (.900, 1.4), (.900, .95), (.812, .57)] if not low else [(.775, .20), (1.5, .20), (1.5, 1.4), (.870, 1.4), (.870, .80), (.790, .52)]
+    corner = [(.800, .20), (1.5, .20), (1.5, 1.4), (.858, 1.4), (.858, .97), (.800, .57)] if not low else [(.775, .20), (1.5, .20), (1.5, 1.4), (.842, 1.4), (.842, .80), (.780, .52)]
     b.panel("BUMPER CORNER", rounded(corner, [0, 0, 0, 0, .08, .05], 5), "pair", deep=Q.nose - 1.1155 - dx, gap=.009, r=.008, depth=.045, lift=.012)
     b.sunk("BUMPER RECESS", rounded(rect(-.30, .755, .30, .885, 0), .02, 4) if not low else rounded(rect(-.30, .345, .30, .475, 0), .015, 4), "front", .010, "body", "body", hole=False, r=.005, lift=.010 if low else 0) if not low else None
+    b.panel("BUMPER COVER", rounded(rect(.700, .800, .778, .878, 0) if not low else rect(.690, .752, .768, .824, 0), .014, 3), "pair", gap=.005, r=.003, depth=.02)      # over the tow eyes
     b.panel("BUMPER", sym([(0, .1), (1.0, .1), (1.0, 1.5), (0, 1.5)]), deep=Q.nose - 1.1155 - dx, r=.005, depth=.05)
     b.backing(.055)
     for p in b.out:                                                                         # what closes its joints goes with it when it is changed for another
@@ -215,10 +227,16 @@ def front(c, B, low, F):
             p.name = "BUMPER BACK"
     m = MOUTH[low]
     z0, z2 = m[:, 1].min(), m[:, 1].max()
+    b.out.append(rbox("INTAKE SENSOR", "gloss", (.024, .110, .080), (float(Q.front_at(0, z0 + .03)) - .010, 0, (z0 + z2) / 2 - .01), .010, 2))                                # the eye of the brakes
     b.mesh("INTAKE MESH", "black", m, .080, (.080, .036), .008, .45)
     b.across("INTAKE SLAT", "gloss", m, np.linspace(z0, z2, 5 if not low else 4)[1:-1], [(-.055, -.014), (-.010, -.016), (.004, -.010), (.006, .004), (-.004, .012), (-.050, .014)], .022)
     b.frame("INTAKE FRAME", "gloss", m, [(-.045, -.005), (.008, -.005), (.016, .003), (.010, .020), (-.010, .025), (-.045, .022)])
     b.plate(.815 if not low else .412, out=.004 if not low else .018)
+    # from the corner back round the cab: nobody looks in beside the lamp
+    x1, x2, x3, z1, z2, z3 = (1.622, 1.548, 1.462, .500, .500, .860) if low else (1.122, 1.036, .966, .425, .640, 1.118)
+    r = plate("CORNER RETURN", "body", rounded([(x3, z2), (x2, z2), (x2, z1), (x1, z1), (x1, z3), (x3, z3)] if not low else [(x3, z2), (x1, z2), (x1, z3), (x3, z3)], [.03, .012, .02, 0, 0, .03] if not low else [.03, 0, 0, .03], 4), SIDE, 1.178, 1.190, .004 if c.near else 0)
+    r.V[:, 1] -= .10 * (x1 - r.V[:, 0]) + 1.1 * np.clip(x2 - r.V[:, 0], 0, 1) ** 2
+    c.pair([r] + ([rbox("CORNER RETURN", "black", (.080, .012, .125), (1.582, 1.178, .432), .003, 0)] if low else []), (), True)
     # ---- the way in
     if low:                                                                          # one wide step ahead of the wheel, a black sill round it
         T = B.piece(.300, .466, .60, [(q, 1.60) for q in (.2, .8)], wide=.012, rt=.014, rl=.025)
@@ -283,9 +301,9 @@ _BEND = {"bumper": ((0, 0), (.4, -.007), (.8, -.026), (1.0, -.044), (1.06, -.064
 _bow = lambda i: tuple((-y, d) for y, d in _BEND[i][:0:-1]) + _BEND[i]                                                                                  # noqa: E731
 
 
-def _edge(r, a0, a1):
+def _edge(r, a0, a1, foot=()):
     """The outline of the wheel arch's edge about the wheel's middle."""
-    return tuple((round(float(a), 3), round(float(b), 3)) for a, b in arc(0, 0, r + .072, a0, a1, 12) + arc(0, 0, r, a1, a0, 12))
+    return tuple((round(float(a), 3), round(float(b), 3)) for a, b in [(p + .072, q) for p, q in foot] + arc(0, 0, r + .072, a0, a1, 12) + arc(0, 0, r, a1, a0, 12) + list(foot))
 
 
 def _sized(i):
@@ -296,11 +314,11 @@ def _sized(i):
             s = {q.id: q for q in SLOTS}[i]
             return {"at": tuple(round(a + b, 3) for a, b in zip(s.at, (r.dx, 0, r.dz)))}
         if i == "markers":
-            return {"at": (round(min(-.10, (r.rear + r.dx) / 2 - .04) if not low else -.262, 3), 1.224, 1.190 if not low else 1.200)}
+            return {"at": (MARKER[v.cab_size][0], 1.224, MARKER[v.cab_size][1])}
         if not low:
             return {}
         if i == "arches":
-            return {"outline": _edge(.640, 11, 105)}
+            return {"outline": _edge(.640, 14, 105, [(.620, .005)])}
         if i == "steps":
             return {"at": (1.085, 1.217, .383), "outline": corners(-.458, -.083, .458, .083)}
         z = _LOW[True][i]
@@ -324,7 +342,7 @@ SLOTS = (
     Slot("mirrors", (.92, 1.187, 2.24), ((-.17, -.50), (.34, -.50), (.34, .32), (.10, .32), (.10, .53), (-.17, .53)), look="side", drawn=("MIRROR@side",), pair=True, on="door_fl", open=False, room=(.05, .45), tags=_T,
          bow=((-.17, 0), (.05, 0), (.14, -.020), (.20, -.060), (.26, -.120), (.34, -.200)), lean=((-.50, .010), (-.25, .004), (0, -.004), (.25, -.010), (.53, -.014)), sized=_sized("mirrors")),
     Slot("steps", (.840, 1.227, .479), corners(-.190, -.154, .190, .154), look="side", drawn=("STEP",), pair=True, on="frame", room=(.30, .05), tags=_T, sized=_sized("steps")),
-    Slot("arches", (-.020, 1.244, .500), _edge(.668, 21, 116), look="side", drawn=("ARCH FLARE",), pair=True, room=(.06, .06), tags=_T, sized=_sized("arches")),
+    Slot("arches", (-.020, 1.244, .500), _edge(.668, 15, 116), look="side", drawn=("ARCH FLARE",), pair=True, room=(.06, .06), tags=_T, sized=_sized("arches")),
     Slot("markers", (-.470, 1.224, 1.190), corners(-.070, -.022, .070, .022), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T, sized=_sized("markers")),
 )
 
