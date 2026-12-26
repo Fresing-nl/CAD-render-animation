@@ -618,6 +618,10 @@ def write(scene, it, lift: MM.Lift, pr: MM.Proposal, poses, gear: dict | None = 
     lead_motions.apply(scene, master, 0.0)
     lifting._update()
     _look(scene, it)
+    ld = _load(scene, it)
+    if ld is not None:                          # task 0921a: as worn as the load's gear was chosen
+        from . import condition
+        condition.follow_gear(scene, ld)
 
 
 def _anchor(scene, it):

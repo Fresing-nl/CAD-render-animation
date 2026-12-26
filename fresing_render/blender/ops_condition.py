@@ -1,5 +1,5 @@
-"""New, Slightly worn, Worn out (task 0807b): the button, in 3 Looks for any machine and in 8 Lifting plan > Equipment for
-the crane picked there. What it does is in ``condition.py``."""
+"""The ready ones, Brand new to Old and rusty (tasks 0807b, 0921a): the button of 3 Looks > How worn, how dirty
+(``ui_condition.py``) and the rows in 8 Lifting plan. What it does is in ``condition.py``."""
 
 from __future__ import annotations
 
@@ -28,52 +28,68 @@ def name_of(scene, root) -> str:
     return c.name if c is not None else str(root.get(build.PROP_NAME) or root.name)
 
 
-def buttons(layout, root) -> None:
-    now = condition.level_of(root)
+def _menu(layout, what: str, choice, where: str) -> None:
+    """One row: what it is, and a list of the ready ones that shows the one that counts now."""
     row = layout.row(align=True)
-    row.enabled = root is not None
-    for level in CO.LEVELS:
-        op = row.operator("fresing.condition", text=CO.LABELS[level], depress=root is not None and level == now)
-        op.level, op.machine = level, root.name if root is not None else ""
-
-
-def draw_looks(layout, context) -> None:
-    """The row in 3 Looks: always there, always as high."""
-    root = machine_of(context)
-    col = layout.column(align=True)
-    what = name_of(context.scene, root) if root is not None else "click a part of the machine first"
-    col.label(text=f"Condition: {what}", icon="BRUSH_DATA")
-    buttons(col, root)
+    row.label(text=what, icon="BRUSH_DATA")
+    row.operator_menu_enum("fresing.condition", "level", text=choice.words()).machine = where
 
 
 def draw_crane(layout, crane) -> None:
-    col = layout.column(align=True)
-    col.label(text="Condition")
-    buttons(col, crane.root)
+    """The row in 8 Lifting plan > Equipment; the sliders are in 3 Looks."""
+    root = crane.root
+    if root is not None:
+        _menu(layout, "How worn", condition.Chosen(_scene(crane)).of(root)[0], root.name)
+
+
+def draw_gear(layout, load) -> None:
+    """The row of a load's lifting gear in 8 Lifting plan."""
+    _menu(layout, "Gear: how worn", condition.Chosen(_scene(load)).load(load)[0], f"load:{load.name}")
+
+
+def _scene(item):
+    return item.id_data
 
 
 class FRESING_OT_condition(bpy.types.Operator):
-    """Makes the whole machine look new, slightly worn or worn out"""
+    """Makes it look brand new, used, old and rusty, dusty or muddy"""
 
     bl_idname = "fresing.condition"
-    bl_label = "Condition"
+    bl_label = "How worn"
     bl_options = {"REGISTER", "UNDO", "INTERNAL"}
 
-    level: EnumProperty(name="Condition", items=[(k, CO.LABELS[k], CO.TIPS[k]) for k in CO.LEVELS], options={"SKIP_SAVE"})
+    level: EnumProperty(name="How worn", items=[(k, CO.LABELS[k], CO.TIPS[k]) for k in CO.LEVELS], options={"SKIP_SAVE"})
     machine: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
 
     @classmethod
     def description(cls, context, props):
-        return (CO.TIPS[CO.clean(props.level)] + ". For the whole machine; other machines and the material groups stay as they "
-                "are. Rendered pictures show chipped edges, the Material preview does not")
+        return (CO.TIPS[CO.clean(props.level)] + ". Sets the sliders so; other machines and the material groups stay as they are. "
+                "Rendered pictures show chipped edges, the Material preview does not")
 
     def execute(self, context):
-        root = context.scene.objects.get(self.machine) if self.machine else machine_of(context)
-        if root is None:
+        scene = context.scene
+        name = ""
+        if self.machine == "PANEL":                       # what the panel in 3 Looks is about
+            from . import ui_condition
+            t = ui_condition.target(context)
+            if t.kind:
+                name = t.name
+                ui_condition.put(scene, t, CO.ready(self.level, ui_condition.now(scene, t)[0].differ))
+        elif self.machine.startswith("load:"):
+            from . import lifting
+            ld = lifting.plan(scene).loads.get(self.machine[5:])
+            if ld is not None:
+                name = f"Lifting gear of {ld.name}"
+                condition.set_gear(scene, ld, self.level)
+        else:
+            root = scene.objects.get(self.machine) if self.machine else machine_of(context)
+            if root is not None:
+                name = name_of(scene, root)
+                condition.set_machine(scene, root, self.level)
+        if not name:
             self.report({"WARNING"}, "Click a part of the machine first, then press it again.")
             return {"CANCELLED"}
-        condition.set_machine(context.scene, root, self.level)
-        self.report({"INFO"}, f"{name_of(context.scene, root)}: {CO.LABELS[self.level].lower()}")
+        self.report({"INFO"}, f"{name}: {CO.LABELS[self.level].lower()}")
         return {"FINISHED"}
 
 

@@ -1031,6 +1031,8 @@ def _draw(scene, ld, g, placed, spread) -> None:
     coll = parent.users_collection[0] if parent.users_collection else scene.collection
     for name, m, mat in pieces:
         _new_mesh(f"FR gear {ld.name} {name}", m.moved(R), coll, mat, parent, ld)
+    from . import condition                              # task 0921a: as worn as the load's gear was chosen
+    condition.follow_gear(scene, ld)
 
 
 def _new_mesh(name, m, coll, mat, parent, ld):

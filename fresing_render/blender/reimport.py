@@ -1617,7 +1617,6 @@ def _carry_over(context, st) -> dict:
         if col is not scene.collection and col.name not in scene.collection.children:
             scene.collection.children.link(col)
     new_root.matrix_basis = root_basis
-    kept_condition = str(old_root.get("fr_condition", "") or "")      # task 0807b: New / Slightly worn / Worn out
     kept_root = copy_mod.carry_root(root_was, new_root)     # task 0293: a copy keeps its group and name
     build.set_mat(new_root, build.PROP_REST_BASIS, root_rest)
     tree = logic.Tree(scene)
@@ -1671,6 +1670,8 @@ def _carry_over(context, st) -> dict:
             ob_new[build.BOUNDS_CAD] = True      # rider): lost, the sea and the cameras measured another model (0192)
         if "fr_tree_open" in ob_old:             # open/closed rows in 2 Structure
             ob_new["fr_tree_open"] = ob_old["fr_tree_open"]
+        from . import condition                  # task 0921a: how worn it was chosen to be
+        condition.carry_over(ob_old, ob_new)
         from . import ground_drag                # task 0797: how it stands on the ground goes along
         ground_drag.carry_over(ob_old, ob_new)
         from . import soil                       # task 0861b: what moves the ground still does
@@ -1786,9 +1787,8 @@ def _carry_over(context, st) -> dict:
                                                      getattr(st, "cache_dir", ""))     # task 0340: before the sort
     logic.apply_rules(scene)
     import_settings.apply_picks(scene, new_root, picks)
-    if kept_condition:                           # task 0807b: a worn machine stays worn, its new parts too
-        from . import condition
-        condition.set_machine(scene, new_root, kept_condition)
+    from . import condition                      # tasks 0807b, 0921a: a worn machine stays worn, its new parts too
+    condition.follow(scene, new_root)
     welds_left = 0
     if import_settings.settings(new_root) is not None and not import_settings.welds_on(new_root):
         welds_left = import_settings.leave_out_welds(scene, new_root,          # (renamed since: no ".001")

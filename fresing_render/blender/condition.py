@@ -1,10 +1,10 @@
-"""The condition of a machine (tasks 0807b – d, 0848): New, Slightly worn, Worn out – what ``core/condition.py`` says, drawn.
+"""How worn and how dirty (tasks 0807b – d, 0848, 0921a): what ``core/condition.py`` says, drawn.
 
 Each part carries its own numbers (``CO.PROPS``); the materials of those parts get one shared node group, "FR condition",
 behind their look (``wire``, called by ``materials.build_nodes`` too: a colour changed later keeps it). It reads the part's
-numbers with Attribute nodes of type Object – no driver, no picture, no script – so the same yellow is new on one crane
-and worn on the next. A part without the numbers reads 0 and looks exactly as before; a material no worn part uses has no
-extra nodes.
+numbers with Attribute nodes of type Instancer – no driver, no picture, no script – so the same yellow is new on one crane
+and worn on the next, and two copies of one shared Close-up form each show their own. A part without the numbers reads 0
+and looks exactly as before; a material no worn part uses has no extra nodes.
 
 What it draws, from below to the top: chalky paint; bare steel in slide marks, scratches and at chipped edges; rust in
 patches, at a panel's lower edge and in streaks below; grease; dirt from the ground up and dust on top; edges that run on
@@ -13,12 +13,20 @@ without chipped edges); EEVEE has no such edges, the rest is there. The drawn ho
 (``CO.ROPE_ATTR``), so the rust travels with it.
 
 Where a part sits (its up, its height, its long way) is written once, **as the machine was drawn**: dirt stays on a part
-however the machine moves, and nothing runs per frame. A machine's top object keeps the choice (``fr_condition``): parts
-that come later – the reeved rope, a model update, another crane of the same item – get theirs through ``follow``.
+however the machine moves, and nothing runs per frame.
+
+**Who chooses** (``chosen``): the nearest one wins – the part, the sub-assemblies above it up to its machine's top, each
+with the user's own group it is in, then the scene, then what a thing of the libraries begins with. The choice is kept where
+it was made (``fr_condition``); parts that come later – the reeved rope, a model update, a new machine – get theirs through
+``follow`` and ``newcomers``. **A part that follows the scene** carries its role at 100 % and ``CO.VARY``; the scene's own
+numbers (``CO.S_…``, read as View Layer attributes) do the rest, so a slider for the whole scene writes no part at all.
 
 The 3D page has no such shader: ``before`` hands it the look under the wear, ``web_tone`` an even tone on top."""
 
 from __future__ import annotations
+
+import json
+from functools import lru_cache
 
 import bpy
 import numpy as np
@@ -27,8 +35,9 @@ from ..core import condition as CO
 from ..core import ral
 
 GROUP = "FR condition"
+NUMBERS = "FR wear numbers"
 NODE = "FR condition"
-VERSION = 2                                    # raise when the nodes change: the group is made again
+VERSION = 3                                    # raise when the nodes change: the group is made again
 WIRED = "fr_condition_on"                      # on a material: it has the node (build_nodes puts it back)
 
 MUD = (0.47, 0.40, 0.32)                       # sRGB
@@ -43,21 +52,77 @@ def _lin(c):
     return (*(ral.srgb_to_linear(x) for x in c), 1.0)
 
 
-def node_group():
-    ng = bpy.data.node_groups.get(GROUP)
+def _group(name: str, build_):
+    ng = bpy.data.node_groups.get(name)
     if ng is not None and ng.bl_idname == "ShaderNodeTree" and int(ng.get("fr_version", 0)) >= VERSION:
         return ng
     if ng is None or ng.bl_idname != "ShaderNodeTree":
-        ng = bpy.data.node_groups.new(GROUP, "ShaderNodeTree")
-    _build(ng)
+        ng = bpy.data.node_groups.new(name, "ShaderNodeTree")
+    ng.nodes.clear()
+    ng.interface.clear()
+    build_(ng)
+    ng["fr_version"] = VERSION
     return ng
+
+
+def node_group():
+    return _group(GROUP, _build)
+
+
+def _own(b, name: str, kind: str = "INSTANCER"):
+    """A property of the thing that is drawn (three numbers). Instancer, never Object: on a shared Close-up form Object is the
+    form, not the thing that shows it (0; tried in Cycles and EEVEE, task 0921a); on an ordinary object they are the same."""
+    a = b.node("ShaderNodeAttribute", -2600, -700)
+    a.attribute_type, a.attribute_name = kind, name
+    return a.outputs["Vector"]
+
+
+def _build_numbers(ng) -> None:
+    """The ten amounts of the thing that is drawn: its own, times the scene's where it follows the scene; 0 with "Show wear and
+    dirt" off."""
+    from .materials import _Nodes
+    for k in (*CO.KEYS, "shown"):
+        ng.interface.new_socket(k, in_out="OUTPUT", socket_type="NodeSocketFloat")
+    b = _Nodes(ng)
+    m = b.math
+    go = b.node("NodeGroupOutput", 900, 0)
+
+    def three(sock):
+        n = b.node("ShaderNodeSeparateXYZ", -300, 0)
+        b.put(n.inputs[0], sock)
+        return n.outputs[0], n.outputs[1], n.outputs[2]
+
+    at = b.node("ShaderNodeAttribute", -2600, 0)
+    at.attribute_type, at.attribute_name = "INSTANCER", CO.VARY
+    follows = at.outputs["Alpha"]                       # (there at all: 1)
+    off = three(at.outputs["Vector"])
+    slide, differ, hidden = three(_own(b, CO.S_MORE, "VIEW_LAYER"))
+    shown = m("SUBTRACT", 1.0, hidden)
+    by = [m("ADD", 1.0, m("MULTIPLY", differ, x)) for x in off]
+    rows = [(k, part, scene) for keys, own, layer in (
+        (("fade", "dirt", "dust"), CO.USED, CO.S_USED), (("edge", "scrape", "polish"), CO.EDGE, CO.S_EDGE),
+        (("rust", "streak", "grease"), CO.RUST, CO.S_RUST))
+        for k, part, scene in zip(keys, three(_own(b, own)), three(_own(b, layer, "VIEW_LAYER")))]
+    rows.append(("slide", b.vmath("LENGTH", _own(b, CO.ALONG)), slide))
+    for k, part, scene in rows:
+        much = m("MULTIPLY", scene, by[CO.DIFFERS[k]])
+        much.node.use_clamp = True
+        times = m("ADD", m("SUBTRACT", 1.0, follows), m("MULTIPLY", follows, much))
+        ng.links.new(m("MULTIPLY", m("MULTIPLY", part, times), shown), go.inputs[k])
+    ng.links.new(shown, go.inputs["shown"])
+
+
+def numbers(b) -> dict:
+    """For a look of your own nodes (``b`` = ``materials._Nodes`` of its tree): {kind of wear (``CO.KEYS``): a socket, 0 … 1} –
+    how much of it the thing that is drawn has. ``tasks/0921/WEAR-API.md``."""
+    n = b.node("ShaderNodeGroup", -2450, 300)
+    n.node_tree = _group(NUMBERS, _build_numbers)
+    return {k.name: k for k in n.outputs}
 
 
 def _build(ng) -> None:
     from . import rust as rs
     from .materials import _bump, _Nodes
-    ng.nodes.clear()
-    ng.interface.clear()
     for name, kind, d in (("Colour", "NodeSocketColor", (0.8, 0.8, 0.8, 1.0)), ("Metallic", "NodeSocketFloat", 0.0),
                           ("Roughness", "NodeSocketFloat", 0.4), ("Normal", "NodeSocketVector", (0.0, 0.0, 1.0)),
                           ("Coat", "NodeSocketFloat", 0.0), ("Rusts", "NodeSocketFloat", 1.0), ("Paint", "NodeSocketFloat", 1.0),
@@ -85,15 +150,14 @@ def _build(ng) -> None:
 
     def three(name):
         n = b.node("ShaderNodeSeparateXYZ", -2450, 0)
-        b.put(n.inputs[0], b.attr(name))
+        b.put(n.inputs[0], _own(b, name))
         return n.outputs[0], n.outputs[1], n.outputs[2]
 
-    fade, dirt, dust = three(CO.USED)                   # the part's own numbers: 0 on a part that is not worn
-    edge, scrape, polish = three(CO.EDGE)
-    patch, streak, grease = three(CO.RUST)
+    worn = numbers(b)                                   # the part's own numbers: 0 on a part that is not worn
+    fade, dirt, dust, edge, scrape, polish, patch, streak, grease, slide = (
+        worn[k] for k in ("fade", "dirt", "dust", "edge", "scrape", "polish", "rust", "streak", "grease", "slide"))
     floor, lowest, size = three(CO.AT)
-    up, along = b.attr(CO.UP), b.attr(CO.ALONG)
-    slide = b.vmath("LENGTH", along)
+    up, along = _own(b, CO.UP), _own(b, CO.ALONG)
     paint, rusts, clear = i["Paint"], i["Rusts"], i["Clear"]
     patch, streak = times(patch, rusts), times(streak, rusts)
     col, met, rough = i["Colour"], i["Metallic"], i["Roughness"]
@@ -202,7 +266,7 @@ def _build(ng) -> None:
     # (a part without the numbers keeps its look's own normal: a bump of nothing still costs a little rounding)
     pick = b.node("ShaderNodeMix", 1600, -500)
     pick.data_type = "VECTOR"
-    b.put(pick.inputs[0], m("GREATER_THAN", size, 0.0))
+    b.put(pick.inputs[0], m("MULTIPLY", m("GREATER_THAN", size, 0.0), worn["shown"]))
     b.put(pick.inputs[4], i["Normal"])
     b.put(pick.inputs[5], flake)
     dull = m("MAXIMUM", m("MAXIMUM", f, thrown), m("MAXIMUM", rust, film))
@@ -210,7 +274,6 @@ def _build(ng) -> None:
     for name, s in (("Colour", col), ("Metallic", met), ("Roughness", rough), ("Normal", pick.outputs[1]),
                     ("Coat", times(i["Coat"], less(times(dull, 0.9))))):
         ng.links.new(s, go.inputs[name])
-    ng["fr_version"] = VERSION
 
 
 def wire(mat, spec: dict, rusts: bool) -> bool:
@@ -291,17 +354,8 @@ def looked(ob, mat) -> None:
     ensure(mat)
     if ob.get(build.PROP_KIND) != "part":
         return
-    level = level_of(build.model_root_of(ob))
-    if level == "NEW":
-        return
-    changed = False
-    for k, want in CO.vectors(CO.amounts(_role(ob, {}), level)).items():
-        have = ob.get(k)
-        if have is None or any(abs(x - y) > 1e-5 for x, y in zip(have, want)):
-            ob[k] = want
-            changed = True
-    if changed:
-        ob.update_tag(refresh={"OBJECT"})
+    scene = bpy.context.scene
+    _again(scene, [ob], Chosen(scene))
 
 
 def is_worn(ob) -> bool:
@@ -343,20 +397,93 @@ def long_way(me) -> np.ndarray:
 def _role(ob, drawn: dict) -> str:
     """What kind of part it is: by its name, else its look; the rope, drum and sheaves the app draws by what they are."""
     from . import build
-    from ..core import materials_lib
     if ob.name in drawn:
         return drawn[ob.name]
+    if CO.ROLE in ob:
+        return str(ob[CO.ROLE])
     mat = ob.material_slots[0].material if ob.material_slots else None
     mid = str(mat.get("fr_material", "")) if mat is not None else ""
+    return _role_of(str(ob.get(build.PROP_NAME) or ob.name), mid)
+
+
+@lru_cache(maxsize=20000)
+def _role_of(name: str, mid: str) -> str:
+    from ..core import materials_lib
     metal = float((materials_lib.get(mid) or {}).get("metallic", 0.0)) if mid else 0.0
-    return CO.role_of(ob.get(build.PROP_NAME) or ob.name, mid, metal)
+    return CO.role_of(name, mid, metal)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# a machine's choice
+# who chooses
+
+def sets_of(scene) -> dict:
+    """The user's own groups: {id: {"name": …, "c": the choice's text or ""}}."""
+    text = scene.get(CO.SETS)
+    if not text:
+        return {}
+    try:
+        d = json.loads(text)
+        return {str(k): {"name": str(v.get("name", "")), "c": str(v.get("c", ""))} for k, v in d.items()}
+    except (ValueError, AttributeError, TypeError):
+        return {}
+
+
+def _store_sets(scene, sets: dict) -> None:
+    if sets:
+        scene[CO.SETS] = json.dumps(sets)
+    elif CO.SETS in scene:
+        del scene[CO.SETS]
+
+
+class Chosen:
+    """Whose choice counts for a thing, for many things in one pass."""
+
+    def __init__(self, scene):
+        self.scene = CO.parse(scene.get(CO.CHOICE))
+        self.sets = {k: CO.parse(v["c"]) for k, v in sets_of(scene).items()}
+        self.memo: dict = {}
+
+    def of(self, holder) -> tuple:
+        """(the choice, "thing" / "group" / "scene" / "start", who made it: an object, a group's id or None)."""
+        from . import build
+        way, got = [], None
+        ob = holder
+        while ob is not None:
+            got = self.memo.get(ob.name)
+            if got is not None:
+                break
+            way.append(ob)
+            c = CO.parse(ob.get(CO.CHOICE))
+            if c is not None:
+                got = (c, "thing", ob)
+                break
+            c = self.sets.get(ob.get(CO.IN_SET)) if CO.IN_SET in ob else None
+            if c is not None:
+                got = (c, "group", str(ob[CO.IN_SET]))
+                break
+            up = build.logical_parent(ob)
+            if up is None:
+                got = (self.scene, "scene", None) if self.scene is not None else (CO.of(ob.get(CO.START)), "start", None)
+            ob = up
+        for x in way:
+            self.memo[x.name] = got
+        return got
+
+    def load(self, ld) -> tuple:
+        """The same for the lifting gear of a load: its own choice, else the scene's."""
+        c = CO.parse(ld.get(CO.CHOICE))
+        if c is not None:
+            return c, "thing", ld
+        return (self.scene, "scene", None) if self.scene is not None else (CO.of(ld.get(CO.START)), "start", None)
+
 
 def level_of(root) -> str:
-    return CO.clean(root.get(CO.CHOICE)) if root is not None else "NEW"
+    """The ready one a machine is ("" = a mix of its own), whoever chose it."""
+    return Chosen(_scene_of(root)).of(root)[0].ready() if root is not None else "NEW"
+
+
+def _scene_of(ob):
+    return next(iter(ob.users_scene), None) or bpy.context.scene
 
 
 def _parts(scene, root) -> tuple:
@@ -386,15 +513,70 @@ def parts_of(scene, root) -> list:
 def _clean(ob) -> bool:
     if CO.USED not in ob:
         return False
-    for k in CO.PROPS:
+    for k in (*CO.PROPS, CO.VARY, CO.ROLE):
         if k in ob:
             del ob[k]
     ob.update_tag(refresh={"OBJECT"})
     return True
 
 
-def _numbers(scene, root, obs, drawn, level) -> list:
-    """(part, {property: three numbers}) for every part."""
+def _put(ob, v: dict) -> bool:
+    """These numbers on the part (None = take that one off)."""
+    changed = False
+    for k, want in v.items():
+        have = ob.get(k)
+        if want is None:
+            if have is not None:
+                del ob[k]
+                changed = True
+        elif have is None or any(abs(x - y) > 1e-5 for x, y in zip(have, want)):
+            ob[k] = want
+            changed = True
+    if changed:
+        ob.update_tag(refresh={"OBJECT"})
+    return changed
+
+
+_FULL = CO.ready("WORN")
+
+
+class _Much:
+    """How much a part gets, for many parts of one refresh."""
+
+    def __init__(self):
+        self.curves: dict = {}
+        self.alike: dict = {}                    # (choice, role) -> its numbers, when no part differs
+
+    def of(self, ob, role: str, chosen: tuple, thing: str) -> dict:
+        """The part's amounts and, when it follows the scene, how far it is off the scene's (``CO.VARY``)."""
+        c, whose, _who = chosen
+        if whose != "scene" and not c.differ:
+            got = self.alike.get((c, role))
+            if got is None:
+                a = CO.amounts(role, c)
+                got = self.alike[(c, role)] = {**CO.vectors(a), CO.VARY: None, "slide": a["slide"]}
+            return dict(got)
+        off = CO.vary(thing, ob.name)
+        if whose == "scene":
+            a = CO.amounts(role, _FULL)
+            return {**CO.vectors(a), CO.VARY: off, "slide": a["slide"]}
+        at = self.curves.get(c)
+        if at is None:
+            at = self.curves[c] = CO.curves(c)
+        a = CO.amounts(role, c, off, at)
+        return {**CO.vectors(a), CO.VARY: None, "slide": a["slide"]}
+
+
+def _along(ob, slide: float, ways: dict) -> tuple:
+    if slide <= 0.0:
+        return (0.0, 0.0, 0.0)
+    if ob.data.name not in ways:
+        ways[ob.data.name] = long_way(ob.data)
+    return tuple(float(x) * slide for x in ways[ob.data.name])
+
+
+def _seats(scene, root, obs, drawn) -> list:
+    """(part, {UP, AT}) for every part: where it sits in the machine as it was drawn."""
     from . import build, logic
     memo: dict = {}
     ways: dict = {}
@@ -415,42 +597,50 @@ def _numbers(scene, root, obs, drawn, level) -> list:
     low = min((s[2] for s, ob in zip(seats, obs) if ob.name not in drawn), default=0.0)
     high = max((s[3] for s, ob in zip(seats, obs) if ob.name not in drawn), default=0.0)
     size = CO.dirt_scale(high - low)
-    out = []
-    for ob, (way, z, lo, _hi) in zip(obs, seats):
-        a = CO.amounts(_role(ob, drawn), level)
-        v = CO.vectors(a)
-        v[CO.UP] = tuple(float(x) for x in way)
-        v[CO.AT] = (z - low, lo - low, size)
-        if a["slide"] > 0.0:
-            if ob.data.name not in ways:
-                ways[ob.data.name] = long_way(ob.data)
-            v[CO.ALONG] = tuple(float(x) * a["slide"] for x in ways[ob.data.name])
-        else:
-            v[CO.ALONG] = (0.0, 0.0, 0.0)
-        out.append((ob, v))
-    return out
+    return [(ob, {CO.UP: tuple(float(x) for x in way), CO.AT: (z - low, lo - low, size)})
+            for ob, (way, z, lo, _hi) in zip(obs, seats)]
 
 
-def write(scene, root, obs, drawn, level: str) -> int:
-    """The numbers on these parts, their materials ready for it. Returns how many parts changed."""
-    if level == "NEW":
-        return sum(_clean(ob) for ob in obs)
-    n = 0
-    mats: set = set()
-    for ob, v in _numbers(scene, root, obs, drawn, level):
+def _amounts(scene, obs, drawn, chosen, thing: str, seats: dict | None = None) -> int:
+    """The amounts on these parts (and where they sit, ``seats`` {name: numbers}), their materials ready for it. Returns how
+    many changed."""
+    much, ways, mats, n = _Much(), {}, set(), 0
+    for ob in obs:
+        got = chosen(ob)
+        if got[1] != "scene" and got[0].new or got[1] == "scene" and got[0] == CO.NEW:
+            n += _clean(ob)
+            continue
+        v = much.of(ob, _role(ob, drawn), got, thing)
+        v[CO.ALONG] = _along(ob, v.pop("slide"), ways)
+        if seats is not None:
+            v.update(seats[ob.name])
         mats |= materials_on(ob)
-        changed = False
-        for k, want in v.items():
-            have = ob.get(k)
-            if have is None or any(abs(x - y) > 1e-5 for x, y in zip(have, want)):
-                ob[k] = want
-                changed = True
-        if changed:
-            ob.update_tag(refresh={"OBJECT"})
-            n += 1
+        n += _put(ob, v)
+    if mats:
+        node_group()                                         # (a project of an older version: the group made again)
     for mat in mats:
         ensure(mat)
     return n
+
+
+def write(scene, root, obs, drawn, chosen=None) -> int:
+    """The numbers on all parts of a machine. Returns how many changed."""
+    chosen = chosen or Chosen(scene)
+    ways = {ob.name: chosen.of(ob if ob.name not in drawn else root) for ob in obs}
+    seats = None
+    if any(not (c[0].new if c[1] != "scene" else c[0] == CO.NEW) for c in ways.values()):
+        seats = {ob.name: v for ob, v in _seats(scene, root, obs, drawn)}
+    return _amounts(scene, obs, drawn, lambda ob: ways[ob.name], root.name, seats)
+
+
+def _again(scene, obs, chosen) -> int:
+    """New amounts for parts that already know where they sit: a slider that is dragged."""
+    from . import build
+    by: dict = {}
+    for ob in obs:
+        root = build.model_root_of(ob)
+        by.setdefault(root.name if root is not None else "", []).append(ob)
+    return sum(_amounts(scene, some, {}, chosen.of, name) for name, some in by.items())
 
 
 def tidy() -> None:
@@ -467,26 +657,301 @@ def tidy() -> None:
         unwire(m)
 
 
-def set_machine(scene, root, level: str) -> int:
-    """New, Slightly worn or Worn out for a whole machine (its top object)."""
-    level = CO.clean(level)
-    if level == "NEW":
-        if CO.CHOICE in root:
-            del root[CO.CHOICE]
+def _under(scene, holder) -> tuple:
+    """(the machine of a thing, its parts under that thing, all parts, the drawn ones' roles)."""
+    from . import build, logic
+    root = build.model_root_of(holder)
+    if root is None:
+        return None, [], [], {}
+    if holder != root and holder.type == "MESH" and CO.AT in holder and holder.get(build.PROP_KIND) == "part":
+        return root, [holder], [holder], {}          # (one part that knows where it sits: no walk over the machine)
+    obs, drawn = _parts(scene, root)
+    if holder == root:
+        return root, obs, obs, drawn
+    want = {ob.name for ob in logic.descendants(holder)} | {holder.name}
+    return root, [ob for ob in obs if ob.name in want], obs, drawn
+
+
+def _follow_part(scene, holder) -> int:
+    """The parts under a thing as the choices say now; quick when they all know where they sit already."""
+    root, mine, obs, drawn = _under(scene, holder)
+    if root is None:
+        return 0
+    if mine and all(CO.AT in ob for ob in mine):
+        chosen = Chosen(scene)
+        return _amounts(scene, mine, drawn, lambda ob: chosen.of(root if ob.name in drawn else ob), root.name)
+    return write(scene, root, obs, drawn)
+
+
+def set_choice(scene, holder, what) -> int:
+    """``what`` (a ready one's key, a ``CO.Choice``; None = none of its own any more) for a thing: a part, a sub-assembly, a
+    machine's top. Returns how many parts changed."""
+    if what is None:
+        if CO.CHOICE in holder:
+            del holder[CO.CHOICE]
     else:
-        root[CO.CHOICE] = level
-    n = follow(scene, root)
+        holder[CO.CHOICE] = CO.pack(CO.of(what))
+    n = _follow_part(scene, holder)
+    if Chosen(scene).of(holder)[0].new:
+        tidy()
+    return n
+
+
+def set_machine(scene, root, level: str) -> int:
+    """A ready one for a whole machine (its top object): nothing in it keeps a choice of its own."""
+    for ob in _parts(scene, root)[0]:
+        if CO.CHOICE in ob:
+            del ob[CO.CHOICE]
+    return set_choice(scene, root, CO.clean(level))
+
+
+def follow(scene, root) -> int:
+    """Every part of the machine as the choices say: after new parts came (a reeved rope, a model update)."""
+    obs, drawn = _parts(scene, root)
+    return write(scene, root, obs, drawn)
+
+
+def newcomers(scene, obs=None) -> int:
+    """After an import or a sorting: parts that came into a scene that has a choice of its own get it (``obs``: only these
+    can be new). Nothing to do, and nothing walked, in a scene without one."""
+    if CO.parse(scene.get(CO.CHOICE)) is None:
+        return 0
+    from . import build
+    chosen, roots, memo = Chosen(scene), {}, {}
+    for ob in (build.iter_parts(scene) if obs is None else obs):
+        if CO.USED in ob or ob.get(build.PROP_KIND) != "part" or ob.type != "MESH":
+            continue
+        got = chosen.of(ob)
+        if got[0] == CO.NEW or got[1] != "scene" and got[0].new:
+            continue
+        root = build.model_root_of(ob, memo)
+        if root is not None:
+            roots[root.name] = root
+    return sum(follow(scene, r) for r in roots.values())
+
+
+def begins(holder) -> None:
+    """A thing out of the app's libraries: "Nearly new" while nobody chose anything for it, its group or the scene."""
+    holder[CO.START] = "NEARLY"
+
+
+# ---- the whole scene
+
+def shown(scene) -> bool:
+    at = scene.get(CO.S_MORE)
+    return at is None or at[2] < 0.5
+
+
+def _scene_numbers(scene, show: bool) -> None:
+    c = CO.parse(scene.get(CO.CHOICE))
+    if c is None and show:
+        gone = [k for k in (CO.S_USED, CO.S_EDGE, CO.S_RUST, CO.S_MORE) if k in scene]
+        for k in gone:
+            del scene[k]
+    else:
+        for k, v in CO.scene_vectors(c, show).items():
+            scene[k] = v
+    scene.update_tag(refresh={"TIME"})             # (the lightest that reaches the renderers: half of a plain tag's time)
+
+
+def show(scene, on: bool) -> None:
+    """The scene's tick: off = everything brand new, every choice stays."""
+    _scene_numbers(scene, bool(on))
+
+
+def set_scene(scene, what) -> int:
+    """The whole scene (``what`` as in ``set_choice``): every machine and part without a choice of its own or of its group. Only
+    the first time writes them; after that a slider writes four things on the scene."""
+    was = CO.parse(scene.get(CO.CHOICE))
+    now = None if what is None else CO.of(what)
+    if now is None:
+        if CO.CHOICE in scene:
+            del scene[CO.CHOICE]
+    else:
+        scene[CO.CHOICE] = CO.pack(now)
+    _scene_numbers(scene, shown(scene))
+
+    def carried(c):                              # do the parts that follow carry numbers?
+        return c is not None and c != CO.NEW
+    if was is not None and now is not None and carried(was) == carried(now):
+        return 0
+    n = refresh(scene)
     tidy()
     return n
 
 
-def follow(scene, root) -> int:
-    """Every part of the machine as its choice says: after new parts came (a reeved rope, a model update)."""
-    level = level_of(root)
-    obs, drawn = _parts(scene, root)
-    if level == "NEW" and not any(CO.USED in ob for ob in obs):
+def refresh(scene, roots=None) -> int:
+    """Every machine (or these) and the lifting gear as the choices say now."""
+    from . import build, lifting
+    n = sum(follow(scene, r) for r in (build.model_roots(scene) if roots is None else roots))
+    if roots is None:
+        n += sum(follow_gear(scene, ld) for ld in lifting.plan(scene).loads)
+    return n
+
+
+# ---- the user's own groups
+
+def make_set(scene, things, name: str = "") -> str:
+    """A group of these things (a thing is in one group at a time); its id. It takes no choice yet."""
+    sets = sets_of(scene)
+    k = next(str(i) for i in range(1, len(sets) + 2) if str(i) not in sets)
+    names = {v["name"] for v in sets.values()}
+    name = name.strip() or "Group"
+    sets[k] = {"name": next(x for x in (name, *(f"{name} {i}" for i in range(2, len(names) + 3))) if x not in names), "c": ""}
+    _store_sets(scene, sets)
+    was = {str(ob.get(CO.IN_SET, "")) for ob in things}
+    for ob in things:
+        ob[CO.IN_SET] = k
+    if any(sets.get(x, {}).get("c") for x in was):               # (they leave a group that had a choice)
+        _follow_all(scene, things)
+    return k
+
+
+def members(scene, k: str) -> list:
+    return [ob for ob in scene.objects if ob.get(CO.IN_SET) == k]
+
+
+def _follow_all(scene, things) -> int:
+    n = sum(_follow_part(scene, ob) for ob in things)
+    return n
+
+
+def set_group(scene, k: str, what) -> int:
+    """A choice for one of the user's own groups."""
+    sets = sets_of(scene)
+    if k not in sets:
         return 0
-    return write(scene, root, obs, drawn, level)
+    c = None if what is None else CO.of(what)
+    sets[k]["c"] = "" if c is None else CO.pack(c)
+    _store_sets(scene, sets)
+    n = _follow_all(scene, members(scene, k))
+    if c is None or c.new:
+        tidy()
+    return n
+
+
+def rename_set(scene, k: str, name: str) -> None:
+    sets = sets_of(scene)
+    if k in sets and name.strip():
+        sets[k]["name"] = name.strip()
+        _store_sets(scene, sets)
+
+
+def drop_set(scene, k: str) -> int:
+    """The group is gone, its things stay and follow what is above them again."""
+    things = members(scene, k)
+    for ob in things:
+        del ob[CO.IN_SET]
+    sets = sets_of(scene)
+    sets.pop(k, None)
+    _store_sets(scene, sets)
+    n = _follow_all(scene, things)
+    tidy()
+    return n
+
+
+def clear_inside(scene, kind: str, holder) -> int:
+    """No single choices any more under what the panel is about ("ob", "set", "load", "scene"): how many went."""
+    from . import build, logic
+    if kind == "load":
+        return 0
+    if kind == "scene":
+        tops = build.model_roots(scene)
+    else:
+        tops = [holder] if kind == "ob" else members(scene, holder)
+    n, tree = 0, logic.Tree(scene)
+    for top in tops:
+        for ob in ([] if kind == "ob" else [top]) + tree.descendants(top):
+            if CO.CHOICE in ob:
+                del ob[CO.CHOICE]
+                n += 1
+    if kind == "scene":
+        sets = sets_of(scene)
+        for v in sets.values():
+            n += bool(v["c"])
+            v["c"] = ""
+        _store_sets(scene, sets)
+        from . import lifting
+        for ld in lifting.plan(scene).loads:
+            if CO.CHOICE in ld:
+                del ld[CO.CHOICE]
+                n += 1
+    if n:
+        if kind == "scene":
+            refresh(scene)
+        else:
+            _follow_all(scene, tops)
+        tidy()
+    return n
+
+
+# ---- things that are no part of a model
+
+def dress(scene, obs, role: str = "THING", chosen: tuple | None = None, thing: str = "") -> int:
+    """The numbers on things the app drew itself (lifting gear; tasks/0921/WEAR-API.md): each stands on its own lowest spot, up
+    is up as it is now. ``chosen``: whose choice (``Chosen.of``'s answer; without it their own, their group's, the scene's)."""
+    from . import logic
+    who = Chosen(scene)
+    n = 0
+    for ob in obs:
+        if ob is None or ob.type != "MESH":
+            continue
+        got = chosen or who.of(ob)
+        if got[0].new and got[1] != "scene" or got[0] == CO.NEW:
+            n += _clean(ob)
+            continue
+        if ob.get(CO.ROLE) != role:
+            ob[CO.ROLE] = role
+        M = np.array(logic.world(ob))
+        way = M[2, :3]
+        box = np.array([c[:] for c in ob.bound_box]) @ way
+        size = CO.dirt_scale(float(box.max() - box.min()))
+        seat = {CO.UP: tuple(float(x) for x in way), CO.AT: (-float(box.min()), 0.0, size)}
+        n += _amounts(scene, [ob], {}, lambda o: got, thing or ob.name, {ob.name: seat})
+    return n
+
+
+def follow_gear(scene, ld) -> int:
+    """The slings, shackles, hooks and spreader drawn for a load as its choice says."""
+    got = Chosen(scene).load(ld)
+    return sum(dress(scene, [ob], CO.gear_role(ob.name, _mid(ob)), got, f"gear {ld.name}") for ob in gear_of(scene, ld))
+
+
+def gear_of(scene, ld) -> list:
+    """What the app drew to lift this load: on one hook, and in a lift with several cranes."""
+    from . import lifting_multi, lifting_multi_gear, lifting_multi_sets
+    out = [r.obj for r in ld.rig_objects if r.obj is not None]
+    for it in lifting_multi.lifts(scene):
+        if it.load == ld.name:
+            out += lifting_multi_gear.objects(it) + [ob for body in lifting_multi_sets.spreader_objects(scene, it) for ob in body]
+    return out
+
+
+def _mid(ob) -> str:
+    mat = ob.material_slots[0].material if ob.material_slots else None
+    return str(mat.get("fr_material", "")) if mat is not None else ""
+
+
+def set_gear(scene, ld, what) -> int:
+    """A choice for the lifting gear of a load; it stays when the gear is drawn again."""
+    if what is None:
+        if CO.CHOICE in ld:
+            del ld[CO.CHOICE]
+    else:
+        ld[CO.CHOICE] = CO.pack(CO.of(what))
+    n = follow_gear(scene, ld)
+    if Chosen(scene).load(ld)[0].new:
+        tidy()
+    return n
+
+
+def carry_over(old, new) -> None:
+    """A model update: a part keeps the choice made for it and the group it is in."""
+    if old == new:
+        return
+    for k in (CO.CHOICE, CO.IN_SET, CO.START):
+        if k in old:
+            new[k] = old[k]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -510,9 +975,16 @@ def web_tone(ob) -> tuple | None:
     """A worn part's even tone (``CO.average``), None for any other."""
     if not is_worn(ob):
         return None
+    scene = _scene_of(ob)
+    if not shown(scene):
+        return None
     v = [*ob.get(CO.USED), *ob.get(CO.EDGE, (0.0,) * 3), *ob.get(CO.RUST, (0.0,) * 3)]
     a = dict(zip(("fade", "dirt", "dust", "edge", "scrape", "polish", "rust", "streak", "grease"), v))
     at = ob.get(CO.AT, (0.0, 0.0, 1.0))
+    if CO.VARY in ob:                               # it follows the scene: times the scene's own numbers
+        c = CO.of(scene.get(CO.CHOICE))
+        much, off = CO.curves(c), ob[CO.VARY]
+        a = {k: x * min(1.0, max(0.0, much[k] * (1.0 + c.differ * off[CO.DIFFERS[k]]))) for k, x in a.items()}
     a["dirt"] *= max(0.0, min(1.0, (CO.DIRT_TOP + 0.4 - at[1] * at[2]) / CO.DIRT_TOP))      # none high up
     return CO.average(a)
 

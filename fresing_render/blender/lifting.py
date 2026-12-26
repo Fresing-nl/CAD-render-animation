@@ -33,7 +33,7 @@ from mathutils import Matrix, Vector
 
 from ..core import lifting, lifting_library as LL, lifting_load as LD, lifting_reach as LR, units
 from ..core import units_text as ut
-from . import build, joints, logic
+from . import build, condition, joints, logic
 
 SEP = " · "                    # crane name + SEP + the sheet's joint name
 MARKER_PREFIX = "FR CoG "
@@ -493,6 +493,7 @@ def finish_cache(context, cache_dir: str, first: bool, up: str = "Z", bounds: bo
         if bounds:
             logic.update_bounds(scene, roots=[root])
     root["fr_quality"] = "normal"
+    condition.begins(root)                         # task 0921a: a crane of the library is nearly new
     root["fr_lift_groups"] = sorted({g.name for g in scene.fresing.groups} - before)   # Remove takes them again
     return root
 
@@ -937,7 +938,6 @@ def remove(scene, crane) -> dict:
     col = bpy.data.collections.get(flex.COLLECTION)     # made by the hoist rope / tracks; made again when needed
     if col is not None and not col.all_objects and not col.children:
         bpy.data.collections.remove(col)
-    from . import condition
     condition.tidy()                               # task 0807b: a worn crane's look out of materials others use
     L = plan(scene)
     idx = next(i for i, c in enumerate(L.cranes) if c.name == name)
@@ -1490,6 +1490,7 @@ def new_load(scene, objs, name: str = ""):
     L = plan(scene)
     ld = L.loads.add()
     ld.name = _unique_load(scene, name or str(objs[0].get(build.PROP_NAME, objs[0].name)))
+    condition.begins(ld)                            # task 0921a: its lifting gear
     ld.kind = "PARTS"
     for o in objs:
         r = ld.parts.add()
@@ -1525,6 +1526,7 @@ def new_box(scene, size, mass_t: float, location=None, name: str = ""):
     L = plan(scene)
     ld = L.loads.add()
     ld.name = _unique_load(scene, name or "Box")
+    condition.begins(ld)                            # task 0921a: its lifting gear
     ob = bpy.data.objects.new(BOX_PREFIX + ld.name, me)
     ob["fr_load_box"] = ld.name
     scene.collection.objects.link(ob)
