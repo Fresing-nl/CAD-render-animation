@@ -52,7 +52,7 @@ A small workshop, down to a garage, can have a lifting crane that really fits it
 - [x] every kind of 0617 and 0626a: the same parts and joints as before (test)
 - [x] the hand-over note `tasks/0831/LIGHT-API.md`
 - [x] **the owner's OK on the pictures before queueing**
-- [ ] one green `[full run]`, report, queued with `--no-version`
+- [x] one green `[full run]`, report, queued with `--no-version`
 
 # 0831b – In the Workshop tab, by the room's size
 
