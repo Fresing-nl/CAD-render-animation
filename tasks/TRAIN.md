@@ -15,16 +15,8 @@ task 0857g · claude/inspiring-meitner-i1z19w · 11df5d4b8be2f7cc86638a5006f7c47
 task 0844b · claude/amazing-cannon-99k2q8 · 955d3b96b2e3c0634191e1409cfb655402d095f0 · run 51955233131 · queued 26 Dec 15:19
 task 0856d · claude/charming-cerf-mrh3gg · 3a542e1f5a4101dae965896d66eb102304d9830e · run 51955576745 · queued 26 Dec 15:23
 
-## On the train
-
-train 0.2.687 · train/0.2.687 · 69a4b08bf9757b1d9dc07f8f4245f82e7d3a38a8 · tasks 0854c, 0883e, 0890a · started 26 Dec 15:06
-task 0854c · claude/pensive-noether-firbaz · 3bf1a39ed8a38b8e8f5c69252ffb72fe6a2bdf93 · run 51952418061 · queued 26 Dec 14:39
-task 0883e · claude/nice-davinci-nob6wi · d147b1687b4a49a4d0c591f3a6d901d6204a6739 · run 51824398658 · queued 26 Dec 15:02
-task 0890a · claude/wizardly-fermi-vznbwe · 1bfabe219ac7e55a342a3ed67f4eebb53eaea331 · run 51833839457 · queued 26 Dec 15:03
-
 ## Left the train
 
-- 26 Dec 00:52 train 0.2.679 landed on main: tasks 0875b (6561ad6)
 - 26 Dec 00:53 task 0858b sent back: a conflict with main in fresing_render/core/lifting_library.py – merge main into your branch, push, queue again
 - 26 Dec 01:27 train 0.2.680 landed on main: tasks 0836d1, 0859e, 0884b, 0878a, 0852h (4af3215)
 - 26 Dec 01:29 task 0880a sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
@@ -54,3 +46,4 @@ task 0890a · claude/wizardly-fermi-vznbwe · 1bfabe219ac7e55a342a3ed67f4eebb53e
 - 26 Dec 15:06 task 0847e sent back: a conflict with main in fresing_render/blender/web3d_drawn.py – merge main into your branch, push, queue again
 - 26 Dec 15:06 task 0914 sent back: a conflict with main in tests/test_merge_train.py – merge main into your branch, push, queue again
 - 26 Dec 15:06 task 0859i sent back: a conflict with main in fresing_render/pccheck/lines/scene.py – merge main into your branch, push, queue again
+- 26 Dec 15:24 train 0.2.687 landed on main: tasks 0854c, 0883e, 0890a (843060d)
