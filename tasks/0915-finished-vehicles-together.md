@@ -101,7 +101,8 @@ In the order of the brief, all twelve; then `main` (0.2.685, with 0883a). Every 
 
 11. A car transporter (0883i, on `main` since) lies so low that a lifted axle's wheels stood in it: now refused in a sentence.
 12. Vacuum tanker and heavy recovery truck (0883i): a side lamp and a foot touched a wheel behind the new site cab, which stands 7 cm further back. Moved a few centimetres.
-13. Two of the new long tests had no recorded time, so the first full run stopped them at its 15-minute limit. They have one now, **measured on this machine**, not on GitHub; and a run is cut in pieces of 8 minutes instead of 7 (195 jobs would have been over the limit, now 162).
+13. The town cab on the low frame: the wheel turned all the way stood 2 cm in the arch. The arch is 6 mm larger and its front piece 3 cm further out.
+14. Two of the new long tests had no recorded time, so the first full run stopped them at its 15-minute limit. They have one now, **measured on this machine**, not on GitHub; and a run is cut in pieces of 8 minutes instead of 7 (195 jobs would have been over the limit, now 162).
 
 `tests/test_vehicle_found.py` makes one of every design and weighs it (5 s): it finds 1, 2 and 5 at once after a merge.
 
@@ -113,7 +114,27 @@ Looks: a file in `core/vehicles/looks/`. Facts: a line in a module's own file. F
 `merge_train.py --queue --task 0915 --also …` checks that every task that rides along has its row under Done, none left in the open lists, and gets its version. The train itself needed no change. A task without a `changes/` file is named in brackets in this task's title: that is where its version comes from.
 
 ### The independent comparison
-@@COMPARE@@
+A subagent that did none of the merging recorded each branch's vehicles in the branch's own tree and made them again here from the same texts (size, triangles, parts, lamps, mass, axles, places).
+
+| Branch | Compared | Result |
+| --- | --- | --- |
+| buses (`admiring-feynman`) | 647 buses | the same |
+| machines (`brave-darwin`) | 1,426, 7 kinds | the same; paint as on the branch again |
+| trains (`fervent-carson`) | 12,667 | the same; one refused a length it took there: mended |
+| trailers (`gifted-ride`) | 3,939 | size, mass, axles, places the same; box, curtain and tall reefer carry the contour tape besides |
+| truck cranes (`keen-thompson`) | 14 ways, 3 levels | the same |
+| closed bodies (`wonderful-davinci`) | 85 shapes | triangle for triangle the same; since then they carry the contour tape, which only this task's own tests cover |
+| open bodies (`sleepy-ritchie`) | about 138 shapes | triangle for triangle the same |
+| paint (`brave-franklin`) | 1,287 | the same wherever the vehicle has the same size (224) |
+| uses (`laughing-wozniak`) | its 400 recorded trucks | **all 400 the same** in use, type, axles, body, crane, length, trailer; not in that list: 131 have the cab "high" where it was "sleeper", some beacons and intakes are left out, names stand in the paint |
+| cabs (`laughing-mccarthy`, `epic-euler`) | 90 and 75 parts, a smaller sample | the same; the plain front and steel bumpers are 0883d's. **Changed after the comparison:** the town cab's wheel arch, 6 mm larger |
+| vans (`fervent-faraday`) | 662 vans, 81 parts | the same |
+
+- "The same" allows for thinning: 0883b – d's version leaves a shape 1 – 8 triangles more or fewer.
+- **Whole trucks of the older branches are not the same and cannot be:** they stand on 0883e's chassis with the new cabs and bodies. There the branch's own parts were compared.
+- **Nothing is missing:** files, tests, kinds, designs, modules, choices, looks and recorded data of all twelve branches; what is gone was replaced on purpose.
+- Not compared: the special bodies of 0883i (came with `main`), some cab sizes with every choice, vans and cabs at Traffic's level.
+- It found the paint of buses and machines, the seven forklifts, the lost contour tape, the refused length and the slow draw: all mended.
 
 ### Tests
 @@TESTS@@

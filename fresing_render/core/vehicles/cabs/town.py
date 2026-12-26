@@ -21,7 +21,7 @@ SHELF = sym(rounded([(0, 1.560), (.800, 1.560), (.880, 1.590), (.905, 1.90), (0,
 MOUTH = sym(rounded([(0, 1.085), (.560, 1.085), (.690, 1.150), (.735, 1.330), (.700, 1.375), (0, 1.375)], [0, .06, .05, .03, .03, 0], 5))
 INTAKE = sym(rounded([(0, .640), (.520, .640), (.560, .680), (.590, .815), (.560, .845), (0, .845)], [0, .02, .03, .03, .02, 0], 4))
 LAMP = rounded([(.705, .600), (1.015, .575), (1.070, .620), (1.082, .860), (1.040, .895), (.735, .880)], [.03, .04, .03, .03, .04, .03], 5)
-AZ, UNDER, ARCH, ACZ = .385, 1.040, .530, .505
+AZ, UNDER, ARCH, ACZ = .385, 1.040, .536, .505
 
 
 @functools.lru_cache(8)                                          # (asked for at every layout of a truck)
@@ -109,7 +109,7 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     # ---- on the sides
     s.flare([p for p in over[2:-1] if p[1] > .80], w=.105, out=.042, to=max(-.54, B.rear + .04))
     s.rear_arch(-.04, ACZ, ARCH, 126, 176, y=1.125)
-    front_arch(c, -.04, ACZ, ARCH - .028, 24, 50, y=1.030)                                          # before the wheel, down to the steps
+    front_arch(c, -.04, ACZ, ARCH - .001, 24, 50, y=1.030)                                          # before the wheel, down to the steps
     s.strip("ROOF GUTTER", "black", [(max(B.rear + .08, -1.45), 2.604), (.1, 2.602), (.62, 2.592), (.76, 2.545)], [(0, -.009), (.014, -.007), (.018, .003), (.012, .007), (0, .004)], "side")
     s.marker(*((-.158, 1.182) if short else (-.45, 1.110)))
     if mirrors == "camera":
