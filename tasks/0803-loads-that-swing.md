@@ -75,7 +75,7 @@ This is where the owner's wish came from (11 Dec: the rope is "a solid cable str
 - **3D page:** the rope leans in the Film; the sliders keep it straight. Older ropes go along as before.
 - Tour stop `load_swings`, PC-check line `scene.load_swings`, function `joints.load_swings`, guide section *Loads that swing on the hook*,
   search words, two guide questions, picture of step 6 made again.
-- **`ci_layout.TARGET_MIN` 6.5 → 7:** `main` stood at exactly the allowed 178 jobs, so any new test file failed
+- **`ci_layout.TARGET_MIN` 6.5 → 7** (0908a brought the same change to `main` first): `main` stood at exactly the allowed 178 jobs, so any new test file failed
   `test_full_plan_covers_everything_once_and_fits_the_target`. The recorded times were three days old and too short (`test_parts_kinds.py` five
   times, it ran out of its 15 minutes): times of train 0.2.682 recorded. 171 jobs now, the planned length is the same (9.6 min).
 
@@ -96,6 +96,8 @@ This is where the owner's wish came from (11 Dec: the rope is "a solid cable str
   its 15 minutes (old test times, above), one GitHub machine hung while fetching the code. The second (51893631144): one machine hung the same way
   before any test; that piece alone was run again. **Seen twice in one morning: `actions/checkout` hanging until the job is stopped** – a time limit on that step would
   save the piece (for the CI lane).
+  **Sent back once by the train** (26 Dec 06:46, conflicts with 0912, 0880a, 0856e): `main` merged in – its short `CLAUDE.md` and its `ci_layout.py`
+  taken as they are, both tasks' lines kept in `joints.py` and `ui_motion.py`, the lists written again; then a third full run (51944512468, still going at this push).
 
 **Model · effort:** Opus · Medium, right for it. No subagents; the second AI's review comes after the merge.
 
