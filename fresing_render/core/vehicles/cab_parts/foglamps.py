@@ -22,7 +22,7 @@ def pocket(v, deep=.075, floor="gloss"):
 def lens(d, a, b, r, out):
     """The bulged glass over a round lamp."""
     if d.v.near:
-        d.fix(revolve("FOG LAMP GLASS", "lens_glass", [(0, .012), (r * .55, .009), (r * .9, .001), (r * .9, -.004)], 20, "x"), at=(a, b), out=out)
+        d.fix(revolve("FOG LAMP GLASS", "lens_glass", [(0, .012), (r * .55, .009), (r * .9, .001), (r * .9, -.004)], 20, "x"), at=(a, b), out=out, lamp=("fog.L", "lens"))
 
 
 def round_(v):
@@ -45,7 +45,7 @@ def square(v):
     d.put(blocks("FOG LAMP HOUSING", "chassis", at, (.045, s, s), -.046, .008, 2))
     d.glow("fog.L", "front_fog", d.put(blocks("FOG LAMP SOURCE", "reflector" if v.near else "white_lamp", at, (.006, s * .84, s * .84), -.022, .002, 1)))
     if v.near:
-        d.put([blocks("FOG LAMP GLASS", "lens_glass", [(a, b + k * s * .20)], (.010, s * .82, s * .17), -.016, .004, 1) for a, b in at for k in (-2, -1, 0, 1, 2)])
+        d.put([blocks("FOG LAMP GLASS", "lens_glass", [(a, b + k * s * .20)], (.010, s * .82, s * .17), -.016, .004, 1) for a, b in at for k in (-2, -1, 0, 1, 2)], lamp=("fog.L", "lens"))
     return d.done()
 
 

@@ -205,9 +205,11 @@ class Draw:
         q.zone = p.zone
         return self._side(q)
 
-    def fix(self, *parts, at=(0.0, 0.0), out=0.0, over=None, turn=None):
+    def fix(self, *parts, at=(0.0, 0.0), out=0.0, over=None, turn=None, lamp=""):
         """Shapes that keep their form, set at a place on the surface."""
         got = [self._side(p.moved(np.eye(3) if turn is None else turn, self.at(*at, out, over))) for p in _flat(parts)]
+        if lamp:
+            tagged(got, *lamp)
         self.parts += got
         return got
 

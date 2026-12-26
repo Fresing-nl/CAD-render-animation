@@ -122,9 +122,9 @@ def winter(name):
         d, r = mouth(v, name)
         flap = rounded(rect(-.23 * d.wide, d.b0 + .18 * d.high, .23 * d.wide, d.b0 + .80 * d.high, 0), .02, 4)
         puff = lambda a, b: .007 * np.abs(np.sin(np.pi * a / .125)) * np.abs(np.sin(np.pi * (b - d.b0) / max(.09, d.high / 3)))         # noqa: E731
-        d.put(soft(name + " COVER", "cloth" if v.colour != "body" else "body", r - m_(flap), .010, .018, .006), over=puff if v.near else None)
+        d.put(soft(name + " COVER", "rubber" if v.colour != "body" else "body", r - m_(flap), .010, .018, .006), over=puff if v.near else None)
         z1 = d.b0 + .80 * d.high
-        d.put(rod(name + " COVER ROLL", "cloth" if v.colour != "body" else "body", [(-.225 * d.wide, z1), (.225 * d.wide, z1)], .020, .016, 10))
+        d.put(rod(name + " COVER ROLL", "rubber" if v.colour != "body" else "body", [(-.225 * d.wide, z1), (.225 * d.wide, z1)], .020, .016, 10))
         d.put(bars(name + " BLADE", "gloss", d.outline, [d.b0 + q * d.high for q in (.34, .56)], WING, short=.010))
         if v.near:
             d.put([soft(name + " COVER STRAP", "black", rect(k * .13 * d.wide - .010, z1 - .030, k * .13 * d.wide + .010, z1 + .032, 0), .040, .012, .003) for k in (1, -1)])
