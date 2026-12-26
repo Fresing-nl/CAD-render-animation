@@ -1,6 +1,6 @@
 """Task 0825c: a spreader beam and a lifting frame on a real lift – pictures at eye height and close by, and the times.
 
-    ~/venv/bin/python tasks/0825/c/make_lift.py <out dir> beam|frame [--root <another checkout>] [--time] [--quick]
+    ~/venv/bin/python tasks/0825/c/make_lift.py <out dir> beam|frame [--root <another checkout>] [--time] [--quick] [--close]
 
 ``--time``: no pictures; ms to hang the load (best of 8, this thread's processor time) and for one step of a drag, triangles."""
 import math
@@ -47,6 +47,22 @@ def make(what):
     return sc, c, ld, BL, RG
 
 
+def close_up():
+    """The spreader in its Close-up form (``core/gear_close``), until task 0918's switch shows it."""
+    from fresing_render.blender import gear_close, gear_looks
+    from fresing_render.core import gear_close as GC, lifting_shapes as SH
+    made, mesh = SH.spreader, gear_looks.mesh
+
+    def spreader(bottom, wll_t=10.0, top=None, padeye_t=None, lv=1, rated=True):
+        m = made(bottom, wll_t, top, padeye_t, lv, rated)
+        m.close = (bottom, wll_t, top, padeye_t, rated)
+        return m
+
+    def mesh_(name, m, M, kind):
+        return gear_close.mesh(name, GC.spreader(*m.close), M) if hasattr(m, "close") else mesh(name, m, M, kind)
+    SH.spreader, gear_looks.mesh = spreader, mesh_
+
+
 def times(sc, c, ld, BL, RG):
     RG.hang(sc, c, ld)
     took = []
@@ -71,6 +87,8 @@ def times(sc, c, ld, BL, RG):
 
 def main():
     out, what = os.path.abspath(ARGS[0]), ARGS[1]
+    if "--close" in ARGS:
+        close_up()
     sc, c, ld, BL, RG = make(what)
     if "--time" in ARGS:
         return times(sc, c, ld, BL, RG)
