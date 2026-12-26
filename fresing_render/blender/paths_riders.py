@@ -549,6 +549,8 @@ def add(scene, item, objects, where: str = "END", at: float = 5.0, name: str = "
     front ``at`` metres from the cable's end; MARK: the front passes the last contact when ``at`` metres are paid
     out. Returns the new rider. Raises RiderError."""
     paths = _paths()
+    if item.a_kind == "GROUND":
+        raise RiderError("Nothing can be fitted on a cable that goes into the ground yet")
     if paths.broken(scene, item):
         raise RiderError(f"Cable '{paths.label(item)}' is not drawn yet: {paths.broken(scene, item)}")
     parts = [o for o in parts_from(objects) if o != item.part]
