@@ -16,7 +16,7 @@ import numpy as np
 from . import kit, looks, spec
 from .far import far
 
-CODE = 1
+CODE = 2
 NEAR, LIGHT = 60000, 6000
 FAR_LAMPS = ("dipped", "daytime", "indicator", "stop", "tail", "beacon")       # what still shows from far away
 
