@@ -131,7 +131,8 @@ Study 0616 sections 1 and 3; `tasks/0858/SHIP-API.md` for frames and units.
   the same code. **For the lead:** the same check was red at random in 0824 and 0883b.
 - **Sent back a third time** (26 Dec: conflict with 0856e in `core/lifting_path.py`). 0856e's real speeds (4 Motion > Joints) now hold for an
   A-frame's proposed path too: the tilt's, the hoist's, and the winch's for the rope it pays out while the frame tilts (Hold); a new test in
-  `test_lifting_frame.py`. A fifth `[full run]`: going.
+  `test_lifting_frame.py`. The fifth `[full run]` (51944369251) is green at the second attempt: no test had
+  failed, one job ("test suite 11") hung in GitHub's code fetch for 15 minutes (as in 0884b, 0903a, 0883b, 0909).
 - **Open:**
   - The crane's own drum part stands still; the rope drawn on it turns with the hoist, not with the payout (0858d).
   - A pedestal drawn in one piece with a hull stays the ship's: the clearance check then calls the hull the nearest thing.
