@@ -990,7 +990,7 @@ class Crane:
             out += [box("CRANE VALVES", "red", (.29, .012, .24), c + [-.02, s * .305, 1.25], .006) for s in (-1, 1)] + [box("CRANE VALVES", "steel", (.06, .50, .06), c + [-.12, 0, 1.12], .01)]
             out += [part_ for y in np.linspace(-.22, .22, by(7, 4, 0)) for part_ in (tube("CRANE LEVER", "steel", [c + [-.13, y, 1.12], c + [-.20, y, 1.27]], .006, 5), F.cyl("CRANE LEVER", "black", c + [-.20, y, 1.27], c + [-.215, y, 1.30], .014, 8))]
             out += [q_ for i in range(by(7, 3, 0)) for q_ in hose([c + [.08, -.18 + .06 * i, .98], c + [.24, -.16 + .055 * i, .60], c + [.38, -.10 + .05 * i, .16 + .02 * i], (-.26 * k, (-.05 + .02 * i) * k, .24 + .03 * i), (-.28 * k, (-.08 + .025 * i) * k, .95 * k)], .013)]
-            out += coil((.10, sd * .72 * k, 0), .26, 4, .026, "rubber", 8)
+            out += coil((.10 * k, sd * .70 * k, 0), .26 * k, 4, .026, "rubber", 8, tail=False)
         return [q_.moved(t=self.at) for q_ in out]
 
     def _pin(self, at, half, r):

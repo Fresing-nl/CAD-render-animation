@@ -98,11 +98,12 @@ As 0890p, for the types under c – f: per type two or three real ones of differ
 | --- | --- | --- |
 | Sizes of the outline against the drawing | 45, all ≤ 50 mm | 57, all ≤ 50 mm |
 | Windows | ≤ 30 mm, 2° | 15 sizes ≤ 21 mm, lean the same |
-| Triangles as shown (limit 200,000 / 80,000 / 8,000 / 400) | 189,077 / 74,658 / 6,914 / 234 | 147,505 / 62,512 / 5,840 / 210 |
-| … heaviest set-up | 196,000 / 78,055 / 7,427 / 256 | 160,767 / 67,870 / 6,852 / 234 |
+| Triangles as shown (limit 200,000 / 80,000 / 8,000 / 400) | 188,885 / 74,618 / 6,914 / 234 | 147,313 / 62,472 / 5,840 / 210 |
+| … heaviest set-up | 195,616 / 77,975 / 7,427 / 256 | 160,383 / 67,790 / 6,852 / 234 |
 | Water she pushes away against what is said | ≤ 10 % | ≤ 10 %, 91.6 t (the real one 90 t) |
 
 - Full run of the crew vessel in the frame: 51863979346, green; one piece (r12: the crane Set-up window, 0 windows) was red once and green when run again. Nothing of this task is in it.
+- Work boat: run 51870069420 found two faults (the crane's hoses 27 cm outside its room on this smaller size; the name's check did not know her bulwark) – both repaired; her full run follows after his OK.
 - **Smooth surfaces** (`tasks/0885/SMOOTH.md`; its tool is not on `main` yet, run from a copy). Real fault found and repaired: the ends of every rubber strip on both boats were shaded wrong (up to 47°). What is left, with its
   reason: crew vessel – the mouth of the bow thruster's tunnel, the round edges of the bow fender's blocks (about 5°), the eaves under the roof, the roof's slight crown; work boat – 7 places: three bends of a round bar (≤ 4 mm), the
   neck of a ball fender. Dents between frames are drawn by the paint's look, not by the mesh: meant.
