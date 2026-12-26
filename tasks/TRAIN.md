@@ -18,6 +18,10 @@ task 0807e · claude/optimistic-pasteur-sgz4aj · e960b5d4d279a8610c07fc515c9437
 task 0904b · claude/ecstatic-turing-oohwwa · 33f34fdaae41b1f83f6bfd448b631e3961418df3 · run 51878775894 · no version · queued 26 Dec 04:43
 task 0906a · claude/happy-darwin-0kbajp · 5790a195183384065361d047b26d7c4f245e0e57 · run 51879065813 · no version · queued 26 Dec 04:44
 
+## On the train
+
+next train: at most 3 tasks (a red train named no task)
+
 ## Left the train
 
 - 25 Dec 17:46 train 0.2.672 landed on main: tasks 0842b, 0834h, 0852f, 0866g, 0877a (44a9519)
