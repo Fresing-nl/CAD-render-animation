@@ -1290,7 +1290,7 @@ def _light_parts(c: Crane, s: LightSizes) -> dict:
     pw = 2.6 * ph
     for sx in (-1.0, 1.0):
         x = s.park + sx * (s.gauge / 2.0 + m.w / 2.0)
-        P = T(x, 0.0, 0.0) @ R("z", -90.0 * sx) if sx > 0 else T(x, 0.0, 0.0) @ R("z", 90.0)
+        P = T(x, 0.0, 0.0) @ R("z", 90.0 * sx)                   # (its face, local −y, looks away from the crane's middle)
         girder.add(box(-pw / 2.0 - 0.005, pw / 2.0 + 0.005, -0.0025, 0.0005, zp - ph / 2.0 - 0.005, zp + ph / 2.0 + 0.005).at(P),
                    "cabinet")
         girder.add(plate_uv(-pw / 2.0, pw / 2.0, zp - ph / 2.0, zp + ph / 2.0, -0.003, -1.0).at(P), "plate")

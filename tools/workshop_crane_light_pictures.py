@@ -56,11 +56,11 @@ def scenes():
     """name → (kind, choices, pose (first joint, share of the trolley's way, the hook's height), room, people, load, camera)."""
     return {
         "light_small": dict(kind="LIGHT", crane=dict(capacity_t=0.08, span=1.2, length=2.0, height=2.1, hang=0.1),
-                            pose=(0.9, 0.5, 1.35), under=True, room=(-1.0, 4.0, -2.6, 1.5), people=((1.3, 0.75, -110),),
-                            load=(0.3, 0.25, 0.2), cam=((-0.9, -2.45, EYE), (1.25, 0.1, 1.2), 19)),
+                            pose=(0.9, 0.5, 1.35), under=True, room=(-2.6, 4.0, -2.8, 1.5), people=((1.3, 0.75, -110),),
+                            load=(0.3, 0.25, 0.2), cam=((-2.1, -2.1, EYE), (0.95, 0.0, 1.25), 20)),
         "light_large": dict(kind="LIGHT", crane=dict(capacity_t=3.2, span=8.0, length=18.0, height=4.6, girders=2, supports="COLUMNS",
-                                                     bay=6.0), pose=(6.0, 0.55, 2.4), room=(-6, 26, -12, 9, 8.0),
-                            people=((7.0, -2.2, -150),), load=(1.8, 1.2, 1.0), cam=((-4.4, -7.6, EYE), (6.6, 0.2, 2.8), 22)),
+                                                     bay=6.0), pose=(6.0, 0.55, 2.4), room=(-12, 26, -12, 9, 8.0),
+                            people=((7.0, -2.2, -150),), load=(1.8, 1.2, 1.0), cam=((-9.0, -9.6, EYE), (6.0, 0.0, 2.6), 24)),
         "garage": dict(kind="LIGHT", crane=dict(capacity_t=0.25, span=2.7, length=5.4, height=2.2, hang=0.05), pose=(2.0, 0.35, 1.4),
                        garage=(6.0, 3.5, 2.6), people=((3.3, 0.55, -150),), load=(0.45, 0.35, 0.3),
                        cam=((0.12, 0.35, EYE), (3.4, -0.25, 1.5), 17)),

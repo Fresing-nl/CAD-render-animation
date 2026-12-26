@@ -220,3 +220,44 @@ def test_two_hundred_cranes_are_closed_solids_inside_the_budget(kind, part):
                 assert np.abs(p[0] - f.a).max() < 1e-9 and np.abs(p[-1] - (np.array(f.b) + np.array(f.way) * x)).max() < 1e-9
                 long = float(np.linalg.norm(np.diff(p, axis=0), axis=1).sum())
                 assert 0.85 < long / (f.n * f.cable) < 1.12, (c, f.key, x, long, f.n * f.cable)
+
+
+@pytest.mark.parametrize("kind", ("LIGHT", "MONORAIL", "GANTRY_CASTORS", "JIB_PILLAR", "JIB_WALL"))
+@pytest.mark.parametrize("girders", (1, 2))
+def test_every_capacity_plate_can_be_read(kind, girders):
+    """Each plate lies on something and nothing of its own part is right before it (the light crane's bridge had its two
+    plates inside: a blank sign)."""
+    if girders == 2 and kind != "LIGHT":
+        return
+    c = (wl if kind in KINDS else wk).start(kind, hoist="CHAIN", girders=girders)
+    n = 0
+    for pieces in wc.parts(c).values():
+        for p in pieces:
+            solid = [m for m, k in zip(p._m, p._k) if p.looks[k[0]] != "plate"]
+            for m, k in zip(p._m, p._k):
+                if p.looks[k[0]] != "plate":
+                    continue
+                n += 1
+                a, b, d = np.asarray(m.v, float)[np.asarray(m.t)[0]]
+                out = np.cross(b - a, d - a)
+                out /= np.linalg.norm(out)
+                mid = np.asarray(m.v, float).mean(axis=0)
+                wall = np.concatenate([np.asarray(x.v, float)[np.asarray(x.t)] for x in solid])
+                assert not hits(mid, out, wall, 0.012), (kind, p.name, "something is before the plate")
+                assert hits(mid, -out, wall, 0.004), (kind, p.name, "the plate lies on nothing")
+    assert n >= 4
+
+
+def hits(at, way, tri, far) -> bool:
+    """Whether a ray meets one of the triangles within ``far``."""
+    a, e, f = tri[:, 0], tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
+    h = np.cross(way, f)
+    det = np.einsum("ij,ij->i", e, h)
+    ok = np.abs(det) > 1e-14
+    a, e, f, h, det = a[ok], e[ok], f[ok], h[ok], det[ok]
+    s = at - a
+    u = np.einsum("ij,ij->i", s, h) / det
+    q = np.cross(s, e)
+    v = q @ way / det
+    t = np.einsum("ij,ij->i", f, q) / det
+    return bool(((u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1e-7) & (t < far)).any())
