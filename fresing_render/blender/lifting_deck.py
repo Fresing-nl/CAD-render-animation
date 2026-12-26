@@ -610,6 +610,11 @@ def fill_winch(w, data: dict) -> None:
     w["delay_known"], w["delay"] = n["delay"] is not None, n["delay"] or 0.0
     w.modes = set(n["modes"])
     w["off_lead"], w["side_lead"] = math.radians(n["off_lead"] or 0.0), math.radians(n["side_lead"] or 0.0)
+    for key, k in PASSIVE.items():                       # task 0858d: its passive unit
+        w[key] = n["passive"][k] or 0.0
+
+
+PASSIVE = {"unit_stroke": "stroke", "unit_period": "period", "unit_min": "load_min", "unit_max": "load_max"}
 
 
 def _r(v: float, d: int = 4):
@@ -638,7 +643,8 @@ def unknown(w, falls=1) -> str:
 
 def winch_file(w, lead=None, hold=None) -> tuple[dict, dict]:
     """(the file's ``winch`` table, the limits it adds) from the panel's fields."""
-    block = D.winch_block(_r(w.speed) or None, _r(w.accel) or None, _r(w.delay) if w.delay_known else None, w.modes, lead, hold)
+    block = D.winch_block(_r(w.speed) or None, _r(w.accel) or None, _r(w.delay) if w.delay_known else None, w.modes, lead, hold,
+                          {k: _r(getattr(w, key)) for key, k in PASSIVE.items()})
     lim = {}
     for k in ("off_lead", "side_lead"):
         v = _r(math.degrees(getattr(w, k)), 3)

@@ -19,6 +19,10 @@ Task 0833e: a big crane's block hangs on **two ropes** ("FR rope <crane>" and "F
 shaft, so one drum joint turns both; a rope that runs over guide rollers on its way along the boom (the file's ``guides``) has
 a vertex group more for every joint such rollers ride on.
 
+Task 0858d: the drum turns with **all the rope paid out**: the hoist's value, an A-frame's payout and what a winch at sea gives
+and takes (``follow_winch``: one driver that adds them up before the table). A drum that is a part of the crane's own model
+(the file's ``own``, its name ``part``) is moved by the drum joint too.
+
 The CAD's one-piece "HOIST ROPE" part is hidden for good (excluded) and its cable (4 Motion > Cables and paths) goes.
 New cranes are reeved when they are placed; cranes of older projects keep their one-piece rope until Reeve the rope.
 """
@@ -326,7 +330,8 @@ def _drum(scene, crane, rig, rv, D, s, carrier, coll) -> list:
     old = joints.find(scene, name)
     if old is not None:
         _remove_joint(scene, name)
-    j = joints.create(scene, "ROTATE", [], origin, axis, name=name, base=carrier, allow_empty=True)
+    own = own_drum_part(scene, crane, spec(lifting.item_at(lifting.path_of(crane)).data, rig)["drum"]) if rv.own_drum else None
+    j = joints.create(scene, "ROTATE", [own] if own is not None else [], origin, axis, name=name, base=carrier, allow_empty=True)
     j = joints.find(scene, name)
     j.use_limits = False
     joints.set_table(scene, j, lifting.prefix(crane) + hoist, table.hoist, table.angle, OWNER)
@@ -368,7 +373,99 @@ def _drum(scene, crane, rig, rv, D, s, carrier, coll) -> list:
     for i in (0, 1):
         fc = coil.driver_add("scale", i)
         joints._table_driver(fc, src, joints.Map(xs=table.hoist, ys=table.outside * s), 0.0)
+    crane.rope_objects.add().obj = coil                     # (for ``follow_winch``; ``_reeve`` lists what it made itself)
+    follow_winch(scene, crane)
+    crane.rope_objects.remove(len(crane.rope_objects) - 1)
     return drum + [coil]
+
+
+def _inputs(scene, crane) -> list:
+    """[(object, data path)] whose sum is the way the hook block has gone down by rope: the hoist first."""
+    from . import lifting_sea
+    try:
+        rig = lifting.rig_of(crane)
+    except Exception:  # noqa: BLE001 - its file is gone: the hoist alone, as it was
+        return []
+    p = lifting.prefix(crane)
+    hj = joints.find(scene, p + str(rig.role.get("hoist")))
+    if hj is None or hj.motion is None:
+        return []
+    out = [(hj.motion, joints.COUPLING_PATH)]
+    if lifting_sea.is_on(hj.motion):
+        out.append((hj.motion, f"{lifting_sea.PATH}[{lifting_sea.AXIS}]"))
+    pay = joints.find(scene, p + rig.payout_joint) if getattr(rig, "frame", False) and rig.payout_joint else None
+    if pay is not None and pay.motion is not None and pay.follows:
+        out.append((pay.motion, "location[2]"))
+    return out
+
+
+def follow_winch(scene, crane) -> bool:
+    """The drum and the rope on it read everything that pays rope out now. True: something was written."""
+    j = joints.find(scene, lifting.prefix(crane) + DRUM_JOINT)
+    if j is None or j.motion is None or j.couple_table != OWNER or joints.TABLE not in j.motion:
+        return False
+    src = _inputs(scene, crane)
+    if not src:
+        return False
+    xs = np.array(j.motion[joints.TABLE], float).reshape(-1, 2)[:, 0]
+    k = joints.table_keys(xs, xs)[2]
+    curves = [fc for fc in (j.motion.animation_data.drivers if j.motion.animation_data else ())]
+    for r in crane.rope_objects:
+        if r.obj is not None and r.obj.name.startswith(COIL) and r.obj.animation_data is not None:
+            curves += [fc for fc in r.obj.animation_data.drivers if fc.data_path == "scale"]
+    done = False
+    for fc in curves:
+        now = [(v.targets[0].id, v.targets[0].data_path) for v in fc.driver.variables]
+        if now == src or not len(fc.keyframe_points):
+            continue
+        keep = [tuple(m.coefficients) for m in fc.modifiers if m.type == "GENERATOR"]
+        joints._scripted(fc, [ob for ob, _p in src], joints.expression([k] * len(src), joints.BIAS), [p for _ob, p in src])
+        for c in keep:
+            joints._take_off(fc, -c[0])
+        done = True
+    if done:
+        j.motion.update_tag()
+    return done
+
+
+def joint_written(scene, j) -> None:
+    """``joints`` wrote the drum joint's drivers anew: they read the hoist alone."""
+    if not j.name.endswith(lifting.SEP + DRUM_JOINT):
+        return
+    c = lifting.crane_named(scene, j.name[:-len(lifting.SEP + DRUM_JOINT)])
+    if c is not None and c.root is not None:
+        follow_winch(scene, c)
+
+
+def own_drum_part(scene, crane, drum: dict):
+    """The winch drum that is a part of the crane's own model: by its name in the file, else (a file from before task 0858d) the
+    part at the drum's middle with the drum's round face. None: not found, it stands still as before."""
+    from . import build
+    from . import setup_crane as SC
+    at = lifting.to_world(crane, drum["centre"])
+    want, best = str(drum.get("part") or ""), None
+    vals = lifting.values(scene, crane)
+    jn = drum.get("joint")
+    rig = lifting.rig_of(crane)
+    if jn in rig.by:
+        M = rig.motion(jn, vals)
+        at = lifting.to_world(crane, (M @ np.r_[np.asarray(drum["centre"], float), 1.0])[:3])
+    for ob in lifting.crane_objects(scene, crane):
+        if ob.get(TAG) is not None or (str(ob.get(build.PROP_NAME, ob.name)) != want if want else
+                                       ob.type != "MESH" or ob.get(build.PROP_KIND) != "part"):
+            continue
+        parts = SC.parts_of([ob])
+        if not parts:
+            continue
+        lo, hi = build.world_bounds(parts)
+        off = float(np.linalg.norm((np.asarray(lo) + np.asarray(hi)) / 2.0 - at))
+        if not want:
+            r = float(drum.get("r") or 0.0) / 1000.0
+            if off > r or r <= 0.0 or abs(SC.drum_size(ob)[0] - r) > 0.02 * r:
+                continue
+        if best is None or off < best[0]:
+            best = (off, ob)
+    return best[1] if best is not None else None
 
 
 def _hide_cad_rope(scene, crane, data) -> None:
@@ -392,10 +489,14 @@ def _remove_joint(scene, name: str) -> None:
     if j is None:
         return
     for ob in (j.motion, j.frame):
+        for ch in list(ob.children) if ob is not None else ():
+            if ch.get(TAG):
+                ch.parent = None
+    if joints.members(j):                                    # (task 0858d: the crane's own drum goes back to what it sat on)
+        joints.remove(scene, j)
+        return
+    for ob in (j.motion, j.frame):
         if ob is not None:
-            for ch in list(ob.children):
-                if ch.get(TAG):
-                    ch.parent = None
             bpy.data.objects.remove(ob, do_unlink=True)
     idx = next(i for i, x in enumerate(s.joints) if x.name == name)
     s.joints.remove(idx)

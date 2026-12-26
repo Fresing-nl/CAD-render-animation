@@ -179,6 +179,7 @@ def set_up_pedestal(scene, M=None, name: str = "Test pedestal crane", check: boo
     cs.winch.speed, cs.winch.accel, cs.winch.delay_known, cs.winch.delay = 1.0, 0.8, True, 0.15
     cs.winch.off_lead, cs.winch.side_lead = math.radians(3.0), math.radians(3.0)
     cs.winch.modes = {"passive", "active"}
+    cs.winch.unit_stroke, cs.winch.unit_period, cs.winch.unit_min, cs.winch.unit_max = 5.0, 30.0, 0.5, 8.0
     press(_ops().crane_chart_csv, paste=True, text=CHART)
     _finish(scene, {"truck": (["PEDESTAL"], 1.2), "column": (["COLUMN"], 1.0), "main_boom": (["MAIN BOOM"], 1.1),
                     "outer_boom": (["OUTER BOOM"], 0.8), "hook_block": (["HOOK BLOCK B"], 0.1)},
