@@ -169,18 +169,16 @@ def hull(b, parts):
     return V, T, tree
 
 
-def fenders(b, parts):
+def fenders(b, parts, tree):
     """Heavy rubber strips, slanting down her side, upright ones beside the opening, a wall of rubber round the corners of the stern."""
     X, two = b.X, F.both
-    lean = 1.02
-    n = max(4, int(round((X(18.6) - X(1.6)) / 1.72)))
-    for x in np.linspace(X(1.75), X(18.6), n + 1):
-        t = np.linspace(0, 1, by(6, 4, 2))
-        hi = .84
-        parts += two(K.strip([(x - lean * q, b.side(b.F(x - lean * q), hi - .93 * q), hi - .93 * q) for q in t], .12, .17, 9, out=(0, 1, 0), flats=None if light() else "hull"))
-    for f0, z0, z1 in ((19.55, 2.10, 1.06), (20.75, 1.76, 1.06)):                                          # two more over them at the bow
-        t = np.linspace(0, 1, by(6, 4, 2))
-        parts += two(K.strip([(X(f0) - 1.05 * q, b.side(b.F(X(f0) - 1.05 * q), z0 + (z1 - z0) * q), z0 + (z1 - z0) * q) for q in t], .11, .16, 9, out=(0, 1, 0), flats=None))
+    lean, t = 1.02, np.linspace(0, 1, by(6, 4, 2))
+    rows = [((x, .84), (x - lean, -.09), .12, .17, None if light() else "hull") for x in np.linspace(X(1.75), X(18.6), max(4, int(round((X(18.6) - X(1.6)) / 1.72))) + 1)]
+    rows += [((X(f0), z0), (X(f0) - .85, 1.06), .11, .16, None) for f0, z0 in ((19.55, 2.10), (20.75, 1.74))]                 # two more over them at the bow
+    for (x0, z0), (x1, z1), w, h, flats in rows:
+        for s in (1, -1):
+            q = [g for k in t if (g := F.on_side(tree, x0 + (x1 - x0) * k, z0 + (z1 - z0) * k, s)(0, 0)) is not None]
+            parts += [] if len(q) < 2 else K.strip([p for p, _n in q], w, h, 9, out=tuple(np.mean([n for _p, n in q], 0)), flats=flats)
     half = b.Y(3.2)
     parts += K.strip([(X(0) - .005, -half, .70), (X(0) - .005, half, .70)], .12, .20, 2.6, out=(-1, 0, 0), flats=None)
     f = np.linspace(.0, 1.2, by(9, 5, 3))
@@ -318,7 +316,7 @@ def ramp_sizes(b, draught):
     k = b.gate / HALF
     first = 3.45 * min(1.12, .55 + .45 * k) if b.L >= 18 else 3.0
     flap = first * .92 if b.L >= 18 else 0.0
-    down = math.degrees(math.asin(min(.32, (DECK + .62 * draught) / (first + flap))))
+    down = math.degrees(math.asin(min(.40, (DECK + .62 * draught) / (first + flap))))
     return first, flap, down
 
 
@@ -385,7 +383,7 @@ def marks(b, name, port, parts, tree):
     X = b.X
     for s in (1, -1):
         zone = lambda f, z: F.on_side(tree, X(f), z, s)                                               # noqa: E731, B023
-        parts += K.letters(name, .34, zone(17.35, 1.42), "mark", "NAME")
+        parts += K.letters(name, .32 * min(1.0, shares(b.L)[1]), zone(17.25, 1.42), "mark", "NAME")
         parts += F.draught_marks(tree, X(1.6), -1.50, 1.0, s) + F.draught_marks(tree, X(17.0), -1.50, 1.0, s)
         ring = [(.14 * math.cos(a), .14 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)]          # her load line's ring
         c = zone(10.2, .30)
@@ -472,7 +470,7 @@ def _hull(v):
     b = Boat(v.length, v.beam, v._got)
     parts, moves = [], {}
     V, T, tree = hull(b, parts)
-    fenders(b, parts)
+    fenders(b, parts, tree)
     decks(b, parts, moves)
     under(b, parts)
     marks(b, v.name, v.port, parts, tree)

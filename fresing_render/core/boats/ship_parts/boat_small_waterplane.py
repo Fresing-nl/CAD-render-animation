@@ -27,6 +27,7 @@ THICK, AXIS = .95, -1.75                                   # half a torpedo's th
 GAP = 2.72                                                 # half the open water between the bows, and between the sterns
 BRIDGE = (1.35, 22.95)                                     # where the deck between the hulls begins and ends
 HOUSE = (4.6, 16.9, 3.45)                                  # the cabin's after end, its front, half its breadth
+NOSE = 25.85                                               # how far the platform to step over from reaches
 GROWS = .60                                                # the cabin's share of what she is longer
 ROOF = 5.28                                                # the deck on the cabin
 
@@ -142,7 +143,7 @@ def hull(b, parts):
 def platform(b, parts):
     """Where the crew step over: a deck between the bows with a thick rubber nose, tubes under it, grit, bars to hold on to."""
     X, z = b.X, DECK
-    a, c, w = X(BRIDGE[1]) - .05, X(25.0), min(b.Y(GAP) - .28, 2.42)
+    a, c, w = X(BRIDGE[1]) - .05, X(NOSE), min(b.Y(GAP) - .28, 2.42)
     P = [(a, -w), (c - .55, -w), (c, -w + .55), (c, w - .55), (c - .55, w), (a, w)]
     parts.append(part("BOW PLATFORM", "hull", *H.arrays(H.prism(P, z - .20, z - .004)), 30))
     parts.append(part("BOW PLATFORM DECK", "deck", *H.arrays(H.prism(H.inset(P, .03), z - .01, z + .004)), 30))
@@ -158,7 +159,7 @@ def platform(b, parts):
             parts.append(tube("BOW FENDER", "rubber", F._soft([(a + .3 if dz > -.2 else c - .5, w + .0, z + dz), *[(x + .05, y, z + dz) for x, y in nose], (a + .3 if dz > -.2 else c - .5, -w, z + dz)], .34), r, by(18, 11, 6)))
         parts.append(box("BOW FENDER BACK", "hull", (.06, 2 * w - 1.1, .46), (c - .03, 0, z - .34), .01))
     for y in (-w + .5, 0, w - .5) if light() else (-w + .35, -w / 3, w / 3, w - .35):                          # what carries it
-        parts += [tube("PLATFORM STAY", "hull", [(X(BRIDGE[1]) - .02, y, 2.06), (c - .30, y, z - .20)], .055, by(12, 7, 4)), tube("PLATFORM STAY", "hull", [(X(BRIDGE[1]) + .55, y, 2.28), (X(BRIDGE[1]) + .60, y, z - .20)], .035, by(9, 6, 4))]
+        parts += [tube("PLATFORM STAY", "hull", [(X(BRIDGE[1]) - .02, y, 2.08), (c - .45, y, z - .20)], .055, by(12, 7, 4)), tube("PLATFORM STAY", "hull", [(X(BRIDGE[1]) + .55, y, 2.28), (X(BRIDGE[1]) + .60, y, z - .20)], .035, by(9, 6, 4))]
     gap = .62
     parts.append(box("STEP OVER", "signal", (.40, 2 * gap + .5, .012), (c - .26, 0, z + .010), .004))
     if not light():
@@ -187,8 +188,8 @@ def decks(b, parts, moves):
         # the rubbing bar under the deck's edge, upright ones where she lies alongside, thick pads on the bows
         f = np.r_[np.linspace(.35, 1.4, by(5, 3, 2)), np.linspace(4, 20.6, by(12, 7, 4)), np.linspace(21.2, 23.6, by(6, 4, 2))]
         parts += K.strip([(X(v), s * b.edge(v), 2.60) for v in f], .11, .17, out=(0, s, 0))
-        n = max(3, int(round((X(18.5) - X(3.0)) / 2.6)))
-        for x in np.linspace(X(3.0), X(18.5), n + 1):
+        n = max(3, int(round((X(16.8) - X(5.2)) / 2.6)))
+        for x in np.linspace(X(5.2), X(16.8), n + 1):
             v = b.F(x)
             parts += K.strip([(x, s * b.side(v, q), q) for q in (2.50, 2.0, 1.46)], .10, .15, 9, out=(0, s, 0), flats=None)
         parts += K.strip([(X(v), s * b.side(v, 2.55), 2.55) for v in (21.8, 22.7, 23.5, 24.15)], .20, .50, 9, out=(.3, s, 0), flats=None)
@@ -255,14 +256,14 @@ def marks(b, name, port, parts, tree):
     X = b.X
     for s in (1, -1):
         zone = lambda f, z: F.on_side(tree, X(f), z, s)                                               # noqa: E731, B023
-        parts += K.letters(name, .44, zone(19.8, 2.02), "mark", "NAME") + [q for u in (-.60, .60) for q in K.hazard(zone(b.F(X(3.7) + u), 2.0), .58, .96, .16)]
+        parts += K.letters(name, .44, zone(19.2, 2.0), "mark", "NAME") + [q for u in (-.60, .60) for q in K.hazard(zone(b.F(X(3.7) + u), 2.0), .58, .96, .16)]
         parts += F.draught_marks(tree, X(21.7), -2.55, .4, s) + F.draught_marks(tree, X(4.4), -2.55, .4, s)
         for f in (7.6, 12.0):
             parts += port_light(zone(f, 2.02), .52, .24)
     parts += K.letters(name, .24, F.on_stern(tree, 0, 2.42), "mark", "NAME") + K.letters(port, .15, F.on_stern(tree, 0, 2.10), "mark", "NAME")
 
 
-CREW = ((((24.1, .20, DECK, 0), (22.9, 1.7, DECK, 0)), "STANDING", 1.82, 0), (((20.6, -1.7, DECK, 40), (17.9, -2.2, DECK, 20)), "WALKING", 1.76, 2), (((2.6, .8, DECK, 170), (12.2, 4.3, DECK, 90)), "STANDING", 1.75, 3))
+CREW = ((((24.5, .10, DECK, 0), (22.9, 1.7, DECK, 0)), "STANDING", 1.82, 0), (((20.6, -1.7, DECK, 40), (17.9, -2.2, DECK, 20)), "WALKING", 1.76, 2), (((2.6, .8, DECK, 170), (12.2, 4.3, DECK, 90)), "STANDING", 1.75, 3))
 LIFT = ((((23.9, 1.6, DECK, 200),), "POINTING", 1.82, 0), (((18.0, 3.3, DECK, -20), (18.0, -3.3, DECK, 20)), "OPERATOR", 1.84, 1), (((2.6, .8, DECK, 170),), "STANDING", 1.75, 3))
 
 
@@ -343,12 +344,12 @@ def _hull_far(v):
     f = form(v)
     b, u = f.b, f.up
     w = min(b.Y(GAP) - .28, 2.42)
-    return [box("BOW PLATFORM", "rubber", (b.X(25.2) - b.X(22.9), 2 * w, .3), ((b.X(25.2) + b.X(22.9)) / 2, 0, u(DECK) - .15), 0)]
+    return [box("BOW PLATFORM", "rubber", (b.X(26.0) - b.X(22.9), 2 * w, .3), ((b.X(26.0) + b.X(22.9)) / 2, 0, u(DECK) - .15), 0)]
 
 
 def _extent(v):
     f = form(v)
-    return f.stern - .14, f.b.X(25.0) + .50, f.beam / 2 + .10, f.up(DECK + 2.5), f.draught + .08
+    return f.stern - .14, f.b.X(NOSE) + .50, f.beam / 2 + .10, f.up(DECK + 2.5), f.draught + .08
 
 
 # --------------------------------------------------------------------------------------------- the house
