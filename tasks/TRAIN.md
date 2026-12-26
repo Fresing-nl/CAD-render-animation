@@ -9,15 +9,17 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0803c · claude/sweet-brown-1tu4xw · ce82c03ebc718f8ca8fcf8bf778cb0be5838f49f · run 51947073813 · queued 26 Dec 13:49
-task 0895c · claude/funny-archimedes-z1bhcm · 938082e916d2ecc9b6df517f8181f0998e248230 · run 51948423586 · queued 26 Dec 14:01
 task 0847e · claude/gracious-brahmagupta-y7rnz2 · 651a1bcaa2d0a55d87b1d779894cbb1334c6257a · run 51949856411 · queued 26 Dec 14:03
 task 0914 · claude/clever-gauss-jxqgzv · f30915fd99d44c5fddb526ec0f87fde134a41f3a · run 51949043713 · no version · queued 26 Dec 14:15
 
+## On the train
+
+train 0.2.686 · train/0.2.686 · 7f23c398a42d117dc2c69a23e319889d124be713 · tasks 0803c, 0895c · started 26 Dec 14:35
+task 0803c · claude/sweet-brown-1tu4xw · ce82c03ebc718f8ca8fcf8bf778cb0be5838f49f · run 51947073813 · queued 26 Dec 13:49
+task 0895c · claude/funny-archimedes-z1bhcm · 938082e916d2ecc9b6df517f8181f0998e248230 · run 51948423586 · queued 26 Dec 14:01
+
 ## Left the train
 
-- 25 Dec 21:51 train 0.2.676 landed on main: tasks 0866d, 0861b, 0840c, 0852n (9a1c0f1)
-- 25 Dec 21:57 task 0870b sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 25 Dec 21:57 task 0807e sent back: a conflict with main in tests/test_tour_clash.py – merge main into your branch, push, queue again
 - 25 Dec 22:42 train 0.2.677 landed on main: tasks 0877b, 0881a, 0881b, 0881d (7d5b3a2)
 - 26 Dec 00:11 train 0.2.678 landed on main: tasks 0881c (bee03e3)
@@ -46,3 +48,5 @@ task 0914 · claude/clever-gauss-jxqgzv · f30915fd99d44c5fddb526ec0f87fde134a41
 - 26 Dec 06:46 task 0803c sent back: a conflict with main in CLAUDE.md, fresing_render/blender/joints.py, fresing_render/blender/ui_motion.py – merge main into your branch (CLAUDE.md is short since task 0880a: take main's version of it – git checkout --theirs CLAUDE.md – and put your own lines into tasks/layout/<task>.md), push, queue again
 - 26 Dec 13:43 train 0.2.685 (tasks 0883a) red in run 51945130803 (tests/test_merge_train.py::test_claude_md_says_the_merge_train_m3_m4): looks like main or the test, not the tasks (tests/test_merge_train.py::test_claude_md_says_the_merge_train_m3_m4 failed on main alone too) – tasks 0883a wait again in front
 - 26 Dec 14:32 train 0.2.685 landed on main: tasks 0883a, 0904b, 0906a, 0851e, 0858b, 0807e (b199a76)
+- 26 Dec 14:35 task 0847e waits for the next train: a conflict with task(s) 0803c, 0895c in fresing_render/blender/web3d_drawn.py, which are not on main yet
+- 26 Dec 14:35 task 0914 waits for the next train: a conflict with task(s) 0803c, 0895c in tests/test_merge_train.py, which are not on main yet
