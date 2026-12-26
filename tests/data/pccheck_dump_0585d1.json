@@ -1834,6 +1834,22 @@
    "code": "09c9cfa00ff0713f"
   },
   {
+   "id": "animation.film_check",
+   "title": "Clashes are seen before the render",
+   "since": "0.2.680",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Before a film renders it is checked: the two arms' film asks (1 clash, 6.0 mm), accepted it does not ask again, a changed step is checked anew; a film without clashes goes on by itself. Nothing renders here",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "animation_film_check",
+   "code": "9fc8b42082df0a3f"
+  },
+  {
    "id": "animation.clash_model",
    "title": "Clash check: overlaps in the model itself",
    "since": "0.2.285",
@@ -5512,6 +5528,22 @@
    "code": "27f1d6c8a47bd930"
   },
   {
+   "id": "anim.film_things",
+   "title": "Saved scenes, visibility sets, labels, cards and music on the time line",
+   "since": "0.2.681",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856g: a saved scene put on the time line with one click – at its moment the crane stands in its pose, the camera at its place, the trolley hidden –, everything shown again, a label during one step, a picture card moved by a drag, the title card and music; a scene that cannot go there changes nothing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "anim_film_things",
+   "code": "3523173a52121867"
+  },
+  {
    "id": "assets.picker",
    "title": "Assets window: the tabs, ~200 items of your own, Use a prop at its real size and a 360° photo",
    "since": "0.2.425",
@@ -6379,7 +6411,7 @@
    "not_shown": "The 3D view's own drawing on your screen (the check runs without a window), the import of a STEP file that is not in the cache yet",
    "limit": 0.0,
    "fn": "heavy_import_into_project",
-   "code": "0143eb45eb28f909"
+   "code": "f88c3b4763f07916"
   },
   {
    "id": "heavy.work",
@@ -7773,6 +7805,7 @@
   "_yard_ground",
   "anim_add_list",
   "anim_bars",
+  "anim_film_things",
   "anim_key_bars",
   "anim_presets",
   "anim_xview",
@@ -7780,6 +7813,7 @@
   "animation_clash",
   "animation_clash_helpers",
   "animation_clash_model",
+  "animation_film_check",
   "animation_product_video",
   "animation_sequence",
   "animation_sequence_frame",
@@ -8282,6 +8316,7 @@
    "machining.waycover",
    "machining.waycover_two",
    "animation.clash",
+   "animation.film_check",
    "animation.clash_model",
    "animation.clash_helpers",
    "animation.sequence",
@@ -8505,6 +8540,7 @@
    "anim.bars",
    "anim.key_bars",
    "anim.add_list",
+   "anim.film_things",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
@@ -8875,6 +8911,7 @@
     "machining.waycover",
     "machining.waycover_two",
     "animation.clash",
+    "animation.film_check",
     "animation.clash_model",
     "animation.clash_helpers",
     "animation.sequence",
@@ -9098,6 +9135,7 @@
     "anim.bars",
     "anim.key_bars",
     "anim.add_list",
+    "anim.film_things",
     "assets.picker",
     "assets.poly_haven",
     "assets.ambientcg",
@@ -9277,6 +9315,7 @@
     "tour.step_bars",
     "tour.key_bars",
     "tour.add_list",
+    "tour.film_things",
     "tour.hand_key",
     "tour.camera_curve",
     "tour.camera_moves",
@@ -9364,6 +9403,7 @@
     "tour.lifting_make",
     "tour.condition",
     "tour.clash",
+    "tour.film_check",
     "tour.sequence",
     "tour.exploded_stack",
     "tour.exploded_realistic",
@@ -9611,6 +9651,7 @@
    "machining.waycover",
    "machining.waycover_two",
    "animation.clash",
+   "animation.film_check",
    "animation.clash_model",
    "animation.clash_helpers",
    "animation.sequence",
@@ -9834,6 +9875,7 @@
    "anim.bars",
    "anim.key_bars",
    "anim.add_list",
+   "anim.film_things",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
