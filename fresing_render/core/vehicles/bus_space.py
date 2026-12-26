@@ -31,6 +31,8 @@ CAB = 1.60                              # metres the driver's place takes from w
 STAIR = 1.9                             # metres of a staircase between two decks
 FEET = .30                              # metres of floor before a bench that stands on the box over a wheel
 ON_BOX = .36                            # a bench's lower edge above the platform of its row
+RAMP = .82                              # metres a ramp is wide (the same file)
+LIFT_DOOR = 1.10                        # metres of the side the door of a coach's lift takes (``bus_parts/moving.py``)
 HITCH = .40                             # the tow ball above the road (ISO 1103: 350 – 420 mm with a load)
 
 
@@ -224,6 +226,7 @@ class Layout(TS.Layout):
                 w = round(hi - lo, 4)
             x0 = self.door_place(slot, w, hi, lo)
             self.gaps.append(Gap(slot, len(self.gaps) + 1, x0, round(x0 - w, 4), body, 2 if leaves == "double" else 1, self.clear(slot)))
+        self.place_lift()
         two = next((g for g in self.gaps if g.slot == "middle"), None)
         if two is not None:
             self.said["door_2_at"] = round(-two.x0, 4)
@@ -233,6 +236,22 @@ class Layout(TS.Layout):
         self.driver_x = self.bodies[0].x0                              # the dash stands here, the driver's place reaches CAB back
         self.x_cab = round(self.driver_x - CAB, 4) if self.level.driver < self.level.floor - .10 else None
         self.x_step = None if not rises else two.x1 if two else round(self.xs[1][0] + self.arch, 4)
+
+    def place_lift(self) -> None:
+        """The door of a coach's lift: between the axles on the side of the doors, as far back as it goes (task 0888f)."""
+        got, chosen = self.many("at_side") if "at_side" in self.f else ([], False)
+        for k in [k for k, (i, _own) in enumerate(got) if i == "lift"]:
+            hi, lo, body = self.zone("middle")
+            free = [(hi, lo)]
+            for g in self.gaps:
+                free = without(free, g.x0 + .15, g.x1 - .15) if g.body == body else free
+            free = [q for q in free if q[0] - q[1] >= LIFT_DOOR - 1e-6]
+            if any(g.slot == "lift" for g in self.gaps) or not free or self.level.floor < 1.0:
+                if chosen:
+                    self.clash("Wheelchair lift: one is enough" if any(g.slot == "lift" for g in self.gaps) else f"The lift needs {full(LIFT_DOOR)} between the axles beside the second door", "at_side", "length", "door_2_at", entry=("at_side", k))
+                continue
+            x1 = max(free[-1][1], min(free[-1][0] - LIFT_DOOR, free[-1][1] + .25))
+            self.gaps.append(Gap("lift", len(self.gaps) + 1, round(x1 + LIFT_DOOR, 4), round(x1, 4), body, 1, round(next(b.glass[1] for b in self.level.bands if b.glass), 4)))
 
     def door_place(self, slot, w, hi, lo) -> float:
         """x of its front edge: near where such a door is, there where the bays beside it leave the least over."""
@@ -540,6 +559,8 @@ class Layout(TS.Layout):
                 else:
                     q.append([c.x0, c.x1, c.body, (c.z0, c.z1)])
         for k, (i, own) in enumerate(got):
+            if i == "lift":                                            # it has a place of its own: ``place_lift``
+                continue
             t = F.module("thing", i)
             v = values(t, own, self.facts())
             room, tall = t.room(v), t.tall(v)
@@ -698,13 +719,13 @@ class Layout(TS.Layout):
             if c.what == "door":
                 g = c.more["gap"]
                 f.update(leaves=g.leaves, clear=g.clear, open=self.one("open") == "all" or self.one("open") == "front" and g.slot == "front", floor_z=self.floor_at(g.x1 + .01))
-                put(self.door, f, at, c.side, c.body, "door", tag=f"_{g.number}")
+                put(shape["lift"] if g.slot == "lift" else self.door, f, at, c.side, c.body, "door", tag=f"_{g.number}")
             elif c.what == "driver_side":
                 put(shape["driver_side"], f, at, c.side, c.body)
             elif c.what == "window":
                 put(self.window, f, at, c.side, c.body)
             elif c.what == "panel":
-                put(self.panel(c.more["what"]), f, at, c.side, c.body)
+                put(self.panel(c.more["what"]), f, at, c.side, c.body, tag=f"_{len(out)}")
             else:
                 put(shape[c.what], f, at, c.side, c.body)
         for n, b in enumerate(self.bodies):
@@ -729,12 +750,15 @@ class Layout(TS.Layout):
                 out.append(P(shape["wheel"], v, (a.x, round(sign * y, 4), self.axle_z), (sign, sign), node, "wheel", on=self.bodies[n].node if n else ""))
         for n, b in enumerate(self.bodies[1:], 1):
             at = (b.joint, 0, 0)
-            put(shape["bellows"], {"length": BELLOWS}, at, 1, n - 1, "joint")
+            put(shape["bellows"], {"length": BELLOWS}, at, 1, n - 1, "joint", node=f"bellows_{n + 1}")      # (it bends)
             put(shape["turntable"], {"length": BELLOWS}, at, 1, n - 1, "joint")
         put(self.mirror, {}, (self.x_front, 0, 0), s, 0, "thing")
+        g = self.ramp_gap()
+        if g is not None:
+            put(shape["ramp"], {"floor_z": self.floor_at(g.x1 + .01)}, ((g.x0 + g.x1) / 2 + RAMP / 2, 0, 0), self.s, g.body, "thing", tag=f"_{g.number}")
         for p in self.puts:
             f = {"length": round(p.length, 3), "side": p.side, "floor_z": p.at[2] if p.field == "inside" else base["floor_z"]}
-            put(p.thing, f, p.at if p.field != "inside" else (p.at[0], 0, 0), p.side if p.field in ("inside", "at_side") else s, p.body, "inside" if p.field == "inside" else "thing", p.own)
+            put(p.thing, f, p.at if p.field != "inside" else (p.at[0], 0, 0), p.side if p.field in ("inside", "at_side") else s, p.body, "inside" if p.field == "inside" else "thing", p.own, tag=f"_{len(out)}")
         for n, b in enumerate(self.bodies):                            # only for the far shape: one box each, painted as this bus looks
             a, c = self.x_front if n == 0 else b.x0, self.x_rear if n == last else b.x1
             look = tuple((round(q.x0 - a, 3), round(q.x1 - a, 3), q.z0 if q.what != "door" else L.step, q.z1, "glass") for q in self.cells
@@ -742,6 +766,11 @@ class Layout(TS.Layout):
             wheels = tuple((round(x - a, 3), t.tyre[0], t.tyre[2]) for x, _k in self.xs if self.body_at(x) == n)
             put(shape["hull"], {"length": round(a - c, 4), "outline": look, "wheels": wheels, "ends": (n == 0, n == last and "rear_window" in self.rear.gives), "bands": seam(a - 1.0)}, (a, 0, 0), 1, n, "hull")
         return out
+
+    def ramp_gap(self):
+        """The door with the ramp in its floor: the second one, where the floor is low enough to roll out (a bus for service on low floors); None = none."""
+        got = [g for g in self.gaps if g.slot in ("front", "middle") and self.floor_at(g.x1 + .01) <= .42 and g.x0 - g.x1 > 1.0]
+        return got[-1] if got and "service" in self.bus.kin else None
 
     def panel(self, what: str):
         """The panel below the windows: a luggage flap where the type has them, else its own."""

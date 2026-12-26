@@ -152,7 +152,7 @@ MODULES = (Seat("shell", "Shell seats", shell, fits=("service",)),
 | front | 50,000 | 8,000 | 700 | 0 |
 | rear | 25,000 | 4,000 | 550 | 0 |
 | a bay | 5,000 | 420 | 60 | 0 |
-| a door | 12,000 | 900 | 70 | 0 |
+| a door | 12,000 | 1,160 | 100 | 0 |
 | two seats | 2,600 | 420 | 36 | 0 |
 | a thing | 16,000 | 900 | 90 | 12 |
 | **whole bus** | 300,000 | 60,000 | 6,000 | 300 |

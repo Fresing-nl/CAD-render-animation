@@ -142,7 +142,7 @@ FACT = {"length": 1.0, "z0": .30, "z1": 1.12, "glass": (1.16, 2.56), "pane": "gl
         "clear": 2.52, "open": False, "floor_z": .37, "ceiling": 2.3, "under": .3, "decks": 1, "upper_z": 0.0, "driver_z": .35, "power": "diesel", "energy_at": "", "side": 1, "tyre_r": .48, "tyre_w": .275, "rim_r": .2858, "rim": "steel", "tread": "road",
         "box": .40, "stand": .28, "twin": True, "driven": True, "steered": False, "track": .925, "axle_z": .47, "arch_r": .62, "outline": ((-1.0, -2.0, 1.1, 2.8, "glass"),), "wheels": ((-2.8, .48, .286),), "ends": (True, True)}
 KIND = {"front": "front", "rear": "rear", "panel": "side", "window": "side", "door": "door", "seat": "seat", "mirror": "thing"}
-SHAPES = {"roof": "roof", "floor": "floor", "deck": "floor", "arch": "side", "post": "side", "driver_side": "side", "driver": "inside", "aisle": "inside", "stairs": "inside", "axle": "axle", "wheel": "wheel", "bellows": "joint", "turntable": "joint", "hull": "hull"}
+SHAPES = {"roof": "roof", "floor": "floor", "deck": "floor", "arch": "side", "post": "side", "driver_side": "side", "driver": "inside", "aisle": "inside", "stairs": "inside", "axle": "axle", "wheel": "wheel", "bellows": "joint", "turntable": "joint", "hull": "hull", "ramp": "thing", "lift": "door"}
 PARTS = [(r, m.id) for r in (*KIND, "thing", "shape") for m in F.modules(r)]
 
 
@@ -237,14 +237,14 @@ def test_what_moves_has_its_own_node_and_the_rear_half_goes_along(tmp_path):
     args = (lay.pieces(), lay.axle_list(), lay.size(), F.BUDGET, F.FAR, str(tmp_path))
     w, whole = assembly.put_together(*args, split=True), assembly.put_together(*args)
     leaves = {f"leaf_{q}_{g.number}" for g in lay.gaps for q in "ab"}
-    assert len(leaves) == 8 and set(w.rows) == {"body", "body_2", "steer", *leaves, *(n for a in lay.axle_list() for n in a.wheels.values())}
+    assert len(leaves) == 8 and set(w.rows) == {"body", "body_2", "bellows_2", "ramp_2", "wiper_a", "wiper_b", "steer", *leaves, *(n for a in lay.axle_list() for n in a.wheels.values())}
     doors, on = w.meta["doors"], w.meta["on"]
     assert doors["body_2"]["how"] == "z" and doors["body_2"]["far"] == 54.0 and doors["body_2"]["on"] == "body" and abs(doors["body_2"]["pivot"][0] + 7.65) < 1e-6
     assert on == {"wheel_l3": "body_2", "wheel_r3": "body_2"} and {doors[n]["on"] for n in leaves} == {"", "body_2"} | ({"body"} & {doors[n]["on"] for n in leaves})
     assert all((doors[f"leaf_a_{g.number}"]["on"] == "body_2") == (g.body == 1) for g in lay.gaps)
     for g in lay.gaps:                                                 # both leaves swing into the bus, the front one at the front end
         a, b = doors[f"leaf_a_{g.number}"], doors[f"leaf_b_{g.number}"]
-        assert g.x0 - .1 < a["pivot"][0] <= g.x0 and g.x1 <= b["pivot"][0] < g.x1 + .1 and a["pivot"][1] < -1.2
+        assert g.x0 - .12 < a["pivot"][0] <= g.x0 and g.x1 <= b["pivot"][0] < g.x1 + .12 and -1.2 < a["pivot"][1] < -1.1      # (with the pillar inside, 0888f)
         for d, s in ((a, -1), (b, 1)):
             r = math.radians(d["far"])
             assert s * math.sin(r) > .9, "the free end of the closed leaf goes to +y, into the bus"

@@ -1,10 +1,15 @@
-"""Plain doors (task 0888a). The leaves are parts of their own (``leaf_a``, ``leaf_b``) with a hinge; f makes how each kind really moves."""
+"""Plain doors (task 0888a). The leaves are parts of their own (``leaf_a``, ``leaf_b`` …); how each kind goes: ``_ways.py`` (0888f)."""
 from __future__ import annotations
 
 from ..bus_frame import Door
-from ..kit import Door as Hinge
 from ..parts import opened
 from ._kit import Wall, flat, rbox
+from ._ways import hang, leaves
+
+
+def lamp(b, x, z):
+    """The lamp over the step, inside: it shines down when the door stands open (``core/lamps.py``: its function is "cab")."""
+    b.lamp("DOOR LAMP", "door", "cab", (.22, .05, .02), (x, b.v.half - .16, z + .02), (0, 0, -1), .004, "white_lamp")
 
 
 def door(kind):
@@ -23,21 +28,17 @@ def door(kind):
             if y0 - y1 > .01:
                 b.add(rbox("DOOR STEP", "trim", (L - .04, y0 - y1, .03), (-L / 2, (y0 + y1) / 2, z - .015), 0, 0) if b.near else flat("DOOR STEP", "trim", [(0, y1, z), (0, y0, z), (-L, y0, z), (-L, y1, z)]))
         doors, m = {}, (x0 + x1) / 2
-        parts = [("leaf_a", x0, m), ("leaf_b", m, x1)] if v.leaves == 2 else [("leaf_a", x0, x1)]
+        parts = leaves(kind, v.leaves == 2, x0, m, x1)
         for node, a, c in parts:
             e, i = .004 if b.near else 0, .014
             b.wall("DOOR GLASS", "glass", a - e - .035, c + e + .035, z0 + .06, z1 - .06, -i, .01, 0, node)
             for p, q, lo, hi in ((a - e, c + e, z0 + .005, z0 + .06), (a - e, c + e, z1 - .06, z1 - .005), (a - e, a - .035, z0 + .06, z1 - .06), (c + .035, c + e, z0 + .06, z1 - .06)):
                 b.wall("DOOR EDGE", "black", p, q, lo, hi, -i + .001, .03, .002, node)
-            if v.close:
+            if v.close and node.startswith("leaf"):
                 b.rail("GRAB BAR", "reflex_amber", [(a - .10, v.half - .10, z0 + .7), (a - .10, v.half - .10, z0 + 1.6)], .016, 10)
                 b.out[-1].node = node
-            hinge = a if node == "leaf_a" else c                       # it turns about its outer edge, or goes out and along the side
-            way = 1 if node == "leaf_a" else -1
-            if kind in ("swing_out", "plug"):
-                b.doors[node] = Hinge((hinge, v.half, z0), "slide", ((way if v.leaves == 2 else -1) * (a - c - .02), .11, 0.0), "")       # (one leaf goes back: before it hangs the mirror)
-            else:
-                b.doors[node] = Hinge((hinge, v.half - .02, z0), "z", (85.0 if kind == "swing_in" else 78.0) * way, "")
+            hang(b, kind, node, a, c, z0, z1, v.leaves == 2)
+        lamp(b, -L / 2, z1)
         if v.open:
             b.out = opened(b.out, b.doors, {n: 1.0 for n in b.doors})
         return b.done()

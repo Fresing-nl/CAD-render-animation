@@ -4,6 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..bus_frame import Front, Rear
+from ..kit import Door as Hinge
 from ._kit import Bench, cap, facing, lamp_box, number_plate, rbox, tube       # noqa: F401
 
 
@@ -27,6 +28,16 @@ def faces(b, v, deep, r, sign, screen):
             b.add(rbox("PILLAR", "black", (.06, .05, v.edge - v.skirt), (sign * .04, q * (v.half - .045), (v.edge + v.skirt) / 2), 0, 0))
 
 
+def wipers(b, x, z) -> None:
+    """Two wipers that lie along the screen's lower edge and sweep up side by side (``wiper_a``, ``wiper_b``)."""
+    for node, y in (("wiper_a", .86), ("wiper_b", -.02)):
+        for name, r, p in (("WIPER ARM", .011, [(x + .022, y, z), (x + .022, y - .45, z + .015)]), ("WIPER BLADE", .008, [(x + .010, y - .04, z + .035), (x + .010, y - .86, z + .035)])):
+            b.rail(name, "black", p, r, 6)
+            b.out[-1].node = node
+        b.add(rbox("WIPER HOLDER", "black", (.012, .03, .03), (x + .016, y - .45, z + .025), 0, 0, node=node), rbox("WIPER SPINDLE", "black", (.05, .05, .05), (x, y, z), .008, 1, node=node))
+        b.doors[node] = Hinge((x, y, z), "x", -85.0, "")
+
+
 def front(low):
     def make(v):
         b, d, two = Bench(v), v.length, v.upper_z > 0
@@ -34,8 +45,7 @@ def front(low):
         faces(b, v, d, .38, 1, screen)
         if b.near:
             b.add(rbox("DESTINATION SIGN", "black", (.10, 1.9, .26), (d - .14, 0, screen[0][1] - .16), .01, 1), rbox("BUMPER LIP", "black", (.05, 1.7, .12), (d + .001, 0, v.skirt + .07), .012, 1))
-            for y in (.35, -.45):
-                b.rail("WIPER", "black", [(d + .012, y, screen[0][0] + .03), (d + .022, y + .45, screen[0][0] + .62)], .009, 6)
+            wipers(b, d + .012, screen[0][0] + .05)
         x, z = d + .004, .68
         for y, nm, kind, mat, w, fn in ((.93, "dipped.L", "dipped", "lens_glass", .15, ""), (.76, "main.L", "main", "lens_glass", .12, "")):
             b.lamp("HEADLAMP", nm, kind, (.03, w, .12), (x, y, z), (1, 0, 0), .012, mat, both=True, function=fn)

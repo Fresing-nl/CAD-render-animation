@@ -1,4 +1,4 @@
-"""What stands on the roof, hangs at the rear and along the sides, and the mirrors (task 0888a, plain). Sizes: REF-buses.md, part 5."""
+"""What stands on the roof, hangs at the rear and along the sides, and the mirrors (task 0888a, plain). Sizes: REF-buses.md, part 5. What of it moves: ``moving.py``."""
 from __future__ import annotations
 
 from ..bus_frame import Mirror, Number, Thing
@@ -55,15 +55,6 @@ def rails(v):
         b.block("CHARGING RAIL", "alu", (L - .1, .05, .04), (-L / 2, y, .16), .005 if b.near else 0, 1 if b.near else 0)
     for x in (-.15, -L + .15):
         b.block("RAIL HOLDER", "black", (.06, 1.3, .13), (x, 0, .07), 0, 0)
-    return b.done()
-
-
-def arm(v):
-    b, L = Bench(v), v.length
-    b.block("ARM FOOT", "black", (.8, .9, .12), (-L / 2, 0, .06), .01 if b.near else 0, 1 if b.near else 0)
-    for y in (.35, -.35):
-        b.rail("CHARGING ARM", "alu", [(-.2, y, .16), (-L + .2, y, .22)], .025, 8)
-    b.block("CHARGING ARM HEAD", "black", (.35, 1.1, .05), (-.25, 0, .24), 0, 0)
     return b.done()
 
 
@@ -124,8 +115,6 @@ MODULES = (
     Thing("hydrogen_bottles", "Hydrogen bottles", bottles(5, .19, "HYDROGEN BOTTLE", "black"), asks=("length",), room=lambda v: 3.2, high=lambda v: .44, wide=lambda v: 2.1, mass=.70, most=2, needs=(("hydrogen", "Hydrogen bottles belong to a hydrogen bus"),)),
     box("aircon", "Air conditioning", "ROOF COOLER", 2.1, 1.9, .20, ribs=6, mass=.22, each=True, weight=4),
     Thing("rails", "Charging rails", rails, asks=("length",), room=lambda v: 1.4, high=lambda v: .20, wide=lambda v: 1.3, mass=.05, mount="front", gives=("rails",), needs=(("battery", "Charging rails belong to a battery bus"), ("-arm", "The bus has a charging arm of its own"))),
-    Thing("arm", "Charging arm", arm, asks=("length",), room=lambda v: 1.7, high=lambda v: .28, wide=lambda v: 1.1, mass=.12, mount="front", gives=("arm",), weight=.4, needs=(("battery", "A charging arm belongs to a battery bus"), ("-rails", "The bus has charging rails, the arm is on the pole"))),
-    box("hatch", "Roof hatch", "ROOF HATCH", .90, .80, .06, most=3, mass=.01, weight=2),
     box("antenna", "Antenna", "ANTENNA", .22, .10, .07, "black", mount="front", weight=2),
     Thing("bike_rack", "Bicycle rack", rack, where="rear", room=lambda v: .55, slots=("back",), mass=.06, weight=.3, needs=(("-double", "Behind a bus with two decks a bicycle rack covers the flap of the engine"),)),
     Thing("ski_box", "Ski box", ski, where="rear", room=lambda v: .575, slots=("back",), mass=.18, weight=.5, fits=("coach",), not_for=("old",)),

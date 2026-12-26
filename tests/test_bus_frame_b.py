@@ -271,6 +271,9 @@ def test_wheels_and_doors_hang_on_the_right_half(traffic):
                 assert p.node == ("body" if k == 0 else f"body_{k + 1}")
                 m = modular.placed(modular.model_of(p, "near", True, F.BUDGET), p)
                 for name, d in m.doors.items():
+                    if name.startswith("fold"):                       # the outer half hangs on the inner one (0888f)
+                        assert d.on == "leaf" + name[4:]
+                        continue
                     if not name.startswith("leaf"):
                         assert (d.how, d.far) == ("z", 54.0) and abs(d.pivot[0] - lay.bodies[k].joint) < 1e-6 and d.pivot[1] == 0
                         continue

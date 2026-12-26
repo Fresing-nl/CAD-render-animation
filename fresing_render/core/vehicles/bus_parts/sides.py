@@ -1,4 +1,4 @@
-"""Plain bays of the side (task 0888a): panels, luggage flaps, windows, wheel arches, the driver's window. b, c and d make them in detail."""
+"""Plain bays of the side (task 0888a): panels, windows, wheel arches, the driver's window (luggage flaps: ``moving.py``). b, c and d make them in detail."""
 from __future__ import annotations
 
 import numpy as np
@@ -17,16 +17,13 @@ def floor(b, v):
         b.inner("LINING", "interior", 0, -v.length, v.floor_z, v.z1)
 
 
-def panel(flap):
+def panel():
     def make(v):
         b, L = Wall(v), v.length
         g = .004 if b.near else 0
         b.wall("SIDE PANEL", "body", -g, -L + g, v.z0, v.z1)
         if b.near:
             b.wall("PANEL JOINT", "black", 0, -L, v.z0 + .02, v.z1, -.012, .01)
-        if flap and v.close:
-            for x in (-.12, -L + .12):
-                b.wall("FLAP HANDLE", "black", x + .06, x - .06, v.z0 + .10, v.z0 + .13, .002, .01)
         if L > .9:
             b.lamp("SIDE MARKER", "side.L", "side_marker", (.11, .016, .035), (-L / 2, v.half, v.z0 + .07), (0, 1, 0), .005, "reflex_amber")
         floor(b, v)
@@ -117,7 +114,7 @@ def driver_side(v):
 BAY = ("length", "z0", "z1", "half", "skirt", "floor_z")
 PANE = ("length", "z0", "z1", "half", "glass", "pane")
 MODULES = (
-    Side("panel", "Panel", panel(False), asks=BAY), Side("flap", "Luggage flap", panel(True), asks=BAY),
+    Side("panel", "Panel", panel(), asks=BAY),
     Window("fixed", "Fixed panes", window("fixed"), asks=PANE, weight=3), Window("flap", "Small windows that tip in", window("flap"), asks=PANE, not_for=("coach",), weight=2), Window("slider", "Small sliding windows", window("slider"), asks=PANE, not_for=("coach",)),
     Shape("post", "Post", post, asks=BAY), Shape("arch", "Wheel arch", arch, asks=(*BAY, "axle_z", "arch_r", "box")), Shape("driver_side", "Driver's window", driver_side, asks=(*BAY, "driver_z")),
 )
