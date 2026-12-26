@@ -490,12 +490,12 @@ class Layout:
     def within(self, C) -> bool:
         """Does the tool's box reach into the machine?"""
         t = np.stack(np.meshgrid(*[np.linspace(0, 1, 7)] * 3), -1).reshape(-1, 3)      # points all through it
-        return self.inside(C[0] + t @ np.array((C[4] - C[0], C[2] - C[0], C[1] - C[0])))
+        return self.inside(C[0] + t @ np.array((C[4] - C[0], C[2] - C[0], C[1] - C[0])), arm=False)      # (a box is too rough for the arm it hangs on: ``Rig.feels``)
 
-    def inside(self, P, upper=True) -> bool:
-        """Is one of these points in one of the machine's ``solids``? ``upper`` = in those that turn with the arm too."""
+    def inside(self, P, upper=True, arm=True) -> bool:
+        """Is one of these points in one of the machine's ``solids``? ``upper`` = in those that turn with the arm too, ``arm`` = in the arm's own."""
         for x0, x1, half, z0, z1, up in self.plan.solids:
-            if up is True and not upper:
+            if up is True and not upper or isinstance(up, str) and not arm:
                 continue
             M = np.linalg.inv(self.state.M[up if isinstance(up, str) else self.upper if up else "body"])      # (a name: it moves with that node, as a boom does)
             q = P @ M[:3, :3].T + M[:3, 3]
