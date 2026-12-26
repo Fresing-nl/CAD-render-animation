@@ -1366,6 +1366,29 @@ def scene_props(ctx):
     return f"{words}; render {info['seconds']} s"
 
 
+@line("scene.close_up", "Things beside the machine from near", "next",
+      what="A tool trolley 1.5 m from the camera (task 0918): the picture shows its fine shape, the 3D view "
+           "stays simple, nothing of it stays in the project; made, then rendered small (processor, draft)", order=1470)
+def scene_close_up(ctx):
+    from ...blender import close_props, close_up, props_scale
+    from ...blender import surroundings as sur
+    scene = ctx.fresh(CRANE_A)
+    ob = sur.add_prop(scene, "TOOL_TROLLEY")
+    ob.location = (12.0, 0.0, ob.location.z)
+    close_props.camera_near(scene, ob, "PC check from near")
+    words = close_props.check_near(scene)
+    t0 = time.time()
+    close_up.still(scene, (1920, 1080))
+    ctx.metric("make the fine shape", time.time() - t0, "s")
+    close_up.drop()
+    ob.fresing_detail = "CLOSE"                        # (a small picture alone would not ask for it)
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "close_up", "A tool trolley from near (processor, draft)", model_check=False)
+    _check(not close_up.forms(), "the fine shapes stayed after the picture")
+    _check(props_scale.visible_level(ob) != "LIGHT", "the trolley shows its light version from near")
+    return f"{words}; render {info['seconds']} s"
+
+
 @line("people.walk", "People walk, carry and meet", "0.2.128",
       what="Two people beside the crane (task 0157): Anna walks in with a toolbox, puts it down, they shake hands "
            "and talk. Build, feet on the floor without sliding, the box on the floor, the frame time with them, a "

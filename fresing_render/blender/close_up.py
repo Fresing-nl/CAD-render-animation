@@ -607,6 +607,11 @@ def drop(*_args) -> None:
     _STATE["bad"].clear()
 
 
+def counts() -> dict:
+    """How many datablocks of the kinds a form makes there are (tests, PC check: the same before and after)."""
+    return {k: len(getattr(bpy.data, k)) for k in ("objects", "meshes", "collections", *_KINDS)}
+
+
 def in_view() -> bool:
     """Do the forms show in the 3D view now (the button *Show Close-up in the view*)?"""
     ng = next((g for g in bpy.data.node_groups if g.get(TAG) == "shown" and g.library is None), None)
@@ -632,11 +637,11 @@ def _moment(hosts_, eye) -> tuple:
 def still(scene, size=None, in_view: bool = False) -> int:
     """Before a picture of the active camera as the scene stands. Never stops a render: without a form it shows Normal."""
     try:
+        bpy.context.view_layer.update()                       # (a thing just added is in the view layer's list from here on)
         found = hosts(scene) if scene.camera is not None else []
         if not found:
             drop()
             return 0
-        bpy.context.view_layer.update()
         eye = eye_of(scene.camera, *(size or picture(scene)))
         return show(plan(scene, found, [_moment(found, eye)]), in_view)
     except Exception as exc:  # noqa: BLE001
@@ -695,6 +700,7 @@ class Film:
 
     def _work_out(self, anim, last, size) -> None:
         scene = self.scene
+        bpy.context.view_layer.update()
         found = hosts(scene) if getattr(scene.fresing, "close_best", "CLOSE") != "NORMAL" else []
         swap = _switching(scene)
         if scene.camera is None or not (found or swap):

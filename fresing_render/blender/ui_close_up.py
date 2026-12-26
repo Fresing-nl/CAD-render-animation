@@ -13,7 +13,8 @@ def has_choice(ob) -> bool:
     if ob is None or ob.type != "MESH" or ob.data is None:
         return False
     from . import props_scale
-    return close_up.MARK in ob.data or props_scale.PROP_TAG in ob or ob.modifiers.get(props_scale.MODIFIER) is not None
+    from . import surroundings as sur
+    return close_up.MARK in ob.data or sur.PROP_TAG in ob or ob.modifiers.get(props_scale.MODIFIER) is not None
 
 
 def _of_load(ob, scene):

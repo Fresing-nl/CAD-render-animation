@@ -3,6 +3,7 @@ film shot by shot, after a save, an undo, a copy and a change; the load's gear; 
 
 import json
 import math
+import os
 
 import numpy as np
 import pytest
@@ -352,3 +353,72 @@ def test_the_button(scene):
     assert bpy.ops.fresing.close_up_view() == {"FINISHED"} and CU.in_view()
     assert bpy.ops.fresing.close_up_view() == {"FINISHED"} and not CU.in_view()
     assert Matrix.Identity(4) == Matrix(scene.objects["near"].matrix_basis)
+
+
+def wear(ob, k):
+    from fresing_render.core import condition as CO
+    for p, v in CO.vectors(dict.fromkeys(CO.KEYS, k)).items():
+        ob[p] = v
+
+
+@pytest.mark.parametrize("engine", ["CYCLES", "BLENDER_EEVEE"])
+def test_a_things_own_wear_reaches_its_form(scene, engine, tmp_path):
+    """Task 0921: two copies share one form, each as worn as its own numbers say; a copy just made has its form at once."""
+    if engine != "CYCLES" and not os.environ.get("DISPLAY"):
+        pytest.skip("EEVEE needs a screen")
+    from fresing_render.blender import close_up as CU
+    for o in ("far", "shackles"):
+        bpy.data.objects.remove(scene.objects[o])
+    a = scene.objects["near"]
+    b = a.copy()
+    scene.collection.objects.link(b)
+    a.location, b.location = (-0.6, 0, 0), (0.6, 0, 0)
+    a.fresing_detail = b.fresing_detail = "CLOSE"
+    wear(a, 0.0)
+    wear(b, 1.0)
+    camera(scene, (0, -4, 0.8), (0, 0, 0.5))
+    light = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+    light.rotation_euler, light.data.energy = (0.8, 0, 0), 4.0
+    scene.collection.objects.link(light)
+    r = scene.render
+    r.engine, r.resolution_x, r.resolution_y = engine, 240, 120
+    if engine == "CYCLES":
+        scene.cycles.samples, scene.cycles.device = 8, "CPU"
+    r.filepath = str(tmp_path / "p.png")
+    assert CU.still(scene) == 2 and len(CU.forms()) == 1
+
+    def look():
+        bpy.ops.render.render(write_still=True)
+        im = bpy.data.images.load(r.filepath)
+        px = np.array(im.pixels[:]).reshape(120, 240, 4)[:, :, :3]
+        bpy.data.images.remove(im)
+        return px
+    one = look()
+    wear(a, 1.0)
+    a.update_tag(refresh={"OBJECT"})
+    two = look()
+    left, right = np.abs(one - two)[:, :120].mean(), np.abs(one - two)[:, 120:].mean()
+    assert left > 0.004 and left > 4 * right, (left, right)
+    CU.drop()
+
+
+def test_brand_new_has_no_mark(scene):
+    """Task 0921: no material of a form has wear of its own: each amount is one of the numbers."""
+    from fresing_render.blender import close_looks as CL
+    from fresing_render.core import condition as CO
+    assert set(CL._WHERE) == set(CO.KEYS) - {"slide"} and all(0.0 <= v <= 0.1 for v in CL.NEARLY_NEW.values())
+    for m in (CL.paint("t", (0.5, 0.1, 0.1)), CL.zinc("t"), CL.steel("t"), CL.rubber("t"), CL.paper("t")):
+        names = {n.attribute_name for n in m.node_tree.nodes if n.bl_idname == "ShaderNodeAttribute" and n.attribute_type == "INSTANCER"}
+        assert names and names <= set(CO.PROPS)
+        bpy.data.materials.remove(m)
+
+
+def test_a_worn_machines_shackle_keeps_its_paint(scene):
+    """``condition`` puts a node into the material of a worn thing: its paint is still found under it."""
+    from fresing_render.blender import close_looks as CL
+    from fresing_render.blender import condition
+    m = bpy.data.materials.new("orange")
+    bsdf = next(n for n in m.node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Base Color"].default_value, bsdf.inputs["Metallic"].default_value = (0.8, 0.2, 0.02, 1.0), 0.0
+    was = CL.painted(m)
+    assert condition.wire(m, {}, True) and CL.painted(m) == was

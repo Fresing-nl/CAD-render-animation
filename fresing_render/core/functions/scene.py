@@ -338,6 +338,9 @@ fn(id="scene.still", order=1680, task_ws=('essentials', 'sales', 'quick', 'anima
    guide="image-size", tour=("still",), pccheck=("render.gpu", "render.cpu", "render.eevee", "gpu.device",
                                                   "render.stop"),
    lesson="basics_render:3", since="0.1.0", changed="0.2.635")                   # task 0822: the window says where it went
+fn(id="scene.close_up", order=1683, short="From near", title="From near: a tool trolley, shackles and other things beside the machine get their fine "
+   "shape in pictures and films when the camera comes close", family="scene", panel="FRESING_PT_output", fold="fr_close_up",
+   button="fresing.close_up_view", guide="close-up", tour=("close_up",), pccheck=("scene.close_up",), since="next")   # task 0918
 fn(id="scene.save_picture", order=1685, short="Save picture", title="Save picture…: a rendered picture that is in no file yet (the folder refused "
    "it, the render was stopped, or Blender's own render), with its logo, labels and background", family="scene",
    panel="FRESING_PT_output", button="fresing.save_picture", guide="save-picture", pccheck=("render.saved",), since="0.2.635",

@@ -32,6 +32,10 @@ def build_props(b: Build):
     _surround(b, "FACTORY")
     cameras.add_camera(b.scene, "ISO", 50.0, "Tour props", points=props_scale.corners(obs))
     _shot(b, "@props")
+    # task 0918: the tool trolley from near
+    from .. import close_props
+    close_props.camera_near(b.scene, next(o for o in obs if o.get(sur.PROP_TAG) == "TOOL_TROLLEY"), "Tour from near")
+    _shot(b, "@close_up")
 
 
 def _check_props(scene):
@@ -47,3 +51,15 @@ stop("props", LOOK, "props", "Props for scale and people",
      "up; nothing floats or sinks into the floor.",
      where="5 Scene & Render > Props for scale (click a person for its pose and clothes)", since="0.2.124",
      check=_check_props, changed="0.2.370", order=290)
+
+
+def _check_close_up(scene):
+    from .. import close_props
+    return close_props.check_near(scene)
+
+
+stop("close_up", LOOK, "props", "The tool trolley from near",
+     "The red tool trolley from about 1.5 m. The 3D view shows its simple shape. Open From near under Image size & render and press Show in "
+     "the view: sheet edges, handles held by screws, labels in their holders, a ribbed mat, castors with nuts and a brake, chipped paint. "
+     "Press it again and the simple shape is back. Render image shows the fine shape by itself.",
+     where="5 Scene & Render > Image size & render > From near", since="next", shot="From near", check=_check_close_up, order=292)

@@ -26,6 +26,28 @@ saved as if it were done (**Save picture…** saves it as far as it came). The a
 and how long it should take ("Final, 1920 × 1080 – about 6 min (from your last picture)"; the time shows once this PC
 has rendered a picture), with **Draft first look** for a quick half-size picture first.
 
+<a id="close-up"></a>
+#### From near
+
+Shackles and the tool trolley have a second, much finer shape: screws, welds and sheet edges, letters on the metal, chipped
+paint, dirt in the corners. The app uses it by itself, in pictures and films only, for things the camera comes close to – about
+4 m for a trolley and 2 m for a shackle in a 1920 × 1080 picture, twice as far in 4K. In a film a thing keeps the same
+shape for the whole shot. The 3D view and the 3D web page show the simple shapes, so they stay quick, and size and place are the same.
+
+<img class="shot" src="img/close_up.jpg" alt="A tool trolley with a shackle on it: left the simple shapes of the 3D view, right the fine ones in the picture">
+
+Open the fold **From near** under **Image size & render**:
+
+- **Up to**: **Close-up** (as above) or **Normal** – no fine shapes in this project's pictures and films, for a slow PC.
+- **Plants**: the same for trees and plants; **Normal** leaves them as they are.
+- The next row is the **thing you clicked** in the view: **Automatic**, **Close-up** (always fine, however far away),
+  **Normal** or **Light** (always the quick version for far away). For slings, shackles and hooks it counts for all the gear of
+  that load; the same setting is **Detail** under **8 Lifting plan > Rigging**. For a prop it is also under **Props for scale > Detail**.
+- **Show in the view**: shows in the 3D view what the next picture would show from near. Press **Back to Normal in the view** to go back;
+  saving and Undo go back too.
+
+A thing you gave a modifier or a material of its own stays simple, so your change is not lost.
+
 <a id="save-picture"></a>
 **Was it saved?** The top row of the picture's window and the line under **Render image** say the same:
 

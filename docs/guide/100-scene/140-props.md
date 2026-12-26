@@ -32,7 +32,8 @@ anybody's likeness. Click the person in the view and choose under **Selected per
 <a id="props-detail"></a>
 **Detail** (fold): each prop has a detailed and a light version in one object. **Auto (by distance)** shows the
 light one for props further than **Light beyond** (30 m) from the camera, so a quay full of props stays quick, and
-the detailed one close up. **Always detailed** or **Always light** overrides it for every prop.
+the detailed one close up. **Always detailed** or **Always light** overrides it for every prop. The row below it is the prop you
+clicked: its own choice wins. A tool trolley close to the camera gets an even finer shape in pictures: [From near](#close-up).
 
 <a id="screens"></a>
 #### Screens

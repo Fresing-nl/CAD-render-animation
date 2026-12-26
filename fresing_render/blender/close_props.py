@@ -32,4 +32,41 @@ def make(recipe: dict, have: list):
     return me
 
 
+def camera_near(scene, ob, name: str, away: float = 1.5):
+    """A camera at eye height ``away`` m from a prop's front: for the test tour and the PC check."""
+    import bpy
+    from mathutils import Vector
+    cam = bpy.data.objects.new(name, bpy.data.cameras.new(name))
+    scene.collection.objects.link(cam)
+    cam.data.lens, cam.data.clip_start = 35.0, 0.02
+    bpy.context.view_layer.update()
+    P = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
+    mid = sum(P, Vector()) / 8
+    front = (ob.matrix_world.to_3x3() @ Vector((-0.35, -1.0, 0.0))).normalized()
+    cam.location = mid + front * away + Vector((0, 0, 0.75))
+    cam.rotation_euler = (mid + Vector((0, 0, 0.08)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scene.camera = cam
+    bpy.context.view_layer.update()
+    return cam
+
+
+def check_near(scene, at_least: int = 1) -> str:
+    """The picture of the active camera shows Close-up forms, the 3D view does not, and nothing of them is left. In words;
+    raises with a plain reason."""
+    from . import close_up
+    was = close_up.counts()
+    n = close_up.still(scene, (1920, 1080))
+    try:
+        if n < at_least:
+            raise RuntimeError(f"{n} things from near in the picture, expected {at_least} or more")
+        if close_up.in_view():
+            raise RuntimeError("the 3D view shows the fine shapes without being asked")
+        tris = sum(close_up._triangles(f.data) for f in close_up.forms().values())
+    finally:
+        close_up.drop()
+    if close_up.counts() != was:
+        raise RuntimeError("something of the fine shapes stayed in the project")
+    return f"{n} from near ({tris:,} triangles), nothing of it left in the project"
+
+
 CLOSE_UP = (Source("prop", make, tag=sur.PROP_TAG, things=_things),)

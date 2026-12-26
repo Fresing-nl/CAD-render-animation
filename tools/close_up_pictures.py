@@ -77,6 +77,7 @@ def main() -> None:
     ap.add_argument("out")
     ap.add_argument("--quick", action="store_true", help="small and grainy, for the one who draws it")
     ap.add_argument("--only", default="", help="e.g. 1,1grey,3,3grey")
+    ap.add_argument("--wear", type=float, default=None, help="0 brand new … 1 as worn as it gets; none: as the app shows it")
     a = ap.parse_args()
     import bpy
     import numpy as np
@@ -91,6 +92,10 @@ def main() -> None:
     scene = bpy.context.scene
     ob = WHAT[a.what](scene)
     ob.location = (0, 0, 0)
+    if a.wear is not None:
+        from fresing_render.core import condition
+        for k, v in condition.vectors(dict.fromkeys(condition.KEYS, a.wear)).items():
+            ob[k] = v
     bpy.context.view_layer.update()
     P = np.array([v.co for v in ob.data.vertices])
     lo, hi = P.min(0), P.max(0)
@@ -103,7 +108,7 @@ def main() -> None:
     r = scene.render
     r.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 24 if a.quick else 160
+    scene.cycles.samples = 24 if a.quick else 64
     scene.cycles.use_denoising = True
     scene.view_settings.view_transform = "AgX"
     r.resolution_x, r.resolution_y = (640, 720) if a.quick else (1000, 1120)
@@ -121,13 +126,13 @@ def main() -> None:
         cam.data.clip_start = 0.01
         cam.data.lens = 36 if d < 2 and high > 0.5 else 36 / (2 * math.tan(0.5 * 1.25 * high / d))
         scene.view_layers[0].material_override = grey if "grey" in w else None
-        for level in ("normal", "close"):
+        for level in ("normal", "close") if a.wear is None else ("close",):
             ob.fresing_detail = level.upper()
             t0 = time.time()
             n = close_up.still(scene, (3840, 2160))
             t1 = time.time()
             tris = sum(close_up._triangles(f.data) for f in close_up.forms().values())
-            r.filepath = os.path.join(a.out, f"{a.what.lower()}-{w}m-{level}.png")
+            r.filepath = os.path.join(a.out, f"{a.what.lower()}-{w}m-{level}{'' if a.wear is None else f'-{a.wear:g}'}.png")
             bpy.ops.render.render(write_still=True)
             close_up.drop()
             print(f"{w} {level}: {n} forms, {tris:,} triangles, made in {t1 - t0:.2f} s, rendered in {time.time() - t1:.1f} s", flush=True)
