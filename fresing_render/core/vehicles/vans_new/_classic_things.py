@@ -132,7 +132,7 @@ def blade(P, N, name, mat, near=True, rail_on="all", high=.118, strip="", guards
         if guards == "bar":
             mid = [p_ + n_ * .012 + [0, 0, .088] for p_, n_ in zip(P, N) if abs(p_[1]) <= .40]
             if rail_on != "ends":
-                L.append(tube(name + " RAIL", mat, mid if near == 2 else mid[::max(1, len(mid) // 4)] + mid[-1:] if near else mid[::max(1, len(mid) - 1)], tube_r, 10 if near == 2 else 6 if near else 3))
+                L.append(tube(name + " RAIL", mat, mid if near == 2 else mid[:-1:max(1, len(mid) // 4)] + mid[-1:] if near else mid[::max(1, len(mid) - 1)], tube_r, 10 if near == 2 else 6 if near else 3))
     return L
 
 
@@ -163,10 +163,15 @@ def wipers(s, z, span, up=.215):
 def arm_mirror(s, v, at, look, head, r=(.062, .092), mat="chrome"):
     """A mirror on a bent arm: ``at`` = its foot (x, z) on the side, ``head`` = the middle of its glass, ``r`` = half its width and height."""
     P, N = s.line([at], "side")
-    P, N, c = P[0], N[0], np.asarray(head, float)
-    L = [tube("MIRROR ARM", mat, [P - N * .004, P + N * .05, P * .35 + c * .65 + [.012, .01, -.03], c + [.022, 0, 0]], .0065, 10 if s.near else 5, spline=5 if s.near else 0),
-         revolve("MIRROR FOOT", mat, [(0, .016), (.010, .015), (.017, .008), (.020, 0)], 18 if s.near else 6, "x").moved(turned(N), P)]
-    o = rounded([(-r[0], -r[1]), (r[0], -r[1]), (r[0], r[1]), (-r[0], r[1])], min(r) * .92, 9 if s.near else 2)
+    return mirror(P[0], N[0], look, head, r, mat, s.near)
+
+
+def mirror(P, N, look, head, r, mat="chrome", near=True):
+    """The same from its foot ``P`` on the sheet, whose normal is ``N``."""
+    c = np.asarray(head, float)
+    L = [tube("MIRROR ARM", mat, [P - N * .004, P + N * .05, P * .35 + c * .65 + [.012, .01, -.03], c + [.022, 0, 0]], .0065, 10 if near else 5, spline=5 if near else 0),
+         revolve("MIRROR FOOT", mat, [(0, .016), (.010, .015), (.017, .008), (.020, 0)], 18 if near else 6, "x").moved(turned(N), P)]
+    o = rounded([(-r[0], -r[1]), (r[0], -r[1]), (r[0], r[1]), (-r[0], r[1])], min(r) * .92, 9 if near else 2)
     k, rows = len(o), [(0, 1.0), (.008, 1.0), (.018, .94), (.026, .74), (.029, .35)]
     V = np.concatenate([np.stack([np.full(k, d), o[:, 0] * q, o[:, 1] * q], 1) for d, q in rows])
     i, j = np.arange(k), (np.arange(k) + 1) % k

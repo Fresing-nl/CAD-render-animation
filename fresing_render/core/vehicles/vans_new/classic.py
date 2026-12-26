@@ -517,11 +517,14 @@ _REAR = {"split": {"at": (-3.110, 0, .430), "outline": ((-.900, -.130), (.900, -
          "curved": {"at": (-3.248, 0, .452), "outline": ((-.910, -.130), (.910, -.130), (.910, .160), (-.910, .160)), "bow": ((-.890, -.400), (-.80, -.161), (-.75, -.094), (-.70, -.057), (-.60, -.022), (0, 0), (.60, -.022), (.70, -.057), (.75, -.094), (.80, -.161), (.890, -.400))}}
 _NOSE = {"split": {"at": (.864, 0, .985), "outline": tuple((round(float(y), 3), round(float(z), 3)) for y, z in circle_at(0, 0, .335, 16)), "bow": ((-.35, -.030), (-.25, -.013), (0, 0), (.25, -.013), (.35, -.030)), "lean": ((-.33, -.010), (-.10, .020), (0, 0), (.10, -.027), (.20, -.066), (.30, -.112))},
          "curved": {"at": (.983, 0, .800), "outline": tuple((round(float(y), 3), round(float(z), 3)) for y, z in circle_at(0, 0, .150, 16)), "bow": ((-.15, -.003), (0, 0), (.15, -.003))}}
+_ARM = {"split": {"at": (.566, .678, 1.218), "outline": corners(-.160, -.055, .050, .200), "bow": ((-.160, .085), (-.100, .055), (-.060, .035), (0, 0), (.060, -.070)), "lean": ((0, 0), (.100, -.050), (.180, -.130))},
+        "curved": {"at": (.654, .708, 1.229), "outline": corners(-.170, -.055, .050, .210), "bow": ((-.200, .120), (-.100, .075), (-.050, .040), (0, 0), (.050, -.080)), "lean": ((0, 0), (.090, -.070), (.170, -.160))}}
 SLOTS = (
     Slot("bumper", _BUMP["split"]["at"], _BUMP["split"]["outline"], drawn=("FRONT BUMPER", "NUMBER PLATE@front"), open=False, room=(.12, .30), tags=_T, sized=by_face(_BUMP["split"], _BUMP["curved"])),
     Slot("headlamps", _LAMP["split"]["at"], _LAMP["split"]["outline"], drawn=("HEAD LAMP", "POSITION LAMP", "INDICATOR@front"), pair=True, open=False, room=(.20, .14), form="classic", tags=_T, sized=by_face(_LAMP["split"], _LAMP["curved"])),
     Slot("badge", _NOSE["split"]["at"], _NOSE["split"]["outline"], drawn=("BADGE",), open=False, room=(.03, .25), tags=_T, bare=True, sized=by_face(_NOSE["split"], _NOSE["curved"])),
     Slot("grille", (.972, 0, 1.049), corners(-.436, -.056, .436, .056), drawn=("GRILLE",), room=(.10, .05), tags=_T, bow=((-.436, -.030), (-.25, -.009), (0, 0), (.25, -.009), (.436, -.030)), lean=((-.056, .006), (0, 0), (.056, -.008)), only={"face": ("curved",), "van_face": ("curved",)}),
+    Slot("mirrors", _ARM["split"]["at"], _ARM["split"]["outline"], look="side", drawn=("MIRROR",), pair=True, open=False, room=(.05, .47), tags=_T, sized=by_face(_ARM["split"], _ARM["curved"])),
     Slot("rearbumper", _REAR["split"]["at"], _REAR["split"]["outline"], "rear", drawn=("REAR BUMPER", "REFLECTOR", "REAR FOG LAMP"), open=False, room=(.12, .30), tags=_T, sized=by_face(_REAR["split"], _REAR["curved"])),
 )
 FIELDS = (Field("age", "Condition", (Option("kept", "Well kept", 5), Option("restored", "Restored, shining", 3), Option("faded", "Faded", 2), Option("rusty", "Rusty", 1)), False, "Condition"),

@@ -27,7 +27,7 @@ def line(half, near):
     """The whole line and its level normals, from the right end round to the left one."""
     h = np.array(half, float)
     P = np.concatenate([h[:0:-1] * [1, -1], h])
-    P = through([(x, y, 0.0) for x, y in P], .030 if near == 2 else .090) if near else np.column_stack([P[::2], 0 * P[::2, 0]])
+    P = through([(x, y, 0.0) for x, y in P], .030 if near == 2 else .102) if near else np.column_stack([P[::2], 0 * P[::2, 0]])
     d = np.gradient(P, axis=0)
     N = np.stack([d[:, 1], -d[:, 0], 0 * d[:, 0]], 1)
     return P, N / np.linalg.norm(N, axis=1, keepdims=True) * (1 if half[0][0] > half[-1][0] else -1)
@@ -171,6 +171,13 @@ def spare(v):
     return b.done()
 
 
+def round_mirror(v):
+    """A round bright mirror on the same arm."""
+    b = Bench(v)
+    b.add(*X.mirror(np.zeros(3), np.array([.62, .64, .455]), 12, (-.067, .300, .092), (.066, .066), v.finish, v.near))
+    return b.done()
+
+
 CLASSIC = ("classic",)
 MODULES = (
     Part("classic_chrome", "Bright bumper", bumper(False, False), slot="bumper", fits=CLASSIC, asks=("outline",), fields=(METAL, STRIP), weight=5),
@@ -181,5 +188,6 @@ MODULES = (
     Part("classic_led", "Modern lamps in the old place", lamps("modern"), slot="headlamps", fits=CLASSIC, asks=("outline",), fields=(Field("ring", "Rings", (Option("chrome", "Chromed", 3), Option("body", "Painted", 1), Option("black", "Black", 1))),), weight=1),
     Part("classic_bars", "Bright bars in a frame", grille("bars"), slot="grille", fits=CLASSIC, asks=("outline", "bow", "lean", "slot_wide", "slot_high"), fields=(Field("finish", "Finish", (Option("chrome", "Chromed", 4), Option("black", "Black", 1))),), weight=3),
     Part("classic_slits", "Painted, with slits", grille("slits"), slot="grille", fits=CLASSIC, asks=("outline", "bow", "lean", "slot_wide", "slot_high"), weight=1),
+    Part("classic_round", "Round mirrors", round_mirror, slot="mirrors", fits=CLASSIC, fields=(Field("finish", "Finish", (Option("chrome", "Chromed", 4), Option("black", "Black", 1))),), weight=3),
     Part("classic_spare", "Spare wheel on the nose", spare, slot="badge", fits=CLASSIC, wide=(.60, .80), high=(.60, .80), fields=(Field("colour", "Cover", (Option("body", "In the van's colour", 3), Option("cream", "White", 2), Option("chrome", "Chromed", 1))),), ahead=lambda v: .10, mass=.02, weight=.8),
 )

@@ -55,8 +55,8 @@ def boxes(sp):
 
 
 # --------------------------------------------------------------------------------------------- the steps
-def test_six_types_not_offered():
-    assert set(TYPES) == {"city", "medium", "large", "electric", "large_old", "old"}
+def test_seven_types_not_offered():
+    assert set(TYPES) == {"city", "medium", "large", "electric", "large_old", "old", "classic"}
     assert not [d.id for d in V.designs_of("van") if d.id.startswith("van_") and d.frame is F.FRAME]
 
 
