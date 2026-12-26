@@ -83,6 +83,7 @@ def ride_rig(v, b):
         at = (X0 + .10, s * (v.width / 2 + .018), v.deck - .10)
         r.nodes[f"bar_{t}"] = Node(f"bar_{t}", "Side bar", b, at, "y", lambda q, at_: q["platform"])
         r.puts.append(Put("ride_bar", {"long": .42}, f"bar_{t}", at, "arm", (1, s)))
+        r.marks.append((b, (X0 + .10, s * (v.width / 2 + .044), .5)))
     r.moves = [r.moves[0], mv, MOVES[2]]
     return r
 

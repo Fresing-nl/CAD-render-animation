@@ -619,7 +619,8 @@ def stood_lamps(lamps, p: Posed) -> list:
 def stood(m: kit.Model, p: Posed) -> kit.Model:
     """``placed`` for a piece turned any way."""
     t, flip = np.array(p.at, float), p.turn[0] * p.turn[1] < 0
-    out = replace(m, parts=[], far=[q.moved(p.R, t) for q in m.far], axles=[], logo=[], boxes=[])
+    boxes = [kit.rbox("BOX", "body", size, a, 0, 0) for size, a in m.boxes]                # (a turned box is no box any more: it goes along as a shape)
+    out = replace(m, parts=[], far=[q.moved(p.R, t) for q in [*m.far, *boxes]], axles=[], logo=[], boxes=[])
     for q in m.parts:
         r = q.moved(p.R, t, node=p.node if q.node == "body" else q.node)
         if flip and r.lamp:
