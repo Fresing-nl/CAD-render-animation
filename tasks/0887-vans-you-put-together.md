@@ -255,6 +255,41 @@ The owner wants the old Volkswagen Transporter in. The way of b, points 1 – 6,
 
 Pictures for his OK: both faces from the front corner, front, side and rear corner, the camper with its roof up, the grey picture, the glass table.
 
+## Report of 0887i (26 Dec 2026)
+
+**The classic van is there, with both its faces.** Page for his OK: `tasks/0887_page/i/index.html` (36 pictures, tick and remark bar, the glass table). No button in the app yet, as for the other vans (0836g).
+
+- **Faces:** windscreen in two halves (until 1967) and one curved windscreen (1967 – 1979; the years as 0887p checked them, `tasks/0887/REF-vans.md`). The square one is left for later, as asked.
+- **Bodies, each with either face:** closed · crew · half and all round windows (the early bus also with eight small roof windows) · pick-up with single and crew cab on a bed of its own (flaps, slats, canvas) · camper: lifting roof down or up, fixed high roof, awning, curtains.
+- **Engine at the rear:** a power of its own in 0887a's frame, with the raised floor at the rear, the engine lid, air slots (nine pressed ones, or the later sickle) and no bonnet.
+- **Paint:** one colour or two along the dividing line · restored, well kept, faded, rusty. Badge, lamp rings and line are our own.
+- **Slots (0903a's way):** bumper, rear bumper, headlamps, badge, mirrors, grille (later face only): ten own parts beside the van's own, two or three choices a place, checked on both faces. The large van's slot list was taken from 0903c.
+- **Random** gives it seldom (weight .15 against 1 and more for the others), as private van, bus, camper or pick-up; the trades of 0887h decide where it is seen.
+
+**Compared with twelve photos of real ones, from fitted cameras, three rounds:**
+1. Stance and outline: nose too upright, roof too flat at the rear, later face 14 cm too short, arches too round, tail lamps too low – mended.
+2. Lid without its pressed hollow on the later face, bumper ends too wide, wheel housings one could look through, a box standing in the wheels, tail pipe – mended.
+3. **By a subagent that did not draw it:** 20 differences and 10 faults of the drawing. Mended: early bumpers 8 cm too high and too round, headlamps standing on a can, window rubbers twice too thick, lid corners and hollow of the early face, V-line made of straight pieces, belt like a skirt instead of a roll, hub caps too small, short wipers, hinge off its seam, later nose without its ledge, roof edge too wide over the later windscreen, sickle too narrow, fuel flap 13 cm too far forward, tail lamps; a camper cupboard through the roof, a torn tent window, the silencer through the sheet, smears over the door's rubber. Left: door handles without a hollow behind them; the roof's crown looks a little high in two photos and right in a third, and its height is the maker's.
+
+**Measured** (`tools/van_measure_classic.py`; the real numbers are worked out from the photos together, good to 10 – 20 mm):
+
+| | early | later |
+| --- | --- | --- |
+| largest difference of a pane | 21 mm | 25 mm |
+| slope of the windscreen | 0.4° | 1.3° |
+| length / width / height against the maker's | −1 / +4 / −13 mm | +2 / +18 / 0 mm |
+| triangles of the van: Close-up / Normal / Traffic / further away | 98,000 (roof windows) / 47,400 / 5,600 / 970 | – / 46,700 / 5,100 / 980 |
+| whole, the same | 124,000 / 53,700 / 7,300 / 1,300 | – / 53,000 / 6,700 / 1,300 |
+
+Outline from the front and the corners: Traffic within 20 mm, further away within 60 mm (99 % of it). From the side the later levels are up to 115 mm off in the gap over the wheels only.
+
+**Added to 0887a's frame, for any van** (`tasks/0887/VAN-API.md`, "Added with the classic van"): a type's own words and odds, a dividing line, a bed of its own, other rims, the condition of the paint.
+
+**Tests:** `tests/test_van_classic.py` (glass, sizes, limits of every body with both faces, outline from far away, nothing in the wheels' way, beds, slots, 120 random ones); `tools/van_measure.py` knows its underside.
+**Subagents:** one, the third comparison. **Sites that were blocked** (drawings, the maker's press page) were not needed: photos and the maker's published sizes were enough.
+**Model · effort:** Opus · High, right for it: the shape is new geometry throughout.
+**Open:** queues when 0883a, 0883e, 0887a, 0903a and 0887b are on `main`. 0903c (`claude/kind-lamport-3tl7ah`) also changes the list `REAL` in `tests/test_slots.py`: keep both names there.
+
 # 0887e – Chassis vans and what is built on them
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start (his OK on b, 25 Dec; a's note) · **Starts from:** `main`, then merge `claude/quirky-euler-9v0vp1` (0887a) and `claude/wonderful-davinci-0nd340` (0883g); queues when both are on `main`

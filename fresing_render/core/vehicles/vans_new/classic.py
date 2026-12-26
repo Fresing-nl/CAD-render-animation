@@ -193,7 +193,7 @@ def rubbered(s, name, look, o, wide=.005, mat="pane", bright=False, deep=None):
     o = np.asarray(o, float)
     s.pane(name, look, o, band=wide, mat=mat, back=.010, gap=.0025, edge="rubber", rubber=False, deep=deep)
     if s.near:
-        s.seam(name + " RIM", grown(o, -.001), look, out=.0055, w=.0058, deep=.012, n=200 if s.van.close else 110)
+        s.seam(name + " RIM", grown(o, -.001), look, out=.0055, w=.0058, deep=.012, n=200 if s.van.close else 72 if name == "ROOF WINDOW" else 110)
         if bright:
             s.seam(name + " TRIM", grown(o, -.004), look, out=.0072, w=.0030, mat="chrome", deep=.003)
 
