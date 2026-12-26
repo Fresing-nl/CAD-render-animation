@@ -13,6 +13,7 @@ WAREHOUSE = ("reach_truck", "order_picker", "stacker", "stacker_agv", "pallet_wa
 SPECIAL = ("side_loader", "four_way", "carried", "bent_aisle")
 SMALL = ("truck_e3", "truck_e4", "truck_ic", "truck_old")
 BIG = ("truck_mid", "truck_heavy", "truck_steel", "rough")
+POSES = (1, 2, 3, 4)                                              # random machines per kind, each a test of its own so that a job can take a share
 KINDS = WAREHOUSE + SPECIAL + SMALL + BIG
 
 
@@ -64,3 +65,20 @@ def dearest(kind):
             for level, most in (("close", 200_000), ("near", 60_000)):
                 n = sum(len(p.T) for p in parts(t, level=level))
                 assert n <= most, (size, o.id, level, n)
+
+
+def starts(kinds):
+    return [i for i, (_l, sp) in F.starts().items() if sp["design"][len("machine_"):] in kinds]
+
+
+def whole(name):
+    """What ``test_machine_frame.py`` asks of every ready machine it draws: its triangles, one size at every level, nothing hanging in the air."""
+    import test_machine_frame as T
+    T.test_triangles_and_one_size_at_every_level(name)
+    T.test_nothing_hangs_in_the_air(name)
+
+
+def stands(kind, seed):
+    """A random machine of this kind in a random pose: nothing stands in something else."""
+    import test_machine_frame as T
+    T.test_nothing_stands_in_something_else("machine_" + kind, seed, 1)
