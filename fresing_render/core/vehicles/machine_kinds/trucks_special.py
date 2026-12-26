@@ -40,6 +40,20 @@ def four_plan(g) -> Plan:
                 mounts={"hood": Mount((rear + .45, -(gh + y) / 2, D + .655), half=.25)}, exhaust=(face - .2, -gh - .15, D + .66), solids=((face, nose, (gh - .075,), .19, D - .03, False),))
 
 
+def hung(lifts, wheelbase, width, top, face, r, w, reach, often=1):
+    return Klass(f"{lifts:g}".replace(".", "_"), f"{lifts:g} t", float(lifts), {"wheelbase": wheelbase, "width": width, "top": top, "face": face, "r1": r, "w1": w, "r2": r - .006, "w2": w - .025, "reach": reach}, often)
+
+
+HUNG = (hung(2, 1.60, 2.36, 2.36, -.46, .350, .355, .85, often=2), hung(2.5, 1.727, 2.527, 2.46, -.52, .3935, .400, .90, often=4), hung(3, 1.85, 2.56, 2.52, -.55, .415, .400, .95, often=2))
+
+
+def hung_plan(g) -> Plan:
+    rear, nose = -g.wheelbase - float((g.r2 ** 2 + (g.w2 / 2 + .075) ** 2) ** .5) + .03, .27
+    gh, zd = g.width / 2 - g.w1 - .145, 2 * g.r2 + .075
+    return Plan(rear, nose, .267, .567, zd + .60, ((rear + g.face) / 2, .75), (1.0, .55), (g.face, 0.0, .2), 1.2, g.face, tool_wide=2 * gh - .16,
+                mounts={"hood": Mount((rear + .45, -.4, zd + .595), half=.25)}, exhaust=(g.face - .5, -.1, zd + .9), solids=((g.face - .4, nose, (gh - .075,), .28, g.r1 + .115, False),))
+
+
 MODULES = (
     Machine("side_loader", "Side loader", None, kind=("forklift", "Forklift"), sizes=SIDE, plan=side_plan, steers=("front",), tyres=("air",),
             has={"body": ("side_loader",), "run": ("side_wheels",), "place": ("side_cab",), "arm": ("side_mast",), "tool": ("forks",)}, usual={"size": "4", "things": ("beacon",)}, colour="RAL 1007",
@@ -51,4 +65,9 @@ MODULES = (
             about="Drives ahead and sideways: long loads lie across its two decks and go down a narrow aisle lengthways.", often=1,
             starts={"x_four_4t": ("Four-way truck, 4 t", dict(size="4", tool_long=1.15, tool_spread=.62, to_steer=0.0)),
                     "x_four_5t_pipes": ("Four-way truck, 5 t, sideways with pipes", dict(size="5", paint={"scheme": "one", "c1": "RAL 5012"}, tool_long=1.15, tool_spread=.62, tool_load="pipes", to_lift=.70, to_steer=90.0))}),
+    Machine("carried", "Carried on a lorry", None, kind=("forklift", "Forklift"), sizes=HUNG, plan=hung_plan, steers=("rear",), tyres=("air",),
+            has={"body": ("carried",), "run": ("carried_wheels",), "place": ("carried_seat",), "arm": ("carried_mast",), "tool": ("forks",)}, usual={"size": "2_5", "things": ("beacon",)}, colour="RAL 6018",
+            about="Hangs on the back of a lorry and unloads it: light, three big wheels for rough ground, a mast that slides out.", often=1,
+            starts={"x_carried_2_5t": ("Carried on a lorry, 2.5 t", dict(size="2_5", tool_long=1.2, tool_spread=.70)),
+                    "x_carried_3t": ("Carried on a lorry, 3 t, wheel behind turned across", dict(size="3", paint={"scheme": "one", "c1": "RAL 1018"}, tool_long=1.2, tool_spread=.80, to_steer=90.0, to_reach=.95, to_lift=.45))}),
 )
