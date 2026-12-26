@@ -15,7 +15,7 @@ import numpy as np
 
 from . import surroundings as sur
 from . import workshop_things as T
-from .close_kit import Form, along, arc, back, circle, front, move, noise1, oblong, right, turn
+from .close_draw import Form, along, arc, back, circle, front, move, noise1, oblong, right, turn
 
 DOWN, UP, OUT, IN = (0, 0, -1), (0, 0, 1), (0, -1, 0), (0, 1, 0)
 DRAW: dict = {}
@@ -368,7 +368,7 @@ def _cup(f, d):
                                (0.0366, 0.090), (0.0362, 0.040)], 40, sharp=50)
         f.lathe("coffee", [(0.0364, 0.058), (0.0355, 0.0572), (0, 0.0572)], 32)
         P = [(0.0385, 0, 0.078), (0.054, 0, 0.083), (0.068, 0, 0.070), (0.069, 0, 0.045), (0.056, 0, 0.026), (0.0375, 0, 0.024)]
-        from .close_kit import curve
+        from .close_draw import curve
         f.sweep("mark_white", curve(P, 6), circle(0.0036, 14, 0, 0.0062), (0, 1, 0), sharp=70)
         with f.at(front(0, -0.0403, 0.05)):
             f.box("blue_ink", 0, 0, 0, 0.022, 0.022, 0.0003, 0.0001, 1, math.pi / 4)
@@ -1086,7 +1086,7 @@ def _door(f, mat, w, h, s, handle, look):
             f.plate("steel_black", oblong(0.036, 0.158, 0.016, 7), 0.0065, 0.0022)
             f.box("dark", 0, 0.012, 0.0062, 0.021, 0.104, 0.0006, 0.0, 1, wear=0)
             P = [(0, -0.040, 0.0105), (0, -0.032, 0.0150), (0, 0.02, 0.0165), (0, 0.055, 0.0140), (0, 0.062, 0.0095)]
-            from .close_kit import curve
+            from .close_draw import curve
             f.sweep("chrome", curve(P, 5), oblong(0.0165, 0.0065, 0.003, 4), (0, 0, 1), sharp=50)
             with f.at(move(0, -0.058, 0.0062)):
                 _lock(f, 0.0082)

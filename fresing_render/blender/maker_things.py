@@ -25,6 +25,7 @@ from mathutils import Matrix, Quaternion, Vector
 from ..core import surroundings as S
 from ..core import workshop as W
 from ..core import workshop_things as T
+from . import close_up
 from . import maker_workshop as MW
 from . import props_scale as PS
 from . import surroundings as sur
@@ -268,6 +269,8 @@ def _write(name: str, key: str, levels: list, points: list | None = None):
         turn[steel:] = [p[3] for p in points]
         me.attributes.new(LOAD_ATTR, "INT", "POINT").data.foreach_set("value", which)
         me.attributes.new(TURN_ATTR, "FLOAT", "POINT").data.foreach_set("value", turn)
+        # its steel is one piece, so a picture can exchange it alone
+        me.attributes.new(close_up.PIECE, "INT", "FACE").data.foreach_set("value", np.ones(len(m.mats), np.int32))
     for k in mats:
         me.materials.append(material(k))
     me[MESH] = key
@@ -314,6 +317,11 @@ def close_mesh(q: dict, look: int, name: str | None = None):
     caller keeps it and throws it away: nothing in the project points at it."""
     from ..core import workshop_things_close as C
     from . import close_mesh as CM
+    from ..core import props_detail as P
+    prop = {"trolley": "TOOL_TROLLEY"}.get(q["kind"])
+    if prop in P.CLOSE:                                              # (the library's prop has one: the same)
+        from .close_props import make
+        return make({"kind": prop}, [])
     f = C.form(q["kind"], look, q["length"], q["depth"], q["height"], int(q.get("levels") or 0))
     return CM.mesh(name or f"FR close {q['kind']}", f, close_material)
 
@@ -323,6 +331,49 @@ def close_load(which: int, name: str | None = None):
     from ..core import workshop_things_close as C
     from . import close_mesh as CM
     return CM.mesh(name or f"FR close goods {which:02d}", C.load_form(which), close_material)
+
+
+def _close_thing(recipe: dict, have):
+    q = {"kind": recipe["kind"], "length": recipe["l"], "depth": recipe["d"], "height": recipe["h"], "levels": recipe["levels"]}
+    return close_mesh(q, recipe["look"])
+
+
+def _close_goods(recipe: dict, have):
+    return close_load(recipe["which"])
+
+
+def close_things(ob, near=None) -> list:
+    """What of an object has a Close-up form, for ``blender/close_up.py``: the thing as its mesh says it was drawn, and
+    every pallet of goods on a rack."""
+    Thing = close_up.Thing
+    me = ob.data
+    try:
+        ver, kind, look, ln, dp, hi, *more = json.loads(me.get(MESH, ""))
+    except (TypeError, ValueError):
+        return []
+    if ver != SHAPES_VERSION or kind not in T.KINDS:
+        return []
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    recipe = {"kind": kind, "look": look, "l": ln, "d": dp, "h": hi, "levels": more[0] if more else 0}
+    if LOAD_ATTR not in me.attributes:
+        return [Thing("workshop_thing", recipe, box=np.stack([co.min(0), co.max(0)]), slots=[])]
+    which, turn = np.empty(len(co), np.int32), np.empty(len(co), np.float32)
+    me.attributes[LOAD_ATTR].data.foreach_get("value", which)
+    me.attributes[TURN_ATTR].data.foreach_get("value", turn)
+    steel = co[which < 0]
+    out = [Thing("workshop_thing", recipe, box=np.stack([steel.min(0), steel.max(0)]), piece=1, slots=[])]
+    for i in np.flatnonzero(which >= 0):
+        c, s = math.cos(turn[i]), math.sin(turn[i])
+        M = np.array(((c, -s, 0, co[i][0]), (s, c, 0, co[i][1]), (0, 0, 1, co[i][2]), (0, 0, 0, 1)), float)
+        out.append(Thing("workshop_goods", {"which": int(which[i])}, M, np.array(((-0.6, -0.4, 0.0), (0.6, 0.4, 1.0))), instance=True, slots=[]))
+    return out
+
+
+# (modifiers: the goods stay on the rack when only its steel is exchanged)
+CLOSE_UP = (close_up.Source("workshop_thing", _close_thing, tag=TAG, things=close_things, modifiers=(GOODS_MOD,)),
+            close_up.Source("workshop_goods", _close_goods))
 
 
 def _load_object(i: int, near: bool):

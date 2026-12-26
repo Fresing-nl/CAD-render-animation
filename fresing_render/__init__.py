@@ -320,6 +320,8 @@ def register():
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
     from .blender import rails
     rails.register()                         # task 0904b: railway tracks, after the terrain's own handlers
+    from .blender import close_up
+    close_up.register()                      # task 0918: Close-up forms never go into a file or an undo step
     from .blender import soil
     soil.register()                          # task 0861b: the live ground's timer and handlers, after the terrain's
     from .blender import maker_scatter_view
@@ -523,6 +525,8 @@ def unregister():
     maker_coast.unregister()
     from .blender import maker_roads
     maker_roads.unregister()
+    from .blender import close_up
+    close_up.unregister()
     from .blender import rails
     rails.unregister()
     from .blender import ocean_floor

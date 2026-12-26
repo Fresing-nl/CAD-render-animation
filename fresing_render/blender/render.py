@@ -415,6 +415,8 @@ def prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
     shore_maps.sync_for_render(scene)
     from . import cameras
     cameras.update_blur(scene.camera, scene)   # the camera may have been moved by hand since
+    from . import close_up                           # task 0918: what stands close to the camera, last: at the picture's size
+    close_up.still(scene)
     from ..core import customer as outputs
     final = output_path(scene, s, "" if quality == "final" else f"_{quality}",
                         finished=outputs.is_finished("STILL", quality))
@@ -642,7 +644,11 @@ def render_still(scene, s, quality: str = "final", filepath: str | None = None,
     t0 = time.time()
     r.filepath = target
     os.makedirs(os.path.dirname(os.path.abspath(final)), exist_ok=True)
-    bpy.ops.render.render(write_still=True, scene=scene.name)
+    try:
+        bpy.ops.render.render(write_still=True, scene=scene.name)
+    finally:
+        from . import close_up
+        close_up.drop()
     final = finish_still(scene, s, target, final, watermark)
     from . import last_picture
     last_picture.ended(scene, "saved", saved_note(final), path=final)

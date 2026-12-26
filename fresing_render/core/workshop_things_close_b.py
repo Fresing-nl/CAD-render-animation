@@ -9,7 +9,7 @@ import numpy as np
 
 from . import surroundings as sur
 from . import workshop_things as T
-from .close_kit import along, back, circle, curve, front, move, noise1, oblong, right, turn
+from .close_draw import along, back, circle, curve, front, move, noise1, oblong, right, turn
 from .workshop_things_close import (IN, ITEMS, OUT, UP, _drawers, carton, draw, draws, plain, plank, shell, small_parts, tool_case)
 
 _ = IN, carton, tool_case
@@ -634,7 +634,7 @@ def _drawer_unit(f, d):
             draw(f, [s])
 
 
-# ----------------------------------------------------------------------------------- gas rack, trolley, tank (task 0155)
+# ----------------------------------------------------------------------------------- gas rack, tank (task 0155; the trolley: ``close_trolley``)
 
 def bottle(f, x, y, shoulder, words):
     """A 50 l gas bottle: foot ring, soft shoulder, neck, its cap with openings, a test stamp, a label."""
@@ -697,45 +697,6 @@ def _gas_rack(f, d):
         f.text("ink", "GAS BOTTLES", 0.022, 0, 0.05, 0.0015, most=0.17)
         f.text("ink", "NO OPEN FLAME", 0.016, 0, 0.0, 0.0015, most=0.17)
         f.text("ink", "KEEP CHAINED", 0.016, 0, -0.05, 0.0015, most=0.17)
-
-
-@draws("thing_trolley")
-def _trolley(f, d):
-    """The tool trolley of task 0155 close up: drawers with gaps and grips, ball bearing castors, a perforated side."""
-    w, dp, h0, hc, rng = 0.68, 0.46, 0.13, 0.82, f.rng
-    f.box("trolley_red", 0, 0.004, h0, w, dp - 0.008, hc, 0.010, 4, wear=0.012)
-    f.box("dark", 0, -dp / 2 + 0.0002, h0 + 0.04, w - 0.05, 0.002, hc - 0.08, 0.0003, 1, wear=0)
-    f.box("rubber", 0, 0, h0 + hc, w - 0.02, dp - 0.02, 0.012, 0.004, 3)
-    for sx in (-1, 1):                                                   # corner bumpers
-        for sy in (-1, 1):
-            f.box("rubber", sx * (w / 2 - 0.004), sy * (dp / 2 - 0.006), h0 + 0.01, 0.022, 0.022, 0.07, 0.008, 3)
-    z = h0 + hc - 0.04
-    for i, dh in enumerate((0.075, 0.075, 0.1, 0.1, 0.15, 0.2)):
-        z -= dh
-        fw, fh = w - 0.056, dh - 0.005
-        with f.at(front(0, -dp / 2 - 0.004, z + 0.0025)):
-            f.box("trolley_grey", 0, fh / 2, 0.0, fw, fh, 0.014, 0.0022, 3, mid=True)
-            from .workshop_things_close import WORDS, grip
-            with f.at(move(0, fh - 0.0235, 0.007)):
-                grip(f, fw - 0.03, words=rng.choice(WORDS))
-    with f.at(front(0.0, -dp / 2 - 0.0002, h0 + hc - 0.021)):
-        from .workshop_things_close import _lock
-        _lock(f, 0.009)
-    xs, zs = np.arange(-4, 5) * 0.038, np.arange(-6, 7) * 0.038
-    a = 0.0048
-    with f.at(np.array(((0, 0, -1, -w / 2 - 0.0012), (-1, 0, 0, 0), (0, 1, 0, h0 + hc * 0.55), (0, 0, 0, 1)), float)):
-        f.holed("trolley_grey", 0.36, 0.52, [xs, zs], [(a, a), (-a, a), (-a, -a), (a, -a)], 0.0012)
-        for sx in (-1, 1):
-            for sz in (-1, 1):
-                f.screw((sx * 0.170, sz * 0.250, 0), (0, 0, 1), 0.009)
-    path = curve_corner([(w / 2 - 0.002, -0.15, h0 + hc - 0.1), (w / 2 + 0.08, -0.15, h0 + hc - 0.1), (w / 2 + 0.08, 0.15, h0 + hc - 0.1), (w / 2 - 0.002, 0.15, h0 + hc - 0.1)], 0.03)
-    f.sweep("aluminium", path, circle(0.012, 20), sharp=70)
-    for y in (-0.15, 0.15):
-        f.lathe("trolley_grey", [(0.012, 0), (0.024, 0), (0.025, 0.002), (0.022, 0.009), (0.0125, 0.011)], 28, (w / 2, y, h0 + hc - 0.1), (9, y, h0 + hc - 0.1))
-    f.lathe("rubber", [(0.0122, 0), (0.0152, 0.002), (0.0152, 0.158), (0.0122, 0.16)], 24, (w / 2 + 0.08, -0.08, h0 + hc - 0.1), (w / 2 + 0.08, 9, h0 + hc - 0.1))
-    for x in (-w / 2 + 0.07, w / 2 - 0.07):
-        for y in (-dp / 2 + 0.07, dp / 2 - 0.07):
-            castor(f, x, y, 0.050, h0, rng.uniform(-3, 3) if x > 0 else 0.0, brake=x > 0, w=0.030)
 
 
 @draws("thing_ibc")

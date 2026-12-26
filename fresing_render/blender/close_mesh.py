@@ -1,9 +1,9 @@
-"""Close-up forms in Blender (task 0860d): the mesh of a ``core/close_kit.Form`` and what its pieces look like from 0.5 – 5 m.
+"""Close-up forms in Blender (task 0860d): the mesh of a ``core/close_draw.Form`` and what its pieces look like from 0.5 – 5 m.
 Nothing here decides when a form is made or shown: that is task 0918's.
 
 ``mesh(name, form, look)`` – ``look(key)`` gives the material of a piece's name; ``material(key, how, colour, rough, wear)``
 makes one of the looks below. They read three attributes the form brings along (``fr_place``, ``fr_edge``, ``fr_piece``;
-``core/close_kit.py`` says what they are), so nothing repeats, smears or runs across a joint, and EEVEE shows the same as
+``core/close_draw.py`` says what they are), so nothing repeats, smears or runs across a joint, and EEVEE shows the same as
 Cycles: chips sit at edges, brush marks and grain run along a piece, and no two pieces are alike.
 """
 

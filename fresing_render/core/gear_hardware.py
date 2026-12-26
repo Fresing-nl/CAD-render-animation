@@ -10,13 +10,15 @@ hexagon bolt and nut, washer, thread, rated-load plate, tag and warning stripes.
   edge an edge. The vertices stay shared, so a shell can be followed by its numbers.
 * ``Mesh.look`` says per triangle what it is made of: ``BODY``, ``FITTING`` (a bolt, a pin), ``WELD``, ``PLATE``
   (the rated-load plate), ``INK`` (its letters, the dark stripes).
-* ``lv``: ``NEAR`` (a close shot) or ``FAR`` (few triangles, the same outline).
+* ``lv``: ``NEAR`` (Normal), ``FAR`` (Light: few triangles, the same outline) or, for a picture from very near, ``CLOSE``
+  (only functions with ``@close_up``, task 0918).
 
 Sizes and where they come from: ``tasks/0825/SIZES.md``. The forms are invented, no maker's.
 """
 
 from __future__ import annotations
 
+import inspect
 import math
 from functools import lru_cache
 
@@ -24,7 +26,7 @@ import numpy as np
 
 from . import lifting_shapes as SH
 
-NEAR, FAR = 1, 2
+CLOSE, NEAR, FAR = 0, 1, 2            # (CLOSE: task 0918, ``core/gear_close``: made for a picture only)
 BODY, FITTING, WELD, PLATE, INK = range(5)
 SHARP = 38.0                       # degrees: a sharper edge than this stays an edge
 
@@ -171,7 +173,7 @@ def by_look(m: SH.Mesh) -> list:
         T = m.tris[on]
         use, T = np.unique(T, return_inverse=True)
         at = {q: (a[np.repeat(on, 3)] if q in SH.PER_CORNER else a[use]) for q, a in m.attrs.items()}
-        out.append((int(k), SH.Mesh(m.verts[use], T.reshape(-1, 3), {}, at, m.look[on])))
+        out.append((int(k), SH.Mesh(m.verts[use], T.reshape(-1, 3), {}, at, m.look[on], m.close)))
     return out
 
 
@@ -189,7 +191,25 @@ def _whole(parts) -> SH.Mesh:
 
 def _copy(m: SH.Mesh) -> SH.Mesh:
     return SH.Mesh(m.verts.copy(), m.tris.copy(), {k: np.array(p) for k, p in m.points.items()},
-                   {k: np.array(a) for k, a in m.attrs.items()}, None if m.look is None else m.look.copy())
+                   {k: np.array(a) for k, a in m.attrs.items()}, None if m.look is None else m.look.copy(), m.close)
+
+
+def close_up(fn):
+    """Task 0918: this piece has a Close-up form, ``fn(…, lv=CLOSE)``. It is never made while modelling: the pieces drawn
+    remember what they were asked for (``Mesh.close``), and ``blender/close_up`` asks again for a picture that needs it."""
+    sig, where = inspect.signature(fn), f"{fn.__module__.rsplit('.', 1)[-1]}.{fn.__name__}"
+
+    def ask(*a, **k):
+        given = sig.bind(*a, **k)
+        given.apply_defaults()
+        if given.arguments["lv"] == CLOSE:
+            return fn(*given.args, **given.kwargs)
+        m = fn(*a, **k)
+        args = [round(float(x), 5) if isinstance(x, float) else x for n, x in given.arguments.items() if n != "lv"]
+        m.close = ({"f": where, "a": args}, np.eye(4))
+        return m
+    ask.__doc__, ask.__name__, ask.__wrapped__ = fn.__doc__, fn.__name__, fn
+    return ask
 
 
 def _made_once(fn):
@@ -538,11 +558,15 @@ def _split_pin(r: float, d: float, lv: int) -> SH.Mesh | None:
     return SH.join(*out)
 
 
+@close_up
 @_made_once
 def shackle(pin: float, jaw: float, inside: float, bar_d: float, style: str = "bow", pin_kind: str = "safety",
             lv: int = NEAR) -> SH.Mesh:
     """A forged shackle (m): one round bar bent to a bow, its ends forged flat round the pin; a safety bolt with a
     hexagon nut and a split pin, or a screw pin with a collar and an eye. The frame of ``lifting_shapes.shackle``."""
+    if lv == CLOSE:
+        from . import gear_close
+        return gear_close.shackle(pin, jaw, inside, bar_d, style, pin_kind)
     near = lv == NEAR
     b = bar_d / 2
     eye = EYE * pin                                                  # the eyes' radius

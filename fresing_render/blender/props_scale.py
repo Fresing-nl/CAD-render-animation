@@ -116,6 +116,16 @@ def rebuild(ob) -> None:
     ensure_modifier(ob)
 
 
+_BY_HAND = {"CLOSE": MODES["DETAILED"], "NORMAL": MODES["DETAILED"], "LIGHT": MODES["LIGHT"]}
+
+
+def hold_normal(ob) -> None:
+    """Normal whatever the distance, until ``ensure_modifier`` (task 0918: nothing changes within a shot of a film)."""
+    mod = ob.modifiers.get(MODIFIER)
+    if mod is not None and mod.node_group is not None:
+        _set(mod, mod.node_group, "Mode", MODES["DETAILED"])
+
+
 def ensure_modifier(ob, scene=None) -> None:
     mod = ob.modifiers.get(MODIFIER)
     if mod is None:
@@ -125,7 +135,8 @@ def ensure_modifier(ob, scene=None) -> None:
         mod.node_group = ng
     s = (scene or bpy.context.scene).fresing if (scene or bpy.context.scene) is not None else None
     if s is not None:
-        _set(mod, ng, "Mode", MODES.get(s.props_detail, 0))
+        own = _BY_HAND.get(getattr(ob, "fresing_detail", "AUTO"))      # task 0918: this thing's own choice
+        _set(mod, ng, "Mode", MODES.get(s.props_detail, 0) if own is None else own)
         _set(mod, ng, "Distance", float(s.props_far))
 
 
