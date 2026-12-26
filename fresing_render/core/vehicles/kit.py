@@ -214,6 +214,7 @@ class Model:
     warp: object = None                                     # points of the skin -> where they are after a stretch
     made: bool = False                                      # drawn for its level already: nothing is left out or thinned any more
     seen: list = None                                       # parts the far shape takes its colours from instead of ``parts``: the whole cab's, when some of them are drawn elsewhere
+    look: list = field(default_factory=list)                # what the far shape's picture is taken of, when that is not its parts
 
 
 def join(parts, name=None, mat=None, node=None):

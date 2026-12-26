@@ -590,10 +590,10 @@ def _add_parts(scene, sp, lib, col, name):
                 ob.location = Vector(pivots[node]) + Vector(far) * at[node]
             else:
                 ob.rotation_euler = turned(how, far, at[node])
-    for node, d in doors.items():                                                      # a tailgate goes along with the body it hangs on
-        if d.get("on") in obs and node in obs:
-            obs[node].parent = obs[d["on"]]
-            obs[node].location = Vector(pivots[node]) - Vector(pivots[d["on"]])
+    for node, on in {**{n: d.get("on") for n, d in doors.items()}, **meta.get("on", {})}.items():       # a tailgate goes along with the body it hangs on, a wheel with its half of the bus
+        if on in obs and node in obs:
+            obs[node].parent = obs[on]
+            obs[node].location = Vector(pivots[node]) - Vector(pivots[on])
     return root
 
 
@@ -820,10 +820,11 @@ def rig(root) -> dict:
     meta = meta_of(lib)
     uid = {o[PART]: o[build.PROP_UID] for o in _own_objects(root)}
     axles, more = [], truck_rig.suspension(sp, uid)
-    for i, a in enumerate(meta["axles"]):
+    own = [a for a in meta["axles"] if not set(a["wheels"].values()) & set(meta.get("on", {}))]      # (a bus that bends: its front half; the others follow, ``bus_frame.for_drive``)
+    for i, a in enumerate(own):
         sides = {s: {"wheel": {"parts": [uid[w]], "at": [a["x"], a["y"] if s == "L" else -a["y"], a.get("up") or a["r"]], "r": a["r"], "w": a["w"], "axis": [0, 1, 0], "twin": a["twin"]}}
                  for s, w in a["wheels"].items()}
-        axles.append({"name": "Front" if i == 0 else "Rear" if len(meta["axles"]) == 2 else f"Axle {i + 1}", "steered": a["steered"], "suspension": "SIMPLE", "sides": sides})
+        axles.append({"name": "Front" if i == 0 else "Rear" if len(own) == 2 else f"Axle {i + 1}", "steered": a["steered"], "suspension": "SIMPLE", "sides": sides})
         if more:                                                      # a truck put together from modules: its axles, knuckles, dampers
             truck_rig.onto(axles[-1], more[i])
     out = {"format": 1, "name": root.name, "max_steer": math.radians(40), "axles": axles}

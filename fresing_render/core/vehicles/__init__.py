@@ -11,6 +11,7 @@
   vans: ``van_frame.py`` ``van_space.py`` and ``van_base/`` ``van_bodies/`` ``van_fit/`` ``van_people/`` ``vans_new/`` ``vans_first/`` (``tasks/0887/VAN-API.md``)
   trailers: ``trailer_frame.py`` ``trailer_space.py`` and the modules in ``trailer_chassis/`` ``trailer_extras/``
   ``trailer_bodies/`` ``trailer_loads/`` (``tasks/0884/TRAILER-API.md``)
+- buses: ``bus_frame.py`` ``bus_space.py`` and the modules in ``buses/`` (the types) ``bus_parts/`` ``bus_inside/`` (``tasks/0888/BUS-API.md``)
 - ``designs/``  one file per design = the whole look of one vehicle: what a kind's choices are made with
 
 **A new kind is a line** ``KINDS = (Kind(...),)`` in a file of this package, **a new design a line** ``DESIGN = Design(...)`` in a file of its
@@ -22,7 +23,7 @@ import importlib
 import os
 import re
 
-from . import paint, spec, trailer_frame, truck_frame, van_frame                                             # noqa: F401
+from . import bus_frame, paint, spec, trailer_frame, truck_frame, van_frame                                             # noqa: F401
 from .spec import Field, Number, Several, change, change_said, design, design_of, designs_of, entry, field_of, fields, get, kinds, listed, new, options, problems, random_spec, read, title, trailers, value, version_now, why_not, write    # noqa: F401
 
 _LINE = {what: re.compile(rf"^{what}\s*[:=]", re.M) for what in ("KINDS", "DESIGN")}
@@ -55,4 +56,7 @@ for _d in truck_frame.designs():                    # a cab is a design of the k
     spec.register_design(_d)
 van_frame.SHELF.load()
 for _d in van_frame.designs():                      # a van type is a design of the kind "van"
+    spec.register_design(_d)
+bus_frame.SHELF.load()
+for _d in bus_frame.designs():                      # a bus type is a design of the kind "bus"
     spec.register_design(_d)

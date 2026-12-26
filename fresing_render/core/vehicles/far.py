@@ -114,7 +114,7 @@ def shell(m: Model, limit: int, wheel: float = 0.0):
 
 def far(m: Model, parts, lamp_room: int, wheel: float = 0.0):
     """``wheel`` = the radius when it is one wheel. -> dict of arrays: points and normals of the corners, their places in the picture, the two pictures."""
-    (col, msk), views, lo = picture(parts)
+    (col, msk), views, lo = picture(m.look or parts)
     P, N = shell(m, LIMIT - lamp_room, wheel)
     H, W = col.shape[:2]
     f = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
