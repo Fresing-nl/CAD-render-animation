@@ -1,0 +1,34 @@
+{
+ "ctv_axe_bows_2": [
+  ["Length over all, with the bow fender", 26.8, 26.86],
+  ["Beam over all, with the fenders", 10.5, 10.7],
+  ["Deepest point, at the bow", 2.2, 2.2],
+  ["Aft deck, over the water", 2.55, 2.55],
+  ["Foredeck, over the water", 3.57, 3.57],
+  ["House, aft wall", 2.0, 2.0],
+  ["House, front at the deck", 14.9, 14.9],
+  ["House, breadth", 7.56, 7.56]
+ ],
+ "landing_craft_2": [
+  ["Length of the hull", 21.7, 21.8],
+  ["Beam, moulded", 7.5, 7.5],
+  ["Draught", 1.55, 1.55],
+  ["Deck, over the water", 0.92, 0.93],
+  ["House, aft wall", 1.3, 1.25],
+  ["House, front of the low part", 6.5, 6.45],
+  ["House, breadth", 2.85, 2.7],
+  ["Roof of the wheelhouse, foremost point", 7.6, 7.62],
+  ["Roof of the wheelhouse, top over the water", 6.0, 6.02],
+  ["Side windows from, over the water", 4.2, 4.34],
+  ["Side windows to, over the water", 5.4, 5.5],
+  ["Ramp raised, tip from the stern", 23.0, 23.24],
+  ["Ramp raised, tip over the water", 4.0, 4.02],
+  ["Ramp down, tip from the stern", 28.0, 27.83],
+  ["Ramp down, tip under the water", 1.0, 1.09],
+  ["Ramp, breadth", 3.1, 3.18]
+ ],
+ "crew_small_waterplane": [
+  ["Length without the bow platform", 25.0, 24.7],
+  ["Beam", 10.6, 10.62]
+ ]
+}

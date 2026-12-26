@@ -122,7 +122,7 @@ def body(b):
     P = [(X(f) if f > 0 else X(0) - 1, z) for f, z in TOP]
     M = M ^ H.side_prism([(X(0) - 1, -9), (X(22) + 1, -9), (X(22) + 1, 2.27), *P[::-1]], -big, big)
     # the deck inside it, open to the bow between the cheeks of the ramp
-    lift = lambda z0, d: H.prism(b.outline(1, d), z0, 9)                                             # noqa: E731
+    lift = lambda z0, d: H.prism(b.outline(2, d), z0, 9)                                             # noqa: E731
     g = b.gate
     well = lift(DECK, .085) - S.box((X(19.72), 99), (g + .10, big), (0, 1.80)) - S.box((X(19.72), 99), (-big, -g - .10), (0, 1.80))
     well = well - S.box((X(20.95), 99), (g + .001, big), (0, 9)) - S.box((X(20.95), 99), (-big, -g - .001), (0, 9))
@@ -277,7 +277,7 @@ UP = 63.0                                                  # raised, it leans fo
 
 
 def leaf(L, w0, w1, node, bars=0.0, name="RAMP"):
-    """A ramp's leaf along +x from its hinge, its upper side at z 0: plate with grip bars, girders under it, ``bars`` = how much of its far end is open
+    """(In the hull's colour by "tube": "hull" is painted by the height over the water.) A ramp's leaf along +x from its hinge, its upper side at z 0: plate with grip bars, girders under it, ``bars`` = how much of its far end is open
     between upright bars, to look through it when it is raised. ``w0`` and ``w1`` = half its breadth at both ends."""
     t, h = .012, .15
     solid = L * (1 - bars)
@@ -288,24 +288,24 @@ def leaf(L, w0, w1, node, bars=0.0, name="RAMP"):
         for x in (solid * .40, solid * .62):
             for y in (-.28, .28):
                 cs = cs - m3.CrossSection([ccw(rounded([(x - .16, y * w0 - .06), (x + .16, y * w0 - .06), (x + .16, y * w0 + .06), (x - .16, y * w0 + .06)], .055, by(5, 2, 1)))])
-    out = [part(name + " PLATE", "hull", *H.arrays(cs.extrude(t).translate([0, 0, -t])), 30, node)]
+    out = [part(name + " PLATE", "tube", *H.arrays(cs.extrude(t).translate([0, 0, -t])), 30, node)]
     for s in (-1, 1):                                                                                     # side girders, deeper at the hinge
         M = H.side_prism([(0, 0), (L, 0), (L, -h * .55), (L * .3, -h), (0, -h)], -.045, .045)
         a = math.atan2(s * (w1 - w0), L)
         R = E([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1.]])
         V, T = H.arrays(M)
-        out.append(part(name + " SIDE", "hull", V @ R.T + [0, s * (w0 - .045), .012], T, 30, node))
+        out.append(part(name + " SIDE", "tube", V @ R.T + [0, s * (w0 - .045), .012], T, 30, node))
     if light():
-        out.append(box(name + " BACK", "hull", (L, 2 * min(w0, w1) - .1, h * .5), (L / 2, 0, -h * .32), 0, node, 0))
+        out.append(box(name + " BACK", "tube", (L, 2 * min(w0, w1) - .1, h * .5), (L / 2, 0, -h * .32), 0, node, 0))
         return out
     n = max(2, int(round(2 * w0 / .62)))
-    out += [box(name + " GIRDER", "hull", (L - .04, .018, h - .05), (L / 2, y, -(h - .05) / 2 - .010), .003, node, 0) for y in np.linspace(-w0 + .5, w0 - .5, n)]
+    out += [box(name + " GIRDER", "tube", (L - .04, .018, h - .05), (L / 2, y, -(h - .05) / 2 - .010), .003, node, 0) for y in np.linspace(-w0 + .5, w0 - .5, n)]
     m = max(2, int(round(solid / .55)))
-    out += [box(name + " GIRDER", "hull", (.07, 2 * half(x) - .1, .09), (x, 0, -.058), .006, node, 0) for x in np.linspace(.12, solid - .06, m + 1)]
-    out += [box(name + " GRIP", "hull", (.028, 2 * half(x) - .16, .022), (x, 0, .010), .004, node, 0) for x in np.arange(.14, solid - .05, by(.20, .28, 1))]
+    out += [box(name + " GIRDER", "tube", (.07, 2 * half(x) - .1, .09), (x, 0, -.058), .006, node, 0) for x in np.linspace(.12, solid - .06, m + 1)]
+    out += [box(name + " GRIP", "tube", (.028, 2 * half(x) - .16, .022), (x, 0, .010), .004, node, 0) for x in np.arange(.14, solid - .05, by(.20, .28, 1))]
     if bars:
-        out += [box(name + " BAR", "hull", (L - solid, .032, .085), ((L + solid) / 2, y, -.045), .006, node, 0) for y in np.linspace(-half(L) + .17, half(L) - .17, max(5, int(round(2 * w0 / .21))))]
-        out += [box(name + " BAR", "hull", (.07, 2 * half(x) - .08, .10), (x, 0, -.055), .010, node, 0) for x in (solid + (L - solid) * .5,)]
+        out += [box(name + " BAR", "tube", (L - solid, .032, .085), ((L + solid) / 2, y, -.045), .006, node, 0) for y in np.linspace(-half(L) + .17, half(L) - .17, max(5, int(round(2 * w0 / .21))))]
+        out += [box(name + " BAR", "tube", (.07, 2 * half(x) - .08, .10), (x, 0, -.055), .010, node, 0) for x in (solid + (L - solid) * .5,)]
     out.append(cyl(name + " TIP", "steel", (L, -w1, -.045), (L, w1, -.045), .045, by(14, 8, 5), node))
     out += [box(name + " SIDE LINE", "signal", (solid - .1, .07, .003), (solid / 2, s * (half(solid / 2) - .16), .0025), .0005, node, 0) for s in (-1, 1)] if abs(w1 - w0) < .02 else []
     return K.boxed(out)
@@ -332,7 +332,7 @@ def ramp(b, up, parts, moves, pose):
     if not light():
         for s in (-1, 1):                                                                                 # the drives in the hinge, eyes for the lifting chains
             got += [cyl("RAMP HINGE", "steel", (0, s * w * q - .09, -.075), (0, s * w * q + .09, -.075), .055, by(16, 9, 5), "beach_ramp") for q in (.12, .48)]
-            got += [box("RAMP EYE", "hull", (.16, .024, .17), (first * .82, s * (w - .13), .07), .02, "beach_ramp", 0)]
+            got += [box("RAMP EYE", "tube", (.16, .024, .17), (first * .82, s * (w - .13), .07), .02, "beach_ramp", 0)]
             y = s * (w * .82)
             parts += [cyl("RAMP DRIVE", "gear", at + [0, y - .20, -.075], at + [0, y + .20, -.075], .105, by(22, 12, 6), bevel=.012), cyl("RAMP DRIVE", "steel", at + [0, y - .235, -.075], at + [0, y + .235, -.075], .070, by(18, 9, 5))]
             parts += [box("RAMP DRIVE FOOT", "gear", (.16, .30, .10), at + [-.10, y, -.12], .01)]
@@ -383,13 +383,13 @@ def marks(b, name, port, parts, tree):
     X = b.X
     for s in (1, -1):
         zone = lambda f, z: F.on_side(tree, X(f), z, s)                                               # noqa: E731, B023
-        parts += K.letters(name, .32 * min(1.0, shares(b.L)[1]), zone(17.25, 1.42), "mark", "NAME")
+        parts += K.letters(name, .32 * min(1.0, shares(b.L)[1]), zone(17.25, 1.42), "mark", "NAME", off=.012)
         parts += F.draught_marks(tree, X(1.6), -1.50, 1.0, s) + F.draught_marks(tree, X(17.0), -1.50, 1.0, s)
         ring = [(.14 * math.cos(a), .14 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)]          # her load line's ring
         c = zone(10.2, .30)
         out = m3.CrossSection([ccw(E(ring))]) - m3.CrossSection([ccw(E(ring) * .80)])
         parts += K._laid(c, out, "mark", .003, "MARKING", .3) + K.patch(c, [(-.21, -.014), (.21, -.014), (.21, .014), (-.21, .014)], "mark", .004)
-    parts += K.letters(name, .24, F.on_stern(tree, 0, 1.44), "mark", "NAME") + K.letters(port, .15, F.on_stern(tree, 0, 1.12), "mark", "NAME")
+    parts += K.letters(name, .24, F.on_stern(tree, 0, 1.44), "mark", "NAME", off=.012) + K.letters(port, .15, F.on_stern(tree, 0, 1.12), "mark", "NAME", off=.012)
 
 
 #: the crew: at sea or at the quay, and with the ramp down on the beach
@@ -487,7 +487,7 @@ def _hull_far(v):
     x0, x1, w, z0, z1 = ramp_box(f.b, f.up, v.ramp)
     a = math.atan2(z1 - z0 - .6, x1 - x0 - .4) if v.ramp == "up" else -math.radians(ramp_sizes(f.b, f.draught)[2])
     L = ramp_sizes(f.b, f.draught)[0] if v.ramp == "up" else sum(ramp_sizes(f.b, f.draught)[:2])
-    p = box("RAMP", "hull", (L, 2 * w - .1, .2), (L / 2, 0, -.1), 0)
+    p = box("RAMP", "tube", (L, 2 * w - .1, .2), (L / 2, 0, -.1), 0)
     return [p.moved(E([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]]), (f.b.X(GATE) + .06, 0, f.up(DECK) - .02))]
 
 
@@ -736,7 +736,7 @@ def _rooms(v):
     D, up, hw, o = b.D, b.up, b.hw, b.off
     back = max(b.long, BACK)
     y0, y1 = sorted((b.y(hw), b.y(hw + .84)))
-    top = up + 2.775 + 1.55 + (2.1 if v.mast != "short" else .9) + .55
+    top = up + 2.775 + max(1.55 + (2.1 if v.mast != "short" else .9) + .55, 3.5)                       # (the aerials are higher than a short mast)
     return ((D(b.long + .35), D(-.22), o - hw - .12, o + hw + .12, 0, up), (D(back + .14), D(3.1), o - hw - .12, o + hw + .12, up, up + 3.3), (D(4.2), D(3.18 - up * .64 - .16), y0, y1, 0, up + 1.15),
             (D(3.62), D(-1.32), o - hw - .42, o + hw + .42, up, up + 3.45), (D(3.5), D(1.0), o - hw - .1, o + hw + .1, up + 3.4, top), (D(back + .1), D(back - .9), o - hw, o + hw, 0, up + 1.2))
 

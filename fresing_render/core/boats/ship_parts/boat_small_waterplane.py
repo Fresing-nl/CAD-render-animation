@@ -256,11 +256,11 @@ def marks(b, name, port, parts, tree):
     X = b.X
     for s in (1, -1):
         zone = lambda f, z: F.on_side(tree, X(f), z, s)                                               # noqa: E731, B023
-        parts += K.letters(name, .44, zone(19.2, 2.0), "mark", "NAME") + [q for u in (-.60, .60) for q in K.hazard(zone(b.F(X(3.7) + u), 2.0), .58, .96, .16)]
+        parts += K.letters(name, .44, zone(19.2, 2.0), "mark", "NAME", off=.012) + [q for u in (-.60, .60) for q in K.hazard(zone(b.F(X(3.7) + u), 2.0), .58, .96, .16)]
         parts += F.draught_marks(tree, X(21.7), -2.55, .4, s) + F.draught_marks(tree, X(4.4), -2.55, .4, s)
         for f in (7.6, 12.0):
             parts += port_light(zone(f, 2.02), .52, .24)
-    parts += K.letters(name, .24, F.on_stern(tree, 0, 2.42), "mark", "NAME") + K.letters(port, .15, F.on_stern(tree, 0, 2.10), "mark", "NAME")
+    parts += K.letters(name, .24, F.on_stern(tree, 0, 2.42), "mark", "NAME", off=.012) + K.letters(port, .15, F.on_stern(tree, 0, 2.10), "mark", "NAME", off=.012)
 
 
 CREW = ((((24.5, .10, DECK, 0), (22.9, 1.7, DECK, 0)), "STANDING", 1.82, 0), (((20.6, -1.7, DECK, 40), (17.9, -2.2, DECK, 20)), "WALKING", 1.76, 2), (((2.6, .8, DECK, 170), (12.2, 4.3, DECK, 90)), "STANDING", 1.75, 3))
@@ -639,7 +639,7 @@ def _tail(v):
 
 
 def _tail_rooms(v):
-    return tuple((x - 1.35, x + .2, y - r, y + r, z - r, top) for x, y, z, r, top in v.spots)
+    return tuple((x - 1.35, x + .2, y - r, y + r, z - r, top + .25) for x, y, z, r, top in v.spots)
 
 
 SHIPS = (22, 28)

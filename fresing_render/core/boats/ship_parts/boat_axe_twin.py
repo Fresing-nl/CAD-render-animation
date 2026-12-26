@@ -167,7 +167,9 @@ LINES = (
     ((0, 5.18, 1.36), (6, 5.24, 1.37), (10.5, 5.20, 1.43), (14.9, 4.96, 1.60), (18.6, 4.55, 1.95), (22.4, 4.05, 2.42), (STEM, 3.68, 2.90)),
     ((0, 4.98, .02), (6, 4.98, .02), (11, 4.86, .02), (15, 4.58, .02), (19, 4.22, .02), (22.5, 3.91, .02), (24.8, 3.71, .02), (STEM, 3.625, .02)),
     ((0, 4.74, -.60), (5, 4.72, -.68), (10, 4.50, -.76), (16, 4.15, -.84), (22, 3.78, -.92), (STEM, 3.62, -1.0)),
+    ((0, 4.150, -0.64), (3.6, 4.100, -0.77), (5.6, 3.960, -1.04), (8.6, 3.900, -1.38), (15, 3.840, -1.73), (20.5, 3.780, -1.98), (24.6, 3.715, -2.10), (25.7, 3.670, -2.09), (25.92, 3.620, -1.98)),
     ((0, MID, -.66), (3.6, MID, -.80), (5.6, MID, -1.12), (8.6, MID, -1.48), (15, MID, -1.84), (20.5, MID, -2.10), (24.6, MID, -2.20), (25.7, MID, -2.19), (25.92, MID, -2.08)),
+    ((0, 3.050, -0.64), (3.6, 3.100, -0.77), (5.6, 3.240, -1.04), (8.6, 3.300, -1.38), (15, 3.360, -1.73), (20.5, 3.420, -1.98), (24.6, 3.485, -2.10), (25.7, 3.530, -2.09), (25.92, 3.580, -1.98)),
     ((0, 2.46, -.60), (5, 2.48, -.68), (10, 2.70, -.76), (16, 3.05, -.84), (22, 3.42, -.92), (STEM, 3.58, -1.0)),
     ((0, 2.26, .02), (6, 2.26, .02), (11, 2.38, .02), (15, 2.62, .02), (19, 2.98, .02), (22.5, 3.29, .02), (24.8, 3.49, .02), (STEM, 3.575, .02)),
     ((0, 2.10, .74), (6, 2.10, .74), (11, 2.20, .80), (15, 2.34, .92), (19, 2.56, 1.12), (22.5, 2.86, 1.36), (24.8, 3.10, 1.62), (STEM, 3.30, 1.86)),
@@ -745,8 +747,8 @@ def under(b, parts):
     y = b.Y(MID)
     for s in (1, -1):
         for u in np.linspace(-.18, .18, 4):
-            for k, d in ((4, -.02), (6, .02)):
-                (y0, z0), (y1, z1), h = b.on(k, 22.6 + u), b.on(5, 22.6 + u), math.sqrt(.27 ** 2 - u * u) + .004
+            for k, n, d in ((4, 5, -.02), (8, 7, .02)):
+                (y0, z0), (y1, z1), h = b.on(k, 22.6 + u), b.on(n, 22.6 + u), math.sqrt(.27 ** 2 - u * u) + .004
                 P = [(X(22.6) + u, s * (float(np.interp(-q, (-z0, -z1), (y0, y1))) + d), q) for q in (-1.35 - h, -1.35 + h)]
                 parts.append(tube("THRUSTER BARS", "steel", P, .010, by(6, 4, 3)))
         with kit.at_level("light"):
@@ -769,14 +771,14 @@ def marks(b, name, port, parts, tree):
         for x in np.arange(X(7.6), X(14.6), 2.02):
             f = float(np.interp(x, X(np.linspace(5, 20, 61)), np.linspace(5, 20, 61)))
             parts += K.patch(zone(f, 2.72), rounded([(-.30, -.065), (.30, -.065), (.30, .065), (-.30, .065)], .06, by(6, 3, 1)), "dark", .003)
-        parts += K.letters(name, .42, zone(18.8, 2.75), "mark", "NAME")
+        parts += K.letters(name, .42, zone(18.8, 2.75), "mark", "NAME", off=.012)
         parts += F.draught_marks(tree, X(24.9), -2.15, 1.5, s) + F.draught_marks(tree, X(.6), -1.75, .5, s)
         ring = [(.15 * math.cos(a), .15 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)]       # the mark over a thruster
         parts += K.patch(zone(22.6, .72), ring, "mark", .003)
         for a in (45, 135):
             u, v = math.cos(math.radians(a)), math.sin(math.radians(a))
             parts += K.patch(zone(22.6, .72), [(.12 * u - .02 * v, .12 * v + .02 * u), (-.12 * u - .02 * v, -.12 * v + .02 * u), (-.12 * u + .02 * v, -.12 * v - .02 * u), (.12 * u + .02 * v, .12 * v - .02 * u)], "hull", .006)
-    parts += K.letters(name, .24, F.on_stern(tree, 0, 2.10), "mark", "NAME") + K.letters(port, .15, F.on_stern(tree, 0, 1.78), "mark", "NAME")
+    parts += K.letters(name, .24, F.on_stern(tree, 0, 2.10), "mark", "NAME", off=.012) + K.letters(port, .15, F.on_stern(tree, 0, 1.78), "mark", "NAME", off=.012)
 
 
 B0, A0 = FORE, AFT
@@ -843,7 +845,7 @@ class AxeBows(Form):
             with kit.at_level("near" if fine[1] >= 60 else "light"):
                 return self.up.solid(body(self.b))
         b = self.b                                                     # from a few hundred metres away
-        two = [[tuple(q) for q in (L[0], L[len(L) // 2], L[-1])] if len(L) > 2 else L for L in (b.lines[k] for k in (0, 1, 3, 5, 7, -1))]
+        two = [[tuple(q) for q in (L[0], L[len(L) // 2], L[-1])] if len(L) > 2 else L for L in (b.lines[k] for k in (0, 1, 3, 6, 9, -1))]
         with kit.at_level("light"):
             return self.up.solid(K.shell(two, 3) - S.box((-99, b.X(FRONT)), (-20, 20), (AFT, 9)))
 

@@ -9,6 +9,6 @@ DESIGN = start(Type(
     usual={"hull": "beach_ramp_hull", "house": "side_wheelhouse", "house_front": lambda L: ASTERN * shares(L)[0] + house_long(L) - L / 2, "funnel": "none", "deck": "none", "drive": "shafts", "load": "deck_vans",
            "cranes": lambda L: (CRANE,) if L > 18 else (), "stands": ()},
     often={"hull": {"beach_ramp_hull": 1}, "house": {"side_wheelhouse": 1}, "deck": {"none": 1}, "funnel": {"none": 1}, "drive": {"shafts": 1}, "load": {"none": 1, "deck_vans": 2, "work_container": 2, "boxes": 1, "gear": 1}},
-    sets={"cranes": (((), 1), ((CRANE,), 2)), "stands": (((), 3), (("crate_row",), 1))},
+    sets={"cranes": (((), 1), ((CRANE,), 2))},
     slim=(2.4, 5.0), flat=(3.5, 7.0), free=.25, vessel="PSV", knots=10, weight=2, offered=False, scheme="BLUE", whole=(200000, 80000, 8000),
     about="A flat boat that runs up a beach: a ramp at the bow, room for vehicles, crates and a container, the wheelhouse high up aft."))
