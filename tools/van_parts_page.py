@@ -34,7 +34,7 @@ PLACES = {
 }
 # with 0887f's bars and rear things: made in a copy that holds its ``van_fit`` (they are not on this branch)
 BARS = (("bar_a", "bumper=bumper_grey, at_front=bar @ nose", "Grey bumper, tube before the grille"), ("bar_b", "bumper=bumper_painted, at_front=bar_low @ nose", "Painted, low tube"), ("bar_c", "bumper=bumper_step, at_front=bar @ nose", "With a step, tube before the grille"),
-        ("bar_d", "four bumper=bumper_four, at_front=guard @ nose", "Skid plate, full guard with winch"))
+        ("bar_d", "four, bumper=bumper_four, at_front=guard @ nose", "Skid plate, full guard with winch"))
 e = html.escape
 
 
