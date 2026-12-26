@@ -231,9 +231,13 @@ def slide_oil(m, x, B, S):
     m.put("slide_lines", {"long": L, "wide": w, "scale": s, "back": back}, x, on="stick_box")
     m.put("slide_ends", {"long": S, "wide": beam["wide"], "scale": s, "back": back}, x, on="stick")
     a, b = loop_ends(L, back, s, w)
+    if any(q in dict(m.v.n) for q in ("boom_wide", "leg")):           # from the block between the plates that hold the boom; on a plain one from the deck beside its foot
+        start, way = lambda q: m.at(m.x - .32 * s, -.16 * s, q * .15 * s), (-.12, 0, 1)
+    else:
+        start, way = lambda q: m.at(m.x - .14 * s - min(.08, .4 * max(s - 1, 0)), .24 * s + .13, q * .10 * s), (.4, 0, 1)
     ram = next(c for c in m.rams if c.id == "curl")
     for j, q in enumerate(BOTH):
-        m.lines += [hose(f"boom_hose_{j + 1}", "Hose to the boom", m.base, (m.base, m.at(m.x - .32 * s, -.16 * s, q * .15 * s)), (-.12, 0, 1), ("boom", m.at(m.x + .47 * k, .584 * s, q * .15 * s)), (-1, 0, -.75), .020 * max(s, .5), 1.05),
+        m.lines += [hose(f"boom_hose_{j + 1}", "Hose to the boom", m.base, (m.base, start(q)), way, ("boom", m.at(m.x + .47 * k, .584 * s, q * .15 * s)), (-1, 0, -.75), .020 * max(s, .5), 1.05),
                     hose(f"stick_hose_{j + 1}", "Hose to the stick", "boom", ("boom", m.at(x - .62 * s, .155 * s, q * (v["wide"] / 2 + .035 * s))), (1, 0, .35), ("stick_box", m.at(x + .445 * s, .26 * s, q * (w / 2 + .045 * s))), (-.25, 0, 1), .0195 * max(s, .5), 1.08),
                     hose(f"slide_hose_{j + 1}", "Hose to the stick's inner box", "stick_box", ("stick_box", m.at(x + a[0], a[2], q * a[1])), (0, q * .12, 1), ("stick", m.at(x + b[0], b[2], q * b[1])), (-.45, q * .15, 1), .0165 * max(s, .5), 1.0),
                     D.on_barrel(hose(f"curl_hose_{j + 1}", "Hose to the bucket's cylinder", "stick", ("stick", m.at(x + back + .085 * s, .590 * s, q * b[1])), (-.2, 0, 1), (D.BARREL, (1.9 * ram.r, q * .30 * ram.r, 1.0 * ram.r)), (0, q * .5, 1), .0135 * max(s, .5), 1.12), ram)]
@@ -538,7 +542,7 @@ def slide_ends(v):
         y = q * b[1]
         out += few(rbox("HOSE BLOCK", "blackpaint", (.052 * s, .040 * s, .060 * s), (b[0], q * .115 * s, b[2] - .025 * s), .004, 1))
         out += X.pipe([(b[0] + .025 * s, y, b[2] - .03 * s), (b[0] + .10 * s, y, b[2] - .03 * s), (xf + .075 * s, y, .50 * s), (xf + .085 * s, y, .585 * s)], .011 * s, .035 * s)
-        x, z = L - .535 * s, 0.0                                       # two couplings with their caps, a tap before them
+        x, z = L - .535 * s, -.055 * s                                       # two couplings with their caps, a tap before them
         out.append(rbox("VALVE BLOCK", "blackpaint", (.100 * s, .042 * s, .066 * s), (x, q * (h + .021 * s), z), .004 if K.close() else 0, 1 if K.close() else 0))
         for dz in (-.018, .018):
             a = np.array([x + .050 * s, q * (h + .023 * s), z + dz * s])

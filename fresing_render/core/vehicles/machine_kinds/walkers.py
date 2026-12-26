@@ -18,10 +18,12 @@ def walker(g):
     x, _y, z = pins(g.wheelbase, g.width, g.r1, g.leg)
     mid = -g.wheelbase / 2
     k = g.leg
+    half = 1.20 * k                                                   # the upper part's half width: the same whether the legs stand narrow or wide, and so is the boom's place on it
+    arm = (p.arm[0], round(p.arm[1] + half - .48 * g.width, 6), p.arm[2])
     seat, room = (mid + .45, .70), (1.70, 1.0)                        # the cab reaches from behind the boom's foot over its cylinders: a man needs as much room as in a large one
     mounts = {"back": Mount((mid - 1.44 * k, 0.0, g.floor + .30 * k), (-1, 0, 0), .3), "hood": Mount((mid - .85 * k, .30 * k, g.floor + .85 * k), (0, 0, 1), .2)}
-    return replace(p, seat=seat, room=room, deck=g.floor + .93 * k, mounts=mounts, exhaust=(mid - .72 * k, -.66 * k, g.floor + .93 * k), flap=(mid - 1.15 * k, mid - .47 * k, g.width * .48, g.floor + .32 * k, g.floor + .79 * k), nose=mid + x, under=z - .17 * g.leg, legs=((mid + x - .2, mid + x + .2), (mid - x - .2, mid - x + .2)), leg_z=z, 
-                   solids=((mid - x - .1, mid + x + .1, .20 * g.width + .1, z - .17 * g.leg, g.floor, False), (g.rear, mid + 1.08 * k, g.width * .48, g.floor, g.floor + .93 * k, True), (seat[0] - room[0] / 2, seat[0] + room[0] / 2, g.width * .48, p.floor, g.top, True)))
+    return replace(p, arm=arm, seat=seat, room=room, deck=g.floor + .93 * k, mounts=mounts, exhaust=(mid - .72 * k, -.66 * k, g.floor + .93 * k), flap=(mid - 1.15 * k, mid - .47 * k, half, g.floor + .32 * k, g.floor + .79 * k), nose=mid + x, under=z - .17 * g.leg, legs=((mid + x - .2, mid + x + .2), (mid - x - .2, mid - x + .2)), leg_z=z,
+                   solids=((mid - x - .1, mid + x + .1, .20 * g.width + .1, z - .17 * g.leg, g.floor, False), (g.rear, mid + 1.08 * k, half, g.floor, g.floor + .93 * k, True), (seat[0] - room[0] / 2, seat[0] + room[0] / 2, half, p.floor, g.top, True)))
 
 
 MODULES = (

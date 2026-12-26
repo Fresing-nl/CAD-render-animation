@@ -69,6 +69,15 @@ def test_nothing_touches_at_the_ends_of_every_move(pose):
     assert H.hits(lay) == []
 
 
+@pytest.mark.parametrize("width", (2.2, 2.8))
+def test_on_narrow_or_wide_legs_the_upper_part_stays_the_same(width):
+    """(The boom once moved sideways with the legs, into the cab or the tool box.)"""
+    d = V.design("machine_walker")
+    lay, plain = F.FRAME.layout({**V.new(d.kind, design=d.id), "width": width, "to_raise": 50.0}), F.FRAME.layout(new())
+    assert abs(lay.plan.arm[1] - plain.plan.arm[1]) < .01
+    assert lay.clashes == [] and H.hits(lay) == []
+
+
 def test_every_piece_keeps_to_its_triangles():
     """Over its share a piece is thinned by itself, and that spoils how light runs over it."""
     lay, over, total = F.FRAME.layout(new()), {}, {}
