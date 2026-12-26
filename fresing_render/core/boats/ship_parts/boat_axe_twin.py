@@ -771,19 +771,19 @@ def marks(b, name, port, parts, tree):
         for x in np.arange(X(7.6), X(14.6), 2.02):
             f = float(np.interp(x, X(np.linspace(5, 20, 61)), np.linspace(5, 20, 61)))
             parts += K.patch(zone(f, 2.72), rounded([(-.30, -.065), (.30, -.065), (.30, .065), (-.30, .065)], .06, by(6, 3, 1)), "dark", .003)
-        parts += K.letters(name, .42, zone(18.8, 2.75), "mark", "NAME", off=.012)
+        parts += K.letters(name, .42, zone(18.8, 2.75), "mark", "NAME", bold=.22, off=.012, cell=.12)
         parts += F.draught_marks(tree, X(24.9), -2.15, 1.5, s) + F.draught_marks(tree, X(.6), -1.75, .5, s)
         ring = [(.15 * math.cos(a), .15 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)]       # the mark over a thruster
         parts += K.patch(zone(22.6, .72), ring, "mark", .003)
         for a in (45, 135):
             u, v = math.cos(math.radians(a)), math.sin(math.radians(a))
             parts += K.patch(zone(22.6, .72), [(.12 * u - .02 * v, .12 * v + .02 * u), (-.12 * u - .02 * v, -.12 * v + .02 * u), (-.12 * u + .02 * v, -.12 * v - .02 * u), (.12 * u + .02 * v, .12 * v - .02 * u)], "hull", .006)
-    parts += K.letters(name, .24, F.on_stern(tree, 0, 2.10), "mark", "NAME", off=.012) + K.letters(port, .15, F.on_stern(tree, 0, 1.78), "mark", "NAME", off=.012)
+    parts += K.letters(name, .24, F.on_stern(tree, 0, 2.10), "mark", "NAME", bold=.22, off=.012, cell=.12) + K.letters(port, .15, F.on_stern(tree, 0, 1.78), "mark", "NAME", bold=.22, off=.012, cell=.12)
 
 
 B0, A0 = FORE, AFT
 #: the crew at their work: (the places where one may stand, (f, y, deck, turn), pose, height, look)
-CREW = ((((25.0, .35, B0, 5), (24.6, -2.2, B0, 100)), "STANDING", 1.82, 0), (((22.9, -1.0, B0, 70), (23.3, 1.0, B0, 70)), "WALKING", 1.76, 2), (((16.4, 2.0, B0, -25), (15.6, -3.6, B0, 25), (15.6, 3.6, B0, -60)), "OPERATOR", 1.84, 1),
+CREW = ((((25.0, .35, B0, 5), (24.6, -2.2, B0, 100)), "STANDING", 1.82, 0), (((22.9, -1.0, B0, 70), (23.3, 1.0, B0, 70)), "STANDING", 1.76, 2), (((16.4, 2.0, B0, -25), (15.6, -3.6, B0, 25), (15.6, 3.6, B0, -60)), "OPERATOR", 1.84, 1),
         (((1.6, .6, A0, 160),), "STANDING", 1.75, 3))
 LIFT = ((((24.6, -2.2, B0, 120), (24.6, 2.2, B0, 200)), "STANDING", 1.82, 0), (((15.7, 3.4, B0, -25), (15.7, -3.4, B0, 25)), "POINTING", 1.84, 1), (((1.6, .6, A0, 160),), "STANDING", 1.75, 3))
 

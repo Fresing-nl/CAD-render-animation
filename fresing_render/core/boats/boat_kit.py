@@ -756,7 +756,7 @@ def _laid(place, cs, mat, off, name, cell):
     return [Part(name, mat, P + N * off, T, N)]
 
 
-def letters(text, h, place, mat="mark", name="NAME", bold=.15, off=.004):
+def letters(text, h, place, mat="mark", name="NAME", bold=.15, off=.004, cell=.30):
     """A painted text of whole letters with round joints (``fit.letters`` lays loose strokes over one another: seen at 0.4 m high)."""
     if light():
         return []
@@ -781,7 +781,7 @@ def letters(text, h, place, mat="mark", name="NAME", bold=.15, off=.004):
         out.append((cs, x - x0))
         x += x1 - x0 + h * .13
     half = (x - h * .13) / 2
-    return [q for cs, dx in out for q in _laid(place, cs.translate((dx - half, 0)), mat, off, name, .30)]
+    return [q for cs, dx in out for q in _laid(place, cs.translate((dx - half, 0)), mat, off, name, cell)]
 
 
 def hazard(place, w, h, stripe=.14, a="signal", b="black"):

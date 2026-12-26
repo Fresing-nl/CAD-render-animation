@@ -383,18 +383,18 @@ def marks(b, name, port, parts, tree):
     X = b.X
     for s in (1, -1):
         zone = lambda f, z: F.on_side(tree, X(f), z, s)                                               # noqa: E731, B023
-        parts += K.letters(name, .32 * min(1.0, shares(b.L)[1]), zone(17.25, 1.42), "mark", "NAME", off=.012)
+        parts += K.letters(name, .32 * min(1.0, shares(b.L)[1]), zone(17.25, 1.42), "mark", "NAME", bold=.22, off=.012, cell=.12)
         parts += F.draught_marks(tree, X(1.6), -1.50, 1.0, s) + F.draught_marks(tree, X(17.0), -1.50, 1.0, s)
         ring = [(.14 * math.cos(a), .14 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)]          # her load line's ring
         c = zone(10.2, .30)
         out = m3.CrossSection([ccw(E(ring))]) - m3.CrossSection([ccw(E(ring) * .80)])
         parts += K._laid(c, out, "mark", .003, "MARKING", .3) + K.patch(c, [(-.21, -.014), (.21, -.014), (.21, .014), (-.21, .014)], "mark", .004)
-    parts += K.letters(name, .24, F.on_stern(tree, 0, 1.44), "mark", "NAME", off=.012) + K.letters(port, .15, F.on_stern(tree, 0, 1.12), "mark", "NAME", off=.012)
+    parts += K.letters(name, .24, F.on_stern(tree, 0, 1.44), "mark", "NAME", bold=.22, off=.012, cell=.12) + K.letters(port, .15, F.on_stern(tree, 0, 1.12), "mark", "NAME", bold=.22, off=.012, cell=.12)
 
 
 #: the crew: at sea or at the quay, and with the ramp down on the beach
-CREW = ((((18.6, -.8, DECK, 20), (18.4, .9, DECK, 0)), "STANDING", 1.80, 0), (((8.4, -2.3, DECK, 60), (13.4, 2.5, DECK, -60), (8.4, 2.3, DECK, -60)), "WALKING", 1.76, 2), (((1.6, -2.6, DECK, 170), (1.3, 1.9, DECK, 170)), "OPERATOR", 1.84, 1))
-BEACH = ((((20.7, 1.25, DECK, 10), (20.6, -1.25, DECK, -10)), "POINTING", 1.80, 0), (((14.0, -2.6, DECK, 20), (14.0, 2.6, DECK, 0)), "WALKING", 1.76, 2), (((1.6, -2.6, DECK, 170), (1.3, 1.9, DECK, 170)), "OPERATOR", 1.84, 1))
+CREW = ((((18.6, -.8, DECK, 20), (18.4, .9, DECK, 0)), "STANDING", 1.80, 0), (((8.4, -2.3, DECK, 60), (13.4, 2.5, DECK, -60), (8.4, 2.3, DECK, -60)), "STANDING", 1.76, 2), (((1.6, -2.6, DECK, 170), (1.3, 1.9, DECK, 170)), "OPERATOR", 1.84, 1))
+BEACH = ((((20.7, 1.25, DECK, 10), (20.6, -1.25, DECK, -10)), "POINTING", 1.80, 0), (((14.0, -2.6, DECK, 20), (14.0, 2.6, DECK, 0)), "STANDING", 1.76, 2), (((1.6, -2.6, DECK, 170), (1.3, 1.9, DECK, 170)), "OPERATOR", 1.84, 1))
 
 
 # --------------------------------------------------------------------------------------------- the hull as the frame asks for it

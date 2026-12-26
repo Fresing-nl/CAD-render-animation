@@ -17,7 +17,7 @@ SET_UPS = {
     "pilot_boat": [{"hull_bow": "plain"}, {"hull_fender": "collar"}, {"house_mast": "short"}, {"house_roof": "domes"}, {"house_word": "name"}, {"drive": "open_shafts"}],
     "ctv_wheelhouse_forward_2": [{"hull_bow": "plain"}, {"house_roof": "all"}, {"house_seats": "none"}, {"house_word": "none"}],
     "rescue_boat": [{"hull_fender": "strip"}, {"house_word": "none"}, {"house_helm": "no"}],
-    "patrol_boat": [{"drive": "jets"}, {"house_word": "patrol"}, {"hull_bow": "slanted"}],
+    "patrol_boat": [{"drive": "jets"}, {"house_word": "none", "hull_stripe": "no"}, {"hull_bow": "slanted"}],
     "survey_boat": [{"stands": []}, {"stands": POLE(rest="work")}, {"ends": []}, {"house_word": "none"}],
     "patrol_vessel": [{"house_mast": "short"}, {"house_roof": "bare"}, {"house_high": 0.0}],
     "ctv_large_2": [{"load": "none", "cranes": []}, {"load_rows": 1}, {"hull_aft": 45.0}, {"length": 74.0}, {"drive": "open_shafts"}],

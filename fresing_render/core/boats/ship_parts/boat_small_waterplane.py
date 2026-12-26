@@ -256,14 +256,14 @@ def marks(b, name, port, parts, tree):
     X = b.X
     for s in (1, -1):
         zone = lambda f, z: F.on_side(tree, X(f), z, s)                                               # noqa: E731, B023
-        parts += K.letters(name, .44, zone(19.2, 2.0), "mark", "NAME", off=.012) + [q for u in (-.60, .60) for q in K.hazard(zone(b.F(X(3.7) + u), 2.0), .58, .96, .16)]
+        parts += K.letters(name, .44, zone(19.2, 2.0), "mark", "NAME", bold=.22, off=.012, cell=.12) + [q for u in (-.60, .60) for q in K.hazard(zone(b.F(X(3.7) + u), 2.0), .58, .96, .16)]
         parts += F.draught_marks(tree, X(21.7), -2.55, .4, s) + F.draught_marks(tree, X(4.4), -2.55, .4, s)
         for f in (7.6, 12.0):
             parts += port_light(zone(f, 2.02), .52, .24)
-    parts += K.letters(name, .24, F.on_stern(tree, 0, 2.42), "mark", "NAME", off=.012) + K.letters(port, .15, F.on_stern(tree, 0, 2.10), "mark", "NAME", off=.012)
+    parts += K.letters(name, .24, F.on_stern(tree, 0, 2.42), "mark", "NAME", bold=.22, off=.012, cell=.12) + K.letters(port, .15, F.on_stern(tree, 0, 2.10), "mark", "NAME", bold=.22, off=.012, cell=.12)
 
 
-CREW = ((((24.5, .10, DECK, 0), (22.9, 1.7, DECK, 0)), "STANDING", 1.82, 0), (((20.6, -1.7, DECK, 40), (17.9, -2.2, DECK, 20)), "WALKING", 1.76, 2), (((2.6, .8, DECK, 170), (12.2, 4.3, DECK, 90)), "STANDING", 1.75, 3))
+CREW = ((((24.5, .10, DECK, 0), (22.9, 1.7, DECK, 0)), "STANDING", 1.82, 0), (((20.6, -1.7, DECK, 40), (17.9, -2.2, DECK, 20)), "STANDING", 1.76, 2), (((2.6, .8, DECK, 170), (12.2, 4.3, DECK, 90)), "STANDING", 1.75, 3))
 LIFT = ((((23.9, 1.6, DECK, 200),), "POINTING", 1.82, 0), (((18.0, 3.3, DECK, -20), (18.0, -3.3, DECK, 20)), "OPERATOR", 1.84, 1), (((2.6, .8, DECK, 170),), "STANDING", 1.75, 3))
 
 

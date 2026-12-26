@@ -147,7 +147,7 @@ def _large(v):
     windows(b, parts, b.low + 1.35, s + 2.6, X(.80), tree)
     large_deck(b, v, parts, moves)
     paint_large(b, v, parts, tree)
-    people(b, v, parts, ((s - 2.2, .2 * b.beam, 160, "POINTING", 1.80, 1), (s - 3.6, -.1 * b.beam, 30, "STANDING", 1.75, 2), (b.stern + 2.2, -.22 * b.beam, 80, "WALKING", 1.83, 0), (X(.86), .3, 0, "STANDING", 1.76, 3)))
+    people(b, v, parts, ((s - 2.2, .2 * b.beam, 160, "POINTING", 1.80, 1), (s - 3.6, -.1 * b.beam, 30, "STANDING", 1.75, 2), (b.stern + 2.2, -.22 * b.beam, 80, "STANDING", 1.83, 0), (X(.86), .3, 0, "STANDING", 1.76, 3)))
     return finish(b, v, parts, moves, M)
 
 
@@ -230,11 +230,11 @@ def paint_large(b, v, parts, tree):
     if light():
         return
     for s in (1, -1):
-        parts += K.letters(v.name, .46, F.on_side(tree, b.stern + .885 * b.length, b.top - .42, s), "mark", "NAME", off=.012)
+        parts += K.letters(v.name, .46, F.on_side(tree, b.stern + .885 * b.length, b.top - .42, s), "mark", "NAME", bold=.22, off=.012, cell=.12)
         for q in (.04, .5, .955):
             parts += F.draught_marks(tree, b.stern + q * b.length, -.85 * b.draught * (.25 if q < .1 else 1), .6, s)
     zs = b.low - .42
-    parts += K.letters(v.name, .30, F.on_stern(tree, 0, zs), "mark", "NAME", off=.012) + K.letters(v.port, .18, F.on_stern(tree, 0, zs - .42), "mark", "NAME")
+    parts += K.letters(v.name, .30, F.on_stern(tree, 0, zs), "mark", "NAME", bold=.22, off=.012, cell=.12) + K.letters(v.port, .18, F.on_stern(tree, 0, zs - .42), "mark", "NAME")
 
 
 def _large_far(v):
@@ -271,7 +271,7 @@ def _patrol(v):
     windows(b, parts, .62 * b.deck(X(.6)), X(.42), X(.70), tree, .42, .30, 2.4)
     patrol_deck(b, v, parts, moves)
     paint_patrol(b, v, parts, tree)
-    people(b, v, parts, ((b.stern + 2.2, .9, 150, "STANDING", 1.78, 1), (X(.84), .4, 15, "WALKING", 1.82, 2), (b.stern + 3.4, -1.4, 60, "POINTING", 1.72, 0)))
+    people(b, v, parts, ((b.stern + 2.2, .9, 150, "STANDING", 1.78, 1), (X(.84), .4, 15, "STANDING", 1.82, 2), (b.stern + 3.4, -1.4, 60, "POINTING", 1.72, 0)))
     return finish(b, v, parts, moves, M)
 
 
@@ -304,11 +304,11 @@ def paint_patrol(b, v, parts, tree):
     if light():
         return
     for s in (1, -1):
-        parts += K.letters(v.name, .48, F.on_side(tree, b.stern + .80 * b.length, .60 * b.deck(b.stern + .8 * b.length), s), "mark", "NAME", off=.012)
+        parts += K.letters(v.name, .48, F.on_side(tree, b.stern + .80 * b.length, .60 * b.deck(b.stern + .8 * b.length), s), "mark", "NAME", bold=.22, off=.012, cell=.12)
         for q in (.04, .5, .86):
             parts += F.draught_marks(tree, b.stern + q * b.length, -.85 * b.draught * (.3 if q < .1 else 1), .5, s)
     zs = b.deck(b.stern) - .42
-    parts += K.letters(v.name, .24, F.on_stern(tree, 0, zs), "mark", "NAME", off=.012) + K.letters(v.port, .15, F.on_stern(tree, 0, zs - .34), "mark", "NAME")
+    parts += K.letters(v.name, .24, F.on_stern(tree, 0, zs), "mark", "NAME", bold=.22, off=.012, cell=.12) + K.letters(v.port, .15, F.on_stern(tree, 0, zs - .34), "mark", "NAME")
 
 
 def _patrol_far(v):

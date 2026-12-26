@@ -232,10 +232,13 @@ def landing(b, parts):
     O /= np.linalg.norm(O, axis=1, keepdims=True)
     a = np.linspace(-math.pi / 2, math.pi / 2, by(13, 8, 5))
     Sx = [[(-.24, -.28), *[(.36 * abs(math.cos(u)) ** .45, .31 * math.sin(u)) for u in a], (-.24, .28)]] * len(P)
+    d = np.minimum(s_ := np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))], s_[-1] - s_)          # its ends run out round to her side
+    k = np.sqrt(np.clip(1 - (1 - np.clip(d / .45, 0, 1)) ** 2, .02, 1))
+    Sx = [[((x + .24) * q - .24, z_ * (.35 + .65 * q)) for x, z_ in S_] for S_, q in zip(Sx, k)]
     parts.append(swept("BOW FENDER", "fender", P, O, Sx))
     if not light():
         for k in range(2, len(P) - 2, 1 if K.close() else 2):                              # ribs that grip
-            if abs(P[k, 1]) < half * .98:
+            if d[k] > .5:
                 L = [P[k] + O[k] * (x + .006) + E([0, 0, h]) for x, h in Sx[k][2:-2]]
                 parts.append(tube("BOW FENDER RIB", "rubber", L, .024, by(6, 4, 3)))
     inner = [(x - .02, y * .90) for x, y in c]
@@ -298,10 +301,15 @@ def small_deck(b, v, parts, moves):
     # the anchor and its line on the foredeck
     x = X(.925)
     if v.bow != "landing":
-        parts += F.anchor((x, .10, b.deck(x) + .10), 180, .55)
-    parts += K.coil((X(.10), -b.rim(X(.10)) + .62, z + .01), .24, 5, .026, "rope", 4)
+        parts += F.anchor((x, 0, b.deck(x) + .06), 180, .95)
+    parts += K.coil((x0 + .62, -b.rim(X(.10)) + .98, z + .01), .22, 5, .026, "rope", 4)
     parts += two(F.vent((x0 + .45, b.rim(x0 + .6) - .30, z), .42, .045, 90, "hull"))
-    parts += K.buoy((x0 + .13, .95, z + .55), (-1, 0, 0), .27) + K.buoy((x0 + .13, -.95, z + .55), (-1, 0, 0), .27)
+    y1 = min((.78 + y0 - .22) / 2, 1.30)                                                       # a buoy in each half of the stern rail, held by its two lower rows
+    parts += two([box("LIFEBUOY CLIP", "railing", (.05, .07, .05), (x0 + .13, y1, z + h), .01) for h in (.36, .68)]) + K.buoy((x0 + .12, y1, z + .55), (-1, 0, 0), .25) + K.buoy((x0 + .12, -y1, z + .55), (-1, 0, 0), .25)
+    if free > 3.8:                                                                              # life rafts along the side, aft of the casings
+        for s in ((1, -1) if v.bow == "landing" else (1,)):
+            q = x0 + free * .60 - .55 - .78
+            parts += K.raft((q, s * (b.rim(q) - .58), z), 0, 1.20, .29, "steel", .14)
 
 
 def casing(at, s, l=.95, w=.66, h=1.12):
@@ -338,10 +346,20 @@ def paint(b, v, parts, tree, h=.30):
     z, h = (lo + hi) / 2, min(h, .70 * (hi - lo))
     for s in (1, -1):
         rise = (float(b.at(x + .6)[1][3]) - float(b.at(x - .6)[1][3])) / 1.2 if v.fender == "collar" else 0.0      # (under the collar it runs along with her side, or its end goes behind it)
-        parts += K.letters(v.name, h, lambda a, c, s=s, rise=rise: F.on_side(tree, x, z - s * a * rise, s)(a, c), "mark", "NAME", off=.012)          # (her side is hollow here and there: .004 let it look through the letters)
+        parts += K.letters(v.name, h, lambda a, c, s=s, rise=rise: F.on_side(tree, x, z - s * a * rise, s)(a, c), "mark", "NAME", bold=.22, off=.012, cell=by(.06, .10, .3))          # (her side is hollow here and there: .004 let it look through the letters)
         parts += F.draught_marks(tree, b.stern + .93 * b.length, -.9 * b.draught, .5, s)
-    zs, q = b.deck(b.stern) - .36, .235 if v.fender == "strip" else .19
-    parts += K.letters(v.name, .13, F.on_stern(tree, -q * b.beam, zs), "mark", "NAME") + K.letters(v.port, .10, F.on_stern(tree, q * b.beam, zs), "mark", "NAME")
+    zs, q = b.deck(b.stern) - .47, .19
+    parts += K.letters(v.name, .13, F.on_stern(tree, -q * b.beam, zs), "mark", "NAME", bold=.20) + K.letters(v.port, .10, F.on_stern(tree, q * b.beam, zs), "mark", "NAME", bold=.20)
+
+
+def stripes(b, parts, tree, f=.565):
+    """A broad and a narrow slanting stripe on her side, in her second colour."""
+    x = b.stern + f * b.length
+    hi, lo = b.deck(x) - .30, .16
+    for s in (1, -1):
+        for a0, a1 in ((0, 1.05), (1.30, 1.55)):
+            P = [(a0, lo), (a1, lo), (a1 - .55 * (hi - lo), hi), (a0 - .55 * (hi - lo), hi)]                     # (metres aft of x; both lean forward)
+            parts += K.patch(lambda t, z, s=s: F.on_side(tree, x, 0, s)(s * t, z), P, "funnel", .014, cell=by(.07, .11, .3))
 
 
 def people(b, v, parts, places):
@@ -349,6 +367,8 @@ def people(b, v, parts, places):
         return
     for x, y, turn, pose, high, look in places:
         p = (x, y, b.deck(x) + .02)
+        if x > b.X(b.look.L * .6) and getattr(b, "nose", None):                                 # on the grating of the bow to step over from
+            p = (b.bow - .55, y, b.nose + .015)
         if not any(q[0] - .35 < x < q[1] + .35 and q[2] - .35 < y < q[3] + .35 and q[4] < p[2] + 1.8 and q[5] > p[2] + .1 for q in v.busy) and abs(y) < b.edge(x) - .1:
             parts += K.person(p, turn, pose, "OFFSHORE", high, look)
 
@@ -373,7 +393,7 @@ def _small(v):
     if v.fender == "collar":
         collar(b, parts)
     else:
-        P = port_side(b, -.125, f1=.985 if v.bow != "landing" else .87, wrap=.35)
+        P = port_side(b, -.125, f1=.9985 if v.bow != "landing" else .87, wrap=.35)
         parts += F.both(K.strip(P, .18, .22))
         if v.bow == "slanted":
             slanted(b, parts, .70, .90, 3)
@@ -389,7 +409,9 @@ def _small(v):
     small_deck(b, v, parts, moves)
     small_under(b, parts)
     paint(b, v, parts, tree)
-    people(b, v, parts, ((b.stern + 1.5, .55, 150, "STANDING", 1.78, 1), (b.stern + .885 * b.length, .35, 20, "WALKING", 1.82, 2), (b.stern + 2.6, -.9, 60, "POINTING", 1.72, 0)) if v.people == "work" else ((b.stern + 1.5, .55, 150, "STANDING", 1.78, 1),))
+    if v.stripe == "yes" and not light():
+        stripes(b, parts, tree)
+    people(b, v, parts, ((b.stern + 1.5, .55, 150, "STANDING", 1.78, 1), (b.stern + .885 * b.length, .35, 20, "STANDING", 1.82, 2), (b.stern + 2.6, -.9, 60, "POINTING", 1.72, 0)) if v.people == "work" else ((b.stern + 1.5, .55, 150, "STANDING", 1.78, 1),))
     return finish(b, v, parts, moves, M)
 
 
@@ -425,5 +447,6 @@ ASKS = ("length", "beam", "depth", "draught", "name", "port", "busy", "house_fro
 MODULES = (
     Hull("fast_upright_bow", "Fast hull with an upright bow", _small, form=lambda v: Fast(SMALL, v.length, v.beam, v.depth, v.draught, sheer=.030 * v.length if v.fender == "collar" else 0.0), ships=(13, 29), weight=0, asks=ASKS, size=lambda v: (v.length, v.beam, v.depth), extent=_small_extent, distant=_small_far,
          limits=(80000, 34000, 3300), fields=(_pick("fender", "Fender", (("strip", "Rubber along the deck's edge"), ("collar", "Thick foam collar"))),
-                                              _pick("bow", "Bow", (("plain", "Plain"), ("slanted", "Slanting rubbers on the bow"), ("landing", "Foam bow to step over from"))), PEOPLE)),
+                                              _pick("bow", "Bow", (("plain", "Plain"), ("slanted", "Slanting rubbers on the bow"), ("landing", "Foam bow to step over from"))),
+                                              _pick("stripe", "Slanting stripes on her side", (("no", "No"), ("yes", "Yes", .15))), PEOPLE)),
 )

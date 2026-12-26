@@ -38,7 +38,7 @@ class Style:
 
 
 PILOT = Style(.5485, .515, .426, 1.03, 2.13, .46, .05, trunk_high=(1.12, .74))
-CREW = Style(.4144, .765, .176, 1.18, 2.19, .80, .04, nose=.66, corner=.62, over=3.2, pitch=1.36, band=False, trunk_high=(.98, .92))
+CREW = Style(.4144, .765, .176, 1.18, 2.19, .80, .04, nose=.66, corner=.62, over=3.2, pitch=1.36, trunk_high=(1.06, .62))
 RESCUE = Style(.4124, .60, .2625, 1.44, 2.32, -1.0, .20, nose=.60, corner=.62, pitch=1.05, trunk_high=(1.32, .62))
 PATROL = Style(.462, .64, .348, 1.52, 2.64, .40, .10, pitch=1.45, trunk_high=(1.45, .92))
 SURVEY = Style(.52, .66, .17, 1.28, 2.24, .55, .05, cabin=.46, pitch=1.15, trunk_high=(1.20, .80))
@@ -109,7 +109,7 @@ def trunk(p, parts):
     s, w = p.s, p.w
     if s.trunk <= .001:
         return
-    a, b = p.front - .55, p.tip
+    a, b = p.front - s.corner - .12, p.tip                                               # back to the straight side of the house: its slanting corner stands on the trunk
     z0, z1 = s.trunk_high
     long = b - p.front
     q = min(.9, long * .45)
@@ -117,7 +117,7 @@ def trunk(p, parts):
     half = [*nose(b, e, .97 * w, by(33, 14, 5)), (a, .97 * w)]
     lo, hi = tuple(K.mirrored(half)), tuple(K.mirrored([(x - (.10 if x > a else 0), y - .05) for x, y in half]))
     big = 9
-    cut = H.side_prism([(p.front - .2, z0), (p.front + .1, z0), (b - .1, z1 + .03), (b + 1, z1 - .10), (b + 1, 9), (p.front - .2, 9)], -big, big)
+    cut = H.side_prism([(a - 1, z0), (p.front + .1, z0), (b - .1, z1 + .03), (b + 1, z1 - .10), (b + 1, 9), (a - 1, 9)], -big, big)
     V, T = H.arrays(loft(lo, hi, -.12, z0 + .05) - cut)
     parts.append(part("HOUSE", "house", V, T, 42))
     top = lambda x: float(np.interp(x, (p.front, b), (z0, z1)))                               # noqa: E731
@@ -128,9 +128,9 @@ def trunk(p, parts):
         if x < b - .5 and long > 1.2:
             parts += F.turned([box("HATCH COAMING", "house", (.66, .66, .08), (0, 0, .03), .03), box("HATCH LID", "frame", (.60, .60, .03), (0, 0, .08), .02), *([] if light() else [box("HATCH GRIP", "steel", (.03, .16, .02), (.22, 0, .10), .006)])], y=tilt, t=(x, 0, top(x)))
     if long > 2.0:                                                                         # a low rail to hold on to along both edges, round the front
-        L = [(b - e + e * math.sin(u) ** .80, .97 * w * math.cos(u) ** .62 - .15) for u in (0, .35, .65, .88)]
-        L = [(x, y, top(x) - .01) for x, y in ((p.front + .25, w - .15), *L)]
-        parts += F.both(K.rail(L, .42, (.5,), 1.05, .017))
+        L = [(b - e + e * math.sin(u) ** .80 - .10, .97 * w * math.cos(u) ** .62 - .13) for u in (0, .35, .65, .88, 1.12)]
+        L = [(x, y, top(x) - .01) for x, y in ((p.front + .10, w - .13), *L)]
+        parts += K.rail([*L, *[(x, -y, z) for x, y, z in L[::-1]]], .42, (), 1.05, .021)
     if not light() and s.trunk_high[0] > .9 and long > 1.6:                                      # small windows in its sides
         for x in np.arange(p.front + .5, b - max(q * 1.9, long * .8) - .1, 1.25):
             for sg in (1, -1):
@@ -204,7 +204,7 @@ def walls(v, p, parts, moves):
     if v.style in SIDE_DOORS:                                                           # a low door in each side as well
         for i, sg in ((2, 1), (4, -1)):
             wl = c.wall(0, i)
-            c.leaf(0, i, wl.w - .62 if sg > 0 else .62, .20, .66, wl.h - .26, "door_side_" + "ps"[sg < 0], left=sg < 0, window=None if v.style in ("crew", "rescue") else (.60, .92), title="Side door")
+            c.leaf(0, i, wl.w - .62 if sg > 0 else .62, .20, .66, wl.h - .26, "door_side_" + "ps"[sg < 0], left=sg < 0, window=(.60, .92), title="Side door")
     if not light():
         dress(v, p, c, aft)
     c.corner_beads(0, (2, 5))
@@ -226,7 +226,7 @@ def cased(c, x, y, z):
 
 
 #: the styles with a low door in each side too
-SIDE_DOORS = ("crew", "rescue", "bridge", "cutter")
+SIDE_DOORS = ("bridge", "cutter")
 
 
 def strip(w, a0, a1, z0, z1):
@@ -248,7 +248,7 @@ def dress(v, p, c, aft):
     for i in (2, 4):                                                                           # a sill and a hand rail under the side windows, a drip over them
         w1, w0 = c.wall(1, i), c.wall(0, i)
         c.bits.append(wall_plate("HOUSE SILL", "house", w1, strip(w1, -.01, w1.w + .01, -.03, .022), .0, .030))
-        add(K.grab(w0, .25, w0.w - .25, w0.h - .16))
+        add(K.grab(w0, .08, w0.w - .08, w0.h - .14, r=.020))
         by_door = 1.13 if v.style in SIDE_DOORS else .30                                     # (beside the door; the middle is the word's)
         add(K.wall_lamp(w0, w0.w - by_door if i == 2 else by_door, w0.h - .30, .075) if p.w > 1.4 else [])
     c.bits.append(wall_plate("HOUSE SILL", "house", fr, strip(fr, -.01, fr.w + .01, -.03, .018), .0, .026))
@@ -256,13 +256,18 @@ def dress(v, p, c, aft):
     add(K.wall_lamp(aft, w / 2 - .56, 1.95 if s.head > 2 else 1.7, .075) + K.extinguisher(aft, w / 2 + .62, .55) + K.sign(aft, w / 2 - .60, 1.35, .14, .18, "white", "red"))
     if w > 2.9:
         add(K.wall_box(aft, w / 2 - 1.05, 1.0, .30, .40, .14, "louvre", "signal") + K.hose_reel(aft, w / 2 + 1.12, .72, .22))
+    if v.style == "patrol":                                                                    # small windows of the cabins below, before and behind the word
+        for i in (2, 4):
+            q = c.wall(0, i)
+            for a in (.10 * q.w, .90 * q.w):
+                c.bits.extend(port_light(q.__class__(q.o + q.n * .002, q.u, q.v, q.n, q.quad, q.w, q.h), a - .32, .58, .64, .28) if q.w > 3.6 else [])
     word = {"pilot": "PILOT", "rescue": "RESCUE", "survey": "SURVEY", "patrol": "PATROL", "name": v.name, "none": ""}[v.word]
     if word:
         for i in (2, 4):
             q = c.wall(0, i)
             free = q.w - (1.05 if v.style in SIDE_DOORS else 0)                                    # beside the side door, never over it
-            hh = min(.42, .40 * q.h, (free - .5) / max(1, len(word)) * 1.25)
-            add(K.letters(word, hh, lambda a, b, q=q, m=free / 2 if i == 2 else q.w - free / 2: (q.space(E([m + a, q.h * .40 + b]), .002), q.n), "black", "LETTERS"))
+            hh = min(.44, .36 * q.h, (free - .5) / max(1, len(word)) * 1.25)
+            add(K.letters(word, hh, lambda a, b, q=q, m=free / 2 if i == 2 else q.w - free / 2: (q.space(E([m + a, q.h * .30 + b]), .002), q.n), "black", "LETTERS", bold=.22))
 
 
 def inside(v, p, parts):
@@ -312,14 +317,19 @@ def mast(v, p, parts, moves, lamps, x, r):
         parts += K.mushroom((mx - .03, .48, top + .62 * big)) + K.mushroom((mx - .03, -.48, top + .62 * big), .055, .10) + K.wind_vane((mx - .03, -.24, top + .62 * big)) + K.camera((mx + .10, .14, top - .02)) + F.horn((p.front - .55, -.36, r - .05))
         parts += [tube("CABLE", "black", [(mx - .07, y, top + pole * .8), (mx - .06, y, top + .02), (x - .56, y, r)], .008, 5) for y in (-.02, .02)][:by(2, 1, 0)]
     with kit.at_level("close" if K.close() else "light"):
-        lamps += S.lights(parts, (p.front + min(0, s.lean) - s.corner - .25, p.w - s.tuck + .27, s.head + .13), (mx + .09, 0, top + .30), (p.aft + (-s.over if s.over else 0) - .10, 0, s.head + .10), (mx - .06, 0, top + pole + .09))
+        lamps += S.lights(parts, (p.front + min(0, s.lean) - s.corner - .25, p.w - s.tuck + .27, s.head + .13), (mx + .09, 0, top + .30), (p.aft + (.02 - s.over if s.over else 0) - .10, 0, s.head + .10), (mx - .06, 0, top + pole + .09))
         q, mv = F.search(parts, "search", (p.front - .30 + min(0, s.lean), .0, r - .07), .13)
     lamps.append(q)
     moves.update(mv)
+    if v.style == "pilot":                                                                      # white over red: a pilot boat at work
+        parts.append(tube("LAMP POLE", "house", [(mx - .03, -.29, top + .62 * big), (mx - .03, -.29, top + 1.24)], .014, by(8, 5, 4)))
+        lamps += [F.nav(parts, n, kind, (mx - .03, -.29, top + h), function="ram", d=.10, h=.12) for n, kind, h in (("pilot.red", "round_red", .92), ("pilot.white", "round_white", 1.32))]
+    if v.style == "patrol":                                                                     # a blue lamp either side of the mast's foot
+        parts += [q for sg in (1, -1) for q in (cyl("BLUE LAMP FOOT", "black", (x + .75, sg * .42, r - .08), (x + .75, sg * .42, r - .01), .10), cyl("BLUE LAMP", "crate_blue", (x + .75, sg * .42, r - .01), (x + .75, sg * .42, r + .16), .088, bevel=.02))]
     e = p.front + s.lean
     for sg in (1, -1):
         lamps.append(K.flood(parts, f"flood.{'ps'[sg < 0]}.0", (e - .05, sg * p.w * .46, r + .02), (1, .1 * sg, -.4), .22, .15))
-        lamps.append(K.flood(parts, f"flood.{'ps'[sg < 0]}.1", (p.aft + .18 - s.over, sg * p.w * .55, r + .02), (-1, .1 * sg, -.6), .22, .15))
+        lamps.append(K.flood(parts, f"flood.{'ps'[sg < 0]}.1", (p.aft + .18 - s.over, sg * p.w * .55, (s.head + .23 if s.over else r) + .02), (-1, .1 * sg, -.6), .22, .15))
 
 
 def on_roof(v, p, parts):
@@ -330,10 +340,9 @@ def on_roof(v, p, parts):
         n = max(2, int((x1 - x0) / 1.35))
         for k in range(n):
             x = x0 + 1.3 + (x1 - x0 - 1.6) * k / max(1, n - 1)
-            for sg in (1, -1):                                                                     # oval cowls over the air inlets
-                q = kit.m3.Manifold.sphere(1.0, by(28, 14, 8)).scale([.50, .27, .20]) ^ S.box((-9, 9), (-9, 9), (0, 9))
-                V, T = H.arrays(q.translate([x, sg * p.w * .56, r - .085]))
-                parts.append(part("ROOF COWL", "white", V, T, 40))
+            for sg in (1, -1):                                                                     # flat units of the air conditioning, louvres at their sides
+                parts += [box("ROOF UNIT", "white", (.78, .52, .17), (x, sg * p.w * .56, r - .02), .055), box("ROOF UNIT", "white", (.86, .60, .05), (x, sg * p.w * .56, r - .08), .015)]
+                parts += [box("ROOF UNIT LOUVRE", "louvre", (.40, .004, .05), (x, sg * p.w * .56 + q * .261, r - .015), .001, seg=0) for q in (1, -1)] if K.close() else []
     if v.roof in ("domes", "all"):
         parts += K.dome((x0 + .5, p.w * .5, r - .08), .27, .62) + K.dome((x0 + .5, -p.w * .5, r - .08), .20, .42, .08)
     for sg in (1, -1):
@@ -444,6 +453,6 @@ MODULES = (
     house("pilot", "fast_pilot_house", "Pilot boat's house, a trunk in front", (13, 29), 1.3, "pilot", "cowls"),
     house("crew", "fast_crew_house", "Broad cabin forward, roof over the deck behind it", (13, 29), 1.2, "name", "cowls"),
     house("rescue", "fast_rescue_house", "Rescue boat's house, front glass leaning back", (13, 29), 1.4, "rescue", "domes"),
-    house("patrol", "fast_patrol_house", "Patrol boat's house, a long trunk in front", (13, 29), 1.3, "none", "domes"),
+    house("patrol", "fast_patrol_house", "Patrol boat's house, a long trunk in front", (13, 29), 1.3, "patrol", "domes"),
     house("survey", "fast_survey_house", "Wheelhouse with a work room behind it", (13, 29), 1.3, "survey", "all"),
 )
