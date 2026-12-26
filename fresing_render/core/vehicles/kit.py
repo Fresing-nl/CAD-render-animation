@@ -292,7 +292,7 @@ def auto_smooth(V, T, angle=35.0):
         e, w = np.roll(P, -1, 1) - P, np.roll(P, 1, 1) - P
         c = np.arctan2(np.linalg.norm(np.cross(e, w), axis=2), np.einsum("tij,tij->ti", e, w)).reshape(-1).clip(1e-3)                # a needle's point still says something
         m = b[near]
-        np.add.at(N, a[near], un[m // 3] * (c[m] * flat[near])[:, None])
+        np.add.at(N, a[near], un[m // 3] * (c[m] * flat[near] / most[a[near]])[:, None])
     else:
         np.add.at(N, a[near], fn[b[near] // 3])
     N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-14)

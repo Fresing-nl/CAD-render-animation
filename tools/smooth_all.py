@@ -104,6 +104,9 @@ def _code():
     return h.hexdigest()[:12]
 
 
+HUGE = 20.0                  # square metres: a larger piece (a ship's side, a deck) is not cut every 20 mm; only its shine is looked at
+
+
 def _keep(modules, folder):
     """Shared shapes are made once: ``model_of`` of the frames answers from the disk."""
     code = _code()
@@ -168,7 +171,7 @@ def _one(job):
             with open(f) as h:
                 got = json.load(h)
         else:
-            got = [[q.kind, int(np.argmin(np.linalg.norm(p.V - np.array(q.at), axis=1))), q.size, q.much, q.count] for q in C.look(p)]
+            got = [[q.kind, int(np.argmin(np.linalg.norm(p.V - np.array(q.at), axis=1))), q.size, q.much, q.count] for q in C.look(p, cuts=C.area(p) < HUGE)]
             _write(f, json.dumps(got).encode())
         faults += [(k, C.Fault(kind, p.name, tuple(np.round(p.V[n], 4).tolist()), size, much, count, i)) for kind, n, size, much, count in got]
     hid = C._hidden(parts, [f for _k, f in faults])
@@ -239,12 +242,13 @@ def main(argv=None):
     p.add_argument("--offered", action="store_true", help="only what a user can choose today")
     p.add_argument("--keep", default="", help="a folder for what was made")
     p.add_argument("--out", default="")
+    p.add_argument("--jobs", type=int, default=4, help="processes side by side; a big ship takes 2 GB each")
     p.add_argument("--most", type=int, default=20)
     p.add_argument("--pictures", default="", help="a folder for pictures of the worst places")
     p.add_argument("--worst", type=int, default=10)
     a = p.parse_args(argv)
     t = time.time()
-    rows, n, shapes, failed, left = run(a.tree, a.designs, a.vary, a.level.split(","), a.keep, a.offered, a.only)
+    rows, n, shapes, failed, left = run(a.tree, a.designs, a.vary, a.level.split(","), a.keep, a.offered, a.only, a.jobs)
     print(f"{n} vehicles, {shapes} shapes, {len(rows)} places not smooth, {time.time() - t:.0f} s; {len(failed)} could not be made")
     for r in rows[:a.most]:
         print(f"{r['kind']:6}{r['much']:7.1f}  {1000 * r['size']:5.0f} mm  {r['piece']:26} {r['at']}  {r['on']} ({r['level']})")

@@ -43,7 +43,7 @@ OWN_CORNER = 10.0                                              # a bend of more 
 MEANT = {
     "TYRE": "tread blocks and raised letters", "LETTERS": "letters", "STICKER": "flat print", "PRINT": "flat print", "CHAIN": "links", "BOLT": "a bolt's head", "HOSE": "a hose hangs as it likes",
     "SEAT BELLOWS": "folds", "GRIP": "ribs to hold on to", "MAT RIB": "ribs", "ROLLER": "turned", "REFLECTOR": "ribs inside a lamp", "LENS": "ribs in a lamp's glass", "BADGE": "raised letters",
-    "LOAD GRAVEL": "a loose heap", "LOAD SAND": "a loose heap", "LOAD SOIL": "a loose heap", "SALT": "a loose heap", "DRUM CABLE": "turn beside turn",
+    "PERSON": "folds and thin bands of clothes", "LOAD GRAVEL": "a loose heap", "LOAD SAND": "a loose heap", "LOAD SOIL": "a loose heap", "SALT": "a loose heap", "DRUM CABLE": "turn beside turn",
     "CURTAIN": "a tarpaulin pulled in by its straps", "SHUTTER": "slats", " MESH": "a mesh", "NUT POINTER": "small plastic pointers",
     "WIPER": "thin arm", "SPRING": "a coil", "castiron": "a rough casting under the truck",
 }
@@ -363,8 +363,13 @@ def _dark(p, index):
     return [Fault("light", p.name, tuple(np.round(q[0], 4)), float(np.linalg.norm(np.ptp(q, 0))), 90.0, len(bad), index)]
 
 
-def look(p, step=STEP, index=0):
-    """One piece -> its faults, each place once."""
+def area(p):
+    P = np.asarray(p.V)[np.asarray(p.T, int)]
+    return float(np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1).sum() / 2)
+
+
+def look(p, step=STEP, index=0, cuts=True):
+    """One piece -> its faults, each place once. ``cuts=False``: only how the light turns (all of it, in no time), for what is too large to cut every 20 mm."""
     dark = _dark(p, index)
     if dark:
         return dark
@@ -375,7 +380,7 @@ def look(p, step=STEP, index=0):
     H = math.sqrt(.5)
     R = np.array([[H, -H, 0], [H, H, 0], [0, 0, 1]])             # the same turned 45° about the upright: cuts on the slant
     turned = (mesh[0] @ R, mesh[1] @ R, *mesh[2:])
-    for ax, mesh, back in ((0, mesh, None), (1, mesh, None), (2, mesh, None), (0, turned, R.T), (1, turned, R.T)):
+    for ax, mesh, back in ((0, mesh, None), (1, mesh, None), (2, mesh, None), (0, turned, R.T), (1, turned, R.T)) if cuts else ():
         size = np.ptp(mesh[0], 0)
         st = step if size[ax] > 5 * step else max(size[ax] / 6, .0012)
         marks = []

@@ -105,9 +105,9 @@ def test_a_round_wall_shines_evenly_however_its_faces_are_cut():
 
 
 def test_a_needle_leaves_no_point_without_a_way_out():
-    V = np.array([(0, 0, 0), (1, 0, 0), (.5, 2e-9, 0), (.5, -.4, 0)])
-    p = kit.part("N", "body", V, np.array([(0, 1, 2), (1, 0, 3)]))
-    assert np.abs(np.linalg.norm(p.N, axis=1) - 1).max() < 1e-6
+    for V in ([(0, 0, 0), (1, 0, 0), (.5, 2e-9, 0), (.5, -.4, 0)], [(0, 0, 0), (1e-6, 0, 0), (5e-7, 4e-8, 0), (5e-7, 0, 1)]):
+        p = kit.part("N", "body", np.array(V, float), np.array([(0, 1, 2), (1, 0, 3)]))
+        assert np.abs(np.linalg.norm(p.N, axis=1) - 1).max() < 1e-6
 
 
 def test_every_finished_shape_near_enough_is_put_right():
