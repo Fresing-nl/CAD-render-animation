@@ -112,7 +112,7 @@ def main():
     bpy.ops.ed.undo()
     bpy.ops.ed.undo()
     bpy.ops.ed.undo()
-    check("Three times Ctrl+Z: before the choice", joints.find(scene(), hoist).swing == "NONE" and lean() < 1e-6
+    check("Three times Ctrl+Z: before the choice (a new crane: Calm)", joints.find(scene(), hoist).swing == "CALM" and lean() < 1e-6
           and sound(), joints.find(scene(), hoist).swing)
     bpy.ops.ed.redo()
     bpy.ops.ed.redo()
