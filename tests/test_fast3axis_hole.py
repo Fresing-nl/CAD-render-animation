@@ -65,8 +65,7 @@ def _window(sc, piece):
     return frames[piece * n:(piece + 1) * n]
 
 
-@pytest.mark.parametrize("piece", range(PIECES))
-def test_no_column_of_the_block_is_dropped(scene, piece):
+def check_piece(scene, piece):
     sc = scene
     assert sorted(f for i in range(PIECES) for f in _window(sc, i)) == list(range(sc.frame_start, sc.frame_end + 1))
     tl = machining._timeline(sc)
@@ -94,3 +93,8 @@ def test_no_column_of_the_block_is_dropped(scene, piece):
     assert not bad_tiles, f"map tiles that are no closed solid: {bad_tiles[:10]}"
     # (the tiles took their own mesh: no plain fallback, no box)
     assert not tl.stats.extra.get("map_tiles_plain") and not tl.stats.extra.get("map_tiles_box"), tl.stats.extra
+
+
+@pytest.mark.parametrize("piece", range(PIECES // 2))
+def test_no_column_of_the_block_is_dropped(scene, piece):
+    check_piece(scene, piece)

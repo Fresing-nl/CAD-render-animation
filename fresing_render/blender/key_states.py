@@ -8,6 +8,7 @@ tasks/0856/KEYS-API.md).
     key_states.move(scene, anim, index, 4.2)        # drag its key
     key_states.remove(scene, anim, index)
     key_states.keys(scene, anim)                    # every step as the bars draw it
+    key_states.preview_all / drop_all(scene, anim, things, t)     # several at one moment (a saved scene: scene_keys.py)
 
 Each answers a ``Result``; a refusal writes nothing and says why in plain words. **No undo step is made here**: the
 button (an operator with ``UNDO``) or the drag's release makes the one step. Nothing new is saved: a key state is an
@@ -209,7 +210,7 @@ def _span(scene, i: int, b, f0: int = 0, f1: int = 0):
         return None
     role = line.role_of(scene, b)
     return core.Span(i, role, tuple(line.track_of(scene, b)), f0, f1, tuple(tuple(c) for c in line.covers_of(scene, b)),
-                     role == core.STATE and k.is_instant(b))
+                     role == core.STATE and k.is_instant(b), b.length_rule == step_times.REAL)
 
 
 class _Read:
@@ -218,8 +219,8 @@ class _Read:
     def __init__(self, scene, anim):
         self.scene, self.anim, self.fps = scene, anim, animation.fps_of(anim)
         self.blocks = list(anim.blocks)
-        self.rules = [animation._step_of(b) for b in self.blocks]
-        self.times = [(t.start, t.duration) for t in step_times.work_out(self.rules)]
+        self.rules = animation.rules_of(anim)
+        self.times = [(t.start, t.duration) for t in step_times.work_out(self.rules, self.fps)]
         self.spans, self.silent = {}, []
         for i, b in enumerate(self.blocks):
             if not self.rules[i].enabled:
@@ -302,7 +303,7 @@ class _Edit:
         """``me``: the step itself (its row, or ``core.NEW``). ``seconds``: a play's own length. ``gone``: the row
         that is taken out. ``dropped``: a new state on ``me`` (a key that is replaced too)."""
         self.r, self.said = r, []
-        fps = r.fps
+        fps, slowed = r.fps, None
         rows = [i for i in range(len(r.blocks)) if i != gone]          # row in the list before, in its new order
         rules = {i: r.rules[i] for i in rows}
         self.spans = dict(r.spans)
@@ -330,9 +331,13 @@ class _Edit:
             self.spans[me.index] = replace(me, f0=plan.f0, f1=plan.f1)
             if me.index == core.NEW:
                 rows.append(core.NEW)
-                rules[core.NEW] = step_times.Step(start, dur, instant=me.instant or me.role == core.MARK)
+                rules[core.NEW] = step_times.Step(start, dur, instant=me.instant or me.role == core.MARK, span=me)
             else:
-                rules[me.index] = replace(rules[me.index], instant=me.instant or me.role == core.MARK)
+                new = {"instant": me.instant or me.role == core.MARK, "span": me}
+                if dropped and rules[me.index].length_rule == step_times.REAL:     # (another way, other seconds)
+                    new["length_rule"] = step_times.OWN
+                    slowed = me.index
+                rules[me.index] = replace(rules[me.index], **new)
         touched = {me.index} | set(plan.spans)
         exact = self._order(rows, want, None if gone is not None else me.index, touched)
         self.rows, self.want = rows, want
@@ -345,7 +350,7 @@ class _Edit:
         loose = [k for k, i in enumerate(rows) if i in touched and i not in exact]
         while True:
             self.steps, gave = core.settle([rules[i] for i in rows], wanted, fps, free, loose)
-            self.times = [(t.start, t.duration) for t in step_times.work_out(self.steps)]
+            self.times = [(t.start, t.duration) for t in step_times.work_out(self.steps, fps)]
             grown = {rows[k]: replace(self.spans[rows[k]], f0=f0, f1=f1) for k in free if rows[k] in self.spans
                      for f0, f1 in [r.frames(r.blocks[rows[k]].kind, *self.times[k])]}
             now = {**self.spans, **grown}
@@ -362,6 +367,10 @@ class _Edit:
         for i, what in pinned.items():
             words = {"start": "“Starts” is now At a time", "length": "“Lasts” is now Own time"}
             self.said.append(f"'{r.label(i)}' stays where it was: its " + " and its ".join(words[w] for w in what))
+        real = [rows[k] for k, what in gave if what == "length" and rows[k] in touched
+                and rules[rows[k]].length_rule == step_times.REAL] + ([slowed] if slowed is not None else [])
+        for i in real:                                          # (task 0856e: the time it has now is no longer the real one)
+            self.said.append(f"'{r.label(i)}' no longer goes at real speed: its “Lasts” is now Own time")
         for k in free:
             i = rows[k]
             was, now = sum(r.times[i]), sum(self.times[k])
@@ -650,6 +659,53 @@ def drop(scene, anim, thing: Thing, t: float, mode: str | None = None) -> Result
 def preview(scene, anim, thing: Thing, t: float, mode: str | None = None) -> Result:
     """What ``drop`` would do; writes nothing. Give a program or a sequence with its length (``sized``)."""
     return _drop(scene, anim, thing, t, mode, False)
+
+
+# -- several things at one moment (task 0856g: a saved scene) ----------------
+
+def preview_all(scene, anim, things, t: float) -> str:
+    """Would every one of ``things`` go to ``t``, dropped one after another? "" = yes, else why not, in words. Writes
+    nothing: the drops are played through on the steps as they were read. (States and marks: what has to be read from a
+    file first – a program, a sequence – is not in a saved scene.)"""
+    why = _no_time(t, anim)
+    if why:
+        return why
+    r = _Read(scene, anim)
+    frame = core.nearest_frame(t, r.fps)
+    spans, names = dict(r.spans), {}
+    for n, thing in enumerate(things):
+        _checked(thing)
+        k, b = steps.get(thing.kind), _New(thing)
+        why = _check(scene, b)
+        if why:
+            return why
+        me = _span(scene, core.NEW, b)
+        if thing.first_cuts:
+            old = core.key_at(spans.values(), me.track, frame)
+            me = replace(me, instant=old.instant if old is not None else frame == core.FIRST)
+        own = me.role == core.STATE and not (k.time_line.fills and thing.seconds is None)
+        seconds = thing.seconds if thing.seconds is not None else k.new_duration
+        plan = core.drop(spans.values(), me, frame, max(1, int(round(seconds * r.fps))) if own else 0, OWN if own else FILL)
+        if plan.refused:
+            return _why(r, plan) if plan.by is None or plan.by in r.spans else \
+                f"'{names[plan.by]}' arrives at that very moment too: put it a little later"
+        i = plan.onto if plan.onto is not None else len(r.blocks) + n
+        names[i] = k.label_of(b) if k.label_of is not None else k.label
+        for j, (f0, f1) in plan.spans.items():
+            spans[j] = replace(spans[j], f0=f0, f1=f1)
+        spans[i] = replace(me, index=i, f0=plan.f0, f1=plan.f1)
+    return ""
+
+
+def drop_all(scene, anim, things, t: float) -> list:
+    """Every one of ``things`` at ``t``, in this order, after ``preview_all`` said yes: a ``Result`` each. It stops at
+    one that is refused all the same (the last ``Result`` says why)."""
+    out = []
+    for thing in things:
+        out.append(drop(scene, anim, thing, t))
+        if not out[-1].ok:
+            break
+    return out
 
 
 def _known(scene, anim, index: int):

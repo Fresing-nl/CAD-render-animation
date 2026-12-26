@@ -7,7 +7,7 @@ own Ctrl+Q runs). The window's close button cannot be asked: then the start is k
 from __future__ import annotations
 
 import bpy
-from bpy.props import EnumProperty, IntProperty
+from bpy.props import EnumProperty, IntProperty, StringProperty
 
 from ..core import queue_store as qs
 from . import queue
@@ -55,12 +55,53 @@ class FRESING_OT_queue_move(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_queue_again(bpy.types.Operator):
+    """Renders a stopped or failed job once more: at once when nothing renders, else with the next Start queue. A film
+    goes on where it stopped, its finished pictures are kept. Start queue leaves such a job out until you press this"""
+
+    bl_idname = "fresing.queue_again"
+    fr_try_gate = "starts a render"
+    fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
+    bl_label = "Render again"
+
+    job_id: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    def execute(self, context):
+        scene = context.scene
+        s = scene.fresing
+        ids = [j.job_id for j in s.queue]
+        jid = self.job_id or (ids[s.queue_index] if 0 <= s.queue_index < len(ids) else "")
+        if jid not in ids:
+            return {"CANCELLED"}
+        s.queue_index = ids.index(jid)
+        if not queue.may_change(scene, s.queue[s.queue_index]):
+            self.report({"INFO"}, queue.CLIENT_WORDS)
+            return {"CANCELLED"}
+        try:
+            if not queue.again(scene, jid):
+                return {"CANCELLED"}
+            if queue.is_running(scene):
+                msg = "It waits again: it renders at the next Start queue"
+            elif queue.delay_pending():
+                msg = f"It waits again: it starts with the others at {queue.delay_clock()}"
+            else:
+                queue.start(context, only={jid})
+                msg = "Rendering this job again, in the background – only this one starts"
+        except (qs.Busy, RuntimeError, OSError) as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        s.last_message = msg
+        self.report({"INFO"}, msg)
+        queue.redraw()
+        return {"FINISHED"}
+
+
 def waiting_words() -> str:
     """'3 jobs wait for 22:00 – keep the start?' ('' when no later start waits)."""
     if not queue.delay_pending():
         return ""
     n = queue.waiting_count() if queue.pc_mode() else sum(
-        1 for j in bpy.context.scene.fresing.queue if j.status in qs.PENDING)
+        1 for j in bpy.context.scene.fresing.queue if j.status == "WAITING")
     return qs.keep_start_words(n, queue.delay_clock()) if n else ""
 
 
@@ -161,7 +202,7 @@ def ask_memory(op, context, prop: str = "memory_ok"):
     return {"CANCELLED"}
 
 
-CLASSES = (FRESING_OT_queue_move, FRESING_OT_queue_quit, FRESING_OT_queue_later)
+CLASSES = (FRESING_OT_queue_move, FRESING_OT_queue_again, FRESING_OT_queue_quit, FRESING_OT_queue_later)
 _KEYMAPS: list = []
 
 

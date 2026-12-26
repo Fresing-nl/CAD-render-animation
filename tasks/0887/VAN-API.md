@@ -45,6 +45,7 @@ Own zero: the front axle's middle at x = 0, the road at z = 0. It draws everythi
 | `rear_doors` | `doors` · `glass` · `wide` (270°) · `gate` |
 | `wall` | behind the seats: `solid` · `window` · `none` |
 | `doors` | which stand open: `closed` · `driver` · `slide` · `rear` · `work` |
+| `twin` | twin tyres at the rear: the wheel boxes reach further in (`boxes[1]`) |
 | `power` | `engine` · `battery` · `engine_rear` (no exhaust is drawn then: draw flap, slots and exhaust yourself) |
 
 **A chassis cab gets `wheelbase` = `rear` = 0 and no doors:** it ends at `seam.back`, one mesh for every length.
@@ -92,6 +93,8 @@ MODULE = Van("large", "Large van", make, seam=seam, often=3, colour="RAL 5010", 
 - `raised` = {drive: metres the body stands higher} (four-wheel drive 0.05 when not said). Draw it at normal height; it is moved.
 - `rules` = what is not sold together. `behind` = how far a body may reach behind the rear axle: least, most as a share of the wheelbase.
 - **`VanSeam`** = what others may use: `half` / `half_top` from the middle to the wall at floor and roof · `boxes` to the wheel boxes with single and twin tyres · `arch` half their length · `side` the side door's opening · `tail` inside of the rear doors · `top` where the roof is flat: from x, to x, half its width. **`front` must not depend on `v.rear`.**
+- `dip` = how much lower the roof lies at `top` than `high` (a short cab's roof still rises there): what stands on the roof is put that much lower.
+- **Draw the load floor and the wheel boxes** in `make`, at `floor` + `v.floor_up`, from `back` to `tail`: things stand on that height. The seats of a crew van's second row too, their wall at `back` for every length.
 - The far shape comes from `model.skin` (and `model.warp`, when it was made longer), or from `boxes`.
 
 ## A thing in or on a van
@@ -170,6 +173,7 @@ MODULE = Body("low_box_example", "Low box", make, length=(3.0, 4.5, .05, 4.1), h
               fields=(Number("height", "Height", 1.8, 2.4, .05),), gives=("floor", "closed"), needs=(("platform", "A low box needs a platform cab: a frame would be in its floor"),), usual={"at_rear": ("lamps",)})
 ```
 
+- **A body that stands on a frame** says `needs=(("-platform", "This body stands on a frame, a platform cab has none"),)`; a low one needs `platform`, its floor lies between the wheels.
 - The user's choice is `body_length`; it is checked against the wheelbase. Its own choices are `body_<id>`.
 - **A chassis has no rear lamps:** every body has `usual={"at_rear": ("lamps",)}` or draws its own.
 - Before its front wall nothing stands lower than the cab's roof: a nose over the cab asks for `cab_roof` and `frame_z`.
@@ -177,7 +181,7 @@ MODULE = Body("low_box_example", "Low box", make, length=(3.0, 4.5, .05, 4.1), h
 ## What there is to ask (h, 0836g)
 
 The calls are the truck's (`V.fields`, `V.options`, `V.why_not`, `V.change_said`, `V.random_spec`). `van_frame.FRAME.layout(sp)` = the van worked out: `inside_size()` (length, width, height), `seats`, `places()` (a box round everything in and on it), `load`, `most`, `empty` (tonnes), `on_top` (tonnes on the roof), `size()`, `coupling()`.
-`under` = "Must fit under" (a garage): what makes the van too high is refused then. What gives way first: `VanFrame.order`.
+`under` = "Must fit under" (a garage): what makes the van too high is refused then. What gives way first: `VanFrame.order`; a van never becomes a chassis cab by itself, nor the other way round, and a garage's height never gives way. **To add one thing to a list or take one out use `V.listed`,** not `V.value`: there an automatic size has become a number.
 The old single design of 0836b, `van_draft`, stays as it is for older projects.
 
 ## Estimates, to be replaced when someone knows better

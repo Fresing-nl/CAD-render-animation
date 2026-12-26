@@ -136,7 +136,7 @@ Opus · Medium was right.
 
 # 0852d – Everything for a film in the right workspace
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** done (24 Dec 2026) · **Branch:** the session's
 **Area:** `core/functions/animation.py`, `video.py`, `web.py`, `core/functions/__init__.py`'s workspace tables, one line in `ui_motion.py`, tests, guide
 
 1. *Animator* and *Video producer* have title card and logo but no **clash check**; *Machine builder* has the check but not the cards. Each of the three gets both.
@@ -144,6 +144,31 @@ Opus · Medium was right.
 3. *Lifting plans* gets the **3D page**, in Make and in 5.
 4. Look with the same question at the other workspaces: which function does a film for a customer need that is missing there? A list in the report; build only 1 – 3.
 5. Own workspaces he saved do not change.
+
+## Report (0852d, 24 Dec 2026)
+
+**Done, 1 – 3 and 5.**
+- **Clash check** is now in *Animator* and *Video producer*; **title card and logo** (with their preview in the camera view) are now in *Machine builder*; *Lifting plans* has the **3D page**, in Make and in 5 (with all the page's options).
+- **Essentials:** a grey line at the bottom of 6 Animation, "Title card, logo and clash check are in the Animator workspace", with **Switch to Animator**. It shows only in the built-in Essentials.
+- Own saved workspaces are as they were (not changed in code). The workspace descriptions and the guide's table follow.
+
+**4. What else a film for a customer lacks (not built).** Judged from each workspace's function list; Render animation, Quick look and the e-mail clip buttons are drawn in 6 Animation whatever the list says.
+
+| Workspace | Not in its list |
+| --- | --- |
+| Lifting plans | title card, logo, music, labels – **the biggest gap: a lift film for a customer needs all four** |
+| Sales | clash check, labels |
+| Machine builder | labels, music, ready-made camera moves, product video, 3D page |
+| Reviewer | title card, logo, music, camera moves |
+| Education | 3D page |
+| CNC, Offshore, Product design, Animator, Video producer | nothing |
+| Quick render, Welding, Houses, Client view | no animation at all, on purpose (Houses has no title card or logo) |
+
+My advice: give Lifting plans the four video functions as a next small task.
+
+**Tests:** `tests/test_workspaces_0852d.py` (6; the workspace checks fail without the change). Panel looked at in the app under a virtual screen. `tests/data/functions_dump.json` written again. No new tour stop or PC-check line: nothing new to run, only where existing things show. No guide picture changes.
+**GitHub:** one `[full run]` (51670553908). Real-app piece r33 stopped at the 15-minute limit in the track-set test with every check passed up to then; that job alone was run again and is green.
+**Also:** I marked the task "running" late, after building instead of before. Sonnet · Medium was right. No subagents.
 
 ---
 
@@ -208,11 +233,25 @@ the same moment on one machine, so rough; most of it was there before).
 3. The search window half covers the question "Switch to the workspace …?".
 4. A lesson says "Not yet: Not yet:", and its arrow covers the + it asks for.
 
+## Report (0852f, 24 Dec 2026)
+
+Each stop was repeated first in the real app (web machine, 4 cores, simulated clicks).
+
+1. **Import your first STEP… – not repeated, nothing changed.** The file window opened both times: with nothing running, and with the hub being made ("Make it now" in step 5, then Import). One tester saw it once. A likely way there, not proven: *Open the Learning hub* sits just under Import and does start making the hub.
+2. **The hub's time – fixed.** Cause: the first guess was a fixed 3 minutes (task 0199, far fewer projects) and the shown time could only go down, so it stood still. Now: guess 12 minutes (measured: 743 s for 110 projects, part of the time with a second app open) or the last build on this PC; then from the projects made so far (the start of the second Blender left out). It goes up only when it was far off (by half and two minutes). Replayed on the logged build: within about 3 minutes of the truth from 1:41 on; with the old 3-minute guess it recovers (2 → 4 → 7 min).
+3. **The workspace question – fixed.** Repeated: Blender's one-line question was wider than the search window and was cut off. Now a dialog of 420 px with the words wrapped; the same for Show me's "not saved" question. Seen in the real app.
+4. **Lesson – both fixed.** "Not yet:" once. The lesson's mark took the place of a button's icon, so an icon-only + became an arrow; on a + button it is now a + in the lesson's colour (seen on step 9 of the crane lesson).
+
+- **Tests:** `tests/test_small_stops_0852f.py` (question, "Not yet:", +), `tests/test_hub_progress.py` (the estimate). `fresing.search_do` joins the frozen popup list.
+- **Not tried:** Windows, a graphics card.
+- **GitHub:** one full run (51675944855), green.
+- **Model and effort:** Sonnet, right for this.
+
 ---
 
 # 0852g – The queue does what you think
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** **done** (24 Dec; report below) · **Branch:** the session's
 **Area:** `blender/queue.py`, the queue's store and words, `queue_runner.py`, 7 Render queue, `estimate.py`
 
 1. **★ Stop now stops only the running job.** The others stay "waiting". A stopped or failed job stays so until he starts it himself (*Render again* on its row); *Start queue* leaves it out and says "2 stopped jobs are left out". Today it renders them again, before his film, in a night.
@@ -221,17 +260,74 @@ the same moment on one machine, so rough; most of it was there before).
 4. **Each film's row shows its expected time** after a time test of that film, and the queue the sum: "ready about 05:40".
 5. Lesson jobs: what 0851b found and left, if anything.
 
+### Report 0852g (24 Dec 2026)
+
+**What changed**
+- **Stop now** stops only the job that renders; the others stay "waiting". The queue ends there (one renderer), it does not go on by itself: **Start queue** renders the rest. Stopped before anything rendered while it waited for its time: every job stays waiting.
+- **Render again:** a round arrow in the row of a stopped or failed job, and a button in its box. It starts only that job; while another renders it waits for the next Start queue. Start queue, Start now and a start at 22:00 leave such jobs out: "2 stopped jobs are left out: Render again on a row renders it". A film goes on from its kept pictures. Works in the Client view for its own project's jobs.
+- **First picture:** the row says "picture 1 · 40 %", the box "Rendering picture 1 of 240, 40 %", from Blender's own sample count. EEVEE gives no samples: there it stays "Rendering picture 1 of 240 – reading the model".
+- **Time test:** "Rough: about 30 min for 73 frames" from two tiny pictures, then the exact time.
+- **Expected time** in every waiting film's row and box after its Time test, also in other projects' lists; **"Ready about 05:40"** under Start queue, with the graphics card's rests. Jobs whose time nobody measured are counted apart in words. A changed step takes the old number away.
+- **Lesson jobs (0851b's open point):** closing the app during a lesson takes the lesson's unrendered jobs out of the PC's queue; the user's own stay.
+- Also: a renderer that died fails only the job it was on, the rest stay waiting (before, all failed); Stop now waits until the renderer is gone, so Start queue right after it works.
+
+**Measured (4-core web machine, no graphics card, test crane)**
+- Rough time after 1.5 – 2.2 s, the exact one after about 45 s. Rough 30 min against an exact 27 min alone; 36 against 18 min with another program calculating beside it. On a big model the first picture has to read the model, so it takes longer; **not measured**.
+- A film's first words "picture 1" 2.1 s after Start queue.
+
+**Tested**
+- Faults repeated first: the new tests on `main`'s code – Stop now stopped every job, a dead renderer failed the waiting ones, the lesson's job stayed; the rest fail there because the functions are new.
+- `tests/test_queue_0852g.py` (14; two with the real renderer), older queue tests changed where they expected the old Stop now, `ui_test_queue_pc.py` in the real app (21 / 21), the new PC check line `queue.stop_one`; `queue.time_test` now also asks for the rough time. Tour stop "queue", guide and its picture follow.
+- **GitHub:** 2 full runs. The first (51653085038) was red on two pieces: the count of what the Client view allows (mine: Render again added with its reason; I had left that test out locally) and the speed check in `ui_test_lift_drawing.py` ("a few ms a step": 29 ms on a slow runner, code not touched here – it still reads the clock, CLAUDE.md section 8 "A speed check is written steady"). The second (51659009566) is green, 35 min.
+- **Not tried:** Windows by hand, a graphics card, a click on the round arrow in the real app (the operator behind it is tested).
+
+**Left open**
+- A lesson project saved and opened again shows its queue step as not done (0851b); the queue's words count the frames that render, without the cards (0851b). Both as before.
+- **For 0878a (render on the server):** `queue_store.pending` now means waiting jobs only, and a job may hold `expect` (seconds). Notes: tasks/layout/0852g.md.
+- Opus · Medium was right. No subagents; the second AI's review comes after the merge.
+
 ---
 
 # 0852h – Clashes are seen before the render
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start: **starts from 0852g's finished branch** (green, waiting for the merge train): if `main` does not have 0852g yet, merge `claude/intelligent-johnson-esfys5` into yours first; queue only when 0852g is on `main` · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec 2026) · **Branch:** `claude/adoring-brahmagupta-47tcel`, stands on 0852g
 **Area:** `blender/estimate.py`, `clash.py` (called, not changed), `ui_video.py`
 
 1. **★ Render animation and Start queue / Start later check by themselves** when the film was not checked since the last change, with progress and "Render without the check". Clashes: "3 clashes, worst 38 mm: tool in the workpiece – Look / Render anyway". None: it goes on without a click.
 2. "Look" opens the list on the worst row and goes to that moment.
 3. Longer than about a minute on this model: the check runs beside, the choice is there at once.
 4. Accepted clashes (*Render anyway*) are not asked again until something changes. A film without moving parts, a turntable, a Quick look and a time test never ask.
+
+### Report 0852h (25 Dec 2026)
+
+**Fault repeated first** (old code): Render animation on the test film whose arms run 6.0 mm into each other started the render without a word.
+
+**What changed**
+- Render animation (also Ctrl+F12), Start queue, Start now and Start later check a film first when it was not checked since its last change. In the button's place: how far the check is, "Render without the check", the cross. Esc stops it and renders nothing.
+- Clashes: "3 clashes, worst 38 mm: A in B" with Look, Render anyway, Cancel – at the mouse, and as buttons in the panel when that menu is closed. No clash: it goes on without a click.
+- Look goes to the deepest clash in the list and to its moment, both parts red. Render anyway is remembered until a step, a part or the clash depth changes; a check made with "Check for clashes" counts too.
+- Expected to take longer than a minute: "Render now, check beside". The check goes on and says afterwards what it found.
+- Never asked: a film without moving parts, a turntable, a picture, Quick look, a Time test, the Client view.
+
+**Good to know**
+- A film that is not built, or whose settings changed, is built for the check; what was built before stands again when the render starts. The Build itself stops the app for a moment, as Build & play does.
+- When a Build would move keys set by hand, nothing is built: the film renders unchecked and one line says so.
+- A check that fails never stops a render.
+
+**Files outside the brief's area,** a few lines each: `ops_motion.py`, `lock.py`, `queue.py`, `ops_clash.py`, `ui_motion.py`, `ui_top.py`. The work is in the new `blender/film_check.py` and `core/film_check.py`. `estimate.py` and `clash.py` are unchanged.
+
+**Tested** (4-core web machine and GitHub, no graphics card): `tests/test_film_check_0852h.py` (19, new); the new real-app test `ui_test_film_check.py` (16 checks: Ctrl+F12, the question, Look, Esc, Render anyway, beside the render, Ctrl+Z; the render's start is noted there, not run); a PC-check line and a tour stop. The marks that tell whether a film changed were the same at another frame and after a second Build on 9 films of 9 test sets, but for a cylinder's and a cable's live numbers, now left out.
+
+**Not measured or tried:** Windows, and a model whose check really takes over a minute (the long case was set by hand in the tests).
+
+**Left open**
+- Films of other projects in the queue, and Render again on a stopped job, are not checked.
+- Start later checks when you click it, not at 22:00.
+
+**Runs:** two `[full run]`s. 51767481126 red: two titles of mine too long (fixed), and three stops that are not from this task (the Set-up window's 3 s wait in `setupcrane`; the PC check Heavy piece that hung after saving its project, as in the train's run 51718346677; `test_studio_cameras.py`'s piece at its 15 minutes). 51770309120 green, after two jobs that hung in GitHub's checkout were run once more.
+
+**For the lead – the train stands still, and `main` is not the cause:** `test_every_setting_of_every_kind_has_a_field` is green on `main`'s code (here and in both runs above). It fails on the kind "handrail", which `main` does not have: it comes with task 0859d, whose setting "more" the test (from 0859b) does not find in the panel. 0859e failed the same test with its own kind ("pipe_line", "points") and is already sent back. 0859d waits at place 1, so every new train takes it along again. It has to leave `tasks/TRAIN.md` and be mended on its own branch; then a step by hand starts the train.
+**Effort:** Medium, right for this.
 
 ---
 
@@ -243,6 +339,21 @@ the same moment on one machine, so rough; most of it was there before).
 1. **★ The card picks a light or dark ground by itself** so that logo and text read: judged from the logo's own pixels where it is not see-through. A colour he chose stays; when logo or text would not read on it, a line says so beside the colour.
 2. **One font:** without a brand font the preview takes the app's font and the film Blender's typewriter letters. Both take the app's.
 3. Pictures: a dark, a light and a two-coloured logo, preview beside film.
+
+## Report 0852i (24 Dec 2026)
+
+**Done.**
+- **Cards:** the title and end card pick a white or dark ground (and dark or white words) from the logo's own solid pixels, unless the colour was chosen. A chosen colour stays; the line under Contact in *Brand kit & logo* says "Logo will not read" (or Text) and **Auto** hands the colours back. A saved kit remembers that no colour was chosen. A logo without see-through (a JPG box) gets the ground nearest its border.
+- **Font:** without a brand font the film now uses the app's font (Inter), as the camera view does; this also covers captions, labels, watermark and picture captions in the video.
+- **Unchanged:** a kit saved before keeps its colours; without a logo the cards are as before; labels, picture cards and the exhibition stand use the colour boxes as they did.
+
+**Pictures** (`img/0852i_cards.jpg`, real Blender 5.2.3 on the web machine, left the camera view's drawing, right the film's frame): dark-lettered logo → white card, light-lettered → dark, green and red → white.
+
+**Tested:** `tests/test_cards_0852i.py` (11 tests), the video and finishing tests, PC check line `video.cards` (new), guide text and `img/panel_6_brand.png`.
+
+**Open:** the colour box still shows the dark default while the app has picked white; the line below says what is drawn. Limits used to judge "reads": contrast 1.8 for the logo, at most 12 % of it lost, 3.0 for the words.
+
+**Model:** Sonnet, effort as given – right for the task.
 
 ---
 
@@ -353,7 +464,7 @@ kind of line (`stamps.CALLS`).
 
 # 0852l – The clearance check sees the ship
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0813 merged) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** the session's
 **Area:** `blender/lifting_zones.py`, the plan and side views of the sheet, `core/lifting_drawing.py`, tests, guide
 
 Report 0830b, rows 1 and 13; answer 4: ship and deck cargo count.
@@ -364,11 +475,40 @@ Report 0830b, rows 1 and 13; answer 4: ship and deck cargo count.
 5. Older plans: "check again" once, with the reason.
 **An independent tester** places 100 random containers and compares the distance by hand.
 
+## Report (0852l, 24 Dec 2026)
+
+**What changed**
+- **Everything that stands round the lift counts:** quay, hull, rails, house, deck cargo, vessel deck, workshop, yards, fences, vehicles, trees, placed library props, pipes. New: `core/lifting_around.py`, `blender/lifting_around.py`.
+- **The rule** (guide, row and sheet): the ground, a floor or a deck is no obstacle to what is above it. What stands beside the load counts from the start, also at the pick and the set-down. A pallet or cradle does not count for the load as long as the load is not lowered into it.
+- **Not looked at is named** in the row and on the sheet: water, grass and small stones, hidden parts, other machines that move in the same film. The tandem sheets say that they do not check the clearance.
+- **Plan and side views** draw the quay's edge, the ship, her deck and rails, halls; the side view cuts them in the boom's plane.
+- **"worst: grey" is gone:** the panel's title says "missing" (longer words were cut off there), the line under Check along the path says "Not entered: ground pressure."
+- **Older plans** say once "Check again: ship and quay count now."
+
+**The fault, before and after** (AT-40 with the 6 t pump skid on Quayside): before amber, 3.45 m to a container, the ship's rail not seen; now red, 0.52 m from the counterweight to the rail.
+
+**Tested** (4-core web machine; nothing on the owner's PC)
+- Independent tester (a subagent that did not write the code): 125 random containers on open ground, quay and deck, one crane pose; 125 agreed with its own exact distance. Largest excess 0.9 cm, on large parts 6.1 cm.
+- It also found 16 failing cases (wrong green or amber, old answers, false reds, things not named). All 16 are mended and stay as tests: `tests/test_lifting_around_indep.py`.
+- Found on the way: a part deep inside a roof read green; it reads 0 m, red.
+- Speed: check along the path on Quayside 2.4 s (before this task 5.0 s), in a workshop 3.5 s; plan sheet 20 s (before 22 s).
+
+**For the owner to know:** more lifts will read red. The default "Hoist clear" is 2 m and 3.05 m is needed from a structure, so passing over a rail or a neighbour at the pick can be red. Set the distance needed under Clearance & zones.
+
+**Left open**
+- An obstacle that moves in the same film counts as it stands now, not along its way (it is named).
+- A user's own object whose name starts with "FR " is taken for one of the app's drawings and is not seen or named.
+- Changed settings of a modifier (more copies in a row) do not ask for a new check.
+- Tandem lifts have no clearance check.
+- Not tried: a driving vehicle, a sailing ship as an obstacle, random containers at several crane poses.
+
+**Runs:** three full runs, no lane run. The first was red on two tests (the undo rule: a new temporary shape needed its reason; the tour dump not written again). I read only the first of the two, so the second run was red on the other one. The third is green (`db203218a`). **Model:** Opus · Medium, right for this part. **Subagents:** one, the tester.
+
 ---
 
 # 0852n + 0738 – The quay, the ship and the surroundings on the 3D page
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0407 is merged) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** the session's
 **Area:** `blender/web3d_env.py`, `core/web3d_env.py`, `blender/ui_web3d.py`, `props.py` (adds), tests, guide
 
 Report 0830b, rows 3 and 10; answer 5; and 0738 (study 0678 B3, choice 4 ★).
@@ -378,3 +518,49 @@ Report 0830b, rows 3 and 10; answer 5; and 0738 (study 0678 B3, choice 4 ★).
 4. **An honest time:** "about 2 min" took 22. Worked out from this PC's own last export; without one, a range.
 5. The page stays within its size (say the limit) and draws at 30 pictures a second on a plain laptop's number of triangles; far things in their light form.
 6. A page without these ticks stays the same, byte for byte.
+
+## Report 0852n (25 Dec 2026)
+
+**What changed**
+- **The fault, repeated:** a crane on the Quayside came out standing on open sea. Now the quay, the ship, the van, the gangway
+  and the land behind go along with the tick Sea, as the vessel deck does (`test_the_quay_and_its_ship_go_along_without_a_tick`).
+- **Three ticks, off at the start** (also after Take from the project): Ground, Hall, People and props. Each says its MB and
+  its time; grey with "none here" when the project has nothing of it.
+- **Before Export** two lines under the button: "Export takes …" and "Not on the page: …".
+- **The time** comes from this PC's last export from the window (`fresing_web3d_times.json` in the settings folder, light bake
+  and the rest apart, processor and graphics card apart). Without one: a range from as worked out to ten times that. The case
+  of the report ("about 2 min" that took 22) reads "2 – 22 min". The light bake's line and Export's question say it the same way.
+- **The limit:** 400,000 triangles round the machine; the furthest things and plants stay behind first and the result says so.
+  The 20 MB is what that comes to, not a separate stop. Trees go in their far form, a big terrain at 1 or 2 m, a wide ground as
+  one picture that is fine at the machine. Grass stays behind.
+- **Pages without the ticks and without a quay:** compared with `main` in four cases (sky, plain, vessel deck, hall): page and
+  model file the same, byte for byte.
+
+**Measured** (web machine, 4 cores, no graphics card, small test crane, Live only, Texture size 1024; some ran side by side)
+
+| What | Triangles | Page | Export |
+| --- | --- | --- | --- |
+| nothing round it | 7,046 | 1.4 MB | 6 s |
+| quay and ship | 56,432 | 2.8 MB | 46 – 56 s |
+| open ground | 37,154 | 2.1 MB | 16 s |
+| terrain with trees | 214,784 | 4.9 MB | 40 s |
+| terrain with roads | 182,544 | 5.4 MB | 56 s |
+| showroom / CNC hall | 9,776 / 8,138 | 1.6 / 1.7 MB | 7 / 32 s |
+
+**Not measured:** 30 pictures a second on a plain laptop – no machine here has a graphics card; the limit is an expectation.
+The owner can see it on his PC in the page's settings (pictures a second).
+
+**Tests:** all `test_web3d*` files, the new `test_web3d_around*.py`, one PC-check line (`web3d.around`), one tour stop
+(`web3d_quay`). `test_web3d_film_blender.py::test_the_page_shows_blenders_camera` fails on the web machine, on `main` with the
+same number (0.996° at frame 13); GitHub skips it (no browser there). Not this task's; needs its own look (web lane).
+
+**Left open**
+- The ground, quay and hall get the page's live light only: the soft baked light is on the machine, not round it.
+- For 0844a: the page's lines for this are marked `// [around]`; the ticks sit in `ui_web3d.draw_around`.
+
+**Runs on GitHub:** two full runs. The first (178 jobs) was red on one thing: the new tour stop's title was longer than its
+32 characters. The second is the green one, after one job was
+run again: GitHub stopped test suite 80 at its 15 minutes while it was working in `test_studio_cameras.py` (a slow runner,
+not this change; the file passes here, 112 tests in 140 s).
+
+**Model and effort:** Opus · Medium, right. No subagents.
