@@ -92,7 +92,7 @@ def make(v):
                 b.box("TANK STRAP", "steel", (d - .025, d + .025), (s * .85, s * (y + .005)) if s > 0 else (s * (y + .005), s * .85), (z0 + .01, z1 + .23), .07, 3)
         else:
             b.lockers("SIDE LOCKER", "body", a + .12, c - .72, z0, z1 + .10, y, .38, None, s, v.doors == "open", "locker")
-        b.box("SIDE SILL", "alu", (.06, c - .05), (s * y - .02, s * y + .02), (z0 - .09, z0 - .01), .010)
+        b.box("SIDE SILL", "alu", (.06, c - .05), (s * y - .02, s * y + .02), (z0 - .07, z0 + .01), .010)
         for d in np.linspace(.35, c - .4, 5) if b.near else ():
             b.beam("SILL STAY", "chassis", (d, s * .46, SUB - .05), (d, s * (y - .02), SUB - .07), .05, .05)
         if s < 0:                                                         # suction hoses lie in their tray
@@ -114,8 +114,8 @@ def make(v):
     b.box("REAR BEAM", "body", (L - .14, L), (-1.24, 1.24), (-.02, SUB + .02), .014)
     b.board(L, 1.03, SUB + .20, .30, .30, lean=-1) if not sewer else None
     b.tape_rear(L + .001, .3, 1.2, .04)
-    b.side_markers(y + .021, z0 - .05, .5, c - .4)
-    b.tape(.3, c - .3, y + .021, z0 - .085, .015)
+    b.side_markers(y + .021, z0 - .02, .5, c - .4)
+    b.tape(.3, c - .3, y + .021, z0 - .065, .015)
     b.beacon(.50, .95, zt + .04, "body_beacon", both=True)
     b.work_lamp(L - .20, -.92, SUB + .82, "rear_work")
     if not now:
