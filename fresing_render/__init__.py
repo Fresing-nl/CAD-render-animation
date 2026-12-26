@@ -428,6 +428,8 @@ def unregister():
     toolbox_inbox.unregister()
     from .blender import make_icons
     make_icons.unregister()
+    from .blender import ui_joint_sets
+    ui_joint_sets.unregister()               # task 0857c: the kinds' pictures
     from .blender import ops_from_project
     ops_from_project.unregister_previews()
     from .blender import side_look

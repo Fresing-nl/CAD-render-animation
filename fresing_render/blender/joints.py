@@ -2835,6 +2835,11 @@ def swap_check(scene, j) -> str:
     if not is_valid(below) or not is_valid(j):
         broken = j.name if not is_valid(j) else below.name
         return f"'{broken}' is broken (its arrow was deleted): remove it first"
+    if j.set_id or below.set_id:                     # task 0857c: a ready joint keeps its joints together
+        from . import joint_sets
+        why = joint_sets.why_not(scene, j, "swap them") or joint_sets.why_not(scene, below, "swap them")
+        if why:
+            return why
     others =[ob.get(build.PROP_NAME, ob.name) for ob in members(below)]
     others += [f"joint '{r.name}'" for r in riders(scene, below) if r.name != j.name]
     if others:
@@ -3289,6 +3294,9 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, objs=None) -> lis
             set_value(jj, v, use_limits=not jj.follows)
     # every coupling driver again: also those of other models whose leader was just rebuilt
     warnings += refresh_couplings(scene, names=None if objs is None else [sp["name"] for sp in specs])
+    if any((sp.get("module") or {}).get("set_id") for sp in specs):
+        from . import joint_sets                     # task 0857c: a shaft of a universal joint may stand elsewhere now
+        warnings += joint_sets.refresh(scene, [sp["name"] for sp in specs])
     return warnings
 
 

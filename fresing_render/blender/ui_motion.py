@@ -19,6 +19,7 @@ from .steps import _common as step_rows  # task 0856e
 from ..core import ball_ends, queue_words, units
 from ..core.words import plural
 from . import loops  # task 0857f
+from . import joint_sets, ui_joint_sets  # task 0857c
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing,
                  primary, split_props, steps, use_button, where, wrap)
 
@@ -209,9 +210,13 @@ class FRESING_UL_joints(bpy.types.UIList):
 
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.row(align=True)
-        d = joints.depth(context.scene, item)
+        d = joint_sets.depth(context.scene, item)
         if d:
             row.separator(factor=1.2 * d)
+        st = joint_sets.of(context.scene, item)     # task 0857c: a ready joint is one row
+        if st is not None:
+            ui_joint_sets.draw_row(row, st)
+            return
         row.prop(item, "name", text="", emboss=False, icon=joint_icon(item))
         worked = loops.is_worked(item)              # task 0857f: a closed ring works it out
         if item.follows or worked:
@@ -232,7 +237,10 @@ class FRESING_UL_joints(bpy.types.UIList):
         if self.filter_name:
             needle = self.filter_name.lower()
             flags = [f if needle in it.name.lower() else 0 for f, it in zip(flags, items)]
-        order, _depths = joints.tree_order(context.scene)
+        order, hidden = joint_sets.rows(context.scene, context.scene.fresing.joints_index)
+        for i in hidden:                            # task 0857c: a ready joint has one row
+            if i < len(flags):
+                flags[i] = 0
         neworder = [0] * len(items)
         for pos, i in enumerate(order):
             if i < len(neworder):
@@ -284,7 +292,7 @@ class FRESING_PT_joints(_Panel, bpy.types.Panel):
         self.layout.label(icon="CON_ROTLIKE")
 
     def draw_header_preset(self, context):
-        n = len(context.scene.fresing.joints)
+        n = joint_sets.count(context.scene)
         header_status(self.layout, plural(n, "joint") if n else "none")
 
     def draw(self, context):
@@ -316,6 +324,7 @@ class FRESING_PT_joints(_Panel, bpy.types.Panel):
         op.mode, op.kind = "NEW", "ROTATE"
         op = row.operator("fresing.joint_pick_axis", text="Add slide joint", icon="CON_LOCLIKE")
         op.mode, op.kind = "NEW", "SLIDE"
+        ui_joint_sets.more_kinds(layout)         # task 0857c: a ball, a universal joint, a screw …
         from . import ui_auto_joints
         ui_auto_joints.button(layout)            # task 0754: the app looks for them
 
@@ -340,13 +349,17 @@ def _draw_move_only(context, layout, s):
                           "saved pose")
     gap(layout)
     layout.template_list("FRESING_UL_joints", "", s, "joints", s, "joints_index",
-                         rows=list_rows(len(s.joints), 2, 8))
+                         rows=list_rows(joint_sets.count(context.scene), 2, 8))
     j = s.joints[s.joints_index] if 0 <= s.joints_index < len(s.joints) else None
+    j = joint_sets.shown(context.scene, j)
     if j is None or not joints.is_valid(j):
         return
     gap(layout)
     box = layout.box()
-    box.label(text=j.name, icon=joint_icon(j))
+    st = joint_sets.of(context.scene, j)
+    box.label(text=st.name if st is not None else j.name, icon=st.kind.icon if st is not None else joint_icon(j))
+    if st is not None and st.sliders:
+        ui_joint_sets.draw_sliders(box, context, st, j, setup=False)
     if j.follows:
         wrap(box, context, f"Follows {joints.leader_words(j)}: move that joint" if not j.follows2 else
              f"Follows {joints.leader_words(j)}: move one of those", icon="LINKED", inset=12)
@@ -354,9 +367,10 @@ def _draw_move_only(context, layout, s):
     if loops.is_worked(j):
         wrap(box, context, loops.why_not(context.scene, j), icon="LINKED", inset=12)
         return
-    row = box.row(align=True)
-    row.scale_y = BIG
-    _value_row(row, j, "Angle" if j.kind == "ROTATE" else "Distance")
+    if st is None:
+        row = box.row(align=True)
+        row.scale_y = BIG
+        _value_row(row, j, "Angle" if j.kind == "ROTATE" else "Distance")
     row = box.row(align=True)
     for t, label in (("ZERO", "CAD (0)"), ("MIN", "Min"), ("MAX", "Max")):
         sub = row.row(align=True)
@@ -378,13 +392,14 @@ def _arrow_look(context, layout):
 def _draw_joints(context, layout, s):
     gap(layout)
     row = layout.row()
-    row.template_list("FRESING_UL_joints", "", s, "joints", s, "joints_index", rows=list_rows(len(s.joints), 2, 8))
+    row.template_list("FRESING_UL_joints", "", s, "joints", s, "joints_index", rows=list_rows(joint_sets.count(context.scene), 2, 8))
     side = row.column(align=True)
     side.operator("fresing.joint_remove", text="", icon="REMOVE")
     layout.prop(s, "show_joints", text="Show joint arrows in the view")
     _arrow_look(context, layout)
 
     j = s.joints[s.joints_index] if 0 <= s.joints_index < len(s.joints) else None
+    j = joint_sets.shown(context.scene, j)
     if j is not None:
         gap(layout)
     if j is not None and not joints.is_valid(j):
@@ -397,13 +412,17 @@ def _draw_joints(context, layout, s):
         scene = context.scene
         box = layout.box()
         row = box.row()
-        row.label(text=j.name, icon=joint_icon(j))
+        st = joint_sets.of(scene, j)                 # task 0857c: a ready joint – its sliders, one of them picked
+        row.label(text=j.name if st is None else f"{st.name} ({st.kind.name.lower()})",
+                  icon=joint_icon(j) if st is None else st.kind.icon)
         hidden = joint_show.hidden_count(scene, j)
         sub = row.row()
         sub.alignment = "RIGHT"
         sub.label(text=f"{plural(hidden, 'part')} hidden" if hidden else "")
-        below = joints.rides_on(scene, j)
-        if below is not None:
+        below = joints.rides_on(scene, j) if st is None else joint_sets.below(scene, st)
+        if below is not None and st is not None:
+            wrap(box, context, f"Rides on '{below.name}'", icon="LINKED", inset=12)
+        elif below is not None:
             # in a stack: the order matters for rotations, so it is shown with the swap right under it
             wrap(box, context, f"Rides on '{below.name}'", icon="LINKED", inset=12)
             sub = box.row(align=True)
@@ -415,9 +434,12 @@ def _draw_joints(context, layout, s):
         lead = joints.leader(scene, j)
         if below is not None or mech is not None:
             gap(box, size=0.5)
-        row = box.row(align=True)
-        row.scale_y = BIG
-        _value_row(row, j, "Angle" if j.kind == "ROTATE" else "Distance")
+        if st is not None:
+            row = ui_joint_sets.draw_sliders(box, context, st, j)
+        else:
+            row = box.row(align=True)
+            row.scale_y = BIG
+            _value_row(row, j, "Angle" if j.kind == "ROTATE" else "Distance")
         if j.follows:
             # the panel stays still (owner 23 Nov 2026): the warning sits on the value row, never on a line of its own
             beyond = j.use_limits and joints.outside_limits(j, joints.get_value(j))
@@ -475,6 +497,9 @@ def _draw_joints(context, layout, s):
             op.joint, op.onto = h["sitter"], h["onto"]
 
         # a fold needs the full panel width, so it sits right under the box
+        if st is not None:
+            ui_joint_sets.draw_setup(layout, context, st)
+            return
         body = fold(layout, "fr_joint_setup", "Set-up: what moves, axis, type", icon="PREFERENCES")
         if body:
             mem = joints.moved_objects(context.scene, j)
@@ -510,6 +535,8 @@ def _draw_coupling(context, box, s, j, lead) -> None:
     """How the joint moves: by itself, or following another joint at a ratio (task 0012)."""
     scene = context.scene
     gap(box, size=0.5)
+    if joint_sets.is_worked(scene, j):              # task 0857c: a ready joint works it out
+        return
     row = box.row(align=True)
     row.operator("fresing.joint_follow", text="Moves by itself", depress=not j.follows).mode = "FREE"
     row.operator("fresing.joint_follow", text="Follows a joint", depress=bool(j.follows)).mode = "FOLLOW"
