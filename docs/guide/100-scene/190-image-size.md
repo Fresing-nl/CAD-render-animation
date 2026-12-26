@@ -29,12 +29,13 @@ has rendered a picture), with **Draft first look** for a quick half-size picture
 <a id="close-up"></a>
 #### From near
 
-Shackles and the tool trolley have a second, much finer shape: screws, welds and sheet edges, letters on the metal, chipped
-paint, dirt in the corners. The app uses it by itself, in pictures and films only, for things the camera comes close to – about
+Shackles and the tool trolley have a second, much finer shape: screws, sheet edges, letters on the metal, a real thread.  The app uses it by itself, in pictures and films only, for things the camera comes close to – about
 4 m for a trolley and 2 m for a shackle in a 1920 × 1080 picture, twice as far in 4K. In a film a thing keeps the same
 shape for the whole shot. The 3D view and the 3D web page show the simple shapes, so they stay quick, and size and place are the same.
 
 <img class="shot" src="img/close_up.jpg" alt="A tool trolley with a shackle on it: left the simple shapes of the 3D view, right the fine ones in the picture">
+
+<img class="panel" src="img/panel_5_from_near.png" alt="Image size & render with From near open, a tool trolley clicked">
 
 Open the fold **From near** under **Image size & render**:
 
@@ -46,7 +47,8 @@ Open the fold **From near** under **Image size & render**:
 - **Show in the view**: shows in the 3D view what the next picture would show from near. Press **Back to Normal in the view** to go back;
   saving and Undo go back too.
 
-A thing you gave a modifier or a material of its own stays simple, so your change is not lost.
+A thing you changed yourself – its shape, a material of its own, a modifier – stays as you made it, and so does one with the X-ray
+look or a Fade step. How worn it is: brand new, unless it stands on a machine you made worn.
 
 <a id="save-picture"></a>
 **Was it saved?** The top row of the picture's window and the line under **Render image** say the same:

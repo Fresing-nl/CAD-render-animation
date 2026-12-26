@@ -2101,7 +2101,7 @@
    "group": "Look",
    "set": "props",
    "title": "The tool trolley from near",
-   "see": "The red tool trolley from about 1.5 m. The 3D view shows its simple shape. Open From near under Image size & render and press Show in the view: sheet edges, handles held by screws, labels in their holders, a ribbed mat, castors with nuts and a brake, chipped paint. Press it again and the simple shape is back. Render image shows the fine shape by itself.",
+   "see": "The red tool trolley from about 1.5 m. The 3D view shows its simple shape. Open From near under Image size & render and press Show in the view: sheet edges, handles held by screws, labels in their holders, a ribbed mat, castors with nuts and a brake. Press it again and the simple shape is back. Render image shows the fine shape by itself.",
    "where": "5 Scene & Render > Image size & render > From near",
    "since": "next",
    "changed": "",
@@ -10226,7 +10226,7 @@
    }
   },
   "props": {
-   "fp": "676ab085e9776a9e",
+   "fp": "f7ab72fc3148931a",
    "added": "0.2.124",
    "changed": "0.2.685",
    "models": [
@@ -10243,7 +10243,7 @@
      "changed": "0.2.370"
     },
     "close_up": {
-     "fp": "54bd902c9c045b37",
+     "fp": "dabbea3b6a86f479",
      "since": "next",
      "changed": ""
     }

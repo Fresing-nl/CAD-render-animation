@@ -60,6 +60,6 @@ def _check_close_up(scene):
 
 stop("close_up", LOOK, "props", "The tool trolley from near",
      "The red tool trolley from about 1.5 m. The 3D view shows its simple shape. Open From near under Image size & render and press Show in "
-     "the view: sheet edges, handles held by screws, labels in their holders, a ribbed mat, castors with nuts and a brake, chipped paint. "
+     "the view: sheet edges, handles held by screws, labels in their holders, a ribbed mat, castors with nuts and a brake. "
      "Press it again and the simple shape is back. Render image shows the fine shape by itself.",
      where="5 Scene & Render > Image size & render > From near", since="next", shot="From near", check=_check_close_up, order=292)

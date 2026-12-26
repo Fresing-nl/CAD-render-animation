@@ -15,7 +15,9 @@ branch into yours; queue for the train after 0918 is on `main`.**
   Normal shape and puts your mesh there as an instance. All with the same recipe and materials share one mesh. After the picture,
   before a save and before an undo everything is taken out again, also the materials your function made.
 - **By hand** (Automatic · Close-up · Normal · Light) and the project's "Nothing better than" are 0918's; nothing to do.
-- A thing with a modifier or a colour of the user's own on it stays Normal, or he would lose it.
+- A thing with a modifier or a colour of the user's own on it, with the X-ray look or a Fade step, or whose mesh was edited since
+  you marked it, stays Normal, or he would lose it. So **`mark` when the mesh is finished**: it keeps a print of the points; way B
+  compares by itself (`close_up.same_print(print_of(ob.data), …)`, see `blender/close_props.py`).
 
 ## What you give
 
