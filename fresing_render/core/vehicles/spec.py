@@ -200,6 +200,7 @@ class Design:
     hitch: Optional[Callable] = None
     fields: Optional[tuple] = None      # its own choices instead of its kind's
     frame: Optional[object] = None      # put together from modules: this answers what there is and what fits (truck_frame.Frame)
+    belt: bool = False                  # painted in two colours along a dividing line of its own: the scheme "two"
 
 
 _KINDS: dict = {}

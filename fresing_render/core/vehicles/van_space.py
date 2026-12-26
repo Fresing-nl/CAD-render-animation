@@ -99,7 +99,8 @@ class Layout(TS.Layout):
 
     @property
     def rear(self) -> float:
-        return round(self.van.seam(self.shell_values(0.0)).front - self.step.length, 4)
+        s = self.van.seam(self.shell_values(0.0))
+        return round(s.front - (s.long or self.step.length), 4)
 
     def shell_values(self, rear=None):
         """What the type draws from. A chassis cab does not know its wheelbase: one mesh for every length."""
@@ -323,7 +324,7 @@ class Layout(TS.Layout):
         self.gap, self.space, self.walls = TS.GAP, (0.0, 0.0), {"left": [], "right": []}
         lo, hi = -self.wb - t.behind[0], -self.wb - t.behind[1] * self.wb     # where a body may end
         if b is NONE:
-            self.bed, self.end = 0.0, round(self.nose - (self.step.bare or self.step.length), 4)
+            self.bed, self.end = 0.0, round(self.nose - (s.long or self.step.bare or self.step.length), 4)
             return
         l0, l1, step, usual = b.length
         L = self.num("body_length")
@@ -377,6 +378,7 @@ class Layout(TS.Layout):
 
     def rules(self) -> None:
         now = {n: self.one(n) for n in ("form", "length", "roof", "side_door", "rear_doors", "wall", "drive", "power") if n in self.f}
+        now.update({n: self.one(n) for n in ("van_" + f.id for f in self.van.fields if f.sort == "one") if n in self.f})
         for r in self.van.rules:
             if r.broken(now):
                 self.clash(r.why, *r.a, *r.b)
@@ -441,7 +443,7 @@ class Layout(TS.Layout):
         return Values(self.body, {**got, "length": self.bed})
 
     def size(self) -> Size:
-        rear, front, wide = self.end, self.seam.front, self.seam.width
+        rear, front, wide = min(self.end, self.seam.front - self.seam.long) if self.seam.long else self.end, self.seam.front, self.seam.width
         for p in self.puts:
             out = p.thing.room(values(p.thing, p.own, self.facts())) if p.field in ("at_rear", "at_front") else 0.0
             rear, front = min(rear, self.end - out) if p.field == "at_rear" else rear, max(front, self.seam.front + out) if p.field == "at_front" else front

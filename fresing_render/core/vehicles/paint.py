@@ -12,7 +12,7 @@ from . import spec as SP
 
 SCHEMES = {                 # id: (words, how often at random)
     "white": ("Plain white", 40), "one": ("One colour", 26), "line": ("Two colours with a line", 8), "cab": ("Cab in one colour, body in another", 14),
-    "stripes": ("Stripes", 6), "company": ("Company colours and logo", 0), "contractor": ("Contractor yellow or orange, hatched rear", 6)}
+    "stripes": ("Stripes", 6), "company": ("Company colours and logo", 0), "contractor": ("Contractor yellow or orange, hatched rear", 6), "two": ("Two colours along its dividing line", 0)}
 
 # How often a colour is seen, by group. White vans: 57 % in a British count of 2012, silver 11 %
 # (https://www.fleetnews.co.uk/news/2012/11/29/white-still-most-popular-van-colour/45587, as quoted in a search result); the
@@ -27,6 +27,8 @@ ROAD["trailer"] = ROAD["truck"]
 BODIES = {"RAL 9010": 60, "RAL 9016": 25, "RAL 9006": 6, "RAL 7035": 5, "RAL 5010": 3, "RAL 1021": 1}        # the body behind a coloured cab
 CONTRACTOR = {"RAL 1007": 30, "RAL 1023": 25, "RAL 2004": 20, "RAL 2011": 15, "RAL 1003": 10}
 SECOND = {"RAL 5010": 20, "RAL 3020": 18, "RAL 7016": 16, "RAL 6018": 9, "RAL 2004": 9, "RAL 5015": 9, "RAL 9006": 8, "RAL 9005": 6, "RAL 1021": 5}
+UPPER = {"RAL 9010": 50, "RAL 9001": 30, "RAL 1015": 12, "RAL 7035": 6, "RAL 9005": 2}                       # above a classic van's dividing line
+CLASSIC = {"RAL 5024": 18, "RAL 3013": 14, "RAL 6021": 12, "RAL 5009": 12, "RAL 2001": 9, "RAL 1014": 9, "RAL 6027": 8, "RAL 6011": 7, "RAL 3012": 6, "RAL 8024": 5}      # … and below it (an estimate from photos)
 METALLIC = ("RAL 9006", "RAL 9007")
 
 GLYPH = {  # strokes on a 0 … 1 (wide) x 0 … 1 (high) field
@@ -54,7 +56,8 @@ def linear(colour: str) -> tuple:
 
 def schemes(sp: dict) -> list:
     """The schemes that fit this vehicle."""
-    return [s for s in SCHEMES if s != "cab" or SP.trait(sp, "zones")]
+    belt = SP.design_of(sp).belt
+    return [s for s in SCHEMES if (s != "cab" or SP.trait(sp, "zones")) and (s != "two" or belt)]
 
 
 def random_paint(seed, sp: dict, held=None, colours=None, kit=None) -> dict:
@@ -62,8 +65,8 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None) -> dict:
     k = SP.get(sp["kind"])
     ok = [s for s in schemes(sp) if held is None or s in held]
     if colours and held is None:                                  # "these three colours": the schemes that show nothing else
-        ok = [s for s in ok if s in ("one", "cab", "line", "stripes")]
-    scheme = SP.pick(seed, "scheme", [(s, SCHEMES[s][1] or (1 if held else 0)) for s in ok]) or "one"
+        ok = [s for s in ok if s in ("one", "cab", "line", "stripes", "two")]
+    scheme = SP.pick(seed, "scheme", [(s, 90 if s == "two" else SCHEMES[s][1] or (1 if held else 0)) for s in ok]) or "one"
     road = ROAD.get(k.group, ROAD["van"])
 
     def one(what, table, without=()):
@@ -80,6 +83,9 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None) -> dict:
     if scheme == "cab":
         c1 = one("colour", road, whites)
         return {"scheme": scheme, "c1": c1, "c2": one("body", BODIES, (c1,))}
+    if scheme == "two":
+        c1 = one("colour", CLASSIC, ("RAL 9010", "RAL 9001"))
+        return {"scheme": scheme, "c1": c1, "c2": one("upper", UPPER, (c1,))}
     c1 = one("colour", road, whites if scheme == "one" else ())
     if scheme == "one":
         return {"scheme": scheme, "c1": c1}
@@ -98,7 +104,7 @@ def numbers(sp: dict) -> dict:
     w = float(SP.trait(sp, "waist"))
     if s == "white":
         a = b = "RAL 9010"
-    elif s == "cab":
+    elif s in ("cab", "two"):
         b = c2
     elif s == "line":
         p = [w, .018, 0.0]

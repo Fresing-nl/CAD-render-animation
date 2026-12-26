@@ -169,7 +169,7 @@ def stage(scene, dusk=False, grey=False, stripes=False):
     return cam, sun
 
 
-def put(scene, kind, size="", level="close", colour="", state="OFF", at=(0, 0, 0), old="", grey=False, stripes=False, keep="", **more):
+def put(scene, kind, size="", level="close", colour="", state="OFF", at=(0, 0, 0), old="", grey=False, stripes=False, keep="", second="", **more):
     """The van in the scene -> its object. ``old`` = a design of round 1 in its place; ``grey`` = all of it in one mid grey, the panes dark."""
     import bpy
     from fresing_render.blender import lamps as L, vehicles as B
@@ -183,6 +183,8 @@ def put(scene, kind, size="", level="close", colour="", state="OFF", at=(0, 0, 0
     scene.collection.objects.link(ob)
     ob.location = at
     sp["paint"] = {**sp["paint"], "scheme": "one", "c1": colour or V.design_of(sp).colour}
+    if second:                                                                                       # a van with a dividing line: the colour above it
+        sp["paint"].update(scheme="two", c2=second)
     for k, v in B.numbers(sp).items():
         ob[k] = v
     ob["fr_far"] = 0
@@ -249,6 +251,7 @@ def main(argv=None):
     p.add_argument("--stripes", action="store_true", help="the paint a mirror under a striped sky")
     p.add_argument("--keep", default="", help="a folder where the made van stays until its code changes")
     p.add_argument("--colour", default="")
+    p.add_argument("--second", default="", help="the colour above the dividing line of a van that has one")
     p.add_argument("--tag", default="")
     p.add_argument("--row", default="", help="several side by side, each with its level: 'l4 high:near,l3 low:light'")
     p.add_argument("--apart", type=float, default=2.9)
@@ -261,10 +264,10 @@ def main(argv=None):
         y = 0.0
         for q in a.row.split(","):
             size, _, level = q.partition(":")
-            put(scene, a.kind, size, level or a.level, a.colour, "OFF", (0, -y, 0), grey=a.grey, stripes=a.stripes, keep=a.keep)
+            put(scene, a.kind, size, level or a.level, a.colour, "OFF", (0, -y, 0), grey=a.grey, stripes=a.stripes, keep=a.keep, second=a.second)
             y += a.apart
     else:
-        put(scene, a.kind, a.size, a.level, a.colour, "DRIVING" if a.dusk else "OFF", old=a.old, grey=a.grey, stripes=a.stripes, keep=a.keep)
+        put(scene, a.kind, a.size, a.level, a.colour, "DRIVING" if a.dusk else "OFF", old=a.old, grey=a.grey, stripes=a.stripes, keep=a.keep, second=a.second)
     print("ready", round(time.time() - t, 1), "s", flush=True)
     stem = "_".join(q for q in (a.old or a.kind, a.size.replace(" ", "_").replace("=", "-"), "" if a.level == "close" else a.level, "dusk" if a.dusk else "", "grey" if a.grey else "", "stripes" if a.stripes else "", a.tag) if q)
     for n, at, to, lens, shape in [(n, *SHOTS[n]) for n in a.shots.split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]:

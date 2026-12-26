@@ -74,6 +74,7 @@ class VanSeam:
     top: tuple = (0.0, 0.0, .70)        # the roof where things may stand: from x, to x, half its width
     dip: float = 0.0                    # how much lower the roof lies there than its highest point (a short cab's roof still rises)
     mounts: dict = field(default_factory=dict)      # "bumper" -> Mount
+    long: float = 0.0                   # its length over all when a choice of the type's own changes it (another face); 0 = the step's
 
 
 @dataclass(frozen=True)
@@ -109,6 +110,9 @@ class Van(Module):
     slots: tuple = ()                   # ``slots.Slot``: what of it can be changed for another part (tasks/0903/PARTS-API.md)
     hinges: object = field(default_factory=dict)    # {"door_fl": kit.Door(…), "door_side": …}: what parts can hang on; a right door follows from the left one
     stands: Callable = None             # stands(v) -> {"door_fl": 1.0}: what is open; None = as ``v.doors`` says
+    words: dict = field(default_factory=dict)       # {"side_door": {"right": "Side door on the right"}}: another name than in the lists above
+    odds: dict = field(default_factory=dict)        # {"roof": {"low": 6, "high": 1}}: how often, where the lists above say nothing
+    belt: bool = False                  # its shape has two zones along its dividing line (0 below it, 1 above): it can be painted in two colours there
     role = "van"
 
     def __post_init__(self):
@@ -150,7 +154,7 @@ def van_of(sp: dict) -> Van:
 def designs() -> list:
     """The van types as designs of the kind "van"."""
     return [Design("van_" + t.id, t.label, "van", lambda sp: FRAME.layout(sp).size(), make, version=t.version, weight=t.often, offered=t.offered, colour=t.colour, about=t.about,
-                   zones=lambda sp: form_of(sp) in OPEN and body_of(sp) is not None, waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: FRAME.layout(sp).coupling(), fields=(), frame=FRAME)
+                   zones=lambda sp: not van_of(sp).belt and form_of(sp) in OPEN and body_of(sp) is not None, waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: FRAME.layout(sp).coupling(), fields=(), frame=FRAME, belt=t.belt)
             for t in sorted(modules("van"), key=lambda t: t.id)]
 
 
@@ -177,7 +181,7 @@ def _fixed(i: str, chassis: bool) -> tuple:
     lead = t.usual.get
 
     def one(n, label, names, ids, group, shape=True, weights=None):
-        return Field(n, label, _pick(names, ids, lead(n), weights), shape, group)
+        return Field(n, label, _pick([(q, t.words.get(n, {}).get(q, w)) for q, w in names], ids, lead(n), t.odds.get(n, weights)), shape, group)
 
     def some(n, label, where, group):
         return Several(n, label, _things(where), True, group)
