@@ -11781,9 +11781,9 @@
 "family": "queue",
 "panel": "FRESING_PT_queue",
 "fold": "",
-"button": "fresing.server_test",
+"button": "",
 "text": "",
-"prop": "",
+"prop": "render_on",
 "guide": "render-server",
 "tour": [
 "renderserver"

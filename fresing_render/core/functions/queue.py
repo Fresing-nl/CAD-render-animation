@@ -50,7 +50,7 @@ fn(id="render.pace", order=2620, short="Graphics card", title="A quieter graphic
    changed="0.2.547")                                     # task 0703: Shut down never with unsaved work; plain words
 # task 0878b: a computer of your own with graphics cards renders for this PC
 fn(id="queue.server", order=2625, task_ws=('animator', 'video'), short="Render server", title="Render on a server of your own: your other computer's graphics cards, this PC stays free",
-   family="queue", panel="FRESING_PT_queue", button="fresing.server_test", guide="render-server", tour=("renderserver",),
+   family="queue", panel="FRESING_PT_queue", prop="render_on", guide="render-server", tour=("renderserver",),
    pccheck=("queue.server",), since="next")
 fn(id="queue.schemes", order=2630, task_ws=('sales', 'animator', 'video'), short="Every scheme", title="Every paint scheme", family="queue", panel="FRESING_PT_queue", fold="fr_queue_schemes",
    button="fresing.queue_schemes", guide="queue", tour=("schemes",), pccheck=("queue.schemes",), since="0.2.60",
