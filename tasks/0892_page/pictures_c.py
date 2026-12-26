@@ -1,6 +1,7 @@
 """Task 0892c: the pictures of the page, c/img/<type>_<picture>.jpg – as she comes, at work, in her other sizes, in grey.
 
-    ~/venv/bin/python tasks/0892_page/pictures_c.py [<type> …] [--again]        about a minute a picture; one that is there is left alone"""
+    ~/venv/bin/python tasks/0892_page/pictures_c.py [<type> …] [--again]        about a minute a picture; one that is there is left alone.
+After a change of a shape first empty the store of made shapes (<Blender's data folder>/fresing_render/cache/boats): it goes by the choices, not by the code."""
 import glob
 import json
 import os
@@ -21,6 +22,9 @@ PICTURES = {
     "rescue_boat": [("bow", "bow", {}, ""), ("stern", "stern", {}, ""), ("side", "side", {}, ""), ("grey", "grey", {}, ""), ("small", "bow", {"length": 15.7, "hull_fender": "strip"}, "RED")],
     "patrol_boat": [("bow", "bow", {}, ""), ("stern", "stern", {}, ""), ("side", "side", {}, ""), ("grey", "grey", {}, ""), ("small", "bow", {"length": 14.5}, "BLACK")],
     "patrol_vessel": [("bow", "bow", {}, ""), ("stern", "stern", {}, ""), ("side", "side", {}, ""), ("grey", "grey", {}, ""), ("small", "bow", {"length": 30.0}, "SKY_BLUE")],
+    "ctv_axe_bows_2": [("bow", "bow", {}, ""), ("stern", "stern", {}, ""), ("side", "side", {}, ""), ("grey", "grey", {}, ""), ("work", "crane_work", {}, ""), ("long", "bow", {"length": 34, "hull_fender": "tubes", "house_rafts": "four"}, "RED")],
+    "crew_small_waterplane": [("stern", "stern", {}, ""), ("side", "side", {}, ""), ("grey", "grey", {}, ""), ("under", "dry_bow", {}, ""), ("long", "side", {"length": 28, "house_rafts": "four"}, "ORANGE")],
+    "landing_craft_2": [("stern", "stern", {}, ""), ("side", "side", {}, ""), ("grey", "grey", {}, ""), ("small", "bow", {"length": 14.5, "load": "boxes"}, "SKY_BLUE")],
     "survey_boat": [("bow", "bow", {}, ""), ("stern", "stern", {}, ""), ("side", "side", {}, ""), ("grey", "grey", {}, ""), ("work", "work", {"stands": POLE}, ""), ("long", "bow", {"length": 28.0}, "BLUE")],
 }
 CAMS = {"work": {"at": [15, -13, 5.5], "aim": [0, -.6, 1.2], "lens": 46}}

@@ -43,7 +43,7 @@ def ours(name, kind, own):
         top = V("WINDOW FRAME")
         top = top[top[:, 2] > z0 + (3.4 if name == "patrol_vessel" else 1.0)]
         out["Wheelhouse, aft wall"] = f(top[:, 0].min())
-        out["Low house, top over the water"] = z0 + 2.70
+        out["Low house, top over the water"] = house[house[:, 0] > glass[glass[:, 2] > z0 + 3.4][:, 0].max() + 1.0][:, 2].max() if name == "patrol_vessel" else 0
         out["Fore part's deck, over the water"], out["Fore part begins"] = getattr(b, "top", 0), f(b.step[0]) if b.step else 0
         out["House, aft wall"] = f(low[:, 0].min()) if name == "patrol_vessel" else out["Wheelhouse, aft wall"]
     return {k: round(float(v), 3) for k, v in out.items()}

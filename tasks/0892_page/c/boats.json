@@ -53,6 +53,83 @@
   }
  },
  {
+  "id": "ctv_axe_bows_2",
+  "label": "Crew catamaran with axe bows",
+  "sizes": "24 to 34 m",
+  "says": "Two sharp upright bows that cut the waves, a cabin with one band of dark glass, the wheelhouse on top, a foredeck to step over from.",
+  "choose": "length, three kinds of bow fender, seats, two or four rafts, mast, deck crane, cargo, people, colours",
+  "links": [
+   [
+    "27 m, drawings and photo",
+    "https://medialibrary.damen.com/m/70d408426e8cca30/original/product-sheet-fcs-2710.pdf"
+   ],
+   [
+    "32 m",
+    "https://medialibrary.damen.com/m/1005b6d7b7860bd4/original/fcs-3210-product-sheet.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "Bow",
+   "stern": "Stern",
+   "side": "Side",
+   "grey": "All in grey: only the shape",
+   "front": "From before her",
+   "work": "At work with her crane",
+   "long": "34 m, red, other fender"
+  }
+ },
+ {
+  "id": "crew_small_waterplane",
+  "label": "Crew boat on two torpedoes",
+  "sizes": "22 to 28 m",
+  "says": "Two bodies under water carry her on narrow legs, so the waves hardly lift her.",
+  "choose": "length, two kinds of bow fender, seats, rafts, mast, people, colours",
+  "links": [
+   [
+    "A half version of the same idea",
+    "https://www.lda.fr/wp-content/uploads/2022/06/2022-Brochure-CTV-LDA.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "Bow",
+   "stern": "Stern",
+   "side": "Side",
+   "grey": "All in grey: only the shape",
+   "under": "On land: what is under the water",
+   "long": "28 m, orange"
+  }
+ },
+ {
+  "id": "landing_craft_2",
+  "label": "Landing craft",
+  "sizes": "14 to 37 m",
+  "says": "An open deck with a ramp at the bow that goes down onto the beach, a narrow wheelhouse at one side.",
+  "choose": "length, ramp up or down, high or open sides, one or two vans, a container, boxes or gear, mast, people, colours",
+  "links": [
+   [
+    "22 m, drawings",
+    "https://medialibrary.damen.com/m/cae42a749c0f2d9/original/product-sheet-utility-vessel-2208.pdf"
+   ],
+   [
+    "16 m",
+    "https://medialibrary.damen.com/m/7a80f3b304bf68d7/original/product-sheet-landing-craft-vehicle-personnel-lcvp-1604.pdf"
+   ],
+   [
+    "37 m",
+    "https://medialibrary.damen.com/m/410f43e68e1a9c88/original/product-sheet-damen-landing-craft-utility-lcu-3607.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "Bow",
+   "stern": "Stern",
+   "side": "Side",
+   "grey": "All in grey: only the shape",
+   "work": "At work: ramp down, a container",
+   "ramp": "The ramp, close",
+   "small": "14.5 m, light blue, with boxes"
+  }
+ },
+ {
   "id": "pilot_boat",
   "label": "Pilot boat",
   "sizes": "14 to 22 m",
@@ -159,6 +236,138 @@
    "grey": "All in grey: only the shape",
    "work": "At work: the sonar in the water",
    "long": "28 m, dark blue"
+  }
+ },
+ {
+  "id": "rib_console_2",
+  "label": "Rubber boat with a console",
+  "sizes": "7 to 12 m",
+  "says": "An open boat with a rubber tube all round, a console with seats behind it, outboards or water jets.",
+  "choose": "length, seats, hard top, one to three outboards or one or two jets, arch at the stern, tube colour, life raft, people, colours",
+  "links": [
+   [
+    "9 m, drawings and photo",
+    "https://irp.cdn-website.com/809ee87c/files/uploaded/Diverse+Marine+9m+Patrol+RIB+09.26.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "Bow",
+   "stern": "Stern",
+   "side": "Side",
+   "grey": "All in grey: only the shape",
+   "at_work": "Close: the console, here with jets",
+   "other_size": "7 m"
+  }
+ },
+ {
+  "id": "rib_cabin",
+  "label": "Rubber boat with a cabin",
+  "sizes": "9 to 12 m",
+  "says": "The same tube round a decked boat with a closed cabin.",
+  "choose": "length, outboards or jets, tube colour, life raft, people, colours",
+  "links": [
+   [
+    "9 m, open, for the tube and hull",
+    "https://irp.cdn-website.com/809ee87c/files/uploaded/Diverse+Marine+9m+Patrol+RIB+09.26.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "Bow",
+   "stern": "Stern",
+   "side": "Side",
+   "grey": "All in grey: only the shape",
+   "at_work": "Close, with an orange tube",
+   "other_size": "12 m"
+  }
+ },
+ {
+  "id": "fast_rescue_boat",
+  "label": "Fast rescue boat, with her davit",
+  "sizes": "6 to 8.5 m",
+  "says": "A stiff orange boat with a foam fender, a console for two and a frame that turns her upright again. Her davit swings her out and puts her in the water.",
+  "choose": "length, frame, life raft, people, colours; the davit: on which side, stowed, swung out, on her way down, in the water",
+  "links": [
+   [
+    "Rescue boats and davits, from page 8",
+    "https://assets.palfinger.com/importdata/marine/brochures/palfinger-marine-cruise-brochure-2019.pdf"
+   ],
+   [
+    "A ship with one",
+    "https://medialibrary.damen.com/m/5a89d95d1fd21651/original/product-sheet-damen-safety-standby-vessel-4711.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "Bow",
+   "stern": "Stern",
+   "side": "Side",
+   "grey": "All in grey: only the shape",
+   "at_work": "Close: the console",
+   "other_size": "6.2 m",
+   "davit": "In her davit on a service ship"
+  }
+ },
+ {
+  "id": "daughter_craft",
+  "label": "Daughter craft, with her davit",
+  "sizes": "9.5 to 12.5 m",
+  "says": "The closed boat a safety ship sends out on longer trips: a cabin, a foam fender and two jets. Two beams slide out of the davit and lower her.",
+  "choose": "length, one or two jets, life raft, people, colours; the davit: side, stowed, out, on her way down, in the water",
+  "links": [
+   [
+    "A ship that carries one",
+    "https://medialibrary.damen.com/m/3b104163efd2990f/original/product-sheet-damen-emergency-towage-vessel-8116.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "Bow",
+   "stern": "Stern",
+   "side": "Side",
+   "grey": "All in grey: only the shape",
+   "other_size": "12 m",
+   "davit": "Lowered from her davit"
+  }
+ },
+ {
+  "id": "lifeboat_closed",
+  "label": "Closed lifeboat, with her davits",
+  "sizes": "5 to 15 m",
+  "says": "The orange boat along a ship's side: closed all over, hatches, grab lines, reflecting tapes, hooks at both ends.",
+  "choose": "length, a small house or a clear dome for the helmsman, orange or white below, water spray, hatch open with a man in it; the davits: stowed, swung out, on her way down, in the water",
+  "links": [
+   [
+    "Lifeboats and davits, from page 8",
+    "https://assets.palfinger.com/importdata/marine/brochures/palfinger-marine-cruise-brochure-2019.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "Bow",
+   "stern": "Stern",
+   "side": "Side",
+   "grey": "All in grey: only the shape",
+   "at_work": "White below, hatch open",
+   "other_size": "5.2 m, with the dome",
+   "davit": "Swung out over the side"
+  }
+ },
+ {
+  "id": "lifeboat_free_fall",
+  "label": "Free-fall lifeboat, on her ramp",
+  "sizes": "6.5 to 12 m",
+  "says": "She lies nose down on a ramp over the stern, slides off and dives.",
+  "choose": "length, colours; the ramp: stowed, sliding, falling",
+  "links": [
+   [
+    "Lifeboats, from page 8",
+    "https://assets.palfinger.com/importdata/marine/brochures/palfinger-marine-cruise-brochure-2019.pdf"
+   ]
+  ],
+  "pictures": {
+   "bow": "Bow",
+   "stern": "Stern",
+   "grey": "All in grey: only the shape",
+   "other_size": "11 m",
+   "ramp": "On her ramp at a ship's stern",
+   "falling": "On her way down"
   }
  }
 ]
