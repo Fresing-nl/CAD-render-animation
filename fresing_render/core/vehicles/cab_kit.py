@@ -1616,3 +1616,28 @@ def ribs(ys, z0, z1, w, out, rear, soft=.025):
         return h * behind * out
     scores = [cutter(rect(y - w / 2, z0, y + w / 2, z1, min(.03, w * .45), 3), FRONT, rear - .3, rear + .12)(-q) for y in ys for q in (0, soft)]
     return bump, scores
+
+
+# --------------------------------------------------------------------------------------------- taken apart into slots (task 0903b)
+def for_slots(m, sill=1.2):
+    """A cab as a type with slots wants it: the names that stand for two things are told apart. The bumper has a dark back of its own (below ``sill``), the mirror over the
+    screen is none of the door's, the rubber under the hatch stays whatever hatch hangs there."""
+    for p in m.parts:
+        if p.name == "JOINT BACK" and p.V[:, 2].max() < sill:
+            p.name = "BUMPER BACK"
+        elif p.name.startswith("MIRROR") and p.V[:, 0].min() > .9 and abs(p.V[:, 1]).max() < 1.18:
+            p.name, p.node = "FRONT " + p.name, "body"
+        elif p.name == "HATCH SEAL":
+            p.name = "FRONT SEAL"
+        elif p.name == "VISOR FOOT":
+            p.name = "SUN VISOR FOOT"
+        elif p.name.startswith(("ROOF DEFLECTOR", "DEFLECTOR STAY")):
+            p.name = "FAIRING " + p.name
+    return m
+
+
+def band(cx, cz, r0, r1, a0, a1, n=12):
+    """The outline of a wheel arch's edge from its zero (the slot stands at ``cx``, ``cz``): from r0 to r1, from ``a0`` to ``a1`` degrees round from the front. The outer line first,
+    then the inner one back: a part finds both again (``cab_parts/arches.py``)."""
+    a = np.radians(np.linspace(a0, a1, n))
+    return tuple((round(float(r * math.cos(q)), 3), round(float(r * math.sin(q)), 3)) for r, w in ((r1, a), (r0, a[::-1])) for q in w)

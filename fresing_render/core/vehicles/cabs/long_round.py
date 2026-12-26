@@ -8,8 +8,9 @@ from __future__ import annotations
 import numpy as np
 
 from .. import cab_kit
-from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, less, pressing, shield, sym
-from ..kit import FRONT, SIDE, TOP, cutter, rbox, rect, revolve, rounded
+from ..cab_kit import Body, Cab, CabSize, CabType, arc, band, cross, less, pressing, shield, sym
+from ..kit import FRONT, SIDE, TOP, Door, cutter, rbox, rect, revolve, rounded
+from ..slots import Slot, about, corners
 from ..truck_frame import Cab as Module, Mount, Seam
 from ..wheels import fender_liner
 
@@ -211,6 +212,52 @@ def seam(v):
     return Seam(back=-.845, roof=3.92 if v.cab_size == "sleeper" else max(z) + .05, front=1.62, width=2.51, frame=1.02, side=-.95, behind=.21, mounts=mounts)
 
 
-MODULE = Module("long_round", "Long distance, round nose", lambda v: cab_kit.as_module("long_round", v, free=v.free), version=2, asks=("doors", "free"), seam=seam, sizes=("high", "sleeper", "extra_high"),
-                tyre=(.46, .54), gives=("side_fairings", "air_intake"), tonnes=.35, longer=.25, colour="RAL 5005", often=5, waist=lambda v: 1.17, about="Today's long-distance truck with the longer nose", offered=True,
+def _behind(v):
+    """The place of the air deflectors: a strip behind the back wall; on the low roof also the room over it."""
+    at, top = (-.82, 1.19, 2.33), body(v.cab_size).top
+    strip = ((-1.48, 1.06), (-.68, 1.06))
+    return {"at": at, "outline": about(at, (*strip, (-.68, top + .02), (.06, top + .02), (.06, 3.94), (-1.48, 3.94)) if v.cab_size == "sleeper" else (*strip, (-.68, top - .08), (-1.48, top - .08)), "side")}
+
+
+# what stands where on it and can be changed for another (task 0903b; the numbers of the front: tools/cab_slots.py)
+_T = ("truck", "now", "new", "long", "round_nose", "lamps_in_bumper")
+SLOTS = (
+    Slot("bumper", (1.6, 0, .669), ((1.21, -.424), (1.21, .425), (-1.21, .425), (-1.21, -.424)),
+         drawn=("BUMPER", "LOWER LIP", "PLATE RECESS", "NUMBER PLATE"), on="frame", room=(.22, .22), tags=_T,
+         bow=((-1.21, -.28), (-1.174, -.22), (-1.113, -.16), (-1.028, -.086), (-.907, -.041), (-.726, -.024), (-.423, -.008), (0, 0), (.423, -.008), (.726, -.024), (.907, -.041), (1.028, -.086), (1.113, -.16), (1.174, -.22), (1.21, -.28)),
+         lean=((-.354, -.03), (-.212, .002), (-.07, .004), (.071, -.005), (.213, -.019), (.355, -.038))),
+    Slot("intake", (1.588, 0, .822), ((.599, -.235), (.681, -.184), (.701, -.167), (.715, -.147), (.724, -.123), (.797, .192), (.789, .216), (.778, .226), (.764, .23), (-.764, .23), (-.778, .226), (-.789, .216), (-.797, .192), (-.724, -.123), (-.715, -.147), (-.701, -.167), (-.681, -.184), (-.599, -.235)),
+         drawn=("INTAKE",), on="frame", inside="bumper", room=(.21, .07), tags=_T,
+         bow=((-.797, -.029), (-.773, -.028), (-.733, -.025), (-.677, -.021), (-.598, -.017), (-.478, -.011), (-.279, -.004), (0, 0), (.279, -.004), (.478, -.011), (.598, -.017), (.677, -.021), (.733, -.025), (.773, -.028), (.797, -.029)),
+         lean=((-.217, .015), (-.13, .011), (-.044, .004), (.043, -.005), (.129, -.015), (.216, -.029))),
+    Slot("headlamps", (1.493, 1.03, .876), ((.009, -.17), (.045, -.161), (.12, -.127), (.139, -.101), (.16, .139), (.154, .154), (.126, .17), (.102, .169), (-.126, .099), (-.144, .081), (-.148, .069), (-.148, -.114), (-.143, -.127), (-.123, -.145), (-.027, -.168)),
+         drawn=("HEAD LAMP", "DAY LIGHT"), pair=True, on="frame", inside="bumper", form="long_round", room=(.20, .08), tags=_T,
+         bow=((-.16, .053), (-.128, .048), (-.096, .041), (-.064, .031), (-.032, .017), (0, 0), (.032, -.022), (.064, -.052), (.096, -.091), (.128, -.149), (.16, -.28)),
+         lean=((-.15, .015), (-.09, .009), (-.03, .003), (.03, -.004), (.09, -.011), (.151, -.021))),
+    Slot("foglamps", (1.544, .98, .519), ((-.143, -.09), (.123, -.073), (.142, -.057), (.169, .045), (.167, .057), (.153, .075), (.142, .081), (-.085, .09), (-.11, .073), (-.164, -.06), (-.159, -.079)),
+         drawn=("FOG LAMP",), pair=True, on="frame", inside="bumper", room=(.12, .06), tags=_T,
+         bow=((-.169, .03), (-.135, .028), (-.101, .024), (-.068, .019), (-.034, .011), (0, 0), (.034, -.014), (.068, -.034), (.101, -.061), (.135, -.097), (.169, -.15)),
+         lean=((-.071, -.001), (-.043, 0), (-.014, 0), (.014, 0), (.043, 0), (.072, -.001))),
+    Slot("hatch", (1.53, 0, 1.587), ((1.222, -.457), (1.222, .458), (-1.222, .458), (-1.222, -.457)),
+         drawn=("HATCH", "CORNER VANE", "VANE CHANNEL", "BADGE"), room=(.12, .07), tags=_T,
+         bow=((-1.222, -.312), (-1.185, -.312), (-1.124, -.181), (-1.039, -.097), (-.916, -.045), (-.733, -.025), (-.428, -.009), (0, 0), (.428, -.009), (.733, -.025), (.916, -.045), (1.039, -.097), (1.124, -.181), (1.185, -.312), (1.222, -.312)),
+         lean=((-.417, .055), (-.25, .009), (-.083, .004), (.084, -.004), (.251, -.017), (.418, -.042))),
+    Slot("grille", (1.535, 0, 1.461), ((.7, -.155), (.882, -.114), (.906, -.088), (.932, .108), (.93, .127), (.903, .156), (.884, .161), (-.884, .161), (-.903, .156), (-.93, .127), (-.932, .108), (-.906, -.088), (-.882, -.114), (-.7, -.155)),
+         drawn=("GRILLE",), inside="hatch", room=(.12, .06), tags=_T,
+         bow=((-.932, -.049), (-.905, -.042), (-.858, -.035), (-.793, -.029), (-.699, -.023), (-.559, -.014), (-.326, -.005), (0, 0), (.326, -.005), (.559, -.014), (.699, -.023), (.793, -.029), (.858, -.035), (.905, -.042), (.932, -.049)),
+         lean=((-.141, .005), (-.085, .003), (-.028, .001), (.028, -.001), (.085, -.003), (.141, -.006))),
+    Slot("visor", (1.188, 0, 3.038), corners(-1.10, -.085, 1.10, .17),
+         drawn=("SUN VISOR",), open=False, room=(.10, .30), bare=True, tags=_T,
+         bow=((-1.105, -.141), (-1.072, -.104), (-1.017, -.069), (-.939, -.047), (-.829, -.036), (-.663, -.023), (-.387, -.008), (0, 0), (.387, -.008), (.663, -.023), (.829, -.036), (.939, -.047), (1.017, -.069), (1.072, -.104), (1.105, -.141)),
+         lean=((-.043, .007), (-.026, .004), (-.009, .001), (.008, -.002), (.025, -.005), (.042, -.008))),
+    Slot("mirrors", (1.05, 1.152, 2.51), corners(-.17, -.46, .34, .46), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.05, .55), tags=_T,
+         bow=((-.17, 0), (0, 0), (.34, -.03)), lean=((-.46, .024), (0, 0), (.46, -.018))),
+    Slot("steps", (.878, 1.21, .52), corners(-.228, -.225, .228, .225), look="side", drawn=("STEP",), pair=True, on="frame", room=(.42, .06), tags=_T),
+    Slot("arches", (-.02, 1.222, .50), band(0, 0, .635, .765, 25, 121), look="side", drawn=("ARCH FLARE",), pair=True, open=False, room=(.10, .10), tags=_T),
+    Slot("deflectors", (-.82, 1.19, 2.33), corners(-.66, -1.27, .88, 1.61), look="side", drawn=("SIDE FAIRING", "FAIRING"), pair=True, open=False, room=(1.25, .06), bare=True, tags=_T, sized=_behind,
+         lean=((-1.27, .026), (-.3, .012), (0, 0), (.6, -.03), (1.27, -.07))),
+    Slot("markers", (-.60, 1.22, 1.165), corners(-.066, -.021, .066, .021), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T),
+)
+MODULE = Module("long_round", "Long distance, round nose", lambda v: cab_kit.for_slots(cab_kit.as_module("long_round", v, free=v.free)), version=2, asks=("doors", "free"), seam=seam, sizes=("high", "sleeper", "extra_high"),
+                tyre=(.46, .54), gives=("side_fairings", "air_intake"), tonnes=.35, longer=.25, colour="RAL 5005", often=5, waist=lambda v: 1.17, about="Today's long-distance truck with the longer nose", offered=True, slots=SLOTS, hinges={"door_fl": Door((1.09, 1.20, 0), "z", -70)},
                 usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "alloy", "left": (["tank", {"style": "alu"}], "skirts"), "right": (["tank", {"style": "alu"}], "battery", "skirts")})

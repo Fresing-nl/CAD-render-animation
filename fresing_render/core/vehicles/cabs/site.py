@@ -6,9 +6,10 @@ from __future__ import annotations
 import numpy as np
 
 from .. import cab_kit
-from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, front_line, less, pressing, shield, sym
-from ..kit import FRONT, SIDE, TOP, cutter, rbox, rect, revolve, rounded, tube
+from ..cab_kit import Body, Cab, CabSize, CabType, arc, band, cross, front_line, less, pressing, shield, sym
+from ..kit import FRONT, SIDE, TOP, Door, cutter, rbox, rect, revolve, rounded, tube
 from ..parts import dress
+from ..slots import Slot, about, corners
 from ..truck_frame import Cab as Module, Mount, Seam
 from ..wheels import fender_liner
 
@@ -93,7 +94,7 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass",
     s.flare([p for p in over[2:-1] if p[1] > .81], w=.105, out=.045, to=max(-.62, B.rear + .06))
     s.rear_arch(-.02, .52, ARCH, 132, 178, y=1.235, wide=.12, thick=.060)
     s.strip("ROOF GUTTER", "black", [(max(B.rear + .10, -.72), 2.752), (.2, 2.742), (.70, 2.715), (.90, 2.655)], [(0, -.010), (.018, -.008), (.022, .004), (.014, .008), (0, .004)], "side")
-    s.marker(min(-.09, B.rear / 2 - .02), 1.215)
+    s.marker(min(-.09, B.rear / 2 - .02), 1.215 if long else 1.375)                       # (0903b: a short cab has the arch's edge where a long one has its lamp)
     if mirrors == "camera":
         c.camera_wing(s, .92, 2.70)
     else:                                                                               # stout heads in a bow of tube, two feet on the pillar
@@ -222,6 +223,52 @@ def seam(v):
     return Seam(back=B.rear, roof=B.top + .05, front=1.56, width=2.51, frame=1.064, side=-.93, behind=.32 if v.cab_size == "short_day" else .22, mounts=mounts)
 
 
-MODULE = Module("site", "Building site", lambda v: cab_kit.as_module("site", v, SIZE[v.cab_size], beacons=False), version=2, asks=("doors",), seam=seam, sizes=("day", "short_day", "sleeper"),
-                tyre=(.49, .56), gives=("air_intake",), tonnes=.10, colour="RAL 1021", often=3, waist=lambda v: 1.45, about="Building-site truck, high on its wheels", offered=True,
+def _behind(v):
+    """The place of the air deflectors: a strip behind the back wall and the room over the roof."""
+    rear, top, _roof = SIZES[SIZE[v.cab_size]]
+    at = (rear, 1.18, 2.1)
+    return {"at": at, "outline": about(at, ((rear - .23, 1.38), (rear + .12, 1.38), (rear + .12, top + .02), (.50, top + .02), (.50, 3.95), (rear - .23, 3.95)), "side")}
+
+
+# what stands where on it and can be changed for another (task 0903b; the numbers of the front: tools/cab_slots.py)
+_T = ("truck", "now", "site", "lamps_in_bumper")
+SLOTS = (
+    Slot("bumper", (1.51, 0, .77), ((1.23, -.4), (1.23, .4), (-1.23, .4), (-1.23, -.4)),
+         drawn=("BUMPER", "SKID", "TOW", "PLATE RECESS", "NUMBER PLATE"), on="frame", room=(.22, .22), tags=_T,
+         bow=((-1.23, -.30), (-1.193, -.21), (-1.132, -.117), (-1.045, -.052), (-.922, -.026), (-.738, -.017), (-.43, -.005), (0, 0), (.43, -.005), (.738, -.017), (.922, -.026), (1.045, -.052), (1.132, -.117), (1.193, -.21), (1.23, -.30)),
+         lean=((-.33, -.108), (-.198, 0), (-.066, .001), (.066, -.008), (.198, -.036), (.33, -.05))),
+    Slot("intake", (1.472, 0, .99), ((.599, -.143), (.665, -.084), (.665, .104), (.62, .144), (-.62, .144), (-.665, .104), (-.665, -.084), (-.599, -.143)),
+         drawn=("INTAKE",), on="frame", inside="bumper", room=(.21, .07), tags=_T,
+         bow=((-.668, -.015), (-.648, -.014), (-.615, -.013), (-.568, -.011), (-.501, -.009), (-.401, -.006), (-.234, -.002), (0, 0), (.234, -.002), (.401, -.006), (.501, -.009), (.568, -.011), (.615, -.013), (.648, -.014), (.668, -.015)),
+         lean=((-.125, .023), (-.075, .011), (-.025, .003), (.025, -.003), (.075, -.009), (.125, -.013))),
+    Slot("headlamps", (1.445, .97, .95), ((-.169, -.186), (.139, -.186), (.194, -.132), (.202, -.111), (.2, .139), (.159, .186), (-.193, .186), (-.205, .168), (-.203, -.152)),
+         drawn=("HEAD LAMP", "DAY LIGHT", "LAMP GUARD"), pair=True, on="frame", inside="bumper", form="site", room=(.20, .08), tags=_T,
+         bow=((-.205, .013), (-.164, .011), (-.123, .009), (-.082, .007), (-.041, .004), (0, 0), (.041, -.009), (.082, -.024), (.123, -.048), (.164, -.089), (.205, -.171)),
+         lean=((-.168, .033), (-.101, .022), (-.034, .006), (.034, -.005), (.101, -.013), (.168, -.019))),
+    Slot("foglamps", (1.485, .92, .632), ((-.12, -.057), (.12, -.057), (.12, .058), (-.12, .058)),
+         drawn=("FOG LAMP",), pair=True, on="frame", inside="bumper", room=(.12, .06), tags=_T,
+         bow=((-.12, .007), (-.096, .006), (-.072, .004), (-.048, .003), (-.024, .002), (0, 0), (.024, -.001), (.048, -.004), (.072, -.008), (.096, -.014), (.12, -.022)),
+         lean=((-.037, 0), (-.022, .001), (-.007, .001), (.008, 0), (.023, 0), (.038, 0))),
+    Slot("hatch", (1.37, 0, 1.537), ((1.19, -.332), (1.19, .331), (-1.19, .331), (-1.19, -.332)),
+         drawn=("HATCH", "BADGE"), room=(.12, .07), tags=_T,
+         bow=((-1.19, -.21), (-1.154, -.127), (-1.095, -.066), (-1.011, -.037), (-.892, -.028), (-.714, -.018), (-.416, -.006), (0, 0), (.416, -.006), (.714, -.018), (.892, -.028), (1.011, -.037), (1.095, -.066), (1.154, -.127), (1.19, -.21)),
+         lean=((-.292, .019), (-.175, .012), (-.059, .004), (.058, -.004), (.174, -.013), (.291, -.027))),
+    Slot("grille", (1.372, 0, 1.494), ((.799, -.217), (.887, -.161), (.904, -.141), (.952, .137), (.951, .155), (.917, .212), (.908, .216), (-.908, .216), (-.917, .212), (-.951, .155), (-.952, .137), (-.904, -.141), (-.887, -.161), (-.799, -.217)),
+         drawn=("GRILLE",), inside="hatch", room=(.12, .06), tags=_T,
+         bow=((-.952, -.03), (-.923, -.029), (-.876, -.026), (-.809, -.022), (-.714, -.017), (-.571, -.011), (-.333, -.003), (0, 0), (.333, -.003), (.571, -.011), (.714, -.017), (.809, -.022), (.876, -.026), (.923, -.029), (.952, -.03)),
+         lean=((-.199, .014), (-.12, .009), (-.04, .003), (.039, -.002), (.119, -.007), (.198, -.013))),
+    Slot("visor", (1.192, 0, 2.72), corners(-1.045, -.085, 1.045, .15),
+         drawn=("SUN VISOR",), open=False, room=(.10, .30), bare=True, tags=_T,
+         bow=((-1.065, -.076), (-1.033, -.058), (-.98, -.043), (-.905, -.036), (-.799, -.028), (-.639, -.018), (-.373, -.006), (0, 0), (.373, -.006), (.639, -.018), (.799, -.028), (.905, -.036), (.98, -.043), (1.033, -.058), (1.065, -.076)),
+         lean=((-.04, .007), (-.024, .004), (-.008, .001), (.008, -.002), (.024, -.006), (.04, -.012))),
+    Slot("mirrors", (1.05, 1.142, 2.32), corners(-.17, -.47, .34, .47), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.05, .55), tags=_T,
+         bow=((-.17, 0), (0, 0), (.34, -.03)), lean=((-.47, .026), (0, 0), (.47, -.022))),
+    Slot("steps", (.798, 1.22, .55), corners(-.145, -.215, .145, .215), look="side", drawn=("STEP", "LOW STEP"), pair=True, on="frame", room=(.42, .06), tags=_T),
+    Slot("arches", (-.02, 1.206, .52), band(0, 0, .655, .82, 25, 118), look="side", drawn=("ARCH FLARE",), pair=True, open=False, room=(.10, .10), tags=_T),
+    Slot("deflectors", (-.42, 1.18, 2.1), corners(-.23, -.72, .92, 1.85), look="side", pair=True, open=False, room=(1.25, .05), tags=_T, sized=_behind,
+         lean=((-.9, .026), (-.2, .012), (0, 0), (.3, -.015), (.8, -.06))),
+    Slot("markers", (-.235, 1.206, 1.215), corners(-.066, -.021, .066, .021), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T, sized=lambda v: {"at": (min(-.09, SIZES[SIZE[v.cab_size]][0] / 2 - .02), 1.206, 1.215 if v.cab_size == "sleeper" else 1.375)}),
+)
+MODULE = Module("site", "Building site", lambda v: cab_kit.for_slots(cab_kit.as_module("site", v, SIZE[v.cab_size], beacons=False)), version=2, asks=("doors",), seam=seam, sizes=("day", "short_day", "sleeper"),
+                tyre=(.49, .56), gives=("air_intake",), tonnes=.10, colour="RAL 1021", often=3, waist=lambda v: 1.45, about="Building-site truck, high on its wheels", offered=True, slots=SLOTS, hinges={"door_fl": Door((1.07, 1.19, 0), "z", -79)},
                 usual={"axles": "6x4", "body": "tipper", "tyre": "315/80R22.5", "tread": "site", "rim": "site", "springs": "steel", "left": ("battery", "toolbox"), "right": ("tank",), "behind": ("stack",), "roof": ("beacons",)})
