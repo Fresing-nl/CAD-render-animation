@@ -160,7 +160,7 @@ Colours, chrome edges, caps, surrounds and guards are choices of the part. **For
 - **Not queued:** the brief stops for his OK, and this branch holds 0883b and 0903a, which wait for 0883e and 0887a on `main`.
 
 **Subagents:** none. **Model · effort:** Opus · High, right: shapes that have to fit an opening.
-**Runs:** @RUNS@
+**Runs:** three on GitHub, all full (the branch holds two whole tasks, so no lane run was possible). 51877103591: one test red, `test_another_type_another_build` of 0903a: going from the building site to the round nose loses nothing any more, the test wanted a sentence; it now asks for one exactly when something is lost. 51883986162: red because the recorded times made 185 jobs, 178 are allowed (`main` alone stood at 175); `ci_layout.TARGET_MIN` is 7 minutes now: 167 jobs. In the same run one job hung while fetching the code and one Windows machine was too slow; both passed next time. 51889449464 (commit 7fb32af): **green**, 171 jobs, 37 minutes.
 
 # 0903c – The parts for the large van
 
