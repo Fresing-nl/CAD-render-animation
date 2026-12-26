@@ -261,4 +261,10 @@ opened; so this compares with the known rules, not with a film.
 | Eddies behind the pile (0.61 m) | Strouhal 0.2: 0.65 a second | 0.53 - 0.59 a second (about 13 % slow) |
 | Wake behind the pile | no measured length found | half the speed back 4.7 m behind it, two thirds after 6.7 m |
 
+**5. Clip** of 10 s, 1280 x 720, with and without the overlay beside each other (sent in the chat, not in the repository). Seen in it and left:
+the thin sheet the wheel throws on the far bank still lies there 5 s later with a sharp edge; now and then a bright spot on the tyre.
+The independent look was at the test pictures before the last mending, not at this clip.
+
+**State:** waits for the owner's OK; then merge `main`, `[full run]`, report push, queue. 301 tests of the area green here.
+
 In words, from river guides for canoeists: a smooth cushion before a rock, white seams from its shoulders, broken water behind. So is ours.
