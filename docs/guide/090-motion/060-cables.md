@@ -28,11 +28,13 @@ you see it move. (A hose that hangs and bends is the other panel: **Hoses and dr
 2. Click where the cable **starts**: a winch drum or a carousel (the cable starts wrapped on it, from where you click),
    or a point on a part. Is the wire on the drum a part of its own, click that wire: [the whole drum turns with
    it](#drum-turns), flanges and shaft too.
-3. Click each **sheave, roller or chute** it runs over, in order, on the side the cable passes (click the groove or
-   the barrel; the flat end of a roller or sheave counts as that roller, on the side you click). Click the same part
-   again and the cable passes on its other side. A **tensioner** (a part named like one, its tracks not added yet):
+3. Click each **sheave, roller or chute** it runs over, in order, on the side the cable passes. Look at a sheave from
+   the side, from the top or from a corner: its rim, its flat side, its hub, its pin and the hole in the frame it sits
+   in all mean that sheave, and the cable lies in its groove on the side you click. (Right on its middle there is no
+   side: click nearer the rim.) Wrong side? Click the same part again and the cable passes on its other side, or press
+   **Flip side** in the list later. A **tensioner** (a part named like one, its tracks not added yet):
    **one click** on it – its frame, a track – takes the cable rollers between its tracks, in the cable's order.
-4. Click a **flat face** where the cable ends – it is drawn at once – or press **Enter** for a **free end**: the cable
+4. Click a **flat face** of the part where the cable ends (one that is not a wheel) – it is drawn at once – or press **Enter** for a **free end**: the cable
    goes on from the last thing you clicked the way it runs there – off a **sheave** or a **drum** it hangs straight
    down; off a **chute** it follows the chute as far as its curve goes (at most a quarter turn) and runs straight on
    from where the chute ends; off a **roller** or a **tensioner** (its rollers, or its grip when it has none) it runs
@@ -59,7 +61,11 @@ until the file is closed. The navigation gizmo, the left panel, the side panel a
 run through a part you did not click** – a tensioner skipped, so the cable would go through its track – **is not
 drawn**: the text says which part, between which two clicks, and what to do ("… 11 mm into 'TRACK PAD' (in
 'TENSIONER'), 4.6 m after 'GUIDE SHEAVE' … Go back to 'GUIDE SHEAVE' with Backspace, click the cable rollers between
-the tracks of 'TENSIONER' …"). Your clicks stay: press Backspace and go on. The whole sentence also stays at the
+the tracks of 'TENSIONER' …"). Your clicks stay: press Backspace and go on. **When one wheel is passed on the wrong
+side**, the app finds it – also when it lies two clicks back – and names it: "The cable passes 'GUIDE SHEAVE' on the
+wrong side …". Press **F**, or the button **Other side of GUIDE SHEAVE** under the message in the panel: that wheel is
+turned and the cable is drawn. When no single wheel puts it right, the button there is **Find stations…**: it opens the
+[Lay line window](#lay-window), where the app looks for what the cable runs over. The whole sentence also stays at the
 bottom of **Cables and paths** until the next message. The frame that holds a sheave you clicked may come close to the
 cable near that sheave, and the free end's drop is not looked at.
 
@@ -309,6 +315,10 @@ beside it.
 
 - **Flip side** lays the cable round the other side of the chosen sheave or chute. Use it when the app chose the
   wrong side.
+- **▲ ▼** beside it: the cable runs over the chosen sheave or chute one wheel earlier or later. The list is in the
+  order the cable runs.
+- **It is a sheave: it turns** (at a chute): the app took a wheel for a chute the cable slides over, or you clicked the
+  frame a sheave sits in. Press it: the sheave takes that place in the list and turns with the cable.
 - **Only when the cable reaches it** (a sheave or a chute): for a wheel the cable does not touch yet – a pulley on a
   frame that tilts up into the cable later. Tick it and the cable runs straight past the wheel until the wheel meets
   its line, then bends over it on the side it meets it – the side that faces the cable's straight run, whatever side
@@ -316,11 +326,15 @@ beside it.
   Untick it and the cable goes round the wheel from the start again. A wheel the cable already goes round in the
   model's own pose is refused, with why.
 - **Remove** takes the chosen part off the cable's list. It no longer turns with the cable.
-- **Add**: press it, then click a roller, sheave or chute in the 3D view that the app did not find.
+- **Add**: press it, then click a roller, sheave or chute in the 3D view that the app did not find. A part you
+  removed goes back to its old place in the list, on its old side.
 - **Turns with the cable**: on for a roller or sheave that turns as fast as the cable runs over it. Switch it off
   for a guide that stands still.
 - **Start on** / **End on**: the part each end of the cable is fixed to. Pick another part with the **pipette**
-  button; the small **×** next to it makes the end a **free end** again, which stays with the last thing the
+  button, clicking where the cable holds it: the end goes there. **Does the wire not reach its load?** – its end sits on
+  a frame that stands still while the load under the last sheave goes up on its own joint – then the line turns red
+  ("does not reach its load: it ends on 'PORTAL' … 'PUMP UNIT' goes up and down …"): press the pipette and click the
+  load. The small **×** next to it makes the end a **free end** again, which stays with the last thing the
   cable touches – a sheave, a chute or a plain roller: move the machine and the end comes along. Its line says which. How far the cable runs straight on before the first or after the last thing is in the fold
   **More** (**Free at start**, **Free at end**).
 - In **More**: **Diameter** (the cable lies higher or lower on its rollers when you change it), **Min. bend
@@ -365,6 +379,51 @@ in red.
   (6 Animation) leaves the drawn cable out, because it lies on its rollers on purpose.
 - The cable going into the sea: **Into the sea**, just below. The coil on a carousel or a drum: **Drums and
   carousels**, below. The tensioner tracks that grip the cable: **Tracks and belts**, after it.
+
+<a id="ground-cables"></a>
+#### From the ground into the ground
+
+A machine that puts cables into the ground on land drives **under** its cables: they lie still before it, come up over its wheels or
+quadrants, run through a guide and lie still again in the slot behind it. The app does the same with up to eight cables at once.
+
+<img class="panel" src="img/panel_ground_cables.png" alt="The fold From / into the ground: kind and thickness of the next cable, the guide, the depth and the list of five cables in the guide">
+
+<img class="wide" src="img/view_ground_cables.jpg" alt="A test machine drives under five cables of three thicknesses: they come up from the beach over its wheels and run together into one orange guide">
+
+**Set it up**
+
+1. In 4 Motion > **Cables and paths**, open the fold **From / into the ground**.
+2. Pick the **Kind** (power cable or data cable) and type the **Thickness** of the first cable.
+3. Press **Cable from the ground…** and click in the 3D view:
+   1. the wheel or quadrant the cable comes up over first – its groove or its side; more wheels follow in the order of the cable;
+   2. press **Enter** after the last wheel;
+   3. the **top** of the guide, where the cables go in;
+   4. the **foot** of the guide, where they come out near the ground.
+4. The next cable: set its kind and thickness, press **Next cable…** and click its wheel. One click each: it runs through the same guide.
+5. Let the machine drive: 4 Motion > [Drive along a path](#drive-path), or a [joint](#move-joints) that slides it. Then **Build & play**.
+
+**The settings**
+
+| Setting | What it does |
+| --- | --- |
+| **Moved by** | The drive or joint that moves the machine. Empty: the app finds it. |
+| **Depth** | **From the machine**: as deep as the guide's foot goes – put the guide on a slide joint and the cables follow it. **Typed**: always the depth you type. |
+| **Lies ahead**, **Lies behind** | How far the cables lie before and behind the machine at the start. Ahead 0 = as far as it drives: you never see an end. |
+| **Up before** | How far before the wheel a cable leaves the ground. 0 = worked out. |
+| **Gives way** | When the guide goes deeper more cable is needed: it is drawn from **before** or from **behind** the machine. |
+| **In the guide** | The cables from left to right. The arrows change the order; **This order is mine** is then on. Off: as they come from their wheels, so none crosses another. |
+| **They lie**, **Gap**, **Guide inside** | Beside or on top of each other, the room between them, how wide the guide is. What does not fit in the width goes on top. |
+
+**Good to know**
+
+- The ground is the terrain of the Outdoor tab or the floor. On a beach the cables go on under the water line without a break.
+- A cable bent tighter than it may be is named with the radius and the place. Lower the guide over a longer way, or drive a wider
+  bend. So is a cable that runs through a part of the machine:
+  the [clash check](#clash) lists it.
+- The cables in the slot lie under the ground, so you see them only where the ground is open.
+- Not possible with these cables, and the app says so: into the sea at one end, let go, parts that ride on the cable.
+- A copy of the machine does not take its cables along: add them on the copy.
+- It looks right; it is no calculation of forces.
 
 <a id="into-the-sea"></a>
 #### Into the sea
@@ -450,7 +509,7 @@ type the data sheet's MBR when the cable may bend tighter than 10 × Ø.
   length; pay out more or set the touch-down again.
 - **"has … m more cable than the water is deep"**: it would pile up on the seabed under the horn (drawn with its
   length: the cable laid earlier stays straight, the extra lies in one bight next to the touch-down).
-- **"is … m too short to reach its end on the seabed"**: drawn straight.
+- **"is … m too short to reach its end on the seabed"**: drawn straight (said from 1 cm short).
 
 **Things on the cable** (a CPS set, a bend restrictor, a pull head). Select their parts or their assembly in the 3D
 view and press **Put selected on the cable**: they ride along with the cable over the rollers, over the horn and
@@ -599,7 +658,8 @@ quadrant (aft, across, up).
 
 **The vessel goes on by itself.** While the quadrant goes down the app moves the vessel on just as far as it takes to keep
 the cable's pull at the seabed as it was: nothing piles up, nothing is pulled straight. **Vessel goes on** shows how far.
-Untick **Vessel goes on by itself** to do it with your own step on the cable's speed.
+Untick **Vessel goes on by itself** to do it with your own step on the cable's speed. When the cable's **Vessel speed** comes from Weather & time and the
+vessel sails, the seabed moves with the clock and the app has nothing to add: the tick is grey and says **Weather & time**.
 
 Good to know:
 

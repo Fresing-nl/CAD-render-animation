@@ -269,10 +269,20 @@ def _decide(g, target: str, kind: str | None = None, moving: str | None = None) 
     if is_leg(kind) and is_leg(pk):
         return Decision(False, target=target, message=f"{_a(T).capitalize()} cannot hang straight from {_a(P)}: put "
                         "a shackle or a master link between them.")
+    if kind == LS.HEAVE_UNIT and any(g.kind(x) in LS.SLINGS + ("spreader",) for x in LS.path_up(g, target)):
+        return Decision(False, target=target, message=LS.UNIT_PLACE)
+    if (is_leg(kind) or kind == "spreader") and pk not in LS.END_KINDS and len(kids(g, target)) >= cap(g, target) \
+            and any(g.kind(x) == LS.HEAVE_UNIT for c in kids(g, target) for x in below(g, c) | {c}):
+        return Decision(False, target=target, message=LS.UNIT_PLACE)       # it would end up above the unit
     if moving is not None and moving in kids(g, target):
         return Decision(True, "same", target)
     have = [c for c in kids(g, target) if c != moving]
     room = cap(g, target)
+    if kind == LS.HEAVE_UNIT and have:                     # task 0858g: it goes into the line, never beside it
+        if len(have) == 1 and (moving is None or not kids(g, moving)):
+            return Decision(True, "between", target, have[0])
+        return Decision(False, target=target, message=f"The passive heave unit takes one piece below it: put a "
+                        f"master link under the {P} first, then drop the unit above it.")
     if len(have) < room:
         return Decision(True, "add", target)
     mine_free = moving is None or not kids(g, moving)
@@ -329,6 +339,7 @@ DEFAULTS = {                        # a new piece's numbers (the window's Gear s
     "web_sling": {"wll": 2.0, "length": 3.0},
     "round_part": {"hitch": "choke", "wraps": 1, "turn": 0.0, "pads": False},
     "hoist": {"ref": "builtin:CH-5", "chain_out": 1.0},
+    "heave_unit": {"ref": "builtin:HU-30"},
     "spreader": SPREADER,
     "crane_hook": {"wll": 10.0}, "hoist_hook": {"wll": 5.0}, "fixed_point": {"wll": 10.0}, "lift_point": {},
 }
@@ -710,6 +721,9 @@ STRIP = (
                          ("round_sling", "Round sling", {}), ("web_sling", "Web sling", {}))),
     ("Hoists and swivels", (("hoist", "Chain hoist", {}), ("hoist", "Lever hoist", {"ref": "builtin:LH-3"}),
                             ("swivel", "Swivel", {}))),
+    ("Heave units", (("heave_unit", "Heave unit 10 t", {"ref": "builtin:HU-10"}),
+                     ("heave_unit", "Heave unit 30 t", {"ref": "builtin:HU-30"}),
+                     ("heave_unit", "Heave unit 80 t", {"ref": "builtin:HU-80"}))),
     ("Spreaders", (("spreader", "Spreader", {}),)),
     ("Ends", (("lift_point", "Lift point", {}), ("round_part", "Round a part", {}))),
 )
@@ -719,7 +733,7 @@ IN_PROJECT = "In this project"         # task 0607: own lifting gear kept in the
 ITEM_KIND = {"shackle": "shackle", "hook": "hook", "master_link": "master_link", "quad_set": "quad_set",
              "chain_hoist": "hoist", "lever_hoist": "hoist", "beam_clamp": "fixed_point", "eye_bolt": "lift_point",
              "swivel_point": "lift_point", "spreader_beam": "spreader", "lifting_frame": "spreader",
-             "rigging_set": "group"}
+             "rigging_set": "group", "heave_unit": "heave_unit"}
 
 
 def item_node(item) -> tuple[str, dict] | None:

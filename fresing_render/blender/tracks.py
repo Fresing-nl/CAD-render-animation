@@ -43,7 +43,7 @@ from mathutils import Matrix, Vector
 
 from ..core import tracks as T, units_text as ut
 from ..core.words import plural
-from . import build, flex, joints
+from . import build, chain_make, flex, joints
 
 TAG = "fr_track"                    # on a moving part, the loop object and an app-made wheel joint: the track's name
 ROLE = "fr_track_role"              # on a moving part: "link" / "rider"; on the loop object: "loop"
@@ -123,6 +123,9 @@ def joint_renamed(scene, old: str, new: str) -> None:
             it["joint"] = new
         if it.drive == old:
             it["drive"] = new
+        if it.make.boom == old:                      # task 0868b: the slide that makes a made chain longer
+            it.make["boom"] = new
+            chain_make.renamed(it, old, new)
         for w in it.wheels:
             if w.joint == old:
                 w["joint"] = new
@@ -629,6 +632,8 @@ def _set_run(scene, item, rows: list, count: int):
 
 
 def _remove_loop(scene, item) -> None:
+    if chain_make.is_made(item):
+        chain_make.undraw(scene, item)
     for role in ("run", "loop"):
         ob = getattr(item, role)
         if ob is not None:
@@ -641,6 +646,8 @@ def _remove_loop(scene, item) -> None:
                 pass
         with flex._quiet(item):
             setattr(item, role, None)
+    if chain_make.is_made(item):
+        chain_make.drop_unused_trees()
 
 
 # ---------------------------------------------------------------------------
@@ -658,8 +665,11 @@ def _make_wheel_joints(scene, item, geo: dict) -> None:
     for k, w in enumerate(geo["wheels"]):
         row = item.wheels[k]
         own = _own_joint(scene, w["part"], w["centre"], w["axis"], w["radius"], memo)
+        j = joints.find(scene, own) if own else None
+        if j is not None and j.motion is not None and any(
+                j.motion.name in flex._movers(o["part"]) for o in geo["wheels"] if o is not w):
+            own = ""                            # task 0868b: a boom that tilts about the wheel's shaft turns them all
         if own:
-            j = joints.find(scene, own)
             mine = j is not None and j.motion is not None and j.motion.get(TAG) == key_of(item)
             with flex._quiet(row):
                 row.joint, row.made_joint = own, mine           # (one it made before a model update is still its own)
@@ -897,7 +907,7 @@ def _new_speed_joint(scene, item):
     if not roots:
         raise TrackError("There is no model yet: import one first (1 Import).")
     base = roots[0]
-    jname = joints.unique_name(scene, f"Track {label(item)}")
+    jname = joints.unique_name(scene, f"{label(item)} speed" if chain_make.is_made(item) else f"Track {label(item)}")
     with joints._batch(scene, objs=[base]):
         w = joints.world_of(scene, base)
         j = joints.create(scene, "SLIDE", [], w.translation.copy(),
@@ -1127,6 +1137,8 @@ def couple(scene, item) -> list[str]:
 
 def _write_drivers(scene, item) -> None:
     """The run's Travel: a driver on the speed joint (or the plain bias when the track has no speed)."""
+    if chain_make.is_made(item):
+        return chain_make.write_drivers(scene, item)
     top, k, c, why = speed_map(scene, item)
     with flex._quiet(item):
         item.problem = why if item.enabled else ""
@@ -1163,6 +1175,8 @@ def changed(scene, item) -> None:
         return
     _STATE["busy"] += 1
     try:
+        if chain_make.is_made(item):
+            chain_make.switched(scene, item)
         for ob in parts_of(scene, item):
             mod = ob.modifiers.get(MOD)
             if mod is not None and (mod.show_viewport != bool(item.enabled) or mod.show_render != bool(item.enabled)):
@@ -1283,6 +1297,8 @@ def table_of(scene, item):
 def pad_height(scene, item) -> float:
     """Task 0532c: how far the pads' faces stand out from the chain's pin line (m, along the loop's outward normal):
     the furthest a pad (else a link) reaches out of its own link frame – read from the first one's mesh."""
+    if chain_make.is_made(item):
+        return float(item.make.reach)
     rows = _rows_of_data(item)
     for kind in ("rider", "link"):
         best = None
@@ -1306,6 +1322,8 @@ def pad_height(scene, item) -> float:
 def pad_reach(scene, item):
     """Task 0532c: (from, to) – how far along its link (m, from the link's first hinge, along the travel) the face of
     a pad (else a link) reaches, read from the first one's mesh as ``pad_height``; None when there is none."""
+    if chain_make.is_made(item):
+        return 0.0, float(item.pitch)
     rows = _rows_of_data(item)
     for kind in ("rider", "link"):
         for r in rows:
@@ -1405,6 +1423,8 @@ def status(scene, item) -> tuple[str, str]:
         return item.problem, "ERROR"
     if loop_object(scene, item) is None or not _alive(scene, item.run) or not _alive(scene, item.carrier):
         return "Its loop is gone: remove it and add it again", "ERROR"
+    if chain_make.is_made(item):
+        return chain_make.status(scene, item)
     if any(w.note for w in item.wheels):
         return f"{plural(item.parts, 'part')} on {lead_name(item)}; see the notes", "WARN"
     if item.drive:
@@ -1436,7 +1456,8 @@ def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
                      "drive_radius": float(it.drive_radius),
                      "wheels": [w.part_uid for w in it.wheels], "chain": it.chain_uid,
                      "coupled": [w.part_uid for w in it.wheels if w.coupled],
-                     "riders": [u for u in it.rider_uids.split("\n") if u]})
+                     "riders": [u for u in it.rider_uids.split("\n") if u],
+                     "make": chain_make.keep(it) if chain_make.is_made(it) else None})
     while len(s.tracks):
         it = s.tracks[0]
         for ob in parts_of(scene, it):
@@ -1452,12 +1473,20 @@ def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
         lost = sum(1 for r in riders if r is None)       # (0119, row 17: said, not dropped silently)
         if lost:
             notes.append(f"Track '{k['name']}': {plural(lost, 'pad or plate')} gone in the new revision")
-        if chain is None or any(w is None for w in wheels):
+        if k["make"] is not None:                         # task 0868b: made round the new wheels, or for the new block
+            lost_it = any(w is None for w in wheels) or (not wheels and chain is None)
+            if lost_it:
+                notes.append(f"Track '{k['name']}': {'a wheel' if wheels else 'its block'} is gone in the new revision; "
+                             "make it again")
+                continue
+        elif chain is None or any(w is None for w in wheels):
             notes.append(f"Track '{k['name']}': its link or a wheel is gone in the new revision; add it again")
             continue
         joint = k["joint"] if joints.find(scene, k["joint"]) is not None else ""
         try:
-            it = add(scene, wheels, chain, [r for r in riders if r is not None], joint=joint, name=k["name"],
+            it = chain_make.make(scene, k["make"]["what"], wheels, chain, name=k["name"], key=k["key"], joint=joint,
+                                 settings=k["make"]) if k["make"] is not None else \
+                add(scene, wheels, chain, [r for r in riders if r is not None], joint=joint, name=k["name"],
                      key=k["key"], grip=False)
         except TrackError as exc:
             notes.append(f"Track '{k['name']}': {exc}")

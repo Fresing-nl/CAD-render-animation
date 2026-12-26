@@ -1,0 +1,1046 @@
+"""The live ground drawn (task 0861b): the heights of ``core/soil.py`` as a pool of tile objects.
+
+**Why it is made like this.** A mesh written anew makes Blender look at every object of the scene again (80–100 ms beside
+11,500 parts, study 0795). A small picture does not: every tile object shares ONE mesh (41 x 41 points) and ONE node tree,
+and has a float picture of its own (``.FR live ground 12``): height, two slopes, and what is there. The tree reads its own
+object's size, so a change of ``scale.z`` by a 4-millionth makes Blender work out that one object again and nothing else –
+2–3 ms for 20 tiles beside 11,500 parts. Write the pictures and nudge **before** the frame is worked out.
+
+- ``Pool(scene)``: the objects of a scene, in its collection "FR live ground"; ``put`` = a tile's numbers into its object.
+- Over a terrain a tile also has a picture of the terrain's own look there (``Look``), so what is not dug looks as before;
+  the terrain gets a hole by a modifier that reads a picture too (its mesh is never changed).
+- ``Bed``: the flat ground where there is no terrain, with its own hole; ``floor_holes`` = floors under it make room.
+- The pictures are never saved: ``blank`` before a save, ``settle`` when nothing moves (Blender would ask at the end to
+  save "modified images").
+"""
+
+from __future__ import annotations
+
+import math
+
+import bpy
+import numpy as np
+
+from ..core import soil as C
+from ..core import terrain as T
+from . import ground_looks as GL
+from . import live_made
+
+COLL = "FR live ground"
+TAG = "fr_soil"                    # on the collection: its scene's name; on its objects: what each one is
+TILE_NAME = ".FR live ground"      # (a name with a dot stays out of Blender's lists)
+N = C.TILE + 1                     # points along a tile's side: the last one is the next tile's first
+RIM = 0.04                         # m: the edge that hangs down, so no light comes through where fine meets coarse
+MOD = "FR live ground"
+HOLE = "FR live ground hole"
+CUT = "FR live ground cut"
+NUDGE = 2.4e-7
+VERSION = 1
+BLOCKS = 6                         # of a look picture: fr_tz0, fr_tz1, fr_tt, fr_tv, wet, the faces' materials
+LOOSE = 0.10                       # m of loose soil that looks loose all through
+
+COLOURS = {                        # firm, loose (linear), roughness, grain per metre, bump
+    "Dry sand": ((0.46, 0.35, 0.21), (0.60, 0.47, 0.30), 0.95, 140.0, 0.25),
+    "Wet sand": ((0.22, 0.155, 0.090), (0.30, 0.215, 0.13), 0.72, 110.0, 0.35),
+    "Clay": ((0.185, 0.115, 0.070), (0.245, 0.16, 0.10), 0.80, 28.0, 0.70),
+    "Gravel": ((0.23, 0.215, 0.195), (0.34, 0.32, 0.29), 0.90, 45.0, 1.00),
+    "Mud": ((0.085, 0.060, 0.040), (0.115, 0.082, 0.056), 0.38, 14.0, 0.40),
+}
+
+
+# ---------------------------------------------------------------------------------------------------- the material
+
+def material(kind: str, dug: bool = False):
+    """The plain earth of a soil (task 0861c makes the real looks): loose soil lighter, wide patches, fine grain. ``dug``:
+    the same look, only darker in the solid view, so a trench shows there."""
+    name = f"FR live ground – {kind.lower()}{' (dug)' if dug else ''}"
+    m = bpy.data.materials.get(name)
+    if m is not None and m.library is None and m.get(TAG) == VERSION:
+        return m
+    if m is None or m.library is not None:
+        m = live_made.made("materials", bpy.data.materials.new(name))
+    m[TAG] = VERSION
+    firm, loose, rough, grain, bump = COLOURS[kind]
+    m.diffuse_color = (*((0.33 if dug else 0.5) * (a + b) for a, b in zip(firm, loose)), 1.0)
+    m.use_nodes = True
+    m.node_tree.nodes.clear()
+    b = GL.Nodes(m.node_tree)
+    pos = b.new("ShaderNodeNewGeometry").outputs["Position"]
+
+    def noise(scale, detail):
+        n = b.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = scale
+        n.inputs["Detail"].default_value = detail
+        b.links.new(pos, n.inputs["Vector"])
+        return n.outputs[0]
+    fine, wide = noise(grain, 3.0), noise(1.7, 3.0)
+    much = b.attribute("fr_soil").outputs["Fac"]
+    much = b.math("MULTIPLY_ADD", much, 2.0, -1.0, clamp=True)
+    much = b.math("ADD", b.math("MULTIPLY", much, 0.8), b.math("MULTIPLY_ADD", wide, 0.9, -0.35), clamp=True)
+    col = b.mix("RGBA", much, (*firm, 1.0), (*loose, 1.0))
+    tone = b.math("MULTIPLY_ADD", fine, 0.7, 0.65)
+    col = b.vec("SCALE", col, scale=tone)
+    sh = b.new("ShaderNodeBsdfPrincipled")
+    b.links.new(col, sh.inputs["Base Color"])
+    sh.inputs["Roughness"].default_value = rough
+    sh.inputs["Specular IOR Level"].default_value = 0.25
+    bm = b.new("ShaderNodeBump")
+    bm.inputs["Strength"].default_value = bump
+    bm.inputs["Distance"].default_value = 0.35 / grain
+    b.links.new(fine, bm.inputs["Height"])
+    b.links.new(bm.outputs[0], sh.inputs["Normal"])
+    b.links.new(sh.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
+    return m
+
+
+# ---------------------------------------------------------------------------------------------------- the node trees
+
+def _group(name: str, sockets, build):
+    g = next((g for g in bpy.data.node_groups if g.get(TAG) == f"{name} {VERSION}" and g.library is None), None)
+    if g is None:
+        g = live_made.made("node_groups", bpy.data.node_groups.new(name, "GeometryNodeTree"))
+        g[TAG] = f"{name} {VERSION}"
+        g.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+        for label, kind in sockets:
+            g.interface.new_socket(label, in_out="INPUT", socket_type="NodeSocket" + kind)
+        g.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+        build(GL.Nodes(g))
+    return g
+
+
+def _ids(g) -> dict:
+    return {i.name: i.identifier for i in g.interface.items_tree if i.item_type == "SOCKET" and i.in_out == "INPUT"}
+
+
+def give(mod, g, values: dict) -> None:
+    """The modifier's tree and inputs – only what differs is written (a write works the object out again)."""
+    if mod.node_group != g:
+        mod.node_group = g
+    ids = _ids(g)
+    for k, v in values.items():
+        box = getattr(mod.properties.inputs, ids[k])
+        now = box.value
+        if hasattr(v, "bl_rna") or v is None:
+            same = now == v
+        elif isinstance(v, (tuple, list)):
+            same = all(abs(a - b) < 1e-7 for a, b in zip(now, v))
+        else:
+            same = now == v
+        if not same:
+            box.value = v
+
+
+def _named(b, name: str, kind: str = "FLOAT"):
+    n = b.new("GeometryNodeInputNamedAttribute", 600)
+    n.data_type = kind
+    n.inputs["Name"].default_value = name
+    return n.outputs["Attribute"]
+
+
+def _own_size(b, ob=None):
+    """0, worked out from the object's own size: what makes a nudge count."""
+    info = b.new("GeometryNodeObjectInfo", 600)
+    if ob is None:
+        ob = b.new("GeometryNodeSelfObject", 600).outputs[0]
+    b.links.new(ob, info.inputs["Object"])
+    xyz = b.new("ShaderNodeSeparateXYZ", 600)
+    b.links.new(info.outputs["Scale"], xyz.inputs[0])
+    return b.math("MULTIPLY", xyz.outputs[2], 0.0)
+
+
+def _picture(b, image, vector, how: str = "Closest"):
+    t = b.new("GeometryNodeImageTexture", 600)
+    t.interpolation = how
+    t.extension = "EXTEND"
+    b.links.new(image, t.inputs["Image"])
+    b.put(t.inputs["Vector"], vector)
+    return t
+
+
+def _xyz(b, x, y, z):
+    c = b.new("ShaderNodeCombineXYZ")
+    for i, v in enumerate((x, y, z)):
+        b.put(c.inputs[i], v)
+    return c.outputs[0]
+
+
+def _tile_nodes(look: bool):
+    def build(b):
+        gi = b.new("NodeGroupInput", -900)
+        t = _picture(b, gi.outputs["Picture"], _named(b, "fr_uv", "FLOAT_VECTOR"))
+        rgb = b.new("FunctionNodeSeparateColor")
+        b.links.new(t.outputs["Color"], rgb.inputs[0])
+        what = t.outputs["Alpha"]
+        gone = b.new("GeometryNodeDeleteGeometry")
+        b.links.new(gi.outputs["Geometry"], gone.inputs["Geometry"])
+        b.put(gone.inputs["Selection"], b.math("LESS_THAN", what, 0.5))
+        z = b.math("ADD", rgb.outputs[0], _own_size(b))
+        put = b.new("GeometryNodeSetPosition")
+        b.links.new(gone.outputs[0], put.inputs["Geometry"])
+        b.put(put.inputs["Offset"], _xyz(b, 0.0, 0.0, z))
+        way = b.new("GeometryNodeSetMeshNormal")
+        way.mode, way.domain = "FREE", "POINT"
+        b.links.new(put.outputs[0], way.inputs["Mesh"])
+        b.put(way.inputs["Custom Normal"], b.vec("NORMALIZE", _xyz(b, rgb.outputs[1], rgb.outputs[2], 1.0)))
+        geo = way.outputs[0]
+
+        def store(name, value, kind="FLOAT"):
+            nonlocal geo
+            s = b.new("GeometryNodeStoreNamedAttribute")
+            s.data_type, s.domain = kind, "POINT"
+            s.inputs["Name"].default_value = name
+            b.links.new(geo, s.inputs["Geometry"])
+            b.put(s.inputs["Value"], value)
+            geo = s.outputs[0]
+        store("fr_soil", b.math("MULTIPLY_ADD", what, 0.5, -0.5, clamp=True))       # 0 as it was, 0.5 … 1 dug (loose)
+        if look:
+            pic = gi.outputs["Look"]
+            info = b.new("GeometryNodeImageInfo")
+            b.links.new(pic, info.inputs["Image"])
+            wide = info.outputs["Width"]                               # K + 1 points along a side, as many per block
+            k = b.math("SUBTRACT", wide, 1.0)
+            at = b.new("ShaderNodeSeparateXYZ", -700)
+            b.links.new(_named(b, "fr_at", "FLOAT_VECTOR"), at.inputs[0])
+
+            def spot(x, y, block):
+                return _xyz(b, b.math("DIVIDE", b.math("ADD", x, 0.5), wide),
+                            b.math("DIVIDE", b.math("ADD", b.math("DIVIDE", b.math("ADD", y, 0.5), wide), float(block)),
+                                   float(BLOCKS)), 0.0)
+            x, y = b.math("MULTIPLY", at.outputs[0], k), b.math("MULTIPLY", at.outputs[1], k)
+            for n, name in enumerate((*GL.LEVELS, GL.TINT, GL.VARY)):
+                p = _picture(b, pic, spot(x, y, n), "Linear")
+                rest = b.new("FunctionNodeSeparateColor")
+                b.links.new(p.outputs["Color"], rest.inputs[0])
+                whole = b.new("FunctionNodeCombineColor")
+                for i in range(3):
+                    b.links.new(rest.outputs[i], whole.inputs[i])
+                b.links.new(p.outputs["Alpha"], whole.inputs[3])
+                store(name, whole.outputs[0], "FLOAT_COLOR")
+            store(GL.WET, _picture(b, pic, spot(x, y, 4), "Linear").outputs["Alpha"])
+            p = _picture(b, pic, spot(b.math("FLOOR", x), b.math("FLOOR", y), 5))
+            slot = b.new("GeometryNodeSetMaterialIndex")
+            b.links.new(geo, slot.inputs["Geometry"])
+            index = b.new("GeometryNodeSwitch")                        # (worked out per face: any corner dug = soil)
+            index.input_type = "FLOAT"
+            b.put(index.inputs["Switch"], b.math("GREATER_THAN", _named(b, "fr_soil"), 0.01))
+            b.links.new(p.outputs["Alpha"], index.inputs["False"])
+            index.inputs["True"].default_value = 0.0
+            whole = b.new("FunctionNodeFloatToInt")
+            b.links.new(index.outputs[0], whole.inputs[0])
+            b.links.new(whole.outputs[0], slot.inputs["Material Index"])
+            geo = slot.outputs[0]
+        else:
+            slot = b.new("GeometryNodeSetMaterialIndex")
+            b.links.new(geo, slot.inputs["Geometry"])
+            b.put(slot.inputs["Selection"], b.math("GREATER_THAN", _named(b, "fr_soil"), 0.01))
+            slot.inputs["Material Index"].default_value = 1
+            geo = slot.outputs[0]
+        b.links.new(geo, b.new("NodeGroupOutput").inputs[0])
+    return build
+
+
+def _hole_nodes(b) -> None:
+    gi = b.new("NodeGroupInput", -900)
+    pos = b.new("GeometryNodeInputPosition").outputs[0]
+    uv = b.vec("DIVIDE", b.vec("SUBTRACT", pos, gi.outputs["Origin"]), gi.outputs["Size"])
+    p = _picture(b, gi.outputs["Picture"], uv)                         # (asked per face: at its middle)
+    p.extension = "CLIP"
+    r = b.new("FunctionNodeSeparateColor")
+    b.links.new(p.outputs["Color"], r.inputs[0])
+    gone = b.new("GeometryNodeDeleteGeometry")
+    gone.domain = "FACE"
+    b.links.new(gi.outputs["Geometry"], gone.inputs["Geometry"])
+    b.put(gone.inputs["Selection"], b.math("GREATER_THAN", b.math("ADD", r.outputs[0], _own_size(b, gi.outputs["Nudge"])), 0.5))
+    b.links.new(gone.outputs[0], b.new("NodeGroupOutput").inputs[0])
+
+
+def _cut_nodes(b) -> None:
+    """A floor of any shape loses what lies in the box (one evaluation, when the box changes)."""
+    gi = b.new("NodeGroupInput", -900)
+    cube = b.new("GeometryNodeMeshCube")
+    cube.inputs["Size"].default_value = (1.0, 1.0, 1.0)
+    put = b.new("GeometryNodeTransform")
+    b.links.new(cube.outputs[0], put.inputs["Geometry"])
+    b.links.new(gi.outputs["Middle"], put.inputs["Translation"])
+    turn = b.new("FunctionNodeEulerToRotation")
+    b.links.new(gi.outputs["Turn"], turn.inputs[0])
+    b.links.new(turn.outputs[0], put.inputs["Rotation"])
+    b.links.new(gi.outputs["Size"], put.inputs["Scale"])
+    cut = b.new("GeometryNodeMeshBoolean")
+    cut.operation, cut.solver = "DIFFERENCE", "FLOAT"
+    b.links.new(gi.outputs["Geometry"], cut.inputs[0])
+    mark = b.new("GeometryNodeStoreNamedAttribute")
+    mark.data_type, mark.domain = "BOOLEAN", "FACE"
+    mark.inputs["Name"].default_value, mark.inputs["Value"].default_value = "fr_box", True
+    b.links.new(put.outputs[0], mark.inputs["Geometry"])
+    b.links.new(mark.outputs[0], cut.inputs[1])
+    # an open sheet (a floor) has no inside: the box's own faces come along, on one side of it or the other – they go
+    gone = b.new("GeometryNodeDeleteGeometry")
+    gone.domain = "FACE"
+    b.links.new(cut.outputs[0], gone.inputs["Geometry"])
+    b.links.new(_named(b, "fr_box", "BOOLEAN"), gone.inputs["Selection"])
+    b.links.new(gone.outputs[0], b.new("NodeGroupOutput").inputs[0])
+
+
+def _trim_nodes(b) -> None:
+    """The detailed ocean floor, a million small faces: those whose middle lies in the box go. It is flat there (a clear way),
+    so what is left of a face at the edge lies just under the bed."""
+    gi = b.new("NodeGroupInput", -900)
+    pos = b.new("GeometryNodeInputPosition").outputs[0]
+    d = b.new("ShaderNodeSeparateXYZ")
+    b.links.new(b.vec("ABSOLUTE", b.vec("DIVIDE", b.vec("SUBTRACT", pos, gi.outputs["Middle"]), gi.outputs["Size"])), d.inputs[0])
+    gone = b.new("GeometryNodeDeleteGeometry")
+    gone.domain = "FACE"
+    b.links.new(gi.outputs["Geometry"], gone.inputs["Geometry"])
+    b.put(gone.inputs["Selection"], b.math("MULTIPLY", b.math("LESS_THAN", d.outputs[0], 0.5), b.math("LESS_THAN", d.outputs[1], 0.5)))
+    b.links.new(gone.outputs[0], b.new("NodeGroupOutput").inputs[0])
+
+
+def tile_group(look: bool):
+    if look:
+        return _group("FR live ground on a terrain", (("Picture", "Image"), ("Look", "Image")), _tile_nodes(True))
+    return _group("FR live ground tile", (("Picture", "Image"),), _tile_nodes(False))
+
+
+def hole_group():
+    return _group(HOLE, (("Picture", "Image"), ("Origin", "Vector"), ("Size", "Vector"), ("Nudge", "Object")), _hole_nodes)
+
+
+def cut_group(fine: bool = False):
+    where = (("Middle", "Vector"), ("Size", "Vector"), ("Turn", "Vector"))
+    return _group(CUT + " (fine)", where, _trim_nodes) if fine else _group(CUT, where, _cut_nodes)
+
+
+# ---------------------------------------------------------------------------------------------------- pictures
+
+def picture(name: str, w: int, h: int):
+    im = live_made.made("images", bpy.data.images.new(name, w, h, alpha=True, float_buffer=True))
+    im.colorspace_settings.name = "Non-Color"
+    im.alpha_mode = "CHANNEL_PACKED"
+    im[TAG] = True
+    wipe(im)
+    return im
+
+
+def wipe(im) -> None:
+    """Empty, clean (Blender has nothing to save of it) and small in the file."""
+    if len(im.packed_files):
+        im.unpack(method="REMOVE")
+    if im.source != "GENERATED":
+        im.source = "GENERATED"
+    im.generated_color = (0.0, 0.0, 0.0, 0.0)
+    im.use_generated_float = True
+    w, h = im.generated_width, im.generated_height
+    im.generated_width = w                                             # (made anew: whatever was in it is gone)
+    im.generated_height = h
+
+
+def own(im):
+    """The picture, when only one object shows it: a full copy of a scene copies the objects, not their pictures, and two
+    grounds would be drawn into one. None = it needs one of its own."""
+    return im if im is not None and im.users <= 1 else None
+
+
+def fit(im, w: int, h: int) -> None:
+    if tuple(im.size) != (w, h):
+        wipe(im)
+        im.generated_width, im.generated_height = w, h
+
+
+# ---------------------------------------------------------------------------------------------------- the pool
+
+def _remove(obs) -> None:
+    obs = [ob for ob in obs if ob is not None]
+    datas = {ob.data for ob in obs if ob.data is not None}
+    pics = set()
+    for ob in obs:
+        for m in ob.modifiers:
+            if m.type == "NODES" and m.node_group is not None:
+                for name, ident in _ids(m.node_group).items():
+                    if name in ("Picture", "Look"):
+                        v = getattr(m.properties.inputs, ident).value
+                        if v is not None and v.get(TAG):
+                            pics.add(v)
+    if obs:
+        bpy.data.batch_remove(obs)
+    gone = [d for d in datas if d.users == 0] + [p for p in pics if p.users == 0]
+    if gone:
+        bpy.data.batch_remove(gone)
+
+
+def home(scene, new: bool = True):
+    """The scene's own collection. A copied scene shows its original's: it gets one of its own."""
+    other = None
+    for c in scene.collection.children:
+        tag = c.get(TAG)
+        if not isinstance(tag, str) or c.library is not None:
+            continue
+        if tag == scene.name:
+            return c
+        owner = bpy.data.scenes.get(tag)
+        if owner is None or owner == scene or c.name not in owner.collection.children:
+            c[TAG] = scene.name                                        # (the scene was renamed, its original deleted)
+            return c
+        other = c
+    if not new:
+        return None
+    if other is not None:
+        scene.collection.children.unlink(other)
+    c = live_made.made("collections", bpy.data.collections.new(COLL))
+    c[TAG] = scene.name
+    c.color_tag = "COLOR_06"
+    scene.collection.children.link(c)
+    return c
+
+
+def collections() -> list:
+    return [c for c in bpy.data.collections if isinstance(c.get(TAG), str) and c.library is None]
+
+
+def _faces() -> np.ndarray:
+    j, i = np.mgrid[:N - 1, :N - 1]
+    a = (j * N + i).ravel()
+    top = np.stack([a, a + 1, a + N + 1, a + N], 1)
+    edge = _edge()
+    k = np.arange(len(edge))
+    rim = np.stack([edge[k], N * N + k, N * N + (k + 1) % len(edge), edge[(k + 1) % len(edge)]], 1)
+    return np.concatenate([top, rim]).astype(np.int32)
+
+
+def _edge() -> np.ndarray:
+    r = np.arange(N - 1)
+    return np.concatenate([r, r * N + N - 1, (N - 1) * N + (N - 1) - r, ((N - 1) - r) * N])
+
+
+def _tile_mesh(me, cell: float) -> None:
+    y, x = np.mgrid[:N, :N]
+    at = np.stack([x, y], -1).reshape(-1, 2)
+    at = np.concatenate([at, at[_edge()]]).astype(np.float64)
+    n = len(at)
+    co = np.zeros((n, 3))
+    co[:, :2] = at * cell
+    co[N * N:, 2] = -max(RIM, 0.6 * cell)
+    f = _faces()
+    me.clear_geometry()
+    me.vertices.add(n)
+    me.attributes["position"].data.foreach_set("vector", co.astype(np.float32).ravel())
+    me.loops.add(f.size)
+    me.attributes[".corner_vert"].data.foreach_set("value", f.ravel())
+    me.polygons.add(len(f))
+    me.polygons.foreach_set("loop_start", np.arange(0, f.size, 4, dtype=np.int32))
+    me.update(calc_edges=True)
+    for name, v in (("fr_uv", (at + 0.5) / N), ("fr_at", at / (N - 1))):
+        a = me.attributes.new(name, "FLOAT_VECTOR", "POINT")
+        a.data.foreach_set("vector", np.c_[v, np.zeros(n)].astype(np.float32).ravel())
+    me[TAG] = float(cell)
+
+
+class Pool:
+    """The tile objects of a scene. ``of`` = tile -> object number; the numbers are the order they were made in."""
+
+    def __init__(self, scene, cell: float, z0: float, kind: str, mats=()):
+        self.scene, self.cell, self.z0 = scene, float(cell), float(z0)
+        self.look = bool(mats)
+        self.coll = home(scene)
+        self.of: dict = {}
+        self.free: list = []
+        self.obs: list = []
+        self.pics: list = []
+        self.looks: list = []
+        self.mesh = None
+        self.adopt()
+        self._mesh(kind, mats)
+
+    def adopt(self) -> None:
+        """The objects that are there (a project just opened, an undo): in their order, all of them free."""
+        rows = sorted((int(ob[TAG]), ob.name) for ob in self.coll.objects
+                      if isinstance(ob.get(TAG), int) and ob.modifiers.get(MOD) is not None)
+        self.obs = [bpy.data.objects[n] for _i, n in rows]
+        self.of = {}
+        self.free = list(range(len(self.obs)))[::-1]
+        self.pics, self.looks = [], []
+        for ob in self.obs:
+            m = ob.modifiers[MOD]
+            ids = _ids(m.node_group) if m.node_group is not None else {}
+            p = getattr(m.properties.inputs, ids["Picture"]).value if "Picture" in ids else None
+            q = getattr(m.properties.inputs, ids["Look"]).value if "Look" in ids else None
+            self.pics.append(own(p) or picture(TILE_NAME, N, N))
+            self.looks.append(own(q))
+        self.mesh = self.obs[0].data if self.obs else None
+
+    def _mesh(self, kind: str, mats) -> None:
+        if self.mesh is None:
+            self.mesh = next((me for me in bpy.data.meshes if me.get(TAG) is not None and me.users == 0
+                              and me.library is None), None)
+        if self.mesh is None:
+            self.mesh = live_made.made("meshes", bpy.data.meshes.new(COLL + " tile"))
+        me = self.mesh
+        if abs(float(me.get(TAG, 0.0)) - self.cell) > 1e-7 or len(me.vertices) != N * N + 4 * (N - 1):
+            _tile_mesh(me, self.cell)
+        self.materials(kind, mats)
+
+    def materials(self, kind: str, mats) -> None:
+        """Slot 0 the soil, then the terrain's (what is not dug keeps its look); on a bed slot 1 = where it is dug."""
+        want = [material(kind), *(mats if self.look else (material(kind, True),))]
+        me = self.mesh
+        while len(me.materials) > len(want):
+            me.materials.pop()
+        for k, m in enumerate(want):
+            if k >= len(me.materials):
+                me.materials.append(m)
+            elif me.materials[k] != m:
+                me.materials[k] = m
+
+    def ensure(self, n: int) -> bool:
+        """At least ``n`` objects (in blocks: every new one makes Blender sort the whole scene again). True = made some."""
+        if n <= len(self.obs):
+            return False
+        n = max(n, min(2 * len(self.obs), len(self.obs) + 256), 32)
+        g = tile_group(self.look)
+        for i in range(len(self.obs), n):
+            ob = live_made.made("objects", bpy.data.objects.new(f"{COLL} {i + 1}", self.mesh))
+            ob[TAG] = i
+            ob.hide_select = True
+            m = ob.modifiers.new(MOD, "NODES")
+            m.show_expanded = False
+            im = picture(f"{TILE_NAME} {i + 1}", N, N)
+            self.obs.append(ob)
+            self.pics.append(im)
+            self.looks.append(picture(f"{TILE_NAME} look {i + 1}", 3, 3 * BLOCKS) if self.look else None)
+            give(m, g, {"Picture": im, **({"Look": self.looks[i]} if self.look else {})})
+            self.coll.objects.link(ob)
+            self.free.insert(0, i)
+        return True
+
+    def fits(self) -> None:
+        """Every object has the tree this ground wants (bed or terrain) and its pictures."""
+        g = tile_group(self.look)
+        for i, ob in enumerate(self.obs):
+            m = ob.modifiers.get(MOD) or ob.modifiers.new(MOD, "NODES")
+            if self.look and self.looks[i] is None:
+                self.looks[i] = picture(f"{TILE_NAME} look {i + 1}", 3, 3 * BLOCKS)
+            give(m, g, {"Picture": self.pics[i], **({"Look": self.looks[i]} if self.look else {})})
+
+    def alive(self) -> bool:
+        try:
+            return self.mesh is not None and self.coll.name is not None and all(
+                ob.name and ob.data == self.mesh for ob in self.obs) and all(p.name for p in self.pics)
+        except (ReferenceError, AttributeError):
+            return False
+
+    def nudge(self, i: int) -> None:
+        ob = self.obs[i]
+        ob.scale.z = 1.0 if ob.scale.z != 1.0 else 1.0 + NUDGE
+
+    def put(self, tile, data, look=None) -> bool:
+        """A tile's picture (N x N x 4, rows = y). False: no object is free."""
+        i = self.of.get(tile)
+        if i is None:
+            if not self.free:
+                return False
+            i = self.of[tile] = self.free.pop()
+            s = C.TILE * self.cell
+            ob = self.obs[i]
+            ob.location = (tile[0] * s, tile[1] * s, self.z0)
+            if look is not None:
+                self.put_look(tile, look)
+        self.pics[i].pixels.foreach_set(data.ravel())
+        self.nudge(i)
+        return True
+
+    def put_look(self, tile, look) -> None:
+        i = self.of[tile]
+        im = self.looks[i]
+        fit(im, look.shape[1], look.shape[0])
+        im.pixels.foreach_set(look.ravel())
+
+    def drop(self, tile) -> None:
+        i = self.of.pop(tile, None)
+        if i is not None:
+            wipe(self.pics[i])
+            self.nudge(i)
+            self.free.append(i)
+
+    def clear(self) -> None:
+        for t in list(self.of):
+            self.drop(t)
+
+
+def numbers(field, tile, slopes=None) -> np.ndarray:
+    """A tile's picture: height less ``z0``, normal x and y (over z), and 1 = as it was, 2 … 3 = dug (how loose)."""
+    n = C.TILE
+    S, L = field.read(tile[0] * n - 1, tile[1] * n - 1, N + 2, N + 2)
+    U = field.read_undug(tile[0] * n - 1, tile[1] * n - 1, N + 2, N + 2)
+    D = S - U
+    out = np.empty((N, N, 4), np.float32)
+    out[..., 0] = S[1:-1, 1:-1]
+    k = -0.5 / field.cell
+    out[..., 1] = (D[1:-1, 2:] - D[1:-1, :-2]) * k
+    out[..., 2] = (D[2:, 1:-1] - D[:-2, 1:-1]) * k
+    if slopes is not None:
+        out[..., 1:3] += slopes
+    dug = (np.abs(D) > 5e-4) | (L > 5e-4)
+    out[..., 3] = np.where(dug[1:-1, 1:-1], 2.0 + np.minimum(L[1:-1, 1:-1] / LOOSE, 1.0), 1.0)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------- over a terrain
+
+class Look:
+    """The terrain's own numbers for the soil's tiles: its slopes at every point, its look on its own points."""
+
+    def __init__(self, scene, t, cell: float):
+        self.scene, self.t, self.size = scene, t, C.TILE * cell
+        self.cell = cell
+        self.k = max(1, min(20, int(round(self.size / t.step))))
+        self.kept: dict = {}
+        self.obs = None
+
+    def tile(self, tid):
+        """A terrain tile's drawn numbers, as its mesh holds them: {name: (65, 65, n)}, None when it is not there."""
+        if tid in self.kept:
+            return self.kept[tid]
+        from . import maker_terrain as MT
+        if self.obs is None:
+            self.obs = MT._tile_map(MT.collection(self.scene))
+        ob = self.obs.get(tid)
+        got = None
+        if MT._full(ob):
+            me, n = ob.data, T.TILE + 1
+            got = {}
+            for name, prop, wide in ((GL.LEVELS[0], "color", 4), (GL.LEVELS[1], "color", 4), (GL.TINT, "color", 4),
+                                     (GL.VARY, "color", 4), (GL.WET, "value", 1), ("custom_normal", "vector", 3)):
+                a = me.attributes.get(name)
+                v = np.zeros(n * n * wide, np.float32)
+                if a is not None and len(a.data) == n * n:
+                    a.data.foreach_get(prop, v)
+                got[name] = v.reshape(n, n, wide)
+            v = np.zeros(T.TILE * T.TILE, np.int32)
+            me.polygons.foreach_get("material_index", v)
+            got["face"] = v.reshape(T.TILE, T.TILE)
+        self.kept[tid] = got
+        return got
+
+    def read(self, x, y, names) -> dict:
+        """The terrain's numbers at world points (any shape), between its own points as Blender draws them."""
+        t = self.t
+        fx, fy = x / t.step, y / t.step
+        tx = np.clip(np.floor(fx / T.TILE), t.tiles[0], t.tiles[2] - 1).astype(int)
+        ty = np.clip(np.floor(fy / T.TILE), t.tiles[1], t.tiles[3] - 1).astype(int)
+        u, v = np.clip(fx - tx * T.TILE, 0, T.TILE), np.clip(fy - ty * T.TILE, 0, T.TILE)
+        i, j = np.minimum(u.astype(int), T.TILE - 1), np.minimum(v.astype(int), T.TILE - 1)
+        out = {}
+        for key in {(int(a), int(b)) for a, b in zip(tx.ravel(), ty.ravel())}:
+            got = self.tile(key)
+            if got is None:
+                continue
+            m = (tx == key[0]) & (ty == key[1])
+            a, b = (u - i)[m][:, None], (v - j)[m][:, None]
+            p, q = i[m], j[m]
+            for name in names:
+                A = got[name]
+                if name == "face":
+                    val = A[q, p]
+                else:
+                    val = (A[q, p] * (1 - a) + A[q, p + 1] * a) * (1 - b) + (A[q + 1, p] * (1 - a) + A[q + 1, p + 1] * a) * b
+                if name not in out:
+                    out[name] = np.zeros((*x.shape, *val.shape[1:]), np.float32)
+                out[name][m] = val
+        return out
+
+    def slopes(self, tile) -> np.ndarray:
+        """The normal's x and y over its z at a soil tile's points: the terrain's own smooth shading."""
+        a = np.arange(N) * self.cell
+        x, y = np.meshgrid(a + tile[0] * self.size, a + tile[1] * self.size)
+        n = self.read(x, y, ("custom_normal",)).get("custom_normal")
+        if n is None:
+            return np.zeros((N, N, 2), np.float32)
+        return (n[..., :2] / np.maximum(n[..., 2:], 0.05)).astype(np.float32)
+
+    def picture(self, tile) -> np.ndarray:
+        k = self.k
+        out = np.zeros((BLOCKS * (k + 1), k + 1, 4), np.float32)
+        a = np.arange(k + 1) * self.size / k
+        x, y = np.meshgrid(a + tile[0] * self.size, a + tile[1] * self.size)
+        got = self.read(x, y, (*GL.LEVELS, GL.TINT, GL.VARY, GL.WET))
+        for n, name in enumerate((*GL.LEVELS, GL.TINT, GL.VARY)):
+            if name in got:
+                out[n * (k + 1):(n + 1) * (k + 1)] = got[name]
+        if GL.WET in got:
+            out[4 * (k + 1):5 * (k + 1), :, 3] = got[GL.WET][..., 0]
+        half = 0.5 * self.size / k
+        f = self.read(x[:-1, :-1] + half, y[:-1, :-1] + half, ("face",)).get("face")
+        if f is not None:
+            out[5 * (k + 1):6 * (k + 1) - 1, :-1, 3] = f + 1.0           # (slot 0 is the soil)
+        return out
+
+    def forget(self) -> None:
+        self.kept.clear()
+        self.obs = None
+
+
+class Holes:
+    """The hole in the terrain where the live ground lies: a picture per terrain tile, one point a face."""
+
+    def __init__(self, scene, t, size: float):
+        self.scene, self.t, self.size = scene, t, size
+        self.dark: dict = {}                       # terrain tile -> (picture, numbers)
+
+    def nudger(self):
+        c = home(self.scene)
+        ob = next((o for o in c.objects if o.get(TAG) == "nudge"), None)
+        if ob is None:
+            ob = live_made.made("objects", bpy.data.objects.new(COLL + " hole", None))
+            ob[TAG] = "nudge"
+            ob.empty_display_size = 0.01
+            ob.hide_select = True
+            c.objects.link(ob)
+        return ob
+
+    def group(self) -> int:
+        """How many soil tiles along a side cover a terrain face (2 m between points: a 1 m tile is a quarter of one)."""
+        return max(1, int(round(self.t.step / self.size)))
+
+    def faces(self, tile) -> tuple:
+        """(first, last + 1) terrain face numbers along x and y that a soil tile covers."""
+        s, st = self.size, self.t.step
+        return (int(math.floor(tile[0] * s / st + 1e-6)), int(math.ceil((tile[0] + 1) * s / st - 1e-6)),
+                int(math.floor(tile[1] * s / st + 1e-6)), int(math.ceil((tile[1] + 1) * s / st - 1e-6)))
+
+    def reach(self, tiles) -> set:
+        out = set()
+        for tile in tiles:
+            a, b, c, d = self.faces(tile)
+            for tx in range(a // T.TILE, (b - 1) // T.TILE + 1):
+                for ty in range(c // T.TILE, (d - 1) // T.TILE + 1):
+                    out.add((tx, ty))
+        return out
+
+    def prepare(self, tids) -> None:
+        """The modifier on these terrain tiles (one change for Blender, before the first picture)."""
+        from . import maker_terrain as MT
+        coll = MT.collection(self.scene)
+        have = MT._tile_map(coll) if coll is not None else {}
+        g = nud = None
+        for tid in tids:
+            ob = have.get(tid)
+            if ob is None:
+                continue
+            m = ob.modifiers.get(HOLE)
+            if tid in self.dark and m is not None:
+                continue
+            g, nud = g or hole_group(), nud or self.nudger()
+            if m is None:
+                m = ob.modifiers.new(HOLE, "NODES")
+                m.show_expanded = False
+            ids = _ids(m.node_group) if m.node_group == g else {}
+            im = own(getattr(m.properties.inputs, ids["Picture"]).value) if ids else None
+            if im is None:
+                im = picture(f"{TILE_NAME} hole {tid[0]} {tid[1]}", T.TILE, T.TILE)
+            w = T.TILE * self.t.step
+            give(m, g, {"Picture": im, "Origin": (0.0, 0.0, 0.0), "Size": (w, w, 1.0), "Nudge": nud})
+            if tid not in self.dark:
+                self.dark[tid] = (im, np.zeros((T.TILE, T.TILE, 4), np.float32))
+            else:
+                self.dark[tid] = (im, self.dark[tid][1])
+
+    def show(self, tiles, again: bool = False) -> None:
+        """The faces under ``tiles`` are gone, all others are there. ``again``: written whatever was there."""
+        want = {}
+        for tile in tiles:
+            a, b, c, d = self.faces(tile)
+            for tid in self.reach([tile]):
+                m = want.setdefault(tid, np.zeros((T.TILE, T.TILE), bool))
+                x, y = tid[0] * T.TILE, tid[1] * T.TILE
+                m[max(c - y, 0):max(d - y, 0), max(a - x, 0):max(b - x, 0)] = True
+        self.write(want, again)
+
+    def show_box(self, box) -> None:
+        """A bed of its own lies on this terrain: the faces wholly inside ``box`` (x0, x1, y0, y1) are gone; None: none."""
+        from . import maker_terrain as MT
+        coll = MT.collection(self.scene)
+        want = {tid: np.zeros((T.TILE, T.TILE), bool) for tid, ob in (MT._tile_map(coll) if coll is not None else {}).items()
+                if ob.modifiers.get(HOLE) is not None}
+        if box is not None:
+            st = self.t.step
+            a, c = (int(math.ceil(v / st - 1e-6)) for v in (box[0], box[2]))
+            b, d = (int(math.floor(v / st + 1e-6)) for v in (box[1], box[3]))
+            for tx in range(a // T.TILE, (b - 1) // T.TILE + 1) if b > a and d > c else ():
+                for ty in range(c // T.TILE, (d - 1) // T.TILE + 1):
+                    m = want.setdefault((tx, ty), np.zeros((T.TILE, T.TILE), bool))
+                    x, y = tx * T.TILE, ty * T.TILE
+                    m[max(c - y, 0):max(d - y, 0), max(a - x, 0):max(b - x, 0)] = True
+        self.write(want)
+
+    def write(self, want, again: bool = False) -> None:
+        if any(t not in self.dark for t in want):
+            self.prepare(want)
+        wrote = False
+        for tid, (im, px) in self.dark.items():
+            m = want.get(tid)
+            new = np.zeros((T.TILE, T.TILE), bool) if m is None else m
+            if again or not np.array_equal(new, px[..., 0] > 0.5):
+                px[..., 0] = new
+                px[..., 3] = 1.0
+                im.pixels.foreach_set(px.ravel())
+                wrote = True
+        if wrote:
+            nud = self.nudger()
+            nud.scale.z = 1.0 if nud.scale.z != 1.0 else 1.0 + NUDGE
+
+    def remove(self) -> None:
+        from . import maker_terrain as MT
+        coll = MT.collection(self.scene)
+        for ob in (coll.objects if coll is not None else ()):
+            m = ob.modifiers.get(HOLE)
+            if m is not None:
+                ob.modifiers.remove(m)
+        self.dark.clear()
+
+
+# ---------------------------------------------------------------------------------------------------- a bed
+
+class Bed:
+    """The flat ground under the machine where there is no terrain: one face a tile, sloping down at its edges, a hole
+    where tiles are drawn. ``rect`` = (first, last + 1) tiles along x and y."""
+
+    def __init__(self, scene, size: float, z: float, kind: str):
+        self.scene, self.size, self.z = scene, size, z
+        self.rect = None
+        self.px = None
+        c = home(scene)
+        self.ob = next((o for o in c.objects if o.get(TAG) == "bed"), None)
+        if self.ob is None:
+            me = live_made.made("meshes", bpy.data.meshes.new(COLL + " bed"))
+            self.ob = live_made.made("objects", bpy.data.objects.new(COLL + " bed", me))
+            self.ob[TAG] = "bed"
+            self.ob.hide_select = True
+            c.objects.link(self.ob)
+        self.holes = Holes(scene, None, size)
+        m = self.ob.modifiers.get(HOLE)
+        g = hole_group()
+        if m is None:
+            m = self.ob.modifiers.new(HOLE, "NODES")
+            m.show_expanded = False
+        im = own(getattr(m.properties.inputs, _ids(g)["Picture"]).value) if m.node_group == g else None
+        self.im = im if im is not None else picture(TILE_NAME + " bed hole", 8, 8)
+        self.mod = m
+        self.materials(kind)
+
+    def materials(self, kind: str) -> None:
+        me, m = self.ob.data, material(kind)
+        if not len(me.materials):
+            me.materials.append(m)
+        elif me.materials[0] != m:
+            me.materials[0] = m
+
+    def cover(self, rect, down: float) -> bool:
+        """The bed over ``rect``; ``down`` = how far its edge slopes down (to the floor under it)."""
+        key = (*rect, round(down, 4))
+        if self.rect == key and len(self.ob.data.vertices):
+            return False
+        a, b, c, d = rect
+        nx, ny, s = b - a, d - c, self.size
+        y, x = np.mgrid[:ny + 1, :nx + 1]
+        co = np.c_[x.ravel() * s, y.ravel() * s, np.zeros(x.size)]
+        n = nx + 1
+        j, i = np.mgrid[:ny, :nx]
+        p = (j * n + i).ravel()
+        f = np.stack([p, p + 1, p + n + 1, p + n], 1)
+        edge = np.concatenate([np.arange(nx), np.arange(ny) * n + nx, ny * n + nx - np.arange(nx), (ny - np.arange(ny)) * n])
+        out = np.concatenate([np.c_[np.zeros(nx), -np.ones(nx)], np.c_[np.ones(ny), np.zeros(ny)],
+                              np.c_[np.zeros(nx), np.ones(nx)], np.c_[-np.ones(ny), np.zeros(ny)]])
+        out[0], out[nx], out[nx + ny], out[2 * nx + ny] = (-1, -1), (1, -1), (1, 1), (-1, 1)
+        foot = co[edge].copy()
+        foot[:, :2] += out * (1.6 * down)
+        foot[:, 2] -= down
+        k = np.arange(len(edge))
+        rim = np.stack([edge[k], len(co) + k, len(co) + (k + 1) % len(edge), edge[(k + 1) % len(edge)]], 1)
+        co, f = np.concatenate([co, foot]), np.concatenate([f, rim]).astype(np.int32)
+        me = self.ob.data
+        mats = list(me.materials)
+        me.clear_geometry()
+        me.vertices.add(len(co))
+        me.attributes["position"].data.foreach_set("vector", co.astype(np.float32).ravel())
+        me.loops.add(f.size)
+        me.attributes[".corner_vert"].data.foreach_set("value", f.ravel())
+        me.polygons.add(len(f))
+        me.polygons.foreach_set("loop_start", np.arange(0, f.size, 4, dtype=np.int32))
+        me.update(calc_edges=True)
+        for k, m in enumerate(mats):
+            if k >= len(me.materials):
+                me.materials.append(m)
+        self.ob.location = (a * s, c * s, self.z)
+        self.rect = key
+        w, h = max(nx, 1), max(ny, 1)
+        fit(self.im, w, h)
+        self.px = np.zeros((h, w, 4), np.float32)
+        give(self.mod, hole_group(), {"Picture": self.im, "Origin": (0.0, 0.0, 0.0), "Size": (w * s, h * s, 1.0),
+                                      "Nudge": self.holes.nudger()})
+        return True
+
+    def alive(self) -> bool:
+        try:
+            return bool(self.ob.name) and self.ob.data is not None and bool(self.im.name)
+        except ReferenceError:
+            return False
+
+    def show(self, tiles, again: bool = False) -> None:
+        if self.rect is None:                                 # (nothing was drawn yet)
+            return
+        a, _b, c, _d = self.rect[:4]
+        new = np.zeros(self.px.shape[:2], bool)
+        h, w = new.shape
+        for tx, ty in tiles:
+            if 0 <= tx - a < w and 0 <= ty - c < h:
+                new[ty - c, tx - a] = True
+        if again or not np.array_equal(new, self.px[..., 0] > 0.5):
+            self.px[..., 0] = new
+            self.px[..., 3] = 1.0
+            self.im.pixels.foreach_set(self.px.ravel())
+            nud = self.holes.nudger()
+            nud.scale.z = 1.0 if nud.scale.z != 1.0 else 1.0 + NUDGE
+
+
+# ---------------------------------------------------------------------------------------------------- floors make room
+
+UNDER = 50.0                       # m under the bed that are cut free
+NOT_FLOOR = {"sea", "sea_cut", "hull_foam", "spray", "photo_dome", "soil", "lights", "root", "stones", "floor_ways"}
+
+
+def _floors(scene) -> list:
+    """What may lie under a bed: the studio's floor, the surroundings, the workshop."""
+    from . import maker_workshop, surroundings, world
+    out = [bpy.data.objects.get(world.FLOOR_NAME)]
+    c = bpy.data.collections.get(surroundings.COLLECTION)
+    out += [ob for ob in c.objects if ob.get(surroundings.TAG) not in NOT_FLOOR] if c is not None else []
+    try:
+        c = maker_workshop.collection(scene, make=False)
+    except Exception:  # noqa: BLE001 – no workshop in this scene
+        c = None
+    out += [ob for ob in c.objects if ob.get("fr_ws_part")] if c is not None else []
+    return [ob for ob in out if ob is not None and ob.type == "MESH" and scene.objects.get(ob.name) == ob]
+
+
+def _stands(ob) -> np.ndarray:
+    """Where a floor lies, from the numbers stored: one made a moment ago has no ``matrix_world`` yet, and a seabed that
+    slides (a constraint) is asked for where it lies before it slides – as the bed on it."""
+    M = np.eye(4)
+    while ob is not None:
+        M = np.array(ob.matrix_parent_inverse) @ np.array(ob.matrix_basis) @ M
+        ob = ob.parent
+    return M
+
+
+def make_room(scene, rect, level: float) -> int:
+    """The floors under the bed lose what lies inside ``rect`` (x0, x1, y0, y1; None: they are whole again). How many do.
+    The box is written in each floor's own coordinates: a seabed that slides (its bed along with it) is not cut anew."""
+    if home(scene, new=False) is None:
+        return 0
+    n = 0
+    for ob in _floors(scene):
+        m = ob.modifiers.get(CUT)
+        M = _stands(ob)
+        fine = any(k.type == "NODES" and k.name != CUT for k in ob.modifiers)
+        hit = False
+        if rect is not None:
+            b = np.array([tuple(q) for q in ob.bound_box]) @ M[:3, :3].T + M[:3, 3]
+            lo, hi = b.min(0), b.max(0)
+            hit = (lo[0] < rect[1] and hi[0] > rect[0] and lo[1] < rect[3] and hi[1] > rect[2]
+                   and lo[2] < level + 0.05 and hi[2] > level - UNDER)
+        if hit:
+            from mathutils import Matrix, Vector
+            inset = 0.25 if fine else 0.01
+            size = Vector((max(rect[1] - rect[0] - 2 * inset, 0.01), max(rect[3] - rect[2] - 2 * inset, 0.01), UNDER + 0.05))
+            mid = Vector(((rect[0] + rect[1]) / 2, (rect[2] + rect[3]) / 2, level - UNDER / 2 + 0.025))
+            own = Matrix(M.tolist()).inverted_safe() @ Matrix.LocRotScale(mid, None, size)
+            at, turn, big = own.decompose()
+            if m is None:
+                m = ob.modifiers.new(CUT, "NODES")
+                m.show_expanded = False
+            give(m, cut_group(fine), {"Middle": tuple(at), "Size": tuple(big), "Turn": tuple(turn.to_euler())})
+            n += 1
+        elif m is not None:
+            ob.modifiers.remove(m)
+    return n
+
+
+def bed_rect(scene):
+    """(x0, y0, x1, y1) of the scene's bed, or None: what else lies on the seabed keeps off it."""
+    c = home(scene, new=False)
+    bed = next((ob for ob in c.objects if ob.get(TAG) == "bed" and not ob.hide_render), None) if c is not None else None
+    if bed is None or not len(bed.data.vertices):
+        return None
+    v = np.empty(len(bed.data.vertices) * 3, np.float32)
+    bed.data.vertices.foreach_get("co", v)
+    v = v.reshape(-1, 3)
+    lo, hi = v.min(0) + bed.location[:], v.max(0) + bed.location[:]
+    return float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1])
+
+
+def floor_ways(scene, Way) -> list:
+    """The bed on the ocean floor (``ocean_floor.refresh_ways``): flat there, nothing stands on it."""
+    got = bed_rect(scene)
+    if got is None:
+        return []
+    x0, y0, x1, y1 = got
+    return [Way(((x0 - 0.5, y0 - 0.5), (x1 + 0.5, y0 - 0.5), (x1 + 0.5, y1 + 0.5), (x0 - 0.5, y1 + 0.5)))]
+
+
+# ---------------------------------------------------------------------------------------------------- the solid view
+
+OUTLINES = "fr_soil_outlines"      # on a screen: this module switched its object outlines off
+
+
+def outlines(scene, hidden: bool) -> None:
+    """The solid view draws a line round every object, so round every tile too: off while the ground is shown, on again
+    after it. Once per window: who switches them on again keeps them."""
+    wm = bpy.context.window_manager
+    for w in wm.windows if wm is not None and not bpy.app.background else ():
+        sc = w.screen
+        if w.scene != scene or bool(sc.get(OUTLINES)) == hidden:
+            continue
+        for a in sc.areas:
+            if a.type == "VIEW_3D" and a.spaces.active.shading.type == "SOLID" and a.spaces.active.shading.show_object_outline == hidden:
+                a.spaces.active.shading.show_object_outline = not hidden
+        if hidden:
+            sc[OUTLINES] = True
+        else:
+            del sc[OUTLINES]
+
+
+# ---------------------------------------------------------------------------------------------------- saving, quiet
+
+def pictures() -> list:
+    return [im for im in bpy.data.images if im.get(TAG) and im.library is None]
+
+
+def settle(limit: int = 60) -> int:
+    """Pictures written since are packed (in memory): Blender then has no "modified images" to ask about at the end.
+    ``limit`` at a time; returns how many are left."""
+    left = [im for im in pictures() if im.is_dirty]
+    for im in left[:limit]:
+        im.pack()
+    return max(0, len(left) - limit)
+
+
+def blank() -> None:
+    for im in pictures():
+        wipe(im)
+
+
+def remove(scene) -> None:
+    """Everything of the scene's live ground."""
+    c = home(scene, new=False)
+    if c is not None:
+        if any(sc != scene and c.name in sc.collection.children for sc in bpy.data.scenes):
+            scene.collection.children.unlink(c)
+        else:
+            _remove(list(c.objects))
+            bpy.data.collections.remove(c)
+    from . import maker_terrain as MT
+    if MT.collection(scene) is not None:
+        Holes(scene, None, 1.0).remove()
+    for im in pictures():
+        if im.users == 0:
+            bpy.data.images.remove(im)

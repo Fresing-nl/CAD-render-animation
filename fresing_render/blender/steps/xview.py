@@ -23,7 +23,7 @@ def bake(k, b, f0, f1) -> None:
     from .. import animation, build
     scene, warnings, okeys, ostate, jumps = k.scene, k.warnings, k.okeys, k.ostate, k.jumps
     place_now, differs, _merge = k.place_now, k.differs, k.merge
-    block_label, ease, EASING = animation.block_label, animation.ease, animation.EASING
+    block_label = animation.block_label
     from ...core import xview_play
     from ...core import xviews as XV
     from .. import xviews
@@ -35,7 +35,8 @@ def bake(k, b, f0, f1) -> None:
     t = time.perf_counter()
     a, z = xview_play.shares(b.xview_from, b.xview_to)
     by_uid = xviews.model(scene).by_uid
-    interp, ez = EASING.get(b.easing, EASING["SMOOTH"])
+    fps = animation.fps_of(k.anim)
+    interp, ez = animation.keys_of_easing(b, fps)
     n = 0
     wins: dict = {}
     spins: dict = {}
@@ -69,8 +70,9 @@ def bake(k, b, f0, f1) -> None:
             sa, sz = XV.share_at(w, a), XV.share_at(w, z)
             # task 0697 (0667 anim #17): its own count of keys – ``n`` counts the pieces (XVIEW_STATS, the PC check)
             nk = min(animation.XVIEW_TURN_KEYS, max(fb - fa, int(math.ceil(sp[2].turns * unscrew.STEPS_PER_TURN))))
+            go = animation.ease_of(b, (fb - fa) / fps)
             for i in range(nk):
-                e = ease(b.easing if b.easing in EASING else "SMOOTH", i / nk)
+                e = go(i / nk)
                 d = rinv @ xviews.placed(ob, off, sa + (sz - sa) * e, sp)
                 _merge(keys, fa + (fb - fa) * i / nk if i else fa, d, "LINEAR", "AUTO")
         else:

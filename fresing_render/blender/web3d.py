@@ -88,12 +88,14 @@ def _only_selection(depsgraph) -> bool:
     """True for an update that can only have changed what is selected, active or hidden in the view layer: the scene
     alone, ONE entry without a transform, geometry or shading flag (``handlers._only_selection``'s rule, task 0556 –
     task 0718, 0669 G9: it no longer reads ``u.id`` of every entry, 4 / ~18 ms an update at 25k / 100k objects). An
-    update without any entry (a Python change of a material or a mesh in Blender as a module) is a change."""
-    ups = depsgraph.updates
-    if len(ups) != 1:
+    update without any entry (a Python change of a material or a mesh in Blender as a module) is a change. Task 0875b:
+    only the first two entries are asked for – ``len`` lets Blender count them all, 10 ms per Hide on 25,000 objects –;
+    ``id_type_updated("OBJECT")`` is no answer: Blender says yes for a plain selection too."""
+    entries = iter(depsgraph.updates)
+    u = next(entries, None)
+    if u is None or u.is_updated_transform or u.is_updated_geometry or u.is_updated_shading:
         return False
-    u = ups[0]
-    return not (u.is_updated_transform or u.is_updated_geometry or u.is_updated_shading)
+    return next(entries, None) is None
 
 
 @bpy.app.handlers.persistent
@@ -464,6 +466,11 @@ def look_key(ob, mat) -> str:
     return mat.name if v is None else f"{mat.name} {v:g}"
 
 
+def _sur():
+    from . import surroundings
+    return surroundings
+
+
 class Look:
     """One Blender material read for the web: each channel a number or a source to bake."""
 
@@ -473,6 +480,8 @@ class Look:
         self.own = False                       # task 0161: baked on the part's own UVs (not tiled, not a decal)
         self.weld = ""                         # task 0369: "bead" / "heat": a strip along the weld's own UVs
         self.weld_fade = 0.0                   # task 0382: a heat zone fades out over this many metres at a seam's end
+        key = str(mat.get("fr_env", "")) if mat is not None else ""      # task 0852n: a hall's walls, its floor
+        self.one_sided, self.keep = key in _sur().ONE_SIDED, key in _sur().NEVER_IN_THE_WAY
         self.bsdf = principled(mat)
         self.const: dict = {}
         self.src: dict = {}                    # channel -> tile key
@@ -1534,6 +1543,7 @@ class Job:
         self._rides = None                     # task 0866a: what carries the drawn things (web3d_ride.Rides)
         self._ride_nodes: dict = {}            # … its stiff parts between two groups of the page: (groups, own, shares)
         self._rode = False                     # … and the page needs fr_ride.js
+        self._sail = None                      # task 0844b: the vessels that sail on the page (web3d_sail.Sail)
         self._times = np.zeros(1)
         # task 0252: the Film's extras on the page (the export's tick boxes), and the film read with the motion
         self.film_want = {"captions": bool(film_captions), "labels": bool(film_labels), "cards": bool(film_cards)}
@@ -1545,6 +1555,9 @@ class Job:
         self._hall = False                     # task 0736: a workshop's parts are on the page
         self._start = None                     # ... which then opens where the app's 3D view stands
         self._bends: dict = {}                 # ... and bends these parts itself (web3d_doors.Bend)
+        self._around = None                    # task 0852n: what stands round the machine (web3d_around.Around)
+        self._work: dict = {}                  # ... the export's times as worked out: "light" (an estimate), "rest" (s)
+        self._ar: dict = {}                    # ... its objects' names -> how the page treats them
 
     # -- names
     def _name(self, ob, k: int, what: str = "Part") -> str:
@@ -1563,7 +1576,9 @@ class Job:
         return str(ob.get(build.PROP_GROUP) or "")
 
     def steps(self):
+        from . import web3d_sail
         rest = hold = None
+        sails = web3d_sail.job(self)           # task 0844b: do the vessels sail on this page?
         try:
             if self.surroundings is not None:  # task 0106: the parts where they stand on a still sea; the page moves them
                 from . import vessel_motion
@@ -1573,6 +1588,8 @@ class Job:
                     rest = vessel_motion.at_rest(self.scene)
                     rest.__enter__()
                     self._rested = True
+                    if sails:
+                        self._sail = web3d_sail.Sail(self.scene, self.hide_names)
             for f in self._steps():
                 if self.light == "LIVE":
                     yield f
@@ -1581,6 +1598,7 @@ class Job:
                 else:                          # the looks before it (0 … 0.5 -> 0 … 30 %), the parts after it
                     yield f * 0.6 if f <= 0.5 else 0.8 + (f - 0.5) * 0.4
         finally:
+            web3d_sail.job_done()
             if self._bake is not None:
                 self._bake.close()
                 self._bake = None
@@ -1604,6 +1622,8 @@ class Job:
             ops_screen_video.web_end(stills)
             if self._drawn is not None:
                 self._drawn.close()
+            if self._around is not None:
+                self._around.close()
             spool.web_end(self.scene, self._spool_solids)
 
     def _steps_inner(self):
@@ -1619,7 +1639,16 @@ class Job:
             if animation.has_keys(scene):      # task 0111: tool copies and parts the animation shows later
                 parts = parts + appearing(scene, parts)
         # task 0142: what modifiers draw (cables, ropes, hoses, spools, track and chain links) as Blender draws it
-        from . import web3d_drawn
+        from . import web3d_around, web3d_drawn
+        mine = list(parts)                     # task 0852n: what the page frames (never 6 km of quay)
+        if self.surroundings is not None:
+            mn, mx = build.world_bounds(parts)
+            around = web3d_around.Around(scene, self.surroundings, (np.array(mn) + np.array(mx)) / 2,
+                                         float(np.linalg.norm(np.array(mx) - np.array(mn))))
+            if around:
+                self._around = around
+                parts = parts + [ob for ob in around.people if ob not in parts]
+        people = {ob.name for ob in parts} - {ob.name for ob in mine}
         parts = parts + [ob for ob in web3d_drawn.spool_objects(scene) if ob not in parts]
         from . import animation as _anim
         self._drawn = web3d_drawn.Drawn(scene, parts, animated=self.animation and _anim.has_keys(scene))
@@ -1645,10 +1674,23 @@ class Job:
             self._floor = surroundings.floor_height(scene)
             self._modes = web3d_env.vessel_modes(scene) if self.surroundings.get("vessel") else {}
             parts = parts + web3d_env.deck_objects(scene, self.surroundings)
-            mn, mx = build.world_bounds(parts)            # the deck too: the page frames the whole vessel
-            self._bounds = ([float(v) for v in mn], [float(v) for v in mx])
+            mn, mx = build.world_bounds([ob for ob in parts if ob.name not in people])   # the deck too: the page
+            self._bounds = ([float(v) for v in mn], [float(v) for v in mx])              # frames the whole vessel
+            if self._around is not None:                  # task 0852n
+                for text in self._around.steps():
+                    self.text = text
+                    yield 0.015
+                self._ar = {ob.name: how for ob, how in self._around.items}
+                parts = parts + [ob for ob, _how in self._around.items]
             if self._rested:
                 self._carried(parts + marks)
+        if self.attended:                      # task 0852n: the rest of the work, as the panel works it out
+            targets = light_targets(scene)
+            ch = self.surroundings or {}
+            self._work["rest"] = web3d_around.rest_work(
+                len(targets), web3d_around._looks(targets), self.size,
+                scene.frame_end - scene.frame_start + 1 if self.animation and _anim.has_keys(scene) else 0,
+                web3d_around.seconds(scene, bool(ch.get("sea")), ch.get("around", ())))
         yield 0.02
 
         # -- looks
@@ -1907,6 +1949,7 @@ class Job:
         mesh_of: dict = {}
         self._welded: dict = {}                # mesh -> (first corner of each vertex, vertex of each corner)
         self._nodes = []                       # (object, node index)
+        self._ar_meshes = {self._drawn.mesh(ob).name_full for ob in parts if ob.name in self._ar}
         triangles = 0
         everything = [(ob, False) for ob in parts] + [(ob, True) for ob in marks]
         from . import condition
@@ -1958,12 +2001,15 @@ class Job:
             triangles += tris
             mw = self._drawn.place(ob)
             node = {"name": self._name(ob, k + 1, "Decal" if is_decal else "Part")}
+            how = self._ar.get(ob.name)        # task 0852n: the quay, the ground, a hall – no part of the machine
             if not _is_identity(mw):
                 node["matrix"] = _matrix_list(mw)
             mode = self._modes.get(ob.name)
             if mode:                           # task 0106: stays still / level while the vessel moves
                 node["extras"] = {"fr_vm": mode}
-            card = "" if is_decal else self._card(ob, labels)
+            if how:
+                node.setdefault("extras", {})["fr_ar"] = how
+            card = "" if is_decal or how else self._card(ob, labels)
             ride = self._rides.items.get(ob.name) if self._rides is not None else None
             if ride is not None and ride.groups and self._drawn.kind(ob) == web3d_drawn.RIGID:      # task 0866a
                 self._ride_nodes[ob.name] = (ride.groups, ride.base, ride.last[None])
@@ -2024,6 +2070,8 @@ class Job:
         self.result.update(triangles=triangles, parts=len(parts), decals=len(marks), animated=anim,
                            drawn=self._drawn.counts())
         self._write_faces()
+        if self._around is not None:           # task 0852n: read while its copies are there (gone after the steps)
+            self._around.read(self)
         yield 1.0
 
     def _toned(self, index: int, tone: tuple, made: dict) -> int:
@@ -2053,7 +2101,7 @@ class Job:
         normal = get("normal", None)
         coat_n = get("coat_normal", None)
         pbr: dict = {}
-        mat: dict = {"name": label, "pbrMetallicRoughness": pbr, "doubleSided": True}
+        mat: dict = {"name": label, "pbrMetallicRoughness": pbr, "doubleSided": not lk.one_sided}
         wrap = (core.REPEAT, core.CLAMP) if lk.weld or (lk.tile is not None and lk.tile.clamp_v) else core.CLAMP if (lk.decal or lk.own) else core.REPEAT
 
         def tex_info(index):                    # tiled looks: the parts' UVs are 16-bit, in 1/UV_Q tile
@@ -2130,6 +2178,8 @@ class Job:
                 ext["KHR_materials_emissive_strength"] = {"emissiveStrength": float(strength)}
         if ext:
             mat["extensions"] = ext
+        if lk.keep and "cut" in self._ar.values():        # task 0852n: a hall's floor and walls are never cut away
+            mat["extras"] = {"fr_keep": 1}
         if lk.weld:                            # task 0369: the page draws a heat zone over its part, casting no shadow
             mat["extras"] = {"fr_weld": lk.weld}
             if lk.weld_fade > 0.0:             # task 0382: the heat zone fades out at an open seam's ends
@@ -2227,6 +2277,9 @@ class Job:
             uv, own_uv = np.asarray(bake_uv, np.float32), True
         if bend is not None and uv is not None:          # task 0736: a curtain's look lies on it as when it is shut
             uv = core.box_uv(rest_co(bend.ob.data), vert.reshape(-1, 3)).reshape(-1, 2)
+        if bend is not None and bend.hang:               # task 0803c: the page leans a rope from where it hangs straight
+            co = np.array(co)
+            co[:, 0] = rest_co(bend.ob.data)[:, 0]
         keep_uv = False
         if uv is not None and not (is_decal or own_uv) and any(m in self._coords for m in mats):         # task 0737
             from . import web3d_size
@@ -2248,7 +2301,7 @@ class Job:
             acc = self.gltf.vertex_attribute(k, bend.rest()[vidx], "VEC3", core.FLOAT, normalized=False)
             for p in self.gltf.doc["meshes"][k]["primitives"]:
                 p["attributes"][wd.ATTRIBUTE] = acc
-        if self.faces and not is_decal:
+        if self.faces and not is_decal and me.name_full not in self._ar_meshes:
             got = face_data(me, co, vert.reshape(-1, 3), mi, self.gltf.dequantize[k])
             if got is not None:
                 self._faces[k] = got
@@ -2277,11 +2330,14 @@ class Job:
         sky = None
         if ch.get("sky_source") == "TIME":
             sky = {"sun_height": float(ch["sun_height"]), "sun_direction": float(ch["sun_direction"])}
+        device = self.scene.cycles.device if hasattr(self.scene, "cycles") else ""
+        est = lightbake.quick_estimate(targets, self.light, self.light_quality, self.light_texels or None, device)
+        self._work["light"] = est              # task 0852n: against what it takes (``web3d_around.note_times``)
         if not self.attended:                  # task 0742: no one to ask – bake anyway, say so once
-            device = self.scene.cycles.device if hasattr(self.scene, "cycles") else ""
-            est = lightbake.quick_estimate(targets, self.light, self.light_quality, self.light_texels or None, device)
-            if long_bake(est["seconds"]):
-                self.long_note = long_bake_line(est["seconds"], est["gpu"])
+            from . import web3d_around
+            secs = web3d_around.bake_seconds(est)
+            if long_bake(secs):
+                self.long_note = long_bake_line(secs, est["gpu"])
                 print("Fresing Render web 3D:", self.long_note)
         more: dict = {}
         if self._hall:                         # task 0736: the hall's lamps light it, as in the app
@@ -2385,6 +2441,9 @@ class Job:
         from . import web3d_film                # task 0252: the video's Animation camera, read on the same frames
         if web3d_film.camera(scene) is not None:
             self._film = web3d_film.Film(scene, self._nodes, self._drawn.place, **self.film_want)
+            if self._sail is not None:
+                from . import web3d_ride
+                self._film.carry = web3d_ride.added
         from . import web3d_env
         bed = [] if self.surroundings is not None and web3d_env.seabed_object(scene) is not None else None
         try:
@@ -2438,7 +2497,7 @@ class Job:
             self._film_block = self._film.block(fps, float(np.linalg.norm(np.subtract(mx, mn))))
             self._film = None
         if not len(moving):
-            return tubes or self._film_block is not None
+            return tubes or self._film_block is not None or self._sail is not None
         tracks = []
         kept = 0
         dropped = 0
@@ -2496,6 +2555,9 @@ class Job:
 
     def _reach(self, ob) -> float:
         """How far the part reaches from its own origin (m): a turn by an angle moves its far end that much more."""
+        for b in self._bends.values():         # task 0803c: a hoist joint's empty – its rope and load hang below it
+            if b.motion == ob:
+                return b.reach()
         it = self._drawn.items.get(ob.name) if self._drawn is not None else None
         if it is not None and it.kind == "RIGID":
             return it.reach
@@ -2518,6 +2580,8 @@ class Job:
         if self.surroundings.get("vessel"):
             block = web3d_env.vessel_block(self.scene, self.surroundings,
                                            web3d_env.sea_block(self.scene, self.surroundings, *self._bounds))
+            if self._sail is not None:         # task 0844b
+                block = self._sail.vessel(block)
         rides.on_page(block, self.animation and animation.has_keys(self.scene)
                       and self.scene.frame_end > self.scene.frame_start)
         rides.at(self.scene.frame_current)
@@ -2585,7 +2649,12 @@ class Job:
             title = os.path.splitext(os.path.basename(self.path))[0]
             animated = bool(self.result.get("animated"))
             ch = self.surroundings if self.surroundings is not None else web3d_env.plain_choice(self.scene)
-            st, pictures = web3d_env.block(self.scene, ch, *self._bounds, self._floor)
+            from . import web3d_sail
+            with web3d_sail.goes_as(self._sail is not None):
+                st, pictures = web3d_env.block(self.scene, ch, *self._bounds, self._floor)
+            if self._sail is not None and animated and st.get("sea"):      # task 0844b
+                st["vessel"] = self._sail.vessel(st.get("vessel"))
+                st["sail"] = self._sail.block(st["sea"], st["wake"].get("sails", False) if st.get("wake") else False)
             if st.get("under") and self._bed_track is not None:
                 st["under"] = env.under_motion(st["under"], *self._bed_track)
             if self._lit is not None:
@@ -2594,6 +2663,9 @@ class Job:
             if self.surroundings is None:
                 st["plain"] = True
             st["views"] = views(self.scene, numbered=self.view_names == "NUMBERED")
+            if self._around is not None:                  # task 0852n
+                st["around"] = self._around.block
+                self.result.update(around=self._around.words(), around_bytes=self._around.bytes)
             if self._hall:                                # task 0736
                 st["hall"] = {"start": self._start}
             if self._bends:
@@ -2617,9 +2689,9 @@ class Job:
                 # what the surroundings add: the same page in its plain form, without pictures
                 bare = env.settings(dict(env.default_choice(), shadows=bool(st.get("shadows"))), *self._bounds,
                                     sky=dict(st["sky"], kind="SKY"), plain=True)
-                extra = len(text.encode("utf-8")) - len(env.page_html(title, data, bare, {}, note="Made with Fresing Render",
+                extra = (self._around.bytes if self._around is not None else 0) + len(text.encode("utf-8")) - len(env.page_html(title, data, bare, {}, note="Made with Fresing Render",
                                                                       animated=animated).encode("utf-8"))
-                self.result.update(env_items=env.items_text(st), env_bytes=extra,
+                self.result.update(env_items=", ".join([env.items_text(st)] + self.result.get("around", [])), env_bytes=extra,
                                    env_pictures=sum(len(b) for _m, b in pictures.values()))
             self.result["views"] = len(st["views"])
             os.makedirs(os.path.dirname(page), exist_ok=True)
@@ -2669,6 +2741,12 @@ class Job:
             names = ", ".join(f"'{n}'" for n in self.result["lead_two"])
             self.result["text"] += (f" · {names} right while one of the joints it follows moves; with both moved by the "
                                     "sliders it can stand beside its place (the animation and the film are exact)")
+        if self._around is not None and self._around.notes():      # task 0852n: what the page's limit left out
+            self.result.setdefault("left_out", []).extend(self._around.notes())
+        if self._work.get("rest") and seconds > 0:       # ... and how long this PC took
+            from . import web3d_around
+            took = self._lit.seconds if self._lit is not None else 0.0
+            web3d_around.note_times(self._work.get("light"), took, self._work["rest"], seconds - took)
         if self.result.get("left_out"):                 # task 0735: by name, what the page cannot show
             self.result["text"] += f" · not on the page: {'; '.join(self.result['left_out'])}"
         if self.result.get("film_bytes"):               # task 0252
@@ -2855,6 +2933,21 @@ def _marine_estimate(scene, texture_size: int) -> dict | None:
     return {d: core.own_estimate(area, texture_size, d, longest, bakes=len(firsts), unique_area=unique_area)
             for d in core.MARINE_DETAILS}
 
+
+
+def left_before(scene) -> list:
+    """Task 0852n: what this project shows that will not be on the page, in words, before Export (the result line says
+    the same afterwards). Kept while nothing changes."""
+    from . import web3d_around
+    w = settings(scene)
+
+    def work():
+        out = [text for fn in hooks("WEB_LEFT") for text in fn(scene)]
+        from . import maker_workshop
+        if w.light == "LIVE" and maker_workshop.lamp_lights(scene):
+            out.append("the light of the workshop's lamps (Baked light brings it)")
+        return out + web3d_around.left_out(scene)
+    return _kept(scene, "left_before", (w.env_mode, w.env_sea, w.light, web3d_around.ticked(scene)), work)
 
 
 def needs_light_question(scene) -> bool:

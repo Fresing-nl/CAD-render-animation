@@ -244,6 +244,19 @@ def _step(scene):
     b.name = "Boom goes up"
 
 
+def _real_speed(scene) -> None:
+    """Task 0856e: what typing 30 in the boom's Real speed does."""
+    j = joint_on(scene, "BOOM.ASM", "ROTATE")
+    if j is not None:
+        scene.fresing.joints_index = list(scene.fresing.joints).index(j)
+        j.real_turn = 30.0
+
+
+def _has_speed(scene) -> bool:
+    j = joint_on(scene, "BOOM.ASM", "ROTATE")
+    return j is not None and j.real_turn > 0.0
+
+
 def _has_joint_step(scene) -> bool:
     """A Move joint step on the boom's joint that lifts it (pilot row 1: a step on the trolley's joint counted)."""
     j = joint_on(scene, "BOOM.ASM", "ROTATE")
@@ -273,6 +286,31 @@ def _build(scene):
     res = bpy.ops.fresing.anim_build()
     if res != {"FINISHED"}:
         raise RuntimeError(f"Build & play returned {res}")
+
+
+def _other_camera(scene):
+    """A camera the film does not start with: the import's own (the saved scene looks through the new one)."""
+    from ..steps import camera
+    a = _anim(scene)
+    shot = scene.fresing.shots.get(a.start_shot) if a is not None else None
+    first = shot.camera.name if shot is not None and shot.camera else (scene.camera.name if scene.camera else "")
+    return next(c for c in camera._cameras(scene) if c.name != first)
+
+
+def _fly(scene):
+    """The playhead at the end of the boom's step, then a camera's row in Add to the animation (task 0856b)."""
+    s = scene.fresing
+    a = _anim(scene)
+    s.animations_index = list(s.animations).index(a)
+    scene.frame_set(1 + round(2.0 * int(a.fps)))
+    res = bpy.ops.fresing.key_add(kind="CAMERA", name=_other_camera(scene).name)
+    if res != {"FINISHED"}:
+        raise RuntimeError(f"Add to the animation returned {res}")
+
+
+def _flies(scene) -> bool:
+    """A film with a move of the machine and a camera on its time line."""
+    return any({"JOINT", "CAMERA"} <= {b.kind for b in a.blocks} for a in scene.fresing.animations)
 
 
 def _root(scene):
@@ -533,6 +571,14 @@ CRANE = lesson(Lesson(
              "Build & play (top left) turns the steps into the time line and plays them: the boom goes up.",
              more="Build again after a change to the steps. Space plays and stops the animation in the view.",
              do=_build, done=lambda sc: bool(sc.fresing.anim_baked), play=True),
+        Step("animation.add_list", "The camera flies along: one click",
+             "Click in the frame numbers of the time line at the end of the film: the playhead stands there. Open Add "
+             "to the animation in the left panel and click the camera Iso front-right: the film now flies to it.",
+             more="You say what is reached and when; the way there is worked out. Saved poses and exploded views stand "
+                  "in the same list. A row can also be dragged onto the time line; a right click there, Add here, does the "
+                  "same at the mouse.",
+             do=_fly, done=_flies, play=True,
+             point={"panel": "FRESING_PT_add_list", "button": "fresing.key_add", "text": "Iso front-right"}),
         Step("poses.exploded_views", "An exploded view",
              "Fresing > Exploded views…: Explode takes the crane apart by assembly level in one click. Click a part "
              "in the 3D view to move it by hand; Close keeps the view in the project.",
@@ -559,4 +605,11 @@ CRANE = lesson(Lesson(
              more="Stops are also chips in the Client view and on the 3D page: one click plays the whole machine to "
                   "that place.",
              parts=("BOOM.ASM", "TROLLEY.ASM"), do=_stop, done=_at_stop, why=_stop_why),
+        Step("animation.real_speed", "How fast the real crane is",
+             "In 4 Motion > Joints, pick the boom's joint and type 30 in Real speed (°/s): how fast this crane's boom turns "
+             "at most.",
+             more="An animation step can then last as long as the machine needs (Lasts: At real speed), and a step says when "
+                  "it is faster than that. The small arrow beside the field has usual values for a boom, a slew, a hoist.",
+             parts=("BOOM.ASM",), do=_real_speed, done=_has_speed,
+             point={"panel": "FRESING_PT_joints", "text": "Real speed"}),
     ]))

@@ -13,6 +13,7 @@ from ..core.words import plural
 from . import maker_site as MS
 from . import ops_maker_site as OS
 from . import ops_maker_water as OW
+from . import ui_maker_generate
 from . import units_fields as UF
 
 TITLE = "Buildings"
@@ -97,6 +98,7 @@ def draw(col, context, number, more: bool) -> None:
     if more:
         row.operator("fresing.yard_draw", icon="MESH_PLANE",
                      depress=OW.running() and OW._TOOL.get("kind") == "YARD")
+    ui_maker_generate.outdoors(col, context)             # task 0860b
     _hint(col, context, "Drag a building in the view to move it; press R while you drag to turn it. The ground, its "
                         "doors' aprons and the plants follow when you let go.")
     draw_list(col, scene)

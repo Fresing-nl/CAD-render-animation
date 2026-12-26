@@ -523,10 +523,8 @@ def remove(scene, bid: str) -> str:
     b = _need_building(scene, bid)
 
     def edit(ws):
-        rooms = set(b.rooms)
-        S.remove_building(ws, _find(ws, bid))
-        if isinstance(ws.cranes, list):               # its cranes go with it (their runway's room is gone)
-            ws.cranes = [c for c in ws.cranes if not (isinstance(c, dict) and c.get("room") in rooms)]
+        from ..core import workshop_halls
+        workshop_halls.remove(ws, _find(ws, bid))     # with its cranes, a generated one's record and things (0860b)
         return None, {}
     if len(buildings(scene)) == 1 and not yards(scene) and not (MW.get(scene).columns or MW.get(scene).markings):
         if MW.locked(scene):
