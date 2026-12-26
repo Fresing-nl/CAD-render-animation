@@ -6,10 +6,15 @@ Every one ends in the same two pins as the plain arm (``digger_arms.bits``), so 
 """
 from __future__ import annotations
 
+from .. import excavator_kit as X
+from ..kit import FRONT, m3
+from . import digger_arms as D
 from .digger_arms import MOVES, bits, scale
+from .walker_frame import every, few
 from ._kit import SIDE, TOP, Arm, Bench, Field, Model, Move, Node, Number, Option, Put, Ram, Rig, Shape, angle_xz, hose, linked, math, np, pinned, plate, rbox, rounded, tube
 
 BOTH = (1, -1)
+K = X.K
 UPSIDE = (1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0)             # half round about x
 
 
@@ -210,8 +215,28 @@ def r_slide(v, base) -> Rig:
     foot = slider(m, x, S, slid(v), s, .44 * .72 * s)
     m.tip(x + S, s, foot)
     m.marks += [("stick_box", m.at(x + a * s, c * s, q * .16 * s)) for a, c in ((-.57, .36), (-.51, .48), (-.38, .50)) for q in BOTH]
-    m.hoses(m.x + .16 * B, .05 * B + .32 * s, "boom", ("boom", x), 0.0, stick="stick_box")
+    slide_oil(m, x, B, S)
     return m.rig(tuple(MOVES[k] for k in (0, 3, 4)) + (Move("out", "Stick slid out", 0.0, slid(v), "m", .05),))
+
+
+def slide_oil(m, x, B, S):
+    """The boom and the stick as they are drawn for real, with every pipe and hose: over the boom's foot and nose, in a loop to the inner box, to the bucket's cylinder."""
+    s, k = m.s, B / 5.7
+    i = next(i for i, p in enumerate(m.puts) if p.shape == "digger_boom")
+    v = m.puts[i].v
+    m.puts[i] = Put("slide_boom", {q: v[q] for q in ("long", "high", "wide")} | {"back": round(.43 * B, 4), "up": round(.80 * .16 * B, 4)}, m.puts[i].on, m.puts[i].at, "arm")
+    m.put("boom_pipes", {q: v[q] for q in ("long", "high", "wide")}, m.x, on="boom")
+    box, beam = (next(p.v for p in m.puts if p.shape == q) for q in ("slide_box", "slide_beam"))
+    L, w, back = box["long"], box["wide"], beam["back"]
+    m.put("slide_lines", {"long": L, "wide": w, "scale": s, "back": back}, x, on="stick_box")
+    m.put("slide_ends", {"long": S, "wide": beam["wide"], "scale": s, "back": back}, x, on="stick")
+    a, b = loop_ends(L, back, s, w)
+    ram = next(c for c in m.rams if c.id == "curl")
+    for j, q in enumerate(BOTH):
+        m.lines += [hose(f"boom_hose_{j + 1}", "Hose to the boom", m.base, (m.base, m.at(m.x - .32 * s, -.16 * s, q * .15 * s)), (-.12, 0, 1), ("boom", m.at(m.x + .47 * k, .584 * s, q * .15 * s)), (-1, 0, -.75), .020 * max(s, .5), 1.05),
+                    hose(f"stick_hose_{j + 1}", "Hose to the stick", "boom", ("boom", m.at(x - .62 * s, .155 * s, q * (v["wide"] / 2 + .035 * s))), (1, 0, .35), ("stick_box", m.at(x + .445 * s, .26 * s, q * (w / 2 + .045 * s))), (-.25, 0, 1), .0195 * max(s, .5), 1.08),
+                    hose(f"slide_hose_{j + 1}", "Hose to the stick's inner box", "stick_box", ("stick_box", m.at(x + a[0], a[2], q * a[1])), (0, q * .12, 1), ("stick", m.at(x + b[0], b[2], q * b[1])), (-.45, q * .15, 1), .0165 * max(s, .5), 1.0),
+                    D.on_barrel(hose(f"curl_hose_{j + 1}", "Hose to the bucket's cylinder", "stick", ("stick", m.at(x + back + .085 * s, .590 * s, q * b[1])), (-.2, 0, 1), (D.BARREL, (1.9 * ram.r, q * .30 * ram.r, 1.0 * ram.r)), (0, q * .5, 1), .0135 * max(s, .5), 1.12), ram)]
 
 
 def slid(v) -> float:
@@ -335,40 +360,195 @@ def knee_arm(v):
     return b.done()
 
 
+@X.drawn
 def slide_tail(v):
-    """The rear end of a stick that slides: its pin at 0, the ear of its cylinder behind and above."""
-    b, s, w = Bench(v), v.scale, v.wide
-    o = rounded([(-.56 * s, .36 * s), (-.50 * s, .47 * s), (-.38 * s, .49 * s), (.10 * s, .24 * s), (.37 * s, .21 * s), (.37 * s, -.20 * s), (.06 * s, -.20 * s), (-.10 * s, -.14 * s)], .04 * s, v.pick(6, 4, 1))
-    b.add(*(plate("STICK", "body", o, SIDE, *sorted((q * .128 * s, q * w / 2)), .003 if v.near else 0) for q in BOTH), pinned(v, "STICK PIN", (0, 0, 0), w / 2 + .07 * s, .055 * s))
-    return b.done()
+    """The rear end of a stick that slides, 0 = its pin: two thick cheeks, the ear of its cylinder behind and above, the plate that closes them."""
+    s, w, h = v.scale, v.wide, v.wide / 2
+    o = [(-.535, .325), (-.565, .400), (-.490, .485), (-.380, .490), (.10, .262), (.40, .205), (.40, -.205), (.06, -.200), (-.09, -.150)]
+    o = rounded(np.array(o) * s, [.07 * s, .07 * s, .07 * s, .10 * s, .3 * s, 0, 0, .16 * s, .10 * s], X.pick(7, 4, 1))
+    if not X.near():
+        return Model([X.slab("STICK", "body", o, SIDE, -h, h, 0)])
+    out = []
+    for q in BOTH:
+        out.append(X.slab("STICK TAIL", "body", o, SIDE, *sorted((q * .128 * s, q * h)), .005, seg=1))
+        for c, r in (((0, 0), .135), ((-.48, .40), .072)):
+            prof = [(0, h - .001), (r * s, h - .001), (r * s, h + .008 * s), ((r - .008) * s, h + .014 * s), (0, h + .014 * s)]
+            out.append(X.turned("STICK BOSS", "body", prof if q > 0 else [(a, -b) for a, b in prof[::-1]], X.pick(30, 12, 6)).moved(t=(c[0] * s, 0, c[1] * s)))
+    out += X.pin("STICK PIN", (0, 0, 0), h + .034 * s, .055 * s, 1, 200) if K.close() else X.pin("STICK PIN", (0, 0, 0), h + .030 * s, .055 * s, 0)
+    P = np.array([(-.115, -.105), (-.30, .10), (-.445, .275)]) * s     # what closes the box behind, between the cheeks
+    out.append(X.slab("STICK", "body", np.concatenate([P, X.shifted(P, .014 * s)[::-1]]), SIDE, -.1285 * s, .1285 * s, 0))
+    P = np.array([(-.345, .455), (.10, .240), (.36, .190)]) * s
+    out.append(X.slab("STICK", "body", np.concatenate([P, X.shifted(P, .014 * s)[::-1]]), SIDE, -.1285 * s, .1285 * s, 0))
+    for q in BOTH:                                                    # four grease points in a row, the weld to the box
+        out += [X.revolve("GREASE NIPPLE", "brass", [(0, .015), (.003, .014), (.0045, .009), (.0033, .006), (.0055, .004), (.0055, 0)], 8, "z").moved(K._turn((0, q, 0)), ((.20 + .03 * i) * s, q * h, .06 * s)) for i in range(4) if K.close() and q > 0]
+        out += X.seam((.385 * s, .200 * s), (.385 * s, -.200 * s), q * (h - .0006), q, .007 * s)
+    return Model(every(out))
 
 
+@X.drawn
 def slide_box(v):
-    """The outer box, open on top: from its pin at 0 to ``long``."""
-    b, L, w, s = Bench(v), v.long, v.wide, v.scale
-    x0 = .30 * s
-    b.add(*(plate("STICK", "body", rounded([(x0, -.20 * s), (L, -.20 * s), (L, .17 * s), (x0, .20 * s)], .02 * s, v.pick(4, 2, 1)), SIDE, *sorted((q * (w / 2 - .022 * s), q * w / 2)), 0) for q in BOTH), rbox("STICK", "body", (L - x0, w - .02 * s, .024 * s), ((L + x0) / 2, 0, -.19 * s), .003, 1))
-    for x in (.42 * L, L - .06 * s):
-        b.add(*(rbox("STICK COLLAR", "body", (.09 * s, .03 * s, .43 * s), (x, q * (w / 2 + .012 * s), -.01 * s), .004, 1) for q in BOTH), rbox("STICK COLLAR", "body", (.09 * s, w + .05 * s, .03 * s), (x, 0, -.215 * s), .004, 1))
-    b.add(*(rbox("WEAR PAD", "bezel", (.08 * s, .020 * s, .24 * s), (L - .05 * s, q * (w / 2 - .029 * s), 0), .002, 1) for q in BOTH), rbox("WEAR PAD", "bezel", (.08 * s, .20 * s, .030 * s), (L - .05 * s, 0, -.168 * s), .002, 1))
-    b.add(*(plate("CYLINDER EAR", "body", [(.02 * s, -.18 * s), (.26 * s, -.18 * s), (.14 * s, -.36 * s), (.06 * s, -.36 * s)], SIDE, *sorted((q * .055 * s, q * .075 * s)), 0) for q in BOTH), pinned(v, "CYLINDER PIN", (.10 * s, 0, -.30 * s), .085 * s, .020 * s))
-    b.boxes.append(((L, w, .4 * s), (L / 2, 0, 0)))
-    return b.done()
+    """The outer box, open on top, from its pin at 0 to ``long``: two sides with a flange, a bottom, two collars round it with the pads the inner one slides on."""
+    L, w, s = v.long, v.wide, v.scale
+    h, x0, t = w / 2, .33 * s, .022 * s
+    if not X.near():
+        m = Model([X.slab("STICK", "body", [(x0, -.20 * s), (L, -.20 * s), (L, .17 * s), (x0, .20 * s)], SIDE, -h, h, 0)])
+        m.boxes.append(((L, w, .4 * s), (L / 2, 0, 0)))
+        return m
+    out, e = [], .0035 if K.close() else 0
+    top = lambda x: (.190 - .020 * (x - x0) / (L - x0)) * s           # noqa: E731
+    sides = [(x0, -.198 * s), (L, -.198 * s), (L, top(L)), (x0, top(x0))]
+    slots = [rounded([(a * L, -.048 * s), (b * L, -.048 * s), (b * L, .048 * s), (a * L, .048 * s)], .0475 * s, X.pick(7, 3, 1)) for a, b in ((.50, .60), (.70, .80))]      # through them one sees the inner one
+    for q in BOTH:
+        out.append(X.slab("STICK", "body", sides, SIDE, *sorted((q * (h - t), q * h)), e, seg=1, holes=slots))
+        a, b = sorted((q * (h - .050 * s), q * (h + .010 * s)))
+        out.append(X.slab("STICK FLANGE", "body", [(x0 + .02 * s, top(x0) - .001), (L - .001, top(L) - .001), (L - .001, top(L) + .015 * s), (x0 + .02 * s, top(x0) + .015 * s)], SIDE, a, b, e and .0025, seg=1))
+        for k in slots:                                               # a rim welded round each hole
+            if K.close():
+                out.append(X.slab("STICK", "body", K.grown(k, .012 * s), SIDE, *sorted((q * (h - .001), q * (h + .004))), .0015, seg=1, holes=[k]))
+        out += X.bead(np.array([(x0 + .03 * s, top(x0)), (L - .05 * s, top(L))]), q * h, -1, q, .006 * s) + X.bead(np.array([(x0, -.198 * s), (L - .1 * s, -.198 * s)]), q * h, 1, q, .006 * s)
+    out.append(X.slab("STICK", "body", [(x0 - .02 * s, -.218 * s), (L, -.218 * s), (L, -.196 * s), (x0 - .02 * s, -.196 * s)], SIDE, -h - .010 * s, h + .010 * s, e, seg=1))
+    for x, wide in ((.40 * L, .070 * s), (L - .058 * s, .110 * s)):   # the collars: a band round three sides, turned in over the flange
+        z1 = top(x) + .017 * s
+        g = X.cross([(-h - .030 * s, -.236 * s), (h + .030 * s, -.236 * s), (h + .030 * s, z1 + .016 * s), (-h - .030 * s, z1 + .016 * s)]) - X.cross([(-h - .001, -.217 * s), (h + .001, -.217 * s), (h + .001, z1), (-h - .001, z1)]) - X.cross([(-h + .052 * s, 0), (h - .052 * s, 0), (h - .052 * s, 1), (-h + .052 * s, 1)])
+        M = X.prism(g, FRONT, x - wide / 2, x + wide / 2) - m3.Manifold.batch_boolean([X.prism(X.cross(k), SIDE, -1, 1) for k in slots], m3.OpType.Add)
+        out.append(X.solid("STICK COLLAR", "body", M, 35))
+        for q in BOTH:
+            for z in (-.15, -.02, .11):
+                out += X.screw((x, q * (h + .030 * s), z * s), (0, q, 0), .016, "zinc") if K.close() else []
+            if x > .6 * L:
+                out += X.screw((x + .03 * s, q * (h - .030 * s), z1 + .016 * s), (0, 0, 1), .014, "zinc") if K.close() else []
+    for q in BOTH:                                                    # the pads look out of the front end
+        out.append(rbox("WEAR PAD", "brass", (.05 * s, .018 * s, .24 * s), (L - .016 * s, q * (h - .031 * s), 0), .002 if K.close() else 0, 1 if K.close() else 0))
+    out.append(rbox("WEAR PAD", "brass", (.05 * s, .20 * s, .030 * s), (L - .016 * s, 0, -.172 * s), .002 if K.close() else 0, 1 if K.close() else 0))
+    e_ = rounded(np.array([(-.02, -.215), (.27, -.215), (.165, -.325), (.125, -.350), (.075, -.350), (.040, -.320)]) * s, [0, 0, .04 * s, .035 * s, .035 * s, .05 * s], X.pick(5, 2, 1))
+    out += X.ear("CYLINDER EAR", e_, .055 * s, .020 * s, r=.003, mat="body")
+    out += X.pin("CYLINDER PIN", (.10 * s, 0, -.30 * s), .088 * s, .020 * s, 1, 90)
+    m = Model(every(out))
+    m.boxes.append(((L, w, .4 * s), (L / 2, 0, 0)))
+    return m
 
 
+@X.drawn
 def slide_beam(v):
-    """The inner one: the tool's pin at ``long``, the rocker's before it, two ears for the bucket's cylinder at ``foot``."""
-    b, L, w, s, xf = Bench(v), v.long, v.wide, v.scale, v.back
-    x0 = min(xf - .10 * s, .39 * s)
-    o = rounded([(x0, -.155 * s), (L - .62 * s, -.155 * s), (L - .02 * s, -.075 * s), (L + .06 * s, -.03 * s), (L + .06 * s, .03 * s), (L - .02 * s, .075 * s), (L - .38 * s, .150 * s), (x0, .15 * s)], .02 * s, v.pick(5, 3, 1))
-    b.add(plate("STICK", "castiron", o, SIDE, -.10 * s, .10 * s, .004 if v.near else 0), *(plate("STICK", "castiron", [(x0 + .01, -.15 * s), (L - .64 * s, -.15 * s), (L - .64 * s, .145 * s), (x0 + .01, .145 * s)], SIDE, *sorted((q * .095 * s, q * w / 2)), 0) for q in BOTH))
-    b.add(pinned(v, "TOOL PIN", (L, 0, 0), w / 2 + .10 * s, .042 * s))
-    e = rounded([(xf - .12 * s, .13 * s), (xf - .06 * s, .68 * s), (xf + .06 * s, .68 * s), (xf + .18 * s, .13 * s)], .03 * s, 3)
-    b.add(*(plate("CYLINDER EAR", "castiron", e, SIDE, q * .085 * s - .012 * s, q * .085 * s + .012 * s, 0) for q in BOTH), pinned(v, "CYLINDER PIN", (xf, 0, .62 * s), .11 * s, .026 * s))
+    """The inner one: a square box, bright where the pads run; the tool's pin at ``long``, the rocker's before it, a bracket for the bucket's cylinder at ``back``."""
+    L, w, s, xf = v.long, v.wide, v.scale, v.back
+    x0, h, k = min(xf - .10 * s, .39 * s), w / 2, "greypaint"
+    top = rounded(np.array([(x0 / s, -.155), (L / s - .62, -.155), (L / s - .06, -.080), (L / s + .072, -.055), (L / s + .072, .055), (L / s - .06, .080), (L / s - .36, .150), (x0 / s, .150)]) * s, [0, .3 * s, .05 * s, .055 * s, .055 * s, .05 * s, .3 * s, 0], X.pick(6, 3, 1))
+    if not X.near():
+        m = Model([X.slab("STICK", k, top[::1], SIDE, -h, h, 0), X.slab("CYLINDER EAR", k, np.array([(xf / s - .24, .14), (xf / s, .66), (xf / s + .24, .14)]) * s, SIDE, -.09 * s, .09 * s, 0), X.tube("TOOL PIN", "castiron", [(L, -h * 1.3, 0), (L, h * 1.3, 0)], .042 * s, 5)])
+        m.boxes.append(((L, w, .3 * s), (L / 2, 0, 0)))
+        return m
+    out, e = [], .004 if K.close() else 0
+    out.append(X.slab("STICK", k, top, SIDE, -h, h, .006 * s if K.close() else .004, seg=X.pick(2, 1, 1)))
+    a, b = x0 + .03 * s, L - .66 * s                                  # where the pads run it is bright: a band at the top and at the bottom of both sides, two below
+    for q in BOTH:
+        for z0, z1 in ((-.138, -.050), (.050, .134)):
+            out.append(X.slab("SLIDE TRACK", "worn", [(a, z0 * s), (b, z0 * s), (b, z1 * s), (a, z1 * s)], SIDE, *sorted((q * (h - .002), q * (h + .0008))), 0))
+        out.append(X.slab("SLIDE TRACK", "worn", [(a, q * .030 * s), (b, q * .030 * s), (b, q * .125 * s), (a, q * .125 * s)][::q], TOP, -.1558 * s, -.150 * s, 0))
+    # the tip: a cast eye wider than the box, the rocker's eye, their pins
+    c = D.bits(s)
+    out += X.boss("STICK BOSS", (L, 0, 0), h + .040 * s, .082 * s, mat=k) + X.boss("STICK BOSS", (L + c["rocker"][0], 0, c["rocker"][1]), h + .012 * s, .074 * s, mat=k)
+    out += X.shim((L, 0, 0), .044 * s, .076 * s, h + .040 * s, h + .046 * s) + X.shim((L, 0, 0), .044 * s, .076 * s, -h - .046 * s, -h - .040 * s)
+    out += X.pin("TOOL PIN", (L, 0, 0), h + .098 * s, .042 * s, 1, 90)
+    for q in BOTH:
+        out += X.seam((L - .20 * s, .112 * s), (L - .20 * s, -.098 * s), q * h, q, .007 * s)
+    # the bracket: two plates up to the cylinder's pin, a web between them, the edge strip down its back
+    p = np.array([(-.25, .145), (-.115, .47), (-.070, .655), (-.035, .690), (.035, .690), (.072, .640), (.090, .50), (.27, .145)]) * s + [xf, 0]
+    o = rounded(p, [0, .25 * s, .06 * s, .05 * s, .05 * s, .07 * s, .25 * s, 0], X.pick(6, 3, 1))
+    out += X.ear("CYLINDER EAR", o, .073 * s, .024 * s, r=e, mat=k)
+    for u, z, r in ((0, .62, .062),):
+        for q in BOTH:
+            y0 = .096 * s
+            prof = [(0, y0), (r * s, y0), (r * s, y0 + .006 * s), ((r - .005) * s, y0 + .010 * s), (0, y0 + .010 * s)]
+            out.append(X.turned("CYLINDER EAR", k, prof if q > 0 else [(m_, -n_) for m_, n_ in prof[::-1]], X.pick(26, 10, 6)).moved(t=(xf + u * s, 0, z * s)))
+    out += X.pin("CYLINDER PIN", (xf, 0, .62 * s), .122 * s, .026 * s, 1, 300)
+    out.append(X.slab("CYLINDER EAR", k, np.array([(-.205, .15), (-.100, .435), (-.088, .430), (-.190, .15)]) * s + [xf, 0], SIDE, -.074 * s, .074 * s, 0))
+    out.append(X.slab("CYLINDER EAR", k, np.array([(.075, .36), (.180, .15), (.195, .15), (.088, .365)]) * s + [xf, 0], SIDE, -.074 * s, .074 * s, 0))
+    for q in BOTH:
+        out += X.bead(np.array([(xf - .24 * s, .1505 * s), (xf + .26 * s, .1505 * s)]), q * .097 * s, 1, q, .006 * s, k)
+    # below: the ears of the cylinder that slides it
     xe = L - .50 * s
-    b.add(*(plate("CYLINDER EAR", "castiron", [(xe - .12 * s, -.14 * s), (xe + .10 * s, -.12 * s), (xe + .04 * s, -.35 * s), (xe - .05 * s, -.35 * s)], SIDE, *sorted((q * .055 * s, q * .075 * s)), 0) for q in BOTH), pinned(v, "CYLINDER PIN", (xe, 0, -.30 * s), .085 * s, .020 * s))
-    b.boxes.append(((L, w, .3 * s), (L / 2, 0, 0)))
-    return b.done()
+    o = rounded(np.array([(-.17, -.15), (.13, -.13), (.052, -.32), (.022, -.350), (-.022, -.350), (-.055, -.32)]) * s + [xe, 0], [0, 0, .04 * s, .032 * s, .032 * s, .04 * s], X.pick(5, 2, 1))
+    out += X.ear("CYLINDER EAR", o, .055 * s, .020 * s, r=e, mat=k)
+    out += X.pin("CYLINDER PIN", (xe, 0, -.30 * s), .088 * s, .020 * s, 1, 90)
+    if K.close():                                                     # what every one carries
+        for q in BOTH:
+            wh = K.against((L - .50 * s, q * (h + .0006), .005 * s), (0, q, 0), (-1.0, 0, 0))
+            out += [g.moved(*wh) for g in K.sticker("warn", .12 * s)]
+    m = Model(every(out))
+    m.boxes.append(((L, w, .3 * s), (L / 2, 0, 0)))
+    return m
+
+
+@X.drawn
+def slide_boom(v):
+    """The excavator's boom in one piece, with the eye of its two cylinders at (``back``, ``up``) and nothing where that one's stick cylinder stands."""
+    s, h, lip = v.high / .62, v.wide / 2, .015 * v.high / .62
+    kx = v.long / 5.7
+    ram, eye = np.array([D.STICK_RAM[0] * kx, D.STICK_RAM[1] * s]), np.array([D.RAISE[0] * kx, D.RAISE[1] * s])
+
+    def gone(p):
+        c = (p.V.min(0) + p.V.max(0))[[0, 2]] / 2
+        size = np.ptp(p.V, axis=0)[[0, 2]].max()
+        return p.name in ("CYLINDER EAR", "BOOM RING") or size < .5 * s and np.linalg.norm(c - ram) < .16 * s and "LIFTING" not in p.name or size < .4 * s and np.linalg.norm(c - eye) < .05 * s
+    got = D.boom_one(v)
+    out = [p for p in got.parts if not gone(p)]
+    if X.near():
+        c = (v.back, 0, v.up)
+        o = rounded(np.array([(-.17, .20), (-.125, -.050), (-.055, -.108), (.055, -.108), (.125, -.050), (.17, .20), (.09, .245), (-.09, .245)]) * s + [v.back, v.up], [.05 * s, .10 * s, .07 * s, .07 * s, .10 * s, .05 * s, .06 * s, .06 * s], X.pick(6, 3, 1))
+        for q in BOTH:                                                # a thick plate on each side with the eye in it, welded round
+            out.append(X.slab("BOOM PLATE", "body", o, SIDE, *sorted((q * (h - lip - .004), q * (h - lip + .016 * s))), .005 if K.close() else .003, seg=1))
+        out += X.boss("BOOM BOSS", c, h + .012 * s, .092 * s)
+    m = Model(out)
+    m.boxes, m.far = got.boxes, got.far
+    return m
+
+
+def loop_ends(v_long, back, s, w) -> tuple:
+    """Where the hoses from the outer to the inner box begin and end: ((x, y, z) on the box, on the bracket)."""
+    return (.60 * v_long, w / 2 + .048 * s, .235 * s), (back - .055 * s, .122 * s, .40 * s)
+
+
+@X.drawn
+def slide_lines(v):
+    """The oil's way on the outer box, 0 = its pin: from the hoses over the boom's nose along both sides to the loops that follow the inner one."""
+    L, w, s = v.long, v.wide, v.scale
+    h, out = w / 2, []
+    if not X.near():
+        return Model([])
+    a, _b = loop_ends(L, v.back, s, w)
+    for q in BOTH:
+        y = q * (h + .045 * s)
+        out += few(rbox("HOSE BLOCK", "blackpaint", (.075 * s, .050 * s, .060 * s), (.445 * s, q * (h + .024 * s), .225 * s), .004, 1), X.slab("HOSE BLOCK", "blackpaint", np.array([(.41, .10), (.48, .10), (.48, .245), (.41, .245)]) * s, SIDE, *sorted((q * (h - .0005), q * (h + .006))), .002, seg=1))
+        out += X.pipe([(.445 * s, y, .195 * s), (.445 * s, y, .125 * s), (a[0], y, .125 * s), (a[0], y, .225 * s)], .0125 * s, .045 * s)
+        z = .125 * s
+        for x in (.62 * s, .47 * L):
+            out += X.clamp((x, q * h, z), (0, q, 0), (1, 0, 0), 1, .03, .0125 * s)
+        out += few(rbox("HOSE BLOCK", "blackpaint", (.060 * s, .042 * s, .034 * s), (a[0], q * (h + .034 * s), .205 * s), .003, 1), X.tube("HOSE NUT", "zinc", [(a[0], y, .218 * s), (a[0], y, .238 * s)], .021 * s, 6))
+    # the work lamp under the box and its name plate
+    out += few(p.moved(*K.against((.88 * L, q * (h + .0006), .03 * s), (0, q, 0))) for q in BOTH for p in K.sticker("load", .13 * s))
+    return Model(every(out))
+
+
+@X.drawn
+def slide_ends(v):
+    """The oil's way on the inner box, 0 = the stick's pin: from the loops up the bracket to the bucket's cylinder, and along it to the couplings for a tool."""
+    L, w, s, xf = v.long, v.wide, v.scale, v.back
+    h, out = w / 2, []
+    if not X.near():
+        return Model([])
+    _a, b = loop_ends(L, xf, s, w)
+    for q in BOTH:
+        y = q * b[1]
+        out += few(rbox("HOSE BLOCK", "blackpaint", (.052 * s, .040 * s, .060 * s), (b[0], q * .115 * s, b[2] - .025 * s), .004, 1))
+        out += X.pipe([(b[0] + .025 * s, y, b[2] - .03 * s), (b[0] + .10 * s, y, b[2] - .03 * s), (xf + .075 * s, y, .50 * s), (xf + .085 * s, y, .585 * s)], .011 * s, .035 * s)
+        x, z = L - .80 * s, 0.0                                       # two couplings with their caps, a tap before them
+        out.append(rbox("VALVE BLOCK", "blackpaint", (.100 * s, .042 * s, .066 * s), (x, q * (h + .021 * s), z), .004 if K.close() else 0, 1 if K.close() else 0))
+        for dz in (-.018, .018):
+            a = np.array([x + .050 * s, q * (h + .023 * s), z + dz * s])
+            out += [X.tube("COUPLING", "zinc", [a, a + [.040 * s, 0, 0], a + [.041 * s, 0, 0], a + [.075 * s, 0, 0]], [.0115 * s, .0115 * s, .0145 * s, .0145 * s], X.pick(10, 5, 3)), X.tube("COUPLING", "rubber", [a + [.075 * s, 0, 0], a + [.092 * s, 0, 0]], .0155 * s, X.pick(10, 5, 3))]
+        out += few(X.tube("TAP", "zinc", [(x, q * (h + .040 * s), z), (x, q * (h + .058 * s), z)], .010 * s, 8), rbox("TAP", "lens_red", (.060 * s, .006 * s, .014 * s), (x + .018 * s, q * (h + .060 * s), z), .002, 1))
+    return Model(every(out))
 
 
 def tele_cradle(v):
@@ -480,6 +660,7 @@ MODULES = (
     arm("digger_tele", "Telescopic boom", r_tele, TELE, made_for(12.0, 40.0, "A telescopic boom")(), {"half": {"raise": (10.0,), "curl": (-60.0,)}, "up": {"raise": (30.0,), "curl": (-60.0,)}, "out": {"raise": (5.0,), "curl": (-60.0,), "out": (2.0,)}}),
     arm("digger_shovel", "Front shovel", r_shovel, SHOVEL, made_for(45.0, 400.0, "A front shovel")(), needs=NO_OIL, stands= {"half": {"raise": (30.0,), "stick": (-80.0,), "curl": (50.0,)}, "up": {"raise": (55.0,), "stick": (-40.0,), "curl": (0.0,)}, "out": {"raise": (15.0,), "stick": (-40.0,), "curl": (25.0,)}}),
     shape("arm_beam", "Straight piece of an arm", arm_beam, "long", "high", "wide", "fork"), shape("knee_arm", "Ears behind a hinge", knee_arm, "long", "high", "wide", "r"), shape("slide_tail", "Rear end of a stick that slides", slide_tail, "scale", "wide"),
-    shape("slide_box", "Outer box of a stick", slide_box, "long", "wide", "scale"), shape("slide_beam", "Inner box of a stick", slide_beam, "long", "wide", "scale", "back"), shape("tele_cradle", "Cradle of a telescopic boom", tele_cradle, "long", "up", "wide", "r"),
+    shape("slide_box", "Outer box of a stick", slide_box, "long", "wide", "scale"), shape("slide_beam", "Inner box of a stick", slide_beam, "long", "wide", "scale", "back"), shape("slide_boom", "Boom of a stick that slides", slide_boom, "long", "high", "wide", "back", "up"), shape("slide_lines", "Pipes on the outer box", slide_lines, "long", "wide", "scale", "back"),
+    shape("slide_ends", "Pipes on the inner box", slide_ends, "long", "wide", "scale", "back"), shape("tele_cradle", "Cradle of a telescopic boom", tele_cradle, "long", "up", "wide", "r"),
     shape("tele_rings", "Discs of a telescopic boom", tele_rings, "r", "wide"), shape("shovel_stick", "Stick of a front shovel", shovel_stick, "long", "wide", "scale", "back"), shape("shovel_lug", "Lug under a boom", shovel_lug, "wide", "high", "r"), shape("swing_nose", "Nose with an upright pin", swing_nose, "long", "high", "wide", "r"),
     shape("swing_post", "Foot of a boom that swings", swing_post, "high", "wide", "r", "ahead", "lever"), shape("swing_foot", "Foot of the swing cylinder", swing_foot, "r", "high"))

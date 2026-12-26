@@ -29,6 +29,11 @@ def few(*q) -> list:
     return every(q) if K.close() else []
 
 
+def edge(r) -> float:
+    """A plate's bevel: from close by only."""
+    return r if K.close() else 0.0
+
+
 def upright(ps, at) -> list:
     """Pieces drawn along y round 0, stood up at a place."""
     return [p.moved(UPRIGHT, at) for p in every(ps)]
@@ -134,12 +139,12 @@ def frame(v):
     t = .018 * k
     out.append(X.slab("FRAME", PAINT, wall, TOP, low + t - .001, top - t + .001, 0))
     hole = X.circle(0, 0, .27 * k, pick(48, 20, 8))
-    out.append(X.slab("FRAME PLATE", PAINT, big, TOP, top - t, top, .004, seg=1, holes=[hole]))
-    out.append(X.slab("FRAME PLATE", PAINT, big, TOP, low, low + t, .004, seg=1, holes=[X.circle(q * .43 * k, 0, .055 * k, 14) for q in BOTH]))
+    out.append(X.slab("FRAME PLATE", PAINT, big, TOP, top - t, top, edge(.004), seg=1, holes=[hole]))
+    out.append(X.slab("FRAME PLATE", PAINT, big, TOP, low, low + t, edge(.004), seg=1, holes=[X.circle(q * .43 * k, 0, .055 * k, 14) for q in BOTH]))
     for z in (low + t, top - t):                        # welds along the walls
         ring = np.concatenate([wall, np.full((len(wall), 1), z)], 1)
         out += few(tube("WELD", PAINT, ring, .006 * k, 5, closed=True))
-    out.append(X.slab("BOTTOM COVER", PAINT, outline(P((-.24, -.24), (.24, -.24), (.24, .24), (-.24, .24)), .05 * k), TOP, low - .010 * k, low + .001, .003, seg=1, holes=[X.circle(0, 0, .085 * k, pick(24, 10, 6))]))
+    out.append(X.slab("BOTTOM COVER", PAINT, outline(P((-.24, -.24), (.24, -.24), (.24, .24), (-.24, .24)), .05 * k), TOP, low - .010 * k, low + .001, edge(.003), seg=1, holes=[X.circle(0, 0, .085 * k, pick(24, 10, 6))]))
     for a in np.arange(12) * math.pi / 6 + .26:
         r_ = .215 * k / max(abs(math.cos(a)), abs(math.sin(a)))
         out += few(X.screw((r_ * math.cos(a), r_ * math.sin(a), low - .010 * k), (0, 0, -1), .016 * k, "zinc"))
@@ -172,17 +177,17 @@ def frame(v):
             o = outline(o, [.05 * k, .3 * k, .06 * k, 0, 0, .10 * k, .06 * k, .055 * k, .055 * k])
             for w in BOTH:
                 a, b = sorted((pz + w * .114 * k, pz + w * .142 * k))
-                out += put(X.slab("FRAME EAR", PAINT, o, TOP, a, b, .004, seg=1))
+                out += put(X.slab("FRAME EAR", PAINT, o, TOP, a, b, edge(.004), seg=1))
                 f = pz + w * .142 * k                                 # its eye's thicker rim
                 out += put(p.moved(UPRIGHT, (px, py, f)) for p in disc("FRAME EAR", (0, 0, 0), w, .010 * k, .072 * k))
                 g = [(px - .43 * k, f), (px - .16 * k, f), (px - .20 * k, f + w * .018 * k), (px - .43 * k, f + w * (.060 if w > 0 else .020) * k)]
-                out += put(few(X.slab("FRAME RIB", PAINT, g, SIDE, .345 * k - .007, .345 * k + .007, .002, seg=1)))
+                out += put(few(X.slab("FRAME RIB", PAINT, g, SIDE, .345 * k - .007, .345 * k + .007, edge(.002), seg=1)))
             web = [(.17 * k, pz - .115 * k), (.485 * k, pz - .115 * k), (.485 * k, pz + .115 * k), (.17 * k, pz + .115 * k)]
             out += put(X.slab("FRAME EAR", PAINT, web, FRONT, px - .255 * k, px - .232 * k, 0))
             rows = PIPES[sx > 0]                                      # where the leg's hoses begin: a plate on the ear, pipes to it out of the box
             w, (hx, hz) = rows[-1] + .022, FROM
             g = rounded([(-w * k, .140 * k), (w * k, .140 * k), (w * k, (hz + .020) * k), (-w * k, (hz + .020) * k)], [0, 0, .012 * k, .012 * k], 3)
-            out += put(X.slab("HOSE PLATE", PAINT, [(py + a, pz + b) for a, b in g], FRONT, px + (hx - .022) * k, px + (hx - .012) * k, .002, seg=1))
+            out += put(X.slab("HOSE PLATE", PAINT, [(py + a, pz + b) for a, b in g], FRONT, px + (hx - .022) * k, px + (hx - .012) * k, edge(.002), seg=1))
             for y in rows if K.close() else rows[::2]:
                 q = np.array([(px + hx * k, py + y * k, pz + hz * k), (px + (hx - .06) * k, py + y * k, pz + (hz - .015) * k), (px - .40 * k, .43 * k + y * k * .5, pz + .185 * k)])
                 out += put([tube("PIPE", "blackpaint", q, .0085 * k, pick(7, 3, 3)), *few(tube("HOSE NUT", "zinc", [q[0] - [.030 * k, 0, .005 * k], q[0] + [.004 * k, 0, 0]], .0135 * k, 6))])
@@ -190,7 +195,7 @@ def frame(v):
             mx, my = px - .65 * k, py + .16 * k
             o = rounded([(mx - .075 * k, .50 * k), (mx + .075 * k, .50 * k), (mx + .046 * k, my + .030 * k), (mx + .020 * k, my + .046 * k), (mx - .020 * k, my + .046 * k), (mx - .046 * k, my + .030 * k)], [0, 0, .04 * k, .03 * k, .03 * k, .04 * k], pick(4, 2, 1))
             for w in BOTH:
-                out += put(X.slab("CYLINDER EAR", PAINT, o, TOP, *sorted((pz + w * .047 * k, pz + w * .065 * k)), .003, seg=1))
+                out += put(X.slab("CYLINDER EAR", PAINT, o, TOP, *sorted((pz + w * .047 * k, pz + w * .065 * k)), edge(.003), seg=1))
             out += put(upright(X.pin("CYLINDER PIN", (0, 0, 0), .074 * k, .021 * k, 1, 200, mat="zinc"), (mx, my, pz)))
     out += [p for q in BOTH for p in side_step(k, q, pz)]
     out += [p for q in BOTH for p in fittings(k, q, e * k, pz)]
@@ -250,15 +255,15 @@ def side_step(k, q, pz) -> list:
 def fittings(k, q, end, pz) -> list:
     """On the box' end between two legs: the plate the legs' hoses begin at, each with its nut; a towing eye under it."""
     M = np.diag([float(q), float(q), 1.0])
-    ps = [X.slab("HOSE PLATE", PAINT, rounded([(-.255 * k, pz - .02 * k), (.255 * k, pz - .02 * k), (.255 * k, pz + .125 * k), (-.255 * k, pz + .125 * k)], .015, 3), FRONT, end - .002, end + .010, .002, seg=1)]
+    ps = [X.slab("HOSE PLATE", PAINT, rounded([(-.255 * k, pz - .02 * k), (.255 * k, pz - .02 * k), (.255 * k, pz + .125 * k), (-.255 * k, pz + .125 * k)], .015, 3), FRONT, end - .002, end + .010, edge(.002), seg=1)]
     for s in BOTH:
         for y, z in HOSES_AT:
             a = np.array([end + .008, s * y * k, pz + z * k])
-            ps += [tube("HOSE NUT", "zinc", [a, a + [.016, 0, 0]], .021 * k, 6), *few(tube("HOSE NUT", "zinc", [a + [.015, 0, 0], a + [.028, 0, 0]], .0145 * k, 10))]
+            ps += [*few(tube("HOSE NUT", "zinc", [a, a + [.016, 0, 0]], .021 * k, 6)), *few(tube("HOSE NUT", "zinc", [a + [.015, 0, 0], a + [.028, 0, 0]], .0145 * k, 10))]
     for s in BOTH:
         ps += few(p for z in (.005, .100) for p in X.screw((end + .010, s * .238 * k, pz + z * k), (1, 0, 0), .012, "zinc"))
     o = rounded(np.array([(-.005, -.030), (.060, -.030), (.095, -.012), (.095, .012), (.060, .030), (-.005, .030)]) * k + [end, 0], [0, .01, .02, .02, .01, 0], 3)
-    ps += [X.slab("TOW EYE", PAINT, [(a, b) for a, b in o], TOP, pz - .115 * k, pz - .085 * k, .004, seg=1, holes=[X.circle(end + .058 * k, 0, .017 * k, 12)])]
+    ps += [X.slab("TOW EYE", PAINT, [(a, b) for a, b in o], TOP, pz - .115 * k, pz - .085 * k, edge(.004), seg=1, holes=[X.circle(end + .058 * k, 0, .017 * k, 12)])]
     return [p.moved(M) for p in every(ps)]
 
 
@@ -358,11 +363,11 @@ def rim(v):
     d = .16 * b                                                       # the disc's outer face
     if not X.near():
         return Model([revolve("RIM", "body", [(r, b * .80), (r * .86, b * .74), (r * .80, d), (0, d)], 10, "y", 45), tube("HUB", "blackpaint", [(0, d, 0), (0, b * .62, 0)], r * .36, 6)])
-    n = pick(56, 24, 8)
+    n = pick(56, 18, 8)
     well = [(r + .024, b * .86), (r + .022, b * .885), (r + .008, b * .885), (r - .002, b * .86), (r - .006, b * .74), (r - .018, b * .69), (r - .030, b * .62), (r - .036, b * .30), (r - .040, d + .020), (r - .058, d), (.60 * r, d), (.52 * r, d + .022), (0, d + .022)]
     back = [(0, d - .016), (r - .060, d - .016), (r - .050, -b * .62), (r - .020, -b * .72), (r + .006, -b * .80), (r + .010, -b * .86), (r + .022, -b * .87)]
-    out = [K._revolved("RIM", "body", well, n, 32), K._revolved("RIM", "body", back, pick(40, 16, 8), 40)]
-    for i in range(8):                                                # ribs from the disc up the well
+    out = [K._revolved("RIM", "body", well, n, 32), K._revolved("RIM", "body", back, pick(40, 14, 8), 40)]
+    for i in range(8 if K.close() else 0):                            # ribs from the disc up the well
         a = i * math.pi / 4
         o = [(.56 * r, d - .004), (r - .042, d - .004), (r - .034, b * .50), (r - .060, b * .47), (.80 * r, d + .030), (.62 * r, d + .016)]
         s = X.slab("RIM RIB", "body", rounded(o, [0, 0, 0, .015, .06, .02], pick(4, 1, 1)), np.array([[1.0, 0, 0], [0, 0, 1.0], [0, 1.0, 0]]), -.006, .006, .0015 if K.close() else 0, seg=1)
@@ -378,7 +383,7 @@ def rim(v):
             ring.append(tube("BOLT", "zinc", [at, at + [0, .018, 0]], .017, 6))
     out += ring
     h, m = .385 * r, "blackpaint"                                     # the planet drum: a flange, the drum with its plugs, the lid
-    out.append(X.turned("HUB", m, [(0, d + .015), (h, d + .015), (h, d + .050), (h * .93, d + .058), (h * .90, d + .118), (h * .84, d + .130), (h * .60, d + .132), (h * .57, d + .140), (0, d + .140)], pick(40, 16, 8)))
+    out.append(X.turned("HUB", m, [(0, d + .015), (h, d + .015), (h, d + .050), (h * .93, d + .058), (h * .90, d + .118), (h * .84, d + .130), (h * .60, d + .132), (h * .57, d + .140), (0, d + .140)] if K.close() else [(0, d + .015), (h, d + .015), (h, d + .050), (h * .88, d + .125), (0, d + .140)], pick(40, 12, 8)))
     for i in range(10 if K.close() else 0):
         a = i * math.pi / 5
         out += X.screw((h * .73 * math.cos(a), d + .131, h * .73 * math.sin(a)), (0, 1, 0), .013, "zinc", washer=False)

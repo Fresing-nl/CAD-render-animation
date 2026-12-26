@@ -12,7 +12,7 @@ from ..excavator_kit import BOTH, tube
 from ..kit import FRONT, SIDE, TOP, Axle, Model, rbox, rounded
 from ..machine_stand import Leg
 from ._kit import Legs, Move, Node, Put, Ram, Rig, Run, Shape, hose, math, np
-from .walker_frame import disc, every, few, upright
+from .walker_frame import disc, edge, every, few, upright
 
 K = X.K
 MOST_OUT = 70.0                                                       # a front wheel against its own foot, turned that far the other way
@@ -130,13 +130,13 @@ def hoses(k, g, base, P, lift, side) -> list:
     rows, r, out = PIPES[bool(g.foot)], .0105 * k, []
     mine = rows[1:-1]
     for n, y in enumerate(rows):
-        out.append(hose(f"leg_hose_{i}_{n + 1}", "Hose to the leg", f"side_{i}", (base, P(FROM[0], y, FROM[1])), way(1, 0, .45), (f"leg_{i}", P(HANG + ONTO[0], y, ONTO[1])), way(-1, 0, .45), r, 1.0))
+        out.append(hose(f"leg_hose_{i}_{n + 1}", "Hose to the leg", f"side_{i}", (base, P(FROM[0], y, FROM[1])), way(1, 0, .45), (f"leg_{i}", P(HANG + ONTO[0], y, ONTO[1])), way(-1, 0, .45), r, 1.0, "walk_hose"))
     for n, y in enumerate(mine):
-        out.append(hose(f"head_hose_{i}_{n + 1}", "Hose to the leg's head", f"leg_{i}", (f"leg_{i}", P(HANG + OFF[0], y, OFF[1])), way(1, 0, .9), (f"head_{i}", P(HANG + LONG + HEAD_IN[0], y, HEAD_IN[1])), way(-.9, 0, 1), r, 1.0))
+        out.append(hose(f"head_hose_{i}_{n + 1}", "Hose to the leg's head", f"leg_{i}", (f"leg_{i}", P(HANG + OFF[0], y, OFF[1])), way(1, 0, .9), (f"head_{i}", P(HANG + LONG + HEAD_IN[0], y, HEAD_IN[1])), way(-.9, 0, 1), r, 1.0, "walk_hose"))
     for n, ((x, z), u) in enumerate(zip(LIFT_AT, (.52, .10))):
-        out.append(on_ram(hose(f"lift_hose_{i}_{n + 1}", "Hose to the lift cylinder", f"side_{i}", (f"leg_{i}", P(HANG + x, .034 * (1 - 2 * n), z)), way(-.3, 0, -1), ("barrel", (u * k, .022 * k * (1 - 2 * n), sx * .056 * k)), way(-.2, 0, 1), .009 * k, 1.05), lift))
+        out.append(on_ram(hose(f"lift_hose_{i}_{n + 1}", "Hose to the lift cylinder", f"side_{i}", (f"leg_{i}", P(HANG + x, .034 * (1 - 2 * n), z)), way(-.3, 0, -1), ("barrel", (u * k, .022 * k * (1 - 2 * n), sx * .056 * k)), way(-.2, 0, 1), .009 * k, 1.05, "walk_hose"), lift))
     for n, ((x, z), u) in enumerate(zip(SIDE_AT, (.42, .10))):
-        out.append(on_ram(hose(f"swing_hose_{i}_{n + 1}", "Hose to the swing cylinder", base, (base, P(x, .040, z)), way(0, 1, -.1), ("barrel", (u * k, .046 * k, 0)), way(0, -.3, 1), .009 * k, 1.05), side))
+        out.append(on_ram(hose(f"swing_hose_{i}_{n + 1}", "Hose to the swing cylinder", base, (base, P(x, .040, z)), way(0, 1, -.1), ("barrel", (u * k, .046 * k, 0)), way(0, -.3, 1), .009 * k, 1.05, "walk_hose"), side))
     return out
 
 
@@ -150,10 +150,22 @@ def rounds(n) -> int:
 
 
 @X.drawn
+def walk_hose(v):
+    """One of a leg's many hoses: as every hose from close by, a plain bend from further off."""
+    if X.near() and not K.close():
+        P = np.array(v.points)
+        return Model([tube("HOSE", "hose", P[np.unique(np.linspace(0, len(P) - 1, 7).astype(int))], v.r * 1.05, 3)])
+    from .cylinders import hose as drawn_as
+    return drawn_as(v)
+
+
+@X.drawn
 def walk_block(v):
     """On the upright pin, 0 = the pin: the boss between the frame's two ears, the cheeks of the level pin, down to the lift cylinder's foot, the swing lever."""
     k, out = v.scale, []
-    q_ = lambda *p: np.array(p, float) * k                    # noqa: E731
+    q_ = lambda *p: np.array(p, float) * k                            # noqa: E731
+    if not X.near():
+        return Model([X.slab("LEG BLOCK", PAINT, q_((.16, .07), (.18, -.20), (-.13, -.40), (-.19, -.36), (.0, -.16), (-.05, .11)), SIDE, -.07 * k, .07 * k, 0), rbox("SWING LEVER", PAINT, (.10 * k, .24 * k, .12 * k), (0, .13 * k, 0), 0, 0)])
     e = .004 if X.near() else 0
     if X.near():
         out += upright(X.pin("LEG PIN", (0, 0, 0), .163 * k, .040 * k, 1, 215, mat="zinc"), (0, 0, 0))
@@ -167,9 +179,9 @@ def walk_block(v):
         out.append(X.slab("LEG CHEEK", PAINT, q_((.02, -.30), (.13, -.255), (.12, -.235), (.02, -.275)), SIDE, -.057 * k, .057 * k, 0))      # the web under the cylinder
         for q in BOTH:
             out += X.bead(q_((.045, .095), (.045, -.095)), q * .074 * k, -1, q, .006, PAINT)
-    out.append(X.slab("LEG BLOCK", PAINT, q_((.040, -.145), (.067, -.145), (.067, .095), (.040, .095)), TOP, -.10 * k, .10 * k, e, seg=1))
+    out.append(X.slab("LEG BLOCK", PAINT, q_((.040, -.145), (.067, -.145), (.067, .095), (.040, .095)), TOP, -.10 * k, .10 * k, edge(e), seg=1))
     up = rounded(q_((.04, -.09), (.18, -.06), (.185, .19), (.11, .21), (.04, .10)), [0, .05 * k, .04 * k, .04 * k, .06 * k], rounds(5))
-    out.append(X.slab("LEG CHEEK", PAINT, up, SIDE, -.146 * k, -.126 * k, e, seg=1))
+    out.append(X.slab("LEG CHEEK", PAINT, up, SIDE, -.146 * k, -.126 * k, edge(e), seg=1))
     out += keeper_pin("LEG PIN", (HANG * k, 0), -.152 * k, .121 * k, .034 * k, 1, 140)
     out += keeper_pin("LEG PIN", (HANG * k, BAR * k), -.190 * k, -.125 * k, .018 * k, 0, 0, (-1,))
     out += keeper_pin("CYLINDER PIN", foot, -.084 * k, .084 * k, .024 * k, 1, 60)
@@ -187,20 +199,20 @@ def walk_block(v):
 def walk_leg(v):
     """The leg from its level pin at 0 to the head's at ``LONG``: a welded box, open below where the lift cylinder works, with a pocket in both sides, the oil's pipes on its back."""
     k, L, out = v.scale, LONG, []
-    q_ = lambda *p: np.array(p, float) * k                    # noqa: E731
+    q_ = lambda *p: np.array(p, float) * k                            # noqa: E731
     o = q_((-.040, -.062), (.30, -.112), (.86, -.125), (L - .10, -.072), (L + .046, -.040), (L + .046, .040), (L - .12, .070), (.52, .120), (.12, .092), (-.050, .045))
     rr = [.05 * k, .3 * k, .4 * k, .2 * k, .036 * k, .036 * k, .2 * k, .5 * k, .2 * k, .045 * k]
     if not X.near():
         return Model([X.slab("LEG", "body", o[::2], SIDE, -.108 * k, .108 * k, 0)])
-    o = rounded(o, rr, rounds(7))
+    o = rounded(o, rr, rounds(7) if K.close() else 2)
     a, b = 1.00, 1.30                                                 # the pocket
     hole = rounded(q_((a, -.058), (b, -.036), (b, .036), (a, .056)), [.05 * k, .034 * k, .034 * k, .05 * k], rounds(6))
     pocket = K.close()
     for q in BOTH:
-        out.append(X.slab("LEG", "body", o, SIDE, *sorted((q * .083 * k, q * .108 * k)), .004, seg=1, holes=[hole] if pocket else ()))
+        out.append(X.slab("LEG", "body", o, SIDE, *sorted((q * .083 * k, q * .108 * k)), edge(.004), seg=1, holes=[hole] if pocket else ()))
         if pocket:
             out.append(X.slab("LEG", "body", q_((a - .02, -.075), (b + .02, -.055), (b + .02, .055), (a - .02, .075)), SIDE, *sorted((q * .080 * k, q * .086 * k)), 0))
-        out += [p for x, z, r in ((0, 0, .066), (.80, 0, .058), (L, 0, .052)) for p in disc("LEG", (x * k, q * .1078 * k, z * k), q, .009 * k, r * k, "body")]
+        out += [p for x, z, r in ((0, 0, .066), (.80, 0, .058), (L, 0, .052))[:3 if K.close() else 1] for p in disc("LEG", (x * k, q * .1078 * k, z * k), q, .009 * k, r * k, "body")]
         out += X.seam((.62 * k, -.115 * k), (.62 * k, .110 * k), q * .108 * k, q, .006)
     top = q_((.20, .098), (.52, .1165), (L - .12, .0665), (L - .12, .0505), (.52, .1005), (.20, .082))
     low = q_((.955, -.116), (L - .13, -.072), (L - .13, -.056), (.955, -.100))
@@ -215,9 +227,9 @@ def walk_leg(v):
     ends, r = rows[1:-1], .0085 * k
     for n, y in enumerate(rows):
         if y in ends:
-            out.append(tube("PIPE", "blackpaint", np.array([(ONTO[0], y, ONTO[1]), (.300, y, .142), (.52, y, .1425), (L - .33, y, .1005), (L - .28, y, .104), (OFF[0], y, OFF[1])]) * k, r, X.pick(8, 4, 3)))
+            out.append(tube("PIPE", "blackpaint", np.array([(ONTO[0], y, ONTO[1]), (.300, y, .142), (.52, y, .1425), (L - .33, y, .1005), (L - .28, y, .104), (OFF[0], y, OFF[1])]) * k, r, X.pick(8, 3, 3)))
         else:                                                         # to the lift cylinder: down between the plates
-            out.append(tube("PIPE", "blackpaint", np.array([(ONTO[0], y, ONTO[1]), (.300, y, .142), (.36, y, .142), (.385, y, .125), (.385, y, .09)]) * k, r, X.pick(8, 4, 3)))
+            out.append(tube("PIPE", "blackpaint", np.array([(ONTO[0], y, ONTO[1]), (.300, y, .142), (.36, y, .142), (.385, y, .125), (.385, y, .09)]) * k, r, X.pick(8, 3, 3)))
         out += few(tube("PIPE NUT", "zinc", np.array([(ONTO[0] - .002, y, ONTO[1] + .001), (ONTO[0] + .022, y, ONTO[1] - .003)]) * k, r * 1.65, 6))
         if y in ends:
             out += few(tube("PIPE NUT", "zinc", np.array([(OFF[0] - .022, y, OFF[1] - .012), (OFF[0] + .002, y, OFF[1] + .001)]) * k, r * 1.65, 6))
@@ -260,7 +272,7 @@ def walk_bar(v):
     if not X.near():
         return Model([X.slab("LEG BAR", PAINT, [(-.03 * k, -.03 * k), ((L + .03) * k, -.03 * k), ((L + .03) * k, .03 * k), (-.03 * k, .03 * k)], SIDE, -.186 * k, -.162 * k, 0)])
     o = X.arc(0, 0, .036 * k, 60, 300, X.pick(12, 6, 3)).tolist() + [(.075 * k, -.021 * k), ((L - .075) * k, -.021 * k)] + X.arc(L * k, 0, .036 * k, -120, 120, X.pick(12, 6, 3)).tolist() + [((L - .075) * k, .021 * k), (.075 * k, .021 * k)]
-    out = [X.slab("LEG BAR", PAINT, o, SIDE, -.186 * k, -.162 * k, .004, seg=1)]
+    out = [X.slab("LEG BAR", PAINT, o, SIDE, -.186 * k, -.162 * k, edge(.004), seg=1)]
     return Model(every(out))
 
 
@@ -268,21 +280,21 @@ def walk_bar(v):
 def walk_head(v):
     """The leg's end, 0 = its pin: two cheeks, the turning drive of the wheel upright before them and, on a front leg, the sleeve its foot slides in."""
     k, out = v.scale, []
-    q_ = lambda *p: np.array(p, float) * k                    # noqa: E731
+    q_ = lambda *p: np.array(p, float) * k                            # noqa: E731
     e = .004 if X.near() else 0
     o = rounded(q_((-.055, -.06), (.10, -.17), (.10, .23), (-.045, .215), (-.055, .02)), [.05 * k, .02 * k, .01 * k, .035 * k, .1 * k], rounds(6))
     i = rounded(q_((-.055, -.05), (.10, -.17), (.10, .17), (-.055, .05)), [.05 * k, .02 * k, .02 * k, .05 * k], rounds(6))
-    out += [X.slab("LEG HEAD", PAINT, o, SIDE, -.146 * k, -.126 * k, e, seg=1), X.slab("LEG HEAD", PAINT, i, SIDE, .1205 * k, .1375 * k, e, seg=1),
-            X.slab("LEG HEAD", PAINT, q_((.0755, -.142), (.1005, -.142), (.1005, .134), (.0755, .134)), TOP, -.152 * k, .152 * k, e, seg=1)]
+    out += [X.slab("LEG HEAD", PAINT, o, SIDE, -.146 * k, -.126 * k, edge(e), seg=1), X.slab("LEG HEAD", PAINT, i, SIDE, .1205 * k, .1375 * k, edge(e), seg=1),
+            X.slab("LEG HEAD", PAINT, q_((.0755, -.142), (.1005, -.142), (.1005, .134), (.0755, .134)), TOP, -.152 * k, .152 * k, edge(e), seg=1)]
     if X.near():
-        for q, y in ((-1, -.146), (1, .1375)):
+        for q, y in ((-1, -.146), (1, .1375)) if K.close() else ():
             out += disc("LEG HEAD", (0, y * k, 0), q, .006 * k, .048 * k)
             out += X.bead(q_((.0755, -.145), (.0755, .145)), (y + (.020 if q < 0 else -.017)) * k, -1, -q, .006, PAINT)
     c = (PAST * k, ASIDE * k)
     # the drive that turns the wheel's fork: a round housing with flanges, its worm's housing across
-    n = X.pick(36, 16, 6)
     if X.near():
-        out.append(X.revolve("KINGPIN SLEEVE", PAINT, [(.030 * k, -.166 * k), (.068 * k, -.166 * k), (.068 * k, -.140 * k), (.060 * k, -.132 * k), (.060 * k, .132 * k), (.068 * k, .140 * k), (.068 * k, .166 * k), (.030 * k, .166 * k)], n, "z", 32).moved(t=(*c, 0)))
+        prof = [(.030, -.166), (.068, -.166), (.068, -.140), (.060, -.132), (.060, .132), (.068, .140), (.068, .166), (.030, .166)] if K.close() else [(0, -.166), (.066, -.166), (.066, .166), (0, .166)]
+        out.append(X.revolve("KINGPIN SLEEVE", PAINT, np.array(prof) * k, X.pick(36, 12, 6), "z", 32).moved(t=(*c, 0)))
         out += few(tube("STEER DRIVE", PAINT, [(.150 * k, -.075 * k, .06 * k), (.150 * k, .055 * k, .06 * k)], .034 * k, 20), tube("STEER DRIVE", "castiron", [(.150 * k, -.120 * k, .06 * k), (.150 * k, -.074 * k, .06 * k)], .028 * k, 16),
                    *(p for a in range(4) for p in X.screw((.150 * k + .024 * k * math.cos(a * math.pi / 2 + .8), .055 * k, .06 * k + .024 * k * math.sin(a * math.pi / 2 + .8)), (0, 1, 0), .008, "zinc", washer=False)))
     else:
@@ -297,7 +309,7 @@ def walk_head(v):
     rows = PIPES[bool(v.foot)][1:-1]
     x, z = HEAD_IN
     out.append(X.slab("HOSE PLATE", PAINT, rounded(q_((.0755, .145), (.0875, .145), (.0875, .212), (.0755, .212)), 0, 1), SIDE, -.126 * k, .075 * k, 0))
-    out.append(rbox("OIL BLOCK", "zinc", (.044 * k, 2 * (rows[-1] + .018) * k, .034 * k), (.056 * k, 0, .189 * k), .003, 1))
+    out.append(rbox("OIL BLOCK", "zinc", (.044 * k, 2 * (rows[-1] + .018) * k, .034 * k), (.056 * k, 0, .189 * k), .003 if K.close() else 0, 1 if K.close() else 0))
     for n_, y in enumerate(rows):
         out += few(tube("HOSE NUT", "zinc", np.array([(x, y, z), (x - .009, y, z + .012)]) * k, .0145 * k, 6))
     r = .0085 * k
@@ -314,15 +326,15 @@ def walk_head(v):
         w, t = .078 * k, .014 * k
         ring = lambda a, r_: rounded([(-a, -a), (a, -a), (a, a), (-a, a)], r_, rounds(5))      # noqa: E731
         S = lambda name, mat, a, h, z0, z1: X.slab(name, mat, ring(a, .02 * k), TOP, z0 * k, z1 * k, .003 if K.close() else 0, seg=1, holes=[ring(h, .010 * k)]).moved(t=(fx, fy, 0))      # noqa: E731
-        out += [S("FOOT SLEEVE", "body", w, w - t, .055, .815), S("FOOT SLEEVE", "body", .098 * k, .058 * k, .030, .062), S("FOOT SLEEVE", "body", .094 * k, .058 * k, .806, .834)]
+        out += [S("FOOT SLEEVE", "body", w, w - t, .055, .815), *few(S("FOOT SLEEVE", "body", .098 * k, .058 * k, .030, .062), S("FOOT SLEEVE", "body", .094 * k, .058 * k, .806, .834))]
         out += few(S("FOOT SEAL", "seal", .070 * k, .0545 * k, .834, .842), S("FOOT SEAL", "seal", .070 * k, .0545 * k, .022, .031))
         for q in BOTH:
             for u in BOTH:
                 for zz, to in ((.834, 1), (.030, -1)):
                     out += few(X.screw((fx + q * .084 * k, fy + u * .076 * k, zz * k), (0, 0, to), .012, "zinc"))
-        out += few(X.slab("FOOT SLEEVE", "body", q_((FOOT[0] - .105, .10), (FOOT[0] - .077, .06), (FOOT[0] - .077, .79), (FOOT[0] - .105, .74)), SIDE, fy - .006, fy + .006, .002, seg=1))
+        out += few(X.slab("FOOT SLEEVE", "body", q_((FOOT[0] - .105, .10), (FOOT[0] - .077, .06), (FOOT[0] - .077, .79), (FOOT[0] - .105, .74)), SIDE, fy - .006, fy + .006, edge(.002), seg=1))
         for zz in (.085, .205):                                       # what holds it on the head
-            out.append(X.slab("LEG HEAD", PAINT, rounded(q_((.030, -.323), (.092, -.323), (.100, -.145), (.0755, -.140), (.030, -.150)), [0, 0, 0, 0, .02 * k], 2), TOP, (zz - .013) * k, (zz + .013) * k, .003, seg=1))
+            out.append(X.slab("LEG HEAD", PAINT, rounded(q_((.030, -.323), (.092, -.323), (.100, -.145), (.0755, -.140), (.030, -.150)), [0, 0, 0, 0, .02 * k], 2), TOP, (zz - .013) * k, (zz + .013) * k, edge(.003), seg=1))
         out.append(X.slab("LEG HEAD", PAINT, q_((.080, -.322), (.094, -.322), (.1005, -.143), (.086, -.143)), TOP, .072 * k, .218 * k, 0))
         out += few(p.moved(*K.against((fx, fy - w - .0004, .60 * k), (0, -1, 0))) for p in stripes(.10 * k, .26 * k))
         out += few(p.moved(*K.against((fx + w + .0004, fy, .60 * k), (1, 0, 0))) for p in stripes(.10 * k, .26 * k))
@@ -339,11 +351,11 @@ def walk_hub(v):
     o = rounded([(-.070 * k, .100 * k), (-.070 * k, .0), (-.050 * k, -.050 * k), (.050 * k, -.050 * k), (.070 * k, .0), (.070 * k, .100 * k)], [0, .04 * k, .045 * k, .045 * k, .04 * k, 0], rounds(6))
     e = .005 if K.close() else 0
     for q in BOTH:
-        out.append(X.slab("WHEEL FORK", PAINT, [(a, b + y) for a, b in o], TOP, *sorted((q * .1775 * k, q * .2125 * k)), e, seg=1))
+        out.append(X.slab("WHEEL FORK", PAINT, [(a, b + y) for a, b in o], TOP, *sorted((q * .1775 * k, q * .2125 * k)), edge(e), seg=1))
         for u in BOTH:                                                # a rib under each arm
             out += few(X.slab("WHEEL FORK", PAINT, [(a * k, b * k) for a, b in ((-.0, .2115), (.096, .2115), (.096, .245), (.070, .245))], FRONT, u * .050 * k - .006 * k, u * .050 * k + .006 * k, 0).moved(np.diag([1, 1, float(q)]), (0, y, 0)))
     web = rounded([(-.070 * k, -.2125 * k), (.070 * k, -.2125 * k), (.084 * k, -.12 * k), (.110 * k, 0), (.084 * k, .12 * k), (.070 * k, .2125 * k), (-.070 * k, .2125 * k), (-.084 * k, .12 * k), (-.110 * k, 0), (-.084 * k, -.12 * k)], [.01 * k, .01 * k, .1 * k, .1 * k, .1 * k, .01 * k, .01 * k, .1 * k, .1 * k, .1 * k], rounds(4))
-    out.append(X.slab("WHEEL FORK", PAINT, web, SIDE, y + .0735 * k, y + .0985 * k, e, seg=1))
+    out.append(X.slab("WHEEL FORK", PAINT, web, SIDE, y + .0735 * k, y + .0985 * k, edge(e), seg=1))
     m = .115 * k                                                      # the motor: a flange with screws, a ribbed case into the wheel
     a = y + .098 * k
     out.append(X.turned("WHEEL MOTOR", "castiron", [(0, a), (.138 * k, a), (.138 * k, a + .020), (.126 * k, a + .024), (m, a + .030), (m, a + .060), (m * .93, a + .066), (m * .93, a + .078), (m, a + .084), (m, v.wide), (0, v.wide)], X.pick(40, 18, 6)))
@@ -366,21 +378,21 @@ def walk_foot(v):
         return Model([rbox("FOOT ROD", "steel", (.10 * k, .10 * k, 1.36 * k), (0, 0, .28 * k), 0, 0), rbox("FOOT PLATE", PAINT, (.26 * k, .26 * k, .03 * k), (.03 * k, 0, z + .02 * k), 0, 0)])
     a = .053 * k
     sq = lambda q, r: rounded([(-q, -q), (q, -q), (q, q), (-q, q)], r, rounds(5))      # noqa: E731
-    out += [X.slab("FOOT ROD", "steel", sq(a, .012 * k), TOP, z + .060 * k, .985 * k, .002, seg=1), *few(X.slab("FOOT ROD", PAINT, sq(a - .006 * k, .010 * k), TOP, .984 * k, .994 * k, .002, seg=1))]
+    out += [X.slab("FOOT ROD", "steel", sq(a, .012 * k), TOP, z + .060 * k, .985 * k, edge(.002), seg=1), *few(X.slab("FOOT ROD", PAINT, sq(a - .006 * k, .010 * k), TOP, .984 * k, .994 * k, edge(.002), seg=1))]
     out += few(p for q in BOTH for p in X.screw((q * .028 * k, 0, .994 * k), (0, 0, 1), .012, "zinc"))
-    out.append(X.slab("FOOT ROD", PAINT, sq(.066 * k, .016 * k), TOP, z + .056 * k, z + .078 * k, .003, seg=1))
+    out.append(X.slab("FOOT ROD", PAINT, sq(.066 * k, .016 * k), TOP, z + .056 * k, z + .078 * k, edge(.003), seg=1))
     # the plate, a fan; the edge turned up at its rear, ribs from the rod
     n = X.pick(4, 3, 2)
     fan = [(-.115, -.085), (-.02, -.135), (.075, -.140), (.115, -.085), (.130, 0), (.115, .085), (.075, .140), (-.02, .135), (-.115, .085)]
-    out.append(X.slab("FOOT PLATE", PAINT, rounded([(p * k, q * k) for p, q in fan], .03 * k, n), TOP, z + .016 * k, z + .036 * k, .004, seg=1))
+    out.append(X.slab("FOOT PLATE", PAINT, rounded([(p * k, q * k) for p, q in fan], .03 * k, n), TOP, z + .016 * k, z + .036 * k, edge(.004), seg=1))
     for g in (0, 90, 180, 270):
         c, s = math.cos(math.radians(g)), math.sin(math.radians(g))
-        out += few(X.slab("FOOT RIB", PAINT, [(.050 * k, z + .035 * k), (.108 * k, z + .035 * k), (.108 * k, z + .042 * k), (.064 * k, z + .074 * k), (.050 * k, z + .074 * k)], SIDE, -.007 * k, .007 * k, .002, seg=1).moved([[c, -s, 0], [s, c, 0], [0, 0, 1]]))
+        out += few(X.slab("FOOT RIB", PAINT, [(.050 * k, z + .035 * k), (.108 * k, z + .035 * k), (.108 * k, z + .042 * k), (.064 * k, z + .074 * k), (.050 * k, z + .074 * k)], SIDE, -.007 * k, .007 * k, edge(.002), seg=1).moved([[c, -s, 0], [s, c, 0], [0, 0, 1]]))
     for g in (-58, -30, 0, 30, 58):                                   # the claws
         c, s = math.cos(math.radians(g)), math.sin(math.radians(g))
         far = .184 - .022 * abs(g) / 58
         o = rounded([(q * k, z + w * k) for q, w in ((.050, .036), (.060, .012), (far - .030, 0), (far, .0), (far - .008, .024), (far - .055, .050), (.075, .050))], [.002, .004, .006, .004, .02 * k, .03 * k, .01 * k], X.pick(3, 1, 1))
-        out.append(X.slab("FOOT CLAW", "forged", o, SIDE, -.014 * k, .014 * k, .003, seg=1).moved([[c, -s, 0], [s, c, 0], [0, 0, 1]]))
+        out.append(X.slab("FOOT CLAW", "forged", o, SIDE, -.014 * k, .014 * k, edge(.003), seg=1).moved([[c, -s, 0], [s, c, 0], [0, 0, 1]]))
         tip = [((far - .040) * k, z - .0006), ((far + .0006) * k, z - .0006), ((far - .004) * k, z + .014 * k), ((far - .030) * k, z + .011 * k)]
         out += few(X.slab("FOOT CLAW", "worn", tip, SIDE, -.0146 * k, .0146 * k, 0).moved([[c, -s, 0], [s, c, 0], [0, 0, 1]]))
     return Model(every(out))
@@ -389,5 +401,5 @@ def walk_foot(v):
 MODULES = (
     Legs("walker", "Four walking legs", None, asks=("legs", "leg_z", "width", "wheelbase", "tyre_r", "tyre_w", "tyre", "n"), room=lambda v: .30, pairs=2, rig=rig, moves=MOVES, feet=legs_of, axles=axles, poses=poses, gives=("walks",)),
     Run("legs", "Wheels on legs", None, asks=("wheelbase",), wheels=lambda v: (), steers=("each",)),
-    Shape("walk_block", "Leg's block", walk_block, version=2, asks=("scale",)), Shape("walk_leg", "Leg", walk_leg, version=2, asks=("scale", "foot")), Shape("walk_bar", "Leg's bar", walk_bar, version=2, asks=("scale",)), Shape("walk_head", "Leg's head", walk_head, version=2, asks=("scale", "foot")),
+    Shape("walk_hose", "Hose of a leg", walk_hose, asks=("points", "r")), Shape("walk_block", "Leg's block", walk_block, version=2, asks=("scale",)), Shape("walk_leg", "Leg", walk_leg, version=2, asks=("scale", "foot")), Shape("walk_bar", "Leg's bar", walk_bar, version=2, asks=("scale",)), Shape("walk_head", "Leg's head", walk_head, version=2, asks=("scale", "foot")),
     Shape("walk_hub", "Wheel's fork", walk_hub, version=2, asks=("scale", "long", "wide")), Shape("walk_foot", "Foot with claws", walk_foot, version=2, asks=("scale",)))

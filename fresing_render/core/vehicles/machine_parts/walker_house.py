@@ -15,7 +15,7 @@ from ..excavator_kit import BOTH, drawn, pick, tube
 from ..kit import FRONT, SIDE, TOP, Model, rbox, rounded
 from . import excavator_house as H
 from ._kit import Body, Drive, Weight
-from .walker_frame import PAINT, every, few, sign, sign_wide, upright
+from .walker_frame import PAINT, edge, every, few, sign, sign_wide, upright
 
 K, m3 = X.K, X.m3
 W, REAR, ROUND, FRONT_AT, TOP_AT = 1.20, 1.45, .98, -.425, .95        # half as wide, how far its rear reaches, its rear corners' radius, where the hood begins, how high it is
@@ -81,25 +81,24 @@ class Bend:
         return out
 
 
-def outline() -> tuple:
-    return [(-REAR, -W), (FRONT_AT, -W), (FRONT_AT, W), (-REAR, W)], [ROUND, .03, .03, ROUND]
+def outline(n, d=0.0) -> list:
+    """Its plan, ``n`` steps round each rear corner, ``d`` further in: from the front right round the rear to the front left."""
+    t = np.linspace(0, math.pi / 2, n + 1)
+    arc = np.stack([-REAR + ROUND - (ROUND - d) * np.sin(t), -(W - ROUND) - (ROUND - d) * np.cos(t)], 1)
+    return [(FRONT_AT - d, -W + d), *map(tuple, arc), *map(tuple, arc[::-1] * [1, -1]), (FRONT_AT - d, W - d)]
 
 
 class Shell:
     """The rounded body behind the cab: whole, as a skin and as thinner bodies inside it."""
     def __init__(self, z0=.02, z1=TOP_AT, rims=(.05, .115)):
-        self.o, self.rr = outline()
         self.z, self.rims = (z0, z1), rims
-        self.n, self.seg = pick(26, 11, 3), pick(7, 3, 1)
-        self.curve = X.Curve(self.o, self.rr, TOP, z0, z1, rims) if X.near() else None
+        self.n, self.seg = pick(18, 7, 3), pick(7, 3, 1)
+        self.curve = X.Curve(outline(96), 0, TOP, z0, z1, rims) if X.near() else None
 
     def body(self, d=0.0):
         """It, ``d`` further in."""
-        if d == 0:
-            return X.cushion(self.o, self.rr, TOP, *self.z, self.rims, self.n, self.seg)
-        o = [(x + (d if x < -1 else -d), y - math.copysign(d, y)) for x, y in self.o]
-        rr = [max(r - d, .004) for r in self.rr]
-        return X.cushion(o, rr, TOP, self.z[0] + d, self.z[1] - d, tuple(max(r - d, .003) for r in self.rims), max(4, self.n // 2) if d > .03 else self.n, max(1, self.seg // 2) if d > .03 else self.seg)
+        far = d > .03
+        return X.cushion(outline(max(4, self.n // 2) if far else self.n, d), 0, TOP, self.z[0] + d, self.z[1] - d, tuple(max(r - d, .003) for r in self.rims) if d else self.rims, 1, max(1, self.seg // 2) if far else self.seg)
 
     def piece(self, name, mat, M, B, true=True, long=0.0):
         """A piece cut out of it, in triangles short enough to be bent."""
@@ -161,7 +160,7 @@ def tub(B, x, z) -> list:
     # a towing eye and a step under the cab, their screws
     for q in BOTH:
         a = 1.265 if q > 0 else 1.085
-        out += [X.slab("STEP", PAINT, rounded([(x(a - .02), q * (W - .16) * k), (x(a + .075), q * (W - .19) * k), (x(a + .075), q * (W - .50) * k), (x(a - .02), q * (W - .53) * k)][::q], [0, .03 * k, .03 * k, 0], 4), TOP, z(.030), z(.038), .002, seg=1)]
+        out += [X.slab("STEP", PAINT, rounded([(x(a - .02), q * (W - .16) * k), (x(a + .075), q * (W - .19) * k), (x(a + .075), q * (W - .50) * k), (x(a - .02), q * (W - .53) * k)][::q], [0, .03 * k, .03 * k, 0], 4), TOP, z(.030), z(.038), edge(.002), seg=1)]
         out += few(H.grip(rounded([(x(a - .005), q * (W - .19) * k), (x(a + .062), q * (W - .21) * k), (x(a + .062), q * (W - .48) * k), (x(a - .005), q * (W - .50) * k)][::q], .012, 2), z(.0375), PAINT, "STEP", .060))
     # signs along its edge, a battery switch under a guard
     out += few(p.moved(*K.against((x(.55), W * k - .0118, z(.075)), (0, 1, 0))) for p in K.sticker("load", .085))
@@ -182,18 +181,18 @@ def feet(v, f, x, z) -> list:
         o = rounded([(px + .30 * k, z(.115)), (px + .23 * k, z(.24)), (px + .125 * k, pz - .02 * k), (px + .105 * k, pz + .07 * k), (px + .03 * k, pz + .118 * k), (px - .06 * k, pz + .112 * k), (px - .17 * k, pz + .05 * k), (px - .50 * k, z(.30)), (px - .78 * k, z(.19)), (px - .78 * k, z(.115))],
                     [0, .18 * k, .08 * k, .07 * k, .07 * k, .07 * k, .16 * k, .5 * k, .05 * k, 0], pick(8, 3, 1))
         a, b = sorted((mid + q * y0, mid + q * (y0 + .026 * k)))
-        out.append(X.slab("ARM FOOT", PAINT, o, SIDE, a, b, .004, seg=1))
+        out.append(X.slab("ARM FOOT", PAINT, o, SIDE, a, b, edge(.004), seg=1))
         ring = [(0, y0 + .025 * k), (.110 * k, y0 + .025 * k), (.110 * k, y0 + .036 * k), (.105 * k, y0 + .041 * k), (0, y0 + .041 * k)]
         out.append(X.turned("ARM FOOT", PAINT, ring if q > 0 else [(r, -w) for r, w in ring[::-1]], pick(32, 14, 6)).moved(t=(px, mid, pz)))
         P = np.asarray(o, float)
-        edge = P[(P[:, 0] < px - .10 * k) & (P[:, 1] > z(.195))]
-        if len(edge) > 2:                                             # a flat strip welded on its falling edge
-            edge = edge[np.argsort(-edge[:, 0])]
-            t = X.shifted(edge, .012 * k)
-            out.append(X.slab("ARM FOOT", PAINT, np.concatenate([edge, t[::-1]]), SIDE, *sorted((mid + q * (y0 - .018 * k), mid + q * (y0 + .055 * k))), .002, seg=1))
-            out += X.bead(edge, mid + q * (y0 + .026 * k), -1, q, .006, PAINT)
+        strip = P[(P[:, 0] < px - .10 * k) & (P[:, 1] > z(.195))]
+        if len(strip) > 2:                                             # a flat strip welded on its falling strip
+            strip = strip[np.argsort(-strip[:, 0])]
+            t = X.shifted(strip, .012 * k)
+            out.append(X.slab("ARM FOOT", PAINT, np.concatenate([strip, t[::-1]]), SIDE, *sorted((mid + q * (y0 - .018 * k), mid + q * (y0 + .055 * k))), edge(.002), seg=1))
+            out += X.bead(strip, mid + q * (y0 + .026 * k), -1, q, .006, PAINT)
         for d, h in ((.10, .33), (-.42, .22)):
-            out.append(X.slab("ARM FOOT", PAINT, rounded([(mid + q * (y0 + .024 * k), z(.115)), (mid + q * (y0 + .14 * k), z(.115)), (mid + q * (y0 + .14 * k), z(.145)), (mid + q * (y0 + .045 * k), z(h)), (mid + q * (y0 + .024 * k), z(h))], [0, 0, .015, .05, 0], pick(4, 2, 1)), FRONT, px + d * k - .006, px + d * k + .006, .002, seg=1))
+            out.append(X.slab("ARM FOOT", PAINT, rounded([(mid + q * (y0 + .024 * k), z(.115)), (mid + q * (y0 + .14 * k), z(.115)), (mid + q * (y0 + .14 * k), z(.145)), (mid + q * (y0 + .045 * k), z(h)), (mid + q * (y0 + .024 * k), z(h))], [0, 0, .015, .05, 0], pick(4, 2, 1)), FRONT, px + d * k - .006, px + d * k + .006, edge(.002), seg=1))
     out += X.pin("ARM PIN", (px, mid, pz), y0 + .058 * k, .044 * k, 1, 200, mat="zinc")
     out += [p for q in BOTH for p in X.shim((px, 0, pz), .046 * k, .085 * k, *sorted((mid + q * (f.boom + .0165 * k), mid + q * (y0 - .0005))))]
     out += few(p.moved(*K.against((px - .33 * k, mid + q * (y0 + .0268 * k), z(.235)), (0, q, 0))) for q in BOTH for p in K.sticker("warn", .095 * k))
@@ -328,7 +327,7 @@ def hood(B) -> list:
                 out += X.hinge(at + n * .0005, (0, 0, 1), n, .075)
             out += [p.moved(*K.against(*B.on(-q * (.22 + ROUND * math.pi / 2 - .68), .655))) for p in H.latch((0, 0, 0), (0, 0, 1), (0, 1, 0))]
             t = B.on(-q * .80, .495)                                  # what holds the hood down on the counterweight
-            out += [p.moved(*K.against(*t)) for p in (X.slab("HOOD LATCH", "rubber", rounded([(-.022, -.040), (.022, -.040), (.022, .052), (-.022, .052)], .009, 3), K.FLAT, -.004, .012, .004, seg=1), tube("HOOD LATCH", "zinc", [(-.017, .030, .010), (-.017, -.062, .010), (.017, -.062, .010), (.017, .030, .010)], .0035, 6))]
+            out += [p.moved(*K.against(*t)) for p in (X.slab("HOOD LATCH", "rubber", rounded([(-.022, -.040), (.022, -.040), (.022, .052), (-.022, .052)], .009, 3), K.FLAT, -.004, .012, edge(.004), seg=1), tube("HOOD LATCH", "zinc", [(-.017, .030, .010), (-.017, -.062, .010), (.017, -.062, .010), (.017, .030, .010)], .0035, 6))]
     P = B([(-.62, .25, TOP_AT - .002), (-.62, .25, TOP_AT + .04), (-.86, .25, TOP_AT + .045), (-.86, .25, TOP_AT - .002)])
     return out + H.rail([tuple(q) for q in P], r=.010, bend=.03, mat="blackpaint")
 
@@ -398,8 +397,8 @@ def weight(v):
     # the camera over the name, its number, signs
     P, n = B.on(0, .415)
     w = K.against(P, n - [0, 0, .25])
-    out += few(p.moved(*w) for p in (X.slab("CAMERA", "blackpaint", rounded([(-.036, -.028), (.036, -.028), (.036, .028), (-.036, .028)], .010, 4), K.FLAT, -.03, .038, .007, seg=2), X.slab("CAMERA", "blackpaint", [(-.040, .024), (.040, .024), (.040, .031), (-.040, .031)], K.FLAT, -.02, .060, .002, seg=1), X.turned("CAMERA", "pane", [(0, 0), (.016, 0), (.014, .005), (0, .007)], 18).moved(np.array([[1.0, 0, 0], [0, 0, 1.0], [0, 1, 0]]), (0, 0, .038))))
-    high = .125 * k
+    out += few(p.moved(*w) for p in (X.slab("CAMERA", "blackpaint", rounded([(-.036, -.028), (.036, -.028), (.036, .028), (-.036, .028)], .010, 4), K.FLAT, -.03, .038, .007, seg=2), X.slab("CAMERA", "blackpaint", [(-.040, .024), (.040, .024), (.040, .031), (-.040, .031)], K.FLAT, -.02, .060, edge(.002), seg=1), X.turned("CAMERA", "pane", [(0, 0), (.016, 0), (.014, .005), (0, .007)], 18).moved(np.array([[1.0, 0, 0], [0, 0, 1.0], [0, 1, 0]]), (0, 0, .038))))
+    high = .125 * k                                                   # (in upright pieces, so that they bend with the casting)
     let = [p.moved(t=(-sign_wide("FR 14 W", high) / 2, -high / 2, .004)) for p in sign("FR 14 W", high, "white")]
     out += B.laid(let, 0, .285)
     out += few(B.laid([p.moved(t=(0, 0, .0015)) for p in K.sticker("warn", .10)], q * .62, .285) for q in BOTH)

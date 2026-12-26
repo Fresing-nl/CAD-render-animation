@@ -12,7 +12,7 @@ from ..excavator_kit import BOTH, drawn, pick, tube
 from ..kit import FRONT, SIDE, Door, Model, rbox, rounded
 from . import excavator_cab as C
 from ._kit import Mount, Place
-from .walker_frame import every
+from .walker_frame import every, few
 
 K = X.K
 BOW = [(-.500, 1.262), (-.395, 1.640), (-.625, 2.800)]                # the front edge, seen from the side
@@ -78,7 +78,8 @@ def cab(v):
     out += C.roof(v, f)
     out += outside(f, fr, top_, wide, door)
     m = Model(every(out))
-    C.interior(m, v, f)
+    with X.level("close" if K.close() else "light"):                 # (behind its panes, from further off: plain shapes)
+        C.interior(m, v, f)
     C.lamps(m, f)
     m.parts += every(more_inside(f, top_, L, wide))
     hinge = (x(-1.585), yo - .012, z(1.4))
@@ -135,7 +136,7 @@ def outside(f, fr, top_, wide, door) -> list:
     # four rubber feet between frame and cab, seen in the gap; the edge plate under it
     for a in (-.62, -2.08):
         for q in (yi + .12, yo - .10):
-            out.append(X.revolve("CAB MOUNT", "rubber", [(0, 0), (.045, 0), (.052, .010), (.052, .026), (.045, .034), (0, .034)], pick(18, 8, 5), "z", 40).moved(t=(x(a), q, z(1.262) - .032)))
+            out += few(X.revolve("CAB MOUNT", "rubber", [(0, 0), (.045, 0), (.052, .010), (.052, .026), (.045, .034), (0, .034)], pick(18, 8, 5), "z", 40).moved(t=(x(a), q, z(1.262) - .032)))
     return out
 
 
