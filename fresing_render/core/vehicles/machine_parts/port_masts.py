@@ -153,7 +153,7 @@ def beam(name, q, x0, x1, z, high, y, mat=None, lip=.012) -> list:
     if not K.close():
         return [rbox(name, mat, (x1 - x0, 2 * y, high), ((x0 + x1) / 2, 0, z), 0, 0)]
     t = .014
-    return [rbox(name, mat, (x1 - x0, 2 * y, t), ((x0 + x1) / 2, 0, z + s * (high - t) / 2), .003, 1) for s in BOTH] + \
+    return [rbox(name, mat, (x1 - x0, 2 * y, t), ((x0 + x1) / 2, 0, z + s * (high - t) / 2), *((.003, 1) if x1 - x0 > .08 else (0, 0))) for s in BOTH] + \
            [rbox(name, mat, (t, 2 * y - .002, high - 2 * t), (x, 0, z), 0, 0) for x in (x0 + lip * .6 + t / 2, x1 - lip * .6 - t / 2)] + \
            [tube("WELD", mat, [(x, -y + .01, z + s * (high / 2 - t)), (x, y - .01, z + s * (high / 2 - t))], .005, 5) for s in BOTH for x in (x0 + lip * .6 + .002, x1 - lip * .6 - .002)]
 
@@ -298,23 +298,30 @@ def d_inner(v):
     ps = rails(q, L - .28, y, q.deep2, q.back2, .008, "MAST RAIL")
     m = Model(ps)
     cx, cy = cyl_at(q)
-    ytop = cy + q.r + .055
-    x0, x1 = -.10, q.back2 + q.deep2 + .035
-    zt = L
+    xw, zt = wheel_x(q), L
+    x0, x1, ye = xw - .085, xw + .085, cy + q.r * .9 + .018           # the top beam: over the wheels' middle, out to the cylinders
+    m.boxes = [((q.deep2, q.t, L - .3), (q.back2 + q.deep2 / 2, s * (y - q.t / 2), L / 2)) for s in BOTH] + [((x1 - x0, 2 * ye, .28), (xw, 0, L - .14))]
     if not X.near():
-        ps.append(rbox("TOP BEAM", q.mat, (x1 - x0, 2 * ytop, .28), ((x0 + x1) / 2, 0, L - .14), 0, 0))
+        ps.append(rbox("TOP BEAM", q.mat, (x1 - x0, 2 * ye, .26), (xw, 0, L - .13), 0, 0))
         ps += [rbox("MAST BEAM", q.mat, (.05, 2 * yi, q.beams[1]), (beam_x(q)[0], 0, z), 0, 0) for z in inner_beams(q, L)[::2]]
-        m.boxes = [((q.deep2, q.t, L - .3), (q.back2 + q.deep2 / 2, s * (y - q.t / 2), L / 2)) for s in BOTH] + [((x1 - x0, 2 * ytop, .28), ((x0 + x1) / 2, 0, L - .14))]
         return m
-    # the top beam: a box under a cap that hangs over the cylinders, its front turned down
-    o = [(x0, zt - .055), (x0 + .03, zt - .012), (x1 - .012, zt - .012), (x1, zt - .024), (x1, zt - .105), (x1 - .014, zt - .105), (x1 - .014, zt - .028), (x0 + .036, zt - .028), (x0 + .012, zt - .062)]
-    ps.append(slab("TOP CAP", q.mat, np.array(o), SIDE, -ytop, ytop, pick(.003, 0, 0), seg=1))
-    ps += beam("TOP BEAM", q, .004, x1 - .040, zt - .150, .235, y - .002)
-    left = [slab("TOP BEAM", q.mat, rounded([(x0 + .012, zt - .062), (x0 + .036, zt - .030), (x1 - .016, zt - .030), (x1 - .016, zt - .16), (.12, zt - .26), (.03, zt - .26)], [.0, 0, 0, .03, .05, .03], pick(4, 2, 1)), SIDE, y + .002, y + .020, pick(.003, 0, 0), seg=1)]
-    left.append(slab("TOP BEAM", q.mat, rounded([(x0 + .012, zt - .062), (x0 + .036, zt - .030), (x1 - .016, zt - .030), (x1 - .016, zt - .10), (.14, zt - .13), (.03, zt - .13)], [.0, 0, 0, .02, .03, .03], pick(3, 1, 1)), SIDE, ytop - .016, ytop - .002, pick(.003, 0, 0), seg=1))
-    # what the rods push: ears under the cap
-    for s in BOTH:
-        left.append(slab("LIFT HEAD EAR", q.mat, rounded([(cx - .10, zt - .030), (cx + .10, zt - .030), (cx + q.r * .8, zt - .125 - q.r * .8), (cx - q.r * .8, zt - .125 - q.r * .8)], [0, 0, q.r * .7, q.r * .7], pick(6, 3, 1)), SIDE, *sorted((cy + s * (q.r * .9 + .004), cy + s * (q.r * .9 + .018))), pick(.003, 0, 0), seg=1))
+    # a narrow bridge from rail to rail, open over the chains' strands: a box between two plates that stand a little proud
+    half = [(ye, zt - .235), (ye, zt - .105), (ye - .05, zt - .070), (yi * .62, zt)]
+    low = [(yi * .80, zt - .160), (yi - .045, zt - .281), (y + .012, zt - .281)]
+    ring = [*half, *[(-a, z) for a, z in half[::-1]], *[(-a, z) for a, z in low[::-1]], *low]
+    edge = [*[.02, .03, .04, .10], *[.10, .04, .03, .02], *[.04, .04, .05], *[.05, .04, .04]]
+    o = rounded(ring, edge, 5) if K.close() else np.array(ring)       # further away its corners are plain ones
+    if K.close():
+        c = np.array([(a * (1 - .008 / ye), zt - .14 + (z - zt + .14) * (1 - .008 / .14)) for a, z in o])
+        ps.append(slab("TOP BEAM", q.mat, c, FRONT, x0 + .015, x1 - .015, 0))
+        ps += [slab("TOP BEAM", q.mat, o, FRONT, a, a + .016, .003, seg=1) for a in (x0, x1 - .016)]
+        top = [(-ye + .055, zt - .080), (-yi * .62, zt - .009), (yi * .62, zt - .009), (ye - .055, zt - .080)]
+        ps += [tube("WELD", q.mat, [(x, a, z) for a, z in top], .006, 5) for x in (x0 + .016, x1 - .016)]
+    else:
+        ps.append(slab("TOP BEAM", q.mat, o, FRONT, x0, x1, 0))
+    # what the rods push: ears that reach back from the beam's ends
+    left = [slab("LIFT HEAD EAR", q.mat, rounded([(x0 + .01, zt - .100), (x0 + .01, zt - .230), (cx + q.r * .5, zt - .125 - q.r * .8), (cx - q.r * .8, zt - .125 - q.r * .8), (cx - q.r * .8, zt - .070), (cx + .02, zt - .070)], [0, 0, .02, q.r * .7, q.r * .5, .03], pick(5, 3, 1)), SIDE,
+                 *sorted((cy + s * (q.r * .9 + .004), cy + s * (q.r * .9 + .018))), pick(.003, 0, 0), seg=1) for s in BOTH]
     ps += left + [a.mirrored() for a in left]
     # beams between the rails, thin enough to pass between a chain's two strands
     xb, tb = beam_x(q)
@@ -323,16 +330,14 @@ def d_inner(v):
         ps += gussets(q, xb - .008, xb + .008, z - q.beams[1] / 2, yi, .16 if q is EMPTY else .20, True)
     ps.append(slab("MAST FOOT PLATE", q.mat, np.array([(-yi - .001, .01), (yi + .001, .01), (yi + .001, .42), (-yi - .001, .42)]), FRONT, xb - .012, xb + .006, pick(.003, 0, 0), seg=1))
     # the wheels: two plates hang from the top beam, the wheel between them
-    xw, zw = wheel_x(q), wheel_z(q, L)
-    yc = chain_y(q)
+    zw, yc = wheel_z(q, L), chain_y(q)
     for yy, w in ((yc, q.chain[0]), (-yc, q.chain[0]), (0.0, .10)):
         ps += wheel(q, xw, yy, zw, w, hoses=yy == 0)
         for s in BOTH:
             a = yy + s * (w / 2 + .013)
-            ps.append(slab("WHEEL PLATE", q.mat, rounded([(xw - .085, zt - .262), (xw + .085, zt - .262), (xw + .055, zw - .055), (xw - .055, zw - .055)], [0, 0, .05, .05], pick(6, 3, 1)), SIDE, *sorted((a, a + s * .014)), pick(.002, 0, 0), seg=1))
+            ps.append(slab("WHEEL PLATE", q.mat, rounded([(xw - .080, zt - .158), (xw + .080, zt - .158), (xw + .055, zw - .055), (xw - .055, zw - .055)], [0, 0, .05, .05], pick(6, 3, 1)), SIDE, *sorted((a, a + s * .014)), pick(.002, 0, 0), seg=1))
         ps += X.pin("WHEEL PIN", (xw, yy, zw), w / 2 + .034, .026, keeper=1 if yy >= 0 else -1, turn=90, side=(1,) if yy >= 0 else (-1,))
     m.parts = ps
-    m.boxes = [((q.deep2, q.t, L - .3), (q.back2 + q.deep2 / 2, s * (y - q.t / 2), L / 2)) for s in BOTH] + [((x1 - x0, 2 * ytop, .28), ((x0 + x1) / 2, 0, L - .14))]
     return m
 
 
@@ -358,7 +363,7 @@ def wheel(q, x, y, z, w, hoses=False) -> list:
         prof += [(r * 1.10, h), (r * .22, h)]
     else:
         prof = [(r * .24, -h), (r * 1.18, -h), (r * 1.18, -h + .006), (r - .002, -h + .009), (r - .002, h - .009), (r * 1.18, h - .006), (r * 1.18, h), (r * .24, h)]
-    return [X.turned("CHAIN WHEEL", "plastic" if hoses else "castiron", prof if K.close() else [(r * .24, -h), (r * 1.03, -h), (r * 1.03, h), (r * .24, h)], pick(24, 14, 8)).moved(t=(x, y, z))]
+    return [X.turned("CHAIN WHEEL", "plastic" if hoses else "castiron", prof if K.close() else [(r * .24, -h), (r * 1.03, -h), (r * 1.03, h), (r * .24, h)], pick(20, 14, 8)).moved(t=(x, y, z))]
 
 
 # --------------------------------------------------------------------------------------------- the carriage

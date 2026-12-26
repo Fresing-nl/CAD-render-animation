@@ -246,7 +246,7 @@ def d_head(v):
 
 def lock(ps, y, z):
     """A lock that lies in the side hole of a corner casting: its neck and its cross piece, turned to hold."""
-    ps += [tube("SIDE LOCK", "worn", [(BOX - .010, y, z), (BOX + .052, y, z)], .025, pick(16, 8, 4)), rbox("SIDE LOCK", "worn", (.030, .046, .092), (BOX + .048, y, z), .012, pick(3, 1, 0))]
+    ps += [tube("SIDE LOCK", "worn", [(BOX - .010, y, z), (BOX + .052, y, z)], .025, pick(16, 8, 4)), rbox("SIDE LOCK", "worn", (.030, .046, .092), (BOX + .048, y, z), pick(.012, 0, 0), pick(3, 0, 0))]
 
 
 def d_energy(v):
