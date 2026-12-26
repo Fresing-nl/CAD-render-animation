@@ -28,7 +28,7 @@ from mathutils.bvhtree import BVHTree
 from ..core import brand, vehicles as core
 from ..core.lamps import Lamp
 from ..core.vehicles import bake, looks, paint, spec as SP, truck_rig
-from . import build, lamps, vehicle_pieces as pieces
+from . import build, lamps, machine_wear, vehicle_pieces as pieces
 from .lamps import _N
 
 TEXT = "fr_vehicle"                 # on a vehicle: its choices
@@ -39,7 +39,7 @@ COLLECTION = "FR Vehicles"
 GROUP = "FR vehicle detail"
 LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3}
 NEAR_TO, LIGHT_TO = 25.0, 120.0     # metres from a 35 mm camera up to which the near and the light shape are shown
-VERSION = 4                         # of the materials and the node group: raise it when they change
+VERSION = 5                         # of the materials and the node group: raise it when they change
 PAINT = ("a", "b", "c", "d", "p", "q", "r")         # paint.numbers' names: the properties fr_v_a …
 FOLDER = [None]                     # where shapes are kept; None = the import cache's folder (tests: "" = nowhere)
 
@@ -257,10 +257,13 @@ def material(key: str):
     if key == "mirror":
         got = _surface(b, (.82, .85, .86), .0, 1.0, 0.0, 0.0)
         m.diffuse_color = (.6, .65, .7, 1)
-    elif key == "body":
+    elif key in looks.PAINTED:
         g = _grouped(b, _paint_group())
         b.put(g.inputs["Zone"], b.attr("GEOMETRY", "zone"))
-        got = _surface(b, g.outputs["Color"], .38, g.outputs["Metallic"], 1.0, 1.0, coat_normal=_grain(b, 210.0, .035, .0015))
+        grain = _grain(b, 210.0, .035, .0015)
+        lumps = _grain(b, 70.0, .22, .004, 1.0) if key == "weld" else None
+        got = _surface(b, g.outputs["Color"], .38, g.outputs["Metallic"], 1.0, 1.0, normal=lumps, coat_normal=lumps or grain)
+        got = machine_wear.over(b, key, got, g.outputs["Color"], .38, g.outputs["Metallic"], 1.0, lumps or grain, lumps)
         m.diffuse_color = (.8, .8, .8, 1)
     elif key == "tarp":                                          # a curtain: the paint's colours on coated cloth
         g = _grouped(b, _paint_group())
@@ -275,7 +278,12 @@ def material(key: str):
         m.diffuse_color = (.02, .02, .02, 1)
     else:
         c, rough, metal, coat, takes = looks.PLAIN[key]
-        got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, 700.0, .18, .0008) if key in ("black", "interior", "seat", "plastic", "vinyl", "solid_rubber") else None)
+        skin = _grain(b, 700.0, .18, .0008) if key in ("black", "interior", "seat", "plastic", "vinyl", "solid_rubber") else _grain(b, 70.0, .22, .004, 1.0) if key in ("blackweld", "greyweld") else None
+        got = _surface(b, c, rough, metal, coat, takes, normal=skin)
+        if key in looks.EMIT:
+            got.node.inputs["Emission Color"].default_value, got.node.inputs["Emission Strength"].default_value = (*c, 1), looks.EMIT[key]
+        elif key in machine_wear.KEYS:
+            got = machine_wear.over(b, key, got, c, rough, metal, coat, normal=skin)
         m.diffuse_color = (*c, 1)
     nt.links.new(got, out)
     return m

@@ -32,8 +32,14 @@ MACHINES = {
     "led": ((.86, .80, .45), .3, 0, .5, 0), "vinyl": ((.024, .025, .028), .52, 0, .1, 0), "gasred": ((.36, .02, .018), .4, 0, .3, .8), "solid_rubber": ((.0105, .0104, .0102), .88, 0, 0, 1.0), "wheelpaint": ((.030, .031, .033), .46, 0, .15, 1.2),
 }
 LATEST = {"mark_blue": ((.012, .070, .42), .35, 0, .2, .4)}            # 0883e: the AdBlue cap; always behind "tarp"
+# 0908b, behind those: paint and iron that go bare where they slide or dig (``wear``: new, they are painted as the rest), a weld's lumpy skin, what shines on a screen
+DIGGERS = {"bodywear": ((.8, .42, .02), .4, 0, .5, 1.0), "ironwear": ((.050, .050, .052), .52, .35, .1, .8), "weld": ((.8, .42, .02), .42, 0, .6, 1.0), "undergrey": ((.056, .058, .061), .48, 0, .25, 1.2), "blackweld": ((.0155, .016, .0165), .42, 0, .3, .9), "greyweld": ((.056, .058, .061), .46, 0, .3, 1.2), "cloth_red": ((.42, .02, .015), .8, 0, 0, .4),
+           "lit_white": ((.75, .82, .85), .3, 0, 0, 0), "lit_blue": ((.012, .045, .085), .15, 0, 0, 0), "lit_green": ((.05, .55, .16), .3, 0, 0, 0), "lit_amber": ((.85, .36, .02), .3, 0, 0, 0)}
+PAINTED = ("body", "bodywear", "weld")                                 # in the vehicle's own colour
+EMIT = {"lit_white": 2.2, "lit_blue": 1.2, "lit_green": 2.0, "lit_amber": 2.0}
 PLAIN.update(LATER)
 PLAIN.update(LATEST)
 PLAIN.update(LOADS)
 PLAIN.update(MACHINES)
-KEYS = (*KEYS, *LATER, "tarp", *LATEST, *LOADS, *MACHINES)
+PLAIN.update(DIGGERS)
+KEYS = (*KEYS, *LATER, "tarp", *LATEST, *LOADS, *MACHINES, *DIGGERS)

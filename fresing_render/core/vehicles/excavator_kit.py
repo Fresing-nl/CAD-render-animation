@@ -256,21 +256,61 @@ def whole(ps, node="body"):
 
 
 # --------------------------------------------------------------------------------------------- plates and welds
-def bead(line, y, up, out, r, mat="body", name="WELD") -> list:
+def fillet(P, u, v, r, mat="weld", closed=False, name="WELD") -> list:
+    """The weld in the corner two plates make along ``P`` (n, 3): ``u`` / ``v`` = the ways out along the one and the other plate (one each, or one per point), ``r`` =
+    how far it reaches up both. Only its round face: nobody sees the rest. Close-up only."""
+    if not K.close():
+        return []
+    from .kit import Part
+    P = np.asarray(P, float)
+    u, v = (np.broadcast_to(np.asarray(q, float), P.shape) for q in (u, v))
+    u, v = (q / np.linalg.norm(q, axis=1)[:, None] for q in (u, v))
+    k = np.full(len(P), float(r))[:, None]
+    if not closed:
+        k[[0, -1]] *= .55                                              # it ends in a small crater
+    m = (u + v) / np.linalg.norm(u + v, axis=1)[:, None]
+    V = np.stack([P + u * k, P + (u + v) * k * .62, P + v * k], 1)
+    N = np.stack([.88 * u + .47 * v, m, .47 * u + .88 * v], 1)
+    N /= np.linalg.norm(N, axis=2)[:, :, None]
+    n = len(P)
+    i = np.arange(n if closed else n - 1)
+    j = (i + 1) % n
+    T = np.concatenate([np.concatenate([np.stack([3 * i + c, 3 * j + c, 3 * j + c + 1], 1), np.stack([3 * i + c, 3 * j + c + 1, 3 * i + c + 1], 1)]) for c in (0, 1)])
+    V, N = V.reshape(-1, 3), N.reshape(-1, 3)
+    if np.einsum("ij,ij->i", np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), N[T[:, 0]]).sum() < 0:
+        T = T[:, ::-1]
+    return [Part(name, mat, V, T, N, "body")]
+
+
+def round_weld(o, y, out, r, mat="weld", closed=True) -> list:
+    """The weld round a plate with the outline ``o`` (x, z) that lies on a side at ``y``, seen from ``out`` (+1 / -1)."""
+    if not K.close():
+        return []
+    o = np.asarray(o, float)
+    keep = np.linalg.norm(o - np.roll(o, 1, 0), axis=1) > 1e-5
+    o = K._ccw(o[keep] if closed else o)
+    d = np.roll(o, -1, 0) - np.roll(o, 1, 0) if closed else np.gradient(o, axis=0)
+    n = np.stack([d[:, 1], 0 * d[:, 0], -d[:, 0]], 1)
+    return fillet(np.stack([o[:, 0], np.full(len(o), y), o[:, 1]], 1), n, (0, out, 0), r, mat, closed)
+
+
+def ring_weld(at, r, y, out, size, mat="weld", n=28) -> list:
+    """The weld round a boss of the radius ``r`` on a side plate at ``y``."""
+    return round_weld(circle(at[0], at[2], r, n), y, out, size, mat)
+
+
+def bead(line, y, up, out, r, mat="weld", name="WELD") -> list:
     """The weld in the corner of two plates: ``line`` in x – z at the height ``y``; ``up`` = +1 / -1 on which side of the line the plate stands, ``out`` = +1 / -1
     the side (y) it is seen from. Close-up only."""
     if not K.close():
         return []
-    P = np.stack([line[:, 0], np.full(len(line), y), line[:, 1]], 1)
+    line = np.asarray(line, float)
     d = np.gradient(line, axis=0)
-    d /= np.linalg.norm(d, axis=1)[:, None]
     n = np.stack([-d[:, 1], np.zeros(len(d)), d[:, 0]], 1) * up
-    w = np.cross(n[0], np.array([d[0, 0], 0, d[0, 1]]))              # ``bar``'s second axis
-    q = out * (1 if w[1] > 0 else -1)
-    return [bar(name, mat, P, [(r, 0), (0, q * r), (-.001, -q * .001)], n, angle=60)]
+    return fillet(np.stack([line[:, 0], np.full(len(line), y), line[:, 1]], 1), n, (0, out, 0), r, {"body": "weld", "blackpaint": "blackweld", "chassis": "blackweld"}.get(mat, mat), name=name)
 
 
-def seam(a, b, y, out, r=.007, mat="body") -> list:
+def seam(a, b, y, out, r=.007, mat="weld") -> list:
     """A butt weld across a side plate from ``a`` to ``b`` (x, z): a low flat bead."""
     if not K.close():
         return []
@@ -389,6 +429,98 @@ def laying(to) -> np.ndarray:
     u = np.cross([0, 0, 1.0] if abs(t[2]) < .9 else [1.0, 0, 0], t)
     u /= np.linalg.norm(u)
     return np.stack([u, np.cross(t, u), t], 1)
+
+
+# --------------------------------------------------------------------------------------------- what is bolted on
+def put(ps, at, to, up=(0, 0, 1)) -> list:
+    """Pieces drawn flat (u to the right of who looks at them, v up, w out) laid on a surface at ``at`` that looks ``to``."""
+    w = K.against(at, to, up)
+    return [p.moved(*w) for p in ps]
+
+
+def cover_plate(w, h, t=.006, r=.02, mat="body", screws=(2, 2), d=.012, gap=True) -> list:
+    """A cover plate bolted on, flat (u, v, out): round corners, a rubber edge under it, ``screws`` = how many along and up."""
+    o = rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], r, pick(5, 2, 1))
+    out = [slab("COVER PLATE", mat, o, K.FLAT, .002, .002 + t, .0018 if K.close() else 0, seg=1)]
+    if K.close():
+        if gap:
+            out.append(slab("COVER SEAL", "rubber", K.grown(o, -.0035), K.FLAT, -.001, .003, 0))
+        e = d * 1.25
+        for x in np.linspace(-w / 2 + e, w / 2 - e, screws[0]):
+            for y in np.linspace(-h / 2 + e, h / 2 - e, screws[1]):
+                if min(w / 2 - abs(x), h / 2 - abs(y)) < e * 1.01:
+                    out += screw((x, y, .002 + t), (0, 0, 1), d, "zinc")
+    return out
+
+
+def plate_sign(lines, w, h, mat="alu", ink="ink", rows=3) -> list:
+    """A small riveted plate, flat (u, v, out): its lines of text in real letters, ``rows`` of small print below, a rivet in each corner."""
+    if not K.close():
+        return []
+    out = [slab("NAME PLATE", mat, rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], .004, 2), K.FLAT, 0, .0012, 0)]
+    n = len(lines) + rows * .55
+    z, step = h * .5 - h * .10, h * .84 / n
+    for t in lines:
+        high = step * .62
+        long = K.wide(t, high)
+        if long > w * .84:
+            high *= w * .84 / long
+        out += [p.moved(t=(-w * .42, z - high, .0012)) for p in K.letters(t, high, ink, out=.0004, name="NAME PLATE")]
+        z -= step
+    for i in range(rows):
+        a = w * (.84 if i % 2 == 0 else .55)
+        out.append(slab("NAME PLATE", ink, [(-w * .42, z - step * .28), (-w * .42 + a, z - step * .28), (-w * .42 + a, z - step * .12), (-w * .42, z - step * .12)], K.FLAT, .0012, .0015, 0))
+        z -= step * .55
+    for a in BOTH:
+        for b in BOTH:
+            out.append(turned("NAME PLATE", "zinc", [(0, 0), (.0022, 0), (.0015, .001), (0, .0012)], 6).moved(K._turn((0, 0, 1)) @ np.array([[1, 0, 0], [0, 0, 1.0], [0, -1.0, 0]]), (a * (w / 2 - .005), b * (h / 2 - .005), .0012)))
+    return out
+
+
+def nipple(at, to, size=1.0) -> list:
+    """A grease nipple."""
+    if not K.close():
+        return []
+    return [revolve("GREASE NIPPLE", "brass", [(0, .015 * size), (.003 * size, .014 * size), (.0045 * size, .009 * size), (.0033 * size, .006 * size), (.0055 * size, .004 * size), (.0055 * size, 0)], 6, "z").moved(laying(to), at)]
+
+
+def grease_block(at, to, n, along, gap=.022, mat="blackpaint") -> list:
+    """The block the machine is greased at: a nipple for every line, the lines leaving at its lower end."""
+    if not K.close():
+        return []
+    t, a = np.asarray(to, float), np.asarray(along, float)
+    R = np.stack([a, np.cross(t, a), t], 1)
+    w = n * gap + .014
+    ps = [slab("GREASE BLOCK", mat, rounded([(-w / 2 - .016, -.018), (w / 2 + .016, -.018), (w / 2 + .016, .018), (-w / 2 - .016, .018)], .006, 2), K.FLAT, 0, .005, 0), slab("GREASE BLOCK", "zinc", rounded([(-w / 2, -.013), (w / 2, -.013), (w / 2, .013), (-w / 2, .013)], .003, 1), K.FLAT, .005, .026, .0015, seg=1)]
+    ps += [q for s in BOTH for q in screw((s * (w / 2 + .008), 0, .005), (0, 0, 1), .008, "zinc")]
+    ps += [q for i in range(n) for q in nipple(((i - (n - 1) / 2) * gap, .003, .026), (0, 0, 1))]
+    return [p.moved(R, at) for p in ps]
+
+
+def thin_line(pts, r=.0035, bend=.02, clips=(), mat="blackpaint") -> list:
+    """A grease line: a thin steel pipe with a nut at both ends; ``clips`` = [(place, the way out of the plate)] of the straps that hold it."""
+    if not K.close():
+        return []
+    from .machines import bent
+    P = np.asarray(bent([tuple(p) for p in pts], bend, 3), float)
+    out = [tube("GREASE LINE", mat, P, r, 5)]
+    for a, b in ((P[0], P[1]), (P[-1], P[-2])):
+        d = (b - a) / np.linalg.norm(b - a)
+        out.append(tube("GREASE LINE", "brass", [a - d * .004, a + d * .014], r * 1.9, 6))
+    for at, to in clips:
+        out += [rbox("GREASE CLIP", "zinc", (.012, .030, .002), (0, .006, r * 2 + .001), 0, 0).moved(laying(to), at)] + screw(np.asarray(at, float) + laying(to) @ np.array([0, .014, r * 2 + .002]), to, .007, "zinc", washer=False)
+    return out
+
+
+def sleeve(P, r, a=.25, b=.75, mat="plastic", name="HOSE GUARD") -> list:
+    """The spiral that keeps a hose from chafing, over a part of its length: round ribs one after another."""
+    if not K.close():
+        return []
+    P = np.asarray(P, float)
+    d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    q = np.linspace(a * d[-1], b * d[-1], max(8, int((b - a) * d[-1] / .009)) // 2 * 2 + 1)
+    Q = np.stack([np.interp(q, d, P[:, i]) for i in range(3)], 1)
+    return [tube(name, mat, Q, [r * (1.30 if i % 2 else 1.10) for i in range(len(Q))], 7)]
 
 
 # --------------------------------------------------------------------------------------------- pipes

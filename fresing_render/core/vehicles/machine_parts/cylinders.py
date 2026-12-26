@@ -40,6 +40,8 @@ def ram_tube(v):
                                      (b + .003, L), (b, L - r), (0, L - r)] if X.K.close() else [(0, s), (r, s + .2 * r), (r, g), (r * 1.16, g), (r * 1.16, g + .55 * r), (r * 1.03, g + .57 * r), (r * 1.03, L), (0, L)], n, "x", 32)]
     out += eye("CYLINDER EYE", 1.06 * r, r, 1.12 * r, .80 * r, m)
     if X.K.close():
+        out += [X.revolve("WELD", "blackweld", [(rr - .001, q0 - .11 * r), (rr + .045 * r, q0 - .02 * r), (rr + .028 * r, q0 + .08 * r), (r - .001, q0 + .10 * r)], 18, "x", 60) for q0, rr in ((s + .32 * r, .99 * r), (g - .30 * r, .99 * r))] if r > .04 else []
+        out += X.nipple((-1.04 * r * .5, 0, 1.06 * r * .866 - .002), (-.5, 0, .866)) if r > .05 else []
         out.append(X.revolve("WIPER", "rubber", [(b + .0075, L - .002), (b + .005, L + .005), (b - .001, L + .007)], 14, "x", 40))
         for a in np.arange(6) * math.pi / 3 + .52:                    # the gland's screws, looking forward
             out += X.screw((g + .56 * r, 1.085 * r * math.cos(a), 1.085 * r * math.sin(a)), (1, 0, 0), .22 * r, "blackpaint", washer=False) if r > .055 else []
@@ -78,6 +80,8 @@ def hose(v):
     else:
         P = P[[k for k in range(len(P)) if k % 4 == 0 or k == len(P) - 1]]
     out = [tube("HOSE", "hose", P, v.r, n)]
+    if v.r > .012:                                                    # a spiral against chafing over the bend
+        out += X.sleeve(P, v.r, .24, .76)
     if X.K.close():
         for a, c in ((P[0], P[1]), (P[-1], P[-2])):
             d = (c - a) / np.linalg.norm(c - a)

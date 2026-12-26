@@ -186,6 +186,11 @@ def roof(v, f) -> list:
     out.append(X.slab("ROOF HATCH GLASS", "pane", K.grown(H, -.004), TOP, zt - .0062, zt, .002))
     out += few(*[X.hinge((x(-1.545), f.c + q_ * .19, zt - .020), (0, 1, 0), (0, 0, 1), .06) for q_ in BOTH])
     out.append(tube("ROOF HATCH", "plastic", [(x(-1.0), f.c - .09, zt - .012), (x(-1.0), f.c - .09, zt - .05), (x(-1.0), f.c + .09, zt - .05), (x(-1.0), f.c + .09, zt - .012)], .009, pick(8, 5, 3)))
+    if X.K.close():                                                   # its two gas struts and the rubber it lies on
+        for q_ in BOTH:
+            p0, p1 = np.array([x(-1.44), f.c + q_ * .272, zt - .052]), np.array([x(-1.06), f.c + q_ * .272, zt - .034])
+            out += [tube("HATCH STRUT", "blackpaint", [p0, p0 + (p1 - p0) * .6], .0075, 8), tube("HATCH STRUT", "chrome", [p0 + (p1 - p0) * .6, p1], .0038, 6)]
+        out.append(X.slab("HATCH SEAL", "rubber", K.grown(H, .030), TOP, zt - .046, zt - .036, 0, holes=[K.grown(H, .004)]))
     del v
     for q_ in BOTH:                                                   # what holds it, along both edges
         for a_ in (-.86, -1.22, -1.58, -1.94):
@@ -205,6 +210,12 @@ def outside(v, f, fr, u, plane_, L, wide, door) -> list:
     if X.K.close():
         out += lay([X.turned("WIPER", "blackpaint", [(0, 0), (.030, 0), (.027, .030), (0, .034)], 20).moved(np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]]), (a[0], a[1], .004)), tube("WIPER", "blackpaint", [(a[0], a[1], .030), (a[0] + .004, a[1] + .16, .040), (b[0], b[1], .026)], [.010, .008, .006], 8),
                     tube("WIPER", "blackpaint", [(b[0], b[1] - .33, .020), (b[0], b[1], .026), (b[0], b[1] + .33, .020)], .0055, 6), X.slab("WIPER BLADE", "rubber", [(b[0] - .005, b[1] - .36), (b[0] + .005, b[1] - .36), (b[0] + .005, b[1] + .36), (b[0] - .005, b[1] + .36)], K.FLAT, .006, .018, .001)])
+    if X.K.close():                                                   # its motor behind the glass, the washer's hose along the arm; the clips the upper pane is held by
+        out += lay([X.slab("WIPER MOTOR", "plastic", rounded([(a[0] - .075, a[1] - .035), (a[0] + .045, a[1] - .035), (a[0] + .045, a[1] + .035), (a[0] - .075, a[1] + .035)], .012, 4), K.FLAT, -.085, -.020, .008, seg=2),
+                    tube("WIPER MOTOR", "zinc", [(a[0] - .070, a[1], -.052), (a[0] - .150, a[1], -.052)], .026, 14), tube("WIPER", "rubber", K.through(np.array([(a[0] + .012, a[1] - .01, .010), (a[0] + .012, a[1] + .16, .036), (b[0] + .008, b[1] - .05, .028)]), .06), .0028, 5),
+                    rbox("WIPER", "blackpaint", (.022, .036, .012), (b[0], b[1], .024), .003, 1)])
+        for q in BOTH:
+            out += lay([X.slab("WINDOW CLIP", "plastic", rounded([(q * (wide - .06) - .022, .035), (q * (wide - .06) + .022, .035), (q * (wide - .06) + .022, .085), (q * (wide - .06) - .022, .085)], .008, 3), K.FLAT, -.040, -.012, .005, seg=1)])
     # the cross bar between the panes with the two clips the upper one is pulled up by
     out.append(X.slab("CAB FRAME", "blackpaint", rounded([(f.c - wide, fr[1][1] - .012), (f.c + wide, fr[1][1] - .012), (f.c + wide, fr[1][1] + .018), (f.c - wide, fr[1][1] + .018)], .006, 2), FRONT, fr[1][0] - .030, fr[1][0] - .008, .004))
     # a rail to climb in by, on the front post; the door's handle and lock; the hinges behind
@@ -262,8 +273,14 @@ def interior(m, v, f):
         out += [*few(X.revolve("LEVER BOOT", "rubber", [(0, .062), (.014, .060), (.018, .050), (.028, .046), (.025, .036), (.037, .030), (.034, .020), (.047, .012), (.049, 0), (0, 0)], pick(16, 7, 5), "z", 50).moved(t=b)), tube("LEVER", "blackpaint", [b + [0, 0, .05], b + [.006, 0, .10]], .009, 8)]
         g = [(.004, 0, .085, .017), (.008, 0, .115, .021), (.010, 0, .150, .019), (.016, 0, .185, .024), (.026, 0, .210, .023), (.034, 0, .222, .012)]
         out.append(tube("LEVER", "plastic", [b + p[:3] for p in g], [p[3] for p in g], pick(12, 5, 4)))
-        for i in range(6):
-            out += few(rbox("SWITCH", "greypaint" if i % 2 else "ink", (.022, .020, .010), (x(-1.20) - .030 * (i // 2), y + (.028 if i % 2 else -.028), z(1.975)), 0, 0))
+        for i in range(8):
+            out += few(rbox("SWITCH", "greypaint" if i % 2 else "ink", (.022, .020, .010), (x(-1.19) - .028 * (i // 2), y + (.026 if i % 2 else -.026), z(1.975)), .002, 1), rbox("SWITCH", ("lit_green", "lit_amber", "lit_white")[i % 3], (.004, .009, .002), (x(-1.186) - .028 * (i // 2), y + (.026 if i % 2 else -.026), z(1.981)), 0, 0))
+        top = b + np.array([.035, 0, .224])                           # the buttons in its head, the roller for the thumb, the trigger in front
+        for i, (dy, dz, mat_) in enumerate(((-.010, .004, "lens_red"), (.010, .004, "greypaint"), (0, -.014, "signal"))):
+            out += few(X.revolve("LEVER BUTTON", mat_, [(0, 0), (.0062, 0), (.0062, .004), (.005, .0055), (0, .006)], 10, "z", 40).moved(X.laying((-.62, 0, .78)), top + [-.020 + .004 * i, dy, dz - .010]))
+        out += few(tube("LEVER BUTTON", "rubber", [top + [-.030, -.006, -.034], top + [-.030, .006, -.034]], .007, 10), X.slab("LEVER BUTTON", "ink", rounded([(top[0] - .002, top[2] - .052), (top[0] + .014, top[2] - .046), (top[0] + .012, top[2] - .024), (top[0] - .002, top[2] - .022)], .004, 3), SIDE, y - .006, y + .006, .002, seg=1))
+    if X.K.close():
+        out += fitted(f)
     # travel levers and their pedals
     for q in BOTH:
         y = c + q * .085
@@ -276,8 +293,15 @@ def interior(m, v, f):
         out += few(rbox("PEDAL", "blackpaint", (.05, .03, .12), (x(-.74), y, z(1.36)), .004, 1))
     # the screen on the right front post
     w = K.against((x(-.80), yi + .115, z(1.99)), (-1, .50, .10))
-    out += [K.laid(p, w) for p in (X.slab("SCREEN HOUSING", "plastic", rounded([(-.135, -.090), (.135, -.090), (.135, .090), (-.135, .090)], .018, 4), K.FLAT, -.040, 0, .009), X.slab("SCREEN", "gloss" if "gloss" in K.looks() else "dark", rounded([(-.120, -.066), (.120, -.066), (.120, .076), (-.120, .076)], .006, 2), K.FLAT, 0, .0008, 0))]
-    out += few([K.laid(X.slab("SCREEN PICTURE", "seal", [(a, b), (a + e, b), (a + e, b + .012), (a, b + .012)], K.FLAT, .0008, .0012, 0), w) for a, b, e in ((-.10, .045, .07), (-.10, .02, .04), (.02, .045, .07), (.02, -.02, .08), (-.10, -.045, .06))])
+    out += [K.laid(p, w) for p in (X.slab("SCREEN HOUSING", "plastic", rounded([(-.135, -.090), (.135, -.090), (.135, .090), (-.135, .090)], .018, 4), K.FLAT, -.040, 0, .009), X.slab("SCREEN", "lit_blue", rounded([(-.120, -.066), (.120, -.066), (.120, .076), (-.120, .076)], .006, 2), K.FLAT, 0, .0008, 0))]
+    if X.K.close():                                                   # what it shows: speed, fuel and warmth as bars, the picture of the rear camera, a row of keys below
+        bar_ = lambda a, b, e, h_, mat_: X.slab("SCREEN PICTURE", mat_, [(a, b), (a + e, b), (a + e, b + h_), (a, b + h_)], K.FLAT, .0008, .0012, 0)      # noqa: E731
+        ps = [bar_(-.110, .062, .220, .008, "lit_white"), bar_(.012, -.052, .098, .100, "greypaint"), bar_(.012, -.052, .098, .030, "castiron"), bar_(.040, -.045, .004, .040, "lit_amber"), bar_(.080, -.045, .004, .040, "lit_amber")]
+        for i, (n_, mat_) in enumerate(((7, "lit_green"), (4, "lit_amber"))):
+            ps += [bar_(-.108 + .0125 * j, -.018 - .030 * i, .009, .016, mat_ if j < n_ else "greypaint") for j in range(9)]
+        ps += [p.moved(t=(-.108, .014, .0008)) for p in K.letters("1800", .034, "lit_white", out=.0005)]
+        ps += [X.slab("SCREEN KEY", "ink", rounded([(-.112 + .046 * j, -.086), (-.074 + .046 * j, -.086), (-.074 + .046 * j, -.072), (-.112 + .046 * j, -.072)], .003, 2), K.FLAT, 0, .003, .001, seg=1) for j in range(5)]
+        out += [K.laid(p, w) for p in ps]
     out.append(tube("SCREEN ARM", "blackpaint", [(x(-.74), yi + .085, z(1.97)), (x(-.66), yi + .05, z(1.95))], .014, pick(10, 5, 3)))
     # behind the seat: the shelf with the air vents; the lining under the roof
     out.append(X.pressed("REAR SHELF", "plastic", f.P([(-1.80, 1.32), (-1.84, 1.98), (-1.94, 2.10), (-2.165, 2.10), (-2.165, 1.32)]), [.03, .08, .06, .03, .03], SIDE, yi + .055, yo - .055, .022, pick(9, 2, 1), pick(4, 1, 1)))
@@ -287,6 +311,51 @@ def interior(m, v, f):
     out.append(X.slab("CAB BASE", "blackpaint", rounded([(x(-.475), yi + .02), (x(-2.19), yi + .02), (x(-2.19), yo - .02), (x(-.475), yo - .02)], .05, 4), TOP, z(1.236), z(1.258), .003))
     m.parts += out
     del v
+
+
+def fitted(f) -> list:
+    """What a driver uses: the belt, the mat, foot rests, heater vents, the blind under the hatch, a visor in front, the lamp and the radio in the lining, a hammer to break the glass."""
+    x, z, yi, yo, c = f.x, f.z, f.yi, f.yo, f.c
+    out, s = [], (x(-1.44), z(1.62))
+    # the belt: from its reel on the left across the cushion to the lock on the right
+    P = np.array([(s[0] - .20, c + .262, s[1] - .02), (s[0] - .185, c + .262, s[1] + .085), (s[0] - .150, c + .235, s[1] + .125), (s[0] - .125, c + .16, s[1] + .112), (s[0] - .110, c + .05, s[1] + .092), (s[0] - .110, c - .06, s[1] + .092), (s[0] - .125, c - .17, s[1] + .114), (s[0] - .150, c - .235, s[1] + .120)])
+    P = K.through(P, .025)
+    up = np.array([(0, 1.0, .1) if q[1] > c + .24 else (.10, .25 * (q[1] - c) / .25, 1.0) for q in P])
+    out.append(X.bar("SEAT BELT", "cloth_red", P, [(0, -.024), (.0022, -.024), (.0022, .024), (0, .024)], up, angle=40))
+    out += [rbox("SEAT BELT", "zinc", (.036, .040, .004), P[-1] + [0, -.004, .004], .001, 1), rbox("BELT LOCK", "plastic", (.044, .060, .026), P[-1] + [-.004, -.036, -.006], .006, 2), rbox("BELT LOCK", "lens_red", (.026, .014, .004), P[-1] + [-.004, -.030, .0085], .001, 1),
+            tube("BELT LOCK", "blackpaint", [P[-1] + [-.006, -.060, -.012], (s[0] - .19, c - .262, s[1] - .02)], .010, 7), rbox("BELT REEL", "plastic", (.070, .030, .075), (s[0] - .20, c + .268, s[1] - .04), .008, 2)]
+    # the mat: ribs, a raised rim; foot rests on both sides of the pedals
+    x0, x1, y0, y1 = x(-1.06), x(-.56), yi + .075, yo - .075
+    o = rounded([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], .03, 4)
+    out.append(X.slab("FLOOR MAT", "solid_rubber", o, TOP, z(1.310), z(1.310) + .012, .003, seg=1, holes=[K.grown(o, -.014)]))
+    out += [rbox("FLOOR MAT", "solid_rubber", (x1 - x0 - .05, .007, .006), ((x0 + x1) / 2, y_, z(1.312) + .003), 0, 0) for y_ in np.arange(y0 + .03, y1 - .02, .030)]
+    R = np.array([[.80, 0, -.60], [0, 1.0, 0], [.60, 0, .80]])
+    for q in BOTH:
+        y_ = c + q * .300
+        at = np.array([x(-.660), y_, z(1.385)])
+        ps = [X.slab("FOOT REST", "blackpaint", rounded([(-.105, -.050), (.095, -.050), (.095, .050), (-.105, .050)], .012, 3), K.FLAT, 0, .005, .001, seg=1), *(rbox("FOOT REST", "rubber", (.010, .084, .005), (d, 0, .0075), .001, 1) for d in np.linspace(-.085, .075, 7))]
+        out += [p.moved(R, at) for p in ps] + [rbox("FOOT REST", "blackpaint", (.010, .070, .085), at + [.030, 0, -.022], 0, 0)]
+    # the heater's round vents: two in the consoles' fronts, two in the shelf behind, two at the front posts' foot
+    for at, to in [((x(-1.002), c + q * .335, z(1.885)), (1, 0, .10)) for q in BOTH] + [((x(-1.868), c + q * .29, z(2.035)), (.80, 0, .60)) for q in BOTH] + [((x(-.560), (yi + .10) if q < 0 else (yo - .10), z(1.355)), (-.35, -q * .30, 1.0)) for q in BOTH]:
+        w = K.against(at, to, (0, 0, 1) if abs(to[2]) < .9 else (1, 0, 0))
+        ring = X.circle(0, 0, .036, 20)
+        out += [p.moved(*w) for p in (X.slab("AIR VENT", "plastic", ring, K.FLAT, -.004, .008, .003, seg=1, holes=[X.circle(0, 0, .029, 20)]), X.slab("AIR VENT", "dark", X.circle(0, 0, .0295, 16), K.FLAT, -.002, .0005, 0), *(rbox("AIR VENT", "plastic", (2 * math.sqrt(.029 ** 2 - v ** 2), .0025, .008), (0, v, .003), 0, 0) for v in (-.018, -.006, .006, .018)))]
+    # the blind under the hatch, half drawn out of its case; the visor at the front
+    zb = z(2.762)
+    out += [tube("BLIND", "plastic", [(x(-1.575), c - .31, zb), (x(-1.575), c + .31, zb)], .022, 14), X.slab("BLIND", "headliner", [(x(-1.575), c - .285), (x(-1.27), c - .285), (x(-1.27), c + .285), (x(-1.575), c + .285)], TOP, zb + .017, zb + .0185, 0), rbox("BLIND", "plastic", (.018, .59, .014), (x(-1.27), c, zb + .017), .003, 1), rbox("BLIND", "plastic", (.012, .060, .020), (x(-1.27), c, zb + .004), .003, 1)]
+    out += [tube("BLIND RAIL", "alu", [(x(-.90), c + q * .305, zb + .018), (x(-1.56), c + q * .305, zb + .018)], .005, 6) for q in BOTH]
+    a, d = np.array([x(-.735), 0, z(2.715)]), np.array([.12, 0, -1.0])
+    a[0] -= .035
+    out += [tube("SUN VISOR", "plastic", [a + [0, yi + .10, 0], a + [0, yo - .10, 0]], .016, 12), X.bar("SUN VISOR", "dark", [a + [.012, yi + .12, -.004], a + [.012, yo - .12, -.004]], [(0, -.004), (.0015, -.004), (.0015, .110), (0, .110)], (1.0, 0, .12)), tube("SUN VISOR", "plastic", [a + d * .108 + [.012, yi + .12, 0], a + d * .108 + [.012, yo - .12, 0]], .005, 8)]
+    # radio and lamp in the lining, right behind; the hammer for the glass on the rear post
+    out += [rbox("RADIO", "plastic", (.050, .190, .062), (x(-1.66), yi + .22, z(2.742)), .008, 2), rbox("RADIO", "lit_blue", (.002, .080, .022), (x(-1.66) + .0258, yi + .23, z(2.744)), 0, 0), rbox("CAB LAMP", "headliner", (.075, .11, .016), (x(-1.80), c + .10, z(2.762)), .004, 1), rbox("CAB LAMP", "lens_white", (.055, .085, .006), (x(-1.80), c + .10, z(2.752)), .002, 1)]
+    out += [X.turned("RADIO", "zinc", [(0, 0), (.010, 0), (.010, .012), (0, .012)], 12).moved(K._turn((1, 0, 0)) @ np.array([[1, 0, 0], [0, 0, 1.0], [0, -1.0, 0]]), (x(-1.66) + .025, yi + .22 + q * .075, z(2.742))) for q in BOTH]
+    h = np.array([x(-2.02), yi + .060, z(2.02)])
+    out += [tube("GLASS HAMMER", "lens_red", [h, h + [0, 0, .13]], .009, 8), tube("GLASS HAMMER", "zinc", [h + [-.030, 0, .135], h + [-.026, 0, .135], h + [.026, 0, .135], h + [.030, 0, .135]], [.003, .010, .010, .003], 8)]
+    # a cup in its holder on the left console, papers behind the seat
+    u = np.array([x(-1.48), c + .335, z(1.955)])
+    del u
+    return out
 
 
 def seat(m, x, y, z):

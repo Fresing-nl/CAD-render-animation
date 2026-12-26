@@ -29,7 +29,7 @@ from .machines import Hull, bent, block, on_axle, unit
 from .parts import tagged
 from ..lamps import Lamp
 
-CLOSE, NEAR, LIGHT = 200000, 60000, 6000                       # the most triangles of a machine at each level (0885's table)
+CLOSE, NEAR, LIGHT = 350000, 60000, 6000                       # the most triangles of a machine at each level (0885's table)
 DETAIL = ["close"]                                             # what is being made: close, near, light
 
 

@@ -26,6 +26,9 @@ SHOTS = {
     "reach": ((9.5, 15.0, 2.2), (2.6, 0, 1.75), 42, .50, "reach"), "lorry": ((2.0, 22.0, 1.8), (.15, 0, 1.45), 75, .40, "lorry")}
 
 
+WEAR = ["nearly"]                                                      # how worn: ``core/vehicles/wear.READY``
+
+
 def put(scene, sp, level="close", colour="", grey=False, only=(), at=(0, 0, 0)):
     """The machine in the scene -> its object."""
     import bpy
@@ -45,6 +48,9 @@ def put(scene, sp, level="close", colour="", grey=False, only=(), at=(0, 0, 0)):
     for k, v in B.numbers(sp).items():
         ob[k] = v
     ob["fr_far"] = 0
+    from fresing_render.core.vehicles import wear
+    for k, v in wear.numbers(WEAR[0]).items():
+        ob[k] = v
     if grey:
         g, d = (bpy.data.materials.new(n) for n in ("grey", "grey pane"))
         for q, c, r in ((g, (.33, .33, .33, 1), .55), (d, (.10, .10, .10, 1), .25)):
@@ -112,8 +118,10 @@ def main(argv=None):
     p.add_argument("--colour", default="")
     p.add_argument("--grey", action="store_true")
     p.add_argument("--stripes", action="store_true", help="a mirror under striped light")
+    p.add_argument("--wear", default="nearly", help="new, nearly, used, worn")
     p.add_argument("--tag", default="")
     a = p.parse_args(argv)
+    WEAR[0] = a.wear
     os.makedirs(a.out, exist_ok=True)
     t = time.time()
     scene = S.ready(a.samples)

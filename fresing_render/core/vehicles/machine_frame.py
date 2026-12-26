@@ -26,9 +26,9 @@ TYRES = (("air", "Air", 5), ("solid", "Solid rubber", 5), ("foam", "Filled with 
 STEERS = {"rear": "Rear wheels", "front": "Front wheels", "all": "All wheels", "bent": "Bent in the middle", "skid": "One side faster than the other", "each": "Every wheel by itself"}
 STANDS = (("drive", "As it drives", 4), ("half", "Half up", 0), ("up", "Up", 0), ("out", "Up and out", 0))
 
-# triangles: close, near, light (tasks/0885-simple-and-detailed-vehicles.md: the whole machine at most 200,000, 60,000, 6,000)
-BUDGET = {"body": (40000, 9000, 850), "weight": (20000, 4500, 350), "drive": (12000, 2200, 150), "cab": (40000, 10000, 900), "wheel": (8000, 1500, 110), "tyre": (8000, 1500, 90),
-          "axle": (6000, 700, 50), "arm": (10000, 1500, 280), "ram": (1200, 330, 36), "line": (2600, 420, 40), "tool": (26000, 4500, 420), "leg": (7000, 900, 100), "thing": (6000, 700, 60)}
+# triangles: close, near, light (tasks/0885-simple-and-detailed-vehicles.md: the whole machine at most 350,000 (the owner, 26 Dec 2026), 60,000, 6,000)
+BUDGET = {"body": (70000, 9000, 850), "weight": (30000, 4500, 350), "drive": (22000, 2200, 150), "cab": (75000, 10000, 900), "wheel": (14000, 1500, 110), "tyre": (14000, 1500, 90),
+          "axle": (10000, 700, 50), "arm": (20000, 1500, 280), "ram": (2600, 330, 36), "line": (4500, 420, 40), "tool": (46000, 4500, 420), "leg": (14000, 900, 100), "thing": (10000, 700, 60)}
 FAR = {"body": 50, "cab": 50, "wheel": 22, "weight": 14, "drive": 0, "tyre": 0, "axle": 0, "arm": 48, "ram": 0, "line": 0, "tool": 14, "leg": 24, "thing": 0}
 
 

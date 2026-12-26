@@ -44,6 +44,7 @@ class Module:
     needs: tuple = ()                   # what must be there: ((tag, "why not, in a sentence"), …); "-tag" = must not be there
     gives: tuple = ()                   # the tags it brings
     mass: object = 0.0                  # tonnes, or mass(v)
+    budget: tuple = ()                  # triangles (close, near, light) when it needs others than its kind's: a large smooth casting; () = its kind's
     close: bool = True                  # False: it has no Close-up yet, the level above ``light`` is then ``near``
     role = "thing"
 
@@ -179,7 +180,7 @@ def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
         level = "near"
     with kit.at_level(level):
         m = p.module.make(p.v.at(level, split))
-        most = budget[p.kind][LEVELS.index(level)]
+        most = (p.module.budget or budget[p.kind])[LEVELS.index(level)]
         m.parts = kit.within(kit.light_only(m.parts) if level == "light" else m.parts, most)
     return placed(m, replace(p, at=(0.0, 0.0, 0.0), turn=(1, -1), node="body")) if p.mirrored else m
 

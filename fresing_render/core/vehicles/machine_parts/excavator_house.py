@@ -50,6 +50,8 @@ def door(name, o, y, out_, mat="body", thick=.028, r=.010, grille=(), hinge=(), 
         return out + [X.slab("GRILLE", "dark", [(a, b), (c, b), (c, d), (a, d)], SIDE, *sorted((y, y + out_ * .004)), 0) for a, b, c, d in grille]
     for a, b, c, d in grille:
         out += louvres("GRILLE", (a, b, c, d), y - out_ * .010, out_)
+    if X.K.close():                                                   # the rubber it closes on, deep in the gap round it
+        out.append(X.slab("DOOR SEAL", "rubber", K.grown(np.asarray(o), .0055), SIDE, *sorted((y - out_ * .034, y - out_ * .011)), 0))
     for x, z in hinge:
         out += few(X.hinge((x, y + out_ * .0005, z), (0, 0, 1), (0, out_, 0), .080))
     if handle:
@@ -61,6 +63,12 @@ def louvres(name, box_, y, out_, pitch=.034, mat="blackpaint") -> list:
     """Slanting slats in an opening, their upper edge inside, over a dark back; behind them it goes on 60 mm."""
     a, b, c, d = box_
     out = [X.slab(name, "dark", [(a - .01, b - .01), (c + .01, b - .01), (c + .01, d + .01), (a - .01, d + .01)], SIDE, *sorted((y - out_ * .060, y - out_ * .058)), 0)]
+    if X.K.close():                                                   # the cooler behind it: flat tubes with bright fins between, its frame
+        m = max(3, int((d - b) / .030))
+        for i in range(m):
+            zz = b + (i + .5) * (d - b) / m
+            out.append(X.slab("COOLER", "alu" if i % 2 else "castiron", [(a - .004, zz - .010), (c + .004, zz - .010), (c + .004, zz + .010), (a - .004, zz + .010)], SIDE, *sorted((y - out_ * .057, y - out_ * (.048 if i % 2 else .044))), 0))
+        out += [rbox("COOLER", "blackpaint", (.022, .012, d - b), (q, y - out_ * .046, (b + d) / 2), 0, 0) for q in np.linspace(a + .04, c - .04, 3)]
     n = max(2, int(round((d - b) / (pitch if X.K.close() else 2 * pitch))))
     h = (d - b) / n
     for i in range(n):
@@ -142,6 +150,8 @@ def house(v):
         out += rails(f)
     m = Model(out)
     x, z = f.x, f.z
+    if X.K.close():
+        m.parts += furnished(f)
     m.boxes = [((x(-2.27) - x(-4.1), 2 * f.half, z(2.2) - z(1.05)), ((x(-2.27) + x(-4.1)) / 2, 0, (z(2.2) + z(1.05)) / 2)),
                ((x(-.6) - x(-2.3), f.half - .5, z(1.95) - z(1.05)), ((x(-.6) + x(-2.3)) / 2, -(f.half + .5) / 2, (z(1.95) + z(1.05)) / 2))]
     return m
@@ -183,6 +193,67 @@ def chassis(f) -> list:
     lo, hi = f.mid + f.ram + .11 * k, W - .02                         # under the cab: the console with its two rubber feet
     out.append(X.slab("SKIRT", "blackpaint", rounded(f.P([(-1.02, 1.058), (-.55, 1.058), (-.465, 1.105), (-.465, 1.235), (-1.02, 1.235)]), [0, .07, .05, .012, 0], pick(16, 3, 1)), SIDE, lo, hi, .012))
     out += few(X.slab("TOW EYE", "blackpaint", rounded([(x(-.47), W - .52), (x(-.405), W - .49), (x(-.405), W - .43), (x(-.47), W - .40)], .02, 4), TOP, z(1.125), z(1.143), .003, seg=1, holes=[X.circle(x(-.437), W - .46, .017, 10)]))
+    return out
+
+
+def furnished(f) -> list:
+    """What makes it a used tool and not a box: the fire extinguisher, the raised edge of the walkway, caps, cameras, the battery switch, plates and signs, the covers below."""
+    x, z, W, k, out = f.x, f.z, f.half, f.k, []
+    yi, yo = f.mid - f.ram - .125 * k, -W + .004
+    # the walkway's raised edge along both sides, held by angles
+    for q, a in ((1, -2.40), (-1, -2.72)):
+        y = q * (W - .012)
+        out.append(rbox("WALKWAY EDGE", "blackpaint", (x(a) - x(-4.02), .006, .052), ((x(a) + x(-4.02)) / 2, y, z(2.205) + .025), .002, 1))
+        for u in np.linspace(a - .05, -3.95, 6):
+            out += [X.slab("WALKWAY EDGE", "blackpaint", [(y - q * .002, z(2.205)), (y - q * .034, z(2.205)), (y - q * .034, z(2.205) + .005), (y - q * .008, z(2.205) + .034), (y - q * .002, z(2.205) + .034)], FRONT, x(u) - .003, x(u) + .003, 0), *X.screw((x(u) + .012, y - q * .022, z(2.2045)), (0, 0, 1), .008)]
+    # the fire extinguisher in its holder on the deck
+    c = np.array([x(-2.70), -.40, z(2.206)])
+    out += [X.revolve("FIRE EXTINGUISHER", "gasred" if "gasred" in K.looks() else "lens_red", [(0, .012), (.045, .012), (.056, .020), (.058, .030), (.058, .315), (.055, .335), (.044, .352), (.026, .362), (.020, .368), (0, .368)], 24, "z", 40).moved(t=c),
+            X.revolve("FIRE EXTINGUISHER", "zinc", [(0, .365), (.016, .365), (.016, .392), (0, .392)], 10, "z").moved(t=c), rbox("FIRE EXTINGUISHER", "blackpaint", (.085, .016, .010), c + [.025, 0, .418], .003, 1), rbox("FIRE EXTINGUISHER", "blackpaint", (.075, .016, .010), c + [.030, 0, .398], .003, 1),
+            tube("FIRE EXTINGUISHER", "rubber", K.through(np.array([c + [-.014, 0, .382], c + [-.075, 0, .36], c + [-.084, .012, .22], c + [-.076, .020, .10]]), .03), .0085, 7), tube("FIRE EXTINGUISHER", "blackpaint", [c + [-.076, .020, .12], c + [-.074, .021, .05]], [.010, .016], 8),
+            X.slab("EXTINGUISHER HOLDER", "blackpaint", X.circle(c[0], c[1], .066, 20), TOP, c[2] - .002, c[2] + .012, .002, seg=1), rbox("EXTINGUISHER HOLDER", "blackpaint", (.006, .060, .34), c + [-.064, 0, .17], 0, 0)]
+    for h in (.10, .27):
+        out += [X.revolve("EXTINGUISHER HOLDER", "zinc", [(.0578, h - .009), (.0600, h - .009), (.0600, h + .009), (.0578, h + .009)], 20, "z", 60).moved(t=c), rbox("EXTINGUISHER HOLDER", "zinc", (.012, .022, .014), c + [.064, 0, h], .002, 1)]
+    out += X.put([X.slab("STICKER", "white", rounded([(-.030, -.045), (.030, -.045), (.030, .045), (-.030, .045)], .004, 2), K.FLAT, 0, .0006, 0), *[p.moved(t=(-.024, .012, .0006)) for p in K.letters("FIRE", .015, "lens_red", out=.0004)], *[X.slab("STICKER", "ink", [(-.022, y_), (.022, y_), (.022, y_ + .003), (-.022, y_ + .003)], K.FLAT, .0006, .0009, 0) for y_ in (-.004, -.014, -.024)]],
+                 c + [.0585, 0, .185], (1, 0, 0))
+    # the tank's cap with its lock, the neck welded in, DIESEL beside it; the oil tank's breather; two handles
+    p = np.array([x(-1.46), yo + .13, z(2.105)])
+    out += [X.revolve("FILLER CAP", "blackpaint", [(0, 0), (.082, 0), (.082, .005), (.066, .012), (.064, .016), (0, .016)], 24, "z").moved(t=p), *(rbox("FILLER CAP", "blackpaint", (.012, .012, .024), p + [.064 * math.cos(t), .064 * math.sin(t), .024], .003, 1) for t in np.arange(8) * math.pi / 4),
+            rbox("FILLER CAP", "blackpaint", (.090, .022, .014), p + [0, 0, .046], .005, 1), X.revolve("FILLER CAP", "zinc", [(0, 0), (.008, 0), (.008, .004), (0, .004)], 10, "z").moved(t=p + [0, 0, .053])]
+    out += X.put(K.letters("DIESEL", .036, "ink", out=.0008), (x(-1.36), yo - .0004, z(1.985)), (0, -1, 0))
+    b = np.array([x(-2.31), yi - .12, z(2.163)])
+    out.append(X.revolve("BREATHER", "blackpaint", [(0, 0), (.012, 0), (.012, .020), (.028, .024), (.030, .030), (.030, .052), (.024, .060), (0, .062)], 16, "z", 40).moved(t=b))
+    for a in (-1.42, -2.20):
+        out.append(tube("TANK HANDLE", "blackpaint", K.through(np.array([(x(a), yo + .002, z(1.45)), (x(a), yo - .040, z(1.452)), (x(a - .13), yo - .040, z(1.452)), (x(a - .13), yo + .002, z(1.45))]), .025), .0075, 7))
+    out += X.fillet([(x(-2.010), yo + .008, h) for h in np.linspace(z(1.27), z(2.07), 5)], (1, 0, 0), (0, -1, 0), .010) if False else []
+    # cameras: one looks right over the tank's edge (the other sits in the counterweight)
+    c = np.array([x(-1.83), yo + .040, z(2.103)])
+    out += [rbox("CAMERA", "blackpaint", (.056, .010, .040), c + [0, .012, .018], .002, 1), rbox("CAMERA", "blackpaint", (.044, .044, .040), c + [0, -.014, .040], .008, 2), X.turned("CAMERA", "pane", [(0, -.004), (.013, 0), (.013, .002), (0, .002)], 14).moved(t=c + [0, -.038, .040]),
+            tube("CAMERA CABLE", "rubber", K.through(np.array([c + [0, .008, .040], c + [0, .05, .036], c + [-.03, .09, .004], c + [-.06, .16, .004]]), .03), .003, 5)]
+    # left, low in the front door: the battery switch with its red key in a dish, the plate of the machine; signs
+    y = W
+    dish = rounded([(-.060, -.050), (.060, -.050), (.060, .050), (-.060, .050)], .016, 5)
+    out += X.put([X.slab("BATTERY SWITCH", "blackpaint", dish, K.FLAT, 0, .004, .0015, seg=1), X.slab("BATTERY SWITCH", "dark", K.grown(dish, -.009), K.FLAT, .003, .0045, 0), X.slab("BATTERY SWITCH", "plastic", X.circle(0, 0, .024, 18), K.FLAT, .004, .014, .002, seg=1),
+                  X.slab("BATTERY SWITCH", "gasred" if "gasred" in K.looks() else "lens_red", rounded([(-.007, -.030), (.007, -.030), (.012, .026), (-.012, .026)], .005, 3), K.FLAT, .014, .026, .003, seg=1), *[p_.moved(t=(-.052, -.078, 0)) for p_ in K.letters("0", .016, "ink")], *[p_.moved(t=(.040, -.078, 0)) for p_ in K.letters("1", .016, "ink")]],
+                 (x(-2.47), y, z(1.40)), (0, 1, 0))
+    out += X.put(X.plate_sign(["FRESING", "FR 22", "NO. 0001  2026"], .150, .100, rows=3), (x(-2.72), y, z(1.40)), (0, 1, 0))
+    out += X.put(K.sticker("warn", .10) + [p_.moved(t=(-.050, -.075, 0)) for p_ in K.letters("HOT", .024, "ink", out=.0006)], (x(-3.72), y, z(1.315)), (0, 1, 0))[:0]
+    out += X.put(K.sticker("warn", .11), (x(-2.42), y, z(2.03)), (0, 1, 0)) + X.put(K.sticker("round", .10), (x(-2.56), y, z(2.03)), (0, 1, 0))
+    out += X.put(K.sticker("warn", .11), (x(-2.74), -y, z(2.03)), (0, -1, 0)) + X.put(K.sticker("load", .13), (x(-2.95), -y, z(2.03)), (0, -1, 0))
+    out += X.put(K.sticker("arrow", .10), (x(-3.0), -y, z(1.32)), (0, -1, 0))
+    # the welds of the boom's feet and of the ring on them; the covers bolted under the frame, the skirt's bolts
+    y0 = f.boom + .026 * k
+    for q in BOTH:
+        out += X.ring_weld((x(-1.667), 0, z(1.70)), .150 * k, f.mid + q * (y0 + .036 * k), q, .012 * k)
+        P = [(x(a), f.mid + q * (y0 + .036 * k), z(1.0855)) for a in np.linspace(-1.36, -2.24, 14)]
+        out += X.fillet(P, (0, q, 0), (0, 0, 1), .014 * k) + X.fillet([p_ - np.array([0, q * .036 * k, 0]) for p_ in map(np.array, P)], (0, -q, 0), (0, 0, 1), .012 * k)
+        for a in (-1.0, -1.5, -2.0, -2.6, -3.2, -3.8):
+            if not (q > 0 and a > -1.2):
+                out += X.screw((x(a), q * (W + .0005), z(1.17)), (0, q, 0), .012, "zinc")
+    down = lambda ps, a, y_: X.put(ps, (x(a), y_, z(1.0515)), (0, 0, -1), (1, 0, 0))      # noqa: E731
+    for a, w, h in ((-2.95, .50, .74), (-3.62, .50, .74)):
+        for q in BOTH:
+            out += down(X.cover_plate(h, w, .005, .03, "blackpaint", (4, 3), .014, gap=False), a, q * .62)
     return out
 
 
@@ -342,7 +413,20 @@ def diesel(v):
             P, n = (x(-3.40) - i * .062 * f.k, c + q * (half(z(2.40)) - c), z(2.40)), (0, q, -e)
             w = K.against(P, n, (0, 0, 1))
             out += few(X.slab("VENT", "dark", rounded([(-.010, -.075), (.010, -.075), (.010, .075), (-.010, .075)], .0095, 3), K.FLAT, -.003, .0012, 0).moved(*w))
-    # the lid's gap and its two latches
+    if X.K.close():
+        o = at(z(2.285), 0)                                           # the lid's gap all round, on rubber; two latches, two hinges, a handle; the bolts of its foot
+        out.append(tube("HOOD SEAL", "rubber", np.concatenate([o - [0, 0], np.zeros((len(o), 1)) + z(2.285)], 1), .0042, 5, closed=True))
+        o = at(z(2.200), -.004)
+        out.append(tube("HOOD SEAL", "rubber", np.concatenate([o, np.zeros((len(o), 1)) + z(2.207)], 1), .007, 5, closed=True))
+        for u in (-3.30, -3.86):
+            s_ = at(z(2.300), 0)
+            y_ = s_[np.abs(s_[:, 0] - x(u)).argsort()[:8]][:, 1]
+            out += X.put([X.slab("HOOD LATCH", "zinc", rounded([(-.014, -.040), (.014, -.040), (.014, .040), (-.014, .040)], .005, 3), K.FLAT, -.004, .007, .002, seg=1), tube("HOOD LATCH", "zinc", [(-.010, -.030, .010), (-.010, .036, .013), (.010, .036, .013), (.010, -.030, .010)], .003, 6), rbox("HOOD LATCH", "plastic", (.024, .022, .012), (0, -.030, .008), .003, 1)], (x(u), y_.min(), z(2.300)), (0, -1, .18))
+        s_ = at(z(2.300), 0)
+        out += [p for u in (-3.35, -3.80) for p in X.hinge((x(u), s_[:, 1].max() + .001, z(2.287)), (1, 0, 0), (0, 1, .15), .10)]
+        cap = np.array([x(-3.86), (y0 + y1) / 2, z(2.580)])           # the coolant's cap in the hood
+        out += [X.revolve("COOLANT CAP", "blackpaint", [(0, 0), (.040, 0), (.040, .010), (.034, .016), (.034, .030), (.028, .036), (0, .036)], 20, "z", 35).moved(t=cap), *(rbox("COOLANT CAP", "blackpaint", (.010, .010, .018), cap + [.034 * math.cos(t), .034 * math.sin(t), .024], 0, 0) for t in np.arange(6) * math.pi / 3)]
+        out += X.put(K.sticker("warn", .08), (x(-3.70), (y0 + y1) / 2, z(2.5863)), (0, 0, 1), (1, 0, 0))
     # the exhaust: an oval pipe cut off slantwise, in its collar
     ex, ey = x(-3.44), c
     r = .060 * f.k
@@ -350,6 +434,9 @@ def diesel(v):
     pipe = [(ex, ey, z(2.55)), (ex, ey, z(2.72)), (ex - .02, ey, z(2.80)), (ex - .10, ey, z(2.885))]
     pipe = K.through(pipe, .025 if X.K.close() else .08)
     out += X.open_pipe("EXHAUST", "chassis", pipe, r, .0045, .15, pick(28, 12, 5))
+    if X.K.close():                                                   # a clamp round the pipe, burnt where it leaves the hood
+        out += [X.revolve("EXHAUST CLAMP", "zinc", [(r + .0005, .085), (r + .004, .086), (r + .004, .108), (r + .0005, .109)], 28, "z", 40).moved(t=(ex, ey, z(2.562))), rbox("EXHAUST CLAMP", "zinc", (.024, .012, .018), (ex, ey + r + .010, z(2.562) + .097), .002, 1), *X.screw((ex + .012, ey + r + .011, z(2.562) + .097), (1, 0, 0), .009, "zinc", washer=False)]
+        out += [p for t in range(4) for p in X.screw((ex + (r + .036) * math.cos(t * math.pi / 2 + .78), ey + (r + .036) * math.sin(t * math.pi / 2 + .78), z(2.562) + .010), (0, 0, 1), .010, "zinc", washer=False)]
     # the air cleaner's pot on the deck
     ax, ay = x(-2.80), .02
     out.append(X.revolve("AIR CLEANER", "blackpaint", [(0, 0), (.055, 0), (.055, .13), (.110, .16), (.118, .18), (.118, .30), (.108, .335), (.06, .355), (0, .36)], pick(28, 12, 6), "z", 35).moved(t=(ax, ay, zt)))
@@ -454,6 +541,13 @@ def weight(v):
     if let:
         out += wrapped([p.moved(t=(-X.bold_wide("FR 22", .150) / 2, -.075, 0)) for p in let], c, z(1.52))
         out += wrapped([p.moved(t=(.98, -.02, 0)) for p in K.sticker("warn", .12)], c, z(1.52))
+    if X.K.close():
+        out += wrapped([X.slab("STICKER", "signal", rounded([(.88, -.165), (1.08, -.165), (1.08, -.100), (.88, -.100)], .006, 2), K.FLAT, 0, .0006, 0), *[p.moved(t=(.898, -.143, .0006)) for p in K.letters("KEEP AWAY", .020, "ink", out=.0005)]], c, z(1.52))
+        out += wrapped([p.moved(t=(-1.06, -.05, 0)) for p in X.plate_sign(["4900 KG"], .16, .07, rows=1)], c, z(1.52))
+        for s in BOTH:                                                # reflectors; the plugs of its two bolts; the welds of its eyes
+            out += wrapped([X.slab("REFLECTOR", "lens_red", rounded([(-.07, -.022), (.07, -.022), (.07, .022), (-.07, .022)], .008, 3), K.FLAT, 0, .006, .002, seg=1).moved(t=(s * .98 * f.k, 0, 0))], c, z(1.265))
+            wh = K.against(*c.on(s * .46 * f.k, z(1.265), 0))
+            out += [p.moved(*wh) for p in (X.slab("BOLT PLUG", "rubber", X.circle(0, 0, .046, 24), K.FLAT, -.006, .008, .004, seg=2), X.slab("BOLT PLUG", "rubber", X.circle(0, 0, .018, 14), K.FLAT, .007, .012, .002, seg=1))]
     m = Model(out)
     m.boxes = [((.5 * f.k, 2 * f.half, z(2.2) - z(1.05)), (x(-4.35), 0, (z(2.2) + z(1.05)) / 2))]
     return m

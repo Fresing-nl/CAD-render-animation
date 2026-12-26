@@ -31,7 +31,7 @@ def inside(s, n=9) -> list:
 
 
 def edge(wear) -> str:
-    return "castiron" if wear == "new" else "steel"
+    return "ironwear" if wear == "new" else "steel"
 
 
 def tooth(s, wear) -> list:
@@ -40,14 +40,18 @@ def tooth(s, wear) -> list:
     if not X.near():
         return [rbox("BUCKET TOOTH", m, (.26 * s, .08 * s, .06 * s), (.10 * s, 0, .015 * s), 0, 0)]
     a = rounded(np.array([(-.150, .022), (-.120, .052), (.010, .066), (.085, .058), (.115, .034), (.115, -.012), (.085, -.040), (.010, -.050), (-.110, -.040), (-.130, -.016), (.0, -.016), (.0, .022)]) * s, [.0, .02 * s, .03 * s, .02 * s, .01 * s, .01 * s, .02 * s, .02 * s, .02 * s, .01 * s, .004, .004], pick(3, 1, 1))
-    out = [X.slab("TOOTH ADAPTER", "castiron", a, SIDE, -.038 * s, .038 * s, .010 * s, seg=pick(2, 1, 1))]
+    out = [X.slab("TOOTH ADAPTER", "ironwear", a, SIDE, -.038 * s, .038 * s, .010 * s, seg=pick(2, 1, 1))]
     rings = []
     for x, h, w, z in ((.046, .096, .104, .009), (.075, .098, .106, .009), (.130, .080, .096, .010), (.200, .052, .084, .013), (.262 * long, .028, .074, .016), (.290 * long, .010, .068, .017)):
         r = min(h, w) * .28
         o = rounded(np.array([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]) * s, r * s, pick(4, 1, 1))
         rings.append(np.stack([np.full(len(o), x * s), o[:, 0], o[:, 1] + z * s], 1))
     out.append(K.loft("BUCKET TOOTH", m, rings, angle=50))
-    out += few(tube("TOOTH PIN", "zinc", [(.080 * s, -.056 * s, .010 * s), (.080 * s, .056 * s, .010 * s)], .011 * s, 10))
+    out += few(tube("TOOTH PIN", "zinc", [(.080 * s, -.059 * s, .010 * s), (.080 * s, .059 * s, .010 * s)], .0125 * s, 12))
+    for q in BOTH:                                                    # the rubber lock round its pin, the adapter's weld along the edge plate
+        out += few(X.turned("TOOTH LOCK", "rubber", [(.0125 * s, -.004 * s), (.021 * s, -.004 * s), (.019 * s, .003 * s), (.0125 * s, .003 * s)] if q > 0 else [(.0125 * s, -.003 * s), (.019 * s, -.003 * s), (.021 * s, .004 * s), (.0125 * s, .004 * s)], 12).moved(t=(.080 * s, q * .0545 * s, .010 * s)))
+        out += X.fillet([(-.140 * s, q * .038 * s, .030 * s), (-.09 * s, q * .038 * s, .030 * s), (-.005 * s, q * .038 * s, .030 * s)], (0, q, 0), (0, 0, 1), .011 * s, "blackweld")
+        out += X.fillet([(-.125 * s, q * .038 * s, -.018 * s), (-.08 * s, q * .038 * s, -.018 * s), (-.045 * s, q * .038 * s, -.018 * s)], (0, q, 0), (0, 0, -1), .009 * s, "blackweld")
     return out
 
 
@@ -55,35 +59,55 @@ def tooth(s, wear) -> list:
 def digging(v):
     W, s, wear = v.sizes
     k = .02 * s, .47 * s
-    P = back(s, pick(.035, .09, .25) / s * max(s, .5))
+    P = back(s, pick(.022, .09, .25) / s * max(s, .5))
     t, h, y0 = .020 * s, W / 2, .200 * s
     rim = np.array(RIM) * s
     cheek = np.concatenate([P[:-1], rim])
-    if X.near():                                                      # it runs up over the end of the beam at the upper rim
-        cheek = max((X.cross(cheek) + X.cross(beam(s))).to_polygons(), key=len)
+    if X.near():                                                      # a plate that stands over the back and the beam all round, so that its welds have a corner to lie in
+        cheek = max((X.cross(cheek).offset(.011 * s, X.m3.JoinType.Round, 2.0, 24) + X.cross(beam(s)).offset(.011 * s, X.m3.JoinType.Round, 2.0, 24)).to_polygons(), key=len)
     if not X.near():
         out = [X.slab("BUCKET", "body", np.concatenate([P, X.shifted(P, -.03 * s)[::-1]]), SIDE, -h, h, 0), *(X.slab("BUCKET CHEEK", "body", cheek, SIDE, *sorted((q * (h - t), q * (h - .001))), 0) for q in BOTH)]
         out += [X.slab("BUCKET EAR", "body", np.array([(-.09, -.09), (.30, .02), (.31, .80), (.02, .56), (-.06, .47)]) * s, SIDE, *sorted((q * y0, q * (y0 + .045 * s))), 0) for q in BOTH]
     else:
-        o_ = X.shifted(P, t)
-        skin = np.concatenate([P, X.shifted(P, -t)[::-1]])
-        out = [X.slab("BUCKET", "body", skin, SIDE, -h + .001, h - .001, 0)]
-        outer = X.shifted(P, 0)
-        del o_
+        far = (P - np.array([1.328, -.100]) * s) @ (LIP / np.linalg.norm(LIP))      # it ends where the edge plate begins
+        wrap = X.lean(np.concatenate([P[far < -.21 * s], [[np.interp(-.195 * s, far, P[:, j]) for j in (0, 1)]]]))
+        out = [X.slab("BUCKET", "bodywear", np.concatenate([wrap, X.shifted(wrap, -t)[::-1]]), SIDE, -h + .014 * s, h - .014 * s, 0)]
         for q in BOTH:
-            out.append(X.slab("BUCKET CHEEK", "body", cheek, SIDE, *sorted((q * (h - .034 * s), q * (h - .012 * s))), .002))
-            out += X.bead(outer, q * (h - .012 * s), -1, q, .011 * s)
+            y1 = q * (h - .012 * s)                                   # the cheek's outer face
+            out.append(X.slab("BUCKET CHEEK", "body", cheek, SIDE, *sorted((q * (h - .036 * s), y1)), .003))
+            out += X.bead(P[(P[:, 1] > .37 * s) & (P[:, 0] < 1.30 * s)], q * (h - .036 * s), 1, -q, .0095 * s) + X.bead(X.shifted(P, -t)[P[:, 1] > .06 * s], q * (h - .036 * s), -1, -q, .011 * s)
             R = np.concatenate([rim, X.shifted(rim, -.075 * s)[::-1]])      # its rim is doubled
-            out.append(X.slab("CHEEK RIM", edge(wear) if wear == "worn" else "body", R, SIDE, *sorted((q * (h - .014 * s), q * (h + .006 * s))), .004))
-            heel = X.lean(P[(P[:, 0] > .30 * s) & (P[:, 1] > .60 * s) & (P[:, 0] < 1.0 * s)])      # the plate that takes the wear at its heel
-            H = np.concatenate([X.shifted(heel, -.018 * s), X.shifted(heel, -.150 * s)[::-1]])
-            out.append(X.slab("WEAR PLATE", "body", H, SIDE, *sorted((q * (h - .013 * s), q * (h + .001 * s))), .003 if X.K.close() else 0, seg=1))
+            out.append(X.slab("CHEEK RIM", edge(wear) if wear == "worn" else "bodywear", R, SIDE, *sorted((q * (h - .014 * s), q * (h + .006 * s))), .004))
+            out += X.round_weld(X.shifted(rim, -.075 * s)[:-1], y1, q, .012 * s, closed=False) if q < 0 else X.round_weld(X.shifted(rim, -.075 * s)[:-1], y1, q, .012 * s, closed=False)
+            heel = X.lean(P[(P[:, 0] > .30 * s) & (P[:, 1] > .60 * s) & (P[:, 0] < 1.0 * s)])      # the plates that take the wear at its heel, three with a gap between
+            d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(heel, axis=0), axis=1))])
+            for i in range(3):
+                e = np.linspace((i + .02) / 3 * d[-1], (i + .98) / 3 * d[-1] - .012 * s, pick(9, 4, 2))
+                L = np.stack([np.interp(e, d, heel[:, j]) for j in (0, 1)], 1)
+                H = np.concatenate([X.shifted(L, -.006 * s), X.shifted(L, -.135 * s)[::-1]])
+                H = rounded(H, [.012 * s if j in (0, len(L) - 1, len(L), 2 * len(L) - 1) else 0 for j in range(len(H))], 2) if X.K.close() else H
+                out.append(X.slab("WEAR PLATE", "ironwear" if wear == "worn" else "bodywear", H, SIDE, *sorted((y1 - q * .001, q * (h + .004 * s))), .003 if X.K.close() else 0, seg=1))
+                out += X.round_weld(H, y1, q, .010 * s)
+            for c, turn_ in (((1.085, .235), -62), ((.985, .43), -56)) if X.K.close() else ():      # two bars of hard blocks where the ground grinds along it
+                a_ = math.radians(turn_)
+                R_ = np.array([[math.cos(a_), -math.sin(a_)], [math.sin(a_), math.cos(a_)]])
+                L_, w_ = .165 * s, .026 * s
+                T_ = lambda pts: np.asarray(pts, float) @ R_.T + np.array(c) * s                  # noqa: E731,B023
+                base = T_(rounded([(-L_ / 2, -w_), (L_ / 2, -w_), (L_ / 2, w_), (-L_ / 2, w_)], .004, 2))
+                out.append(X.slab("WEAR BAR", "ironwear", base, SIDE, *sorted((y1 - q * .001, y1 + q * .007 * s)), 0))
+                for i in range(5):
+                    u0 = -L_ / 2 + (i + .05) * L_ / 5
+                    out.append(X.slab("WEAR BAR", "ironwear", T_([(u0, -w_ * .92), (u0 + .9 * L_ / 5, -w_ * .92), (u0 + .9 * L_ / 5, w_ * .92), (u0, w_ * .92)]), SIDE, *sorted((y1 + q * .006 * s, y1 + q * .018 * s)), .0025, seg=1, both=False))
+                out += X.round_weld(base, y1, q, .008 * s)
+        if s > .5:                                                    # what it is and holds, on a plate behind the rim
+            out += X.put(X.plate_sign(["FRESING", f"{W * s * s * .87:.2f} M3".replace("0.", ".", 1) if W * s * s < 1 else f"{W * s * s * .87:.1f} M3"], .13 * s, .085 * s, rows=2), (.80 * s, h - .0117 * s, .165 * s), (0, 1, 0), (-1.0, 0, .30))
     out += ears(W, s, k, y0, wear) if X.near() else []
     # its edge: a thick plate across, bevelled, with the adapters and teeth on it
     R = np.array([[LIP[0], 0, -LIP[1]], [0, 1.0, 0], [LIP[1], 0, LIP[0]]])     # x along the lip's way, z away from the inside
     at = np.array([1.328, 0, -.100]) * s
-    b = np.array([(-.200, .0), (-.03, .0), (.012, .022), (.012, .036), (-.200, .036)]) * s
-    out.append(X.slab("BUCKET EDGE", edge(wear), b, SIDE, -h - .004 * s, h + .004 * s, .003).moved(R, at))
+    b = np.array([(-.200, -.018), (-.045, -.018), (.012, .012), (.012, .030), (-.200, .030)]) * s
+    out.append(X.slab("BUCKET EDGE", "ironwear" if wear == "new" else edge(wear), b, SIDE, -h - .004 * s, h + .004 * s, .003).moved(R, at))
+    out += [p.moved(R, at) for p in X.fillet([(-.200 * s, y, .001 * s) for y in np.linspace(-h + .05 * s, h - .05 * s, 24)], (-1, 0, 0), (0, 0, 1), .016 * s) + X.fillet([(-.198 * s, y, -.0185 * s) for y in np.linspace(-h + .05 * s, h - .05 * s, 24)], (-1, 0, -.12), (1, 0, -.12), .010 * s)]
     n = max(1, min(max(3, round(W / (.25 * s))), int((W - .10 * s) / (.125 * s)) + 1))
     one = [p.moved(R, at) for p in tooth(s, wear)]
     ys = np.linspace(-h + .055 * s, h - .055 * s, n) if n > 1 else [0.0]
@@ -92,7 +116,7 @@ def digging(v):
         for a, c in zip(ys[:-1], ys[1:]):                             # between the teeth the edge is shrouded
             if c - a > .19 * s:
                 g = np.array([(-.085, -.018), (.030, .006), (.044, .022), (.030, .046), (-.085, .056), (-.085, .036), (.006, .036), (.006, -.002), (-.085, -.002)]) * s
-                out.append(X.slab("EDGE SHROUD", "castiron", g, SIDE, a + .062 * s, c - .062 * s, .004 if X.K.close() else 0).moved(R, at))
+                out.append(X.slab("EDGE SHROUD", "ironwear", g, SIDE, a + .062 * s, c - .062 * s, .004 if X.K.close() else 0).moved(R, at))
         for q in BOTH:                                                # the side cutters, two bolts each
             c = rounded(np.array([(1.375, -.170), (1.215, -.275), (1.075, -.185), (1.120, -.030), (1.215, .080), (1.290, .040)]) * s, np.array([.02, .03, .03, .06, .03, .03]) * s, pick(5, 2, 1))
             out.append(X.slab("SIDE CUTTER", edge(wear), c, SIDE, *sorted((q * (h + .005 * s), q * (h + .035 * s))), .007 * s))
@@ -103,17 +127,18 @@ def digging(v):
         for y in np.linspace(-h + .12 * W, h - .12 * W, m):
             o = np.concatenate([X.shifted(X.lean(Q), .001 * s), X.shifted(X.lean(Q), .020 * s)[::-1]])
             o[[0, -1]] = o[[0, -1]] + np.diff(o[:2], axis=0) * [[0], [.45]] - np.diff(o[-3:-1], axis=0) * [[0], [0]]      # its ends cut on the slant
-            out.append(X.slab("WEAR STRIP", "body", o, SIDE, y - .045 * s, y + .045 * s, .003 if X.K.close() else 0, seg=1))
+            out.append(X.slab("WEAR STRIP", "bodywear", o, SIDE, y - .045 * s, y + .045 * s, .003 if X.K.close() else 0, seg=1))
+        L = X.lean(Q)
+        nrm = X.shifted(L, 1.0) - L
+        nrm = np.stack([nrm[:, 0], 0 * nrm[:, 0], nrm[:, 1]], 1)
         for y in np.linspace(-h + .12 * W, h - .12 * W, m):           # with a weld along both edges
             for q in BOTH:
-                L = np.stack([Q[:, 0], np.full(len(Q), y + q * .047 * s), Q[:, 1]], 1)
-                nrm = X.shifted(Q, 1.0) - Q
-                out += few(X.bar("WELD", "body", L, [(-.001, -.008 * s), (.007 * s, 0), (-.001, .008 * s)], np.stack([nrm[:, 0], 0 * nrm[:, 0], nrm[:, 1]], 1), angle=60))
-        G = X.lean(Q[(Q[:, 0] > .56 * s) & (Q[:, 1] > .17 * s)], .0015)      # where it slides over the ground the paint is gone
-        g = np.concatenate([X.shifted(G, .012 * s), X.shifted(G, .0235 * s)[::-1]])
-        out += [X.slab("WEAR STRIP", "worn", g, SIDE, y - .038 * s, y + .038 * s, 0) for y in np.linspace(-h + .12 * W, h - .12 * W, m)]
+                out += X.fillet(np.stack([L[:, 0], np.full(len(L), y + q * .045 * s), L[:, 1]], 1), (0, q, 0), nrm, .011 * s)
         e = rounded(np.array([(.70, .915), (.72, 1.00), (.80, 1.00), (.84, .855)]) * s, np.array([0, .035, .035, 0]) * s, pick(6, 3, 1))
         out += few(X.slab("LIFTING EYE", "body", e, SIDE, -.014 * s, .014 * s, .004, holes=[X.circle(.768 * s, .962 * s, .020 * s, 18)]))
+        g = X.lean(P[(P[:, 0] > .700 * s) & (P[:, 0] < .850 * s) & (P[:, 1] > .6 * s)])
+        for q in BOTH:
+            out += X.bead(g, q * .014 * s, -1 if (X.shifted(g, 1.0) - g)[0][1] < 0 else 1, q, .010 * s) if len(g) > 1 else []
     m = Model(out)
     m.boxes = [((1.05 * s, W, .95 * s), (.78 * s, 0, .43 * s))]
     return m
@@ -131,21 +156,32 @@ def ears(W, s, k, y0, wear) -> list:
     r = np.array([.07, .07, .06, .10, .02, .0, .05, .02, .02, .05, .0, .0, .03, .2, .2, .08, .05, .05, .10, .3]) * s
     del o, r                                                          # (drawn along the back's own line below, so that they stand on it)
     B = back(s, .10)
-    B = B[B[:, 0] < .70 * s]
-    front = np.array([(.262, .010), (.10, -.075), (.040, -.100), (-.050, -.092), (-.098, -.030), (-.090, .050), (-.058, .22), (-.055, .40), (-.062, .485), (-.030, .555), (.045, .563), (.120, .585), (.200, .690), (.262, .800), (.340, .895), (.440, .957), (.545, .966), (.690, .915)]) * s
-    f = rounded(front, np.array([0, .10, .08, .06, .07, .10, .4, .10, .05, .06, .08, .10, .3, .3, .3, .3, .3, 0]) * s, pick(6, 3, 1))
+    B = B[B[:, 0] < .605 * s]
+    front = np.array([(.262, .010), (.10, -.075), (.040, -.100), (-.050, -.092), (-.098, -.030), (-.090, .050), (-.058, .22), (-.055, .40), (-.062, .485), (-.030, .555), (.045, .563), (.120, .585), (.200, .690), (.262, .800), (.340, .895), (.440, .957), (.560, .972), (.605, .945)]) * s
+    f = rounded(front, np.array([0, .10, .08, .06, .07, .10, .4, .10, .05, .06, .08, .10, .3, .3, .3, .02, 0, 0]) * s, pick(6, 3, 1))
     plate = np.concatenate([f, X.shifted(B, -pick(.004, .009, .02) * s)[::-1][:: pick(1, 3, 1)]])
     for q in BOTH:
         out.append(X.slab("BUCKET EAR", "body", plate, SIDE, *sorted((q * y0, q * (y0 + t))), .005 * s))
-        out += X.bead(B[B[:, 1] > .10 * s], q * (y0 + t), 1, q, .012 * s)
+        out += X.bead(B[B[:, 1] > .352 * s], q * (y0 + t), 1, q, .015 * s) + X.bead(B[B[:, 1] > .352 * s], q * y0, 1, -q, .013 * s)
+        g = beam(s)
+        g = g[(g[:, 0] < .262 * s) & (g[:, 1] > -.03 * s) & (g[:, 1] < .358 * s)]
+        g = g[np.argsort(-g[:, 1])]
+        out += X.bead(g, q * (y0 + t), -1, q, .014 * s)
+        out += few(X.nipple((-.099 * s, q * (y0 + t / 2), .02 * s), (-1, 0, 0)), X.nipple((-.066 * s, q * (y0 + t / 2), .455 * s), (-1, 0, 0)))
         for c, rr in (((0, 0), .092), (k, .080)):
             c = np.asarray(c)
             prof = [(0, y0 + t - .001), (rr * s, y0 + t - .001), (rr * s, y0 + t + .008 * s), ((rr - .007) * s, y0 + t + .015 * s), (0, y0 + t + .015 * s)]
+            out += X.ring_weld((c[0], 0, c[1]), rr * s, q * (y0 + t), q, .009 * s)
             out.append(X.turned("BUCKET BOSS", "body", prof if q > 0 else [(a, -b) for a, b in prof[::-1]], pick(30, 12, 6)).moved(t=(c[0], 0, c[1])))
     out += X.pin("BUCKET PIN", (0, 0, 0), y0 + t + .034 * s, .045 * s, 1, 150) + X.pin("BUCKET PIN", (k[0], 0, k[1]), y0 + t + .034 * s, .040 * s, 1, 150)
     # the beam: a box from cheek to cheek at the upper rim
     h = W / 2
-    out.append(X.slab("BUCKET BEAM", "body", beam(s), SIDE, -h + .0338 * s, h - .0338 * s, 0))
+    out.append(X.slab("BUCKET BEAM", "body", beam(s), SIDE, -h + .030 * s, h - .030 * s, 0))
+    g = X.K._ccw(beam(s))
+    g = g[(g[:, 0] < .297 * s) | (g[:, 1] < 0)]
+    for q in BOTH:                                                    # its weld against the cheeks, and a rib that carries it on both sides of the ears
+        j = np.argsort(np.arctan2(g[:, 1] - .15 * s, g[:, 0] - .245 * s) % (2 * np.pi))
+        out += X.bead(g[j], q * (h - .036 * s), -1, -q, .014 * s)
     return out
 
 

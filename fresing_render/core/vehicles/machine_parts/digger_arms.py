@@ -246,6 +246,11 @@ def boom_one(v):
             out += X.seam(A2((5.215, .322)), A2((5.122, .022)), q * (h - lip), q, .009 * s)
             out += X.seam(A2((3.49, .965)), A2((3.32, .455)), q * (h - lip), q, .008 * s)
             out += X.seam(A2((1.02, .885)), A2((1.13, .425)), q * (h - lip), q, .008 * s)
+            out += X.ring_weld(c, .175 * s, q * (h - lip), q, .013 * s) + X.ring_weld(c, .098 * s, q * (h - lip + .016 * s), q, .010 * s) + X.ring_weld(A((0, 0)), .148 * s, q * h, q, .012 * s)
+            if s > .55:                                               # a hand hole over the tube inside, its cover bolted on; the plate that says what it is
+                out += X.put(X.cover_plate(.26 * s, .15 * s, .008 * s, .045 * s, screws=(3, 2), d=.014), (A((1.60, .915))[0], q * (h - lip), .895 * s), (0, q, 0), (-math.sin(.42) * 1.0, 0, math.cos(.42)))
+        if s > .4 and X.K.close():
+            out += greased_boom(kx, s, h, lip, low, top)
         e = [(2.30, 1.335), (2.55, 1.352), (2.90, 1.345), (3.06, 1.352), (3.135, 1.338), (3.20, 1.325), (3.245, 1.270), (3.235, 1.205), (3.205, 1.150), (3.225, 1.080), (3.00, 1.160), (2.72, 1.262), (2.55, 1.305)]
         e = rounded(scaled(e, kx, s), [0, .3 * s, .2 * s, .05 * s, .04 * s, .05 * s, .05 * s, .05 * s, .04 * s, 0, .3 * s, .3 * s, .2 * s], pick(5, 2, 1))
         y0 = .0825 * .9 * s + .004
@@ -255,13 +260,37 @@ def boom_one(v):
             out.append(X.turned("CYLINDER EAR", "body", [(0, 0), (.080 * s, 0), (.080 * s, .010 * s), (.074 * s, .015 * s), (0, .015 * s)] if q > 0 else [(0, -.015 * s), (.074 * s, -.015 * s), (.080 * s, -.010 * s), (.080 * s, 0), (0, 0)], pick(32, 16, 6)).moved(t=(c[0], q * (y0 + .028 * s), c[2])))
         out += X.pin("CYLINDER PIN", c, y0 + .052 * s, .045 * s, 1, 250)
         for q in BOTH:                                                # lamps' and rails' small lugs: lifting eyes on its top
-            out += few(X.slab("LIFTING EYE", "body", rounded(scaled([(4.28, .690), (4.46, .625), (4.44, .700), (4.36, .735)], kx, s), .02 * s, 2), SIDE, q * h * .30 - .008, q * h * .30 + .008, 0, holes=[X.circle(*scaled([(4.375, .692)], kx, s)[0], .017 * s, 10)]))
+            e = rounded(scaled([(4.24, .700), (4.46, .620), (4.455, .725), (4.36, .775)], kx, s), [0, 0, .035 * s, .045 * s], 4)
+            out += few(X.slab("LIFTING EYE", "body", e, SIDE, q * h * .30 - .010 * s, q * h * .30 + .010 * s, .003, seg=1, holes=[X.circle(*scaled([(4.385, .718)], kx, s)[0], .021 * s, 16)]))
+            g = scaled([(4.215, .7155), (4.30, .686), (4.48, .619)], kx, s)
+            g[:, 1] = np.interp(g[:, 0], top[:, 0], top[:, 1])
+            out += [p for d in BOTH for p in X.bead(g, q * h * .30 + d * .010 * s, 1, d, .011 * s)]
     else:
         c = A(STICK_RAM)
         out.append(X.slab("CYLINDER EAR", "body", scaled([(2.55, 1.30), (3.06, 1.345), (3.23, 1.29), (3.22, 1.09)], kx, s), SIDE, -.10 * s, .10 * s, 0))
     m = Model(out)
     m.far = [plate("BOOM", "body", np.concatenate([scaled(LOW[::4], kx, s), scaled(NOSE[2:9:3], kx, s), scaled(TOP[::-4], kx, s)]), SIDE, -w / 2, w / 2, 0)]
     return m
+
+
+def greased_boom(kx, s, h, lip, low, top) -> list:
+    """On the boom's left side: the block it is greased at, from which thin pipes run to the pins one cannot reach."""
+    y = h - lip
+    z_ = lambda P, x: float(np.interp(x * kx, P[:, 0], P[:, 1]))      # noqa: E731
+    at = np.array([1.24 * kx, y, .655 * s])
+    out = X.grease_block(at, (0, 1, 0), 4, (.86, 0, .51))
+    a = np.array([.51, 0, -.86])                                      # out of its lower edge
+    y0 = y + .0055
+    p0 = [at + np.array([.86, 0, .51]) * (i - 1.5) * .022 + a * .016 + [0, .012, 0] for i in range(4)]
+    run = lambda xs, P, d: [(x * kx, y0, z_(P, x) + d * s) for x in xs]      # noqa: E731
+    # to the boom's cylinders; to the stick's pin along the lower edge; to the foot of the stick's cylinder along the upper one
+    L1 = [p0[3], p0[3] + a * .03, (1.72 * kx, y0, z_(low, 1.72) + .130 * s), (2.02 * kx, y0, .870 * s), (2.16 * kx, y0 + .005 * s, .905 * s)]
+    L2 = [p0[2], p0[2] + a * .05, *run(np.arange(1.62, 5.02, .28), low, .072), (5.06 * kx, y0, .062 * s), (5.17 * kx, h + .009 * s, .040 * s), (5.592 * kx, h + .009 * s, -.004 * s)]
+    clips = [((x * kx, y, z_(low, x) + .072 * s), (0, 1, 0)) for x in (1.90, 2.46, 3.02, 3.58, 4.14, 4.70)]
+    L3 = [p0[0], p0[0] + a * .025, (1.10 * kx, y0, .640 * s), (1.10 * kx, y0, z_(top, 1.10) - .085 * s), *run((1.35, 1.6, 1.9, 2.2, 2.5, 2.72), top, -.085), (2.96 * kx, y0, z_(top, 2.96) - .06 * s), (3.05 * kx, y0, z_(top, 3.05) - .038 * s)]
+    clips3 = [((x * kx, y, z_(top, x) - .085 * s), (0, 1, 0)) for x in (1.46, 2.02, 2.55)]
+    out += X.thin_line(L1, .004, .03) + X.thin_line(L2, .004, .03, clips) + X.thin_line(L3, .004, .03, clips3)
+    return out
 
 
 def boom_two(v):
@@ -362,7 +391,7 @@ def A3(L, s, x, z) -> np.ndarray:
 def short_hose(pts, r) -> list:
     """A hose that begins and ends on the same piece."""
     P = K.through(np.array(pts), pick(.03, .09, .3))
-    out = [tube("HOSE", "hose", P, r, pick(9, 4, 3))]
+    out = [tube("HOSE", "hose", P, r, pick(9, 4, 3)), *X.sleeve(P, r, .22, .78)]
     for a, c in ((P[0], P[1]), (P[-1], P[-2])):
         e = (c - a) / np.linalg.norm(c - a)
         out += few(tube("HOSE END", "zinc", [a - e * r * .9, a + e * r * 2.6], r * 1.35, 8))
@@ -395,9 +424,20 @@ def stick_lines(v):
         y = q * (h - lip + .001)
         x, z = on(1.80), .092 * s
         out += [rbox("VALVE BLOCK", "blackpaint", (.100 * s, .050 * s, .072 * s), (x, y + q * .025 * s, z), .004, pick(1, 0, 0)), X.slab("VALVE BLOCK", "body", rounded([(x - .075 * s, z - .055 * s), (x + .080 * s, z - .055 * s), (x + .080 * s, z + .055 * s), (x - .075 * s, z + .055 * s)], .015, 2), SIDE, *sorted((y, y + q * .006)), 0)]
-        for dz in (-.020, .020):                                      # two couplings with their caps, hanging down along it
-            a = np.array([x + .050 * s, y + q * .027 * s, z + dz * s])
-            out += [tube("COUPLING", "zinc", [a, a + [.040 * s, 0, 0], a + [.041 * s, 0, 0], a + [.075 * s, 0, 0]], [.0125 * s, .0125 * s, .0155 * s, .0155 * s], pick(10, 6, 3)), tube("COUPLING", "rubber", [a + [.075 * s, 0, 0], a + [.092 * s, 0, 0]], .0165 * s, pick(10, 5, 3))]
+        big = np.array([x + .050 * s, y + q * .030 * s, z])           # for a hammer: a ball valve with its handle, the coupling with its cap on a chain
+        k_, u = pick(12, 6, 3), 1.25 * s
+        out += [tube("TAP", "zinc", [big, big + [.030 * u, 0, 0]], .015 * u, 6), rbox("TAP", "zinc", (.046 * u, .040 * u, .040 * u), big + [.050 * u, 0, 0], .004 if X.K.close() else 0, pick(1, 0, 0)), tube("COUPLING", "zinc", [big + [.070 * u, 0, 0], big + [.105 * u, 0, 0], big + [.106 * u, 0, 0], big + [.140 * u, 0, 0]], [.015 * u, .015 * u, .020 * u, .020 * u], k_),
+                tube("COUPLING", "lens_red" if q > 0 else "lit_blue", [big + [.140 * u, 0, 0], big + [.162 * u, 0, 0]], .0215 * u, k_)]
+        out += few(tube("TAP", "zinc", [big + [.050 * u, q * .018 * u, 0], big + [.050 * u, q * .034 * u, 0]], .006 * u, 6), *[p for p in X.screw(big + [.050 * u, q * .037 * u, 0], (0, q, 0), .010 * u, "zinc", washer=False)],
+                   X.slab("TAP HANDLE", "gasred" if "gasred" in K.looks() else "lens_red", rounded([(-.012 * u, -.010 * u), (.110 * u, -.008 * u), (.110 * u, .008 * u), (-.012 * u, .010 * u)], .006 * u, 3), K.FLAT, 0, .004 * u, .001, seg=1).moved(*K.against(big + [.050 * u, q * .032 * u, 0], (0, q, 0), (0, 0, 1))),
+                   tube("COUPLING", "zinc", K.through(np.array([big + [.150 * u, q * .018 * u, -.012 * u], big + [.120 * u, q * .022 * u, -.045 * u], big + [.060 * u, q * .016 * u, -.040 * u], big + [.020 * u, q * .010 * u, -.012 * u]]), .02), .0016 * u, 3))
+        if q > 0:                                                     # for a rotator: two small ones above it
+            for dz in (.050, .078):
+                a = np.array([x + .010 * s, y + q * .018 * s, z + dz * s])
+                out += [tube("COUPLING", "zinc", [a, a + [.050 * s, 0, 0], a + [.051 * s, 0, 0], a + [.080 * s, 0, 0]], [.0085 * s, .0085 * s, .012 * s, .012 * s], pick(10, 5, 3)), tube("COUPLING", "rubber", [a + [.080 * s, 0, 0], a + [.094 * s, 0, 0]], .0128 * s, pick(10, 5, 3))]
+                out += X.pipe([a + [.004 * s, 0, 0], (on(1.60), y + q * .014 * s, z + (dz + .016) * s), (on(1.30), y + q * .014 * s, z + (dz + .034) * s), (.62 * s, y + q * .014 * s, z + (dz + .080) * s), (.52 * s, y + q * .014 * s, z + (dz + .150) * s)], .0065 * s, .04 * s)
+            for k_ in (.90, 1.36):
+                out += X.clamp((on(k_), y, z + (.064 + .034 + (1.30 - k_) * .068) * s), (0, q, 0), (1, 0, -.06), 2, .028 * s, .0065 * s)
         if q < 0:                                                     # the pipe on its right side, from the block the hose comes to
             out += X.pipe([(.445 * s, y + q * .044 * s, .195 * s), (.445 * s, y + q * .044 * s, .150 * s), (.62 * s, y + q * .026 * s, .150 * s), (on(1.55), y + q * .022 * s, .110 * s), (on(1.75), y + q * .022 * s, .095 * s)], .012 * s, .04 * s)
             for k in (.80, 1.40):
@@ -436,6 +476,9 @@ def stick(v):
             y1 = h + .010 * s if c is STICK_EAR else h - .001
             prof = [(0, y0), (r0 * s, y0), (r0 * s, y1 - .005 * s), ((r0 - .006) * s, y1), (0, y1)]
             out.append(X.turned("STICK BOSS", "body", prof if q > 0 else [(r, -y) for r, y in prof[::-1]], pick(30, 12, 6)).moved(t=(c[0] * s, 0, c[1] * s)))
+            out += X.ring_weld((c[0] * s, 0, c[1] * s), r0 * s, q * (y0 + (.002 if c is STICK_EAR else .001)), q, .009 * s)
+        out += X.ring_weld((L - .44 * s, 0, .043 * s), .074 * s, q * (h - .010 * s), q, .008 * s) if s > .5 else []
+        out += X.seam((L - .30 * s, .120 * s), (L - .30 * s, -.080 * s), q * (h - .010 * s), q, .007 * s)
         for f in (.72, 2.09):
             z = [float(np.interp(on(f), T[:, 0], T[:, 1])), float(np.interp(on(f), F[:, 0], F[:, 1]))]
             out += X.seam((on(f), z[0] - .02 * s), (on(f) + .012 * s, z[1] + .02 * s), q * (h - lip), q, .007 * s)
@@ -449,6 +492,14 @@ def stick(v):
     y0 = .070 * .9 * s + .004
     out += ear("CYLINDER EAR", e, y0, .025 * s)
     out += X.pin("CYLINDER PIN", (cx, 0, cz), y0 + .040 * s, .040 * s, 1, 300)
+    if s > .4:                                                        # an eye to lift it by, on its back
+        x0, w0 = on(1.32), .085 * s
+        o = rounded([(x0 - w0, zz(x0 - w0) - .003), (x0 + w0, zz(x0 + w0) - .003), (x0 + .045 * s, zz(x0) + .085 * s), (x0 - .035 * s, zz(x0) + .092 * s)], [0, 0, .04 * s, .04 * s], 5)
+        out += few(X.slab("LIFTING EYE", "body", o, SIDE, -.010 * s, .010 * s, .003, seg=1, holes=[X.circle(x0 + .003 * s, zz(x0) + .050 * s, .021 * s, 16)]))
+        out += [p for d in BOTH for p in X.bead([(x0 + g * w0 * 1.08, zz(x0 + g * w0 * 1.08)) for g in (-1, 0, 1)], d * .010 * s, 1, d, .011 * s)]
+    for d in BOTH:                                                    # the welds of the cylinder's ears
+        g = [(x_, zz(x_)) for x_ in np.linspace(cx - .30 * s, cx + .125 * s, 6)]
+        out += X.bead(g, d * (y0 + .025 * s), 1, d, .012 * s)
     # its tip: a cast eye wider than the box, the rocker's eye through it
     tip = rounded([(L - .30 * s, .128 * s), (L - .06 * s, .086 * s), (L + .075 * s, .060 * s), (L + .075 * s, -.060 * s), (L - .06 * s, -.084 * s), (L - .30 * s, -.086 * s)], [0, .06 * s, .055 * s, .055 * s, .06 * s, 0], pick(7, 3, 1))
     out.append(X.slab("STICK TIP", "body", tip, SIDE, -h + .010 * s, h - .010 * s, .008 * s))
@@ -466,8 +517,15 @@ def stick(v):
         if q > 0:
             for x in (.80, 1.40):
                 out += X.clamp((on(x), y, (.150 - (x - .62) * .040 / .93) * s), (0, q, 0), (1, 0, -.04), 1, .03, .012 * s)
-        for i in range(4) if q > 0 else ():                           # grease points in a row
-            out += few(X.revolve("GREASE NIPPLE", "brass", [(0, .015), (.003, .014), (.0045, .009), (.0033, .006), (.0055, .004), (.0055, 0)], 8, "z").moved(K._turn((0, q, 0)), ((.30 + .03 * i) * s, y, .02 * s)))
+        if q > 0 and X.K.close() and s > .4:                          # the block it is greased at, its lines to the pins at the tip and to the one at 0
+            c, y1 = np.array([.36 * s, q * (h - lip), .015 * s]), h - lip + .0055
+            out += X.grease_block(c, (0, 1, 0), 4, (1.0, 0, 0))
+            p0 = [c + [(i - 1.5) * .022, .012, -.016] for i in range(4)]
+            z1, z2 = -.050 * s, -.072 * s
+            clips = [(( on(x), h - lip, z1 - .011 * s), (0, 1, 0)) for x in (.80, 1.32, 1.62, 2.02)]
+            out += X.thin_line([p0[2], (p0[2][0], y1, -.03 * s), (p0[2][0] + .05 * s, y1, z1), (L - .62 * s, y1, z1), (L - .52 * s, y1 + .002, -.020 * s), (L - .515 * s, y1 + .002, .020 * s)], .004, .02, clips)
+            out += X.thin_line([p0[1], (p0[1][0], y1, -.05 * s), (p0[1][0] + .05 * s, y1, z2), (L - .40 * s, y1, z2 * .92), (L - .28 * s, h - .004 * s, -.052 * s), (L - .083 * s, h - .004 * s, -.030 * s)], .004, .02)
+            out += X.thin_line([p0[0], (p0[0][0], y1, -.03 * s), (p0[0][0] - .03 * s, y1, -.045 * s), (.205 * s, y1, -.045 * s), (.168 * s, y1, -.030 * s)], .004, .015)
     m = Model(out)
     m.far = [plate("STICK", "body", np.concatenate([P(TAIL)[2:4], P(BACK)[[2]], [(L, 0)], P(FACE)[[4]]]), SIDE, -h, h, 0)]
     return m

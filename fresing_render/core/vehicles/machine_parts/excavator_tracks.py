@@ -68,7 +68,11 @@ def shoe(p, w, k, rubber) -> list:
     out = [X.slab("TRACK SHOE", "castiron", o, SIDE, -w / 2, w / 2, 0)]
     for x in (c - .034 * k, c + .046 * k):
         for y in (-.085 * k, .085 * k):
-            out += few(X.screw((x, y, z1), (0, 0, 1), .0145 * k, "castiron", washer=False))
+            out += few(X.screw((x, y, z1), (0, 0, 1), .0185 * k, "worn", washer=False))
+    if X.K.close():                                                   # two holes in its middle: the sprocket's teeth press the mud out through them
+        q = lambda x0, x1, y0, y1: [(x0, y0, z1 + .0007), (x1, y0 + .006 * k * (1 if y0 < 0 else 1), z1 + .0007), (x1, y1 - .006 * k, z1 + .0007), (x0, y1, z1 + .0007)]      # noqa: E731
+        V = np.array([p_ for y0 in (-.050 * k, .010 * k) for p_ in q(c - .026 * k, c - .010 * k, y0, y0 + .040 * k)])
+        out.append(X.K.part("TRACK SHOE", "dark", V, np.array([(0, 1, 2), (0, 2, 3), (4, 5, 6), (4, 6, 7)]), 20))
     return out
 
 
@@ -82,6 +86,7 @@ def link(p, k) -> list:
         o = np.concatenate([a, [(.03 * k, -h), (p - .035 * k, -h), (p - .012 * k, -h * .8)], X.arc(p, 0, .031 * k, -90, 90, n), [(p - .012 * k, h * .85), (p - .03 * k, h * .92), (.03 * k, h * .92)]]) if X.K.close() else [(-.03 * k, -.03 * k), (.03 * k, -h), (p - .03 * k, -h), (p + .03 * k, -.02 * k), (p, h * .9), (0, h * .9)]
         y0 = .070 * k
         out.append(X.slab("TRACK LINK", "chain", o, SIDE, *sorted((q * y0, q * (y0 + .036 * k))), 0))
+        out += few(X.slab("TRACK PIN", "worn", X.circle(0, 0, .017 * k, 7), SIDE, *sorted((q * (y0 + .034 * k), q * (y0 + .0395 * k))), 0))      # (its end, pressed into the bar)
     if X.near():
         out.append(tube("TRACK BUSH", "worn", [(0, -.110 * k, 0), (0, .110 * k, 0)], .024 * k, pick(7, 4, 3)))
     return out
@@ -130,7 +135,7 @@ def base(v):
     L, r, w, y, k = size(v)
     (cx, _cy, zr), out = v.ring, []
     f = lambda q: q / 3.66 * L                                        # noqa: E731    a place along the machine
-    mat, dark = "chassis", "castiron"
+    mat, dark = "undergrey", "castiron"
     # ---- a track's frame: a box whose top slopes off to both sides, so that mud slides down
     a, b = f(-3.25), f(-.36)
     half, lo, hi = .165 * k, .255 * k, .615 * k
@@ -182,7 +187,7 @@ def base(v):
         turn, step = math.atan2(mid[1] - r, mid[0] + L), 2 * math.pi / 20
         o = []
         for i in range(20):
-            for d, q in ((-.50, R - .026 * k), (-.30, R - .024 * k), (-.13, R + .020 * k), (0, R + .026 * k), (.13, R + .020 * k), (.30, R - .024 * k)) if X.K.close() else ((-.5, R - .026 * k), (0, R + .024 * k)):
+            for d, q in ((-.50, R - .026 * k), (-.30, R - .024 * k), (-.12, R + .030 * k), (0, R + .037 * k), (.12, R + .030 * k), (.30, R - .024 * k)) if X.K.close() else ((-.5, R - .026 * k), (0, R + .024 * k)):
                 t = turn + (i + .5 + d) * step
                 o.append((q * math.cos(t) - L, r + q * math.sin(t)))
         one.append(X.slab("SPROCKET", "chain", o, SIDE, y - .030 * k, y + .030 * k, 0))
@@ -216,6 +221,8 @@ def base(v):
             one += [rbox("STEP", mat, (.012 * k, .098 * k, .050 * k), (x, y + half + .049 * k, .462 * k), .002, 1) for x in (x0 + .006 * k, x1 - .006 * k)]
         one += few(X.slab("TENSIONER COVER", mat, rounded([(f(-1.03), .335 * k), (f(-.91), .335 * k), (f(-.91), .425 * k), (f(-1.03), .425 * k)], .025 * k, 5), SIDE, y + half - .001, y + half + .006 * k, .002, seg=1),
                    *(X.screw((f(x), y + half + .006 * k, z * k), (0, 1, 0), .010, "zinc") for x, z in ((-1.012, .38), (-.928, .38))))
+    if X.K.close():
+        one += dressed(f, L, r, y, k, half, lo, hi, a, b, cx)
     out += one + [p.mirrored() for p in one]
     # ---- the body between: a drum under the ring, four legs to the frames
     z0, z1 = .485 * k, .775 * k
@@ -233,9 +240,84 @@ def base(v):
         for i in range(36):
             t = i * math.pi / 18
             out += few(X.screw((cx + .588 * k * math.cos(t), .588 * k * math.sin(t), .900 * k), (0, 0, -1), .016, "castiron", washer=False))
+        if X.K.close():
+            out += middle(cx, L, r, y, k, z0, z1, yi, zt)
     m = Model(out)
     m.boxes = [((1.8 * k, 2 * yi, z1 - z0), (cx, 0, (z0 + z1) / 2))]
     return m
+
+
+def dressed(f, L, r, y, k, half, lo, hi, a, b, cx) -> list:
+    """What one sees of a left track's frame from close by: its welds, the bolts of the rollers, the grease valve of the tensioner, holes the mud falls out of,
+    the motor's cover and hoses on the inside."""
+    out, mat = [], "greyweld"
+    # the end plates are welded round, the slopes along their lower edge
+    for x, d in ((a + .012, 1), (b - .012, -1)):
+        sec = np.array([(-half, lo), (-half, hi - .115 * k), (-.045 * k, hi), (.045 * k, hi), (half, hi - .115 * k), (half, lo)])
+        n = np.array([(-1, 0), (-.8, .6), (-.4, .92), (.4, .92), (.8, .6), (1, 0)])
+        out += X.fillet(np.stack([np.full(6, x), y + sec[:, 0], sec[:, 1]], 1), np.stack([0 * n[:, 0], n[:, 0], n[:, 1]], 1), (d, 0, 0), .010 * k, mat)
+    yo = y + half
+    # the guards under it: a weld along their upper edge; the rollers' collars, two bolts each
+    for x in (-1.20, -2.46):
+        out += X.fillet([(f(x) - .20 * k, yo + .001, lo + .006 * k), (f(x), yo + .001, lo + .006 * k), (f(x) + .20 * k, yo + .001, lo + .006 * k)], (0, 0, 1), (0, 1, 0), .012 * k, mat)
+    for x in (-.50, -.78, -1.62, -2.04, -2.87, -3.17):
+        for d in (-.046, .046):
+            out += X.screw((f(x) + d * k, y + .160 * k, lo - .012 * k), (0, 1, 0), .013 * k, "castiron", washer=False)
+    # holes in the frame's side that let the mud out, their rims a welded ring
+    for x in (-1.70, -2.06, -2.30):
+        o = rounded([(f(x) - .085 * k, .325 * k), (f(x) + .085 * k, .325 * k), (f(x) + .085 * k, .405 * k), (f(x) - .085 * k, .405 * k)], .0395 * k, 7)
+        out += [X.slab("MUD HOLE", "dark", X.K.grown(o, -.008 * k), SIDE, yo - .001, yo + .0008, 0), X.slab("MUD HOLE", "undergrey", o, SIDE, yo - .001, yo + .007 * k, .002, seg=1, holes=[X.K.grown(o, -.010 * k)])]
+        out += X.round_weld(o, yo, 1, .007 * k, mat)
+    # the valve the chain is tightened with, in the round hole of its cover
+    c = (f(-.97), yo + .006 * k, .38 * k)
+    out += [X.turned("TENSIONER", "dark", [(0, 0), (.030 * k, 0), (.030 * k, .0012), (0, .0012)], 18).moved(t=c), X.turned("TENSIONER", "undergrey", [(.028 * k, 0), (.036 * k, 0), (.036 * k, .004 * k), (.028 * k, .004 * k)], 18).moved(t=c),
+            X.slab("TENSIONER", "zinc", X.circle(c[0], c[2], .016 * k, 6), SIDE, c[1], c[1] + .010 * k, .001, seg=1), *X.nipple((c[0], c[1] + .009 * k, c[2]), (0, 1, 0), 1.4 * k)]
+    # inside: a bolted cover over the motor's back, its hoses and the plate that guards them
+    ym = y - .26 * k
+    out.append(X.turned("TRACK MOTOR", "undergrey", [(0, -.030 * k), (.070 * k, -.030 * k), (.082 * k, -.018 * k), (.082 * k, 0), (0, 0)], 20).moved(t=(-L, ym, r)))
+    for i in range(6):
+        t = i * math.pi / 3 + .3
+        out += X.screw((-L + .108 * k * math.cos(t), ym + .017 * k, r + .108 * k * math.sin(t)), (0, -1, 0), .013 * k, "zinc", washer=False)
+    for i, (dx, dz) in enumerate(((.045, .040), (.045, -.035), (-.010, .060))):
+        P = X.K.through(np.array([(-L + dx * k, ym - .030 * k, r + dz * k), (-L + dx * k + .04 * k, ym - .075 * k, r + dz * k), (-L + .30 * k, y - half - (.050 + .028 * i) * k, r + dz * k * .6), (-L + .62 * k, y - half - (.040 + .034 * i) * k, (.44 - .02 * i) * k),
+                                  (cx - .66 * k, (.52 - .07 * i) * k, (.452 - .004 * i) * k), (cx - .34 * k, (.17 - .055 * i) * k, .445 * k), (cx - .16 * k, (.09 - .04 * i) * k, .455 * k)]), .05)
+        q = (.015 if i < 2 else .010) * k
+        out += [tube("TRAVEL HOSE", "hose", P, q, 8), tube("HOSE END", "zinc", [P[0] + [0, .006 * k, 0], P[0] - [0, .030 * k, 0]], q * 1.45, 6)] + (X.sleeve(P, q, .10, .42) if i < 2 else [])
+    out += X.put(X.cover_plate(.30 * k, .24 * k, .010 * k, .03 * k, "undergrey", (2, 2), .018), (-L + .34 * k, y - half - .001, .50 * k), (0, -1, 0))
+    # the welds of the legs on the frame's inner side
+    for d in BOTH:
+        x0, x1 = cx + d * .61 * k, cx + d * 1.11 * k
+        o = np.array([(x0, .502 * k), (x1, .502 * k), (x1, .640 * k), (x0, .660 * k)])
+        yy = y - half
+        out += X.round_weld(rounded(o, .02 * k, 2), yy, -1, .016 * k, mat)
+    # a lashing eye at its rear, a rib under each step
+    out += [X.slab("LASHING EYE", "undergrey", rounded([(a + .02, lo + .02 * k), (a + .02, lo - .055 * k), (a + .15 * k, lo - .055 * k), (a + .20 * k, lo + .02 * k)], .02 * k, 3), SIDE, y + .09 * k, y + .112 * k, .003, seg=1, holes=[X.circle(a + .080 * k, lo - .018 * k, .019 * k, 12)])]
+    return out
+
+
+def middle(cx, L, r, y, k, z0, z1, yi, zt) -> list:
+    """Between the tracks: the seal and the bolts of the ring, below the swivel in its opening, the covers bolted under it."""
+    out = [X.revolve("RING SEAL", "rubber", [(.606 * k, .9465 * k), (.626 * k, .9440 * k), (.632 * k, .9500 * k), (.627 * k, .9590 * k), (.606 * k, .9590 * k)], 48, "z", 50).moved(t=(cx, 0, 0))]
+    for i in range(28):                                               # up through the outer ring into the turning frame
+        t = (i + .5) * 2 * math.pi / 28
+        out += X.screw((cx + .649 * k * math.cos(t), .649 * k * math.sin(t), zt - .030 * k), (0, 0, -1), .016 * k, "castiron", washer=False)
+    for t in (40, 140, 220, 320):
+        c, e = math.cos(math.radians(t)), math.sin(math.radians(t))
+        out += X.nipple((cx + .613 * k * c, .613 * k * e, .922 * k), (c, e, 0), 1.3 * k)
+    n = 40                                                             # where the ring's foot stands on the body
+    a = np.arange(n) * 2 * math.pi / n
+    out += X.fillet(np.stack([cx + .585 * k * np.cos(a), .585 * k * np.sin(a), 0 * a + z1 - .001], 1), np.stack([np.cos(a), np.sin(a), 0 * a], 1), (0, 0, 1), .013 * k, "greyweld", True)
+    # from below: the opening, the swivel with its ports, the plates
+    down = lambda ps, x, y_: X.put(ps, (x, y_, z0 + .0005), (0, 0, -1), (1, 0, 0))      # noqa: E731
+    out += down([X.slab("SWIVEL", "dark", X.circle(0, 0, .205 * k, 28), X.K.FLAT, 0, .0015, 0), X.slab("UNDERCARRIAGE", "undergrey", X.circle(0, 0, .225 * k, 28), X.K.FLAT, 0, .010 * k, .002, seg=1, holes=[X.circle(0, 0, .200 * k, 28)])], cx, 0)
+    out.append(X.revolve("SWIVEL", "blackpaint", [(0, z0 - .052 * k), (.070 * k, z0 - .052 * k), (.082 * k, z0 - .042 * k), (.082 * k, z0 - .018 * k), (.125 * k, z0 - .014 * k), (.125 * k, z0 + .01), (0, z0 + .01)], 24, "z").moved(t=(cx, 0, 0)))
+    for i in range(6):
+        t = i * math.pi / 3 + .5
+        out += X.screw((cx + .108 * k * math.cos(t), .108 * k * math.sin(t), z0 - .014 * k), (0, 0, -1), .013 * k, "zinc", washer=False)
+    for d in BOTH:
+        out += down(X.cover_plate(.30 * k, .34 * k, .008 * k, .03 * k, "undergrey", (3, 3), .016), cx + d * .40 * k, 0)
+    del L, r, y, yi
+    return out
 
 
 def legs(cx, k, z0, z1, yi, R) -> list:
@@ -248,12 +330,10 @@ def legs(cx, k, z0, z1, yi, R) -> list:
     # its section across: flat under the ring, down to the frames
     s = rounded([(-yi, .50 * k), (-.66 * k, z0), (.66 * k, z0), (yi, .50 * k), (yi, .672 * k), (.64 * k, z1), (-.64 * k, z1), (-yi, .672 * k)], [0, .15 * k, .15 * k, 0, 0, .16 * k, .16 * k, 0], n)
     M = X.prism(X.cross(o), TOP, 0, 2) ^ X.prism(X.cross(s), FRONT, cx - 3, cx + 3)
-    out = [solid("UNDERCARRIAGE", "chassis", M, 30)]
+    out = [solid("UNDERCARRIAGE", "undergrey", M, 30)]
     if X.K.close():
-        e = X.lean(o[: len(o)])
-        del e
         for sx in BOTH:                                               # an eye to lash it down at the front and the rear, the cover plate below
-            out.append(X.slab("TOW EYE", "chassis", rounded([(cx + sx * .50 * k, -.10 * k), (cx + sx * .76 * k, -.08 * k), (cx + sx * .76 * k, .08 * k), (cx + sx * .50 * k, .10 * k)], .05 * k, 6), TOP, z0 + .10 * k, z0 + .14 * k, .006, seg=1, holes=[X.circle(cx + sx * .69 * k, 0, .034 * k, 14)]))
+            out.append(X.slab("TOW EYE", "undergrey", rounded([(cx + sx * .50 * k, -.10 * k), (cx + sx * .76 * k, -.08 * k), (cx + sx * .76 * k, .08 * k), (cx + sx * .50 * k, .10 * k)], .05 * k, 6), TOP, z0 + .10 * k, z0 + .14 * k, .006, seg=1, holes=[X.circle(cx + sx * .69 * k, 0, .034 * k, 14)]))
     return out
 
 
