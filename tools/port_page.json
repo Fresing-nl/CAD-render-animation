@@ -143,17 +143,22 @@
     [
      "Length over all, boom down",
      "12.29 m",
-     "12.2 m"
+     "12.43 m"
     ],
     [
      "Height, boom down",
      "4.66 m",
-     "4.66 m"
+     "4.67 m"
     ],
     [
-     "Highest point, boom up",
+     "Highest point, boom up and out",
      "18.9 m",
-     "18.9 m"
+     "19.2 m"
+    ],
+    [
+     "Width over the front wheels",
+     "4.19 m",
+     "4.23 m"
     ],
     [
      "Boom angle",
@@ -626,9 +631,9 @@
    ],
    "table": [
     [
-     "Length",
+     "Length, without hook and tow jaw",
      "5.60 m",
-     "5.60 m"
+     "5.66 m"
     ],
     [
      "Width",

@@ -122,7 +122,7 @@ def skin(v, L, xs, zs, half, hood, arch):
     """The large skin: the hood over the rear wheels (its outline from above) and the side between the wheels, one solid; ``xs`` = (tail, before the rear wheel,
     the side's front end), ``zs`` = (sill, over the rear wheel, hood)."""
     (x0, xa, x1), (z0, za, z1) = xs, zs
-    n, g = pick(18 if L.crown > .1 else 14, 8 if L.crown > .1 else 5, 1), pick(14 if L.crown > .1 else 8, 6 if L.crown > .1 else 3, 1)
+    n, g = pick(18 if L.crown > .1 else 14, 10 if L.crown > .1 else 7, 1), pick(14 if L.crown > .1 else 8, 8 if L.crown > .1 else 6, 1)
     cut = L.cut
     o = [(xa + .5, -half), (xa + .5, half), (x0 + cut, half), (x0, half - cut * 1.15), (x0, -half + cut * 1.15), (x0 + cut, -half)]
     rr = [0, 0, L.corner * 1.6, L.corner, L.corner, L.corner * 1.6]
@@ -429,7 +429,7 @@ def truck(L):
     return make
 
 
-LIMITS = (43000, 9600, 1600)            # from afar too it is a frame of many large pieces
+LIMITS = (43000, 11500, 1600)            # from afar too it is a frame of many large pieces
 FACTS = (*SIZES, "n", "lifts", "top")
 MODULES = (Body("port_reach", "Of today, plain faces", reach(NOW), weight=5, budget=LIMITS, asks=FACTS), Body("port_reach_old", "Of the nineties, round hood", reach(OLD), weight=1, budget=LIMITS, asks=FACTS),
            Body("port_truck", "Large truck of today, plain faces", truck(NOW_T), weight=5, budget=LIMITS, asks=FACTS), Body("port_truck_old", "Large truck of the nineties, round hood", truck(OLD_T), weight=2, budget=LIMITS, asks=FACTS))
