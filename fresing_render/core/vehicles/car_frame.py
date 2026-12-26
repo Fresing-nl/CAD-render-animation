@@ -9,6 +9,7 @@ from typing import Callable, Optional
 import numpy as np
 
 from . import car_kit as K, kit, slots as SL
+from .car_slots import slots_of
 from .kit import Axle
 from .modular import Clash, Frame, Module, Piece, Shelf, Values, first, joined, plain_number, small, strange, values
 from .spec import Design, Field, Option, Size
@@ -51,7 +52,7 @@ class Thing(Module):
 def car(i: str, label: str, c: K.Car, **more) -> CarType:
     """A type from its table."""
     K_ = dict(rims=(c.rim, *(r for r in ("alloy", "five", "steel") if r != c.rim)))
-    return CarType(i, label, lambda v: K.make_of(c, v), car=c, distant=lambda v: K.distant_of(c, v), hinges=K.hinges_of(c), stands=opened, **{**K_, **more})
+    return CarType(i, label, lambda v: K.make_of(c, v), car=c, distant=lambda v: K.distant_of(c, v), hinges=K.hinges_of(c), stands=opened, slots=slots_of(c, ("car", "old" if c.old else "now")), **{**K_, **more})
 
 
 def opened(v) -> dict:
@@ -116,7 +117,7 @@ class Layout:
         self.c = c = t.car
         self.form = _form(t.id)
         self.parts = SL.Fits(self, t, self.shell_values(), SHELF)
-        self.rear, self.front = round(float(self.form.rear), 4), round(float(self.form.front), 4)
+        self.rear, self.front = self.c.more.get("ends", (round(float(self.form.rear), 4), round(float(self.form.front), 4)))        # (``ends``: bumpers that stand out)
         self.top = round(float(self.form.top) + c.ride, 4)
         self.axle_z = round(c.tyre[0] - .012, 4)                       # (it stands on a flattened tyre)
         self.things = [m for m in (module("thing", i) for i in (self.one("sign"), self.one("on_roof"), self.one("tow"))) if m]
@@ -193,7 +194,10 @@ def _roof(i: str) -> tuple:
     a, b = f.cabin
     xs = np.linspace(a - .05, b + .10, 25)
     mid = K.f_z(f, xs, np.zeros(25))
-    y = c.more.get("bar_y", float(max(q[0] for q in c.screen if q[1] > f.top - .10)) - .02 if not c.rails else c.more.get("rail_y", .55))
+    ys = np.linspace(.35, .75, 41)                                      # a foot stands where the roof has come down a hand from its middle
+    q = K.f_z(f, np.full(41, a - .55), ys)
+    low = q < float(K.f_z(f, [a - .55], [0.0])[0]) - .062
+    y = c.more.get("rail_y", .56) if c.rails else float(ys[np.argmax(low)] if low.any() else ys[-1])
     edge = K.f_z(f, xs, np.full(25, y))
     return plain_number(np.stack([xs, mid], 1).tolist()), plain_number(np.stack([xs, np.full(25, y), edge], 1).tolist())
 

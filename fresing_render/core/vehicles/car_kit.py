@@ -306,7 +306,10 @@ def make_of(c: Car, v):
         s.sunk("COWL", s.by("roof", q, f.top - lo + .16), .035, "black", "black", (-.25, 0, -1), gap=.003, r=.003)
     # ---- the face
     lamp = cone(c.lamp)
-    s.cut("HEAD LAMP COVER", lamp, "clear", gap=.004, r=.002, depth=.008, lift=-.001)
+    glass = s.cut("HEAD LAMP COVER", lamp, "lens_white" if c.old else "clear", gap=.004, r=.002, depth=.008, lift=-.001)
+    if c.old and glass is not None:                                       # ribbed glass: what one sees of the lamp, dark or lit
+        v.out.remove(glass)
+        v.out += [tagged(q, f"dipped.{k}", "lens") for q, k in zip(halves(glass), "LR")]
     s.sunk("HEAD LAMP", lamp, c.more.get("lamp_deep", .10), "bezel", "bezel", (-1, -.35, 0), .88, cut=False)
     eyes = [circle(y, zz, r + .009, 26 if near else 12) for _k, y, zz, r in c.eyes]
     if near:
@@ -319,7 +322,7 @@ def make_of(c: Car, v):
     for k, o in enumerate(c.grille):
         s.sunk("GRILLE" if k == c.more.get("grille", 0) else "INTAKE", s.by("front", sym(o), .75), .10, "black", "dark", gap=.002, r=.005)
     for k, w, mat in c.more.get("frames", ()):                            # a bright or black edge round an opening
-        s.cut("GRILLE FRAME", s.by("front", grown(sym(c.grille[k]), w), .75), mat, gap=.0015, r=.002, depth=.014, lift=.003)
+        s.cut("GRILLE FRAME" if k == c.more.get("grille", 0) else "INTAKE FRAME", s.by("front", grown(sym(c.grille[k]), w), .75), mat, gap=.0015, r=.002, depth=.014, lift=.003)
     for o in c.vents:
         s.sunk("BUMPER VENT", cone(o, .018), .045, "black", "black", (-1, -.5, 0), .85, gap=.002, r=.005)
     if c.more.get("fog"):                                                 # round fog lamps
@@ -444,6 +447,28 @@ def f_x(f, y, z):
     return a
 
 
+def f_back(f, y, z):
+    """x of the rear at (y, z)."""
+    a, b = np.full(len(y), f.rear + .9), np.full(len(y), f.rear - .1)
+    z = np.broadcast_to(z, len(y))
+    for _ in range(24):
+        m = (a + b) / 2
+        o = f.field(np.stack([m, y, z], 1)) > 0
+        a, b = np.where(o, a, m), np.where(o, m, b)
+    return a
+
+
+def f_side(f, x, z):
+    """y of the left side at (x, z)."""
+    a, b = np.full(len(x), .2), np.full(len(x), f.wide + .1)
+    z = np.broadcast_to(z, len(x))
+    for _ in range(24):
+        m = (a + b) / 2
+        o = f.field(np.stack([x, m, z], 1)) > 0
+        a, b = np.where(o, a, m), np.where(o, m, b)
+    return a
+
+
 def f_z(f, xs, ys):
     """The roof's or the bonnet's height at (x, y), seen from above."""
     xs, ys = np.broadcast_arrays(np.asarray(xs, float), np.asarray(ys, float))
@@ -544,9 +569,11 @@ def face(s, v, c, van):
         b = max(high / 2, .003 if near else .010)
         g = tagged(bar(tag, mat, P - N * back, [(-.006, -b), (.003, -b), (.0045, -.5 * b), (.0045, .5 * b), (.003, b), (-.006, b)], N), nm, "source" if near else "face")
         L.append(g), lamps.append(lamp_over(nm, kind, [g], function=fn))
-    ribbon("drl.L", "daytime", c.drl, .013, .007, "white_lamp")
-    ribbon("position.L", "front_position", c.more.get("position", c.drl[:2] if len(c.drl) == 2 else c.drl[len(c.drl) // 2:]), .006, .014, "white_lamp", tag="POSITION LAMP")
-    ribbon("turn_front.L", "indicator", c.turn, .016, .012, "lens_amber", "left", "INDICATOR")
+    if c.drl:
+        ribbon("drl.L", "daytime", c.drl, .013, .007, "white_lamp")
+    ribbon("position.L", "front_position", c.more.get("position", [(*p[:-1], p[-1] - .011) for p in c.drl]), .006, .007, "white_lamp", tag="POSITION LAMP")
+    if c.turn:
+        ribbon("turn_front.L", "indicator", c.turn, .016, .012, "lens_amber", "left", "INDICATOR")
     v.pair(L, lamps)
     bar_ = c.more.get("slat", [(-.030, -.007), (-.004, -.010), (.003, -.004), (.001, .007), (-.030, .005)])
     for k, zs in c.slats:
@@ -556,7 +583,7 @@ def face(s, v, c, van):
         if near and c.more.get("bright"):
             s.across("GRILLE LINE", c.more["bright"], o, zs[:1], [(-.004, -.002), (.002, -.002), (.002, .002), (-.004, .002)], .004, n=25, short=.004)
     for o in c.grille:
-        s.cooler(sym(o), .085)
+        s.cooler(np.clip(sym(o), [-.52, 0], [.52, 9]), .085)               # (flat: it stays behind the flat of the nose)
     z = c.badge[0]
     P, N = s.line([(0, z)], "front")
     if z and len(P):
@@ -585,9 +612,14 @@ def dressed(s, v, c, van):
     sec = [(-.008, -.010), (.0025, -.009), (.0045, 0), (.0025, .009), (-.008, .010)]
     s.strip("BELT SEAL", c.line or "black", [(x, z + .010) for x, z in belt], sec, "side")
     if c.more.get("glass_line"):                                          # a bright line round the side windows
-        o = np.asarray(grown(c.glass, .004), float)
-        k = int(np.argmin(np.abs(o - belt[0]).sum(1)))
-        s.strip("WINDOW LINE", c.more["glass_line"], np.concatenate([np.roll(o, -k, 0), o[k:k + 1]]) if near else o[::3], [(-.006, -.007), (.002, -.006), (.004, 0), (.002, .006), (-.006, .007)], "side")
+        G = cross(c.glass)
+        for x0, x1, w in c.posts if c.old else ():                        # forty years ago each window had its own
+            if w > .05:
+                G = G - cross(_post(c, x0, x1, w))
+        for o in G.offset(.004, m3.JoinType.Round, 2.0, 24).simplify(.0006).to_polygons():
+            o = np.asarray(o, float)
+            k = int(np.argmin(np.abs(o - belt[0]).sum(1)))
+            s.strip("WINDOW LINE", c.more["glass_line"], np.concatenate([np.roll(o, -k, 0), o[k:k + 1]]) if near else o[::3], [(-.006, -.007), (.002, -.006), (.004, 0), (.002, .006), (-.006, .007)], "side")
     # ---- mirrors
     mx, my, mz = c.mirror
     w, h, d = c.more.get("mirror_size", (.215, .135, .150))
@@ -615,8 +647,13 @@ def dressed(s, v, c, van):
                  [(-.040, -.010), (-.030, -.016), (.030, -.016), (.040, -.010), (.040, .010), (.030, .016), (-.030, .016), (-.040, .010)], np.array([0, 0, 1.0])))
     tree = s.S.bvh.FromPolygons(cap.V.tolist(), cap.T.tolist())
     hits = [q for q in (tree.ray_cast((mx + 1.0, y, cut + .010), (-1, 0, 0)) for y in np.linspace(y0 + .06, y1 - .008, 9 if near else 3)) if q[0] is not None]
-    if len(hits) > 1:
-        g = tagged(bar("MIRROR INDICATOR", "lens_amber" if c.old else "lens_white", [tuple(q[0]) for q in hits], [(-.008, -.006), (.001, -.006), (.002, 0), (.001, .006), (-.008, .006)], [tuple(q[1]) if q[1].x > 0 else tuple(-q[1]) for q in hits]), "turn_mirror.L", "face")
+    if c.old:                                                            # the wing's own amber lamp
+        x, z = c.more["wing_lamp"]
+        P, N = s.line([(x + .022, z), (x - .022, z)], "side")
+        g = tagged(bar("WING LAMP", "lens_amber", P, [(-.004, -.011), (.006, -.010), (.010, 0), (.006, .010), (-.004, .011)], N), "turn_mirror.L", "face")
+        L.append(g), lamps.append(lamp_over("turn_mirror.L", "indicator", [g], (0, 1, 0), function="left"))
+    elif len(hits) > 1:
+        g = tagged(bar("MIRROR INDICATOR", "lens_white", [tuple(q[0]) for q in hits], [(-.008, -.006), (.001, -.006), (.002, 0), (.001, .006), (-.008, .006)], [tuple(q[1]) if q[1].x > 0 else tuple(-q[1]) for q in hits]), "turn_mirror.L", "face")
         L.append(g), lamps.append(lamp_over("turn_mirror.L", "indicator", [g], (1, 0, 0), function="left"))
     v.pair(L, lamps)
     # ---- reflectors behind, a small amber one in front
@@ -645,9 +682,10 @@ def dressed(s, v, c, van):
         P, N = s.line([(0, c.badge[1])], "back")
         out.extend(fr_badge(P[0], N[0], c.badge[2] * .86, v.close))
     zz = c.more.get("stop_high", max(q[1] for q in c.rear_glass) - .022)
-    P, N = s.line([(y, zz) for y in np.linspace(-.17, .17, 9 if near else 2)], "back")
-    p = tagged(bar("HIGH STOP LAMP", "lens_red", P - N * .001, [(-.006, -.007), (.001, -.007), (.002, 0), (.001, .007), (-.006, .007)], N), "stop_high", "face")
-    out.append(p), v.lamps.append(lamp_over("stop_high", "stop", [p], (-1, 0, 0)))
+    if zz:
+        P, N = s.line([(y, zz) for y in np.linspace(-.17, .17, 9 if near else 2)], "back")
+        p = tagged(bar("HIGH STOP LAMP", "lens_red", P - N * .001, [(-.006, -.007), (.001, -.007), (.002, 0), (.001, .007), (-.006, .007)], N), "stop_high", "face")
+        out.append(p), v.lamps.append(lamp_over("stop_high", "stop", [p], (-1, 0, 0)))
     if c.spoiler:
         zz = c.more.get("spoiler_z", max(q[1] for q in c.hatch) - .02)
         P, N = s.line([(y, zz) for y in np.linspace(-c.more.get("spoiler_half", .50), c.more.get("spoiler_half", .50), 25 if near else 5)], "back")
@@ -737,7 +775,7 @@ def below(s, v, c, van):
     """What hangs under a car: floor, subframes, arms, springs, tank or battery, exhaust."""
     out, near, B, wb, z = v.out, v.near, s.B, c.wb, c.tyre[0] - .012
     w = 2 * c.track - .56
-    out += [rbox("UNDERSIDE", "dark", (B.front - B.rear - .34, w, .02), ((B.front + B.rear) / 2, 0, .235), .004, 0),
+    out += [rbox("UNDERSIDE", "dark", (B.front - B.rear - .59, w, .02), ((B.front + B.rear) / 2 + .125, 0, .235), .004, 0),
             rbox("UNDERSIDE", "dark", (wb - 2 * c.arch[0] - .06, 2 * B.wide - .16, .02), (-wb / 2, 0, .205), .004, 0)]
     if not near:
         return
@@ -945,7 +983,8 @@ def wheel_of(v):
     """A left wheel with its middle at 0; ``v`` = level, ``tyre_r``, ``tyre_w``, ``rim_r``, ``rim``."""
     from .van_kit import wheel
     if v.rim == "steel":
-        return wheel(v)
+        from types import SimpleNamespace
+        return wheel(SimpleNamespace(near=v.near, close=v.close, tyre_r=v.tyre_r, tyre_w=v.tyre_w, rim_r=v.rim_r, rim="steel", twin=False))
     r, w, rim = v.tyre_r, v.tyre_w, v.rim_r
     if not v.near:
         b = w / 2
