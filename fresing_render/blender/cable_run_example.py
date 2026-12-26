@@ -18,7 +18,7 @@ KIND = ("LAND", "LAND", "DATA", "LAND", "LAND")
 SHAFT, SEAT = (3.4, 4.9), 2.0
 TOP, FOOT = (-2.05, 6.5), (-5.2, 0.41)
 WIDE = 0.8
-DEPTH = {"WATER": 2.0, "BEACH": 3.0, "GAP": 3.0, "INLAND": 2.2}
+DEPTH = {"WATER": 2.0, "BEACH": 2.4, "GAP": 2.4, "INLAND": 2.2}     # (2.5 m is as deep as its tool goes before the yoke meets the frame)
 COAST = {"along": 200.0, "sea": 110.0, "bars": 0, "slope": 25.0, "width": 70.0, "tide": "HIGH", "land": 140.0, "gap": True, "entrance": False}
 
 
@@ -75,9 +75,9 @@ def line(scene, short: bool = False) -> tuple:
     back = foot - c.belt
     if short:
         P = [(x, back + 22.0), (x, back + 4.0), (x, back - 14.0)]
-        return [*P, (x + 13.0, back - 24.0), (x + 28.0, back - 33.0), (x + 46.0, back - 41.0)], (2,)
+        return [*P, (x + 11.0, back - 27.0), (x + 26.0, back - 41.0), (x + 43.0, back - 52.0)], (2,)
     P = [(x - 20.0, water + 60.0), (x - 13.0, water + 40.0), (x - 6.0, water + 18.0), (x - 1.0, water - 5.0), (x, water - 30.0), (x, foot - 10.0), (x, back + 20.0), (x, back - 24.0)]
-    P += [(x + 24.0, back - 42.0), (x + 51.0, back - 53.0), (x + 82.0, back - 59.0), (x + 106.0, back - 60.0)]
+    P += [(x + 20.0, back - 48.0), (x + 43.0, back - 67.0), (x + 71.0, back - 80.0), (x + 94.0, back - 86.0)]
     return P, (7,)
 
 

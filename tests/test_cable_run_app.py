@@ -243,7 +243,7 @@ def test_the_panel_draws_and_no_row_comes_or_goes(run, monkeypatch):
     R.worked(scene)
     good, head = _drawn(scene, monkeypatch)
     assert "Everything goes through" in good and head and "m" in head[0]
-    assert "Beach" in good and "3.0 m deep" in good
+    assert "Beach" in good and "2.4 m deep" in good
     q = R.read(scene)
     P = q["points"].copy()
     P[-2] += (-4.0, -22.0)
