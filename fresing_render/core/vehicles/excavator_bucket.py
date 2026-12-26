@@ -201,17 +201,18 @@ def hitch(v, s, k, a):
     for q in BOTH:
         for c, r in (((0, 0), .082), (k, .072)):
             w = y + .030 * s
-            prof = [(0, w - .002), (r * s, w - .002), (r * s, w + .008 * s), ((r - .006) * s, w + .013 * s), (0, w + .013 * s)]
+            prof = [(0, w - .002), (r * s, w - .002), (r * s, w + .012 * s), ((r - .006) * s, w + .018 * s), (0, w + .018 * s)]
             out.append(X.turned("HITCH BOSS", "blackpaint", prof if q > 0 else [(i, -j) for i, j in prof[::-1]], pick(40, 18, 6)).moved(t=(c[0], 0, c[1])))
     out += X.pin("TOOL PIN", (0, 0, 0), y + .062 * s, .045 * s, 1, 150) + X.pin("TOOL PIN", (k[0], 0, k[1]), y + .062 * s, .040 * s, 1, 150)
     # the cast block between the sides, the cylinder that pushes the wedge under the tool's second pin
     b = rounded(np.array([(a - .215 * s, .130 * s), (a - .085 * s, .120 * s), (a - .070 * s, .250 * s), (a - .200 * s, .300 * s)]), .025 * s, pick(6, 3, 1))
     out.append(X.slab("HITCH BODY", "blackpaint", b, SIDE, -y + t - .003, y - t + .003, .006))
-    out.append(X.slab("HITCH FLOOR", "blackpaint", rounded(np.array([(.135 * s, -.098 * s), (a - .10 * s, -.110 * s), (a - .10 * s, -.085 * s), (.135 * s, -.073 * s)]), .004, 2), SIDE, -y + t - .002, y - t + .002, .003))
+    if a > .30 * s:
+        out.append(X.slab("HITCH FLOOR", "blackpaint", rounded(np.array([(.135 * s, -.098 * s), (a - .10 * s, -.110 * s), (a - .10 * s, -.085 * s), (.135 * s, -.073 * s)]), .004, 2), SIDE, -y + t - .002, y - t + .002, .003))
     z0, zt = .285 * s, k[1] - .100 * s
     out.append(X.turned("LOCK CYLINDER", "blackpaint", [(0, 0), (.048 * s, 0), (.048 * s, .035 * s), (.040 * s, .040 * s), (.040 * s, zt - z0), (0, zt - z0)], pick(24, 12, 5)).moved(np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]]), (a - .135 * s, 0, z0)))
-    w = rounded(np.array([(a - .165 * s, zt), (a + .030 * s, zt + .008 * s), (a + .020 * s, zt + .040 * s), (a - .165 * s, zt + .060 * s)]), .008 * s, 3)
-    out.append(X.slab("LOCK WEDGE", "steel", w, SIDE, -.125 * s, .125 * s, .004))
+    w = rounded(np.array([(a - .165 * s, zt), (a + .030 * s, zt + .020 * s), (a + .022 * s, zt + .059 * s), (a - .165 * s, zt + .062 * s)]), .008 * s, 3)
+    out.append(X.slab("LOCK WEDGE", "steel", w, SIDE, -.078 * s, .078 * s, .004))
     for q in BOTH:
         out += few(tube("HOSE", "hose", K.through([(a - .175 * s, q * .06 * s, z0 + .05 * s), (a - .235 * s, q * .10 * s, .33 * s), (a - .24 * s, q * .13 * s, .42 * s), (a - .20 * s, q * .15 * s, .50 * s)], .02), .009 * s + .002, 8))
     # a red catch that shows whether it is locked

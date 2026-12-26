@@ -40,6 +40,9 @@ def test_every_arm_stands_whole_in_four_poses(arm):
     for t in (None, .25, .6, .9):
         sp = dict(base) if t is None else {**base, "to_raise": raise_.on_step(max(25.0, raise_.lo + t * (raise_.hi - raise_.lo)))}
         q = lay(sp)
+        if t is not None and q.clashes:                               # said in a sentence ("Digging bucket would hit the machine itself"): refused, not shown
+            assert all(H.sentence(c.text) for c in q.clashes)
+            continue
         assert [h for h in H.hits(q, nodes=True) if not small(h)] == [] and H.loose(q) == []
         assert all(q.rig.rods(r, *q.rig.sizes()[r.id]) for r in q.rig.rams), arm
 

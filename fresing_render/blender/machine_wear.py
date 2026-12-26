@@ -9,14 +9,14 @@ IRON = ("castiron", "ironwear", "forged", "chain", "steel", "greased", "zinc", "
 PAINT = (*looks.PAINTED, "blackpaint", "greypaint", "blackweld", "undergrey", "greyweld", "chassis", "wheelpaint")
 SOFT = ("plastic", "hose", "solid_rubber", "rubber", "seal")
 KEYS = (*PAINT, *IRON, *SOFT)
-SCUFFED = {"bodywear": .42, "ironwear": .50, "chain": .28, "castiron": .06}
+SCUFFED = {"bodywear": .60, "ironwear": .62, "chain": .40, "castiron": .10}
 MUD, DUST, BARE, OIL = (.165, .118, .075), (.36, .315, .25), (.36, .35, .34), (.018, .015, .011)
 
 
 def over(b, key, clean, col, rough, metal, coat, coat_normal=None, normal=None):
     """The shader ``clean`` of the look ``key`` with its worn twin behind it; the rest = what the clean one is made of."""
     from .vehicles import _mix, _rest
-    W = {n: b.attr("INSTANCER", "fr_w_" + n) for n in ("paint", "rust", "faded", "dirt", "dust", "grease")}
+    W = {n: b.attr("INSTANCER", "fr_w_" + n) for n in ("paint", "rust", "fade", "dirt", "dust", "grease")}
     most = 0.0
     for q in W.values():
         most = b.m("MAXIMUM", most, q)
@@ -44,11 +44,11 @@ def over(b, key, clean, col, rough, metal, coat, coat_normal=None, normal=None):
         scuffed = SCUFFED.get(key, 0.0)
         if key in PAINT:                                               # chalky and paler
             pale = _mix(b, .35, col, (.62, .58, .50) if key in looks.PAINTED else (.12, .12, .12))
-            c = _mix(b, b.m("MULTIPLY", W["faded"], b.m("ADD", .55, b.m("MULTIPLY", wide, .45))), col, pale)
-            ro = b.m("ADD", rough, b.m("MULTIPLY", W["faded"], .30))
-            co = b.m("MULTIPLY", coat, b.m("SUBTRACT", 1.0, W["faded"]))
-        s = b.m("ADD", b.m("ADD", b.m("MULTIPLY", edge, .46), scuffed), b.m("ADD", b.m("MULTIPLY", wide, .24), b.m("MULTIPLY", fine, .30)))
-        bare = b.m("MULTIPLY", past(s, b.m("SUBTRACT", 1.12, b.m("MULTIPLY", p, .62)), .05), b.m("GREATER_THAN", p, 0.0))
+            c = _mix(b, b.m("MULTIPLY", W["fade"], b.m("ADD", .55, b.m("MULTIPLY", wide, .45))), col, pale)
+            ro = b.m("ADD", rough, b.m("MULTIPLY", W["fade"], .30))
+            co = b.m("MULTIPLY", coat, b.m("SUBTRACT", 1.0, W["fade"]))
+        s = b.m("ADD", b.m("ADD", b.m("MULTIPLY", edge, .60), scuffed), b.m("ADD", b.m("MULTIPLY", wide, .24), b.m("MULTIPLY", fine, .30)))
+        bare = b.m("MULTIPLY", past(s, b.m("SUBTRACT", 1.12, b.m("MULTIPLY", p, .70)), .05), b.m("GREATER_THAN", p, 0.0))
         c, ro = _mix(b, bare, c, BARE), _lerp(b, bare, ro, b.m("ADD", .30, b.m("MULTIPLY", fine, .20)))
         me, co = _lerp(b, bare, me, .95), b.m("MULTIPLY", co, b.m("SUBTRACT", 1.0, bare))
         run = noise(3.0, 4.0, .6, b.v("MULTIPLY", rest, (9.0, 9.0, .8)))      # … and what runs down from it

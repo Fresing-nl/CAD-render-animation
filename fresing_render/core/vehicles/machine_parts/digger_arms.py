@@ -232,7 +232,7 @@ def boom_one(v):
     inner = h - .040 * s
     for q in BOTH:                                                    # the cast fork that holds the stick
         out.append(X.slab("BOOM NOSE", "body", nose, SIDE, *sorted((q * inner, q * (h + .003 * s))), .010 * s if X.near() else 0))
-    out += X.boss("BOOM BOSS", A((0, 0)), h + .022 * s, .148 * s, .0, collar=0)
+    out += X.boss("BOOM BOSS", A((0, 0)), h + min(.022 * s, .024), .148 * s, .0, collar=0)
     if X.near():
         c = A((5.7, 0))
         for q in BOTH:

@@ -112,7 +112,8 @@ def made_for(lo, hi, what):
 
 def foot_top(m: Made, B, h) -> tuple:
     """Where the hoses reach a boom in one piece: at the pipes over its foot, as ``digger_arms.boom_pipes`` draws them."""
-    return m.x + .47 * B / 5.7, .60 * h / .62
+    steep = min(1, B / 5.7 / (h / .62))                               # a short high boom climbs faster: further back, clear of its top
+    return m.x + .47 * B / 5.7 * steep, (.60 + .10 * (1 - steep)) * h / .62
 
 
 def one_piece(m: Made, B, up, h, r, at=.43):
@@ -163,7 +164,7 @@ def r_three(v, base) -> Rig:
     m.tip(x3 + v.stick, s, foot)
     m.marks += [("boom", m.at(x + f + .2 * h, up + .1 * h)), ("boom_2", m.at(x + f + .16 * s, up + 1.4 * h)), ("boom_3", m.at(x + f + L2 + .1 * s, up + 1.6 * h)), ("boom_3", m.at(x3))]
     m.feels += [("boom", m.at(x + a * f, c * up - .55 * h, q * yb)) for a, c in ((.25, .2), (.5, .5), (.75, .78), (1.0, 1.0)) for q in BOTH]
-    m.hoses(x + .42 * f, up * .35 + h * .42 + .20, "boom", ("boom_3", x3), 0.0, side=.44)
+    m.hoses(x + .42 * f, up * .35 + h * .42 + .235, "boom", ("boom_3", x3), 0.0, side=.44)
     return m.rig(THREE)
 
 
@@ -211,7 +212,7 @@ def r_slide(v, base) -> Rig:
     x = one_piece(m, B, .16 * B, .62 * s, r)
     m.hinge("stick_box", "Stick", x, 0.0, "stick")
     m.put("slide_tail", {"scale": s, "wide": .44 * .72 * s}, x)
-    m.ram("stick", "Stick cylinder", ("boom", m.x + .46 * B, .16 * B + .446 * s), ("stick_box", x - .48 * s, .40 * s), r, (.36 * s, None))
+    m.ram("stick", "Stick cylinder", ("boom", m.x + .46 * B, .16 * B + .476 * s), ("stick_box", x - .48 * s, .40 * s), r, (.39 * s, None))
     foot = slider(m, x, S, slid(v), s, .44 * .72 * s)
     m.tip(x + S, s, foot)
     m.marks += [("stick_box", m.at(x + a * s, c * s, q * .16 * s)) for a, c in ((-.57, .36), (-.51, .48), (-.38, .50)) for q in BOTH]
