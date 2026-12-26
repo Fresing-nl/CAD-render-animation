@@ -11,16 +11,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 task 0803c · claude/sweet-brown-1tu4xw · 92435406510bdc266f808111291da991da45ca9b · run 51893631144 · queued 26 Dec 05:44
 
-## On the train
-
-train 0.2.684 · train/0.2.684 · f7588e4114ee51b747256bb5eeae8d808d1c55ec · tasks 0912, 0880a, 0856e · started 26 Dec 06:23
-task 0912 · claude/zealous-tesla-4qt80v · 0a3687c589c62697436e1ee1cb67eccafeb56bce · run 51886207258 · no version · queued 26 Dec 04:52
-task 0880a · claude/festive-wright-2sq5mi · 4ac686b065d96e011323373b6dd26a3c4ebe0941 · run 51889739046 · no version · queued 26 Dec 05:21
-task 0856e · claude/gracious-cerf-kczixn · 119013771bba8547eb533a546faeb3d60c19c4f1 · run 51891624280 · queued 26 Dec 05:24
-
 ## Left the train
 
-- 25 Dec 20:42 task 0847b sent back: a conflict with main in fresing_render/core/drive_car.py, tools/guide_screens.py – merge main into your branch, push, queue again
 - 25 Dec 21:14 train 0.2.675 landed on main: tasks 0868b, 0858g, 0835f (d19b68c)
 - 25 Dec 21:19 task 0847g sent back: a conflict with main in tests/test_tour_clash.py – merge main into your branch, push, queue again
 - 25 Dec 21:19 task 0870b waits for the next train: a conflict with task(s) 0866d, 0861b, 0840c in tests/data/compat/fields.json, which are not on main yet
@@ -50,3 +42,4 @@ task 0856e · claude/gracious-cerf-kczixn · 119013771bba8547eb533a546faeb3d60c1
 - 26 Dec 06:19 task 0904b sent back: a conflict with main in fresing_render/blender/instructions.py, fresing_render/blender/render.py – merge main into your branch, push, queue again
 - 26 Dec 06:19 task 0906a sent back: a conflict with main in fresing_render/core/mapdata.py, fresing_render/core/place_store.py, fresing_render/core/real_place.py – merge main into your branch, push, queue again
 - 26 Dec 06:23 task 0803c waits for the next train: a conflict with task(s) 0912, 0880a, 0856e in CLAUDE.md, fresing_render/blender/joints.py, fresing_render/blender/ui_motion.py, which are not on main yet
+- 26 Dec 06:45 train 0.2.684 landed on main: tasks 0912, 0880a, 0856e (bf1a819)
