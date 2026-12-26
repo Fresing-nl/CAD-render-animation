@@ -31,6 +31,31 @@ TOP = 1.940
 WB = 2.400
 
 
+class Shoulder(Form):
+    """Where the rounding of the rear corner meets that under the roof, ``Form`` takes the nearer of the two: a faint fold, with a wrong point here and there. Here the two run into each other."""
+    def middle(self, x, z):
+        d, r = super().middle(x, z)
+        on = np.flatnonzero((x < self.rear + .60) & (z > 1.35) & (d < -.01))
+        if not len(on):
+            return d, r
+        u, v, own = x[on], z[on], d[on]
+        up, back = self._to(u, v, True), self._to(u, v, False)                                   # to the roof, to the rear, each as if the other were not there
+        first, other = np.maximum(up, back), np.minimum(up, back)
+        k = np.clip(-first * .6, .001, .09)
+        h = np.clip(1 - (first - other) / k, 0, 1)
+        d = d.copy()
+        d[on] = np.where(np.abs(first - own) < .03, first, own) + h * h * k / 4
+        return d, r
+
+    def _to(self, x, z, roof):
+        c = self.C[(self.C[:, 0] < self.rear + .95) & (self.C[:, 1] > .95)]
+        n = self.n[(self.C[:, 0] < self.rear + .95) & (self.C[:, 1] > .95)]
+        mine = (n[:, 1] > .72) if roof else (n[:, 1] <= .72)
+        c, n = c[mine], n[mine]
+        i = np.concatenate([((x[a:a + 4000, None] - c[None, :, 0]) ** 2 + (z[a:a + 4000, None] - c[None, :, 1]) ** 2).argmin(1) for a in range(0, len(x), 4000)])
+        return (x - c[i, 0]) * n[i, 0] + (z - c[i, 1]) * n[i, 1]
+
+
 @lru_cache(None)
 def form(which: str) -> Form:
     """The skin of a face, from its lower edge to the top of the roof."""
@@ -42,7 +67,7 @@ def form(which: str) -> Form:
         mid = [(0, 0), (.20, .012), (.40, .050), (.51, .088), (.60, .142), (.68, .222), (.74, .320), (.78, .43), (.82, .60)]
         head = [(0, 0), (.20, .015), (.40, .062), (.50, .100), (.58, .147), (.64, .200), (.70, .29), (.74, .42), (.78, .6)]
         half = [(-.2, .770), (.20, .780), (.36, .800), (.42, .828), (.55, .848), (.72, .855), (.95, .853), (1.10, .847), (1.178, .842), (1.27, .817), (1.45, .780), (1.63, .741), (1.705, .725), (1.80, .705), (1.95, .67)]
-        return Form(nose + roof + rear, [(.70, low), (1.12, mid), (1.62, head)], half, ((-9, 0), (9, 0)), (1.66, .13), stern=.05)
+        return Shoulder(nose + roof + rear, [(.70, low), (1.12, mid), (1.62, head)], half, ((-9, 0), (9, 0)), (1.66, .13), stern=.05)
     nose = [(.85, -.15, .05), (.878, .25, .05), (.907, .400, .05), (.945, .47, .06), (.972, .60, .07), (.985, .76, .07), (.982, .92, .07), (.970, 1.04, .06), (.952, 1.110, .05, .010), (.905, 1.150, .05, .012), (.832, 1.188, .05), (.795, 1.225, .05, .02), (.690, 1.440, .05), (.582, 1.660, .05), (.553, 1.722, .06, .014)]
     roof = [(.50, 1.775, .10), (.36, 1.848, .12), (.12, 1.898, .13), (-.30, 1.920, .13), (-.90, 1.929, .13), (-1.70, 1.924, .13), (-2.30, 1.898, .17), (-2.76, 1.845, .24), (-3.02, 1.785, .24), (-3.095, 1.748, .24, .014)]
     rear = [(-3.125, 1.670, .24), (-3.175, 1.48, .24), (-3.220, 1.28, .26), (-3.250, 1.10, .27), (-3.270, .90, .27), (-3.275, .70, .27), (-3.262, .54, .26), (-3.235, .44, .24), (-3.212, .20, .24), (-3.200, -.15, .24)]
@@ -51,4 +76,4 @@ def form(which: str) -> Form:
     sill = [(0, 0), (.20, .005), (.40, .022), (.52, .042), (.62, .066), (.70, .094), (.745, .118), (.77, .17), (.80, .32), (.83, .50)]                        # the windscreen: wrapped round evenly, its upright edges far out
     head = [(0, 0), (.20, .005), (.40, .022), (.52, .043), (.60, .068), (.645, .096), (.68, .142), (.71, .222), (.74, .36)]
     half = [(-.2, .770), (.20, .785), (.39, .806), (.45, .830), (.57, .850), (.75, .857), (.95, .857), (1.12, .853), (1.195, .848), (1.29, .826), (1.45, .793), (1.66, .748), (1.730, .733), (1.82, .710), (1.95, .67)]
-    return Form(nose + roof + rear, [(.72, low), (1.15, mid), (1.30, sill), (1.64, head)], half, ((-9, 0), (-.45, 0), (-.10, .004), (.10, .012), (.25, .024), (.40, .040), (.60, .062), (.80, .085), (1.0, .110)), (1.68, .13), stern=.05)
+    return Shoulder(nose + roof + rear, [(.72, low), (1.15, mid), (1.30, sill), (1.64, head)], half, ((-9, 0), (-.45, 0), (-.10, .004), (.10, .012), (.25, .024), (.40, .040), (.60, .062), (.80, .085), (1.0, .110)), (1.68, .13), stern=.05)

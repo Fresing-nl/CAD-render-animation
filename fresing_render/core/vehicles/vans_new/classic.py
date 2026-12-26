@@ -78,7 +78,7 @@ def pressed(face, van):
         rows = (-.008, 0, .005, .012, .018, .031, .046)
         v = np.array(V_LINE["split"])
         L = [cutter(sym(np.concatenate([v + [0, 0], [(1.6, 1.178), (1.6, 1.62), (0, 1.62)]])), FRONT, 0.0, 1.6)(-q) for q in (-.008, 0, .005, .012, .070)]
-        L += [cutter(rect(-9, face.belt + q, 0.0, 1.62, 0, 1), SIDE, -1.7, 1.7)(0) for q in rows]
+        L += [cutter(rect(-9, face.belt + q, 0.0, 3.0, 0, 1), SIDE, -1.7, 1.7)(0) for q in rows]
         p.more(edge, *L)
     else:                                                                                        # a broad shoulder under the windows, its lower edge sharp
         def edge(P):

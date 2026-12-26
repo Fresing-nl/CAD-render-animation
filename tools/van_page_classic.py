@@ -26,7 +26,7 @@ NEAR_LAMP, NEAR_LID = "2.7,1.75,1.05 .72,.40,.78 45 .7", "-5.4,1.2,1.05 -3.2,0,.
 DRAW = {
     "corner_split": (BUS, RED, WHITE, "corner"), "corner_curved": (LATE, GREEN, WHITE, "corner"), "front_split": (BUS, RED, WHITE, "front"), "front_curved": (LATE, GREEN, WHITE, "front"),
     "side_split": (BUS, RED, WHITE, "side"), "side_curved": (LATE, GREEN, WHITE, "side"), "rear_split": (BUS, RED, WHITE, "rear"), "rear_curved": (LATE, GREEN, WHITE, "rear"),
-    "camper": (LATE + " roof=extra_high van_awning=out van_curtains=orange", ORANGE, WHITE, "corner"), "camper_down": (BUS + " roof=medium van_curtains=cream", BLUE, WHITE, "corner"),
+    "camper": (LATE + " roof=extra_high van_awning=out van_curtains=orange", ORANGE, WHITE, "6.6,-6.2,2.3 -1.0,-.9,1.35 40 .66"), "camper_down": (BUS + " roof=medium van_curtains=cream", BLUE, WHITE, "corner"),
     "sky": (BUS + " van_sky=windows rim=whitewall van_age=restored", RED, WHITE, "corner"), "closed": ("closed", "RAL 7035", "", "corner"), "closed_curved": ("closed van_face=curved", BLUE, "", "corner"), "crew": ("crew", GREEN, WHITE, "corner"),
     "pickup": ("chassis van_face=curved", "RAL 5009", "", "corner"), "pickup_crew": ("chassis_crew", "RAL 6011", "", "corner"), "pickup_canvas": ("chassis body_tilt=canvas", "RAL 7035", "", "rear"),
     "grey_split": (BUS, "", "", "corner", "--grey"), "grey_curved": (LATE, "", "", "corner", "--grey"), "grey_split_rear": (BUS, "", "", "rear", "--grey"), "grey_curved_rear": (LATE, "", "", "rear", "--grey"),
