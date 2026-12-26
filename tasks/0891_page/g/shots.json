@@ -1061,5 +1061,614 @@
     "estimate"
    ]
   ]
+ },
+ {
+  "id": "concrete_pump",
+  "title": "Concrete pump on a trailer",
+  "text": "2.5 and 4.9 t. Hood flaps on gas springs, a hopper with grille and stirrer behind, the pipe that swings between its two cylinders, four feet that come down.",
+  "links": [
+   [
+    "Putzmeister BSA 1409, product page",
+    "https://www.putzmeister.com/web/turk/application-detail/-/product/110/bsa-1409-d5",
+    " – 4.9 t: our sizes"
+   ]
+  ],
+  "shots": [
+   [
+    "pump_corner",
+    "4.9 t, on its feet",
+    "concrete_pump",
+    "70",
+    "",
+    "feet_down=.2",
+    "corner",
+    ""
+   ],
+   [
+    "pump_rear",
+    "From behind: the hopper and the pipe",
+    "concrete_pump",
+    "70",
+    "",
+    "feet_down=.2",
+    "rear",
+    ""
+   ],
+   [
+    "pump_open",
+    "Hood open",
+    "concrete_pump",
+    "70",
+    "",
+    "hood_left=78,hood_right=78,grille=100,feet_down=.2",
+    "corner",
+    ""
+   ],
+   [
+    "pump_small",
+    "2.5 t",
+    "concrete_pump",
+    "30",
+    "extra_fill=full",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "pump_grey",
+    "Grey",
+    "concrete_pump",
+    "70",
+    "",
+    "",
+    "corner",
+    "grey"
+   ],
+   [
+    "pump_near",
+    "At Normal",
+    "concrete_pump",
+    "70",
+    "",
+    "",
+    "rear",
+    "near"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "2.5 t",
+    "4.9 t"
+   ],
+   [
+    "Length with drawbar",
+    "4.60 m",
+    "5.73 m"
+   ],
+   [
+    "Width",
+    "1.60 m",
+    "2.01 m"
+   ],
+   [
+    "Height",
+    "2.02 m",
+    "2.51 m"
+   ],
+   [
+    "Sizes from",
+    "estimate",
+    "maker's sheet"
+   ]
+  ]
+ },
+ {
+  "id": "self_mixer",
+  "title": "Mixer that loads itself",
+  "text": "2.5 and 3.5 m³. The shovel fills the drum over the cab; the drum turns on the frame up to 180° and tips to pour on any side. All four wheels steer.",
+  "links": [],
+  "shots": [
+   [
+    "mixer_corner",
+    "3.5 m³",
+    "self_mixer",
+    "35",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "mixer_rear",
+    "From behind",
+    "self_mixer",
+    "35",
+    "",
+    "",
+    "rear",
+    ""
+   ],
+   [
+    "mixer_load",
+    "The shovel tips into the drum",
+    "self_mixer",
+    "35",
+    "",
+    "raise=64,tip=-20,gate=70",
+    "corner",
+    ""
+   ],
+   [
+    "mixer_pour",
+    "Drum turned to the side and lowered",
+    "self_mixer",
+    "35",
+    "",
+    "drum_turn=90,drum_tip=27,chute=60",
+    "corner",
+    ""
+   ],
+   [
+    "mixer_small",
+    "2.5 m³, open under a roof",
+    "self_mixer",
+    "25",
+    "place=light_roof,extra_fill=full",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "mixer_grey",
+    "Grey",
+    "self_mixer",
+    "35",
+    "",
+    "",
+    "corner",
+    "grey"
+   ],
+   [
+    "mixer_near",
+    "At Normal",
+    "self_mixer",
+    "35",
+    "",
+    "",
+    "corner",
+    "near"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "2.5 m³",
+    "3.5 m³"
+   ],
+   [
+    "Length",
+    "5.17 m",
+    "5.82 m"
+   ],
+   [
+    "Width",
+    "2.14 m",
+    "2.40 m"
+   ],
+   [
+    "Height",
+    "2.77 m",
+    "3.05 m"
+   ],
+   [
+    "Sizes from",
+    "estimate",
+    "estimate"
+   ]
+  ]
+ },
+ {
+  "id": "site_mixer",
+  "title": "Small mixer",
+  "text": "150 and 190 l, with an electric motor. The drum tips by its wheel to either side.",
+  "links": [],
+  "shots": [
+   [
+    "small_corner",
+    "150 l",
+    "site_mixer",
+    "150",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "small_rear",
+    "From behind",
+    "site_mixer",
+    "150",
+    "",
+    "",
+    "rear",
+    ""
+   ],
+   [
+    "small_tip",
+    "Tipped out",
+    "site_mixer",
+    "150",
+    "",
+    "drum_tip=110",
+    "corner",
+    ""
+   ],
+   [
+    "small_big",
+    "190 l, full",
+    "site_mixer",
+    "190",
+    "extra_fill=full",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "small_grey",
+    "Grey",
+    "site_mixer",
+    "150",
+    "",
+    "",
+    "corner",
+    "grey"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "150 l",
+    "190 l"
+   ],
+   [
+    "Length × width × height",
+    "1.21 × 0.70 × 1.43 m",
+    "1.30 × 0.76 × 1.53 m"
+   ],
+   [
+    "Sizes from",
+    "estimate",
+    "estimate"
+   ]
+  ]
+ },
+ {
+  "id": "generator",
+  "title": "Generator",
+  "text": "20, 60 and 200 kVA, on a skid with pockets for forks or on a trailer. Doors on both sides show the engine; a flap covers the panel with its sockets.",
+  "links": [
+   [
+    "Atlas Copco QAS 60, data sheet",
+    "https://www.atlascopco.com/content/dam/atlas-copco/local-countries/france/documents/power-technique-france/powerandlight/qas-stage-v/qas60/FICHE%20PRODUIT%20QAS%2060.pdf",
+    " – 60 kVA: our sizes"
+   ]
+  ],
+  "shots": [
+   [
+    "gen_corner",
+    "60 kVA on its skid",
+    "generator",
+    "60",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "gen_open",
+    "Doors and flap open",
+    "generator",
+    "60",
+    "",
+    "doors_left=120,doors_right=120,flap=125",
+    "rear",
+    ""
+   ],
+   [
+    "gen_big",
+    "200 kVA",
+    "generator",
+    "200",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "gen_small",
+    "20 kVA, towed",
+    "generator",
+    "20",
+    "run=power_trailer",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "gen_old",
+    "60 kVA of the nineties, towed",
+    "generator",
+    "60",
+    "body=genset_house_old,extra=genset_doors_old,run=power_trailer",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "gen_grey",
+    "Grey",
+    "generator",
+    "60",
+    "",
+    "",
+    "corner",
+    "grey"
+   ],
+   [
+    "gen_near",
+    "At Normal",
+    "generator",
+    "60",
+    "",
+    "",
+    "corner",
+    "near"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "20 kVA (towed)",
+    "60 kVA",
+    "200 kVA"
+   ],
+   [
+    "Length",
+    "3.35 m",
+    "2.73 m",
+    "3.85 m"
+   ],
+   [
+    "Width",
+    "1.37 m",
+    "1.10 m",
+    "1.40 m"
+   ],
+   [
+    "Height",
+    "1.70 m",
+    "1.80 m",
+    "2.12 m"
+   ],
+   [
+    "Sizes from",
+    "estimate",
+    "maker's sheet",
+    "estimate"
+   ]
+  ]
+ },
+ {
+  "id": "compressor",
+  "title": "Compressor",
+  "text": "2.6 and 5 m³ a minute, towed by a van. Its hood opens as one shell on two gas springs.",
+  "links": [
+   [
+    "Atlas Copco 8 series, technical data",
+    "https://www.atlascopco.com/content/dam/atlas-copco/construction-technique/portable-energy/documents/7_technical_data/8-Series-Small-Mobile-Diesel-Air-Compressors-technical-data.pdf",
+    " – both sizes"
+   ]
+  ],
+  "shots": [
+   [
+    "air_corner",
+    "5 m³/min",
+    "compressor",
+    "50",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "air_rear",
+    "From behind",
+    "compressor",
+    "50",
+    "",
+    "",
+    "rear",
+    ""
+   ],
+   [
+    "air_open",
+    "Hood open",
+    "compressor",
+    "50",
+    "",
+    "hood=62",
+    "corner",
+    ""
+   ],
+   [
+    "air_small",
+    "2.6 m³/min",
+    "compressor",
+    "26",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "air_grey",
+    "Grey",
+    "compressor",
+    "50",
+    "",
+    "",
+    "corner",
+    "grey"
+   ],
+   [
+    "air_near",
+    "At Normal",
+    "compressor",
+    "50",
+    "",
+    "",
+    "corner",
+    "near"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "2.6 m³/min",
+    "5 m³/min"
+   ],
+   [
+    "Length, drawbar out",
+    "2.52 m",
+    "2.98 m"
+   ],
+   [
+    "Width",
+    "1.23 m",
+    "1.37 m"
+   ],
+   [
+    "Height",
+    "1.25 m",
+    "1.43 m"
+   ],
+   [
+    "Sizes from",
+    "maker's sheet",
+    "maker's sheet"
+   ]
+  ]
+ },
+ {
+  "id": "light_tower",
+  "title": "Light tower",
+  "text": "7.5 and 8 m. The mast goes up in five pieces and turns, the lamps tip, four feet slide out and come down. The lamps really light.",
+  "links": [
+   [
+    "Atlas Copco HiLight, leaflet",
+    "https://www.atlascopco.com/content/dam/atlas-copco/construction-technique/portable-energy/documents/3_light_towers/usa/hilight-light-towers-leaflet-us-english.pdf",
+    " – 8 m"
+   ]
+  ],
+  "shots": [
+   [
+    "tower_corner",
+    "As it is towed",
+    "light_tower",
+    "80",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "tower_up",
+    "Mast up to 8 m, feet out",
+    "light_tower",
+    "80",
+    "",
+    "mast=5.48,feet_out=.5,feet_down=.2,tip=40",
+    "corner",
+    ""
+   ],
+   [
+    "tower_open",
+    "Doors open",
+    "light_tower",
+    "80",
+    "",
+    "doors_left=90,doors_right=90,flap=125",
+    "rear",
+    ""
+   ],
+   [
+    "tower_old",
+    "7.5 m with round lamps",
+    "light_tower",
+    "75",
+    "arm=tower_mast_old",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "tower_close",
+    "The lamps",
+    "light_tower",
+    "80",
+    "",
+    "tip=45",
+    "2.2,1.8,2.6 .2,0,2.1 40 .7",
+    ""
+   ],
+   [
+    "tower_grey",
+    "Grey",
+    "light_tower",
+    "80",
+    "",
+    "",
+    "corner",
+    "grey"
+   ],
+   [
+    "tower_near",
+    "At Normal",
+    "light_tower",
+    "80",
+    "",
+    "",
+    "corner",
+    "near"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "7.5 m",
+    "8 m"
+   ],
+   [
+    "Length, towed",
+    "2.68 m",
+    "2.77 m"
+   ],
+   [
+    "Width",
+    "1.17 m",
+    "1.23 m"
+   ],
+   [
+    "Height, mast down / up",
+    "2.42 / 7.42 m",
+    "2.59 / 8.07 m"
+   ],
+   [
+    "Sizes from",
+    "estimate",
+    "maker's leaflet"
+   ]
+  ]
  }
 ]
