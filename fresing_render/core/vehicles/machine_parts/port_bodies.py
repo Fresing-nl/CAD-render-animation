@@ -66,7 +66,7 @@ def tail_lamps(b, x, y, z, s):
     b.add(rbox("REAR LAMP", "blackpaint", (.035, .32, .13), (x + .010, y, z), .010 if K.close() else 0, 1 if K.close() else 0))
     for i, (nm, fn, mat) in enumerate((("indicator_rear", "indicator", "lens_amber"), ("stop", "stop", "lens_red"), ("tail", "tail", "lens_red"))):
         if X.near():
-            b.lamp("REAR LAMP", f"{nm}.{'L' if s > 0 else 'R'}", fn, (.012, .086, .10), (x - .010, y + s * (.10 - .10 * i), z), (-1, 0, 0), .006, mat, **({"function": "left" if s > 0 else "right"} if fn == "indicator" else {}))
+            b.lamp("REAR LAMP", f"{nm}.{'L' if s > 0 else 'R'}", fn, (.012, .086, .10), (x - .010, y + s * (.10 - .10 * i), z), (-1, 0, 0), pick(.006, 0, 0), mat, **({"function": "left" if s > 0 else "right"} if fn == "indicator" else {}))
 
 
 def front_fenders(b, v, L, yi, zt, xf=None):
@@ -248,7 +248,8 @@ def reach(L):
                 b.add(*X.boss("PIN EYE", (px, s * (yt + t / 2), pz), t / 2 + .035, .19), *X.pin("BOOM PIN", (px, s * (yt + t / 2 + .02), pz), .10, .105, s, 120, side=(s,)))
                 rib = [(s * (yt + t - .002), tz), (s * (yt + .50), tz), (s * (yt + t - .002), pz - .30)]
                 b.add(*(X.prism_x("TOWER", "body", rib, px + e, px + e + .025) for e in (.42, -.25)))
-        b.add(rbox("TOWER", "body", (.05, 2 * yt, (pz - tz) * .55), (px + .38, 0, tz + (pz - tz) * .275), 0, 0))
+        hp = max((pz - tz) * .55, pz - tz - .45)                      # as high as the hose block on it
+        b.add(rbox("TOWER", "body", (.05, 2 * yt, hp), (px + .38, 0, tz + hp / 2), 0, 0))
         if near:                                                      # where the boom's hoses come out
             b.add(rbox("HOSE BLOCK", "castiron", (.090, .38, .080), (px + .448, 0, pz - .492), .006 if K.close() else 0, 1))
         # ---- the cylinders' feet
