@@ -153,7 +153,7 @@ def s_build():
     ts = tour.SETS["crane"]
     folder = os.path.join(OUT, "crane")
     os.makedirs(folder, exist_ok=True)
-    scene = tour._fresh(ts.models, folder)
+    scene = tour._fresh(ts.models, folder, ts.quality)
     ts.build(tour.Build(scene, folder, "0777"))
     SNAP["project"] = os.path.join(OUT, "crane_try.blend")
     bpy.ops.wm.save_as_mainfile(filepath=SNAP["project"])
