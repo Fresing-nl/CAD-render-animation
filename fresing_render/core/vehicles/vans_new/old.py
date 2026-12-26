@@ -354,7 +354,7 @@ def face(s, v):
         out.append(bar("GRILLE FRAME", "alu_paint", P, [(-.010, -.006), (.004, -.006), (.0065, -.003), (.0065, .003), (.004, .006), (-.010, .006)], N, closed=True))
     L, lamps = [], []
     c = s.line([(y, z)], "front")[0][0]
-    c = c + [.001, 0, 0]
+    c = c + [.005, 0, 0]
     L += bowl("HEAD LAMP", "dipped.L", c - [.010, 0, 0], r - .008, .062, 1, False)
     L.append(tagged(rbox("HEAD LAMP SOURCE", "white_lamp", (.010, .040, .026), c - [.052, 0, -.030], .003, 1), "main.L", "source" if near else "face"))
     lamps += [round_lamp("dipped.L", "dipped", c, r - .010), round_lamp("main.L", "main", c, r * .62)]

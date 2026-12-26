@@ -553,7 +553,7 @@ def dressed(s, v, q, van, slides):
         L.append(p), lamps.append(lamp_over(f"side_{k + 1}.L", "side_marker", [p], (0, 1, 0)))
     if not open_:
         P, N = s.line([(.600, .480)], "back")
-        p = tagged(dress(s.S, "REAR REFLECTOR", "lens_red", P[0] + [-.070, 0, 0], np.array([-1.0, 0, 0]), (.150, .052, .008), .003), "reflector.L", "face")
+        p = tagged(dress(s.S, "REAR REFLECTOR", "lens_red", P[0] + [-.080, 0, 0], np.array([-1.0, 0, 0]), (.150, .052, .008), .003), "reflector.L", "face")
         L.append(p), lamps.append(lamp_over("reflector.L", "reflector_red", [p], (-1, 0, 0)))
     v.pair(L, lamps)
     if not open_:
@@ -605,11 +605,11 @@ def rear(s, v, q, van):
     P, _N = s.line([(y, .47) for y in np.linspace(-.80, .80, 25 if near else 7)], "back")
     P[:, 2] = .485
     P[:, 0] += .062 * smoothstep((np.abs(P[:, 1]) - .66) / .14)                          # at its ends it goes over into the corners
-    out.append(bar("REAR STEP", "bumper_black", P, [(-.06, -.058), (.050, -.054), (.066, -.040), (.069, .036), (.060, .052), (.046, .058), (-.06, .058)], np.array([-1.0, 0, 0])))
+    out.append(bar("REAR STEP", "bumper_black", P, [(-.06, -.058), (.060, -.054), (.076, -.040), (.079, .036), (.070, .052), (.056, .058), (-.06, .058)], np.array([-1.0, 0, 0])))
     if near:
         P, _N = s.line([(y, .47) for y in np.linspace(-.60, .60, 31)], "back")
         P[:, 2] = .542
-        out.append(join([rbox("STEP TREAD", "black", (.030, .012, .003), p + [-.022, 0, 0], .001, 0) for p in P]))
+        out.append(join([rbox("STEP TREAD", "black", (.030, .012, .003), p + [-.032, 0, 0], .001, 0) for p in P]))
     P, N = s.line([(.390, .660)], "back")
     out.append(rbox("PLATE HOLDER", "black", (.010, .535, .124), P[0] - N[0] * .012, .003, 1))
     out.extend(number_plate(P[0] - N[0] * .006, np.array([-1.0, 0, 0])))
@@ -674,7 +674,7 @@ def _back(at):
 _NOSE = ((-.985, -.600), (-.95, -.330), (-.90, -.240), (-.793, -.150), (-.595, -.067), (-.397, -.012), (0, 0), (.397, -.012), (.595, -.067), (.793, -.150), (.90, -.240), (.95, -.330), (.985, -.600))
 # measured from its own drawing (``slots.measured``, ``slots.surface``)
 SLOTS = (
-    Slot("bumper", (1.004, 0, .527), about((1.004, 0, .527), ((-.985, .305), (.985, .305), (.985, .757), (.800, .752), (.660, .732), (.520, .703), (-.520, .703), (-.660, .732), (-.800, .752), (-.985, .757))),
+    Slot("bumper", (1.004, 0, .527), about((1.004, 0, .527), ((-.910, .312), (.910, .312), (.935, .360), (.950, .440), (.968, .600), (.985, .757), (.800, .752), (.660, .732), (.520, .703), (-.520, .703), (-.660, .732), (-.800, .752), (-.985, .757), (-.968, .600), (-.950, .440), (-.935, .360))),
          drawn=("FRONT BUMPER", "BUMPER BOX", "BUMPER PLATE", "BUMPER RIB", "INTAKE", "FOG LAMP", "NUMBER PLATE@front"), room=(.64, .08), tags=_T, bow=_NOSE, lean=((-.222, -.020), (-.05, 0), (.05, 0), (.23, -.030))),
     Slot("headlamps", (.826, .768, 1.025), about((0, .768, 1.025), ((.638, .820), (.846, .815), (.848, 1.018), (.858, 1.102), (.884, 1.177), (.930, 1.236), (.840, 1.212), (.748, 1.178), (.672, 1.140), (.655, 1.080), (.646, .944))),
          drawn=("HEAD LAMP", "INDICATOR", "POSITION LAMP"), pair=True, room=(.24, .07), form="van_large_old", tags=_T, bow=((-.113, 0), (-.03, -.025), (.035, -.055), (.080, -.073), (.116, -.108), (.162, -.130)), lean=((-.208, 0), (0, -.030), (.105, -.068), (.157, -.100), (.215, -.170))),

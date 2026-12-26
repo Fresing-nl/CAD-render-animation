@@ -24,7 +24,7 @@ TRUCKS = ("truck_long_round", "truck_long_square", "truck_town", "truck_site", "
 SETUPS = ({"kind": "van"}, {"kind": "truck"}, {"kind": "truck", "body": "box", "cab": "day", "extra": "beacons"}, *({"kind": "truck", "design": d} for d in TRUCKS),
           {"kind": "semi_curtain"}, {"kind": "semi_tank"}, {"kind": "semi_heavy"},
           *({"kind": "van", "design": i} for i in ("van_city", "van_medium", "van_large", "van_large_old", "van_electric", "van_old")))             # 0836e1; one with walls, a round one, many axles (0836d1)
-OLD = ("truck_old_bonnet", "van_old")                       # from before daytime running lights (new types since 2011)
+OLD = ("truck_old_bonnet", "van_old", "van_large_old")                       # from before daytime running lights (new types since 2011)
 
 
 DRAFTS = ("van_draft", "truck_draft")          # the shapes these tests are about, whatever designs are offered later

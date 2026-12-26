@@ -228,7 +228,7 @@ def test_the_shape_that_is_shown(kind, i):
     F, sp = FRAMES[kind], new(kind, i)
     q = sp
     for s, p in every(kind, i):
-        if p.startswith("plain_" if i not in REAL else "") and p != SL.NONE and not V.why_not(q, s, p) and q[s] == SL.STANDARD:
+        if p.startswith("plain_") != (i in REAL) and p not in (SL.STANDARD, SL.NONE) and not V.why_not(q, s, p) and q[s] == SL.STANDARD:
             q = V.change(q, **{s: p})
     a, b = whole(sp), whole(q)
     kinds = lambda m: sorted({l.kind for l in m.lamps} - {"daytime", "front_fog"})                          # noqa: E731
