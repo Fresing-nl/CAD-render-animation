@@ -148,7 +148,7 @@ def train(v, base) -> Rig:
         if v.load != "none":
             g = goods.GOODS[v.load]
             puts.append(Put("load", {"part": v.load}, f"trolley_{k}", (xa + FRONT_AXLE - LONG / 2 - g.size[0] / 2, 0.0, HIGH + .010), "tool"))
-        marks.append((f"trolley_{k}", (xa + FRONT_AXLE - TAIL - .03, 0.0, HIGH)))
+        marks += [(f"trolley_{k}", (xa + FRONT_AXLE - TAIL - .03, 0.0, HIGH)), *((f"trolley_{k}", (xa + q, y, HIGH)) for q in (FRONT_AXLE, FRONT_AXLE - LONG) for y in (WIDE / 2, -WIDE / 2))]
         on, x, z = f"trolley_{k}", xa + FRONT_AXLE - TAIL, HIGH - .049
     return Rig([MOVES[0]] if n else [], nodes, puts, marks=marks)
 

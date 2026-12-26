@@ -501,7 +501,9 @@ class Layout:
                 continue
             M = np.linalg.inv(self.state.M[self.upper if up else "body"])
             q = P @ M[:3, :3].T + M[:3, 3]
-            if ((q[:, 0] > x0 + .02) & (q[:, 0] < x1 - .02) & (np.abs(q[:, 1]) < half - .02) & (q[:, 2] > z0 + .02) & (q[:, 2] < z1 - .02)).any():
+            y = np.abs(q[:, 1])
+            aside = y > half[0] + .02 if isinstance(half, tuple) else y < half - .02           # (a pair: outside it on both sides – a truck's legs)
+            if ((q[:, 0] > x0 + .02) & (q[:, 0] < x1 - .02) & aside & (q[:, 2] > z0 + .02) & (q[:, 2] < z1 - .02)).any():
                 return True
         return False
 
