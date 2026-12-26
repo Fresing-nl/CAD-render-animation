@@ -1,0 +1,264 @@
+"""Type 5: electric (task 0883d). A cab that needs no air for an engine: a closed, smooth face, one thin line of light across it, black glass round the screen, cameras for
+mirrors. Its sizes were measured on Volvo's drawings of such trucks (tasks/0883/REF-cabs.md); its face is ours. x forward from the front axle, z up from the road, metres.
+
+One shell in four rows: day, sleeper and high differ behind the door and over the screen; **low entry** is the sleeper's shell 0.50 m further forward and 0.27 m lower, so that one
+steps in ahead of the wheel. Built as ``long_round.py`` is: read that first."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from .. import cab_kit
+from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, less, pressing, shield, sym
+from ..kit import FRONT, SIDE, TOP, cutter, rbox, rect, rounded
+from ..truck_frame import Cab as Module, Mount, Seam
+from ..wheels import fender_liner
+
+
+@dataclass(frozen=True)
+class Row:
+    """What differs between the sizes. The tables of the shell are drawn for the day cab: ``dx``, ``dz`` = where it stands."""
+    rear: float                                                                    # its back wall, before it is moved
+    top: float
+    roof: tuple
+    over: tuple                                                                    # the front over the screen (z, x)
+    dx: float = 0.0
+    dz: float = 0.0
+
+
+LOW_ROOF = ((-.9, 2.950), (-.74, 2.953), (-.2, 2.966), (.40, 2.964), (.69, 2.935), (.90, 2.895), (1.06, 2.845), (1.2, 2.77))
+LOW_OVER = ((2.80, 1.158), (2.90, 1.120), (3.05, 1.02))
+ROWS = {
+    "day": Row(-.42, 2.966, LOW_ROOF, LOW_OVER),
+    "sleeper": Row(-.86, 2.966, LOW_ROOF, LOW_OVER),
+    "high": Row(-.86, 3.350, ((-.9, 3.345), (-.2, 3.35), (.08, 3.34), (.25, 3.322), (.51, 3.268), (.79, 3.178), (.95, 3.105), (1.08, 3.03), (1.2, 2.95)), ((2.85, 1.142), (3.03, 1.092), (3.2, 1.02))),
+    "low_entry": Row(-.836, 2.966, LOW_ROOF, LOW_OVER, .497, -.272),
+}
+HATCH = [(1.170, 1.350), (1.30, 1.357), (1.5, 1.353), (1.62, 1.345), (1.690, 1.334)]
+CORE = [(.24, 1.02), (1.0, 1.05), (1.10, 1.12), (1.16, 1.235), (1.5, 1.255), (1.62, 1.262), (1.68, 1.285), (1.72, 1.315), (1.76, 1.324), (1.80, 1.318), (1.832, 1.309), (2.2, 1.256), (2.653, 1.187)]
+# the lower part: for the three that stand over the wheel, and for the one one steps into ahead of it (as they stand, not moved)
+BUMPER = {False: [(.33, 1.27), (.40, 1.335), (.46, 1.358), (.60, 1.363), (.85, 1.361), (1.02, 1.352), (1.148, 1.338)],
+          True: [(.30, 1.80), (.345, 1.945), (.38, 1.969), (.45, 1.969), (.50, 1.930), (.56, 1.902), (.70, 1.893), (.874, 1.880)]}
+LAMP = {False: rounded([(.862, .600), (1.075, .600), (1.150, .690), (1.165, .985), (1.120, 1.030), (.925, 1.030)], [.03, .05, .05, .04, .04, .04], 5),
+        True: rounded([(.842, .530), (1.110, .530), (1.160, .580), (1.166, .765), (1.130, .800), (.900, .800)], [.03, .04, .04, .035, .035, .04], 5)}
+MOUTH = {False: sym(rounded([(0, .500), (.560, .500), (.640, .560), (.690, .735), (0, .735)], [0, .05, .06, .035, 0], 5)),
+         True: sym(rounded([(0, .560), (.560, .560), (.620, .590), (.655, .705), (0, .705)], [0, .03, .04, .03, 0], 5))}
+TRAY = sym(rounded([(0, 1.250), (.730, 1.250), (.835, 1.310), (.865, 1.490), (.835, 1.520), (0, 1.520)], [0, .06, .06, .035, .03, 0], 6))
+PLATE = sym(rounded([(0, 1.272), (.722, 1.272), (.812, 1.325), (.838, 1.480), (.815, 1.500), (0, 1.500)], [0, .05, .05, .025, .02, 0], 6))
+AZ, UNDER = .496, 1.070
+FOLDS = [([(-.86, 1.500), (-.01, 1.345), (1.12, 1.070)], .018, .035, .24), ([(-.86, 2.05), (0, 1.83), (1.12, 1.625)], .012, .035, .20)]
+
+
+def body(size) -> Body:
+    r = ROWS[size]
+    x, z = lambda q: round(q + r.dx, 4), lambda q: round(q + r.dz, 4)
+    return Body(
+        front=[(z(a), x(b)) for a, b in (*CORE, *r.over)], roof=[(x(a), z(b)) for a, b in r.roof],
+        half=[(x(a), b) for a, b in ((-1.4, 1.216), (-.9, 1.222), (.2, 1.222), (.7, 1.215), (1.0, 1.202), (1.2, 1.192), (1.6, 1.177))],
+        tuck=[(.24 if a == .24 else z(a), b) for a, b in ((.24, .985), (.5, 1.0), (1.4, 1.0), (1.8, .996), (2.2, .986), (2.65, .968), (3.0, .950), (3.4, .925))],
+        bow=[(.24, .040), (z(1.68), .044), (z(1.9), .050), (z(2.65), .050), (z(3.2), .055)],
+        corner=[(.24, .21), (z(1.65), .22), (z(1.85), .185), (z(2.65), .170), (z(3.2), .17)],
+        back=[(z(1.07), x(r.rear)), (z(1.9), x(r.rear + .015)), (z(2.65), x(r.rear + .045)), (z(3.35), x(r.rear + .085))], rt=.115, rb=.030, crown=.040,
+        rows=tuple(z(q) for q in (1.655, 1.69, 1.72, 1.745, 1.78, 1.81, 1.84)))
+
+
+def make(size="day", level="close", split=False, open_doors=(), mirrors="camera", free=9.0):
+    r, c, B = ROWS[size], Cab(level), body(size)
+    low, long, dx, dz = r.dx > 0, r.rear < -.6, r.dx, r.dz
+    c.pivot = (1.655, 0.0, .760) if low else (1.150, 0.0, 1.000)
+    c.swing = bool(split or open_doors)
+    F = lambda o: np.asarray(o, float) + [0, dz]                                    # an outline on the front, on the side: moved with the shell          # noqa: E731
+    S = lambda o: np.asarray(o, float) + [dx, dz]                                                                                                       # noqa: E731
+    height, scores = pressing(lines=[([tuple(S(p)) for p in line], a, b, w) for line, a, b, w in FOLDS])
+    s = c.shell(B, height=height, scores=scores, keep=.66, tol=.0011)
+    s.under, top = UNDER, B.top
+    foot, ra, end = (.60, .640, 142) if low else (.665, .678, 122)                  # the arch: its front foot, its radius, where it runs into the lower edge
+    over = [(foot, .20), (foot, .50)] + arc(-.02, .50, ra, 14 if low else 6, end, 30) + [(-1.5, UNDER if not low else .92)]
+    s.arch(over, trim=0)
+    s.room("UNDERSIDE", cutter(rect(foot - .10, .1, 2.6, .492 if low else .660, 0), SIDE, -1.7, 1.7))
+    s.room("FRAME ROOM", cutter(rect(-.60, .1, .60, UNDER, .03, 3), FRONT, -1.2, 1.30 + dx))          # room for rails and drive unit
+    front(c, B, low, F)
+    # ---- the screen and the windows
+    screen = sym(rounded([(0, 1.830), (.72, 1.834), (1.06, 1.852), (1.166, 1.862), (1.112, 2.655), (0, 2.655)], [0, .4, .3, .030, .045, 0], 6))
+    s.pane("WINDSCREEN", F(screen), "front", .038, lift=-.010)
+    glass = rounded([(.055, 1.890), (.62, 1.745), (.985, 1.700), (1.000, 1.95), (.952, 2.300), (.895, 2.440), (.70, 2.520), (.055, 2.556)], [.05, .5, .05, .4, .15, .10, .25, .05], 6)
+    s.pane("DOOR GLASS", S(glass), "side", .032, lift=-.014)
+    if long:                                                                        # black glass behind the door: with a pattern of short dashes, denser to the front
+        quarter = rounded([(-.075, 1.950), (-.075, 2.565), (-.415, 2.560), (-.700, 2.175), (-.660, 2.105)], [.035, .045, .10, .07, .05], 6)
+        s.pane("QUARTER WINDOW", S(quarter), "side", .030, lift=-.012)
+    a_ = cross(np.array(over + [(-1.5, -1), (foot, -1)]))
+    big = lambda q: max(a_.offset(q).to_polygons(), key=len)                                                                                            # noqa: E731
+    if low:
+        door = [(.487, 1.0), (.487, 2.372), (1.15, 2.336), (1.39, 2.275), (1.497, 2.190), (1.560, 1.83), (1.594, 1.45), (1.594, .900), (1.540, .805), (1.540, .490), (.55, .550)]
+    else:
+        door = [(-.010, 1.0), (-.010, 2.645), (.66, 2.608), (.895, 2.547), (1.000, 2.462), (1.063, 2.10), (1.098, 1.72), (1.098, 1.190), (1.036, 1.085), (1.036, .655), (.5, .715)]
+    door = less(rounded(door, [0, .035, .25, .12, .10, .4, .3, .05, .05, .03, 0], 6), big(.050))
+    s.handle(.190 + dx, 1.505 + dz, rise=-.018)
+    trim = [(.03, 1.0), (.03, 1.215), (1.018, .985), (1.018, .690), (.5, .750)] if not low else [(.53, .80), (.53, .965), (1.522, .760), (1.522, .520), (.55, .580)]
+    s.over("DOOR TRIM", s.s2(less(rounded(trim, [0, .04, .04, .03, 0], 5), big(.085))), "body" if not low else "gloss", lift=.012, r=.006, depth=.012)
+    c.door(s, door, (1.075 + dx, 1.195), degrees=82 if low else 79)
+    # ---- where it is charged: a flap on the driver's side, its catch beside it (on both sides: the skins are mirror images)
+    if long:
+        s.sunk("FLAP CATCH", rounded(rect(-.505 + dx, 1.630 + dz, -.385 + dx, 1.664 + dz, 0) if not low else rect(.015, 1.436, .135, 1.470, 0), .013, 4), "side", .020, "gloss", "dark", gap=.002, r=.003, hole=False)
+        s.panel("LOCKER FLAP", rounded(rect(-.785 + dx, 1.395 + dz, -.085 + dx, 1.700 + dz, 0) if not low else rect(-.255, 1.262, .405, 1.500, 0), .028), "side", gap=.007, r=.005, depth=.028, lift=.002)
+    # ---- one black visor: the band over the screen, the pillars, the shelf the wipers stand on
+    hi = r.top > 3.2
+    if hi:                                                                          # the high roof: a lit name board between two lamps
+        board = sym(rounded([(0, 2.735), (.70, 2.735), (.745, 2.945), (0, 2.975)], [0, .03, .03, 0], 4))
+        s.sunk("NAME BOARD", board, "front", .028, "gloss", "smoke", deep=B.nose - .97, hole=False, r=.005)
+        s.sunk("ROOF LAMP POCKET", rounded([(.82, 2.750), (.985, 2.750), (.970, 2.930), (.835, 2.940)], .02, 4), "pair", .050, "gloss", "dark", deep=B.nose - .93, hole=False, r=.004)
+        for k in (1, -1):
+            s.strip("ROOF LAMP", "chrome", [(k * .902, 2.765), (k * .902, 2.925)], [(-.036, -.008), (-.014, -.006), (-.014, .006), (-.036, .008)])
+    edge = top - (.300 if hi else .150)
+    head = sym(rounded([(0, 2.661), (1.5, 2.661), (1.5, edge - dz if not low else edge - dz), (.9, edge - dz + .012), (0, edge - dz + .030)], [0, 0, 0, .3, 0], 6))
+    s.panel("HEADER", F(head), mat="gloss", deep=B.nose - .955 - dx, r=.006, lift=.008, depth=.03)
+    s.panel("PILLAR TRIM", F(rect(.9, 1.868, 1.5, 2.657, 0)), "pair", "gloss", B.nose - 1.092 - dx, r=.004, lift=.004)
+    s.panel("COWL", F(sym([(0, 1.60), (1.5, 1.60), (1.5, 1.858), (1.166, 1.858), (0, 1.823)])), mat="gloss", deep=B.nose - 1.112 - dx, r=.004)
+    s.room("ENGINE ROOM", s.f(sym([(0, .1), (1.5, .1), (1.5, (.965 if low else 1.232)), (0, (.965 if low else 1.232))]), B.nose - 1.105 - dx))      # tilted, nothing of the cab goes through the bumper
+    s.panel("FRONT WALL", F(sym([(0, -.2), (1.5, -.2), (1.5, 1.60), (0, 1.60)])), mat="dark", deep=B.nose - 1.112 - dx, r=.002)
+    c.back_fields(s, UNDER + .36, 2.665 + dz - .10)
+    s.cut("ROOF", cutter(rect(-1.5, 2.668 + dz, .955 + dx, 4.6, 0), SIDE, -1.7, 1.7), "body", gap=.008, r=.006, depth=.026, lift=.004)
+    s.rest()
+    s.strip("COWL LIP", "black", [(y, 1.829 + dz + .022 * (abs(y) / 1.06) ** 3) for y in np.linspace(-1.06, 1.06, 21)], [(0, -.034), (.016, -.030), (.020, -.014), (.006, -.004), (0, -.004)])
+    s.wipers(1.860 + dz, (.88, -.06), .76, .075)
+    # ---- on the sides
+    s.flare([p for p in over[2:-1] if p[1] > (.62 if low else .74)], w=.062, out=.026, to=max(-.60, B.rear + .06))
+    s.rear_arch(-.02, .50, ra, 146 if low else 133, 178)
+    s.strip("ROOF GUTTER", "body", [tuple(S(p)) for p in ((max(r.rear + .10, -.70), 2.660), (-.1, 2.654), (.40, 2.638), (.70, 2.610), (.88, 2.558))], [(0, -.010), (.015, -.008), (.019, .004), (.012, .008), (0, .004)], "side")
+    s.marker(min(-.10, (r.rear + dx) / 2 - (.04 if not low else -.02)) if not low else -.262, 1.190 if not low else 1.200)
+    if mirrors == "camera":
+        c.camera_wing(s, .88 + dx, 2.660 + dz)
+    else:
+        c.mirrors([((1.110 + dx, 1.375, 2.300 + dz), .42, .225, .16, 14, "gloss", ((-.46, .46),)), ((1.110 + dx, 1.375, 1.965 + dz), .21, .225, .15, 14, "gloss", ((-.44, .44),))],
+                  [([(1.00 + dx, 1.14, 2.515 + dz), (1.09 + dx, 1.24, 2.545 + dz), (1.125 + dx, 1.33, 2.53 + dz), (1.13 + dx, 1.37, 2.48 + dz)], .016), ([(1.07 + dx, 1.17, 1.79 + dz), (1.115 + dx, 1.27, 1.80 + dz), (1.13 + dx, 1.33, 1.83 + dz), (1.13 + dx, 1.37, 1.88 + dz)], .016)],
+                  [((.12, .08, .10), (.995 + dx, 1.155, 2.51 + dz)), ((.13, .07, .08), (1.055 + dx, 1.190, 1.79 + dz)), ((.09, .10, .05), (1.125 + dx, 1.375, 2.085 + dz))])
+    c.front_mirror(s, -.96, 2.700 + dz)
+    if not low:
+        c.visor(s, 2.730, 1.07, reach=.16, drop=.10, sag=.018, off=.052, feet=(.22, .66, 1.0))
+    s.roof_marker((.70 if hi else .78) + dx, .905)
+    c.hatch(s, (.16 if hi else .22) + dx)
+    c.antenna(s, .66 + dx, .94), c.antenna(s, .60 + dx, -.94, .16)
+    if (reach := min(.42, free - .17)) > .15 and not low and size != "day":         # as long as there is room before the body or the crane
+        c.deflectors(s, UNDER - .02, top - .12, reach)
+    c.back_wall(s, tunnel=(.46, .26))
+    if long:
+        c.suspension(s, zf=.985, x0=max(B.rear + .12, -.735) if not low else -.235, front=1.30 if low else .80, y=None if not low else .495, wall=None if not low else -.14)
+    else:                                                                           # the day cab ends over the wheel
+        c.suspension(s, zf=.985, x0=min(B.rear - .10, -.44), front=.80, y=.495, wall=B.rear)
+    c.inside(s, 1.225 if not low else 1.075, 1.600 + dz, .88 + dx, seats=(max(B.rear + .58, .16) if not low else .62, .60), wheel=.66 + dx, bunk=long and not low, curtain=long and not low, low=1.60 + dz, split_z=1.72 + dz,
+             seat_z=1.165 if not low else .905, upper=hi, shelf=2.72 if hi else None, up=.10)
+    liner(c, ra, 14 if low else -4)
+    c.usual_mounts(s, bumper=.44 if not low else .42, grille=1.40 + dz, over=2.74 + dz, door=(.55 + dx, 1.45 + dz), roof=(.62 + dx, B.rear + .26))
+    P, N = c.shells[1].on_front([(0, 1.38 + dz)])
+    c.mount("grille", P[0], N[0])
+    return c.done(s, UNDER, open_doors, logo=[(k, .50 + dx, 1.56 + dz, .56, .20, None) for k in (1, -1)], pivot=c.pivot, tilt=50.0 if low else 60.0,
+                  hatch=((1.26 + dx, 0.0, 1.715 + dz), 100.0, ("HATCH", "GRILLE", "LIGHT LINE", "DAY LIGHT")), travel={"up": (-.020, .045), "nod": 1.0, "lean": 1.0})
+
+
+def front(c, B, low, F):
+    """Below the screen: the closed hatch with its tray and its line of light, which goes with the cab; on the frame the bumper in three pieces, its lip, the steps."""
+    dx, dz = (ROWS["low_entry"].dx, ROWS["low_entry"].dz) if low else (0.0, 0.0)
+    # ---- the hatch: over it the line of light in its groove, in the middle a tray with a closed plate, pressed with short dashes
+    P = B.piece(1.170 + dz, 1.692 + dz, 1.050 + dx, [(z + dz, x + dx) for z, x in HATCH], wide=.004, rt=.014, rl=.014, rows=(1.555 + dz, 1.62 + dz))
+    dish, edge = shield(1.02, 1.06, 1.05 + dz, 1.80 + dz, .009, P.nose, ends=(1.195 + dz, 1.545 + dz), to=1.09, fade=(.10, .05))
+    h = c.shell(P, height=dish, scores=edge)
+    line = F(sym(rounded([(0, 1.588), (1.052, 1.588), (1.070, 1.606), (1.052, 1.624), (0, 1.624)], [0, .016, .010, .016, 0], 4)))
+    h.sunk("LIGHT LINE", line, "front", .024, "gloss", "gloss", hole=False, r=.003, gap=.003)
+    day = [(y, 1.606 + dz) for y in np.linspace(.300, 1.030, 15)]                       # (R48: 0.60 m between the two)
+    rod = [(-.024, -.0095), (-.013, -.0095), (-.009, 0), (-.013, .0095), (-.024, .0095)]
+    h.strip("LIGHT LINE MIDDLE", "lens_glass", [(y, 1.606 + dz) for y in np.linspace(-.285, .285, 9)], rod)
+    lens = h.strip("DAY LIGHT", "lens_white", day, rod, two=True)
+    lamp(c, h, lens, "drl.L", "daytime", day)
+    h.sunk("GRILLE", F(TRAY), "front", .026, "gloss", "body", shrink=.985, r=.007, hole=False)
+    h.panel("HATCH", F(sym([(0, .9), (1.5, .9), (1.5, 2.2), (0, 2.2)])), deep=P.nose - 1.0505 - dx, gap=0, r=.004, depth=.05)
+    # nothing goes in here: the plate is closed. Short upright ribs run in from its ends, further apart the nearer to the middle
+    ribs_ = np.cumsum([.030 * 1.115 ** i for i in range(12)])
+    h.upright("GRILLE RIB", "body", F(PLATE), [k * (.838 - q) for q in ribs_ for k in (1, -1)], [(-.024, -.0085), (-.010, -.0070), (-.006, -.0030), (-.006, .0030), (-.010, .0070), (-.024, .0085)], .004, lean=.030)
+    h.badge(1.386 + dz, .130)
+    h.seal("HATCH SEAL", 1.070 + dz, 1.215 + dz, .050, 1.07 + dx)
+    # ---- the bumper: a middle and two corners with the lamps, a mouth for the brakes' air low down
+    front_, z1 = BUMPER[low], .876 if low else 1.150
+    Q = B.piece(.300 if low else .330, z1, 1.45 if low else .90, front_, wide=.006, rt=.013, rl=.030, rows=(.40, .47) if low else (.42,))
+    b = c.shell(Q, fixed=True)
+    top = cutter([(.8 + dx, -1.16), *((float(Q.front_at(y, Q.top - .06)), y) for y in np.linspace(-1.16, 1.16, 41)), (.8 + dx, 1.16)], TOP, Q.top - .06, Q.top + .30)
+    b.room("TILTING ROOM", lambda off=0.0: top(off - .040))                              # the cab's hinge arms go up through the bumper's top
+    z = (lambda q: q) if not low else (lambda q: .530 + (q - .640) * .270 / .415)                                                                       # noqa: E731
+    near_, far_ = (.975, 1.092) if low else (.990, 1.010)
+    b.headlamp("HEAD LAMP", LAMP[low], depth=.120, tilt=.02, lift=.003, way=(-1, -.5, 0), bezel="gloss", floor="dark",
+               modules=[("dipped.L", "dipped", near_, .672 if low else .926, .044, True, .070), ("main.L", "main", far_, .672 if low else .774, .044, True, .078)],
+               lines=[("position.L", "front_position", [(.930, .775), (1.02, .775), (1.110, .775)] if low else [(.940, 1.005), (1.03, 1.005), (1.115, 1.003)], .007, .022),
+                      ("turn_front.L", "indicator", [(.885, .555), (1.00, .555), (1.100, .555), (1.136, .592), (1.142, .690)] if low else [(.900, .628), (1.00, .628), (1.066, .628), (1.124, .696), (1.134, .83), (1.140, .955)], .010, .022)],
+               fins=[([(.880, .605), (1.0, .605), (1.12, .605)], .08, .007), ([(.915, .742), (1.02, .742), (1.13, .742)], .08, .007)] if low else
+                    [([(.885, .696), (1.0, .696), (1.11, .696)], .08, .008), ([(.915, .850), (1.01, .850), (1.115, .850)], .08, .008), ([(.940, .982), (1.03, .982), (1.12, .980)], .08, .006)])
+    b.sunk("INTAKE", MOUTH[low], "front", .110, "black", "dark", r=.006)
+    lip = .492 if low else .418
+    b.panel("LOWER LIP", [(-1.5, .1), (1.5, .1), (1.5, lip), (-1.5, lip)], mat="black", deep=Q.nose - .70, gap=.010, r=.010, depth=.05, lift=.010 if low else -.020)
+    corner = [(.800, .20), (1.5, .20), (1.5, 1.4), (.900, 1.4), (.900, .95), (.812, .57)] if not low else [(.775, .20), (1.5, .20), (1.5, 1.4), (.870, 1.4), (.870, .80), (.790, .52)]
+    b.panel("BUMPER CORNER", rounded(corner, [0, 0, 0, 0, .08, .05], 5), "pair", deep=Q.nose - 1.020 - dx, gap=.009, r=.008, depth=.045, lift=.012)
+    b.sunk("PLATE RECESS", rounded(rect(-.30, .755, .30, .885, 0), .02, 4) if not low else rounded(rect(-.30, .345, .30, .475, 0), .015, 4), "front", .010, "body", "body", hole=False, r=.005, lift=.010 if low else 0) if not low else None
+    b.panel("BUMPER", sym([(0, .1), (1.0, .1), (1.0, 1.5), (0, 1.5)]), deep=Q.nose - 1.020 - dx, r=.005, depth=.05)
+    b.backing(.055)
+    m = MOUTH[low]
+    z0, z2 = m[:, 1].min(), m[:, 1].max()
+    b.mesh("INTAKE MESH", "black", m, .080, (.080, .036), .008, .45)
+    b.across("INTAKE SLAT", "gloss", m, np.linspace(z0, z2, 5 if not low else 4)[1:-1], [(-.055, -.014), (-.010, -.016), (.004, -.010), (.006, .004), (-.004, .012), (-.050, .014)], .022)
+    b.frame("INTAKE FRAME", "gloss", m, [(-.045, -.005), (.008, -.005), (.016, .003), (.010, .020), (-.010, .025), (-.045, .022)])
+    b.plate(.815 if not low else .412, out=.004 if not low else .018)
+    # ---- the way in
+    if low:                                                                          # one wide step ahead of the wheel, a black sill round it
+        T = B.piece(.300, .492, .60, [(q, 1.60) for q in (.2, .8)], wide=.012, rt=.014, rl=.025)
+        t = c.shell(T, fixed=True)
+        t.steps(rounded([(.735, .345), (1.470, .345), (1.470, .490), (.735, .490)], [.02, .02, 0, 0], 4), (.400,), deep=.30, mat="black")
+        t.cut("STEP HOUSING", t.s2(rect(.625, .1, 1.545, 1.0, 0)), "black", r=.010, depth=.04)
+    else:
+        T = B.piece(.270, .655, .56, [(q, 1.30) for q in (.24, .8)], wide=.012, rt=.018, rl=.03)
+        t = c.shell(T, fixed=True)
+        t.steps(rounded([(.735, .345), (1.000, .345), (1.000, .650), (.700, .650)], [.03, .03, 0, 0], 4), (.400,), mat="black")
+        t.cut("STEP HOUSING", t.s2(rect(.650, .1, 1.030, 1.0, 0)), "black", r=.010, depth=.04)
+
+
+def lamp(c, h, lens, name, kind, line, w=.017):
+    """A rod of light on the hatch as a lamp of the vehicle, both sides."""
+    from ..parts import round_lamp, tagged
+    P, _N = h.on_front([line[len(line) // 2]])
+    n = len(h.out)
+    for p in h.out[n - 2:]:                                                              # the strip and its mirror image
+        tagged(p, name if p.V[:, 1].mean() > 0 else name.replace(".L", ".R"), "face")
+    a = round_lamp(name, kind, P[0], w)
+    c.pair([], [a])
+
+
+def liner(c, r, a0=-4):
+    """The wheel house: a dark shell over the wheel and the rubber flap behind it."""
+    for k in (1, -1):
+        f = fender_liner(-.02, .50, r - .015, .72, 1.13, a0, 184, 30 if c.near else 10)
+        c.fixed.append(f if k > 0 else f.mirrored())
+        c.fixed.append(rbox("MUD FLAP", "black", (.012, .40, .40), (-r - .02, k * 1.0, .42), .004, 1))
+
+
+CAB = CabType("electric", "Electric", (CabSize("day", "Day cab"), CabSize("sleeper", "Sleeper"), CabSize("high", "High roof"), CabSize("low_entry", "Low entry")), make, "RAL 9016", .985, AZ, .507)
+
+
+# --------------------------------------------------------------------------------------------- in the frame of a truck (tasks/0883/TRUCK-API.md)
+FORE, LEFT = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
+
+
+def seam(v):
+    r = ROWS[v.cab_size]
+    low, long, dx, dz = r.dx > 0, r.rear < -.6, r.dx, r.dz
+    x, z = zip(*r.roof)
+    on = lambda at: float(np.interp(at, x, z)) + dz - .012                                                              # noqa: E731
+    back = r.rear + dx
+    front_ = 1.40 + (.60 if low else 0)
+    mounts = {"roof_front": Mount((.42 + dx, 0.0, on(.42)), half=.80, deep=.10), "roof_rear": Mount((back + (.36 if long else .22), 0.0, on(r.rear + .36)), half=1.0, deep=.28 if long else .15),
+              "screen": Mount((1.18 + dx, 0.0, 2.74 + dz), FORE, 1.05, .09), "bumper": Mount((front_ - .02, 0.0, .44), FORE, 1.05, .16), "grille": Mount((1.37 + dx, 0.0, 1.38 + dz), FORE, 1.05, .16),
+              "back": Mount((back + .015, 0.0, 1.8), (-1.0, 0.0, 0.0), 1.0, .6)}
+    if long:                                                                            # there is nothing behind the day cab's door
+        mounts["door"] = Mount((-.55 + dx, 1.225, 1.80 + dz), LEFT, .18, .60)
+    return Seam(back=back, roof=r.top + dz + .06, front=front_, width=2.51, frame=.985, side=-.93, behind=.10 if long and not low else .32, mounts=mounts)
+
+
+MODULE = Module("electric", "Electric, closed face", lambda v: cab_kit.as_module("electric", v, free=v.free), version=2, asks=("doors", "free"), seam=seam, sizes=("sleeper", "day", "high", "low_entry"),
+                tyre=(.46, .54), tonnes=.90, colour="RAL 9016", often=1.5, waist=lambda v: 1.17 if v.cab_size != "low_entry" else .92, about="Battery truck with a closed, smooth face", offered=True,
+                usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "cover", "left": ("traction", "skirts"), "right": ("traction", "skirts")})
