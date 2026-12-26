@@ -6698,7 +6698,7 @@
    "where": "Fresing > Settings > General (Render server); 7 Render queue (Render on)",
    "since": "next",
    "changed": "",
-   "shot": "",
+   "shot": "Render queue: start later",
    "animation": "",
    "at": 0.0,
    "play": false,
@@ -7804,7 +7804,7 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "362cdf459b1938ee",
+   "fp": "1584f539e2618e11",
    "added": "0.2.47",
    "changed": "0.2.684",
    "models": [
@@ -8078,7 +8078,7 @@
      "changed": ""
     },
     "renderserver": {
-     "fp": "9b9bea53bdff99ce",
+     "fp": "d7d9f4b57c6eb086",
      "since": "next",
      "changed": ""
     },

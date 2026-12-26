@@ -156,7 +156,7 @@ def queue_keys(ending: bool = False) -> dict:
             return {}
         raise RuntimeError(OFFLINE)
     return {"server": True, "app": sys.modules[__package__.rpartition(".")[0]].__version__,
-            "blender": bpy.app.version_string, "server_forget": bool(state().get("forget"))}
+            "blender": bpy.app.version_string, **({"server_forget": True} if state().get("forget") else {})}
 
 
 def goes_there(qdir: str) -> bool:

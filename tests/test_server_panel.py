@@ -179,7 +179,7 @@ def test_a_server_that_is_off(scene, farm):
 def test_what_goes_there_and_the_tick(scene, farm, tmp_path):
     set_up(farm)
     v().render_on = "SERVER"
-    assert server_link.is_on() and server_link.queue_keys()["server_forget"] is False
+    assert server_link.is_on() and server_link.queue_keys().get("server_forget") is None
     v().forget = True
     assert server_link.queue_keys()["server_forget"] is True and v().forget
     extra = tmp_path / "photo.bin"

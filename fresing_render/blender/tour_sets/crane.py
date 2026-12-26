@@ -1661,7 +1661,8 @@ stop("renderserver", OUT, HUB_SET, "Render on a server of your own",
      "it says 'None: everything renders on this PC' and 7 Render queue is as before. With one set up the queue has a row "
      "'Render on: This PC / The server'; pick The server and a line says how much goes there and when it is deleted "
      "there. Leave it on This PC to go on with the tour.",
-     where="Fresing > Settings > General (Render server); 7 Render queue (Render on)", check=_check_render_server,
+     where="Fresing > Settings > General (Render server); 7 Render queue (Render on)",
+     shot="Render queue: start later", check=_check_render_server,
      setup=_queue_jobs, since="next", order=1385)
 
 stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
