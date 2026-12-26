@@ -3059,6 +3059,23 @@ def motion_drive(ctx):
     return f"{drive.summary(scene, item)}; leans {got['lean']:.1f}°, stands {got['stands']:.1f} s"
 
 
+@line("motion.drive_device", "Drive with a controller: a made-up one drives and is pulled out; is a real one there?", "next", (F,),
+      requires=("import.crane",),
+      what="A made-up game controller drives the tool trolley and is pulled out on the way: its axes go to 0 and the arrow keys go "
+           "on. Then says which real controllers this PC has – none is no fault",
+      order=931)
+def motion_drive_device(ctx):
+    from ...blender import devices, drive
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    item, _a, _b = drive.set_up_test(scene)
+    _update()
+    got = devices.test_check(scene, item)
+    _check(got["waited"], "the drive began before the controller was touched")
+    _check(got["metres"] > 2.0 and got["turned"] > 20.0, f"it drove {got['metres']:.1f} m and turned {got['turned']:.0f}°")
+    _check(got["gone"] and got["keys"] > 0.5, "with the controller pulled out the arrow keys did not go on")
+    return f"{devices.found()}; a made-up one drove {got['metres']:.1f} m and was pulled out, the arrow keys went on"
+
+
 @line("motion.drive_live", "Drive it yourself: made keys drive a trolley, the take plays as driven, a stretch driven again", "0.2.667", (F,),
       requires=("import.crane",),
       what="Made arrow keys drive the tool trolley: Enter keeps it as Take 1 beside the drawn path, Build plays it exactly as "

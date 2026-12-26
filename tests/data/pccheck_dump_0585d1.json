@@ -2158,6 +2158,24 @@
    "code": "bf6e1f763b3656e9"
   },
   {
+   "id": "motion.drive_device",
+   "title": "Drive with a controller: a made-up one drives and is pulled out; is a real one there?",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "A made-up game controller drives the tool trolley and is pulled out on the way: its axes go to 0 and the arrow keys go on. Then says which real controllers this PC has – none is no fault",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_drive_device",
+   "code": "a85c800b43f718b7"
+  },
+  {
    "id": "motion.soil",
    "title": "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved",
    "since": "0.2.676",
@@ -8045,6 +8063,7 @@
   "motion_doublearm",
   "motion_drawn",
   "motion_drive",
+  "motion_drive_device",
   "motion_drive_live",
   "motion_exploded_views",
   "motion_fade",
@@ -8370,6 +8389,7 @@
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",
+   "motion.drive_device",
    "motion.soil",
    "animation.hand_keys",
    "animation.together",
@@ -8683,6 +8703,9 @@
    "motion.drive_live": [
     "import.crane"
    ],
+   "motion.drive_device": [
+    "import.crane"
+   ],
    "render.gpu": [
     "import.crane"
    ],
@@ -8967,6 +8990,7 @@
     "motion.drive",
     "animation.user_keys",
     "motion.drive_live",
+    "motion.drive_device",
     "motion.soil",
     "animation.hand_keys",
     "animation.together",
@@ -9464,6 +9488,7 @@
     "tour.parts_library",
     "tour.drive_live",
     "tour.soil",
+    "tour.drive_device",
     "tour.soil_hand",
     "tour.remove",
     "tour.copy",
@@ -9712,6 +9737,7 @@
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",
+   "motion.drive_device",
    "motion.soil",
    "animation.hand_keys",
    "animation.together",
