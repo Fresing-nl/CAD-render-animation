@@ -15,9 +15,9 @@ import numpy as np
 from ..machine_frame import Body, Weight
 from . import _lift as L
 from ._kit import back_of
-from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, against, ball_box, bolt, both, cast, circle, cross, drawn, ease, ext, faired, few, grown, hit, join, less, letters, many, meet, rbox, rect, revolve,  # noqa: F401
+from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, against, ball_box, bolt, both, cast, circle, cross, drawn, ease, ext, faired, few, grown, hit, join, less, letters, many, meet, rbox, rect,  # noqa: F401
                     rod, rounded, shell, slab, soft, stuck, tube, turned, unit, wide)
-from .truck_small_hidden import box, lighter
+from .truck_small_hidden import box, lighter, revolve
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "lifts", "seat", "room", "run", "drive", "clear", "face", "arm_wide")
 
@@ -238,7 +238,7 @@ def lamp_at(v, h):
 
 
 # --------------------------------------------------------------------------------------------- the body
-MOST, FLANKS = (67500, 16500, 850), (21000, 4800, 350)                  # triangles: a large smooth casting and covers
+MOST, FLANKS = (50000, 12300, 850), (21000, 3700, 350)                  # triangles: a large smooth casting and covers
 
 
 def spare(m, names, share=.6):
@@ -257,7 +257,7 @@ def body(m, v):
     weight(m, v, q, h, a)
     covers(m, v, q, h)
     front(m, v, q, h)
-    spare(m, ("REAR LAMP", "FLOOR MAT RIB", "BRAKE DRUM", "KNUCKLE", "STEERING AXLE", "STEP GRIP", "STEP PLATE", "VENT FIN", "FRONT PILLAR", "RADIATOR FIN"), .5)
+    spare(m, ("REAR LAMP", "FLOOR MAT RIB", "BRAKE DRUM", "KNUCKLE", "STEERING AXLE", "STEP GRIP", "STEP PLATE", "VENT FIN", "FRONT PILLAR", "RADIATOR FIN", "STEP WELL", "FENDER", "HOOD VENT"), .5)
     lighter(m, [box(q.sb, q.xr + .02, -q.y + .02, q.y - .02, q.zs, q.d - .02)])
     m.box(q.x + .02, q.xr, q.y, q.u + .05, q.zr)
     m.box(q.xr, q.xf, q.y, q.u, q.zs)
@@ -287,8 +287,9 @@ def weight(m, v, q, h, a):
         F, at = lampframe(v, h)
         lw, lh = (.036, .098) if q.e else (.044 * q.k ** .5, .076 * q.k ** .5)
         w = less(w, ext(rect(-lw - .0045, -lh - .0045, lw + .0045, lh + .0045, .016, 5), FLAT, -.020, .2, .008).at(at, F).both(), .006)
-        w = tail_of(m, v, q, h, w)
-        m.add(cast("COUNTERWEIGHT", "body", w, .0085, tol=2.0 if m.close else 2.4, even=1.2 if m.close else 1))
+        w, signs = tail_of(m, v, q, h, w)
+        m.add(cast("COUNTERWEIGHT", "body", w, .0125 * max(q.k, 1) if m.close else .0085, tol=2.0 if m.close else 2.4, even=1.2 if m.close else 1))
+        signs()
         lamps(m, v, q, F, at, lw, lh)
     top_cover(m, v, q, h)
 
@@ -334,7 +335,7 @@ def tail_of(m, v, q, h, w):
         for y in np.arange(-6, 7) * .0545 * k:
             d = np.interp(abs(y), *line)
             f = rounded([(d + .006, z0 - .008), (d + .020, z1 + .008), (d + .12, z1 + .008), (d + .12, z0 - .008)], [.004, .004, 0, 0], 3)
-            m.add(slab("FIN BODY", "body", f, SIDE, y - .0115 * k, y + .0115 * k, .008, seg=2 if m.close else 1))
+            m.add(slab("FIN BODY", "body", f, SIDE, y - .0115 * k, y + .0115 * k, .008, seg=1))
         if m.close:
             for z in np.arange(z0, z1, .012):
                 m.add(rbox("RADIATOR FIN", "chassis", (.006, .70 * k, .0035), (q.x + .184, 0, z), 0, 0))
@@ -353,12 +354,13 @@ def tail_of(m, v, q, h, w):
     kg = "%d KG" % (round(v.lifts * (430 if q.e else 520) / 10) * 10)
     # the badge
     zb = q.zb - .198 if q.e else q.zb - .292
-    p, n = hit(h, (q.x - .4, 0, max(zb, rim + (.033 if q.three else .040))), (1, 0, 0))
-    L.badge(m, p, unit(n[0], 0, max(n[2], 0)), .050)
-    y = -.075 - wide(kg, .026) / 2                                               # the mass cast on beside it, facing the reader
+    z_ = zp - .004 if q.three else max(zb, rim + .040)                          # three wheels: little room over the pocket, so beside it
+    p, n = hit(h, (q.x - .4, .155 * k if q.three else 0, z_), (1, 0, 0))
+    mark = p, unit(n[0], n[1], max(n[2], 0))
+    y = -(.120 * k if q.three else .075) - wide(kg, .026) / 2                                               # the mass cast on beside it, facing the reader
     p, n = hit(h, (q.x - .4, y, p[2]), (1, 0, 0))
     m.add(few(stuck([s.moved(t=(-wide(kg, .026) / 2, -.013, 0)) for s in letters(kg, .026, "body", .24, .003)], h, against(p, n))))
-    return w
+    return w, lambda: L.badge(m, *mark, .050)
 
 
 def shelf_of(q, zp, b, h):
@@ -426,7 +428,7 @@ def covers(m, v, q, h):
               slab("STEP WELL", "plastic", rounded([(x0, low + .012), *low1, hl[1], (hl[1][0] + .055, hl[1][1] + .015), (h0, q.f + .010), (h0, q.f - .032), (x0, q.f - .050)], [.002, .004, .03, .06, .02, .02, .04, .010, .03], 5), SIDE, q.y - .154, yw, .006),
               slab("STEP WELL", "plastic", rounded([(h0 - .02, q.y - .154), (x1, q.y - .154), (x1, yt), (h0 - .02, yt)], .004, 2), TOP, q.f - .032, q.f + .008, .006))
         x0, x1, y0, y1 = q.xr - .012, q.xf - .030, q.y - .152, q.y - .016
-        ys, xs = np.arange(y0 + .024, y1 - .014, .030), np.arange(x0 + .02, x1 - .014, .036)
+        ys, xs = np.arange(y0 + .024, y1 - .014, .034), np.arange(x0 + .02, x1 - .014, .042)
         at = [(x + .018 * (i % 2), y) for i, y in enumerate(ys) for x in xs[:-1]] if m.close else []
         m.two(slab("STEP PLATE", "alu", rect(x0, y0, x1, y1, .012, 3), TOP, low + .012, low + .024, .0025, holes=[circle(x, y, .0072, 8) for x, y in at], seg=1), rbox("STEP", "dark", (x1 - x0 - .01, y1 - y0 - .01, .012), ((x0 + x1) / 2, (y0 + y1) / 2, low + .005), .002, 1))
         if m.close:
@@ -456,18 +458,6 @@ def covers(m, v, q, h):
     m.add(slab("FRAME", "chassis", side_(fx, 0, 0), SIDE, -min(q.y - .16, beside_tyre(q)), min(q.y - .16, beside_tyre(q)), .006 if m.near else 0))
     yi = q.yc - .052 * mast_scale(v)
     m.add(slab("FRAME", "chassis", rect(fx - .02, q.u + .05, q.xf + .02, q.f - .05, .01, 2), SIDE, -yi, yi, .005 if m.near else 0))
-    if m.light:
-        return
-    name = ("FR E%d" if q.e else "FR %dD" if v.drive == "truck_diesel" else "FR %dG") % round(v.lifts * 10)
-    zn = low + .06 + (q.d - low) * (.30 if q.e else .24)
-    hh = .058 * q.k ** .5
-    xn = (q.sb + q.xr) / 2 - .01
-    for s in (1, -1):
-        p, n = hit(h, (xn, s * 1.5, zn), (0, -s, 0))
-        m.add(stuck([t.moved(t=(-wide(name, hh) / 2, -hh / 2, 0)) for t in letters(name, hh, "white", .19, .0012, .18)], h, against(p, n)))
-        for (x, z), kind, sz in (((q.xs + .02, q.d - .075), "warn", .042), ((q.sb + .06, zn + (.012 if xn - wide(name, hh) / 2 - q.sb > .10 else hh * .5 + .050)), "hook", .036)):
-            p, n = hit(h, (x, s * 1.5, z), (0, -s, 0))
-            m.add(few(stuck(L.sticker(kind, sz), h, against(p, n))))
 
 
 def front(m, v, q, h):
@@ -490,7 +480,7 @@ def front(m, v, q, h):
     nn = nn if nn[4][1] > 0 else -nn
     a = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=1))])
     R = .085 * k
-    n_ = 30 if m.close else 18 if m.near else 8
+    n_ = 24 if m.close else 14 if m.near else 8
     at_ = np.concatenate([R * (1 - np.cos(np.linspace(0, math.pi / 2, 7))) if m.near else [0], np.linspace(R if m.near else a[-1] / n_, a[-1], n_)[1 if m.near else 0:]])
     y1, y0 = v.width / 2 + .012, q.y - q.w1 - .035
     rings = []
@@ -517,7 +507,7 @@ def front(m, v, q, h):
         m.add(slab("FRONT WALL", "blackpaint", wall, SIDE, -bt, bt, 0))
     else:
         def cut(z):                                                                       # pressed sheet: a header, a piece on each side, one over each tyre
-            return max((cross(rounded(wall, [.002, .02, .02, .010, .002], 5)) ^ cross(rect(x - 1, z, x + 1, z + 9, 0, 1))).to_polygons(), key=len)
+            return max((cross(rounded(wall, [.002, .02, .02, .010, .002], 3)) ^ cross(rect(x - 1, z, x + 1, z + 9, 0, 1))).to_polygons(), key=len)
         a, zt, zh = .315 * q.k, max(tt, q.f - .02), top - .10
         m.add(slab("FRONT WALL", "blackpaint", cut(zh), SIDE, -a, a, .003))
         m.two(slab("FRONT WALL", "blackpaint", cut(q.f - .02), SIDE, a, bt, .003), slab("FRONT WALL", "blackpaint", cut(zt), SIDE, bt, q.y - .10, .006))
@@ -557,13 +547,28 @@ def flanks(m, v):
                 side = less(side, ext(soft([(xv0 + dx, zz), (xv1 + dx, zz), (xv1 + dx + .006, zz + .018), (xv0 + dx + .006, zz + .018)], .008), SIDE, q.y - .055, 1.2, .003), .004)
             ps.append(slab("VENT", "dark", rect(xv0 - .012, zv - .036 * nv + .020, xv1 + .055, zv + .026, .01, 2), SIDE, q.y - .061, q.y - .053, 0))
         ps.append(cast("SIDE COVER", "body", side, .0085, tol=3.0 if m.close else 2.4, even=1))
-        ps += [rbox("COVER LATCH", "plastic", (pk[1] - pk[0] - .02, .010, (pk[3] - pk[2]) * .5), ((pk[0] + pk[1]) / 2, yp - .012, pk[3] - .018), .004, 2)]
+        ps += [rbox("COVER LATCH", "plastic", (pk[1] - pk[0] - .02, .010, (pk[3] - pk[2]) * .5), ((pk[0] + pk[1]) / 2, yp - .012, pk[3] - .018), .004, 2 if m.close else 1)]
         ps += few(revolve("LOCK", "zinc", [(0, .004), (.007, .004), (.009, .002), (.009, -.004), (0, -.004)], 14).moved(t=(pk[1] + .022, yp - .001, (pk[2] + pk[3]) / 2)))
         m.two(ps)
         # ---- the chassis under it: two tones, a bumper strip
         sill = meet(Sd(lambda P: h.f(P) + .003, h.lo, h.hi), ext(soft([(q.sb + g, q.u + (.02 if q.e else .08)), (q.sb + g - .03, low + .055), (q.xr - .05, low + .055), (q.xr + .015, low), (q.xf, low), (q.xf, q.u + (.02 if q.e else .08))], [.01, .008, .06, .06, .025, .03]), SIDE, .28, 1, .002), .016)
         m.two(cast("SILL", "greypaint", sill, .0085, tol=1.4 if m.close else 2.4, even=1.5))
     lighter(m, [box(q.sb - .3, q.xf, -yi + .006, yi - .006, q.u, q.d - .01)])
+    # ---- its name, two signs
+    name = ("FR E%d" if q.e else "FR %dD" if v.drive == "truck_diesel" else "FR %dG") % round(v.lifts * 10)
+    zn = low + .06 + (q.d - low) * (.30 if q.e else .24)
+    hh = .058 * q.k ** .5
+    xn = (q.sb + q.xr) / 2 - .01
+    rows = []
+    beside = xn - wide(name, hh) / 2 - q.sb > .10                                        # room for them behind the name: one over the other
+    zh = zn + (.012 if beside else hh * .5 + .050)
+    xh = max(q.sb + .06, float(np.interp(zh + .08, (low + .06, q.d - .08), (q.sb - .03, q.st + .02))) + .055)          # the cover's edge leans
+    for s in (1, -1):
+        for what, sz, x, z in ((name, hh, xn, zn), ("hook", .036, xh, zh), ("warn", .042, xh + (0 if beside else .050), zh + (.056 if beside else 0))):
+            p, n = hit(h, (x, s * 1.5, z), (0, -s, 0))
+            if m.close or what == name:
+                rows.append((what, sz, p, n))
+    L.signs(m, rows)
 
 
 MODULES = (Body("truck_small", "Small forklift", body, budget=MOST, asks=ASKS), Weight("truck_small_covers", "Side covers", flanks, budget=FLANKS, asks=ASKS))

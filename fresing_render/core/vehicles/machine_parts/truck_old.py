@@ -10,10 +10,11 @@ import numpy as np
 from ..machine_frame import Arm, Body, Drive, Mount, Place, Run, Shape
 from . import _lift as L
 from ._kit import Number
-from ._lift import FLAT, FRONT, SIDE, TOP, K, against, ball_box, bolt, both, cast, circle, cross, drawn, ext, few, grown, hit, join, laid, less, letters, many, meet, rbox, rect, revolve, rod, rounded, shell, slab, soft, stuck, tube, turned, unit, wide   # noqa: F401
+from ._lift import FLAT, FRONT, SIDE, TOP, K, against, ball_box, bolt, both, cast, circle, cross, drawn, ext, few, grown, hit, join, laid, less, letters, many, meet, rbox, rect, rod, rounded, shell, slab, soft, stuck, tube, turned, unit, wide   # noqa: F401
 from .lift_mast import Way, height, stand, tall
 from .runs import four
 from .truck_small import axles, mast_scale, mast_wide, tilt_rams
+from .truck_small_hidden import box, light_wheel, lighter, revolve
 from .truck_small_lift import ASKED, MOVES, joined_up, rim_of
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "lifts", "seat", "clear", "face", "arm_wide")
@@ -89,7 +90,7 @@ def body(m, v):
         # the holes it was lifted by, cast all the way through the edge
         for y in (.30 * k,):
             w = less(w, rod((q.x + .17, y, q.zt - .10), (q.x + .17, y, q.zt + .1), .021).both(), .005)
-        m.add(cast("COUNTERWEIGHT", "body", w, .009, tol=1.6, even=1))
+        m.add(cast("COUNTERWEIGHT", "body", w, .009, tol=2.0, even=1.2 if m.close else 1))
         m.add(tube("TOW PIN", "worn", [(xp, 0, zp - .080), (xp, 0, zp + .085)], .0140, 16), tube("TOW PIN GRIP", "worn", K.bent([(xp, 0, zp + .080), (xp, 0, zp + .112), (xp - .052, 0, zp + .112), (xp - .058, 0, zp + .085)], .014), .0055, 8))
         h = K.meet(ext(plan, TOP, 0, 3, 0), ext(side, SIDE, -1, 1, 0), .024)
         t = "%d KG" % (round(v.lifts * 58) * 10)
@@ -113,7 +114,7 @@ def body(m, v):
     for i in range(n):
         z = q.d - .085 - .028 * i
         lou.append((rect(x0, z, x0 + .19 * k, z + .010, .004, 3), SIDE, q.yh - .012, 1, .002, .002))
-    m.add(shell("HOOD", "body", [(hood, SIDE, -1, 1), (rect(-9, -q.yh, 9, q.yh, 0, 1), TOP, 0, 3)], .018, holes=lou if m.near else (), both_=True, h=.007))
+    m.add(shell("HOOD", "body", [(hood, SIDE, -1, 1), (rect(-9, -q.yh, 9, q.yh, 0, 1), TOP, 0, 3)], .018, holes=lou if m.near else (), both_=True, h=.007, tol=1.6, even=1.2 if m.close else 1))
     m.two(slab("CHASSIS SIDE", "body", rounded([(q.xj + .006, q.u + .07), (q.xf, q.u + .07), (q.xf, q.f - .16), (q.xr + .03, q.f - .16), (q.xr + .03, q.zc), (q.xj + .006, q.zc)], [.008, .02, .008, .02, .008, .008], 4), SIDE, q.yh - .10, q.y, .006 if m.near else 0))
     m.add(slab("FRAME", "chassis", rounded([(q.xf - .02, q.u + .05), (q.xf - .02, q.f - .05), (q.xj, q.f - .05), (q.xj, q.u + .05)], .01, 2), SIDE, -q.yh + .05, q.yh - .05, 0))
     if m.near:
@@ -142,14 +143,15 @@ def body(m, v):
     m.two(rbox("STEP", "blackpaint", (q.xf - q.xr - .05, .115, .010), ((q.xf + q.xr) / 2 + .01, q.y - .055, q.f - .155), .002, 1 if m.near else 0))
     if m.close:
         xs, ys = np.arange(q.xr + .055, q.xf - .02, .030), (q.y - .090, q.y - .058, q.y - .026)
-        m.two(K.joined([rbox("STEP GRIP", "worn", (.020, .005, .003), (0, 0, 0), .001, 1).moved(L.turn_z(45 if (i + j) % 2 else -45), (x, y, q.f - .149)) for i, x in enumerate(xs) for j, y in enumerate(ys)]))
+        m.two(K.joined([rbox("STEP GRIP", "worn", (.020, .005, .003), (0, 0, 0), 0, 0).moved(L.turn_z(45 if (i + j) % 2 else -45), (x, y, q.f - .149)) for i, x in enumerate(xs) for j, y in enumerate(ys)]))
     x1 = q.xw - .030
     m.add(slab("FLOOR", "blackpaint", rounded([(x1, -q.yh), (x1, q.yh), (q.xr + .004, q.yh), (q.xr + .004, -q.yh)], .006, 2), TOP, q.f - .010, q.f, .002))
     if m.close:                                                                          # chequer plate: bars across one another
-        xs, ys = np.arange(q.xr + .03, x1 - .015, .034), np.arange(-q.yh + .03, q.yh - .02, .034)
+        xs, ys = np.arange(q.xr + .03, x1 - .015, .040), np.arange(-q.yh + .03, q.yh - .02, .040)
         m.add(K.joined([rbox("FLOOR GRIP", "worn", (.020, .0045, .0022), (0, 0, 0), 0, 0).moved(L.turn_z(45 if (i + j) % 2 else -45), (x, y, q.f + .0008)) for i, x in enumerate(xs) for j, y in enumerate(ys)]))
         m.add([bolt((x, s * (q.yh - .02), q.f), (0, 0, 1), .009) for s in L.BOTH for x in (q.xr + .05, x1 - .03)])
     front(m, v, q)
+    lighter(m, [])
     m.box(q.x + .02, q.xr, q.y, q.u + .08, q.d), m.box(q.xr, q.xf, q.y, q.u + .08, q.f - .16), m.box(q.xf, max(v.nose, 0), q.yc - .05, q.u + .1, q.f)
 
 
@@ -165,7 +167,7 @@ def scuffs(m, h, rows):
         g = np.random.default_rng(int(seed) + 17)
         for j in range(5):
             size, off = (r, np.zeros(2)) if j == 0 else (r * g.uniform(.15, .38), g.uniform(-2.4, 2.4, 2) * r * [1, .5])
-            n = 13
+            n = 10
             a = np.linspace(0, 2 * math.pi, n, endpoint=False)
             flat_ = g.uniform(.10, .18) if j > 2 else g.uniform(.35, .7)
             o = np.stack([np.cos(a) * size * (2.4 if j > 2 else 1), np.sin(a) * size * flat_ * (2 if j > 2 else 1)], 1) * g.uniform(.62, 1.35, (n, 1)) + off
@@ -274,6 +276,7 @@ def guard(m, v):
         for P in (f, r):
             m.box((P[1][0] + P[2][0]) / 2 - .03, (P[1][0] + P[2][0]) / 2 + .03, .025, P[0][1], q.top - .03, s * (w - .025))
     m.box(q.xs - .25, q.xs + .22, .23, q.d, q.d + .28)
+    lighter(m, [box(q.xj, q.xs, -q.y + .06, q.y - .06, q.f, q.d - .012)])
 
 
 def seat(m, v, q):
@@ -341,23 +344,24 @@ def wheel(m, v):
     """A tyre with plain blocks on a painted split rim: a ring bolted on the disc, round holes in it."""
     R, W, rim = v.tyre_r, v.tyre_w, rim_of(v)
     b, k, f = W / 2, rim / .205, v.driven
+    if m.light:
+        light_wheel(m, R, W, rim, b * (.50 if f else .34), "white")
+        return
     n = 22 if R > .28 else 18
     bl = BLOCK + [[(u + .5, -y) for u, y in o[::-1]] for o in BLOCK]
-    m.add(K.tyre(R, W, rim, [(o, 0) for o in bl], n, .013, crown=.075, bulge=.03))
+    m.add(K.tyre(R, W, rim, [(o, 0) for o in bl], n, .013, crown=.075, bulge=.03, n=48 if m.close else None))
     face = b * (.50 if f else .34)
-    N = 44 if m.close else 24 if m.near else 10
+    N = 44 if m.close else 24
     X = lambda P: [(r * k, y) for r, y in P]                                                       # noqa: E731
     mat = "white"
-    if m.near:
-        m.add(turned("RIM", mat, X([(.140, face - .010), (.166, face + .006), (.186, face + .008), (.190, b * .76), (.206, b * .85), (.213, b * .85), (.213, b * .80), (.202, b * .74), (.196, b * .70), (.194, -b * .8), (.170, -b * .8), (.170, face - .03), (.140, face - .022)]), N, 12))
-        m.add(turned("RIM RING", mat, X([(.150, face + .010), (.184, face + .012), (.187, face + .004), (.187, face - .004), (.150, face - .004)]), N, 25))
+    m.add(turned("RIM", mat, X([(.140, face - .010), (.166, face + .006), (.186, face + .008), (.190, b * .76), (.206, b * .85), (.213, b * .85), (.213, b * .80), (.202, b * .74), (.196, b * .70), (.194, -b * .8), (.170, -b * .8), (.170, face - .03), (.140, face - .022)]), N, 12))
+    m.add(turned("RIM RING", mat, X([(.150, face + .010), (.184, face + .012), (.187, face + .004), (.187, face - .004), (.150, face - .004)]), N, 25))
     m.add(turned("DISC", mat, X([(0, face - .014), (.100, face - .014), (.112, face - .004), (.156, face - .004), (.156, face - .03), (0, face - .03)]), N, 20))
-    if m.light:
-        return
     m.add(turned("HUB", "castiron", X([(0, face + (.040 if f else .055)), (.046, face + (.040 if f else .055)), (.056, face + (.032 if f else .046)), (.062, face), (.078, face - .008), (.078, face - .02), (0, face - .02)]), 36))
     e = max(.75, k)
     nut = lambda s: revolve("WHEEL NUT", "zinc", [(0, .016 * s), (.011 * s, .016 * s), (.014 * s, .012 * s), (.014 * s, 0)], 6, "y", 20)                  # noqa: E731
     m.add(K.around([nut(e).moved(t=(.098 * k, face - .014, 0))], 5), few(K.around([nut(.66 * e).moved(t=(.168 * k, face + .011, 0))], 10, .1)), few(K.around([revolve("RIM HOLE", "dark", [(0, .0006), (.013 * k, .0006), (.013 * k, 0)], 16).moved(t=(.132 * k, face - .0038, 0))], 5, .3)))
+    lighter(m, least=60)
 
 
 def way(v) -> Way:

@@ -9,11 +9,11 @@ from ..machine_arm import Move, Node, Put
 from ..machine_frame import Arm, Drive, Run, Shape
 from . import _lift as L
 from ._kit import Number, back_of
-from ._lift import FLAT, FRONT, SIDE, TOP, K, bolt, both, cast, circle, drawn, ext, few, join, less, pin, plate_, rbox, rect, revolve, rounded, slab, soft, tube, turned    # noqa: F401
+from ._lift import FLAT, FRONT, SIDE, TOP, K, bolt, both, cast, circle, drawn, ext, few, join, less, pin, plate_, rbox, rect, rounded, slab, soft, tube, turned    # noqa: F401
 from .lift_mast import FREE, STAGES, Way, height, stand, tall
 from .runs import four, three
 from .truck_small import ears_y, mast_scale, mast_wide, steered, tilt_rams
-from .truck_small_hidden import lighter
+from .truck_small_hidden import light_wheel, lighter, revolve
 
 
 # --------------------------------------------------------------------------------------------- wheels
@@ -25,32 +25,33 @@ def rim_of(v) -> float:
     return v.tyre_r * (.50 if v.tyre_r < .26 else .56)
 
 
-WHEEL = (5600, 1450, 110)                                                # triangles
+WHEEL = (4900, 1150, 110)                                                # triangles
 
 
 @drawn("wheel", limits=WHEEL)
 def wheel(m, v):
     """The left wheel (the right one is its mirror image: no letters on it), its outer side +y: a solid tyre with heavy lugs or one with air, a pressed disc in its rim, a hub with its nuts."""
     R, W, rim = v.tyre_r, v.tyre_w, rim_of(v)
+    if m.light:
+        light_wheel(m, R, W, rim, W / 2 * (.56 if v.driven else .38), "rim")
+        return
     air = v.tyre == "air"
     lug = AIR if air else LUG
     other = [(u + .5, -y) for u, y in lug[::-1]]
     n = 26 if air else 21 if R > .26 else 17
-    m.add(K.tyre(R, W, rim, [(lug, 0), (other, 0)], n, (.016 if air else .021) * (R / .366) ** .5, crown=.060, bulge=.035 if air else 0))
+    m.add(K.tyre(R, W, rim, [(lug, 0), (other, 0)], n, (.016 if air else .021) * (R / .366) ** .5, crown=.060, bulge=.035 if air else 0, n=48 if m.close else 32))
     b, k = W / 2, rim / .205
     f = v.driven
     face = b * (.56 if f else .38)
     mat = "rim"
     X = lambda P: [(r * k, y) for r, y in P]                                                       # noqa: E731
-    m.add(turned("RIM", mat, X([(.150, face - .012), (.176, face + .004), (.186, face + .012), (.190, b * .77), (.204, b * .84), (.212, b * .86), (.2135, b * .83), (.206, b * .77), (.196, b * .72), (.194, -b * .8), (.170, -b * .8), (.170, face - .03), (.150, face - .024)]), 44 if m.close else 24)) if m.near else None
+    m.add(turned("RIM", mat, X([(.150, face - .012), (.176, face + .004), (.186, face + .012), (.190, b * .77), (.204, b * .84), (.212, b * .86), (.2135, b * .83), (.206, b * .77), (.196, b * .72), (.194, -b * .8), (.170, -b * .8), (.170, face - .03), (.150, face - .024)]), 36 if m.close else 24)) if m.near else None
     hub = (.128 if f else .112)
-    m.add(turned("DISC", mat, X([(0, face - .010), (hub, face - .010), (hub + .010, face - .006), (.150, face - .006), (.156, face - .012), (.156, face - .03), (0, face - .03)]), 44 if m.close else 24 if m.near else 10, 15))
-    if m.light:
-        return
+    m.add(turned("DISC", mat, X([(0, face - .010), (hub, face - .010), (hub + .010, face - .006), (.150, face - .006), (.156, face - .012), (.156, face - .03), (0, face - .03)]), 36 if m.close else 24, 15))
     if f:
         m.add(turned("HUB", "castiron", X([(0, face + .034), (.040, face + .034), (.052, face + .028), (.060, face + .012), (hub - .012, face + .004), (hub, face - .004), (hub, face - .02), (0, face - .02)]), 40), turned("HUB CAP", "zinc", X([(0, face + .038), (.012, face + .038), (.016, face + .035), (.016, face + .02), (0, face + .02)]), 20))
     else:
-        m.add(turned("HUB", "castiron", X([(0, face + .050), (.034, face + .050), (.044, face + .044), (.050, face + .018), (.062, face + .010), (hub, face - .002), (hub, face - .02), (0, face - .02)]), 40))
+        m.add(turned("HUB", "castiron", X([(0, face + .050), (.034, face + .050), (.044, face + .044), (.050, face + .018), (.062, face + .010), (hub, face - .002), (hub, face - .02), (0, face - .02)]), 28))
     e = max(.72, k)
     nut = [revolve("WHEEL NUT", "zinc", [(.0, .024 * e), (.0075 * e, .024 * e), (.0085 * e, .022 * e), (.0085 * e, .016 * e), (.0145 * e, .015 * e), (.0165 * e, .012 * e), (.0165 * e, 0)], 6, "y", 20), revolve("WHEEL NUT", "zinc", [(0, .004), (.021 * e, .003), (.022 * e, 0)], 10)] if m.close else [revolve("WHEEL NUT", "zinc", [(.0, .018 * e), (.0165 * e, .018 * e), (.0165 * e, 0)], 6, "y", 20)]
     c = (.106 if f else .090) * k

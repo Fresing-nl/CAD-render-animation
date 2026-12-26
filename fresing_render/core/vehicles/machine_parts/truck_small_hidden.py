@@ -1,4 +1,5 @@
-"""Fewer triangles where nobody looks (task 0891c): inner sides, undersides, what lies behind a cover – the small forklifts' own modules use it."""
+"""Fewer triangles where nobody looks (task 0891c): inner sides, undersides, what lies behind a cover – the small forklifts' own modules use it.
+And ``revolve`` that never comes out inside out."""
 from __future__ import annotations
 
 import math
@@ -7,6 +8,36 @@ import numpy as np
 
 from .. import kit
 from ..kit import BVHTree, Part
+
+
+def revolve(name, mat, prof, *more, **kw):
+    """``kit.revolve`` with its outside always outside: the profile may be drawn either way round."""
+    P = np.asarray(prof, float)
+    r, h = P[:, 0], P[:, 1]
+    return kit.revolve(name, mat, P if (r * np.roll(h, -1) - np.roll(r, -1) * h).sum() > 0 else P[::-1], *more, **kw)
+
+
+def ring(name, mat, prof, n=12):
+    """A plain turned shape for the light level, exactly ``n`` sides about y; ``prof`` = [(radius, along)] from the inner side outwards."""
+    a = np.arange(n) * 2 * math.pi / n
+    V, T = [], []
+    for r, h in prof:
+        V.append(np.stack([r * np.cos(a), 0 * a + h, r * np.sin(a)], 1) if r > 0 else np.array([[0, h, 0]]))
+    at = np.cumsum([0] + [len(v) for v in V])
+    i, j = np.arange(n), (np.arange(n) + 1) % n
+    for k in range(len(V) - 1):
+        p, q = at[k], at[k + 1]
+        if len(V[k]) > 1:
+            T.append(np.stack([p + i, (q + i) if len(V[k + 1]) > 1 else 0 * i + q, p + j], 1))
+        if len(V[k + 1]) > 1:
+            T.append(np.stack([(p + j) if len(V[k]) > 1 else 0 * i + p, q + i, q + j], 1))
+    return kit.part(name, mat, np.concatenate(V), np.concatenate(T), 40)
+
+
+def light_wheel(m, R, W, rim, face, mat):
+    """Twelve sides and no hole: the tyre, its disc set back on the outer side, a flat one behind."""
+    b = W / 2
+    m.add(ring("TYRE", "solid_rubber", [(rim, -.80 * b), (R, -.84 * b), (R, .84 * b), (rim, .80 * b)]), ring("DISC", mat, [(rim, .80 * b), (0, face)]), ring("DISC", "castiron", [(0, -.80 * b), (rim, -.80 * b)]))
 
 
 def ways(n=64, low=-.20):
@@ -84,11 +115,11 @@ def coarse(p: Part, dark, share=.08) -> Part:
     return Part(p.name, p.mat, np.concatenate([p.V[used], q.V]), np.concatenate([K.reshape(-1, 3), q.T + len(used)]), np.concatenate([p.N[used], q.N]), p.node, p.lamp, p.zone)
 
 
-def lighter(m, extra=(), share=.08, least=300, only=None):
+def lighter(m, extra=(), share=.08, least=0, only=None):
     """The sheet's pieces with fewer triangles where nobody looks. ``extra`` = blocks (``box``) of what other modules put in front."""
     if m.light:
         return
-    for k, dark in hidden(m.parts, extra, least, only).items():
+    for k, dark in hidden(m.parts, extra, least or (160 if m.close else 90), only).items():
         p = m.parts[k]
-        if p.uv is None and dark.sum() > 60:
+        if p.uv is None and dark.sum() > 30:
             m.parts[k] = coarse(p, dark, share)
