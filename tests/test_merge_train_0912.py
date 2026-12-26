@@ -138,6 +138,20 @@ def test_the_limit_goes_too_when_the_small_train_has_another_reason_to_send_back
     assert code == 0 and train(env)["hold"] is None and "0601 sent back: a conflict with main" in new_log(env), out
 
 
+def test_a_red_runs_limit_made_smaller_by_an_unwritten_train_is_still_the_red_runs(lists):
+    a, b = {"half1.txt": "1\n"}, {"half2.txt": "2\n"}
+    task(lists, "0601", files=a), task(lists, "0602", files=b), task(lists, "0603")
+    env, out, code = go(lists, "0601", "0602", "0603", hold=2, log=[RED])
+    st = train(env)
+    assert code == 0 and st["hold"] == 1 and mt.RED_BEFORE in st["log"][-1] and not mt.limit_unwritten(st["log"]), out
+    assert "(a red train named no task)" in main_file(env, mt.TRAIN)
+
+
+def test_a_task_with_two_faulty_lists_hears_of_both():
+    text = mt.back_words([(FD, "x"), ("tests/data/tour_dump_0585d3.json", "y")])
+    assert "«x»" in text and "«y»" in text and "test_functions_split.py --write and" in text and "test_tour_split.py" in text
+
+
 def test_where_a_limit_comes_from_is_read_from_the_last_line_that_sets_one():
     assert mt.limit_unwritten(["- " + RED, "- " + UNWRITTEN, "- 26 Dec 00:20 task 0601 sent back: at most 5 of them"])
     assert not mt.limit_unwritten(["- " + UNWRITTEN, "- " + RED]) and not mt.limit_unwritten([])
@@ -252,5 +266,6 @@ def test_a_command_over_its_time_ends_with_what_it_started(tmp_path):
 def test_the_workflow_has_room_for_the_search_and_a_second_build():
     wf = open(os.path.join(ROOT, ".github", "workflows", "merge-train.yml"), encoding="utf-8").read()
     limit = int(wf.split("timeout-minutes: ")[1].split()[0])
-    # the oldest step that builds again: its merges, its lists' commands; ~2 min before the step starts
-    assert limit * 60 >= 120 + mt.GO_ON_S + mt.BUILD_S + 300 and limit * 60 >= 120 + mt.STEP_S
+    # the oldest step that builds again: its merges (one may just have begun), its lists' commands; before the step ~1 min,
+    # 7 when Blender has to be installed (its own limit: 6)
+    assert limit * 60 >= 7 * 60 + mt.GO_ON_S + mt.BUILD_S + mt.MERGE_S + 300 and limit * 60 >= 7 * 60 + mt.STEP_S

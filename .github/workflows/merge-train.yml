@@ -60,7 +60,7 @@ jobs:
     name: Merge train - one step
     if: vars.TRAIN_APP_ID != ''
     runs-on: ubuntu-24.04                # as tests.yml: its stored venv is used here
-    timeout-minutes: 30                  # mostly 1 – 5; a train that cannot be written looks for the task that did it and is
+    timeout-minutes: 35                  # mostly 1 – 5; a train that cannot be written looks for the task that did it and is
                                          # built again without it (task 0912; merge_train.py STEP_S, GO_ON_S)
     steps:
       - name: The train's key (GitHub App "Fresing merge train")
