@@ -716,6 +716,38 @@ you do not know at 0**: the app then says **not checked** and never fills in a n
 Then pick the wave height of the day under the crane: the capacity comes from the next higher column. Above the highest column
 the app gives no capacity.
 
+<a id="winch-at-sea"></a>
+#### Winch at sea: the hook holds still while the ship moves
+
+A ship in the waves takes the boom's tip up and down, and the hook with it. Many deck cranes have a winch that works against
+that. **Winch at sea** shows it in the view and in the film. The row stands under a crane that is on a vessel.
+
+<img src="img/winch_at_sea.jpg" alt="Three small cranes on the work vessel in a rough sea with the same box: the winch Off, Passive and Active">
+
+<img class="panel" src="img/panel_8_winch_at_sea.png" alt="Equipment: the row Winch at sea with Off, Passive, Active and Tension, Holds still against, and the line that says how far the hook still moves">
+
+1. Switch the ship's motion on: 5 Scene & Render > **Vessel motion**.
+2. Pick the crane in 8 Lifting plan > Equipment and click a mode:
+   - **Off:** the winch stands still, the hook goes with the ship. This is the start.
+   - **Passive:** a gas spring in the rope gives and takes rope by itself. Slow swells still come through; when it runs out of
+     stroke it hits its end stop.
+   - **Active:** the winch pays out and in against the motion, as fast as its numbers let it.
+   - **Tension** (constant tension): the load stands on another deck and goes along with it; the winch keeps the rope tight.
+3. **Holds still against:** the seabed, another vessel in the scene, or the part you selected – a quay, a platform. Constant tension
+   needs a deck here.
+4. **Build & play**. The film shows what the winch cannot keep up with too.
+
+**The line under it** says how far the hook still moves, how far the boom's tip does, and how often the winch is at its limit, in ten
+minutes of the sea you set – after Build in the film. It says what moves, not whether that is good enough: the limits for a lift
+come from its plan and from the people who are responsible for it.
+
+**A mode is grey?** Click it and the app names what is missing. Active and Tension need the winch's rope speed, acceleration and
+reaction time; Passive needs the unit's stroke and its own period (seconds for one up and down on the gas alone). Type them
+under **Winch and leads**, from the maker's data. The app never fills in a number of its own.
+
+Your own hoist steps stay yours: the winch adds to them. Leave it some room – when it would have to pull the block past the hoist's
+upper end, Build says so. A hook fixed to the boom's end has no winch, so nothing holds it.
+
 <a id="a-frame"></a>
 #### An A-frame
 

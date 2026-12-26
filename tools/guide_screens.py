@@ -27,6 +27,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   screens  the test mill's control panel with a screen playing the test video (screens.jpg, task 0579b4; as "decals");
       the panel is "panel_5_screens" in the "panels" run.
 
+  winch_sea  8 Lifting plan > Equipment with a crane's winch at sea (task 0858d: panel_8_winch_at_sea; as "panels").
+
   deck_cranes  8 Lifting plan > Equipment with cranes on a ship's deck (task 0858b: panel_8_deck_cranes, panel_8_a_frame;
       as "panels").
 
@@ -2789,6 +2791,26 @@ elif MODE == "deck_cranes":
         return 2.0
     step(_deck_frame)
     step(lambda: (shoot_sidebar("panel_8_a_frame"), 0.5)[1])
+
+elif MODE == "winch_sea":
+    # task 0858d: 8 Lifting plan > Equipment, the crane with the active winch on the vessel in a rough sea. As "panels".
+    step(_start)
+
+    def _winch_setup():
+        X, L = mod("blender.winch_sea_example"), mod("blender.lifting")
+        L.set_understood(True)
+        sc = bpy.context.scene
+        with override():
+            names = X.set_up(sc)
+        L.plan(sc).crane_index = [c.name for c in L.plan(sc).cranes].index(names["ACTIVE"])
+        L.plan(sc).message = ""
+        mod("blender.ui").fold_set("fr_lifting_winch", True)
+        show_only([("FRESING_PT_lifting", False, True), ("FRESING_PT_lifting_equipment", False, True)])
+        wiggle()
+        return 4.0
+    step(_winch_setup)
+    step(lambda: (wiggle(), 2.0)[1])
+    step(lambda: (shoot_sidebar("panel_8_winch_at_sea"), 0.5)[1])
 
 elif MODE == "house_panel":
     # task 0114: 5 Scene & Render > House from House Planner with the made-up sample house imported and one moment

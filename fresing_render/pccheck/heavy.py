@@ -2367,3 +2367,84 @@ def heavy_soil(ctx):
     _memory(ctx)
     return (f"a drag step costs the ground {np.median(steps):.0f} ms; {got['pictures']} pictures worked out in {made:.1f} s; "
             f"a picture {on:.0f} ms with it, {off:.0f} ms without")
+
+
+@line("heavy.winch_sea", "Big machine: a crane's winch works against a rough sea in a 60 s film beside it", "next", (H,),
+      requires=("heavy.import",), expected=60,
+      what="Task 0858d: the app's vessel under the 3,000-part machine in a rough sea, a small test crane on her deck; a film of "
+           "1,500 pictures built and played with the crane's winch Off and then Active, and the crane posed with the winch on",
+      shows="What the winch adds to Build, to a played picture and to a posed joint in a big project (measured on the 4-core test "
+            "machine: Build 0.4 s more, a played picture less than 1 ms more)",
+      not_shown="What the graphics card draws (the check runs without a window)")
+def heavy_winch_sea(ctx):
+    import bpy
+
+    from ..blender import animation, deck_example as DE, joints, lifting, lifting_sea as LS, vessel_motion as VM
+    from ..blender import winch_sea_example as X, world
+    scene = ctx.scene_of("heavy.import")
+    s = scene.fresing
+    seconds = 12.0 if small() else 60.0
+    was, n0, crane, out = (s.background, s.sea_state, VM.settings(scene).enabled), len(s.animations), None, {}
+    try:
+        s.background, s.sea_state = "DECK", "ROUGH"
+        _update()
+        crane = lifting.place(bpy.context, DE.item("pedestal"), (-30.0, X.SIDE, 0.0), math.radians(90.0),
+                              on=bpy.data.objects.get(DE.FLOOR)).name
+        c = lifting.crane_named(scene, crane)
+        DE.set_to(scene, c, **X.POSE)
+        c.winch.speed, c.winch.accel, c.winch.delay_known, c.winch.delay = X.SPEED, X.ACCEL, True, X.DELAY
+        VM.settings(scene).enabled = True
+        VM.changed(scene)
+        _update()
+        a = s.animations.add()
+        a.name, a.fps, a.tail = "Winch at sea", "25", seconds - 6.0
+        X.add_lift(scene, a, {"ACTIVE": crane})
+        name = LS.hoist(scene, c).motion.name
+
+        def play():
+            took, z = [], []
+            for f in range(170, 230):            # (the lift is done: only the sea)
+                t0 = time.perf_counter()
+                scene.frame_set(f)
+                took.append(1000.0 * (time.perf_counter() - t0))
+                z.append(scene.objects[name].matrix_world.translation.z)
+            return float(np.median(took)), float(np.ptp(z))
+        for mode in ("OFF", "ACTIVE", "OFF", "ACTIVE"):          # (the second round counts: the first fills the caches)
+            LS.set_mode(scene, lifting.crane_named(scene, crane), mode)
+            t0 = time.perf_counter()
+            animation.bake(scene, a)
+            out[mode] = (time.perf_counter() - t0, *play())
+        keys = LS.LAST[0]["keys"] if LS.LAST else 0
+        animation.clear_keys(scene)
+        _update()
+        j = LS.hoist(scene, lifting.crane_named(scene, crane))
+        steps = []
+        for k in range(5):
+            t0 = time.perf_counter()
+            joints.set_value(j, 2.0 + 0.1 * k)
+            _update()
+            LS.sync(scene)
+            steps.append(1000.0 * (time.perf_counter() - t0))
+    finally:
+        animation.clear_keys(scene)
+        while len(s.animations) > n0:
+            s.animations.remove(len(s.animations) - 1)
+        if crane is not None:
+            lifting.remove(scene, lifting.crane_named(scene, crane))
+        VM.settings(scene).enabled = was[2]
+        s.background, s.sea_state = was[:2]
+        VM.changed(scene)
+        world.apply(scene, s)
+        _update()
+    more, frame = out["ACTIVE"][0] - out["OFF"][0], out["ACTIVE"][1] - out["OFF"][1]
+    ctx.metric("Build, winch Off", out["OFF"][0], "s")
+    ctx.metric("the winch adds to Build", more, "s")
+    ctx.metric("played picture, winch Off", out["OFF"][1], "ms")
+    ctx.metric("the winch adds to a picture", frame, "ms")
+    ctx.metric("a posed joint and the winch worked out again", float(np.median(steps)), "ms")
+    _check(out["ACTIVE"][2] < 0.5 * out["OFF"][2], f"the hook moves {out['ACTIVE'][2]:.2f} m with the winch, {out['OFF'][2]:.2f} m without")
+    _check(more < 10.0, f"the winch adds {more:.1f} s to Build: too slow")
+    _check(frame < 15.0, f"the winch adds {frame:.1f} ms to a picture: too slow")
+    _memory(ctx)
+    return (f"Build {out['OFF'][0]:.1f} s, {more:+.1f} s with the winch ({keys} keys); a picture {out['OFF'][1]:.0f} ms, "
+            f"{frame:+.1f} ms with it; a posed joint {np.median(steps):.0f} ms")

@@ -4329,6 +4329,30 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRCraneWinch.unit_max": {
+   "default": 0.0,
+   "file": "blender/lifting_sea.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.unit_min": {
+   "default": 0.0,
+   "file": "blender/lifting_sea.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.unit_period": {
+   "default": 0.0,
+   "file": "blender/lifting_sea.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.unit_stroke": {
+   "default": 0.0,
+   "file": "blender/lifting_sea.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRCurvePoint.name": {
    "default": "",
    "file": "blender/props.py",
@@ -6777,6 +6801,30 @@
    "kind": "choice",
    "of": "FRObjectRef",
    "type": "COLLECTION"
+  },
+  "FRLiftCrane.sea_mode": {
+   "default": "OFF",
+   "file": "blender/lifting_sea.py",
+   "items": {
+    "ACTIVE": 2,
+    "OFF": 0,
+    "PASSIVE": 1,
+    "TENSION": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRLiftCrane.sea_on": {
+   "default": "",
+   "file": "blender/lifting_sea.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRLiftCrane.sea_on_name": {
+   "default": "",
+   "file": "blender/lifting_sea.py",
+   "kind": "name",
+   "type": "STRING"
   },
   "FRLiftCrane.spread_from_pose": {
    "default": true,
@@ -18403,6 +18451,7 @@
     "blender/ground_drag.py",
     "blender/lay_window.py",
     "blender/lifting_around.py",
+    "blender/lifting_deck.py",
     "blender/maker_water.py",
     "blender/ocean_floor.py",
     "blender/paths_sea.py",
@@ -19860,7 +19909,6 @@
    "files": [
     "blender/assets_scene.py",
     "blender/bg_workshop.py",
-    "blender/boats.py",
     "blender/build.py",
     "blender/camera_moves.py",
     "blender/draught.py",
@@ -21162,6 +21210,7 @@
     "blender/floaters.py",
     "blender/ground_drag.py",
     "blender/lifting_around.py",
+    "blender/lifting_deck.py",
     "blender/props.py",
     "blender/surroundings.py",
     "blender/ui_floaters.py"
@@ -21929,6 +21978,12 @@
    ],
    "kind": "derived"
   },
+  "fr_sea_built": {
+   "files": [
+    "blender/lifting_sea.py"
+   ],
+   "kind": "derived"
+  },
   "fr_sea_more": {
    "files": [
     "blender/ui_sea.py",
@@ -21952,6 +22007,12 @@
   "fr_sea_weather": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_sea_winch": {
+   "files": [
+    "blender/lifting_sea.py"
    ],
    "kind": "derived"
   },

@@ -615,12 +615,12 @@ def _names(scene, crane) -> tuple:
 def sync(scene) -> bool:
     """The winches follow the pose, the sea and their settings as they are now. Cheap when nothing changed; nothing while a film
     is built, the ship is held still or an undo loads. True: something was changed."""
-    from . import animation, live_made
+    from . import animation, compat, live_made
     from . import vessel_motion as VM
     s = getattr(scene, "fresing", None)
     if s is None or _STATE["busy"] or _STATE["slack"] or VM._STATE["resting"] or animation._BAKING[0] or live_made.undoing():
         return False
-    if not len(s.lifting.cranes) and not _on(scene):
+    if not len(s.lifting.cranes) and not _on(scene) or compat.blocked():
         return False
     _STATE["busy"] = True
     done = False
@@ -871,7 +871,7 @@ def _too_high(scene, crane, j, tip, hook, r) -> str:
     x = v[np.clip(f, 1, len(v)) - 1] * down
     top = lo if down > 0 else -hi
     room = float((x + r["paid"]).min()) - top
-    if room >= -0.001:
+    if room >= -0.005:
         return ""
     return f"the winch would pull the hook block {ut.dist(-room, 2)} past the hoist's upper end. Lower the hook first"
 

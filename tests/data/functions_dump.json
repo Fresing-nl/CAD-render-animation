@@ -8924,6 +8924,32 @@
 "short": "A-frame"
 },
 {
+"id": "lifting.winch_sea",
+"title": "A crane's winch against the ship's motion: Off, Passive, Active or Constant tension, over the seabed or another deck",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.lifting_sea_mode",
+"text": "",
+"prop": "",
+"guide": "winch-at-sea",
+"tour": [
+"winch_sea"
+],
+"pccheck": [
+"lifting.winch_sea"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Winch at sea"
+},
+{
 "id": "lifting.gear",
 "title": "The Lifting gear window: cards, the set as nodes, the lifting points clicked on the load, Put on the load",
 "family": "lifting",

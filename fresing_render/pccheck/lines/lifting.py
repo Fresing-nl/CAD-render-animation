@@ -760,6 +760,41 @@ def lifting_deck_cranes(ctx):
     return f"{msg}; {was / 1000:g} t in still water, {now / 1000:g} t at Hs 1.2 m; both move with her"
 
 
+@line("lifting.winch_sea", "Lifting plan: a crane's winch at sea", "next",
+      what="Three small cranes on the app's own vessel in a rough sea, the same box of 2 t on each and the same lift: with the "
+           "winch Off the hook goes up and down with the ship, Passive and Active hold it; a mode whose number is not known is "
+           "refused by that number's name; the crane's own drum turns with the rope paid out", order=268)
+def lifting_winch_sea(ctx):
+    from ...blender import animation, lifting, lifting_rope, lifting_sea as LS, winch_sea_example as X, workspaces
+    import bpy
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    workspaces.use_all(scene)
+    names = X.set_up(scene)
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = "Winch at sea", "25", 8.0
+    X.add_lift(scene, a, names)
+    t0 = time.time()
+    out = animation.bake(scene, a)
+    ctx.metric("Build of 14 s with two winches", round(time.time() - t0, 2), "s")
+    said = [w for w in out["warnings"] if "Winch" in w]
+    _check(not said, "; ".join(said))
+    msg = X.summary(scene, 160, scene.frame_end)
+    c = lifting.crane_named(scene, names["ACTIVE"])
+    drum = scene.fresing.joints.get(lifting.prefix(c) + lifting_rope.DRUM_JOINT)
+    turned = []
+    for f in range(200, 260, 10):
+        scene.frame_set(f)
+        turned.append(drum.motion.rotation_euler.z)
+    _check(max(turned) - min(turned) > 0.5, "the winch drum does not turn while the winch works")
+    animation.clear_keys(scene)
+    c = lifting.crane_named(scene, names["OFF"])
+    c.winch.delay_known = False
+    why = LS.refusal(scene, c, "ACTIVE")
+    _check("reaction time" in why, f"Active without a reaction time: {why or 'not refused'}")
+    return msg
+
+
 @line("lifting.ship_own_cranes", "Lifting plan: a vessel's own cranes set up", "0.2.685",
       what="The small test workboat's model with an A-frame and a knuckle-boom crane drawn on it: both set up with Set up a "
            "crane's own buttons (Stands on: A vessel; the winch drum; load per tilt; a chart with wave heights), Check, then "

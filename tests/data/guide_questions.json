@@ -381,6 +381,8 @@
  ["crane on a ship's deck", ["deck-cranes"]],
  ["no-go area for the boom", ["deck-crane-areas"]],
  ["crane chart with wave heights", ["deck-crane-winch"]],
+ ["the hook goes up and down with the ship", ["winch-at-sea"]],
+ ["heave compensation", ["winch-at-sea", "lifting-heave-unit"]],
  ["a-frame over the stern", ["a-frame"]],
  ["the load swings when the crane stops", ["load-swings"]],
  ["keep the hook hanging straight in the film", ["load-swings"]],
