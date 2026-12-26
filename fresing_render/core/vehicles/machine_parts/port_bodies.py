@@ -186,7 +186,7 @@ def reach(L):
         o = [(max(p[0], x0 + .02), p[1]) for p in o]
         if o[0][0] - o[2][0] < .05:                                   # a short tail: its corners begin behind the wheel
             o[2], o[5] = (o[0][0] - .06, o[2][1]), (o[0][0] - .06, o[5][1])
-        w0 = X.cushion(o, [.02, .02, .10, .12, .12, .10], TOP, v.under + .22, za - .003, (.07, .02), pick(12, 5, 1), pick(8, 5, 1))
+        w0 = X.cushion(o, [.02, .02, .10, .12, .12, .10], TOP, v.under + .22, za - .003, (.07, .02), pick(12, 5, 1), pick(8, 7, 1))
         if near:
             w0 = w0 - prism(cross(rounded([(-.16, .98), (.16, .98), (.16, 1.20), (-.16, 1.20)], .02, 3)), FRONT, x0 - .1, x0 + .20)
         b.add(solid("COUNTERWEIGHT", L.weight, w0, 32), rbox("TOW POCKET", "dark", (.004, .31, .21), (x0 + .199, 0, 1.09), 0, 0), tube("TOW PIN", "steel", [(x0 + .10, 0, .90), (x0 + .10, 0, 1.27)], .028, pick(16, 7, 4)))
@@ -306,7 +306,7 @@ def truck(L):
         zt = 2 * R + .09                                              # the front fenders, the walk along the hood
         zs, za, zh = .30 + .10 * (R > .7), 2 * Rr + .10, max(n["hood"], 2 * Rr + .34)
         near = X.near()
-        g, m_ = pick(11 if old else 8, 10 if old else 5, 1), pick(12, 13, 1)
+        g, m_ = pick(11 if old else 8, 13 if old else 5, 1), pick(12, 11, 1)
         c0, c1 = v.seat[0] - v.room[0] / 2, v.seat[0] + v.room[0] / 2  # the cab's back and front
         ch = v.room[1] / 2
         xe = -R - .10                                                 # the sides' front end, over the bottom
@@ -364,10 +364,10 @@ def truck(L):
         if xw - x0 > .10:
             big = v.lifts > 20
             o = [(xw, -half + .02), (xw, half - .02), (min(x0 + cut, xw - .03), half - .02), (x0 + .015, half - cut * 1.15), (x0 + .015, -half + cut * 1.15), (min(x0 + cut, xw - .03), -half + .02)]
-            w0 = X.cushion(o, [.14, .14, .14, .22, .22, .14] if big else [.08, .08, .08, .10, .10, .08], TOP, .34, za - .003, (.10 if big else .06, .02), m_, pick(8, 5, 1))
+            w0 = X.cushion(o, [.14, .14, .14, .22, .22, .14] if big else [.08, .08, .08, .10, .10, .08], TOP, .34, za - .003, (.10 if big else .06, .02), m_, pick(8, 7, 1))
         else:
             o = [(x0 + .015, .56), (x0 + .015, -.56), (xw + .30, -.56), (xw + .30, .56)]          # between the wheels, turned too
-            w0 = X.cushion(K._ccw(np.array(o)), [.08] * 4, TOP, .34, za - .003, (.06, .02), m_, pick(8, 5, 1))
+            w0 = X.cushion(K._ccw(np.array(o)), [.08] * 4, TOP, .34, za - .003, (.06, .02), m_, pick(8, 7, 1))
         if near:
             w0 = w0 - prism(cross(rounded([(-.14, .62), (.14, .62), (.14, .82), (-.14, .82)], .02, 3)), FRONT, x0 - .1, x0 + .16)
         b.add(solid("COUNTERWEIGHT", "body" if v.lifts > 20 else L.weight, w0, 32), rbox("TOW POCKET", "dark", (.004, .27, .19), (x0 + .159, 0, .72), 0, 0), tube("TOW PIN", "steel", [(x0 + .08, 0, .55), (x0 + .08, 0, .90)], .026, pick(16, 7, 4)))
@@ -484,7 +484,7 @@ def way_up(b, v, cab, half, side, clear):
         b.add(*X.rail([(xa + .02, y1 - .02, zp + h - .04), (xa + .02, y0 + .05, zp + h - .04), (xa + .02, y0 + .05, zp - .01)], r, .10))
 
 
-LIMITS = (43000, 12600, 1600)            # from afar too it is a frame of many large pieces
+LIMITS = (43000, 15900, 1600)            # from afar too it is a frame of many large pieces
 FACTS = (*SIZES, "n", "lifts", "top")
 MODULES = (Body("port_reach", "Of today, plain faces", reach(NOW), weight=5, budget=LIMITS, asks=FACTS), Body("port_reach_old", "Of the nineties, round hood", reach(OLD), weight=1, budget=LIMITS, asks=FACTS),
            Body("port_truck", "Large truck of today, plain faces", truck(NOW_T), weight=5, budget=LIMITS, asks=FACTS), Body("port_truck_old", "Large truck of the nineties, round hood", truck(OLD_T), weight=2, budget=LIMITS, asks=FACTS))
