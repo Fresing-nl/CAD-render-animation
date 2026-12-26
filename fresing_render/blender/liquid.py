@@ -1245,7 +1245,8 @@ def sheet(depth, bed, cell, x0, y0) -> tuple:
 def _write_sheet(me, verts, quads) -> None:
     if not len(verts) and not len(me.vertices):
         return
-    if len(verts) and mesh_same.holds(me, verts, quads, np.arange(0, len(quads) * 4, 4)):
+    key = mesh_same.key(verts, quads if len(verts) else (), np.arange(0, len(quads) * 4, 4) if len(verts) else ())
+    if mesh_same.holds(me, key):
         return                                  # the liquid lies as it did: no write (task 0861f)
     me.clear_geometry()
     if len(verts):
@@ -1257,6 +1258,7 @@ def _write_sheet(me, verts, quads) -> None:
         me.polygons.foreach_set("loop_start", np.arange(0, len(quads) * 4, 4, dtype=np.int32))
         me.polygons.foreach_set("use_smooth", np.ones(len(quads), bool))
     me.update()
+    mesh_same.wrote(me, key)
 
 
 def _set_material(ob, mat) -> None:

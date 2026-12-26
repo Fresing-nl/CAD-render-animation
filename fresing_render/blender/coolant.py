@@ -955,12 +955,12 @@ def _nozzles(scene, r, aim) -> list:
 def _write_mesh(me, verts, faces) -> None:
     if not len(verts) and not len(me.vertices):
         return                                         # still empty: no update for Blender to work out
-    if len(verts):
-        sizes = np.array([len(f) for f in faces], np.int32)
-        corners = np.array([i for f in faces for i in f], np.int32)
-        starts = np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32)
-        if mesh_same.holds(me, verts, corners, starts):
-            return                                     # nothing moved (task 0861f)
+    sizes = np.array([len(f) for f in faces], np.int32) if len(verts) else np.zeros(0, np.int32)
+    corners = np.array([i for f in faces for i in f], np.int32) if len(verts) else np.zeros(0, np.int32)
+    starts = np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32) if len(sizes) else sizes
+    key = mesh_same.key(verts, corners, starts)
+    if mesh_same.holds(me, key):
+        return                                         # nothing moved (task 0861f)
     me.clear_geometry()
     if len(verts):
         nv = len(verts)
@@ -972,13 +972,15 @@ def _write_mesh(me, verts, faces) -> None:
         me.polygons.foreach_set("loop_start", starts)
         me.polygons.foreach_set("use_smooth", np.ones(len(faces), bool))
     me.update()
+    mesh_same.wrote(me, key)
 
 
 def _write_points(me, pos, size) -> None:
     n = len(pos)
     if not n and not len(me.vertices) and "fr_size" in me.attributes:
         return
-    if n and mesh_same.holds(me, pos, attrs=(("fr_size", "value", np.asarray(size, np.float32)),)):
+    key = mesh_same.key(pos, attrs=(("fr_size", np.asarray(size, np.float32)),))
+    if mesh_same.holds(me, key):
         return
     me.clear_geometry()
     if n:
@@ -992,6 +994,7 @@ def _write_points(me, pos, size) -> None:
     if n:
         a.data.foreach_set("value", np.asarray(size, np.float32))
     me.update()
+    mesh_same.wrote(me, key)
 
 
 def _hoses(scene, r, aim) -> None:

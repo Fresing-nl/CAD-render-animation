@@ -138,8 +138,49 @@ def test_a_frame_that_changes_nothing_writes_nothing(scene, monkeypatch):
     assert seen[("FR Chips (fallen)", True)] == 2 and seen[("FR Chips (fallen)", False)] == 0, seen
 
 
-def test_a_block_changed_by_something_else_is_written_again(scene):
-    """``holds`` reads the mesh itself: what is in it decides, not what was written last."""
+def normals(me) -> np.ndarray:
+    """The corner normals Blender draws with (reading these is safe; reading ``custom_normal``'s own values is not)."""
+    v = np.zeros(len(me.loops) * 3, np.float32)
+    me.corner_normals.foreach_get("vector", v)
+    return v
+
+
+@pytest.mark.parametrize("quickly", [False, True])
+def test_leaving_the_block_alone_does_not_lose_its_normals(scene, quickly):
+    """The first try read the mesh back to compare it. Reading ``custom_normal`` of a mesh that is then not written
+    left Blender's corner normals pointing at freed memory: garbage in the picture at the next change of its look,
+    and a crash not far off (found by the task's independent tester)."""
+    sc = scene
+    sc.frame_set(sc.frame_end - 2)
+    machining.refresh(sc, force=True)
+    block = machining.workpiece(sc)
+    dg = bpy.context.evaluated_depsgraph_get()
+    before = normals(block.evaluated_get(dg).data)
+    for f in (sc.frame_end - 1, sc.frame_end):                     # the same cut: left alone
+        assert machining.refresh(sc, frame=f, quick=quickly)
+    me = machining.settings(sc).cut_mesh
+    extra = bpy.data.materials.new("one more")
+    me.materials.append(extra)                                      # anything that has Blender copy the mesh anew
+    dg = bpy.context.evaluated_depsgraph_get()
+    junk = np.full(len(before), 7.5e30, np.float32)
+    filler = []
+    for i in range(100):                                            # (something else takes the freed memory)
+        m = bpy.data.meshes.new(f"filler {i}")
+        m.vertices.add(len(before) // 3)
+        m.vertices.foreach_set("co", junk)
+        filler.append(m)
+    try:
+        assert np.array_equal(normals(block.evaluated_get(dg).data), before)
+        assert np.array_equal(normals(me), before)
+    finally:
+        me.materials.pop()
+        for m in filler:
+            bpy.data.meshes.remove(m)
+        bpy.data.materials.remove(extra)
+
+
+def test_a_forced_refresh_writes_whatever_the_block_holds(scene):
+    """``holds`` cannot see a change by hand that keeps the number of points: a forced refresh writes anyway."""
     sc = scene
     sc.frame_set(60)
     me = machining.settings(sc).cut_mesh
@@ -157,39 +198,57 @@ def test_quick_normals_never_take_the_place_of_exact_ones_on_the_same_cut(scene)
     me = machining.settings(sc).cut_mesh
     assert "custom_normal" in me.attributes                  # (no window: exact normals at once)
     exact = dump(me)
-    assert machining.refresh(sc, force=True, quick=True)     # the same cut, asked quickly: left as it is
+    assert machining.refresh(sc, frame=sc.frame_end - 1, quick=True)     # the same cut, asked quickly: left as it is
     assert dump(me) == exact and machining.runtime(sc)["shown"][3] is False
     sc.frame_set(60)                                         # another cut, asked quickly: quick normals
-    assert machining.refresh(sc, frame=90, force=True, quick=True)
+    assert machining.refresh(sc, frame=90, quick=True)
     assert "custom_normal" not in me.attributes and machining.runtime(sc)["shown"][3] is True
     quick = dump(me)
-    assert machining.refresh(sc, frame=90, force=True, quick=True) and dump(me) == quick
-    assert machining.refresh(sc, frame=90, force=True) and "custom_normal" in me.attributes   # ...then exact
+    assert machining.refresh(sc, frame=90, quick=True) and dump(me) == quick
+    assert machining.refresh(sc, frame=90) and "custom_normal" in me.attributes   # ...then exact
 
 
-def test_holds_sees_every_difference():
+def test_the_fingerprint_sees_every_difference():
     me = bpy.data.meshes.new("holds test")
     co = np.array([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0), (2, 0, 0)], np.float32)
     tris = np.array([(0, 1, 2), (0, 2, 3)], np.int32)
     mat = np.array([0, 1], np.int32)
     mark = np.array([(1, 2, 3), (4, 5, 6)], np.float32)
+    nrm = np.tile(np.array((0, 0, 1), np.float32), (6, 1))
     me.from_pydata(co.tolist(), [], tris.tolist())
-    me.polygons.foreach_set("material_index", mat)
-    me.attributes.new("m", "FLOAT_VECTOR", "FACE").data.foreach_set("vector", mark.ravel())
-    me.update()
 
-    def holds(co=co, tris=tris, mat=mat, mark=mark, extra=()):
-        return mesh_same.holds(me, co, tris, (0, 3), faces=(("material_index", mat),),
-                               attrs=[("m", "vector", mark), *extra])
-    assert holds()
-    moved, other, painted, marked = co.copy(), tris.copy(), mat.copy(), mark.copy()
+    def key(co=co, tris=tris, mat=mat, mark=mark, extra=(), normals=nrm):
+        return mesh_same.key(co, tris, (0, 3), faces=(("material_index", mat),), attrs=[("m", mark), *extra],
+                             normals=normals)
+    assert not mesh_same.holds(me, key())                    # nothing was said about this mesh yet
+    mesh_same.wrote(me, key())
+    assert mesh_same.holds(me, key())
+    moved, other, painted, marked, turned = co.copy(), tris.copy(), mat.copy(), mark.copy(), nrm.copy()
     moved[4, 2] = 1e-7
     other[1, 2] = 4
     painted[1] = 0
     marked[1, 1] = 5.5
-    assert not holds(co=moved) and not holds(tris=other) and not holds(mat=painted) and not holds(mark=marked)
-    assert not holds(co=co[:4])
-    assert not holds(extra=[("n", "vector", mark)])          # an attribute that is not there
-    assert not holds(extra=[("m", "vector", None)])          # one that must not be there
-    assert not mesh_same.holds(me, co)                       # faces where none are wanted
+    turned[0] = (1, 0, 0)
+    for wrong in (key(co=moved), key(tris=other), key(mat=painted), key(mark=marked), key(mark=None),
+                  key(extra=[("n", mark)]), key(normals=turned), key(normals=None)):
+        assert not mesh_same.holds(me, wrong)
+    assert mesh_same.holds(me, key(normals=None), keep_exact=True)       # the better normals stay
+    assert not mesh_same.holds(me, key(normals=turned), keep_exact=True)
+    assert not mesh_same.holds(me, key(co=moved, normals=None), keep_exact=True)
+    me.clear_geometry()                                      # emptied by someone: the counts tell
+    assert not mesh_same.holds(me, key())
+    me.from_pydata(co.tolist(), [], tris.tolist())
+    me[mesh_same.PROP] = "0123456789ab:" + me[mesh_same.PROP].split(":", 1)[1]      # saved by another run of the app
+    assert not mesh_same.holds(me, key())
     bpy.data.meshes.remove(me)
+
+
+def test_the_fingerprint_goes_with_a_copy_of_the_mesh(scene):
+    """It lies on the mesh, so it always speaks of the geometry it lies with."""
+    sc = scene
+    sc.frame_set(60)
+    me = machining.settings(sc).cut_mesh
+    mark = me[mesh_same.PROP]
+    copy = me.copy()
+    assert copy[mesh_same.PROP] == mark and len(copy.vertices) == len(me.vertices)
+    bpy.data.meshes.remove(copy)

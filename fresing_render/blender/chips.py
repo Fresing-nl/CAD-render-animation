@@ -682,7 +682,8 @@ def _write_points(me, pos, rot, slot, scale, tint, wet=0.0) -> None:
             ("fr_scale", "FLOAT", np.asarray(scale, np.float32)),
             ("fr_tint", "FLOAT", np.asarray(tint, np.float32)),
             ("fr_wet", "FLOAT", np.full(n, float(wet), np.float32)))
-    if mesh_same.holds(me, pos, attrs=[(name, "value", data) for name, _kind, data in rows]):
+    key = mesh_same.key(pos, attrs=[(name, data) for name, _kind, data in rows])
+    if mesh_same.holds(me, key):
         return                                  # the chips lie where they lay (task 0861f)
     me.clear_geometry()
     if n:
@@ -697,6 +698,7 @@ def _write_points(me, pos, rot, slot, scale, tint, wet=0.0) -> None:
         if n:
             a.data.foreach_set("value", data.reshape(-1))
     me.update()
+    mesh_same.wrote(me, key)
 
 
 def show(scene, T: float | None = None) -> bool:

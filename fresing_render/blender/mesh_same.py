@@ -5,52 +5,64 @@ Writing any mesh - one triangle - makes Blender look at every object of the scen
 and the liquid are drawn anew at every frame, often with exactly what they hold already (rapids, waits, a bit cutting
 air, liquid at rest). Their writers ask ``holds`` first and leave such a mesh alone.
 
-``holds`` reads the mesh itself and compares it bit for bit. It remembers nothing about what was written, so an undo, a
-load, a model update or a change by hand can never leave it believing something that is not there.
+**The mesh is never read.** A writer leaves a short fingerprint of what it wrote on the mesh itself (``wrote``), so it
+travels with the geometry through undo and a copy of the scene, and it counts only in the run of the app that wrote it.
+Reading an attribute back looked simpler and is not safe: Blender 5.2.3 gives a mesh a private copy of an array that is
+read, its corner normals stay pointing at the old one, and when nothing is written afterwards they are freed memory
+(garbage in the picture, a crash not far off).
+
+What it cannot see: a change of the points that keeps their number, made by someone else than the writers (by hand in
+Edit Mode). It stays until what is wanted changes, or a writer is told to write anyway.
 """
 
 from __future__ import annotations
 
+import hashlib
+import os
+
 import numpy as np
 
-
-def _is(collection, field: str, want: np.ndarray) -> bool:
-    """``collection``'s ``field`` (foreach_get) holds exactly ``want``."""
-    have = np.empty(want.size, dtype=want.dtype)
-    collection.foreach_get(field, have)
-    return bool(np.array_equal(have, want.ravel()))
+PROP = "fr_written"
+RUN = os.urandom(6).hex()      # a fingerprint in a saved project says nothing to the next run (or another version)
 
 
-def holds(me, co, corners=(), starts=(), attrs=(), faces=()) -> bool:
-    """``me`` holds exactly these points (n, 3), face corners (the vertex of each) and face starts, and these values.
-
-    ``attrs``: (name, field, array) - an attribute that must exist with these values; ``array`` None: must not exist.
-    ``faces``: (field, array) - a value of every face read by its field (``material_index``).
-    The arrays are compared in the types the writers use: float32, or int32 for whole numbers."""
-    co = np.ascontiguousarray(co, dtype=np.float32)
-    corners = np.ascontiguousarray(corners, dtype=np.int32)
-    starts = np.ascontiguousarray(starts, dtype=np.int32)
-    if len(me.vertices) != len(co) or len(me.loops) != corners.size or len(me.polygons) != starts.size:
-        return False
-    if len(co) and not _is(me.vertices, "co", co):
-        return False
-    if corners.size and not (_is(me.loops, "vertex_index", corners) and _is(me.polygons, "loop_start", starts)):
-        return False
-    for field, values in faces:
-        if starts.size and not _is(me.polygons, field, np.ascontiguousarray(values, dtype=np.int32)):
-            return False
-    for name, field, values in attrs:
-        a = me.attributes.get(name)
+def _digest(parts) -> str:
+    h = hashlib.sha1()
+    for name, values, kind in parts:
         if values is None:
-            if a is not None:
-                return False
+            h.update(f"{name} none;".encode())
             continue
-        if a is None:
-            return False
-        values = np.asarray(values)
-        kind = np.int32 if values.dtype.kind in "iu" else np.float32
-        values = np.ascontiguousarray(values, dtype=kind)
-        width = {"vector": 3}.get(field) or (4 if a.data_type == "QUATERNION" else 1)
-        if len(a.data) * width != values.size or (values.size and not _is(a.data, field, values)):
-            return False
-    return True
+        a = np.ascontiguousarray(values, dtype=kind)
+        h.update(f"{name} {a.size};".encode())
+        h.update(a)
+    return h.hexdigest()
+
+
+def key(co, corners=(), starts=(), attrs=(), faces=(), normals=None) -> tuple:
+    """What a write would put into a mesh: points (n, 3), face corners (the vertex of each), face starts, ``attrs``
+    (name, array or None for "not there"), ``faces`` (name, whole numbers per face) and the corners' normals."""
+    corners, starts = np.asarray(corners), np.asarray(starts)
+    parts = [("co", co, np.float32), ("corners", corners, np.int32), ("starts", starts, np.int32)]
+    parts += [(name, values, np.int32) for name, values in faces]
+    for name, values in attrs:
+        whole = values is not None and np.asarray(values).dtype.kind in "iu"
+        parts.append((name, values, np.int32 if whole else np.float32))
+    nrm = "-" if normals is None else _digest([("normals", normals, np.float32)])
+    return (len(co), corners.size, starts.size), f"{RUN}:{_digest(parts)}:", nrm
+
+
+def holds(me, k: tuple, keep_exact: bool = False) -> bool:
+    """``me`` has what ``k`` (from ``key``) describes. ``keep_exact``: without normals wanted, the same geometry with
+    normals of its own counts too (they are the better ones)."""
+    counts, geometry, normals = k
+    if (len(me.vertices), len(me.loops), len(me.polygons)) != counts:       # (a writer that emptied it, say)
+        return False
+    have = me.get(PROP)
+    if not isinstance(have, str):
+        return False
+    return have == geometry + normals or (keep_exact and normals == "-" and have.startswith(geometry))
+
+
+def wrote(me, k: tuple) -> None:
+    """``me`` has just been written with what ``k`` describes."""
+    me[PROP] = k[1] + k[2]
