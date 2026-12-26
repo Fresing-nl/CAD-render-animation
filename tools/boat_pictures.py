@@ -95,6 +95,29 @@ def _offshore(tall, house, fore, craft=None):
 
 
 OWN.update({n: _offshore(*q) for n, q in {"supply_ship": (15.5, .77, .93), "supply_ship_back": (16.0, .74, .84), "supply_ship_flared": (13.0, .66, .88), "anchor_handler": (15.5, .70, .90), "standby_ship": (9.8, .24, .84, .50)}.items()})
+OWN.update({
+"coaster_low": lambda a, b, L: {
+  "house": ((a + 27, 17, 8.5), (a + 10.5, 0, 4.2), 38, "day", {}),
+  "poop": ((a - 9, 9, 9.0), (a + 8, -.3, 3.6), 32, "day", {}),
+  "hatches": ((b - 26, 14, 11.5), (b - 44, 0, 2.6), 34, "day", {}),
+  "foredeck": ((b - 17, -8.0, 9.0), (b - 5.5, 0, 3.6), 30, "day", {}),
+  "bow_near": ((b + 12, 15, 3.4), (b - 7, 0, 2.6), 40, "day", {}),
+},
+"coaster_box": lambda a, b, L: {
+  "house": ((a + 30, 20, 9.5), (a + 9.5, 0, 7.0), 36, "day", {}),
+  "poop": ((a - 11, 10, 11.0), (a + 8, -.3, 5.6), 32, "day", {}),
+  "hatches": ((b - 26, 15, 13.0), (b - 44, 0, 2.8), 34, "day", {}),
+  "foredeck": ((b - 19, -8.5, 10.0), (b - 5.5, 0, 4.0), 30, "day", {}),
+  "bow_near": ((b + 12, 16, 3.6), (b - 7, 0, 3.4), 38, "day", {}),
+},
+"coaster_wide": lambda a, b, L: {
+  "house": ((a + 30, 21, 11.0), (a + 8.5, 0, 7.4), 36, "day", {}),
+  "poop": ((a - 13, 11, 13.0), (a + 8, 0, 6.4), 32, "day", {}),
+  "hatches": ((b - 25, 17, 15.0), (b - 43, 0, 3.4), 34, "day", {}),
+  "foredeck": ((b - 19, -10, 12.0), (b - 6, 0, 4.8), 30, "day", {}),
+  "bow_near": ((b + 13, 18, 4.2), (b - 8, 0, 3.6), 38, "day", {}),
+}
+})
 OWN["flat_barge"] = lambda a, b, L: {"load": ((14, -20, 9), (2, -1, 2), 34, "day", {})}
 OWN["jackup_barge"] = lambda a, b, L: {"deck": ((-34, -20, 14), (-6, -2, 4.5), 36, "day", {})}
 OWN["jackup_ship"] = lambda a, b, L: {"deck": ((-46, 40, 30), (-6, -2, 6), 34, "day", {})}
@@ -118,7 +141,11 @@ def indoors(d, sp):
     if d.frame is None:
         return getattr(sys.modules[d.make.__module__], "INDOORS", lambda sp: [])(sp)
     h = d.frame.layout(sp).home
-    of = getattr(sys.modules[h.module.make.__module__], "INDOORS", None) if h is not None else None
+    if h is None:
+        return []
+    own = [m for k, m in list(sys.modules.items()) if ".ship_parts." in k and hasattr(m, "INDOORS")                                                       # (the file that names her house)
+           and any(q is h.module for q in (*getattr(m, "MODULES", ()), getattr(m, "MODULE", None)))]
+    of = getattr(own[0] if own else sys.modules[h.module.make.__module__], "INDOORS", None)
     return [(x + h.at[0], y + h.at[1], z + h.at[2], w) for x, y, z, w in of(h.v)] if of else []
 
 
@@ -165,8 +192,10 @@ def sea(scene, hull, wind=5.0, foam=1.0, speed=0.0):
                 F_.append(np.stack([n - c * c + e[:-1], n - c * c + e[1:], n + r + 1, n + r], -1))
                 n += len(e)
     far = 9000.0
-    V_.append(np.array([(-far, -far, -.16), (far, -far, -.16), (far, far, -.16), (-far, far, -.16)]))
-    F_.append(np.array([(n, n + 1, n + 2, n + 3)]))
+    W = np.concatenate(V_)
+    a_, b_, c_, d_ = W[:, 0].min() + 9, W[:, 0].max() - 9, W[:, 1].min() + 9, W[:, 1].max() - 9                # flat water beyond the waves, open under them (a hold is dry)
+    V_.append(np.array([(x, y, -.16) for x, y in ((-far, -far), (far, -far), (far, far), (-far, far), (a_, c_), (b_, c_), (b_, d_), (a_, d_))]))
+    F_.append(n + np.array([(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]))
     P, F_ = np.concatenate(V_).astype("f4"), np.concatenate(F_)
     n = len(P)
     near = np.exp(-(np.maximum(np.hypot(P[:, 0] / 2.1, P[:, 1]) - 6, 0) / 16) ** 2)
@@ -193,6 +222,9 @@ def sea(scene, hull, wind=5.0, foam=1.0, speed=0.0):
         got = tree.find_nearest(P[i])
         if got[0] is not None:
             d[i] = got[3]
+        side = tree.ray_cast((float(P[i, 0]), 99.0, -.4), (0, -1, 0))[0]
+        if side is not None and abs(P[i, 1]) < side[1] - .6:                                  # inside her: no water in an open hold
+            P[i, 2] = -60.0
     me.vertices.foreach_set("co", P.ravel())
     me.attributes.new("off", "FLOAT", "POINT").data.foreach_set("value", d)
     me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
