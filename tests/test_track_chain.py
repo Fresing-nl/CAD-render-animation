@@ -322,6 +322,21 @@ def test_a_stone_that_comes_in_sideways_lifts_the_shoes_bit_by_bit():
     assert seen > 100
 
 
+@pytest.mark.parametrize("pitch,drive,turn", [(0.1, 0, 1.0), (0.17, 1, 1.0), (0.2, 0, -1.0)])
+def test_no_ground_is_too_wild(pitch, drive, turn):
+    """Walls, holes and a floor metres too high (a machine that stands partly over nothing): the chain stays whole."""
+    rng = np.random.default_rng(3)
+    m, ch = made(pitch, drive, turn)
+    n = 40
+    x, low, G = looks(ch, 0.0, n)
+    half = np.where(np.arange(len(x)) < len(x) // 2, 9.0, K.AIR)
+    for H in (rng.uniform(-3, 3, G.shape), rng.uniform(-3, 3, (n, 1)), x[None] * rng.uniform(-3, 3, (n, 1)), half[None],
+              np.where(rng.uniform(size=G.shape) < 0.5, K.AIR, rng.uniform(-1, 1, G.shape)),
+              np.where(rng.uniform(size=G.shape) < 0.1, rng.uniform(0, 9, G.shape), 0.0)):
+        P = K.solve(ch, rng.uniform(-9, 9, n), x[0], K.FINE, np.broadcast_to(low + H, G.shape))
+        assert np.abs(lengths(P) - ch.pitch).max() < 1e-3
+
+
 def test_a_machine_twice_as_large_has_a_chain_twice_as_long():
     a, b = made()[1], None
     m = made()[0]

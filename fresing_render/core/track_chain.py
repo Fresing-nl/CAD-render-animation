@@ -247,11 +247,12 @@ def _shoulders(ground, step: float):
     return out
 
 
-def _by_wheels(ch, x0, step, G, way, line):
+def _most_ground(ch, x0, step, G, way, line):
     """The highest ground (n, G) that lifts a shoe beside a wheel: none under the wheel itself (the machine is up there), and from
-    there on more and more, up to ``LEVER`` per metre. A link held at the wheel would stand up like a lever over an edge just beside it."""
+    there on more and more, up to ``LEVER`` per metre – and nowhere higher than all of the chain's slack reaches. A link held at
+    the wheel would stand up like a lever over an edge just beside it."""
     x = x0[:, None] + step * np.arange(G)
-    out = np.full(x.shape, np.inf)
+    out = np.full(x.shape, math.sqrt(0.5 * ch.slack * abs(ch.at(ch.low[1])[0] - ch.at(ch.low[0])[0])))
     for s, w in ((ch.low[0], way), (ch.low[1], -way)):
         d = w * (x - ch.at(s)[0])
         up = ch.wheel - np.sqrt(np.maximum(ch.wheel ** 2 - np.clip(-d, 0.0, ch.wheel) ** 2, 0.0))
@@ -273,7 +274,8 @@ def bow(ch: Chain) -> float:
 
 def solve(ch: Chain, travel, x0: float = 0.0, step: float = FINE, ground=None, part: int = 1500):
     """(n, links, 2): pin i of the chain at every frame – the pin that stands at ``i * pitch + travel`` on the loop as drawn, x and
-    z of the set. ``ground`` (n, G): how high the ground stands (z of the set, ``AIR``: none) at x0 (one number, or one per frame) + k * step."""
+    z of the set. ``ground`` (n, G): how high the ground stands (z of the set, ``AIR``: none) at
+    x0 (one number, or one per frame) + k * step."""
     T_ = np.atleast_1d(np.asarray(travel, float))
     n = len(T_)
     if ground is None:
@@ -315,7 +317,7 @@ def _solve(ch: Chain, travel, x0, step, ground):
     most = ch.slack / cube
     lo_u, hi_u, lo_h, hi_h = np.zeros(n), np.full(n, most), np.full(n, ch.slack), np.full(n, -ch.slack)
     square = np.full(n, 0.5 * most)
-    ground = np.minimum(_shoulders(ground, step), _by_wheels(ch, x0, step, ground.shape[1], way, line))
+    ground = np.minimum(_shoulders(ground, step), _most_ground(ch, x0, step, ground.shape[1], way, line))
     for turn in range(ROUNDS):
         # the string: heights of the pins at the x they have now
         du = np.maximum(np.abs(np.diff(X, axis=0)), 0.2 * p)        # (m, n)
@@ -465,7 +467,7 @@ def _lay(ch, X, Z, on, s, A, q, way, line, lagged):
             for _ in range(5):
                 u1 = u1 - f1 / 0.98
                 f1 = np.linalg.norm(ch.at(u1) - a, axis=1) - q
-            lag[new] = s[k, new] - u1
+            lag[new] = np.clip(s[k, new] - u1, -(m + 1) * ch.play, ch.pitch)     # (whatever the ground: it goes round)
             done[new] = True
         old = np.flatnonzero(on[k])
         if len(old):
