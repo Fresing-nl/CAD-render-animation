@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ..machine_frame import Klass, Machine, Mount, Plan
+from ..machine_parts import forklift_35
 from ..machine_parts.masts import scale
 
 
@@ -10,11 +11,13 @@ def n(wheelbase, width, top, face, rear, r1, w1, r2, w2):
 
 
 SIZES = (Klass("1_6", "1.6 t", 1.6, n(1.25, 1.09, 2.02, .36, -1.55, .225, .19, .185, .115), 1), Klass("2", "2 t", 2.0, n(1.40, 1.15, 2.06, .37, -1.76, .229, .20, .19, .115), 2), Klass("2_5", "2.5 t", 2.5, n(1.62, 1.18, 2.12, .46, -2.12, .335, .21, .27, .16), 3),
-         Klass("3", "3 t", 3.0, n(1.70, 1.24, 2.17, .49, -2.21, .345, .215, .285, .165), 3), Klass("3_5", "3.5 t", 3.5, n(1.93, 1.26, 2.32, .49, -2.31, .355, .235, .29, .17), 4), Klass("5", "5 t", 5.0, n(2.07, 1.45, 2.42, .56, -2.60, .415, .25, .345, .20), 2),
+         Klass("3", "3 t", 3.0, n(1.70, 1.24, 2.17, .49, -2.21, .345, .215, .285, .165), 3), Klass("3_5", "3.5 t", 3.5, n(2.03, 1.446, 2.414, .512, -2.539, .366, .228, .366, .228), 4), Klass("5", "5 t", 5.0, n(2.07, 1.45, 2.42, .56, -2.60, .415, .25, .345, .20), 2),
          Klass("8", "8 t", 8.0, n(2.75, 2.10, 2.75, .70, -3.50, .50, .26, .47, .26), 1), Klass("16", "16 t", 16.0, n(3.60, 2.54, 2.98, .92, -4.62, .565, .30, .565, .30), 1))
 
 
 def plan(g) -> Plan:
+    if g.id == "3_5" and g.run == "four" and g.weight == "cast" and g.place in ("guard", "half", "cab"):         # the one with its finished look (0891b)
+        return forklift_35.plan(g)
     wb, W = g.wheelbase, g.width
     big = max(0.0, min(1.0, (g.lifts - 5) / 11))
     rear = g.rear + (g.n_wb - wb)
@@ -47,6 +50,6 @@ MODULE = Machine(
     has={"body": ("forklift",), "weight": ("cast", "round", "short", "plates"), "drive": ("diesel", "gas", "electric"), "run": ("four", "three", "twin"), "place": ("guard", "half", "cab", "stand"), "arm": ("mast",), "tool": ("forks",)},
     usual={"size": "3_5", "things": ("beacon", "work_front", "work_rear")}, colour="RAL 3003", about="Lifts pallets on a mast in front of the wheels, its weight behind them.", often=3.0,
     starts={"electric_2t": ("Electric, 2 t, three wheels", dict(paint={"scheme": "one", "c1": "RAL 6018"}, size="2", wheelbase=1.25, drive="electric", run="three", weight="round", place="guard", tyre="solid", arm_height=2.9, tool_long=1.10, things=["beacon"])),
-            "diesel_3_5t": ("Diesel, 3.5 t, closed cab", dict(size="3_5", drive="diesel", place="cab", arm_height=3.1, tool_long=1.20, things=["beacon", "work_front", "work_rear"])),
+            "diesel_3_5t": ("Diesel, 3.5 t, closed cab", dict(size="3_5", drive="diesel", place="cab", tyre="solid", arm_height=3.1, tool_long=1.20, tool_guard="no", things=["beacon", "work_front", "work_rear"])),
             "gas_3t": ("Gas, 3 t, an old one", dict(paint={"scheme": "one", "c1": "RAL 1006"}, size="3", drive="gas", place="guard", tyre="solid", arm_height=2.9, tool_long=1.15, things=["beacon"])),
             "heavy_16t": ("Heavy, 16 t, twin wheels", dict(paint={"scheme": "one", "c1": "RAL 2011"}, size="16", drive="diesel", run="twin", place="cab", arm_height=4.0, tool_long=2.40, things=["beacon", "work_front"]))})

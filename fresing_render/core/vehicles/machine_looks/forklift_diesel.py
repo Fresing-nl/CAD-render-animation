@@ -42,6 +42,7 @@ def _upper():
 
 
 ARCH = faired([(-1.665, .02), (-1.635, .263), (-1.618, .455), (-1.677, .625), (-1.790, .725), (-1.956, .774), (-2.132, .785), (-2.290, .752), (-2.392, .672), (-2.432, .52), (-2.435, .02)], .008, bow=True)
+TURN = np.array([(-2.0305 + .400 * math.cos(a), .366 + .400 * math.sin(a)) for a in np.linspace(math.radians(-58), math.radians(238), 48)])
 
 
 @functools.lru_cache(1)
@@ -78,6 +79,7 @@ def weight(m, pose):
     side = soft([(-1.632, 1.262), (-1.600, .96), (-1.473, .250), (-2.390, .250), (-2.60, .505), (-2.62, 1.120), (-2.42, 1.172), (-2.02, 1.276)], [.008, .3, .008, .03, 0, 0, .5, .4])
     w = meet(h, ext(side, SIDE, -.75, .75, 0), .020)
     w = less(w, ext(ARCH, SIDE, .345, 1.0, .02).both(), .014)
+    w = less(w, ext(TURN, SIDE, .130, 1.0, 0).both(), .010)                                            # behind the wheel: the room it turns in
     w = less(w, ext(soft([(-1.64, .10), (-1.40, .10), (-1.40, 1.10), (-1.58, 1.10)], 0), SIDE, -.50, .50, 0), .01)                       # hollow where the engine stands
     hole = ext(soft([(-.366, .945), (.366, .945), (.398, 1.012), (.352, 1.092), (-.352, 1.092), (-.398, 1.012)], .022), FRONT, -3, -2.33, .02)
     w = less(w, hole, .012)
@@ -313,36 +315,38 @@ def mast(m, pose):
     """Two outer rails, the inner ones running in them, the lift cylinders behind, chains over their wheels with their anchors, hoses."""
     up = float(pose.get("lift", 0)) * LIFT
     h = up / 2
+    top = float(pose.get("top", TOPZ))                               # lowered; a mast that lifts higher is longer
+    d = top - TOPZ
     ps, a, b = [], "mast", "mast_in"
     y1 = .395
     outer = rounded([(X0, y1), (X1, y1), (X1, .343), (X1 - .019, .343), (X1 - .025, .379), (X0 + .025, .379), (X0 + .019, .343), (X0, .343)], [.007, .007, .003, .003, .010, .010, .003, .003], 4)
-    left = [slab("MAST RAIL", "blackpaint", outer, TOP, .158, TOPZ, .002, a)]
+    left = [slab("MAST RAIL", "blackpaint", outer, TOP, .158, top, .002, a)]
     r0, r1 = X0 + .034, X1 + .040
     inner = rounded([(r0, .374), (r0 + .021, .374), (r0 + .025, .336), (X1 + .013, .336), (X1 + .017, .374), (r1, .374), (r1, .284), (X1 + .019, .284), (X1 + .013, .318), (r0 + .027, .318), (r0 + .021, .284), (r0, .284)], [.003, .003, .010, .010, .003, .005, .005, .003, .010, .010, .003, .003], 3)
-    left.append(slab("INNER RAIL", "blackpaint", inner, TOP, .172 + h, TOPZ - .004 + h, .002, b))
+    left.append(slab("INNER RAIL", "blackpaint", inner, TOP, .172 + h, top - .004 + h, .002, b))
     # where the rollers run the paint is gone
-    left += seen([rbox("RAIL TRACK", "greased", (.0008, .024, TOPZ - .30), (X1 + .0004, .358, .20 + (TOPZ - .30) / 2), 0, 0, a), rbox("RAIL TRACK", "greased", (.0008, .024, TOPZ - .30), (r1 + .0004, .300, .20 + (TOPZ - .30) / 2 + h), 0, 0, b)])
+    left += seen([rbox("RAIL TRACK", "greased", (.0008, .024, top - .30), (X1 + .0004, .358, .20 + (top - .30) / 2), 0, 0, a), rbox("RAIL TRACK", "greased", (.0008, .024, top - .30), (r1 + .0004, .300, .20 + (top - .30) / 2 + h), 0, 0, b)])
     # rollers: at the outer rails' top, at the inner rails' foot
     roller = [(.0, -.014), (.052, -.014), (.058, -.009), (.058, .009), (.052, .014), (.0, .014)]
-    for z, x, y, nd in ((TOPZ - .085, X1 - .062, .357, a), (.235 + h, X0 + .086, .357, b)):
+    for z, x, y, nd in ((top - .085, X1 - .062, .357, a), (.235 + h, X0 + .086, .357, b)):
         left += seen(turned("MAST ROLLER", "greased", roller, 30).moved(t=(x, y, z), node=nd))
     # lift cylinders
     cx, cy = .104, .340
-    left += [tube("LIFT CYLINDER", "blackpaint", [(cx, cy, .165), (cx, cy, 1.860)], .037, 28 if close() else 14, a), tube("LIFT ROD", "chrome", [(cx, cy, 1.85), (cx, cy, 2.372 + h)], .0225, 24 if close() else 12, b)]
+    left += [tube("LIFT CYLINDER", "blackpaint", [(cx, cy, .165), (cx, cy, 1.860 + d)], .037, 28 if close() else 14, a), tube("LIFT ROD", "chrome", [(cx, cy, 1.85 + d), (cx, cy, 2.372 + d + h)], .0225, 24 if close() else 12, b)]
     if not light():
-        left += [revolve("LIFT GLAND", "blackpaint", [(.024, 1.888), (.036, 1.888), (.0425, 1.880), (.0425, 1.815), (.037, 1.808)], 28, "z").moved(t=(cx, cy, 0), node=a), revolve("LIFT WIPER", "rubber", [(.0225, 1.897), (.028, 1.896), (.031, 1.888)], 24, "z").moved(t=(cx, cy, 0), node=a),
-                 slab("LIFT CLAMP", "blackpaint", rounded([(cx - .048, .292), (X0 + .002, .292), (X0 + .002, .388), (cx - .048, .388)], .02, 5), TOP, 1.560, 1.600, .004, a), slab("LIFT FOOT", "blackpaint", rounded([(cx - .050, .285), (X0 + .004, .285), (X0 + .004, .392), (cx - .050, .392)], .02, 5), TOP, .158, .200, .004, a)]
-        left += [q for y in (.304, .376) for q in bolt((cx - .048, y, 1.58), (-1, 0, 0), .010, node=a)]
-        left.append(cast("LIFT LUG", "blackpaint", ext(soft([(cx - .042, .298), (r0 + .020, .284), (r0 + .020, .374), (cx - .042, .382)], .02), TOP, 2.366 + h, TOPZ - .004 + h, .006), .008, b))
-        left += few(revolve("LIFT NUT", "zinc", [(0, .016), (.013, .016), (.016, .012), (.016, 0)], 6, "z", 20).moved(t=(cx, cy, TOPZ - .004 + h), node=b))
+        left += [revolve("LIFT GLAND", "blackpaint", [(.024, 1.888), (.036, 1.888), (.0425, 1.880), (.0425, 1.815), (.037, 1.808)], 28, "z").moved(t=(cx, cy, d), node=a), revolve("LIFT WIPER", "rubber", [(.0225, 1.897), (.028, 1.896), (.031, 1.888)], 24, "z").moved(t=(cx, cy, d), node=a),
+                 slab("LIFT CLAMP", "blackpaint", rounded([(cx - .048, .292), (X0 + .002, .292), (X0 + .002, .388), (cx - .048, .388)], .02, 5), TOP, 1.560 + d, 1.600 + d, .004, a), slab("LIFT FOOT", "blackpaint", rounded([(cx - .050, .285), (X0 + .004, .285), (X0 + .004, .392), (cx - .050, .392)], .02, 5), TOP, .158, .200, .004, a)]
+        left += [q for y in (.304, .376) for q in bolt((cx - .048, y, 1.58 + d), (-1, 0, 0), .010, node=a)]
+        left.append(cast("LIFT LUG", "blackpaint", ext(soft([(cx - .042, .298), (r0 + .020, .284), (r0 + .020, .374), (cx - .042, .382)], .02), TOP, 2.366 + d + h, top - .004 + h, .006), .008, b))
+        left += few(revolve("LIFT NUT", "zinc", [(0, .016), (.013, .016), (.016, .012), (.016, 0)], 6, "z", 20).moved(t=(cx, cy, top - .004 + h), node=b))
         left += few([tube("LIFT PORT", "zinc", [(cx, cy - .034, .235), (cx, cy - .062, .235)], .013, 8, a)])
         left += few(hose([(cx, cy - .060, .235), (cx, cy - .12, .240), (cx - .01, .10, .262), (cx - .02, 0, .265)], .011, a))
     # chain wheels and chains: from the anchor on the outer mast over the wheel down to the forks' carriage
     sx, sy, sz, sr = SHEAVE
-    sz += h
+    sz += h + d
     left.append(turned("CHAIN WHEEL", "castiron", [(.016, -.026), (sr + .012, -.026), (sr + .012, -.0215), (sr - .008, -.0195), (sr - .008, .0195), (sr + .012, .0215), (sr + .012, .026), (.016, .026)], 40).moved(t=(sx, sy, sz), node=b))
     if not light():
-        left += [slab("CHAIN WHEEL LUG", "blackpaint", rounded([(sx - .040, sz - .030), (sx + .030, sz - .030), (sx + .036, sz + .025), (sx + .010, TOPZ - .006 + h), (sx - .062, TOPZ - .006 + h)], .012, 4), SIDE, sy + s, sy + s + .010, .002, b) for s in (-.042, .032)]
+        left += [slab("CHAIN WHEEL LUG", "blackpaint", rounded([(sx - .040, sz - .030), (sx + .030, sz - .030), (sx + .036, sz + .025), (sx + .010, top - .006 + h), (sx - .062, top - .006 + h)], .012, 4), SIDE, sy + s, sy + s + .010, .002, b) for s in (-.042, .032)]
         left += pin((sx, sy - .046, sz), (sx, sy + .046, sz), .0135, node=b)
     za, zc, rr = 1.300, .690 + up, sr - .002
     turn = [(sx + rr * math.cos(t), sy, sz + rr * math.sin(t)) for t in np.linspace(0, math.pi, 12)]
@@ -354,16 +358,16 @@ def mast(m, pose):
         left += few([revolve("CHAIN NUT", "zinc", [(0, .013), (.0135, .013), (.0155, .011), (.0155, 0), (0, 0)], 6, "z", 20).moved(t=(x, sy, z + s * .108 + d), node=nd) for d in (0, -.015)])
     ps += both(left)
     # ---- what joins the rails
-    tie = (([(-y1, 2.262), (-.300, 2.262), (-.235, 2.322), (.235, 2.322), (.300, 2.262), (y1, 2.262), (y1, TOPZ - .004), (-y1, TOPZ - .004)], [.004, .03, .05, .05, .03, .004, .004, .004]), .020)
+    tie = (([(-y1, 2.262 + d), (-.300, 2.262 + d), (-.235, 2.322 + d), (.235, 2.322 + d), (.300, 2.262 + d), (y1, 2.262 + d), (y1, top - .004), (-y1, top - .004)], [.004, .03, .05, .05, .03, .004, .004, .004]), .020)
     low = (([(-y1, .160), (y1, .160), (y1, .330), (.300, .330), (.22, .270), (-.22, .270), (-.300, .330), (-y1, .330)], [.004, .004, .004, .03, .05, .05, .03, .004]), .022)
     mid = join(ext(soft([(-y1, 1.130), (-.30, 1.130), (-.25, 1.170), (.25, 1.170), (.30, 1.130), (y1, 1.130), (y1, 1.300), (.30, 1.300), (.25, 1.255), (-.25, 1.255), (-.30, 1.300), (-y1, 1.300)], [.004, .03, .04, .04, .03, .004, .004, .03, .04, .04, .03, .004]), FRONT, X0 - .020, X0 + .002, .003),
                ext(rect(-.235, 1.170, .235, 1.192, .004, 2), FRONT, X0 - .01, sx - rr + .028, .004), .008)
     if light():
-        ps += [rbox("MAST TIE", "blackpaint", (.022, .79, q), (X0 - .01, 0, z), 0, 0, a) for z, q in ((2.37, .10), (.20, .17), (1.215, .09))]
+        ps += [rbox("MAST TIE", "blackpaint", (.022, .79, q), (X0 - .01, 0, z), 0, 0, a) for z, q in ((2.37 + d, .10), (.20, .17), (1.215, .09))]
     else:
         ps += [slab("MAST TIE", "blackpaint", rounded(*o, 5 if close() else 3), FRONT, X0 - deep, X0 + .002, .003, a) for o, deep in (tie, low)]
         ps.append(cast("MAST TIE", "blackpaint", mid, .007, a, 1.0))
-    ps.append(slab("INNER TIE", "blackpaint", rounded([(-.30, 2.340 + h), (.30, 2.340 + h), (.30, TOPZ - .006 + h), (-.30, TOPZ - .006 + h)], .006, 2), FRONT, r0, r0 + .020, .003, b))
+    ps.append(slab("INNER TIE", "blackpaint", rounded([(-.30, 2.340 + d + h), (.30, 2.340 + d + h), (.30, top - .006 + h), (-.30, top - .006 + h)], .006, 2), FRONT, r0, r0 + .020, .003, b))
     ps.append(slab("INNER TIE", "blackpaint", rounded([(-.30, .176 + h), (.30, .176 + h), (.30, .270 + h), (.24, .240 + h), (-.24, .240 + h), (-.30, .270 + h)], .01, 3), FRONT, r0, r0 + .020, .003, b))
     # ---- hoses to the forks' carriage run as the chains do, over a wheel of their own
     if not light():
@@ -642,11 +646,16 @@ def make(m, pose):
             continue
         n, k = len(m.parts), len(m.lamps)
         g(m, pose)
-        if g in (frame, cab, rest):                                                                          # the guard, drawn a little too tall
-            for p in m.parts[n:]:
-                if p.node == "body":
-                    p.V = p.V + np.stack([0 * p.V[:, 0], 0 * p.V[:, 0], TALL * np.maximum(p.V[:, 2] - 1.262, 0)], 1)
-            m.lamps[k:] = [replace(q, at=(q.at[0], q.at[1], q.at[2] + TALL * max(q.at[2] - 1.262, 0))) for q in m.lamps[k:]]
+        taller(m, g, n, k)
+
+
+def taller(m, g, n=0, k=0):
+    """The guard and what hangs on it, drawn a little too tall: put right from its foot on up, evenly."""
+    if g in (frame, cab, rest):
+        for p in m.parts[n:]:
+            if p.node == "body":
+                p.V = p.V + np.stack([0 * p.V[:, 0], 0 * p.V[:, 0], TALL * np.maximum(p.V[:, 2] - 1.262, 0)], 1)
+        m.lamps[k:] = [replace(q, at=(q.at[0], q.at[1], q.at[2] + TALL * max(q.at[2] - 1.262, 0))) for q in m.lamps[k:]]
 
 
 def size(pose) -> Size:

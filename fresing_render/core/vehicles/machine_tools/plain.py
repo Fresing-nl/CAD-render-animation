@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from ..kit import Model
 from ..machines import fork, post
+from ..machine_parts import forklift_35 as F35
 from ..machine_parts._kit import FRONT, SIDE, back_of, hooks_at, tool_scale, Bench, Coupler, Field, Number, Option, Tool, cast, math, np, pinned, plate, rbox, rounded, tube  # noqa: F401
 
 
@@ -21,8 +22,11 @@ def hooked(v, b, name, x=.008, mat="body"):
 def forks(v):
     b = Bench(v)
     L, w, t, h, gap, wide, high = fork_size(v)
-    b.add(*(fork(L, w, t, h, (0, s * gap / 2, 0), "body") for s in (1, -1)))
-    hooked(v, b, "FORK HOOK", -t * .8)
+    if v.look == F35.LOOK:
+        b.add(*F35.forks(v, L))
+    else:
+        b.add(*(fork(L, w, t, h, (0, s * gap / 2, 0), "body") for s in (1, -1)))
+        hooked(v, b, "FORK HOOK", -t * .8)
     if v.guard == "yes":
         x, W = -.022, wide * .96
         b.add(post("LOAD GUARD", "black", [(x, -W / 2, h - .05), (x, -W / 2, high), (x, W / 2, high), (x, W / 2, h - .05)], .022, .05, (1, 0, 0), .004, .05))
@@ -145,7 +149,7 @@ def _too_wide(v, wide, most=None, least=0.0) -> list:
 
 
 MODULES = (
-    Tool("forks", "Forks", forks, weight=6, asks=BIG, heads=("carriage", "coupler"), box=forks_box, mass=lambda v: 0.0, least=lambda v: .85 * v.lifts, fields=(Number("long", "Length of the forks", .8, 2.4, .05), Field("guard", "Load guard", (Option("yes", "Yes", 4), Option("no", "No", 1))))),
+    Tool("forks", "Forks", forks, version=2, weight=6, asks=(*BIG, "look"), heads=("carriage", "coupler"), box=forks_box, mass=lambda v: 0.0, least=lambda v: .85 * v.lifts, fields=(Number("long", "Length of the forks", .8, 2.4, .05), Field("guard", "Load guard", (Option("yes", "Yes", 4), Option("no", "No", 1))))),
     Tool("bucket", "Loading bucket", bucket, weight=2, asks=BIG, heads=("coupler",), box=bucket_box, takes=(1.0, 30.0), fits=lambda v: _too_wide(v, bucket_size(v)[0]), mass=lambda v: .10 * v.lifts, least=lambda v: .5 * v.lifts, digs=False, fields=(Number("wide", "Width of the bucket", 1.0, 4.2, .05), Field("teeth", "Teeth", (Option("no", "No", 2), Option("yes", "Yes", 1))))),
     Tool("digging", "Digging bucket", digging, weight=5, asks=("n", "lifts"), heads=("pins",), box=digging_box, digs=True, fits=lambda v: _too_wide(v, dig_size(v)[0], round(2.1 * dig_size(v)[1], 1), math.ceil(.51 * dig_size(v)[1] * 20) / 20), fields=(Number("wide", "Width of the bucket", .2, 2.0, .05),)),
     Tool("hook", "Hook", hook, weight=1, asks=("lifts",), heads=("coupler",), box=lambda v: ((0.0, -.22 * tool_scale(v), .05), (.56 * tool_scale(v), .22 * tool_scale(v), .6 * tool_scale(v))), mass=.15, least=lambda v: .5 * v.lifts),

@@ -13,8 +13,8 @@ from fresing_render.core import vehicles as V                           # noqa: 
 from fresing_render.core.vehicles import kit, machine_frame as F, modular as M      # noqa: E402
 from fresing_render.core.vehicles.machine_arm import length             # noqa: E402
 
-# the seven of 0836f1 as measured: back, forks' tip, width, top of the cab or guard, wheelbase
-SEVEN = {"electric_2t": (-1.61, 1.47, 1.15, 2.06, 1.25), "diesel_3_5t": (-2.31, 1.69, 1.26, 2.32, 1.93), "gas_3t": (-2.21, 1.64, 1.24, 2.17, 1.70), "heavy_16t": (-4.62, 3.32, 2.54, 2.98, 3.60),
+# the seven of 0836f1 as measured (the 3.5 t of 0891b after its data sheet): back, forks' tip, width, top of the cab or guard, wheelbase
+SEVEN = {"electric_2t": (-1.61, 1.47, 1.15, 2.06, 1.25), "diesel_3_5t": (-2.539, 1.712, 1.446, 2.414, 2.03), "gas_3t": (-2.21, 1.64, 1.24, 2.17, 1.70), "heavy_16t": (-4.62, 3.32, 2.54, 2.98, 3.60),
          "compact_6m": (-2.92, 2.188, 1.81, 1.92, 2.30), "site_17m": (-3.85, 3.450, 2.38, 2.52, 2.85), "rotating_25m": (-4.07, 5.042, 2.48, 3.05, 3.05)}
 STARTS = F.starts()
 TYPES = [d.id for d in F.designs()]

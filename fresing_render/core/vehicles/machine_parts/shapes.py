@@ -4,12 +4,15 @@ from __future__ import annotations
 from ..kit import Model
 from ..machines import rim
 from ..wheels import tyre
+from . import forklift_35 as F35
 from ._kit import Bench, Shape, bar, math, np, pinned, rbox, revolve, tube
 
 
 def wheel(v):
     """The left wheel, its middle at 0: tyre and rim. Solid tyres are smoother and stand on a wider rim."""
     r, w, solid = v.tyre_r, v.tyre_w, v.tyre == "solid"
+    if solid and v.look == F35.LOOK:
+        return F35.wheel(v)
     q = r * (.52 if solid else .56 if r < .5 else .50)
     if not v.near:
         return Model([revolve("TYRE", "rubber", [(q, -w / 2), (r * .96, -w / 2), (r, -w * .3), (r, w * .3), (r * .96, w / 2), (q, w / 2), (q, w * .3), (0, w * .3)], 10, angle=50)])
@@ -113,7 +116,7 @@ def rope(v):
 
 
 MODULES = (
-    Shape("wheel", "Wheel", wheel, asks=("tyre_r", "tyre_w", "tyre", "driven")), Shape("tyre", "Second tyre", twin, asks=("tyre_r", "tyre_w", "tyre")),
+    Shape("wheel", "Wheel", wheel, version=2, most=F35.MOST["wheel"], asks=("tyre_r", "tyre_w", "tyre", "driven", "look")), Shape("tyre", "Second tyre", twin, asks=("tyre_r", "tyre_w", "tyre")),
     Shape("axle", "Axle", axle, asks=("track", "r", "driven", "steered", "wide")), Shape("spindle", "Steered hub", spindle, asks=("long", "wide", "r")), Shape("bogie", "Steered pair", bogie, asks=("tyre_r", "track", "high")),
     Shape("ram_tube", "Cylinder", ram_tube, asks=("long", "r", "bore", "foot")), Shape("ram_rod", "Cylinder rod", ram_rod, asks=("long", "r", "eye")),
     Shape("hose", "Hose", hose, asks=("points", "r")), Shape("chain", "Chain", chain, asks=("points", "wide", "thick")), Shape("rope", "Rope", rope, asks=("points", "r")))
