@@ -148,7 +148,7 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="camera"
         c.deflectors(s, UNDER - .02, top - .12, reach)
     c.back_wall(s, tunnel=(.46, .26))
     if long:
-        c.suspension(s, zf=.985, x0=max(B.rear + .12, -.735) if not low else -.235, front=1.30 if low else .80, y=None if not low else .495, wall=None if not low else -.14)
+        c.suspension(s, zf=.985, x0=max(B.rear + .12, -.735) if not low else -.250, front=1.30 if low else .80, y=None if not low else .495, wall=None if not low else -.14)
     else:                                                                           # the day cab ends over the wheel
         c.suspension(s, zf=.985, x0=min(B.rear - .10, -.44), front=.80, y=.495, wall=B.rear)
     c.inside(s, 1.225 if not low else 1.075, 1.600 + dz, .88 + dx, seats=(max(B.rear + .58, .16) if not low else .62, .60), wheel=.66 + dx, bunk=long and not low, curtain=long and not low, low=1.60 + dz, split_z=1.72 + dz,
@@ -173,11 +173,10 @@ def front(c, B, low, F):
     h = c.shell(P, height=dish, scores=edge)
     line = F(sym(rounded([(0, 1.588), (1.052, 1.588), (1.070, 1.606), (1.052, 1.624), (0, 1.624)], [0, .016, .010, .016, 0], 4)))
     h.sunk("LIGHT LINE", line, "front", .024, "gloss", "gloss", hole=False, r=.003, gap=.003)
-    day = [(y, 1.606 + dz) for y in np.linspace(.300, 1.030, 15)]                       # (R48: 0.60 m between the two)
+    day = [(y, 1.606 + dz) for y in np.linspace(.300, 1.030, 15)]                       # (only a bright line of glass: a daytime lamp may be 1.50 m high at most, UN R48)
     rod = [(-.024, -.0095), (-.017, -.0095), (-.0135, 0), (-.017, .0095), (-.024, .0095)]
     h.strip("LIGHT LINE MIDDLE", "lens_glass", [(y, 1.606 + dz) for y in np.linspace(-.285, .285, 9)], rod)
-    lens = h.strip("LIGHT LINE LAMP", "lens_white", day, rod, two=True)
-    lamp(c, h, lens, "drl.L", "daytime", day)
+    h.strip("LIGHT LINE LAMP", "lens_white", day, rod, two=True)
     h.sunk("GRILLE", F(TRAY), "front", .026, "gloss", "body", shrink=.985, r=.007, hole=False)
     h.panel("HATCH", F(sym([(0, .9), (1.5, .9), (1.5, 2.2), (0, 2.2)])), deep=P.nose - 1.1005 - dx, gap=0, r=.004, depth=.05)
     # nothing goes in here: the plate is closed. Short upright ribs run in from its ends, further apart the nearer to the middle
@@ -196,9 +195,10 @@ def front(c, B, low, F):
     b.headlamp("HEAD LAMP", LAMP[low], depth=.120, tilt=.02, lift=.003, way=(-1, -.5, 0), bezel="gloss", floor="dark",
                modules=[("dipped.L", "dipped", near_, .672 if low else .926, .044, True, .070), ("main.L", "main", far_, .672 if low else .774, .044, True, .078)],
                lines=[("position.L", "front_position", [(.930, .775), (1.02, .775), (1.110, .775)] if low else [(.940, 1.005), (1.03, 1.005), (1.115, 1.003)], .007, .022),
+                      ("drl.L", "daytime", [(.918, .748), (1.02, .748), (1.118, .748)] if low else [(.930, .976), (1.03, .976), (1.128, .974)], .009, .022),
                       ("turn_front.L", "indicator", [(.885, .555), (1.00, .555), (1.100, .555), (1.136, .592), (1.142, .690)] if low else [(.900, .628), (1.00, .628), (1.066, .628), (1.124, .696), (1.134, .83), (1.140, .955)], .010, .022)],
-               fins=[([(.880, .605), (1.0, .605), (1.12, .605)], .08, .007), ([(.915, .742), (1.02, .742), (1.13, .742)], .08, .007)] if low else
-                    [([(.885, .696), (1.0, .696), (1.11, .696)], .08, .008), ([(.915, .850), (1.01, .850), (1.115, .850)], .08, .008), ([(.940, .982), (1.03, .982), (1.12, .980)], .08, .006)])
+               fins=[([(.880, .605), (1.0, .605), (1.12, .605)], .08, .007), ([(.910, .726), (1.02, .726), (1.13, .726)], .08, .007)] if low else
+                    [([(.885, .696), (1.0, .696), (1.11, .696)], .08, .008), ([(.915, .850), (1.01, .850), (1.115, .850)], .08, .008), ([(.930, .955), (1.03, .955), (1.13, .953)], .08, .006)])
     b.sunk("INTAKE", MOUTH[low], "front", .110, "black", "dark", r=.006)
     lip = .492 if low else .418
     b.panel("LOWER LIP", [(-1.5, .1), (1.5, .1), (1.5, lip), (-1.5, lip)], mat="black", deep=Q.nose - .70, gap=.010, r=.010, depth=.05, lift=.010 if low else -.020)
@@ -221,7 +221,7 @@ def front(c, B, low, F):
         T = B.piece(.300, .466, .60, [(q, 1.60) for q in (.2, .8)], wide=.012, rt=.014, rl=.025)
         t = c.shell(T, fixed=True)
         t.steps(rounded([(.735, .345), (1.470, .345), (1.470, .464), (.735, .464)], [.02, .02, 0, 0], 4), (.400,), deep=.30, mat="black")
-        t.cut("STEP HOUSING", t.s2(rect(.625, .1, 1.545, 1.0, 0)), "black", r=.010, depth=.04)
+        t.cut("STEP HOUSING", t.s2(rect(.642, .1, 1.545, 1.0, 0)), "black", r=.010, depth=.04)
     else:
         T = B.piece(.325, .632, .56, [(q, 1.30) for q in (.24, .8)], wide=.012, rt=.018, rl=.03)
         t = c.shell(T, fixed=True)
@@ -234,17 +234,6 @@ def own_feet(c):
     for p in c.out:
         if p.name == "VISOR FOOT":
             p.name = "SUN VISOR FOOT"
-
-
-def lamp(c, h, lens, name, kind, line, w=.017):
-    """A rod of light on the hatch as a lamp of the vehicle, both sides."""
-    from ..parts import round_lamp, tagged
-    P, _N = h.on_front([line[len(line) // 2]])
-    n = len(h.out)
-    for p in h.out[n - 2:]:                                                              # the strip and its mirror image
-        tagged(p, name if p.V[:, 1].mean() > 0 else name.replace(".L", ".R"), "face")
-    a = round_lamp(name, kind, P[0], w)
-    c.pair([], [a])
 
 
 def liner(c, r, a0=-4):

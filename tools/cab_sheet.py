@@ -320,7 +320,7 @@ def main(argv=None):
     pose = {k: float(v) for k, v in (q.split("=") for q in a.pose.split(","))} if a.pose else None
     grey(scene, a.grey)
     put(scene, a.kind, a.size, a.level, a.colour, None if a.grey else "DRIVING" if a.dusk else "OFF", pose=pose, bare=a.bare,
-        choices=dict(w.split("=", 1) for w in a.choice), **{k: tuple(v.split(",")) if k == "open_doors" else v for k, v in (w.split("=", 1) for w in a.more)})
+        choices={k: __import__("json").loads(v) if v[:1] == "[" else v for k, v in (w.split("=", 1) for w in a.choice)}, **{k: tuple(v.split(",")) if k == "open_doors" else v for k, v in (w.split("=", 1) for w in a.more)})
     print("ready", round(time.time() - t, 1), "s", flush=True)
     todo = [(n, *SHOTS[n]) for n in (a.shots or "corner").split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]
     for n, at, to, lens, shape in todo:

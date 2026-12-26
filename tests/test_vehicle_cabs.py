@@ -133,7 +133,7 @@ def test_it_moves_on_its_springs(kind):
         assert np.allclose(box(got, "CAB DOOR"), rest["CAB DOOR"]) and np.allclose(box(got, "WING"), rest["WING"])
         return
     back = box(m.posed(tilt=1.0, hatch=1.0), "CAB DOOR")
-    assert back[0][2] > .9 and back[1][0] > rest["CAB DOOR"][1][0] + .5
+    assert back[0][2] > rest["CAB DOOR"][0][2] + .15 and back[1][0] > rest["CAB DOOR"][1][0] + .5
 
 
 @pytest.mark.parametrize("kind", KINDS)

@@ -108,8 +108,8 @@ def small_ones(v):
     b.out += _housing(v)
     (a0, a1), (b0, b1) = box(v)
     tall = b1 - b0 > a1 - a0
-    r = .036
-    rows = ((.36, (-.34, .30)), (-.22, (-.46, .18))) if tall else ((.06, (-.62, -.22, .18, .58)),)
+    r = .036 if tall else .026
+    rows = ((.36, (-.34, .30)), (-.22, (-.46, .18))) if tall else ((.06, (-.62, -.20, .22, .64)),)
     lit = {}
     for j, (up, across) in enumerate(rows):
         for i, p in enumerate(across):
@@ -121,7 +121,10 @@ def small_ones(v):
                 b.add(ring(v, "HEAD LAMP FRAME", "chrome", rounded(rect(y - r - .010, z - r - .010, y + r + .010, z + r + .010, 0), .012, 3), [(-.046, -.003), (-.034, -.003), (-.034, .003), (-.046, .003)], v.pick(28, 12, 6)))
             lit.setdefault(name, q)
     b.lamps += lit.values()
-    L, q = rod(v, "HEAD LAMP LINE", "position.L", "front_position", round_part(o, .024, 128, 8, v.pick(18, 11, 4)), .007, .020)
+    L, q = rod(v, "HEAD LAMP LINE", "position.L", "front_position", round_part(o, .024, 128, 72, v.pick(9, 6, 3)), .007, .020)
+    b.out += L
+    b.lamps.append(q)
+    L, q = rod(v, "DAY LIGHT", "drl.L", "daytime", round_part(o, .024, 68, 8, v.pick(11, 7, 3)), .007, .020)
     b.out += L
     b.lamps.append(q)
     L, q = rod(v, "INDICATOR", "turn_front.L", "indicator", round_part(o, .028, 232, 335, v.pick(18, 11, 4)), .009, .022, "lens_amber", function="left")
@@ -141,11 +144,11 @@ def one_eye(v):
     L, q = spot(v, "HEAD LAMP", "dipped.L", "dipped", y, z, r, .045)
     b.out += L
     b.lamps.append(q)
-    a = np.radians(np.linspace(-150, 210, v.pick(40, 22, 8), endpoint=False))
-    P = on_surface(v, "front", y, z, -.030) + np.stack([0 * a, (r + .020) * np.cos(a), (r + .020) * np.sin(a)], 1)
-    ring_ = tagged(tube("HEAD LAMP LINE", "lens_white", P, .0065, v.pick(8, 6, 3), closed=True), "position.L", "face")
-    b.add(ring_)
-    b.lamps.append(round_lamp("position.L", "front_position", on_surface(v, "front", y, z, -.022), r + .024))
+    for name, lamp, kind, a0, a1, up in (("DAY LIGHT", "drl.L", "daytime", 4, 176, .6), ("HEAD LAMP LINE", "position.L", "front_position", 184, 356, -.6)):      # two half rings
+        a = np.radians(np.linspace(a0, a1, v.pick(24, 13, 5)))
+        P = on_surface(v, "front", y, z, -.030) + np.stack([0 * a, (r + .020) * np.cos(a), (r + .020) * np.sin(a)], 1)
+        b.add(tagged(tube(name, "lens_white", P, .0065, v.pick(8, 6, 3)), lamp, "face"))
+        b.lamps.append(round_lamp(lamp, kind, on_surface(v, "front", y, z + up * r, -.022), .05))
     y, z = share(o, -.14, -.42) if tall else share(o, -.56, -.02)
     L, q = spot(v, "HEAD LAMP", "main.L", "main", y, z, .046, .045)
     b.out += L

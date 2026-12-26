@@ -56,7 +56,7 @@ def wings() -> Tapered:
 
 GRILLE = sym(rounded([(0, .930), (.352, .930), (.366, 1.400), (.300, 1.590), (.150, 1.642), (0, 1.650)], [0, .035, .16, .14, .3, 0], 8))
 BAND = (1.395, 1.440)
-LAMP = (.950, 1.110, .108)                                                            # y, z, radius
+LAMP = (.950, 1.052, .108)                                                            # y, z, radius (the real one 1.110: from before a dipped lamp ended 1.20 m high, UN R48)
 
 
 def make(size="day", level="close", split=False, open_doors=(), length="long", mirrors="tubes"):
@@ -78,7 +78,7 @@ def make(size="day", level="close", split=False, open_doors=(), length="long", m
     s.pane("QUARTER WINDOW REAR", rounded(rect(-.48, 1.99, .48, 2.31, 0), .07, 6), "back", .018, lift=-.012, rubber=.010)
     s.handle(-1.170, 1.800, w=.20, h=.090, mat="chrome", rise=0)
     door = rounded([(-1.290, 1.125), (-.505, 1.125), (-.505, 1.86), (-.530, 2.02), (-.632, 2.31), (-.72, 2.395), (-1.200, 2.410), (-1.290, 2.33)], [.05, .05, .3, .3, .16, .10, .09, .2], 7)
-    c.door(s, door, (-.515, 1.015), degrees=68)
+    c.door(s, door, (-.515, 1.015), degrees=70)
     if long:                                                                         # a locker under the bunk
         s.panel("LOCKER FLAP", rounded(rect(rear + .16, 1.15, rear + .74, 1.60, 0), .035), "side", gap=.007, r=.005, depth=.026, lift=.002)
     c.back_fields(s, UNDER + .16, 1.88, half=.94, n=3)
@@ -116,7 +116,7 @@ def make(size="day", level="close", split=False, open_doors=(), length="long", m
             c.links.append(Link(name, "bellows", (x, k * .485, .990), (x, k * .485, UNDER - .010), .044))
     for k in (1, -1):                                                                 # the cab's own bearers, from front to back
         c.out.append(rbox("CAB SILL", "chassis", (-.52 - rear - .10, .05, .06), ((-.52 + rear + .10) / 2, k * .485, UNDER + .045), .008, 1))
-    c.fixed.append(rbox("SCUTTLE WALL", "dark", (.012, 1.60, .42), (-.41, 0, .845), .003, 0))
+    c.fixed.append(rbox("SCUTTLE WALL", "dark", (.012, 1.40, .42), (-.44, 0, .845), .003, 0))
     hood(c, length), fenders(c, length), bumper(c, length), steps(c, rear)
     # ---- what other parts are put on
     P, N = on_line(s.S, [(-.86, 0, 9), (rear + .42, 0, 9)], (0, 0, -1), 0)
@@ -202,13 +202,14 @@ def fenders(c, length):
     at = np.array([max(P[0][0], P[1][0]) - .004, ly, lz])
     L, lamps = round_head(c, at, r, "dipped.L", "main.L", "position.L")
     # the indicator: a lens of its own on the wing's corner, seen from ahead and from the side, in a chrome edge
-    Q, M = w.on_front([(1.148, 1.105)])
+    Q, M = w.on_front([(1.148, 1.047)])
     n = M[0]
     L += [dress(w.S, "INDICATOR RIM", "chrome", Q[0] + n * .004, n, (.066, .130, .018), .014), tagged(dress(w.S, "INDICATOR", "lens_amber", Q[0] + n * .016, n, (.048, .110, .026), .014), "turn_front.L", "face")]
     lamps.append(round_lamp("turn_front.L", "indicator", Q[0] + n * .026, .035, function="left"))
     # a marker on top that shows the driver where the wing ends
     P, N = on_line(w.S, [(.62, 1.10, 9)], (0, 0, -1), 0)
-    L += [revolve("WING LAMP", "chrome", [(0, .075), (.012, .073), (.022, .055), (.024, .030), (.016, .012), (.018, 0)], 18, "z").moved(t=P[0] - [0, 0, .003]), tagged(revolve("WING LAMP", "lens_white", [(0, .012), (.012, .010), (.018, .0), (.018, -.012)], 16, "x").moved(t=P[0] + [.020, 0, .045]), "position.L", "face")]
+    L += [revolve("WING LAMP", "chrome", [(0, .075), (.012, .073), (.022, .055), (.024, .030), (.016, .012), (.018, 0)], 18, "z").moved(t=P[0] - [0, 0, .003]), tagged(revolve("WING LAMP", "lens_white", [(0, .012), (.012, .010), (.018, .0), (.018, -.012)], 16, "x").moved(t=P[0] + [.020, 0, .045]), "outline_front_wing.L", "face")]
+    lamps.append(round_lamp("outline_front_wing.L", "outline_front", P[0] + [.035, 0, .045], .012))
     c.pair(L, lamps)
     for k in (1, -1):
         f = fender_liner(0, AZ, ARCH + .014, .46, 1.180, 17, 168, 34 if c.near else 10)
@@ -224,6 +225,7 @@ def round_head(c, at, r, dipped, main, small, name="HEAD LAMP"):
     q = np.linspace(0, 1, 8)
     L.append(tagged(seen(revolve(name + " REFLECTOR", "reflector", [((r - .010) * s, -.082 * (1 - s * s)) for s in q], n, "x", 60)), dipped, "face"))
     L.append(tagged(seen(revolve(name + " LENS", "lens_glass", [(.030 * np.sin(a), -.052 + .022 * np.cos(a)) for a in np.linspace(0, np.pi / 2, 6)] + [(.030, -.075)], 18, "x", 50)), main, "face"))
+    L.append(tagged(seen(revolve(name + " LINE", "lens_white", [(0, .012), (.007, .009), (.012, 0), (.012, -.030)], 12, "x", 50)).moved(t=(-.034, 0, -.066)), small, "face"))      # the small lamp in the foot of its bowl
     R = r - .010
     dome = [(R * s, .006 + .026 * (1 - s * s)) for s in np.linspace(0, 1, 9)]
     L.append(seen(revolve(name + " COVER", "clear", dome + [(R, -.004)], n, "x", 60)))
@@ -233,7 +235,7 @@ def round_head(c, at, r, dipped, main, small, name="HEAD LAMP"):
             z = np.linspace(-h, h, 7)
             x = .003 + .026 * (1 - (y * y + z * z) / R ** 2)
             L.append(tube(name + " FIN", "clear", (np.stack([x, 0 * z + y, z], 1) + at).tolist(), .0022, 5))
-    return L, [round_lamp(dipped, "dipped", at, r - .01), round_lamp(main, "main", at + np.array([-.02, 0, 0]), .034), round_lamp(small, "front_position", at + np.array([-.21, .15, .35]), .018)]
+    return L, [round_lamp(dipped, "dipped", at, r - .01), round_lamp(main, "main", at + np.array([-.02, 0, 0]), .034), round_lamp(small, "front_position", at + np.array([-.022, 0, -.066]), .012)]
 
 
 def bumper(c, length):
@@ -270,8 +272,8 @@ def steps(c, rear):
          plate("STEP APRON", "body", rounded([(x0, .640), (x1 - .01, .640), (x1 - .01, UNDER - .012), (x0, UNDER - .012)], [.02, .02, .02, .02], 4), SIDE, .835, .853, .005 if c.near else 0),
          plate("STEP", "alu", rect(x0 + .06, .900, x1 - .02, 1.150, .02, 3), TOP, .382, .406, .004 if c.near else 0, holes=[rect(q - .020, w - .007, q + .020, w + .007, .003, 1) for q in np.arange(x0 + .13, x1 - .06, .075) for w in (.96, 1.01, 1.06, 1.11)] if c.close else ())]
     for x in (x0 + .10, x1 - .06):
-        L.append(tube("STEP IRON", "chassis", [(x, 1.09, .675), (x, 1.10, .50), (x, 1.10, .400)], .013, 7))
-        L.append(rbox("STEP IRON", "chassis", (.05, .42, .035), (x, .66, .650), .005, 0))
+        L.append(tube("STEP IRON", "chassis", [(x, 1.09, .675), (x, 1.10, .50), (x, 1.10, .400)], .013, 7 if c.near else 4))
+        L.append(rbox("STEP IRON", "chassis", (.05, .42, .028), (x, .66, .648), .005, 0))
     c.pair(L, (), True)
 
 
@@ -284,7 +286,7 @@ FORE, LEFT = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
 
 def seam(v):
     r, d = REAR[v.cab_size], NOSE[v.bonnet or "long"]
-    mounts = {"roof_front": Mount((-.86, 0.0, 2.585), half=.72, deep=.10), "roof_rear": Mount((r + .42, 0.0, 2.590), half=.82, deep=.16), "screen": Mount((-.66, 0.0, 2.44), FORE, .78, .06),
+    mounts = {"roof_front": Mount((-.86, 0.0, 2.585), half=.80, deep=.10), "roof_rear": Mount((r + .42, 0.0, 2.555), half=.90, deep=.16), "screen": Mount((-.66, 0.0, 2.44), FORE, .78, .06),
               "bumper": Mount((1.360 + d, 0.0, .795), FORE, .75, .08), "grille": Mount((1.250 + d, 0.0, 1.27), FORE, .36, .33), "back": Mount((r + .02, 0.0, 1.5), (-1.0, 0.0, 0.0), .9, .4)}
     if v.cab_size == "sleeper":
         mounts["door"] = Mount((-1.62, 1.07, 1.60), LEFT, .18, .30)
@@ -316,7 +318,7 @@ def _short(i, at):
 
 SLOTS = (
     Slot("bumper", (1.360, 0, .795), corners(-1.235, -.085, 1.235, .085), drawn=("BUMPER", "NUMBER PLATE", "TOW HOOK"), on="frame", room=(.17, .12), tags=_T, bow=_two(_IRON), sized=_short("bumper", (1.360, 0, .795))),
-    Slot("headlamps", (.866, 1.010, 1.110), rounded(rect(-.182, -.118, .182, .118, 0), .035, 4).round(4).tolist(), drawn=("HEAD LAMP", "INDICATOR", "WING LAMP"), pair=True, room=(.14, .10), form="wing", tags=_T,
+    Slot("headlamps", (.866, 1.010, 1.052), rounded(rect(-.182, -.118, .182, .118, 0), .035, 4).round(4).tolist(), drawn=("HEAD LAMP", "INDICATOR"), pair=True, room=(.14, .10), form="wing", tags=_T,
          bow=((-.19, .010), (-.13, .005), (-.07, 0), (-.01, -.007), (.04, -.019), (.09, -.040), (.13, -.067), (.17, -.107), (.19, -.136)), lean=((-.13, .001), (-.07, .003), (0, 0), (.06, -.015), (.13, -.054))),
     Slot("grille", (1.244, 0, 1.290), about((0, 0, 1.290), GRILLE), drawn=("GRILLE",), room=(.10, .05), tags=_T, bow=_two(_FACE), lean=((-.36, -.009), (-.19, -.002), (0, 0), (.16, -.003), (.36, -.021)), sized=_short("grille", (1.244, 0, 1.290))),
     Slot("visor", (-.641, 0, 2.415), corners(-.780, -.110, .780, .030), drawn=("SUN VISOR",), open=False, room=(.10, .30), bare=True, tags=_T, bow=_two(_PEAK), lean=((-.110, .065), (-.055, .039), (-.025, .019), (0, 0), (.030, -.026))),
@@ -326,4 +328,4 @@ SLOTS = (
 )
 MODULE = Module("old_bonnet", "Old, with a bonnet", lambda v: cab_kit.as_module("old_bonnet", v, length=v.bonnet or "long"), version=2, asks=("doors", "bonnet"), seam=seam, sizes=("day", "sleeper"),
                 bonnets=("long", "short"), tyre=(.50, .555), tonnes=-.20, colour="RAL 5024", often=.4, waist=lambda v: 1.30, about="A truck of the sixties and seventies: bonnet, round wings, a narrow cab", offered=True,
-                usual={"axles": "4x2", "body": "tractor", "tyre": "295/80R22.5", "rim": "old", "springs": "steel", "left": (["tank", {"style": "drum"}],), "right": ("battery",), "rear": ("lamps_round",), "roof": ("horns",)}, slots=SLOTS, hinges={"door_fl": Door((-.515, 1.015, 0), "z", -68)})
+                usual={"axles": "4x2", "body": "tractor", "tyre": "295/80R22.5", "rim": "old", "springs": "steel", "left": (["tank", {"style": "drum"}],), "right": ("battery",), "rear": ("lamps_round",), "roof": ("horns",)}, slots=SLOTS, hinges={"door_fl": Door((-.515, 1.015, 0), "z", -70)})
