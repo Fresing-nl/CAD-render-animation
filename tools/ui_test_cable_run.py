@@ -254,7 +254,7 @@ def s_draw_1():
     if later("the drawing tool runs", lambda: V().STATE["tool"] is not None):
         return "again"
     check("Draw the line… runs in the view", V().STATE["tool"] is not None)
-    click(px(ground(60.0, -90.0)))                                  # a wrong one …
+    click(px(ground(30.0, -90.0)))                                  # a wrong one (in the view, not under the side panel) …
     return 0.4
 
 
