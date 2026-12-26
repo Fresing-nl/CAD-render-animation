@@ -20,7 +20,7 @@ import push_tasks as pt  # noqa: E402
 import shared_lists as sl  # noqa: E402
 from test_main_whole_0914 import (MANY, big, change, go, on_github, on_main, put_back, two,  # noqa: E402,F401
                                   wipe)
-from test_merge_train import commit, git, queued, repo, task_branch, write  # noqa: E402,F401
+from test_merge_train import commit, git, queued, repo, show, task_branch, write  # noqa: E402,F401
 from test_merge_train_breaker import main_head, train  # noqa: E402
 
 
@@ -367,3 +367,80 @@ def test_rows_added_on_both_sides_twins_and_a_renamed_section_lose_nothing(two):
     git(a, "fetch", "-q", "origin")
     raw = subprocess.run(["git", "show", "origin/main:TASKS.md"], cwd=a, capture_output=True).stdout
     assert code == 0 and b"\r" not in raw and all(x in raw for x in (b"0610 | B's", b"0611", b"0612 | A's")), out
+
+
+# =============================================================================================== round 2: the fixes
+
+def test_fault2_base_origin_main_moves_with_the_fetch_and_takes_another_chats_row_back(two):
+    """``--base origin/main`` (the file taken from main, then edited): the name is looked up again AFTER the fetch. Main
+    moved meanwhile: base is main then, "nobody changed anything", and my whole older file goes up."""
+    a, b = two
+    git(a, "fetch", "-q", "origin")
+    git(a, "checkout", "-q", "origin/main", "--", "TASKS.md")
+    change(a, "TASKS.md", "| T1 | open", "| T1 | running a")
+    change(b, "TASKS.md", "| T2 | open", "| T2 | running b")
+    assert go(b, "TASKS.md")[0] == 0
+    code, out = go(a, "TASKS.md", base="origin/main")
+    got = on_github(a)
+    assert "| T2 | running b |" in got, out
+    assert "| T1 | running a |" in got or code == 1, out
+
+
+@pytest.mark.parametrize("then", ["built", "done"])
+def test_fault2_my_own_second_change_of_a_row_is_refused_and_its_way_out_does_not_work(two, then):
+    """"running" is pushed, later "built" (26 Dec: 0887c did just that) or the row goes to Done. HEAD still says "open", so
+    my own "running" on main is "somebody changed the same row" – and it stays refused after doing what the message says
+    (main's row taken in, changed there, run again). Good is: it goes up, or the message names a ``--base <commit>`` that works."""
+    a, _ = two
+
+    def edit(old):
+        if then == "built":
+            change(a, "TASKS.md", f"| T1 | {old}", "| T1 | built")
+        else:
+            change(a, "TASKS.md", f"| 0601 | T1 | {old} |\n", "")
+            change(a, "TASKS.md", "| 0590 |", "| 0601 | T1 | built |\n| 0590 |")
+    change(a, "TASKS.md", "| T1 | open", "| T1 | running")
+    assert go(a, "TASKS.md")[0] == 0
+    edit("running")                                    # the file has main's row in it: just what the refusal asks for
+    code, out = go(a, "TASKS.md")
+    named = re.search(r"--base ([0-9a-f]{7,40})", out)
+    if code and named:
+        git(a, "checkout", "-q", named.group(1), "--", "TASKS.md")
+        edit("running")
+        code, out = go(a, "TASKS.md", base=named.group(1))
+    assert code == 0 and "| T1 | built |" in on_github(a), out
+
+
+def test_the_steps_after_a_loss_come_to_rest_and_the_train_goes(big, monkeypatch):
+    """Lost, back, lost again, back: every step that saw them come back leaves ONE push that wakes the next one, the last
+    one builds the train; no step pushes without a reason."""
+    env, out = big, []
+    good = main_head(env)
+    pushes, real = [], env.push_main
+    env.push_main = lambda files, msg: pushes.append(msg) or real(files, msg)
+    for _ in range(2):
+        on_main(env, wipe, "TASKS: built")
+        done = []
+        env.pause = lambda s: done or done.append(on_main(env, put_back(good), "Put back"))
+        n = len(pushes)
+        assert mt.step(env, log=out.append) == 0
+        assert len(pushes) == n + 1 and "again" in pushes[-1] and not train(env)["train"], out
+    env.pause = lambda s: None
+    assert mt.step(env, log=out.append) == 0
+    st = train(env)
+    assert st["train"]["tasks"] == ["0601", "0602", "0603"] and not back(env)
+
+
+def test_the_claim_is_read_as_it_was_and_a_push_on_an_old_base_is_refused(two, monkeypatch):
+    a, b = two
+    cs = pt.ci_status
+    claim = show(a, "origin/main", cs.MERGING)
+    now = git(a, "rev-parse", "origin/main")
+    git(b, "rm", "-rq", "tasks")
+    git(b, "commit", "-qm", "oops")
+    git(b, "push", "-q", "origin", "HEAD:main")
+    git(a, "fetch", "-q", "origin")
+    assert claim and cs._main_text(cs.MERGING, a).strip() == claim and cs._main_text("tools/none.py", a) == ""
+    monkeypatch.chdir(a)
+    ok, err = cs.push_claim(None, "old", {"TASKS.md": "x\n"}, base=now)
+    assert not ok and "| T1 | open |" in on_github(a), err
