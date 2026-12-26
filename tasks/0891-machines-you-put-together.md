@@ -229,7 +229,9 @@ turns 115 instead of 187 degrees.
 through the front window (all sizes of loaders, backhoe loaders and site dumpers: the seat, the wheel and the column now fit the cab), two hoses on the loader's arms and those over the site dumper's hinge ended in the air, the skid
 steer's front door opened through the bucket (the arms now go up by themselves when it is open), a tub on a turntable turned to the side of a machine that is bent hit the driver's place (the app now says so), names that ran over
 a seam, a rail or a round corner, the backhoe's name without its size, two pictures that did not show what they said. The column, the hoses, the door and the turned tub have a test each that would find them again; the names and pictures were looked at.
-**Runs:** RUN_LINE
+**Runs:** one `[full run]`, green the first time (run 51896139924, commit 89408d1f, 26 Dec 2026). `TARGET_MIN` 7 in `tools/ci_layout.py`, the same lines as 0908a: at 6.5 the plan had 181 jobs, over the limit of 178.
+**His page as a private link:** https://claude.ai/artifact/4JgKyfTQoyEZs5tcEzrvVR
+**Open:** his OK on the look, then `offered=True`; merging `main` once 0891a, b and h are on it (0891b's newer commits touch the same shared files: a new `[full run]` then).
 **A fault in the merge tooling, for the lead:** `tools/merge_train.py --merge-driver` calculated for over 15 minutes on `tests/data/compat/fields.json` when the two branches had three merge bases (git first merges those,
 and the driver gets a file of 44,000 lines); stopped by hand, `git merge-file` as the driver for that one merge did it in seconds. `tools/ci_times.json` held `test_vehicle_sheet`, `test_vehicles` and `test_vehicles_core`
 twice after the merge of `main`; the measured numbers were kept.
