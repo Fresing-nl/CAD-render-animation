@@ -135,3 +135,20 @@ def test_a_row_of_tools_lies_still_on_timbers_and_free_of_each_other():
     assert len(R.beams(row)) == 12
     for a in row:                                                     # its pins can be reached: over the ground
         assert all(p[2] > .10 for p in a.pins())
+
+
+@pytest.mark.parametrize("tool,tonnes,least,most", [("digging", 22, .7, 1.4), ("cable", 22, .3, .8), ("grading", 22, .6, 1.4), ("rock_bucket", 22, .7, 1.4), ("trapezoid", 22, .4, 1.1), ("digging", 8, .12, .5), ("grab_clam", 22, .3, 1.0)])
+def test_a_bucket_says_what_goes_in_it(tool, tonnes, least, most):
+    from fresing_render.core import carried_marks as cm
+    from fresing_render.core.vehicles.machine_tools._holds import holds
+    got = []
+    for q in R.Alone(tool, float(tonnes)).pieces(True):
+        h = holds(q)
+        if h:
+            V_, T, n = [], [], 0
+            for p in M.model_of(q, "near", False, F.BUDGET).parts:
+                V_.append(p.V)
+                T.append(np.asarray(p.T) + n)
+                n += len(p.V)
+            got.append(cm.container(cm.mark(h[0], **h[1]), np.concatenate(V_), np.concatenate(T)).shape.heaped)
+    assert got and least < got[0] < most, got

@@ -20,6 +20,7 @@ from .modular import Clash, Piece, Posed, first, small, strange, values
 from .spec import Size, entry
 
 LOAD = .50                              # metres from the forks' heel to the middle of the load (VDI 2198)
+LEG = .06                               # metres round the middle of a walking machine's leg that a tool keeps clear of
 HANGS = 45.0                            # degrees a boom may be turned about its length with something that hangs from it
 SPARE = .02                             # metres that stay free under a door
 FRONT = (*F.CHAIN, "tool", "thumb")      # what hangs on the arm's head
@@ -449,7 +450,7 @@ class Layout:
         def bad(pose, least=-.03):
             self.state = self.rig.solve(pose)
             C = self.corners()
-            return bool(len(C)) and (not tool.digs and C[:, 2].min() < least or self.within(C))
+            return bool(len(C)) and (not tool.digs and C[:, 2].min() < least or self.within(C) or self.on_a_leg(C))
         if tool.carried and "tip" in {q.id for q in free}:             # an arm that tips: level, not tipped back as with a bucket
             self.even(tool.carried == "ground", next(q for q in free if q.id == "tip"), next((q for q in free if q.id == "raise"), None))
         elif tool.carried == "ground" and any(q.id == "lift" for q in free):      # a mast comes all the way down
@@ -539,11 +540,28 @@ class Layout:
             self.clash(f"{tool.label} would be {m2(-C[:, 2].min())} in the ground", *moves, "stand")
         if self.within(C):
             self.clash(f"{tool.label} would hit the machine itself", *moves, "stand", "tool")
+        elif self.on_a_leg(C):
+            self.clash(f"{tool.label} would hit one of the machine's own legs", *moves, "stand", "tool")
 
     def within(self, C) -> bool:
         """Does the tool's box reach into the machine?"""
         t = np.stack(np.meshgrid(*[np.linspace(0, 1, 7)] * 3), -1).reshape(-1, 3)      # points all through it
         return self.inside(C[0] + t @ np.array((C[4] - C[0], C[2] - C[0], C[1] - C[0])))
+
+    def on_a_leg(self, C) -> bool:
+        """Does the tool's box reach one of a walking machine's own legs or feet?"""
+        A = np.array((C[4] - C[0], C[2] - C[0], C[1] - C[0]))
+        L = np.linalg.norm(A, axis=1)
+        if not len(C) or L.min() < 1e-6:
+            return False
+        for i in [n.removeprefix("head_") for n in self.rig.nodes if n.startswith("head_")]:
+            at = [self.state.at(n, self.rig.nodes[n].at) for n in (f"leg_{i}", f"head_{i}", f"foot_{i}") if n in self.rig.nodes]
+            at += [self.state.at(n, a) for n, a in self.rig.marks if n == f"foot_{i}"]
+            P = np.concatenate([a + (np.asarray(b) - a) * np.linspace(0, 1, 9)[:, None] for a, b in zip(at, at[1:])])
+            q = (P - C[0]) @ (A / L[:, None]).T
+            if ((q > -LEG) & (q < L + LEG)).all(axis=1).any():
+                return True
+        return False
 
     def inside(self, P, upper=True) -> bool:
         """Is one of these points in one of the machine's ``solids``? ``upper`` = in those that turn with the arm too."""

@@ -120,7 +120,7 @@ def d_clips(v):
         ys = [abs(y) for y, _k in R if y * q > 0]
         if ys:
             e = max(ys) * s
-            b.add(rbox("HOSE BRACKET", "black", (.05 * s, e - slim * s, .02 * s), (-.035 * s, q * (e + slim * s) / 2, 0), .003, 1))
+            b.add(rbox("HOSE BRACKET", "black", (.034 * s, e - slim * s, .02 * s), (-.035 * s, q * (e + slim * s) / 2, 0), .003, 1))
     b.add(*(rbox("HOSE CLIP", "castiron", (.07 * s, 3.2 * r, 3.2 * r), (-.030 * s, y * s, 0), .004, 1) for y, _k in R))
     return b.done()
 
@@ -137,7 +137,7 @@ def fed(rig, n: int = 2, drain: bool = False):
                  for i, (y, t) in enumerate(rows(k, d))]
         Q = [put("dig_parts", "plugs", (s, k, int(d)), base, plus(at, (HEAD + .02) * s, 0, mid(s)))]
         if still:
-            Q.append(put("dig_parts", "clips", (s, k, int(d), .15), on, plus(at, -back * s, 0, up * s)))
+            Q.append(put("dig_parts", "clips", (s, k, int(d), .168), on, plus(at, -back * s, 0, up * s)))
         return Rig(R.moves, list(R.nodes.values()), [*R.puts, *Q], R.rams, [*R.lines, *lines], R.head, R.marks, R.feels, R.groups)
     return made
 

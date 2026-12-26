@@ -257,6 +257,7 @@ def r_shovel(v, base) -> Rig:
     x = one_piece(m, B, .10 * B, .66 * s, r, .52)
     m.hinge("stick", "Stick", x, 0.0, "stick")
     m.put("shovel_stick", {"long": S, "wide": .40 * .72 * s, "scale": s, "back": .16 * S}, x)
+    m.marks += [("stick", m.at(x - .17 * s, e * .24 * s)) for e in BOTH] + [("stick", m.at(x + .10 * s, e * .24 * s)) for e in BOTH]      # its butt, higher than its pin
     foot = ("stick", x + .16 * S, -.62 * s)
     y2 = m.w / 2 + .05 * s + r * 1.1
     m.pair("stick", "Stick cylinder", ("boom", x - 2.85 * s, -.36 * s), ("stick", x + .95 * s, -.16 * s), r * .85, y2)

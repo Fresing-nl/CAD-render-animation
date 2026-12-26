@@ -107,7 +107,7 @@ def rests(P: np.ndarray, up=(-1.0, 0.0, 0.0), least: float = .06) -> list:
     out, done = [], np.zeros(len(T), bool)
     size = np.linalg.norm(V.max(0) - V.min(0))
     for k in np.argsort(-A):
-        if done[k]:
+        if done[k] or A[k] < 1e-9:
             continue
         n = N[k]
         same = N @ n > .9995

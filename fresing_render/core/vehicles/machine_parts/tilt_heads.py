@@ -100,7 +100,7 @@ def r_gripper(v, base, at) -> Rig:
         P = T.plus(at, .16 * s, e * .10 * s, GRIP_Z * s)
         N.append(Node(f"finger_{name}", f"Gripper's {name} finger", base, P, "z", lambda p, _a, e=e: e * p["grip"]))
         Q.append(put("finger", f"finger_{name}", P, e))
-        rams.append(Ram(f"grip_{name}", f"Gripper's cylinder, {name}", (base, T.plus(at, -.075 * s, e * .175 * s, GRIP_Z * s)), (f"finger_{name}", T.plus(P, .10 * s, e * .105 * s, 0)), .020 * s, (0.0, 0.0, 1.0)))
+        rams.append(Ram(f"grip_{name}", f"Gripper's cylinder, {name}", (base, T.plus(at, -.105 * s, e * .175 * s, GRIP_Z * s)), (f"finger_{name}", T.plus(P, .10 * s, e * .105 * s, 0)), max(.020 * s, .0175), (0.0, 0.0, 1.0)))
     return Rig([GRIP], N, Q, rams, [], (base, T.plus(at, low_ahead(v))), [(f"finger_{n}", T.plus(at, .60 * s, 0, GRIP_Z * s)) for n in ("left", "right")], groups=[("grip",)])
 
 

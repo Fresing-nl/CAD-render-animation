@@ -185,8 +185,11 @@ def d_pump(v):
     r = np.linspace(.05, .125, m) * g
     R = .30 * g
     P = [(.74 * g, (R + q * .35) * math.cos(math.radians(t)), (R + q * .35) * math.sin(math.radians(t))) for t, q in zip(a, r)]
-    P += [(.70 * g, -.12 * g, -.50 * g), (.52 * g, .02 * g, -.60 * g), (.30 * g, .04 * g, -.64 * g), (-.06 * g, .04 * g, -.66 * g)]
-    r = np.concatenate([r, [.125 * g] * 4])
+    A, E = np.array(P[-1]), np.array([.36, .04, -.66]) * g            # from the housing round into the pipe up along the stick, one smooth bend
+    U, W = np.array([0, .94, -.34]) * .55 * g, np.array([-1.0, 0, 0]) * .75 * g
+    f = np.linspace(0, 1, v.pick(14, 9, 4))[1:]
+    P += [tuple((2 * t ** 3 - 3 * t ** 2 + 1) * A + (t ** 3 - 2 * t ** 2 + t) * U + (3 * t ** 2 - 2 * t ** 3) * E + (t ** 3 - t ** 2) * W) for t in f] + [(-.06 * g, .04 * g, -.66 * g)]
+    r = np.concatenate([r, [.125 * g] * (len(f) + 1)])
     b.add(tube("PUMP HOUSING", "body", P, r, v.pick(20, 12, 6)), revolve("PUMP BODY", "body", [(0, .62 * g), (.30 * g, .62 * g), (.30 * g, .86 * g), (.20 * g, .90 * g), (.17 * g, 1.02 * g), (.21 * g, 1.08 * g), (0, 1.08 * g)], n, "x"))
     e = P[-1]
     b.add(tube("PIPE FLANGE", "steel", [(e[0] - .005 * g, e[1], e[2]), (e[0] - .035 * g, e[1], e[2])], .19 * g, n))

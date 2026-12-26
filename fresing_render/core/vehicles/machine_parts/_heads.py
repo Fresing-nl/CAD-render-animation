@@ -192,16 +192,16 @@ def d_cassette(v):
     b, (s,) = Bench(v), v.sizes
     z, h = GRIP_Z * s, .085 * s
     for e in BOTH:
-        o = rounded([(-.11 * s, -.205 * s), (.06 * s, -.215 * s), (.17 * s, -.165 * s), (.215 * s, -.08 * s), (.18 * s, 0), (.215 * s, .08 * s), (.17 * s, .165 * s), (.06 * s, .215 * s), (-.11 * s, .205 * s)], .035 * s, v.pick(6, 3, 1))
+        o = rounded([(-.14 * s, -.205 * s), (.06 * s, -.215 * s), (.17 * s, -.165 * s), (.215 * s, -.08 * s), (.18 * s, 0), (.215 * s, .08 * s), (.17 * s, .165 * s), (.06 * s, .215 * s), (-.14 * s, .205 * s)], .035 * s, v.pick(6, 3, 1))
         b.add(plate("GRIPPER PLATE", "castiron", o, TOP, z + e * h - .011 * s, z + e * h + .011 * s, .003 * s if v.near else 0))
-        b.add(tube("GRIPPER PIN", "steel", [(.16 * s, e * .10 * s, z - h - .022 * s), (.16 * s, e * .10 * s, z + h + .022 * s)], .022 * s, v.pick(16, 10, 5)), tube("CYLINDER PIN", "steel", [(-.075 * s, e * .175 * s, z - h - .017 * s), (-.075 * s, e * .175 * s, z + h + .017 * s)], .012 * s, v.pick(12, 8, 5)))
+        b.add(tube("GRIPPER PIN", "steel", [(.16 * s, e * .10 * s, z - h - .022 * s), (.16 * s, e * .10 * s, z + h + .022 * s)], .022 * s, v.pick(16, 10, 5)), tube("CYLINDER PIN", "steel", [(-.105 * s, e * .175 * s, z - h - .017 * s), (-.105 * s, e * .175 * s, z + h + .017 * s)], .012 * s, v.pick(12, 8, 5)))
         if v.near:
             b.add(boss("GRIPPER EYE", (.16 * s, e * .10 * s), .038 * s, z + h + .010 * s, z + h + .017 * s, v))
             b.add(*(T.nut((px * s, e * .05 * s, z + h + .011 * s), .010 * s, "z") for px in (-.07, .02)))
     b.add(rbox("GRIPPER BODY", "castiron", (.16 * s, .20 * s, 2 * h - .02 * s), (-.02 * s, 0, z), .020 * s, v.pick(3, 2, 1)))
     if v.near:                                                        # its valve and the two hoses from it to the cylinders
-        b.add(rbox("GRIPPER VALVE", "castiron", (.05 * s, .10 * s, .07 * s), (-.123 * s, 0, z), .005 * s, 1))
-        b.add(*(tube("HOSE", "black", [(-.135 * s, e * .03 * s, z + .030 * s), (-.150 * s, e * .045 * s, z + .055 * s), (-.140 * s, e * .11 * s, z + .056 * s), (-.105 * s, e * .150 * s, z + .030 * s)], .0085 * s, v.pick(10, 6, 3), spline=v.pick(5, 3, 0)) for e in BOTH))
+        b.add(rbox("GRIPPER VALVE", "castiron", (.05 * s, .10 * s, .07 * s), (-.125 * s, 0, z), .005 * s, 1))
+        b.add(*(tube("HOSE", "black", [(-.135 * s, e * .03 * s, z + .030 * s), (-.150 * s, e * .045 * s, z + .055 * s), (-.150 * s, e * .11 * s, z + .056 * s), (-.125 * s, e * .150 * s, z + .030 * s)], .0085 * s, v.pick(10, 6, 3), spline=v.pick(5, 3, 0)) for e in BOTH))
     x1, z0 = .10 * s, bits(s)["ear"][1]
     b.add(*(plate("GRIPPER FOOT", "castiron", rounded([(-.02 * s, z0 + .03 * s), (x1, z0 + .03 * s), (x1 + .03 * s, z - h), (-.08 * s, z - h)], .02 * s, v.pick(4, 2, 1)), SIDE, *sorted((e * .160 * s, e * .19 * s)), .003 * s if v.near else 0) for e in BOTH))
     b.boxes.append(((.3 * s, .4 * s, .2 * s), (.05 * s, 0, z)))
