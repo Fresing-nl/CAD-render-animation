@@ -31,7 +31,7 @@ class FRESING_MT_drive_kind(bpy.types.Menu):
     bl_label = "Kind of vehicle"
 
     def draw(self, context):
-        for kind in drive_models.kinds():
+        for kind in drive_models.for_all():
             for preset in drive_models.presets(kind):
                 op = self.layout.operator("fresing.drive_kind", text=preset or drive_models.title(kind))
                 op.kind, op.preset = kind, preset
@@ -98,6 +98,9 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
             name.label(text="Drives as")
             known = drive.kind in drive_models.kinds()
             split.menu("FRESING_MT_drive_kind", text=vehicle_drive.drives_as(item, drive) if known else "Pick one")
+        if drive.kind == "spmt":                                       # task 0889c
+            from .ui_transporter import draw_program
+            draw_program(layout, item, drive)
         col = split_props(layout)
         col.prop(item, "speed_shown", text=f"Speed ({unit})")
         if drive.kind == "glide":

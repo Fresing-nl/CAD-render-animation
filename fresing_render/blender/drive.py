@@ -52,6 +52,8 @@ SPEEDS: dict = {}                   # kind -> m/s of a new drive
 PLACES: list = []                   # [fn(item, track, surface, z) -> (places, notes) or None]: a thing that stands on the
                                     # ground in its own way (task 0868a: a machine on track sets)
 MEASURES: list = []                 # [fn(scene, item, ob) -> {"front", "ref", "foot"} in its own coordinates, or None]
+NEW: dict = {}                      # kind -> fn(scene, thing, drive): a new path before it is kept (task 0889c)
+NOT_GROUND: list = []               # [fn(scene) -> objects that never are ground] (task 0889c: a transporter and its load)
 
 PICK: dict = {"drive": "", "id": None}     # the picked dot: ("point", piece, point) | ("speed" / "heading", piece, dot)
 _PLANS: dict = {}                   # name -> (what it was made from, Track)
@@ -372,7 +374,7 @@ def home_place(scene, item, ob) -> tuple:
 def moving(scene) -> set:
     """The names of everything that drives, with what hangs on it: none of it is ground."""
     from . import ground_drag as GD
-    obs = [ob for ob in (thing_of(scene, it) for it in items(scene)) if ob is not None]
+    obs = [ob for ob in (thing_of(scene, it) for it in items(scene)) if ob is not None] + [ob for fn in NOT_GROUND for ob in fn(scene)]
     return set(GD.members(scene, obs)) if obs else set()
 
 
@@ -787,6 +789,8 @@ def add(scene, ob, points, z: float | None = None, kind: str = "glide", preset: 
     if kind == "glide" and not preset:
         kind = says_kind(scene, ob) or kind
     drive = D.drawn(kind, points, preset, closed=closed)
+    if kind in NEW:
+        NEW[kind](scene, ob, drive)
     if z is not None:
         drive.extra["z"] = round(float(z), 4)
     if _keeper(scene, ob) is not None:

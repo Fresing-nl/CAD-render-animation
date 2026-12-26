@@ -538,7 +538,8 @@ def of_hit(scene, ob, matrix):
                 c = keys.get((o.data.get(SHAPE), o.get(PART, "")))
                 if c is not None and pieces.stands_at(ob, at, c, o):
                     return v
-        return None
+        from . import transporter
+        return transporter.of_hit(scene, ob, matrix)
     for v in vehicles(scene):
         for o in _own_objects(v):
             if o.data is not None and o.data.get(SHAPE) == ob[SHAPE] and np.allclose(np.array(o.matrix_world), at, atol=1e-3):
@@ -635,6 +636,9 @@ def change(scene, root, **choices) -> dict:
     """Make the vehicle anew with these choices (``core.change``: what no longer fits gives way); it stays where it is. No choices: its
     design's newest shape. Returns the whole text of choices."""
     old = spec(root)
+    if any(o.get(PART) == "wheels" for o in lamps._family(root)):
+        from . import transporter                                              # (it drives: a bed, one object for all wheels – task 0889c)
+        return transporter.change(scene, root, **choices)
     k = SP.get(old["kind"])
     if k is None or not (SP.design_of(old) or "design" in choices):
         raise ValueError(SP.problems(old)[0])

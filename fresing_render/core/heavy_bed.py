@@ -18,7 +18,7 @@ import numpy as np
 
 from .vehicles import spmt
 
-SPARE = 0.006                           # m of the stroke kept at each end
+SPARE = 0.006                           # m of the stroke kept at each end when it leans to reach
 CALM = 0.6                              # s over which the bed's movements are softened
 EMPTY_LEAN = 0.105                      # rad (6°): so much an empty one may lean along with the ground
 
@@ -132,7 +132,7 @@ def level(ground, places, low: float, high: float, height, lean=(0.0, 0.0), most
     if len(need):
         a, b = a0 + soft(a - a0, w), b0 + soft(b - b0, w)
         f = g - a[:, None] * P[:, 0] - b[:, None] * P[:, 1]
-    lo, hi = f.max(1) + low + SPARE, f.min(1) + high - SPARE    # between these every pair reaches the ground
+    lo, hi = f.max(1) + low, f.min(1) + high                    # between these every pair reaches the ground
     z = soft(np.where(lo <= hi, np.clip(f.mean(1) + ask, lo, np.maximum(lo, hi)), lo), w if np.ptp(f.mean(1)) > 1e-6 else 0)
     z = np.maximum(np.minimum(z, np.maximum(f.min(1) + high, f.max(1) + low)), f.max(1) + low)     # no wheel goes into the ground
     up = z[:, None] - f
