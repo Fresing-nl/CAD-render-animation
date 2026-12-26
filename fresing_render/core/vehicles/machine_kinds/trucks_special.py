@@ -57,6 +57,21 @@ def hung_plan(g) -> Plan:
                 mounts={"hood": Mount((rear + .45, -.4, zd + .595), half=.25)}, exhaust=(f - .5, -.1, zd + .9), solids=((f - .4, nose, (gh - .075,), .28, g.r1 + .115, False), (-g.r1, g.r1, (g.width / 2 - g.w1 - .02,), .0, 2 * g.r1 + .03, False)))
 
 
+def bend(lifts, wheelbase, width, top, r, w, often=1):
+    return Klass(f"{lifts:g}".replace(".", "_"), f"{lifts:g} t", float(lifts), {"wheelbase": wheelbase, "width": width, "top": top, "r1": .1525, "w1": .150, "r2": r, "w2": w}, often)
+
+
+BENT = (bend(1.5, 1.84, 1.12, 2.24, .215, .180, 2), bend(2, 1.92, 1.22, 2.29, .230, .200, 4), bend(2.5, 2.04, 1.32, 2.29, .230, .220, 2))
+
+
+def bent_plan(g) -> Plan:
+    s = max(.72, (g.lifts / 3.5) ** .45)
+    face, rear, waist, deck = .285 + .225 * s, -g.wheelbase - .54, -.36, .74
+    X = waist - .96 - .24
+    return Plan(rear, face - .1, .10, .44, deck, (X, 0.0), (1.0, .60), (face, 0.0, .3), min(1.10, g.width), face, waist=waist, tool_wide=1.10,
+                mounts={"back": Mount((rear, 0, .8), (-1, 0, 0), .3)}, solids=((rear, waist - .47, g.width / 2, .10, deck, False), (rear + .3, waist - .60, g.width / 2 - .05, deck, g.top, False), (-.16, .16, .37, 0.0, .8, False)))
+
+
 MODULES = (
     Machine("side_loader", "Side loader", None, kind=("forklift", "Forklift"), sizes=SIDE, plan=side_plan, steers=("front",), tyres=("air",),
             has={"body": ("side_loader",), "run": ("side_wheels",), "place": ("side_cab",), "arm": ("side_mast",), "tool": ("forks",)}, usual={"size": "4", "things": ("beacon",)}, colour="RAL 1007",
@@ -73,4 +88,9 @@ MODULES = (
             about="Hangs on the back of a lorry and unloads it: light, three big wheels for rough ground, a mast that slides out.", often=1,
             starts={"x_carried_2_5t": ("Carried on a lorry, 2.5 t", dict(size="2_5", tool_long=1.2, tool_spread=.70)),
                     "x_carried_3t": ("Carried on a lorry, 3 t, wheel behind turned across", dict(size="3", paint={"scheme": "one", "c1": "RAL 1018"}, tool_long=1.2, tool_spread=.80, to_steer=90.0, to_reach=.95, to_lift=.45))}),
+    Machine("bent_aisle", "Bends for a narrow aisle", None, kind=("forklift", "Forklift"), sizes=BENT, plan=bent_plan, steers=("bent",), tyres=("solid",),
+            has={"body": ("bent_aisle",), "run": ("bent_wheels",), "place": ("bent_seat",), "arm": ("bent_mast",), "tool": ("forks",)}, usual={"size": "2", "things": ("beacon",)}, colour="RAL 5015",
+            about="Bends in the middle: its mast swings a quarter turn to either side, so it stacks in an aisle of 1.6 to 2 m and still drives outside.", often=1,
+            starts={"x_bent_2t": ("Narrow aisle, bends in the middle, 2 t", dict(size="2", tool_long=1.15, tool_spread=.60)),
+                    "x_bent_2_5t_turned": ("Narrow aisle, 2.5 t, mast swung to the side with a pallet", dict(size="2_5", paint={"scheme": "one", "c1": "RAL 2011"}, tool_long=1.15, tool_spread=.60, tool_load="cartons", to_steer=80.0, to_lift=.9))}),
 )
