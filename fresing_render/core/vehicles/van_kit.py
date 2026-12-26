@@ -832,6 +832,8 @@ class Sheet:
         o = np.asarray(outline, float)
         y1, z0, z1 = np.abs(o[:, 0]).max() - .05, o[:, 1].min() + .012, o[:, 1].max() - .012
         x = float(self.front_x(0, (z0 + z1) / 2)) - back
+        y = np.linspace(.1, y1, 30)                                                       # no wider than the face is in front of it
+        y1 = float(y[self.front_x(y, np.full(30, (z0 + z1) / 2)) > x + .022].max())
         self.out.append(rbox("COOLER", "dark", (.03, 2 * y1, z1 - z0), (x - .02, 0, (z0 + z1) / 2), .004, 0))
         if self.van.close:
             self.out += [rbox("COOLER TUBE", "castiron", (.012, 2 * y1 - .02, .006), (x, 0, z), 0, 0) for z in np.arange(z0 + .015, z1 - .01, .021)]
@@ -1339,9 +1341,9 @@ class Van:
                 N = S.normals(V)
                 self.out.append(Part("INNER SHELL", mat if near else "dark", V - N * (.042 if near else .07), T[:, ::-1], -N))
 
-    def room(self, s: Sheet, floor, sill, dash, seats, wheel, wall, single=True, behind="solid"):
+    def room(self, s: Sheet, floor, sill, dash, seats, wheel, wall, single=True, behind="solid", low=0.0):
         """The driver's place: floor, dashboard in two levels, seats, wheel, the wall behind. ``dash`` = x of its edge towards the seats, ``seats`` =
-        (x, y of the driver), ``wheel`` = (x, z, lean), ``wall`` = x of the bulkhead, ``behind`` = ``solid``, ``window`` or ``none`` of it."""
+        (x, y of the driver), ``wheel`` = (x, z, lean), ``wall`` = x of the bulkhead, ``behind`` = ``solid``, ``window`` or ``none`` of it; ``low`` = metres the seats stand lower than a large van's (a car's have no box under them)."""
         out, S, B, near = self.out, s.S, s.B, self.near
         sx, sy = seats
         wx, wz, lean = wheel
@@ -1359,9 +1361,9 @@ class Van:
                 rbox("INSTRUMENTS", "gloss", (.018, .26, .15), (dash - .075, 0, sill - .045), .008, 1), rbox("DASHBOARD LINE", "alu", (.006, .52, .010), (dash - .080, -.58, sill - .07), .002, 1)]
         for y in np.linspace(-(h - .10), h - .10, 5)[[0, 1, 3, 4]]:
             out.append(rbox("INSTRUMENTS", "dark", (.03, .13, .065), (dash - .070, y, sill - .03), .012, 1))
-        out += [p.moved(t=(sx, sy, floor + .06)) for p in seat(w=.52, near=near)]
+        out += [p.moved(t=(sx, sy, floor + .06 - low)) for p in seat(w=.52, near=near)]
         for y in ((-sy - .12, -sy + .34 - .02) if not single else (-sy,)):
-            out += [p.moved(t=(sx, y, floor + .06)) for p in seat(w=.52 if single else .43, near=near)]
+            out += [p.moved(t=(sx, y, floor + .06 - low)) for p in seat(w=.52 if single else .43, near=near)]
         out += [p.moved([[c, 0, d], [0, 1, 0], [-d, 0, c]], (wx, sy, wz)) for p in steering(.20)]
         out.append(tube("STEERING COLUMN", "dark", [(wx + .02, sy, wz - .02), (dash + .04, sy, sill - .16)], .04, 8))
         zs = np.linspace(floor, B.top - .10, 16)
@@ -1373,7 +1375,7 @@ class Van:
             out.append(solid("BULKHEAD", "van_trim", prism(M, FRONT, wall - .012, wall + .012), 30))
             if behind == "window":
                 out.append(plate("BULKHEAD GLASS", "pane", hole, FRONT, wall - .003, wall + .003, 0))
-            top = .75 if behind == "solid" else .42
+            top = min(.75, (B.top - floor) / 2) if behind == "solid" else .42
             out += [rbox("BULKHEAD RIB", "van_trim", (.012, .05, 2 * top - .25), (wall + .016, y, floor + top), .005, 1) for y in (-.6, -.2, .2, .6)]
         for p in [p for p in out if p.name == "SEAT"]:                                          # the middle of cushion and back in a darker cloth, a little proud of the sides
             p.mat = "cloth"
@@ -1396,7 +1398,7 @@ class Van:
                 rbox("UNDERSIDE", "dark", (wb - 2 * arch - .04, 2 * width - .10, .02), (-wb / 2, 0, floor - .06), .004, 0)]
         back = -wb - arch - .02
         if back - B.rear > .15:
-            out.append(rbox("UNDERSIDE", "dark", (back - B.rear - .10, 2 * width - .16, .02), ((back + B.rear) / 2 + .02, 0, floor - .06), .004, 0))
+            out.append(rbox("UNDERSIDE", "dark", (back - B.rear - .10, 2 * min(width - .08, s.S.form.side(np.array([B.rear + .10]), np.array([floor]))[0] - s.S.form.stern * .7 - .13), .02), ((back + B.rear) / 2 + .02, 0, floor - .06), .004, 0))
         out += [rbox("SUBFRAME", "chassis", (.46, 1.02, .07), (.05, 0, z - .115), .02, 1)]
         if not near:                                                                              # what shows below the sill from the side
             out.append(rbox("ENGINE TRAY", "dark", (.50, 1.10, .04), (.52, 0, .235), .01, 0))

@@ -24,6 +24,16 @@ SHOTS = {
     "screen": ((3.6, -1.7, 1.95), (-.20, -.10, 1.66), 45, .62), "door": ((.55, 3.6, 1.72), (-.74, .95, 1.58), 45, .70), "lamp": ((2.75, 2.05, 1.22), (.78, .66, .92), 45, .66),
     "low": ((4.6, 3.2, .55), (-.6, 0, .62), 40, .56), "behind": ((-7.6, -1.6, 1.35), (-4.6, -.35, 1.05), 45, .66), "wheel": ((.9, 3.0, .75), (-.10, .9, .52), 45, .62)}
 
+SHOTS_OF = {"city": {                                                       # the small van is shorter and lower: its own places for the camera
+    "corner": ((5.9, -3.9, 1.50), (-.95, .06, .87), 45, .66), "front": ((11.5, 0, 1.35), (0, 0, .95), 124, .92), "side": ((-1.39, 15.0, 1.20), (-1.39, 0, .93), 97, .50),
+    "right": ((-1.39, -15.0, 1.20), (-1.39, 0, .93), 97, .50), "rear": ((-8.3, 4.1, 1.50), (-1.95, 0, .87), 45, .66), "back": ((-14.5, 0, 1.4), (-2.6, 0, .95), 124, .92),
+    "screen": ((2.6, -1.5, 1.75), (-.50, -.08, 1.32), 45, .62), "door": ((.35, 3.1, 1.45), (-.98, .82, 1.28), 45, .70), "lamp": ((2.25, 1.75, 1.08), (.52, .62, .80), 45, .66),
+    "low": ((4.0, 2.8, .50), (-.5, 0, .52), 40, .56), "behind": ((-6.0, 1.7, 1.25), (-3.40, .40, .98), 45, .66), "wheel": ((.8, 2.7, .65), (-.10, .85, .45), 45, .62)}}
+
+
+def shots_of(kind):
+    return {**SHOTS, **SHOTS_OF.get(kind, {})}
+
 
 def spec_of(kind, size="", **more):
     """The van's text: ``size`` = "l4 high", "l3 low crew", "chassis twin body=box" … (what it is called tells which choice it is)."""
@@ -267,7 +277,7 @@ def main(argv=None):
         put(scene, a.kind, a.size, a.level, a.colour, "DRIVING" if a.dusk else "OFF", old=a.old, grey=a.grey, stripes=a.stripes, keep=a.keep)
     print("ready", round(time.time() - t, 1), "s", flush=True)
     stem = "_".join(q for q in (a.old or a.kind, a.size.replace(" ", "_").replace("=", "-"), "" if a.level == "close" else a.level, "dusk" if a.dusk else "", "grey" if a.grey else "", "stripes" if a.stripes else "", a.tag) if q)
-    for n, at, to, lens, shape in [(n, *SHOTS[n]) for n in a.shots.split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]:
+    for n, at, to, lens, shape in [(n, *shots_of(a.kind)[n]) for n in a.shots.split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]:
         t = time.time()
         f = os.path.join(a.out, f"{stem}_{n}.jpg")
         shoot(scene, cam, sun, f, at, to, lens, shape, a.width, *((.55, 62) if a.grey else ()))

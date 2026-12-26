@@ -289,7 +289,7 @@ def behind(s, v, van, q, f, slides, glazed):
     near, t = v.near, q.tail
     slide = rounded([(-1.470, .300), (-1.470, 2.096), (-3.043, 2.107), (-3.043, .300)], .03, 4)
     if slides:
-        s.sunk("DOOR RAIL", s.by(slides, rounded([(-3.056, 1.296), (-3.056, 1.342), (t + .34, 1.362), (t + .34, 1.316)], .006, 2)), .046, "black", "black", (0, 1, 0), gap=.002, r=.004)
+        s.sunk("DOOR RAIL", s.by(slides, rounded([(-3.056, 1.296), (-3.056, 1.342), (t + .34, 1.362), (t + .34, 1.316)], .006, 2)), .046, "black", "black", (0, -1 if slides == "side" else 1, 0), gap=.002, r=.004)
         s.panel("SLIDING DOOR", slides, slide, gap=.0065, r=.0045, depth=.030)
     s.panel("FUEL FLAP", "left", rect(-1.735, .925, -1.555, 1.090, .028, 5) if slides != "side" else rect(-3.245, 1.010, -3.080, 1.165, .028, 5), gap=.0045, r=.003, depth=.014)
     if near and slides != "side":                                                                        # no door there: the panel's fine joint
