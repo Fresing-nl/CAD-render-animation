@@ -20,6 +20,7 @@ import fresing_render  # noqa: E402
 from fresing_render.blender import maker_terrain as MT  # noqa: E402
 from fresing_render.blender import rail_looks as RL  # noqa: E402
 from fresing_render.blender import rails  # noqa: E402
+from fresing_render.blender import web3d  # noqa: E402
 from fresing_render.core import rail_net as N  # noqa: E402
 from fresing_render.core import rail_shapes as S  # noqa: E402
 from fresing_render.core import rail_track as T  # noqa: E402
@@ -96,6 +97,7 @@ def test_put_change_and_take_away(scene):
         assert o.hide_select and not o.get("fr_kind") and not o.animation_data
     tie = sum(len(w.own_sleepers(i)) for i in w.tracks)
     assert shown(scene) == {"tie|mid": tie}                  # the view: light sleepers, no stones
+    assert [t for fn in web3d.hooks("WEB_LEFT") for t in fn(scene)] == ["the railway tracks"]
     # a second track of another kind: the first one's objects are left alone
     was = {k: (o.name, o.data.name) for k, o in objects(scene).items()}
     rails.put(scene, net(40.0, 0.0, SIDE))

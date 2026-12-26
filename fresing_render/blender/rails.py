@@ -621,6 +621,15 @@ def sync_for_render(scene) -> None:
         print(f"Fresing Render: the railway track's stones are left out ({exc})")
 
 
+def web_left_out(scene) -> list:
+    """The web 3D page has no railway tracks yet (said under Export…)."""
+    coll = collection(scene)
+    return ["the railway tracks"] if coll is not None and any(ob.visible_get() for ob in _objects(coll).values()) else []
+
+
+WEB_LEFT = web_left_out
+
+
 _PUTTING: list = []              # inside ``put``: its own end draws
 
 
