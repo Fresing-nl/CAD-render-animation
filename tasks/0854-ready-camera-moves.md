@@ -292,3 +292,8 @@ The full run after that (51867238768) was red in three pieces:
 - "test suite 64": `tests/test_library_keep.py::test_mine_has_the_two_folders` found no folder. Not this task's code;
   31 of 31 green on the web machine. For the lead: it reads `locations.paths`, which leaves out a folder not yet looked
   at, so on a busy runner it can likely fail by chance.
+
+**Sent back a second time (26 Dec 04:56).** Again the old menu row, now in the tour set "A film from saved scenes",
+which reached `main` after the last merge. `main` merged, both dumps written again. This can happen again each time
+a tour set with a Camera step lands before this task does: the train's dump check does not carry the change of the
+step box over to a set this branch has not seen.
