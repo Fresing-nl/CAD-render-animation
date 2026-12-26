@@ -148,6 +148,7 @@ class Layout:
         self.facts.update(wheel_r=self.wheel_r, axles_x=self.offsets, gear_half=self.half, gear_high=g.high)
         v = self.val("body", b)
         self.wide, self.floor, self.high = float(b.width(v)), float(b.floor(v)), float(b.high(v))
+        self.roof_z = self.high if b.stand is None else float(b.stand(v))
         self.facts.update(wide=self.wide, floor=self.floor, high=self.high)
         self.facts["waist"] = float(b.waist(self.val("body", b)))
         self.heads = {n: float(self.mod[n].long(self.val(n, self.mod[n], end=e))) for n, e in (("head", "front"), ("tail", "rear"))}
@@ -297,7 +298,7 @@ class Layout:
                 self.clash(f"{m.label}: no room {'on the roof' if name == 'roof' else 'under the floor'}, it needs {m2(room)}", name, entry=(name, k))
                 places, bad, most = pack([m.room(v) for (_k, m, _o), v in zip(got, vals)], free, .08) if got else ([], -1, 0)
             for (k, m, _o), v, x in zip(got, vals, places):
-                self.puts.append(Put(name, k, m, v, x, self.high if name == "roof" else 0.0, m.tonnes(v)))
+                self.puts.append(Put(name, k, m, v, x, self.roof_z if name == "roof" else 0.0, m.tonnes(v)))
 
     def fit(self, m, own, free, n):
         """The thing's values; its automatic length as long as there is room, up to what it likes."""

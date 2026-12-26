@@ -35,7 +35,7 @@ MODULES = (
                                                        "power": 2420, "pull": 409, "speed": 120}, 130.0, "heavy goods; low enough for Britain", weight=5),
     loco("diesel_fast", "Diesel for passengers and goods", {**BOX, "length": 19.275, "pivots": 10.36, "gear": "diesel", "body_across": 2.87, "below": ("fuel_tank",), "roof": ("cooler", "cooler"), "power": 2000, "pull": 235, "speed": 140}, 80.0, weight=2),
     # ---- electric
-    loco("electric", "Electric, four axles", {**WIRE, "length": 18.98, "pivots": 9.5, "body_across": 3.01, "body_top": 3.86, "below": ("battery",), "power": 6400, "pull": 300, "speed": 200}, 88.0, "goods and passengers, the most common new one", weight=9, bend=150),
+    loco("electric", "Electric, four axles", {**WIRE, "length": 18.98, "pivots": 9.5, "body_across": 2.90, "body_top": 3.86, "below": ("battery",), "power": 6400, "pull": 300, "speed": 200}, 88.0, "goods and passengers, the most common new one", weight=9, bend=150),
     loco("electric_second", "Electric, four axles, flat cab", {**WIRE, "length": 18.9, "pivots": 10.4, "head": "loco_flat", "tail": "loco_flat", "body_across": 2.98, "body_top": 3.86, "roof": ("pantograph", "pantograph", "gear_box", "pantograph", "pantograph"),
                                                                "power": 5600, "pull": 300, "speed": 160}, 85.0, "four pantographs, one for each country's wire", weight=7),
     loco("electric_six", "Electric, six axles, 1970s", {**WIRE, "length": 19.49, "pivots": 11.2, "gear": "six", "body_top": 3.9, "power": 6290, "pull": 395, "speed": 120}, 118.0, "heavy goods", weight=1),

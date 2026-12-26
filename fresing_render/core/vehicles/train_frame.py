@@ -76,6 +76,7 @@ class Body(Module):
     low: Callable = lambda v: 0.0       # metres in its middle that hang lower than the wheels are high
     belly: Callable = lambda v: 0.0     # metres of height free under the floor between the bogies
     roof: Callable = lambda v: ()       # where something can stand on the roof: ((from, to), …) front to back
+    stand: Optional[Callable] = None    # the height at which those things stand; None = at the highest point (task 0905b)
     holds: Optional[Callable] = None    # tonnes it holds (ore, oil, grain); None = its load stands in ``bays`` or it has none
     bays: Callable = lambda v: ()
     doors: Callable = lambda v: ()      # ((x, width, the floor's height there), …): the same on both sides

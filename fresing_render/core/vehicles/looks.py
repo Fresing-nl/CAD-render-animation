@@ -20,6 +20,18 @@ KEYS = (*SPECIAL, *PLAIN)
 LATER = {"galv": ((.46, .47, .48), .48, .75, 0, 1.0), "stainless": ((.60, .60, .60), .26, 1, 0, .8), "plywood": ((.085, .050, .030), .55, 0, .1, .8),
          "orange_plate": ((.78, .20, .012), .4, 0, .2, .4)}
 LATEST = {"mark_blue": ((.012, .070, .42), .35, 0, .2, .4)}            # 0883e: the AdBlue cap; always behind "tarp"
+MACHINE = {                                                            # the machine kit's (0891b), taken over by 0905b with the same values; behind all others
+    "cloth": ((.20, .21, .235), .9, 0, 0, 0), "blackpaint": ((.0155, .016, .0165), .33, 0, .35, .9), "greypaint": ((.062, .066, .072), .38, 0, .4, .9),
+    "plastic": ((.027, .0268, .0265), .74, 0, 0, .7), "seal": ((.010, .010, .011), .78, 0, 0, .5), "worn": ((.46, .44, .41), .30, 1, 0, .4),
+    "forged": ((.085, .078, .072), .48, .75, 0, .6), "zinc": ((.55, .55, .52), .38, 1, 0, .7), "brass": ((.62, .44, .17), .32, 1, 0, .5),
+    "chain": ((.060, .056, .051), .38, .85, .25, .5), "greased": ((.075, .066, .055), .26, .8, .3, .4), "hose": ((.016, .016, .017), .50, 0, .15, .5),
+    "ink": ((.008, .008, .009), .45, 0, 0, .3), "signal": ((.82, .50, .01), .4, 0, .2, .3), "white": ((.80, .80, .78), .4, 0, .2, .3), "led": ((.86, .80, .45), .3, 0, .5, 0),
+    "vinyl": ((.024, .025, .028), .52, 0, .1, 0), "wheelpaint": ((.030, .031, .033), .46, 0, .15, 1.2), "solid_rubber": ((.0105, .0104, .0102), .88, 0, 0, 1.0),
+    # the trains' own (0905b): a wheel's rim and disc, the roof's paint, porcelain, bare copper, a red tap and a yellow one
+    "tread": ((.50, .48, .45), .22, 1, 0, .2), "rust": ((.115, .062, .038), .72, .2, 0, .6), "roofgrey": ((.085, .090, .096), .42, 0, .3, 1.1),
+    "porcelain": ((.150, .046, .022), .14, 0, .8, .4), "copper": ((.44, .20, .11), .42, 1, 0, .5), "tap_red": ((.56, .018, .014), .34, 0, .3, .4),
+    "tap_yellow": ((.78, .50, .012), .34, 0, .3, .4), "bogiegrey": ((.115, .118, .120), .46, 0, .2, 1.2)}
 PLAIN.update(LATER)
 PLAIN.update(LATEST)
-KEYS = (*KEYS, *LATER, "tarp", *LATEST)
+PLAIN.update(MACHINE)
+KEYS = (*KEYS, *LATER, "tarp", *LATEST, *MACHINE)
