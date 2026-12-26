@@ -371,11 +371,14 @@ def pots(v, c, S, zb) -> list:
     return out
 
 
+DRUM = 1.22                                                           # the shore cable's drum
+
+
 def front_end(m, v, c, S, zb, ze) -> list:
     """At the front the stair up from the quay with its landing, at the rear the cable's drum, amber lamps at both ends."""
-    if not near():
-        return []
     x1, out = c.x0 + c.half, []
+    if not near():
+        return steps((x1 + .15, ze + .28), (x1 + 1.35, .42), S * .30, .75) + [X.turned("CABLE DRUM", "castiron", [(0, -.25), (DRUM, -.25), (DRUM, .25), (0, .25)], 8).moved(t=(c.x0 - c.half + .1, -.10, ze + .85))]
     zp, yp, w = ze + .28, S * .30, .75
     xa = x1 - 2.4                                                     # the landing on top of the beam
     out += grate("LANDING", xa, x1 + .15, yp - w / 2, yp + w / 2, zp, mat=RAILS)
@@ -383,7 +386,7 @@ def front_end(m, v, c, S, zb, ze) -> list:
     out += steps((x1 + .15, zp), (x1 + 1.35, .42), yp, w)
     out += railing([(xa, yp + w / 2, zp), (x1 + .12, yp + w / 2, zp)], toe=False) + railing([(xa, yp - w / 2, zp), (x1 + .12, yp - w / 2, zp)], toe=False)
     xr = c.x0 - c.half
-    z, r = ze + .85, 1.22                                              # the drum of the shore cable stands on the rear end
+    z, r = ze + .85, DRUM                                              # the drum of the shore cable stands on the rear end
     n = pick(28, 14, 6)
     y0 = -.10
     for s in BOTH:
@@ -489,7 +492,14 @@ def leg_rig(v, base):
             R[:, 1] = np.cross(R[:, 2], R[:, 0])
             puts += [Put("port_mhc_beam", {"long": round(L, 3), "high": round(zt - 1.72, 3), "drop": round(zt - ztip, 3), "wide": round(1.08 * L / 5.94, 3)}, "beam_" + i, (hx, hy, zt), "leg", (1, 1), tuple(R.ravel().tolist())),
                      Put("port_mhc_pad", {"long": n["padl"], "wide": n["padw"], "high": round(ztip - .55, 3)}, "pad_" + i, (*tip, 0.0), "leg", (sx, sy))]
-    return Rig([OUT, DOWN], nodes, puts + forks(v))
+    return Rig([OUT, DOWN], nodes, puts + forks(v), marks=outermost(v, c, base))
+
+
+def outermost(v, c, base) -> list:
+    """What counts for the size over all: the pads' corners, the stair in front, the cable's drum behind."""
+    f, n = c.n["foot"] / 2, c.n
+    out = [(f"pad_{a}{b}", (c.x0 + sx * f + p * n["padl"] / 2, sy * f + q * n["padw"] / 2, 0.0)) for a, sx in (("f", 1), ("r", -1)) for b, sy in (("l", 1), ("r", -1)) for p in BOTH for q in BOTH]
+    return out + [(base, (c.x0 + c.half + 1.5, 0.0, .4)), (base, (c.x0 - c.half + .1 - DRUM - .03, 0.0, n["end"] + .85))]
 
 
 def forks(v) -> list:
@@ -659,7 +669,7 @@ def covers(m, v, c) -> list:
             x0, x1 = rear[1] + .30, Xc(b)
             out.append(shell("FRONT COVER", "blackpaint", 0, 99, x0, x1 - .30 * c.k, 0, .02))
             q = np.asarray(rounded(o(0), [.25 * c.k, .25 * c.k, .34 * c.k, .42 * c.k, .1], n))
-            out.append(X.slab("FRONT COVER", "blackpaint", K._ccw(q), FRONT, x1 - .45 * c.k, x1, .22 * c.k if K.close() else .10 * c.k if near() else 0, seg=pick(4, 2, 1)))
+            out.append(X.slab("FRONT COVER", "blackpaint", K._ccw(q), FRONT, x1 - .45 * c.k, x1, .22 * c.k if K.close() else .10 * c.k if near() else 0, seg=pick(5, 2, 1)))
             yy, zz, rr = s * (y0 + y1) / 2, (z0 + z1) / 2 + .02, .62 * c.k
             if near():
                 out += [revolve("ROUND COVER", "blackpaint", [(0, 0), (rr, 0), (rr, .02), (rr - .03, .035), (0, .055)], pick(48, 20, 8), "x").moved(t=(x1 - .012, yy, zz)),
@@ -1319,7 +1329,7 @@ def slide_rig(v, base, c) -> Rig:
             puts += [Put("port_mhc_slide", {"long": round(W - i + .07, 3), "wide": round(1.04 * q - .115, 3), "high": round(.98 * q - .082, 3)}, "beam_" + m, (x, sy * (i + t / 2), z), "leg", (1, 1), R),
                      Put("port_mhc_sleeve", {"long": round(f - t - i - .04, 3), "wide": round(1.04 * q - .22, 3), "high": round(.98 * q - .154, 3), "drop": round(z, 3)}, "foot_" + m, (x, sy * f, z), "leg", (1, 1), R),
                      Put("port_mhc_pad", {"long": n["padl"], "wide": n["padw"], "high": 1.45}, "pad_" + m, (x, sy * f, 0.0), "leg", (sx, sy))]
-    return Rig([OUT, DOWN], nodes, puts + forks(v))
+    return Rig([OUT, DOWN], nodes, puts + forks(v), marks=outermost(v, c, base))
 
 
 def slide(v):
@@ -1570,6 +1580,8 @@ def boom_rig(v, base) -> Rig:
     high = pz + (hx) * math.sin(math.radians(lo)) - top - 2.6
     moves = [replace(MOVES[0], lo=lo, hi=hi, rest=58.0), Move("drop", "Hook down", 0.0, round(high + 4.0, 1), "m", .1, 8.0)]
     marks = [("boom", (px + L * f, q * c.sides(L * f)[0], pz - c.sides(L * f)[1])) for f in (.2, .6, .95) for q in BOTH]
+    marks += [("boom", (H[0] + hr * 1.06 * math.cos(q), y, H[2] + hr * 1.06 * math.sin(q))) for q in np.radians((0, 45, 90, 180, 270)) for y in (-hy - .3 * k, hy + .3 * k)]
+    marks += [(base, (c.X(-.1), 0.0, v.top + .1)), (base, (c.X(0), 0.0, c.Z(31.1) + 3.4 * k)), *((base, (c.X(-6.78), q * c.Y(3.3), c.Z(9.0))) for q in BOTH)]
     return Rig(moves, nodes, puts, rams, lines, ("hook", E), marks, [])
 
 
