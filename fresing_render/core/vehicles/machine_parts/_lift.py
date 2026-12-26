@@ -163,6 +163,7 @@ def seam(a, b, to, w=.005, node="body"):
     return [slab("SEAM", "dark", [(0, -w / 2), (np.linalg.norm(b - a), -w / 2), (np.linalg.norm(b - a), w / 2), (0, w / 2)], FLAT, -.002, .0007, 0, node).moved(np.stack([t, u, unit(*to)], 1) if np.linalg.det(np.stack([t, u, unit(*to)], 1)) > 0 else np.stack([t, -u, unit(*to)], 1), a)]
 
 
+K._STROKES.setdefault("Q", [*K._STROKES["O"], [(.34, .28), (.64, -.04)]])                    # (the alphabet of the names had no Q)
 MISFITS: list = []                                                 # signs that found no flat place, for the test
 
 

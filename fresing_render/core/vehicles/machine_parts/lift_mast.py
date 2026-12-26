@@ -236,7 +236,8 @@ def shift(m, v):
         zz, x, ye = z * .60, -t * .95, max(v.bend * .39, v.bend / 2 - .055)       # its rod's end: on the carriage's cheek
         yr = min(v.bend * .35, v.bend / 2 - .108 - .025 * s)           # its foot: clear of the other cheek, shifted and tilted back
         m.add(tube("SHIFT RAM", "blackpaint", [(x, -yr - .01, zz), (x, v.bend * .10, zz)], .024 * s, 20 if m.close else 10), tube("SHIFT RAM ROD", "chrome", [(x, v.bend * .09, zz), (x, ye + .01, zz)], .012 * s, 12), revolve("SHIFT RAM GLAND", "blackpaint", [(.013 * s, .010), (.025 * s, .010), (.028 * s, .004), (.028 * s, -.03), (.024 * s, -.036)], 18).moved(t=(x, v.bend * .10, zz)),
-              rbox("SHIFT PLATE", "blackpaint", (.020, .05 * s, .09 * s), (x + .001, ye, zz), .004, 1), rbox("SHIFT PLATE", "blackpaint", (.020, .05 * s, .09 * s), (x + .001, -yr, zz), .004, 1))
+              rbox("SHIFT PLATE", "blackpaint", (.020, .05 * s, .09 * s), (x + .001, ye, zz), .004, 1), rbox("SHIFT PLATE", "blackpaint", (.020, .05 * s, .09 * s), (x + .001, -yr, zz), .004, 1),
+              *[rbox("SHIFT PLATE", "blackpaint", (.010, .044 * s, hi[0] + .012 - zz + .03 * s), (-t * .72 - .003, y, (hi[0] + .012 + zz - .03 * s) / 2), .002, 0) for y in (ye, -yr)])        # both hang on the upper bar
 
 
 @drawn("arm")

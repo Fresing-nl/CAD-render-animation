@@ -20,7 +20,6 @@ from ._lift import FLAT, FRONT, SIDE, TOP, K, around, bolt, circle, drawn, few, 
 from .lift_mast import Way, height, stand
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "face", "lifts", "n")
-K._STROKES.setdefault("Q", [*K._STROKES["O"], [(.34, .28), (.64, -.04)]])                    # (the alphabet of the names had no Q)
 
 
 # --------------------------------------------------------------------------------------------- a wheel on air

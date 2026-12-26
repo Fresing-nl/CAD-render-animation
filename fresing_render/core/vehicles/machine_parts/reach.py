@@ -80,13 +80,6 @@ def chassis(m, v):
         m.box(X3, n0, .085, .05, z1, s * (y - .0875))
 
 
-def _name(text, h, at, to):
-    if K.light():
-        return []
-    F = L.against(at, to)
-    return [L.laid(p.moved(t=(-L.wide(text, h) / 2, -h / 2, 0)), F) for p in L.letters(text, h, "white", .18, .0012, .16)]
-
-
 @drawn("cab")
 def place(m, v):
     """The guard, the seat turned to the left, the small wheel on the cover at the driver's left hand, levers and screen at the right."""
