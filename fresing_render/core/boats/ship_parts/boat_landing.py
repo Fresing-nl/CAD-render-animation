@@ -758,6 +758,17 @@ def _vans(v):
     return int(v.count) if v.wide >= 2.75 * v.count and v.bed >= 6.1 else 1 if v.wide >= 2.5 and v.bed >= 6.1 else 0
 
 
+def _ahead(v):
+    """On the shortest deck the vans stand a little nearer to the ramp: the wheelhouse's roof reaches over the deck's after end."""
+    return .3 * float(np.clip((8.2 - v.bed) / .6, 0, 1))
+
+
+def _van_rooms(v):
+    n = _vans(v)
+    w = max(0.0, 2.75 * n - .28) / 2
+    return ((_ahead(v) - 3.025, _ahead(v) + 3.025, -w, w, 0.0, 2.65),) if n else ()
+
+
 def _van(level):
     from ...vehicles import bake as VB, spec as VS
     sp = VS.new("van")
@@ -776,7 +787,7 @@ def _vehicle(v):
     mid = E([(P[:, 0].min() + P[:, 0].max()) / 2, 0, P[:, 2].min() - .005])
     body = ("white", "band", "orange")
     for i in range(n):
-        at = E([0, (i - (n - 1) / 2) * 2.75, 0])
+        at = E([_ahead(v), (i - (n - 1) / 2) * 2.75, 0])
         for p in m.parts:
             mat = body[i % 3] if p.mat == "body" else PAINT.get(p.mat, "black")
             parts.append(Part("VEHICLE " + p.name, mat, p.V - mid + at, p.T, p.N))
@@ -801,6 +812,6 @@ MODULES = (
           fields=(Number("long", "Length", 3.3, 9.0, .01, "m", True, "House"), Number("wide", "Breadth", 2.2, 3.4, .01, "m", True, "House"), Number("across", "Beside her middle, to port", -4, 4, .01, "m", True, "House"),
                   Number("high", "Floor of the wheelhouse over the deck", 2.2, 5.0, .01, "m", True, "House"), pick("mast", "Mast", (("tall", "Tall"), ("short", "Short", .5)), "House"), pick("helm", "Someone at the wheel", (("yes", "Yes"), ("no", "No", .5)), "House")),
           auto={"long": lambda f: house_long(f["length"]), "wide": lambda f: 2.7 if f["beam"] >= 6.6 else 2.3, "high": lambda f: house_high(f["length"]), "across": lambda f: f["beam"] / 2 - .2 - .30 - 1.35 if f["beam"] >= 6.6 else 0.0}),
-    Load("deck_vans", "Vans", _vehicle, asks=("bed", "wide"), ships=SHIPS, weight=0, once=True, size=lambda v: (6.05 if _vans(v) else 0.0, max(0.0, 2.75 * _vans(v) - .28), 2.65), mass=lambda v: 2.8 * _vans(v), high=lambda v: .9, far="white", limits=(26000, 14000, 900),
+    Load("deck_vans", "Vans", _vehicle, rooms=_van_rooms, asks=("bed", "wide"), ships=SHIPS, weight=0, once=True, size=lambda v: (6.05 if _vans(v) else 0.0, max(0.0, 2.75 * _vans(v) - .28), 2.65), mass=lambda v: 2.8 * _vans(v), high=lambda v: .9, far="white", limits=(26000, 14000, 900),
          fields=(Number("count", "How many side by side", 1, 2, 1, "", True, "Load"),), auto={"count": lambda f: 1}),
 )
