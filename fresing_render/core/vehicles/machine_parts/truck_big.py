@@ -35,7 +35,7 @@ def tread(m, x0, x1, y0, y1, z, side=1, mat="alu", lip=.045):
     holes = []
     if m.close:
         n, k = max(2, int((x1 - x0 - .06) / .10)), max(1, int((b - a - .03) / .066))
-        holes = [rect(x - .026, y - .010, x + .026, y + .010, .0099, 2) for i, x in enumerate(np.linspace(x0 + .055, x1 - .055, n)) for y in np.linspace(a + .040, b - .040, k)]
+        holes = [[(x - .027, y), (x - .018, y - .0095), (x + .018, y - .0095), (x + .027, y), (x + .018, y + .0095), (x - .018, y + .0095)] for i, x in enumerate(np.linspace(x0 + .055, x1 - .055, n)) for y in np.linspace(a + .040, b - .040, k)]
     m.add(slab("STEP", mat, o, TOP, z - .006, z, 0, holes=holes), rbox("STEP EDGE", mat, (x1 - x0, .006, lip), ((x0 + x1) / 2, side * (y1 - .003), z - lip / 2), .002, 1 if m.near else 0))
     if m.near:
         m.add(*(rbox("STEP END", mat, (.006, b - a, lip), (x, (a + b) / 2, z - lip / 2), .002, 1) for x in (x0 + .003, x1 - .003)))
@@ -66,7 +66,7 @@ def rail(m, pts, r=.017, feet=(), mat="blackpaint", bend=.07):
 def drive_axle(m, R, half, k):
     """The front axle: its housing with the differential, the brakes' drums at the wheels."""
     z = R * .985
-    m.add(cast("DRIVE AXLE", "castiron", join(join(rod((0, -half + .06, z), (0, half - .06, z), .150 * k, .02), rod((-.12 * k, 0, z), (.16 * k, 0, z), .235 * k, .05), .06), ball_box((-.12 * k, -half + .10, z - .12 * k), (.12 * k, half - .10, z + .12 * k), .04), .04), .016, tol=2.0) if m.near else tube("DRIVE AXLE", "castiron", [(0, -half, z), (0, half, z)], .15 * k, 6))
+    m.add(cast("DRIVE AXLE", "castiron", join(join(rod((0, -half + .06, z), (0, half - .06, z), .150 * k, .02), rod((-.12 * k, 0, z), (.16 * k, 0, z), .235 * k, .05), .06), ball_box((-.12 * k, -half + .10, z - .12 * k), (.12 * k, half - .10, z + .12 * k), .04), .04), .016, tol=3.0) if m.near else tube("DRIVE AXLE", "castiron", [(0, -half, z), (0, half, z)], .15 * k, 6))
     if m.near:
         m.two(turned("BRAKE", "castiron", [(0, 0), (.27 * R * 1.25, 0), (.30 * R * 1.2, -.02), (.30 * R * 1.2, -.10 * k), (0, -.10 * k)], 36).moved(t=(0, half, z)))
         m.add(few([bolt((.16 * k * 1.0, .185 * k * math.cos(a), z + .185 * k * math.sin(a)), (1, 0, 0), .014) for a in np.linspace(0, 2 * math.pi, 10, endpoint=False)]))
@@ -185,6 +185,18 @@ def hull(v, q) -> Sd:
     return Sd(f, [X - .02, -W - .02, -.3], [xf, W + .02, 2.6])
 
 
+def under_shoulder(q, x0):
+    x = np.linspace(q.step1 + .3, x0, 40)
+    z = q.plat + (q.hood - .20 - q.plat) * ease((q.step1 - x) / (q.step1 - q.tail)) - .10
+    return np.concatenate([np.stack([x, z], 1), [(x[-1], -1), (x[0], -1)]])
+
+
+def corner(q, z, up=.42) -> Sd:
+    """What is cut off below at the tail's corners: from behind one sees the tyres there, and no tip is left beside the wheel."""
+    W = q.W
+    return ext(soft([(W * .42, z - .6), (W * .42, z), (W * .80, z + up * .62), (W + .1, z + up), (W + .1, z - .6)], [0, .10, .30, 0, 0]), FRONT, -30, -q.wb, 0).both()
+
+
 def arch_of(v, q):
     r, x, z = q.arch, -q.wb, v.rear_r * .985
     return np.concatenate([[(x - r - .03, -.2)], arc(x, z, r, 180, 0, 37), [(x + r + .05, -.2)]])
@@ -204,10 +216,10 @@ def heavy(m, v):
     b = less(meet(f, ext(side, SIDE, -3, 3, 0), .014), ext(arch, SIDE, v.clear - .02, 3, .02).both(), .014)
     b = meet(b, ext(hood_line(q), SIDE, -3, 3, 0), .05)
     if m.near:
-        b = less(b, meet(f.grown(-.060), ext(rect(xb - .5, -1, q.back - .05, top - .06, .05, 3), SIDE, -W + .10, W - .10, 0), .01), .01)
+        b = less(b, meet(f.grown(-.060), ext(under_shoulder(q, xb - .5), SIDE, -W + .10, W - .10, 0), .01), .01)
         # louvres' hollow in the hood's flank
         b = less(b, less(ext(louvre(q), SIDE, .2, 2, 0).both(), f.grown(-.036), .004), .010)
-    m.add(cast("SIDE COVER", "body", b, .013, tol=1.6, even=1.7) if m.near else cast("SIDE COVER", "body", b, .03))
+    m.add(cast("SIDE COVER", "body", b, .013, tol=1.8, even=2.8) if m.near else cast("SIDE COVER", "body", b, .03))
     if m.near:
         louvres(m, q, f)
     hood_top(m, v, q, f)
@@ -280,6 +292,7 @@ def heavy_weight(m, v):
     side = soft([(s0 - .025, v.under + .02), (s0 - .025, 3), (X - .3, 3), (X - .3, v.under + .12), (X + .02, v.under + .12), (X + .30, v.under + .02)], 0)
     w = meet(meet(f, ext(side, SIDE, -3, 3, 0), .014), ext(hood_line(q), SIDE, -3, 3, 0), .05)
     w = less(w, ext(arch, SIDE, v.clear - .02, 3, .02).both(), .016)
+    w = less(w, corner(q, v.under + .06), .04)
     if m.near:
         w = less(w, ext(rect(-wb - .25, -1, 1, z - .16, .05, 3), SIDE, -W + .5, W - .5, 0), .01)
         # the band across with the lamps, the pocket with the tow pin, two hollows below it as a hand would cast them
@@ -290,7 +303,7 @@ def heavy_weight(m, v):
         shelf = meet(f.grown(-.035), ball_box((X - 1, -.4, z - .84), (X + 1, .4, z - .795), .008), .01)
         w = less(w, less(pocket, shelf, .012), .02)
         w = less(w, rod((X + .10, 0, z - 1.0), (X + .10, 0, z - .60), .026), .003)
-    m.add(cast("COUNTERWEIGHT", "body", w, .013, tol=2.0, even=2.4) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
+    m.add(cast("COUNTERWEIGHT", "body", w, .013, tol=2.4, even=3.4) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
     if m.light:
         return
     m.add(skin("REAR BAND", "plastic", f, grown(band, -.004), FRONT, -1, -.022, .06))

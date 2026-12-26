@@ -25,6 +25,47 @@ def standard(sizes):
     return lambda g: g.wheelbase - was[g.id]
 
 
+# --------------------------------------------------------------------------------------------- 5 – 9 t
+def md(i, t, often, wb, width, top, face, r1, w1):
+    return k(i, t, often, wheelbase=wb, width=width, top=top, face=face, back=wb + r1 + .27, r1=r1, w1=w1, r2=r1 * .97, w2=w1, tx=-.24, tz=2 * r1 + .02, mz=2 * r1 + .34)
+
+
+MID = (md("5", 5, 4, 2.03, 1.86, 2.46, .60, .388, .208), md("6", 6, 2, 2.13, 1.94, 2.50, .64, .400, .215), md("7", 7, 3, 2.24, 2.00, 2.55, .67, .415, .225), md("8", 8, 3, 2.36, 2.10, 2.62, .70, .425, .235), md("9", 9, 1, 2.45, 2.14, 2.65, .72, .425, .235))
+mid_longer = standard(MID)
+
+
+def mid(g) -> Plan:
+    twin = g.run == "big_twin"
+    wide = arm_room(g, twin)
+    floor = 2 * g.r1 + .15
+    deck = floor + .36
+    x1, long = -.04, 1.50 + .06 * (g.r1 - .388) / .037
+    rear = -g.back - mid_longer(g)
+    return Plan(rear, nose_of(g, wide), .20, floor, deck, (x1 - .86, 0.0), (long, 1.34), (0.0, 0.0, g.r1), wide, g.face,
+                mounts={"hood": Mount((-g.wheelbase - .1, 0.0, deck + .01), (0, 0, 1), .4), "back": Mount((rear - .002, 0.0, deck - .5), (-1, 0, 0), .4), "side_l": Mount((-g.r1 - 1.0, g.width / 2, .7), (0, 1, 0), .2)},
+                solids=((rear, -g.r1, g.width / 2, .20, floor, False), (rear, x1 - .3, .60, floor, deck, False), (x1 - long, x1 - .2, .6, deck, g.top, False)))
+
+
+# --------------------------------------------------------------------------------------------- rough ground, 2.5 – 5 t
+def ro(i, t, often, wb, width, top, face, over, r1, w1, r2, w2, clear):
+    return k(i, t, often, wheelbase=wb, width=width, top=top, face=face, back=wb + over, r1=r1, w1=w1, r2=r2, w2=w2, clear=clear, tx=-.34, tz=r1 + .24, mz=r1 + .62)
+
+
+ROUGH = (ro("2_5", 2.5, 4, 1.92, 1.88, 2.42, .68, .74, .527, .400, .445, .275, .36), ro("3", 3, 5, 1.99, 1.92, 2.45, .70, .76, .527, .400, .445, .275, .38),
+         ro("4", 4, 3, 2.06, 2.02, 2.47, .74, .82, .585, .420, .465, .300, .41), ro("5", 5, 2, 2.12, 2.08, 2.50, .78, .86, .590, .455, .505, .340, .43))
+rough_longer = standard(ROUGH)
+
+
+def rough(g) -> Plan:
+    wide = arm_room(g, False, .07)
+    floor = 1.86 * g.r1
+    x1, long = -.03, 1.40
+    rear = -g.back - rough_longer(g)
+    return Plan(rear, nose_of(g, wide), g.clear, floor, floor + .29, (x1 - .84, 0.0), (long, wide), (0.0, 0.0, g.r1), wide, g.face,
+                mounts={"hood": Mount((-g.wheelbase + .1, 0.0, floor + .30), (0, 0, 1), .35), "back": Mount((rear - .002, 0.0, .95), (-1, 0, 0), .4), "side_l": Mount((-g.r1 - .75, g.width / 2 - .1, .75), (0, 1, 0), .2)},
+                solids=((rear, -g.r1, wide / 2, g.clear, floor + .29, False), (x1 - long, x1 - .2, wide / 2, floor, g.top, False)))
+
+
 # --------------------------------------------------------------------------------------------- 10 – 18 t
 def h(i, t, often, wb, l2, face, top, r1, w1, r2, w2):
     return k(i, t, often, wheelbase=wb, width=2.545, top=top, face=face, back=l2 - face, r1=r1, w1=w1, r2=r2, w2=w2, tx=-.56, tz=r1 + .46, mz=r1 + .92)
@@ -72,6 +113,11 @@ def steel(g) -> Plan:
 
 
 MODULES = (Machine(
+    "truck_mid", "Forklift, 5 to 9 t", None, kind=("forklift", "Forklift"), sizes=MID, plan=mid, steers=("rear",),
+    has={"body": ("mid_body",), "weight": ("mid_weight",), "drive": ("mid_diesel",), "run": ("big_twin", "big_four"), "place": ("mid_guard", "mid_cab"), "arm": ("big_mast",), "tool": ("forks", "forks_move", "coil_ram", "clamp_bale", "clamp_paper", "hook")},
+    usual={"size": "7", "things": ("beacon", "work_front")}, colour="RAL 1028", about="Lifts 5 to 9 tonnes: a big diesel with twin or single tyres in front, an open guard or a closed cab.", often=2.0,
+    starts={"b_mid_8t": ("Diesel, 8 t, open guard", dict(paint={"scheme": "one", "c1": "RAL 1028"}, size="8", tool_long=2.0, things=["beacon", "work_front", "work_rear"])),
+            "b_mid_5t": ("Diesel, 5 t, closed cab", dict(paint={"scheme": "one", "c1": "RAL 6029"}, size="5", run="big_four", place="mid_cab", tool_long=1.6, things=["beacon", "work_front"]))}), Machine(
     "truck_heavy", "Heavy forklift", None, kind=("forklift", "Forklift"), sizes=HEAVY, plan=heavy, steers=("rear",),
     has={"body": ("big_heavy",), "weight": ("heavy_weight",), "drive": ("heavy_diesel",), "run": ("big_twin",), "place": ("heavy_cab",), "arm": ("heavy_mast",), "tool": ("forks_move", "forks", "coil_ram", "clamp_bale", "container_frame", "hook")},
     usual={"size": "16", "things": ("beacon", "work_front", "work_rear")}, colour="RAL 2011", about="Lifts 10 to 18 tonnes: twin tyres in front, the driver's cab in the middle, the engine behind it.", often=1.5,
@@ -81,4 +127,9 @@ MODULES = (Machine(
          "tool": ("forks_move", "forks", "coil_ram", "clamp_bale", "container_frame", "hook")},
     usual={"size": "32", "things": ("beacon", "work_front", "work_rear")}, colour="RAL 1003", about="Lifts 25 to 45 tonnes: steel, stone blocks, machines. Huge twin tyres, a thick short mast; a low cab for work in ships.", often=1.0,
     starts={"b_steel_32t": ("Steel and stone, 32 t", dict(paint={"scheme": "one", "c1": "RAL 1003"}, size="32", tool_long=2.4, things=["beacon", "work_front", "work_rear"])),
-            "b_ship_25t": ("Low one for ships, 25 t", dict(paint={"scheme": "one", "c1": "RAL 5010"}, size="25", place="ship_cab", arm="ship_mast", arm_height=2.0, weight="steel_flat", tool_long=2.4, things=["beacon"]))}),)
+            "b_ship_25t": ("Low one for ships, 25 t", dict(paint={"scheme": "one", "c1": "RAL 5010"}, size="25", place="ship_cab", arm="ship_mast", arm_height=2.0, weight="steel_flat", tool_long=2.4, things=["beacon"]))}), Machine(
+    "rough", "Rough-ground forklift", None, kind=("forklift", "Forklift"), sizes=ROUGH, plan=rough, steers=("rear",),
+    has={"body": ("rough_body",), "weight": ("rough_tail",), "drive": ("rough_diesel",), "run": ("rough_four",), "place": ("rough_canopy", "rough_cab"), "arm": ("rough_mast",), "tool": ("forks", "forks_move", "bucket", "clamp_bale", "hook")},
+    usual={"size": "3", "things": ("beacon", "work_front")}, colour="RAL 3020", about="Lifts 2.5 to 5 tonnes on soft ground: big lugged tyres in front, high clear of the ground, a mast that tilts far.", often=2.0,
+    starts={"b_rough_3t": ("Rough ground, 3 t, canopy", dict(paint={"scheme": "one", "c1": "RAL 3020"}, size="3", tool_long=1.2, things=["beacon", "work_front"])),
+            "b_rough_5t": ("Rough ground, 5 t, closed cab", dict(paint={"scheme": "one", "c1": "RAL 6018"}, size="5", place="rough_cab", tool_long=1.4, things=["beacon", "work_front", "work_rear"]))}))

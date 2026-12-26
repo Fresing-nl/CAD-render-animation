@@ -204,15 +204,15 @@ def shell(m, o: Cab):
             far = (o.x0 + (o.x1 - o.x0) * .45, o.x1 + 1)
         e = ext(q, F, *far, 0)
         s = less(s, e.both() if F is SIDE else e, .010)
-    m.add(cast("CAB", o.mat, s, .0095 if m.close else .012, tol=1.2, even=0))
+    m.add(cast("CAB", o.mat, s, .0095 if m.close else .012, tol=1.7, even=0))
     for n, (q, F, w) in W.items():
         for y in ((1, -1) if F is SIDE else (w,)):
-            pane(m, n, f, q, F, y, .016 if n != "ROOF" else .012, .055)
+            pane(m, n, f, q, F, y, .016 if n != "ROOF" else .012, .085)
     # ---- the door: its gap, black all round, its handle and hinges
     d = door_edge(o)
     for y in (1, -1):
         m.add(skin("DOOR GAP", "dark", f, ring_of(d, .0035, .0035), SIDE, y, .0006, .06))
-        m.add(few(skin("DOOR SEAL", "seal", f, ring_of(d, .013, -.0045), SIDE, y, .0010, .06)))
+        m.add(few(skin("DOOR SEAL", "seal", f, ring_of(d, .013, -.0045), SIDE, y, .0010, .10)))
         xd = o.x0 + (o.x1 - o.x0) * o.split
         for z in (o.z0 + .22, o.z1 - .32):
             p, n = hit(f, (xd - .004, y * 2, z), (0, -y, 0))
@@ -230,7 +230,7 @@ def shell(m, o: Cab):
 
 def handle(y):
     """A pull handle over its hollow, with a lock."""
-    return [slab("DOOR HOLLOW", "dark", rect(-.075, -.030, .075, .030, .024, 4), FLAT, -.002, .0010, 0), slab("DOOR HOLLOW", "plastic", rect(-.083, -.038, .083, .038, .028, 5), FLAT, -.002, .005, .002, holes=[rect(-.072, -.027, .072, .027, .022, 4)]),
+    return [slab("DOOR HOLLOW", "dark", rect(-.075, -.030, .075, .030, .024, 3), FLAT, -.002, .0010, 0), slab("DOOR HOLLOW", "plastic", rect(-.083, -.038, .083, .038, .028, 3), FLAT, -.002, .005, 0, holes=[rect(-.072, -.027, .072, .027, .022, 3)]),
             slab("DOOR HANDLE", "plastic", rect(-.070, .002, .070, .024, .010, 4), FLAT, .004, .020, .006), revolve("DOOR LOCK", "chrome", [(0, .006), (.009, .006), (.011, .003), (.011, 0)], 16, "z").moved(t=(-y * .100, 0, 0))]
 
 
@@ -260,27 +260,32 @@ def wiper(m, o, f, node="body"):
 
 
 # --------------------------------------------------------------------------------------------- inside, and on its outside
+def lean_(ps, f=.55):
+    """What one sees through a pane, in fewer triangles: the cab keeps its own for the shell."""
+    return [K.thinned(p, f) if len(p.T) > 60 else p for p in (ps if isinstance(ps, (list, tuple)) else [ps])]
+
+
 def dash(m, o: Cab, z=None):
     """A low dash under the windscreen, following the front."""
     z = z or o.z0 + o.front + .02
     f = hull_of(o).grown(-WALL - .004)
     b = meet(f, ext(soft([(o.x1 - .46, z - .30), (o.x1 + .2, z - .30), (o.x1 + .2, z), (o.x1 - .30, z), (o.x1 - .46, z - .10)], [.02, 0, 0, .05, .05]), SIDE, -2, 2, 0), .012)
-    m.add(cast("DASH", "plastic", b, .012, tol=1.5))
+    m.add(cast("DASH", "plastic", b, .014, tol=2.5))
 
 
 def fit_out(m, o: Cab, k=1.0):
     """Seat, wheel, pedals, console, screen, mat, a coat hook's worth of what one sees through the glass."""
     x = o.x0 + (o.x1 - o.x0) * .40
     z = o.z0 + WALL
-    m.add(rbox("SEAT BOX", "plastic", (.46, .44, .17), (x, 0, z + .085), .02, 3), L.seat((x, 0, z + .165), 0, k))
+    m.add(rbox("SEAT BOX", "plastic", (.46, .44, .17), (x, 0, z + .085), .02, 3), lean_(L.seat((x, 0, z + .165), 0, k)))
     xw = x + .46
     m.add(L.wheel_column((xw, 0, z + .73), 0, .62 if o.x1 - x > .8 else .5))
     m.steer = ((xw, 0.0, z + .73), tuple(unit(-.5, 0, .866).tolist()))
     if m.light:
         return
     dash(m, o)
-    m.add(L.mat_of(x + .24, o.x1 - .20, -o.half + .14, o.half - .14, z), L.pedals((xw + .22, -.02, z + .012), 0), L.armrest((x, 0, z + .165), 0))
-    m.add(rbox("CONSOLE", "plastic", (.62, .17, .46), (x + .02, -o.half + .16, z + .23), .035, 4), rbox("CONSOLE", "plastic", (.50, .12, .34), (x - .04, o.half - .13, z + .17), .03, 3))
+    m.add(lean_(L.mat_of(x + .24, o.x1 - .20, -o.half + .14, o.half - .14, z)), lean_(L.pedals((xw + .22, -.02, z + .012), 0)), lean_(L.armrest((x, 0, z + .165), 0)))
+    m.add(rbox("CONSOLE", "plastic", (.62, .17, .46), (x + .02, -o.half + .16, z + .23), .035, 2), rbox("CONSOLE", "plastic", (.50, .12, .34), (x - .04, o.half - .13, z + .17), .03, 2))
     p = (o.x1 - .34, -.36, z + .78)
     m.add(L.screen(p, (-1, .45, .12), .22, .15, (o.x1 - .32, -.40, z + .50)))
     m.add(few([L.turned("CUP", "white", [(0, .10), (.036, .10), (.030, 0), (0, 0)], 20).moved(L.UP, (x + .18, -o.half + .16, z + .46))]))
