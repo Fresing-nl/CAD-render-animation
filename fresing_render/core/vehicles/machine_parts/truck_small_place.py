@@ -75,8 +75,6 @@ def frame(m, q, cabin):
     b = .062 * max(q.k, .85)
     o = cross(np.concatenate([loop(q), [(q.xg, q.zg - .02), (q.xa, q.za)]]))
     ring = o - inner(q, b)
-    low = cross(np.array([(q.xg + b * 1.02, 0), (q.xa - b * 1.02, 0), (q.xa - b * 1.02, q.d + .35), (q.xg + b * 1.02, q.zg + .14)]))          # the ends stand free
-    ring = ring - low ^ cross(np.array([(-9, q.za), (q.xa - .3, q.za), (q.xa - .3, q.zg), (-9, q.zg)])) if False else ring - low
     m.two(sheet("GUARD", "blackpaint", flat(q, ring), FLAT, -T, 0, .014, seg=4 if m.close else 2).moved(F, at))
     xf, xr = roof_ends(q)
     zt = q.top - .035
