@@ -13,7 +13,7 @@ from ..tour import Build, MOTION, _boom_joint, _check, _ob, _shot, _update, stop
 TROLLEY = "Trolley"
 
 
-@tour_set("sits_on", "Sits on", "test_crane_a.step", added="0.2.543", order=655)
+@tour_set("sits_on", "Sits on", "test_crane_a.step", added="0.2.543", changed="0.2.683", order=655)
 def build_sits_on(b: Build):
     """The tour's boom joint and a trolley slide joint along X that sits on nothing (as Add joint makes it when only
     the trolley was selected)."""
@@ -35,6 +35,7 @@ def _setup_sits_on(scene):
         return
     if j.base is not None:
         joints.set_base(scene, j, None)
+        j = scene.fresing.joints.get(TROLLEY)
     names = [x.name for x in scene.fresing.joints]
     scene.fresing.joints_index = names.index(TROLLEY)
     joints.note_rests(scene, j)
