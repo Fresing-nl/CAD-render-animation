@@ -457,6 +457,7 @@
 "animator": [
 "animation.add",
 "animation.add_list",
+"animation.add_scenes",
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
@@ -547,13 +548,16 @@
 "machines.platform_still",
 "machines.track_make",
 "machines.track_sets",
+"machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
+"motion.drive_device",
 "motion.drive_live",
 "motion.drive_step",
 "motion.drive_takes",
+"motion.drive_wheels",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -813,6 +817,7 @@
 "builder": [
 "animation.add",
 "animation.add_list",
+"animation.add_scenes",
 "animation.brand",
 "animation.build",
 "animation.clash",
@@ -902,6 +907,7 @@
 "machines.track_make",
 "machines.track_sets",
 "machines.tracks",
+"machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicles",
 "machines.waycover",
@@ -909,9 +915,11 @@
 "make.instructions",
 "make.parts_list",
 "motion.drive",
+"motion.drive_device",
 "motion.drive_live",
 "motion.drive_step",
 "motion.drive_takes",
+"motion.drive_wheels",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -971,6 +979,7 @@
 "video": [
 "animation.add",
 "animation.add_list",
+"animation.add_scenes",
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
@@ -1041,9 +1050,11 @@
 "looks.light_look",
 "make.parts_list",
 "motion.drive",
+"motion.drive_device",
 "motion.drive_live",
 "motion.drive_step",
 "motion.drive_takes",
+"motion.drive_wheels",
 "motion.lead_motions",
 "motion.soil",
 "motion.soil_kind",
@@ -4605,6 +4616,30 @@
 "short": "Track sets"
 },
 {
+"id": "machines.vehicle_presets",
+"title": "Vehicle presets: keep a set-up, use it on another model",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "fresing.vehicle_preset_save",
+"text": "",
+"prop": "",
+"guide": "vehicle-presets",
+"tour": [
+"vehicle_preset"
+],
+"pccheck": [
+"motion.vehicle_presets"
+],
+"lesson": "",
+"since": "0.2.682",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Vehicle presets"
+},
+{
 "id": "machines.track_drive",
 "title": "A track that follows a joint (a motor, a cable)",
 "family": "machines",
@@ -4686,6 +4721,34 @@
 ],
 "headline": false,
 "short": "Draw a cable"
+},
+{
+"id": "paths.ground",
+"title": "Cables from the ground, over a machine, into the ground",
+"family": "offshore",
+"panel": "FRESING_PT_cables",
+"fold": "fr_cables_ground",
+"button": "fresing.ground_cable",
+"text": "",
+"prop": "",
+"guide": "ground-cables",
+"tour": [
+"ground_cables"
+],
+"pccheck": [
+"motion.ground_cables"
+],
+"lesson": "",
+"since": "0.2.682",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"draw every cable over its wheel and through the guide, keep it lying still on and in the ground while the machine drives under it, and turn the wheels with it"
+],
+"headline": false,
+"short": "Into the ground"
 },
 {
 "id": "paths.lay_line",
@@ -6248,7 +6311,7 @@
 ],
 "lesson": "",
 "since": "0.2.622",
-"changed": "0.2.646",
+"changed": "0.2.682",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8383,6 +8446,32 @@
 "short": "Crane pose"
 },
 {
+"id": "lifting.crane_road",
+"title": "Ready for the road: an all-terrain crane rolls, steers and crabs",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.crane_road",
+"text": "",
+"prop": "",
+"guide": "crane-road",
+"tour": [
+"crane_road"
+],
+"pccheck": [
+"motion.vehicle_presets"
+],
+"lesson": "",
+"since": "0.2.682",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane on road"
+},
+{
 "id": "lifting.crane_setup",
 "title": "Set up your own crane: joints, hook, masses, load chart, Save",
 "family": "lifting",
@@ -9364,6 +9453,30 @@
 "short": "Sea on 3D page"
 },
 {
+"id": "web.wake",
+"title": "Web 3D model: the water behind the vessel on the page, with a tick at Export and a button on the page",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_wake",
+"guide": "web3d-wake",
+"tour": [
+"web3d_wake"
+],
+"pccheck": [
+"web3d.wake"
+],
+"lesson": "",
+"since": "0.2.682",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Wake on 3D page"
+},
+{
 "id": "web.marine_detail",
 "title": "Web 3D model: Marine detail Normal / Fine",
 "family": "web",
@@ -9956,6 +10069,30 @@
 "short": "Add to film"
 },
 {
+"id": "animation.add_scenes",
+"title": "Saved scenes, visibility sets, labels, cards and music on the time line",
+"family": "animation",
+"panel": "FRESING_PT_add_list",
+"fold": "",
+"button": "fresing.key_add",
+"text": "",
+"prop": "",
+"guide": "scenes-and-music-on-the-time-line",
+"tour": [
+"film_things"
+],
+"pccheck": [
+"anim.film_things"
+],
+"lesson": "",
+"since": "0.2.681",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Scenes to film"
+},
+{
 "id": "animation.motor",
 "title": "Run motor step",
 "family": "animation",
@@ -10545,6 +10682,35 @@
 "short": "Drive step"
 },
 {
+"id": "motion.drive_wheels",
+"title": "A vehicle on its wheels drives as itself: its wheels steer and roll along the path",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_kind",
+"text": "Drives as",
+"prop": "",
+"guide": "vehicle-drive",
+"tour": [
+"vehicle_drive_car",
+"vehicle_drive_truck"
+],
+"pccheck": [
+"motion.vehicle_drive"
+],
+"lesson": "",
+"since": "0.2.682",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+900,
+"work out how far every wheel turns along the way and key each one and the steering"
+],
+"headline": true,
+"short": "Wheels turn"
+},
+{
 "id": "motion.drive_live",
 "title": "Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
 "family": "motion",
@@ -10595,6 +10761,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Drive takes"
+},
+{
+"id": "motion.drive_device",
+"title": "Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > Controllers",
+"family": "motion",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.settings",
+"text": "",
+"prop": "",
+"guide": "drive-controller",
+"tour": [
+"drive_device"
+],
+"pccheck": [
+"motion.drive_device"
+],
+"lesson": "",
+"since": "0.2.682",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Drive controller"
 },
 {
 "id": "motion.soil",

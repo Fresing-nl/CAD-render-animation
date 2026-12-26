@@ -6,7 +6,9 @@ The tool trolley on the invented terrain (test crane beside it):
   screen light up; Backspace 5 s back; Ctrl+Z does nothing meanwhile; Enter keeps it: a drive with a take, the trolley and the view
   where they were, one Ctrl+Z takes it away;
 * Esc changes nothing; a stretch driven again from a place on the line is a second take;
-* the stand-in of a big machine drawn instead of the trolley itself; the Client view refuses it.
+* the stand-in of a big machine drawn instead of the trolley itself; the Client view refuses it;
+* task 0846e: a made-up controller drives, is pulled out, the arrow keys go on; Fresing Settings > Controllers lists it, its bars
+  move, another button is picked for Go.
 
     xvfb-run -a -s "-screen 0 1800x1300x24" blender -p 0 0 1800 1300 --app-template fresing_render \\
         --enable-event-simulate --python tools/ui_test_drive_live.py
@@ -15,10 +17,10 @@ machine for 12 s and prints the pictures a second instead."""
 
 META = {
     "key": "drive_live",
-    "checks": 27,
+    "checks": 37,
     "run": "app",
     "about": ("Real app: Drive it yourself – the arrow keys drive a trolley, the view follows, Backspace, Enter, Esc, Ctrl+Z, a "
-              "stretch driven again, the stand-in, the Client view (ui_test_drive_live.py)"),
+              "stretch driven again, the stand-in, a made-up controller and its page, the Client view (ui_test_drive_live.py)"),
 }
 
 import importlib
@@ -549,6 +551,112 @@ def s_client():
     with override():
         bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", True, name="All functions")
     return 0.8
+
+
+def DV():
+    return mod("blender.devices")
+
+
+@step
+def s_pad():
+    select(trolley())
+    S["pad"] = DV().made_up({p.name: 0.0 for p in mod("core.gamepad").PARTS}, "Controller 1")
+    log("with a controller", start())
+    return 0.6
+
+
+@step
+def s_pad_1():
+    if later("it runs", lambda: live() is not None and bool(live().device.name)):
+        return "again"
+    check("the screen names the controller, nothing drives yet", live().waiting and "Controller 1" in live().said()
+          and any(c == "Right trigger" for c, _t, _on in OPS().rows()[1]), live().said())
+    S["pad"].raw = {"right_trigger": 1.0, "left_x": -0.6}
+    return 0.6
+
+
+@step
+def s_pad_2():
+    if later("it has driven 2 s", lambda: live().seconds > 2.0):
+        return "again"
+    check("trigger and stick drive the trolley", live().metres > 1.0 and live().speed > 0.5, f"{live().metres:.1f} m")
+    check("… and light up on the screen", ("Right trigger", "go", True) in OPS().rows()[1], str(OPS().rows()[1]))
+    grab("8_controller.png")
+    S["pad"].raw = None
+    return 0.3
+
+
+@step
+def s_pad_3():
+    if later("it is said to be gone", lambda: "is gone" in OPS().HUD["note"]):
+        return "again"
+    check("pulled out: it is said, the axes are 0", live().controls.go == 0.0 and live().keys.lost, OPS().HUD["note"])
+    grab("9_pulled_out.png")
+    S["way"] = live().metres
+    down("UP_ARROW")
+    return 0.8
+
+
+@step
+def s_pad_4():
+    if later("the keys drove 1 m more", lambda: live().metres > S["way"] + 1.0):
+        return "again"
+    check("the arrow keys go on in the same drive", live().metres > S["way"] + 1.0)
+    up("UP_ARROW")
+    key("ESC")
+    S["pad"].raw = {"right_trigger": 0.6, "left_x": -0.8, "y": 1.0}
+    with override():
+        bpy.ops.fresing.settings("INVOKE_DEFAULT", tab="devices")
+    return 1.0
+
+
+def settings_win():
+    return next(iter(mod("blender.ops_settings").settings_windows()), None)
+
+
+@step
+def s_page():
+    if later("Fresing Settings is open", lambda: settings_win() is not None and bool(DV()._SEEN["now"])):
+        return "again"
+    win = settings_win()
+    check("Fresing Settings > Controllers opens", win is not None and mod("blender.ui_settings").current() == "devices")
+    check("a timer looks while the page shows", bpy.app.timers.is_registered(DV()._tick))
+    S["seen_was"] = DV()._SEEN["now"]
+    return 1.5
+
+
+@step
+def s_page_1():
+    S["pad"].raw = {"right_trigger": 0.7, "left_x": -0.4}
+    return 0.6
+
+
+@step
+def s_page_2():
+    if later("the page saw the trigger move", lambda: DV()._SEEN["now"] != S["seen_was"]):
+        return "again"
+    check("the page follows what is pressed", DV()._SEEN["now"] != S["seen_was"])
+    w = settings_win()
+    path = os.path.join(OUT, "10_settings.png")
+    subprocess.run(["import", "-window", "root", path], check=False)
+    high = int(subprocess.run(["identify", "-format", "%h", path], capture_output=True, text=True).stdout or 0)
+    subprocess.run(["convert", path, "-crop", f"{w.width}x{w.height}+{w.x}+{high - w.y - w.height}", "+repage",
+                    path], check=False)
+    bpy.ops.fresing.settings_device_use(key="pad", function="go+", half="a+")
+    check("another button is picked for Go and kept", DV().binding_of(S["pad"]).to_dict()["axes"]["go"][0]["name"] == "a"
+          and os.path.exists(DV().path()))
+    bpy.ops.fresing.settings_device_reset(key="pad")
+    bpy.ops.fresing.settings_close()
+    DV().pull_out(S["pad"])
+    return 1.0
+
+
+@step
+def s_page_3():
+    if later("the timer ended with the window", lambda: not bpy.app.timers.is_registered(DV()._tick)):
+        return "again"
+    check("the timer ends with the window", settings_win() is None and not bpy.app.timers.is_registered(DV()._tick))
+    return 0.4
 
 
 @step

@@ -288,6 +288,7 @@ def user_keys(ctx):
     key = fc.keyframe_points[-1]
     key.co[1] = key.handle_left[1] = key.handle_right[1] = 0.444      # what a change in the Graph Editor does
     w = animation.bake(scene, a)["warnings"]
+    j = joints.find(scene, "Boom")                      # (Build may change the joint list)
     fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
     _check(abs(fc.keyframe_points[-1].co[1] - 0.444) < 1e-5, "Build put the changed key back to the step's value")
     _check(any("Kept your own change" in x for x in w), f"Build did not say it kept the change: {w}")
@@ -298,6 +299,7 @@ def user_keys(ctx):
     # Editor gets the joint's helper
     s.quality, s.out_resolution = "draft", "preview"
     w = animation.bake(scene, a)["warnings"]
+    j = joints.find(scene, "Boom")
     fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
     _check(abs(fc.keyframe_points[-1].co[1] - 0.444) < 1e-5,
            f"the changed key was lost when the lead slider took the Build off: {w}")
@@ -339,6 +341,7 @@ def hand_keys(ctx):
     scene.frame_set(30)
     _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, "the key does not play at once")
     w = animation.bake(scene, a)["warnings"]
+    j = joints.find(scene, "Boom")                      # (Build may change the joint list)
     scene.frame_set(30)
     _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, f"Build lost your key: {w}")
     _check(not w, f"Build said something about a key it should simply keep: {w}")
@@ -348,6 +351,7 @@ def hand_keys(ctx):
     said = animation.hand_moves(scene, a)
     _check(said and "30 → 55" in said[0], f"Build does not say first that the key moves: {said}")
     animation.bake(scene, a)
+    j = joints.find(scene, "Boom")
     scene.frame_set(55)
     _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, "the key did not move with its step")
     res = bpy.ops.fresing.joint_keys(joint="Boom")
@@ -1082,6 +1086,7 @@ def queue_schemes(ctx):
     _check(yellow is not None, "the crane has no yellow group")
     logic.save_scheme(s, "Factory")
     yellow.color = "RAL 5010"
+    yellow_name = yellow.name
     logic.save_scheme(s, "Blue")
     logic.apply_scheme(scene, "Factory")
     for i in reversed(range(len(s.queue))):
@@ -1104,7 +1109,7 @@ def queue_schemes(ctx):
     _check(changed.sum() > 50, "the two schemes gave the same picture")
     fa, fb = a[changed].mean(axis=0), b[changed].mean(axis=0)
     _check(fb[2] > fb[0] and fa[0] > fa[2], f"wrong colours: factory {fa.round(2)}, blue {fb.round(2)}")
-    _check(yellow.color.upper() == "#F9A800", "queueing changed the project's colours")
+    _check(s.groups[yellow_name].color.upper() == "#F9A800", "queueing changed the project's colours")
     ctx.picture(outs["Blue"], "queue_schemes", "The same view queued in the scheme 'Blue' (processor, draft)")
     return f"2 pictures, {int(changed.sum())} pixels changed colour"
 
@@ -1726,3 +1731,72 @@ def anim_add_list(ctx):
     _check(last >= scene.frame_end * 1.2, f"the time line shows up to frame {last:.0f} of {scene.frame_end}: no free room")
     K.forget()
     return f"six clicks, no number typed: a film of {a.blocks[-1].start + a.blocks[-1].duration:g} s, each pose exact"
+
+
+@line("anim.film_things", "Saved scenes, visibility sets, labels, cards and music on the time line", "0.2.681",
+      what="Task 0856g: a saved scene put on the time line with one click – at its moment the crane stands in its pose, the "
+           "camera at its place, the trolley hidden –, everything shown again, a label during one step, a picture card moved "
+           "by a drag, the title card and music; a scene that cannot go there changes nothing", order=2518)
+def anim_film_things(ctx):
+    from ...blender import (anim_bars, animation, callouts, cameras, film_extras as X, joints, key_states, logic,
+                            ops_key_states as K, states)
+    from ...blender.tour_sets import crane as made
+    from ...core import anim_bars as core
+    scene = ctx.fresh(CRANE_A)
+    s, j = scene.fresing, _boom_joint(scene)
+    for name, way in (("Front", "ISO"), ("Side", "ISO_BACK")):
+        cameras.add_camera(scene, way, name=name)
+    trolley = next(o for o in scene.objects if o.name.startswith("TROLLEY.ASM"))
+    joints.set_value(j, 0.4)
+    logic.set_hidden_many([trolley], True)
+    states.save_shot(scene, "Open")
+    states.show_all(scene)
+    joints.set_value(j, 0.0)
+    scene.camera = scene.objects["Front"]
+    for kind, name, t in (("SCENE", "Open", 3.0), ("SHOWN", "", 5.0), ("HOME", "", 7.0)):
+        ok, text = K.add(scene, kind, name, at=t)
+        _check(ok, f"{name or kind} at {t:g} s: {text}")
+    a = animation.active(scene)
+    parts = [o for o in trolley.children_recursive if o.type == "MESH"]
+    side = scene.objects["Side"].matrix_world.translation.copy()
+    for t, gone in ((2.9, False), (3.0, True), (5.0, False)):
+        scene.frame_set(animation.frame_of(a, t))
+        _check(all(o.hide_render == gone for o in parts), f"at {t:g} s the trolley is {'there' if gone else 'gone'}")
+        if t == 3.0:
+            v = joints.get_value(joints.find(scene, "Boom"))
+            _check(abs(v - 0.4) < 1e-4, f"the boom stands at {v:.4f} rad, not 0.4")
+            off = (scene.camera.matrix_world.translation - side).length
+            _check(off < 1e-3, f"the camera is {off * 1000:.1f} mm beside the scene's")
+    before = [(b.kind, b.start, b.duration) for b in a.blocks]
+    _check(key_states.drop(scene, a, key_states.orbit(1.0, 2.0), 8.0).ok, "no orbit at 8 s")
+    n = len(a.blocks)
+    ok, text = K.add(scene, "SCENE", "Open", at=9.0)
+    a = animation.active(scene)
+    _check(not ok and "plays from" in text and len(a.blocks) == n, f"a scene inside an orbit: {text!r}")
+    key_states.remove(scene, a, a.blocks_index)
+    _check(sorted(before) == sorted((b.kind, b.start, b.duration) for b in a.blocks), "the film changed")
+
+    callouts.add(scene, parts[0], parts[0].matrix_world.translation.copy(), "Trolley")
+    ok, text = K.add(scene, "LABEL", "Trolley", "0", at=6.0)
+    a = animation.active(scene)
+    _check(ok and callouts.window_for(a, s.callouts[0]) is not None, f"a label during one step: {text}")
+    c = a.cards.add()
+    c.path, c.name = made._logo(os.path.join(ctx.work, "film_things.png")), "card"
+    a.music_file = made._music(os.path.join(ctx.work, "film_things.wav"))
+    for kind, more, t in (("CARD", "0", 1.0), ("TITLE", "", 0.0), ("MUSIC", "", 2.0)):
+        ok, text = K.add(scene, kind, "", more, at=t)
+        _check(ok, f"{kind}: {text}")
+    a = animation.active(scene)
+    c = a.cards[0]
+    steps = anim_bars.state_bars(scene, a)
+    seen = {b.kind: b for b in X.bars(scene, a, steps)}
+    _check(set(seen) == {X.CARD, X.TITLE, X.MUSIC, X.LABEL}, f"beside the steps the time line has {sorted(seen)}")
+    long = seen[X.MUSIC].duration
+    _check(abs(long - 4.0) < 0.05, f"the 4 s of sound read as {long:.2f} s")
+    drag = X.ExtraDrag(scene, a, core.Placed(seen[X.CARD], 0, 0, 1, 0, 1), core.BODY, 0.0, 50.0, 1.0, steps, {})
+    drag.to(1.5)
+    _check(c.start == 1.0, "the drag wrote before it was let go")
+    drag.finish()
+    _check(abs(c.start - 2.52) < 0.03, f"the card starts at {c.start:.2f} s, not 2.5")
+    K.forget()
+    return f"a scene, a set, a label, a card and music on a film of {animation.length_seconds(a):g} s; the scene whole or not at all"
