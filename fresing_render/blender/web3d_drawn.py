@@ -118,6 +118,13 @@ def level_for(scene, meshes: list) -> int:
     return 1 if sum(int((_lods(me) == 1).sum()) for me in meshes) <= NEAR_MOST else 2
 
 
+def by_hand(scene, ob) -> int | None:
+    """The level chosen for this one thing (task 0918): Light, or Normal – the page has no Close-up forms; None: the page's."""
+    from . import props_scale as PS
+    got = PS.by_hand(ob, scene)
+    return None if got == "AUTO" else 2 if got == "LIGHT" else 1
+
+
 def one_level(me, level: int):
     """A copy of ``me`` with only the faces of ``level`` (its looks' attributes and normals kept)."""
     import bmesh
@@ -271,9 +278,14 @@ class Drawn:
         if two:
             own = {ob.data.name_full: ob.data for ob in two}
             self.level = level_for(scene, list(own.values()))
-            made = {name: one_level(me, self.level) for name, me in own.items()}
-            self.copies += made.values()
-            self.levels = {ob.name: made[ob.data.name_full] for ob in two}
+            made: dict = {}
+            for ob in two:
+                me = ob.data
+                key = (me.name_full, by_hand(scene, ob) or self.level)
+                if key not in made:
+                    made[key] = one_level(me, key[1])
+                    self.copies.append(made[key])
+                self.levels[ob.name] = made[key]
         for ob in obs:
             if ob.name in self.levels or not is_drawn(ob):
                 continue

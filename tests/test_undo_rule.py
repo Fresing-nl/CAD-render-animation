@@ -73,6 +73,8 @@ EXCEPTIONS: dict[str, str] = {
                 "step, as a click; the drag itself writes nothing (task 0856d)",
     "copy": "It writes a file outside the project. With a value being tried, the old value stands in the project while "
             "the file is written and the try stands again before it ends: nothing is changed (task 0835h)",
+    "close_up_view": "It shows what a picture's preparation makes: gone before every save and undo (close_up._HANDLERS), nothing "
+                     "of the project itself is changed (task 0918)",
     "copy_key": "It presses Copy: see there (task 0835h)",
     "queue_start": "It looks at the waiting films first and hands over to fresing.film_check, which has its own step; "
                    "the button is pressed again after it, at the top (task 0852h)",

@@ -119,6 +119,15 @@ def rebuild(ob) -> None:
 _BY_HAND = {"CLOSE": MODES["DETAILED"], "NORMAL": MODES["DETAILED"], "LIGHT": MODES["LIGHT"]}
 
 
+def by_hand(ob, scene) -> str:
+    """The level chosen for this thing (``fresing_detail``), or for the load whose gear it is; "AUTO": none."""
+    got = getattr(ob, "fresing_detail", "AUTO")
+    if got == "AUTO" and "fr_rigging" in ob:
+        from . import close_gear
+        got = close_gear.choice(scene, ob)
+    return got
+
+
 def hold_normal(ob) -> None:
     """Normal whatever the distance, until ``ensure_modifier`` (task 0918: nothing changes within a shot of a film)."""
     mod = ob.modifiers.get(MODIFIER)
@@ -135,7 +144,7 @@ def ensure_modifier(ob, scene=None) -> None:
         mod.node_group = ng
     s = (scene or bpy.context.scene).fresing if (scene or bpy.context.scene) is not None else None
     if s is not None:
-        own = _BY_HAND.get(getattr(ob, "fresing_detail", "AUTO"))      # task 0918: this thing's own choice
+        own = _BY_HAND.get(by_hand(ob, s.id_data))                     # task 0918: this thing's own choice
         _set(mod, ng, "Mode", MODES.get(s.props_detail, 0) if own is None else own)
         _set(mod, ng, "Distance", float(s.props_far))
 

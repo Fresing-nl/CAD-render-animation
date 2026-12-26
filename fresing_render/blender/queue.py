@@ -3122,6 +3122,13 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
 
 def _film(scene, job: dict, progress, should_stop) -> str:
     setup = _setup_animation(scene, job, progress)
+    try:
+        return _film_frames(scene, job, setup, progress, should_stop)
+    finally:
+        setup["close"].end()                      # task 0918: its Close-up forms go, also when it was stopped
+
+
+def _film_frames(scene, job: dict, setup: dict, progress, should_stop) -> str:
     anim, f_end, device = setup["anim"], setup["frames"], setup["device"]
     size = setup["size"]
     folder = os.path.join(job["out_dir"], f"{setup['name']}_{job['id']}")
@@ -3192,6 +3199,7 @@ def _film(scene, job: dict, progress, should_stop) -> str:
                 print(f"frame {f}: rest {rest:.1f} s ({_rest_reason(pacer)})", flush=True)
     if pacer is not None and pacer.summary():
         print(pacer.summary(), flush=True)
+    setup["close"].end()
     if share is not None and not share.last(p0, p1, lambda f: os.path.join(folder, f"frame_{f:04d}.png")):
         return None                               # another card has the last frames, or makes the video
     if anim.video == "MP4":
@@ -3426,6 +3434,13 @@ def time_test(scene, job: dict, progress, should_stop) -> tuple[str, str]:
     The first frame includes loading the model onto the graphics card; the middle one is
     what every further frame costs. Returns (the middle frame, the estimate)."""
     setup = _setup_animation(scene, job, progress)
+    try:
+        return _time_test(scene, job, setup, progress, should_stop)
+    finally:
+        setup["close"].end()
+
+
+def _time_test(scene, job: dict, setup: dict, progress, should_stop) -> tuple[str, str]:
     f_end, size = setup["frames"], setup["size"]
     p0, p1 = job_piece(job, f_end)                # task 0513: a piece counts only its own frames
     n = p1 - p0 + 1
@@ -3468,6 +3483,7 @@ def _rough_time(scene, setup: dict, frame: int, n: int, progress) -> tuple[str, 
     from . import estimate
     progress(2, "A tiny picture first, for a rough time")
     size, q = setup["size"], setup["quality"]
+    setup["close"].at(frame)
     scene.frame_set(frame)
     t0 = time.time()
     sp = estimate.measure(scene, q, size.width, size.height, video=True)

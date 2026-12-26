@@ -1,0 +1,354 @@
+"""Task 0918: Close-up forms in Blender – shown in renders only, at their places, taken out without a trace; by hand, in a
+film shot by shot, after a save, an undo, a copy and a change; the load's gear; the page's levels."""
+
+import json
+import math
+
+import numpy as np
+import pytest
+
+bpy = pytest.importorskip("bpy")
+from mathutils import Matrix, Vector  # noqa: E402
+
+import fresing_render  # noqa: E402
+
+KINDS = ("objects", "meshes", "materials", "node_groups", "collections", "images")
+
+
+@pytest.fixture(scope="module", autouse=True)
+def app():
+    if not hasattr(bpy.types.Scene, "fresing"):
+        fresing_render.register()
+    yield
+
+
+def counts():
+    return {k: len(getattr(bpy.data, k)) for k in KINDS}
+
+
+def camera(scene, at, to):
+    cam = scene.camera
+    if cam is None:
+        cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+        scene.collection.objects.link(cam)
+        scene.camera = cam
+    cam.location = at
+    cam.rotation_euler = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_euler()
+    bpy.context.view_layer.update()
+    return cam
+
+
+def shackle_mesh(places):
+    """One mesh with a shackle at each of ``places``, as the gear's drawers write it."""
+    from fresing_render.blender import gear_looks, lifting_wrap
+    from fresing_render.core import gear_hardware as HW
+    from fresing_render.core import lifting_shapes as SH
+    rows = []
+    for p in places:
+        M = np.eye(4)
+        M[:3, 3] = p
+        rows += [(1, k, q.moved(M)) for k, q in HW.by_look(SH.shackle(.022, .032, .1, .02))]
+    me = lifting_wrap.mesh_of("shackles", rows)
+    for k in (0, 1):
+        m = gear_looks.mats("shackle")[k]
+        me.materials.append(m() if callable(m) else m)
+    return me
+
+
+@pytest.fixture
+def scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if not hasattr(bpy.types.Scene, "fresing"):
+        fresing_render.register()
+    from fresing_render.blender import close_up, surroundings as sur
+    sc = bpy.context.scene
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1920, 1080, 100
+    near, far = sur.add_prop(sc, "TOOL_TROLLEY"), sur.add_prop(sc, "TOOL_TROLLEY")
+    near.name, far.name = "near", "far"
+    near.location, far.location = (0, 0, 0), (3, 60, 0)
+    sh = bpy.data.objects.new("shackles", shackle_mesh([(0, 0, 0), (0.2, 0, 0), (0, 40, 0)]))
+    sc.collection.objects.link(sh)
+    sh.location = (0.6, -0.6, 0.9)
+    camera(sc, (0.5, -2.2, 1.2), (0.4, 0, 0.7))
+    yield sc
+    close_up.drop()
+
+
+def shown(depsgraph=None):
+    """{object name: how many forms it shows}."""
+    from fresing_render.blender import close_up as CU
+    out = {}
+    for ob, m in CU._hosts_now(CU._groups()):
+        out[ob.name] = sum(1 for n in m.node_group.nodes if n.bl_idname == "GeometryNodeObjectInfo")
+    return out
+
+
+def in_view(ob):
+    """(faces of its own, the forms' instances) the 3D view draws of it."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    n = sum(1 for i in dg.object_instances if i.is_instance and i.parent is not None and i.parent.original == ob)
+    ev = ob.evaluated_get(dg)
+    return (len(ev.data.polygons) if ev.data is not None else 0), n
+
+
+def test_shown_in_renders_only_and_gone_without_a_trace(scene):
+    from fresing_render.blender import close_up as CU
+    before, obs = counts(), {o.name: in_view(o) for o in scene.objects if o.type == "MESH"}
+    assert CU.still(scene) == 3
+    assert shown() == {"near": 1, "shackles": 2}
+    for name, was in obs.items():
+        assert in_view(bpy.data.objects[name]) == was, "the 3D view shows Normal"
+    assert all(not f.users_scene for f in CU.forms().values())
+    assert len(CU.forms()) == 2, "the two shackles share one form"
+    CU.drop()
+    assert counts() == before
+    assert not any(m.name.startswith(CU.MODIFIER) for o in scene.objects for m in o.modifiers)
+
+
+def test_the_forms_stand_in_the_things_places(scene):
+    from fresing_render.blender import close_up as CU
+    sh = scene.objects["shackles"]
+    normal = in_view(sh)[0]
+    CU.still(scene, in_view=True)
+    faces, n = in_view(sh)
+    assert n == 2 and faces == normal // 3, "the far one stays as it is"
+    dg = bpy.context.evaluated_depsgraph_get()
+    at = sorted(tuple(round(x, 4) for x in i.matrix_world.translation) for i in dg.object_instances
+                if i.is_instance and i.parent is not None and i.parent.original == sh)
+    assert np.allclose(at, [(0.6, -0.6, 0.9), (0.8, -0.6, 0.9)], atol=1e-4)
+    assert CU.in_view()
+    CU.drop()
+    assert not CU.in_view() and in_view(sh) == (normal, 0)
+
+
+@pytest.mark.parametrize("engine", ["CYCLES", "BLENDER_EEVEE"])
+def test_both_engines_render_the_same_level(scene, engine, tmp_path):
+    """A picture with the form differs from one without it; the 3D view's choice does not matter."""
+    from fresing_render.blender import close_up as CU
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+    scene.collection.objects.link(sun)
+    r = scene.render
+    r.engine, r.resolution_percentage = engine, 12
+    scene.cycles.samples, scene.cycles.device, scene.eevee.taa_render_samples = 8, "CPU", 4
+
+    def shot(name):
+        r.filepath = str(tmp_path / f"{name}.png")
+        try:
+            bpy.ops.render.render(write_still=True)
+        except RuntimeError as exc:
+            pytest.skip(f"no {engine} on this machine: {exc}")
+        im = bpy.data.images.load(r.filepath)
+        a = np.array(im.pixels[:])
+        bpy.data.images.remove(im)
+        return a
+
+    if engine == "BLENDER_EEVEE" and bpy.app.background and not __import__("os").environ.get("DISPLAY"):
+        pytest.skip("EEVEE needs a screen")
+    plain = shot("a")
+    assert CU.still(scene, (1920, 1080)) == 3
+    near = shot("b")
+    CU.drop()
+    again = shot("c")
+    assert np.abs(plain - near).mean() > 2 * np.abs(plain - again).mean() + 0.002
+
+
+def test_by_hand(scene):
+    from fresing_render.blender import close_up as CU
+    near, far = scene.objects["near"], scene.objects["far"]
+    near.fresing_detail, far.fresing_detail = "NORMAL", "CLOSE"
+    CU.still(scene)
+    assert set(shown()) == {"far", "shackles"}
+    near.fresing_detail = "LIGHT"
+    light = in_view(near)[0]
+    near.fresing_detail = "NORMAL"
+    assert light < in_view(near)[0]
+    scene.fresing.close_best = "NORMAL"
+    assert CU.still(scene) == 0 and shown() == {}
+    scene.fresing.close_best = "CLOSE"
+    near.fresing_detail = "AUTO"
+    scene.fresing.props_detail = "LIGHT"                    # everything light: a slow PC; the one by hand stays
+    CU.still(scene)
+    assert set(shown()) == {"far"}
+
+
+def test_what_the_user_changed_on_a_thing_stays(scene):
+    from fresing_render.blender import close_up as CU
+    near = scene.objects["near"]
+    near.modifiers.new("mine", "BEVEL")
+    CU.still(scene)
+    assert "near" not in shown()
+    near.modifiers.remove(near.modifiers["mine"])
+    near.hide_render = True
+    CU.still(scene)
+    assert "near" not in shown(), "a hidden thing is not made"
+
+
+def film(scene, keys, last=80, **kw):
+    """The film's levels with the camera at these places (frame -> (at, to))."""
+    from fresing_render.blender import close_up as CU
+    cam = scene.camera
+    for f, (at, to) in keys.items():
+        camera(scene, at, to)
+        cam.keyframe_insert("location", frame=f)
+        cam.keyframe_insert("rotation_euler", frame=f)
+    return CU.Film(scene, None, last, (1920, 1080), **kw)
+
+
+def test_a_camera_that_flies_past_shows_one_level_for_the_whole_shot(scene):
+    scene.frame_set(7)
+    fl = film(scene, {1: ((0.5, -30, 1.2), (0.4, 0, 0.7)), 40: ((0.5, -2.2, 1.2), (0.4, 0, 0.7)), 80: ((30, -20, 1.2), (30, 0, 1))})
+    assert scene.frame_current == 7
+    assert len(fl.shots) == 1
+    for f in (1, 40, 80):
+        fl.at(f)
+        assert set(shown()) == {"near", "shackles"}, f
+    fl.end()
+    assert shown() == {}
+
+
+def test_two_cameras_two_levels(scene):
+    a = scene.camera
+    b = bpy.data.objects.new("b", bpy.data.cameras.new("b"))
+    scene.collection.objects.link(b)
+    b.location = (3, 57.5, 0.8)
+    b.rotation_euler = (math.radians(90), 0, 0)
+    for f, c in ((1, a), (31, b)):
+        scene.timeline_markers.new(c.name, frame=f).camera = c
+    from fresing_render.blender import close_up as CU
+    fl = CU.Film(scene, None, 60, (1920, 1080))
+    assert fl.shots == [(1, 30), (31, 60)]
+    fl.at(30)
+    assert set(shown()) == {"near", "shackles"}
+    fl.at(31)
+    assert set(shown()) == {"far"}
+    fl.at(2)                                              # a piece rendered again, another order
+    assert set(shown()) == {"near", "shackles"}
+    CU.drop()                                             # a save, another picture between two frames
+    fl.at(3)
+    assert set(shown()) == {"near", "shackles"}
+    fl.end()
+
+
+def test_nothing_changes_from_normal_to_light_within_a_shot(scene):
+    from fresing_render.blender import props_scale as PS
+    far = scene.objects["far"]
+    away = 60 - scene.fresing.props_far
+    fl = film(scene, {1: ((3, away - 5, 1), (3, 60, 1)), 80: ((3, away + 5, 1), (3, 60, 1))})
+    fl.at(1)
+    m = far.modifiers[PS.MODIFIER]
+
+    def mode():
+        return getattr(m.properties.inputs, next(i.identifier for i in m.node_group.interface.items_tree if i.name == "Mode")).value
+    assert mode() == PS.MODES["DETAILED"]
+    fl.end()
+    assert mode() == PS.MODES["AUTO"]
+
+
+def test_copied_deleted_changed_while_the_forms_are_there(scene):
+    from fresing_render.blender import close_up as CU
+    before = counts()
+    CU.still(scene, in_view=True)
+    near = scene.objects["near"]
+    twin = near.copy()
+    scene.collection.objects.link(twin)
+    bpy.data.objects.remove(scene.objects["shackles"])
+    CU.drop()
+    assert not any(m.name.startswith(CU.MODIFIER) for m in twin.modifiers)
+    now = counts()
+    assert now["node_groups"] == before["node_groups"] and now["materials"] == before["materials"]
+    CU.still(scene)
+    bpy.data.objects.remove(near)
+    twin.data = bpy.data.meshes.new("other")
+    CU.still(scene)
+    CU.drop()
+    assert counts()["node_groups"] == before["node_groups"]
+
+
+def test_a_saved_file_holds_none_of_it(scene, tmp_path):
+    from fresing_render.blender import close_up as CU
+    CU.still(scene)
+    path = str(tmp_path / "p.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    assert shown() == {}
+    with bpy.data.libraries.load(path) as (src, _dst):
+        assert not [n for n in src.node_groups + src.objects + src.meshes + src.materials if "close-up" in n.lower()]
+
+
+def test_a_file_saved_while_a_picture_renders_is_swept(scene, tmp_path):
+    from fresing_render.blender import close_up as CU
+    before = counts()
+    CU.still(scene)
+    path = str(tmp_path / "p.blend")
+    bpy.app.handlers.save_pre.remove(CU._before_save)
+    try:
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+    finally:
+        bpy.app.handlers.save_pre.append(CU._before_save)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    assert shown() == {} and not CU.forms()
+    now = counts()
+    assert {k: now[k] for k in ("objects", "meshes", "collections")} == {
+        k: before[k] for k in ("objects", "meshes", "collections")}
+    assert not [m for m in bpy.data.materials if m.name.startswith("FR close-up")]
+
+
+def test_a_form_that_cannot_be_made_leaves_the_thing_normal(scene, monkeypatch, capsys):
+    from fresing_render.blender import close_up as CU
+    from fresing_render.core import props_detail as P
+    import dataclasses
+    row = P.CLOSE["TOOL_TROLLEY"]
+
+    def broken():
+        raise ValueError("no")
+    monkeypatch.setitem(P.CLOSE, "TOOL_TROLLEY", dataclasses.replace(row, shape=broken))
+    before = counts()
+    assert CU.still(scene) == 2
+    assert set(shown()) == {"shackles"} and "no Close-up form" in capsys.readouterr().out
+    CU.drop()
+    assert counts() == before
+
+
+def test_the_users_paint_stays_on_the_gear(scene):
+    from fresing_render.blender import close_looks, close_up as CU
+    m = bpy.data.materials.new("mine")
+    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Base Color"].default_value = (0.1, 0.5, 0.2, 1)
+    assert np.allclose(close_looks.painted(m)[0], (0.1, 0.5, 0.2))
+    sh = scene.objects["shackles"]
+    sh.data.materials[0] = m
+    CU.still(scene)
+    form = next(f for f in CU.forms().values() if "gear" in f.name)
+    assert form.data.materials[0].name.startswith(close_looks.MADE)
+    CU.drop()
+    b.inputs["Metallic"].default_value = 1.0                 # a look of his own: his material itself
+    CU.still(scene)
+    form = next(f for f in CU.forms().values() if "gear" in f.name)
+    assert form.data.materials[0] == m
+    CU.drop()
+    assert m.name == "mine"
+
+
+def test_marks_survive_and_bad_ones_do_no_harm(scene):
+    from fresing_render.blender import close_up as CU
+    sh = scene.objects["shackles"]
+    assert len(CU.marks(sh.data)) == 3
+    for text in ("", "nonsense", json.dumps([1, {"k": "gear"}]), json.dumps([{"k": "gone", "r": {}, "b": [0] * 6}]),
+                 json.dumps([{"k": "gear", "r": {"f": "os.system", "a": []}, "b": [0, 0, 0, 1, 1, 1]}])):
+        sh.data[CU.MARK] = text
+        assert CU.still(scene) == 1, text
+    CU.drop()
+
+
+def test_the_pages_level_by_hand(scene):
+    from fresing_render.blender import web3d_drawn as W
+    near, far = scene.objects["near"], scene.objects["far"]
+    assert W.by_hand(scene, near) is None
+    near.fresing_detail, far.fresing_detail = "LIGHT", "CLOSE"
+    assert (W.by_hand(scene, near), W.by_hand(scene, far)) == (2, 1)
+
+
+def test_the_button(scene):
+    from fresing_render.blender import close_up as CU
+    assert bpy.ops.fresing.close_up_view() == {"FINISHED"} and CU.in_view()
+    assert bpy.ops.fresing.close_up_view() == {"FINISHED"} and not CU.in_view()
+    assert Matrix.Identity(4) == Matrix(scene.objects["near"].matrix_basis)

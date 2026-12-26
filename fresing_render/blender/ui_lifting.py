@@ -601,6 +601,7 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
                 UF.prop(col, ld, "top_length", text="Top legs")
             if len(ld.points) in (3, 4) and not ld.spreader:
                 col.prop(ld, "leg_mode", text="3 / 4 legs")
+            col.prop(ld, "gear_detail", text="Detail")          # task 0918
         hint(layout, context, f"Rigging {_t(RG.rigging_mass(ld))} (slings, shackles, spreader): added to the gross "
                               "load.")
         gap(layout)

@@ -17,6 +17,7 @@ itself shows Normal."""
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import hashlib
 import importlib
@@ -35,6 +36,7 @@ MARK = "fr_close"                   # on a mesh: what its Close-up form is made 
 PIECE = "fr_piece"                  # face attribute: which piece of the mesh a face belongs to (when it holds several things)
 MODIFIER = "FR close-up"
 TAG = "fr_close_up"                 # on what this module makes: groups, forms
+ALONG = "fr_close_with"             # on what a form's ``make`` made along: materials, node groups, pictures
 FORMS = "FR close-up forms"         # the collection of the forms, in no scene
 SHOWN = "FR close-up shown"         # the group that says where the forms show
 DETAIL = "fresing_detail"           # Object.fresing_detail: the thing's own choice
@@ -319,7 +321,7 @@ def plan(scene, hosts_, moments_) -> list:
 # the forms
 
 _KINDS = ("materials", "node_groups", "images", "textures")
-_STATE: dict = {"with": {}, "bad": {}, "held": []}      # what ``make`` made along (uid -> list), what failed
+_STATE: dict = {"bad": {}, "held": []}      # what could not be made, what stays Normal for a shot
 
 
 def _mats(t: Thing, ob) -> list:
@@ -343,7 +345,11 @@ def _collection():
 def forms() -> dict:
     """{key: form object} there are now."""
     col = next((c for c in bpy.data.collections if TAG in c and c.library is None), None)
-    return {ob[TAG]: ob for ob in col.objects} if col is not None else {}
+    if col is not None:
+        return {ob[TAG]: ob for ob in col.objects}
+    if _groups():                  # a file saved while a picture rendered: the forms came with the modifiers, the collection not
+        return {ob[TAG]: ob for ob in bpy.data.objects if TAG in ob and ob.library is None}
+    return {}
 
 
 def _triangles(me) -> int:
@@ -368,7 +374,7 @@ def _form(t: Thing, ob, have: dict):
     for k in _KINDS:
         for i in getattr(bpy.data, k):
             if i.session_uid not in was[k]:
-                _STATE["with"][i.session_uid] = k
+                i[ALONG] = 1
     if me is None:
         return None
     me.name = f"FR close-up {t.kind}"
@@ -568,10 +574,10 @@ def show(rows, in_view: bool = False, steady=()) -> int:
 
 def _tidy(sigs: set, keys: set) -> None:
     """What no thing shows any more goes: groups, forms, and what ``make`` made along for them."""
+    old = [ob for k, ob in forms().items() if k not in keys]
     gone = [g for g in _groups() if g[TAG] not in sigs and (g[TAG] != "shown" or not sigs)]
     if gone:
         bpy.data.batch_remove(gone)
-    old = [ob for k, ob in forms().items() if k not in keys]
     meshes = [ob.data for ob in old if ob.data is not None]
     if old:
         bpy.data.batch_remove(old)
@@ -583,12 +589,10 @@ def _tidy(sigs: set, keys: set) -> None:
         if cols:
             bpy.data.batch_remove(cols)
         for _ in range(3):                                        # (a material's own groups and pictures after it)
-            free = [i for k in _KINDS for i in getattr(bpy.data, k)
-                    if _STATE["with"].get(i.session_uid) == k and i.users == 0]
+            free = [i for k in _KINDS for i in getattr(bpy.data, k) if ALONG in i and i.library is None and i.users == 0]
             if not free:
                 break
             bpy.data.batch_remove(free)
-        _STATE["with"].clear()
 
 
 def drop(*_args) -> None:
@@ -601,6 +605,21 @@ def drop(*_args) -> None:
         ob.modifiers.remove(m)
     _tidy(set(), set())
     _STATE["bad"].clear()
+
+
+def in_view() -> bool:
+    """Do the forms show in the 3D view now (the button *Show Close-up in the view*)?"""
+    ng = next((g for g in bpy.data.node_groups if g.get(TAG) == "shown" and g.library is None), None)
+    return ng is not None and ng.nodes["in view"].boolean
+
+
+@contextlib.contextmanager
+def swept():
+    """``with close_up.swept():`` – several pictures one after another, each with its own ``still``: all out at the end."""
+    try:
+        yield
+    finally:
+        drop()
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -704,7 +723,7 @@ class Film:
         if not self.plans:
             return
         k = next((i for i, (a, b) in enumerate(self.shots) if a <= frame <= b), len(self.shots) - 1)
-        if k == self.now:
+        if k == self.now and (not self.plans[k] or _groups()):      # (a save or another picture may have taken them out)
             return
         self.now = k
         try:
