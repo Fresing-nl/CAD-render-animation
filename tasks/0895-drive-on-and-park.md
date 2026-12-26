@@ -124,7 +124,7 @@ The normal test run looks at 120 small yards (about 1 min on one core); `FRESING
 5. **Changed in 0895a's `core/park_plan.py`:** leaving the painted lanes over open ground costs more. Before, far bays of a large car park were refused or reached across islands. 0895a's own tests pass.
 6. 0895b takes over the driving: `take(scene, id, [bays])` keeps bays free for driven vehicles.
 
-**Runs:** two full runs. The first (51853012162) was red on two mistakes of mine – the tour title longer than 32 letters, the guide text in a file of its own under a level-4 heading –, and one Windows piece hung in GitHub's own fetch. The second (51859147649) is green: 182 jobs, 19.4 min.
+**Runs:** two full runs. The first (51853012162) was red on two mistakes of mine – the tour title longer than 32 letters, the guide text in a file of its own under a level-4 heading –, and one Windows piece hung in GitHub's own fetch. The second (51859147649) is green: 182 jobs, 19.4 min. **26 Dec:** the train sent the branch back while `main` had lost files for a minute (0914); `main` merged, the lists written again (`--settle`), nothing else changed; third full run: 51945069997 (its result is on GitHub; the task is queued only when it is green).
 **Model and effort:** right for this task. No subagent; the independent check is the second AI's after the merge.
 
 # 0895d – Ships: car carrier and ferry
