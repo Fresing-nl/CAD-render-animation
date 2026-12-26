@@ -73,7 +73,7 @@ def _changed(rig) -> None:
 def words(rig) -> str:
     """"Rides as a truck"."""
     sp = VR.spec(rig)
-    return f"Rides as a {R.CLASSES[R.class_of(sp)].title.lower()}" if sp["axles"] else ""
+    return f"Rides as a {R.CLASSES[R.class_of(sp)].title.lower().split(" on ")[0]}" if sp["axles"] else ""
 
 
 # ------------------------------------------------------------------------------------------------ which vehicle

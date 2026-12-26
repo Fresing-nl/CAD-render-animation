@@ -380,6 +380,9 @@ class FRESING_OT_cable_motor_step(_NeedsItem, bpy.types.Operator):
         if not super().poll(context):
             return False
         item = _item(context)
+        if item.a_kind == "GROUND":
+            cls.poll_message_set("This cable runs because the machine drives: it needs no motor")
+            return False
         return bool(item.joint) and joints.find(context.scene, item.joint) is not None
 
     def execute(self, context):

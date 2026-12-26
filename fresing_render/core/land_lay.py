@@ -83,6 +83,8 @@ class Guide:
     order: list | None = None               # the cables' numbers from 0: left to right, or bottom to top (None: as their
     #                                         last wheels lie, so that none has to cross another)
     gap: float = 0.01                       # m between two cables
+    line: object = None                     # (k, 3) or (F, k, 3): the guide's own bottom from its top to its foot, as it is drawn
+    #                                         (then ``entry`` and ``radius`` are not used; task 0870b)
 
 
 def _name(cables, i: int) -> str:
@@ -571,6 +573,66 @@ class _Down:
                 + (w * self.side[:, None])[..., None] * self.b[:, None] + (left * (1.0 + FLARE * w))[..., None] * lane)
 
 
+class _Drawn:
+    """``_Down`` for a guide whose own line is known (``Guide.line``, here in the world: (F, k, 3) from its top to its foot): the
+    cables follow it wherever the slot goes, and turn into the way they lie (Q, t, b, n) only near its foot, over the shortest
+    stretch their bend radius ``bend`` allows. Where the slot goes down the cable lies on the guide's bottom until it lifts off it
+    towards the foot, so it never goes through that bottom: ``lift`` (F,) = how far Q has to come up along n for that."""
+
+    ROOM = 0.15                                             # m: a cable may lie this far over the guide's bottom at its foot
+
+    def __init__(self, P3, Q, t, b, n, left, bend: float, top: float = 0.0):
+        P3 = P3[:, ::-1]                                    # from the foot up
+        size = np.linalg.norm(np.diff(P3[0], axis=0), axis=1)
+        self.u = np.concatenate([[0.0], np.cumsum(size)])
+        self.P, self.left = P3, left
+        T = P._unit(np.gradient(P3, self.u, axis=1))
+        self.N = P._unit(P._cross(T, np.broadcast_to(left[:, None], T.shape)))
+        self.T = T
+        self.t, self.b, self.n = t, b, n
+        turn = np.linalg.norm(np.diff(T[0], axis=0), axis=1) / np.maximum(size, 1e-9)
+        tight = float(np.quantile(turn[: max(len(turn) // 3, 1)], 0.9))     # (its own bend near the foot; 8 % is left for steering)
+        spare = 0.7 * max(0.92 / bend - tight / max(1.0 - tight * top, 0.2), 0.15 / bend)
+        T0, N0 = T[:, 0], self.N[:, 0]
+        falls = -P._dot(t, N0)                              # the slot goes down against the guide's foot (> 0)
+        lifts = np.maximum(np.maximum(falls, 0.0) / spare, 0.6)
+        want = np.minimum(0.5 * np.maximum(falls, 0.0) * lifts, self.ROOM)
+        off = P._dot(Q - P3[:, 0], N0)
+        self.lift = (np.clip(off, want, want + self.ROOM) - off) / np.maximum(P._dot(n, N0), 0.5)
+        self.Q = Q + self.lift[:, None] * n
+        off = self.Q - P3[:, 0]
+        rest = np.maximum(np.abs(P._dot(off, N0) - want) - 1e-3, 0.0)
+        self.gap = np.stack([P._dot(off, N0), P._dot(off, left), P._dot(off, T0)], axis=1)
+        self.slope = np.stack([-falls, P._dot(t, left), P._dot(t, T0) - 1.0], axis=1)
+        most = 0.9 * self.u[-1]
+        high = np.where(falls > 0.0, lifts, -4.0 * falls * bend) + np.sqrt(6.0 * rest / spare)
+        side = 4.0 * np.abs(self.slope[:, 1]) / (0.25 / bend) + np.sqrt(6.0 * np.abs(self.gap[:, 1]) * bend)
+        self.over = np.clip(np.stack([high, side, np.maximum(high, side)], axis=1), 0.6, most)
+
+    def length(self, up: float):
+        return np.full(len(self.Q), self.u[-1])
+
+    def at(self, s, left: float, up: float):
+        """(F, k, 3): the places s (F, k) metres down from the top, for the cable ``left`` and ``up`` in the guide."""
+        full, F = self.u[-1], np.arange(len(self.Q))[:, None]
+        s = np.asarray(s, float)
+        u = np.clip(full - s, 0.0, full)
+        i = np.clip(np.searchsorted(self.u, u, side="right") - 1, 0, len(self.u) - 2)
+        x = ((u - self.u[i]) / (self.u[i + 1] - self.u[i]))[..., None]
+        p, T, N = (a[F, i] * (1.0 - x) + a[F, i + 1] * x for a in (self.P, self.T, self.N))
+        flare = 1.0 + FLARE * _smooth(1.0 - np.clip(s, 0.0, full) / full)[..., None]
+        p = p + np.maximum(-s, 0.0)[..., None] * T + flare * (left * self.left[:, None] + up * N)
+        # from the guide's own foot to where and how the cable lies: up, sideways, along
+        N0, T0 = self.N[:, 0], self.T[:, 0]
+        for k, axis in enumerate((N0, self.left, T0)):
+            turned = P._dot(left * (self.b - self.left) + up * (self.n - N0), axis)
+            over = self.over[:, k:k + 1]
+            v = np.clip(u / over, 0.0, 1.0)
+            p = p + (((self.gap[:, k] + turned)[:, None] * (1.0 + 2.0 * v) + self.slope[:, k:k + 1] * over * v)
+                     * (1.0 - v) ** 2)[..., None] * axis[:, None]
+        return p
+
+
 def _corner(a, da, b, db, left, m: int):
     """m points between a and b (F, 3) of a curve that leaves a along da and comes into b along db: seen from the side
     (square to ``left``) a true arc when it can be."""
@@ -961,7 +1023,10 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
                      f"(picture {off_bottom[1] + 1}).")
 
     # ---- the top of the guide
-    if guide.entry is not None:
+    own = None if guide.line is None else _guide_line(guide.line, F)
+    if own is not None:
+        entry_m = own[:, 0]
+    elif guide.entry is not None:
         entry_m = _numbers(guide.entry, (F, 3), "The guide's top")
     else:
         # over its foot, half as high above the ground as the lowest last wheel
@@ -969,7 +1034,20 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
         entry_m = mouth_m + fw / np.linalg.norm(fw) * (foot + top)
         entry_m[:, 2] = 0.5 * last
     entry = _turned(M, entry_m) + M[:, :3, 3]
-    down = _Down(entry, Q, tQ, bQ, nQ, bm, foot, top)
+    if own is None:
+        down = _Down(entry, Q, tQ, bQ, nQ, bm, foot, top)
+    else:
+        side = P._unit(M[:, :3, :3] @ P._unit(P._cross(_UP, fw)))
+        down = _Drawn(np.einsum("fij,fkj->fki", M[:, :3, :3], own) + M[:, None, :3, 3], Q, tQ, bQ, nQ, side, bend, top)
+        Q = down.Q
+        pull = pull + down.lift[:, None] * nQ
+        size = np.linalg.norm(pull, axis=1)
+        settle = np.where(size > 1e-4, np.maximum(settle, _reach(size, 1.6 * bend)), settle)     # (the slot bends there itself)
+        f = int(np.argmax(np.abs(down.lift)))
+        if abs(down.lift[f]) > 0.3:
+            word = "above" if down.lift[f] > 0.0 else "below"
+            notes.append(f"The guide's foot stands {ut.m(abs(float(down.lift[f])), 2)} {word} where the cables lie in picture {f + 1}: "
+                         f"they come to it over {ut.m(float(settle[f]))} behind the guide.")
     # the corner there, the same for all: how the cables come to it on the whole, and the sharpest of them
     zero = np.zeros((F, 1))
     go = P._unit(down.at(zero + 1e-4, 0.0, 0.0)[:, 0] - down.at(zero, 0.0, 0.0)[:, 0])
@@ -979,7 +1057,7 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
     mean = P._unit(mean - P._dot(mean, bm)[:, None] * bm)
     outer = np.sign(P._dot(down.at(zero, 0.0, 1.0)[:, 0] - down.at(zero, 0.0, 0.0)[:, 0], mean))
     corner = (np.tan(np.minimum(0.5 * sharp, 1.2)), np.tan(np.minimum(0.5 * np.arccos(np.clip(P._dot(mean, go), -1.0, 1.0)), 1.2)),
-              outer, bend, top)
+              outer, bend if own is None else 1.08 * bend, top)              # (a guide's own line goes on bending below its top)
 
     out = []
     for i, c in enumerate(cables):
@@ -991,6 +1069,20 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
             notes.append(f"{_name(cables, i)} and {_name(cables, j)} go through each other (picture {f + 1}): give their wheels "
                          "more room, or another order in the guide.")
     return laid
+
+
+def _guide_line(line, F: int):
+    """``Guide.line`` checked: (F, k, 3)."""
+    try:
+        q = np.asarray(line, float)
+    except (TypeError, ValueError):
+        q = np.zeros(0)
+    if q.ndim == 2:
+        q = np.broadcast_to(q, (F,) + q.shape)
+    if q.ndim != 3 or q.shape[0] != F or q.shape[1] < 3 or q.shape[2] != 3 or not np.isfinite(q).all() \
+            or (np.linalg.norm(np.diff(q[0], axis=0), axis=1) < 1e-4).any():
+        raise LayError("The guide's own line needs three points or more from its top to its foot.")
+    return q
 
 
 def _arrives(cables, i, M, entry, go):

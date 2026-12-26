@@ -117,7 +117,8 @@ work; a customer's words can be pasted in. No AI reads them and nothing leaves t
 - **Looks**: a RAL code or the RAL name of a colour ("traffic yellow"), a colour word (yellow, anthracite, gelb …), a
   material (galvanised, stainless, chrome, aluminium, anodised, rubber, powder coated, gloss, matt …).
 - **Steel** and **bare steel** (blank staal, blanker Stahl) mean unpainted steel: "rails and spindle bare steel".
-  "Steel" beside a colour or another material is only what the part is made of: "steel frame red" paints it red.
+  "Steel" beside a colour or another material is only what the part is made of: "steel frame red" paints it red. In
+  front of a part it says which part: "paint the steel frame" asks for the look.
 - **Parts**: a part word (frame, boom, cylinder, rods, guard, cover, grating, rail, handrail, cabinet, hose, pipe,
   motor, wheel, bolts …), any word that is in a part's or sub-assembly's name, "blue parts" (the parts the CAD file painted blue) or
   "everything".
@@ -126,10 +127,12 @@ work; a customer's words can be pasted in. No AI reads them and nothing leaves t
 - **The last word of a part's name says what it is**: MOTOR GUARD is a guard, so "motors blue" leaves it alone.
   "Rails" are all rails (linear rails, door rail, hand rails); "handrail" only the hand rails.
 - **A part called just what you wrote** is taken alone: "spindle" paints SPINDLE, not SPINDLE HOUSING or SPINDLE
-  MOTOR, and "sliding door" or "doors" not the DOOR RAIL. The list names what was not taken along.
+  MOTOR, "skid" only the SKID and not the other frames, and "sliding door" or "doors" not the DOOR RAIL. The list names
+  what was not taken along, and what a word took only for its kind (a boom is a welded frame too).
 - **Cabinet** (kast, Schrank) takes the ENCLOSURE when no part is called a cabinet; the list says so.
 - **Leave parts out**: "everything grey except the boom", "alles grijs behalve de giek", "alles grau bis auf den
-  Ausleger", "don't paint the covers red", "leave the hoses". **Left out** in the list names what stays as it is.
+  Ausleger", "don't paint the boom, pedestal and hook red" (none of the three), "leave the hoses". **Left out** in the list names
+  what stays as it is. "But also" (maar ook, aber auch) adds a part; "but not" leaves it out.
 - Put a **comma** between two looks. The list under the line shows what each piece would paint and how many parts;
   **Apply these looks** does it (Ctrl+Z takes it back).
 - **Not understood** lists what was not used: an unknown word, a part that does not exist, two looks in one

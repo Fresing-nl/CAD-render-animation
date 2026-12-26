@@ -162,6 +162,13 @@ def steer_base(spec: dict) -> float:
     return max((abs(axle_x(spec["axles"][i]) - xc) for i in steered(spec)), default=0.0)
 
 
+def crab_most(spec: dict) -> float:
+    """The largest crab angle (rad; task 0847b): every wheel the same way, so the vehicle goes slantwise without turning.
+    0 = it cannot: only a vehicle that steers with every axle can."""
+    on = [i for i, a in enumerate(spec["axles"]) if sides_of(a)]
+    return abs(float(spec.get("crab") or 0.0)) if len(on) > 1 and steered(spec) == on else 0.0
+
+
 def curve_of(spec: dict, steer: float) -> float:
     """1 / R of the way of the turning line's middle, + = left."""
     L = steer_base(spec)
@@ -459,6 +466,9 @@ def plan(spec: dict) -> list:
         m = float(xs[-1])
         out.append(Joint("steer", "ROTATE", np.array([axle_x(spec["axles"][i]), 0.0, 0.0]), Z, limits=(-m, m),
                          name="Steer"))
+        c = crab_most(spec)
+        if c > 1e-6:
+            out.append(Joint("crab", "ROTATE", np.array([turn_line(spec), 0.0, 0.0]), Z, limits=(-c, c), name="Crab"))
     for i, axle in enumerate(spec["axles"]):
         try:
             _axle(spec, i, axle, out, xs if i in st else None)
@@ -531,10 +541,16 @@ def _axle(spec, i, axle, out, xs) -> None:
         base = carried.get(s, "")
         if xs is not None:
             p, pin = king_pin(axle, s)
-            parts = list(d.get("knuckle") or [])
-            out.append(Joint(key(i, s, "steer"), "ROTATE", p, pin, parts, base, "steer", xs, _phi(spec, axle, s, xs),
-                             name=f"{wheel_words(spec, i, s)} steer"))
+            parts, c = list(d.get("knuckle") or []), crab_most(spec)
+            out.append(Joint(key(i, s, "steer"), "ROTATE", p, pin, [] if c > 1e-6 else parts, base, "steer", xs,
+                             _phi(spec, axle, s, xs), name=f"{wheel_words(spec, i, s)} steer"))
             base = key(i, s, "steer")
+            if c > 1e-6:                            # the crab angle comes on top, about the same king pin
+                cs = np.linspace(-c, c, STEER_ROWS)
+                out.append(Joint(key(i, s, "crab"), "ROTATE", p, pin, parts, base, "crab", cs,
+                                 np.array([knuckle_angle(pin, roll_axis(d), v) for v in cs]),
+                                 name=f"{wheel_words(spec, i, s)} crab"))
+                base = key(i, s, "crab")
         out.append(Joint(key(i, s, "roll"), "ROTATE", centre(d), roll_axis(d), list(d["wheel"]["parts"]), base,
                          name=f"{wheel_words(spec, i, s)} wheel"))
         if d.get("tie_rod") and kind != RIGID and {"tie_in", "tie_out"} <= set(d.get("points", {})):
@@ -735,26 +751,39 @@ def place(joints: list, values: dict) -> dict:
 
 # ---------------------------------------------------------------------------------------------------- driving on the flat
 
-def roll_step(spec: dict, steer: float, ds: float) -> tuple:
+def roll_step(spec: dict, steer: float, ds: float, crab: float = 0.0) -> tuple:
     """The vehicle drives ``ds`` metres (its turning line's middle) with the steering held: (4 x 4 move in the vehicle
     frame as it stands before, {roll joint's key: how far the wheel turns, rad}). No wheel slides: each rolls its own
-    arc."""
+    arc. ``crab`` (task 0847b): the way slants by this angle. With steering and crab at once a wheel's angle is the sum of the
+    two, a few degrees off its way at the most (``crab_slip``)."""
     c, xc = curve_of(spec, steer), turn_line(spec)
     a = c * ds
     M = np.eye(4)
     M[:3, :3] = turn(Z, a)
     sx, sy = (ds, 0.0) if abs(a) < 1e-12 else (math.sin(a) / c, (1 - math.cos(a)) / c)
     p = np.array([xc, 0.0, 0.0])
-    M[:3, 3] = p + np.array([sx, sy, 0.0]) - M[:3, :3] @ p
+    cc, sc = math.cos(crab), math.sin(crab)
+    M[:3, 3] = p + np.array([cc * sx - sc * sy, sc * sx + cc * sy, 0.0]) - M[:3, :3] @ p
     st = set(steered(spec))
     rolls = {}
     for i, s, d in stations(spec):
         w, h = centre(d), 0.0
         if i in st:
             _phi_now, h, w = wheel_turn(spec, spec["axles"][i], s, c)
-        v = np.array([1.0 - c * w[1], c * (w[0] - xc)])
+            h += crab
+        v = np.array([cc - c * w[1], sc + c * (w[0] - xc)])
         rolls[key(i, s, "roll")] = float(v @ np.array([math.cos(h), math.sin(h)])) * ds / radius(d)
     return M, rolls
+
+
+def crab_slip(spec: dict, steer: float, crab: float) -> float:
+    """The largest angle (rad) between a wheel and the way it goes, steered and crabbing at once (one of the two: 0)."""
+    c, xc, st, out = curve_of(spec, steer), turn_line(spec), set(steered(spec)), 0.0
+    for i, s, d in stations(spec):
+        w = centre(d)
+        h = crab + heading(spec, w, c) if i in st else 0.0
+        out = max(out, abs(math.remainder(math.atan2(math.sin(crab) + c * (w[0] - xc), math.cos(crab) - c * w[1]) - h, 2 * math.pi)))
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------- the check
@@ -812,6 +841,11 @@ def check(spec: dict) -> list:
                 if seen.setdefault(part, (i, s)) != (i, s):
                     out.append(Note(f"{words}: a part is used at two wheels", True, i))
                     break
+    if spec.get("crab") and not crab_most(spec):
+        out.append(Note("It cannot crab: every axle has to steer for that"))
+    elif crab_most(spec) and any(a["sides"][s].get("tie_rod") for a in spec["axles"] for s in sides_of(a)) or \
+            crab_most(spec) and any((a.get("beam") or {}).get("track_rod") for a in spec["axles"]):
+        out.append(Note("Its tie rods stay where they are when it crabs"))
     if not steered(spec):
         out.append(Note("No axle steers: the vehicle drives straight on"))
     elif steer_base(spec) < 0.05:
@@ -907,7 +941,7 @@ def problems(spec) -> list:
             out.append("frame: 16 numbers are needed")
         elif abs(np.linalg.det(np.reshape(spec["frame"], (4, 4)).astype(float))) < 1e-9:
             out.append("frame: these 16 numbers are not a place")
-    for k in ("max_steer",):
+    for k in ("max_steer", "crab"):
         if spec.get(k) is not None and not nums([spec[k]], 1):
             out.append(f"{k}: a number is needed")
     if not isinstance(spec.get("axles"), list) or not spec["axles"]:
