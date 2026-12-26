@@ -188,7 +188,7 @@ def open_place(v):
         if near:
             b.add(*(X.slab("BAR EAR", "blackpaint", rounded([(x - .045, zj - .10), (x + .045, zj - .10), (x + .045, zj + .05), (x - .045, zj + .05)], .035, pick(6, 2, 1)), SIDE, s * y + q * (r + .006) - .005, s * y + q * (r + .006) + .005, 0) for q in BOTH), tube("BAR PIN", "zinc", [(x, s * y - .060, zj), (x, s * y + .060, zj)], .012, pick(12, 6, 4)))
     up = zt - zj
-    a = math.radians(-118 if v.bar == "folded" else 0)
+    a = -math.pi / 2 - math.asin(min(max((zj - v.deck - .02) / up, 0), .5)) if v.bar == "folded" else 0.0      # folded, it lies on the hood
     R = np.array([[math.cos(a), 0, math.sin(a)], [0, 1.0, 0], [-math.sin(a), 0, math.cos(a)]])
     bow = [tube("ROLL BAR", "blackpaint", bent([(0, y, .0), (.02, y, up * .5), (.10, y, up), (.10, -y, up), (.02, -y, up * .5), (0, -y, 0)], .16, pick(8, 6, 1)), r, pick(16, 8, 4))]
     if near:

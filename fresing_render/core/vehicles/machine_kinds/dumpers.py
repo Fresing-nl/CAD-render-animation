@@ -40,7 +40,7 @@ def small(wheelbase, width, long, face, top, bar, tub, room, r, w):
     return {"wheelbase": wheelbase, "width": width, "top": top, "rear": face - long, "face": face, "bar": bar, "tub": tub, "room": room, "r1": r, "w1": w, "r2": r, "w2": w}
 
 
-SITE = (Klass("1", "1 t", 1.0, small(1.50, .990, 3.08, 1.02, 2.40, 2.55, 1.34, 1.10, .36, .25), 2), Klass("3", "3 t", 3.0, small(1.95, 1.78, 3.90, 1.18, 2.70, 2.85, 1.52, 1.20, .43, .33), 3), Klass("6", "6 t", 6.0, small(2.48, 2.28, 4.752, 1.36, 3.14, 3.39, 1.80, 1.26, .53, .42), 3),
+SITE = (Klass("1", "1 t", 1.0, small(1.50, .990, 3.08, .86, 2.40, 2.55, 1.34, 1.05, .36, .25), 2), Klass("3", "3 t", 3.0, small(1.95, 1.78, 3.90, 1.18, 2.70, 2.85, 1.52, 1.20, .43, .33), 3), Klass("6", "6 t", 6.0, small(2.48, 2.28, 4.752, 1.36, 3.14, 3.39, 1.80, 1.26, .53, .42), 3),
         Klass("9", "9 t", 9.0, small(2.70, 2.493, 5.185, 1.48, 3.16, 3.353, 1.95, 1.32, .59, .50), 2))
 
 
@@ -52,7 +52,8 @@ def site_plan(g) -> Plan:
     seat = (x1 - g.room / 2, 0.0)
     deck = floor + .74 * k ** .5
     back = x1 - g.room
-    return Plan(g.rear, g.face, .28 * k, floor, deck, seat, (g.room, min(g.width - .10, 1.70)), (.48 * k, 0.0, .80 * k), g.width, g.face, waist=waist, mounts={"hood": Mount(((g.rear + back) / 2, 0.0, deck - .07 * k), (0, 0, 1), .3 * k)},
+    on = (g.rear + back) / 2                                          # on the hood, which falls a little to the rear
+    return Plan(g.rear, g.face, .28 * k, floor, deck, seat, (g.room, min(g.width - .10, 1.70)), (.48 * k, 0.0, .80 * k), g.width, g.face, waist=waist, mounts={"hood": Mount((on, 0.0, deck - .10 * k * (back - .02 - on) / (back - .02 - g.rear - .16 * k)), (0, 0, 1), .3 * k)},
                 exhaust=(back - .12 * k, -.42 * k, deck - .03))
 
 
