@@ -13,12 +13,12 @@ import bpy
 from bpy.props import PointerProperty, StringProperty
 
 from ..core import anim_bars as core
-from . import anim_bars, ops_key_states as K, panels, ui
+from . import anim_bars, ops_add_drag, ops_key_states as K, panels, ui
 from .ui_left import LeftPanel
 
 LINES = 3                    # the lines kept for what came of a click
 MENU_ROWS = 40               # a menu scrolls, but has no search field
-HINT = "Click in the time line for the moment, then click what is reached there"
+HINT = "Drag a row onto the time line – or click there for the moment, then the row"
 
 
 def _find(text: str):
@@ -72,14 +72,16 @@ class FRESING_OT_key_said(bpy.types.Operator):
         return {"FINISHED"}
 
 
-def _mark(row, said: dict, key: tuple) -> None:
-    """The small place at a row's end: how the last click on it went; empty on every other row."""
+def _mark(row, said: dict, key: tuple, region, r) -> None:
+    """The small place at a row's end: how the last click on it went; empty on every other row. (Task 0856d: a drag finds
+    the row by it.)"""
     sub = row.row(align=True)
     if said.get("row", (None,))[:2] == key[:2] and said["row"][2] in key[2:]:
         sub.alert = not said["ok"]
-        sub.operator("fresing.key_said", text="", icon="CHECKMARK" if said["ok"] else "ERROR", emboss=False)
+        sub.operator("fresing.key_said", text="", emboss=False,
+                     **ops_add_drag.mark_kw(region, r, "CHECKMARK" if said["ok"] else "ERROR"))
     else:
-        sub.label(text="", icon="BLANK1")
+        sub.label(text="", **ops_add_drag.mark_kw(region, r, "BLANK1"))
 
 
 def draw_said(layout, context, said: dict) -> None:
@@ -114,9 +116,9 @@ def draw_group(layout, context, g, said: dict) -> None:
         _button(row, r, K.PLAYHEAD, r.text, r.icon)
         if r.side:
             sub = row.row(align=True)
-            sub.ui_units_x = 3.6
+            sub.ui_units_x = ops_add_drag.D.SIDE
             _button(sub, r, K.PLAYHEAD, r.side[0], more=r.side[1])
-        _mark(row, said, (*r.key, *r.side[1:]))
+        _mark(row, said, (*r.key, *r.side[1:]), context.region, r)
     if not rows:
         ui.hint(layout, context, "Nothing with that name", inset=12)
     elif left:
@@ -140,6 +142,7 @@ class FRESING_PT_add_list(LeftPanel, bpy.types.Panel):
     def draw(self, context):
         layout, scene = self.layout, context.scene
         said = K.said(scene)
+        ops_add_drag.start_list(context.region)
         layout.label(text=f"At the playhead: {core.short(K.playhead(scene))}", icon="TIME")
         draw_said(layout, context, said)
         for g in K.groups(scene, context.active_object if context.selected_objects else None):

@@ -200,6 +200,8 @@ def register():
     from .blender import ops_key_states, ui_add_list
     ops_key_states.register()                # task 0856b: the place of a right click on the time line
     ui_add_list.register()                   # … Add in its header, Add here in its right-click menu
+    from .blender import ops_add_drag
+    ops_add_drag.register()                  # task 0856d: its rows dragged onto the time line
     from .blender import areas, page_fit
     areas.register()                         # task 0821: when an editor's panels were last drawn (nothing sliding is closed)
     page_fit.register()                      # task 0821: the pages of the app's windows follow a resize
@@ -636,7 +638,8 @@ def unregister():
     xview_trails.unregister()                # task 0480h
     from .blender import xview_client
     xview_client.unregister()                # task 0480g
-    from .blender import ops_key_states, ui_add_list
+    from .blender import ops_add_drag, ops_key_states, ui_add_list
+    ops_add_drag.unregister()                # task 0856d
     ui_add_list.unregister()                 # task 0856b
     ops_key_states.unregister()
     from .blender import anim_bars, ops_anim_bars

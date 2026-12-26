@@ -27,6 +27,7 @@ import time
 import bpy
 from bpy.app.handlers import persistent
 
+ONLY_LOOKS = {"FRESING_OT_add_drag"}  # runs while the mouse is over the left panel's list (task 0856d): nothing to disturb
 REST = 1.0                          # s without a mouse move, click or key before the slow half is done
 STEP = 0.25                         # s between two looks
 _S: dict = {"still_in": set(),      # session ids: disabled, but still in Blender's order of work
@@ -55,7 +56,7 @@ def busy() -> bool:
     """Something runs that a second's stop would disturb: a click picker, a drag, a job, a film, a render."""
     wm = bpy.context.window_manager
     for win in (wm.windows if wm is not None else ()):
-        if len(win.modal_operators) or (win.screen is not None and win.screen.is_animation_playing):
+        if any(o.bl_idname not in ONLY_LOOKS for o in win.modal_operators) or (win.screen is not None and win.screen.is_animation_playing):
             return True
     return bpy.app.is_job_running("RENDER") or bpy.app.is_job_running("OBJECT_BAKE")
 
