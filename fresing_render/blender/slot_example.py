@@ -262,3 +262,84 @@ def set_up(scene, seconds: float = 60.0, cables: bool = True, water: bool = True
         moving_water.add(scene, [rig.top])
     surroundings.waterline(scene)
     return {"animation": a, "drive": d, "rig": rig, "machine": rig.top, "chain": item, "row": row, "cables": [i.name for i in its], "tip": tip}
+
+
+# a short film for the test tour, the PC check and the tests: it stands in the slot at 4 m when it ends
+SHORT = {"seconds": 16.0, "long_": 16.0, "before": -0.35, "depths": ((0.02, 0.50, 4.0, 0.0),)}
+
+
+def result(scene, frame: int | None = None, ready: bool = True) -> dict:
+    """What the film gives at a picture (its last one): ``deep`` = the slot under the ground beside it (m), ``chain`` = how deep the
+    chain stands in the ground now, ``mouth`` = the shoe's floor over the slot's bottom (m), ``lies`` = the cables' undersides over the
+    bottom (m; every 10 cm behind the shoe, all cables), ``at`` = how deep the slot is there, ``cover`` = the soil on them (m; below 0:
+    they lie open), ``wide`` = the slot's width half way down where the chain stands (m), ``shut`` = how much of the slot fell shut."""
+    from . import paths_ground, soil
+    frame = scene.frame_end if frame is None else frame
+    scene.frame_set(frame)
+    if ready:
+        soil.sync_for_render(scene)
+        scene.frame_set(frame)
+    r = soil.run_of(scene)
+    h, height = r.shift(), r.look.t.height
+    nose = named(scene, "NOSE WHEEL")
+    n = np.array(nose.matrix_world @ (sum((_vector(c) for c in nose.bound_box), _vector((0.0, 0.0, 0.0))) / 8.0))
+    ahead = np.array(named(scene, "HIGH DECK").matrix_world.to_3x3().col[0])[:2]
+    ahead /= np.linalg.norm(ahead)
+    out = {"lies": [], "at": [], "cover": []}
+
+    def under(p):
+        return r.sim.f.profile(p[:, 0] + h, p[:, 1] + h)
+    tip = reach(next(i for i in scene.fresing.tracks if i.run is not None and i.name == CHAIN))
+    out["chain"] = float(height(*n[:2])) - (float(n[2]) - tip)
+    lays = paths_ground.lays(scene)
+    if lays:
+        foot = np.array(lays[0].guide.matrix_world @ _vector(lays[0].mouth))
+        q = under(foot[None])
+        out["mouth"] = float(foot[2] - q.bottom[0])
+        for it in scene.fresing.cables:
+            P, s = paths_ground.shape_now(scene, it)
+            at = np.arange(s[0], s[-1], 0.1)
+            p = np.stack([np.interp(at, s, P[:, k]) for k in range(3)], 1)
+            p = p[(p[:, :2] - foot[:2]) @ ahead < -0.5]
+            q = under(p)
+            on = q.slot
+            out["lies"] += list(p[on, 2] - 0.5 * it.diameter - q.bottom[on])
+            out["at"] += list(np.asarray(height(p[on, 0], p[on, 1]), float) - q.bottom[on])
+            out["cover"] += list(q.top[on] - p[on, 2] - 0.5 * it.diameter)
+    for k in ("lies", "at", "cover"):
+        out[k] = np.array(out[k])
+    back = np.arange(-1.0, 60.0, 0.1)
+    line = n[None, :2] - ahead[None] * back[:, None]
+    q = under(line)
+    got = np.asarray(height(line[:, 0], line[:, 1]), float) - q.bottom
+    out["deep"] = float(np.nanmax(got)) if np.isfinite(got).any() else 0.0
+    out["shut"] = float(np.mean(~q.open[q.slot])) if q.slot.any() else 0.0
+    left = np.array([-ahead[1], ahead[0]])
+    p = n[None, :2] - ahead[None] * 0.2 + left[None] * np.arange(-2.0, 2.0, 0.02)[:, None]
+    q, cell = under(p), r.sim.f.cell
+    at = ((np.floor((p + h) / cell) + 0.5) * cell - h - n[None, :2]) @ left                # (the cells' middles, across the slot)
+    far = [np.median((at + k * q.wall)[(np.sign(at) == k) & np.isfinite(q.wall)]) for k in (-1, 1)] if np.isfinite(q.wall).any() else (0, 0)
+    out["wide"] = float(far[1] - far[0])
+    return out
+
+
+def _vector(v):
+    from mathutils import Vector
+    return Vector(v)
+
+
+def camera(scene, got: dict, cam, frame: int | None = None, back: float = 8.5, side: float = 3.4, up: float = 6.5) -> None:
+    """From behind and above, into the slot, at the film's last picture."""
+    from mathutils import Matrix, Vector
+    keep = scene.frame_current
+    scene.frame_set(scene.frame_end if frame is None else frame)
+    nose = named(scene, "NOSE WHEEL")
+    m = nose.matrix_world @ (sum((Vector(c) for c in nose.bound_box), Vector()) / 8.0)
+    d = named(scene, "HIGH DECK").matrix_world.to_3x3().col[0].copy()
+    d.z = 0.0
+    d.normalize()
+    z = named(scene, "HIGH DECK").matrix_world.translation.z
+    look = Vector((m.x, m.y, z)) + d * 0.5
+    eye = look - d * back + Vector((-d.y, d.x, 0.0)) * side + Vector((0.0, 0.0, up))
+    cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
+    scene.frame_set(keep)

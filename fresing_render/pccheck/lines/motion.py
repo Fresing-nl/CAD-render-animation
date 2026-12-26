@@ -3370,6 +3370,49 @@ def motion_wading(ctx):
             f"{r['wet']} parts wet; {r['words']}")
 
 
+@line("motion.slot", "Live ground: a chain digs a deep, narrow slot, cables lie on its bottom", "next", (F,),
+      what="The invented slot digger drives over the app's beach into the sea: its digging chain, made by the app, goes down on a tilting boom and "
+           "cuts a slot 4 m deep; its walls stand upright, the three cables lie on its bottom; a jump shows what playing shows; "
+           "rendered small (processor, draft): judge the straight walls and the cables going in", order=935)
+def motion_slot(ctx):
+    import numpy as np
+
+    from ...blender import animation, cameras, render, slot_example, soil
+    from ...blender.tour_sets import slot as tour
+    scene = ctx.fresh(os.path.join(DATA, slot_example.MODEL), quality="draft")
+    s = scene.fresing
+    t0 = time.time()
+    got = slot_example.set_up(scene, **slot_example.SHORT)
+    ctx.metric("slot.set_up", time.time() - t0, "s")
+    t0 = time.time()
+    animation.bake(scene, got["animation"])
+    ctx.metric("slot.build", time.time() - t0, "s")
+    t0 = time.time()
+    r = slot_example.result(scene)
+    ctx.metric("slot.picture", 1000 * (time.time() - t0) / scene.frame_end, "ms")
+    wrong = tour.say(r)
+    _check(not wrong, wrong)
+
+    def ground():
+        f = soil.run_of(scene).sim.f
+        return {q: np.stack(t[:2]).copy() for q, t in f.tiles.items()}
+    want = ground()
+    scene.frame_set(scene.frame_start + 60)
+    scene.frame_set(scene.frame_end)
+    now = ground()
+    _check(want.keys() == now.keys() and all(np.array_equal(want[q], now[q]) for q in want), "after a jump the slot is another one")
+    cam = cameras.add_camera(scene, "FRONT", 28.0, "PC check deep slot")
+    slot_example.camera(scene, got, cam)
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "slot.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "slot", "The deep, narrow slot (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    return (f"slot {r['deep']:.1f} m deep and {r['wide']:.2f} m wide, the shoe {r['mouth'] * 100:.0f} cm over its bottom, "
+            f"{len(r['lies'])} places of the cables checked")
+
+
 @line("motion.soil_look", "Live ground: how it looks – crumbs, track prints, wet clay, dust in the wind", "next", (F,),
       what="The same machines in clay with ground water 35 cm down, the excavator driving: crumbs on the heaps, a print for every shoe "
            "of the tracks, wet soil that came up from below the water, dust that goes with the wind; jumping about gives the "

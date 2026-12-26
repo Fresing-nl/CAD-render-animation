@@ -2336,6 +2336,22 @@
    "code": "0e333be1b5d13d81"
   },
   {
+   "id": "motion.slot",
+   "title": "Live ground: a chain digs a deep, narrow slot, cables lie on its bottom",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented slot digger drives over the app's beach into the sea: its digging chain, made by the app, goes down on a tilting boom and cuts a slot 4 m deep; its walls stand upright, the three cables lie on its bottom; a jump shows what playing shows; rendered small (processor, draft): judge the straight walls and the cables going in",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_slot",
+   "code": "90e70997cee92101"
+  },
+  {
    "id": "motion.cable_run",
    "title": "A cable run: five cables from the beach to an open pit",
    "since": "next",
@@ -7382,6 +7398,24 @@
    "code": "cbeef854210121e2"
   },
   {
+   "id": "heavy.slot",
+   "title": "Big machine: a slot 10 m deep dug beside it",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "Task 0920: a plain block 0.6 m wide and 12 m high beside the 3,000-part machine goes 10 m into the ground and 30 m along, ticked Digs a narrow slot; its film worked out and played. Then the same film without the tick, 1 m deep, as Live ground did before, and with the ground switched off",
+   "expected": 60,
+   "shows": "What a picture costs with a slot 10 m deep and with an ordinary shallow furrow, and how long the film takes to be worked out. The slot may cost at most 10 ms a picture more on a PC as quick as the test machine",
+   "not_shown": "What the graphics card draws (the check runs without a window)",
+   "limit": 0.0,
+   "fn": "heavy_slot",
+   "code": "934731251cfe3061"
+  },
+  {
    "id": "stress.model",
    "title": "Stress model is made",
    "since": "0.2.234",
@@ -8352,6 +8386,7 @@
   "motion_sea_bends",
   "motion_sea_cable",
   "motion_sea_cable_current",
+  "motion_slot",
   "motion_soil",
   "motion_soil_look",
   "motion_spool",
@@ -8677,6 +8712,7 @@
    "motion.soil",
    "motion.soil_look",
    "motion.wading",
+   "motion.slot",
    "motion.cable_run",
    "animation.hand_keys",
    "animation.together",
@@ -8981,7 +9017,8 @@
    "heavy.maker_crane",
    "heavy.bg_workshop",
    "heavy.crane_drag",
-   "heavy.soil"
+   "heavy.soil",
+   "heavy.slot"
   ],
   "ci_layout.requires": {
    "import.mesh_fbx": [
@@ -9148,6 +9185,9 @@
    ],
    "heavy.soil": [
     "heavy.import"
+   ],
+   "heavy.slot": [
+    "heavy.import"
    ]
   },
   "ci_pccheck_lines.declared": {
@@ -9297,6 +9337,7 @@
     "motion.soil",
     "motion.soil_look",
     "motion.wading",
+    "motion.slot",
     "motion.cable_run",
     "animation.hand_keys",
     "animation.together",
@@ -9601,7 +9642,8 @@
     "heavy.maker_crane",
     "heavy.bg_workshop",
     "heavy.crane_drag",
-    "heavy.soil"
+    "heavy.soil",
+    "heavy.slot"
    ],
    "tour": [
     "tour.build",
@@ -9815,6 +9857,7 @@
     "tour.drive_device",
     "tour.soil_hand",
     "tour.soil_look",
+    "tour.deep_slot",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -10076,6 +10119,7 @@
    "motion.soil",
    "motion.soil_look",
    "motion.wading",
+   "motion.slot",
    "motion.cable_run",
    "animation.hand_keys",
    "animation.together",

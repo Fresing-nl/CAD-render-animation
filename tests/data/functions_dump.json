@@ -571,6 +571,7 @@
 "motion.soil",
 "motion.soil_kind",
 "motion.soil_look",
+"motion.soil_slot",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -942,6 +943,7 @@
 "motion.soil",
 "motion.soil_kind",
 "motion.soil_look",
+"motion.soil_slot",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -1082,6 +1084,7 @@
 "motion.soil",
 "motion.soil_kind",
 "motion.soil_look",
+"motion.soil_slot",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -11193,6 +11196,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Kind of soil"
+},
+{
+"id": "motion.soil_slot",
+"title": "A deep, narrow slot with standing walls, dug by a chain, a boom or a block; it falls shut behind it",
+"family": "motion",
+"panel": "FRESING_PT_soil",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "slot",
+"guide": "live-ground-slot",
+"tour": [
+"deep_slot"
+],
+"pccheck": [
+"motion.slot"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Deep slot"
 },
 {
 "id": "motion.wading",

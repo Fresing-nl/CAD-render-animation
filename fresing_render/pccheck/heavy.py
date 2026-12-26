@@ -2367,3 +2367,79 @@ def heavy_soil(ctx):
     _memory(ctx)
     return (f"a drag step costs the ground {np.median(steps):.0f} ms; {got['pictures']} pictures worked out in {made:.1f} s; "
             f"a picture {on:.0f} ms with it, {off:.0f} ms without")
+
+
+@line("heavy.slot", "Big machine: a slot 10 m deep dug beside it", "next", (H,), requires=("heavy.import",), expected=60,
+      what="Task 0920: a plain block 0.6 m wide and 12 m high beside the 3,000-part machine goes 10 m into the ground and 30 m along, "
+           "ticked Digs a narrow slot; its film worked out and played. Then the same film without the tick, 1 m deep, as Live ground "
+           "did before, and with the ground switched off",
+      shows="What a picture costs with a slot 10 m deep and with an ordinary shallow furrow, and how long the film takes to be worked "
+            "out. The slot may cost at most 10 ms a picture more on a PC as quick as the test machine",
+      not_shown="What the graphics card draws (the check runs without a window)")
+def heavy_slot(ctx):
+    import bpy
+    import numpy as np
+
+    from ..blender import logic, ops_soil, remove, soil
+    scene = ctx.scene_of("heavy.import")
+    s = scene.fresing.soil
+    lo, hi = logic.cached_bounds(scene)
+    first, span = scene.frame_start, (scene.frame_start, scene.frame_end)
+    was, built = (s.place, s.level, s.show), scene.fresing.anim_baked
+    x0, y0, n = float(lo[0]), float(hi[1]) + 12.0, 240
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x0, y0, 8.0))
+    ob = bpy.context.object
+    ob.name, ob.scale = "Slot block", (1.2, 0.6, 12.0)
+
+    def film(deep):
+        ob.animation_data_clear()
+        for f, x, z in ((0, 0.0, 0.5), (60, 0.0, -deep), (n, 30.0, -deep)):
+            ob.location = (x0 + x, y0, z + 6.0)
+            ob.keyframe_insert("location", frame=first + f)
+        soil.changed(scene)
+        t0 = time.perf_counter()
+        soil.prepare(scene)
+        made = time.perf_counter() - t0
+        play()
+        return made, play()
+
+    def play():
+        out = []
+        for f in range(first + 140, first + 200):
+            t0 = time.perf_counter()
+            scene.frame_set(f)
+            out.append(1000.0 * (time.perf_counter() - t0))
+        return float(np.median(out))
+    try:
+        scene.frame_end = first + n
+        scene.fresing.anim_baked = "Slot"           # (its keys are the film)
+        s.place, s.show = "BED", True
+        ops_soil.tick(scene, [ob], slot=True)
+        s["level"] = 0.0
+        made, on = film(10.0)
+        run = soil.run_of(scene)
+        deep = -float(np.nanmin(run.sim.f.profile(np.linspace(x0, x0 + 24.0, 200), np.full(200, y0)).bottom))
+        soil.row_of(scene, ob).slot = False
+        made1, plain = film(1.0)
+        s.show = False
+        soil.refresh(scene)
+        off = play()
+    finally:
+        ops_soil.tick(scene, [ob], on=False)
+        remove.remove(scene, [ob])                  # the lines after this one see the machine as it was
+        s.place, s.show = was[0], was[2]
+        s["level"] = was[1]
+        scene.fresing.anim_baked = built
+        scene.frame_start, scene.frame_end = span
+        scene.frame_set(first)
+        soil.refresh(scene)
+        _update()
+    ctx.metric("picture with a slot 10 m deep", on, "ms")
+    ctx.metric("picture with a furrow 1 m deep", plain, "ms")
+    ctx.metric("picture without the ground", off, "ms")
+    ctx.metric("slot worked out", made, "s")
+    _check(abs(deep - 10.0) < 0.01, f"the slot is {deep:.2f} m deep, not 10 m")
+    _check(on < plain + 40.0, f"a picture takes {on:.0f} ms with the slot, {plain:.0f} ms with a plain furrow: too slow")
+    _memory(ctx)
+    return (f"a picture takes {on:.0f} ms with a slot 10 m deep, {plain:.0f} ms with a furrow 1 m deep, {off:.0f} ms without the ground; "
+            f"{n} pictures worked out in {made:.1f} s ({made1:.1f} s without the slot)")

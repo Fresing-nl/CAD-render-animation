@@ -120,9 +120,9 @@ class FRESING_PT_soil(_Panel, bpy.types.Panel):
         box.prop(it, "slot", icon="CHECKBOX_HLT" if it.slot else "CHECKBOX_DEHLT")
         col = split_props(box)
         col.enabled = it.slot
-        units_fields.prop(col, it, "slot_width", "Width (0: the part's own)")
-        units_fields.prop(col, it, "slot_hold", "Stays open behind it for")
-        units_fields.prop(col, it, "slot_within", "Falls shut within")
+        units_fields.prop(col, it, "slot_width", "Width")
+        units_fields.prop(col, it, "slot_hold", "Open behind")
+        units_fields.prop(col, it, "slot_within", "Shuts within")
         col.prop(it, "slot_own")
         sub = col.row(align=True)
         sub.enabled = not it.slot_own
