@@ -136,9 +136,7 @@ def inside(m, c, v):
     """Seat, the two sticks on their consoles, the lap bar, pedals, the panels in the upper corners."""
     L, out = c.k, []
     xs, z = c.x0 + .47, c.zf + .43
-    with X.level("near" if K.close() else K.DETAIL[0]):
-        pass
-    seat(m, xs, 0, z, .86)
+    seat(m, xs, 0, z, 1.0 if c.w > .44 else .9)
     out.append(X.slab("SEAT BOX", "blackpaint", [(c.x0 + .02, c.zf), (xs + .20, c.zf), (xs + .24, z - .20), (c.x0 + .02, z - .20)], SIDE, -c.w + .07, c.w - .07, 0))
     zc = max(z + .13, c.z0 + .09)
     for s in BOTH:                                                    # consoles beside the seat, each with its stick in front
@@ -167,14 +165,14 @@ def inside(m, c, v):
             y = s * (c.w - .066)
             P = [(c.front(za) - .030, y, za), (c.front(za) - .030, y - s * .045, za + .02), (c.front(zb) - .030, y - s * .045, zb - .02), (c.front(zb) - .030, y, zb)]
             from ..machines import bent
-            out.append(tube("GRAB RAIL", "blackpaint", bent(P, .02, pick(5, 1, 1)), .010, pick(10, 5, 3)))
+            out.append(tube("GRAB RAIL", "blackpaint", bent(P, .02, pick(6, 4, 1)), .010, pick(10, 6, 3)))
     # the bar over the lap: on two hinges beside the seat's back, it comes down with a pad in the middle
     p = (c.x0 + .30, z + .40)
     y = c.w - .085
     e = (xs + .27, z + .235)
     from ..machines import bent
     P = [(p[0], y, p[1]), (p[0] + .14, y, p[1] - .015), (e[0] - .16, y, e[1] + .02), (e[0], y - .05, e[1]), (e[0], -y + .05, e[1]), (e[0] - .16, -y, e[1] + .02), (p[0] + .14, -y, p[1] - .015), (p[0], -y, p[1])]
-    lap = [tube("LAP BAR", "signal", bent(P, .055, pick(6, 2, 1)) if X.near() else P, .0145, pick(14, 6, 3))]
+    lap = [tube("LAP BAR", "signal", bent(P, .055, pick(7, 6, 1)) if X.near() else P, .0145, pick(14, 7, 3))]
     if X.near():
         lap.append(tube("LAP BAR PAD", "vinyl", [(e[0], -.17, e[1]), (e[0], .17, e[1])], .030, pick(18, 8, 4)))
         out += [X.boss("LAP BAR HINGE", (p[0], s * (y + .012), p[1]), .022, .034, mat="blackpaint")[0] for s in BOTH]

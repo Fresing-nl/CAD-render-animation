@@ -100,7 +100,9 @@ def rig(v, base) -> Rig:
     at = lambda q, s: (q[0], s * y, q[2])                             # noqa: E731
     rams = [Ram(f"raise_{t}", f"Lifting cylinder, {t}", (base, at(P(G), s)), ("arms", at(P(H), s)), .040 * k) for s, t in ((1, "left"), (-1, "right"))]
     rams += [Ram(f"tip_{t}", f"Tipping cylinder, {t}", ("arms", at(P(KNEE), s)), ("bucket", at(lever, s)), .033 * k) for s, t in ((1, "left"), (-1, "right"))]
-    lines = []
+    # two hoses from the engine's side over the rear pins to the pipes along each arm
+    lines = [hose(f"arm_hose_{t}_{i + 1}", f"Hose to the arms, {t}", base, (base, P((-1.47 - .05 * i, 1.215), s * (g.hb - (.075 + .03 * i) * k))), (0, 0, 1), ("arms", P((-1.16, 1.33 + .016 - .032 * i), s * (y - g.t - .014 * k))), (-1, 0, .25), .0105 * k, 1.06)
+             for s, t in ((1, "left"), (-1, "right")) for i in range(2)]
     puts.append(Put("skid_feet", {"sizes": (round(k, 4), straight, round(v.deck, 4)), "wide": round(2 * y, 4), "thick": round(g.hb, 4)}, base, (v.arm[0] - C[0] * k, 0.0, 0.0), "arm"))
     top = angle_for(v, v.height)
     moves = [Move("raise", "Arms up", 0.0, round(top, 1), "°", .5, round(angle_for(v, .26 * k), 1)), MOVES[1]]
@@ -118,13 +120,19 @@ def outline(rear, low, n) -> np.ndarray:
     return rounded(P, [.092, .5, 1.6, .9, .16, .7, .076, .076, .8, .6, .115, .5, 1.8, .6, .092], n)
 
 
+def eye(name, at, q, r, high, mat="body"):
+    """The collar round a pin's hole on a plate that looks to ``q``."""
+    e = .003 if K.close() else 0
+    return X.turned(name, mat, [(0, -.002), (r, -.002), (r, high - e), *([(r - e, high)] if e else []), (0, high)], pick(34, 12, 6)).moved(np.diag([1.0, q, 1.0 * q]), at)
+
+
 @drawn
 def arm(v):
     """One arm, its middle at y = 0, its rear pin at 0: two cheeks with a plate all round between them, open in front where the tipping cylinder lies."""
     (k, low, straight), s = v.sizes, v.side
     rear = REAR if straight else C
     M = lambda q: (np.asarray(q, float) - rear) * k                   # noqa: E731
-    o = M(outline(rear, low, pick(12, 5, 1)))
+    o = M(outline(rear, low, pick(9, 4, 1)))
     t, e = .060 * k, .011 * k
     if not X.near():
         m = Model([X.slab("LIFT ARM", "body", o, SIDE, -t, t, 0)])
@@ -134,24 +142,24 @@ def arm(v):
     c = cross(o)
     ring = c.offset(-.012 * k, X.m3.JoinType.Round, 2.0, 24) - c.offset(-.022 * k, X.m3.JoinType.Round, 2.0, 24)
     ring = ring - cross(M([(.43, 1.12), (.47, .42), (.575, .30), (.55, 0), (.90, -.1), (.90, 1.12)])) - cross(M([(rear[0] - .3, 0), (rear[0] + .02, 0), (rear[0] + .02, 2), (rear[0] - .3, 2)]))
-    for q in ring.simplify(.0004).decompose() if hasattr(ring, "decompose") else [ring]:
+    for q in ring.simplify(pick(.0012, .005, .01)).decompose():
         out.append(K.sheet("LIFT ARM WEB", "body", q, SIDE, -t + e - .002, t - e + .002, 0))
     z, p = low, lambda a, b: (float(M((a, b))[0]), 0.0, float(M((a, b))[1]))
     for (a, b), r in (((rear[0], rear[1]), .066), ((PIN, z), .058)):  # the eyes, their collars proud of the cheeks
         for q in BOTH:
             x, _y, zz = p(a, b)
-            out += X.boss("ARM EYE", (x, q * (t + .002 * k), zz), .009 * k, r * k)
+            out.append(eye("ARM EYE", (x, q * t, zz), q, r * k, .010 * k))
     out += X.pin("ARM PIN", p(*rear), t + (.018 if straight else .038) * k, .032 * k, s, 70, side=(s,)) + X.pin("BUCKET PIN", p(PIN, z), t + .022 * k, .029 * k, s, 150, side=(s,))
-    out += X.pin("CYLINDER PIN", p(*KNEE), t + .014 * k, .022 * k, s, 60, side=(s,))
+    out += X.pin("CYLINDER PIN", p(*KNEE), t + .014 * k, .022 * k, 0, 60, side=(s,))
     # the lifting cylinder's pin hangs under the arm between two ears
     x, _y, zz = p(*H)
-    ear = rounded(M([(H[0] - .115, 1.20), (H[0] - .048, H[1] - .046), (H[0] + .048, H[1] - .046), (H[0] + .115, 1.18)]), [.01, .046 * k, .046 * k, .01], pick(6, 3, 1))
+    ear = rounded(M([(H[0] - .115, 1.20), (H[0] - .048, H[1] - .046), (H[0] + .048, H[1] - .046), (H[0] + .115, 1.18)]), [.01, .046 * k, .046 * k, .01], pick(10, 3, 1))
     for q in BOTH:
         out.append(X.slab("CYLINDER EAR", "body", ear, SIDE, *sorted((q * (t - e - .011 * k), q * (t - e + .001))), 0))
-    out += X.pin("CYLINDER PIN", (x, 0, zz), t + .012 * k, .024 * k, s, -90, side=(s,))
+    out += X.pin("CYLINDER PIN", (x, 0, zz), t + .012 * k, .024 * k, 0, -90, side=(s,))
     if straight:                                                    # the bar's eye on the inner side
         x, _y, zz = p(*D)
-        out.append(X.slab("LINK EAR", "body", rounded(M([(D[0] - .12, 1.30), (D[0] - .055, D[1] - .055), (D[0] + .055, D[1] - .055), (D[0] + .13, 1.28)]), [.02, .052 * k, .052 * k, .02], pick(6, 3, 1)), SIDE, *sorted((-s * (t - e), -s * (t + .006 * k))), pick(.003, 0, 0), seg=1))
+        out.append(X.slab("LINK EAR", "body", rounded(M([(D[0] - .12, 1.30), (D[0] - .055, D[1] - .055), (D[0] + .055, D[1] - .055), (D[0] + .13, 1.28)]), [.02, .052 * k, .052 * k, .02], pick(11, 4, 1)), SIDE, *sorted((-s * (t - e), -s * (t + .006 * k))), pick(.003, 0, 0), seg=1))
         out += X.pin("LINK PIN", (x, -s * .078 * k, zz), .030 * k, .024 * k, -s, 90, side=(-s,))
     # pipes along the inner side in their clamps, up to the couplings on the left arm's knee and the tipping cylinder
     y = -s * (t + .014 * k)
@@ -168,13 +176,13 @@ def arm(v):
         for i, m in enumerate(("zinc", "zinc", "brass")):
             yy = (i - 1) * .036 * k
             c_ = [(0, 0), (.0145 * k, 0), (.0145 * k, .030 * k), (.0115 * k, .034 * k), (.0115 * k, .052 * k), (0, .052 * k)]
-            out.append(X.revolve("COUPLING", m, [(a, b) for a, b in c_[::-1]], pick(16, 7, 5), "z").moved(X.laying((1, 0, .35)), (x + .050 * k, yy, zz + .012 * k)))
+            out.append(X.revolve("COUPLING", m, [(a, b) for a, b in c_[::-1]], pick(16, 5, 5), "z").moved(X.laying((1, 0, .35)), (x + .050 * k, yy, zz + .012 * k)))
             out += few(X.revolve("COUPLING CAP", "gasred" if i < 2 else "plastic", [(0, .012 * k), (.0145 * k, .012 * k), (.0150 * k, 0), (0, 0)], 14, "z").moved(X.laying((1, 0, .35)), (x + .050 * k + .049 * k, yy, zz + .030 * k)))
     # tipping cylinder's hoses over the knee
     for i in BOTH:
         q = [(.27, 1.115 - .016 * i), (.33, 1.125 - .016 * i), (.385, 1.03 - .02 * i), (.425, .95 - .05 * i)]
         L = K.through([(float(M(a)[0]), y * (1 if j < 3 else .55), float(M(a)[1])) for j, a in enumerate(q)], pick(.012, .05, 1) * k)
-        out += few(tube("HOSE", "hose", L, .0085 * k, 9))
+        out += few(tube("HOSE", "hose", L, .0085 * k, 7))
     if v.klass:                                                        # what it is called, large on its outer side
         x, _y, zz = p(-.66, 1.222)
         q = X.bold(v.klass, .098 * k)
@@ -281,7 +289,7 @@ def feet(v):
     r = (.046 if straight else .056) * k
     for s in BOTH:
         for q in BOTH:
-            out.append(X.turned("TOWER EYE", "body", [(0, -.002), (r, -.002), (r, .008 * k), (r - .003, .011 * k), (0, .011 * k)], pick(34, 12, 6)).moved(np.diag([1.0, q, 1.0 * q]), (x, s * y + q * .104 * k, z)))
+            out.append(eye("TOWER EYE", (x, s * y + q * .104 * k, z), q, r, .011 * k))
         out += X.pin("TOWER PIN", (x, s * y, z), .121 * k, .028 * k, s, 120, side=(s,)) if not straight else [X.pin("TOWER PIN", (x, s * y + q * .101 * k, z), .019 * k, .027 * k, 0, 120, side=(q,)) for q in BOTH]
         if straight:
             xb, zb = np.array(B) * k

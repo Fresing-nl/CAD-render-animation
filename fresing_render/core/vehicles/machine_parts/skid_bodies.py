@@ -12,7 +12,7 @@ from ..kit import FRONT, SIDE, TOP, rbox, solid
 from ._kit import Bench, Body
 from .bodies import SIZES
 from .loader_bodies import louvres
-from .skid_arms import C, G, geo
+from .skid_arms import C, G, eye, geo
 
 
 @dataclass(frozen=True)
@@ -46,6 +46,9 @@ def tub(b, v, g, look, x0, x1):
     zf = v.floor
     b.add(rbox("BELLY", "chassis", (xn - .09 - xb - .10, 2 * w, .012), ((xn - .09 + xb + .10) / 2, 0, u + .008), 0, 0), rbox("CAB FLOOR", "chassis", (xn - .04 - x0, 2 * w, .010), ((xn - .04 + x0) / 2, 0, zf - .006), 0, 0),
           rbox("BULKHEAD", "chassis", (.012, 2 * w, z1 - u - .02), (x0 - .01, 0, (z1 + u) / 2), 0, 0))
+    c = v.room[1] / 2 - .034
+    for s in BOTH:                                                    # the ledge the cage stands on
+        b.add(X.slab("BODY LEDGE", "body", [(x0 - .03, s * c), (x1 + .015, s * c), (x1 + .015, s * (hb - .003)), (x0 - .03, s * (hb - .003))], TOP, z1 - .016, z1 - .004, 0))
     # the front: its plate, the bent sill one steps on
     b.add(X.slab("FRONT PLATE", "body", rounded([(xn - .10, u + .004), (xn - .006, u + .102), (xn - .006, zs - .010), (xn - .020, zs), (xn - .115, zs), (xn - .115, zs - .012), (xn - .020, zs - .012), (xn - .020, u + .106), (xn - .108, u + .014)], [0, .045, .012, .010, 0, 0, 0, .04, 0], pick(5, 2, 1)), SIDE, -w, w, 0))
     if X.near():
@@ -111,7 +114,7 @@ def hood(b, v, g, look, x0, zh):
         out += [rbox("GRILLE", "blackpaint", (L, .014, .012), (0, y, -.007), 0, 0) for y in np.linspace(-w, w, pick(7, 4, 2))[1:-1]]
         b.add(*[p.moved(R_, at) for p in out])
         # the exhaust's end in the corner
-        b.add(tube("EXHAUST", "steel", K.through([(a - .09 * k, w - .09 * k, zm(a) - .03), (a - .09 * k, w - .09 * k, zm(a) + .045), (a - .125 * k, w - .09 * k, zm(a) + .085)], pick(.01, .05, 1)), .030 * k, pick(18, 8, 4)))
+        b.add(tube("EXHAUST", "steel", K.through([(a - .09 * k, w - .09 * k, zm(a) - .03), (a - .09 * k, w - .09 * k, zm(a) + .045), (a - .125 * k, w - .09 * k, zm(a) + .085)], pick(.01, .02, 1)), .030 * k, pick(18, 8, 4)))
         b.add(*few(tube("EXHAUST", "dark", [(a - .124 * k, w - .09 * k, zm(a) + .084), (a - .128 * k, w - .09 * k, zm(a) + .0882)], .025 * k, 14)))
     return zr
 
@@ -185,7 +188,7 @@ def towers(b, v, g, look):
                 out = s * g.y + q * tb
                 x, z = S(G)
                 w, r = (x, out, z), .042
-                b.add(*few(X.turned("TOWER EYE", "body", [(0, -.002), (r * k, -.002), (r * k, .006 * k), (r * k - .003, .009 * k), (0, .009 * k)], 34).moved(np.diag([1.0, q, 1.0 * q]), w)))
+                b.add(*few(eye("TOWER EYE", w, q, r * k, .009 * k)))
         # its back: one bent sheet from the bumper over the top
         c = cross(ro)
         ring = (c.offset(-.004, m3.JoinType.Round, 2.0, 24) - c.offset(-.016 * k, m3.JoinType.Round, 2.0, 24)) ^ cross([(back - 1, zb - 1), (back + .035 * k, zb - 1), (back + .035 * k, zt - .10 * k), (S((-1.60, 0))[0], zt - .05 * k), (S((-1.60, 0))[0], zt + 1), (back - 1, zt + 1)])
