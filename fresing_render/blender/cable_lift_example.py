@@ -108,7 +108,7 @@ def test_check(scene, frames: int = 24) -> dict:
             scene.frame_set(int(f))
             bpy.context.view_layer.update()
             hook = np.array(lifting.hook_world(scene, crane))
-            legs = [o for o in cable_lift.gear_of(scene) if not o.hide_render and "grip " not in o.name.replace("grip rope", "")]
+            legs = [o for o in cable_lift.gear_of(scene) if not o.hide_render and "grip " not in o.name.replace("grip rope", "") and "cable end" not in o.name]
             out["off"] = max([out["off"], *(float(np.linalg.norm(np.array(o.matrix_world.translation) - hook)) for o in legs)])
         for r in item.rows:
             it = paths.find(scene, r.name)

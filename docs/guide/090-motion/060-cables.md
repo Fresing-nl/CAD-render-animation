@@ -467,6 +467,9 @@ the machine's own cable and goes into the ground when the machine drives.
 
 - The rack stands best **along** the machine, with the middle of its cables beside the quadrants. The app says it when a cable is taken
   before or behind the rack, when two cables cross, or when the crane cannot reach.
+- A cable lies straight on the rack. What sticks out past the last support goes on straight and sags by its own weight: the longer it is
+  and the thinner the cable, the more. A rack that reaches to about half a metre before the cable's end looks best.
+- The cable goes straight up until its loose end is off the rack, then over the machine. The loose end hangs and swings a little.
 - The machine must stand still until the last cable lies. Else that cable is shown as it lies, and the app says why. On a ship that
   moves with the sea a cable cannot be lifted over: switch Vessel motion off.
 - A cable is lifted once in a film: a second step for the same cable is named.
@@ -474,7 +477,7 @@ the machine's own cable and goes into the ground when the machine drives.
 - A cable that bends too tight while it hangs, or is held by something on its way, is named with the frame: use two slings, more height or
   more time.
 - **Lies behind** of the guide is set to 0: before they are lifted over, no cable lies in the ground yet.
-- The slings are not on the [3D page](#web3d); the cables and the crane are.
+- The slings and the caps on the cables' ends are not on the [3D page](#web3d); the cables and the crane are.
 - It looks right; it is no calculation of forces. Whether the crane may lift it is in [Lifting](#lifting).
 
 <a id="into-the-sea"></a>

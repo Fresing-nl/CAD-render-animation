@@ -234,10 +234,10 @@ def groove(wheel, cable_radius: float, width: float | None = None, rim: float | 
     return out
 
 
-def way(start, end, top: float, pictures: int) -> np.ndarray:
+def way(start, end, top: float, pictures: int, first: float = 0.0) -> np.ndarray:
     """A crane's way for a held point (pictures, 3): up from ``start``, over at height ``top`` and down to ``end``,
     soft at both ends, the corners rounded (it already goes over while it still goes up). ``top`` is raised to the
-    higher of the two."""
+    higher of the two. ``first``: it goes straight up at least this far before it goes over (as far as ``top`` lets it)."""
     a, b = np.asarray(start, dtype=float), np.asarray(end, dtype=float)
     top = max(float(top), a[2], b[2])
     up, over, down = top - a[2], float(np.hypot(*(b - a)[:2])), top - b[2]
@@ -250,7 +250,10 @@ def way(start, end, top: float, pictures: int) -> np.ndarray:
         return x * x * (3.0 - 2.0 * x)
     mix = 0.3 * min(up, over), 0.3 * min(over, down)
     rise, fall = leg(0.0, up + mix[0]), leg(up + over - mix[1], total)
-    across = leg(up - mix[0], up + over + mix[1])
+    begin = up - mix[0]
+    if first > 0.0 and up > 0.0:                                # (where the rise, x * x * (3 - 2 x), has come that far)
+        begin = max(begin, min((0.5 - math.sin(math.asin(1.0 - 2.0 * min(first / up, 1.0)) / 3.0)) * (up + mix[0]), up))
+    across = leg(begin, up + over + mix[1])
     out = a + across[:, None] * (b - a)
     out[:, 2] = a[2] + rise * up - fall * down
     return out
@@ -381,14 +384,15 @@ class Film:
     ``ends``: "lying" or "fixed" for the start and the end of the line (fixed: place and direction stay).
     ``over``: the path the cable lies on in the end: a ``core/paths.Path`` or a line of points; ``over_at``: the metre
     of that path where the first lift's point comes to lie (default: the place nearest to where it lets go);
-    ``turn``: the path runs against the cable (default: found out).
+    ``turn``: the path runs against the cable (default: found out). ``drawn``: up to this metre the start's bends are the cable's own;
+    after it only its weight bends it (default: all of them are its own).
 
     ``points(k)``, ``work(k, budget)``, ``run()``; ``s`` = the metre of every node; ``fine(k)`` = drawn smoothly.
     Raises ``ValueError`` with a sentence for the user when the input makes no film."""
 
     def __init__(self, start, radius: float, supports, lifts, *, stiff: float | None = None, min_radius: float = 0.0,
                  ends=("lying", "lying"), over=None, over_at: float | None = None, turn: bool | None = None,
-                 most: int = MOST):
+                 most: int = MOST, drawn: float | None = None):
         line = _line(start, "The cable's line to start from")
         if len(line) < 2:
             raise ValueError("The cable has no line to start from")
@@ -437,7 +441,10 @@ class Film:
         self._setup()
         self._aim(path, over_at, turn)
         self._funnel()
-        zero = _State(self.x0.copy(), np.zeros((self.n - 1, self.S, 3)), self._curve(self.x0), np.zeros(self.n - 1),
+        own = self._curve(self.x0)
+        if drawn is not None:
+            own[self.s > float(drawn)] = 0.0
+        zero = _State(self.x0.copy(), np.zeros((self.n - 1, self.S, 3)), own, np.zeros(self.n - 1),
                       np.zeros(self.n - 1, dtype=bool), np.zeros((self.n, 3)))
         self._done, self._settles = [], False
         self._keep(zero.x)
@@ -928,13 +935,21 @@ class Film:
             # what is for the quadrant comes from where the hook comes from, over the rims
             rise = ABOVE * left * min(max(2.0 - 2.0 * left / max(self.last_way, 1e-9), 0.0), 1.0)
             over, room = y + rise * self.above, room - rise * self.with_hook
-            shift = np.zeros(n)                                  # sideways: with the hook, not yet over the groove
+            shift, behind = np.zeros(n), np.zeros(n)             # sideways: with the hook, not yet over the groove
             pinned = {i: p - y[i] for i, p in pins if aim[i]}
             marks = sorted(pinned)
             if marks:
                 hook = np.array([pinned[i] for i in marks])
-                shift = self.with_hook * (_along(hook, self.s[marks], self.s) * self.across).sum(axis=1)
-            beside = GIVE * np.maximum(left - self.early, 0.0) + 0.3 * r
+                aside = (_along(hook, self.s[marks], self.s) * self.across).sum(axis=1)
+                shift = self.with_hook * aside
+                at_first = np.array([lf.way[lf.take] - y[lf.node] for lf in self.lifts if lf.node in pinned])
+                nodes = np.array([lf.node for lf in self.lifts if lf.node in pinned])
+                at_first = at_first[np.argsort(nodes, kind="stable")]
+                began = (_along(at_first, self.s[marks], self.s) * self.across).sum(axis=1) if len(nodes) == len(marks) else 0.0 * aside
+                to_go = np.where(np.abs(began) > 0.05, np.clip(aside / np.where(np.abs(began) > 0.05, began, 1.0), 0.0, 1.0), 0.0)
+                behind = np.abs(((self.x0 - y) * self.across).sum(axis=1) * to_go - shift)
+            # (and never sooner there than the hook: what lies on the rack stays on it until it is lifted off)
+            beside = np.maximum(GIVE * np.maximum(left - self.early, 0.0), behind) + 0.3 * r
             off = np.sqrt(((x0 - y) ** 2).sum(axis=1))           # (the last bit, for what is all but there: exactly)
             firmly = HARD * (1.0 + 49.0 * max(1.0 - left / 0.2, 0.0) * np.clip(2.0 - off / OFF, 0.0, 1.0))
             both = aim[1:] & aim[:-1]

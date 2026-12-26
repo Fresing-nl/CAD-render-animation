@@ -3,7 +3,7 @@
     python tools/make_test_cable_rack.py out.step     TEST.CABLE RACK   (tests/data/test_cable_rack.step, a copy in
                                                       fresing_render/data/)
 
-Four trestles in a row, open on top, with pegs that keep three straight cables apart. Millimetres, Z up; it is drawn where it
+Five trestles in a row, open on top, with pegs that keep three straight cables apart. Millimetres, Z up; it is drawn where it
 stands beside the machine of test_ground_cables.step, on that machine's right side, the cables along X.
 
   RACK FRAME        the trestles on two ground beams, one solid
@@ -20,9 +20,9 @@ from fresing_render.demo_model import geom as G  # noqa: E402
 
 ROOT = "TEST.CABLE RACK"
 GREEN, BLACK, RED = (0.12, 0.36, 0.30), (0.05, 0.05, 0.06), (0.62, 0.12, 0.08)
-X0, LONG = 0.0, 7000.0
+X0, LONG = -1950.0, 8950.0
 TOP = 1000.0                                                # the trestles' top
-TRESTLES = (400.0, 2466.0, 4533.0, 6600.0)
+TRESTLES = (-1400.0, 600.0, 2600.0, 4600.0, 6600.0)
 LANES = ((-4100.0, 120.0), (-4600.0, 60.0), (-5100.0, 120.0))
 PEGS = (-3800.0, -4350.0, -4850.0, -5400.0)
 

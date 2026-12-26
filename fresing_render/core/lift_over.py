@@ -30,6 +30,12 @@ SLEW = 26.0                             # degrees a second: no crane turns faste
 CALM = 0.06                             # s: a loose end that jumps off an edge does it softly
 BESIDE = 0.5                            # m: so far along the cable it gives way where it is pushed out of something
 BRIEF = 0.2                             # s: a loose end that drops off a rack may kink for a picture or two; nobody sees it
+LOOSE = 2.0                             # … this many times as softly towards its very end
+HANGS = 0.9                             # a loose end behind the last sling hangs at most this share of its length below it
+CLEAR = 1.0                             # m: a loose end swings freely this far off everything, and less the nearer it comes
+MOST_SWAY = 0.4                         # m: … and never farther than this
+SWAY = 1.2                              # a hanging cable's own swing: this x the root of g / its length (radians a second)
+DAMPED = 0.22                           # … and how fast it dies down (1: no swing at all)
 CHAMFER = 2.0                           # how much a rack's upright side leads up (2: as a slope of about 60 degrees)
 LANE = 10.0                             # m of its lane on the ground before the S that are worked out with it
 STEP = 0.1                              # m between the points of a start line
@@ -66,6 +72,18 @@ def at(points, s, m):
 def _unit(v):
     v = np.asarray(v, float)
     return v / max(float(np.linalg.norm(v)), 1e-12)
+
+
+def _unit_rows(v):
+    return v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-12)
+
+
+def _spread(raw, wide: float):
+    """The pictures ``raw`` (F, …), every one mixed with its neighbours over about ``wide`` pictures."""
+    n = max(int(math.ceil(2.5 * wide)), 1)
+    w = np.exp(-0.5 * (np.arange(-n, n + 1) / max(wide, 1e-6)) ** 2)
+    padded = np.concatenate([np.repeat(raw[:1], n, axis=0), raw, np.repeat(raw[-1:], n, axis=0)])
+    return sum(x * padded[i:i + len(raw)] for i, x in enumerate(w / w.sum()))
 
 
 # ------------------------------------------------------------------------------------------------- the ground, read once
@@ -146,12 +164,33 @@ class Start:
     hold: float                         # the piece's metre that comes to lie on top of the quadrant
     rack: tuple                         # (from, to): its metres that lie on the rack
     lane: float = 0.0                   # its first metres lie in its lane at the start and at the end
+    drawn: float = math.inf             # up to this metre its bends are its own; after it only its weight bends it
 
 
 def _hermite(p0, t0, p1, t1, n: int):
     t = np.linspace(0.0, 1.0, n)[:, None]
     return ((2 * t ** 3 - 3 * t ** 2 + 1) * p0 + (t ** 3 - 2 * t ** 2 + t) * t0 + (3 * t ** 2 - 2 * t ** 3) * p1
             + (t ** 3 - t ** 2) * t1)
+
+
+def sag(x, high: float, long_: float, soft: float):
+    """How far a cable hangs down at ``x`` metres past its last support, there still level: by its weight and its bending stiffness
+    alone (``soft`` = stiffness / weight of a metre, m³; a beam). ``high``: how far the ground is below it; ``long_``: how much
+    sticks out (inf: it goes on over the ground)."""
+    x, high = np.asarray(x, float), max(float(high), 0.0)
+    down = touch(high, soft)                                # from here on it would lie on the ground
+    L = min(float(long_), down)
+    if L < 1e-6:
+        return np.full(x.shape, high)
+    push = 3.0 * max(L ** 4 / 8.0 - high * soft, 0.0) / L ** 3                    # its end stands on the ground
+    x_ = np.clip(x, 0.0, L)
+    got = x_ * x_ * ((x_ * x_ - 4.0 * L * x_ + 6.0 * L * L) / 24.0 - push * (3.0 * L - x_) / 6.0) / soft
+    return np.minimum(np.where(x > L, high, got) if long_ >= down else got, high)
+
+
+def touch(high: float, soft: float) -> float:
+    """Metres past its last support at which a cable comes to lie on the ground ``high`` metres below."""
+    return (72.0 * max(float(high), 0.0) * soft) ** 0.25
 
 
 def top_metre(path, s, centre, radius: float) -> float:
@@ -162,11 +201,12 @@ def top_metre(path, s, centre, radius: float) -> float:
 
 
 def start(path, s, end: float, hold: float, rack, radius: float, bend: float, ground, name: str = "The cable",
-          soft: float = 0.0) -> Start:
+          soft: float = 0.0, stout: float = 0.0) -> Start:
     """How the cable lies before it is lifted. ``path`` (n, 3) and its metres ``s``: how it will lie, from its end before the
     machine to its other end; ``end``: up to this metre it is lifted; ``hold``: the metre on top of the quadrant; ``rack`` (k, 3): its
-    middle line on the rack, either way round. ``soft``: the S on the ground is at least this wide (the widest bend of all the
-    cables, so that they lie beside each other in it). Raises ``LiftError``."""
+    middle line on the rack from its first to its last support, either way round: past them it hangs by its weight. ``soft``: the S on the ground is at least this wide (the widest bend of all the
+    cables, so that they lie beside each other in it), and begins where a cable of the radius ``stout`` (the thickest of them) comes to
+    lie on the ground. Raises ``LiftError``."""
     path, s = np.asarray(path, float), np.asarray(s, float)
     rack = np.asarray(rack, float).reshape(-1, 3)
     if len(rack) < 2 or float(np.linalg.norm(rack[-1] - rack[0])) < 0.2:
@@ -183,39 +223,45 @@ def start(path, s, end: float, hold: float, rack, radius: float, bend: float, gr
         raise LiftError(f"{name} lies across the machine's way on the rack: turn the rack along the machine.")
     t0, t1 = (_unit((b - a) * (1.0, 1.0, 0.0)) for a, b in ((rack[0], rack[1]), (rack[-2], rack[-1])))
 
-    def ramp(p, way):
-        """Metres it needs from the rack's height down to the ground in the direction ``way``."""
-        n = 0.5
-        for _ in range(4):
+    own = (40.0 * radius) ** 3                              # (its stiffness, as ``cable_lift.Film`` takes it)
+
+    def leaves(p, way):
+        """(metres to where it lies on the ground, how high it is over that, its stiffness) past a support in the direction ``way``."""
+        n = 2.0
+        for _ in range(6):
             q = p + n * way
             h = max(float(p[2] - ground(q[0], q[1]) - radius), 0.0)
-            n = math.sqrt(6.0 * h * R) + 0.3
-        return n
-    n0, n1 = ramp(rack[0], -t0), ramp(rack[-1], t1)
-    q0 = rack[0] - n0 * t0
+            stiff = max(own, 2.0 * h * R * R)               # (no sharper than it may bend where it leaves the support)
+            n = touch(h, stiff)
+        return max(n, 4.0 * STEP), h, stiff
+    (n0, h0, b0), (_n1, h1, b1) = leaves(rack[0], -t0), leaves(rack[-1], t1)
+    run = max(n0, touch(h0, (40.0 * float(stout)) ** 3))
+    q0 = rack[0] - run * t0
     side = float(np.linalg.norm(np.cross(ahead, (at(path, s, leave) - q0) * (1.0, 1.0, 0.0))))
-    room = max(2.6 * math.sqrt(max(side, 0.0) * R), 2.0)
-    for _ in range(24):
-        got = _join(path, s, leave, q0, t0, ahead, room)
-        if got is None:
-            raise LiftError(f"{name} is too short before the machine to come from the rack: give it more metres lying ahead, or put the "
-                            "rack further back.")
-        first, xy = got
-        if float(np.min(CL.bend_radii(np.c_[xy, np.zeros(len(xy))]))) >= R:
+    got = None
+    for wide in (2.0 * R, 1.4 * R, R):                      # (a wide soft S where there is cable enough)
+        got = _wide(path, s, leave, q0, t0, ahead, side, wide)
+        if got is not None:
             break
-        room *= 1.15
-    out = np.concatenate([xy, (q0 + np.linspace(0.0, 1.0, max(int(n0 / STEP), 4))[1:, None] * n0 * t0)[:, :2]])
+    if got is None:
+        raise LiftError(f"{name} is too short before the machine to come from the rack: give it more metres lying ahead, or put the "
+                        "rack further back.")
+    first, xy = got
+    out = np.concatenate([xy, (q0 + np.linspace(0.0, 1.0, max(int(run / STEP), 4))[1:, None] * run * t0)[:, :2]])
     k0 = len(out) - 1
     out = np.concatenate([out, rack[1:, :2]])
     k1 = len(out) - 1
-    far = max(float(end) - first, 1.0) + n1 + 5.0
+    far = max(float(end) - first, 1.0) + 5.0
     out = np.concatenate([out, rack[-1, :2] + np.arange(STEP, far, STEP)[:, None] * t1[:2]])
     flat = CL.metres(np.c_[out, np.zeros(len(out))])
     z = ground(out[:, 0], out[:, 1]) + radius
     m0, m1 = flat[k0], flat[k1]
-    over = np.interp(flat, flat[k0:k1 + 1], np.concatenate([rack[:1, 2], rack[1:, 2]]))
-    w = np.where(flat < m0, smooth((flat - (m0 - n0)) / n0), np.where(flat > m1, smooth((m1 + n1 - flat) / n1), 1.0))
-    line = np.c_[out, z * (1.0 - w) + over * w]
+    lies = float(end) - first - m1                          # what sticks out behind the rack
+    z = np.where(flat < m0 - n0, z, np.maximum(z, np.where(
+        flat < m0, rack[0, 2] - sag(m0 - flat, h0, math.inf, b0), np.where(
+            flat > m1, rack[-1, 2] - sag(flat - m1, h1, max(lies, 0.0), b1),
+            np.interp(flat, flat[k0:k1 + 1], rack[:, 2])))))
+    line = np.c_[out, z]
     lane = min(LANE, max(first - float(s[0]), 0.0))         # (a piece of its lane goes along: pulled, it slides there)
     if lane > STEP:
         first -= lane
@@ -225,7 +271,20 @@ def start(path, s, end: float, hold: float, rack, radius: float, bend: float, gr
     long_ = float(end) - first
     want = np.append(np.arange(0.0, long_ - 0.5 * STEP, STEP), long_)
     sw = np.append(np.arange(first, end - 0.025, 0.05), end)
-    return Start(at(line, m, want), at(path, s, sw), first, float(hold) - first, (float(m[k0]), float(m[k1])), lane)
+    return Start(at(line, m, want), at(path, s, sw), first, float(hold) - first, (float(m[k0]), float(m[k1])), lane,
+                 float(np.interp(m0 - n0, flat, m[-len(flat):])))
+
+
+def _wide(path, s, leave: float, q0, t0, ahead, side: float, R: float):
+    """``_join`` with as much room as an S needs that is nowhere tighter than R; None: the lane is too short for it."""
+    room = max(2.6 * math.sqrt(max(side, 0.0) * R), 2.0)
+    got = None
+    for _ in range(24):
+        got = _join(path, s, leave, q0, t0, ahead, room)
+        if got is None or float(np.min(CL.bend_radii(np.c_[got[1], np.zeros(len(got[1]))]))) >= R:
+            break
+        room *= 1.15
+    return got
 
 
 def _join(path, s, leave: float, q0, t0, ahead, room: float):
@@ -274,6 +333,7 @@ class Turn:
     fetch: float = 0.0                  # s to the cable (0: as long as the way needs)
     lift: float = 0.0                   # s up, over and down (0: the same)
     name: str = "The cable"
+    first: float = 0.0                  # m it goes straight up first: its loose end hangs so far down, and leaves the rack before it goes over
 
 
 @dataclass
@@ -303,7 +363,8 @@ def turn_of(path_start: Start, two: bool, clear: float, name: str = "The cable",
         raise LiftError(f"{name} is held too near its end: pick one sling, or a quadrant further from the guide.")
     p, q = at(st.line, a, m), at(st.over, b, m)
     pick, lay = p.mean(axis=0), q.mean(axis=0)
-    return Turn(pick, lay, p - pick, q - lay, float(st.over[:, 2].max()) + float(clear), fetch, lift, name)
+    return Turn(pick, lay, p - pick, q - lay, float(st.over[:, 2].max()) + float(clear), fetch, lift, name,
+                HANGS * float(a[-1] - m[-1]))
 
 
 def drop(off, leg: float) -> np.ndarray:
@@ -319,9 +380,9 @@ def drop(off, leg: float) -> np.ndarray:
     return h
 
 
-def _go(a, b, top: float, wide: float, n: int):
+def _go(a, b, top: float, wide: float, n: int, first: float = 0.0):
     """(share over, height) of a move from the height a to b over ``wide`` metres in n pictures."""
-    w = CL.way((0.0, 0.0, a), (max(wide, 1e-6), 0.0, b), top, n)
+    w = CL.way((0.0, 0.0, a), (max(wide, 1e-6), 0.0, b), top, n, first)
     return w[:, 0] / max(wide, 1e-6), w[:, 2]
 
 
@@ -430,7 +491,7 @@ def plan(rig, place, now: dict, turns: list, fps: float, leg: float, solve, home
         lift = t.lift if t.lift > 0.0 else round(max((2.0 * t.top - float(t.pick[2] + t.lay[2]) + wide) / LOADED, 6.0), 1)
         times.append((fetch, lift))
         n = max(int(round(lift * fps)), 20)
-        x, mid = _go(float(t.pick[2]), float(t.lay[2]), t.top, wide, n + 1)
+        x, mid = _go(float(t.pick[2]), float(t.lay[2]), t.top, wide, n + 1, t.first)
         hang = drop(t.off0 + x[:, None, None] * (t.off1 - t.off0), leg)
         a = dict(v)
         for k in range(1, n + 1):
@@ -478,6 +539,7 @@ class Lifted:
     start: Start
     lasts: int = 5                      # a fault is said when it lasts this many pictures (``BRIEF`` s)
     calm: float = 1.5                   # pictures: over how many a jerk is spread (``CALM`` s)
+    dt: float = 0.04                    # s from one picture to the next
     _all: np.ndarray | None = None
 
     def points(self, k: int) -> np.ndarray:
@@ -487,11 +549,60 @@ class Lifted:
     def all(self) -> np.ndarray:
         """(F, n, 3): the film's pictures, jerks of a loose end spread over a few of them (it starts and ends at rest, so both stay)."""
         if self._all is None:
-            raw, n = self.film.all(), max(int(math.ceil(2.5 * self.calm)), 1)
-            w = np.exp(-0.5 * (np.arange(-n, n + 1) / max(self.calm, 1e-6)) ** 2)
-            padded = np.concatenate([np.repeat(raw[:1], n, axis=0), raw, np.repeat(raw[-1:], n, axis=0)])
-            self._all = self._clear(raw, sum(x * padded[i:i + len(raw)] for i, x in enumerate(w / w.sum())))
+            raw = self.film.all()
+            soft = _spread(raw, self.calm)
+            if self.film.lifts:                             # (the loose end twice as softly: nothing holds it to a sling)
+                m = self.film.s - max(lf.at for lf in self.film.lifts)
+                q = smooth(m / max(float(m[-1]), 1e-6) * 2.0)[None, :, None]
+                soft = soft * (1.0 - q) + _spread(raw, LOOSE * self.calm) * q
+            soft = self._clear(raw, soft)
+            swung = self._swing(soft)
+            self._all = soft if swung is None else swung
         return self._all
+
+    def _swing(self, line):
+        """The loose end behind the last sling lags and swings a little as the hook goes: the film itself knows no speed. ``line`` stays as
+        it is up to the sling, near anything it could touch, and at both ends of the lift; None: nothing hangs free."""
+        f = self.film
+        if not f.lifts:
+            return None
+        at_, long_ = max(lf.at for lf in f.lifts), float(f.s[-1])
+        take, last = min(lf.take for lf in f.lifts), max(lf.let_go for lf in f.lifts)
+        n = np.flatnonzero(f.s > at_)
+        long_ -= at_
+        if long_ < 0.5 or len(n) < 3:
+            return None
+        tail = line[:, n]
+        gap = np.full(len(line), np.inf)                    # how far the loose end is off everything in every picture
+        pts = tail.reshape(-1, 3)
+        for i in range(len(f.supports)):
+            gap = np.minimum(gap, f._ask(i, pts, f.radius + CLEAR)[0].reshape(len(line), -1).min(axis=1) - f.radius)
+        k = np.arange(len(line))
+        free = smooth(gap / CLEAR) * smooth((k - take) * self.dt) * smooth((last - k) * self.dt / 2.0)
+        w = max(int(0.3 / self.dt), 1)                      # (the least of its neighbours, then softly: never more than there is room)
+        pad = np.pad(free, 2 * w, mode="edge")
+        least = np.array([pad[j - w:j + w + 1].min() for j in range(w, len(pad) - w)])
+        free = np.convolve(least, np.ones(2 * w + 1) / (2 * w + 1), "valid")
+        if free.max() < 0.01:
+            return None
+        own = SWAY * math.sqrt(9.81 / long_)
+        tip, off, speed = tail[:, -1], np.zeros((len(line), 3)), np.zeros(3)
+        push = np.zeros_like(tip)
+        push[1:-1] = (tip[2:] - 2.0 * tip[1:-1] + tip[:-2]) / self.dt ** 2 * (free[1:-1, None] > 0.0)
+        g = np.exp(-0.5 * (np.arange(-3 * w, 3 * w + 1) / float(w)) ** 2)
+        push = np.stack([np.convolve(np.pad(push[:, c], 3 * w), g / g.sum(), "valid") for c in range(3)], axis=1)
+        for j in range(1, len(line)):
+            speed = speed + self.dt * (-push[j - 1] - own * own * off[j - 1] - 2.0 * DAMPED * own * speed)
+            off[j] = off[j - 1] + self.dt * speed
+        off *= (MOST_SWAY / np.sqrt(MOST_SWAY ** 2 + (off * off).sum(axis=1)))[:, None]
+        share = ((f.s[n] - at_) / long_) ** 2                # (level with the cable at the sling: no kink there)
+        moved = tail + (free[:, None] * off)[:, None, :] * share[None, :, None]
+        root = line[:, n[0] - 1:n[0]]
+        way = np.diff(np.concatenate([root, moved], axis=1), axis=1)
+        size = np.linalg.norm(np.diff(np.concatenate([root, tail], axis=1), axis=1), axis=2, keepdims=True)
+        out = line.copy()                                   # (every piece as long as it was)
+        out[:, n] = root + np.cumsum(way / np.maximum(np.linalg.norm(way, axis=2, keepdims=True), 1e-12) * size, axis=1)
+        return out
 
     def _clear(self, raw, soft):
         """``soft`` pushed out of what the film itself stays out of (a softened end cuts the corners it went round)."""
@@ -514,6 +625,19 @@ class Lifted:
             soft[k] += share[np.arange(len(share)), best][:, None] * need[k, j[best]]
         return soft
 
+    def end(self) -> np.ndarray:
+        """(F, 4, 4): the cable's loose end in the film's pictures, x along the cable out of it, z as far up as it can be."""
+        a = self.all()
+        x = _unit_rows(a[:, -1] - a[:, -2])
+        out = np.zeros((len(a), 4, 4))
+        side = np.cross((0.0, 0.0, 1.0), x)
+        n = np.linalg.norm(side, axis=1, keepdims=True)
+        side = np.where(n > 1e-3, side / np.maximum(n, 1e-12), (0.0, 1.0, 0.0))
+        side = _unit_rows(side - (side * x).sum(axis=1, keepdims=True) * x)
+        out[:, :3, 0], out[:, :3, 1], out[:, :3, 2], out[:, :3, 3] = x, side, np.cross(x, side), a[:, -1]
+        out[:, 3, 3] = 1.0
+        return out
+
     @property
     def held(self) -> list:
         return [lf.at for lf in self.film.lifts]
@@ -534,8 +658,8 @@ def film(p: Plan, i: int, turn: Turn, st: Start, radius: float, bend: float, sup
         lifts.append(CL.Lift(way, p.take[i] - first, p.let_go[i] - first, at=m,
                              name="The grip" if len(turn.off0) == 1 else f"Sling {j + 1}"))
     f = CL.Film(st.line, radius, supports, lifts, stiff=stiff, min_radius=WIDER * bend, ends=("lying", "lying"), over=st.over,
-                over_at=lifts[0].at, turn=False)
-    return Lifted(f, first, until, st, max(int(round(BRIEF * fps)), 2), CALM * fps)
+                over_at=lifts[0].at, turn=False, drawn=st.drawn)
+    return Lifted(f, first, until, st, max(int(round(BRIEF * fps)), 2), CALM * fps, 1.0 / fps)
 
 
 def _lasting(v: list, n: int, of) -> list:

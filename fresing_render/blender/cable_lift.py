@@ -38,6 +38,7 @@ SLING_T = 3.0                           # t: the round slings drawn (a size to l
 WIRE = 0.018                            # m: the wire rope over a cable grip
 GRIP_LONG = 0.5                         # m
 SLIDES = 0.1                             # friction on the rack and the machine: more, and a loose end catches on an edge as it is pulled off
+RESTS = 0.02                            # m: a support this near a cable on the rack bears it
 SKIN = 0.012                            # m: a lifted cable keeps this far off the machine's parts beside its quadrant
 STILL = 0.003                           # m: the machine stands still when its cable moves less than this
 NEAR = 0.08                             # m: … and where the cable is laid is where the machine has it
@@ -272,6 +273,23 @@ def _box(scene, ob, skip=()) -> tuple:
     return lo, hi, R
 
 
+def _borne(line, radius: float, bodies) -> np.ndarray:
+    """The part of a cable's line on the rack from its first to its last support: what sticks out past them hangs by its weight."""
+    s = CL.metres(line)
+    m = np.linspace(0.0, s[-1], max(int(s[-1] / 0.02), 2) + 1)
+    p = LO.at(line, s, m)
+    near = np.full(len(m), np.inf)
+    for sup in bodies:
+        R = np.eye(4) if sup.matrix is None else sup.matrix
+        near = np.minimum(near, sup.body.distance((p - R[:3, 3]) @ R[:3, :3])[0])
+    on = np.flatnonzero(near < radius + RESTS)
+    if not len(on) or m[on[-1]] - m[on[0]] < 0.3:           # (a rack that does not reach it is as long as the cable on it)
+        return line
+    a, b = m[on[0]], m[on[-1]]
+    keep = line[(s > a + 0.05) & (s < b - 0.05)]
+    return np.concatenate([LO.at(line, s, [a]), keep, LO.at(line, s, [b])])
+
+
 def rack_line(scene, item, row, radius: float) -> np.ndarray:
     """The cable's middle line on its rack (world): the CAD cable's, else straight along the rack through the clicked place."""
     from . import logic
@@ -400,6 +418,7 @@ def work_out(scene, item, fps: float, now: dict | None = None, times: bool = Fal
         out.bends.append(float(paths_sea.min_bend(it)))
         soft = max(soft, out.bends[-1])
     lies: list = []
+    stout = max(0.5 * float(row[1].diameter) for row in rows)
     for (r, it, path, s, entry, height, its), bend in zip(rows, out.bends):
         radius, name = 0.5 * float(it.diameter), cable_label(scene, r)
         mine = [w for n, w in _wheels_of(scene, [it])]
@@ -407,10 +426,11 @@ def work_out(scene, item, fps: float, now: dict | None = None, times: bool = Fal
         into = float(s[int(np.argmin(((path - entry) ** 2).sum(axis=1)))])
         end = into                                          # (its end runs down inside the guide)
         rack = rack_line(scene, item, r, radius)
+        rack = _borne(rack, radius, _supports(scene, [item.rack], [rack], skip, "rack"))
         near = path[(path[:, :2] > rack[:, :2].min(axis=0) - 40.0).all(axis=1) & (path[:, :2] < rack[:, :2].max(axis=0) + 40.0).all(axis=1)]
         grid = LO.Grid(height, [rack, near if len(near) else path[-2:]], room=12.0)
         try:
-            st = LO.start(path, s, end, LO.top_metre(path, s, top.centre, top.radius), rack, radius, bend, grid, name, soft)
+            st = LO.start(path, s, end, LO.top_metre(path, s, top.centre, top.radius), rack, radius, bend, grid, name, soft, stout)
             t = LO.turn_of(st, item.gear == "TWO", float(r.clear), name, 0.0 if times else float(r.fetch), 0.0 if times else float(r.lift))
         except LO.LiftError as exc:
             raise CableLiftError(str(exc)) from None
@@ -909,6 +929,26 @@ def _grip_mesh(name: str, radius: float):
     return _mesh(name, parts, IH.shackle_mats(), lifting_wrap)
 
 
+def _cap_mesh(name: str, radius: float):
+    """The cap that closes a cable's loose end: a sleeve over its last bit with a round nose. The origin is the end, x out of it."""
+    from ..core import lifting_shapes as SH
+    from . import lifting_wrap, materials
+    r = 1.06 * radius + 0.001
+
+    def shape(n: int, m: int):
+        a = np.linspace(0.0, 0.5 * math.pi, m)
+        x = np.concatenate([[-3.0 * radius, -3.0 * radius], 0.55 * radius * np.sin(a)])
+        rr = np.concatenate([[0.98 * radius, r], np.maximum(r * np.cos(a), 1e-4)])
+        t = np.linspace(0.0, 2.0 * math.pi, n, endpoint=False)
+        v = np.stack([np.repeat(x, n), np.outer(rr, np.cos(t)).ravel(), np.outer(rr, np.sin(t)).ravel()], axis=1)
+        i, j = np.meshgrid(np.arange(len(x) - 1), np.arange(n), indexing="ij")
+        p, q = (i * n + j).ravel(), (i * n + (j + 1) % n).ravel()
+        return SH.Mesh(v, np.concatenate([np.stack([p, p + n, q], axis=1), np.stack([q, p + n, q + n], axis=1)])[:, ::-1])
+    me = lifting_wrap.mesh_of(name, [(1, 0, shape(32, 8)), (2, 0, shape(10, 3))])
+    me.materials.append(materials.ensure_material("Cable end caps", "plastic", "RAL 7037"))
+    return me
+
+
 class _Gear:
     """The drawn objects of one set and what each of them follows."""
 
@@ -928,6 +968,8 @@ class _Gear:
             col.objects.link(ob)
             props_scale.ensure_modifier(ob, scene)
             self.rows.append((ob, *what))
+        for i, rad in enumerate(work.radii):
+            put(f"FR cable end {i + 1}", _cap_mesh(f"FR cable end {i + 1}", rad), "cap", 0, i)
         leg = float(item.leg)
         if item.gear == "GRIP":
             r = max(work.radii)
@@ -1043,6 +1085,14 @@ def _gear_keys(k, scene, item, work, films, f0) -> None:
     frames = np.arange(p.pictures) + f0
     alone = not _moves_too(k, scene, item)
     for ob, kind, j, which in _Gear(scene, item, work).rows:
+        if kind == "cap":                                   # on the loose end, until the machine's own cable takes over
+            one = films[which]
+            rows, at0 = [Matrix(m) for m in one.end().tolist()], f0 + one.first
+            keys = [(1, rows[0], "CONSTANT", "AUTO")] + [(at0 + i, m, "LINEAR", "AUTO") for i, m in enumerate(rows) if at0 + i > 1]
+            keys[-1] = (*keys[-1][:2], "CONSTANT", "AUTO")
+            k.okeys[ob.name] = keys
+            k.vkeys[ob.name] = [(1, False, "CONSTANT", "AUTO"), (f0 + one.until, True, "CONSTANT", "AUTO")]
+            continue
         M = (L.top if kind == "leg" else L.end)[:, j]
         if which is None:
             on = np.ones(p.pictures, bool)

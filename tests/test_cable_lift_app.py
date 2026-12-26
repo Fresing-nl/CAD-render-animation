@@ -81,12 +81,51 @@ def test_set_up_by_clicks(files):
     assert b.duration == pytest.approx(CB.seconds(item), abs=1e-3) and a.blocks[1].start == pytest.approx(b.duration, abs=0.01)
 
 
+def test_the_loose_ends_on_the_rack_and_in_the_air(files):
+    """Owner, 26 Dec 2026: straight on the rack, ends in line, never dragged sideways off it, no sharp bend at a sling, a soft swing."""
+    scene, item, _a = opened(files)
+    work = CB.work_out(scene, item, 25.0)
+    films = CB.films_of(scene, item, work, 25.0)
+    tips = np.array([st.line[-1] for st in work.starts])
+    assert np.ptp(tips[:, 0]) < 0.12
+    for i, (st, one) in enumerate(zip(work.starts, films)):
+        s, f, lane = CL.metres(st.line), one.film, EX.LANES[i][3]
+        out = s[-1] - st.rack[1]
+        assert 0.3 < out < 0.65 and np.abs(st.line[s > st.rack[0]][:, 1:] - st.line[-1, 1:]).max() < 0.01
+        pts, rack = one.all(), [k for k, sup in enumerate(f.supports) if "rack" in sup.name]
+        on = [k for k in range(len(pts)) if pts[k, -1, 2] < 1.0 + 1.5 * f.radius and pts[k, -1, 0] < 0.0]
+        assert len(on) > 25 and np.abs(pts[on, -1, 1] - lane).max() < 0.05                       # it stays in its lane on the rack
+        for j in rack:
+            d = np.array([f._ask(j, p, 0.5)[0].min() for p in pts[::2]]) - f.radius
+            assert d.min() > -0.045                                                         # (the thin one, on a trestle, for a moment)
+        far = max(lf.at for lf in f.lifts)
+        for k in range(f.lifts[0].take, f.lifts[0].let_go, 5):
+            assert CL.bend_radii(pts[k])[f.s[1:-1] > far - 0.5].min() > 0.9 * work.bends[i], (i, k)
+        jerk = np.linalg.norm(np.diff(pts[:, -1], 2, axis=0), axis=1).max() * 625.0
+        assert jerk < 60.0, (i, jerk)                                                       # m/s2 (157 before)
+        kept, one._all, one._swing = pts, None, lambda line: None
+        still = one.all()
+        sway = np.linalg.norm(kept - still, axis=2)
+        assert sway[:, f.s <= far].max() < 1e-9 and 0.02 < sway.max() <= LO.MOST_SWAY + 0.02
+        long_ = np.linalg.norm(np.diff(kept, axis=1), axis=2).sum(axis=1) - np.linalg.norm(np.diff(still, axis=1), axis=2).sum(axis=1)
+        assert np.abs(long_).max() < 1e-6
+        CB.forget()
+
+
 def test_the_film(files):
     assert files["warnings"] == []
     scene, item, _a = opened(files, "film")
     got = EX.test_check(scene)
     assert got["cables"] == 3 and got["off"] < 0.002 and got["seam"] < 0.02 and 6.0 < got["high"] < 7.5
-    legs = [o for o in CB.gear_of(scene)]
+    caps = [o for o in CB.gear_of(scene) if o.name.startswith("FR cable end")]
+    legs = [o for o in CB.gear_of(scene) if o not in caps]
+    assert len(caps) == 3
+    for o in caps:                                                                    # closed, its faces outwards
+        me = o.data
+        v = np.array([p.center[:] for p in me.polygons])
+        n = np.array([p.normal[:] for p in me.polygons])
+        side = np.abs(n[:, 0]) < 0.5
+        assert ((v * (0.0, 1.0, 1.0) * n).sum(axis=1)[side] > 0.0).all() and (n[~side & (v[:, 0] > 0.0)][:, 0] > 0.0).all()
     assert len(legs) == 8                                                             # two empty slings, two for each cable
     for f in (1, int(item.rows[0].until) - 60, int(item.rows[2].until) - 60, scene.frame_end):
         scene.frame_set(f)
@@ -96,6 +135,10 @@ def test_the_film(files):
             it = paths.find(scene, r.name)
             want = PG.pack_of(scene, it).at(f - 1)[0]
             assert np.abs(drawn_line(scene, it) - want).max() < 0.002, (f, r.name)
+            cap = next(o for o in caps if o[CB.CABLE] == r.name)
+            assert cap.hide_render == (f >= int(r.until))
+            if not cap.hide_render:
+                assert np.linalg.norm(np.array(cap.matrix_world.translation) - want[-1]) < 0.03, (f, r.name)
     # as long at every picture: a lifted cable is no longer and no shorter than before
     it = paths.find(scene, "Cable 2")
     long_ = [np.linalg.norm(np.diff(PG.pack_of(scene, it).at(f)[0], axis=0), axis=1).sum() for f in range(0, int(item.rows[1].until), 40)]
@@ -191,7 +234,7 @@ def test_a_grip_and_an_undrawn_cable(files):
     f = int(item.rows[0].until) - 60
     scene.frame_set(f)
     shown = [o for o in CB.gear_of(scene) if not o.hide_render]
-    assert sorted(o.name for o in shown) == ["FR cable grip 1", "FR grip rope"]
+    assert sorted(o.name for o in shown) == ["FR cable end 1", "FR cable grip 1", "FR grip rope"]
     grip = np.array(next(o for o in shown if "cable grip" in o.name).matrix_world)
     line = PG.pack_of(scene, paths.find(scene, "Cable 1")).at(f - 1)[0]
     d = np.diff(line, axis=0)

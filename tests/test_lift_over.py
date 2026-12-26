@@ -47,11 +47,11 @@ def path(y: float = 0.0, r: float = 0.06, ahead: float = 30.0):
     return p, np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
 
 
-def begin(y=0.0, r=0.06, bend=1.4, rack_y=-4.0, z=1.0, soft=0.0, rack=None, end=None):
+def begin(y=0.0, r=0.06, bend=1.4, rack_y=-4.0, z=1.0, soft=0.0, rack=None, end=None, stout=0.0):
     p, s = path(y, r)
     grid = LO.Grid(flat, [p])
     rack = np.array([[0.0, rack_y, z + r], [7.0, rack_y, z + r]]) if rack is None else np.asarray(rack, float)
-    return LO.start(p, s, s[-1] if end is None else end, LO.top_metre(p, s, WHEEL + (0.0, y, 0.0), R + r), rack, r, bend, grid, "Cable 1", soft)
+    return LO.start(p, s, s[-1] if end is None else end, LO.top_metre(p, s, WHEEL + (0.0, y, 0.0), R + r), rack, r, bend, grid, "Cable 1", soft, stout)
 
 
 def rig(item="KB-100"):
@@ -74,6 +74,45 @@ def test_the_start_lies_on_the_ground_and_the_rack():
     assert np.abs(p[on] - np.c_[p[on, 0], np.full(on.sum(), -4.0), np.full(on.sum(), 1.06)]).max() < 0.01     # on the rack
     assert np.abs(p[0] - st.over[0]).max() < 0.01                             # it goes on in its lane on the ground
     assert CL.bend_radii(p).min() > 1.4 * 0.97
+
+
+@pytest.mark.parametrize("r", [0.03, 0.06])
+def test_what_sticks_out_goes_on_straight_and_only_sags(r):
+    """Owner, 26 Dec 2026: "the ends on the left hang a bit strange". A beam clamped at the last support: level there, bending down only."""
+    soft = (40.0 * r) ** 3
+    x = np.linspace(0.0, 0.5, 51)
+    d = LO.sag(x, 1.0, 0.5, soft)
+    assert d[-1] == pytest.approx(0.5 ** 4 / (8.0 * soft), rel=1e-6) and d[-1] < 0.006       # a short end: next to nothing
+    for long_ in (0.5, 1.9, 2.6, 3.2, 8.0, math.inf):
+        x = np.linspace(0.0, min(long_, 12.0), 400)
+        d = LO.sag(x, 1.0, long_, soft)
+        slope = np.diff(d) / np.diff(x)
+        assert d[0] == 0.0 and slope[0] < 0.03 and (slope > -1e-9).all() and d.max() <= 1.0 + 1e-9
+        turns = np.diff(slope)
+        if long_ < 2.0:                                                                   # free: never curls back up
+            assert (turns > -1e-9).all()
+    assert LO.sag(np.array([LO.touch(1.0, soft)]), 1.0, math.inf, soft)[0] == pytest.approx(1.0)
+    assert (LO.sag(np.array([0.0, 1.0]), 0.0, 2.0, soft) == 0.0).all()                     # nothing to hang down to
+
+
+def test_the_ends_beside_each_other_are_in_line_and_level():
+    got = [begin(y=y, r=r, rack_y=ry, soft=2.0, stout=0.06, rack=[[-0.4, ry, 1.0 + r], [6.6, ry, 1.0 + r]])
+           for y, r, ry in ((0.5, 0.06, -4.1), (0.0, 0.03, -4.6), (-0.5, 0.06, -5.1))]
+    ends = np.array([st.line[-1] for st in got])
+    assert np.ptp(ends[:, 0]) < 0.15 and LO.crossings(got, [0.06, 0.03, 0.06], ["a", "b", "c"]) == []
+    for st, ry in zip(got, (-4.1, -4.6, -5.1)):
+        behind = st.line[CL.metres(st.line) > st.rack[1]]
+        assert np.abs(behind[:, 1] - ry).max() < 1e-6 and (np.diff(behind[:, 2]) < 1e-9).all()     # in its lane, never up
+        assert st.rack[0] - 7.0 < st.drawn < st.rack[0]                                     # past the S only its weight bends it
+
+
+def test_the_hook_goes_straight_up_first():
+    a, b = (0.0, 0.0, 1.0), (4.0, 0.0, 5.0)
+    for first in (0.0, 2.0, 4.0, 9.0):
+        w = CL.way(a, b, 6.5, 400, first)
+        assert np.allclose(w[0], a) and np.allclose(w[-1], b)
+        over = np.flatnonzero(w[:, 0] > 1e-3)[0]
+        assert w[over, 2] - 1.0 > min(first, 5.0) - 0.05 and np.abs(np.diff(w, axis=0)).max() < 0.08
 
 
 def test_the_rack_may_be_drawn_the_other_way_round():
@@ -275,7 +314,7 @@ def test_a_loose_end_does_not_jerk(lifted):
 def test_a_softened_end_goes_round_a_corner_as_the_film_does():
     """The film goes up beside a post and then over it: spreading the jerk must not lead the cable through its corner."""
     class Post:
-        s, radius, supports = np.linspace(0.0, 2.0, 5), 0.05, [None]
+        s, radius, supports, lifts = np.linspace(0.0, 2.0, 5), 0.05, [None], []
 
         def _ask(self, _i, pts, within=None):               # a wall that fills y > 0 below z = 1
             over = pts[:, 2] - 1.0 > -pts[:, 1]
