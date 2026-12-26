@@ -128,6 +128,7 @@ class Body(Module):
     length: Optional[tuple] = (3.0, 9.6, .05, 6.2)
     high: Callable = lambda v: 1.0      # above the frame
     width: Callable = lambda v: 2.55
+    over_tyres: Optional[float] = None  # metres its low side parts are above the frame, where that is so little that a lifted axle's wheels may touch them
     hangs: float = 0.0                  # metres at its rear end where it hangs down beside the frame: no wheel and nothing on the frame's sides stands there
     conditioned: bool = False           # refrigerated: 2.60 m
     least: Callable = lambda v: 2.0     # tonnes it must be able to carry to make sense

@@ -272,6 +272,9 @@ class Layout:
             self.clash("A tractor carries its crane behind the cab", "crane_at", "crane", "body")
         self.wb, self.ov, self.end = round(wb, 4), round(ov, 4), round(end, 4)
         self.xs = [(x, True, A.front_driven, False, False) for x in A.front] + [(round(-wb + x, 4), st, dr, tw, li) for x, dr, st, tw, li in A.rear]
+        low = None if self.tractor else self.body.over_tyres
+        if low is not None and max(self.wheel_z(k) for k in range(len(self.xs))) + self.tyre[0] > self.frame_z + low + .02:
+            self.clash(f"The {small(self.body.label)} lies just over the tyres: no axle can be lifted under it", "lift_axle", "body")
         self.said.update(wheelbase=round(wb, 2), overhang=round(ov, 2), body_length=self.bed)
 
     def rear_room(self) -> float:
