@@ -21,7 +21,7 @@ import numpy as np
 from . import rail_types as RT
 
 LEVELS = ("close", "near", "far")
-OFF = 9.0                   # ``band`` of a point that is not on the running surface
+OFF = 9.0                   # ``band`` of a point that is not on the running surface (minus on its minus side: no jump in between)
 
 
 @dataclass(frozen=True)
@@ -178,7 +178,7 @@ def _grooved(rail: RT.Rail, level: str) -> tuple:
                 (-WEB_OFF + 0.5 * web, -63.0, 8.0), (right, -50.0, 8.0), (right, -LIP_LOW, 3.0), (h + wide, -LIP_LOW, 3.0),
                 (h + wide - g, -GROOVE_DEEP, 10.0), (h + g, -GROOVE_DEEP, 10.0), (h, -1.5, 10.0), (0.0, 0.0, 0.0)]
         pts = _rounded(line, n)[:-1]
-    band = [x / h if z > -7.0 and abs(x) <= h + 0.01 else OFF for x, z in pts]
+    band = [x / h if z > -7.0 and abs(x) <= h + 0.01 else math.copysign(OFF, x) for x, z in pts]
     return pts, band
 
 
@@ -204,7 +204,7 @@ def outline(rail_id: str, level: str = "close") -> Outline:
         pts = [half[0]] + [(-x, z) for x, z in half[1:-1]] + [half[-1]] + half[-2:0:-1]
         h = 500.0 * rail.head
         low = -0.09 * 1000 * rail.height
-        band = [x / h if z > low else OFF for x, z in pts]
+        band = [x / h if z > low else math.copysign(OFF, x) for x, z in pts]
     p = np.array(pts, float) / 1000.0
     keep = np.linalg.norm(p - np.roll(p, 1, 0), axis=1) > 1e-6
     p, band = p[keep], np.array(band, float)[keep]
@@ -215,5 +215,5 @@ def outline(rail_id: str, level: str = "close") -> Outline:
 
 def mirrored(o: Outline) -> Outline:
     """The outline for the other rail of a track (still anti-clockwise)."""
-    p, b = o.p[::-1] * (-1.0, 1.0), np.where(o.band == OFF, OFF, -o.band)[::-1]
+    p, b = o.p[::-1] * (-1.0, 1.0), -o.band[::-1]
     return Outline(np.roll(p, 1, 0), np.roll(b, 1))

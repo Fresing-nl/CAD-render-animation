@@ -247,7 +247,7 @@ def _rail(b):
     shine = b.col(bright, (0.30, 0.255, 0.215), (0.63, 0.615, 0.595))
     shine = b.vec("SCALE", shine, scale=b.ramp(streak, 0.3, 0.7, 0.93, 1.04))
     halo = b.times(b.ramp(d, 0.30, 0.0), b.ramp(use, 0.1, 0.5), 0.75)               # beside it: dark, smooth, greasy
-    halo = b.math("MULTIPLY", halo, b.math("LESS_THAN", across, 5.0))
+    halo = b.math("MULTIPLY", halo, b.math("LESS_THAN", b.math("ABSOLUTE", across), 5.0))
     c = b.col(halo, side, (0.055, 0.047, 0.042))
     c = b.col(on, c, shine)
     r = b.mix("FLOAT", halo, b.ramp(age, 0.0, 0.4, 0.62, 0.84), 0.46)

@@ -308,6 +308,8 @@ def register():
     from .blender import ocean_floor
     ocean_floor.register()                   # task 0805: the floor's shapes are not saved, made again at opening
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
+    from .blender import rails
+    rails.register()                         # task 0904b: railway tracks, after the terrain's own handlers
     from .blender import soil
     soil.register()                          # task 0861b: the live ground's timer and handlers, after the terrain's
     from .blender import maker_scatter_view
@@ -507,6 +509,8 @@ def unregister():
     maker_coast.unregister()
     from .blender import maker_roads
     maker_roads.unregister()
+    from .blender import rails
+    rails.unregister()
     from .blender import ocean_floor
     ocean_floor.unregister()
     from .blender import maker_scatter_view

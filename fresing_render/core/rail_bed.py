@@ -34,6 +34,7 @@ PAD = 0.01                  # m between rail and sleeper
 SLAB_HALF, SLAB_HIGH = 1.55, 0.30          # m: half a slab's width, how high it stands
 STREET_HALF = 1.30          # m beside the middle that lies level with the rails
 STREET_LOW = 0.005          # m the paving lies under the rails' tops
+STREET_DUG = 0.95           # m beside the middle that ``sink`` lowers under a paved track (its paving is wider: rail_track.PAVED)
 CLEAR = 0.5                 # m beyond the formation where nothing grows
 SAME = 0.30                 # m: tracks nearer in height than this share their ballast
 SOFT = 0.4                  # m of soft edge of the gravel
@@ -52,7 +53,7 @@ class Section:
 def section(track: N.Laid) -> Section:
     r, s, t = track.rail, track.sleeper, track.type
     if t.bed == "street":
-        return Section(STREET_HALF, STREET_LOW, STREET_HALF, STREET_LOW, STREET_HALF)
+        return Section(STREET_HALF, STREET_LOW, STREET_HALF, STREET_LOW, STREET_HALF + 0.5)
     if t.bed == "slab" or not s.long:
         top = r.height + PAD
         return Section(SLAB_HALF, top, SLAB_HALF + 0.1, top + SLAB_HIGH, SLAB_HALF + 0.1 + PATH)
@@ -280,7 +281,7 @@ class Rails(T.Stamp):
             inside = out <= 0.0
             if inside.any():
                 a = np.minimum(np.abs(o), 1e6)               # (far off it is infinite)
-                c = z + np.clip(o, -s.crown, s.crown) * fall - s.top - self.sink * (s.down > s.top)
+                c = z + np.clip(o, -s.crown, s.crown) * fall - s.top - self.sink * ((s.down > s.top) | (a <= STREET_DUG))
                 side = c - (a - s.crown) * ((s.down - s.top) / max(s.foot - s.crown, 1e-9))
                 top = np.where(a <= s.crown, c, np.maximum(side, f))
                 found.append((inside, a, top, z))

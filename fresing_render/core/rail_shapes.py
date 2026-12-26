@@ -21,7 +21,8 @@ from . import rail_profiles as P
 from . import rail_types as RT
 
 VERSION = 1                 # raise when a shape changes: projects make theirs again
-VARIANTS = 8
+VARIANTS = 6
+BEARER = 3.4                # m: the long sleeper of a turnout as it is drawn (each is stretched to its own length)
 LEVELS = ("close", "near", "mid", "far")
 AGES = ("NEW", "SLIGHT", "WORN")                  # 0848's words
 OF_TYPE = {"new": "NEW", "used": "SLIGHT", "old": "WORN"}
@@ -213,6 +214,8 @@ def _concrete(s: RT.Sleeper, t: RT.TrackType, level: str, long=None, off=0.0, se
 
     def high(y):                                               # the top along the sleeper
         z = 0.0
+        if not seats:
+            return 0.0                                         # a turnout's long sleeper: level
         d = min(abs(y - (c - off)) for c in seats)
         if d <= 0.16:
             return 0.0 if shoulder == 0 or d < 0.1585 else shoulder
@@ -511,6 +514,60 @@ def _tie(type_id: str, variant: int, level: str, age: str) -> Shape:
 def tie(type_id: str, variant: int = 0, level: str = "close", age: str = "") -> Shape:
     """One sleeper with its fastenings (see the module's text). ``age``: NEW, SLIGHT, WORN; "" = the kind's usual one."""
     return _tie(type_id, int(variant) % VARIANTS, level, age or OF_TYPE[RT.TYPES[type_id].age])
+
+
+def bearer(type_id: str, level: str = "close", age: str = "") -> Shape:
+    """A turnout's long sleeper, ``BEARER`` m, without fastenings."""
+    t = RT.need(RT.TYPES, type_id, "kind of track")
+    s = RT.SLEEPERS[t.sleeper]
+    if not s.long:
+        return Shape()
+    long = RT.Sleeper(s.id, s.words, BEARER, s.wide, s.high) if s.blocks != 2 and s.id != "steel" else RT.Sleeper("plain", "", BEARER, 0.30, 0.20)
+    if s.id in ("timber", "us_timber", "metre_timber", "narrow"):
+        return _timber(long, t, level, 0, age or OF_TYPE[t.age])
+    return _concrete(long, t, level, BEARER, 0.0, [])
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# weeds
+# --------------------------------------------------------------------------------------------------------------------
+
+def weed(variant: int, level: str = "close") -> Shape:
+    """A weed 1 high: grass (0, 1), an upright plant with narrow leaves (2, 3), a low broad one (4, 5)."""
+    from . import ground_pieces as G
+    rng = np.random.default_rng(700 + variant)
+    out = Shape()
+    if variant < 2:
+        V, F, _k = G.tuft(40 + variant)
+        F = np.asarray(F)
+        return out.add(V, F, "weed", False, np.repeat(rng.random(len(V) // 7 + 1), 7)[:len(V)])
+    stems = 5 if variant < 4 else 9
+    leaves = {"close": 16, "near": 11, "mid": 6}.get(level, 6)
+    for q in range(stems):
+        a = 2 * math.pi * (q + rng.random()) / stems
+        lean, high = (0.22, rng.uniform(0.55, 1.0)) if variant < 4 else (1.15, rng.uniform(0.5, 0.95))
+        d = np.array([math.cos(a) * math.sin(lean), math.sin(a) * math.sin(lean), math.cos(lean)])
+        side = np.array([-math.sin(a), math.cos(a), 0.0])
+        s = np.linspace(0, 1, 5)
+        way = s[:, None] * d * high + (s ** 2)[:, None] * np.array([0, 0, -0.18 * high * math.sin(lean)])
+        w = 0.010 * (1.2 - s)
+        V = np.concatenate([way - side * w[:, None], way + side * w[:, None]])
+        i = np.arange(4)
+        out.add(V, np.stack([i, i + 5, i + 6, i + 1], 1), "weed", False, rng.random())
+        for k in range(leaves):
+            u = 0.12 + 0.88 * (k + rng.random()) / leaves
+            at = np.array([np.interp(u, s, way[:, c]) for c in range(3)])
+            b = a + rng.uniform(-2.6, 2.6)
+            long = (0.20 if variant < 4 else 0.30) * (1.25 - 0.7 * u) * rng.uniform(0.7, 1.2)
+            wide = long * (0.16 if variant < 4 else 0.30)
+            e = np.array([math.cos(b), math.sin(b), rng.uniform(0.1, 0.8)])
+            e /= np.linalg.norm(e)
+            f = np.cross(e, (0, 0, 1.0))
+            f /= np.linalg.norm(f)
+            drop = np.array([0, 0, -0.25 * long])
+            V = np.array([at, at + e * 0.45 * long + f * wide, at + e * long + drop, at + e * 0.45 * long - f * wide])
+            out.add(V, np.array([[0, 1, 2], [0, 2, 3]]), "weed", False, rng.random())
+    return out
 
 
 # --------------------------------------------------------------------------------------------------------------------
