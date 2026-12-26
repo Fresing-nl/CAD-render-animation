@@ -145,6 +145,9 @@ moved, because in the tour and the PC check the layer names stood outside the pi
 the tour's limit of stops). `[full run]` 51983080152: green, after its one red job ran again (real app `hide`, "from a window without a 3D
 view"). 51990288166, full again after the merge of 0.2.691 (a list settled by hand): green, after its one red job ran again
 (`test_library_keep.py::test_mine_has_the_two_folders`).
+**Queued with `--as-merged`:** the queue named `files` of five saved keys (fr_env, fr_kind, fr_prop, fr_ws_part, fr_uw_role) in
+`fields.json` as lost in my merge of `main`. Nothing was: that note says which modules use a key, and `compat_fields.py --record` had
+written it fresh from the code in that merge. Every field and key `main` had at each merge is still there, with its kind (compared).
 **For the lead:** two checks that go red at random, not touched here. `tools/ui_test_hide.py` looks for the Settings window after a fixed 1.5 s
 (it should wait for the window; the cause is likely, not proved). `test_mine_has_the_two_folders` got an empty list, as in 0883b's run on 25 Dec.
 **Left open:** ~10 pictures a second with live ground here, not measured on the owner's PC; a web 3D page shows no cut (Export says so);
