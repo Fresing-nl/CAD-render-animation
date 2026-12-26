@@ -479,7 +479,7 @@ ROWS = (
     Row("vehicles", "FRSceneSettings", "vehicle_rigs", "vehicle_rigs_index", "cables", _vehicle),
     Row("track_rides", "FRSceneSettings", "track_rides", "track_rides_index", "cables", _machine),
     Row("platforms", "FRSceneSettings", "platforms", "platforms_index", "joints", _platform),
-    Row("swashplates", "FRSceneSettings", "swashplates", "swashplates_index", "joints", _swashplate),
+    Row("swashplates", "FRSceneSettings", "swashplates", "swashplates_index", "joints", _swashplate, file="swashplate.py"),
     Row("track_sets", "FRTrackRide", "sets", "sets_index", "cables", _track_set),
     Row("waycovers", "FRSceneSettings", "waycovers", "waycovers_index", "cables", _waycover),
     Row("sections", "FRWayCover", "sections", "sections_index", "cables", _section),

@@ -6,7 +6,7 @@ from ...core import places
 from ..tour import Build, MOTION, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
 
 
-@tour_set("swashplate", "A swashplate", "test_swashplate.step", added="next", order=118)
+@tour_set("swashplate", "A swashplate", "test_swashplate.step", added="next", order=118, quality="normal")
 def build_swashplate(b: Build):
     from mathutils import Vector
 

@@ -89,6 +89,7 @@ class TourSet:
     added: str = ""                # the version the set came in (task 0199)
     changed: str = ""              # the version its build, stops or test model last changed (tools/tour_versions.py)
     order: float | None = None     # task 0585d3: its place among the sets (none: last)
+    quality: str = "draft"         # task 0857g: how fine its models are read ("normal": a ball in its socket, for the clash check)
 
 
 ALL = ("*",)                       # task 0773: ``models=ALL`` – a stop about every model of its set
@@ -106,9 +107,10 @@ def stop(id: str, group: str, set: str, title: str, see: str, **kw) -> Stop:
     return st
 
 
-def tour_set(id: str, title: str, *models: str, added: str = "", changed: str = "", order: float | None = None):
+def tour_set(id: str, title: str, *models: str, added: str = "", changed: str = "", order: float | None = None,
+             quality: str = "draft"):
     def deco(fn):
-        SETS[id] = TourSet(id, title, tuple(os.path.join(DATA, m) for m in models), fn, added, changed, order)
+        SETS[id] = TourSet(id, title, tuple(os.path.join(DATA, m) for m in models), fn, added, changed, order, quality)
         return fn
     return deco
 
@@ -1279,8 +1281,8 @@ def _and_milling(check):
 # building the tour
 # ---------------------------------------------------------------------------
 
-def _fresh(models: tuple, out_folder: str):
-    """A new empty project with the models imported (built-in sorting rules, Draft meshes)."""
+def _fresh(models: tuple, out_folder: str, quality: str = "draft"):
+    """A new empty project with the models imported (built-in sorting rules, Draft meshes unless the set says so)."""
     import bpy
 
     from . import prefs as fr_prefs
@@ -1305,7 +1307,7 @@ def _fresh(models: tuple, out_folder: str):
                 continue
             if not m.lower().endswith((".step", ".stp")):
                 continue                    # (a house scene: the set's build imports it itself, task 0114)
-            res = bpy.ops.fresing.import_step(filepath=m, quality="draft")
+            res = bpy.ops.fresing.import_step(filepath=m, quality=quality)
             if res != {"FINISHED"}:
                 raise RuntimeError(f"the import of {os.path.basename(m)} returned {res}: "
                                    f"{scene.fresing.last_message}")
@@ -1352,7 +1354,7 @@ def build_all(folder: str, version: str = "", only: tuple = (), progress=None) -
             progress(i, len(order), ts.title)
         t0 = time.time()
         try:
-            scene = _fresh(ts.models, renders)
+            scene = _fresh(ts.models, renders, ts.quality)
             ts.build(Build(scene, folder, version))
             scene = bpy.context.scene
             scene[TAG] = set_id

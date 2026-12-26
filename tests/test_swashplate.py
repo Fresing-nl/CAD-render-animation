@@ -141,6 +141,34 @@ def test_the_film_is_closed(scene):
     assert worst < 0.01
 
 
+def test_a_pose_brings_the_sliders_back(scene):
+    """… at once, and as a step between two poses."""
+    from fresing_render.blender import states
+    item, s = SW.active(scene), scene.fresing
+    item.height, item.tilt_x, item.tilt_y, item.rotor = 0.02, 0.1, -0.08, 0.7
+    p = s.poses.add()
+    p.name = "Up"
+    states.capture_pose(scene, p)
+    SW.back_to_start(scene, item)
+    states.apply_pose_data(scene, p)
+    assert item.height == pytest.approx(0.02, abs=1e-5) and item.tilt_x == pytest.approx(0.1, abs=1e-5)
+    assert item.tilt_y == pytest.approx(-0.08, abs=1e-5) and item.rotor == pytest.approx(0.7, abs=1e-5)
+    update()
+    assert loops_examples.test_swash_errors(scene)["worst"] < 0.01
+    SW.back_to_start(scene, item)
+    a = s.animations.add()
+    a.name, a.fps = "To the pose", "25"
+    b = a.blocks.add()
+    b.kind, b.pose, b.duration = "POSE", "Up", 1.0
+    info = animation.bake(scene, a)
+    assert not info["warnings"], info["warnings"]
+    for f in (1, 9, 17, scene.frame_end):
+        scene.frame_set(f)
+        update()
+        assert loops_examples.test_swash_errors(scene)["worst"] < 0.01
+    assert joints.get_value(SW.joints_of(scene, item)["height"]) == pytest.approx(0.02, abs=1e-5)
+
+
 def test_review_moves_it_no_further_than_it_reaches(scene):
     names = {j.name for j in SW.joints_of(scene, SW.active(scene)).values()}
     seen = 0

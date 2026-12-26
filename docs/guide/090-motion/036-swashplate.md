@@ -47,6 +47,8 @@ The sliders are ordinary [joints](#move-joints) ("Swashplate all blades", "Swash
   rings tilt; the last page says so before you set it up.
 - After a [model update](#update-model) the swashplate finds its parts again. When its balls or hinges moved it is set up again where they are
   now, and says so. What is gone is named.
+- For the [clash check](#clash), import the model at **Normal** quality or finer. At Draft the round ball and its socket have flat sides
+  that cut into each other, and the check reports that.
 - Copy the whole rotor head and the copy gets its own sliders; **Use this set-up on…** works too. A copy of a blade alone has none.
 - On the [web 3D page](#web3d) the animation and the film are exact. The page's own **sliders** do not move a swashplate's rings.
 - **Remove** (the minus beside the list) takes its joints, its links and the cylinders made for it off, and nothing else; the parts stand

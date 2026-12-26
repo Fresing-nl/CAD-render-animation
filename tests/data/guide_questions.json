@@ -353,7 +353,7 @@
  ["make a scale model that moves", ["print-model", "print-joints"]],
  ["parts that hold each other in a ring", ["closed-rings"]],
  ["let the app work out the other joints", ["closed-rings"]],
- ["set up a swashplate", ["closed-rings"]],
+ ["set up a swashplate", ["swashplate"]],
  ["put the camera under water", ["under-water"]],
  ["look at the ship from under water", ["under-water"]],
 ["pick another look under water", ["under-water"]],
