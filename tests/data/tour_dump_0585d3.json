@@ -4174,7 +4174,7 @@
    "id": "vehicle_drive_live",
    "group": "Motion",
    "set": "vehicle_drive",
-   "title": "Drive the car yourself: its wheels go with you",
+   "title": "Drive it: the wheels go with you",
    "see": "Click the car and press Drive it yourself…. Hold the Up arrow, then Left and Right: the wheels roll, the front ones and the steering wheel turn, the body leans out of the bend and its nose dips when you press Space. Steer while it stands: the wheels turn over. Enter keeps the drive; Add to animation and Build & play show what you saw. Esc: the car and its wheels stand as before.",
    "where": "4 Motion > Drive along a path",
    "since": "next",
@@ -9591,7 +9591,7 @@
    }
   },
   "vehicle_drive": {
-   "fp": "8a2e13d81d45cd87",
+   "fp": "1e7d6add84d627e2",
    "added": "0.2.682",
    "changed": "",
    "models": [
@@ -9611,7 +9611,7 @@
      "changed": ""
     },
     "vehicle_drive_live": {
-     "fp": "89e28e648ed2d238",
+     "fp": "faf2f0cb90cafce2",
      "since": "next",
      "changed": ""
     },

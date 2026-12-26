@@ -240,7 +240,7 @@ def check_live(scene, name: str) -> str:
             f"{max(turned):.0f}°, {1000.0 * float(np.median(ticks)):.1f} ms a picture, everything back in its place")
 
 
-stop("vehicle_drive_live", MOTION, "vehicle_drive", "Drive the car yourself: its wheels go with you",
+stop("vehicle_drive_live", MOTION, "vehicle_drive", "Drive it: the wheels go with you",
      "Click the car and press Drive it yourself…. Hold the Up arrow, then Left and Right: the wheels roll, the front ones and the steering "
      "wheel turn, the body leans out of the bend and its nose dips when you press Space. Steer while it stands: the wheels turn over. "
      "Enter keeps the drive; Add to animation and Build & play show what you saw. Esc: the car and its wheels stand as before.",
