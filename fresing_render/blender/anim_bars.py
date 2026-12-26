@@ -618,9 +618,10 @@ def ghost_step(bars, result, index: int, want: float, rows: dict | None = None, 
     return Ghost(now, index, at, words, True, rows)
 
 
-def ghost_new(scene, a, thing, result, want: float, rows: dict | None = None, bars=None) -> Ghost:
+def ghost_new(scene, a, thing, result, want: float, rows: dict | None = None, bars=None,
+              moves: bool = False) -> Ghost:
     """The ghost of a thing that is not on the time line yet, held over ``want`` (s). ``result``:
-    ``key_states.preview``'s for it. (0856d; Ctrl + drag of a key uses it too.)"""
+    ``key_states.preview``'s for it. ``moves``: its bar has the step's own name, as in Moves. (0856d; Ctrl + drag of a key uses it too.)"""
     from . import key_states, steps
     bars = cached_bars(scene, a) if bars is None else bars
     if not result.ok:
@@ -631,9 +632,9 @@ def ghost_new(scene, a, thing, result, want: float, rows: dict | None = None, ba
         from . import weather
         weather.step_from_preset(scene, b, b.wx_preset)     # what choosing the preset does to a step that is there
     step = k.label_of(b) if k.label_of is not None else k.label
-    label = state_name(b, step)                             # (in Moves its bar has the step's own name, as after the drop)
+    label = state_name(b, step)
     new = core.Bar(index=-1, start=result.start, duration=max(0.0, result.end - result.start),
-                   label=label if is_states(scene) else thing.settings.get("name") or step,
+                   label=(b.name or step) if moves else label,
                    kind=thing.kind, instant=result.end - result.start < 1e-6, role=result.role, track=result.track)
     old = next((state_name(a.blocks[x.index], x.label) for x in bars if result.replaced and x.index == result.index), "")
     now = core.previewed(bars, result, new=new)

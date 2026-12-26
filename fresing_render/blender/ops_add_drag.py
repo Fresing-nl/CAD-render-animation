@@ -271,7 +271,8 @@ class AddDrag:
             if self._thing is None:
                 raise ReferenceError
             got = key_states.preview(self.scene, a, self._thing, at)
-            return anim_bars.ghost_new(self.scene, a, self._thing, got, at, self._rows, self._bars)
+            return anim_bars.ghost_new(self.scene, a, self._thing, got, at, self._rows, self._bars,
+                                       moves=not anim_bars.is_states(self.scene))
         except ReferenceError:                             # its camera was deleted meanwhile
             self._thing = None
             return anim_bars.Ghost(self._bars, None, at, f"'{self.name}' is not in the project any more", False, self._rows)
