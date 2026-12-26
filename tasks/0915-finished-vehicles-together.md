@@ -52,3 +52,53 @@ The shared places are found by name, as kinds, designs and modules already are: 
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**State (26 Dec 2026):** @@STATE@@
+
+**In short:** all twelve branches are one now, with the twenty tasks they hold. A new vehicle task no longer changes a line another one changes. The owner sees nothing new yet: what was "not offered yet" still is.
+
+### Brought together
+In the order of the brief, all twelve; then `main` (0.2.685, with 0883a). Every branch is an ancestor of this one. 0887a's own branch has one commit more, a merge of `main` alone: nothing is missing. Nothing else was taken.
+
+### Choices, one line each
+| Two versions of | What was taken |
+| --- | --- |
+| Cab sizes | both: `long_day` (0883c) and `low_entry` (0883d) |
+| Drawbar coupling | 0883e's two real ones |
+| Tail lift | 0883g's (`chassis/tail_lift.py`) |
+| Plain truck bodies (`bodies/plain.py`) | gone: 0883g's and 0883h's real ones; 0883k's tape corners on that plain box went with it |
+| Fifth wheel body | 0883e's / 0883c's |
+| `blender/vehicles.py` | 0883k's paint and dirt with 0883h's grain |
+| Three long closed semi-trailers | 0884a's (from parts, `version=2`), with 0883k's contour-tape corners |
+| Walls and doors several bodies share | 0884a's `trailer_walls.py`; container, swap body and tipper take them from there |
+| Names of moving parts | 0884a's prefix and 0888a's tag both; a mirrored module's hinges turn with it on every vehicle |
+| Bus wheels | the plain truck wheel they were drawn with (0836c1's), as on 0888a's branch |
+| Sand, gravel, bark | one of each, the trucks' (0883h): the machines' loads change in colour only |
+| Wheels and dirt | which axle throws dirt: 0884a's rule (undriven middle axle counted) |
+| A number with a step of 1 | whole numbers for counts (0884a); any value for a machine's angles (0908a), now said by `Number.fine` |
+| Weight of a van or bus on a rail wagon | what its frame works out; 0905e's branch still had "0.45 t per metre" there |
+
+### Faults git did not see (it merged without a conflict)
+1. No bus could be made: 0883h's `standing` (a crane at work) is the name of the buses' standing passengers. The truck's is `at_work` now.
+2. Low loaders were refused: a new field stood in the middle of `Size`.
+3. A random truck with an extendable trailer stopped: its length is a number now, not a word.
+4. An excavator refused the angles of its own "reach there".
+5. A wagon could not carry a van, and a train could not be drawn in parts: `tractor` and `doors` meant two things.
+6. `changes/0836d1.md` came back though it landed in 0.2.680: taken out, or What's new would have told it twice.
+
+`tests/test_vehicle_found.py` makes one of every design and weighs it (5 s): it finds 1, 2 and 5 at once after a merge.
+
+### So that it does not happen again
+Looks: a file in `core/vehicles/looks/`. Facts: a line in a module's own file. Families and groups of kinds: found by their files. Wheels, dirt: said by the kind's name and the frame. Ten lines for the branches still to come: `tasks/0836/VEHICLE-API.md` section 7. No vehicle changed by it: 1,980 random vehicles came out letter for letter the same before and after.
+**Tried:** two branches that each add a look, a fact and a module (and a `changes/` file) merged without a conflict; a truck with both parts was made.
+
+### The train: `--also`
+`merge_train.py --queue --task 0915 --also …` checks that every task that rides along has its row under Done, none left in the open lists, and gets its version. The train itself needed no change. A task without a `changes/` file is named in brackets in this task's title: that is where its version comes from.
+
+### The independent comparison
+@@COMPARE@@
+
+### Tests
+@@TESTS@@
+
+**Model · effort:** Opus · High. @@FIT@@
