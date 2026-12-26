@@ -41,6 +41,7 @@ NODES = ("", "arm", "axle", "wheel_l", "wheel_r", "barrel", "rod")
 SAID: dict = {}                     # name -> what the last look or Build found
 STATS: dict = {}
 _MACHINES: dict = {}                # the text of choices -> (Layout, Machine)
+_ENDS: dict = {}                    # (choices, a drive, how the wheels stood) -> how they stand after it
 _BEDS: dict = {}                    # name -> the Bed steps of the running Build
 
 
@@ -293,8 +294,29 @@ def _levels(wheels) -> list:
     return [V._slot(mod, n).value for n in ("Near", "Light")] if mod is not None else []
 
 
+def _alone(wheels) -> None:
+    """A transporter copied in the view (Shift+D) shows the same hidden objects: the copy gets its own before these are written."""
+    mine = _levels(wheels)
+    for ob in [o for o in bpy.data.objects if o.get(V.PART) == WHEELS and o != wheels and o.library is None and mine and _levels(o) == mine]:
+        mod, table = ob.modifiers[V.GROUP], None
+        for n, lib in zip(("Near", "Light"), mine):
+            if lib is None:
+                continue
+            new = lib.copy()
+            new[V.SHAPE] = f"{lib[V.SHAPE]} {ob.session_uid}"
+            if table is None:
+                old = _input(lib.modifiers[0], "Table").value
+                table = old.copy()
+                table.data = old.data.copy()
+                table[TABLE] = f"{ob.name} {ob.session_uid}"
+            _input(new.modifiers[0], "Table").value = table
+            V._slot(mod, n).value = new
+        ob.update_tag()
+
+
 def _write_table(wheels, r) -> None:
     """The pairs' angles into the table: ``r`` = ``heavy_ride.Ride`` (one row a picture), None = as drawn."""
+    _alone(wheels)
     libs = [o for o in _levels(wheels) if o is not None]
     if not libs:
         return
@@ -374,11 +396,42 @@ def loads(scene, item) -> list:
     out = []
     for q in item.loads:
         try:
-            if q.thing is not None and scene.objects.get(q.thing.name) == q.thing:
+            if q.thing is not None and scene.objects.get(q.thing.name) == q.thing and q.thing not in out:
                 out.append(q.thing)
         except ReferenceError:
             pass
-    return out
+
+    def hangs_on_one(ob):                                               # (it comes along with that one: not twice)
+        up = build.above(ob)
+        while up is not None and up not in out:
+            up = build.above(up)
+        return up is not None
+    return [ob for ob in out if not hangs_on_one(ob)]
+
+
+def renamed(item) -> None:
+    """Its name was typed in the list: no two alike, and what knows it by its name learns the new one."""
+    scene, old, new = item.id_data, item.name_was, item.name
+    if new == old:
+        return
+    others = [it.name for it in items(scene) if it != item]
+    base, n = new or old or "Transporter", 2
+    new = base
+    while new in others:
+        new, n = f"{base} {n}", n + 1
+    item.name_was = new
+    if item.name != new:
+        item.name = new
+    if not old:
+        return
+    for it in items(scene):
+        if it.with_ == old:
+            it.with_ = new
+    for a in scene.fresing.animations:
+        for b in a.blocks:
+            if b.bed_of == old:
+                b.bed_of = new
+    SAID.pop(old, None)
 
 
 def let_drive(scene, root):
@@ -580,7 +633,43 @@ def _model(item, _drive):
     if not is_transporter(root):
         return H.Transporter()
     _lay, m = machine(root)
-    return m.model(height=float(m.drawn))
+    return m.model(height=float(m.drawn), start=before(item))
+
+
+def before(item):
+    """How the wheels stand (radians, one a pair) when this drive begins: as the drives before it in the film left them."""
+    from . import animation
+    scene, root = item.id_data, item.thing
+    m = machine(root)[1]
+    now = np.zeros(len(m.places))
+    a = animation.active(scene) if isinstance(scene, bpy.types.Scene) else None
+    if a is None:
+        return now
+    for b in sorted((b for b in a.blocks if b.enabled and b.kind == "DRIVE"), key=lambda b: b.start):
+        if b.drive == item.name:
+            return now
+        it = DR.get(scene, b.drive)
+        if it is None or it.thing != root:
+            continue
+        key = (root[V.TEXT], it.data, now.tobytes())
+        got = _ENDS.get(key)
+        if got is None:
+            if len(_ENDS) > 200:
+                _ENDS.clear()
+            model = m.model(height=float(m.drawn), start=now)
+            try:
+                model.prepared(DR.read(it))
+                got = model.end_angles
+            except (ValueError, IndexError):                             # a path that cannot be driven says so by itself
+                got = now
+            _ENDS[key] = got
+        now = got
+    return np.zeros(len(m.places))                                       # (not in the film yet)
+
+
+def _made_from(item) -> bytes:
+    """What of the film before it a drive's plan hangs on (``drive.MADE_FROM``)."""
+    return before(item).round(4).tobytes() if DR.read(item).kind == KIND and is_transporter(item.thing) else b""
 
 
 def _measure(_scene, _item, ob):
@@ -613,6 +702,9 @@ def bed_step(k, b, f0: int, f1: int) -> None:
     if top_of(k.scene, item) is None:
         k.warnings.append(f"'{animation.block_label(b)}': pick a transporter for it (4 Motion > Heavy transporters)")
         return
+    t = machine(item.top)[1].t
+    if not t.low - 1e-3 <= b.bed_height <= t.high + 1e-3:
+        k.warnings.append(f"'{animation.block_label(b)}': the bed of '{item.name}' goes from {t.low:.2f} m to {t.high:.2f} m; it stops there")
     _BEDS.setdefault(item.name, []).append((f0, max(f1, f0 + 1), float(b.bed_height), math.tan(math.radians(b.bed_long)), math.tan(math.radians(b.bed_side)), b.bed_load, animation.block_label(b)))
     k.last_key = max(k.last_key, f1)
 
@@ -676,7 +768,14 @@ def bake(k, f_end: int) -> None:
     scene = k.scene
     beds = dict(_BEDS)
     _BEDS.clear()
-    mine = [it for it in items(scene) if top_of(scene, it) is not None and part_of(it.top, "body") is not None]
+    mine = []
+    for it in items(scene):
+        if top_of(scene, it) is None:
+            continue
+        if part_of(it.top, "body") is None or part_of(it.top, WHEELS) is None:
+            k.warnings.append(f"'{it.name}' has lost its bed or its wheels: press Ctrl+Z until they are back, or remove it and put it down again")
+            continue
+        mine.append(it)
     partner = {it.name: get(scene, it.with_) for it in mine}
     moved = {it.name for it in mine if it.top.name in k.okeys or it.name in beds}
     todo = [it for it in mine if it.name in moved or (partner[it.name] is not None and partner[it.name].name in moved)]
@@ -696,6 +795,13 @@ def bake(k, f_end: int) -> None:
                 done[it.name] = _one(k, it, beds.get(it.name) or (beds.get(lead.name) if lead is not None else None) or [], f_end, fps, ground, cast, with_it)
             except ValueError as exc:
                 k.warnings.append(f"'{it.name}': {exc}")
+        for it in todo:                                                  # two under one load: their beds keep it level together
+            q, lead = done.get(it.name), partner[it.name]
+            one = done.get(lead.name) if lead is not None else None
+            if q is not None and one is not None and one is not q:
+                _level_both(one, q, _most(lead), cast, fps)
+        for q in done.values():
+            _write(k, q, f_end)
         for it in todo:
             if partner[it.name] is None and it.name in done:
                 two = [done[o.name] for o in todo if partner[o.name] is not None and partner[o.name].name == it.name and o.name in done]
@@ -731,6 +837,26 @@ def _one(k, item, beds, n, fps, ground, cast, lead) -> dict:
     gone = np.r_[0.0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]
     ship = _ship(scene, item, ground)
     r = R.ride(m, x, y, h, ask[:, 0], (ask[:, 1], ask[:, 2]), _most(item), cast, float(z[0]), fps, None, ship, gone)
+    return {"item": item, "m": m, "lay": lay, "x": x, "y": y, "h": h, "z": z, "root": rootW, "ask": ask, "gone": gone, "ride": r, "ship": ship}
+
+
+def _level_both(one, two, most: float, cast, fps) -> None:
+    """The beds of two under one load, worked out again so the load on them stays as level as it was asked."""
+    apart = math.hypot(one["x"][0] - two["x"][0], one["y"][0] - two["y"][0])
+    a, b = one["ride"].bed, two["ride"].bed
+    slope = one["ask"][:, 1]
+    if apart < .5 or np.abs(a.z - b.z - slope * apart).max() < 5e-4:
+        return
+    *both, more = B.together(a, b, apart, slope, most, fps)
+    for q, shared in zip((one, two), both):
+        q["ride"] = R.ride(q["m"], q["x"], q["y"], q["h"], q["ask"][:, 0], (q["ask"][:, 1] + more, q["ask"][:, 2]), max(most, _most(q["item"])), cast, float(q["z"][0]), fps, None,
+                           q["ship"], q["gone"], shared)
+
+
+def _write(k, q, n: int) -> None:
+    """One transporter's places and angles as keys."""
+    item, m, r, rootW, ship, z = q["item"], q["m"], q["ride"], q["root"], q["ship"], q["z"]
+    root = item.top
     _write_table(part_of(root, WHEELS), r)
     bed = np.stack([bed_matrix(m, *q) for q in zip(r.bed.z - rootW[:, 2, 3], r.bed.a, r.bed.b)]) if np.ptp(r.bed.z - rootW[:, 2, 3]) + np.ptp(r.bed.a) + np.ptp(r.bed.b) > 1e-9 else \
         np.tile(bed_matrix(m, float(r.bed.z[0] - rootW[0, 2, 3]), float(r.bed.a[0]), float(r.bed.b[0])), (n, 1, 1))
@@ -745,8 +871,56 @@ def _one(k, item, beds, n, fps, ground, cast, lead) -> dict:
     SAID[item.name] = list(r.said)
     k.warnings += [f"'{item.name}': {q}" for q in r.said]
     STATS[item.name] = {"slide": r.slide, "hangs": float(r.bed.hangs.max()), "lean": float(np.degrees(np.arctan(np.hypot(r.bed.a, r.bed.b).max()))), "quick": math.degrees(r.quick)}
-    top = np.einsum("nij,njk->nik", rootW, bed)
-    return {"item": item, "m": m, "lay": lay, "x": x, "y": y, "h": h, "z": z, "bed": top, "ride": r, "ship": ship}
+    q["bed"] = np.einsum("nij,njk->nik", rootW, bed)
+
+
+# ---- how a thing lies
+
+def outline(scene, objs) -> np.ndarray:
+    """(n, 2) points round what the things show, seen from above."""
+    from . import ground_drag as GD
+    a = np.linspace(0, 2 * math.pi, 72, endpoint=False)
+    D_ = np.stack([np.cos(a), np.sin(a)])
+    out = []
+    shapes = GD._shapes(scene, GD.members(scene, objs).values())
+    for ob, M, lo, hi, ev in shapes:
+        M = np.array(M, float)
+        if ev or len(shapes) > 3000 or ob.type != "MESH":
+            P = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+        else:
+            P = np.empty(3 * len(ob.data.vertices), "f4")
+            ob.data.vertices.foreach_get("co", P)
+            P = P.reshape(-1, 3).astype(float)
+        P = P @ M[:2, :3].T + M[:2, 3]
+        out.append(P[np.unique((P @ D_).argmax(0))] if len(P) > 72 else P)
+    return np.concatenate(out) if out else np.zeros((0, 2))
+
+
+def span(P, h: float) -> tuple:
+    """(lowest, highest) of the points along (h) and across it: (2,), (2,)."""
+    c, s = math.cos(h), math.sin(h)
+    q = P @ np.array([[c, -s], [s, c]])
+    return q.min(0), q.max(0)
+
+
+def lies(P, like=(0.0,)) -> tuple:
+    """(middle (2,), the way its long side points, long, wide) of the smallest rectangle round points; the headings ``like`` count when they fit as well."""
+    from mathutils.geometry import convex_hull_2d
+    hull = P[convex_hull_2d([tuple(p) for p in P])]
+    e = np.roll(hull, -1, 0) - hull
+    e = e[np.hypot(*e.T) > 1e-6]
+
+    def area(h):
+        lo, hi = span(hull, h)
+        return float(np.prod(hi - lo))
+    near = min((h for h in like), key=area)
+    best = min(np.arctan2(e[:, 1], e[:, 0]).tolist(), key=area) if len(e) else near
+    h = near if area(near) <= 1.01 * area(best) else best
+    lo, hi = span(hull, h)
+    c, s = math.cos(h), math.sin(h)
+    mid = np.array([[c, -s], [s, c]]) @ ((lo + hi) / 2)
+    long, wide = hi - lo
+    return (mid, h, float(long), float(wide)) if long >= wide - 1e-6 else (mid, h + math.pi / 2, float(wide), float(long))
 
 
 # ---- a ship or barge that gives a little
@@ -758,27 +932,26 @@ def _ship(scene, item, ground):
     from . import ground_drag as GD
     names = GD.members(scene, [ob])
     on = [i for i, q in enumerate(ground.objs) if q[0].name in names]
-    boxes = [np.r_[ground.lo[i], ground.hi[i]] for i in on]
-    if not boxes:
+    if not on:
         return None
-    b = np.array(boxes)
-    lo, hi = b[:, :3].min(0), b[:, 3:].max(0)
-    size = hi - lo
-    at = (float(lo[0] + hi[0]) / 2, float(lo[1] + hi[1]) / 2, 0.0 if size[0] >= size[1] else math.pi / 2)
+    P = outline(scene, [ob])
+    mid, way, long, wide = lies(P)
+    at = (float(mid[0]), float(mid[1]), way)
     ramp = None
     if item.ramp is not None and scene.objects.get(item.ramp.name) == item.ramp:
         mine = GD.members(scene, [item.ramp])
         r_on = [i for i, q in enumerate(ground.objs) if q[0].name in mine]
         if r_on:
-            a, c = ground.lo[r_on].min(0), ground.hi[r_on].max(0)
-            mid = (a + c)[:2] / 2
-            ax = int(np.argmax(np.abs((np.array(at[:2]) - mid) / np.maximum(size[:2] / 2, 1e-6))))      # the way from land to deck
-            land, deck = mid.copy(), mid.copy()
-            s = 1 if at[ax] > mid[ax] else -1
-            land[ax], deck[ax] = (a[ax], c[ax]) if s > 0 else (c[ax], a[ax])
-            ramp = (r_on, land, deck)
-    out = R.Afloat(B.Barge(float(max(size[:2])), float(min(size[:2])), float(item.ship_gives)), at, on, ramp)
-    return out
+            Q = outline(scene, [item.ramp])
+            here, turn, r_long, r_wide = lies(Q, (way,))
+            c, s = math.cos(way), math.sin(way)
+            to = np.array([[c, s], [-s, c]]) @ (mid - here) / (max(long, 1e-6) / 2, max(wide, 1e-6) / 2)      # over an end or over a side of the ship?
+            to = np.array([c, s]) * np.sign(to[0]) if abs(to[0]) >= abs(to[1]) else np.array([-s, c]) * np.sign(to[1])
+            u = np.array([math.cos(turn), math.sin(turn)])
+            u, far = (u, r_long / 2) if abs(u @ to) > .7 else (np.array([-u[1], u[0]]), r_wide / 2)
+            u = u * np.sign(u @ to)                                                    # the way from land to deck
+            ramp = (r_on, here - far * u, here + far * u)
+    return R.Afloat(B.Barge(long, wide, float(item.ship_gives)), at, on, ramp)
 
 
 def _ship_rows(ship, ob, n: int) -> np.ndarray:
@@ -995,7 +1168,7 @@ def register():
     DR.SPEEDS[KIND] = SPEED
     from . import transporter_ways
     DR.NEW[KIND] = transporter_ways.fits_on
-    for hooks, fn in ((DR.MEASURES, _measure), (DR.PLACES, _places), (DR.NOT_GROUND, not_ground), (DR.DRIVEN, carried_names)):
+    for hooks, fn in ((DR.MEASURES, _measure), (DR.PLACES, _places), (DR.NOT_GROUND, not_ground), (DR.DRIVEN, carried_names), (DR.MADE_FROM, _made_from)):
         if fn not in hooks:
             hooks.append(fn)
 
@@ -1004,6 +1177,6 @@ def unregister():
     DR.MODELS.pop(KIND, None)
     DR.SPEEDS.pop(KIND, None)
     DR.NEW.pop(KIND, None)
-    for hooks, fn in ((DR.MEASURES, _measure), (DR.PLACES, _places), (DR.NOT_GROUND, not_ground), (DR.DRIVEN, carried_names)):
+    for hooks, fn in ((DR.MEASURES, _measure), (DR.PLACES, _places), (DR.NOT_GROUND, not_ground), (DR.DRIVEN, carried_names), (DR.MADE_FROM, _made_from)):
         if fn in hooks:
             hooks.remove(fn)

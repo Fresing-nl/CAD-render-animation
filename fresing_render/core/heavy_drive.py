@@ -71,6 +71,7 @@ class Transporter(D.Model):
         self.length = 2 * self.half + self.t.spacing
         self.axes = {"go": Axis("pedal"), "steer": Axis("return", 1.2, 1.6), "side": Axis("return", 1.0, 1.4), "spin": Axis("return", 1.0, 1.4)}
         self.said: list = []
+        self.end_angles = self.start_angles                         # how the pairs stand after the drive ``prepared`` saw last
 
     def limits(self, u: float = 0.0) -> D.Limits:
         return D.Limits(r_min=0.0, yaw_max=min(.5 * self.top, .45) / self.reach, steer_rate=0.0, acc=ACC, dec=DEC, u_max=self.top, u_reverse=self.top, v_side=self.top,
@@ -147,6 +148,13 @@ class Transporter(D.Model):
             if h is None:
                 h = float(cv.dir[0]) + {"side_l": -math.pi / 2, "side_r": math.pi / 2}.get(program(p), back)
             ho = offsets(program(p), cv.dir, cv.ss, back, h, self.half)
+            if program(p) == "along" and p.heading_keys is not None and len(p.heading_keys):
+                ho = np.interp(cv.ss, cv.at_to_s(p.heading_keys[:, 0]), p.heading_keys[:, 1])
+            off = _wrap(float(cv.dir[0] + back + ho[0]) - h)
+            small = 1e-5 < abs(off) <= math.radians(2.0)
+            if small:                                               # hardly beside it: it comes round over its first metres, not at once
+                f = np.clip(cv.ss / max(min(max(8.0, self.half), float(cv.ss[-1])), 1e-9), 0.0, 1.0)
+                ho = ho - off * (1.0 - f * f * (3 - 2 * f))
             if abs(_wrap(float(cv.dir[0] + back + ho[0]) - h)) > math.radians(2.0):           # the planner turns it on the spot first
                 way = np.arctan2(self.places[:, 0], -self.places[:, 1])
                 need = self.branch(ang, way[None, :], True)[0]
@@ -163,9 +171,10 @@ class Transporter(D.Model):
             self._tight(cv, H, got, i)
             self._room(got[0], f"Piece {i + 1}: at its start")
             self._room(got[int(np.argmax(np.ptp(got, axis=1)))], f"Piece {i + 1}: in its bend")
-            q = replace(p, extra=dict(p.extra), heading_keys=np.column_stack([cv.s_to_at(cv.ss), ho]) if program(p) != "along" else p.heading_keys)
+            q = replace(p, extra=dict(p.extra), heading_keys=np.column_stack([cv.s_to_at(cv.ss), ho]) if small or program(p) != "along" else p.heading_keys)
             out.append(self._waited(q, over))
             ang, h = got[-1], float(H[-1])
+        self.end_angles = ang
         got = replace(drive, pieces=out)
         n = len(drive.pieces)
         got.numbers = [min(k, n - 1) for k in number] + [n - 1] * (len(out) - len(number))      # which of the user's pieces each one is
@@ -182,7 +191,7 @@ class Transporter(D.Model):
             self.said.append(f"Piece {i + 1}: at {at} the bend is so tight that it would turn round a point under its own wheels: make it wider, or let it turn on the spot there")
 
     def _waited(self, p, over: float):
-        if over < math.radians(1.5):
+        if over < math.radians(.5):
             return p
         return replace(p, wait=max(float(p.wait), SOFT * over / self.slew + SETTLE))
 

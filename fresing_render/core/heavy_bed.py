@@ -19,6 +19,7 @@ import numpy as np
 from .vehicles import spmt
 
 SPARE = 0.006                           # m of the stroke kept at each end when it leans to reach
+MOST_LEAN = 8.0                         # degrees a bed may be let lean (the setting's end)
 CALM = 0.6                              # s over which the bed's movements are softened
 EMPTY_LEAN = 0.105                      # rad (6°): so much an empty one may lean along with the ground
 
@@ -32,6 +33,9 @@ class Bed:
     hangs: np.ndarray                   # (frames, pairs) m a pair does not reach the ground
     needs: np.ndarray                   # (frames,) rad the bed would have to lean for every pair to reach the ground
     said: list = field(default_factory=list)
+    least: np.ndarray | None = None     # (frames,) between ``least`` and ``top`` every pair reaches the ground …
+    top: np.ndarray | None = None
+    want: np.ndarray | None = None      # … and where it would like to be
 
 
 def dilated(ground, along, r: float) -> np.ndarray:
@@ -103,9 +107,42 @@ def soft(v, n: int) -> np.ndarray:
     return (c[k + w + 1] - c[k - w]) / (2 * w + 1)
 
 
-def level(ground, places, low: float, high: float, height, lean=(0.0, 0.0), most=0.0, fps: float = 25.0, numbers=None, metres=None) -> Bed:
+def _far(v, w: int, most: bool) -> np.ndarray:
+    """The highest (else the lowest) value within ``w`` frames before and after every one."""
+    if w < 1:
+        return v
+    p = np.pad(v, w, mode="edge")
+    q = np.lib.stride_tricks.sliding_window_view(p, 2 * w + 1)
+    return q.max(1) if most else q.min(1)
+
+
+def between(want, least, top, fps: float) -> np.ndarray:
+    """A calm way near ``want`` that never goes under ``least`` nor over ``top`` (where ``top`` is lower than ``least``: at ``least``). It begins to
+    rise or sink before an edge comes: the mean over a stretch of what holds for the whole stretch holds in its middle."""
+    top = np.maximum(top, least)
+    if ((want >= least - 1e-9) & (want <= top + 1e-9)).all():
+        return np.clip(want, least, top)
+    best = None
+    for seconds in (2.5, 1.5, .8, .4, 0.0):
+        w = int(round(seconds * fps / 2))
+        lo, hi = _far(least, 2 * w, True), _far(top, 2 * w, False)
+        z = np.clip(want, lo, np.maximum(lo, hi))
+        off = _far((np.abs(z - want) > 1e-9).astype(float), 2 * w, True)      # (elsewhere it stays just as asked)
+        f = soft(soft(_far(off, 2 * w, True), w), w)
+        z = f * soft(soft(z, w), w) + (1 - f) * np.clip(want, least, top)
+        z = np.clip(z, least, top)
+        step = float(np.abs(np.diff(z)).max(initial=0.0))
+        if best is None or step < .8 * best[0]:
+            best = (step, z)
+        if (lo <= hi + 1e-9).all():
+            break
+    return best[1]
+
+
+def level(ground, places, low: float, high: float, height, lean=(0.0, 0.0), most=0.0, fps: float = 25.0, numbers=None, metres=None, shared=None, say: bool = True) -> Bed:
     """``ground`` (frames, pairs) under every pair, ``places`` (pairs, 2). ``height`` = the bed asked above the mean ground, ``lean`` = the slopes
-    asked, ``most`` = the most it may lean in all when the ground asks for it (each a number or one a frame; what was asked is always allowed)."""
+    asked, ``most`` = the most it may lean in all when the ground asks for it (each a number or one a frame; what was asked is always allowed).
+    ``shared`` = (want, least, top, needs) of two beds under one load (``together``)."""
     g, P = np.asarray(ground, float), np.asarray(places, float).reshape(-1, 2)
     n = len(g)
     full = lambda v: np.broadcast_to(np.asarray(v, float), (n,)).copy()                      # noqa: E731
@@ -133,26 +170,58 @@ def level(ground, places, low: float, high: float, height, lean=(0.0, 0.0), most
         a, b = a0 + soft(a - a0, w), b0 + soft(b - b0, w)
         f = g - a[:, None] * P[:, 0] - b[:, None] * P[:, 1]
     lo, hi = f.max(1) + low, f.min(1) + high                    # between these every pair reaches the ground
-    z = soft(np.where(lo <= hi, np.clip(f.mean(1) + ask, lo, np.maximum(lo, hi)), lo), w if np.ptp(f.mean(1)) > 1e-6 else 0)
-    z = np.maximum(np.minimum(z, np.maximum(f.min(1) + high, f.max(1) + low)), f.max(1) + low)     # no wheel goes into the ground
+    want = soft(f.mean(1) + ask, w) if np.ptp(f.mean(1)) > 1e-6 else f.mean(1) + ask
+    if shared is not None:
+        z = np.maximum(np.minimum(between(*shared[:3], fps), np.maximum(lo, hi)), lo)
+        needs = np.maximum(needs, shared[3])
+    else:
+        z = between(want, lo, hi, fps)
     up = z[:, None] - f
     hangs = np.maximum(up - high, 0.0)
-    out = Bed(z, a, b, np.clip(up, low, high), hangs, needs)
-    out.said = _say(out, P, numbers, metres)
+    out = Bed(z, a, b, np.clip(up, low, high), hangs, needs, least=lo, top=hi, want=want)
+    if say and hangs.max() > .004:
+        first = math.degrees(math.atan(float(needs[hangs.max(1) > .004].max())))
+        helps = None
+        for deg in dict.fromkeys(min(math.ceil(first * q * 10) / 10, MOST_LEAN) for q in (1.0, 1.25, 1.6, 2.2, 9e9)):
+            if shared is not None or math.radians(deg) > 0 and level(g, P, low, high, height, lean, math.tan(math.radians(deg)), fps, say=False).hangs.max() <= .004:
+                helps = deg
+                break
+        out.said = _say(out, numbers, metres, helps)
     return out
 
 
-def _say(bed: Bed, P, numbers, metres) -> list:
+def together(one: Bed, two: Bed, apart: float, slope, most, fps: float) -> tuple:
+    """Two beds under one long load, their middles ``apart`` metres, the first one ahead: what each gets as ``shared`` so the load keeps the slope asked
+    (``slope``), and leans more only as far as it may (``most``) when one of the two cannot reach;
+    and by how much more both lean."""
+    n = len(one.z)
+    slope, most = (np.broadcast_to(np.asarray(v, float), (n,)) for v in (slope, most))
+    o = .5 * apart * slope
+    # the lead's and the other's bounds, seen from the middle between them
+    l1, t1, l2, t2 = one.least - o, one.top - o, two.least + o, two.top + o
+    gap = np.where(l1 > t2, l1 - t2, np.where(l2 > t1, t1 - l2, 0.0))                          # + = the front one has to stand higher
+    w = int(round(fps))
+    reach = np.where(np.abs(gap) > 1e-9, gap + np.sign(gap) * 2 * SPARE, 0.0)
+    wide = np.where(_far(reach, w, True) > -_far(reach, w, False), _far(reach, w, True), _far(reach, w, False))
+    more = soft(np.clip(wide / apart, -np.maximum(most - np.abs(slope), 0.0), np.maximum(most - np.abs(slope), 0.0)), w)
+    e = .5 * apart * more
+    least, top = np.maximum(l1 - e, l2 + e), np.minimum(t1 - e, t2 + e)
+    want = .5 * (one.want + two.want)
+    z = between(want, least, top, fps)
+    needs = np.where(np.abs(gap) > 1e-9, np.abs(slope) + np.abs(gap) / apart, 0.0)
+    free = np.full(n, -np.inf), np.full(n, np.inf)
+    return (z + o + e, *free, needs), (z - o - e, *free, needs), more
+
+
+def _say(bed: Bed, numbers, metres, helps) -> list:
     bad = bed.hangs.max(1) > .004
-    if not bad.any():
-        return []
     from . import drive as D
     k = int(np.argmax(bad))
     i = int(np.argmax(bed.hangs[k]))
     who = f"line {numbers[i]}" if numbers is not None else f"pair {i + 1}"
     where = f" at {D.length_text(float(metres[k]))}" if metres is not None else ""
-    lean = math.degrees(math.atan(float(bed.needs[bad].max())))
-    return [f"{who} runs out of stroke{where} and hangs up to {1000 * float(bed.hangs.max()):.0f} mm over the ground: let the bed lean up to {math.ceil(lean * 10) / 10:g}°, or take a gentler ramp"]
+    return [f"{who} runs out of stroke{where} and hangs up to {1000 * float(bed.hangs.max()):.0f} mm over the ground: "
+            + (f"let the bed lean up to {helps:g}°, or take a gentler ramp" if helps else "leaning does not help there; take a gentler ramp")]
 
 
 # ------------------------------------------------------------------------------------------------- one pair's parts

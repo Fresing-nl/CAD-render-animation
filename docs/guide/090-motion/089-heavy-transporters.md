@@ -41,7 +41,9 @@ Click a dot of its path. In 4 Motion > **Drive along a path**, **How it goes** s
 - A Bed step's **Load** says what happens: **Takes the load** lifts what lies over the bed as soon as the bed touches it. **Leaves the load** lets it stand
   on what is under it. **Keeps it** only moves the bed.
 - Over a ramp or rough ground every arm finds its own height and the load stays level. A cylinder has 70 cm in all: when a line cannot reach the
-  ground, a Build says so, for example "line 14 runs out of stroke at 23 m". Make the slope gentler, or allow a lean in **May lean**.
+  ground, a Build says so, for example "line 14 runs out of stroke at 23 m". Make the slope gentler, or allow a lean in **May lean** when the message names one that helps.
+- Before a kerb or a quay edge the bed begins to rise or sink in time, so the load does not jump. A step higher than 0.45 m is too much for the
+  wheels: the Build says where, put a ramp there.
 
 **Onto a ship or barge**
 

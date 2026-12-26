@@ -14747,6 +14747,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRTransporter.name_was": {
+   "default": "",
+   "file": "blender/transporter_settings.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
   "FRTransporter.ramp": {
    "file": "blender/transporter_settings.py",
    "kind": "choice",

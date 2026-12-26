@@ -44,6 +44,7 @@ FLOATS = 1.0                        # m: a thing this far over the ground hangs 
 KERB = 0.25                         # m: a step higher than this is said
 SPEED = 1.5                         # m/s: a new drive
 
+MADE_FROM: list = []                # fn(item) -> what else its plan hangs on (task 0889c: how the drives before it left the wheels)
 MODELS: dict = {}                   # kind -> fn(item, drive): a model with the item's own numbers (default: the core's)
 SURFACES: dict = {}                 # kind -> fn(scene, item): what it moves over (default: ``Underfoot``)
 BAKE_HOOKS: dict = {}               # kind -> [fn(k, b, item, ob, track, f0)]: called after the thing's own keys
@@ -486,7 +487,7 @@ def planner(scene, item, fps: float, drive=None, ground=None) -> drive_plan.Plan
 
 
 def _made_from(item, fps) -> tuple:
-    return (item.data, round(float(item.speed), 6), round(float(item.radius), 6), item.measured, float(fps))
+    return (item.data, round(float(item.speed), 6), round(float(item.radius), 6), item.measured, float(fps), *(fn(item) for fn in MADE_FROM))
 
 
 def track_of(scene, item, fps: float = 25.0):

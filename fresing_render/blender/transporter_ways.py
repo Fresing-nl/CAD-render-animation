@@ -95,8 +95,14 @@ def line(a, b, **k) -> D.Piece:
     return D.Piece(points=np.stack([a, b]), start_dir=tuple(d), end_dir=tuple(d), **k)
 
 
-def _to(x, y, h, spot, axis, run: float) -> list:
-    """Pieces from (x, y) looking to ``h`` onto a straight line that ends at ``spot`` along ``axis`` (2,), ``run`` metres of it straight."""
+def _spin(degrees: float) -> D.Piece:
+    seconds = max(abs(degrees) / 3.0, 4.0)
+    return D.Piece(kind="spin", heading_keys=np.array([(0.0, 0.0), (seconds, math.radians(degrees))]), seconds=seconds)
+
+
+def _to(m, x, y, h, spot, axis, run: float) -> list:
+    """Pieces from (x, y) looking to ``h`` onto a straight line that ends at ``spot`` along ``axis`` (2,), ``run`` metres of it straight. Where the bend
+    onto that line would be too tight for the machine ``m`` it turns on the spot instead."""
     here, spot = np.array([x, y]), np.asarray(spot, float)
     side = abs(float((spot - here) @ np.array([-axis[1], axis[0]])))
     ahead = float((spot - here) @ axis)
@@ -107,7 +113,16 @@ def _to(x, y, h, spot, axis, run: float) -> list:
     if (before - here) @ axis < 2.0:
         raise ValueError(f"It stands too near: put it {run + 5:.0f} m or more before the place, looking that way")
     way = {"start_dir": (math.cos(h), math.sin(h))} if math.cos(math.atan2(*(before - here)[::-1]) - h) > .3 else {}
-    return [D.Piece(points=np.stack([here, before]), end_dir=tuple(axis), **way), line(before, spot)]
+    got = [D.Piece(points=np.stack([here, before]), end_dir=tuple(axis), **way), line(before, spot)]
+    model = m.model()
+    model.prepared(D.Drive(H.KIND, "", got, heading=h))
+    if way and not any("so tight" in q for q in model.said):
+        return got
+    # (a drive begins with a path: a step of half a metre the way it looks, then it turns)
+    start = here + .5 * np.array([math.cos(h), math.sin(h)])
+    first = math.atan2(*(before - start)[::-1])
+    turns = [math.degrees(math.remainder(a - b, 2 * math.pi)) for a, b in ((first, h), (math.atan2(axis[1], axis[0]), first))]
+    return [line(here, start), *([_spin(turns[0])] if abs(turns[0]) > .5 else []), line(start, before), *([_spin(turns[1])] if abs(turns[1]) > .5 else []), line(before, spot)]
 
 
 def _load_box(scene, item) -> tuple:
@@ -117,8 +132,12 @@ def _load_box(scene, item) -> tuple:
     solids = T._solids(scene, objs)
     if not solids:
         raise ValueError(f"'{DR.shown_name(objs[0])}' shows nothing to carry: show it first")
-    lo, hi = np.min([s[2] for s in solids], 0), np.max([s[3] for s in solids], 0)
-    return solids, lo, hi
+    return solids, T.outline(scene, objs)
+
+
+def _carries(scene, item) -> bool:
+    """Has a Bed step of the film lifted its load already?"""
+    return any(b.kind == "BED" and b.enabled and b.bed_of == item.name and b.bed_load == "TAKE" for b in _anim(scene).blocks)
 
 
 def _others(scene, item) -> list:
@@ -129,10 +148,15 @@ def under(scene, item, away: float = 20.0) -> list:
     """Drive under the load, lift it off what it stands on, drive ``away`` metres with it. Returns the steps."""
     root = T.top_of(scene, item)
     lay, m = T.machine(root)
-    solids, lo, hi = _load_box(scene, item)
+    if _carries(scene, item):
+        raise ValueError("It has lifted its load in this film already. To lift it once more where it was set down, drive under it with a path of your own and add a Bed step "
+                         "that takes the load")
+    solids, P = _load_box(scene, item)
     x, y, z, h, high = last(scene, item)
-    size, mid = hi - lo, (lo + hi)[:2] / 2
-    axis = np.array([1.0, 0.0]) if size[0] >= size[1] else np.array([0.0, 1.0])
+    mid, way, size, wide = T.lies(P, (h, 0.0))
+    if size < 1.1 * wide and abs(math.cos(way - h)) < .7:           # about as wide as it is long: the way it looks already
+        way, size = way + math.pi / 2, wide
+    axis = np.array([math.cos(way), math.sin(way)])
     if (mid - (x, y)) @ axis < 0:
         axis = -axis
     long = lay.x1 - lay.x0
@@ -155,7 +179,7 @@ def under(scene, item, away: float = 20.0) -> list:
         raise ValueError(f"The load stands {keel:.2f} m high; the bed comes up to {m.t.high:.2f} m: put it on lower stands, or beams on the bed")
     up = min(keel + CLEAR, m.t.high - .02)
     got = [bed(scene, item, low)] if high - low > .005 else []
-    go(scene, item, _to(x, y, h, spot, axis, size[0 if axis[0] else 1] / 2 + long / 2 + 1.0), z)
+    go(scene, item, _to(m, x, y, h, spot, axis, size / 2 + long / 2 + 1.0), z)
     got.append(bed(scene, item, up, "TAKE"))
     if away > 0:
         go(scene, item, [line(spot, spot + axis * away)], z)
@@ -165,10 +189,10 @@ def under(scene, item, away: float = 20.0) -> list:
 def down(scene, item, out: float | None = None) -> None:
     """Set the load down on what stands under it, drive out ahead."""
     lay, m = T.machine(T.top_of(scene, item))
-    _solids, lo, hi = _load_box(scene, item)
+    _solids, P = _load_box(scene, item)
     bed(scene, item, m.t.low + .03, "LEAVE")
     x, y, z, h, _high = last(scene, item)
-    far = out or (max(hi[0] - lo[0], hi[1] - lo[1]) + lay.x1 - lay.x0) / 2 + 6.0
+    far = out or (T.lies(P)[2] + lay.x1 - lay.x0) / 2 + 6.0
     go(scene, item, [line((x, y), (x + far * math.cos(h), y + far * math.sin(h)))], z)
 
 
@@ -206,7 +230,7 @@ def aboard(scene, item):
     s = T._ship(scene, item, ground)
     if s is None:
         raise ValueError(f"'{DR.shown_name(item.ship)}' shows no deck to drive onto")
-    lay, _m = T.machine(T.top_of(scene, item))
+    lay, m = T.machine(T.top_of(scene, item))
     x, y, z, h, _high = last(scene, item)
     half = (lay.x1 - lay.x0) / 2
     mid = np.array(s.at[:2])
@@ -216,11 +240,13 @@ def aboard(scene, item):
         first = land
     else:
         axis = mid - (x, y)
-        axis = np.eye(2)[int(np.argmax(np.abs(axis)))] * np.sign(axis[int(np.argmax(np.abs(axis)))])
+        u = np.array([math.cos(s.at[2]), math.sin(s.at[2])])
+        u = u if abs(u @ axis) >= abs(u[0] * axis[1] - u[1] * axis[0]) else np.array([-u[1], u[0]])
+        axis = u * np.sign(u @ axis)
         first = mid - axis * (s.barge.long if abs(math.cos(s.at[2]) * axis[0] + math.sin(s.at[2]) * axis[1]) > .7 else s.barge.wide) / 2
     spot = first + axis * float((mid - first) @ axis)
     run = float((spot - first) @ axis) + half + 3.0
-    return go(scene, item, _to(x, y, h, spot, axis, run), z)
+    return go(scene, item, _to(m, x, y, h, spot, axis, run), z)
 
 
 def set_program(scene, drive_item, i: int, program: str) -> None:
@@ -238,9 +264,7 @@ def spot(scene, drive_item, degrees: float) -> None:
     """At the end of the path it turns on the spot."""
     from dataclasses import replace
     d = DR.read(drive_item)
-    seconds = max(abs(degrees) / 3.0, 4.0)
-    p = D.Piece(kind="spin", heading_keys=np.array([(0.0, 0.0), (seconds, math.radians(degrees))]), seconds=seconds)
-    DR.write(scene, drive_item, replace(d, pieces=[*d.pieces, p]))
+    DR.write(scene, drive_item, replace(d, pieces=[*d.pieces, _spin(degrees)]))
 
 
 def put(context, lines: int = 12, trains: str = "one", gap: float = 1.9, at=None):

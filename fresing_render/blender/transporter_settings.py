@@ -15,6 +15,11 @@ def _stands(self, _context):
         transporter.stand(scene, self)
 
 
+def _renamed(self, _context):
+    from . import transporter
+    transporter.renamed(self)
+
+
 _HEIGHT = props._raw_value("height", 1.5, .5, 3.0, _stands)
 _LONG = props._raw_value("lean_long", 0.0, -8.0, 8.0, _stands)
 _SIDE = props._raw_value("lean_side", 0.0, -8.0, 8.0, _stands)
@@ -28,7 +33,8 @@ class FRTransporterLoad(bpy.types.PropertyGroup):
 
 class FRTransporter(bpy.types.PropertyGroup):
     """Task 0889c: a modular transporter that drives, steers, lifts and levels (``blender/transporter.py``)."""
-    name: StringProperty(name="Name")
+    name: StringProperty(name="Name", update=_renamed)
+    name_was: StringProperty(default="")                   # the name its Bed steps know (a typed name is passed on to them)
     top: PointerProperty(type=bpy.types.Object)
     height: FloatProperty(name="Bed height", default=1.5, min=.5, max=3.0, unit="LENGTH", precision=3, step=1, get=_HEIGHT[0], set=_HEIGHT[1],
                           description="How high the bed's top stands above the ground. It moves up and down within the stroke of its wheels; a Bed step does it in the film")
