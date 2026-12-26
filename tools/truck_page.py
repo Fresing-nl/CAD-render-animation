@@ -49,6 +49,18 @@ KINDS = [
     ("agv", "Stacker without a driver", "A laser on top finds the way, scanners low at the corners see people.",
      usual("stacker_agv_1_2t", "stacker_agv_1_6t", [("Forks down", {"to_lift": 0}, "side"), ("Forks up", {"to_lift": 1.85}, "side")], [("Scanners and screen", "-1.5 0 .65;-1 .75 .35;1.3")]),
      [("Length", "1,785", "1,910"), ("Width", "887", "887"), ("Mast, lowered", "1,415", "1,397"), ("Laser", "about 2,200", "2,146")], [("Linde L-Matic core", LINDE + "EN_ds_l_matic_core_1195_01_en_b_0425_view.pdf")]),
+    ("side", "Side loader for long loads", "Forks look to the side; the load lies on its deck while it drives.",
+     usual("x_side_4t", "x_side_6t_timber", [("Mast in, forks down", {"to_reach": 0, "to_lift": 0}, "low:side"), ("Mast slid out, forks up", {"to_reach": 1.4, "to_lift": 3}, "corner")]),
+     [("Tyres", "8.25-15", "8.25-15"), ("Lifts to", "4,000", "4,000"), ("Mast, lowered", "2,850", "2,932")], [("Baumann HX 40", "https://www.lectura-specs.com/en/model/forklifts/side-loader-forklifts-diesel-sideloaders-baumann/hx-40-16-40-1024730")]),
+    ("four", "Four-way truck for pipes", "All wheels turn across, so it drives sideways through a narrow aisle with its long load.",
+     usual("x_four_4t", "x_four_5t_pipes", [("Mast in", {"to_reach": 0, "to_lift": .3}, "low:side"), ("Mast slid out, wheels across", {"to_reach": 1.2, "to_lift": 2.5, "to_steer": 90}, "corner")]),
+     [("Length", "2,300", "2,560"), ("Width", "2,190 – 2,300", "2,509"), ("Deck", "545", "660"), ("Mast slides out", "1,200 – 1,300", "1,200")], [("Combilift C4000", "https://pdf.directindustry.com/pdf/combilift/c-series-c3500-c5000/17581-277511.html")]),
+    ("carried", "Carried behind a lorry", "Three driven wheels; it hangs on the lorry's tail by its own forks.",
+     usual("x_carried_2_5t", "x_carried_3t", [("Mast in, forks down", {"to_reach": 0, "to_lift": 0}, "low:side"), ("Mast slid out, wheel turned", {"to_reach": .9, "to_lift": 1.5, "to_steer": 60}, "low:rear")], [("The driver's place", "-.95 .75 1;1 .9 .55;1.9")]),
+     [("Wheelbase", "1,727", "1,727"), ("Width", "2,527", "2,495"), ("Height", "2,489", "2,592 with its beacon"), ("Mast slides out", "902", "900"), ("Mast tilts", "6° / 7°, the whole mast", "2.5° / 3°, the forks")], [("Hiab Moffett M5", "https://cms.hiab.com/globalassets/documents/local/united-states/m5_50-4-nx---truck-mounted-forklift.pdf")]),
+    ("bent", "Narrow aisle, bent in the middle", "The front with the mast swings 90° to either side.",
+     usual("x_bent_2t", "x_bent_2_5t_turned", [("Swung to the left, forks up", {"to_steer": 90, "to_lift": 3}, "corner"), ("Swung to the right", {"to_steer": -90, "to_lift": .1}, "low:corner")], [("The pin it swings on", "-.45 0 .55;.3 1 .5;1.7")]),
+     [("Wheelbase", "1,840 – 1,880", "1,920"), ("Width", "1,070 – 1,300", "1,210"), ("Swings", "90 – 100°", "90°")], [("Bendi B313", "https://trucksdirectuk.co.uk/wp-content/uploads/2024/10/Bendi_B313-Data-spec-sheet-please-click-this-link-to-view.pdf")]),
 ]
 
 
