@@ -99,6 +99,7 @@ def stand(v, base, o: Way) -> Rig:
             rams.append(Ram(f"tilt_{t}", f"Tilting cylinder, {t}", (base, (fx, q * y, fz)), ("mast", (x0 - .030 - cr, q * y, mz)), cr))
         puts.append(Put("lm_pivot", {"long": round(x0 - tx, 3), "wide": round(o.wide, 3), "r": round(.060 * s + .012, 3), "thick": round(.012 * s + .006, 3), "bend": round(o.ears or o.wide / 2 - o.wall * .5, 3), "sizes": (round(y, 4), round(mz - tz, 4), round(x0 - .030 - cr - tx, 4), round(cr, 4), round(v.tyre_r, 3))}, "mast", (tx, 0.0, tz), "arm"))
         puts.append(Put("lm_foot", {"wide": round(y, 4), "r": round(cr, 4), "long": round(max(v.nose - fx, .03), 3)}, base, (fx, 0.0, fz), "arm"))
+        puts.append(Put("lm_anchor", {"long": round(.022 - .018 * s - .004, 4), "r": round(s, 3), "part": 2, "bend": 0.0}, "mast", (x0 - .022, y - .05, o.foot + .30 * s), "arm"))
         lines.append(hose("tilt_hose", "Hose to the mast", base, (base, (fx + .06, y - .05, fz - .10)), (1, 0, -.3), ("mast", (x0 - .022, y - .05, o.foot + .30 * s)), (-1, 0, -.4), .010, 1.14))
     # ---- chains and hoses
     rc = min(o.deep * .27, .085)
@@ -302,10 +303,14 @@ def wheel(m, v):
 
 @drawn("arm")
 def anchor(m, v):
-    """What a chain (``part`` 0) or a hose (1) ends on; 0 = its end, it comes from above. ``long`` = to the steel, forward or back; ``bend`` = 1: that steel
+    """What a chain (``part`` 0), a hose (1) or the hose from the chassis (2) ends on; 0 = its end, it comes from above. ``long`` = to the steel, forward or back; ``bend`` = 1: that steel
     is a tie at a section's foot, the lug turns up to it."""
     s, X = v.r, v.long
     if m.light:
+        return
+    if v.part == 2:                                                    # the hose to the mast: a block on a strap that stands on the lowest tie, x = ``long``
+        m.add(rbox("HOSE BLOCK", "zinc", (.022, .032, .030), (.012, 0, 0), .003, 1), revolve("HOSE FITTING", "zinc", [(0, -.012), (.0125, -.012), (.0125, .003), (0, .003)], 6).moved(np.array(FRONT)),
+              slab("HOSE STRAP", "blackpaint", rounded([(-.018, -.18 * s), (.018, -.18 * s), (.018, .020), (-.018, .020)], .006, 3), FRONT, X - .005, X + .001, .001))
         return
     w, q = (.013 * s + .004, 1 if X > 0 else -1)
     if v.part == 0:
