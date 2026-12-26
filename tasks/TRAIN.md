@@ -12,7 +12,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## On the train
 
-train 0.2.690 · train/0.2.690 · 75c88947794d0ef28d8bf3bb1e896fec89b66bd1 · tasks 0861f · started 26 Dec 16:53
+train 0.2.690 · train/0.2.690 · 75c88947794d0ef28d8bf3bb1e896fec89b66bd1 · tasks 0861f · started 26 Dec 16:53 · re-runs 1
 task 0861f · claude/fervent-brahmagupta-0l1bma · 9c8d4e24b78999a8f69886ac3f182a6b52e18a25 · run 51967426814 · queued 26 Dec 16:52
 
 ## Left the train
