@@ -125,9 +125,12 @@ def make(v):
     if v.close:
         s.S.fine, v.begin = (.06, .0009, .018), 1.5e-9                     # so many long steps in the sheet: a little less fine, and hardly anything has to be thinned
     elif not near and v.level == "light":
-        v.begin = 6e-6
+        v.begin = 2e-6
     for x in (0, -wb)[:1 if open_ else 2]:
         v.arch(s, opening(x), x, .335, .400, (.52, .95), trim=0)
+    for p in out:
+        if p.name == "WHEEL ARCH LINER":                                   # it ends with the sheet: these sills are high
+            p.V = np.column_stack([p.V[:, :2], np.maximum(p.V[:, 2], .388)])
     # ---- glass: each pane in a thick rubber that stands out of the sheet
     in_rubber(s, "WINDSCREEN", WS, "front", .027, .80, "SCREEN BEAD")
     d = .003 if near else .024
@@ -331,6 +334,10 @@ def face(s, v):
         a = np.arange(m := 64 if v.close else 32) * 2 * math.pi / m
         R = np.stack([0 * a, np.cos(a), np.sin(a)], 1)
         L.append(bar("HEAD LAMP MASK RIM", "chrome", c + R * r, [(-.010, -.006), (-.008, .003), (-.002, .0075), (.004, .005), (.006, -.012)], R, closed=True, angle=60))
+    else:                                                                                          # from afar: the bright ring alone
+        a = np.arange(16) * math.pi / 8
+        R = np.stack([0 * a, np.cos(a), np.sin(a)], 1)
+        L.append(bar("HEAD LAMP RIM", "chrome", c + R * r * 1.015, [(-.010, -.006), (.000, .0075), (.006, -.010)], R, closed=True, angle=60))
     p, a = lamp_box("POSITION LAMP", "position.L", "front_position", (.008, .024, .012), c + [-.045, 0, -.050], (1, 0, 0), .003, "white_lamp")
     L.append(p), lamps.append(a)
     # the indicator over the lamp: an amber box in a dark frame
@@ -463,9 +470,9 @@ def rear(s, v, t):
     rows = ((.684, .741, "reversing", "reversing", "lens_white", ""), (.744, .806, "stop", "stop", "lens_red", ""), (.809, .876, "tail", "tail", "lens_red", ""), (.879, .990, "turn_rear", "indicator", "lens_amber", "left"))
     P, N = s.line([(.90, .84)], "back")
     x = P[0][0]
-    L.append(rbox("TAIL LAMP FRAME", "chrome" if near else "black", (.050, y1 - y0 + .012, .318), (x + .004, (y0 + y1) / 2, .837), .010, 2 if near else 0))
+    L.append(rbox("TAIL LAMP FRAME", "chrome" if near else "black", (.050, y1 - y0 + .012, .318), (x + .004, (y0 + y1) / 2, .837), .010 if near else 0, 2 if near else 0))
     for z0, z1, nm, kind, mat, fn in rows:
-        p = tagged(rbox("TAIL LAMP LENS", mat, (.030, y1 - y0 - .004, z1 - z0), (x - .020, (y0 + y1) / 2, (z0 + z1) / 2), .006, 2 if near else 0), nm + ".L", "face")
+        p = tagged(rbox("TAIL LAMP LENS", mat, (.030, y1 - y0 - .004, z1 - z0), (x - .020, (y0 + y1) / 2, (z0 + z1) / 2), .006 if near else 0, 2 if near else 0), nm + ".L", "face")
         L.append(p), lamps.append(lamp_over(nm + ".L", kind, [p], (-1, 0, 0), **({"function": fn} if fn else {})))
         if v.close:
             L += [rbox("TAIL LAMP RIB", mat, (.0022, y1 - y0 - .020, .0030), (x - .0352, (y0 + y1) / 2, q), 0, 0) for q in np.arange(z0 + .008, z1 - .005, .0075)]
