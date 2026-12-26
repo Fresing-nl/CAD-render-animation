@@ -12,6 +12,7 @@ from types import GeneratorType
 from .. import port_kit as X
 from ..kit import FRONT, SIDE, Model, bar, rbox
 from ..port_kit import BOTH, K, drawn, math, np, pick, rounded, slab, tube
+from ..machine_parts.port_masts import lamp
 from ._kit import Line, Move, Node, Put, Ram, Rig, Shape, Tool, carries, goods, load_mass, load_put, plus
 
 MAT = "greypaint"
@@ -155,10 +156,9 @@ def d_middle(v):
     if K.close():
         for s, i in ((1, "tool.L"), (-1, "tool.R")):
             x = .300 if s > 0 else .185
-            with X.level("near"):
-                K.work_lamp(m, i, (x + .035, s * (OUT - .39), Z1 + .20), (.55, -s * .10, .80), size=(.15, .11, .06), bow=False)
-            m.parts.append(rbox("LAMP FOOT", "blackpaint", (.02, .25, .02), (x - .005, s * (OUT - .39), Z1 + .155), .003, 1))
-            m.parts.append(rbox("LAMP FOOT", "blackpaint", (.03, .05, .06), (x + .005, s * (OUT - .39), Z1 + .165), .003, 1))
+            lamp(m, i, (x + .035, s * (OUT - .39), Z1 + .20), (.55, -s * .10, .80), size=(.15, .11, .06), bow=False)
+            m.parts.append(rbox("LAMP FOOT", "blackpaint", (.02, .25, .02), (x - .005, s * (OUT - .39), Z1 + .155), 0, 0))
+            m.parts.append(rbox("LAMP FOOT", "blackpaint", (.03, .05, .06), (x + .005, s * (OUT - .39), Z1 + .165), 0, 0))
     m.boxes = [((X1 - X0, 2 * OUT, Z1 - Z0), ((X0 + X1) / 2, 0, (Z0 + Z1) / 2))]
     return m
 

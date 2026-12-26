@@ -110,6 +110,32 @@ def rails(q: Look, L: float, y: float, d: float, x0: float, step=0.0, name="MAST
     return ps + [a.mirrored() for a in ps]
 
 
+def lamp(m, name, at, to, size, bow=True):
+    """``machine_kit.work_lamp`` with a third of its triangles: a housing, a bezel, two rows of LEDs in their cups, a glass. For the ones high up or low down."""
+    w, h, d = size
+    n = len(m.parts)
+    with X.level("light"):
+        K.work_lamp(m, name, at, to, size=size, bow=False)            # the lamp itself, and what it is from far away
+    if not K.close():
+        return
+    del m.parts[n:]
+    to = np.asarray(to, float) / np.linalg.norm(to)
+    R = np.stack([to, np.cross([0, 0, 1.0], to), np.zeros(3)], 1)
+    R[:, 1] /= np.linalg.norm(R[:, 1])
+    R[:, 2] = np.cross(R[:, 0], R[:, 1])
+    o, i_ = (rounded([(-a, -b), (a, -b), (a, b), (-a, b)], e, 1) for a, b, e in ((w / 2, h / 2, .018), (w / 2 - .010, h / 2 - .010, .010)))
+    ps = [slab("WORK LAMP", "blackpaint", o, FRONT, -d, -.0155, .006, seg=1), slab("WORK LAMP", "blackpaint", o, FRONT, -.0155, 0, 0, holes=[i_]), slab("WORK LAMP", "reflector", i_, FRONT, -.0156, -.0150, 0),
+          K.tagged(slab("WORK LAMP GLASS", "clear", i_, FRONT, -.002, -.001, 0), name, "lens")]
+    for y in np.linspace(-1, 1, 4) * (w / 2 - .028):
+        for z in (.028 - h / 2, h / 2 - .028):
+            ps += [K._revolved("WORK LAMP CUP", "chrome", [(.005, -.0146), (.0116, -.007), (.0135, -.002)], 7, 80).moved(np.array([[0, 1.0, 0], [0, 0, 1.0], [1.0, 0, 0]]).T, (0, y, z)),
+                   K.tagged(slab("WORK LAMP", "led", [(y + .0055 * math.cos(a), z + .0055 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 5, endpoint=False)], FRONT, -.0150, -.0135, 0), name, "source")]
+    if bow:
+        b, c = w / 2 + .005, -h / 2 - .022
+        ps.append(tube("WORK LAMP BOW", "blackpaint", [(-d * .45, -b, .006), (-d * .45, -b, c + .010), (-d * .45, .010 - b, c), (-d * .45, b - .010, c), (-d * .45, b, c + .010), (-d * .45, b, .006)], .0045, 6))
+    m.parts += [p.moved(R, at) for p in ps]
+
+
 def nose_plate(q: Look, L: float) -> np.ndarray:
     """The bracket plate from the side: straight at the rail, noses with round bays between them behind."""
     Z = lobes(q, L)
@@ -190,14 +216,18 @@ def d_outer(v):
     # the closed plate at the foot, in front of the axle
     ps.append(slab("MAST FOOT PLATE", q.mat, rounded([(-y, .0), (y, .0), (y, .62), (-y, .62)], .0, 1), FRONT, -.030, -.008, pick(.003, 0, 0), seg=1))
     ps += beam("MAST BEAM", q, -.12, -.006, .055, .11, y)
-    # the pipes up the middle to where the hoses begin, their clamps
-    zh, zp = h * .60, pipe_low(q) - FOOT
+    # the pipes up the middle; under the beam that holds the chains they come forward to the hoses' clamp
+    zc, zp = anchor(q, L), pipe_low(q) - FOOT
+    zh, xh = zc - .30, hose_x(q)
     for k in (-1.5, -.5, .5, 1.5):
-        ps += [tube("PIPE", "blackpaint", [(-.165, k * .045, zp), (-.165, k * .045, zh)], .011, pick(8, 5, 3))] + few(tube("PIPE NUT", "zinc", [(-.165, k * .045, z), (-.165, k * .045, z + .028)], .017, 6) for z in (zp, zh - .028))
+        ps += [tube("PIPE", "blackpaint", [(-.165, k * .045, zp), (-.165, k * .045, zh)], .011, pick(8, 5, 3)),
+               tube("PIPE", "blackpaint", [(-.165, k * .045, zh), (-.165 + .02, k * .044, zh + .055), (xh - .02, k * .027, zh + .085), (xh, k * .025, zh + .14), (xh, k * .025, zc - .04)], .010, pick(7, 4, 3), spline=pick(3, 2, 1))]
+        ps += few(tube("PIPE NUT", "zinc", [(-.165, k * .045, z), (-.165, k * .045, z + .028)], .017, 6) for z in (zp, zh - .028)) + few(tube("PIPE NUT", "zinc", [(xh, k * .025, zc - .075), (xh, k * .025, zc - .045)], .0122, 6))
+    ps += [rbox("HOSE CLAMP", q.mat, (.012, .22, .190), (.0, 0, zc - .055), 0, 0), rbox("HOSE CLAMP", "plastic", (xh + .004, .115, .070), ((xh + .004) / 2, 0, zc - .010), pick(.004, 0, 0), pick(1, 0, 0)),
+           rbox("HOSE CLAMP", "zinc", (.030, .125, .040), (xh - .0035, 0, zc - .010), 0, 0)] + few(X.screw((xh - .004, s * .0625, zc - .010), (0, s, 0), .014) for s in BOTH)
     for z in (zb[0][0], zb[1][0], *([zb[2][0]] if q is EMPTY and zb[2][0] < zh else [])):
         ps += few(rbox("PIPE CLAMP", "plastic", (.034, .21, .034), (-.166, 0, z), .004, 1), X.screw((-.184, 0, z), (-1, 0, 0), .010))
     # the chains' anchors on a beam up there
-    zc = anchor(q, L)
     if zc:
         ps += beam("CHAIN BEAM", q, -.105, -.006, zc - .10, .13, y)
         yc = chain_y(q)
@@ -258,15 +288,19 @@ def d_bracket(v):
     R = ar + .045
     o = rounded([(.02, max(.0, az - R * 1.5)), (.02, az + R * 2.3), (ax, az + R), (ax - R, az + R * .4), (ax - R, az - R * .5), (ax - R * .2, az - R)], [0, 0, R * .7, R * .5, R * .5, R * .6], pick(5, 3, 1))
     for s in BOTH:
-        left.append(slab("MAST AXLE EYE", q.mat, o, SIDE, *sorted((ya + s * .070, ya + s * .036)), pick(.005, 0, 0), seg=1))
-    left += X.boss("MAST AXLE EYE", (ax, ya, az), .105, R * .98, mat=q.mat, edge=.01)
+        left.append(slab("MAST AXLE EYE", q.mat, o, SIDE, *sorted((ya + s * .070, ya + s * .036)), 0))
+    left += [X.turned("MAST AXLE EYE", q.mat, [(0, -.105), (R * .98, -.105), (R * .98, .105), (0, .105)], pick(24, 12, 8)).moved(t=(ax, ya, az))]          # deep under the machine
     left += few(X.screw((ax - R - .001, ya + s * .05, az + u * R * .55), (-1, 0, 0), .024) for s in BOTH for u in BOTH)
     m.parts = left
-    if K.close():                                                     # a work lamp over the tilt cylinder
-        with X.level("near"):
-            K.work_lamp(m, "mast.L", (-q.lobe * .2 + .05, q.y + .11 + 2 * q.r, e + .64), (1, .10, -.45), size=(.16, .11, .065))
-        x = -q.lobe * .2 + .02
-        m.parts += [rbox("LAMP BRACKET", "blackpaint", (.05, 2 * q.r + .10, .010), (x, q.y + .03 + q.r, e + .548), .002, 1), rbox("LAMP BRACKET", "blackpaint", (.05, .010, .10), (x, q.y - .006, e + .59), .002, 1)]
+    # a work lamp over the tilt cylinder: an arm from the bracket plate round the lift cylinder's back, the lamp bolted to its end
+    to = np.array([1, .10, -.45]) / np.linalg.norm([1, .10, -.45])
+    xa, yl, zl = -.042, q.y + .10 + 2 * q.r, e + .60
+    lamp(m, "mast.L", tuple(np.array([xa, yl, zl]) + .071 * to), tuple(to), size=(.16, .11, .065), bow=False)
+    R = np.stack([to, np.cross([0, 0, 1.0], to) / np.linalg.norm(np.cross([0, 0, 1.0], to)), np.zeros(3)], 1)
+    R[:, 2] = np.cross(R[:, 0], R[:, 1])
+    m.parts += [slab("LAMP BRACKET", "blackpaint", rounded([(yb + .004, zl - .075), (yl + .045, zl - .030), (yl + .045, zl + .030), (yb + .004, zl + .045)], [0, .015, .015, 0], pick(3, 1, 1)), FRONT, xa - .005, xa + .005, pick(.002, 0, 0), seg=1),
+                rbox("LAMP BRACKET", "blackpaint", (.012, .090, .070), (0, 0, 0), 0, 0).moved(R, (xa, yl, zl))]
+    m.parts += few(X.screw((xa - .005, yl + s * .024, zl), (-1, 0, 0), .014) for s in BOTH)
     return m
 
 
@@ -274,6 +308,11 @@ def d_bracket(v):
 def rear_strand(q: Look) -> float:
     """The chain's rear strand from the inner rails' back."""
     return q.chain[1] / 2 + .006
+
+
+def hose_x(q: Look) -> float:
+    """Where the hoses hang down behind their wheel."""
+    return wheel_x(q) - q.wheel - .002
 
 
 def wheel_x(q: Look) -> float:
@@ -418,6 +457,8 @@ def d_carriage(v):
         ps += [rbox("CHAIN LUG", q.mat, (-.03 - xs + .05, .080, .05), ((-.03 + xs - .05) / 2, s * yc, zc - .085), pick(.005, 0, 0), 1), rbox("CHAIN ANCHOR", "zinc", (.044, q.chain[0] + .018, .075), (xs, s * yc, zc - .015), pick(.005, 0, 0), 1), tube("CHAIN BOLT", "zinc", [(xs, s * yc, zc - .22), (xs, s * yc, zc - .04)], .015, pick(12, 6, 3))]
         ps += few(tube("CHAIN BOLT", "zinc", [(xs, s * yc, zc - .140 - k * .021), (xs, s * yc, zc - .123 - k * .021)], .025, 6) for k in (0, 1))
     # a valve block with its hoses on the middle
+    xh, zh = X0 + wheel_x(q) + q.wheel + .002, hose_low(q)
+    ps += [rbox("HOSE BLOCK", "castiron", (-.118 - xh + .018, .118, zh - (lo + hi) / 2 + .05), ((xh - .018 - .118) / 2, 0, (zh + (lo + hi) / 2 - .05) / 2 + .005), pick(.003, 0, 0), pick(1, 0, 0))]
     ps += [rbox("VALVE BLOCK", "castiron", (.075, .30, .12), (-.10, 0, (lo + hi) / 2), .005, 1)] + few(rbox("VALVE COIL", "plastic", (.05, .042, .06), (-.10, k * .07, (lo + hi) / 2 + .09), .006, 1) for k in (-1.5, -.5, .5, 1.5))
     m = Model(ps)
     m.boxes = [((-xf, 2 * w, H), (xf / 2, 0, (lo + hi) / 2))]
@@ -427,6 +468,11 @@ def d_carriage(v):
 def chain_front(q: Look) -> float:
     """The chain's front strand from the outer rails' back."""
     return wheel_x(q) + q.wheel + q.chain[1] / 2
+
+
+def hose_low(q: Look) -> float:
+    """Where the hoses end on the carriage."""
+    return (q.low + q.high) / 2 + .155
 
 
 def chain_low(q: Look) -> float:
@@ -506,10 +552,9 @@ def rig_of(key):
             lines.append(Line(i, name, "mast", lambda at, p: [(xw - rr, y, za + up), *(tuple(at("mast_2", (xw - rr * math.cos(a), y, zw + rr * math.sin(a)), "mast")) for a in np.linspace(0, math.pi, 17)), tuple(at("carriage", (xw + rr, y, zb + up), "mast"))], shape, more))
         for s, t in ((1, "l"), (-1, "r")):
             reeve(f"chain_{t}", "Lift chain", s * chain_y(q), zb, r + q.chain[1] / 2, "port_chain", ch)
-        zh = FOOT + outer_long(L) * .60
         for k in range(4):                                            # four hoses beside each other over the middle wheel
             y = (k - 1.5) * .025
-            reeve(f"mast_hose_{k + 1}", "Hose", y, q.high - .30 - .0, r + .002, "hose", {"r": .0095}, min(zh, za))
+            reeve(f"mast_hose_{k + 1}", "Hose", y, hose_low(q), r + .002, "hose", {"r": .0095})
         for s, t in ((1, "l"), (-1, "r")):
             lines.append(hose(f"tilt_hose_{t}", "Hose to the mast", base, (base, (-.320 - .10 * (v.tyre_r > .7), s * .16, 2 * v.tyre_r - .13)), (1, 0, .2), ("mast", (x0 - .165, s * .16, pipe_low(q) + .06)), (-1, 0, -.4), .013, 1.15))
         back, front = n.get("tilt_back", 6.0), n.get("tilt_front", 3.0)
