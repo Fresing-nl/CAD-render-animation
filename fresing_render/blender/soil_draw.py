@@ -38,9 +38,11 @@ MOD = "FR live ground"
 HOLE = "FR live ground hole"
 CUT = "FR live ground cut"
 NUDGE = 2.4e-7
-VERSION = 2
+VERSION = 3
 RIPPLES = 0.25                     # m the cut stands over a seabed: its ripples are up to 0.15 m high
-ROWS = 2 * N                        # a tile's picture: its heights, over them its marks (task 0861c)
+BANDS = 3                          # a tile's picture: its heights, over them its marks (task 0861c), over those its slots' walls (0920)
+ROWS = BANDS * N
+WALL = 0.55                        # ``fr_soil`` on a slot's wall: cut, firm
 BLOCKS = 6                         # of a look picture: fr_tz0, fr_tz1, fr_tt, fr_tv, wet, the faces' materials
 
 
@@ -119,7 +121,10 @@ def _tile_nodes(look: bool, floor: bool = False):
     def build(b):
         gi = b.new("NodeGroupInput", -900)
         uv = _named(b, "fr_uv", "FLOAT_VECTOR")
-        t = _picture(b, gi.outputs["Picture"], b.vec("MULTIPLY", uv, (1.0, 0.5, 1.0)))
+
+        def band(k: int):
+            return _picture(b, gi.outputs["Picture"], b.vec("MULTIPLY_ADD", uv, (1.0, 1.0 / BANDS, 1.0), (0.0, k / BANDS, 0.0)))
+        t = band(0)
         rgb = b.new("FunctionNodeSeparateColor")
         b.links.new(t.outputs["Color"], rgb.inputs[0])
         what = t.outputs["Alpha"]
@@ -135,6 +140,50 @@ def _tile_nodes(look: bool, floor: bool = False):
         b.links.new(put.outputs[0], way.inputs["Mesh"])
         b.put(way.inputs["Custom Normal"], b.vec("NORMALIZE", _xyz(b, rgb.outputs[1], rgb.outputs[2], 1.0)))
         geo = way.outputs[0]
+        # task 0920: a tile with a slot goes a longer way – its points on the wall, sharp edges, no step where a wall turns
+        slots = band(2)
+        wall = b.new("FunctionNodeSeparateColor")
+        b.links.new(slots.outputs["Color"], wall.inputs[0])
+        most = b.new("GeometryNodeAttributeStatistic")
+        b.links.new(gi.outputs["Geometry"], most.inputs["Geometry"])
+        b.put(most.inputs["Attribute"], slots.outputs["Alpha"])
+        has = b.math("GREATER_THAN", most.outputs["Max"], 0.5)
+
+        def either(plain, slotted):
+            n = b.new("GeometryNodeSwitch")
+            n.input_type = "GEOMETRY"
+            b.put(n.inputs["Switch"], has)
+            b.links.new(plain, n.inputs["False"])
+            b.links.new(slotted, n.inputs["True"])
+            return n.outputs[0]
+
+        def on_face(value):
+            n = b.new("GeometryNodeFieldOnDomain")
+            n.data_type, n.domain = "FLOAT" if value is not None else "FLOAT_VECTOR", "FACE"
+            if value is not None:
+                b.put(n.inputs[0], value)
+            else:
+                true = b.new("GeometryNodeInputNormal")
+                b.links.new(true.outputs["True Normal"], n.inputs[0])
+            return n.outputs[0]
+        part = on_face(wall.outputs[2])                                # how much of a face lies in the slot: a wall is some of each
+        steep = b.math("MULTIPLY", b.math("GREATER_THAN", part, 0.01), b.math("LESS_THAN", part, 0.99))
+        aside = b.new("GeometryNodeSetPosition")
+        b.links.new(put.outputs[0], aside.inputs["Geometry"])
+        b.put(aside.inputs["Offset"], _xyz(b, wall.outputs[0], wall.outputs[1], 0.0))
+        split = b.new("GeometryNodeTriangulate")
+        b.links.new(aside.outputs[0], split.inputs[0])
+        b.put(split.inputs["Selection"], steep)
+        split.inputs["Quad Method"].default_value = "Shortest Diagonal"
+        flat = b.new("GeometryNodeSetMeshNormal")
+        flat.mode, flat.domain = "FREE", "CORNER"
+        b.links.new(split.outputs[0], flat.inputs["Mesh"])
+        which = b.new("GeometryNodeSwitch")
+        which.input_type = "VECTOR"
+        b.put(which.inputs["Switch"], steep)
+        b.links.new(b.vec("NORMALIZE", _xyz(b, rgb.outputs[1], rgb.outputs[2], 1.0)), which.inputs["False"])
+        b.links.new(on_face(None), which.inputs["True"])
+        b.links.new(which.outputs[0], flat.inputs["Custom Normal"])
 
         def store(name, value, kind="FLOAT"):
             nonlocal geo
@@ -144,9 +193,19 @@ def _tile_nodes(look: bool, floor: bool = False):
             b.links.new(geo, s.inputs["Geometry"])
             b.put(s.inputs["Value"], value)
             geo = s.outputs[0]
-        store("fr_soil", b.math("MULTIPLY_ADD", what, 0.5, -0.5, clamp=True))       # 0 as it was, 0.5 … 1 dug (loose)
+        dug = b.math("MULTIPLY_ADD", what, 0.5, -0.5, clamp=True)                   # 0 as it was, 0.5 … 1 dug (loose)
+        store("fr_soil", dug)
+        cut = flat.outputs[0]
+        for name, value in (("fr_soil", b.mix("FLOAT", steep, dug, WALL)), ("fr_slot", steep)):
+            s = b.new("GeometryNodeStoreNamedAttribute")
+            s.data_type, s.domain = "FLOAT", "CORNER"                  # (a wall's own colour goes up to its edge and stops there)
+            s.inputs["Name"].default_value = name
+            b.links.new(cut, s.inputs["Geometry"])
+            b.put(s.inputs["Value"], value)
+            cut = s.outputs[0]
+        geo = either(geo, cut)
         # task 0861c: the print there (along, across, how clear; which) and how much of the soil came up from below the water
-        m = _picture(b, gi.outputs["Picture"], b.vec("MULTIPLY_ADD", uv, (1.0, 0.5, 1.0), (0.0, 0.5, 0.0)))
+        m = band(1)
         sep = b.new("FunctionNodeSeparateColor")
         b.links.new(m.outputs["Color"], sep.inputs[0])
         which = b.math("FLOOR", b.math("MULTIPLY", sep.outputs[2], 0.5))
@@ -600,7 +659,7 @@ def numbers(field, tile, slopes=None, marks=None, shapes: dict | None = None) ->
     """A tile's picture. First N rows: height less ``z0`` (loose soil a little uneven: ``core/soil_look``), normal x and y (over z),
     and what lies there (``core/soil_look.covered``: 1 as it was, up to 2 a thin layer, 2 … 3 dug, how loose). The next N:
     ``marks(tile, heights)`` = metres along and across a print, 2 x which one + how clear, how much came up from the water. ``shapes``: takes the tile's (heights drawn, loose
-    soil) for the crumbs."""
+    soil) for the crumbs. The last N (task 0920): metres in x and y onto a slot's standing wall, 1 inside the slot, 1 = this tile has one."""
     n = C.TILE
     i0, j0 = tile[0] * n - 1, tile[1] * n - 1
     S, L = field.read(i0 - 2, j0 - 2, N + 6, N + 6)
@@ -609,15 +668,26 @@ def numbers(field, tile, slopes=None, marks=None, shapes: dict | None = None) ->
     out = np.zeros((ROWS, N, 4), np.float32)
     out[:N, :, 3] = CL.covered((S - U)[1:-1, 1:-1], L[1:-1, 1:-1])
     if marks is not None:
-        marks(tile, S[1:-1, 1:-1], out[N:])
+        marks(tile, S[1:-1, 1:-1], out[N:2 * N])
     S = S + CL.uneven(field.soil.name, L, i0, j0, field.cell)
     if shapes is not None:
         shapes[tile] = S, L
     D = S - U
     out[:N, :, 0] = S[1:-1, 1:-1]
     k = -0.5 / field.cell
-    out[:N, :, 1] = (D[1:-1, 2:] - D[1:-1, :-2]) * k
-    out[:N, :, 2] = (D[2:, 1:-1] - D[:-2, 1:-1]) * k
+    walls = field.walls(i0 + 1, j0 + 1, N, N) if field.slots else None
+    if walls is None:
+        out[:N, :, 1] = (D[1:-1, 2:] - D[1:-1, :-2]) * k
+        out[:N, :, 2] = (D[2:, 1:-1] - D[:-2, 1:-1]) * k
+    else:
+        on = field.read_slots(i0, j0, N + 2, N + 2)[3] != 0
+        w = out[2 * N:]
+        w[..., 0], w[..., 1], w[..., 2], w[..., 3] = *walls, on[1:-1, 1:-1], 1.0
+        mid = (slice(1, -1), slice(1, -1))
+        for c, a, z in ((1, (mid[0], slice(None, -2)), (mid[0], slice(2, None))), (2, (slice(None, -2), mid[1]), (slice(2, None), mid[1]))):
+            sa, sz = on[a] == on[mid], on[z] == on[mid]                # (a slope is not taken across a wall)
+            rise = np.where(sz, D[z] - D[mid], 0) + np.where(sa, D[mid] - D[a], 0)
+            out[:N, :, c] = rise * np.where(sa & sz, k, 2 * k)
     if slopes is not None:
         out[:N, :, 1:3] += slopes
     return out

@@ -16,10 +16,15 @@ a bed made by itself under the machine whose size follows the movement (floors u
 **The core's grid** is moved by half a cell (``shift``): its cells' middles are the points drawn, on whole multiples of the
 cell size, so a tile's edge lies exactly on the terrain's own lines.
 
+**A deep, narrow slot** (task 0920): a part whose row says ``slot`` gets a ``C.Slot`` (``_slot``): its walls stand. Which way is
+sideways comes from the film's places (``Run.turn``), by hand from the part itself (``_sideways``). A chain the app made is one
+simple hull; a boom that slides out is that hull more than once, moved along it (``Shape.slide``: the core's tools are rigid).
+
 It looks right; it is no calculation of depth, forces or stability."""
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import math
 import random
@@ -53,6 +58,9 @@ SINK = 0.02                        # m: what presses stands this deep in a bed w
 BED_EDGE = 1.0                     # m: at least this much bed round the movement
 PACK_AFTER = 1.0                   # s without a change: the pictures are packed (``soil_draw.settle``)
 MEMORY_MB = 500
+DEEP = 2.0                         # x its width: a part that goes deeper without a slot gets the line DEEP_SAYS …
+DEEP_FROM = 0.6                    # m: … from this depth on
+DEEP_SAYS = "Digs deep and narrow: tick Digs a narrow slot"
 HISTORY = 100
 
 _RUNS: dict = {}                   # scene.session_uid -> Run (a name can be changed)
@@ -96,7 +104,34 @@ def row_of(scene, ob):
 
 class Shape:
     """One rigid thing that moves the ground: the meshes of a ticked part that ride on the same mover."""
-    __slots__ = ("row", "top", "obs", "press", "takes", "size", "verts", "tris", "hide", "name", "key")
+    __slots__ = ("row", "top", "obs", "press", "takes", "size", "verts", "tris", "hide", "name", "key", "slot", "slide", "hull", "off", "side")
+
+    def __init__(self):
+        self.slot = None            # a ``C.Slot``: it digs one
+        self.slide = None           # a ``Slide``: a boom that gets longer
+        self.hull = None            # (points, triangles) of a made chain, in its top's own metres
+        self.side = None            # what is sideways for sure (a chain's axis), in its own axes
+        self.off = ""               # why it does not dig
+
+    def world(self, top, end=None) -> np.ndarray:
+        """Where it stands: its top's world, and along its boom where it has one (``end``: the world of ``slide.frame``)."""
+        s = self.slide
+        if s is None:
+            return top
+        M = np.array(top, np.float64)
+        e = float((np.linalg.inv(M) @ end)[:3, 3] @ s.way) - s.rest
+        M[:3, 3] += M[:3, :3] @ s.way * (s.share * min(max(e, 0.0), s.far))
+        return M
+
+
+class Slide:
+    """A copy of a chain's hull that goes along with ``share`` of the boom's length: ``way`` = along the boom in the top's
+    coordinates, ``frame`` = the joint arrow at the boom's end, ``rest`` = where that stands along ``way`` at the shortest boom,
+    ``far`` = how much longer the boom gets."""
+    __slots__ = ("frame", "way", "rest", "far", "share")
+
+    def __init__(self, frame, way, rest, far, share):
+        self.frame, self.way, self.rest, self.far, self.share = frame, way, rest, far, share
 
 
 def _np(m) -> np.ndarray:
@@ -199,6 +234,44 @@ def _track_of(scene, ob):
     return next((x for x in tracks.items(scene) if tracks.key_of(x) == key), None)
 
 
+def made_of(scene, ob):
+    """The track or chain the app made (``chain_make``) whose drawn object this is."""
+    from . import chain_make, tracks
+    key = ob.get(tracks.TAG)
+    if not key or ob.get(tracks.ROLE) != "drawn":
+        return None
+    return next((x for x in tracks.items(scene) if tracks.key_of(x) == key and chain_make.is_made(x)), None)
+
+
+def _made(scene, item) -> list:
+    """(top, hull, slide, across) of a made chain: one simple body, not a thousand teeth; with a boom that slides out the same
+    body at its shortest two or more times, close enough along the boom that together they are the long one."""
+    from . import chain_make, joints
+    m, st = chain_make.solved(item)
+    v, t = chain_make.C.hull(m, st, float(st.low), True)
+    top = item.run.parent if item.run.parent is not None else item.run
+    F = np.eye(4) if top is item.run else _np(item.run.matrix_parent_inverse) @ _np(item.run.matrix_basis)
+    hull = (v @ F[:3, :3].T + F[:3, 3], np.asarray(t))
+    side = F[:3, 2] / np.linalg.norm(F[:3, 2])
+    boom, far = chain_make._state(item).get("boom") or {}, float(st.high - st.low)
+    if top is item.run or not boom or far < 1e-4 or not item.enabled:
+        return [(top, hull, None, side)]
+    moves = np.array(boom["moves"], float)
+    n = int(np.argmax(np.linalg.norm(moves, axis=1)))
+    j = joints.find(scene, item.wheels[n].joint) if item.wheels[n].joint else None
+    if j is None or j.frame is None:
+        return [(top, hull, None, side)]
+    way = F[:3, :2] @ (moves[n] / np.linalg.norm(moves[n]))
+    scale = float(np.linalg.norm(way))
+    way /= scale
+    at = float((np.linalg.inv(_cad(top)) @ _cad(j.frame))[:3, 3] @ way) - (float(boom["c"]) - float(st.low)) * scale
+    along = hull[0] @ way
+    low = np.cross(way, side)
+    straight = np.ptp(along) - np.ptp(hull[0] @ low)                     # between the middles of its two round ends
+    copies = min(1 + max(1, int(math.ceil(far * scale / max(0.7 * straight, 0.1)))), 9)
+    return [(top, hull, Slide(j.frame, way, at, far * scale, k / (copies - 1)), side) for k in range(copies)]
+
+
 def shapes(scene) -> list:
     """What moves the ground, in a fixed order (rows, then names)."""
     from . import logic
@@ -213,6 +286,16 @@ def shapes(scene) -> list:
             obs = [] if tracks.key_of(link) in whole else obs + more
             whole.add(tracks.key_of(link))
         for o in obs:
+            made = made_of(scene, o)
+            if made is not None:                                # a made chain or track: its simple hull
+                from . import tracks
+                if ("made", tracks.key_of(made)) in whole or not made.enabled:
+                    continue
+                whole.add(("made", tracks.key_of(made)))
+                for i, (top, hull, slide, side) in enumerate(_made(scene, made)):
+                    got = out[(n, "track", tracks.key_of(made), i)] = _shape(n, row, top, o, str(made.name))
+                    got.obs, got.hull, got.slide, got.side = [(o, np.eye(4))], hull, slide, side
+                continue
             item = _track_of(scene, o)
             if item is not None:
                 from . import tracks
@@ -226,24 +309,38 @@ def shapes(scene) -> list:
                 k = (n, top.name, _hide_key(o))
             got = out.get(k)
             if got is None:
-                got = out[k] = Shape()
-                got.row, got.top, got.obs, got.name = n, top, [], shown_name(ob)
-                got.press = bool(row.press)
-                got.takes = float(row.takes) / 100.0 if row.takes_on else 0.0
-                got.hide = o if _hide_curve(o) is not None else None
+                got = out[k] = _shape(n, row, top, o, shown_name(ob))
             got.obs.append((o, rel))
+    ticked = [row for row, _ob in entries(scene)]
     rows = sorted(out.items(), key=lambda kv: (kv[0][0], str(kv[0][1:])))
     for k, sh in rows:
         size = _split(logic.world(sh.top))[1]
         sh.size = np.where(np.abs(np.abs(size) - 1.0) < 1e-5, np.sign(size), np.round(size, 6))
         sh.obs.sort(key=lambda t: t[0].name)
+        if ticked[sh.row].slot:
+            sh.slot = _slot(ticked[sh.row], _sideways(scene, sh))
         h = hashlib.blake2b(digest_size=12)
         h.update(repr((k[1] == "track", sh.press, round(sh.takes, 4), sh.size.tolist())).encode())
-        for o, rel in sh.obs:
+        if sh.hull is not None:
+            h.update(np.round(sh.hull[0], 5).tobytes())
+            if sh.slide is not None:
+                h.update(repr((sh.slide.share, round(sh.slide.far, 5), np.round(sh.slide.way, 5).tolist())).encode())
+        for o, rel in sh.obs if sh.hull is None else ():
             h.update(repr((build.mesh_id(o.data), len(o.data.vertices))).encode())
             h.update(np.round(rel, 6).tobytes())
+        if sh.slot is not None:
+            h.update(repr(sh.slot).encode())
         sh.key = h.hexdigest()
     return [sh for _k, sh in rows]
+
+
+def _shape(n: int, row, top, ob, name: str) -> Shape:
+    got = Shape()
+    got.row, got.top, got.obs, got.name = n, top, [], name
+    got.press = bool(row.press) and not row.slot
+    got.takes = float(row.takes) / 100.0 if row.takes_on and not row.slot else 0.0
+    got.hide = ob if _hide_curve(ob) is not None else None
+    return got
 
 
 def _cad(ob) -> np.ndarray:
@@ -256,7 +353,109 @@ def _cad(ob) -> np.ndarray:
     return M
 
 
+def _snap(v) -> tuple:
+    """A direction, onto the nearest own axis within 15 degrees of it."""
+    v = np.asarray(v, float) / np.linalg.norm(v)
+    k = int(np.argmax(np.abs(v)))
+    if abs(v[k]) > math.cos(math.radians(15)):
+        v = np.eye(3)[k] * math.copysign(1.0, v[k])
+    return tuple(float(q) for q in np.round(v, 4))
+
+
+def _slides_along(scene, ob):
+    """The direction (world) of the level slide that carries a part: the way it is dragged. None: there is none."""
+    from . import joints, logic
+    p = ob
+    while p is not None:
+        if p.get(build.PROP_KIND) in build.JOINT_KINDS:
+            j = next((x for x in scene.fresing.joints if x.motion == p and x.kind == "SLIDE" and x.frame is not None), None)
+            if j is not None:
+                d = _np(logic.world(j.frame))[:3, 2]
+                if math.hypot(d[0], d[1]) > 0.7 * np.linalg.norm(d):
+                    return d / np.linalg.norm(d)
+        p = p.parent
+    return None
+
+
+def _sideways(scene, sh: Shape, places=None) -> tuple:
+    """The slot's sideways direction in the part's own axes, to its left as it goes. ``places``: a film's (it says which way
+    the part goes); without them the level slide that carries it, else the part's thin side."""
+    from . import logic
+    way = None
+    if places is not None:
+        ms = [M for M in places]
+        if any(a is not None and b is not None and 1e-5 < math.hypot(*(b[:2, 3] - a[:2, 3])) < 1.5 for a, b in zip(ms, ms[1:])):
+            way = np.array(C.across(ms))
+    else:
+        d = _slides_along(scene, sh.top)
+        if d is not None:
+            way = _split(logic.world(sh.top))[0][:3, :3].T @ np.array((-d[1], d[0], 0.0))
+    if sh.side is not None:                                  # a chain digs along its own plane, wherever it goes
+        a = sh.side * (-1.0 if way is not None and sh.side @ way < 0 else 1.0)
+        return _snap(a)
+    if way is not None:
+        return _snap(way)
+    if sh.slot is not None:
+        return sh.slot.across                                # (it never goes on in this film: as by hand)
+    R = _split(logic.world(sh.top))[0][:3, :3]
+    lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
+    for o, rel in sh.obs:
+        b = (np.array([tuple(q) for q in o.bound_box]) @ rel[:3, :3].T + rel[:3, 3]) * sh.size
+        lo, hi = np.minimum(lo, b.min(0)), np.maximum(hi, b.max(0))
+    flat = [k for k in range(3) if k != int(np.argmax(np.abs(R[2])))]
+    k = min(flat, key=lambda q: (round(float(hi[q] - lo[q]), 4), -q))
+    return tuple(float(q) for q in np.eye(3)[k])
+
+
+def _tool(sh: Shape, cell: float) -> C.Tool:
+    return C.Tool(sh.verts, sh.tris, press=sh.press, takes=sh.takes, cell=cell, name=sh.name, slot=sh.slot)
+
+
+def _half_down(P: np.ndarray) -> np.ndarray:
+    z = P[:, 2]
+    return P[z <= 0.5 * (z.min() + z.max()) + 1e-6]
+
+
+def in_slot(slots, guide):
+    """Does a part stand in the slot others dig? ``slots``: [(points (n, 3) in the world, sideways (world), width)] of one slot
+    part, ``guide``: the points of the other. None, or how many metres behind the digging part it reaches. In: it reaches
+    into the lower half of the digging part's height, and what reaches there lies within the slot's width."""
+    P = np.concatenate([q[0] for q in slots])
+    v = np.array((*slots[0][1][:2], 0.0))
+    n = np.linalg.norm(v)
+    if n < 0.1:
+        return None
+    v, wide = v / n, max(q[2] for q in slots)
+    f = np.array((v[1], -v[0], 0.0))
+    half = 0.5 * (P[:, 2].min() + P[:, 2].max())
+    low = guide[guide[:, 2] < half]
+    if not len(low):
+        return None
+    t, mid = low @ v, 0.5 * ((P @ v).min() + (P @ v).max())
+    if np.abs(t - mid).max() > 0.5 * wide + 0.05:
+        return None
+    a, b = low @ f, _half_down(P) @ f
+    return max(float(b.min() - a.min()), float(a.max() - b.max()), 0.0)
+
+
+def _guide_says(name: str, slot: str, far: float) -> str:
+    return (f"{name} stands in the slot that {slot} digs: as a digging part it would shovel the slot out, so it does not dig. Take it off the "
+            f"list and give {slot} \"Stays open behind it for\" {units.show(math.ceil(far * 10 - 1e-6) / 10, 'distance', stored='m')}")
+
+
+def _slot(row, across):
+    """A row's choices as the core's ``Slot`` (None: it digs none)."""
+    if not row.slot:
+        return None
+    return C.Slot(width=float(row.slot_width) or None, shuts=None if row.slot_own else float(row.slot_shuts) / 100.0,
+                  within=round(float(row.slot_within), 4), hold=round(float(row.slot_hold), 4), up=round(float(row.slot_up) / 100.0, 4),
+                  heaps=row.slot_heaps.lower(), across=tuple(across))
+
+
 def _fill(shape: Shape) -> None:
+    if shape.hull is not None:
+        shape.verts, shape.tris = shape.hull[0] * shape.size, shape.hull[1]
+        return
     vs, ts, n = [], [], 0
     for o, rel in shape.obs:
         v, t = _arrays(o)
@@ -376,6 +575,9 @@ class Run:
         self.history: list = []           # ``Was`` at rest: Ctrl+Z puts the ground back as well
         self.said: list = []
         self.fault: list = []             # what went wrong at the last try (gone when the next one works)
+        self.refused: list = []           # parts that stand in a slot: they do not dig, and why
+        self.deep = ""                    # a part that digs deep and narrow without a slot: its name
+        self.drawn_slots: dict = {}       # tile -> what its slots were when it was drawn
         self.span = None                  # the frames and pictures per second the film was read for
         self.under = None                 # a bed of its own over a terrain: the hole in that terrain
         self.gone_at = 0.0                # when a part was moved last
@@ -422,7 +624,7 @@ class Run:
                     sh.verts, sh.tris = old.verts, old.tris
                 else:
                     _fill(sh)
-                    C.Tool(sh.verts, sh.tris, press=sh.press, takes=sh.takes, cell=0.1, name=sh.name)
+                    _tool(sh, 0.1)
             except ValueError as exc:
                 self.said.append(str(exc))
                 continue
@@ -434,13 +636,15 @@ class Run:
             self.stop_drawing(scene)
             self.key = None
             return False
-        cell = CELLS.get(s.detail) or C.cell_for([(sh.verts, sh.press) for sh in good])
+        cell = CELLS.get(s.detail) or C.cell_for([(sh.verts, sh.press, sh.slot) for sh in good])
         hard = float(s.hard) if s.hard_on else None
         ground = (s.kind, round(cell, 4), kind, None if t is not None else round(level, 4), hard, round(s.falls, 3),
                   round(s.falls_time, 2))
         key = (ground, tuple(sh.key for sh in good))
         same_t = t is None or (self.look is not None and self.look.t is t)
         if key == self.key and self.sim is not None and same_t:
+            for sh, was in zip(good, self.shapes):
+                sh.slot, sh.off = was.slot, was.off               # (a film may have turned them)
             self.shapes = good
             if self.wet_key != soil_look.water_of(scene):                       # (only the look: nothing is worked out again)
                 self.looks(scene, self.film.path if self.film is not None else None)
@@ -472,8 +676,10 @@ class Run:
                 return t.height(x - h, y - h)
             field = C.Field(KINDS[s.kind], base, c, None if hard is None else (lambda x, y: base(x, y) - hard), z0,
                             s.falls / 100.0, s.falls_time)
-        tools = [C.Tool(sh.verts, sh.tris, press=sh.press, takes=sh.takes, cell=c, name=sh.name) for sh in good]
-        self.sim = C.Sim(field, tools, crumbs=False)
+        self.sim = C.Sim(field, [_tool(sh, c) for sh in good], crumbs=False)
+        self.refused, self.deep = [], ""
+        if hand:
+            self.guides(self.worlds())
         was_at = self.last_places if old is not None and same_tools else None
         if old is not None:
             self.bring(old, before)
@@ -600,7 +806,7 @@ class Run:
         for i in range(len(self.pool.obs)):
             D.wipe(self.pool.pics[i])
             self.pool.nudge(i)
-        self.drawn = {}
+        self.drawn, self.drawn_slots = {}, {}
         self.drawn_marks, self.drawn_damp, self.seconds = {}, {}, {}
         if t is not None:
             self.drop_bed(scene)
@@ -614,6 +820,91 @@ class Run:
         self.finds = soil_finds.Finds(scene)
         self.finds.on_floor(self.seabed())
         self.rides(scene)
+
+    # ---- slots (task 0920) -------------------------------------------------------------------------------------------
+    def worlds(self) -> list:
+        return [sh.world(_np(_world(sh.top)), _np(_world(sh.slide.frame)) if sh.slide is not None else None) for sh in self.shapes]
+
+    def guides(self, *poses) -> None:
+        """Parts that stand in another part's slot do not dig (``Shape.off``). ``poses``: the shapes' worlds at a few moments,
+        None = away."""
+        self.refused = []
+        rows: dict = {}
+        for n, sh in enumerate(self.shapes):
+            sh.off = ""
+            if sh.slot is not None:
+                rows.setdefault(sh.row, []).append(n)
+
+        def points(n, W):
+            return self.shapes[n].verts @ (W[:3, :3] / self.shapes[n].size).T + W[:3, 3]
+        for n, sh in enumerate(self.shapes):
+            if sh.slot is not None or sh.press:
+                continue
+            for mine in rows.values():
+                far = None
+                for ws in poses:
+                    if ws[n] is None or any(ws[k] is None for k in mine):
+                        continue
+                    got = in_slot([(points(k, ws[k]), (ws[k][:3, :3] / self.shapes[k].size) @ np.array(self.shapes[k].slot.across),
+                                    self.sim.tools[k].width) for k in mine], points(n, ws[n]))
+                    if got is not None:
+                        far = max(far or 0.0, got)
+                if far is not None:
+                    sh.off = _guide_says(sh.name, self.shapes[mine[0]].name, far)
+                    if sh.off not in self.refused:
+                        self.refused.append(sh.off)
+                    break
+
+    def aim(self, scene, path) -> bool:
+        """The film says which way is sideways for the slots, and what stands in them. True: the tools were made anew."""
+        new = False
+        for n, sh in enumerate(self.shapes):
+            if sh.slot is not None:
+                a = _sideways(scene, sh, [p[n] for p in path])
+                if a != tuple(sh.slot.across):
+                    sh.slot, new = dataclasses.replace(sh.slot, across=a), True
+        new = new or any(t.slot != sh.slot for t, sh in zip(self.sim.tools, self.shapes))
+        if new:
+            self.fresh()
+            self.film = None
+        digs = [k for k, sh in enumerate(self.shapes) if sh.slot is not None]
+        if digs and any(not sh.press and sh.slot is None for sh in self.shapes):
+            def low(q):
+                return min((float(q[k][2, 3]) for k in digs if q[k] is not None), default=np.inf)
+            deepest = min(range(len(path)), key=lambda k: (low(path[k]), k))
+            self.guides([None if M is None else M @ np.diag((*self.shapes[n].size, 1.0)) for n, M in enumerate(path[deepest])])
+        else:
+            self.guides()
+        for n, sh in enumerate(self.shapes):
+            for p in path if sh.off else ():
+                p[n] = None
+        return new
+
+    def narrow(self, path) -> None:
+        """``deep`` = the first part that digs deeper than about twice its width without a slot."""
+        self.deep = ""
+        h, rows = self.shift(), {}
+        for n, sh in enumerate(self.shapes):
+            if sh.slot is None and not sh.press and sh.takes <= 0.0 and not sh.off:
+                rows.setdefault(sh.row, []).append(n)
+        for ns in rows.values():
+            for p in path[::5] if len(path) > 1 else path:
+                P = [self.shapes[n].verts[::max(len(self.shapes[n].verts) // 400, 1)] @ p[n][:3, :3].T + p[n][:3, 3] for n in ns
+                     if p[n] is not None]
+                if not P:
+                    continue
+                P = np.concatenate(P)
+                k = int(P[:, 2].argmin())
+                ground = float(self.undug(P[k:k + 1, 0], P[k:k + 1, 1])[0]) if self.look is not None else self.level
+                deep = ground - float(P[k, 2])
+                if deep < DEEP_FROM:
+                    continue
+                q = P[P[:, 2] < ground, :2]
+                q = q - q.mean(0)
+                _w, v = np.linalg.eigh(q.T @ q)
+                if deep > DEEP * max(min(float(np.ptp(q @ v[:, 0])), float(np.ptp(q @ v[:, 1]))), 1e-3):
+                    self.deep = self.shapes[ns[0]].name
+                    return
 
     def seabed(self):
         """The seabed's object when the soil is the seabed: what is not dug looks as it does."""
@@ -659,17 +950,19 @@ class Run:
         if self.finds is not None and self.finds.alive():
             self.finds.clear()
         self.under = None
-        self.drawn = {}
+        self.drawn, self.drawn_slots = {}, {}
+        self.refused, self.deep = [], ""
         self.sim = self.film = None
 
     # ---- where the tools are -----------------------------------------------------------------------------------------
     def places(self, scene, worlds=None, ride=None) -> list:
         """The tools' places in the core's coordinates."""
         h = self.shift()
+        worlds = self.worlds() if worlds is None else worlds
         out = []
         for n, sh in enumerate(self.shapes):
-            A = _np(_world(sh.top)) if worlds is None else worlds[n]
-            if A is None:
+            A = worlds[n]
+            if A is None or sh.off:
                 out.append(None)
                 continue
             M = np.eye(4)
@@ -688,7 +981,7 @@ class Run:
 
     def filming(self, scene, shs=None) -> bool:
         """A built animation moves a ticked part: the ground follows its pictures."""
-        return bool(scene.fresing.anim_baked) and _keyed([sh.top for sh in (self.shapes if shs is None else shs)])
+        return bool(scene.fresing.anim_baked) and _keyed(_carriers(self.shapes if shs is None else shs))
 
     # ---- live --------------------------------------------------------------------------------------------------------
     def live(self, scene, budget: float) -> bool:
@@ -724,6 +1017,7 @@ class Run:
         if not more and self.moved:
             self.moved = False
             self.remember(scene)
+            self.narrow([now])
         TIMES["sim"] = time.perf_counter() - t0
         self.draw(scene)
         return more
@@ -755,7 +1049,47 @@ class Run:
     def bring(self, st, key) -> None:
         """Ground dug in another soil, or with other parts (``key``), into this one: there it comes to rest again."""
         mine = self.sim.keep()
+        if key[1] != self.key[1]:
+            st = self.slots_of(st, key[1])
         self.sim.back((st[0], frozenset(st[0]), st[2], st[3], st[4] if key[1] == self.key[1] else mine[4], *st[5:]))
+
+    def slots_of(self, st, was) -> tuple:
+        """A state dug by other tools (``was``: their keys): its slots belong to the same parts, whatever number those have now.
+        The slot of a part that digs none any more is finished: what waited in it falls in, its walls are left to themselves."""
+        if not st[12]:
+            return st
+        rest, to = [sh.key if sh.slot is not None else None for sh in self.shapes], {}
+        for i, k in enumerate(was):
+            if k in rest:
+                to[i + 1] = rest.index(k) + 1
+                rest[rest.index(k)] = None
+        tiles, slots, still, sw = dict(st[0]), dict(st[12]), set(), self.sim.f.soil.swell
+        for q, (B, W, U, K, E, X) in st[12].items():
+            K1 = K.copy()
+            for n in np.unique(K[K > 0]).tolist():
+                own = to.get(n % C.LEFT)
+                K1[K == n] = own + (C.LEFT if n > C.LEFT else 0) if own else 0
+            gone = (K > 0) & (K1 == 0)
+            if gone.any():
+                S, L, D, _top = tiles.get(q) or self.sim.f.tile(*q)
+                more = np.where(gone, W, 0).astype(np.float32)
+                S, L = (S + more * sw).astype(np.float32), (L + more * sw).astype(np.float32)
+                tiles[q] = (S, L, D, float(S.max()))
+                W = np.where(gone, 0, W).astype(np.float32)
+            slots[q] = (B, W, U, K1, E, X)
+            if (K1 > 0).any():
+                still.add(q)
+        # (the tools stand nowhere yet: their metres go on from 0, so what is behind them starts from there too)
+        ways = [(t[5], t[7]) for t in st[4]]
+        for q in still:
+            B, W, U, K, E, X = slots[q]
+            U = U.copy()
+            for i, n in to.items():
+                if i <= len(ways):
+                    U[K == n] -= np.float32(ways[i - 1][0])
+                    U[K == n + C.LEFT] -= np.float32(ways[i - 1][1])
+            slots[q] = (B, W, U, K, E, X)
+        return (tiles, st[1], st[2], st[3], st[4], *st[5:12], slots, frozenset(still))
 
     def recall(self, scene) -> None:
         """The ground of the moment the scene is at (Ctrl+Z, redo, the ground shown again): exactly it when it was at rest
@@ -797,8 +1131,8 @@ class Run:
         """The same ground and the same tools, nothing dug."""
         f = self.sim.f
         f.tiles = {}
-        self.sim = C.Sim(f, [C.Tool(sh.verts, sh.tris, press=sh.press, takes=sh.takes, cell=f.cell, name=sh.name)
-                             for sh in self.shapes], crumbs=False)
+        f.slots = {}
+        self.sim = C.Sim(f, [_tool(sh, f.cell) for sh in self.shapes], crumbs=False)
 
     def smooth(self, scene) -> None:
         """The ground as it was before anything was dug."""
@@ -816,7 +1150,10 @@ class Run:
         if self.film is not None and sig == self.path_sig:
             return
         t0 = time.perf_counter()
+        for sh in self.shapes:
+            sh.off = ""
         path = read_path(scene, self)
+        self.aim(scene, path)
         self.first = int(scene.frame_start)
         fps = scene.render.fps / scene.render.fps_base
         if self.film is not None and abs(self.film.fps - fps) < 1e-9:
@@ -838,6 +1175,7 @@ class Run:
         self.film_rect = self.reach(path)
         self.span = _span(scene)
         self.last_places = None
+        self.narrow(path)
         TIMES["path"] = time.perf_counter() - t0
 
     def reach(self, path):
@@ -893,6 +1231,8 @@ class Run:
             todo.add(q)
             old = was if isinstance(was, tuple) else f.tile(*q) if was is None else None
             todo |= _beside(q, old, t, tiles, drawn)
+        if f.slots or self.drawn_slots:
+            todo |= self.walls_changed(f.slots, tiles)
         gone = [q for q, t in drawn.items() if t is not None and q not in tiles]
         for q in gone:
             todo |= {p for p in _ring(q) if p in tiles}
@@ -949,6 +1289,30 @@ class Run:
             _STATE["wrote"] = time.perf_counter()
         TIMES["draw"], TIMES["tiles"] = time.perf_counter() - t0, n
         return n
+
+    def walls_changed(self, slots, tiles) -> set:
+        """The tiles whose slot walls stand elsewhere than when they were drawn, and those beside them that show the same wall."""
+        out = set()
+        for q in {*slots, *self.drawn_slots}:
+            t, was = slots.get(q), self.drawn_slots.get(q)
+            if t is was:
+                continue
+            a, b = (u if u is not None else C.NONE for u in (t, was))
+            if t is None:
+                del self.drawn_slots[q]
+            else:
+                self.drawn_slots[q] = t
+            on, before = a[3] != 0, b[3] != 0
+            diff = (on != before) | ((a[4] != b[4]) & (on | before))
+            if not diff.any():
+                continue
+            out.add(q)
+            w = 3                                            # (a point's wall is worked out from two cells round it, the last row is the next tile's)
+            for i, j in _ring((0, 0)):
+                e = {-1: slice(None, w), 0: slice(None), 1: slice(-w, None)}
+                if diff[e[j], e[i]].any():
+                    out.add((q[0] + i, q[1] + j))
+        return {q for q in out if q in tiles}
 
     def crumbs(self, scene, todo, away, k, shapes=None) -> float:
         """The crumbs near the camera (``soil_bits``), dust and cloud (``soil_air``)."""
@@ -1112,6 +1476,11 @@ def _world(ob):
     return logic.world(ob)
 
 
+def _carriers(shs) -> list:
+    """Every object whose place says where the shapes stand."""
+    return [sh.top for sh in shs] + [sh.slide.frame for sh in shs if sh.slide is not None]
+
+
 def _keyed(tops) -> bool:
     """Something with keys moves one of these objects."""
     from . import flex, machining
@@ -1124,7 +1493,7 @@ def _motion_sig(scene, shs) -> str:
     from . import flex, machining
     h = hashlib.blake2b(digest_size=16)
     h.update(f"{scene.frame_start}:{scene.frame_end}:{scene.render.fps}:{scene.render.fps_base}".encode())
-    names = flex.depends_on([sh.top for sh in shs] + [sh.hide for sh in shs if sh.hide is not None] + [_ride(scene)])
+    names = flex.depends_on(_carriers(shs) + [sh.hide for sh in shs if sh.hide is not None] + [_ride(scene)])
     for n in sorted(names):
         ob = bpy.data.objects.get(n)
         if ob is None:
@@ -1177,7 +1546,7 @@ def read_path(scene, run: Run) -> list:
     from . import flex
     first, n = int(scene.frame_start), max(int(scene.frame_end) - int(scene.frame_start) + 1, 1)
     ride = _ride(scene)
-    tops = list(dict.fromkeys([sh.top for sh in run.shapes] + ([ride] if ride is not None else [])))
+    tops = list(dict.fromkeys(_carriers(run.shapes) + ([ride] if ride is not None else [])))
     got = _from_keys(scene, tops, first, n)
     if got is None:
         _STATE["guard"] += 1
@@ -1189,7 +1558,8 @@ def read_path(scene, run: Run) -> list:
     hide = [None if sh.hide is None else _hide_curve(sh.hide) for sh in run.shapes]
     out = []
     for k in range(n):
-        worlds = [None if fc is not None and fc.evaluate(first + k) > 0.5 else got[sh.top.name][k]
+        worlds = [None if fc is not None and fc.evaluate(first + k) > 0.5 else
+                  sh.world(got[sh.top.name][k], got[sh.slide.frame.name][k] if sh.slide is not None else None)
                   for sh, fc in zip(run.shapes, hide)]
         out.append(run.places(scene, worlds, None if ride is None else got[ride.name][k][:2, 3]))
     return out
@@ -1620,7 +1990,7 @@ def after_build(scene) -> list:
     except Exception as exc:
         _fault(scene, exc)
     schedule()
-    return [f"Live ground: {t}" for t in run.said]
+    return [f"Live ground: {t}" for t in (*run.said, *run.refused)]
 
 
 def after_clear(scene) -> None:

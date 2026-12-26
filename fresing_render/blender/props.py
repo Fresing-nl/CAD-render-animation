@@ -1985,6 +1985,38 @@ class FRSoilPart(bpy.types.PropertyGroup):
     takes: FloatProperty(name="How much", default=100.0, min=0.0, max=100.0, step=500, precision=0, subtype="PERCENTAGE",
                          update=_soil_changed,
                          description="How much of the soil in its way is taken away. The rest heaps up beside it")
+    # task 0920: a deep, narrow slot (``core/soil.Slot``)
+    slot: BoolProperty(name="Digs a narrow slot", default=False, update=_soil_changed,
+                       description="For a digging chain or a box that cuts deep and narrow, 0.3 to 3 m wide and up to 10 m deep: the "
+                                   "walls stand upright, however deep, and the slot falls shut behind it. Without it a deep part "
+                                   "leaves a wide crater")
+    slot_width: FloatProperty(name="Width", default=0.0, min=0.0, soft_max=3.0, max=100.0, subtype="DISTANCE", unit="LENGTH",
+                              step=5, precision=3, update=_soil_changed,
+                              description="How wide the slot is. 0: as wide as the part itself")
+    slot_hold: FloatProperty(name="Stays open behind it for", default=0.0, min=0.0, soft_max=20.0, max=1000.0, subtype="DISTANCE",
+                             unit="LENGTH", step=10, precision=2, update=_soil_changed,
+                             description="How far behind the part the slot stays open: the length of the cable guide or box that "
+                                         "follows it. The guide itself is not ticked")
+    slot_within: FloatProperty(name="Falls shut within", default=6.0, min=0.0, soft_max=30.0, max=1000.0, subtype="DISTANCE",
+                               unit="LENGTH", step=10, precision=2, update=_soil_changed,
+                               description="Over how many metres of its way the slot falls shut behind it. While the machine stands "
+                                           "still the slot stays as it is")
+    slot_own: BoolProperty(name="Falls shut as the soil does", default=True, update=_soil_changed,
+                           description="Sand, gravel and mud fall shut behind the part, clay stays open. Untick it to choose how "
+                                       "much falls shut yourself")
+    slot_shuts: FloatProperty(name="How much falls shut", default=100.0, min=0.0, max=100.0, step=500, precision=0,
+                              subtype="PERCENTAGE", update=_soil_changed,
+                              description="100 %: shut, only a shallow dip is left. 0 %: the slot stays open")
+    slot_up: FloatProperty(name="Soil that comes up", default=10.0, min=0.0, max=100.0, step=100, precision=0,
+                           subtype="PERCENTAGE", update=_soil_changed,
+                           description="How much of the slot's soil the part brings up. The rest stays in the slot and fills it "
+                                       "again. What a slot that stays open has no room for comes up as well")
+    slot_heaps: EnumProperty(name="It goes to", default="BOTH", update=_soil_changed,
+                             items=[("BOTH", "Both sides", "A heap on each side of the slot", 0),
+                                    ("LEFT", "Left", "One heap, to the left of the way it goes", 1),
+                                    ("RIGHT", "Right", "One heap, to the right of the way it goes", 2),
+                                    ("AWAY", "Taken away", "No heap: the soil is carried off", 3)],
+                             description="Where the soil that comes up is put down")
 
 
 class FRSoilSettings(bpy.types.PropertyGroup):
