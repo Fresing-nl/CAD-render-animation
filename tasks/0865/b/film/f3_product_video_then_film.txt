@@ -1,0 +1,11 @@
+Info: Imported test_mill_cabinet.step (from cache: file unchanged since last import)
+film 1 built with Iso front-right.001 ; active Iso front-right.001
+Info: 61 s with title and end card, 12 steps.
+active film: Product video built:  camera Product video close-up Door left
+  back to film 1, the row says: Camera: Product video close-up Door left
+  film 1 built: camera Product video close-up Door left | place at frame 1 and last [(2.78, -3.5, 3.72), (2.78, -3.5, 3.72)]
+Info: 61 s with title and end card, 12 steps.
+active film: Product video built:  camera Product video close-up Door left
+  product video built, camera Animation camera
+  back to film 1, the row says: The film uses Product video close-up Door left (last Build)
+  film 1 built: camera Product video close-up Door left | place at frame 1 and last [(2.78, -3.5, 3.72), (2.78, -3.5, 3.72)]

@@ -11,6 +11,26 @@ from . import animation, video, video_lift
 from .ui import _has_model, _Panel, big_row, gap, header_status, hint, split_props, where, wrap
 
 
+def _card_line(layout, context, s) -> None:
+    """Task 0852i: what the title and end card look like, on a row that is always there."""
+    logo = video._logo_path(s)
+    if logo:
+        video.look_later(logo)
+    card = video.card_colours(s, load=False)
+    chosen = s.is_property_set("brand_color1") or s.is_property_set("brand_color2")
+    row = layout.row(align=True)
+    if card.logo_bad or card.text_bad:
+        what = "Logo, text" if card.logo_bad and card.text_bad else "Logo" if card.logo_bad else "Text"
+        row.label(text=f"{what} will not read", icon="ERROR")
+    else:
+        ground = "light" if brand.luminance(brand.hex_to_rgb(card.ground)) > 0.4 else "dark"
+        row.label(text=f"Cards: {ground}, " + ("your colours" if chosen else "picked for you"), icon="INFO")
+    sub = row.row()
+    sub.enabled = chosen
+    sub.alignment = "RIGHT"
+    sub.operator("fresing.brand_auto_colors", text="Auto")
+
+
 class FRESING_PT_brand(_Panel, bpy.types.Panel):
     bl_label = "Brand kit & logo"
     bl_parent_id = "FRESING_PT_animation"
@@ -42,6 +62,7 @@ class FRESING_PT_brand(_Panel, bpy.types.Panel):
         col.prop(s, "brand_color2", text="Text colour")
         col.prop(s, "brand_font", text="Font")
         col.prop(s, "brand_contact", text="Contact")
+        _card_line(layout, context, s)
         if s.brand_logo and not video._logo_path(s):
             wrap(layout, context, "The logo cannot be read: pick a PNG or JPG picture.", icon="ERROR", alert=True,
                  inset=12)
@@ -223,7 +244,10 @@ def time_line(scene, a) -> tuple[str, str]:
     """(text, icon) of the line under Render animation. Task 0703 (the owner's 0559 line, 0663 S-a row 2): after the
     click the window says that it started and how far it is – "Rendering now: 23 % · 6 min left – said: about 14 min"
     – or where it waits; else the last time said, or what the button does first."""
-    from . import estimate, queue, ui
+    from . import estimate, film_check, queue, ui
+    checking = film_check.line(scene)                    # task 0852h
+    if checking:
+        return checking, "VIEWZOOM"
     words = estimate.last_words("VIDEO:" + a.name)
     place = ui.where("FRESING_PT_queue")
     said = f" – said: {words}" if words else ""
@@ -231,8 +255,7 @@ def time_line(scene, a) -> tuple[str, str]:
             and j.status in ("RUNNING", "WAITING")]
     run = next((j for j in jobs if j.status == "RUNNING"), None)
     if run is not None and queue.is_running(scene):
-        return f"Rendering now: {queue.state_words(scene, run)}" + (" left" if " · " in queue.state_words(
-            scene, run) else "") + said, "RENDER_ANIMATION"
+        return f"Rendering now: {queue.left_words(scene, run)}" + said, "RENDER_ANIMATION"
     wait = next((j for j in jobs if j.status == "WAITING"), None)
     if wait is not None:
         return f"Waiting in {place} ({queue.state_words(scene, wait)}){said}", "TIME"
@@ -288,7 +311,7 @@ def draw_time_test(box, context, a, expect=None) -> None:
         return
     if test.status in ("WAITING", "RUNNING"):
         if test.status == "RUNNING":
-            words = E.test_progress(test.progress, queue.time_left(test))
+            words = E.test_progress(test.progress, queue.time_left(test), test.message)
             wrap(box, context, "Time test: " + words, icon="SORTTIME", inset=12)
             box.operator("fresing.queue_stop", text="Stop the Time test (Esc)", icon="CANCEL").now = True
         else:

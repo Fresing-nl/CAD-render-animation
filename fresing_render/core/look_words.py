@@ -10,6 +10,11 @@ Words side by side are one name first ("wheel nuts", "boom cover"); only when no
 and that is said. The last word of a part's name says what it is: MOTOR GUARD is a guard, not a motor. "not", "except",
 "don't", "bis auf", "uitgezonderd" … leave parts out (task 0835g): ``_split`` cuts a clause at such a word.
 
+Task 0881b: ``_low`` writes the ways to say a thing in one way before anything is read ("cover the boom in yellow", "but
+also", "nothing but", "base coat", "window grey" for a window); ``_clauses`` puts pieces that belong together over a
+comma back together ("don't paint the boom, pedestal and hook red", "steel frame, red"). A word that is a part's or a
+sub-assembly's whole name takes that alone (``_Reader._alone``). "Steel" in front of a part word says which part.
+
 Whatever is not certain is reported, never guessed: an unknown word (beside "everything" the whole clause is then left),
 a clause without a look or without a part, two looks in one clause, a part word no part answers to.
 
@@ -102,11 +107,11 @@ SUBJECTS = {
     "rod": (r"rods?|stangen?", ("rod", "stang", "stange"), ("cylinder_rod", "linear_shaft"), ()),
     "cylinder": (r"cylinders?|cilinders?|zylinder[n]?", ("cylinder", "cilinder", "zylinder"),
                  ("hydraulic_cylinder", "pneumatic_cylinder", "cylinder_rod"), ("pipe_clamp", "fitting", "bushing", "seal")),
-    "frame": (r"frames?|chassis|skid|gestell\w*|onderstel\w*|rahmen",
+    "frame": (r"frames?|chassis|skid|gestell\w*|onderstel\w*|(?:stahl)?rahmen",
               ("frame", "chassis", "skid", "onderstel", "rahmen", "gestell", "weldment"), ("frame_weld",), ()),
     "guard": (r"guards?|guarding|beschermkap\w*|afscherming\w*|schutzhaube\w*|schutz(?:gitter|verkleidung)\w*",
               ("guard", "guarding", "beschermkap", "afscherming", "schutzhaube", "schutzgitter"), ("wire_mesh",), ()),
-    "cover": (r"covers?|hoods?|hatch(?:es)?|afdek(?:kap|plaat|platen|kappen)\w*|abdeck\w*|kappen|hauben?",
+    "cover": (r"covers?|hoods?|hatch(?:es)?|kap|afdek(?:kap|plaat|platen|kappen)\w*|abdeck\w*|kappen|hauben?",
               ("cover", "afdek", "abdeck", "abdeckung", "afdekking", "afdekkap", "afdekplaat", "hood", "hatch", "haube", "kap"), ("cover",), ()),
     "grating": (r"gratings?|grates?|rooster\w*|gitterrost\w*", ("grating", "rooster", "gitterrost"), (), ()),
     "platform": (r"platforms?|bordes\w*|plattform\w*|podest\w*", ("platform", "bordes", "plattform", "podest"),
@@ -129,7 +134,7 @@ SUBJECTS = {
     "wheel": (r"wheels?|castors?|casters?|wielen|wiel|raeder|rad|laufrollen?", ("wheel", "wiel", "laufrolle"),
               ("caster",), ()),
     "bolt": (r"bolts?|screws?|nuts?|washers?|fasteners?|bouten|bout|moeren|schrauben?|muttern?", (), (), ()),
-    "window": (r"windows?|ramen|venster\w*|fenster[n]?|scheiben?", ("window", "venster", "fenster"), ("window",), ()),
+    "window": (r"windows?|raam|ramen|venster\w*|fenster[n]?|scheiben?", ("window", "venster", "fenster"), ("window",), ()),
     "profile": (r"profiles?|profielen|profiel|profile[n]?", ("profile", "profiel", "profil"), ("alu_profile",),
                 ("profile_cap", "profile_connector")),
     "table": (r"tables?|tafels?|tische?", ("table", "tafel", "tisch"), (), ()),
@@ -145,7 +150,15 @@ SUBJECTS = {
 # a part of another name that stands for a part word nothing answers to; the list says so
 _STANDS_IN = {"cabinet": ("enclosure", "omkasting", "behuizing", "einhausung", "verkleidung")}
 # one thing in three languages that no part word of the table covers: written as one, found by the name it has
-_SAME_NAME = ({"spindle", "spindles", "spindel", "spindeln", "spil", "spillen"},)
+_SAME_NAME = ({"spindle", "spindles", "spindel", "spindeln", "spil", "spillen"},
+              {"hook", "hooks", "haak", "haken"}, {"door", "doors", "deur", "deuren", "tuer", "tueren"},
+              {"hatch", "hatches", "luik", "luiken", "luke", "luken"})
+# words of the table that mean one kind of it: (what is written, the names it has, part types). A model that has one
+# gives that alone ("skid yellow" beside a MAIN FRAME); a model without one takes the table's word, and that is said
+_ONE_KIND = ((r"skids?", ("skid",), ()), (r"chassis", ("chassis",), ()), (r"hoods?|hauben?", ("hood", "haube"), ()),
+             (r"hatch(?:es)?", ("hatch",), ()),
+             (r"castors?|casters?|laufrollen?", ("castor", "caster", "laufrolle"), ("caster",)))
+_DOORS = ("door", "doors", "deur", "tuer")              # (the part types count a door as a cover; nobody writes it so)
 # a part named after what it belongs to ("pin of main cylinder", "cylinder mount") is not that thing
 _ON_A_CYLINDER = ("pin", "bushing", "mount", "bracket", "clevis")
 # "all parts of the boom" is the boom, not everything
@@ -169,8 +182,10 @@ der die das den dem ein eine und oder mit von fuer alle teile teil farbe lackier
 in aus stahl des vom am an auf im zum zur einen einem einer eines sollen muss muessen darf duerfen werden wird streich
 streiche streichen anstreichen lackiere lackieren male malen mach mache machen spritzen ich wir moechte moechten
 auch nur diese dieser dieses dann
+now currently change our my well nu onze ons mijn te zowel maken verander bedek bedekken
+jetzt unser unsere unseren unserem unserer mein meine meinen zu sowohl aendere abdecken bedecke bedecken bitten
 """.split())
-_AND = {"and", "or", "nor", "en", "und", "oder", "sowie", "plus", "with", "met", "mit", "also", "ook", "auch"}
+_AND = {"and", "or", "nor", "en", "und", "oder", "sowie", "plus", "with", "met", "mit", "also", "ook", "auch", "noch"}
 _JOIN = {"of", "van", "von", "vom", "on", "op", "auf", "an", "am", "aan", "for", "voor", "fuer", "in", "from", "des"}
 # words that say which one, not what: alone in a taken-apart name they pick nothing ("cover left" -> not every "left")
 _WHICH = set("""
@@ -185,7 +200,7 @@ _EXCEPT = (r"except(?:ing|ed)?(?: for)?|exclud(?:ing|ed|e)|excl|exclusive of|wit
            r"aside from|other than|besides|save for|but|without|minus|"
            r"behalve|uitgezonderd|uitgezonden|met uitzondering van|uitgesloten|exclusief|maar|zonder|"
            r"ausser|bis auf|ausgenommen|abgesehen von|mit ausnahme (?:von|des|der)|ausgeschlossen|aber|jedoch|ohne")
-_NOT = r"not|no|none of|niet|geen|nicht|kein\w*"
+_NOT = r"not|no|none of|neither|niet|geen|nicht|kein\w*|weder"
 _NEVER = (r"do(?:es)? ?n ?t|do(?:es)? not|(?:must|should|need|wo|ca|can|is|are) ?n ?t|(?:must|should|may|will|need|is|are) "
           r"not|cannot|never|nooit|nimmer|nie|niemals|keinesfalls|avoid")
 _KEEP = (r"leave|leaves|leaving|keeps?|keeping|stays?|remains?|skip|ignore|laat|laten|sla|blijft|blijven|blijf|houd|"
@@ -196,6 +211,10 @@ NEGATION = (rf"(?<![a-z0-9])(?:(?P<never>{_NEVER})|(?P<keep>{_KEEP})|(?P<exc>{_E
 _KEEP_FILL = set("""out alone as it is they are was were untouched unchanged unpainted touch change use using original own
 current colour zoals hij ze het weg over ongemoeid ongewijzigd ongeverfd met rust wie es sie er so weg unveraendert
 ungestrichen unlackiert ruhe beruehren aanraken eigen eigene original""".split())
+# a piece that starts with one of these is a new wish, not the rest of a list
+_VERB = (r"paint|make|spray|coat|give|colou?r|cover|verf|maak|spuit|schilder|geef|male|mal|mach|mache|streich|streiche|"
+         r"lackiere|spritze|gib")
+_PRONOUN = r"it|them|those|hem|haar|het|deze|die|ze|ihn|es|sie|diese|den"
 # part types that a free word ("boom") never paints along: they are fittings of the thing, not the thing
 # things that are no part word of the table, but do say what a part is when they end its name ("HOSE REEL")
 _OTHER = tuple("""
@@ -286,6 +305,13 @@ def _take(text: str, pattern: str):
     return m.group(0), " ".join((text[:m.start()] + " | " + text[m.end():]).split())
 
 
+_READ_ON = r"the|a|an|all|every\w*|each|both|this|these|our|my|de|het|een|alle|alles|onze|den|die|das|dem|der|unser\w*"
+_ALSO = (r"(?:but|maar|aber|sondern) (?:also|ook|auch)|as well as|and also|en ook|und auch|sondern|als auch|alsook|evenals")
+_ONLY = r"only|just|solely|alleen|slechts|enkel|nur|bloss|lediglich"
+_BASE_COAT = (r"base ?coats?|under ?coats?|priming coats?|grondlaag|grondlak|grondverf|basislaag|basislak|grundierung|"
+              r"grundlack\w*|basislack\w*|grundanstrich\w*")
+
+
 def _ral_names():
     out = []
     for code, name, _hex in ral.RAL_CLASSIC:
@@ -296,6 +322,67 @@ def _ral_names():
 
 
 _RAL_NAMES = _ral_names()
+_ANY_LOOK = "(?:" + "|".join([r"ral ?[0-9]{4}"] + [n for n, _c in _RAL_NAMES] + [p for p, _c in _SHADES]
+                             + [p for p, _m in MATERIAL_WORDS]) + ")(?![a-z0-9])"
+_BASE_COAT_LOOK = re.compile(
+    r"(?<![a-z0-9])(?:(?:with|met|mit|on|op|auf|over|ueber) )?(?:(?:a|an|the|een|de|eine[rm]?|der) )?"
+    rf"(?:{_ANY_LOOK} )?(?:{_BASE_COAT})(?![a-z0-9])(?: (?:in|of|van) {_ANY_LOOK})?")
+_FROM_TO = re.compile(rf"(?<![a-z0-9])(?:from|van|von) {_ANY_LOOK} (?:in)?(?:to|naar|nach|auf|zu) (?={_ANY_LOOK})")
+_SAME_AS = re.compile(r"(?<![a-z0-9])(?:(?:the|het|de|das|den|in) )*(?:same|hetzelfde|dezelfde|dasselbe|denselben|gleiche\w*)"
+                      rf" (?P<look>{_ANY_LOOK}) (?:as|als|wie) .*$")
+_NOTHING_BUT = re.compile(
+    r"(?<![a-z0-9])(?:nothing|niets|nichts|(?:no|geen|kein\w*)(?: enkel)? (?:parts?|onderdeel|onderdelen|teile?))"
+    rf"(?: else| anders| anderes)?(?P<look>(?: \S+)*?) (?:{_EXCEPT}|than|dan|als) (?P<what>.+)$")
+
+
+def _low(text: str, window: bool = False) -> str:
+    """``norm`` of a piece, with the ways to say one thing written in one way (task 0881b). ``window``: the model has
+    windows, so "frame and window grey" may mean one."""
+    low = norm(text)
+
+    def swap(pattern, by):
+        nonlocal low
+        low = " ".join(re.sub(rf"(?<![a-z0-9])(?:{pattern})(?![a-z0-9])", by, low).split())
+
+    swap(rf"(?:{_NEVER}) (?:forget|omit)(?: to)?|why not|waarom niet|warum nicht|niet vergeten|nicht vergessen", "")
+    swap(r"(?:vergeet|vergiss|vergesst) ((?:\S+ )*?)(?:niet|nicht)", r"\1")
+    # "but also" adds, "but also not" leaves out, "not only … but also …" is a list
+    swap(rf"(?:but|maar|aber|sondern) (?:also|ook|auch) (?=(?:{_NEVER}|{_KEEP}|{_NOT}|{_EXCEPT})(?![a-z0-9]))", "but ")
+    swap(rf"(?:not|niet|nicht) (?:{_ONLY}|allein)", "")
+    m = re.fullmatch(r"((?:\S+ )?)(?:not|niet|nicht|geen|kein\w*) (.+?) (?:but|maar|sondern) (.+)", low)
+    if (m and all(w in STOP for w in m[1].split()) and not _marks(f"{m[2]} | {m[3]}") and not _has_look(m[2])
+            and _has_look(m[3])):                      # "not the boom but the pedestal yellow"
+        low = f"{m[3]} not {m[2]}"
+    swap(_ALSO, "and")
+    low = re.sub(r" as well$", " too", low)
+    if re.search(r"(?<![a-z0-9])(?:de|het|een|geen|niet|nooit|verf|schilder|spuit)(?![a-z0-9])", low):
+        swap("of", "or")                               # the Dutch "of"
+    swap(r"zowel ((?:\S+ )+?)als", r"\1en")
+    # "cover the boom in yellow": a verb; "boom cover yellow", "cover of the boom": the part
+    m = re.search(rf"(?:^|(?<= ))(?:cover|decke|dek) (?=(?:{_READ_ON}) (?!same ))", low)
+    if m and all(w in STOP or w in _AND or w in ("can", "could", "t") for w in low[:m.start()].split()[-1:]):
+        low = re.sub(r" (?:ab|af)(?= mit | met |$)", "", low[:m.start()] + low[m.end():])
+    if re.search(rf"(?<![a-z0-9])(?:{_BASE_COAT})(?![a-z0-9])", low):    # it lies under the paint, and is no BASE
+        above = " ".join(_BASE_COAT_LOOK.sub(" | ", low).split())
+        if _has_look(above, False):
+            low = above
+        else:
+            swap(_BASE_COAT, "|")
+    low = _SAME_AS.sub(r"\g<look>", _FROM_TO.sub("", low))
+    m = _NOTHING_BUT.search(low)
+    if m and not _marks(low[:m.start()]) and not _part_words(read_look(m["look"].strip(), False)[3]):
+        low = f"{low[:m.start()]}{m['what']}{m['look']}"
+    low = re.sub(r"(^|(?:^| )(?:and|en|und) )rest (?!(?:of|from|on|in|van|von|vom|am|an|aan) )", r"\1the rest ", low)
+    m = re.search(r"(?<![a-z0-9])window (?=gr[ae]y(?![a-z0-9]))", low) if window else None
+    if m and not re.search(r"(?<![a-z])ral ?[0-9]", low):
+        said = low[:m.start()].split()[-1:]            # "frame window grey", "in window grey", "window grey boom": RAL
+        if (all((w in STOP or w in _AND) and w not in _COLOUR_NEXT for w in said)
+                and not _part_words(re.split(r" (?:and|en|und) ", re.sub(r"^\S+", "", low[m.end():]))[0])):
+            low = f"{low[:m.end()]}| {low[m.end():]}"
+    return low
+
+
+_COLOUR_NEXT = {"in", "of", "is", "are", "it", "them", "with", "to", "be", "colour", "color", "van", "zijn", "ist", "sind"}
 
 
 def read_look(clause: str, plain_steel: bool = True):
@@ -330,10 +417,14 @@ def read_look(clause: str, plain_steel: bool = True):
     if not colours:                                    # "yellow RAL 1003": the code says it, the word adds nothing
         colours = list(dict.fromkeys(shades))
     if plain_steel and not materials and not colours and not problems:
-        hit, text = _take(text, _PLAIN_STEEL)
-        while hit:
-            materials.append(STEEL)
-            hit, text = _take(text, _PLAIN_STEEL)
+        words = text.split()
+        for i, w in enumerate(words):                  # "frame steel" is a look, "the steel frame" says which one
+            after = words[i + 1] if i + 1 < len(words) else "|"
+            if re.fullmatch(_PLAIN_STEEL, w) and (after == "|" or after in STOP or after in _AND or after in _JOIN
+                                                  or re.fullmatch(NEGATION, after)):
+                materials.append(STEEL)
+                words[i] = "|"
+        text = " ".join(words)
     return list(dict.fromkeys(materials)), list(dict.fromkeys(colours)), problems, text
 
 
@@ -347,25 +438,42 @@ def _colour_fits(material: str, code: str) -> bool:
     return (material in black and code == "9005")
 
 
-def _raw_pieces(text: str) -> list:
+def _raw_pieces(text: str, window: bool = False) -> list:
     """The clauses, each as the user wrote it. A clause with two looks is cut again at "and"."""
     out = []
     text = re.sub(r"(?<!\d)\s*[&+/]\s*|\s*[&+/]\s*(?!\d)", " and ", text or "")
-    for raw in re.split(r"[,;\n]|\.(?!\d)", text):
+    for raw in re.split(r"[,;\n]|\.(?!\d)|\s[-\u2013\u2014]\s", text):
         raw = raw.strip()
         if not raw:
             continue
-        mats, cols, _p, _rest = read_look(norm(raw))
+        mats, cols, _p, _rest = read_look(_low(raw, window))
         clash = mats and cols and not _takes_colour(mats[0]) and not _colour_fits(mats[0], cols[0])
-        pieces = [p.strip() for p in re.split(r"(?i)\s+(?:and|en|und)\s+", raw) if p.strip()]
+        cut = re.split(rf"(?i)(\s+(?:{_ALSO}|and|en|und)\s+)", raw)       # (piece, joining word, piece …)
+        pieces = [p.strip() for p in cut[::2] if p.strip()]
         # "cylinders chrome and rails steel": two pieces. Only "steel" at a piece's end: "steel frame and boom red"
         steel = (len(pieces) > 1 and (mats or cols) and any(
             re.search(rf"(?<![a-z])(?:{_PLAIN_STEEL})$", norm(p)) and read_look(norm(p))[0] == [STEEL]
             for p in pieces))
-        if len(mats) > 1 or len(cols) > 1 or clash or steel:
-            looks = [read_look(norm(p)) for p in pieces]
-            if len(pieces) > 1 and all((len(m) <= 1 and len(c) <= 1 and (m or c)) for m, c, _p2, _r in looks):
+        # "covers RAL 5010 and hook black": the code would win over the word
+        each = len(pieces) > 1 and not _marks(_low(raw, window)) and all(
+            _has_look(lo, False) and _part_words(read_look(lo)[3]) for lo in (_low(p, window) for p in pieces))
+        if len(mats) > 1 or len(cols) > 1 or clash or steel or each:
+            looks = [read_look(_low(p, window)) for p in pieces]
+            has = [bool(m or c) for m, c, _p2, _r in looks]
+            one = all(len(m) <= 1 and len(c) <= 1 for m, c, _p2, _r in looks)
+            if len(pieces) > 1 and one and all(has):
                 out += pieces
+                continue
+            if one and has[-1] and len(pieces) == len(cut[::2]) and all(
+                    _look_last(_low(p, window)) for p, h in zip(pieces, has, strict=True) if h):
+                run = ""                               # "boom yellow and frame and covers red": two pieces
+                for k, h in enumerate(has):
+                    run += cut[2 * k]
+                    if h:
+                        out.append(run.strip())
+                        run = ""
+                    else:
+                        run += cut[2 * k + 1]
                 continue
         out.append(raw)
     return out
@@ -380,31 +488,132 @@ def _has_look(low: str, plain_steel: bool = True) -> bool:
     return bool(mats or cols or problems)
 
 
-def _clauses(text: str) -> list:
-    """The clauses; a list after "except" that runs on over commas is put back together: "everything grey except the
-    boom, the covers and the motor", "everything except the boom, the covers grey"."""
-    raws, out, i = _raw_pieces(text), [], 0
-    while i < len(raws):
-        cur = raws[i]
+def _look_last(low: str) -> bool:
+    """The look stands after the part words: "covers in yellow", not "yellow covers"."""
+    words = [w for w in read_look(low)[3].split() if w == "|" or w not in STOP]
+    return bool(words) and words[-1] == "|"
+
+
+def _look_words(low: str) -> str:
+    """The words of the look in ``low``, to say it again for other parts."""
+    return " ".join(m.group(0) for m in re.finditer(rf"(?<![a-z0-9]){_ANY_LOOK}", low))
+
+
+@dataclass
+class _Piece:
+    """What is known of one raw piece while the pieces are put together."""
+    raw: str
+    low: str
+    marks: list
+    look: bool                      # a colour or a material ("steel" too when it is one)
+    steel: bool                     # its only look is the word "steel"
+    parts: str
+    every: bool
+
+    @property
+    def plain(self) -> bool:        # part words and nothing else
+        return bool(self.parts) and not self.look and not self.marks and not self.every
+
+    @property
+    def only_look(self) -> bool:
+        return self.look and not self.parts and not self.marks
+
+
+def _piece(raw: str, window: bool) -> _Piece:
+    low = _leaving(_low(raw, window))
+    return _Piece(raw, low, _marks(low), _has_look(low), _has_look(low) and not _has_look(low, False),
+                  _part_words(read_look(low)[3]), bool(re.search(rf"(?<![a-z0-9]){EVERYTHING}(?![a-z0-9])", low)))
+
+
+def _starts(piece: _Piece, words: str) -> bool:
+    return bool(re.match(rf"(?:(?:and|en|und|then|dan|dann|please|so|but|maar|aber) )*(?:{words})(?![a-z0-9])",
+                         norm(piece.raw)))
+
+
+def _is_list(low: str) -> bool:
+    return bool(re.search(r"(?<![a-z0-9])(?:and|or|nor|en|of|noch|und|oder|sowie)(?![a-z0-9])", low))
+
+
+def _clauses(text: str, window: bool = False) -> list:
+    """[(the clause as written, the clause to read, how sure that is)]: "ask" / "say" = it may belong to the refusal
+    before it, "list" = pieces with commas only that share one look. What runs on over commas is put back together:
+    "everything grey except the boom, the covers and the motor", "don't paint the boom, pedestal and hook red", "frame,
+    boom and covers grey", "steel frame, red"."""
+    ps, out, i = [_piece(r, window) for r in _raw_pieces(text, window)], [], 0
+    before = None                                      # the last piece that was taken
+    unsure = ""
+    while i < len(ps):
+        p = ps[i]
         i += 1
-        low = _leaving(norm(cur))
-        marks = _marks(low)
-        if marks and _part_words(low[marks[-1].end():], marks[-1].lastgroup):
-            whole = _has_look(low)                     # else "everything except the boom": the look is still to come
-            waits = not whole and bool(_part_words(low[:marks[0].start()]))
-            while i < len(raws):
-                nxt = norm(raws[i])
-                if _marks(_leaving(nxt)) or not _part_words(read_look(nxt)[3]) or re.search(
-                        rf"(?<![a-z0-9]){EVERYTHING}(?![a-z0-9])", nxt):
+        cur, doubt, unsure = p.raw, unsure, ""
+        marks = p.marks
+        if before and p.plain and out and before.look and (
+                _starts(p, _ALSO + "|also|ook|auch") or re.search(r" (?:too|ook|auch)$", p.low)):
+            if not before.marks:
+                was = out.pop()                        # "boom yellow, but also the pedestal"
+                out.append((f"{was[0]}, {cur}", f"{was[1]}, {cur}", was[2]))
+                continue
+        if before and p.plain and _starts(p, _ONLY) and before.look and before.marks and (
+                before.marks[0].lastgroup in ("never", "not")):
+            out.append((cur, f"{cur} {_look_words(before.low)}", ""))       # "no covers red, only the boom"
+            before = p
+            continue
+        if before and p.only_look and before.look and out:
+            tail = before.low[before.marks[-1].end():] if before.marks else ""
+            if tail and before.marks[-1].lastgroup == "exc" and _part_words(tail) and not _has_look(tail) and _starts(
+                    p, r"which|that|this|it|die|dat|der|das|den|deze"):
+                out.append((cur, f"{tail} {cur}", ""))  # "alles grau ausser dem Ausleger, der gelb wird"
+                before = p
+                continue
+            if not before.marks and re.search(rf"(?<![a-z0-9])(?:{_VERB}) (?:{_PRONOUN})(?![a-z0-9])", p.low):
+                was = out.pop()                        # "the boom is yellow now, make it blue"
+                (mat, col, _p, rest), (mat2, col2, _q, _r) = read_look(before.low), read_look(p.low)
+                both = (mat and not col and col2 and not mat2 and _takes_colour(mat[0])) or (
+                    col and not mat and mat2 and not col2 and _takes_colour(mat2[0]))
+                out.append((f"{was[0]}, {cur}", f"{was[1] if both else rest} {cur}", was[2]))
+                continue
+        if marks and _part_words(p.low[marks[-1].end():], marks[-1].lastgroup):
+            mark = marks[-1]
+            waits = not p.look and bool(_part_words(p.low[:marks[0].start()]))
+            head, tail = p.low[:marks[0].start()], p.low[mark.end():]
+            refuses = not p.look and not waits and (mark.lastgroup == "never" or mark.lastgroup == "not" and (
+                before is None or bool(re.search(rf"(?<![a-z0-9])(?:{_VERB})(?![a-z0-9])", head))))
+            keeps = (not p.look and not waits and mark.lastgroup == "keep"
+                     and not any(w in _KEEP_FILL and w not in STOP for w in tail.split()))
+            closed = _is_list(tail)
+            while i < len(ps):
+                nxt = ps[i]
+                if nxt.marks or not nxt.parts or nxt.every or (p.look and nxt.plain and _starts(nxt, _ONLY)):
                     break
-                look = _has_look(nxt, bool(re.search(rf"(?<![a-z])(?:{_PLAIN_STEEL})$", nxt)))   # "steel rails": no
+                look = nxt.look and not (nxt.steel and not re.search(rf"(?<![a-z])(?:{_PLAIN_STEEL})$", nxt.low))
                 if look and not waits:
-                    break
-                cur = f"{cur}, {raws[i]}"
+                    if closed or not (refuses or keeps) or _starts(nxt, _VERB) or not _look_last(nxt.low):
+                        break
+                    if not (refuses and _is_list(nxt.low)):
+                        # "don't paint the gratings, frame blue": a wish of its own, and that is said. "don't paint
+                        # the boom, the covers, hook red", "leave the boom, hook and frame red": red, or left out?
+                        unsure = "ask" if _is_list(nxt.low) or (refuses and cur != p.raw) else "say" if refuses else ""
+                        break
+                closed = closed or _is_list(nxt.low)
+                cur = f"{cur}, {nxt.raw}"
                 i += 1
                 if look:
                     break
-        out.append(cur)
+        elif p.plain or (p.steel and p.parts and not marks and not p.every):
+            k = i
+            while p.plain and k < len(ps) and ps[k].plain:
+                k += 1
+            nxt = ps[k] if k < len(ps) else None
+            if nxt and nxt.look and not nxt.every and (nxt.only_look or (p.plain and not _starts(nxt, _VERB) and (
+                    _look_last(nxt.low) if not nxt.marks else
+                    nxt.marks[0].lastgroup in ("not", "never") and _part_words(nxt.low[:nxt.marks[0].start()])
+                    and not _part_words(read_look(nxt.low[nxt.marks[0].end():])[3])))):
+                cur = ", ".join([cur] + [x.raw for x in ps[i:k + 1]])
+                i = k + 1
+                if nxt.parts and not _is_list(nxt.low):
+                    doubt = "list"                     # "steel frame, covers red"
+        out.append((cur, cur, doubt))
+        before = p if cur == p.raw else _piece(cur.replace(",", " and "), window)
     return out
 
 
@@ -443,13 +652,23 @@ def _look(low: str, plain_steel: bool = True):
     return material, colour, "", rest
 
 
+def _no_look(low: str) -> str:
+    if re.search(rf"(?<![a-z0-9])(?:{_PLAIN_STEEL})(?![a-z0-9])", low):
+        return "no colour or material in it (steel says which part it is; write \"bare steel\" for unpainted steel)"
+    return "no colour or material in it"
+
+
 _UNCLEAR = "not clear what to leave out – write what each part gets, with commas"
 
 
-def _split(shown: str) -> list:
-    """The statements of one clause (``_Say``)."""
-    low = _leaving(" and ".join(norm(p) for p in shown.split(",")))
+def _split(shown: str, words: str = "", window: bool = False) -> list:
+    """The statements of one clause (``_Say``); ``words`` = the clause to read when it is not the one shown."""
+    low = _leaving(_low(" and ".join(norm(p) for p in (words or shown).split(",")), window))
     marks = _marks(low)
+    if len(marks) > 1 and marks[0].lastgroup == "keep" and marks[1].lastgroup == "exc" and _has_look(
+            low[marks[1].end():]) and re.fullmatch(EVERYTHING, _part_words(low[marks[0].end():marks[1].start()], "keep")):
+        low = low[marks[1].end():]                     # "keep everything as it is but paint the boom yellow"
+        marks = _marks(low)
     while len(marks) > 1:                              # "except the boom and not the covers", "leave … unpainted"
         a, b = marks[0], marks[1]
         between = low[a.end():b.start()]
@@ -486,7 +705,7 @@ def _split(shown: str) -> list:
         if t_look and not h_look and mark in ("exc", "not"):        # "everything except the boom grey"
             return [_Say(shown, h_parts, t_mat, t_col, but=t_parts)]
         if not h_look and not t_look:
-            return [_Say(shown, ask="no colour or material in it")]
+            return [_Say(shown, ask=_no_look(low))]
         return [_Say(shown, ask=_UNCLEAR)]
     if t_parts:
         if h_look:
@@ -579,7 +798,7 @@ def _says(word: str, tokens: list) -> bool:
     key = _table_key(word)
     if key and any(_has_word(tokens, n) for n in SUBJECTS[key][1]):
         return True
-    mine = _forms(word)
+    mine = _forms(word).union(*(same for same in _SAME_NAME if word in same))
     return any(mine & _forms(t) for t in tokens)
 
 
@@ -587,6 +806,11 @@ def _is_called(tokens: list, word: str) -> bool:
     """The part is a ``word``: its name ends in it (numbers and "left", "rear" … aside). "SPINDLE", not "SPINDLE MOTOR"."""
     named = [t for t in tokens if t not in _WHICH and len(t) > 1 and not t.isdigit()]
     return bool(named) and bool(_forms(word) & _forms(named[-1]))
+
+
+def _whole_name(tokens: list) -> list:
+    """A name without what only counts or files it: "SKID 2", "SKID.ASM"."""
+    return [t for t in tokens if not t.isdigit() and t not in ("asm", "assembly", "iam", "sldasm")]
 
 
 def _names_head(word: str, heads: set) -> bool:
@@ -609,6 +833,7 @@ class _Reader:
         self.parts = parts
         self.info = [_part_info(p) for p in parts]
         self.words = {t for i in self.info for t in i.own + i.asm}
+        self.seen: dict = {}                           # word -> does any name have it
         self.last = set()                              # the words that say what some part is
         for i in self.info:
             for tokens in (i.own, i.asm):
@@ -638,10 +863,16 @@ class _Reader:
                 run.append(word)
         for words, joined in runs:
             got: list = []
-            self._read(words, words[joined - 1] if joined and joined < len(words) else "", got, len(words) > 1)
+            joined = joined if joined and joined < len(words) else None
+            self._read(words, words[joined - 1] if joined else "", got, len(words) > 1)
             named = [s for s in got if isinstance(s, _Subject)]
+            split = joined and len(got) > 1 and words[0] not in ("everything", "alles")
+            if split:                                  # "hook of the boom" is a hook, "stripes on the boom" no boom
+                got = []
+                self._read(words[:joined], "", got, joined > 1)
+                named = [s for s in got if isinstance(s, _Subject)]
             unknown += [w for w in got if not isinstance(w, _Subject)]
-            if len(named) > 1:
+            if len(named) > 1 or (split and named):
                 apart.append((" ".join(words), [s.label for s in named]))
             subjects += named
         return subjects, unknown, apart
@@ -654,7 +885,9 @@ class _Reader:
                 label = " ".join(some)
                 key = _table_key(label)
                 if key:
-                    subject = _Subject(label, "table", key, {"cylinder rod": 3, "rod": 2}.get(key, 1))
+                    subject = self._of_table(label, key)
+                elif not all(self._known(w) for w in some):
+                    continue                           # (a long pasted sentence: no search for what no part has)
                 else:
                     subject = _Subject(label, "phrase", (tuple(some), head if head in some else ""), 4)
                     if not self.find(subject):
@@ -669,11 +902,24 @@ class _Reader:
             if not form:
                 form = next((f for same in _SAME_NAME if word in same for f in sorted(same & self.words)), None)
             if key:
-                out.append(_Subject(word, "table", key, 2 if key == "rod" else 1))
+                out.append(self._of_table(word, key))
             elif form and (not many or (form in self.last and word not in _WHICH)):
                 out.append(_Subject(word, "name", form, 1))
             else:
                 out.append(word)
+
+    def _known(self, word: str) -> bool:
+        """Some part's name or sub-assembly has ``word``."""
+        if word not in self.seen:
+            key = _table_key(word)
+            self.seen[word] = bool(key and any(" " in n for n in SUBJECTS[key][1])) or any(
+                _says(word, [t]) for t in self.words)
+        return self.seen[word]
+
+    @staticmethod
+    def _of_table(label: str, key: str) -> _Subject:
+        narrow = 2 if any(re.fullmatch(p, label) for p, _n, _t in _ONE_KIND) else {"cylinder rod": 3, "rod": 2}.get(key, 1)
+        return _Subject(label, "table", key, narrow)
 
     def find(self, subject: _Subject) -> list:
         """[(part index, rank)]"""
@@ -736,28 +982,65 @@ class _Reader:
         return 0
 
     def find_or_stand_in(self, subject: _Subject) -> tuple[list, str]:
-        """(found, what to say): "cabinet" takes an ENCLOSURE when no part is called a cabinet."""
+        """(found, what to say): "cabinet" takes an ENCLOSURE when no part is called a cabinet; a whole name is taken
+        alone; what a word takes for its kind only is named."""
         found = self.find(subject)
-        if found or subject.kind != "table" or subject.data not in _STANDS_IN:
-            return found, ""
-        found = [(i, 2) for i, info in enumerate(self.info)
-                 if not info.standard and any(_has_word(info.own, n) for n in _STANDS_IN[subject.data])]
-        names = ", ".join(sorted({self.parts[i].name for i, _r in found})[:3])
-        return found, f"no part is called {subject.label}: taken as {names}" if found else ""
+        if not found and subject.kind == "table" and subject.data in _STANDS_IN:
+            found = [(i, 2) for i, info in enumerate(self.info)
+                     if not info.standard and any(_has_word(info.own, n) for n in _STANDS_IN[subject.data])]
+            return found, f"no part is called {subject.label}: taken as {self._names(i for i, _r in found)}" if found else ""
+        if subject.kind == "table" and subject.data != "bolt":
+            return self._alone(subject, found)
+        return self._modifiers(subject, found)
 
-    def modifiers(self, subject: _Subject, found: list) -> tuple[list, list]:
-        """(found, names left): when a part is called exactly what was written ("spindle", "sliding door"), a part that
-        only has the word in front of another (SPINDLE MOTOR, DOOR RAIL) is not it."""
+    def _names(self, which) -> str:
+        names = sorted({self.parts[i].name for i in which})
+        return ", ".join(names[:3]) + (", …" if len(names) > 3 else "")
+
+    def _beside(self, left) -> str:
+        """What to say of parts that were not taken along, "" for none."""
+        one = len({self.parts[i].name for i in left}) == 1
+        return (f"not taken along: {self._names(left)} – write {'its name' if one else 'their names'} to paint "
+                f"{'it' if one else 'them'} too") if left else ""
+
+    def _alone(self, subject: _Subject, found: list) -> tuple[list, str]:
+        """A word of the table. A part or sub-assembly called just that is taken alone ("skid" beside a MAIN FRAME)."""
+        info, label = self.info, subject.label
+        if subject.data == "cover":                    # a door is a cover only when nothing else is one
+            covers = [(i, r) for i, r in found if not any(
+                _is_called(info[i].own, d) or any(t.endswith(d) for t in info[i].own[-1:]) for d in _DOORS)]
+            found = covers or found
+        kind = next(((names, tids) for p, names, tids in _ONE_KIND if re.fullmatch(p, label)), None)
+        if kind:
+            names, tids = kind
+            mine = [(i, r) for i, r in found if info[i].tid in tids or any(
+                _is_called(_whole_name(info[i].own), n) or _is_called(_whole_name(info[i].asm), n) for n in names)]
+            if mine:
+                return mine, ""
+            return found, f"no part is called {label}: taken as {self._names(i for i, _r in found)}" if found else ""
+        if any(_whole_name(info[i].own) == label.split() for i, _r in found):
+            side = _WHICH - {"main", "hoofd", "haupt"}           # "SKID LEFT" is a skid, a MAIN FRAME another frame
+            mine = [(i, r) for i, r in found
+                    if [t for t in _whole_name(info[i].own) if t not in side] == label.split()
+                    or (r == 2 and _whole_name(info[i].asm) == label.split())]
+            kept = {i for i, _r in mine}
+            return mine, self._beside([i for i, r in found if i not in kept and r > 3])
+        by_kind = [i for i, r in found if r == 3]
+        return found, f"taken for {'its' if len(by_kind) == 1 else 'their'} kind: {self._names(by_kind)}" if by_kind else ""
+
+    def _modifiers(self, subject: _Subject, found: list) -> tuple[list, str]:
+        """When a part is called exactly what was written ("spindle", "sliding door"), a part that only has the word in
+        front of another (SPINDLE MOTOR, DOOR RAIL) is not it."""
         if subject.kind not in ("name", "phrase"):
-            return found, []
+            return found, ""
         word = subject.data if subject.kind == "name" else (
             subject.data[1] or next((w for w in reversed(subject.data[0]) if w not in _WHICH), subject.data[0][-1]))
-        own = [(i, r) for i, r in found if _is_called(self.info[i].own, word)]
-        if not own:
-            return found, []
-        kept = {i for i, _r in own}
+        kept = {i for i, _r in found if _is_called(self.info[i].own, word)}
+        if not kept:
+            others = [i for i, r in found if r > 2] if subject.kind == "name" else []
+            return found, f"no part is called just {subject.label}: taken as {self._names(others)}" if others else ""
         left = [i for i, r in found if i not in kept and r > 2]        # (2: by its sub-assembly, a child of it)
-        return [(i, r) for i, r in found if i not in left], sorted({self.parts[i].name for i in left})
+        return [(i, r) for i, r in found if i not in left], self._beside(left)
 
     def why_none(self, subject: _Subject) -> str:
         """Why a part word takes nothing: MOTOR GUARD is no motor."""
@@ -768,6 +1051,29 @@ class _Reader:
             if near:
                 return f"no part is called that ({near} is something else – write its whole name)"
         return "no part is called that"
+
+
+def _numbers(text: str, names: set) -> tuple[str, set]:
+    """(``text`` with its numbers written out, the RAL codes that stood there without "RAL"): "wheel no. 2", "wheel 1 and
+    2", "frame 5010" when no part's name has that number."""
+    guessed: set = set()
+
+    def each(m):
+        after = norm(text[m.end():]).split()[:1]
+        if m[1].lower() == "ral" or (after and _table_key(after[0])):
+            return m[0]
+        return " and ".join(f"{m[1]} {n}" for n in re.findall(r"\d+", m[0][len(m[1]):]))
+
+    def code(m):
+        if not ral.normalise_code(m[1]) or m[1] in names:
+            return m[0]
+        guessed.add(m[1])
+        return f"RAL {m[1]}"
+
+    text = re.sub(r"(?i)(?<![a-z])(?:no|nr|num|number|nummer)\b\.?\s*(?=\d)", "", text or "")
+    text = re.sub(r"(?i)(?<![a-z])([a-z]{3,}) \d{1,3}(?:\s*,\s*\d{1,3})*\s*(?:and|en|und|&)\s*\d{1,3}(?![\w.])", each, text)
+    text = re.sub(r"(?i)(?<=[a-z] )(?<!ral )(?<!\d )(\d{4})(?=\s*(?:$|[,;\n]|\.(?!\d)|(?:and|en|und)\s))", code, text)
+    return text, guessed
 
 
 def plan(text: str, parts: list) -> Plan:
@@ -807,8 +1113,11 @@ def plan(text: str, parts: list) -> Plan:
         for name, labels in apart:
             result.problems.append(f"no part is called \"{name}\" – taken as {' and '.join(labels)}")
 
-    for shown in _clauses(text):
-        for say in _split(shown.strip()):
+    refused: set = set()                               # the parts of the refusal before
+    window = bool(read.find(_Subject("window", "table", "window", 1)))
+    text, guessed = _numbers(text, read.words)
+    for shown, use, doubt in _clauses(text, window):
+        for say in _split(shown, use, window):
             if say.ask:
                 result.problems.append(f"{shown}: {say.ask}")
                 before = []
@@ -827,13 +1136,19 @@ def plan(text: str, parts: list) -> Plan:
                     for i, rank in got.items():
                         chances.setdefault(i, []).append((*rank, len(lines) - 1))
                 kept.append((labels, set(got)))
+                refused = set(got)
                 continue
             before = []
             subjects, unknown, apart = read.subjects(say.what)
-            if not say.material and not say.colour:
-                result.problems.append(f"{shown}: no colour or material in it")
+            if {i for s in subjects for i, _r in read.find_or_stand_in(s)[0]} <= refused:
+                doubt = doubt if doubt == "list" else ""    # "don't paint the covers, boom cover red"
+            if doubt == "ask":
+                result.problems.append(f"{shown}: not clear whether to paint or to leave out – write what each part gets")
                 continue
-            _m, _c, bad_codes, _r = read_look(norm(shown))
+            if not say.material and not say.colour:
+                result.problems.append(f"{shown}: {_no_look(norm(use))}")
+                continue
+            _m, _c, bad_codes, _r = read_look(norm(use))
             result.problems += [f"{shown}: {p}" for p in bad_codes]
             if not subjects:
                 result.problems.append(f"{shown}: no part is called that" if unknown else
@@ -858,11 +1173,11 @@ def plan(text: str, parts: list) -> Plan:
                 if not found:
                     result.problems.append(f"{shown if len(subjects) == 1 else s.label}: {read.why_none(s)}")
                     continue
-                found, beside = read.modifiers(s, found)
-                if beside:
-                    more = ", …" if len(beside) > 3 else ""
-                    them = ("its name", "it") if len(beside) == 1 else ("their names", "them")
-                    says = f"not taken along: {', '.join(beside[:3])}{more} – write {them[0]} to paint {them[1]} too"
+                if doubt:
+                    how = "read as one list with one look" if doubt == "list" else "a wish of its own, not left out"
+                    says = "; ".join(x for x in (how, says) if x)
+                if say.colour in guessed:
+                    says = "; ".join(x for x in (f"{say.colour} read as RAL {say.colour}", says) if x)
                 found = [(i, r) for i, r in found if i not in out]
                 if say.colour and not say.material and not (
                         (s.kind == "table" and s.data in ("rod", "cylinder rod"))

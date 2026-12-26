@@ -147,6 +147,9 @@ class Machine:
             if j.follows:
                 raise SetupError(f"'{j.name}' follows another joint: the {letter} axis needs a joint that moves "
                                  "by itself")
+            from . import loops
+            if loops.is_worked(j):                               # task 0857f
+                raise SetupError(loops.why_not(scene, j))
             if not joints.is_valid(j):
                 raise SetupError(f"The {letter} joint '{j.name}' is broken")
             self.joints.append(j)

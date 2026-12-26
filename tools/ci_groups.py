@@ -36,6 +36,7 @@ branch touched a shared file):
 
 from __future__ import annotations
 
+import functools
 import glob
 import json
 import os
@@ -160,7 +161,10 @@ IMPORT_HOPS = 2                                    # a file no test names: follo
 # so no test names it for that) also runs these checks in a lane run – two sections with one order on a page, a name
 # declared twice, every page drawing (pattern on the file's text, test files)
 LANE_MARKS = ((re.compile(r"^(SETTINGS_SECTIONS|SETTINGS_PAGES|PREFS)\s*[:=]", re.M),
-               {"tests/test_settings_sections.py"}),)
+               {"tests/test_settings_sections.py"}, "Settings sections / preferences"),
+              # task 0880b: … and a module with settings of its own in the project (blender/module_props.py)
+              (re.compile(r"\b(SCENE_PROPS|MAKER_PROPS|JOINT_PROPS|STEP_PROPS)\b"),      # (anywhere: the test says where it is not found)
+               {"tests/test_module_props.py", "tests/test_compat_fields.py"}, "settings of its own in the project"))
 
 
 def lane_registry(path: str) -> tuple[set, set] | None:
@@ -224,9 +228,25 @@ def _keys(path: str) -> set[str]:
     return {k for k in keys if len(k) >= 3}
 
 
+WORD = re.compile(r"[A-Za-z0-9_]+")
+
+
+@functools.lru_cache(maxsize=None)
+def _words(text: str) -> frozenset:
+    """Every word (letters, digits, _) of a text, worked out once per text."""
+    return frozenset(WORD.findall(text))
+
+
+def _may_name(text: str, key: str) -> bool:
+    """Task 0909: False when no rule of ``_names`` / ``_strict`` can find ``key`` in the text – each of them wants the
+    key standing by itself, so every word of it is a word of the text. Asked before the searches: a catch-up plan of a
+    few hundred files searched ~1,400 texts for each of them, minutes of the precheck; this answer costs nothing."""
+    return _words(key) <= _words(text)
+
+
 def _names(text: str, keys: set[str]) -> bool:
     """The text mentions one of the keys as a name of its own (task 0400: ``matrix_world`` no longer names world.py)."""
-    return any(re.search(rf"(?<![A-Za-z0-9_]){re.escape(k)}(?![A-Za-z0-9_])", text) for k in keys)
+    return any(_may_name(text, k) and re.search(rf"(?<![A-Za-z0-9_]){re.escape(k)}(?![A-Za-z0-9_])", text) for k in keys)
 
 
 def _strict(text: str, keys: set[str]) -> bool:
@@ -234,6 +254,8 @@ def _strict(text: str, keys: set[str]) -> bool:
     its file name (``measure.py``) or a quoted module name (``"measure"``, ``"blender.measure"`` – the real-app scripts'
     ``mod(...)``, ``importlib``)."""
     for k in keys:
+        if not _may_name(text, k):
+            continue
         e = re.escape(k)
         if "." in k:                                   # a file name key ("measure.py")
             if re.search(rf"(?<![A-Za-z0-9_]){e}(?![A-Za-z0-9_])", text):
@@ -271,6 +293,20 @@ def _sources(root: str) -> dict[str, str]:
                     rel = os.path.relpath(os.path.join(dp, n), root).replace(os.sep, "/")
                     out[rel] = _read(root, rel)
     return out
+
+
+SPLIT_MARK = re.compile(r'(?m)^SPLIT_FROM = "(test_\w+)"')
+
+
+def with_pieces(picked: set, texts: dict) -> set:
+    """``picked`` and every test file cut from one of them (task 0877a: a long file in pieces, each names its origin in
+    ``SPLIT_FROM``): what picked the whole file picks all of it."""
+    got = set(picked)
+    for f, txt in texts.items():
+        m = SPLIT_MARK.search(txt)
+        if m and f"tests/{m.group(1)}.py" in picked:
+            got.add(f)
+    return got
 
 
 def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, extra: list[str] = (),
@@ -353,12 +389,12 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
             continue
         if f.endswith(".py") and f.startswith("fresing_render/"):
             text = None
-            for mark, checks in LANE_MARKS:                # task 0585f: declared by a marker line
+            for mark, checks, what in LANE_MARKS:              # task 0585f: declared by a marker line
                 text = _read(root, f) if text is None else text
                 got = {t for t in checks if t in texts} if mark.search(text) else set()
                 if got:
                     picked |= got
-                    why.append(f"{f}: declares Settings sections / preferences → {', '.join(sorted(got))}")
+                    why.append(f"{f}: declares {what} → {', '.join(sorted(got))}")
         keys = _keys(f)
         hit = {t for t, txt in texts.items() if _strict(txt, keys)}
         hit_real = {k for k, txt in script_text.items() if _strict(txt, keys) or os.path.basename(f) == scripts[k]}
@@ -406,6 +442,10 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
         real |= set(CATCHUP_ALWAYS)
         if new:
             why.append(f"every merge runs the PC check and the test tour: real app {', '.join(sorted(new))}")
+    whole = with_pieces(picked, texts)
+    if whole - picked:
+        why.append(f"{len(whole - picked)} more pieces of files picked above (task 0877a)")
+    picked = whole
     import ci_layout                                   # task 0583a: packed into jobs like the full run
     p = ci_layout.plan(times=times, root=root, pick={"pytest": sorted(picked), "real": sorted(real),
                                                      "windows": LANE_WINDOWS if windows else (), "selftest": selftest})

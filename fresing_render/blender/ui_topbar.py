@@ -250,6 +250,8 @@ def _draw_export(self, context):
     from . import ops_export_mesh
     self.layout.separator()
     ops_export_mesh.menu_line(self.layout)
+    from . import ops_print_model                     # task 0871
+    ops_print_model.menu_line(self.layout)
 
 
 def register_handlers() -> None:

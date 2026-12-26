@@ -1,0 +1,46 @@
+before region '' handler shapes 166
+     l1 (10, 'ef2d95', 10, None)
+     l2 (3, '89653b', 3, None)
+     l3 (11, '92dd6f', 11, None)
+     l4 (5, 'beb755', 5, None)
+     l5 (115, '2d8379', 115, None)
+     l6 (0, 'd41d8c', 0, None)
+     l7 (5, '3b72ff', 5, 'FR lib Rock')
+temperate region 'temperate' handler shapes 278
+     l1 (10, 'ef2d95', 10, None)
+     l2 (3, '89653b', 3, None)
+     l3 (11, '92dd6f', 11, None)
+     l4 (5, 'beb755', 5, None)
+     l5 (115, '2d8379', 115, None)
+     l6 (0, 'd41d8c', 0, None)
+     l7 (5, '3b72ff', 5, 'FR lib Rock')
+places same: True
+copied scene: True region temperate
+after the save region 'temperate' handler shapes 278
+     l1 (10, 'ef2d95', 10, None)
+     l2 (3, '89653b', 3, None)
+     l3 (11, '92dd6f', 11, None)
+     l4 (5, 'beb755', 5, None)
+     l5 (115, '2d8379', 115, None)
+     l6 (0, 'd41d8c', 0, None)
+     l7 (5, '3b72ff', 5, 'FR lib Rock')
+same: True
+00:27.903  blend            | Read blend: "/tmp/claude-0/s/057026957399/scratchpad/p1.blend"
+opened region 'temperate' handler shapes 278
+     l1 (10, 'ef2d95', 10, None)
+     l2 (3, '89653b', 3, None)
+     l3 (11, '92dd6f', 11, None)
+     l4 (5, 'beb755', 5, None)
+     l5 (115, '2d8379', 115, None)
+     l6 (0, 'd41d8c', 0, None)
+     l7 (5, '3b72ff', 5, 'FR lib Rock')
+same: True True
+no region again region '' handler shapes 166
+     l1 (10, 'ef2d95', 10, None)
+     l2 (3, '89653b', 3, None)
+     l3 (11, '92dd6f', 11, None)
+     l4 (5, 'beb755', 5, None)
+     l5 (115, '2d8379', 115, None)
+     l6 (0, 'd41d8c', 0, None)
+     l7 (5, '3b72ff', 5, 'FR lib Rock')
+same as before: True True

@@ -18,7 +18,7 @@ import bpy
 
 from ..core import email_clip as EC
 from ..core import presets, studio
-from . import animation, cameras, logic, states
+from . import animation, cameras, logic, states, steps
 
 CAMERA = "E-mail clip camera"
 
@@ -218,7 +218,8 @@ def make(scene, mode: str, keep_build: bool = False) -> dict:
             el = studio.TURNTABLE_HEIGHTS.get(s.turntable_height, studio.TURNTABLE_HEIGHTS["MIDDLE"])
             fitted = cameras.fit_whole_model(cam, scene, turn=(az, el))
         else:
-            moves = EC.camera_moves([(b.kind, b.enabled, b.start) for b in film.blocks])
+            moves = EC.camera_moves([("CAMERA" if steps.camera_mode(b) else b.kind, b.enabled, b.start)
+                                      for b in film.blocks])
             if moves:
                 cam = None                              # the film's own camera: its steps move it
             else:

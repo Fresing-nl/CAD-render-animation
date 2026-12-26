@@ -326,7 +326,7 @@ def core_holds(scene, it, load) -> list:
         if h.point not in by_name:
             raise MM.LiftError(f"The lift point “{h.point}” is no longer on {load.name}: pick it again in Rigging.")
         p, length = by_name[h.point]
-        w = RG.point_world(p)
+        w = RG.pin_world(load, p)
         w = (inv @ np.r_[w, 1.0])[:3]
         out.append(MM.Hold(h.crane, tuple(w), float(length), p.name))
     return out

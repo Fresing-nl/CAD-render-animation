@@ -66,6 +66,7 @@ class Line:
     breaks: tuple = ()
     real: list = field(default_factory=list)       # [(m, 3)] stretches of the real way that leave the path
     notes: list = field(default_factory=list)      # [((x, y, z), text)] beside them
+    heads: bool = True            # small arrow heads along it: which way it goes
     foot: str = ""                # the line under the texts: "142 m · 36 s"
 
 
@@ -662,7 +663,7 @@ def draw_view() -> None:
 
 def arrows(ln: Line, most: int = 24) -> list:
     """Small arrow heads along the line: which way it goes. World points (3, 3) each."""
-    if len(ln.way) < 3:
+    if len(ln.way) < 3 or not ln.heads:
         return []
     d = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(ln.way, axis=0), axis=1))]
     if d[-1] <= 0:

@@ -1,6 +1,6 @@
 # 0874 – A machine that drives from the beach into the sea
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – 0868a is in; **starts from the finished branches**: what `main` does not have yet of 0861b (`claude/peaceful-ptolemy-3kq2eg`), 0862b (`claude/jolly-ride-zmcm7u`) and 0873a (`claude/blissful-galileo-iauq7y`), merge into yours first; queue only when all three are on `main` (lead, 24 Dec) · **ready by 2 January** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – 0868a is in; **starts from the finished branches**: what `main` does not have yet of 0861b (`claude/peaceful-ptolemy-3kq2eg`), 0862b (`claude/jolly-ride-zmcm7u`) and 0873a (`claude/blissful-galileo-iauq7y`), merge into yours first; queue only when all three are on `main` (lead, 24 Dec). The owner said OK to the clips of 0861b and 0862b. Their sessions merge `main` into the three branches right now: read and design first, `git fetch` them again before you merge them, and once more before your `[full run]` · **ready by 2 January** · **Branch:** the session's
 **Started by:** lead, 23 Dec 2026 (owner: the deck stays above the water, the rest goes from land through the water)
 **Area:** new `core/wading.py`, `blender/wading.py`, `ops_wading.py`; small hooks in `moving_water.py`, `soil.py` (named in the report), `props.py` (adds), `fields.json`; tests, tour, PC check, guide. **Not:** `blender/surroundings.py` beyond one line, hulls and harbours (0862e), the surf (0842b)
 

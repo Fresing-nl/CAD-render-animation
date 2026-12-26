@@ -1,0 +1,8 @@
+'frame yellow, do not paint the boom, hook and pedestal green' -> [('RAL 1023', ['MAIN FRAME', 'SKID']), ('RAL 6018', ['HOOK']), ('RAL 6018', ['PEDESTAL'])] | said: ['boom: 1 part left as it is']
+'do not paint the hook green' -> [] | said: ['hook: 1 part left as it is']
+'verf de giek, haak en sokkel niet groen' -> [] | said: ['verf de giek: no colour or material in it', 'haak en sokkel niet groen: not understood: haak – what is to be left out?']
+'please paint the steel frame blue' -> [('RAL 5010', ['BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID'])] | said: NOTHING
+'steel frame: blue' -> [('RAL 5010', ['BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID'])] | said: NOTHING
+'paint our steel frame and make it blue' -> [('RAL 5010', ['BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID'])] | said: ['paint our steel frame and make it blue: not understood: our (the rest of this piece is used)']
+'cover the boom with yellow paint' -> [('RAL 1023', ['BOOM COVER'])] | said: NOTHING
+'skid green' -> [('RAL 6018', ['BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID'])] | said: NOTHING

@@ -830,7 +830,7 @@ def finish(scene, r: dict) -> None:
 
 def _put_on(scene, source, one, chosen, way, other_way, r) -> None:
     """``one`` (``what``) of ``source`` onto the targets ``chosen`` (rows of ``find``), counted into ``r``."""
-    from . import copy, cylinders, linkages
+    from . import copy, cylinders, linkages, loops
     s = scene.fresing
     src_objs = one["_obs"]
     here = {o.name: o for o in scene.objects}           # (asked by name in bpy.data, each is a walk over the file)
@@ -857,6 +857,7 @@ def _put_on(scene, source, one, chosen, way, other_way, r) -> None:
             bases[n] = j.frame.parent if j is not None and j.frame is not None else None
         cspecs = [cylinders.to_spec(cylinders.find(scene, n)) for n in one["_cylinders"]]
         mspecs = [linkages.to_spec(scene, linkages.find(scene, n)) for n in one["_mechanisms"]]
+        lspecs = loops.specs_of(scene, only=set(one["_loops"])) if one["_loops"] else None      # task 0857f
         for sp in jspecs + cspecs + mspecs:
             sp.pop("id", None)              # task 0776: the set-up used on another is another joint / cylinder
         per = []
@@ -883,10 +884,12 @@ def _put_on(scene, source, one, chosen, way, other_way, r) -> None:
         for o in m.values():
             if copy._uid(o):
                 by_uid[copy._uid(o)] = o
-        names_j = {}
+        from . import joint_sets
+        names_j = joint_sets.copied_names(scene, jspecs, rename, taken_j)           # task 0857c
         for n in one["_joints"]:
-            names_j[n] = rename(n, taken_j)
-            taken_j.add(names_j[n])
+            if n not in names_j:
+                names_j[n] = rename(n, taken_j)
+                taken_j.add(names_j[n])
         own = {sp["name"]: dict(sp) for sp in jspecs}
         flipped = set()
         for n, (sign, scale) in way[d["name"]].items():
@@ -933,6 +936,7 @@ def _put_on(scene, source, one, chosen, way, other_way, r) -> None:
             tags.pop("fr_track", None)
             sp["tags"] = tags
             all_specs.append(sp)
+        joint_sets.new_ids(list(own.values()), uids)
         made.append((d, m, top, T, uids, names_j, rename))
     notes = r["notes"]
     if all_specs:
@@ -960,10 +964,11 @@ def _put_on(scene, source, one, chosen, way, other_way, r) -> None:
             notes += linkages.rebuild_from_specs(scene, ms, by_t)
             r["mechanisms"] += len(s.mechanisms) - n0
         taken = {x.name for x in s.cylinders}
-        cs = []
+        cs, names_c = [], {}
         for sp in cspecs:
             sp = dict(sp)
-            sp["name"] = rename(sp["name"], taken)
+            was = sp["name"]
+            sp["name"] = names_c[was] = rename(was, taken)
             taken.add(sp["name"])
             for key in ("barrel", "rod", "stages"):
                 sp[key] = [uids.get(u, "@-") for u in sp.get(key, [])]
@@ -976,6 +981,11 @@ def _put_on(scene, source, one, chosen, way, other_way, r) -> None:
             n0 = len(s.cylinders)
             notes += cylinders.rebuild_from_specs(scene, cs, by_t)
             r["cylinders"] += len(s.cylinders) - n0
+        if one.get("_platforms"):                                   # task 0857e: its joints and cylinders stand now
+            from . import platforms
+            platforms.copy_to(scene, one["_platforms"], uids, by_t, names_j)
+        if lspecs:
+            notes += loops.copy_to(scene, lspecs, uids, by_t, names_j, names_c)
         n0 = len(s.waycovers)
         copy._covers(scene, one_t, names_j, copies, uids)
         r["way_covers"] += len(s.waycovers) - n0

@@ -389,6 +389,9 @@ def _hint(layout, context, text: str) -> None:
 
 def draw(layout, context) -> None:
     """The Simple page's body (``ui_maker`` draws the tabs and the Floor plan step above it)."""
+    from . import ui_maker_generate
+    if ui_maker_generate.simple(layout, context):     # task 0860b: Generate… took the page
+        return
     scene = context.scene
     f = form(context)
     box = layout.box()

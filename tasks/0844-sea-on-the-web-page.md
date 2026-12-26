@@ -81,14 +81,93 @@ second (51203002490) was green after one re-run of piece r26: `crashstart`, red 
 
 # 0844a – The wake on the page
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0838b · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** the session's
 **Area:** new `core/web3d_wake.py`, `blender/web3d_wake.py`, `web/fr_wake.js` (goes only into a page that needs it), `fr_page.js` (the hook, the button), Export…'s ticks
 
 `tasks/0597/wake/NOTES.md` section 8 and `tasks/0838/WAKE-API.md`: the map as one picture of 512 points, 32-bit, the formulas in the page; a straight course needs no picture. White, turquoise, calm lane, waves along the curve, the narrow V. Not the rooster tail's shape and spray. At most 0.5 MB more. The switches above. Plays in the Film.
 
+## Report – 0844a (25 Dec 2026)
+
+**Result.** The 3D page shows the water behind the vessel as the project does: white, turquoise, the calm lane, her waves along
+the curve and the narrow V. A film in which she stops or changes speed plays the same trail. Export… has a tick **Wake** (only when the
+project's water shows one), the page a button **Wake** beside **Sea**.
+
+| What | Measured (web machine, 4 cores, no graphics card) |
+| --- | --- |
+| The page's shader against `core/wake.fields`, straight, stop and loop, in a real browser | on 97 % of the places: white, turquoise and calm lane within 0.0004, the V within 0.00004 |
+| Largest single difference | 0.89, only in the film with a stop, at places where she lay still |
+| Bigger page: one course at one speed · a 20 s film with a stop | 27 kB · 37 kB (limit 0.5 MB; the picture itself may be at most 0.3 MB) |
+| Software drawing, 640 x 420 (**not a real PC's speed**; about 20 pictures counted): wake on · switched off · page without | 2.0 · 2.5 · 2.5 pictures/s |
+| Script errors in the browser | none |
+
+**What changed**
+- New `core/web3d_wake.py`, `blender/web3d_wake.py`, `web/fr_wake.js` (notes: `tasks/layout/0844a.md`). The film's picture holds only
+  the distance to her way and the way sailed there, at most 512 points a side; the formulas and all their numbers are in the page.
+- Off means off: unticked, nothing of it is in the file (tested); switched off on the page, the water runs the program of a page
+  without a wake; the choice stays while the page is open. A page without a wake is byte for byte as before.
+- Function `web.wake`, tour stop `web3d_wake`, PC-check line `web3d.wake`, guide section "The wake on the page", format note
+  (no new format number: a page reader that does not know the wake draws the same sea without it).
+
+**Looked at:** the page beside the app's render (North Sea still, Custom sea in the film): trail, V and colours match; the tick in
+the real app's panel. No pictures kept.
+
+**Tested.** Own tests (13), the page's, function, tour and PC-check tests here; GitHub: two `[full run]`s. The first (51797249306) was red on
+one fault of this task – the workshop page's test did not know the new `// [wake]` lines – and on a piece stopped at 15 minutes in
+`test_turntable_video_in_the_queue`, which waited for its render (35 s on the web machine; it passed in the next run). The second
+(51799624753, commit 9fd57d6b6) is green after one re-run of piece 77, whose runner had hung on `git fetch` before any test.
+
+**Open points**
+- Not on the page: the hump and spray behind a fast boat, the thrusters' jets, foam along the hull.
+- A vessel that sails along a line of her own has no wake on the page yet: she lies still there until 0844b.
+- Speed on a PC with a graphics card and on a phone: not measured.
+- No independent checker ran; the second AI's review after the merge is the check.
+
+**Model and effort:** Opus · Medium – right.
+
 # 0844b – Sailing vessels and floating things on the page
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0844a, 0839b, 0840b · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** `claude/amazing-cannon-99k2q8`
 **Area:** `blender/web3d.py` (the motion), `fr_page.js`, Export…'s tick
 
 The keys of 0839 and 0840 go along, thinned. The view can stay where it is or go with the ship: a small choice on the page. Slices, the measuring tool and clicking a part work on a ship that sails. The switches above.
+
+## Report – 0844b (26 Dec 2026)
+
+**What changed**
+- 5 Scene & Render > Web 3D model > Surroundings on the page: the tick **Sailing vessels** (**Floating things** when nothing sails),
+  only when the project has them and Vessel motion is on; it needs Sea, Vessel motion and Animation. Off = nothing of it in the file.
+- On the page every vessel goes her line, heels and pitches on the waves she met in the app, what stands on her goes along; a
+  floating thing drifts from the moment it is let go. Hoses and cables to a sailing ship and a film camera that rides on her go along.
+- In the page's settings: **The view** – Goes with a vessel / Stays where it is (starts with the main vessel) – and the switch
+  **Sailing vessels**: off, every vessel lies where she was put, on the waves. The Film always shows them sailing.
+- Clicking a part, measuring and slices work on a vessel under way.
+- With it: PC-check line `web3d.sail`, tour stop `web3d_sail`, function entry, guide section "Vessels that sail and things that float
+  on the page", notes in `tasks/layout/0844b.md`.
+
+**Measured** (web machine, 4 cores, no graphics card)
+- Places against the app: two ships within 1 mm at nine moments of a 12-second film; the four floating things of the float model within
+  1.5 mm; a hose on a sailing ship within 0.6 mm at its fittings; the film's camera within the film's usual limit (23 mm on a
+  scene 170 m wide).
+- File: 40 kB more for two vessels and 20 s, 34 kB for a boat and three containers.
+- Speed (software drawing, 640 x 420, Phone quality): 3.9 pictures a second sailing, 3.9 switched off, 3.9 in a page without.
+- Pages without vessels that sail: the 16 kinds of page compared with the code before are the same byte for byte.
+- In a real browser (Chromium): no script error; view, switches, Film, click, measure points and slice at two moments.
+
+**A fault found on the way:** lines meant for a page with a riding hose *and* a sailing vessel stayed in pages without one and stopped
+them. Fixed before the first push; the pages' own tests and the new ones hold it.
+
+**Runs:** one `[full run]` (51955233131, commit 955d3b9), green after one re-run of a single piece: `test_library_keep.py::test_mine_has_the_two_folders`, which
+this task does not touch, was red once (31 of 31 green three times on the web machine; the same failure as in 0883b on 25 Dec). It has now
+hit two tasks: worth a small fix.
+
+**Open points**
+- No wake along a sailing vessel's line yet: the app itself draws none until 0839d. The page takes it along by itself then.
+- With the page's own Calm or Rough sea instead of the project's ocean type the vessels still ride the project's waves.
+- While vessels sail the sea stops with a paused film; it also stands still while a motion slider is moved.
+- With Vessel motion off in the project, floating things move on the page as before, without a switch of their own.
+- `test_web3d_film_blender.py::test_the_page_shows_blenders_camera` fails on a machine with a browser, also without this task (the
+  camera is 1° off at frame 13); GitHub skips it, it has no browser there. Not looked into.
+- Speed on a PC with a graphics card and on a phone: not measured. No independent checker ran; the second AI's review after the
+  merge is the check.
+
+**Model and effort:** Opus · Medium – right; long, because three clocks (film, sea, sliders) had to be told apart.

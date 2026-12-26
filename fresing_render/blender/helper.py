@@ -255,6 +255,9 @@ class Project(Bound):
                             "off first (Stop, at the top of the left panel).")
         if j.follows:
             raise H.Refused(f"'{joint}' follows '{j.follows}': move that one.")
+        from . import loops
+        if loops.is_worked(j):                                 # task 0857f
+            raise H.Refused(loops.why_not(sc, j) + ".")
         before = {x.name: float(joints.get_value(x)) for x in sc.fresing.joints if not x.follows and x.motion}
         with logic.awake(sc):
             geo = RM.geo_of(sc)
@@ -262,6 +265,7 @@ class Project(Bound):
                 joints.set_value(j, 0.0, use_limits=False)
                 RM.settle(sc)
                 m0 = geo.mats()
+                j = joints.find(sc, joint)                      # (settling may change the joint list)
                 joints.set_value(j, value, use_limits=False)
                 RM.settle(sc)
                 m1 = geo.mats()
@@ -271,6 +275,7 @@ class Project(Bound):
                     if x is not None and abs(joints.get_value(x) - v) > 0:
                         joints.set_value(x, v, use_limits=False)
                 RM.settle(sc)
+        j = joints.find(sc, joint)                              # (settling may change the joint list)
         return measure(sc, geo, m0, m1, np.array(joints.axis_world(j)[1]) if j.kind == "SLIDE" else None)
 
     def cylinder_stroke(self, barrel: str, rod: str, barrel_pin: str, rod_pin: str) -> dict | None:
