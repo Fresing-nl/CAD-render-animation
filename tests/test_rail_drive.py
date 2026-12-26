@@ -385,6 +385,17 @@ def test_the_own_model_finds_its_bogies():
         D.train_of(json.dumps({"axles": [[9, 0.4], [-9, 0.4]], "length": 5}))
 
 
+def test_the_finders_wheels_make_a_train():
+    side = lambda x, y: {"wheel": {"parts": ["p"], "at": [x, y, 0.4], "r": 0.448, "w": 0.13}}      # noqa: E731
+    spec = {"name": "Crane", "axles": [{"sides": {"L": side(x, 0.75), "R": side(x, -0.75)}} for x in (0.0, -1.8, -9.0, -10.8)]}
+    text = D.own(spec, 13.0, -5.4, mass=90.0)
+    T = D.train_of(text)
+    assert [q.sets for q in T.vehicles[0].unders] == [("axle_1", "axle_2"), ("axle_3", "axle_4")]
+    assert T.vehicles[0].unders[0].r == pytest.approx((0.42, 0.42)) and T.vehicles[0].name == "Crane"
+    with pytest.raises(ValueError, match="No wheels"):
+        D.own({"axles": []}, 5.0)
+
+
 def test_the_nets_own_way_finder_gives_the_shortest(pair):
     """(It took any later one it found: fixed in 0905e.)"""
     for back in (None, 100.0):

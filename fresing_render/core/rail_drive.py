@@ -134,6 +134,24 @@ def check(trip: Trip) -> None:
         raise _Bad("The last place of a trip is where the train stops")
 
 
+FLANGE = 0.028              # m a rail wheel's rim reaches below the rail's top: the finder measures over it
+
+
+def own(spec: dict, length: float, middle: float = 0.0, mass: float = 0.0, speed: float = 0.0, gauge: float = 1.435, flange: float = FLANGE) -> str:
+    """The text of the user's own model for a trip, from the wheels 0847a's finder found (``vehicle_find.spec_of``): ``length`` and ``middle`` in the
+    spec's own x. The axles are called "axle_1" … in the spec's order."""
+    rows = []
+    for i, a in enumerate(spec.get("axles", ())):
+        w = [q["wheel"] for q in a.get("sides", {}).values() if q.get("wheel")]
+        if w:
+            rows.append([round(sum(q["at"][0] for q in w) / len(w), 6), round(max(q["r"] for q in w) - flange, 6), f"axle_{i + 1}"])
+    if not rows:
+        raise _Bad("No wheels were found under this model")
+    d = {"axles": rows, "length": length, "middle": middle, "mass": mass, "speed": speed, "gauge": gauge, "name": str(spec.get("name") or "Your model")}
+    train_of(text := json.dumps(d, sort_keys=True, separators=(",", ":"), ensure_ascii=False))
+    return text
+
+
 def train_of(text: str) -> RP.Train:
     """The train of a trip, ready to run."""
     try:
