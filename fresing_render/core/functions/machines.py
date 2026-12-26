@@ -93,7 +93,7 @@ fn(id="machines.vehicle_ride", order=1036, task_ws=('animator', 'builder'), titl
 # task 0847e
 fn(id="machines.vehicle_tyres", order=1036.5, task_ws=('animator', 'builder'), short="Soft tyres",
    title="Tyres that squash: a flat on the ground, walls that bulge, hard or soft", family="machines", panel="FRESING_PT_vehicles",
-   button="fresing.vehicle_tyres", text="Tyres", guide="vehicle-tyres", tour=("vehicle_tyres",), pccheck=("motion.vehicle_tyres",), since="next",
+   button="fresing.vehicle_tyres", text="Tyres", guide="vehicle-tyres", tour=("vehicle_tyres",), pccheck=("motion.vehicle_tyres",), since="0.2.691",
    manual_estimate=("use", 1200, "shape every tyre by hand where it stands and key it while the wheel turns"))
 fn(id="machines.vehicle_presets", order=1038, task_ws=('animator', 'builder'), short="Vehicle presets", title="Vehicle presets: keep a set-up, use it on another model",
    family="machines", panel="FRESING_PT_vehicles", button="fresing.vehicle_preset_save", guide="vehicle-presets",

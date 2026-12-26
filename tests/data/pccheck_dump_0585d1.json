@@ -1788,7 +1788,7 @@
   {
    "id": "motion.vehicle_tyres",
    "title": "A truck on soft tyres: a flat under each tyre, motion blur while it drives",
-   "since": "next",
+   "since": "0.2.691",
    "modes": [
     "full"
    ],
@@ -2322,7 +2322,7 @@
   {
    "id": "motion.drive_live_wheels",
    "title": "Drive the car yourself: its wheels move while it is driven, and the film shows the same",
-   "since": "next",
+   "since": "0.2.691",
    "modes": [
     "full"
    ],

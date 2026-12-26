@@ -3118,7 +3118,7 @@ def motion_vehicle_ride(ctx):
     return "; ".join(notes)
 
 
-@line("motion.vehicle_tyres", "A truck on soft tyres: a flat under each tyre, motion blur while it drives", "next",
+@line("motion.vehicle_tyres", "A truck on soft tyres: a flat under each tyre, motion blur while it drives", "0.2.691",
       what="The test truck drives past on soft tyres and brakes. Every tyre is read back from Blender: it must stand flat on the road and "
            "not in it. One picture is made without and one with the motion blur (processor, draft) and timed; Stop must leave nothing "
            "behind. Judge the flats, the walls beside them and the rims", order=719)
@@ -3370,7 +3370,7 @@ def motion_soil(ctx):
             f"{n} pictures worked out, the same after jumps and after opening again; project {size:.1f} MB")
 
 
-@line("motion.drive_live_wheels", "Drive the car yourself: its wheels move while it is driven, and the film shows the same", "next", (F,),
+@line("motion.drive_live_wheels", "Drive the car yourself: its wheels move while it is driven, and the film shows the same", "0.2.691", (F,),
       what="Made arrow keys drive the test car over a deck of planks that do not lie level: its wheels roll, steer and follow the planks at once. The "
            "take is built and every wheel compared with what was seen: within 5 mm and 1°. How long a picture takes is measured", order=933)
 def motion_drive_live_wheels(ctx):

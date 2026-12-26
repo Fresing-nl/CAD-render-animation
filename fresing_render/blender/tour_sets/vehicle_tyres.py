@@ -27,7 +27,7 @@ def set_up(scene, truck):
     return a
 
 
-@tour_set("vehicle_tyres", "Tyres that squash", "test_truck.step", added="next", order=267)
+@tour_set("vehicle_tyres", "Tyres that squash", "test_truck.step", added="0.2.691", order=267)
 def build_vehicle_tyres(b: Build):
     from .. import build
     sc = b.scene
@@ -80,5 +80,5 @@ stop("vehicle_tyres", MOTION, "vehicle_tyres", "Soft tyres",
      "Press Build & play. The test truck drives past and brakes: each tyre stands on a flat, its walls bulge beside the ground, and the front "
      "tyres get flatter while it brakes. Press Round, Hard, Normal or Soft beside Tyres under 4 Motion > Vehicles on their wheels, "
      "then Build & play again. Its Drive step has Motion blur for this drive: Render image shows it, the 3D view does not.",
-     where=places.where("FRESING_PT_vehicles"), animation=ANIM, play=True, since="next", models=("truck",),
+     where=places.where("FRESING_PT_vehicles"), animation=ANIM, play=True, since="0.2.691", models=("truck",),
      check=check_tyres, auto="clip", order=679)

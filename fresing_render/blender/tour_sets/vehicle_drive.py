@@ -70,7 +70,7 @@ def set_up(scene, car, truck) -> dict:
     return out
 
 
-@tour_set("vehicle_drive", "Wheels that turn on a drive", "test_car.step", "test_truck.step", added="0.2.682", order=267)
+@tour_set("vehicle_drive", "Wheels that turn on a drive", "test_car.step", "test_truck.step", added="0.2.682", changed="0.2.691", order=267)
 def build_vehicle_drive(b: Build):
     from .. import build, logic
     sc = b.scene
@@ -244,5 +244,5 @@ stop("vehicle_drive_live", MOTION, "vehicle_drive", "Drive it: the wheels go wit
      "Click the car and press Drive it yourself…. Hold the Up arrow, then Left and Right: the wheels roll, the front ones and the steering "
      "wheel turn, the body leans out of the bend and its nose dips when you press Space. Steer while it stands: the wheels turn over. "
      "Enter keeps the drive; Add to animation and Build & play show what you saw. Esc: the car and its wheels stand as before.",
-     where=places.where("FRESING_PT_drive"), shot="Tour: drive the car yourself", since="next", models=("car",),
+     where=places.where("FRESING_PT_drive"), shot="Tour: drive the car yourself", since="0.2.691", models=("car",),
      check=lambda scene: check_live(scene, "Test car"), order=682)

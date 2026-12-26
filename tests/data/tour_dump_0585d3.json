@@ -453,7 +453,7 @@
    ],
    "build": "build_vehicle_ride",
    "added": "0.2.664",
-   "changed": "0.2.682"
+   "changed": "0.2.691"
   },
   {
    "id": "tracksets",
@@ -474,7 +474,7 @@
    ],
    "build": "build_vehicle_drive",
    "added": "0.2.682",
-   "changed": ""
+   "changed": "0.2.691"
   },
   {
    "id": "vehicle_tyres",
@@ -483,7 +483,7 @@
     "test_truck.step"
    ],
    "build": "build_vehicle_tyres",
-   "added": "next",
+   "added": "0.2.691",
    "changed": ""
   },
   {
@@ -4051,7 +4051,7 @@
    "title": "Soft tyres",
    "see": "Press Build & play. The test truck drives past and brakes: each tyre stands on a flat, its walls bulge beside the ground, and the front tyres get flatter while it brakes. Press Round, Hard, Normal or Soft beside Tyres under 4 Motion > Vehicles on their wheels, then Build & play again. Its Drive step has Motion blur for this drive: Render image shows it, the 3D view does not.",
    "where": "4 Motion > Vehicles on their wheels",
-   "since": "next",
+   "since": "0.2.691",
    "changed": "",
    "shot": "",
    "animation": "Truck on soft tyres",
@@ -4177,7 +4177,7 @@
    "title": "Drive it: the wheels go with you",
    "see": "Click the car and press Drive it yourself…. Hold the Up arrow, then Left and Right: the wheels roll, the front ones and the steering wheel turn, the body leans out of the bend and its nose dips when you press Space. Steer while it stands: the wheels turn over. Enter keeps the drive; Add to animation and Build & play show what you saw. Esc: the car and its wheels stand as before.",
    "where": "4 Motion > Drive along a path",
-   "since": "next",
+   "since": "0.2.691",
    "changed": "",
    "shot": "Tour: drive the car yourself",
    "animation": "",
@@ -9578,7 +9578,7 @@
   "vehicle_ride": {
    "fp": "c036ceeb4ca71181",
    "added": "0.2.664",
-   "changed": "0.2.682",
+   "changed": "0.2.691",
    "models": [
     "test_car.step",
     "test_truck.step"
@@ -9620,7 +9620,7 @@
   "vehicle_drive": {
    "fp": "1e7d6add84d627e2",
    "added": "0.2.682",
-   "changed": "",
+   "changed": "0.2.691",
    "models": [
     "test_car.step",
     "test_truck.step"
@@ -9639,7 +9639,7 @@
     },
     "vehicle_drive_live": {
      "fp": "faf2f0cb90cafce2",
-     "since": "next",
+     "since": "0.2.691",
      "changed": ""
     },
     "vehicle_drive_truck": {
@@ -9651,7 +9651,7 @@
   },
   "vehicle_tyres": {
    "fp": "e13f60f45523e101",
-   "added": "next",
+   "added": "0.2.691",
    "changed": "",
    "models": [
     "test_truck.step"
@@ -9662,7 +9662,7 @@
    "stops": {
     "vehicle_tyres": {
      "fp": "a8a45b4f46454fd8",
-     "since": "next",
+     "since": "0.2.691",
      "changed": ""
     }
    }
