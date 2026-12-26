@@ -146,7 +146,10 @@ heaps beside them are gone · a grab of two moving shells on a user's model, rea
 
 **Runs on GitHub:** the first `[full run]` was red in 4 of its pieces, 3 causes: a bucket set to Digs took nothing when Live ground had been
 switched off before (a real fault, mended: ticking Digs switches an empty Live ground on), and two tests with fixed lists that did not know the new
-steps and the new list. So a second `[full run]`.
+steps and the new list. The second `[full run]` was red in 3 pieces, all
+there in the first run too (I had cut its list off after 40 lines and missed them): a row of the Carries material list did not show its part in the
+view as every other list does (mended), a tour title longer than 32 characters, and dumps / lists that did not know them. So a third. Lesson: read a
+red run's list to its verdict, and run `test_part_rows`, `test_find_in`, `test_tour`, `test_screen_step` whole when a task adds a list, a stop or a step.
 
 **Clip for his OK:** https://claude.ai/artifact/GKiSZYhAghMExf5DUDGNaj (private page).
 

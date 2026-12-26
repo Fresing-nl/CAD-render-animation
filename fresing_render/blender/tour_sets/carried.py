@@ -48,7 +48,7 @@ def _check_hand(scene):
     return f"{got['in']['BED']:.2f} m³ in the tipped bed behind its shut tailgate"
 
 
-stop("carried", MOTION, "carried", "Carries material: dig, load, tip and pour",
+stop("carried", MOTION, "carried", "Material: dig, load, tip, pour",
      "Press Build & play. The excavator's bucket comes up full and lets go over the dumper's bed; the dumper drives off, tips, its "
      "tailgate opens and the sand runs out into a heap. Beside it the mixer's drum turns and concrete runs down the chute into the "
      "formwork. A bar in the panel counts the pictures that are worked out; then the film jumps to any moment at once.",

@@ -20,7 +20,7 @@ ROOT = os.path.dirname(HERE)
 CRANE = os.path.join(HERE, "data", "test_crane_a.step")
 
 # the tour's sets that hold the lists (task 0476b: one row of every list in the table on the tour's models)
-SETS = ("float", "soil", "welds", "cutaway", "cylinder", "mill", "ring_lift", "hoses", "cables", "spool", "tracks", "atc", "coolant",
+SETS = ("float", "soil", "carried", "welds", "cutaway", "cylinder", "mill", "ring_lift", "hoses", "cables", "spool", "tracks", "atc", "coolant",
         "people",
         "vessel_work", "lifting", "sequence", "vehicles", "tracksets", "platforms")
 # lists none of those sets holds a row of: the test makes one (found, visibility) or the list is checked by the table
@@ -84,8 +84,8 @@ def test_the_table_every_list_once_with_an_index_a_kind_and_a_helper():
     kinds = {k.key for k in P.KINDS}
     for r in part_rows.ROWS:
         assert r.kind in kinds and r.kind != "structure", r.key
-        from fresing_render.blender import props, welds
-        cls = getattr(props, r.owner, None) or getattr(welds, r.owner)
+        from fresing_render.blender import carried_settings, props, welds
+        cls = next(getattr(m, r.owner) for m in (props, welds, carried_settings) if hasattr(m, r.owner))
         props = cls.bl_rna.properties
         assert props[r.index].type == "INT", r.key
         assert props[r.coll].type == "COLLECTION", r.key

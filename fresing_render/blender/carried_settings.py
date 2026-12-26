@@ -9,6 +9,7 @@ from bpy.props import (BoolProperty, CollectionProperty, EnumProperty, FloatProp
 
 from ..core import carried_marks
 from . import props
+from .props import _row_shows
 
 # id: (the core's name, tooltip); the number is its place in ``core/carried.KINDS``
 MATERIALS = (
@@ -89,7 +90,7 @@ class FRCarrier(bpy.types.PropertyGroup):
 class FRCarried(bpy.types.PropertyGroup):
     """Task 0898b: material in beds, buckets, hoppers, drums and tanks. The material itself is never stored."""
     parts: CollectionProperty(type=FRCarrier)
-    parts_index: IntProperty(name="Part that carries material", default=0, **_raw("parts_index", 0, 0, None, None, int),
+    parts_index: IntProperty(name="Part that carries material", default=0, **_row_shows("carried", "parts_index"),
                              description="Click a part to see its settings below")
     show: BoolProperty(name="Show the material", default=True, update=_changed,
                        description="Shows what the parts carry, in the view and in renders. Off: they are empty, your choices stay")

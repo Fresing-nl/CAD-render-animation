@@ -477,7 +477,7 @@ ROWS = (
     Row("sections", "FRWayCover", "sections", "sections_index", "cables", _section),
     Row("drives", "FRSceneSettings", "drives", "drives_index", "lead", _drive),
     Row("soil", "FRSoilSettings", "parts", "parts_index", "single", _part),       # task 0861b
-    Row("carried", "FRCarried", "parts", "parts_index", "single", _part),         # task 0898b
+    Row("carried", "FRCarried", "parts", "parts_index", "single", _part, file="carried_settings.py"),         # task 0898b
     Row("cuts", "FRSceneSettings", "cuts", "cuts_index", "cuts", _cut),
     Row("cranes", "FRLifting", "cranes", "crane_index", "lifting", _crane,
         lambda it, i: it.item_name or f"Crane {i + 1}"),

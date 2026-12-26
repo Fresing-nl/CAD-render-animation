@@ -5248,7 +5248,7 @@
    "id": "carried",
    "group": "Motion",
    "set": "carried",
-   "title": "Carries material: dig, load, tip and pour",
+   "title": "Material: dig, load, tip, pour",
    "see": "Press Build & play. The excavator's bucket comes up full and lets go over the dumper's bed; the dumper drives off, tips, its tailgate opens and the sand runs out into a heap. Beside it the mixer's drum turns and concrete runs down the chute into the formwork. A bar in the panel counts the pictures that are worked out; then the film jumps to any moment at once.",
    "where": "4 Motion > Carries material",
    "since": "next",
@@ -10661,7 +10661,7 @@
    }
   },
   "carried": {
-   "fp": "df79b23d2bed8011",
+   "fp": "b310e70533b4b96d",
    "added": "next",
    "changed": "",
    "models": [
@@ -10670,7 +10670,7 @@
    "helpers": [],
    "stops": {
     "carried": {
-     "fp": "e19886a38dd3e43f",
+     "fp": "3f782cc9bc3ca179",
      "since": "next",
      "changed": ""
     },
