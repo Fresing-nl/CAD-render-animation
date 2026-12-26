@@ -34,6 +34,7 @@ from ..core import close_up as C
 
 MARK = "fr_close"                   # on a mesh: what its Close-up form is made from (JSON, ``mark``)
 PIECE = "fr_piece"                  # face attribute: which piece of the mesh a face belongs to (when it holds several things)
+AS_DRAWN = "fr_close_is"            # on a marked mesh: what it looked like when it was marked (``print_of``)
 MODIFIER = "FR close-up"
 TAG = "fr_close_up"                 # on what this module makes: groups, forms
 ALONG = "fr_close_with"             # on what a form's ``make`` made along: materials, node groups, pictures
@@ -106,6 +107,8 @@ def mark(me, kind: str, recipe: dict, M=None, piece: int | None = None, box=None
     ``M``: the form's frame in the mesh's; ``box``: its corners there (None: read from the faces); ``slots``:
     which of the mesh's material slots ``make`` gets, in this order (None: all)."""
     rows = marks(me)
+    if not rows:
+        me[AS_DRAWN] = print_of(me)
     M = np.eye(4) if M is None else np.asarray(M, float)
     row = {"k": kind, "r": recipe}
     if not np.allclose(M, np.eye(4), atol=1e-9):
@@ -122,8 +125,28 @@ def mark(me, kind: str, recipe: dict, M=None, piece: int | None = None, box=None
 
 def unmark(me) -> None:
     """Before a mesh is written again in place."""
-    if MARK in me:
-        del me[MARK]
+    for k in (MARK, AS_DRAWN):
+        if k in me:
+            del me[k]
+
+
+def print_of(me) -> list:
+    """Seven numbers that tell whether a mesh was edited: how many points, their middle, how far they lie from it."""
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    return print_of_points(co.reshape(-1, 3))
+
+
+def print_of_points(co) -> list:
+    co = np.asarray(co, float).reshape(-1, 3)
+    if not len(co):
+        return [0.0] * 7
+    mid = co.mean(0)
+    return [float(len(co)), *map(float, mid), *map(float, np.abs(co - mid).mean(0))]
+
+
+def same_print(a, b) -> bool:
+    return len(a) == len(b) and a[0] == b[0] and bool(np.allclose(a[1:], b[1:], atol=1e-4))
 
 
 def marks(me) -> list:
@@ -132,9 +155,14 @@ def marks(me) -> list:
         return []
     try:
         rows = json.loads(text)
-        return [r for r in rows if isinstance(r, dict) and "k" in r and "r" in r]
+        return [r for r in rows if isinstance(r, dict) and "k" in r and isinstance(r.get("r"), dict)
+                and _numbers(r.get("b", [0] * 6), 6) and _numbers(r.get("m", [0] * 12), 12)]
     except (TypeError, ValueError):
         return []
+
+
+def _numbers(x, n: int) -> bool:
+    return isinstance(x, list) and len(x) == n and all(isinstance(v, (int, float)) and np.isfinite(v) for v in x)
 
 
 def _box(me, M, piece) -> np.ndarray:
@@ -167,7 +195,11 @@ def _marked(me) -> list:
 
 
 def _free(ob, src: Source) -> bool:
-    """May the thing be exchanged? Not one with a modifier or a colour of the user's own on it."""
+    """May the thing be exchanged? Not one with a modifier or a colour of the user's own on it, nor one with the X-ray look or
+    a Fade step (``fade``: its materials know how to, the form's do not)."""
+    from . import fade
+    if ob.get(fade.LOOK) or ob.get(fade.ANIM) or ob.get(fade.FADE, 0.0) > 0.0 or ob.data.shape_keys is not None:
+        return False
     for m in ob.modifiers:
         if m.show_render and m.name not in RIGHT and m.name != MODIFIER and m.name not in src.modifiers:
             return False
@@ -221,7 +253,8 @@ def hosts(scene) -> list:
         if MARK not in me:
             continue
         if me not in kept:
-            kept[me] = [t for t in _marked(me) if t.kind in S]
+            was = me.get(AS_DRAWN)                              # (edited since – scaled and applied, cut, joined –: his shape)
+            kept[me] = [t for t in _marked(me) if t.kind in S] if was is None or same_print(list(was), print_of(me)) else []
         things = kept[me]
         if things and all(_free(ob, S[t.kind]) for t in things):
             out.append(_Host(ob, things, _choice(scene, ob, S[things[0].kind]), np.array([S[t.kind].share for t in things])))
@@ -330,7 +363,8 @@ def _mats(t: Thing, ob) -> list:
 
 
 def _key(t: Thing, ob) -> str:
-    mats = [m.name if m is not None else "" for m in _mats(t, ob)]
+    from . import close_looks
+    mats = [[m.name, m.session_uid, close_looks.painted(m)] if m is not None else "" for m in _mats(t, ob)]
     return hashlib.sha1(json.dumps([t.kind, t.recipe, mats], sort_keys=True).encode()).hexdigest()[:16]
 
 
@@ -352,6 +386,12 @@ def forms() -> dict:
     return {}
 
 
+def _strays() -> list:
+    """Copies of forms that came into the project another way: things pasted or appended that showed one."""
+    mine = {ob.session_uid for ob in forms().values()}
+    return [ob for ob in bpy.data.objects if TAG in ob and ob.library is None and ob.session_uid not in mine]
+
+
 def _triangles(me) -> int:
     return len(me.loops) - 2 * len(me.polygons)
 
@@ -362,7 +402,7 @@ def _form(t: Thing, ob, have: dict):
     got = have.get(key)
     if got is not None or key in _STATE["bad"]:
         return got
-    was = {k: {i.session_uid for i in getattr(bpy.data, k)} for k in _KINDS}
+    was = {k: {i.session_uid for i in getattr(bpy.data, k)} for k in (*_KINDS, "objects", "meshes")}
     try:
         me = sources()[t.kind].make(dict(t.recipe), _mats(t, ob))
         if me is None or not len(me.polygons):
@@ -375,7 +415,10 @@ def _form(t: Thing, ob, have: dict):
         for i in getattr(bpy.data, k):
             if i.session_uid not in was[k]:
                 i[ALONG] = 1
-    if me is None:
+    if me is None:                                               # (what it had made by then)
+        half = [i for k in ("objects", "meshes", *_KINDS) for i in getattr(bpy.data, k) if i.session_uid not in was[k]]
+        if half:
+            bpy.data.batch_remove(half)
         return None
     me.name = f"FR close-up {t.kind}"
     form = bpy.data.objects.new(me.name, me)
@@ -477,7 +520,16 @@ def _build(ng, rows) -> None:
         info.inputs["Object"].default_value = form
         info.inputs["As Instance"].default_value = True
         put = N.new("GeometryNodeTransform")
-        L.new(info.outputs["Geometry"], put.inputs["Geometry"])
+        made = info.outputs["Geometry"]
+        if not t.instance and len(rows) <= 4:           # in the view a shape of its own: Convert to Mesh there keeps it
+            real, pick, view = N.new("GeometryNodeRealizeInstances"), N.new("GeometryNodeSwitch"), N.new("GeometryNodeIsViewport")
+            pick.input_type = "GEOMETRY"
+            L.new(made, real.inputs[0])
+            L.new(view.outputs[0], next(s for s in pick.inputs if s.name == "Switch" and s.enabled))
+            L.new(made, next(s for s in pick.inputs if s.name == "False" and s.enabled))
+            L.new(real.outputs[0], next(s for s in pick.inputs if s.name == "True" and s.enabled))
+            made = next(s for s in pick.outputs if s.enabled)
+        L.new(made, put.inputs["Geometry"])
         loc, rot, size = Matrix(t.M.tolist()).decompose()
         put.inputs["Translation"].default_value = loc
         put.inputs["Rotation"].default_value = rot.to_euler()
@@ -520,6 +572,8 @@ def _hold(obs) -> None:
             pass
     for ob in obs:
         PS.hold_normal(ob)
+    if not now:
+        PS.heal()                              # (a copy made meanwhile, a file saved meanwhile, an undo)
 
 
 def show(rows, in_view: bool = False, steady=()) -> int:
@@ -574,7 +628,7 @@ def show(rows, in_view: bool = False, steady=()) -> int:
 
 def _tidy(sigs: set, keys: set) -> None:
     """What no thing shows any more goes: groups, forms, and what ``make`` made along for them."""
-    old = [ob for k, ob in forms().items() if k not in keys]
+    old = [ob for k, ob in forms().items() if k not in keys] + _strays()
     gone = [g for g in _groups() if g[TAG] not in sigs and (g[TAG] != "shown" or not sigs)]
     if gone:
         bpy.data.batch_remove(gone)
@@ -598,13 +652,13 @@ def _tidy(sigs: set, keys: set) -> None:
 def drop(*_args) -> None:
     """Everything of it out of the project."""
     groups = _groups()
+    _STATE["bad"].clear()
     _hold([])
     if not groups and not any(TAG in c for c in bpy.data.collections):
         return
     for ob, m in _hosts_now(groups):
         ob.modifiers.remove(m)
     _tidy(set(), set())
-    _STATE["bad"].clear()
 
 
 def counts() -> dict:
@@ -629,6 +683,26 @@ def swept():
 
 # ---------------------------------------------------------------------------------------------------------------------
 # a picture, a film
+
+@contextlib.contextmanager
+def _framed(scene, mode: str = "", shape: str = ""):
+    """The scene's camera framed for an upright or square film as ``video.apply_shape_fit`` does it, and back again."""
+    from ..core import brand
+    d = scene.camera.data if mode and scene.camera is not None and scene.camera.type == "CAMERA" else None
+    if d is None or shape == "presentation" or d.get("fr_shaped") == mode:
+        yield
+        return
+    was = d.sensor_fit, d.sensor_height, d.ortho_scale
+    if mode == brand.FIT_CROP:
+        d.sensor_fit, d.sensor_height = "VERTICAL", d.sensor_width * brand.CROP_ASPECT
+        d.ortho_scale *= brand.CROP_ASPECT
+    else:
+        d.sensor_fit = "HORIZONTAL"
+    try:
+        yield
+    finally:
+        d.sensor_fit, d.sensor_height, d.ortho_scale = was
+
 
 def _moment(hosts_, eye) -> tuple:
     return eye, [_place(h.ob) for h in hosts_], [not h.ob.hide_render for h in hosts_]
@@ -687,12 +761,14 @@ class Film:
     """The levels of a whole film, worked out once: ``at(frame)`` before each frame's render, ``end()`` after it. The
     choice hangs on the film alone – not on the piece that is rendered –, so every card and every piece shows the same."""
 
-    def __init__(self, scene, anim, last: int, size, in_view: bool = False):
+    def __init__(self, scene, anim, last: int, size, in_view: bool = False, fit: tuple = ()):
+        """``fit`` = (Crop or Extend, the film's shape): the camera is not framed for it yet (``video.apply_shape_fit``)."""
         self.scene, self.in_view, self.now, self.seconds = scene, in_view, -1, 0.0
         self.shots, self.plans, self.steady = [(1, last)], [], []
         t0 = time.perf_counter()
         try:
-            self._work_out(anim, last, size)
+            with _framed(scene, *fit):
+                self._work_out(anim, last, size)
         except Exception as exc:  # noqa: BLE001
             print("Fresing Render: the Close-up forms are left out of this film:", repr(exc))
             self.plans, self.steady = [], []
@@ -775,7 +851,27 @@ def _out(*_args) -> None:
     drop()
 
 
-_HANDLERS = (("save_pre", _before_save), ("undo_pre", _out), ("redo_pre", _out), ("undo_post", _out), ("redo_post", _out),
+def _clean_up_paste():
+    if bpy.app.is_job_running("RENDER"):
+        return 1.0
+    drop()
+    return None
+
+
+@persistent
+def _came_in(*_args) -> None:
+    """Something was pasted or appended: when it brought a form along, all of them go (from a timer: not inside the paste)."""
+    if (any(TAG in ob for ob in _strays()) or len([g for g in _groups() if g[TAG] == "shown"]) > 1
+            or (_groups() and not any(TAG in c for c in bpy.data.collections))) and not bpy.app.timers.is_registered(_clean_up_paste):
+        bpy.app.timers.register(_clean_up_paste, first_interval=0.05)
+
+
+def outside_write() -> None:
+    """Before ``bpy.data.libraries.write`` (no save handler runs there)."""
+    _before_save()
+
+
+_HANDLERS = (("blend_import_post", _came_in), ("save_pre", _before_save), ("undo_pre", _out), ("redo_pre", _out), ("undo_post", _out), ("redo_post", _out),
              ("load_post", _out))
 
 

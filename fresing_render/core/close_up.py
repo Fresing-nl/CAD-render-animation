@@ -21,7 +21,8 @@ FINE = 0.002                        # m on the thing one point of the picture ma
 LONG = 100.0                        # points: a smaller thing shows none of it
 MARGIN = 1.06                       # a little beyond the picture's edge counts too
 MOST_TRIANGLES = 12_000_000         # of all different Close-up forms in one shot together: the largest in the picture first
-SAMPLES = 60                        # moments of a film looked at, at most (besides both sides of every cut)
+SAMPLES = 60                        # moments of a film looked at (besides both sides of every cut) …
+EVERY = 12                          # … and at least one in so many frames: a short visit in a long film
 STEPS = 8                           # places worked out between two of them
 
 _GRID = np.array([(x, y, z) for x in (0.0, 0.5, 1.0) for y in (0.0, 0.5, 1.0) for z in (0.0, 0.5, 1.0)])
@@ -123,11 +124,11 @@ def shots(first: int, last: int, cuts) -> list:
 
 
 def moments(pieces, most: int = SAMPLES) -> list:
-    """The frames to look at, per shot: its first, its last and evenly between, about ``most`` in all."""
+    """The frames to look at, per shot: its first, its last and evenly between, about ``most`` in all, more in a long film."""
     whole = sum(b - a + 1 for a, b in pieces)
     out = []
     for a, b in pieces:
-        n = max(2, round(most * (b - a + 1) / max(1, whole))) if b > a else 1
+        n = max(2, round(most * (b - a + 1) / max(1, whole)), (b - a) // EVERY + 2) if b > a else 1
         out.append(sorted({int(round(x)) for x in np.linspace(a, b, min(n, b - a + 1))}))
     return out
 

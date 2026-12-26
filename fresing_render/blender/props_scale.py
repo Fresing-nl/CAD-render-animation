@@ -135,6 +135,21 @@ def hold_normal(ob) -> None:
         _set(mod, mod.node_group, "Mode", MODES["DETAILED"])
 
 
+def heal() -> None:
+    """Whoever still stands on Normal without having to (``hold_normal``: a copy of a held thing, a file saved meanwhile) goes
+    by the distance again."""
+    ng = bpy.data.node_groups.get(GROUP)
+    if ng is None or not ng.users:
+        return
+    who = bpy.data.user_map(subset={ng}, key_types={"NODETREE"}, value_types={"OBJECT"}).get(ng, ())
+    slot = next(i.identifier for i in ng.interface.items_tree if getattr(i, "in_out", "") == "INPUT" and i.name == "Mode")
+    for ob in who:
+        mod = ob.modifiers.get(MODIFIER) if isinstance(ob, bpy.types.Object) and ob.library is None else None
+        if mod is None or mod.node_group is not ng or getattr(mod.properties.inputs, slot).value != MODES["DETAILED"]:
+            continue
+        ensure_modifier(ob, next(iter(ob.users_scene), None))
+
+
 def ensure_modifier(ob, scene=None) -> None:
     mod = ob.modifiers.get(MODIFIER)
     if mod is None:

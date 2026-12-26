@@ -3504,6 +3504,22 @@
    "code": "ca6dbe71e7538e25"
   },
   {
+   "id": "scene.close_up",
+   "title": "Things beside the machine from near",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A tool trolley 1.5 m from the camera (task 0918): the picture shows its fine shape, the 3D view stays simple, nothing of it stays in the project; made, then rendered small (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_close_up",
+   "code": "f16521e3a567aeab"
+  },
+  {
    "id": "people.walk",
    "title": "People walk, carry and meet",
    "since": "0.2.128",
@@ -6900,6 +6916,22 @@
    "code": "6e000159287efb35"
   },
   {
+   "id": "heavy.close_up",
+   "title": "A hall with 60 things, 5 from near",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [],
+   "what": "60 props in a row of a big empty floor, five tool trolleys within 3.5 m of the camera (task 0918): the same picture with the simple shapes and with the fine ones, on the graphics card",
+   "expected": 60,
+   "shows": "How much longer a picture takes and how much memory it needs when five things show their fine shape, and how long the shapes take to make",
+   "not_shown": "Trees, vehicles and your own parts from near",
+   "limit": 0.0,
+   "fn": "heavy_close_up",
+   "code": "f0e377e619fb443b"
+  },
+  {
    "id": "heavy.playback",
    "title": "Big machine: playback under load",
    "since": "0.2.32",
@@ -8373,6 +8405,7 @@
   "scene_blur",
   "scene_camera_names",
   "scene_car_parks",
+  "scene_close_up",
   "scene_float",
   "scene_float_hits",
   "scene_format_fit",
@@ -8699,6 +8732,7 @@
    "scene.ship_setup",
    "scene.props",
    "toolchange.person",
+   "scene.close_up",
    "people.walk",
    "scene.looks",
    "scene.render_view",
@@ -8905,6 +8939,7 @@
    "heavy.milling_finish",
    "heavy.liquid",
    "heavy.liquid4",
+   "heavy.close_up",
    "heavy.playback",
    "heavy.clash",
    "heavy.vessel",
@@ -9316,6 +9351,7 @@
     "scene.ship_setup",
     "scene.props",
     "toolchange.person",
+    "scene.close_up",
     "people.walk",
     "scene.looks",
     "scene.render_view",
@@ -9522,6 +9558,7 @@
     "heavy.milling_finish",
     "heavy.liquid",
     "heavy.liquid4",
+    "heavy.close_up",
     "heavy.playback",
     "heavy.clash",
     "heavy.vessel",
@@ -9588,6 +9625,7 @@
     "tour.under_water",
     "tour.under_water_looks",
     "tour.half_in_water",
+    "tour.close_up",
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
@@ -10089,6 +10127,7 @@
    "scene.ship_setup",
    "scene.props",
    "toolchange.person",
+   "scene.close_up",
    "people.walk",
    "scene.looks",
    "scene.render_view",

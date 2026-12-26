@@ -5,8 +5,8 @@ thing's own coordinates (metres), shifted per copy (*Object Info → Random*), s
 point attribute ``fr_wear`` (``wear``): paint chips where it is + 1, dirt stays where it is − 1.
 
 **How much** is never in here (the rule of task 0921): every material reads the thing's own numbers, ``core/condition``'s
-``USED``, ``EDGE`` and ``RUST`` on the drawn object, through ``_Tree.much``. All 0: brand new, no mark at all. A thing without
-numbers is ``NEARLY_NEW``."""
+``USED``, ``EDGE`` and ``RUST`` on the drawn object, through ``_Tree.much`` (``tasks/0921/WEAR-API.md``; once 0921a's
+``condition.numbers`` is there it is the one place to change). All 0 or no numbers: brand new, no mark at all."""
 
 from __future__ import annotations
 
@@ -24,8 +24,6 @@ STEEL = (0.42, 0.41, 0.40)
 RUST = (0.115, 0.043, 0.018)
 PRIMER = (0.19, 0.19, 0.185)
 DUST = (0.33, 0.30, 0.26)
-#: the numbers of a thing that carries none: hardly a mark
-NEARLY_NEW = {**dict.fromkeys(CO.KEYS, 0.0), "edge": 0.10, "scrape": 0.10, "polish": 0.05, "dirt": 0.08, "dust": 0.10, "grease": 0.05}
 _WHERE = {"fade": (CO.USED, 0), "dirt": (CO.USED, 1), "dust": (CO.USED, 2), "edge": (CO.EDGE, 0), "scrape": (CO.EDGE, 1),
           "polish": (CO.EDGE, 2), "rust": (CO.RUST, 0), "streak": (CO.RUST, 1), "grease": (CO.RUST, 2)}
 
@@ -57,13 +55,8 @@ class _Tree(sur._NT):
         numbers stand on the object that shows it."""
         prop, i = _WHERE[key]
         if prop not in self._three:
-            a = self.node("ShaderNodeAttribute", _attribute_name=prop, _attribute_type="INSTANCER").outputs
-            none = CO.vectors(NEARLY_NEW)[prop]
-            n = self.node("ShaderNodeVectorMath", _operation="MULTIPLY_ADD")         # (alpha 0: it carries none)
-            self.link(self.math("SUBTRACT", 1.0, a["Alpha"]), n.inputs[0])
-            n.inputs[1].default_value = none
-            self.link(a["Vector"], n.inputs[2])
-            self._three[prop] = self.node("ShaderNodeSeparateXYZ", Vector=n.outputs[0]).outputs
+            a = self.node("ShaderNodeAttribute", _attribute_name=prop, _attribute_type="INSTANCER").outputs["Vector"]
+            self._three[prop] = self.node("ShaderNodeSeparateXYZ", Vector=a).outputs
         return self._three[prop][i]
 
     def some(self, *keys, k: float = 1.0):
@@ -289,16 +282,24 @@ def painted(mat):
     if mat is None or mat.node_tree is None:
         return None
     b = next((n for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"), None)
-    if b is None:
+    if b is None or mat.node_tree.animation_data is not None or mat.animation_data is not None:
         return None
+    for k, plain in (("Transmission Weight", 0.0), ("Alpha", 1.0), ("Emission Strength", 0.0)):       # glass, see-through, a lamp
+        if b.inputs[k].is_linked or abs(b.inputs[k].default_value - plain) > 0.01:
+            return None
     (c, colour), (me, metal), (_r, rough) = (condition.before(b.inputs[k]) for k in ("Base Color", "Metallic", "Roughness"))
     if c is not None or me is not None or metal.default_value > 0.3:
         return None
     return tuple(colour.default_value)[:3], float(rough.default_value)
 
 
+OWN = {HW.FITTING: "Gear bolts and pins", HW.PLATE: "Gear rated-load plate", HW.INK: "Gear lettering"}     # ``gear_looks``' names
+
+
 def gear(look: int, normal):
     """A piece of lifting gear's material: the user's paint, seen from near. A look of his own that is no plain paint stays."""
+    if look in OWN and normal is not None and not normal.name.startswith(OWN[look]):
+        return normal                                           # (his own bolts, plate, letters)
     if look == HW.FITTING:
         return zinc("bolt", 0.35, 0.35)
     if look == HW.PLATE:

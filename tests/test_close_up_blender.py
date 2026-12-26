@@ -110,13 +110,21 @@ def test_the_forms_stand_in_the_things_places(scene):
     from fresing_render.blender import close_up as CU
     sh = scene.objects["shackles"]
     normal = in_view(sh)[0]
+
+    def points():
+        ev = sh.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        co = np.empty(len(ev.vertices) * 3, np.float32)
+        ev.vertices.foreach_get("co", co)
+        return co.reshape(-1, 3)
+    was = points()
     CU.still(scene, in_view=True)
+    form = next(f for f in CU.forms().values() if "gear" in f.name).data
     faces, n = in_view(sh)
-    assert n == 2 and faces == normal // 3, "the far one stays as it is"
-    dg = bpy.context.evaluated_depsgraph_get()
-    at = sorted(tuple(round(x, 4) for x in i.matrix_world.translation) for i in dg.object_instances
-                if i.is_instance and i.parent is not None and i.parent.original == sh)
-    assert np.allclose(at, [(0.6, -0.6, 0.9), (0.8, -0.6, 0.9)], atol=1e-4)
+    assert n == 0 and faces == normal // 3 + 2 * len(form.polygons), "the far one stays as it is"
+    now = points()
+    for lo, hi in ((-0.1, 0.1), (0.1, 0.3)):                         # each of the two near ones in its own place
+        a, b = (q[(q[:, 0] > lo) & (q[:, 0] < hi) & (q[:, 1] < 1)] for q in (was, now))
+        assert np.allclose(a.min(0), b.min(0), atol=4e-3) and np.allclose(a.max(0), b.max(0), atol=4e-3)
     assert CU.in_view()
     CU.drop()
     assert not CU.in_view() and in_view(sh) == (normal, 0)
@@ -406,7 +414,7 @@ def test_brand_new_has_no_mark(scene):
     """Task 0921: no material of a form has wear of its own: each amount is one of the numbers."""
     from fresing_render.blender import close_looks as CL
     from fresing_render.core import condition as CO
-    assert set(CL._WHERE) == set(CO.KEYS) - {"slide"} and all(0.0 <= v <= 0.1 for v in CL.NEARLY_NEW.values())
+    assert set(CL._WHERE) == set(CO.KEYS) - {"slide"}
     for m in (CL.paint("t", (0.5, 0.1, 0.1)), CL.zinc("t"), CL.steel("t"), CL.rubber("t"), CL.paper("t")):
         names = {n.attribute_name for n in m.node_tree.nodes if n.bl_idname == "ShaderNodeAttribute" and n.attribute_type == "INSTANCER"}
         assert names and names <= set(CO.PROPS)
@@ -422,3 +430,122 @@ def test_a_worn_machines_shackle_keeps_its_paint(scene):
     bsdf.inputs["Base Color"].default_value, bsdf.inputs["Metallic"].default_value = (0.8, 0.2, 0.02, 1.0), 0.0
     was = CL.painted(m)
     assert condition.wire(m, {}, True) and CL.painted(m) == was
+
+
+def test_a_thing_the_user_edited_stays_what_he_made_of_it(scene):
+    """Task 0918, found by the tester: applied scale, a joined cube, a shape key came out as the app's own shape."""
+    from fresing_render.blender import close_up as CU
+    near, sh = scene.objects["near"], scene.objects["shackles"]
+    assert CU.still(scene) == 3
+    CU.drop()
+    was = [v.co.copy() for v in near.data.vertices]
+    near.data.transform(Matrix.Diagonal((1, 1, 0.5, 1)))
+    sh.data.transform(Matrix.Translation((0, 0, 0.1)))
+    assert CU.still(scene) == 0
+    for v, co in zip(near.data.vertices, was):
+        v.co = co
+    assert CU.still(scene) == 1
+    CU.drop()
+    near.shape_key_add(name="Basis")
+    assert CU.still(scene) == 0
+
+
+def test_x_ray_and_his_own_colours_stay(scene):
+    from fresing_render.blender import close_up as CU, fade
+    near, sh = scene.objects["near"], scene.objects["shackles"]
+    fade.apply_look(scene, [near, sh])
+    assert CU.still(scene) == 0
+    fade.remove_look(scene, [near, sh])
+    assert CU.still(scene) == 3
+    CU.drop()
+    near.data.materials[0] = bpy.data.materials.new("mine")
+    assert CU.still(scene) == 2
+    CU.drop()
+    mine = bpy.data.materials.new("my bolts")
+    sh.data.materials[1] = mine
+    CU.still(scene)
+    assert mine in list(next(f for f in CU.forms().values() if "gear" in f.name).data.materials)
+
+
+def test_a_new_colour_gives_a_new_form(scene):
+    from fresing_render.blender import close_up as CU
+    bpy.ops.fresing.close_up_view()
+    m = scene.objects["shackles"].data.materials[0]
+    b = next(n for n in m.node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
+    keys = set(CU.forms())
+    b.inputs["Base Color"].default_value = (0.02, 0.1, 0.6, 1.0)
+    CU.still(scene)
+    assert len(set(CU.forms()) - keys) == 1 and len(CU.forms()) == 2
+
+
+def test_automatic_stays_automatic(scene):
+    """A copy made while the forms are there, a file saved meanwhile: held on Normal by nobody afterwards."""
+    from fresing_render.blender import close_up as CU, props_scale as PS
+
+    def mode(ob):
+        mod = ob.modifiers[PS.MODIFIER]
+        ident = next(i.identifier for i in mod.node_group.interface.items_tree if i.name == "Mode")
+        return getattr(mod.properties.inputs, ident).value
+    near = scene.objects["near"]
+    CU.still(scene)
+    assert mode(near) == 1
+    c = near.copy()
+    scene.collection.objects.link(c)
+    CU._STATE["held"] = []                      # (as after opening a file)
+    CU.drop()
+    assert (mode(near), mode(c)) == (0, 0)
+
+
+def test_a_pasted_form_goes_again(scene, tmp_path):
+    from fresing_render.blender import close_up as CU
+    before = counts()
+    CU.still(scene, in_view=True)
+    path = str(tmp_path / "clip.blend")
+    bpy.data.libraries.write(path, {scene.objects["near"]})
+    CU.drop()
+    with bpy.data.libraries.load(path) as (src, dst):
+        dst.objects = src.objects
+    for o in dst.objects:
+        scene.collection.objects.link(o)
+    assert bpy.app.timers.is_registered(CU._clean_up_paste) or not hasattr(bpy.app.handlers, "blend_import_post")
+    CU._clean_up_paste()
+    assert not CU._strays() and not CU._groups()
+    assert counts()["objects"] == before["objects"] + 1, "the pasted trolley, without a form"
+
+
+def test_a_form_that_fails_leaves_nothing(scene, monkeypatch):
+    from fresing_render.blender import close_looks, close_up as CU
+    before = counts()
+
+    def bad(*_a):
+        raise RuntimeError("no")
+    with monkeypatch.context() as mp:
+        mp.setattr(close_looks, "wear", bad)
+        assert CU.still(scene) == 0
+        assert counts()["meshes"] == before["meshes"] and counts()["materials"] == before["materials"]
+    CU.drop()
+    assert not CU._STATE["bad"] and CU.still(scene) == 3
+
+
+def test_convert_to_mesh_in_the_view_keeps_a_shape(scene):
+    from fresing_render.blender import close_up as CU
+    CU.still(scene, in_view=True)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(scene.objects["near"].evaluated_get(dg))
+    assert len(me.polygons) > 50000
+
+
+def test_a_short_visit_in_a_long_film():
+    from fresing_render.core import close_up as C
+    for f in C.moments([(1, 6000)]):
+        assert max(b - a for a, b in zip(f, f[1:])) <= C.EVERY + 1
+
+
+def test_the_camera_is_framed_for_a_square_film_and_back(scene):
+    from fresing_render.blender import close_up as CU
+    from fresing_render.core import brand
+    d = scene.camera.data
+    was = d.sensor_fit, d.sensor_height
+    with CU._framed(scene, brand.FIT_CROP, "square"):
+        assert d.sensor_fit == "VERTICAL"
+    assert (d.sensor_fit, d.sensor_height) == was

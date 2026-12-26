@@ -68,6 +68,16 @@ CLOSE_UP = (Source("thing", make, tag="fr_thing", things=things, modifiers=("FR 
 
 `modifiers`: your own modifiers' names; they are not the user's, so the thing is exchanged all the same ("FR prop detail" is known).
 
+## Worn or new: never in the form (0921)
+
+At 0 the thing is brand new; how much is the thing's own numbers, `tasks/0921/WEAR-API.md`. They stand on the drawn thing and reach
+your form as an **Instancer** attribute (two copies of one form, one new and one worn: tried in Cycles and EEVEE). Until 0921a's
+`condition.numbers` is on `main`, `blender/close_looks.py` shows it: `t = _Tree(mat)`, `t.much("edge")`, `t.some("dirt", "grease")`.
+**Ready materials there:** `paint` (also forged), `zinc`, `steel`, `rubber`, `paper`; they read a point attribute `fr_wear`, + 1 on an
+edge, − 1 in a corner – `core/close_kit.Kit` writes it with its shapes (`rbox`, `turned`, `tube`, `sheet`, `nut`, `screw_thread`,
+letters). **A bump node works everything before it out three times: one bump per material**, or it renders ten times longer.
+`tools/close_up_pictures.py` makes the pictures of the brief (from 1 and 3 m, grey, beside today's form; `--wear 0.7`).
+
 ## Per task
 
 - **0825c / gear (and 0825b's hoists):** nothing in `blender/`. Put `@close_up` over a shape function of `core/` that has `lv` and

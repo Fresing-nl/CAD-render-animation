@@ -109,7 +109,7 @@ def shackle(pin: float, jaw: float, inside: float, bar_d: float, style: str = "b
     else:
         tip = face + 0.14 * pin
         K.add(CK.turned([(0, -face - gap), (r, -face - gap), (r, face - 0.9 * bar_d), (0, face - 0.9 * bar_d)], 56, ax), HW.FITTING)
-        K.add(CK.screw_thread(pin * 0.985, tip - face + 0.9 * bar_d, max(0.11 * pin, 0.0012), 44,
+        K.add(CK.screw_thread(pin * 0.985, tip - face + 0.9 * bar_d, max(0.11 * pin, 0.0012, (tip - face + 0.9 * bar_d) / 16.0), 44,
                               HW.along((1, 0, 0), (face - 0.9 * bar_d, 0, 0))), HW.FITTING, sharp=28.0)
         c = 0.22 * pin
         K.add(CK.turned([(0, 0), (0.80 * pin, 0), (0.80 * pin, 0.7 * c), (0.72 * pin, c), (0, c)], 64, HW.along((-1, 0, 0), (-face - gap, 0, 0)),

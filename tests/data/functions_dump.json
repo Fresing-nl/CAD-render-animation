@@ -8406,6 +8406,30 @@
 "short": ""
 },
 {
+"id": "scene.close_up",
+"title": "From near: a tool trolley, shackles and other things beside the machine get their fine shape in pictures and films when the camera comes close",
+"family": "scene",
+"panel": "FRESING_PT_output",
+"fold": "fr_close_up",
+"button": "fresing.close_up_view",
+"text": "",
+"prop": "",
+"guide": "close-up",
+"tour": [
+"close_up"
+],
+"pccheck": [
+"scene.close_up"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "From near"
+},
+{
 "id": "scene.save_picture",
 "title": "Save picture…: a rendered picture that is in no file yet (the folder refused it, the render was stopped, or Blender's own render), with its logo, labels and background",
 "family": "scene",

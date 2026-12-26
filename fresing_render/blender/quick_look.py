@@ -341,7 +341,8 @@ class Job:
         boxes = callouts.PartBoxes(scene) if callouts.any_labels(scene) else None
         # task 0918: the same things in Close-up as in the film, so by the film's own size
         whole_size = presets.compute(a.out_format, a.out_resolution, "auto", 300, 0.0, 1920, 1080)
-        self.close = close_up.Film(scene, a, frames, (whole_size.width, whole_size.height), in_view=True)
+        self.close = close_up.Film(scene, a, frames, (whole_size.width, whole_size.height), in_view=True,
+                                   fit=(a.shape_fit, a.out_format))
         self._calm()
         while True:                                          # a second time only when he takes the offer: Solid
             pace, labels, drawn, f = Q.Pace(total), {}, [], first

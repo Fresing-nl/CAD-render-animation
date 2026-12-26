@@ -3,17 +3,39 @@ kind stands on it (``fr_prop``), so the props of older projects get them too. Th
 
 from __future__ import annotations
 
+import functools
+
 import numpy as np
 
 from ..core import props_detail as P
+from ..core import surroundings as S
 from . import surroundings as sur
-from .close_up import Source, Thing
+from .close_up import Source, Thing, print_of, print_of_points, same_print
+
+
+@functools.lru_cache(maxsize=None)
+def _print(kind: str) -> list:
+    """The app's own shape of this prop, as ``close_up.print_of`` a mesh of it."""
+    m = sur._Mesh()
+    for lv in (P.DETAILED, P.LIGHT):
+        for sh in S.prop_shapes(kind, lv):
+            m.shape(sh, 0)
+    return print_of_points(np.concatenate(m.verts))
+
+
+def _as_drawn(ob, kind: str) -> bool:
+    """Shape and colours are the app's: a prop the user edited or painted himself stays what he made of it."""
+    names = {n for k in ob.data.materials if k is not None and "fr_env" in k for n in (k.name,) if n.endswith(k["fr_env"])}
+    return (len(names) == len({k.name if k is not None else "" for k in ob.data.materials})
+            and same_print(print_of(ob.data), _print(kind)))
 
 
 def _things(ob, _near) -> list:
     from . import assets_scene
     kind = ob.get(sur.PROP_TAG)
     if kind not in P.CLOSE or assets_scene.is_pack(ob.data):
+        return []
+    if not _as_drawn(ob, kind):
         return []
     lo, hi = P.CLOSE[kind].box
     return [Thing("prop", {"kind": kind}, box=np.array([lo, hi], float))]

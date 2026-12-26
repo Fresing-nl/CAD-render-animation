@@ -76,7 +76,8 @@ def write(scene, objs, what: str = "", where: str | None = None, project: str = 
 
 
 def _write_blend(scene, objs, note: dict, where: str) -> None:
-    from . import review_try
+    from . import close_up, review_try
+    close_up.outside_write()                    # task 0918: no fine shape of the view goes along
     path = core.blend_path(note, where)
     with review_try.taken_out():                # task 0835h: written later than Copy – a value tried since stays here
         # (task 0881d: the own Blender materials are kept by name only – named here, or the file leaves them out)
