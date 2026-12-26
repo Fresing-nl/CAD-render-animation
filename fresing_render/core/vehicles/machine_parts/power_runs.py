@@ -10,6 +10,7 @@ import numpy as np
 from .. import earth_kit as X
 from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded, tube
 from ..kit import FRONT, SIDE, TOP, Model, rbox
+from ..machines import bent
 from ..parts import number_plate
 from . import power_kit as P
 from ._kit import Bench, Move, Node, Put, Rig, Run, Shape
@@ -106,7 +107,7 @@ def chassis(v):
     for s in BOTH:
         b.add(P.box("CHASSIS RAIL", galv, x0 + .02, x1 - .10, s * yr - .024, s * yr + .024, h - H, h, .004))
         A, B, C = np.array([x1 - .16, s * yr, h - H / 2]), np.array([x1 + .05, s * yr * .92, h - H / 2 - .01]), np.array([xa, s * .062, zb])
-        b.add(tube("DRAWBAR", galv, K.through([A, B, B + (C - B) * .2, C], pick(.04, .12, .5)) if X.near() else [A, C], .036 if big else .030, pick(14, 7, 4)))
+        b.add(tube("DRAWBAR", galv, K.through([A, B, B + (C - B) * .2, C], pick(.04, .095, .5)) if X.near() else [A, C], .036 if big else .030, pick(14, 6, 4)))
         b.add(P.box("DRAWBAR PLATE", galv, xa - .02, xa + .12, s * .058 - .005, s * .058 + .005, zb - .05, zb + .05, pick(.003, 0, 0)))
     for x in (x0 + .05, (x0 + x1) / 2 - .3, x1 - .13) if X.near() else (x0 + .05,):
         b.add(P.box("CROSS MEMBER", galv, x - .022, x + .022, -yr, yr, h - H + .012, h - .010, pick(.003, 0, 0)))
@@ -141,7 +142,7 @@ def chassis(v):
             b.add(*[p.moved(t=(0, 0, zh)) for p in P.wing(R, *sorted((s * y0, s * y1)))])
         for xe, a in ((c0, 24), (c1, 156)) if X.near() else ():
             px, pz = xe + (R - .010) * math.cos(math.radians(a)), zh + (R - .010) * math.sin(math.radians(a))
-            b.add(tube("MUDGUARD ARM", galv, [(px, s * (yr + .02), h - H + .02), (px, s * (W - .02), h - H + .01), (px, s * (y0 + .02), pz), (px, s * (y1 - .03), pz)], .010, pick(8, 5, 3)))
+            b.add(tube("MUDGUARD ARM", galv, bent([(px, s * (yr + .02), h - H + .02), (px, s * (W - .02), h - H + .01), (px, s * (y0 + .02), pz), (px, s * (y1 - .03), pz)], .035, pick(8, 3, 1)), .010, pick(8, 4, 3)))
     # ---- behind: the lamps' bar, the number, two triangles; a wedge for each wheel
     xr, zl = x0 - .015, h - .15
     yl = y1 - .10

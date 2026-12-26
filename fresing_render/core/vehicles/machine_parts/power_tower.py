@@ -185,7 +185,7 @@ def flood(m, name, at, w, h) -> None:
                 ps += few(V.revolve("FLOOD LAMP CUP", "chrome", [(.004, -.0190), (.014, -.0165), (.0215, -.0110), (.027, -.004), (.0282, -.0045), (.027, -.0192)], 8, "x", 60).moved(t=(0, y, z)))
                 ps.append(K.tagged(X.slab("FLOOD LAMP", "led", K.circle(y, z, .0065, 7), FRONT, -.0192, -.0165, 0), name, "source"))
         ps.append(K.tagged(X.slab("FLOOD LAMP GLASS", "clear", i, FRONT, -.003, -.0015, 0), name, "lens"))
-        ps.append(tube("LAMP BOW", "blackpaint", V.bent([(-.030, -w / 2 - .008, 0), (-.030, -w / 2 - .008, -h / 2 - .014), (-.030, w / 2 + .008, -h / 2 - .014), (-.030, w / 2 + .008, 0)], .012, pick(4, 1, 1)), .006, pick(8, 5, 4)))
+        ps.append(tube("LAMP BOW", "blackpaint", V.bent([(-.030, -w / 2 - .008, 0), (-.030, -w / 2 - .008, -h / 2 - .014), (-.030, w / 2 + .008, -h / 2 - .014), (-.030, w / 2 + .008, 0)], .012, pick(6, 3, 1)), .006, pick(8, 5, 4)))
         for e in BOTH:
             ps.append(P.drum("LAMP BOW", "zinc", .010, -.012, .012, (-.030, e * (w / 2 + .008), 0), (0, e, 0), .001, pick(12, 6, 4)))
     m.parts += [p.moved(t=at) for p in X.flat(ps)]
@@ -197,9 +197,9 @@ def bowl(m, name, at, r) -> None:
     if X.near():
         V.lamp(m, name, "work", at, r, 1, "round", None, 0.0, "alu")
         x, y, z = at
-        m.parts += [P.box("LAMP COIL BOX", "greypaint", x - r * 1.95, x - r * 1.05, y - .055, y + .055, z - .055, z + .055, pick(.012, 0, 0)), tube("LAMP BOW", "blackpaint", V.bent([(x - .06, y - r - .012, z), (x - .06, y - r - .012, z - r - .012), (x - .06, y + r + .012, z - r - .012), (x - .06, y + r + .012, z)], .03, pick(5, 1, 1)), .007, pick(8, 4, 4))]
+        m.parts += [P.box("LAMP COIL BOX", "greypaint", x - r * 1.95, x - r * 1.05, y - .055, y + .055, z - .055, z + .055, pick(.012, 0, 0)), tube("LAMP BOW", "blackpaint", V.bent([(x - .06, y - r - .012, z), (x - .06, y - r - .012, z - r - .012), (x - .06, y + r + .012, z - r - .012), (x - .06, y + r + .012, z)], .03, pick(6, 4, 1)), .007, pick(8, 3, 4))]
         for e in BOTH:
-            m.parts.append(P.drum("LAMP BOW", "zinc", .012, -.016, .010, (x - .06, y + e * (r + .008), z), (0, e, 0), .001, pick(12, 6, 4)))
+            m.parts.append(P.drum("LAMP BOW", "zinc", .012, -.016, .010, (x - .06, y + e * (r + .008), z), (0, e, 0), .001, pick(12, 5, 4)))
     else:
         x, y, z = at
         m.parts += [P.drum("FLOOD LAMP", "alu", r, -r * 1.2, 0, at, (1, 0, 0), 0, 6), K.tagged(P.drum("FLOOD LAMP", "lens_white", r * .9, 0, .002, at, (1, 0, 0), 0, 6), name, "face")]
@@ -277,7 +277,7 @@ def feet(v, base) -> Rig:
     zb = v.under - .09 - .032                                         # under the chassis' rails
     yj = w + .058
     nodes, puts, marks = [], [], []
-    for e, xc in (("front", v.nose - .20), ("rear", v.rear + .145)):
+    for e, xc in (("front", v.nose - .20), ("rear", v.rear + .120)):
         puts.append(Put("tower_box", {"wide": round(2 * w - .04, 3)}, base, (xc, 0.0, zb), "leg"))
         for s, t in ((1, "left"), (-1, "right")):
             i, x = f"{e[0]}{t[0]}", xc + .033 * s
@@ -309,7 +309,7 @@ def beam(v):
     out = [P.box("STABILISER BEAM", "galv", -.0255, .0255, -v.long, -r + .004, -.0255, .0255, pick(.004, 0, 0))]
     out.append(P.spun("STABILISER TUBE", "galv", [(.0245, -.055), (r, -.055), (r, up), (.0245, up)] if X.near() else [(0, -.055), (r, -.055), (r, up), (0, up)], (0, 0, 0), (0, 0, 1), pick(24, 9, 5)))
     if X.near():
-        out += [P.drum("CRANK", "blackpaint", r + .003, up - .010, up + .016, (0, 0, 0), (0, 0, 1), .004, pick(24, 9, 5)), tube("CRANK", "zinc", V.bent([(0, 0, up + .01), (0, 0, up + .045), (-.13, 0, up + .045), (-.13, 0, up + .11)], .02, pick(5, 2, 1)), .007, pick(10, 5, 4)), P.drum("CRANK GRIP", "plastic", .014, up + .055, up + .13, (-.13, 0, 0), (0, 0, 1), .004, pick(14, 7, 4))]
+        out += [P.drum("CRANK", "blackpaint", r + .003, up - .010, up + .016, (0, 0, 0), (0, 0, 1), .004, pick(24, 9, 5)), tube("CRANK", "zinc", V.bent([(0, 0, up + .01), (0, 0, up + .045), (-.13, 0, up + .045), (-.13, 0, up + .11)], .02, pick(6, 5, 1)), .007, pick(10, 5, 4)), P.drum("CRANK GRIP", "plastic", .014, up + .055, up + .13, (-.13, 0, 0), (0, 0, 1), .004, pick(14, 7, 4))]
         out += [P.box("REFLECTOR STRIP", "reflex_amber", -.016, .016, r - .002, r + .002, .08, .20, 0)]
     return Model(X.flat(out))
 

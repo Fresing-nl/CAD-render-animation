@@ -36,7 +36,7 @@ def drum(name, mat, r, a, b, at, to, e=.006, n=None):
 
 
 def box(name, mat, x0, x1, y0, y1, z0, z1, r=.006, seg=None):
-    return rbox(name, mat, (abs(x1 - x0), abs(y1 - y0), abs(z1 - z0)), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), r if X.near() else 0, seg if seg is not None else pick(2, 1, 0) if r else 0)
+    return rbox(name, mat, (abs(x1 - x0), abs(y1 - y0), abs(z1 - z0)), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), r if X.near() else 0, seg if seg is not None else pick(3 if r >= .010 else 2, 1, 0) if r else 0)
 
 
 def rect(x0, x1, z0, z1, r=.012, n=None):
@@ -132,9 +132,9 @@ def engine(x, y, z, s=1.0, cyl=4, mat="greypaint", hot=1, fan=True) -> list:
     if not X.near():
         return []
     L = engine_long(s, cyl)
-    b = lambda name, m, x0, x1, y0, y1, z0, z1, r=.008: box(name, m, x + x0, x + x1, y + y0 * s, y + y1 * s, z + z0 * s, z + z1 * s, r * s, pick(2, 0, 0))      # noqa: E731
+    b = lambda name, m, x0, x1, y0, y1, z0, z1, r=.008: box(name, m, x + x0, x + x1, y + y0 * s, y + y1 * s, z + z0 * s, z + z1 * s, r * s, pick(3 if r >= .010 else 2, 0, 0))      # noqa: E731
     h, out = hot, []
-    P = lambda name, m, o, r, w0, w1, e: out.append(X.pressed(name, m, [(x + a, z + c * s) for a, c in o], [q * s for q in r], SIDE, y + w0 * s, y + w1 * s, e * s, pick(5, 1, 1), pick(3, 1, 1)))      # noqa: E731
+    P = lambda name, m, o, r, w0, w1, e: out.append(X.pressed(name, m, [(x + a, z + c * s) for a, c in o], [q * s for q in r], SIDE, y + w0 * s, y + w1 * s, e * s, pick(6, 1, 1), pick(3, 1, 1)))      # noqa: E731
     out += [b("ENGINE BLOCK", mat, 0, L, -.155, .155, -.10, .27), b("CYLINDER HEAD", mat, .012, L - .012, -.135, .135, .272, .385, .006)]
     P("OIL PAN", "blackpaint", [(.03, -.085), (.03, -.27), (.42 * L, -.27), (.60 * L, -.185), (L - .02, -.185), (L - .02, -.085)], [.01, .05, .09, .09, .04, .01], -.125, .125, .030)
     P("ROCKER COVER", "blackpaint", [(.03, .383), (L - .03, .383), (L - .03, .46), (L - .06 * s, .49), (.06 * s, .49), (.03, .46)], [.004, .004, .03, .03, .03, .03], -.095, .095, .026)
@@ -332,16 +332,16 @@ def road_rim(R, w, q, mat="rim_satin", nuts=5) -> list:
     f = [(q - .004, -b * .70), (q + .012, -b * .84), (q - .010, -b * .80), (q - .040, -.02), (q * .80, d - .030), (q * .80, d - .024), (q - .034, 0), (q - .016, b * .60), (q - .006, b * .78), (q + .010, b * .88), (q + .016, b * .84), (q - .002, b * .72)]
     if not K.close():
         f = [f[i] for i in (0, 1, 2, 4, 5, 7, 9)]
-    out = [X.turned("RIM", mat, f, n, 30)]
+    out = [X.turned("RIM", mat, f, n, 11)]
     disc = [(0, d - .018), (q * .34, d - .018), (q * .50, d + .014), (q * .62, d + .018), (q * .84, d - .031), (q * .84, d - .026), (q * .63, d + .025), (q * .50, d + .021), (q * .34, d - .012), (0, d - .012)]
     D = X.turned("RIM", mat, disc if K.close() else [disc[i] for i in (0, 1, 3, 4, 5, 6, 8, 9)], n, 30)
     if K.close():
-        M = m3.Manifold(m3.Mesh64(D.V, D.T.astype(np.uint64)))
+        M = turned_solid(disc, 64).rotate((-90, 0, 0))
         k = 10
         for i in range(k):
             a = 2 * math.pi * i / k
-            M = M - prism(cross(circle(q * .71 * math.cos(a), q * .71 * math.sin(a), q * .060, 14)), SIDE, d - .06, d + .06)
-        D = solid("RIM", mat, M, 30)
+            M = M - prism(cross(circle(q * .71 * math.cos(a), q * .71 * math.sin(a), q * .060, 12)), SIDE, d - .06, d + .06)
+        D = solid("RIM", mat, M, 12)
     out.append(D)
     out.append(X.turned("HUB CAP", "blackpaint", [(0, d - .013), (q * .20, d - .013), (q * .19, d + .020), (q * .15, d + .030), (0, d + .032)], pick(24, 10, 6)))
     out.append(X.turned("BRAKE DRUM", "castiron", [(0, d - .10), (q * .74, d - .10), (q * .74, d - .040), (0, d - .030)], pick(32, 12, 8)))
@@ -391,7 +391,7 @@ def coupling(x, z, s=1.0, braked=True) -> list:
     out = [spun("COUPLING", "castiron", [(.026, -.030), (r + .010, -.030), (r + .012, .010), (r, .032), (.012, .044), (0, .044)], (x, 0, z), (0, 0, 1), pick(28, 12, 6)),
            X.pressed("COUPLING", "castiron", [(x - .16, z - .026), (x - .01, z - .022), (x - .01, z + .034), (x - .16, z + .030)], .012, SIDE, -.032, .032, .012, pick(4, 1, 1), pick(3, 1, 1))]
     H = [(x - .09, 0, z + .030), (x - .11, 0, z + .062), (x - .16, 0, z + .080), (x - .25, 0, z + .072)]
-    out.append(tube("COUPLING HANDLE", "blackpaint", K.through(H, pick(.012, .05, .2)), .013, pick(10, 5, 3)))
+    out.append(tube("COUPLING HANDLE", "blackpaint", K.through(H, pick(.012, .03, .2)), .013, pick(10, 5, 3)))
     if not braked:
         out.append(box("COUPLING BAR", "galv", x - .64, x - .145, -.030, .030, z - .030, z + .030, pick(.006, 0, 0)))
         for q in (-.19, -.24) if K.close() else ():
@@ -399,12 +399,12 @@ def coupling(x, z, s=1.0, braked=True) -> list:
                 out += X.screw((x + q, e * .030, z), (0, e, 0), .012)
         return out
     out.append(tube("COUPLING BAR", "zinc", [(x - .15, 0, z), (x - .30, 0, z)], .024, pick(16, 8, 5)))
-    k = pick(7, 3, 1)
+    k = pick(7, 2, 1)
     prof = [(0, 0)] + [q for i in range(k) for q in ((.030, i * .13 / k), (.041, (i + .5) * .13 / k))] + [(.030, .13), (0, .13)]
-    out.append(spun("BELLOWS", "rubber", prof, (x - .30, 0, z), (1, 0, 0), pick(20, 8, 5), 60))
+    out.append(spun("BELLOWS", "rubber", prof, (x - .30, 0, z), (1, 0, 0), pick(20, 11, 5), 60))
     out += [X.pressed("OVERRUN HOUSING", "castiron", [(x - .56, z - .045), (x - .30, z - .040), (x - .29, z + .036), (x - .34, z + .050), (x - .56, z + .050)], .014, SIDE, -.052, .052, .012, pick(4, 1, 1), pick(3, 1, 1))]
     # the hand brake beside the housing, lying back
-    out += [tube("HAND BRAKE", "blackpaint", bent([(x - .40, .064, z), (x - .43, .064, z + .10), (x - .72, .064, z + .150)], .05, pick(5, 2, 1)), .010, pick(10, 5, 3)), tube("HAND BRAKE", "gasred", [(x - .72, .064, z + .150), (x - .83, .064, z + .169)], .015, pick(12, 6, 4)), drum("HAND BRAKE", "castiron", .028, .050, .075, (x - .40, 0, z), (0, 1, 0), .003, pick(18, 8, 5))]
+    out += [tube("HAND BRAKE", "blackpaint", bent([(x - .40, .064, z), (x - .43, .064, z + .10), (x - .72, .064, z + .150)], .05, pick(6, 5, 1)), .010, pick(10, 5, 3)), tube("HAND BRAKE", "gasred", [(x - .72, .064, z + .150), (x - .83, .064, z + .169)], .015, pick(12, 6, 4)), drum("HAND BRAKE", "castiron", .028, .050, .075, (x - .40, 0, z), (0, 1, 0), .003, pick(18, 8, 5))]
     if K.close():
         out += [tube("BREAKAWAY CABLE", "red_hose", K.through([(x - .46, -.055, z + .03), (x - .34, -.085, z - .04), (x - .20, -.075, z - .055), (x - .06, -.052, z - .010), (x - .02, -.038, z + .01)], .02), .0035, 6), tube("BRAKE ROD", "zinc", [(x - .44, .020, z - .055), (x - .80, .020, z - .055)], .006, 8), box("BRAKE ROD", "zinc", x - .47, x - .41, .008, .032, z - .070, z - .040, .003)]
         for q in (-.52, -.34):

@@ -43,11 +43,16 @@ class At:
         return float(np.interp(u / self.b, [p[0] for p in SHELL[1:]], [p[1] for p in SHELL[1:]])) * self.R
 
 
+def hull(*parts) -> np.ndarray:
+    """The tight outline round circles and corners: an ear round its pin."""
+    return np.asarray(K._ccw(X.m3.CrossSection.hull_points(np.concatenate([np.asarray(p, float) for p in parts])).to_polygons()[0]))
+
+
 def smooth_shell(a) -> list:
     """The drum's outside, (u, r), its corners rolled."""
     pts = [(u * a.b, r * a.R) for u, r in SHELL]
     s = a.R
-    q = rounded([*pts, (pts[-1][0], 0)], [0, .10 * s, .30 * s, .45 * s, .45 * s, .5 * s, 0, 0], pick(6, 1, 1)) if X.near() else np.array([*pts, (pts[-1][0], 0)])
+    q = rounded([*pts, (pts[-1][0], 0)], [0, .14 * s, .30 * s, .45 * s, .45 * s, .5 * s, 0, 0], pick(6, 1, 1)) if X.near() else np.array([*pts, (pts[-1][0], 0)])
     q = np.asarray(q)
     i = int(np.argmin(np.hypot(q[:, 0] - pts[0][0], q[:, 1])))
     q = np.roll(q, -i, axis=0)
@@ -88,7 +93,7 @@ def body(v):
     b.add(X.pressed("ENGINE HOOD", "body", o, [.01, .01, .03, .10, .10, .07], SIDE, -hh, hh, .022, pick(6, 2, 1), pick(4, 2, 1)))
     for s in BOTH:
         b.add(*[X.slab("LOUVRE", "blackpaint", [(xh0 + .10, z), (xh0 + .52 * k, z), (xh0 + .52 * k, z + .012), (xh0 + .10, z + .012)], SIDE, *sorted((s * (hh - .004), s * (hh + .012))), 0) for z in np.linspace(zu + .22, zh - .05, pick(7, 4, 1))])
-    b.add(tube("EXHAUST", "steel", bent([(xh0 + .12, -hh + .10, zt - .03), (xh0 + .12, -hh + .10, zt + .10), (xh0 - .02, -hh + .10, zt + .13)], .05, pick(6, 2, 1)), .030, pick(18, 7, 4)))
+    b.add(tube("EXHAUST", "steel", bent([(xh0 + .12, -hh + .10, zt - .03), (xh0 + .12, -hh + .10, zt + .10), (xh0 - .02, -hh + .10, zt + .13)], .05, pick(8, 4, 1)), .030, pick(18, 7, 4)))
     cw = X.pressed("REAR WEIGHT", "chassis", [(-w + .10, zu + .02), (w - .10, zu + .02), (w - .06, z1 + .02), (-w + .06, z1 + .02)], [.10, .10, .06, .06], FRONT, x0, x0 + .165, .03, pick(7, 3, 1), pick(5, 2, 1))
     b.add(cw)
     for s in BOTH:
@@ -111,12 +116,12 @@ def body(v):
         # mudguards
         for x, p0, p1 in ((0.0, 25, 158), (-wb, 28, 158)):
             b.add(*fender("MUDGUARD", "plastic", x, R * .985, R + .055, p0, p1, s * (w - v.tyre_w - .02), s * (w - .01), .010, .03))
-            b.add(tube("MUDGUARD ARM", "chassis", [(x - .10, s * (y + .02), z1 - .06), (x - .10, s * (y + .05), R * .985 + math.sqrt((R + .055) ** 2 - .01) + .002), (x - .10, s * (w - v.tyre_w * .6), R * .985 + math.sqrt((R + .055) ** 2 - .01) + .002)], .016, pick(10, 5, 4)))
+            b.add(tube("MUDGUARD ARM", "chassis", bent([(x - .10, s * (y + .02), z1 - .06), (x - .10, s * (y + .05), R * .985 + math.sqrt((R + .055) ** 2 - .01) + .002), (x - .10, s * (w - v.tyre_w * .6), R * .985 + math.sqrt((R + .055) ** 2 - .01) + .002)], .08, pick(8, 6, 1)), .016, pick(10, 5, 4)))
     b.add(*louvres("OIL COOLER", ta + .10, tb - .10, zu + .16, z1 - .02, 9, -(w - .098), -1, .004)) if K.close() else None
     # ---- in front: the driver's platform on the left with its steps, on the right a deck of tread plate, the towers of the arms
     c0, c1, ca, cb = a.cab
     b.add(X.pressed("PLATFORM", "body", [(c0 - .02, zr + .02), (c1 - .02, zr + .02), (c1 + .02, zr + .16), (c1 + .02, v.floor), (c0 - .02, v.floor)], [.02, .06, .04, .01, .01], SIDE, ca - .02, cb, .010, pick(5, 2, 1), pick(3, 1, 1)))
-    b.add(P.box("TREAD DECK", "blackpaint", c0, x1 - .04, -w + .30, ca - .03, z1 - .001, z1 + .012, 0), P.box("BATTERY BOX", "blackpaint", c0 + .05, c0 + .50, -w + .33, -y - .10, z1 + .010, z1 + .20, pick(.012, 0, 0)))
+    b.add(P.box("TREAD DECK", "blackpaint", c0, x1 - .04, -w + .30, ca - .03, z1 - .001, z1 + .012, 0), P.box("BATTERY BOX", "blackpaint", c0 + .05, c0 + .50, -w + .33, -y - .10, z1 + .010, z1 + .20, pick(.005, 0, 0)))
     b.add(*few(*[P.box("LATCH", "zinc", c0 + .20 + q, c0 + .25 + q, -w + .318, -w + .331, z1 + .10, z1 + .16, .003) for q in (0, .14)]))
     b.add(*ladder(c0 + .22, c0 + .60, cb - .11, zu + .02, zr + .04, 1, 2))
     fx = x1 - .02
@@ -170,13 +175,15 @@ def cone(a, inner=0.0):
 def shell(v):
     """The drum round its axis at 0, open at its mouth, the ring it runs on, a band of colour, the flange of its drive."""
     a = At(v)
-    n = pick(64, 20, 9)
+    n = pick(64, 32, 9)
     q = smooth_shell(a)
     if not X.near():
         out = [P.spun("DRUM", "white", [*q, (q[-1][0], 0)], (0, 0, 0), (1, 0, 0), n), P.drum("DRUM MOUTH", "worn", a.mr * .92, a.mouth, a.mouth + .003, (0, 0, 0), (1, 0, 0), 0, 9)]
         return Model(out)
     t = .010
-    k = pick(5, 3, 1)
+    if not K.close():                                                 # every second place is enough from a little way off
+        q = [p for i, p in enumerate(q) if i < 2 or i > len(q) - 2 or i % 2 == 0]
+    k = 2
     inner = [(u + (t if i == 0 else 0), max(r - t, 0)) for i, (u, r) in enumerate(q) if i % k == 0 or i > len(q) - 2]
     prof = [(r, u) for u, r in q] + [(r, u) for u, r in inner[::-1]]
     prof[-1] = (0, q[0][0] + t)
@@ -282,7 +289,7 @@ def cradle(v):
         (_b, tu, ty, tw) = tip_pins(a)
         for q in BOTH:
             yy = s * ty + q * .052 * k
-            out.append(X.slab("CYLINDER EAR", "chassis", rounded([(ua + .03, tw - .16 * k), (tu, tw - .055 * k), (tu + .055 * k, tw), (tu, tw + .055 * k), (ua + .03, tw + .12 * k)], [.004, .05, .05, .05, .004], pick(5, 2, 1)), SIDE, *sorted((yy - .007, yy + .007)), 0))
+            out.append(X.slab("CYLINDER EAR", "chassis", hull(K.circle(tu, tw, .055 * k, pick(24, 10, 6)), [(ua + .02, tw - .16 * k), (ua + .02, tw + .12 * k)]), SIDE, *sorted((yy - .007, yy + .007)), 0))
         out += X.pin("CYLINDER PIN", (tu, s * ty, tw), .080 * k, .022 * k, s, 90)
     # the wall: a frame of plate, ribs to the beams, the gear box with its motor and the flange that carries the drum
     w0 = -t * ua
@@ -309,7 +316,7 @@ def cradle(v):
         out.append(tube("ROLLER PIN", "castiron", [(um - .085, yr, wr), (um + .085, yr, wr)], .018 * k, pick(16, 7, 4)))
         # the bar that carries the chute's hinge under the mouth
         c_ = chute_at(a)
-        out.append(tube("CHUTE POST", "chassis", K.through([(um + .03, s * .36 * k, zb + .02 * k), (um + .34 * k, s * .35 * k, h - a.r(.70 * k) - .045 * k), (c_[0], s * .275 * k, c_[1])], pick(.07, .25, .6)), .022 * k, pick(12, 5, 4)))
+        out.append(tube("CHUTE POST", "chassis", bent([(um + .03, s * .36 * k, zb + .02 * k), (um + .34 * k, s * .35 * k, h - a.r(.70 * k) - .045 * k), (c_[0], s * .275 * k, c_[1])], .22 * k, pick(12, 5, 1)), .022 * k, pick(11, 5, 4)))
     c_ = chute_at(a)
     out.append(tube("CHUTE PIN", "castiron", [(c_[0], -.30 * k, c_[1]), (c_[0], .30 * k, c_[1])], .016 * k, pick(14, 6, 4)))
     # a lip that leads what runs out into the chute
@@ -375,7 +382,7 @@ def chute(v):
         for s in BOTH:
             e = g[-1] if s > 0 else g[0]
             out.append(tube("CHUTE EDGE", "body", [(.035, e[0], e[1]), (L, e[0], e[1])], .010, pick(10, 5, 4)))
-            out.append(X.slab("CHUTE EAR", "body", rounded([(-.030, -.030), (.03, -.032), (.16, -.02), (.16, r * .40), (.05, .05), (-.030, .030)], [.028, .02, .01, .02, .03, .028], pick(5, 2, 1)), SIDE, *sorted((s * .80 * r, s * (.80 * r + .008))), 0))
+            out.append(X.slab("CHUTE EAR", "body", hull(K.circle(0, 0, .030, pick(30, 14, 6)), [(.16, -.015), (.16, r * .40)]), SIDE, *sorted((s * .80 * r, s * (.80 * r + .008))), 0))
             out.append(P.box("CHUTE EAR", "body", .05, .15, *sorted((s * .62 * r, s * .82 * r)), -.012, -.004, 0))
         out.append(tube("CHUTE GRIP", "blackpaint", bent([(L - .06, -.10, gz), (L - .06, -.10, -r * .28 - .045), (L - .06, .10, -r * .28 - .045), (L - .06, .10, gz)], .02, pick(5, 1, 1)), .008, pick(10, 5, 4)))
     return Model(out)
@@ -493,7 +500,7 @@ def bucket(v):
         # the ears: the pin below, the tipping cylinder's above
         yp = s * (v.long / 2 - .075 * k)
         e = (.30 * k * math.cos(math.radians(105)), .30 * k * math.sin(math.radians(105)))
-        o = rounded([(-.055 * k, -.055 * k), (.09 * k, -.10 * k), (.11 * k, .40 * k), (e[0] + .02 * k, e[1] + .055 * k), (e[0] - .050 * k, e[1] + .02 * k), (e[0] - .040 * k, e[1] - .05 * k)], [.055 * k, .02, .02, .05 * k, .045 * k, .05 * k], pick(6, 2, 1))
+        o = hull(K.circle(0, 0, .062 * k, pick(40, 14, 6)), K.circle(*e, .055 * k, pick(40, 14, 6)), [(.10 * k, -.06 * k), (.11 * k, .40 * k)])
         for y_ in (yp + s * .030 * k, s * (v.long / 2 - .150 * k)):
             out.append(X.slab("SHOVEL EAR", "body", o, SIDE, *sorted((y_ - .007, y_ + .007)), 0))
         out += [tube("CYLINDER PIN", "castiron", [(e[0], s * (v.long / 2 - .165 * k), e[1]), (e[0], s * (v.long / 2 - .035 * k), e[1])], .026 * k, pick(20, 8, 5))]

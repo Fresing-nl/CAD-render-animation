@@ -16,7 +16,7 @@ from ._kit import Bench, Body, Extra, Field, Move, Node, Option, Put, Rig, Run, 
 
 ASKS = ("rear", "nose", "deck", "width", "tyre_r", "tyre_w", "n")
 MOVES = (Move("drum_tip", "Drum tipped over", -115.0, 115.0, "°", 5.0, 22.0), Move("drum_spin", "Drum turned round", -360.0, 360.0, "°", 5.0))
-SHELL = ((-1.10, 0.0), (-1.10, .52), (-.80, .97), (-.10, 1.0), (.16, .985), (1.52, .62), (1.60, .62))          # (z, r), as shares of its radius
+SHELL = ((-1.10, 0.0), (-1.10, .52), (-.82, .985), (.06, 1.0), (1.60, .60))          # (z, r), as shares of its radius
 
 
 class At:
@@ -62,7 +62,7 @@ def frame(v):
     wy = w - v.tyre_w - .036
     for x, y, z in ((x1, wy, v.tyre_r * .985), (x0, w - .03, .012)):
         pts = [(x, y, z), (x, .070, zt - .085), (x, -.070, zt - .085), (x, -y, z)]
-        b.add(tube("FRAME TUBE", "body", bent(pts, .07, pick(6, 2, 1)) if X.near() else pts, r, n))
+        b.add(tube("FRAME TUBE", "body", bent(pts, .07, pick(9, 5, 1)) if X.near() else pts, r, n))
         zc = .34
         q = y + (.070 - y) * (zc - z) / (zt - .085 - z)
         b.add(tube("FRAME TUBE", "body", [(x, -q, zc), (x, q, zc)], r * .85, n))
@@ -140,19 +140,17 @@ def yoke(v):
 def drum(v):
     """The drum round its axis, open on top: two pressed halves bolted at the flange, the ring gear, three paddles inside."""
     a = At(v)
-    R, n = a.R, pick(60, 20, 9)
+    R, n = a.R, pick(64, 32, 9)
     pts = [(z * R, r * R) for z, r in SHELL]
     if not X.near():
         return Model([P.spun("DRUM", "body", [(r, z) for z, r in pts] + [(0, pts[-1][0])], (0, 0, 0), (0, 0, 1), n)])
-    q = np.asarray(rounded([*pts, (pts[-1][0], 0)], [0, .10 * R, .40 * R, .25 * R, .20 * R, .10 * R, 0, 0], pick(7, 1, 1)))
+    q = np.asarray(rounded([*pts, (pts[-1][0], 0)], [0, .16 * R, .45 * R, .60 * R, 0, 0], pick(6, 2, 1)))
     q = np.roll(q, -int(np.argmin(np.hypot(q[:, 0] - pts[0][0], q[:, 1]))), axis=0)
     if q[1, 1] < 1e-6:
         q = np.concatenate([q[:1], q[:0:-1]])
     q = [p for p in q if p[1] > 1e-6 or p[0] < 0]
-    if not K.close():                                                 # every second place is enough from a little way off
-        q = [p for i, p in enumerate(q) if i < 2 or i > len(q) - 2 or i % 2 == 0]
     t = .004
-    inn = [(z + (t if i == 0 else 0), max(r - t, 0)) for i, (z, r) in enumerate(q) if i % 3 == 0 or i > len(q) - 2]
+    inn = [(z + (t if i == 0 else 0), max(r - t, 0)) for i, (z, r) in enumerate(q) if i % 2 == 0 or i > len(q) - 2]
     out = [P.spun("DRUM", "body", [(r, z) for z, r in q] + [(r, z) for z, r in inn[::-1]], (0, 0, 0), (0, 0, 1), n)]
     m, z1 = pts[-1][1], pts[-1][0]
     w = np.arange(pick(10, 5, 4)) * 2 * math.pi / pick(10, 5, 4)
@@ -203,11 +201,11 @@ def rig(v, base) -> Rig:
     f = {k: getattr(v, k) for k in ASKS}
     lean = MOVES[0].rest
     nodes = [Node("yoke", "Drum's yoke with hand wheel", base, at, "x", lambda p, q: p["drum_tip"]), Node("drum", "Drum", "yoke", at, "z", lambda p, q: p["drum_spin"])]
-    puts = [Put("site_yoke", f, "yoke", at), Put("site_drum", f, "drum", at)]
+    puts = [Put("site_yoke", f, "yoke", at), Put("site_drum", f, "drum", at, "weight")]
     if v.fill == "full":
         puts.append(Put("site_fill", {"deck": v.deck, "width": v.width, "n": v.n, "bend": lean}, "yoke", at, "thing"))
     top = 1.60 * a.R + .008
-    return Rig(MOVES, nodes, puts, marks=[("yoke", (a.mid, s * (.62 * a.R + .008), a.z + top)) for s in BOTH] + [("yoke", (-2 * a.half - .13, 0.0, a.z)), ("yoke", (.042 + dict(v.n)["box"], 0.0, a.z))])
+    return Rig(MOVES, nodes, puts, marks=[("yoke", (a.mid, s * (.60 * a.R + .008), a.z + top)) for s in BOTH] + [("yoke", (-2 * a.half - .13, 0.0, a.z)), ("yoke", (.042 + dict(v.n)["box"], 0.0, a.z))])
 
 
 FILL = (Field("fill", "Concrete in the drum", (Option("none", "Empty", 2), Option("full", "Filled", 1))),)

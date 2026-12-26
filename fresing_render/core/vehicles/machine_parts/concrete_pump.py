@@ -84,11 +84,11 @@ def body(v):
     top = v.top
     b.add(P.drum("EXHAUST FOOT", "blackpaint", re * 1.9, -.002, .014, (xe, ye, z1), (0, 0, 1), .003, pick(28, 10, 6)), P.drum("SILENCER", "steel", re * 1.45, .05, .05 + .42 * (top - z1), (xe, ye, z1), (0, 0, 1), .014, pick(30, 11, 6)),
           tube("EXHAUST", "steel", K.through([(xe, ye, z1), (xe, ye, top - .16), (xe - .03, ye, top - .07), (xe - .09, ye, top - .025)], pick(.02, .06, .2)), re, pick(20, 8, 5)))
-    b.add(P.drum("AIR INTAKE", "blackpaint", re * 1.2, 0, .13, (xe + .30, ye, z1 - .003), (0, 0, 1), .003, pick(20, 8, 5)), P.spun("AIR INTAKE", "blackpaint", [(0, .10), (re * 2.6, .10), (re * 2.7, .13), (re * 2.0, .20), (0, .215)], (xe + .30, ye, z1), (0, 0, 1), pick(32, 11, 6)))
+    b.add(P.drum("AIR INTAKE", "blackpaint", re * 1.2, 0, .13, (xe + .30, ye, z1 - .003), (0, 0, 1), .003, pick(20, 8, 5)), P.spun("AIR INTAKE", "blackpaint", [(0, .10), (re * 2.6, .10), (re * 2.7, .13), (re * 2.0, .20), (0, .215)], (xe + .30, ye, z1), (0, 0, 1), pick(32, 14, 6), 16))
     b.add(*P.eye((x0 + x1) / 2 - .1, 0, z1 + .070, .085, .022, .028, mat="signal"), P.box("LIFTING PLATE", "blackpaint", (x0 + x1) / 2 - .18, (x0 + x1) / 2 - .02, -.09, .09, z1 - .002, z1 + .008, .001))
     # ---- in its rear wall the panel, on the left a box for tools, on the right the tank for water
     zp = z1 - .42
-    b.add(P.box("PANEL BOX", "blackpaint", x0 - .10, x0 + .002, -.04, w - .10, zp - .17, zp + .17, .012), *P.panel((x0 - .101, (w - .14) / 2, zp), (-1, 0, 0), w - .19, .28, 3))
+    b.add(P.box("PANEL BOX", "blackpaint", x0 - .10, x0 + .002, -.04, w - .10, zp - .17, zp + .17, .005), *P.panel((x0 - .101, (w - .14) / 2, zp), (-1, 0, 0), w - .19, .28, 3))
     b.add(*few(*P.sign("warn", .10, (x0 - .001, -w * .55, zp + .05), (-1, 0, 0))))
     # ---- behind the hood: the water box over the pistons' rods, the hydraulic cylinders into the hood, the concrete cylinders to the hopper
     bx0, bx1 = a.box
@@ -131,7 +131,7 @@ def profile(a, grow=0.0) -> list:
     """The hopper from the side: a trough below, its walls leaning out."""
     g = grow
     x0, x1, z0, zt = a.x0, a.x1, a.zp - .235 * a.k, a.top
-    return [(x0 + .10 * a.k, z0 + g), (x1 - .10 * a.k, z0 + g), (x1 - g, z0 + .17 * a.k), (x1 - g, a.zp + .24 * a.k), (a.out[1] - g, zt - .13 * a.k), (a.out[1] - g, zt), (a.out[0] + g, zt), (a.out[0] + g, zt - .13 * a.k), (x0 + g, a.zp + .24 * a.k), (x0 + g, z0 + .17 * a.k)]
+    return [(x0 + g, z0 + g), (x1 - g, z0 + g), (x1 - g, a.zp + .24 * a.k), (a.out[1] - g, zt - .13 * a.k), (a.out[1] - g, zt), (a.out[0] + g, zt), (a.out[0] + g, zt - .13 * a.k), (x0 + g, a.zp + .24 * a.k)]
 
 
 @drawn
@@ -141,12 +141,12 @@ def hopper(v):
     k, w, zt = a.k, a.half, a.top
     m = "body"
     if not X.near():
-        b.add(X.slab("HOPPER", m, [profile(a)[i] for i in (0, 1, 3, 4, 5, 6, 7, 8)], SIDE, -a.out[2], a.out[2], 0))
+        b.add(X.slab("HOPPER", m, profile(a), SIDE, -a.out[2], a.out[2], 0))
         b.add(tube("DELIVERY PIPE", "chassis", [(a.x0, 0, a.zp), (v.rear, 0, a.zp)], a.pipe, 6))
         return b.done()
     t = .008
     n = pick(8, 3, 1)
-    rr = [.12 * k, .12 * k, .10 * k, .03, .02, .001, .001, .02, .03, .10 * k]
+    rr = [.19 * k, .19 * k, .03, .02, .001, .001, .02, .03]
     # its width grows with the height: two planes cut the block
     zl = a.zp + .24 * k
     side = lambda g: [(-w + g, a.zp - .3 * k), (w - g, a.zp - .3 * k), (w - g, zl), (a.out[2] - g, zt - .13 * k), (a.out[2] - g, zt + .01), (-a.out[2] + g, zt + .01), (-a.out[2] + g, zt - .13 * k), (-w + g, zl)]      # noqa: E731
@@ -207,7 +207,7 @@ def filled(a) -> tuple:
 def fill(v):
     """Fresh concrete, its top at 0, not quite level."""
     x, y, k = v.long, v.wide, v.wide / .55
-    out = [X.slab("CONCRETE", "concrete", P.rect(-x, x, -y, y, .01, 1), TOP, -.03, 0, 0)]
+    out = [X.slab("CONCRETE", "concrete", P.rect(-x, x, -y, y, .01, 1), TOP, -.011, 0, 0)]
     for i in range(9) if K.close() else ():
         a = i * 2.4
         out.append(P.spun("CONCRETE", "concrete", [(0, -.004), (.11 + .02 * (i % 3), -.004), (.06, .012 + .003 * (i % 4)), (0, .017)], ((.06 + .018 * i) * k * math.cos(a), (.10 + .035 * i) * k * math.sin(a), 0), (0, 0, 1), 18, 60))
@@ -342,7 +342,7 @@ def beside(v):
             out += [P.drum("RUBBER MOUNT", "rubber", .030, .058, .088, (x_, q * yr, zf), (0, 0, 1), .004, pick(16, 6, 4)), X.slab("ENGINE FOOT", "blackpaint", [(q * (yr + .03), zf + .086), (q * (yr + .03), zf + .098), (q * .13 * s, zc - .02 * s), (q * .13 * s, zc - .12 * s), (q * (yr - .03), zf + .086)], FRONT, x_ - .035, x_ + .035, 0)]
     zt = min(zc + .62 * s, v.deck - .16 - .10 * s)
     out += [P.drum("AIR FILTER", "plastic", .10 * s, 0, .36 * s, (xe - .42 * s, -.18 * s, zt), (1, 0, 0), .012, pick(28, 10, 6)), P.box("FILTER BRACKET", "blackpaint", xe - .28 * s, xe - .20 * s, -.22 * s, -.14 * s, zc + .16 * s, zt - .09 * s, 0),
-            tube("AIR PIPE", "hose", K.through([(xe - .07 * s, -.18 * s, zt), (xe + .06 * s, -.16 * s, zt), (xe + .26 * L, .10 * s, zc + .49 * s), (xe + .42 * L + .11 * s, .19 * s, zc + .43 * s)], pick(.03, .1, .3)), .036 * s, pick(14, 6, 4)), P.box("FILTER BRACKET", "blackpaint", xe - .30 * s, xe + .04 * s, -.20 * s, -.12 * s, zc + .10 * s, zc + .17 * s, 0)]
+            tube("AIR PIPE", "hose", K.through([(xe - .07 * s, -.18 * s, zt), (xe + .06 * s, -.16 * s, zt), (xe + .26 * L, .10 * s, zc + .49 * s), (xe + .42 * L + .11 * s, .19 * s, zc + .43 * s)], pick(.02, .055, .3)), .036 * s, pick(14, 6, 4)), P.box("FILTER BRACKET", "blackpaint", xe - .30 * s, xe + .04 * s, -.20 * s, -.12 * s, zc + .10 * s, zc + .17 * s, 0)]
     return Model(X.flat(out))
 
 
@@ -395,7 +395,7 @@ def sleeve(v):
     out = [solid("FOOT SLEEVE", "chassis", prism(cross(o) - cross(P.rect(-r + .006, r - .006, -r + .006, r - .006, .004, 1)), TOP, -dn, up), 32) if X.near() else P.box("FOOT SLEEVE", "chassis", -r, r, -r, r, -dn, up, 0)]
     out.append(P.box("FOOT BRACKET", "chassis", -.055, .055, -v.long, -r + .002, -.095, -.010, pick(.004, 0, 0)))
     if X.near():
-        out += [P.box("CRANK HEAD", "castiron", -r - .006, r + .006, -r - .006, r + .006, up - .006, up + .05, pick(.010, 0, 0)), P.drum("CRANK", "zinc", .012, 0, .035, (0, r + .004, up + .022), (0, 1, 0), .001, pick(12, 6, 4)), tube("CRANK", "zinc", bent([(0, r + .036, up + .022), (.15, r + .036, up + .022), (.15, r + .12, up + .022)], .02, pick(5, 1, 1)), .008, pick(10, 5, 4)), P.drum("CRANK GRIP", "plastic", .016, r + .05, r + .15, (.15, 0, up + .022), (0, 1, 0), .004, pick(14, 6, 4))]
+        out += [P.box("CRANK HEAD", "castiron", -r - .006, r + .006, -r - .006, r + .006, up - .006, up + .05, pick(.010, 0, 0)), P.drum("CRANK", "zinc", .012, 0, .035, (0, r + .004, up + .022), (0, 1, 0), .001, pick(12, 6, 4)), tube("CRANK", "zinc", bent([(0, r + .036, up + .022), (.15, r + .036, up + .022), (.15, r + .12, up + .022)], .02, pick(6, 5, 1)), .008, pick(10, 5, 4)), P.drum("CRANK GRIP", "plastic", .016, r + .05, r + .15, (.15, 0, up + .022), (0, 1, 0), .004, pick(14, 6, 4))]
         out += few(P.box("REFLECTOR STRIP", "reflex_amber", -.028, .028, r - .001, r + .002, .10, .26, 0))
     return Model(X.flat(out))
 

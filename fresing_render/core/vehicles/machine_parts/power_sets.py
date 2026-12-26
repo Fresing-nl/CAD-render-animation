@@ -203,7 +203,7 @@ def genset(v):
         out += [P.drum("AIR FILTER", "blackpaint", ft + .006, .09 * s, .11 * s, (xa - la * .30 - .36 * s, -.20 * s, zt), (1, 0, 0), .003, 28), tube("AIR PIPE", "hose", K.through([(xa - la * .30 - .01, -.20 * s, zt), (xa + .02, -.19 * s, zt + .005), (xe + .14 * L, -.02, zt), (xe + .26 * L, .13 * s, zc + .47 * s), (xe + .42 * L + .11 * s, .22 * s, zc + .43 * s)], .03), .036 * s, 14)]
     out.append(P.box("FILTER BRACKET", "blackpaint", xa - la * .5 - .02, xa - la * .5 + .02, -.24 * s, -.16 * s, zc + ra * 1.33, zt - ft + .01, 0))
     xh = xe + .42 * L
-    out.append(tube("EXHAUST PIPE", "steel", K.through([(xh - .10 * s, .22 * s, zc + .43 * s), (xh - .16 * s, .23 * s, zc + .47 * s), (xh - .10 * s, .24 * s, zt + .06 * s), (xc - .06, .24 * s, zt + .06 * s)], pick(.03, .1, .3)), .028 * s, pick(14, 6, 4)))
+    out.append(tube("EXHAUST PIPE", "steel", K.through([(xh - .10 * s, .22 * s, zc + .43 * s), (xh - .16 * s, .23 * s, zc + .47 * s), (xh - .10 * s, .24 * s, zt + .06 * s), (xc - .06, .24 * s, zt + .06 * s)], pick(.02, .055, .3)), .028 * s, pick(14, 6, 4)))
     out += P.battery(x0 + .05 - .19, -.02, zf, 1.0) if x0 - .30 > v.rear + .13 else []
     if K.close():
         out += [tube("CABLE", "hose", K.through([(xa - la * .7, y, zc + ra * 1.1), (xa - la - .02, y * 1.1, zc + ra * .8), (v.rear + .13, y * 1.2, zc + ra * .55)], .03), .014, 10) for y in np.linspace(-.12, .12, 4) * s]

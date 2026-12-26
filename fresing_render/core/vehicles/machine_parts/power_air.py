@@ -56,7 +56,7 @@ def base(v):
     c = X.Curve(pts, .10, TOP, zu, zs - .004, (.03, .006))
     M = M - prism(cross(rounded([(x0 + T, -w + T), (x1 - T, -w + T), (x1 - T, w - T), (x0 + T, w - T)], .08, pick(5, 3, 1))), TOP, zu + .02, zs + .1)
     yi = w - .125 - v.tyre_w * .35
-    arch = cross(np.concatenate([K.arc(0, zh, R, 0, 180, pick(40, 16, 6)), [(-R, zu - .1), (R, zu - .1)]]))
+    arch = cross(np.concatenate([K.arc(0, zh, R, 0, 180, pick(40, 28, 6)), [(-R, zu - .1), (R, zu - .1)]]))
     for s in BOTH:
         M = M - prism(arch, SIDE, *sorted((s * yi, s * (w + .1))))
         b.add(solid("WHEEL ARCH", "plastic", prism(arch.offset(.012, P.ROUND, 2.0, 40) - arch, SIDE, *sorted((s * (yi - .002), s * (w - .002)))) ^ prism(cross(P.rect(-1, 1, zu + .004, zs - .008, 0, 1)), SIDE, -w, w), 40))
@@ -130,7 +130,7 @@ def beside(v):
             a = 2 * math.pi * i / 10
             out += X.screw((xa - .015, .212 * s * math.cos(a), zc + .212 * s * math.sin(a)), (-1, 0, 0), .010, washer=False)
     xi = xa - long * .55
-    out += [P.drum("INLET VALVE", "alu", .070 * k, -.01, .075 * k, (xi, 0, zc + .105 * k), (0, 0, 1), .008, n), tube("AIR PIPE", "hose", K.through([(xi, 0, zc + .16 * k), (xi, -.01, zc + .25 * k), (xi + .04, -.09 * k, zc + .315 * k), (xi + .14, -.12 * k, zc + .32 * k)], pick(.025, .08, .3)), .042 * k, pick(14, 6, 4)),
+    out += [P.drum("INLET VALVE", "alu", .070 * k, -.01, .075 * k, (xi, 0, zc + .105 * k), (0, 0, 1), .008, n), tube("AIR PIPE", "hose", K.through([(xi, 0, zc + .16 * k), (xi, -.01, zc + .25 * k), (xi + .04, -.09 * k, zc + .315 * k), (xi + .14, -.12 * k, zc + .32 * k)], pick(.025, .045, .3)), .042 * k, pick(14, 6, 4)),
             P.drum("AIR FILTER", "plastic", .085 * k, 0, .26 * k, (xi + .13, -.12 * k, zc + .32 * k), (1, 0, 0), .010, n), P.box("FILTER BRACKET", "blackpaint", xi + .19, xi + .23, -.15 * k, -.09 * k, zc + .20 * s, zc + .245 * k, 0)]
     # ---- the vessel the oil settles in, standing on the right, its lid with bolts, the safety valve, the gauge
     xv, yv, rv, hv = xa - long - .115 * k, -.17 * k, .115 * k, .46 * k
@@ -178,7 +178,7 @@ def spring(v) -> tuple:
 def outline(v) -> list:
     x0, x1, zs, z1 = v.rear, v.nose, v.floor, v.deck
     h = z1 - zs
-    return [(x0 + .004, zs - .12), (x1 - .004, zs - .12), (x1 - .004, zs + .10), (x1 - .16 * h, z1 - .02), (x0 + .30 * h, z1), (x0 + .02, z1 - .16 * h), (x0 + .004, zs + .10)]
+    return [(x0 + .004, zs - .12), (x1 - .004, zs - .12), (x1 - .004, zs + .10), (x1 - .16 * h, z1 - .02), (x0 + .025, z1), (x0 + .004, zs + .10)]
 
 
 def lid(v, base_) -> Rig:
@@ -195,7 +195,7 @@ def hood(v):
     x0, x1, zs, z1, w = v.rear, v.nose, v.floor, v.deck, v.width / 2
     n_ = dict(v.n)
     o, h = outline(v), z1 - zs
-    rr = [.01, .01, .30, .22 * h, .8 * h, .12 * h, .20]
+    rr = [.01, .01, .30, .22 * h, .34 * h, .20]
     if not X.near():
         M = Model([X.slab("HOOD", "body", [(x0, zs), (x1, zs), (x1 - .01, zs + .1), (x1 - .2 * h, z1), (x0 + .2 * h, z1), (x0, z1 - .2 * h)], SIDE, -w, w, 0), rbox("LOUVRE", "dark", (.45, 2 * w + .004, .16), ((x0 + x1) / 2 + .2, 0, zs + .20), 0, 0)])
         return M
