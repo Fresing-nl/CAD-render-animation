@@ -67,7 +67,7 @@ def plan_old(g) -> Plan:
                 solids=((rear, .08, half, under, deck, False), (xj - .03, -.2, half - .07, deck, g.top, False), (bottle[0] - .16, bottle[0] + .16, .40, zt, zt + .35, False)))
 
 
-GREEN, BLUE, YELLOW, ORANGE, GREY, RED, OLDYELLOW, OLDBLUE = (dict(scheme="one", c1=c) for c in ("RAL 6018", "RAL 5010", "RAL 1028", "RAL 2004", "RAL 7004", "RAL 3002", "RAL 1006", "RAL 5009"))
+GREEN, BLUE, YELLOW, ORANGE, GREY, RED, OLDYELLOW, OLDBLUE = (dict(scheme="one", c1=c) for c in ("RAL 6018", "RAL 5010", "RAL 1028", "RAL 2004", "RAL 7031", "RAL 3002", "RAL 1006", "RAL 5009"))
 PLACES, TOOLS = ("truck_guard", "truck_cab"), ("forks",)
 MODULES = (
     Machine("truck_e3", "Electric forklift, three wheels", None, kind=("forklift", "Forklift"), offered=False, sizes=E3, plan=plan_of(E3, True), steers=("rear",), tyres=("solid",),
