@@ -202,7 +202,7 @@ def tail_(m, v, flat):
         eye(m, X + .62 if not flat else X + .50, s * (W - .62), z1 - .006, 1.7, w)
         for x in (q.cw1 - .20,):
             eye(m, x, s * (W - .62), z1 - .006, 1.7, w)
-    m.add(turned("TOW PIN", "zinc", [(0, 0), (.030, 0), (.030, .32), (.020, .35), (0, .35)], 22).moved(L.UP, (X + .10, 0, zp - .30)), tube("TOW PIN GRIP", "zinc", bent([(X + .10, -.05, zp + .035), (X + .10, -.05, zp + .080), (X + .10, .05, zp + .080), (X + .10, .05, zp + .035)], .02, 4), .009, 10))
+    m.add(turned("TOW PIN", "zinc", [(0, 0), (.030, 0), (.030, .32), (.020, .35), (0, .35)], 22).moved(L.UP, (X + .10, 0, zp - .30)), tube("TOW PIN GRIP", "zinc", bent([(X + .10, -.015, zp + .032), (X + .10, -.05, zp + .032), (X + .10, -.05, zp + .080), (X + .10, .05, zp + .080), (X + .10, .05, zp + .032), (X + .10, .015, zp + .032)], .018, 4), .009, 10))
     name_back(m, f, "%d t" % round(v.lifts), .12, X, zl + .005, up=.0008)
     if not flat:
         for s in L.BOTH:
@@ -237,7 +237,7 @@ def engine(m, v):
     if m.near:
         m.add(tube("CROSS TUBE", "greypaint", [(-R * .72, -yb - .01, d - .32), (-R * .72, yb + .01, d - .32)], .065, 22), rbox("VALVE BLOCK", "zinc", (.16, .46, .20), (-R - .008, -.04, zv), .012, 2),
               *(tube("HOSE", "hose", [(-R, y, zv), (-R + .22, y, zv + .02), (-R * .3, y * .8, min(R + .42, zv - .10)), (n - .20, y * .7, R + .34)], .013, 8, spline=4) for y in (-.20, -.13, -.06, .01, .08, .15)))
-    drive_axle(m, R, q.inner + .02, k)
+    drive_axle(m, R, q.inner + .02, k, q.W, v.tyre_w, True)
     steer_axle(m, v, k, v.rear_r * .985 + q.arch)
     if m.near:
         z = q.hood - .08

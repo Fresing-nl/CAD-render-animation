@@ -67,11 +67,15 @@ def rail(m, pts, r=.017, feet=(), mat="blackpaint", bend=.07):
             m.add(L.laid(slab("RAIL FOOT", mat, rect(-.034, -.034, .034, .034, .010, 3 if m.close else 1), FLAT, 0, .008, .002), (F, at)), few([L.laid(q, (F, at)) for a in (-.022, .022) for q in bolt((a, 0, .008), (0, 0, 1), .008)]))
 
 
-def drive_axle(m, R, half, k):
+def drive_axle(m, R, half, k, W, w, twin):
     """The front axle: its housing with the differential, the brakes' drums at the wheels."""
     z = R * .985
     m.add(cast("DRIVE AXLE", "castiron", join(join(rod((0, -half + .06, z), (0, half - .06, z), .108 * k, .02), rod((-.20 * k, 0, z), (.08 * k, 0, z), .200 * k, .05), .05), ball_box((-.12 * k, -half + .10, z - .110 * k), (.085 * k, half - .10, z + .11 * k), .04), .03), .016, tol=3.0) if m.near else tube("DRIVE AXLE", "castiron", [(0, -half, z), (0, half, z)], .15 * k, 6))
+    b, n = w / 2, 28 if m.close else 14
+    end = W - b - (w + .03 if twin else 0) - b * (.48 if twin else .25)                 # to the web of the wheel's rim, or of the inner one's
     if m.near:
+        m.add(tube("AXLE PIN", "castiron", [(0, -(W - .7 * b), z), (0, W - .7 * b, z)], .095 * k, n))                   # (it carries the wheels: through both rims)
+        m.two(turned("BRAKE DRUM", "castiron", [(0, end), (.31 * R, end), (.33 * R, end - .010), (.33 * R, half + .030), (.30 * R, half + .012), (.20 * R, half + .004), (0, half + .004)], n).moved(t=(0, 0, z)))
         m.add(few([bolt((.08 * k, .16 * k * math.cos(a), z + .16 * k * math.sin(a)), (1, 0, 0), .014) for a in np.linspace(0, 2 * math.pi, 10, endpoint=False)]))
 
 
@@ -379,7 +383,7 @@ def heavy_drive(m, v):
     q = lines(v)
     o, k = q.cab, min(q.R / .56, 1.15)
     frame(m, v, q)
-    drive_axle(m, q.R, q.inner + .02, k)
+    drive_axle(m, q.R, q.inner + .02, k, q.W, v.tyre_w, True)
     steer_axle(m, v, min(k, 1.1), v.rear_r * .985 + q.arch)
     if m.near:
         stack(m, o.x0 - .10, -o.half - .13, q.hood - .30, v.top + .02)

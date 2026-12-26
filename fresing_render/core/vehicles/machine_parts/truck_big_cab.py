@@ -15,7 +15,7 @@ from . import truck_big_skin as B
 from . import truck_small_hidden as H
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cross, ext, few, grown, m3, rbox, rect, revolve, soft, tube, turned, unit
 
-MOST = {"body": (31500, 7200, 850), "weight": (25500, 4500, 450), "cab": (30000, 7000, 850), "drive": (7000, 1900, 150), "wheel": (7300, 1750, 110),
+MOST = {"body": (31500, 6900, 850), "weight": (25500, 4200, 450), "cab": (30000, 6600, 850), "drive": (7000, 1900, 150), "wheel": (7300, 1750, 110),
         "tyre": (3000, 700, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
 
 ROUND = ("RIM", "LOCK RING", "HUB", "WHEEL NUT")                                 # … and a thinned rim is no longer round

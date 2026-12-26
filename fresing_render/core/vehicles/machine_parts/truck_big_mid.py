@@ -214,7 +214,7 @@ def mid_drive(m, v):
     m.add(slab("FRAME WALL", "greypaint", rect(-R * .60 - .10, R * .6, -R * .55 - .10, dict(v.n)["tz"] - .16, 0, 1), SIDE, -b - .01, b + .01, .003), rbox("FRAME", "chassis", (q.step1 - q.split + .2, 2 * b + .02, .40), ((q.step1 + q.split) / 2, 0, v.under + .28), .02, 1))
     if m.near:
         m.add(*(tube("HOSE", "hose", [(-R * .54, y, R + .20), (-R * .3, y, R + .22), (n - .10, y * .8, R + .10)], .010, 8, spline=4) for y in (-.12, -.07, -.02, .03, .08)))
-    drive_axle(m, R, q.inner + .02, k)
+    drive_axle(m, R, q.inner + .02, k, q.W, v.tyre_w, v.run == "big_twin")
     steer_axle(m, v, k, v.rear_r * .985 + q.arch)
     if m.near:
         stack(m, q.x0 - .10, -q.half + .02, q.zs - .03, v.top + .06, .040)
