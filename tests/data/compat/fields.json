@@ -23880,6 +23880,12 @@
    ],
    "kind": "derived"
   },
+  "fr_written": {
+   "files": [
+    "blender/mesh_same.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ws_age": {
    "files": [
     "blender/maker_looks.py",
