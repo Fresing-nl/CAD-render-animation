@@ -5,6 +5,52 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.680 – 26 Dec 2026 – Twenty semi-trailers for trucks and yards (0836d1) · Clashes are seen before the render (0852h) · Render on your own server: the groundwork (0878a)
+
+### Twenty semi-trailers for trucks and yards (task 0836d1)
+
+- Two designs of each of ten kinds: curtain side, box, refrigerated, flat bed, container (20, 40 or 45 ft), tipper, tank, low loader, extendable, and heavy modules with many axles. All twenty you picked.
+- Sizes follow real trailers. Lamps, marker lights and number plates are where the road rules want them. Landing legs stand down when the trailer is parked alone.
+- Ready to move: legs, tipping bodies, a tailgate, ramps, rear doors, a side door, a tail lift and turning beams are parts of their own, each on its hinge.
+- There is no button yet: the page to add vehicles comes with a later update.
+
+### Clashes are seen before the render (task 0852h)
+
+- **Render animation**, **Start queue**, **Start now** and **Start later** check the film for clashes first when it was not checked since you last changed it. You see how far the check is, with **Render without the check** beside it.
+- No clash: the render starts by itself. Clashes: the app asks – "3 clashes, worst 38 mm: TOOL in WORKPIECE" – with **Look** and **Render anyway**. **Look** opens the list on the deepest clash and goes to that moment.
+- On a big model, when the check takes longer than about a minute: **Render now, check beside** starts the render at once, and the check tells you afterwards.
+- Clashes you accepted are not asked about again until something changes. Turntables, pictures, a Quick look and a Time test never ask.
+
+### Render on your own server: the groundwork (task 0878a)
+
+- Nothing changes on your PC yet: the page to set up a server comes in the next part. Until then nothing of this runs and
+  nothing is sent anywhere.
+- What is in place: the render queue can hand a project to a render server of your own (a computer with one or more graphics
+  cards in your own network). Its cards share a film frame by frame, every finished frame comes back to your PC at once, and
+  your PC can finish what the server began.
+- **PC check, Heavy:** one test left its crane in the project for the tests after it. Its picture times come out lower from now on; that is the test, not your PC.
+
+## 0.2.679 – 26 Dec 2026 – Hide, Show and the first click answer sooner on big models (task 0875b)
+
+- **Hide selected**: the picture changes at once on a big model (25,000 parts: 0.3 s, was 1.9 s, on a machine without a
+  graphics card). The rest of the work, which only makes later dragging quicker, waits until your mouse has rested for a
+  second; the app then holds once for a moment (about 2 s on that model). In between everything works as always: a click, a
+  drag, Ctrl+Z, a save, a render.
+- **Show all, Show only selected** and back: about a third quicker on a big model; Show all right after a Hide four times as
+  quick.
+- **A project just opened**: the app gets ready for your first click while the mouse rests, so that click answers in about
+  half the time.
+- After a part moved, the highlight under the mouse is ready again sooner: only the parts that moved are measured again.
+
+## 0.2.678 – 25 Dec 2026 – The newer workshop looks on the 3D page (task 0881c)
+
+- The workshop looks added in 0.2.647 (coloured and perforated panels, standing seam, larch, plaster, painted brick,
+  cast concrete, the new roofs and floors, timber doors) now keep their real size on the web 3D page. Before, they
+  showed as a small square repeated over and over.
+- Looks with random shades or clouds (three-shade panels, painted brick, green roof) keep their colours and sizes;
+  the single shades and patches can sit in other places than in the app.
+- A page with these looks is larger.
+
 ## 0.2.677 – 25 Dec 2026 – One part again and Split name every copy's work (0881a) · Describe the looks reads refusals, names and steel better (0881b) · Paste keeps the own materials of every paint scheme (0881d)
 
 ### One part again and Split name every copy's work (task 0881a)
