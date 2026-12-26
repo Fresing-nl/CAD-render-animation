@@ -230,6 +230,37 @@ Then merge `main`, `[full run]`, report, queue. No new pictures for his OK.
 Six designs, for example: long distance of today with a rounded nose · long distance of ten years ago, squarer · distribution truck, low and narrow with large side windows · building-site truck, high, steel bumper, small lamps behind grids · electric truck with a closed face · an old working truck. Per design the cabs that fit it (day, sleeper, high roof, crew). Chassis 4×2, 6×2 with lifting axle, 6×4, 8×4; side guards, tanks, spare wheel, mudguards. Extras: roof bar with lamps, beacon, sun visor, air deflector, tool boxes.
 **Close by it must hold at 5 m:** door joints, steps, handles, wipers, mirrors with arms, lamps with depth, a cab one can look into by day.
 
+## Round 1 – 0836c1, the choice sheet (24 Dec 2026)
+
+**Six designs, page `tasks/0836_page/c1/index.html`** (numbers, a tick and a remark per design, Copy bar). All from the same three cameras in the same light, in grey and in a colour that fits.
+
+| No. | Design (file `designs/…`) | What makes it another truck |
+| --- | --- | --- |
+| 1 | Long distance, round nose (`truck_long_round`) | of today: longer round nose, low screen in one sweep, slim lamps in the corners, two mouths, closed sides, air deflectors behind the cab |
+| 2 | Long distance, square front (`truck_long_square`) | ten to twenty years old: tall flat face with four louvres, square lamps in a grey bumper, big visor, deflector and horns on the roof, bare tanks, a sleeper window |
+| 3 | Town and region, low cab (`truck_town`) | 12 t, low and 2.28 m narrow, deep side windows with a kerb window, small wheels, lamps in one black band; here with a plain box (0836c2 makes the bodies) |
+| 4 | Building site, 6 x 4 (`truck_site`) | high and angular, steel bumper in three pieces, small lamps behind bars, square wheel arches, coarse tyres, upright exhaust and air intake, beacons |
+| 5 | Electric, closed face (`truck_electric`) | no grille: one line of light, screen and pillars one black visor, cameras for mirrors, smooth battery covers, lids on the wheels |
+| 6 | Old, with a short bonnet (`truck_old_bonnet`) | 1960s and 70s: bonnet between two round wings, round lamps, upright chrome grille, small cab, drum tank, tube mirrors |
+
+**Sizes from real ones** (mm; read from the makers' data sheets, no drawing or picture of them is in this repository):
+
+| No. | Front overhang · axle to back of cab · wheelbase | Width · height | Source |
+| --- | --- | --- | --- |
+| 1 | 1,535 · 855 · 3,800 | 2,500 · 3,720 | 0826's table of today's tractors + the longer nose the EU allows; the nose's length is our choice |
+| 2 | 1,360 · 875 · 3,600 | 2,490 · 3,290 without the deflector | 0826's table |
+| 3 | 1,330 (real 1,320) · 495 (502) · 4,400 | 2,260 (2,282) · 2,675 (2,695) | `https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fl42r512l_gbr_eng.pdf`, day cab `…/FactSheet/FL-DAY2_Eng_03_337547153.pdf` |
+| 4 | 1,505 (1,520) · 575 (583) · 3,400 + 1,370 | 2,480 (2,500) · 3,070 (3,117) | `https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fmx64t3a_gbr_eng.pdf` |
+| 5 | 1,375 (1,365) · 1,000 (1,007) · 3,950 | 2,480 (2,500) · 2,990 (2,990) | `https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fm42te_gbr_eng.pdf` |
+| 6 | 1,250 · 1,715 · 3,600 | 2,370 · 2,655 | only the wheelbase (sellers' lists); **no measured sheet found, the rest is judged by eye** |
+
+**What there is now:** `core/vehicles/truck_kit.py` (a cab from a few curves, windows one looks through, steps, lamps, mirrors, the inside, a chassis with any axles, five wheel styles) and the six designs. Clearer window
+glass (`pane`) and a lighter inside, so one sees seats and steering wheel by day. 59,000 – 60,000 triangles near, within the limits for light and far; lamps at the places R48 asks for; the driver's door opens (all in `tests/test_vehicles_core.py`).
+
+**Still plain, for round 2:** each design has one cab and one chassis; day / sleeper / high / crew cabs, 6x2 with lifting axle, 8x4, spare wheel, roof bar and tool boxes come with the ones he takes. The rear lamps are nearly the same on 1, 2 and 5.
+
+---
+
 # 0836c2 – Truck bodies
 
 > **Replaced by 0883g, h, i (bodies) and 0883j (cranes)**, 25 Dec 2026.
@@ -243,9 +274,23 @@ Box with tail lift · curtain side · refrigerated · flat bed and drop side · 
 > **His picks, 25 Dec 2026: all twenty.** He also wants more kinds, free sizes, steering, moves, a randomizer and own set-ups: that is `tasks/0884-trailers-you-put-together.md`, not this task.
 > **Round 2 is therefore short:** the twenty go in as they are (`offered=True`), moving parts named with their hinge, tests, `changes/0836d1.md`, `[full run]`, report, queue. **Soon: 0883a and 0884a build on it.** Not here any more: hoses, "Put a machine on it", moves in the app, close-up pictures, tour stop, guide (0884c, d, j, k, m). No new pictures for his OK.
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (25 Dec) · **Branch:** `claude/dreamy-pasteur-ejw2ug` · **Area:** new `core/vehicles/trailers.py`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec) · **Branch:** `claude/dreamy-pasteur-ejw2ug` · **Area:** `core/vehicles/semis.py`, `trailer_parts.py`, `trailer_bodies.py`, `designs/semi_*.py` (a file `trailers.py` would hide `vehicles.trailers()`)
 
 Curtain side, box, refrigerated, flat bed, container (20 / 40 / 45 ft), tipper, tank, low loader with ramps, extendable for long parts, modular with many axles for heavy loads. Landing legs down when parked alone; hoses between truck and trailer hang and turn with it. **Put a machine on it:** the bed's height and place are known, so the user's model can be set on it.
+
+**Report** (done 25 Dec 2026)
+
+- **What is there:** twenty semi-trailers, two of each of ten kinds, one file each (`designs/semi_*.py`); kinds and choices in `semis.py`, tools in `trailer_parts.py` and
+  `trailer_bodies.py`; choice sheet `tasks/0836_page/d1/index.html`. A file `trailers.py` would hide the function `vehicles.trailers()`, so it is `semis.py`.
+- **Exactly as picked:** all 98 states (every design, every choice, near and light) compared with the choice sheet's code: the same points.
+- **Moving parts with their hinge:** landing legs, tipping body, tailgate, rear doors (seven designs), side door, tail lift, ramps, the pole trailer's two turning beams, every
+  wheel. Table for 0883a, 0884a and j in `tasks/0836/VEHICLE-API.md`. New for all vehicles: a part on another moving part (`Door.on`), `Kind.pose`.
+- **Not parts of their own yet:** rams of tipper and ramps, curtains, container doors, pulling out. Steering axles are only marked.
+- **Sizes:** `tasks/0836/REF-d1.md`. Smooth box, deep bed and heavy modules compared with the makers' own sheets, most others from search results, some estimated (named there).
+- **Tests:** `tests/test_trailers.py` (every design in every state: triangles, sizes, lamps and side markers by R48, king pin, legs, hinges; in parts = in one piece),
+  `test_vehicles.py` (a tipper in parts in Blender, its rig), three set-ups in `test_a_shape`. The two heavy ones are thinned from ~80,000 to 60,000 triangles.
+- **GitHub:** the `[full run]` 51799903438 green the first time (172 jobs, 15.9 min). Round 1's run 51687743638 had one red test, `test_backups_0706.py` "a newer autosave after a sudden stop"; it was green now, cause not looked for.
+- **Not looked at by a second AI or a subagent.** Opus · Medium was right.
 
 # 0836d2 – Drawbar trailers, and trailers behind cars and vans
 
