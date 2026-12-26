@@ -102,7 +102,7 @@ On wheels 7 – 22 t (twin tyres, blade and feet, axle that rocks, plates and la
 
 # 0908e – All the attachments
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (26 Dec) · **Starts from:** a's branch `claude/brave-darwin-9wmb4m` · **Area:** new files in `machine_tools/`, one per family; 0891h's files only where a tool of theirs must hang under a tiltrotator
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, green (26 Dec), waits for his OK · **Starts from:** a's branch `claude/brave-darwin-9wmb4m` · **Area:** new files in `machine_tools/`, one per family; 0891h's files only where a tool of theirs must hang under a tiltrotator
 
 1. Everything on p's list that 0891h does not have, by family: earth and trench · rock and demolition · forest and green · road, pipe and cable · foundations · water · handling. What turns, opens or cuts really moves, with its number.
 2. **Tiltrotators and couplers get their real look here,** three sizes, with hoses, gear housing and gripper cassette.
@@ -134,7 +134,11 @@ changing a tool by itself is 0908f · nothing shows in the app until his OK (`of
 
 **Pictures for his OK:** `tasks/0908_page/e/index.html` = https://claude.ai/artifact/DzYw7SKbq6PBvmER9C6cV7 (private).
 **Model:** Opus · High – right for this one (new shapes, 43 of them, that must not touch). Subagents: none; the checks go through every tool on every machine by the numbers.
-**GitHub runs:** RUNS
+**GitHub runs:** one `[full run]` (51879859284, commit f448a88), green after its failed pieces were run again: three pieces the first time (Blender stopped in `test_chips`' queued render, also seen in
+another task's run that night; one piece stopped at its 15 minutes on a slow machine; `test_render_server.py::test_both_cards_share_the_film_and_the_faster_does_more`), then only the last one, which **failed twice and passed the
+third time**. It passes here, and nothing it uses was changed: for the lead, that test looks as if it depends on how busy the machine is. `test_machine_tools.py` was cut in two (`_b`): it had grown past 5 minutes.
+
+**To land it:** his OK on the pictures, then 0891h and 0908a on `main`; then merge `main` once more, a run, and `--queue --task 0908e --no-version`.
 
 # 0908f – In the app: on the slope, walking, digging
 
