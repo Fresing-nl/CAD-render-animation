@@ -16,7 +16,7 @@ task 0914 · claude/clever-gauss-jxqgzv · f30915fd99d44c5fddb526ec0f87fde134a41
 
 ## On the train
 
-train 0.2.685 · train/0.2.685 · 911966be0a44766cd74ff1f0e577975207442e03 · tasks 0883a, 0904b, 0906a, 0851e, 0858b, 0807e · started 26 Dec 13:48
+train 0.2.685 · train/0.2.685 · 911966be0a44766cd74ff1f0e577975207442e03 · tasks 0883a, 0904b, 0906a, 0851e, 0858b, 0807e · started 26 Dec 13:48 · re-runs 1
 task 0883a · claude/gracious-mccarthy-qlbccp · f1296c5edaae5b9896567fcd2e91ed3a30745ffb · run 51809257946 · queued 26 Dec 13:02
 task 0904b · claude/ecstatic-turing-oohwwa · 33f34fdaae41b1f83f6bfd448b631e3961418df3 · run 51878775894 · no version · queued 26 Dec 13:04
 task 0906a · claude/happy-darwin-0kbajp · 5790a195183384065361d047b26d7c4f245e0e57 · run 51879065813 · no version · queued 26 Dec 13:05
