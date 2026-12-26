@@ -29,6 +29,7 @@ from . import live_made
 from .soil_look import material
 
 COLL = "FR live ground"
+FLOOR = "FR live ground floor"      # the bed's modifier: the ocean floor's look
 TAG = "fr_soil"                    # on the collection: its scene's name; on its objects: what each one is
 TILE_NAME = ".FR live ground"      # (a name with a dot stays out of Blender's lists)
 N = C.TILE + 1                     # points along a tile's side: the last one is the next tile's first
@@ -114,7 +115,7 @@ def _xyz(b, x, y, z):
     return c.outputs[0]
 
 
-def _tile_nodes(look: bool):
+def _tile_nodes(look: bool, floor: bool = False):
     def build(b):
         gi = b.new("NodeGroupInput", -900)
         uv = _named(b, "fr_uv", "FLOAT_VECTOR")
@@ -194,6 +195,14 @@ def _tile_nodes(look: bool):
             b.put(slot.inputs["Selection"], b.math("GREATER_THAN", _named(b, "fr_soil"), 0.01))
             slot.inputs["Material Index"].default_value = 1
             geo = slot.outputs[0]
+            if floor:                                                  # what is not dug has the ocean floor's patches and ripples
+                from . import ocean_floor
+                n = b.new("GeometryNodeGroup")
+                n.node_tree = ocean_floor._live_tile_group()
+                b.links.new(geo, n.inputs["Geometry"])
+                for name in ("Shift", "Wide", *ocean_floor._PLACE_INS):
+                    b.links.new(gi.outputs[name], n.inputs[name])
+                geo = n.outputs[0]
         b.links.new(geo, b.new("NodeGroupOutput").inputs[0])
     return build
 
@@ -278,7 +287,12 @@ def _level_nodes(b) -> None:
     _cut_nodes(b, put.outputs[0], gi)
 
 
-def tile_group(look: bool):
+def tile_group(look: bool, floor: bool = False):
+    if floor:
+        from . import ocean_floor
+        return _group("FR live ground on the ocean floor", (("Picture", "Image"), ("Shift", "Vector"), ("Wide", "Float"),
+                                                            *((n, "Float") for n in ocean_floor._PLACE_INS)),
+                      _tile_nodes(False, True))
     if look:
         return _group("FR live ground on a terrain", (("Picture", "Image"), ("Look", "Image")), _tile_nodes(True))
     return _group("FR live ground tile", (("Picture", "Image"),), _tile_nodes(False))
@@ -419,11 +433,28 @@ def _tile_mesh(me, cell: float) -> None:
     me[TAG] = float(cell)
 
 
+def _floor_of(seabed) -> dict:
+    """The numbers of the detailed ocean floor's look ({}: the seabed is a plain one, or there is none)."""
+    from . import ocean_floor
+    got = ocean_floor.values_of(seabed)
+    return {n: got[n] for n in ocean_floor._PLACE_INS} if got else {}
+
+
+def at_rest(ob):
+    """Where an object stands in the world, without what it follows (a seabed that slides under a ship)."""
+    M = ob.matrix_basis.copy()
+    while ob.parent is not None:
+        M = ob.parent.matrix_basis @ ob.matrix_parent_inverse @ M
+        ob = ob.parent
+    return M.translation
+
+
 class Pool:
     """The tile objects of a scene. ``of`` = tile -> object number; the numbers are the order they were made in."""
 
     def __init__(self, scene, cell: float, z0: float, kind: str, mats=(), seabed=None):
         self.seabed = seabed                       # (the seabed's object, when this is the seabed: not dug, it looks as that)
+        self.floor = _floor_of(seabed)
         self.scene, self.cell, self.z0 = scene, float(cell), float(z0)
         self.look = bool(mats)
         self.coll = home(scene)
@@ -483,7 +514,7 @@ class Pool:
         if n <= len(self.obs):
             return False
         n = max(n, min(2 * len(self.obs), len(self.obs) + 256), 32)
-        g = tile_group(self.look)
+        g = tile_group(self.look, bool(self.floor))
         for i in range(len(self.obs), n):
             ob = live_made.made("objects", bpy.data.objects.new(f"{COLL} {i + 1}", self.mesh))
             ob[TAG] = i
@@ -494,19 +525,28 @@ class Pool:
             self.obs.append(ob)
             self.pics.append(im)
             self.looks.append(picture(f"{TILE_NAME} look {i + 1}", 3, 3 * BLOCKS) if self.look else None)
-            give(m, g, {"Picture": im, **({"Look": self.looks[i]} if self.look else {})})
+            give(m, g, {"Picture": im, **({"Look": self.looks[i]} if self.look else {}), **self.floor})
             self.coll.objects.link(ob)
             self.free.insert(0, i)
         return True
 
     def fits(self) -> None:
         """Every object has the tree this ground wants (bed or terrain) and its pictures."""
-        g = tile_group(self.look)
+        g = tile_group(self.look, bool(self.floor))
         for i, ob in enumerate(self.obs):
             m = ob.modifiers.get(MOD) or ob.modifiers.new(MOD, "NODES")
             if self.look and self.looks[i] is None:
                 self.looks[i] = picture(f"{TILE_NAME} look {i + 1}", 3, 3 * BLOCKS)
-            give(m, g, {"Picture": self.pics[i], **({"Look": self.looks[i]} if self.look else {})})
+            give(m, g, {"Picture": self.pics[i], **({"Look": self.looks[i]} if self.look else {}), **self.floor, **self._shift(ob)})
+
+    def _shift(self, ob) -> dict:
+        """Where the object stands on the ocean floor."""
+        return {"Shift": tuple(ob.location - at_rest(self.seabed)), "Wide": C.TILE * self.cell} if self.floor else {}
+
+    def on_floor(self, seabed) -> None:
+        """The sea was made anew: another seabed under it, or another kind of floor."""
+        self.seabed, self.floor = seabed, _floor_of(seabed)
+        self.fits()
 
     def alive(self) -> bool:
         try:
@@ -529,6 +569,9 @@ class Pool:
             s = C.TILE * self.cell
             ob = self.obs[i]
             ob.location = (tile[0] * s, tile[1] * s, self.z0)
+            if self.floor:
+                m = ob.modifiers[MOD]
+                give(m, m.node_group, self._shift(ob))
             if look is not None:
                 self.put_look(tile, look)
         self.pics[i].pixels.foreach_set(data.ravel())
@@ -802,6 +845,7 @@ class Bed:
 
     def __init__(self, scene, size: float, z: float, kind: str, seabed=None):
         self.scene, self.size, self.z, self.seabed = scene, size, z, seabed
+        self.floor = _floor_of(seabed)
         self.rect = None
         self.px = None
         c = home(scene)
@@ -832,11 +876,13 @@ class Bed:
 
     def cover(self, rect, down: float) -> bool:
         """The bed over ``rect``; ``down`` = how far its edge slopes down (to the floor under it)."""
-        key = (*rect, round(down, 4))
+        # on the detailed ocean floor it has points enough for that floor's patches (a very long bed fewer)
+        fine = 1 if not self.floor else max(1, min(4, int((40000 / max((rect[1] - rect[0]) * (rect[3] - rect[2]), 1)) ** 0.5)))
+        key = (*rect, round(down, 4), fine)
         if self.rect == key and len(self.ob.data.vertices):
             return False
         a, b, c, d = rect
-        nx, ny, s = b - a, d - c, self.size
+        nx, ny, s = (b - a) * fine, (d - c) * fine, self.size / fine
         y, x = np.mgrid[:ny + 1, :nx + 1]
         co = np.c_[x.ravel() * s, y.ravel() * s, np.zeros(x.size)]
         n = nx + 1
@@ -873,14 +919,36 @@ class Bed:
             me.normals_split_custom_set([(0.0, 0.0, 1.0)] * f.size)
         rim_ = me.attributes.new("fr_rim", "FLOAT", "POINT")               # 1 at the foot: there it thins out (soil_look)
         rim_.data.foreach_set("value", np.r_[np.zeros(len(co) - len(edge)), np.ones(len(edge))].astype(np.float32))
+        s = self.size
         self.ob.location = (a * s, c * s, self.z)
         self.rect = key
-        w, h = max(nx, 1), max(ny, 1)
+        w, h = max(b - a, 1), max(d - c, 1)
         fit(self.im, w, h)
         self.px = np.zeros((h, w, 4), np.float32)
         give(self.mod, hole_group(), {"Picture": self.im, "Origin": (0.0, 0.0, 0.0), "Size": (w * s, h * s, 1.0),
                                       "Nudge": self.holes.nudger()})
+        self.looks()
         return True
+
+    def looks(self) -> None:
+        """The ocean floor's patches and ripples on the bed."""
+        from . import ocean_floor
+        m = self.ob.modifiers.get(FLOOR)
+        if not self.floor:
+            if m is not None:
+                self.ob.modifiers.remove(m)
+            return
+        if m is None:
+            m = self.ob.modifiers.new(FLOOR, "NODES")
+            m.show_expanded = False
+        give(m, ocean_floor._live_look_group(), {**self.floor, "Shift": tuple(self.ob.location - at_rest(self.seabed))})
+
+    def on_floor(self, seabed) -> None:
+        """The sea was made anew: another seabed under it, or another kind of floor."""
+        self.seabed, self.floor = seabed, _floor_of(seabed)
+        if self.rect is not None:
+            self.cover(self.rect[:4], self.rect[4])
+            self.looks()
 
     def alive(self) -> bool:
         try:

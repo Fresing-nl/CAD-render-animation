@@ -25,7 +25,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 
 from ..core import ocean_floor as F
-from . import build
+from . import build, live_made
 
 VERSION = 4                                 # of the node groups and materials: raise it when one changes
 SHAPES = "FR floor shapes"
@@ -124,7 +124,7 @@ def _nb(nt):
 
 
 _KINDS = {"geo": "NodeSocketGeometry", "f": "NodeSocketFloat", "v": "NodeSocketVector", "i": "NodeSocketInt",
-          "b": "NodeSocketBool", "ob": "NodeSocketObject", "col": "NodeSocketCollection", "mat": "NodeSocketMaterial"}
+          "b": "NodeSocketBool", "im": "NodeSocketImage", "ob": "NodeSocketObject", "col": "NodeSocketCollection", "mat": "NodeSocketMaterial"}
 
 
 def _tree(name: str, ins, outs):
@@ -133,7 +133,7 @@ def _tree(name: str, ins, outs):
     if ng is not None and ng.get("fr_floor_v") == VERSION:
         return ng, None, None, None
     if ng is None:
-        ng = bpy.data.node_groups.new(name, "GeometryNodeTree")
+        ng = live_made.made("node_groups", bpy.data.node_groups.new(name, "GeometryNodeTree"))
     ng.nodes.clear()
     ng.interface.clear()
     for k, n in ins:
@@ -419,6 +419,30 @@ def _own_place(b):
     return own.outputs["Location"]
 
 
+def _look_layers(b, flat, G) -> tuple:
+    """The slow patterns of the look at ``flat``, once per point (in the material they cost a close-up 0.4 x more render time)."""
+    at = _moved(b, flat, G["Shuffle"])
+    pl = b.call(_place_group(), Position=flat, **{n: G[n] for n in _PLACE_INS})
+    return ((LOOK, "FLOAT_VECTOR", b.comb(pl["Coarse"], b.flat(at, 0.31, 3.0, 0.6), b.flat(at, 0.35, 1.0))),
+            (PLACE, "FLOAT_VECTOR", b.comb(pl["Bare"], pl["Banks"], pl["Muck"])),
+            (MORE, "FLOAT_VECTOR", b.comb(pl["Clay"], pl["Drift"], pl["Rippled"])), ("fr_ledge", "FLOAT", _ledge(b, at)))
+
+
+def _kept(b, geo, layers) -> tuple:
+    """(the geometry with the layers stored on it, the node that worked them out – all at once: each "store" by itself would
+    work the noises out again, at every frame that plays). "height" is only worked out."""
+    cap = b.new("GeometryNodeCaptureAttribute")
+    cap.capture_items.clear()
+    for name, kind, _v in layers:
+        cap.capture_items.new("VECTOR" if kind == "FLOAT_VECTOR" else "FLOAT", name)
+    b.put(cap.inputs["Geometry"], geo)
+    geo = cap.outputs["Geometry"]
+    for name, kind, v in layers:
+        b.put(cap.inputs[name], v)
+        geo = b.store(geo, name, cap.outputs[name], kind) if name != "height" else geo
+    return geo, cap
+
+
 def _ground_group():
     """The seabed object's modifier: the plain square round the window and the ground in it."""
     ng, b, G, out = _tree("FR ocean floor", (("geo", "Geometry"), *_FLOOR_INS, ("f", "Step"), ("f", "View step"),
@@ -446,24 +470,8 @@ def _ground_group():
     pos = b.new("GeometryNodeInputPosition").outputs[0]
     h, way = b.call(_height_group(), Position=pos, Ways=ways, Centre=centre, Boulders=boulders, **_passed(G, _HEIGHT))
     geo = move.outputs[0]
-    # the slow patterns of the look, once per point (in the material they cost a close-up 0.4 x more render time)
-    flat = b.comb(b.sep(pos)["X"], b.sep(pos)["Y"], 0.0)
-    at = _moved(b, flat, G["Shuffle"])
-    pl = b.call(_place_group(), Position=flat, **{n: G[n] for n in _PLACE_INS})
-    # (all taken at once: each "store" by itself would work the noises out again, at every frame that plays)
-    layers = ((LOOK, "FLOAT_VECTOR", b.comb(pl["Coarse"], b.flat(at, 0.31, 3.0, 0.6), b.flat(at, 0.35, 1.0))),
-              (PLACE, "FLOAT_VECTOR", b.comb(pl["Bare"], pl["Banks"], pl["Muck"])),
-              (MORE, "FLOAT_VECTOR", b.comb(pl["Clay"], pl["Drift"], pl["Rippled"])), ("fr_ledge", "FLOAT", _ledge(b, at)),
-              ("fr_way", "FLOAT", way), ("height", "FLOAT", h))
-    cap = b.new("GeometryNodeCaptureAttribute")
-    cap.capture_items.clear()
-    for name, kind, _v in layers:
-        cap.capture_items.new("VECTOR" if kind == "FLOAT_VECTOR" else "FLOAT", name)
-    b.put(cap.inputs["Geometry"], geo)
-    geo = cap.outputs["Geometry"]
-    for name, kind, v in layers:
-        b.put(cap.inputs[name], v)
-        geo = b.store(geo, name, cap.outputs[name], kind) if name != "height" else geo
+    layers = (*_look_layers(b, b.comb(b.sep(pos)["X"], b.sep(pos)["Y"], 0.0), G), ("fr_way", "FLOAT", way), ("height", "FLOAT", h))
+    geo, cap = _kept(b, geo, layers)
     lift = b.new("GeometryNodeSetPosition")
     b.put(lift.inputs["Geometry"], geo)
     b.put(lift.inputs["Offset"], b.comb(0.0, 0.0, cap.outputs["height"]))
@@ -483,6 +491,49 @@ def _ground_group():
     b.put(mat.inputs["Material"], G["Material"])
     b.put(out.inputs[0], mat.outputs[0])
     return ng
+
+
+def _lain(b, points, h, sunk, flat, bury) -> tuple:
+    """The points on the ground at height ``h``, sunk in; how they are turned (``flat``: how far they lean, rad)."""
+    # (the hollow before a boulder is worked out at its middle too: the boulder sits in it)
+    deep = b.math("SUBTRACT", 0.28 - sunk, b.mul(b.math("POWER", b.math("FRACT", b.mul(b.attr("r1"), 13.7)), 2.0), bury))
+    up = b.new("GeometryNodeSetPosition")
+    b.put(up.inputs["Geometry"], points)
+    b.put(up.inputs["Offset"], b.comb(0.0, 0.0, b.math("MULTIPLY_ADD", b.attr("size"), deep, h)))
+    turn = b.comb(b.mul(b.math("SUBTRACT", b.attr("r2"), 0.5), 2.0 * flat),
+                  b.mul(b.math("SUBTRACT", b.math("FRACT", b.mul(b.attr("r2"), 7.31)), 0.5), 2.0 * flat),
+                  b.mul(b.attr("r1"), 6.2832))
+    return up.outputs[0], turn
+
+
+def _shapes_in(b, collection):
+    n = b.new("GeometryNodeCollectionInfo", transform_space="ORIGINAL")
+    b.put(n.inputs["Collection"], collection)
+    n.inputs["Separate Children"].default_value = True
+    n.inputs["Reset Children"].default_value = True
+    return n.outputs[0]
+
+
+def _put_on(b, points, turn, what, count, scale, pick="r1", select=None):
+    n = b.new("GeometryNodeInstanceOnPoints")
+    b.put(n.inputs["Points"], points)
+    b.put(n.inputs["Instance"], what)
+    n.inputs["Pick Instance"].default_value = True
+    idx = b.new("FunctionNodeFloatToInt", rounding_mode="FLOOR")
+    b.put(idx.inputs[0], b.add(b.math("FLOORED_MODULO", b.attr("cell"), float(count)), 0.25) if pick == "cell" else
+          b.mul(b.math("FRACT", b.mul(b.attr(pick) if isinstance(pick, str) else pick, 91.7)), count - 0.001))
+    b.put(n.inputs["Instance Index"], idx.outputs[0])
+    b.put(n.inputs["Rotation"], turn)
+    b.put(n.inputs["Scale"], scale)
+    if select is not None:
+        b.put(n.inputs["Selection"], select)
+    return n.outputs[0]
+
+
+def _odd(b):
+    """A stone's own width and height: the shapes go further."""
+    return b.comb(1.0, b.math("MULTIPLY_ADD", b.math("FRACT", b.mul(b.attr("r2"), 17.3)), 0.40, 0.72),
+                  b.math("MULTIPLY_ADD", b.math("FRACT", b.mul(b.attr("r1"), 29.1)), 0.65, 0.65))
 
 
 def _things_group():
@@ -511,37 +562,13 @@ def _things_group():
     def placed(points, sunk, flat, bury=0.0):
         """The points at their height, sunk in; ``flat``: how far they lean (rad)."""
         h = b.call(_height_group(), Position=pos, Ways=ways, Centre=centre, Boulders=boulders, **_passed(G, _HEIGHT))[0]
-        # (the hollow before a boulder is worked out at its middle too: the boulder sits in it)
-        deep = b.math("SUBTRACT", 0.28 - sunk, b.mul(b.math("POWER", b.math("FRACT", b.mul(b.attr("r1"), 13.7)), 2.0), bury))
-        up = b.new("GeometryNodeSetPosition")
-        b.put(up.inputs["Geometry"], points)
-        b.put(up.inputs["Offset"], b.comb(0.0, 0.0, b.math("MULTIPLY_ADD", b.attr("size"), deep, h)))
-        turn = b.comb(b.mul(b.math("SUBTRACT", b.attr("r2"), 0.5), 2.0 * flat),
-                      b.mul(b.math("SUBTRACT", b.math("FRACT", b.mul(b.attr("r2"), 7.31)), 0.5), 2.0 * flat),
-                      b.mul(b.attr("r1"), 6.2832))
-        return up.outputs[0], turn
+        return _lain(b, points, h, sunk, flat, bury)
 
     def shapes(collection):
-        n = b.new("GeometryNodeCollectionInfo", transform_space="ORIGINAL")
-        b.put(n.inputs["Collection"], collection)
-        n.inputs["Separate Children"].default_value = True
-        n.inputs["Reset Children"].default_value = True
-        return n.outputs[0]
+        return _shapes_in(b, collection)
 
-    def put(points, turn, what, count, scale, pick="r1", select=None):
-        n = b.new("GeometryNodeInstanceOnPoints")
-        b.put(n.inputs["Points"], points)
-        b.put(n.inputs["Instance"], what)
-        n.inputs["Pick Instance"].default_value = True
-        idx = b.new("FunctionNodeFloatToInt", rounding_mode="FLOOR")
-        b.put(idx.inputs[0], b.add(b.math("FLOORED_MODULO", b.attr("cell"), float(count)), 0.25) if pick == "cell" else
-              b.mul(b.math("FRACT", b.mul(b.attr(pick) if isinstance(pick, str) else pick, 91.7)), count - 0.001))
-        b.put(n.inputs["Instance Index"], idx.outputs[0])
-        b.put(n.inputs["Rotation"], turn)
-        b.put(n.inputs["Scale"], scale)
-        if select is not None:
-            b.put(n.inputs["Selection"], select)
-        return n.outputs[0]
+    def put(*a, **k):
+        return _put_on(b, *a, **k)
     size = b.attr("size")
     # small in the last metres of the window (behind the water): nothing starts or ends with a jump
     c = b.sep(b.vec("ABSOLUTE", b.vec("SUBTRACT", pos, centre)))
@@ -550,8 +577,7 @@ def _things_group():
     full = b.mul(size, b.ramp(edge, 1.0, 6.0, smooth=True))
     whole = full
     # (the same shape longer, narrower, higher or lower: the shapes go further)
-    odd = b.comb(1.0, b.math("MULTIPLY_ADD", b.math("FRACT", b.mul(b.attr("r2"), 17.3)), 0.40, 0.72),
-                 b.math("MULTIPLY_ADD", b.math("FRACT", b.mul(b.attr("r1"), 29.1)), 0.65, 0.65))
+    odd = _odd(b)
     full = b.vec("SCALE", odd, scale=full)
     gone = b.ramp(b.vec("DISTANCE", pos, eye), F.NEAR[0], F.NEAR[1], 1.0, 0.0, True)
     rocks = b.switch(view, shapes(G["Rocks"]), shapes(G["View rocks"]))
@@ -641,6 +667,141 @@ def _things_group():
     made.append(only.outputs[0])
     b.put(out.inputs[0], b.join(*made))
     return ng
+
+
+# ---- the live ground on this floor (task 0861c) ------------------------------------------------------------------------
+
+
+def _live_look_group():
+    """The live ground's flat bed looks as the floor round it: its points' layers. "Shift": where the object stands on the seabed."""
+    ng, b, G, out = _tree("FR floor look", (("geo", "Geometry"), ("v", "Shift"), *(("f", n) for n in _PLACE_INS)), (("geo", "Geometry"),))
+    if b is None:
+        return ng
+    p = b.sep(b.vec("ADD", b.new("GeometryNodeInputPosition").outputs[0], G["Shift"]))
+    layers = (*_look_layers(b, b.comb(p["X"], p["Y"], 0.0), G), ("fr_way", "FLOAT", 1.0))
+    b.put(out.inputs[0], _kept(b, G["Geometry"], layers)[0])
+    return ng
+
+
+TILE_STEPS = 8                             # a tile of the live ground knows the look at 9 x 9 points (they change over metres)
+
+
+def _live_tile_group():
+    """The same for one of its tiles ("Wide" m square, from its own zero on), which is made anew at every picture that digs: the noises at
+    every one of its 1,845 points took a playing view 60 ms more a picture, at 81 points and blended between them they do not."""
+    ng, b, G, out = _tree("FR floor look of a tile", (("geo", "Geometry"), ("v", "Shift"), ("f", "Wide"), *(("f", n) for n in _PLACE_INS)),
+                          (("geo", "Geometry"),))
+    if b is None:
+        return ng
+    grid = b.new("GeometryNodeMeshGrid")
+    for k in ("X", "Y"):
+        b.put(grid.inputs["Size " + k], G["Wide"])
+        grid.inputs["Vertices " + k].default_value = TILE_STEPS + 1
+    half = b.mul(G["Wide"], 0.5)
+    pos = b.new("GeometryNodeInputPosition").outputs[0]
+    p = b.sep(b.vec("ADD", b.vec("ADD", pos, G["Shift"]), b.comb(half, half, 0.0)))
+    layers = _look_layers(b, b.comb(p["X"], p["Y"], 0.0), G)
+    coarse = _kept(b, grid.outputs["Mesh"], layers)[0]
+    at = b.sep(b.vec("SCALE", pos, scale=b.math("DIVIDE", float(TILE_STEPS), G["Wide"])))
+    x, y = (b.math("MINIMUM", b.math("MAXIMUM", at[k], 0.0), TILE_STEPS - 1e-3) for k in ("X", "Y"))
+    i, j = b.math("FLOOR", x), b.math("FLOOR", y)
+    u, v = b.math("SUBTRACT", x, i), b.math("SUBTRACT", y, j)
+    first = b.math("MULTIPLY_ADD", i, float(TILE_STEPS + 1), j)            # (a grid counts along y first)
+
+    def corner(n):
+        whole = b.new("FunctionNodeFloatToInt", rounding_mode="ROUND")
+        b.put(whole.inputs[0], b.add(first, float(n)))
+        return whole.outputs[0]
+    corners = [corner(n) for n in (0, 1, TILE_STEPS + 1, TILE_STEPS + 2)]
+    blended = []
+    for name, kind, _v in layers:
+        got = []
+        for c in corners:
+            n = b.new("GeometryNodeSampleIndex", data_type=kind, domain="POINT")
+            b.put(n.inputs["Geometry"], coarse)
+            b.put(n.inputs["Value"], b.attr(name, kind))
+            b.put(n.inputs["Index"], c)
+            got.append(n.outputs[0])
+
+        def mix(p0, p1, t):
+            if kind == "FLOAT":
+                return b.add(p0, b.mul(b.math("SUBTRACT", p1, p0), t))
+            return b.vec("ADD", p0, b.vec("SCALE", b.vec("SUBTRACT", p1, p0), scale=t))
+        blended.append((name, kind, mix(mix(got[0], got[1], v), mix(got[2], got[3], v), u)))
+    b.put(out.inputs[0], _kept(b, G["Geometry"], (*blended, ("fr_way", "FLOAT", 1.0)))[0])
+    return ng
+
+
+# what comes up with the soil does not care what the ground on top was like: the same odds everywhere
+_ANYWHERE = {"In_" + k: 1.0 if k in ("muck", "banks", "bare", "clay") else 0.0 for k in F.HABIT["stones"]}
+
+
+def _live_things_group():
+    """Pebbles, shells and stones on the live ground: the very ones the floor has there (its clear way leaves them out), as long as
+    nothing dug or pressed the ground there (soil that falls on them buries them), and others that came up with the soil. "Picture"
+    says how it lies, over the window from "Corner" on, "Wide" across: how far it stands over the seabed (m), how thick the loose
+    soil is (m), 1 = nothing touched it."""
+    small = (("pebbles", "Pebbles", "Pebble shapes", "pebble", 0.5), ("shells", "Shells", "Shell shapes", "shell", 0.4))
+    ng, b, G, out = _tree("FR floor live ground", (
+        ("geo", "Geometry"), ("im", "Picture"), ("v", "Corner"), ("v", "Wide"), ("f", "Dug up"), *_FLOOR_INS, ("f", "Pebbles"),
+        ("f", "Shells"), ("f", "Stones"), ("col", "Rocks"), ("col", "Pebble shapes"), ("col", "Shell shapes")), (("geo", "Geometry"),))
+    if b is None:
+        return ng
+    bed = _own_place(b)
+    ways, centre, boulders = b.call(_set_group(), Bed=bed, **_passed(G))
+    others = b.new("GeometryNodeDeleteGeometry", domain="FACE")          # (the live ground's own clear way does not count)
+    b.put(others.inputs[0], ways)
+    b.put(others.inputs["Selection"], b.math("GREATER_THAN", b.attr("own"), 0.5))
+    pos = b.new("GeometryNodeInputPosition").outputs[0]
+    cam = b.new("GeometryNodeObjectInfo", transform_space="ORIGINAL")
+    b.put(cam.inputs["Object"], b.new("GeometryNodeInputActiveCamera").outputs[0])
+    eye = b.vec("SUBTRACT", cam.outputs["Location"], bed)
+    es = b.sep(eye)
+    close = b.math("LESS_THAN", b.math("ABSOLUTE", es["Z"]), F.NEAR[1])
+    t = b.new("GeometryNodeImageTexture", interpolation="Linear", extension="CLIP")
+    b.put(t.inputs["Image"], G["Picture"])
+    b.put(t.inputs["Vector"], b.vec("DIVIDE", b.vec("SUBTRACT", pos, G["Corner"]), G["Wide"]))
+    lies = b.new("FunctionNodeSeparateColor")
+    b.put(lies.inputs[0], t.outputs["Color"])
+    h, loose, still = lies.outputs[0], lies.outputs[1], b.math("GREATER_THAN", lies.outputs[2], 0.8)
+    size = b.attr("size")
+
+    def points(kind, share, near, seed=0, way=None, reach=-1.0):
+        """(``reach`` under 0: whatever stands near – what drives over them presses them in)"""
+        half = F.NEAR[1]
+        return b.call(_points_group(), Ways=way or ways, Centre=b.comb(es["X"], es["Y"], 0.0) if near else centre,
+                      Size_X=2 * half if near else G["Size X"], Size_Y=2 * half if near else G["Size Y"], Cell=F.CELLS[kind],
+                      Seed=F.SEEDS[kind] + seed, Share=share, Gravel=G["Gravel"], Size_Min=F.SIZES[kind][0], Size_Max=F.SIZES[kind][1],
+                      Reach=reach, On=close if near else True, Loose=1.0 if near else 0.3, Around=boulders,
+                      **{n: G[n] for n in _PLACE_INS[1:]}, **(_ANYWHERE if seed else _habit(kind)))[0]
+    made = []
+    p, turn = _lain(b, points("stones", G["Stones"], False, way=others.outputs[0], reach=0.75), 0.0, F.SUNK["stones"], 0.35, F.BURY["stones"])
+    made.append(_put_on(b, p, turn, _shapes_in(b, G["Rocks"]), F.VARIANTS["rock"], b.vec("SCALE", _odd(b), scale=size), "cell", still))
+    gone = b.ramp(b.vec("DISTANCE", pos, eye), F.NEAR[0], F.NEAR[1], 1.0, 0.0, True)
+    for kind, share, what, n, flat in small:
+        thin = b.mul(size, gone)
+        pick = "cell" if kind == "pebbles" else "r2"
+        shapes = _shapes_in(b, G[what])
+        for up in (False, True):
+            p, turn = _lain(b, points(kind, b.mul(G[share], G["Dug up"]) if up else G[share], True, 211 if up else 0), h if up else 0.0, F.SUNK[kind],
+                            1.6 if up else flat, F.BURY.get(kind, 0.0))
+            wide, here = thin, still
+            if up:                                                       # (it comes to light as the heap grows)
+                first = b.math("MULTIPLY_ADD", b.math("FRACT", b.mul(b.attr("r1"), 37.9)), 0.10, 0.03)
+                wide = b.mul(thin, b.ramp(b.math("SUBTRACT", loose, first), 0.0, 0.03))
+                here = b.math("GREATER_THAN", loose, first)
+            made.append(_put_on(b, p, turn, shapes, F.VARIANTS[n], b.vec("SCALE", _odd(b), scale=wide) if kind == "pebbles" else wide, pick, here))
+    b.put(out.inputs[0], b.join(*made))
+    return ng
+
+
+def values_of(ob) -> dict:
+    """What the floor's modifier on ``ob`` (its ground, its things) was given, by name; {} = no detailed floor there."""
+    m = ob.modifiers.get(MOD) if ob is not None else None
+    if m is None or m.node_group is None:
+        return {}
+    return {i.name: getattr(m.properties.inputs, i.identifier).value for i in m.node_group.interface.items_tree
+            if i.item_type == "SOCKET" and i.in_out == "INPUT" and i.name != "Geometry"}
 
 
 def _rim_group():
@@ -1159,8 +1320,8 @@ def _cable_ways(scene, length: float, bed_z: float) -> list:
     return floor_ways.cable_ways(scene, length, bed_z)
 
 
-def _ways_mesh(me, ways, centre) -> None:
-    """The ways' faces round ``centre`` (and one far away: a search always finds something)."""
+def _ways_mesh(me, ways, centre, own: int = 0) -> None:
+    """The ways' faces round ``centre`` (and one far away: a search always finds something); the last ``own`` are the live ground's."""
     outlines = [np.array(w.points, float) - centre for w in ways]
     outlines.append(np.array([(FAR, FAR), (FAR + 1.0, FAR), (FAR, FAR + 1.0)]))
     pts, faces, n = [], [], 0
@@ -1170,7 +1331,8 @@ def _ways_mesh(me, ways, centre) -> None:
         n += len(o)
     me.clear_geometry()
     me.from_pydata(np.concatenate(pts).tolist(), [], faces)
-    for name, vals in (("scour", [w.scour for w in ways] + [0.0]), ("reach", [w.reach for w in ways] + [0.01])):
+    for name, vals in (("scour", [w.scour for w in ways] + [0.0]), ("reach", [w.reach for w in ways] + [0.01]),
+                       ("own", [0.0] * (len(ways) - own) + [1.0] * own + [0.0])):
         me.attributes.new(name, "FLOAT", "FACE").data.foreach_set("value", np.array(vals, np.float32))
     me.update()
 
@@ -1207,7 +1369,7 @@ def refresh_ways(scene) -> bool:
         ways, sig = ways + own, sig + json.dumps([np.round(w.points, 3).tolist() for w in own])
     if ob.get("fr_floor_sig") == sig:
         return False
-    _ways_mesh(ob.data, ways, centre[:2])
+    _ways_mesh(ob.data, ways, centre[:2], len(own))
     ob["fr_floor_sig"] = sig
     return True
 

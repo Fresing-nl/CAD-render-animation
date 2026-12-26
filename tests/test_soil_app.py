@@ -95,7 +95,8 @@ def looks_right(sc) -> None:
     empty = [ob for i, ob in enumerate(r.pool.obs) if i not in r.pool.of.values()]
     assert all(len(ob.evaluated_get(dg).data.polygons) == 0 for ob in empty)
     if r.bed is not None:
-        assert len(r.bed.ob.data.polygons) - len(r.bed.ob.evaluated_get(dg).data.polygons) == len(r.pool.of)
+        fine = r.bed.rect[5]                                             # (on the detailed ocean floor a tile's place is fine x fine faces)
+        assert len(r.bed.ob.data.polygons) - len(r.bed.ob.evaluated_get(dg).data.polygons) == len(r.pool.of) * fine * fine
 
 
 def drawn(sc) -> dict:

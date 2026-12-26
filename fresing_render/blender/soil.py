@@ -34,7 +34,7 @@ from ..core import soil_air as SA
 from ..core import soil_look as CL
 from ..core import units
 from . import build, live_made
-from . import soil_air, soil_bits, soil_look
+from . import soil_air, soil_bits, soil_finds, soil_look
 from . import soil_draw as D
 
 SAY = "It looks right, but it is no calculation of depth, forces or stability"
@@ -388,6 +388,7 @@ class Run:
         self.drawn_damp: dict = {}
         self.light, self.turn, self.seconds, self.shown_prints = False, 0, {}, None
         self.bits = self.dust = None      # the crumbs' object, the dust's (``soil_bits``, ``soil_air``)
+        self.finds = None                 # pebbles and shells of the ocean floor (``soil_finds``)
         self.heard: dict = {}             # picture -> where soil moved in it (dust and cloud start there)
         self.wet_key = self.air_key = None
 
@@ -447,7 +448,9 @@ class Run:
             self.airs(scene)
             sb = self.seabed()
             if self.bed is not None and self.pool is not None and self.bed.alive() and self.pool.alive():      # (a sea made anew)
-                self.bed.seabed = self.pool.seabed = sb
+                self.bed.on_floor(sb)
+                self.pool.on_floor(sb)
+                self.finds.on_floor(sb)
                 self.bed.materials(KINDS[s.kind])
                 self.pool.materials(KINDS[s.kind], ())
             return False
@@ -608,6 +611,8 @@ class Run:
             self.under = None
             self.bed = D.Bed(scene, size, f.z0 + LIFT, KINDS[settings(scene).kind], self.seabed())
             _show(self.bed.ob, True)
+        self.finds = soil_finds.Finds(scene)
+        self.finds.on_floor(self.seabed())
         self.rides(scene)
 
     def seabed(self):
@@ -620,7 +625,7 @@ class Run:
     def rides(self, scene) -> None:
         """What is drawn slides along with the seabed when that slides."""
         from . import surroundings
-        obs = [*self.pool.obs, *([self.bed.ob] if self.bed is not None else [])]
+        obs = [*self.pool.obs, *([self.bed.ob] if self.bed is not None else []), *([self.finds.ob] if self.finds is not None else [])]
         ride = _ride(scene) is not None
         for ob in obs:
             if ride:
@@ -651,6 +656,8 @@ class Run:
         if self.dust is not None and self.dust.alive():
             self.dust.air = None
             self.dust.clear()
+        if self.finds is not None and self.finds.alive():
+            self.finds.clear()
         self.under = None
         self.drawn = {}
         self.sim = self.film = None
@@ -951,6 +958,7 @@ class Run:
             if not self.light or self.turn % 3 == 1:
                 self.dust.draw(scene, self, k, whole)
             TIMES["dust"] += time.perf_counter()
+            self.finds.draw(scene, self, whole)
         return time.perf_counter() - t0
 
     def grow(self, scene, n: int) -> None:
@@ -1203,7 +1211,7 @@ def sync(scene, budget=None) -> bool:
             run.key = None
         return False
     run = run_of(scene)
-    if run.pool is not None and not (run.pool.alive() and (run.bed is None or run.bed.alive())):
+    if run.pool is not None and not (run.pool.alive() and (run.bed is None or run.bed.alive()) and (run.finds is None or run.finds.alive())):
         run.key = None                                       # (its objects were deleted, or an undo took them)
         run.stale = True
     if run.stale:
@@ -1411,8 +1419,10 @@ def _after_frame(scene, _dg=None):
         return
     run = run_of(scene, new=False)
     try:
-        if run is not None and run.bits is not None and run.sim is not None and scene.fresing.soil.crumbs:
-            run.bits.show(scene, run.sim.f, True, False)
+        if run is not None and run.bits is not None and run.sim is not None:
+            if scene.fresing.soil.crumbs:
+                run.bits.show(scene, run.sim.f, True, False)
+            run.finds.draw(scene, run, True)
     except ReferenceError:
         run.stale = True
 

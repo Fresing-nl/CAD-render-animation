@@ -70,6 +70,10 @@ the rest:
 - **Cloud sight**: under water the digging stirs up a cloud instead of dust. This is how far you can still see in it. It
   drifts with the current, flows round what stands in its way and thins out. 0 = no cloud.
 
+**Shells and stones on the seabed.** Tick **Detailed ocean floor** for your sea, and its pebbles, shells and stones lie on the live
+ground too. A render shows the small ones; the 3D view leaves them out. Where a part digs or drives they are gone, soil that falls on
+them buries them, and with **Crumbs and lumps** on, others come up with the soil and lie on the heaps.
+
 Dust and cloud show in a built film, and make a render clearly slower. Put them on 0 while you try things out.
 
 <img class="wide" src="img/render_soil_look.jpg" alt="Lumpy brown clay beside a trench, the print of an excavator's tracks, and dust that blows away behind the trencher">
