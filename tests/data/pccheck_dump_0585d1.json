@@ -327,6 +327,22 @@
    "code": "2761ca7e72396bf1"
   },
   {
+   "id": "lifting.place_numbers",
+   "title": "Lifting plan: radius, capacity and use beside the mouse",
+   "since": "0.2.689",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The built-in AT-40 beside a box load: the numbers Place… and Set-down point… show at a point are the plan's own (the same crane use as the panel after Above the load); a point far outside is out of reach",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_place_numbers",
+   "code": "a1fc2e49fec70937"
+  },
+  {
    "id": "lifting.setup",
    "title": "Lifting plan: set up an own crane from its STEP",
    "since": "0.2.161",
@@ -4368,6 +4384,24 @@
    "code": "f8f155aa90feffea"
   },
   {
+   "id": "queue.server",
+   "title": "Render on a server of your own: set up, words when it is not there, a picture there and back",
+   "since": "0.2.689",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "Task 0878b: a small render server is started on this PC, reachable from this PC only, in the check's own folder (your own server and key are not touched). A wrong key is said in words; the right one says how many graphics cards it has and that it has this version of the app; with Render on: The server a picture of the crane goes there, is rendered by a second copy of the app and comes back, and nothing of it stays there; switched off it is said in words; Remove deletes the key",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "queue_server",
+   "code": "92cf89fa168e0bfd"
+  },
+  {
    "id": "app.layout",
    "title": "The Fresing panel always comes back (layout on open, Live preview kept, header button)",
    "since": "0.2.150",
@@ -8191,6 +8225,7 @@
   "lifting_own_gear_use",
   "lifting_path",
   "lifting_place",
+  "lifting_place_numbers",
   "lifting_plan",
   "lifting_reeve",
   "lifting_setup",
@@ -8333,6 +8368,7 @@
   "queue_one_queue",
   "queue_safe_end",
   "queue_schemes",
+  "queue_server",
   "queue_stop_one",
   "queue_time_test",
   "queue_video",
@@ -8482,6 +8518,7 @@
    "faces.painted",
    "faces.undo",
    "lifting.place",
+   "lifting.place_numbers",
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",
@@ -8732,6 +8769,7 @@
    "render.pace",
    "queue.safe_end",
    "queue.one_queue",
+   "queue.server",
    "app.layout",
    "app.editors",
    "files.model_name",
@@ -8970,6 +9008,9 @@
    "queue.one_queue": [
     "import.crane"
    ],
+   "queue.server": [
+    "import.crane"
+   ],
    "files.model_name": [
     "import.crane"
    ],
@@ -9095,6 +9136,7 @@
     "faces.painted",
     "faces.undo",
     "lifting.place",
+    "lifting.place_numbers",
     "lifting.setup",
     "lifting.hook",
     "lifting.hang",
@@ -9345,6 +9387,7 @@
     "render.pace",
     "queue.safe_end",
     "queue.one_queue",
+    "queue.server",
     "app.layout",
     "app.editors",
     "files.model_name",
@@ -9791,6 +9834,7 @@
     "tour.queue",
     "tour.startlater",
     "tour.render_pace",
+    "tour.renderserver",
     "tour.schemes",
     "tour.shapes",
     "tour.quicklook",
@@ -9867,6 +9911,7 @@
    "faces.painted",
    "faces.undo",
    "lifting.place",
+   "lifting.place_numbers",
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",
@@ -10117,6 +10162,7 @@
    "render.pace",
    "queue.safe_end",
    "queue.one_queue",
+   "queue.server",
    "app.layout",
    "app.editors",
    "files.model_name",

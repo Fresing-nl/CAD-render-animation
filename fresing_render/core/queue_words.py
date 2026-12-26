@@ -87,7 +87,7 @@ def picture_state(message: str, progress: float) -> str:
     """What a rendering job's row says before its first picture is done, instead of "0 %": "starting", "picture 1",
     "picture 1 · 40 %"; '' once pictures are done (or for a job that is one picture)."""
     text = message or ""
-    if progress <= 0.0 and text.startswith((OPENING, BUILDING)):
+    if progress <= 0.0 and text.startswith((OPENING, BUILDING, "Waiting on the server")):
         return "starting"
     m = _PICTURE.match(text)
     if not m:
