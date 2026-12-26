@@ -308,6 +308,8 @@ PLACES = {
                                "numbers, no colour of the app's own"),
     B + "soil_bits.py": row("Task 0861c: the places and sizes of the live ground's crumbs written into a picture", "n/a", "no", OUT_,
                             "numbers, no colour of the app's own"),
+    B + "soil_finds.py": row("Task 0861c: how the live ground lies under pebbles and shells, written into a picture", "n/a", "no", OUT_,
+                             "numbers, no colour of the app's own"),
     B + "soil_air.py": row("Task 0861c: the colour of dust and cloud per kind of soil; their thickness as numbers in a picture", "in the scene",
                            "no", OUT_, "a scene material and numbers, nothing of the window"),
     B + "ops_parts.py": row("A library part on the mouse (task 0859b): its shape see-through in the app's line colour, shaded by its own light, "
