@@ -120,8 +120,8 @@ def _dusty(b, colour, ay, world, much=1.0):
 
 def _oily(b, colour, ay, world):
     """(colour, how oily): dark patches between the rails where engines stand."""
-    k = b.times(b.own(DIRT), b.ramp(b.noise(world, 0.75, 4.0), 0.44, 0.62), b.ramp(ay, 0.95, 0.35))
-    return b.col(b.math("MULTIPLY", k, 0.80), colour, (0.012, 0.011, 0.010)), k
+    k = b.times(b.ramp(b.own(DIRT), 0.0, 0.62), b.ramp(b.noise(world, 0.75, 4.0), 0.45, 0.58), b.ramp(ay, 0.95, 0.40))
+    return b.col(b.math("MULTIPLY", k, 0.88), colour, (0.012, 0.011, 0.010)), k
 
 
 def _concrete(b):
