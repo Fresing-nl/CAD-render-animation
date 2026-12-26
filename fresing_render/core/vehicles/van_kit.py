@@ -1047,9 +1047,10 @@ class Stairs:
         return q
 
 
-def fewer(parts, level="near", limit=0):
+def fewer(parts, level="near", limit=0, begin=0.0):
     """The same van with at most ``limit`` triangles (0 = ``MOST``): small things left out, then every piece thinned until all are the same little bit off,
-    twice as much on what is no paint, four times inside or below (but the lining keeps clear of every recess). Outline, lamps and places stay."""
+    twice as much on what is no paint, four times inside or below (but the lining keeps clear of every recess). Outline, lamps and places stay.
+    ``begin`` = how little off the first try is, for a van that is nearly few enough."""
     if level != "close":
         parts = [p for p in parts if p.lamp or not p.name.startswith(SMALL if level == "near" else SMALL + FAR) and not p.name.endswith((" RUBBER", " DOTS"))]
     limit = limit or MOST[level]
@@ -1062,7 +1063,7 @@ def fewer(parts, level="near", limit=0):
         if not any(q.like(o) for o in group):
             group.append(q)
     all_ = lambda e: [q.to(e * k) if k else q.p for q, k in zip(steps, ease)]                                   # noqa: E731
-    e = {"close": 2.6e-7, "near": 6.5e-6}.get(level, 1.5e-5)                                        # begins where it is known to be too many still
+    e = begin or {"close": 2.6e-7, "near": 6.5e-6}.get(level, 1.5e-5)                                        # begins where it is known to be too many still
     out = all_(e)
     while triangles(out) > limit:
         e *= min(2.0, max(1.06 if level == "light" else 1.15, (triangles(out) / limit) ** (1.1 if level == "light" else 2.5)))
@@ -1153,7 +1154,8 @@ def plate_box(name, mat, a, b, node):
 def distant_wheels(parts):
     """Traffic's wheels for further away: a tyre and a disc with 16 corners in the place of each."""
     out = []
-    for tyre, rim in ((p, q) for p in parts for q in parts if p.name == "TYRE" and q.name == "RIM" and q.mat != "black" and p.node == q.node):
+    pairs = {p.node: (p, q) for q in reversed(parts) for p in parts if p.name == "TYRE" and q.name == "RIM" and q.mat != "black" and p.node == q.node}        # (a rim of two pieces: its outer one)
+    for tyre, rim in pairs.values():
         a, b = tyre.V.min(0), tyre.V.max(0)
         mid, r, half, hole = (a + b) / 2, (b[2] - a[2]) / 2, (b[1] - a[1]) / 2, np.ptp(rim.V[:, 2]) / 2 * .82                              # (smaller: its holes and its dark cap are left out)
         side = 1.0 if mid[1] > 0 else -1.0
@@ -1429,7 +1431,7 @@ class Van:
         if split and self.with_:
             out = split_doors(out, self.with_)
         if end is not None:
-            out = [q for q in (ahead(p, end) for p in out) if q is not None]
+            out = [q for q in (p if p.name.startswith("CAB BACK") else ahead(p, end) for p in out) if q is not None]        # (its back wall is the cut itself)
             self.lamps = [q for q in self.lamps if q.at[0] > end]
         if ride:
             out = [p.moved(t=(0, 0, ride)) for p in out]
@@ -1437,4 +1439,9 @@ class Van:
             self.steer = ((*self.steer[0][:2], self.steer[0][2] + ride), self.steer[1]) if self.steer else ()
         skin = s.S if end is None else Ended(s.S, end)
         skin.warp = (lambda P: np.asarray(P, float) + [0, 0, ride]) if ride else None
-        return Model(fewer(out, self.level), skin=skin, lamps=self.lamps, doors=self.doors, steer=self.steer, logo=list(logo), warp=skin.warp)
+        return Model(fewer(out, self.level, begin=getattr(self, "begin", 0.0)), skin=skin, lamps=self.lamps, doors=self.doors, steer=self.steer, logo=list(logo), warp=skin.warp)
+
+
+# added for the old vans (0887d)
+FINE = (*FINE, "ROUND REFLECTOR")                                                           # small round things of the lamps
+AWAY = (*AWAY, "ROUND REFLECTOR")

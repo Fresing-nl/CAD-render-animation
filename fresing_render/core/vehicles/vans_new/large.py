@@ -240,9 +240,9 @@ def make(v):
     v.under(s, wb, .356 - RIDE, .872, .445, .985, tail=t, tank=van.power == "engine" and not open_)
     if open_:                                                                                     # its back wall, with a window
         o = section(s, end + .004)
-        out.append(plate("CAB BACK", "body", o, FRONT, end, end + .012))
+        out.append(plate("CAB BACK", "body", o, FRONT, end - .002, end + .012))
         if near:
-            out.append(plate("CAB BACK WINDOW", "gloss", rect(-.52, 1.46, .52, 1.88, .06, 4), FRONT, end - .004, end + .002, 0))
+            out.append(plate("CAB BACK WINDOW", "gloss", rect(-.52, 1.46, .52, 1.88, .06, 4), FRONT, end - .005, end + .002, 0))
     return v.done(s, RIDE, split, end, () if open_ else [(k, (-3.10 + t + .33) / 2, 1.70, 1.3, .5, None) for k in (1, -1)])
 
 
