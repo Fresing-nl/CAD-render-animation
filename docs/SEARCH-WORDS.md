@@ -136,6 +136,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | undo, back to start | #back-to-cad |
 | centre of gravity, cog, center of gravity | #lifting-cog |
 | heave compensator, passive heave compensator, passive heave unit, gas spring, shock absorber on the hook, ship motion damper | #lifting-heave-unit |
+| lifting at sea with vessel motion, offshore lift, lift from a ship at sea, clearance on a moving ship | #lifting-at-sea |
 | e-mail, email, whatsapp, small video | #email-clip |
 | watermark, company logo | #watermark, #brand-kit |
 | hero shot, marketing picture, sales picture, catalogue picture | #brochure |
