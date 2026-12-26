@@ -88,9 +88,9 @@ def wing(name, mat, outline, holes, y, t=.08, cell=.45):
     return [p, p.mirrored()]
 
 
-def rail(path, h=1.0, **own):
+def rail(path, h=1.0, *more, **own):
     """The kit's guard rail in white, as crew boats have it."""
-    return K.rail(path, h, **{"mat": "white", **own})
+    return K.rail(path, h, *more, **{"mat": "white", **own})
 
 
 def strip_on(w, z0, z1):
