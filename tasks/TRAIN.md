@@ -9,6 +9,14 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0859i · claude/loving-carson-lx2ah1 · f96f08c125f609a0c1a0659766dc2756e51bdde5 · run 51970535223 · queued 26 Dec 17:21
+task 0847e · claude/gracious-brahmagupta-y7rnz2 · 5629cf08223d41d016e3944b417ee3316eea5459 · run 51971015364 · queued 26 Dec 17:24
+task 0914 · claude/clever-gauss-jxqgzv · 29cf45ab2b42b5bec5dc48cb26b41fa68831b7dd · run 51972266432 · no version · queued 26 Dec 17:30
+task 0917 · claude/gallant-lovelace-1lqcy8 · 4704a7d1cbe0b338daf04f57f6d9812e68b5a8a5 · run 51971334044 · queued 26 Dec 17:33
+
+## On the train
+
+train 0.2.690 · train/0.2.690 · 75c88947794d0ef28d8bf3bb1e896fec89b66bd1 · tasks 0861f · started 26 Dec 16:53 · re-runs 1
 task 0861f · claude/fervent-brahmagupta-0l1bma · 9c8d4e24b78999a8f69886ac3f182a6b52e18a25 · run 51967426814 · queued 26 Dec 16:52
 
 ## Left the train
