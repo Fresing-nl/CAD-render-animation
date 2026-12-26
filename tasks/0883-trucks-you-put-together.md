@@ -294,7 +294,7 @@ Type 6: flat screens, often in two halves with a middle bar, and its body is muc
 
 ## Report 0883c (26 Dec 2026)
 
-**Page:** `tasks/0883_page/c/index.html`: before and now, both cabs in every size, every choice as named in the app, close-ups, day and dusk, grey, doors and lid open, tilted, from below; links to real ones. A look is welcome, it holds nothing up.
+**Page:** https://claude.ai/artifact/Gy2d2syhGH9fYvi6M6KLkV (the same as `tasks/0883_page/c/index.html`): before and now, both cabs in every size, every choice as named in the app, close-ups, day and dusk, grey, doors and lid open, tilted, from below; links to real ones. A look is welcome, it holds nothing up.
 
 **Made:** `long_square` (day, sleeper, high) and `town` (day, long day, sleeper, crew with four doors), the way of 0883b, with 0903a's slots. Parts that fit both cabs: 3 bumpers, 2 headlamps, 3 grilles, 2 mirrors, 2 sun visors. `cab_kit.py` only has additions at its end.
 Three small mends in other tasks' files: `slots.py` (slices were thinned twice far away), `bodies/fifth_wheel.py` (the hose panel hung in the air behind every cab: it stands on two stays now), `tools/cab_sheet.py` (dusk, single cameras, choices).
@@ -309,9 +309,11 @@ Three small mends in other tasks' files: `slots.py` (slices were thinned twice f
 
 After that round I looked at the mended places myself; no second outsider did.
 
-**Tests:** new `tests/test_cabs_0883c.py`; the vehicle, cab, slot and frame tests green on the web machine with `main` merged. RUNS
+**Tests:** new `tests/test_cabs_0883c.py`; the vehicle, cab, slot and frame tests green on the web machine with `main` merged. GitHub: one `[full run]`, green (51889223118, f588bf02, 166 jobs, 40 minutes). Before it one push without the words ran in full too, because the bases changed shared files; it showed that 0903a's independent test needed cabs with slots. `TARGET_MIN` 7, the same line as 0908a's: a full run had more jobs than the rule allows.
 
 **For 0903b** (it changes the same test): `tests/test_slots_random.py`, 0903a's independent test, now tries its parts on these two cabs, because 0883b's cabs have no slots until 0903b. No cab offers a place for a bumper with lamp openings of its own; that lamp check comes back with the first cab that does.
+
+**Queue:** when 0883b and 0903a are on `main` (they wait for 0883a, 0883e, 0887a): `git fetch`, merge `main`, `python3 tools/merge_train.py --queue --task 0883c`. If the merge brings other code, push it first and wait for its run.
 
 **Open:**
 - 0883b's two cabs still have the black wall in the doorway: one call of `doorways` each, for 0903b.
