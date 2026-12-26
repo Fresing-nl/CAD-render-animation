@@ -1,0 +1,239 @@
+{
+ "pilot_boat": [
+  [
+   "Deck aft, over the water",
+   1.18,
+   1.18
+  ],
+  [
+   "Deck at the bow, over the water",
+   2.03,
+   2.03
+  ],
+  [
+   "House, aft wall",
+   4.96,
+   4.961
+  ],
+  [
+   "House, front of the low part",
+   15.6,
+   15.601
+  ],
+  [
+   "Roof, foremost point",
+   11.75,
+   11.698
+  ],
+  [
+   "House, breadth",
+   2.5,
+   2.472
+  ],
+  [
+   "Glass from (over the deck)",
+   1.1,
+   1.108
+  ],
+  [
+   "Glass to",
+   2.1,
+   2.06
+  ],
+  [
+   "Roof, top",
+   2.4,
+   2.42
+  ]
+ ],
+ "ctv_wheelhouse_forward_2": [
+  [
+   "Deck aft, over the water",
+   1.04,
+   1.04
+  ],
+  [
+   "House, aft wall",
+   4.54,
+   4.544
+  ],
+  [
+   "House, front of the low part",
+   11.17,
+   11.174
+  ],
+  [
+   "Roof, foremost point",
+   11.0,
+   10.977
+  ],
+  [
+   "House, breadth",
+   3.7,
+   3.672
+  ],
+  [
+   "Glass from (over the deck)",
+   1.25,
+   1.249
+  ],
+  [
+   "Glass to",
+   2.17,
+   2.133
+  ],
+  [
+   "Roof, top",
+   2.5,
+   2.48
+  ]
+ ],
+ "rescue_boat": [
+  [
+   "Deck aft, over the water",
+   1.22,
+   1.25
+  ],
+  [
+   "House, aft wall",
+   5.3,
+   5.3
+  ],
+  [
+   "House, front of the low part",
+   13.3,
+   13.301
+  ],
+  [
+   "House, breadth",
+   3.4,
+   3.42
+  ],
+  [
+   "Glass from (over the deck)",
+   1.45,
+   1.485
+  ],
+  [
+   "Glass to",
+   2.25,
+   2.264
+  ],
+  [
+   "Roof, top",
+   2.7,
+   2.61
+  ]
+ ],
+ "patrol_boat": [
+  [
+   "Deck aft, over the water",
+   1.5,
+   1.5
+  ],
+  [
+   "Deck at the bow, over the water",
+   2.45,
+   2.58
+  ],
+  [
+   "House, aft wall",
+   6.75,
+   6.75
+  ],
+  [
+   "House, front of the low part",
+   17.1,
+   17.098
+  ],
+  [
+   "Roof, foremost point",
+   14.1,
+   14.067
+  ],
+  [
+   "House, breadth",
+   3.8,
+   3.776
+  ],
+  [
+   "Glass from (over the deck)",
+   1.6,
+   1.599
+  ],
+  [
+   "Glass to",
+   2.62,
+   2.573
+  ],
+  [
+   "Roof, top",
+   2.95,
+   2.93
+  ]
+ ],
+ "patrol_vessel": [
+  [
+   "Deck aft, over the water",
+   1.8,
+   1.8
+  ],
+  [
+   "Deck at the bow, over the water",
+   3.87,
+   3.869
+  ],
+  [
+   "House, aft wall",
+   10.4,
+   10.486
+  ],
+  [
+   "House, front of the low part",
+   31.5,
+   31.458
+  ],
+  [
+   "Low house, top over the water",
+   4.5,
+   4.512
+  ],
+  [
+   "Wheelhouse, aft wall",
+   14.6,
+   14.592
+  ],
+  [
+   "Roof, foremost point",
+   22.6,
+   22.614
+  ]
+ ],
+ "ctv_large_2": [
+  [
+   "Deck aft, over the water",
+   1.77,
+   1.75
+  ],
+  [
+   "Fore part's deck, over the water",
+   4.2,
+   4.25
+  ],
+  [
+   "Fore part begins",
+   11.3,
+   11.32
+  ],
+  [
+   "House, aft wall",
+   14.9,
+   14.925
+  ],
+  [
+   "Roof, foremost point",
+   22.5,
+   22.456
+  ]
+ ]
+}

@@ -37,10 +37,10 @@ class Style:
     trunk_high: tuple = (1.15, .72)      # the trunk's top over the deck, at the glass and at its front
 
 
-PILOT = Style(.545, .54, .40, 1.10, 2.05, .62, .05, trunk_high=(1.12, .74))
-CREW = Style(.435, .755, .09, 1.26, 2.20, .80, .04, nose=.66, corner=.62, over=3.2, pitch=1.36, band=False, trunk_high=(.98, .92))
-RESCUE = Style(.45, .60, .22, 1.40, 2.22, -.95, .20, nose=.60, corner=.62, pitch=1.05, trunk_high=(1.32, .62))
-PATROL = Style(.46, .64, .33, 1.50, 2.52, .60, .10, pitch=1.45, trunk_high=(1.45, .92))
+PILOT = Style(.5485, .515, .426, 1.03, 2.13, .46, .05, trunk_high=(1.12, .74))
+CREW = Style(.4144, .765, .176, 1.18, 2.19, .80, .04, nose=.66, corner=.62, over=3.2, pitch=1.36, band=False, trunk_high=(.98, .92))
+RESCUE = Style(.4124, .60, .2625, 1.44, 2.32, -1.0, .20, nose=.60, corner=.62, pitch=1.05, trunk_high=(1.32, .62))
+PATROL = Style(.462, .64, .348, 1.52, 2.64, .40, .10, pitch=1.45, trunk_high=(1.45, .92))
 SURVEY = Style(.52, .66, .17, 1.28, 2.24, .55, .05, cabin=.46, pitch=1.15, trunk_high=(1.20, .80))
 STYLES = {"pilot": PILOT, "crew": CREW, "rescue": RESCUE, "patrol": PATROL, "survey": SURVEY}
 

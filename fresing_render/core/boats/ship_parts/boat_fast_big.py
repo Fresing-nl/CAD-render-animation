@@ -84,7 +84,7 @@ class Large(Fast):
 
 def share_aft(L):
     """How much of her length the working deck takes: what three real ones had."""
-    return float(np.interp(L, (34, 53, 74), (.345, .50, .235)))
+    return float(np.interp(L, (34, 53, 74), (.329, .50, .235)))
 
 
 def _large_form(v):
@@ -435,12 +435,12 @@ def two(style, i, label, ships, auto, tonnes, roof):
                  auto=auto)
 
 
-W.STYLES["cutter"] = W.Style(.17, .52, .0, 1.05, 2.45, .70, -.12, nose=.62, corner=1.0, pitch=1.35)
-W.STYLES["bridge"] = W.Style(.185, .68, .17, 1.05, 2.62, 1.00, -.34, nose=.56, corner=1.25, pitch=1.6, trunk_high=(1.0, .62))
+W.STYLES["cutter"] = W.Style(.17, .52, .0, 1.05, 2.45, .56, -.12, nose=.62, corner=1.0, pitch=1.35)
+W.STYLES["bridge"] = W.Style(.185, .68, .17, 1.05, 2.62, 1.10, -.34, nose=.56, corner=1.25, pitch=1.6, trunk_high=(1.0, .62))
 
 LARGE_AUTO = {"long": lambda f: .46 * f["length"], "wide": lambda f: .62 * f["beam"] if f["length"] < 60 else .68 * f["beam"], "high": lambda f: 0.0 if f["length"] < 60 else 2.55, "stand": lambda f: 58.0,
-              "bridge_long": lambda f: min(.215 * f["length"], 10.2) if f["length"] < 60 else 9.0, "bridge_wide": lambda f: min(.64 * f["beam"], 6.2)}
-CUTTER_AUTO = {"long": lambda f: .49 * f["length"], "wide": lambda f: .70 * f["beam"], "high": lambda f: 2.55, "stand": lambda f: 36.0, "bridge_long": lambda f: .17 * f["length"], "bridge_wide": lambda f: .56 * f["beam"]}
+              "bridge_long": lambda f: min(.220 * f["length"], 10.2) if f["length"] < 60 else 9.0, "bridge_wide": lambda f: min(.64 * f["beam"], 6.2)}
+CUTTER_AUTO = {"long": lambda f: .49 * f["length"], "wide": lambda f: .70 * f["beam"], "high": lambda f: 2.70, "stand": lambda f: 37.0, "bridge_long": lambda f: .17 * f["length"], "bridge_wide": lambda f: .56 * f["beam"]}
 
 MODULES = (
     Hull("fast_large", "Large fast hull, fore part high, long working deck", _large, form=_large_form, ships=(34, 74), weight=0, asks=ASKS, size=lambda v: (v.length, v.beam, v.depth),
