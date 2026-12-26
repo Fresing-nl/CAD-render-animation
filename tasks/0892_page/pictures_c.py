@@ -27,7 +27,7 @@ PICTURES = {
     "landing_craft_2": [("stern", "stern", {}, ""), ("side", "side", {}, ""), ("grey", "grey", {}, ""), ("small", "bow", {"length": 14.5, "load": "boxes"}, "SKY_BLUE")],
     "survey_boat": [("bow", "bow", {}, ""), ("stern", "stern", {}, ""), ("side", "side", {}, ""), ("grey", "grey", {}, ""), ("work", "work", {"stands": POLE}, ""), ("long", "bow", {"length": 28.0}, "BLUE")],
 }
-CAMS = {"work": {"at": [15, -13, 5.5], "aim": [0, -.6, 1.2], "lens": 46}}
+CAMS = {"work": {"at": [11.5, -15.5, 5.0], "aim": [0, -.6, 1.2], "lens": 46}}
 
 
 def framed(names, again):

@@ -16,7 +16,7 @@ def _pole(v):
     n, L = "sonar_pole", v.tall + v.deep + .42
     y, z = .62, .34
     down = v.rest == "work"
-    out = [box("SONAR POLE BRACKET", "hull", (.46, .74, .04), (0, .30, .02), .006), box("SONAR POLE BRACKET", "hull", (.05, .70, .30), (-.17, .30, .19), .01), box("SONAR POLE BRACKET", "hull", (.05, .70, .30), (.17, .30, .19), .01),
+    out = [box("SONAR POLE BRACKET", "steel", (.46, .74, .04), (0, .30, .02), .006), box("SONAR POLE BRACKET", "steel", (.05, .70, .30), (-.17, .30, .19), .01), box("SONAR POLE BRACKET", "steel", (.05, .70, .30), (.17, .30, .19), .01),
            cyl("SONAR POLE PIN", "steel", (-.24, y, z), (.24, y, z), .035, by(20, 12, 6))]
     P = [cyl("SONAR POLE HUB", "steel", (0, y - .10, z), (0, y + .10, z), .11, by(28, 14, 8), node=n), cyl("SONAR POLE", "steel", (0, y, z + .55), (0, y, z - L + .35), .075, by(28, 14, 7), node=n),
          cyl("SONAR POLE FLANGE", "steel", (0, y, z - L + .33), (0, y, z - L + .37), .15, by(28, 14, 7), node=n), box("SONAR HEAD", "black", (.52, .26, .24), (0, y, z - L + .20), .05, node=n), box("SONAR FACE", "signal", (.46, .20, .03), (0, y, z - L + .07), .008, node=n),
@@ -25,7 +25,7 @@ def _pole(v):
         P += [tube("SONAR CABLE", "black", [(.085, y, z - L + .33), (.085, y, z - .2), (.10, y, z + .45), (.16, y - .10, z + .58)], .012, 6, node=n)]
         P += [cyl("SONAR POLE CLAMP", "steel", (0, y, z - L * q), (0, y, z - L * q + .03), .095, by(20, 12, 6), node=n) for q in (.25, .5, .75)]
     if not down:                                                                                  # swung up about the pin that lies across the boat's side
-        out.append(box("SONAR POLE REST", "hull", (.06, .16, z - .06), (-L * .72, y - .10, (z - .06) / 2), .01))
+        out.append(box("SONAR POLE REST", "steel", (.06, .16, z - .06), (-L * .72, y - .10, (z - .06) / 2), .01))
         a = E([[0, 0, 1.], [0, 1., 0], [-1., 0, 0]])
         P = [q.moved(np.eye(3), (0, -y, -z), node=q.node).moved(a, (0, y, z), node=q.node) for q in P]
     return Model(K.dressed(K.seen(out + P)), moves={n: Move((0, y, z), (0, 1, 0), "turn", *((0.0, 90.0) if down else (-90.0, 0.0)), title="Sonar pole, up and down")})

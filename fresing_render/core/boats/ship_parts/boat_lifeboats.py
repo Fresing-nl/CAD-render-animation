@@ -156,7 +156,8 @@ def tapes(can, spots, mat="reflex", w=.05):
 def release_hook(at, turn=0.0, k=1.0):
     """The hook a lifeboat hangs on: a thick post, the hook's jaw with its latch and lever, the ring in it."""
     q = np.linspace(0, 2 * math.pi, by(18, 12, 6), endpoint=False)
-    out = [slab("HOOK FOOT", "steel", [(-.17, 0), (.17, 0), (.17, .02), (-.17, .02)], -.12, .12, .005, .01), slab("HOOK POST", "steel", [(-.075, .01), (.075, .01), (.055, .24), (-.055, .24)], -.035, .035, .012, .015),
+    out = [slab("HOOK FOOT", "steel", [(-.17, 0), (.17, 0), (.17, .02), (-.17, .02)], -.12, .12, .005, .01), slab("HOOK SHOE", "black", [(-.15, .005), (.15, .005), (.17, -.17), (-.17, -.17)], -.10, .10, .008, .01),
+           slab("HOOK POST", "steel", [(-.075, .01), (.075, .01), (.055, .24), (-.055, .24)], -.035, .035, .012, .015),
            slab("HOOK JAW", "steel", [(-.10, .22), (.08, .22), (.11, .32), (.04, .30), (.0, .28), (-.045, .32), (-.02, .40), (.03, .43), (.0, .47), (-.08, .44), (-.12, .34)], -.028, .028, .010, .02),
            slab("HOOK LATCH", "red", [(.055, .30), (.10, .32), (.05, .44), (.015, .43)], -.018, .018, .006, .01)]
     if not light():
@@ -341,7 +342,7 @@ def _lifeboat(v):
         z = can.z(x)
         q = can.place(x, 90, 1)
         if not light():
-            parts += K.patch(q, soft([(-.30, -.22), (.30, -.22), (.30, .22), (-.30, .22)], .09, 4), "black", .004, "HOOK WELL", FINE())
+            parts += K.patch(q, soft([(-.30, -.22), (.30, -.22), (.30, .22), (-.30, .22)], .09, 4), "black", .012, "HOOK WELL", FINE())
         parts += release_hook((x, 0, z - .06), turn, 1.25 if k < 1.3 else 1.6)
     names = [(S(.75), 1), (S(-.75) if big else S(.75), -1)]
     dw, dh = .74, .90 * min(1.30, hi)
