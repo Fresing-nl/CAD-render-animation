@@ -1834,6 +1834,22 @@
    "code": "09c9cfa00ff0713f"
   },
   {
+   "id": "animation.film_check",
+   "title": "Clashes are seen before the render",
+   "since": "0.2.680",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Before a film renders it is checked: the two arms' film asks (1 clash, 6.0 mm), accepted it does not ask again, a changed step is checked anew; a film without clashes goes on by itself. Nothing renders here",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "animation_film_check",
+   "code": "9fc8b42082df0a3f"
+  },
+  {
    "id": "animation.clash_model",
    "title": "Clash check: overlaps in the model itself",
    "since": "0.2.285",
@@ -2124,6 +2140,22 @@
    "limit": 0.0,
    "fn": "motion_drive_live",
    "code": "bf6e1f763b3656e9"
+  },
+  {
+   "id": "motion.soil",
+   "title": "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved",
+   "since": "0.2.676",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented trencher and excavator: a bed of wet sand made itself under them; the share dragged down and along digs (with the time a drag step takes); the film is worked out ahead, jumps to any picture and shows there what playing shows; no soil is lost; the saved project stays small and gives the same ground when it is opened again; rendered small (processor, draft): judge the trench and its heaps",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_soil",
+   "code": "fda2e2aee7e0feff"
   },
   {
    "id": "animation.hand_keys",
@@ -3054,6 +3086,22 @@
    "code": "49fff5eae022eed4"
   },
   {
+   "id": "web3d.around",
+   "title": "Web 3D model: the quay and its ship, people and props on the page",
+   "since": "0.2.676",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane on the quayside with a person beside it, exported with the tick People and props: the quay, the ship and the person must be on the page, the project must be as it was, and the page opened in Edge or Chrome when the PC has one must report no error",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_around",
+   "code": "eb464045eacf3d48"
+  },
+  {
    "id": "scene.vessel_motion",
    "title": "Vessel motion at sea",
    "since": "0.2.65",
@@ -3132,6 +3180,22 @@
    "limit": 0.0,
    "fn": "scene_float",
    "code": "25482938ea121067"
+  },
+  {
+   "id": "scene.float_hits",
+   "title": "Let it float: a boat bumps into containers and rocks one",
+   "since": "0.2.676",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A workboat (test model) sails at 9 knots through three floating containers: Build of a 14 s film; her bow pushes the first into the second, nothing lies more than 2 cm in anything, the third only rocks in her waves. One frame rendered small (processor, draft): judge that the bow touches the first container and neither lies in the other",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_float_hits",
+   "code": "b987e4cc75d921f8"
   },
   {
    "id": "scene.wake",
@@ -3420,6 +3484,22 @@
    "limit": 0.0,
    "fn": "scene_format_fit",
    "code": "6a1b09b588ff756a"
+  },
+  {
+   "id": "scene.saved_sea",
+   "title": "A saved scene keeps the sea",
+   "since": "0.2.676",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A shallow Tropical sea and a deep North Sea saved as two scenes: Use brings each back whole, with its ocean floor and cut-away",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_saved_sea",
+   "code": "f8ded8de6677c74c"
   },
   {
    "id": "scene.blur",
@@ -5448,6 +5528,22 @@
    "code": "27f1d6c8a47bd930"
   },
   {
+   "id": "anim.film_things",
+   "title": "Saved scenes, visibility sets, labels, cards and music on the time line",
+   "since": "0.2.681",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856g: a saved scene put on the time line with one click – at its moment the crane stands in its pose, the camera at its place, the trolley hidden –, everything shown again, a label during one step, a picture card moved by a drag, the title card and music; a scene that cannot go there changes nothing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "anim_film_things",
+   "code": "3523173a52121867"
+  },
+  {
    "id": "assets.picker",
    "title": "Assets window: the tabs, ~200 items of your own, Use a prop at its real size and a 360° photo",
    "since": "0.2.425",
@@ -6315,7 +6411,7 @@
    "not_shown": "The 3D view's own drawing on your screen (the check runs without a window), the import of a STEP file that is not in the cache yet",
    "limit": 0.0,
    "fn": "heavy_import_into_project",
-   "code": "0143eb45eb28f909"
+   "code": "f88c3b4763f07916"
   },
   {
    "id": "heavy.work",
@@ -6960,6 +7056,24 @@
    "code": "df5a51c411c8098a"
   },
   {
+   "id": "heavy.soil",
+   "title": "Big machine: live ground dug beside it, by hand and in a film",
+   "since": "0.2.676",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "Task 0861b: the invented trencher and excavator imported beside the 3,000-part machine; the share dragged 40 steps through a bed of sand; then their film worked out and played, with the ground and without it",
+   "expected": 60,
+   "shows": "Whether the live ground stays quick with a big model in the project: a drag step and a played picture with the ground, against the same picture without it, and how long the film takes to be worked out (measured on the 4-core test machine beside 11,500 objects: 9 ms more a picture, a drag step 41 ms, 100 pictures in 4 s)",
+   "not_shown": "What the graphics card draws (the check runs without a window)",
+   "limit": 0.0,
+   "fn": "heavy_soil",
+   "code": "cbeef854210121e2"
+  },
+  {
    "id": "stress.model",
    "title": "Stress model is made",
    "since": "0.2.234",
@@ -7300,6 +7414,24 @@
    "code": "aaeffb8d8fd3a91e"
   },
   {
+   "id": "stress.hide",
+   "title": "Stress model: Hide and Show a big level, ms",
+   "since": "0.2.669",
+   "modes": [
+    "stress"
+   ],
+   "requires": [
+    "stress.build"
+   ],
+   "what": "A sub-assembly of a few hundred parts and then half of the model hidden and shown again, as Hide selected and Show do it: first everything in one go as before task 0875b, then the picture first and Blender's new order of work (it takes hidden parts out of every update) apart, as the app does it now when the mouse has rested",
+   "expected": 10,
+   "shows": "How long Hide and Show hold the picture on a big model: the time before and after, and how long the work takes that waits for a resting mouse",
+   "not_shown": "Drawing the view after it",
+   "limit": 30,
+   "fn": "stress_hide",
+   "code": "f64bb9997db3359f"
+  },
+  {
    "id": "stress.joint_show",
    "title": "Stress model: what a joint moves",
    "since": "0.2.234",
@@ -7607,6 +7739,7 @@
   "SEA_CABLE",
   "SEQUENCE",
   "SEQUENCE_FRAME",
+  "SOIL",
   "SPOOL",
   "SWASHPLATE",
   "SWIVEL",
@@ -7672,6 +7805,7 @@
   "_yard_ground",
   "anim_add_list",
   "anim_bars",
+  "anim_film_things",
   "anim_key_bars",
   "anim_presets",
   "anim_xview",
@@ -7679,6 +7813,7 @@
   "animation_clash",
   "animation_clash_helpers",
   "animation_clash_model",
+  "animation_film_check",
   "animation_product_video",
   "animation_sequence",
   "animation_sequence_frame",
@@ -7896,6 +8031,7 @@
   "motion_sea_bends",
   "motion_sea_cable",
   "motion_sea_cable_current",
+  "motion_soil",
   "motion_spool",
   "motion_swivel",
   "motion_toolchange",
@@ -7961,6 +8097,7 @@
   "scene_blur",
   "scene_camera_names",
   "scene_float",
+  "scene_float_hits",
   "scene_format_fit",
   "scene_hall",
   "scene_hall_floor",
@@ -7973,6 +8110,7 @@
   "scene_render_view",
   "scene_render_view_window",
   "scene_sales",
+  "scene_saved_sea",
   "scene_sea",
   "scene_sea_detail",
   "scene_sea_floats",
@@ -8041,6 +8179,7 @@
   "weather_sunset",
   "weather_thunderstorm",
   "weather_time",
+  "web3d_around",
   "web3d_bake",
   "web3d_explode",
   "web3d_export",
@@ -8177,6 +8316,7 @@
    "machining.waycover",
    "machining.waycover_two",
    "animation.clash",
+   "animation.film_check",
    "animation.clash_model",
    "animation.clash_helpers",
    "animation.sequence",
@@ -8195,6 +8335,7 @@
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",
+   "motion.soil",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",
@@ -8253,11 +8394,13 @@
    "web3d.welds",
    "web3d.bake",
    "web3d.surroundings",
+   "web3d.around",
    "scene.vessel_motion",
    "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.float",
+   "scene.float_hits",
    "scene.wake",
    "scene.hall",
    "scene.bg_workshop",
@@ -8276,6 +8419,7 @@
    "scene.shots",
    "scene.shots_film",
    "scene.format_fit",
+   "scene.saved_sea",
    "scene.blur",
    "scene.turntable",
    "camera.path",
@@ -8396,6 +8540,7 @@
    "anim.bars",
    "anim.key_bars",
    "anim.add_list",
+   "anim.film_things",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
@@ -8486,7 +8631,8 @@
    "heavy.float",
    "heavy.maker_crane",
    "heavy.bg_workshop",
-   "heavy.crane_drag"
+   "heavy.crane_drag",
+   "heavy.soil"
   ],
   "ci_layout.requires": {
    "import.mesh_fbx": [
@@ -8644,6 +8790,9 @@
    ],
    "heavy.crane_drag": [
     "heavy.import"
+   ],
+   "heavy.soil": [
+    "heavy.import"
    ]
   },
   "ci_pccheck_lines.declared": {
@@ -8762,6 +8911,7 @@
     "machining.waycover",
     "machining.waycover_two",
     "animation.clash",
+    "animation.film_check",
     "animation.clash_model",
     "animation.clash_helpers",
     "animation.sequence",
@@ -8780,6 +8930,7 @@
     "motion.drive",
     "animation.user_keys",
     "motion.drive_live",
+    "motion.soil",
     "animation.hand_keys",
     "animation.together",
     "animation.edits_kept",
@@ -8838,11 +8989,13 @@
     "web3d.welds",
     "web3d.bake",
     "web3d.surroundings",
+    "web3d.around",
     "scene.vessel_motion",
     "web3d.sea",
     "scene.vessel_on_type",
     "scene.vessel_work",
     "scene.float",
+    "scene.float_hits",
     "scene.wake",
     "scene.hall",
     "scene.bg_workshop",
@@ -8861,6 +9014,7 @@
     "scene.shots",
     "scene.shots_film",
     "scene.format_fit",
+    "scene.saved_sea",
     "scene.blur",
     "scene.turntable",
     "camera.path",
@@ -8981,6 +9135,7 @@
     "anim.bars",
     "anim.key_bars",
     "anim.add_list",
+    "anim.film_things",
     "assets.picker",
     "assets.poly_haven",
     "assets.ambientcg",
@@ -9071,7 +9226,8 @@
     "heavy.float",
     "heavy.maker_crane",
     "heavy.bg_workshop",
-    "heavy.crane_drag"
+    "heavy.crane_drag",
+    "heavy.soil"
    ],
    "tour": [
     "tour.build",
@@ -9159,6 +9315,7 @@
     "tour.step_bars",
     "tour.key_bars",
     "tour.add_list",
+    "tour.film_things",
     "tour.hand_key",
     "tour.camera_curve",
     "tour.camera_moves",
@@ -9208,6 +9365,7 @@
     "tour.lay_whole",
     "tour.vessel_work",
     "tour.float_let_go",
+    "tour.float_bumps",
     "tour.moving_cable",
     "tour.sea_bends",
     "tour.swivel",
@@ -9245,6 +9403,7 @@
     "tour.lifting_make",
     "tour.condition",
     "tour.clash",
+    "tour.film_check",
     "tour.sequence",
     "tour.exploded_stack",
     "tour.exploded_realistic",
@@ -9264,6 +9423,8 @@
     "tour.drive_dots",
     "tour.parts_library",
     "tour.drive_live",
+    "tour.soil",
+    "tour.soil_hand",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -9333,6 +9494,7 @@
     "tour.web3d",
     "tour.web3d_env",
     "tour.web3d_sea",
+    "tour.web3d_quay",
     "tour.web3d_light",
     "tour.house",
     "tour.house_toolbox",
@@ -9489,6 +9651,7 @@
    "machining.waycover",
    "machining.waycover_two",
    "animation.clash",
+   "animation.film_check",
    "animation.clash_model",
    "animation.clash_helpers",
    "animation.sequence",
@@ -9507,6 +9670,7 @@
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",
+   "motion.soil",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",
@@ -9565,11 +9729,13 @@
    "web3d.welds",
    "web3d.bake",
    "web3d.surroundings",
+   "web3d.around",
    "scene.vessel_motion",
    "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.float",
+   "scene.float_hits",
    "scene.wake",
    "scene.hall",
    "scene.bg_workshop",
@@ -9588,6 +9754,7 @@
    "scene.shots",
    "scene.shots_film",
    "scene.format_fit",
+   "scene.saved_sea",
    "scene.blur",
    "scene.turntable",
    "camera.path",
@@ -9708,6 +9875,7 @@
    "anim.bars",
    "anim.key_bars",
    "anim.add_list",
+   "anim.film_things",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",

@@ -23,6 +23,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | lay a cable, cable-lay lesson, cable laying lesson, lay from a carousel | #learn-lay |
 | monitor, tv, television, hmi, touch panel, pendant, tablet, control desk, console, video wall, display | #screens-ready |
 | play the video on the screen, pause the video on the screen, stop the video, switch the screen off, screen off, standby, go on, play from, video starts at, screen step, control the screen in the film | #screen-step |
+| render without the check, render anyway, clashes in my video, collision in the film, check before the render | #clash-before-render |
 | good camera, best camera, best angle, camera angle, suggest a camera, camera suggestion, composition, automatic camera | #propose-shots |
 | cut between cameras, camera cuts, change camera in the film, several cameras in one film, close shot in the film | #shots-in-film |
 | way back, there and back, backwards, reverse the film, go back, return movement, close again, undo the movement | #there-and-back |
@@ -79,7 +80,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | mbr, minimum bend radius, bend radius, tightest bend, tension, line pull, back tension, pull at each station, tension at each station | #along |
 | touchdown in view, camera sees the touchdown, cut away, cutaway too small | #cut-camera |
 | gcode, nc, nc program, cnc program | #cnc, #run-gcode |
-| waves, sea waves, swell, ocean, offshore | #ocean-types, #surroundings |
+| sea waves, waves, swell, ocean, offshore | #ocean-types, #surroundings |
 | sea waves | #ocean-types |
 | sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
 | lamp, lights, studio, lighting, hdri | #light-look, #light |
@@ -90,6 +91,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | cut, section view, cross section, cutaway | #slice |
 | ruler, distance, measure distance, distance between two parts, dimension, dimensions | #measure |
 | website, web page, browser, html, glb, online, viewer, share 3d | #web3d |
+| quay on the page, ground on the page, hall on the page, people on the page, how long does a 3d page export take | #web3d-around |
 | gpu, nvidia, cuda, optix, rtx, video card | #graphics-card |
 | slow, speed, quick, quicker, render time | #faster-renders |
 | solidworks, inventor, fusion 360, creo, catia | #inventor-export |
@@ -100,10 +102,11 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | output, output folder, saved pictures, saved videos | #renders-folder, #export-places |
 | upgrade, new version, newer version | #updates |
 | tutorial, tutorials, lesson, course, training, exercises, which lessons first, learn in order, where to start | #learn, #learn-basics, #learn-practice-path |
-| lesson sea cable, cable lesson, lesson cable into the sea, sea cable lesson, cable into the sea lesson | #learn-into-sea |
+| lesson sea cable, cable lesson, lesson cable into the sea, sea cable lesson, cable into the sea lesson, learn to lay a cable into the sea | #learn-into-sea |
 | collision, collide, interference, overlap, crash into | #clash |
 | ship, boat, vessel, rolling, pitching | #vessel-motion, #vessel-work |
 | float, floating, buoy, bob, sink, sinks, afloat, buoyancy, thrown overboard, let go in the water, drijven, schwimmen | #let-it-float |
+| bump, bumps, hit, hits, push aside, pushed away, ship hits container, bow wave, wash, rocked, squeezed, float through each other | #float-hits |
 | current, sea current, tide, tidal stream, drift, drifting, lean, leaning cable | #sea-current, #vessel-work-current |
 | small boat, workboat, big ship, harbour, ocean type motion, waves from | #vessel-on-type |
 | person, human, worker, mannequin, scale figure | #props |
@@ -205,4 +208,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | free hdri | #poly-haven |
 | render the place before the machine is imported | #surroundings-first |
 | make hills | #terrain-brushes |
+| dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
+| wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
+| saved scene in a film, visibility set in a film, label during one step, move the music, picture on the time line, title card on the time line | #scenes-and-music-on-the-time-line |
