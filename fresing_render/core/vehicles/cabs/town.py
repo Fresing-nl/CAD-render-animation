@@ -6,7 +6,7 @@ from __future__ import annotations
 import numpy as np
 
 from .. import cab_kit
-from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, front_line, front_slot, less, pressing, rear_doors, rear_linings, side_slot, sym
+from ..cab_kit import Body, Cab, CabSize, CabType, arc, behind_hatch, cross, doorways, front_line, front_slot, intake_bellows, less, pressing, rear_doors, rear_linings, side_slot, sym
 from ..kit import Door, FRONT, SIDE, TOP, cutter, rbox, rect, revolve, rounded
 from ..truck_frame import Cab as Module, Mount, Seam
 from ..wheels import fender_liner
@@ -41,7 +41,7 @@ def hatch_piece(B):
 
 
 def bumper_piece(B):
-    return B.piece(.38, .945, .800, BUMPER, wide=.008, rt=.014, rl=.040, rows=(.46,), corner=.02)
+    return B.piece(.38, .945, .890, BUMPER, wide=.008, rt=.014, rl=.040, rows=(.46,), corner=.02)
 
 
 def make(size="day", level="close", split=False, open_doors=(), mirrors="glass"):
@@ -58,6 +58,10 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     s.room("UNDERSIDE", cutter(rect(.42, .1, 1.8, .972, 0), SIDE, -1.7, 1.7))
     s.room("FRAME ROOM", cutter(rect(-.60, .1, .60, UNDER, .03, 3), FRONT, -1.9, 1.08))          # room for rails and engine
     front(c, B)
+    for p in c.out:                                                                     # the lid's upper rear edge lies under the screen, inside: no strip of paint there
+        if p.name == "HATCH":
+            m = p.V[p.T].mean(1)
+            p.T = p.T[~((m[:, 0] < 1.0) & (m[:, 2] > 1.70))]
     # ---- the screen, deep and leaning, and the windows: the sill of the door steps down at the front, so one sees who stands beside it
     screen = sym(rounded([(0, 1.768), (.74, 1.774), (.925, 1.790), (.958, 1.806), (.900, 2.575), (0, 2.575)], [0, .4, .2, .030, .045, 0], 6))
     s.pane("WINDSCREEN", screen, "front", .034, lift=-.010)
@@ -82,7 +86,7 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     arch_ = cross(np.array(over + [(-1.9, -1), (f0, -1)]))
     big = lambda q: max(arch_.offset(q).to_polygons(), key=len)
     door = less(rounded([(0, 1.0), (0, 2.590), (.64, 2.580), (.775, 2.520), (.850, 2.40), (.950, 1.98), (1.000, 1.66), (1.005, 1.4), (1.005, 1.012), (.45, 1.012)], [0, .035, .12, .08, .20, .4, .3, .3, .05, 0], 6), big(.075))
-    low = less(rounded([(.03, 1.0), (.03, 1.300), (.45, 1.265), (.978, 1.120), (.978, 1.030), (.45, 1.030)], [0, .04, .15, .03, .03, 0], 5), big(.095))
+    low = less(rounded([(.03, 1.0), (.03, 1.300), (.45, 1.265), (.978, 1.120), (.978, 1.018), (.45, 1.018)], [0, .04, .15, .03, .03, 0], 5), big(.080))
     s.over("DOOR TRIM", s.s2(low), "black", lift=.012, r=.006, depth=.012)
     c.door(s, door, (.985, 1.075), degrees=78)
     if crew:
@@ -102,9 +106,10 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     s.wipers(1.792, (.70, -.08), .66, .066)
     # ---- on the sides
     s.flare([p for p in over[2:-1] if p[1] > .80], w=.105, out=.042, to=max(-.54, B.rear + .04))
-    s.rear_arch(-.04, ACZ, ARCH, 126, 176, y=1.125)
+    s.rear_arch(-.04, ACZ, ARCH, 112, 176, y=1.135)
+    s.rear_arch(-.04, ACZ, ARCH, 8, 46, y=1.135)                                          # before the wheel, down to the steps
     s.strip("ROOF GUTTER", "black", [(max(B.rear + .08, -1.45), 2.604), (.1, 2.602), (.62, 2.592), (.76, 2.545)], [(0, -.009), (.014, -.007), (.018, .003), (.012, .007), (0, .004)], "side")
-    s.marker(*((-.158, 1.182) if short else (-.45 if not crew else -1.25, 1.110)))
+    s.marker(*((-.158, 1.182) if short else (-.45, 1.110)))
     if mirrors == "camera":
         c.camera_wing(s, .78, 2.55)
     else:                                                                               # two square heads on one upright bar
@@ -118,26 +123,30 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     for p in c.out:                                                                    # its feet go with it when another visor stands there
         if p.name == "VISOR FOOT":
             p.name = "SUN VISOR FOOT"
+            p.V[:, 2] -= .022                                                          # under its skin, not through it
     s.roof_marker(.56, .845)
     c.hatch(s, .16)
     c.antenna(s, .50, .84)
     c.back_wall(s, tunnel=(.42, .24), intake=(-.84, 1.30, 2.56, .15, .26))
+    intake_bellows(c, B.rear - .085, -.84, 1.02, 1.305, r=.060)
     if short:                                                                           # the cab ends over the wheel
         c.suspension(s, zf=.946, x0=-.42, front=.74, y=.470, wall=B.rear)
     else:
         c.suspension(s, zf=.946, x0=max(B.rear + .125, -1.30), front=.74)
-    c.inside(s, 1.13, 1.52, .80, seats=(max(B.rear + .57, .10), .54), wheel=.60, bunk=bunk, curtain=bunk, low=1.62, split_z=1.70, seat_z=1.06, upper=False, up=.08)
+    c.inside(s, 1.13, 1.52, .80, seats=(max(B.rear + .57, .10), .54), wheel=.60, bunk=bunk, curtain=bunk, low=1.62, split_z=1.70, seat_z=1.06, upper=False, up=.17)
     if crew:
         rear_linings(c, c.share)
         if c.near:                                                                      # the second row
             from ..parts import seat
             for y in (.62, 0.0, -.62):
                 c.out += [p.moved(t=(-1.16, y, 1.06)) for p in seat(w=.50, near=c.near)]
+    behind_hatch(c, s, (1.12, 1.50), .72)
+    doorways(c, s, [(door, ("door_fl", "door_fr"), (.38, 1.46), (.60, 1.24))] + ([(back, ("door_rl", "door_rr"), (-1.02, 1.56), (-.98, 1.28))] if crew else []), 1.13)
     liner(c)
     c.usual_mounts(s, bumper=.52, grille=None, over=2.61, roof=(.45, B.rear + .20))
     P, N = front_line(c.shells[1].S, [(0, 1.60)])
     c.mount("grille", P[0], N[0])
-    return c.done(s, UNDER, open_doors, logo=[(k, .47, 1.505, .56, .13, None) for k in (1, -1)], pivot=c.pivot, tilt=40.0 if crew else 55.0, hatch=((1.150, 0.0, 1.735), 95.0, ("HATCH", "GRILLE", "CORNER")),
+    return c.done(s, UNDER, open_doors, logo=[(k, .47, 1.505, .56, .13, None) for k in (1, -1)], pivot=c.pivot, tilt=40.0 if crew else 55.0, hatch=((1.150, 0.0, 1.735), 95.0, ("HATCH", "GRILLE", "BADGE")),
                   travel={"up": (-.018, .038), "nod": .9, "lean": 1.0})
 
 
@@ -153,7 +162,7 @@ def front(c, B):
     h.across("GRILLE BAR", "body", MOUTH, (1.232,), [(-.055, -.026), (-.010, -.032), (.002, -.026), (.006, -.016), (.002, .018), (-.010, .030), (-.055, .026)], -.006, n=21, short=.006)
     h.frame("GRILLE FRAME", "black", MOUTH, [(-.036, -.004), (.002, -.004), (.008, .002), (.004, .012), (-.036, .014)])
     h.badge(1.468, .125)
-    h.seal("HATCH SEAL", .895, 1.015, .040, 1.00)
+    h.seal("CORNER SEAL", .895, 1.015, .040, 1.00)
     # ---- the bumper: painted, the lamps in its corners, a dark lip under it
     Q = bumper_piece(B)
     b = c.shell(Q, fixed=True)

@@ -292,6 +292,31 @@ The same way, points 1 – 7 of b, with `CAB-WAY.md`.
 
 Type 6: flat screens, often in two halves with a middle bar, and its body is much narrower than its wings.
 
+## Report 0883c (26 Dec 2026)
+
+**Page:** `tasks/0883_page/c/index.html`: before and now, both cabs in every size, every choice as named in the app, close-ups, day and dusk, grey, doors and lid open, tilted, from below; links to real ones. A look is welcome, it holds nothing up.
+
+**Made:** `long_square` (day, sleeper, high) and `town` (day, long day, sleeper, crew with four doors), the way of 0883b, with 0903a's slots. Parts that fit both cabs: 3 bumpers, 2 headlamps, 3 grilles, 2 mirrors, 2 sun visors. `cab_kit.py` only has additions at its end.
+Three small mends in other tasks' files: `slots.py` (slices were thinned twice far away), `bodies/fifth_wheel.py` (the hose panel hung in the air behind every cab: it stands on two stays now), `tools/cab_sheet.py` (dusk, single cameras, choices).
+
+**Measured** (`tools/cab_measure.py`, web machine): sizes within 30 mm of the makers' drawings. Triangles by the limits: TRIANGLES.
+
+**Compared:** three rounds, the last by a subagent that had not built them (the one subagent). Its list, and what became of it:
+- *Mended, both cabs:* doorway closed by a black wall · door lining one flat sheet · no grab handles · wheel arch in pieces that do not meet · badge and hose panel float in the air · behind the front lid only a slab, the corners went up with it · air stack ends in nothing · bumper laid over the steps ·
+  round and square lamps empty from the far side · visor feet through the visor · dash not to be seen through the screen.
+- *Mended, one cab:* square: roof spoiler with a spike, over the roof hatch · red sliver at the arch · a tread more in the doorway. Town: side lamp across the rear door · strip of green inside the screen · line of green under the door trim · mirror's indicator stuck out.
+- *Left:* the thick black corner post beside the square cab's screen · the painted mirror shows flat facets close by · lamps on the visor stand on it instead of in it · the crew cab's rear door has only the box's own step · the splitter's lip ends in a small peg at the steps · no rear window in the day cabs.
+
+After that round I looked at the mended places myself; no second outsider did.
+
+**Tests:** new `tests/test_cabs_0883c.py`; the vehicle, cab, slot and frame tests green on the web machine with `main` merged. RUNS
+
+**Open:**
+- 0883b's two cabs still have the black wall in the doorway: one call of `doorways` each, for 0903b.
+- How far these cabs move on their springs and tilt is an assumption, as in b.
+
+**Model · effort:** Opus · High, right for this.
+
 # 0883e – Chassis, axles, wheels
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note

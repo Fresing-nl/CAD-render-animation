@@ -26,7 +26,7 @@ def painted(v):
     b.add(tube("MIRROR ARM", "black", [(-.045, -.012, .27), (.02, .07, .285), (.05, .16, .275)], .020, v.pick(9, 7, 4)), tube("MIRROR ARM", "black", [(.0, -.004, -.24), (.03, .07, -.250), (.05, .16, -.225)], .020, v.pick(9, 7, 4)))
     if v.near:
         b.add(rbox("MIRROR FOOT", "black", (.12, .05, .10), (-.045, .008, .27), .014), rbox("MIRROR FOOT", "black", (.12, .05, .10), (.0, .014, -.24), .014))
-    b.lamp("MIRROR INDICATOR", "turn_mirror.L", "indicator", (.012, .110, .022), (x + .078, y + .012, .16), (1, 0, 0), .004, "lens_amber", function="left")
+    b.lamp("MIRROR INDICATOR", "turn_mirror.L", "indicator", (.010, .080, .018), (x + .070, y - .004, .16), (1, 0, 0), .004, "lens_amber", function="left")
     return b.done()
 
 
@@ -56,7 +56,7 @@ def _sheet(f, mat, half, reach, drop, sag=.012, up=.0, thick=.007, off=.045):
         for k in (.25, .85):
             for s in (1, -1):
                 q = f.at(s * k * half, up, 0).reshape(3)
-                f.add(rbox("VISOR FOOT", "black", (off + .05, .03, .024), (q[0] + off / 2, q[1], q[2] - .010), .006, 1))
+                f.add(rbox("VISOR FOOT", "black", (off + .05, .03, .024), (q[0] + off / 2, q[1], q[2] - .032), .006, 1))
 
 
 def short(v):

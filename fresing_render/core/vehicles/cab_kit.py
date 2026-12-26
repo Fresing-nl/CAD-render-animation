@@ -1687,4 +1687,110 @@ def side_slot(B: Body, name, x, z, box, **kw):
 
 
 # what more of task 0883c's cabs nobody sees from far away
-FAR_UNSEEN += ("GRILLE ROD", "GRILLE STAY", "INTAKE ROD", "INTAKE BAR", "LOWER SLOT", "HATCH GRIP", "CORNER SLOT", "ROOF DEFLECTOR EDGE", "INDICATOR")
+FAR_UNSEEN += ("GRILLE ROD", "GRILLE STAY", "INTAKE ROD", "INTAKE BAR", "LOWER SLOT", "HATCH GRIP", "CORNER SLOT", "ROOF DEFLECTOR EDGE", "INDICATOR", "CORNER SEAL")
+
+
+# --------------------------------------------------------------------------------------------- open doors, and what an open cab shows (task 0883c)
+def _shrunk(o, d):
+    q = np.asarray(max(cross(np.asarray(o, float)).offset(-d).to_polygons(), key=len))
+    n = np.maximum(1, np.ceil(np.linalg.norm(np.roll(q, -1, 0) - q, axis=1) / .06)).astype(int)              # a point every 6 cm: read along its edges
+    return np.concatenate([a + (b - a) * np.linspace(0, 1, k, False)[:, None] for a, b, k in zip(q, np.roll(q, -1, 0), n)])
+
+
+def doorways(c: Cab, s: Shell, doors, floor, tread=None):
+    """What one sees when a door stands open; call it last, before ``done``. ``doors`` = (outline, ("door_fl", "door_fr"), (x, z) of the arm rest, (x, z) of the pocket) each.
+    The dark back of the joints is opened, a rubber lies round the hole, under the floor's edge a sill box with a tread, two handles; the door gets a rim, an arm rest, a pull, a pocket."""
+    if not (c.swing and c.near):
+        return
+    S, B = s.S, s.B
+    C = S.coarse(.010)
+    M = C.solid
+    for w in s.holes:
+        M = M - w
+    if s.clear is not None:
+        M = M - s.clear(.0)
+    for o, *_ in doors:
+        for a, b in ((.5, 1.7), (-1.7, -.5)):
+            M = M - cutter(_shrunk(o, .040), SIDE, a, b)()
+    V, T = C.surface(M)
+    N = S.normals(V)
+    if not c.close:
+        from .coarse import coarser
+        used, T, _l = coarser(V, T, .005)
+        V, N = V[used], N[used]
+    p = Part("JOINT BACK", "dark", V - N * .024, T, N)
+    p.even = not c.close
+    c.out[:] = [q for q in c.out if q.name != "JOINT BACK"] + [p]
+    n, inner = 84 if c.close else 40, B.wide - .17
+    at = lambda x, z: float(side_line(S, [(x, z)])[0][0][1])                                                                   # noqa: E731
+    for o, nodes, arm, pocket in doors:
+        s.seam("ENTRY RUBBER", _shrunk(o, .040), "side", out=-.010, w=.010, deep=.060, n=n)
+        q = _shrunk(o, .030)
+        low = float(q[:, 1].min())
+        if low < floor - .04:
+            A = cross(q)
+            under = cross(rect(-9, 0, 9, floor + .004, 0))
+            ring = (A - A.offset(-.014)) ^ under
+            for w in ring.to_polygons():
+                if len(w) > 3 and abs(np.sum(w[:, 0] * np.roll(w[:, 1], -1) - np.roll(w[:, 0], -1) * w[:, 1])) > 2e-3:
+                    c.pair([plate("ENTRY SILL", "black", w, SIDE, inner, at(float(w[:, 0].mean()), low + .06) - .050, 0)])
+            for w in (A ^ under).to_polygons():
+                c.pair([plate("ENTRY RISER", "trim", w, SIDE, inner - .012, inner, 0)])
+        x0, x1 = float(q[:, 0].min()), float(q[(q[:, 1] < floor), 0].max(initial=q[:, 0].max()))
+        c.pair([rbox("ENTRY EDGE", "alu", (x1 - x0 - .06, .035, .008), ((x0 + x1) / 2, inner - .010, floor + .024), .003, 1)])
+        if tread and tread > low + .06:
+            w = q[np.abs(q[:, 1] - tread) < .12]
+            a = max(float(w[:, 0].min()), x1 - .42) + .03
+            c.pair([rbox("ENTRY TREAD", "alu", (x1 - a - .03, .085, .016), ((x1 + a) / 2, inner + .045, tread), .005, 1)])
+        # handles: one along each edge of the hole
+        for rear in (True, False):
+            z = (floor + .42, floor + 1.02)
+            x = [float(q[(np.abs(q[:, 1] - k) < .16), 0].min() if rear else q[(np.abs(q[:, 1] - k) < .16), 0].max()) + (.055 if rear else -.055) for k in z]
+            y = [at(a, k) for a, k in zip(x, z)]
+            c.pair([tube("GRAB HANDLE", "black", [(x[0], y[0] - .055, z[0]), (x[0], y[0] - .105, z[0] + .03), (x[1], y[1] - .105, z[1] - .03), (x[1], y[1] - .055, z[1])], .013, 8 if c.close else 5)])
+        # the door itself
+        P, W = s.ring(_shrunk(o, .012), "side", n, 0)
+        mine = [bar("DOOR RIM", "black", P, [(-.062, -.006), (-.026, -.007), (-.024, 0), (-.026, .007), (-.062, .006)], W, closed=True)]
+        x, z = arm
+        y = at(x, z) - .055
+        mine += [soft_box("DOOR ARM REST", "interior", (.46, .085, .075), (x, y - .030, z), near=c.close, r=.022), rbox("DOOR SWITCHES", "gloss", (.15, .040, .010), (x + .13, y - .046, z + .038), .003, 1),
+                 tube("DOOR PULL", "black", [(x - .10, y + .01, z + .10), (x - .09, y - .045, z + .10), (x + .10, y - .045, z + .10), (x + .11, y + .01, z + .10)], .012, 8 if c.close else 5),
+                 rbox("DOOR LATCH", "alu", (.09, .016, .026), (x - .21, y - .008, z + .11), .006, 1)]
+        x, z = pocket
+        y = at(x, z) - .055
+        mine += [soft_box("DOOR POCKET", "interior", (.46, .075, .17), (x, y - .024, z), near=c.close, r=.020), rbox("DOOR POCKET EDGE", "dark", (.40, .040, .008), (x, y - .030, z + .083), .002, 1)]
+        for p in mine:
+            for node, w in zip(nodes, (p, p.mirrored())):
+                w.node = node
+                c.out.append(w)
+
+
+def behind_hatch(c: Cab, s: Shell, z, half, blue=True):
+    """What the daily look needs, on the wall behind the front lid: fillers for washer and coolant, the dipstick, the wipers' motor with its rods, the heater's air grille. ``z`` = (low, high)."""
+    if not c.near:
+        return
+    (P,), (N,) = front_line(s.S, [(0, z[0])])
+    on = lambda y, q: front_line(s.S, [(y, q)])[0][0]                                                                         # noqa: E731
+    out, m = [], 14 if c.close else 8
+    for y, mat in ((half * .80, "mark_blue"), (half * .62, "black"), (-half * .80, "yellow_hose")):
+        p = on(y, z[0])
+        out += [revolve("FILLER NECK", "dark", [(0, .022), (.036, .022), (.040, 0)], m, "x").moved(t=p), revolve("FILLER CAP", mat, [(0, .036), (.026, .036), (.031, .031), (.031, .020)], m, "x").moved(t=p)]
+    a, b, k = on(-half * .72, z[1]), on(half * .55, z[1]), on(0, z[1])
+    out += [tube("WIPER ROD", "steel", [a + [.018, 0, 0], k + [.022, 0, -.015], b + [.018, 0, 0]], .007, 6), rbox("WIPER MOTOR", "dark", (.035, .13, .075), k + [.012, .10, -.020], .010, 1)]
+    w = (z[0] + z[1]) / 2
+    out.append(rbox("HEATER GRILLE", "black", (.020, half * .55, (z[1] - z[0]) * .5), on(-half * .30, w) + [.006, 0, 0], .008, 1))
+    if c.close:
+        out += [rbox("HEATER BLADE", "dark", (.010, half * .50, .006), on(-half * .30, w + q) + [.018, 0, 0], .002, 1) for q in np.linspace(-.18, .18, 6) * (z[1] - z[0])]
+    c.out += out
+
+
+def intake_bellows(c: Cab, x, y, z0, z1, r=.075, to=.16):
+    """The air pipe under the stack on the back wall: a rubber bellows that stays on the frame, then a bend inwards to the filter."""
+    k = 1 if y > 0 else -1
+    if not c.near:
+        c.fixed.append(tube("AIR PIPE", "black", [(x, y, z1), (x, y, z0)], r * .9, 6))
+        return
+    n = 9 if c.close else 4
+    zs = np.linspace(z1 - .004, z0 + .16, 2 * n + 1)
+    c.fixed.append(revolve("AIR BELLOWS", "rubber", [(r * (1.0 if i % 2 else .82), float(q)) for i, q in enumerate(zs)], 20 if c.close else 10, "z").moved(t=(x, y, 0)))
+    c.fixed.append(tube("AIR PIPE", "black", [(x, y, z0 + .17), (x, y, z0 + .06), (x, y - k * .05, z0 + .015), (x, y - k * to, z0)], r * .80, 14 if c.close else 7, spline=3 if c.close else 0))

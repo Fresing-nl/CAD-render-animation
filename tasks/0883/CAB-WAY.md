@@ -67,3 +67,6 @@ stripe = a wrong triangle; a stripe that jumps at a joint is right. Look at **ev
 - **Manifold's triangulation fills a hole now and then** when it lies near the edge, on one side only (the steel bumper went over the left lamp, all checks green): `_shaped._filled` compares the area. Compare left and right of every new part.
 - **A small cab wants small wheels:** give the steered-wheel test its own tyres (`tests/test_vehicle_cabs_near.py`), and a door edge that ends above the arch wants a black sill under it, or a strip of paint shows behind the flare.
 - **At dusk** the pictures' scene has no clock: `cab_sheet.py --dusk` now switches dipped beam and small lamps on by hand; before, only the daytime lamps showed.
+- **Open doors, open lid (`cab_kit.doorways`, `behind_hatch`, `intake_bellows`):** `c.inside` leaves a black wall in the doorway. `doorways`, last before `c.done`, opens it and gives floor edge, sill, tread, handles and a real door lining. 0883b's two cabs
+  do not call it yet. The lid's names are ("HATCH", "GRILLE", "BADGE"): the corners stay on the cab, the badge goes along.
+- **A lamp's cover is one face.** Two faces of glass behind each other go black when one looks along them: the far lamp was an empty plate.
