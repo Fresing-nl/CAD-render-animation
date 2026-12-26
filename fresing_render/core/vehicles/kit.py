@@ -19,7 +19,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-DRAWN = 2                 # raise it when the kit draws its shapes another way: what was kept on the disk is made again (``bake.CODE``)
+DRAWN = 1                 # raise it when the kit draws its shapes another way: what was kept on the disk is made again (``bake.CODE``)
 LEVEL = ["near"]          # what the simple shapes are made for: "close", "near" or "light"
 
 
@@ -166,6 +166,9 @@ class Part:
     def moved(self, R=None, t=(0, 0, 0), name=None, node=None):
         R = np.eye(3) if R is None else np.asarray(R, float)
         V, N, T = self.V @ R.T + np.asarray(t, float), self.N @ R.T, self.T
+        if np.abs(R @ R.T - np.eye(3)).max() > 1e-9:                                # made larger or smaller, or bent out of square: the way out goes the other way round
+            N = self.N @ np.linalg.inv(R)
+            N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
         if np.linalg.det(R) < 0:
             T = T[:, ::-1]
         return Part(name or self.name, self.mat, V, T, N, node or self.node, self.lamp, self.zone, self.uv, self.sheet)
@@ -284,7 +287,14 @@ def auto_smooth(V, T, angle=35.0):
         np.maximum.at(most, a[near], flat[near])
         near &= flat > most[a] / 6
     N = np.zeros((3 * nt, 3))
-    np.add.at(N, a[near], fn[b[near] // 3])
+    if FLATS[0]:                                                                  # by the whole face and its angle here: which way a face is cut in two does not turn the shine
+        P = V[T]
+        e, w = np.roll(P, -1, 1) - P, np.roll(P, 1, 1) - P
+        c = np.arctan2(np.linalg.norm(np.cross(e, w), axis=2), np.einsum("tij,tij->ti", e, w)).reshape(-1)
+        m = b[near]
+        np.add.at(N, a[near], un[m // 3] * (c[m] * flat[near])[:, None])
+    else:
+        np.add.at(N, a[near], fn[b[near] // 3])
     N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-14)
     if FLATS[0]:                                                                  # a slope between two flats that both keep theirs: it has edges, or it would vanish
         m = N.reshape(nt, 3, 3).sum(1)

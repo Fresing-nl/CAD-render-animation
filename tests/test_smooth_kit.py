@@ -90,6 +90,20 @@ def test_a_coarse_round_piece_is_no_fault():
     assert kit.light_right(p) is p
 
 
+def test_a_piece_made_wider_still_shines_the_way_it_lies():
+    p = kit.revolve("BALL", "body", [(.2 * math.sin(q), .2 * math.cos(q)) for q in np.linspace(0, math.pi, 25)], 40, "z")
+    for R in (np.eye(3) * .9, np.diag([2, 1, 1.0]), np.diag([1, -1.5, 1.0])):
+        q = p.moved(R)
+        assert np.abs(np.linalg.norm(q.N, axis=1) - 1).max() < 1e-9 and off(q, .002).max() < 14
+
+
+def test_a_round_wall_shines_evenly_however_its_faces_are_cut():
+    p = kit.revolve("TUBE", "body", [(.3, .1), (.3, -.1)], 32)
+    d = p.V * [1, 0, 1]
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    assert np.degrees(np.arccos(np.clip(np.abs(np.einsum("ij,ij->i", d, p.N)), -1, 1))).max() < .1
+
+
 def test_every_finished_shape_near_enough_is_put_right():
     for level, want in (("near", 1.0), ("light", 50.0)):
         p = grid(6, 6)
