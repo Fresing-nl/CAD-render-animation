@@ -19,14 +19,17 @@ KEYS = (*SPECIAL, *PLAIN)
 # added at the end (0836d1): a kept shape names its materials by their number in KEYS
 LATER = {"galv": ((.46, .47, .48), .48, .75, 0, 1.0), "stainless": ((.60, .60, .60), .26, 1, 0, .8), "plywood": ((.085, .050, .030), .55, 0, .1, .8),
          "orange_plate": ((.78, .20, .012), .4, 0, .2, .4)}
-PLAIN.update(LATER)
-KEYS = (*KEYS, *LATER, "tarp")
-# machines (0891b), after them: black is not one black
+# 0891h, what machines carry; always behind "tarp" and what stands there already
+LOADS = {"earth": ((.095, .060, .036), .95, 0, 0, 0), "sand": ((.42, .31, .18), .95, 0, 0, 0), "gravel": ((.20, .19, .175), .9, 0, 0, 0), "concrete": ((.36, .355, .34), .85, 0, 0, 0),
+         "brick": ((.32, .095, .055), .85, 0, 0, 0), "straw": ((.46, .33, .13), .95, 0, 0, 0), "paper": ((.72, .69, .62), .75, 0, 0, 0), "bag": ((.70, .70, .67), .7, 0, .05, .3), "container": ((.022, .095, .20), .45, 0, .1, .8), "bark": ((.085, .055, .038), .95, 0, 0, 0)}
+# 0891b, machines: black is not one black; always behind what stands there already
 MACHINES = {
     "blackpaint": ((.0155, .016, .0165), .33, 0, .35, .9), "greypaint": ((.062, .066, .072), .38, 0, .4, .9), "plastic": ((.027, .0268, .0265), .74, 0, 0, .7), "seal": ((.010, .010, .011), .78, 0, 0, .5),
     "worn": ((.46, .44, .41), .30, 1, 0, .4), "forged": ((.085, .078, .072), .48, .75, 0, .6), "zinc": ((.55, .55, .52), .38, 1, 0, .7), "brass": ((.62, .44, .17), .32, 1, 0, .5), "chain": ((.060, .056, .051), .38, .85, .25, .5),
     "greased": ((.075, .066, .055), .26, .8, .3, .4), "hose": ((.016, .016, .017), .50, 0, .15, .5), "ink": ((.008, .008, .009), .45, 0, 0, .3), "signal": ((.82, .50, .01), .4, 0, .2, .3), "white": ((.80, .80, .78), .4, 0, .2, .3),
     "led": ((.86, .80, .45), .3, 0, .5, 0), "vinyl": ((.024, .025, .028), .52, 0, .1, 0), "gasred": ((.36, .02, .018), .4, 0, .3, .8), "solid_rubber": ((.0105, .0104, .0102), .88, 0, 0, 1.0), "wheelpaint": ((.030, .031, .033), .46, 0, .15, 1.2),
 }
+PLAIN.update(LATER)
+PLAIN.update(LOADS)
 PLAIN.update(MACHINES)
-KEYS = (*KEYS, *MACHINES)
+KEYS = (*KEYS, *LATER, "tarp", *LOADS, *MACHINES)

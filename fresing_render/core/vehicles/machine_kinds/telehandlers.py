@@ -57,11 +57,11 @@ def turning(g) -> Plan:
 BASE = {**{k.id: k.n["wheelbase"] for k in FIXED}, **{"t" + k.id: k.n["wheelbase"] for k in TURNING}}
 MODULES = (
     Machine("telehandler", "Telehandler", None, kind=("telehandler", "Telehandler"), sizes=FIXED, plan=fixed, steers=("all", "front"), tyres=("air", "foam"),
-            has={"body": ("boom_carrier",), "drive": ("diesel", "electric"), "run": ("four",), "place": ("cabin", "canopy"), "arm": ("boom",), "coupler": ("", "quick"), "tool": ("forks", "bucket", "hook"), "legs": ("", "fold")},
+            has={"body": ("boom_carrier",), "drive": ("diesel", "electric"), "run": ("four",), "place": ("cabin", "canopy"), "arm": ("boom",), "coupler": ("", "quick"), "tool": ("forks", "forks_move", "forks_turn", "bucket", "clamp_bale", "bale_spikes", "pipe_grab", "jib", "hook", "winch", "basket", "broom", "plough"), "legs": ("", "fold")},
             usual={"size": "4", "things": ("beacon", "work_front", "mirror_l")}, colour="RAL 1007", about="A forklift with a boom that slides out, for rough ground.", often=2.0,
             starts={"compact_6m": ("Compact, 2.5 t, 6 m", dict(paint={"scheme": "one", "c1": "RAL 5012"}, size="2_5", arm_height=6.0, arm_sections="2", tool_long=1.20, things=["beacon", "work_front", "mirror_l"])),
                     "site_17m": ("Building site, 4 t, 17 m", dict(size="4", arm_height=17.0, arm_sections="4", legs="fold", tool_long=1.20, things=["beacon", "work_front", "mirror_l"]))}),
     Machine("telehandler_turning", "Telehandler that turns", None, kind=("telehandler", "Telehandler"), sizes=TURNING, plan=turning, steers=("all", "front"), tyres=("air", "foam"), gives=("turns",),
-            has={"body": ("house",), "weight": ("block",), "drive": ("diesel", "electric"), "run": ("four",), "place": ("cabin",), "arm": ("boom",), "coupler": ("", "quick"), "tool": ("forks", "bucket", "hook"), "legs": ("slide",)},
+            has={"body": ("house",), "weight": ("block",), "drive": ("diesel", "electric"), "run": ("four",), "place": ("cabin",), "arm": ("boom",), "coupler": ("", "quick"), "tool": ("forks", "forks_move", "forks_turn", "bucket", "clamp_bale", "bale_spikes", "pipe_grab", "jib", "hook", "winch", "basket", "broom", "plough"), "legs": ("slide",)},
             usual={"size": "5", "things": ("beacon", "work_front", "mirror_l")}, colour="RAL 3020", about="Its cab and boom turn all the way round on four outriggers.", often=1.0,
             starts={"rotating_25m": ("Turning, 5 t, 25 m", dict(size="5", arm_height=25.0, tool_long=1.20, things=["beacon", "work_front", "mirror_l"]))}))
