@@ -165,44 +165,6 @@ def house(v):
     return b.done(1)
 
 
-def loader_rear(v):
-    """A wheel loader's rear half: engine hood, frame, the hinge."""
-    b, W, u, wb = Bench(v), v.width, v.under, v.wheelbase
-    x1 = v.waist + .12
-    s = v.tyre_r / .75
-    y = min(W / 2 - v.rear_w - .10, .62 * s)
-    b.add(rbox("REAR FRAME", "chassis", (x1 - .30 - v.rear, 2 * min(y, .42 * s), .50 * s), ((x1 - .30 + v.rear) / 2, 0, u + .25 * s), .03, 2))
-    xh = v.seat[0] - v.room[0] / 2 - .04
-    b.add(rbox("HINGE POST", "chassis", (.09, .56 * s, v.floor - .08 - u), (v.waist - .30, 0, (u + v.floor - .08) / 2), .012, 1), rbox("ENGINE", "chassis", (.80 * (xh - v.rear), 1.1 * min(y, .42 * s), v.floor - u), ((v.rear + xh) / 2, 0, (u + v.floor) / 2), .03, 1),
-          rbox("FLOOR BEAM", "chassis", (v.waist - .30 - xh + .1, .56 * s, .10), ((v.waist - .30 + xh - .1) / 2, 0, v.floor - .13), .012, 1))
-    b.add(cast(v, "HOOD", "body", [(rounded([(v.rear, v.floor - .1), (xh, v.floor - .1), (xh, v.deck), (v.rear + .20, v.deck - .10), (v.rear, v.deck - .45)], [.06, .02, .03, .15, .12], v.pick(7, 4, 1)), SIDE, -y - .02, y + .02)], .035))
-    if v.near:
-        b.add(*(rbox("HOOD SLOT", "black", (.40 * (xh - v.rear), .012, .035), ((v.rear + xh) / 2 - .1, q * (y + .021), z), .004, 1) for q in (1, -1) for z in np.linspace(v.floor + .15, v.deck - .40, 5)))
-    b.add(rbox("FLOOR", "chassis", (v.room[0] + .05, v.room[1], .10), (v.seat[0], v.seat[1], v.floor - .06), .01, 1))
-    for z in (u + .10 * s, v.floor - .18):
-        b.add(rbox("HINGE EAR", "chassis", (.46, .30 * s, .05), (v.waist - .10, 0, z), .01, 1), tube("HINGE PIN", "castiron", [(v.waist, 0, z - .09), (v.waist, 0, z + .09)], .055 * s, v.pick(24, 14, 6)))
-    fenders(b, v, (-wb,))
-    b.boxes = [((xh - v.rear, 2 * y, v.deck - v.floor), ((xh + v.rear) / 2, 0, (v.deck + v.floor) / 2))]
-    return b.done(1)
-
-
-def loader_front(v):
-    """Its front half: the tower for the arms, between the wheels."""
-    b, u, (ax, _y, az), w = Bench(v), v.under, v.arm, v.arm_wide / 2
-    s = v.tyre_r / .75
-    x0, x1 = v.waist, v.nose
-    y = w - .035 * s - .045                                           # just inside the arms
-    for q in (1, -1):
-        o = rounded([(x0 + .28 * s, u + .05), (x1, u + .05), (x1, u + .40 * s), (ax + .28 * s, az + .10 * s), (ax - .16 * s, az + .16 * s), (ax - .22 * s, az - .10 * s), (x0 + .28 * s, v.floor - .12)], .06, v.pick(6, 3, 1))
-        b.add(plate("FRONT FRAME", "body", o, SIDE, q * y - .02, q * y + .02, .006 if v.near else 0))
-    b.add(rbox("FRONT FRAME", "body", (x1 - x0 - .34 * s, 2 * y, .10), ((x1 + x0 + .34 * s) / 2, 0, u + .12), .02, 1), rbox("FRONT PLATE", "body", (.05, 2 * y, .20 * s), (x1 - .04, 0, u + .15 * s), .01, 1))
-    for z in (u + .19 * s, v.floor - .27):
-        b.add(rbox("HINGE EAR", "body", (.40 * s, .24 * s, .05), (x0 + .16 * s, 0, z), .01, 1))
-    fenders(b, v, (0.0,))
-    b.boxes = [((x1 - x0, 2 * y, az - u), ((x1 + x0) / 2, 0, (az + u) / 2))]
-    return b.done(1)
-
-
 def scissor_base(v):
     """A scissor lift's chassis: a flat box between the wheels, a ladder at the back."""
     b, W, u = Bench(v), v.width, v.under
@@ -226,7 +188,7 @@ def scissor_base(v):
 LIFT = (*SIZES, "run")
 MODULES = (
     Body("forklift", "Forklift's body", forklift, asks=(*SIZES, "lifts", "face")), Body("boom_carrier", "Frame with a boom", boom_carrier, asks=(*SIZES, "flap")), Body("house", "Turning upper part", house, asks=(*SIZES, "ring"), base="low_frame"),
-    Body("loader", "Loader's two halves", loader_rear, asks=(*SIZES, "waist"), base="loader_front"), Body("scissor", "Flat chassis", scissor_base, asks=(*SIZES, "face")),
-    Shape("low_frame", "Frame under the ring", low_frame, asks=(*SIZES, "ring", "run", "legs")), Shape("loader_front", "Loader's front half", loader_front, asks=(*SIZES, "waist")),
+    Body("scissor", "Flat chassis", scissor_base, asks=(*SIZES, "face")),
+    Shape("low_frame", "Frame under the ring", low_frame, asks=(*SIZES, "ring", "run", "legs")),
     Weight("cast", "Cast, square", weight, weight=5, asks=LIFT), Weight("round", "Cast, round", lambda v: weight(v, "round"), weight=3, asks=LIFT), Weight("short", "Short", weight, weight=1, asks=LIFT, back=lambda v: -.10, holds=.88),
     Weight("plates", "With extra plates", lambda v: weight(v, "plates"), weight=1, asks=LIFT, holds=1.15, back=lambda v: PLATES), Weight("block", "Rounded block", block_weight, weight=5, asks=SIZES))

@@ -1,6 +1,6 @@
-"""One plain machine for each other way of moving (task 0891a): a digger, a wheel loader that bends, a scissor lift, a crawler with a boom on ropes.
+"""One plain machine for each other way of moving (task 0891a): a digger, a scissor lift, a crawler with a boom on ropes.
 
-They prove the frame; 0891d, f and g make the real ones in files of their own and take these over. Sizes: ``tasks/0891/REF-machines.md`` d and f.
+They prove the frame; 0891d and g make the real ones in files of their own and take these over (0891f: ``wheel_loader.py`` …). Sizes: ``tasks/0891/REF-machines.md`` d and f.
 """
 from __future__ import annotations
 
@@ -30,27 +30,6 @@ def digger(g) -> Plan:
                 solids=((-wb - r, r, W / 2, 0.0, 2 * r, False), (g.rear, seat[0] + room[0] / 2, W / 2, g.floor, deck, True), (seat[0] - room[0] / 2, seat[0] + room[0] / 2, W / 2, floor, g.top, True)))
 
 
-def w(wheelbase, width, top, rear, face, r, tw, ax, az):
-    return {"wheelbase": wheelbase, "width": width, "top": top, "rear": rear, "face": face, "r1": r, "w1": tw, "r2": r, "w2": tw, "ax": ax, "az": az}
-
-
-LOADERS = (Klass("5", "5 t", 5.0, w(2.10, 1.80, 2.50, -3.10, 1.35, .52, .38, -.42, 1.32), 2), Klass("12", "12 t", 12.0, w(3.00, 2.43, 3.27, -4.45, 1.80, .67, .50, -.62, 1.80), 3), Klass("20", "20 t", 20.0, w(3.20, 2.67, 3.38, -4.90, 2.02, .78, .60, -.70, 2.05), 3))
-
-
-def loader(g) -> Plan:
-    wb, W, r = g.wheelbase, g.width, g.r1
-    s = r / .75
-    under = .45 * s + .05
-    floor = 2 * r + .16
-    waist = -wb / 2
-    room = (1.35 * min(1, s + .1), min(1.45, W * .62))
-    seat = (waist - .12 - room[0] / 2, 0.0)
-    deck = floor + .62 * s
-    mounts = {"back": Mount((g.rear - .002, 0.0, floor + .05), (-1, 0, 0), W * .20), "hood": Mount((g.rear + .55, 0.0, deck - .10), (0, 0, 1), W * .20)}
-    return Plan(g.rear, r + .10 * s, under, floor, deck, seat, room, (g.ax, 0.0, g.az), min(W - 2 * g.w1 - .20, 1.15 * s), g.face, waist=waist, mounts=mounts, flap=(-wb + r * .2 - .5, seat[0] - room[0] / 2 - .15, min(W / 2 - g.w2 - .10, .62 * s) + .02, floor, deck - .20),
-                exhaust=(g.rear + .75, -.18 * W, deck - .06), solids=((-wb - r, r, W / 2, 0.0, 2 * r, False), (seat[0] - room[0] / 2, seat[0] + room[0] / 2, room[1] / 2, floor, g.top, False)))
-
-
 def p(wheelbase, width, top, rear, r, tw, arms, lift):
     return {"wheelbase": wheelbase, "width": width, "top": top, "rear": rear, "r1": r, "w1": tw, "r2": r, "w2": tw, "arms": arms, "lift": lift}
 
@@ -74,9 +53,6 @@ MODULES = (
     Machine("rope_crawler", "Crawler with a boom on ropes", None, kind=("rope_crawler", "Crawler with a boom on ropes"), sizes=(Klass("50", "50 t", 50.0, {**d(4.40, 3.35, 3.40, -5.35, .56, .70, 18.0, 1.40, 2.05), "k": 1.0}),), plan=lambda g: digger(_like(g)), gives=("turns",), steers=("skid",),
             has={"body": ("house",), "weight": ("block",), "drive": ("diesel",), "run": ("tracks",), "place": ("cabin",), "arm": ("lattice",)}, usual={"things": ("work_front",)}, colour="RAL 1007", about="A boom of lattice on ropes, for a grab or a hook.",
             starts={"rope_50t": ("Crawler on ropes, 50 t", {})}),
-    Machine("wheel_loader", "Wheel loader", None, kind=("wheel_loader", "Wheel loader"), sizes=LOADERS, plan=loader, steers=("bent",), tyres=("air", "foam"),
-            has={"body": ("loader",), "drive": ("diesel", "electric"), "run": ("four",), "place": ("cabin", "canopy"), "arm": ("loader",), "coupler": ("", "quick"), "tool": ("bucket", "forks", "forks_move", "forks_turn", "clamp_bale", "coil_ram", "bale_spikes", "pipe_grab", "jib", "hook", "container_frame", "broom", "plough")},
-            usual={"size": "12", "things": ("beacon", "work_front", "work_rear")}, colour="RAL 1004", about="Scoops and carries; it bends in the middle to steer.", starts={"loader_12t": ("Wheel loader, 12 t", {})}),
     Machine("scissor", "Scissor lift", None, kind=("scissor", "Scissor lift"), sizes=SCISSORS, plan=scissor, steers=("front",), tyres=("solid", "foam"),
             has={"body": ("scissor",), "drive": ("electric", "diesel"), "run": ("four",), "arm": ("scissor",)}, usual={"size": "6", "things": ()}, colour="RAL 2004", about="A platform that goes straight up.", starts={"scissor_6m": ("Scissor lift, 5.6 m", {})}))
 

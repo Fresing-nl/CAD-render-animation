@@ -288,16 +288,16 @@ class Layout:
                 for a in np.radians(np.linspace(0, self.facts["swing"], 13)) if steer else ():        # where the turned tyre comes over the axle
                     end = min(end, y - .015 - min(r, (min(r * .24, .14) + w / 2 * math.sin(a)) / math.cos(a)) * math.sin(a) - w / 2 * math.cos(a))
                 hub = y + .4 * w - (.05 if r < .5 else .10) - .03            # the wheel's disc
-                puts.append(Put("axle", {"track": round(end, 3), "r": round(min(r * .24, .14), 3), "driven": driven, "steered": steer, "wide": round(hub - end, 3)}, on, (x, 0.0, z), "axle"))
+                puts.append(Put(run.shapes.get("axle", "axle"), {"track": round(end, 3), "r": round(min(r * .24, .14), 3), "driven": driven, "steered": steer, "wide": round(hub - end, 3)}, on, (x, 0.0, z), "axle"))
             for s in (1, -1):
                 name = f"wheel_{mark}{'l' if s > 0 else 'r'}"
                 at = (x, s * y, z)
                 nodes.append(Node(name, f"{where[:1].upper() + where[1:]} wheel, {SIDES[s]}", "bogie" if pair else on, at, "z", turned(x, s * y) if steer and not pair else (lambda q, at: 0.0)))
-                puts.append(Put("wheel", look, name, at, "wheel", (1, s)))
+                puts.append(Put(run.shapes.get("wheel", "wheel"), look, name, at, "wheel", (1, s)))
                 if steer and not pair:
                     puts.append(Put("spindle", {"long": round(y - end + .03, 3), "wide": round(hub - y, 3), "r": round(min(r * .24, .14) * .6, 3)}, name, at, "axle", (1, s)))
                 if twin:
-                    puts.append(Put("tyre", look, name, (x, s * (y - w - .03), z), "tyre", (1, s)))
+                    puts.append(Put(run.shapes.get("tyre", "tyre"), look, name, (x, s * (y - w - .03), z), "tyre", (1, s)))
             self.axles.append(Axle(x, y, r, w, {"L": f"wheel_{mark}l", "R": f"wheel_{mark}r"}, bool(steer), bool(driven), bool(twin)))
         if self.has["run"].tracks:
             r, w = t["tyre_r"], t["tyre_w"]
