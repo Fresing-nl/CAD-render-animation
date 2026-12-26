@@ -190,7 +190,7 @@ def plate(cover):
         # ---- the lifting eye over the middle, on a hoop of its own
         if cover:
             xm = (p["x0"] + p["x1"]) / 2
-            b.add(tube("LIFTING BOW", "blackpaint", bent([(xm, -W + .004, zb - .006), (xm, -W + .004, v.deck + .035), (xm, W - .004, v.deck + .035), (xm, W - .004, zb - .006)], .07, pick(8, 3, 1)), .012, pick(12, 6, 4)))
+            b.add(tube("LIFTING BOW", "blackpaint", bent([(xm, -W + .004, zb - .006), (xm, -W + .004, v.deck + .035), (xm, W - .004, v.deck + .035), (xm, W - .004, zb - .006)], .07, pick(8, 6, 1)), .012, pick(12, 6, 4)))
             b.add(X.slab("LIFTING EYE", "blackpaint", rounded([(xm - .05, v.deck + .030), (xm + .05, v.deck + .030), (xm + .035, v.deck + .105), (xm - .035, v.deck + .105)], .03, pick(5, 1, 1)), SIDE, -.006, .006, 0, holes=[K.circle(xm, v.deck + .072, .018, pick(20, 8, 0))] if near else []))
         b.boxes += [((p["x1"] - p["x0"], 2 * W, .04), ((p["x0"] + p["x1"]) / 2, 0, zb - .02))]
         return b.done()

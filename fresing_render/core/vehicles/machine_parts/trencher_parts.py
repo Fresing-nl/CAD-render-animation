@@ -149,8 +149,8 @@ def arms(v):
         o = [(-.055, -.05), (.12, -.10), (L - .10, -d - .055), (L - .06, -d - .055), (L - .06, -d + .055), (L - .10, -d + .055), (.14, .05), (-.055, .05)]
         out.append(X.slab("BLADE ARM", "body", rounded(o, [.05, .1, .1, .02, .02, .1, .1, .05], pick(18, 6, 1)), SIDE, *sorted((e * .262, e * .338)), pick(.005, 0, 0), seg=1))
         if X.near():
-            for d in (-.040, .040):
-                out.append(X.slab("CYLINDER EAR", "body", rounded([(.03, .0), (.19, -.03), (.135, .115), (.10, .135), (.065, .115)], [0, 0, .03, .03, .03], pick(4, 1, 1)), SIDE, e * .30 + d - .006, e * .30 + d + .006, 0))
+            for u in (-.040, .040):
+                out.append(X.slab("CYLINDER EAR", "body", rounded([(.03, .0), (.19, -.03), (.135, .115), (.10, .135), (.065, .115)], [0, 0, .03, .03, .03], pick(4, 1, 1)), SIDE, e * .30 + u - .006, e * .30 + u + .006, 0))
             out += flat(X.pin("CYLINDER PIN", (.10, e * .30, .10), .054, .016, 0))
     out.append(rbox("BLADE ARM", "body", (.09, .56, .09), (L - .108, 0, -d), 0, 0))
     out.append(rbox("BLADE ARM", "body", (.07, .54, .06), (.235, 0, -.075), 0, 0))

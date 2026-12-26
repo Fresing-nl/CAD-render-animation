@@ -37,7 +37,7 @@ def open_seat(v):
         out += few(X.slab("ROLL BAR", "body", rounded([(xb - .055, zj - .06), (xb + .055, zj - .06), (xb + .055, zj + .06), (xb - .055, zj + .06)], .02, 4), SIDE, *sorted((y + s * (ye + r - .004), y + s * (ye + r + .008))), .002), X.screw((xb, y + s * (ye + r + .008), zj + .03), (0, s, 0), .016), X.screw((xb, y + s * (ye + r + .008), zj - .03), (0, s, 0), .016))
         # rails beside the seat, one bends in front to hold on to
         q = [(xb + .10, y + s * ye, z0), (xb + .10, y + s * ye, z0 + .50), (x1 - .16, y + s * ye, z0 + .50), (x1 - .16, y + s * ye, z0)]
-        out.append(tube("HAND RAIL", "blackpaint", bent(q, .10, pick(8, 6, 1)), .014, pick(10, 5, 3)))
+        out.append(tube("HAND RAIL", "blackpaint", bent(q, .10, pick(9, 8, 1)), .014, pick(10, 6, 3)))
     if X.near():
         out.append(rbox("REAR SHELF", "blackpaint", (.05, 2 * ye - .06, .12), (xb, y, z0 + .06), 0, 0))
     m.boxes = [((.06, 2 * ye, zt - z0), (xb, y, (zt + z0) / 2)), ((.4, .5, .5), (xs, y, z0 + .4))]

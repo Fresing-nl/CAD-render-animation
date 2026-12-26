@@ -124,7 +124,7 @@ def head(v):
         b.add(*few(X.screw((.17 * s * math.cos(t), .17 * s * math.sin(t), 4.90 * s), (0, 0, 1), .020 * s, "castiron", washer=False) for t in np.arange(8) * math.pi / 4))
         for xx, e in ((.36, 1), (.36, -1), (-.20, 1)):               # the gas bottles that push the weight down
             r, y = .085 * s, e * .30 * s
-            b.add(revolve("GAS BOTTLE", "greypaint", [tuple(c) for c in rounded([(0, 3.844 * s), (r, 3.844 * s), (r, 4.61 * s), (r * .35, 4.61 * s), (r * .35, 4.68 * s), (0, 4.68 * s)], [0, .05 * s, .055 * s, 0, 0, 0], pick(9, 4, 1))], n, "z").moved(t=(xx * s, y, 0)))
+            b.add(revolve("GAS BOTTLE", "greypaint", [tuple(c) for c in rounded([(0, 3.844 * s), (r, 3.844 * s), (r, 4.61 * s), (r * .35, 4.61 * s), (r * .35, 4.68 * s), (0, 4.68 * s)], [0, .05 * s, .055 * s, 0, 0, 0], pick(9, 7, 1))], n, "z").moved(t=(xx * s, y, 0)))
             for z in (4.02, 4.40):
                 b.add(revolve("BOTTLE STRAP", "zinc", [(r, z * s), (r + .006, z * s), (r + .006, (z + .035) * s), (r, (z + .035) * s)], n, "z").moved(t=(xx * s, y, 0)))
         b.add(rbox("VALVE BLOCK", "zinc", (.44 * s, .16 * s, .20 * s), (-.06 * s, -.264 * s, 4.06 * s), .008, 1), rbox("VALVE", "blackpaint", (.12 * s, .11 * s, .18 * s), (-.18 * s, -.262 * s, 4.25 * s), .008, 1))
