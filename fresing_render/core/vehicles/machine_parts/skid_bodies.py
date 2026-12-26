@@ -163,8 +163,6 @@ def tailgate(b, v, g, look, zr):
         cv = X.Curve(o, [.05 * k, .05 * k, .01, .01], TOP, ub, zt, .014 * k)
         w0 = w0 - prism(cross(rounded([(-.09 * k, ub + .06 * k), (.09 * k, ub + .06 * k), (.09 * k, zt - .06 * k), (-.09 * k, zt - .06 * k)], .015, pick(4, 1, 1))), FRONT, x0 - .1, x0 + .09 * k)
         b.add(X.true(solid("BUMPER", look.low, w0, 32), cv), rbox("TOW POCKET", "dark", (.004, .17 * k, zt - ub - .13 * k), (x0 + .085 * k, 0, (ub + zt) / 2), 0, 0), tube("TOW PIN", "steel", [(x0 + .030 * k, 0, ub + .04 * k), (x0 + .030 * k, 0, zt + .0)], .013 * k, pick(14, 7, 4)))
-        if K.close():
-            wh = K.against((x0 - .0008, 0, z0 + .245 * k + (.02 if look.modern else -.13) * k), (-1, 0, 0))
     else:
         b.add(rbox("BUMPER", look.low, (.12 * k, 2 * hb, z0 - v.under - .04), (x0 + .05 * k, 0, (z0 + v.under + .02) / 2), 0, 0))
 

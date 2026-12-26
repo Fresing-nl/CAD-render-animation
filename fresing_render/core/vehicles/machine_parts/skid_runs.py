@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from .. import earth_kit as X
-from ..earth_kit import BOTH, K, cross, drawn, few, m3, math, pick, rounded, tube
+from ..earth_kit import BOTH, K, drawn, few, m3, math, pick, rounded, tube
 from ..kit import SIDE, Model, rbox
 from ._kit import Run, Shape
 from .runs import ROWS, four
@@ -155,4 +155,3 @@ MODULES = (
     Run("skid_block", "Four, tyres with blocks", None, weight=2, asks=ROWS, wheels=four, steers=("skid",), shapes={"wheel": "block_wheel", "axle": "skid_stub"}),
     Run("skid_tracks", "Rubber tracks", tracks, weight=5, asks=("wheelbase", "width", "tyre_r", "tyre_w"), tracks=True, steers=("skid",)))
 
-del cross

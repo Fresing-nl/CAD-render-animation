@@ -7,9 +7,9 @@ from dataclasses import dataclass
 import numpy as np
 
 from .. import earth_kit as X
-from ..earth_kit import BOTH, K, cross, drawn, few, m3, math, pick, prism, rounded, tube
-from ..kit import FRONT, SIDE, TOP, Door, Model, rbox, solid
-from ._kit import Mount, Place, plate, rect
+from ..earth_kit import BOTH, K, drawn, few, pick, rounded, tube
+from ..kit import SIDE, TOP, Door, Model, rbox
+from ._kit import Mount, Place, plate
 from .earth_cabs import seat
 
 
@@ -283,4 +283,3 @@ def place(i, label, look, weight):
 
 MODULES = (place("skid_cage", "Open cage, mesh at the sides", OPEN, 5), place("skid_cab", "Closed: glass door and side panes", CLOSED, 4), place("skid_cage_old", "Welded cage of the nineties", OLD, 1))
 
-del cross, m3, prism, solid, FRONT, rect
