@@ -5,6 +5,49 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.685 – 26 Dec 2026 – The ship's deck crane and the test crane in detail (0807e) · Drawing a wire: every click on a sheave counts, and the right wheel is named (0851e) · Cranes on a ship's deck (0858b) · Trucks put together from parts: the frame (0883a)
+
+### The ship's deck crane and the test crane in detail (task 0807e)
+
+- **Demo project "Vessel in a wind park":** the ship's deck crane is drawn in full: a round pedestal with a door, a ladder
+  and a platform with railings, a machinery house, a driver's cab with a view down, hoses, work lamps, a ball hook and a
+  plate "SWL 10 t". Two luffing cylinders hold her boom: move the slider of **DECK CRANE: Luff** in 4 Motion > Joints and
+  they follow. Make the demo again to see it (Help > Make demo project…).
+- **The test crane** of the lessons, the Learning hub and the test tour: rails for its trolley, wheels on both sides,
+  a hoist with a ribbed motor and a grooved drum, a bolted hatch, fork pockets in the base. Its parts, names, size and
+  motions are the same; projects you made with it keep the crane they have.
+- **8 Lifting plan > Equipment:** the pictures of the twelve cranes are larger and show today's cranes.
+- New pictures in the user guide.
+
+### Drawing a wire: every click on a sheave counts, and the right wheel is named (task 0851e)
+
+- **Draw cable route:** a sheave can be clicked from the side, from the top or from a corner – its flat side, hub and pin all mean that sheave, and the cable lies in its groove. Only a flat face of a part that is no wheel ends the cable.
+- **The wrong side is found for you:** when a route cannot be drawn because one wheel is passed on the wrong side, the app names that wheel. Press **F**, or the button **Other side of …** in the panel, and the cable is drawn. Otherwise the button **Find stations…** opens the Lay line window.
+- **A wire that does not reach its load says so**, with the names of both parts. **Start on / End on** with the pipette now moves the end to the place you click.
+- **What it touches:** Remove and Add puts a sheave back at its old place; **▲ ▼** change the order the cable runs in; **It is a sheave: it turns** puts right a wheel that was taken for a chute.
+
+### Cranes on a ship's deck (task 0858b)
+
+- **8 Lifting plan > Equipment**: a crane can stand on a vessel. Click its spot on the deck: it belongs to that ship, moves with her
+  in the waves, and its angles count from her stern (90° = starboard).
+- **A-frame**, a new kind in Set up a crane…: it tilts on two cylinders, its winch stands on deck. Loads per tilt angle, standing
+  still and while tilting. **Hold the hook's height**: the winch pays out while the frame tilts, so the hook goes out level.
+- **This is a crane of this vessel**: a crane that is drawn in the ship's own model is set up there and joins the plan.
+- **Slew and no-go areas**: typed, or offered by **Propose from the ship** from what stands within the boom's reach. A boom that
+  points into one turns its line red; it is not blocked. Drawn on deck and in the plan's view from above.
+- **Winch and leads**: rope speed, acceleration, reaction time, modes, off-lead and side-lead limits. What you leave open stays "not
+  checked".
+- **Load charts with a column per wave height**: paste them as they are, then pick the wave height.
+- Set up a crane…: pick the crane's own winch drum, and the rope is drawn from there.
+
+### Trucks put together from parts: the frame (task 0883a)
+
+- A truck is now put together from parts: cab, axles, wheels, body, crane, and what hangs on its frame, behind the cab, on the roof and at the rear.
+- What does not fit is not offered, and a sentence says why: length, weight, height, axles, room between the wheels. When a new choice pushes something out, that is said as well.
+- Sizes follow each other: a longer body moves the axles and the end of the frame with it. Weights follow the European directive, and RDW's rules for five axles.
+- Many different trucks stay quick, because they share their parts.
+- There is no button yet, and the shapes are still plain: the real cabs, bodies and cranes, and the page to choose them, come with later updates.
+
 ## 0.2.684 – 26 Dec 2026 – Steps as fast as the real machine (task 0856e)
 
 - **4 Motion > Joints: Real speed.** Type how fast the real machine moves a joint (°/s or m/min), or pick a usual value – boom, slew, hoist, axis, door – to start with. Cylinders, mechanisms and lead motions work theirs out from their joints.
