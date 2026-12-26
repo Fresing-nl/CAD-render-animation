@@ -138,8 +138,8 @@ Roof bars, bull bar, work lamps, beacons, light bars: 0887f; test each bumper wi
 
 **Made.** The large van has **13 places with 38 parts** to choose from, besides what it has by itself: 4 bumpers, 3 headlamps, 4 grilles, 3 fog lamps (one blank), 3 mirrors, 3 door handles, 3 side steps, 3 rubbing strips, 3 wheel arch edges, 2 rail covers, 4 rear bumpers, 2 rear lamps, 1 plate up on the door. Fog lamps, mirrors, handles (two of the three) and steps go on the small city van too. The plain parts of 0903a are off the van's shelf; they stand in the tests.
 
-- **Taken apart, the same as before:** core + pieces = the whole van to the triangle (`tests/test_slots.py`, near and light); before and after side by side on the page. Who chooses nothing gets the van he said yes to.
-- **Page:** `tasks/0903_page/c/index.html` – every choice under the name it has in the app, headlamps, rear lamps and fog lamps lit, twelve fronts by day and at dusk, each bumper with one of 0887f's bars, the grey picture; checked at 390 px.
+- **Taken apart, the same as before:** core + pieces = the whole van to the triangle (`tests/test_slots.py`); before and after side by side on the page. Who chooses nothing gets the van he said yes to.
+- **Page:** https://claude.ai/artifact/BQfr5kNhBeNhMooukWS65h (private to him; the same in `tasks/0903_page/c/index.html`) – every choice under the name it has in the app, headlamps, rear lamps and fog lamps lit, twelve fronts by day and at dusk, each bumper with one of 0887f's bars, the grey picture; checked at 390 px.
 - **Each part is a piece of its own,** measured against its place: it covers its opening, stays in its room, brings the lamps the place needs. Tried on 5.99, 6.84 and 7.39 m, crew, chassis and four-wheel drive.
 - **With 0887f's things** (its branch merged in a scratch copy): its six things for the front stand on all five bumpers without a clash; its step and lift are refused on the two rear bumpers that have a step, its tow bar on the one with a ball, each with a sentence. The step with the tow bar brings the ball: a trailer hangs on it.
 - **Mended on the way:** a part could not ask for the van's rear end (it stopped the van); thinning a painted part never ended (`van_kit.fewer`; the parts have one that ends); the rubbing strips stood 3 cm off the longest van's rear.
@@ -148,7 +148,9 @@ Roof bars, bull bar, work lamps, beacons, light bars: 0887f; test each bumper wi
 
 **Left open.** The cornering light burns together with the fog lamp: the app has no switch of its own for it. The rear door's handle stays black whatever is chosen. The van's doors do not open yet, so mirrors and handles stand on the cab (0887i or whoever opens them). The parts do not show in the app before 0836g; presets and random are 0903d. `cab_parts/_plain.py` still holds the vans' plain parts, used by nothing: 0903b takes the file out.
 
-**Tests and runs.** RUNS
+**Tests and runs.** `tests/test_van_parts.py` (18, new), `tests/test_slots.py` and `test_slots_random.py` with every part of the van. One `[full run]` green: run 51879599736 on f5a7166c5 (185 jobs, 54 min: GitHub was full); one before it was replaced in its first minutes, still in the precheck, by a small addition to the page. No lane runs: the parts were tried locally.
+
+**To queue** when 0883a, 0883e, 0887a, 0887b and 0903a are on `main`, and he has said yes to the page: `python3 tools/merge_train.py --queue --task 0903c`.
 
 **Model:** Opus · High: right for the drawing of the parts; the page and the texts would have done with Medium.
 
