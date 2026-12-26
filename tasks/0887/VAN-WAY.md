@@ -49,6 +49,10 @@ Worked example: `fresing_render/core/vehicles/vans_new/large.py`. Tools: `core/v
 - **Two roundings that meet** (bumper's ledge and the rear corner) make a rough patch when they are as large as each other: the ledge's a third of the corner's.
 - **Small round things and handles are never thinned** (`KEEP`), and `fewer` goes back towards the limit after its last step: Normal had 4,000 triangles left over while the handle was a splinter.
 - **`room(low=…)`** lowers the seats, the bulkhead ends under the roof: look through the glass from above as well.
+- **Dashes along a rib or a fold:** its two edges both lie flat, so the slope between them only shows where a point happens to lie half way. Give it a row there (`ribs(rows=(0, .5, 1))`; `fold` has it).
+- **Thin once from the full shape.** A second thinning of what was thinned forgets the error made before and loses 4,000 triangles at one go: `Van.begin` = the first try, just under the limit; `Van.hold` = what gets more or less than its share. A dent at Normal may be in the mesh before thinning: `Sheet(grid=…)` makes that finer.
+- **An odd plate in a wheel arch** was the dashboard: in a low van the wheels stand beside it (`room(low=…)` cuts it off). Ask with a ray what a strange thing is before mending it.
+- **A cab narrows towards the screen while the wings stay full** (`Form(waist=…)`): 4 – 5 cm on each side, seen at once from the front corner, not in any width at one height.
 - **Slots** (0903a, 0903c) last: zero, outline, bow and lean are read from the finished sheet; `slots.check_type` for every length, form, side and rear door.
 - `tools/van_measure_<van>.py` = a van's own numbers and rows (`measure`, `steps`); `tools/van_sheet.py` `SHOTS_OF` = its cameras; `--keep <folder>` keeps made vans, so a look costs 5 s instead of 35.
 
