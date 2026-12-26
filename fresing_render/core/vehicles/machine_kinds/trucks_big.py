@@ -121,7 +121,8 @@ MODULES = (Machine(
     "truck_heavy", "Heavy forklift", None, kind=("forklift", "Forklift"), sizes=HEAVY, plan=heavy, steers=("rear",),
     has={"body": ("big_heavy",), "weight": ("heavy_weight",), "drive": ("heavy_diesel",), "run": ("big_twin",), "place": ("heavy_cab",), "arm": ("heavy_mast",), "tool": ("forks_move", "forks", "coil_ram", "clamp_bale", "container_frame", "hook")},
     usual={"size": "16", "things": ("beacon", "work_front", "work_rear")}, colour="RAL 2011", about="Lifts 10 to 18 tonnes: twin tyres in front, the driver's cab in the middle, the engine behind it.", often=1.5,
-    starts={"b_heavy_16t": ("Heavy, 16 t, forks that move apart", dict(paint={"scheme": "one", "c1": "RAL 2011"}, size="16", arm_height=4.0, tool_long=2.4, things=["beacon", "work_front", "work_rear"]))}), Machine(
+    starts={"b_heavy_16t": ("Heavy, 16 t, forks that move apart", dict(paint={"scheme": "one", "c1": "RAL 2011"}, size="16", arm_height=4.0, tool_long=2.4, things=["beacon", "work_front", "work_rear"])),
+            "b_heavy_12t": ("Heavy, 12 t, plain forks", dict(paint={"scheme": "one", "c1": "RAL 6005"}, size="12", tool="forks", arm_height=3.6, tool_long=1.8, things=["beacon", "work_front"]))}), Machine(
     "truck_steel", "Forklift for steel and stone", None, kind=("forklift", "Forklift"), sizes=STEEL, plan=steel, steers=("rear",),
     has={"body": ("steel_deck",), "weight": ("steel_tail", "steel_flat"), "drive": ("steel_diesel",), "run": ("big_twin",), "place": ("steel_cab", "ship_cab"), "arm": ("steel_mast", "ship_mast"),
          "tool": ("forks_move", "forks", "coil_ram", "clamp_bale", "container_frame", "hook")},

@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from ..machine_arm import Move, Put
+from ..machine_arm import Move, Put, hose
 from ..machine_frame import Arm, Field, Number, Option, Shape
 from . import _lift as L                                              # noqa: F401
 from ._kit import back_of, tool_scale
@@ -105,6 +105,12 @@ def rig_of(kind, back_, forth):
         o = way(v, kind)
         r = stand(v, base, o)
         r.moves = [Move("lift", "Forks at", 0.0, o.lift, "m", .01, .10), Move("tilt", "Mast tilted back", -forth, back_, "°", .5)]
+        (fx, _z, mz), y, x0 = tilt(v), cylinder_y(v) - 1.6 * o.s * .06 - .01, back(v)
+        for i, c in enumerate(r.lines):
+            if c.id == "tilt_hose":                                   # over the axle, not down before it
+                r.lines[i] = hose(c.id, c.name, base, (base, (fx + .06, y - .05, mz - .16)), (1, 0, .1), ("mast", (x0 - .022, y - .05, mz - .10)), (-1, 0, .1), .010, 1.10)
+            elif c.shape == "chain":
+                r.lines[i] = replace(c, v={**c.v, "thick": min(c.v["thick"], .013)})
         dx = gap(o.s) - .024
         for c in r.rams if dx > 0 else ():
             if c.id.startswith("lift_"):

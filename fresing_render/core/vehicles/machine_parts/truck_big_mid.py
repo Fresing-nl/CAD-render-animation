@@ -10,10 +10,10 @@ import numpy as np
 from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_cab as C
-from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, ball_box, bent, cast, ease, ext, faired, few, grown, less, meet, rbox, rect, revolve, rod, rounded, slab, soft, tube
+from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, ball_box, bent, cast, ease, ext, faired, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube
 from .truck_big import ASKS as BIG
-from .truck_big import arch_of, corner, drive_axle, eye, front_beams, grip_plate, head, hit_back, m_tail, name_on, shouldered, rail, stack, steer_axle, tread
-from .truck_big_cab import MOST, drawn, Cab, fair, hit, skin
+from .truck_big import arch_of, corner, drive_axle, eye, front_beams, grip_plate, head, hit_back, m_tail, name_on, pressed, shouldered, rail, stack, steer_axle, tread
+from .truck_big_cab import MOST, less, meet, drawn, Cab, fair, hit, skin
 
 ASKS = BIG
 
@@ -44,20 +44,21 @@ def hull(v, q) -> Sd:
     o_ = [(xf, B - .010), (-wb * .6, B), (-wb + .1, B), (-wb - .22, B - .035), (X + .20, W * .80), (X + .065, W * .52), (X, 0)]
     plan = fair(o_ + [(x, -y) for x, y in o_[-2::-1]], .008, .03, True)
     h = q.hw + .03
-    u_ = [(xf, h), (-wb * .55, h), (-wb + .1, h - .004), (-wb - .20, h - .05), (X + .27, min(h - .16, W * .66)), (X + .13, W * .36), (X + .070, 0)]
+    u_ = [(xf, h), (-wb * .55, h), (-wb + .1, h - .004), (-wb - .20, h - .05), (X + .27, min(h - .16, W * .66)), (X + .17, W * .36), (X + .110, 0)]
     upper = fair(u_ + [(x, -y) for x, y in u_[-2::-1]], .015, .03, True)
     o, u = ext(plan, TOP, -.5, 3.5, 0), ext(upper, TOP, -.5, 3.5, 0)
     ar = ext(arch_of(v, q), SIDE, -2, 2, 0)
     z0, z1 = q.zs, q.zd - .13
 
-    def f(P):
+    def at(P):
+        return P[:, 2] - (z0 + (z1 - z0) * ease((-wb + .55 - P[:, 0]) / 1.0))
+
+    def low(P):
         x, z = P[:, 0], P[:, 2]
-        at = z - (z0 + (z1 - z0) * ease((-wb + .55 - x) / 1.0))
-        flare = .010 * ease(1 - (ar.f(np.stack([x, 0 * x, z], 1)) - .016) / .055) * ease(-at / .05)
-        d = o.f(P) - flare + .13 * ease((.80 - z) / .62) * ease((-wb - .20 - x) / .4)
-        return shouldered(d, u.f(P) + .10 * ease((at - .10) / .5), at - .042, .035, .035, .18)
-    q.inner_ = lambda P: u.f(P) + .10 * ease((P[:, 2] - z0 - (z1 - z0) * ease((-wb + .55 - P[:, 0]) / 1.0) - .10) / .5)      # the narrow upper part: the hood
-    return Sd(f, [X - .02, -W - .02, -.3], [xf, W + .02, 2.6])
+        flare = .010 * ease(1 - (ar.f(np.stack([x, 0 * x, z], 1)) - .016) / .055) * ease(-at(P) / .05)
+        return o.f(P) - flare + .13 * ease((.80 - z) / .62) * ease((-wb - .20 - x) / .4)
+    q.inner_ = lambda P: np.maximum(u.f(P) + .16 * np.maximum(at(P) - .10, -.13), -at(P) - .20)      # the narrow upper part: the hood
+    return shouldered(low, q.inner_, lambda P: at(P) - .042, .035, .050, .18, [X - .02, -W - .02, -.3], [xf, W + .02, 2.6])
 
 
 def top_line(q, up=0.0):
@@ -73,19 +74,14 @@ def mid(m, v):
     f, arch = hull(v, q), arch_of(v, q)
     # ---- side covers with their leaning front edge, cut round the wheel
     side = soft([(q.step1, q.sill), (split_x(q, q.sill) + .005, q.sill), (split_x(q, q.zd + .4) + .005, q.zd + .4), (q.hood0 + .002, q.zd + .4), (q.hood0 + .002, q.zs + .02), (q.step1 - .07, q.zs - .03), (q.step1 - .01, q.sill + .30)], [.03, .01, 0, 0, .03, .10, .4])
-    b = meet(f, ext(side, SIDE, -3, 3, 0), .012)
+    b = meet(f, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .035), .014)
     b = meet(b, ext(top_line(q), SIDE, -3, 3, 0), .030)
     foot = ext(seam_line(q, -.16, True), SIDE, -3, 3, 0)
     b = less(b, meet(Sd(lambda P: q.inner_(P) - .0375, f.lo, f.hi), foot, .01), .010)
-    b = less(b, ext(arch, SIDE, -4, 4, 0), .012)
-    if m.near:
-        lou = louvre(q)
-        for o in lou:
-            b = less(b, ext(o, SIDE, .2, 2, .003).both(), .004)
     m.add(cast("SIDE COVER", "body", b, .010, tol=1.4, even=1.01) if m.near else cast("SIDE COVER", "body", b, .03))
     if m.near:
+        pressed(m, f, louvre(q))
         for s in L.BOTH:
-            m.add(skin("VENT", "dark", f, grown(np.array([(o[:, 0].min(), o[:, 1].min()) for o in [np.concatenate(lou)]] * 1 + [(np.concatenate(lou)[:, 0].max(), np.concatenate(lou)[:, 1].min()), (np.concatenate(lou)[:, 0].max(), np.concatenate(lou)[:, 1].max()), (np.concatenate(lou)[:, 0].min(), np.concatenate(lou)[:, 1].max())]), .01), SIDE, s, -.028, .06))
             p, n = hit(f, (q.step1 - .30, s * 3, q.zs - .16), (0, -s, 0), 6)
             m.add([L.laid(k, L.against(p, n)) for k in (slab("COVER LATCH", "plastic", rect(-.042, -.020, .042, .020, .012, 4), FLAT, -.002, .007, .003), slab("COVER LATCH", "dark", rect(-.028, -.011, .028, .011, .009, 3), FLAT, .006, .0072, 0))])
             p, n = hit(f, (q.step1 - .30, s * 3, q.zs - .055), (0, -s, 0), 6)
@@ -157,9 +153,8 @@ def mid_weight(m, v):
     X, z, W, wb = q.tail, q.zd, q.W, q.wb
     side = soft([(split_x(q, v.under + .04) - .005, v.under + .04), (split_x(q, z + .4) - .005, z + .4), (X - .3, z + .4), (X - .3, v.under + .13), (X + .05, v.under + .13), (X + .30, v.under + .04)], [.02, 0, 0, 0, .05, .05])
     top = less(ext(top_line(q, .002), SIDE, -3, 3, 0), ext([(-wb + .015, q.zs + .055), (3, q.zs + .055), (3, 9), (-wb + .015, 9)], SIDE, -3, 3, 0), .012)
-    w = meet(meet(f, ext(side, SIDE, -3, 3, 0), .012), top, .035)
-    w = less(w, ext(arch, SIDE, -4, 4, 0), .014)
-    w = less(w, corner(q, v.under + .12), .03)
+    w = meet(meet(f, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .035), .014), top, .035)
+    w = less(w, corner(q, v.under + .12), .06)
     if m.near:
         hole = soft([(-W * .52, z - .44), (W * .52, z - .44), (W * .57, z - .36), (W * .50, z - .20), (-W * .50, z - .20), (-W * .57, z - .36)], .03)
         w = less(w, ext(hole, FRONT, X - 1, X + .175, .012), .014)

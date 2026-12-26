@@ -10,20 +10,20 @@ from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_cab as C
 from . import truck_big_mast as M
-from ._lift import (FLAT, FRONT, SIDE, TOP, K, arc, bolt, cast, ext, few, grown, less, meet, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned)         # noqa: F401
+from ._lift import (FLAT, FRONT, SIDE, TOP, K, arc, bolt, cast, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned)         # noqa: F401
 from .truck_big import ASKS, arch_of, drive_axle, eye, fin, flanged, front_beams, grip_plate, head, intake, m_tail, name_on, rail, stack, steer_axle, tread
-from .truck_big_cab import MOST, drawn, Cab, hit, skin
+from .truck_big_cab import MOST, less, meet, drawn, Cab, hit, skin
 
 
 def lines(v) -> NS:
     R, W, wb = v.tyre_r, v.width / 2, v.wheelbase
     deck = 2 * R + .07
-    q = NS(W=W, R=R, wb=wb, deck=deck, sill=v.under + .02, inner=W - 2 * v.tyre_w - .07, wheel=W - 2 * v.tyre_w - .03, tail=v.rear, arch=v.rear_r + .11, hood=v.deck, low=v.floor < deck)
+    q = NS(W=W, R=R, wb=wb, deck=deck, sill=v.under + .02, inner=W - 2 * v.tyre_w - .07, wheel=W - 2 * v.tyre_w - .03, tail=v.rear, arch=v.rear_r + .060, hood=v.deck, low=v.floor < deck)
     x1, x0 = v.seat[0] + v.room[0] / 2, v.seat[0] - v.room[0] / 2
     q.beam = min(q.inner, .80)
     q.half = min(v.room[1] / 2, q.beam + .02)
     q.x0, q.x1, q.base = x0, x1, v.floor - C.WALL
-    q.step0 = -R - .33                                                # behind the skirt of the fender
+    q.step0 = -R - .22                                                # behind the skirt of the fender
     q.step1 = q.step0 - .80
     q.cw = -wb + v.rear_r + .62                                       # the counterweight's front, at the ground
     q.cw1 = -wb + .10                                                 # … at its top
@@ -53,7 +53,7 @@ def steel(m, v, flat=False):
         if q.low:                                                    # the low cab stands in a well between the wheels
             b = less(b, ext(rect(q.x0 - .06, -q.half - .02, 1.5, q.half + .02, .03, 3), TOP, q.base - .06, 4, .01), .012)
         b = less(b, ext(rect(-1.1, -q.beam + .06, 1.5, q.beam - .06, .03, 3), TOP, d - .55, 4, .01), .012)             # the room for the tilting cylinders
-    b, f = (less(w, ext(arch_of(v, q), SIDE, -4, 4, 0), .02) for w in (b, f))
+    b, f = (less(w, ext(arch_of(v, q), SIDE, -4, 4, 0).grown(-.024), .02) for w in (b, f))
     m.add(cast("DECK BOX", "body", b, .012, tol=1.4, even=1.01) if m.near else cast("DECK BOX", "body", f, .03))
     for s in L.BOTH:                                                 # the plate one walks on, to the machine's edge
         yi = q.hw + .012 if q.x1 > -R * .4 else q.beam - .04
@@ -102,11 +102,11 @@ def steel(m, v, flat=False):
 def fenders(m, v, q):
     """A folded cover over the twin wheels, its rear skirt down to the running board."""
     R, W, d, y0 = q.R, q.W, q.deck, q.inner - .03
-    P = [(R * .86, d - .30), (R * .52, d + .004), (-R * .50, d + .004), (-R - .15, R * 1.28), (-R - .30, q.sill + .02)]
-    a = soft([*P, *[(x, z) for x, z in ((-R - .335, q.sill + .02), (-R - .19, R * 1.30), (-R * .50 - .03, d + .038), (R * .52 + .02, d + .038), (R * .86 + .035, d - .285))]], [.004, .10, .10, .16, .004, .004, .20, .14, .14, .004])
-    lip = soft([(R * .80, d - .30), (R * .50, d - .035), (-R * .49, d - .035), (-R - .105, R * 1.26), (-R - .25, q.sill + .02), (-R - .335, q.sill + .02), (-R - .19, R * 1.30), (-R * .50 - .03, d + .038), (R * .52 + .02, d + .038), (R * .86 + .035, d - .285)],
+    P = [(R * .86, d - .30), (R * .52, d + .004), (-R * .50, d + .004), (-R - .095, R * 1.34), (-R - .185, q.sill + .02)]
+    a = soft([*P, *[(x, z) for x, z in ((-R - .220, q.sill + .02), (-R - .132, R * 1.36), (-R * .50 - .03, d + .038), (R * .52 + .02, d + .038), (R * .86 + .035, d - .285))]], [.004, .10, .10, .16, .004, .004, .20, .14, .14, .004])
+    lip = soft([(R * .80, d - .30), (R * .50, d - .035), (-R * .49, d - .035), (-R - .050, R * 1.32), (-R - .135, q.sill + .02), (-R - .220, q.sill + .02), (-R - .132, R * 1.36), (-R * .50 - .03, d + .038), (R * .52 + .02, d + .038), (R * .86 + .035, d - .285)],
                [.004, .09, .09, .15, .004, .004, .20, .14, .14, .004])
-    m.two(slab("FENDER", "body", a, SIDE, y0, W - .02, .004, seg=1), slab("FENDER", "body", lip, SIDE, W - .035, W + .004, .010, seg=3))
+    m.two(slab("FENDER", "body", a, SIDE, y0, W - .02, 0), slab("FENDER", "body", lip, SIDE, W - .035, W + .004, .010, seg=3))
     for s, i in ((1, "dipped.L"), (-1, "dipped.R")):
         head(m, i, (R * .48, s * (W - .34), d + .115), s)
     if m.near:
@@ -158,14 +158,14 @@ def rails(m, v, q):
 def tail_(m, v, flat):
     q = lines(v)
     W, X, wb = q.W, q.tail, q.wb
-    z1 = q.deck + .03 if flat else q.hood + .14
-    side = soft([(q.cw, q.sill), (q.cw1 + .02, z1), (X + .34, z1), (X + .05, z1 - .26), (X, z1 - .55), (X, .62), (X + .16, v.under + .10), (-wb, v.under + .10), (-wb + .3, q.sill)], [.05, .08, .14, .16, .10, .10, .10, 0, 0])
+    z1 = q.deck + .12 if flat else q.hood + .14
+    side = soft([(q.cw, q.sill), (q.cw1 + .02, z1), (X + .30, z1), (X, z1 - .52), (X, .72), (X + .20, v.under + .10), (-wb, v.under + .10), (-wb + .3, q.sill)], [.10, .08, .16, .30, .14, .08, 0, 0])
     plan = soft([(q.cw + .1, -W + .015), (q.cw + .1, W - .015), (-wb - .30, W - .015), (X + .02, W * .66), (X, 0), (X + .02, -W * .66), (-wb - .30, -W + .015)], [0, 0, .30, .22, 0, .22, .30])
     c = .20 if flat else .30
-    face = soft([(-W, -.2), (W, -.2), (W, z1 - c), (W - c * .85, z1 + .001), (-W + c * .85, z1 + .001), (-W, z1 - c)], [0, 0, .08, .07, .07, .08])
-    f = meet(meet(ext(side, SIDE, -4, 4, 0), ext(plan, TOP, -2, 6, 0), .030), ext(face, FRONT, -20, 4, 0), .030)
+    face = soft([(-W, -.2), (W, -.2), (W, z1 - c), (W - .85 * (c + .3), z1 + .3), (-W + .85 * (c + .3), z1 + .3), (-W, z1 - c)], [0, 0, .08, .07, .07, .08])
     arch = arch_of(v, q)
-    w = less(f, ext(arch, SIDE, -4, 4, 0), .018)
+    f = meet(meet(less(ext(side, SIDE, -4, 4, 0), ext(arch, SIDE, -4, 4, 0), .035), ext(plan, TOP, -2, 6, 0), .030), ext(face, FRONT, -20, 4, 0), .030)
+    w = f
     zl = q.deck - .18
     if m.near:
         zb = .82
@@ -173,7 +173,6 @@ def tail_(m, v, flat):
         w = less(w, ext(grille, FRONT, X - 1, X + .10, .01), .016)
         for s in L.BOTH:                                              # the lamps' boxes at the corners, looking back
             w = less(w, ext(rect(s * W * .60 - .20, zl - .075, s * W * .60 + .20, zl + .075, .03, 4), FRONT, X - 1, X + .105, .01), .012)
-        w = less(w, rod((X + .10, 0, .5), (X + .10, 0, zb + .02), .034), .004)
     m.add(cast("COUNTERWEIGHT", "body", w, .013, tol=1.5, even=1.2) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
     if m.light:
         return
@@ -224,7 +223,7 @@ def engine(m, v):
     m.add(rbox("FRAME WALL", "greypaint", (.03, 2 * yb + .02, d - q.sill - .20), (-R - .10, 0, (d + q.sill) / 2 - .02), .006, 1))
     if m.near:
         m.add(tube("CROSS TUBE", "greypaint", [(-R * .72, -yb - .01, d - .32), (-R * .72, yb + .01, d - .32)], .065, 22), rbox("VALVE BLOCK", "zinc", (.16, .46, .20), (-R - .008, -.04, R + .62), .012, 2),
-              *(tube("HOSE", "hose", [(-R + .06, y, R + .62), (-R + .22, y, R + .64), (-R * .3, y * .8, R + .42), (n - .20, y * .7, R + .34)], .013, 8, spline=4) for y in (-.20, -.13, -.06, .01, .08, .15)))
+              *(tube("HOSE", "hose", [(-R, y, R + .62), (-R + .22, y, R + .64), (-R * .3, y * .8, R + .42), (n - .20, y * .7, R + .34)], .013, 8, spline=4) for y in (-.20, -.13, -.06, .01, .08, .15)))
     drive_axle(m, R, q.inner + .02, k)
     steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .3), k, v.rear_r * .985 + q.arch)
     if m.near:

@@ -12,12 +12,74 @@ from ..kit import part, weld
 from ..machine_frame import Mount
 from ..parts import tagged                                            # noqa: F401
 from . import _lift as L
-from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cast, cross, ext, few, grown, less, m3, meet, rbox, rect, revolve, slab, soft, tube, turned, unit
+from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cast, cross, ext, few, grown, m3, rbox, rect, revolve, slab, soft, tube, turned, unit
 
 MOST = {"body": (43000, 11000, 850), "weight": (34500, 6500, 450), "cab": (30000, 8500, 850), "drive": (8000, 1900, 150), "wheel": (6000, 1200, 110),
         "tyre": (2800, 650, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
 
-WHOLE = ("STEP", "GAP", "SEAM", "DOOR", "LID", "COVER", "FENDER", "DECK PLATE", "SHIELD HOLE", "COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "GRILLE", "TANK", "BOX")
+WHOLE = ("STEP", "GAP", "SEAM", "DOOR", "LID", "COVER", "FENDER", "DECK PLATE", "SHIELD HOLE", "COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "GRILLE", "TANK", "BOX", "FILTER")
+
+
+# --------------------------------------------------------------------------------------------- true rounds
+SMALL = .025                                                       # below this ``machine_kit``'s quick round does
+def _step(f, P, v, e=2e-4):
+    """How fast a body's distance grows there, along each axis."""
+    n = len(P)
+    w = f(np.concatenate([P + np.eye(3)[i] * e for i in range(3)]))
+    return np.stack([(w[i * n:(i + 1) * n] - v) / e for i in range(3)], 1)
+
+
+def _true(fa, fb, a, b, P, r):
+    """Inside both, the edge round with ``r`` at whatever angle the two meet. ``machine_kit._round`` takes them as square: where they are not, its round bends,
+    goes flat and bends again. Its bend begins at half and is strongest in the middle."""
+    out = np.maximum(a, b)
+    if r <= 0:
+        return out
+    k = np.nonzero((np.minimum(a, b) > -1.6 * r) & (out > -1.2 * r) & (out < .5 * r + .012))[0]
+    if not len(k):
+        return out
+    Q = P[k]
+    ga, gb = _step(fa, Q, a[k]), _step(fb, Q, b[k])
+    la, lb = np.maximum(np.linalg.norm(ga, axis=1), .3), np.maximum(np.linalg.norm(gb, axis=1), .3)
+    u, v = a[k] / la + r, b[k] / lb + r
+    c = np.clip(np.einsum("ij,ij->i", ga, gb) / la / lb, -.985, .985)
+    i = (u - c * v > 0) & (v - c * u > 0) & (np.maximum(u, v) > 0)
+    u, v, c = u[i], v[i], c[i]
+    m = np.sqrt((u * u + v * v - 2 * c * u * v) / (1 - c * c))
+    wide = np.arccos(c)
+    t = np.arccos(np.clip(v / m, -1, 1)) / wide
+    out[k[i]] = m * (1 - (wide / (2 * math.pi)) ** 2 * np.sin(math.pi * np.clip(t, 0, 1)) ** 2) - r
+    return out
+
+
+def _near(b, P, r):
+    """``b`` near its box; far from it only how far the box is – where the round does not reach that far."""
+    return b.by(P) if r < .05 else b(P)
+
+
+def meet(a, b, r=.004):
+    """What lies in both, the new edge a true round."""
+    if r < SMALL:
+        return K.meet(a, b, r)
+    return Sd(lambda P: _true(a.f, b.f, a(P), _near(b, P, r), P, r), np.maximum(a.lo, b.lo), np.minimum(a.hi, b.hi))
+
+
+def less(a, b, r=.004):
+    """``a`` without ``b``."""
+    if r < SMALL:
+        return K.less(a, b, r)
+    def f(P):
+        return _true(a.f, lambda Q: -b.f(Q), a(P), -_near(b, P, r), P, r)
+    return Sd(f, a.lo, a.hi)
+
+
+def join(a, b, r=.004):
+    """Both, the hollow corner between them filled with ``r``."""
+    if r < SMALL:
+        return K.join(a, b, r)
+    def f(P):
+        return -_true(lambda Q: -a.f(Q), lambda Q: -b.f(Q), -a(P), -_near(b, P, r), P, r)
+    return Sd(f, np.minimum(a.lo, b.lo) - r * .3, np.maximum(a.hi, b.hi) + r * .3)
 
 
 def drawn(kind, most=24):
@@ -191,8 +253,8 @@ def cut_skin(name, mat, f: Sd, cuts, wall=None):
 # --------------------------------------------------------------------------------------------- the shell
 def hull_of(o: Cab) -> Sd:
     """The cab's outside as one body."""
-    side = soft([(o.x0, o.z0), (o.x1 - .10, o.z0), (o.x1, o.z0 + .16), (o.x1 - .01, o.z0 + .30), (o.x1 - o.rake, o.z1 - .10), (o.x1 - o.rake - .13, o.z1 - .012), (o.x0 + o.back + .42, o.z1 + .012), (o.x0 + o.back + .05, o.z1 - .02), (o.x0 + .01, o.z0 + .6)],
-                [.02, .10, .10, .5, .10, .12, .8, .10, .5])
+    side = soft([(o.x0, o.z0), (o.x1 - .10, o.z0), (o.x1, o.z0 + .16), (o.x1 - .01, o.z0 + .30), (o.x1 - o.rake - .035, o.z1 - .018), (o.x0 + o.back + .42, o.z1 + .012), (o.x0 + o.back + .035, o.z1 - .012), (o.x0 + .01, o.z0 + .6)],
+                [.02, .10, .10, .5, .15, .8, .10, .5])
     H = o.half
     R = o.round_
     n = 21
@@ -380,7 +442,7 @@ def roof_mounts(o: Cab) -> dict:
     f, out = hull_of(o), {}
     for i, x, h in (("roof_front", o.x1 - o.rake - .24, o.half - o.lean - .12), ("roof_rear", o.x0 + o.back + .15, o.half - o.lean - .14)):
         zs = [hit(f, (x, y, o.z1 + .5), (0, 0, -1), 1.5)[0][2] for y in (0.0, h - .05)]
-        out[i] = Mount((x, 0.0, round(float(np.mean(zs)) - .001, 4)), half=h)
+        out[i] = Mount((x, 0.0, round(float(min(zs)) + .001, 4)), half=h)
     return out
 
 

@@ -13,9 +13,9 @@ from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_cab as C
 from . import truck_big_mast as M
-from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, arc, around, ball_box, bent, bolt, cast, circle, cross, ease, ext, faired, few, grown, join, less, meet, pin,       # noqa: F401
+from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, arc, around, ball_box, bent, bolt, cast, circle, cross, ease, ext, faired, few, grown, pin,       # noqa: F401
                     rbox, rect, revolve, rod, rounded, seen, sheet, shell, slab, soft, tube, turned, unit, vents)
-from .truck_big_cab import MOST, Cab, drawn, fair, hit, skin
+from .truck_big_cab import MOST, join, less, meet, Cab, drawn, fair, hit, skin
 
 ASKS = ("wheelbase", "width", "rear", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "face", "lifts", "seat", "room", "nose", "n", "clear", "arm_wide", "run", "place")
 
@@ -147,7 +147,7 @@ def flanged(m, name, mat, outline, y, side, to=.008):
 
 def eye(m, x, y, z, k=1.0):
     """A lifting eye: a plate with a hole, welded on."""
-    o = np.concatenate([arc(0, .055 * k, .042 * k, -18, 198, 30), [(-.075 * k, -.004), (.075 * k, -.004)]])
+    o = soft([(-.084 * k, -.004), (-.045 * k, .016 * k), (-.043 * k, .098 * k), (.043 * k, .098 * k), (.045 * k, .016 * k), (.084 * k, -.004)], [0, .030 * k, .0425 * k, .0425 * k, .030 * k, 0])
     m.add(slab("LIFTING EYE", "body", o + [x, z], SIDE, y - .010 * k, y + .010 * k, .003, holes=[circle(x, z + .055 * k, .021 * k, 18)] if m.near else ()))
 
 
@@ -180,11 +180,12 @@ def lines(v) -> NS:
     return q
 
 
-def shouldered(d, e, z, r, q, slope):
+def shouldered(d, e, z, r, q, slope, lo, hi) -> Sd:
     """A wide lower body (``d``) with a level edge, a narrower one (``e``) standing on it: ``z`` = how high each point lies over that edge, ``r`` / ``q`` =
     the round of the edge and of the corner behind it, ``slope`` = how much the ledge rises inwards."""
-    low = K._round(d, (z + slope * np.maximum(d, -.8)) / math.sqrt(1 + slope * slope), r)
-    return -K._round(-low, -e, q)
+    n = math.sqrt(1 + slope * slope)
+    top = Sd(lambda P: (z(P) + slope * np.maximum(d(P), -.8)) / n, lo, hi)
+    return join(meet(Sd(d, lo, hi), top, r), Sd(e, lo, hi), q)
 
 
 def hull(v, q) -> Sd:
@@ -194,21 +195,21 @@ def hull(v, q) -> Sd:
     half = [(xf, W - .012), (-wb + .3, W - .012), (-wb - .15, W - .02), (X + .42, W - .13), (X + .20, W * .72), (X + .06, W * .42), (X, 0)]
     plan = fair(half + [(x, -y) for x, y in half[-2::-1]], .008, .03, bow=True)
     h = q.cab.half + .06
-    up_ = [(xf, h), (q.back - .55, h), (-wb + .1, h), (-wb - .30, h - .05), (X + .32, min(h - .16, W * .62)), (X + .14, W * .35), (X + .085, 0)]
+    up_ = [(xf, h), (q.back - .55, h), (-wb + .1, h), (-wb - .30, h - .05), (X + .32, min(h - .16, W * .62)), (X + .20, W * .35), (X + .150, 0)]
     upper = fair(up_ + [(x, -y) for x, y in up_[-2::-1]], .02, .03, bow=True)
     o, u = ext(plan, TOP, -.5, 3.5, 0), ext(upper, TOP, -.5, 3.5, 0)
     ar = ext(arch_of(v, q), SIDE, -2, 2, 0)
-    z0, z1 = q.plat, q.hood - .20                                  # the shoulder: at the platform in front, higher at the tail
+    z0, z1 = q.plat, q.hood - .27                                  # the shoulder: at the platform in front, higher at the tail
 
-    def f(P):
+    def at(P):
+        return P[:, 2] - (z0 + (z1 - z0) * ease((q.step1 - P[:, 0]) / (q.step1 - X)))
+
+    def low(P):
         x, z = P[:, 0], P[:, 2]
-        k = np.stack([x, np.abs(P[:, 1]), z], 1)
-        t = ease((q.step1 - x) / (q.step1 - X))
-        at = z - (z0 + (z1 - z0) * t)
-        flare = .012 * ease(1 - (ar.f(k * [1, 0, 1]) - .02) / .07) * ease(-at / .06)
-        tuck = .16 * ease((.95 - z) / .75) * ease((-wb - .30 - x) / .5)                         # the tail comes in towards the ground
-        return shouldered(o.f(P) - flare + tuck, u.f(P) + .06 * ease((at - .10) / .5), at - .055, .045, .050, .18)
-    return Sd(f, [X - .02, -W - .02, -.3], [xf, W + .02, 2.6])
+        k = np.stack([x, 0 * x, z], 1)
+        flare = .012 * ease(1 - (ar.f(k) - .02) / .07) * ease(-at(P) / .06)
+        return o.f(P) - flare + .16 * ease((.95 - z) / .75) * ease((-wb - .30 - x) / .5)          # (the tail comes in towards the ground)
+    return shouldered(low, lambda P: np.maximum(u.f(P) + .11 * np.maximum(at(P) - .10, -.15), -at(P) - .22), lambda P: at(P) - .055, .050, .075, .18, [X - .02, -W - .02, -.3], [xf, W + .02, 2.6])
 
 
 def corner(q, z, up=.42) -> Sd:
@@ -232,11 +233,8 @@ def heavy(m, v):
     top = q.hood - .05
     xa, xb = q.step1, q.split
     side = soft([(xa + .02, q.sill), (xb - .04, q.sill), (xb - .04, 3.0), (xa - .38, 3.0), (xa - .30, q.plat + .10), (xa - .14, q.plat + .005)], [.05, 0, 0, 0, .15, .05])
-    b = less(meet(f, ext(side, SIDE, -3, 3, 0), .014), ext(arch, SIDE, -4, 4, 0), .014)
+    b = meet(f, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .035), .022)
     b = meet(b, ext(hood_line(q), SIDE, -3, 3, 0), .05)
-    if m.near:
-        # louvres' hollow in the hood's flank
-        b = less(b, less(ext(louvre(q), SIDE, .2, 2, 0).both(), f.grown(-.036), .004), .010)
     m.add(cast("SIDE COVER", "body", b, .012, tol=1.4, even=1.01) if m.near else cast("SIDE COVER", "body", b, .03))
     if m.near:
         louvres(m, q, f)
@@ -278,7 +276,7 @@ def frame(m, v, q):
 def louvre(q):
     """The opening in the hood's flank, clear of the ledge below it, which rises to the back."""
     x1, x0 = q.back - .14, q.back - .70
-    z0, z1 = q.plat, q.hood - .20
+    z0, z1 = q.plat, q.hood - .27
     lo = [z0 + (z1 - z0) * float(ease(np.array([(q.step1 - x) / (q.step1 - q.tail)]))[0]) + .215 for x in (x0, x1)]
     hi = q.hood - .070
     lo = [min(z, hi - .10) for z in lo]
@@ -286,24 +284,34 @@ def louvre(q):
 
 
 def louvres(m, q, f):
-    """Fins in the hood's flank, dark behind."""
+    """A louvred plate on the hood's flank."""
     o = louvre(q)
     for s in L.BOTH:
-        m.add(skin("VENT", "dark", f, grown(o, -.002), SIDE, s, -.0345, .06))
-        x0, x1 = o[:, 0].min(), o[:, 0].max()
-        for z in np.arange(o[:, 1].max() - .035, o[:, 1].min() + .030, -.036):
+        m.add(skin("VENT FRAME", "plastic", f, o, SIDE, s, .004, .05), skin("VENT", "dark", f, grown(o, -.016), SIDE, s, .0055, .05))
+        x0, x1 = o[:, 0].min() + .012, o[:, 0].max() - .012
+        for z in np.arange(o[:, 1].max() - .035, o[:, 1].min() + .040, -.034):
             (a, _n), (b, k) = hit(f, (x0 + .01, s * 3, z), (0, -s, 0)), hit(f, (x1 - .01, s * 3, z), (0, -s, 0))
-            m.add(fin(a - [0, s * .017, 0], b - [0, s * .017, 0], s))
+            m.add(fin(a + [0, s * .010, 0], b + [0, s * .010, 0], s, .028))
 
 
-def fin(a, b, s, w=.034, t=.006):
+def pressed(m, f, slots):
+    """Louvres pressed out of a sheet: a dark slot each with a lip in the sheet's colour over it."""
+    for o in slots:
+        x0, x1, z = o[:, 0].min() + .008, o[:, 0].max() - .008, o[:, 1].max()
+        for s in L.BOTH:
+            m.add(skin("VENT", "dark", f, o, SIDE, s, .0008, .03))
+            (a, n), (b, _k) = hit(f, (x0, s * 3, z), (0, -s, 0)), hit(f, (x1, s * 3, z), (0, -s, 0))
+            m.add(fin(a + n * .008, b + n * .008, s, .030, .006, "LOUVRE", "body"))
+
+
+def fin(a, b, s, w=.034, t=.006, name="VENT FIN", mat="plastic"):
     d = b - a
     u = unit(*d)
     n = unit(*np.cross(u, [0, 0, 1.0]))
     n = n if n[1] * s > 0 else -n
     v = unit(*(n * .84 + np.array([0, 0, -1.0]) * .54))
     F = np.stack([u, v, np.cross(u, v)], 1)
-    return rbox("VENT FIN", "plastic", (np.linalg.norm(d), w, t), (0, 0, 0), .002, 1).moved(F, (a + b) / 2)
+    return rbox(name, mat, (np.linalg.norm(d), w, t), (0, 0, 0), .002, 1).moved(F, (a + b) / 2)
 
 
 @drawn("weight")
@@ -313,14 +321,16 @@ def heavy_weight(m, v):
     f, arch = hull(v, q), arch_of(v, q)
     W, wb, X, z = q.W, q.wb, q.tail, q.hood
     s0 = q.split
-    side = soft([(s0 - .025, v.under + .02), (s0 - .025, 3), (X - .3, 3), (X - .3, v.under + .12), (X + .02, v.under + .12), (X + .30, v.under + .02)], 0)
-    w = meet(meet(f, ext(side, SIDE, -3, 3, 0), .014), ext(hood_line(q), SIDE, -3, 3, 0), .05)
-    w = less(w, ext(arch, SIDE, -4, 4, 0), .016)
-    w = less(w, corner(q, v.under + .06), .04)
+    side = soft([(s0 - .025, v.under + .02), (s0 - .025, 3), (X - .3, 3), (X - .3, v.under + .12), (X - .02, v.under + .10), (X + .30, v.under + .02)], [0, 0, 0, 0, 0, .15])
+    w = meet(meet(f, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .035), .016), ext(hood_line(q), SIDE, -3, 3, 0), .05)
+    w = less(w, corner(q, v.under + .06), .075)
     if m.near:
         # the band across with the lamps, the pocket with the tow pin, two hollows below it as a hand would cast them
-        band = soft([(-W * .80, z - .47), (W * .80, z - .47), (W * .86, z - .29), (-W * .86, z - .29)], .05)
-        inside = less(ext(band, FRONT, X - 1, X + .8, 0), f.grown(-.028), .004)
+        zc, ye = z - .38, W * .80
+        (ex, _y, _z), (nx, ny, _w) = hit_back(f, X, ye, zc)               # its ends stand square on the skin, leaning outwards
+        band = soft([(-ye + .023 + ny * .04, zc - .09), (ye - .023 - ny * .04, zc - .09), (ye - .015 + ny * .04, zc + .09), (-ye + .015 - ny * .04, zc + .09)], .03)
+        ends = Sd(lambda P: (P[:, 0] - ex) * ny - (np.abs(P[:, 1]) - ye) * nx - .45 * (P[:, 2] - zc), f.lo, f.hi)
+        inside = less(meet(ball_box((X - 1, -3, zc - .09), (X + 1.2, 3, zc + .09), .0), ends, .03), f.grown(-.028), .004)
         w = less(w, inside, .014)
         pocket = ext(soft([(-.15, z - .98), (.15, z - .98), (.18, z - .66), (-.18, z - .66)], .04), FRONT, X - 1, X + .20, .02)
         shelf = meet(f.grown(-.035), ball_box((X - 1, -.4, z - .84), (X + 1, .4, z - .795), .008), .01)

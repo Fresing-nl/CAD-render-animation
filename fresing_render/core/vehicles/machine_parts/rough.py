@@ -9,10 +9,10 @@ import numpy as np
 from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_mid as MID
-from ._lift import FLAT, FRONT, SIDE, TOP, K, cast, ext, few, grown, less, meet, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned
+from ._lift import FLAT, FRONT, SIDE, TOP, K, cast, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned
 from .truck_big import ASKS as BIG
-from .truck_big import arch_of, drive_axle, eye, front_beams, grip_plate, head, m_tail, name_on, spots, stack, steer_axle, tread
-from .truck_big_cab import MOST, drawn, Cab, hit, skin
+from .truck_big import arch_of, drive_axle, eye, front_beams, grip_plate, head, m_tail, name_on, pressed, spots, stack, steer_axle, tread
+from .truck_big_cab import MOST, less, meet, drawn, Cab, hit, skin
 
 ASKS = BIG
 
@@ -37,15 +37,11 @@ def body(m, v):
     b = f = less(f, ext(arch_of(v, q), SIDE, -4, 4, 0), .02)
     if m.near:
         b = less(b, ext(rear_hole(q), FRONT, q.tail - 1, q.tail + .30, .01), .018)
-        for o in louvre(q):
-            b = less(b, ext(o, SIDE, .2, 2, .003).both(), .004)
     m.add(cast("HOOD", "body", b, .010, tol=1.4, even=1.01) if m.near else cast("HOOD", "body", b, .03))
     if m.near:
-        lou = np.concatenate(louvre(q))
-        lo, hi = lou.min(0) - .012, lou.max(0) + .012
+        pressed(m, f, louvre(q))
         for s in L.BOTH:
-            m.add(slab("VENT", "dark", rect(lo[0], lo[1], hi[0], hi[1], .01, 2), SIDE, *sorted((s * (q.half - .042), s * (q.half - .036))), 0))
-            m.add(L.seam((q.hood0 - .34, s * (q.half + .0004), q.sill + .42), (q.hood0 - .34, s * (q.half + .0004), q.zd - .24), (0, s, 0)))
+            m.add(skin("SEAM", "dark", f, rect(q.hood0 - .3425, q.sill + .42, q.hood0 - .3375, q.zd - .22, 0, 1), SIDE, s, .0007, .05))
             for x in (q.hood0 - .10, q.hood0 - .62):
                 p, n = hit(f, (x, s * 2, q.zd - .20), (0, -s, 0))
                 m.add(few(rbox("HOOD LATCH", "rubber", (.040, .020, .095), p + n * .006, .007, 2)))
@@ -61,7 +57,7 @@ def body(m, v):
         x0, x1 = q.box1, q.box0
         xs = x1 - .42                                                 # in front of this the steps, behind it the box
         o = soft([(x0 + .10, q.sill + .03), (xs, q.sill + .03), (xs, q.zf - .12), (xs - .05, q.zf - .06), (x0, q.zf - .06), (x0, q.sill + .20)], [.10, .02, .03, .04, .05, .06])
-        m.add(slab("TANK" if s > 0 else "BOX", "body", o, SIDE, a, e, .025))
+        m.add(slab("TANK" if s > 0 else "BOX", "body", o, SIDE, a, e, .025, seg=5 if m.close else None))
         y = q.half - .05
         tread(m, xs + .010, x1 - .010, y, q.out + .02, q.sill + .13, s)
         tread(m, xs + .010, x1 - .010, y, q.out - .09, q.sill + .13 + (q.zf - q.sill - .13) * .5, s)
@@ -78,18 +74,18 @@ def body(m, v):
     fenders(m, v, q)
     if m.near:
         for s in L.BOTH:
-            name_on(m, f, "FR %d" % round(v.lifts * 10), .090, (-q.wb - .07, q.zd - .250), s)
+            name_on(m, f, "FR %d" % round(v.lifts * 10), .080, (-q.wb - .10, q.zd - .205), s)
     m.box(q.tail + .1, q.hood0, q.half, q.sill + .3, q.zd - .1), m.box(q.box1, q.box0, q.out, q.sill, q.zf - .06), m.box(q.box0, 0, q.half, q.sill + .2, q.zf)
 
 
 def hood_body(q):
     X, z = q.tail, q.zd
-    side = soft([(q.hood0, q.sill + .35), (q.hood0, z), (-q.wb + .25, z - .015), (X + .26, z - .17), (X + .03, z - .40), (X + .03, .92 * z - .26), (X + .10, q.sill + .35)], [0, .015, .8, .35, .16, .05, 0])
+    side = soft([(q.hood0 + .3, q.sill + .35), (q.hood0 + .3, z + .005), (-q.wb + .25, z - .015), (X + .26, z - .17), (X + .03, z - .40), (X + .03, .92 * z - .26), (X + .10, q.sill + .35)], [0, 0, .8, .35, .16, .05, 0])
     h = q.half
-    plan = soft([(q.hood0, -h), (q.hood0, h), (-q.wb - .10, h), (X + .10, h - .075), (X + .028, h * .45), (X + .018, 0), (X + .028, -h * .45), (X + .10, -h + .075), (-q.wb - .10, -h)], [0, 0, .5, .13, .3, .5, .3, .13, .5])
-    face = soft([(-h, -1), (h, -1), (h, z - .16), (h - .045, z + .02), (-h + .045, z + .02), (-h, z - .16)], [0, 0, .30, 0, 0, .30])
+    plan = soft([(q.hood0 + .3, -h), (q.hood0 + .3, h), (-q.wb - .10, h), (X + .10, h - .075), (X + .028, h * .45), (X + .018, 0), (X + .028, -h * .45), (X + .10, -h + .075), (-q.wb - .10, -h)], [0, 0, .5, .13, .3, .5, .3, .13, .5])
+    face = soft([(-h, -1), (h, -1), (h, z - .42), (h - .18, z + .51), (-h + .18, z + .51), (-h, z - .42)], [0, 0, 1.2, 0, 0, 1.2])
     b = meet(meet(ext(side, SIDE, -3, 3, 0), ext(plan, TOP, -2, 5, 0), .075), ext(face, FRONT, -9, 9, 0), .075)
-    return b
+    return meet(b, ext(rect(X - 1, -1, q.hood0, 5, 0, 1), SIDE, -3, 3, 0), .024)
 
 
 def rear_hole(q):
@@ -100,7 +96,7 @@ def rear_hole(q):
 
 
 def louvre(q):
-    x1, z = q.hood0 - .30, q.zd - .15
+    x1, z = q.hood0 - .30, q.zd - .20
     return [soft([(x1 - .30 + .012 * k, z - .046 * k), (x1 + .012 * k, z - .046 * k), (x1 + .018 + .012 * k, z + .018 - .046 * k), (x1 - .294 + .012 * k, z + .018 - .046 * k)], .008) for k in range(6)]
 
 
