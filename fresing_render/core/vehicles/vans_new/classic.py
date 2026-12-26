@@ -8,6 +8,7 @@ from dataclasses import replace
 import numpy as np
 
 from ..kit import Part
+from ..slots import Slot, corners
 from ..spec import Field, Option, Rule
 from ..van_frame import OPEN, Mount, Roof, Step, VanSeam
 from ..van_frame import Van as VanType
@@ -423,6 +424,9 @@ def things(s, v, van, face, back):
     p = tagged(revolve("REFLECTOR", "lens_red", [(0, .008), (.026, .007), (.030, 0)], 16 if near else 6, "x").moved(X.turned(N[0]), P[0]), "reflector.L", "face")
     L.append(p), lamps.append(lamp_over("reflector.L", "reflector_red", [p], (-1, 0, 0)))
     v.pair(L, lamps)
+    q, lamp = X.fog_lamp(FOG[i], near)
+    out += q
+    v.lamps += lamp
     z = .632 if i == "split" else .735
     P, N = s.line([(0, z)], "back")
     n = np.array([-1.0, 0, 0])
@@ -470,7 +474,7 @@ def two_tone(v, face, van):
     """Every painted piece in two along the dividing line: below it zone 0, above it zone 1."""
     got = []
     for p in v.out:
-        if p.mat != "body" or p.lamp or p.name in ("HEAD LAMP HOUSING", "DASHBOARD"):
+        if p.mat != "body" or p.lamp or p.name in ("HEAD LAMP BARREL", "DASHBOARD"):
             got.append(p)
             continue
         up = above(p.V[p.T].mean(1), face) > 0
@@ -481,6 +485,7 @@ def two_tone(v, face, van):
     v.out[:] = got
 
 
+FOG = {"split": (-3.150, .46, .330), "curved": (-3.290, .46, .345)}                               # the rear fog lamp
 BACK, FLOOR, TRACK = -.430, .480, (.688, .695)
 
 
@@ -498,7 +503,29 @@ def seam(v):
                    top=(-.35, -2.55, .56) if not open_ else (-.05, round(back + .05, 4), .50), dip=.02, bed={("split", "chassis"): 2.65, ("curved", "chassis"): 2.80, ("split", "chassis_crew"): 1.75, ("curved", "chassis_crew"): 1.90}.get((face.id, v.form), 0.0), mounts={"bumper": Mount((face.front, 0.0, .45), (1.0, 0.0, 0.0), .70, .11)}, long=long)
 
 
-FIELDS = (Field("face", "Front", (Option("split", "Windscreen in two halves (until 1967)", 1), Option("curved", "One curved windscreen (until 1979)", 1)), True, "Van"),
+# --------------------------------------------------------------------------------------------- what can be changed for another part (``van_parts/classic.py``)
+def by_face(split, curved):
+    return lambda v: split if v.face == "split" else curved
+
+
+_T = ("classic", "old")
+_LAMP = {"split": {"at": (.800, .508, .770), "outline": ((-.145, -.130), (.115, -.130), (.150, .0), (.150, .290), (.030, .290), (-.030, .130), (-.145, .130)), "bow": ((-.140, .055), (0, 0), (.120, -.070), (.162, -.120)), "lean": ((-.120, .003), (0, 0), (.120, -.016), (.210, -.035), (.280, -.060))},
+         "curved": {"at": (.930, .522, .788), "outline": ((-.125, -.115), (.055, -.270), (.240, -.270), (.240, -.175), (.125, -.100), (.125, .125), (-.125, .125)), "bow": ((-.120, .029), (0, 0), (.120, -.036), (.148, -.050), (.228, -.120)), "lean": ((-.260, -.018), (-.120, -.005), (0, 0), (.120, -.004))}}
+_BUMP = {"split": {"at": (.902, 0, .438), "outline": ((-.880, -.085), (.880, -.085), (.880, .135), (-.880, .135)), "bow": ((-.853, -.600), (-.80, -.484), (-.75, -.354), (-.70, -.263), (-.60, -.156), (-.45, -.074), (-.25, -.028), (.25, -.028), (.45, -.074), (.60, -.156), (.70, -.263), (.75, -.354), (.80, -.484), (.853, -.600))},
+         "curved": {"at": (.947, 0, .432), "outline": ((-.910, -.085), (.910, -.085), (.910, .085), (.560, .085), (.520, .165), (-.520, .165), (-.560, .085), (-.910, .085)), "bow": ((-.879, -.500), (-.80, -.269), (-.75, -.153), (-.70, -.116), (-.60, -.070), (-.45, -.029), (-.25, -.008), (.25, -.008), (.45, -.029), (.60, -.070), (.70, -.116), (.75, -.153), (.80, -.269), (.879, -.500))}}
+_REAR = {"split": {"at": (-3.110, 0, .430), "outline": ((-.900, -.130), (.900, -.130), (.900, .150), (-.900, .150)), "bow": ((-.880, -.400), (-.80, -.226), (-.75, -.161), (-.70, -.125), (-.60, -.040), (0, 0), (.60, -.040), (.70, -.125), (.75, -.161), (.80, -.226), (.880, -.400))},
+         "curved": {"at": (-3.248, 0, .452), "outline": ((-.910, -.130), (.910, -.130), (.910, .160), (-.910, .160)), "bow": ((-.890, -.400), (-.80, -.161), (-.75, -.094), (-.70, -.057), (-.60, -.022), (0, 0), (.60, -.022), (.70, -.057), (.75, -.094), (.80, -.161), (.890, -.400))}}
+_NOSE = {"split": {"at": (.864, 0, .985), "outline": tuple((round(float(y), 3), round(float(z), 3)) for y, z in circle_at(0, 0, .335, 16)), "bow": ((-.35, -.030), (-.25, -.013), (0, 0), (.25, -.013), (.35, -.030)), "lean": ((-.33, -.010), (-.10, .020), (0, 0), (.10, -.027), (.20, -.066), (.30, -.112))},
+         "curved": {"at": (.983, 0, .800), "outline": tuple((round(float(y), 3), round(float(z), 3)) for y, z in circle_at(0, 0, .150, 16)), "bow": ((-.15, -.003), (0, 0), (.15, -.003))}}
+SLOTS = (
+    Slot("bumper", _BUMP["split"]["at"], _BUMP["split"]["outline"], drawn=("FRONT BUMPER", "NUMBER PLATE@front"), open=False, room=(.12, .30), tags=_T, sized=by_face(_BUMP["split"], _BUMP["curved"])),
+    Slot("headlamps", _LAMP["split"]["at"], _LAMP["split"]["outline"], drawn=("HEAD LAMP", "POSITION LAMP", "INDICATOR@front"), pair=True, open=False, room=(.20, .14), form="classic", tags=_T, sized=by_face(_LAMP["split"], _LAMP["curved"])),
+    Slot("badge", _NOSE["split"]["at"], _NOSE["split"]["outline"], drawn=("BADGE",), open=False, room=(.03, .25), tags=_T, bare=True, sized=by_face(_NOSE["split"], _NOSE["curved"])),
+    Slot("grille", (.972, 0, 1.049), corners(-.436, -.056, .436, .056), drawn=("GRILLE",), room=(.10, .05), tags=_T, bow=((-.436, -.030), (-.25, -.009), (0, 0), (.25, -.009), (.436, -.030)), lean=((-.056, .006), (0, 0), (.056, -.008)), only={"face": ("curved",), "van_face": ("curved",)}),
+    Slot("rearbumper", _REAR["split"]["at"], _REAR["split"]["outline"], "rear", drawn=("REAR BUMPER", "REFLECTOR", "REAR FOG LAMP"), open=False, room=(.12, .30), tags=_T, sized=by_face(_REAR["split"], _REAR["curved"])),
+)
+FIELDS = (Field("age", "Condition", (Option("kept", "Well kept", 5), Option("restored", "Restored, shining", 3), Option("faded", "Faded", 2), Option("rusty", "Rusty", 1)), False, "Condition"),
+          Field("face", "Front", (Option("split", "Windscreen in two halves (until 1967)", 1), Option("curved", "One curved windscreen (until 1979)", 1)), True, "Van"),
           Field("sky", "Roof windows", (Option("none", "None", 5), Option("windows", "Small windows along the roof", 1)), True, "Van"),
           Field("curtains", "Curtains", (Option("none", "None", 3), Option("orange", "Orange", 1), Option("cream", "Cream", 1)), True, "Van"),
           Field("awning", "Awning", (Option("none", "None", 8), Option("rolled", "Rolled up", 1.5), Option("out", "Out, on two poles", .4)), True, "Van"))
@@ -506,7 +533,7 @@ MODULE = VanType("classic", "Classic van", make, seam=seam, waist=lambda v: F.FA
                  steps=(Step("l1", WB, 4.280, ("low", "medium", "high", "extra_high"), ("closed", "crew", "half", "glazed", "chassis", "chassis_crew")),),
                  roofs={"low": Roof(1.940, .08), "medium": Roof(2.045, 0.0), "high": Roof(2.300, 0.0), "extra_high": Roof(2.950, 0.0)}, forms={"closed": 2, "crew": 1, "half": 1, "glazed": 4, "chassis": 1, "chassis_crew": .6},
                  sides=("right", "none", "both"), rears=("gate",), drives=("rear",), powers=("engine_rear",), tyre=(.332, .165, .1905), track=TRACK, rims=("steel_old", "steel", "slots"), gross={"rear": 2.10}, kerb=1.10, behind=(.50, .37),
-                 seats=3, usual={"rear_doors": "gate"}, colour="RAL 5024", often=.15, belt=True, gives=("classic", "own_frame"),
+                 seats=3, usual={"rear_doors": "gate"}, colour="RAL 5024", often=.15, belt=True, slots=SLOTS, gives=("classic", "own_frame"),
                  words={"length": {"l1": "4.28 m, or 4.51 m with the curved windscreen"}, "roof": {"low": "Steel roof", "medium": "Lifting roof, down", "high": "High roof", "extra_high": "Lifting roof, up"},
                         "side_door": {"right": "Side door on the right", "both": "Side doors on both sides"}, "form": {"chassis": "Pick-up", "chassis_crew": "Pick-up with crew cab"}},
                  odds={"roof": {"low": 6, "medium": 1.5, "high": .5, "extra_high": .5}},

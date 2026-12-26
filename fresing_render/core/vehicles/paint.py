@@ -93,9 +93,12 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None) -> dict:
     return {"scheme": scheme, "c1": c1, "c2": c2, "c3": one("third", SECOND if not colours else road, (c1, c2))}
 
 
+AGE = {"kept": .20, "restored": 0.0, "faded": .62, "rusty": 1.0}             # a van that has a choice "age": 0 = as new … .6 = chalky and dull … 1 = rusting through
+
+
 def numbers(sp: dict) -> dict:
     """What the paint material reads from the vehicle: colours ``a`` (cab), ``b`` (body), ``c``, ``d``; ``p`` = height of the two-colour
-    line, its half width, hatched rear 0 / 1; ``q`` = stripes: height at the front axle, slope, width; ``r`` = dirt, metallic, 0."""
+    line, its half width, hatched rear 0 / 1; ``q`` = stripes: height at the front axle, slope, width; ``r`` = dirt, metallic, age (``AGE``)."""
     pt = sp.get("paint") or {}
     s = pt.get("scheme", "white")
     c1, c2 = pt.get("c1") or "RAL 9010", pt.get("c2") or pt.get("c1") or "RAL 5010"
@@ -116,7 +119,7 @@ def numbers(sp: dict) -> dict:
         a = b = c1
         p[2] = 1.0
     return {"a": linear(a), "b": linear(b), "c": linear(c), "d": linear(d), "p": tuple(p), "q": tuple(q),
-            "r": (float(sp.get("dirt", .25)), .55 if a in METALLIC else 0.0, 0.0)}
+            "r": (float(sp.get("dirt", .25)), .55 if a in METALLIC else 0.0, AGE.get(sp.get("van_age"), 0.0))}
 
 
 def plate_text(seed) -> str:

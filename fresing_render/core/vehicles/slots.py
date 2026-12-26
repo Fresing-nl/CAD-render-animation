@@ -30,7 +30,7 @@ SLOTS = {
     "bumper": ("Bumper", 0), "hatch": ("Front hatch", 0), "headlamps": ("Headlamps", 0), "grille": ("Upper grille", 0), "intake": ("Lower grille", 0),
     "foglamps": ("Fog lamps", 0), "visor": ("Sun visor", 0), "mirrors": ("Mirrors", 1), "steps": ("Steps", 1), "arches": ("Wheel arch edges", 1),
     "deflectors": ("Air deflectors", 1), "markers": ("Side marker lamps", 1), "strips": ("Side strips", 1), "railcover": ("Sliding door rail", 1), "handles": ("Door handles", 1),
-    "rearbumper": ("Rear bumper", 1), "taillamps": ("Rear lamps", 1), "plateholder": ("Number plate holder", 1)}
+    "rearbumper": ("Rear bumper", 1), "taillamps": ("Rear lamps", 1), "plateholder": ("Number plate holder", 1), "badge": ("Badge", 0)}
 AS_USUAL.update(SLOTS)                                  # (their "standard" is not written: a text from before there were slots stays as it is)
 LIMIT = (12000, 1800, 240, 60)                          # triangles of a part: close, near, light, distant (the last for 0885a's fourth level)
 # the lamps the law asks for: a part in this slot brings one of each kind, an opening for them is never closed (UN R48)

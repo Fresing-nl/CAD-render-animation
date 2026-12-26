@@ -39,7 +39,7 @@ COLLECTION = "FR Vehicles"
 GROUP = "FR vehicle detail"
 LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3}
 NEAR_TO, LIGHT_TO = 25.0, 120.0     # metres from a 35 mm camera up to which the near and the light shape are shown
-VERSION = 3                         # of the materials and the node group: raise it when they change
+VERSION = 4                         # of the materials and the node group: raise it when they change
 PAINT = ("a", "b", "c", "d", "p", "q", "r")         # paint.numbers' names: the properties fr_v_a …
 FOLDER = [None]                     # where shapes are kept; None = the import cache's folder (tests: "" = nowhere)
 
@@ -79,6 +79,56 @@ def _fans(b, rest):
         on = b.m("MULTIPLY", b.m("GREATER_THAN", a, .5), b.m("GREATER_THAN", d, b.m("MULTIPLY", r, -.6)))
         out = b.m("ADD", out, b.m("MULTIPLY", on, b.m("MULTIPLY", b.m("POWER", 2.71828, b.m("DIVIDE", back, -.75)), low)))
     return out
+
+
+def _age_group():
+    """"FR vehicle age": the third number of ``fr_v_r`` -> Fade 0 … 1 (chalky, dull, most on what looks up) and Rust 0 … 1 (from below, and in spots)."""
+    name = "FR vehicle age"
+    ng = bpy.data.node_groups.get(name)
+    if ng is not None and ng.get("fr_v") == VERSION:
+        return ng
+    if ng is None:
+        ng = bpy.data.node_groups.new(name, "ShaderNodeTree")
+        for s in ("Fade", "Rust"):
+            ng.interface.new_socket(s, in_out="OUTPUT", socket_type="NodeSocketFloat")
+    ng.nodes.clear()
+    ng["fr_v"] = VERSION
+    b = _N(ng)
+    rest, age = _rest(b), b.split(_own(b, "r"))[2]
+
+    def noise(scale, detail, rough, vec=rest):
+        nd = b.new("ShaderNodeTexNoise")
+        for k, v in (("Vector", vec), ("Scale", scale), ("Detail", detail), ("Roughness", rough)):
+            b.put(nd.inputs[k], v)
+        return nd.outputs[0]
+    z = b.split(rest)[2]
+    up = b.m("ABSOLUTE", b.split(b.new("ShaderNodeNewGeometry").outputs["Normal"])[2])
+    fade = b.m("MULTIPLY", b.m("MULTIPLY", age, 1.35), b.m("ADD", .45, b.m("ADD", b.m("MULTIPLY", up, .35), b.m("MULTIPLY", noise(1.7, 5.0, .6), .55))), clamp=True)
+    # rust: only past .7; the lower edges first, then spots anywhere
+    old = b.m("DIVIDE", b.m("SUBTRACT", age, .70), .30, clamp=True)
+    low = b.m("POWER", b.m("SUBTRACT", 1.0, b.m("DIVIDE", b.m("SUBTRACT", z, .36), .55), clamp=True), 1.6)
+    grain = b.m("ADD", b.m("MULTIPLY", noise(4.5, 8.0, .68), .75), b.m("MULTIPLY", noise(38.0, 4.0, .7), .25))
+    much = b.m("ADD", b.m("ADD", grain, b.m("MULTIPLY", low, .24)), -.645)
+    out = b.new("NodeGroupOutput")
+    b.put(out.inputs["Fade"], fade)
+    b.put(out.inputs["Rust"], b.m("MULTIPLY", b.m("MULTIPLY", much, 22.0, clamp=True), old))
+    return ng
+
+
+def _aged(b, col, rough, coat):
+    """Colour, roughness and coat of paint at the vehicle's own age."""
+    fade, rust = _grouped(b, _age_group()).outputs
+    rough = b.m("ADD", b.m("ADD", rough, b.m("MULTIPLY", fade, .30)), b.m("MULTIPLY", rust, .35))
+    coat = b.m("MULTIPLY", b.m("MULTIPLY", coat, b.m("SUBTRACT", 1.0, b.m("MULTIPLY", fade, .95))), b.m("SUBTRACT", 1.0, rust))
+    return _worn(b, col, fade, rust), rough, coat
+
+
+def _worn(b, col, fade, rust):
+    col = _mix(b, b.m("MULTIPLY", fade, .34), col, (.56, .54, .50))
+    nd = b.new("ShaderNodeTexNoise")
+    b.put(nd.inputs["Vector"], _rest(b))
+    nd.inputs["Scale"].default_value, nd.inputs["Detail"].default_value = 21.0, 5.0
+    return _mix(b, rust, col, _mix(b, nd.outputs[0], (.055, .020, .010), (.27, .095, .030)))
 
 
 def _paint_group():
@@ -260,7 +310,8 @@ def material(key: str):
     elif key == "body":
         g = _grouped(b, _paint_group())
         b.put(g.inputs["Zone"], b.attr("GEOMETRY", "zone"))
-        got = _surface(b, g.outputs["Color"], .38, g.outputs["Metallic"], 1.0, 1.0, coat_normal=_grain(b, 210.0, .035, .0015))
+        col, rough, coat = _aged(b, g.outputs["Color"], .38, 1.0)
+        got = _surface(b, col, rough, g.outputs["Metallic"], coat, 1.0, coat_normal=_grain(b, 210.0, .035, .0015))
         m.diffuse_color = (.8, .8, .8, 1)
     elif key == "tarp":                                          # a curtain: the paint's colours on coated cloth
         g = _grouped(b, _paint_group())
@@ -275,8 +326,12 @@ def material(key: str):
         m.diffuse_color = (.02, .02, .02, 1)
     else:
         c, rough, metal, coat, takes = looks.PLAIN[key]
-        got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, 700.0, .18, .0008) if key in ("black", "interior", "seat") else None)
         m.diffuse_color = (*c, 1)
+        if key == "cream":                                       # painted steel of its own: it ages as the van's paint does
+            c, rough, coat = _aged(b, c, rough, coat)
+        elif key == "chrome":
+            rough = b.m("ADD", rough, b.m("MULTIPLY", b.split(_own(b, "r"))[2], .16))
+        got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, 700.0, .18, .0008) if key in ("black", "interior", "seat") else None)
     nt.links.new(got, out)
     return m
 
@@ -306,7 +361,8 @@ def _far_material(name, col, msk):
     painted, gloss, zone = sep.outputs
     g = _grouped(b, _paint_group())
     b.put(g.inputs["Zone"], b.m("MULTIPLY", zone, 2.0))
-    got = _surface(b, _mix(b, painted, px[0], g.outputs["Color"]), .45, 0.0, b.m("MULTIPLY", gloss, .8), 1.0)
+    fade, rust = _grouped(b, _age_group()).outputs
+    got = _surface(b, _mix(b, painted, px[0], _worn(b, g.outputs["Color"], fade, rust)), .45, 0.0, b.m("MULTIPLY", gloss, .8), 1.0)
     nt.links.new(got, out)
     m.diffuse_color = (.5, .5, .5, 1)
     return m

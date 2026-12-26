@@ -23,13 +23,13 @@ def turned(out):
 def round_head(at, r, names, deep=.10, housing=0.0, ring="chrome", look=(1, 0, .03), fine=True):
     """A round headlamp: domed ribbed glass, bright bowl and bulb, a bright ring; ``housing`` = metres of painted barrel behind it. ``at`` = the middle of the glass's rim."""
     light = LEVEL[0] == "light"
-    n = 12 if light else 48 if fine else 28
+    n = 12 if light else 48 if fine else 32
     R, out = turned(look), []
     dome = [(r * math.sin(a), .030 * (math.cos(a) - math.cos(1.25)) / (1 - math.cos(1.25))) for a in [0]] + [(r * q, .030 * math.sqrt(max(0, 1 - q * q))) for q in ((.55, 1.0) if light else (.25, .5, .72, .88, .97, 1.0))]
     if light:
         out.append(tagged(revolve("HEAD LAMP REFLECTOR", "reflector", [(0, .018), (r, 0)], n, "x", 60), names[0], "face"))
     else:
-        out.append(revolve("HEAD LAMP COVER", "clear", [(a, b + .002) for a, b in dome], n, "x", 60))
+        out.append(revolve("HEAD LAMP DOME", "clear", [(a, b + .002) for a, b in dome], n, "x", 60))
         bowl = [(0, -deep)] + [(r * .98 * q, -deep * (1 - q * q)) for q in (.2, .4, .6, .8, .95, 1.0)]
         out.append(tagged(revolve("HEAD LAMP REFLECTOR", "reflector", bowl, n, "x", 60), names[0], "reflector"))
         out.append(tagged(revolve("HEAD LAMP SOURCE", "white_lamp", [(0, -deep * .30), (.012, -deep * .34), (.013, -deep * .7), (0, -deep * .72)], 14, "x", 60), names[0], "source"))
@@ -39,20 +39,20 @@ def round_head(at, r, names, deep=.10, housing=0.0, ring="chrome", look=(1, 0, .
             h = math.sqrt(max(r * r - y * y, 0)) * .84
             pts = [(.031 * math.sqrt(max(0, 1 - (y * y + z * z) / r / r)) + .001, y, z) for z in np.linspace(-h, h, 9)]
             out.append(bar("HEAD LAMP FLUTE", "clear", pts, [(0, -.004), (.0022, 0), (0, .004)], [1.0, 0, 0], caps=False))
-    out.append(revolve("HEAD LAMP RING", ring, [(r - .006, .002), (r + .001, .009), (r + .010, .007), (r + .016, -.004), (r + .017, -.020), (r + .012, -.030)], n, "x", 50))
+    out.append(revolve("HEAD LAMP BEZEL", ring, [(r - .006, .002), (r + .001, .009), (r + .010, .007), (r + .016, -.004), (r + .017, -.020), (r + .012, -.030)], n, "x", 50))
     if housing:
-        out.append(revolve("HEAD LAMP HOUSING", "body", [(r + .011, -.016), (r + .016, -.024), (r + .019, -.045), (r + .021, -housing)], n, "x", 50))
-    out = [facing(p, 1) if p.name in ("HEAD LAMP REFLECTOR", "HEAD LAMP COVER") else p for p in out]
+        out.append(revolve("HEAD LAMP BARREL", "body", [(r + .011, -.016), (r + .016, -.024), (r + .019, -.045), (r + .021, -housing)], n, "x", 50))
+    out = [facing(p, 1) if p.name in ("HEAD LAMP REFLECTOR", "HEAD LAMP DOME") else p for p in out]
     lamps = [Lamp(m, kind, tuple(float(q) for q in at), (1.0, 0.0, 0.0), 2 * r, 2 * r) for m, kind in zip(names, ("dipped", "main"))]
     return [p.moved(R, at) for p in out], lamps
 
 
 def small_round(name, tag, kind, at, look, r, high=.028, mat="lens_amber", ring="chrome", tall=1.0, fine=True, **kw):
     """A small lamp with a domed glass in a bright ring; ``tall`` = how many times as high as wide."""
-    n = 10 if LEVEL[0] == "light" else 36 if fine else 20
+    n = 10 if LEVEL[0] == "light" else 36 if fine else 24
     S = np.diag([1.0, 1.0, tall])
-    g = revolve(name, mat, [(0, high), (r * .45, high * .93), (r * .80, high * .66), (r * .97, high * .22), (r, 0)], n, "x", 60)
-    got = [tagged(g, tag, "face" if LEVEL[0] == "light" else "lens"), revolve(name + " RING", ring, [(r - .002, .003), (r + .003, .008), (r + .009, .003), (r + .011, -.012)], n, "x", 50)]
+    g = revolve(name + " DOME", mat, [(0, high), (r * .45, high * .93), (r * .80, high * .66), (r * .97, high * .22), (r, 0)], n, "x", 60)
+    got = [tagged(g, tag, "face" if LEVEL[0] == "light" else "lens"), revolve(name + " BEZEL", ring, [(r - .002, .003), (r + .003, .008), (r + .009, .003), (r + .011, -.012)], n, "x", 50)]
     R = turned(look)
     for p in got:
         p.V = p.V @ S.T
@@ -68,7 +68,7 @@ def badge(P, N, r, mat="chrome", near=True, close=True):
     if near:
         out += [replace(p, mat=mat if p.mat == "chrome" else p.mat) for p in got[2:]]
     else:
-        out.append(replace(got[1], mat=mat, name="FRONT MARK"))
+        out.append(replace(got[1], mat=mat, name="BADGE"))
     return out
 
 
@@ -96,38 +96,53 @@ def bumper(s, name, z, x0, out, mat, back=False, high=.118, strip="", guards="",
     """A pressed bumper round the nose or the rear: C-shaped, its ends drawn in. ``strip`` = the material of a line along it; ``guards`` = ``posts`` or ``bar`` (posts with a rail above it)."""
     P, N = way_round(s, .56, out, x0, back)
     P[:, 2] = z
+    return blade(P, N, name, mat, 2 if LEVEL[0] == "close" else int(s.near), "ends" if back else "all", high, strip, guards, tube_r)
+
+
+def blade(P, N, name, mat, near=True, rail_on="all", high=.118, strip="", guards="", tube_r=.017):
+    """The same along a line: ``P`` from the right end round to the left one, ``N`` its level normals. The parts of ``van_parts/classic.py`` draw it too.
+    ``rail_on``: the rail runs between the guards ("mid"), outside them ("ends") or both ("all")."""
     e = np.minimum(np.arange(len(P)), np.arange(len(P))[::-1]) / max(1, len(P) - 1)
     P -= N * (.030 * np.clip(1 - e / .035, 0, 1) ** 2)[:, None]                                  # the ends turn in
     b = high / 2
     sec = [(-.030, -b), (-.004, -b - .001), (.014, -b + .012), (.024, -b * .45), (.026, 0), (.024, b * .45), (.012, b - .010), (-.006, b), (-.030, b - .002), (-.026, b - .012), (-.010, b - .014), (.006, 0), (-.010, -b + .014), (-.026, -b + .010)]
+    if not near:
+        sec = [(-.030, -b), (.018, -b + .010), (.026, 0), (.018, b - .010), (-.030, b)]
     L = [bar(name, mat, P, sec, N, angle=50)]
     if strip:
-        k = slice(3, -3) if s.near else slice(None)
+        k = slice(3, -3) if near else slice(None)
         L.append(bar(name + " STRIP", strip, P[k] + N[k] * .024, [(-.004, -.014), (.004, -.014), (.008, -.006), (.008, .006), (.004, .014), (-.004, .014)], N[k], angle=40))
     if guards:
-        Q = P[np.abs(P[:, 1]).argsort()]
         for side in (1, -1):
             i = np.abs(P[:, 1] - side * .395).argmin()
             p, q = P[i], N[i]
             up, low = .118 if guards == "bar" else .092, .070
             sec2 = [(-.030, -.026), (.016, -.024), (.026, -.012), (.026, .012), (.016, .024), (-.030, .026)]
-            zs = np.linspace(-low, up, 9 if s.near else 3)
+            zs = np.linspace(-low, up, 9 if near == 2 else 5 if near else 2)
             swell = .020 * np.sqrt(np.clip(1 - np.abs((zs - (up - low) / 2) / ((up + low) / 2)) ** 3, 0, 1))
             L.append(bar(name + " GUARD", mat, [p + q * (.010 + w) + [0, 0, h] for h, w in zip(zs, swell)], sec2, q, angle=50))
-            if guards == "bar":
+            if guards == "bar" and rail_on != "mid":
                 on = P[:, 1] * side > .395
                 way, wn = (P[on], N[on]) if side > 0 else (P[on][::-1], N[on][::-1])
                 m = len(way)
                 stop = max(2, int(m * .72))
-                rail = [p + q * .012 + [0, 0, .088]] + [a + b_ * .012 + [0, 0, .088] for a, b_ in zip(way[:stop], wn[:stop])]
+                rail = [a + b_ * .012 + [0, 0, .088] for a, b_ in zip(way[:stop], wn[:stop])]
                 rail += [way[min(stop + 1, m - 1)] + wn[min(stop + 1, m - 1)] * .008 + [0, 0, .070], way[min(stop + 2, m - 1)] + [0, 0, .035]]
-                L.append(tube(name + " RAIL", mat, rail, tube_r, 12 if s.near else 5))
+                L.append(tube(name + " RAIL", mat, rail if near == 2 else rail[:-1:2] + rail[-1:] if near else rail[::3] + rail[-1:], tube_r, 10 if near == 2 else 6 if near else 3))
         if guards == "bar":
             mid = [p_ + n_ * .012 + [0, 0, .088] for p_, n_ in zip(P, N) if abs(p_[1]) <= .40]
-            if not back:
-                L.append(tube(name + " RAIL", mat, mid, tube_r, 12 if s.near else 5))
-        del Q
+            if rail_on != "ends":
+                L.append(tube(name + " RAIL", mat, mid if near == 2 else mid[::max(1, len(mid) // 4)] + mid[-1:] if near else mid[::max(1, len(mid) - 1)], tube_r, 10 if near == 2 else 6 if near else 3))
     return L
+
+
+def fog_lamp(at, near=True):
+    """The one rear fog lamp, hanging under the bumper on the left: added when the van was registered again."""
+    p = tagged(rbox("REAR FOG LAMP", "lens_red", (.016, .100, .044), np.add(at, [-.020, 0, 0]), .006, 1), "fog_rear", "face")
+    out = [p, rbox("REAR FOG LAMP HOUSING", "black", (.030, .112, .056), at, .008, 1)]
+    if near:
+        out.append(rbox("REAR FOG LAMP FOOT", "black", (.018, .024, .06), np.add(at, [.004, 0, .045]), .003, 1))
+    return out, [lamp_over("fog_rear", "rear_fog", [p], (-1, 0, 0))]
 
 
 # --------------------------------------------------------------------------------------------- on the sheet

@@ -86,7 +86,7 @@ def first(f):
 
 def values(m: Module, own: dict, facts: dict) -> Values:
     """``own`` = the module's choices, ``facts`` = the vehicle's; only what the module asked for goes in."""
-    return Values(m, {**{n: plain_number(facts[n]) for n in m.asks if n in facts}, **{f.id: plain_number(own.get(f.id, first(f))) for f in m.fields}})
+    return Values(m, {**{n: plain_number(facts[n]) for n in m.asks if n in facts}, **{f.id: plain_number(own.get(f.id, first(f))) for f in m.fields if getattr(f, "shape", True)}})
 
 
 # --------------------------------------------------------------------------------------------- where the modules are found
