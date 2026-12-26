@@ -38,7 +38,8 @@ MODES = {"AUTO": 0, "DETAILED": 1, "LIGHT": 2}
 
 # keys that keep the surroundings' own material
 _SURROUNDINGS_KEYS = {"galvanized", "container_frame", "wood", "cardboard", "rubber", "barrier_frame", "barrier",
-                      "wrap", "container_blue"}
+                      "wrap", "container_blue", "concrete", "glass_clear", "machine_dark", "machine_blue", "machine_body",
+                      "cabinet_grey", "cabinet_red", "bottle_red", "lamp_head", "line_white", "rail_yellow"}
 
 
 # =============================================================================
@@ -383,6 +384,9 @@ LINEUP_PEOPLE = (("STANDING", "WORKSHOP", "1.75", True, False), ("POINTING", "OF
                  ("PANEL", "OFFICE", "1.65", False, False))
 
 
+STREET = ("BUS_STOP", "CHARGING_MAST")     # task 0888f: metres long and high – beside a bus, not in the row
+
+
 def line_up(scene) -> list:
     """Every prop once and three people (poses, clothes, heights), in a row beside the machine. Returns the props."""
     out = []
@@ -392,7 +396,7 @@ def line_up(scene) -> list:
         ps.pose, ps.outfit, ps.height_choice, ps.helmet, ps.gloves, ps.look = pose, outfit, height, helmet, gloves, i
         out.append(ob)
     for kind in S.PROPS:
-        if kind != "PERSON":
+        if kind != "PERSON" and kind not in STREET:
             out.append(sur.add_prop(scene, kind))
     bpy.context.view_layer.update()
     return out
@@ -409,8 +413,8 @@ def check_line_up(scene) -> str:
     every prop on the floor."""
     obs = sur.props(scene)
     kinds = {ob.get(sur.PROP_TAG) for ob in obs}
-    if kinds != set(S.PROPS):
-        raise RuntimeError(f"missing props: {', '.join(sorted(set(S.PROPS) - kinds))}")
+    if kinds != set(S.PROPS) - set(STREET):
+        raise RuntimeError(f"missing props: {', '.join(sorted(set(S.PROPS) - set(STREET) - kinds))}")
     people = [ob for ob in obs if is_person(ob)]
     poses = {ob.fresing_person.pose for ob in people}
     if len(poses) < 3:

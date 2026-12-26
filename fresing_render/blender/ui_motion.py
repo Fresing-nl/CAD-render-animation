@@ -248,7 +248,8 @@ class FRESING_PT_motion(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        from . import vehicle_moves
+        return _has_model(context) or bool(vehicle_moves.listed(context.scene))      # (a bus alone moves too, 0888f)
 
     def draw_header(self, context):
         self.layout.label(icon="CON_ROTLIKE")

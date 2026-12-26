@@ -548,8 +548,10 @@
 "machines.platform_still",
 "machines.track_make",
 "machines.track_sets",
+"machines.vehicle_moves",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
+"machines.vehicle_stop",
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
@@ -907,8 +909,10 @@
 "machines.track_make",
 "machines.track_sets",
 "machines.tracks",
+"machines.vehicle_moves",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
+"machines.vehicle_stop",
 "machines.vehicles",
 "machines.waycover",
 "machines.waycover_two",
@@ -1048,6 +1052,8 @@
 "learn.show_me",
 "learn.window",
 "looks.light_look",
+"machines.vehicle_moves",
+"machines.vehicle_stop",
 "make.parts_list",
 "motion.drive",
 "motion.drive_device",
@@ -4638,6 +4644,63 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Vehicle presets"
+},
+{
+"id": "machines.vehicle_moves",
+"title": "What moves on a bus: doors, ramp, kneeling, luggage flaps, lift, charging arm, wipers – each with a slider",
+"family": "machines",
+"panel": "FRESING_PT_vehicle_moves",
+"fold": "",
+"button": "fresing.bus_add",
+"text": "",
+"prop": "",
+"guide": "bus-moves",
+"tour": [
+"bus_coach",
+"bus_bends"
+],
+"pccheck": [
+"motion.bus_moves"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"find every hinge of the doors, the ramp and the flaps, make the joints and key them one by one"
+],
+"headline": true,
+"short": "Bus moves"
+},
+{
+"id": "machines.vehicle_stop",
+"title": "Stop here: a bus kneels, opens its doors, lays its ramp out, waits and puts everything back, as steps you can change",
+"family": "machines",
+"panel": "FRESING_PT_vehicle_moves",
+"fold": "",
+"button": "fresing.vehicle_stop_here",
+"text": "",
+"prop": "",
+"guide": "bus-stop",
+"tour": [
+"bus_stop"
+],
+"pccheck": [
+"motion.bus_moves"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1800,
+"key the brake, the kneeling, every door, the ramp and the lamps of one stop, and all of it back"
+],
+"headline": true,
+"short": "Bus stop"
 },
 {
 "id": "machines.track_drive",

@@ -1690,6 +1690,22 @@
    "code": "097551861349d46f"
   },
   {
+   "id": "motion.bus_moves",
+   "title": "A bus at its stop, an articulated bus in a bend, a coach that opens up",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "An invented city bus drives to a stop, kneels, opens its doors, lays its ramp on the pavement and lifts its charging arm to the mast; an articulated bus goes round a roundabout, every rear wheel followed picture by picture; a coach moves its flaps and its lift. All read from the parts as Blender moves them; the stop rendered small (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_bus_moves",
+   "code": "1d79a8a34e045a71"
+  },
+  {
    "id": "motion.vehicle_ride",
    "title": "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs",
    "since": "0.2.664",
@@ -8092,6 +8108,7 @@
   "model_update",
   "model_update_keeps",
   "model_update_safe",
+  "motion_bus_moves",
   "motion_doublearm",
   "motion_drawn",
   "motion_drive",
@@ -8682,7 +8699,8 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water"
+   "scene.moving_water",
+   "motion.bus_moves"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -9285,7 +9303,8 @@
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
     "structure.parts",
-    "scene.moving_water"
+    "scene.moving_water",
+    "motion.bus_moves"
    ],
    "heavy": [
     "heavy.scene",
@@ -9468,6 +9487,9 @@
     "tour.lay_touchdown",
     "tour.vehicle_drive_truck",
     "tour.lay_whole",
+    "tour.bus_stop",
+    "tour.bus_bends",
+    "tour.bus_coach",
     "tour.vessel_work",
     "tour.float_let_go",
     "tour.float_bumps",
@@ -10037,7 +10059,8 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water"
+   "scene.moving_water",
+   "motion.bus_moves"
   ]
  }
 }

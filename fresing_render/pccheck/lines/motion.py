@@ -2986,6 +2986,42 @@ def motion_vehicle_drive(ctx):
     return note
 
 
+@line("motion.bus_moves", "A bus at its stop, an articulated bus in a bend, a coach that opens up", "next",
+      what="An invented city bus drives to a stop, kneels, opens its doors, lays its ramp on the pavement and lifts its charging arm to the mast; an "
+           "articulated bus goes round a roundabout, every rear wheel followed picture by picture; a coach moves its flaps and its lift. All read from "
+           "the parts as Blender moves them; the stop rendered small (processor, draft)", order=717.5)
+def motion_bus_moves(ctx):
+    import bpy
+
+    from ...blender import animation, render, workspaces
+    from ...blender.tour_sets import bus_moves as T
+    from ...blender.tour_sets.vehicle_ride import side_camera
+    notes = []
+    for name, make, check in (("bus at the stop", T.at_the_stop, T.check_stop), ("articulated bus", T.round_about, T.check_bend), ("coach", T.coach_opens, T.check_coach)):
+        bpy.ops.wm.read_homefile(use_empty=True)
+        scene = bpy.context.scene
+        workspaces.use_all(scene)
+        t0 = time.time()
+        _root, a = make(scene)
+        ctx.metric(f"{name}: set up", time.time() - t0, "s")
+        t0 = time.time()
+        said = animation.bake(scene, a)["warnings"]
+        ctx.metric(f"{name}: Build", time.time() - t0, "s")
+        _check(not [w for w in said if "slow it down" not in w], f"{name}: Build says: " + "; ".join(said[:2]))
+        notes.append(f"{name}: {check(scene)}")
+        if make is T.at_the_stop:
+            ramp = next(b for b in a.blocks if b.lead.endswith("Ramp"))
+            scene.frame_set(animation.frame_of(a, ramp.start + ramp.duration + 1.0))
+            side_camera(_Scene(scene), "PC check stop", (11.5, -9.5, 4.2), (-2.0, -0.5, 1.7), 28.0)
+            s = scene.fresing
+            _small_output(s)
+            s.use_gpu = False
+            path = os.path.join(ctx.work, "bus_stop.png")
+            render.render_still(scene, s, "draft", filepath=path)
+            ctx.picture(path, "bus_stop", "An invented bus at its stop: ramp on the pavement, charging arm at the mast (processor, draft)", model_check=False)
+    return "; ".join(notes)
+
+
 @line("motion.vehicle_ride", "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs", "0.2.664",
       what="The test car drives up a ramp, over a deck of planks that do not lie level and down again; the test truck speeds up "
            "and brakes. Every wheel is measured against the ground at every third picture, the body must dip and come to rest, "

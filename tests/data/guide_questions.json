@@ -368,5 +368,9 @@
  ["replace a block with a track", ["make-track"]],
  ["make a trencher chain with teeth", ["make-digging-chain"]],
  ["cables from the ground into the ground", ["ground-cables"]],
- ["bury a cable in a trench", ["ground-cables"]]
+ ["bury a cable in a trench", ["ground-cables"]],
+ ["open the doors of a bus", ["bus-moves"]],
+ ["make a bus kneel", ["bus-moves", "bus-stop"]],
+ ["bus stops at a bus stop with the ramp out", ["bus-stop"]],
+ ["luggage flaps of a coach", ["bus-moves"]]
 ]

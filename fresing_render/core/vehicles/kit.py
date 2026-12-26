@@ -14,11 +14,20 @@ import contextlib
 import math
 from dataclasses import dataclass, field
 
-import manifold3d as m3
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+
+class _Manifold:
+    """``manifold3d``, read when a shape is made: the app starts without it (task 0888f)."""
+
+    def __getattr__(self, name: str):
+        import manifold3d
+        return getattr(manifold3d, name)
+
+
+m3 = _Manifold()
 LEVEL = ["near"]          # what the simple shapes are made for: "close", "near" or "light"
 
 

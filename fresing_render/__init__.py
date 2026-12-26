@@ -181,6 +181,8 @@ def register():
     vehicle_ride.register()                  # task 0847c: a vehicle on its wheels rides over the ground it drives on
     from .blender import vehicle_drive
     vehicle_drive.register()                 # task 0847g: its wheels turn and steer on a drive (after the ride's hook)
+    from .blender import vehicle_moves
+    vehicle_moves.register()                 # task 0888f: a bus that bends on a drive, its steering wheel when it kneels
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
     from .blender import ops_parts, parts_arrows
@@ -627,6 +629,8 @@ def unregister():
     drive_view.unregister()
     from .blender import vehicle_drive
     vehicle_drive.unregister()               # task 0847g
+    from .blender import vehicle_moves
+    vehicle_moves.unregister()               # task 0888f
     from .blender import vehicle_ride
     vehicle_ride.unregister()                # task 0847c
     drive.unregister()

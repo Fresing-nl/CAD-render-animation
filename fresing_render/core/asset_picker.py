@@ -167,7 +167,7 @@ SHORT = {"SEA": "Sea", "DECK": "Deck", "QUAY": "Quay", "FACTORY": "Factory", "CN
          "ASSEMBLY": "Assembly", "WAREHOUSE": "Warehouse", "WORKSHOP_CRANE": "Crane hall", "SHOWROOM": "Stand",
          "PERSON": "Person", "CONTAINER": "Container",
          "PALLET": "Pallet", "BARRIER": "Barrier", "IBC": "IBC tank", "GAS_RACK": "Gas rack",
-         "TOOL_TROLLEY": "Trolley"}
+         "TOOL_TROLLEY": "Trolley", "BUS_STOP": "Bus stop", "CHARGING_MAST": "Mast"}
 
 
 def strip_label(item: Item, n: int) -> tuple:

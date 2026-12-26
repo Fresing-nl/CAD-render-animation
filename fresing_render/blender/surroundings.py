@@ -1900,6 +1900,8 @@ def _make(key: str, mat, nt=None) -> None:
         shader = _paint(t, _ral("RAL 3011"), 0.4)
     elif key == "glass_dark":
         shader = _principled(t, (0.01, 0.012, 0.014), 0.04, Specular_IOR_Level=0.6)
+    elif key == "glass_clear":                       # task 0888f: a pane one looks through
+        shader = _principled(t, _srgb(0.80, 0.88, 0.87), 0.03, Alpha=0.16)
     elif key == "mannequin":
         shader = _principled(t, _srgb(0.68, 0.68, 0.69), 0.55)
     else:

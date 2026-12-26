@@ -162,9 +162,17 @@ A bay stands 30 to 50 times on one bus and a row of seats 20 to 50 times: there 
 
 ## A bus that bends
 
-It is two (three) bodies. In parts (`B.add(…, parts=True)`) the rear one is the node `body_2`, a hinge "z" at the joint with 54° to each side; its wheels and doors hang on it; the bellows and turntable belong to the body before the joint. **c** makes the bellows bend with it.
+It is two (three) bodies. In parts (`B.add(…, parts=True)`) the rear one is the node `body_2`, a hinge "z" at the joint with 54° to each side; its wheels and doors hang on it; the turntable belongs to the body before the joint, the bellows is a node of its own (`bellows_2`): `blender/vehicle_moves.py` bends it with the joint (0888f).
 
 `bus_frame.for_drive(sp)` → `(front, rears)`: a `drive_car.Wheeled` and a tuple of `drive_trailer.Trailer`; `drive_trailer.behind(front, track, rears)` gives every body's way and `angles` (radians, frames × joints), its reversing limits and its sentences. The front wheels turn only so far that no joint comes nearer than 4° to its end. **Not solved:** the 24.7 m one steers its last axle in reality; here it follows, so it needs a wider bend.
+
+## What moves (0888f)
+
+A shape that moves is a `Piece` with a `kit.Door(pivot, how, far, on, when)`: `how` = "x", "y", "z" (a hinge) or a slide, `far` degrees or metres, `on` = the node it hangs on, `when` = its share of the move (0 … 1). `core/vehicles/bus_moves.py` makes a joint of each and puts them in moves: a new door kind needs nothing but its hinges.
+
+- **Doors:** `bus_parts/_ways.py` – `leaves(kind, …)` says how each leaf goes, `hang(…)` makes the hinges. Draw the leaf, ask these two. Do not work a door's way out again.
+- **Things:** `bus_parts/moving.py` – ramp, luggage flaps, lift, charging arm, roof hatches. Wipers are in `ends.py`.
+- **Node names:** `leaf_a_1`, `leaf_b_1` (door 1), `arm_…`, `hang_…`, `ramp_…`, `flap_…`, `hatch_…`, `lift_…`, `arm_low_…`, `wiper_a`, `wiper_b`, `bellows_2`. `bus_moves.joints` reads them.
 
 ## Try yours
 

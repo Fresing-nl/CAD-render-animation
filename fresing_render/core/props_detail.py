@@ -861,4 +861,7 @@ def model(kind: str, lod: str = DETAILED, **person_settings) -> list:
         return gas_rack_detailed() if detailed else gas_rack_light()
     if kind == "TOOL_TROLLEY":
         return tool_trolley_detailed() if detailed else tool_trolley_light()
+    from .street_props import SHAPES                          # task 0888f: the bus stop, the charging mast
+    if kind in SHAPES:
+        return SHAPES[kind](detailed)
     raise KeyError(kind)

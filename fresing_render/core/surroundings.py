@@ -252,6 +252,8 @@ PROPS = {      # task 0155: the shapes are in core/props_detail.py (detailed and
     "IBC": ("IBC tank", "A 1,000 litre tank in a steel cage on a pallet, 1.2 × 1.0 × 1.16 m"),
     "GAS_RACK": ("Gas bottle rack", "A rack with four gas bottles, about 1.1 × 0.5 × 1.5 m"),
     "TOOL_TROLLEY": ("Tool trolley", "A workshop trolley with six drawers, 0.68 × 0.46 × 0.96 m"),
+    "BUS_STOP": ("Bus stop", "A bus stop: 14 m of pavement with a kerb of 15 cm, a glass shelter with a bench, a sign and a bin. The road runs along its kerb"),
+    "CHARGING_MAST": ("Charging mast", "A mast that charges an electric bus from above: its rails hang 4.5 m above the ground, over the road beside it. The charging arm on a bus's roof reaches them"),
 }
 
 

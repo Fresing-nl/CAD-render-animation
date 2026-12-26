@@ -61,6 +61,8 @@ class Move:
 class Place:
     kerb: float = .15                   # metres the pavement lies above the road
     contact: float = 4.50               # metres the mast's rails hang above the road
+    sunk: float = 0.0                  # metres its roof stands lower when the arm goes up (it kneels)
+    mast: bool = False                 # rails were found above the arm
 
 
 def hinge(node: str, d: dict, label: str = "", doors: dict | None = None) -> Joint:
@@ -108,11 +110,12 @@ def joints(sp: dict, meta: dict) -> list:
 
 
 def in_order(js: list) -> list:
-    """A joint after the one it rides on."""
+    """A joint after the one it rides on, after the one it turns with, and after every joint that carries more and its own nodes too."""
     left, out, seen = list(js), [], set()
     names = {j.node for j in js}
+    needs = {j.node: {n for n in (j.on, j.follows) if n in names} | {q.node for q in js if len(q.carries) > len(j.carries) and set(q.carries) & set(j.carries)} for j in js}
     while left:
-        now = [j for j in left if j.on not in names or j.on in seen]
+        now = [j for j in left if needs[j.node] <= seen]
         if not now:
             raise ValueError(f"the hinges of '{left[0].node}' hang on each other")
         out += now

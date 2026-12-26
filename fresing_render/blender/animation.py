@@ -1899,6 +1899,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     swing.after_clear(scene)                       # loads hang straight again (task 0803a)
     from . import track_ride
     track_ride.after_clear(scene)                  # a machine on track sets moves straight on its joint again (0868a)
+    from . import vehicle_moves
+    vehicle_moves.after_clear(scene)               # a bus's lamps in the vehicle's own state again (task 0888f)
     from . import platforms
     platforms.after_clear(scene)                   # what the film asked of a platform's cylinders (task 0857e)
     from . import floaters
@@ -2768,6 +2770,10 @@ def _bake(scene, anim) -> dict:
     # ---- vessels that sail (task 0839b): before everything that reads where things are -----------------------------
     from . import vessel_sail
     warnings += vessel_sail.bake(scene)
+
+    # ---- a bus's lamps (task 0888f): stop lamps, indicators round a stop, door lamps -------------------------------
+    from . import vehicle_moves
+    warnings += vehicle_moves.bake_lamps(scene, k, f_end)
 
     # ---- loads that swing on the hook (task 0803a): before the camera, trails, hoses and cables, which see it --------
     from . import swing
