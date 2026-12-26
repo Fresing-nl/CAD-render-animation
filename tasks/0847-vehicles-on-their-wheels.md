@@ -263,7 +263,8 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 - The 3D page's tyres reach a little way into the ground. Tyres squash on a drive only, not under "Try it" or in a pose.
 - The ground itself is not pressed in (0847d's ruts are a different thing).
 
-**Runs, model:** One `[full run]`, green at the first try (run 51949856411, 15 min). Opus · Medium was right. No subagents. Locally: the tests of vehicles, drives, estimate, 3D page, guide and the lists.
+**Runs, model:** Two `[full run]`s. The first was green at once (run 51949856411, 15 min). The train then sent the branch back: 0803c had changed the same lines of
+`web3d_drawn.py` (`is_drawn`); both rules are in now. The second is green (run 51971015364) after re-running two real-app jobs that hung while GitHub fetched the code. Opus · Medium was right. No subagents. Locally: the tests of vehicles, drives, estimate, 3D page, guide and the lists.
 
 ---
 
