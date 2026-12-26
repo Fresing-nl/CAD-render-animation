@@ -69,21 +69,22 @@ def tail_lamps(b, x, y, z, s):
             b.lamp("REAR LAMP", f"{nm}.{'L' if s > 0 else 'R'}", fn, (.012, .086, .10), (x - .010, y + s * (.10 - .10 * i), z), (-1, 0, 0), .006, mat, **({"function": "left" if s > 0 else "right"} if fn == "indicator" else {}))
 
 
-def front_fenders(b, v, L, yi, zt):
+def front_fenders(b, v, L, yi, zt, xf=None):
     """Flat sheets over the front tyres, their ends turned down."""
     R, W = v.tyre_r, v.width / 2
     zw = R * .985
-    xb, xf = -R - .16, min(R + .10, v.nose + .10)
+    xb, xf = -R - .16, xf or min(R + .10, v.nose + .10)
     line = rounded([(xf, zw + R * .52), (xf - .16, zt), (xb + .22, zt), (xb - .02, zw + R * .10)], [0, L.bend, L.bend * 1.6, 0], pick(8, 4, 1))
     for s in BOTH:
         b.add(*X.fender("FENDER", L.fender, line, s * yi, s * (W + .02), .012, .07))
         if X.near():
-            b.add(*(rbox("FENDER ARM", "blackpaint", (.09, W - yi - .20, .06), (x, s * ((W + yi) / 2 - .08), zt - .045), 0, 0) for x in (-R * .55, R * .30)))
+            b.add(*(rbox("FENDER ARM", "blackpaint", (.09, W - yi - .20, .06), (x, s * ((W + yi) / 2 - .08), zt - .030), 0, 0) for x in (-R * .55, R * .30)))
         lamp(b, .26, s * (W - .30), zt + .155, s)
-        b.add(*few(rbox("LAMP FOOT", "blackpaint", (.05, .10, .08), (.19, s * (W - .30), zt + .04), .004, 1)))
+        if X.near():
+            b.add(rbox("LAMP FOOT", "blackpaint", (.05, .10, .09), (.19, s * (W - .30), zt + .045), 0, 0))
 
 
-def axle_frame(b, x0, x1, half, z0, z1, mat="chassis"):
+def axle_frame(b, x0, x1, half, z0, z1, mat="chassis", links=True):
     """Two long frame beams between the axles with the gearbox between them."""
     for s in BOTH:
         b.add(X.slab("FRAME", mat, [(x0, z0), (x1, z0), (x1, z1), (x0, z1)], SIDE, *sorted((s * half, s * (half - .03))), pick(.006, 0, 0), seg=1))
@@ -92,8 +93,19 @@ def axle_frame(b, x0, x1, half, z0, z1, mat="chassis"):
     if X.near():
         n = pick(4, 2, 1)
         b.add(*(rbox("FRAME TIE", mat, (.10, 2 * half - .06, (z1 - z0) * .7), (x, 0, (z0 + z1) / 2), 0, 0) for x in np.linspace(x0 + .4, x1 - .4, n)))
+        if not links:
+            return
         zm, R = (z0 + z1) / 2, np.diag([1.0, 1.0, 1.0])
         b.add(X.turned("GEARBOX", "castiron", [(0, -.30), (.30, -.30), (.34, -.12), (.34, .12), (.26, .30), (0, .30)], pick(24, 10, 6)).moved(R, (x1 - .9, 0, zm)), tube("DRIVE SHAFT", "forged", [(x1 - .6, 0, zm), (x1 + .6, 0, zm)], .075, pick(16, 7, 4)))
+
+
+def rear_frame(b, v, x0, x1, wide):
+    """The beams over the rear axle, close together: the steered tyres turn in beside them."""
+    r = min(v.rear_r * .24, .14)
+    z = v.rear_r * .985 + r * 1.10
+    half = max(.28, min(.47, dict(v.n)["rear_half"] - v.rear_r * .90 - .10))
+    axle_frame(b, x0, x1, half, z, z + .26, links=False)
+    b.add(rbox("FRAME TIE", "chassis", (.06, 2 * wide, .46), (x1, 0, z + .04), 0, 0))
 
 
 def skirt_boxes(b, x0, x1, y, z0, z1, s, name, mat="blackpaint"):
@@ -173,7 +185,7 @@ def reach(L):
         o = [(max(p[0], x0 + .02), p[1]) for p in o]
         if o[0][0] - o[2][0] < .05:                                   # a short tail: its corners begin behind the wheel
             o[2], o[5] = (o[0][0] - .06, o[2][1]), (o[0][0] - .06, o[5][1])
-        w0 = X.cushion(o, [.02, .02, .10, .12, .12, .10], TOP, v.under + .22, za - .012, (.07, .02), pick(12, 5, 1), pick(8, 3, 1))
+        w0 = X.cushion(o, [.02, .02, .10, .12, .12, .10], TOP, v.under + .22, za - .003, (.07, .02), pick(12, 5, 1), pick(8, 3, 1))
         if near:
             w0 = w0 - prism(cross(rounded([(-.16, .98), (.16, .98), (.16, 1.20), (-.16, 1.20)], .02, 3)), FRONT, x0 - .1, x0 + .20)
         b.add(solid("COUNTERWEIGHT", L.weight, w0, 32), rbox("TOW POCKET", "dark", (.004, .31, .21), (x0 + .199, 0, 1.09), 0, 0), tube("TOW PIN", "steel", [(x0 + .10, 0, .90), (x0 + .10, 0, 1.27)], .028, pick(16, 7, 4)))
@@ -206,10 +218,11 @@ def reach(L):
                 b.add(*few(rbox("TOW EYE", "castiron", (.16, .05, .16), (xf + .06, s * hb * .62, zb + .50), .02, 2)))
         # ---- the axle's seat, frame, tanks
         axle_frame(b, xa + .10, -R * .5, .62, zb - .34, zb + .34)
+        rear_frame(b, v, x0 + .15, xa + .22, .62)
         # ---- the deck, a step lower than the hood
         b.add(rbox("DECK", "chassis", (-R * .9 - xc, 2 * hb, .05), ((xc - R * .9) / 2, 0, zd - .03), 0, 0))
         zt = 2 * R + .12
-        front_fenders(b, v, L, hb + .02, zt)
+        front_fenders(b, v, L, hb - .012, zt)
         # ---- steps on both sides, the way along the cab, railings
         xs0, xs1 = x1 - .10, -R - .24
         for s in BOTH:
@@ -218,7 +231,7 @@ def reach(L):
                 b.add(rbox("DECK", "body", (.05, W - .42 - hb, .16), (xs1 + .06, s * (W - .42 + hb) / 2, zd - .08), 0, 0), rbox("DECK", "body", (.05, half - hb, .16), (x1 - .09, s * (half + hb) / 2, zd - .08), 0, 0))
             b.add(*X.ladder(xs0 + .06, xs1, s * (W - .32), .42, zd, s, 4, .30, .06))
             ry = s * (half - .06)
-            lead = [(xs0 + .02, ry, zd + .02), (xs0 + .02, ry, zd + .98), (xs0 - .55, ry, zh + .95), (xa + .35, ry, zh + .95), (xa + .35, ry, zh)]
+            lead = [(xs0 + .02, ry, zd - .01), (xs0 + .02, ry, zd + .98), (xs0 - .55, ry, zh + .95), (xa + .35, ry, zh + .95), (xa + .35, ry, zh)]
             b.add(*X.rail(lead, .020, .10, feet=(0, -1)))
             if near:
                 b.add(*X.rail([(xs0 + .02, ry, zd + .52), (xs0 - .55, ry, zh + .48), (xa + .35, ry, zh + .48)], .017, .10), tube("HAND RAIL", "blackpaint", [(xs0 - .55, ry, zh - .01), (xs0 - .55, ry, zh + .94)], .018, pick(10, 5, 3)))
@@ -315,6 +328,10 @@ def truck(L):
                 B = B - prism(cross([(xa + .02, zs), (xa + .026, zs), (xa + .026, zh + 1), (xa + .02, zh + 1)]), SIDE, *sorted((s * (half - .010), s * (half + .1))))
         # ---- between the sides the machinery: open below, the cab's seat above
         B = B - BIG((xe + .5 - xa - .10, 2 * half - .16, zt - zs - .06)).translate((xa + .10, -half + .08, zs - .06))
+        ty, tr, tx = n.get("tilt_y", 0.0), n.get("tilt_r", 0.0), n.get("tilt_x", 0.0)          # a mast's long cylinders lie in channels beside the engine's hood
+        if ty:
+            for s in BOTH:
+                M, B = (q - BIG((abs(tx) + .30, 2 * tr + .12, 3)).translate((tx - .30, s * ty - tr - .06, zt + .014)) for q in (M, B))
         M = cooler(b, M + B, x0, half - cut * 1.15 - .36, za + .06, zh - L.crown * .9 - .05)
         b.add(solid("HOOD", "body", M, 34))
         if old:
@@ -333,10 +350,10 @@ def truck(L):
         xw = -wb - Rr - .06
         if xw - x0 > .10:
             o = [(xw, -half + .02), (xw, half - .02), (min(x0 + cut, xw - .03), half - .02), (x0 + .015, half - cut * 1.15), (x0 + .015, -half + cut * 1.15), (min(x0 + cut, xw - .03), -half + .02)]
-            w0 = X.cushion(o, [.02, .02, .08, .10, .10, .08], TOP, .34, za - .010, (.06, .02), m_, pick(8, 3, 1))
+            w0 = X.cushion(o, [.02, .02, .08, .10, .10, .08], TOP, .34, za - .003, (.06, .02), m_, pick(8, 3, 1))
         else:
             o = [(x0 + .015, .62), (x0 + .015, -.62), (xw + .30, -.62), (xw + .30, .62)]
-            w0 = X.cushion(K._ccw(np.array(o)), [.08] * 4, TOP, .34, za - .010, (.06, .02), m_, pick(8, 3, 1))
+            w0 = X.cushion(K._ccw(np.array(o)), [.08] * 4, TOP, .34, za - .003, (.06, .02), m_, pick(8, 3, 1))
         if near:
             w0 = w0 - prism(cross(rounded([(-.14, .62), (.14, .62), (.14, .82), (-.14, .82)], .02, 3)), FRONT, x0 - .1, x0 + .16)
         b.add(solid("COUNTERWEIGHT", L.weight, w0, 32), rbox("TOW POCKET", "dark", (.004, .27, .19), (x0 + .159, 0, .72), 0, 0), tube("TOW PIN", "steel", [(x0 + .08, 0, .55), (x0 + .08, 0, .90)], .026, pick(16, 7, 4)))
@@ -350,15 +367,16 @@ def truck(L):
                 b.add(*X.stripes("STRIPES", [(-s * a, lo), (-s * c, lo), (-s * c, hi), (-s * a, hi)], K.plane((0, s * half, 0), (-s, 0, 0), (0, 0, 1.0)), .11, .9 * s))
         # ---- the cab's seat, the engine's hood before it
         zf = v.floor - .012
+        cw = min(ch - .03, ty - tr - .06) if ty and tx - tr - .25 < c1 + .12 else ch - .03
         if zf - zh > .06:
             o = [(c0 + .02, zh - .3), (c1 + (.02 if old else .12), zh - .3), (c1 - .02, zf - .10), (c1 - .02, zf), (c0 + .02, zf), (c0 + .02, zf - .10), (c0 + .20, zh)]
-            b.add(X.slab("CAB SEAT", "body", rounded(o, [0, .02, .10, .02, .02, .06, .08], pick(6, 2, 1)), SIDE, -ch + .03, ch - .03, pick(.012, 0, 0), seg=pick(2, 1, 1)))
+            b.add(X.slab("CAB SEAT", "body", rounded(o, [0, .02, .10, .02, .02, .06, .08], pick(6, 2, 1)), SIDE, -cw, cw, pick(.012, 0, 0), seg=pick(2, 1, 1)))
             if K.close():
-                skirt_boxes(b, c0 + .38, c1 - .16, ch - .03, zh + .06, zf - .06, 1, "CAB SEAT DOOR", "body")
+                skirt_boxes(b, c0 + .38, c1 - .16, cw, zh + .06, zf - .06, 1, "CAB SEAT DOOR", "body")
         e0, e1 = c1 + .10, -.42 - R * .25
         ze0, ze1 = (min(zh + .16, zf + .02), zt + .40) if not old else (min(zh + .22, zf - .02), zt + .44)
         if e1 - e0 > .5:
-            hw = min(hb + .10, .64)
+            hw = min(hb + .10, .64, ty - tr - .05 if ty else .64)
             mat = "white" if old else "body"
             q = [(e0, zt - .05), (e1, zt - .05), (e1 - (.10 if old else .34), ze1 - (.02 if old else .12)), (e1 - (.16 if old else .70), ze1), (e0, ze0)]
             H = prism(cross(rounded(q, [0, .02, .06, .10, .03], pick(6, 2, 1))), SIDE, -hw, hw)
@@ -379,9 +397,10 @@ def truck(L):
         P = [(xe + .10, .42), (x1f, .42), (x1f, zt - .10), (xe + .10, zt - .10)]
         b.add(X.slab("FRONT FRAME", "chassis", rounded(P, .05, pick(4, 1, 1)), SIDE, -hb + .02, hb - .02, pick(.010, 0, 0), seg=1))
         b.add(rbox("DECK", "chassis", (x1f - e0 + .1, 2 * hb, .05), ((x1f + e0 - .1) / 2, 0, zt - .045), 0, 0))
-        axle_frame(b, xa + .02, xe + .16, min(.50, hb - .05), R - .24, R + .26)
+        axle_frame(b, xa + .22, xe + .16, min(.50, hb - .05), R - .24, R + .26)
+        rear_frame(b, v, x0 + .10, xa + .28, .50)
         # ---- fenders, the walk, steps, railings, mirrors
-        front_fenders(b, v, L, hb + .01, zt)
+        front_fenders(b, v, L, hb - .018, zt, R + .05)
         for s in BOTH:
             y0, y1 = sorted((s * max(hb, .66), s * (half - .03)))
             xw0 = min(xm + .55, xe - .45)

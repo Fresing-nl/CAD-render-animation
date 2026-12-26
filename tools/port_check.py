@@ -33,18 +33,18 @@ def tri(kind, size, more=""):
     for p in lay.pieces():
         big.setdefault((p.module.id, p.kind), []).append(p)
     for (i, k), ps in big.items():
-        row = []
+        row, limit = [], ps[0].module.budget or F.BUDGET[k]
         for n, level in enumerate(("close", "near", "light")):
             t = time.time()
             m = M.model_of(ps[0], level, False, {k: (1e9, 1e9, 1e9)})
             got = sum(len(q.T) for q in m.parts)
             whole[level] += got * len(ps)
-            row.append(f"{got}{'!!' if got > F.BUDGET[k][n] else ''} ({time.time() - t:.1f}s)")
-            if got > F.BUDGET[k][n]:
+            row.append(f"{got}{'!!' if got > limit[n] else ''} ({time.time() - t:.1f}s)")
+            if got > limit[n]:
                 c = Counter()
                 for q in m.parts:
                     c[q.name] += len(q.T)
-                print("   ", i, level, F.BUDGET[k][n], c.most_common(9))
+                print("   ", i, level, limit[n], c.most_common(9))
         print(f"{i:22}{k:7}x{len(ps)}", *row)
     print(dict(whole))
 
@@ -97,7 +97,8 @@ def hits(kind, n=0, more=""):
                 bad["LOOSE " + a].append((gap, said, pose))
     print(len(jobs), "machines looked at")
     for k, v in sorted(bad.items(), key=lambda q: -len(q[1])):
-        print(len(v), k, *max(v, key=lambda q: q[0]))
+        deep, said, pose = max(v, key=lambda q: q[0])
+        print(f"{len(v):4} {k}  {deep * 1000:.0f} mm  {said.get('size')}", ",".join(f"{r}={i}" for r, i in said.items() if r in m.has and i != m.has[r][0]), ",".join(f"{q}={x:g}" for q, x in pose.items()))
 
 
 def smooth(kind, levels="close,near"):

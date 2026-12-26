@@ -353,14 +353,15 @@ def mounts(look):
     def at(v):
         f = Cab(v, look)
         (x0, x1), w = roof_line(f), f.w
-        pad = .022 if look.pad else .0
-        return {"roof_front": Mount((x1 - .26, f.c, v.top - .001), (0, 0, 1), w - .20), "roof_rear": Mount((x0 + .22, f.c, v.top - .001), (0, 0, 1), w - .20), "post_l": Mount((f.x(.64), f.c + w - .002, f.z(.70)), (0, 1, 0), .10),
-                "post_rear": Mount((f.x(.95), f.c + w - .002, f.z(.24)), (0, 1, 0), .10)}
+        post = {"post_l": Mount((f.x(.64), f.c + w - .002, f.z(.70)), (0, 1, 0), .10), "post_rear": Mount((f.x(.95), f.c + w - .002, f.z(.24)), (0, 1, 0), .10)}
+        if "boom_wide" in dict(v.n):                                  # the boom lies just over this roof: what flashes stands on the hood
+            return post
+        return {"roof_front": Mount((x1 - .26, f.c, v.top - .001), (0, 0, 1), w - .20), "roof_rear": Mount((x0 + .22, f.c, v.top - .001), (0, 0, 1), w - .20), **post}
     return at
 
 
 def _place(i, label, look, weight=4):
-    return Place(i, label, cab(look), weight=weight, asks=("floor", "top", "seat", "room", "doors"), mounts=mounts(look), gives=("roof", "door"))
+    return Place(i, label, cab(look), weight=weight, asks=("floor", "top", "seat", "room", "doors", "n"), mounts=mounts(look), gives=("roof", "door"))
 
 
 MODULES = (_place("port_cab", "Cab, glass from top to toe", NOW, 6), _place("port_cab_old", "Cab of the nineties", OLD, 1))

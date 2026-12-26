@@ -10,6 +10,7 @@ from .containers import ACROSS, LOCKS
 TOP_ = 1.50                             # the locks' plane, where a box's upper side comes
 LO, HI = LOCKS["c20"], LOCKS["c40"]
 G = "greypaint"
+PUSH = 1.25                             # where the pushing cylinders are held: so far past the middle
 RUN, TUBE = .50, .60                    # the shifting tubes: to each side of the middle, and how far down
 LEG = (1.30, 1.95, 3.20)                # a leg's hinge along the box, … and its length
 UP = np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]])          # what is turned about y stands about z
@@ -19,7 +20,7 @@ UP = np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]])          # what is turned ab
 def d_yoke(v):
     """What turns: the ring, a cone, a cross with four sleeves on the tubes."""
     b = Bench(v)
-    b.add(X.turned("SLEWING RING", "forged", [(0, -.085), (.57, -.085), (.57, -.004), (0, -.004)], pick(56, 18, 8)).moved(UP))
+    b.add(X.turned("SLEWING RING", "forged", [(0, -.085), (.57, -.085), (.57, -.0015), (0, -.0015)], pick(56, 18, 8)).moved(UP))
     if K.close():                                                     # its teeth
         n = 60
         q = [p for i in range(n) for a, r in ((0, .570), (.28, .592), (.55, .592), (.83, .570)) for p in [((i + a) * 2 * math.pi / n, r)]]
@@ -31,7 +32,7 @@ def d_yoke(v):
             for y in BOTH:
                 b.add(X.turned("SLEEVE", G, [(.076, -.13), (.115, -.13), (.115, .13), (.076, .13)], pick(28, 10, 6)).moved(t=(x * RUN, y * .62, -TUBE)), rbox("SLEEVE SEAT", G, (.13, .20, .10), (x * RUN, y * .62, -.475), 0, 0))
                 b.add(*few(X.slab("FRAME RIB", G, [(x * .34, -.42), (x * .60, -.42), (x * .40, -.20)] if x > 0 else [(x * .60, -.42), (x * .34, -.42), (x * .40, -.20)], SIDE, y * .30 - .012, y * .30 + .012, 0)))
-        b.add(rbox("CYLINDER FOOT", G, (.05, .10, .16), (0, -.50, -.52), .006, 1))
+        b.add(*(rbox("CYLINDER FOOT", G, (.02, .12, .26), (e * .085, -.50, -.55), .004 if K.close() else 0, 1) for e in BOTH), tube("CYLINDER PIN", "castiron", [(-.10, -.50, -.60), (.10, -.50, -.60)], .024, pick(12, 6, 4)))
     b.boxes = [((1.2, 1.4, .5), (0, 0, -.25))]
     return b.done()
 
@@ -58,10 +59,11 @@ def d_middle(v):
             b.add(X.slab("TUBE HOLDER", G, o, SIDE, s * 1.86 - .035, s * 1.86 + .035, pick(.006, 0, 0), seg=1), *few(X.turned("TUBE CAP", G, [(0, -.01), (.085, -.01), (.085, .01), (0, .01)], 28).moved(t=(q * RUN, s * 1.905, -TUBE))))
     b.add(*(tube("SHIFT TUBE", "worn", [(q * RUN, -1.86, -TUBE), (q * RUN, 1.86, -TUBE)], .075, pick(24, 10, 6)) for q in BOTH))
     # the shifting cylinder's other end, the box with valves, the cylinders that push the ends out, a lamp in each corner
-    b.add(rbox("CYLINDER FOOT", G, (.05, .10, .30), (0, 1.62, -.70), .006, 1), rbox("VALVE BOX", "blackpaint", (.62, .55, .20), (0, -1.45, z1 + .10), .02 if K.close() else 0, 4), rbox("CONTROL BOX", "white", (.30, .50, .18), (-.18, 2.10, z1 + .10), .015 if K.close() else 0, 4))
+    b.add(*(rbox("CYLINDER FOOT", G, (.02, .12, .34), (e * .085, 1.62, -.69), .004 if K.close() else 0, 1) for e in BOTH), tube("CYLINDER PIN", "castiron", [(-.10, 1.62, -.60), (.10, 1.62, -.60)], .024, pick(12, 6, 4)), rbox("VALVE BOX", "blackpaint", (.62, .50, .20), (0, -1.76, z1 + .10), .02 if K.close() else 0, 4), rbox("CONTROL BOX", "greypaint", (.30, .50, .18), (-.18, 2.10, z1 + .10), .015 if K.close() else 0, 4))
     for q in BOTH:
-        y0 = q * .35
-        b.add(tube("PUSH CYLINDER", "blackpaint", [(q * (h + .085), y0 - q * .1, z1 - .16), (q * (h + .085), q * 2.32, z1 - .16)], .055, pick(20, 9, 5)), rbox("CYLINDER BRACKET", G, (.10, .10, .16), (q * (h + .05), y0, z1 - .16), .006 if K.close() else 0, 1), rbox("CYLINDER BRACKET", G, (.10, .05, .16), (q * (h + .05), q * 2.18, z1 - .16), .006 if K.close() else 0, 1))
+        for e in BOTH:                                                # the ears of the cylinder that pushes the end out
+            b.add(X.slab("CYLINDER BRACKET", G, rounded([(q * (h - .01), -q * PUSH - .07), (q * (h + .10), -q * PUSH - .07), (q * (h + .16), -q * PUSH), (q * (h + .10), -q * PUSH + .07), (q * (h - .01), -q * PUSH + .07)], [0, .05, .07, .05, 0], pick(5, 2, 1)), TOP, z1 - .16 + e * .075 - .012, z1 - .16 + e * .075 + .012, pick(.003, 0, 0), seg=1))
+        b.add(tube("CYLINDER PIN", "castiron", [(q * (h + .10), -q * PUSH, z1 - .27), (q * (h + .10), -q * PUSH, z1 - .05)], .028, pick(14, 7, 4)))
         b.add(*X.pipe([(q * .34, -1.15, z1 + .02), (q * .34, 1.70, z1 + .02), (q * .34, 2.30, z1 + .02)], .013))
         b.add(*few(*[X.clamp((q * .34, y, z1), (0, 0, 1), (0, 1, 0), 2, .045, .012) for y in (-.6, .3, 1.2)]))
         for y in (-1.75, 1.75):                                       # eyes for slings
@@ -74,11 +76,11 @@ def d_middle(v):
 def d_end(v):
     """The left end: the beam that slides, the cross-beam with its locks' housings. 0 = the middle of the cross-beam at the locks' line."""
     b, (marks,) = Bench(v), v.sizes
-    long = 2.75
+    long = 3.95                                                       # long enough to stay in the middle beam at 40 ft; the other end's runs beside it
     near = X.near()
     z0, z1 = -1.255, -.885
-    b.add(rbox("SLIDE BEAM", G, (1.02, long, z1 - z0), (0, -long / 2, (z0 + z1) / 2), .006 if K.close() else 0, 1))
-    b.add(*few(*[rbox("SLIDE TRACK", "worn", (.10, long - .3, .003), (q * .36, -long / 2, z1 + .001), 0, 0) for q in BOTH]))
+    b.add(rbox("SLIDE BEAM", G, (.50, long, z1 - z0), (.262, -long / 2, (z0 + z1) / 2), .006 if K.close() else 0, 1), rbox("END BEAM", G, (1.04, .27, z1 - z0 + .02), (0, 0, (z0 + z1) / 2), 0, 0))
+    b.add(*few(*[rbox("SLIDE TRACK", "worn", (.09, long - .3, .003), (.262 + q * .15, -long / 2, z1 + .001), 0, 0) for q in BOTH]))
     e, t = ACROSS / 2 + .135, TOP_ - .055
     o = rounded([(-e, -t), (e, -t), (e, -t + .30), (.62, -.80), (-.62, -.80), (-e, -t + .30)], [.02, .02, .03, .25, .25, .03], pick(8, 3, 1))
     for y in (-.13, .115) if near else ():
@@ -95,12 +97,13 @@ def d_end(v):
         x = q * ACROSS / 2
         b.add(rbox("LOCK HOUSING", G, (.25, .27, .16), (x, 0, -t + .07), .012 if K.close() else 0, 4))
         if near:
-            b.add(rbox("LOCK SHOE", "castiron", (.17, .16, .05), (x, 0, -TOP_ + .030), .008 if K.close() else 0, 1), X.turned("LOCK MOTOR", "blackpaint", [(0, 0), (.06, 0), (.06, .13), (.03, .15), (0, .15)], pick(20, 8, 5)).moved(np.array([[1.0, 0, 0], [0, 0, 1], [0, 1, 0]]), (x, -.24, -t + .02)) if K.close() else rbox("LOCK MOTOR", "blackpaint", (.10, .10, .14), (x, -.20, -t + .09), 0, 0))
+            b.add(rbox("LOCK SHOE", "castiron", (.17, .16, .05), (x, 0, -TOP_ + .030), .008 if K.close() else 0, 1), X.turned("LOCK MOTOR", "blackpaint", [(0, 0), (.06, 0), (.06, .13), (.03, .15), (0, .15)], pick(20, 8, 5)).moved(np.array([[1.0, 0, 0], [0, 0, 1], [0, 1, 0]]), (x, -.192, -t + .02)) if K.close() else rbox("LOCK MOTOR", "blackpaint", (.10, .10, .14), (x, -.185, -t + .09), 0, 0))
             b.add(X.slab("GUIDE FLAP", G, rounded([(-.02, -TOP_ - .24), (.05, -TOP_ - .24), (.10, -t), (.10, -t + .20), (-.10, -t + .20), (-.10, -t)], .02, pick(3, 1, 1)), FRONT, x + q * .150 - .009, x + q * .150 + .009, pick(.003, 0, 0), seg=1).moved(t=(0, .02, 0)))
             work(b, f"frame_{'f' if q > 0 else 'b'}", (x * .80, -.19, -t + .10), (0, -.3, -1))
-        # the push cylinder's rod and its eye, on the side where it is
-    b.add(rbox("ROD BRACKET", G, (.10, .05, .20), (.645, -.155, -1.02), .006 if K.close() else 0, 1), rbox("ROD BRACKET", G, (.05, .05, .20), (.60, -.155, -1.02), 0, 0))
-    b.boxes += [((1.02, long, z1 - z0), (0, -long / 2, (z0 + z1) / 2)), ((2 * e, .26, .40), (0, 0, -t + .2))]
+    for e in BOTH:                                                    # the ears for the cylinder that pushes it, on its own side
+        b.add(X.slab("ROD BRACKET", G, rounded([(.50, -.05), (.74, -.05), (.74, -.27), (.68, -.31), (.60, -.27), (.50, -.12)], [0, .02, .05, .05, .04, 0], pick(5, 2, 1)), TOP, -1.0 + e * .075 - .012, -1.0 + e * .075 + .012, pick(.003, 0, 0), seg=1))
+    b.add(tube("CYLINDER PIN", "castiron", [(.66, -.25, -1.11), (.66, -.25, -.89)], .028, pick(14, 7, 4)))
+    b.boxes += [((.50, long, z1 - z0), (.262, -long / 2, (z0 + z1) / 2)), ((2 * e, .26, .40), (0, 0, -t + .2))]
     return b.done()
 
 
@@ -164,7 +167,8 @@ def rig(v, base, at):
             L = plus(P, e * ACROSS / 2, 0, -TOP_)
             N.append(Node(f"lock_{name}_{side}", f"Lock, {name} {side}", on, L, "z", lambda p, _a: p["locks"]))
             Q.append(put("port_frame", "lock", (), f"lock_{name}_{side}", L))
-    rams = [Ram("shift", "Shifting cylinder", ("frame_turn", plus(at, 0, -.50, -.60)), ("frame_shift", plus(at, 0, 1.62, -.60)), .045, (1.0, 0.0, 0.0))]
+    rams = [Ram(f"push_{t}", f"Cylinder for the {t} end", ("frame_shift", plus(at, q * .66, -q * PUSH, -1.0)), (f"frame_{t}", plus(at, q * .66, q * (LO / 2 - .25), -1.0)), .058, (1.0, 0.0, 0.0)) for q, t in ((1, "left"), (-1, "right"))]
+    rams += [Ram("shift", "Shifting cylinder", ("frame_turn", plus(at, 0, -.50, -.60)), ("frame_shift", plus(at, 0, 1.62, -.60)), .045, (1.0, 0.0, 0.0))]
     moves = [Move("turn", "Frame turned", -125.0, 210.0, "°", 1.0, 0.0), Move("shift", "Frame to the side", -.80, .80, "m", .01, 0.0), Move("long", "Between the locks", LO, HI, "m", .001, lo), Move("locks", "Locks turned", 0.0, 90.0, "°", 1.0, 0.0 if v.load == "none" else 90.0)]
     if v.legs_down == "yes":
         x0, x1 = LEG[0] + .06, LEG[0] + .24
