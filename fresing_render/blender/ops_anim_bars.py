@@ -526,7 +526,11 @@ class FRESING_OT_anim_bar_drag(bpy.types.Operator):
         self.x0, self.pressed, self.timer = x, view.seconds_of_x(x), None
         self.fps = int(a.fps)
         self.area, self.states = context.area.as_pointer(), states
-        if states:
+        if placed.bar.index <= core.EXTRA:                 # task 0856g: a label, a card, the music
+            from . import film_extras
+            self.drag = film_extras.ExtraDrag(context.scene, a, placed, part, self.pressed, view.px_per_s, lay.scale, bars,
+                                              anim_bars.rows_now(region, context.scene, a))
+        elif states:
             self.drag = KeyDrag(context.scene, a, placed.bar.index, part, self.pressed, view.px_per_s, lay.scale, bars,
                                 anim_bars.rows_now(region, context.scene, a))
         else:
@@ -661,7 +665,7 @@ class FRESING_OT_anim_bar_drag(bpy.types.Operator):
 
 class FRESING_OT_anim_bar_remove(bpy.types.Operator):
     """Takes the step under the mouse off the time line (X or Delete); the next move on its track starts where this one
-    started. Ctrl+Z brings it back"""
+    started. A card or the music is switched off, a label shows all the time again. Ctrl+Z brings it back"""
 
     bl_idname = "fresing.anim_bar_remove"
     bl_label = "Take a step off the time line"
@@ -686,9 +690,13 @@ class FRESING_OT_anim_bar_remove(bpy.types.Operator):
     def execute(self, context):
         scene = context.scene
         a = anim_bars.anim_of(scene)
-        if not 0 <= self.index < len(a.blocks):
+        if self.index <= core.EXTRA:                       # task 0856g: a label, a card, the music
+            from . import film_extras
+            gone, text = film_extras.take_off(scene, a, self.index)
+        elif not 0 <= self.index < len(a.blocks):
             return {"CANCELLED"}
-        text, gone = remove_step(scene, a, self.index)
+        else:
+            text, gone = remove_step(scene, a, self.index)
         scene.fresing.last_message = text
         self.report({"INFO"} if gone else {"WARNING"}, text)
         anim_bars.STATE.update(hover=None, part=None, why="")
@@ -744,6 +752,10 @@ class FRESING_OT_anim_bar_hover(bpy.types.Operator):
 
 def _hover_why(scene, a, index: int, part: str) -> str:
     """Beside a step's name while the mouse is over it: why it cannot be dragged, else what a drag does to its rules."""
+    if index <= core.EXTRA:
+        from . import film_extras
+        got = film_extras.what_is(scene, a, index)
+        return film_extras.how(got[0]) if got is not None else ""
     if part == core.SCRUB:
         return ""
     b = a.blocks[index]

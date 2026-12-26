@@ -93,6 +93,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   house_panel   5 Scene & Render > House from House Planner (panel_5_house; as "panels", the made-up sample house
       imported and one moment baked, task 0114).
   float_panel         5 Scene & Render > Let it float (panel_5_let_it_float; as "panels", on test_float.step, task 0840b)
+   ground_cables_panel / ground_cables   cables from the ground into the ground (task 0870b): the fold with five cables (as
+      "panels") and the test machine laying them (as "render").
   vessel_work_panel   5 Scene & Render > Vessel at work (panel_5_vessel_work; as "panels", on test_thrusters.step, task
       0154: Sideways, the Thrusters fold open; then Ahead with Speed and Trail: panel_5_vessel_trail).
   soil_panel    the panel 4 Motion > Live ground (panel_soil; as "panels", on the invented trencher, task 0861b).
@@ -100,7 +102,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
   moving_water_panel   5 Scene & Render > Moving water (panel_5_moving_water; as "panels", the pile, rock and wheel in the test
       river, task 0862b).
-  vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c).
+  vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c;
+      vehicle_presets_panel: with an all-terrain crane on site (panel_vehicle_presets, task 0847b)).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
   second_end_panel   4 Motion > Cables and paths, the lay's cable with its second end held on the quadrant
@@ -147,6 +150,9 @@ DATA = os.path.join(HERE, "..", "tests", "data")
 CRANE = os.path.join(DATA, "test_crane_a.step")
 CRANE_B = os.path.join(DATA, "test_crane_b.step")
 MODE = os.environ.get("GUIDE_SHOTS", "panels")
+GROUND_CABLES = MODE == "ground_cables_panel"          # task 0870b: "cables_panel" on another test model
+if GROUND_CABLES:
+    MODE = "cables_panel"
 OUT = os.path.abspath(os.environ.get("GUIDE_OUT", os.path.join(HERE, "..", "docs", "img")))
 os.makedirs(OUT, exist_ok=True)
 SCRATCH = os.environ.get("GUIDE_SCRATCH", os.path.join(tempfile.gettempdir(), "fresing_guide_screens"))
@@ -1529,7 +1535,7 @@ elif MODE == "update":
     step(w_help_menu)
     step(w_shot_help)
 
-elif MODE in ("moving_water_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
+elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
               "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "parts_panel", "soil_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
@@ -1553,11 +1559,12 @@ elif MODE in ("moving_water_panel", "waycover", "air", "labels", "coolant", "fle
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
                 "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "parts_panel": CRANE,
                 "vehicle_panel": os.path.join(DATA, "test_truck.step"),
+                "vehicle_presets_panel": os.path.join(DATA, "test_truck.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
     step(_start)
-    step(lambda: _import(mod_name))
+    step(lambda: _import(os.path.join(DATA, "test_ground_cables.step") if GROUND_CABLES else mod_name))
     step(_wait_import)
 
     def _grab(name, spec, extra=None):
@@ -1631,6 +1638,20 @@ elif MODE in ("moving_water_panel", "waycover", "air", "labels", "coolant", "fle
             _grab("panel_4_flex_empty", [("FRESING_PT_flex", False, True)])
         step(_flex_setup)
         _grab("panel_4_flex" if MODE == "flex_panels" else "panel_4_flex_chain", [("FRESING_PT_flex", False, True)])
+
+    elif GROUND_CABLES:
+        # task 0870b: 4 Motion > Cables and paths, the fold "From / into the ground" with five cables in one guide
+        def _ground_setup():
+            sc = bpy.context.scene
+            with override():
+                mod("blender.ground_cable_example").set_up_test(sc, mod("blender.build").model_roots(sc)[0])
+            sc.fresing.cables_index = 0
+            sc.fresing.last_message = ""
+            select_only()
+            mod("blender.ui")._OPEN_FOLDS = True
+            return 1.0
+        step(_ground_setup)
+        _grab("panel_ground_cables", [("FRESING_PT_cables", False, True)])
 
     elif MODE == "cables_panel":
         # task 0078: 4 Motion > Cables and paths with the test model's wire rope, sheave 2 chosen in "What it touches"
@@ -1885,6 +1906,21 @@ elif MODE in ("moving_water_panel", "waycover", "air", "labels", "coolant", "fle
             return 2.0
         step(_vehicle_setup)
         _grab("panel_vehicle", [("FRESING_PT_vehicles", False, True)])
+
+    elif MODE == "vehicle_presets_panel":
+        # task 0847b: the AT-40 ready for the road, on site
+        def _crane_setup():
+            sc, VP = bpy.context.scene, mod("blender.vehicle_presets")
+            for a in bpy.context.window_manager.windows[0].screen.areas:
+                if a.type == "VIEW_3D":                         # only the panel is taken: the crane's meshes cost minutes without a card
+                    a.spaces.active.show_object_viewport_mesh = False
+            with override():
+                c = mod("blender.lifting").place(bpy.context, os.path.join(HERE, "..", "fresing_render", "data", "lifting", "AT-40"))
+                VP.set_mode(sc, VP.ready(sc, c), VP.SITE)
+            sc.fresing.last_message = ""
+            return 2.0
+        step(_crane_setup)
+        _grab("panel_vehicle_presets", [("FRESING_PT_vehicles", False, True)])
 
     elif MODE == "tracks_panel":
         # task 0079: 4 Motion > Tracks and belts on the tracks test model, "Bottom track" chosen
@@ -3183,6 +3219,35 @@ def render_cables():
     subprocess.run(["convert", out, "-strip", "-quality", "86", out], check=True)
 
 
+def render_ground_cables():
+    """Task 0870b: the test machine halfway its way, five cables of three thicknesses from the beach over its wheels into one
+    guide (view_ground_cables.jpg; Cycles on the processor)."""
+    import addon_utils
+    from mathutils import Vector
+    bpy.ops.wm.read_factory_settings(use_empty=False)
+    addon_utils.enable(pkg(), default_set=True)
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, "test_ground_cables.step"), quality="normal") == {"FINISHED"}
+    sc = bpy.context.scene
+    s = sc.fresing
+    root = mod("blender.build").model_roots(sc)[0]
+    got = mod("blender.ground_cable_example").set_up_test(sc, root)
+    mod("blender.animation").bake(sc, got["animation"])
+    sc.frame_set(150)
+    bpy.context.view_layer.update()
+    s.background = "SKY"
+    cam = mod("blender.cameras").add_camera(sc, "ISO", 32.0, name="Guide view")
+    m = root.matrix_world
+    eye, aim = m @ Vector((9.5, -16.0, 6.0)), m @ Vector((2.6, 0.0, 1.5))
+    turn = (aim - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    turn.translation = eye
+    cam.matrix_world = turn
+    sc.camera = cam
+    s.out_format, s.out_custom_w, s.out_custom_h, s.use_gpu, s.out_folder = "custom", 960, 540, False, SCRATCH
+    mod("blender.render").apply_output(sc, s)
+    assert bpy.ops.fresing.render(quality="preview") == {"FINISHED"}
+    subprocess.run(["convert", s.last_render, "-strip", "-quality", "86", os.path.join(OUT, "view_ground_cables.jpg")], check=True)
+
+
 def render_avoid():
     """Task 0298: the avoid test model with the lift down and 'Avoid other parts' on: the hose lies on the block
     (view_flex_avoid.jpg; Cycles on the processor, as "render")."""
@@ -3495,6 +3560,12 @@ elif MODE == "soil":
 elif MODE == "kinds":
     try:
         render_kinds()
+    except Exception:
+        log("ERROR", traceback.format_exc())
+        sys.exit(1)
+elif MODE == "ground_cables":
+    try:
+        render_ground_cables()
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)
