@@ -197,3 +197,31 @@ lighter). 0628's Heavy line has no region: its plants are untouched. Memory and 
 **Tests** (web machine): the plant tests 644 passed; scatter, terrain, water and 0814's plants 866 passed, 1 failed:
 `test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` (its check `undo_core`). It fails the same way on `main`'s code
 from before this task (8c7c08d66) on the same machine, so it is not from 0818c; the cause was not looked for. The `[full run]` on GitHub comes after the owner's OK.
+
+### Round 2 (the owner's answer of 26 Dec 2026: "more realistic close up"; waits for his OK)
+
+**Built:** a close-up form, 0.5–5 m, for coconut palm, date palm, umbrella acacia, river red gum and kapok
+(`core/plant_close.py`, its materials in `blender/plant_close.py`; a kind asks for one with `close={…}` in its row). Bark with real
+depth in five patterns, leaf scars, cut leaf bases, forked roots that go under the ground, buttresses with folds, dead twigs,
+folded and curled leaves with veins, each its own colour, 5 in 100 dry, light through them, fruit, fallen leaves that lie on the ground.
+Sources: `LOOK.md`. How to give a kind one: `PLANT-API.md` section 5.
+
+**It is not in the app yet:** no picture shows it until it is handed to 0918's switch (`tasks/0918/CLOSE-API.md`: `plant_ways.CLOSE`), after
+the OK and once 0918 is on `main`. Today's near, light and far shapes are unchanged: all 904 (every plant, 2 shapes, 4 versions) bit for bit.
+
+**Measured** (4-core web machine): triangles 360,000 (coconut), 550,000 (date), 591,000 (the other three) (limit 600,000; the near versions stay as they were); made in 0.3–1.4 s. Making and rendering one
+1,600 px picture, today → new, the five kinds together, two programs side by side, one run each: from 2 m 1.4 x, 5 m 1.1 x, 15 m 1.2 x, sun
+behind the leaves 1.3 x. Memory and the owner's graphics card: not measured. Pictures: `tasks/0818/close_*.jpg`.
+
+**Tests:** `test_plant_close_0818.py` 37 passed (limit, same trunk and crown as the near version, leaves on their twigs, roots and leaves
+on a slope, the same every time, words for what there is not); all plant tests 813 passed after merging `main`. 
+Scatter, terrain and water: 772 passed, 1 failed: `test_terrain_save_breakers.py::test_real_undo_and_redo_in_a_real_blender`; the same
+failure on `main` without this branch (b946f08c2, same machine), cause not looked for.
+
+**What the Dutch and temperate sets need** (0814, 0818b; their kinds are as they were): a `close` row per broadleaf tree of the way `crown`
+(bark, cell, leaf: birch needs a paper bark with black scars, plane and beech have `peel` and `smooth`); **new drawing** for needles
+(firs, spruces, pines), lobed leaves (oak, maple – the forms now are blade, feather and hand), the Dutch set's own shapes (`dutch`),
+pollards, shrubs and grass. **In this set** after the OK: the other trees and single-stem palms need a row; bamboo, several-stem palms and
+bananas, saguaro, agave, shrubs and grasses need their drawing first.
+
+**Open:** the acacia's leaflets (0.5–4 mm in life) are drawn as side leaves, not one by one: 600,000 triangles do not reach further.

@@ -224,3 +224,22 @@ MS.HEIGHTS.append(lambda scene: heights_or_None)         # heights(x, y) in m, N
 
 `set_region` makes no undo step of its own (the button does). The region is saved in the project's plant settings only
 when one was picked; shapes are made on first use and never saved.
+
+## 5. The close-up form (0818c, round 2)
+
+Seen from 0.5–5 m. A kind gets one with **`close={…}`** in its row; what is not given comes from `core/plant_close.Close` (every number
+explained there). `plant_close.shape(id, shape, ground=None)` = the same tree as the near version (the same chance numbers: `crown` and
+`palm` hand the wood or the fronds they grew to their `close=`), ≤ 600,000 triangles, which it shares itself: the bark up to 2.6 m
+and the leaves nearest to a person's eyes get the most.
+
+- **Bark:** `furrow` (long cracks), `peel` (smooth, patches, `tints` = its colours, `rough_foot` m of rough bark below), `scar` (rings), `boots`
+  (cut leaf bases), `smooth`; `depth`, `cell` (m between cracks), `long`, `twist`. **Foot:** `lobes`, `roots` (m they reach).
+- **Leaves:** `blade` (folded, curled; `sickle`), `feather` (feathered twice), `hand` (leaflets from one point); `dry` = the share of dry ones.
+- **More:** `thorns`, `spikes`, `sticks` (dead twigs), `pods` + `pod`, `strips` (hanging bark), `litter`, `litter_far`.
+- `ground(x, y)` = the height there: roots, fallen leaves and a palm's fallen frond lie on it.
+- Materials: `blender/plant_close.py` ("FR plant close <colour>"), from the same `MATS` colours. A look needs nothing per kind.
+- Pictures: `tasks/0818/close_pictures.py <id> <out.png> --at 2|5|15|sun|leaves|scene [--form near] [--grey]`.
+
+**Ways without a close-up form yet** (`shape` says so in words): several stems of a palm or banana, whorls (firs, spruces), pollard, shrub,
+culms (bamboo), cactus, rosette, blades (grass), and the Dutch set's own shapes ("dutch"). Trees of the way `crown` work with a `close` row
+alone, conifers of it only once there is a needle leaf.

@@ -144,3 +144,21 @@ drawn leaf stands for a few).
 | Sagebrush (*Artemisia tridentata*, shrub) | 0.5 – 1.6 m | [plants.usda.gov](https://plants.usda.gov/DocumentLibrary/plantguide/pdf/pg_artrs2.pdf), [nps.gov](https://www.nps.gov/arch/learn/nature/asteraceae_artemisia_tridentata.htm) |
 | Tall prairie grass (*Andropogon gerardii*, blades) | 0.6 – 1.3 m | [plants.usda.gov](https://plants.usda.gov/DocumentLibrary/plantguide/pdf/pg_ange.pdf), [gobotany.nativeplanttrust.org](https://gobotany.nativeplanttrust.org/species/andropogon/gerardii/) |
 | Feather grass (*Stipa pennata*, blades) | 0.4 – 0.8 m | [mobot.org](https://mobot.org/MOBOT/research/russia/stipa.shtml), [rhs.org.uk](https://www.rhs.org.uk/plants/69499/stipa-capillata/details) |
+
+## Task 0818c, round 2 – the five kinds from close up (0.5–5 m)
+
+Read in search results on 26 Dec 2026, the pages not read in full. What no source gave is marked *(judged)*.
+
+- **Coconut palm.** Leaf scars 10–20 cm apart, the trunk cracks lengthwise, most at its foot; the foot swells to about 80 cm; 90–120
+  leaflets a side, about 100 × 2–5 cm. Kew, Plants of the World Online (powo.science.kew.org, Cocos nucifera, general information) ·
+  NParks Flora & Fauna Web 5/6/5618.
+- **Date palm.** The cut leaf bases ("boots") stand in a spiral and wear away with age; thorns of 7–10 cm at the foot of a leaf;
+  leaflets folded to a V, 20–40 cm. University of Florida IFAS, publication FR314 · NParks 3/4/3414 · FAO y4360e, chapter 5.
+- **Umbrella acacia.** Bark rough, fissured, grey to black, the cracks twist round the stem; hooked thorns to 5 mm and straight white
+  ones of 1–8 (10) cm; leaflets 0.5–4 mm; pods coiled. FAO Q2934E · University of Arizona Campus Arboretum, Vachellia tortilis ·
+  Kew POWO 77132778-1. *A leaflet of 2 mm is not drawn one by one: a triangle is a side leaf with its row of leaflets.*
+- **River red gum.** Smooth, mottled white, grey, buff and red, shed in patches; rough slabs at the foot; leaves 8–30 × 0.7–2 cm,
+  hanging. CSIRO EUCLID · VicFlora (Royal Botanic Gardens Victoria).
+- **Kapok.** Cone-shaped prickles on the trunk, fewer with age; plank buttresses; 5–9 leaflets of 8–16 (20) cm on one stalk.
+  NParks 2/7/2797 · World Agroforestry, Ceiba pentandra. *The green breath on the bark, the lichen and the moss are judged.*
+- **For all, judged:** 5 in 100 leaves dry, the browned leaf edges, how many leaves and twigs lie on the ground, the dead twigs.
