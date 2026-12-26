@@ -80,7 +80,7 @@ def main():
     body += f"""<section class="d"><h2>Someone who did not build them looked for faults</h2><p>The five worst of about eighty points, all repaired:</p><ul>{said}</ul>
 <p><b>Still not perfect:</b> round rubber fenders show flat facets when you come very close; the long bare side of the tractor tug's house could carry more small things.</p>
 <p>The names, the colours and the harbour are invented. The shapes are mixed from several real boats, so nobody can name one.</p></section>"""
-    page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Harbour and towing boats</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>{P.STYLE}{P.MORE}</style></head><body>'
+    page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Harbour and towing boats</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>{P.STYLE}{P.MORE}.d>input[type=text]{{margin-bottom:14px}}</style></head><body>'
             '<header class="band top"><div class="in"><h1>Harbour and towing boats</h1><p>Twelve boats. Tick each one that is good enough; write a remark at one that is not. Then press “Copy my picks” and paste it in the chat. '
             'All pictures are made with the web machine’s processor. Click a picture to see it large. The steel work boat is on the page with the crew vessel.</p></div></header>'
             f'<main class="band"><div class="in">{body}</div></main><div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="Anything else? (optional)" aria-label="Anything else">'

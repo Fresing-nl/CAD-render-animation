@@ -145,10 +145,25 @@ The way of b with `BOAT-WAY.md`, each type in two or three sizes, its set-ups, e
 
 **Tested and measured** (web machine, 4 cores)
 
-@@TABLE@@
+| | Lengths (m) | Weight (t) | Triangles, heaviest: Close-up / Normal / Light / Far |
+| --- | --- | --- | --- |
+| Harbour tug, two pods | 18 · 23.15 · 32.7 | 258 · 475 · 927 | 198,377 / 79,240 / 7,978 / 296 |
+| Old harbour tug | 14 · 16 · 25 | 58 · 78 · 202 | 121,173 / 52,784 / 6,908 / 242 |
+| Tractor tug | 24 · 28 · 35 | 526 · 586 · 903 | 193,295 / 77,157 / 7,686 / 250 |
+| Sea tug | 26 · 36 | 327 · 688 | 192,461 / 74,350 / 7,997 / 266 |
+| Pusher | 19.3 · 29.5 · 40 | 224 · 480 · 919 | 143,545 / 63,966 / 7,998 / 252 |
+| Multicat | 10.9 · 19.05 · 27.3 | 32 · 191 · 672 | 181,749 / 75,720 / 7,928 / 288 |
+| Mooring boat | 6.7 · 8.4 · 10.4 | 2 · 3 · 7 | 38,800 / 18,484 / 2,303 / 226 |
+| Line boat | 8.4 · 10.5 · 12.6 | 12 · 22 · 35 | 108,265 / 41,642 / 4,526 / 192 |
+| Cutter dredger | 16.5 · 23.4 · 30 | 68 · 149 · 316 | 102,487 / 48,571 / 6,748 / 274 |
+| Work pontoon | 18 · 30 · 44 | 95 · 348 · 876 | 105,086 / 45,046 / 6,252 / 200 |
+| Bunker barge | 42 · 63.1 · 80 | 572 · 1,455 · 3,051 | 113,936 / 58,813 / 6,200 / 162 |
+| Floating crane | 23 · 30 · 42 | 164 · 379 · 1,000 | 123,024 / 48,612 / 6,246 / 176 |
+| **Limit** | | | 200,000 / 80,000 / 8,000 / 400 |
 
 - `tests/test_harbour_boats.py` (75): every size at rest and at work fits, floats at its weight with a closed hull, nothing hangs in the air, people stay people, lights are there. The frame's own tests with the twelve in them (102): green.
-- **Smooth surfaces** (`tasks/0885/SMOOTH.md`): @@SMOOTH@@
+- **Smooth surfaces** (`tasks/0885/SMOOTH.md`): run from a copy, all twelve at Close-up and at Normal. Repaired: the big rubber logs drawn rounder. Left, with the reason: the hull of the two-pod tug and the bunker barge under water beside a fin, 3 – 4°, ≤ 4 mm; true corners
+  (rubber strips' ends, a chine at the pusher's stern, roof edges and gutters); the inside of the wheelhouses.
 - **Someone who did not build them looked** (one helper, eight points per boat, twelve boats). The five worst: the crane's frame through its driver; the tractor tug's stairs through her winch; lamps inside a roof on six types; doors that could not open on
   four; the dredger's pipe through a stair and a spud's guide. All repaired and measured again (lights free all round, floor before every door, parts through each other).
 - Subagents: that one helper only.
