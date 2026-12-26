@@ -49,7 +49,7 @@ ON_PART = ("Find in", "Zoom to it",
            "Pick from list…",                                    # task 0553c
            "Hide",            # task 0658: Find in › (Show in 2 Structure is its first line)
            "Show only this", "Show all",
-           "Fly around this", "Push in to this",                 # task 0854c: a ready-made camera move
+           "Fly around this", "Push in to this", "Follow this",  # tasks 0854c, 0854e: a ready-made camera move
            "Add a label here",
            "Add joint here…", "Weld to another part…",           # task 0319
            "Unlock so it can move",                              # "Lock in place" once unlocked (task 0307)
@@ -62,7 +62,7 @@ ON_PART = ("Find in", "Zoom to it",
            "Remove…")                                             # task 0292
 ON_PROP = ("Let it float", "Drag over the ground", "Zoom to all", "Show all", "Paste")       # task 0840b
 ON_EMPTY = ("Zoom to all", "Show all", "Paste")
-CLIENT_DROPS = ("Fly around this", "Push in to this", "Add a label here", "Add joint here…", "Weld to another part…", "Unlock so it can move", "Move / turn…",
+CLIENT_DROPS = ("Fly around this", "Push in to this", "Follow this", "Add a label here", "Add joint here…", "Weld to another part…", "Unlock so it can move", "Move / turn…",
                 "Drag over the ground", "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…", "Pattern…",
                 "Let it float")
 
