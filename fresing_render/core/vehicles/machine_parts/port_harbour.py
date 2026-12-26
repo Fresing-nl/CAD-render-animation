@@ -890,7 +890,7 @@ def head(m, v, c) -> list:
         ex, ez = c.P(-.50, 28.55)
         out += X.pin("STAY PIN", (ex, s * w, ez), g + .09, .08 * k) if near() else []
     out.append(X.turned("CROSS TUBE", MAST, [(0, -w), (.52 * k, -w), (.52 * k, w), (0, w)], pick(32, 14, 6)).moved(t=(c.X(.02), 0, c.Z(28.95))))
-    out.append(revolve("TOWER CAP", MAST, [(0, zt - .1), (c.look.r * k ** .7, zt - .1), (c.look.r * k ** .7, zt), (0, zt + .12)], pick(36, 16, 7), "z").moved(t=(c.X(.15), 0, 0)))
+    out.append(revolve("TOWER CAP", MAST, [(0, zt - .1), (c.look.r * k ** .7, zt - .1), (c.look.r * k ** .7, zt), (0, zt + .10 * k)], pick(36, 16, 7), "z").moved(t=(c.X(.15), 0, 0)))
     if near():
         zp, x0, x1, y = c.Z(29.55), c.X(1.05), c.X(2.75), w + g + .75
         out += grate("TOP PLATFORM", x0, x1, -y, y, zp, mat=RAILS)
@@ -1271,6 +1271,10 @@ def balcony(v, c) -> list:
     out += railing([(x0, y1 + .3, zp), (x0, y0, zp), (x1, y0, zp), (x1, y1, zp)], 1.1, "white", toe=False)
     for x in (x0 + .25, xt - .25):                                    # what carries it, from the tower's side
         out += [rbox("PLATFORM BEAM", "white", (.14, -w - y0, .20), (x, (-w + y0) / 2, zp - .19), 0, 0), bar("PLATFORM ARM", "white", (x, -w + .02, zp - 1.9 * k ** .5), (x, y0 + .7, zp - .26), .12, .12, (1.0, 0, 0))]
+        zb = zp - 1.9 * k ** .5                                       # its foot: a plate welded to the tower, the strut between two gussets; one for the beam above
+        out += [rbox("PLATFORM FOOT", "white", (.40, .035, h), (x, -w - .0125, z), 0, 0) for z, h in ((zb + .06, .62), (zp - .19, .40))]
+        g = [(-w - .02, zb - .17), (-w - .02, zb + .32), (-w - .14, zb + .36), (-w - .30, zb + .26), (-w - .20, zb + .02)]
+        out += [X.slab("PLATFORM FOOT", "white", K._ccw(np.array(g)), FRONT, *sorted((x + q * .062, x + q * .080)), 0) for q in BOTH]
     out += [rbox("PLATFORM BEAM", "white", (x1 - x0, .12, .16), ((x0 + x1) / 2, y, zp - .17), 0, 0) for y in (y0 + .08, y1 - .08)]
     q = rounded([(-.36, .02), (.36, .02), (.36, 1.95), (-.36, 1.95)], .08, pick(4, 1, 1))      # the door from the tower
     out += [X.slab("TOWER DOOR", "white", q, SIDE, -w - .035, -w + .005, .008 if K.close() else 0, seg=1).moved(t=(Xc(.95), 0, zp)), rbox("HANDLE", "zinc", (.05, .05, .16), (Xc(.95) + .27, -w - .055, zp + 1.0), .01, 1)]
