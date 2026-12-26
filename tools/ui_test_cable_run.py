@@ -260,6 +260,8 @@ def s_draw_1():
 
 @step
 def s_draw_back():
+    if later("the click has arrived", lambda: len(V().STATE["tool"].clicks) == 1):
+        return "again"
     check("a click is a place on the ground", len(V().STATE["tool"].clicks) == 1, str(V().STATE["tool"].clicks))
     key("BACK_SPACE")                                               # … taken back
     return 0.3

@@ -22134,7 +22134,7 @@
    "files": [
     "blender/cable_run.py"
    ],
-   "kind": "guess:derived"
+   "kind": "derived"
   },
   "fr_rust": {
    "files": [
