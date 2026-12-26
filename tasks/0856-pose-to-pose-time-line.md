@@ -13,7 +13,7 @@
 | **c** (K2) | Keys on the bars | Opus · High | a |
 | **d** (D2) | Drag from the list with the ghost bar | Opus · High | b, c |
 | **e** (K3) | Real speed, "Machine", "From the state before" | Opus · High | a |
-| **f** (D3) | More rows | Sonnet · Medium | d |
+| **f** (D3) | More rows | Opus · Medium | d |
 | **g** (D4) | More kinds: saved scene, visibility, labels, picture cards, music | Opus · Medium | a |
 
 Parts without a section below are briefed by the lead when they can start; the study's build table holds until then.
@@ -411,3 +411,21 @@ back onto the row after the time line added a step · let go beside the time lin
 **Checked for others:** nothing of the demo kit's `uses` was renamed.
 
 **Runs:** one `[full run]`: every test passed; one job hung 15 minutes while it fetched the code (before any test) and was run again alone. **Model:** Opus · High, right: the button problem needed many tries with a real pointer. One subagent (the tester); its worktree is removed.
+
+---
+
+# 0856f – More rows (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium (the lead's change from Sonnet: it changes the window's areas, and that has stopped Blender before) · **Status:** open – **can start** (0856d is in 0.2.688) · **Branch:** the session's
+**Area:** the time line's header button, `blender/anim_bars.py` and `core/anim_bars.py` (how many rows, how high), `core/add_drag.py` (two sentences), the call into `blender/areas.py`, tests, a real-app test, tour, PC check, guide. **Not:** `key_states.py`'s rules, the row layout in `ui_add_list.draw_group` (0856d finds its rows by it)
+
+Read the end of report 0856d ("What 0856f needs") and study 0601's findings, table row D3, first.
+
+1. **A button "More rows" in the time line's header.** One click makes the time line high enough for a row per track, about 98 to 280 px at 100 % text size and never more than half the window; the same button, then "Fewer rows", puts back the height it had.
+2. **Remembered per user,** not in the project. A height the user drags himself wins and is not changed again behind his back.
+3. **High enough = one row per track,** also for labels, cards and music (0856g); what still does not fit is said in words, as now.
+4. **At 125, 150 and 200 % text size too:** at 200 % there were no bars at all in the study.
+5. **The two sentences of the drag** (`NO_ROOM`, `FOLDED`) name the button.
+6. **Areas:** only through `blender/areas.py`, from a timer, in separate steps (CLAUDE.md section 8). Never while a drag, a Build, a render or the film runs. A second window, another workspace and the Client view stay as they are; a time line that was folded or closed opens.
+
+**Done when:** a real-app test presses it 50 times in both directions, with undo and a change of workspace in between, and drops a pose onto the fifth row afterwards · opening it takes under 2 s on the web machine · short numbered steps for the owner's try on Windows in the report · tour stop or a line in the existing one, PC-check line, guide · one green `[full run]`, `changes/0856f.md`, report, queued. No pictures for his OK.
