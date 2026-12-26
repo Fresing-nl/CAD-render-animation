@@ -10,8 +10,8 @@ import math
 import numpy as np
 
 from .. import excavator_kit as X
-from ..excavator_kit import BOTH, drawn, few, pick
-from ..kit import FRONT, SIDE, TOP, Model, part, rbox, rounded, solid, tube
+from ..excavator_kit import BOTH, drawn, few, pick, tube
+from ..kit import FRONT, SIDE, TOP, Model, part, rbox, rounded, solid
 from ._kit import Body, Drive, Weight
 
 K = X.K
@@ -117,7 +117,7 @@ def spots(P, r, frame, z, n=6) -> tuple:
     return V, T if np.linalg.det(frame) > 0 else T[:, ::-1]
 
 
-def grip(o, z, mat="blackpaint", name="GRIP PLATE", pitch=.072, frame=TOP) -> list:
+def grip(o, z, mat="blackpaint", name="GRIP PLATE", pitch=.084, frame=TOP) -> list:
     """A plate one can stand on: ``o`` in x – y (or another plane), raised rings with a hole punched in rows."""
     out = [X.slab(name, mat, o, frame, z, z + .005, .0015 if X.K.close() else 0)]
     if not X.K.close():

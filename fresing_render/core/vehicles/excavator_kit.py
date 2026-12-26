@@ -12,7 +12,8 @@ import math
 import numpy as np
 
 from . import machine_kit as K
-from .kit import FRONT, SIDE, TOP, Model, bar, circle, cross, m3, part, prism, rbox, revolve, rounded, solid, tube          # noqa: F401
+from .kit import FRONT, SIDE, TOP, Model, bar, circle, cross, m3, part, prism, rbox, revolve, rounded, solid          # noqa: F401
+from .kit import Part, tube as _tube
 from .machine_kit import arc, through                              # noqa: F401
 
 BOTH = (1, -1)
@@ -391,6 +392,67 @@ def laying(to) -> np.ndarray:
 
 
 # --------------------------------------------------------------------------------------------- pipes
+def tube(name, mat, pts, r, n=10, node="body", closed=False, **more):
+    """``kit.tube``; one of an even thickness shines round all the way, however few sides it has."""
+    if K.light() or not np.isscalar(r) or more or n == 6 and K.close():      # (six sides = a nut)
+        return _tube(name, mat, pts, r, n, node, closed, **more)
+    P = np.asarray(pts, float)
+    P = P[np.concatenate([[True], np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-6])]
+    t = np.roll(P, -1, 0) - np.roll(P, 1, 0) if closed else np.gradient(P, axis=0)
+    t /= np.linalg.norm(t, axis=1, keepdims=True)
+    u = np.cross((0, 0, 1.0) if abs(t[0][2]) < .9 else (1.0, 0, 0), t[0])
+    a, V, N, k = 2 * np.pi * np.arange(n) / n, [], [], len(P)
+    for p, d in zip(P, t):
+        u = u - (u @ d) * d
+        u /= np.linalg.norm(u)
+        N.append(np.cos(a)[:, None] * u + np.sin(a)[:, None] * np.cross(d, u))
+        V.append(p + r * N[-1])
+    i, T = np.arange(n), []
+    j = (i + 1) % n
+    for q in range(k if closed else k - 1):
+        b, c = q * n, ((q + 1) % k) * n
+        T += [np.stack([b + i, b + j, c + j], 1), np.stack([b + i, c + j, c + i], 1)]
+    if not closed:                                                    # flat ends
+        fan = np.array([(0, q, q + 1) for q in range(1, n - 1)])
+        for q, e in ((0, -1), (k - 1, 1)):
+            T.append(len(V) * n + (fan if e > 0 else fan[:, ::-1]))
+            V.append(V[q]), N.append(np.tile(e * t[q], (n, 1)))
+    return Part(name, mat, np.concatenate(V), np.concatenate(T), np.concatenate(N), node)
+
+
+def rect_of(P, w) -> np.ndarray:
+    """The upright box round a letter's line, half a stroke wider."""
+    (a, b), (c, d) = P.min(0) - w, P.max(0) + w
+    return np.array([(a, b), (c, b), (c, d), (a, d)])
+
+
+def bold(text, high, weight=.17) -> list:
+    """Large painted letters as one flat piece, their curves round, nothing past the line they stand on."""
+    if not near():
+        return []
+    x, whole = 0.0, None
+    for ch in text.upper():
+        for line in K._STROKES.get(ch, []):
+            P, soft = K._smooth(line, n=pick(9, 2, 1))
+            one = None
+            for i in range(len(P) - 1):
+                a, b = P[i], P[i + 1]
+                d = K.unit(*(b - a)) * weight / 2
+                e, f, g = d * (not soft[i]), d * (not soft[i + 1]), np.array([d[1], -d[0]])
+                q = m3.CrossSection([np.array([a - e + g, b + f + g, b + f - g, a - e - g])])
+                if soft[i]:
+                    q = q + m3.CrossSection([a + circle(0, 0, weight / 2, pick(16, 6, 6))])
+                one = q if one is None else one + q
+            if one is not None:
+                one = (one ^ K.m3.CrossSection([rect_of(np.array(P), weight / 2)])).translate((x / high, 0))
+                whole = one if whole is None else whole + one
+        x += K.wide(ch, high, weight) + high * .2
+    q = whole.simplify(pick(.004, .03, .1)).to_polygons()
+    V = np.concatenate(q) * high
+    V = np.concatenate([V, np.zeros((len(V), 1))], 1)
+    return [Part("LETTERS", "ink", V, np.asarray(m3.triangulate(q), int), np.tile((0, 0, 1.0), (len(V), 1)), "body")]
+
+
 def pipe(pts, r=.013, bend=.05, mat="blackpaint", name="PIPE", nuts=True, n=5) -> list:
     """A steel pipe along corners, each bent with the radius ``bend``, with a nut at both ends."""
     from .machines import bent

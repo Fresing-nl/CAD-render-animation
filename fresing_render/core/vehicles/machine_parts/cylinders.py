@@ -7,8 +7,8 @@ import math
 import numpy as np
 
 from .. import excavator_kit as X
-from ..excavator_kit import drawn, few, pick
-from ..kit import Model, SIDE, rbox, tube
+from ..excavator_kit import drawn, few, pick, tube
+from ..kit import Model, SIDE, rbox
 from ._kit import Shape
 
 
@@ -71,10 +71,10 @@ def ram_rod(v):
 
 @drawn
 def hose(v):
-    n = pick(10, 5, 3)
+    n = pick(9, 5, 3)
     P = np.array(v.points)
     if X.near():
-        P = X.K.through(P, .045 if X.K.close() else .12) if len(P) > 2 else P
+        P = X.K.through(P, .060 if X.K.close() else .12) if len(P) > 2 else P
     else:
         P = P[[k for k in range(len(P)) if k % 4 == 0 or k == len(P) - 1]]
     out = [tube("HOSE", "hose", P, v.r, n)]

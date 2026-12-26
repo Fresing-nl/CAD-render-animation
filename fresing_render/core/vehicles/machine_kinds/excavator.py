@@ -29,4 +29,4 @@ MODULES = (
     Machine("excavator", "Excavator on tracks", None, kind=("digger", "Digger"), sizes=SIZES, plan=plan, gives=("turns",), steers=("skid",),
             has={"body": ("excavator_house",), "weight": ("excavator_cast",), "drive": ("excavator_diesel",), "run": ("excavator_tracks",), "place": ("excavator_cab",), "arm": ("digger",), "coupler": ("", "hitch"),
                  "tool": ("digging", "ditch", "sorting", "hammer", "auger", "compactor", "shears", "magnet", "grab_sort", "grab_timber", "grab_clam", "grab_peel", "")},
-            usual={"size": "22", "things": ()}, colour="RAL 1007", about="Digs with a bucket on a boom and a stick; everything above the tracks turns.", starts={"excavator_22t": ("Excavator, 22 t", {})}),)
+            usual={"size": "22", "things": ()}, colour="RAL 1003", about="Digs with a bucket on a boom and a stick; everything above the tracks turns.", starts={"excavator_22t": ("Excavator, 22 t", {})}),)

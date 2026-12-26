@@ -10,8 +10,8 @@ import math
 import numpy as np
 
 from .. import excavator_kit as X
-from ..excavator_kit import BOTH, drawn, few, pick
-from ..kit import FRONT, SIDE, TOP, Model, rbox, rounded, solid, tube
+from ..excavator_kit import BOTH, drawn, few, pick, tube
+from ..kit import FRONT, SIDE, TOP, Model, rbox, rounded, solid
 from ._kit import Field, Option, Run, Shape
 
 TIP, HALF = .090, .052                                               # from the pins out to the ribs' tips; half a link's height

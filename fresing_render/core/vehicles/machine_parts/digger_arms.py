@@ -9,9 +9,10 @@ Every number at scale 1 is a real 22 t machine's, read off its maker's side view
 from __future__ import annotations
 
 from .. import excavator_kit as X
-from ..excavator_kit import BOTH, box, drawn, ear, few, pick
+from ..excavator_kit import BOTH, K, box, drawn, ear, few, pick, tube
 from ..kit import Model
-from ._kit import SIDE, Arm, Bench, Field, Move, Node, Number, Option, Put, Ram, Rig, Shape, angle_xz, hose, linked, math, np, pinned, plate, rbox, rounded, tube  # noqa: F401
+from ..machines import bent
+from ._kit import SIDE, Arm, Bench, Field, Move, Node, Number, Option, Put, Ram, Rig, Shape, angle_xz, hose, linked, math, np, pinned, plate, rbox, rounded  # noqa: F401
 
 # the boom of one piece, from its foot's pin (0, 0) to the stick's (5.70, 0): the outer line above and below
 TOP = [(.03, .175), (.193, .335), (.625, .650), (.913, .843), (1.104, .976), (1.392, 1.150), (1.587, 1.235), (1.784, 1.297), (2.082, 1.345), (2.383, 1.345), (2.585, 1.312), (2.79, 1.247), (3.201, 1.096), (3.612, .943), (4.126, .755), (4.640, .560), (5.19, .347)]
@@ -93,6 +94,7 @@ def rig(v, base) -> Rig:
     nodes.append(Node("stick", "Stick", last, (x1, y, z), "y", lambda p, at: p["stick"]))
     ws = round(w * .72 if off or two else w - 2 * .043 * s, 3)
     puts.append(Put("digger_stick", {"long": round(S, 3), "high": round(.52 * s, 3), "wide": ws, "bend": round(.62 * s, 3)}, "stick", (x1, y, z), "arm"))
+    puts.append(Put("stick_lines", {"long": round(S, 3), "wide": ws, "bend": round(.62 * s, 3)}, "stick", (x1, y, z), "arm"))
     xe, on = x1 + S, along(S, s)
     k = bits(s)
     P = lambda q: (xe + q[0], y, z + q[1])                            # noqa: E731
@@ -283,7 +285,12 @@ def pipes(v):
             else:                                                     # to the stick's cylinder: beside its foot
                 a = np.array(P[-1])
                 P = P[:-1] + [tuple(a), (a[0] + .05 * s, a[1] - q * .004 * s, a[2] + .02 * s), (a[0] + .07 * s, a[1] - q * .012 * s, a[2] + .07 * s)]
+            m_ = 5 if k == 0 else 3                                   # its last corners are bent round
+            P = P[:-m_] + [tuple(p) for p in bent(P[-m_:], .045 * s, pick(5, 2, 1))]
             out.append(tube("PIPE", "blackpaint", P, r, n))
+            if k == 0:                                                # the block on the boom's side both hoses begin at
+                b = np.array(P[-1])
+                out.append(X.slab("HOSE BLOCK", "blackpaint", rounded([(b[0] - .010 * s, .185 * s), (b[0] + .035 * s, .185 * s), (b[0] + .130 * s, .125 * s), (b[0] + .130 * s, .070 * s), (b[0] + .085 * s, .070 * s), (b[0] - .010 * s, .125 * s)], .012 * s, 2), SIDE, *sorted((q * (w / 2 - .016 * s), q * (w / 2 + (.095 if s > .8 else .055) * s))), .004 if K.close() else 0))
             for i, j in ((0, 1), (-1, -2)):
                 e, f = np.array(P[i]), np.array(P[j])
                 t = (f - e) / np.linalg.norm(f - e)
@@ -295,7 +302,81 @@ def pipes(v):
             two = len(ends) > 1 and x < 3.4 * kx
             z = float(at(x)[0])
             out += X.clamp((x, q * (.130 if two else .150) * s, z - .001), (-t[1], 0, t[0]), (t[0], 0, t[1]), 2 if two else 1, .040 * s, r)
+    # rubber from the pipes' ends to the foot of the stick's cylinder, one each side of its ears
+    if s > .8:
+        for q in BOTH:
+            e = np.array([3.42 * kx + .07 * s, q * .098 * s, float(at(3.42 * kx)[0]) + lift + .07 * s])
+            c = np.array([STICK_RAM[0] * kx, 0, STICK_RAM[1] * s])
+            out += short_hose([e, e + [.012 * s, 0, .085 * s], c + [.255 * s, q * .100 * s, .125 * s], c + [.160 * s, q * .070 * s, .128 * s], c + [.115 * s, q * .040 * s, .098 * s]], .014 * s)
+    out += lamp_on(A3(L, s, 2.70, .800), w / 2 - .015 * s, s, float(at(2.70 * kx)[0]))
+    # whose it is, along both sides
+    lay = -math.atan2(.30 * s, kx)
+    for q in BOTH:
+        c, n_ = np.array([4.12 * kx, q * (w / 2 - .0148 * s), .500 * s]), (0, q, 0)
+        wh = K.against(c, n_, (math.sin(-lay), 0, math.cos(lay)))
+        out += [p.moved(t=(-K.wide("FRESING", .23 * s, .18) / 2, -.115 * s, 0)).moved(*wh) for p in X.bold("FRESING", .23 * s, .18)]
     del d
+    return Model(out)
+
+
+def A3(L, s, x, z) -> np.ndarray:
+    """A point of the boom as it is drawn for 5.7 m, on this one."""
+    return np.array([x * L / 5.7, 0, z * s])
+
+
+def short_hose(pts, r) -> list:
+    """A hose that begins and ends on the same piece."""
+    P = K.through(np.array(pts), pick(.03, .09, .3))
+    out = [tube("HOSE", "hose", P, r, pick(9, 4, 3))]
+    for a, c in ((P[0], P[1]), (P[-1], P[-2])):
+        e = (c - a) / np.linalg.norm(c - a)
+        out += few(tube("HOSE END", "zinc", [a - e * r * .9, a + e * r * 2.6], r * 1.35, 8))
+    return out
+
+
+def lamp_on(c, h, s, top) -> list:
+    """The work lamp on the boom's left side: a bracket, the lamp in its bow, the cable up to the pipes."""
+    if not X.near():
+        return []
+    y = h + .080 * s
+    out = [X.slab("LAMP BRACKET", "blackpaint", rounded([(c[0] - .050 * s, c[2] - .035 * s), (c[0] + .050 * s, c[2] - .035 * s), (c[0] + .050 * s, c[2] + .035 * s), (c[0] - .050 * s, c[2] + .035 * s)], .010, 2), SIDE, h - .001, h + .006, 0),
+           rbox("LAMP BRACKET", "blackpaint", (.040 * s, .060 * s, .006), (c[0], h + .032 * s, c[2] - .030 * s), 0, 0)]
+    R = K._turn((.94, 0, -.34))                                     # it looks forward and down at the bucket
+    o = rounded([(-.052, -.042), (.052, -.042), (.052, .042), (-.052, .042)], .014, pick(5, 2, 1))
+    at = np.array([c[0], y, c[2] + .012 * s])
+    out += [p.moved(R, at) for p in (X.slab("WORK LAMP", "blackpaint", o, K.FLAT, -.045, .018, .008, seg=pick(3, 1, 1)), X.slab("WORK LAMP", "lens_white", K.grown(o, -.008), K.FLAT, .016, .0195, 0))]
+    out += few(tube("LAMP CABLE", "rubber", K.through(np.array([at + [-.045, 0, 0], at + [-.09, -.02, .05], [c[0] - .10, h + .008, c[2] + .10 * s], [c[0] - .10, h + .008, top - .06 * s], [c[0] - .10, h - .02, top + .015 * s], [c[0] - .10, h - .05 * s, top + .02 * s]]), .05), .005, 5))
+    return out
+
+
+@drawn
+def stick_lines(v):
+    """What carries the oil along the stick (0 = its pin): hoses to its bucket cylinder, and at the lower ends of the pipes the couplings for a tool."""
+    L, w, s = v.long, v.wide, v.bend / .62
+    if not X.near():
+        return Model([])
+    on, h, lip, out = along(L, s), w / 2, .012 * s, []
+    c = np.array([CURL_RAM[0] * s, 0, CURL_RAM[1] * s])
+    for q in BOTH:
+        y = q * (h - lip + .001)
+        x, z = on(1.80), .092 * s
+        out += [rbox("VALVE BLOCK", "blackpaint", (.100 * s, .050 * s, .072 * s), (x, y + q * .025 * s, z), .004, pick(1, 0, 0)), X.slab("VALVE BLOCK", "body", rounded([(x - .075 * s, z - .055 * s), (x + .080 * s, z - .055 * s), (x + .080 * s, z + .055 * s), (x - .075 * s, z + .055 * s)], .015, 2), SIDE, *sorted((y, y + q * .006)), 0)]
+        for dz in (-.020, .020):                                      # two couplings with their caps, hanging down along it
+            a = np.array([x + .050 * s, y + q * .027 * s, z + dz * s])
+            out += [tube("COUPLING", "zinc", [a, a + [.040 * s, 0, 0], a + [.041 * s, 0, 0], a + [.075 * s, 0, 0]], [.0125 * s, .0125 * s, .0155 * s, .0155 * s], pick(10, 6, 3)), tube("COUPLING", "rubber", [a + [.075 * s, 0, 0], a + [.092 * s, 0, 0]], .0165 * s, pick(10, 5, 3))]
+        if q < 0:                                                     # the pipe on its right side, from the block the hose comes to
+            out += X.pipe([(.445 * s, y + q * .044 * s, .195 * s), (.445 * s, y + q * .044 * s, .150 * s), (.62 * s, y + q * .026 * s, .150 * s), (on(1.55), y + q * .022 * s, .110 * s), (on(1.75), y + q * .022 * s, .095 * s)], .012 * s, .04 * s)
+            for k in (.80, 1.40):
+                out += X.clamp((on(k), y, (.150 - (k - .62) * .040 / .93) * s), (0, q, 0), (1, 0, -.04), 1, .03, .012 * s)
+        # to the foot of the bucket's cylinder
+        a = np.array([(.42 if q < 0 else .47) * s, y + q * .034 * s, .60 * s]) if q < 0 else np.array([.445 * s, y + q * .044 * s, .255 * s])
+        t = np.array([.120 * s, q * .030 * s, .085 * s])
+        mid_ = [a + [0, q * .010 * s, .10 * s]] if q < 0 else [a + [0, q * .012 * s, .12 * s], a + [.02 * s, q * .010 * s, .32 * s]]
+        out += short_hose([a, *mid_, c + [.205 * s, q * (h * .72), .115 * s], c + [.180 * s, q * .055 * s, .135 * s], c + t], .0125 * s)
+        # what every one carries: keep away from under it
+        wh = K.against((on(1.02), y + q * .0005, .02 * s), (0, q, 0), (-1.0, 0, 0))
+        o = rounded([(-.075, -.110), (.075, -.110), (.075, .110), (-.075, .110)], .008, 2)
+        out += [p.moved(*wh) for p in (X.slab("STICKER", "signal", o, K.FLAT, 0, .0006, 0), *[p.moved(t=(0, .035, .0006)) for p in K.sticker("warn", .115)], *few(X.slab("STICKER", "ink", [(-.055, -.090), (.055, -.090), (.055, -.078), (-.055, -.078)], K.FLAT, .0006, .0010, 0), X.slab("STICKER", "ink", [(-.055, -.066), (.040, -.066), (.040, -.054), (-.055, -.054)], K.FLAT, .0006, .0010, 0)))]
     return Model(out)
 
 
@@ -355,7 +436,7 @@ def stick(v):
             for x in (.80, 1.40):
                 out += X.clamp((on(x), y, (.150 - (x - .62) * .040 / .93) * s), (0, q, 0), (1, 0, -.04), 1, .03, .012 * s)
         for i in range(4) if q > 0 else ():                           # grease points in a row
-            out += few(X.revolve("GREASE NIPPLE", "brass", [(0, .015), (.003, .014), (.0045, .009), (.0033, .006), (.0055, .004), (.0055, 0)], 8, "z").moved(X.K._turn((0, q, 0)), ((.30 + .03 * i) * s, y, .02 * s)))
+            out += few(X.revolve("GREASE NIPPLE", "brass", [(0, .015), (.003, .014), (.0045, .009), (.0033, .006), (.0055, .004), (.0055, 0)], 8, "z").moved(K._turn((0, q, 0)), ((.30 + .03 * i) * s, y, .02 * s)))
     m = Model(out)
     m.far = [plate("STICK", "body", np.concatenate([P(TAIL)[2:4], P(BACK)[[2]], [(L, 0)], P(FACE)[[4]]]), SIDE, -h, h, 0)]
     return m
@@ -477,6 +558,6 @@ def boom_ears(v):
 MODULES = (
     Arm("digger", "Digger arm", None, asks=("n", "arm", "floor", "lifts"), work=work, rig=rig, moves=MOVES, head="pins", gives=("digs",), stands={"half": {"raise": (30.0,), "stick": (-95.0,), "curl": (-60.0,)}, "up": {"raise": (50.0,), "stick": (-60.0,), "curl": (-60.0,), "knee": (-20.0,)}, "out": {"raise": (15.0,), "stick": (-50.0,), "curl": (-50.0,), "knee": (-25.0,)}},
         fields=(Field("pieces", "Boom", (Option("1", "In one piece", 4), Option("2", "In two pieces", 1))), Number("stick", "Stick", .8, 4.5, .1), Field("offset", "Swings beside the machine", (Option("no", "No", 4), Option("yes", "Yes", 1))))),
-    Shape("digger_boom", "Digger's boom", boom, version=2, asks=("long", "high", "wide", "part", "bend")), Shape("boom_pipes", "Pipes on the boom", pipes, asks=("long", "high", "wide")), Shape("digger_stick", "Digger's stick", stick, version=2, asks=("long", "high", "wide", "bend")),
+    Shape("digger_boom", "Digger's boom", boom, version=2, asks=("long", "high", "wide", "part", "bend")), Shape("boom_pipes", "Pipes on the boom", pipes, asks=("long", "high", "wide")), Shape("stick_lines", "Oil lines on the stick", stick_lines, asks=("long", "wide", "bend")), Shape("digger_stick", "Digger's stick", stick, version=2, asks=("long", "high", "wide", "bend")),
     Shape("rocker", "Rocker", rocker, version=2, asks=("long", "wide", "r")), Shape("link_bar", "Link", link_bar, version=2, asks=("long", "wide", "r")), Shape("ram_feet", "Cylinder feet", ram_feet, version=2, asks=("wide", "r", "high")), Shape("cross_pin", "Cylinder pin", cross_pin, version=2, asks=("wide", "r")),
     Shape("swing_link", "Offset piece", swing_link, asks=("long", "high", "wide", "r")), Shape("swing_fork", "Offset fork", swing_fork, asks=("long", "high", "wide", "r")), Shape("offset_beam", "Offset, front piece", offset_beam, asks=("long", "high", "wide", "bend")), Shape("side_lug", "Cylinder ears at the side", side_lug, asks=("long", "r")), Shape("boom_ears", "Cylinder ears", boom_ears, version=2, asks=("r", "high")))

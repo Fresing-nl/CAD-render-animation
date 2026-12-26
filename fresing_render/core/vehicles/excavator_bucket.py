@@ -10,8 +10,8 @@ import math
 import numpy as np
 
 from . import excavator_kit as X
-from .excavator_kit import BOTH, K, drawn, few, pick
-from .kit import SIDE, TOP, Model, rbox, rounded, tube
+from .excavator_kit import BOTH, K, drawn, few, pick, tube
+from .kit import SIDE, TOP, Model, rbox, rounded
 
 # the bucket's back from its upper beam round to where the edge begins, and the line its cheeks end at
 BACK = [(.262, .020), (.250, .30), (.262, .62), (.318, .820), (.450, .926), (.625, .936), (.848, .850), (.985, .705), (1.083, .544), (1.160, .345), (1.228, .146), (1.330, -.105)]

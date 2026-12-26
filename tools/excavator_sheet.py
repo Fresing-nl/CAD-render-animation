@@ -118,6 +118,8 @@ def main(argv=None):
     t = time.time()
     scene = S.ready(a.samples)
     cam, sun = S.stage(scene, False, a.grey)
+    if not a.grey:
+        scene.view_settings.exposure -= .55                           # yellow paint in full sun: any brighter and it washes out
     pairs = lambda text: {k: float(v) if v.replace(".", "", 1).lstrip("-").isdigit() else v for k, v in (q.split("=") for q in text.split(",") if q)}                              # noqa: E731
     extra = {k: v if k != "size" else f"{v:g}" for k, v in pairs(a.set).items()}
     given = None if not a.pose else POSES[a.pose] if a.pose in POSES else pairs(a.pose)

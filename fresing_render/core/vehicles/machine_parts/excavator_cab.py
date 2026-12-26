@@ -10,8 +10,8 @@ import math
 import numpy as np
 
 from .. import excavator_kit as X
-from ..excavator_kit import BOTH, drawn, few, pick
-from ..kit import FRONT, SIDE, TOP, Door, Model, rbox, rounded, tube
+from ..excavator_kit import BOTH, drawn, few, pick, tube
+from ..kit import FRONT, SIDE, TOP, Door, Model, rbox, rounded
 from ._kit import Mount, Place
 
 K = X.K
@@ -297,16 +297,16 @@ def seat(m, x, y, z):
     step = lambda q: np.clip(q, 0, 1) ** 2 * (3 - 2 * np.clip(q, 0, 1))      # noqa: E731
     dish = lambda P: .024 * step((np.abs(P[:, 1] - y) - .115) / .07) - .014   # noqa: E731
     if K.close():
-        m.parts.append(K.cast("SEAT CUSHION", "vinyl", Sd(lambda P: cu.f(P - np.stack([0 * P[:, 0], 0 * P[:, 0], dish(P)], 1)), cu.lo - .02, cu.hi + .02), h, tol=pick(2.6, 4, 1), even=1.5))
+        m.parts.append(K.cast("SEAT CUSHION", "vinyl", Sd(lambda P: cu.f(P - np.stack([0 * P[:, 0], 0 * P[:, 0], dish(P)], 1)), cu.lo - .02, cu.hi + .02), h, tol=4.0, even=1.5))
     bk = K.ext(rounded(f([(-.170, .065), (-.190, .24), (-.250, .52), (-.300, .64), (-.350, .63), (-.355, .50), (-.300, .21), (-.275, .065)]), [.03, .3, .20, .035, .035, .2, .3, .03], pick(8, 4, 1)), SIDE, y - .245, y + .245, .035)
     wide = K.ext(rounded([(y - .245, z + .06), (y + .245, z + .06), (y + .235, z + .46), (y + .160, z + .645), (y - .160, z + .645), (y - .235, z + .46)], [.03, .03, .2, .07, .07, .2], pick(8, 4, 1)), FRONT, -20, 20, 0)
     b = K.meet(bk, wide, .035)
     b = Sd(b.f, bk.lo, bk.hi)
     if K.close():
-        m.parts.append(K.cast("SEAT BACK", "vinyl", Sd(lambda P: b.f(P - np.stack([.028 * step((np.abs(P[:, 1] - y) - .11) / .08) - .012, 0 * P[:, 0], 0 * P[:, 0]], 1)), bk.lo - .03, bk.hi + .03), h, tol=pick(2.6, 4, 1), even=1.5))
+        m.parts.append(K.cast("SEAT BACK", "vinyl", Sd(lambda P: b.f(P - np.stack([.028 * step((np.abs(P[:, 1] - y) - .11) / .08) - .012, 0 * P[:, 0], 0 * P[:, 0]], 1)), bk.lo - .03, bk.hi + .03), h, tol=4.0, even=1.5))
     hd = K.ext(rounded(f([(-.295, .69), (-.300, .84), (-.345, .875), (-.395, .85), (-.385, .69)]), .03, pick(6, 3, 1)), SIDE, y - .135, y + .135, .04)
     if K.close():
-        m.parts.append(K.cast("SEAT HEAD REST", "vinyl", hd, h, tol=pick(2.6, 4, 1), even=1.5))
+        m.parts.append(K.cast("SEAT HEAD REST", "vinyl", hd, h, tol=4.0, even=1.5))
     m.parts += [tube("SEAT HEAD REST", "blackpaint", [(x - .33, y + q * .06, z + .60), (x - .342, y + q * .06, z + .72)], .007, 6) for q in BOTH]
     m.parts.append(X.slab("SEAT PAN", "plastic", rounded([(x + .23, y - .24), (x - .28, y - .24), (x - .28, y + .24), (x + .23, y + .24)], .04, 4), TOP, z - .060, z - .028, .01))
     n = pick(8, 3, 1)
