@@ -642,7 +642,7 @@ class Make:
 
     def done(self, skin, boxes=(), far=()) -> Model:
         w, axles = self.wheels()
-        return Model(fewer(self.out, self.v.level) + w, skin=skin.S, lamps=self.v.lamps, axles=axles, steer=self.v.steer, boxes=list(boxes), far=list(far))
+        return Model([p for p in fewer(self.out, self.v.level) if len(p.T)] + w, skin=skin.S, lamps=self.v.lamps, axles=axles, steer=self.v.steer, boxes=list(boxes), far=list(far))
 
 
 def sliced(p, z):

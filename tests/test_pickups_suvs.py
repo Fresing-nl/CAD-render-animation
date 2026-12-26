@@ -25,7 +25,7 @@ def test_a_design_is_sound(name, level):
     assert kit.triangles(m.parts) <= most and kit.triangles([p for p in m.parts if not p.node.startswith("wheel")]) <= body
     long, wide, high, base = REAL[name]
     paint = np.concatenate([p.V[np.unique(p.T)] for p in m.parts if p.mat == "body" and "MIRROR" not in p.name])
-    every = np.concatenate([p.V for p in m.parts if not p.name.startswith(("AERIAL", "ROOF RACK", "HEADBOARD", "MIRROR", "SPARE"))])
+    every = np.concatenate([p.V for p in m.parts if not p.name.startswith(("AERIAL", "ROOF RACK", "HEADBOARD", "MIRROR"))])
     assert abs(np.ptp(every[:, 0]) - long) < .02 * long
     assert abs(np.ptp(paint[:, 1]) - wide) < .02 * wide or name == "suv_square"                # (its width is its black arches)
     assert abs(every[:, 2].max() - high) < max(.030, .02 * high) + (.02 if name == "suv_square" else 0)

@@ -30,6 +30,11 @@ OLD = ("truck_old_bonnet", "van_old")                       # from before daytim
 DRAFTS = ("van_draft", "truck_draft")          # the shapes these tests are about, whatever designs are offered later
 
 
+def ready():
+    """The kinds one can place: a kind whose designs wait for the owner's pick (0836e2) is not one yet."""
+    return [k for k in V.kinds() if k.id in ("van", "truck") or V.designs_of(k.id)]
+
+
 def new(kind, **kw):
     return V.new(kind, **{"design": kind + "_draft" if kind in ("van", "truck") else V.designs_of(kind)[0].id, **kw})
 
@@ -118,7 +123,7 @@ def test_what_was_chosen_last_stays_and_the_rest_gives_way(more_kinds):
 
 
 def test_every_pair_of_choices_ends_in_a_vehicle_that_is_all_right(more_kinds):
-    for k in V.kinds():
+    for k in ready():
         if k.id in ("t_semi_long", "t_draw_long"):                         # too long whatever is chosen
             continue
         for a in k.fields:
@@ -218,7 +223,7 @@ def test_a_design_in_the_wrong_place_is_refused():
 
 def test_the_legal_sizes_are_the_directives():
     assert S.LEGAL == {"length": 12.0, "articulated": 16.5, "road_train": 18.75, "width": 2.55, "conditioned": 2.6, "height": 4.0, "king_pin": 12.0}
-    for k in V.kinds():
+    for k in ready():
         for f in k.fields:
             for o in f.options:
                 assert S.legal(V.change(new(k.id), **{f.id: o.id})) == []
