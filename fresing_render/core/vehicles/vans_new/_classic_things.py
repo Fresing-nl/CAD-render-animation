@@ -104,7 +104,7 @@ def blade(P, N, name, mat, near=True, rail_on="all", high=.118, strip="", guards
     """The same along a line: ``P`` from the right end round to the left one, ``N`` its level normals. The parts of ``van_parts/classic.py`` draw it too.
     ``rail_on``: the rail runs between the guards ("mid"), outside them ("ends") or both ("all")."""
     e = np.minimum(np.arange(len(P)), np.arange(len(P))[::-1]) / max(1, len(P) - 1)
-    P -= N * (.030 * np.clip(1 - e / .035, 0, 1) ** 2)[:, None]                                  # the ends turn in
+    P -= N * ((.030 if near else .010) * np.clip(1 - e / .035, 0, 1) ** 2)[:, None]                                  # the ends turn in
     b = high / 2
     sec = [(-.030, -b), (-.004, -b - .001), (.014, -b + .012), (.024, -b * .45), (.026, 0), (.024, b * .45), (.012, b - .010), (-.006, b), (-.030, b - .002), (-.026, b - .012), (-.010, b - .014), (.006, 0), (-.010, -b + .014), (-.026, -b + .010)]
     if not near:
@@ -206,9 +206,11 @@ def cab_inside(v, s, face, wall, behind):
     if not near:
         return
     floor = .600
-    out += [rbox("FLOOR", "interior", (.30 - wall, 1.50, .03), ((.30 + wall) / 2, 0, floor), .005, 1), rbox("FLOOR", "interior", (.34, 1.16, .03), (.46, 0, floor), .005, 1)]
-    for y in (.60, -.60):                                                                        # the wheels' boxes: one sits on them
-        out.append(rbox("WHEEL BOX", "grey", (.80, .40, .14), (-.06, y * .97, floor + .06), .05, 2))
+    out += [rbox("FLOOR", "interior", (.30 - wall, .98, .03), ((.30 + wall) / 2, 0, floor), .005, 1), rbox("FLOOR", "interior", (.34, 1.16, .03), (.46, 0, floor), .005, 1)]
+    top, w = .748, .30 - wall                                                                      # the wheels' boxes: one sits on them; hollow, the wheel turns in there
+    for k in (1, -1):
+        out += [rbox("WHEEL BOX", "grey", (w, .27, .012), ((.30 + wall) / 2, k * .621, top), 0, 0), rbox("WHEEL BOX", "grey", (w, .012, top - floor), ((.30 + wall) / 2, k * .489, (top + floor) / 2), 0, 0),
+                rbox("WHEEL BOX", "grey", (.012, .27, top - floor), (.30, k * .621, (top + floor) / 2), 0, 0)]
     x, z = (.50, 1.150) if split else (.56, 1.135)
     ys = np.linspace(-.66, .66, 25)
     path = np.stack([x - .16 * (np.abs(ys) / .66) ** 2.2, ys, np.full(25, z)], 1)
@@ -265,10 +267,13 @@ def behind_seats(v, van, face, wall, floor, camper):
     shelf, end = -2.02 if face.id == "split" else -2.06, face.tail + .20
     if not near:
         return
-    out += [rbox("LOAD FLOOR", "wood" if van.form == "closed" and not camper else "rubber", (wall - shelf, 1.52, .02), ((wall + shelf) / 2, 0, floor - .010), 0, 0),
-            rbox("LOAD FLOOR", "grey", (.012, 1.52, .47), (shelf, 0, floor + .22), 0, 0), rbox("LOAD FLOOR", "grey", (shelf - end, 1.46, .02), ((shelf + end) / 2, 0, floor + .455), 0, 0)]
+    mat, x, top = "wood" if van.form == "closed" and not camper else "rubber", -1.975, floor + .285                # x: where the rear wheels' housings begin
+    out += [rbox("LOAD FLOOR", mat, (wall - x, 1.52, .02), ((wall + x) / 2, 0, floor - .010), 0, 0), rbox("LOAD FLOOR", mat, (x - shelf, .97, .02), ((x + shelf) / 2, 0, floor - .010), 0, 0),
+            rbox("LOAD FLOOR", "grey", (.012, .97, .285), (shelf, 0, floor + .1425), 0, 0), rbox("LOAD FLOOR", "grey", (.012, 1.52, .175), (shelf, 0, top + .0825), 0, 0),
+            rbox("LOAD FLOOR", "grey", (shelf - end, 1.46, .02), ((shelf + end) / 2, 0, floor + .455), 0, 0)]
     for k in (1, -1):
-        out.append(rbox("WHEEL BOX", "grey", (.70, .24, .30), (-2.40 + .15, k * .66, floor + .14), .05, 1))
+        out += [rbox("WHEEL BOX", "grey", (.012, .28, .285), (x, k * .625, floor + .1425), 0, 0), rbox("WHEEL BOX", "grey", (x - shelf, .28, .012), ((x + shelf) / 2, k * .625, top), 0, 0),
+                rbox("WHEEL BOX", "grey", (x - shelf, .012, .285), ((x + shelf) / 2, k * .489, floor + .1425), 0, 0)]
     if camper:
         z = floor
         out += [rbox("CUPBOARD", "birch", (.96, .40, .86), (-1.02, .575, z + .43), .006, 1), rbox("CUPBOARD TOP", "alu", (.98, .42, .024), (-1.02, .575, z + .872), .006, 1),
@@ -319,7 +324,10 @@ def below(v, s, face, wb, z, track):
     out.append(tube("SILENCER", "steel", [(ex, -.36, low + .06), (ex, .36, low + .06)], .062, 16 if near else 6))
     for y in (.27,):                                       # the tail pipe comes out under the bumper on the left
         out.append(tube("TAIL PIPE", "chrome", [(ex + .02, y, low + .03), (ex - .10, y + .01, low - .02), (ex - .26, y + .015, low - .045)], .017, 12 if near else 5))
-    if not near:
+    if not near:                                                                                 # from far away: what one sees between the wheels
+        for size, at in (((.10, 1.16, .085), (-wb, 0, .345)), ((.50, .22, .24), (-2.30, 0, z + .05)), ((.06, 1.10, .15), (.145, 0, z + .005)), ((1.15, 1.42, .05), (-1.22, 0, .372)),
+                         ((.05, .05, .24), (.145, .30, z)), ((.05, .05, .24), (.145, -.30, z))):
+            out.append(rbox("UNDERSIDE", "dark", size, at, 0, 0))
         return
     for q in (z - .075, z + .055):
         out.append(tube("FRONT AXLE TUBE", "chassis", [(.145, -.50, q), (.145, .50, q)], .030, 12))

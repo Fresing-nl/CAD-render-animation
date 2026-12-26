@@ -55,16 +55,25 @@ def test_every_body_with_both_faces_keeps_the_limits(face, form):
     assert "GRILLE" in " ".join(names) if face == "curved" else not any(n.startswith("GRILLE") for n in names)
 
 
-def test_the_same_outline_at_every_level():
-    for face in FACES:
-        a, b = (np.concatenate([p.V for p in whole(new(form="glazed", van_face=face), l).parts if not p.name.startswith(("AERIAL", "WIPER"))]) for l in ("near", "light"))
-        for f in (np.min, np.max):
-            assert np.abs(f(a, 0) - f(b, 0)).max() < .03
+@pytest.mark.parametrize("face", FACES)
+def test_the_same_outline_from_far(face):
+    """As the large van's: 99 % of the outline within 25 mm in Traffic (door hinges and handles are left out there), 60 mm further away; nothing below the road."""
+    import van_measure as M
+    import van_sheet as S
+    near = S.made("classic", "glazed van_face=" + face, "near")
+    for level, most, whole_ in (("light", 25, 12000), ("distant", 60, 1500)):
+        m = S.made("classic", "glazed van_face=" + face, level)
+        got = M.outline_off(near, m)
+        assert max(got[s][1] for s in ("front", "front corner", "rear corner")) <= most, (level, got)
+        assert K.triangles(m.parts) <= whole_
+        a, b = (np.concatenate([p.V for p in q.parts if not p.name.startswith(("AERIAL", "WIPER"))]) for q in (near, m))
+        assert np.abs(a.min(0) - b.min(0)).max() < .03 and np.abs(a.max(0) - b.max(0)).max() < .03, level
 
 
 def test_the_later_face_is_longer_and_its_words_say_so():
     size = [F.FRAME.layout(new(form="glazed", van_face=f)).size() for f in FACES]
-    assert .10 < size[1][0] - size[0][0] < .18
+    long = [s.front - s.rear for s in size]
+    assert .10 < long[1] - long[0] < .18
     assert "4.42 m" in next(f for f in V.fields(new()) if f.id == "length").options[0].label
 
 
@@ -82,7 +91,7 @@ def test_a_pick_up_has_its_own_bed_and_nobody_else_gets_it():
 
 def test_the_roof_windows_belong_to_the_early_bus():
     sp = new(form="glazed", van_face="split", van_sky="windows")
-    assert any(p.name.startswith("ROOF GLASS") or "SKY" in p.name for p in whole(sp).parts)
+    assert any(p.name.startswith("ROOF WINDOW") for p in whole(sp).parts)
     for k, v in (("van_face", "curved"), ("form", "closed"), ("roof", "medium")):
         assert V.why_not(sp, k, v)
 
@@ -101,7 +110,7 @@ def test_every_slot_has_two_choices():
         sp = new(form="glazed", van_face=face)
         for f in V.fields(sp):
             if f.id in SL.SLOTS:
-                real = [o.id for o in f.options if o.id != SL.NONE and not o.id.startswith("plain_") and not V.why_not(sp, f.id, o.id)]
+                real = [o.id for o in f.options if not o.id.startswith("plain_") and not V.why_not(sp, f.id, o.id)]
                 assert len(real) >= 2, f.id
 
 
@@ -114,3 +123,24 @@ def test_random_makes_an_old_one_never_a_van_at_work():
     assert all(sp.get("body") in (None, "classic_bed") for sp in got)
     weights = {t.id: t.often for t in F.modules("van")}
     assert weights["classic"] < .1 * sum(weights.values()), "seldom"
+
+
+@pytest.mark.parametrize("face", FACES)
+def test_nothing_stands_in_a_wheel(face):
+    """A box of the load space once cut through the rear wheels: no part of the body reaches into the space a tyre takes up."""
+    from mathutils.bvhtree import BVHTree
+    m = whole(new(form="closed", van_face=face))
+    tyres = [p for p in m.parts if p.name == "TYRE"]
+    assert len(tyres) == 4
+    for w in tyres:
+        a, b = w.V.min(0), w.V.max(0)
+        mid, r = (a + b) / 2, (b[2] - a[2]) / 2 - .02
+        for p in m.parts:
+            if p.node.startswith("wheel") or p.name.startswith(("KNUCKLE", "SWING AXLE", "FRONT AXLE", "CONTROL ARM", "BRAKE", "HUB")):
+                continue
+            t = BVHTree.FromPolygons(p.V.tolist(), p.T.tolist())
+            for y in (a[1] + .02, mid[1], b[1] - .02):
+                for q in np.linspace(0, np.pi, 13):
+                    d = np.array([np.cos(q), 0, np.sin(q)])
+                    hit = t.ray_cast((mid[0], y, mid[2]), d, r)
+                    assert hit[0] is None, (p.name, w.node, np.round(np.array(hit[0]), 3).tolist())

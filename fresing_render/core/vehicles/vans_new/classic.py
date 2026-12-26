@@ -141,7 +141,7 @@ def make(v):
         s.gone(full([(back, DECK), (-9, DECK), (-9, 4), (back, 4)]))
     for x, o in zip((0, -WB), arches(face)):
         k = len(v.out)
-        v.arch(s, o, x, .322, .365, (.50, .775 if split or x < 0 else .745), trim=0)
+        v.arch(s, o, x, .322, .388 if split else .408, (.50, .775 if split or x < 0 else .745), trim=0)
         for p in v.out[k:]:
             if p.name == "WHEEL ARCH LINER":
                 p.V[:, 2] = np.maximum(p.V[:, 2], .385)
@@ -170,6 +170,9 @@ def make(v):
     X.below(v, s, face, WB, .322, TRACK)
     two_tone(v, face, van)
     m = v.done(s, RIDE, False, None, () if open_ or rows(van, face) else [(k, -1.55, 1.44, 1.5, .26, None) for k in (1, -1)])
+    for p in m.parts:
+        if p.name == "CORE":                                                                     # Traffic's sheet along the middle ends where the van does
+            p.V[:, 2] = np.maximum(p.V[:, 2], face.low + RIDE)
     return m
 
 
