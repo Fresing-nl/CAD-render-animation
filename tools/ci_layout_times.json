@@ -180,7 +180,8 @@
   "workspaces2": 28.9,
   "wrap": 55.2,
   "wslisting": 8.7,
-  "xviews": 66.9
+  "xviews": 66.9,
+  "cablelift": 80.3
  },
  "pcc_linux": {
   "anim.bars": 0.7,
@@ -884,7 +885,9 @@
   "web3d.welds": 11.3,
   "web3d.workshop": 56.2,
   "workspace.essentials": 1.7,
-  "workspace.round3": 1.9
+  "workspace.round3": 1.9,
+  "motion.cable_lift": 29.6,
+  "tour.cable_lift": 43.0
  },
  "pcc_windows": {
   "anim.bars": 0.9,
@@ -1277,7 +1280,8 @@
   "web3d.welds": 19.4,
   "web3d.workshop": 55.4,
   "workspace.essentials": 1.3,
-  "workspace.round3": 0.9
+  "workspace.round3": 0.9,
+  "motion.cable_lift": 35.5
  },
  "pytest_big": {
   "tests/test_air.py::test_queue_render_blows_the_part_clean": 53.0,
@@ -2450,6 +2454,9 @@
     61.6,
     66.9,
     58.6
+   ],
+   "cablelift": [
+    80.3
    ]
   },
   "pcc_linux": {
@@ -5841,6 +5848,12 @@
     1.5,
     1.9,
     0.5
+   ],
+   "motion.cable_lift": [
+    29.6
+   ],
+   "tour.cable_lift": [
+    43.0
    ]
   },
   "pcc_windows": {
@@ -7730,6 +7743,9 @@
     0.9,
     0.6,
     0.9
+   ],
+   "motion.cable_lift": [
+    35.5
    ]
   },
   "pytest_big": {

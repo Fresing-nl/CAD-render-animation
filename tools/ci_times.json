@@ -1166,7 +1166,9 @@
   "tests/test_soil_slot.py": 72.6,
   "tests/test_ground_under_wheels_0866b.py": 37.4,
   "tests/test_print_solid.py": 0.0,
-  "tests/test_workshop_0834e_steel.py": 52.8
+  "tests/test_workshop_0834e_steel.py": 52.8,
+  "tests/test_lift_over.py": 5.2,
+  "tests/test_cable_lift_app.py": 51.0
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -6900,6 +6902,12 @@
   ],
   "tests/test_workshop_0834e_steel.py": [
    52.8
+  ],
+  "tests/test_lift_over.py": [
+   5.2
+  ],
+  "tests/test_cable_lift_app.py": [
+   51.0
   ]
  }
 }
