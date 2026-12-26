@@ -130,7 +130,11 @@
 - **Not there:** in a turnout only the long sleepers; both tracks' rails run through each other there (0904d). No turntable bridge. The 3D web page says
   "the railway tracks" stay behind.
 - **Not done:** no real photo was laid beside the pictures (0904p asked for that); he judges by eye. No independent tester: the brief asked for none.
-- **Model:** Opus, High: right. RUNS
+- **Model:** Opus, High: right.
+- **Runs:** two full runs. The first planned a full run by itself (the branch adds lines to shared files); one piece hung in GitHub's
+  checkout. The second, on the finished code, had two pieces hang the same way before any test; each time only those pieces were run again.
+  Only this task's own two new test files were added to the recorded times: recording that whole run made the plan 184 jobs, over the limit.
+- **His page** is also at https://claude.ai/artifact/F9kQNtNZZRzoqu89a8939h (only he can open it).
 
 # 0904c – Tracks on the Outdoor tab
 
