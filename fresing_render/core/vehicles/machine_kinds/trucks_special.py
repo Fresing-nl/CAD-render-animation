@@ -68,7 +68,7 @@ def bent_plan(g) -> Plan:
     s = max(.72, (g.lifts / 3.5) ** .45)
     face, rear, waist, deck = .285 + .225 * s, -g.wheelbase - .54, -.36, .74
     X = waist - .96 - .24
-    return Plan(rear, face - .1, .10, .44, deck, (X, 0.0), (1.0, .60), (face, 0.0, .3), min(1.10, g.width), face, waist=waist, tool_wide=1.10,
+    return Plan(rear, face - .1, .10, .44, deck, (X, 0.0), (1.0, .60), (face, 0.0, .3), min(1.10, g.width), face, waist=waist, tool_wide=.98,
                 mounts={"back": Mount((rear, 0, .8), (-1, 0, 0), .3)}, solids=((rear, waist - .47, g.width / 2, .10, deck, False), (rear + .3, waist - .60, g.width / 2 - .05, deck, g.top, False), (-.16, .16, .37, 0.0, .8, False)))
 
 

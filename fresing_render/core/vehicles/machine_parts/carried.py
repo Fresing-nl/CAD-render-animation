@@ -132,7 +132,7 @@ def place(m, v):
     xb, x0, zf, ye, yd, zd, ht = q["xb"], q["x0"], q["zf"], q["ye"], q["yd"], q["zd"], q["ht"]
     yc = (yd + ye) / 2 - .01
     xs = x0 + .43
-    m.add(L.seat((xs, yc, zf + .17), 0, .92), rbox("SEAT BOX", "plastic", (.40, .40, .165), (xs, yc, zf + .083), .02, 3), steering((xs + .53, yc, zf + .68), 0, .30, .165))
+    m.add(L.seat((xs, yc, zf + .17), 0, .92), rbox("SEAT BOX", "plastic", (.40, .40, .165), (xs, yc, zf + .083), .02, 3), steering((xs + .46, yc, zf + .69), 0, .24, .165))
     # ---- the guard: two hoops of tube, a frame between them with bars
     r, zt, n = .026, v.top - .026, 20 if m.close else 10
     xa, xr, yi, yo = xb - .13, x0 + .10, yd - .06, ye - .035
@@ -153,6 +153,7 @@ def place(m, v):
     m.add(slab("DASH", "plastic", rounded([(xd - .10, zf + .02), (xd + .015, zf + .02), (xd + .015, zf + .56), (xd - .05, zf + .60), (xd - .15, zf + .52), (xd - .12, zf + .40)], .025, 5), SIDE, yd + .010, ye - .075, .010))
     m.add([p for k in range(4) for p in L.stick((xd - .075 + .012 * (k % 2), yd + .075 + .042 * k, zf + .575), .10, (-.10, 0, 1), mat=("plastic", "plastic", "plastic", "gasred")[k])],
           floor_mat(x0 + .12, xd - .10, yd - .005, ye - .03, zf + .001), treads((xd - .19, yc, zf + .012)), L.screen((xd - .06, ye - .17, zf + .70), (-.93, -.1, .34), .15, .11, (xd - .06, ye - .17, zf + .56)))
+    m.add(slab("FOOT WALL", "greypaint", rounded([(yd + .004, zf + .004), (ye - .012, zf + .004), (ye - .012, zd + .066), (yd + .004, zd + .066)], .012, 4), FRONT, xb - .1965, xb - .1885, .002))
     m.add(rbox("SIDE PAD", "vinyl", (.34, .035, .20), (xs, yd + .012, zd + .22), .014, 3))
     L.grab(m, [(xa + .0, yo + .026, zf + .30), (xa, yo + .075, zf + .33), (xa, yo + .075, zf + .80), (xa, yo + .026, zf + .83)])
     # ---- lamps, mirror
