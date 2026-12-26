@@ -78,7 +78,7 @@ def _offshore(tall, house, fore, craft=None):
         m, h, f, t = (a + b) / 2, a + house * L, a + fore * L, tall
         return {
             "bow": ((b + L * .60, L * .82, 6.0), (m + .02 * L, 0, t * .40), 44, "day", {}),
-            "side": ((m, L * 1.95, 7.0), (m, 0, t * .42), 62, "day", {}),
+            "side": ((m, L * 1.50, 7.0), (m, 0, t * .42), 48, "day", {}),
             "stern": ((a - L * .56, L * .74, t * .80), (m - .02 * L, 0, t * .34), 45, "day", {}),
             "above": ((a - L * .30, -L * .58, L * .62), (m, 0, 2.0), 45, "day", {}),
             "dusk": ((b + L * .55, -L * .80, 5.0), (m, 0, t * .42), 43, "dusk", {}),
@@ -97,6 +97,9 @@ def _offshore(tall, house, fore, craft=None):
 OWN.update({n: _offshore(*q) for n, q in {"supply_ship": (15.5, .77, .93), "supply_ship_back": (16.0, .74, .84), "supply_ship_flared": (13.0, .66, .88), "anchor_handler": (15.5, .70, .90), "standby_ship": (9.8, .24, .84, .50)}.items()})
 OWN.update({
 "coaster_low": lambda a, b, L: {
+  "side": (((a + b) / 2, L * 1.45, 7.0), ((a + b) / 2, 0, 4.0), 47, "day", {}),
+  "above": ((a - L * .30, -L * .52, L * .52), ((a + b) / 2 - .07 * L, 0, 1.0), 38, "day", {}),
+  "bow": ((b + L * .42, L * .52, 8.0), ((a + b) / 2 + .05 * L, 0, 3.6), 40, "day", {}),
   "house": ((a + 27, 17, 8.5), (a + 10.5, 0, 4.2), 38, "day", {}),
   "poop": ((a - 9, 9, 9.0), (a + 8, -.3, 3.6), 32, "day", {}),
   "hatches": ((b - 26, 14, 11.5), (b - 44, 0, 2.6), 34, "day", {}),
@@ -104,6 +107,9 @@ OWN.update({
   "bow_near": ((b + 12, 15, 3.4), (b - 7, 0, 2.6), 40, "day", {}),
 },
 "coaster_box": lambda a, b, L: {
+  "side": (((a + b) / 2, L * 1.45, 7.0), ((a + b) / 2, 0, 4.0), 47, "day", {}),
+  "above": ((a - L * .30, -L * .52, L * .52), ((a + b) / 2 - .07 * L, 0, 1.0), 38, "day", {}),
+  "bow": ((b + L * .42, L * .52, 8.0), ((a + b) / 2 + .05 * L, 0, 3.6), 40, "day", {}),
   "house": ((a + 30, 20, 9.5), (a + 9.5, 0, 7.0), 36, "day", {}),
   "poop": ((a - 11, 10, 11.0), (a + 8, -.3, 5.6), 32, "day", {}),
   "hatches": ((b - 26, 15, 13.0), (b - 44, 0, 2.8), 34, "day", {}),
@@ -111,6 +117,9 @@ OWN.update({
   "bow_near": ((b + 12, 16, 3.6), (b - 7, 0, 3.4), 38, "day", {}),
 },
 "coaster_wide": lambda a, b, L: {
+  "side": (((a + b) / 2, L * 1.45, 7.0), ((a + b) / 2, 0, 4.0), 47, "day", {}),
+  "above": ((a - L * .30, -L * .52, L * .52), ((a + b) / 2 - .07 * L, 0, 1.0), 38, "day", {}),
+  "bow": ((b + L * .42, L * .52, 8.0), ((a + b) / 2 + .05 * L, 0, 3.6), 40, "day", {}),
   "house": ((a + 30, 21, 11.0), (a + 8.5, 0, 7.4), 36, "day", {}),
   "poop": ((a - 13, 11, 13.0), (a + 8, 0, 6.4), 32, "day", {}),
   "hatches": ((b - 25, 17, 15.0), (b - 43, 0, 3.4), 34, "day", {}),
@@ -119,8 +128,8 @@ OWN.update({
 }
 })
 OWN["flat_barge"] = lambda a, b, L: {"load": ((14, -20, 9), (2, -1, 2), 34, "day", {})}
-OWN["jackup_barge"] = lambda a, b, L: {"deck": ((-34, -20, 14), (-6, -2, 4.5), 36, "day", {})}
-OWN["jackup_ship"] = lambda a, b, L: {"deck": ((-46, 40, 30), (-6, -2, 6), 34, "day", {})}
+OWN["jackup_barge"] = lambda a, b, L: {"work": ((-70, -62, 20), (0, 0, 8), 32, "day", {}), "deck": ((-34, -20, 14), (-6, -2, 4.5), 36, "day", {})}
+OWN["jackup_ship"] = lambda a, b, L: {"work": ((-95, -88, 20), (0, 0, 14), 30, "day", {}), "deck": ((-46, 40, 30), (-6, -2, 6), 34, "day", {})}
 
 
 def at_work(d, sp):
@@ -173,7 +182,7 @@ def sea(scene, hull, wind=5.0, foam=1.0, speed=0.0):
     V_, F_, n = [], [], 0
     for a_ in range(-7, 8):
         for b_ in range(-7, 8):
-            step = (1, 1, 2, 4)[min(max(abs(a_), abs(b_)), 3)] if max(abs(a_), abs(b_)) < 5 else 8
+            step = (1, 1, 1, 2, 4, 8, 8, 8)[max(abs(a_), abs(b_))]                  # (a ship of 100 m is looked at from 170 m: no seam before that)
             k = np.unique(np.r_[np.arange(0, m, step), m - 1])
             g = G[np.ix_(k, k)] + [0, 0, -.006 * (step - 1)]
             sx, sy = (G[0, -1] - G[0, 0])[:2], (G[-1, 0] - G[0, 0])[:2]
