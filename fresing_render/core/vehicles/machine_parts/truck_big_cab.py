@@ -15,7 +15,7 @@ from . import truck_big_skin as B
 from . import truck_small_hidden as H
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cross, ext, few, grown, m3, rbox, rect, revolve, soft, tube, turned, unit
 
-MOST = {"body": (31500, 6900, 850), "weight": (25500, 4200, 450), "cab": (30000, 6600, 850), "drive": (7000, 1900, 150), "wheel": (7300, 1540, 110),
+MOST = {"body": (31500, 6900, 850), "weight": (25500, 4200, 900), "cab": (30000, 6600, 850), "drive": (7000, 1900, 150), "wheel": (7300, 1540, 110),
         "tyre": (3000, 700, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
 
 ROUND = ("RIM", "LOCK RING", "HUB", "WHEEL NUT")                                 # … and a thinned rim is no longer round
@@ -211,6 +211,11 @@ def mended(f, p):
 
 def cast(name, mat, f, h=.009, node="body", tol=1.0, even=None):
     """``machine_kit.cast``; further off with calmer triangles, and drawn again a little finer when evening them out has torn the skin."""
+    if K.light() and mat == "body":                          # read as finely as the others and left with few points: a coarse grid crumples it
+        p = B.skin(name, mat, f, .020, 0, .0065)
+        if _shut(p):
+            p.node = node
+            return p
     if K.light() or mat == "castiron":
         return K.cast(name, mat, f, h, node, tol, even)
     if even:                                                # paint the light runs along: evened to the end, then thinned by what the shine needs
