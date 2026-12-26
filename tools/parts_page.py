@@ -128,7 +128,7 @@ def page():
             main.append(f'<section class="d"><label class="h"><input type="checkbox" value="{c} {e(label.lower())}"><h2>{c} · {e(t)}: {e(label.lower())}</h2></label><div class="g4">{pics}</div><label class="r">What should change?<input type="text" data-n="{c}"></label></section>')
     js_ = JS.replace("pick-0883b", "pick-0903b").replace("0883b OK: ", "0903b OK: ")
     text = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>0903b – Parts for the two cabs</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>{CSS}</style></head><body>
-<header class="band top"><div class="in"><h1>0903b – Parts for the two truck cabs</h1><p>First twelve whole fronts, then every part on its own. Tick what is good, write what should change, press Copy my answer and paste the line in the chat.</p></div></header>
+<header class="band top"><div class="in"><h1>0903b – Parts for the two truck cabs</h1><p>First twelve whole fronts, then every part on its own. Tick what is good, write what should change, press Copy my answer and paste the line in the chat.</p><p>At dusk every lamp is switched on. The round lamps in a sun visor are main beams: they shine straight ahead, so from the corner they look dark.</p></div></header>
 <main class="band"><div class="in">{''.join(main)}</div></main>
 <div id="bar"><div class="in"><div id="out" aria-live="polite"></div><input type="text" id="note" aria-label="Note for all" placeholder="Anything else"><button id="copy">Copy my answer</button></div></div><script>{js_}</script></body></html>
 """

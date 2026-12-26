@@ -372,7 +372,9 @@ def test_another_type_another_build():
     sp = new("truck_site", bumper="plain_steel_round", visor="none", arches="plain_arches")
     for d in ("truck_long_round", "truck_town", "truck_old_bonnet"):
         out, said = V.change_said(sp, design=d)
-        assert V.problems(out) == [] and said and all(sentence(t) for t in said)
+        lost = [k for k in ("bumper", "visor", "arches") if out.get(k) != sp[k]]                     # (0903b: the round nose offers all three as well)
+        assert V.problems(out) == [] and len(said) == len(lost) and all(sentence(t) for t in said)
+        assert bool(lost) == (d != "truck_long_round")
     van = new("van_large", bumper="plain_steel", strips="plain_strips", railcover="plain_rail", rearbumper="plain_rear_step")
     chassis, said = V.change_said(van, form="chassis")
     assert said and chassis["bumper"] == "plain_steel" and "rearbumper" not in chassis
