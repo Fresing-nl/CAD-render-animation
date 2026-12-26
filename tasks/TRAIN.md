@@ -9,20 +9,21 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0847e · claude/gracious-brahmagupta-y7rnz2 · 651a1bcaa2d0a55d87b1d779894cbb1334c6257a · run 51949856411 · queued 26 Dec 14:03
-task 0914 · claude/clever-gauss-jxqgzv · f30915fd99d44c5fddb526ec0f87fde134a41f3a · run 51949043713 · no version · queued 26 Dec 14:15
-task 0854c · claude/pensive-noether-firbaz · 3bf1a39ed8a38b8e8f5c69252ffb72fe6a2bdf93 · run 51952418061 · queued 26 Dec 14:39
-task 0859i · claude/loving-carson-lx2ah1 · 648e408548bc14c9aec10b21c2ff02c5b43d8bc4 · run 51955077329 · queued 26 Dec 15:01
-task 0883e · claude/nice-davinci-nob6wi · d147b1687b4a49a4d0c591f3a6d901d6204a6739 · run 51824398658 · queued 26 Dec 15:02
-task 0890a · claude/wizardly-fermi-vznbwe · 1bfabe219ac7e55a342a3ed67f4eebb53eaea331 · run 51833839457 · queued 26 Dec 15:03
 task 0857c · claude/keen-goodall-9s6vde · 52791eb55cfa5a49346ace324c69c640010a3371 · run 51954748834 · queued 26 Dec 15:03
 task 0883i · claude/tender-cori-ymozxx · 1ea542d7c37b5dcac72150945519d890e43c23db · run 51825598373 · queued 26 Dec 15:04
+task 0857g · claude/inspiring-meitner-i1z19w · 11df5d4b8be2f7cc86638a5006f7c477579f7ca6 · run 51954735687 · queued 26 Dec 15:15
+task 0844b · claude/amazing-cannon-99k2q8 · 955d3b96b2e3c0634191e1409cfb655402d095f0 · run 51955233131 · queued 26 Dec 15:19
+task 0856d · claude/charming-cerf-mrh3gg · 3a542e1f5a4101dae965896d66eb102304d9830e · run 51955576745 · queued 26 Dec 15:23
+
+## On the train
+
+train 0.2.687 · train/0.2.687 · 69a4b08bf9757b1d9dc07f8f4245f82e7d3a38a8 · tasks 0854c, 0883e, 0890a · started 26 Dec 15:06
+task 0854c · claude/pensive-noether-firbaz · 3bf1a39ed8a38b8e8f5c69252ffb72fe6a2bdf93 · run 51952418061 · queued 26 Dec 14:39
+task 0883e · claude/nice-davinci-nob6wi · d147b1687b4a49a4d0c591f3a6d901d6204a6739 · run 51824398658 · queued 26 Dec 15:02
+task 0890a · claude/wizardly-fermi-vznbwe · 1bfabe219ac7e55a342a3ed67f4eebb53eaea331 · run 51833839457 · queued 26 Dec 15:03
 
 ## Left the train
 
-- 25 Dec 22:42 train 0.2.677 landed on main: tasks 0877b, 0881a, 0881b, 0881d (7d5b3a2)
-- 26 Dec 00:11 train 0.2.678 landed on main: tasks 0881c (bee03e3)
-- 26 Dec 00:21 task 0854c sent back: the lists every task writes again: tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 5 (CAMERA): step box lost the row "[\"L/box/row\", \"menu\", [\"FRESING_MT_ready_made\"], {\"icon\": \"CAMERA_DATA\", \"t…; tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 5 (CAMERA): step box has a row nobody's change explains: "[\"L/box/row\", \"popover\", [\"FRESING_PT_camera_tiles\"], {\"icon\": \"CAMERA_DATA\"…; tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 6 (CAMERA): step box lost the row "[\"L/box/row\", \"menu\", [\"FRESING_MT_ready_made\"], {\"icon\": \"CAMERA_DATA\", \"t…; tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 6 (CAMERA): step box has a row nobody's change explains: "[\"L/box/row\", \"popover\", [\"FRESING_PT_camera_tiles\"], {\"icon\": \"CAMERA_DATA\"…; tests/data/steps_0585g/dump.json.gz: crane / Boom up / step 2 (CAMERA): step box lost the row "[\"L/box/row\", \"menu\", [\"FRESING_MT_ready_made\"], {\"icon\": \"CAMERA_DATA\", \"t… (and 1 more)
 - 26 Dec 00:52 train 0.2.679 landed on main: tasks 0875b (6561ad6)
 - 26 Dec 00:53 task 0858b sent back: a conflict with main in fresing_render/core/lifting_library.py – merge main into your branch, push, queue again
 - 26 Dec 01:27 train 0.2.680 landed on main: tasks 0836d1, 0859e, 0884b, 0878a, 0852h (4af3215)
@@ -50,3 +51,6 @@ task 0883i · claude/tender-cori-ymozxx · 1ea542d7c37b5dcac72150945519d890e43c2
 - 26 Dec 14:35 task 0847e waits for the next train: a conflict with task(s) 0803c, 0895c in fresing_render/blender/web3d_drawn.py, which are not on main yet
 - 26 Dec 14:35 task 0914 waits for the next train: a conflict with task(s) 0803c, 0895c in tests/test_merge_train.py, which are not on main yet
 - 26 Dec 15:05 train 0.2.686 landed on main: tasks 0803c, 0895c (093fb96)
+- 26 Dec 15:06 task 0847e sent back: a conflict with main in fresing_render/blender/web3d_drawn.py – merge main into your branch, push, queue again
+- 26 Dec 15:06 task 0914 sent back: a conflict with main in tests/test_merge_train.py – merge main into your branch, push, queue again
+- 26 Dec 15:06 task 0859i sent back: a conflict with main in fresing_render/pccheck/lines/scene.py – merge main into your branch, push, queue again
