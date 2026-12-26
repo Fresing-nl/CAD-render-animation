@@ -11,7 +11,7 @@ import numpy as np
 
 from .. import kit
 from ..kit import Door, Model
-from ..machine_arm import Line, Node, Put, Ram, Rig
+from ..machine_arm import Line, Node, Put, Ram, Rig, hose
 from ..machine_frame import Mount, Plan, Shape
 from ._kit import Bench, math
 
@@ -248,6 +248,7 @@ def mast_rig(v, base, moves) -> Rig:
         over(f"chain_{t[0]}", s * sy * k, .690, [(sx - rr, s * sy * k, 1.300)], "chain", {"wide": .034, "thick": .0180})
         hy = .130 * k + s * .0115
         over(f"mast_hose_{t[0]}", hy, .600, [(sx - rr, hy, 1.10), (sx - rr - .02, hy, .95), (F.X0 - .052, hy, .84), (F.X0 - .052, hy, .60), (F.X0 - .044, hy, .345)], "hose", {"r": .0098})
+        lines.append(hose(f"tilt_hose_{t[0]}", f"Hose to the mast, {t}", base, (base, (-.030, hy, .560)), (0, 0, -1), ("mast", (F.X0 - .078, .130 * k + s * .0135, .284)), (-1, 0, 0), .0098, 1.05))
     marks = [("mast", (F.X0, 0.0, top)), ("mast_2", (F.X0, 0.0, top - .004))]
     return Rig([replace(moves[0], hi=lift, rest=.10), moves[1], moves[2]], nodes, puts, rams, lines, ("side", (v.face, 0.0, 0.0)), marks, look=LOOK)
 
@@ -274,7 +275,7 @@ def outer(v) -> Model:
     F = drawn()
     m = group("mast", v.level, v.high)
     low = min(v.high - F.TOPZ, 0.0)
-    ps = [p for p in m.parts if p.node == "mast" and not (p.name in NOT_RIG and p.name != "MAST HOSE")]
+    ps = [p for p in m.parts if p.node == "mast" and p.name not in NOT_RIG]
     signs = [p.moved(t=(0, 0, low)) if low else p for p in group("rest", v.level).parts if p.node == "mast"] if v.near else []
     out = piece(v, ps + signs, "mast")
     out.boxes = [((.17, .05, v.high - .16), (.234, s * .369 * v.wide, (v.high + .16) / 2)) for s in (1, -1)]
@@ -311,5 +312,5 @@ def ears(v) -> Model:
     return piece(v, [p for p in group("mast", v.level).parts if p.node == "body"])
 
 
-MODULES = (Shape("mast35_outer", "Mast, outer section", outer, most=MOST["mast"], asks=("high", "wide")), Shape("mast35_inner", "Mast, inner section", inner, most=MOST["mast"], asks=("high", "wide")), Shape("mast35_carriage", "Fork carriage", carriage, most=MOST["carriage"], asks=("wide",)),
+MODULES = (Shape("mast35_outer", "Mast, outer section", outer, budget=MOST["mast"], asks=("high", "wide")), Shape("mast35_inner", "Mast, inner section", inner, budget=MOST["mast"], asks=("high", "wide")), Shape("mast35_carriage", "Fork carriage", carriage, budget=MOST["carriage"], asks=("wide",)),
            Shape("mast35_bars", "Fork bars", bars, asks=("wide",)), Shape("mast35_ears", "Tilting cylinders' ears", ears, asks=("wide",)))

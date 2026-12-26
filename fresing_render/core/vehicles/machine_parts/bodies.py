@@ -230,8 +230,8 @@ def scissor_base(v):
 
 LIFT = (*SIZES, "run")
 MODULES = (
-    Body("forklift", "Forklift's body", forklift, version=2, most=F35.MOST["body"], asks=(*SIZES, "lifts", "face", "top", "look")), Body("boom_carrier", "Frame with a boom", boom_carrier, asks=(*SIZES, "flap")), Body("house", "Turning upper part", house, asks=(*SIZES, "ring"), base="low_frame"),
+    Body("forklift", "Forklift's body", forklift, version=2, budget=F35.MOST["body"], asks=(*SIZES, "lifts", "face", "top", "look")), Body("boom_carrier", "Frame with a boom", boom_carrier, asks=(*SIZES, "flap")), Body("house", "Turning upper part", house, asks=(*SIZES, "ring"), base="low_frame"),
     Body("loader", "Loader's two halves", loader_rear, asks=(*SIZES, "waist"), base="loader_front"), Body("scissor", "Flat chassis", scissor_base, asks=(*SIZES, "face")),
     Shape("low_frame", "Frame under the ring", low_frame, asks=(*SIZES, "ring", "run", "legs")), Shape("loader_front", "Loader's front half", loader_front, asks=(*SIZES, "waist")),
-    Weight("cast", "Cast, square", weight, version=2, weight=5, most=F35.MOST["weight"], asks=(*LIFT, "top", "look")), Weight("round", "Cast, round", lambda v: weight(v, "round"), weight=3, asks=LIFT), Weight("short", "Short", weight, weight=1, asks=LIFT, back=lambda v: -.10, holds=.88),
+    Weight("cast", "Cast, square", weight, version=2, weight=5, budget=F35.MOST["weight"], asks=(*LIFT, "top", "look")), Weight("round", "Cast, round", lambda v: weight(v, "round"), weight=3, asks=LIFT), Weight("short", "Short", lambda v: weight(v, "short"), weight=1, asks=LIFT, back=lambda v: -.10, holds=.88),
     Weight("plates", "With extra plates", lambda v: weight(v, "plates"), weight=1, asks=LIFT, holds=1.15, back=lambda v: PLATES), Weight("block", "Rounded block", block_weight, weight=5, asks=SIZES))

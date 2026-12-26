@@ -116,7 +116,7 @@ def rope(v):
 
 
 MODULES = (
-    Shape("wheel", "Wheel", wheel, version=2, most=F35.MOST["wheel"], asks=("tyre_r", "tyre_w", "tyre", "driven", "look")), Shape("tyre", "Second tyre", twin, asks=("tyre_r", "tyre_w", "tyre")),
+    Shape("wheel", "Wheel", wheel, version=2, budget=F35.MOST["wheel"], asks=("tyre_r", "tyre_w", "tyre", "driven", "look")), Shape("tyre", "Second tyre", twin, asks=("tyre_r", "tyre_w", "tyre")),
     Shape("axle", "Axle", axle, asks=("track", "r", "driven", "steered", "wide")), Shape("spindle", "Steered hub", spindle, asks=("long", "wide", "r")), Shape("bogie", "Steered pair", bogie, asks=("tyre_r", "track", "high")),
     Shape("ram_tube", "Cylinder", ram_tube, asks=("long", "r", "bore", "foot")), Shape("ram_rod", "Cylinder rod", ram_rod, asks=("long", "r", "eye")),
     Shape("hose", "Hose", hose, asks=("points", "r")), Shape("chain", "Chain", chain, asks=("points", "wide", "thick")), Shape("rope", "Rope", rope, asks=("points", "r")))

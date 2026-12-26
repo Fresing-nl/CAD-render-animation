@@ -250,7 +250,7 @@ def canopy_mounts(v) -> dict:
 
 
 MODULES = (
-    Place("guard", "Roof guard", guard, version=2, weight=5, most=F35.MOST["cab"], asks=REAL, mounts=roofs, gives=("roof",)), Place("half", "Half a cab", half_cab, version=2, weight=2, most=F35.MOST["cab"], asks=REAL, mounts=roofs, gives=("roof",)),
-    Place("cab", "Closed cab", closed, version=2, weight=3, most=F35.MOST["cab"], asks=(*REAL, "doors"), mounts=roofs, gives=("roof", "door")), Place("cabin", "Cab", cabin, weight=6, asks=(*ASKS, "doors"), mounts=cabin_mounts, gives=("roof", "door")),
+    Place("guard", "Roof guard", guard, version=2, weight=5, budget=F35.MOST["cab"], asks=REAL, mounts=roofs, gives=("roof",)), Place("half", "Half a cab", half_cab, version=2, weight=2, budget=F35.MOST["cab"], asks=REAL, mounts=roofs, gives=("roof",)),
+    Place("cab", "Closed cab", closed, version=2, weight=3, budget=F35.MOST["cab"], asks=(*REAL, "doors"), mounts=roofs, gives=("roof", "door")), Place("cabin", "Cab", cabin, weight=6, asks=(*ASKS, "doors"), mounts=cabin_mounts, gives=("roof", "door")),
     Place("canopy", "Canopy", canopy, weight=1, asks=ASKS, mounts=canopy_mounts, gives=("roof",)), Place("stand", "Standing", standing, weight=.6, asks=(*ASKS, "look"), mounts=roofs, gives=("roof",)),
     Place("walk", "Walking behind it", tiller, weight=.6, asks=("rear", "deck"), roof=False, high=lambda v: v.deck + .72))
