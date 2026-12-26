@@ -60,7 +60,8 @@ DEG = 180.0 / math.pi
 class Drawn:
     """What a track was made from. ``things``: the map's numbers; ``off`` / ``mean``: m it lies from the map's line at
     most / on average; ``family`` "rail" | "tram" | "metro"; ``spans``: [(from metre, to metre, "bridge" | "tunnel" |
-    "cutting" | "embankment", the map's layer, its number)]; ``street``: it lies in a street."""
+    "cutting" | "embankment", the map's layer, its number)]; ``street``: it lies in a street; ``power``: how its trains get
+    their current – (kind, volts, hertz), kind "wire" | "third rail" | "none" | "" = the map does not say; volts 0 = not said."""
     id: str
     things: tuple
     off: float = 0.0
@@ -68,6 +69,7 @@ class Drawn:
     family: str = "rail"
     spans: list = field(default_factory=list)
     street: bool = False
+    power: tuple = ("", 0.0, 0.0)
 
 
 @dataclass
@@ -137,8 +139,44 @@ class Rails:
     def metres(self) -> float:
         return sum(w.length for i, w in self.worked.tracks.items() if "/" not in i) if self.worked else 0.0
 
+    @property
+    def summary(self) -> str:
+        """What was found, in one line: "5 tracks (3.3 km), 1,500 V overhead line, 5 turnouts, 6 level crossings; …"."""
+        n = [i for i in self.drawn if i in {t.id for t in self.net.tracks}]
+        if not n:
+            return "no railway"
+        out = [f"{plural(sum(1 for f in self.facts if f[1] == 'use'), 'track')} ({self.metres / 1000.0:.1f} km)"]
+        out += list(dict.fromkeys(power_words(self.drawn[i].power) for i in n if self.drawn[i].power[0] not in ("", "none")))
+        t = sum(RT.POINTS[p.row].shape in ("simple", "three_way", "wye", "single_slip", "double_slip") for p in self.net.points)
+        for k, what in ((t, "turnout"), (len(self.level_crossings), "level crossing"), (len(self.bridges), "bridge")):
+            if k:
+                out.append(plural(k, what))
+        return ", ".join(out) + "; rails and sleepers: the usual ones (a guess)"
+
     def of(self, what: str) -> list:
         return [b for b in self.beside if b.what == what]
+
+
+def power_words(power) -> str:
+    kind, volts, hz = power
+    if kind == "none":
+        return "no wire"
+    v = f"{volts:,.0f} V " if volts else ""
+    return v + (f"{hz:g} Hz " if hz else "") + {"wire": "overhead line", "third rail": "third rail"}.get(kind, "")
+
+
+def _amount(tags: dict, key: str) -> float:
+    try:
+        v = float(tags.get(key, "").partition(";")[0].strip())
+    except ValueError:
+        return 0.0
+    return v if 0.0 < v < 1e5 else 0.0
+
+
+def _power(tags: dict) -> tuple:
+    kind = {"contact_line": "wire", "yes": "wire", "rail": "third rail", "4th_rail": "third rail", "third_rail": "third rail",
+            "no": "none"}.get(tags.get("electrified", "").partition(";")[0].strip(), "")
+    return (kind, _amount(tags, "voltage"), _amount(tags, "frequency")) if kind in ("wire", "third rail") else (kind, 0.0, 0.0)
 
 
 def _unit(v):
@@ -811,7 +849,8 @@ def _of_fit(f: RF.Fit) -> _Ideal:
 def _off(line: L.Line, q) -> np.ndarray:
     """m from the line to each of the points (past an end: from the end)."""
     _m, o, past = line.locate_near(q[:, 0], q[:, 1], 60.0)
-    d = np.where(np.isfinite(o), np.sqrt(np.where(np.isfinite(o), o, 0.0) ** 2 + np.where(np.isfinite(past), past, 0.0) ** 2), 60.0)
+    a, b = (np.where(np.isfinite(v), v, 0.0) for v in (o, past))
+    d = np.where(np.isfinite(o), np.sqrt(a ** 2 + b ** 2), 60.0)
     return np.minimum(d, 60.0)
 
 
@@ -2019,7 +2058,8 @@ def _country(out: Rails, lines, lat, lon, country):
         out.notes.append("This country has no row of its own for its railway: plain tracks and turnouts are drawn (a guess).")
     elif not sure:
         out.notes.append(("The place lies near a border" if lat is not None and TB.country_of(lat, lon)[0] else
-                          "Its railway belongs to one of another country") + f": its tracks are drawn as in {RT.COUNTRIES[c].words} (a guess).")
+                          "Its railway belongs to one of another country") +
+                         f": its tracks are drawn as in {RT.COUNTRIES[c].words} (a guess).")
     out.facts.append(("railway", "country", RT.COUNTRIES[c].words, out.country_from, "the place on the earth" if sure or not c else
                       "near a border", ""))
 
@@ -2283,9 +2323,17 @@ def _tell(out: Rails, lay: _Layer, graph: _Graph):
             d = d[(v >= r.cut[0]) & (v <= v[-1] - r.cut[1])]
             d = d if len(d) else np.zeros(1)
         w = build.tracks[tid]
+        most: dict = {}                                    # what most of its length says
+        for k, i, j in r.steps:
+            say = graph.ways[k].th.tags
+            a, b = sorted((i, j))
+            for what in (("power", _power(say)), ("gauge", "gauge" in say)):
+                most[what] = most.get(what, 0.0) + P.length(graph.ways[k].p[a:b + 1])
+        power = max(((v, k[1]) for k, v in most.items() if k[0] == "power"), default=(0.0, ("", 0.0, 0.0)))[1]
+        said = most.get(("gauge", True), 0.0) >= most.get(("gauge", False), 0.0) and bool(most)
         for i in ids:
             out.drawn[i] = Drawn(i, r.things, round(float(d.max()), 2), round(float(d.mean()), 2), r.family,
-                                 lay.spans.get(i, []), r.street)
+                                 lay.spans.get(i, []), r.street, power)
         total[0] += float(d.sum())
         total[1] += len(d)
         total[2] = max(total[2], float(d.max()))
@@ -2294,9 +2342,14 @@ def _tell(out: Rails, lay: _Layer, graph: _Graph):
         words = {"map": "the map's", "guess": "the map does not say what the track is for"}[r.use_from]
         thing = r.things[0] if r.things else ""
         out.facts.append((tid, "use", RT.USES[r.use].words, r.use_from, words + (" tags" if r.use_from == "map" else ""), thing))
-        out.facts.append((tid, "speed", f"{w.speed:g} km/h", r.speed_from, f"the map says {r.slower[0]:g} km/h, its bends as drawn are made for less" if r.slower and
-                          r.speed_from == "map" else "the map's speed" if r.speed_from == "map" else
-                          "the usual one for such a track and its bends", thing))
+        slow = bool(r.slower) and r.speed_from == "map"
+        out.facts.append((tid, "speed", f"{w.speed:g} km/h", "guess" if slow else r.speed_from,
+                          f"the map says {r.slower[0]:g} km/h, its bends as drawn are made for less" if slow else
+                          "the map's speed" if r.speed_from == "map" else "the usual one for such a track and its bends", thing))
+        out.facts.append((tid, "gauge", f"{w.gauge * 1000.0:,.0f} mm", "map" if said else "guess",
+                          "the map's gauge" if said else "the usual one of this country", thing))
+        if power[0]:
+            out.facts.append((tid, "power", power_words(power), "map", "the map's tags", thing))
         types.setdefault(w.type.words, []).append(tid)
     for words, ids in sorted(types.items()):
         out.facts.append(("railway", "kind of track", words, "guess", f"{plural(len(ids), 'track')}: rails and sleepers are not in "

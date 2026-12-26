@@ -123,8 +123,8 @@ class _Work:
 def lay(rails, ground, water=None, trams: bool = False) -> None:
     """Heights for the tracks of ``rails`` (``real_rails.Rails``; changed in place: ``net``, ``worked``, ``open``, ``bridges``,
     ``pins``, notes and facts). ``ground(x, y)`` -> heights of the ground; ``water(x, y, all)`` -> the level of the water
-    there, nan where there is none (``all`` False: without the streams so small that a track runs over them as it is). ``trams`` = only the trams, once more (their ground is then the street's own
-    surface: call it again when the streets lie)."""
+    there, nan where there is none (``all`` False: without the streams so small that a track runs over them as it is). ``trams`` = only
+    the trams, once more (their ground is then the street's own surface: call it again when the streets lie)."""
     ids = [t.id for t in rails.net.tracks]
     only = [i for i in ids if not trams or rails.drawn[i].family == "tram"]
     if not only:

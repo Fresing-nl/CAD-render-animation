@@ -289,3 +289,17 @@ def test_a_turning_loop_comes_back_to_its_own_track(family):
     assert max(v.off for v in r.drawn.values()) < 12.0
     assert sum(shape(p) == "simple" for p in r.net.points) == 1, r.notes
     assert not [p for p in r.net.points if shape(p) == "diamond"]
+
+
+def test_wire_voltage_and_gauge_are_handed_on():
+    m = RM.new()
+    line(m, (-400, 0), (400, 0), electrified="contact_line", voltage="1500", frequency="0")
+    line(m, (-400, 50), (400, 50), electrified="rail", voltage="750")
+    line(m, (-400, 100), (400, 100), electrified="no")
+    m.way([(-400, 150), (400, 150)], railway="rail", electrified="contact_line", voltage="15000", frequency="16.7")
+    r = RM.rails(m)
+    got = {round(float(r.worked.tracks[i].line.at(100.0)[0][1]), -1): d.power for i, d in r.drawn.items()}
+    assert got == {0: ("wire", 1500.0, 0.0), 50: ("third rail", 750.0, 0.0), 100: ("none", 0.0, 0.0),
+                   150: ("wire", 15000.0, 16.7)}
+    assert sorted(f[3] for f in r.facts if f[1] == "gauge") == ["guess", "map", "map", "map"]
+    assert r.summary.startswith("4 tracks (3.2 km), 1,500 V overhead line, 750 V third rail, 15,000 V 16.7 Hz overhead line")

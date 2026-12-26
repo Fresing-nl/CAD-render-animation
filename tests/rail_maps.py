@@ -60,3 +60,9 @@ def place(m, side: float = 1000.0, height=None, country: str | None = "NL", with
 def sample(name: str, with_rails: bool = True) -> RP.Place:
     data = json.loads((T.FOLDER / f"{name}.json").read_text(encoding="utf-8"))
     return place(data, T.SIZE[name], lambda x, y: T.ground(name, x, y), "DE" if name == "yard" else "NL", with_rails)
+
+
+def ground_of(m, side: float, height):
+    """The heights on the points the place's own terrain has (a big square has wider ones)."""
+    t = RP._Maker(m, T.LAT, T.LON, side, side, None, None, None, False, None, None, False, None).t
+    return height(*t.grid((slice(0, t.base.shape[0]), slice(0, t.base.shape[1]))))
