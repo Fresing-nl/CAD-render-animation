@@ -82,9 +82,7 @@ your branch once before merging" → the train does it; when a second `[full run
 **Open points**
 - At 17:00 seven unmerged branches add lines to the old file: 0857f, 0866a, 0863e, 0868b and 0834c (on a train then), and
   `jolly-ride`, `intelligent-turing` (0825a). Any that is not on `main` before this one conflicts once and moves its lines.
-- **0868b is ahead in the queue and still adds 10 lines to the old `CLAUDE.md`** (they are here already, `tasks/layout/0868b.md`,
-  compared on 25 Dec): when it lands first, this branch conflicts once more. Then: merge `main`, `git checkout --ours CLAUDE.md`,
-  push (a catch-up run), queue again – a task that is still in the queue keeps its place. No other waiting task touches the file.
+- On 26 Dec no waiting task changes `CLAUDE.md` or `docs/dev/` any more: nothing known is left that conflicts with this.
 - `app` is the largest area (27 KB): `notes.py <word>` rather than the whole file.
 - Model and effort: Opus · Medium was right.
 
@@ -105,6 +103,11 @@ your branch once before merging" → the train does it; when a second `[full run
   modules of all of them.
 - Tests on the web machine: 246 passed. GitHub: `[full run]` 51823922596 (the owner's instruction), green at the first try,
   178 jobs, 22.2 min.
+
+**Sent back a third time (26 Dec 01:29, `CLAUDE.md`), fourth round**
+- 0868b landed (its notes were here already) and 0862b, whose lesson on writing a mesh at every frame now stands in
+  `tasks/layout/0862b.md`. The 29 note files that landed since say their area.
+- Tests on the web machine: 246 passed. GitHub: `[full run]` 51883051405, still running when this was written.
 
 ---
 
