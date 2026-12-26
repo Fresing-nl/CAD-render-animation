@@ -80,7 +80,7 @@ def addon(tmp_path_factory):
 def test_every_page_draws_and_the_old_names_answer(addon):
     from fresing_render.blender import ui_settings
     keys = [pg.key for pg in ui_settings.pages()]
-    assert keys == ["general", "locations", "exports", "materials", "assets", "panel", "colours", "units", "keys",
+    assert keys == ["general", "locations", "exports", "materials", "assets", "panel", "colours", "units", "keys", "devices",
                     "lessons", "backups", "updates", "usage", "about"]
     assert ui_settings.draw_all(bpy.context) == keys
     assert ui_settings.KEYS == tuple(keys) and [t[0] for t in ui_settings.TABS] == keys
