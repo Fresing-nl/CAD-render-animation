@@ -70,17 +70,36 @@ def loft(lo, hi, z0, z1):
     return H.solid(V, np.concatenate([np.stack([i, j, j + n], 1), np.stack([i, j + n, i + n], 1), f[:, ::-1], np.asarray(kit.m3.triangulate([E(hi, float)]), int) + n]))
 
 
+def nose(b, e, w, n, px=2.5, py=3.2):
+    """Half a round front seen from above, from its tip at ``b`` back over ``e`` metres to the straight side at ``w``: points as far apart as they are bent alike."""
+    t = np.linspace(0, math.pi / 2, 721)
+    P = np.stack([b - e + e * np.sin(t) ** (2 / px), w * np.cos(t) ** (2 / py)], 1)[::-1]
+    P[0] = (b, 0)
+    d = np.diff(P, axis=0)
+    turn = np.abs(np.diff(np.unwrap(np.arctan2(d[:, 1], d[:, 0]))))
+    far = np.r_[0, np.cumsum(np.linalg.norm(d, axis=1))]
+    way = far / far[-1] + np.r_[0, 0, np.cumsum(turn)] / max(turn.sum(), 1e-9)
+    return [tuple(q) for q in np.stack([np.interp(np.linspace(0, way[-1], n), way, P[:, k]) for k in (0, 1)], 1)[1:]]
+
+
 def roof(parts, T, z, crown=.10, over=.16, trim="trim"):
-    """A roof on the walls' upper outline: a slanting edge in the second colour, a crowned top, a gutter."""
-    r = K.House([Ring(z - .02, tuple(K.ring_out(T, .02))), Ring(z + .02, tuple(K.ring_out(T, over))), Ring(z + .17, tuple(K.ring_out(T, over * .62))), Ring(z + .19, tuple(K.ring_out(T, over * .3)))], .10)
-    V, t = H.arrays(r._solid())
-    n = np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]])
-    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-    h = V[t].mean(1)[:, 2]
-    edge = (h > z + .005) & (h < z + .172) & (np.abs(n[:, 2]) < .8)
-    parts += [Part("ROOF EDGE", trim, *kit.auto_smooth(V, t[edge], 24)), Part("ROOF", "house", *kit.auto_smooth(V, t[~edge], 24))]
-    c = K.House([Ring(z + .185, tuple(K.ring_out(T, over * .3 - .02))), Ring(z + .19 + crown, tuple(K.ring_out(T, -.62)))], .28)
-    parts.append(part("ROOF", "house", *H.arrays(c._solid()), 14))
+    """A roof on the walls' upper outline: a slanting edge in the second colour, a crowned top, a gutter. Drawn as shells between outlines with as many points."""
+    from ...vehicles.kit import rounded
+    B = rounded(K.ccw(T), .16, by(8, 4, 1))
+    out = lambda d, B=B: K.ring_out(B, d)                                                   # noqa: E731
+    L = [(out(.02), z - .02), (out(over), z + .02), (out(over * .62), z + .17), (out(over * .3), z + .19)]
+    for k, (lo, hi) in enumerate(zip(L[:-1], L[1:])):
+        parts.append(part("ROOF EDGE" if k == 1 else "ROOF", trim if k == 1 else "house", *H.arrays(loft(lo[0], hi[0], lo[1], hi[1])), 26))
+    C = rounded(K.ccw(T), .80, by(9, 5, 2))
+    u = np.linspace(0, 1, by(9, 5, 2))
+    rows = [K.ring_out(C, .03 - .66 * q) for q in u]                                          # it rises quickly at its edge and runs out level
+    hs = z + .185 + (crown + .005) * np.sin(u * math.pi / 2)
+    V = E([(*p, h) for r, h in zip(rows, hs) for p in r])
+    n = len(C)
+    i = np.arange(n)
+    j = (i + 1) % n
+    F_ = [np.concatenate([np.stack([i, j, j + n], 1), np.stack([i, j + n, i + n], 1)]) + n * k for k in range(len(rows) - 1)]
+    parts.append(part("ROOF", "house", V, np.concatenate([*F_, np.asarray(kit.m3.triangulate([E(rows[-1], float)]), int) + n * (len(rows) - 1)]), 40))
     if not light():
         parts.append(tube("ROOF GUTTER", "house", [(*p, z + .182) for p in K.ring_out(T, over * .42)], .013, by(6, 5, 3), closed=True))
 
@@ -95,9 +114,7 @@ def trunk(p, parts):
     long = b - p.front
     q = min(.9, long * .45)
     e = max(q * 1.9, long * .8)                                                              # from above: straight sides, then a fair curve round to the front
-    t = np.linspace(0, math.pi / 2, by(15, 9, 4))
-    half = [(b - e + e * math.sin(u) ** .80, .97 * w * math.cos(u) ** .62) for u in t[::-1][1:]]
-    half = [*half, (a, w)]
+    half = [*nose(b, e, .97 * w, by(33, 14, 5)), (a, .97 * w)]
     lo, hi = tuple(K.mirrored(half)), tuple(K.mirrored([(x - (.10 if x > a else 0), y - .05) for x, y in half]))
     big = 9
     cut = H.side_prism([(p.front - .2, z0), (p.front + .1, z0), (b - .1, z1 + .03), (b + 1, z1 - .10), (b + 1, 9), (p.front - .2, 9)], -big, big)

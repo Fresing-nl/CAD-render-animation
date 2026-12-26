@@ -326,9 +326,7 @@ class Tier:
         self.up = v.bridge_long
         self.dx = self.aft + v.stand / 100 * self.l
         e = min(5.0, .30 * self.l)
-        t = np.linspace(0, math.pi / 2, by(13, 8, 4))
-        front = [(self.tip - e + e * math.sin(u) ** .85, self.w * math.cos(u) ** .60) for u in t[::-1][1:]]
-        self.outline = [*front, (self.aft, self.w)]
+        self.outline = [*W.nose(self.tip, e, self.w, by(33, 14, 5)), (self.aft, self.w)]
         self.e = e
 
 
