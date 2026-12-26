@@ -95,7 +95,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     sc.render.engine = "CYCLES"
     quick = "--quick" in ARGS
-    sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.device = (12 if quick else 64), True, "CPU"
+    sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.device = (12 if quick else 32 if "--close" in ARGS else 64), True, "CPU"
     w = sc.world or bpy.data.worlds.new("w")
     sc.world = w
     w.use_nodes = True
@@ -122,7 +122,7 @@ def main():
     P = [sp.matrix_world @ v.co for v in sp.data.vertices]
     lo, hi = (Vector([f(p[k] for p in P) for k in range(3)]) for f in (min, max))
     mid = (lo + hi) / 2
-    size = (640, 480) if quick else (1100, 825)
+    size = (640, 480) if quick else (1600, 1200) if "--close" in ARGS else (1100, 825)
     shots = {"eye": (Vector((mid.x + 3.0, mid.y - 6.0, 1.7)), mid + Vector((0.1, 0, -0.35)), 32),
              "3m": (Vector((hi.x + 0.9, lo.y - 2.4, mid.z + 0.7)), Vector((hi.x - 0.9, lo.y, mid.z)), 32),
              "close": (Vector((hi.x + 0.35, lo.y - 0.75, mid.z + 0.25)), Vector((hi.x - 0.15, lo.y, mid.z - 0.05)), 35)}
@@ -130,7 +130,7 @@ def main():
         cam.matrix_world = Matrix.Translation(eye) @ (at - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
         cam.data.lens = lens
         sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = *size, 100
-        sc.render.filepath = os.path.join(out, f"{what}_{name}.png")
+        sc.render.filepath = os.path.join(out, f"{'scene_' if '--close' in ARGS else ''}{what}_{name}.png")
         bpy.context.view_layer.update()
         bpy.ops.render.render(write_still=True)
 
