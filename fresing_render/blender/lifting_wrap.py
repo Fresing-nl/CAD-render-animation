@@ -456,6 +456,8 @@ def mesh_of(name: str, parts, M=None) -> bpy.types.Mesh:
     from . import props_scale
     lod = me.attributes.new(props_scale.LOD_ATTR, "INT", "FACE")
     lod.data.foreach_set("value", np.concatenate(lods))
+    from . import close_gear
+    close_gear.mark(me, parts, M)                       # task 0918: the pieces with a Close-up form
     nv = np.vstack(nrm)
     nv /= np.maximum(np.linalg.norm(nv, axis=1), 1e-12)[:, None]
     rows = [("custom_normal", nv, "CORNER" if corners else "POINT")]

@@ -17,6 +17,7 @@ product: no logos, no brand colours.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -862,3 +863,25 @@ def model(kind: str, lod: str = DETAILED, **person_settings) -> list:
     if kind == "TOOL_TROLLEY":
         return tool_trolley_detailed() if detailed else tool_trolley_light()
     raise KeyError(kind)
+
+
+# ---------------------------------------------------------------------------
+# Close-up (task 0918): made for a picture only, ``blender/close_props``
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class CloseProp:
+    """``shape()`` → ``lifting_shapes.Mesh`` whose ``look`` counts ``looks`` (names of ``blender/close_looks``); ``box``:
+    its lowest and highest corner (m), the prop standing on z 0."""
+    shape: object
+    looks: tuple
+    box: tuple
+
+
+def _trolley():
+    from . import close_trolley
+    return close_trolley.trolley()
+
+
+CLOSE = {"TOOL_TROLLEY": CloseProp(_trolley, ("red", "grey", "steel", "zinc", "rubber", "tyre", "dark"),
+                                   ((-0.34, -0.27, 0.0), (0.43, 0.23, 0.962)))}

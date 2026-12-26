@@ -286,6 +286,10 @@ class WayError(ValueError):
     """A way or a number that does not exist, in words."""
 
 
+CLOSE: dict = {}                  # task 0918: way of growing, or one plant's id -> fn(its numbers, seed) -> MeshBuf, the plant
+#                                   from very near (≤ 600,000 triangles): the same seed gives the same stem and limbs
+
+
 def numbers(way: str, own: dict | None = None):
     """The way's numbers with a plant's own ones put in."""
     if way not in WAYS:

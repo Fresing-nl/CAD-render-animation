@@ -2974,7 +2974,11 @@ def _setup_animation(scene, job: dict, progress) -> dict:
         anim_part = ""
     else:
         anim_part = "_" + render._safe(anim.name)
-    return {"anim": anim, "frames": info["frames"], "quality": quality, "size": size, "device": device,
+    from . import close_up                       # task 0918: what stands close to the camera, shot by shot of the whole film
+    close = close_up.Film(scene, anim, info["frames"], (size.width, size.height))
+    if close.shots and any(close.plans):
+        print(f"Close-up: {close.words()} ({close.seconds:.1f} s)", flush=True)
+    return {"anim": anim, "frames": info["frames"], "quality": quality, "size": size, "device": device, "close": close,
             "composite": composite, "color": tuple(render.linear_to_srgb(c) for c in s.background_color[:3]),
             "name": f"{stem}{anim_part}_{size.width}x{size.height}_{quality}"}
 
@@ -3013,6 +3017,7 @@ def _render_frame(scene, setup: dict, f: int, final: str, say=None) -> tuple[flo
     """Render frame ``f`` to ``final``. Returns (seconds rendering, seconds saving). ``say(part)``: ``_Watch``."""
     r = scene.render
     t0 = time.time()
+    setup["close"].at(f)
     scene.frame_set(f)
     target = final[:-4] + ".tmp.png"          # a frame cut off by "Stop now" never looks finished
     part = final[:-4] + ".part.png"

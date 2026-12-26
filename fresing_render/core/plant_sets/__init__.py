@@ -163,6 +163,22 @@ def shape(name: str, variant: int = 0, lod: str = "DETAILED") -> P.MeshBuf:
     return W.grow(p.way, p.grow, _seed(p.id, int(variant)), lod)
 
 
+def has_close(name: str) -> bool:
+    """Has this plant a Close-up shape (task 0918)?"""
+    p = plants().get(name)
+    return name in W.CLOSE or p is not None and p.way in W.CLOSE
+
+
+def close(name: str, variant: int = 0) -> P.MeshBuf:
+    """The Close-up shape of a plant's shape ``variant``: ``plant_ways.CLOSE``, asked with the same numbers and the same
+    seed as its other versions, so it is the same plant."""
+    p = plants().get(name)
+    if p is None:                                                 # one of ``core/scatter.KINDS``: its own number is the seed
+        return W.CLOSE[name](None, int(variant))
+    fn = W.CLOSE.get(p.id) or W.CLOSE[p.way]
+    return fn(p.grow if p.way == "dutch" else W.numbers(p.way, p.grow), _seed(p.id, int(variant)))
+
+
 def _seed(name: str, variant: int) -> int:
     """A shape's own seed: from the plant's name (letters only – the same on any PC) and the shape's number."""
     n = 7

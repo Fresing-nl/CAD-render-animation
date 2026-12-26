@@ -1230,6 +1230,8 @@ def _end_job() -> None:
     after = _JOB.get("after")
     _remove_render_handlers()
     _JOB.clear()
+    from . import close_up
+    close_up.drop()                                      # task 0918: the forms made for this picture
     if after is not None:
         try:
             after()
