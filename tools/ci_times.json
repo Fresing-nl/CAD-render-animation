@@ -959,7 +959,7 @@
   "tests/test_shore.py": 59.3,
   "tests/test_video_file.py": 0.4,
   "tests/test_camera_moves.py": 4.0,
-  "tests/test_machine_frame.py": 200.0,
+  "tests/test_machine_frame.py": 400.0,
   "tests/test_machine_joints.py": 95.0,
   "tests/test_machine_joints_tester.py": 15.0,
   "tests/test_machine_note.py": 15.0,
@@ -1306,7 +1306,12 @@
   "tests/test_ci_precheck_0909_breaker.py": 30.3,
   "tests/test_ci_precheck_0909.py": 9.0,
   "tests/test_merge_train_breaker_0912.py": 41.1,
-  "tests/test_ship_frame.py": 400.0
+  "tests/test_ship_frame.py": 400.0,
+  "tests/test_machine_trucks.py": 700.0,
+  "tests/test_machine_trucks_special.py": 500.0,
+  "tests/test_machine_trucks_small.py": 1150.0,
+  "tests/test_machine_trucks_big.py": 2600.0,
+  "tests/test_machine_looks.py": 130.0
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
