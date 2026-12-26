@@ -20,14 +20,8 @@ task 0880a · claude/festive-wright-2sq5mi · 4ac686b065d96e011323373b6dd26a3c4e
 task 0856e · claude/gracious-cerf-kczixn · 119013771bba8547eb533a546faeb3d60c19c4f1 · run 51891624280 · queued 26 Dec 05:24
 task 0803c · claude/sweet-brown-1tu4xw · 92435406510bdc266f808111291da991da45ca9b · run 51893631144 · queued 26 Dec 05:44
 
-## On the train
-
-train 0.2.684 · train/0.2.684 · 8bb96cf8e8a154b7fe2b1c0ffa15efc8688ffdb3 · tasks 0883a · started 26 Dec 04:59 · re-runs 1
-task 0883a · claude/gracious-mccarthy-qlbccp · f1296c5edaae5b9896567fcd2e91ed3a30745ffb · run 51809257946 · queued 26 Dec 02:04
-
 ## Left the train
 
-- 25 Dec 17:47 task 0880a sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
 - 25 Dec 17:47 task 0856e sent back: a conflict with main in docs/guide/030-learn.md, fresing_render/blender/tour_sets/crane.py, fresing_render/blender/ui_motion.py – merge main into your branch, push, queue again
 - 25 Dec 18:20 train 0.2.673 (tasks 0639c, 0859c, 0859g, 0873a) red in run 51817468240 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field): looks like main or the test, not the tasks (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field failed with task(s) 0852g, 0856b, 0857e, 0859b, 0859d, 0859e on board too) – tasks 0639c, 0859c, 0859g, 0873a wait again in front
 - 25 Dec 18:51 train 0.2.673 (tasks 0639c, 0859c, 0859g, 0873a, 0862b, 0859h) red in run 51821683965 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 3
@@ -57,3 +51,4 @@ task 0883a · claude/gracious-mccarthy-qlbccp · f1296c5edaae5b9896567fcd2e91ed3
 - 26 Dec 03:41 train 0.2.683 landed on main: tasks 0835k, 0909 (b9109f4)
 - 26 Dec 04:41 train no version landed on main: tasks 0904a (efc58b8)
 - 26 Dec 04:56 task 0854c sent back: the lists every task writes again: tests/data/steps_0585g/dump.json.gz: crane / A film from saved scenes / step 2 (CAMERA): step box lost the row "[\"L/box/row\", \"menu\", [\"FRESING_MT_ready_made\"], {\"icon\": \"CAMERA_DATA\", \"t…; tests/data/steps_0585g/dump.json.gz: crane / A film from saved scenes / step 2 (CAMERA): step box has a row nobody's change explains: "[\"L/box/row\", \"popover\", [\"FRESING_PT_camera_tiles\"], {\"icon\": \"CAMERA_DATA\"…
+- 26 Dec 05:44 task 0883a sent back: train 0.2.684 (tasks 0883a) red in run 51893853399 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, Linux - test suite 72 stopped at its 15 minutes twice) – fix, push, wait for green, queue again
