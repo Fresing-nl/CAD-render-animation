@@ -16,8 +16,8 @@ from ..machine_frame import Mount, Plan, Shape
 from ._kit import Bench, math
 
 LOOK = "forklift_35"
-MOST = {"body": (42000, 9300, 1200), "weight": (48000, 12800, 600), "cab": (36500, 13100, 1400), "wheel": (5700, 1560, 110), "lamp": (1700, 580, 60),
-        "forks": (5400, 2000, 100), "mast": (9900, 2350, 280), "carriage": (7700, 1800, 100)}     # one casting with long lights on it: what the check for smooth surfaces needs
+MOST = {"body": (41000, 9300, 1200), "weight": (50000, 12800, 600), "cab": (35000, 13100, 1400), "wheel": (5700, 1560, 110), "lamp": (1500, 580, 60),
+        "forks": (5400, 2000, 100), "mast": (9900, 2350, 280), "carriage": (7000, 1800, 100)}     # one casting with long lights on it: what the check for smooth surfaces needs
 FLOOR = {"close": 160, "near": 60, "light": 40}
 WB, FACE, REAR, WIDE, TOP, DECK = 2.03, .512, -2.539, 1.446, 2.414, 1.262            # as drawn
 
