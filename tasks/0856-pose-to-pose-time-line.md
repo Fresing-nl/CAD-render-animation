@@ -289,6 +289,7 @@ four – Build stopped on a Vessel at work step. Both fixed, two new tests (40 n
 thing; one of them could read the other.
 Two `[full run]`s this time: 51885352154 was red on one check only, the number of jobs (179, one over the rule; `main` alone stood
 at 178). `TARGET_MIN` 6.5 → 7.0 as the lead's note and 0908a's branch have it, the same lines: 162 jobs, the same planned length.
+The second, 51891624280, is green at the first try (44 min, GitHub was short of machines).
 (`CLAUDE.md` section 5 still says 6.5: left to the lead, that file sends tasks back.)
 
 ---
