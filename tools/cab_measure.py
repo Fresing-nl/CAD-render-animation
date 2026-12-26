@@ -202,7 +202,7 @@ STEPS = {                                                                       
         ("Grille bars behind their frame", "10 – 30 (photograph)", lambda m, r: edge(m, "GRILLE FRAME", 0, "max") - edge(m, "GRILLE BAR", 0, "max") + .010),
         ("Cooler behind the grille", "80 or more (rule)", lambda m, r: edge(m, "GRILLE BAR", 0, "max") - edge(m, "COOLER TUBE", 0, "max")),
         ("Wing before the bonnet's side", "200 or more (photograph)", lambda m, r: r.side(.18, 1.40, "WING") - r.side(.18, 1.55, "BONNET SIDE")),
-        ("Lamp glass to reflector", "50 or more (rule)", lambda m, r: r.front(.95, 1.17, "HEAD LAMP COVER") - r.front(.95, 1.17, "HEAD LAMP", "HEAD LAMP REFLECTOR", "HEAD LAMP MASK")),
+        ("Lamp glass to reflector", "50 or more (rule)", lambda m, r: r.front(.95, 1.10, "HEAD LAMP COVER") - r.front(.95, 1.10, "HEAD LAMP", "HEAD LAMP REFLECTOR", "HEAD LAMP BOWL", "HEAD LAMP MASK")),
         ("Pane behind the door's skin", "8 – 25 (photograph)", lambda m, r: r.side(-.85, 1.965, "CAB DOOR") - r.side(-.85, 2.020, "DOOR GLASS")),
         ("Rain gutter before the side", "20 – 40 (photograph)", lambda m, r: edge(m, "ROOF GUTTER", 1, "max", (0, -1.2, .2)) - r.side(-1.2, 2.40, "CAB", "CAB DOOR")),
         ("Drip shade before the screen", "60 or more (photograph)", lambda m, r: edge(m, "SUN VISOR", 0, "max") - r.front(.3, 2.30, "WINDSCREEN")),

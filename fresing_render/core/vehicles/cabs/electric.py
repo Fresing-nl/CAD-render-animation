@@ -37,7 +37,7 @@ ROWS = {
     "low_entry": Row(-.836, 2.966, LOW_ROOF, LOW_OVER, .497, -.272),
 }
 HATCH = [(1.170, 1.350), (1.30, 1.357), (1.5, 1.353), (1.62, 1.345), (1.690, 1.334)]
-CORE = [(.24, 1.02), (1.0, 1.05), (1.10, 1.12), (1.16, 1.235), (1.5, 1.255), (1.62, 1.262), (1.68, 1.285), (1.72, 1.315), (1.76, 1.324), (1.80, 1.318), (1.832, 1.309), (2.2, 1.256), (2.653, 1.187)]
+CORE = [(.24, 1.02), (1.0, 1.05), (1.10, 1.12), (1.16, 1.235), (1.5, 1.255), (1.62, 1.262), (1.68, 1.285), (1.72, 1.315), (1.76, 1.324), (1.80, 1.3128), (1.832, 1.309), (1.952, 1.2936), (2.072, 1.2774), (2.192, 1.2603), (2.312, 1.2424), (2.432, 1.2237), (2.542, 1.2058), (2.653, 1.1871)]                                    # from 1.832 the screen: one even bend
 # the lower part: for the three that stand over the wheel, and for the one one steps into ahead of it (as they stand, not moved)
 BUMPER = {False: [(.33, 1.27), (.40, 1.335), (.46, 1.358), (.60, 1.363), (.85, 1.361), (1.02, 1.352), (1.140, 1.338)],
           True: [(.30, 1.80), (.345, 1.945), (.38, 1.969), (.45, 1.969), (.50, 1.930), (.56, 1.902), (.70, 1.893), (.874, 1.880)]}
@@ -81,7 +81,7 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="camera"
     s.room("FRAME ROOM", cutter(rect(-.60, .1, .60, UNDER, .03, 3), FRONT, -1.2, 1.30 + dx))          # room for rails and drive unit
     front(c, B, low, F)
     # ---- the screen and the windows
-    screen = sym(rounded([(0, 1.830), (.72, 1.834), (1.06, 1.852), (1.166, 1.862), (1.112, 2.655), (0, 2.655)], [0, .4, .3, .030, .045, 0], 6))
+    screen = sym(rounded([(0, 1.830), (.72, 1.834), (1.06, 1.852), (1.169, 1.862), (1.114, 2.655), (0, 2.655)], [0, .4, .3, .030, .045, 0], 6))
     s.pane("WINDSCREEN", F(screen), "front", .038, lift=-.010)
     glass = rounded([(.055, 1.890), (.62, 1.745), (.985, 1.700), (1.000, 1.95), (.952, 2.300), (.895, 2.440), (.70, 2.520), (.055, 2.556)], [.05, .5, .05, .4, .15, .10, .25, .05], 6)
     s.pane("DOOR GLASS", S(glass), "side", .032, lift=-.014)
@@ -148,7 +148,7 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="camera"
         c.deflectors(s, UNDER - .02, top - .12, reach)
     c.back_wall(s, tunnel=(.46, .26))
     if long:
-        c.suspension(s, zf=.985, x0=max(B.rear + .12, -.735) if not low else -.250, front=1.30 if low else .80, y=None if not low else .495, wall=None if not low else -.14)
+        c.suspension(s, zf=.985, x0=max(B.rear + .12, -.735) if not low else -.212, front=1.30 if low else .80, y=None if not low else .488, wall=None if not low else -.14)
     else:                                                                           # the day cab ends over the wheel
         c.suspension(s, zf=.985, x0=min(B.rear - .10, -.44), front=.80, y=.495, wall=B.rear)
     c.inside(s, 1.225 if not low else 1.075, 1.600 + dz, .88 + dx, seats=(max(B.rear + .58, .16) if not low else .62, .60), wheel=.66 + dx, bunk=long and not low, curtain=long and not low, low=1.60 + dz, split_z=1.72 + dz,

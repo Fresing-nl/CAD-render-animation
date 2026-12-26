@@ -40,7 +40,7 @@ def bonnet(size) -> Tapered:
     return Tapered(
         front=[(.86, 1.232 + d), (1.2, 1.245 + d), (1.60, 1.236 + d), (1.72, 1.215 + d), (1.84, 1.170 + d)],
         roof=[(x(-.60), 1.838), (x(-.40), 1.828), (0, 1.812), (x(.5), 1.790), (x(.9), 1.765), (x(1.1), 1.745), (x(1.4), 1.70)],
-        half=[(x(-.60), .815), (x(-.40), .797), (x(-.24), .772), (x(.2), .690), (x(.7), .545), (x(1.0), .455), (x(1.12), .430), (x(1.4), .38)],
+        half=[(x(-0.6), 0.8005), (x(-0.4), 0.7942), (x(-0.2), 0.771), (x(0.0), 0.7343), (x(0.2), 0.6871), (x(0.4), 0.6328), (x(0.6), 0.5745), (x(0.8), 0.5154), (x(1.0), 0.4588), (x(1.2), 0.4078), (x(1.4), 0.3657)],                             # one even bend
         tuck=[(.86, .985), (1.2, 1.0), (1.62, 1.0), (1.75, .985), (1.85, .97)], bow=[(.86, .16), (1.9, .20)], corner=[(.86, .060), (1.9, .060)],
         back=[(.86, -.40), (1.9, -.40)], low=.86, rt=.105, rb=.02, rl=.012, crown=.100, core=.25, block=True, inset=.11)
 
@@ -116,7 +116,7 @@ def make(size="day", level="close", split=False, open_doors=(), length="long", m
             c.links.append(Link(name, "bellows", (x, k * .485, .990), (x, k * .485, UNDER - .010), .044))
     for k in (1, -1):                                                                 # the cab's own bearers, from front to back
         c.out.append(rbox("CAB SILL", "chassis", (-.52 - rear - .10, .05, .06), ((-.52 + rear + .10) / 2, k * .485, UNDER + .045), .008, 1))
-    c.fixed.append(rbox("SCUTTLE WALL", "dark", (.012, 1.40, .42), (-.44, 0, .845), .003, 0))
+    c.fixed.append(rbox("SCUTTLE WALL", "dark", (.012, 1.06, .42), (-.47, 0, .845), .003, 0))
     hood(c, length), fenders(c, length), bumper(c, length), steps(c, rear)
     # ---- what other parts are put on
     P, N = on_line(s.S, [(-.86, 0, 9), (rear + .42, 0, 9)], (0, 0, -1), 0)
@@ -223,7 +223,8 @@ def round_head(c, at, r, dipped, main, small, name="HEAD LAMP"):
     seen = lambda p: facing(p, 1).moved(t=at)                                            # noqa: E731
     L = [revolve(name + " RING", "chrome", [(r - .012, .006), (r - .004, .016), (r + .008, .018), (r + .018, .008), (r + .020, -.010), (r + .010, -.040), (r - .012, -.040)], n, "x", 50, closed=True).moved(t=at)]
     q = np.linspace(0, 1, 8)
-    L.append(tagged(seen(revolve(name + " REFLECTOR", "reflector", [((r - .010) * s, -.082 * (1 - s * s)) for s in q], n, "x", 60)), dipped, "face"))
+    L.append(tagged(seen(revolve(name + " BOWL", "reflector", [((r - .010) * s, -.082 * (1 - s * s)) for s in q], n, "x", 60)), dipped, "reflector"))
+    L.append(tagged(seen(revolve(name + " SOURCE", "white_lamp", [(.031, -.046), (.038, -.050), (.038, -.075)], 18, "x", 50)), dipped, "source"))      # the light round the cap
     L.append(tagged(seen(revolve(name + " LENS", "lens_glass", [(.030 * np.sin(a), -.052 + .022 * np.cos(a)) for a in np.linspace(0, np.pi / 2, 6)] + [(.030, -.075)], 18, "x", 50)), main, "face"))
     L.append(tagged(seen(revolve(name + " LINE", "lens_white", [(0, .012), (.007, .009), (.012, 0), (.012, -.030)], 12, "x", 50)).moved(t=(-.034, 0, -.066)), small, "face"))      # the small lamp in the foot of its bowl
     R = r - .010
