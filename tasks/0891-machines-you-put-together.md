@@ -134,6 +134,32 @@ For each number: opened at the maker's (link), from a search only, or an estimat
 6. **Into the frame:** merge 0891a's branch (`claude/busy-hawking-o7mpj7`, or 0891h's when that is green); the forklift's pieces as modules by `MACHINE-API.md`, same `id`s. A test keeps the check's numbers.
 7. **Land the forklift alone:** `[full run]` green → report, queue when 0891a is on `main`. **Then** the telehandler, checked the same way before he sees it; it stops for his OK.
 
+## Report 0891b, part 1 and 2: the diesel forklift (26 Dec 2026)
+
+**What there is.** The 3.5 t diesel forklift with closed cab, drawn after a real one (Linde H35, own colour, name, badge, fins and lamps), with a smooth back; a check for smooth surfaces; the forklift as pieces of 0891a's frame.
+Page: `tasks/0891_page/b/index.html`. `offered=False`: **nothing shows in the app yet**, so no version, no What's new, no tour stop, no PC-check line, no guide text.
+
+- **The check, `tools/smooth_check.py`:** a list of places with size and piece, striped lights from all sides, a map grey with red. It finds nothing on a true cylinder, ball and ring, and it found the places the lead had named. The forklift at Close-up went from **439 places to 63**, small ones on dark parts and edges; Normal has 135. `tests/test_forklift_35.py` keeps these numbers.
+- **The cause of the bumps** was as the lead read it: the outline was made of flats of 9°, and every flat showed. The back is now one long curve whose bend changes evenly, one shoulder, one line over the fins, one wheel arch.
+- **Measured against the data sheet:** sizes within 5 mm, but the raised mast 52 mm lower. Outlines, largest distance: guard 14.6 mm, door 17.4, back of the counterweight 17.0, wheel arch 13.2, from above 17.9 (20 allowed). Windscreen 24 – 30 mm narrower (30 allowed).
+- **Triangles:** Close-up 195,522 (200,000 allowed), Normal 56,935 (60,000), Traffic under 6,000.
+- **In the frame:** `machine_parts/forklift_35.py`; other masts, a roof guard or half cab, gas or electric fit on it. How: `tasks/layout/0891b.md`.
+- **Two notes on `main`:** `tasks/0891/MACHINE-WAY.md` (how to draw a machine after a real one) and `tasks/0885/SMOOTH.md` (how to use the check).
+
+**Tested here (4-core web machine):** 664 tests of the vehicles, the frame and the check. **On GitHub:** full run 51878765167 green.
+
+**The independent check:** a subagent that had not built it looked at the third round and named ten faults (hoses ending in the air, torn mirrors, tyres like gear wheels …). All ten were mended; it has not looked again.
+
+**Left open**
+- The raised mast ends 52 mm lower than on the sheet; the sheet does not say where that comes from.
+- Axles are the frame's plain ones; rear lamps and beacon sit a few cm from the drawing.
+- `tests/test_library_keep.py::test_mine_has_the_two_folders` can fail by chance on a slow runner: `core/locations.Reach.state` waits only 50 ms for its helper thread. Not from this task and not changed here; a small task for the Library lane.
+- **The telehandler** (points 1 – 5 of the brief's second half) goes on as **0891b2** on the same branch and stops for the owner's OK.
+
+**Runs:** one full run. Its first go had one chance failure (above) and three pieces that GitHub stopped at 15 minutes while they were still fetching the code, before any test; the four were run again and passed. One earlier push with `[full run]` started nothing, because it changed only the task list.
+**Model:** Opus · High – right for the shapes; most time went into comparing with the real one and into the check.
+
+
 # 0891c – g – All the kinds
 
 **Who:** one worker each · **Status:** his OK on b's forklift is there (25 Dec); start when b's part 2 has put `MACHINE-WAY.md` and `tasks/0885/SMOOTH.md` on `main` (d also after his OK on the telehandler), from b's branch · **every kind passes the smooth check before he sees it** · **Area:** own files in `machine_kinds/` and `machine_parts/`; `machine_kit.py` only by additions at the end
