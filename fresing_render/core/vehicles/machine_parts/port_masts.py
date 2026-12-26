@@ -50,7 +50,7 @@ class Look:
 
 
 EMPTY = Look(.33, .115, .030, .046, .83, .30, .022, .45, .072, .082, (-.34, 3.35), .23, .028, .112, .30, 1.21, (.050, .046, .0508), (.24, .15))
-LADEN = Look(.42, .150, .042, .060, .73, .39, .024, .55, .092, .125, (-.26, 1.98), .24, .036, .150, .35, 1.88, (.085, .060, .0635), (.34, .22))
+LADEN = Look(.42, .150, .042, .060, .73, .39, .024, .55, .092, .125, (-.27, 2.52), .24, .036, .150, .35, 1.88, (.085, .060, .0635), (.34, .22))
 LOOKS = {"e": EMPTY, "l": LADEN}
 
 
@@ -64,13 +64,24 @@ def cyl_at(q: Look) -> tuple:
 
 
 def tilt_y(q: Look) -> float:
-    return q.y - .012 - q.plate - .012 - q.tilt_r * .9
+    """The tilt cylinders: between the bracket plates; the heavy ones outside, behind the lift cylinders, clear of the engine's hood."""
+    return q.y - .004 - q.plate - .008 - q.tilt_r * .9 if q is EMPTY else q.y + .010 + q.tilt_r
+
+
+def carriage_back(q: Look) -> float:
+    """How far to the rear the carriage's side plates reach in the inner rails, from the outer ones' back."""
+    return q.back2 + q.deep2 / 2 - .042
+
+
+def pipe_low(q: Look) -> float:
+    """Where the pipes up the mast begin, over the axle."""
+    return 1.0 if q is EMPTY else 1.20
 
 
 def lobes(q: Look, L: float) -> list:
     """[(z over the rails' foot, which kind)]: the noses of the bracket plate, one at the tilt cylinder's ear."""
     e = q.ear[1] - FOOT
-    top, low = L - .62, .62
+    top, low = L - .62, 1.0 if q is EMPTY else 1.15
     up = max(1, round((top - e) / (1.42 if q is EMPTY else 1.55)))
     dn = max(1, round((e - low) / 1.35))
     return [*(low + (e - low) * k / dn for k in range(dn)), e, *(e + (top - e) * (k + 1) / up for k in range(up))]
@@ -161,7 +172,7 @@ def d_outer(v):
     """The rails, the beams across behind the inner section, the pipes. ``bracket`` = what stands at its sides."""
     q, L = LOOKS[v.sizes[0]], v.sizes[1]
     h = outer_long(L)
-    yb = q.y - .012 - q.plate
+    yb = q.y - (.004 if q is EMPTY else .012) - q.plate
     e = q.ear[1] - FOOT
     Z = lobes(q, L)
     ps = rails(q, h, q.y, q.deep, 0.0, .010)
@@ -180,9 +191,9 @@ def d_outer(v):
     ps.append(slab("MAST FOOT PLATE", q.mat, rounded([(-y, .0), (y, .0), (y, .62), (-y, .62)], .0, 1), FRONT, -.030, -.008, pick(.003, 0, 0), seg=1))
     ps += beam("MAST BEAM", q, -.12, -.006, .055, .11, y)
     # the pipes up the middle to where the hoses begin, their clamps
-    zh = h * .60
+    zh, zp = h * .60, pipe_low(q) - FOOT
     for k in (-1.5, -.5, .5, 1.5):
-        ps += [tube("PIPE", "blackpaint", [(-.165, k * .045, .30), (-.165, k * .045, zh)], .011, pick(8, 5, 3))] + few(tube("PIPE NUT", "zinc", [(-.165, k * .045, z), (-.165, k * .045, z + .028)], .017, 6) for z in (.30, zh - .028))
+        ps += [tube("PIPE", "blackpaint", [(-.165, k * .045, zp), (-.165, k * .045, zh)], .011, pick(8, 5, 3))] + few(tube("PIPE NUT", "zinc", [(-.165, k * .045, z), (-.165, k * .045, z + .028)], .017, 6) for z in (zp, zh - .028))
     for z in (zb[0][0], zb[1][0], *([zb[2][0]] if q is EMPTY and zb[2][0] < zh else [])):
         ps += few(rbox("PIPE CLAMP", "plastic", (.034, .21, .034), (-.166, 0, z), .004, 1), X.screw((-.184, 0, z), (-1, 0, 0), .010))
     # the chains' anchors on a beam up there
@@ -203,7 +214,7 @@ def d_bracket(v):
     """The left side of the outer section: the plate with its noses, the lift cylinder's clamps and foot, the tilt cylinder's ear, the ear round the front axle."""
     q, L, axle = LOOKS[v.sizes[0]], v.sizes[1], v.sizes[2:]           # axle = (x, z) of the front axle from the rails' foot, how thick it is
     h = outer_long(L)
-    yb = q.y - .012 - q.plate
+    yb = q.y - (.004 if q is EMPTY else .012) - q.plate
     e = q.ear[1] - FOOT
     Z = lobes(q, L)
     m = Model([])
@@ -212,12 +223,17 @@ def d_bracket(v):
     # the bracket plates with their noses
     holes = [[(-q.lobe * .62 + .024 * math.cos(a), z + .05 + .024 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)] for z in Z if abs(z - e) > 1e-6]
     p = slab("MAST PLATE", q.mat, nose_plate(q, L), SIDE, yb, yb + q.plate, pick(.004, 0, 0), seg=1, holes=holes if K.close() else ())
-    ear_in = tilt_y(q) - q.tilt_r * .9 - .012
     r = q.tilt_r
+    ty, half = tilt_y(q), r * .9 + (.008 if q is EMPTY else .012)
     zc, xc = e, q.ear[0]
-    o = rounded([(-.004, zc + r * 2.6), (-.004, zc - r * 3.2), (xc + r * .3, zc - r * 1.25), (xc - r * 1.25, zc - r * 1.0), (xc - r * 1.25, zc + r * 1.0), (xc + r * .3, zc + r * 1.25)], [0, 0, r * .8, r * .95, r * .95, r * .8], pick(7, 3, 1))
-    left = [p, slab("MAST EAR", q.mat, o, SIDE, ear_in - q.plate, ear_in, pick(.004, 0, 0), seg=1)]
-    left += X.boss("MAST EAR", (xc, yb + q.plate + .010, zc), .012, r * 1.05, mat=q.mat) + X.pin("TILT PIN", (xc, (yb + q.plate + ear_in - q.plate) / 2, zc), (yb + 2 * q.plate - ear_in) / 2 + .030, r * .60, keeper=1, turn=70)
+    xa = -.004 if q is EMPTY else -.040
+    o = rounded([(xa, zc + r * 2.6), (xa, zc - r * 3.2), (xc + r * .3, zc - r * 1.25), (xc - r * 1.25, zc - r * 1.0), (xc - r * 1.25, zc + r * 1.0), (xc + r * .3, zc + r * 1.25)], [0, 0, r * .8, r * .95, r * .95, r * .8], pick(7, 3, 1))
+    left = [p, *(slab("MAST EAR", q.mat, o, SIDE, *sorted((ty + u * half, ty + u * (half + q.plate))), pick(.004, 0, 0), seg=1) for u in (BOTH if q is LADEN else (-1,)))]
+    left += X.boss("MAST EAR", (xc, ty + half + q.plate + .010, zc), .012, r * 1.05, mat=q.mat) + X.pin("TILT PIN", (xc, ty, zc), half + q.plate + .030, r * .60, keeper=1, turn=70)
+    if q is LADEN:                                                    # what holds the outer ear: a plate behind the lift cylinder, two shelves
+        out = ty + half + q.plate
+        left += [slab("MAST EAR", q.mat, np.array([(yb + .01, zc - r * 3.2), (out - .06, zc - r * 3.2), (out, zc - r * 2.6), (out, zc + r * 2.6), (yb + .01, zc + r * 2.6)]), FRONT, xa - .024, xa, pick(.004, 0, 0), seg=1)]
+        left += [slab("MAST EAR", q.mat, np.array([(xa, yb + .02), (xa, out - .01), (xc + r * .75, out - .01), (xc + r * .75, yb + .02)][::-1]), TOP, zc + u * r * 2.0 - .010, zc + u * r * 2.0 + .010, 0) for u in BOTH]
     # the plate stands on the rail's outside; its weld
     left += few(tube("WELD", q.mat, [(-.004, yb + q.plate, .35), (-.004, yb + q.plate, h - .3)], .007, 5))
     # clamps round the lift cylinder
@@ -287,7 +303,7 @@ def d_inner(v):
     zt = L
     if not X.near():
         ps.append(rbox("TOP BEAM", q.mat, (x1 - x0, 2 * ytop, .28), ((x0 + x1) / 2, 0, L - .14), 0, 0))
-        ps += [rbox("MAST BEAM", q.mat, (.05, 2 * yi, q.beams[1]), (beam_x(q), 0, z), 0, 0) for z in inner_beams(q, L)[::2]]
+        ps += [rbox("MAST BEAM", q.mat, (.05, 2 * yi, q.beams[1]), (beam_x(q)[0], 0, z), 0, 0) for z in inner_beams(q, L)[::2]]
         m.boxes = [((q.deep2, q.t, L - .3), (q.back2 + q.deep2 / 2, s * (y - q.t / 2), L / 2)) for s in BOTH] + [((x1 - x0, 2 * ytop, .28), ((x0 + x1) / 2, 0, L - .14))]
         return m
     # the top beam: a box under a cap that hangs over the cylinders, its front turned down
@@ -301,9 +317,9 @@ def d_inner(v):
         left.append(slab("LIFT HEAD EAR", q.mat, rounded([(cx - .10, zt - .030), (cx + .10, zt - .030), (cx + q.r * .8, zt - .125 - q.r * .8), (cx - q.r * .8, zt - .125 - q.r * .8)], [0, 0, q.r * .7, q.r * .7], pick(6, 3, 1)), SIDE, *sorted((cy + s * (q.r * .9 + .004), cy + s * (q.r * .9 + .018))), pick(.003, 0, 0), seg=1))
     ps += left + [a.mirrored() for a in left]
     # beams between the rails, thin enough to pass between a chain's two strands
-    xb = beam_x(q)
+    xb, tb = beam_x(q)
     for z in inner_beams(q, L):
-        ps += beam("MAST BEAM", q, xb - .028, xb + .028, z, q.beams[1], yi + .001, lip=.006)
+        ps += beam("MAST BEAM", q, xb - tb, xb + tb, z, q.beams[1], yi + .001, lip=.006)
         ps += gussets(q, xb - .008, xb + .008, z - q.beams[1] / 2, yi, .16 if q is EMPTY else .20, True)
     ps.append(slab("MAST FOOT PLATE", q.mat, np.array([(-yi - .001, .01), (yi + .001, .01), (yi + .001, .42), (-yi - .001, .42)]), FRONT, xb - .012, xb + .006, pick(.003, 0, 0), seg=1))
     # the wheels: two plates hang from the top beam, the wheel between them
@@ -320,8 +336,10 @@ def d_inner(v):
     return m
 
 
-def beam_x(q: Look) -> float:
-    return wheel_x(q) - .030
+def beam_x(q: Look) -> tuple:
+    """The inner beams' middle and half depth: in front of the chains' rear strands, behind the carriage that passes them."""
+    a, b = q.back2 + rear_strand(q) + q.chain[1] / 2 + .005, carriage_back(q) - .008
+    return (a + b) / 2, (b - a) / 2
 
 
 def inner_beams(q: Look, L: float) -> list:
@@ -347,6 +365,7 @@ def wheel(q, x, y, z, w, hoses=False) -> list:
 def d_carriage(v):
     """x = 0 its front face, z = 0 the ground."""
     q = LOOKS[v.sizes[0]]
+    back = carriage_back(q) - q.face
     y, yi = inner_y(q)
     lo, hi, X0 = q.low, q.high, -q.face                               # X0 = the outer rails' back
     xf = X0 + q.deep + .022                                           # clear of the rails
@@ -361,7 +380,7 @@ def d_carriage(v):
     ps, left = [], []
     zs = (lo + rr + .02, hi - rr - .02)
     ys = yi - .030 - .034                                             # the side plates between the rails
-    o = rounded([(xr - .055, zs[0] - .075), (xr + .06, lo), (-.004, lo), (-.004, hi), (xr + .06, hi), (xr - .055, zs[1] + .075), (xr - .055, zs[1] - .10), (xr + .115, zs[1] - .22), (xr + .115, zs[0] + .22), (xr - .055, zs[0] + .10)],
+    o = rounded([(back, zs[0] - .075), (xr + .06, lo), (-.004, lo), (-.004, hi), (xr + .06, hi), (back, zs[1] + .075), (back, zs[1] - .10), (xr + .115, zs[1] - .22), (xr + .115, zs[0] + .22), (back, zs[0] + .10)],
                 [.05, .03, 0, 0, .03, .05, .05, .08, .08, .05], pick(6, 2, 1))
     left.append(slab("CARRIAGE SIDE", q.mat, o, SIDE, ys, ys + .034, pick(.004, 0, 0), seg=1))
     for z in zs:                                                      # rollers in the inner rails
@@ -470,8 +489,8 @@ def rig_of(key):
         za, zb = FOOT + anchor(q, L), chain_low(q)
         ch = {"wide": q.chain[0], "thick": q.chain[1], "long": max(q.chain[2], round((2 * L) / 260, 4))}
 
-        def reeve(i, name, y, zb, rr, shape, more, za=za):
-            lines.append(Line(i, name, "mast", lambda at, p: over(tuple(at("mast", (xw - rr, y, za), "mast")), [(tuple(at("mast_2", (xw, y, zw), "mast")[[0, 2]]), rr, 1)], tuple(at("carriage", (xw + rr, y, zb), "mast"))), shape, more))
+        def reeve(i, name, y, zb, rr, shape, more, za=za, up=.014):
+            lines.append(Line(i, name, "mast", lambda at, p: over(tuple(at("mast", (xw - rr, y, za + up), "mast")), [(tuple(at("mast_2", (xw, y, zw), "mast")[[0, 2]]), rr, 1)], tuple(at("carriage", (xw + rr, y, zb + up), "mast"))), shape, more))
         for s, t in ((1, "l"), (-1, "r")):
             reeve(f"chain_{t}", "Lift chain", s * chain_y(q), zb, r + q.chain[1] / 2, "port_chain", ch)
         zh = FOOT + outer_long(L) * .60
@@ -479,7 +498,7 @@ def rig_of(key):
             y = (k - 1.5) * .025
             reeve(f"mast_hose_{k + 1}", "Hose", y, q.high - .30 - .0, r + .002, "hose", {"r": .0095}, min(zh, za))
         for s, t in ((1, "l"), (-1, "r")):
-            lines.append(hose(f"tilt_hose_{t}", "Hose to the mast", base, (base, (x0 - .75, s * .16, .95)), (1, 0, .5), ("mast", (x0 - .165, s * .16, FOOT + .42)), (-1, 0, -.6), .013, 1.10))
+            lines.append(hose(f"tilt_hose_{t}", "Hose to the mast", base, (base, (-.320 - .10 * (v.tyre_r > .7), s * .16, 2 * v.tyre_r - .13)), (1, 0, .2), ("mast", (x0 - .165, s * .16, pipe_low(q) + .06)), (-1, 0, -.4), .013, 1.15))
         back, front = n.get("tilt_back", 6.0), n.get("tilt_front", 3.0)
         g = Rig([Move("lift", "Lifted", 0.0, round(lift, 2), "m", .01, 0.0), Move("tilt", "Mast tilted back", -front, back, "°", .5)], nodes, puts, rams, lines, ("carriage", (v.face, 0.0, 0.0)),
                 [("mast_2", (x0 + .1, 0.0, FOOT + L)), ("mast", (x0, 0.0, FOOT))])

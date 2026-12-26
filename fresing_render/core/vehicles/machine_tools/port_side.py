@@ -22,7 +22,8 @@ OUT = 2.70                              # half the middle beam
 X0, X1 = .090, .350                     # the middle beam
 Z0, Z1 = .255, .915
 POST = .092                             # a post's middle from the box's end
-SHIFT_AT = (-.88, 1.32)                 # the side shift's cylinder: its foot on the hanger, its rod on the beam
+SHIFT_AT = (-.88, 1.32, .145)           # its x too;                # the side shift's cylinder: its foot on the hanger, its rod on the beam
+LONG_X = (.240, .322)                   # the long cylinders beside each other: the left one's x, the right one's
 FAR_END = 1.02                          # how far past the middle the long cylinders begin
 TOPS = {1: 2.545, 2: 3.20}              # the heads' upper end (the sheets: 0.24 and 0.94 m over the locks)
 
@@ -78,9 +79,9 @@ def d_hanger(v):
     # the plate between the ears, the side shift's foot
     ps += [plate_x("HANGER", rounded([(-.462, 1.03), (.462, 1.03), (.462, 1.36), (.30, 1.42), (-.30, 1.42), (-.462, 1.36)], [0, 0, .02, .06, .06, .02], pick(4, 2, 1)), .030, .048), rbox("HANGER BEAM", MAT, (.085, .92, .10), (.054, 0, 1.075), .005, 1)]
     yf = SHIFT_AT[0]
-    ps += [slab("SHIFT EAR", MAT, rounded([(yf - .06, z), (yf + .06, z), (yf + .036, 1.25 + s * .036), (yf - .036, 1.25 + s * .036)], [0, 0, .034, .034], pick(5, 2, 1)), FRONT, x - .007, x + .007, pick(.002, 0, 0), seg=1) for x in (.142, .228) for z, s in ((1.17, 1),)]
-    ps += [slab("SHIFT ARM", MAT, rounded([(-.58, 1.03), (-.58, 1.34), (yf - .06, 1.21), (yf - .06, 1.10)], [0, 0, .03, .03], pick(4, 1, 1)), FRONT, .040, .056, pick(.003, 0, 0), seg=1), rbox("SHIFT ARM", MAT, (.20, .14, .016), (.140, yf, 1.165), .003, 1), slab("SHIFT ARM", MAT, np.array([(.054, 1.09), (.21, 1.158), (.054, 1.158)]), SIDE, yf - .006, yf + .006, 0),
-           tube("SHIFT PIN", "castiron", [(.120, yf, 1.25), (.250, yf, 1.25)], .022, pick(16, 8, 4))]
+    ps += [slab("SHIFT EAR", MAT, rounded([(yf - .06, z), (yf + .06, z), (yf + .036, 1.25 + s * .036), (yf - .036, 1.25 + s * .036)], [0, 0, .034, .034], pick(5, 2, 1)), FRONT, x - .007, x + .007, pick(.002, 0, 0), seg=1) for x in (SHIFT_AT[2] - .043, SHIFT_AT[2] + .043) for z, s in ((1.17, 1),)]
+    ps += [slab("SHIFT ARM", MAT, rounded([(-.58, 1.03), (-.58, 1.34), (yf - .06, 1.21), (yf - .06, 1.10)], [0, 0, .03, .03], pick(4, 1, 1)), FRONT, .040, .056, pick(.003, 0, 0), seg=1), rbox("SHIFT ARM", MAT, (.16, .14, .016), (.122, yf, 1.165), .003, 1), slab("SHIFT ARM", MAT, np.array([(.054, 1.09), (.18, 1.158), (.054, 1.158)]), SIDE, yf - .006, yf + .006, 0),
+           tube("SHIFT PIN", "castiron", [(.080, yf, 1.25), (.196, yf, 1.25)], .022, pick(16, 8, 4))]
     # the arm that holds the energy chain, valves with their hoses
     ps += [slab("CHAIN ARM", MAT, rounded([(.30, 1.20), (.44, 1.20), (.98, 1.60), (1.24, 1.60), (1.24, 1.648), (.94, 1.648), (.30, 1.40)], [0, .05, .10, .01, .01, .10, .05], pick(5, 2, 1)), FRONT, .052, .072, pick(.003, 0, 0), seg=1), rbox("CHAIN ARM", MAT, (.14, .30, .010), (.13, 1.09, 1.643), .002, 1)]
     ps += [rbox("VALVE BLOCK", "castiron", (.07, .36, .10), (.085, -.02, 1.36 + .10), .005, 1), rbox("VALVE BLOCK", "blackpaint", (.05, .40, .02), (.075, -.02, 1.40), .003, 1)]
@@ -131,25 +132,27 @@ def d_middle(v):
     left += few(X.screw((x + a * .018, OUT + y, Z1 + .026), (0, 0, 1), .012) for y in (-.555, -.225) for a in BOTH)
     # rails for the cylinders, and what they stand on
     for yy, z in ((-FAR_END, 1.005),):
-        left += lugs("CYLINDER EAR", .222, yy, z, Z1 - .001, .040, .040)
+        left += lugs("CYLINDER EAR", LONG_X[0], yy, z, Z1 - .001, .040, .040)
     left += [rbox("CABLE TRAY", "blackpaint", (.004, 1.50, .05), (.118, 1.55, Z1 + .020), 0, 0)]
     right = [a.mirrored() for a in left if a.name != "CYLINDER EAR" and not (a.name == "PIN")]
-    right += [a.moved(t=(.088, 0, .0)) for a in (b.mirrored() for b in left if b.name in ("CYLINDER EAR", "PIN"))]
+    right = [a.moved(t=(-.115, 0, 0)) if a.name == "LAMP BRACKET" else a for a in right]        # clear of the cylinder that runs there
+    right += [a.moved(t=(LONG_X[1] - LONG_X[0], 0, 0)) for a in (b.mirrored() for b in left if b.name in ("CYLINDER EAR", "PIN"))]
     ps += left + right
     for y in (.55, 1.65):                                             # saddles that carry the long cylinders
-        for q, xc in ((1, .222), (-1, .310)):
+        for q, xc in ((1, LONG_X[0]), (-1, LONG_X[1])):
             ps += [rbox("CYLINDER SADDLE", MAT, (.055, .05, 1.005 - .035 - Z1 + .004), (xc, q * y, (Z1 + 1.005 - .035) / 2), .002, 1)]
             ps += few(tube("CYLINDER STRAP", "zinc", [(xc - .038, q * y, .965), (xc - .038, q * y, 1.012), (xc - .022, q * y, 1.040), (xc, q * y, 1.046), (xc + .022, q * y, 1.040), (xc + .038, q * y, 1.012), (xc + .038, q * y, .965)], .005, 6))
     # the side shift's rod ends here
     ye = SHIFT_AT[1]
-    ps += [slab("SHIFT EAR", MAT, rounded([(ye - .09, Z1 - .002), (ye + .10, Z1 - .002), (ye + .038, 1.29), (ye - .038, 1.29)], [0, 0, .036, .036], pick(6, 3, 1)), FRONT, x - .007, x + .007, pick(.002, 0, 0), seg=1) for x in (.142, .228)]
-    ps += [tube("SHIFT PIN", "castiron", [(.120, ye, 1.25), (.250, ye, 1.25)], .022, pick(16, 8, 4)), rbox("SHIFT EAR", MAT, (.16, .22, .014), (.185, ye, Z1 + .006), .003, 1), rbox("SHIFT EAR", MAT, (.076, .012, .15), (.185, ye + .055, Z1 + .08), 0, 0)]
+    ps += [slab("SHIFT EAR", MAT, rounded([(ye - .09, Z1 - .002), (ye + .10, Z1 - .002), (ye + .038, 1.29), (ye - .038, 1.29)], [0, 0, .036, .036], pick(6, 3, 1)), FRONT, x - .007, x + .007, pick(.002, 0, 0), seg=1) for x in (SHIFT_AT[2] - .043, SHIFT_AT[2] + .043)]
+    ps += [tube("SHIFT PIN", "castiron", [(.080, ye, 1.25), (.196, ye, 1.25)], .022, pick(16, 8, 4)), rbox("SHIFT EAR", MAT, (.13, .22, .014), (.145, ye, Z1 + .006), .003, 1), rbox("SHIFT EAR", MAT, (.076, .012, .15), (.145, ye + .055, Z1 + .08), 0, 0)]
     # the tray the energy chain lies in
     ps += [rbox("CHAIN TRAY", "blackpaint", (.13, 1.30, .005), (.165, 2.00 - .15, 1.372), .001, 1), *(rbox("CHAIN TRAY", "blackpaint", (.005, 1.30, .05), (.165 + q * .063, 1.85, 1.395), 0, 0) for q in BOTH)]
     ps += [rbox("CHAIN TRAY", "blackpaint", (.05, .05, 1.37 - Z1 + .002), (.165, y, (1.37 + Z1) / 2), .003, 1) for y in (1.58, 2.28)]
     m = Model(ps)
     if K.close():
         for s, i in ((1, "tool.L"), (-1, "tool.R")):
+            x = .300 if s > 0 else .185
             with X.level("near"):
                 K.work_lamp(m, i, (x + .035, s * (OUT - .39), Z1 + .20), (.55, -s * .10, .80), size=(.15, .11, .06), bow=False)
             m.parts.append(rbox("LAMP FOOT", "blackpaint", (.02, .25, .02), (x - .005, s * (OUT - .39), Z1 + .155), .003, 1))
@@ -192,7 +195,7 @@ def d_end(v):
     ps.append(rbox("POST FOOT", MAT, (.008, .13, .12), (x1 - .02, y0, zf), 0, 0))
     ps.append(rbox("BUMPER", "rubber", (.012, .15, .030), (BOX - .008, y0, zf + .052), .003, 1))
     # where the cylinder pushes, and a guard over the hoses
-    xc = .222 if f else .310
+    xc = LONG_X[0] if f else LONG_X[1]
     ps += lugs("CYLINDER EAR", xc, y0 - .235, 1.005, 1.075, .036, .034)
     ps += [rbox("CYLINDER EAR", MAT, (.13, .16, .014), (xc, y0 - .19, 1.072), .003, 1), slab("CYLINDER EAR", MAT, np.array([(y0 - .27, 1.078), (y0 - .105, 1.078), (y0 - .105, 1.25)]), FRONT, xc - .006, xc + .006, pick(.002, 0, 0), seg=1)]
     # warning stripes on its outer side
@@ -278,9 +281,9 @@ def rig_of(n):
                   Node(f"head_{t}", f"Lock head, {t}", f"end_{t}", plus(E, .2, 0, 1.5), "slide", lambda p, _a, s=s: s * p["slope"])]
             f = 1 if s > 0 else 0
             Q += [q("end", (f,), f"end_{t}", E, (1, s)), q("head", (n,), f"head_{t}", E, (1, s))]
-            xc = .222 if f else .310
+            xc = LONG_X[0] if f else LONG_X[1]
             rams.append(Ram(f"long_{t}", f"Spreader's cylinder, {t}", ("spreader", plus(at, xc, -s * FAR_END, 1.005)), (f"end_{t}", plus(E, xc, s * (-POST - .235), 1.005)), .038, (1.0, 0.0, 0.0)))
-        rams.append(Ram("shift", "Side shift cylinder", (base, plus(at, .185, SHIFT_AT[0], 1.25)), ("spreader", plus(at, .185, SHIFT_AT[1], 1.25)), .036, (1.0, 0.0, 0.0)))
+        rams.append(Ram("shift", "Side shift cylinder", (base, plus(at, SHIFT_AT[2], SHIFT_AT[0], 1.25)), ("spreader", plus(at, SHIFT_AT[2], SHIFT_AT[1], 1.25)), .036, (1.0, 0.0, 0.0)))
         # the energy chain: from the hanger's arm round its bend onto the tray of the beam
         z1, z2 = 1.660, 1.400
         r = (z1 - z2) / 2

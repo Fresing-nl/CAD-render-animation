@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 from ..machine_frame import Klass, Machine, Mount, Plan
+from ..machine_parts.port_masts import LADEN, tilt_y
 
 LOW = 2.30                              # the locks with the mast down
 
 
 def n(wheelbase, down, locks, floor, top, tail=1.35, **more):
     return {"wheelbase": wheelbase, "width": 4.16, "top": top, "r1": .81, "w1": .50, "r2": .81, "w2": .50, "rear_half": 1.306, "tail": tail, "floor": floor, "hood": 1.90,
-            "mast_down": down, "mast_lift": round(locks - LOW, 3), "tilt_front": 10.0, "tilt_back": 2.0, "tilt_x": -1.55, "tilt_z": 1.42, "tilt_down": .40, "face": .87, **more}
+            "mast_down": down, "mast_lift": round(locks - LOW, 3), "tilt_front": 10.0, "tilt_back": 2.0, "tilt_x": -2.02, "tilt_z": 1.915, "tilt_down": .195, "tilt_y": round(tilt_y(LADEN), 3), "tilt_r": LADEN.tilt_r, "face": .87, **more}
 
 
 SIZES = (Klass("37", "37 t, 3 high", 37.0, n(5.0, 6.15, 9.50, 1.90, 3.66), 3), Klass("37h", "37 t, 4 high", 37.0, n(5.0, 7.60, 12.40, 1.90, 3.66), 2),

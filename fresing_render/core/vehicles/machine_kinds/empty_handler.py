@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 from ..machine_frame import Klass, Machine, Mount, Plan
+from ..machine_parts.port_masts import EMPTY, tilt_y
 
 LOW = 2.30                              # the locks as it drives
 
 
 def n(wheelbase, width, top, r, w, r2, w2, rear_wide, down, locks, tail, floor, **more):
     return {"wheelbase": wheelbase, "width": width, "top": top, "r1": r, "w1": w, "r2": r2, "w2": w2, "rear_half": round((rear_wide - w2) / 2, 3), "tail": tail, "floor": floor, "hood": 1.75,
-            "mast_down": down, "mast_lift": round(locks - LOW, 3), "tilt_front": 3.0, "tilt_back": 6.0, "tilt_x": -(wheelbase - .80), "tilt_z": 1.45, "tilt_down": .32, "face": .74, **more}
+            "mast_down": down, "mast_lift": round(locks - LOW, 3), "tilt_front": 3.0, "tilt_back": 6.0, "tilt_x": -(wheelbase - 1.08), "tilt_z": round(2 * r + .26, 3), "tilt_down": .16, "tilt_y": round(tilt_y(EMPTY), 3), "tilt_r": EMPTY.tilt_r, "face": .74, **more}
 
 
 SIZES = (Klass("5", "5 high, 8 t", 8.0, n(4.0, 3.50, 3.815, .562, .310, .562, .310, 2.41, 7.468, 13.50, 1.0, 2.15), 3), Klass("6", "6 high, 8 t", 8.0, n(4.0, 3.50, 3.815, .562, .310, .562, .310, 2.41, 8.768, 16.10, 1.0, 2.15), 4),
