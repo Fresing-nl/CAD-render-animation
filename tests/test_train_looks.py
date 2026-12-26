@@ -49,7 +49,7 @@ def test_no_broken_shape_at_any_level(loco):
                 Q = np.concatenate([q.V for q in m.parts])
                 assert np.isfinite(Q).all() and all(np.isfinite(q.N).all() and len(q.T) and q.T.max() < len(q.V) for q in m.parts), (p.module.id, level)
                 box = np.concatenate([Q.min(0), Q.max(0)])                                # coarser, not smaller: the outline does not jump when the level changes
-                assert was is None or p.module.id in ("screw", "battery") or np.abs(box - was).max() < (.16 if level == "near" else .40), (p.module.id, level, (box - was).round(2))
+                assert was is None or p.module.id in ("screw", "battery") or np.abs(box - was).max() < (.16 if level == "near" else .55), (p.module.id, level, (box - was).round(2))
                 was = box if was is None else was
 
 

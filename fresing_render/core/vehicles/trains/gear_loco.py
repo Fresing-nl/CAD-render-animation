@@ -44,7 +44,7 @@ def _wheelset(v):
         ring = [(a0, .080), (a0, .118), (a0 + .008, .124), (a1 - .008, .124), (a1, .118), (a1, .080)]
         s.both(M._revolved("BRAKE DISC", "discrust", [(a, back + b) for a, b in ring[::1 if v.close else 5] or ring], n, 34) if v.close else
                M._revolved("BRAKE DISC", "discrust", [(a0, back + .080), (a0, back + .122), (a1, back + .122), (a1, back + .080)], n, 34))
-        for q, m in (((a0 + a1) / 2, 14),):
+        for q, m in (((a0 + a1) / 2, 22),):
             s.close(M.around([M.slab("DISC BOLT", "wheelpaint", M.arc(0, 0, .0140, 0, 360, 9)[:-1], SIDE, back + .1235, back + .132, .0, both=False).moved(t=(q, 0, 0))], m), both=True)
     s.put(tube("AXLE", "castiron", [(0, -back - .30, 0), (0, -back - .13, 0), (0, back + .13, 0), (0, back + .30, 0)], np.array([.070, .080, .080, .070]), v.pick(20, 12, 6)))
     if v.driven:
@@ -64,8 +64,9 @@ def damper(name, a, b, r, share=.58, mat="bogiegrey"):
     y = np.array([0, 1.0, 0])
     if M.light():
         return [tube(name, mat, [a, b], r, 5)]
-    out = [M.turned(name, mat, [(0, 0), (r * .8, 0), (r, .010), (r, L * share), (r * .9, L * share + .006), (0, L * share + .006)], n).moved(_along(t), a + t * .045),
-           M.turned(name, "castiron" if mat != "castiron" else mat, [(0, 0), (r * .74, 0), (r * .74, L * (1 - share) - .05), (0, L * (1 - share) - .05)], n).moved(_along(t), a + t * (L * share + .02))]
+    e = r * .5                                                   # both barrels end inside the eyes
+    out = [M.turned(name, mat, [(0, 0), (r * .8, 0), (r, .010), (r, L * share), (r * .9, L * share + .006), (0, L * share + .006)], n).moved(_along(t), a + t * e),
+           M.turned(name, "castiron" if mat != "castiron" else mat, [(0, 0), (r * .74, 0), (r * .74, L * (1 - share) - e), (0, L * (1 - share) - e)], n).moved(_along(t), a + t * L * share)]
     for p in (a, b):
         out.append(tube(name + " EYE", mat, [p - y * .030, p + y * .030], r * .86, 12 if M.close() else 7))
         if M.close():
@@ -136,17 +137,21 @@ def _bogie(v):
                     s.both(M.slab("BOGIE FLANGE", B, [(0, -.105), (np.linalg.norm(p1 - p0), -.105), (np.linalg.norm(p1 - p0), .105), (0, .105)], TOP, -.007, .007, .002, seg=1).moved(np.stack([t, [0, 1.0, 0], np.cross(t, [0, 1.0, 0])], 1), p0))
     axle_box(q, v, r, X, y, lo, B)
     dampers(q, v, r, X, y, top, hi, B)
+    s.both(side_dampers(v, y, top, B))
     brakes(q, v, r, X, y, end, hi, B, g)
     for p in q:
         s.put(p, p.mirrored(), p.moved(np.diag([-1., -1, 1])), p.mirrored().moved(np.diag([-1., -1, 1])))
     # ---- across: the middle beam with the pivot, the two end tubes, two motors
-    s.put(M.slab("BOGIE MIDDLE", B, rounded([(-.30, .50), (.30, .50), (.36, .62), (.36, hi - .18), (-.36, hi - .18), (-.36, .62)], .03, 3), SIDE, -y + .08, y - .08, .008))
+    s.put(M.slab("BOGIE MIDDLE", B, rounded([(-.34, .30), (.34, .30), (.40, .44), (.36, hi - .18), (-.36, hi - .18), (-.40, .44)], .03, 3), SIDE, -y + .08, y - .08, .008))
     s.put(revolve("PIVOT", "greased", [(0, .56), (.20, .56), (.20, hi - .10), (.15, hi - .06), (.11, top - .02), (0, top - .02)], v.pick(28, 14, 6), "z"))
     for k in (1, -1):
         s.put(tube("END TUBE", B, [(k * (end - .07), -y, hi - .13), (k * (end - .07), y, hi - .13)], .058, v.pick(16, 9, 5)))
         m = k * X * .54
         s.put(M.turned("MOTOR", "chassis", [(0, -.50), (.27, -.50), (.31, -.46), (.31, .40), (.27, .44), (0, .44)], v.pick(28, 14, 6)).moved(t=(m, 0, r + .04)))
         s.close(*[M.slab("MOTOR RIB", "chassis", M.arc(m, r + .04, .325, 0, 360, 25)[:-1], SIDE, h, h + .016, 0) for h in np.linspace(-.38, .34, 7)])
+        # the gear case that hides the wheel on the axle: its lower half hangs deep between the wheels
+        s.put(M.slab("GEAR CASE", "chassis", rounded([(k * .46, .33), (k * .95, .24), (k * (X + .10), .27), (k * (X + .36), .47), (k * (X + .36), .80), (k * X, .97), (k * .60, .93), (k * .46, .70)], .10, v.pick(5, 3, 1)), SIDE, -.52, -.22, .012),
+              M.slab("MOTOR CASE", "chassis", rounded([(k * .44, .34), (k * 1.02, .34), (k * 1.10, .44), (k * 1.10, .86), (k * .44, .86)], .05, 3), SIDE, -.18, .58, .012))
     s.put(tube("TRACTION ROD", "castiron", [(-.10, 0, .40), (X + .35, 0, .47)], .045, v.pick(12, 7, 4)), M.slab("TRACTION LUG", "castiron", rounded([(-.24, .33), (.10, .33), (.10, .55), (-.24, .55)], .03, 3), SIDE, -.12, .12, .006))
     return s.ready()
 
@@ -161,27 +166,36 @@ def axle_box(q, v, r, X, y, lo, B):
         q += spring("AXLE SPRING", (X + k * .262, y), .083, .0145, r - .038, lo + .012, 4.3)
     q.append(tube("ARM BUSH", B, [(X - .68, y - .085, r - .055), (X - .68, y + .085, r - .055)], .062, v.pick(14, 8, 5)))
     q.append(M.slab("ARM BRACKET", B, rounded([(X - .78, r - .10), (X - .60, r - .10), (X - .52, lo + .06), (X - .80, lo + .06)], .03, 3), SIDE, y + .060, y + .076, .003))
-    q.append(M.turned("AXLE COVER", B, [(0, o + .046), (.055, o + .046), (.066, o + .040), (.070, o + .016), (.118, o + .014), (.124, o + .008), (.124, o - .004), (0, o - .004)], v.pick(28, 14, 6)).moved(t=(X, 0, r)))
+    q.append(M.turned("AXLE COVER", B, [(0, o + .046), (.055, o + .046), (.066, o + .040), (.070, o + .016), (.118, o + .014), (.124, o + .008), (.150, o + .006), (.158, o - .002), (.158, o - .050), (0, o - .050)], v.pick(28, 14, 6)).moved(t=(X, 0, r)))
     if v.close:
         q += M.around([p.moved(t=(.100, o + .013, 0)) for p in M.bolt((0, 0, 0), (0, 1, 0), .013, washer=False)], 6)[:1] and [p.moved(t=(X, 0, r)) for p in M.around([p.moved(t=(.100, o + .013, 0)) for p in M.bolt((0, 0, 0), (0, 1, 0), .013, washer=False)], 6)]
     # the sensor's cable: off the cover, a bow, up to the frame
     q += M.hose([(X + .03, o + .040, r + .030), (X + .10, o + .070, r - .010), (X + .23, o + .080, r - .12), (X + .40, o + .060, r - .06), (X + .46, y + .10, r + .12), (X + .44, y + .095, lo + .08)], .010)
-    q += M.hose([(X - .26, y + .10, lo + .10), (X - .33, o + .06, r + .06), (X - .47, o + .075, r - .17), (X - .60, o + .045, r - .12), (X - .66, y + .095, r + .10)], .013)
+    if v.close:
+        q += M.hose([(X - .26, y + .10, lo + .10), (X - .33, o + .06, r + .06), (X - .47, o + .075, r - .17), (X - .60, o + .045, r - .12), (X - .66, y + .095, r + .10)], .013)
 
 
 def dampers(q, v, r, X, y, top, hi, B):
-    """What calms it: along the side against swinging, upright beside the big springs in the middle, a small one at every axle."""
-    o = y + .205
-    a, b = (.150, o, .765), (X * .635, o, .830)
-    q += damper("YAW DAMPER", a, b, .056, .56)
-    q.append(M.slab("DAMPER BRACKET", B, rounded([(.06, .60), (.24, .60), (.26, .83), (.05, .83)], .03, 3), SIDE, y + .080, y + .096, .004))
-    q.append(M.slab("DAMPER BRACKET", B, rounded([(.08, .69), (.23, .69), (.23, .84), (.08, .84)], .02, 3), SIDE, o + .034, o + .048, .003))
-    q.append(M.slab("DAMPER LINK", B, [(.085, y + .09), (.225, y + .09), (.225, o + .04), (.085, o + .04)], TOP, .690, .704, .002, seg=1))
-    q.append(M.slab("DAMPER HANGER", "chassis", rounded([(b[0] - .085, .755), (b[0] + .060, .755), (b[0] + .095, top + .06), (b[0] - .14, top + .06)], [.03, .03, 0, 0], 3), SIDE, o + .034, o + .050, .004))
-    q.append(M.slab("DAMPER HANGER", "chassis", rounded([(b[0] - .085, .755), (b[0] + .060, .755), (b[0] + .095, top + .06), (b[0] - .14, top + .06)], [.03, .03, 0, 0], 3), SIDE, o - .050, o - .034, .004))
-    q += damper("LIFT DAMPER", (X * .455, y + .135, .60), (X * .455, y + .135, top - .02), .040, .55)
+    """What is the same at all four corners: a small damper at every axle, the big springs under the body."""
     q += damper("AXLE DAMPER", (X + .415, y + .100, r - .03), (X + .415, y + .100, hi - .02), .031, .55)
     q += spring("BODY SPRING", (.185, y - .02), .125, .021, hi - .160, top + .045, 3.6)
+
+
+def side_dampers(v, y, top, B):
+    """In the middle of each side: one upright damper on a foot of its own, and behind it the long thick one against swinging, that ends in an arm hanging from the body."""
+    o = y + .205
+    x = .235
+    out = damper("LIFT DAMPER", (x, o - .02, .640), (x, o - .02, top + .015), .068, .62)
+    foot = rounded([(x - .13, .560), (x + .20, .560), (x + .062, .700), (x - .062, .700)], [.015, .015, .06, .06], 4)
+    out += [M.slab("DAMPER FOOT", B, foot, SIDE, o - .072, o - .056, .003), M.slab("DAMPER FOOT", B, foot, SIDE, o + .016, o + .032, .003), M.slab("DAMPER FOOT", B, [(x - .13, y + .06), (x + .20, y + .06), (x + .20, o + .032), (x - .13, o + .032)], TOP, .560, .578, .003, seg=1)]
+    a, b = (.060, o + .01, .745), (-.760, o + .01, .850)
+    out += damper("YAW DAMPER", a, b, .074, .60)
+    out += [M.slab("DAMPER BRACKET", B, rounded([(-.02, .66), (.150, .66), (.150, .81), (-.02, .81)], .02, 3), SIDE, y + .070, y + .182, .006)]
+    # the arm: it comes down from the body in a bow, forked round the damper's eye
+    arm = rounded([(-1.02, top + .06), (-.60, top + .06), (-.655, 1.00), (-.690, .800), (-.830, .800), (-.850, .93), (-.93, 1.03)], [0, 0, .10, .055, .055, .06, .08], v.pick(5, 3, 1))
+    out += [M.slab("DAMPER ARM", "chassis", arm, SIDE, h, h + .020, .004) for h in (o - .056, o + .056)]
+    out += [M.slab("DAMPER ARM", "chassis", [(-1.0, top + .02), (-.62, top + .02), (-.62, top + .06), (-1.0, top + .06)], SIDE, o - .056, o + .076, .003), M.slab("DAMPER ARM", "chassis", [(-.86, .95), (-.80, .95), (-.80, top + .05), (-.95, top + .05)], SIDE, o - .040, o + .060, .002, seg=1)]
+    return out
 
 
 def brakes(q, v, r, X, y, end, hi, B, g):

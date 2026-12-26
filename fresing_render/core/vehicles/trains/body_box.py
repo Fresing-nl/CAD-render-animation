@@ -18,7 +18,7 @@ DROP = .31                                      # how far the hatches lie below 
 
 def section(w, z):
     """Half of the roof hatch's outline, from its clamped edge up to the middle: (y, z)."""
-    return [(w - .020, z(3.205)), (w - .030, z(3.232)), (w - .330, z(3.500)), (w - .440, z(3.540)), (0, z(3.550))]
+    return [(w - .020, z(3.238)), (w - .030, z(3.262)), (w - .330, z(3.500)), (w - .440, z(3.540)), (0, z(3.550))]
 
 
 @drawn
@@ -58,7 +58,13 @@ def roof(s, v, L, w, z):
                              [.004, .02, .05, .08, 0, .08, .05, .02, .004, 0, 0], v.pick(5, 3, 1))                                               # noqa: E731
     e = v.pick(.007, .005, 0)
     grills = 1.32
-    dent = [half[0], (half[1][0] - .055, half[1][1]), (half[2][0] - .060, half[2][1] - .055), (half[3][0] - .02, half[3][1] - .003), half[4]]
+    h1, h2 = np.array(half[1]), np.array(half[2])                # behind a louvre: a pocket in the slope, the edges above and below as elsewhere
+    along = (h2 - h1) / np.linalg.norm(h2 - h1)
+    deep = np.array([-along[1], along[0]]) * (.055 if along[0] > 0 else -.055)
+    deep = deep if deep[1] < 0 else -deep
+    p0, p1 = h1 + along * .010, h2 - along * .006
+    half7 = [half[0], half[1], tuple(p0), tuple(p0 + deep), tuple(p1 + deep), tuple(p1), half[2], half[3], half[4]]
+    pocket = rounded([*half7, *((-y, h) for y, h in reversed(half7[:-1])), (-half[0][0], half[0][1] - .02), (half[0][0], half[0][1] - .02)], [0] * 7 + [.08, 0, .08] + [0] * 9, v.pick(5, 3, 1))
     plain = ring(half)
     for i, (p, q) in enumerate(zip(cuts[:-1], cuts[1:])):
         p, q = p + .009, q - .009
@@ -71,14 +77,16 @@ def roof(s, v, L, w, z):
                 s.both(slope_plate("ROOF GRILLE", "dark", g0, g1, (y0, z0), (y1, z1), .010, 0))
             continue
         g0, g1 = (q - .14 - grills, q - .14) if side > 0 else (p + .14, p + .14 + grills)
-        s.put(M.slab("ROOF HATCH", "roofgrey", plain, FRONT, p, g0, e), M.slab("ROOF HATCH", "roofgrey", plain, FRONT, g1, q, e), M.slab("ROOF HATCH", "roofgrey", ring(dent), FRONT, g0 - .002, g1 + .002, 0))
+        s.put(M.slab("ROOF HATCH", "roofgrey", plain, FRONT, p, g0, e), M.slab("ROOF HATCH", "roofgrey", plain, FRONT, g1, q, e), M.slab("ROOF HATCH", "roofgrey", pocket, FRONT, g0 - .002, g1 + .002, 0))
         louvre(s, v, half, g0, g1)
     # ---- what clamps them: a flat strip in the gap, a clamp every half foot, its bolt
-    s.both(M.slab("ROOF GAP", "dark", [(w - .07, z(3.165)), (w - .045, z(3.165)), (w - .045, z(3.215)), (w - .07, z(3.215))], FRONT, -L + .02, L - .02, 0))
+    s.both(M.slab("ROOF GAP", "dark", [(w - .15, z(3.150)), (w - .115, z(3.150)), (w - .115, z(3.255)), (w - .15, z(3.255))], FRONT, -L + .02, L - .02, 0),
+           M.slab("ROOF GUTTER", "chassis", [(w - .13, z(3.158)), (w - .020, z(3.158)), (w - .020, z(3.172)), (w - .13, z(3.172))], FRONT, -L + .02, L - .02, 0))
     if v.near:
-        step = v.pick(.165, .33, 1)
+        step = v.pick(.37, .37, 1)
         for x in np.arange(-L + .10, L - .05, step):
-            s.both(M.slab("ROOF CLAMP", "blackpaint", [(w - .06, z(3.172)), (w - .012, z(3.172)), (w - .012, z(3.196)), (w - .024, z(3.212)), (w - .06, z(3.212))], FRONT, x - step * .32, x + step * .32, .002, seg=1))
+            s.both(M.slab("ROOF CLAMP", "roofgrey", [(w - .125, z(3.170)), (w - .014, z(3.170)), (w - .014, z(3.186)), (w - .050, z(3.242)), (w - .125, z(3.242))], FRONT, x - .024, x + .024, .002, seg=1))
+            s.close(M.bolt((x, w - .032, z(3.214)), (0, .8, .6), .013), both=True)
         # ---- on top: two gratings to walk on, eyes to lift the hatches by, cross seams
         for y in (.62, -.62):
             for p, q in zip(cuts[:-1], cuts[1:]):
@@ -122,7 +130,7 @@ def walk(s, v, x0, x1, y, z):
     """A walkway of raised studs on the roof."""
     s.put(M.slab("ROOF WALK", "blackpaint", rect(x0, y - .14, x1, y + .14, .02, 2), TOP, z, z + .006, .001, seg=1))
     if v.close:
-        P = [M.slab("ROOF WALK", "blackpaint", M.arc(0, 0, .009, 0, 360, 7)[:-1], TOP, 0, .005, .0, both=False)]
+        P = [M.slab("ROOF WALK", "blackpaint", M.arc(0, 0, .009, 0, 360, 6)[:-1], TOP, 0, .005, .0, both=False)]
         xs, ys = np.arange(x0 + .05, x1 - .03, .085), np.arange(y - .105, y + .12, .070)
         s.put(*[P[0].moved(t=(q, h, z + .006)) for i, q in enumerate(xs) for h in ys + (.0175 if i % 2 else -.0175)])
 
@@ -153,9 +161,9 @@ def frame(s, v, L, w, a, z):
             s.put([p.moved(R, (sgn * x, sgn * (y + .0005), h)) for p in ps])
     for text, share, high in (("91 84 0905 001-4 NL-FR", .12, .070), ("18,98 M", -.50, .034), ("9,50 M", -.60, .034), ("88 T", -.70, .034), ("P 88 T", .66, .034)):
         put(M.letters(text, high, "white", weight=.13), share * L, 1.115 + a if high > .05 else 1.135 + a)
-    if v.close:                                               # four short lines about power, brakes and wires, as every locomotive has them
-        for i, line in enumerate(("15 KV 16,7 HZ 6400 KW", "25 KV 50 HZ 6400 KW", "R+E 160  P 160  G 100", "REV 0905 26.12.26")):
-            put(M.letters(line, .022, "white", weight=.15), -.335 * L, 1.205 + a - .036 * i)
+    if v.close:                                               # three short lines about power, brakes and wires, as every locomotive has them
+        for i, line in enumerate(("25 KV 6400 KW", "R+E 160", "G 100")):
+            put(M.letters(line, .022, "white", weight=.15), -.335 * L, 1.185 + a - .036 * i)
                                                               # the brake's table: a frame with lines, small plates beside it
         put([M.slab("SIGN", "white", rect(0, 0, .46, .115, .004, 1), M.TOP, 0, .0008, 0, holes=[rect(.008, .008, .10, .107, 0), *[rect(.108 + .087 * i, .008 + .034 * j, .108 + .087 * i + .080, .008 + .034 * j + .028, 0) for i in range(4) for j in range(3)]])],
             -.19 * L, 1.09 + a)

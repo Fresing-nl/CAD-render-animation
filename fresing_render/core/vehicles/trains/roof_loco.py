@@ -38,13 +38,17 @@ def pantograph(v):
     return _pantograph(v)
 
 
+# (the shaft's place, lower arm, upper arm, where the head lies, the frame from … to): a large one lies with its knee over the cab's roof, a small one keeps within its place
+SIZES = {"large": (-.780, 1.90, 2.20, -1.070, -1.55, -.35), "small": (-1.720, 1.40, 1.44, -1.700, -1.82, -.62)}
+
+
 def joints(v):
     """The arm's joints seen from the side, for this height -> (foot, knee, head, foot of the coupling rod, its upper end): (x, z)."""
-    foot, low, long = np.array([-1.720, BASE + .115]), 1.42, 1.62
+    x, low, long, rest = SIZES[v.size][:4]
+    foot = np.array([x, BASE + .115])
     top = BASE + .295 if v.up == "no" else max(v.reach_up - .065, BASE + .33)
-    x = -1.700 if v.up == "no" else None
-    if x is None:                                                 # the head goes straight up over the middle of the frame
-        x = foot[0] + .62
+    x = rest
+    if v.up != "no":                                              # the head goes straight up from where it lies folded
         d = np.array([x, top]) - foot
         D = min(np.linalg.norm(d), low + long - .02)
         d = d / np.linalg.norm(d) * D
@@ -57,7 +61,7 @@ def joints(v):
     b = math.atan2(d[1], d[0])
     if v.up == "no":                                              # folded: both arms lie nearly level, the knee in front
         knee = foot + low * np.array([math.cos(math.radians(4.0)), math.sin(math.radians(4.0))])
-        q = np.array([-1.700, top])
+        q = np.array([x, top])
         head = knee + (q - knee) / np.linalg.norm(q - knee) * long
         return foot, knee, head
     knee = foot + low * np.array([math.cos(b - a), math.sin(b - a)])
@@ -72,20 +76,20 @@ def _pantograph(v):
     P = lambda q, y: (float(q[0]), y, float(q[1]))                                                                      # noqa: E731
     if not v.near:                                               # from further off: the frame, the arms, the head
         bar = lambda name, mat, a, b, r: s.put(tube(name, mat, [a, b], r, 3, caps=False))                                # noqa: E731
-        s.box("PANTO FRAME", red, (-1.82, -.62), (-.43, .43), (BASE, BASE + .07), 0, 0)
-        for x in (-1.75, -.69):
+        s.box("PANTO FRAME", red, SIZES[v.size][4:], (-.43, .43), (BASE, BASE + .07), 0, 0)
+        for x in (SIZES[v.size][4] + .07, SIZES[v.size][5] - .07):
             for y in (.43, -.43):
                 bar("INSULATOR", "porcelain", (x, y, 0), (x, y, BASE), .055)
         bar("LOWER ARM", red, P(foot, 0), P(knee, 0), .055)
+        bar("UPPER ARM", "galv", P(knee, 0), P(head, 0), .035)
         for k in (1, -1):
-            bar("UPPER ARM", red, P(knee, k * .09), P(head, k * .36), .02)
             for dx in (-.19, .19):
                 bar("PANTO HORN", "blackpaint", (head[0] + dx, 0, head[1] + .055), (head[0] + dx * .9, k * w * .93, head[1] - .06), .022)
-        s.boxes.append(((1.6, .9, .10), (-1.0, 0, BASE + .10)))
+        s.boxes.append(((1.2, .9, .10), (sum(SIZES[v.size][4:]) / 2, 0, BASE + .10)))
         s.boxes.append(((.10, 2 * w, .06), (float(head[0]), 0, float(head[1]) + .05)))
         return s.ready()
     # ---- the frame on four insulators
-    x0, x1, wy = -1.82, -.62, .43
+    x0, x1, wy = *SIZES[v.size][4:], .43
     for x in (x0 + .07, x1 - .07):
         for y in (wy, -wy):
             s.put(insulator((x, y, .012), BASE - .012), M.slab("INSULATOR FOOT", "roofgrey", M.arc(x, y, .085, 0, 360, v.pick(20, 10, 5) + 1)[:-1], TOP, 0, .014, .003))
@@ -99,7 +103,7 @@ def _pantograph(v):
     for y in (.26, -.26) if v.near else ():
         s.put(M.slab("SHAFT LUG", red, rounded([(foot[0] - .06, BASE + .055), (foot[0] + .06, BASE + .055), (foot[0] + .038, foot[1] + .045), (foot[0] - .038, foot[1] + .045)], .02, 3), SIDE, y - .012, y + .012, .003))
     d = (knee - foot) / np.linalg.norm(knee - foot)
-    s.put(tube("LOWER ARM", red, [P(foot, 0), P(foot + d * .28, 0), P(knee - d * .10, 0), P(knee, 0)], np.array([.060, .058, .044, .042]), v.pick(18, 9, 5)))
+    s.put(tube("LOWER ARM", red, [P(foot, 0), P(foot + d * .28, 0), P(knee - d * .10, 0), P(knee, 0)], np.array([.068, .066, .054, .050]), v.pick(18, 9, 5)))
     s.put(tube("PANTO KNEE", red, [P(knee, -.115), P(knee, .115)], .034, n + 2))
     rod0, rod1 = foot + [.300, -.030], knee + np.array([d[1], -d[0]]) * .085 + d * .055
     s.put(tube("COUPLING ROD", red, [P(rod0, 0), P(rod1, 0)], .016, n), tube("ROD PIN", "zinc", [P(rod0, -.05), P(rod0, .05)], .014, 8), tube("ROD PIN", "zinc", [P(rod1, -.05), P(rod1, .05)], .014, 8))
@@ -112,32 +116,30 @@ def _pantograph(v):
             s.put(revolve("PANTO BELLOWS", "rubber", ring, v.pick(18, 10, 5), "x").moved(t=(bx, y, foot[1] + .012)))
         s.put(M.slab("BELLOWS PLATE", red, [(-.21, foot[1] - .06), (.21, foot[1] - .06), (.21, foot[1] + .07), (-.21, foot[1] + .07)], FRONT, foot[0] + .160, foot[0] + .172, .003))
         s.put(tube("BELLOWS CABLE", "zinc", [(foot[0] + .33, 0, foot[1] + .012), (foot[0] + .10, 0, foot[1] + .060), (foot[0], 0, foot[1] + .062)], .006, 5))
-    # ---- the upper arm: a frame of two thin tubes that spread towards the head, braced
+    # ---- the upper arm: one drawn tube, thinner towards the head, a cross tube at its end; the thin rod beside it that keeps the head level
     ax = (head - knee) / np.linalg.norm(head - knee)
-    for k in (1, -1):
-        s.put(tube("UPPER ARM", red, [P(knee, k * .085), P(knee + ax * .30, k * .105), P(head - ax * .10, k * .34), P(head, k * .36)], .0165 if v.near else .02, n, spline=v.pick(3, 0, 0)))
-    if v.near:
-        L = np.linalg.norm(head - knee)
-        at = lambda t, k: P(knee + ax * L * t, k * (.095 + .255 * t))                                                    # noqa: E731
-        ts = (.28, .52, .74, .92)
-        for i, t in enumerate(ts):
-            s.put(tube("ARM BRACE", red, [at(t, 1), at(t, -1)], .008, v.pick(8, 5, 4)))
-            if i and v.close:
-                s.put(tube("ARM BRACE", red, [at(ts[i - 1], 1 if i % 2 else -1), at(t, -1 if i % 2 else 1)], .006, 7))
-        s.put(tube("HEAD GUIDE ROD", "galv", [P(knee + [0, .055], .02), P(head + [0, .030], .02)], .0065, v.pick(8, 5, 4)))
+    L = np.linalg.norm(head - knee)
+    s.put(tube("UPPER ARM", "galv", [P(knee, 0), P(knee + ax * L * .10, 0), P(knee + ax * L * .92, 0), P(head, 0)], np.array([.048, .046, .030, .029]), v.pick(18, 9, 5)))
+    s.put(M.slab("ARM GUSSET", "galv", [(-.012, -.20), (.012, -.20), (.012, .20), (-.012, .20)], TOP, -.028, .028, .003, seg=1).moved(t=P(head - ax * .055, 0)))
+    s.put(tube("HEAD GUIDE ROD", "galv", [P(knee + [0, .075], .055), P(head + [0, .045], .045)], .0085, v.pick(8, 5, 4)))
+    if v.close:
+        for t in (.12, .88):
+            s.put(tube("ARM CLAMP", "zinc", [P(knee + ax * L * t, 0), P(knee + ax * L * (t + .012), 0)], .052 - .018 * t, 14))
     s.put(tube("HEAD SHAFT", red, [P(head, -.42), P(head, .42)], .018, n))
     _head(s, v, w, head, n)
     # ---- the cable that carries the current past every joint, the damper, the lock that holds it down
+    s.put(tube("ROOF STRAP", "galv", [(x0 + .05, .30, BASE + .050), (x0 - .05, .30, BASE + .100), ((x0 - 2.0) / 2, .30, BASE + .110), (-2.0, .30, BASE + .058), (-2.06, .30, BASE + .058)], .014, v.pick(9, 6, 4), spline=v.pick(4, 2, 0)))
     if v.close:
         for y in (.055, -.055):
             s.put(tube("PANTO LEAD", "copper", [P(foot + [.02, .05], y), P(foot + [-.07, .10], y * 1.6), P(foot + [-.09, .0], y * 2.6), P(foot + [-.03, -.045], y * 3.2)], .009, 7, spline=4))
             s.put(tube("PANTO LEAD", "copper", [P(knee + [-.07, .045], y * 1.2), P(knee + [.035, .085], y * 1.7), P(knee + [.075, .01], y * 1.8), P(knee + ax * .12, y * 1.7)], .009, 7, spline=4))
-        s.put(tube("PANTO DAMPER", "blackpaint", [(foot[0] + .42, .21, BASE + .085), (foot[0] + .72, .11, BASE + .115)], .020, 10), tube("PANTO DAMPER", "zinc", [(foot[0] + .72, .11, BASE + .115), P(foot + d * .95, .05)], .009, 8))
+        s.put(tube("PANTO DAMPER", "blackpaint", [(foot[0] + .42, .21, BASE + .085), (foot[0] + .72, .11, BASE + .115)], .020, 10), tube("PANTO DAMPER", "zinc", [(foot[0] + .72, .11, BASE + .115), P(foot + d * .95, .05)], .009, 8)) if v.size == "small" else \
+            s.put(tube("PANTO DAMPER", "blackpaint", [(x0 + .06, .21, BASE + .085), (x0 + .40, .20, BASE + .100)], .022, 10), tube("PANTO DAMPER", "zinc", [(x0 + .40, .20, BASE + .100), (foot[0] - .02, .19, foot[1] - .02)], .010, 8))
         s.put(M.slab("DOWN LOCK", red, rounded([(x1 - .12, BASE + .06), (x1 - .02, BASE + .06), (x1 - .04, BASE + .16), (x1 - .10, BASE + .16)], .012, 3), SIDE, -.03, .03, .004))
         for x in (x0 + .07, x1 - .07):
             for y in (wy, -wy):
                 s.put(M.bolt((x, y, BASE + .065), (0, 0, 1), .016))
-    s.boxes.append(((1.6, .9, .10), (-1.0, 0, BASE + .10)))
+    s.boxes.append(((1.2, .9, .10), (sum(SIZES[v.size][4:]) / 2, 0, BASE + .10)))
     s.boxes.append(((.10, 2 * w, .06), (float(head[0]), 0, float(head[1]) + .05)))
     return s.ready()
 
@@ -176,16 +178,26 @@ def _gear(v):
     if not v.near:
         for x in posts[:6]:
             s.put(tube("INSULATOR", "porcelain", [(x, y, 0), (x, y, z)], .055, 3, caps=False))
-        s.put(tube("BUS BAR", "copper", [(-.01, y, z + .022), (-L + .01, y, z + .022)], .022, 3, caps=False))
+        s.put(tube("BUS BAR", "galv", [(-.01, y, z + .022), (-L + .01, y, z + .022)], .022, 3, caps=False))
         if L >= 1.1:
             s.box("SWITCH HEAD", "greypaint", (-L * .36 - .08, -L * .36 + .08), (-.42, .08), (.05, .44), 0, 0)
         s.boxes.append(((L, .10, z), (-L / 2, y, z / 2)))
         return s.ready()
-    for x in posts:                                              # the bus bar on its posts
-        s.put(insulator((x, y, .012), z - .012), M.slab("INSULATOR FOOT", "roofgrey", M.arc(x, y, .080, 0, 360, v.pick(18, 9, 5) + 1)[:-1], TOP, 0, .014, .003))
-        if v.near:
-            s.put(M.slab("BAR CLAMP", "alu", rounded([(x - .035, z - .004), (x + .035, z - .004), (x + .035, z + .046), (x - .035, z + .046)], .010, 2), SIDE, y - .030, y + .030, .003))
-    s.put(tube("BUS BAR", "copper", [(-.01, y, z + .022), (-L + .01, y, z + .022)], .0155, n))
+    lift = [.085 if 0 < i < k - 1 and i % 3 == 1 else 0 for i in range(k)]                      # it steps up over the switch's lead and down again, as real ones do
+    for x, up in zip(posts, lift):                               # the line on its posts
+        s.put(insulator((x, y, .012), z + up - .012, .062 + .012 * bool(up), 6 + bool(up)), M.slab("INSULATOR FOOT", "roofgrey", M.arc(x, y, .080, 0, 360, v.pick(18, 9, 5) + 1)[:-1], TOP, 0, .014, .003),
+              M.slab("BAR CLAMP", "alu", rounded([(x - .035, z + up - .004), (x + .035, z + up - .004), (x + .035, z + up + .046), (x - .035, z + up + .046)], .010, 2), SIDE, y - .030, y + .030, .003))
+    line = [(-.01, y, z + .022)]
+    for i, (x, up) in enumerate(zip(posts, lift)):
+        line += [(x + .10, y, z + up + .022), (x - .10, y, z + up + .022)] if 0 < i < k - 1 else [(x, y, z + up + .022)]
+    s.put(tube("BUS BAR", "galv", [*line, (-L + .01, y, z + .022)], .0165, n))
+    for i in range(1, k - 1, 2):                                 # a woven strap that lets it grow in the sun
+        x, h = posts[i] - .16, z + lift[i] + .022
+        s.close(tube("LINE STRAP", "copper", [(x + .09, y + .012, h + .01), (x + .04, y + .02, h + .055), (x - .06, y + .02, h + .045), (x - .11, y + .012, h - .01)], .009, 7, spline=4))
+    for i, h in enumerate((-.30, -.52) if L >= 3 else ()):        # two horns
+        o = np.array([posts[-2] + .30, h, .115])
+        s.put(revolve("HORN", "blackpaint", [(0, 0), (.020, 0), (.020, .14), (.030, .24 + .06 * i), (.052, .30 + .06 * i), (.082, .335 + .06 * i), (.074, .335 + .06 * i), (.046, .30 + .06 * i), (0, .20)], v.pick(28, 14, 6), "x").moved(np.diag([1., 1., 1.]), o),
+              revolve("HORN BODY", "greypaint", [(0, -.05), (.045, -.05), (.045, .01), (0, .01)], v.pick(20, 10, 6), "x").moved(t=o), M.slab("HORN FOOT", "greypaint", [(o[0] - .03, 0), (o[0] + .14, 0), (o[0] + .11, .10), (o[0] - .02, .10)], SIDE, h - .008, h + .008, .002))
     s.boxes.append(((L, .10, z), (-L / 2, y, z / 2)))
     if L >= 1.1:
         # the main switch: a housing across the roof between two ribbed columns
@@ -215,6 +227,6 @@ def _gear(v):
 LONG = Number("long", "Length", .4, 8.0, .1)
 MODULES = (
     Thing("pantograph", "Pantograph", pantograph, version=2, weight=5, kinds=WIRED, room=lambda v: 2.0, high=lambda v: .70 if v.up == "no" else v.reach_up, most=4, mass=.25, power=25000, gives=("wire",), usual={"reach_up": 1.95},
-          fields=(Field("up", "Raised", (Option("no", "Down"), Option("yes", "Up", 0))), Field("head_wide", "Head", (Option("1.95", "1950 mm"), Option("1.6", "1600 mm"))), Number("reach_up", "Raised: head above the roof", .6, 3.0, .01))),
+          fields=(Field("size", "Size", (Option("small", "Small, within its place"), Option("large", "Large, the knee over the cab's roof"))), Field("up", "Raised", (Option("no", "Down"), Option("yes", "Up", 0))), Field("head_wide", "Head", (Option("1.95", "1950 mm"), Option("1.6", "1600 mm"))), Number("reach_up", "Raised: head above the roof", .6, 3.0, .01))),
     Thing("gear_box", "Main switch and bus bar", gear_box, version=2, weight=3, kinds=WIRED, room=lambda v: v.long, grow="long", likes=2.0, fields=(LONG,), high=lambda v: .46, most=6, mass=.6),
 )

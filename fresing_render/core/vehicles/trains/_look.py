@@ -13,7 +13,7 @@ from ..kit import Model, Part, flats_keep, triangles
 from ..train_frame import BUDGET, LAMPS
 from ._kit import Bench
 
-KEEP = ("GRILLE BLADE", "BADGE", "CONTACT", "PANTO FRAME")                   # thinned last: one sees at once when they bend
+KEEP = ("GRILLE BLADE", "GRILLE FRAME", "BADGE", "CONTACT", "PANTO FRAME", "DOOR GLASS RUBBER FRAME", "WIPER BEARING", "DOOR RAIL", "BUFFER CASE", "BUFFER PLUNGER", "BRAKE DISC", "AXLE COVER", "DAMPER ARM", "DAMPER FOOT", "YAW DAMPER", "LIFT DAMPER")                   # thinned last: one sees at once when they bend
 STEPS = {"close": (.0006, .012), "near": (.0015, .03), "light": (.006, .09)}      # how far a thinned shape may be off, metres: the first try, the last
 LIMITS = BUDGET                                 # triangles of a piece at Close-up, Normal, Traffic
 

@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 from .. import machine_kit as M
-from ..kit import FRONT, SIDE, rounded, tube
+from ..kit import FRONT, SIDE, TOP, rounded, tube
 from ..train_frame import End
 from ._look import LIMITS, Look, drawn
 
@@ -40,15 +40,18 @@ def buffer(s, v, z, X, n):
     ring = rounded([(-w, -h), (w, -h), (w, h), (-w, h)], c, v.pick(5, 3, 2))
     face = lambda y, u: -.026 * ((y / w) ** 2 * .8 + (u / h) ** 2 * .2)                                                # noqa: E731
     fr = [np.array([(face(y * k, u * k), APART + y * k, z + u * k) for y, u in ring]) for k in np.linspace(.12, 1, m)]
-    rim = [np.array([(face(y, u) - d, APART + y * q, z + u * q) for y, u in ring]) for d, q in ((.006, 1.006), (.020, 1.006), (.026, 1.0))]
-    back = [np.array([(-.052 - .010 * (1 - k), APART + y * k, z + u * k) for y, u in ring]) for k in (.92, .30)]
+    rim = [np.array([(face(y, u) - d, APART + y * q, z + u * q) for y, u in ring]) for d, q in ((.006, 1.008), (.034, 1.012), (.056, 1.008), (.064, .99))]
+    back = [np.array([(-.090 - .012 * (1 - k), APART + y * k, z + u * k) for y, u in ring]) for k in (.92, .30)]
     s.both(M.loft("BUFFER HEAD", "castiron", [*fr, *rim, *back]))
     if v.near:                                                    # the greased patch in the middle, shiny from rubbing
-        spot = [np.array([(face(y * k, u * k) + .0012, APART + y * k, z + u * k) for y, u in rounded([(-w * .55, -h * .60), (w * .60, -h * .52), (w * .52, h * .62), (-w * .60, h * .50)], .07, v.pick(5, 3, 2))]) for k in np.linspace(.10, 1, v.pick(6, 3, 2))]
+        t = np.linspace(0, 2 * math.pi, v.pick(60, 30, 12), endpoint=False)
+        rag = .86 + .07 * np.sin(3 * t + .8) + .05 * np.sin(7 * t + 2.1) + .035 * np.sin(13 * t) + .02 * np.sin(23 * t + 1)      # smeared: no straight edge anywhere
+        blot = np.stack([w * .90 * rag * np.sign(np.cos(t)) * np.abs(np.cos(t)) ** .62, h * .90 * rag * np.sign(np.sin(t)) * np.abs(np.sin(t)) ** .62], 1)
+        spot = [np.array([(face(y * k, u * k) + .0010, APART + y * k, z + u * k) for y, u in blot]) for k in np.linspace(.10, 1, v.pick(6, 3, 2))]
         s.both(M.loft("BUFFER GREASE", "greased", spot))
-    prof = [(0, -.05), (.082, -.05), (.094, -.075), (.094, -.20), (0, -.20)]
+    prof = [(0, -.085), (.112, -.085), (.112, -.098), (.098, -.106), (.094, -.112), (.094, -.20), (0, -.20)]
     s.both(M.turned("BUFFER PLUNGER", "castiron", prof[::-1], n).moved(_x(), (0, APART, z)))
-    case = [(0, X), (.150, X), (.150, X + .05), (.136, X + .07), (.130, -.235), (.142, -.222), (.142, -.188), (.130, -.176), (.098, -.176), (.098, -.20), (0, -.20)]
+    case = [(0, X), (.158, X), (.158, X + .055), (.140, X + .075), (.134, X + .11), (.134, -.262), (.146, -.255), (.146, -.240), (.132, -.234), (.142, -.222), (.142, -.188), (.130, -.176), (.098, -.176), (.098, -.20), (0, -.20)]
     s.both(M.turned("BUFFER CASE", "chassis", case, n).moved(_x(), (0, APART, z)))
     for k in range(4 if v.close else 0):                         # ribs from the flange to the casing
         a = math.radians(45 + 90 * k)
@@ -81,7 +84,7 @@ def hook(s, v, z, X):
     ex, ez = X + .150, z - .040                                   # the eye the coupling hangs in
     t1 = np.array([ex + .030, 0, ez - .245])                     # the upper trunnion
     t2 = t1 + [-.018, 0, -.215]                                  # the lower one
-    b1 = t2 + [.020, 0, -.235]                                   # the end of the hanging bow
+    b1 = t2 + [-.128, 0, .170]                                   # the end of the lower bow: hung up on the plate behind, as a coupling not in use has to be
     s.put(tube("COUPLING PIN", "worn", [(ex, -.085, ez), (ex, .085, ez)], .021, n))
     for k in (1, -1):                                             # two links beside the hook down to the screw's nut
         P = [(ex, k * .062, ez + .008), (ex + .012, k * .064, ez - .09), (t1[0], k * .066, t1[2] - .006)]
@@ -100,37 +103,53 @@ def hook(s, v, z, X):
     s.put(M.cast("HANDLE WEIGHT", "castiron", M.ball_box(m + [.020, .135, -.150], m + [.092, .195, -.085], .026), .012) if v.close else tube("HANDLE WEIGHT", "castiron", [m + [.055, .14, -.10], m + [.057, .18, -.14]], .03, 7))
     s.put(tube("COUPLING COLLAR", "castiron", [m - d * .02, m + d * .02], .032, n))
     w = .066                                                      # the bow at the end
-    bow = [(t2[0], w, t2[2]), (t2[0] + .008, w, t2[2] - .10), (b1[0] - .002, w * .96, b1[2] + .055), (b1[0], w * .55, b1[2] + .008), (b1[0], 0, b1[2]), (b1[0], -w * .55, b1[2] + .008), (b1[0] - .002, -w * .96, b1[2] + .055), (t2[0] + .008, -w, t2[2] - .10), (t2[0], -w, t2[2])]
+    g = b1 - t2
+    bow = [t2 + g * f + [0, y * w, 0] for f, y in ((0, 1), (.45, 1), (.78, .96), (.97, .55), (1, 0), (.97, -.55), (.78, -.96), (.45, -1), (0, -1))]
+    s.put(M.slab("PARK HOOK", "castiron", rounded([(X, b1[2] - .10), (X + .035, b1[2] - .075), (X + .062, b1[2] - .045), (X + .062, b1[2] + .020), (X + .046, b1[2] + .020), (X + .040, b1[2] - .030), (X, b1[2] + .010)], .006, 2), SIDE, -.016, .016, .003))
     s.put(tube("COUPLING BOW", "castiron", bow, .0175, n, spline=v.pick(5, 3, 0)))
     for k in (1, -1):
         s.put(tube("SHACKLE EYE", "castiron", [(t2[0], k * w - .016, t2[2]), (t2[0], k * w + .016, t2[2])], .034, n + 2))
 
 
+def _box(at, a, b, r):
+    a, b = np.array(a, float), np.array(b, float)
+    return M.ball_box(at + np.minimum(a, b), at + np.maximum(a, b), r)
+
+
 def pipes(s, v, z, X):
     """The brake's main pipe: on each side a tap with a red handle on a bent pipe, the hose that hangs in a bow, its coupling head hung up on a blind bracket."""
     for k in (1, -1):
-        pipe(s, v, k, k * .315, z - .175, X, "tap_red")
+        pipe(s, v, k, k * .315, z - .175, X, "tap_red", hung=True)
 
 
-def pipe(s, v, k, y, q, X, colour, name="BRAKE"):
-    """One of them. ``k`` = the side its hose swings to, ``y``, ``q`` = where it comes out of the headstock at ``X``."""
+def pipe(s, v, k, y, q, X, colour, name="BRAKE", hung=False):
+    """One of them, ``hung`` with its head up on a holder, else hanging down as it likes. ``k`` = the side its hose swings to, ``y``, ``q`` = where it comes out of the headstock at ``X``."""
     n = v.pick(12, 7, 4)
     if v.near:
         s.put(tube("BRAKE PIPE END", "chassis", [(X - .02, y, q + .045), (X + .060, y, q + .045), (X + .098, y, q + .020)], .0205, n, spline=3))
         c = np.array([X + .112, y, q + .002])
-        s.put(M.cast("BRAKE TAP", colour, M.join(M.ball_box(c - [.034, .030, .036], c + [.034, .030, .036], .022), M.rod(c + [0, 0, .02], c + [0, 0, .062], .016, .003), .012), .010) if v.close else tube("BRAKE TAP", colour, [c - [0, 0, .04], c + [0, 0, .05]], .035, 7))
-        s.put(M.slab("TAP HANDLE", colour, rounded([(c[1] - .012, c[2] + .050), (c[1] + .012, c[2] + .050), (c[1] + k * .014 + .015, c[2] + .185), (c[1] + k * .014 - .015, c[2] + .185)], [.004, .004, .013, .013], 3), FRONT, c[0] - .005, c[0] + .005, .002, seg=1))
+        s.put(M.cast("BRAKE TAP", colour, M.join(M.join(M.ball_box(c - [.046, .040, .046], c + [.044, .040, .044], .024), M.rod(c - [.058, 0, 0], c + [.058, 0, 0], .031, .005), .010), M.rod(c + [0, 0, .02], c + [0, 0, .070], .022, .004), .012), .010) if v.close else tube("BRAKE TAP", colour, [c - [0, 0, .04], c + [0, 0, .05]], .035, 7))
+        s.put(M.slab("TAP HANDLE", colour, rounded([(c[1] - .017, c[2] + .058), (c[1] + .017, c[2] + .058), (c[1] + k * .030 + .017, c[2] + .150), (c[1] + k * .030 - .017, c[2] + .150)], [.004, .004, .015, .015], 3), FRONT, c[0] - .006, c[0] + .006, .002, seg=1))
         e = c + [.040, 0, -.030]
         x1, zz = e[0], e[2]
-        P = [e, (x1 + .055, y, zz - .055), (x1 + .080, y + k * .010, zz - .185), (x1 + .055, y + k * .045, zz - .320), (x1 + .010, y + k * .105, zz - .385), (x1 - .030, y + k * .165, zz - .335), (x1 - .050, y + k * .185, zz - .235)]
+        e = c + [.050, 0, -.030]
+        x1, zz = e[0], e[2]
+        lean = .012 if k > 0 else -.020                                                    # no two hang alike
+        P = [e, (x1 + .055, y, zz - .055), (x1 + .080, y + k * .010, zz - .185), (x1 + .055, y + k * .045, zz - .320), (x1 + .010, y + k * .105, zz - .385), (x1 - .030, y + k * .165, zz - .335), (x1 - .050, y + k * .185, zz - .235)] if hung else \
+            [e, (x1 + .048, y + lean, zz - .050), (x1 + .062, y + lean * 2.2, zz - .125), (x1 + .050 + lean, y + lean * 3.4, zz - .200 - lean), (x1 + .030 + lean, y + lean * 4.2, zz - .255 - lean)]
+        down = 1 if hung else -1
         s.put(tube("BRAKE HOSE", "hose", P, .0225, n, spline=v.pick(5, 3, 0)))
         for i, j in ((0, 1), (-1, -2)):
             a, b = np.array(P[i], float), np.array(P[j], float)
             t = (b - a) / np.linalg.norm(b - a)
             s.put(tube("HOSE CLAMP", "zinc", [a + t * .012, a + t * .042], .0265, n))
         a = np.array(P[-1], float)
-        s.put(M.cast("HOSE COUPLING", colour, M.join(M.rod(a + [0, 0, -.012], a + [0, 0, .045], .024, .004), M.join(M.ball_box(a + [-.040, -.030, .035], a + [.020, .030, .095], .018), M.ball_box(a + [-.030, -.016 - .030, .080], a + [.012, .046, .108], .010), .010), .012), .010)
-              if v.close else tube("HOSE COUPLING", colour, [a, a + [-.01, 0, .10]], .034, 7))
+        s.put(M.cast("HOSE COUPLING", colour, M.join(M.rod(a - [0, 0, .012 * down], a + [0, 0, .045 * down], .024, .004), M.join(_box(a, [-.042, -.032, .035 * down], [.022, .032, .098 * down], .018), _box(a, [-.032, -.048, .082 * down], [.014, .048, .112 * down], .010), .010), .012), .010)
+              if v.close else tube("HOSE COUPLING", colour, [a, a + [-.01, 0, .10 * down]], .034, 7))
+        if not hung:
+            return
+        s.put(M.slab("HOSE HOLDER", "chassis", rounded([(a[1] - .060, a[2] + .100), (a[1] + .060, a[2] + .100), (a[1] + .060, a[2] + .160), (a[1] - .060, a[2] + .160)], .012, 3), FRONT, a[0] - .052, a[0] - .040, .002),
+              M.slab("HOSE HOLDER", "chassis", [(a[0] - .052, a[1] - .036), (a[0] + .020, a[1] - .036), (a[0] + .020, a[1] + .036), (a[0] - .052, a[1] + .036)], TOP, a[2] + .108, a[2] + .118, .002, seg=1))
         s.put(M.slab("HOSE BRACKET", "chassis", rounded([(X, a[2] + .040), (a[0] - .020, a[2] + .060), (a[0] - .020, a[2] + .085), (X, a[2] + .120)], .006, 2), SIDE, a[1] - .005, a[1] + .005, .001, seg=1))
 
 

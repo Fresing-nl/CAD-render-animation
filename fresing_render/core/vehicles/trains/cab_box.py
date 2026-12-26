@@ -12,7 +12,7 @@ import numpy as np
 
 from .. import machine_kit as M
 from ..cab_kit import Body, Cab, front_line, side_line, sym
-from ..kit import FRONT, SIDE, TOP, cutter, plate, rbox, rect, revolve, rounded, tube
+from ..kit import FRONT, SIDE, TOP, cutter, part, plate, rbox, rect, revolve, rounded, tube
 from ..parts import Lamp, bar, bowl, fr_badge, tagged
 from ..modular import Values
 from ..train_frame import SHELF, Head
@@ -112,7 +112,7 @@ def _head(v):
     g = GLASS
     glass = rounded(c.xz([(g[0], g[1]), (g[2], g[1]), (g[2], g[3]), (g[0], g[3])]), .075, near)
     q.pane("DOOR GLASS", glass, "side", .028, lift=-.026, rubber=.012)
-    q.frame("DOOR GLASS RUBBER FRAME", "rubber", glass, [(-.030, -.004), (-.006, -.006), (-.004, .012), (-.010, .040), (-.030, .044)], "side", n=84)
+    q.frame("DOOR GLASS RUBBER FRAME", "rubber", glass, [(-.030, -.004), (-.006, -.006), (-.004, .012), (-.010, .040), (-.030, .044)], "side", n=230)
     q.sunk("DOOR HANDLE BOWL", rounded(c.xz([(.965, 1.80), (1.060, 1.80), (1.060, 1.99), (.965, 1.99)]), .030, near), "side", .030, "black", "black", gap=.002, r=.003, hole=False, lift=-.014)
     q.cut("CAB DOOR", q.s2(door), "body", gap=.012, r=.004, depth=.030, lift=-.014)
     q.seam("DOOR SEAL", door, "side", out=-.018, w=.010, deep=.036, n=90)
@@ -122,7 +122,7 @@ def _head(v):
         q.backing(.060, "dark")
     face(s, q, c, v, mouth)
     sides(s, q, c, v)
-    inside(s, c, v)
+    inside(s, q, c, v)
     chin(s, c, v)
     s.out += cab.out + cab.fixed
     s.lamps += cab.lamps
@@ -174,12 +174,14 @@ def face(s, q, c, v, mouth):
     q.frame("GRILLE FRAME", "black", mouth, [(-.030, -.004), (.012, -.006), (.018, .002), (.014, .016), (-.030, .020)], n=v.pick(140, 60, 20))
     P, N = front_line(q.S, [(0, z(2.165))])
     s.put(fr_badge(P[0], N[0], .175, v.close))
-    if v.close:                                                   # the locomotive's number beside the badge; the sign that warns of the wire, on the roof's edge
-        n = M.letters("905 001", .090, "white", weight=.15)
-        s.put(on_front(q, n, .345, z(2.125)))
+    s.put(on_front(q, M.letters("905 001", .090, "white", weight=.15), .345, z(2.125)))                        # the locomotive's number beside the badge
+    if v.close:                                                   # the sign that warns of the wire, on the roof's edge
         for x, h in ((.30, 3.40), (1.92, 3.40)):
             P, N = side_line(q.S, [(x, z(h))])
             s.both([M.laid(p, M.against(P[0] + N[0] * .001, N[0])) for p in M.sticker("warn", .125)])
+    # the dome of the radio's aerial on the roof
+    top = v.high + .012
+    s.put(revolve("AERIAL", "blackpaint", [(0, .105), (.030, .100), (.058, .078), (.078, .040), (.088, .0), (.088, -.05), (0, -.05)], v.pick(28, 14, 8), "z").moved(t=(1.42, 0, top)))
     # ---- the cowl: three grips to hold on to, a grating to stand on, the wipers' feet
     for y in (-.86, 0, .86):
         P, _n = front_line(q.S, [((y + t) * k, z(2.392)) for t in (-.19, -.19, -.17, 0, .17, .19, .19)])
@@ -212,7 +214,7 @@ def wiper(s, q, c, v, sgn):
     a, na = front_line(q.S, [(sgn * .40 * k, z(2.50)), (sgn * .335 * k, z(2.66)), (sgn * .235 * k, z(2.90))])
     b, nb = front_line(q.S, [((sgn * (.275 - .055 * t)) * k, z(2.60 + .62 * t)) for t in np.linspace(0, 1, 9)])
     F = foot[0] - [.045, 0, 0]
-    s.put(revolve("WIPER BEARING", "castiron", [(0, .075), (.022, .072), (.026, .055), (.034, .048), (.036, 0), (0, 0)], v.pick(24, 14, 6), "x").moved(t=F))
+    s.put(revolve("WIPER BEARING", "blackpaint", [(0, .075), (.022, .072), (.026, .055), (.034, .048), (.036, 0), (0, 0)], v.pick(24, 14, 6), "x").moved(t=F))
     for d in (0, .030):
         A = np.array([F + [.052, d * sgn, 0], a[0] + na[0] * .052 + [0, d * sgn, 0], a[1] + na[1] * .050 + [0, d * sgn, 0], a[2] + na[2] * .036 + [0, d * .5 * sgn, 0]])
         s.put(tube("WIPER ARM", "blackpaint", A, .0065, v.pick(8, 6, 4), spline=4))
@@ -252,21 +254,33 @@ def sides(s, q, c, v):
            rbox("SIDE CAMERA PLATE", "greypaint", (.13, .010, .20), (at[0], w + .002, z(2.94)), .003, 1))
 
 
-def inside(s, c, v):
-    """What one sees through the panes: a floor, light walls, the desk with its screens, two seats."""
+def inside(s, q, c, v):
+    """What one sees through the panes: light walls and ceiling, pale blinds half down, the desk with its screens, two seats."""
     z, w = c.z, c.w
-    if not v.close:
+    if not v.near:
         return s.box("CAB ROOM", "interior", (.10, 2.40), (-w + .25, w - .25), (z(1.50), z(2.20)), 0, 0)
-    s.box("CAB FLOOR", "interior", (0, 2.75), (-w + .09, w - .09), (z(1.40), z(1.43)), .0, 0)
     s.box("CAB WALL", "headliner", (.06, .09), (-w + .10, w - .10), (z(1.43), z(3.30)), .0, 0)
-    s.box("CAB WALL DOOR", "interior", (.085, .105), (-.36, .36), (z(1.43), z(3.22)), .02, 1)
-    s.box("CAB CEILING", "headliner", (.06, 2.10), (-.95, .95), (z(3.42), z(3.45)), .0, 0)
+    s.box("CAB CEILING", "headliner", (.06, 2.10), (-.95, .95), (z(3.40), z(3.43)), .0, 0)
+    pane = rounded(c.xz([(GLASS[0] - .03, GLASS[1] - .03), (GLASS[2] + .03, GLASS[1] - .03), (GLASS[2] + .03, GLASS[3] + .03), (GLASS[0] - .03, GLASS[3] + .03)]), .08, 4)
+    s.both(M.slab("CAB LINING", "headliner", c.xz([(.06, 1.43), (2.35, 1.43), (2.45, 2.40), (2.02, 3.24), (.06, 3.24)]), SIDE, w - .125, w - .105, 0, holes=[pane]))
+    # the blinds: cloth a hand behind the glass, from its upper edge down, a bar in the hem
+    for low, y0, y1 in ((2.93, .075, 1.07), (2.80, -1.07, -.075)):
+        n, m = v.pick(9, 4, 2), v.pick(5, 3, 2)
+        ys, zs = np.linspace(y0, y1, n), np.linspace(low, 3.36, m)
+        P, _N = front_line(q.S, [(y * c.k, z(h)) for h in zs for y in ys])
+        P = P - [.115, 0, 0]
+        T = [t for i in range(m - 1) for j in range(n - 1) for t in ((i * n + j, i * n + j + 1, (i + 1) * n + j), (i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j))]
+        s.put(part("BLIND", "headliner", P, np.array(T), 40), part("BLIND", "headliner", P - [.002, 0, 0], np.array(T)[:, ::-1], 40), tube("BLIND BAR", "alu", P[:n], .008, v.pick(8, 5, 4)))
     s.put(M.slab("DESK", "interior", [(2.05, z(1.45)), (2.68, z(1.45)), (2.80, z(2.30)), (2.72, z(2.43)), (2.45, z(2.40)), (2.12, z(2.20)), (2.05, z(2.12))], SIDE, -1.12 * c.k, 1.12 * c.k, .02))
+    for y in (.62, -.62):
+        s.put(rbox("SEAT", "seat", (.50, .50, .13), (1.42, y, z(1.98)), .05, 2), rbox("SEAT BACK", "seat", (.13, .48, .66), (1.17, y, z(2.36)), .05, 2), rbox("SEAT HEAD", "seat", (.10, .28, .18), (1.14, y, z(2.80)), .04, 2))
+        s.close(revolve("SEAT POST", "black", [(0, 0), (.06, 0), (.05, .48), (0, .48)], 16, "z").moved(t=(1.42, y, z(1.43))))
+    if not v.close:
+        return
+    s.box("CAB FLOOR", "interior", (0, 2.75), (-w + .09, w - .09), (z(1.40), z(1.43)), .0, 0)
+    s.box("CAB WALL DOOR", "greypaint", (.085, .105), (-.36, .36), (z(1.43), z(3.22)), .02, 1)
     for y in (-.62, -.22, .22, .62):
         s.box("DESK SCREEN", "gloss", (2.40, 2.43), (y - .16, y + .16), (z(2.36), z(2.56)), .01, 1)
-    for y in (.62, -.62):
-        s.put(rbox("SEAT", "seat", (.50, .50, .13), (1.42, y, z(1.98)), .05, 2), rbox("SEAT BACK", "seat", (.13, .48, .66), (1.17, y, z(2.36)), .05, 2), rbox("SEAT HEAD", "seat", (.10, .28, .18), (1.14, y, z(2.80)), .04, 2),
-              revolve("SEAT POST", "black", [(0, 0), (.06, 0), (.05, .48), (0, .48)], 16, "z").moved(t=(1.42, y, z(1.43))))
 
 
 def chin(s, c, v):
@@ -277,7 +291,7 @@ def chin(s, c, v):
     step = [(.590, 1.045 + a), (.990, 1.045 + a), (.990, 1.262 + a), (.590, 1.262 + a)]
     holes = [rounded(step, .025, 4), M.arc(1.72, 1.145 + a, .058, 0, 360, 28)[:-1]] if v.near else []
     s.both(_low("FRAME SIDE", "chassis", rounded(out, [0, .12, .12, .02, .004, 0], 5), SIDE, w - .016, w, .004, holes=holes))
-    s.box("FRAME FLOOR", "chassis", (0, 2.90), (-w + .02, w - .02), (top - .02, top - .004), .0, 0)
+    s.box("FRAME FLOOR", "chassis", (0, 2.58), (-w + .02, w - .02), (top - .02, top - .004), .0, 0)
     if v.near:
         s.both(*pocket(step, w - .016, .17), _low("FRAME LIP", "chassis", rounded([(0, .95 + a), (1.02, .95 + a), (1.58, .745 + a), (2.545, .745 + a), (2.545, .757 + a), (1.585, .757 + a), (1.025, .962 + a), (0, .962 + a)], .0), SIDE, w - .10, w - .012, .002))
         for z in (1.050 + a,):
@@ -293,6 +307,12 @@ def chin(s, c, v):
             s.put([p.moved(R, (2.19 + (0 if sgn > 0 else -.245), sgn * (w + .0005), .90 + a)) for p in n])
     ladder(s, a, w, v)
     box(s, a, c, v, top)
+    # ---- before the first wheel: the sand box with its lid, the fat air duct that comes down behind the frame's side, the driver's steps' heater; it is dark and full there
+    s.box("SAND BOX", "chassis", (1.55, 2.40), (.42, w - .10), (.52 + a, top - .02), .03, 2, both=True)
+    s.box("SAND BOX", "dark", (1.20, 2.45), (-.44, .44), (.46 + a, top - .02), .02, 1)
+    s.both(tube("AIR DUCT", "chassis", [(1.36, w - .20, 1.24 + a), (1.36, w - .20, .84 + a), (1.33, w - .21, .60 + a), (1.22, w - .24, .44 + a), (1.10, w - .27, .40 + a)], .092, v.pick(24, 12, 5), spline=v.pick(5, 3, 0)))
+    for h in (.70, .98):
+        s.close(tube("DUCT CLAMP", "zinc", [(1.36, w - .20, h + a + .17), (1.36, w - .20, h + a + .19)], .096, 24), both=True)
 
 
 def pocket(outline, y, deep, mat="chassis"):
@@ -301,7 +321,6 @@ def pocket(outline, y, deep, mat="chassis"):
     e = .002
     P = np.array([(x0 - e, y, z0 - e), (x1 + e, y, z0 - e), (x1 + e, y, z1 + e), (x0 - e, y, z1 + e), (x0 - e, y - deep, z0 - e), (x1 + e, y - deep, z0 - e), (x1 + e, y - deep, z1 + e), (x0 - e, y - deep, z1 + e)])
     F = [(4, 6, 5), (4, 7, 6), (0, 5, 1), (0, 4, 5), (1, 6, 2), (1, 5, 6), (2, 7, 3), (2, 6, 7), (3, 4, 0), (3, 7, 4)]
-    from ..kit import part
     T = np.array([(i, k, j) for i, j, k in F])
     c = P.mean(0)
     n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])

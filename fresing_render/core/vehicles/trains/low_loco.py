@@ -28,7 +28,7 @@ def _sheet(pts, thick=.010):
     for i in range(k):
         j = (i + 1) % k
         T += [(i, k + i, k + j), (i, k + j, j)]
-    return part("SNOW PLOUGH", "galv", V, np.array(T), 20)
+    return part("SNOW PLOUGH", "scuffed", V, np.array(T), 20)
 
 
 def _plough(v):
@@ -68,9 +68,12 @@ def boxes(name, wide=1.26, deep=.55, kinds=1.0, mat="greypaint"):
     return make
 
 
-def _boxes(v, name, w, deep, each, mat):
+PATTERN = ((.0, .0, "signs"), (.0, .0, "pump"), (.10, .13, "louvre"), (.03, .02, "plates"))
+
+
+def _boxes(v, name, wide, deep, each, mat):
     """Steel boxes in a frame under the floor: doors with hinges and locks, louvres, a warning sign, cables that leave through glands, a red socket to charge from outside."""
-    s, L, top = Look(v, LIMITS["thing"]), v.long, v.floor - .2
+    s, L, top, w = Look(v, LIMITS["thing"]), v.long, v.floor - .2, wide
     z0 = top - deep
     if not v.near:
         s.box(name, mat, (-L, 0), (-w, w), (z0, top), 0, 0, far=True)
@@ -83,8 +86,13 @@ def _boxes(v, name, w, deep, each, mat):
         s.put(M.slab("BOX HANGER", "chassis", [(x - .035, top - .02), (x + .035, top - .02), (x + .035, top + .10), (x - .035, top + .10)], SIDE, -w + .08, w - .08, .004))
     for i, (a, b) in enumerate(zip(e[:-1], e[1:])):
         a, b = a + .012, b - .012
-        h0 = z0 + (.06 if i % 2 else 0)
-        s.both(M.slab(name, mat, rounded([(a, h0), (b, h0), (b, top), (a, top)], .016, v.pick(4, 2, 1)), SIDE, w - .52, w - .022, .012))
+        back, up, sort = PATTERN[(i + (2 if each == 1 else 0)) % 4]                       # no two alike: how far it stands back, how much shorter it is, what it is
+        w, h0 = wide - back, z0 + up
+        if sort == "pump":
+            pump(s, v, a, b, wide, z0, top, mat)
+            continue
+        b -= .10 * (i % 2)
+        s.both(M.slab(name, mat, rounded([(a, h0), (b, h0), (b, top), (a, top)], .016, v.pick(4, 2, 1)), SIDE, w - .45, w - .022, .012))
         d = [(a + .030, h0 + .035), (b - .030, h0 + .035), (b - .030, top - .035), (a + .030, top - .035)]
         s.both(M.slab(name + " DOOR", mat, rounded(d, .022, v.pick(4, 2, 1)), SIDE, w - .024, w - .006, .005))
         if not v.close:
@@ -92,12 +100,18 @@ def _boxes(v, name, w, deep, each, mat):
         for q in (a + .15, b - .15):                              # hinges above, two locks below
             s.both(M.hinge((q, w - .010, top - .034), (1, 0, 0), (0, 1, 0), .07, .008, .030, "chassis"))
             s.both(revolve("BOX LOCK", "zinc", [(0, .010), (.012, .010), (.020, .004), (.022, 0), (0, 0)], 14, "y").moved(t=(q, w - .006, h0 + .070)))
-        put = lambda ps, x, h: [s.put([p.moved(np.stack([np.array([-g, 0, 0.]), np.array([0, 0, 1.]), np.array([0, g, 0.])], 1), (x, g * (w - .0055), h)) for p in ps]) for g in (1, -1)]                 # noqa: E731
-        if i % 2 == 0:
-            put(M.sticker("warn", .095), (a + b) / 2, h0 + deep * .62)
-        else:                                                      # a louvre in the door
-            for h in np.arange(h0 + .13, top - .11, .036):
+        put = lambda ps, x, h, w=w: [s.put([p.moved(np.stack([np.array([-g, 0, 0.]), np.array([0, 0, 1.]), np.array([0, g, 0.])], 1), (x, g * (w - .0055), h)) for p in ps]) for g in (1, -1)]                 # noqa: E731
+        if sort == "signs":                                        # two warnings and the maker's plate
+            put(M.sticker("warn", .085), a + (b - a) * .30, h0 + .30)
+            put(M.sticker("warn", .085), a + (b - a) * .70, h0 + .30)
+            put([M.slab("SIGN", "white", [(-.05, -.035), (.05, -.035), (.05, .035), (-.05, .035)], M.TOP, 0, .0010, 0)], (a + b) / 2, h0 + .30)
+        elif sort == "louvre":
+            for h in np.arange(h0 + .11, top - .10, .036):
                 s.both(M.slab("BOX LOUVRE", mat, [(w - .008, h), (w + .008, h - .004), (w + .008, h + .002), (w - .008, h + .020)], FRONT, a + .10, b - .10, .001, seg=1))
+        else:                                                      # white plates with print
+            for q in (.32, .60):
+                put([M.slab("SIGN", "white", [(-.055, -.075), (.055, -.075), (.055, .075), (-.055, .075)], M.TOP, 0, .0010, 0), *[M.slab("SIGN", "ink", [(-.040, g), (.040 - .02 * (n % 2), g), (.040 - .02 * (n % 2), g + .006), (-.040, g + .006)], M.TOP, .0010, .0014, 0) for n, g in enumerate((-.045, -.020, .005, .035))]], a + (b - a) * q, h0 + .20)
+    w = wide
     if v.close and L > 1.0:
         x = -L + .02                                               # cables out of the end into the frame
         for y in (w - .16, w - .22, w - .28):
@@ -105,6 +119,31 @@ def _boxes(v, name, w, deep, each, mat):
         c = (e[0] + .012 + e[1] - .012) / 2 if k == 1 else e[1]
         s.both(M.turned("SHORE SOCKET", "tap_red", [(0, 0), (.040, 0), (.048, .010), (.048, .080), (.040, .090), (0, .090)], 18).moved(np.array([[1, 0, 0], [0, .86, .5], [0, -.5, .86]]), (c, w - .03, top - .12)))
     return s.ready()
+
+
+def pump(s, v, a, b, w, z0, top, mat):
+    """An air pump lying along the vehicle: its motor with fins, a flange, the cylinder head, a filter, thick pipes that go up; under it cables hang in loops."""
+    m, z, r = a + (b - a) * .46, top - .235, .165
+    n = v.pick(28, 14, 6)
+    along = np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]])
+    put = lambda name, mt, prof: s.both(M.turned(name, mt, prof, n).moved(along, (m, w - .24, z)))                   # noqa: E731
+    H = b - a
+    put("PUMP MOTOR", mat, [(0, -H * .40), (r * .72, -H * .40), (r * .80, -H * .36), (r * .80, H * .02), (0, H * .02)])
+    put("PUMP FLANGE", "castiron", [(0, H * .02), (r * 1.08, H * .02), (r * 1.08, H * .055), (r * .70, H * .065), (r * .70, H * .13), (0, H * .13)])
+    put("PUMP HEAD", "castiron", [(0, H * .13), (r * .95, H * .13), (r * .95, H * .30), (r * .80, H * .34), (0, H * .34)])
+    if v.close:
+        for q in np.linspace(-H * .33, -H * .03, 9):
+            put("PUMP FIN", mat, [(r * .78, q), (r * .93, q), (r * .93, q + .006), (r * .78, q + .006)])
+        for t in np.radians(np.arange(0, 360, 45)):
+            s.both(M.bolt((m + H * .055, w - .24 + r * .92 * np.cos(t), z + r * .92 * np.sin(t)), (1, 0, 0), .016))
+    s.both(M.slab("PUMP CRADLE", "chassis", [(m - H * .30, top), (m - H * .22, top), (m - H * .22, z - .05), (m - H * .30, z - .05)], SIDE, w - .42, w - .06, .004), M.slab("PUMP CRADLE", "chassis", [(m + H * .18, top), (m + H * .25, top), (m + H * .25, z - .05), (m + H * .18, z - .05)], SIDE, w - .42, w - .06, .004))
+    s.both(tube("PUMP PIPE", "galv", [(m + H * .22, w - .10, z + .02), (m + H * .22, w - .035, z - .02), (m + H * .30, w - .030, z - .14), (m + H * .42, w - .035, z - .10), (m + H * .44, w - .05, top + .05)], .021, v.pick(12, 7, 4), spline=v.pick(4, 2, 0)),
+           M.slab("PUMP TRAY", "chassis", [(m - H * .42, w - .46), (m + H * .36, w - .46), (m + H * .36, w - .05), (m - H * .42, w - .05)], M.TOP, z0 + .02, z0 + .03, .001, seg=1))
+    s.both(revolve("AIR FILTER", "blackpaint", [(0, 0), (.055, 0), (.062, .01), (.062, .15), (.050, .17), (0, .17)], v.pick(22, 12, 6), "z").moved(t=(a + .06, w - .10, z0 + .10)))
+    if v.close:
+        for i, (q, d) in enumerate(((.10, .20), (.34, .13), (.58, .24))):
+            x0, x1 = a + H * q, a + H * (q + .30)
+            s.both(*M.hose([(x0, w - .012 - .01 * i, top + .04), (x0 + .02, w + .002, z0 + .30 - d * .3), ((x0 + x1) / 2, w + .004, z0 + .20 - d * .5), (x1 - .02, w + .002, z0 + .28), (x1, w - .015, top + .04)], .012, ends=False))
 
 
 LONG = Number("long", "Length", .4, 8.0, .1)

@@ -3,7 +3,6 @@
     ~/venv/bin/python tools/train_sheet.py rail_electric --shots corner,side --out /tmp/look --width 640 --samples 12
     ~/venv/bin/python tools/train_sheet.py rail_electric --cam "14,5,1.7 7,0,2 60 .7" --grey --out /tmp/look      (from any place: at, aim, mm, height by width)
     ~/venv/bin/python tools/train_sheet.py rail_electric --only head --shots face --out /tmp/look                  (only pieces whose role or id begins so)
-    ~/venv/bin/python tools/train_sheet.py rail_electric --plain --shots corner --out /tmp/look                    (0905a's plain shapes)
 """
 from __future__ import annotations
 
@@ -20,14 +19,18 @@ SHOTS = {
     "corner": ((19.5, 8.6, 1.75), (2.6, 0, 1.85), 42, .50), "side": ((0, 62, 1.9), (0, 0, 2.15), 110, .30), "face": ((21.0, 0, 1.9), (9.0, 0, 2.05), 105, 1.05), "rear": ((-19.5, 8.6, 1.75), (-2.6, 0, 1.85), 42, .50),
     "cab": ((13.6, 4.6, 1.75), (7.9, .3, 2.25), 38, .80), "high": ((15.5, 7.5, 6.6), (2.6, 0, 2.6), 36, .56), "roof": ((3.4, 5.2, 5.6), (1.6, 0, 3.9), 34, .60), "bogie": ((4.75, 7.6, 1.15), (4.75, 0, .78), 52, .46),
     "bogie_near": ((6.6, 4.3, .95), (4.9, 1.0, .68), 38, .66), "coupling": ((11.6, 1.7, 1.45), (9.1, 0, 1.0), 40, .74), "lamp": ((11.0, 2.4, 1.85), (8.95, 1.05, 1.75), 50, .80), "door": ((7.6, 5.6, 1.9), (6.7, 1.4, 2.0), 48, 1.25),
+    "low": ((12.2, 3.6, 1.65), (8.2, .9, 1.75), 26, .75), "panto_up": ((10.2, 5.4, 5.2), (4.9, 0, 4.7), 40, .7),
     "panto": ((9.3, 3.7, 5.0), (5.6, 0, 4.0), 44, .62), "under": ((0, 8.0, 1.2), (0, 0, .85), 48, .42),
 }
+
+
+DIRT = [0.0]
 
 
 def model(design, level="close", only="", **choices):
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import train_frame as T
-    sp = V.new(V.design(design).kind, design=design, dirt=0.0, seed=3)
+    sp = V.new(V.design(design).kind, design=design, dirt=DIRT[0], seed=3)
     if choices:
         sp = V.change(sp, **choices)
         sp = sp[0] if isinstance(sp, tuple) else sp
@@ -157,7 +160,7 @@ def main(argv=None):
     p.add_argument("--samples", type=int, default=12)
     p.add_argument("--level", default="close")
     p.add_argument("--only", default="")
-    p.add_argument("--plain", action="store_true")
+    p.add_argument("--dirt", type=float, default=0.0)
     p.add_argument("--dusk", action="store_true")
     p.add_argument("--grey", action="store_true")
     p.add_argument("--colour", default="")
@@ -167,18 +170,9 @@ def main(argv=None):
     p.add_argument("--threads", type=int, default=0)
     p.add_argument("--no-track", action="store_true")
     a = p.parse_args(argv)
+    DIRT[0] = a.dirt
     import json
     import machine_sheet as S
-    if a.plain:
-        from fresing_render.core.vehicles import train_frame as T
-        for m in [m for role in ("body", "head", "gear", "end", "thing", "shape", "load") for m in T.modules(role)]:
-            if "trains_plain" not in m.make.__module__ if m.make else False:
-                T.drop(m.role, m.id)
-        from fresing_render.core.vehicles.trains_plain import ends, gear, heads, locos, things
-        for q in (ends, gear, heads, locos, things):
-            for m in q.MODULES:
-                if T.module(m.role, m.id) is None:
-                    T.add(m)
     os.makedirs(a.out, exist_ok=True)
     t = time.time()
     scene = S.ready(a.samples)
