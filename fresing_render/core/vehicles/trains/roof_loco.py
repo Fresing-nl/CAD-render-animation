@@ -66,7 +66,7 @@ def joints(v):
 
 def _pantograph(v):
     s, n = Look(v, LIMITS["thing"], drop=("PANTO BOLT",)), v.pick(12, 7, 4)
-    w = float(v.head_wide) / 2
+    w = float(v.head_wide) / 2 - .016                           # to the outside of the horns
     red = "tap_red"
     foot, knee, head = joints(v)
     P = lambda q, y: (float(q[0]), y, float(q[1]))                                                                      # noqa: E731

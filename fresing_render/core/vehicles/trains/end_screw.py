@@ -118,9 +118,8 @@ def pipe(s, v, k, y, q, X, colour, name="BRAKE"):
     if v.near:
         s.put(tube("BRAKE PIPE END", "chassis", [(X - .02, y, q + .045), (X + .060, y, q + .045), (X + .098, y, q + .020)], .0205, n, spline=3))
         c = np.array([X + .112, y, q + .002])
-        s.put(M.cast("BRAKE TAP", "castiron", M.join(M.ball_box(c - [.034, .030, .036], c + [.034, .030, .036], .022), M.rod(c + [0, 0, .02], c + [0, 0, .062], .016, .003), .012), .010) if v.close else tube("BRAKE TAP", "castiron", [c - [0, 0, .04], c + [0, 0, .05]], .035, 7))
-        s.put(tube("TAP HANDLE", colour, [c + [0, 0, .062], c + [.020, k * .028, .075], c + [.040, k * .090, .092], c + [.046, k * .130, .094]], .0088, n, spline=2))
-        s.close(tube("TAP HANDLE", colour, [c + [.044, k * .118, .093], c + [.050, k * .152, .095]], .0145, 10))
+        s.put(M.cast("BRAKE TAP", colour, M.join(M.ball_box(c - [.034, .030, .036], c + [.034, .030, .036], .022), M.rod(c + [0, 0, .02], c + [0, 0, .062], .016, .003), .012), .010) if v.close else tube("BRAKE TAP", colour, [c - [0, 0, .04], c + [0, 0, .05]], .035, 7))
+        s.put(M.slab("TAP HANDLE", colour, rounded([(c[1] - .012, c[2] + .050), (c[1] + .012, c[2] + .050), (c[1] + k * .014 + .015, c[2] + .185), (c[1] + k * .014 - .015, c[2] + .185)], [.004, .004, .013, .013], 3), FRONT, c[0] - .005, c[0] + .005, .002, seg=1))
         e = c + [.040, 0, -.030]
         x1, zz = e[0], e[2]
         P = [e, (x1 + .055, y, zz - .055), (x1 + .080, y + k * .010, zz - .185), (x1 + .055, y + k * .045, zz - .320), (x1 + .010, y + k * .105, zz - .385), (x1 - .030, y + k * .165, zz - .335), (x1 - .050, y + k * .185, zz - .235)]
@@ -130,8 +129,8 @@ def pipe(s, v, k, y, q, X, colour, name="BRAKE"):
             t = (b - a) / np.linalg.norm(b - a)
             s.put(tube("HOSE CLAMP", "zinc", [a + t * .012, a + t * .042], .0265, n))
         a = np.array(P[-1], float)
-        s.put(M.cast("HOSE COUPLING", "castiron", M.join(M.rod(a + [0, 0, -.012], a + [0, 0, .045], .024, .004), M.join(M.ball_box(a + [-.040, -.030, .035], a + [.020, .030, .095], .018), M.ball_box(a + [-.030, -.016 - .030, .080], a + [.012, .046, .108], .010), .010), .012), .010)
-              if v.close else tube("HOSE COUPLING", "castiron", [a, a + [-.01, 0, .10]], .034, 7))
+        s.put(M.cast("HOSE COUPLING", colour, M.join(M.rod(a + [0, 0, -.012], a + [0, 0, .045], .024, .004), M.join(M.ball_box(a + [-.040, -.030, .035], a + [.020, .030, .095], .018), M.ball_box(a + [-.030, -.016 - .030, .080], a + [.012, .046, .108], .010), .010), .012), .010)
+              if v.close else tube("HOSE COUPLING", colour, [a, a + [-.01, 0, .10]], .034, 7))
         s.put(M.slab("HOSE BRACKET", "chassis", rounded([(X, a[2] + .040), (a[0] - .020, a[2] + .060), (a[0] - .020, a[2] + .085), (X, a[2] + .120)], .006, 2), SIDE, a[1] - .005, a[1] + .005, .001, seg=1))
 
 

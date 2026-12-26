@@ -28,7 +28,7 @@ def _sheet(pts, thick=.010):
     for i in range(k):
         j = (i + 1) % k
         T += [(i, k + i, k + j), (i, k + j, j)]
-    return part("SNOW PLOUGH", "greypaint", V, np.array(T), 20)
+    return part("SNOW PLOUGH", "galv", V, np.array(T), 20)
 
 
 def _plough(v):
@@ -43,12 +43,14 @@ def _plough(v):
     if not v.near:
         s.both(strip(0, w, z0, zf, lean, 0))
         return s.ready()
-    # (y from, y to, lower edge): over the rail's head there is more room
-    for a, b, h in ((.0, .640, z0), (.640, .880, z0 + .055), (.880, w, z0)):
+    # three sheets a side, each its own: the middle one stands back and is shorter, the blade beside it comes down inside and outside the rail, the wing leads back
+    back = .045
+    s.put([p.moved(t=(-back, 0, 0)) for p in (strip(-.360, .360, z0 + .115, z1 + .02, lean * .55, 0), strip(-.360, .360, z1 + .02, zf + .01, 0, .050))])
+    for a, b, h in ((.335, .650, z0), (.650, .870, z0 + .060), (.870, 1.120, z0)):
         s.both(strip(a, b, h, z1, lean * (1 - (h - z0) / .3), 0), strip(a, b, z1, zf, 0, .050))
-    s.both(_sheet([(x(w) + lean, w, z0 + .02), (x(w) - .30, w + .045, z0 + .10), (x(w) - .30, w + .045, zf - .02), (x(w), w, zf - .02)]))
-    s.put(M.slab("PLOUGH NOSE", "greypaint", rounded([(nose - .012, z0), (nose + lean + .006, z0), (nose + .008, z1), (nose - .012, z1)], .004, 2), SIDE, -.020, .020, .003))
-    for y in (.34, 1.02):
+    s.both(_sheet([(x(1.120) + lean, 1.120, z0), (x(w) - .02, w + .01, z0 + .05), (x(w) - .07, w + .01, zf - .06), (x(1.120), 1.120, z1)]),
+           _sheet([(x(w) - .03, w + .012, z0 + .07), (x(w) - .34, w + .035, z0 + .13), (x(w) - .34, w + .035, zf - .06), (x(w) - .08, w + .012, zf - .06)]))
+    for y in (.47, 1.00):
         s.both(M.slab("PLOUGH BRACKET", "chassis", rounded([(-.42, .56), (-.12, .56), (x(y) - .012, zf - .05), (x(y) + .020, z0 + .06), (x(y) - .05, z0 + .06), (-.34, .44)], [.02, .02, .01, 0, .02, .04], 3), SIDE, y - .010, y + .010, .003,
                       holes=[M.arc(-.20, .49, .022, 0, 360, 16)[:-1]] if v.close else []))
         for q in (-.055, .055):

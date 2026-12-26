@@ -26,9 +26,9 @@ MASK = [(0, 2.455), (1.290, 2.455), (1.115, 3.430), (.62, 3.445), (.56, 3.700), 
 COWL = [(0, 2.330), (1.200, 2.330), (1.235, 2.452), (0, 2.452)]
 HATCH = [(0, 1.405), (.835, 1.405), (.900, 2.315), (0, 2.315)]
 MOUTH = [(0, 1.475), (.770, 1.475), (.815, 2.010), (0, 2.010)]
-LAMPS = [(.955, 1.500), (1.250, 1.560), (1.262, 2.200), (1.005, 2.200)]
-DOOR = (.435, 1.480, 1.105, 3.205)
-GLASS = (.545, 2.400, .995, 3.080)
+LAMPS = [(.945, 1.405), (1.246, 1.465), (1.262, 2.105), (.998, 2.105)]
+DOOR = (.435, 1.545, 1.105, 3.200)
+GLASS = (.522, 2.447, 1.008, 3.073)
 
 
 class Cabin:
@@ -82,7 +82,7 @@ def _head(v):
     s, c = Look(v, LIMITS["head"], 0, drop=("DESK", "SEAT", "COOLER TUBE")), Cabin(v.wide, v.floor, v.high)
     cab = Cab(v.level)
     B = body(c)
-    q = cab.shell(B, keep=v.pick(.75, .55, .9))
+    q = cab.shell(B, keep=v.pick(.85, .55, .9))
     seam, frame_ = q.seam, q.frame                              # soft things in the joints: as many corners as one sees from there, none in traffic
     q.seam = lambda *a, n=110, **k: seam(*a, n=v.pick(int(n * .62), 24, 0), **k) if v.near else None
     q.frame = lambda *a, n=100, **k: frame_(*a, n=v.pick(int(n * .7), 28, 0), **k) if v.near else None
@@ -91,28 +91,29 @@ def _head(v):
     q.room("MACHINE ROOM", cutter(rect(-1.0, .5, 0, z(3.33), 0), SIDE, -2, 2))
     q.room("BELOW", cutter(rect(-1.0, .5, 4.0, z(LOW), 0), SIDE, -2, 2))
     # ---- the front
-    screen = rounded(c.yz(SCREEN)[1:3] + [(.040, z(3.350)), (.040, z(2.530))], [.075, .085, .030, .030], 6)
+    near = v.pick(10, 5, 3)                                       # points round a corner
+    screen = rounded(c.yz(SCREEN)[1:3] + [(.040, z(3.350)), (.040, z(2.530))], [.075, .085, .030, .030], near)
     q.pane("WINDSCREEN", screen, "pair", .040, lift=-.012, rubber=.010)
-    top = rounded([(-.155, z(3.505)), (.155, z(3.505)), (.135, z(3.655)), (-.135, z(3.655))], .030, 4)
+    top = rounded([(-.155, z(3.505)), (.155, z(3.505)), (.135, z(3.655)), (-.135, z(3.655))], .030, near)
     q.cut("TOP LAMP COVER", q.f(top), "clear", gap=.006, r=.003, depth=.020, lift=-.004)
     q.sunk("TOP LAMP", top, "front", .10, "bezel", "bezel", way=(-1, 0, -.30), shrink=.86, cut=False)
-    q.panel("SCREEN MASK", sym(rounded(c.yz(MASK), [0, .10, .10, .06, .05, 0], 5)), mat="gloss", gap=.007, r=.005, depth=.03, lift=.004)
-    cowl = sym(rounded(c.yz(COWL), [0, .03, .03, 0], 4))
+    q.panel("SCREEN MASK", sym(rounded(c.yz(MASK), [0, .10, .10, .06, .05, 0], near)), mat="gloss", gap=.007, r=.005, depth=.03, lift=.004)
+    cowl = sym(rounded(c.yz(COWL), [0, .03, .03, 0], near))
     q.sunk("COWL", cowl, "front", .085, "black", "black", way=(-1, 0, .0), r=.006, gap=.002, hole=False)
-    mouth = sym(rounded(c.yz(MOUTH), [0, .055, .055, 0], 5))
+    mouth = sym(rounded(c.yz(MOUTH), [0, .055, .055, 0], near))
     q.sunk("GRILLE", mouth, "front", .115, "black", "dark", r=.008, gap=.002)
-    q.panel("HATCH", sym(rounded(c.yz(HATCH), [0, .05, .05, 0], 5)), gap=.010, r=.006, depth=.030, lift=.010)
-    lamp = rounded(c.yz(LAMPS), [.05, .07, .07, .05], 6)
+    q.panel("HATCH", sym(rounded(c.yz(HATCH), [0, .05, .05, 0], near)), gap=.010, r=.006, depth=.030, lift=.010)
+    lamp = rounded(c.yz(LAMPS), [.05, .07, .07, .05], near)
     q.cut("HEAD LAMP COVER", q.f2(lamp), "clear", gap=.008, r=.004, depth=.022, lift=-.003)
     q.sunk("HEAD LAMP", lamp, "pair", .125, "bezel", "bezel", way=(-1, -.22, 0), shrink=.90, cut=False)
     # ---- the sides
     x0, z0, x1, z1 = DOOR
-    door = rounded(c.xz([(x0, z0), (x1, z0), (x1, z1), (x0, z1)]), .055, 5)
+    door = rounded(c.xz([(x0, z0), (x1, z0), (x1, z1), (x0, z1)]), .055, near)
     g = GLASS
-    glass = rounded(c.xz([(g[0], g[1]), (g[2], g[1]), (g[2], g[3]), (g[0], g[3])]), .075, 6)
+    glass = rounded(c.xz([(g[0], g[1]), (g[2], g[1]), (g[2], g[3]), (g[0], g[3])]), .075, near)
     q.pane("DOOR GLASS", glass, "side", .028, lift=-.026, rubber=.012)
     q.frame("DOOR GLASS RUBBER FRAME", "rubber", glass, [(-.030, -.004), (-.006, -.006), (-.004, .012), (-.010, .040), (-.030, .044)], "side", n=84)
-    q.sunk("DOOR HANDLE BOWL", rounded(c.xz([(.965, 1.80), (1.060, 1.80), (1.060, 1.99), (.965, 1.99)]), .030, 4), "side", .030, "black", "black", gap=.002, r=.003, hole=False, lift=-.014)
+    q.sunk("DOOR HANDLE BOWL", rounded(c.xz([(.965, 1.80), (1.060, 1.80), (1.060, 1.99), (.965, 1.99)]), .030, near), "side", .030, "black", "black", gap=.002, r=.003, hole=False, lift=-.014)
     q.cut("CAB DOOR", q.s2(door), "body", gap=.012, r=.004, depth=.030, lift=-.014)
     q.seam("DOOR SEAL", door, "side", out=-.018, w=.010, deep=.036, n=90)
     q.cut("CAB SIDE", cutter(np.array(c.xz([(-.5, 1.0), (JOINT, 1.0), (JOINT, CREASE), (JOINT + .10, 5), (-.5, 5)])), SIDE, -2, 2), "body", gap=.006, r=.003, depth=.02)
@@ -155,8 +156,8 @@ def lamp(s, q, v, name, colour, y, z, r, behind, lens=True, two=True):
 
 def face(s, q, c, v, mouth):
     z, k = c.z, c.k
-    lamp(s, q, v, "head", "white", 1.128 * k, z(2.060), .080, .055)
-    lamp(s, q, v, "tail", "red", 1.092 * k, z(1.660), .062, .050, lens=False)
+    lamp(s, q, v, "head", "white", 1.128 * k, z(1.965), .080, .055)
+    lamp(s, q, v, "tail", "red", 1.092 * k, z(1.565), .062, .050, lens=False)
     lamp(s, q, v, "top", "white", 0.0, z(3.578), .055, .045, two=False)
     if not v.near:
         return
@@ -224,7 +225,7 @@ def sides(s, q, c, v):
     n = v.pick(16, 8, 5)
     # ---- the two long rails beside the door, on feet
     for x in (.345, 1.195):
-        a, b = z(1.12) if x > 2 else 1.10 + c.a, z(2.86)
+        a, b = 1.150 + c.a, z(2.820)
         y = w + .046
         s.both(tube("DOOR RAIL", "stainless", [(x, w - .02, a), (x, y - .012, a + .004), (x, y, a + .035), (x, y, (a + b) / 2), (x, y, b - .035), (x, y - .012, b - .004), (x, w - .02, b)], .0150, v.pick(12, 7, 4), spline=3))
         if v.near:
@@ -285,6 +286,11 @@ def chin(s, c, v):
         # the socket in its ring
         s.both(revolve("FRAME SOCKET", "greypaint", [(.0, .004), (.030, .004), (.034, .016), (.050, .016), (.066, .006), (.072, 0), (.072, -.02), (.052, -.05), (0, -.05)], v.pick(32, 18, 8), "y").moved(t=(1.72, w, 1.145 + a)),
                revolve("FRAME SOCKET CAP", "black", [(0, .030), (.018, .028), (.024, .016), (.024, 0)], 20, "y").moved(t=(1.72, w, 1.145 + a)))
+    if v.close:                                                   # the tightest bend it goes round, in its box
+        for sgn in (1, -1):
+            R = np.stack([np.array([-sgn, 0, 0.]), np.array([0, 0, 1.]), np.array([0, sgn, 0.])], 1)
+            n = [*M.letters("R 150 M", .050, "white", weight=.15), M.slab("SIGN", "white", rect(-.030, -.028, .275, .078, .010, 2), M.TOP, 0, .0010, 0, holes=[rect(-.023, -.021, .268, .071, .006, 2)])]
+            s.put([p.moved(R, (2.19 + (0 if sgn > 0 else -.245), sgn * (w + .0005), .90 + a)) for p in n])
     ladder(s, a, w, v)
     box(s, a, c, v, top)
 
@@ -329,10 +335,12 @@ def box(s, a, c, v, top):
         s.box("BUFFER BOX", "chassis", (x0, x1), (y0, y1), (z0, z1), 0, 0, both=True)
         s.box("END BEAM", "chassis", (x0, LONG), (-y0, y0), (.80 + a, 1.25 + a), 0, 0)
         return
-    side = rounded([(x0, z0 + .06), (x0 + .08, z0), (x1, z0), (x1, z1), (x0, z1)], [.02, .02, .025, .01, .01], 4)
-    win = [rounded(rect(x0 + .095, z0 + h, x1 - .080, z0 + h + .215, 0), .030, 4) for h in (.085, .500)]
-    s.both(_low("BUFFER BOX SIDE", "chassis", side, SIDE, y1 - .014, y1, .004, holes=win), _low("BUFFER BOX SIDE", "chassis", side, SIDE, y0, y0 + .014, .004))
-    s.both(_low("BUFFER BOX FRONT", "chassis", rect(y0 - .010, z0, y1 + .006, z1 + .004, .020, 4), FRONT, x1 - .018, x1, .004))
+    low, xb = .800 + a, x1 - .075                                 # the closed box ends under the buffer; below it only the side goes on, set back
+    side = rounded([(x0, z0 + .06), (x0 + .08, z0), (xb, z0), (xb, low - .14), (x1, low), (x1, z1), (x0, z1)], [.02, .02, .025, .04, .03, .01, .01], 4)
+    inner = rounded([(x0, low), (x1, low), (x1, z1), (x0, z1)], .008, 2)
+    win = [rounded(rect(x0 + .095, z0 + h, xb - .070, z0 + h + .215, 0), .030, 4) for h in (.085, .500)]
+    s.both(_low("BUFFER BOX SIDE", "chassis", side, SIDE, y1 - .014, y1, .004, holes=win), _low("BUFFER BOX SIDE", "chassis", inner, SIDE, y0, y0 + .014, .004))
+    s.both(_low("BUFFER BOX FRONT", "chassis", rounded([(y0 - .010, low - .004), (y1 + .006, low - .004), (y1 + .006, z1 + .004), (y0 - .010, z1 + .004)], [.012, .075, .02, .012], 6), FRONT, x1 - .018, x1, .004))
     # the buffer's own flange, held by a bolt in each ear
     ears = rounded([(.875 - .235, 1.05 - .20), (.875 - .15, 1.05 - .20), (.875 - .11, 1.05 - .165), (.875 + .11, 1.05 - .165), (.875 + .15, 1.05 - .20), (.875 + .235, 1.05 - .20), (.875 + .235, 1.05 + .20), (.875 + .15, 1.05 + .20),
                     (.875 + .11, 1.05 + .165), (.875 - .11, 1.05 + .165), (.875 - .15, 1.05 + .20), (.875 - .235, 1.05 + .20)], [.03, .03, .03, .03, .03, .03, .03, .03, .03, .03, .03, .03], 2)
@@ -341,8 +349,8 @@ def box(s, a, c, v, top):
         for h in (-.155, .155):
             s.close(M.bolt((x1 + .028, .875 + y, 1.05 + a + h), (1, 0, 0), .024), both=True)
     s.both(_low("BUFFER BOX BACK", "chassis", rect(y0, z0 + .06, y1, z1, 0), FRONT, x0, x0 + .014, .002))
-    for z in (z0 + .035, z0 + .395, z0 + .455):
-        s.both(_low("BUFFER BOX RIB", "chassis", rect(x0 + .01, y0 + .01, x1 - .01, y1 - .012, 0), TOP, z, z + .012, .001))
+    s.both(_low("BUFFER BOX RIB", "chassis", rect(x0 + .01, y0 + .01, x1 - .01, y1 - .012, 0), TOP, low, low + .014, .001), _low("BUFFER BOX RIB", "chassis", rect(x0 + .01, y1 - .34, xb - .01, y1 - .012, 0), TOP, z0 + .035, z0 + .047, .001),
+           _low("BUFFER BOX RIB", "chassis", rounded([(x0, z0 + .06), (x0 + .08, z0 + .02), (x0 + .20, z0 + .02), (x1 - .12, low), (x0, low)], .02, 3), SIDE, y0 + .10, y0 + .114, .003))
     s.both(_low("BUFFER BOX RIB", "dark", rect(x0 + .01, z0 + .05, x1 - .02, z1 - .02, 0), SIDE, y1 - .30, y1 - .288, .001))
     # the tread on top, with its folded edge
     pat = [M.arc(x, y, .016, 0, 360, 7)[:-1] for i, x in enumerate(np.arange(x0 + .23, x1 - .02, .068)) for y in np.arange(y0 + .05 + (i % 2) * .037, y1 - .04, .074)] if v.close else []
@@ -356,13 +364,14 @@ def box(s, a, c, v, top):
         for z in (.915, 1.185):
             b = M.bolt((LONG + .022, y, z + a), (1, 0, 0), .024)
             s.close(b)
+    s.both(_low("LOW TAP PLATE", "chassis", rounded([(.575, .640 + a), (.900, .640 + a), (.900, low), (.575, low)], .012, 3), FRONT, x1 - .160, x1 - .150, .002))
     for k in (1, -1):                                             # the other pipe, that feeds the train's air: yellow taps beside the red ones; two sockets for the train's cables
         pipe(s, v, -k, k * .425, .905 + a, LONG, "tap_yellow")
         s.put(_low("CABLE SOCKET", "castiron", rounded([(k * .36 - .060, 1.075 + a), (k * .36 + .060, 1.075 + a), (k * .36 + .060, 1.235 + a), (k * .36 - .060, 1.235 + a)], .020, 4), FRONT, LONG, LONG + .070, .008),
               _low("CABLE SOCKET LID", "greypaint", rounded([(k * .36 - .068, 1.085 + a), (k * .36 + .068, 1.085 + a), (k * .36 + .068, 1.245 + a), (k * .36 - .068, 1.245 + a)], .026, 4), FRONT, LONG + .072, LONG + .086, .005),
               tube("CABLE SOCKET HINGE", "zinc", [(LONG + .072, k * .36 - .05, 1.248 + a), (LONG + .072, k * .36 + .05, 1.248 + a)], .008, v.pick(8, 5, 4)))
         for y, colour in ((k * .640, "tap_yellow"), (k * .760, "tap_red")) if v.close else ():          # low on the steel boxes: the hoses that hang there unused
-            low_tap(s, v, y, .565 + a, x1, colour)
+            low_tap(s, v, y, .700 + a, x1 - .150, colour)
     s.box("END BEAM TOP", "chassis", (x0, LONG), (-y0, y0), (1.262 + a, 1.276 + a), .0, 0)
     s.box("CHIN", "dark", (x0 - .1, x0), (-1.25 * c.k, 1.25 * c.k), (.72 + a, 1.33 + a), 0, 0)
 

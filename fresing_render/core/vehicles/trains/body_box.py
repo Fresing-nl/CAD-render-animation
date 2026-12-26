@@ -153,7 +153,10 @@ def frame(s, v, L, w, a, z):
             s.put([p.moved(R, (sgn * x, sgn * (y + .0005), h)) for p in ps])
     for text, share, high in (("91 84 0905 001-4 NL-FR", .12, .070), ("18,98 M", -.50, .034), ("9,50 M", -.60, .034), ("88 T", -.70, .034), ("P 88 T", .66, .034)):
         put(M.letters(text, high, "white", weight=.13), share * L, 1.115 + a if high > .05 else 1.135 + a)
-    if v.close:                                               # the brake's table: a frame with lines, small plates beside it
+    if v.close:                                               # four short lines about power, brakes and wires, as every locomotive has them
+        for i, line in enumerate(("15 KV 16,7 HZ 6400 KW", "25 KV 50 HZ 6400 KW", "R+E 160  P 160  G 100", "REV 0905 26.12.26")):
+            put(M.letters(line, .022, "white", weight=.15), -.335 * L, 1.205 + a - .036 * i)
+                                                              # the brake's table: a frame with lines, small plates beside it
         put([M.slab("SIGN", "white", rect(0, 0, .46, .115, .004, 1), M.TOP, 0, .0008, 0, holes=[rect(.008, .008, .10, .107, 0), *[rect(.108 + .087 * i, .008 + .034 * j, .108 + .087 * i + .080, .008 + .034 * j + .028, 0) for i in range(4) for j in range(3)]])],
             -.19 * L, 1.09 + a)
         for x in (.52, .55, .58, .27, .74):
