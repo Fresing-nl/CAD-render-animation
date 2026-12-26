@@ -212,12 +212,29 @@ def _lowest(q, n: int):
     return out
 
 
+def braking(train: RP.Train) -> float:
+    """m/s² it brakes with in service."""
+    down = SORTS[train.sort][1]
+    if train.sort == "goods":
+        down = max(down - 3.0e-5 * train.mass - 0.05 * min(train.mass / 1000.0, 1.0), 0.20)
+    return down
+
+
+def pulling(train: RP.Train, v: float, held: float, climb: float, share: float = USED) -> float:
+    """m/s² it speeds up with at ``v`` m/s with ``share`` of its pull and power; ``held`` ‰ by a bend, ``climb`` m a metre. Below 0: it slows down.
+    Something without a motor of its own goes by itself, as fast as its sort."""
+    up = SORTS[train.sort][0]
+    if train.pull <= 0.0:
+        return 0.6 * up * share / USED if share > 0.0 else -0.02
+    force = share * min(train.pull, train.power / v if v > 0.1 and train.power > 0.0 else train.pull)
+    kmh = 3.6 * v
+    return min((force / train.mass - G * (0.002 + 3e-7 * kmh * kmh + 1e-3 * held + climb)) / TURNS, up)
+
+
 def _run(train: RP.Train, line: RP.Line, a: float, b: float, most: float, pushed: bool, notes: list) -> Run:
     """The front goes from the metre ``a`` to ``b`` of the line, at most ``most`` m/s (0: no limit of its own)."""
     way, D, L = (1 if b >= a else -1), abs(b - a), train.length
-    up, down, soft = SORTS[train.sort]
-    if train.sort == "goods":
-        down = max(down - 3.0e-5 * train.mass - 0.05 * min(train.mass / 1000.0, 1.0), 0.20)
+    down, soft = braking(train), SORTS[train.sort][2]
     lo, hi = min(a, b) - L - 12.0, max(a, b) + 12.0
     line.ready(lo, hi)
     g = np.arange(lo, hi + 1.0, 1.0)
@@ -235,24 +252,16 @@ def _run(train: RP.Train, line: RP.Line, a: float, b: float, most: float, pushed
     i = np.clip((f - lo).astype(int), 0, len(g) - 2)
     vmax2 = np.minimum(slow[i], slow[i + 1]) ** 2
     climb = way * (line.pos(f)[:, 2] - line.pos(f - L)[:, 2]) / L
-    pull, power = train.pull * USED, train.power * USED
-    if train.row is not None and pull <= 0.0:
+    if train.row is not None and train.pull <= 0.0:
         notes.append("Nothing in this train has a motor: it moves by itself here")
-    m = train.mass
     dx = D / cells
     v2, weak = [0.0], False
     held, climb, vmax2 = push[i].tolist(), climb.tolist(), vmax2.tolist()
     for j in range(cells):
         w = v2[-1]
-        if pull > 0.0:
-            v = math.sqrt(w)
-            kmh = 3.6 * v
-            force = min(pull, power / v if v > 0.1 and power > 0.0 else pull)
-            acc = (force / m - G * (0.002 + 3e-7 * kmh * kmh + 1e-3 * held[j] + climb[j])) / TURNS
-            weak |= acc < SLOWEST and w < 0.25 * vmax2[j]
-            acc = min(max(acc, SLOWEST), up)
-        else:
-            acc = up * 0.6
+        acc = pulling(train, math.sqrt(w), held[j], climb[j])
+        weak |= acc < SLOWEST and w < 0.25 * vmax2[j]
+        acc = max(acc, SLOWEST)
         v2.append(min(w + 2.0 * acc * dx, vmax2[j + 1]))
     v2[-1] = 0.0
     for j in range(cells - 1, -1, -1):
@@ -526,8 +535,9 @@ def _zone(worked, node: str, drive: int) -> np.ndarray:
 TABLES = ("table", "traverser")
 
 
-def zones(worked, line: RP.Line, lo: float, hi: float) -> list:
-    """[(from, to, turnout, drive, position)]: the metres of the line between ``lo`` and ``hi`` with blades under the wheels."""
+def zones(worked, line: RP.Line, lo: float, hi: float, room: float = 1.0) -> list:
+    """[(from, to, turnout, drive, position)]: the metres of the line between ``lo`` and ``hi`` with blades under the wheels, and ``room`` metres
+    before and after them; a turntable's or traverser's edge."""
     rows = line.needs(lo - 60.0, hi + 60.0)
     if not rows:
         return []
@@ -537,8 +547,9 @@ def zones(worked, line: RP.Line, lo: float, hi: float) -> list:
         table = worked.nodes[node].shape in TABLES
         x = np.zeros(1) if table else (_zone(worked, node, drive) - o[:2]) @ a[:2]
         x = np.append(x, 0.0) if not len(x) else x
-        if m + x.max() + 1.0 > lo and m + x.min() - 1.0 < hi:
-            out.append((float(m + x.min()) - 1.0, float(m + x.max()) + 1.0, node, drive, pos))
+        spare = -0.01 if table else room                   # (a train as long as the bridge stands on it, not over its edge)
+        if m + x.max() + spare > lo and m + x.min() - spare < hi:
+            out.append((float(m + x.min()) - spare, float(m + x.max()) + spare, node, drive, pos))
     return out
 
 
@@ -600,6 +611,8 @@ class Ride:
         self.seconds = float(stretches[-1].t1)
         passes = []
         for q, lo, hi in self._swept():
+            if q.move is not None:
+                continue
             for a, b, *what in zones(worked, q.line, lo, hi):
                 passes += [(t0, t1, *what) for t0, t1 in self._covers(q, a, b)]
         start = worked.stands() if start is None else start
@@ -738,8 +751,8 @@ def _bumps(ride: Ride, q: Stretch, lo: float, hi: float) -> tuple:
             m = np.arange(math.ceil(min(a, b) / RAIL) * RAIL, max(a, b), RAIL)
             for s in m:
                 rows += [(p, 1.0 if round(s / RAIL) % 2 else -1.0) for p, _q in q.line.over(tid, s, s)]
-    for a, b, *_what in zones(ride.worked, q.line, lo, hi):          # the blades' tips and their heels; a bridge's edge
-        rows += [(a + 1.0, 1.0), (b - 1.0, -1.0)]
+    for a, b, *_what in zones(ride.worked, q.line, lo, hi, 0.0):     # the blades' tips and their heels; a bridge's edge
+        rows += [(a, 1.0), (b, -1.0)]
     rows = sorted(set(rows))
     return np.array([r[0] for r in rows]), np.array([r[1] for r in rows])
 
@@ -995,7 +1008,9 @@ def _behind(worked, node: str, g: Goal) -> bool:
     for (tid, d), es in worked.exits.items():
         for e in es:
             if e.node == node:
-                for needs, p in [(e.needs, Place(*e.to))] * (e.to is not None) + [(e.stay, Place(tid, e.m, d))] * (e.stay is not None):
+                for needs, p in ((e.needs, e.to and Place(*e.to)), (e.stay, Place(tid, e.m, d))):
+                    if needs is None or p is None:
+                        continue
                     q = _clear(worked, node, p, needs)
                     if q.track == g.track and q.way == g.way and abs(q.m - g.m) < 1e-6:
                         return True
