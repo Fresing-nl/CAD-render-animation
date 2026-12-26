@@ -129,3 +129,22 @@ Also tried: a render through the queue's own Blender (24 of 26 pictures, then st
 
 **Push `tasks/0861/LOOK-API.md` early** (how to switch cloud and dust on for a tool), 0874 waits for it.
 **Done when:** a sheet of the five kinds at 3 m and 20 m, before and after · a trencher on the beach and under water, one still each and one clip of 6 s **for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
+
+---
+
+# 0861f – The quick way to draw, for milling and coolant (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High (performance) · **Status:** open – can start (0861b is on `main`) · **Branch:** the session's
+**Area:** `blender/liquid.py`, `blender/machining.py` (only how a frame's shape reaches the screen), tests, notes. **Not:** the solvers, `core/`, the looks, `soil*.py`
+
+Study 0795's finding: changing any mesh from Python costs about 65 ms a picture in a project of 11,500 objects, however small the mesh, because Blender then goes over every object. The live ground avoids it (heights in a small float picture, `soil_draw.py`); moving water uses UV layers (0862b's notes: `python3 tools/notes.py moving_water`). Milling and coolant still pay it at every frame.
+
+1. **Measure first:** the 3-axis and the 5-axis stops and a long program, alone and beside 11,500 objects; one frame split into sum, writing and Blender's own update. Say what can be gained before building.
+2. **Coolant** (a height field on fixed charts): the live ground's way.
+3. **Milling, height-map mode** (Fast 3-axis): the same if its look (tool marks, sharp edges, face normals) stays; the look decides.
+4. **Milling with solid cuts** changes its mesh at every frame. Leave it, unless the measurement shows a cheap way.
+5. Same picture as before in Cycles and EEVEE, renders in the background, undo, save and reopen, the 3D page, the clash check.
+6. **When the gain is under about a third of a frame, stop after 1 and report:** a finding is a result.
+
+**An independent tester** compares 20 frames before and after (pixels, normals) and tries undo, a save in the middle and two milling set-ups in one project.
+**Done when:** before / after table with model and machine named · one green `[full run]`, `changes/0861f.md` (or findings only, no version), report, queued.

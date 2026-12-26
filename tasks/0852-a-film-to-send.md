@@ -564,3 +564,20 @@ run again: GitHub stopped test suite 80 at its 15 minutes while it was working i
 not this change; the file passes here, 112 tests in 140 s).
 
 **Model and effort:** Opus · Medium, right. No subagents.
+
+---
+
+# 0852o – Placing a crane with numbers beside the mouse (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – can start (0852l is on `main`) · **Branch:** the session's
+**Area:** the operators that place a crane and pick the set-down point (8 Lifting plan), `ui_lifting.py`'s *Place a crane…* row, tests, tour, PC check, guide. **Not:** the checks themselves, `lifting_path.py` (0858b), the lift's end (0852m)
+
+From 0830b's rows 9, 12 and the ✕ of 16 (`tasks/0830-a-customers-film.md`): two testers placed the crane by eye and stood at 94 % and 113 %.
+
+1. **While the crane is placed:** beside the mouse the radius to the load, the capacity there and the use in %, green / amber / red as in the plan, live. Numbers from the plan's own check, not a second sum; when it cannot say (no load yet, no chart), one plain word why.
+2. **While the set-down point is picked:** the same, plus the crane's reach as a circle on the ground and "out of reach" outside it.
+3. **Place a crane… with none picked:** the row says "Pick a crane first" where the user looks, not in the status bar only.
+4. **The ✕ beside a leg's length** removes the lift point though it looks like "clear the number": say so on the button or move it, one undo step either way.
+5. At most 5 ms a mouse move beside the 11,500-part model, measured.
+
+**Done when:** a real-app test places a crane at a wanted use with the numbers shown · one green `[full run]`, `changes/0852o.md`, report, queued.
