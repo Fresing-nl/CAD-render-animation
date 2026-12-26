@@ -19,7 +19,7 @@ fn(id="lifting.first_use", order=1720, title="Lifting plan: the planning-aid lin
    workspaces=_LIFT)
 fn(id="lifting.place", order=1730, short="Place a crane", title="Place a crane from the lifting library", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_place", guide="lifting-place", tour=("lifting_place",),
-   pccheck=("lifting.place", "lifting.place_numbers", "lifting.hooks", "lifting.mobile_look", "lifting.crawlers", "lifting.truck_cranes"), lesson="ws_lifting:2", since="0.2.156", changed="next",
+   pccheck=("lifting.place", "lifting.place_numbers", "lifting.hooks", "lifting.mobile_look", "lifting.crawlers", "lifting.truck_cranes"), lesson="ws_lifting:2", since="0.2.156", changed="0.2.689",
    workspaces=_LIFT)     # task 0687: much quicker beside a big model; 0807a: real hooks; 0807b: mobile cranes; 0807c: crawler cranes in detail; 0807d: the knuckle-boom cranes made again
 fn(id="lifting.setup", order=1740, short="Crane pose", title="Crane pose and chart set-up (counterweight, outrigger spread)", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_setup_value", guide="lifting-setup",
@@ -118,7 +118,7 @@ fn(id="lifting.multi", order=1827, short="Multi-crane lift", title="Multi-crane 
 fn(id="lifting.path", order=1830, short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
    button="fresing.lifting_set_down_point", guide="lifting-path", tour=("lifting_path",), pccheck=("lifting.path",),
-   since="0.2.269", changed="next", workspaces=_LIFT)
+   since="0.2.269", changed="0.2.689", workspaces=_LIFT)
 fn(id="lifting.data_box", order=1840, short="Lift data box", title="Lift data box in renders and videos: load, radius, crane use, "
    "worst so far", family="lifting", panel="FRESING_PT_lifting_path", prop="data_box", guide="lifting-data-box",
    tour=("lifting_path",), pccheck=("lifting.path",), since="0.2.269", workspaces=_LIFT)

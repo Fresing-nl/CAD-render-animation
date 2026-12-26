@@ -329,7 +329,7 @@
   {
    "id": "lifting.place_numbers",
    "title": "Lifting plan: radius, capacity and use beside the mouse",
-   "since": "next",
+   "since": "0.2.689",
    "modes": [
     "full"
    ],
@@ -4370,7 +4370,7 @@
   {
    "id": "queue.server",
    "title": "Render on a server of your own: set up, words when it is not there, a picture there and back",
-   "since": "next",
+   "since": "0.2.689",
    "modes": [
     "full"
    ],

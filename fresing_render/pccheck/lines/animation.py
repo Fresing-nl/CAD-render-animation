@@ -1593,7 +1593,7 @@ def queue_one_queue(ctx):
         queue.use_store("", pc=None)
 
 
-@line("queue.server", "Render on a server of your own: set up, words when it is not there, a picture there and back", "next",
+@line("queue.server", "Render on a server of your own: set up, words when it is not there, a picture there and back", "0.2.689",
       requires=("import.crane",),
       what="Task 0878b: a small render server is started on this PC, reachable from this PC only, in the check's own folder "
            "(your own server and key are not touched). A wrong key is said in words; the right one says how many graphics "

@@ -8546,7 +8546,7 @@
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "next",
+"changed": "0.2.689",
 "workspaces": [
 "lifting"
 ],
@@ -9154,7 +9154,7 @@
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "next",
+"changed": "0.2.689",
 "workspaces": [
 "lifting"
 ],
@@ -12079,7 +12079,7 @@
 "queue.server"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.689",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.688", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.689", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1698,7 +1698,7 @@ stop("renderserver", OUT, HUB_SET, "Render on a server of your own",
      "there. Leave it on This PC to go on with the tour.",
      where="Fresing > Settings > General (Render server); 7 Render queue (Render on)",
      shot="Render queue: start later", check=_check_render_server,
-     setup=_queue_jobs, since="next", order=1385)
+     setup=_queue_jobs, since="0.2.689", order=1385)
 
 stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
      "7 Render queue > Every paint scheme lists the schemes 'Factory colours' and 'Blue', both ticked. Animation "

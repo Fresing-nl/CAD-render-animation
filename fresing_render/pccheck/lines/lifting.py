@@ -42,7 +42,7 @@ def lifting_place(ctx):
     return msg
 
 
-@line("lifting.place_numbers", "Lifting plan: radius, capacity and use beside the mouse", "next",
+@line("lifting.place_numbers", "Lifting plan: radius, capacity and use beside the mouse", "0.2.689",
       what="The built-in AT-40 beside a box load: the numbers Place… and Set-down point… show at a point are the plan's "
            "own (the same crane use as the panel after Above the load); a point far outside is out of reach", order=185)
 def lifting_place_numbers(ctx):
