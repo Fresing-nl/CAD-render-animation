@@ -1,5 +1,5 @@
 """8 Lifting plan > Equipment: a crane on a ship's deck (task 0858b) – what it stands on, where its boom points, the wave height
-its chart is read for, the slew range and no-go areas, its winch, an A-frame's ticks. The rows stay where they are: the slew's
+its chart is read for, its winch at sea (task 0858d), the slew range and no-go areas, its winch, an A-frame's ticks. The rows stay where they are: the slew's
 line turns red, it is never added."""
 
 from __future__ import annotations
@@ -7,7 +7,7 @@ from __future__ import annotations
 from ..core import lifting_deck as D
 from ..core import lifting_reach as LR
 from ..core import units_text as ut
-from . import lifting, lifting_deck as LDK
+from . import lifting, lifting_deck as LDK, lifting_sea as LS
 from .ui import fold, gap, hint, split_props, wrap
 
 
@@ -28,6 +28,8 @@ def draw(layout, context, scene, c) -> None:
         layout.prop(c, "hold")
         layout.prop(c, "tilting")
     _waves(layout, c)
+    if o.key != LDK.GROUND:
+        _at_sea(layout, context, scene, c)
     if not frame:
         _areas(layout, context, scene, c)
     _winch(layout, context, c)
@@ -44,6 +46,26 @@ def _waves(layout, c) -> None:
     for v in hs[:6]:
         op = row.operator("fresing.lifting_setup_value", text=ut.dist(v), depress=abs(v - c.hs) < 1e-6)
         op.key, op.value = "hs", v
+
+
+def _at_sea(layout, context, scene, c) -> None:
+    """Task 0858d: what the winch does against the ship's motion. The same rows for every mode, so that nothing moves."""
+    layout.label(text="Winch at sea:")
+    row = layout.row(align=True)
+    for key, word, _tip, _n in LS.MODES:
+        one = row.row(align=True)
+        one.active = not LS.refusal(scene, c, key) or c.sea_mode == key
+        one.operator("fresing.lifting_sea_mode", text="Tension" if key == "TENSION" else word,
+                     depress=c.sea_mode == key).mode = key
+    row = layout.row(align=True)
+    row.label(text="Holds still against:")
+    row.operator_menu_enum("fresing.lifting_sea_against", "deck", text=LS.against(scene, c)[1])
+    text, bad = LS.line(scene, c)
+    text += "" if text.endswith("…") else "."
+    if bad:
+        wrap(layout, context, text)
+    else:
+        hint(layout, context, text)
 
 
 def _areas(layout, context, scene, c) -> None:
@@ -99,6 +121,11 @@ def winch_fields(layout, context, w, falls: int) -> None:
     sub.prop(w, "delay", text="")
     layout.label(text=f"Falls: {falls}. Modes besides Off:")
     layout.column(align=True).prop(w, "modes", expand=True)
+    col = split_props(layout)
+    col.prop(w, "unit_stroke", text="Passive: stroke")
+    col.prop(w, "unit_period", text="Own period")
+    col.prop(w, "unit_min", text="Load from, t")
+    col.prop(w, "unit_max", text="Load to, t")
     col = split_props(layout)
     col.prop(w, "off_lead", text="Off-lead limit")
     col.prop(w, "side_lead", text="Side-lead limit")

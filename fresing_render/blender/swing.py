@@ -192,12 +192,13 @@ def _values(scene, j, frames: int) -> np.ndarray | None:
     return joints.played(scene, j, np.arange(1, frames + 1))
 
 
-def _local(scene, ob, js: dict, frames: int) -> np.ndarray | None:
-    """(frames or 1, 4, 4): ``ob`` in its parent's coordinates; None when something other than a joint moves it."""
-    from . import joints
+def _local(scene, ob, js: dict, frames: int, sea: bool = False) -> np.ndarray | None:
+    """(frames or 1, 4, 4): ``ob`` in its parent's coordinates; None when something other than a joint moves it. ``sea``: a
+    vessel may, and is left out (task 0858d: where the crane stands on a still sea)."""
+    from . import joints, vessel_motion
     if ob.parent is not None and ob.parent_type != "OBJECT":
         return None
-    if any(not c.mute for c in ob.constraints):
+    if any(not c.mute and not (sea and c.name in vessel_motion.CONSTRAINTS) for c in ob.constraints):
         return None
     j = js.get(ob.name)
     ad = ob.animation_data
@@ -233,12 +234,12 @@ def _local(scene, ob, js: dict, frames: int) -> np.ndarray | None:
     return keep[None] @ B
 
 
-def _from_keys(scene, j, js: dict, frames: int) -> dict | None:
+def _from_keys(scene, j, js: dict, frames: int, sea: bool = False) -> dict | None:
     """{name: (frames, 4, 4) world} of the hoist's frame, its parent, its motion and the last thing it all rides on,
-    from the joints' keys alone; None when something else moves the crane (then it is read in a pass)."""
+    from the joints' keys alone; None when something else moves the crane (then it is read in a pass). ``sea``: as in ``_local``."""
     out, W = {}, np.eye(4)[None]
     for ob in _chain(j.frame) + [j.motion]:
-        L = _local(scene, ob, js, frames)
+        L = _local(scene, ob, js, frames, sea)
         if L is None:
             return None
         W = W @ L
@@ -366,7 +367,12 @@ def _work_out(scene, j, at: dict, hung: _Hung, water: set, ground: float) -> dic
     root = _chain(fr)[0]
     A = np.linalg.inv(at[root.name])
     A = at[root.name][0] @ A                                            # (in the world as at the first frame)
-    p = np.einsum("nij,nj->ni", A[:, :3, :3], M[:, :3, 3]) + A[:, :3, 3]
+    own = M[:, :3, 3]                                                   # … and without what a winch at sea adds (0858d)
+    from . import lifting_sea
+    more = lifting_sea.extra(scene, j, n)
+    if more is not None:
+        own = own - F[:, :3, 2] * more[:, None]
+    p = np.einsum("nij,nj->ni", A[:, :3, :3], own) + A[:, :3, 3]
     touch = []
     if len(hung.points):
         ignore = hung.names | water
@@ -505,11 +511,13 @@ def straight(scene):
             fr.delta_location, fr.delta_rotation_euler = _rest(fr) if straight_now else (at, turn)
         if lean:
             bpy.context.view_layer.update()
-    try:
-        show(True)
-        yield bool(lean)
-    finally:
-        show(False)
+    from . import lifting_sea
+    with lifting_sea.slack(scene) as winches:       # (task 0858d: nor the rope a winch pays out against the waves)
+        try:
+            show(True)
+            yield bool(lean) or winches
+        finally:
+            show(False)
 
 
 def hangs_straight(fn):
