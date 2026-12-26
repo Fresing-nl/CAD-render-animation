@@ -1782,8 +1782,8 @@ def camera_path(ctx):
 
 @line("camera.moves", "Ready-made camera moves", "0.2.664",
       what="The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the "
-           "machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built "
-           "film: the camera follows at once, without a Build. The ten picture tiles are there, and a move added at the playhead "
+           "machine in the picture, the camera above the floor. Then each of the moves is picked by name on the built "
+           "film: the camera follows at once, without a Build. The picture tiles are there, and a move added at the playhead "
            "goes in", order=1565)
 def camera_moves_line(ctx):
     from ...blender import animation, camera_moves, tour
@@ -1818,7 +1818,41 @@ def camera_moves_line(ctx):
     scene.frame_set(animation.frame_of(a, animation.length_seconds(a)))
     bpy.ops.fresing.camera_move_add(move="CRANE_DOWN", part="")
     _check(len(a.blocks) == n + 1 and a.blocks[a.blocks_index].mv_kind == "CRANE_DOWN", "the + menu's move did not go in")
-    return note + f"; ten moves picked, the camera followed in {slowest * 1000:.0f} ms at most"
+    return note + f"; {len(cm.KINDS)} moves picked, the camera followed in {slowest * 1000:.0f} ms at most"
+
+
+@line("camera.more_moves", "Fly over, focus pull, follow and shake", "next",
+      what="The camera flies over the crane, changes the sharpness from the trolley to the pedestal, and goes along with the "
+           "boom, a little late and hand-held, while that goes up: never in the crane or under the floor, no swing, sharp on the "
+           "right part. Two pictures show the change of sharpness", order=1567)
+def camera_more_moves_line(ctx):
+    from ...blender import animation, render, tour
+    from .. import core, runner
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    tour._boom_joint(scene)
+    a = s.animations.add()
+    a.name, a.tail, a.fps = tour.MORE_MOVES_ANIM, 0.0, "25"
+    s.animations_index = len(s.animations) - 1
+    steps_ = tour.camera_more_moves_film(scene, a)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_more_moves(scene)
+    b = steps_[1]
+    frames = [animation.frame_of(a, b.start) + 1, animation.frame_of(a, animation.block_end(b)) - 1]
+    _small_output(s)
+    s.use_gpu = False
+    pics = []
+    for f in frames:
+        scene.frame_set(f)
+        path = os.path.join(ctx.work, f"focus_{f:03d}.png")
+        render.render_still(scene, s, "draft", filepath=path)
+        pics.append(runner.read_pixels(path))
+        bad = core.picture_problems(pics[-1], True)
+        _check(not bad, f"frame {f} is {'; '.join(bad)}")
+    ctx.picture_pixels(core.contact_sheet(pics, cols=2), "camera_focus_pull", "Focus pull: the trolley sharp, then the pedestal",
+                       width=760, settings=f"frames {', '.join(str(f) for f in frames)} (processor, draft)")
+    return note
 
 
 @line("camera.curve", "The camera path as a curve you drag", "0.2.388",

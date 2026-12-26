@@ -2182,13 +2182,20 @@ def camera_words(scene, a, room: int = 0) -> str:
 # ---------------------------------------------------------------------------
 
 
+SHARP = 1e6                 # an f-stop that blurs nothing, at any size (task 0854e)
+
+
 class CamState:
-    def __init__(self, matrix: Matrix, lens: float, ortho_scale: float, focus: float, cam_type: str):
+    """The camera at one moment. ``fstop``: a lens opening of its own (a Focus pull); None: the film's camera's."""
+
+    def __init__(self, matrix: Matrix, lens: float, ortho_scale: float, focus: float, cam_type: str,
+                 fstop: float | None = None):
         self.matrix = matrix.copy()
         self.lens = lens
         self.ortho_scale = ortho_scale
         self.focus = focus
         self.type = cam_type
+        self.fstop = fstop
 
     @classmethod
     def of(cls, ob) -> CamState:
@@ -2206,12 +2213,21 @@ class CamState:
         lens = 18.0 / math.tan(fa + (fb - fa) * p)
         t = self.type if p < 1.0 else other.type
         return CamState(m, lens, self.ortho_scale + (other.ortho_scale - self.ortho_scale) * p,
-                        self.focus + (other.focus - self.focus) * p, t)
+                        self.focus + (other.focus - self.focus) * p, t, mix_stops(self, other, p))
 
     def orbited(self, centre: Vector, angle: float) -> CamState:
         rot = Matrix.Translation(centre) @ Matrix.Rotation(angle, 4, "Z") @ Matrix.Translation(-centre)
-        out = CamState(rot @ self.matrix, self.lens, self.ortho_scale, self.focus, self.type)
+        out = CamState(rot @ self.matrix, self.lens, self.ortho_scale, self.focus, self.type, self.fstop)
         return out
+
+
+def mix_stops(a: CamState, b: CamState, p: float) -> float | None:
+    """The lens opening ``p`` of the way from ``a`` to ``b``: by the size of the blur (1 / f-stop), so it comes and goes
+    evenly. None when neither has one of its own."""
+    if a.fstop is None and b.fstop is None:
+        return None
+    x, y = (0.0 if s.fstop is None else 1.0 / s.fstop for s in (a, b))
+    return 1.0 / max(x + (y - x) * p, 1.0 / SHARP)
 
 
 def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=None,
@@ -2219,6 +2235,7 @@ def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=N
     """Camera state for every frame 1..f_end. ``ctx`` (camera_path.Context) is needed by the steps that ride along,
     fly a path or keep a part in the middle (task 0087); without it they are left out."""
     plan = []                     # (f0, f1, state at a frame of the step, end state)
+    loops = set()                 # the first frame of a Loop the whole film is made of (task 0854e)
     cur = start
     if ctx is not None:
         ctx.last = f_end
@@ -2233,6 +2250,8 @@ def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=N
             if got is None:
                 continue
             at, end = got[:2]
+            if mode == "READY" and b.mv_kind == "LOOP" and f_end >= got[2] and camera_moves_runs(anim, b, f0):
+                loops.add(f0)
             f1 = got[2] if len(got) > 2 else f1        # (task 0854b: a film that is one Loop runs on to its last frame)
             plan.append((f0, max(f1, f0), at, end))
             cur = end
@@ -2268,7 +2287,14 @@ def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=N
                 continue
             st = at(f)
         out.append(st)
+    from . import camera_moves
+    camera_moves.shake_track(anim, segs, out, loops)          # task 0854e: the shake of any camera step
     return out
+
+
+def camera_moves_runs(anim, b, f0: int) -> bool:
+    from . import camera_moves
+    return camera_moves._runs_on(anim, b, f0)
 
 
 def _cameras_of(scene, anim) -> list:
@@ -2323,6 +2349,9 @@ def _anim_camera(scene, like) -> bpy.types.Object:
     d.display_size = src.display_size
     d.sensor_width, d.sensor_height, d.sensor_fit = src.sensor_width, src.sensor_height, src.sensor_fit
     d.clip_start, d.clip_end = src.clip_start, src.clip_end
+    for key in ("fr_pulled", "fr_pulled_spot"):    # (task 0854e: a Focus pull of the film before this one)
+        if key in d:
+            del d[key]
     d.dof.use_dof = src.dof.use_dof
     d.dof.aperture_fstop = src.dof.aperture_fstop
     ob.rotation_mode = "QUATERNION"
@@ -2377,7 +2406,17 @@ def key_camera(cam, track: list, cam_blocks, ctx=None, focus: bool = False) -> N
     dcb = _channelbag(cam.data, "CAMERA")
     _write(dcb, "lens", 0, [(f, st.lens, "LINEAR", "AUTO") for f, _l, _r, st in rows])
     _write(dcb, "ortho_scale", 0, [(f, st.ortho_scale * k, "LINEAR", "AUTO") for f, _l, _r, st in rows])
-    if focus:
+    from . import camera_moves
+    pulled = camera_moves.sharpen(cam, track)        # task 0854e: a Focus pull's own blur, or none any more
+    if pulled:
+        own = camera_moves.own_stop(cam.data)
+        _write(dcb, "dof.aperture_fstop", 0, [(f, own if st.fstop is None else min(own, st.fstop), "LINEAR", "AUTO")
+                                              for f, _l, _r, st in rows])
+    else:
+        fc = dcb.fcurves.find("dof.aperture_fstop")
+        if fc is not None:
+            dcb.fcurves.remove(fc)
+    if focus or pulled:
         _write(dcb, "dof.focus_distance", 0, [(f, st.focus, "LINEAR", "AUTO") for f, _l, _r, st in rows])
 
 

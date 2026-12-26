@@ -10,9 +10,11 @@ from . import PLAY, Kind, OnTimeLine
 def label(b) -> str:
     from .. import camera_moves
     name = camera_moves.kind_of(b).label
+    if camera_moves.pulls(b) and b.aim_uid and b.far_uid:
+        return f"{name}: {b.aim_name} to {b.far_name}"
     if camera_moves.part_uid(b):
-        to = {"PUSH_IN": "to", "PULL_OUT": "from"}.get(b.mv_kind, "round")
-        return f"{name} {to} {b.aim_name}"
+        to = {"PUSH_IN": "to", "PULL_OUT": "from", "FOLLOW": "", "FOCUS_PULL": "from"}.get(b.mv_kind, "round")
+        return " ".join(x for x in (name, to, b.aim_name) if x)
     return name
 
 
@@ -41,15 +43,34 @@ def draw(context, box, col, scene, a, b) -> None:
         row.prop(b, "mv_side_shown")
         row.operator("fresing.camera_move_side", text="", icon="HIDE_OFF")
         row.operator("fresing.camera_move_side", text="", icon="LOOP_BACK").own = True
-    if kind.part:
-        part = box.column(align=True)
-        row = part.row(align=True)
-        row.label(text=b.aim_name if b.aim_uid else "The whole model", icon="OBJECT_DATA" if b.aim_uid else "SCENE_DATA")
-        part.operator("fresing.camera_move_part", text="Use selected", icon="EYEDROPPER").clear = False
-        sub = row.row(align=True)
-        sub.enabled = bool(b.aim_uid)
-        sub.operator("fresing.camera_move_part", text="", icon="X").clear = True
+    if camera_moves.pulls(b):                       # task 0854e: sharp on the first, then on the second
+        part_row(box, b.aim_uid and f"Sharp first: {b.aim_name}", "Sharp first: pick a near part")
+        part_row(box, b.far_uid and f"Then: {b.far_name}", "Then: pick a part further away", far=True)
+    elif kind.part:
+        part_row(box, b.aim_uid and b.aim_name, "Pick the part it follows" if b.mv_kind == "FOLLOW" else "The whole model")
+    shake_rows(split_props(box), b)
     note_row(box, *camera_moves.row(camera_moves.words(scene, a, b)))
+
+
+def part_row(box, name: str, empty: str, far: bool = False) -> None:
+    """The part a move works on: its name, X, and Use selected under it (the same rows with and without one)."""
+    part = box.column(align=True)
+    row = part.row(align=True)
+    row.label(text=name or empty, icon="OBJECT_DATA" if name else "SCENE_DATA" if "whole" in empty else "QUESTION")
+    op = part.operator("fresing.camera_move_part", text="Use selected", icon="EYEDROPPER")
+    op.clear, op.far = False, far
+    sub = row.row(align=True)
+    sub.enabled = bool(name)
+    op = sub.operator("fresing.camera_move_part", text="", icon="X")
+    op.clear, op.far = True, far
+
+
+def shake_rows(col, b) -> None:
+    """The shake of a camera step, of every kind (task 0854e): two rows that are always there."""
+    col.prop(b, "cam_shake")
+    row = col.row()
+    row.active = b.cam_shake != "NONE"
+    row.prop(b, "cam_shake_strength")
 
 
 def note_row(box, short: str, text: str, bad: bool) -> None:
@@ -68,7 +89,7 @@ def _is_turn(b, degrees: float) -> bool:
 
 
 def move_menu(box, b) -> None:
-    """"Ready-made ▾": the ten moves as picture tiles (the popover ``FRESING_PT_camera_tiles``)."""
+    """"Ready-made ▾": the moves as picture tiles (the popover ``FRESING_PT_camera_tiles``)."""
     from .. import camera_moves
     ready = b.kind == camera_moves.KIND
     row = box.row(align=True)
@@ -104,5 +125,5 @@ def add(context, a, b) -> None:
 TIME_LINE = OnTimeLine(PLAY, ("camera",))
 
 KINDS = (Kind("CAMERA_MOVE", 19, "Ready-made move", "A camera move that fits the machine by itself: Orbit, Loop, Push in, "
-              "Crane up, Hero, Slide, Top-down …", "CAMERA_DATA", new_duration=6.0, label_of=label, bake=bake, draw=draw,
+              "Crane up, Hero, Slide, Top-down, Follow …", "CAMERA_DATA", new_duration=6.0, label_of=label, bake=bake, draw=draw,
               draw_motion=draw_motion, add=add, camera=lambda b: "READY", time_line=TIME_LINE),)

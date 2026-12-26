@@ -257,7 +257,7 @@ def plan(scene, objs) -> dict:
         for b, blk in enumerate(anim.blocks):
             if _step_goes(blk, j_gone, cyl, mech, uids):
                 steps.append((a, b))
-            elif step_kinds.camera_mode(blk) and (blk.target_uid in uids or blk.aim_uid in uids):
+            elif step_kinds.camera_mode(blk) and (blk.target_uid in uids or blk.aim_uid in uids or blk.far_uid in uids):
                 loses.append(f"Camera step '{blk.name or anim.name}' looked at or rode on it: pick its part again")
     out["_steps"], out["steps"] = steps, len(steps)
     return out

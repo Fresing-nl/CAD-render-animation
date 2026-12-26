@@ -3703,13 +3703,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built film: the camera follows at once, without a Build. The ten picture tiles are there, and a move added at the playhead goes in",
+   "what": "The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the machine in the picture, the camera above the floor. Then each of the moves is picked by name on the built film: the camera follows at once, without a Build. The picture tiles are there, and a move added at the playhead goes in",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "camera_moves_line",
-   "code": "3d2fcf6b4111bad3"
+   "code": "e717359b7a15084d"
   },
   {
    "id": "web3d.wake",
@@ -3742,6 +3742,22 @@
    "limit": 0.0,
    "fn": "web3d_sail_line",
    "code": "9fa8051626d7219d"
+  },
+  {
+   "id": "camera.more_moves",
+   "title": "Fly over, focus pull, follow and shake",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The camera flies over the crane, changes the sharpness from the trolley to the pedestal, and goes along with the boom, a little late and hand-held, while that goes up: never in the crane or under the floor, no swing, sharp on the right part. Two pictures show the change of sharpness",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "camera_more_moves_line",
+   "code": "270a26eff86349d0"
   },
   {
    "id": "camera.curve",
@@ -8103,6 +8119,7 @@
   "cables_wheels_at_sea",
   "cables_whole_winch",
   "camera_curve",
+  "camera_more_moves_line",
   "camera_moves_line",
   "camera_path",
   "couplings_motor",
@@ -8678,6 +8695,7 @@
    "camera.moves",
    "web3d.wake",
    "web3d.sail",
+   "camera.more_moves",
    "camera.curve",
    "video.finishing",
    "video.cards",
@@ -9290,6 +9308,7 @@
     "camera.moves",
     "web3d.wake",
     "web3d.sail",
+    "camera.more_moves",
     "camera.curve",
     "video.finishing",
     "video.cards",
@@ -9596,6 +9615,7 @@
     "tour.hand_key",
     "tour.camera_curve",
     "tour.camera_moves",
+    "tour.camera_more_moves",
     "tour.lead_motions",
     "tour.review",
     "tour.proposals",
@@ -10060,6 +10080,7 @@
    "camera.moves",
    "web3d.wake",
    "web3d.sail",
+   "camera.more_moves",
    "camera.curve",
    "video.finishing",
    "video.cards",

@@ -1,5 +1,5 @@
 """Ready-made camera moves (task 0854a, from study 0675): Orbit, Loop, Push in / Pull out, Crane up / down, Hero, Slide,
-Top-down. No Blender here.
+Top-down; task 0854e: Fly-over, Follow, Focus pull. No Blender here.
 
 A move is a small set of ``Choices`` plus what it looks at (a ``Subject``: its box and the ground it stands on).
 ``make(choices, model, part, aspect)`` works out the rest and gives a ``Move``: ``at(t)`` = the camera at one moment,
@@ -12,6 +12,11 @@ wide or tall, are framed alike in any picture shape. An arc is a true arc: one d
 
 **The ground rule.** ``ground_of`` = the floor, the quay or the water, never the model's lowest point when one of those
 is known (a ship's keel is under water). No move goes below ``Subject.low``. "Eye" is a person's eye above that ground.
+
+**Three moves of task 0854e look at more than one still box.** Fly-over lets the machine pass under the camera on purpose
+(all of it at the start, its far end at the end). Follow stands still here (``make``); ``follow(move, track, fps)`` takes
+it along with where the part goes. Focus pull looks for the place from which a near and a far part (``other``) are both in
+the picture, one well behind the other; ``Frames.sharp`` is the sharp distance.
 
 **What cannot be done** is said in ``Move.notes`` (plain words), never hidden.
 
@@ -95,6 +100,21 @@ OPTIONS = {o.key: o for o in (
         ("QUICK", "Quick", "Shorter", 0.7),
         ("NORMAL", "Normal", "Big things go a little slower than small ones", 1.0),
         ("CALM", "Calm", "Longer", 1.5)), "NORMAL"),
+    # task 0854e
+    Option("flight", "Flight", (
+        ("DOWN", "High to low", "Starts high and comes down while it flies over", (3.0, 1.8)),
+        ("LEVEL", "Level", "Stays at one height", (2.2, 2.2))), "DOWN"),
+    Option("where", "Goes along", (
+        ("SIDE", "On one side", "Stays on the side it starts on and does not turn with the part", False),
+        ("BEHIND", "Behind it", "Is drawn along behind the part, as a trailer is: for a vehicle that drives", True)), "SIDE"),
+    Option("lag", "Lag", (
+        ("LITTLE", "A little", "Nearly as if it hangs on the part", 0.25),
+        ("SOFT", "Soft", "A little late, and it catches up softly", 0.6),
+        ("LOOSE", "Loose", "Clearly late: the part runs ahead in the picture", 1.2)), "SOFT"),
+    Option("when", "Turns sharp", (
+        ("EARLY", "Early", "A quarter of the way through the step", 0.25),
+        ("MIDDLE", "In the middle", "Half way through the step", 0.5),
+        ("LATE", "Late", "Three quarters of the way through the step", 0.75)), "MIDDLE"),
 )}
 
 
@@ -133,6 +153,13 @@ KINDS = {k.id: k for k in (
          ("ends", "distance", "pace"), 40.0, 6.0),
     Kind("TOP_UP", "Side to top", "From the side up to straight above in one arc",
          ("ends", "distance", "pace"), 40.0, 6.0),
+    # task 0854e (new ones at the end: a saved step keeps the number)
+    Kind("FLY_OVER", "Fly-over", "Flies over the model from one end to the other, along its long side",
+         ("flight", "pace"), 28.0, 7.0),
+    Kind("FOLLOW", "Follow", "Goes along with a part that moves, a little late, and catches up softly",
+         ("where", "height", "distance", "lag", "pace"), 40.0, 6.0, part=True),
+    Kind("FOCUS_PULL", "Focus pull", "Sharp on a near part, then on a far one, while the camera hardly moves",
+         ("when", "pace"), 85.0, 5.0, part=True),
 )}
 
 
@@ -150,6 +177,10 @@ class Choices:
     look: str = "MODEL"
     ends: str = "CORNER"
     pace: str = "NORMAL"
+    flight: str = "DOWN"
+    where: str = "SIDE"
+    lag: str = "SOFT"
+    when: str = "MIDDLE"
     side: float | None = None           # degrees from +X, anticlockwise from above: where the camera stands (None = own)
     lens: float | None = None           # mm (None = the kind's own)
     seconds: float | None = None        # None = the pace rule
@@ -410,6 +441,7 @@ class Frames:
     forward: np.ndarray
     lens: np.ndarray
     focus: np.ndarray
+    sharp: np.ndarray | None = None         # m along the view to what is sharp (a Focus pull; None: what it looks at)
 
     def __len__(self):
         return len(self.t)
@@ -436,6 +468,8 @@ class Move:
     distance: float
     closed: bool = False
     notes: tuple = field(default_factory=tuple)
+    pull: "Pull | None" = None          # a Focus pull's two parts
+    low: float = -math.inf              # world z no camera goes under
 
     def share(self, t: float) -> float:
         """The share of the way done ``t`` seconds after the start, with the step's slow start and stop."""
@@ -457,7 +491,10 @@ class Move:
             a = shake_at(c.shake, t, self.seconds, c.strength, c.seed, self.closed)
             r, v, f = _turned(r, v, f, a)
             aim = pos + f * d[:, None]
-        return Frames(t, pos + self.origin, aim + self.origin, r, v, f, self.lens_at(u), d)
+        out = Frames(t, pos + self.origin, aim + self.origin, r, v, f, self.lens_at(u), d)
+        if self.pull is not None:
+            out.sharp = self.pull.sharp(t / self.seconds, out.pos, out.forward)
+        return out
 
     def at(self, t: float) -> Frames:
         """The camera at one moment (``Frames`` of one)."""
@@ -497,6 +534,15 @@ class Move:
         depth = np.where(ok, depth, 1.0)
         out = np.maximum(x / depth * lens / tx, y / depth * lens / ty)
         return np.where(ok, out, np.inf).max(axis=0)
+
+
+def shaken(matrices, a) -> np.ndarray:
+    """Camera matrices (n x 4 x 4) turned by the small angles ``a`` of ``shake_at``; the places stay (task 0854e: the shake
+    on any camera step)."""
+    m = np.array(matrices, dtype=float)
+    r, v, f = _turned(m[:, :3, 0], m[:, :3, 1], -m[:, :3, 2], np.asarray(a, dtype=float))
+    m[:, :3, 0], m[:, :3, 1], m[:, :3, 2] = r, v, -f
+    return m
 
 
 def _turned(r, v, f, a):
@@ -667,8 +713,233 @@ def _top(c, S, tans, side):
     return (lambda u: path(k, u)), k, []
 
 
-def make(choices: Choices, model: Subject, part: Subject | None = None, aspect: float = 16.0 / 9.0) -> Move:
+# --- task 0854e: over it, along with it, from one part to another ---------------------------------------------------------
+
+LONG = 1.25                 # a model this many times as long as wide is flown over along its long side
+
+
+def long_side(model: Subject) -> float:
+    """The side (degrees) a Fly-over comes in from by itself: the left end of a long model, or its front end."""
+    x, y = model.size[0], model.size[1]
+    return -90.0 if y > LONG * x else 180.0
+
+
+def _fly_over(c, S, half, side):
+    """In from one end, over the top, to above the other end; it looks ahead and down at the model. At the start all of
+    the model is in the picture, at the end its far end; what it flies over passes under the picture."""
+    high, low_end = OPTIONS["flight"].value(c.flight)
+    way = -_direction(side, 0.0)[0]
+    across = np.array([-way[1], way[0], 0.0])
+    reach = float(np.abs(S.corners @ way).max())                       # half its length along the flight
+    wide = float(np.abs(S.corners @ across).max())
+    # room over the top: enough to see its width pass by
+    room = 0.35 * max(2.0 * wide, 0.7 * reach, S.above)
+    top = S.half[2]
+    floor = S.low - S.centre[2]
+    z0, z1 = max(top + high * room, floor), max(top + low_end * room, floor)
+    along = S.points @ way
+    far = S.points[along > 0.6 * along.max()] if along.max() > 0 else S.points
+    end = way * (0.85 * reach)
+    end[2] = 0.7 * float(far[:, 2].max())                              # near the top of its far end
+    lead = min((z1 - end[2]) / math.tan(math.radians(62.0)), 0.6 * reach)
+    b = way * (0.85 * reach - lead)
+    b[2] = z1
+
+    def start(k, u):
+        n = len(u)
+        a = -way * k
+        a[2] = z0
+        return np.broadcast_to(a, (n, 3)), np.zeros((n, 3)), _ups(n)
+    k = _closest(start, S, (half[0] / 1.05, half[1] / 1.05), max(1.05 * reach, z0), u=np.zeros(1))
+    a = start(k, np.zeros(1))[0][0]
+
+    def path(u):
+        # (what it looks at runs ahead evenly: always in front of the camera, so the picture never turns over)
+        return a + (b - a) * u[:, None], end * u[:, None], _ups(len(u))
+    return path, k, [Note("OVER", "It flies over the model: all of it is in the picture at the start, its far end at the "
+                                  "end. What it has passed leaves the picture.")]
+
+
+ROOM = 2.0                  # a Follow stands this many times as far as the part just fits: the part may run ahead
+
+
+def _follow(c, S, T, tans, side):
+    """Where a Follow stands: as an Orbit that does not turn, further off, and out of the model's other parts when that
+    is not far."""
+    tans = tuple(x / ROOM for x in tans)
+    path, k, notes = _orbit(c, S, T, tans, 0.0, side)
+    if T is not S:
+        one = np.zeros(1)
+        back = path(one)[0][0]
+        back = back / np.linalg.norm(back)
+        o = T.centre - S.centre                                        # how far to the outside of the model's box
+        with np.errstate(divide="ignore", invalid="ignore"):
+            out = np.where(np.abs(back) > 1e-9, (np.sign(back) * S.half - o) / back, np.inf)
+        out = float(out.min()) + 0.1 * T.radius
+        if k < out <= 2.5 * k and np.all(np.abs(o) <= S.half):
+            low = S.low - T.centre[2]
+            z = S.eye - T.centre[2] if c.height == "EYE" else None
+            far = back * out
+            if z is not None:                                          # (a person's eye stays at its height)
+                flat = back * [1.0, 1.0, 0.0]
+                far = flat / max(np.linalg.norm(flat), 1e-9) * math.sqrt(max(out * out - z * z, k * k - z * z))
+                far[2] = z
+            far[2] = max(far[2], low)
+            k = float(np.linalg.norm(far))
+
+            def path(u):
+                return np.broadcast_to(far, (len(u), 3)), np.zeros((len(u), 3)), _ups(len(u))
+    return path, k, notes
+
+
+@dataclass
+class Pull:
+    """A Focus pull's sharp distance: from the middle of ``near`` to the middle of ``far`` (world, m; one place, or one
+    for every moment asked for), round the share ``when`` of the step, over the share ``wide``. ``fstop``: the lens
+    opening that shows it."""
+    near: np.ndarray
+    far: np.ndarray
+    when: float
+    wide: float
+    fstop: float
+
+    def turn(self, p) -> np.ndarray:
+        """0 = the near part is sharp … 1 = the far one, at the shares ``p`` of the step's time."""
+        x = np.clip((np.asarray(p, dtype=float) - self.when) / self.wide + 0.5, 0.0, 1.0)
+        return x * x * (3.0 - 2.0 * x)
+
+    def sharp(self, p, pos, forward) -> np.ndarray:
+        a = np.maximum(((self.near - pos) * forward).sum(axis=1), 1e-3)
+        b = np.maximum(((self.far - pos) * forward).sum(axis=1), 1e-3)
+        s = self.turn(p)
+        return 1.0 / ((1.0 - s) / a + s / b)              # (evenly in 1 / distance, as a focus ring turns)
+
+
+BLUR = 0.025                # the part that is not sharp: a point of it is drawn this share of the picture wide
+WIDEST = 0.004              # f-stop: no lens has it, but a picture that is worked out may (a ship needs it)
+CREEP = 0.04                # the camera comes this share of its distance nearer: a still picture looks dead
+
+
+def opening(lens: float, one: float, other: float, share: float = BLUR) -> float:
+    """The f-stop at which a point ``other`` m away is drawn ``share`` of the picture wide while ``one`` m is sharp (thin
+    lens; the smaller of both ways round)."""
+    f = lens / 1000.0
+    lo, hi = sorted((max(one, 1.01 * f), max(other, 1.01 * f)))
+    return f * f * (hi - lo) / (hi * max(lo - f, 1e-6) * share * SENSOR / 1000.0) if hi > lo else 0.0
+
+
+def blur_of(lens: float, fstop: float, one: float, other: float) -> float:
+    """The share of the picture a point ``other`` m away is drawn wide while ``one`` m is sharp."""
+    f = lens / 1000.0
+    return f * f * abs(other - one) / (max(fstop, 1e-9) * max(other, 1e-9) * max(one - f, 1e-6)) / (SENSOR / 1000.0)
+
+
+def _focus_pull(c, S, N, F, lens, half):
+    """The place that shows the near part ``N`` large and the far one ``F`` well behind it, beside it in the picture (round
+    N's middle): the best of the directions round N."""
+    gap = F.centre - N.centre
+    apart = float(np.linalg.norm(gap))
+    az0 = math.degrees(math.atan2(-gap[1], -gap[0])) if math.hypot(gap[0], gap[1]) > 0.02 * apart else facing(S, N)
+    turn = np.concatenate([np.arange(4.0, 60.0, 4.0), np.arange(60.0, 181.0, 15.0)])
+    # (your own side: exactly from there – for when something else stands in the way, which it cannot know)
+    turn = np.array([c.side]) if c.side is not None else az0 + np.concatenate([-turn, turn])
+    az, el = np.meshgrid(turn, [3.0, 8.0, 14.0, 22.0, 32.0, 44.0, 56.0], indexing="ij")
+    az, el = az.ravel(), el.ravel()
+    back = _direction(az, el)
+    n = len(back)
+    r, v, f, _d = _axes(back, np.zeros((n, 3)), _ups(n))
+
+    def fit(points, room):
+        """The distance from N's middle at which ``points`` (round it) fill 1 / room of the picture, per direction."""
+        x = np.maximum(np.abs(points @ r.T) / half[0], np.abs(points @ v.T) / half[1])
+        return (room * x + points @ back.T).max(axis=0)
+    d = np.maximum(fit(N.first, 3.0), 1.5 * N.radius)
+    low = S.low - N.centre[2]
+    best, out = None, None
+    for far_off in (1.0, 1.5, 2.2, 3.2, 5.0, 8.0):               # (step back until both are in)
+        k = d * far_off
+        pos = back * k[:, None]
+        pos[:, 2] = np.maximum(pos[:, 2], low)
+        to_far = gap - pos
+        aim = np.zeros((n, 3))
+        # it looks between the two: half way in the picture
+        a, b = -pos / _length(pos)[:, None], to_far / np.maximum(_length(to_far), 1e-9)[:, None]
+        mid = a + b
+        good = (a * b).sum(axis=1) > 0.3
+        mid[~good] = a[~good]
+        aim = pos + mid / np.maximum(_length(mid), 1e-9)[:, None] * _length(pos)[:, None]
+        R, V, G, _k = _axes(pos, aim, _ups(n))
+
+        def seen(points):
+            """(how far they reach in the picture, the nearest one's depth, the picture's sides they take)"""
+            z = points @ G.T - (pos * G).sum(axis=1)
+            ok = z > 1e-6
+            zz = np.where(ok, z, 1.0)
+            x = (points @ R.T - (pos * R).sum(axis=1)) / zz / half[0]
+            y = (points @ V.T - (pos * V).sum(axis=1)) / zz / half[1]
+            return np.where(ok.all(axis=0), np.maximum(np.abs(x), np.abs(y)).max(axis=0), np.inf), z.min(axis=0), x, y
+        rn, zn, xn, yn = seen(N.first)
+        rf, zf, xf, yf = seen(F.first + gap)
+        cf = seen(gap[None])
+        cn = seen(np.zeros((1, 3)))
+        near_z, far_z = cn[1], cf[1]
+        deep = np.where((near_z > 0) & (far_z > near_z), 1.0 - near_z / np.maximum(far_z, 1e-9), 0.0)
+        # the far part's middle beside the near part, not behind it
+        mx, my = cf[2][0], cf[3][0]
+        inside = (np.minimum(mx - xn.min(axis=0), xn.max(axis=0) - mx) > -0.03) & \
+                 (np.minimum(my - yn.min(axis=0), yn.max(axis=0) - my) > -0.03)
+        hides = inside | ((xf.min(axis=0) >= xn.min(axis=0)) & (xf.max(axis=0) <= xn.max(axis=0)) &
+                          (yf.min(axis=0) >= yn.min(axis=0)) & (yf.max(axis=0) <= yn.max(axis=0)))
+        size = np.maximum(xf.max(axis=0) - xf.min(axis=0), yf.max(axis=0) - yf.min(axis=0)) / 2.0
+        clear = (np.abs(pos + N.centre - S.centre) > S.half).any(axis=1)
+        inbox = (np.abs(pos) < N.half * 1.05).all(axis=1) | (np.abs(pos - gap) < F.half * 1.05).all(axis=1)
+        must = (rn <= 0.92) & (np.maximum(np.abs(mx), np.abs(my)) <= 0.8) & ~inbox & (far_z > near_z)
+        score = 2.0 * np.minimum(deep, 0.6) - 2.0 * np.maximum(1.0 - deep / 0.15, 0.0) + 0.5 * np.minimum(size, 0.4) + 0.4 * clear - 1.5 * hides \
+            - 0.6 * np.maximum(rf - 1.0, 0.0).clip(0.0, 1.0) - 0.004 * np.abs(el - 10.0) - 0.12 * math.log(far_off) \
+            + 0.3 * np.minimum(rn, 0.4)
+        score = np.where(must, score, -np.inf)
+        i = int(np.argmax(score))
+        if np.isfinite(score[i]) and (best is None or score[i] > best + 1e-9):
+            best, out = float(score[i]), (pos[i].copy(), aim[i].copy(), bool(hides[i]), float(size[i]))
+    notes = []
+    if out is None:                                              # (one part round the other, or far too large)
+        path, k, _n = _orbit(Choices(height="MIDDLE"), S, S, tuple(x / 1.05 for x in half), 0.0, az0)
+        at = path(np.zeros(1))[0][0] + S.centre - N.centre
+        out = (at, S.centre - N.centre, False, 1.0)
+        notes.append(Note("NO_PULL", "No place shows one part well behind the other. Pick two parts that stand further "
+                                     "apart."))
+    pos, aim, hides, size = out
+    fwd = (aim - pos) / np.linalg.norm(aim - pos)
+    near_z, far_z = float(-pos @ fwd), float((gap - pos) @ fwd)
+    stop = max(WIDEST, opening(lens, near_z, far_z)) if min(near_z, far_z) > 0 else 1.0
+    if not notes:
+        if min(blur_of(lens, stop, near_z, far_z), blur_of(lens, stop, far_z, near_z)) < 0.4 * BLUR:
+            notes.append(Note("NO_PULL", "From here the change of sharpness can hardly be seen. Pick a smaller near part, or a "
+                                         "far part that stands further behind it."))
+        elif hides:
+            notes.append(Note("HIDES", "The near part stands in front of the far one. Pick a far part beside it."))
+        elif size < 0.02:
+            notes.append(Note("FAR_SMALL", "The far part is very small in the picture. Pick a larger one, or one closer by."))
+    step = fwd * (CREEP * near_z)
+
+    def path(u):
+        return pos + step * u[:, None], aim + step * u[:, None], _ups(len(u))
+    return path, float(np.linalg.norm(pos)), notes, stop
+
+
+def ends_of(S: Subject) -> tuple[Subject, Subject]:
+    """The front and the back of the model as two parts: what a Focus pull shows until two parts are picked."""
+    out = []
+    for s in (-1.0, 1.0):
+        mid = S.centre + [s * 0.35 * S.half[0], s * 0.85 * S.half[1], 0.0]
+        out.append(Subject(mid - 0.15 * S.half, mid + 0.15 * S.half, S.ground))
+    return tuple(out)
+
+
+def make(choices: Choices, model: Subject, part: Subject | None = None, aspect: float = 16.0 / 9.0,
+         other: Subject | None = None) -> Move:
     """The move ``choices`` makes on ``model`` (or round / to ``part``) in a picture ``aspect`` wide for its height.
+    ``other``: the far part of a Focus pull (``part`` = the near one).
     Raises ValueError in plain words for a choice that is not there."""
     c = choices
     if c.kind not in KINDS:
@@ -698,10 +969,13 @@ def make(choices: Choices, model: Subject, part: Subject | None = None, aspect: 
     tans = (half[0] / margin, half[1] / margin)
     turn = 360.0 if c.kind == "LOOP" else min(360.0, abs(float(kind.turn if c.turn is None else c.turn)))
     own = {"ORBIT": -60.0, "LOOP": -60.0, "PUSH_IN": -50.0, "PULL_OUT": -50.0, "CRANE_UP": -40.0, "CRANE_DOWN": -40.0,
-           "HERO": -80.0, "SLIDE": -90.0}
+           "HERO": -80.0, "SLIDE": -90.0, "FOLLOW": -50.0}
     side = c.side if c.side is not None else own.get(c.kind, 0.0)
     if c.kind in ("TOP_DOWN", "TOP_UP") and c.side is None:
         side = OPTIONS["ends"].value(c.ends)
+    if c.kind == "FLY_OVER" and c.side is None:
+        side = long_side(S)
+    pull = None
     base, size = kind.seconds, S.length
     if c.kind in ("ORBIT", "LOOP"):
         path, k, notes = _orbit(c, S, T, tans, turn, side)
@@ -716,13 +990,27 @@ def make(choices: Choices, model: Subject, part: Subject | None = None, aspect: 
         path, k, notes = _hero(c, S, tans, turn, side)
     elif c.kind == "SLIDE":
         path, k, notes = _slide(c, S, tans, half, side)
+    elif c.kind == "FLY_OVER":
+        path, k, notes = _fly_over(c, S, half, side)
+    elif c.kind == "FOLLOW":
+        path, k, notes = _follow(c, S, T, tans, side)
+        if part is None:
+            notes = notes + [Note("PICK", "Pick the part the camera goes along with: until then it stands still.")]
+    elif c.kind == "FOCUS_PULL":
+        near, far = (part, other) if part is not None and other is not None else ends_of(S)
+        T = near
+        path, k, notes, stop = _focus_pull(c, S, near, far, lens, half)
+        pull = Pull(near.centre, far.centre, OPTIONS["when"].value(c.when), 0.34, stop)
+        if part is None or other is None:
+            notes = [Note("PICK", "Pick the near part and the far part. Until then it goes from the front of the model to its "
+                                  "back.")]
     else:
         path, k, notes = _top(c, S, tans, side)
     if c.kind in ("PULL_OUT", "CRANE_DOWN", "TOP_UP"):
         path = _along(path)
     seconds = float(c.seconds) if c.seconds else seconds_for(size, base, c.pace)
     move = Move(c, kind.label, T, path, T.centre, (lambda u: np.full(len(u), lens)), max(seconds, 1e-3), aspect, k,
-                closed=c.kind == "LOOP")
+                closed=c.kind == "LOOP", pull=pull, low=S.low)
     move.notes = tuple(notes + _notes(move, S, T))
     return move
 
@@ -741,10 +1029,127 @@ def _notes(move: Move, S: Subject, T: Subject) -> list:
         if not _outside(pos - S.centre, S.half, 0.0):
             out.append(Note("AMONG", "The camera comes in among the model's other parts: look whether one stands in the "
                                      "way, or start from another side."))
-    passes = move.choices.kind == "SLIDE" and move.choices.look == "AHEAD"           # (says so itself)
+    passes = (move.choices.kind == "SLIDE" and move.choices.look == "AHEAD") or \
+        move.choices.kind in ("FLY_OVER", "FOCUS_PULL")                              # (says so itself)
     if not passes and float(move.reach(n=STEPS, first=True).max()) > 1.0 + 1e-6:
         out.append(Note("LEAVES", "It does not stay in the picture the whole way."))
     return out
+
+
+# ---------------------------------------------------------------------------
+# Follow: along with a part that moves (task 0854e)
+# ---------------------------------------------------------------------------
+
+SEAT, LOOK = 0.25, 0.2      # the camera lags at most this share of its distance; the part leaves the picture's middle by at
+#                             most this share of the half picture
+BAR = 0.25                   # the shortest bar a camera is drawn on behind a part, as a share of its distance
+MOVES = 1e-6                # m: less is standing still
+
+
+def _late(track, dt: float, lag: float) -> np.ndarray:
+    """``track`` (n x 3) a little late and without its jerks: a spring that never swings over. A part that moves already at
+    the first moment is not caught up with: the lag is there from the start."""
+    if lag <= 0.0 or len(track) < 2:
+        return track.copy()
+    w = 2.0 / lag                                        # at an even speed it runs ``lag`` seconds behind
+    e = math.exp(-w * dt)
+    out = np.empty_like(track)
+    for axis in range(3):
+        line = track[:, axis].tolist()
+        v = (line[1] - line[0]) / dt
+        x = line[0] - v * lag
+        got = [x]
+        for to in line[1:]:
+            # towards where the part is now, with the part's own speed taken along over the picture
+            off = x - to
+            tmp = (v + w * off) * dt
+            v = (v - w * tmp) * e
+            x = to + (off + tmp) * e
+            got.append(x)
+        out[:, axis] = got
+    return out
+
+
+def _trailing(track, dt: float, lag: float, most: float) -> np.ndarray:
+    """``track`` a little late, never further than ``most`` from it: a part too quick for that gets less lag over the
+    whole step (cutting the way short instead stops the camera dead when the part stops)."""
+    for _ in range(12):
+        out = _late(track, dt, lag)
+        off = float(np.sqrt(((out - track) ** 2).sum(axis=1)).max())
+        if off <= most or lag <= dt:
+            break
+        lag *= max(0.1, 0.98 * most / off)
+    return track + (out - track) * min(1.0, most / max(off, 1e-12))
+
+
+def _drawn(track, back, d: float) -> np.ndarray:
+    """The flat directions (n x 2) from a part to the camera it draws along behind it on a bar of ``d`` m."""
+    out = np.empty((len(track), 2))
+    x, y = track[0, 0] + back[0] * d, track[0, 1] + back[1] * d
+    for i, (px, py) in enumerate(track[:, :2].tolist()):
+        dx, dy = x - px, y - py
+        n = math.hypot(dx, dy) or 1.0
+        dx, dy = dx / n, dy / n
+        x, y = px + dx * d, py + dy * d
+        out[i] = dx, dy
+    return out
+
+
+def heads(track, far: float):
+    """The flat way (unit, 2) a part first goes – looked at over ``far`` m of its way –, or None when it does not."""
+    off = track[:, :2] - track[0, :2]
+    n = np.hypot(off[:, 0], off[:, 1])
+    if n.max() <= MOVES:
+        return None
+    i = int(np.argmax(n >= min(far, n.max())))
+    return off[i] / n[i]
+
+
+def follow(move: Move, track, fps: float, ground: Callable | None = None, still: bool = False) -> Frames:
+    """The Follow ``move`` taken along with its part: ``track`` (n x 3) = the part's middle at every picture. The camera is
+    ``lag`` seconds late at an even speed and catches up softly; it looks at the part, a little late too, so the part runs
+    ahead in the picture but never out of it. It never comes lower than ``ground(x, y)`` (n heights; None: than the move's
+    own ground). ``still``: without the move's shake."""
+    c = move.choices
+    track = np.asarray(track, dtype=float).reshape(-1, 3)
+    n = len(track)
+    t = np.arange(n) / fps
+    zero = np.zeros(1)
+    pos0, aim0, _up = move.path(zero)
+    seat = pos0[0] - aim0[0]                                          # from the part to the camera
+    d = float(np.linalg.norm(seat))
+    lag = OPTIONS["lag"].value(c.lag)
+    dt = 1.0 / fps
+    lens = move.lens_at(np.zeros(n))
+    half = min(half_tans(float(lens[0]), move.aspect))
+    slow = _trailing(track, dt, lag, SEAT * d)
+    aim = _trailing(track, dt, 0.35 * lag, LOOK * d * half)
+    flat = float(math.hypot(seat[0], seat[1]))
+    way = heads(slow, 0.25 * d) if OPTIONS["where"].value(c.where) else None
+    if way is not None and flat > 1e-6:
+        out = np.empty_like(track)
+        # drawn on a bar: a small swing hardly turns it; the further the part goes, the shorter the bar, so it stays behind a
+        # vehicle through its bends
+        gone = float(np.hypot(*np.diff(slow[:, :2], axis=0).T).sum())
+        out[:, :2] = _drawn(slow, -way, flat * min(1.0, max(BAR, 0.6 * flat / max(gone, 1e-9)))) * flat
+        out[:, 2] = seat[2]
+        pos = slow + out
+    else:
+        pos = slow + seat
+    if c.height == "EYE":                                             # (a person walks along: at one height)
+        pos[:, 2] = track[0, 2] + seat[2]
+    low = move.low if ground is None else np.maximum(np.asarray(ground(pos[:, 0], pos[:, 1]), dtype=float), move.low)
+    lift = np.maximum(low - pos[:, 2], 0.0)
+    if lift.max() > 0.0:                                              # up in time, softly: the highest need near by
+        w = max(1, int(round(0.8 * fps)))
+        wide = np.lib.stride_tricks.sliding_window_view(np.pad(lift, 2 * w, mode="edge"), 2 * w + 1).max(axis=1)
+        soft = np.hanning(2 * w + 3)[1:-1]
+        pos[:, 2] += np.convolve(wide, soft / soft.sum(), mode="valid")
+    r, v, f, dist = _axes(pos, aim, _ups(n))
+    if c.shake != "NONE" and c.strength > 0.0 and not still:
+        r, v, f = _turned(r, v, f, shake_at(c.shake, t, max(n - 1, 1) / fps, c.strength, c.seed))
+        aim = pos + f * dist[:, None]
+    return Frames(t, pos, aim, r, v, f, lens, dist)
 
 
 # ---------------------------------------------------------------------------
@@ -770,12 +1175,48 @@ def _stand(matrix, middle):
     return pos - back * d, az, el, math.atan2(float(right @ u0), float(right @ r0)), d
 
 
+def _wider(path, u, hump, points, lens, aspect: float):
+    """How much further off the cameras of an arc have to stand for ``points`` to stay in the picture: a function of the
+    share of the way (1 at both ends, no jump), or None when they are in anyway."""
+    l0, l1 = math.log(lens[0]), math.log(lens[1])
+    e = np.array([0.0, 1.0])
+    tx, ty = half_tans(1.0, aspect)
+
+    def need(u, edge):
+        """The distance each camera needs, as a share of the one it has (> 1: further off)."""
+        pos, aim, up = path(u)
+        r, v, f, d = _axes(pos, aim, up)
+        mm = np.exp(l0 + (l1 - l0) * u)
+        near = (aim * f).sum(axis=1) - points @ f.T
+        x = np.abs(points @ r.T - (aim * r).sum(axis=1)) * mm / (tx * edge) + near
+        y = np.abs(points @ v.T - (aim * v).sum(axis=1)) * mm / (ty * edge) + near
+        return np.maximum(x, y).max(axis=0) / d
+    # the picture's edge – or, where an end shows less than all of it, what that end shows
+    lo, hi = np.full(2, 0.05), np.full(2, 50.0)
+    if (need(e, hi) > 1.0).any():
+        return None                                                    # (it stands in the model, or looks past it)
+    for _ in range(40):
+        mid = np.sqrt(lo * hi)
+        out = need(e, mid) > 1.0
+        lo, hi = np.where(out, mid, lo), np.where(out, hi, mid)
+    ends = np.log(np.maximum(hi, 0.97))
+    more = need(u, np.exp(ends[0] + (ends[1] - ends[0]) * u)) - 1.0
+    if more.max() <= 1e-9:
+        return None
+    # the hump that needs the least: round (no jump in speed) unless a flatter one does with much less
+    k2, k1 = float((more / hump).max()), float((more / np.sqrt(hump)).max())
+    if k2 <= 1.5 * k1:
+        return lambda u: 1.0 + k2 * 1.002 * np.sin(np.pi * u) ** 2
+    return lambda u: 1.0 + k1 * 1.002 * np.abs(np.sin(np.pi * u))
+
+
 def swing(a, b, middle, lens=(50.0, 50.0), box: Subject | None = None, seconds: float = 3.0, motion: str = "SMOOTH",
           ramp: float = 1.5, aspect: float = 16.0 / 9.0) -> Move:
     """"Move to" as an arc: from the camera matrix ``a`` to ``b`` (4 x 4, world) round ``middle`` (the model's), with
     ``lens`` = the two focal lengths. What they look at, the side, the height, the lean and – evenly – the size of the
     model in the picture go from one to the other; it starts and ends exactly on the two cameras. ``box``: the model;
-    the arc widens where it would cut through it or under its ground."""
+    the arc widens where it would cut through it or under its ground, and (task 0854e) where a corner of it would leave the
+    picture – a camera that shows only a piece of it at an end shows no less on the way."""
     middle = np.asarray(middle, dtype=float)
     (p0, az0, el0, ro0, d0), (p1, az1, el1, ro1, d1) = (_stand(m, middle) for m in (a, b))
 
@@ -830,6 +1271,14 @@ def swing(a, b, middle, lens=(50.0, 50.0), box: Subject | None = None, seconds: 
         under = (floor - pos[:, 2]) / hump
         if under.max() > 0.0:
             grow[1] = float(under.max())
+        # task 0854e: all of it in the picture on the way (from above to the end of a long machine it grew out of it)
+        wider = _wider(path, u, hump, box.points + off, lens, aspect)
+        if wider is not None:
+            plain = path
+
+            def path(u):
+                pos, aim, up = plain(u)
+                return aim + (pos - aim) * wider(u)[:, None], aim, up
     l0, l1 = math.log(lens[0]), math.log(lens[1])
     T = box or Subject(middle, middle)
     return Move(Choices(kind="SWING", motion=motion, ramp=ramp), "Move to", T, path, middle,

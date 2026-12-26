@@ -243,6 +243,8 @@
  ["see inside the housing", ["xray", "slice", "how-see-inside", "fade"]],
  ["bill of materials", ["parts-list"]],
  ["ready-made camera moves", ["camera-moves"]],
+ ["the camera follows a part that moves", ["camera-moves"]],
+ ["make the camera shake as if hand-held", ["camera-shake", "camera-moves"]],
  ["camera orbit round a part", ["camera-moves"]],
  ["camera flying around the machine", ["camera-path", "how-camera-move"]],
  ["render the video overnight", ["queue", "how-render-overnight", "render-pace"]],

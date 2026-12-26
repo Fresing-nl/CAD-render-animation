@@ -1,5 +1,5 @@
 """The picture tiles of the ready-made camera moves (task 0854c): the test crane, and one arrow per move showing the way
-the camera takes. Drawn in NumPy (no graphics card, no render), so it gives the same ten pictures on any machine.
+the camera takes. Drawn in NumPy (no graphics card, no render), so it gives the same pictures on any machine.
 
     ~/venv/bin/python tools/make_camera_tiles.py          # writes fresing_render/data/camera_tiles/<MOVE>.png
 
@@ -36,7 +36,8 @@ ARROW = (1.0, 0.58, 0.08)              # orange: reads on the light and the dark
 CRANE_GREY = (0.62, 0.66, 0.72)
 PART_BLUE = (0.25, 0.55, 0.95)         # the part a Push in goes to
 PART = "TROLLEY"
-NAMES = ("ORBIT", "LOOP", "PUSH_IN", "PULL_OUT", "CRANE_UP", "CRANE_DOWN", "HERO", "SLIDE", "TOP_DOWN", "TOP_UP")
+NAMES = ("ORBIT", "LOOP", "PUSH_IN", "PULL_OUT", "CRANE_UP", "CRANE_DOWN", "HERO", "SLIDE", "TOP_DOWN", "TOP_UP",
+         "FLY_OVER", "FOLLOW", "FOCUS_PULL")
 
 
 class Mesh:
@@ -126,7 +127,63 @@ def way(move: str, body: Mesh, part: Mesh):
         u = u * 0.93                                    # (a gap, so the head shows which way it goes round)
     pos = m.path(u)[0] + m.origin
     mid = model.centre
-    return mid + (pos - mid) * PULL, (lo, hi)
+    return mid + (pos - mid) * (0.85 if move == "FLY_OVER" else PULL), (lo, hi)
+
+
+def along(body: Mesh, part: Mesh):
+    """Follow (task 0854e): the part's own way (blue) and the camera's beside it, a little behind."""
+    lo, hi = part.verts.min(axis=0), part.verts.max(axis=0)
+    size = float(np.linalg.norm(np.ptp(np.concatenate([body.verts, part.verts]), axis=0)))
+    a = np.linspace(0.0, 1.0, 41)[:, None]
+    mid = (lo + hi) / 2 + [0.0, 0.0, 0.10 * size]
+    own = mid + np.array([0.52 * size, 0.0, 0.0]) * a
+    cam = mid + np.array([-0.30 * size, -0.42 * size, 0.02 * size]) + np.array([0.62 * size, 0.0, 0.0]) * a
+    return own, cam
+
+
+def frame(at, size: float, yaw: float, radius: float) -> list:
+    """The four corners of a focus frame round ``at``, square to the watcher."""
+    J = np.array([lp._view(np.array([e, np.zeros(3)]), (yaw, PITCH))[:, :2] for e in np.eye(3)])
+    J = (J[:, 0] - J[:, 1]).T                                       # 2 x 3: the picture's axes in the world
+    x, y = (v / np.linalg.norm(v) for v in J)
+    out = []
+    for sx in (-1.0, 1.0):
+        for sy in (-1.0, 1.0):
+            c = at + (sx * x + sy * y) * size
+            out += [tube([c, c - sx * x * size * 0.7], radius), tube([c, c - sy * y * size * 0.7], radius)]
+    return out
+
+
+def arrow_of(pos, size: float, colour) -> list:
+    length = float(np.linalg.norm(np.diff(pos, axis=0), axis=1).sum())
+    head = min(size * 0.20, max(length * 0.3, size * 0.12))
+    seg = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pos, axis=0), axis=1))])
+    cut = min(max(int(np.searchsorted(seg, seg[-1] - head * 0.7)), 2), len(pos) - 1)
+    back = pos[max(int(np.searchsorted(seg, seg[-1] - head)), 0)]
+    return [(tube(pos[:cut + 1], size * 0.022), colour), (cone(pos[-1], back, head * 0.42), colour)]
+
+
+def special(move: str, body: Mesh, part: Mesh) -> np.ndarray:
+    """The tiles of a Follow and a Focus pull: no way of the camera's alone says what they do."""
+    both = np.concatenate([body.verts, part.verts])
+    lo, hi = both.min(axis=0), both.max(axis=0)
+    size = float(np.linalg.norm(hi - lo))
+    yaw = 35.0
+    parts = [(body, CRANE_GREY), (part, PART_BLUE)]
+    if move == "FOLLOW":
+        own, cam = along(body, part)
+        parts += arrow_of(own, size, PART_BLUE) + arrow_of(cam, size, ARROW) + [(tube(cam[:3], size * 0.045), ARROW)]
+    else:                                                       # from the near part to the far end, a frame round each
+        a = part.verts.mean(axis=0)
+        b = np.array([lo[0] + 0.12 * (hi[0] - lo[0]), (lo[1] + hi[1]) / 2, lo[2] + 0.92 * (hi[2] - lo[2])])
+        if np.linalg.norm(a - b) < 0.4 * size:
+            b[0] = hi[0] - 0.08 * (hi[0] - lo[0])
+        u = np.linspace(0.0, 1.0, 41)[:, None]
+        go = a + (b - a) * u + np.array([0.0, 0.0, 0.34 * size]) * np.sin(np.pi * u) + [0.0, 0.0, 0.14 * size]
+        parts += [(m, PART_BLUE) for m in frame(a, 0.10 * size, yaw, 0.013 * size)]
+        parts += [(m, ARROW) for m in frame(b, 0.10 * size, yaw, 0.013 * size)] + arrow_of(go, size, ARROW)
+    P, C = lp.shade(parts, (yaw, PITCH))
+    return lp.finish(lp.raster(P, C, SIZE * SS), SS)
 
 
 def turned(pos) -> float:
@@ -139,6 +196,8 @@ def turned(pos) -> float:
 
 
 def picture(move: str, body: Mesh, part: Mesh) -> np.ndarray:
+    if move in ("FOLLOW", "FOCUS_PULL"):
+        return special(move, body, part)
     pos, (lo, hi) = way(move, body, part)
     size = float(np.linalg.norm(hi - lo))
     length = float(np.linalg.norm(np.diff(pos, axis=0), axis=1).sum())

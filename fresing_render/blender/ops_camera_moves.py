@@ -150,6 +150,7 @@ class FRESING_OT_camera_move_part(bpy.types.Operator):
     bl_options = {"REGISTER", "UNDO"}
 
     clear: BoolProperty(default=False, options={"SKIP_SAVE"})
+    far: BoolProperty(default=False, options={"SKIP_SAVE"})            # task 0854e: a Focus pull's second part
 
     @classmethod
     def poll(cls, context):
@@ -157,8 +158,18 @@ class FRESING_OT_camera_move_part(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
+        b = _ready(context)
+        if b is not None and b.mv_kind == "FOCUS_PULL":
+            if properties.clear:
+                return "Takes this part out: pick another one"
+            return (f"The selected part is the one that is sharp {'at the end' if properties.far else 'first'}. The camera "
+                    "looks for a place from where both are seen. Click the part in the view (or pick it in 2 Structure) "
+                    "first")
         if properties.clear:
             return "Back to the whole model"
+        if b is not None and b.mv_kind == "FOLLOW":
+            return ("The camera goes along with the selected part or subassembly, a little late. Click it in the view (or "
+                    "pick it in 2 Structure) first")
         return ("The camera goes round or towards the selected part or subassembly, and goes along when it moves. Click it "
                 "in the view (or pick it in 2 Structure) first")
 
@@ -169,7 +180,7 @@ class FRESING_OT_camera_move_part(bpy.types.Operator):
         if ob is None and not self.clear:
             self.report({"WARNING"}, "Click a part of the machine first")
             return {"CANCELLED"}
-        camera_moves.aim_at(context.scene, b, ob)
+        (camera_moves.far_at if self.far else camera_moves.aim_at)(context.scene, b, ob)
         return {"FINISHED"}
 
 
@@ -201,7 +212,8 @@ class FRESING_OT_camera_move_add(bpy.types.Operator):
     def description(cls, context, properties):
         about = cm.KINDS[properties.move].about
         if properties.part:
-            return f"{about}: the camera goes {'round' if properties.move == 'ORBIT' else 'towards'} this part. " \
+            how = {"ORBIT": "round", "FOLLOW": "along with"}.get(properties.move, "towards")
+            return f"{about}: the camera goes {how} this part. " \
                    "Adds the step at the playhead"
         return about + ". It fits itself to the machine. Adds the step at the playhead"
 
@@ -237,12 +249,12 @@ class FRESING_OT_camera_move_add(bpy.types.Operator):
 
 
 class FRESING_PT_camera_tiles(bpy.types.Panel):
-    """The ten camera moves as pictures: each fits itself to the machine"""
+    """The ready-made camera moves as pictures: each fits itself to the machine"""
 
     bl_label = "Ready-made"
     bl_space_type = "VIEW_3D"
     bl_region_type = "HEADER"                # (only ever a popover: no tab of the side panel)
-    bl_ui_units_x = 14
+    bl_ui_units_x = 20                   # (three beside each other: thirteen two by two are higher than a HD screen)
 
     @classmethod
     def unregister(cls):
@@ -255,7 +267,7 @@ class FRESING_PT_camera_tiles(bpy.types.Panel):
         layout = self.layout
         b = _anim_and_step(context)[1]
         now = b.mv_kind if b is not None and b.kind == camera_moves.KIND else ""
-        grid = layout.grid_flow(row_major=True, columns=2, even_columns=True, even_rows=True)
+        grid = layout.grid_flow(row_major=True, columns=3, even_columns=True, even_rows=True)
         for k in cm.KINDS.values():
             cell = grid.column(align=True)
             cell.template_icon(icon_value=tile(k.id), scale=5.0)

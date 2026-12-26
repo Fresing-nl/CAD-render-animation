@@ -34,10 +34,15 @@ Ask `steps.camera_mode(b)` ("CUT", "MOVE", "ORBIT", "RIDE", "PATH", "AIM", "READ
   number is saved) and the box. A new option needs its `mv_…` property (`props._mv_choice`) and a line in `fields.json`.
 - `camera_moves.choices(b)` is the one place that turns a step into `cm.Choices`: shake, its strength and seed go there.
 - `camera_moves.swing` does the arc of "Move to".
-- **A fault to look at in `cm.swing`:** between a camera straight above and one at the end of a long machine the machine
-  grows out of the picture half way. Measured on the test crane (8 x 3 m; 1.0 = the picture's edge): Top to Right 1.5
-  (straight line 4.4), Top to Front 1.8 (11.4). Between cameras on two sides it stays in (0.94 – 0.99, straight 1.2 – 9.7).
-  It keeps the size of the middle, not of the corners; the arc could widen as it does where it would cut the model.
+- **Done in 0854e:** the arc widens so all of the machine stays in the picture (reach 0.97 between all standard views).
+
+## Two parts, shake, blur (0854e)
+
+- `far_uid(b)` beside `part_uid(b)`: a Focus pull's second part (`far_at(scene, b, ob)`, saved as `far_uid` / `far_name`). Whoever asks a
+  step for its part asks for both.
+- `cam_shake`, `cam_shake_strength` stand on **every** camera step; `shake_track` lays them on the finished track, so a step's own plan
+  never shakes. None leaves the keys as they were, to the last bit.
+- `CamState.fstop` (None = the film's own): set by a Focus pull; `sharpen(cam, track)` switches the blur on and gives it back.
 
 ## For 0854d
 

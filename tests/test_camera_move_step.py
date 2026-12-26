@@ -113,6 +113,7 @@ def combos(kind):
 
 
 KINDS = tuple(cm.KINDS)
+NEW = ("FLY_OVER", "FOLLOW", "FOCUS_PULL")          # task 0854e: their own rules stand in test_camera_move_step_b.py
 
 
 def every_option(sc, move, ground, part=None):
@@ -143,7 +144,7 @@ def every_option(sc, move, ground, part=None):
             if passes:
                 mid = (pts.min(axis=0) + pts.max(axis=0)) / 2
                 assert in_picture(m, proj, mid[None]) <= 1.0
-            elif part is None or move in ("ORBIT", "LOOP"):
+            elif move not in NEW and (part is None or move in ("ORBIT", "LOOP")):
                 see = pts if part is None else camera_path.corners_of(part)
                 assert in_picture(m, proj, see) <= 1.0 + 1e-3, (move, options, f)
         if part is not None and move in ("PUSH_IN", "PULL_OUT"):

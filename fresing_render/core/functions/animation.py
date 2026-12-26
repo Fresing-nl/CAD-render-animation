@@ -60,9 +60,9 @@ fn(id="animation.camera_path", order=2210, task_ws=('animator', 'video'), short=
    panel="FRESING_PT_animation", button="fresing.path_add_view", guide="camera-path", tour=("camera", "basics_flight"),
    pccheck=("camera.path",), lesson="basics_animate:4", since="0.2.62")
 fn(id="animation.camera_moves", order=2215, task_ws=("animator", "video", "sales"), short="Camera moves",
-   title="Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Crane up …", family="animation",
-   panel="FRESING_PT_animation", button="fresing.camera_ready_made", guide="camera-moves", tour=("camera_moves",),
-   pccheck=("camera.moves",), since="0.2.664", changed="0.2.687")
+   title="Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Fly-over, Follow, Focus pull; shake", family="animation",
+   panel="FRESING_PT_animation", button="fresing.camera_ready_made", guide="camera-moves", tour=("camera_moves", "camera_more_moves"),
+   pccheck=("camera.moves", "camera.more_moves"), since="0.2.664", changed="next")
 fn(id="animation.camera_curve", order=2220, short="Camera curve", title="Edit the camera path as a curve", family="animation",
    panel="FRESING_PT_animation", button="fresing.path_edit", guide="camera-curve", tour=("camera_curve",),
    pccheck=("camera.curve",), since="0.2.388", changed="0.2.668")

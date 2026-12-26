@@ -266,7 +266,8 @@ def _draw(self, context):
     layout.separator()
     if _shows(sc, "animation.camera_moves"):                 # task 0854c: a camera step at the playhead
         for move, text, icon in (("ORBIT", "Fly around this", "ORIENTATION_GIMBAL"),
-                                 ("PUSH_IN", "Push in to this", "ZOOM_IN")):
+                                 ("PUSH_IN", "Push in to this", "ZOOM_IN"),
+                                 ("FOLLOW", "Follow this", "CON_FOLLOWTRACK")):
             op = layout.operator("fresing.camera_move_add", text=text, icon=icon)
             op.move, op.part = move, ob.name
         layout.separator()

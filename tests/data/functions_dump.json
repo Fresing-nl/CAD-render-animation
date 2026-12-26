@@ -10451,7 +10451,7 @@
 },
 {
 "id": "animation.camera_moves",
-"title": "Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Crane up …",
+"title": "Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Fly-over, Follow, Focus pull; shake",
 "family": "animation",
 "panel": "FRESING_PT_animation",
 "fold": "",
@@ -10460,14 +10460,16 @@
 "prop": "",
 "guide": "camera-moves",
 "tour": [
-"camera_moves"
+"camera_moves",
+"camera_more_moves"
 ],
 "pccheck": [
-"camera.moves"
+"camera.moves",
+"camera.more_moves"
 ],
 "lesson": "",
 "since": "0.2.664",
-"changed": "0.2.687",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
