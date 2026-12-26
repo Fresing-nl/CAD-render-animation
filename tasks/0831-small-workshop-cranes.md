@@ -108,8 +108,10 @@ bolts nobody could see. The pictures showed a seventh: the light crane's bridge 
 
 **Pictures:** `tasks/0831/img/` (`tools/workshop_crane_light_pictures.py`). The owner's OK: asked 26 Dec, waiting.
 
-**Runs on GitHub:** three. The first `[full run]` had one red piece twice: `tests/test_ship_frame.py` (0890a, 440 s on the web machine, no
+**Runs on GitHub:** four, none red for the cranes. The first `[full run]` had one red piece twice: `tests/test_ship_frame.py` (0890a, 440 s on the web machine, no
 recorded time) overfilled its piece past 15 minutes. The second was needed for the plates; it carries the times of all 33 files that had none.
+Its own red piece, twice: `tests/test_tour_clash_5.py` (541 s, 168 s recorded; it stopped the train of 0.2.689 too). The last run
+records that time, so the file is cut over two pieces.
 
 **Open / not made**
 

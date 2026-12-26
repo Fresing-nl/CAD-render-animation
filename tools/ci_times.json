@@ -888,7 +888,7 @@
   "tests/test_lifting_in_hook_app.py": 362.6,
   "tests/test_ground_drag.py": 40.0,
   "tests/test_maker_roads_step.py": 90.5,
-  "tests/test_web3d_lifting.py": 208.5,
+  "tests/test_web3d_lifting.py": 328.0,
   "tests/test_merge_train_breaker_0584e.py": 15.8,
   "tests/test_lifting_across.py": 12.4,
   "tests/test_ci_waits.py": 27.3,
@@ -1133,7 +1133,7 @@
   "tests/test_tour_clash_2.py": 170.1,
   "tests/test_tour_clash_3.py": 233.1,
   "tests/test_tour_clash_4.py": 363.6,
-  "tests/test_tour_clash_5.py": 167.6,
+  "tests/test_tour_clash_5.py": 540.7,
   "tests/test_tour_clash_6.py": 178.2,
   "tests/test_tour_clash_7.py": 216.0,
   "tests/test_tour_go_1.py": 41.8,
@@ -5954,9 +5954,9 @@
    90.5
   ],
   "tests/test_web3d_lifting.py": [
-   208.5,
    153.9,
-   191.9
+   191.9,
+   328.0
   ],
   "tests/test_merge_train_breaker_0584e.py": [
    15.8,
@@ -7064,7 +7064,8 @@
   ],
   "tests/test_tour_clash_5.py": [
    167.6,
-   156.7
+   156.7,
+   540.7
   ],
   "tests/test_tour_clash_6.py": [
    167.6,
