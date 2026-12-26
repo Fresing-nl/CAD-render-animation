@@ -1804,3 +1804,74 @@ def intake_bellows(c: Cab, x, y, z0, z1, r=.075, to=.16):
     c.fixed.append(tube("AIR PIPE", "black", [(x, y, z0 + .17), (x, y, z0 + .06), (x, y - k * .05, z0 + .015), (x, y - k * to, z0)], r * .80, 14 if c.close else 7, spline=3 if c.close else 0))
 COARSE["ARCH FRONT"] = COARSE["AIR PIPE"] = 2.0
 COARSE["ROOF DEFLECTOR"] = .6                                                          # it stands out by itself against the sky
+
+
+# --------------------------------------------------------------------------------------------- with a bonnet (task 0883d)
+# what nobody sees of it from 25 metres, and from 70
+UNSEEN += ("COWL SLOT", "BUMPER BOLT", "BONNET CATCH", "INNER WING", "INDICATOR RIM", "CAB MOUNT", "CAB SILL", "BUMPER IRON", "SUN VISOR FOOT", "BUMPER BACK")
+HIDDEN += ("BUMPER BACK",)
+SMALL += ("SUN VISOR FOOT",)
+FAR_UNSEEN += (*UNSEEN[-10:], "BUMPER RECESS", "BONNET LOUVRE", "BONNET LINE", "BONNET STRIP", "WING EDGE", "SCREEN BAR", "WING LAMP", "HEAD LAMP POCKET", "GRILLE RIB", "LIGHT LINE MIDDLE")
+
+
+@dataclass
+class Tapered(Body):
+    """A long piece whose width and height change along it: a bonnet, the wings. The same tables as ``Body``; ``inset`` = how far inside every face its cage starts."""
+    inset: float = .12
+    step: float = .075
+    sides: tuple = ()                        # how far apart the rows across lie: () = evenly
+
+    def cage(self, step=.085, fan=5):
+        step, m = min(step, self.step), self.inset
+        t = np.tan(np.linspace(0, math.pi / 4, fan + 1))[1:]
+        t = 1 - (1 - t) ** 1.7                                                     # closer together at a tight edge
+        nx = max(9, int((self.nose - self.rear - 2 * m) / step))
+        ny = max(9, 2 * int(self.wide / step / 1.6) + 1)
+        nz = max(4, int((self.top - self.low - 2 * m) / step))
+
+        def axis(n):
+            return np.concatenate([np.zeros(fan), np.arange(n), np.full(fan, n - 1)]).astype(int), np.concatenate([-t[::-1], np.zeros(n), t])
+        (ix, ex), (iy, ey), (iz, ez) = axis(nx), axis(ny), axis(nz)
+        G, F, _ = box_cage(len(ix), len(iy), len(iz), lambda i, j, k: (i, j, k))
+        G = G.astype(int)
+        i, j, k = G.T
+        u, v, w = np.linspace(0, 1, nx)[ix[i]], np.linspace(-1, 1, ny)[iy[j]], np.linspace(0, 1, nz)[iz[k]]
+        narrow = min(b for _a, b in self.tuck)
+        x, z = self.rear + m + (self.nose - self.rear - 2 * m) * u, np.full(len(u), self.low + m)
+        for _ in range(6):                                                         # the core follows all four faces
+            y = v * np.maximum(self._h(x) * narrow - m, .03)
+            z = self.low + m + np.maximum(self.roof_at(x, y) - self.low - 2 * m, .02) * w
+            x = self.rear + m + (self.nose_at(y, z) - m - self.rear - m) * u
+        C = np.stack([x, y, z], 1)
+        D = np.stack([ex[i], ey[j], ez[k]], 1)
+        last = np.array([len(ix) - 1, len(iy) - 1, len(iz) - 1])
+        on = (G == 0) | (G == last)
+        D = np.where(on, np.sign(D + 1e-9), D)
+        D = np.where((G == 0) & on, -1.0, D)
+        D /= np.linalg.norm(D, axis=1, keepdims=True)
+        a, b = np.zeros(len(C)), np.full(len(C), 3.0)
+        for _ in range(42):
+            q = (a + b) / 2
+            out = self.field(C + D * q[:, None]) > 0
+            a, b = np.where(out, a, q), np.where(out, q, b)
+        return C + D * a[:, None], F
+
+
+def doorway(c: Cab, s: Shell, x, arm, pocket, back=.055):
+    """For a door that stands open, after ``inside``: what closes the joints is cut out of its opening, so that one looks in, and its inside gets an arm rest,
+    a handle to pull, a speaker and a pocket round ``x`` at the heights ``arm`` and ``pocket``."""
+    i = next((i for i, p in enumerate(c.out) if p.name == "JOINT BACK"), None)
+    if not c.swing or i is None:
+        return
+    C = s.S.coarse(.010)
+    M = C.solid
+    for w in (*s.holes, *(() if s.clear is None else (s.clear(.0),)), both(np.asarray(c.door_line), SIDE, .55, 1.6)(.0)):
+        M = M - w
+    V, T = C.surface(M)
+    N = s.S.normals(V)
+    c.out[i] = Part("JOINT BACK", "dark", V - N * .024, T, N)
+    P, _n = side_line(s.S, [(x, arm), (x, pocket)])
+    a, b = P[:, 1] - back
+    c.pair([rbox("DOOR LINING ARM", "dark", (.46, .075, .060), (x, a - .030, arm), .022, 2), rbox("DOOR LINING ARM", "interior", (.50, .024, .150), (x, a - .006, arm + .01), .011, 1),
+            tube("DOOR LINING PULL", "gloss", [(x + .15, a - .015, arm + .10), (x + .15, a - .065, arm + .13), (x + .13, a - .065, arm + .24), (x + .13, a - .015, arm + .27)], .012, 8, spline=4),
+            rbox("DOOR LINING POCKET", "dark", (.52, .050, .150), (x, b - .018, pocket), .016, 1), revolve("DOOR LINING SPEAKER", "dark", [(0, .008), (.070, .008), (.082, .002), (.084, -.012)], 24, "y").moved(np.diag([1.0, -1.0, 1.0]) @ np.diag([-1.0, 1.0, 1.0]), (x - .02, b - .002, (arm + pocket) / 2 - .01))])

@@ -23,7 +23,7 @@ from fresing_render.core.vehicles.chassis._kit import Bench
 from fresing_render.core.vehicles.kit import rbox
 
 SEEDS = int(os.environ.get("FRESING_SLOT_SEEDS", 160))
-TYPES = ("truck_long_square", "truck_town", "van_large", "van_city")
+TYPES = ("truck_long_square", "truck_town", "truck_electric", "truck_old_bonnet", "van_large", "van_city")
 FRAMES = {"truck": TF, "van": VF}
 SEEN = {}
 
@@ -206,6 +206,8 @@ def test_random_sets_of_parts(part):
 # (a bumper that brings its own lamp openings: no cab offers a place for one since 0883b / 0883c drew them anew; a cab that does adds its line here)
 SETS = [("truck_long_square", {"headlamps": "lamp_blocks"}), ("truck_long_square", {"foglamps": "plain_fog"}), ("truck_test_cab", {"arches": "plain_arches"}),
         ("truck_town", {}), ("truck_town", {"bumper": "plain_steel"}), ("truck_long_square", {"headlamps": "twin_rounds", "mirrors": "plain_camera", "markers": "plain_marker"}),
+        ("truck_electric", {}), ("truck_electric", {"headlamps": "nose_eye"}), ("truck_electric", {"intake": "plain_intake"}), ("truck_electric", {"arches": "plain_arches"}),
+        ("truck_electric", {"bumper": "plain_steel_round"}), ("truck_electric", {"headlamps": "nose_small", "mirrors": "plain_camera", "markers": "plain_marker"}),
         ("van_large", {"headlamps": "plain_lamps"}), ("van_large", {"taillamps": "plain_tail", "rearbumper": "plain_rear_step", "plateholder": "plain_holder"}),
         ("van_city", {}), ("van_city", {"headlamps": "plain_lamps", "foglamps": "plain_fog"})]
 NAMES = [f"{d}-{'-'.join(ch) or 'standard'}" for d, ch in SETS]
