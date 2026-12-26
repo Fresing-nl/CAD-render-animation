@@ -42,13 +42,13 @@ SPARE = 1.15           # … with this much to spare: it is judged at the start 
 PIECE = 1.0 / 20       # s: the longest piece of time one judgement holds
 MOST_STEPS = 400       # in one piece; a wilder one runs slower than it should, it never blows up
 RING = 8               # cells at the border that lead back to the app's water
-PHASE = 1.4            # s: how long the surface's pattern is carried along before it starts afresh
+PHASE = 0.4            # s: how long the surface's pattern is carried along before it starts afresh
 DD = 0.45              # m/s: damps ripples of one cell, only where water is squeezed, never swirls
 NU = 0.010             # the wake's own mixing (eddies smaller than a cell), x speed x depth
 FULL = F(0.85)         # a cell closed all over still counts this much less water: it never becomes a hammer
 CD = 1.2               # drag of a thin round thing across the flow
-JA, JB, JC, JD, JE = 0.30, 0.7, 1.6, 0.45, 5.0     # foam: water running together, water running up a step, how fast
-FADE = 0.38            # share of the foam left after 1 s (after 2 s: 14 %)
+JA, JB, JC, JD, JE = 0.30, 0.7, 1.6, 0.45, 2.0     # foam: water running together, water running up a step, how fast
+FADE = 0.30            # share of the foam left after 1 s (after 2 s: 9 %)
 FILLS = 1.0            # s: how long a hold takes to run full once its rim is under water
 FALLS = 0.05           # share of the cloud that settles in 1 s
 CALM_H, CALM_U, CALM_FOR = 0.0015, 0.02, 12        # m, m/s, pictures: then the water is the app's again
@@ -158,7 +158,7 @@ class Patch:
         zero = lambda: np.zeros((ny, nx), F)                     # noqa: E731
         self.h, self.u, self.v = self.h0.copy(), self.u0.copy(), self.v0.copy()
         self.T, self.Tw = zero(), zero()                         # what the flow feels / the things' true shape
-        self.cover, self.al = zero(), zero()
+        self.cover, self.al, self.pier = zero(), zero(), zero()  # (the last: where a thing stands out of the water)
         self.B = self.b0.copy()
         self.foam, self.cloud = zero(), zero()
         self.c = [np.zeros((ny, nx, 2), F) for _ in range(2)]    # how far the pattern has drifted, two phases
@@ -253,28 +253,42 @@ class Patch:
 
     # ------------------------------------------------------------------------------------------ things in the water
 
-    def _crest(self, who):
-        """How high the water stands above its own level beside a thing (a wave comes: it is a wall up to there)."""
-        w = self.wins.get(who)
-        if not self.awake or w is None:
+    def _crest(self):
+        """How much higher than its own level the water stands beside the things, per cell (a wave comes: they are walls up to
+        there), in steps of 2 cm; 0 = nowhere."""
+        if not self.awake or not self.wins:
             return 0.0
-        r = tuple(slice(max(a.start - 6, 0), a.stop + 6) for a in w)
-        d = (self.h[r] + self.B[r] - self.s0[r]) * (np.maximum(self.T[r], self.al[r]) < 0.02) * (self.h[r] > 0.02)
-        return float(np.clip(d.max(initial=0.0) - 0.1, 0.0, 3.0))
+        out = np.zeros((self.ny, self.nx), F)
+        for w in {(w[0].start, w[0].stop, w[1].start, w[1].stop): w for w in self.wins.values()}.values():
+            r = tuple(slice(max(a.start - 6, 0), a.stop + 6) for a in w)
+            open_ = (self.T[r] < F(0.3) * self.h0[r]) & (self.al[r] < 0.3) & (self.h[r] > 0.02)
+            d = np.where(open_, self.level()[r] if self.al[r].any() else self.h[r] + self.B[r], -9) - self.s0[r]
+            if float(d.max(initial=0)) <= 0.1:
+                continue
+            for _ in range(3):                                   # (the wave stands beside it, not in it)
+                q = np.pad(d, 1, constant_values=-9)
+                d = np.maximum.reduce([q[1:-1, 1:-1], q[:-2, 1:-1], q[2:, 1:-1], q[1:-1, :-2], q[1:-1, 2:]])
+            out[r] = np.maximum(out[r], np.clip(np.ceil((d - F(0.1)) * F(50)) / F(50), 0, 3))
+        return out if out.any() else 0.0
 
     def _put_in(self, placed, before, dt):
         """The things as they stand (``placed``: [((thing, which one of it), place)]) -> per cell (thickness, raised
         bed, closed share, cover, drag, speed x, speed y), the fastest speed; each thing's own cells in ``marks``."""
         shape = (self.ny, self.nx)
-        T, lift, block, cover, drag, ux, uy = (np.zeros(shape) for _ in range(7))
+        T, lift, block, cover, drag, ux, uy, pier = (np.zeros(shape) for _ in range(8))
         self.marks = []
+        waves = self._crest()
         fast = 0.0
         dips, wins, holds = {}, {}, {}
         for who, M in placed:
             thing, M0 = who[0], before.get(who)
-            crest, full = self._crest(who), self.full.get(who, ())
+            crest, full = waves, self.full.get(who, ())
+            if np.ndim(waves):                                 # (only what stands at this thing)
+                w = self.wins.get(who)
+                r = tuple(slice(max(a.start - 3, 0), a.stop + 3) for a in w) if w is not None else (slice(0, 0),) * 2
+                crest = waves if waves[r].any() else 0.0
             still = M0 is not None and np.array_equal(M, M0)
-            key = (M.tobytes(), crest, full) if still or M0 is None else None
+            key = (M.tobytes(), waves[r].tobytes() if np.ndim(crest) else 0.0, full) if still or M0 is None else None
             hit = self._dips.get(who)
             if key is not None and hit is not None and hit[0] == key:
                 d = hit[1]
@@ -299,8 +313,9 @@ class Patch:
             drag[w] = sum_
             cover[w] = both
             block[w] = np.minimum(block[w] + d.block, 1.0)
+            pier[w] = np.minimum(pier[w] + d.pier, 1.0)
             self.marks.append((thing, d))
-        self._dips, self.wins, self.full = dips, wins, holds
+        self._dips, self.wins, self.full, self.pier = dips, wins, holds, pier.astype(F)
         return tuple(a.astype(F) for a in (T, lift, block, cover, drag, ux, uy)), fast
 
     def _soften(self, T):
@@ -312,7 +327,7 @@ class Patch:
         r = min(0.5 * float((room * np.minimum(T / F(0.02), 1)).max()) / self.dx, min(self.nx, self.ny) / 8)
         if r < 0.05:
             return T
-        share = np.clip(room / np.maximum(self.h0, F(0.05)) * 2, 0, 1)     # 0 = blocks the water, 1 = floats over it
+        share = np.clip(room / np.maximum(self.h0, F(0.05)) * F(2.5) - 1, 0, 1)     # 0 = blocks the water, 1 = floats over it
         out = T * (1 - share) + _blur(T * share, r).astype(F)
         return np.where(out > 1e-4, np.minimum(out, np.maximum(self.h0 * F(0.9), T)), F(0))
 
@@ -686,7 +701,7 @@ class Patch:
             # only where the thing changed the water: the app's river by itself makes no foam
             du, dv = uc - self.u0c, vc - self.v0c
             stir = np.clip(np.sqrt(du * du + dv * dv) * F(2) - F(0.4), 0, 1)
-            jump = np.where((h > THIN) & (self.Tw <= 0.02), jump * stir, 0)
+            jump = np.where((h > THIN) & (self.pier <= 0.5), jump * stir, 0)
         else:
             jump = F(0)
         if self.awake or self.foam.any():
@@ -747,10 +762,13 @@ class Patch:
         0 … 1 (how much the water differs from the app's), ``cloud`` (kg/m2), ``c1`` / ``c2`` (…, 2) and ``mix`` = the
         pattern's drift in its two phases and the first one's share; ``spray`` = (places n x 3, speeds n x 3, radii n)."""
         app = self.edge_app if self.edge_app is not None else self._corners(self.app)
-        d = self.surface() - self.app
+        d, deep, foam = self.surface() - self.app, self.depth(), self.foam
         if self.awake:
             wet = self.h > 0.004
+            foam, _w = _under(foam, wet, self.pier > 0.5)                # (it lies right up to the thing, not a cell off it)
             d, wet = _under(d, wet, np.maximum(self.Tw, self.al))        # (also in a standing pipe)
+            # over a thing's flank the water looks as deep as beside it: the bed is under it, not the raised one
+            deep = np.where(self.Tw > 0.02, np.maximum(self.app + d - self.b0, 0), deep).astype(F)
             # a wet cell beside a dry one keeps its own height at their corner (else the water's rim dips on a bank)
             w, g = np.pad(wet.astype(F), 1, mode="edge"), np.pad(np.where(wet, d, 0).astype(F), 1, mode="edge")
             n = w[:-1, :-1] + w[1:, :-1] + w[:-1, 1:] + w[1:, 1:]
@@ -762,7 +780,7 @@ class Patch:
         else:
             z = stir = np.zeros((self.ny + 1, self.nx + 1), F)
         D = self.drops
-        return dict(z=(app + z).astype(F), depth=self._corners(self.depth()), foam=self._corners(self.foam * self.show), stir=stir,
+        return dict(z=(app + z).astype(F), depth=self._corners(deep), foam=self._corners(foam * self.show), stir=stir,
                     cloud=self._corners(self.cloud), c1=np.stack([self._corners(self.c[0][..., k]) for k in (0, 1)], -1),
                     c2=np.stack([self._corners(self.c[1][..., k]) for k in (0, 1)], -1), mix=self.mix,
                     spray=(D.x.copy(), D.w.copy(), D.r.copy()))
@@ -776,7 +794,7 @@ class Patch:
 
     # ------------------------------------------------------------------------------------------ keep / put back
 
-    ARRAYS = ("h", "u", "v", "T", "al", "Tw", "cover", "foam", "cloud", "settled", "b0")
+    ARRAYS = ("h", "u", "v", "T", "al", "Tw", "cover", "pier", "foam", "cloud", "settled", "b0")
     PLAIN = ("k", "t", "mix", "border", "cloud_out", "awake", "calm", "empty", "nsub")
 
     def state(self) -> dict:

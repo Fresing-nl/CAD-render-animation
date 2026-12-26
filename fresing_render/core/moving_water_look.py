@@ -16,6 +16,7 @@ import math
 import numpy as np
 
 F = np.float32
+DOWN = 4.0              # m: the same where the river flows out of the window: a wake runs out into the river's own water
 WIDE = 2.0              # m: over this width foam and mud thin out towards the window's border
 SOIL = {"grass": 1.0, "sand": 1.0, "mud": 1.8, "gravel": 0.35, "snow": 0.3}      # (grass under a river is its silt)
 STIRRED = 2.2          # kg/m2 for every metre a thing goes over a cell of sand
@@ -34,9 +35,13 @@ def _smooth(x):
 
 def shore(p) -> np.ndarray:
     """Per corner of the patch's cells (ny + 1, nx + 1)."""
-    x, y = np.arange(p.nx + 1) * p.dx, np.arange(p.ny + 1) * p.dx
-    wide = min(WIDE, 0.25 * p.nx * p.dx, 0.25 * p.ny * p.dx)
-    a, b = (_smooth(np.minimum(v, v[-1] - v) / wide) for v in (x, y))
+    flows = (-p.u0c[:, 0] * p.h0[:, 0], p.u0c[:, -1] * p.h0[:, -1], -p.v0c[0] * p.h0[0], p.v0c[-1] * p.h0[-1])     # out
+    out = []
+    for n, qs in ((p.nx, flows[:2]), (p.ny, flows[2:])):
+        x = np.arange(n + 1) * p.dx
+        lo, hi = (min(DOWN if float(q.mean()) > 0.02 else WIDE, 0.25 * n * p.dx) for q in qs)
+        out.append(_smooth(np.minimum(x / lo, (x[-1] - x) / hi)))
+    a, b = out
     return (b[:, None] * a[None]).astype(F)
 
 
@@ -57,12 +62,15 @@ def edge(p, pic) -> np.ndarray:
         q = (slice(max(j.start - r - 1, 0), min(j.stop + r + 2, p.ny + 1)),
              slice(max(i.start - r - 1, 0), min(i.stop + r + 2, p.nx + 1)))
         cells = tuple(slice(s.start, min(s.stop, n)) for s, n in zip(q, (p.ny, p.nx)))
-        A = np.pad(np.minimum(p.cover[cells] * 1.4, 1), [(0, (a.stop - a.start) - (b.stop - b.start)) for a, b in zip(q, cells)])
+        A = np.pad(np.minimum(p.pier[cells] * 1.4, 1), [(0, (a.stop - a.start) - (b.stop - b.start)) for a, b in zip(q, cells)])
         near = np.maximum(A, np.pad(A, ((1, 0), (1, 0)))[:-1, :-1])
         for _ in range(r):
             near = np.maximum(near, _grow(near) - F(1.0 / (r + 1)))
-        high = np.abs(pic["z"][q] - app[q])
-        out[q] = np.maximum(out[q], near * np.clip((high - 0.06) / 0.25, 0, 0.42) * (pic["depth"][q] > 0.03))
+        high = pic["z"][q] - app[q]
+        # the wave in front of a thing is glass with a thin white line where it meets it; behind it the water tears
+        white = np.maximum(np.clip(near * 2 - 1, 0, 1) * np.clip((high - 0.08) / 0.4, 0, 0.30),
+                           near * np.clip((-high - 0.05) / 0.25, 0, 0.42))
+        out[q] = np.maximum(out[q], white * (pic["depth"][q] > 0.03))
     return out
 
 

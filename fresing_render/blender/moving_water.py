@@ -1873,9 +1873,13 @@ def register():
         maker_water.HOLES.append(holes)
     if on_water not in maker_water.CHANGED:
         maker_water.CHANGED.append(on_water)
+    from . import moving_water_seen
+    moving_water_seen.register()
 
 
 def unregister():
+    from . import moving_water_seen
+    moving_water_seen.unregister()
     for name, fn in _HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         while fn in lst:

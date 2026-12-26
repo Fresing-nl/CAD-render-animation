@@ -30,6 +30,15 @@ def _moving_water_look(self, context):
 _MW_TRACES = props._raw_value("traces", True, after=_moving_water_look, kind=bool)
 
 
+def _moving_water_seen(self, context):
+    """Task 0862c: only a picture over the 3D view."""
+    from . import moving_water
+    moving_water._redraw()
+
+
+_MW_SEEN = props._raw_value("seen", False, after=_moving_water_seen, kind=bool)
+
+
 class FRMovingWaterPart(bpy.types.PropertyGroup):
     """Task 0862b: a part, sub-assembly or prop with the tick "Moves the water"."""
     part: PointerProperty(type=bpy.types.Object)
@@ -62,6 +71,10 @@ class FRMovingWater(bpy.types.PropertyGroup):
                          description="A part that goes over a bed of soil, sand or mud stirs it up: brown water that clears "
                                      "downstream. A part that stood in the water stays dark and shiny up to there, and dries "
                                      "slowly")
+    seen: BoolProperty(name="Show what the water sees", default=False, get=_MW_SEEN[0], set=_MW_SEEN[1],
+                       description="Draws the shapes the water flows round over the 3D view, on the cells it is worked out in. "
+                                   "Red is a wall, yellow is under water, blue is too thin and only slows the water. "
+                                   "It is never in a picture or video")
     laid: StringProperty()                   # where the windows lay and what worked them out: a render takes the same
 
 

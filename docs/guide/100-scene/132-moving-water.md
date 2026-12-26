@@ -29,6 +29,11 @@ film has to be run through once to read the new movement – press the round arr
 - **Mud and wet parts**: a part that goes through a bed of soil, sand or mud stirs it up – brown water that clears downstream;
   over rock or paving the water stays clear. And a part that stood in the water stays dark and shiny up to there, and dries
   slowly from the top. Untick it for clean water and dry parts.
+- **Show what the water sees**: draws the shapes the water flows round over the 3D view, never in a picture or video. **Red** is
+  a wall from the bed to above the water, **yellow** a raised bed under water, **blue** a part too thin for the cells: it only
+  slows the water.
+
+<img src="img/moving_water_seen.jpg" alt="The pile, the wheel and the rock in the river with the shapes the water sees drawn over them: red walls, yellow raised bed">
 
 **Good to know**
 
@@ -36,6 +41,9 @@ film has to be run through once to read the new movement – press the round arr
   is still too long, only a part of it moves, and a line at the bottom of the panel says how much.
 - Small ripples ride on the water: drawn out where it runs fast, almost gone in the calm behind a part.
 - For a video tick motion blur: the drops then become short streaks, as in a photo.
+- The water sees a part as upright columns on its cells. Its edge is right to within one cell (10 cm on the processor, 5 cm on
+  a graphics card), also while it moves. The room under an overhang is seen as a raised bed, not as a gap.
+- A wheel is seen as a closed disc: water does not run through between its spokes. A thin hoop stays open.
 - An open pipe or sheet pile that stands in the bed holds the river up like a solid one. One that stands at a slant lets the
   water through inside.
 - A hidden or faded part moves no water, nor does one in a hidden collection. A renamed part keeps its tick.

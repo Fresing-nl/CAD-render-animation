@@ -159,7 +159,7 @@ void main(){
   if(p.y>0&&p.y<N.y-1) gy=(srf(p+ivec2(0,1))-srf(p-ivec2(0,1)))/(2.0*dx);
   float up=-(gx*w.x+gy*w.y), T=texelFetch(tw,p,0).r;
   float j=clamp(max(-div,0.0)*length(w)*JA-JB,0.0,1.0)+clamp(-up*JC-JD,0.0,1.0);
-  if(c.r<=0.01||T>0.02) j=0.0;
+  if(c.r<=0.01||T>0.5) j=0.0;
   vec2 b0=texelFetch(bs,p,0).gb, b1=vec2(texelFetch(bs,p+ivec2(1,0),0).g,texelFetch(bs,p+ivec2(0,1),0).b);
   j*=clamp(length(w-0.5*(b0+b1))*2.0-0.4,0.0,1.0);
   float f0=rd(fc,f).r*fade; float fo=clamp(f0+j*(1.0-f0)*dt*JE*gain,0.0,1.0)*(1.0-texelFetch(st,p,0).b);
@@ -315,7 +315,7 @@ class CardPatch(Patch):
             w, h = self.nx + 1, self.ny + 1
             c = self.c
             self._go(shaders()["surf"], dt, 1.0, g["f2"], g["c2"], ints=(("new_", tuple(int(v) for v in new)),),
-                     floats=(("fade", W.FADE ** dt), ("gain", self.foam_gain)), s0=self._cur, tw=_tex(self._pad(self.Tw)),
+                     floats=(("fade", W.FADE ** dt), ("gain", self.foam_gain)), s0=self._cur, tw=_tex(self._pad(self.pier)),
                      st=g["st"], bs=g["bs"], tt=self._tt, fc=_tex(self._pad(self.foam)),
                      cc=_tex(self._pad(c[0][..., 0], c[0][..., 1], c[1][..., 0], c[1][..., 1])))
             foam, C = _read(g["f2"], h, w)[:-1, :-1, 0].copy(), _read(g["c2"], h, w)[:-1, :-1]
