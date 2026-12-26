@@ -76,7 +76,7 @@ def roof_ends(q):
 
 def flat(q, c):
     """A flat outline (x, z) as it lies in the leaning plane."""
-    return c.simplify(.0005 if K.close() else .0012).translate((0, -base(q)[1]))
+    return c.simplify(.0005 if K.close() else .0022).translate((0, -base(q)[1]))
 
 
 def frame(m, q, cabin):
@@ -319,7 +319,7 @@ def cushions(close):
         ps = [p for p in L.seat((0, 0, 0), 0, 1.0) if p.name in ("SEAT CUSHION", "SEAT BACK")]
     finally:
         K.DETAIL[0] = was
-    return [p if close and p.name == "SEAT CUSHION" else sleeked(p, .0016, 4.5 if close else 5.9, 2) for p in ps]
+    return [sleeked(p, .0002 if close else .0014 if p.name == "SEAT CUSHION" else .0010, 4.5, 2) for p in ps]
 
 
 def seat(at, k, m):
@@ -344,7 +344,7 @@ def dark(m):
         m.parts[:] = [flat_dot(p) if p.mat == "led" else p for p in m.parts if p.name != "WORK LAMP CUP"]
         thin(m, ("WORK LAMP", "SEAT BELLOWS", "MIRROR RIM", "MIRROR GLASS", "GUARD FOOT", "DOOR SEAL", "LEVER BOOT", "STEERING WHEEL", "DOOR HINGE"), 1, .36)
         thin(m, ("WORK LAMP GLASS", "WORK LAMP BOW", "FRONT INDICATOR", "PEDAL", "LAMP ARM", "MIRROR ARM", "MIRROR FOOT", "COLUMN", "ARMREST", "ARMREST PAD", "SEAT SHELL", "PANE BAR", "SCREEN HOUSING"), 1, .5)
-        sleek(m, ("GUARD", "GUARD BEAM", "GUARD POST", "GUARD BAR", "MIRROR", "DASH", "CAB DOOR"))
+        sleek(m, ("GUARD", "GUARD BEAM", "GUARD POST", "GUARD BAR", "MIRROR", "DASH", "CAB DOOR"), .0013)
         sleek(m, ("SEAT PAN",), .0016)
 
 

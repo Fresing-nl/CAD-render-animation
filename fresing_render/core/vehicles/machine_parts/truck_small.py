@@ -268,7 +268,7 @@ def body(m, v):
     spare(m, ("FLOOR MAT RIB", "BRAKE DRUM", "KNUCKLE", "STEERING AXLE", "STEP GRIP", "STEP PLATE", "VENT FIN", "FRONT PILLAR", "RADIATOR FIN", "HOOD VENT"), .5)
     thin(m, ("REAR LAMP",), 1, .6)
     thin(m, ("STEP PLATE", "FLOOR MAT RIB", "STEP GRIP", "FIN BODY", "FRONT WALL", "VENT FIN", "BRAKE DRUM", "FRAME"), .65, .6)
-    thin(m, ("BADGE", "BOLT"), .75, .6)
+    thin(m, ("BADGE", "BOLT"), .75, .5)
     sleek(m, ("FENDER",))
     thin(m, ("STEP WELL",), 1, 1 if q.three else .6)
     thin(m, ("REAR LAMP", "STEERING AXLE", "FRONT PILLAR", "BADGE", "STEP", "TOW PIN", "TOW PIN GRIP", "FLOOR"), 1, .6)
@@ -303,7 +303,7 @@ def weight(m, v, q, h, a):
         lw, lh = (.036, .098) if q.e else (.044 * q.k ** .5, .076 * q.k ** .5)
         w = less(w, ext(rect(-lw - .0045, -lh - .0045, lw + .0045, lh + .0045, .016, 5), FLAT, -.020, .2, .008).at(at, F).both(), .006)
         w, signs = tail_of(m, v, q, h, w)
-        m.add(skin("COUNTERWEIGHT", "body", w, .0125 if q.e else .009, most=None if m.close or q.three else .00048 if q.e else .0006))
+        m.add(skin("COUNTERWEIGHT", "body", w, .0125 if q.e else .009, most=None if m.close or q.three else .00048 if q.e else .00064))
         signs()
         lamps(m, v, q, F, at, lw, lh)
     top_cover(m, v, q, h)
@@ -427,7 +427,7 @@ def top_cover(m, v, q, h):
             x = a + (c - a) * i / n
             m.add(rbox("VENT FIN", "plastic", (.012, 2 * w + .014, .012), (0, 0, 0), *fine).moved(F, (x, 0, z(x) + .011)))
         m.two(rbox("VENT FIN", "plastic", (_n + .012, .012, .012), (0, 0, 0), *fine).moved(F, ((a + c) / 2, w + .004, z((a + c) / 2) + .008)))
-    m.add(skin("TOP COVER", "plastic", lid, .0068, most=None if m.close or q.e else .0005))
+    m.add(skin("TOP COVER", "plastic", lid, .0068))
 
 
 def covers(m, v, q, h):
@@ -460,7 +460,7 @@ def covers(m, v, q, h):
         m.add(slab("HOOD", "blackpaint", flat_side(H), SIDE, -q.y + .05, q.y - .05, 0))
     else:
         hd = meet(ext(H, SIDE, -1, 1, 0), Sd(lambda P: h.f(P) + .007, h.lo, h.hi), .024)
-        m.add(skin("HOOD", "plastic" if q.e else "blackpaint", hd, .0075 if m.close else .0072 if q.three else .0085 if q.e else .0088, most=None if m.close or q.e else .00058))
+        m.add(skin("HOOD", "plastic" if q.e else "blackpaint", hd, .0075 if m.close else .0072 if q.three else .0085 if q.e else .0088, most=None if m.close else .00048 if q.e else .00058))
     # ---- floor and mat, the wall under the seat
     xt = min(-math.sqrt(max(q.r1 ** 2 - max(q.f - .038 - q.r1 * .985, 0) ** 2, 0)) - .018, q.xa - .03)      # beside the tyres it is narrower
     bt = min(beside_tyre(q), q.y - .035)

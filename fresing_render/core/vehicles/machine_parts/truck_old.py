@@ -204,7 +204,7 @@ def front(m, v, q):
     m.add(slab("FRONT FRAME", "chassis", rounded([(n, q.f - .18), (n, q.f - .025), (q.xf - .03, q.f - .015), (q.xf - .03, q.u + .05), (-.09, q.r1)], .012, 2), SIDE, -yi, yi, .005 if m.near else 0))
     zc = q.f + .46                                                                       # the cowl's upper edge
     o = soft([(q.xw, q.f - .02), (q.xw, zc - .035), (q.xw - .035, zc), (q.xw - .105, zc - .012), (q.xw - .150, zc - .110), (q.xw - .115, zc - .125), (q.xw - .03, q.f + .20), (q.xw - .03, q.f - .02)], [.004, .03, .03, .02, .012, .008, .02, .004])
-    m.add(shell("COWL", "body", [(o, SIDE, -q.yh, q.yh)], .010) if m.light else skin("COWL", "body", ext(o, SIDE, -q.yh, q.yh, .010), .006))
+    m.add(shell("COWL", "body", [(o, SIDE, -q.yh, q.yh)], .010) if m.light else skin("COWL", "body", ext(o, SIDE, -q.yh, q.yh, .010), .006, most=None if m.close else .00025))
     m.two(slab("COWL CHEEK", "body", rounded([(q.xw + .001, q.f - .02), (q.xw + .001, zc - .02), (q.xw - .03, zc + .003), (q.xw - .108, zc - .010), (q.xw - .154, zc - .114), (q.xw - .13, q.f + .10), (q.xw - .13, q.f - .02)], [.004, .02, .02, .02, .012, .06, .004], 4), SIDE, q.yh - .006, q.yh + .004, .002 if m.near else 0))
     if m.near:                                                                           # instruments: gauges and a plate, looking up at the driver
         F, at = against((q.xw - .1300, 0, zc - .062), unit(-.90, 0, .43))
