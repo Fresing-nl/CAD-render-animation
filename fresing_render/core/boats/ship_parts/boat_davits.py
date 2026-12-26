@@ -164,7 +164,7 @@ def _r_sizes(v):
     house = next(p for p in lay.puts if p.module.role == "house")
     f = lay.form
     lift = float(f.draught) + .22                                      # her water line over the deck when she lies on her cradle
-    hook = E(house.at) + [.80, 0, 1.58]
+    hook = E(house.at) + [.80, 0, 1.16]
     return f, lift, hook, float(f.whole)
 
 
