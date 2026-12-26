@@ -1546,6 +1546,22 @@
    "code": "59da9c5dd1a7b48a"
   },
   {
+   "id": "cables.wheel_side",
+   "title": "Draw cable route: the wheel on the wrong side is found, a sheave's side is that sheave",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lay-line test model with its guide sheave clicked on its top, two clicks before the place where the cable then runs into a tensioner: the app names the guide sheave, and on its other side the route goes free. A click on the sheave's flat side takes the sheave, not the end of the cable (task 0851e)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_wheel_side",
+   "code": "9326a1730b647320"
+  },
+  {
    "id": "motion.moving_cable",
    "title": "A cable on a moving part: kept tight, hung on, let go, settles",
    "since": "0.2.95",
@@ -7967,6 +7983,7 @@
   "cables_lay_line",
   "cables_lay_route",
   "cables_second_end",
+  "cables_wheel_side",
   "cables_wheels_at_sea",
   "cables_whole_winch",
   "camera_curve",
@@ -8402,6 +8419,7 @@
    "cables.big_part",
    "cables.along",
    "cables.second_end",
+   "cables.wheel_side",
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
@@ -9006,6 +9024,7 @@
     "cables.big_part",
     "cables.along",
     "cables.second_end",
+    "cables.wheel_side",
     "motion.moving_cable",
     "motion.swivel",
     "motion.tracks",
@@ -9760,6 +9779,7 @@
    "cables.big_part",
    "cables.along",
    "cables.second_end",
+   "cables.wheel_side",
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
