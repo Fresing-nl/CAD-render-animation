@@ -95,8 +95,8 @@ def chassis(m, v):
         m.add(L.shell("HOOD", "body", [(plan, TOP, 0, 9), (side, SIDE, -9, 9), (cut, FRONT, -9, 9)], .030, holes=[gr], h=.0075 if m.close else .011, tol=.8))
         m.add(L.vents((xr + .050, (yl + yr) / 2 + .035, zd + .10 + (ht - .37 - zd) / 2), (-1, 0, 0), (0, -1, 0), yl - yr - .30, ht - .39 - zd, 7))
         c0, c1 = xr + .24, xf - .09
-        m.add(L.cover("ENGINE DOOR", "body", rounded([(c0, zd + .09), (c1, zd + .09), (c1, ht - .22), (c0, ht - .22)], .04, 7), -yr - .001, -1, .006), L.vents(((c0 + c1) / 2, yr - .004, zd + .22), (0, -1, 0), (1, 0, 0), (c1 - c0) * .66, .13, 5))
-        m.add(_name("FR C%d" % round(v.lifts * 10), .075, (c0 + .02, yr - .001, ht - .195), (0, -1, 0)))
+        m.add(L.cover("ENGINE DOOR", "body", rounded([(c0, zd + .09), (c1, zd + .09), (c1, ht - .315), (c0, ht - .315)], .04, 7), -yr - .001, -1, .006), L.vents(((c0 + c1) / 2, yr - .004, zd + .22), (0, -1, 0), (1, 0, 0), (c1 - c0) * .70, .12, 5))
+        m.add(_name("FR C%d" % round(v.lifts * 10), .070, ((c0 + c1) / 2, yr - .001, ht - .265), (0, -1, 0)))
         L.badge(m, (xr + .010, (yl + yr) / 2, zd + .072), (-1, 0, 0), .050)
         cx = xf - .20
         m.add(turned("FUEL CAP", "plastic", [(0, .040), (.030, .040), (.038, .034), (.040, .012), (.044, 0), (0, 0)], 30, 26).moved(L.UP, (cx, yr + .30, ht - .004)))

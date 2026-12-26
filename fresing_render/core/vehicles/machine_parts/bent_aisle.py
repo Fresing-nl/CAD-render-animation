@@ -9,7 +9,7 @@ import numpy as np
 from ..machine_arm import Line, Move, Node, Ram
 from ..machine_frame import Arm, Body, Mount, Place, Run, Shape
 from . import _lift as L
-from ._kit import Field, Number, Option, Put, arc, bar
+from ._kit import Field, Number, Option, Put, arc, bar, hose
 from ._lift import FRONT, SIDE, TOP, bolt, drawn, few, rbox, rounded, slab, soft, tube, turned
 from .lift_mast import Way, height, stand
 from .reach import _name
@@ -90,6 +90,7 @@ def chassis(m, v):
         m.add(*[slab("NOSE WEB", "greypaint", web, SIDE, *sorted((s * .150, s * .164)), .003, holes=[rounded([(xb + .10, .275), (w - .285, .275), (w - .30, .405), (xb + .10, .405)], .035, 5)]) for s in L.BOTH],
               *[turned("NOSE RING", "castiron", [(PIN + .003, .010), (PIN + .024, .010), (PIN + .026, .006), (PIN + .026, 0), (PIN + .003, 0)], 32).moved(L.UP, (w, 0, z)) for z in (.7245, Z["low"] + .0445)],
               *few([turned("GREASE NIPPLE", "zinc", [(0, .016), (.004, .014), (.005, .008), (.007, .004), (.007, 0), (0, 0)], 10).moved(L.UP, (w - .15, 0, .7245))]))
+        m.add(rbox("HOSE PLATE", "blackpaint", (.010, .17, .06), (xb + .0605, 0, .795), .003, 1))
     # ---- the frame under the driver
     m.two(slab("FRAME", "greypaint", rounded([(xs - .02, u), (xb + .06, u), (xb + .06, fz - .012), (xs - .02, fz - .012)], [.004, .05, .03, .004], 5), SIDE, .195, y - .012, .010))
     m.add(rbox("FRAME BOTTOM", "greypaint", (xb + .06 - xs + .02, .392, .016), ((xb + .04 + xs) / 2, 0, u + .008), 0, 0), rbox("FLOOR", "greypaint", (xb - xs + .05, 2 * y - .024, .012), ((xb + xs + .01) / 2, 0, fz - .006), .003, 1))
@@ -207,19 +208,22 @@ def rig(v, base):
     o, w, r, z = way(v), v.waist, WHEEL + .008, Z["chain"]
     g = stand(v, base, o)
     g.moves = [Move("lift", "Forks at", 0.0, o.lift, "m", .01, .10), MOVES[1], MOVES[2]]
-    mid = w - .42
+    mid = w - .30
     pull = lambda s: (lambda p, at: -s * r * np.radians(p.get("steer", 0.0)))          # noqa: E731
     for s, t in ((1, "l"), (-1, "r")):
         n = Node(f"swing_{t}", "Chain that swings the mast", "body", (mid, s * r, z), "slide", pull(s), (1.0, 0.0, 0.0))
         g.nodes[n.id] = n
         g.puts.append(Put("bent_chain_end", {}, f"swing_{t}", (mid, s * r, z), "arm"))
-        g.rams.append(Ram(f"swing_{t}", f"Swinging cylinder, {'left' if s > 0 else 'right'}", ("body", (mid - .60, s * r, z)), (f"swing_{t}", (mid - .015, s * r, z)), .024))
+        g.rams.append(Ram(f"swing_{t}", f"Swinging cylinder, {'left' if s > 0 else 'right'}", ("body", (w - .925, s * r, z)), (f"swing_{t}", (mid - .015, s * r, z)), .024))
 
     def loop(at, p):
         a, b = at("swing_l", (mid + .02, r, z), "body"), at("swing_r", (mid + .02, -r, z), "body")
         q = np.radians(np.linspace(90, -90, 17))
         return [tuple(a), *[(w + r * np.cos(k), r * np.sin(k), z) for k in q], tuple(b)]
     g.lines.append(Line("swing_chain", "Chain that swings the mast", "body", loop, "bent_chain", {"wide": .024, "thick": .012}))
+    xb, xv = lines(v)["xb"], -.06
+    for k, y_ in enumerate((-.045, 0.0, .045)):                       # the hoses over the pin
+        g.lines.append(hose(f"swing_hose_{k}", "Hose over the pin", "body", ("body", (xb + .068, y_, .795)), (1, 0, .9), ("front", (xv - .02, y_ + .04, .935)), (-1, 0, .55), .0085, 1.12))
     return g
 
 
