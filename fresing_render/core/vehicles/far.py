@@ -1,7 +1,7 @@
 """The far shape (task 0836b): at most 300 triangles and one small picture, painted by looking at the near shape from four sides.
 
 The picture holds the colours of everything but the paint; a second one is a mask – red: paint, green: how glossy, blue: which part of
-the paint (cab, body, rear) – so every far vehicle shows its own colours.
+the paint (cab, body, rear, crane) – so every far vehicle shows its own colours.
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def picture(parts):
         M.append(np.full(len(p.T), at[(p.mat, p.zone)]))
         n += len(p.V)
     T, M = np.concatenate(T), np.concatenate(M)
-    tab = np.array([(*_tone(m)[0], *_tone(m)[1:], z / 2) for m, z in keys], float)
+    tab = np.array([(*_tone(m)[0], *_tone(m)[1:], z / 4) for m, z in keys], float)
     cast = BVHTree.FromPolygons(V.tolist(), T.tolist()).ray_cast
     lo, hi = V.min(0) - .02, V.max(0) + .02
     L, B, Z = (int(np.ceil((hi - lo)[c] * PX)) for c in range(3))

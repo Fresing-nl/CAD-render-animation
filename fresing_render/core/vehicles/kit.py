@@ -158,7 +158,7 @@ class Part:
     N: np.ndarray
     node: str = "body"                       # what it moves with: body, wheel_fl, door_fl, steer …
     lamp: str = ""                           # "dipped:lens": the lamp it belongs to and its role there (core.lamps.ROLES)
-    zone: int = 0                            # paint: 0 = the cab, 1 = the body behind it, 2 = its rear (hatching)
+    zone: int = 0                            # paint: 0 = the cab, 1 = the body behind it, 2 = its rear (hatching), 3 = a crane
     uv: np.ndarray | None = None             # per point, only the number plate: 0 … 1 across and up
 
     def moved(self, R=None, t=(0, 0, 0), name=None, node=None):
