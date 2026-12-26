@@ -8,7 +8,7 @@ import numpy as np
 from ..machine_arm import Move, Node, Put
 from ..machine_frame import Arm, Body, Run, Shape
 from . import _lift as L
-from ._lift import FLAT, FRONT, SIDE, TOP, K, arc, ball_box, bolt, circle, drawn, ext, few, join, pin, rbox, rect, revolve, rod, rounded, shell, slab, soft, tube, turned              # noqa: F401
+from ._lift import FLAT, FRONT, SIDE, TOP, K, arc, ball_box, bolt, circle, drawn, ext, few, join, less, pin, rbox, rect, revolve, rod, rounded, shell, slab, soft, tube, turned              # noqa: F401
 from .walkie import AA, ASKS, HIGH, SLOT, STANDS, buttons, lift_rig, skirt, tiller_nodes
 
 
@@ -111,8 +111,9 @@ def pump(m, v):
     f = join(ball_box((-.032, -t + .031, -.034), (.032, t - .031, r + .03), .010), ball_box((-.062, -.052, r + .006), (.058, .052, r + .105), .018), .02)
     f = join(f, rod((.0, 0, r + .06), (.0, 0, z - .015), .030, .006), .018)
     f = join(f, rod((-.050, 0, r + .02), (-.050, 0, r + .115), .021, .005), .014)
+    f = less(f, rod((0, 0, r + .02), (0, 0, z + .02), .0178, .001), .002)              # the bore its piston runs in
     m.add(L.cast("PUMP", "castiron", f, .0065))
-    m.add(tube("PUMP PISTON", "chrome", [(0, 0, z - .03), (0, 0, z + .045)], .017, 20), tube("PUMP PLUNGER", "chrome", [(-.050, 0, r + .10), (-.050, 0, r + .150)], .010, 14), revolve("PUMP SEAL", "seal", [(.0, .012), (.026, .012), (.030, .006), (.030, 0), (0, 0)], 24, "z").moved(t=(0, 0, z - .016)))
+    m.add(tube("PUMP PLUNGER", "chrome", [(-.050, 0, r + .10), (-.050, 0, r + .150)], .010, 14), revolve("PUMP SEAL", "seal", [(.0182, .012), (.026, .012), (.030, .006), (.030, 0), (.0182, 0), (.0182, .012)], 24, "z").moved(t=(0, 0, z - .016)))
     m.add(revolve("PUMP SPRING SEAT", "zinc", [(0, .006), (.022, .006), (.022, 0), (0, 0)], 20, "z").moved(t=(-.050, 0, r + .1525)))
     m.two(slab("HANDLE EAR", "body", np.concatenate([arc(-.080, r + .150, .024, 60, 240, 12), [(-.030, r + .02), (.02, r + .02), (.02, r + .10)]]), SIDE, .040, .047, .002))
     m.add(pin((-.080, -.052, r + .150), (-.080, .052, r + .150), .010), few([bolt((.030, .053, r + .055), (0, 1, 0), .007), tube("PUMP SCREW", "zinc", [(.052, .02, r + .08), (.070, .02, r + .08)], .007, 6)]))
@@ -153,6 +154,7 @@ def hand_heel(m, v):
           slab("TRUCK FRAME", "body", rounded([(-.030, top - .10), (-.048, top), (-xw - .045, top), (-xw - .045, top - .045), (-xw + .06, top - .055)], [.01, .01, .012, .012, .04], 4), SIDE, .060, .067, .0015))
     m.add(slab("TRUCK HEAD", "body", rounded([(-.045, -.066), (-.045, .066), (-xw - .045, .052), (-xw - .045, -.052)], [.004, .004, .03, .03], 5), TOP, top - .008, top, .0015),
           revolve("TRUCK HEAD", "castiron", [(0, .0), (.030, .0), (.034, -.006), (.034, -.030), (0, -.030)], 28, "z").moved(t=(-xw, 0, top - .006)), revolve("HEAD NUT", "zinc", [(0, .012), (.013, .012), (.016, .009), (.016, 0), (0, 0)], 6, "z", 20).moved(t=(-xw, 0, top)))
+    m.add(tube("PUMP PISTON", "chrome", [(-xw, 0, top - .175), (-xw, 0, top - .020)], .0168, 24 if m.close else 12))
     m.add(tube("TORSION BAR", "body", [(-xw * .54, -g - .070, .172), (-xw * .54, g + .070, .172)], .015, 16 if m.close else 8))
     m.two(tube("PUSH ROD", "zinc", [(-xw * .50, g, .150), (.03, g, .060)], .008, 10), few([bolt((-xw * .54, g + .073, .172), (0, 1, 0), .010)]))
     m.add(rbox("TYPE PLATE", "alu", (.001, .075, .045), (-.0012 - .055 * .60, 0, top * .60), 0, 0).moved(None, (0, 0, 0)))

@@ -27,7 +27,7 @@ def tractor(m, v):
     plan = soft([(X0, -y), (X1 - .10, -y), (X1, -y * .72), (X1, y * .72), (X1 - .10, y), (X0, y)], [.05, .10, .12, .12, .10, .05])
     w = v.rear_w + .035
     arch = [(circle(xr, r * .985, r + .035, 44), SIDE, s * (y - w / 2) - w / 2 - .02, s * (y - w / 2) + w / 2 + .05, .012) for s in L.BOTH]
-    front = (circle(0, 0, max(v.tyre_r, .14) + .035, 36), TOP, 0, .39, .008)
+    front = (circle(0, 0, max(v.tyre_r, .14) + .035, 36), TOP, 0, 2 * v.tyre_r + .011, .006)
     m.add(shell("CHASSIS", "greypaint", [(plan, TOP, 0, 1), (side, SIDE, -2, 2)], .016, holes=[*arch, front]))
     # the cowl: over the front wheel up to the wheel's column
     cowl = soft([(COWL, .405), (X1 - .015, .405), (X1 - .035, .60), (X1 - .20, .93), (X1 - .27, 1.00), (COWL, 1.00)], [.01, .02, .22, .14, .05, .06])
@@ -91,7 +91,7 @@ def trolley(m, v):
     a, b, y = FRONT_AXLE, FRONT_AXLE - LONG, WIDE / 2
     if m.light:
         m.add(rbox("TROLLEY", "body", (LONG, WIDE, .07), ((a + b) / 2, 0, HIGH - .035), 0, 0))
-        m.two(rbox("TROLLEY WHEEL", "poly", (2 * TR, .04, 2 * TR), (a - REAR_AXLE, y - .10, TR), 0, 0))
+        m.two(rbox("TROLLEY WHEEL", "polyurethane", (2 * TR, .04, 2 * TR), (a - REAR_AXLE, y - .10, TR), 0, 0))
         m.box(b, a, y, HIGH - .07, HIGH)
         return
     m.two(slab("TROLLEY FRAME", "body", rect(b, HIGH - .075, a, HIGH - .003, .010, 3), SIDE, y - .040, y, .003))
@@ -113,7 +113,7 @@ def trolley(m, v):
 def wheel(m, x, y):
     k = 40 if m.close else 14
     w = .020
-    m.add(turned("TROLLEY WHEEL", "poly", [(TR * .72, -w), (TR * .94, -w), (TR, -w * .5), (TR, w * .5), (TR * .94, w), (TR * .72, w)], k).moved(t=(x, y, TR)),
+    m.add(turned("TROLLEY WHEEL", "polyurethane", [(TR * .72, -w), (TR * .94, -w), (TR, -w * .5), (TR, w * .5), (TR * .94, w), (TR * .72, w)], k).moved(t=(x, y, TR)),
           turned("WHEEL HUB", "greypaint", [(0, -w * 1.1), (.024, -w * 1.1), (.028, -w * .35), (TR * .66, -w * .35), (TR * .73, -w * .95), (TR * .73, w * .95), (TR * .66, w * .35), (.028, w * .35), (.024, w * 1.1), (0, w * 1.1)], k).moved(t=(x, y, TR)), tube("WHEEL AXLE", "zinc", [(x, y - .042, TR), (x, y + .042, TR)], .009, 8))
 
 
@@ -123,7 +123,7 @@ def bar(m, v):
     z, za = v.drop, HIGH - .092
     if m.light:
         m.add(rbox("DRAWBAR", "blackpaint", (BAR, .05, .04), (-BAR / 2, 0, (z + za) / 2 - .02), 0, 0))
-        m.two(rbox("TROLLEY WHEEL", "poly", (2 * TR, .04, 2 * TR), (-BAR, WIDE / 2 - .115, TR), 0, 0))
+        m.two(rbox("TROLLEY WHEEL", "polyurethane", (2 * TR, .04, 2 * TR), (-BAR, WIDE / 2 - .115, TR), 0, 0))
         return
     zb = za - .030
     m.two(L.post("DRAWBAR", "blackpaint", [(-.050, .012, z), (-.17, .030, z - .005), (-BAR + .10, .17, zb), (-BAR - .02, .17, zb)], .036, .022, (0, 1, 0), .004, .05))

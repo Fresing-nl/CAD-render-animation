@@ -33,7 +33,6 @@ def picker(m, v):
     if not m.near:
         return
     m.add(slab("KNEE PAD", "vinyl", soft([(-.23, .36), (.23, .36), (.21, .64), (-.21, .64)], .05), FRONT, X1 - .088, X1 - .052, .012).moved(None, (0, 0, 0)))
-    m.add(shell("BACK PAD", "vinyl", [(soft([(-.24, .76), (.24, .76), (.22, 1.19), (-.22, 1.19)], [.05, .05, .09, .09]), FRONT, X2 - .050, X2 + .028)], .020, h=.008), slab("BACK PAD FRAME", "blackpaint", rounded([(-.16, .90), (.16, .90), (.16, 1.12), (-.16, 1.12)], .02, 4), FRONT, X2 + .024, X2 + .040, .003))
     m.add(slab("BATTERY LID", "plastic", rounded([(X2 + .07, -y + .05), (X3 - .025, -y + .05), (X3 - .025, y - .05), (X2 + .07, y - .05)], .03, 5), TOP, zb - .010, zb + .008, .005))
     m.two(few([slab("HANDLE POCKET", "dark", rect(X2 + .10, zb - .17, X2 + .21, zb - .13, .018, 4), SIDE, y - .003, y - .0008, 0)]))
     # the console he steers from
@@ -56,8 +55,10 @@ def step(m, v):
     """What he stands on, with the two cheeks that run up the rails. x = 0 its rear edge at the battery, it lies towards -x; z = 0 where his feet are."""
     d, w = v.long, v.wide / 2
     m.add(slab("STEP", "greypaint", rounded([(-d, -w), (0, -w), (0, w), (-d, w)], [.04, .01, .01, .04], 5), TOP, -.034, -.008, .004), slab("STEP MAT", "rubber", rounded([(-d + .018, -w + .018), (-.018, -w + .018), (-.018, w - .018), (-d + .018, w - .018)], [.03, .01, .01, .03], 5), TOP, -.010, .0, .003))
-    if m.near:
-        m.two(slab("STEP CHEEK", "blackpaint", rounded([(-.20, -.012), (-.004, -.012), (-.004, .20), (-.045, .20)], [.01, .01, .02, .03], 4), SIDE, .345, .353, .002), rbox("STEP SHOE", "blackpaint", (.026, .012, .15), (.006, .343, .10), .003, 1))
+    if m.near:                                                        # the frame at his back, padded; it goes up with him
+        m.add(L.post("BACK FRAME", "blackpaint", [(-.022, -.285, -.012), (-.022, -.285, .985), (-.022, .285, .985), (-.022, .285, -.012)], .024, .036, (1, 0, 0), .005, .07),
+              shell("BACK PAD", "vinyl", [(soft([(-.25, .60), (.25, .60), (.235, 1.04), (-.235, 1.04)], [.05, .05, .09, .09]), FRONT, -.092, -.030)], .020, h=.008))
+        m.two(slab("STEP CHEEK", "blackpaint", rounded([(-.20, -.012), (-.004, -.012), (-.004, .20), (-.045, .20)], [.01, .01, .02, .03], 4), SIDE, .345, .353, .002), rbox("STEP SHOE", "blackpaint", (.036, .012, .15), (.010, .343, .10), .003, 1))
     if m.close:
         m.add(*(rbox("FLOOR MAT RIB", "rubber", (.011, 2 * w - .10, .004), (-.05 - k * .042, 0, .001), .0015, 1) for k in range(int((d - .08) / .042))))
         m.add(*(slab("STEP EDGE", "signal", rect(-d + .06, s * w - .0005, -.03, s * w + .0005, 0, 1) if s < 0 else rect(-d + .06, w - .0005, -.03, w + .0005, 0, 1), TOP, -.028, -.014, 0) for s in L.BOTH))
@@ -77,8 +78,8 @@ def yoke(m, v):
 def rig(v, b):
     r = lift_rig(v, b, frame="pallet_heel")
     X0, X1, X2, X3 = zones(v)
-    r.nodes["step"] = Node("step", "Step", b, (X2 - .016, 0.0, STEP_Z), "slide", lambda p, at: p["step"])
-    r.puts.append(Put("picker_step", {"long": round(STEP - .050, 3), "wide": round(v.width - .03, 3)}, "step", (X2 - .016, 0.0, STEP_Z), "arm"))
+    r.nodes["step"] = Node("step", "Step", b, (X2 - .032, 0.0, STEP_Z), "slide", lambda p, at: p["step"])
+    r.puts.append(Put("picker_step", {"long": round(STEP - .066, 3), "wide": round(v.width - .03, 3)}, "step", (X2 - .032, 0.0, STEP_Z), "arm"))
     at = (X1 - .215, 0.0, v.deck + .010)
     r.nodes["yoke"] = Node("yoke", "Steering handle", b, at, "z", lambda p, q: .72 * p.get("steer", 0.0))
     r.puts.append(Put("picker_yoke", {"r": .05}, "yoke", at, "arm"))
