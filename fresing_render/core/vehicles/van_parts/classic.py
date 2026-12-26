@@ -69,11 +69,11 @@ def lamps(kind):
     def make(v):
         b, near = Bench(v), v.near
         old = older(v)
-        c, r = (np.array([.0538, 0, -.005]), .108) if old else (np.array([.0376, 0, .002]), .090)
-        look = (1, .13, .04) if old else (1, .05, .02)
+        c, r = (np.array([.0118, 0, -.005]), .108) if old else (np.array([.0096, 0, .002]), .090)
+        look = (1, .30, .05) if old else (1, .16, .03)
         names = ("dipped.L", "main.L")
         if kind == "yellow":
-            got, lit = X.round_head(c, r, names, housing=.17, ring=v.ring, look=look, fine=v.close)
+            got, lit = X.round_head(c, r, names, housing=.09 if old else .17, ring=v.ring, look=look, fine=v.close)
             got = [replace(p, mat="glass_yellow" if p.name == "HEAD LAMP DOME" else p.mat) for p in got]
             if near:                                                                             # a small peak over the glass
                 a = np.radians(np.linspace(28, 152, 13 if v.near else 5))
@@ -114,7 +114,7 @@ def modern(c, r, names, look, v):
     n = v.pick(48, 28, 12)
     R = X.turned(look)
     out = [revolve("HEAD LAMP BEZEL", v.ring, [(r - .006, .002), (r + .001, .009), (r + .010, .007), (r + .016, -.004), (r + .017, -.020), (r + .012, -.030)], n, "x", 50),
-           revolve("HEAD LAMP BARREL", "body", [(r + .011, -.016), (r + .016, -.024), (r + .019, -.045), (r + .021, -.17)], n, "x", 50),
+           revolve("HEAD LAMP BARREL", "body", [(r + .011, -.016), (r + .016, -.024), (r + .019, -.045), (r + .021, -(.09 if older(v) else .17))], n, "x", 50),
            revolve("HEAD LAMP BOWL", "black", [(0, -.040), (r * .80, -.036), (r * .97, -.006)], n, "x", 40)]
     if v.near:
         out.append(revolve("HEAD LAMP DOME", "clear", [(0, .010), (r * .6, .008), (r * .95, .003)], n, "x", 60))

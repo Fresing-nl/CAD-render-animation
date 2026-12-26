@@ -8,7 +8,7 @@ import numpy as np
 
 from ..kit import LEVEL, Part, bar, circle, plate, rbox, rect, revolve, rounded, tube
 from ..parts import Lamp, dress, facing, fr_badge, lamp_over, number_plate, tagged
-from ..van_kit import FRONT, SIDE, TOP, cross, grown, m3, part, prism, resample, soft_box, solid, sym, through
+from ..van_kit import FRONT, PLAIN, SIDE, TOP, cross, grown, m3, part, prism, resample, soft_box, solid, sym, through
 
 
 def turned(out):
@@ -52,7 +52,7 @@ def small_round(name, tag, kind, at, look, r, high=.028, mat="lens_amber", ring=
     n = 10 if LEVEL[0] == "light" else 36 if fine else 24
     S = np.diag([1.0, 1.0, tall])
     g = revolve(name + " DOME", mat, [(0, high), (r * .45, high * .93), (r * .80, high * .66), (r * .97, high * .22), (r, 0)], n, "x", 60)
-    got = [tagged(g, tag, "face" if LEVEL[0] == "light" else "lens"), revolve(name + " BEZEL", ring, [(r - .002, .003), (r + .003, .008), (r + .009, .003), (r + .011, -.012)], n, "x", 50)]
+    got = [tagged(g, tag, "face" if LEVEL[0] == "light" else "lens"), revolve(name + " BEZEL", ring, [(r - .002, .003), (r + .002, .007), (r + .006, .003), (r + .007, -.014)], n, "x", 50)]
     R = turned(look)
     for p in got:
         p.V = p.V @ S.T
@@ -106,9 +106,10 @@ def blade(P, N, name, mat, near=True, rail_on="all", high=.118, strip="", guards
     e = np.minimum(np.arange(len(P)), np.arange(len(P))[::-1]) / max(1, len(P) - 1)
     P -= N * ((.030 if near else .010) * np.clip(1 - e / .035, 0, 1) ** 2)[:, None]                                  # the ends turn in
     b = high / 2
-    sec = [(-.030, -b), (-.004, -b - .001), (.014, -b + .012), (.024, -b * .45), (.026, 0), (.024, b * .45), (.012, b - .010), (-.006, b), (-.030, b - .002), (-.026, b - .012), (-.010, b - .014), (.006, 0), (-.010, -b + .014), (-.026, -b + .010)]
+    sec = [(-.030, -b), (.004, -b - .001), (.021, -b + .005), (.0265, -b + .018), (.026, -b * .3), (.0235, b * .25), (.018, b - .020), (.009, b - .006), (-.006, b), (-.030, b - .002), (-.026, b - .012), (-.004, b - .014), (.006, 0), (-.026, -b + .010)]
     if not near:
-        sec = [(-.030, -b), (.018, -b + .010), (.026, 0), (.018, b - .010), (-.030, b)]
+        sec = [(-.030, -b), (.022, -b + .004), (.022, b - .012), (-.030, b)] if PLAIN[0] else [(-.030, -b), (.018, -b + .010), (.026, 0), (.018, b - .010), (-.030, b)]
+        P, N = (P[::2], N[::2]) if PLAIN[0] and len(P) > 11 else (P, N)
     L = [bar(name, mat, P, sec, N, angle=50)]
     if strip:
         k = slice(3, -3) if near else slice(None)
@@ -139,18 +140,15 @@ def blade(P, N, name, mat, near=True, rail_on="all", high=.118, strip="", guards
 
 # --------------------------------------------------------------------------------------------- on the sheet
 def wipers(s, foot, z, span):
-    """Two short wipers at rest: ``foot`` = the height of their spindles under the glass, ``z`` = where the blades lie on it, ``span`` = [(y of the spindle and the blade's near end, its far end)]."""
+    """Two short wipers at rest: arm and blade in one line. ``foot`` = the height of their spindles under the glass, ``z`` = that of the blades' tips, ``span`` = [(y of the spindle, of the tip)]."""
     L = []
     for y, tip in span:
-        way = 1 if y > tip else -1
-        b, bn = s.line([(q, w) for q, w in through([(y + way * .10, z), ((y + tip) / 2, z + .002), (tip, z + .004)], .06)], "front")
-        b = b - bn * .008
-        L.append(bar("WIPER BLADE", "black", b + bn * .012, [(.006, -.005), (.006, .005), (.0, .006), (-.012, .0015), (-.012, -.0015), (.0, -.006)], bn))
-        f, fn = s.line([(y + way * .10, foot)], "front")
+        at = lambda q: (y + (tip - y) * q, foot + (z - foot) * q)                                  # noqa: E731
+        b, bn = s.line([at(q) for q in np.linspace(.30, 1.0, 11)], "front")
+        L.append(bar("WIPER BLADE", "black", b + bn * .004, [(.006, -.005), (.006, .005), (.0, .006), (-.012, .0015), (-.012, -.0015), (.0, -.006)], bn))
+        f, fn = s.line([at(0.0)], "front")
         L.append(revolve("WIPER FOOT", "chrome", [(0, .026), (.010, .024), (.013, .012), (.017, .004), (.018, -.004)], 18, "x").moved(turned(fn[0]), f[0]))
-        i = len(b) // 2
-        c = b[i] + bn[i] * .022
-        L.append(bar("WIPER ARM", "chrome", through([f[0] + fn[0] * .020, (f[0] + fn[0] * .030) * .5 + (c + bn[i] * .006) * .5, c], .03), [(-.002, -.005), (.002, -.004), (.003, 0), (.002, .004), (-.002, .005)], fn[0]))
+        L.append(bar("WIPER ARM", "chrome", through([f[0] + fn[0] * .020, b[1] + bn[1] * .020, b[5] + bn[5] * .013], .03), [(-.002, -.005), (.002, -.004), (.003, 0), (.002, .004), (-.002, .005)], fn[0]))
     return L
 
 
@@ -277,7 +275,7 @@ def behind_seats(v, van, face, wall, floor, camper):
     if camper:
         z = floor
         out += [rbox("CUPBOARD", "birch", (.96, .40, .86), (-1.02, .575, z + .43), .006, 1), rbox("CUPBOARD TOP", "alu", (.98, .42, .024), (-1.02, .575, z + .872), .006, 1),
-                rbox("CUPBOARD", "birch", (.50, .38, 1.10), (-2.32, .575, z + 1.02 - .06), .006, 1)]
+                rbox("CUPBOARD", "birch", (.46, .32, .62), (-2.34, .52, z + .77), .006, 1)]
         out += [rbox("CUPBOARD DOOR", "birch", (.29, .012, .60), (-1.02 + q, .369, z + .44), .004, 1) for q in (-.32, 0, .32)] + [rbox("CUPBOARD KNOB", "chrome", (.012, .014, .05), (-1.02 + q + .11, .356, z + .62), .004, 1) for q in (-.32, 0, .32)]
         out += [soft_box("BED CUSHION", "linen", (.56, 1.12, .13), (-1.76, -.12, z + .42), True, 0, .045), rbox("SEAT BASE", "birch", (.54, 1.10, .36), (-1.76, -.12, z + .18), .006, 1),
                 soft_box("BED CUSHION", "linen", (.13, 1.12, .52), (-2.06, -.12, z + .72), True, 0, .045), soft_box("BED CUSHION", "linen", (shelf - end - .10, 1.30, .11), ((shelf + end) / 2 - .02, -.03, z + .52), True, 0, .04)]
@@ -320,10 +318,12 @@ def below(v, s, face, wb, z, track):
     out += [rbox("UNDERSIDE", "dark", (wb - .92, 1.60, .02), (-wb / 2, 0, .405), .004, 0), rbox("UNDERSIDE", "dark", (.34, 1.04, .02), (.55, 0, .420), .004, 0), rbox("UNDERSIDE", "dark", (.90, 1.02, .02), (0, 0, .44), .004, 0),
             rbox("UNDERSIDE", "dark", (.92, 1.02, .02), (-wb, 0, .62), .004, 0)]
     out.append(rbox("ENGINE", "castiron", (.46, .62, .30), (-2.80, 0, .47), .05, 1 if near else 0))
-    ex, low = t + .10, .335
+    ex, low = t + .16, .335
     out.append(tube("SILENCER", "steel", [(ex, -.36, low + .06), (ex, .36, low + .06)], .062, 16 if near else 6))
-    for y in (.27,):                                       # the tail pipe comes out under the bumper on the left
-        out.append(tube("TAIL PIPE", "chrome", [(ex + .02, y, low + .03), (ex - .10, y + .01, low - .02), (ex - .26, y + .015, low - .045)], .017, 12 if near else 5))
+    y = .34 if face.id == "split" else .50                                                       # the tail pipe comes out under the bumper on the left
+    out.append(tube("TAIL PIPE", "steel", [(ex + .02, y - .04, low + .02), (ex - .06, y, low - .025), (ex - .28, y, low - .035)], .019, 16 if near else 5))
+    if near:
+        out.append(revolve("TAIL PIPE", "black", [(0, 0), (.0165, 0)], 16, "x").moved(np.diag([-1.0, -1.0, 1.0]), (ex - .2805, y, low - .035)))
     if not near:                                                                                 # from far away: what one sees between the wheels
         for size, at in (((.10, 1.16, .085), (-wb, 0, .345)), ((.50, .22, .24), (-2.30, 0, z + .05)), ((.06, 1.10, .15), (.145, 0, z + .005)), ((1.15, 1.42, .05), (-1.22, 0, .372)),
                          ((.05, .05, .24), (.145, .30, z)), ((.05, .05, .24), (.145, -.30, z))):
@@ -414,9 +414,11 @@ def camper_roof(v, s, kind, up):
         out.append(part("ROOF CLOTH", "canvas", np.concatenate([V, V - [.002, 0, 0]]), np.concatenate([np.array(T), np.array(T)[:, ::-1] + len(V)]), 60))
         if near:                                                                                 # a net in the front, its flap rolled up over it
             w = foot + (tip - foot) * .50
-            out.append(rbox("ROOF CLOTH NET", "dark", (.004, .56, .34), (w[0] - .030 + .012, 0, w[2]), .001, 0).moved())
-            out.append(tube("ROOF CLOTH ROLL", "canvas", [(w[0] + .010, -.29, w[2] + .20), (w[0] + .010, .29, w[2] + .20)], .020, 10))
-            L = [tube("ROOF STRUT", "alu", [foot + [-.10, -.03, 0], (foot + tip) / 2 + [-.42, -.03, 0], tip + [-.10, -.03, -.02]], .008, 8)]
+            G = np.array(F).reshape(nz, ny, 3)[2:7, 5:16] + [.016, 0, 0]
+            q = np.array([(r * 11 + i, r * 11 + i + 1, (r + 1) * 11 + i + 1, (r + 1) * 11 + i) for r in range(4) for i in range(10)])
+            out.append(part("ROOF CLOTH NET", "dark", G.reshape(-1, 3), np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]), 60))
+            out.append(tube("ROOF CLOTH ROLL", "canvas", [(w[0] + .004, -.33, w[2] + .235), (w[0] + .004, .33, w[2] + .235)], .020, 10))
+            L = [tube("ROOF STRUT", "alu", [foot + [-.12, -.11, 0], tip + [-.12, -.11, -.02]], .008, 8)]
             v.pair(L)
     del up
 
@@ -481,9 +483,9 @@ def painted_wheel(v, usual):
                 p.name, p.mat = ("RIM", "cream") if np.ptp(p.V[:, 0]) > .2 else ("HUB CAP", "chrome")
     else:
         got = [p for p in usual(With(v, rim="steel_old")) if p.name not in ("RIM", "HUB CAP", "WHEEL BOLTS")]
-        got.append(revolve("RIM", "cream", [(rim + .010, b), (rim + .004, b + .003), (rim - .010, b - .008), (rim - .016, b - .024), (rim - .030, b - .036), (rim - .040, b - .030), (.128, b - .024), (.100, b - .030), (.0, b - .030)], n, angle=45))
+        got.append(revolve("RIM", "cream", [(rim + .010, b), (rim + .004, b + .003), (rim - .010, b - .008), (rim - .016, b - .024), (rim - .030, b - .036), (rim - .040, b - .030), (.140, b - .024), (.110, b - .030), (.0, b - .030)], n, angle=45))
         got.append(revolve("RIM", "cream", [(rim - .045, b - .040), (rim - .045, -b)], n))
-        got.append(revolve("HUB CAP", "chrome", [(0, b + .012), (.030, b + .0115), (.060, b + .008), (.088, b + .001), (.110, b - .009), (.124, b - .018), (.129, b - .026)], n, angle=60))
+        got.append(revolve("HUB CAP", "chrome", [(0, b + .012), (.033, b + .0115), (.066, b + .008), (.097, b + .001), (.121, b - .009), (.136, b - .018), (.141, b - .026)], n, angle=60))
     if v.rim == "whitewall":
         h = r - rim - .012
         got.append(revolve("TYRE WALL", "cream", [(rim + .012 + .62 * h, w / 2 * .985 + .0012), (rim + .012 + .45 * h, w / 2 + .0012), (rim + .012 + .22 * h, w / 2 * .965 + .0012)], n if v.near else 20, angle=60))
