@@ -74,6 +74,25 @@ SIZES = {
         ("Roof, extra high", 3.860, lambda m, r: m.roof),
         ("Width of the body", 2.495, lambda m, r: m.width),
     ],
+    "long_square": [
+        ("Windscreen: lower edge over the road, middle", 1.945, lambda m, r: edge(m, "WINDSCREEN EDGE", 2, "min", (1, 0, .10))),
+        ("Windscreen: upper edge", 2.645, lambda m, r: edge(m, "WINDSCREEN EDGE", 2, "max", (1, 0, .10))),
+        ("Windscreen: width at the bottom", 2.150, lambda m, r: 2 * edge(m, "WINDSCREEN EDGE", 1, "max", (2, 2.0, .05))),
+        ("Windscreen: slope, forward at the bottom less at the top", .063, lambda m, r: r.front(0, 1.99, "WINDSCREEN") - r.front(0, 2.62, "WINDSCREEN")),
+        ("Door: rear joint, from the axle", .010, lambda m, r: edge(m, "CAB DOOR", 0, "min", (2, 1.8, .2))),
+        ("Door: front edge", 1.060, lambda m, r: edge(m, "CAB DOOR", 0, "max", (2, 1.6, .3))),
+        ("Door: upper edge", 2.700, lambda m, r: edge(m, "CAB DOOR", 2, "max")),
+        ("Door: lower edge ahead of the wheel", .925, lambda m, r: edge(m, "CAB DOOR", 2, "min")),
+        ("Wheel arch: height over the road", 1.250, lambda m, r: edge(m, "ARCH FLARE", 2, "max")),
+        ("Hatch: foremost point", 1.395, lambda m, r: edge(m, "HATCH", 0, "max")),
+        ("Hatch: lower edge over the road", .935, lambda m, r: edge(m, "HATCH", 2, "min")),
+        ("Lamp: lower edge", .680, lambda m, r: edge(m, "HEAD LAMP COVER", 2, "min")),
+        ("Lamp: upper edge", .870, lambda m, r: edge(m, "HEAD LAMP COVER", 2, "max")),
+        ("Lamp: inner edge from the middle", .625, lambda m, r: float(min(p.V[:, 1].min() for p in m.parts if p.name == "HEAD LAMP COVER" and p.V[:, 1].mean() > 0))),
+        ("Back wall", -.870, lambda m, r: m.back),
+        ("Roof, high", 3.535, lambda m, r: m.roof),
+        ("Width of the body", 2.490, lambda m, r: m.width),
+    ],
     "site": [
         ("Windscreen: lower edge over the road, middle", 1.970, lambda m, r: edge(m, "WINDSCREEN EDGE", 2, "min", (1, 0, .10))),
         ("Windscreen: lower edge at the pillar", 1.997, lambda m, r: edge(m, "WINDSCREEN EDGE", 2, "min", (1, 1.07, .035))),
@@ -108,6 +127,18 @@ STEPS = {                                                                       
         ("Door handle's bowl", "45 or more (rule)", lambda m, r: r.side(.185, 1.62, "CAB DOOR") - r.side(.185, 1.735, "HANDLE POCKET")),
         ("Pane behind the door's skin", "8 – 14 (photograph)", lambda m, r: r.side(.5, 2.19, "CAB DOOR") - r.side(.5, 2.33, "DOOR GLASS")),
     ],
+    "long_square": [
+        ("Dark bumper before the row of the lamps", "15 – 30 (photograph)", lambda m, r: r.front(0, .655, "BUMPER") - r.front(.61, .800, "BUMPER LAMP PANEL")),
+        ("Hatch before the shelf under the screen", "50 – 80 (drawing)", lambda m, r: r.front(0, 1.838, "HATCH", "HATCH BAND") - r.front(0, 1.88, "COWL")),
+        ("Painted corner before the hatch", "15 – 25 (photograph)", lambda m, r: r.front(.93, 1.30, "CORNER PANEL") - r.front(.865, 1.30, "HATCH")),
+        ("Band behind the hatch", "8 – 15 (photograph)", lambda m, r: r.front(.50, 1.616, "HATCH") - r.front(.50, 1.69, "HATCH BAND")),
+        ("Net behind the bars", "40 – 100 (rule)", lambda m, r: edge(m, "GRILLE BAR", 0, "max", (1, 0, .3)) - edge(m, "GRILLE MESH", 0, "max", (1, 0, .3))),
+        ("Cooler behind the lower grille", "80 or more (rule)", lambda m, r: edge(m, "INTAKE BAR", 0, "max", (1, 0, .3)) - edge(m, "COOLER TUBE", 0, "max")),
+        ("Lamp glass to reflector", "50 or more (rule)", lambda m, r: r.front(.82, .84, "HEAD LAMP COVER") - r.front(.813, .842, "HEAD LAMP", "HEAD LAMP MASK", "HEAD LAMP REFLECTOR")),
+        ("Wheel arch before the side", "25 – 35 (drawing)", lambda m, r: r.side(-.02, 1.19, "ARCH FLARE") - r.side(-.02, 1.35, "CAB DOOR", "CAB")),
+        ("Door handle's bowl", "45 or more (rule)", lambda m, r: r.side(.175, 1.45, "CAB DOOR") - r.side(.175, 1.565, "HANDLE POCKET")),
+        ("Pane behind the door's skin", "8 – 14 (photograph)", lambda m, r: r.side(.4, 1.97, "CAB DOOR") - r.side(.4, 2.10, "DOOR GLASS")),
+    ],
     "site": [
         ("Bumper before the hatch", "60 – 100 (drawing)", lambda m, r: r.front(0, 1.165, "BUMPER") - r.front(0, 1.24, "HATCH")),
         ("Hatch before the band under the screen", "25 – 40 (drawing)", lambda m, r: r.front(0, 1.84, "HATCH") - r.front(0, 1.89, "COWL")),
@@ -121,7 +152,7 @@ STEPS = {                                                                       
         ("Pane behind the door's skin", "8 – 14 (photograph)", lambda m, r: r.side(.5, 1.95, "CAB DOOR") - r.side(.5, 2.07, "DOOR GLASS")),
     ],
 }
-SIZED = {"long_round": "extra_high", "site": "day"}
+SIZED = {"long_round": "extra_high", "site": "day", "long_square": "high"}
 
 
 def tables(kind):
