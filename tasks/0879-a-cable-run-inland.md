@@ -83,3 +83,25 @@ With the last code about 200 random lines were mended (a script, not kept): none
 
 **An independent tester** in the real app: undo at each step, the line changed after Build, another depth, a model update, another ground.
 **Done when:** the invented machine lays five cables over 300 m from the water through a dune gap to the pit, with two bends and one turn on the spot · tour set, guide, PC-check line · **a clip for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
+
+### Design (0879b, 26 Dec)
+
+**The run is the master.** `scene.fresing.cable_run` (one per project) keeps the drawn line with its marks, the sections, the inland pit, the film's
+pieces and which parts dig. From it `core/cable_run.work_out` gives the checks and `run.drive()` the Drive item; that item's own line is not
+drawn, so nobody edits it behind the run's back. Every change of the run writes the Drive again.
+
+| File | What |
+| --- | --- |
+| `core/run_film.py` | the film's clock: pieces (`Take`), an hour of work → pictures (`schedule`), the planned drive on it (`retimed`), the cameras' places |
+| `core/run_ground.py` | sections from the ground, turning marks and the pit (work on the live ground's own soil, called by `soil.Film.after`), torn grass |
+| `blender/cable_run.py` | settings (`SCENE_PROPS`), the machine read from the model, sections from the terrain, the checks, the Drive, Build hooks |
+| `blender/run_dots.py` | the line in the view: a `drive_view.Source`, too tight = red |
+| `blender/ops_cable_run.py`, `ui_cable_run.py` | buttons, panel 4 Motion > Cable run |
+| `blender/cable_run_example.py`, `tools/make_test_cable_run.py` | the invented machine and its 300 m |
+
+**Hooks in others' files, one line each:** `soil.Film.after` and `soil.AFTER` (marks, pit) · `drive.TRACKS` (the film's clock) · `drive_view.Line.tight`
+(red) · `video.CAPTIONS` (track speeds).
+
+**The film:** each piece plays its metres in its seconds; between two pieces the time races, at most 1 m a picture, so soil, cables and sea are really
+worked out for the whole way and lie there when the next piece begins. The queue renders the pieces only. **The slot** is 0920's row of the digging
+part (`slot`, `tasks/0920/SLOT-APP.md`); depth = that part's joint, keyed by the run.

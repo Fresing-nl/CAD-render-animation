@@ -1738,6 +1738,7 @@ class Film:
         self.zero = sim.keep()              # before the first picture: the ground as it was given
         self.k = None                       # the picture the sim stands at
         self.marks: dict = {}
+        self.after = None                   # fn(k, sim) after every picture (task 0879b: turning marks, a pit); set it before ``work``
         self._new = 0                       # bytes kept since the marks were counted
 
     @staticmethod
@@ -1776,6 +1777,8 @@ class Film:
                 self.sim.back(self.zero)
                 self.sim.step(self.path[0], 0.0)
                 self.k = 0
+                if self.after is not None:
+                    self.after(0, self.sim)
                 self._mark()
             else:
                 self.sim.back(self.marks[near])
@@ -1787,6 +1790,8 @@ class Film:
             first = False
             self.sim.step(self.path[self.k + 1], 1.0 / self.fps)
             self.k += 1
+            if self.after is not None:
+                self.after(self.k, self.sim)
             if self.k % self.every == 0:
                 self._mark()
         return True
