@@ -97,6 +97,11 @@ high water of 2011, and where they stand) holds numbers from D. Dillingh, *Kenme
 Deltares for Rijkswaterstaat, 2013, published at https://open.rijkswaterstaat.nl (read there on 23 Dec 2026). No text or
 picture of it is used. Heights of land and sea bed are not shipped.
 
+**Sizes of flanges and pipe fittings** (task 0859e): numbers in `fresing_render/core/parts/pipes.py` and `fittings.py` come from the tables of
+**Huabo Pipe Industry Co., Ltd.** (https://hbpipe.com/flcad/), © 2026, licensed under **CC BY 4.0**
+(https://creativecommons.org/licenses/by/4.0/) – https://github.com/xhwang070-lang/stainless-flange-fitting-standards-cad, commit
+1e38285, licence read there on 24 Dec 2026. Changed by us: the rows PN 16, DN 15 – 600 put into tables of our own; none of its text or models is used.
+
 **Which plants grow where** (task 0818a): `fresing_render/data/plant_regions.npz` is made from **Ecoregions2017 © Resolve**,
 licensed under **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/) – Dinerstein et al. 2017, "An Ecoregion-Based
 Approach to Protecting Half the Terrestrial Realm", BioScience 67(6), 534–545, https://doi.org/10.1093/biosci/bix014.

@@ -5,6 +5,116 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.682 – 26 Dec 2026 – Lift and move follows the hall (0834b) · The wake on the 3D page (0844a) · Drive with a game controller (0846e) · Vehicle presets, and cranes ready for the road (0847b) · The wheels turn when it drives (0847g) · Cables from the ground into the ground (0870b)
+
+### Lift and move follows the hall (task 0834b)
+
+- **Surroundings maker, 6 Cranes:** change the hall, the crane or the machine's place, and **Lift and move** is made again by itself, so the hook still ends over the machine. An animation that plays it is taken off: Build & play again.
+- A motion you changed yourself stays. The page says that it was made for the hall as it was, and the button reads **Make again**.
+- The app says "over the machine" only when the hook gets there. Otherwise it says how far it stops short and why: too low, or the machine stands outside the crane's reach. The hook never ends inside the machine.
+- The capacity plate on a crane never shows more than the crane lifts: 4.996 t reads 4.99 t, no longer 5 t.
+
+### The wake on the 3D page (task 0844a)
+
+- **5 Scene & Render > Web 3D model**: the page now shows the water behind your vessel as the project does: white, turquoise, the calm lane, her waves and the narrow V of a fast boat. It plays along in a film in which she stops or changes speed.
+- A new tick **Wake** in **Surroundings on the page**, there only when the project's water shows a wake. Untick it and nothing of it is in the file.
+- On the page the visitor finds **Wake** beside **Sea** in the settings and can switch it off.
+
+### Drive with a game controller (task 0846e)
+
+- **4 Motion > Drive along a path > Drive it yourself…** also listens to a game controller (Xbox type): the right trigger goes, the
+  left one brakes, the left stick steers. Nothing to install; the arrow keys keep working beside it.
+- Pulled out while you drive, the machine rolls on without gas and the arrow keys take over: the drive is not lost. With two
+  controllers, the one you touch drives.
+- **Fresing > Settings… > Controllers** (new tab) shows which stick, trigger or button does what, with bars that move with it. Pick
+  another one for anything; your choice is kept on this PC.
+
+### Vehicle presets, and cranes ready for the road (task 0847b)
+
+- **4 Motion > Vehicles on their wheels**: **Save as preset…** keeps a vehicle's wheels, steering, suspension, springs and speeds; **Use a preset** puts it on another model. The app finds the parts by their names and sizes, and asks which one it is where it is not sure. The test car and the test truck are in the list.
+- **8 Lifting plan > Equipment**: **Ready for the road** puts an all-terrain crane's legs in and its boom down, and sets it on its own wheels: they roll and steer.
+- An all-terrain crane steers **On the road** (front axles) or **On site** (every axle), and on site it can **crab**: slantwise, without turning. A vehicle of your own can crab too when all its axles steer.
+- **On a drive** has the vehicle's own speeds: top, backwards, how hard it speeds up and brakes.
+- **Fresing Settings > Locations** has a **Vehicles** folder for your presets (yours, the department's, the company's).
+
+### The wheels turn when it drives (task 0847g)
+
+- **4 Motion > Drive along a path**: a vehicle on its wheels now drives as itself. Give it a path and press Build & play: its front
+  wheels steer along it, every wheel rolls as far as its own way goes, without slipping, and the steering wheel turns with them.
+  There is nothing to set; **Drives as** shows the vehicle's name.
+- It takes bends as tight as its own steering allows, drives backwards, stops and goes on. Before a start it turns its wheels over
+  while it waits.
+- Build says in words when something else steers it during the drive, and which step that is.
+- New in the Learning hub: a car and a truck that each drive a painted figure of eight.
+- Not yet: crab steering turns no wheels, and a trailer does not follow by itself.
+
+### Cables from the ground into the ground (task 0870b)
+
+- **4 Motion > Cables and paths > From / into the ground:** cables lie on the ground before a machine, come up over its wheels or quadrants, run through one guide and lie in the ground behind it. They lie still while the machine drives under them; only the wheels turn.
+- The first cable takes four clicks (wheel, Enter, top and foot of the guide). **Next cable…** takes one click each, up to eight cables through one guide.
+- The depth comes from the machine (a guide on a slide joint) or is typed. The order and the gaps in the guide are in a small list.
+- Two new cable kinds: **Land power cable** and **Data cable**, drawn at their real thickness. A bend that is too tight is named with its place; the clash check lists a cable that runs through the machine.
+- It looks right; it is no calculation of forces.
+
+## 0.2.681 – 26 Dec 2026 – Saved scenes, labels, cards and music on the time line (task 0856g)
+
+- **Add to the animation** has four more groups. **Saved scenes**: one click and the whole scene arrives at the playhead –
+  pose, camera, exploded view, what is hidden, weather. At 0 seconds it becomes the scene the film starts from. What a
+  film has only once (paint scheme, light) is named. **Visibility sets**: from there on the film shows what the set shows,
+  or fades to it. **Labels**: only during the step at the playhead. **Cards and music**: pictures, title card, end
+  card and the music file.
+- **Labels, picture cards, the title and end card and the music stand on the time line** (States), under the keys. Drag
+  one to another time, drag its end to make it longer, press X over it to switch it off. Pull the time line's top edge up
+  when there is no room for them.
+- A step that lasts "the whole animation" no longer ends up with no length when everything else stops exactly where it
+  starts.
+
+## 0.2.680 – 26 Dec 2026 – Twenty semi-trailers for trucks and yards (0836d1) · Clashes are seen before the render (0852h) · Render on your own server: the groundwork (0878a)
+
+### Twenty semi-trailers for trucks and yards (task 0836d1)
+
+- Two designs of each of ten kinds: curtain side, box, refrigerated, flat bed, container (20, 40 or 45 ft), tipper, tank, low loader, extendable, and heavy modules with many axles. All twenty you picked.
+- Sizes follow real trailers. Lamps, marker lights and number plates are where the road rules want them. Landing legs stand down when the trailer is parked alone.
+- Ready to move: legs, tipping bodies, a tailgate, ramps, rear doors, a side door, a tail lift and turning beams are parts of their own, each on its hinge.
+- There is no button yet: the page to add vehicles comes with a later update.
+
+### Clashes are seen before the render (task 0852h)
+
+- **Render animation**, **Start queue**, **Start now** and **Start later** check the film for clashes first when it was not checked since you last changed it. You see how far the check is, with **Render without the check** beside it.
+- No clash: the render starts by itself. Clashes: the app asks – "3 clashes, worst 38 mm: TOOL in WORKPIECE" – with **Look** and **Render anyway**. **Look** opens the list on the deepest clash and goes to that moment.
+- On a big model, when the check takes longer than about a minute: **Render now, check beside** starts the render at once, and the check tells you afterwards.
+- Clashes you accepted are not asked about again until something changes. Turntables, pictures, a Quick look and a Time test never ask.
+
+### Render on your own server: the groundwork (task 0878a)
+
+- Nothing changes on your PC yet: the page to set up a server comes in the next part. Until then nothing of this runs and
+  nothing is sent anywhere.
+- What is in place: the render queue can hand a project to a render server of your own (a computer with one or more graphics
+  cards in your own network). Its cards share a film frame by frame, every finished frame comes back to your PC at once, and
+  your PC can finish what the server began.
+- **PC check, Heavy:** one test left its crane in the project for the tests after it. Its picture times come out lower from now on; that is the test, not your PC.
+
+## 0.2.679 – 26 Dec 2026 – Hide, Show and the first click answer sooner on big models (task 0875b)
+
+- **Hide selected**: the picture changes at once on a big model (25,000 parts: 0.3 s, was 1.9 s, on a machine without a
+  graphics card). The rest of the work, which only makes later dragging quicker, waits until your mouse has rested for a
+  second; the app then holds once for a moment (about 2 s on that model). In between everything works as always: a click, a
+  drag, Ctrl+Z, a save, a render.
+- **Show all, Show only selected** and back: about a third quicker on a big model; Show all right after a Hide four times as
+  quick.
+- **A project just opened**: the app gets ready for your first click while the mouse rests, so that click answers in about
+  half the time.
+- After a part moved, the highlight under the mouse is ready again sooner: only the parts that moved are measured again.
+
+## 0.2.678 – 25 Dec 2026 – The newer workshop looks on the 3D page (task 0881c)
+
+- The workshop looks added in 0.2.647 (coloured and perforated panels, standing seam, larch, plaster, painted brick,
+  cast concrete, the new roofs and floors, timber doors) now keep their real size on the web 3D page. Before, they
+  showed as a small square repeated over and over.
+- Looks with random shades or clouds (three-shade panels, painted brick, green roof) keep their colours and sizes;
+  the single shades and patches can sit in other places than in the app.
+- A page with these looks is larger.
+
 ## 0.2.677 – 25 Dec 2026 – One part again and Split name every copy's work (0881a) · Describe the looks reads refusals, names and steel better (0881b) · Paste keeps the own materials of every paint scheme (0881d)
 
 ### One part again and Split name every copy's work (task 0881a)

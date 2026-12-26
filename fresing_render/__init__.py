@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.677"
+__version__ = "0.2.682"
 
 _modules = []
 
@@ -116,6 +116,8 @@ def register():
     from .blender import app_colour
     app_colour.register()                    # task 0477a: the app colour into Blender's theme, Make's icons (after the set-ups)
     handlers.register()
+    from .blender import hide_later
+    hide_later.register()                    # task 0875b: the slow half of a hide waits until the mouse rests
     try:                                     # task 0557: the kept text size, before the first window is drawn
         from .blender import view_start as _text_size
         _text_size.apply_kept()
@@ -177,6 +179,8 @@ def register():
     drive.register()                         # task 0846c: the kinds of vehicles, a load forgets what was worked out
     from .blender import vehicle_ride
     vehicle_ride.register()                  # task 0847c: a vehicle on its wheels rides over the ground it drives on
+    from .blender import vehicle_drive
+    vehicle_drive.register()                 # task 0847g: its wheels turn and steer on a drive (after the ride's hook)
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
     from .blender import ops_parts, parts_arrows
@@ -232,6 +236,8 @@ def register():
     wake.register()                          # task 0838b: a film's wake map, made again where the cache lacks it
     linkages.register()
     clash.register()
+    from .blender import film_check
+    film_check.register()                    # the clash check before a render (task 0852h): undo / load hooks
     from .blender import finishes
     finishes.register()                      # task 0274: the finishes' far-away fade follows the camera
     from .blender import web3d
@@ -553,6 +559,8 @@ def unregister():
     vessel_motion.unregister()
     from .blender import floaters
     floaters.unregister()
+    from .blender import film_check
+    film_check.unregister()
     clash.unregister()
     from .blender import web3d
     web3d.unregister()
@@ -579,6 +587,8 @@ def unregister():
     from .blender import app_layout, ops_backups
     app_layout.unregister()
     ops_backups.unregister()
+    from .blender import hide_later
+    hide_later.unregister()
     handlers.unregister()
     from .blender import ops_tour
     ops_tour.unregister_handlers()
@@ -615,6 +625,8 @@ def unregister():
     drive_live.unregister()                  # task 0846d
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
+    from .blender import vehicle_drive
+    vehicle_drive.unregister()               # task 0847g
     from .blender import vehicle_ride
     vehicle_ride.unregister()                # task 0847c
     drive.unregister()
