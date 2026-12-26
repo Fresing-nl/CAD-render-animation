@@ -318,18 +318,32 @@ Read `tasks/0854/MOVES-API.md` and `tasks/0854/STEP-API.md` ("For 0854e") first.
 
 ## Report 0854e (26 Dec)
 
-**State:** built; the owner said OK to the clip on 26 Dec and asked for sliders, which are in.
+**State:** done. The owner said OK to the clip on 26 Dec and asked for sliders; they are in.
 
 **What changed:**
 - Three more ready-made moves: **Fly-over**, **Follow**, **Focus pull** – in the box, the + menu, as picture tiles (now three beside each
-  other), and **Follow this** in the right-click on a part. **Shake** and Strength on every camera step.
-- **Sliders** (owner, 26 Dec, with his OK on the clip): Speed, Height, Distance, How close, How high, How far, Lag, Turns sharp, Strength and
-  Shake speed; the ready words are under the arrow at the end of the row. Speed takes the place of Pace in the panel.
+  other), and **Follow this** in the right-click on a part. **Shake** on every camera step.
+- **Sliders:** Speed, Height, Distance, How close, How high, How far, Lag, Turns sharp, and for the shake Strength and Shake speed. The
+  ready words are under the arrow at the end of the row; Speed takes the place of Pace in the panel. Only Speed needs a new Build.
 - The arc of "Move to" widens so all of the machine stays in the picture.
 - Tour stop, PC-check line "Fly over, focus pull, follow and shake", guide with new pictures, `tasks/layout/0854e.md`.
 
+**Tested and measured (4-core web machine, no graphics card):**
+- Numbers on the test crane, a 3 m machine and a 130 m ship; every slider at its ends stays in the picture (reach 1.0 or less), out
+  of the machine and above the ground. A slider on a word's number gives that word's move bit for bit.
+- Shake None gives the same camera keys as without the shake code, byte for byte; a Loop still closes.
+- PC check: over the crane at 3.9 m, 1.5 m along with the boom's 1.6 m, sharp at 11.8 m and then at 13.9 m (before the Fly-over was
+  made to end higher). Real app: right-click, + menu, tiles 11 of 11.
+- Not tried: dragging a slider with a real mouse, and the speed of it on a big model.
+
+**Runs on GitHub:** four. (1) before the clip: the right-click test did not know "Follow this" (fixed), and
+`test_render_server.py::test_both_cards_share_the_film_and_the_faster_does_more` failed by chance (90 of 90 here). (2) stopped for the
+sliders. (3) the tour's ceiling of 320 stops (fixed), the lifting-gear window 2 ms over its 50 ms on a slow runner (not this
+task's), three jobs cancelled. (4) the last one.
+
 **Open points:**
 - A Focus pull does not see a third part that stands in the way; **From side** is the way out.
-- Follow takes one part; the right-click takes the part or sub-assembly under the mouse.
+- Plain camera steps (Cut to, Move to, Orbit, Fly a path) got the shake sliders only; their speed is still their length.
+- `tests/test_tour.py`'s ceiling on the number of stops went from 320 to 360 (this stop is number 321).
 
-**Model:** Opus · Medium. No subagents; the second AI reviews after the merge.
+**Model:** Opus · Medium, which fitted. No subagents; the second AI reviews after the merge.
