@@ -15,7 +15,7 @@ def share(p) -> np.ndarray:
     return np.clip(p.al + (1 - p.al) * np.clip(p.T / np.maximum(p.h0, F(0.02)), 0, 1), 0, 1)
 
 
-def boxes(p, least: float = 0.12) -> tuple:
+def boxes(p, least: float = 0.06) -> tuple:
     """(kind n, lower corners n x 3, upper corners n x 3): one box per cell a thing closes by ``least`` or more, as wide as
     the share it closes, so an edge that covers half a cell is drawn half as wide."""
     if not p.awake:
@@ -24,7 +24,7 @@ def boxes(p, least: float = 0.12) -> tuple:
     kind = np.where(p.al >= 0.3, CLOSED, np.where(s >= least, RAISED, np.where((p.cover > 0.05) & (p.pier > 0.02) & (p.Tw > 0.5 * p.cover * p.h0), THIN, -1)))
     j, i = np.nonzero((kind >= 0) & (p.h0 > 0.02))
     k = kind[j, i]
-    much = np.where(k == CLOSED, p.al[j, i], np.where(k == THIN, p.cover[j, i], np.clip(p.cover[j, i], 0.3, 1)))
+    much = np.where(k == CLOSED, np.maximum(p.al, s * p.cover)[j, i], np.where(k == THIN, p.cover[j, i], np.clip(p.cover[j, i], 0.3, 1)))
     half = 0.5 * p.dx * np.sqrt(np.clip(much, 0.05, 1))
     x, y = p.x0 + (i + 0.5) * p.dx, p.y0 + (j + 0.5) * p.dx
     low = p.b0[j, i]

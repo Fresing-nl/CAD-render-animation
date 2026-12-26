@@ -217,6 +217,36 @@ So a close view of moving water takes 30 – 55 % longer in Cycles: ripples (abo
 **No soil is stirred while a part is dragged by hand**, only in a film.
 **Independent check:** the second AI's review after the merge. **Model:** Opus · Medium.
 
-**State, 25 Dec:** first push = a full run by itself (it touches the handlers): every job green but one style test in
-`moving_water.py` (put right after it). Waiting for the owner's OK of the clip; then merge `main` + 0862b, `[full run]`, report push, and
-queue once 0862b is on `main`.
+### Round 2 (26 Dec 2026; owner's answer in `tasks/answers/2026-12-26.md`)
+
+**1. Shapes.** What the water sees against the real part, 10 cm cells, largest distance of the outlines at half depth
+(`tasks/0862/shapes_round2.jpg`, from above and from the side):
+
+| Part | Before | Now, still | Now, moving 1 m/s |
+| --- | --- | --- | --- |
+| Pile 0.7 m | 14 mm | 20 mm (3 %) | 28 mm (4 %) |
+| Open pipe 0.6 m | 36 mm | 40 mm (7 %) | 45 mm (8 %) |
+| Rock 1.2 m | **125 mm** | 40 mm (4 %) | 45 mm (4 %) |
+| Wheel 1.1 m | **320 mm**: two posts, the river ran through its dish | 100 mm (10 %), at its corners | 100 mm (10 %) |
+| Pile with a cap that dips 15 cm | 10 mm | 20 mm (4 %) | 20 mm (4 %) |
+
+"Before" was measured with a finer sampling (pile, pipe and overhang were not changed). The mended faults: a wheel is read as the closed
+disc it sweeps; a flank that hangs over the bed is no longer softened away; a wave at one end of a rock no longer takes the wall away at
+its other end. Yes, the app can show it: **More > Show what the water sees** (off by default; tried in the real app under Linux).
+
+**2. Picture by picture** (three cameras). Found and mended: white curl standing off the stone with a brown ring between; foam as large
+as the wheel; brush strokes and fingerprint rings in the foam (the pattern was wound up too long); foam made on the drowned flank of a
+part; ripples and foam that stopped at the window's end down the river (now fade over 4 m). Foam is weaker everywhere (rate 5.0 to 2.0; two tests' limits lowered with it).
+Not mended: the pale green flecks are the river's own look, also with moving water off.
+
+**3. Against real water.** No footage with a known speed could be watched from this machine, and the measured papers could not be
+opened; so this compares with the known rules, not with a film.
+
+| | Rule | Ours, 1.97 m/s, 0.8 m deep |
+| --- | --- | --- |
+| Bow wave at the pile | v2/2g = 0.20 m (Bernoulli, the upper limit named by Chaplin & Teigen 2003) | 0.21 m (0.19 - 0.24) |
+| Bow wave at the rock | the same, 0.20 m | 0.22 m (0.16 - 0.27) |
+| Eddies behind the pile (0.61 m) | Strouhal 0.2: 0.65 a second | 0.53 - 0.59 a second (about 13 % slow) |
+| Wake behind the pile | no measured length found | half the speed back 4.7 m behind it, two thirds after 6.7 m |
+
+In words, from river guides for canoeists: a smooth cushion before a rock, white seams from its shoulders, broken water behind. So is ours.

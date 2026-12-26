@@ -132,7 +132,7 @@ def test_the_foam_lies_right_up_to_the_part_and_the_wave_before_it_is_glass():
     pic = p.picture()
     e = np.maximum(pic["foam"], L.edge(p, pic))
     front, back = e[17:25, 10:23], e[14:28, 36:50]
-    assert (front > 0.25).mean() < 0.1 and (back > 0.25).mean() > 0.12, ((front > 0.25).mean(), (back > 0.25).mean())
+    assert (front > 0.1).mean() < 0.1 and (back > 0.1).mean() > 0.2, ((front > 0.1).mean(), (back > 0.1).mean())
     # over its flank the water is as deep as beside it: no light ring of shallow water round a rock
     flank = (p.Tw > 0.3) & (p.pier < 0.5)
     j, i = np.nonzero(flank)
@@ -168,6 +168,7 @@ def test_the_tick_shows_the_shapes_and_makes_nothing(site):  # noqa: F811
     got = V.shapes(scene)
     assert [g[0] for g in got].count(S.CLOSED) == 1
     P = next(g[1] for g in got if g[0] == S.CLOSED)
+    assert all(a.flags.c_contiguous for g in got for a in V.arrays(g))        # (the card's buffers take nothing else)
     middle = np.array(pile.matrix_world.translation)[:2]
     assert np.abs((P.min(0) + P.max(0))[:2] / 2 - middle).max() < 0.06
     assert before == (len(bpy.data.objects), len(bpy.data.meshes), len(bpy.data.materials))

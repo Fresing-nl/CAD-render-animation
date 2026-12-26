@@ -27,6 +27,14 @@ def shapes(scene) -> list:
     return out
 
 
+def arrays(kind_mesh) -> tuple:
+    """(points, triangles, lines of the lids' rims) as the card takes them: whole rows, one after the other."""
+    _kind, V, Q = kind_mesh
+    T = np.concatenate([Q[:, (0, 1, 2)], Q[:, (0, 2, 3)]])
+    E = np.concatenate([Q[0::5][:, (k, (k + 1) % 4)] for k in range(4)])
+    return tuple(np.ascontiguousarray(a, t) for a, t in ((V, np.float32), (T, np.int32), (E, np.int32)))
+
+
 def _batches(scene, rt) -> list:
     now = [a.pic for a in rt.areas]
     kept = _KEEP.get(scene.name)
@@ -36,11 +44,9 @@ def _batches(scene, rt) -> list:
     from gpu_extras.batch import batch_for_shader
     sh = gpu.shader.from_builtin("UNIFORM_COLOR")
     out = []
-    for kind, V, Q in shapes(scene):
-        V = V.astype(np.float32)
-        T = np.concatenate([Q[:, (0, 1, 2)], Q[:, (0, 2, 3)]]).astype(np.int32)
-        E = np.concatenate([Q[0::5][:, (k, (k + 1) % 4)] for k in range(4)]).astype(np.int32)       # the lids' rims
-        out.append((COLOURS[kind], batch_for_shader(sh, "TRIS", {"pos": V}, indices=T), batch_for_shader(sh, "LINES", {"pos": V}, indices=E)))
+    for one in shapes(scene):
+        V, T, E = arrays(one)
+        out.append((COLOURS[one[0]], batch_for_shader(sh, "TRIS", {"pos": V}, indices=T), batch_for_shader(sh, "LINES", {"pos": V}, indices=E)))
     _KEEP.clear()
     _KEEP[scene.name] = (now, out)
     return out
