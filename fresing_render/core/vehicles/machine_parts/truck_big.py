@@ -13,9 +13,9 @@ from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_cab as C
 from . import truck_big_mast as M
-from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, arc, around, ball_box, bent, bolt, cast, circle, cross, ease, ext, faired, few, grown, pin,       # noqa: F401
+from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, arc, around, ball_box, bent, bolt, circle, cross, ease, ext, faired, few, grown, pin,       # noqa: F401
                     rbox, rect, revolve, rod, rounded, seen, sheet, shell, slab, soft, tube, turned, unit, vents)
-from .truck_big_cab import MOST, join, less, meet, Cab, drawn, fair, hit, skin
+from .truck_big_cab import MOST, cast, join, less, meet, Cab, drawn, fair, hit, skin
 
 ASKS = ("wheelbase", "width", "rear", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "face", "lifts", "seat", "room", "nose", "n", "clear", "arm_wide", "run", "place")
 
@@ -199,7 +199,7 @@ def hull(v, q) -> Sd:
     upper = fair(up_ + [(x, -y) for x, y in up_[-2::-1]], .02, .03, bow=True)
     o, u = ext(plan, TOP, -.5, 3.5, 0), ext(upper, TOP, -.5, 3.5, 0)
     ar = ext(arch_of(v, q), SIDE, -2, 2, 0)
-    z0, z1 = q.plat, q.hood - .27                                  # the shoulder: at the platform in front, higher at the tail
+    z0, z1 = q.plat, q.hood - .235                                  # the shoulder: at the platform in front, higher at the tail
 
     def at(P):
         return P[:, 2] - (z0 + (z1 - z0) * ease((q.step1 - P[:, 0]) / (q.step1 - X)))
@@ -276,7 +276,7 @@ def frame(m, v, q):
 def louvre(q):
     """The opening in the hood's flank, clear of the ledge below it, which rises to the back."""
     x1, x0 = q.back - .14, q.back - .70
-    z0, z1 = q.plat, q.hood - .27
+    z0, z1 = q.plat, q.hood - .235
     lo = [z0 + (z1 - z0) * float(ease(np.array([(q.step1 - x) / (q.step1 - q.tail)]))[0]) + .215 for x in (x0, x1)]
     hi = q.hood - .070
     lo = [min(z, hi - .10) for z in lo]
@@ -326,7 +326,7 @@ def heavy_weight(m, v):
     w = less(w, corner(q, v.under + .06), .075)
     if m.near:
         # the band across with the lamps, the pocket with the tow pin, two hollows below it as a hand would cast them
-        zc, ye = z - .38, W * .80
+        zc, ye = z - .405, W * .80
         (ex, _y, _z), (nx, ny, _w) = hit_back(f, X, ye, zc)               # its ends stand square on the skin, leaning outwards
         band = soft([(-ye + .023 + ny * .04, zc - .09), (ye - .023 - ny * .04, zc - .09), (ye - .015 + ny * .04, zc + .09), (-ye + .015 - ny * .04, zc + .09)], .03)
         ends = Sd(lambda P: (P[:, 0] - ex) * ny - (np.abs(P[:, 1]) - ye) * nx - .45 * (P[:, 2] - zc), f.lo, f.hi)
@@ -342,9 +342,9 @@ def heavy_weight(m, v):
     m.add(skin("REAR BAND", "plastic", f, grown(band, -.004), FRONT, -1, -.022, .06))
     y = W * .60
     for s in L.BOTH:
-        p, n = hit(f, (X - 1, s * y, z - .38), (1, 0, 0))
+        p, n = hit(f, (X - 1, s * y, z - .405), (1, 0, 0))
         m_tail(m, "tail", p + n * -.020, unit(n[0], n[1], 0), s)
-    name_back(m, f, "FR %d" % round(v.lifts * 10), .085, X, z - .38)
+    name_back(m, f, "FR %d" % round(v.lifts * 10), .085, X, z - .405)
     m.add(turned("TOW PIN", "zinc", [(0, 0), (.024, 0), (.024, .30), (.017, .33), (0, .33)], 22).moved(L.UP, (X + .10, 0, z - 1.0)), tube("TOW PIN GRIP", "zinc", bent([(X + .10, -.05, z - .665), (X + .10, -.05, z - .625), (X + .10, .05, z - .625), (X + .10, .05, z - .665)], .02, 4), .008, 10))
     m.two(few([revolve("REFLEX", "lens_red", [(0, .007), (.030, .007), (.034, .003), (.034, 0)], 24, "z").moved(L.against(*hit_back(f, X, W * .74, z - .60))[0], hit_back(f, X, W * .74, z - .60)[0])]))
 

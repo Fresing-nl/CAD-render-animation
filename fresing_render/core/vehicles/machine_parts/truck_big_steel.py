@@ -10,9 +10,9 @@ from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_cab as C
 from . import truck_big_mast as M
-from ._lift import (FLAT, FRONT, SIDE, TOP, K, arc, bolt, cast, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned)         # noqa: F401
+from ._lift import (FLAT, FRONT, SIDE, TOP, K, arc, bolt, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned)         # noqa: F401
 from .truck_big import ASKS, arch_of, drive_axle, eye, fin, flanged, front_beams, grip_plate, head, intake, m_tail, name_on, rail, stack, steer_axle, tread
-from .truck_big_cab import MOST, less, meet, drawn, Cab, hit, skin
+from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, hit, skin
 
 
 def lines(v) -> NS:
@@ -92,7 +92,7 @@ def steel(m, v, flat=False):
     name = "FR %d" % round(v.lifts * 10)
     x = (q.back + q.cw1) / 2
     for s in L.BOTH:
-        if m.near:
+        if m.near and not flat:
             m.add([L.laid(p.moved(t=(-L.wide(name, .15) / 2, -.075, 0)), L.against((x, s * (q.hw + .0012), d + (q.hood - d) * .46), (0, s, 0))) for p in L.letters(name, .15, "white", .17, .0010, .12)])
     m.box(front, -R - .1, wall, q.sill, d), m.box(q.cw1, q.back, q.hw, d, q.hood)
     for s in L.BOTH:

@@ -10,10 +10,10 @@ import numpy as np
 from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_cab as C
-from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, ball_box, bent, cast, ease, ext, faired, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube
+from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, ball_box, bent, ease, ext, faired, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube
 from .truck_big import ASKS as BIG
 from .truck_big import arch_of, corner, drive_axle, eye, front_beams, grip_plate, head, hit_back, m_tail, name_on, pressed, shouldered, rail, stack, steer_axle, tread
-from .truck_big_cab import MOST, less, meet, drawn, Cab, fair, hit, skin
+from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, fair, hit, skin
 
 ASKS = BIG
 
@@ -82,9 +82,9 @@ def mid(m, v):
     if m.near:
         pressed(m, f, louvre(q))
         for s in L.BOTH:
-            p, n = hit(f, (q.step1 - .30, s * 3, q.zs - .16), (0, -s, 0), 6)
+            p, n = hit(f, (q.step1 - .11, s * 3, q.zs - .16), (0, -s, 0), 6)
             m.add([L.laid(k, L.against(p, n)) for k in (slab("COVER LATCH", "plastic", rect(-.042, -.020, .042, .020, .012, 4), FLAT, -.002, .007, .003), slab("COVER LATCH", "dark", rect(-.028, -.011, .028, .011, .009, 3), FLAT, .006, .0072, 0))])
-            p, n = hit(f, (q.step1 - .30, s * 3, q.zs - .055), (0, -s, 0), 6)
+            p, n = hit(f, (q.step1 - .11, s * 3, q.zs - .055), (0, -s, 0), 6)
             m.add([K.stuck(k, f, L.against(p, (0, s, 0)), .0008) for k in L.sticker("warn", .055)])
     # ---- the hood behind the seat, its lines pressed in
     xh = -wb + .02
@@ -110,7 +110,7 @@ def mid(m, v):
     grip_plate(m, rounded([(q.hood0 + .1, -q.half + .02), (-.02 - R * .15, -q.half + .02), (-.02 - R * .15, q.half - .02), (q.hood0 + .1, q.half - .02)], .03, 3), q.zf - .006)
     fenders(m, v, q)
     name = "FR %d" % round(v.lifts * 10)
-    xn = min(-wb + v.rear_r + .52, q.step1 - .62)
+    xn = middle(q) - .02
     for s in L.BOTH:
         name_on(m, f, name, .095, (xn, q.zs - .145), s, "white")
     m.box(q.tail, q.step1, W * .96, v.under, q.zs), m.box(q.tail + .06, q.hood0, q.hw, q.zs, q.zd), m.box(q.step1, 0, q.half, v.under + .1, q.zf)
@@ -124,8 +124,13 @@ def seam_line(q, d, above):
     return np.concatenate([np.stack([x, z], 1), [(x[-1], e), (x[0], e)]])
 
 
+def middle(q):
+    """The middle of what is free on a side cover, behind its latch."""
+    return (q.step1 - .15 + split_x(q, q.zs - .15) + .04) / 2
+
+
 def louvre(q):
-    x1, x0, z = q.step1 - .50, q.step1 - .80, q.zs - .33
+    x1, x0, z = middle(q) + .11, middle(q) - .17, q.zs - .33
     return [soft([(x0 + .020 * k, z - .044 * k), (x1 + .020 * k, z - .044 * k), (x1 + .026 * k * .9, z + .017 - .044 * k), (x0 + .006 + .020 * k, z + .017 - .044 * k)], .008) for k in range(5)]
 
 

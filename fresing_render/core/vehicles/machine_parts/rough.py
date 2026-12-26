@@ -9,10 +9,10 @@ import numpy as np
 from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_mid as MID
-from ._lift import FLAT, FRONT, SIDE, TOP, K, cast, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned
+from ._lift import FLAT, FRONT, SIDE, TOP, K, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned
 from .truck_big import ASKS as BIG
 from .truck_big import arch_of, drive_axle, eye, front_beams, grip_plate, head, m_tail, name_on, pressed, spots, stack, steer_axle, tread
-from .truck_big_cab import MOST, less, meet, drawn, Cab, hit, skin
+from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, hit, skin
 
 ASKS = BIG
 

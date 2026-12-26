@@ -12,7 +12,7 @@ from ..kit import part, weld
 from ..machine_frame import Mount
 from ..parts import tagged                                            # noqa: F401
 from . import _lift as L
-from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cast, cross, ext, few, grown, m3, rbox, rect, revolve, slab, soft, tube, turned, unit
+from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cross, ext, few, grown, m3, rbox, rect, revolve, slab, soft, tube, turned, unit
 
 MOST = {"body": (43000, 11000, 850), "weight": (34500, 6500, 450), "cab": (30000, 8500, 850), "drive": (8000, 1900, 150), "wheel": (6000, 1200, 110),
         "tyre": (2800, 650, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
@@ -80,6 +80,27 @@ def join(a, b, r=.004):
     def f(P):
         return -_true(lambda Q: -a.f(Q), lambda Q: -b.f(Q), -a(P), -_near(b, P, r), P, r)
     return Sd(f, np.minimum(a.lo, b.lo) - r * .3, np.maximum(a.hi, b.hi) + r * .3)
+
+
+def _shut(p) -> bool:
+    """Whether a body's skin closes: every edge has two sides."""
+    _u, i = np.unique(p.V.round(5), axis=0, return_inverse=True)
+    T = i.reshape(-1)[p.T]
+    T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
+    e = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1)
+    return not (np.unique(e, axis=0, return_counts=True)[1] % 2).any()
+
+
+def cast(name, mat, f, h=.009, node="body", tol=1.0, even=None):
+    """``machine_kit.cast``; further off with calmer triangles, and drawn again a little finer when evening them out has torn the skin."""
+    if K.light() or mat == "castiron":
+        return K.cast(name, mat, f, h, node, tol, even)
+    even = even if K.close() or not even else 3.0
+    for k, e in ((1.0, even), (.93, even), (1.0, 0)):
+        p = K.cast(name, mat, f, h * k, node, tol, e)
+        if _shut(p):
+            break
+    return p
 
 
 def drawn(kind, most=24):
@@ -276,8 +297,8 @@ def hull_of(o: Cab) -> Sd:
         return q
     S, F = ext(side, SIDE, -3, 3, 0), ext(face, FRONT, -9, 9, 0)
     a = Sd(lambda P: P_.f(back(P)), [o.x0, -H, o.z0], [o.x1, H, o.z1 + .02])
-    b = meet(Sd(S.f, [o.x0, -H, o.z0], [o.x1, H, o.z1 + .02]), a, o.roof)
-    return meet(b, F, o.roof * 1.0)
+    b = K.meet(Sd(S.f, [o.x0, -H, o.z0], [o.x1, H, o.z1 + .02]), a, o.roof)
+    return K.meet(b, F, o.roof * 1.0)
 
 
 def openings(o: Cab) -> dict:
@@ -440,7 +461,7 @@ def mirrors(m, o: Cab, f, z=None, reach=.30):
 def roof_mounts(o: Cab) -> dict:
     """Where lamps stand on its roof, on the roof's own bow."""
     f, out = hull_of(o), {}
-    for i, x, h in (("roof_front", o.x1 - o.rake - .24, o.half - o.lean - .12), ("roof_rear", o.x0 + o.back + .15, o.half - o.lean - .14)):
+    for i, x, h in (("roof_front", o.x1 - o.rake - .145, o.half - o.lean - .12), ("roof_rear", o.x0 + o.back + .10, o.half - o.lean - .14)):
         zs = [hit(f, (x, y, o.z1 + .5), (0, 0, -1), 1.5)[0][2] for y in (0.0, h - .05)]
         out[i] = Mount((x, 0.0, round(float(min(zs)) + .001, 4)), half=h)
     return out
