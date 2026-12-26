@@ -446,3 +446,21 @@ permission check; nothing was fetched another way until the hosts were allowed.
 **Open:** watertight door from a table; ISO 13795 sizes; a second maker for the fenders and fittings.
 
 **Model:** Sonnet · Medium – right. **Runs:** one `[full run]`. **Subagents:** web-fetch only (they got no data).
+
+---
+
+# 0859i – Own parts, STEP out (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start (0859b – h are on `main`) · **Branch:** the session's
+**Area:** new `blender/ops_parts_own.py`; a kind `parts` in `core/locations.py` (`KINDS`); additive in `ui_parts.py`, `asset_sources.py`; tests, tour stop, PC check, guide. **Not:** `core/parts/<kind>.py`, `core/parts/__init__.py`, new kinds of parts
+
+Study 0827 (how a part is kept, "Own parts"; row L9) and `tasks/0859/PARTS-API.md`.
+
+1. **Keep this part…** in the part's box: a name, and Mine / Department / Company, asked the way `ops_library_keep.py` asks. Kept = a small file with kind, shape version, settings, looks and name; **no mesh**. It stands in the tab Parts under "My own" with its picture and badge, and is placed like any other part.
+2. **An improved shape never changes a kept part or an older project.** "Take the new shape" appears only when there is one, says what will be different in size, and is one undo step.
+3. **Save as STEP…:** one part or the selected ones, at the place where they stand if ticked, in mm, with names. `core/parts/step.write` needs no Blender: run it beside the app with progress and Cancel (0.1 s for a beam, about 10 s for a lorry wheel).
+4. **Read back:** the file imported again with Import STEP… gives the same size within 0.01 mm, closed solids, the same names.
+5. **Pipes with several bends:** `pipe_line` takes 40 points, the app three clicks. Let the user click on until Enter; Backspace takes the last one off.
+6. Refused in words: a folder that cannot be written, a file made by a newer app, a kind this app does not know, a name that exists (replace or keep both).
+
+**Done when:** every kind on `main` kept, placed again and written as STEP (a test that goes over all kinds by itself) · a file spoilt by hand is refused, nothing crashes · one green `[full run]`, `changes/0859i.md`, report with what 0859j needs, queued.
