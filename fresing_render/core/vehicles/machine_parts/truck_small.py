@@ -267,7 +267,7 @@ def weight(m, v, q, h, a):
         else:
             w = less(w, ext(arch(v), SIDE, v.clear, 1.2, .02).both(), .018)
             y = q.y - .030 - q.w2 - .055                                          # and hollow behind them, over the axle
-            w = less(w, ext(rect(max(-q.wb - q.ra * 1.12, q.x + .19), -.2, -q.wb + q.ra * 1.12, q.r2 + 1.16 * q.ra, 0, 1), SIDE, -y, y, 0), .001)
+            w = less(w, ext(rect(max(-q.wb - q.ra * 1.12, q.x + .19), -.2, -q.wb + q.ra * 1.12, q.r2 + 1.16 * q.ra, .020, 4), SIDE, -y, y, .012), .008)
         F, at = lampframe(v, h)
         lw, lh = (.036, .098) if q.e else (.044 * q.k ** .5, .076 * q.k ** .5)
         w = less(w, ext(rect(-lw - .0045, -lh - .0045, lw + .0045, lh + .0045, .016, 5), FLAT, -.020, .2, .008).at(at, F).both(), .006)
