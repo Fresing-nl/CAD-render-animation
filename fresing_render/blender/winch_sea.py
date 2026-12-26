@@ -502,6 +502,14 @@ def is_on(motion) -> bool:
     return motion is not None and KEY in motion and _curve(motion) is not None
 
 
+def turned_by(ob) -> bool:
+    """``ob`` is the motion of a drum that turns with the rope a winch pays out against the waves now."""
+    if joints.TABLE not in ob or ob.animation_data is None:
+        return False
+    return any(v.targets[0].data_path.startswith(PATH) for fc in ob.animation_data.drivers if fc.driver is not None
+               for v in fc.driver.variables)
+
+
 def _write(scene, j, frames, paid, axis, key: str) -> int:
     """The rope paid out as the hoist's own second channel. Returns how many keys it took."""
     from ..core import vessel_motion as MV

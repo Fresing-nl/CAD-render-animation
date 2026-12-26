@@ -281,7 +281,7 @@ Plain words when something is odd: a slack leg, a leg too short to reach its poi
 **Set down** lowers (or raises) the hook until the load stands **on the surface under it** – the ground, a deck, a
 truck bed – and takes it off the hook there; the message names the surface and how far the hook went. The slings and
 the spreader are taken off. On a ship at sea ([Vessel motion](#vessel-motion)) crane, load, gear and crane mats move with
-the deck; a load set down on the deck keeps riding with it, one set down on something that does not move with the ship (a
+the deck (the loads worked out are those of a still sea: [On a ship at sea](#lifting-at-sea)); a load set down on the deck keeps riding with it, one set down on something that does not move with the ship (a
 part kept Still, a quay, the seabed) stays there. **Remove** takes the rigging off: the parts stand where they stood before; the
 lift points and the gear stay. When you change the mass, the gear or the lift points of a hung load, the box says so:
 **Hang on the hook again**.
@@ -805,7 +805,17 @@ angle**, standing still and while tilting.
 6. **Check along the path**: the app builds the animation and works out every check at its keys and **between them**,
    where it looks for each check's worst moment (a golden-section search round the highest points) – not at every
    frame: on the test tour's lift 55 moments in about 50 ms instead of 813 frames in 0.7–0.9 s, with the same worst
-   values.
+   values. Showing another frame afterwards changes nothing about the result.
+
+<a id="lifting-at-sea"></a>
+**On a ship at sea** ([Vessel motion](#vessel-motion) on) the check takes the ship's motion into the **Clearance**: what
+stands on her deck rides along and keeps its distance, a quay, a platform or another ship does not. The row gives the
+smallest gap of the whole film and its frame. The waves go on after a short film: the closest poses are also held over
+2 minutes of the same waves; when that comes closer the row says so, and when it gives a worse colour the row takes it.
+**Nothing else has the motion in it**: the crane's chart, the line pull, the slings, the gear and the ground pressure are
+those of a still sea. The panel, the plan sheet and the gear list say so in one line: *"At sea: the ship's motion is not
+in these loads (crane use, line pull, slings and gear). An offshore lift needs its own calculation by a competent
+person."*
 
 **The table** – one row per check, its colour, its worst use in % and the **frame** of that moment; the magnifier
 (**Go there**) puts the timeline on it, so the crane and the load stand where it is worst. **In words** says each in
@@ -878,7 +888,8 @@ against the real crane or ground: the lift must be checked and approved by a com
   against the number of its kind; the row shows the one that comes nearest to its limit – for example
   *"Clearance 0.82 m: the load (SKID FRAME) to CONTAINER SHELL – red: 3.05 m needed."* or *"Clearance 3.60 m: BOOM
   2 to SITE MAST – amber: 3.05 m needed, amber below 4.07 m."* A plan checked with an older version of the app says
-  **Check again: ship and quay count now.** once: the older check left them out. The distance is measured from points 5 cm apart on the moving parts to the obstacles'
+  **Check again: ship and quay count now.** once (at sea: **Check again: the ship's motion counts now.**): the older check
+  left them out. The distance is measured from points 5 cm apart on the moving parts to the obstacles'
   exact faces: the true gap, or up to about 3 cm more.
 - **Reach rings.** Two rings on the ground round the slew axis: **red** – how far out the crane's chart (for its
   set-up now) still carries the load; **amber** – how far it carries it within your 75 % limit.
@@ -946,7 +957,8 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
   with repeats counted (four chain legs are one row with a 4). **Use** is the rating at the legs' angles and the load,
   the same numbers the window shows; the weakest item is in bold and marked "weakest", a use over 100 % is red and says "over" (a line under the table
   counts them). Until the load hangs on the hook, a line under the table says that these use figures are the gear
-  window's own and that the sling and shackle checks come with **Hang on the hook**. A set
+  window's own and that the sling and shackle checks come with **Hang on the hook**. With vessel
+  motion on, another line says that the ship's motion is not in these numbers. A set
   that cannot be rated shows "–" as its use and the window's sentence under the table. A long set continues on the next
   page. A load with only a sling, shackles or a spreader set in 8 Lifting plan > Rigging keeps its one line of words.
 <img src="img/lifting_plan_gear.png" alt="Page 1 of the printed lift plan with the Lifting gear table: a 4-leg chain set, the chain leg in bold as the weakest item">

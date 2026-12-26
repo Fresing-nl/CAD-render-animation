@@ -8,7 +8,7 @@
    ],
    "build": "build_crane",
    "added": "0.2.47",
-   "changed": "0.2.689"
+   "changed": "0.2.692"
   },
   {
    "id": "looks",
@@ -3110,7 +3110,7 @@
    "group": "Motion",
    "set": "crane",
    "title": "Drag a pose onto the time line",
-   "see": "The film from plain clicks once more: a row of the list can also be dragged to its moment. Try it: open Add to the animation in the left panel, press the pose Lifted, hold the button and pull it down onto the time line. A see-through bar shows where it lands and how the moves beside it change, the words beside the mouse say the time. Let go at 9 seconds: it stands there and the film is built again. It lands on half seconds (Shift: any frame); on a key it takes that key's place. Esc, or letting go anywhere else, changes nothing; Ctrl+Z takes it off.",
+   "see": "The film from plain clicks once more: a row of the list can also be dragged to its moment. Try it: open Add to the animation in the left panel, press the pose Lifted, hold the button and pull it down onto the time line. A see-through bar shows where it lands and how the moves beside it change, the words beside the mouse say the time. Let go at 9 seconds: it stands there and the film is built again. It lands on half seconds (Shift: any frame); on a key it takes that key's place. Esc, or letting go anywhere else, changes nothing; Ctrl+Z takes it off. Is the time line too low to see it? More rows in its header makes it high enough for a row per track; Fewer rows puts its height back.",
    "where": "the left panel > Add to the animation, down to the time line",
    "since": "0.2.688",
    "changed": "",
@@ -8091,9 +8091,9 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "42c30916f8060370",
+   "fp": "7bc7737da71b33cb",
    "added": "0.2.47",
-   "changed": "0.2.689",
+   "changed": "0.2.692",
    "models": [
     "test_crane_a.step"
    ],
@@ -8281,7 +8281,7 @@
      "changed": ""
     },
     "add_drag": {
-     "fp": "813ddd98b18354c2",
+     "fp": "370d6a9134a6efe5",
      "since": "0.2.688",
      "changed": ""
     },

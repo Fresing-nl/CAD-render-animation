@@ -44,6 +44,8 @@ was worked out for; `"film"` when built) and, only while built, `fr_sea_built` (
 **For 0858e (the checks):** `LAST[k]["numbers"]` has the film's worst; for a stretch of sea at a pose call `_work(..., film=False)`.
 C13 / C14 want the *speed and acceleration of the rope*: `K.active` / `K.passive` on `rise(...)`, not a difference of the drawn keys
 (they are thinned to 0.5 mm).
+*Check along the path* (0833d, `lifting_sea.Clearance`) reads the crane inside `slack`: the hook goes with the ship there, and the row
+says so (`lifting_sea.WINCH`). To take the winch in: `_work(...)["paid"]` moves the load along the hoist's axis at each second.
 **`Numbers`** also has `bare` (± m the hook would move with the winch Off, over what it holds against). A built film keeps the line's
 numbers on the hoist's motion (`fr_sea_numbers`); `at_limit` counts full rope speed **and** full acceleration.
 

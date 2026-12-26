@@ -9,18 +9,14 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0916a · claude/quirky-einstein-wk8thx · 8660455a0f568c2dfafaaf66ca20ab50c9400e18 · run 51979550095 · queued 26 Dec 19:12
 
 ## On the train
 
-train 0.2.692 · train/0.2.692 · b3ec0dd781b76a1665f6b2f31a8d0c86f9d9d687 · tasks 0831a, 0856f, 0833d · started 26 Dec 19:22
-task 0831a · claude/amazing-noether-03iamw · 83916ce9941077a19b5c60d482b5cd8a57303cd2 · run 51974834509 · no version · queued 26 Dec 18:27
-task 0856f · claude/eloquent-lamport-cf3lb9 · c1b2e7c4409315edc27b878eb7beeeeb28990397 · run 51979210018 · queued 26 Dec 19:08
-task 0833d · claude/wonderful-galileo-50g954 · b3c132bf1db366a4c65c6da669ac595b8c42ce3b · run 51979744647 · queued 26 Dec 19:11
+train 0.2.693 · train/0.2.693 · 64fd94d35cd137cf5e4b5769a10e9e8e7a0bdec3 · tasks 0916a · started 26 Dec 19:43
+task 0916a · claude/quirky-einstein-wk8thx · 8660455a0f568c2dfafaaf66ca20ab50c9400e18 · run 51979550095 · queued 26 Dec 19:12
 
 ## Left the train
 
-- 26 Dec 06:19 task 0895c sent back: a conflict with main in docs/guide/100-scene/095-outdoor-buildings.md, fresing_render/blender/ui_maker_outdoor.py, fresing_render/pccheck/checks.py – merge main into your branch, push, queue again
 - 26 Dec 06:19 task 0851e sent back: a conflict with main in fresing_render/blender/lay_window.py, fresing_render/blender/ops_drawn.py, fresing_render/blender/round_parts.py – merge main into your branch, push, queue again
 - 26 Dec 06:19 task 0807e sent back: a conflict with main in docs/guide/150-demo.md, docs/img/app_after_import.png, docs/img/condition.jpg – merge main into your branch, push, queue again
 - 26 Dec 06:19 task 0904b sent back: a conflict with main in fresing_render/blender/instructions.py, fresing_render/blender/render.py – merge main into your branch, push, queue again
@@ -50,3 +46,4 @@ task 0833d · claude/wonderful-galileo-50g954 · b3c132bf1db366a4c65c6da669ac595
 - 26 Dec 19:22 task 0874 sent back: a conflict with main in fresing_render/pccheck/lines/motion.py – merge main into your branch, push, queue again
 - 26 Dec 19:22 task 0626b sent back: a conflict with main in tests/test_tour.py – merge main into your branch, push, queue again
 - 26 Dec 19:22 task 0857g sent back: a conflict with main in tests/test_tour.py – merge main into your branch, push, queue again
+- 26 Dec 19:42 train 0.2.692 landed on main: tasks 0831a, 0856f, 0833d (56bcae8)

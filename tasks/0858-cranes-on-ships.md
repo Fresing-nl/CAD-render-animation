@@ -276,4 +276,11 @@ for Place to end now), tour stop `winch_sea` (0 clashes), PC-check line and Heav
 - After a model update from a script the curve is back only at the next change of the scene.
 - A still 3D page keeps the swing of a load as it was at that moment (also before this task).
 
-**GitHub.** One `[full run]` (51982064314), going.
+**Beside 0833d** (clearances at sea, landed while this one waited; it had a `blender/lifting_sea.py` too, so this one is `winch_sea.py`):
+*Check along the path* counts the hook as with the winch Off and says so in its row; the result is not out of date because a winch,
+of this crane or of another on her deck, pays out rope; another mode asks for the check again (`test_lifting_sea_path.py`).
+**For 0858e:** the load held still against the seabed or a quay while the deck moves under it is not in that clearance.
+
+**GitHub.** Full runs: 51982064314 red – the tour held one stop more than its test allowed (`main` raised the number meanwhile), and
+under that a title too long; besides, one backups check (green here) and `test_tour_clash_5.py` at its 15 minutes (as long without
+this change). 51990984827 green. RUN3
