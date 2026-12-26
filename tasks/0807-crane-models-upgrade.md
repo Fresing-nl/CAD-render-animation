@@ -483,7 +483,8 @@ STEP files are not changed by this part.
   `main` merged, both kept, the lists written again. Of 6,941 recorded values three are neither side's: the camera of `main`'s new film
   "A film from saved scenes" (x / y / z), same reason as above, so queued with `--as-merged` again. 1,262 local tests passed; the
   crane set's clash check takes 149 s alone (limit 190; `main` gave the set one more film). The fourth `[full run]`
-  (51884875317, commit e960b5d4) was still going when this was written; the task is queued only when it is green.
+  (51884875317, commit e960b5d4): green; one piece (test suite 13) hung in the
+  checkout's `git fetch` before any test and was run again.
 
 **Limits in tests that I changed, and why:**
 - `test_tour_clash.py`: the crane set may take 190 instead of 150 s. Counted, not timed, its check looks up 1.27 x as many points.
