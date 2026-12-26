@@ -3793,7 +3793,7 @@
 "scene.load_swings"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.686",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -6342,7 +6342,7 @@
 ],
 "lesson": "",
 "since": "0.2.622",
-"changed": "next",
+"changed": "0.2.686",
 "workspaces": [
 "cnc",
 "offshore",
@@ -7631,7 +7631,7 @@
 "scene.car_parks"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.686",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -7665,7 +7665,7 @@
 "scene.car_parks"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.686",
 "changed": "",
 "workspaces": [
 "cnc",

@@ -7,7 +7,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("car_parks", "Car parks", "test_deck.step", added="next", order=498.7)
+@tour_set("car_parks", "Car parks", "test_deck.step", added="0.2.686", order=498.7)
 def build_car_parks(b: Build):
     from .. import maker_car_park as M
     M.example(b.scene)
@@ -26,4 +26,4 @@ stop("car_parks", LOOK, "car_parks", "Car parks, multi-storey, a deck",
      "ramps, slats along its sides and cars on its roof. Open Fresing > Surroundings maker…, Outdoor, step 9 Car parks: pick Car park 2 "
      "in the list and drag Filled – cars come and go, the others stay where they are; 60° stands the bays slanted. Press Slots here…, "
      "click the grey hatch: it says that the surface is too small. Ctrl+Z takes every change back.",
-     where="Fresing > Surroundings maker… (Outdoor > 9 Car parks)", since="next", check=_check, models=ALL, order=296.97)
+     where="Fresing > Surroundings maker… (Outdoor > 9 Car parks)", since="0.2.686", check=_check, models=ALL, order=296.97)

@@ -12,7 +12,7 @@ OVERHEAD_ANIM = "Lift and move"          # task 0617: the overhead crane's lead 
 SWING_ANIM = "The load swings"           # task 0803c: the bridge runs and stops, the hook swings on
 
 
-@tour_set("workshop_crane", "Overhead crane", "test_mill.step", added="0.2.465", changed="0.2.604", order=645)
+@tour_set("workshop_crane", "Overhead crane", "test_mill.step", added="0.2.465", changed="0.2.686", order=645)
 def build_workshop_crane(b: Build):
     """Task 0617: an overhead crane made by the app (``workshop_crane.set_up_example``: 10 t, double girder, 8 m
     span, on its own columns) over the test mill, its lead motion "Lift and move", and an animation that plays it. Task 0803c: its load swings (Lively), and a second
@@ -111,5 +111,5 @@ stop("load_swings", MOTION, "workshop_crane", "Loads that swing",
      "four falls of rope swings on, less and less, the rope always on the block's sheaves. It is set to Lively: in 4 "
      "Motion > Joints pick the crane's hoist joint and unfold 'Set-up: what moves, axis, type' – Load swings has None, "
      "Calm and Lively. Pick another one, press Build & play and compare.",
-     where="4 Motion > Joints > (hoist) > Set-up > Load swings", since="next", animation=SWING_ANIM, play=True,
+     where="4 Motion > Joints > (hoist) > Set-up > Load swings", since="0.2.686", animation=SWING_ANIM, play=True,
      check=_check_load_swings, auto="clip", models=ALL, order=1046)

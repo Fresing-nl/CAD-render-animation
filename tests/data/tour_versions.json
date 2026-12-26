@@ -41,6 +41,11 @@
    "changed": "",
    "fp": "8797aea089f864d9"
   },
+  "car_parks": {
+   "added": "0.2.686",
+   "changed": "",
+   "fp": "40b16cc78f1974c6"
+  },
   "chains": {
    "added": "0.2.78",
    "changed": "0.2.215",
@@ -613,8 +618,8 @@
   },
   "workshop_crane": {
    "added": "0.2.465",
-   "changed": "0.2.604",
-   "fp": "28d6d11fdc770d7d"
+   "changed": "0.2.686",
+   "fp": "59b9a2172480b744"
   }
  }
 }

@@ -2427,7 +2427,7 @@ def overhead_crane(ctx):
             f"slider step {max(steps) * 1000:.1f} ms; {n} triangles; render {info['seconds']:.0f} s")
 
 
-@line("scene.load_swings", "A crane's load swings when it stops", "next",
+@line("scene.load_swings", "A crane's load swings when it stops", "0.2.686",
       what="An overhead crane runs over the test mill and stops: its hook swings on (Lively up to 8°, Calm up to 3°, "
            "None not at all), the falls of rope lean with it and stay on the block's sheaves; a picture of the "
            "widest swing", order=2561)
@@ -4244,7 +4244,7 @@ def structure_parts(ctx):
     return f"5 parts; a new size in {max(times):.2f} s"
 
 
-@line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "next",
+@line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
       what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
            "multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small "
            "(processor, draft): judge the cars between the lines, none on the pontoon's hatch, the slats of the multi-storey", order=2598)
