@@ -119,7 +119,7 @@ def _gear(v, g, f, parts, moves, lamps):
             for m in range(n):
                 k.bits += K.louvre(u, u.w * (m + .13) / n, h * .22, u.w / n * .74, h * .60)
     p, _mv = G.deckhouse(O, z0, z0 + h, work, mat="funnel", roof="funnel", edge=.05, rim=False)
-    parts += p + [cyl("SILENCER", "louvre", (a + .8, .5 * w, z0 + h + .30), (a + 2.0 * q, .5 * w, z0 + h + .30), .22 * q, by(22, 12, 7), bevel=.05), tube("EXHAUST", "louvre", F._soft([(a + .85, .5 * w, z0 + h + .3), (a + .85, .5 * w, z0 + h + 1.2), (a + .60, .5 * w, z0 + h + 1.45)], .15), .085, by(14, 9, 6))]
+    parts += p + [cyl("SILENCER", "louvre", (a + .8, .5 * w, z0 + h + .21 * q), (a + 2.0 * q, .5 * w, z0 + h + .21 * q), .22 * q, by(22, 12, 7), bevel=.05), tube("EXHAUST", "louvre", F._soft([(a + .85, .5 * w, z0 + h + .21 * q), (a + .85, .5 * w, z0 + h + 1.2), (a + .60, .5 * w, z0 + h + 1.45)], .15), .085, by(14, 9, 6))]
     # the pump's pipe: out of the engine house, along starboard, over the stern
     r = .175 * q
     y = -min(b - .55, w + .55)

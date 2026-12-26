@@ -38,7 +38,7 @@ def _pontoon(v, g, f, parts, moves, lamps):
     down = 1.8 if v.spuds == "down" else 0
     for n, x, y, t in (("a", X(1.15), -b + .95, "Spud aft"), ("b", X(28.7), -b + .95 if g.b < 3.3 else b - .95, "Spud forward")):
         spud(parts, moves, f"spud_{n}", x, y, z0, g.T, Ls, r, down, t, water=6.0 * min(1.2, max(.7, g.k ** .5)))
-    parts += G.both(K.strip(f.rim(z0 - .14, .005, .995, by(30, 14, 6), 0)[0], .09, .20)) + (tyres(f, z0 - .35, 3.2, .44, .26, .46, .03, .97, (X(22.0) - 2.2, X(22.0) + 2.2)) if v.fender == "tyres" else [])
+    parts += G.both(K.strip(f.rim(z0 - .14, .005, .995, by(30, 14, 6), 0)[0], .09, .20)) + (tyres(f, z0 - .35, 3.2, .44, .26, .29, .03, .97, (X(22.0) - 2.2, X(22.0) + 2.2)) if v.fender == "tyres" else [])
     for x in (X(3.4), X(15.0), X(26.0)):
         parts += G.both(K.bitts((x, b - .42, z0), 0, 1.15, "gear"))
     parts += rails(f, z0, ((.05, .46), (.54, .84)), 1.0, 1.9, -.12) if v.rails == "yes" else []
@@ -147,7 +147,7 @@ class Bunker(Box):
 def _bunker(v, g, f, parts, moves, lamps):
     X, z0, b = g.X, g.main, g.b
     q = min(1.1, max(.75, g.k ** .5))
-    parts += G.both(K.strip(f.rim(z0 - .16, .003, .99, by(44, 20, 8), 0)[0], .10, .22)) + (tyres(f, z0 - .55, 5.4, .58, .34, .66, .02, .985, (X(55.5) - 2.6, X(55.5) + 2.6)))
+    parts += G.both(K.strip(f.rim(z0 - .16, .003, .99, by(44, 20, 8), 0)[0], .10, .22)) + (tyres(f, z0 - .55, 5.4, .58, .34, .49, .02, .985, (X(55.5) - 2.6, X(55.5) + 2.6)))
     # a low coaming that keeps a spill on board
     if not light():
         ring = f.rim(z0, 0, 1, 70, -.55, transom=True, nose=True)[0]
@@ -170,7 +170,7 @@ def _bunker(v, g, f, parts, moves, lamps):
     # pumps in a skid before the cabin, mooring gear
     for s in (1, -1):
         px = g.front + 2.2
-        parts += F.turned([box("PUMP SKID", "gear", (2.2, 1.0, .16), (0, 0, .08), .02), cyl("PUMP MOTOR", "crate_blue", (-.75, 0, .58), (.15, 0, .58), .30, by(26, 14, 8), bevel=.04), cyl("PUMP", "red", (.30, 0, .52), (.72, 0, .52), .34, by(26, 14, 8), bevel=.05), cyl("PUMP PIPE", "red", (.50, 0, .6), (.50, 0, 1.15), .13, by(16, 9, 6))], t=(px, s * 2.2 * q, z0))
+        parts += F.turned([box("PUMP SKID", "gear", (2.2, 1.0, .16), (0, 0, .08), .02), box("PUMP FOOT", "gear", (1.2, .5, .22), (-.25, 0, .26), .02), cyl("PUMP MOTOR", "crate_blue", (-.75, 0, .58), (.15, 0, .58), .30, by(26, 14, 8), bevel=.04), cyl("PUMP", "red", (.30, 0, .52), (.72, 0, .52), .34, by(26, 14, 8), bevel=.05), cyl("PUMP PIPE", "red", (.50, 0, .6), (.50, 0, 1.15), .13, by(16, 9, 6))], t=(px, s * 2.2 * q, z0))
         parts += pipe([(px + .5, s * 2.2 * q, z0 + 1.1), (x0 - .1, s * 2.2 * q, z0 + 1.1), (x0 + .1, s * .1, z0 + .5)], r, "red", 3.0, .3)
         for x in (X(2.2), X(24.0), X(57.6)):
             parts += K.bitts((x, s * (f.edge(x) - .42), z0), 0, 1.25, "gear")
@@ -193,7 +193,7 @@ def _tank_lid(at):
     x, y, z = at
     out = [cyl("TANK HATCH", "deck", (x, y, z), (x, y, z + .48), .42, by(28, 15, 8)), cyl("TANK LID", "house", (x, y, z + .48), (x, y, z + .58), .48, by(28, 15, 8), bevel=.03)]
     if not light():
-        out += [tube("LID WHEEL", "red", [(x + .16 * math.cos(q), y + .16 * math.sin(q), z + .72) for q in np.linspace(0, 6.283, by(16, 10, 6), endpoint=False)], .016, by(7, 5, 4), closed=True), cyl("LID SCREW", "steel", (x, y, z + .58), (x, y, z + .73), .025, 8)]
+        out += [tube("LID WHEEL", "red", [(x + .13 * math.cos(q), y + .13 * math.sin(q), z + .70) for q in np.linspace(0, 6.283, by(16, 10, 6), endpoint=False)], .016, by(7, 5, 4), closed=True), cyl("LID SCREW", "steel", (x, y, z + .58), (x, y, z + .73), .025, 8), box("LID WHEEL", "red", (.26, .03, .02), (x, y, z + .70), .003, seg=0), box("LID WHEEL", "red", (.03, .26, .02), (x, y, z + .70), .003, seg=0)]
     return K.boxed(out)
 
 
@@ -215,7 +215,7 @@ def _hose_crane(v, g, parts, moves, at, q):
     h, L = 5.2 * q, min(9.5, g.b + 2.0)
     a = math.radians({"rest": 180.0, "port": 82.0, "starboard": -82.0}[v.hose])
     P = [cyl("HOSE CRANE", "crane", (0, 0, h * .62), (0, 0, h), .24 * q, by(26, 14, 7)), box("HOSE JIB", "crane", (L, .26 * q, .34 * q), (L / 2 - .4, 0, h + .10), .03), tube("HOSE JIB STAY", "crane", [(0, 0, h + 1.25 * q), (L * .72, 0, h + .27 * q)], .045, by(10, 7, 4)), cyl("HOSE CRANE HEAD", "crane", (0, 0, h), (0, 0, h + 1.35 * q), .13 * q, by(18, 10, 6)),
-         cyl("HOSE WINCH", "gear", (.7, -.28, h + .45), (.7, .28, h + .45), .18, by(20, 11, 6))]
+         box("HOSE WINCH", "gear", (.34, .40, .26), (.75, 0, h + .27 * q + .10), .02), cyl("HOSE WINCH", "gear", (.75, -.28, h + .27 * q + .26), (.75, .28, h + .27 * q + .26), .18, by(20, 11, 6))]
     R = E([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
     s = 1 if v.hose != "starboard" else -1
     P += [cyl("HOSE SADDLE", "crane", (L - .6, -.16, h - 1.25), (L - .6, .16, h - 1.25), .55 * q, by(30, 16, 8)), tube("HOSE WIRE", "gear", [(L - .6, 0, h - .05), (L - .6, 0, h - .7)], .014, 4)] if v.hose != "rest" else [tube("HOSE WIRE", "gear", [(L - .6, 0, h - .05), (L - .6, 0, h - 1.0)], .014, 4), cyl("HOOK", "signal", (L - .6, 0, h - 1.3), (L - .6, 0, h - 1.0), .10, by(14, 8, 5))]
@@ -288,7 +288,7 @@ def _crane(v, g, parts, moves):
     got, _mv = G.deckhouse(O, h + .42 * q, top, work, mat="crane", roof="crane", edge=.04, rim=False)
     P += got
     # the cab at starboard, its panes lean in below
-    p, mv, _r, _T = G.bridge([(1.05 * q, .50 * q), (.95 * q, .56 * q), (-.55 * q, .56 * q), (-.62 * q, .50 * q)], h + .42 * q, h + 1.05 * q, h + 2.35 * q, .06, .0, -.02, "", panes=1.4 * q, over=.03, mat="crane", fascia="crane", helm=v.helm == "yes", chairs=1, desk=0, floor=h + .45 * q, wipers=False)
+    p, mv, _r, _T = G.bridge([(1.05 * q, .50 * q), (.95 * q, .56 * q), (-.55 * q, .56 * q), (-.62 * q, .50 * q)], h + .42 * q, h + 1.05 * q, h + 2.35 * q, .06, .0, -.02, "", panes=1.4 * q, over=.03, mat="crane", fascia="crane", helm=v.helm == "yes", chairs=1, desk=.7 * q, floor=h + .45 * q, wipers=False)
     P += [e.moved(t=(.10 * q, -w + .60 * q - .10, 0), node=e.node) for e in p]
     # A-frame
     af = E([-1.35 * q, 0, h + 4.3 * q])
@@ -339,13 +339,13 @@ def _floating(v, g, f, parts, moves, lamps):
     _crane(v, g, parts, moves)
     pa, pc = g.at + 4.6 * q, X(26.0)
     parts += G.planks(pa, pc, -b + .9, b - .9, z0)
-    parts += G.both(K.strip(f.rim(z0 - .14, .005, .995, by(30, 14, 6), 0)[0], .09, .20)) + (tyres(f, z0 - .35, 3.0, .44, .26, .46, .03, .97, (X(22.0) - 2.2, X(22.0) + 2.2)) if v.fender == "tyres" else [])
+    parts += G.both(K.strip(f.rim(z0 - .14, .005, .995, by(30, 14, 6), 0)[0], .09, .20)) + (tyres(f, z0 - .35, 3.0, .44, .26, .29, .03, .97, (X(22.0) - 2.2, X(22.0) + 2.2)) if v.fender == "tyres" else [])
     for x in (X(1.5), X(28.4)):                                                                              # four winches with their anchor wires
         for s in (1, -1):
             d = -1 if x < 0 else 1
             if x > 0 or s > 0 or not g.y:
                 parts += G.tow_winch((x - d * 1.7, s * (b - 1.6), z0), .42 * q, .24, 1, 90 - d * 90, motor=0) if x > 0 or (s > 0 and g.y) else []
-            parts += G.roller((x + d * .45, s * (b - .85), z0 + .22), (x + d * .45, s * (b - .30), z0 + .22), .10)
+            parts += G.roller((x + d * .45, s * (b - .85), z0 + .13), (x + d * .45, s * (b - .30), z0 + .13), .10)
             if v.anchors == "out":
                 parts += [tube("ANCHOR WIRE", "gear", [(x - d * 1.4, s * (b - 1.6), z0 + .7), (x + d * .45, s * (b - .58), z0 + .33), (x + d * 11, s * (b + 8.0), -.8)], .018, 5)]
     for x in (X(6.0), X(15.0), X(24.0)):

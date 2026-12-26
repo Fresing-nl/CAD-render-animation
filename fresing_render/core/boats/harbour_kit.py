@@ -293,7 +293,33 @@ def tyres(P, N, step=1.6, r=.52, w=.30, up=.75, inward=0.0):
             for s in (-1, 1):
                 a, b = q + n * w * .5 + t * s * r * .42 + UP * r * .72, q + t * s * r * .52 + UP * up - n * (.02 + inward)
                 out.append(chain(a, b, .018))
+                out.append(tube("CHAIN EYE", "gear", [b + n * .02, b - n * .16], .020, 5))
     return out
+
+
+def held(parts):
+    """An arm for every lamp whose shelf or bracket ends short of what carries it: to the nearest thing, at most 0.7 m away."""
+    if light():
+        return []
+    from mathutils.bvhtree import BVHTree
+    B = [(p, np.asarray(p.V).min(0), np.asarray(p.V).max(0)) for p in parts if len(p.T) and not p.name.startswith(("LAMP", "NAME", "PERSON", "PANE", "GLASS", "WIPER", "LADDER WIRE"))]
+    out, trees = [], {}
+    for p in parts:
+        if p.name not in ("LAMP SHELF", "LAMP BRACKET"):
+            continue
+        V = np.asarray(p.V)
+        c, best, hit = (V.min(0) + V.max(0)) / 2, .7, None
+        for k, (q, lo, hi) in enumerate(B):
+            if (lo > c + best).any() or (hi < c - best).any():
+                continue
+            if k not in trees:
+                trees[k] = BVHTree.FromPolygons(np.asarray(q.V, float).tolist(), np.asarray(q.T).tolist())
+            r = trees[k].find_nearest(c.tolist(), best)
+            if r[0] is not None:
+                best, hit = r[3], E(r[0])
+        if hit is not None and best > np.ptp(V, axis=0).min() / 2 + .02:
+            out.append(tube("LAMP ARM", "gear", [c, hit + (hit - c) / best * .015], .016, by(8, 6, 4)).moved(node=p.node))
+    return K.boxed(out)
 
 
 def chain(a, b, r=.02, mat="steel", sag=0.0):
@@ -608,7 +634,7 @@ def anchor_gear(at, turn=0.0, k=1.0, mat="gear"):
     """A small anchor winch: two chain wheels, warping heads, its motor."""
     out = [box("WINDLASS", mat, (.8, 1.5, .06), (0, 0, .03), .01)]
     for s in (-1, 1):
-        out += [box("WINDLASS", mat, (.45, .05, .62), (0, s * .62, .34), .01), cyl("WINDLASS", "steel", (0, s * .28, .5), (0, s * .44, .5), .24, by(16, 10, 6)), cyl("WINDLASS", mat, (0, s * .68, .5), (0, s * .95, .5), .14, by(20, 10, 6), r2=.18),
+        out += [box("WINDLASS", mat, (.45, .05, .62), (0, s * .62, .34), .01), cyl("WINDLASS", "steel", (0, s * .26, .5), (0, s * .44, .5), .24, by(16, 10, 6)), cyl("WINDLASS", mat, (0, s * .68, .5), (0, s * .95, .5), .14, by(20, 10, 6), r2=.18),
                 cyl("WINDLASS", mat, (0, s * .22, .5), (0, s * .27, .5), .30, by(24, 12, 7))]
     out += [cyl("WINDLASS", "steel", (0, -.98, .5), (0, .98, .5), .045), box("WINDLASS", mat, (.42, .36, .42), (-.30, 0, .34), .04)]
     return F.turned([p.moved(np.eye(3) * k) for p in K.boxed(out)], z=turn, t=at)
@@ -622,7 +648,7 @@ def monitor(at, turn=0.0, k=1.0, mat="red", up=18.0):
     out = [cyl("MONITOR", mat, (0, 0, 0), (0, 0, .42), .085), cyl("MONITOR", "steel", (0, 0, .42), (0, 0, .47), .12), tube("MONITOR", mat, F._soft([(0, 0, .46), (0, 0, .60), c], .06), .075, by(12, 8, 5)),
            tube("MONITOR", mat, [c, c + d * .75, c + d * 1.05], [.075, .055, .095], by(14, 8, 5)), cyl("MONITOR", "black", c + d * 1.05, c + d * 1.12, .10)]
     if not light():
-        out += [tube("MONITOR WHEEL", "black", [(.10 * math.cos(t) + .02, .19, .52 + .10 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 12, endpoint=False)], .010, 4, closed=True), cyl("MONITOR", "black", (.02, .06, .52), (.02, .19, .52), .02)]
+        out += [tube("MONITOR WHEEL", "black", [(.10 * math.cos(t) + .02, .19, .52 + .10 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 12, endpoint=False)], .010, 4, closed=True), cyl("MONITOR", "black", (.02, .06, .52), (.02, .19, .52), .02), box("MONITOR WHEEL", "black", (.20, .012, .016), (.02, .19, .52), .002, seg=0), box("MONITOR WHEEL", "black", (.016, .012, .20), (.02, .19, .52), .002, seg=0)]
     return F.turned([p.moved(np.eye(3) * k) for p in K.boxed(out)], z=turn, t=at)
 
 
@@ -670,7 +696,7 @@ def ladder_mast(at, h=6.4, w=.44, yards=((.35, 1.5), (.62, 1.9), (.82, 1.5)), ma
             parts += K.whip(c + [0, wide / 2 - .05, 0], .95 + .4 * (t < .5), (0, 0), .008) + K.mushroom(c + [0, -wide / 2 + .06, 0]) + K.mushroom(c + [0, wide * .28, 0], .06, .10)
     for k in range(radars):
         c = top(.02 + .17 * k) + [.62, 0, .32 + .15 * k]
-        parts += K.shelf((c[0], c[1], c[2]), 1.0, .40, mat)
+        parts += K.shelf((c[0] - .10, c[1], c[2]), 1.22, .42, mat)
         got, mv = K.radar((c[0] + .15, c[1], c[2] + .012), 1.55 - .35 * k, "radar" + ("" if k == 0 else f"_{k + 1}"), 25 - 60 * k)
         parts += got
         moves.update(mv)

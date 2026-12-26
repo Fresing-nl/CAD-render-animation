@@ -117,7 +117,7 @@ def _gear(v, g, f, parts, moves, lamps):
         parts += G.both(K.bitts((x, e(x) - .95, z0), t, 1.25, "gear"))
     parts += G.both(K.bitts((X(16.6), e(X(16.6)) - .85, z1), -14, 1.25, "gear")) + G.h_bitt((X(17.9), 0, z1), 1.55, 1.10, .20)
     parts += G.capstan((X(16.7), -Y(2.05), z1), .9)
-    parts += G.roller((X(.75), -Y(1.35), z0 + .66), (X(.75), Y(1.35), z0 + .66), .13) + [cyl("FAIRLEAD", "gear", (X(20.6), s * .62, z1), (X(20.6), s * .62, g.top(X(20.6)) + .12), .11, by(18, 10, 6)) for s in (1, -1)]
+    parts += G.roller((X(.75), -Y(1.35), z0 + .66), (X(.75), Y(1.35), z0 + .66), .13) + [box("ROLLER POST", "hull", (.22, .10, .84), (X(.75), s * (Y(1.35) + .06), z0 + .40), .01) for s in (1, -1)] + [cyl("FAIRLEAD", "gear", (X(20.6), s * .62, z1), (X(20.6), s * .62, g.top(X(20.6)) + .12), .11, by(18, 10, 6)) for s in (1, -1)]
     if v.stern == "hook":
         parts += G.tow_hook((X(7.75), 0, z0))
     else:

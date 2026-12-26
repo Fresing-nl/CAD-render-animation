@@ -85,7 +85,7 @@ def _gear(v, g, f, parts, moves, lamps):
         P, N = f.rim(lambda x: line(x) - .10, us(X(13.0)), .955, 80, .15)
         parts += G.both(G.tyres(P, N, 1.18, .52, .30, .80, .0))
         y = np.arange(gap + .55, ys - .1, .95)
-        parts += G.both([q for a in y for q in F.tyre((g.x0 - .16, a, z0 - .22), (-1, 0, 0), .40, .24)])
+        parts += G.both(G.tyres(np.array([(g.x0 - .05, a, z0 - .22) for a in (y[0] - .45, y[-1] + .45)]), np.array([(-1.0, 0, 0)] * 2), .95, .40, .24, .60, .0)) if len(y) else []
     xk = -g.x0 + .02
     parts += G.pad_block((xk - .10, 0, (g.nose + .30) / 2), (.42, .62, g.nose - .10))
     # after deck
@@ -142,7 +142,7 @@ def _house(v, g, parts, moves, lamps):
     parts += R([(g.step + .06, -g.b + 1.5, z1), (g.step + .06, g.b - .35, z1)])
     parts += K.raft((a + 1.4, g.b - .95, z1 + .02), 0, l=1.25) if g.b - g.w > 1.65 else K.raft((c + 1.2, .0, z1 + .02), 90)
     if not light():
-        parts += K.buoy((a + 1.0, w + .62, z1 + .62), (0, 1, .4), .32) + K.buoy((a + 1.0, -w - .62, z1 + .62), (0, -1, .4), .32)
+        parts += K.buoy((a + 1.0, w + .36, z1 + .62), (0, 1, .4), .32) + K.buoy((a + 1.0, -w - .36, z1 + .62), (0, -1, .4), .32)
     roof(parts, moves, lamps, a + .55, c - .75, w - .45, r, (a + 1.35, r - .02), (a - .1, sill + 1.2), min(7.6, .30 * g.L), sill + 1.62, side=(a + 1.7, w + .30), search=2, radars=2, floods=3, tow=3, down=v.mast == "down", domes=1)
 
 

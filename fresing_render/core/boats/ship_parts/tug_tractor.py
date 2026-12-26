@@ -161,7 +161,7 @@ def _house(v, g, parts, moves, lamps):
             parts += [cyl("MONITOR FOOT", "house", (x, y, up), (x, y, up + .95), .17, by(18, 10, 6)), box("MONITOR SHELF", "house", (.62, .62, .03), (x, y, up + .96), .006)] + G.monitor((x, y, up + .97), 180 - s * 10, 1.0)
     parts += K.raft((xc + 1.3, w - .50, up + .06), 0) + K.raft((xc + 1.3, .50 - w, up + .06), 0)
     if not light():
-        parts += [box("LOCKER", "house", (1.0, .5, .8), (c - 1.0, s * (w - .55), up + .45), .02) for s in (1, -1)] + K.buoy((c - .06, -1.4, up + .72), (1, 0, 0), .34)
+        parts += [box("LOCKER", "house", (1.0, .5, .8), (c - 1.0, s * (w - .55), up + .45), .02) for s in (1, -1)] + K.buoy((c - .10, -1.4, up + .72), (1, 0, 0), .34)
     parts += K.pylon((xc - .1, 0, r - .02), .95, 1.1, .55, .72, .56, 0)
     roof(parts, moves, lamps, xc - L + .4, xc + L - .4, W - .2, r, (xc - .1, r + .92), (a - .06, up - .35), min(6.0, .25 * g.L), sill + 2.0, side=(xc + 1.0, W + .45), search=2, radars=2, floods=3, tow=3, down=v.mast == "down", domes=1)
 

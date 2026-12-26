@@ -95,7 +95,7 @@ def _gear(v, g, f, parts, moves, lamps):
         a, c = g.X(7.5), g.X(8.75)
         for s in (1, -1):
             y0, y1 = f.edge(a) * .93, .30
-            parts += [tube("BOW FRAME", "railing", F._soft([(a, s * y0, nz - .06), (a + .05, s * (y0 - .02), nz + .72), (c + .10, s * (y1 + .04), nz + .72), (c + .22, s * y1, nz + .0)], .16), .021, by(12, 8, 5)),
+            parts += [tube("BOW FRAME", "railing", F._soft([(a, s * y0, nz - .42), (a + .05, s * (y0 - .02), nz + .72), (c + .10, s * (y1 + .04), nz + .72), (c + .22, s * y1, nz - .38)], .16), .021, by(12, 8, 5)),
                       tube("BOW FRAME", "railing", [(a + .02, s * y0, nz + .34), (c + .17, s * y1, nz + .34)], .017, by(10, 6, 4))]
     # cleats, floor, what lies about
     A, _ = G.along(Q[(Q[:, 0] > g.X(.4)) & (Q[:, 0] < g.X(8.0))], 1.9)

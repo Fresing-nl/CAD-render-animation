@@ -2,7 +2,7 @@
 coordinates by the same class of numbers (``geo(length, beam, depth, draught)``), so a door, a winch and a rail find each other in every size."""
 import numpy as np
 
-from .. import boat_kit as K, fit as F, shared as S
+from .. import harbour_kit as G, boat_kit as K, fit as F, shared as S
 from ..boat_kit import box
 from ..hull import arrays
 from ..model import Model
@@ -35,7 +35,7 @@ def hull(i, label, geo, draw, extent, fields=(), far=None, ships=(5, 100), limit
                     W[1].append(p.T + sum(len(q) for q in W[0]))
                     W[0].append(p.V)
             S.names(parts, {"name": v.name, "port": v.port}, np.concatenate(W[0]), np.concatenate(W[1]), name(g), stern(g) if stern else None, size, port, keel=-f.draught, marks=[q(g) for q in marks], top=(lambda x: f.deck(x) - .25))
-        return Model(K.dressed(K.seen(parts)), (V, T), lamps, moves, logo(g, f) if logo else [])
+        return Model(K.dressed(K.seen(parts + G.held(parts))), (V, T), lamps, moves, logo(g, f) if logo else [])
 
     def ext(v):
         return extent(geo_of(geo, v), form(v))
@@ -54,7 +54,7 @@ def house(i, label, geo, draw, span, rooms, tonnes, eye, fields=(), far=None, sh
         parts, moves, lamps = [], {}, []
         draw(v, g, parts, moves, lamps)
         x, y, z = zero(v, g)
-        return shifted(Model(K.dressed(K.seen(parts)), (), lamps, moves, logo(g) if logo else []), (-x, -y, -z))
+        return shifted(Model(K.dressed(K.seen(parts + G.held(parts))), (), lamps, moves, logo(g) if logo else []), (-x, -y, -z))
 
     def boxes(v):
         g = geo_of(geo, v)
@@ -94,7 +94,6 @@ def roof(parts, moves, lamps, x0, x1, w, r, mast, aft, high, head, side=None, se
     """What stands on a wheelhouse's roof from ``x0`` to ``x1``, ``w`` = half its breadth, ``r`` its height: mast at ``mast`` = (x, height of its foot) and ``high`` metres tall, side lights
     at ``side`` = (x, y), stern light at ``aft`` = (x, z), flood and search lights, horn, aerials. ``down`` = the mast lies aft on its hinge. ``tow`` = so many towing lights in the mast."""
     import math
-    from .. import harbour_kit as G
     from ...vehicles import kit
     E = np.array
     mx, mz = mast
@@ -118,9 +117,9 @@ def roof(parts, moves, lamps, x0, x1, w, r, mast, aft, high, head, side=None, se
         moves[n] = mv.get(n) or mv["search"]
         del a
     if not K.light():
-        parts += F.horn((x1 - .9, -w * .35, r)) + K.camera((x1 - .25, w * .3, r - .05)) + K.mushroom((x0 + .5, -w * .5, r)) + K.mushroom((x0 + .5, w * .2, r), .09, .22)
+        parts += F.horn((x1 - .9, -w * .35, r)) + K.camera((x1 - .25, w * .3, r - .01)) + K.mushroom((x0 + .5, -w * .5, r)) + K.mushroom((x0 + .5, w * .2, r), .09, .22)
     for k in range(whips):
-        parts += K.whip((x0 + .3, (w - .25) * (1, -1)[k % 2], r), 2.9 - .5 * k, (-.25, 0))
+        parts += K.whip((x0 + .45, (w - .5) * (1, -1)[k % 2], r), 2.9 - .5 * k, (-.25, 0))
     if domes:
         parts += K.dome((x0 + .45 * L, -w * .62, r - .02), .22, .48)
     sx, sy = side or (x0 + .7 * L, w + .16)

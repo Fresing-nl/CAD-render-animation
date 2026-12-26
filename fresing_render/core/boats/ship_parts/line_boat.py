@@ -62,7 +62,7 @@ def _gear(v, g, f, parts, moves, lamps):
     if not light():
         parts += K.coil((X(11.0), -.42, z0), .26, 6, .040, "rope", 4) + K.coil((X(4.35), .80 * g.kb, z0), .27, 6, .038, "rope_new", 7) + K.manhole((X(11.1), .40, z0), .20, "deck")
         parts += F.vent((X(4.4), -e(X(4.4)) + .32, z0), .62, .06, 180) + [box("TOOL BOX", "red", (.40, .24, .22), (X(4.0), -.72 * g.kb, z0 + .11), .02)]
-        parts += [tube("BOAT HOOK", "timber", [(X(6.6), -g.b + .22, z0 + .32), (X(10.2), -g.b + .40, z0 + .52)], .018, 6)]
+        parts += [tube("BOAT HOOK", "timber", [(X(6.6), -g.b + .12, z0 + .30), (X(10.2), -g.b + .26, z0 + .34)], .018, 6)]
     if v.line == "out":                                                                                      # two of a ship's lines on board, their eyes on the bitt
         a = [(X(12.0), .04, z0 + .66), (-g.x0 - .02, .12, g.nose + .10)]
         parts += [tube("MOORING LINE", "rope", a, .042, by(12, 8, 5))] + G.drop_line(a[-1], (-g.x0 + 12, 3.0, -.5), .042, .6)

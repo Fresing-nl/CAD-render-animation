@@ -145,7 +145,7 @@ def _house(v, g, parts, moves, lamps):
     if v.look == "motor":
         parts += [tube("EXHAUST", "louvre", F._soft([(a + .5, -w + .38, zf + 1.0), (a + .5, -w + .38, zf + 2.5), (a + .18, -w + .38, zf + 2.85)], .18), .10, by(18, 9, 6)), tube("EXHAUST", "dark", [(a + .24, -w + .38, zf + 2.79), (a + .175, -w + .38, zf + 2.856)], .085, by(16, 9, 6))]
         if not light():
-            parts += [box("EXHAUST GUARD", "steel", (.02, .02, 1.1), (a + .5 + .15 * math.cos(q), -w + .38 + .15 * math.sin(q), zf + 1.75), .004, seg=0) for q in np.arange(8) * math.pi / 4] + F.ladder((a - .02, 0.0, z0), (a - .02, 0.0, zf + 1.0), .36)
+            parts += [box("EXHAUST GUARD", "steel", (.02, .02, 1.1), (a + .5 + .15 * math.cos(q), -w + .38 + .15 * math.sin(q), zf + 1.75), .004, seg=0) for q in np.arange(8) * math.pi / 4] + [cyl("EXHAUST GUARD", "steel", (a + .5, -w + .38, zf + 1.75 + d), (a + .5, -w + .38, zf + 1.775 + d), .165, 16) for d in (-.5, 0, .5)] + F.ladder((a - .02, 0.0, z0), (a - .02, 0.0, zf + 1.0), .36)
     else:                                                                                                   # the tall round funnel of a steam tug, with its bands
         h, r = 3.6 * min(1.3, g.k ** .5), .46 * min(1.4, g.k ** .6)
         lean = -.10

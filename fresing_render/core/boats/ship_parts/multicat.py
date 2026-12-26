@@ -80,14 +80,13 @@ def _gear(v, g, f, parts, moves, lamps):
             parts += [cyl("KNEE HOLE", "dark", (xk - .28, s * ky - kw / 2 - .004, z), (xk - .28, s * ky + kw / 2 + .004, z), .075, 14) for z in np.arange(-.5 * g.T, z0 - .05, .34)]
     rr = .36 * g.k ** .4
     xr = g.x1 - .42 * g.k ** .5
-    parts += [cyl("BOW ROLLER", "gear", (xr, -wy + .08, z0 - .30), (xr, wy - .08, z0 - .30), rr, by(36, 20, 9))] + [cyl("BOW ROLLER RIM", "steel", (xr, s * (wy - .13), z0 - .30), (xr, s * (wy - .08), z0 - .30), rr + .05, by(36, 20, 9)) for s in (1, -1)]
+    parts += [cyl("BOW ROLLER", "gear", (xr, -wy + .08, z0 - .30), (xr, wy - .08, z0 - .30), rr, by(36, 20, 9))] + [cyl("BOW ROLLER RIM", "steel", (xr, s * (wy - .13), z0 - .30), (xr, s * (wy - .08), z0 - .30), rr + .05, by(36, 20, 9)) for s in (1, -1)] + [cyl("ROLLER PIN", "steel", (xr, s * (wy - .1), z0 - .30), (xr, s * (wy + .14), z0 - .30), rr * .35, by(16, 9, 6)) for s in (1, -1)]
     # rubber
     parts += G.both(K.strip(f.rim(z0 - .10, 0, us(X(17.1)), by(50, 24, 8), 0, transom=True)[0], .10, .20))
     if v.fender == "tyres":
-        P, N = f.rim(z0 - .18, us(X(1.6)), us(X(16.6)), 90, .10)
-        parts += G.both(G.tyres(P, N, 1.32, .36, .20, .42 + .18, .0))
-        ys = np.arange(.62, g.b - .4, 1.15)
-        parts += G.both([q for a in ys for q in F.tyre((g.x0 - .13, a, z0 - .20), (-1, 0, 0), .36, .20)])
+        P, N = f.rim(z0 - .36, us(X(1.6)), us(X(16.6)), 90, .10)
+        parts += G.both(G.tyres(P, N, 1.32, .36, .20, .34, .0))
+        parts += G.both(G.tyres(np.array([(g.x0 - .03, .10, z0 - .20), (g.x0 - .03, g.b - .15, z0 - .20)]), np.array([(-1.0, 0, 0)] * 2), 1.15, .36, .20, .32, .0))
     # deck: planks, bitts, winch, hatches
     pa, pc = g.front + .85, X(16.2) if not g.small else X(15.6)
     parts += G.planks(pa, pc, -g.b + .52, g.b - .52, z0, holes=((X(15.8) - 1.05, 99, g.b - 2.1, 99), *(((X(15.8) - 1.05, 99, -99, 2.1 - g.b),) if g.L > 23 else ())))
@@ -130,6 +129,7 @@ def _pipes(at, L):
     x, y, z = at
     out = [box("BEARER", "timber", (.14, 1.5, .12), (x + s * L * .36, y, z + .06), .01) for s in (1, -1)]
     for q, h in ((-.42, 0), (0, 0), (.42, 0), (-.21, .36), (.21, .36)):
+        out += [box("BEARER", "timber", (.12, .46, .13), (x + d * L * .36, y + q, z + .065), .008) for d in (1, -1)] if not h else []
         out += [cyl("PIPE", "steel" if h else "rubber", (x - L / 2, y + q, z + .33 + h), (x + L / 2, y + q, z + .33 + h), .205, by(24, 14, 7))]
         out += [cyl("PIPE", "dark", (x + s * L / 2, y + q, z + .33 + h), (x + s * (L / 2 + .004), y + q, z + .33 + h), .180, by(22, 12, 7)) for s in (1, -1)]
     return K.boxed(out)
