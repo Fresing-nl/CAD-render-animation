@@ -158,6 +158,7 @@ class Shape(Module):
 
 
 # what a module may ask for beside its own choices: name -> what it is
+# more of them in ``bodies/facts.py`` and ``cranes/facts.py``: a new one is a line ``FACTS = {name: Fact(…)}`` in a file of its own
 FACTS = {
     "frame_z": "the frame's upper edge above the road", "axle_z": "the wheels' middle above the road", "tyre_r": "the tyre's outer radius",
     "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "the rim's style", "tread": "the tyre's tread", "cab_back": "x of the cab's back wall",
@@ -168,8 +169,7 @@ FACTS = {
     "steered": "axle, wheel: is it steered", "twin": "axle, wheel: twin tyres", "springs": "air or steel", "track": "axle: the middle of the outer wheel",
     "to_axle": "axle: metres to what drives it", "lead": "axle: is it one of the steered ones in front", "first": "axle: is it the first (under the cab)",
     "partner": "axle: metres to the middle between it and the axle it shares its springs with (0 = none)", "lifts": "axle: can it be lifted", "pusher": "axle: it stands before the driven one, the propeller shaft goes over it",
-    "guards": "the mudguards' make", "hubs": "wheel: plain, caps, pointers", "motor": "rails: diesel or electric", "wide": "how wide the body is", "bed": "the body's length", "crane_at": "behind_cab, middle or rear", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
-    "floor": "the body's loading floor above the frame", "rear_open": "does the body stand open at the rear (its own choice ``open`` is \"rear\" or \"all\")",
+    "guards": "the mudguards' make", "hubs": "wheel: plain, caps, pointers", "motor": "rails: diesel or electric", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
     "side": "1 on the left, -1 on the right (only when the two differ in more than their side)", **SL.FACTS}
 
 

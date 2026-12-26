@@ -414,7 +414,8 @@ def _hitch(s, t: dict, w: Way, H: Hold, u: Use) -> Optional[dict]:
     tr = SP.new(kind.id, design=did)
     for name, x in {"legs": {"up": 1}, **w.load}.items():
         f = SP.field_of(tr, name)
-        got = f and pick(s, "trailer " + name, [(i, q) for i, q in table(x, H.version).items() if i in f.ids() and not SP.why_not(tr, name, i)])
+        fits = lambda i: i in f.ids() and not SP.why_not(tr, name, i) if f.sort == "one" else not SP.problems(SP.change(tr, **{name: i}))      # noqa: E731, B023 – ("out": a word the trailer's frame puts into metres)
+        got = f and pick(s, "trailer " + name, [(i, q) for i, q in table(x, H.version).items() if fits(i)])
         if got:
             tr = SP.change(tr, **{name: got})
     return {**t, "trailer": tr}

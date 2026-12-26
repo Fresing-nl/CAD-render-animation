@@ -321,7 +321,7 @@ class Layout(TS.Layout):
     def facts(self, **more) -> dict:
         t, L = self.bus, self.level
         r, w, rim = t.tyre
-        got = {"half": round(t.width / 2, 4), "skirt": L.skirt, "edge": L.edge, "roof_z": L.roof, "step": L.step, "clear": L.clear, "decks": 2 if L.upper else 1, "upper_z": L.upper, "driver_z": L.driver, "ceiling": L.ceiling,
+        got = {"@": (F.SHELF, self), "half": round(t.width / 2, 4), "skirt": L.skirt, "edge": L.edge, "roof_z": L.roof, "step": L.step, "clear": L.clear, "decks": 2 if L.upper else 1, "upper_z": L.upper, "driver_z": L.driver, "ceiling": L.ceiling,
                "floor_z": L.floor, "under": L.skirt, "power": self.power.id, "energy_at": self.energy, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": "road", "axle_z": self.axle_z, "arch_r": self.arch}
         return {**got, **more}
 

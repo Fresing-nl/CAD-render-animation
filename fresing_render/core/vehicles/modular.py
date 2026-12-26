@@ -30,6 +30,7 @@ from .spec import entry
 
 LEVELS = ("close", "near", "light", "far")
 _LINE = re.compile(r"^MODULES?\s*[:=]", re.M)
+_FACT = re.compile(r"^FACTS\s*[:=]", re.M)
 
 
 # --------------------------------------------------------------------------------------------- a module
@@ -86,17 +87,42 @@ def first(f):
     return f.options[0].id if f.sort == "one" else None
 
 
+@dataclass(frozen=True)
+class Fact:
+    """Something of the vehicle a module may ask for, said in a file on the shelf (often the module's own): ``FACTS = {"floor": Fact("the
+    loading floor above the frame", lambda lay: lay.floor_at, 0.12)}``. ``how`` = worked out from the layout when a module asks; what the
+    layout does not know yet (an ``AttributeError``) is not said. ``example`` = for the tests that draw every module by itself."""
+    what: str
+    how: Callable
+    example: object = None
+
+
+def _known(n, facts) -> tuple:
+    """(value,) of a fact, () = not known. ``facts["@"]`` = (the shelf, the layout): there the facts said in files are found."""
+    if n in facts:
+        return (plain_number(facts[n]),)
+    shelf, lay = facts.get("@", (None, None))
+    if shelf is None or n not in shelf.said:
+        return ()
+    try:
+        return (plain_number(shelf.said[n].how(lay)),)
+    except AttributeError:
+        return ()
+
+
 def values(m: Module, own: dict, facts: dict) -> Values:
     """``own`` = the module's choices, ``facts`` = the vehicle's; only what the module asked for goes in."""
-    return Values(m, {**{n: plain_number(facts[n]) for n in m.asks if n in facts}, **{f.id: plain_number(own.get(f.id, first(f))) for f in m.fields}})
+    got = {n: _known(n, facts) for n in m.asks}
+    return Values(m, {**{n: v[0] for n, v in got.items() if v}, **{f.id: plain_number(own.get(f.id, first(f))) for f in m.fields}})
 
 
 # --------------------------------------------------------------------------------------------- where the modules are found
 class Shelf:
     """The modules of one kind of vehicle: ``folders`` of this package, looked through in this order. ``once`` = folders whose module stays
-    away when an earlier folder has one of the same role and id. ``facts`` = {name: what it is}: what a module may ask for."""
+    away when an earlier folder has one of the same role and id. ``facts`` = {name: what it is}: what a module may ask for; more of them come
+    from the files in the folders with a line ``FACTS = {name: Fact(...)}``."""
     def __init__(self, folders: tuple, facts: dict, once: tuple = ()):
-        self.folders, self.facts, self.once, self.all, self.changed = folders, facts, once, {}, []
+        self.folders, self.facts, self.once, self.all, self.changed, self.said = folders, facts, once, {}, [], {}
 
     def add(self, m: Module) -> Module:
         """Take a module in; a used id is refused. (Tests add their own.)"""
@@ -121,7 +147,7 @@ class Shelf:
         for f in self.changed:
             f()
 
-    def files(self) -> list:
+    def files(self, line=_LINE) -> list:
         """(folder, file) of every module file, in name order."""
         out, here = [], os.path.dirname(os.path.abspath(__file__))
         for folder in self.folders:
@@ -129,11 +155,20 @@ class Shelf:
             for f in sorted(os.listdir(path)) if os.path.isdir(path) else ():
                 if f.endswith(".py") and not f.startswith("_"):
                     with open(os.path.join(path, f), encoding="utf-8") as h:
-                        if _LINE.search(h.read()):
+                        if line.search(h.read()):
                             out.append((folder, f[:-3]))
         return out
 
+    def say(self, name: str, fact: Fact, where: str = "a test") -> None:
+        """Take a fact in; a name that is there already is refused."""
+        if name in self.facts:
+            raise ValueError(f"the fact '{name}' of {where} is there already: {self.facts[name]}")
+        self.facts[name], self.said[name] = fact.what, fact
+
     def load(self) -> None:
+        for folder, name in self.files(_FACT):
+            for n, f in importlib.import_module(f"{__package__}.{folder}.{name}").FACTS.items():
+                self.say(n, f, f"{folder}/{name}.py")
         for folder, name in self.files():
             mod = importlib.import_module(f"{__package__}.{folder}.{name}")
             for m in getattr(mod, "MODULES", None) or (mod.MODULE,):
@@ -342,6 +377,7 @@ class Frame:
     """The answers for vehicles put together from modules. A kind of vehicle says ``fields(sp)``, ``work_out(sp)`` (an object with ``clashes``,
     ``value(name)``, ``pieces()``, ``axle_list()``, ``size()``, ``coupling()``), ``title(sp)`` and the four lists below."""
     shelf: Shelf = None
+    sprays = True                       # its wheels throw the road's dirt up
     limits: tuple = ({}, {})            # triangles per ``Piece.kind``: {kind: (close, near, light)}, {kind: far}
     order: tuple = ()                   # the choices in the order in which they give way; what is not named goes first
     size_fields: tuple = ()             # what may give way when the vehicle is larger than the law allows

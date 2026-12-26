@@ -16,7 +16,7 @@ import numpy as np
 from . import kit, lettering, looks, spec
 from .far import LIMIT, far
 
-CODE = 3
+CODE = 4
 NEAR, LIGHT = 60000, 6000
 FAR_LAMPS = ("dipped", "daytime", "indicator", "stop", "tail", "beacon")       # what still shows from far away
 
@@ -171,8 +171,8 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
                 out[tag]["spray"] = (.45 * (N[:, 0] < -.5) * (R[:, 0] < R[:, 0].min() + .7) * np.clip(1.15 - (R[:, 2] + 1) / 3, 0, 1)).astype("f4")
             if split:
                 meta["pivots"][node] = at.tolist()
-    if far_limit and (best.skin is not None or best.boxes or best.far or p.kind in ("wheel", "wheels")):
-        out["far"] = far(best, best.seen or best.parts, LIMIT - far_limit, p.v.tyre_r if p.kind in ("wheel", "wheels") else 0.0)
+    if far_limit and (best.skin is not None or best.boxes or best.far or p.kind.startswith("wheel")):
+        out["far"] = far(best, best.seen or best.parts, LIMIT - far_limit, p.v.tyre_r if p.kind.startswith("wheel") else 0.0)
     out["meta"] = meta
     return out
 
@@ -215,7 +215,7 @@ def file_name(sp: dict, split: bool = False) -> str:
 
 def save(path: str, got: dict) -> None:
     flat = {f"{g}/{k}": v for g, a in got.items() if g != "meta" for k, v in a.items()}
-    flat["meta"] = np.frombuffer(json.dumps(got["meta"]).encode(), np.uint8)
+    flat["meta"] = np.frombuffer(json.dumps({**got["meta"], "looks": looks.KEYS}).encode(), np.uint8)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     fd, tmp = tempfile.mkstemp(suffix=".npz", dir=os.path.dirname(path))
     with os.fdopen(fd, "wb") as f:
@@ -232,6 +232,13 @@ def load(path: str) -> dict | None:
                 if k != "meta":
                     g, _, n = k.partition("/")
                     out.setdefault(g, {})[n] = z[k]
+        was = out["meta"].pop("looks")
+        if tuple(was) != looks.KEYS:                                 # another version of the app with more looks, or fewer: by their names
+            now = np.array([looks.KEYS.index(k) if k in looks.KEYS else -1 for k in was], "i2")
+            for a in (a for g, a in out.items() if g != "meta" and "mat" in a):
+                a["mat"] = now[a["mat"]]
+                if (a["mat"] < 0).any():
+                    return None
         return out
     except Exception:       # noqa: BLE001 – a half-written or foreign file: make it again
         return None

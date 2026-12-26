@@ -342,6 +342,7 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
 
 class TrainFrame(Frame):
     shelf = SHELF
+    sprays = False
     limits = (BUDGET, FAR)
     order = ("front_on", "rear_on", "roof", "below", "load", "loads", "speed", "power", "pull", "shift", "pivots", "length", "under", "tail", "head", "rear", "front", "gear", "gauge", "body")
     lead = ("body", "gear", "head", "tail", "front", "rear")

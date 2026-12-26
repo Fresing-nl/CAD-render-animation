@@ -872,7 +872,7 @@ class Layout:
     # ------------------------------------------------------------------ the shapes in their places
     def facts(self) -> dict:
         t = self.tyre
-        got = {"floor": self.floor, "wide": self.width, "pin": self.pin, "ahead": self.ahead, "neck": self.neck, "neck_z": self.neck_z, "bed": self.bed, "pull": self.pull, "pitch": self.pitch,
+        got = {"@": (F.SHELF, self), "floor": self.floor, "wide": self.width, "pin": self.pin, "ahead": self.ahead, "neck": self.neck, "neck_z": self.neck_z, "bed": self.bed, "pull": self.pull, "pitch": self.pitch,
                "front_lines": self.nf, "tyre_r": t.r, "tyre_w": t.w, "rim_r": t.rim, "rim": self.one("rim"), "twin": bool(t.twin), "paint": "body" if self.one("frame_paint") == "body" else "chassis",
                "twin_gap": t.twin if self.A.id != "swing" else .25, "slope": .55 if self.own("frame", self.F).get("slope") == "slope" else 0.0, "legs": self.one("legs"), "ledge": "floor" in self.F.gives, "gap": .06, "beside": self.A.id == "beside",
                "edge": self.B.edge, "girder": self.F.girder, "closed": self.B.closed, "bar_long": round(max(0.0, -self.ahead), 4), "special": self.permit}

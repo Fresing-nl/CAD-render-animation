@@ -96,7 +96,7 @@ def test_the_tipped_side_is_the_low_one():
 def test_a_body_at_work_is_no_truck_on_the_road():
     for i, own in (("tipper", {"pose": "up"}), ("hook_lift", {"pose": "setting"}), ("beavertail", {"ramps": "down"}), ("swap", {"legs": "down"})):
         a, b = truck(i), truck(i, **own)
-        assert not F.FRAME.layout(a).standing and F.FRAME.layout(b).standing and V.problems(b) == []
+        assert not F.FRAME.layout(a).at_work and F.FRAME.layout(b).at_work and V.problems(b) == []
     assert F.FRAME.layout(truck("beavertail", ramps="down")).size().length > F.FRAME.layout(truck("beavertail")).size().length + 2
 
 

@@ -106,7 +106,7 @@ DESIGN = Design("truck_long_round", "Long distance, rounded nose", "truck",
   the shape, with the triangles, lamps and doors: add your set-ups to its list (`SETUPS`, with `"design"`).
 - `Model`: `parts`, `skin`, `lamps`, `axles` (`Axle`; `wheels={"L": "wheel_fl", "R": "wheel_fr"}`), `doors` (`Door(pivot, "z", degrees)`; a front-hinged left
   door opens with a **negative** angle), `boxes` (the far shape's blocks behind the cab), `logo`, `steer`.
-- **`Part`:** `mat` = a key of `looks.py` ("body" = the paint), `node` = the part that moves, `lamp` = `"<lamp>:<role>"` (0836a), `zone` 0 cab, 1 body, 2 rear that gets hatched.
+- **`Part`:** `mat` = a name of the files in `looks/` ("body" = the paint), `node` = the part that moves, `lamp` = `"<lamp>:<role>"` (0836a), `zone` 0 cab, 1 body, 2 rear that gets hatched.
 - Tools: `kit.Skin` (a rounded body from a coarse cage; `cut` lays a window, a door, a lamp into it with rolled edges), `parts.py` (lamps, mirrors, seats,
   plates, linings, wipers), `wheels.py` (tyres, rims, mudguards). `designs/truck_draft.py` is the example with the most: one cab stretched into four.
   What several designs share goes into a file of its own beside the kind (`trucks.py`), not into another design.
@@ -138,6 +138,21 @@ KINDS = (Kind("skip_truck", "Skip truck", "truck", (Field("doors", "Doors", (Opt
 **The house rules (0836):** sizes from a real one within 2 % or 30 mm, our own design; no badge, name, grille pattern or lamp signature of a make; no
 reference picture or drawing in the repository.
 
-## 7. Not in it yet
+## 7. Nothing to change in a shared file – and what a branch not on `main` yet has to move (task 0915)
+
+Everything a new vehicle brings is **a file of your own, found by its name**. When your merge of `main` conflicts in one of these places, take `main`'s side and move your lines:
+
+1. **A look** (you added to `looks.py`): `LOOKS = {"slate": (colour, roughness, metal, coat, dirt)}` in `core/vehicles/looks/<what>.py`; grain (`ROUGH`), own colour (`OWN_COLOUR`), `UNDER` go into the same file as `GRAIN`, `OWN`, `UNDER`.
+2. **A name that is there already** ("sand"): use that look; two files with different numbers for one name are refused, with both names. No `KEYS`, no order to keep.
+3. **A fact a module asks for** (you added to `FACTS` in `<family>_frame.py`, to `facts()` and to the test's list): `FACTS = {"floor": Fact("what it is", lambda lay: lay.floor_at, 0.18)}` in a file in one of the family's folders, often the module's own (`from ..modular import Fact`; `bodies/facts.py`). The third value is what the tests draw with.
+4. **A family** (you added an import, `SHELF.load()` and a loop to `__init__.py`): nothing any more. `<family>_frame.py` with `SHELF = Shelf(…)` and `designs()` is found. Its line in the package's docstring goes: say it in the first lines of your frame.
+5. **A new group** ("Boats", you added to `spec.GROUPS`): `GROUP = {"boat": "Boats"}` beside `KINDS`.
+6. **Kinds of pieces** (lists in `assembly.py`, `bake.py`): a kind whose name begins with "wheel" is a wheel; its limits stand in your family's `BUDGET` and `FAR`.
+7. **Wheels that throw up no dirt** (a line in `blender/vehicles.py`): `sprays = False` in your `Frame`.
+8. **Numbers:** a look's numbers changed → no `VERSION`; a module drawn better → its own `version`; only new nodes in `blender/vehicles.py` or `vehicle_paint.py` raise `VERSION`, only a change to every shape raises `bake.CODE` (take the higher one + 1).
+9. **`trailer_bodies.py` is `trailer_walls.py`** (0884a; a folder has the old name), `chassis/base.py` and `bodies/plain.py` are gone (0883e, 0883g / h: the real ones), `Layout.standing` of a truck is `at_work`.
+10. **Names of moving parts:** a module that is there more than once gets `Piece.prefix` ("axle2." + "beam") or `Piece.tag` ("leaf_a" + "_2"); `modular.hung` turns its hinges when it is mirrored.
+
+## 8. Not in it yet
 
 Buttons, tour stop, PC-check line and guide (0836g), the 3D page (0836h: until then "2 vehicles" stands under what is left out).

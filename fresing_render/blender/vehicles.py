@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import zlib
 
 import bpy
 import numpy as np
@@ -39,10 +40,8 @@ COLLECTION = "FR Vehicles"
 GROUP = "FR vehicle detail"
 LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3}
 NEAR_TO, LIGHT_TO = 25.0, 120.0     # metres from a 35 mm camera up to which the near and the light shape are shown
-VERSION = 5                         # of the materials and the node group: raise it when they change
+VERSION = 5                         # of the materials' and the node group's nodes: raise it when they change (a look's numbers: ``_made_as``)
 PAINT = paint.NAMES                 # the properties fr_v_a …
-OWN_COLOUR = {"chassis": "cf", "rim": "cw", "alu": "ce", "galv": "ce"}      # plain materials with a colour of their own when the vehicle has one
-UNDER = ("chassis", "rim", "steel", "castiron", "disc", "galv")             # what lies under a vehicle: ``wear_frame``
 FOLDER = [None]                     # where shapes are kept; None = the import cache's folder (tests: "" = nowhere)
 
 
@@ -177,14 +176,19 @@ def _plate(b):
     return _mix(b, b.m("LESS_THAN", u, .066), col, (.005, .035, .30))
 
 
+def _made_as(key: str) -> int:
+    """What a material was made with: ``VERSION`` and the look's own numbers, so that a look that gets better needs no other line changed."""
+    return zlib.crc32(repr((VERSION, looks.row(key))).encode()) & 0x7fffffff
+
+
 def material(key: str):
     """The vehicle material ``key`` (``core/vehicles/looks.KEYS``)."""
     name = "FR vehicle " + key
     m = bpy.data.materials.get(name)
-    if m is not None and m.get("fr_v") == VERSION:
+    if m is not None and m.get("fr_v") == _made_as(key):
         return m
     m = m or bpy.data.materials.new(name)
-    m["fr_v"] = VERSION
+    m["fr_v"] = _made_as(key)
     nt = m.node_tree
     nt.nodes.clear()
     b = _N(nt)
@@ -226,14 +230,14 @@ def material(key: str):
     else:
         c, rough, metal, coat, takes = looks.PLAIN[key]
         m.diffuse_color = (*c, 1)
-        own = OWN_COLOUR.get(key)
+        own = looks.OWN.get(key)
         if own:                                                   # the frame, the wheels, the body's edges: painted when the vehicle says so
             on, tone = vehicle_paint._tell(b, own)
             if own == "ce":
                 on = b.m("MULTIPLY", on, b.m("COMPARE", b.attr("GEOMETRY", "zone"), 1.5, 1.0))
             c, metal = _mix(b, on, c, tone), b.m("MULTIPLY", b.m("SUBTRACT", 1.0, on), float(metal))
             coat = b.m("ADD", b.m("MULTIPLY", on, .6), b.m("MULTIPLY", b.m("SUBTRACT", 1.0, on), float(coat)))
-        got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, *looks.ROUGH[key]) if key in looks.ROUGH else _grain(b, 700.0, .18, .0008) if key in ("black", "interior", "seat") else None, under=float(key in UNDER), rusts=key in UNDER)
+        got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, *looks.GRAIN[key]) if key in looks.GRAIN else None, under=float(key in looks.UNDER), rusts=key in looks.UNDER)
     nt.links.new(got, out)
     return m
 
@@ -657,7 +661,7 @@ def numbers(sp: dict, lib: dict | None = None) -> dict:
     out = {"fr_v_" + k: tuple(float(c) for c in v) for k, v in paint.numbers(sp, meta_of(lib).get("places", ()) if lib else ()).items()}
     t = paint.plate_codes(sp.get("plate", ""))
     d = SP.design_of(sp)
-    if d is not None and d.frame is not None and not sp["kind"].startswith("rail_"):       # (a train's wheels throw none up) the wheels that throw up dirt: the first, the first driven, the last (a trailer: the middle one)
+    if d is not None and d.frame is not None and d.frame.sprays:       # (a train's wheels throw none up) the wheels that throw up dirt: the first, the first driven, the last (a trailer: the middle one)
         axles = d.frame.layout(sp).axle_list()
         xs = sorted({axles[0].x, next((a.x for a in axles[1:] if a.driven), axles[len(axles) // 2].x), axles[-1].x}, reverse=True)
         out["fr_v_w1"], out["fr_v_w2"] = tuple(100.0 + x for x in xs) + (0.0,) * (3 - len(xs)), (axles[0].r, 0.0, 0.0)

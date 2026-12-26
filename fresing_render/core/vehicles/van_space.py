@@ -120,7 +120,7 @@ class Layout(TS.Layout):
     def facts(self, **more) -> dict:
         t = self.van
         r, w, rim = getattr(self, "tyre", t.tyre)
-        got = {"tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "form": self.form, "roof": self.roof_id, "side_door": self.one("side_door") or "none", "rear_doors": self.one("rear_doors") or "none",
+        got = {"@": (F.SHELF, self), "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "form": self.form, "roof": self.roof_id, "side_door": self.one("side_door") or "none", "rear_doors": self.one("rear_doors") or "none",
                "drive": self.one("drive"), "power": self.one("power"), "wheelbase": self.wb, "load": self.num("load") or 0.0}
         if hasattr(self, "axle_z"):
             s = self.seam

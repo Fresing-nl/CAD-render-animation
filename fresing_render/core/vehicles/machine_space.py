@@ -107,7 +107,7 @@ class Layout:
         n, run = self.klass.n, self.has["run"]
         self.tyre = {"tyre_r": n.get("r1", .3), "tyre_w": n.get("w1", .2), "rear_r": n.get("r2", n.get("r1", .3)), "rear_w": n.get("w2", n.get("w1", .2))}
         self.steer = self.one("steer") if "steer" in self.f else "skid"
-        base = {"lifts": self.klass.lifts, "klass": self.klass.id, "wheelbase": self.wheelbase, "width": self.width, "top": self.top, "door": self.door, **self.tyre, "steer": self.steer,
+        base = {"@": (F.SHELF, self), "lifts": self.klass.lifts, "klass": self.klass.id, "wheelbase": self.wheelbase, "width": self.width, "top": self.top, "door": self.door, **self.tyre, "steer": self.steer,
                 "tyre": self.one("tyre") or "none", "doors": self.one("doors"), "n": tuple(sorted((a, b) for a, b in n.items() if isinstance(b, (int, float)))), **{r: g.id for r, g in self.has.items() if r in F.FACTS},
                 **{r: "none" for r in ("run", "drive", "place", "weight", "tool") if r not in self.has}}
         self.facts = base

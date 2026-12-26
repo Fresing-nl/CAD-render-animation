@@ -17,7 +17,6 @@ from .kit import Door, rbox
 from .modular import Posed, hung, on, placed_lamps, placed_logo, renamed, stood_lamps
 
 
-WHEELS = ("wheel", "wheels")                            # ("wheels" = the small twin ones of a heavy trailer)
 LAMPS = 64                                              # triangles of the far shape for its lamps
 
 
@@ -206,13 +205,13 @@ def _far(placed, axles, lamps) -> dict:
     for p, s in have:
         if p.kind in ("cab", "body"):
             take(p, s)
-        elif p.kind in WHEELS and p.node in lead:
+        elif p.kind.startswith("wheel") and p.node in lead:
             take(p, s)
-        elif p.kind not in WHEELS:
+        elif not p.kind.startswith("wheel"):
             rest.append((p, s))
     for block in blocks:
         lo, hi = min(a.x - a.r for a in block), max(a.x + a.r for a in block)
-        p, s = next((p, s) for p, s in have if p.kind in WHEELS and p.node == block[0].wheels["L"])
+        p, s = next((p, s) for p, s in have if p.kind.startswith("wheel") and p.node == block[0].wheels["L"])
         black = np.array([s.data["far"]["uv"].min(0)])                 # (a dark corner of the tyre's picture)
         for sign in (1, -1):
             q = rbox("w", "rubber", (hi - lo, block[0].w, 2 * block[0].r), ((lo + hi) / 2, sign * block[0].y, block[0].r), 0, 0)
