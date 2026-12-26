@@ -72,7 +72,7 @@ def body(q):
         # ---- the hood: the engine in front of the driver
         z0 = zf - .02
         P = [(x1 + .02, z0), (x1 + .02, zd), (xn - .20, zd - q.fall * .6), (xn, zd - q.fall - .10), (xn, z0)] if q.fall else [(x1 + .02, z0), (x1 + .02, zd), (xn, zd), (xn, z0)]
-        rr = [.01, .05, .35, q.round_, .02] if q.fall else [.01, .03, q.round_, .02]
+        rr = [q.edge + .005, q.edge + .02, .35, q.round_, q.edge + .005] if q.fall else [.018, .03, q.round_, .018]
         ztop = zd - q.fall
         cover = rounded([(x1 + .16, z0 + .10), (xn - .22, z0 + .10), (xn - .22, ztop - .10), (x1 + .16, ztop - .02)], .05, pick(5, 1, 1))
         b.add(shell("HOOD", "body", P, rr, h, q.edge, gaps=(cover,), pockets=((xn - .72, xn - .30, z0 + .14, ztop - .14, 7),), front=(h * .80, z0 + .06, ztop - .16, 9), top=(x1 + .10,)))
@@ -85,7 +85,7 @@ def body(q):
         for e in BOTH:
             ya, yb = h + .02, W - .04
             o = [(x1 - .02, zt), (xn - .66, zt), (xn - .52, zt + .12), (xn - .52, zf + .22), (x1 - .02, zf + .22)]
-            b.add(shell("TANK" if e < 0 else "TOOL BOX", q.boxes, o, [.02, .06, .06, .06, .02], (yb - ya) / 2, .025, y=e * (ya + yb) / 2, sides=(e,), gaps=() if e < 0 else (rounded([(x1 + .10, zt + .07), (xn - .74, zt + .07), (xn - .74, zf + .15), (x1 + .10, zf + .15)], .03, 3),)))
+            b.add(shell("TANK" if e < 0 else "TOOL BOX", q.boxes, o, [.032, .06, .06, .06, .032], (yb - ya) / 2, .025, y=e * (ya + yb) / 2, sides=(e,), gaps=() if e < 0 else (rounded([(x1 + .10, zt + .07), (xn - .74, zt + .07), (xn - .74, zf + .15), (x1 + .10, zf + .15)], .03, 3),)))
             if near:
                 b.add(latch((x1 + xn - .74) / 2, e * yb, zf + .12, e) if e > 0 else few(X.turned("TANK CAP", "blackpaint", [(0, 0), (.05, 0), (.05, .026), (.042, .036), (0, .036)], 20).moved(K._turn((0, 0, 1)), (x1 + .45, e * (yb - .16), zf + .22))))
             b.add(X.slab("MUDGUARD", "body", rounded([(x0 - .16, zt - .12), (x0 - .06, zt), (x1 - .01, zt), (x1 - .01, zt + .03), (x0 - .08, zt + .03), (x0 - .19, zt - .10)], .02, 1), SIDE, *sorted((e * (inner + .02), e * (W - .03))), 0))
@@ -146,7 +146,7 @@ def arms(v):
     out = []
     for e in BOTH:
         o = [(-.055, -.05), (.12, -.10), (L - .10, -d - .055), (L - .06, -d - .055), (L - .06, -d + .055), (L - .10, -d + .055), (.14, .05), (-.055, .05)]
-        out.append(X.slab("BLADE ARM", "body", rounded(o, [.05, .1, .1, .02, .02, .1, .1, .05], pick(5, 2, 1)), SIDE, *sorted((e * .262, e * .338)), pick(.005, 0, 0), seg=1))
+        out.append(X.slab("BLADE ARM", "body", rounded(o, [.05, .1, .1, .02, .02, .1, .1, .05], pick(10, 3, 1)), SIDE, *sorted((e * .262, e * .338)), pick(.005, 0, 0), seg=1))
         if X.near():
             for d in (-.040, .040):
                 out.append(X.slab("CYLINDER EAR", "body", rounded([(.03, .0), (.19, -.03), (.135, .115), (.10, .135), (.065, .115)], [0, 0, .03, .03, .03], pick(4, 1, 1)), SIDE, e * .30 + d - .006, e * .30 + d + .006, 0))
@@ -177,16 +177,17 @@ def blade(v):
             for y in (W - .012, .62, .40):
                 q = [(p[0] - .004, p[1]) for p in P.tolist()] + [(P[-1][0] - .05, P[-1][1]), (min(P[:, 0]) - .055, h * .55 - down), (min(P[:, 0]) - .050, h * .25 - down), (P[0][0] - .10, P[0][1] + .03)]
                 out.append(X.slab("BLADE RIB", "body", q, SIDE, *sorted((e * (y - .006), e * (y + .006))), 0))
-        xm = float(np.interp(0, P[:, 1], P[:, 0]))
+        behind = lambda a, c: float(np.interp(np.linspace(a, c, 9), P[:, 1], P[:, 0]).min())       # noqa: E731    (the skin at its hindmost there)
+        xm = behind(-.04, .04)
         for z in (-.028, .028):
             out.append(X.slab("BLADE PIVOT", "body", rounded([(xm - .012, -.13), (xm - .012, .13), (-.045, .05), (-.045, -.05)], [0, 0, .045, .045], pick(5, 2, 1)), TOP, z - .010, z + .010, 0))
         for e in BOTH:
-            xe = float(np.interp(.20, P[:, 1], P[:, 0]))
+            xe = behind(.155, .255)
             for z in (.165, .245):
                 out.append(X.slab("CYLINDER EAR", "body", rounded([(xe - .012, e * .19), (xe - .012, e * .33), (.060, e * .295), (.030, e * .26), (.060, e * .225)][::e], [0, 0, .02, .02, .02], pick(3, 1, 1)), TOP, z - .006, z + .006, 0))
             out.append(tube("CYLINDER PIN", "steel", [(.055, e * .26, .150), (.055, e * .26, .260)], .015, pick(10, 5, 4)))
         zt = P[-1][1]
-        out.append(tube("BLADE ROLL", "body", [(P[-1][0] - .012, -W, zt), (P[-1][0] - .012, W, zt)], .018, pick(12, 6, 4)))
+        out.append(tube("BLADE ROLL", "body", [(P[-1][0] - .012, -W, zt), (P[-1][0] - .012, W, zt)], .018, pick(20, 8, 4)))
     return Model(flat(out), boxes=[((.12, 2 * W, h), (fwd - .10, 0, h / 2 - down))])
 
 

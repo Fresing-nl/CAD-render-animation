@@ -347,7 +347,7 @@ def weight(q):
         o = [(x1, -W + .01), (x1, W - .01), (x0 + cut[1] * s, W - .01), (x0, W - cut[0] * s), (x0, -W + cut[0] * s), (x0 + cut[1] * s, -W + .01)]
         rim = (.07 if q.fall else .035) * s                           # (no corner of the outline is sharper than the rim is round, or its rows fold)
         rr = [rim + .008, rim + .008, *([.30 * s] * 4 if q.fall else [.06] * 4)]
-        m = 2 if q.fall else 3                                        # cast slabs on each other
+        m = 2 if q.fall or not X.near() else 3                                        # cast slabs on each other
         Z = np.linspace(zf, z1, m + 1) if m > 2 else np.array([zf, zf + (z1 - zf) * .40, z1])
         for i, (a, c) in enumerate(zip(Z, Z[1:])):
             b.add(X.pressed("COUNTERWEIGHT", "greypaint" if i == 0 and q.fall else "body", o, rr, TOP, a, c - .006, (.02 * s, rim if i == m - 1 else .02 * s), pick(9, 5, 1), pick(4, 3, 1)))

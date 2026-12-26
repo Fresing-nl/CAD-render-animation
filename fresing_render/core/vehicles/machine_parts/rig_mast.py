@@ -63,7 +63,7 @@ def bent(P, n) -> list:
     return np.stack([np.interp(at, np.arange(len(F)), F[:, k]) for k in range(3)], 1).tolist()
 
 
-def long_hose(i, name, on, a, da, b, db, r, slack=1.05, n=20, tied=False) -> Line:
+def long_hose(i, name, on, a, da, b, db, r, slack=1.05, n=21, tied=False) -> Line:
     """``machine_arm.hose`` for one of several metres: laid through more points, or its bends had corners. ``tied`` = it hangs along the
     mast however that lies, as it is strapped to it before the mast goes down."""
     q = hose(i, name, on, a, da, b, db, r, slack)
@@ -135,7 +135,7 @@ def mast_rig(v, base, lean, side, sections, look="box", load=None, aux=True, win
     for k in range(4):
         a = p(-1.12 - .085 * k, -.60 - .05 * (k % 2), 2.70)
         b = p(.34 + .075 * k, -.425, 4.20)
-        lines.append(long_hose(f"mast_hose_{k + 1}", "Hose to the mast", base, (base, a), (.05, -.35, 1.0), ("mast", b), (-.05, -.8, -1.0), round(.021 * s, 4), 1.05, 22))
+        lines.append(long_hose(f"mast_hose_{k + 1}", "Hose to the mast", base, (base, a), (.05, -.35, 1.0), ("mast", b), (-.05, -.8, -1.0), round(.021 * s, 4), 1.05, 21))
     top = zh + RIM + .06
     marks = [("mast", p(x, y, z)) for x in (BACK - .30, out + .05) for y in (-HALF - .05, HALF + .05) for z in (FOOT, top)] + [(base, p(HOUSE_X, y, 0)[:2] + (v.deck + 1.0 * s ** .5 + .02,)) for y in (-.5, .5)]
     feels = [("mast", p(BACK, y, z)) for y in (-HALF, HALF) for z in (*np.linspace(FOOT, sections[-1], 14),)] + [("mast", p(FACE, y, FOOT)) for y in (-HALF, HALF)]
@@ -292,9 +292,9 @@ def flange(b, D, H, z, s, mat="body") -> None:
 
 @drawn
 def rope(v):
-    """A steel rope; from far away only seven of its points."""
+    """A steel rope; from far away only six of its points."""
     P = v.points
-    return Model([tube("ROPE", "steel", P if v.near else [P[int(i)] for i in np.linspace(0, len(P) - 1, min(len(P), 7)).round()], v.r, pick(8, 5, 3))])
+    return Model([tube("ROPE", "steel", P if v.near else [P[int(i)] for i in np.linspace(0, len(P) - 1, min(len(P), 6)).round()], v.r, pick(8, 5, 3))])
 
 
 @drawn
