@@ -179,6 +179,7 @@ def hull(v):
     u = ext(_plan(q.back, q.y - inset, c * .95, .4, 2.5 if q.three else 2.9, q.e), TOP, -.4, 2.4, 0)
     a = None if q.three else ext(arch(v), SIDE, -1, 1, 0)
     fall = .10 if not q.e else .065
+    narrow = 0.0 if q.three or q.e else float(ease((.102 - (q.sb + q.wb - .395 / .400 * q.ra)) / .010))      # a narrow leg in front of the wheel: there the proud edge dies out downwards
 
     def f(P):
         x, z = P[:, 0], P[:, 2]
@@ -190,7 +191,7 @@ def hull(v):
             e = e + .006 * ease((at + .36) / .30) * (1 - ease((at + .06) / .05))
         if a is not None:                                                            # the edge round the wheel stands proud on the flank
             w = np.stack([x, 0 * x, z], 1)
-            e = e - .008 * ease(1 - (a.f(w) - .012) / .045) * (1 - up) * ease((x - q.x - .10) / .16)
+            e = e - .008 * ease(1 - (a.f(w) - .012) / .045) * (1 - up) * ease((x - q.x - .10) / .16) * (1 - narrow * ease((x + q.wb) / .15) * (1 - ease((z - q.u - .22) / (1.1 * q.ra))))
         return e
     h = Sd(f, [q.x - .02, -q.y - .02, -.4], [.4, q.y + .02, 2.4])
     KEPT[key] = (h, a)
@@ -462,7 +463,7 @@ def covers(m, v, q, h):
         m.add(slab("HOOD", "blackpaint", flat_side(H), SIDE, -q.y + .05, q.y - .05, 0))
     else:
         hd = meet(ext(H, SIDE, -1, 1, 0), Sd(lambda P: h.f(P) + .007, h.lo, h.hi), .024)
-        m.add(skin("HOOD", "plastic" if q.e else "blackpaint", hd, .0075 if m.close else .0072 if q.three else .0085 if q.e else .0088, most=None if m.close else .00048 if q.e else .00058))
+        m.add(skin("HOOD", "plastic" if q.e else "blackpaint", hd, .0075 if m.close else .0072 if q.three else .0085 if q.e else .0082, most=None if m.close else .00048 if q.e else .0005))
     # ---- floor and mat, the wall under the seat
     xt = min(-math.sqrt(max(q.r1 ** 2 - max(q.f - .038 - q.r1 * .985, 0) ** 2, 0)) - .018, q.xa - .03)      # beside the tyres it is narrower
     bt = min(beside_tyre(q), q.y - .035)

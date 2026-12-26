@@ -27,7 +27,7 @@ def rim_of(v) -> float:
     return v.tyre_r * (.50 if v.tyre_r < .26 else .56)
 
 
-WHEEL = (5450, 1480, 110)                                                # triangles
+WHEEL = (5450, 1400, 110)                                                # triangles
 
 
 def plain_tread(m):
@@ -43,8 +43,8 @@ def tyre(m, R, w, rim, lugs, count, deep, crown, bulge, n):
         return K.tyre(R, w, rim, [(o, 0) for o in lugs], count, deep, crown=crown, bulge=bulge, n=n)
     b, H, P = w / 2, R - rim, 2 * math.pi * R / count
     fall = lambda v: crown * b * (np.abs(v) / b) ** 2.6                                             # noqa: E731
-    half = [(rim, b * .72), (rim + .016, b * .86), (rim + .46 * H, b * (1 + bulge)), (rim + .84 * H, b * (.96 + .6 * bulge)), (R - deep - fall(b * .9), b * .9)]
-    out = [K._revolved("TYRE", "solid_rubber", [(half[0][0], -half[0][1]), (rim + .46 * H, -b), *[(r_, -y) for r_, y in half[-1:]], (R - deep, 0), *half[::-1]], n // 2, 42)]
+    half = [(rim, b * .78), (rim + .46 * H, b * (1 + bulge)), (rim + .84 * H, b * (.96 + .6 * bulge)), (R - deep - fall(b * .9), b * .9)]
+    out = [K._revolved("TYRE", "solid_rubber", [(half[0][0], -half[0][1]), (rim + .46 * H, -b), *[(r_, -y) for r_, y in half[-1:]], (R - deep, 0), *half[::-1]], 20, 42)]
     ps = []
     for o in lugs:
         q = np.asarray(o, float) * [P, b]

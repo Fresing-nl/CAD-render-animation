@@ -204,7 +204,7 @@ def front(m, v, q):
     m.add(slab("FRONT FRAME", "chassis", rounded([(n, q.f - .18), (n, q.f - .025), (q.xf - .03, q.f - .015), (q.xf - .03, q.u + .05), (-.09, q.r1)], .012, 2), SIDE, -yi, yi, .005 if m.near else 0))
     zc = q.f + .46                                                                       # the cowl's upper edge
     o = soft([(q.xw, q.f - .02), (q.xw, zc - .035), (q.xw - .035, zc), (q.xw - .105, zc - .012), (q.xw - .150, zc - .110), (q.xw - .115, zc - .125), (q.xw - .03, q.f + .20), (q.xw - .03, q.f - .02)], [.004, .03, .03, .02, .012, .008, .02, .004])
-    m.add(shell("COWL", "body", [(o, SIDE, -q.yh, q.yh)], .010) if m.light else skin("COWL", "body", ext(o, SIDE, -q.yh, q.yh, .010), .006, most=None if m.close else .00025))
+    m.add(shell("COWL", "body", [(o, SIDE, -q.yh, q.yh)], .010) if m.light else skin("COWL", "body", ext(o, SIDE, -q.yh, q.yh, .010), .006 if m.close else .005, most=None if m.close else .00025))
     m.two(slab("COWL CHEEK", "body", rounded([(q.xw + .001, q.f - .02), (q.xw + .001, zc - .02), (q.xw - .03, zc + .003), (q.xw - .108, zc - .010), (q.xw - .154, zc - .114), (q.xw - .13, q.f + .10), (q.xw - .13, q.f - .02)], [.004, .02, .02, .02, .012, .06, .004], 4), SIDE, q.yh - .006, q.yh + .004, .002 if m.near else 0))
     if m.near:                                                                           # instruments: gauges and a plate, looking up at the driver
         F, at = against((q.xw - .1300, 0, zc - .062), unit(-.90, 0, .43))
@@ -293,7 +293,7 @@ def seat(m, v, q):
         return
     m.add([rbox("SEAT RUNNER", "zinc", (.40, .030, .022), (x, y + s * .17, z + .011), .003, 1) for s in L.BOTH], slab("SEAT PAN", "blackpaint", rounded([(x + .215, y - .225), (x + .215, y + .225), (x - .235, y + .225), (x - .235, y - .225)], .04, 5), TOP, z + .024, z + .056, .006))
     c = meet(ext(soft([(x + .225, z + .050), (x + .232, z + .120), (x + .190, z + .146), (x - .215, z + .134), (x - .235, z + .050)], [.015, .035, .04, .03, .015]), SIDE, -2, 2, 0), ext(soft([(x + .235, y - .235), (x + .235, y + .235), (x - .24, y + .235), (x - .24, y - .235)], .055), TOP, 0, 9, 0), .030)
-    dent = lambda P: -.006 * np.cos(np.clip((P[:, 1] - y) / .118 * math.pi, -99, 99)) ** 8 * K.ease((.20 - np.abs(P[:, 0] - x)) / .05)       # noqa: E731 – sewn in stripes
+    dent = lambda P: -.006 * np.cos(np.clip((P[:, 1] - y) / .118 * math.pi, -99, 99)) ** 8 * K.ease((.20 - np.abs(P[:, 0] - x)) / .05) * K.ease((.205 - np.abs(P[:, 1] - y)) / .04)       # noqa: E731 – sewn in stripes
     m.add(skin("SEAT CUSHION", "vinyl", K.Sd(lambda P: c.f(P - np.stack([0 * P[:, 0], 0 * P[:, 0], dent(P)], 1)), c.lo, c.hi), .007))
     b = meet(ext(soft([(x - .190, z + .175), (x - .225, z + .455), (x - .245, z + .480), (x - .285, z + .470), (x - .262, z + .175)], [.02, .03, .02, .03, .02]), SIDE, -2, 2, 0), ext(soft([(y - .225, z + .165), (y + .225, z + .165), (y + .205, z + .485), (y - .205, z + .485)], [.05, .05, .09, .09]), FRONT, -9, 9, 0), .028)
     m.add(skin("SEAT BACK", "vinyl", b, .007))
