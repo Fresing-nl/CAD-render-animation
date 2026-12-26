@@ -46,7 +46,7 @@ def lamp(b, x, y, z, s, w=.20):
     h, c = w * .80, "L" if s > 0 else "R"
     b.add(X.pressed("HEAD LAMP CASE", "plastic", [(x - .13, z - h * .42), (x, z - h / 2 - .014), (x + .010, z + h / 2 + .014), (x - .10, z + h * .46)], [.03, .012, .012, .05], SIDE, y - w / 2 - .014, y + w / 2 + .014, .014, pick(5, 2, 1), pick(3, 1, 1)))
     m = Model([])
-    with X.level("close" if K.close() else "light"):
+    with X.level("near" if K.close() else "light"):
         K.work_lamp(m, f"dipped.{c}", (x + .018, y, z), (1, 0, 0), (w, h, .05), "dipped", bow=False)
     b.out += m.parts
     b.lamps += m.lamps
@@ -445,7 +445,7 @@ def behind_cab(b, v, x0, c0, half, cut, zh, ch):
         x1, y, k = c0 - .46, half - .10, cut + .02
         o = [(x1, -y), (x1, y), (x0 + k, y), (x0 + .08, y - cut * 1.05), (x0 + .08, -y + cut * 1.05), (x0 + k, -y)]
         b.add(X.slab("COVER SEAM", "dark", rounded([(x, w * .985) for x, w in o], .12, pick(4, 1, 1)), TOP, zh - .01, zh + .016, 0))
-        b.add(X.pressed("REAR COVER", "body", o, [.10, .10, .26, .26, .26, .26], TOP, zh + .012, zh + .34, (.012, .15), pick(12, 6, 1), pick(12, 6, 1)))
+        b.add(X.pressed("REAR COVER", "body", o, [.10, .10, .26, .26, .26, .26], TOP, zh + .012, zh + .34, (.012, .15), pick(10, 5, 1), pick(10, 5, 1)))
         if X.near():
             for x, w in ((x1 - .30, 0.0), (x0 + .62, y - .46), (x0 + .62, -y + .46)):
                 o = rounded([(x - .10, zh + .32), (x + .10, zh + .32), (x + .055, zh + .46), (x - .055, zh + .46)], [0, 0, .05, .05], pick(6, 2, 1))
