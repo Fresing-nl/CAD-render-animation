@@ -41,7 +41,8 @@ says how wide it runs. Move the points apart, or make **Bend radius** smaller.
 **Its settings**
 
 - **Drives as**: a thing without wheels goes along every bend you draw; a car, a truck, a forklift, a crane on wheels or a
-  tracked machine steers as the real one does, with its own turning circle.
+  tracked machine steers as the real one does, with its own turning circle. A
+  [vehicle on its wheels](#vehicle-drive) drives as itself: you pick nothing.
 - **Speed**: how fast it goes where no speed dot says otherwise, in km/h (mph in Imperial).
 - **Bend radius**: the tightest bend it can drive (a thing without wheels; a vehicle has its own).
 - **On the ground**: **Leans with it**, **Stays upright**, or **Keeps its height** for a load that hangs.

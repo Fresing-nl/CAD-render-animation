@@ -46,9 +46,21 @@ pipette of its line (**Use clicked**), or pick **Up and down (simple)** – that
 
 The column **moved by** says what moved each one last: "hand", or the name of a [lead motion](#lead-motions).
 
+<a id="vehicle-drive"></a>
+**The wheels turn when it drives.** Give the vehicle a path in [Drive along a path](#drive-path), press **Add to animation**, then **Build & play**. It
+steers along the path with its own front wheels, every wheel rolls as far as its own way goes, and the steering wheel turns with
+them. There is nothing to set: **Drives as** shows the vehicle's own name.
+
+- It takes no bend tighter than its own largest steering angle. The path turns orange where you drew one.
+- Backwards, a stop, a second drive after the first: the wheels go on from where they stood. When it has to turn its wheels
+  before it can start, it does that while it still waits; Build says when it waits too short for that.
+- Pick a preset under **Drives as** for how fast it goes and speeds up; axles and steering stay the vehicle's own. **Without wheels** goes along any
+  line, so its wheels may slip there, and Build says so.
+- Another step or a [lead motion](#lead-motions) that steers it during the drive: Build names the two.
+- Not yet: crab steering turns no wheels (they slide sideways), and a trailer does not follow by itself. Build says the first.
+
 <a id="vehicle-ride"></a>
-**On a drive.** Give the vehicle a path in [Drive along a path](#drive-path), press **Add to animation**, then **Build & play**. Its wheels follow whatever
-is under them – the floor, a ramp, a deck, an imported ground, the terrain – and its body rides on its springs: the nose dips when it
+**Over bumps and through bends.** On a drive the wheels follow whatever is under them – the floor, a ramp, a deck, an imported ground, the terrain – and its body rides on its springs: the nose dips when it
 brakes, it leans out of a bend, and it comes to rest after it stops. **On a drive**, under the sliders of Try it, sets how that feels:
 
 <img class="wide" src="img/view_vehicle_ride.jpg" alt="The test car drives up a ramp onto a deck of planks: every wheel on the wood, its nose up">

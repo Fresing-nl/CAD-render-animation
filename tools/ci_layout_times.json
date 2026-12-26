@@ -1415,8 +1415,8 @@
   "tests/test_lifting_pose_clash_cc_b.py::test_every_own_pose_is_clean[CC-750]": 97.8,
   "tests/test_lifting_pose_clash_cc_c.py::test_every_own_pose_is_clean[CC-1600]": 110.0,
   "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-200]": 331.7,
-  "tests/test_lifting_pose_clash_kb.py::test_the_fixed_hook_hangs_free[KB-200]": 155.4,
-  "tests/test_lifting_pose_clash_kb.py::test_the_fixed_hook_hangs_free[KB-20]": 85.5,
+  "tests/test_lifting_pose_clash_kb.py::test_the_fixed_hook_hangs_free[KB-200]": 220.7,
+  "tests/test_lifting_pose_clash_kb.py::test_the_fixed_hook_hangs_free[KB-20]": 100.3,
   "tests/test_lifting_reach_independent.py::test_further_out_and_closer_amounts_match_the_reach[KB-50]": 28.1,
   "tests/test_lightbake.py::test_export_with_baked_light_is_valid_gltf": 23.5,
   "tests/test_lightbake_break.py::test_a_grating_with_many_charts_does_not_stop_the_bake": 41.0,
@@ -8277,10 +8277,12 @@
     157.3
    ],
    "tests/test_lifting_pose_clash_kb.py::test_the_fixed_hook_hangs_free[KB-200]": [
-    155.4
+    155.4,
+    220.7
    ],
    "tests/test_lifting_pose_clash_kb.py::test_the_fixed_hook_hangs_free[KB-20]": [
-    85.5
+    85.5,
+    100.3
    ],
    "tests/test_lifting_reach_independent.py::test_further_out_and_closer_amounts_match_the_reach[KB-50]": [
     28.1

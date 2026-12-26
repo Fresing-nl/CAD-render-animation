@@ -106,5 +106,6 @@
  "moving_water": 6.0,
  "parts": 3.0,
  "made_chains": 6.0,
+ "vehicle_drive": 9.0,
  "groundcables": 9.0
 }
