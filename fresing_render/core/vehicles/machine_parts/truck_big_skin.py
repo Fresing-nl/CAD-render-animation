@@ -6,6 +6,7 @@ triangles comes to an end there too."""
 from __future__ import annotations
 
 import numpy as np
+from mathutils.kdtree import KDTree
 
 from .. import kit
 from .. import machine_kit as K
@@ -30,10 +31,10 @@ class Net:
     def __init__(self, f: K.Sd, g: float):
         self.f, self.g = f, g
         lo, hi = np.asarray(f.lo, float), np.asarray(f.hi, float)
-        self.even = bool(lo[1] < 0 < hi[1] and abs(lo[1] + hi[1]) < 1e-6)
+        self.even = bool(lo[1] < 0 < hi[1] and abs(lo[1] + hi[1]) < 1e-3)
         if self.even:                                                # the same on both sides?
             P = np.random.default_rng(3).uniform(lo, hi, (900, 3))
-            self.even = bool(np.abs(f(P) - f(P * [1, -1, 1])).max() < 1e-6)
+            self.even = bool(np.abs(f(P) - f(P * [1, -1, 1])).max() < 3e-4)
         self.lo = lo - 2.5 * g
         if self.even:
             self.lo[1] = -3.5 * g
@@ -47,7 +48,7 @@ class Net:
         self.at = I = I[near]
         k = np.stack(np.meshgrid(*[np.arange(4)] * 3, indexing="ij"), 3).reshape(-1, 3)
         C = K._ask(f, self.lo + ((I[:, None] * B + k[None] * 2).reshape(-1, 3) + .5) * g).reshape(-1, 4, 4, 4)
-        D = np.stack(np.gradient(C, axis=(1, 2, 3)), 0)
+        D = np.clip(np.stack(np.gradient(C, axis=(1, 2, 3)), 0), -2 * g, 2 * g)         # (where the formula jumps, far beside the body, no step across it)
         self.v = V = np.empty((len(I), B, B, B), np.float32)
         for o in np.ndindex(2, 2, 2):                                # first from the point in the middle of every eight, then asked where the surface is
             V[:, o[0]::2, o[1]::2, o[2]::2] = C + sum(D[c] * (.25 if o[c] else -.25) for c in range(3))
@@ -147,6 +148,28 @@ class Net:
         return K.Sd(self, self.f.lo, self.f.hi)
 
 
+def _back(f, V, T, most, tree, g):
+    """Points that evening the triangles threw off the body come back onto it, between their neighbours."""
+    for _ in range(6):
+        bad = np.abs(f(V)) > most                                    # (far beside it a body's formula may be zero once more: so near the first surface too)
+        bad |= np.array([tree.find(q)[2] > 1.5 * g for q in V.tolist()])
+        if not bad.any():
+            break
+        e = np.unique(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=0)
+        e = e[bad[e[:, 0]] & ~bad[e[:, 1]]]
+        S, n = np.zeros_like(V), np.zeros(len(V))
+        np.add.at(S, e[:, 0], V[e[:, 1]])
+        np.add.at(n, e[:, 0], 1)
+        k = np.flatnonzero(n > 0)
+        P = S[k] / n[k, None]
+        for _i in range(3):
+            gr, v = K._grad(f, P)
+            P = P - np.clip(v / np.maximum((gr * gr).sum(1), .2), -.02, .02)[:, None] * gr
+        V = V.copy()
+        V[k] = P
+    return V
+
+
 def skin(name, mat, f, g, rounds=8, most=None, off=None):
     """``truck_small_hidden.skin`` on a body read from a grid of ``g``."""
     close = K.close()
@@ -154,6 +177,10 @@ def skin(name, mat, f, g, rounds=8, most=None, off=None):
     net = Net(f, g)
     f = net.sd
     V, T = net.surface()
+    tree = KDTree(len(V))
+    for i, q in enumerate(V.tolist()):
+        tree.insert(q, i)
+    tree.balance()
     M = K.m3.Manifold(K.m3.Mesh64(V, T.astype(np.uint64)))
     if M.status() == K.m3.Error.NoError:
         me = M.simplify(.0009).to_mesh64()
@@ -167,6 +194,7 @@ def skin(name, mat, f, g, rounds=8, most=None, off=None):
         for again in (True, True, False):
             V, T, N = H._sleek(V, T, N, most, off=5.9, slim_=.015, away_=.60, turn=.5)
             T = K._flip(f, V, T, N, 2) if again else T
+    V = _back(f, V, T, .35 * g, tree, g)
     p = kit.part(name, mat, V, T, 40)
     n = H._shine(f, p.V)
     ok = np.einsum("ij,ij->i", n, p.N) > .60
