@@ -108,8 +108,8 @@ REAL_DEFAULT = 90.0                # s: a real-app test not recorded yet
 PRECHECK = 0.8                     # every job waits for the precheck
 BUILD = 1.3                        # the Windows jobs wait for the zip's build (they prepare meanwhile)
 WIN_UPDATE = 1.6                   # Windows u: old build installed, Update now, helper, restart
-WIN_INSTALL = 4.6                  # Windows i: kit window 0.6, install + repair 0.6, W2/W3 0.9, icons 0.2,
-                                   # self-test 2.1, uninstall 0.2
+WIN_INSTALL = 5.7                  # Windows i: kit window 0.6, install + repair 0.6, W2/W3 0.9, icons 0.2,
+                                   # self-test 2.1, render server 1.1 (task 0878a), uninstall 0.2
 DEMO_MAKE = 1.5                    # the demo project made before its files (tests/demo_made.py)
 TIMEOUT_MIN = 15                   # a job's timeout (40 before 0583a, 20 before 0583d): a stuck job fails within this; a
                                    # piece planned longer gets

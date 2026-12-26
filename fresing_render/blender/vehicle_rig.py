@@ -41,6 +41,7 @@ SEAT = "fr_rig_seat"            # … what it sat on before: "part:<uid>" / "joi
 OWNER = "vehicle:"              # the tables' owner: "vehicle:<name>" (the joint's panel shows it)
 MOST = 6000                     # parts below one top the finder reads
 LIFTED = 1.6                    # a level up belongs to the vehicle while it is at most this much longer than its wheels say
+AFTER_SET_UP: list = []         # fn(scene, rig, had): after a vehicle was set up; had = it was before (task 0847g: its paths)
 SAID: list = []                 # what the last ``set_up`` did to joints of the user's own, in words (its button shows it)
 _FOUND: dict = {}               # rig uid -> (top's name, number of parts, Found): read once a session
 
@@ -114,7 +115,7 @@ def is_made(rig) -> bool:
 
 def _core(text: str) -> dict:
     d = _load(text)
-    for k in ("round", "sig", "left_out", "name", "joints", "ride"):
+    for k in ("round", "sig", "left_out", "name", "joints", "ride", "speeds"):
         d.pop(k, None)
     return d
 
@@ -747,8 +748,10 @@ def set_up(scene, top, spec_: dict | None = None, name: str = "", rig=None, _aga
     if found:
         sp["sig"] = found
     write(rig, sp)
-    rig.made = rig.data
+    had, rig.made = bool(rig.made), rig.data
     joints._update(scene)
+    for fn in AFTER_SET_UP:
+        fn(scene, rig, had)
     return rig
 
 
@@ -992,7 +995,7 @@ def drive(scene, rig, ds: float) -> None:
         return
     sp, js = spec(rig), joints_of(scene, rig)
     steer = joints.get_value(js["steer"]) if "steer" in js else 0.0
-    M, rolls = V.roll_step(sp, steer, ds)
+    M, rolls = V.roll_step(sp, steer, ds, joints.get_value(js["crab"]) if "crab" in js else 0.0)
     f = np.array(sp.get("frame") or np.eye(4).ravel(), float).reshape(4, 4)
     D = f @ M @ np.linalg.inv(f)
     _sync(rig)

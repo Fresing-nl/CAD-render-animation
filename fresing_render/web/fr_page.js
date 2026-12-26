@@ -207,6 +207,7 @@
   var floorY = ST.floor != null ? ST.floor : ST.model.min[2];
   var hasSea = !!ST.sea;
   var camera = new T.PerspectiveCamera(30, 1, R * 0.01, hasSea ? 30000 : R * 400);
+  camera.far = 30000;            // task 0852n: the ground, the quay reach further than a small machine's own distance // [around]
 
   // ---------------------------------------------------------------- under the sea (task 0143)
   // ST.under (the open sea only): the seabed, the cut-away box behind the stern (a box of water taken away, from the
@@ -572,6 +573,7 @@
   // ---------------------------------------------------------------- the sea
   var sea = null, seaUniforms = null, rippleTex = null;
   var ocean = null;                      // [sea] task 0407: the project's own ocean type (fr_sea.js)
+  var trail = null;                      // [wake] task 0844a: the water behind the vessel (fr_wake.js)
   function rippleTexture(n) {
     // tileable ripples: sums of sines with whole wave numbers (so the picture wraps); xy = slope, a = foam noise
     var rnd = mulberry(7), waves = [], foamW = [];
@@ -719,6 +721,7 @@
           'normal = normalize(normal + (viewMatrix * vec4(-dr.x * kR, 0.0, -dr.y * kR, 0.0)).xyz);'].join('\n'));
     };
     ocean = window.FRSea.setup({ T: T, sea: S, material: seaMat, uniforms: seaUniforms });   // [sea]
+    trail = window.FRWake.setup({ T: T, wake: ST.wake, sea: S, material: seaMat });                // [wake]
     var seaBelow = null;
     if (UW) {                              // task 0143: open inside the cut-away box; seen from below too
       seaUniforms.uCutOn = { value: 0 };
@@ -972,6 +975,7 @@
     catcher.position.set(centre.x, floorY - R * 0.0005, centre.z);
     catcher.receiveShadow = true;
     scene.add(catcher);
+    if (ST.around.floor) { scene.remove(catcher); catcher = null; }    // a real floor takes the shadows // [around]
   }
 
   // ---------------------------------------------------------------- rain and spray (moved on the graphics card)
@@ -1905,6 +1909,35 @@
     document.documentElement.dataset.frProbe = JSON.stringify(out);
   }
 
+  // task 0852n: the quay, the ground, a hall round the machine. A hall's walls are seen from inside only (their looks are // [around]
+  // one-sided) and "cut" things are left out where they stand between the camera and the machine, or are the roof's while // [around]
+  // the camera is above it: surroundings._cutaway in the app                                       // [around]
+  var arMats = {};                                                                                  // [around]
+  function around(o) {                                                                              // [around]
+    var n = o;                                                                                      // [around]
+    while (n && !(n.userData && n.userData.fr_ar)) n = n.parent;                                    // [around]
+    if (!n) return;                                                                                 // [around]
+    var how = n.userData.fr_ar, cut = ST.around.cut;                                                // [around]
+    if (how !== 'still') o.castShadow = false;                                                      // [around]
+    if (how !== 'cut' || !cut || Array.isArray(o.material) || o.material.userData.fr_keep) return;                                 // [around]
+    if (arMats[o.material.uuid]) { o.material = arMats[o.material.uuid]; return; }                  // [around]
+    var m = arMats[o.material.uuid] = o.material.clone();                                           // [around]
+    arMats[m.uuid] = m;                                                                             // [around]
+    o.material = m;                                                                                 // [around]
+    m.onBeforeCompile = function (sh) {                                                             // [around]
+      sh.uniforms.uArC = { value: b2t(cut.c) };                                                     // [around]
+      sh.vertexShader = 'varying vec3 vArP;\n' + sh.vertexShader.replace('#include <project_vertex>', // [around]
+        '#include <project_vertex>\n  vArP = (modelMatrix * vec4(transformed, 1.0)).xyz;');         // [around]
+      sh.fragmentShader = 'uniform vec3 uArC;\nvarying vec3 vArP;\n' + sh.fragmentShader.replace(   // [around]
+        '#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' +            // [around]
+        '  { vec3 d = vArP - cameraPosition, m = uArC - cameraPosition; float a = length(m), l = length(d);\n' + // [around]
+        '    float q = dot(d, m) / max(a * l, 1e-6), s = sqrt(max(1.0 - q * q, 0.0));\n' +          // [around]
+        '    if (s * a < ' + glf(cut.r * 1.15 + 0.3) + ' * q && l * q < a) discard;\n' +            // [around]
+        (cut.roof != null ? '    if (cameraPosition.y > ' + glf(cut.roof) + ' && vArP.y > ' + glf(cut.roof - 0.01) + ') discard;\n' : '') + // [around]
+        '  }');                                                                                     // [around]
+    };                                                                                              // [around]
+    m.customProgramCacheKey = function () { return 'fr-around'; };                                  // [around]
+  }                                                                                                 // [around]
   function prepare(gltf) {
     var root = gltf.scene;
     vesselGroup.add(root);
@@ -1912,11 +1945,13 @@
     var model = root.getObjectByName('Model') || root;
     page.gltf = gltf;                  // task 0135: the part tools read the file's face data and its meshes
     model.children.forEach(function (c) { c.userData.frPart = true; });    // a part's node: what a click picks
+    model.children.forEach(function (c) { if (c.userData.fr_ar) c.userData.frPart = false; });   // no part of the machine // [around]
     var moves = [];
     var welds = { beads: 0, heat: 0 };
     model.traverse(function (o) {
       if (o.isMesh) {
         o.castShadow = !!ST.shadows; o.receiveShadow = !!ST.shadows;
+        around(o);                                                                                  // [around]
         meshes.push(o);
         // task 0369: a weld's heat zone is a see-through strip 0.05 mm over its part: drawn over it, no shadow
         var wk = !Array.isArray(o.material) && o.material.userData && o.material.userData.fr_weld;
@@ -2031,6 +2066,7 @@
   var MAX_DIST = controls.maxDistance;      // task 0252: a Film shot from further away lifts it (see setFilm)
   var HORIZON = Math.PI * 0.497;
   if (hasSea) controls.maxPolarAngle = HORIZON;
+  if (!hasSea && ST.around.floor) controls.maxPolarAngle = HORIZON;                                 // [around]
   // task 0143: the camera may dive (Camera under water); 0147 row 11: a saved view below the water or the floor is
   // shown where it is – no clamp while the camera is on a saved view, until the visitor drags
   var onView = false;
@@ -2629,6 +2665,7 @@
   var on = {};
   page.items = [];
   if (hasSea) page.items.push('sea');
+  page.items.push('wake');                                                                         // [wake]
   if (ST.vessel && !ST.vessel.keep) page.items.push('vessel');   // task 0189: kept on when a sea cable hangs from it
   if (!plain) page.items.push('sky');
   if (ST.haze) page.items.push('haze');
@@ -2665,6 +2702,7 @@
   }
   function applyItems(first) {
     if (sea) sea.visible = on.sea !== false;
+    if (trail.show(on.wake !== false && on.sea !== false) && !first) warm(2500);                   // [wake]
     if (rain) rain.visible = on.rain !== false;
     if (spray) spray.visible = on.rain !== false && on.sea !== false;
     wet.forEach(function (m) {
@@ -2998,6 +3036,7 @@
     : hasSea ? [[ST.model.min[0], midY, ST.sea.level], [ST.model.max[0], midY, ST.sea.level]] : [];
   var prevGap = hullEnds.map(function () { return 0; });
   var lowest = hasSea ? ST.sea.level + 1.5 * (ST.sea.amp || 0.25) + 0.3 : floorY;   // the camera stays above this
+  if (!hasSea && ST.around.floor) lowest = floorY + 0.05;                                           // [around]
 
   // task 0143: under the sea
   var underNow = false;
@@ -3107,6 +3146,10 @@
     var tSea = hasSea && ST.sea.moving ? tScene : 0;
     if (sea) seaUniforms.uTime.value = tSea;
     ocean.time(tSea);                                                                          // [sea]
+    var tw = leadOn ? LEAD.t : ST.animated ? t : 0;       // the film's own moment, as the parts   // [wake]
+    if (!ST.animated && !leadOn && ST.wake.plays) tw = t % ST.wake.plays;      // (no part moves in the film: the water does) // [wake]
+    if (page.duration > 0) tw = tw % page.duration;                                                // [wake]
+    trail.time(ST.time.start + tw, tSea, 2 * Math.tan(camera.fov * Math.PI / 360) / renderer.domElement.height); // [wake]
     if (UW) {                              // task 0143: the seabed's drift; the water round a camera under it
       var tb2 = ST.animated ? t : 0;
       if (page.duration > 0) tb2 = tb2 % page.duration;
@@ -3324,6 +3367,14 @@
   loader.setMeshoptDecoder(T.MeshoptDecoder);
   // task 0175: in a packed page the model is unpacked by the browser's own gzip (DecompressionStream). (A data:
   // address read the 40 MB demo page's text in 0.8-1.3 s, atob and a loop in 0.15 s: the loop stays.)
+  page.wakeState = function () { return { kind: trail.kind, on: trail.on, ready: trail.ready, points: trail.points }; }; // [wake]
+  // the fields at places of the sea [[x, y], …], by the shader itself (fr_wake.js probe): tests, the PC check // [wake]
+  page.wakeProbe = function (places) { return trail.probe(renderer, places); };                    // [wake]
+  (function () {                                                                                   // [wake]
+    var el = document.getElementById('fr-pic-wake');                                               // [wake]
+    var said = function (e) { page.errors.push('wake: ' + (e && e.message || e)); mark(); };       // [wake]
+    if (el) trail.load(textBytes(el.textContent.trim())).then(function () { warm(1500); wake(); mark(); }).catch(said); // [wake]
+  })();                                                                                            // [wake]
   function textBytes(text) {
     var s = atob(text), a = new Uint8Array(s.length);
     for (var k = 0; k < s.length; k++) a[k] = s.charCodeAt(k);

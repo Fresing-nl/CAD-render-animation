@@ -5,7 +5,7 @@
 
 # 0899a – The lifts
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Starts from:** `main`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (25 Dec, `claude/vibrant-hypatia-fxhkdy`) · **Starts from:** `main`
 **Area:** new `core/lifts/` (one file per kind, found by itself), `core/lifts/_kit.py`, tests, `tasks/0899/REF-lifts.md`, **`tasks/0899/LIFTS-API.md`** (early on `main`, `[skip ci]`), `tasks/0899_page/a/`. No app code yet; shapes by `core/vehicles/kit.py` as it is on `main`, not changed
 
 1. **Look first:** two or three real ones per kind with the maker's sheet: size, load, height, stroke, posts, arms, drive. Numbers marked opened / from a search / estimate; links, no pictures in the repository, no make's badge or name.

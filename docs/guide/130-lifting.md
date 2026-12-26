@@ -108,6 +108,17 @@ charts are used, check the plan again. If the crane itself was made again (**Mak
 block or boom), the panel says "Remove the crane and place it again": until then Hook to here and the readout stop,
 because the crane in the project is still the old one.
 
+<a id="crane-road"></a>
+**Ready for the road.** At an all-terrain crane (AT-40 to AT-500, and one you made with Make a crane…) this button puts the legs in, the boom down on its
+rest and the hook up, and sets the crane on its own wheels: they roll and steer. Nothing has to be picked. Set the load down first, and
+stop a built animation. Then drive it in 4 Motion > [Vehicles on their wheels](#vehicles-on-wheels), by hand or along a path. There **Steering** says how:
+
+- **On the road**: the front axles steer (2 of the AT-40's three, 4 of the AT-500's eight), up to 85 km/h.
+- **On site**: every axle steers, for the tightest bend, up to 20 km/h – and the crane can **crab**: with the slider **Crab** all wheels turn the same way and it
+  goes slantwise without turning.
+
+These are usual values of cranes of this class, not a data sheet of yours.
+
 <a id="lifting-load"></a>
 ### Load: what is lifted, its mass
 
@@ -329,6 +340,23 @@ beside the first is drawn as a tandem lift; set it up with **Multi-crane lift…
 A set with a spreader and legs beside it (two paths to the hook) cannot be put on the load yet: the words say so.
 In the **Client view** the window is look-only: you can open it, look and close it; cards, clicks and Put on do
 nothing.
+
+<a id="lifting-heave-unit"></a>
+### Passive heave unit: a gas spring between the hook and the load
+
+In the Lifting gear window the gear strip has **Heave units** (sample sizes for up to 10 t, 30 t and 80 t; all made up,
+marked SAMPLE). Click the hook on the canvas, then a unit: it snaps in between the hook and everything below it, so the
+slings or the spreader hang from the unit. It is refused under a sling or a spreader, and there is one in a set.
+The unit is drawn as a cylinder with its rod and two gas bottles, with an eye at each end, as far out as the load pulls
+it (its gas charged for the load it carries, inside its load range).
+
+Select the unit to read its load range, stroke, mass, length with the rod in and out, its own period and where the rod
+stands. **Type own numbers…** takes a real unit's: smallest and largest load, mass, the two lengths, and either its own
+period or its gas volume and piston diameter. The words under the canvas say when the load is below or above the
+range, or the rod stands on an end.
+
+The unit's own mass is counted with the gear, on everything above it and on the crane. **On land it is only a heavy
+link:** how much it softens a ship's motion is not said here, and the plan's row *Heave unit* says *not checked*.
 
 <a id="lifting-wrap"></a>
 #### Slings round a part (choke, basket)
