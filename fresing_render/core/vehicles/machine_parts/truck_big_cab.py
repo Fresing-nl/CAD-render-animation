@@ -398,7 +398,7 @@ def cut_skin(name, mat, o, f, cuts, wall=None, door=None):
     -> the shell, the door."""
     V, T, N = shell_net(o, f)
     out = m3.Manifold(m3.Mesh64(np.concatenate([V, N], 1), T.astype(np.uint64))).as_original()
-    U, S, M = shell_net(o, f, -(wall or WALL), .55 if K.close() else .4, 4 if K.close() else 2)
+    U, S, M = shell_net(o, f, -(wall or WALL), .55 if K.close() else .8, 4)
     in_ = m3.Manifold(m3.Mesh64(np.concatenate([U, -M], 1), S.astype(np.uint64))).as_original()
     b = out - in_
     for c in cuts:
@@ -540,7 +540,7 @@ def shell_net(o: Cab, f: Sd, off=0.0, fine=1.0, k=None):
             q = q * q * (3 - 2 * q)
             x += .8 * (X[:, 0] - (x + rake * _from(zw, o.z0 + .30) * q - rear * _from(zw, o.z0 + .6) * (1 - q)))
         return np.stack([x, X[:, 1] * (H - side * _from(zw, o.z0 + .2)) / H, zw], 1)
-    k = k or int(round((8 if K.close() else 3) * fine))
+    k = k or int(round((8 if K.close() else 5) * fine))
     h = o.z1 - o.z0 - 2 * r
     wall = np.concatenate([np.arange(.10, .80 - r, .09 if K.close() else .22), np.linspace(.86 - r, h, 4 if K.close() else 2)[:-1]]) / h
     ws = np.concatenate([[0], 1 + np.arange(k + 1) / k, 2 + wall, 3 + np.arange(k + 1) / k, [5]])
