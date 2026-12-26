@@ -24,6 +24,7 @@ def shell(name, mat, pts, radii, half, e=.04, y=0.0, gaps=(), pockets=(), front=
     ``sides`` = on which sides gaps and pockets are."""
     P = np.asarray(pts, float)
     n, g = pick(9, 4, 1), pick(5, 2, 1)
+    radii = [max(r, e * 1.05) for r in (radii if np.ndim(radii) else [radii] * len(P))]        # a corner sharper than its rim makes the light jump
     out = []
     M = X.cushion(P, radii, SIDE, y - half, y + half, e if X.near() else 0, n, g)
     curve = X.Curve(P, radii, SIDE, y - half, y + half, e if X.near() else 1e-4)

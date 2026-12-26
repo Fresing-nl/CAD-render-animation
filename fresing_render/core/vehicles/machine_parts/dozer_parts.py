@@ -71,7 +71,7 @@ def body(q):
         xl, yl, zl = lift_at(v)
         for e in BOTH:
             for d in (.075, -.075) if near else ():
-                o = rounded([(xl - .16 * s, zl - .20 * s), (xl + .16 * s, zl - .20 * s), (xl + .06 * s, zl + .075 * s), (xl - .06 * s, zl + .075 * s)], .05 * s, pick(5, 2, 1))
+                o = rounded([(xl - .16 * s, zl - .20 * s), (xl + .16 * s, zl - .20 * s), (xl + .06 * s, zl + .075 * s), (xl - .06 * s, zl + .075 * s)], .05 * s, pick(5, 3, 1))
                 b.add(X.slab("CYLINDER BRACKET", "body", o, SIDE, *sorted((e * (yl + d * s - .012), e * (yl + d * s + .012))), 0))
             b.add(rbox("CYLINDER BRACKET", "body", (.14 * s, yl - h + .10 * s, .03 * s), (xl - .09 * s, e * (h + yl + .08 * s) / 2, zl - .20 * s), 0, 0), *(X.flat(X.pin("CYLINDER PIN", (xl, e * yl, zl), .105 * s, .030 * s, e, 90, side=(e,))) if near else ()))
         # ---- beside the cab: boxes over the tracks (battery left, tank right), their tops to walk on, arms to climb by

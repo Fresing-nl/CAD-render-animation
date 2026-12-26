@@ -1,0 +1,350 @@
+[
+ {
+  "id": "bulldozer",
+  "title": "Bulldozer",
+  "text": "8, 19 and 48 t. The blade lifts, turns and tilts on a frame inside the tracks; the 48 t pushes with arms outside them. Behind it a ripper, a winch or nothing.",
+  "links": [
+   [
+    "Komatsu D61, brochure",
+    "https://www.komatsu.com/content/dam/komatsu/websites/oceania/documents/brochures/dozers/d61i-24.pdf",
+    " – bulldozer, 19 t: our sizes"
+   ],
+   [
+    "Liebherr PR 736, data sheet",
+    "https://assets-cdn.liebherr.com/assets/api/a46facc6-1799-4235-8be2-cf0fc766e9e5/Original",
+    " – bulldozer, 19 t"
+   ]
+  ],
+  "shots": [
+   [
+    "dozer_corner",
+    "19 t, today's",
+    "bulldozer",
+    "19",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "dozer_rear",
+    "From behind, the ripper up",
+    "bulldozer",
+    "19",
+    "",
+    "rip=.48",
+    "rear",
+    ""
+   ],
+   [
+    "dozer_old",
+    "19 t of the eighties: open under a roof, winch behind",
+    "bulldozer",
+    "19",
+    "body=dozer_old,place=dozer_canopy,arm=dozer_push,extra=winch",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "dozer_old_rear",
+    "The old one from behind",
+    "bulldozer",
+    "19",
+    "body=dozer_old,place=dozer_canopy,arm=dozer_push,extra=winch",
+    "",
+    "rear",
+    ""
+   ],
+   [
+    "dozer_small",
+    "8 t",
+    "bulldozer",
+    "8",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "dozer_big",
+    "48 t: blade with wings on arms outside the tracks",
+    "bulldozer",
+    "48",
+    "arm=dozer_push",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "dozer_blade_up",
+    "Blade up and turned 24°",
+    "bulldozer",
+    "19",
+    "",
+    "raise=1,angle=24,tilt=5",
+    "corner",
+    ""
+   ],
+   [
+    "dozer_blade_down",
+    "Blade 0.58 m in the ground, turned the other way",
+    "bulldozer",
+    "19",
+    "",
+    "raise=-.58,angle=-24",
+    "side",
+    ""
+   ],
+   [
+    "dozer_blade_close",
+    "Its cylinders and hoses from above",
+    "bulldozer",
+    "19",
+    "",
+    "raise=1,angle=24",
+    "0,2.6,4.6 -.2,0,1 40 .7",
+    ""
+   ],
+   [
+    "dozer_push_close",
+    "The big one's arms and cylinders",
+    "bulldozer",
+    "48",
+    "arm=dozer_push",
+    "",
+    "1.0,5,3 1.0,0,1.2 40 .7",
+    ""
+   ],
+   [
+    "dozer_rip_close",
+    "The ripper",
+    "bulldozer",
+    "19",
+    "",
+    "rip=.48",
+    "-5.6,2.2,2.2 -3.9,0,1.1 40 .7",
+    ""
+   ],
+   [
+    "dozer_grey",
+    "Grey",
+    "bulldozer",
+    "19",
+    "",
+    "",
+    "corner",
+    "grey"
+   ],
+   [
+    "dozer_grey_rear",
+    "Grey, from behind",
+    "bulldozer",
+    "19",
+    "",
+    "",
+    "rear",
+    "grey"
+   ],
+   [
+    "dozer_near",
+    "19 t at Normal",
+    "bulldozer",
+    "19",
+    "",
+    "",
+    "corner",
+    "near"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "8 t",
+    "19 t",
+    "48 t"
+   ],
+   [
+    "Blade",
+    "2.72 × 0.93 m",
+    "3.25 × 1.20 m",
+    "4.30 × 1.72 m"
+   ],
+   [
+    "Blade up / into the ground",
+    "0.86 / 0.44 m",
+    "1.02 / 0.58 m",
+    "1.40 / 0.66 m"
+   ],
+   [
+    "Height",
+    "2.75 m",
+    "3.20 m",
+    "3.95 m"
+   ],
+   [
+    "Over the tracks",
+    "2.12 m",
+    "2.50 m",
+    "2.95 m"
+   ],
+   [
+    "Sizes from",
+    "estimate",
+    "maker's sheet",
+    "estimate"
+   ]
+  ]
+ },
+ {
+  "id": "paver",
+  "title": "Paver",
+  "text": "10 and 19 t on tracks. The hopper's sides fold up, the screed slides out from 2.55 to 5 m, the roof comes down for travel, both seats slide out so the driver sees along the side.",
+  "links": [
+   [
+    "Vögele Super 1800-3, brochure",
+    "https://www.wirtgen-group.com/binary/full/o5361v89_SUPER_18003_EN_2865467_mPW_0620.pdf",
+    " – paver, 19 t: our sizes"
+   ],
+   [
+    "Vögele Super 1100-3, brochure",
+    "https://www.wirtgen-group.com/binary/full/o15957v89_SUPER_11003_EN_2724392_mPW_0119.pdf",
+    " – paver, 10 t: our sizes"
+   ]
+  ],
+  "shots": [
+   [
+    "paver_corner",
+    "19 t, hopper folded, as it drives",
+    "paver",
+    "19",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "paver_rear",
+    "At work: screed down and slid out to 5 m",
+    "paver",
+    "19",
+    "",
+    "raise=0,wide=5,wings=0,seats=.4",
+    "rear",
+    ""
+   ],
+   [
+    "paver_work",
+    "At work from the front, hopper open",
+    "paver",
+    "19",
+    "",
+    "raise=0,wide=5,wings=0,seats=.4",
+    "corner",
+    ""
+   ],
+   [
+    "paver_small",
+    "10 t",
+    "paver",
+    "10",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "paver_low",
+    "Roof lowered for the trailer",
+    "paver",
+    "19",
+    "",
+    "roof=.7",
+    "side",
+    ""
+   ],
+   [
+    "paver_old",
+    "19 t of the nineties",
+    "paver",
+    "19",
+    "body=paver_old",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "paver_hopper",
+    "The hopper, its chains and push rollers",
+    "paver",
+    "19",
+    "",
+    "",
+    "3.2,2.2,2.4 .6,0,.9 40 .7",
+    ""
+   ],
+   [
+    "paver_screed",
+    "Augers, screed and its cylinders",
+    "paver",
+    "19",
+    "",
+    "raise=0,wide=4",
+    "-6,2.6,2.2 -3.9,.3,.6 40 .7",
+    ""
+   ],
+   [
+    "paver_grey",
+    "Grey",
+    "paver",
+    "19",
+    "",
+    "",
+    "corner",
+    "grey"
+   ],
+   [
+    "paver_near",
+    "At Normal",
+    "paver",
+    "19",
+    "",
+    "",
+    "rear",
+    "near"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "10 t",
+    "19 t"
+   ],
+   [
+    "Length with screed",
+    "4.90 m",
+    "6.18 m"
+   ],
+   [
+    "Width as it drives",
+    "1.85 m",
+    "2.55 m"
+   ],
+   [
+    "Hopper open",
+    "3.35 m",
+    "3.27 m"
+   ],
+   [
+    "Screed",
+    "1.85 – 3.40 m",
+    "2.55 – 5.00 m"
+   ],
+   [
+    "Roof up / down",
+    "3.50 / 2.91 m",
+    "3.86 / 3.14 m"
+   ]
+  ]
+ }
+]

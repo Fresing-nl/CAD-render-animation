@@ -34,7 +34,8 @@ def at_(v) -> dict:
     """Its places: s, the hopper's hinge (y, z), half its width as it drives, where the hood begins and ends."""
     n = dict(v.n)
     s = n["big"]
-    return {"s": s, "y": .30 * n["full"], "z": 2 * v.tyre_r + .085 * s, "half": n["full"] / 2, "x1": -.42 * s, "x0": v.rear + v.room[0], "open": n["hopper"] / 2, "wide": n["wide"], "full": n["full"]}
+    full = round(max(n["full"], v.width + .22 * s), 2)                # wider tracks: a wider machine
+    return {"s": s, "y": .30 * full, "z": 2 * v.tyre_r + .085 * s, "half": full / 2, "x1": -.42 * s, "x0": v.rear + v.room[0], "open": (n["hopper"] + full - n["full"]) / 2, "wide": round(n["wide"] + full - n["full"], 2), "full": full}
 
 
 def body(q):
@@ -93,7 +94,7 @@ def body(q):
         lo, up = zt + .15 * s, zf - .12 * s
         cover = lambda a, c: rounded([(a, lo), (c, lo), (c, up), (a, up)], .03, 3)                        # noqa: E731
         m = (xe + x0) / 2
-        b.add(*shell("SIDE PANEL", "body", o, [.05, .02, .02, .05, .10 * s], h, q.e * .7 * s, gaps=(cover(m + .03, x0 - .10 * s), cover(xe + .14 * s, m - .03)), pockets=((xe + .26 * s, m - .14 * s, lo + .08 * s, up - .08 * s, 4),)))
+        b.add(*shell("SIDE PANEL", "body", o, [.12 * s, .034, .034, .05, .16 * s], h, q.e * .7 * s, gaps=(cover(m + .03, x0 - .10 * s), cover(xe + .14 * s, m - .03)), pockets=((xe + .26 * s, m - .14 * s, lo + .08 * s, up - .08 * s, 4),)))
         b.add(*letters(f"FR {v.lifts:.0f}", .20 * s, (m + (x0 - .1 * s - m) / 2, h + .0008, (lo + up) / 2)), *letters(f"FR {v.lifts:.0f}", .20 * s, (m + (x0 - .1 * s - m) / 2, -h - .0008, (lo + up) / 2), (0, -1, 0)))
         # ---- behind: the augers that spread, their box in the middle, what holds them
         xa, za, R = v.rear - .30 * s, .30 * s, .17 * s
@@ -236,7 +237,7 @@ def seat(v):
 
 def hopper(v, base) -> Rig:
     """The hopper's two sides, the roof, the two seats: all that moves on the tractor."""
-    p, n = at_(v), dict(v.n)
+    p = at_(v)
     s, y, z = p["s"], p["y"], p["z"]
     x0, x1 = p["x1"] + .035 * s, v.nose - .16 * s
     rx0, rx1 = roof_x(v)
@@ -255,11 +256,13 @@ def hopper(v, base) -> Rig:
     xr, yf = .80 * s, hb + .10 * s
     rams = [Ram(f"wing_{t}", f"Hopper's cylinder, {t}", (base, (xr, q * yf, .30 * s)), (f"wing_{t}", (xr, q * (y + .42 * s), z + .035 * s)), .034 * s, (1, 0, 0)) for q, t in ((1, "left"), (-1, "right"))]
     puts += [Put("hopper_foot", {"r": round(.022 * s, 3), "wide": round(.10 * s, 3), "long": round(.09 * s, 3)}, base, (xr, q * yf, .30 * s), "arm", (1, q)) for q in BOTH]
-    return Rig([Move("wings", HOPPER[0].label, 0.0, 46.0, "°", 1.0, 46.0), Move("roof", HOPPER[1].label, 0.0, down, "m", .01), Move("seats", HOPPER[2].label, 0.0, .40, "m", .01)], nodes, puts, rams, [], None,
+    W = p["open"] - y - .10 * s                                       # its lower corner: folded, it must be no wider than the machine
+    fold = float(max(46, math.ceil(math.degrees(math.acos((p["half"] - y - .03) / math.hypot(W, .16 * s)) - math.atan2(.16 * s, W)))))
+    return Rig([Move("wings", HOPPER[0].label, 0.0, fold, "°", 1.0, fold), Move("roof", HOPPER[1].label, 0.0, down, "m", .01), Move("seats", HOPPER[2].label, 0.0, .40, "m", .01)], nodes, puts, rams, [], None,
                [(f"wing_{t}", (xm, q * (y + a), z + b)) for q, t in ((1, "left"), (-1, "right")) for xm in (x0, x1) for a, b in ((p["open"] - y, .55 * s), (p["open"] - y - .10 * s, .16 * s))])
 
 
-HOPPER = (Move("wings", "Hopper's sides folded in", 0.0, 46.0, "°", 1.0, 46.0), Move("roof", "Roof lowered", 0.0, .90, "m", .01), Move("seats", "Seats slid out", 0.0, .40, "m", .01))
+HOPPER = (Move("wings", "Hopper's sides folded in", 0.0, 70.0, "°", 1.0, 46.0), Move("roof", "Roof lowered", 0.0, .90, "m", .01), Move("seats", "Seats slid out", 0.0, .40, "m", .01))
 
 
 @drawn
@@ -309,7 +312,7 @@ def xs_(v) -> tuple:
 
 
 def screed(v, base) -> Rig:
-    p, n = at_(v), dict(v.n)
+    p = at_(v)
     s = p["s"]
     xh, _y, zh = v.arm
     a, b, c, d, H = xs_(v)
@@ -317,9 +320,9 @@ def screed(v, base) -> Rig:
     R = math.hypot(xm - xh, zh)
     a0 = math.atan2(-zh, -(xm - xh))
     lift = lambda p_, at: -math.degrees(math.asin((p_["raise"] - zh) / R) - a0)                              # noqa: E731
-    out_ = round((n["wide"] - n["full"]) / 2, 3)
+    out_ = round((p["wide"] - p["full"]) / 2, 3)
     nodes = [Node("screed", "Screed", base, (xh, 0, zh), "y", lift)]
-    nodes += [Node(f"screed_{t}", f"Screed slid out, {t}", "screed", (xh, 0, zh), "slide", lambda p_, at: (p_["wide"] - n["full"]) / 2, (0, float(q), 0)) for q, t in ((1, "left"), (-1, "right"))]
+    nodes += [Node(f"screed_{t}", f"Screed slid out, {t}", "screed", (xh, 0, zh), "slide", lambda p_, at: (p_["wide"] - p["full"]) / 2, (0, float(q), 0)) for q, t in ((1, "left"), (-1, "right"))]
     ya = arm_y(v)
     puts = [Put("screed_arm", {"sizes": (round(a - xh, 3), round(b - xh, 3), round(zh, 3)), "r": round(.05 * s, 3)}, "screed", (xh, q * ya, zh), "arm", (1, q)) for q in BOTH]
     puts.append(Put("screed_main", {"sizes": (round(a, 3), round(b, 3), round(c, 3), round(H, 3)), "r": round(s, 3), "drop": round(.62 * H, 3)}, "screed", (0, 0, 0), "tool"))
@@ -329,7 +332,7 @@ def screed(v, base) -> Rig:
     for q, t in ((1, "left"), (-1, "right")):
         x = guide_x(b, c, 0 if q > 0 else 1)
         rams.append(Ram(f"slide_{t}", f"Sliding cylinder, {t}", ("screed", (x, -q * .74 * H, .60 * s)), (f"screed_{t}", (x, q * (H - .06 * s), .60 * s)), .026 * s, (1, 0, 0)))
-    return Rig([Move("raise", MOVES[0].label, 0.0, round(.36 * s, 2), "m", .01, .20), Move("wide", MOVES[1].label, n["full"], n["wide"], "m", .01, n["full"])], nodes, puts, rams, [], ("screed", (xm, 0, 0)),
+    return Rig([Move("raise", MOVES[0].label, 0.0, round(.36 * s, 2), "m", .01, .20), Move("wide", MOVES[1].label, p["full"], p["wide"], "m", .01, p["full"])], nodes, puts, rams, [], ("screed", (xm, 0, 0)),
                [(f"screed_{t}", (x, q * H, .1)) for q, t in ((1, "left"), (-1, "right")) for x in (a, d)])
 
 
