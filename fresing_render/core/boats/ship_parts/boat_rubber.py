@@ -9,6 +9,7 @@ Metres; a boat is drawn once with her stern at the left, afloat at z = 0, and ``
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 
@@ -365,21 +366,43 @@ class Tubed(Lined):
     over = (0.0, 0.0)
 
     def __init__(self, plan, length, beam, depth, draught, wide, over):
-        k = beam / wide
-        super().__init__(plan, length - over[0] - over[1], plan.size[1] * k, depth, draught)
+        k, L = beam / wide, length - over[0] - over[1]
+        # ``Lined`` takes what she is shorter out of her middle fifth: more than she has there, and her lines fold over one another. A much shorter one is drawn smaller first.
+        q = min(1.0, L / (.93 * plan.size[0]))
+        self.q = 1.0
+        if q < 1:
+            plan = replace(plan, lines=tuple(replace(n, pts=tuple((x * q, y, z) for x, y, z in n.pts)) for n in plan.lines), main=tuple(x * q for x in plan.main),
+                           spots={n: tuple((x * q, *r) for x, *r in w) for n, w in (plan.spots or {}).items()})
+        super().__init__(plan, L, plan.size[1] * k, depth, draught)
+        self.q = q
         self.k, self.family, self.out, self.whole = k, "tube", over, beam
+
+    def X(self, x) -> float:
+        return self.plan.moved(x * self.q, self.length)
+
+    def areas(self) -> tuple:
+        a, b = (self.plan.moved(x, self.length) for x in self.plan.main)
+        return (Area("main", a, b, self.Z(self.plan.floor), min(self.edge(x) for x in np.linspace(a + .01, b - .01, 7))),)
 
     def side_wall(self, x):
         """Half the cockpit's breadth at x."""
         return max(.05, self.edge(x) - .13 * self.k)
 
+    def well(self, M, a, b, z, half=None, n=11):
+        """Her body with a well from ``a`` to ``b`` cut out of it down to ``z``, as wide as she is there, but never through her side."""
+        x = np.linspace(a, b, n)
+        y = E([max(.04, min(self.side_wall(q) if half is None else half, self.side(max(q, self.stern + .01), z) - .05)) for q in x])
+        return M - H.prism(np.concatenate([np.column_stack([x, y]), np.column_stack([x, -y])[::-1]]), z, 4)
+
     def spots(self, what, n) -> tuple:
+        q, self.q = self.q, 1.0                                       # (the plan's own places are drawn smaller already)
         got = super().spots(what, n)
+        self.q = q
         return tuple((x, 0.0, z, r, top) for x, _y, z, r, top in got[:1]) if what == "jet" and n == 1 else got
 
     def ring(self, P, n):
         """The tube's middle: a smooth line through ``P`` as drawn (one side, from the stern to the bow's middle)."""
-        Q = [(self.X(x), y * self.k, self.top(min(self.X(x), self.bow)) + (z - self.top0(min(x, self.plan.ends[1]))) * self.k) for x, y, z in P]
+        Q = [(self.X(x), y * self.k, self.top(min(self.X(x), self.bow)) + (z - self.top0(min(x * self.q, self.plan.ends[1]))) * self.k) for x, y, z in P]
         return fair([*Q, *[(x, -y, z) for x, y, z in Q[-2::-1]]], n)
 
 
@@ -396,15 +419,8 @@ WELL = (-3.45, 2.75)
 
 
 def _cut(f, M):
-    X = f.X
-    a, b = WELL
-    x = np.linspace(X(a), X(b), 15)
-    y = E([f.side_wall(q) for q in x])
-    M = M - H.prism(np.concatenate([np.column_stack([x, y]), np.column_stack([x, -y])[::-1]]), f.Z(FLOOR), 3)
-    c, d = X(b) - .02, X(3.72)
-    x = np.linspace(c, d, 8)
-    y = E([f.side_wall(q) for q in x])
-    return M - H.prism(np.concatenate([np.column_stack([x, y]), np.column_stack([x, -y])[::-1]]), f.Z(.47), 3)
+    X, (a, b) = f.X, WELL
+    return f.well(f.well(M, X(a), X(b), f.Z(FLOOR), n=15), X(b) - .02, X(3.72), f.Z(.47))
 
 
 PLAN = Plan(LINES, .42, cut=_cut, fine=(20, 48), main=(-3.40, 2.70), floor=FLOOR, spots={"engine": ((STERN + .02, .36, .52, .95, .42), (STERN + .02, -.36, .52, .95, .42)), "jet": ((STERN, .42, -.16, .15, .1), (STERN, -.42, -.16, .15, .1))})
@@ -687,7 +703,7 @@ def _arch(v):
     parts, moves, lamps = [], {}, []
     y, z = v.wide / 2, 1.92
     parts += [pipe("ARCH", "alu", [(.28, -y, .02), (.02, -y + .05, z - .30), (-.10, -y + .26, z), (-.10, y - .26, z), (.02, y - .05, z - .30), (.28, y, .02)], .034, soft=.24)]
-    parts += [pipe("ARCH", "alu", [(-.42, -y, .02), (-.12, -y + .07, z - .42)], .026, soft=0), pipe("ARCH", "alu", [(-.42, y, .02), (-.12, y - .07, z - .42)], .026, soft=0), pipe("ARCH BAR", "alu", [(-.02, -y + .06, z - .52), (-.02, y - .06, z - .52)], .022)]
+    parts += [pipe("ARCH", "alu", [(-.42, -y, .02), (.05, -y + .045, z - .44)], .026, soft=0), pipe("ARCH", "alu", [(-.42, y, .02), (.05, y - .045, z - .44)], .026, soft=0), pipe("ARCH BAR", "alu", [(-.02, -y + .06, z - .52), (-.02, y - .06, z - .52)], .022)]
     parts += [box("ARCH FOOT", "alu", (.14, .10, .014), (x, s * y, .007), .003) for x in (.28, -.42) for s in (1, -1)]
     parts += [box("RADAR SHELF", "alu", (.40, .44, .016), (-.12, 0, z + .042), .004), box("RADAR SHELF", "alu", (.30, .05, .06), (-.12, 0, z + .01), .004)] + dome((-.12, 0, z + .05), .235, .235)
     parts += [pipe("MAST", "alu", [(-.24, 0, z + .04), (-.32, 0, z + .70)], .016)]
@@ -765,13 +781,9 @@ R_RING = ((-3.50, 1.17, .62), (-1.2, 1.215, .62), (.8, 1.185, .66), (2.0, 1.03, 
 
 
 def _cut_rescue(f, M):
+    """The cockpit, and the engine's box aft of it, open to the stern."""
     X, (a, b) = f.X, R_WELL
-    x = np.linspace(X(a), X(b), 11)
-    y = E([f.side_wall(q) for q in x])
-    M = M - H.prism(np.concatenate([np.column_stack([x, y]), np.column_stack([x, -y])[::-1]]), f.Z(R_FLOOR), 3)
-    x = np.linspace(f.stern - 1, X(a) + .02, 5)                                                         # the engine's box aft, open to the stern
-    y = E([f.side_wall(max(q, f.stern)) for q in x])
-    return M - H.prism(np.concatenate([np.column_stack([x, y]), np.column_stack([x, -y])[::-1]]), f.Z(R_AFT), 3)
+    return f.well(f.well(M, X(a), X(b), f.Z(R_FLOOR)), f.stern - 1, X(a) + .02, f.Z(R_AFT))
 
 
 R_PLAN = Plan(R_LINES, .74, cut=_cut_rescue, fine=(20, 44), main=(-2.36, .98), floor=R_FLOOR, spots={"engine": ((-3.46, .36, .64, .95, .54), (-3.46, -.36, .64, .95, .54)), "jet": ((-3.48, .40, -.15, .15, .1), (-3.48, -.40, -.15, .15, .1))})
@@ -922,9 +934,9 @@ def _frame(v):
     parts, lamps = [], []
     y, z = v.wide / 2, 1.62
     for s in (1, -1):
-        parts += [pipe("FRAME LEG", "tube", [(.40, s * y, 0), (.02, s * (y - .06), z - .22), (-.10, s * (y - .16), z)], .038, soft=.16), pipe("FRAME LEG", "tube", [(-.40, s * y, 0), (-.16, s * (y - .07), z - .34), (-.12, s * (y - .16), z)], .032, soft=.12),
+        parts += [pipe("FRAME LEG", "tube", [(.33, s * y, 0), (.02, s * (y - .06), z - .22), (-.10, s * (y - .16), z)], .038, soft=.16), pipe("FRAME LEG", "tube", [(-.33, s * y, 0), (-.16, s * (y - .07), z - .34), (-.12, s * (y - .16), z)], .032, soft=.12),
                   pipe("FRAME BAR", "tube", [(.17, s * (y - .035), z * .55), (-.27, s * (y - .035), z * .55)], .020)]
-        parts += [box("FRAME FOOT", "tube", (.15, .11, .014), (x, s * y, .007), .003) for x in (.40, -.40)]
+        parts += [box("FRAME FOOT", "tube", (.14, .11, .014), (x, s * y, .007), .003) for x in (.33, -.33)]
     parts += [pipe("FRAME BAR", "tube", [(-.10, -y + .15, z), (-.10, y - .15, z)], .034), pipe("FRAME BAR", "tube", [(-.02, -y + .06, z - .34), (-.02, y - .06, z - .34)], .022)]
     w = y - .10
     if v.upright == "box":
@@ -955,7 +967,7 @@ MODULES = (
           roof=lambda v: (0.0, 0.0, 0.0, 1.65), eye=lambda v: (-.4 - (.70 - .95 * v.seats) / 2, 1.45), mass=lambda v: .20 + .05 * v.seats + (.17 * v.seats if v.people != "none" else 0), high=lambda v: .65,
           fields=(Number("seats", "Rows of seats", 1, 3, 1, "", True, "House"), PEOPLE("House")), auto={"seats": lambda f: max(1, min(3, int((f["length"] - 5.02) / .95)))}),
     Thing("rescue_frame", "Frame aft that turns her upright", _frame, where="aft", ships=SHIPS, weight=0, fields=(Number("wide", "Breadth", 1.2, 2.6, .02, "m", True, "Ends"), pick("upright", "What turns her upright", (("box", "A box of foam"), ("bag", "A bag that blows up")), "Ends")),
-          auto={"wide": lambda f: min(2.6, max(1.2, f["wide"] - .16))}, mass=.09, size=lambda v: (.98, v.wide + .1, 3.7), rooms=lambda v: ((-.46, .46, -v.wide / 2 - .05, v.wide / 2 + .05, 0, 1.5), (-.58, .40, -v.wide / 2, v.wide / 2, 1.5, 3.7))),
+          auto={"wide": lambda f: min(2.6, max(1.2, f["wide"] - .16))}, mass=.09, size=lambda v: (.98, v.wide + .1, 3.7), rooms=lambda v: ((-.40, .40, -v.wide / 2 - .05, v.wide / 2 + .05, 0, 1.5), (-.58, .40, -v.wide / 2, v.wide / 2, 1.5, 3.7))),
     Hull("rib_open", "Rubber boat with an open cockpit", _rib, form=_form, family="tube", ships=SHIPS, weight=0, asks=("length", "beam", "depth", "draught", "name", "port", "busy"), size=lambda v: (v.length, v.beam, v.depth), extent=_rib_extent, distant=_rib_far,
          fields=(TUBE, PEOPLE("Hull"))),
     House("rib_console_seats", "Console with a screen and seats astride", _console, ships=SHIPS, weight=0, share=0, places=("middle",), size=lambda v: (_long(v)[1] - _long(v)[0], 1.30, 3.3 if v.cover == "top" else 1.8), rooms=_console_rooms,
