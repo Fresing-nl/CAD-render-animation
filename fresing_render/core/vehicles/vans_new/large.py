@@ -630,8 +630,12 @@ def strip_line(wb, rear, z0=.418, z1=.650):
     return tuple(about(SPOT["strips"], up(max(c.simplify(.002).to_polygons(), key=len)), "side"))
 
 
+SIDE_BOW = ((-2.75, -.054), (-2.5, -.040), (-2.3, -.014), (-1.7, 0), (-1.25, 0), (-1.2, -.007), (1.1, -.007), (1.27, .002), (1.42, .006))          # the side beside its middle; the last metre draws in towards the rear
+
+
 def _strips(v):
-    return {"outline": strip_line(v.wheelbase, v.rear)}
+    longer = round(v.rear + 4.966, 4)
+    return {"outline": strip_line(v.wheelbase, v.rear), "bow": tuple((round(x + longer, 4) if x < -1.5 else x, y) for x, y in SIDE_BOW)}
 
 
 def _steps(v):
@@ -666,7 +670,7 @@ SLOTS = (
     Slot("handles", SPOT["handles"], corners(-.17, -.095, .17, .095), look="side", drawn=("DOOR HANDLE@side", "DOOR LOCK@side"), pair=True, open=False, room=(.05, .09), tags=TAGS, sized=_handles, lean=((-.095, -.025), (-.03, 0), (.06, 0), (.095, -.004))),
     Slot("steps", SPOT["steps"], corners(-1.2, -.075, 1.2, .075), look="side", pair=True, open=False, room=(.35, .20), tags=TAGS, only=SHUT, sized=_steps, label="Side step", lean=((-.075, -.010), (0, 0), (.075, .010))),
     Slot("strips", SPOT["strips"], strip_line(3.640, -4.966), look="side", drawn=("DOOR GUARD", "WING GUARD", "SLIDE GUARD", "SIDE GUARD", "SIDE MARKER"), pair=True, room=(.08, .05), tags=TAGS, only=SHUT, sized=_strips,
-         bow=((-2.75, -.054), (-2.5, -.040), (-2.3, -.014), (-1.7, 0), (-1.25, 0), (-1.2, -.007), (1.1, -.007), (1.27, .002), (1.42, .006))),
+         bow=SIDE_BOW),
     Slot("arches", SPOT["arches"], arch_edge(-.012, .046), look="side", pair=True, open=False, room=(.012, .07), tags=TAGS, only=SHUT, sized=lambda v: {"also": (Also((-v.wheelbase, .986, .406)),)}),
     Slot("railcover", SPOT["railcover"], corners(-.75, -.035, .744, .035), look="side", drawn=("DOOR RAIL",), pair="right", room=(.07, .05), tags=TAGS, only={"form": ALL, "side_door": ("right", "both")}, sized=_rail,
          bow=((-.75, -.036), (-.5, -.021), (-.3, -.012), (.3, .005), (.744, .007))),

@@ -26,7 +26,7 @@ def shape(sp, slot, level="near"):
     """One part's own drawing."""
     from fresing_render.core.vehicles.modular import Piece, model_of
     f = lay(sp).parts.fits[slot]
-    return model_of(Piece(f.part, f.v, (0, 0, 0), kind="part"), level, False, VF.FRAME.budget if hasattr(VF.FRAME, "budget") else VF.BUDGET)
+    return model_of(Piece(f.part, f.v, (0, 0, 0), kind="part"), level, False, VF.BUDGET)
 
 
 def test_what_the_large_van_offers():
@@ -122,3 +122,18 @@ def test_twelve_fronts_go_together():
         sp, said = V.change_said(spec_of("large", size), **picks)
         assert not said and lay(sp).clashes == [] and V.problems(sp) == [], (name, said)
         assert all(sp[k] == v for k, v in picks.items()), name
+
+
+@pytest.mark.parametrize("ch", (dict(length="l4"), dict(length="l5"), dict(length="l4", form="crew"), dict(length="l5", drive="four")), ids=lambda c: " ".join(c.values()))
+def test_a_longer_van_takes_every_part_too(ch):
+    """The side draws in over its last metre, wherever the rear end is."""
+    sp, n = new(**ch), 0
+    for slot in ("strips", "steps", "arches", "railcover", "rearbumper", "taillamps", "plateholder"):
+        for p in sorted(LARGE[slot]):
+            if V.why_not(sp, slot, p):
+                continue
+            a = lay(new(**ch, **{slot: p}))
+            f = a.parts.fits[slot]
+            assert SL.check_part(f.part, f.slot, f.v, VF.BUDGET, rear=getattr(a, "rear", None)) == [], (slot, p)
+            n += 1
+    assert n >= 14

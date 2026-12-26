@@ -101,8 +101,10 @@ def strip(v):
     row = [("dipped.L", "dipped", .845, .985), ("main.L", "main", .765, .978), ("main_2.L", "main", .685, .970)]
     shell(d, [rounded([(.645, .930), (.885, .944), (.885, 1.034), (.645, 1.014)], .012, 3)])
     cubes(d, row)
-    # one unbroken guide of light: down beside the grille, along the lower edge, round the corner and back along the side
-    ribbon(d, "drl.L", "daytime", through([(.628, 1.022), (.622, .960), (.622, .892), (.640, .876), (.70, .877), (.80, .884), (.880, .894)], .02), .013, .010, "white_lamp")
+    # one unbroken guide of light by day: down beside the grille, along the lower edge, round the corner and back along the side
+    ribbon(d, "drl.L", "daytime", through([(.628, 1.022), (.622, .960), (.622, .892), (.640, .876), (.70, .877), (.80, .884), (.880, .894)], .02), .012, .010, "white_lamp")
+    # beside it the finer line that stays on when the headlamps burn
+    ribbon(d, "position_front.L", "front_position", through([(.639, 1.022), (.633, .962), (.633, .904), (.646, .888), (.70, .888), (.80, .895), (.880, .905)], .015), .008, .010, "white_lamp", tag="POSITION LAMP", frame="")
     x0 = float(d.at(.880, .894)[0][0]) - .006                                                # where the front's line ends, the side's goes on
     side = [(x, .8955 + (x0 - x) * .26) for x in np.linspace(x0, .450, 10)]
     ribbon(d, "position.L", "front_position", side, .013, .010, "white_lamp", tag="POSITION LAMP", look="side")

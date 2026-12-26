@@ -95,7 +95,7 @@ def read(text):
     if "RAL" in words:
         i = words.index("RAL")
         words[i:i + 2] = [f"RAL {words[i + 1]}"]
-    light = {w for w in words if w in ("dusk", "grey", "near", "light", "whole") or w.startswith("RAL")}
+    light = {w for w in words if w in ("dusk", "all", "grey", "near", "light", "whole") or w.startswith("RAL")}
     return name.strip(), picks, size, [w for w in words if w not in light], light
 
 
@@ -112,6 +112,8 @@ def main(argv=None):
     import bpy  # noqa: F401  (first: it brings mathutils)
     from tools import van_sheet as VS
     kept_type(a.keep)
+    from fresing_render.core import lamps as CL
+    CL.STATES.setdefault("ALL", ("Driving, fog lamps on", "", {**CL.STATES["DRIVING"][2], "fogf": CL.STATES["DRIVING"][2]["low"]}))              # for the pictures only
     from tools.van_parts_page import wanted
     for text in a.what or wanted():
         if not a.what:
@@ -131,7 +133,7 @@ def main(argv=None):
         colour = next((q for q in light if q.startswith("RAL")), a.colour)
         made, VS.made = VS.made, lambda *_a, **_k: m
         try:
-            VS.put(scene, "large", size, level, colour, "DRIVING" if "dusk" in light else "OFF", grey="grey" in light)
+            VS.put(scene, "large", size, level, colour, "ALL" if "all" in light else "DRIVING" if "dusk" in light else "OFF", grey="grey" in light)
         finally:
             VS.made = made
         for place in places:

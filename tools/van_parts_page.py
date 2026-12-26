@@ -54,6 +54,7 @@ def wanted():
         out += [f"{i}_{o}: {i}={o} @ {PLACES[i][0]}" if o not in ("standard", "none") else f"{i}_{o}: @ {PLACES[i][0]}" for o, _n in got]
         if i in ("headlamps", "taillamps"):
             out += [f"{i}_{o}_dusk: {i}={o} @ {'face' if i == 'headlamps' else 'taillamp'} dusk" if o != "standard" else f"{i}_{o}_dusk: @ {'face' if i == 'headlamps' else 'taillamp'} dusk" for o, _n in got]
+    out += [f"foglamps_{o}_dusk: " + (f"foglamps={o} " if o != "standard" else "") + "@ fogs dusk all" for o, _n in options()["foglamps"][1] if o != "fog_blank"]
     for n, (_name, colour, size, picks) in enumerate(FRONTS, 1):
         what = ", ".join(([size] if size else []) + [f"{k}={v}" for k, v in picks.items()])
         out += [f"front_{n}: {what} @ cab {colour}", f"front_{n}_dusk: {what} @ cab dusk {colour}"]
@@ -75,6 +76,7 @@ def content():
         out.append((i, label, PLACES[i][2], [(f"{i}_{o}", n) for o, n in opts], "three" if len(opts) != 2 else "two"))
     for i, title in (("headlamps", "Headlamps at dusk, driving"), ("taillamps", "Rear lamps at dusk, driving")):
         out.append((i + "_dusk", title, "", [(f"{i}_{o}_dusk", n) for o, n in got[i][1]], "two"))
+    out.append(("fog_dusk", "Fog lamps at dusk, every lamp on", "", [(f"foglamps_{o}_dusk", n) for o, n in got["foglamps"][1] if o != "fog_blank"], "three"))
     names = dict((o, n) for _l, opts in got.values() for o, n in opts)
     said = lambda picks: "; ".join(names[v].lower() for v in picks.values()) or "nothing chosen"                      # noqa: E731
     out.append(("fronts", "Twelve fronts that go together", "Each is only a set of the choices above, with a colour.", [(f"front_{n}", f"{n}. {name}: {said(p)}") for n, (name, _c, _s, p) in enumerate(FRONTS, 1)], "three"))
