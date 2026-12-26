@@ -227,7 +227,7 @@ def yard_axles(v):
                 a = np.linspace(-l_, l_, pick(11, 5, 3))
                 P = [(x + e, y, .165 - .013 * k + .055 * (e / L) ** 2) for e in a]
                 out.append(X.bar("LEAF SPRING", "castiron", P, [(-.0058, -.038), (.0058, -.038), (.0058, .038), (-.0058, .038)], (0, 0, 1.0), angle=30) if X.near() else plain("LEAF SPRING", "castiron", P, .018, 4, flat=3.0))
-            out.append(rbox("SPRING SEAT", "castiron", (.16, .11, .05), (x, y, .083), .006 if K.close() else 0, 1))
+            out.append(rbox("SPRING SEAT", "castiron", (.16, .11, (zs := .160 - .013 * (pick(5, 2, 1) - 1)) - .058), (x, y, (zs + .058) / 2), .006 if K.close() else 0, 1))
             if K.close():
                 for e in BOTH:
                     out.append(tube("SPRING BOW", "zinc", K.through([(x + e * .06, y - .050, -.10), (x + e * .06, y - .050, .165), (x + e * .06, y, .182), (x + e * .06, y + .050, .165), (x + e * .06, y + .050, -.10)], .03), .009, 6))
@@ -252,6 +252,8 @@ def yard_wheel(v):
     out = [p.moved(t=(0, d, 0)) for p in [*[truck_tyre(R, W, q, lugs=False)], *rim] for p in (p if isinstance(p, list) else [p])]
     out += [p.moved(t=(0, -d, 0)) for p in truck_tyre(R, W, q, True)]
     b = W / 2 * .82
+    if not K.close():
+        out.append(X.turned("RIM", mat, [(q - .036, -b), (q + .008, -b), (q + .008, b - .01), (q - .036, b - .01)], 12).moved(t=(0, d, 0)))
     out.append(X.turned("HUB", "castiron", [(0, -d), (.105, -d), (.105, d - .03), (0, d - .03)], pick(18, 9, 5)))
     out.append(X.turned("RIM", mat, [(q - .036, -b), (q + .008, -b), (q + .008, 2 * d - b + .004), (q - .030, 2 * d - b + .004)], pick(26, 12, 7)).moved(t=(0, -d, 0)))
     return out
