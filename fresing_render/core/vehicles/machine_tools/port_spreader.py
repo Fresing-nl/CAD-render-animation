@@ -58,7 +58,7 @@ def d_middle(v):
             b.add(X.slab("TUBE HOLDER", G, o, SIDE, s * 1.86 - .035, s * 1.86 + .035, pick(.006, 0, 0), seg=1), *few(X.turned("TUBE CAP", G, [(0, -.01), (.085, -.01), (.085, .01), (0, .01)], 28).moved(t=(q * RUN, s * 1.905, -TUBE))))
     b.add(*(tube("SHIFT TUBE", "worn", [(q * RUN, -1.86, -TUBE), (q * RUN, 1.86, -TUBE)], .075, pick(24, 10, 6)) for q in BOTH))
     # the shifting cylinder's other end, the box with valves, the cylinders that push the ends out, a lamp in each corner
-    b.add(rbox("CYLINDER FOOT", G, (.05, .10, .30), (0, 1.62, -.70), .006, 1), rbox("VALVE BOX", "blackpaint", (.62, .55, .20), (0, -1.45, z1 + .10), .02 if K.close() else 0, 2), rbox("CONTROL BOX", "white", (.30, .50, .18), (-.18, 2.10, z1 + .10), .015 if K.close() else 0, 2))
+    b.add(rbox("CYLINDER FOOT", G, (.05, .10, .30), (0, 1.62, -.70), .006, 1), rbox("VALVE BOX", "blackpaint", (.62, .55, .20), (0, -1.45, z1 + .10), .02 if K.close() else 0, 4), rbox("CONTROL BOX", "white", (.30, .50, .18), (-.18, 2.10, z1 + .10), .015 if K.close() else 0, 4))
     for q in BOTH:
         y0 = q * .35
         b.add(tube("PUSH CYLINDER", "blackpaint", [(q * (h + .085), y0 - q * .1, z1 - .16), (q * (h + .085), q * 2.32, z1 - .16)], .055, pick(20, 9, 5)), rbox("CYLINDER BRACKET", G, (.10, .10, .16), (q * (h + .05), y0, z1 - .16), .006 if K.close() else 0, 1), rbox("CYLINDER BRACKET", G, (.10, .05, .16), (q * (h + .05), q * 2.18, z1 - .16), .006 if K.close() else 0, 1))
@@ -93,7 +93,7 @@ def d_end(v):
         b.add(*X.stripes("STRIPES", pane if q < 0 else pane[::-1], out_, .10 if red else .12, q * 1.0, ("gasred", "white") if red else ("ink", "signal")))
     for q in BOTH:
         x = q * ACROSS / 2
-        b.add(rbox("LOCK HOUSING", G, (.25, .27, .16), (x, 0, -t + .07), .012 if K.close() else 0, 2))
+        b.add(rbox("LOCK HOUSING", G, (.25, .27, .16), (x, 0, -t + .07), .012 if K.close() else 0, 4))
         if near:
             b.add(rbox("LOCK SHOE", "castiron", (.17, .16, .05), (x, 0, -TOP_ + .030), .008 if K.close() else 0, 1), X.turned("LOCK MOTOR", "blackpaint", [(0, 0), (.06, 0), (.06, .13), (.03, .15), (0, .15)], pick(20, 8, 5)).moved(np.array([[1.0, 0, 0], [0, 0, 1], [0, 1, 0]]), (x, -.24, -t + .02)) if K.close() else rbox("LOCK MOTOR", "blackpaint", (.10, .10, .14), (x, -.20, -t + .09), 0, 0))
             b.add(X.slab("GUIDE FLAP", G, rounded([(-.02, -TOP_ - .24), (.05, -TOP_ - .24), (.10, -t), (.10, -t + .20), (-.10, -t + .20), (-.10, -t)], .02, pick(3, 1, 1)), FRONT, x + q * .150 - .009, x + q * .150 + .009, pick(.003, 0, 0), seg=1).moved(t=(0, .02, 0)))
@@ -117,7 +117,7 @@ def d_lock(v):
     """A twist lock, drawn open: its nose along the hole."""
     b = Bench(v)
     b.add(tube("TWIST LOCK", "forged", [(0, 0, .06), (0, 0, -.045)], .026, pick(16, 7, 4)))
-    b.add(X.slab("TWIST LOCK", "forged", rounded([(-.030, -.052), (.030, -.052), (.030, .052), (-.030, .052)], .022, pick(5, 2, 1)), TOP, -.095, -.045, pick(.016, 0, 0), seg=2))
+    b.add(X.slab("TWIST LOCK", "forged", rounded([(-.030, -.052), (.030, -.052), (.030, .052), (-.030, .052)], .022, pick(7, 2, 1)), TOP, -.095, -.045, pick(.016, 0, 0), seg=4))
     return b.done()
 
 

@@ -48,7 +48,7 @@ def tyre(R, w, q, style="block") -> list:
     return ps
 
 
-def rim(R, w, q, nuts=16, mat="rim_satin", drum="greypaint", hub=.34) -> list:
+def rim(R, w, q, nuts=16, mat="rim", drum="greypaint", hub=.34) -> list:
     """Seen from outside: the flange, the loose ring that locks it, the base running in to the disc, its nuts, the hub's gear case with its cover."""
     b = w / 2
     n = pick(44, 18, 9)
@@ -74,7 +74,7 @@ def rim(R, w, q, nuts=16, mat="rim_satin", drum="greypaint", hub=.34) -> list:
     return out
 
 
-def wheel(style, nuts=16, mat="rim_satin", drum="greypaint"):
+def wheel(style, nuts=16, mat="rim", drum="greypaint"):
     @drawn
     def make(v):
         R, w = v.tyre_r, v.tyre_w
@@ -125,12 +125,14 @@ def inner(v):
     """The tyre behind the front one: its rim's bare base, its walls."""
     R, w = v.tyre_r, v.tyre_w
     q = rim_of(R)
-    return [tyre(R, w, q, "block"), X.turned("RIM", "rim_satin", [(q - .03, -.78 * w / 2), (q, -.78 * w / 2), (q, .78 * w / 2), (q - .03, .78 * w / 2)], pick(36, 14, 8))]
+    if not X.near():                                                  # far away: a dark drum
+        return [X.turned("TYRE", "rubber", [(0, -w / 2), (R, -w / 2), (R, w / 2), (0, w / 2)], 14)]
+    return [tyre(R, w, q, "block"), X.turned("RIM", "rim", [(q - .03, -.78 * w / 2), (q, -.78 * w / 2), (q, .78 * w / 2), (q - .03, .78 * w / 2)], pick(36, 14, 8))]
 
 
 ANGLE = {"rear": 55.0}
 MODULES = (
-    Shape("port_wheel", "Wheel with wide blocks", wheel("block", 20, "wheelpaint", "greypaint"), asks=WASKS), Shape("port_wheel_old", "Wheel with wide blocks, bright rim", wheel("block", 16, "rim_satin", "body"), asks=WASKS),
+    Shape("port_wheel", "Wheel with wide blocks", wheel("block", 20, "wheelpaint", "greypaint"), asks=WASKS), Shape("port_wheel_old", "Wheel with wide blocks, bright rim", wheel("block", 16, "rim", "body"), asks=WASKS),
     Shape("port_inner", "Inner tyre", inner, asks=("tyre_r", "tyre_w", "tyre")), Shape("port_axle", "Axle", axle, asks=("track", "r", "driven", "steered", "wide")),
     Run("port_twin", "Six: two beside each other in front", None, weight=5, asks=(*ROWS, "n"), wheels=twin, steers=("rear",), angle=ANGLE, shapes={"wheel": "port_wheel", "tyre": "port_inner", "axle": "port_axle"}),
     Run("port_twin_old", "Six, bright rims", None, weight=1, asks=(*ROWS, "n"), wheels=twin, steers=("rear",), angle=ANGLE, shapes={"wheel": "port_wheel_old", "tyre": "port_inner", "axle": "port_axle"}))
