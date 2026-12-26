@@ -50,14 +50,14 @@ parts = [
     part(5, "New, used, old", "Each of the three in the app's three ages. How bright the rail is and how much dirt and weeds there are can also be set by themselves.",
          f'<div class="three">{ages}</div>'),
     part(6, "From far away", "Five kilometres of double track with a yard, drawn from the same settings.",
-         two(pic("far_air", "From 90 m up"), pic("far_high", "From 700 m up"))),
+         two(pic("far_air", "From 45 m up"), pic("far_high", "From 330 m up"))),
     part(7, "All other kinds of track", f"The same drawing for all {len(RT.TYPES)} kinds in the list.", f'<div class="all">{kinds}</div>'),
 ]
 NUMBERS = """<section><h2>What it costs</h2><p>Measured on the 4-core test machine without a graphics card, beside a project of 25,000 parts.</p>
 <table><tr><th></th><th class="n">no track</th><th class="n">1 km</th><th class="n">25 km</th></tr>
 %ROWS%</table>
 <p>On your PC with its graphics card these times will be shorter; that is an expectation, not a measurement.</p></section>
-<section><h2>Not there yet</h2><ul><li>Turnouts show only their long sleepers: task 0904d.</li><li>There is no button in the app yet: task 0904c.</li>
+<section><h2>Not there yet</h2><ul><li>In a turnout only the long sleepers are right; the rails still run through each other: task 0904d.</li><li>There is no button in the app yet: task 0904c.</li>
 <li>Sizes marked as estimates in 0904p's list are still estimates. The pictures were not laid beside photos of real track; please judge them by eye.</li></ul></section>"""
 rows = (HERE / "numbers.txt").read_text("utf-8").strip().splitlines()
 NUMBERS = NUMBERS.replace("%ROWS%", "\n".join("<tr>" + "".join(f'<td{" class=n" if i else ""}>{e(c.strip())}</td>' for i, c in enumerate(r.split("|"))) + "</tr>" for r in rows))
