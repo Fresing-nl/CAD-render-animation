@@ -147,8 +147,8 @@ def tail(m, v):
     if m.near:
         for s in L.BOTH:
             b = less(b, ext(rect(s * (W - .21) - .125, zl - .055, s * (W - .21) + .125, zl + .055, .02, 4), FRONT, X - 1, X + .085, .008), .010)
-        b = less(b, ext(rect(-.11, z0 + .10, .11, z0 + .34, .03, 4), FRONT, X - 1, X + .12, .01), .014)
-        b = less(b, rod((X + .06, 0, z0), (X + .06, 0, z0 + .42), .017), .003)
+        b = less(b, ext(rect(-.11, z0 + .10, .11, z0 + .34, .03, 4), FRONT, X - 1, X + .17, .01), .014)
+        b = less(b, rod((X + .105, 0, z0 - .1), (X + .105, 0, z0 + .42), .017), .003)
     m.add(cast("COUNTERWEIGHT", "body", b, .009, even=1) if m.near else cast("COUNTERWEIGHT", "body", b, .03))
     m.box(X, xb, W, z0, z1)
     if m.light:
@@ -158,7 +158,7 @@ def tail(m, v):
         if m.near:
             stripes(m, b, W * .30, W - .38, zl - .035, s, .070)
         eye(m, xb - .10, s * (c - .02), z1 - .010, .9, b)
-    m.add(turned("TOW PIN", "zinc", [(0, 0), (.0155, 0), (.0155, .34), (0, .34)], 18).moved(L.UP, (X + .06, 0, z0 + .06)), tube("TOW PIN GRIP", "zinc", L.bent([(X + .06, -.03, z0 + .398), (X + .06, -.03, z0 + .45), (X + .06, .03, z0 + .45), (X + .06, .03, z0 + .398)], .02, 4), .006, 8))
+    m.add(turned("TOW PIN", "zinc", [(0, 0), (.0155, 0), (.0155, .30), (0, .30)], 18).moved(L.UP, (X + .105, 0, z0 + .10)), tube("TOW PIN GRIP", "zinc", L.bent([(X + .105, -.03, z0 + .398), (X + .105, -.03, z0 + .45), (X + .105, .03, z0 + .45), (X + .105, .03, z0 + .398)], .02, 4), .006, 8))
 
 
 @drawn("drive")

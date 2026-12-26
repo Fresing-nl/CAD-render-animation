@@ -105,7 +105,7 @@ def big(m, v, twin):
         H.light_wheel(m, R, w, q, -b * .25 if v.driven and twin else b * .45, "rim")
         return
     k = R / .56
-    m.add(K.tyre(R, w, q + .006, [(LUG, .1), (across(LUG), .1)], int(round(20 + 4 * min(k, 1.5))), deep=.030 * k, crown=.030, text="" if not m.close else "HEAVY DUTY   %d.00-%d" % (round(w * 39.4), round(q * 78.7)), n=48 if m.close else 30 if m.near else 11, bulge=.012))
+    m.add(rubber(R, w, q + .006, [(LUG, .1), (across(LUG), .1)], int(round(20 + 4 * min(k, 1.5))), deep=.030 * k, crown=.030, text="" if not m.close else "HEAVY DUTY   %d.00-%d" % (round(w * 39.4), round(q * 78.7)), n=48 if m.close else 30 if m.near else 11, bulge=.012))
     if v.driven:
         dish, hub, end = (-b * .30 if twin else b * .10), .275 * R, (b * .45 if twin else b * .62)
         rim(m, q, b, b * .05 if twin else b * .30, dish)
@@ -136,6 +136,23 @@ def afar(m, v):
         m.boxes.append(((1.80 * R, v.tyre_w - .01, .80 * R), (0, 0, 0)))
 
 
+def rubber(R, w, rim, blocks, count, deep, crown, n, bulge, text=""):
+    """``machine_kit.tyre``; from some way off its own plain form – few rings, plain lugs –, nothing thinned by a share: that tears a tyre's flat side."""
+    if K.close():
+        return K.tyre(R, w, rim, blocks, count, deep=deep, crown=crown, n=n, bulge=bulge, text=text)
+    b, H_, P = w / 2, R - rim, 2 * math.pi * R / count
+    fall = lambda v: crown * b * (np.abs(v) / b) ** 2.6                                             # noqa: E731
+    half = [(rim - .004, b * .76), (rim + .016, b * .86), (rim + .46 * H_, b * (1 + bulge)), (R - deep - fall(b * .9) - .004, b * .93)]
+    out = [K._revolved("TYRE", "solid_rubber", [(half[0][0], -half[0][1]), (rim + .46 * H_, -b), (half[-1][0], -half[-1][1]), (R - deep, 0), *half[::-1]], 32, 42)]
+    ps = []
+    for o, _k in blocks:
+        q = K.cross(np.asarray(o, float) * [P, b]).simplify(.016 * R).to_polygons()[0]
+        p = slab("TYRE BLOCK", "solid_rubber", np.asarray(q), L.FLAT, -.010, deep, 0, both=False, angle=35)
+        keep = p.V[p.T][:, :, 2].max(1) > 0                          # (their feet stand in the tyre)
+        ps.append(K._wrapped(K.part("TYRE BLOCK", "solid_rubber", p.V, p.T[keep], 35), R - deep, fall))
+    return [*out, K._around(K.joined(ps), count)]
+
+
 @drawn("wheel")
 def outer(m, v):
     """The outer one of a pair in front, deep and hollow; a rear one, its hub standing out."""
@@ -156,7 +173,7 @@ def second(m, v):
     if m.light:
         m.add(H.ring("TYRE", "solid_rubber", [(q, -.80 * b), (R, -.84 * b), (R, .84 * b), (q, .80 * b)]), H.ring("DISC", "rim", [(q, .80 * b), (0, .2 * b)]))
         return
-    m.add(K.tyre(R, w, q + .006, [(LUG, .1), (across(LUG), .1)], int(round(20 + 4 * min(k, 1.5))), deep=.030 * k, crown=.030, n=36 if m.close else 24 if m.near else 11, bulge=.012))
+    m.add(rubber(R, w, q + .006, [(LUG, .1), (across(LUG), .1)], int(round(20 + 4 * min(k, 1.5))), deep=.030 * k, crown=.030, n=36 if m.close else 24 if m.near else 11, bulge=.012))
     n = 28 if m.close else 14
     m.add(turned("RIM", "rim", tight([(q + .004, b * .80), (q + .018, b * .90), (q - .006, b * .86), (q - .016, b * .3), (q * .45, b * .2), (q * .45, -b * .5), (q - .016, -b * .5), (q - .016, -b * .80), (q + .018, -b * .90), (q + .004, -b * .80)] if m.close else
                                      [(q + .018, b * .90), (q - .006, b * .86), (q - .016, b * .3), (q * .45, b * .2), (q * .45, -b * .5), (q - .016, -b * .5), (q + .018, -b * .90)]), n))
@@ -171,7 +188,7 @@ def rough(m, v):
     if m.light:
         H.light_wheel(m, R, w, q, b * .2, "rim")
         return
-    m.add(K.tyre(R, w, q + .004, [(BAR, .1), (across(BAR), .1)], 17 if v.driven else 16, deep=.040 * k, crown=.075, n=48 if m.close else 30 if m.near else 11, bulge=.02, text="" if not m.close else "INDUSTRIAL   %d/70-%d" % (round(w * 100) * 10, round(q * 78.7))))
+    m.add(rubber(R, w, q + .004, [(BAR, .1), (across(BAR), .1)], 17 if v.driven else 16, deep=.040 * k, crown=.075, n=48 if m.close else 30 if m.near else 11, bulge=.02, text="" if not m.close else "INDUSTRIAL   %d/70-%d" % (round(w * 100) * 10, round(q * 78.7))))
     front = v.driven
     dish = b * (.12 if front else .34)
     n = 48 if m.close else 22 if m.near else 11

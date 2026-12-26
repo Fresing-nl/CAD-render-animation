@@ -480,7 +480,7 @@ def fenders(m, v, q):
     g = R + .055
     top = 2 * R + .075
     line = [(R * .72, top - .10), (R * .50, top - .012), (R * .20, top), (-R * .45, top), (-R * .92, top - .085), (-g - .035, R * 1.35), (-g - .055, R * .82)]
-    P = fair(line, .012, .03)
+    P = fair(line, .008, .03, True)
     t = .030
     n = np.gradient(P, axis=0)
     n /= np.linalg.norm(n, axis=1, keepdims=True)
@@ -492,9 +492,9 @@ def fenders(m, v, q):
     if m.light:
         m.two(slab("FENDER", "body", o, SIDE, y0, yo))
         return
-    lip = np.concatenate([P[1:-1] * 1.0, (P + (inn - P) * 2.4)[1:-1][::-1]])
-    lip = lean(grown(grown(lip, -.016), .016))
-    m.two(slab("FENDER", "body", o, SIDE, y0, yo - .002, .012), slab("FENDER", "body", lip, SIDE, yo - .034, yo, .010))
+    lip = np.concatenate([(P + (inn - P) * -.06)[1:-1], (P + (inn - P) * 2.4)[1:-1][::-1]])          # a hair above the sheet: a bead
+    lip = lean(grown(grown(lip, -.016), .016) if m.close else lip)
+    m.two(slab("FENDER", "body", o, SIDE, y0, yo - .012, .012), slab("FENDER", "body", lip, SIDE, yo - .034, yo, .010 if m.close else .006))
     m.two(slab("FENDER LINER", "blackpaint", lean(np.concatenate([inn + (inn - P) * .02, (inn + (inn - P) * .25)[::-1]]), .001), SIDE, y0 + .01, yo - .035, .002, seg=1))
     # the lamps that light the way, on the fender's front
     for s, i in ((1, "dipped.L"), (-1, "dipped.R")):
