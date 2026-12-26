@@ -650,12 +650,12 @@ def halves(p):
 class Sheet:
     """One form as a skin: cut, dressed, sunk. ``look``: ``front`` / ``pair`` (left and right on the front), ``side`` (both sides), ``left``,
     ``right``, ``back``, ``backs`` (left and right on the rear), ``roof``."""
-    def __init__(self, van, form: Form, pressed=None, end=None, grid=(.046, .0016, .09)):
-        """``grid`` = Normal's mesh of the form: its cells, how far it may be off, how far its shine may be off between two points (radians) (a form with corners rounder than a cell needs smaller ones)."""
+    def __init__(self, van, form: Form, pressed=None, end=None, grid=(.046, .0016, .09), light=.08):
+        """``grid`` = Normal's mesh of the form: its cells, how far it may be off, how far its shine may be off between two points (radians) (a form with corners rounder than a cell needs smaller ones), ``light`` = Traffic's cells."""
         near, close = van.near, van.close
         if PLAIN[0]:
             pressed = None
-        self.S = Shape(form, .029 if close else grid[0] if near else .10 if PLAIN[0] else .08, .00030 if close else grid[1] if near else .014 if PLAIN[0] else .004, height=pressed if pressed and pressed.of else None, scores=pressed.scores if pressed else (),
+        self.S = Shape(form, .029 if close else grid[0] if near else .10 if PLAIN[0] else light, .00030 if close else grid[1] if near else .014 if PLAIN[0] else .004, height=pressed if pressed and pressed.of else None, scores=pressed.scores if pressed else (),
                        lips=near, end=end, fine=(.025, .0005, .008) if close else (grid[2], .0018, .030) if near else None if PLAIN[0] else (.13, .003, .045))
         self.S.parts = van.out
         self.van, self.B, self.out, self.near = van, form, van.out, near
@@ -993,7 +993,7 @@ SMALL = ("COOLER TUBE", "INSTRUMENTS", "WIPER FOOT", "RAIL ROLLER", "LEAF CLIP",
 HIDDEN = ("INNER SHELL", "JOINT BACK", "WHEEL ARCH LINER", "UNDERSIDE", "SEAT", "DASHBOARD", "INSTRUMENTS", "BULKHEAD", "STEERING", "STRUT", "ENGINE", "FUEL TANK", "CONTROL ARM", "COOLER", "HANDBRAKE", "SPRING", "DAMPER", "KNUCKLE",
           "TIE ROD", "DRIVE SHAFT", "FLOOR", "LOAD FLOOR", "WHEEL BOX", "SUBFRAME", "TAIL LAMP BOWL", "TAIL LAMP REFLECTOR", "HEAD LAMP REFLECTOR")           # seen through glass, or from below
 FINE = ("HEAD LAMP MASK", "MIRROR", "WINDSCREEN", "DOOR GLASS", "QUARTER GLASS", "REAR GLASS", "SIDE GLASS", "HANDLE BOWL", "SLIDE GUARD", "DOOR GUARD", "WING GUARD", "SIDE GUARD")
-KEEP = ("NUMBER PLATE", "BADGE", "HUB CAP", "DOOR HANDLE", "PARK SENSOR", "FOG LAMP", "FOG LAMP BOWL", "AERIAL")                                                                # flat letters and small round things: thinned they go to pieces
+KEEP = ("NUMBER PLATE", "BADGE", "HUB CAP", "DOOR HANDLE")                                                                # flat letters and small round things: thinned they go to pieces
 FAR = ("VENT SLAT", "HANDLE BOWL", "DOOR LOCK", "GRILLE FIN", "INTAKE SLAT", "BELT SEAL", "WINDOW GUIDE", "LAMP EDGE", "WIPER", "HINGE", "AERIAL",
        "REAR DOOR HINGE", "DOOR RAIL BAR", "PARK SENSOR", "ROOF DITCH", "COWL SLAT", "MIRROR GLASS", "REAR STEP TREAD")             # not seen from where Traffic is used
 
@@ -1078,7 +1078,7 @@ def fewer(parts, level="near", limit=0, begin=0.0, hold=None):
     limit = limit or MOST[level]
     if triangles(parts) <= limit:
         return parts
-    ease = [0 if p.name in KEEP or len(p.T) <= 12 else .1 if p.name in ("JOINT BACK", "INNER SHELL") and level != "light" else 16 if p.name.startswith(HIDDEN) else .35 if p.name in ("SIDE PANEL", "BODY", "FRONT DOOR", "SLIDING DOOR", "REAR DOOR") and level == "near" else 1.5 if p.name == "ROOF" and level == "near" else 1 if p.mat == "body" or p.name.startswith(FINE) else 4 for p in parts]
+    ease = [0 if p.name in KEEP or len(p.T) <= 12 else .1 if p.name in ("JOINT BACK", "INNER SHELL") and level != "light" else 16 if p.name.startswith(HIDDEN) else .35 if p.name in ("SIDE PANEL", "BODY") and level == "near" else 1.5 if p.name == "ROOF" and level == "near" else 1 if p.mat == "body" or p.name.startswith(FINE) else 4 for p in parts]
     ease = [(hold or {}).get(p.name, k) if k else k for p, k in zip(parts, ease)]
     steps, kinds = [Stairs(p, .12 if (p.mat == "body" or "GUARD" in p.name) and level == "near" else .050, .77 if p.mat == "body" and level != "light" else -1.0, .012 if p.mat == "body" and level == "near" else 0) for p in parts], {}
     for q in steps:
@@ -1111,19 +1111,19 @@ AWAY = ("BADGE", "GRILLE FIN", "STOP LAMP HOUSING", "MIRROR ARM", "DOOR HANDLE",
 PLAIN = [False]                                                                                     # the sheet without its folds, for further away
 
 
-def far_off(make, v):
-    """A van for further away from its own ``make``: Traffic's, drawn on the smooth sheet, as one skin. -> ``kit.Model``"""
+def far_off(make, v, gap=.006):
+    """A van for further away from its own ``make``: Traffic's, drawn on the smooth sheet, as one skin, joints up to ``gap`` wide closed. -> ``kit.Model``"""
     PLAIN[0] = True
     try:
         with at_level("light"):
             m = make(v)
     finally:
         PLAIN[0] = False
-    m.parts = distant(light_only(m.parts))
+    m.parts = distant(light_only(m.parts), gap=gap)
     return m
 
 
-def distant(parts, limit=0):
+def distant(parts, limit=0, gap=.006):
     """Traffic's van (its wheels not among ``parts``) for further away: one skin over the joints (its outline counts more than its shine), one piece a colour, every lamp that shines a small patch;
     at most ``limit`` triangles (0 = ``MOST``)."""
     limit = limit or MOST["distant"]
@@ -1159,7 +1159,7 @@ def distant(parts, limit=0):
                 shines.append(plate_box("MIRROR", mat, a, b, node))
             continue
         p = join(group, name, mat, node)
-        V, T = one_skin(p.V, p.T) if name != "INNER SHELL" else (p.V, p.T)
+        V, T = one_skin(p.V, p.T, gap) if name != "INNER SHELL" else (p.V, p.T)
         out.append(part(name, mat, V, T, 35, node))
     for p in lamps:
         q = Stairs(p, .01).to(1.0, 6 if p.name.startswith("TAIL") else 2)

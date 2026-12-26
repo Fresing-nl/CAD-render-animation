@@ -186,9 +186,11 @@ def make(v):
     van = v
     v, glazed, split = Van(v), van.rear_doors != "doors", van.split
     if v.level == "near":
-        v.begin, v.hold = 1.1e-5, {"BODY": .20, "REAR DOOR": .15, "SIDE GLASS EDGE": 1.5, "REAR GLASS EDGE": 1.5}
+        v.begin, v.hold = 1.1e-5, {"BODY": .20, "FRONT DOOR": .35, "SLIDING DOOR": .35, "REAR DOOR": .15, "PARK SENSOR": 0, "FOG LAMP": 0, "FOG LAMP BOWL": 0, "AERIAL": 0, "SIDE GLASS EDGE": 1.5, "REAR GLASS EDGE": 1.5}
+    elif v.level == "light":
+        v.hold = {"REAR BUMPER": .3, "REAR BUMPER LOWER": .3}                                      # (their ledge is the van's outline from behind and from the corner)
     f = form(q)
-    s = Sheet(v, f, pressed(q, van.form, van.rear_doors), grid=(.034, .0008, .035))
+    s = Sheet(v, f, pressed(q, van.form, van.rear_doors), grid=(.034, .0008, .035), light=.055)
     near, out, t, wb = v.near, v.out, q.tail, q.wb
     full = lambda o: Cut(cutter(np.asarray(o, float), SIDE, -1.7, 1.7))                                               # noqa: E731
     for x in (0, -wb):
@@ -224,7 +226,7 @@ def make(v):
     s.cut("BONNET", Cut(lambda off=0.0: top(off) ^ line(off) ^ over(off)), "body", gap=.0040, r=.004, depth=.022, lift=.001)
     s.cut("GRILLE PANEL", s.by("front", PANEL), "bumper_black", gap=.003, r=.003, depth=.020)
     s.sunk("BUMPER SLOT", s.by("front", SLOT), .060, "black", "dark", gap=.002, r=.006)
-    s.sunk("INTAKE", s.by("front", INTAKE), .085 if near else .030, "black", "dark", gap=.002, r=.005)
+    s.sunk("INTAKE", s.by("front", INTAKE), .085 if near else .010, "black", "dark", gap=.002, r=.005)
     s.sunk("FOG LAMP BOWL", s.by("pair", circle(.742, .362, .048, 32)), .045, "black", "black", (-1, -.55, 0), .92, gap=.002, r=.004)
     s.cut("INTAKE PANEL", s.by("front", FIELD), "bumper_black", gap=.004, r=.004, depth=.022, lift=-.003)
     if near:
@@ -598,7 +600,7 @@ def wipers(s, v):
 
 def distant(v):
     """The small van for further away than Traffic (from 70 m): at most 1,000 triangles without its wheels."""
-    return far_off(make, v)
+    return far_off(make, v, gap=.010)
 
 
 def seam(v):
@@ -611,7 +613,7 @@ def seam(v):
 # --------------------------------------------------------------------------------------------- what of it can be changed for another part (task 0903a)
 TAGS = ("van", "now", "new", "small")
 up = lambda o, d=RIDE: [(round(float(a), 3), round(float(b) + d, 3)) for a, b in o]                                              # noqa: E731  (an outline of the drawing on the finished van)
-SPOT = {"bumper": (.890, 0, .540), "foglamps": (.683, .742, .424), "headlamps": (.618, .660, .828), "grille": (.793, 0, .819), "mirrors": (-.63, .823, 1.150), "handles": (-1.397, .904, .919), "steps": (-1.38, .890, .310),
+SPOT = {"bumper": (.890, 0, .540), "foglamps": (.683, .742, .424), "headlamps": (.618, .660, .828), "grille": (.793, 0, .819), "mirrors": (-.63, .813, 1.150), "handles": (-1.397, .904, .919), "steps": (-1.38, .890, .310),
         "arches": (0, .915, .372), "railcover": (-2.905, .858, 1.140), "rearbumper": (-3.605, 0, .450), "taillamps": (-3.440, .735, 1.140), "plateholder": (-3.502, .278, .960)}
 NOSE = ((0, 0), (.2, -.005), (.3, -.015), (.4, -.025), (.5, -.042), (.6, -.085), (.65, -.121), (.7, -.166), (.75, -.216), (.8, -.275), (.85, -.363), (.88, -.454), (.9, -.534))
 BUMPER = [(0, .235), (.55, .235), (.80, .250), (.895, .280), (.915, .42), (.915, .690), (.872, .775), (.838, .735), (.705, .728), (.617, .738), (.527, .757), (.458, .771), (0, .768)]
