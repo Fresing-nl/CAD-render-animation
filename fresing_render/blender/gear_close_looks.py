@@ -20,7 +20,7 @@ from ..core import gear_close_beams as core
 from .materials import _Nodes
 
 PREFIX = "FR close "
-VERSION = 6                       # raise it when a look changes: the materials are made again
+VERSION = 9                       # raise it when a look changes: the materials are made again
 WEAR, CUT = "fr_wear", "fr_cut"
 HOW = tuple(f"fr_how_{i}" for i in range(4))       # on the drawn object, three amounts each in the order of core.WEAR
 GROUP = PREFIX + "how worn"
@@ -289,7 +289,9 @@ def metal(name: str, rgb, rough: float, spots=(0.60, 0.60, 0.57), spot: float = 
     big = b.noise(p, 24.0, 5.0, x=-1700, y=900)
     fine = b.noise(p, 520.0, 4.0, x=-1700, y=600)
     d, rnd = b.cells(p, 210.0, -1700, 300)
-    col = b.mix("RGBA", b.math("MULTIPLY", rnd, b.math("ADD", 0.08, b.math("MULTIPLY", aged, 0.47, x=-1000, y=850), x=-950, y=850), x=-900, y=800), _lin(rgb), _lin(tuple(x * 0.80 for x in rgb)), x=-750, y=800)
+    light = rgb[0] > 0.55                    # zinc and aluminium: satin and bright when new, dull later; steel is black oiled or polished
+    first = b.mix("RGBA", aged, _lin(tuple(min(0.92, x * 1.24) for x in rgb)), _lin(rgb), x=-900, y=950) if light else _lin(rgb)
+    col = b.mix("RGBA", b.math("MULTIPLY", rnd, b.math("ADD", 0.015 if light else 0.08, b.math("MULTIPLY", aged, 0.50, x=-1000, y=850), x=-950, y=850), x=-900, y=800), first, _lin(tuple(x * 0.80 for x in rgb)), x=-750, y=800)
     white = b.math("MULTIPLY", b.step(b.math("ADD", big, b.math("MULTIPLY", fine, 0.25, x=-1200, y=600), x=-1100, y=650), 0.72, 0.09, -950, 650), spot, x=-800, y=650)
     white = b.math("MULTIPLY", white, how["rust"], x=-700, y=650)
     col = b.mix("RGBA", white, col, _lin(spots), x=-600, y=750)
@@ -309,7 +311,7 @@ def metal(name: str, rgb, rough: float, spots=(0.60, 0.60, 0.57), spot: float = 
     col = b.mix("RGBA", dust, col, _lin((0.40, 0.36, 0.30)), x=300, y=650)
     scr = b.math("MULTIPLY", b.scratches(p, 0.60), how["scrape"], x=-300, y=-150)
     patch = b.math("ADD", b.math("MULTIPLY", big, 0.34, x=-300, y=0), b.math("MULTIPLY", rnd, 0.10, x=-300, y=60), x=-200, y=0)
-    rg = b.mix("FLOAT", aged, b.math("ADD", max(0.12, rough - 0.12), b.math("MULTIPLY", rnd, 0.03, x=-300, y=120), x=-200, y=120), b.math("ADD", rough - 0.17, patch, x=-150, y=60),
+    rg = b.mix("FLOAT", aged, b.math("ADD", rough + 0.03 if light else rough - 0.12, b.math("MULTIPLY", rnd, 0.03, x=-300, y=120), x=-200, y=120), b.math("ADD", rough - 0.17, patch, x=-150, y=60),
                x=-150, y=0)
     rg = b.math("ADD", rg, b.math("MULTIPLY", scr, 0.18, x=-150, y=-100), x=0, y=0)
     rg = b.mix("FLOAT", rusty, rg, 0.85, x=150, y=0)
@@ -317,6 +319,8 @@ def metal(name: str, rgb, rough: float, spots=(0.60, 0.60, 0.57), spot: float = 
     rg = b.mix("FLOAT", oily, rg, 0.42, x=450, y=0)
     rg = b.mix("FLOAT", dust, rg, 0.85, x=550, y=0)
     met = b.math("MULTIPLY", b.math("SUBTRACT", 1.0, rusty, x=300, y=200), b.math("SUBTRACT", 1.0, b.math("MAXIMUM", b.math("MULTIPLY", oily, 0.8, x=300, y=100), dust, x=350, y=100), x=400, y=100), x=500, y=200)
+    if light:
+        met = b.math("MULTIPLY", met, b.math("ADD", 0.88, b.math("MULTIPLY", aged, 0.12, x=400, y=350), x=500, y=350), x=600, y=200)
     n = b.bump(b.math("ADD", b.math("MULTIPLY", fine, b.math("ADD", 0.25, b.math("MULTIPLY", aged, 0.75, x=-200, y=-450), x=-100, y=-450), x=0, y=-450), b.math("MULTIPLY", rusty, 0.8, x=0, y=-500), x=100, y=-500), 0.00022, 0.7, b.bump(b.noise(p, 45.0, 3.0, x=0, y=-800), 0.0006, 0.5, None, 100, -800), 250, -500)
     n = b.bump(b.math("MULTIPLY", scr, -1.0, x=100, y=-700), 0.00004, lines, n, 400, -600)
     return _out(b, mat, Base_Color=col, Roughness=rg, Metallic=met, Normal=n)

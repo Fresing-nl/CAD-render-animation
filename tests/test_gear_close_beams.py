@@ -168,8 +168,8 @@ def spread(look, how, tmp_path, kind="itself"):
         world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
         made += [world]
         sc.camera, sc.world, sc.render.engine = eye, world, "CYCLES"
-        sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.use_adaptive_sampling = 8, False, False
-        sc.render.resolution_x = sc.render.resolution_y = 96
+        sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.use_adaptive_sampling = 128, False, False      # (fewer: the grain hides it)
+        sc.render.resolution_x = sc.render.resolution_y = 64
         sc.view_settings.view_transform = "Raw"
         sc.render.image_settings.file_format = "OPEN_EXR"
         sc.render.filepath = str(tmp_path / "worn.exr")
@@ -183,10 +183,7 @@ def spread(look, how, tmp_path, kind="itself"):
         bpy.data.batch_remove([q for q in made if q is not None])
 
 
-PAINTED = range(0, GC.LOOKS)
-
-
-@pytest.mark.parametrize("k", PAINTED)
+@pytest.mark.parametrize("k", range(GC.LOOKS))
 def test_nothing_worn_is_left_when_new(k, tmp_path):
     from fresing_render.blender import gear_close_looks as BC
     look = BC.mats()[k]
@@ -195,7 +192,7 @@ def test_nothing_worn_is_left_when_new(k, tmp_path):
     worn, _ = spread(look, "Worn", tmp_path)
     print(k, "new", round(new, 4), "worn", round(worn, 4), colour.round(3))
     assert np.allclose(colour, same, atol=1e-3) and abs(new - bare) < 1e-3                 # nobody wrote anything = brand new
-    assert worn > 1.3 * new and new < 0.05, (new, worn)
+    assert worn > 3 * new and new < 0.012, (new, worn)
 
 
 def test_a_shared_shape_is_as_worn_as_the_thing_that_shows_it(tmp_path):
