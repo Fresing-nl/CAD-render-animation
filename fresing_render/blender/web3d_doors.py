@@ -20,6 +20,7 @@ class Bend:
     def __init__(self, ob, kind: str, numbers: dict, motion, lift: float, hang: dict | None = None):
         self.ob, self.kind, self.numbers, self.motion, self.lift = ob, kind, numbers, motion, lift
         self.hang = hang or {}                  # task 0803c: a rope that leans with its hook (``_hang``)
+        self.way = None                         # task 0831a: a trailing cable: its joint's way in the part's own coordinates
 
     def reach(self) -> float:
         """How far from the joint's empty its turns count (m): a leaning rope's lower ends hang this far down."""
@@ -55,7 +56,7 @@ class Bend:
         if self.kind == "feed":                  # task 0831a: read on the part the cable is on, not in the world
             at = self.ob.matrix_world.inverted() @ self.motion.matrix_world.translation
             return {"k": "feed", "node": node, "lift": round(self.lift, 6), "p0": [round(float(v), 6) for v in at],
-                    **{k: round(v, 7) for k, v in self.numbers.items()}, **self.hang}
+                    **{k: round(v, 7) for k, v in self.numbers.items()}, "way": self.way}
         m = self.hang.get("straight") or self.motion.matrix_world
         ax = m.to_3x3().col[2].normalized()
         more = {k: self.hang[k] for k in ("top", "q", "piv", "dn") if k in self.hang}
@@ -117,7 +118,8 @@ def find(scene, obs: list, drawn) -> dict:
             j = motions.get(ob.modifiers[crane_chain.HOOK].object)
             if j is not None and drawn.kind(ob) == "SHAPE":
                 numbers, way = crane_chain.page_numbers(ob, j)
-                out[ob.name] = Bend(ob, "feed", numbers, j.motion, float(joints.get_value(j)), {"way": way})
+                out[ob.name] = Bend(ob, "feed", numbers, j.motion, float(joints.get_value(j)))
+                out[ob.name].way = way
             continue
         if is_rope(ob):
             from ..core import workshop_crane as wc

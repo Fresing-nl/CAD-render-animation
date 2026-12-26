@@ -2270,7 +2270,7 @@ class Job:
         if bake_uv is not None:
             uv, own_uv = np.asarray(bake_uv, np.float32), True
         if bend is not None and uv is not None:          # task 0736: a curtain's look lies on it as when it is shut
-            uv = core.box_uv(rest_co(bend.ob.data), vert.reshape(-1, 3)).reshape(-1, 2)
+            uv = core.box_uv(rest_co(me if bend.kind == "feed" else bend.ob.data), vert.reshape(-1, 3)).reshape(-1, 2)
         if bend is not None and bend.hang:               # task 0803c: the page leans a rope from where it hangs straight
             co = np.array(co)
             co[:, 0] = rest_co(bend.ob.data)[:, 0]
