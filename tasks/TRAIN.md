@@ -18,6 +18,10 @@ task 0883a · claude/gracious-mccarthy-qlbccp · f1296c5edaae5b9896567fcd2e91ed3
 task 0858b · claude/funny-mccarthy-1nwp28 · 78208ef20eb45913c945d12433cca468b4bb32e9 · run 51871654051 · queued 26 Dec 02:11
 task 0895c · claude/funny-archimedes-z1bhcm · e3a96d48552b095d4cda094c278c339686a6f068 · run 51859147649 · queued 26 Dec 03:04
 
+## On the train
+
+next train: at most 3 tasks (a red train named no task)
+
 ## Left the train
 
 - 25 Dec 16:53 train 0.2.670 landed on main: tasks 0859d, 0852g, 0866c (a09b87f)
