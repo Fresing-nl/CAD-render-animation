@@ -167,6 +167,7 @@ def tail_(m, v, flat):
     arch = arch_of(v, q)
     f = meet(meet(less(ext(side, SIDE, -4, 4, 0), ext(arch, SIDE, -4, 4, 0), .035), ext(plan, TOP, -2, 6, 0), .030), ext(face, FRONT, -20, 4, 0), .030)
     w = f
+    m.box(X, q.cw1, W * .84, .75, z1 - .06)                         # (the tail from afar)
     zl = q.deck - .18
     if m.near:
         zb = .82

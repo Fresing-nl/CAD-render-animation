@@ -13,7 +13,7 @@ from ..machine_frame import Mount
 from . import _lift as L
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cross, ext, few, grown, m3, rbox, rect, revolve, slab, soft, tube, turned, unit
 
-MOST = {"body": (33500, 8600, 850), "weight": (35000, 5200, 450), "cab": (26500, 6700, 850), "drive": (8000, 1900, 150), "wheel": (6200, 1060, 110),
+MOST = {"body": (33500, 8600, 850), "weight": (35000, 5200, 450), "cab": (26500, 8000, 850), "drive": (8000, 1900, 150), "wheel": (6200, 1060, 110),
         "tyre": (2800, 650, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
 
 ROUND = ("RIM", "LOCK RING", "HUB")                                 # … and a thinned rim is no longer round
