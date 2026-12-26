@@ -107,7 +107,12 @@ your branch once before merging" → the train does it; when a second `[full run
 **Sent back a third time (26 Dec 01:29, `CLAUDE.md`), fourth round**
 - 0868b landed (its notes were here already) and 0862b, whose lesson on writing a mesh at every frame now stands in
   `tasks/layout/0862b.md`. The 29 note files that landed since say their area.
-- Tests on the web machine: 246 passed. GitHub: `[full run]` 51883051405, still running when this was written.
+- GitHub: `[full run]` 51883051405 failed twice for reasons outside this task and no test failed: the precheck was cut off at its
+  10 minutes (0909 has mended that since), and in the re-run one test job was stuck while it fetched the code. Meanwhile
+  0909 landed and conflicted in `tools/ci_precheck.py`: its version taken, the note on `CLAUDE.md`'s size put back in.
+- Tests on the web machine: 246, then 0909's and the notes' 127 passed. (0909's tests read the last commit: run them, and the
+  precheck, after a merge is committed; before that they say "someone took your version number".)
+- GitHub: a new `[full run]`, 51889739046, still running when this was written.
 
 ---
 
