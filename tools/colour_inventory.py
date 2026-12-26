@@ -237,6 +237,9 @@ PLACES = {
     B + "fade.py": row("DEFAULT_COLOR light blue for faded parts (linear)", "on the 3D view", "no", OUT_, "Render/animation look of a part, not a UI colour."),
     B + "steps/camera_move.py": row("Ready-made move's box (task 0854b): `row.alert` on the row that says how the move comes out, "
         "only for a problem", "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
+    B + "ops_camera_moves.py": row("Ready-made move tiles (task 0854c): PNG pictures read as previews – grey crane, orange "
+        "way, a blue part, a dark rim, no background", "icon/picture", "no", FINE, "Pictures with their own colours, "
+        "looked at on the light and the dark ground."),
     B + "sequence.py": row("TRAIL_COLOR blue trail lines of the assembly sequence step (objects, rendered)", "on the 3D view", "no", OUT_,
         "Scene objects: shown in renders too; blue reads on light and dark."),
     B + "rust.py": row("Rust paint colours (MEAN, WHITE)", "n/a", "no", OUT_, "Render look."),
@@ -454,6 +457,10 @@ PLACES = {
     B + "ops_maker_roads.py": row("The roads on the Map picture: a colour per kind of road, dark edges", "on the 3D view",
         "no", FINE, "A map's legend colours over the map's own picture (content)."),
     B + "ui_maker_site.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
+    B + "maker_car_park.py": row("Car parks: ground, lines, concrete, cars (materials' colours)", "n/a", "no", OUT_, "Task 0895c: render content."),
+    B + "ops_maker_car_park.py": row("Clicks on the 3D view (an outline, a surface): drawn by ops_maker_water's own colours; its .pixels() is a "
+        "distance, no picture", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
+    B + "ui_maker_car_park.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
 }
 
 # Files that only use Blender's theme (red alert / grey inactive text): one row for all of them.

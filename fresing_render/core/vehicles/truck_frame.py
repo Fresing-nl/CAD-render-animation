@@ -19,8 +19,8 @@ SIZES = (("short_day", "Short day cab"), ("day", "Day cab"), ("sleeper", "Sleepe
 GROUPS = ("Cab", "Axles and length", "On the frame", "Body", "Crane", "Things", "Wheels", "Condition")
 
 # triangles: close, near, light. More is thinned out. The whole truck: 300,000, 60,000, 6,000 (tasks/0885-simple-and-detailed-vehicles.md)
-BUDGET = {"cab": (120000, 25000, 2500), "wheel": (10000, 1800, 120), "body": (80000, 9000, 900), "crane": (60000, 6000, 450), "thing": (20000, 1200, 80),
-          "axle": (12000, 1200, 60), "rails": (8000, 1000, 70)}
+BUDGET = {"cab": (120000, 25000, 2500), "wheel": (15000, 3100, 130), "body": (80000, 9000, 900), "crane": (60000, 6000, 450), "thing": (20000, 1800, 80),
+          "axle": (25000, 3300, 80), "rails": (30000, 2700, 70)}
 FAR = {"cab": 76, "wheel": 22, "body": 44, "crane": 24, "thing": 12, "axle": 0, "rails": 12}
 
 
@@ -93,6 +93,8 @@ class Thing(Module):
     grow: str = ""                      # its own Number that is made to fit when it is automatic
     likes: float = 0.0                  # … up to this
     fills: bool = False                 # along the whole free side, over the other things (skirts, side guard): v.length says how long
+    around: bool = False                # with fills: only where nothing that shuts the side hangs already (side guard)
+    shuts: bool = False                 # reaches out so far that no side guard belongs in front of it (a tank, a battery box)
     slots: tuple = ()                   # at the rear: what it takes – "low" (under the frame), "middle", "floor" (the body's edge), "lamps"
     mount: str = ""                     # on the cab: which mount
     area: Callable = lambda v: ((-.3, .3, -.15, .15),)      # … and which part of it: across from, to, along from, to (metres from the middle)
@@ -139,7 +141,9 @@ FACTS = {
     "length": "how long to make it (things that fill a side; the rails)", "gap": "metres between the cab's back and the body or the fifth wheel",
     "front": "rails: how far they reach before the front axle", "axles_x": "rails: where the axles are", "driven": "axle, wheel: is it driven",
     "steered": "axle, wheel: is it steered", "twin": "axle, wheel: twin tyres", "springs": "air or steel", "track": "axle: the middle of the outer wheel",
-    "to_axle": "axle: metres to what drives it", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
+    "to_axle": "axle: metres to what drives it", "lead": "axle: is it one of the steered ones in front", "first": "axle: is it the first (under the cab)",
+    "partner": "axle: metres to the middle between it and the axle it shares its springs with (0 = none)", "lifts": "axle: can it be lifted", "pusher": "axle: it stands before the driven one, the propeller shaft goes over it",
+    "guards": "the mudguards' make", "hubs": "wheel: plain, caps, pointers", "motor": "rails: diesel or electric", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
     "side": "1 on the left, -1 on the right (only when the two differ in more than their side)"}
 
 
@@ -164,7 +168,7 @@ def designs() -> list:
 TYRES = {  # id: (label, outer radius, width, rim radius, for): r = rim / 2 + width x its series (ETRTO: 315/80 R 22.5 = 22.5 in rim, 315 mm wide, 80 % high)
     "315/70R22.5": (.5063, .315, .2858), "315/80R22.5": (.5378, .315, .2858), "295/80R22.5": (.5218, .295, .2858), "295/60R22.5": (.4628, .295, .2858),
     "385/65R22.5": (.5360, .385, .2858), "385/55R22.5": (.4975, .385, .2858), "285/70R19.5": (.4472, .285, .2477), "245/70R17.5": (.3938, .245, .2223)}
-RIMS = (("steel", "Steel, painted"), ("alloy", "Aluminium"), ("cover", "Smooth covers"), ("site", "Building site"), ("old", "Old, large holes"))
+RIMS = (("steel", "Steel, silver"), ("alloy", "Aluminium, polished"), ("painted", "Steel, in the truck's colour"), ("cover", "Smooth covers"), ("site", "Building site"), ("old", "Old, large holes"))
 
 
 @lru_cache(None)
@@ -206,8 +210,8 @@ def _fixed(cab_id: str) -> tuple:
     body = [one("body", "Body", _options("body"), "Body")]
     crane = [one("crane", "Crane", (("none", "None", 9), *_options("crane")), "Crane")]
     things = [some("roof", "On the roof", "roof", "Things"), some("front", "At the front", "front", "Things"), some("side", "On the cab's sides", "door", "Things")]
-    wheels = [one("tyre", "Tyres", [(t, t) for t in TYRES], "Wheels"), one("tread", "Tread", (("road", "Road"), ("site", "Building site", .3)), "Wheels"),
-              one("rim", "Rims", RIMS, "Wheels"), one("twins", "Rear tyres", (("twin", "Twin", 9), ("single", "Single", .3), ("wide", "Wide single", .6)), "Wheels")]
+    wheels = [one("tyre", "Tyres", [(t, t) for t in TYRES], "Wheels"), one("tread", "Tread", (("road", "Road"), ("site", "Building site", .3), ("winter", "Winter", .3)), "Wheels"),
+              one("rim", "Rims", RIMS, "Wheels"), one("hubs", "Wheel nuts", (("plain", "Plain", 6), ("caps", "Bright caps", 2), ("pointers", "Yellow pointers", 2)), "Wheels"), one("guards", "Mudguards", (("three", "Plastic, three pieces", 6), ("round", "Plastic, one round piece", 2), ("metal", "Sheet metal, flat on top", 1)), "Wheels"), one("twins", "Rear tyres", (("twin", "Twin", 9), ("single", "Single", .3), ("wide", "Wide single", .6)), "Wheels")]
     last = [one("doors", "Doors", (("closed", "Closed", 1), ("driver", "Driver's door open", 0)), "Condition")]
     return tuple(head), tuple(frame), tuple(on), tuple(body), tuple(crane), tuple(things), tuple(wheels), tuple(last)
 
@@ -236,9 +240,14 @@ def _of_crane(i: str) -> tuple:
     return (Field("crane_at", "Crane's place", tuple(Option(p, names[p], 1) for p in m.places), True, "Crane"), *(replace(f, id="crane_" + f.id, group="Crane") for f in m.fields))
 
 
+LIFTED = Field("lift_axle", "Lifting axle", (Option("down", "Down", 5), Option("up", "Up", 1)), True, "Axles and length")
+
+
 def fields(sp: dict) -> tuple:
     head, frame, on, body, crane, things, wheels, last = _fixed(sp["design"][len("truck_"):])
     c = crane_of(sp)
+    A = module("axles", sp.get("axles") or next(f for f in frame if f.id == "axles").options[0].id)
+    frame = (*frame, LIFTED) if A is not None and any(a[4] for a in A.rear) else frame
     return (*head, *frame, *on, *body, *_of_body(body_of(sp).id), *crane, *(_of_crane(c.id) if c else ()), *things, *wheels, *last)
 
 

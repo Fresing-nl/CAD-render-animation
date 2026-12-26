@@ -3705,13 +3705,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built film: the camera follows at once, without a Build",
+   "what": "The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built film: the camera follows at once, without a Build. The ten picture tiles are there, and a move added at the playhead goes in",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "camera_moves_line",
-   "code": "40d41424fdbaef52"
+   "code": "3d2fcf6b4111bad3"
   },
   {
    "id": "web3d.wake",
@@ -5836,6 +5836,22 @@
    "code": "393b4987813ec60d"
   },
   {
+   "id": "scene.load_swings",
+   "title": "A crane's load swings when it stops",
+   "since": "0.2.686",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "An overhead crane runs over the test mill and stops: its hook swings on (Lively up to 8°, Calm up to 3°, None not at all), the falls of rope lean with it and stay on the block's sheaves; a picture of the widest swing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "load_swings",
+   "code": "a1f594d7ed9facfe"
+  },
+  {
    "id": "maker.plan",
    "title": "Surroundings maker: a floor plan under the floor (PDF and DXF)",
    "since": "0.2.458",
@@ -6298,6 +6314,22 @@
    "limit": 0.0,
    "fn": "maker_beach",
    "code": "2a1bc86e0f470d45"
+  },
+  {
+   "id": "scene.car_parks",
+   "title": "Car parks: bays on a deck of your own model, a car park, a multi-storey",
+   "since": "0.2.686",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small (processor, draft): judge the cars between the lines, none on the pontoon's hatch, the slats of the multi-storey",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_car_parks",
+   "code": "977e92bb08bc3782"
   },
   {
    "id": "app.client_pin",
@@ -7867,6 +7899,7 @@
   "Cancelled",
   "DATA",
   "DECALS",
+  "DECK",
   "F",
   "FACES",
   "FINISHES",
@@ -8122,6 +8155,7 @@
   "lifting_wrap_spreader",
   "lifting_zones",
   "line",
+  "load_swings",
   "look_modes",
   "looks_adjust",
   "looks_condition",
@@ -8270,6 +8304,7 @@
   "scene_bg_workshop",
   "scene_blur",
   "scene_camera_names",
+  "scene_car_parks",
   "scene_float",
   "scene_float_hits",
   "scene_format_fit",
@@ -8734,6 +8769,7 @@
    "make.parts_list",
    "make.instructions",
    "scene.overhead_crane",
+   "scene.load_swings",
    "maker.plan",
    "maker.workshop",
    "maker.looks",
@@ -8763,6 +8799,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -9345,6 +9382,7 @@
     "make.parts_list",
     "make.instructions",
     "scene.overhead_crane",
+    "scene.load_swings",
     "maker.plan",
     "maker.workshop",
     "maker.looks",
@@ -9374,6 +9412,7 @@
     "scene.water",
     "maker.generate",
     "maker.beach",
+    "scene.car_parks",
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
@@ -9486,6 +9525,7 @@
     "tour.water_edge",
     "tour.moving_water",
     "tour.outdoor_beach",
+    "tour.car_parks",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -9651,6 +9691,7 @@
     "tour.overhead_crane",
     "tour.maker_crane",
     "tour.maker_doors",
+    "tour.load_swings",
     "tour.doors_page",
     "tour.find_joints",
     "tour.find_joints_left",
@@ -10107,6 +10148,7 @@
    "make.parts_list",
    "make.instructions",
    "scene.overhead_crane",
+   "scene.load_swings",
    "maker.plan",
    "maker.workshop",
    "maker.looks",
@@ -10136,6 +10178,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",

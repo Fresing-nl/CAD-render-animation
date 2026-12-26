@@ -5,6 +5,41 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.687 – 26 Dec 2026 – Camera moves: three ways in (0854c) · Truck chassis in detail (0883e) · Boats and ships from modules (groundwork) (0890a)
+
+### Camera moves: three ways in (task 0854c)
+
+- **6 Animation**, Ready-made on a Camera step: the ten moves as pictures, each with the way the camera takes; the picked one is marked.
+- The **+** menu has **Camera moves ▸** with all ten by name; the step goes in at the playhead.
+- Right-click a part: **Fly around this** and **Push in to this**.
+
+### Truck chassis in detail (task 0883e)
+
+- **Trucks**: frame, axles, wheels, tanks and boxes are drawn piece by piece as real ones are built: holes and bolts, springs with their arms and dampers, brakes, pipes, engine and gearbox, fifth wheel with its jaw.
+- **Trucks**: new choices: tanks from 150 to 1,000 l in aluminium, steel or plastic, winter tyres, painted rims, hub caps and nut pointers, three makes of mudguards, a lifting axle up or down.
+
+### Boats and ships from modules (groundwork) (task 0890a)
+
+- Groundwork for the ships that are coming: one frame puts boats and big ships from 5 to 400 m together from parts – hull, house, funnel, deck, cranes, legs, helicopter deck, load – and says in a sentence what does not fit. Not in the menus yet; the pages follow.
+
+## 0.2.686 – 26 Dec 2026 – The workshop's cranes: the load swings, and the rope leans with it (0803c) · Car parks, multi-storeys and bays on your own model (0895c)
+
+### The workshop's cranes: the load swings, and the rope leans with it (task 0803c)
+
+- When an overhead crane, a jib crane or a gantry of the Surroundings maker starts or stops, its hook swings on for a moment – and the rope now leans along with it.
+- Step 6 Cranes has a row **Load swings**: None, Calm (at most 3°) or Lively (at most 8°). A new crane starts at Calm; the cranes in your projects stay as they are (None).
+- The same row is there for a hoist joint of your own: 4 Motion > Joints, pick the joint, unfold "Set-up: what moves, axis, type". "Hangs from" says where the load swings about.
+- It is worked out when you press Build & play; the sliders keep showing the load hanging straight. The Film of the web 3D model swings along.
+
+### Car parks, multi-storeys and bays on your own model (task 0895c)
+
+- **Fresing > Surroundings maker…, Outdoor**, new step **9 Car parks**: a car park, a lorry yard or a multi-storey beside your model with
+  one click, or **Draw…** its outline. Bays square, slanted or along a kerb, for cars, vans, lorries or buses; wheelchair and
+  charging bays, trees, lamps, barriers and arrows. **Filled** says how many bays have a vehicle in them.
+- **Multi-storey**: 2 to 6 floors with straight or round ramps, columns, a height bar and lamps.
+- **Slots here…**: click a deck, floor or yard of your own model and where one comes in – lanes and bays are laid round what
+  stands there, and go along when the machine moves.
+
 ## 0.2.685 – 26 Dec 2026 – The ship's deck crane and the test crane in detail (0807e) · Drawing a wire: every click on a sheave counts, and the right wheel is named (0851e) · Cranes on a ship's deck (0858b) · Trucks put together from parts: the frame (0883a)
 
 ### The ship's deck crane and the test crane in detail (task 0807e)

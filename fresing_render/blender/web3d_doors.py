@@ -17,12 +17,24 @@ from ..core import web3d_doors as core
 class Bend:
     """One bent part of the export: ``kind`` "roll" | "panels", ``numbers``, its door's ``joint`` motion empty."""
 
-    def __init__(self, ob, kind: str, numbers: dict, motion, lift: float):
+    def __init__(self, ob, kind: str, numbers: dict, motion, lift: float, hang: dict | None = None):
         self.ob, self.kind, self.numbers, self.motion, self.lift = ob, kind, numbers, motion, lift
+        self.hang = hang or {}                  # task 0803c: a rope that leans with its hook (``_hang``)
+
+    def reach(self) -> float:
+        """How far from the joint's empty its turns count (m): a leaning rope's lower ends hang this far down."""
+        return max(1.0, self.lift + self.hang.get("top", 0.0))
 
     def rest(self) -> np.ndarray:
         """``core.ATTRIBUTE`` of every point of the part's own mesh (the door shut)."""
+        from . import workshop_crane as WC
         me = self.ob.data
+        if self.kind == "fall" and me.shape_keys is None:
+            g = self.ob.vertex_groups[WC.ROPE_GROUP].index
+            co = np.empty(len(me.vertices) * 3, np.float32)
+            me.vertices.foreach_get("co", co)
+            low = [any(e.group == g for e in v.groups) for v in me.vertices]
+            return np.column_stack([co.reshape(-1, 3)[:, 1:], low]).astype(np.float32)
         if self.kind == "fall":
             a, b = _keys(me)
             return np.column_stack([a[:, 1], a[:, 2], np.abs(b - a).max(axis=1) > 1e-6]).astype(np.float32)
@@ -37,10 +49,11 @@ class Bend:
 
     def spec(self, node: int) -> dict:
         """The node extras ``bend``; ``node`` = the joint's node in the file."""
-        m = self.motion.matrix_world
+        m = self.hang.get("straight") or self.motion.matrix_world
         ax = m.to_3x3().col[2].normalized()
+        more = {k: self.hang[k] for k in ("top", "q", "piv", "dn") if k in self.hang}
         return {"k": self.kind, "node": node, "lift": round(self.lift, 6), "p0": [round(float(v), 6) for v in m.translation],
-                "ax": [round(float(v), 7) for v in ax], **{k: round(v, 7) for k, v in self.numbers.items()}}
+                "ax": [round(float(v), 7) for v in ax], **{k: round(v, 7) for k, v in self.numbers.items()}, **more}
 
 
 def is_bent(ob) -> bool:
@@ -61,11 +74,28 @@ def _keys(me) -> tuple:
     return tuple(out)
 
 
+def _hang(ob, m, lift: float, top: float) -> dict:
+    """What the page needs to lean a rope with its hook (task 0803c), read from its Hook modifier ``m``, in the rope's own
+    coordinates: ``q`` the turn from the joint's frame hanging straight (w, x, y, z), ``dn`` the way down, ``piv`` the point it
+    swings about, ``top`` how far that lies above the joint's start; ``straight`` = the joint's place in the world without a
+    swing (the file may be written at a moment it leans)."""
+    from mathutils import Matrix
+    F = m.matrix_inverse.inverted()                      # the joint's frame, hanging straight
+    dn = F.to_3x3().col[2].normalized()
+    q = F.to_quaternion().normalized()
+    return {"straight": ob.matrix_world @ F @ Matrix.Translation((0.0, 0.0, lift)), "top": round(top, 6),
+            "q": [round(float(v), 8) for v in q], "dn": [round(float(v), 8) for v in dn],
+            "piv": [round(float(v), 6) for v in F.translation - dn * top]}
+
+
 def is_rope(ob) -> bool:
-    """An overhead crane's hoist rope: its lower ends go down by a driven shape key."""
+    """An overhead crane's hoist rope: its lower ends hang on the hoist joint (a crane made before task 0803c: they go
+    down by a driven shape key)."""
     from . import workshop_crane as WC
+    if ob.get(WC.PART) == WC.ROPE and WC.rope_hooked(ob):
+        return len(ob.modifiers) == 1 and ob.data.shape_keys is None
     keys = getattr(ob.data, "shape_keys", None) if ob.type == "MESH" else None
-    return (keys is not None and len(keys.key_blocks) == 2 and WC.ROPE_KEY in keys.key_blocks and not len(ob.modifiers)
+    return (keys is not None and len(keys.key_blocks) == 2 and WC.OLD_ROPE_KEY in keys.key_blocks and not len(ob.modifiers)
             and keys.animation_data is not None and len(keys.animation_data.drivers) == 1)
 
 
@@ -77,6 +107,15 @@ def find(scene, obs: list, drawn) -> dict:
     for ob in obs:
         if is_rope(ob):
             from ..core import workshop_crane as wc
+            from . import workshop_crane as WC
+            hook = ob.modifiers.get(WC.ROPE_HOOK)
+            if hook is not None:
+                j = motions.get(hook.object)
+                if j is not None and drawn.kind(ob) == "SHAPE":
+                    lift = float(joints.get_value(j))
+                    out[ob.name] = Bend(ob, "fall", {"short": 0.0}, hook.object, lift,
+                                        _hang(ob, hook, lift, float(j.swing_top)))
+                continue
             fc = ob.data.shape_keys.animation_data.drivers[0]
             lead = next((t.id for v in fc.driver.variables for t in v.targets if t.id in motions), None)
             if lead is not None and drawn.kind(ob) == "SHAPE":

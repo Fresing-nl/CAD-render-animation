@@ -293,6 +293,9 @@
  ["make a random hall", ["workshop-generate"]],
  ["move a building", ["outdoor-buildings"]],
  ["draw a yard", ["outdoor-buildings"]],
+ ["car park", ["car-parks"]],
+ ["multi-storey car park", ["car-parks"]],
+ ["parking bays on a deck", ["slots-here"]],
  ["put the machine on a slope", ["ground-drag"]],
  ["drag a crane over the terrain", ["ground-drag"]],
  ["add a beam to my machine", ["parts-library"]],
@@ -377,5 +380,7 @@
  ["crane on a ship's deck", ["deck-cranes"]],
  ["no-go area for the boom", ["deck-crane-areas"]],
  ["crane chart with wave heights", ["deck-crane-winch"]],
- ["a-frame over the stern", ["a-frame"]]
+ ["a-frame over the stern", ["a-frame"]],
+ ["the load swings when the crane stops", ["load-swings"]],
+ ["keep the hook hanging straight in the film", ["load-swings"]]
 ]

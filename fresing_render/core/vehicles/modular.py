@@ -92,8 +92,10 @@ def values(m: Module, own: dict, facts: dict) -> Values:
 # --------------------------------------------------------------------------------------------- where the modules are found
 class Shelf:
     """The modules of one kind of vehicle: ``folders`` of this package, looked through in this order. ``once`` = folders whose module stays
-    away when an earlier folder has one of the same role and id. ``facts`` = {name: what it is}: what a module may ask for."""
-    def __init__(self, folders: tuple, facts: dict, once: tuple = ()):
+    away when an earlier folder has one of the same role and id. ``facts`` = {name: what it is}: what a module may ask for. ``package`` = where the
+    folders lie, when not here (``core/boats``)."""
+    def __init__(self, folders: tuple, facts: dict, once: tuple = (), package: str = __package__):
+        self.package = package
         self.folders, self.facts, self.once, self.all, self.changed = folders, facts, once, {}, []
 
     def add(self, m: Module) -> Module:
@@ -121,7 +123,7 @@ class Shelf:
 
     def files(self) -> list:
         """(folder, file) of every module file, in name order."""
-        out, here = [], os.path.dirname(os.path.abspath(__file__))
+        out, here = [], os.path.dirname(os.path.abspath(importlib.import_module(self.package).__file__))
         for folder in self.folders:
             path = os.path.join(here, folder)
             for f in sorted(os.listdir(path)) if os.path.isdir(path) else ():
@@ -133,7 +135,7 @@ class Shelf:
 
     def load(self) -> None:
         for folder, name in self.files():
-            mod = importlib.import_module(f"{__package__}.{folder}.{name}")
+            mod = importlib.import_module(f"{self.package}.{folder}.{name}")
             for m in getattr(mod, "MODULES", None) or (mod.MODULE,):
                 if not (folder in self.once and m.id in self.all.get(m.role, {})):
                     self.add(m)
@@ -157,6 +159,7 @@ class Piece:
     turn: tuple = (1, 1)
     node: str = "body"
     kind: str = ""
+    prefix: str = ""                    # before the names of its own moving parts, when a vehicle has several of it: "axle2." + "beam"
     mirrored: bool = False              # a shape of its own for the other side: it has an indicator, left and right differ in more than place
 
     @property
@@ -205,14 +208,14 @@ def placed(m: kit.Model, p: Piece) -> kit.Model:
     R, t, flip = np.diag([*p.turn, 1.0]), np.array(p.at, float), p.turn[0] * p.turn[1] < 0
     out = replace(m, parts=[], far=[q.moved(R, t) for q in m.far], axles=[])
     for q in m.parts:
-        r = q.moved(R, t, node=p.node if q.node == "body" else q.node)
+        r = q.moved(R, t, node=p.node if q.node == "body" else p.prefix + q.node)
         if flip and r.lamp:
             a, _, b = r.lamp.rpartition(":")
             r.lamp = f"{swapped(a)}:{b}"
         out.parts.append(r)
     out.lamps, out.logo = placed_lamps(m.lamps, p), placed_logo(m.logo, p)
     out.boxes = [(size, on(p, a)) for size, a in m.boxes]
-    out.doors = {k: replace(d, pivot=on(p, d.pivot)) for k, d in m.doors.items()}
+    out.doors = {p.prefix + k: replace(d, pivot=on(p, d.pivot)) for k, d in m.doors.items()}
     out.steer = (on(p, m.steer[0]), on(p, m.steer[1], False)) if m.steer else ()
     return out
 
@@ -311,6 +314,8 @@ class Frame:
     """The answers for vehicles put together from modules. A kind of vehicle says ``fields(sp)``, ``work_out(sp)`` (an object with ``clashes``,
     ``value(name)``, ``pieces()``, ``axle_list()``, ``size()``, ``coupling()``), ``title(sp)`` and the four lists below."""
     shelf: Shelf = None
+    words = SP                          # whose texts of choices these are: ``core/boats`` has its own ``spec``
+    noun = "vehicle"
     limits: tuple = ({}, {})            # triangles per ``Piece.kind``: {kind: (close, near, light)}, {kind: far}
     order: tuple = ()                   # the choices in the order in which they give way; what is not named goes first
     size_fields: tuple = ()             # what may give way when the vehicle is larger than the law allows
@@ -356,7 +361,7 @@ class Frame:
 
     def faults(self, sp) -> list:
         """Every clash, and where it is larger than the law allows."""
-        return [*self.layout(sp).clashes, *(Clash(t, ("trailer", *self.size_fields)) for t in SP.legal(sp))]
+        return [*self.layout(sp).clashes, *(Clash(t, ("trailer", *self.size_fields)) for t in self.words.legal(sp))]
 
     def problems(self, sp) -> list:
         return [c.text for c in self.layout(sp).clashes]
@@ -380,7 +385,7 @@ class Frame:
             return next((c.text for c in self.faults(self.with_design(sp, option, ()))), "")
         f = self.field(sp, name)
         if f is None:
-            return "This vehicle does not have that choice"
+            return f"This {self.noun} does not have that choice"
         if f.sort == "several" and entry(option) is not None:
             option = [*self.layout(sp).listed(name), option]
         if not f.takes(option):
@@ -391,9 +396,9 @@ class Frame:
 
     def with_design(self, sp, design_id, chosen) -> dict:
         """The vehicle with another design: what was not chosen by hand is as that one usually has it."""
-        out = {n: v for n, v in sp.items() if n in SP._COMMON}
+        out = {n: v for n, v in sp.items() if n in self.words._COMMON}
         out["design"] = design_id
-        was = {f.id: f for f in self.fields(sp)} if SP._framed(sp) is self else {}
+        was = {f.id: f for f in self.fields(sp)} if self.words._framed(sp) is self else {}
         for _round in range(2):                                       # (a second time: a body brings choices of its own)
             for f in self.fields(out):
                 v = sp.get(f.id)
@@ -406,7 +411,7 @@ class Frame:
         both have stays."""
         now = self.fields(sp)
         names = {f.id for f in now}
-        gone = {f.id for f in self.fields(before)} - names if SP._framed(before) is self else set()
+        gone = {f.id for f in self.fields(before)} - names if self.words._framed(before) is self else set()
         out = {k: v for k, v in sp.items() if k not in gone}
         moved = [p for p in self.prefixes if sp.get(p) != before.get(p)]
         for f in now:
@@ -417,17 +422,17 @@ class Frame:
 
     def change(self, sp, choices) -> tuple:
         """(the vehicle with these choices, what gave way in sentences). What was chosen now stays."""
-        k = SP.get(sp["kind"])
+        k = self.words.get(sp["kind"])
         other = choices.get("design", sp.get("design")) != sp.get("design")
         if other:
             t = {**self.with_design({**sp, **choices, "design": sp.get("design")}, choices["design"], choices)}
         else:
             t = {**sp, **choices}
         t = self.settle(t, sp)
-        lost = self._lost(sp, t, choices, other) if SP._framed(sp) is self else []
+        lost = self._lost(sp, t, choices, other) if self.words._framed(sp) is self else []
         for n, v in choices.items():
             f = self.field(t, n)
-            if f is None and n not in SP._FREE:
+            if f is None and n not in self.words._FREE:
                 raise ValueError(f"{k.title} has no choice '{n}'")
             if f is not None and not f.takes(v):
                 raise ValueError(f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}" if f.sort == "number" else f"{k.title}: {f.label}: '{strange(f, v)}' is not known")
@@ -439,7 +444,7 @@ class Frame:
         for n in choices:                                             # in a list: what is new in it stays, the rest may go
             f = self.field(t, n)
             if f is not None and f.sort == "several" and choices[n] is not None:
-                was = [json.dumps(entry(w)) for w in (self.layout(sp).listed(n) if SP._framed(sp) is self and self.field(sp, n) else ())]
+                was = [json.dumps(entry(w)) for w in (self.layout(sp).listed(n) if self.words._framed(sp) is self and self.field(sp, n) else ())]
                 now = [json.dumps(entry(e)) for e in choices[n]]
                 fresh[n] = [e for e in now if e not in was] or now
         got, said = self.give_way(t, set(choices), fresh)
@@ -530,7 +535,7 @@ class Frame:
             while len(more) < 12:
                 bad = self.faults(t)
                 if not bad:
-                    return t, [f"The other choices are as this vehicle usually has them: {small(why)}", *more]
+                    return t, [f"The other choices are as this {self.noun} usually has them: {small(why)}", *more]
                 step = self._step(t, bad, keep, fresh)
                 if step is None:
                     break
@@ -564,14 +569,18 @@ class Frame:
                 continue
             h = held(i)
             if f.sort == "one":
-                ok = [(o.id, o.weight or (1e-6 if h else 0)) for o in f.options if (h is None or o.id in h) and (h is not None or not self.why_not(t, i, o.id))]
+                ok = [(o.id, o.weight or (1e-6 if h else 0)) for o in f.options if h is None or o.id in h]
                 if not ok and h is not None:
-                    raise ValueError("No vehicle fits what is held")
-                t = self._with(t, i, SP.pick(seed, i, ok) or t[i])
+                    raise ValueError(f"No {self.noun} fits what is held")
+                got = self.words.pick(seed, i, ok)
+                while got is not None and h is None and self.why_not(t, i, got):        # the same as drawing among those that fit, without asking for all
+                    ok = [q for q in ok if q[0] != got]
+                    got = self.words.pick(seed, i, ok)
+                t = self._with(t, i, got or t[i])
             elif h is not None:
                 t = {**t, i: list(h) if f.sort == "several" else h[0]}
                 if not f.takes(t[i]):
-                    raise ValueError("No vehicle fits what is held")
+                    raise ValueError(f"No {self.noun} fits what is held")
             if h is not None:
                 keep.add(i)
         return self.give_way(t, keep)[0]
