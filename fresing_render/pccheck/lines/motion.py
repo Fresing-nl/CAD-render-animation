@@ -362,6 +362,46 @@ def joints_closed_ring(ctx):
     return f"closed to {worst:.4f} mm by hand, {film:.3f} mm in a film also between its frames; {said.split(' to get')[0]}"
 
 
+@line("motion.swashplate", "A helicopter's swashplate from five clicks", "next",
+      what="Housing, mast, two rings and one blade are given: the links, cylinders, scissor and the other three blades are found "
+           "and set up. Every link keeps its length at 40 slider places while the rotor turns, a slider stops where a cylinder ends "
+           "and says which, and in a film too", order=589)
+def motion_swashplate(ctx):
+    import random
+    import time
+
+    from ...blender import animation, loops_examples, swashplate
+    from ..checks import SWASHPLATE
+    scene = ctx.fresh(SWASHPLATE)
+    t0 = time.time()
+    a = swashplate.set_up_test(scene)
+    ctx.metric("find and set up a swashplate", time.time() - t0, "s")
+    item = swashplate.active(scene)
+    n = {k: len(swashplate.used(swashplate.made(item), k)) for k in ("LINK", "LEG", "SCISSOR", "PIN")}
+    _check(n == {"LINK": 4, "LEG": 3, "SCISSOR": 1, "PIN": 1}, f"not everything was found: {n}")
+    rnd, worst = random.Random(5), 0.0
+    for _ in range(40):
+        item.height, item.tilt_x, item.tilt_y = (rnd.uniform(-0.04, 0.04), rnd.uniform(-0.2, 0.2), rnd.uniform(-0.2, 0.2))
+        item.rotor = rnd.uniform(-7.0, 7.0)
+        _update()
+        worst = max(worst, loops_examples.test_swash_errors(scene)["worst"])
+    _check(worst < 0.01, f"a link is {worst:.3f} mm off")
+    swashplate.back_to_start(scene, item)
+    item.height = 0.5                                     # further than any cylinder reaches: it stops by itself
+    said = swashplate.state_words(scene, item)[0]
+    _check(said.startswith("Stops here"), f"the slider did not stop: {said}")
+    swashplate.back_to_start(scene, item)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    film = 0.0
+    for k in range(24):
+        scene.frame_set(1 + round(k * (scene.frame_end - 1) / 23))
+        _update()
+        film = max(film, loops_examples.test_swash_errors(scene)["worst"])
+    _check(film < 0.05, f"a link is {film:.3f} mm off in the film")
+    return f"links to {worst:.4f} mm by the sliders, {film:.4f} mm in the film; {said}"
+
+
 @line("joints.follow_curve", "Follow by a curve, by two joints, and stop at a limit", "0.2.659",
       what="One shaft lifts a tappet by a cam and turns a Geneva wheel, a carrier turns with a sun and a ring together, a "
            "bolt stops while its pusher goes on: every part stands where its real machine would hold it, over ten turns",

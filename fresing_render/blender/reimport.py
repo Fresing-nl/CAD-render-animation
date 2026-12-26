@@ -89,6 +89,7 @@ def records(objs) -> list[dict]:
             "name": ob.get(build.PROP_NAME, ob.name),       # as it was (a kept object takes the new name later)
             "pos": pos,
             "centre": centre,
+            "turn": cad_matrix(ob).to_3x3(),
         })
     return out
 
@@ -113,13 +114,22 @@ def _shape(ob):
     return (len(ob.data.polygons),) + tuple(round((b - a) * 10000) for a, b in zip(lo, hi))
 
 
+def _beside(o: dict, n: dict) -> float:
+    """How far apart two records are that have the same origin: their middles and how they are turned (task 0857g: blades or links
+    drawn as one part turned round the mast all have the origin on it, and were paired by the last bit of a number)."""
+    a, b = o.get("turn"), n.get("turn")
+    turned = 0.0 if a is None or b is None else sum((u - v).length_squared for u, v in zip(a, b)) ** 0.5
+    return (o.get("centre", o["pos"]) - n.get("centre", n["pos"])).length + turned
+
+
 def _candidates(olds: list[dict], news: list[dict], k: int = 8, at: str = "pos") -> list[tuple[float, int, int]]:
     """(distance, old index, new index) pairs, nearest first. Big groups (1,000 identical bolts)
     use a k-d tree and only the k nearest neighbours instead of every pair. ``at``: which place is compared."""
     def p(r):
         return r.get(at, r["pos"])
     if len(olds) * len(news) <= 40000:
-        return sorted(((p(o) - p(n)).length, i, j) for i, o in enumerate(olds) for j, n in enumerate(news))
+        got = [((p(o) - p(n)).length, i, j) for i, o in enumerate(olds) for j, n in enumerate(news)]
+        return sorted(got, key=lambda c: (round(c[0], 5), _beside(olds[c[1]], news[c[2]]), *c))
     from mathutils.kdtree import KDTree
     tree = KDTree(len(news))
     for j, n in enumerate(news):
@@ -129,7 +139,7 @@ def _candidates(olds: list[dict], news: list[dict], k: int = 8, at: str = "pos")
     for i, o in enumerate(olds):
         for _co, j, dist in tree.find_n(p(o), min(k, len(news))):
             cand.append((dist, i, j))
-    cand.sort()
+    cand.sort(key=lambda c: (round(c[0], 5), _beside(olds[c[1]], news[c[2]]), *c))
     return cand
 
 
@@ -1309,6 +1319,8 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
     notes += track_ride.after_model_update(scene, by_uid, mapping)           # machines on track sets (task 0868a)
     from . import platforms
     notes += platforms.after_model_update(scene, by_uid, mapping)            # platforms on cylinders (task 0857e)
+    from . import swashplate
+    notes += swashplate.after_model_update(scene, by_uid, mapping)           # swashplates (task 0857g)
     return notes
 
 

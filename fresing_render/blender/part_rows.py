@@ -315,6 +315,13 @@ def _machine(scene, it, i) -> dict:
     return {"main": [o for o in obs if TR._uid(o) in mine], "riders": [o for o in obs if TR._uid(o) not in mine]}
 
 
+def _swashplate(scene, it, i) -> dict:
+    """The rings, blades and links it moves; its pitch links and cylinders ride along (task 0857g)."""
+    from . import cylinders, swashplate
+    return {"main": swashplate.moved_objs(scene, it),
+            "riders": [o for c in swashplate.rods_of(scene, it) for o in cylinders.members(c)]}
+
+
 def _platform(scene, it, i) -> dict:
     """Task 0857e: a platform on cylinders; its cylinders as what goes along."""
     from . import cylinders, platforms
@@ -472,6 +479,7 @@ ROWS = (
     Row("vehicles", "FRSceneSettings", "vehicle_rigs", "vehicle_rigs_index", "cables", _vehicle),
     Row("track_rides", "FRSceneSettings", "track_rides", "track_rides_index", "cables", _machine),
     Row("platforms", "FRSceneSettings", "platforms", "platforms_index", "joints", _platform),
+    Row("swashplates", "FRSceneSettings", "swashplates", "swashplates_index", "joints", _swashplate),
     Row("track_sets", "FRTrackRide", "sets", "sets_index", "cables", _track_set),
     Row("waycovers", "FRSceneSettings", "waycovers", "waycovers_index", "cables", _waycover),
     Row("sections", "FRWayCover", "sections", "sections_index", "cables", _section),
@@ -930,6 +938,10 @@ def _list_rows(scene, P: _Part):
     for i, pf in each(s.platforms):
         if P.holds(*[o for t in platforms.moved_objs(scene, pf) for o in [t, *logic.descendants(t)]]):
             hit([("platforms", i)], pf, i)
+    from . import swashplate                                # task 0857g
+    for i, sw in each(s.swashplates):
+        if P.holds(*[o for t in swashplate.moved_objs(scene, sw) for o in [t, *logic.descendants(t)]]):
+            hit([("swashplates", i)], sw, i)
     for i, wc in each(s.waycovers):
         for k, sec in each(wc.sections):
             if P.holds(*waycover.parts_of(scene, sec)):

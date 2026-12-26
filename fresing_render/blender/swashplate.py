@@ -816,6 +816,15 @@ def notes(scene, item) -> list:
         if j is not None and j.name not in own:
             out.append((f"'{_label(by[u])}' moves with the joint '{j.name}': remove that joint first, the swashplate gets its "
                         "own", True))
+    c, z = np.array(d["c"], float), np.array(d["mast"][1], float)
+    for kind in ("SCISSOR", "HOLD"):
+        two = used(d, kind)
+        apart = max((abs(float((np.subtract(a["p"], c) - np.subtract(two[0]["p"], c) * np.sign(
+            float(np.cross(z, np.subtract(a["p"], c)) @ np.cross(z, np.subtract(two[0]["p"], c))) or 1.0)) @ z))
+                     for a in two[1:]), default=0.0) * math.sin(math.radians(10))
+        if apart > 1e-4:
+            out.append((f"'{two[1]['name']}' is one scissor link more than the ring needs. At 10° of tilt its ball leaves its "
+                        f"socket by about {S.mm(apart)}: the real machine has play there, or it is drawn off", False))
     for r in links:
         have = _cylinder(scene, by, r["rod"])
         if have is not None and not have.one_part:
@@ -1413,3 +1422,29 @@ def example(scene, parts: dict | None = None, name: str = "Swashplate"):
         item = pick(scene, item, k, [ball_pick._named(scene, (parts or TEST)[k])])
     item.name = name
     return set_up(scene, item)
+
+
+ANIM = "Collective and cyclic"
+
+
+def set_up_test(scene):
+    """The test model set up from its five clicks, with an animation (not built): the rotor turns, all blades up, the rings tilt
+    forward and to the right, back. Shared by the tour, the PC check, the tests and the guide."""
+    item = example(scene)
+    js = {k: j.name for k, j in joints_of(scene, item).items() if k in S.KEYS}
+    s = scene.fresing
+    a = s.animations.add()
+    a.name, a.fps = ANIM, "25"
+    s.animations_index = len(s.animations) - 1
+    b = a.blocks.add()
+    b.kind, b.joint, b.start, b.duration, b.easing, b.speed_rpm = "MOTOR", js["rotor"], 0.0, 6.0, "LINEAR", 20.0
+    deg = math.radians
+    for key, start, to in (("height", 0.0, 0.03), ("tilt_y", 1.0, deg(7)), ("tilt_x", 2.0, deg(6)), ("tilt_y", 3.0, deg(-5)),
+                           ("tilt_x", 4.0, 0.0), ("tilt_y", 5.0, 0.0), ("height", 5.0, 0.0)):
+        b = a.blocks.add()
+        b.kind, b.joint, b.start, b.duration = "JOINT", js[key], start, 1.0
+        if key == "height":
+            b.to_dist = to
+        else:
+            b.to_angle = to
+    return a

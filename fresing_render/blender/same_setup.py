@@ -983,6 +983,9 @@ def _put_on(scene, source, one, chosen, way, other_way, r) -> None:
             platforms.copy_to(scene, one["_platforms"], uids, by_t, names_j)
         if lspecs:
             notes += loops.copy_to(scene, lspecs, uids, by_t, names_j, names_c)
+        if one.get("_swash"):                                       # task 0857g: its closed ring stands now
+            from . import swashplate
+            swashplate.copy_to(scene, one["_swash"], uids, by_t, names_j)
         n0 = len(s.waycovers)
         copy._covers(scene, one_t, names_j, copies, uids)
         r["way_covers"] += len(s.waycovers) - n0

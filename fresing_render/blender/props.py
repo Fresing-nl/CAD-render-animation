@@ -10059,7 +10059,9 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("TRACKED", "Set up a tracked machine", "A heavy machine whose frame rests on two or more sets of tracks: "
                                                        "the sets, their pivots, how far they tilt"),
                ("PLATFORM", "Platform on cylinders", "A platform on three or six cylinders – a gangway kept still at sea, a "
-                                                     "tilting table: the base, the platform, its cylinders")])
+                                                     "tilting table: the base, the platform, its cylinders"),
+               ("SWASHPLATE", "Swashplate", "A helicopter's rotor head: five clicked parts, the links and other blades are "
+                                            "found, four sliders")])
     setup_step: IntProperty(
         name="Step", default=0, min=0,
         description="The step of the set-up the Set-up window shows. Saved with the project: the window opens where "

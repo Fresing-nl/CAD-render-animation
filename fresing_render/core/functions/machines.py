@@ -34,6 +34,10 @@ fn(id="machines.loops", order=895, task_ws=('animator', 'builder'), short="Close
    title="Closed rings: the app works out the joints that follow", family="machines", panel="FRESING_PT_loops",
    button="fresing.loop_hold", guide="closed-rings", tour=("ring_lift",), pccheck=("joints.closed_ring",), since="0.2.665",
    manual_estimate=("use", 3600, "bones and inverse kinematics, or every joint keyed by hand, frame by frame"))
+fn(id="machines.swashplate", order=897, task_ws=('animator', 'builder'), short="Swashplates", family="machines",
+   title="Swashplate: a helicopter's rotor head from five clicks", panel="FRESING_PT_swashplates",
+   button="fresing.swash_setup", guide="swashplate", tour=("swashplate",), pccheck=("motion.swashplate",), since="next",
+   manual_estimate=("use", 7200, "twelve joints, four rods and three cylinders with ball ends, and the closed ring that holds them"))
 fn(id="machines.waycover", order=900, task_ws=('builder',), title="Way covers", family="machines", panel="FRESING_PT_waycover",
    button="fresing.waycover_make", guide="way-covers", tour=("waycover",), pccheck=("machining.waycover",),
    since="0.2.28", changed="0.2.338", workspaces=("cnc", "education"),

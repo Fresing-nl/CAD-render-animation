@@ -3026,7 +3026,7 @@ def spec_key(ob, root=None):
     return ob.get(build.PROP_UID)
 
 
-SPEC_TAGS = ("fr_atc", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
+SPEC_TAGS = ("fr_atc", "fr_swash", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
              "fr_tset", "fr_tset_old", "fr_tset_seat", "fr_plat")   # task 0292: Place moved the frame   # tags on a joint's motion empty that a model update keeps (task 0071: the double arm's)
 
 

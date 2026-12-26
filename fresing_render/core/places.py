@@ -43,6 +43,7 @@ PLACES = {
     "FRESING_PT_platforms": ("FRESING_PT_motion", "Platforms on cylinders"),       # task 0857e
     "FRESING_PT_mechanisms": ("FRESING_PT_motion", "Mechanisms"),
     "FRESING_PT_loops": ("FRESING_PT_motion", "Closed rings"),       # task 0857f
+    "FRESING_PT_swashplates": ("FRESING_PT_motion", "Swashplates"),       # task 0857g
     "FRESING_PT_poses": ("FRESING_PT_motion", "Poses & exploded views"),
     "FRESING_PT_milling": ("FRESING_PT_motion", "Milling"),
     "FRESING_PT_milling_chips": ("FRESING_PT_milling", "Chips"),

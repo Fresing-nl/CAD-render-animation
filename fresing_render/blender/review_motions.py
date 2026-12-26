@@ -482,6 +482,11 @@ def sweep_values(scene, j, asks: list | None = None) -> tuple:
         if reach is not None:
             lo, hi = max(lo, reach[0]), min(hi, reach[1])
             said = "how far its cylinders reach"
+        from . import swashplate                       # task 0857g: as far as every link and cylinder reaches from here
+        reach = swashplate.reach_now(scene, j)
+        if reach is not None:
+            lo, hi = max(lo, reach[0]), min(hi, reach[1])
+            said = "how far its links and cylinders reach"
     elif joints.is_motor(j) and j.kind == "ROTATE" and not asks:
         lo, hi = now, now + 2 * math.pi                # a motor turns without end: one whole turn
         said = "one full turn"
