@@ -9,11 +9,9 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0803c · claude/sweet-brown-1tu4xw · 92435406510bdc266f808111291da991da45ca9b · run 51893631144 · queued 26 Dec 05:44
 
 ## Left the train
 
-- 25 Dec 21:14 train 0.2.675 landed on main: tasks 0868b, 0858g, 0835f (d19b68c)
 - 25 Dec 21:19 task 0847g sent back: a conflict with main in tests/test_tour_clash.py – merge main into your branch, push, queue again
 - 25 Dec 21:19 task 0870b waits for the next train: a conflict with task(s) 0866d, 0861b, 0840c in tests/data/compat/fields.json, which are not on main yet
 - 25 Dec 21:51 train 0.2.676 landed on main: tasks 0866d, 0861b, 0840c, 0852n (9a1c0f1)
@@ -43,3 +41,4 @@ task 0803c · claude/sweet-brown-1tu4xw · 92435406510bdc266f808111291da991da45c
 - 26 Dec 06:19 task 0906a sent back: a conflict with main in fresing_render/core/mapdata.py, fresing_render/core/place_store.py, fresing_render/core/real_place.py – merge main into your branch, push, queue again
 - 26 Dec 06:23 task 0803c waits for the next train: a conflict with task(s) 0912, 0880a, 0856e in CLAUDE.md, fresing_render/blender/joints.py, fresing_render/blender/ui_motion.py, which are not on main yet
 - 26 Dec 06:45 train 0.2.684 landed on main: tasks 0912, 0880a, 0856e (bf1a819)
+- 26 Dec 06:46 task 0803c sent back: a conflict with main in CLAUDE.md, fresing_render/blender/joints.py, fresing_render/blender/ui_motion.py – merge main into your branch (CLAUDE.md is short since task 0880a: take main's version of it – git checkout --theirs CLAUDE.md – and put your own lines into tasks/layout/<task>.md), push, queue again
