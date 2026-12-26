@@ -13,9 +13,9 @@ from types import GeneratorType
 import numpy as np
 
 from .. import port_kit as X
-from ..kit import FRONT, SIDE, TOP, Model, rbox, revolve
+from ..kit import FRONT, SIDE, TOP, Model, bar, rbox
 from ..port_kit import BOTH, K, drawn, math, pick, rounded, slab, tube
-from ._kit import Arm, Line, Move, Node, Put, Ram, Rig, Shape, hose, over
+from ._kit import Arm, Line, Move, Node, Put, Ram, Rig, Shape, hose
 
 FOOT = .25                              # the rails' lower end above the ground (the sheets' "ground clearance, mast")
 
@@ -358,7 +358,7 @@ def wheel(q, x, y, z, w, hoses=False) -> list:
         prof += [(r * 1.10, h), (r * .22, h)]
     else:
         prof = [(r * .24, -h), (r * 1.18, -h), (r * 1.18, -h + .006), (r - .002, -h + .009), (r - .002, h - .009), (r * 1.18, h - .006), (r * 1.18, h), (r * .24, h)]
-    return [X.turned("CHAIN WHEEL", "plastic" if hoses else "castiron", prof if K.close() else [(r * .24, -h), (r * 1.1, -h), (r * 1.1, h), (r * .24, h)], pick(28, 14, 8)).moved(t=(x, y, z))]
+    return [X.turned("CHAIN WHEEL", "plastic" if hoses else "castiron", prof if K.close() else [(r * .24, -h), (r * 1.03, -h), (r * 1.03, h), (r * .24, h)], pick(28, 14, 8)).moved(t=(x, y, z))]
 
 
 # --------------------------------------------------------------------------------------------- the carriage
@@ -442,9 +442,8 @@ def d_chain(v):
     dP = np.gradient(P, axis=0)
     U = np.stack([dP[:, 2], 0 * dP[:, 0], -dP[:, 0]], 1)
     U /= np.maximum(np.linalg.norm(U, axis=1, keepdims=True), 1e-9)
-    from ..kit import bar
     if not K.close():
-        keep = range(len(P)) if X.near() else [0, *range(1, len(P) - 1, 4), len(P) - 1]
+        keep = range(len(P)) if X.near() else [0, *range(1, len(P) - 1, 8), len(P) - 1]
         return [bar("CHAIN", "steel", P[list(keep)], [(-t, -w), (t, -w), (t, w), (-t, w)], U[list(keep)])]
     n = min(int(d[-1] / v.long), 150)
     s = np.linspace(0, d[-1], 2 * n + 1)
@@ -490,7 +489,7 @@ def rig_of(key):
         ch = {"wide": q.chain[0], "thick": q.chain[1], "long": max(q.chain[2], round((2 * L) / 260, 4))}
 
         def reeve(i, name, y, zb, rr, shape, more, za=za, up=.014):
-            lines.append(Line(i, name, "mast", lambda at, p: over(tuple(at("mast", (xw - rr, y, za + up), "mast")), [(tuple(at("mast_2", (xw, y, zw), "mast")[[0, 2]]), rr, 1)], tuple(at("carriage", (xw + rr, y, zb + up), "mast"))), shape, more))
+            lines.append(Line(i, name, "mast", lambda at, p: [(xw - rr, y, za + up), *(tuple(at("mast_2", (xw - rr * math.cos(a), y, zw + rr * math.sin(a)), "mast")) for a in np.linspace(0, math.pi, 17)), tuple(at("carriage", (xw + rr, y, zb + up), "mast"))], shape, more))
         for s, t in ((1, "l"), (-1, "r")):
             reeve(f"chain_{t}", "Lift chain", s * chain_y(q), zb, r + q.chain[1] / 2, "port_chain", ch)
         zh = FOOT + outer_long(L) * .60

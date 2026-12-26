@@ -58,7 +58,7 @@ def d_hanger(v):
                   holes=[rounded([(q * a, z) for a, z in ((.13, .40), (.42, .40), (.42, .76), (.13, .76))], .06, 5) for q in BOTH])]
     left = []
     # two tall ears that lean on the carriage's uprights, with their eyes for a crane's hook
-    o = rounded([(.004, .16), (.066, .16), (.066, 1.02), (.150, 1.10), (.150, 1.34), (.072, 1.74), (.004, 1.74)], [0, .0, .05, .06, .10, .035, .02], pick(6, 3, 1))
+    o = rounded([(.004, .16), (.066, .16), (.066, 1.36), (.112, 1.42), (.112, 1.54), (.072, 1.74), (.004, 1.74)], [0, .0, .05, .06, .10, .035, .02], pick(6, 3, 1))
     for y in (.47, .57):
         left.append(slab("HANGER EAR", MAT, o, SIDE, y - .011, y + .011, pick(.003, 0, 0), seg=1, holes=[[(.040 + .020 * math.cos(a), 1.68 + .020 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)]] if K.close() else ()))
     left += [rbox("HANGER RIB", MAT, (.012, .078, .90), (.012, .52, 1.22), .002, 1), *X.pin("HANGER PIN", (.036, .52, 1.56), .048, .022, keeper=1, turn=-90, side=(1,))]

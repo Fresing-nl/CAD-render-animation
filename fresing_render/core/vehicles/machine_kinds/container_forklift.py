@@ -14,10 +14,9 @@ def n(wheelbase, down, locks, floor, top, tail=1.35, **more):
 
 SIZES = (Klass("37", "37 t, 3 high", 37.0, n(5.0, 6.15, 9.50, 1.90, 3.66), 3), Klass("37h", "37 t, 4 high", 37.0, n(5.0, 7.60, 12.40, 1.90, 3.66), 2),
          Klass("45", "45 t, 3 high", 45.0, n(5.5, 6.15, 9.50, 2.72, 4.50), 2), Klass("45h", "45 t, 4 high", 45.0, n(5.5, 7.60, 12.40, 2.72, 4.50), 2))
-BASE = {k.id: k.n["wheelbase"] for k in SIZES}
 
 
-def plan(g) -> Plan:
+def plan_of(g) -> Plan:
     wb = g.wheelbase
     rear = -(wb + g.tail)
     x1 = -(wb * .5 - .15)                                             # the cab: in the middle, behind the tilt cylinders' feet
@@ -30,7 +29,7 @@ def plan(g) -> Plan:
 
 
 MODULE = Machine(
-    "container_forklift", "Container forklift", None, kind=("container_forklift", "Container forklift"), sizes=SIZES, plan=plan, steers=("rear",),
+    "container_forklift", "Container forklift", None, kind=("container_forklift", "Container forklift"), sizes=SIZES, plan=plan_of, steers=("rear",),
     has={"body": ("port_truck", "port_truck_old"), "run": ("port_twin", "port_twin_old"), "place": ("port_cab", "port_cab_old"), "arm": ("port_mast_laden",), "tool": ("port_top",)},
     usual={"size": "37", "things": ("beacon",)}, colour="RAL 6033", about="Lifts full containers from above on a heavy mast.", often=1.0,
     starts={"laden_45": ("Container forklift, 45 t, raised cab", dict(size="45", things=["beacon"])),
