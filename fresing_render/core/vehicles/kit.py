@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import contextlib
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import manifold3d as m3
 import numpy as np
@@ -160,13 +160,14 @@ class Part:
     lamp: str = ""                           # "dipped:lens": the lamp it belongs to and its role there (core.lamps.ROLES)
     zone: int = 0                            # paint: 0 = the cab, 1 = the body behind it, 2 = its rear (hatching)
     uv: np.ndarray | None = None             # per point, only the number plate: 0 … 1 across and up
+    sheet: float = 0.0                       # cut out of a ``Skin``: faces wider than this must shine the way they lie (``light_right``)
 
     def moved(self, R=None, t=(0, 0, 0), name=None, node=None):
         R = np.eye(3) if R is None else np.asarray(R, float)
         V, N, T = self.V @ R.T + np.asarray(t, float), self.N @ R.T, self.T
         if np.linalg.det(R) < 0:
             T = T[:, ::-1]
-        return Part(name or self.name, self.mat, V, T, N, node or self.node, self.lamp, self.zone, self.uv)
+        return Part(name or self.name, self.mat, V, T, N, node or self.node, self.lamp, self.zone, self.uv, self.sheet)
 
     def mirrored(self, node=None, name=None):
         """The same on the other side (y -> -y); a left lamp's face becomes the right one's."""
@@ -220,7 +221,7 @@ def join(parts, name=None, mat=None, node=None):
     return Part(name or p.name, mat or p.mat, np.concatenate(V), np.concatenate(T), np.concatenate(N), node or p.node, p.lamp, p.zone)
 
 
-FLATS = [False]            # True: a big flat face keeps its own way out and the bevel beside it bends all the way (task 0891b; machines)
+FLATS = [True]             # a big flat face keeps its own way out and the bevel beside it bends all the way (task 0891b for machines; everything since 0910)
 
 
 @contextlib.contextmanager
@@ -303,8 +304,11 @@ def part(name, mat, V, T, angle=35.0, node="body"):
 
 
 # --------------------------------------------------------------------------------------------- outlines (2D)
+CHORD = .0005              # metres: a round corner drawn as straight pieces (task 0910)
+
+
 def rounded(pts, r, seg=6):
-    """A closed outline with round corners; ``r`` one number or one per corner."""
+    """A closed outline with round corners; ``r`` one number or one per corner. Near enough to be seen, no piece of a corner lies more than ``CHORD`` inside the round."""
     pts = [np.asarray(p[:2], float) for p in pts]
     n, out = len(pts), []
     rs = [r] * n if np.isscalar(r) else list(r)
@@ -323,6 +327,8 @@ def rounded(pts, r, seg=6):
         t0 = math.atan2(p0[1], p0[0])
         dt = (math.atan2(p1[1], p1[0]) - t0 + math.pi) % (2 * math.pi) - math.pi
         k = max(2, int(round(seg * abs(dt) / (math.pi / 2))))
+        if LEVEL[0] != "light" and rr > CHORD:
+            k = max(k, min(int(math.ceil(abs(dt) / (2 * math.acos(1 - CHORD / rr)) - 1e-6)), 3 * k))
         out += [c + rr * np.array([math.cos(t0 + dt * s / k), math.sin(t0 + dt * s / k)]) for s in range(k + 1)]
     return np.array(out)
 
@@ -481,6 +487,7 @@ class Skin:
         out = Part(name, mat, P, T, N, node)
         if lip and self.lips:
             add_lips(out, r, depth)
+        out.sheet = max(1.2 * r, .0025)
         self.parts.append(out)
         return out
 
@@ -524,28 +531,76 @@ def loops(T):
 
 
 def add_lips(p: Part, r, depth, steps=2):
-    """The rolled edge of a panel: a small radius out and down, then a flange inwards."""
+    """The rolled edge of a panel: a small radius out and down, then a flange inwards. Each edge of the ring counts by its direction, not its length; at a sharp
+    corner the two sides keep the way they face."""
+    unit = lambda q: q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9)     # noqa: E731
     V, T, N = [p.V], [p.T], [p.N]
     n = len(p.V)
     for ring in loops(p.T):
         ring = np.array(ring)
         P, Nr = p.V[ring], p.N[ring]
-        t = np.roll(P, -1, 0) - np.roll(P, 1, 0)
-        t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
-        o = np.cross(t, Nr)
-        o /= np.maximum(np.linalg.norm(o, axis=1, keepdims=True), 1e-9)
-        k, base = len(ring), ring
+        e = unit(np.roll(P, -1, 0) - P)                                       # the edge from each point, and the one to it
+        was = np.roll(e, 1, 0)
+        t = unit(e + was)
+        t = np.where(np.einsum("ij,ij->i", e, was)[:, None] < -.9, e, t)
+        o = unit(np.cross(t, Nr))
+        sharp = np.einsum("ij,ij->i", e, was) < math.cos(math.radians(40))
+        on = np.where(sharp[:, None], unit(np.cross(e, Nr)), o)               # how the edge from here faces; at a sharp corner the one to here faces its own way
+        k, two = len(ring), np.flatnonzero(sharp)
+        back = unit(np.cross(was, Nr))[two]
+        base = last = ring
         rows = [(r * math.sin(a), r * (1 - math.cos(a)), math.cos(a), math.sin(a))
                 for a in (math.pi / 2 * s / steps for s in range(1, steps + 1))] + [(r, r + depth, 0.0, 1.0)]
         for so, sn, cn, co in rows:
-            V.append(P + o * so - Nr * sn)
-            N.append(Nr * cn + o * co)
+            Q = P + o * so - Nr * sn
+            V += [Q, Q[two]]
+            N += [Nr * cn + on * co, Nr[two] * cn + back * co]
             new = np.arange(n, n + k)
-            a, b = base, np.roll(base, -1)
-            c, d = new, np.roll(new, -1)
+            end = new.copy()
+            end[two] = n + k + np.arange(len(two))
+            a, b = base, np.roll(last, -1)
+            c, d = new, np.roll(end, -1)
             T += [np.stack([b, a, c], 1), np.stack([b, c, d], 1)]
-            base, n = new, n + k
+            base, last, n = new, end, n + k + len(two)
     p.V, p.T, p.N = np.concatenate(V), np.concatenate(T), np.concatenate(N)
+
+
+def light_right(p: Part, off=10.0) -> Part:
+    """A finished piece of a skin (``sheet``) with its shine put right: where a point says clearly another way out than the surface runs there (the corner of a
+    cut, the border of a pressing), the corners of the faces round it take the surface's own. A point gets a second direction, never another place – so this
+    comes last, after thinning. Rolled edges and other faces narrower than ``sheet`` shine by themselves and stay."""
+    T = p.T
+    P = p.V[T]
+    fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+    ar = np.linalg.norm(fn, axis=1)
+    wide = ar / np.maximum(np.linalg.norm(P - np.roll(P, 1, 1), axis=2).max(1), 1e-12) > p.sheet
+    cv, own = T.reshape(-1), np.repeat(fn / np.maximum(ar, 1e-15)[:, None], 3, 0)
+    a = np.flatnonzero((np.einsum("ij,ij->i", p.N[cv], own) < math.cos(math.radians(off))) & np.repeat(wide, 3))
+    if not len(a):
+        return p
+    order = np.argsort(cv, kind="stable")                                    # what the surface does round each point: the faces within 25 degrees of this one
+    start, end = (np.searchsorted(cv[order], cv[a], side) for side in ("left", "right"))
+    cnt = end - start
+    k = np.repeat(np.arange(len(a)), cnt)
+    b = order[np.repeat(start, cnt) + np.arange(cnt.sum()) - np.repeat(np.cumsum(cnt) - cnt, cnt)]
+    near = np.einsum("ij,ij->i", own[a[k]], own[b]) > math.cos(math.radians(25))
+    N = np.zeros((len(a), 3))
+    np.add.at(N, k[near], fn[b[near] // 3])
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-15)
+    bad = np.einsum("ij,ij->i", p.N[cv[a]], N) < math.cos(math.radians(off))                     # a round corner drawn with few faces is no fault
+    if not bad.any():
+        return p
+    a, N = a[bad], N[bad]
+    _, one, inv = np.unique(np.concatenate([cv[a, None], np.round(N * 1000).astype(int)], 1), axis=0, return_index=True, return_inverse=True)
+    c = cv.copy()
+    c[a] = len(p.V) + inv.reshape(-1)
+    from_ = cv[a[one]]
+    return replace(p, V=np.concatenate([p.V, p.V[from_]]), N=np.concatenate([p.N, N[one]]), T=c.reshape(-1, 3), uv=None if p.uv is None else np.concatenate([p.uv, p.uv[from_]]))
+
+
+def lit(parts):
+    """The last step of a shape near enough to see its shine: ``light_right`` for every piece cut out of a skin."""
+    return parts if LEVEL[0] == "light" else [light_right(p) if p.sheet else p for p in parts]
 
 
 def cutter(outline, frame, w0, w1):
@@ -718,8 +773,9 @@ def rbox(name, mat, size, at=(0, 0, 0), r=0.01, seg=2, node="body", taper=None):
     # push lattice points of the edge zone onto the round
     L = np.linalg.norm(d, axis=1, keepdims=True)
     V = np.where(L > 1e-9, c + d / np.maximum(L, 1e-9) * r, V)
-    V = V if taper is None else taper(V)
-    return part(name, mat, V + np.asarray(at, float), tris(F), 40, node)
+    if taper is not None:
+        return part(name, mat, taper(V) + np.asarray(at, float), tris(F), 40, node)
+    return Part(name, mat, V + np.asarray(at, float), tris(F), d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-12), node)     # the way out is known: nothing to guess
 
 
 def tube(name, mat, pts, r, n=10, node="body", closed=False, spline=0, flat=1.0, caps=True):
@@ -830,7 +886,7 @@ def thinned(p: Part, ratio, angle=35):
     V, T = weld(p.V, p.T, 1e-6)
     V, T = decimate(V, T, int(ratio * len(T)))
     q = part(p.name, p.mat, V, T, angle, p.node)
-    q.lamp, q.zone = p.lamp, p.zone
+    q.lamp, q.zone, q.sheet = p.lamp, p.zone, p.sheet
     near = BVHTree.FromPolygons(p.V.tolist(), p.T.tolist()).find_nearest
     t = p.T[[near(v)[2] for v in q.V.tolist()]]
     w = 1 / (np.linalg.norm(p.V[t] - q.V[:, None], axis=2) + 1e-6)
@@ -848,12 +904,12 @@ def within(parts, limit, keep=("BODY", "CAB", "LETTERS", "INNER SHELL"), skin=("
     """Thin the parts with the most triangles until the whole is within ``limit`` (the same shape once, however often used)."""
     n = triangles(parts)
     if n <= limit:
-        return parts
+        return lit(parts)
     can = [p for p in parts if len(p.T) >= (150 if limit > 9000 else 40) and p.name not in keep and not any(w in p.name for w in (PAINT if limit > 9000 else skin))]
     c = triangles(can)
     f = max(.25, 1 - (n - limit) * 1.04 / c)
     ids = {id(p) for p in can}
-    return [thinned(p, f) if id(p) in ids else p for p in parts]
+    return lit([thinned(p, f) if id(p) in ids else p for p in parts])
 
 
 def triangles(parts):
