@@ -29,7 +29,7 @@ def chrome(v):
     x = float(d.s.front_x(.345, .498)) + .078
     L.append(rbox("BUMPER HORN", "rubber", (.040, .052, .150), (x, .345, .500), .014 if d.near else 0, 2 if d.near else 0))
     d.van.pair(L)
-    _number(d)
+    _number(d, .087)
     return d.done()
 
 
