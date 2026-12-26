@@ -45,7 +45,7 @@ def air_tyre(R, w, rim, blocks, count, deep, bulge, crown=.05, mat="rubber", fin
     else:
         side = [(rim - .006, b * .72), (rim + .034, b * .87), (rim + .46 * H, b * (1.0 + bulge)), (rim + .66 * H, b * (1.0 + bulge)), (r0 - .012, b * .955)]
     h = side + [(r0 - float(fall(q * b)), q * b) for q in ((.92, .6, .3, 0.0) if K.close() else (.92, 0.0))]
-    out = [K._revolved("TYRE", mat, [(rim - .006, -b * .72), (rim + .46 * H, -b), (r0 - float(fall(.9 * b)), -b * .92)] + h[::-1], (48 if fine else 40) if K.close() else 30, 50)]
+    out = [K._revolved("TYRE", mat, [(rim - .006, -b * .72), (rim + .46 * H, -b), (r0 - float(fall(.9 * b)), -b * .92)] + h[::-1], (48 if fine else 40) if K.close() else 30 if w > .21 else 26, 50)]
     ps = []
     for o in blocks:
         q = np.asarray(o, float) * [P, b]
@@ -94,7 +94,8 @@ def air_wheel(m, v, kind="road", mat="rim", rim=.56, dish=.35, nuts=8, hub=.42, 
         lip = [lip[q] for q in (0, 2, 4, 5, 7)]
     m.add(turned("RIM", mat, lip + [(rr * .955, b * .72), (rr * .94, -b * .8), (rr * .80, -b * .8), (rr * .80, f - .03), (rr * .70, f - .024)][:2], 42 if kind == "road" else 40),
           turned("DISC", mat, [(0, f - .010), (rr * hub, f - .010), (rr * hub + .010, f - .006), (rr * .72, f - .006), (rr * .75, f - .012), (rr * .75, f - .03)] if m.close else [(0, f - .008), (rr * .75, f - .008), (rr * .75, f - .03)], 40, 15))
-    m.add(turned("HUB BACK", "castiron", [(0, f - .015), (rr * .62, f - .015), (rr * .62, f - .05), (rr * .45, -b * .55)], 24))
+    if m.close or w > .21:
+        m.add(turned("HUB BACK", "castiron", [(0, f - .015), (rr * .62, f - .015), (rr * .62, f - .05), (rr * .45, -b * .55)], 24))
     if plain:
         return
     c = rr * hub
@@ -313,7 +314,7 @@ def sled(m, v):
         if m.light:
             m.two(turned("SLED ROLLER", "greased", [(0, y + .02), (.057, y + .02), (.057, y + .06), (0, y + .06)], 8).moved(t=(x, 0, z)))
             continue
-        m.two(turned("SLED ROLLER", "greased", [(0, y + .012), (.024, y + .012), (.024, y + .022), (.054, y + .024), (.057, y + .029), (.057, y + .056), (.054, y + .060), (0, y + .060)], 32 if m.close else 14).moved(t=(x, 0, z)))
+        m.two(turned("SLED ROLLER", "greased", [(0, y + .012), (.024, y + .012), (.024, y + .022), (.054, y + .024), (.057, y + .029), (.057, y + .056), (.054, y + .060), (0, y + .060)], 24 if m.close else 14).moved(t=(x, 0, z)))
         if m.near:
             m.two(bolt((x, y - .012, z), (0, -1, 0), .020), turned("SLED ROLLER PIN", "zinc", [(0, y + .064), (.018, y + .064), (.020, y + .06), (0, y + .06)], 18).moved(t=(x, 0, z)))
     for zz, h in ((z - .02, .11), (z + .36, .09)):
@@ -401,7 +402,10 @@ def end_block(m, g, xc, X, y, u, H, R, ra, deep, step=None):
         m.add(slab("FRAME SIDE", "greypaint", P, SIDE, *sorted((side * (y - .020), side * y)), .003), few([slab("ARCH EDGE", "rubber", np.array(arc + [(xc + (p[0] - xc) * .975, R + (p[1] - R) * .975) for p in arc[::-1]]), SIDE, *sorted((side * (y - .018), side * (y + .006))), 0)]))
 
 
-@drawn("body")
+MOST = (60000, 14400, 850)                                        # its wheels and its load take more than another's
+
+
+@drawn("body", limits=MOST)
 def chassis(m, v):
     q = lines(v)
     y, D, g0, g1, yi, u, X1, X0 = q["y"], q["D"], q["g0"], q["g1"], q["yi"], v.under, v.nose, v.rear
@@ -426,9 +430,8 @@ def chassis(m, v):
         m.add(slab("DECK FRAME", "greypaint", o, TOP, H - .004, D - .012, .004), slab("DECK", "plastic", K.grown(o, -.030), TOP, D - .020, D - .006, .002) if m.near else None)
         if m.near:
             n = max(3, round((b - a) / .42))
-            e = 2 if m.close else 1
             for x in np.linspace(a + .10, b - .12, n):
-                m.add(rbox("DECK BOARD", "wood", (.115, y - yi - .06, .034), (x, (y + yi) / 2, D - .001), .006, e), few([p for yy in np.linspace(yi + .10, y - .12, 4) for p in (turned("DECK SCREW", "zinc", [(0, .0015), (.010, .0015), (.011, 0)], 10).moved(L.UP, (x, yy, D + .016)),)]))
+                m.add(rbox("DECK BOARD", "wood", (.115, y - yi - .06, .034), (x, (y + yi) / 2, D - .001), .006, 1), few([p for yy in np.linspace(yi + .10, y - .12, 4) for p in (turned("DECK SCREW", "zinc", [(0, .0015), (.010, .0015), (.011, 0)], 10).moved(L.UP, (x, yy, D + .016)),)]))
         else:
             m.add(rbox("DECK", "wood", (b - a - .1, y - yi - .08, .02), ((a + b) / 2, (y + yi) / 2, D), 0, 0))
         if m.near:
@@ -437,7 +440,7 @@ def chassis(m, v):
     hx, hy, ht = g0 - .035, yi - .035, D + .60
     sideo = soft([(X0 + .035, H - .05), (hx, H - .05), (hx, ht - .03), (hx - .06, ht), (X0 + .34, ht - .01), (X0 + .10, ht - .10), (X0 + .035, ht - .26)], [.01, .01, .05, .05, .30, .16, .12])
     grille = (rounded([(-y + .13, D + .06), (hy - .11, D + .06), (hy - .11, ht - .23), (-y + .13, ht - .23)], .05, 6), FRONT, X0 - .1, X0 + .085, .010)
-    m.add(shell("BONNET", "body", [(soft([(X0 + .035, -y + .004), (hx, -y + .004), (hx, hy), (X0 + .035, hy)], [.11, .04, .04, .11]), TOP, 0, 9), (sideo, SIDE, -9, 9)], .030, holes=[grille]))
+    m.add(shell("BONNET", "body", [(soft([(X0 + .035, -y + .004), (hx, -y + .004), (hx, hy), (X0 + .035, hy)], [.11, .04, .04, .11]), TOP, 0, 9), (sideo, SIDE, -9, 9)], .030, holes=[grille], h=.0105 if m.close else .012))
     if m.near:
         m.add(L.vents((X0 + .066, (hy - y) / 2 + .01, D + .06 + (ht - .23 - D - .06) / 2), (-1, 0, 0), (0, -1, 0), hy + y - .27, ht - .31 - D, 9))
         c0, c1 = X0 + .30, hx - .10
@@ -475,7 +478,7 @@ def chassis(m, v):
     for s in L.BOTH:
         L.tail(m, "tail", (X0 - .002, s * (y - .16), (u + .30 + H) / 2 + .01), (-1, 0, 0), .07, H - u - .36, s)
         if m.near:
-            m.add(rbox("REFLECTOR", "lens_red", (.004, .13, .036), (X0 - .001, s * (y - .34), H - .05), .002, 1), *[rbox("REFLECTOR", "lens_amber", (.09, .004, .034), (x, s * (y + .0006), H - .06), .002, 1) for x in (g1 + .10, X0 + .22)])
+            m.add(rbox("REFLECTOR", "lens_red", (.004, .13, .036), (X0 - .001, s * (y - .34), H - .05), .002, 1 if m.close else 0), *[rbox("REFLECTOR", "lens_amber", (.09, .004, .034), (x, s * (y + .0006), H - .06), .002, 1 if m.close else 0) for x in (g1 + .10, X0 + .22)])
     n = "FR Q%d" % round(v.lifts * 10)
     m.logo = []
     if m.near:
@@ -589,7 +592,7 @@ def inner(m, v):
 
 MOVES = (Move("lift", "Forks at", 0.0, 7.0, "m", .01, .08), Move("reach", "Mast slid out", 0.0, 1.60, "m", .01), Move("tilt", "Forks tilted back", -5.0, 8.0, "°", .5))
 MODULES = (
-    Body("side_loader", "Side loader", chassis, gives=("engine",), asks=ASKS), Shape("side_sled", "Sled of a mast that slides out sideways", sled, asks=("wide", "long", "high", "bend", "foot", "r")), Shape("mast_tilt_pins", "Pins of forks that tilt", lug, asks=("wide", "r")), Shape("side_wheel", "Side loader's wheel", wheel, asks=("tyre_r", "tyre_w", "driven")), Shape("side_twin", "Side loader's inner wheel", inner, asks=("tyre_r", "tyre_w", "driven")),
+    Body("side_loader", "Side loader", chassis, budget=MOST, gives=("engine",), asks=ASKS), Shape("side_sled", "Sled of a mast that slides out sideways", sled, asks=("wide", "long", "high", "bend", "foot", "r")), Shape("mast_tilt_pins", "Pins of forks that tilt", lug, asks=("wide", "r")), Shape("side_wheel", "Side loader's wheel", wheel, asks=("tyre_r", "tyre_w", "driven")), Shape("side_twin", "Side loader's inner wheel", inner, asks=("tyre_r", "tyre_w", "driven")),
     Place("side_cab", "Cab in the front corner", place, gives=("cab",), asks=ASKS, mounts=lambda v: {"roof_rear": Mount((lines(v)["g1"] + .16, (lines(v)["yi"] - .035 - v.width / 2 + .012) / 2, v.top), half=.30)}),
     Run("side_wheels", "Four wheels, twins behind", asks=("wheelbase", "width", "tyre_w", "rear_w"), wheels=wheels, steers=("front",), angle={"front": 34.0}, wheel="side_wheel", second="side_twin", beam=False),
     Arm("side_mast", "Mast that slides out to the side", None, asks=("lifts", "face", "deck", "width", "wheelbase", "tyre_r", "n"), work=work, rig=rig, moves=MOVES, high=lambda v: height(way(v)), wide=.7, gives=("lifts_forks",),

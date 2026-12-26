@@ -56,7 +56,7 @@ def front(m, v):
     for s in L.BOTH:
         m.add(slab("SWING BEAM", "body", side, SIDE, *sorted((s * (yo - .125), s * (yo - .137))), .004))
     ys = yo - .137
-    m.add(rbox("SWING BEAM", "greypaint", (xf - xa, 2 * yo - .09, .045), ((xa + xf) / 2, 0, zb + .0225), .006, 2),
+    m.add(rbox("SWING BEAM", "greypaint", (xf - xa, 2 * yo - .09, .045), ((xa + xf) / 2, 0, zb + .0225), .006, 2 if m.close else 1),
           slab("SWING WALL", "body", rounded([(-ys, zb + .045), (ys, zb + .045), (ys, .80), (-ys, .80)], .004, 1), FRONT, xa + .012, xa + .024, .003, holes=[rounded([(-.16, zb + .055), (.16, zb + .055), (.16, .69), (-.16, .69)], .04, 5)]),
           rbox("SWING TOP", "body", (xf - xa - .075, 2 * ys, .012), ((xa + xf) / 2 + .035, 0, .886), .003, 1), rbox("SWING LINK", "greypaint", (.05, .30, .11), (xa + .058, 0, .755), .006, 1))
     m.add(slab("SWING FRONT", "greypaint", rounded([(-ys, zb + .045), (ys, zb + .045), (ys, .88), (-ys, .88)], .004, 1), FRONT, xf - .016, xf - .004, .002, holes=[rounded([(-.12, zb + .12), (.12, zb + .12), (.12, .74), (-.12, .74)], .05, 6)]))
@@ -70,13 +70,16 @@ def front(m, v):
         m.add(slab("WHEEL HANGER", "greypaint", h, SIDE, *sorted((s * (yi - .009), s * (yi + .009))), .003), tube("WHEEL AXLE", "castiron", [(0, s * (yi - .035), r), (0, s * (yw + tw * .02), r)], .028, 18),
               few(turned("AXLE NUT", "zinc", [(0, .016), (.026, .016), (.028, .012), (.028, 0), (0, 0)], 6).moved(np.diag([1.0, 1, 1]) if s < 0 else np.diag([-1.0, -1, 1]), (0, s * (yi - .035), r))),
               slab("WHEEL GUARD", "blackpaint", rounded([(-r - .022, zb - .012), (r + .012, zb - .012), (r + .012, zb), (-r - .010, zb), (-r - .010, r + .02), (-r - .022, r + .02)], [.02, .003, .003, .012, .003, .003], 4), SIDE, *sorted((s * (yw - tw / 2 - .005), s * (yw + tw / 2 + .005))), .002))
-    m.add(rbox("VALVE BLOCK", "alu", (.085, .24, .075), ((xa + xf) / 2 + .02, .06, .9295), .006, 2), *few([turned("VALVE CAP", "blackpaint", [(0, .014), (.013, .014), (.015, .010), (.015, 0), (0, 0)], 16).moved(L.UP, ((xa + xf) / 2 + .02, y, .967)) for y in (-.03, .03, .09, .15)]))
+    m.add(rbox("VALVE BLOCK", "alu", (.085, .24, .075), ((xa + xf) / 2 + .02, .06, .9295), .006, 2 if m.close else 1), *few([turned("VALVE CAP", "blackpaint", [(0, .014), (.013, .014), (.015, .010), (.015, 0), (0, 0)], 16).moved(L.UP, ((xa + xf) / 2 + .02, y, .967)) for y in (-.03, .03, .09, .15)]))
     L.signs(m, [("warn", .055, (xa + .011, -.24, .74), (-1, 0, 0)), ("arrow", .055, (xa + .011, .24, .74), (-1, 0, 0)), ("load", .10, (xf - .05, -yo - .018, .55), (0, -1, 0))])
     m.box(xa, xf, yo, zb, .90), m.box(w - .1, xa, .12, .13, .84)
 
 
 # --------------------------------------------------------------------------------------------- the truck behind it
-@drawn("body")
+MOST, BODY = (38000, 12300, 900), (60000, 11900, 850)               # a little less than others may have: the mast and its swing take more
+
+
+@drawn("body", limits=BODY)
 def chassis(m, v):
     q = lines(v)
     w, y, xb, xs, xc, zd, fz, u, X0, R, wb = q["w"], q["y"], q["xb"], q["xs"], q["xc"], q["zd"], q["fz"], v.under, v.rear, v.rear_r, v.wheelbase
@@ -140,9 +143,6 @@ def chassis(m, v):
         m.add(rbox("WEIGHT", "body", (xr - X0, 2 * (y - v.rear_w - .05), 2 * R - .07), ((xr + X0) / 2, 0, R + .095), 0, 0), rbox("WEIGHT", "body", (xr - X0, 2 * y - .01, zt - 2 * R - .05), ((xr + X0) / 2, 0, (zt + 2 * R + .05) / 2), 0, 0))
     m.logo = []
     m.box(X0, xr, y, .13, zt), m.box(xr, xs, y, u, zd), m.box(xs, xb + .06, y, u, fz), m.box(xb - .19, xb + .06, y, fz, ct), m.box(xb + .06, w, .15, .16, .72)
-
-
-MOST = (38000, 12900, 900)                                        # a little less than a cab may have: the mast and its swing take more
 
 
 @drawn("cab", limits=MOST)
@@ -235,7 +235,7 @@ def wheels(v) -> list:
 
 MOVES = (Move("lift", "Forks at", 0.0, 12.0, "m", .01, .10), Move("tilt", "Forks tilted back", -2.5, 3.0, "°", .5), Move("side", "Forks to the side", -.06, .06, "m", .01))
 MODULES = (
-    Body("bent_aisle", "Bends in the middle", chassis, asks=ASKS, base="bent_front"),
+    Body("bent_aisle", "Bends in the middle", chassis, budget=BODY, asks=ASKS, base="bent_front"),
     Shape("bent_front", "Front half on its pin", front, asks=ASKS),
     Place("bent_seat", "Seat behind the pin, under a guard", place, budget=MOST, asks=ASKS + ("seat", "room"), mounts=lambda v: {"roof_rear": Mount((v.rear + .40, 0.0, v.top), half=.30)}, gives=("roof",)),
     Shape("bent_wheel", "Smooth wheel", wheel, asks=("tyre_r", "tyre_w", "driven")),
