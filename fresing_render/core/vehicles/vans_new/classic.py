@@ -414,9 +414,11 @@ def things(s, v, van, face, back):
             P, N = s.line([(y, z)], "back")
             n = N[0] * [1, .55, 0]
             a, b = X.small_round("TAIL LAMP", nm + ".L", kind, P[0], n, r, .026, mat, tall=1.42, fine=v.close, **fn)
-            L += a
-            lamps += b
-            lamps.append(replace(b[0], name="stop.L", kind="stop"))
+            q = tagged(revolve("STOP LAMP DOME", "lens_red", [(0, .026), (r * .45, .026 * .93), (r * .45, .010)], 24 if near else 8, "x", 60), "stop.L", "face")      # the brake light: the middle of the same glass
+            q.V = q.V * [1, 1, 1.42] + [.0008, 0, 0]
+            q = q.moved(X.turned(n), P[0])
+            L += [*a, q]
+            lamps += [*b, lamp_over("stop.L", "stop", [q], (-1, 0, 0))]
         P, N = s.line([(.592, .765)], "back")
         p = tagged(dress(s.S, "INDICATOR REAR", "lens_amber", P[0] + N[0] * .010, N[0], (.070, .034, .020), .008), "turn_rear.L", "face")
         L.append(p), lamps.append(lamp_over("turn_rear.L", "indicator", [p], (-1, 0, 0), function="left"))
@@ -426,12 +428,10 @@ def things(s, v, van, face, back):
         o = rounded([(-.054, -.098), (.054, -.098), (.054, .098), (-.054, .098)], .046, 6 if near else 2)
         M = np.stack([X.turned(n)[:, 1], X.turned(n)[:, 2], X.turned(n)[:, 0]], 1)
         L.append(plate("TAIL LAMP BEZEL", "chrome", grown(o, .008), TOP, -.012, .012, .005).moved(M, P[0]))
-        for z0, z1, nm, kind, mat, fn in ((.030, .098, "turn_rear", "indicator", "lens_amber", {"function": "left"}), (-.098, .030, "tail", "tail", "lens_red", {})):
+        for z0, z1, nm, kind, mat, fn in ((.030, .098, "turn_rear", "indicator", "lens_amber", {"function": "left"}), (-.026, .030, "tail", "tail", "lens_red", {}), (-.098, -.026, "stop", "stop", "lens_red", {})):
             q = np.asarray(max((cross(grown(o, -.002)) ^ cross(rect(-.2, z0 + .001, .2, z1 - .001, 0, 1))).to_polygons(), key=len))
             p = tagged(plate("TAIL LAMP DOME", mat, q, TOP, 0, .024, .009).moved(M, P[0]), nm + ".L", "face")
             L.append(p), lamps.append(lamp_over(nm + ".L", kind, [p], (-1, 0, 0), **fn))
-            if nm == "tail":
-                lamps.append(replace(lamps[-1], name="stop.L", kind="stop"))
         P, N = s.line([(.602, .895)], "back")
         p = tagged(dress(s.S, "REVERSING LAMP", "lens_white", P[0] + N[0] * .010, N[0], (.096, .046, .022), .008), "reversing.L", "face")
         L.append(p), lamps.append(lamp_over("reversing.L", "reversing", [p], (-1, 0, 0)))

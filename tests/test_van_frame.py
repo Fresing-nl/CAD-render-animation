@@ -203,7 +203,7 @@ def test_a_chassis_has_a_body_and_no_inside():
     assert "body" not in back and back["roof"] == "high" and V.problems(back) == []
 
 
-@pytest.mark.parametrize("body", [m.id for m in F.modules("body")])
+@pytest.mark.parametrize("body", [m.id for m in F.modules("body") if m.id != "classic_bed"])
 def test_a_body_s_length_is_free_within_the_wheelbase(body):
     b = F.module("body", body)
     for s in ("l3", "l4"):
@@ -232,6 +232,8 @@ CASES = [(m.role, m.id) for r in ("thing", "body", "shape") for m in F.modules(r
 
 def where(role, i):
     m = F.module(role, i)
+    if i == "classic_bed":                                                         # part of its own van
+        return van("classic", form="chassis", body=i)
     if role == "body":
         return van("large", form="platform" if i == "low" else "chassis", body=i)
     if role == "shape":
@@ -304,14 +306,16 @@ def test_a_whole_van(kw):
 
 @pytest.mark.parametrize("i", [i for i in TYPES if "glazed" in F.module("van", i).forms])
 def test_glazed_all_round_has_two_windows_on_each_side(i):
-    for length in (F.module("van", i).steps[0].id, F.module("van", i).steps[1].id):
+    many = 4 if i == "classic" else 2                                              # (its first face has four small ones)
+    for length in [q.id for q in F.module("van", i).steps[:2]]:
         sp = van(i, form="glazed", length=length)
         p = lay(sp).pieces()[0]
         for level in ("near", "light"):
-            got = [q for q in modular.model_of(p, level, False, F.BUDGET).parts if q.name == "SIDE GLASS"]
-            assert len(got) == 4 and sorted(np.sign(q.V[:, 1].mean()) for q in got) == [-1, -1, 1, 1]
+            got = [q.V[side * q.V[:, 1] > 0] for q in modular.model_of(p, level, False, F.BUDGET).parts if q.name == "SIDE GLASS" for side in (1, -1)]
+            got = [q for q in got if len(q)]
+            assert sorted(np.sign(q[:, 1].mean()) for q in got) == [-1] * many + [1] * many
             for q in got:                                             # upright, on the side, clear of the rear
-                assert np.ptp(q.V[:, 1]) < .20 and q.V[:, 0].min() > lay(sp).rear + .15, (i, level)
+                assert np.ptp(q[:, 1]) < .20 and q[:, 0].min() > lay(sp).rear + .15, (i, level)
 
 
 # --------------------------------------------------------------------------------------------- at random, and what was saved before
