@@ -17,7 +17,7 @@ from ._barge import Box, lamps as lights, rails
 from ._harbour import hull, house, pick, slabs
 from .barges import PEOPLE
 from .flat_barge import bollard_pair, oval_lid
-from .jackup_crane import bars, box, crawler_crane, crawler_reach, guides, jack_frame, jack_tower, leg, ring_crane, ring_reach
+from .jackup_crane import bars, box, crawler_crane, crawler_reach, crutch, guides, jack_frame, jack_tower, leg, pinions, ring_crane, ring_reach
 
 E = np.array
 RHO = 1.025
@@ -65,6 +65,25 @@ class Jack(Box):
         return min(v.water + v.air + .85, self.long - self.D - self.jack - 2.2) if v.legs == "down" else 0.0
 
 
+class Pose:
+    """How the crane stands: as asked for; in its rest while she floats and nothing hangs on it; with a pile in the frame over the stern when it hangs there."""
+
+    def __init__(self, v, g):
+        self.v = v
+        self.up, self.turn = float(v.up), float(v.turn)
+        self.rests, self.gated = False, None
+        if v.rest == "rest" and v.legs == "up" and v.load == "none" and g.can_rest(v):
+            self.rests = True
+            self.up, self.turn = g.resting()
+        elif v.load == "pile" and getattr(v, "gate", "no") == "yes":
+            up, turn = g.over_gate()
+            if abs(self.up - up) < 1.6 and abs((self.turn - turn + 180) % 360 - 180) < 1.6:
+                self.up, self.turn, self.gated = up, turn, 6.0
+
+    def __getattr__(self, name):
+        return getattr(self.v, name)
+
+
 class JackBarge(Jack):
     """Drawn at 50 x 24 m."""
     base, corner, flare, bilge, area, rake, heavy, round = 50.0, (.35, .35), (.05, .05), .25, (.14, .70), ((.5, .15), (6.4, .60)), 1.15, True
@@ -91,6 +110,22 @@ class JackBarge(Jack):
         self.crane = ((a + c) / 2, -.24 * self.b if n == 2 else 0.0)
         self.foot = self.main + .22
         self.top = self.foot + self.floors * self.storey
+        self.ring = 1.35 * self.q                                                  # of the frame that holds piles
+        self.gate = (self.x0 - 3.9 * self.q + self.ring + .25, .28 * self.b)
+        self.crutch = self.walk - 1.9
+
+    def can_rest(self, v):
+        return True
+
+    def resting(self):
+        """The boom over the cabins to the bow, clear of what stands on their roof. -> (up, turn), degrees"""
+        x, z = self.crane[0] + 1.75 * self.q, self.main + .14 + 2.15 * self.q
+        return math.degrees(math.atan2(self.top + 1.5 + .78 * self.q - z, self.back - x)), 0.0
+
+    def over_gate(self):
+        """The crane with its hook over the middle of the ring at the stern."""
+        dx, dy = self.gate[0] - self.crane[0], self.gate[1] - self.crane[1]
+        return math.degrees(math.acos(clip((math.hypot(dx, dy) - 2.15 * self.q) / self.boom, 0, 1))), math.degrees(math.atan2(dy, dx))
 
 
 def _down_title(k, n):
@@ -167,18 +202,19 @@ def _pile_gate(parts, moves, g, z0):
     x, q = g.x0, g.q
     a = 3.9 * q
     w = 2.3 * q
-    y0 = .28 * g.b
+    y0 = g.gate[1]
     P = []
     for s in (1, -1):
         P += [part("PILE GATE", "yellow", *arrays(side_prism([(1.6, 0), (1.6, .75), (-.2, .75), (-a, .55), (-a, .05), (-.2, 0)], s * w - .22, s * w + .22)), 25)]
     P += [box("PILE GATE", "yellow", (.5, 2 * w + .5, .6), (1.4, 0, .32), .03), box("PILE GATE", "yellow", (.35, 2 * w, .5), (-.35, 0, .30), .03)]
-    r = 1.15 * q
+    r = g.ring
     c = -a + r + .25
+    e = .75 * min(1.3, q) + .155                                                                             # (the rollers just touch the pile)
     t = np.linspace(math.radians(40), math.radians(320), by(26, 14, 7))
     P += [tube("PILE RING", "gear", [(c - r * math.cos(u) * -1, r * math.sin(u), h) for u in t], .13, by(12, 7, 4)) for h in (.18, .55)]
     for u in np.radians((60, 130, 230, 300)):                                                               # rollers that press on the pile
         d = E([math.cos(u), math.sin(u), 0])
-        P += [tube("PILE RAM", "gear", [E([c, 0, .36]) + d * r * .9, E([c, 0, .36]) + d * r * .55], .09, by(12, 7, 4)), cyl("PILE ROLLER", "rubber", (c + d[0] * r * .55, d[1] * r * .55, .12), (c + d[0] * r * .55, d[1] * r * .55, .62), .15, by(16, 9, 5))]
+        P += [tube("PILE RAM", "gear", [E([c, 0, .36]) + d * r, E([c, 0, .36]) + d * e], .09, by(12, 7, 4)), cyl("PILE ROLLER", "rubber", (c + d[0] * e, d[1] * e, .12), (c + d[0] * e, d[1] * e, .62), .15, by(16, 9, 5))]
         k = E([c, 0, .36]) + d * w * 1.02
         P.append(tube("PILE GATE STAY", "yellow", [E([c, 0, .36]) + d * r, (k[0], float(np.clip(k[1] * 1.05, -w, w)), .36)], .10, by(10, 6, 4)))
     if not light():
@@ -254,11 +290,17 @@ def _barge(v, g, f, parts, moves, lamps):
     down = g.down(v)
     n = len(g.legs)
     _deck_edge(parts, g, f, z0)
-    parts += G.both(K.strip(f.rim(z0 - .35, .01, .985, by(40, 18, 6), 0)[0], .12, .26))
+    share = lambda x: float(np.interp(x, f.rim(z0, 0, 1, 200)[0][:, 0], np.linspace(0, 1, 200)))                              # noqa: E731
+    xn = g.x1 - .24 * g.l
+    for p, q in ((.01, .985),) if g.main > 1.75 else ((.01, share(xn - 3.6)), (share(xn + 3.6), .985)):                       # a low side has no room for a strip over her name
+        parts += G.both(K.strip(f.rim(z0 - .35, p, q, by(40, 18, 6), 0)[0], .12, .26))
     for k, (x, y) in enumerate(g.legs):
         parts += jack_frame((x, y, z0), r, g.jack, "yellow")
-        leg(parts, moves, f"leg_{k + 1}", x, y, z0, g.T, g.long, r, down, g.jack, _down_title(k, n), "tube", "rusty" if n > 4 else "gear", "signal" if n == 4 else "red", lean=1 if x < 0 else -1)
-    crawler_crane(v, g, parts, moves, (*g.crane, z0), g.q, g.boom)
+        leg(parts, moves, f"leg_{k + 1}", x, y, z0, g.T, g.long, r, down, g.jack, _down_title(k, n), "tube", "rusty" if n > 4 else "gear", "signal" if n == 4 else "red", lean=1 if x < 0 else -1, many=n > 4)
+    s = Pose(v, g)
+    crawler_crane(s, g, parts, moves, (*g.crane, z0), g.q, g.boom)
+    up = math.radians(g.resting()[0])
+    crutch(parts, (g.crutch, g.crane[1]), 0.0, z0, z0 + .14 + 2.15 * g.q + (g.crutch - g.crane[0] - 1.75 * g.q) * math.tan(up) - (.5 * 1.55 * g.q + .09) / math.cos(up), 1.55 * g.q)
     if v.gate == "yes":
         _pile_gate(parts, moves, g, z0)
     # what stands between the legs, clear of the crane's tail
@@ -291,18 +333,39 @@ def _barge(v, g, f, parts, moves, lamps):
             parts += _winch((e + .2, s * (g.y - 2.55 * r - 1.35), z0), 0, .95) if not (v.gate == "yes" and s > 0) else []
             parts += _winch((g.crane[0] + (0 if n == 4 else 0), s * 0 + b - 1.4, z0), 90, .9) if s > 0 and v.deck != "full" else []
         parts += G.roller((g.x0 + .22, s * (b - 1.0) - .28, z0 + .15), (g.x0 + .22, s * (b - 1.0) + .28, z0 + .15), .11)
+    land = g.rows[0] + m + .4                                                                                  # where one comes on board
     xs = [g.x0 + 1.0, g.x1 - .95 if g.half < b - 1.4 else None, *(((p + q) / 2) for p, q in zip(g.rows, g.rows[1:]))]
     for x in [q for q in xs if q is not None]:
         parts += G.both(bollard_pair((x, b - .40, z0), 1, .78))
-    parts += rails(f, z0, ((.075, .925),), 1.05, 2.4, -.10, False) if g.L > 34 else rails(f, z0, ((.09, .90),), 1.05, 2.0, -.10, False)
+    parts += rails(f, z0, ((.075, share(land - .75)), (share(land + .75), .925)), 1.05, 2.4, -.10, False) if g.L > 34 else rails(f, z0, ((.09, share(land - .75)), (share(land + .75), .90)), 1.05, 2.0, -.10, False)
     if not light():
         parts += [q for x in np.arange(g.rows[0] + m + .6, g.walk - 1, 6.0) for s in (1, -1) for q in oval_lid((x, s * .12 * b + (.55 * b if n == 4 else 0), z0))][: 40 if v.deck != "full" else 0]
-        x = g.rows[0] + m + .4
-        parts += F.ladder((x, -b - .20, -g.T * .35), (x, -b - .20, z0 + .1), .42) + [box("LADDER FOOT", "hull", (.05, .34, .05), (x + d, -f.side(x, q) - .06, q), 0, seg=0) for d in (-.2, .2) for q in (z0 * .2, z0 * .92)]
+        x, low = land, -.55 * g.T                                                                                # the boat landing: a ladder between two rubber tubes, from under water up to her deck
+        parts += F.ladder((x, -b - .24, low), (x, -b - .24, z0 + .1), .42) + [box("LADDER FOOT", "hull", (.05, .38, .05), (x + d, -f.side(x, q) - .08, q), 0, seg=0) for d in (-.2, .2) for q in (z0 * .2, z0 * .92)]
+        for d in (-.72, .72):
+            parts += [tube("LANDING FENDER", "fender", [(x + d, -b - .46, low), (x + d, -b - .46, z0 - .22)], .17, by(16, 9, 5)), *(box("LANDING BRACKET", "hull", (.16, .50, .12), (x + d, -b - .20, q), .01, seg=0) for q in (z0 - .30, .30 * z0))]
+        for s in (1, -1):                                                                                       # two chains across each opening in the rail
+            parts += [q for h in (.55, 1.0) for q in ([G.chain((x - .78, s * (f.edge(x) - .10), z0 + h), (x + .78, s * (f.edge(x) - .10), z0 + h), .014, "steel", .07)])]
+        yg, wg = g.gate[1], 2.3 * g.q + 1.0
+        for p, q in ((-b + 1.75, yg - wg), (yg + wg, b - 1.75)) if v.gate == "yes" else ((-b + 1.75, b - 1.75),):              # the stern's rail, open at the frame and at the rollers
+            if q - p > 1.2:
+                parts += K.rail([(g.x0 + .22, p, z0), (g.x0 + .22, q, z0)], 1.05, (.5,), 2.4, .024)
         parts += K.coil((e + .9, 0, z0), .45, 6, .05, "rope", 3) + K.buoy((g.rows[0] + m + 3.0, -b + .13, z0 + .62), (0, 1, 0))
     if v.people != "none":
         cx, cy = g.crane
-        G.people(v, [(((cx + 1.5, cy + 6.2 * g.q, z0, -60),), "OPERATOR", 1.80, 0), (((g.x0 + 2.4, .05 * b, z0, 170),), "STANDING", 1.77, 1), (((g.walk - 1.2, -.3 * b, z0, 200),), "STANDING", 1.74, 2)], parts, z0)
+        G.people(v, [(((cx + 1.5, cy + 6.2 * g.q, z0, -60),), "OPERATOR", 1.80, 0), (((g.x0 + 2.4, .05 * b, z0, 170),), "STANDING", 1.77, 1), (((g.walk - 1.2, g.crane[1] + 3.4, z0, 200),), "STANDING", 1.74, 2)], parts, z0)
+
+
+def _barge_all(v, g, f, parts, moves, lamps):
+    _barge(v, g, f, parts, moves, lamps)
+    if len(g.legs) > 4 and not close():                                                                        # eight legs: the smallest things on them go first
+        parts[:] = [p for p in parts if p.name not in ({"JACK GUIDE"} if light() else {"JACK HOSE", "JACK PIN", "LEG EYE", "BOLLARD RIB", "BOLLARD BAR"})]
+
+
+def _cabins(v, g, parts, moves, lamps):
+    _stack(v, g, parts, moves, lamps)
+    if g.L > 54 and not close():
+        parts[:] = [p for p in parts if p.name not in ("DOOR HANDLE", "STAIRS NOSE", "DOOR LEVER")]
 
 
 def _pose(v, g, box_, side, front, aft):
@@ -312,7 +375,9 @@ def _pose(v, g, box_, side, front, aft):
 
 def _barge_extent(v):
     g = JackBarge(v.length, v.beam, v.depth, v.draught)
-    return _pose(v, g, crawler_reach(v, g.crane, g.q, g.boom), .5, .16, 4.4 * g.q if v.gate == "yes" else .1)
+    s = Pose(v, g)
+    e = _pose(v, g, crawler_reach(s, g.crane, g.q, g.boom), .65, .16, 4.4 * g.q if v.gate == "yes" else .1)
+    return (*e[:4], max(e[4], s.gated - g.main + .1)) if s.gated else e
 
 
 def _legs_far(v, g, mat):
@@ -329,7 +394,7 @@ def _boom_far(v, g, at, pin, L, w):
 
 
 def _barge_far(v, g):
-    return _legs_far(v, g, "gear") + _boom_far(v, g, g.crane, (1.75 * g.q, 2.2 * g.q), g.boom, 1.55 * g.q)
+    return _legs_far(v, g, "gear") + _boom_far(Pose(v, g), g, g.crane, (1.75 * g.q, 2.2 * g.q), g.boom, 1.55 * g.q)
 
 
 # --------------------------------------------------------------------------------------------- the cabins
@@ -472,6 +537,21 @@ class JackShip(Jack):
         self.inner = .60 * self.half                                              # half of the upper two floors
         self.heli = clip(.34 * L, 19.5, 23.0)
 
+    def can_rest(self, v):
+        return v.deck != "tower"                                                                                                # (fifteen metres high: in the boom's way)
+
+    def resting(self):
+        """The boom nearly level over the deck, between the two legs at port, its end over the side."""
+        dx, dy = self.fore - self.aft, 2 * self.y
+        return 3.0, math.degrees(math.atan2(dy, dx) + math.asin((self.r + .9 + 1.225 * self.q) / math.hypot(dx, dy)))
+
+    def crutch(self):
+        """-> (its place on deck, how high the boom's lower side lies there over the deck, the way of the boom)"""
+        up, t = (math.radians(a) for a in self.resting())
+        d = (self.b - 2.9 + self.y) / math.sin(t)
+        pin = self.R + 2.0
+        return (self.aft + d * math.cos(t), -self.y + d * math.sin(t)), self.h + 1.60 + (d - pin) * math.tan(up) - (1.225 * self.q + .13) / math.cos(up), t
+
     def spots(self):
         r = .30 * self.T
         P = []
@@ -496,12 +576,16 @@ def _ship_draw(v, g, f, parts, moves, lamps):
         leg(parts, moves, f"leg_{k + 1}", x, y, z0, g.T, g.long, g.r, down, g.jack if (x, y) != crane else g.h, _down_title(k, 4), "lattice", "leg" if False else "white", "red", turn=0 if x < 0 else 180)
         guides(parts, x, y, (z0 - .45,), g.r, g.w - .80, 0 if x < 0 else 180)
         if (x, y) != crane:
-            parts += jack_tower((x, y, z0), g.r, g.jack, 1 if y > 0 else -1)
-    ring_crane(v, g, parts, moves, (*crane, z0), g.R, g.h, g.q, g.boom)
+            parts += jack_tower((x, y, z0), g.r, g.jack, 1 if y > 0 else -1, turn=0 if x < 0 else 180)
+            pinions(parts, x, y, z0 + g.jack, g.r, 0 if x < 0 else 180)
+    ring_crane(Pose(v, g), g, parts, moves, (*crane, z0), g.R, g.h, g.q, g.boom)
+    lie, high, way = g.crutch()
+    if v.deck != "tower":
+        crutch(parts, lie, way, z0, z0 + high, 2.45 * g.q)
     # the open deck
     a, c = g.aft + g.w + 1.4, g.fore - g.w - 1.4
     if v.deck == "cargo":
-        _goods(v, parts, a, c, b - 7.6, b - 1.2, z0, "ship")
+        _goods(v, parts, a, min(c, lie[0] - 2.6), b - 7.6, b - 1.2, z0, "ship")
         _goods(v, parts, a + 3.0, c, -b + 1.2, -b + 6.4, z0, False)
         parts += _plain(O.pipe_stack(((a + c) / 2 - 1, .06 * b, z0), 12.0, .38, 5, 3))
     elif v.deck == "tower":                                                                                              # lengths of a turbine's tower upright on their rings
@@ -509,7 +593,7 @@ def _ship_draw(v, g, f, parts, moves, lamps):
         n = 0
         for x in np.arange(a + 2.6, c - 2.2, s):
             for y in (.10 * b, .10 * b + s, .10 * b + 2 * s):
-                if y + 2.4 > b or n >= 6:
+                if y + 2.4 > b or n >= 6 - (v.load == "tower"):                                                    # (one hangs on the hook)
                     continue
                 n += 1
                 L = 15.0
@@ -542,11 +626,11 @@ def _ship_draw(v, g, f, parts, moves, lamps):
 
 def _ship_extent(v):
     g = JackShip(v.length, v.beam, v.depth, v.draught)
-    return _pose(v, g, ring_reach(v, (g.aft, -g.y), g.R, g.h, g.q, g.boom), .5, .05, .05)
+    return _pose(v, g, ring_reach(Pose(v, g), (g.aft, -g.y), g.R, g.h, g.q, g.boom), .5, .05, .05)
 
 
 def _ship_far(v, g):
-    return _legs_far(v, g, "white") + _boom_far(v, g, (g.aft, -g.y), (g.R + 2, g.h + 1.6), g.boom, 2.45 * g.q)
+    return _legs_far(v, g, "white") + _boom_far(Pose(v, g), g, (g.aft, -g.y), (g.R + 2, g.h + 1.6), g.boom, 2.45 * g.q)
 
 
 def _octagon(r):
@@ -593,20 +677,23 @@ def _helideck(parts, x, z, r, back, wall, half):
     parts.append(bars("HELIDECK FRAME", "house", D, .14, by(12, 7, 4)))
 
 
-def _lifeboat(parts, moves, node, x, y, z, s, wall):
-    """An enclosed boat under two bent arms on a shelf of the house's side."""
+def _lifeboat(parts, moves, node, x, y, z, s, wall, edge):
+    """An enclosed boat outside her side, ready to go straight down: two davits on a shelf along the house reach out over it. ``edge`` = where the shelf ends."""
     from .deck_things import _boat
     l = 8.0
     B = [replace(p, name=p.name) for p in _boat(l, node="lifeboat") if p.name != "LIFEBOAT WINDOW" or np.ptp(p.V[:, 1]) > .5]
     parts += [p.moved(t=(x, y, z + 1.55), node=node) for p in B]
     moves[node] = Move((x, y, z + 1.55), (0, 0, -1), "slide", 0, 26, title="Lifeboat, port" if s > 0 else "Lifeboat, starboard")
-    parts += [box("BOAT SHELF", "house", (l + 1.0, abs(y - wall) + .5, .14), (x, (wall + y) / 2, z - .07), .02)]
+    parts += [box("BOAT SHELF", "house", (l + 1.0, abs(edge - wall) + .2, .14), (x, (wall + edge) / 2 - s * .1, z - .07), .02)]
     for q in (-2.7, 2.7):
-        P = F._soft([(x + q, wall + s * .25, z), (x + q, wall + s * .25, z + 3.6), (x + q, y, z + 4.05)], .7)
-        parts += [tube("DAVIT", "house", P, .15, by(14, 8, 5)), bars("DAVIT WIRE", "steel", [((x + q, y, z + 4.0), (x + q, y, z + 2.5))], .025, 5), box("BOAT CRADLE", "house", (.22, 1.5, .5), (x + q, y, z + .24), .03), part("SHELF BRACKET", "house", *arrays(side_prism([(0, z - .1), (abs(y - wall), z - .1), (0, z - 1.5)], -.05, .05).rotate([0, 0, 90 * s]).translate([x + q, wall, 0])), 25)]
+        foot, top = edge - s * .45, z + 4.15
+        P = F._soft([(x + q, foot, z - .05), (x + q, foot, top - .1), (x + q, y + s * .30, top + .12)], .7)
+        parts += [tube("DAVIT", "house", P, .16, by(14, 8, 5)), bars("DAVIT", "house", [((x + q, wall - s * .05, z + 2.2), (x + q, foot, top - .75)), ((x + q, foot, top - 1.5), (x + q, foot + s * 1.5, top - .02))], .09, by(10, 6, 4)), bars("DAVIT WIRE", "steel", [((x + q, y, top + .05), (x + q, y, z + 2.5))], .025, 5),
+                  part("SHELF BRACKET", "house", *arrays(side_prism([(0, z - .1), (abs(edge - wall), z - .1), (abs(edge - wall), z - .25), (0, z - 1.6)], -.06, .06).rotate([0, 0, 90 * s]).translate([x + q, wall, 0])), 25)]
+        parts += [] if light() else [box("DAVIT WINCH", "gear", (.55, .5, .5), (x + q * .72, foot - s * .35, z + .24), .03, seg=0), cyl("DAVIT SHEAVE", "gear", (x + q - .12, y, top - .10), (x + q + .12, y, top - .10), .20, by(16, 8, 5))]
     if not light():
-        e = s * (abs(y) + .1)
-        parts += K.rail([(x - l / 2 - .4, wall + s * .05, z), (x - l / 2 - .4, e, z)], 1.05, (.5,), 1.2, .022, low=False, feet=False) + K.rail([(x + l / 2 + .4, wall + s * .05, z), (x + l / 2 + .4, e, z)], 1.05, (.5,), 1.2, .022, low=False, feet=False)
+        e = edge - s * .08
+        parts += K.rail([(x - l / 2 - .4, wall + s * .05, z), (x - l / 2 - .4, e, z), (x - 1.1, e, z)], 1.05, (.5,), 1.6, .022, low=False, feet=False) + K.rail([(x + l / 2 + .4, wall + s * .05, z), (x + l / 2 + .4, e, z), (x + 1.1, e, z)], 1.05, (.5,), 1.6, .022, low=False, feet=False)
 
 
 def _ship_house(v, g, parts, moves, lamps):
@@ -670,7 +757,7 @@ def _house_draw(v, g, parts, moves, lamps):
     # lifeboats
     xm = (g.front + g.back) / 2 - .3
     for s, node in ((1, "lifeboat_port"), (-1, "lifeboat_star")):
-        _lifeboat(parts, moves, node, xm, s * (g.half + 1.75), z0 + 1.15 * h, s, s * g.half)
+        _lifeboat(parts, moves, node, xm, s * (g.b + 1.62), z0 + 1.15 * h, s, s * g.half, s * (g.b - .06))
     # the wheelhouse on the roof, aft, with sight over the whole deck
     zt = g.top + .04
     wx, wl, ww = g.back + .2, 5.8, min(g.inner - .6, 6.2)
@@ -702,7 +789,7 @@ def _house_rooms(v, g):
     step = z0 + (g.floors - 2) * h
     out = [(g.back - 2.3, g.front + .15, -g.half - .15, g.half + .15, z0, step + 1.9), (g.back - 2.3, g.front, -g.inner - .2, g.inner + .2, step, g.top + 12.5), (g.front, g.x1 - .1, -.4, .4, z0, z0 + 3.8)]
     x = (g.front + g.back) / 2 - .3
-    out += [(x - 4.8, x + 4.8, *sorted((s * g.half, s * (g.half + 3.4))), z0 + 1.0, z0 + 1.15 * h + 4.4) for s in (1, -1)]
+    out += [(x - 4.8, x + 4.8, *sorted((s * g.half, s * (g.b + 3.2))), z0 + 1.0, z0 + 1.15 * h + 4.4) for s in (1, -1)]
     if g.half < 99 and g.inner < g.half:
         out.append((g.back, g.front, -g.half, g.half, step, step + 5.2))
     if v.heli == "yes":
@@ -720,18 +807,19 @@ def _house_far(v, g):
 
 LEGS = lambda water, air: (pick("legs", "The legs", (("up", "Up, she floats"), ("down", "Down, to stand on: lift her out of the water", 0)), "Legs"), Number("water", "How deep the water is", 3, water, .5, "m", True, "Legs"), Number("air", "Her bottom over the water", 1, air, .5, "m", True, "Legs"))      # noqa: E731
 CRANE = lambda loads, helm=("yes", "no"): (Number("up", "The boom stands at", 25, 80, 1, "°", True, "Cranes"), Number("turn", "Turned from the bow to port", -180, 180, 1, "°", True, "Cranes"), pick("load", "On the hook", loads, "Cranes"),                                # noqa: E731
-                       Number("hook", "The hook's height over the deck", 3, 60, .5, "m", True, "Cranes"), pick("helm", "Someone in the crane", tuple((q, q.capitalize(), *((.5,) if k else ())) for k, q in enumerate(helm)), "Cranes"))
+                       Number("hook", "The hook's height over the deck", 3, 60, .5, "m", True, "Cranes"), pick("rest", "While she floats and nothing hangs on the hook", (("rest", "The boom lies in its rest"), ("work", "The boom stands as set", 0)), "Cranes"), pick("helm", "Someone in the crane", tuple((q, q.capitalize(), *((.5,) if k else ())) for k, q in enumerate(helm)), "Cranes"))
 COLOUR = pick("colour", "The cabins are", (("house", "White"), ("crate_blue", "Blue", .4), ("crate_tan", "Sand", .3)))
-END = dict(limits=(150000, 60000, 6200))
+_over_gate = lambda f: JackBarge(f["length"], f["beam"], f["depth"], f["draught"]).over_gate()                    # noqa: E731
+END = dict(limits=(150000, 60000, 7000))
 MODULES = (
-    replace(hull("jackup_barge_hull", "Barge on legs with a crawler crane", JackBarge, _barge, lambda g, f: (0, 0, 0, 0, 0), ships=(25, 64), name=lambda g: (g.x1 - .24 * g.l, g.main - clip(.55 * g.main, .92, 1.05)), stern=lambda g: (-.45 * g.b, g.main - 1.3) if g.main > 1.4 else None, size=.80, port=.30, far=_barge_far, **END,
-                 fields=(*LEGS(30, 12), *CRANE((("none", "Nothing"), ("pile", "A tube pile", 0), ("box", "A container", 0))), pick("gate", "Over the stern", (("yes", "A frame that holds piles"), ("no", "Nothing", .7))), pick("deck", "On her deck", (("full", "Boxes, pipes, a pile"), ("clear", "Nothing", .4))), PEOPLE),
-                 auto={"water": lambda f: clip(.30 * f["length"], 6, 18), "air": lambda f: 5.0, "up": lambda f: 66.0, "turn": lambda f: 138.0, "hook": lambda f: 9.0}), extent=_barge_extent),
-    house("jackup_cabins", "Cabins on each other", JackBarge, _stack, lambda g: (g.walk, g.front), _stack_rooms, lambda g: 1.4 * g.units * g.floors, lambda g: (g.front, g.top - 1.2), ships=(25, 64), far=_stack_far, limits=(70000, 30000, 2400), fields=(COLOUR,)),
-    replace(hull("jackup_ship_hull", "Ship on legs with a crane round one", JackShip, _ship, lambda g, f: (0, 0, 0, 0, 0), ships=(56, 90), name=lambda g: (g.x1 - .34 * g.l, g.main - 1.75), stern=lambda g: (0, g.main - 1.6), size=1.05, port=.42, far=_ship_far, **END,
+    replace(hull("jackup_barge_hull", "Barge on legs with a crawler crane", JackBarge, _barge_all, lambda g, f: (0, 0, 0, 0, 0), ships=(25, 64), name=lambda g: (g.x1 - .24 * g.l, g.main - (1.43 if g.main > 1.75 else .93)), stern=lambda g: (-.45 * g.b, g.main - 1.3) if g.main > 1.4 else None, size=.80, port=.30, far=_barge_far, **END,
+                 fields=(*LEGS(30, 12), *CRANE((("none", "Nothing"), ("pile", "A tube pile", 0), ("box", "A container", 0))), pick("gate", "Over the stern", (("yes", "Frame that holds piles"), ("no", "Nothing", .7))), pick("deck", "On her deck", (("full", "Boxes, pipes, a pile"), ("clear", "Nothing", .4))), PEOPLE),
+                 auto={"water": lambda f: clip(.30 * f["length"], 6, 18), "air": lambda f: 5.0, "up": lambda f: _over_gate(f)[0], "turn": lambda f: _over_gate(f)[1], "hook": lambda f: 9.0}), extent=_barge_extent),
+    house("jackup_cabins", "Cabins on each other", JackBarge, _cabins, lambda g: (g.walk, g.front), _stack_rooms, lambda g: 1.4 * g.units * g.floors, lambda g: (g.front, g.top - 1.2), ships=(25, 64), far=_stack_far, limits=(70000, 30000, 2400), fields=(COLOUR,)),
+    replace(hull("jackup_ship_hull", "Ship on legs with a crane round one", JackShip, _ship, lambda g, f: (0, 0, 0, 0, 0), ships=(56, 90), name=lambda g: (g.x1 - .34 * g.l, g.main - 1.96), stern=lambda g: (0, g.main - 1.6), size=1.05, port=.42, far=_ship_far, **END,
                  fields=(*LEGS(55, 16), *CRANE((("none", "Nothing"), ("tower", "A length of a tower", 0), ("pile", "A tube pile", 0), ("box", "A container", 0)), ("no", "yes")), pick("deck", "On her deck", (("cargo", "Boxes, baskets, pipes"), ("tower", "Tower sections", .8), ("clear", "Nothing", .4))), PEOPLE),
                  auto={"water": lambda f: 35.0, "air": lambda f: 9.0, "up": lambda f: 62.0, "turn": lambda f: 78.0, "hook": lambda f: 14.0}), extent=_ship_extent),
-    house("jackup_house", "House with a helicopter deck", JackShip, _ship_house, lambda g: (g.back - 2.3, g.front), _house_rooms, lambda g: .16 * g.half * g.deep * g.floors, lambda g: (g.back + 6.0, g.top + 1.8), ships=(56, 90), far=_house_far, limits=(120000, 50000, 2600),
+    house("jackup_house", "House with a helicopter deck", JackShip, _ship_house, lambda g: (g.back - 2.3, g.front), _house_rooms, lambda g: .16 * g.half * g.deep * g.floors, lambda g: (g.back + 6.0, g.top + 1.8), ships=(56, 90), far=_house_far, limits=(120000, 50000, 3300),
           fields=(pick("heli", "Helicopter deck", (("yes", "Yes"), ("no", "No", .5))),)),
     Drive("jackup_thrusters", "Four thrusters that turn round", _pods, ships=(56, 90), weight=0, asks=("spots",), what="pod", count=lambda v: 4, rooms=D._rooms(1.9, 1.4, wide=1.28), mass=D._t, high=lambda v: .01, limits=(9000, 2600, 700)),
 )

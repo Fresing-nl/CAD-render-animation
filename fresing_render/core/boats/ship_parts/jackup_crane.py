@@ -39,8 +39,8 @@ def bars(name, mat, S, r, n=None, node="body", caps=True):
 
 
 # --------------------------------------------------------------------------------------------- legs
-def leg(parts, moves, node, x, y, z0, T, long, r, down, jack, title, kind="tube", mat="gear", cap="signal", turn=0.0, lean=1):
-    """A leg ``long`` metres, drawn ``down`` metres lower than at sea, where its foot is level with her bottom. ``jack`` = how high its jacks stand on the deck: it slides until 2 m stick out of them."""
+def leg(parts, moves, node, x, y, z0, T, long, r, down, jack, title, kind="tube", mat="gear", cap="signal", turn=0.0, lean=1, many=False):
+    """A leg ``long`` metres, drawn ``down`` metres lower than at sea, where its foot is level with her bottom. ``jack`` = how high its jacks stand on the deck: it slides until 2 m stick out of them. ``many``: she has more than four, each a little plainer."""
     tip = -T - .15 - down
     top = tip + long
     P = []
@@ -48,12 +48,12 @@ def leg(parts, moves, node, x, y, z0, T, long, r, down, jack, title, kind="tube"
         n = by(36, 20, 8)
         low = tip + .42 * long
         P += [cyl("LEG", "black", (0, 0, tip + 1.2 * r), (0, 0, low), r, n), cyl("LEG", mat, (0, 0, low), (0, 0, top - 2.6 * r), r, n), cyl("LEG HEAD", "white", (0, 0, top - 2.6 * r), (0, 0, top - 1.2 * r), r + .003, n), cyl("LEG HEAD", cap, (0, 0, top - 1.2 * r), (0, 0, top), r + .003, n)]
-        P += [F.outward(revolve("LEG POINT", "black", [(0, 0), (.45 * r, .12 * r), (r, 1.2 * r)], n, "z", 30)).moved(t=(0, 0, tip))]
+        P += [] if light() else [F.outward(revolve("LEG POINT", "black", [(0, 0), (.45 * r, .12 * r), (r, 1.2 * r)], n, "z", 30)).moved(t=(0, 0, tip))]
         if not light():
-            step = 3.0 if K.close() else 6.0
+            step = (3.0 if K.close() else 6.0) * (2 if many else 1)
             z = np.arange(tip + 3.0, top - 3.2 * r, step)
             P += [cyl("LEG WELD", mat if q > low else "black", (0, 0, q), (0, 0, q + .05), r + .012, n) for q in z]
-            Q = np.arange(tip + 4.5, top - 3.2 * r, 3.0)
+            Q = np.arange(tip + 4.5, top - 3.2 * r, 6.0 if many else 3.0)
             for a in (0, 90) if K.close() else (0,):
                 c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
                 P.append(bars("LEG HOLE", "dark", [((-c * (r + .006), -s * (r + .006), q), (c * (r + .006), s * (r + .006), q)) for q in Q], .13 * r + .02, by(14, 8, 4)))
@@ -92,7 +92,7 @@ def leg(parts, moves, node, x, y, z0, T, long, r, down, jack, title, kind="tube"
 def guides(parts, x, y, z, r, out, turn=0.0):
     """The shoes between which the posts of a lattice leg slide, at the heights ``z``; ``out`` = how far the wall is from the leg's middle."""
     rc = .085 * r + .07
-    for t in math.radians(turn) + np.arange(3) * 2 * math.pi / 3:
+    for t in math.radians(turn) + np.arange(3 if not light() else 0) * 2 * math.pi / 3:
         a, b = r + rc - .02, max(r + rc + .5, out / max(abs(math.cos(t)), abs(math.sin(t))) + .05)
         parts += [box("LEG GUIDE", "gear", (b - a, .9, .8), (0, 0, 0), .02, seg=0).moved(_rz(t), (x + (a + b) / 2 * math.cos(t), y + (a + b) / 2 * math.sin(t), q)) for q in z]
 
@@ -104,7 +104,7 @@ def _rz(a):
 
 def jack_frame(at, r, h, mat="yellow", turn=0.0):
     """The jacks of a tube leg: a foot ring, two grippers one over the other with rams between, four tapered plates that carry it to the deck."""
-    n = by(36, 20, 9)
+    n = by(36, 20, 7)
     ring = lambda q, d, R, m, name: F.outward(revolve(name, m, [(r + .05, q - d), (R, q - d), (R, q + d), (r + .05, q + d)], n, "z", 30, closed=True))                      # noqa: E731
     out = [ring(.10, .10, r * 1.85, mat, "JACK FOOT"), ring(.24 * h, .11 * h, r * 1.42, mat, "JACK GRIPPER"), ring(.78 * h, .09 * h, r * 1.36, mat, "JACK GRIPPER"), ring(.965 * h, .035 * h, r * 1.22, "gear", "JACK GUIDE")]
     for k in range(4 if not light() else 4):
@@ -123,8 +123,18 @@ def jack_frame(at, r, h, mat="yellow", turn=0.0):
     return F.turned(K.boxed(out), z=turn, t=at)
 
 
-def jack_tower(at, r, h, inward, mat="house"):
-    """The jack house of a lattice leg: a square tower open in the middle, drives with their motors on three sides, a walk with rails on top, a ladder. ``inward`` = 1: to starboard."""
+def pinions(parts, x, y, z, r, turn=0.0, out=.95, mat="yellow"):
+    """The upper guides of a lattice leg: at each post a shoe close round its rack, a motor on both sides of it that drives the pinions."""
+    rc = .085 * r + .07
+    for t in math.radians(turn) + np.arange(3 if not light() else 0) * 2 * math.pi / 3:
+        a = r + rc + .03
+        q = [box("LEG GUIDE", mat, (out, .62, 1.15), (a + out / 2, 0, .56), .03, seg=0), box("LEG GUIDE", mat, (rc * 2 + .42, .26, .95), (a - rc - .10, rc + .20, .46), .02, seg=0), box("LEG GUIDE", mat, (rc * 2 + .42, .26, .95), (a - rc - .10, -rc - .20, .46), .02, seg=0)]
+        q += [cyl("PINION MOTOR", "gear", (a + .42, s * .28, .62), (a + .42, s * .92, .62), .21, by(14, 7, 5)) for s in (1, -1)]
+        parts += [e.moved(_rz(t), (x, y, z)) for e in q]
+
+
+def jack_tower(at, r, h, inward, mat="house", turn=0.0):
+    """The jack house of a lattice leg: a square tower whose roof closes round the three posts, drives with their motors on its sides, a walk with rails on top, a ladder. ``inward`` = 1: to starboard."""
     s, w = 1.30 * r + .55, 1.30 * r + 1.35
     out = [box("JACK HOUSE", mat, *q, .06, seg=1) for q in (((2 * w, w - s, h), (0, (w + s) / 2, h / 2)), ((2 * w, w - s, h), (0, -(w + s) / 2, h / 2)), ((w - s, 2 * s + .02, h), ((w + s) / 2, 0, h / 2)), ((w - s, 2 * s + .02, h), (-(w + s) / 2, 0, h / 2)))] if not light() else [box("JACK HOUSE", mat, (2 * w, 2 * w, h), (0, 0, h / 2), 0, seg=0)]
     if light():
@@ -134,13 +144,15 @@ def jack_tower(at, r, h, inward, mat="house"):
         q = []
         for a in (-.52, .52):
             for u in z:
-                q += [box("JACK DRIVE", "gear", (.34, .92, .72), (w + .15, a * w, u), .05, seg=by(1, 0, 0)), cyl("JACK MOTOR", "gear", (w + .30, a * w + .18, u), (w + .78, a * w + .18, u), .21, by(12, 7, 5)), box("JACK BOX", "white", (.16, .30, .34), (w + .06, a * w - .78, u), .02, seg=0)]
+                q += [box("JACK DRIVE", "gear", (.34, .92, .72), (w + .20, a * w, u), .05, seg=by(1, 0, 0)), cyl("JACK MOTOR", "gear", (w + .35, a * w + .18, u), (w + .78, a * w + .18, u), .21, by(12, 7, 5)), box("JACK BOX", "white", (.16, .30, .34), (w + .06, a * w - .78, u), .02, seg=0)]
+            q.append(box("JACK COLUMN", mat, (.12, 1.20, h - .1), (w + .05, a * w, h / 2), .01, seg=0))                    # (the thick plate they are bolted to)
         q += [box("JACK RIB", mat, (.10, .10, h - .3), (w + .04, a * w, h / 2), .0, seg=0) for a in (-.98, -.12, .12, .98)] + [box("JACK RIB", mat, (.08, 1.9 * w, .10), (w + .035, 0, u + .55), 0, seg=0) for u in z]
         q += [part("JACK STAY", mat, *arrays(side_prism([(w, h - .06), (w + .75, h - .06), (w, h - .85)], a * w - .02, a * w + .02)), 25) for a in (-.9, -.3, .3, .9)]
         q += K.rail([(w + .78, a * (w + .78), h) for a in (-1, 1)], 1.05, (.5,), by(1.8, 3.6, 5), .022, low=False, feet=False)
         out += [e.moved(_rz(k * math.pi / 2)) for e in q]
     e = w + .825                                                                                       # her roof and the walk round it, open where the leg goes through
-    P = [(math.cos(t) * (1.09 * r + .22), math.sin(t) * (1.09 * r + .22)) for t in np.arange(by(40, 20, 8)) * 2 * math.pi / by(40, 20, 8)]
+    rc, m = .085 * r + .07, by(9, 5, 3)                                                                   # (the hole follows the leg: a triangle, round at its posts)
+    P = [(r * math.cos(t) + (rc + .20) * math.cos(u), r * math.sin(t) + (rc + .20) * math.sin(u)) for t in math.radians(turn) + np.arange(3) * 2 * math.pi / 3 for u in t + np.linspace(-math.pi / 3, math.pi / 3, m)]
     out.append(part("JACK ROOF", mat, *arrays(prism([(-e, -e), (e, -e), (e, e), (-e, e)], h - .06, h + .02) - prism(P, h - .3, h + .3)), 25))
     y = -inward * (w + .22)
     out += [box("JACK DOOR", mat, (.85, .06, 1.95), (1.35, y + inward * .20, 1.15), .03), box("DOOR HANDLE", "steel", (.14, .05, .03), (1.62, y + inward * .16, 1.15), .006)]
@@ -155,14 +167,17 @@ def over_deck(g, at, t, x):
     return abs(b) < g.b + 2.5 and g.x0 - 2.5 < a < g.x1 + 2.5
 
 
-def hook_and_load(P, hang, low, kind, q, over=lambda x: True, sea=2.0, falls=4):
+def hook_and_load(P, hang, low, kind, q, over=lambda x: True, sea=2.0, falls=4, gate=None):
     """The ropes down to ``low``, block and hook, what hangs on it: over the deck (``over``) it hangs clear of it – the hook goes up for that –, over the side it may reach the water, ``sea`` metres down."""
     x, y, _ = hang
     k = max(.55, q)
     high = hang[2] - 2.6 * q
     gap = {"pile": 2.82 * k, "tower": 3.2 + .42 * k, "box": 4.8 + .42 * k}.get(kind, 0.0)                    # from the hook to the load's top (a box: to its bottom)
     long = {"pile": min(24.0 * min(1.2, q), .52 * high), "tower": min(16.0, .5 * high)}.get(kind, 0.0)
-    if kind != "none":
+    if kind == "pile" and gate is not None:                                                                  # it stands in the frame over the stern, its foot ``gate`` metres below the deck
+        long = min(22.0 * min(1.2, q), high - gap + gate)
+        low = gap + long - gate
+    elif kind != "none":
         low = min(high, max(low, gap + long + (1.2 if over(x) else 1.2 - sea)))
     P.append(bars("HOIST ROPE", "gear", [((x + a * .20 * k, y + b * .10 * k, hang[2]), (x + a * .20 * k, y + b * .10 * k, low + 1.05 * k)) for a, b in ((-1, -1), (1, 1), (-1, 1), (1, -1))[:falls]], .020, 4))
     P += [box("HOOK BLOCK", "signal", (.95 * k, .46 * k, 1.05 * k), (x, y, low + .85 * k), .10 * k), cyl("HOOK SHEAVE", "gear", (x, y - .26 * k, low + 1.05 * k), (x, y + .26 * k, low + 1.05 * k), .36 * k, by(26, 14, 7)), cyl("HOOK SHANK", "gear", (x, y, low + .05 * k), (x, y, low + .40 * k), .09 * k, by(14, 8, 5))]
@@ -183,7 +198,7 @@ def hook_and_load(P, hang, low, kind, q, over=lambda x: True, sea=2.0, falls=4):
         P += [cyl("TOWER SECTION", "white", (x, y, top - L), (x, y, top), r, by(56, 28, 10), r2=.94 * r), cyl("TOWER MOUTH", "dark", (x, y, top), (x, y, top + .004), .90 * r, by(56, 28, 10)), box("LIFTING BEAM", "yellow", (3.9, .3, .45), (x, y, s - 1.2), .03), tube("SLING", "gear", [(x, y, s), (x, y, s - 1.0)], .05, 6)] + [tube("SLING", "gear", [(x + a * 1.85, y, s - 1.3), (x + a * 1.85, y, top - .1)], .04, 6) for a in (-1, 1)]
 
 
-def boom(P, pin, a, L, foot, wide, q, mast, hook, load, jib=0.0, mat="crane", over=lambda x: True, sea=2.0):
+def boom(P, pin, a, L, foot, wide, q, mast, hook, load, jib=0.0, mat="crane", over=lambda x: True, sea=2.0, gate=None, rest=False):
     """A lattice boom from ``pin`` at ``a`` radians: ``foot`` metres wide there, ``wide`` over its length, pendants from ``mast`` to its head, blocks. In the crane's own coordinates."""
     d, n = E([math.cos(a), 0, math.sin(a)]), E([-math.sin(a), 0, math.cos(a)])
     at = lambda s, y=0.0, u=0.0: pin + d * s + n * u + E([0, y, 0])                                        # noqa: E731
@@ -212,13 +227,33 @@ def boom(P, pin, a, L, foot, wide, q, mast, hook, load, jib=0.0, mat="crane", ov
     P.append(bars("PENDANT", "gear", [(mast + E([0, i * .55 * wide, 0]), at(.93 * L, i * w, .30 * wide)) for i in (-1, 1)], .030 * q + .01, by(6, 5, 4)))
     P.append(bars("HOIST ROPE", "gear", [(mast + E([0, y * q, .1]), at(L, y * q, .42 * q)) for y in (-.12, .12)], .016, 4))
     hang = tip + E([.40 * q * (1 if a < 1.45 else 1), 0, -.1])
-    hook_and_load(P, hang, min(hook, hang[2] - 2.6 * q), load, q, over, sea)
+    low = hang[2] - 2.6 * q
+    hook_and_load(P, hang, low if rest else min(hook, low), load, q, over, sea, gate=gate)
+    if rest:                                                                                                # hauled up tight and lashed back to the boom
+        k = max(.55, q)
+        P.append(bars("HOOK LASHING", "signal", [((hang[0], 0, low - .36 * k), at(L - 5.5 * q, i * .5 * wide, -.5 * wide)) for i in (-1, 1)], .035, 5))
+    ball = 2.0 if rest else 5.4
     if jib:                                                                                                 # a second, light hook on a short jib
         e = at(L + jib, 0, .20 * jib)
         P.append(bars("JIB", mat, [(at(L, i * .22 * wide, k * .16 * wide), e) for i in (-1, 1) for k in (-1, 1)], r * .8, by(9, 6, 4)))
-        P += [cyl("BOOM SHEAVE", "gear", tuple(e + E([0, -.12, 0])), tuple(e + E([0, .12, 0])), .28 * q, by(24, 13, 7)), bars("HOIST ROPE", "gear", [(e + E([.25 * q, 0, 0]), e + E([.25 * q, 0, -5.0 * q]))], .018, 4), cyl("HOOK BALL", "signal", tuple(e + E([.25 * q, 0, -5.4 * q])), tuple(e + E([.25 * q, 0, -4.8 * q])), .20 * q, by(18, 10, 6))]
-        P.append(tube("HOOK", "gear", [tuple(e + E([.25 * q + u * q, 0, -5.4 * q + b * q])) for u, b in ((0, .1), (0, -.05), (.12, -.13), (.13, -.26), (.02, -.34), (-.10, -.27))], .05 * q, by(8, 6, 4)))
+        P += [cyl("BOOM SHEAVE", "gear", tuple(e + E([0, -.12, 0])), tuple(e + E([0, .12, 0])), .28 * q, by(24, 13, 7)), bars("HOIST ROPE", "gear", [(e + E([.25 * q, 0, 0]), e + E([.25 * q, 0, (.4 - ball) * q]))], .018, 4), cyl("HOOK BALL", "signal", tuple(e + E([.25 * q, 0, -ball * q])), tuple(e + E([.25 * q, 0, (.6 - ball) * q])), .20 * q, by(18, 10, 6))]
+        P.append(tube("HOOK", "gear", [tuple(e + E([.25 * q + u * q, 0, (b - ball) * q])) for u, b in ((0, .1), (0, -.05), (.12, -.13), (.13, -.26), (.02, -.34), (-.10, -.27))], .05 * q, by(8, 6, 4)))
     return tip
+
+
+def crutch(parts, at, turn, z, top, wide, mat="yellow", spread=1.35):
+    """What a boom lies on at sea: two leaning posts with braces from the deck (``z``) up to ``top``, a padded beam ``wide`` metres broad with cheeks, across the boom's way (``turn`` radians)."""
+    h, w = top - z, wide / 2 + .35
+    r = by(.15, .15, .17)
+    f = lambda s, u, d=0: (d * (1.5 * (1 - u) + .28 * u), s * (w * spread * (1 - u) + w * u), z + u * (h - .30))            # noqa: E731
+    P = [bars("BOOM REST", mat, [(f(s, 0, d), f(s, 1, d)) for s in (1, -1) for d in (1, -1)], r, by(14, 8, 4)), box("BOOM REST", mat, (.80, 2 * w + .5, .34), (0, 0, top - .30), .03, seg=0), box("BOOM REST PAD", "timber", (.70, wide + .2, .14), (0, 0, top - .07), .02, seg=0)]
+    P += [box("BOOM REST", mat, (.70, .16, 1.0), (0, s * (wide / 2 + .22), top + .22), .02, seg=0) for s in (1, -1)]
+    if not light():
+        n = max(2, int(round(h / 3.0)))
+        u = np.linspace(0, 1, n + 1)
+        P.append(bars("BOOM REST", mat, [e for a, b in zip(u, u[1:]) for e in ((f(1, b, 1), f(-1, b, 1)), (f(1, b, -1), f(-1, b, -1)), (f(1, a, 1), f(-1, b, 1)), (f(-1, a, -1), f(1, b, -1)), *((f(s, a, s), f(s, b, -s)) for s in (1, -1)))], .07, by(8, 5, 4)))
+        P += [box("BOOM REST FOOT", mat, (.62, .62, .06), (*f(s, 0, d)[:2], z + .02), .01, seg=0) for s in (1, -1) for d in (1, -1)]
+    parts += [e.moved(_rz(turn), (at[0], at[1], 0)) for e in K.boxed(P)]
 
 
 def reach(at, pin, a, t, L, tail, jib=0.0):
@@ -281,7 +316,7 @@ def crawler_crane(v, g, parts, moves, at, q, L, mat="yellow"):
     P += [cyl("GANTRY HEAD", "gear", (head[0], -.95 * q, head[2]), (head[0], .95 * q, head[2]), .20 * q, by(20, 11, 6)), bars("LUFFING WIRE", "gear", [((head[0] - .1, s * q, head[2]), (-3.0 * q, s * q, h + 2.4 * q)) for s in (-.35, -.2, .2, .35)], .014, 4)]
     pin = E([1.75 * q, 0, h + .75 * q])
     P.append(box("BOOM SEAT", mat, (.9 * q, 1.9 * q, .5 * q), (1.75 * q, 0, h + .50 * q), .04))
-    boom(P, pin, a, L, 1.6 * q, 1.55 * q, q, head, v.hook - .14 + (0), v.load, jib=4.2 * q, mat=mat, over=lambda d: over_deck(g, at, t, d), sea=g.main)
+    boom(P, pin, a, L, 1.6 * q, 1.55 * q, q, head, v.hook - .14, v.load, jib=4.2 * q, mat=mat, over=lambda d: over_deck(g, at, t, d), sea=g.main, gate=v.gated, rest=v.rests)
     parts += [e.moved(_rz(t), (x, y, z0 + .14), node="crane") for e in K.boxed(P)]
     moves["crane"] = Move((x, y, z0), (0, 0, 1), "turn", -180, 180, title="Crane, round")
 
@@ -291,7 +326,7 @@ def crawler_reach(v, at, q, L):
 
 
 def ring_crane(v, g, parts, moves, at, R, h, q, L, mat="house"):
-    """The big crane: a tub round a leg (``R`` = its free radius inside, ``h`` = where its ring lies over the deck), machine houses on both sides of the leg, an A-frame behind it, a lattice boom."""
+    """The big crane: a tub round a leg (``R`` = its free radius inside, ``h`` = where its ring lies over the deck), machine houses on both sides of the leg, a gantry behind it, a lattice boom."""
     x, y, z0 = at
     a, t = math.radians(v.up), math.radians(v.turn)
     n = by(64, 32, 12)
@@ -316,17 +351,17 @@ def ring_crane(v, g, parts, moves, at, R, h, q, L, mat="house"):
     P += [box("CAB SEAT PLATE", "crane", (3.6, 2.0, .16), (w * .55 + .8, -(R + 2.3), z + .86), .03)]
     head = E([-(w + .4), 0, z + 13.5 * q])
     foot = R + 1.05
-    P.append(bars("A FRAME", "crane", [e for s in (-1, 1) for e in (((w * .62, s * foot, z + .8), (head[0], s * 1.5 * q, head[2])), ((-(w + 1.9 * q), s * foot, z + .8), (head[0] - .3, s * 1.5 * q, head[2])))], [.36 * q, .26 * q] * 2, by(20, 11, 5)))
+    P.append(bars("GANTRY", "crane", [e for s in (-1, 1) for e in (((w * .62, s * foot, z + .8), (head[0], s * 1.5 * q, head[2])), ((-(w + 1.9 * q), s * foot, z + .8), (head[0] - .3, s * 1.5 * q, head[2])))], [.36 * q, .26 * q] * 2, by(20, 11, 5)))
     if not light():
         f = lambda s, u: E([w * .62, s * foot, z + .8]) * (1 - u) + E([head[0], s * 1.5 * q, head[2]]) * u    # noqa: E731
         b = lambda s, u: E([-(w + 1.9 * q), s * foot, z + .8]) * (1 - u) + E([head[0] - .3, s * 1.5 * q, head[2]]) * u                     # noqa: E731
-        P.append(bars("A FRAME", "crane", [e for u in (.45, .72) for e in ((b(-1, u), b(1, u)), *((f(s, u), b(s, u)) for s in (-1, 1)), *((f(s, u), b(s, u - .27)) for s in (-1, 1)))], .13 * q, by(12, 7, 4)))
+        P.append(bars("GANTRY", "crane", [e for u in (.45, .72) for e in ((b(-1, u), b(1, u)), *((f(s, u), b(s, u)) for s in (-1, 1)), *((f(s, u), b(s, u - .27)) for s in (-1, 1)))], .13 * q, by(12, 7, 4)))
         P += F.ladder(tuple(b(1, .06) + [-.45, 0, 0]), tuple(b(1, .97) + [-.45, 0, 0]), .45, step=by(.34, .8, 1))
-        P += [box("A FRAME WALK", "crane", (1.8 * q, 3.9 * q, .10), (head[0], 0, head[2] + .45 * q), .02)] + K.rail([(head[0] + u * .85 * q, e * 1.9 * q, head[2] + .45 * q + .05) for u, e in ((1, -1), (1, 1), (-1, 1), (-1, -1), (1, -1))], 1.0, (.5,), 1.4, .022, low=False, feet=False)
-    P += [cyl("A FRAME HEAD", "gear", (head[0], -1.9 * q, head[2]), (head[0], 1.9 * q, head[2]), .42 * q, by(24, 13, 7)), bars("LUFFING WIRE", "gear", [((head[0] - .2, s, head[2]), (-(w + 1.35 * q), s, z + 2.3)) for s in (-1.1, -.9, -.7, .7, .9, 1.1)], .022, 4)]
+        P += [box("GANTRY WALK", "crane", (1.8 * q, 3.9 * q, .10), (head[0], 0, head[2] + .45 * q), .02)] + K.rail([(head[0] + u * .85 * q, e * 1.9 * q, head[2] + .45 * q + .05) for u, e in ((1, -1), (1, 1), (-1, 1), (-1, -1), (1, -1))], 1.0, (.5,), 1.4, .022, low=False, feet=False)
+    P += [cyl("GANTRY HEAD", "gear", (head[0], -1.9 * q, head[2]), (head[0], 1.9 * q, head[2]), .42 * q, by(24, 13, 7)), bars("LUFFING WIRE", "gear", [((head[0] - .2, s, head[2]), (-(w + 1.35 * q), s, z + 2.3)) for s in (-1.1, -.9, -.7, .7, .9, 1.1)], .022, 4)]
     pin = E([w + .5, 0, z + 1.55])
     P += [box("BOOM SEAT", "crane", (2.2, .9, 1.5), (w - .3, s * (R + 1.05), z + 1.0), .05) for s in (1, -1)]
-    boom(P, pin, a, L, 2 * (R + 1.05), 2.45 * q, 1.35 * q, head, v.hook, v.load, jib=6.5 * q, over=lambda d: over_deck(g, at, t, d), sea=g.main)
+    boom(P, pin, a, L, 2 * (R + 1.05), 2.45 * q, 1.35 * q, head, v.hook, v.load, jib=6.5 * q, over=lambda d: over_deck(g, at, t, d), sea=g.main, rest=v.rests)
     parts += [e.moved(_rz(t), (x, y, z0), node="crane") for e in K.boxed(P)]
     moves["crane"] = Move((x, y, z0), (0, 0, 1), "turn", -180, 180, title="Crane, round")
 

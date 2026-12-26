@@ -6,7 +6,7 @@ from dataclasses import replace
 import numpy as np
 
 from .. import boat_kit as K, fit as F, harbour_kit as G
-from ..boat_kit import box, by, cyl, light
+from ..boat_kit import box, by, close, cyl, light
 from ..hull import arrays, side_prism
 from ..model import Move
 from ...vehicles.kit import part, tube
@@ -114,8 +114,19 @@ def ramp(parts, moves, node, x, z, d, g, deg, title):
     moves[node] = Move((x, 0, z - .05), (0, -d, 0), "turn", -15.0 - deg, 92.0 - deg, title=title)
 
 
-def horns(parts, x, z, d, g):
-    """The posts beside a ramp and the pins that keep it upright."""
+def horns(parts, x, z, d, g, hinge, deg):
+    """The posts beside a ramp, the pins that keep it upright and the wires that hold it: from a winch on each post over its head to an eye on the ramp's edge, ``deg`` degrees up from level."""
+    a = math.radians(deg)
+    for s in (1, -1) if not light() else ():
+        y = s * (g.ramp / 2 + .30)
+        head = E([x - d * .28, y - s * .20, z + 2.14])
+        u, w = .62 * g.reach, .10
+        eye = E([hinge[0] + d * (u * math.cos(a) - w * math.sin(a)), s * (g.ramp / 2 - .12), hinge[1] + u * math.sin(a) + w * math.cos(a)])
+        foot = E([hinge[0] + d * u * math.cos(a), eye[1], hinge[1] + u * math.sin(a)])
+        t = (eye - head) / np.linalg.norm(eye - head)
+        parts += [cyl("RAMP SHEAVE", "steel", (head[0], y - s * .13, head[2]), (head[0], y - s * .27, head[2]), .13, by(18, 10, 5)), cyl("RAMP DRUM", "gear", (head[0], y - s * .15, z + .75), (head[0], y - s * .42, z + .75), .15, by(18, 10, 5)), cyl("RAMP DRUM", "steel", (head[0], y - s * .42, z + .75), (head[0], y - s * .45, z + .75), .22, by(20, 10, 5)),
+                  tube("RAMP WIRE", "gear", [(head[0] - d * .13, head[1], z + .78), (head[0] - d * .13, head[1], head[2])], .016, by(6, 5, 3)), tube("RAMP WIRE", "gear", [head + [0, 0, .12], eye - t * .30], .018, by(6, 5, 3)), tube("RAMP SHACKLE", "signal", [eye - t * .34, eye], .035, by(8, 6, 4)),
+                  tube("RAMP LUG", "gear", [foot, eye + (eye - foot) * .5], .055, by(8, 6, 4))]
     for s in (1, -1):
         y = s * (g.ramp / 2 + .30)
         parts += [box("RAMP POST", "gear", (.36, .30, 2.3), (x - d * .28, y, z + 1.15), .02), box("RAMP POST", "signal", (.37, .31, .30), (x - d * .28, y, z + 2.05), .02), cyl("RAMP LOCK", "steel", (x - d * .28, y + s * .22, z + 1.6), (x - d * .28, y - s * .34, z + 1.6), .06, by(14, 8, 5))]
@@ -124,38 +135,77 @@ def horns(parts, x, z, d, g):
 
 
 # --------------------------------------------------------------------------------------------- what lies on her
-def heap(at, L, W, h, seed=5, n=(70, 34, 8), m=(34, 16, 5), lumps=(420, 130, 0)):
-    """Quarry stone tipped in a long heap: a rough mound and loose blocks on it."""
+def heap(at, L, W, h, seed=5, many=(2500, 1300), least=.36):
+    """Quarry stone tipped in a long heap: angular blocks of all sizes, each turned its own way, over a plain dark core (from far away the core alone)."""
+    import manifold3d as m3
     x, y, z = at
     rnd = np.random.default_rng(seed)
-    n, m = by(*n), by(*m)
-    u, w = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, m), indexing="ij")
-    bumps = 1 + .13 * np.sin(u * L * .55 + 1.1) * np.cos(w * 2.2) + .08 * np.sin(u * L * 1.3 + 2 * w)
-    form = lambda p, q: h * np.minimum(1, 2.6 * (1 - np.abs(p) ** (L / h * .55))) * np.maximum(0, 1 - np.abs(q) ** 2.2)          # noqa: E731
-    H = form(u, w) * bumps
-    inner = (np.abs(u) < 1) & (np.abs(w) < 1)
-    H = np.maximum(0, H + inner * rnd.uniform(-.13, .13, u.shape))
-    V = np.stack([x + u * L / 2 + inner * rnd.uniform(-.1, .1, u.shape), y + w * W / 2, z + H - .02], -1)
+
+    def high(p, q):                                                                                         # tipped load by load: a row of tops, sides as steep as stone lies
+        d = np.minimum(L / 2 - np.abs(p), W / 2 - np.abs(q))
+        d = np.minimum(d, .74 * (L / 2 + W / 2 - np.abs(p) - np.abs(q)))
+        top = h * (.84 + .16 * np.cos(p * 2 * math.pi / max(2.6 * h, L / 9) + .7) * np.cos(q * 2.2 / max(W / 2, 1)) + .07 * np.sin(p * .9 + q * 1.7))
+        return np.maximum(0, np.minimum(.80 * d, top) - .16 * np.clip(.80 * d - top + .8, 0, .8))
+    n, m = by(56, 34, 10), by(18, 12, 6)
+    p, q = np.meshgrid(np.linspace(-L / 2, L / 2, n), np.linspace(-W / 2, W / 2, m), indexing="ij")
+    V = np.stack([x + p, y + q, z + high(p, q) - .02], -1).reshape(-1, 3)
     i = np.arange(n * m).reshape(n, m)
     a, b, c, d = i[:-1, :-1].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel(), i[:-1, 1:].ravel()
-    out = [part("STONE", "stone", V.reshape(-1, 3), np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)]), 8)]
-    for _ in range(by(*lumps)):
-        p, q = rnd.uniform(-.97, .97), rnd.uniform(-.95, .95)
-        s = rnd.uniform(.16, .52)
-        k = _on(H, (p + 1) / 2 * (n - 1), (q + 1) / 2 * (m - 1))                       # (on the mound as drawn)
-        P = E([(sx, sy, sz) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]) * [s, s * rnd.uniform(.55, .95), s * rnd.uniform(.45, .85)] / 2 * rnd.uniform(.62, 1.1, (8, 3))
-        c_, s_ = math.cos(rnd.uniform(0, 6)), math.sin(rnd.uniform(0, 6))
-        o = math.hypot(c_, s_)
-        P = P @ E([[c_ / o, -s_ / o, 0], [s_ / o, c_ / o, 0], [0, 0, 1]]) + [x + p * L / 2, y + q * W / 2, z + k + s * .06]
-        import manifold3d as m3
-        out.append(part("STONE", "stone", *arrays(m3.Manifold.hull_points(P)), 10))
+    out = [part("STONE", "stone" if light() else "dark", V, np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)]), 8)]
+    if light():
+        return K.boxed(out)
+    N = min(by(*many, 0), int(1.15 * L * W / (.55 * least ** 2)))
+    size = max(least, 1.28 * math.sqrt(1.15 * L * W / N))
+    nx = max(2, int(round(math.sqrt(N * L / W))))                                                           # one block to each field of a grid, moved about in it
+    ny = max(2, int(N / nx))
+    p, q = (e.ravel() for e in np.meshgrid((np.arange(nx) + .5) / nx - .5, (np.arange(ny) + .5) / ny - .5, indexing="ij"))
+    N = len(p)
+    p, q = p + rnd.uniform(-.55, .55, N) / nx, q + rnd.uniform(-.55, .55, N) / ny
+    s = size * np.clip(rnd.lognormal(-.08, .34, N), .45, 1.9)
+    p, q = np.clip(p * L, .75 * s - L / 2, L / 2 - .75 * s), np.clip(q * W, .75 * s - W / 2, W / 2 - .75 * s)             # none through a wall
+    kind = rnd.integers(0, 4, N)
+    e = rnd.normal(size=(N, 4))
+    e /= np.linalg.norm(e, axis=1)[:, None]
+    w_, a_, b_, c_ = e.T
+    R = np.stack([1 - 2 * (b_ * b_ + c_ * c_), 2 * (a_ * b_ - c_ * w_), 2 * (a_ * c_ + b_ * w_), 2 * (a_ * b_ + c_ * w_), 1 - 2 * (a_ * a_ + c_ * c_), 2 * (b_ * c_ - a_ * w_), 2 * (a_ * c_ - b_ * w_), 2 * (b_ * c_ + a_ * w_), 1 - 2 * (a_ * a_ + b_ * b_)], 1).reshape(-1, 3, 3)
+    u, w = np.clip((p / L + .5) * (n - 1), 0, n - 1.001), np.clip((q / W + .5) * (m - 1), 0, m - 1.001)                   # they lie on the core as it is drawn at this level
+    k, o = u.astype(int), w.astype(int)
+    H = V[:, 2].reshape(n, m)
+    u, w = u - k, w - o
+    floor = np.where(u >= w, H[k, o] * (1 - u) + H[k + 1, o] * (u - w) + H[k + 1, o + 1] * w, H[k, o] * (1 - w) + H[k, o + 1] * (w - u) + H[k + 1, o + 1] * u)
+    C = np.stack([x + p, y + q, floor + .02 * s], 1)
+    for k in range(4):                                                                                      # four blocks as they break: flat faces, sharp edges
+        g = np.random.default_rng(40 + k)
+        P = E([(sx, sy, sz) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], float) * g.uniform(.30, 1.0, (8, 3))
+        P = np.concatenate([P, g.uniform(-1, 1, (3, 3)) * [1.25, 1.2, 1.1]])[: by(11, 7, 0)] * [.58, .44, .36]
+        U, T = arrays(m3.Manifold.hull_points(P))
+        o = np.nonzero(kind == k)[0]
+        Q = np.einsum("nij,vj->nvi", R[o] * s[o][:, None, None], U) + C[o][:, None]
+        out.append(part("STONE", "stone", Q.reshape(-1, 3), (np.asarray(T)[None] + (np.arange(len(o)) * len(U))[:, None, None]).reshape(-1, 3), 10))
     return K.boxed(out)
 
 
-def _on(H, i, j) -> float:
-    a, b = int(i), int(j)
-    p, q = i - a, j - b
-    return float((H[a, b] * (1 - p) + H[a + 1, b] * p) * (1 - q) + (H[a, b + 1] * (1 - p) + H[a + 1, b + 1] * p) * q)
+def lashed(parts, at, turn, k, z, ties):
+    """Chains that hold a machine: ``ties`` = (its own point, the eye in the deck), in its own metres; ``z`` = the deck's height."""
+    if light():
+        return
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    put = lambda q: E([at[0] + k * (c * q[0] - s * q[1]), at[1] + k * (s * q[0] + c * q[1]), at[2] + k * q[2]])               # noqa: E731
+    for a, b in ties:
+        a, b = put(a), put((*b, 0))
+        b[2] = z
+        e = b + [0, 0, .09]
+        m = e + (a - e) * .30                                                                               # the lever low down, where one can reach it
+        n = e + (a - e) * .47
+        parts += [G.chain(m, e, .030, "gear"), G.chain(a, n, .030, "gear"), tube("LASHING LEVER", "signal", [m - (n - m) * .08, n + (n - m) * .08], .045, by(8, 6, 4)), cyl("DECK EYE", "gear", (*b[:2], z - .01), (*b[:2], z + .025), .16, by(16, 8, 5)),
+                  tube("DECK EYE", "steel", [b + [.09 * math.cos(t), 0, .02 + .09 * math.sin(t)] for t in np.linspace(0, math.pi, by(8, 5, 4))], .020, by(7, 5, 4))]
+        if close():
+            parts.append(tube("LASHING LEVER", "gear", [(m + n) / 2, (m + n) / 2 + [0, 0, .05], (m + n) / 2 + (n - m) * .8 + [0, 0, .10]], .018, 6))
+
+
+#: where a crawler machine and a dump truck are held: their track ends, bumper and frame
+DIGGER = tuple(((d * 2.24, s * 1.25, .50), (d * 3.75, s * 2.35)) for d in (1, -1) for s in (1, -1))
+TRUCK = tuple(((4.40, s * .95, .95), (5.85, s * 2.15)) for s in (1, -1)) + tuple(((-4.36, s * .40, 1.10), (-5.75, s * 2.0)) for s in (1, -1))
 
 
 def _wheel(at, r, w, mat="yellow"):
@@ -224,7 +274,7 @@ def dumper(at, turn=0.0, k=1.0, mat="yellow", full=False):
     if not light():
         out += [box("TUB RIB", mat, (.12, .10, 1.15), (x, s * 1.50, 2.10), .01, seg=0) for s in (1, -1) for x in (-2.9, -1.7, -.5, .5)] + [box("TUB RAIL", mat, (5.0, .12, .12), (0, 0, 0), .01).moved(E([[.995, 0, -.0998], [0, 1, 0], [.0998, 0, .995]]), (-1.7, s * 1.46, 2.80)) for s in (1, -1)]
     if full:
-        out += heap((-1.6, 0, 2.25), 4.9, 2.7, .95, 9, (22, 12, 5), (12, 8, 4), (60, 24, 0))
+        out += heap((-1.75, 0, 2.05), 4.7, 2.7, .95, 9, (230, 110), .28)
     return F.turned([p.moved(np.eye(3) * k) for p in K.boxed(out)], z=turn, t=at)
 
 
@@ -299,15 +349,16 @@ def _draw(v, g, f, parts, moves, lamps):
         for d in ((1,) if v.ramps == "bow" else (1, -1)):
             x = d * (g.x1 - .12)
             ramp(parts, moves, "ramp_bow" if d > 0 else "ramp_stern", x, z0 - .08, d, g, deg if d > 0 or v.lie == "up" else 82.0, "Ramp at the bow" if d > 0 else "Ramp at the stern")
-            horns(parts, x - d * .1, z0, d, g)
+            horns(parts, x - d * .1, z0, d, g, (x, z0 - .08), deg if d > 0 or v.lie == "up" else 82.0)
     # the load
     m = (a + c) / 2
     if v.cargo == "stone":
         L = c - a - (6.0 if walls else 5.0) * min(1, g.k + .2)
-        W, h = (2 * wide - .3, min(g.wall * .74, .42 * wide)) if walls else (1.36 * b, min(2.4, .24 * b + .4))
+        W, h = (2 * wide - .25, min(g.wall * .74, .42 * wide)) if walls else (1.42 * b, min(2.5, .26 * b + .4))
         parts += heap((m - (1.6 if walls else 0), 0, z0), L, W, h)
         if g.b > 6 and v.kind == "ramp":
             parts += excavator((X(51.5), .22 * b, z0), 165, .8)
+            lashed(parts, (X(51.5), .22 * b, z0), 165, .8, z0, DIGGER)
     elif v.cargo == "machines":
         mats = [(X(17.0), .34 * b, 0), (X(29.5), -.36 * b, 0), (X(41.5), .32 * b, 0)] if g.b > 6 else [(X(36.0), 0, 0)]
         if g.b > 6:
@@ -317,12 +368,16 @@ def _draw(v, g, f, parts, moves, lamps):
             parts += [e for x in (X(8.0),) for y in (-.45 * b, -.1 * b) for e in K.crate((x, y, z0), 1.6, 1.2, .95, "crate_tan", "crate_tan", 4)]
         else:
             parts += excavator((X(27.0), 0, z0 + .10), 0, .72) + [box("DECK MAT", "timber", (.8, 2.9, .10), (X(27.0) + d, 0, z0 + .05), .01, seg=0) for d in np.arange(-2.4, 2.5, .85)]
-        for x, y, _ in mats[: 3 if g.L > 48 else 2] if g.b > 6 else []:                              # chains that hold them
-            parts += [G.chain((x + d * 2.6, y + s * .9, z0 + .75), (x + d * 3.8, y + s * 2.1, z0 + .02), .022) for d in (1, -1) for s in (1, -1)]
+        for (x, y, _), k, ties in zip(mats, (1.0, 1.0, 1.0 if g.L > 48 else 0), (DIGGER, TRUCK, TRUCK)) if g.b > 6 else (((X(27.0), 0, 0), .72, DIGGER),):
+            if k:
+                lashed(parts, (x, y, z0 + .10), 0, k, z0, ties)
     if not light():
         parts += K.coil((X(1.4) + 2.4, .52 * b, z0), .42, 6, .05, "rope", 3) + (K.coil((X(60.0) - 1.5, -.45 * b, z0), .42, 6, .05, "rope_new", 5) if v.kind != "ramp" else [])
         for s in (1, -1):                                                                              # the towing chains, one to each lug, joined on deck
             y = min(b - .75, g.ramp / 2 + .95)
+            if v.kind == "ramp":                                                                        # (stowed along her side, the way over the ramp stays free)
+                parts += [G.chain((g.x1 - .95, s * y, z0 + .28 * q), (g.x1 - 1.9, s * (y + .05), z0 + .05), .035, "gear"), G.chain((g.x1 - 1.9, s * (y + .05), z0 + .05), (g.x1 - 4.2, s * (y + .1), z0 + .05), .035, "gear")]
+                continue
             parts.append(G.chain((g.x1 - .95, s * y, z0 + .28 * q), (g.x1 - 1.6, s * (y - 1.5), z0 + .05), .035, "gear"))
             parts.append(G.chain((g.x1 - 1.6, s * (y - 1.5), z0 + .05), (g.x1 - 3.1, s * .9, z0 + .05), .035, "gear"))
     if v.people != "none":
@@ -343,7 +398,7 @@ def _extent(v):
     e = (g.reach + .1 if v.lie != "up" else 1.3) if v.kind == "ramp" else .14
     aft = 1.3 if v.kind == "ramp" and v.ramps == "both" else .08
     side = .43 if v.fender == "tyres" else .14
-    high = max(3.8, (g.wall + .1) if v.kind == "walls" else 0, g.reach + .2 if v.kind == "ramp" and (v.lie == "up" or v.ramps == "both") else 0, 5.0 if v.cargo == "machines" or v.cargo == "stone" and v.kind == "ramp" else 0)
+    high = max(3.8, (g.wall + (.9 if v.cargo == "stone" else .1)) if v.kind == "walls" else 0, g.reach + .2 if v.kind == "ramp" and (v.lie == "up" or v.ramps == "both") else 0, 5.0 if v.cargo == "machines" or v.cargo == "stone" and v.kind == "ramp" else 0)
     return g.x0 - aft, g.x1 + e, g.b + side, g.main + high, g.T + .02
 
 
@@ -360,7 +415,7 @@ def _far(v, g):
     return slabs(*out) if out else []
 
 
-HULL = hull("flat_barge_hull", "Flat deck with raked ends", Flat, _draw, lambda g, f: (0, 0, 0, 0, 0), ships=(20, 95), name=lambda g: (g.X(55.0), g.main - .62), stern=lambda g: (0, g.main - .95), size=.44, port=.20, marks=(lambda g: g.X(4.8), lambda g: g.X(31.5), lambda g: g.X(58.5)),
+HULL = hull("flat_barge_hull", "Flat deck with raked ends", Flat, _draw, lambda g, f: (0, 0, 0, 0, 0), ships=(20, 95), name=lambda g: (g.X(55.0), g.main - .62), stern=lambda g: (0, g.main - 1.12) if g.main > 1.3 else None, size=.44, port=.20, marks=(lambda g: g.X(4.8), lambda g: g.X(31.5), lambda g: g.X(58.5)),
             far=_far, limits=(150000, 60000, 6600), auto={}, fields=(
                 pick("kind", "The barge has", (("plain", "An open deck"), ("ramp", "Ramps", .7), ("walls", "Side walls", .7))), pick("ramps", "Ramps", (("bow", "At the bow"), ("both", "At both ends", .5))),
                 pick("lie", "The ramp at the bow", (("up", "Stands upright"), ("level", "Lies level", 0), ("down", "Lies down, 10 degrees", 0))), pick("cargo", "On her deck", (("none", "Nothing"), ("stone", "Quarry stone"), ("machines", "Building machines", .8))),
