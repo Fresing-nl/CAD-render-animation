@@ -226,7 +226,9 @@ HEADS = {  # where a tool's x = y = z = 0 is, and what holds it
     "coupler": "a boom's or loader's quick coupler: x = the forks' front face, z = the forks' underside; a bucket's back edge",
     "pins": "a digger's stick: the pin at its end; x points on along the stick, z away from the driver's side when the stick hangs",
     "hook": "a rope: the point the hook hangs from; z up",
-    "deck": "a platform: its floor's middle"}
+    "deck": "a platform: its floor's middle",
+    "frame": "a reach stacker's boom: the middle of the ring under its head, always level; a container's frame hangs from it",
+    "plate": "a coupling plate that lifts: the king pin's place at its upper side; the trailer lies towards -x"}
 
 # what a module may ask for beside its own choices: name -> what it is
 FACTS = {
