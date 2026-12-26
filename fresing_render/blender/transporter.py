@@ -26,7 +26,7 @@ from ..core import heavy_bed as B
 from ..core import heavy_drive as H
 from ..core import heavy_ride as R
 from ..core import vehicles as core
-from ..core.vehicles import assembly, spec as SP, spmt
+from ..core.vehicles import assembly, spec as SP, spmt, spmt_frame as F
 from . import build, drive as DR, lamps, vehicle_pieces as pieces, vehicles as V
 
 KIND = H.KIND
@@ -165,11 +165,33 @@ def _input(mod, name):
     return getattr(mod.properties.inputs, it.identifier)
 
 
-def _box(name, lo, hi):
-    """What the object carries itself: a plain box as large as what it shows (for a click, a frame round it, what stands on it)."""
+def _plain(name, lay, part):
+    """What the object carries itself, roughly what it shows (for a click, the frame round it, the clash check, what stands on it): slabs
+    for the beds and packs, a drum for every wheel pair."""
+    verts, faces = [], []
+    t, high = lay.t, lay.height
+
+    def ring(p, n):
+        """Two rings of ``n`` points as a closed body."""
+        k = len(verts)
+        verts.extend(p)
+        faces.extend((k + i, k + (i + 1) % n, k + n + (i + 1) % n, k + n + i) for i in range(n))
+        faces.extend((tuple(range(k, k + n))[::-1], tuple(range(k + n, k + 2 * n))))
+    if part == "body":
+        rows = [(y, t.width / 2) for y in lay.ys] + ([(lay.half_y, lay.half_wide / 2)] if lay.has_half else [])
+        slabs = [(lay.x0, lay.x1, y, w, high - .38, high) for y, w in rows]
+        for where, x, k in lay.packs:
+            x1 = x if where != "front" else x + lay.pack_long + .1
+            top = high + F.ON_BED + F.PACK_HIGH if where == "bed" else high - .12
+            slabs.append((x1 - lay.pack_long, x1, lay.ys[k], t.width / 2 - .05, top - F.PACK_HIGH, top))
+        for x0, x1, y, w, z0, z1 in slabs:
+            ring([(x, y + s, z) for x in (x0, x1) for s, z in ((-w, z0), (w, z0), (w, z1), (-w, z1))], 4)
+    else:
+        for q in lay.lines:
+            a = np.arange(10) * math.pi / 5
+            ring([(q.x + t.r * math.cos(u), q.y + s * t.over / 2, t.r + t.r * math.sin(u)) for s in (1, -1) for u in a], 10)
     me = bpy.data.meshes.new(name)
-    x, y, z = zip(lo, hi)
-    me.from_pydata([(a, b, c) for a in x for b in y for c in z], [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+    me.from_pydata(verts, [], faces)
     return me
 
 
@@ -212,15 +234,12 @@ def _make_parts(scene, root) -> tuple:
             bpy.data.objects.remove(o)
             bpy.data.meshes.remove(me)
             lib[level] = old[level]
-    x = [q.x for q in lay.lines]
-    t, half = lay.t, lay.wide / 2
-    low = {"body": ((lay.x0, -half, lay.height - .5), (lay.x1, half, lay.height)), WHEELS: ((min(x) - t.r, -half, 0.0), (max(x) + t.r, half, lay.height - .3))}
     table = bpy.data.objects.new(f"FR transporter table {root.name}", bpy.data.meshes.new(f"FR transporter table {root.name}"))
     table[TABLE] = uid
     out = []
     for part, title in (("body", "bed"), (WHEELS, "wheels")):
         near, light = lib[f"near:{part}"], lib[f"light:{part}"]
-        me = _box(f"{root.name} {title}", *low[part])
+        me = _plain(f"{root.name} {title}", lay, part)
         me[V.SHAPE] = near[V.SHAPE]
         if part == "body" and w.lamps["body"]:
             lamps._store(me, w.lamps["body"])
