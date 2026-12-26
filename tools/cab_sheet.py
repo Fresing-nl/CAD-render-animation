@@ -32,6 +32,8 @@ def assembled(kind: str, size: str = "", level: str = "close", pose=None, bare=F
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import cab_kit, modular, truck_frame as F
     sp = V.new("truck", design="truck_" + kind, dirt=0.0, seed=3)
+    if "bonnet" in dict(choices):
+        more = {"length": dict(choices)["bonnet"], **more}
     c = cab_kit.cab(kind, size, level, **more)
     size = {"sleeper_low": "sleeper"}.get(size, size)
     sp, _said = V.change_said(sp, **{**({"cab": size} if size else {}), "roof": [], **dict(choices)})

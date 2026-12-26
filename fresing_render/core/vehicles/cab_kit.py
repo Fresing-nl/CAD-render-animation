@@ -1616,3 +1616,52 @@ def ribs(ys, z0, z1, w, out, rear, soft=.025):
         return h * behind * out
     scores = [cutter(rect(y - w / 2, z0, y + w / 2, z1, min(.03, w * .45), 3), FRONT, rear - .3, rear + .12)(-q) for y in ys for q in (0, soft)]
     return bump, scores
+
+
+# --------------------------------------------------------------------------------------------- with a bonnet (task 0883d)
+# what nobody sees of it from 25 metres, and from 70
+UNSEEN += ("COWL SLOT", "BUMPER BOLT", "BONNET CATCH", "INNER WING", "INDICATOR RIM", "CAB MOUNT", "CAB SILL", "BUMPER IRON")
+FAR_UNSEEN += (*UNSEEN[-8:], "BONNET LOUVRE", "BONNET LINE", "BONNET STRIP", "WING EDGE", "SCREEN BAR", "WING LAMP", "HEAD LAMP POCKET", "GRILLE RIB", "LIGHT LINE")
+
+
+@dataclass
+class Tapered(Body):
+    """A long piece whose width and height change along it: a bonnet, the wings. The same tables as ``Body``; ``inset`` = how far inside every face its cage starts."""
+    inset: float = .12
+    step: float = .075
+    sides: tuple = ()                        # how far apart the rows across lie: () = evenly
+
+    def cage(self, step=.085, fan=5):
+        step, m = min(step, self.step), self.inset
+        t = np.tan(np.linspace(0, math.pi / 4, fan + 1))[1:]
+        t = 1 - (1 - t) ** 1.7                                                     # closer together at a tight edge
+        nx = max(9, int((self.nose - self.rear - 2 * m) / step))
+        ny = max(9, 2 * int(self.wide / step / 1.6) + 1)
+        nz = max(4, int((self.top - self.low - 2 * m) / step))
+
+        def axis(n):
+            return np.concatenate([np.zeros(fan), np.arange(n), np.full(fan, n - 1)]).astype(int), np.concatenate([-t[::-1], np.zeros(n), t])
+        (ix, ex), (iy, ey), (iz, ez) = axis(nx), axis(ny), axis(nz)
+        G, F, _ = box_cage(len(ix), len(iy), len(iz), lambda i, j, k: (i, j, k))
+        G = G.astype(int)
+        i, j, k = G.T
+        u, v, w = np.linspace(0, 1, nx)[ix[i]], np.linspace(-1, 1, ny)[iy[j]], np.linspace(0, 1, nz)[iz[k]]
+        narrow = min(b for _a, b in self.tuck)
+        x, z = self.rear + m + (self.nose - self.rear - 2 * m) * u, np.full(len(u), self.low + m)
+        for _ in range(6):                                                         # the core follows all four faces
+            y = v * np.maximum(self._h(x) * narrow - m, .03)
+            z = self.low + m + np.maximum(self.roof_at(x, y) - self.low - 2 * m, .02) * w
+            x = self.rear + m + (self.nose_at(y, z) - m - self.rear - m) * u
+        C = np.stack([x, y, z], 1)
+        D = np.stack([ex[i], ey[j], ez[k]], 1)
+        last = np.array([len(ix) - 1, len(iy) - 1, len(iz) - 1])
+        on = (G == 0) | (G == last)
+        D = np.where(on, np.sign(D + 1e-9), D)
+        D = np.where((G == 0) & on, -1.0, D)
+        D /= np.linalg.norm(D, axis=1, keepdims=True)
+        a, b = np.zeros(len(C)), np.full(len(C), 3.0)
+        for _ in range(42):
+            q = (a + b) / 2
+            out = self.field(C + D * q[:, None]) > 0
+            a, b = np.where(out, a, q), np.where(out, q, b)
+        return C + D * a[:, None], F

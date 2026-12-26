@@ -185,7 +185,7 @@ STEPS = {                                                                       
         ("Pane behind the door's skin", "8 – 14 (photograph)", lambda m, r: r.side(.5, 1.95, "CAB DOOR") - r.side(.5, 2.07, "DOOR GLASS")),
     ],
     "electric": [
-        ("Hatch behind the bumper", "0 – 15 (drawing)", lambda m, r: r.front(0, 1.10, "BUMPER") - r.front(0, 1.21, "HATCH") + .010),
+        ("Joint between hatch and bumper", "20 – 25 (drawing)", lambda m, r: edge(m, "HATCH", 2, "min") - edge(m, "BUMPER", 2, "max")),
         ("Hatch before the band under the screen", "15 – 40 (photograph)", lambda m, r: r.front(0, 1.67, "HATCH") - r.front(0, 1.75, "COWL")),
         ("Tray behind the hatch", "20 – 40 (photograph)", lambda m, r: r.front(0, 1.54, "HATCH") - r.front(0, 1.512, "GRILLE")),
         ("Line of light behind the hatch", "8 – 25 (photograph)", lambda m, r: r.front(.60, 1.640, "HATCH") - r.front(.60, 1.606, "DAY LIGHT")),
@@ -194,8 +194,8 @@ STEPS = {                                                                       
         ("Lip behind the bumper", "20 – 40 (drawing)", lambda m, r: edge(m, "BUMPER", 0, "max", (1, 0, .3)) - edge(m, "LOWER LIP", 0, "max", (1, 0, .3))),
         ("Lamp glass to reflector", "50 or more (rule)", lambda m, r: r.front(1.0, .90, "HEAD LAMP COVER") - r.front(1.0, .90, "HEAD LAMP", "HEAD LAMP MASK", "HEAD LAMP REFLECTOR")),
         ("Wheel arch before the side", "20 – 30 (drawing)", lambda m, r: r.side(-.02, 1.19, "ARCH FLARE") - r.side(-.02, 1.32, "CAB DOOR", "CAB")),
-        ("Pane behind the door's skin", "8 – 14 (photograph)", lambda m, r: r.side(.5, 1.70, "CAB DOOR") - r.side(.5, 1.90, "DOOR GLASS")),
-        ("Quarter window behind the skin", "8 – 14 (photograph)", lambda m, r: r.side(-.30, 1.90, "CAB") - r.side(-.30, 2.30, "QUARTER WINDOW")),
+        ("Pane behind the door's skin", "8 – 14 (photograph)", lambda m, r: r.side(.80, 1.690, "CAB DOOR") - r.side(.80, 1.780, "DOOR GLASS")),
+        ("Quarter window behind the skin", "8 – 14 (photograph)", lambda m, r: r.side(-.03, 2.0, "CAB") - r.side(-.12, 2.0, "QUARTER WINDOW")),
     ],
     "old_bonnet": [
         ("Bumper before the grille", "110 – 130 (photograph)", lambda m, r: edge(m, "BUMPER", 0, "max") - edge(m, "GRILLE BAR", 0, "max")),
@@ -203,8 +203,8 @@ STEPS = {                                                                       
         ("Cooler behind the grille", "80 or more (rule)", lambda m, r: edge(m, "GRILLE BAR", 0, "max") - edge(m, "COOLER TUBE", 0, "max")),
         ("Wing before the bonnet's side", "200 or more (photograph)", lambda m, r: r.side(.18, 1.40, "WING") - r.side(.18, 1.55, "BONNET SIDE")),
         ("Lamp glass to reflector", "50 or more (rule)", lambda m, r: r.front(.95, 1.17, "HEAD LAMP COVER") - r.front(.95, 1.17, "HEAD LAMP", "HEAD LAMP REFLECTOR", "HEAD LAMP MASK")),
-        ("Pane behind the door's skin", "8 – 25 (photograph)", lambda m, r: r.side(-.85, 1.90, "CAB DOOR") - r.side(-.85, 2.10, "DOOR GLASS")),
-        ("Rain gutter before the side", "20 – 40 (photograph)", lambda m, r: edge(m, "ROOF GUTTER", 1, "max", (0, -.9, .2)) - r.side(-.9, 2.33, "CAB", "CAB DOOR")),
+        ("Pane behind the door's skin", "8 – 25 (photograph)", lambda m, r: r.side(-.85, 1.965, "CAB DOOR") - r.side(-.85, 2.020, "DOOR GLASS")),
+        ("Rain gutter before the side", "20 – 40 (photograph)", lambda m, r: edge(m, "ROOF GUTTER", 1, "max", (0, -1.2, .2)) - r.side(-1.2, 2.40, "CAB", "CAB DOOR")),
         ("Drip shade before the screen", "60 or more (photograph)", lambda m, r: edge(m, "SUN VISOR", 0, "max") - r.front(.3, 2.30, "WINDSCREEN")),
     ],
 }
