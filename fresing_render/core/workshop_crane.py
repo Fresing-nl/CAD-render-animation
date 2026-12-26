@@ -6,7 +6,7 @@ rig from a few choices, plain Python + NumPy, no Blender.
 sheaves, drum and hook that fit the capacity –, ``parts`` gives the meshes grouped by what moves them (runway, bridge,
 trolley, hook block, rope, pendant), ``rig`` the three stacked SLIDE joints with their limits (bridge along the runway,
 trolley across, hoist down) and ``LOOKS`` the app's own materials each part takes. ``blender/workshop_crane.py`` makes
-the objects, the joints and the rope's driver from these; the Workshop maker (0623), the ready-made workshop (0570) and
+the objects, the joints and the rope's hook from these; the Workshop maker (0623), the ready-made workshop (0570) and
 later Lifting L8 (WLL, charts, checks) call the same two modules.
 
 **Frame** (metres): the origin lies on the floor under the start of the runway, halfway between the two rails; x runs
@@ -243,7 +243,9 @@ def from_runway(rails_y, x0: float, x1: float, rail_z: float, **kw) -> Crane:
 
 
 def capacity_text(t: float) -> str:
-    """The plate's text: "10 t", "3.2 t", "12.5 t"."""
+    """The plate's text: "10 t", "3.2 t", "12.5 t" – never more than the crane's capacity (task 0834b: 4.996 t is
+    "4.99 t", not "5 t"). The 10 g let a 3.2 that Blender stored in 32 bits stay 3.2."""
+    t = math.floor(float(t) * 100.0 + 1e-3) / 100.0
     return f"{t:.2f}".rstrip("0").rstrip(".") + " t"
 
 
@@ -1908,20 +1910,14 @@ def _block(c: Crane, s: Sizes) -> list:
     return [blk]
 
 
-ROPE_SHORT = 0.2                        # the rope's own mesh is this much shorter than at the rig's zero, and its
-ROPE_KEY = 10.0                         # shape key "Lower" takes the lower ends this far down (see ``rope_value``)
-
-
-def rope_value(hoist: float) -> float:
-    """The value of the rope's shape key "Lower" with the hook ``hoist`` m below its highest point – never a number
-    near 0 (Blender 5.2.3 writes a driver's small result as 0)."""
-    return (hoist + ROPE_SHORT) / ROPE_KEY
+ROPE_SHORT = 0.2                        # a crane made before task 0803c: its rope's own mesh is this much shorter than
+                                        # at the rig's zero (a shape key took the lower ends down)
 
 
 def _rope(c: Crane, s: Sizes) -> list:
     """The falls between the trolley and the block: straight ropes from the plane they hang from down to the
-    block's sheave axis at the rig's zero. ``moves`` marks their lower ends: the Blender side takes those down with
-    the hoist joint (a shape key), so every fall stays straight between its two ends."""
+    block's sheave axis at the rig's zero. ``moves`` marks their lower ends: the Blender side hangs those on the hoist
+    joint (a Hook modifier), so every fall stays straight between its two ends, also when the hook swings (0803c)."""
     M = _hoist_frame(s, c.girders == 1)
     rope = Piece("Hoist rope", "rope")
     r, n = s.rope_d / 2.0, 8

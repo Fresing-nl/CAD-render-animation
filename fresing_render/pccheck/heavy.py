@@ -25,6 +25,7 @@ from .checks import (CRANE_A, DATA, H, MILL, _boom_joint, _check, _mill_scene, _
                      _queue_job, _update, line)
 
 SMALL_ENV = "FRESING_PCCHECK_HEAVY_SMALL"
+SMALL_EEVEE_SAMPLES = 8                          # the app's own renders use 64 (queue._setup_animation)
 
 
 def small() -> bool:
@@ -331,6 +332,7 @@ def heavy_import_into_project(ctx):
     from ..blender import build, lifting, lifting_plan as LP, lifting_zones as LZ, logic, workspaces
     step = _step(ctx)
     bpy.ops.wm.read_homefile(use_empty=True)
+    ctx.loaded = ("", "")                                   # the lines after this one import the machine anew
     scene = bpy.context.scene
     workspaces.use_all(scene)
     scene.fresing.out_folder = os.path.join(ctx.work, "renders")
@@ -658,11 +660,17 @@ def _eevee_test(ctx, scene, res: str, fmt: str, key: str, title: str):
     if not len(a.blocks):
         b = a.blocks.add()
         b.kind, b.joint, b.duration, b.use_from, b.to_angle = "JOINT", j.name, 2.0, False, math.radians(30)
+    from ..blender import queue
+    if small():                                  # task 0882: 64 EEVEE samples are a minute without a graphics card
+        os.environ[queue.EEVEE_SAMPLES_ENV] = str(SMALL_EEVEE_SAMPLES)     # read by the background renderer
     try:
         job = _queue_job(ctx, scene, "TEST", animation=a.name, minutes=30)
     except RuntimeError as exc:
         ctx.gpu_optional(exc)
         raise
+    finally:
+        if small():
+            os.environ.pop(queue.EEVEE_SAMPLES_ENV, None)
     ctx.metric(key.replace("_", " "), _per_frame(job.message), "s/frame")
     ctx.picture(job.output, key, title, model_check=False, gpu_optional=True, width=760,
                 settings=f"{res.upper()} EEVEE, a middle frame of the time test")
@@ -1350,6 +1358,8 @@ def heavy_demo(ctx):
     _check(len(s.joints) >= demo.MIN_JOINTS, f"the demo has {len(s.joints)} joints, not {demo.MIN_JOINTS}")
     hook = s.joints.get(demo.HOOK)                          # task 0247: the deck crane's hook on its hoist wire
     _check(hook is not None and hook.follows == demo.CRANE_TRAVEL, "the deck crane's hook does not follow its wire")
+    gap = demo.luff_gap(scene, -20.0)                       # task 0807e: her two luffing cylinders hold the boom
+    _check(len(s.cylinders) == 2 and 0.0 <= gap < 0.001, "the deck crane's luffing cylinders do not follow her boom")
     for n, _rpm in demo.turning_joints(demo.Demo(scene, folder, "pccheck", small=small())):   # task 0153
         j = s.joints.get(n)
         _check(j is not None and j.is_motor, f"the vessel's '{n}' is not there or does not turn without end")
@@ -2008,6 +2018,44 @@ def heavy_move_building(ctx):
             f"{max(downs):.2f} s (slowest of 5)")
 
 
+@line("heavy.generate", "Big machine: a generated workshop round it, Again ten times", "0.2.671", (H,),
+      requires=("heavy.import",), expected=60,
+      what="A machine shop generated round the 3,000-part machine, then Again ten times, Only the looks and Only the things",
+      shows="Whether trying one workshop after the other stays quick with a big model in the project (the aim: at most 2 s "
+            "each), and whether the machine stays where it stands",
+      not_shown="The window's own redraw (what the graphics card draws), the shaders it makes for a new look")
+def heavy_generate(ctx):
+    import bpy
+
+    from ..blender import maker_workshop, ops_maker_generate as O
+    scene = ctx.scene_of("heavy.import")
+    tab, mode = scene.fresing.maker.tab, scene.fresing.maker.mode
+    root = maker_workshop.machine_roots(scene)[0]
+    stood = root.matrix_world.translation.copy()
+
+    def timed(fn, *a):
+        t0 = time.perf_counter()
+        fn(*a)
+        bpy.context.view_layer.update()
+        return time.perf_counter() - t0
+    first = timed(O.set_up_test, scene)
+    times = [timed(O.again, scene) for _ in range(3 if small() else 10)]
+    looks, things = timed(O.again, scene, "looks"), timed(O.again, scene, "things")
+    if (root.matrix_world.translation - stood).length > 1e-6:
+        raise RuntimeError("the machine moved")
+    n = len(scene.objects)
+    maker_workshop.remove(scene)                 # the lines after this one see the machine as it was
+    O.forget()
+    scene.fresing.maker.tab, scene.fresing.maker.mode = tab, mode
+    ctx.metric("objects in the project", n, "")
+    ctx.metric("the first workshop", first, "s")
+    ctx.metric("Again (slowest)", max(times), "s")
+    ctx.metric("Again (middle one)", sorted(times)[len(times) // 2], "s")
+    _memory(ctx)
+    return (f"{n} objects: the first workshop in {first:.2f} s, Again in {min(times):.2f} to {max(times):.2f} s, only the "
+            f"looks {looks:.2f} s, only the things {things:.2f} s")
+
+
 @line("heavy.float", "Big machine: 100 things float on the sea beside it", "0.2.657", (H,),
       requires=("heavy.import",), expected=90,
       what="The open sea at Beaufort 5 round the 3,000-part machine with 100 props in it (containers, pallets, tanks): put in "
@@ -2252,7 +2300,7 @@ def _still_crane(scene, ground: bool, redraws: int = 6, gap: float = 0.25) -> di
     return {"ms": round(1000.0 * spent / redraws, 2), "walks": LZ.COUNT["walk"] - w0, "redraws": redraws}
 
 
-@line("heavy.soil", "Big machine: live ground dug beside it, by hand and in a film", "next", (H,),
+@line("heavy.soil", "Big machine: live ground dug beside it, by hand and in a film", "0.2.676", (H,),
       requires=("heavy.import",), expected=60,
       what="Task 0861b: the invented trencher and excavator imported beside the 3,000-part machine; the share dragged 40 steps "
            "through a bed of sand; then their film worked out and played, with the ground and without it",

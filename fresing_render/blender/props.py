@@ -789,6 +789,9 @@ def _renamer(kind: str):
             from . import drive                      # task 0846d: takes that moved it on the way
             drive.lead_renamed(context.scene, old, new)
         elif kind == "drive":                        # task 0846c: Drive steps find theirs by its name
+            for lay in s.ground_lays:                # task 0870b: … and the cables a driving machine lays
+                if lay.mover == old:
+                    lay["mover"] = new
             for a in s.animations:
                 for b in a.blocks:
                     if b.kind == "DRIVE" and b.drive == old:
@@ -978,6 +981,11 @@ def _joint_coupling_changed(self, context):
     joints.typed(context.scene, self)
 
 
+def _joint_swing_changed(self, context):
+    from . import swing
+    swing.changed(self.id_data)                          # task 0803c
+
+
 def _joint_second_changed(self, context):
     """The second leader picked in the joint details (task 0857b): as ``_joint_follows_changed``."""
     from . import joints
@@ -1049,6 +1057,23 @@ def _joint_motor_changed(self, context):
         joints.set_motor(context.scene, self, self.is_motor)
     finally:
         _BUSY.discard(key)
+
+
+def _real_speed_changed(self, context):
+    """Task 0856e: how fast the real machine is – the steps that go at real speed get their new length at once."""
+    from . import real_speed
+    real_speed.speeds_changed(self.id_data)
+
+
+def _real_speed_of(attr):
+    """(get, set) of one of the two: no ``update=``, which would work the whole scene out at every set (task 0498)."""
+    def set_(self, value):
+        self[attr] = max(0.0, float(value))
+        _real_speed_changed(self, bpy.context)
+    return (lambda self: float(self.get(attr, 0.0))), set_
+
+
+_RS_TURN, _RS_SLIDE = _real_speed_of("real_turn"), _real_speed_of("real_slide")
 
 
 def _print_moves_get(self):
@@ -1126,17 +1151,30 @@ class FRJoint(bpy.types.PropertyGroup):
                ("outrigger", "Outrigger", "Slides an outrigger or stabiliser beam out (+ = out)"),
                ("jack", "Jack", "Lowers an outrigger jack or stabiliser leg (+ = down)"),
                ("track", "Track", "A crawler track's wheel"),
-               ("travel", "Travel", "Drives the whole crane along the ground")])
+               ("travel", "Travel", "Drives the whole crane along the ground"),
+               ("tilt", "Tilt (A-frame)", "Tilts an A-frame on its hinges (+ = outboard)"),        # task 0858b
+               ("payout", "Winch payout", "What an A-frame's tilt does to its hook: worked out by the app")])
     # task 0803a: the load on this hoist swings, worked out at Build (blender/swing.py); None = as before
-    swing: EnumProperty(name="Load swings", default="NONE",
+    swing: EnumProperty(name="Load swings", default="NONE", update=_joint_swing_changed,
                         description="How much the load on this hook swings when the crane starts, stops or turns. "
-                                    "Worked out when you press Build", items=[
+                                    "Worked out when you press Build & play", items=[
                             ("NONE", "None", "The load always hangs straight"),
                             ("CALM", "Calm", "A good crane driver: a small swing that soon dies out"),
                             ("LIVELY", "Lively", "A clear swing that goes on for a while")])
-    swing_top: FloatProperty(name="Rope hangs from", unit="LENGTH", default=0.0,
+    swing_top: FloatProperty(name="Rope hangs from", unit="LENGTH", default=0.0, update=_joint_swing_changed,
                              description="How far above the joint's start the rope comes off its sheave: the point "
                                          "the load swings about")
+    # task 0856e: how fast the real machine moves this joint (°/s or m/min, by its type); 0 = not known
+    real_turn: FloatProperty(name="Real speed", default=0.0, min=0.0, soft_max=360.0, step=100, precision=2,
+                             get=_RS_TURN[0], set=_RS_TURN[1],
+                             description="How fast the real machine turns this joint at most. 0: not known. An "
+                                         "animation step can then last as long as the machine needs (Lasts: At real "
+                                         "speed), and a step says when it is faster than the machine")
+    real_slide: FloatProperty(name="Real speed", default=0.0, min=0.0, soft_max=100.0, step=100, precision=2,
+                              get=_RS_SLIDE[0], set=_RS_SLIDE[1],
+                              description="How fast the real machine slides this joint at most. 0: not known. An "
+                                          "animation step can then last as long as the machine needs (Lasts: At real "
+                                          "speed), and a step says when it is faster than the machine")
     # task 0857b: a follower by a curve, with a second leader, stopping at its limits (all off = as before)
     curve: CollectionProperty(type=FRCurvePoint)
     curve_index: IntProperty(name="Curve point", default=0, description="Which point of the curve is picked in the list")
@@ -1452,7 +1490,9 @@ class FRShot(bpy.types.PropertyGroup):
 EASE_ITEMS = [("SMOOTH", "Smooth", "Slow start and slow stop (a motor speeds up and slows down: Ramp)"),
               ("LINEAR", "Constant speed", "The same speed from start to end, no slowing down"),
               ("EASE_IN", "Slow start", "Starts slowly, stops at full speed"),
-              ("EASE_OUT", "Slow stop", "Starts at full speed, slows down to a stop")]
+              ("EASE_OUT", "Slow stop", "Starts at full speed, slows down to a stop"),
+              ("MACHINE", "Machine", "As a real drive moves: it speeds up evenly, keeps its speed, and slows down "
+                                     "evenly (Ramp: how long each takes)")]          # task 0856e
 
 WEATHER_PRESET_ITEMS = [("CUSTOM", "Own settings", "The settings below, as you set them", 0)] + [
     (k, weather_core.PRESETS[k][0], weather_core.PRESETS[k][1] + ". Sets the controls below",
@@ -1761,7 +1801,7 @@ class FRLeadRow(bpy.types.PropertyGroup):
                                    "its 100 % value")
     easing: EnumProperty(name="Motion", items=EASE_ITEMS, default="SMOOTH", get=_LR_EASING[0], set=_LR_EASING[1],
                          description="How this joint starts and stops inside its part of the slider: smooth, "
-                                     "constant speed, slow start or slow stop")
+                                     "constant speed, slow start, slow stop or as a machine")
     stage: IntProperty(name="Stage", default=1, min=1, max=9,
                        description="Which stage this joint moves in (1 first, then 2, 3 …). Set the stages, then "
                                    "Order by stages gives every stage its part of the slider")
@@ -2049,19 +2089,19 @@ def _path_ease_set(self, start: bool, stop: bool) -> None:
 
 
 def _slow_start_get(self):
-    return self.easing in ("SMOOTH", "EASE_IN")
+    return self.easing in ("SMOOTH", "EASE_IN", "MACHINE")
 
 
 def _slow_start_set(self, value):
-    _path_ease_set(self, value, self.easing in ("SMOOTH", "EASE_OUT"))
+    _path_ease_set(self, value, _slow_stop_get(self))
 
 
 def _slow_stop_get(self):
-    return self.easing in ("SMOOTH", "EASE_OUT")
+    return self.easing in ("SMOOTH", "EASE_OUT", "MACHINE")
 
 
 def _slow_stop_set(self, value):
-    _path_ease_set(self, self.easing in ("SMOOTH", "EASE_IN"), value)
+    _path_ease_set(self, _slow_start_get(self), value)
 
 
 def _path_closed_changed(self, context):
@@ -2091,6 +2131,16 @@ def _typed_start_set(self, value):
 
 def _typed_dur_get(self):
     return self.duration
+
+
+def _ramp_typed_get(self):
+    from ..core import real_speed
+    dur = float(self.duration)
+    return real_speed.ramp_share(float(self.machine_ramp), dur) * dur
+
+
+def _ramp_typed_set(self, value):
+    self.machine_ramp = value
 
 
 def _typed_dur_set(self, value):
@@ -2210,8 +2260,12 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                ("WITH", "With above", "With the one above: starts together with the step above it, so the two play at the same "
                 "time (a camera that rides along a lift)", 1),
                ("AT", "At a time", "Starts at the time you type in Start (seconds from the beginning of the video)",
-                2)],
-        description="When this step starts: after the step above it, together with it, or at a time you type. "
+                2),
+               ("STATE", "From state before", "Starts when the last step before it that moves the same ends: a camera "
+                "after the camera before it, a view after that view – wherever that step stands in the list. When that one "
+                "gets longer or moves, this one moves along", 3)],                    # task 0856e
+        description="When this step starts: after the step above it, together with it, at a time you type, or when "
+                    "the step before it that moves the same ends. "
                     "Steps that are off and steps that last the whole animation are skipped as 'the one above'")
     length_rule: EnumProperty(
         name="Lasts", default="OWN", update=_anim_block_timing,
@@ -2219,9 +2273,12 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                ("WHOLE", "To the end", "The whole animation: lasts from its start to the end of the last other step, and follows "
                 "when the animation gets longer (a camera that rides along to the end)", 1),
                ("SAME", "As above", "As long as the one above: lasts as long as the step above it, and follows when that step "
-                "gets longer or shorter", 2)],
+                "gets longer or shorter", 2),
+               ("REAL", "At real speed", "As long as the real machine needs: the slowest joint sets the time and the others "
+                "arrive with it. Each joint's speed is its Real speed in 4 Motion > Joints. Another pose or another speed "
+                "changes the length", 3)],                                             # task 0856e
         description="How long this step lasts: the time you type, the whole animation (it follows when the "
-                    "animation gets longer), or as long as the step above it")
+                    "animation gets longer), as long as the step above it, or as long as the real machine needs")
     start: FloatProperty(name="Start (s)", default=0.0, min=0.0, soft_max=120.0, step=10, precision=2,
                          get=_AB_START[0], set=_AB_START[1],
                          description="When this step starts, in seconds from the beginning of the video")
@@ -2230,7 +2287,8 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                             description="How long this step takes, in seconds")
     easing: EnumProperty(name="Motion", items=EASE_ITEMS, default="SMOOTH", update=_anim_block_timing,
                          description="How the motion starts and stops: smooth (slow start and stop), constant "
-                                     "speed, slow start or slow stop")
+                                     "speed, slow start, slow stop, or as a machine (speeds up evenly, keeps its "
+                                     "speed, slows down evenly)")
     joint: StringProperty(name="Joint", description="The joint this step moves (made in 4 Motion)")
     pose: StringProperty(name="Pose", description="The saved pose everything moves to (made in 4 Motion)")
     use_from: BoolProperty(name="From where it is", default=True,
@@ -2668,6 +2726,13 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                                               "long: Lasts changes to Own time by itself")
     drive: StringProperty(name="Drive", update=_anim_block_timing,
                           description="Which drive of 4 Motion > Drive along a path this step plays")
+    # task 0856e: Motion "Machine" – one ramp in seconds; 0 = 15 % of the move (a motor and a camera's path keep ``ramp``)
+    machine_ramp: FloatProperty(default=0.0, min=0.0, update=_anim_block_timing)
+    ramp_typed: FloatProperty(name="Ramp (s)", min=0.0, soft_max=10.0, step=10, precision=2,
+                              get=_ramp_typed_get, set=_ramp_typed_set,
+                              description="How long it takes to get up to speed, and to stop, in seconds. It starts at "
+                                          "15 % of the step and follows the step's length until you type a time; type 0 "
+                                          "to go back to that. Never more than half the step")
 
     # ---- Ready-made move step (task 0854b): the user's choices and nothing else – the way is worked out at every Build
     #      (core/camera_moves.py). The part it goes round is ``aim_uid`` / ``aim_name``, as for the other camera steps.
@@ -4268,7 +4333,7 @@ class FRCable(bpy.types.PropertyGroup):
         name="Kind", default="NONE", update=_kind_picked,
         description="What kind of cable this is. It brings the look, its standard colours and sizes. 'Own look' "
                     "keeps the look picked below",
-        items=_kinds_items(("MACHINE", "POWER", "OFFSHORE", "ROPE"), "Own look",
+        items=_kinds_items(("MACHINE", "POWER", "OFFSHORE", "ROPE", "LAND", "DATA"), "Own look",
                            "The look picked below and the numbers as typed"))
     kind_colour: StringProperty(default="")
     colour: EnumProperty(name="Colour", description=_COLOUR_TIP, items=_colour_items, get=_colour_get,
@@ -4376,7 +4441,8 @@ class FRCable(bpy.types.PropertyGroup):
     # contact (the point is in that contact's carrier's coordinates). A free end is a FIXED point on the last
     # contact's carrier, ``a_free`` metres straight on from where the cable leaves it (0 = as drawn in CAD).
     a_kind: EnumProperty(default="FIXED", items=[("FIXED", "Fixed point", ""), ("WHEEL", "On its first contact", ""),
-                                                 ("SPOOL", "Comes off a drum or carousel", "")])     # (task 0080)
+                                                 ("SPOOL", "Comes off a drum or carousel", ""),      # (task 0080)
+                                                 ("GROUND", "Lies on the ground", "")])             # (task 0870b)
     a_part: PointerProperty(type=bpy.types.Object)
     a_uid: StringProperty()
     a_point: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))
@@ -4386,8 +4452,11 @@ class FRCable(bpy.types.PropertyGroup):
         update=_cable_changed,
         description="How far the cable runs straight on before its first contact. 0 = as drawn in the CAD "
                     "file")
+    # ---- task 0870b: from the ground, into the ground (blender/paths_ground.py); both ends GROUND ----
+    ground: StringProperty(default="")                     # the name of its FRGroundLay: the cables that share a guide
     b_kind: EnumProperty(default="FIXED", items=[("FIXED", "Fixed point", ""), ("WHEEL", "On its last contact", ""),
-                                                 ("SEA", "Hangs into the sea", "")])               # (task 0081)
+                                                 ("SEA", "Hangs into the sea", ""),                # (task 0081)
+                                                 ("GROUND", "Goes into the ground", "")])           # (task 0870b)
     b_part: PointerProperty(type=bpy.types.Object)
     b_uid: StringProperty()
     b_point: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))
@@ -4484,7 +4553,8 @@ class FRCable(bpy.types.PropertyGroup):
         name="Vessel goes on by itself", default=True, update=_cable_changed,
         description="On: while the held end goes down, the app moves the vessel on just as far as it takes to keep the "
                     "cable's pull at the seabed as it was – no pile, no cable too short. Off: you do it with a step for "
-                    "the cable speed")
+                    "the cable speed. Grey when the cable's Vessel speed comes from Weather & time and the vessel "
+                    "sails: the seabed then moves with the clock")
 
 
 # ---------------------------------------------------------------------------
@@ -4609,6 +4679,93 @@ class FRSpool(bpy.types.PropertyGroup):
     capacity: FloatProperty(default=0.0)                   # m it holds when full
     fleet_lo: FloatProperty(default=0.0)
     fleet_hi: FloatProperty(default=0.0)
+
+
+# ---------------------------------------------------------------------------
+# cables from the ground, into the ground (task 0870b): the cables that go down one guide. See blender/paths_ground.py.
+# ---------------------------------------------------------------------------
+
+def _lay_changed(self, context):
+    """A setting of cables that go into the ground changed: they are worked out again, all that share the guide."""
+    if context is None or context.scene is None or self.get("_busy"):
+        return
+    from . import paths_ground
+    paths_ground.changed(context.scene, self)
+
+
+def _lay_movers(self, context, text):
+    """What can move the machine: the drives and the joints its guide rides on."""
+    from . import paths_ground
+    return paths_ground.mover_names(getattr(context, "scene", None), self)
+
+
+class FRGroundRow(bpy.types.PropertyGroup):
+    """One cable's place in the guide."""
+    cable: StringProperty()
+
+
+class FRGroundLay(bpy.types.PropertyGroup):
+    """Cables that lie on the ground before a machine, run over it and go down one guide into the ground."""
+    name: StringProperty(default="")
+    guide: PointerProperty(type=bpy.types.Object)
+    guide_uid: StringProperty()
+    entry: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))      # the middle of the guide's top, in the guide's own numbers
+    mouth: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))      # the middle of the slot's bottom where they come out
+    guide_box: FloatVectorProperty(size=6, default=(0.0,) * 6)       # the guide's box when it was clicked (its own numbers)
+    radius: FloatProperty(default=0.0)                               # of the arc at its foot, read from it (0: as the cables bend)
+    mover: StringProperty(
+        name="Machine moves by", default="", update=_lay_changed, search=_lay_movers,
+        description="The drive or the joint that moves the machine over the ground. Empty: the app takes the one its guide and "
+                    "its wheels ride on")
+    width: FloatProperty(
+        name="Guide width", unit="LENGTH", default=0.5, min=0.01, soft_max=2.0, precision=3, update=_lay_changed,
+        description="How wide the guide is inside, across the way the machine drives. The cables lie beside each other in it; "
+                    "what does not fit goes on top")
+    depth_from: EnumProperty(
+        name="Depth", default="TOOL", update=_lay_changed,
+        items=[("TOOL", "From the machine", "The cables lie as deep as the guide's foot goes: they follow it when it is lowered "
+                                            "or raised", 0),
+               ("TYPED", "Typed", "The cables lie at the depth you type, wherever the guide's foot is", 1)],
+        description="How deep the cables lie in the ground")
+    depth: FloatProperty(
+        name="Depth", unit="LENGTH", default=1.5, min=0.0, soft_max=10.0, precision=2, update=_lay_changed,
+        description="From the ground as it was down to the bottom of the slot the cables lie on")
+    ahead: FloatProperty(
+        name="Lies ahead", unit="LENGTH", default=0.0, min=0.0, soft_max=1000.0, precision=1, update=_lay_changed,
+        description="How far the cables lie on the ground before the machine at the first picture. 0 = as far as the machine "
+                    "drives and on: you never see their ends. When they run out, their ends go over the machine into the ground")
+    behind: FloatProperty(
+        name="Lies behind", unit="LENGTH", default=20.0, min=0.0, soft_max=1000.0, precision=1, update=_lay_changed,
+        description="How far the cables lie in the ground behind the machine already at the first picture. 0 = the machine starts "
+                    "there with their ends in its guide")
+    pickup: FloatProperty(
+        name="Leaves the ground", unit="LENGTH", default=0.0, min=0.0, soft_max=50.0, precision=1, update=_lay_changed,
+        description="How far before the first wheel the cables come up from the ground. 0 = worked out from the wheel's height and "
+                    "how far the cable bends")
+    draw_from: EnumProperty(
+        name="Gives way", default="AHEAD", update=_lay_changed,
+        items=[("AHEAD", "Before the machine", "The cable on the ground before the machine is drawn in or given back; what lies in "
+                                               "the ground stays still", 0),
+               ("BEHIND", "Behind the machine", "The cable in the slot is drawn along; what lies before the machine stays still", 1)],
+        description="Which side gives cable when the guide goes deeper or the machine takes a bend")
+    arrange: EnumProperty(
+        name="In the guide", default="BESIDE", update=_lay_changed,
+        items=[("BESIDE", "Beside each other", "In as few layers as fit in the guide's width", 0),
+               ("OVER", "On top of each other", "One above the other", 1)],
+        description="How the cables lie in the guide and in the slot")
+    gap: FloatProperty(
+        name="Gap", unit="LENGTH", default=0.01, min=0.0, soft_max=0.5, precision=3, update=_lay_changed,
+        description="The room between two cables in the guide and in the slot")
+    own_order: BoolProperty(
+        name="Own order", default=False, update=_lay_changed,
+        description="Off: the cables lie in the guide as they come from their wheels, so none crosses another. On: in the order of "
+                    "the list; move one with the arrows")
+    order: CollectionProperty(type=FRGroundRow)            # left to right (or bottom to top), as the machine drives
+    order_index: IntProperty(name="Cable in the guide", default=0, min=0,
+                             description="Which cable of the list is chosen")
+    # ---- state (written by blender/paths_ground.py) ----
+    problem: StringProperty(default="")                    # why they cannot be laid ('' = they can)
+    notes: StringProperty(default="")                      # JSON (derived): what is worth knowing, a sentence each
 
 
 # ---------------------------------------------------------------------------
@@ -4750,6 +4907,104 @@ class FRTrackWheel(bpy.types.PropertyGroup):
     note: StringProperty(default="")
 
 
+# ---------------------------------------------------------------------------
+# tracks and digging chains the app makes itself (task 0868b). See blender/chain_make.py.
+# ---------------------------------------------------------------------------
+
+def _chain_track(self):
+    """The track these settings belong to."""
+    s = self.id_data.fresing
+    return next((t for t in s.tracks if t.make == self), None)
+
+
+def _chain_changed(self, context):
+    """A size or the kind of a made chain changed: it is drawn again at once."""
+    if context is None or self.get("_busy"):
+        return
+    from . import chain_make
+    item = _chain_track(self)
+    if item is not None:
+        chain_make.rebuild(self.id_data, item)
+
+
+def _chain_kind_changed(self, context):
+    """Another kind of shoe: its grousers get the height that kind has."""
+    if context is None or self.get("_busy"):
+        return
+    self["height"] = 0.0
+    _chain_changed(self, context)
+
+
+def _chain_speed_changed(self, context):
+    """Its Run motor steps run at the new speed."""
+    if context is None or self.get("_busy"):
+        return
+    from . import ops_tracks
+    item = _chain_track(self)
+    if item is not None:
+        ops_tracks.speed_to_steps(self.id_data, item)
+
+
+class FRChainMake(bpy.types.PropertyGroup):
+    """How a track or digging chain the app makes looks (task 0868b); ``on`` False = a track of CAD links."""
+    on: BoolProperty(default=False)
+    what: EnumProperty(items=[("TRACK", "Track", "", 0), ("CHAIN", "Digging chain", "", 1)], default="TRACK")
+    kind: EnumProperty(
+        name="Shoes", default="TRIPLE", update=_chain_kind_changed,
+        description="What the track's shoes look like. Pick one: the track is drawn with it at once",
+        items=[("SINGLE", "Single grouser", "Steel shoes with one high bar each: soft ground, much grip", 0),
+               ("DOUBLE", "Double grouser", "Steel shoes with two bars each", 1),
+               ("TRIPLE", "Triple grouser", "Steel shoes with three low bars each: excavators, most machines", 2),
+               ("FLAT", "Flat pads", "Flat shoes without bars: hard floors and roads", 3),
+               ("RUBBER", "Rubber track", "One rubber belt with lugs in a chevron", 4)])
+    width: FloatProperty(
+        name="Width", unit="LENGTH", default=0.0, min=0.0, soft_min=0.02, soft_max=5.0, precision=1,
+        update=_chain_changed,
+        description="How wide the shoes, or the digging chain's bars and teeth, are. 0 = what fits the wheels")
+    shoe: FloatProperty(
+        name="Shoe length", unit="LENGTH", default=0.0, min=0.0, soft_min=0.01, soft_max=1.0, precision=1,
+        update=_chain_changed,
+        description="How long one shoe or link is, from pin to pin. The app takes the nearest length that gives whole "
+                    "links round the loop and whole teeth on the sprocket. 0 = what fits the wheels")
+    height: FloatProperty(
+        name="Height", unit="LENGTH", default=0.0, min=0.0, soft_max=0.5, precision=1, update=_chain_changed,
+        description="How far the grousers or lugs stand out of the shoe, or the teeth out of the digging chain. 0 = what "
+                    "fits its length")
+    pattern: EnumProperty(
+        name="Teeth", default="LMR", update=_chain_changed,
+        description="Where the teeth stand, one link after the other",
+        items=[("LMR", "Left, middle, right", "One link cuts left, the next in the middle, the next right", 0),
+               ("SPIRAL", "One by one", "One tooth a link, each a step further across", 1),
+               ("V", "V shape", "From the middle to both sides", 2),
+               ("FULL", "All across", "Every link has teeth over the whole width", 3)])
+    scraper: IntProperty(
+        name="Scraper bar every", default=6, min=0, max=100, update=_chain_changed,
+        description="A bar over the whole width that carries the soil out, on every so many links. 0 = none")
+    rollers: BoolProperty(
+        name="Rollers", default=True, update=_chain_changed,
+        description="On: the app makes the rollers the chain runs over between the wheels. Untick it when your model has "
+                    "its own")
+    sprocket: BoolProperty(
+        name="Sprocket teeth", default=True, update=_chain_changed,
+        description="On: the drive wheel gets teeth that fit between the links. Untick it when your wheel has its own")
+    swap: BoolProperty(
+        name="Sprocket at the other end", default=False, update=_chain_changed,
+        description="Puts the sprocket of a track made from a block at its other end")
+    speed: FloatProperty(
+        name="Speed", unit="VELOCITY", default=0.5, soft_min=-5.0, soft_max=10.0, precision=2,
+        update=_chain_speed_changed,
+        description="How fast the chain runs. 'Add a Run motor step' uses it, and the Run motor steps this chain has "
+                    "follow it. Minus: backwards")
+    block: PointerProperty(type=bpy.types.Object)          # the plain part it stands in for
+    # ---- state (written by blender/chain_make.py) ----
+    boom: StringProperty(default="")                       # the slide joint that makes the loop longer
+    shapes: PointerProperty(type=bpy.types.Object)         # the hidden shapes object
+    state: StringProperty(default="")                      # JSON: the wheels / the block as read, the loop's lengths
+    teeth: IntProperty(default=0)                          # links round the sprocket
+    reach: FloatProperty(default=0.0)                      # m: pin line to the outermost point
+    problem: StringProperty(default="")
+
+
 class FRTrack(bpy.types.PropertyGroup):
     """A track or belt: a chain of CAD links (with pads, plates) running round its wheels (task 0079)."""
     name: StringProperty(name="Name", description="Name of this track. Double-click to rename it")
@@ -4798,6 +5053,7 @@ class FRTrack(bpy.types.PropertyGroup):
     data: StringProperty(default="")                       # JSON: each part's name, ID, phase c0, local matrix
     problem: StringProperty(default="")
     notes: StringProperty(default="")                      # what Add track had to say, one per line
+    make: PointerProperty(type=FRChainMake)                # task 0868b: how the app makes this one (``on``)
 
 
 # ---------------------------------------------------------------------------
@@ -5626,6 +5882,15 @@ class FRWeb3D(bpy.types.PropertyGroup):
         name="Fine waves", default=True,
         description="Adds the short waves between the big ones to the page (about 1 MB), loaded after the page opens "
                     "and only on bigger screens. Untick it for a smaller page; phones always show plain ripples")
+    env_wake: BoolProperty(
+        name="Wake", default=True,
+        description="The water behind the vessel goes along: white, turquoise, the calm lane and her waves (up to about "
+                    "0.4 MB). Visitors can switch it off beside Sea. Untick it and nothing of it is in the file")
+    env_sail: BoolProperty(
+        name="Sailing vessels", default=True,
+        description="Vessels that sail their line and things that float go along in the page's animation; the visitor "
+                    "lets the view stay or go with a vessel, and can switch it off. Untick it and nothing of it is in "
+                    "the file: every vessel then lies where it was put. Needs Sea, Vessel motion and Animation")
     env_vessel: BoolProperty(
         name="Vessel motion", default=False,
         description="The model (and the vessel deck) heave, pitch and roll on the page with the app's numbers, in "
@@ -5683,6 +5948,18 @@ class FRWeb3D(bpy.types.PropertyGroup):
         name="Auto", default=True,
         description="The page lowers its quality by itself when it cannot draw about 30 pictures a second, and says "
                     "so in a small note in its corner: one page works on a phone and on a PC")
+    env_ground: BoolProperty(
+        name="Ground", default=False,
+        description="The ground round the machine goes on the page: the open ground or your terrain, its roads, its "
+                    "water and the plants near by in their light form. The line beside it says what it adds. Off at "
+                    "the start, so a page stays small")
+    env_hall: BoolProperty(
+        name="Hall", default=False,
+        description="The hall or the exhibition stand of your background goes on the page: floor, walls, columns and "
+                    "what stands in it. What stands between you and the machine is left out while you look around")
+    env_people: BoolProperty(
+        name="People and props", default=False,
+        description="The people, vehicles and other things for scale go on the page as they stand at the frame shown")
     last_path: StringProperty(default="")
     last_html: StringProperty(default="")
     last_text: StringProperty(default="")
@@ -6184,6 +6461,81 @@ def _lift_hook_changed(self, context):
     lifting_hook_choice.choice_changed(self, context)
 
 
+# ---- a crane on a ship's deck (task 0858b, blender/lifting_deck.py) ----
+
+def _crane_winch_changed(self, context):
+    if context is None or context.scene is None:
+        return
+    from . import setup_crane
+    setup_crane.changed(context.scene)
+
+
+class FRCraneWinch(bpy.types.PropertyGroup):
+    """A hoist winch's own numbers and the leads its crane may take (0 / off = not known: never filled in)."""
+    speed: FloatProperty(
+        name="Rope speed", default=0.0, min=0.0, soft_max=10.0, precision=2, unit="VELOCITY", update=_crane_winch_changed,
+        description="How fast the winch pulls the rope in or lets it out, at the drum, from the maker's data. 0 = not known: "
+                    "what needs it stays 'not checked'")
+    accel: FloatProperty(
+        name="Rope acceleration", default=0.0, min=0.0, soft_max=10.0, precision=2, unit="ACCELERATION",
+        update=_crane_winch_changed,
+        description="How quickly the winch gets up to speed, at the drum, from the maker's data. 0 = not known: what needs it "
+                    "stays 'not checked'")
+    delay_known: BoolProperty(
+        name="Reaction time known", default=False, update=_crane_winch_changed,
+        description="Tick when the maker gives the winch's reaction time, then type it. Off: not known")
+    delay: FloatProperty(
+        name="Reaction time", default=0.0, min=0.0, soft_max=2.0, precision=2, unit="TIME_ABSOLUTE", update=_crane_winch_changed,
+        description="Seconds between the ship's move and the winch's answer: sensor, controller and drive together")
+    modes: EnumProperty(
+        name="Modes", options={"ENUM_FLAG"}, default=set(), update=_crane_winch_changed,
+        description="What the winch can do besides standing still. Click with Shift for more than one",
+        items=[("passive", "Passive", "A gas spring gives and takes rope as the load pulls", 1),
+               ("active", "Active", "The winch pays out and in against the ship's motion", 2),
+               ("tension", "Constant tension", "The winch keeps the pull in the rope the same", 4)])
+    off_lead: FloatProperty(
+        name="Off-lead limit", default=0.0, min=0.0, max=math.radians(45.0), subtype="ANGLE", precision=1,
+        update=_crane_winch_changed,
+        description="How far the rope may lean out or in, away from the crane or towards it, from the maker's data. "
+                    "0 = not known")
+    side_lead: FloatProperty(
+        name="Side-lead limit", default=0.0, min=0.0, max=math.radians(45.0), subtype="ANGLE", precision=1,
+        update=_crane_winch_changed,
+        description="How far the rope may lean sideways, across the boom, from the maker's data. 0 = not known")
+
+
+def _lift_area_changed(self, context):
+    if context is None or context.scene is None:
+        return
+    from . import lifting_deck
+    lifting_deck.area_typed(context.scene, self)
+
+
+class FRCraneArea(bpy.types.PropertyGroup):
+    """A no-go area of a crane: where its boom should not point."""
+    name: StringProperty(name="Name", default="No-go area", description="What stands there: the house, a mast, another crane")
+    first: FloatProperty(
+        name="From", default=0.0, soft_min=-math.pi, soft_max=2 * math.pi, subtype="ANGLE", precision=0,
+        update=_lift_area_changed,
+        description="Where the no-go area begins. On a vessel 0° is to the stern, 90° to starboard, 180° to the bow")
+    last: FloatProperty(
+        name="To", default=math.radians(30.0), soft_min=-math.pi, soft_max=3 * math.pi, subtype="ANGLE", precision=0,
+        update=_lift_area_changed,
+        description="Where the no-go area ends, counted on from its beginning. 350° to 20° runs across the stern")
+
+
+def _lift_hold_changed(self, context):
+    if context is None or context.scene is None:
+        return
+    from . import lifting_deck
+    lifting_deck.hold_changed(context.scene, self)
+
+
+def _lift_use_changed(self, context):
+    from . import lifting
+    lifting._READ.pop(self.name, None)
+
+
 class FRLiftCrane(bpy.types.PropertyGroup):
     """A crane placed from the lifting equipment library."""
     item_path: StringProperty(description="The equipment file the crane was placed from")
@@ -6231,6 +6583,36 @@ class FRLiftCrane(bpy.types.PropertyGroup):
         description="A loader crane has two hooks. By the load picks one at Above the load, Hook to here and the lift path; the "
                     "fixed one lies on the truck while the rope's hook is in use")
     hook_fixed: BoolProperty(default=False, description="The hook fixed to the boom's end is in use (else the rope's hook)")
+    # task 0858b: on a ship's deck
+    in_ship: BoolProperty(default=False, description="The crane is drawn in the vessel's own model: Remove leaves its parts")
+    winch: PointerProperty(type=FRCraneWinch)
+    winch_set: BoolProperty(default=False, description="The winch's numbers were read from the crane's file")
+    hs: FloatProperty(
+        name="Wave height", default=0.0, min=0.0, soft_max=6.0, precision=2, unit="LENGTH", update=_lift_use_changed,
+        description="The significant wave height (Hs) the lift is planned for. The chart's next higher column is used. 0 = none "
+                    "given: the chart for still water, else its calmest column")
+    hold: BoolProperty(
+        name="Hold the hook's height", default=False, update=_lift_hold_changed,
+        description="On: the winch pays out while the A-frame tilts, so the hook keeps its height. Off: the winch stands still, "
+                    "and the tilt lifts or lowers the hook")
+    tilting: BoolProperty(
+        name="Tilts with the load", default=True, update=_lift_use_changed,
+        description="On: the A-frame is judged by what it may hold while it tilts. Off: by what it may hold standing still")
+    use_range: BoolProperty(
+        name="Slew range", default=False, update=_lift_area_changed,
+        description="On: the boom may only point from the first angle to the second. Off: all round")
+    range_first: FloatProperty(
+        name="From", default=0.0, soft_min=-math.pi, soft_max=2 * math.pi, subtype="ANGLE", precision=0,
+        update=_lift_area_changed,
+        description="Where the slew range begins. On a vessel 0° is to the stern, 90° to starboard, 180° to the bow")
+    range_last: FloatProperty(
+        name="To", default=math.pi, soft_min=-math.pi, soft_max=3 * math.pi, subtype="ANGLE", precision=0,
+        update=_lift_area_changed,
+        description="Where the slew range ends, counted on from its beginning. 270° to 90° runs across the stern")
+    areas: CollectionProperty(type=FRCraneArea)
+    areas_on: StringProperty(description="The vessel the range and the no-go areas were set on")
+    deck: PointerProperty(type=bpy.types.Object, description="The model whose deck was clicked: the vessel while no sea is on")
+    foot: CollectionProperty(type=FRObjectRef, description="A crane of the ship's own model: the parts it stands on or hinges in")
 
 
 def _lift_rig_changed(self, context):
@@ -6520,6 +6902,10 @@ class FRLifting(bpy.types.PropertyGroup):
         description="Shows the lifting plan's drawing on the ground: exclusion zone, outlines, reach rings, footprint. "
                     "Off: nothing of it is worked out. What it shows: the four ticks in 8 Lifting plan > Clearance & "
                     "zones")
+    show_sectors: BoolProperty(
+        name="Slew and no-go areas", default=True, update=_lift_zones_changed,
+        description="Draws at the foot of the crane's boom where it should not point: its no-go areas and what lies outside its "
+                    "slew range (red), and where it points now. In the 3D view only; it is on the plan sheet too")
     # ---- the printed plan and the 2D drawings (task 0412) ----
     show_outlines: BoolProperty(
         name="Outlines from above", default=True, update=_lift_zones_changed,
@@ -6559,6 +6945,12 @@ class FRLifting(bpy.types.PropertyGroup):
 def _crane_setup_changed(self, context):
     from . import setup_crane
     setup_crane.changed(context.scene if context else None)
+
+
+def _crane_hold_changed(self, context):
+    from . import setup_crane
+    setup_crane.changed(context.scene if context else None)
+    setup_crane.refresh_payout(context.scene if context else None)
 
 
 class FRCraneAxis(bpy.types.PropertyGroup):
@@ -6614,6 +7006,24 @@ class FRCraneChart(bpy.types.PropertyGroup):
                               description="Outrigger spread of this chart, m, pad centre to pad centre (0 = none "
                                           "named)")
     rows: CollectionProperty(type=FRCraneRow)
+    hs: FloatProperty(name="Wave height", default=0.0, min=0.0, soft_max=6.0, precision=2,       # task 0858b
+                      description="Significant wave height (Hs) this chart is for, m (0 = still water)")
+
+
+class FRCraneTiltRow(bpy.types.PropertyGroup):
+    """A row of an A-frame's load table (task 0858b): a tilt and what the frame may hold there."""
+    tilt: StringProperty(name="Tilt", description="The frame's tilt in degrees: 0 = upright, + = outboard, - = over the deck")
+    still: StringProperty(name="Standing still", description="What the frame may hold there standing still, t. Empty or '-': "
+                                                             "nothing is allowed there")
+    moving: StringProperty(name="While tilting", description="What the frame may hold there while it tilts, t. Empty or '-': "
+                                                             "not allowed, or not given")
+
+
+class FRCraneTiltTable(bpy.types.PropertyGroup):
+    """An A-frame's load per tilt angle, for one wave height (task 0858b)."""
+    hs: FloatProperty(name="Wave height", default=0.0, min=0.0, soft_max=6.0, precision=2,
+                      description="Significant wave height (Hs) this table is for, m (0 = still water)")
+    rows: CollectionProperty(type=FRCraneTiltRow)
 
 
 class FRCraneProblem(bpy.types.PropertyGroup):
@@ -6708,6 +7118,28 @@ class FRCraneSetup(bpy.types.PropertyGroup):
             ("jib", "Jib", "Turns a jib at the boom head"), ("knuckle", "Knuckle", "Turns an outer boom"),
             ("extension", "Extension", "Slides an extension out"), ("outrigger", "Outrigger", "Slides a beam out"),
             ("jack", "Jack", "Lowers a jack or leg"), ("travel", "Travel", "Drives the crane along the ground"))])
+    # task 0858b: a crane on a ship's deck
+    stands_on: EnumProperty(
+        name="Stands on", default="GROUND", update=_crane_setup_changed,
+        description="What this crane is made to stand on",
+        items=[("GROUND", "The ground", "On its outriggers, tracks or a base on the ground"),
+               ("VESSEL", "A vessel", "Fixed to a ship's deck: no outriggers or tracks. It moves with the vessel it is put on")])
+    winch: PointerProperty(type=FRCraneWinch)
+    winch_lead: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0),
+                                    description="Where the rope leaves the winch drum, in the crane's model, m")
+    winch_lead_set: BoolProperty(default=False, description="The winch drum is picked")
+    winch_part: StringProperty(default="", description="The part picked as the winch drum")
+    winch_size: FloatVectorProperty(size=2, default=(0.0, 0.0), description="The drum's barrel radius and width, m, read from the part")
+    hold: BoolProperty(
+        name="Hold the hook's height", default=True, update=_crane_hold_changed,
+        description="On: the winch pays out while the A-frame tilts, so the hook keeps its height. Off: the winch stands still, "
+                    "and the tilt lifts or lowers the hook. You can change it on every crane you place")
+    tilt_angle: FloatProperty(name="Tilt in the model", default=0.0, soft_min=-math.pi / 2, soft_max=math.pi / 2,
+                              precision=2, subtype="ANGLE", update=_crane_setup_changed,
+                              description="The A-frame's angle from upright as the CAD model draws it, + = outboard: the app "
+                                          "measures it from the hinges to the sheave. Type 0 when the maker's table counts "
+                                          "from upright legs and the legs are drawn upright")
+    tilt_tables: CollectionProperty(type=FRCraneTiltTable)
     problems: CollectionProperty(type=FRCraneProblem)
     checked: BoolProperty(default=False, description="Check ran since the last change")
     saved_path: StringProperty(default="", description="Where Save put the crane's file")
@@ -8824,6 +9256,24 @@ class FRVehicleRig(bpy.types.PropertyGroup):
                              options={"SKIP_SAVE"}, **_vehicle("get_lean", "set_lean", "vehicle_ride"),
                              description="How far the body leans out in bends and dips its nose when it brakes. 1 = as a real "
                                          "one, 0 = not at all, 2 = twice as much for a video")
+    speed_top: FloatProperty(name="Top speed", min=0.4, max=360.0, soft_max=200.0, step=500, precision=0, default=85.0,
+                             options={"SKIP_SAVE"}, **_vehicle("get_top", "set_top", "vehicle_presets"),
+                             description="The fastest it drives, in km/h, however fast its path asks for")
+    speed_back: FloatProperty(name="Backwards", min=0.4, max=108.0, soft_max=30.0, step=100, precision=0, default=7.0,
+                              options={"SKIP_SAVE"}, **_vehicle("get_back", "set_back", "vehicle_presets"),
+                              description="The fastest it drives backwards, in km/h")
+    speed_acc: FloatProperty(name="Speeds up", min=0.05, max=20.0, soft_max=5.0, step=10, precision=1, default=1.0,
+                             options={"SKIP_SAVE"}, **_vehicle("get_acc", "set_acc", "vehicle_presets"),
+                             description="How hard it speeds up, in metres per second more every second (m/s²). A car about 2, a "
+                                         "truck less than 1")
+    speed_dec: FloatProperty(name="Brakes", min=0.05, max=20.0, soft_max=8.0, step=10, precision=1, default=2.5,
+                             options={"SKIP_SAVE"}, **_vehicle("get_dec", "set_dec", "vehicle_presets"),
+                             description="How hard it brakes, in metres per second less every second (m/s²). Gently about 2, an "
+                                         "emergency stop of a car about 8")
+    crab: FloatProperty(name="Largest crab angle", subtype="ANGLE", min=0.0, max=math.radians(45.0), step=100, precision=0,
+                        default=0.0, options={"SKIP_SAVE"}, **_vehicle("get_crab", "set_crab", "vehicle_presets"),
+                        description="Crab steering: all wheels turn the same way and the vehicle goes slantwise without turning. "
+                                    "This is the furthest they go; 0 = it cannot. Every axle has to steer for it")
 
 
 def _set_row(what: str) -> dict:
@@ -8900,6 +9350,86 @@ class FRTrackRide(bpy.types.PropertyGroup):
                            description="Drives the machine straight on: every track runs as far. Back to start puts it back")
 
 
+def _platform(key: str) -> dict:
+    """Get / set of one slider of a platform on cylinders (task 0857e): the value of its joint."""
+    def get(self):
+        from . import platforms
+        return platforms.get_value(self.id_data, self, key)
+
+    def set_(self, value):
+        from . import platforms
+        platforms.set_value(self.id_data, self, key, value)
+    return {"get": get, "set": set_, "options": {"SKIP_SAVE"}}
+
+
+def _platform_front_get(self):
+    from . import platforms
+    return list(platforms.P.FRONTS).index(platforms.draft(self)["front"])
+
+
+def _platform_front_set(self, value):
+    from . import platforms
+    platforms.set_front(self, list(platforms.P.FRONTS)[value])
+
+
+def _platform_renamed(self, context):
+    from . import platforms
+    platforms.renamed(self)
+
+
+def _platform_still(self, context):
+    from . import platforms
+    platforms.still_changed(self)
+
+
+class FRPlatform(bpy.types.PropertyGroup):
+    """Task 0857e: a platform on three or six cylinders (``platforms.py``; the text in ``data`` / ``made``)."""
+    name: StringProperty(name="Name", default="Platform", update=_platform_renamed,
+                         description="The platform's name. Its joints are called after it when they are made")
+    uid: StringProperty(default="")
+    base: PointerProperty(type=bpy.types.Object, description="The part the cylinders stand on")
+    base_uid: StringProperty(default="")
+    plat: PointerProperty(type=bpy.types.Object, description="The part the cylinders carry")
+    plat_uid: StringProperty(default="")
+    data: StringProperty(default="", description="The platform's set-up: its cylinders, what rides on it and its front")
+    made: StringProperty(default="", description="The set-up its joints were made from; empty = not made yet")
+    strokes: StringProperty(default="", description="The strokes its limits were worked out from")
+    last: StringProperty(default="", description="What the last Build said about its cylinders")
+    front: EnumProperty(
+        name="Front", options={"SKIP_SAVE"}, get=_platform_front_get, set=_platform_front_set,
+        description="Which way the platform's front looks in the model: Shift forward goes that way, and Tilt forward puts "
+                    "that side down",
+        items=[("+X", "+X", "The front looks along the model's X axis", "", 0),
+               ("-X", "−X", "The front looks against the model's X axis", "", 1),
+               ("+Y", "+Y", "The front looks along the model's Y axis", "", 2),
+               ("-Y", "−Y", "The front looks against the model's Y axis", "", 3)])
+    height: FloatProperty(name="Height", unit="LENGTH", step=1, precision=3, **_platform("height"),
+                          description="Raises and lowers the platform, from where the model has it. It stops where the first "
+                                      "cylinder is at the end of its stroke")
+    shift_x: FloatProperty(name="Shift forward", unit="LENGTH", step=1, precision=3, **_platform("shift_x"),
+                           description="Moves the platform to its front, minus = back. It stops where the first cylinder is at "
+                                       "the end of its stroke")
+    shift_y: FloatProperty(name="Shift sideways", unit="LENGTH", step=1, precision=3, **_platform("shift_y"),
+                           description="Moves the platform to its left, minus = to its right. It stops where the first "
+                                       "cylinder is at the end of its stroke")
+    tilt_x: FloatProperty(name="Tilt sideways", subtype="ANGLE", step=50, precision=1, **_platform("tilt_x"),
+                          description="Leans the platform to its right, minus = to its left. It stops where the first cylinder "
+                                      "is at the end of its stroke")
+    tilt_y: FloatProperty(name="Tilt forward", subtype="ANGLE", step=50, precision=1, **_platform("tilt_y"),
+                          description="Puts the platform's front down, minus = up. It stops where the first cylinder is at the "
+                                      "end of its stroke")
+    turn: FloatProperty(name="Turn", subtype="ANGLE", step=50, precision=1, **_platform("turn"),
+                        description="Turns the platform to its left, minus = to its right. It stops where the first cylinder "
+                                    "is at the end of its stroke")
+    still: BoolProperty(name="Keep still at sea", default=False, update=_platform_still,
+                        description="The platform stays level and in its place while the ship moves with the waves: its "
+                                    "cylinders take up the ship's motion. Works while Vessel motion is on")
+    good: FloatProperty(name="How well", subtype="PERCENTAGE", default=100.0, min=50.0, max=100.0, soft_min=80.0, step=100,
+                        precision=0, update=_platform_still,
+                        description="How much of the ship's motion is taken away. 100 % = perfectly still; a real one leaves a "
+                                    "little: 95 % looks real")
+
+
 class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- import ----
     import_quality: EnumProperty(
@@ -8928,14 +9458,17 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     brand_color1: FloatVectorProperty(name="Card colour", update=_stand_brand_changed, subtype="COLOR",
                                       size=3, min=0.0, max=1.0,
                                       default=(0.0075, 0.0144, 0.0273),
-                                      description="The background of the title card and the end card")
+                                      description="The background of the title card and the end card. Left as "
+                                                  "it is, the app makes the card light or dark by itself so that "
+                                                  "the logo reads")
     brand_color2: FloatVectorProperty(name="Text colour", update=_stand_brand_changed, subtype="COLOR",
                                       size=3, min=0.0, max=1.0,
                                       default=(1.0, 1.0, 1.0),
-                                      description="The colour of the text on the title card and the end card")
+                                      description="The colour of the text on the title card and the end card. "
+                                                  "Left as it is, it is white on a dark card and dark on a light one")
     brand_font: StringProperty(name="Font", update=_stand_brand_changed, subtype="FILE_PATH",
                                description="A font file (.ttf or .otf) for the cards, captions and watermark. "
-                                           "Empty: Blender's own font")
+                                           "Empty: the app's own font")
     brand_contact: StringProperty(name="Contact line", update=_stand_brand_changed,
                                   description="The line under the logo on the end card, e.g. the website and e-mail "
                                               "address")
@@ -9594,6 +10127,16 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     cables: CollectionProperty(type=FRCable)
     cables_index: IntProperty(name="Cable row", default=0, **_row_shows("cables", "cables_index"),
         description="Which row of the cable list is selected")
+    ground_lays: CollectionProperty(type=FRGroundLay)      # cables from the ground into the ground (task 0870b)
+    ground_kind: EnumProperty(
+        name="Kind", default="LAND", items=[("LAND", "Power cable", "A power cable for in the ground, black", 0),
+                                            ("DATA", "Data cable", "A data cable or its plastic duct, orange", 1)],
+        description="What the next cable is that you lay into the ground. Its colour, its kind and its thickness can be changed "
+                    "for each cable afterwards")
+    ground_thickness: FloatProperty(
+        name="Thickness", unit="LENGTH", default=0.1, min=0.001, soft_max=0.3, precision=3,
+        description="How thick the next cable is that you lay into the ground: its outside diameter. You can change it for each "
+                    "cable afterwards")
     spools: CollectionProperty(type=FRSpool)               # drums and carousels the cables come off (task 0080)
     spools_index: IntProperty(name="Drum row", default=0, **_row_shows("spools", "spools_index"),
         description="Which row of the drum list is selected")
@@ -9625,6 +10168,10 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     track_rides: CollectionProperty(type=FRTrackRide)
     track_rides_index: IntProperty(name="Machine", default=0, **_row_shows("track_rides", "track_rides_index"),
                                    description="Which machine the page shows")
+    # ---- platforms on cylinders (task 0857e) ----
+    platforms: CollectionProperty(type=FRPlatform)
+    platforms_index: IntProperty(name="Platform", default=0, **_row_shows("platforms", "platforms_index"),
+                                 description="Which platform the page shows")
     # ---- the lifting plan (task 0201) ----
     crane_setup: PointerProperty(type=FRCraneSetup, description="Set up a crane: the steps' settings (task 0203)")
     lifting: PointerProperty(type=FRLifting, description="The lifting plan: placed cranes and loads "
@@ -9677,7 +10224,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("VEHICLE", "Set up a vehicle", "A car, a truck or a trailer on its wheels: its wheels, which axles "
                                                "steer, its suspension"),
                ("TRACKED", "Set up a tracked machine", "A heavy machine whose frame rests on two or more sets of tracks: "
-                                                       "the sets, their pivots, how far they tilt")])
+                                                       "the sets, their pivots, how far they tilt"),
+               ("PLATFORM", "Platform on cylinders", "A platform on three or six cylinders – a gangway kept still at sea, a "
+                                                     "tilting table: the base, the platform, its cylinders"),
+               ("CRANE_AFRAME", "Set up an A-frame", "An A-frame on a ship's deck: its tilt, the sheave, the winch, its load "
+                                                     "per tilt angle")])
     setup_step: IntProperty(
         name="Step", default=0, min=0,
         description="The step of the set-up the Set-up window shows. Saved with the project: the window opens where "
@@ -9711,10 +10262,13 @@ REGISTERS_ITSELF = True                     # task 0585e: its register() registe
 from . import units_fields as _uf  # noqa: E402
 
 _uf.twin(FRCable, "sea_layback", "distance", as_="sea_layback_m", name="Layback")
+_uf.twins(FRGroundLay, "distance", None, "depth", "ahead", "behind", "pickup")                    # task 0870b
 _uf.twin(FRCable, "sea_depth", "distance", as_="sea_depth_m", name="Water depth")
 _uf.twin(FRCable, "sea_laid", "distance", as_="sea_laid_m", name="On the seabed")
 _uf.twin(FRCable, "mbr", "distance", as_="mbr_m", name="Smallest bend", precision=2)
 _uf.twins(FRCable, "distance", None, "a_free", "b_free")
+_uf.twins(FRJoint, "turning", "°/s", "real_turn")
+_uf.twins(FRJoint, "speed", "m/min", "real_slide")
 _uf.twins(FRDrive, "distance", "m", "radius")
 _uf.twins(FRSoilSettings, "distance", "m", "hard", "level")
 _uf.twin(FRCable, "back_tension", "force", "kN")
@@ -9773,16 +10327,20 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRAnimation, FRQueueJob, FRReportLine, FRMillBit, FRMilling, FRWayCoverSection, FRWayCover, FRCncTool,
            FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRShipPoint, FRShip, FRShipThing, FRVessel, FRFloater, FRFloating, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRShipLook, FRWeather,
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
-           FRTrackWheel, FRTrack,
+           FRTrackWheel, FRChainMake, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,
            FRLiftWrap,                      # task 0604a (before FRLiftLoad, which holds them)
+           FRCraneWinch, FRCraneArea,       # task 0858b (before FRLiftCrane and FRCraneSetup, which hold them)
            FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FROwnGear,
+           FRGroundRow, FRGroundLay,        # task 0870b
            FRMultiLiftCrane, FRMultiLiftHold, FRMultiLiftEvent, FRMultiLift, FRLifting,
            FRLoop,                          # task 0857f
-           FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
+           FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneTiltRow, FRCraneTiltTable, FRCraneProblem,
+           FRCraneSetup,
            FRViewRender, FRPrint,                           # task 0871
             FRExplodedPart, FRExplodedView, FRInstructions,
             FRVehicleAxle, FRVehicleRig, FRTrackSet, FRTrackRide,                     # task 0847a
+            FRPlatform,                                                               # task 0857e
             FRPlanLayer, FRPlan, FRMakerOutdoor, FRMaker,
            FRPatternCopy, FRPattern, FRPlaceSettings, FRSceneSettings)
 

@@ -147,7 +147,7 @@ class FRESING_OT_tour_make(bpy.types.Operator):
         hub_progress.STATE["test"] = bool(self.test)             # task 0521 (P7): Open it now = the tester's face
         self._timer = context.window_manager.event_timer_add(0.5, window=context.window)
         context.window_manager.modal_handler_add(self)
-        self.report({"INFO"}, "Making the Learning hub in the background (about 2 minutes)")
+        self.report({"INFO"}, f"Making the Learning hub in the background (about {max(1, round(expected / 60))} min)")
         return {"RUNNING_MODAL"}
 
     def _end(self, context):

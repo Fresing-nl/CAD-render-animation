@@ -47,6 +47,17 @@ fn(id="joints.follow_curve", order=795, task_ws=('animator', 'builder'), short="
    panel="FRESING_PT_joints", button="fresing.joint_by", guide="follow-curve", tour=("cams",),
    pccheck=("joints.follow_curve",), since="0.2.659",
    manual_estimate=("use", 1200, "a driver with a formula per cam, keys for every turn, and none that stops at a limit"))
+fn(id="joints.ready", order=797, task_ws=('animator', 'builder'), short="More kinds",
+   title="Ready joints: ball, universal joint, screw, shaft that turns and slides, flat face, pin in a slot", family="motion",
+   panel="FRESING_PT_joints", button="fresing.joint_set_add", text="More kinds…", guide="ready-joints", tour=("ready_joints",),
+   pccheck=("joints.ready",), since="0.2.688",
+   manual_estimate=("use", 900, "two or three joints on one middle, their order and axes, and the uneven follow of a universal "
+                                "joint worked out by hand"))                                                    # task 0857c
+fn(id="joints.load_swings", order=805, task_ws=('animator', 'video'), short="Load swings",
+   title="Loads that swing on the hook when a crane starts, stops or turns: None, Calm or Lively, worked out at Build",
+   family="motion", panel="FRESING_PT_joints", prop="swing", guide="load-swings", tour=("load_swings",),
+   pccheck=("scene.load_swings",), since="0.2.686",
+   manual_estimate=("use", 1800, "key a pendulum by hand so that the hook swings when the crane stops"))       # task 0803c
 fn(id="joints.hand_keys", order=810, short="Key (I)", title="Your own keys with I – kept by Build", family="motion",
    panel="FRESING_PT_joints", button="fresing.joint_key", guide="hand-keys", tour=("hand_key",),
    pccheck=("animation.hand_keys",), since="0.2.385", changed="0.2.543")     # task 0527 (user tests M1); 0694: keys on
@@ -64,7 +75,7 @@ fn(id="poses.explode", order=840, task_ws=('animator', 'reviewer'), short="View 
    manual_estimate=("part", 20, "move each part out along its own direction and key it"))
 fn(id="poses.exploded_views", order=850, task_ws=('animator', 'reviewer'), headline=True, title="Exploded views: Explode in one click, then click a part and move it",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="exploded-views",
-   tour=("exploded_views", "exploded_stack", "xview_trails"), pccheck=("motion.exploded_views",), lesson="crane:12", since="0.2.380",
+   tour=("exploded_views", "exploded_stack", "xview_trails"), pccheck=("motion.exploded_views",), lesson="crane:13", since="0.2.380",
    changed="0.2.540",     # task 0696: Duplicate copies every choice (trail lines, Unscrew)
    workspaces=("offshore", "product", "education"), short="Exploded views",
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
@@ -80,7 +91,7 @@ fn(id="poses.unscrew", order=870, short="Unscrew", title="Screws and nuts unscre
 # task 0309: lead motions – one slider per function, on the top bar in every workspace and in the Client view
 fn(id="motion.lead_motions", order=2310, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Lead motions", title="Lead motions: one slider per function of the machine",
    family="motion", panel="TOPBAR_PT_fresing_lead", button="fresing.lead_play", guide="lead-motions",
-   tour=("lead_motions",), pccheck=("motion.lead_motion", "lifting.multi_slider"), lesson="crane:14", since="0.2.236", changed="0.2.544",
+   tour=("lead_motions",), pccheck=("motion.lead_motion", "lifting.multi_slider"), lesson="crane:15", since="0.2.236", changed="0.2.544",
    headline=True,
    workspaces=_WORK + ("client", "lifting"),         # (and every task workspace: _COMMON)
    manual_estimate=("use", 60, "move each joint of the function one after another in the joint box"))
@@ -126,15 +137,21 @@ fn(id="motion.drive_step", order=2329, task_ws=('animator', 'builder', 'video'),
    title="The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_add_step", guide="drive-step", tour=("drive",),
    pccheck=("motion.drive",), since="0.2.652")
+# task 0847g: a vehicle on its wheels drives as itself
+fn(id="motion.drive_wheels", order=2329.2, task_ws=('animator', 'builder', 'video'), short="Wheels turn", headline=True,
+   title="A vehicle on its wheels drives as itself: its wheels steer and roll along the path", family="motion",
+   panel="FRESING_PT_drive", text="Drives as", button="fresing.drive_kind", guide="vehicle-drive",
+   tour=("vehicle_drive_car", "vehicle_drive_truck"), pccheck=("motion.vehicle_drive",), since="0.2.682",
+   manual_estimate=("use", 900, "work out how far every wheel turns along the way and key each one and the steering"))
 fn(id="motion.soil", order=2329.82, task_ws=('animator', 'builder', 'video'), short="Live ground", headline=True,
    title="Live ground: parts that cut, push and heap up the soil while they move, in the view and in the film", family="motion",
    panel="FRESING_PT_soil", button="fresing.soil_tick", guide="live-ground", tour=("soil", "soil_hand"),
-   pccheck=("motion.soil",), since="next",
+   pccheck=("motion.soil",), since="0.2.676",
    manual_estimate=("use", 3600, "model a trench and its heaps by hand for every stage of the digging"))
 fn(id="motion.soil_kind", order=2329.86, task_ws=('animator', 'builder', 'video'), short="Kind of soil",
    title="The soil of the live ground: sand, clay, gravel or mud, hard ground below, what is taken away, what falls in again",
    family="motion", panel="FRESING_PT_soil", prop="kind", guide="live-ground-soil", tour=("soil",),
-   pccheck=("motion.soil",), since="next")
+   pccheck=("motion.soil",), since="0.2.676")
 # task 0846d: driven with the keys, kept as takes
 fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'), short="Drive yourself", headline=True,
    title="Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
@@ -154,3 +171,7 @@ fn(id="motion.wading_cut", order=2329.94, task_ws=('animator', 'builder', 'video
    title="Cut the sea open round a machine: its tracks, its tool and the slot show under water", family="motion",
    panel="FRESING_PT_drive", button="fresing.wading_cut", guide="drive-into-sea-cut", tour=("into_the_sea",),
    pccheck=("motion.wading",), since="next")
+fn(id="motion.drive_device", order=2329.8, task_ws=('animator', 'builder', 'video'), short="Drive controller",
+   title="Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > "
+   "Controllers", family="motion", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="drive-controller",
+   tour=("drive_device",), pccheck=("motion.drive_device",), since="0.2.682")

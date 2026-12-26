@@ -293,6 +293,7 @@ def test_claimed_shows_the_queue_and_unclaim_why_goes_in_the_log(gh_repo, capsys
     assert [e["task"] for e in S.read_queue(gh_repo.main_file(S.QUEUE))] == ["0600"]
 
 
-def test_claude_md_says_one_way_to_wait():
-    text = open(os.path.join(ROOT, "CLAUDE.md"), encoding="utf-8").read()
+def test_the_claim_path_says_one_way_to_wait():
+    """Task 0880a: its steps stand in docs/dev/merge-train.md."""
+    text = open(os.path.join(ROOT, "docs", "dev", "merge-train.md"), encoding="utf-8").read()
     assert "--claim --when-free" in text and "tasks/QUEUE.md" in text

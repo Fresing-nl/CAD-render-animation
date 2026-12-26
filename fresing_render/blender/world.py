@@ -300,7 +300,7 @@ def apply(scene, settings) -> None:
     light_kind = s.lighting
     if bg_mode == "HDRI":
         light_kind = "HDRI"
-    elif bg_mode == "SKY" or bg_mode in env.SEA_KINDS:
+    elif bg_mode == "SKY" or bg_mode in env.SKY_LIT:
         light_kind = "SKY"
     if light_kind == "SKY" and s.sky_weather == "OVERCAST":
         light_kind = "OVERCAST"

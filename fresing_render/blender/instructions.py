@@ -409,6 +409,8 @@ def _setup(scene, quality: str, size: tuple) -> None:
     section.sync_for_render(scene)
     from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
     ground_pieces.sync_for_render(scene)
+    from . import rails                              # task 0904b: the stones of railway tracks near the camera
+    rails.sync_for_render(scene)
     from . import shore_maps                         # task 0842b: the waves on the terrain's own coast
     shore_maps.sync_for_render(scene)
     from . import moving_water                       # task 0862b: the water at this frame worked out to the end

@@ -1,0 +1,347 @@
+{
+  "format": "fresing-lifting-equipment",
+  "format_version": "1.1",
+  "kind": "a_frame",
+  "class": "TEST A-FRAME",
+  "name": "TEST A-FRAME",
+  "units": {
+    "mass": "t",
+    "length": "m"
+  },
+  "sample": false,
+  "source": "SAMPLE: invented for the app's test model",
+  "mass": {
+    "base": 9.0,
+    "frame": 11.0,
+    "hook_block": 0.4
+  },
+  "cog": {
+    "base": [
+      -7.0847,
+      0.0,
+      0.5219
+    ],
+    "frame": [
+      0.0101,
+      0.0,
+      6.0653
+    ],
+    "hook_block": [
+      0.9025,
+      0.0,
+      6.793
+    ]
+  },
+  "rig": {
+    "step": "TEST A-FRAME.step",
+    "units": "mm",
+    "angles": "deg",
+    "up_axis": "Z",
+    "frame": "the STEP file's own frame; joint values 0 = the CAD pose",
+    "joints": [
+      {
+        "name": "Tilt",
+        "kind": "ROTATE",
+        "role": "tilt",
+        "parts": [
+          "FRAME.ASM"
+        ],
+        "point": [
+          0.0,
+          0.0,
+          600.0
+        ],
+        "direction": [
+          -0.0,
+          1.0,
+          0.0
+        ],
+        "rides_on": null,
+        "limits": [
+          -25.0,
+          45.0
+        ]
+      },
+      {
+        "name": "Hook swing",
+        "kind": "ROTATE",
+        "role": "swing",
+        "parts": [],
+        "point": [
+          899.9996,
+          0.0002,
+          8300.0021
+        ],
+        "direction": [
+          -0.0,
+          1.0,
+          0.0
+        ],
+        "rides_on": "Tilt",
+        "limits": null,
+        "follows": "Tilt",
+        "ratio": -1.0
+      },
+      {
+        "name": "Winch payout",
+        "kind": "SLIDE",
+        "role": "payout",
+        "parts": [],
+        "point": [
+          899.9996,
+          0.0002,
+          8300.0021
+        ],
+        "direction": [
+          0.0,
+          -0.0,
+          -1.0
+        ],
+        "rides_on": "Hook swing",
+        "limits": null,
+        "follows": "Tilt",
+        "ratio": 0.0
+      },
+      {
+        "name": "Hoist",
+        "kind": "SLIDE",
+        "role": "hoist",
+        "parts": [
+          "HOOK BLOCK A"
+        ],
+        "point": [
+          899.9994,
+          0.0002,
+          8300.0002
+        ],
+        "direction": [
+          -0.0,
+          -0.0,
+          -1.0
+        ],
+        "rides_on": "Winch payout",
+        "limits": [
+          0.0,
+          45000.0
+        ]
+      }
+    ],
+    "cylinders": [
+      {
+        "name": "Tilt cylinder",
+        "barrel": [
+          "TILT CYLINDER PORT BARREL"
+        ],
+        "rod": [
+          "TILT CYLINDER PORT ROD"
+        ],
+        "barrel_pin": {
+          "point": [
+            -4199.9998,
+            -2599.9999,
+            499.9996
+          ],
+          "axis": [
+            -0.0,
+            1.0,
+            0.0
+          ],
+          "carrier": "TEST A-FRAME"
+        },
+        "rod_pin": {
+          "point": [
+            -350.0003,
+            -2600.0001,
+            3599.9997
+          ],
+          "axis": [
+            -0.0,
+            1.0,
+            0.0
+          ],
+          "carrier": "FRAME.ASM"
+        }
+      },
+      {
+        "name": "Tilt cylinder 2",
+        "barrel": [
+          "TILT CYLINDER STBD BARREL"
+        ],
+        "rod": [
+          "TILT CYLINDER STBD ROD"
+        ],
+        "barrel_pin": {
+          "point": [
+            -4199.9998,
+            2599.9999,
+            499.9998
+          ],
+          "axis": [
+            -0.0,
+            1.0,
+            0.0
+          ],
+          "carrier": "TEST A-FRAME"
+        },
+        "rod_pin": {
+          "point": [
+            -350.0004,
+            2599.9997,
+            3599.9999
+          ],
+          "axis": [
+            -0.0,
+            1.0,
+            0.0
+          ],
+          "carrier": "FRAME.ASM"
+        }
+      }
+    ],
+    "poses": [
+      {
+        "name": "Over the deck",
+        "values": {
+          "Tilt": -20.0,
+          "Hoist": 1500.0
+        }
+      },
+      {
+        "name": "Over the stern",
+        "values": {
+          "Tilt": 40.0,
+          "Hoist": 3000.0
+        }
+      }
+    ],
+    "start_pose": "Over the deck",
+    "groups": {
+      "base": {
+        "parts": [
+          "BASE.ASM"
+        ],
+        "moves_with": null
+      },
+      "frame": {
+        "parts": [
+          "FRAME.ASM"
+        ],
+        "moves_with": "Tilt"
+      },
+      "hook_block": {
+        "parts": [
+          "HOOK BLOCK A"
+        ],
+        "moves_with": "Hoist"
+      }
+    },
+    "hook": {
+      "assembly": "HOOK BLOCK A",
+      "point": [
+        900.0,
+        0.0,
+        6223.0
+      ],
+      "joint": "Hoist",
+      "falls": 2,
+      "plumb": "the hook swing joints follow the boom's turns (ratio -1): the block hangs plumb"
+    }
+  },
+  "limits": {
+    "hoist": [
+      0.0,
+      45.0
+    ],
+    "tilt_angle": [
+      -25.0,
+      45.0
+    ]
+  },
+  "hook_blocks": [
+    {
+      "name": "main",
+      "mass": 0.4,
+      "sheaves": 2,
+      "falls": 2
+    }
+  ],
+  "reeving": {
+    "units": "mm",
+    "rope_d": 16.0,
+    "head_r": 250.0,
+    "block_r": 200.0,
+    "head_pitch": 48.0,
+    "block_pitch": 48.0,
+    "block_above_hook": 800.0,
+    "drum": {
+      "centre": [
+        -9000.0,
+        0.0,
+        900.0
+      ],
+      "r": 350.0,
+      "w": 1200.0,
+      "joint": null,
+      "own": true
+    },
+    "k": 1.04,
+    "guessed": true
+  },
+  "stands_on": "vessel",
+  "winch": {
+    "speed": 1.0,
+    "accel": 0.5,
+    "modes": [
+      "active"
+    ],
+    "lead": [
+      -9000.0,
+      0.0,
+      900.0
+    ],
+    "hold": true
+  },
+  "tilt_charts": [
+    {
+      "tilt": [
+        -25.0,
+        0.0,
+        20.0,
+        45.0
+      ],
+      "still": [
+        20.0,
+        20.0,
+        18.0,
+        12.0
+      ],
+      "moving": [
+        12.0,
+        12.0,
+        10.0,
+        6.0
+      ]
+    },
+    {
+      "tilt": [
+        -25.0,
+        0.0,
+        20.0,
+        45.0
+      ],
+      "still": [
+        14.0,
+        14.0,
+        12.0,
+        8.0
+      ],
+      "moving": [
+        8.0,
+        8.0,
+        6.5,
+        4.0
+      ],
+      "hs": 1.5
+    }
+  ]
+}

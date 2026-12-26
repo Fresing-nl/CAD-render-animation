@@ -24,6 +24,9 @@ fn(id="lifting.place", order=1730, short="Place a crane", title="Place a crane f
 fn(id="lifting.setup", order=1740, short="Crane pose", title="Crane pose and chart set-up (counterweight, outrigger spread)", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_setup_value", guide="lifting-setup",
    tour=("lifting_place",), pccheck=("lifting.place",), since="0.2.156", workspaces=_LIFT)
+fn(id="lifting.crane_road", order=1745, short="Crane on road", title="Ready for the road: an all-terrain crane rolls, steers and crabs",
+   family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.crane_road", guide="crane-road",
+   tour=("crane_road",), pccheck=("motion.vehicle_presets",), since="0.2.682", workspaces=_LIFT)     # task 0847b
 fn(id="lifting.crane_setup", order=1750, short="Own crane", title="Set up your own crane: joints, hook, masses, load chart, Save", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.crane_setup", guide="lifting-own-crane",
    tour=("crane_setup",), pccheck=("lifting.setup",), since="0.2.161", changed="0.2.528", workspaces=_LIFT)
@@ -51,11 +54,33 @@ fn(id="lifting.reeve", order=1810, short="Reeve the rope", title="The hoist rope
 fn(id="lifting.hook_choice", order=1812, short="Two hooks", title="A loader crane's two hooks: the rope's own and the one fixed "
    "to the boom's end, picked by the load", family="lifting", panel="FRESING_PT_lifting_equipment", prop="hook_choice",
    guide="lifting-two-hooks", tour=("lifting_two_hooks",), pccheck=("lifting.two_hooks",), since="0.2.663", workspaces=_LIFT)
+# task 0858b: cranes on a ship's deck
+fn(id="lifting.deck_crane", order=1813, short="Crane on a deck", title="A crane on a ship's deck: it stands on the vessel you "
+   "click, moves with her and counts its angles from her stern; also a crane of the vessel's own model", family="lifting",
+   panel="FRESING_PT_lifting_equipment", button="fresing.crane_adopt", guide="deck-cranes",
+   tour=("deck_cranes", "ship_own_cranes"), pccheck=("lifting.deck_cranes", "lifting.ship_own_cranes"), since="0.2.685",
+   workspaces=_LIFT)
+fn(id="lifting.no_go", order=1814, short="No-go areas", title="Slew and no-go areas of a crane, proposed from what "
+   "stands on the ship", family="lifting", panel="FRESING_PT_lifting_equipment", fold="fr_lifting_areas",
+   button="fresing.lifting_areas_propose", guide="deck-crane-areas", tour=("deck_crane_areas",),
+   pccheck=("lifting.deck_cranes",), since="0.2.685", workspaces=_LIFT)
+fn(id="lifting.winch", order=1815, short="Winch numbers", title="A crane's winch: rope speed, acceleration, reaction time, its "
+   "modes, off-lead and side-lead limits; charts per wave height", family="lifting", panel="FRESING_PT_lifting_equipment",
+   prop="hs", guide="deck-crane-winch", pccheck=("lifting.deck_cranes",), since="0.2.685", workspaces=_LIFT)
+fn(id="lifting.a_frame", order=1816, short="A-frame", title="An A-frame: load per tilt angle, Hold the hook's height",
+   family="lifting", panel="FRESING_PT_lifting_equipment", prop="hold", guide="a-frame",
+   tour=("deck_cranes", "ship_own_cranes"), pccheck=("lifting.deck_cranes", "lifting.ship_own_cranes"), since="0.2.685",
+   workspaces=_LIFT)
 fn(id="lifting.gear", order=1820, short="Lifting gear", title="The Lifting gear window: cards, the set as nodes, the "
    "lifting points clicked on the load, Put on the load", family="lifting", panel="FRESING_PT_lifting_rigging",
    button="fresing.gear_window", guide="lifting-gear-window", tour=("lifting_gear",),
    pccheck=("lifting.gear_window", "lifting.gear_fold"), since="0.2.419", changed="0.2.557",
    workspaces=_LIFT)   # task 0546; task 0548: alike legs folded "× 4"; task 0689: 3 / 4 legs as the plan's C3
+
+fn(id="lifting.heave_unit", order=1821, short="Heave unit", title="A passive heave unit (a gas spring) between the hook "
+   "and the load: three sample sizes or your own numbers, drawn as far out as the load pulls it",
+   family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-heave-unit",
+   tour=("lifting_heave",), pccheck=("lifting.heave_unit",), since="0.2.675", workspaces=_LIFT)   # task 0858g
 
 fn(id="lifting.wrap", order=1822, short="Round a part", title="Slings round a part: a choke or basket round a pipe "
    "or beam, the spot clicked on the part, Put on the load, hung on the hook", family="lifting",
@@ -100,7 +125,7 @@ fn(id="lifting.data_box", order=1840, short="Lift data box", title="Lift data bo
 
 fn(id="lifting.clearance", order=1850, short="Clearance", title="Clearance along the lift: the boom, the load and the rigging kept "
    "clear of everything else", family="lifting", panel="FRESING_PT_lifting_zones", prop="clearance_m",
-   guide="lifting-zones", tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", changed="0.2.325",
+   guide="lifting-zones", tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", changed="0.2.671",
    workspaces=_LIFT)
 fn(id="lifting.zones", order=1860, short="Lift zones", title="Reach rings, exclusion zone and ground footprint coloured by pressure",
    family="lifting", panel="FRESING_PT_lifting_zones", prop="show_zone", guide="lifting-zones",
@@ -108,7 +133,7 @@ fn(id="lifting.zones", order=1860, short="Lift zones", title="Reach rings, exclu
 fn(id="lifting.sheet", order=1870, short="Plan sheet", title="Plan sheet (PDF): the lift's data, every check, one page per step "
    "with a plan and a side view measured, a title block to sign", family="lifting", panel="FRESING_PT_lifting_plan",
    button="fresing.lifting_plan_sheet", guide="lifting-plan", tour=("lifting_plan",),
-   pccheck=("lifting.zones", "lifting.plan"), since="0.2.275", changed="0.2.548", workspaces=_LIFT)
+   pccheck=("lifting.zones", "lifting.plan"), since="0.2.275", changed="0.2.671", workspaces=_LIFT)
 fn(id="lifting.multi_sheet", order=1875, short="Tandem sheets", title="Multi-crane lift: one plan sheet per crane, the "
    "combined sheet and the drawings at each event (PDF, DXF)", family="lifting", panel="FRESING_PT_lifting_plan",
    button="fresing.lifting_plan_sheet", guide="lifting-multi-sheets", pccheck=("lifting.multi_sheet",),

@@ -64,6 +64,41 @@ def animation_clash(ctx):
     return f"{clash.core.row_text(r)}; post found at frame {post[0].t_deep:.2f}; {run.stats['seconds']:.1f} s"
 
 
+@line("animation.film_check", "Clashes are seen before the render", "0.2.680",
+      what="Before a film renders it is checked: the two arms' film asks (1 clash, 6.0 mm), accepted it does not ask "
+           "again, a changed step is checked anew; a film without clashes goes on by itself. Nothing renders here",
+      order=825)
+def animation_film_check(ctx):
+    import json
+
+    from ...blender import film_check, tour
+    scene = ctx.fresh(CLASH)
+    s = scene.fresing
+    a = s.animations.add()
+    a.name, a.tail, a.fps = "Arms meet", 0.0, "25"
+    tour.clash_arms(scene, a)
+
+    def look():
+        job = film_check.Job(scene, [(a.name, (0, 0))], "", {})
+        t0 = time.time()
+        for _p in film_check.work(scene, job):
+            pass
+        return job, time.time() - t0
+    job, took = look()
+    ctx.metric("check before the render", took, "s")
+    job.asked = job.result
+    text = film_check.question(job)
+    _check(job.result["n"] == 1 and text.startswith("1 clash, 6.0 mm: ARM."), f"it says '{text}', not 1 clash of 6.0 mm")
+    a[film_check.RECORD] = json.dumps(dict(job.result, ok=True))                # Render anyway
+    rec = film_check.record_of(scene, a.name)
+    _check(rec is not None and rec["ok"], "accepted clashes would be asked about again")
+    a.blocks[1].to_angle *= 0.5
+    _check(film_check.record_of(scene, a.name) is None, "a changed step was not noticed")
+    clean, _t = look()
+    _check(clean.result["n"] == 0, f"the arm that stops halfway: {clean.result['n']} clashes, not 0")
+    return f"{text}; halfway: no clash"
+
+
 @line("animation.clash_model", "Clash check: overlaps in the model itself", "0.2.285",
       what="The clash test model with its low block drawn 4 mm down into the base plate (both stand still): with "
            "'Overlaps in the model itself' off the check lists only the arms' clash; ticked, it also lists BLOCK × BASE "
@@ -253,6 +288,7 @@ def user_keys(ctx):
     key = fc.keyframe_points[-1]
     key.co[1] = key.handle_left[1] = key.handle_right[1] = 0.444      # what a change in the Graph Editor does
     w = animation.bake(scene, a)["warnings"]
+    j = joints.find(scene, "Boom")                      # (Build may change the joint list)
     fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
     _check(abs(fc.keyframe_points[-1].co[1] - 0.444) < 1e-5, "Build put the changed key back to the step's value")
     _check(any("Kept your own change" in x for x in w), f"Build did not say it kept the change: {w}")
@@ -263,6 +299,7 @@ def user_keys(ctx):
     # Editor gets the joint's helper
     s.quality, s.out_resolution = "draft", "preview"
     w = animation.bake(scene, a)["warnings"]
+    j = joints.find(scene, "Boom")
     fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
     _check(abs(fc.keyframe_points[-1].co[1] - 0.444) < 1e-5,
            f"the changed key was lost when the lead slider took the Build off: {w}")
@@ -304,6 +341,7 @@ def hand_keys(ctx):
     scene.frame_set(30)
     _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, "the key does not play at once")
     w = animation.bake(scene, a)["warnings"]
+    j = joints.find(scene, "Boom")                      # (Build may change the joint list)
     scene.frame_set(30)
     _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, f"Build lost your key: {w}")
     _check(not w, f"Build said something about a key it should simply keep: {w}")
@@ -313,6 +351,7 @@ def hand_keys(ctx):
     said = animation.hand_moves(scene, a)
     _check(said and "30 → 55" in said[0], f"Build does not say first that the key moves: {said}")
     animation.bake(scene, a)
+    j = joints.find(scene, "Boom")
     scene.frame_set(55)
     _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, "the key did not move with its step")
     res = bpy.ops.fresing.joint_keys(joint="Boom")
@@ -365,6 +404,43 @@ def steps_together(ctx):
     _check(end == 76.0, f"the camera rides to frame {end:.0f}, not to the lift's end (76)")
     _check(abs(fc.keyframe_points[0].co[1] - mine) < 1e-5, f"Build lost the camera key you changed: {r['warnings']}")
     return f"camera {cam.start:.0f}–{cam.start + cam.duration:.0f} s with the lift, keyed to frame {end:.0f}, own key kept"
+
+
+@line("animation.real_speed", "Steps as fast as the real machine", "0.2.684",
+      what="Task 0856e: the boom 0.5 rad at 20 °/s takes 1.43 s at a steady speed and 1.69 s with ramps (Motion: Machine), "
+           "and is never faster in the built film; another real speed changes the length at once and the step after it "
+           "follows; a shorter time you type is kept and the step says 'Faster than real'; a step that starts from the "
+           "state before begins where that one ends", order=955)
+def real_speed_line(ctx):
+    from ...blender import animation, joints, real_speed
+    scene = ctx.fresh(CRANE_A)
+    j = _boom_joint(scene)
+    scene.fresing.joints_index = list(scene.fresing.joints).index(j)
+    j.real_turn = 20.0
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = "Real speed", "25", 0.0
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    from ...blender import tour
+    up = tour._joint_step(a, "Boom", 0.0, 9.0, 0.5)
+    back = tour._joint_step(a, "Boom", 0.0, 1.0, 0.0)
+    up.easing, up.length_rule, back.start_rule = "LINEAR", "REAL", "STATE"
+    animation.resolve_times(a)
+    _check(abs(up.duration - 1.4324) < 1e-3 and abs(back.start - up.duration) < 1e-3,
+           f"0.5 rad at 20 °/s lasts {up.duration:.3f} s, the step after it starts at {back.start:.3f} s")
+    up.easing = "MACHINE"
+    r = animation.bake(scene, a)
+    _check(abs(up.duration - 1.6852) < 1e-3, f"with ramps it lasts {up.duration:.3f} s, not 1.685 s: {r['warnings']}")
+    j = joints.find(scene, "Boom")
+    fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
+    v = [math.degrees(fc.evaluate(1 + i / 8)) for i in range(int(up.duration * 25) * 8)]
+    top = max(q - p for p, q in zip(v, v[1:])) * 200
+    _check(19.0 < top < 20.6, f"the boom's fastest moment in the film is {top:.2f} °/s, not 20")
+    text, fast = real_speed.note(scene, a, back)
+    _check(fast and text.startswith("Faster than real: Boom needs"), f"the 1 s step back says '{text}'")
+    j.real_turn = 40.0
+    _check(abs(up.duration - 1.6852 / 2) < 1e-3 and abs(back.start - up.duration) < 1e-3,
+           f"at 40 °/s it lasts {up.duration:.3f} s, the step after it starts at {back.start:.3f} s")
+    return f"1.43 s steady, 1.69 s with ramps, at most {top:.1f} °/s; '{text}'"
 
 
 @line("animation.edits_kept", "Your own keys survive a rename, a lead slider and a new duration", "0.2.315",
@@ -583,6 +659,36 @@ def video_finishing(ctx):
     _check(float(np.abs(logos["CENTRE"] - a)[edge].max()) < 0.02, "the centre logo is in the corner")
     ctx.picture_pixels(logos["TILED"], "finishing_logo", "Fresing logo watermark, tiled (processor, draft)")
     return "logo, watermark words and the Fresing logo watermark on the picture"
+
+
+@line("video.cards", "Title and end card read on their ground", "0.2.671",
+      what="A logo with dark letters gets a light end card by itself; a colour you chose stays", order=1585)
+def video_cards(ctx):
+    import numpy as np
+
+    from ...blender import video
+    from ...core import brand, finish_layout
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    logo = os.path.join(ctx.work, "PC check dark logo.png")
+    px = np.zeros((60, 200, 4), np.uint8)                       # see-through, dark letters
+    px[10:50, 10:160] = (21, 42, 80, 255)
+    brand.write_png(logo, px)
+    s.property_unset("brand_color1")
+    s.property_unset("brand_color2")
+    s.brand_logo, s.brand_contact = logo, "www.example.com"
+    _check(video.card_colours(s).ground == brand.CARD_LIGHT, "a dark logo did not get a light card")
+    s.brand_color1 = brand.rgb_linear(brand.CARD_DARK)
+    card = video.card_colours(s)
+    _check(card.ground == brand.CARD_DARK and card.logo_bad, "the chosen card colour did not stay, or no warning")
+    s.property_unset("brand_color1")
+    card = video.card_colours(s)
+    fin = brand.Finishing(end_on=True, end_text=s.brand_contact, logo_file=logo, end_seconds=1.0,
+                          card1=card.ground, card2=card.text)
+    end = finish_layout.picture(fin, (640, 360), "END", logo_wh=(200, 60))
+    _check(end.of("rect")[0].rgb == (1.0, 1.0, 1.0), "the end card is not white")
+    _check(os.path.isfile(video.app_font()), "the app's font is not where the film looks for it")
+    return "dark logo on a light card; a chosen colour stays and is warned about"
 
 
 def _crane_still_scene(ctx):
@@ -1017,6 +1123,7 @@ def queue_schemes(ctx):
     _check(yellow is not None, "the crane has no yellow group")
     logic.save_scheme(s, "Factory")
     yellow.color = "RAL 5010"
+    yellow_name = yellow.name
     logic.save_scheme(s, "Blue")
     logic.apply_scheme(scene, "Factory")
     for i in reversed(range(len(s.queue))):
@@ -1039,7 +1146,7 @@ def queue_schemes(ctx):
     _check(changed.sum() > 50, "the two schemes gave the same picture")
     fa, fb = a[changed].mean(axis=0), b[changed].mean(axis=0)
     _check(fb[2] > fb[0] and fa[0] > fa[2], f"wrong colours: factory {fa.round(2)}, blue {fb.round(2)}")
-    _check(yellow.color.upper() == "#F9A800", "queueing changed the project's colours")
+    _check(s.groups[yellow_name].color.upper() == "#F9A800", "queueing changed the project's colours")
     ctx.picture(outs["Blue"], "queue_schemes", "The same view queued in the scheme 'Blue' (processor, draft)")
     return f"2 pictures, {int(changed.sum())} pixels changed colour"
 
@@ -1077,7 +1184,12 @@ def queue_time_test(ctx):
     job = _queue_job(ctx, scene, "TEST", animation=a.name, minutes=10)
     _check("s per frame" in job.message, f"no time per frame: {job.message}")
     ctx.metric("per frame", _per_frame(job.message), "s/frame")
-    return job.message
+    from ...blender import queue                          # task 0852g: a rough time first, from tiny pictures
+    with open(os.path.join(queue.current(scene)[1], "log.txt"), encoding="utf-8", errors="replace") as fh:
+        rough = [ln.strip() for ln in fh if ln.startswith("Rough: about ") and "measured in" in ln]
+    _check(rough, "the Time test said no rough time first")
+    ctx.metric("rough time after", float(rough[0].split("measured in ")[1].split(" s")[0]), "s")
+    return f"{job.message}; first {rough[0]}"
 
 
 @line("video.quick_look", "Quick look, a piece of the film, the time first, 4:5", "0.2.371", requires=("import.crane",),
@@ -1228,6 +1340,55 @@ def queue_words(ctx):
     queue.sync(scene)
     _check(len(s.queue) == n, "− did not take the job out")
     return f"{len(s.queue)} jobs, row: {row}"
+
+
+@line("queue.stop_one", "Stop now stops only the running job; its first picture says how far it is", "0.2.670",
+      requires=("import.crane",),
+      what="Task 0852g: a film and a picture wait; Start queue, and while the film's first picture renders its row says "
+           "'picture 1'; Stop now stops the film, the picture stays waiting; Start queue renders the picture and leaves "
+           "the film out; Render again makes the film wait once more", order=1845)
+def queue_stop_one(ctx):
+    import time
+
+    import bpy
+
+    from ...blender import queue
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = ctx.has_gpu
+    _small_output(s)
+    a = _short_animation(scene, "PC check stop", _boom_joint(scene).name, seconds=2.0, quality="draft")
+    s.queue.clear()
+    queue.add_job(scene, "ANIMATION", animation=a.name, quality="draft")
+    queue.add_job(scene, "STILL", quality="draft")
+    film, still = (j.job_id for j in s.queue)
+
+    def job(jid):
+        return next(j for j in s.queue if j.job_id == jid)
+
+    time.sleep(1.05)                                      # (a run's folder is named by the second)
+    queue.start(bpy.context)
+    t0, row = time.monotonic(), ""
+    while time.monotonic() - t0 < 300 and queue.is_running(scene):
+        queue.sync(scene)
+        row = queue.state_words(scene, job(film))
+        if job(film).status == "RUNNING" and row != "starting":
+            break
+        time.sleep(0.1)
+    ctx.metric("to the first picture", time.monotonic() - t0, "s")
+    _check(row.startswith("picture 1") or job(film).progress > 0, f"the film's row says '{row}': {job(film).message}")
+    queue.kill(scene)
+    got = (job(film).status, job(still).status)
+    _check(got == ("STOPPED", "WAITING"), f"after Stop now the film and the picture are {got}")
+    _check("1 stopped job is left out" in queue.left_out_words(scene), f"no word: '{queue.left_out_words(scene)}'")
+    time.sleep(1.05)
+    queue.start(bpy.context)
+    _wait_queue(scene, 10)
+    got = (job(film).status, job(still).status)
+    _check(got == ("STOPPED", "DONE"), f"after Start queue the film and the picture are {got}: {job(still).message}")
+    _check(queue.again(scene, film) and job(film).status == "WAITING", "Render again did not take the film back")
+    s.queue.clear()
+    return f"row while it rendered: {row}"
 
 
 @line("render.pace", "Graphics card while rendering: rests, quiet hours, temperature", "0.2.435",
@@ -1568,3 +1729,162 @@ def anim_key_bars(ctx):
     _check(len(lay.placed) == 60 and best < 0.004, f"{len(lay.placed)} keys laid out in {best * 1000:.2f} ms")
     ctx.metric("60 keys laid out", best * 1000, "ms")
     return f"three poses dragged, copied and taken off, each reached at its key; 60 keys laid out in {best * 1000:.2f} ms"
+
+
+@line("anim.add_list", "Add to the animation: a film from plain clicks", "0.2.671",
+      what="Task 0856b: four poses and two cameras put on the time line by the rows of the list in the left panel, no "
+           "animation made before; built by itself, the crane stands in each pose at its moment; a refusal in words; the "
+           "time line shows free room after the film", order=2517)
+def anim_add_list(ctx):
+    from ...blender import animation, cameras, joints, ops_key_states as K, states
+    scene = ctx.fresh(CRANE_A)
+    j = _boom_joint(scene)
+    poses = {"Down": 0.0, "Half": 0.25, "Up": 0.5, "Low": 0.1}
+    for name, v in poses.items():
+        joints.set_value(j, v)
+        states.save_pose(scene, name)
+    joints.set_value(j, 0.0)
+    for name, way in (("Front", "ISO"), ("Side", "ISO_BACK")):
+        cameras.add_camera(scene, way, name=name)
+    rows = {(r.kind, r.name): r for g in K.groups(scene) for r in g.rows}
+    clicks = (("POSE", "Up", 2.0), ("POSE", "Half", 4.0), ("POSE", "Low", 6.0), ("POSE", "Down", 8.0),
+              ("CAMERA", "Front", 0.0), ("CAMERA", "Side", 4.0))
+    for kind, name, t in clicks:
+        _check((kind, name) in rows, f"'{name}' is not in the list")
+        scene.frame_set(1 + round(t * 25))
+        ok, text = K.add(scene, kind, name)
+        _check(ok, f"'{name}' at {t:g} s: {text}")
+    a = animation.active(scene)
+    _check(len(scene.fresing.animations) == 1 and scene.fresing.anim_baked == a.name and not animation.is_stale(scene),
+           "the film was not built by the clicks")
+    for kind, name, t in clicks[:4]:
+        scene.frame_set(animation.frame_of(a, t))
+        v = joints.get_value(joints.find(scene, "Boom"))
+        _check(abs(v - poses[name]) < 1e-4, f"at {t:g} s the boom stands at {v:.4f} rad, not {poses[name]}")
+    ok, text = K.add(scene, "POSE", "Gone")
+    a = animation.active(scene)
+    _check(not ok and "not in the project" in text and len(a.blocks) == 6, f"a pose that is gone: {text!r}")
+    first, last = animation.view_wanted((0, 0), scene.frame_start, scene.frame_end, False, 25)
+    _check(last >= scene.frame_end * 1.2, f"the time line shows up to frame {last:.0f} of {scene.frame_end}: no free room")
+    K.forget()
+    return f"six clicks, no number typed: a film of {a.blocks[-1].start + a.blocks[-1].duration:g} s, each pose exact"
+
+
+@line("anim.add_drag", "Rows of Add to the animation dragged onto the time line", "0.2.688",
+      what="Task 0856d: four poses and two cameras dragged from the list to their moments make the same film as six clicks; "
+           "nothing is written before the release; on a key the words say what goes; let go beside the time line nothing "
+           "happens; a mouse move beside 60 keys", order=2519)
+def anim_add_drag(ctx):
+    from ...blender import anim_bars, animation, cameras, joints, key_states, ops_add_drag as D, ops_key_states as K, states
+    scene = ctx.fresh(CRANE_A)
+    j = _boom_joint(scene)
+    for name, v in (("Down", 0.0), ("Half", 0.25), ("Up", 0.5)):
+        joints.set_value(j, v)
+        states.save_pose(scene, name)
+    joints.set_value(j, 0.0)
+    for name, way in (("Front", "ISO"), ("Side", "ISO_BACK")):
+        cameras.add_camera(scene, way, name=name)
+    plan = (("POSE", "Up", 2.0), ("POSE", "Half", 4.0), ("CAMERA", "Front", 0.0), ("CAMERA", "Side", 4.0),
+            ("HOME", "", 6.0), ("POSE", "Down", 5.0))
+
+    def film():
+        a = animation.active(scene)
+        return [(b.kind, b.pose, b.camera and b.camera.name, round(b.start, 3), round(b.duration, 3)) for b in a.blocks]
+    for kind, name, t in plan:
+        ok, text = K.add(scene, kind, name, at=t)
+        _check(ok, f"'{name or kind}' at {t:g} s: {text}")
+    want = film()
+    scene.fresing.animations.clear()
+    for kind, name, t in plan:
+        d = D.held(scene, (kind, name, ""), t)
+        _check(d.ghost.ok and abs(d.at - t) < 1e-6, f"'{name or kind}' held at {t:g} s: {d.ghost.words}")
+        ok, text = d.drop()
+        _check(ok, f"'{name or kind}' let go at {t:g} s: {text}")
+    _check(film() == want, f"the drags made {film()}, the clicks {want}")
+    d = D.held(scene, ("POSE", "Down", ""), 2.0)
+    _check("instead of Up" in d.ghost.words, f"held on the key of 'Up' it says {d.ghost.words!r}")
+    d.leave()
+    _check(d.drop() == (False, "") and anim_bars.STATE["ghost"] is None and film() == want, "let go beside the time line")
+    a = animation.active(scene)
+    with animation.growing():
+        for i in range(60 - len(a.blocks)):
+            key_states.drop(scene, a, key_states.pose(("Up", "Half", "Down")[i % 3]), 7.0 + i)
+    line = D.Line(px_per_frame=1.0)
+    d = D.held(scene, ("POSE", "Up", ""), 20.0, line)
+    t0 = time.perf_counter()
+    for i in range(50):
+        d.over(line, line, line.x_of(20.0) + 13 * i, 100)
+    ms = (time.perf_counter() - t0) / 50 * 1000
+    d.leave()
+    K.forget()
+    ctx.metric("a mouse move beside 60 keys", ms, "ms")
+    return f"six drags = six clicks; nothing written before the release; a mouse move beside 60 keys {ms:.1f} ms"
+
+
+@line("anim.film_things", "Saved scenes, visibility sets, labels, cards and music on the time line", "0.2.681",
+      what="Task 0856g: a saved scene put on the time line with one click – at its moment the crane stands in its pose, the "
+           "camera at its place, the trolley hidden –, everything shown again, a label during one step, a picture card moved "
+           "by a drag, the title card and music; a scene that cannot go there changes nothing", order=2518)
+def anim_film_things(ctx):
+    from ...blender import (anim_bars, animation, callouts, cameras, film_extras as X, joints, key_states, logic,
+                            ops_key_states as K, states)
+    from ...blender.tour_sets import crane as made
+    from ...core import anim_bars as core
+    scene = ctx.fresh(CRANE_A)
+    s, j = scene.fresing, _boom_joint(scene)
+    for name, way in (("Front", "ISO"), ("Side", "ISO_BACK")):
+        cameras.add_camera(scene, way, name=name)
+    trolley = next(o for o in scene.objects if o.name.startswith("TROLLEY.ASM"))
+    joints.set_value(j, 0.4)
+    logic.set_hidden_many([trolley], True)
+    states.save_shot(scene, "Open")
+    states.show_all(scene)
+    joints.set_value(j, 0.0)
+    scene.camera = scene.objects["Front"]
+    for kind, name, t in (("SCENE", "Open", 3.0), ("SHOWN", "", 5.0), ("HOME", "", 7.0)):
+        ok, text = K.add(scene, kind, name, at=t)
+        _check(ok, f"{name or kind} at {t:g} s: {text}")
+    a = animation.active(scene)
+    parts = [o for o in trolley.children_recursive if o.type == "MESH"]
+    side = scene.objects["Side"].matrix_world.translation.copy()
+    for t, gone in ((2.9, False), (3.0, True), (5.0, False)):
+        scene.frame_set(animation.frame_of(a, t))
+        _check(all(o.hide_render == gone for o in parts), f"at {t:g} s the trolley is {'there' if gone else 'gone'}")
+        if t == 3.0:
+            v = joints.get_value(joints.find(scene, "Boom"))
+            _check(abs(v - 0.4) < 1e-4, f"the boom stands at {v:.4f} rad, not 0.4")
+            off = (scene.camera.matrix_world.translation - side).length
+            _check(off < 1e-3, f"the camera is {off * 1000:.1f} mm beside the scene's")
+    before = [(b.kind, b.start, b.duration) for b in a.blocks]
+    _check(key_states.drop(scene, a, key_states.orbit(1.0, 2.0), 8.0).ok, "no orbit at 8 s")
+    n = len(a.blocks)
+    ok, text = K.add(scene, "SCENE", "Open", at=9.0)
+    a = animation.active(scene)
+    _check(not ok and "plays from" in text and len(a.blocks) == n, f"a scene inside an orbit: {text!r}")
+    key_states.remove(scene, a, a.blocks_index)
+    _check(sorted(before) == sorted((b.kind, b.start, b.duration) for b in a.blocks), "the film changed")
+
+    callouts.add(scene, parts[0], parts[0].matrix_world.translation.copy(), "Trolley")
+    ok, text = K.add(scene, "LABEL", "Trolley", "0", at=6.0)
+    a = animation.active(scene)
+    _check(ok and callouts.window_for(a, s.callouts[0]) is not None, f"a label during one step: {text}")
+    c = a.cards.add()
+    c.path, c.name = made._logo(os.path.join(ctx.work, "film_things.png")), "card"
+    a.music_file = made._music(os.path.join(ctx.work, "film_things.wav"))
+    for kind, more, t in (("CARD", "0", 1.0), ("TITLE", "", 0.0), ("MUSIC", "", 2.0)):
+        ok, text = K.add(scene, kind, "", more, at=t)
+        _check(ok, f"{kind}: {text}")
+    a = animation.active(scene)
+    c = a.cards[0]
+    steps = anim_bars.state_bars(scene, a)
+    seen = {b.kind: b for b in X.bars(scene, a, steps)}
+    _check(set(seen) == {X.CARD, X.TITLE, X.MUSIC, X.LABEL}, f"beside the steps the time line has {sorted(seen)}")
+    long = seen[X.MUSIC].duration
+    _check(abs(long - 4.0) < 0.05, f"the 4 s of sound read as {long:.2f} s")
+    drag = X.ExtraDrag(scene, a, core.Placed(seen[X.CARD], 0, 0, 1, 0, 1), core.BODY, 0.0, 50.0, 1.0, steps, {})
+    drag.to(1.5)
+    _check(c.start == 1.0, "the drag wrote before it was let go")
+    drag.finish()
+    _check(abs(c.start - 2.52) < 0.03, f"the card starts at {c.start:.2f} s, not 2.5")
+    K.forget()
+    return f"a scene, a set, a label, a card and music on a film of {animation.length_seconds(a):g} s; the scene whole or not at all"

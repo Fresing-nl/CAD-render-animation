@@ -297,7 +297,8 @@ def s_held():
     return 1.0
 
 
-FIELD = (170, 959)                     # the Lever's value in the panel: px from the side panel's left and top edge
+FIELD = (170, 996)                     # the Lever's value in the panel: px from the side panel's left and top edge (a new title row
+                                       # above it in 4 Motion moves it 37 px down: task 0857e)
 
 
 def field():

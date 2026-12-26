@@ -96,6 +96,7 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 | **Exports** | Where pictures, videos and 3D pages go; the default place; also a copy to a second place ([below](#export-places)) |
 | **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
 | **Keys** | Every key of the app in one list, Fresing's own keys changeable, a printable key sheet ([below](#keys)) |
+| **Controllers** | The [game controller](#drive-controller) you drive with: which stick, trigger or button does what, with bars that move with it |
 | **Side panel** | One function open at a time, Lines and shaded rows ([how the side panel looks](#side-look)), keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
 | **Look** | Dark, Fresing Light or Follow Windows; the app colour (Fresing Green, Blue, Violet, Blender blue or your own) and the highlight colour ([below](#colours)); **Show the Blender switch** at the top right ([the switch](#blender-switch)) |
 | **Lessons** | How a lesson shows the button, a folded section and a part; **Play on** (its colour is the highlight colour on **Look**) |
@@ -1048,8 +1049,8 @@ set-up file says to skip it (see `docs/COMPANY-USE.md`).
 ### The welcome window
 
 **Fresing > Welcome screen…** shows a short welcome: what the app is for, and the Learning hub with how long making
-it takes ("about 3 minutes" – measured on the 4-core test machine; once you have made the tour, the time it took on
-your PC). **Open the Learning hub** makes the tour in the background and offers to open it when it is ready. (Before
+it takes ("about 12 minutes" – measured on the 4-core test machine; once you have made the tour, the time it took on
+your PC). While it is made, the time left is worked out from the projects made so far. **Open the Learning hub** makes the tour in the background and offers to open it when it is ready. (Before
 0.2.235 this welcome showed at the first starts; the set-up above took its place.)
 
 <a id="whats-new-start"></a>
