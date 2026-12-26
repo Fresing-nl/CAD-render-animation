@@ -68,6 +68,10 @@ of `blender/test_drive.py`, its numbers beside those of `core/drive_ground.py`, 
 7. Press **Enter** to keep a drive, then **Add to animation** and **Build & play**: it plays as you drove it.
 8. Tell the lead: is the picture smooth, does it steer too hard or too softly, how many seconds from Start driving to the wheel.
 
+**Queued with `--as-merged`:** in `tests/data/compat/fields.json` the key `fr_kind` no longer names `blender/boats.py`. `main`'s list was out of
+date there: that file (the same bytes on both sides) does not hold the key, and `compat_fields.py --record` takes it out. No setting is lost.
+The new tour set has no line of its own in `tests/data/tour_set_seconds.json` yet (built in 4 s on the web machine).
+
 **Model and effort:** Opus · Medium: right. **Full runs:** three (the third, 51979550095, after his OK: `main` had changed a test beside ours, and the tour's limit of 320 stops had to go up to 340, as in 0916b; green after two machines that hung while fetching the code were run again). The first (51958120568) was red for the tour stop's title, longer than the panel allows: repaired; two pieces ran out of time there (one planned too short, mended on `main`). The second (51961855539) is green after one machine that hung while fetching the code was run again.
 
 ---
