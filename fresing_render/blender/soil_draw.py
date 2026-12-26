@@ -166,10 +166,15 @@ def _tile_nodes(look: bool, floor: bool = False):
                 true = b.new("GeometryNodeInputNormal")
                 b.links.new(true.outputs["True Normal"], n.inputs[0])
             return n.outputs[0]
-        part = on_face(wall.outputs[2])                                # how much of a face lies in the slot: a wall is some of each
+        inside = b.new("GeometryNodeStoreNamedAttribute")              # (kept on the points: a face asked itself would look at its middle)
+        inside.data_type, inside.domain = "FLOAT", "POINT"
+        inside.inputs["Name"].default_value = "fr_in"
+        b.links.new(put.outputs[0], inside.inputs["Geometry"])
+        b.put(inside.inputs["Value"], wall.outputs[2])
+        part = on_face(_named(b, "fr_in"))                             # how much of a face lies in the slot: a wall is some of each
         steep = b.math("MULTIPLY", b.math("GREATER_THAN", part, 0.01), b.math("LESS_THAN", part, 0.99))
         aside = b.new("GeometryNodeSetPosition")
-        b.links.new(put.outputs[0], aside.inputs["Geometry"])
+        b.links.new(inside.outputs[0], aside.inputs["Geometry"])
         b.put(aside.inputs["Offset"], _xyz(b, wall.outputs[0], wall.outputs[1], 0.0))
         split = b.new("GeometryNodeTriangulate")
         b.links.new(aside.outputs[0], split.inputs[0])

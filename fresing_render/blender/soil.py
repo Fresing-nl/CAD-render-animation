@@ -93,6 +93,9 @@ def wanted(scene) -> bool:
 
 
 def shown_name(ob) -> str:
+    from . import tracks
+    if ob.get(tracks.ROLE) == "drawn" and ob.name.startswith(tracks.RUN):      # (a chain the app made)
+        return ob.name[len(tracks.RUN):].strip() or ob.name
     return str(ob.get(build.PROP_NAME) or ob.name)
 
 
@@ -108,6 +111,7 @@ class Shape:
     __slots__ = ("row", "top", "obs", "press", "takes", "size", "verts", "tris", "hide", "name", "key", "slot", "slide", "hull", "off", "side")
 
     def __init__(self):
+        self.verts = None
         self.slot = None            # a ``C.Slot``: it digs one
         self.slide = None           # a ``Slide``: a boom that gets longer
         self.hull = None            # (points, triangles) of a made chain, in its top's own metres
@@ -249,12 +253,16 @@ def _made(scene, item) -> list:
     body at its shortest two or more times, close enough along the boom that together they are the long one."""
     from . import chain_make, joints
     m, st = chain_make.solved(item)
-    v, t = chain_make.C.hull(m, st, float(st.low), True)
+    state = chain_make._state(item)
+    boom, low, high = state.get("boom") or {}, float(st.low), float(st.high)
+    if boom.get("limits"):                                      # (the chain is worked out for more than its boom's slide lets it do)
+        low, high = max(low, float(boom["limits"][0])), min(high, float(boom["limits"][1]))
+    v, t = chain_make.C.hull(m, st, low, True)
     top = item.run.parent if item.run.parent is not None else item.run
     F = np.eye(4) if top is item.run else _np(item.run.matrix_parent_inverse) @ _np(item.run.matrix_basis)
     hull = (v @ F[:3, :3].T + F[:3, 3], np.asarray(t))
     side = F[:3, 2] / np.linalg.norm(F[:3, 2])
-    boom, far = chain_make._state(item).get("boom") or {}, float(st.high - st.low)
+    far = high - low
     if top is item.run or not boom or far < 1e-4 or not item.enabled:
         return [(top, hull, None, side)]
     moves = np.array(boom["moves"], float)
@@ -265,10 +273,10 @@ def _made(scene, item) -> list:
     way = F[:3, :2] @ (moves[n] / np.linalg.norm(moves[n]))
     scale = float(np.linalg.norm(way))
     way /= scale
-    at = float((np.linalg.inv(_cad(top)) @ _cad(j.frame))[:3, 3] @ way) - (float(boom["c"]) - float(st.low)) * scale
+    at = float((F[:3, :2] @ (np.array(state["centres"][n], float)[:2] + low * moves[n]) + F[:3, 3]) @ way)     # the nose at the shortest boom
     along = hull[0] @ way
-    low = np.cross(way, side)
-    straight = np.ptp(along) - np.ptp(hull[0] @ low)                     # between the middles of its two round ends
+    square = np.cross(way, side)
+    straight = np.ptp(along) - np.ptp(hull[0] @ square)                     # between the middles of its two round ends
     copies = min(1 + max(1, int(math.ceil(far * scale / max(0.7 * straight, 0.1)))), 9)
     return [(top, hull, Slide(j.frame, way, at, far * scale, k / (copies - 1)), side) for k in range(copies)]
 
@@ -442,6 +450,51 @@ def in_slot(slots, guide):
 def _guide_says(name: str, slot: str, far: float) -> str:
     return (f"{name} stands in the slot that {slot} digs: as a digging part it would shovel the slot out, so it does not dig. Take it off the "
             f"list and give {slot} \"Stays open behind it for\" {units.show(math.ceil(far * 10 - 1e-6) / 10, 'distance', stored='m')}")
+
+
+def _points(sh: Shape) -> np.ndarray:
+    """A shape's points in the world, now."""
+    if sh.verts is None:
+        _fill(sh)
+    W = sh.world(_np(_world(sh.top)), _np(_world(sh.slide.frame)) if sh.slide is not None else None)
+    return sh.verts @ (W[:3, :3] / sh.size).T + W[:3, 3]
+
+
+def _slot_parts(scene) -> dict:
+    """The ticked parts that dig a slot, as ``in_slot`` reads them: row number -> (name, slots)."""
+    out: dict = {}
+    if not any(row.slot for row, _ob in entries(scene)):
+        return out
+    for sh in shapes(scene):
+        if sh.slot is not None:
+            P = _points(sh)
+            wide = C.Tool(sh.verts, sh.tris, cell=0.1, name=sh.name, slot=sh.slot).width
+            across = _np(_world(sh.top))[:3, :3] / sh.size @ np.array(sh.slot.across)
+            out.setdefault(sh.row, (sh.name, []))[1].append((P, across, wide))
+    return out
+
+
+def _reach(slots, scene, guide):
+    P = [np.c_[_arrays(o)[0], np.ones(len(o.data.vertices))] @ _np(_world(o)).T[:, :3] for o in _meshes(scene, guide)]
+    return in_slot(slots, np.concatenate(P)) if P else None
+
+
+def stands_in(scene, ob) -> str:
+    """Why a part cannot be ticked as an ordinary digging part: it stands in the slot another one digs ('' = it does not)."""
+    for name, slots in _slot_parts(scene).values():
+        far = _reach(slots, scene, ob)
+        if far is not None:
+            return _guide_says(shown_name(ob), name, far)
+    return ""
+
+
+def hold_for(scene, row, guide) -> float:
+    """Metres for "Stays open behind it for" (``slot_hold``): from the digging part's back to the back of ``guide``, the cable guide
+    or box behind it, as they stand now. 0: it does not stand in the slot."""
+    n = next((k for k, (it, _ob) in enumerate(entries(scene)) if it == row), None)
+    got = _slot_parts(scene).get(n)
+    far = _reach(got[1], scene, guide) if got is not None else None
+    return 0.0 if far is None else math.ceil(far * 10 - 1e-6) / 10
 
 
 def _slot(row, across):
