@@ -83,8 +83,20 @@ def test_layers():
     assert 1 <= len(G.LAND) <= G.MOST_LAYERS and {k for k, _t in (*G.LAYERS, *G.LAND)} <= set(G.BY_ID)
     for layers in (thick, [0.05, 3.0, 0.05, 1.0, 1.0], [1.0]):                # the borders wander, but never cross
         for wave in (-1.0, 0.0, 1.0):
-            n = G.layer_at(np.linspace(0, 50, 5000), layers, wave)
-            assert n[0] == 0 and n[-1] == len(layers) - 1 and set(np.diff(n)) <= {0, 1}
+            for how in G.BORDERS:
+                n = G.layer_at(np.linspace(0, 50, 5000), layers, wave, how)
+                assert n[0] == 0 and n[-1] == len(layers) - 1 and set(np.diff(n)) <= {0, 1}
+    assert max(G.wander(thick, "STRAIGHT")) == 0.0 < min(G.wander(thick, "WAVY")) < min(G.wander(thick, "UNEVEN"))
+
+
+def test_the_ready_made_grounds():
+    assert [g.name for g in G.GROUNDS] == ["Beach", "Sand on clay", "Clay coast", "Peat on sand", "Gravel, rock", "Seabed"]
+    for g in G.GROUNDS:
+        assert 2 <= len(g.layers) <= G.MOST_LAYERS and g.borders in G.BORDERS and g.about
+        assert all(k in G.BY_ID and 0.1 < t < 3.0 and (c is None or all(0 < v < 1 for v in c)) for k, t, _n, c in g.layers)
+        shown = [n or G.BY_ID[k].name for k, _t, n, _c in g.layers]
+        looks = [c or G.BY_ID[k].colour for k, _t, _n, c in g.layers]
+        assert all(max(abs(a - b) for a, b in zip(p, q)) > 0.03 for p, q in zip(looks, looks[1:])), shown  # (seen apart)
 
 
 @pytest.mark.parametrize("deep, unit", [(0.4, 1.0), (1.8, 1.0), (3.0, 1.0), (7.5, 1.0), (40.0, 1.0), (1.8, 0.3048)])

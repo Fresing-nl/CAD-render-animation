@@ -49,7 +49,7 @@ def _check_film(scene):
 
 stop("ground_cut", MOTION, "ground_cut", "The earth cut open",
      "Press Build & play. The trencher drives and the ground beside it slides open: you see the layers, the chain and the "
-     "cables whole in the slot, a scale in metres and the line that says how deep the cable lies. In the panel, slide Open to "
-     "0 and back, or pick another layer. It shows how it works; it is no calculation.",
+     "cables whole in the slot, a scale in metres and the line that says how deep the cable lies. In the panel, click "
+     "another ground and another style of the marks. It shows how it works; it is no calculation.",
      where=places.where("FRESING_PT_ground_cut"), animation="Look into the trench", play=True, since="next", check=_check_film,
      order=989.7)

@@ -286,8 +286,40 @@ BY_ID = {k.id: k for k in KINDS}
 LAYERS = (("SAND", 0.9), ("GREY", 0.8), ("CLAY", 1.4), ("GRAVEL", 2.0))     # what a new cut starts with: kind, m thick
 LAND = (("TOP", 0.3), ("SAND", 0.8), ("CLAY", 0.8), ("GRAVEL", 2.0))       # … under grass
 MOST_LAYERS = 5
-WANDER = 0.10                       # a border wanders up and down by this share of the thinner layer beside it …
-WANDER_MOST = 0.22                  # … and never by more than this (m)
+# how the borders run: (share of the thinner layer beside it, m at most) they wander up and down, and how frayed they are (m)
+BORDERS = {"WAVY": (0.10, 0.22, 0.05), "STRAIGHT": (0.0, 0.0, 0.0), "UNEVEN": (0.34, 0.75, 0.10)}
+
+
+@dataclass(frozen=True)
+class Ground:
+    """A ready-made ground: its layers from the surface down (kind, m thick, own name, own colour or None)."""
+    id: str
+    name: str
+    layers: tuple
+    borders: str
+    about: str
+
+
+GROUNDS = (
+    Ground("BEACH", "Beach", (("SAND", 0.7, "Loose sand", None), ("GREY", 0.9, "Dense sand", None),
+                              ("GRAVEL", 0.4, "Shells and gravel", (0.40, 0.345, 0.265)), ("GREY", 2.0, "Dense sand", (0.235, 0.200, 0.150))),
+           "WAVY", "Loose sand on dense sand, with a band of shells"),
+    Ground("SAND_CLAY", "Sand on clay", (("TOP", 0.25, "", None), ("SAND", 1.0, "", None), ("CLAY", 2.0, "Stiff clay", None)),
+           "STRAIGHT", "A metre of sand, then stiff clay"),
+    Ground("CLAY_COAST", "Clay coast", (("TOP", 0.3, "", None), ("CLAY", 0.8, "Brown clay", (0.200, 0.135, 0.080)),
+                                        ("SILT", 0.4, "Sandy silt", None), ("CLAY", 2.0, "Blue clay", (0.105, 0.125, 0.140))),
+           "WAVY", "Brown clay, a band of silt, blue clay below"),
+    Ground("PEAT_SAND", "Peat on sand", (("CLAY", 0.3, "Clay cover", (0.165, 0.130, 0.095)), ("PEAT", 0.9, "", None),
+                                         ("SAND", 2.0, "", (0.42, 0.34, 0.215))),
+           "WAVY", "A thin cover of clay, dark peat, sand below"),
+    Ground("GRAVEL_ROCK", "Gravel, rock", (("TOP", 0.25, "", None), ("GRAVEL", 0.8, "", None),
+                                          ("ROCK", 0.6, "Broken rock", (0.225, 0.210, 0.190)), ("ROCK", 2.0, "", None)),
+           "UNEVEN", "Gravel on broken rock, solid rock below"),
+    Ground("SEABED", "Seabed", (("SILT", 0.25, "Soft silt", None), ("SAND", 0.8, "", (0.40, 0.33, 0.215)), ("GREY", 0.6, "Dense sand", (0.235, 0.195, 0.140)),
+                                ("CLAY", 2.0, "Stiff clay", None)),
+           "WAVY", "Soft silt, sand and dense sand on stiff clay"),
+)
+GROUND_BY_ID = {g.id: g for g in GROUNDS}
 
 
 def borders(thick) -> list:
@@ -299,17 +331,18 @@ def borders(thick) -> list:
     return out
 
 
-def wander(thick) -> list:
+def wander(thick, how: str = "WAVY") -> list:
     """How far each border wanders (m, up and down). Never so far that two of them meet."""
+    share, most, _frayed = BORDERS.get(how, BORDERS["WAVY"])
     t = [max(float(v), 0.0) for v in thick]
-    return [min(WANDER * min(t[k], t[k + 1] if k + 2 < len(t) else math.inf), WANDER_MOST) for k in range(len(t) - 1)]
+    return [min(share * min(t[k], t[k + 1] if k + 2 < len(t) else math.inf), most) for k in range(len(t) - 1)]
 
 
-def layer_at(depth, thick, wave=0.0):
+def layer_at(depth, thick, wave=0.0, how: str = "WAVY"):
     """The number of the layer at a depth under the ground (m). ``wave`` -1 … 1: how the borders wander there."""
     d = np.asarray(depth, np.float64)
     out = np.zeros(d.shape, int)
-    for b, w in zip(borders(thick), wander(thick)):
+    for b, w in zip(borders(thick), wander(thick, how)):
         out += d > b + w * np.asarray(wave)
     return out
 

@@ -563,6 +563,7 @@
 "motion.drive_wheels",
 "motion.ground_cut",
 "motion.ground_layers",
+"motion.ground_marks",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -930,6 +931,7 @@
 "motion.drive_wheels",
 "motion.ground_cut",
 "motion.ground_layers",
+"motion.ground_marks",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -1069,6 +1071,7 @@
 "motion.drive_wheels",
 "motion.ground_cut",
 "motion.ground_layers",
+"motion.ground_marks",
 "motion.lead_motions",
 "motion.soil",
 "motion.soil_kind",
@@ -11188,11 +11191,11 @@
 },
 {
 "id": "motion.ground_layers",
-"title": "Layers in the cut ground: up to five, each with its soil, thickness and colour; the ground water",
+"title": "Layers in the cut ground: six ready-made grounds as pictures, or up to five of your own; borders, the ground water",
 "family": "motion",
 "panel": "FRESING_PT_ground_cut",
 "fold": "",
-"button": "fresing.ground_cut_layer",
+"button": "fresing.ground_ready",
 "text": "",
 "prop": "",
 "guide": "look-into-the-ground-layers",
@@ -11209,6 +11212,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Ground layers"
+},
+{
+"id": "motion.ground_marks",
+"title": "Marks in the cut ground in four styles, or your own: names, thickness, scale, depth; Save my style",
+"family": "motion",
+"panel": "FRESING_PT_ground_cut",
+"fold": "",
+"button": "fresing.ground_style",
+"text": "",
+"prop": "",
+"guide": "look-into-the-ground-marks",
+"tour": [
+"ground_cut"
+],
+"pccheck": [
+"motion.ground_cut"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Ground marks"
 },
 {
 "id": "view.measure",

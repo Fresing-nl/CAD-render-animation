@@ -1911,7 +1911,7 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
         _grab("panel_soil", [("FRESING_PT_soil", False, True)])
 
     elif MODE == "ground_cut_panel":
-        # task 0869b: 4 Motion > Look into the ground on the invented cable trencher, its layers as a list
+        # task 0869b: 4 Motion > Look into the ground on the invented cable trencher: the pictures to pick from
         def _ground_cut_setup():
             sc = bpy.context.scene
             with override():
@@ -1919,13 +1919,18 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
                 X.set_up_test(sc)
                 mod("blender.animation").bake(sc, sc.fresing.animations[0])
                 sc.frame_set(sc.frame_end)
-                mod("blender.ops_ground_cut").usual_layers(sc)
-                mod("blender.ground_cut").changed(sc)
+                mod("blender.ground_cut_styles").use_ground(sc, "SAND_CLAY")
                 sc.fresing.last_message = ""
                 select_only()
             return 2.0
         step(_ground_cut_setup)
         _grab("panel_ground_cut", [("FRESING_PT_ground_cut", False, True)])
+
+        def _ground_cut_folds():
+            for key in ("fr_layers_ground_cut", "fr_marks_ground_cut"):
+                mod("blender.ui").fold_set(key, True)
+            bpy.context.scene.fresing.ground_cut.brand = False
+        _grab("panel_ground_cut_open", [("FRESING_PT_ground_cut", False, True)], _ground_cut_folds)
 
     elif MODE == "vehicle_panel":
 

@@ -28,7 +28,7 @@ from . import live_made
 COLL = "FR ground cut"
 TAG = "fr_ground_cut"              # on the collection: its scene's name; on objects: what they are
 MOD = "FR ground cut"              # the modifier on what is cut
-VERSION = 1
+VERSION = 2
 NUMS = ("s0", "s1", "back", "front", "bench", "stations", "step", "first", "columns", "u0", "du", "tool", "reach")
 ROWS = 260                         # pieces along the bench and the floor
 OVER = 0.4                         # m: so far over the ground the cut goes
@@ -600,7 +600,7 @@ def body_mesh(me) -> None:
 
 # ---------------------------------------------------------------------------------------------------- the cut face's look
 
-def face_material(scene, layers, slot: float, back: float, wet: float | None):
+def face_material(scene, layers, slot: float, back: float, wet: float | None, borders: str = "WAVY"):
     """The layers, the disturbed soil of the slot, wet below the groundwater. ``layers`` = (kind, thickness, colour)."""
     name = f"FR ground cut – {scene.name}"
     m = next((m for m in bpy.data.materials if m.get(TAG) == scene.name and m.library is None), None)
@@ -608,7 +608,7 @@ def face_material(scene, layers, slot: float, back: float, wet: float | None):
         m = live_made.made("materials", bpy.data.materials.new(name))
         m[TAG] = scene.name
     key = json.dumps([VERSION, [(k, round(t, 4), [round(v, 4) for v in c]) for k, t, c in layers], round(slot, 3), round(back, 3),
-                      None if wet is None else round(wet, 3)])
+                      None if wet is None else round(wet, 3), borders])
     if m.get("fr_cut_key") == key:
         return m
     m["fr_cut_key"] = key
@@ -648,13 +648,13 @@ def face_material(scene, layers, slot: float, back: float, wet: float | None):
     def swing(k):                                                      # -1 … 1, how the k-th border wanders
         n = noise(0.45, 3.0, 0.5, b.xyz(s, u, 7.3 * (k + 1)))
         return b.math("MULTIPLY", b.math("SUBTRACT", n, 0.5), 3.2)
-    ragged = b.math("MULTIPLY", b.math("SUBTRACT", noise(9.0, 3.0), 0.5), 0.05)
+    ragged = b.math("MULTIPLY", b.math("SUBTRACT", noise(9.0, 3.0), 0.5), G.BORDERS[borders][2])
     values = [("speck", [k.speck for k in kinds]), ("bands", [k.bands for k in kinds]), ("stones", [k.stones for k in kinds]),
               ("lumps", [1.0 if k.id in ("CLAY", "ROCK", "TOP") else 0.0 for k in kinds])]
     now = {name: v[0] for name, v in values}
     colour = (*colours[0], 1.0)
-    for k, (at, w) in enumerate(zip(G.borders(thick), G.wander(thick))):
-        t = step(b.math("ADD", depth, ragged), b.math("ADD", b.math("MULTIPLY", swing(k), w), at), 0.02)
+    for k, (at, w) in enumerate(zip(G.borders(thick), G.wander(thick, borders))):
+        t = step(b.math("ADD", depth, ragged), b.math("ADD", b.math("MULTIPLY", swing(k), w), at) if w > 0.0 else at, 0.02 if w > 0.0 else 0.006)
         colour = b.mix("RGBA", t, colour, (*colours[k + 1], 1.0))
         for name, v in values:
             if v[k] != v[k + 1] or isinstance(now[name], bpy.types.NodeSocket):

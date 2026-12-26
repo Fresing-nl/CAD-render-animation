@@ -158,8 +158,12 @@ fn(id="motion.ground_cut", order=2329.9, task_ws=('animator', 'builder', 'video'
    pccheck=("motion.ground_cut",), since="next",
    manual_estimate=("use", 5400, "model the cut earth with its layers, cut the ground along the machine's way, draw the depth line"))
 fn(id="motion.ground_layers", order=2329.92, task_ws=('animator', 'builder', 'video'), short="Ground layers",
-   title="Layers in the cut ground: up to five, each with its soil, thickness and colour; the ground water", family="motion",
-   panel="FRESING_PT_ground_cut", button="fresing.ground_cut_layer", guide="look-into-the-ground-layers", tour=("ground_cut",),
+   title="Layers in the cut ground: six ready-made grounds as pictures, or up to five of your own; borders, the ground water", family="motion",
+   panel="FRESING_PT_ground_cut", button="fresing.ground_ready", guide="look-into-the-ground-layers", tour=("ground_cut",),
+   pccheck=("motion.ground_cut",), since="next")
+fn(id="motion.ground_marks", order=2329.94, task_ws=('animator', 'builder', 'video'), short="Ground marks",
+   title="Marks in the cut ground in four styles, or your own: names, thickness, scale, depth; Save my style", family="motion",
+   panel="FRESING_PT_ground_cut", button="fresing.ground_style", guide="look-into-the-ground-marks", tour=("ground_cut",),
    pccheck=("motion.ground_cut",), since="next")
 # task 0846d: driven with the keys, kept as takes
 fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'), short="Drive yourself", headline=True,

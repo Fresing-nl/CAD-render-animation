@@ -123,3 +123,21 @@ own folders behind: `liftingmake` puts them back. Real app `liftdrawing`: 30 ms 
 the lifting plan's code is not touched here.
 
 **Still to do after the OK:** `[full run]`, guide picture, queue – only when 0861b is on `main`.
+
+### Report 0869b, round 2 (26 Dec 2026) – built; pictures wait for the owner's OK
+
+`main` merged (0861b, 0880b, 0834c, 0841 and more). The owner's points (`tasks/answers/2026-12-26.md`):
+1. **Layers:** six ready-made grounds as pictures (Beach, Sand on clay, Clay coast, Peat on sand, Gravel and rock, Seabed), then changed
+   as before; a name of its own per layer; borders Straight / Slightly wavy / Uneven.
+2. **Looks of the marks:** Technical, Clean, Bold for film, My brand kit, as pictures. Then: which marks (names, thickness, scale, depth
+   line, groundwater), text size, line thickness, bold, plate / edge / nothing behind the text, the scale as a staff or a line, side, colours.
+3. **Save my style / Saved styles:** a file in the new Locations folder "Styles of marks". Done, not left for later.
+4. **Panel:** the pictures on top, "Change the layers", "Change the marks" and "More" folded.
+5. **Pictures:** `tasks/0869/img/0869b_r2_*.jpg` (four styles, three grounds, the panel). Cables laid by 0870a's sums, started by hand.
+
+**Found on the way:** since 0834c a new terrain lies at the lowest shown point of the machine: with the tool drawn in the ground nothing
+was dug. The panel and the guide say what to do; the example hides the buried parts while the terrain is made.
+**Tested** (4-core web machine): `test_ground_cut` + `test_ground_marks` (rules), `test_ground_cut_app` 17, `test_ground_cut_styles` 17
+(grounds, styles, brand kit follows, nothing overlaps on either side, a saved style in another scene, broken files refused), the lists.
+**Not yet:** `[full run]`, the render queue, the guide's rendered picture – after the owner's OK.
+**Test machine:** the software graphics stopped with "Illegal instruction"; `GALLIUM_OVERRIDE_CPU_CAPS=avx` before `xvfb-run` helps.

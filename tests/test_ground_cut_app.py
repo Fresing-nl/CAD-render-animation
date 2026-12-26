@@ -225,7 +225,7 @@ def test_the_depth_line_follows(sc):
     lo, hi = lengths()
     assert hi - lo > 2.0
     s = C.settings(sc)
-    s.staff = False
+    s.staff = s.names = False
     lo, hi = lengths()
     a = hi - lo
     assert a == pytest.approx(1.82, abs=0.1)

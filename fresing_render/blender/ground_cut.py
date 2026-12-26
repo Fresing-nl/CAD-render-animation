@@ -471,6 +471,13 @@ def layers(scene) -> list:
     return out or [(k, t, G.BY_ID[k].colour) for k, t in first_layers(scene)]
 
 
+def layer_names(scene) -> list:
+    """What the picture calls each layer: the user's own name, else its kind's."""
+    s = settings(scene)
+    return [it.name.strip() or G.BY_ID[it.kind].name for it in s.layers][:G.MOST_LAYERS] \
+        or [G.BY_ID[k].name for k, _t in first_layers(scene)]
+
+
 def _show(scene, p: Plan) -> None:
     """Writes the plan onto the objects."""
     s = settings(scene)
@@ -514,14 +521,14 @@ def _show(scene, p: Plan) -> None:
         "Length": float(p.whole + s.length if whole else s.length), "Back": float(back), "Front": float(front)})
     _keys(scene, p, window)
     wet = float(np.median(p.top)) - float(s.water) if s.water_on else None
-    face = D.face_material(scene, layers(scene), slot, back, wet)
+    face = D.face_material(scene, layers(scene), slot, back, wet, s.borders)
     body = part(scene, BODY)
     if len(body.data.vertices) == 0:
         D.body_mesh(body.data)
     _mod(body, D.body_group(), {"Line": line, "Face": face})
     dress(scene, everything=True)
     from . import ground_cut_marks
-    ground_cut_marks.write(scene, p, line, back, ledge, deep)
+    ground_cut_marks.write(scene, p, line, back, ledge, deep, face, wet)
 
 
 # ---------------------------------------------------------------------------------------------------- the film
@@ -641,7 +648,7 @@ def _face_args(scene, p) -> tuple:
     s = settings(scene)
     back = cut_at(scene, p)
     slot = max(p.near - back, 0.0) if p.near > p.far else 0.0
-    return layers(scene), slot, back, float(np.median(p.top)) - float(s.water) if s.water_on else None
+    return layers(scene), slot, back, float(np.median(p.top)) - float(s.water) if s.water_on else None, s.borders
 
 
 def _off(ob) -> None:

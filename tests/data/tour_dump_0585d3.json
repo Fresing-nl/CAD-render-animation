@@ -5636,7 +5636,7 @@
    "group": "Motion",
    "set": "ground_cut",
    "title": "The earth cut open",
-   "see": "Press Build & play. The trencher drives and the ground beside it slides open: you see the layers, the chain and the cables whole in the slot, a scale in metres and the line that says how deep the cable lies. In the panel, slide Open to 0 and back, or pick another layer. It shows how it works; it is no calculation.",
+   "see": "Press Build & play. The trencher drives and the ground beside it slides open: you see the layers, the chain and the cables whole in the slot, a scale in metres and the line that says how deep the cable lies. In the panel, click another ground and another style of the marks. It shows how it works; it is no calculation.",
    "where": "4 Motion > Look into the ground",
    "since": "next",
    "changed": "",
@@ -11304,7 +11304,7 @@
    }
   },
   "ground_cut": {
-   "fp": "101d6b5ef4284987",
+   "fp": "a2ea6cde79321bf8",
    "added": "next",
    "changed": "",
    "models": [
@@ -11313,7 +11313,7 @@
    "helpers": [],
    "stops": {
     "ground_cut": {
-     "fp": "547d908672382696",
+     "fp": "4f25b61eeb3b9389",
      "since": "next",
      "changed": ""
     }

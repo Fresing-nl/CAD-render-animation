@@ -1,11 +1,15 @@
 """Buttons of the look into the ground (task 0869b): which part digs, what the opening goes along with, what the depth line
-goes down to, and the list of layers. The work is in ``ground_cut.py``."""
+goes down to, the list of layers, the ready-made grounds and styles, and the user's own styles. The work is in ``ground_cut.py``
+and ``ground_cut_styles.py``."""
 
 from __future__ import annotations
 
+import os
+
 import bpy
 
-from . import ground_cut as C, soil
+from ..core import ground_marks as GM
+from . import ground_cut as C, ground_cut_styles, locations, soil
 from .ops_soil import picked
 
 ROLES = {"DIGGER": ("digger", "digs the slot"), "PART": ("part", "takes the opening along"),
@@ -133,4 +137,103 @@ class FRESING_OT_ground_cut_layer(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_ground_cut_pick, FRESING_OT_ground_cut_clear, FRESING_OT_ground_cut_layer)
+class FRESING_OT_ground_ready(bpy.types.Operator):
+    """Puts a ready-made ground in"""
+    bl_idname = "fresing.ground_ready"
+    bl_label = "Ready-made ground"
+    bl_options = {"REGISTER", "UNDO"}
+
+    ground: bpy.props.EnumProperty(name="Ground", items=[(g.id, g.name, g.about) for g in C.G.GROUNDS], options={"SKIP_SAVE"})
+
+    @classmethod
+    def description(cls, context, p):
+        return C.G.GROUND_BY_ID[p.ground].about + ". It takes the place of the layers you have now; you can change every layer afterwards"
+
+    def execute(self, context):
+        ground_cut_styles.use_ground(context.scene, self.ground)
+        return {"FINISHED"}
+
+
+class FRESING_OT_ground_style(bpy.types.Operator):
+    """Draws the marks in a ready-made style"""
+    bl_idname = "fresing.ground_style"
+    bl_label = "Style of the marks"
+    bl_options = {"REGISTER", "UNDO"}
+
+    style: bpy.props.EnumProperty(name="Style", items=[(k, n, about) for k, (n, about, _v) in GM.STYLES.items()], options={"SKIP_SAVE"})
+
+    @classmethod
+    def description(cls, context, p):
+        return GM.STYLES[p.style][1] + ". Which marks are shown stays as you chose; everything can be changed under Change the marks"
+
+    def execute(self, context):
+        ground_cut_styles.use_style(context.scene, self.style)
+        return {"FINISHED"}
+
+
+class FRESING_OT_ground_style_use(bpy.types.Operator):
+    """Draws the marks in a style you saved: its colours, sizes and which marks are shown. Styles of your company show here too
+    (Fresing Settings > Locations > Styles of marks)"""
+    bl_idname = "fresing.ground_style_use"
+    bl_label = "Use a saved style"
+    bl_options = {"REGISTER", "UNDO"}
+
+    path: bpy.props.StringProperty(name="Style", subtype="FILE_PATH", options={"SKIP_SAVE"}, description="The style's file (.frmarks)")
+
+    def execute(self, context):
+        try:
+            notes = ground_cut_styles.load(context.scene, self.path)
+        except (UnicodeDecodeError, GM.StyleError) as exc:
+            self.report({"ERROR"}, str(exc) if isinstance(exc, GM.StyleError) else "This is no style of marks")
+            return {"CANCELLED"}
+        except OSError:
+            self.report({"ERROR"}, "That style is not there any more")
+            return {"CANCELLED"}
+        name = os.path.splitext(os.path.basename(self.path))[0]
+        self.report({"WARNING"} if notes else {"INFO"}, f"Style '{name}' used" + (": " + "; ".join(notes) if notes else ""))
+        return {"FINISHED"}
+
+
+class FRESING_OT_ground_style_save(bpy.types.Operator):
+    """Saves how the marks look now – colours, sizes, plates and which marks are shown – as your own style. You find it under Saved
+    styles in every project"""
+    bl_idname = "fresing.ground_style_save"
+    fr_form = "window"
+    bl_label = "Save my style"
+    bl_options = {"REGISTER"}
+
+    name: bpy.props.StringProperty(name="Name", description="The style's name, for example Tender films")
+    where: bpy.props.EnumProperty(name="Save in", items=locations.where_items(ground_cut_styles.KIND),
+                                  description="The folder the style goes into: your own first, then the company's or department's "
+                                              "folders you may write to (Fresing Settings > Locations)")
+
+    def invoke(self, context, event):
+        names = {n for _k, n, _p, _l in ground_cut_styles.saved()}
+        name, i = "My style", 2
+        while name in names:
+            name, i = f"My style {i}", i + 1
+        self.name = name
+        from . import form_window
+        return form_window.open(self, context, width=420, height=200, title="Save my style of marks", confirm="Save", icon="FILE_TICK")
+
+    def draw(self, context):
+        layout = self.layout
+        layout.prop(self, "name")
+        if len(locations.save_choices(ground_cut_styles.KIND)) > 1:
+            layout.prop(self, "where")
+        else:
+            folder = locations.save_folder(ground_cut_styles.KIND, make=False)
+            layout.label(text=f"Saved in {folder}" if folder else locations.no_folder_text(ground_cut_styles.KIND))
+
+    def execute(self, context):
+        try:
+            path = ground_cut_styles.save(context.scene, self.name, where=locations.where_value(self.where))
+        except (OSError, ValueError) as exc:
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"Style '{os.path.splitext(os.path.basename(path))[0]}' saved in {os.path.dirname(path)}")
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_ground_cut_pick, FRESING_OT_ground_cut_clear, FRESING_OT_ground_cut_layer, FRESING_OT_ground_ready,
+           FRESING_OT_ground_style, FRESING_OT_ground_style_use, FRESING_OT_ground_style_save)
