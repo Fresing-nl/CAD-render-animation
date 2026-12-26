@@ -539,22 +539,26 @@ class Pressed:
             self.scores += [c, c.mirror([0, 1, 0])]
         return self
 
-    def crease(self, line, drop, w=.07, look="roof", ends=.10, side=1):
+    def crease(self, line, drop, w=.07, look="roof", ends=.10, side=1, taper=0.0):
         """A sharp fold with a hollow beside it, ``drop`` deep ``w`` metres from the fold and running out from there. ``roof``: line of (x, y) on the
-        bonnet, the hollow towards the middle (``side`` -1: outwards); ``front``: line of (y, z), the hollow under it; ``side``: line of (x, z). Left and right."""
+        bonnet, the hollow towards the middle (``side`` -1: outwards); ``front``: line of (y, z), the hollow under it; ``side``: line of (x, z). Left and right. ``taper``: how much narrower it gets towards its ends."""
         a = np.asarray(line, float)
         a = a[np.argsort(a[:, 0])]
         i, j = {"roof": (0, 1), "front": (1, 2), "side": (0, 2)}[look]
 
         def f(P):
             u, v = P[:, i] if i == 0 else np.abs(P[:, 1]), np.abs(P[:, j])
-            d = np.maximum((np.interp(u, a[:, 0], a[:, 1]) - v) * side, 0) / w
-            on = {"front": P[:, 0] > -.5, "roof": smoothstep((P[:, 2] - .96) / .10) * (P[:, 0] > -.2), "side": np.abs(P[:, 1]) > .7}[look]
             e = smoothstep((u - a[0, 0]) / ends + (1 if look == "front" else 0)) * smoothstep((a[-1, 0] - u) / ends)
+            d = np.maximum((np.interp(u, a[:, 0], a[:, 1]) - v) * side, 0) / (w * (1 - taper * (1 - e)))
+            on = {"front": P[:, 0] > -.5, "roof": smoothstep((P[:, 2] - .96) / .10) * (P[:, 0] > -.2), "side": np.abs(P[:, 1]) > .7}[look]
             return on * -drop * e * d * np.exp((1 - d * d) / 2)                                            # gone after three widths: a bonnet's fold must not reach the wing
         self.of.append(f)
+        if taper:
+            x = np.linspace(a[0, 0], a[-1, 0], 40)
+            a = np.stack([x, np.interp(x, a[:, 0], a[:, 1])], 1)
         for q in (-.10, 0, .10, 1.1):                                                              # close rows at the fold itself: it shines as a sharp edge
-            b = a - [0, side * w * q]
+            k = np.interp(a[:, 0], [a[0, 0], a[0, 0] + ends, a[-1, 0] - ends, a[-1, 0]], [1 - taper, 1, 1, 1 - taper])[:, None]
+            b = a - np.array([0, side * w * q]) * k
             o = np.concatenate([b, b[::-1] - [0, .35 if look == "roof" else side * .5]])                    # a prism's lower end must not come out through the wing
             c = cutter(o, TOP, 1.02, 1.5)(0) if look == "roof" else cutter(o, FRONT, 0, 2.0)(0) if look == "front" else cutter(o, SIDE, .7, 1.6)(0)
             self.scores += [c, c.mirror([0, 1, 0])]

@@ -131,14 +131,14 @@ class Car:
     more: dict = field(default_factory=dict)
 
 
-def cone(loop, soft=.005, reach=1.5):
-    """A cut round a corner: what lies on the rays from a point inside through ``loop`` (x, y, z); left and right."""
+def cone(loop, soft=.005, reach=1.5, inside=.55, two=True):
+    """A cut round a corner: what lies on the rays from a point ``inside`` metres behind it through ``loop`` (x, y, z); left and right (``two``)."""
     P = np.asarray(loop, float)
     m = P.mean(0)
     n = np.linalg.svd(P - m)[2][2]                                               # square to the loop's own plane
     c = np.array([-1.2, 0.0, .6])
     n = n if n @ (m - c) > 0 else -n
-    A = m - n * .55
+    A = m - n * inside
     w = m - A
     L = np.linalg.norm(w)
     w = w / L
@@ -163,7 +163,9 @@ def cone(loop, soft=.005, reach=1.5):
         M = C.scale((k, k)).extrude(L * (reach - k), 0, 0.0, (reach / k, reach / k))
         X = np.stack([u, v, w, A + w * L * k], 1)
         return M.transform(X)
-    return Cut(one, True)
+    got = Cut(one, two)
+    got.eye = A
+    return got
 
 
 def eased(pts, keep=(), times=2):
@@ -227,10 +229,11 @@ def pressed(c: Car, f: CarForm) -> Press:
         for x in (0, -c.wb):
             o = o + cross(grown(opening(c, x), c.more.get("flare", .075)))
         o = o - cross(rect(-9, -1, 9, -.1))
-        p.waist(np.asarray(max(o.simplify(.002).to_polygons(), key=len)), [opening(c, 0), opening(c, -c.wb)], c.more.get("lean_from", .80), c.more.get("pit", .012), c.more.get("flare_out", .0045), wide=c.more.get("flare_wide", .036), flare=.012, lip=(.020, .004),
+        o = o.offset(.22, m3.JoinType.Round, 2.0, 32).offset(-.22, m3.JoinType.Round, 2.0, 32)                    # (no notch where the flare meets the lower line)
+        p.waist(np.asarray(max(o.simplify(.002).to_polygons(), key=len)), [opening(c, 0), opening(c, -c.wb)], c.more.get("lean_from", .80), c.more.get("pit", .012), c.more.get("flare_out", .001), wide=c.more.get("flare_wide", .095), flare=.012, lip=(.012, .004), ahead=.20,
                 below=-.006, hollow=.004, ends=(f.rear + .30, f.front - .42), y=.55)
     for line, drop, w in c.folds:
-        p.crease(line, 1.4 * drop, .72 * w, "side", .10)
+        p.crease(line, 1.4 * drop, .72 * w, "side", .60, taper=.75)
     for line, drop, w, side in c.ridges:
         p.ridge(line, drop, w, side)
     return p
@@ -300,7 +303,7 @@ def in_posts(c: Car) -> tuple:
     return tuple((line(a), line(b)) for a, b in c.doors)
 
 
-def flowing(o, times=2, most=34):
+def flowing(o, times=3, most=60):
     """An outline whose flat corners (a measured point on a curve) are cut until it runs as a curve; its real corners stay."""
     P = np.asarray(o, float)
     for _ in range(times):
@@ -412,14 +415,24 @@ def make_of(c: Car, v):
     # ---- the rear
     tail = cone(c.tail)
     tail_lamps(s, v, c, tail)
+    if c.more.get("outlet"):                                              # the exhaust ends in the bumper: a bright rim round a dark hole, one on each side
+        y, z, w, h = c.more["outlet"]
+        o = rounded([(y - w, z - h), (y + w, z - h), (y + w, z + h), (y - w, z + h)], .92 * h, 7)
+        s.sunk("TAIL PIPE", s.by("backs", grown(o, -.007), .5), .09, "steel", "black", (1, 0, 0), .96, gap=.0004, r=.001)
+        s.cut("TAIL PIPE RIM", s.by("backs", o, .5), "steel", gap=.002, r=.003, depth=.02, lift=.006)
     if c.rear_skirt:
-        s.cut("REAR BUMPER LOWER", s.by("back", sym(c.rear_skirt), .60), "bumper_black", gap=.002, r=.004, depth=.02, lift=.003)
+        s.cut("REAR BUMPER LOWER", s.by("back", sym(c.rear_skirt), -c.wb - f.rear - .10), "bumper_black", gap=.002, r=.004, depth=.02, lift=.003)
     if c.more.get("bowl", True):
         z = c.plate[1]
         s.sunk("PLATE BOWL", s.by("back", rounded([(-.315, z - .070), (.315, z - .070), (.300, z + .098), (-.300, z + .098)], .03, 5), .5), .024, c.more.get("bowl_mat", "body"), c.more.get("bowl_mat", "body"), (1, 0, 0), .97, gap=0, r=.010)
     for o, mat in c.more.get("rear_panels", ()):                          # dark fields between the lamps
         s.panel("REAR PANEL", "back", sym(o), mat, .6, gap=.002, r=.002, depth=.010, lift=-.002)
-    s.panel("BOOT LID" if c.boot else "TAILGATE", "back", sym(c.hatch), c.more.get("hatch_mat", "body"), deep=deep_of(c), gap=.0045, r=.004, depth=.024)
+    if c.boot:
+        s.hatch = s.by("back", sym(c.hatch), deep_of(c))
+    else:
+        s.loop, s.up = hatch_loop(c, f)
+        s.hatch = cone(s.loop, .012, 1.9, .80, False)
+    s.cut("BOOT LID" if c.boot else "TAILGATE", s.hatch, c.more.get("hatch_mat", "body"), gap=.0045, r=.004, depth=.024)
     # ---- the sides
     for x, zz in c.handles:
         if c.handle == "flush":
@@ -440,15 +453,17 @@ def make_of(c: Car, v):
     if c.skirt:
         s.cut("SILL", s.by("side", [(.0, .05), (.0, c.skirt), (-c.wb, c.skirt + c.more.get("skirt_rise", 0)), (-c.wb, .05)], .5), "bumper_black", gap=.002, r=.004, depth=.016, lift=.003)
     if c.bumper:
-        o = [(2, .05), (2, c.bumper[0][1])] + list(c.bumper) + [(c.bumper[-1][0], .05)]
+        o = [(2, .05), (2, c.bumper[0][1])] + list(c.bumper) + [(.10, c.bumper[-1][1]), (.10, .05)]
         s.cut("BUMPER", full(o), "body", gap=.003, r=.0028, depth=.020)
     if c.rear_bumper:
-        o = [(-9, .05), (-9, c.rear_bumper[0][1])] + list(c.rear_bumper) + [(c.rear_bumper[-1][0], .05)]
+        o = [(-9, .05), (-9, c.rear_bumper[0][1])] + list(c.rear_bumper) + [(-c.wb - .10, c.rear_bumper[-1][1]), (-c.wb - .10, .05)]
         s.cut("REAR BUMPER", full(o), "body", gap=.003, r=.0028, depth=.020)
     if c.top != "body" or near and c.more.get("ditch"):
         y1 = c.more.get("ditch", .50)
         a, b = c.form["cabin"]
         o = [(a + .05, -y1), (a + .05, y1), (b - .02, y1 - .05), (b - .02, -y1 + .05)]
+        if c.top != "body":                                              # another colour goes on to the screen and to the tailgate
+            o = [(a + .6, -y1), (a + .6, y1), (b - .02, y1 - .05), (b - .8, y1 - .05), (b - .8, -y1 + .05), (b - .02, -y1 + .05)]
         s.panel("ROOF", "roof", o, c.top, .25, gap=.0022, r=.002, depth=.010)
     if near:                                                              # wing and side wall: a joint down from the bonnet's corner, one at the rear
         x, zz = c.doors[0][0][-1]
@@ -515,6 +530,31 @@ def f_x(f, y, z):
         o = f.field(np.stack([m, y, z], 1)) > 0
         a, b = np.where(o, a, m), np.where(o, m, b)
     return a
+
+
+def hatch_loop(c, f):
+    """The tailgate's joint as points on the sheet, all the way round. From behind it was measured; where the sheet turns away from there (the roof's end) a few millimetres
+    up are centimetres along, so its upper edge is laid as one even bow over the roof."""
+    g = np.asarray(c.rear_glass, float)
+    y1 = np.abs(g[g[:, 1] > g[:, 1].max() - .03, 0]).max()
+    o = cross(sym(c.hatch)) + (cross(sym(c.rear_glass)).offset(.022, m3.JoinType.Round, 2.0, 24) ^ cross(rect(-y1, g[:, 1].max() - .02, y1, 3)))           # (above always outside the window)
+    o = resample(rounded(np.asarray(max(o.to_polygons(), key=len)), .012, 3), 160)
+    P = np.stack([f_back(f, o[:, 0], o[:, 1]), o[:, 0], o[:, 1]], 1)
+    t = np.clip((f.normals(P)[:, 2] - .30) / .30, 0, 1) * np.clip((P[:, 2] - P[:, 2].max() + .16) / .05, 0, 1)
+    up = t > .5
+    mid = up & (np.abs(P[:, 1]) < .75 * np.abs(P[up, 1]).max())
+    y = np.abs(P[mid, 1])
+    a, b = np.linalg.lstsq(np.stack([np.ones(len(y)), y ** 2], 1), P[mid, 0], rcond=None)[0]
+    w = t > 0
+    P[w, 0] += t[w] * (a + min(max(b, -.5), 0) * P[w, 1] ** 2 - P[w, 0])
+    z0 = P[w, 2] - .012
+    for _ in range(30):                                                                             # (never beyond the roof's end)
+        z = f_z(f, P[w, 0], P[w, 1])
+        P[w, 0] += np.where(z < z0, .008, 0)
+    P[w, 2] = np.maximum(z, z0)
+    for _ in range(5):
+        P = (np.roll(P, 1, 0) + 2 * P + np.roll(P, -1, 0)) / 4
+    return P, up
 
 
 def f_back(f, y, z):
@@ -764,13 +804,7 @@ def dressed(s, v, c, van):
         p = tagged(bar("HIGH STOP LAMP", "lens_red", P - N * .001, [(-.006, -.007), (.001, -.007), (.002, 0), (.001, .007), (-.006, .007)], N), "stop_high", "face")
         out.append(p), v.lamps.append(lamp_over("stop_high", "stop", [p], (-1, 0, 0)))
     if c.spoiler:
-        zz = c.more.get("spoiler_z", max(q[1] for q in c.hatch) - .02)
-        P, N = s.line([(y, zz) for y in np.linspace(-c.more.get("spoiler_half", .50), c.more.get("spoiler_half", .50), 25 if near else 5)], "back")
-        k = c.spoiler
-        p = bar("ROOF SPOILER", c.more.get("spoiler_mat", "body"), P, [(-.05, -.010), (k * .9, -.008), (k, -.002), (k * .98, .004), (k * .5, .013), (-.05, .020)], np.array([-1.0, 0, 0]), angle=50)
-        o = np.argsort(P[:, 1])                                                                # (it runs out to nothing at its ends: no ears)
-        foot = np.stack([np.interp(p.V[:, 1], P[o, 1], P[o, j]) for j in range(3)], 1)
-        out.append(replace(p, V=foot + (p.V - foot) * np.maximum(1 - (np.abs(p.V[:, 1]) / np.abs(P[:, 1]).max()) ** 5, .02)[:, None] - [0, 0, .004]))
+        out.append(spoiler(s, c, near))
     # ---- on the roof
     if near:
         x = c.more.get("fin_x", c.form["cabin"][1] + .28)
@@ -795,13 +829,42 @@ def dressed(s, v, c, van):
         wipers(s, v, c)
         if c.more.get("rear_wiper", not c.boot):
             rear_wiper(s, v, c)
-        if c.exhaust and van.power != "battery":
+        if c.exhaust and van.power != "battery" and not c.more.get("outlet"):
             y, n = c.exhaust
+            r, z = c.more.get("pipe", (.031, .262))
             x = float(s.line([(y, .30)], "back")[0][0][0]) if len(s.line([(y, .30)], "back")[0]) else s.B.rear + .10
-            for k in range(n):
-                q = y - .075 * k
-                out.append(revolve("TAIL PIPE", "steel", [(.030, .02), (.031, -.004), (.028, -.006), (.026, 0), (.026, .16)], 24, "x").moved(t=(x + c.more.get("pipe_in", .035), q, .262)))
-                out.append(revolve("TAIL PIPE", "dark", [(0, .06), (.027, .06)], 12, "x").moved(t=(x + .035, q, .262)))
+            for q in ([y - (2 * r + .013) * k for k in range(n)] if n > 0 else [y, -y]):                                    # (-1: one on each side)
+                at = (x + c.more.get("pipe_in", .035), q, z)
+                out.append(revolve("TAIL PIPE", "steel", [(r - .001, .02), (r, -.004), (r - .003, -.006), (r - .005, 0), (r - .005, .16)], 28 if near else 12, "x").moved(t=at))
+                out.append(revolve("TAIL PIPE", "dark", [(0, .06), (r - .004, .06)], 12, "x").moved(t=at))
+
+
+def spoiler(s, c, near):
+    """The lid's upper end drawn on over the glass: its upper side goes on as the roof ends, its lower side comes back to the window's edge."""
+    half = c.more.get("spoiler_half", .94 * max(q[0] for q in c.rear_glass if q[1] > max(p[1] for p in c.rear_glass) - .03))
+    y = np.linspace(-half, half, 33 if near else 7)
+    P = s.loop[s.up]
+    P = P[np.argsort(P[:, 1])]
+    z = max(q[1] for q in c.rear_glass) + .010
+    G, m = s.line(np.stack([y, np.interp(np.abs(y), *np.asarray(sorted((q[0], q[1]) for q in c.rear_glass if q[1] > z - .06), float).T) + .010], 1), "back")
+    q = P[np.abs(P[:, 1]) < half]
+    b, a = np.polyfit(q[:, 1] ** 2, q[:, 0], 1)                                                     # (the joint's bow)
+    F, n = s.line(np.stack([np.maximum(a + b * y ** 2 - .012, G[:, 0] + .025), y], 1), "roof")
+    k = np.clip(-n[:, 0] / np.maximum(n[:, 2], .1), 0, .45)
+    t = np.stack([-np.ones(len(y)), 0 * y, -k], 1)
+    t /= np.linalg.norm(t, axis=1, keepdims=True)
+    e = (1 - np.abs(y / half) ** 6)[:, None]                                                        # it runs out to nothing at its ends
+    long = np.maximum(F[:, 0] - (G[:, 0] - c.spoiler), .02)[:, None] / -t[:, :1]
+    T = G + m * .002 + (F + t * long - G) * e
+    down = np.array([0, 0, -1.0])
+    ring = [F - n * .006, F + n * .0004, F + t * long * .5 * e + (G - F) * .5 * (1 - e) + n * .0012, T, T + down * .009 * e, G + m * .001 + (T - G) * .35 + down * .006 * e, G - m * .008]
+    k, V = len(ring), np.stack(ring, 1).reshape(-1, 3)
+    X = [q for i in range(len(y) - 1) for a in range(k - 1) for q in ((i * k + a, i * k + a + 1, i * k + k + a), (i * k + a + 1, i * k + k + a + 1, i * k + k + a))]
+    X = np.array(X)
+    a = V[X]
+    if (np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])[:, 2][(X[:, 0] % k) == 1]).sum() < 0:
+        X = X[:, ::-1]
+    return part("ROOF SPOILER", c.more.get("spoiler_mat", "body"), V, X, 40)
 
 
 def wipers(s, v, c):
@@ -891,8 +954,8 @@ def below(s, v, c, van):
     if van.power == "battery":
         out.append(rbox("BATTERY", "black", (wb - 2 * c.arch[0] - .22, 1.18, .10), (-wb / 2, 0, .195), .02, 1))
     elif c.exhaust:
-        y0 = c.exhaust[0]
-        out += [tube("EXHAUST PIPE", "steel", [(-.35, .10, .19), (-wb + .55, .10, .19), (-wb + .30, .16, .24), (-wb - .30, .20, .26), (B.rear + .28, y0, .262), (B.rear + .10, y0, .262)], .026, 9, spline=4),
+        y0, z1 = c.exhaust[0], c.more.get("pipe", (0, .262))[1]
+        out += [tube("EXHAUST PIPE", "steel", [(-.35, .10, .19), (-wb + .55, .10, .19), (-wb + .30, .16, .24), (-wb - .30, .20, .26), *(((B.rear + .55, y0, .30), (B.rear + .42, y0, .31)) if c.more.get("outlet") else ((B.rear + .28, y0, z1), (B.rear + .10, y0, z1)))], .026, 9, spline=4),
                 soft_box("SILENCER", "steel", (.24, .52, .15), (B.rear + .34, y0 * .45, .27), r=.05, taper=.02), soft_box("FUEL TANK", "black", (.48, .98, .13), (-wb + .52, 0, .24), r=.05, taper=.02)]
 
 
@@ -910,7 +973,7 @@ def leaf_lining(s, v, c, leaves, split, floor):
     for k, o in leaves.items():
         for t, side in (("l", 1), ("r", -1)):
             where[("door_f", "door_r")[k] + t] = prism(cross(o), SIDE, *sorted((side * .40, side * 1.7)))
-    where["tailgate"] = s.by("back", sym(c.hatch), deep_of(c))(0)
+    where["tailgate"] = s.hatch(0)
     rest = M
     for w in where.values():
         rest = rest - w
@@ -931,7 +994,11 @@ def leaf_lining(s, v, c, leaves, split, floor):
         o = np.asarray(o, float)
         o = resample(o, int(np.linalg.norm(o - np.roll(o, 1, 0), axis=1).sum() / .03))
         o = np.concatenate([o, o[:1]])
-        P, N = s.line(o, look)
+        if look == "back" and not c.boot:
+            q = np.concatenate([s.loop, s.loop[:1]])[::2] - s.hatch.eye
+            P, N = s.S.on_many(s.hatch.eye + 3 * q, -q / np.linalg.norm(q, axis=1, keepdims=True))
+        else:
+            P, N = s.line(o, look)
         if len(P) < 8:
             continue
         got = []
