@@ -12,8 +12,7 @@ from . import _lift as L
 from ._kit import Field, Number, Option, Put, arc, bar, hose
 from ._lift import FRONT, SIDE, TOP, bolt, drawn, few, rbox, rounded, slab, soft, tube, turned
 from .lift_mast import Way, height, stand
-from .reach import _name
-from .side_loader import air_wheel, floor_mat, steering, tow_pin, treads
+from .side_loader import air_wheel, boot, floor_mat, steering, tow_pin, treads
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "face", "lifts", "waist", "n")
 PIN, WHEEL = .072, .105                                                # the pin's and the chain wheel's radius
@@ -57,7 +56,7 @@ def front(m, v):
     for s in L.BOTH:
         m.add(slab("SWING BEAM", "body", side, SIDE, *sorted((s * (yo - .125), s * (yo - .137))), .004))
     ys = yo - .137
-    m.add(rbox("SWING BEAM", "greypaint", (xf - xa, 2 * yo - .09, .045), ((xa + xf) / 2, 0, zb + .0225), .006, 2),
+    m.add(rbox("SWING BEAM", "greypaint", (xf - xa, 2 * yo - .09, .045), ((xa + xf) / 2, 0, zb + .0225), .006, 2 if m.close else 1),
           slab("SWING WALL", "body", rounded([(-ys, zb + .045), (ys, zb + .045), (ys, .80), (-ys, .80)], .004, 1), FRONT, xa + .012, xa + .024, .003, holes=[rounded([(-.16, zb + .055), (.16, zb + .055), (.16, .69), (-.16, .69)], .04, 5)]),
           rbox("SWING TOP", "body", (xf - xa - .075, 2 * ys, .012), ((xa + xf) / 2 + .035, 0, .886), .003, 1), rbox("SWING LINK", "greypaint", (.05, .30, .11), (xa + .058, 0, .755), .006, 1))
     m.add(slab("SWING FRONT", "greypaint", rounded([(-ys, zb + .045), (ys, zb + .045), (ys, .88), (-ys, .88)], .004, 1), FRONT, xf - .016, xf - .004, .002, holes=[rounded([(-.12, zb + .12), (.12, zb + .12), (.12, .74), (-.12, .74)], .05, 6)]))
@@ -71,13 +70,16 @@ def front(m, v):
         m.add(slab("WHEEL HANGER", "greypaint", h, SIDE, *sorted((s * (yi - .009), s * (yi + .009))), .003), tube("WHEEL AXLE", "castiron", [(0, s * (yi - .035), r), (0, s * (yw + tw * .02), r)], .028, 18),
               few(turned("AXLE NUT", "zinc", [(0, .016), (.026, .016), (.028, .012), (.028, 0), (0, 0)], 6).moved(np.diag([1.0, 1, 1]) if s < 0 else np.diag([-1.0, -1, 1]), (0, s * (yi - .035), r))),
               slab("WHEEL GUARD", "blackpaint", rounded([(-r - .022, zb - .012), (r + .012, zb - .012), (r + .012, zb), (-r - .010, zb), (-r - .010, r + .02), (-r - .022, r + .02)], [.02, .003, .003, .012, .003, .003], 4), SIDE, *sorted((s * (yw - tw / 2 - .005), s * (yw + tw / 2 + .005))), .002))
-    m.add(rbox("VALVE BLOCK", "alu", (.085, .24, .075), ((xa + xf) / 2 + .02, .06, .9295), .006, 2), *few([turned("VALVE CAP", "blackpaint", [(0, .014), (.013, .014), (.015, .010), (.015, 0), (0, 0)], 16).moved(L.UP, ((xa + xf) / 2 + .02, y, .967)) for y in (-.03, .03, .09, .15)]))
+    m.add(rbox("VALVE BLOCK", "alu", (.085, .24, .075), ((xa + xf) / 2 + .02, .06, .9295), .006, 2 if m.close else 1), *few([turned("VALVE CAP", "blackpaint", [(0, .014), (.013, .014), (.015, .010), (.015, 0), (0, 0)], 16).moved(L.UP, ((xa + xf) / 2 + .02, y, .967)) for y in (-.03, .03, .09, .15)]))
     L.signs(m, [("warn", .055, (xa + .011, -.24, .74), (-1, 0, 0)), ("arrow", .055, (xa + .011, .24, .74), (-1, 0, 0)), ("load", .10, (xf - .05, -yo - .018, .55), (0, -1, 0))])
     m.box(xa, xf, yo, zb, .90), m.box(w - .1, xa, .12, .13, .84)
 
 
 # --------------------------------------------------------------------------------------------- the truck behind it
-@drawn("body")
+MOST, BODY = (38000, 12300, 900), (60000, 11900, 850)               # a little less than others may have: the mast and its swing take more
+
+
+@drawn("body", limits=BODY)
 def chassis(m, v):
     q = lines(v)
     w, y, xb, xs, xc, zd, fz, u, X0, R, wb = q["w"], q["y"], q["xb"], q["xs"], q["xc"], q["zd"], q["fz"], v.under, v.rear, v.rear_r, v.wheelbase
@@ -97,16 +99,16 @@ def chassis(m, v):
     if m.near:
         sx0, sx1 = xs + .06, xb - .14                                 # a step pressed into each side
         for s in L.BOTH:
-            m.add(slab("STEP", "dark", rounded([(sx0, u + .10), (sx1, u + .10), (sx1, u + .25), (sx0, u + .25)], .025, 5), SIDE, *sorted((s * (y - .013), s * (y - .0113))), 0), slab("STEP FRAME", "blackpaint", rounded([(sx0 - .014, u + .086), (sx1 + .014, u + .086), (sx1 + .014, u + .264), (sx0 - .014, u + .264)], .035, 5), SIDE, *sorted((s * (y - .013), s * (y - .006))), .002, holes=[rounded([(sx0, u + .10), (sx1, u + .10), (sx1, u + .25), (sx0, u + .25)], .025, 5)]),
+            m.add(slab("STEP", "dark", rounded([(sx0, u + .10), (sx1, u + .10), (sx1, u + .25), (sx0, u + .25)], .025, 5), SIDE, *sorted((s * (y - .013), s * (y - .0113))), 0), slab("STEP FRAME", "blackpaint", rounded([(sx0 - .014, u + .086), (sx1 + .014, u + .086), (sx1 + .014, u + .264), (sx0 - .014, u + .264)], .035, 5 if m.close else 3), SIDE, *sorted((s * (y - .013), s * (y - .006))), .002, holes=[rounded([(sx0, u + .10), (sx1, u + .10), (sx1, u + .25), (sx0, u + .25)], .025, 5)]),
                   rbox("STEP TREAD", "blackpaint", (sx1 - sx0 - .02, .030, .010), ((sx0 + sx1) / 2, s * (y - .004), u + .108), .002, 1))
     # ---- the cowl before the driver, its corners taken off so the front half swings clear
     ct = zd + .27
     if m.near:
         plan = rounded([(xb - .185, -y + .012), (xb - .02, -y + .012), (xb + .055, -y + .15), (xb + .055, y - .15), (xb - .02, y - .012), (xb - .185, y - .012)], [.03, .09, .10, .10, .09, .03], 9 if m.close else 4)
         side = rounded([(xb - .19, fz - .01), (xb + .06, fz - .01), (xb + .06, ct - .14), (xb - .02, ct), (xb - .19, ct)], [.004, .004, .14, .06, .03], 8 if m.close else 4)
-        m.add(L.shell("COWL", "body", [(plan, TOP, 0, 9), (side, SIDE, -9, 9)], .016))
+        m.add(L.shell("COWL", "body", [(plan, TOP, 0, 9), (side, SIDE, -9, 9)], .016, h=.009 if m.close else .013))
         m.add(slab("COWL PANEL", "plastic", rounded([(-y + .055, fz + .03), (y - .055, fz + .03), (y - .055, ct - .055), (-y + .055, ct - .055)], .05, 6), FRONT, xb - .1905, xb - .182, .004))
-        L.badge(m, (xb + .0555, 0, ct - .20), (1, 0, 0), .055)
+        L.badge(m, (xb + .0555, y - .36, ct - .20), (1, 0, 0), .050) if m.close else None
     else:
         m.add(rbox("COWL", "body", (.23, 2 * y - .02, ct - fz), (xb - .06, 0, (ct + fz) / 2), 0, 0))
     # ---- the battery's box under the seat, a door on each side
@@ -128,45 +130,45 @@ def chassis(m, v):
         yi = y - v.rear_w - .055
         hl = [(arch, SIDE, yi, y + 1, .010), (arch, SIDE, -y - 1, -yi, .010)]
         fan = (rounded([(-.23, zd - .15), (.23, zd - .15), (.23, zd + .02), (-.23, zd + .02)], .03, 5), FRONT, X0 - 1, X0 + .035, .008)
-        m.add(L.shell("WEIGHT", "body", [(plan, TOP, 0, 9), (side, SIDE, -9, 9)], .034, holes=[*hl, fan], h=.0075 if m.close else .011, tol=.8))
+        m.add(L.shell("WEIGHT", "body", [(plan, TOP, 0, 9), (side, SIDE, -9, 9)], .034, holes=[*hl, fan], h=.0075 if m.close else .016, tol=.8 if m.close else 1.3))
         m.add(L.vents((X0 + .020, 0, zd - .065), (-1, 0, 0), (0, -1, 0), .445, .155, 5))
         nm = "FR B%d" % round(v.lifts * 10)
-        m.add(_name(nm, .070, (-wb + .02, -y + .0035, zt - .17), (0, -1, 0)), _name(nm, .070, (-wb + .02, y - .0035, zt - .17), (0, 1, 0)))
+        L.signs(m, [(nm, .070, (-wb + .02, s * (y - .0035), zt - .17), (0, s, 0)) for s in L.BOTH])
         L.badge(m, (X0 - .0005, 0, zd - .235), (-1, 0, 0), .050)
         tow_pin(m, (X0 + .004, 0, .36), -1)
         m.add(tube("DRIVE AXLE", "castiron", [(-wb, -yi - .10, R), (-wb, yi + .10, R)], .050, 20), *[turned("AXLE FLANGE", "castiron", [(0, .022), (.085, .022), (.095, .014), (.095, 0), (0, 0)], 30).moved(np.diag([-1.0, -1, 1]) if s > 0 else np.eye(3), (-wb, s * (yi - .002), R)) for s in L.BOTH])
         for s in L.BOTH:
             m.add(rbox("REFLECTOR", "lens_red", (.004, .055, .055), (X0 + .003, s * (y - .285), .32), .002, 1))
     else:
-        m.add(rbox("WEIGHT", "body", (xr - X0, 2 * (y - v.rear_w - .05), zt - .13), ((xr + X0) / 2, 0, (zt + .13) / 2), 0, 0), rbox("WEIGHT", "body", (xr - X0, 2 * y - .01, zt - 2 * R - .05), ((xr + X0) / 2, 0, (zt + 2 * R + .05) / 2), 0, 0))
+        m.add(rbox("WEIGHT", "body", (xr - X0, 2 * (y - v.rear_w - .05), 2 * R - .07), ((xr + X0) / 2, 0, R + .095), 0, 0), rbox("WEIGHT", "body", (xr - X0, 2 * y - .01, zt - 2 * R - .05), ((xr + X0) / 2, 0, (zt + 2 * R + .05) / 2), 0, 0))
     m.logo = []
     m.box(X0, xr, y, .13, zt), m.box(xr, xs, y, u, zd), m.box(xs, xb + .06, y, u, fz), m.box(xb - .19, xb + .06, y, fz, ct), m.box(xb + .06, w, .15, .16, .72)
 
 
-@drawn("cab")
+@drawn("cab", limits=MOST)
 def place(m, v):
     """Seat, wheel, levers and pedals; the guard over them on four posts."""
     q = lines(v)
     y, xb, xs, zd, fz, xc = q["y"], q["xb"], q["xs"], q["zd"], q["fz"], q["xc"]
     ct, X = zd + .27, v.seat[0]
-    L.guard(m, [(xb - .055, ct - .02), (xb - .13, 1.75), (xb - .23, v.top - .025)], [(v.rear + .30, zd + .155), (v.rear + .28, 1.75), (v.rear + .40, v.top - .025)], y - .045, v.top, .055, .050, 9, inset=.05, along=True)
+    L.guard(m, [(xb - .055, ct - .02), (xb - .13, 1.75), (xb - .23, v.top - .025)], [(v.rear + .30, zd + .155), (v.rear + .28, 1.75), (v.rear + .40, v.top - .025)], y - .045, v.top, .055, .050, 9 if m.close else 8, inset=.05, along=True)
     if m.light:
-        m.box(X - .25, X + .25, .25, zd, zd + .9), m.add(rbox("SEAT", "vinyl", (.45, .45, .75), (X, 0, zd + .40), 0, 0))
+        m.box(X - .25, X + .25, .25, zd, zd + .9), m.add(L.seat((X, 0, zd + .001), 0, 1.0), steering((X + .52, .05, zd + .50), 0, .30, .165, 20))
         return
-    m.add(L.seat((X, 0, zd + .001), 0, 1.0), steering((X + .55, .05, zd + .50), 0, .34, .165, 34))
+    m.add(L.seat((X, 0, zd + .001), 0, 1.0), steering((X + .52, .05, zd + .50), 0, .32, .165, 20), boot((X + .52 + .23 * .364, .05, ct - .001)))
     # the levers on a console at the right, a screen, the pedals
     m.add(slab("CONSOLE", "plastic", rounded([(X - .16, zd - .002), (X + .22, zd - .002), (X + .26, zd + .27), (X + .22, zd + .31), (X - .12, zd + .29), (X - .18, zd + .22)], [.01, .02, .04, .03, .04, .05], 6), SIDE, -.435, -.315, .014),
-          [p for k in range(4) for p in L.stick((X + .10 + .035 * k, -.352 - .012 * (k % 2) - .012, zd + .290), .085, (-.12, 0, 1), mat=("plastic", "plastic", "plastic", "gasred")[k])], rbox("ARM PAD", "vinyl", (.26, .085, .035), (X - .055, -.375, zd + .315), .014, 3),
+          [p for k in range(4) for p in L.stick((X + .10 + .035 * k, -.352 - .012 * (k % 2) - .012, zd + .290), .085, (-.12, 0, 1), mat=("plastic", "plastic", "plastic", "gasred")[k])], rbox("ARM PAD", "vinyl", (.26, .085, .035), (X - .055, -.375, zd + .315), .014, 3 if m.close else 1),
           floor_mat(xs + .02, xb - .20, -y + .03, y - .03, fz + .001), treads((xb - .26, 0, fz + .012)), L.screen((xb - .16, -.26, ct + .13), (-.95, .12, .28), .17, .115, (xb - .11, -.26, ct - .01)))
     L.grab(m, [(xb - .092, y - .070, 1.20), (xb - .125, y - .12, 1.23), (xb - .165, y - .12, 1.58), (xb - .150, y - .075, 1.62)])
     # lamps
     zt = v.top - .052
     for s, t in ((1, "l"), (-1, "r")):
         L.work(m, f"work_front_{t}", (xb - .165, s * (y - .16), zt - .075), (1, 0, -.22), (.12, .085, .05), bow=False)
-        m.add(rbox("LAMP FOOT", "blackpaint", (.05, .035, .055), (xb - .200, s * (y - .16), zt - .030), .004, 1))
+        m.add(rbox("LAMP FOOT", "blackpaint", (.05, .035, .055), (xb - .200, s * (y - .16), zt - .030), .004, 1 if m.close else 0))
         L.tail(m, "tail", (v.rear + .247, s * (y - .072), 1.36), (-1, 0, 0), .058, .16, s)
     L.work(m, "work_rear", (v.rear + .335, 0, zt - .075), (-1, 0, -.30), (.12, .085, .05), bow=False)
-    m.add(rbox("LAMP FOOT", "blackpaint", (.05, .035, .055), (v.rear + .375, 0, zt - .030), .004, 1))
+    m.add(rbox("LAMP FOOT", "blackpaint", (.05, .035, .055), (v.rear + .375, 0, zt - .030), .004, 1 if m.close else 0))
     L.blue_spot(m, (v.rear + .335, -y + .22, zt - .06), (-.9, 0, -.45))
     m.box(X - .25, X + .25, .25, zd, zd + .9)
 
@@ -233,9 +235,9 @@ def wheels(v) -> list:
 
 MOVES = (Move("lift", "Forks at", 0.0, 12.0, "m", .01, .10), Move("tilt", "Forks tilted back", -2.5, 3.0, "°", .5), Move("side", "Forks to the side", -.06, .06, "m", .01))
 MODULES = (
-    Body("bent_aisle", "Bends in the middle", chassis, asks=ASKS, base="bent_front"),
+    Body("bent_aisle", "Bends in the middle", chassis, budget=BODY, asks=ASKS, base="bent_front"),
     Shape("bent_front", "Front half on its pin", front, asks=ASKS),
-    Place("bent_seat", "Seat behind the pin, under a guard", place, asks=ASKS + ("seat", "room"), mounts=lambda v: {"roof_rear": Mount((v.rear + .46, 0.0, v.top), half=.30)}, gives=("roof",)),
+    Place("bent_seat", "Seat behind the pin, under a guard", place, budget=MOST, asks=ASKS + ("seat", "room"), mounts=lambda v: {"roof_rear": Mount((v.rear + .40, 0.0, v.top), half=.30)}, gives=("roof",)),
     Shape("bent_wheel", "Smooth wheel", wheel, asks=("tyre_r", "tyre_w", "driven")),
     Shape("bent_chain", "Chain that lies flat", chain, asks=("points", "wide", "thick")),
     Shape("bent_chain_end", "End of a chain", eye),

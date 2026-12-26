@@ -13,7 +13,6 @@ from . import _lift as L
 from ._kit import Number
 from ._lift import FRONT, SIDE, TOP, K, bolt, drawn, few, rbox, rect, rounded, slab, soft, tube, turned
 from .lift_mast import Way, height
-from .reach import _name
 from .side_loader import _mirror, across, air_wheel, cabin, long_rails, tow_pin
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "face", "lifts", "n")
@@ -25,7 +24,7 @@ def lines(v) -> dict:
     wide = .62 + .03 * v.lifts
     gh = (wide + .06) / 2 + .125
     back = v.face - .048 - .225 * s                                   # the mast's back, slid in
-    return {"y": y, "D": D, "s": s, "wide": wide, "plate": wide + .06, "gh": gh, "back": back, "xb": back - .30, "rail": D - .245, "reach": n["reach"], "yw": y - n["w1"] / 2 - .035, "xc": v.face - .055,
+    return {"y": y, "D": D, "s": s, "wide": wide, "plate": wide + .06, "gh": gh, "back": back, "xb": back - .30, "rail": D - .245, "reach": np.floor(100 * min(n["reach"], v.nose - back - .150)) / 100, "yw": y - n["w1"] / 2 - .035, "xc": v.face - .055,
             "ra": float(np.hypot(v.rear_r, v.rear_w / 2 + .05)) + .02}
 
 
@@ -66,11 +65,11 @@ def chassis(m, v):
     for s in L.BOTH:
         F = lambda o: [(a, s * b) for a, b in o]                         # noqa: E731,B023
         # the beam beside the mast from end to end, the box behind the front wheel, its rounded corner behind
-        out = F([(-fr, gh), (-fr, y - .004), (X0, y - .004), (X0, ra), (xb - .04, ra), (xb - .04, gh)])
+        out = F([(-fr, gh + .015), (-fr, y - .004), (X0, y - .004), (X0, ra), (xb - .04, ra), (xb - .04, gh + .015)])
         o = rounded(out, [.004, .03, .16, .04, .02, .004], 12 if m.close else 6)
         if s > 0:                                                     # a niche with steps up to the cab
             a, b = xc - .44, xc - .92
-            out = F([(-fr, gh), (-fr, y - .004), (a, y - .004), (a, y - .17), (b, y - .17), (b, y - .004), (X0, y - .004), (X0, ra), (xb - .04, ra), (xb - .04, gh)])
+            out = F([(-fr, gh + .015), (-fr, y - .004), (a, y - .004), (a, y - .17), (b, y - .17), (b, y - .004), (X0, y - .004), (X0, ra), (xb - .04, ra), (xb - .04, gh + .015)])
             o = rounded(out, [.004, .03, .012, .012, .012, .012, .16, .04, .02, .004], 12 if m.close else 6) if m.near else o
         m.add(slab("FRAME BOX", "greypaint", o, TOP, u + .02, H, .010))
         if s > 0 and m.near:
@@ -89,7 +88,7 @@ def chassis(m, v):
         m.add(slab("DECK", "greypaint", rounded(o, [.010, .010, .070, .010], 9 if m.close else 4), TOP, H - .002, D - .012, .004), slab("DECK PLATE", "plastic", rounded([(a, s * b) for a, b in ((xc + .03, gh + .03), (X1 - .03, gh + .03), (X1 - .03, y - .03), (xc + .03, y - .03))], .03, 5), TOP, D - .020, D - .008, .002) if m.near else None)
         if m.near:
             for b in (gh + .12, y - .13):
-                m.add(rbox("DECK STRIP", "wood", (X1 - xc - .16, .090, .034), ((X1 + xc) / 2, s * b, D), .006, 2 if m.close else 1), few([p for x in np.linspace(xc + .16, X1 - .16, 4) for p in (turned("DECK SCREW", "zinc", [(0, .0015), (.010, .0015), (.011, 0), (0, 0)], 12).moved(L.UP, (x, s * b, D + .017)),)]))
+                m.add(rbox("DECK STRIP", "wood", (X1 - xc - .16, .090, .034), ((X1 + xc) / 2, s * b, D), .006, 2 if m.close else 1), few([p for x in np.linspace(xc + .16, X1 - .16, 4) for p in (turned("DECK SCREW", "zinc", [(0, .0015), (.010, .0015), (.011, 0)], 10).moved(L.UP, (x, s * b, D + .017)),)]))
             m.add(rbox("DECK MARK", "signal", (X1 - xc - .20, .0024, .022), ((X1 + xc) / 2, s * (y + .0002), D - .033), 0, 0), rbox("DECK MARK", "signal", (.0024, y - gh - .16, .022), (X1 + .0002, s * (y + gh) / 2 - s * .02, D - .033), 0, 0))
     long_rails(m, gh, xb + .02, X1 - .02, q["rail"])
     # ---- the frame's middle: a wall behind the mast, a bridge over the rear wheel
@@ -114,7 +113,7 @@ def chassis(m, v):
         m.add(L.shell("MIDDLE COVER", "body", [(rect(X0 + .012, hy + .012, xb - .06, gh + .010, .02, 5), TOP, 0, 9), (side, SIDE, -9, 9)], .020))
         m.add(turned("FUEL CAP", "plastic", [(0, .040), (.030, .040), (.038, .034), (.040, .012), (.044, 0), (0, 0)], 30, 26).moved(L.UP, (xb - .24, -.16, mz - .005)), turned("OIL CAP", "plastic", [(0, .030), (.022, .030), (.028, .025), (.030, .008), (.034, 0), (0, 0)], 26, 26).moved(L.UP, (xb - .24, .16, mz - .005)))
         c0, c1 = X0 + .22, hx - .08                                   # the engine's door on the side
-        m.add(L.cover("ENGINE DOOR", "body", rounded([(c0, D - .01), (c1, D - .01), (c1, ht - .11), (c0, ht - .11)], .05, 7), yl - .002, -1, .006), L.vents(((c0 + c1) / 2 + .02, -yl - .001, D + .28), (0, -1, 0), (1, 0, 0), (c1 - c0) * .60, .17, 6),
+        m.add(L.cover("ENGINE DOOR", "body", rounded([(c0, D - .01), (c1, D - .01), (c1, ht - .11), (c0, ht - .11)], .05, 7), yl - .002, -1, .006), L.vents(((c0 + c1) / 2 + .02, -yl - .0045, D + .28), (0, -1, 0), (1, 0, 0), (c1 - c0) * .60, .17, 6),
               [K.hinge((x, -yl, ht - .108), (1, 0, 0), (0, -1, 0), .085, .008) for x in (c0 + .15, c1 - .15)])
         m.add([p.moved(t=((c0 + c1) / 2, -yl - .002, D + .08)) for p in (slab("LATCH", "plastic", rounded([(-.055, -.026), (.055, -.026), (.055, .026), (-.055, .026)], .012, 4), SIDE, -.006, .002, .003), slab("LATCH", "blackpaint", rounded([(-.036, -.012), (.036, -.012), (.036, .012), (-.036, .012)], .006, 3), SIDE, -.012, -.004, .002))])
         ex, ey = hx - .16, hy - .13                                   # the exhaust
@@ -130,7 +129,7 @@ def chassis(m, v):
         tow_pin(m, (X0 - .001, 0, D - .035), -1)
         L.signs(m, [("warn", .075, (-fr - .16, y + .003, u + .16), (0, 1, 0)), ("round", .075, (-fr - .26, y + .003, u + .16), (0, 1, 0)), ("hook", .055, (-fr - .09, y + .003, H - .10), (0, 1, 0)), ("load", .10, (hx + .001, (hy - yl) / 2, ht - .20), (1, 0, 0)),
                     ("warn", .075, (hx + .001, (hy - yl) / 2 - .14, ht - .20), (1, 0, 0))])
-        m.add(_name("FR F%d" % round(v.lifts * 10), .080, ((c0 + c1) / 2 - .13, -yl - .0045, ht - .23), (0, -1, 0)))
+        L.signs(m, [("FR F%d" % round(v.lifts * 10), .075, ((c0 + c1) / 2 - .13, -yl - .0045, ht - .208), (0, -1, 0))])
         L.badge(m, (X0 + .011, 0, D + .14), (-1, 0, 0), .060)
     else:
         m.add(rbox("HOOD", "body", (hx - X0, yl + hy, ht - H), ((hx + X0) / 2, (hy - yl) / 2, (ht + H) / 2), 0, 0), rbox("HOOD", "body", (xb - .07 - X0, 2 * gh, D + .42 - H), ((xb - .07 + X0) / 2, 0, (D + .42 + H) / 2), 0, 0), tube("EXHAUST", "castiron", [(hx - .16, hy - .13, ht), (hx - .16, hy - .13, v.top - .2)], .045, 5))
@@ -171,7 +170,7 @@ def work(v):
 
 def rig(v, base):
     q = lines(v)
-    return across(v, way(v), 0.0, v.face, q["reach"], (-4.0, round(6.4 / q["s"]) / 2), q["xb"] + .02, q["rail"], 2 * q["gh"], ahead=.20, left=False)(base)
+    return across(v, way(v), 0.0, v.face, q["reach"], (-4.0, round(6.4 / q["s"]) / 2), q["xb"] + .02, q["rail"], 2 * q["gh"], ahead=.20, left=False, stop=v.nose - .038)(base)
 
 
 def wheels(v) -> list:
@@ -180,8 +179,8 @@ def wheels(v) -> list:
 
 MOVES = (Move("lift", "Forks at", 0.0, 7.0, "m", .01, .08), Move("reach", "Mast slid out", 0.0, 1.60, "m", .01), Move("tilt", "Forks tilted back", -5.0, 8.0, "°", .5))
 MODULES = (
-    Body("four_way", "Four-way truck", chassis, asks=ASKS), Shape("four_wheel", "Wheel in a fork that turns", wheel, asks=("tyre_r", "tyre_w", "driven")),
+    Body("four_way", "Four-way truck", chassis, gives=("engine",), asks=ASKS), Shape("four_wheel", "Wheel in a fork that turns", wheel, asks=("tyre_r", "tyre_w", "driven")),
     Place("four_cab", "Cab in the rear corner", place, gives=("cab",), asks=ASKS, mounts=lambda v: {"roof_rear": Mount((v.rear + .16, (lines(v)["gh"] + v.width / 2) / 2, v.top), half=.25)}),
     Run("four_wheels", "Three wheels that all turn", asks=("wheelbase", "width", "tyre_w"), wheels=wheels, steers=("crab", "rear"), angle={"crab": 90.0, "rear": 85.0}, wheel="four_wheel", beam=False),
-    Arm("four_mast", "Mast that slides out between the decks", None, asks=("lifts", "face", "deck", "width", "wheelbase", "tyre_r", "tyre_w", "rear_r", "rear_w", "n"), work=work, rig=rig, moves=MOVES, high=lambda v: height(way(v)), wide=.6, gives=("lifts_forks",),
+    Arm("four_mast", "Mast that slides out between the decks", None, asks=("lifts", "face", "nose", "deck", "width", "wheelbase", "tyre_r", "tyre_w", "rear_r", "rear_w", "n"), work=work, rig=rig, moves=MOVES, high=lambda v: height(way(v)), wide=.6, gives=("lifts_forks",),
         stands={"half": {"lift": .5, "reach": 1.0}, "up": {"lift": 1.0, "reach": 1.0}, "out": {"reach": 1.0, "lift": .35}}, fields=(Number("height", "Lifts to", 3.0, 6.0, .05),)))

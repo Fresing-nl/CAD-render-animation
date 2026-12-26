@@ -13,7 +13,6 @@ from ._kit import Number
 from ._lift import FRONT, SIDE, TOP, K, bolt, drawn, few, rbox, rect, rounded, slab, soft, tube, turned
 from .four_way import fork
 from .lift_mast import Way, height
-from .reach import _name
 from .side_loader import _mirror, across, air_wheel, floor_mat, long_rails, steering, treads
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "face", "lifts", "n")
@@ -91,13 +90,13 @@ def chassis(m, v):
         side = soft([(xr, zd + .03), (xf, zd + .03), (xf, ht), (xr + .30, ht - .012), (xr + .07, ht - .10), (xr, ht - .33)], [.01, .01, .05, .34, .16, .20])
         cut = soft([(yr, zd + .03), (yl, zd + .03), (yl, ht + .02), (yr + .24, ht + .02), (yr, ht - .16)], [.01, .01, .04, .20, .16])
         plan = soft([(xr, yr), (xf, yr), (xf, yl), (xr, yl)], [.14, .04, .02, .06])
-        gr = (rounded([(yr + .17, zd + .10), (yl - .10, zd + .10), (yl - .10, ht - .27), (yr + .17, ht - .27)], .04, 6), FRONT, xr - .1, xr + .066, .010)
+        gr = (rounded([(yr + .17, zd + .135), (yl - .10, zd + .135), (yl - .10, ht - .27), (yr + .17, ht - .27)], .04, 6), FRONT, xr - .1, xr + .066, .010)
         m.add(L.shell("HOOD", "body", [(plan, TOP, 0, 9), (side, SIDE, -9, 9), (cut, FRONT, -9, 9)], .030, holes=[gr], h=.0075 if m.close else .011, tol=.8))
-        m.add(L.vents((xr + .050, (yl + yr) / 2 + .035, zd + .10 + (ht - .37 - zd) / 2), (-1, 0, 0), (0, -1, 0), yl - yr - .30, ht - .39 - zd, 7))
+        m.add(L.vents((xr + .050, (yl + yr) / 2 + .035, zd + .135 + (ht - .405 - zd) / 2), (-1, 0, 0), (0, -1, 0), yl - yr - .30, ht - .425 - zd, 6))
         c0, c1 = xr + .24, xf - .09
-        m.add(L.cover("ENGINE DOOR", "body", rounded([(c0, zd + .09), (c1, zd + .09), (c1, ht - .315), (c0, ht - .315)], .04, 7), -yr - .001, -1, .006), L.vents(((c0 + c1) / 2, yr - .004, zd + .22), (0, -1, 0), (1, 0, 0), (c1 - c0) * .70, .12, 5))
-        m.add(_name("FR C%d" % round(v.lifts * 10), .070, ((c0 + c1) / 2, yr - .001, ht - .265), (0, -1, 0)))
-        L.badge(m, (xr + .010, (yl + yr) / 2, zd + .072), (-1, 0, 0), .050)
+        m.add(L.cover("ENGINE DOOR", "body", rounded([(c0, zd + .09), (c1, zd + .09), (c1, ht - .315), (c0, ht - .315)], .04, 7), -yr - .001, -1, .006), L.vents(((c0 + c1) / 2, yr - .004, zd + .183), (0, -1, 0), (1, 0, 0), (c1 - c0) * .70, .095, 4))
+        L.signs(m, [("FR C%d" % round(v.lifts * 10), .065, ((c0 + c1) / 2, yr - .001, ht - .252), (0, -1, 0))])
+        L.badge(m, (xr + .010, (yl + yr) / 2, zd + .098), (-1, 0, 0), .040)
         cx = xf - .20
         m.add(turned("FUEL CAP", "plastic", [(0, .040), (.030, .040), (.038, .034), (.040, .012), (.044, 0), (0, 0)], 30, 26).moved(L.UP, (cx, yr + .30, ht - .004)))
         ex, ey = xf - .13, -.10                                       # the exhaust, short, turned away
@@ -112,7 +111,7 @@ def chassis(m, v):
         xs0, xs1 = x0 + .42, xb - .22
         m.add(slab("STEP", "blackpaint", rounded([(xs0, ye - .13), (xs1, ye - .13), (xs1, ye + .015), (xs0, ye + .015)], .02, 4), TOP, u + .02, u + .035, .003), few([rbox("STEP TOOTH", "zinc", (.012, .11, .006), (x, ye - .055, u + .037), .001, 1) for x in np.linspace(xs0 + .03, xs1 - .03, 11)]),
               *[rbox("STEP ARM", "blackpaint", (.012, .06, zf - u - .10), (x, ye - .055, (zf + u) / 2 - .035), .003, 1) for x in (xs0 + .006, xs1 - .006)])
-        L.signs(m, [("warn", .075, (xb - .003, -yo + .52, zd - .02), (1, 0, 0)), ("round", .075, (xb - .003, -yo + .62, zd - .02), (1, 0, 0)), ("load", .10, (xf + .001, yr + .22, ht - .24), (1, 0, 0)), ("hook", .060, (xb + .24, yo + .0012, zl - .055), (0, 1, 0)), ("hook", .060, (xb + .24, -yo - .0012, zl - .055), (0, -1, 0))])
+        L.signs(m, [("load", .10, (xf + .001, yr + .13, ht - .23), (1, 0, 0)), ("warn", .075, (xf + .001, yr + .24, ht - .23), (1, 0, 0)), ("round", .075, (xf + .001, yr + .34, ht - .23), (1, 0, 0)), ("hook", .060, (xb + .24, yo + .0012, zl - .055), (0, 1, 0)), ("hook", .060, (xb + .24, -yo - .0012, zl - .055), (0, -1, 0))])
     else:
         m.add(rbox("HOOD", "body", (xf - xr, yl - yr, ht - zd - .03), ((xf + xr) / 2, (yl + yr) / 2, (ht + zd) / 2), 0, 0), tube("EXHAUST", "castiron", [(xf - .13, -.10, ht), (xf - .13, -.10, ht + .30)], .035, 5))
     for s in L.BOTH:                                                  # lamps behind on brackets
@@ -179,7 +178,7 @@ def work(v):
 
 def rig(v, base):
     q = lines(v)
-    stand_ = across(v, way(v), 0.0, v.face, q["reach"], (-2.5, 3.0), q["xb"] + .01, v.under + .22, 2 * q["gh"], ahead=.10, left=False)
+    stand_ = across(v, way(v), 0.0, v.face, q["reach"], (-2.5, 3.0), q["xb"] + .01, v.under + .22, 2 * q["gh"], ahead=.10, left=False, stop=v.nose - .038)
 
     def whole(b):
         r = stand_(b)
@@ -195,7 +194,7 @@ def wheels(v) -> list:
 
 MOVES = (Move("lift", "Forks at", 0.0, 7.0, "m", .01, .08), Move("reach", "Mast slid out", 0.0, 1.60, "m", .01), Move("tilt", "Forks tilted back", -7.0, 7.0, "°", .5), Move("side", "Forks to the side", -.06, .06, "m", .01))
 MODULES = (
-    Body("carried", "Carried on a lorry", chassis, asks=ASKS),
+    Body("carried", "Carried on a lorry", chassis, gives=("engine",), asks=ASKS),
     Place("carried_seat", "Seat low at the left, a guard over it", place, asks=ASKS, mounts=lambda v: {"roof_rear": Mount((lines(v)["x0"] + .14, lines(v)["ye"] - .12, v.top), half=.12)}),
     Shape("carried_wheel", "Big wheel with a gear in its hub", wheel, asks=("tyre_r", "tyre_w", "driven")),
     Shape("carried_fork", "Fork of the wheel behind", rear_fork, asks=("r", "wide")),
