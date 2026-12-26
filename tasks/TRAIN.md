@@ -17,18 +17,8 @@ task 0856f · claude/eloquent-lamport-cf3lb9 · c1b2e7c4409315edc27b878eb7beeeeb
 task 0833d · claude/wonderful-galileo-50g954 · b3c132bf1db366a4c65c6da669ac595b8c42ce3b · run 51979744647 · queued 26 Dec 19:11
 task 0916a · claude/quirky-einstein-wk8thx · 8660455a0f568c2dfafaaf66ca20ab50c9400e18 · run 51979550095 · queued 26 Dec 19:12
 
-## On the train
-
-train 0.2.691 · train/0.2.691 · 2e98c825e0a12d561fdbaa9c1b56fc092085cf98 · tasks 0914, 0917, 0916b, 0833b, 0915 · started 26 Dec 18:36 · re-runs 1
-task 0914 · claude/clever-gauss-jxqgzv · 29cf45ab2b42b5bec5dc48cb26b41fa68831b7dd · run 51972266432 · no version · queued 26 Dec 17:30
-task 0917 · claude/gallant-lovelace-1lqcy8 · 4704a7d1cbe0b338daf04f57f6d9812e68b5a8a5 · run 51971334044 · queued 26 Dec 17:33
-task 0916b · claude/peaceful-wozniak-i4prhd · 32d8fb229e6dea560e8d6b1135e246943b10ae1c · run 51972332957 · queued 26 Dec 17:58
-task 0833b · claude/dreamy-cerf-02uzi9 · 1c48d435e77b0299761bd8edfc931dd7a9308654 · run 51976748253 · queued 26 Dec 18:25
-task 0915 · claude/blissful-sagan-1mh2iq · 5184ac41016c797ae97cdcc901063eb25d88a6fe · run 51974206733 · queued 26 Dec 18:26
-
 ## Left the train
 
-- 26 Dec 04:56 task 0854c sent back: the lists every task writes again: tests/data/steps_0585g/dump.json.gz: crane / A film from saved scenes / step 2 (CAMERA): step box lost the row "[\"L/box/row\", \"menu\", [\"FRESING_MT_ready_made\"], {\"icon\": \"CAMERA_DATA\", \"t…; tests/data/steps_0585g/dump.json.gz: crane / A film from saved scenes / step 2 (CAMERA): step box has a row nobody's change explains: "[\"L/box/row\", \"popover\", [\"FRESING_PT_camera_tiles\"], {\"icon\": \"CAMERA_DATA\"…
 - 26 Dec 05:44 task 0883a sent back: train 0.2.684 (tasks 0883a) red in run 51893853399 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, Linux - test suite 72 stopped at its 15 minutes twice) – fix, push, wait for green, queue again
 - 26 Dec 06:18 train 0.2.684 (tasks 0858b, 0895c, 0851e, 0807e, 0904b, 0906a) red in run 51899051516 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target): looks like main or the test, not the tasks (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target failed with task(s) 0883a on board too) – tasks 0858b, 0895c, 0851e, 0807e, 0904b, 0906a wait again in front
 - 26 Dec 06:19 task 0858b sent back: a conflict with main in docs/guide/160-lifting-equipment.md, fresing_render/blender/lifting_multi_gear.py, fresing_render/blender/lifting_path.py – merge main into your branch, push, queue again
@@ -58,3 +48,4 @@ task 0915 · claude/blissful-sagan-1mh2iq · 5184ac41016c797ae97cdcc901063eb25d8
 - 26 Dec 18:30 task 0847e sent back: tests/test_tour.py::test_every_stop_is_complete fails on main with this task alone, and passes on main without it «AssertionError: assert 321 <= 320» (train 0.2.691, run 51976921173, search 51982277671) – merge main into your branch, fix, push, wait for green, queue again
 - 26 Dec 18:30 train 0.2.691: tasks 0914, 0917 wait again in front, together
 - 26 Dec 18:36 task 0874 waits for the next train: a conflict with task(s) 0914, 0917, 0916b in fresing_render/pccheck/lines/motion.py, which are not on main yet
+- 26 Dec 19:20 train 0.2.691 landed on main: tasks 0914, 0917, 0916b, 0833b, 0915 (b3c8bc1)
