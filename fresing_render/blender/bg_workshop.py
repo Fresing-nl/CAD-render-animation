@@ -132,11 +132,20 @@ def _hall(scene, s, root, lo, hi, have) -> tuple:
         bpy.context.view_layer.update()
         cid = next(iter(MC.roots(scene)), "")
         if cid:
-            MC.lift_and_move(scene, cid)                    # from inside the open door to over the machine, at 0 %
+            _lift(scene, cid)                               # from inside the open door to over the machine, at 0 %
     from ..core import units
     size = f"A {units.show(p.hall[0], 'distance')} by {units.show(p.hall[1], 'distance')} hall"
     words = f"{size}, {p.capacity_t:g} t crane." if p.crane is not None else f"{size}."
     return MW.get(scene), " ".join([words] + p.notes)
+
+
+def _lift(scene, cid: str) -> None:
+    """*Lift and move* for the hall's crane; none when a machine higher than the hook leaves it no place (task 0834b)."""
+    from . import maker_cranes as MC
+    try:
+        MC.lift_and_move(scene, cid)
+    except W.WorkshopError as exc:
+        print("Fresing Render: Lift and move:", exc)
 
 
 def _lift_is_ours(scene, rec: dict) -> bool:
@@ -152,7 +161,8 @@ def _lift_is_ours(scene, rec: dict) -> bool:
         (x0, y0, _z0), (x1, y1, z1) = rec["box"]
         place = Vector(((x0 + x1) / 2.0, (y0 + y1) / 2.0, z1 + MC.PLACE_ABOVE))
         rows = WC.lift_rows(scene, croot, MC.lift_points(scene, cid)[0], place, clear=0.0)
-        return any(MC._as_made(lm, rows) for lm in there)
+        keys = MC._joint_keys(scene, croot)
+        return any(MC._as_made(lm, rows, keys) for lm in there)
     except Exception:  # noqa: BLE001 – a record or a crane nobody can read: the user's motion is left alone
         return False
 
@@ -173,7 +183,7 @@ def _crane_in(scene, ws, lo, hi):
         MC.remove(scene, runway)
         return MW.get(scene)
     bpy.context.view_layer.update()
-    MC.lift_and_move(scene, p.id)
+    _lift(scene, p.id)
     return MW.get(scene)
 
 

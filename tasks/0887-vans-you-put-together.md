@@ -326,3 +326,10 @@ The people versions of Volkswagen first (Caddy, Caravelle, Multivan, California,
 **Area:** rows for vans in 0883l's use table, the van groups on 0883m's page, starter set, tour, PC check, guide
 
 Uses as rows (each trade of f, parcel, food, rental, building firm, port, wind farm crew, road works, minibus, taxi, camper, a private old one): types and ages, lengths and heights, body, things, paint, dirt, load, how often and where. Places of 0883l get their vans: town, port, building site, wind farm, farm road. Own set-ups are saved by 0883m as for trucks. Twelve ready vans. **Prove it** as 0883l: 5,000 random ones pass a's checks; 48 pictures on one sheet, looked at one by one.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0887b, b2, c, d, i (`van_kit.py`):** the van's own thinning loses the kit's mark, so the shine is never put right. Two changes: what `Stairs.to` gives back keeps `sheet` of the piece it started from (`replace(q, sheet=self.p.sheet)`), and `done` ends in `Model(lit(fewer(out, self.level)), …)` with `from .kit import lit`. Tried on the large van: BODY 523 → 200, ROOF 194 → 140, FRONT DOOR 90 → 76 (1 = just over what one sees). Then lower the van's own line in `tests/test_smooth_kinds.py` (`MOST`, 420 now).
+- Left after that comes from thinning the skin itself: dents of 6 – 7° in ROOF and BODY, steps of 8 – 10° at FRONT DOOR and SIDE PANEL.
