@@ -33,7 +33,7 @@ A small workshop, down to a garage, can have a lifting crane that really fits it
 
 # 0831a – Shapes and joints (no button)
 
-**Who:** worker · **Model:** Opus · effort High (new shapes and mechanisms) · **Status:** open – waits: 0626a and 0834b merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (new shapes and mechanisms) · **Status:** running (26 Dec) · **Branch:** `claude/amazing-noether-03iamw`
 **Area:** new `core/workshop_crane_light.py`; additive in `core/workshop_crane.py` (kinds, the hand-over) and `blender/workshop_crane.py`; tests
 **Not:** the Workshop tab (0626b, 0831b) · the overhead crane's rope (0803c runs in it) · the gear window's hoists (0825c)
 
