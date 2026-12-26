@@ -19,7 +19,7 @@ e = html.escape
 WIKI = "https://commons.wikimedia.org/wiki/File:"
 # id: (title, the real one, what is special, its set-ups' captions, the size read for the real one, links)
 CARS = {
-    "small": ("Small car", "Volkswagen up!", "Five doors in 3.60 m, a short nose, upright behind.", ("Driving school, sign on the roof", "Driver's door open", "Roof bars and tow ball"),
+    "small": ("Small car", "Volkswagen up!", "Three doors in 3.60 m, a short nose, upright behind.", ("Driving school, sign on the roof", "Driver's door open", "Roof bars and tow ball"),
               (3600, 1645, 1910, 1489, 2420), ("Volkswagen_up!_White_(side).jpg", "Volkswagen_up!_White_(front_quarter).jpg")),
     "hatchback": ("Hatchback", "Volkswagen Golf 8", "The usual family car.", ("Driving school", "All four doors open", "Tailgate open"),
                   (4284, 1789, 2073, 1470, 2628), ("2020_Volkswagen_Golf_Style_1.5_Side.jpg", "2020_Volkswagen_Golf_Style_1.5_Front.jpg")),

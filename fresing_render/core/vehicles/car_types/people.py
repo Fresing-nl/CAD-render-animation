@@ -41,7 +41,7 @@ CAR = Car(
     low=through([(-3.2, .50), (-2.355, .495), (-1.52, .486), (-.68, .442), (-.54, .42), (.42, .40)], .1), ridges=(([(.62, .52), (.30, .600), (-.02, .650), (-.18, .62)], .009, .10, 1),),
     handles=((-1.405, .937), (-2.480, .992)), mirror=(-.62, .955, 1.110), mirror_foot=.985, bumper=[(.290, .815), (.350, .75), (.390, .66)], rear_bumper=[(-3.338, .895), (-3.268, .800), (-3.10, .745), (-2.96, .700)],
     front_skirt=[(0, .10), (.95, .10), (.95, .200), (.45, .238), (0, .248)], rear_skirt=[(0, .10), (.80, .10), (.775, .262), (.44, .376), (0, .378)], reflex=(.725, .412),
-    seats=(-1.40, -2.28), dash=-.62, wheel=(-1.00, .98, .50), floor=.34, exhaust=(.42, 2), fuel=[(-3.04, .80), (-2.86, .80), (-2.86, .95), (-3.04, .95)], rails=True, spoiler=.020, rim="alloy",
+    seats=(-1.40, -2.28), dash=-.62, wheel=(-1.00, .98, .50), floor=.34, exhaust=(.42, 2), fuel=[(-3.04, .80), (-2.86, .80), (-2.86, .95), (-3.04, .95)], rails=True, spoiler=.020, rim="split",
     more={"pipe": (.028, .232), "pipe_in": .06, "tint": True, "glass_line": "alu", "bright": "chrome", "rail": (-1.12, -3.12), "rail_y": .560, "fin_x": -2.95, "stop_high": 1.525, "mirror_size": (.178, .160, .150)})
 
 MODULE = car("people", "Family car, high roof", CAR, colour="RAL 1015", often=3, about="A family car with a high roof, 4.52 m: the usual taxi")

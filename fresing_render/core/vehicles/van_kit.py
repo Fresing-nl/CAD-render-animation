@@ -1051,16 +1051,16 @@ class Stairs:
         return q
 
 
-def fewer(parts, level="near", limit=0):
+def fewer(parts, level="near", limit=0, sharp=("body",)):
     """The same van with at most ``limit`` triangles (0 = ``MOST``): small things left out, then every piece thinned until all are the same little bit off,
-    twice as much on what is no paint, four times inside or below (but the lining keeps clear of every recess). Outline, lamps and places stay."""
+    twice as much on what is no paint, four times inside or below (but the lining keeps clear of every recess). Outline, lamps and places stay. ``sharp`` = the looks whose rolled edges stay apart from the sheet beside them."""
     if level != "close":
         parts = [p for p in parts if p.lamp or not p.name.startswith(SMALL if level == "near" else SMALL + FAR) and not p.name.endswith((" RUBBER", " DOTS"))]
     limit = limit or MOST[level]
     if triangles(parts) <= limit:
         return parts
     ease = [0 if p.name in KEEP or len(p.T) <= 12 else .1 if p.name in ("JOINT BACK", "INNER SHELL") and level != "light" else 16 if p.name.startswith(HIDDEN) else .35 if p.name in ("SIDE PANEL", "BODY") and level == "near" else 1.5 if p.name == "ROOF" and level == "near" else 1 if p.mat == "body" or p.name.startswith(FINE) else 4 for p in parts]
-    steps, kinds = [Stairs(p, .12 if (p.mat == "body" or "GUARD" in p.name) and level == "near" else .050, .77 if p.mat == "body" and level != "light" else -1.0, .012 if p.mat == "body" and level == "near" else 0) for p in parts], {}
+    steps, kinds = [Stairs(p, .12 if (p.mat == "body" or "GUARD" in p.name) and level == "near" else .050, .77 if p.mat in sharp and level != "light" else -1.0, .012 if p.mat in sharp and level == "near" else 0) for p in parts], {}
     for q in steps:
         group = kinds.setdefault((q.p.name, len(q.p.T), len(q.p.V)), [])
         if not any(q.like(o) for o in group):
@@ -1331,7 +1331,7 @@ class Van:
         if near:
             self.out.append(Part("JOINT BACK", "dark", V - N * .026, T, N))
         if not near:                                                                             # a dark sheet along the middle: nobody looks through lamps and vents from side to side
-            q = S.solid.rotate([-90, 0, 0]).slice(0).offset(-.004, m3.JoinType.Round, 2.0, 8).simplify(.004) ^ cross([(-20, -5), (20, -5), (20, 1.3), (-20, 1.3)])
+            q = S.solid.rotate([-90, 0, 0]).slice(0).offset(-getattr(self, "middle", .004), m3.JoinType.Round, 2.0, 8).simplify(.004) ^ cross([(-20, -5), (20, -5), (20, 1.3), (-20, 1.3)])
             if not q.is_empty():
                 b = prism(cross(max(q.to_polygons(), key=len)), SIDE, -.004, .004).to_mesh()
                 self.out.append(part("CORE", "dark", np.asarray(b.vert_properties)[:, :3], np.asarray(b.tri_verts), 20))
@@ -1441,4 +1441,4 @@ class Van:
             self.steer = ((*self.steer[0][:2], self.steer[0][2] + ride), self.steer[1]) if self.steer else ()
         skin = s.S if end is None else Ended(s.S, end)
         skin.warp = (lambda P: np.asarray(P, float) + [0, 0, ride]) if ride else None
-        return Model(fewer(out, self.level), skin=skin, lamps=self.lamps, doors=self.doors, steer=self.steer, logo=list(logo), warp=skin.warp)
+        return Model(fewer(out, self.level, sharp=getattr(self, "sharp", ("body",))), skin=skin, lamps=self.lamps, doors=self.doors, steer=self.steer, logo=list(logo), warp=skin.warp)

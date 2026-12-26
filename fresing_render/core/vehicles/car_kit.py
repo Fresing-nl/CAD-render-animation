@@ -328,6 +328,8 @@ def make_of(c: Car, v):
     if v.near:
         line = lambda q: [tuple(p) for p in through(q, .06)]                                                                               # noqa: E731
         c = replace(c, glass=flowing(c.glass), doors=tuple((line(a), line(b)) for a, b in c.doors))
+    v.sharp = ("body", "frit", "gloss")
+    v.middle = .035                                                      # (Traffic: the dark sheet along the middle stays behind a bumper of a few flat pieces)
     f = CarForm(**c.form)
     s = Sheet(v, f, pressed(c, f))
     near, close, out = v.near, v.close, v.out
@@ -1097,7 +1099,7 @@ def distant_of(c, v):
 
 
 # --------------------------------------------------------------------------------------------- wheels
-RIMS = (("alloy", "Alloy, ten spokes"), ("five", "Alloy, five spokes"), ("turbine", "Alloy, turned blades"), ("smooth", "Smooth covers"), ("steel", "Steel"))
+RIMS = (("alloy", "Alloy, ten spokes"), ("five", "Alloy, five spokes"), ("seven", "Alloy, seven spokes"), ("split", "Alloy, split spokes"), ("turbine", "Alloy, turned blades"), ("smooth", "Smooth covers"), ("steel", "Steel"))
 
 
 def _turned(o, a):
@@ -1124,6 +1126,12 @@ def car_rim(kind, rim, w, near, close):
             holes += [_turned(hole(-.16, .16, -.13, .13, .085), a), _turned(hole(-.13, .13, -.33, .33, .075), a + math.pi / 5)]
     elif kind == "five":
         holes = [_turned(hole(-.30, .30, -.45, .45, .082), 2 * math.pi * k / 5) for k in range(5)]
+    elif kind == "seven":                                                        # slim ones, a little leant
+        holes = [_turned(hole(-.27, .27, -.36, .36, .080, lean=.10), 2 * math.pi * k / 7) for k in range(7)]
+    elif kind == "split":                                                        # five spokes, each forked at the rim
+        for k in range(5):
+            a = 2 * math.pi * k / 5
+            holes += [_turned(hole(-.34, .34, -.36, .36, .088), a), _turned(rounded([wide(.128, -.05), wide(r1, -.17), wide(r1 * 1.004, 0), wide(r1, .17), wide(.128, .05)], [.006, .012, 0, .012, .006], 3), a + math.pi / 5)]
     elif kind == "turbine":
         for k in range(9):
             o = rounded([wide(.072, -.16), wide(.13, .02), wide(r1, .16), wide(r1 * 1.003, .36), wide(r1, .55), wide(.14, .42), wide(.072, .20)], [.006, .03, .010, 0, .010, .03, .006], 3)

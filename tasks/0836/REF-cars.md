@@ -7,7 +7,7 @@ side's points; our car seen through the same camera beside the photo. mm; "ours"
 
 | Design | Real one: length × width (with mirrors) × height, wheelbase, track | Ours | Photos |
 | --- | --- | --- | --- |
-| `car_small` | small car, 5 doors (VW up!): 3,540 – 3,600 × 1,641 – 1,645 (1,910) × 1,478 – 1,504, 2,417 – 2,420 ([1](https://en.wikipedia.org/wiki/Volkswagen_Up), carwow, parkers) | 3,597 × 1,643 (1,910) × 1,486, 2,420 | `Volkswagen_up!_White_(side).jpg`, `…_(front).jpg`, `…_(front_quarter).jpg`, `…_(rear_quarter).jpg` |
+| `car_small` | small car, 3 doors (VW up!): 3,540 – 3,600 × 1,641 – 1,645 (1,910) × 1,478 – 1,504, 2,417 – 2,420 ([1](https://en.wikipedia.org/wiki/Volkswagen_Up), carwow, parkers) | 3,597 × 1,643 (1,910) × 1,486, 2,420 | `Volkswagen_up!_White_(side).jpg`, `…_(front).jpg`, `…_(front_quarter).jpg`, `…_(rear_quarter).jpg` |
 | `car_hatchback` | hatchback (VW Golf 8): 4,284 × 1,789 (2,073) × 1,456 – 1,491, 2,620 – 2,636, 1,533 – 1,549 / 1,503 – 1,520 ([1](https://en.wikipedia.org/wiki/Volkswagen_Golf_Mk8), volkswagen.co.uk, autotijd.be) | 4,285 × 1,786 (2,073) × 1,462, 2,627 | `2020_Volkswagen_Golf_Style_1.5_Side.jpg`, `…_Front.jpg`, `…_Rear.jpg` |
 | `car_estate` | estate (VW Passat B9 Variant): 4,917 × 1,849 – 1,852 (2,090) × 1,497 – 1,521, 2,837 – 2,841, 1,577 – 1,585 / 1,560 – 1,574 | 4,916 × 1,846 (2,089) × 1,500, 2,839 | `Volkswagen_Passat_Variant_B9_1X7A1965.jpg`, `…_B9_IMG_1221.jpg`, `…_B9_IMG_1212.jpg` |
 | `car_saloon` | saloon (BMW 3 G20): 4,709 × 1,827 (2,068) × 1,435 – 1,442, 2,851 ([1](https://en.wikipedia.org/wiki/BMW_3_Series_(G20))) | 4,710 × 1,827 (2,067) × 1,438, 2,851 | `BMW_G20_320i_Luxury_Line_Alpine_White_(3).jpg`, `2019_BMW_330i_M_Sport_2.0_Front.jpg`, `…_Rear.jpg` |
