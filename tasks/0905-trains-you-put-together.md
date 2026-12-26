@@ -50,7 +50,7 @@ The way of 0883a and `TRUCK-API.md`: one short text of choices, modules found by
 
 # 0905b – The look, proven on two
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note · **Page** `tasks/0905_page/b/`; stops once after the locomotive for his OK
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (26 Dec; from where: its row in `TASKS.md`) · **Page** `tasks/0905_page/b/`; stops once after the locomotive for his OK
 
 Modern electric or diesel **goods locomotive**, then a **container wagon** with containers. Measured against drawings as 0883b's cabs (outline, windows, steps in depth), bogies with springs, dampers, brakes and pipes; couplings with their chain; roof gear with insulators. `TRAIN-WAY.md` = what c and d work by.
 
@@ -60,7 +60,7 @@ Modern electric or diesel **goods locomotive**, then a **container wagon** with 
 
 # 0905e – Trains drive on the tracks
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** core: a's note and 0904a's note · in the app: 0904c on `main`
+**Who:** worker · **Model:** Opus · effort High · **Status:** the core (`core/rail_drive.py`, its tests and tester) can start (26 Dec; from where: its row in `TASKS.md`), stop and report after it · in the app: 0904c on `main`
 **Area:** new `core/rail_drive.py`, `blender/rail_drive.py`, a step kind in `steps/`, rows in 4 Motion > Drive along a path. By `tasks/0846/CORE-API.md` and `APP-API.md`; the drive's own code changes only by additions
 
 1. **Every bogie stands on the rails by itself:** place, direction, slope and lean from the track at that metre; the body lies on its bogies, wheels turn by their way, the train bends in a curve and over a turnout as the real one does. Forward, backward, through turnouts.
