@@ -11,7 +11,7 @@ from ..kit import Door
 from ..machine_frame import Mount, Place
 from . import _lift as L
 from ._lift import FLAT, FRONT, SIDE, TOP, K, bolt, both, cast, circle, cross, drawn, ext, faired, few, grown, laid, less, m3, meet, pane_in, rbox, rect, rounded, sheet, shell, slab, soft, tube, turned, unit   # noqa: F401
-from .truck_small import spare, ASKS, beside_tyre, hoodline, lines
+from .truck_small import ASKS, beside_tyre, hoodline, lines, spare, thin
 from .truck_small_hidden import box, lighter, revolve
 
 LEAN = .062                                                    # the sides lean in by this per metre
@@ -169,7 +169,11 @@ def doors(m, v, q, b):
     zb = q.zg + .075                                                                     # a bar across, above it the panes slide
     clip = lambda a, b_: max(round_(glass ^ cross(rect(-9, a, 9, b_, 0, 1)), .028).to_polygons(), key=lambda p: abs(cross(p).area()))              # noqa: E731
     up, low = clip(zb + .024, 9), clip(-1, zb - .024)
-    door = [sheet("CAB DOOR", "blackpaint", flat(q, c - cross(up) - cross(low)), FLAT, -.040, -.004, .009, seg=3 if m.close else 1).moved(F, at)]
+    frame_ = flat(q, c - cross(up) - cross(low))
+    if m.light:                                                                          # a plate loses its openings there
+        door = [K.solid("CAB DOOR", "blackpaint", K.prism(frame_.simplify(.012), FLAT, -.040, -.004), 40).moved(F, at)]
+    else:
+        door = [sheet("CAB DOOR", "blackpaint", frame_ if m.close else frame_.simplify(.0025), FLAT, -.040, -.004, .009, seg=3 if m.close else 1).moved(F, at)]
     door += pane_in("DOOR PANE", side_plane(q, up), side_view(q, -.006), rubber=.012, deep=.020) + pane_in("DOOR PANE", side_plane(q, low), side_view(q, -.006), rubber=.012, deep=.020)
     V = side_view(q)
     z_of = lambda z: z - base(q)[1]                                                      # noqa: E731
@@ -293,8 +297,10 @@ def grips(m, q, b):
     m.two(tube("GRIP", "rubber", K.bent([p(z0, -.004), p(z0 + .015, .042), p(z1 - .015, .042), p(z1, -.004)], .03), .0115, 12))
 
 
-MOST = (45000, 11200, 900)
+MOST = (45000, 11200, 1300)
 SMALL = ("WORK LAMP", "WORK LAMP CUP", "WORK LAMP BOW", "PEDAL RIB", "BOLT", "MIRROR RIM", "SEAT BELLOWS", "GRIP", "LEVER BOOT", "GUARD FOOT", "FRONT INDICATOR", "DOOR SEAL", "PEDAL", "DOOR HANDLE", "DOOR HANDLE LEVER", "LAMP ARM", "MIRROR ARM", "SWITCH", "LEVER", "WIPER FOOT", "WORK LAMP RIB")
+
+RUBBER = tuple(a + b for a in ("DOOR PANE", "QUARTER PANE", "WINDSCREEN", "REAR WINDOW", "ROOF") for b in (" SEAL", " PRINT"))
 
 
 @drawn("cab", limits=MOST)
@@ -322,8 +328,12 @@ def cab(m, v):
     mirrors(m, q)
     m.box(xr, q.xa - .15, w, q.d + .1, q.top - .1)
     spare(m, SMALL, .26)
-    spare(m, ("DOOR PANE SEAL", "QUARTER PANE SEAL", "WINDSCREEN SEAL", "REAR WINDOW SEAL", "DOOR PANE PRINT", "QUARTER PANE PRINT", "DOOR HINGE"), .55 if m.close else .8)
-    spare(m, ("CAB DOOR", "GUARD", "GUARD BEAM", "STEERING WHEEL", "COLUMN", "DASH"), .74 if m.close else .9)
+    thin(m, RUBBER, .55, .45)
+    thin(m, ("DOOR HINGE", "WORK LAMP", "WORK LAMP CUP", "DOOR SEAL", "GUARD FOOT", "MIRROR GLASS", "MIRROR RIM", "SEAT BELLOWS"), .75, .45)
+    thin(m, ("CAB DOOR",), .74, .75)
+    thin(m, ("GUARD", "GUARD BEAM", "STEERING WHEEL", "COLUMN", "DASH"), .74, .52)
+    if m.near and not m.close:
+        thin(m, ("SEAT CUSHION", "SEAT BACK", "SEAT SHELL", "MIRROR", "MIRROR FOOT", "GUARD POST", "GUARD BAR", "GUARD FOOT", "ARMREST", "ARMREST PAD", "PANE BAR", "SCREEN HOUSING"), 1, .5)
     lighter(m, under(q))
     boxes(m, q, xf, xr, w)
 

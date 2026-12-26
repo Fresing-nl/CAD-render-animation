@@ -15,7 +15,7 @@ from .lift_mast import Way, height, stand, tall
 from .runs import four
 from .truck_small import axles, mast_scale, mast_wide, tilt_rams
 from .truck_small_hidden import box, light_wheel, lighter, revolve
-from .truck_small_lift import ASKED, MOVES, joined_up, rim_of
+from .truck_small_lift import ASKED, MOVES, joined_up, plain_tread, rim_of
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "lifts", "seat", "clear", "face", "arm_wide")
 
@@ -53,7 +53,7 @@ def weight_skin(q):
     return plan, side
 
 
-MOST, WHEEL = (68000, 16000, 850), (11600, 1500, 110)                    # triangles: the casting, the hood and a floor of chequer plate; tyres with blocks
+MOST, WHEEL = (68000, 16000, 850), (11600, 2100, 110)                    # triangles: the casting, the hood and a floor of chequer plate; tyres with blocks
 
 
 @drawn("body", limits=MOST)
@@ -349,9 +349,9 @@ def wheel(m, v):
         return
     n = 22 if R > .28 else 18
     bl = BLOCK + [[(u + .5, -y) for u, y in o[::-1]] for o in BLOCK]
-    m.add(K.tyre(R, W, rim, [(o, 0) for o in bl], n, .013, crown=.075, bulge=.03, n=48 if m.close else None))
+    m.add(K.tyre(R, W, rim, [(o, 0) for o in bl], n, .013, crown=.075, bulge=.03, n=44 if m.close else 28))
     face = b * (.50 if f else .34)
-    N = 44 if m.close else 24
+    N = 40 if m.close else 16
     X = lambda P: [(r * k, y) for r, y in P]                                                       # noqa: E731
     mat = "white"
     m.add(turned("RIM", mat, X([(.140, face - .010), (.166, face + .006), (.186, face + .008), (.190, b * .76), (.206, b * .85), (.213, b * .85), (.213, b * .80), (.202, b * .74), (.196, b * .70), (.194, -b * .8), (.170, -b * .8), (.170, face - .03), (.140, face - .022)]), N, 12))
@@ -362,6 +362,7 @@ def wheel(m, v):
     nut = lambda s: revolve("WHEEL NUT", "zinc", [(0, .016 * s), (.011 * s, .016 * s), (.014 * s, .012 * s), (.014 * s, 0)], 6, "y", 20)                  # noqa: E731
     m.add(K.around([nut(e).moved(t=(.098 * k, face - .014, 0))], 5), few(K.around([nut(.66 * e).moved(t=(.168 * k, face + .011, 0))], 10, .1)), few(K.around([revolve("RIM HOLE", "dark", [(0, .0006), (.013 * k, .0006), (.013 * k, 0)], 16).moved(t=(.132 * k, face - .0038, 0))], 5, .3)))
     lighter(m, least=60)
+    plain_tread(m)
 
 
 def way(v) -> Way:

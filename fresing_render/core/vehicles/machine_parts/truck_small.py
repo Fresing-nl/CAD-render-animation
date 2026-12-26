@@ -238,7 +238,7 @@ def lamp_at(v, h):
 
 
 # --------------------------------------------------------------------------------------------- the body
-MOST, FLANKS = (50000, 12300, 850), (21000, 3700, 350)                  # triangles: a large smooth casting and covers
+MOST, FLANKS = (50000, 11600, 850), (21000, 3700, 350)                  # triangles: a large smooth casting and covers
 
 
 def spare(m, names, share=.6):
@@ -248,6 +248,12 @@ def spare(m, names, share=.6):
     some = [p for p in m.parts if p.name in names]
     new = iter(K.fewer(some, int(K.triangles(some) * share), 24))
     m.parts[:] = [next(new) if p.name in names else p for p in m.parts]
+
+
+def thin(m, names, close, near):
+    """Every one of these pieces with this share of its triangles, rubber and prints too (``spare`` leaves them out)."""
+    if not m.light:
+        m.parts[:] = [K.thinned(p, close if m.close else near) if p.name in names and len(p.T) > 40 else p for p in m.parts]
 
 
 @drawn("body", limits=MOST)
@@ -288,7 +294,7 @@ def weight(m, v, q, h, a):
         lw, lh = (.036, .098) if q.e else (.044 * q.k ** .5, .076 * q.k ** .5)
         w = less(w, ext(rect(-lw - .0045, -lh - .0045, lw + .0045, lh + .0045, .016, 5), FLAT, -.020, .2, .008).at(at, F).both(), .006)
         w, signs = tail_of(m, v, q, h, w)
-        m.add(cast("COUNTERWEIGHT", "body", w, .0125 * max(q.k, 1) if m.close else .0085, tol=2.0 if m.close else 2.4, even=1.2 if m.close else 1))
+        m.add(cast("COUNTERWEIGHT", "body", w, (.0125 if q.e else .014) if m.close else .0085, tol=2.0 if m.close else 2.4, even=1.2 if m.close else 1))
         signs()
         lamps(m, v, q, F, at, lw, lh)
     top_cover(m, v, q, h)

@@ -41,7 +41,7 @@ def plan_of(sizes, e):
         xg = max(rear + (.30 if e else .36), xs - .66)
         bottle = ((rear + xg) / 2 - .015, 0.0, zt - .025)
         half = W / 2 - .008
-        mounts = {"hood": Mount(((rear + xg) / 2, 0.0, zt - .02), (0, 0, 1), W * .28), "side_l": Mount((xs - .10, half - .01, .72 * deck), (0, 1, 0), .16)}
+        mounts = {"hood": Mount(((rear + xg) / 2, 0.0, zt - (.040 if e else .02)), (0, 0, 1), W * (.23 if e else .28)), "side_l": Mount((xs - .10, half - .01, .72 * deck), (0, 1, 0), .16)}
         solids = [(rear, .10, half, under, deck, False), (xg, -.25, half - .05, deck, g.top, False)]
         if g.drive == "truck_gas":
             solids.append((bottle[0] - .16, bottle[0] + .16, .40, zt, zt + .35, False))

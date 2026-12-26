@@ -25,7 +25,13 @@ def rim_of(v) -> float:
     return v.tyre_r * (.50 if v.tyre_r < .26 else .56)
 
 
-WHEEL = (4900, 1150, 110)                                                # triangles
+WHEEL = (5450, 1480, 110)                                                # triangles
+
+
+def plain_tread(m):
+    """From some way off the tread and the tyre are the cheap ones, so that rim, hub and nuts stay as they are."""
+    if not m.close:
+        m.parts[:] = [K.thinned(p, .40 if p.name == "TYRE BLOCK" else .36) if p.name in ("TYRE", "TYRE BLOCK") else p for p in m.parts]
 
 
 @drawn("wheel", limits=WHEEL)
@@ -39,25 +45,26 @@ def wheel(m, v):
     lug = AIR if air else LUG
     other = [(u + .5, -y) for u, y in lug[::-1]]
     n = 26 if air else 21 if R > .26 else 17
-    m.add(K.tyre(R, W, rim, [(lug, 0), (other, 0)], n, (.016 if air else .021) * (R / .366) ** .5, crown=.060, bulge=.035 if air else 0, n=48 if m.close else 32))
+    m.add(K.tyre(R, W, rim, [(lug, 0), (other, 0)], n, (.016 if air else .021) * (R / .366) ** .5, crown=.060, bulge=.035 if air else 0, n=40 if m.close else 28))
     b, k = W / 2, rim / .205
     f = v.driven
     face = b * (.56 if f else .38)
     mat = "rim"
     X = lambda P: [(r * k, y) for r, y in P]                                                       # noqa: E731
-    m.add(turned("RIM", mat, X([(.150, face - .012), (.176, face + .004), (.186, face + .012), (.190, b * .77), (.204, b * .84), (.212, b * .86), (.2135, b * .83), (.206, b * .77), (.196, b * .72), (.194, -b * .8), (.170, -b * .8), (.170, face - .03), (.150, face - .024)]), 36 if m.close else 24)) if m.near else None
+    m.add(turned("RIM", mat, X([(.150, face - .012), (.176, face + .004), (.186, face + .012), (.190, b * .77), (.204, b * .84), (.212, b * .86), (.2135, b * .83), (.206, b * .77), (.196, b * .72), (.194, -b * .8), (.170, -b * .8), (.170, face - .03), (.150, face - .024)]), 34 if m.close else 16)) if m.near else None
     hub = (.128 if f else .112)
-    m.add(turned("DISC", mat, X([(0, face - .010), (hub, face - .010), (hub + .010, face - .006), (.150, face - .006), (.156, face - .012), (.156, face - .03), (0, face - .03)]), 36 if m.close else 24, 15))
+    m.add(turned("DISC", mat, X([(0, face - .010), (hub, face - .010), (hub + .010, face - .006), (.150, face - .006), (.156, face - .012), (.156, face - .03), (0, face - .03)]), 34 if m.close else 16, 15))
     if f:
-        m.add(turned("HUB", "castiron", X([(0, face + .034), (.040, face + .034), (.052, face + .028), (.060, face + .012), (hub - .012, face + .004), (hub, face - .004), (hub, face - .02), (0, face - .02)]), 40), turned("HUB CAP", "zinc", X([(0, face + .038), (.012, face + .038), (.016, face + .035), (.016, face + .02), (0, face + .02)]), 20))
+        m.add(turned("HUB", "castiron", X([(0, face + .034), (.040, face + .034), (.052, face + .028), (.060, face + .012), (hub - .012, face + .004), (hub, face - .004), (hub, face - .02), (0, face - .02)]), 30 if m.close else 12), turned("HUB CAP", "zinc", X([(0, face + .038), (.012, face + .038), (.016, face + .035), (.016, face + .02), (0, face + .02)]), 20))
     else:
-        m.add(turned("HUB", "castiron", X([(0, face + .050), (.034, face + .050), (.044, face + .044), (.050, face + .018), (.062, face + .010), (hub, face - .002), (hub, face - .02), (0, face - .02)]), 28))
+        m.add(turned("HUB", "castiron", X([(0, face + .050), (.034, face + .050), (.044, face + .044), (.050, face + .018), (.062, face + .010), (hub, face - .002), (hub, face - .02), (0, face - .02)]), 30 if m.close else 12))
     e = max(.72, k)
-    nut = [revolve("WHEEL NUT", "zinc", [(.0, .024 * e), (.0075 * e, .024 * e), (.0085 * e, .022 * e), (.0085 * e, .016 * e), (.0145 * e, .015 * e), (.0165 * e, .012 * e), (.0165 * e, 0)], 6, "y", 20), revolve("WHEEL NUT", "zinc", [(0, .004), (.021 * e, .003), (.022 * e, 0)], 10)] if m.close else [revolve("WHEEL NUT", "zinc", [(.0, .018 * e), (.0165 * e, .018 * e), (.0165 * e, 0)], 6, "y", 20)]
+    nut = [revolve("WHEEL NUT", "zinc", [(.0, .024 * e), (.0075 * e, .024 * e), (.0085 * e, .022 * e), (.0085 * e, .015 * e), (.0150 * e, .014 * e), (.0165 * e, 0)], 6, "y", 20), revolve("WHEEL NUT", "zinc", [(0, .004), (.021 * e, .003), (.022 * e, 0)], 10)] if m.close else [revolve("WHEEL NUT", "zinc", [(.0, .018 * e), (.0165 * e, .018 * e), (.0165 * e, 0)], 6, "y", 20)]
     c = (.106 if f else .090) * k
     m.add(K.around([p.moved(t=(c, face - .006, 0)) for p in nut], (10 if R > .32 else 6) if f else 5))
-    m.add(few(K.around([revolve("RIM HOLE", "dark", [(0, .0006), (.010 * k, .0006), (.010 * k, 0)], 14).moved(t=(.138 * k, face - .0058, 0))], 5, .3)), few([tube("VALVE", "seal", [(.164 * k, face - .004, .02 * k), (.168 * k, face + .016, .02 * k)], .0045, 8)]))
+    m.add(few(K.around([revolve("RIM HOLE", "dark", [(0, .0006), (.010 * k, .0006), (.010 * k, 0)], 10).moved(t=(.138 * k, face - .0058, 0))], 5, .3)), few([tube("VALVE", "seal", [(.164 * k, face - .004, .02 * k), (.168 * k, face + .016, .02 * k)], .0045, 8)]))
     lighter(m, least=60)
+    plain_tread(m)
 
 
 # --------------------------------------------------------------------------------------------- the mast
