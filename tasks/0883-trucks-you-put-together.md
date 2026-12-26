@@ -292,6 +292,70 @@ The same way, points 1 – 7 of b, with `CAB-WAY.md`.
 
 Type 6: flat screens, often in two halves with a middle bar, and its body is much narrower than its wings.
 
+## Report 0883d (26 Dec 2026): the electric cab, the old one with a bonnet
+
+**Page:** `tasks/0883_page/d/index.html` (his copy: https://claude.ai/artifact/CvRJYnZ3Si2Jm57WxBHwXq): both cabs from every side, close by, grey, striped sky, dusk, six whole trucks, every size and every part one can choose with its name from the app, from 25 to 150 m, cut through, measured. It asks for no OK (his OK of 25 Dec counts).
+
+**What there is**
+
+| | Electric (type 5) | Old, with a bonnet (type 6) |
+| --- | --- | --- |
+| Sizes | day, sleeper, high roof, low entry | day, sleeper; bonnet long or short |
+| Opens | doors, front hatch; tilts | doors, bonnet with the engine under it; does not tilt |
+| Can be changed | bumper, lower grille, headlamps, front hatch, upper grille, sun visor, mirrors, steps, wheel arch edges, side markers | bumper, headlamps, grille, sun visor, mirrors, steps, side markers |
+| Own new kinds | bumper 3, headlamps 2, upper grille 3, lower grille 1, visor 2, mirrors 1, wheel arch 1 | bumper 2, headlamps 2, grille 2, visor 1, mirrors 1 |
+
+**Measured** (`tools/cab_measure.py`, sources in `REF-cabs.md`): every size within 30 mm of the real one, but one. The old cab's headlamps stand 58 mm lower on purpose: the app keeps every dipped lamp under the 1.20 m of UN R48, and the real one is older than that rule (the test names it).
+The electric cab was read off Volvo's drawings (± 10 mm). **For the old one no maker's drawing was found:** its sizes come from two photographs brought together (± 30 – 100 mm). How long its sleeper is and how short the short bonnet is, is our own choice.
+
+**Triangles and outline** (`tools/cab_outline.py`, against Normal)
+
+| | Close-up | Normal | Traffic (outline off by) | Further away (outline off by) |
+| --- | --- | --- | --- | --- |
+| Asked | 120,000 | 25,000 | 6,500 (10 mm) | 900 (27 mm) |
+| Electric, day | 79,751 | 24,763 | 6,425 (at worst 30 mm) | 883 (108 mm) |
+| Electric, sleeper | 87,491 | 24,578 | 6,499 (30) | 883 (108) |
+| Electric, high roof | 88,993 | 24,665 | 6,225 (30) | 874 (67) |
+| Electric, low entry | 85,672 | 24,968 | 6,450 (42) | 828 (69) |
+| Old, day | 109,018 | 24,811 | 6,447 (30) | 843 (90) |
+| Old, sleeper | 110,527 | 24,566 | 6,264 (30) | 885 (90) |
+
+As in 0883b the two distances asked (10 and 27 mm) are not reached; what is off is mirror arms, wipers and steps.
+
+**Smooth surfaces** (`smooth_check.py` of 0891b, Close-up): electric 287 places, old 118; the two cabs he said OK to have 326 and 298 with the same tool. Nearly all are the rounded edges of a cut, as there. A crease in the electric windscreen and ripples in the old bonnet's side were found by eye and are gone.
+
+**The independent look** (a subagent that did not build them, about 60 pictures and rays into the shape; its 15 points):
+
+| # | Found | Now |
+| --- | --- | --- |
+| 1 | Open door: a black wall behind it | one looks in (`cab_kit.doorway`, both cabs) |
+| 2 | Electric: open slot beside the lamp corner | closed: the corner runs on round the cab |
+| 3 | Black splinters at the door's corner | gone (a seal and a shield stood through the skin) |
+| 4 | Open door is a bare board inside | arm rest, pull, pocket, speaker; the split end of the chrome strip is whole |
+| 5 | Board with the trailer's plugs floats when the cab tilts | stands on a hoop on the frame |
+| 6 | No face of its own at night | the long line in the lamp is the position lamp. The line under the screen stays unlit: it is higher than the law allows for one |
+| 6 | Dusk pictures had their lamps off | mended in `cab_sheet.py` (0883b's dusk pictures had it too) |
+| 7 | Old: a toy engine | six cylinders with pump, pipes, exhaust, filter, tank and hose (four with the short bonnet) |
+| 8 | Old: a hole between nose, wings and bumper | a panel closes it, the bumper's ends are closed |
+| 9 | Electric: the arch edge ends blunt; wavy on the low entry | runs down to the arch's foot; stands clear of the skin; the amber lamp moved |
+| 10 | Lamp cut-out runs into a joint; low entry: light bar across a lens | both have room |
+| 11 | From far away the wheels show twelve corners | **not mine:** 0883e's wheels (0883b said it too) |
+| 12 | Electric: a dead white face | dark upper grille, covers over the tow eyes, the brakes' sensor |
+| 13 | Old: the way in stands loose | one pressed panel from the wing to under the door |
+| 14 | Old: modern parts | chrome mirrors, painted roof lid, bright wiper arms, the plate on the bumper. The blue strip on the plate is the frame's |
+| 15 | Facets at the old wing's edge | twice as many points. The coiled hoses behind the cab are 0883e's |
+
+**For the others**
+- **0883b, 0903b:** the same black wall stands behind the open doors of the round nose and the site cab; one line in each after `c.inside(…)` mends it: `doorway(c, s, x, arm, pocket)`.
+- **0903b:** `tests/test_slots.py` and `tests/test_slots_random.py` spoke of `truck_long_round` and `truck_site`, which have no slots on this branch; they now use these two cabs. Whoever lands second keeps both. My parts are `nose_…` and `old_…` in `closed_nose.py`, `bonnet_front.py`, drawn with `_front.py`; I changed `_plain.py` a little (steel bumpers as a channel).
+- **0903a:** `slots.py`: a slice keeps what the type says about its thinning (`made=`), else Traffic was thinned twice.
+- **0883e, day cabs:** a cab that ends over the wheel has its springs behind its back wall, so the plugs' board stands about 30 cm behind it.
+- `truck_kit.py` stays: 0883c's two old cabs and `chassis/_kit.py` still use it. **0883c is the last.**
+
+**Tests:** `test_vehicle_cabs*.py` measure, open, tilt, steer and thin both cabs in every size (the low entry has its own table), `test_slots*.py` put their parts on. **Runs:** @RUNS@
+
+**Model · effort:** Opus · High, right for this.
+
 # 0883e – Chassis, axles, wheels
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note
