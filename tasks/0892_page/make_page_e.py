@@ -1,4 +1,4 @@
-"""Task 0892e: writes e/index.html – pictures in e/img/<type>_<shot>.jpg, sizes from e/measured_*.json, triangles and the independent look from e/numbers.json.
+"""Task 0892e: writes e/index.html – pictures in e/img/<type>_<shot>.jpg, sizes from e/measured_*.json, triangles from e/triangles_*.json (count_offshore.py), the independent look from e/review.html.
 
     ~/venv/bin/python tasks/0892_page/make_page_e.py"""
 import html
@@ -33,7 +33,8 @@ def ship(k, s, m, n):
 
 
 def main():
-    n = json.load(open(os.path.join(B, "numbers.json")))
+    look = os.path.join(B, "review.html")
+    n = {"triangles": {f[10:-5]: json.load(open(os.path.join(B, f))) for f in sorted(os.listdir(B)) if f.startswith("triangles_")}, "review": open(look).read() if os.path.exists(look) else ""}
     m = [r for f in sorted(os.listdir(B)) if f.startswith("measured_") for r in json.load(open(os.path.join(B, f)))]
     top = "".join(f'<li><a href="#d{k}">{k} · {e(s["title"])}</a></li>' for k, s in enumerate(SHIPS, 1))
     body = (f'<section><p>Tick a ship when she is good enough. Below each one you can write what still gives her away. Then press "Copy my picks" and paste the line in the chat.</p><ul>{top}</ul></section>'

@@ -250,8 +250,8 @@
  },
  {
   "id": "coaster_low",
-  "title": "Coaster, low",
-  "says": "",
+  "title": "Coaster, low, with a bridge that goes up",
+  "says": "89 m; from 76 to 102 m. Low enough to pass under bridges on a river: her bridge goes up and down, both masts lie down. Hatch covers that lift off with the gantry on her rails; coils, bags, grain or timber in the hold.",
   "pictures": [
    [
     "bow",
@@ -270,8 +270,28 @@
     "From above"
    ],
    [
+    "house",
+    "House, bridge down"
+   ],
+   [
+    "lift",
+    "Bridge up"
+   ],
+   [
     "work",
-    "At work"
+    "At work: one hatch open, timber in the hold"
+   ],
+   [
+    "masts",
+    "Both masts down, for a low bridge"
+   ],
+   [
+    "poop",
+    "After deck"
+   ],
+   [
+    "dusk",
+    "At dusk"
    ],
    [
     "grey",
@@ -295,8 +315,8 @@
  },
  {
   "id": "coaster_box",
-  "title": "Coaster, box holds",
-  "says": "",
+  "title": "Coaster, high house aft",
+  "says": "90 m; from 78 to 102 m. The usual North Sea coaster, with the same hatches, gantry and cargo.",
   "pictures": [
    [
     "bow",
@@ -315,8 +335,20 @@
     "From above"
    ],
    [
+    "house",
+    "House"
+   ],
+   [
+    "poop",
+    "After deck"
+   ],
+   [
+    "foredeck",
+    "Fore deck"
+   ],
+   [
     "work",
-    "At work"
+    "At work: two hatches open, steel coils"
    ],
    [
     "grey",
@@ -340,8 +372,8 @@
  },
  {
   "id": "coaster_wide",
-  "title": "Coaster, wide",
-  "says": "",
+  "title": "Coaster, wide and modern, upright bow",
+  "says": "87 m; from 84 to 112 m. A lifeboat that slides off the stern.",
   "pictures": [
    [
     "bow",
@@ -360,8 +392,20 @@
     "From above"
    ],
    [
+    "house",
+    "House"
+   ],
+   [
+    "poop",
+    "After deck with the lifeboat"
+   ],
+   [
+    "foredeck",
+    "Fore deck"
+   ],
+   [
     "work",
-    "At work"
+    "At work: two hatches open, grain"
    ],
    [
     "grey",
