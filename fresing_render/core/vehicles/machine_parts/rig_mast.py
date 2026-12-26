@@ -63,7 +63,7 @@ def bent(P, n) -> list:
     return np.stack([np.interp(at, np.arange(len(F)), F[:, k]) for k in range(3)], 1).tolist()
 
 
-def long_hose(i, name, on, a, da, b, db, r, slack=1.05, n=25, tied=False) -> Line:
+def long_hose(i, name, on, a, da, b, db, r, slack=1.05, n=20, tied=False) -> Line:
     """``machine_arm.hose`` for one of several metres: laid through more points, or its bends had corners. ``tied`` = it hangs along the
     mast however that lies, as it is strapped to it before the mast goes down."""
     q = hose(i, name, on, a, da, b, db, r, slack)
@@ -119,7 +119,7 @@ def mast_rig(v, base, lean, side, sections, look="box", load=None, aux=True, win
                 pts = rope_way((D[0] - .01, D[1], D[2] + R), wheels, p(ROPE_X + RIM + .05, y, zh + RIM))[:-1]
                 pts += [tuple(q) for q in jib_way(p, s, zh)]
             return pts[1:]
-        lines.append(Line(("main_rope", "auxiliary_rope")[i], ("Main rope", "Auxiliary rope")[i], "mast", path, "rope", {"r": round(d[i], 4)}, False))
+        lines.append(Line(("main_rope", "auxiliary_rope")[i], ("Main rope", "Auxiliary rope")[i], "mast", path, "rig_rope", {"r": round(d[i], 4)}, False))
     puts.append(Put("mast_head", {"r": round(s, 3), "sizes": (round(out - BACK, 3), round(zh - sections[-1], 3), 1 if aux else 0)}, "mast", p(BACK, 0, sections[-1]), "arm"))
     for x, y, r in ((gx, -.10, gr), (gx, .10, gr)):
         puts.append(Put("rope_wheel", {"r": round(r * s / 1.0, 3), "wide": round(.07 * s, 3)}, "mast", p(x, y, gz), "arm"))
@@ -261,9 +261,9 @@ def beside(b, D, H, L, s, part, off=.0) -> None:
     x, y = .22 * s, H + off
     for d in BOTH:
         b.add(tube("LADDER", "blackpaint", [(x + d * .15 * s, y + .105 * s, .06), (x + d * .15 * s, y + .105 * s, L - .06)], .014 * s ** .5, pick(8, 4, 3)))
-    k = max(2, round(L / (.29 if K.close() else .58)))
+    k = max(2, round(L / (.30 if K.close() else .60)))
     for z in np.linspace(.15, L - .15, k):
-        b.add(tube("LADDER", "blackpaint", [(x - .15 * s, y + .105 * s, z), (x + .15 * s, y + .105 * s, z)], .010, pick(6, 3, 3), caps=False))
+        b.add(tube("LADDER", "blackpaint", [(x - .15 * s, y + .105 * s, z), (x + .15 * s, y + .105 * s, z)], .010, pick(5, 3, 3), caps=False))
     for z in np.linspace(.35, L - .35, max(2, round(L / 2.4))):
         for d in BOTH:
             b.add(rbox("LADDER", "blackpaint", (.022, .115 * s, .030), (x + d * .15 * s, y + .055 * s, z), 0, 0))
@@ -291,6 +291,13 @@ def flange(b, D, H, z, s, mat="body") -> None:
 
 
 @drawn
+def rope(v):
+    """A steel rope; from far away only seven of its points."""
+    P = v.points
+    return Model([tube("ROPE", "steel", P if v.near else [P[int(i)] for i in np.linspace(0, len(P) - 1, min(len(P), 7)).round()], v.r, pick(8, 5, 3))])
+
+
+@drawn
 def box_mast(v):
     """A section of a welded box mast, its lower rear edge at 0, ``long`` up; ``sizes`` = (deep, half wide, scale); ``part`` 0 = the foot, 2 = the top."""
     (D, H, s), L = v.sizes, v.long
@@ -304,12 +311,12 @@ def box_mast(v):
         z0 = (L - (k - 1) * step) / 2
         for i in range(k):                                            # openings in its sides: lighter, and one gets at the pipes
             z = z0 + i * step
-            M = M - prism(cross(rounded([(D * .36, z - .30 * s), (D * .80, z - .30 * s), (D * .80, z + .30 * s), (D * .36, z + .30 * s)], .15 * s, pick(7, 1, 1))), SIDE, -H - 1, H + 1)
+            M = M - prism(cross(rounded([(D * .36, z - .30 * s), (D * .80, z - .30 * s), (D * .80, z + .30 * s), (D * .36, z + .30 * s)], min(.15 * s, .119), pick(6, 1, 1))), SIDE, -H - 1, H + 1)
         b.add(solid("MAST BOX", "body", M, 32))
         for i in range(k) if K.close() else ():                       # each with its rim welded in
             z = z0 + i * step
             for e in BOTH:
-                q = rounded([(D * .36, z - .30 * s), (D * .80, z - .30 * s), (D * .80, z + .30 * s), (D * .36, z + .30 * s)], .15 * s, 5)
+                q = rounded([(D * .36, z - .30 * s), (D * .80, z - .30 * s), (D * .80, z + .30 * s), (D * .36, z + .30 * s)], min(.15 * s, .119), 6)
                 b.add(solid("MAST BOX RIM", "body", prism(cross(K.grown(np.asarray(q), .014 * s)) - cross(K.grown(np.asarray(q), -.002)), SIDE, *sorted((e * (H - .02), e * (H + .008 * s)))), 40))
         for z in (.016 * s + .002, L - .016 * s - .002):
             flange(b, D, H, z, s)
@@ -445,5 +452,5 @@ def hook(v):
 GEO = ("n", "ring", "wheelbase")
 MODULES = (
     Shape("carrier_arms", "Carrier's arms", arms, asks=(*GEO, "part")), Shape("mast_carrier", "Mast's carrier", carrier, asks=GEO), Shape("mast_joint", "Mast's joint", joint, asks=("r",)),
-    Shape("mast_box", "Box mast", box_mast, asks=("long", "sizes", "part")), Shape("mast_lattice", "Lattice mast", lattice_mast, asks=("long", "sizes", "part")), Shape("mast_foot", "Mast's ears", foot, asks=("r",)),
+    Shape("rig_rope", "Rope", rope, asks=("points", "r")), Shape("mast_box", "Box mast", box_mast, asks=("long", "sizes", "part")), Shape("mast_lattice", "Lattice mast", lattice_mast, asks=("long", "sizes", "part")), Shape("mast_foot", "Mast's ears", foot, asks=("r",)),
     Shape("mast_head", "Mast's head", head, asks=("r", "sizes")), Shape("rig_hook", "Auxiliary hook", hook, asks=("r",)))

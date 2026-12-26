@@ -41,7 +41,7 @@ class Bench(Plain):
         self.out += flat(*q)
 
 
-def tread(name, mat, x0, x1, y0, y1, z, t=.008, step=.14) -> list:
+def tread(name, mat, x0, x1, y0, y1, z, t=.008, step=.17) -> list:
     """A walking plate, bars that keep one from slipping across it at Close-up (``site_shell.tread`` with a coarser pattern: these roofs are large)."""
     out = [rbox(name, mat, (x1 - x0, y1 - y0, t), ((x0 + x1) / 2, (y0 + y1) / 2, z - t / 2), 0, 0)]
     if K.close():
@@ -49,7 +49,7 @@ def tread(name, mat, x0, x1, y0, y1, z, t=.008, step=.14) -> list:
         for i in range(nx):
             for j in range(ny):
                 q = 1 if (i + j) % 2 else -1
-                p = rbox(name, mat, (.075, .010, .004), (0, 0, .0016), 0, 0)
+                p = rbox(name, mat, (.085, .011, .004), (0, 0, .0016), 0, 0)
                 p.T = p.T[(p.V[p.T][:, :, 2] > .001).any(1)]
                 out.append(p.moved(np.array([[c, -q * c, 0], [q * c, c, 0], [0, 0, 1.0]]), (x0 + (i + .5) * (x1 - x0) / nx, y0 + (j + .5) * (y1 - y0) / ny, z)))
     return out
@@ -315,7 +315,7 @@ def brackets(b, g, q) -> None:
 def drum(v):
     """A winch's drum along y with its rope wound on, its middle at 0; ``sizes`` = (bare radius, half width, rope)."""
     r, w, d = v.sizes
-    n = pick(48, 24, 8)
+    n = pick(40, 20, 8)
     R = r + 5.0 * d
     out = []
     for e in BOTH:
@@ -345,18 +345,19 @@ def weight(q):
         z1 = v.deck + .02 * s
         cut = (.42, .30) if q.fall else (.22, .16)
         o = [(x1, -W + .01), (x1, W - .01), (x0 + cut[1] * s, W - .01), (x0, W - cut[0] * s), (x0, -W + cut[0] * s), (x0 + cut[1] * s, -W + .01)]
-        rr = [.012, .012, .30 * s, .30 * s, .30 * s, .30 * s] if q.fall else [.012, .012, .05, .05, .05, .05]
+        rim = (.07 if q.fall else .035) * s                           # (no corner of the outline is sharper than the rim is round, or its rows fold)
+        rr = [rim + .008, rim + .008, *([.30 * s] * 4 if q.fall else [.06] * 4)]
         m = 2 if q.fall else 3                                        # cast slabs on each other
         Z = np.linspace(zf, z1, m + 1) if m > 2 else np.array([zf, zf + (z1 - zf) * .40, z1])
         for i, (a, c) in enumerate(zip(Z, Z[1:])):
-            b.add(X.pressed("COUNTERWEIGHT", "greypaint" if i == 0 and q.fall else "body", o, rr, TOP, a, c - .006, (.02 * s, (.07 if i == m - 1 else .02) * s), pick(9, 5, 1), pick(4, 3, 1)))
+            b.add(X.pressed("COUNTERWEIGHT", "greypaint" if i == 0 and q.fall else "body", o, rr, TOP, a, c - .006, (.02 * s, rim if i == m - 1 else .02 * s), pick(9, 5, 1), pick(4, 3, 1)))
         if X.near():
             for e in BOTH:                                            # lifting eyes, tail lamps, the bolts that hold it
                 b.add(tube("LIFTING EYE", "castiron", [((x0 + x1) / 2, e * W * .5 - .07 * s, z1 - .02), ((x0 + x1) / 2, e * W * .5 - .07 * s, z1 + .06 * s), ((x0 + x1) / 2, e * W * .5 + .07 * s, z1 + .06 * s), ((x0 + x1) / 2, e * W * .5 + .07 * s, z1 - .02)], .018 * s, pick(8, 5, 3)))
                 b.lamp("REAR LAMP", f"tail.{'L' if e > 0 else 'R'}", "tail", (.014, .15 * s, .07 * s), (x0 - .001, e * (W - (cut[0] + .28) * s), Z[1] + .16 * s), (-1, 0, 0), .006, "lens_red")
                 b.add(rbox("REAR LAMP CASE", "plastic", (.012, .19 * s, .11 * s), (x0 + .001, e * (W - (cut[0] + .28) * s), Z[1] + .16 * s), .004, 1))
             b.add(rbox("CAMERA", "plastic", (.06, .08, .06), (x0 + .02, 0, z1 + .02), .010, 2), *few(rbox("REFLECTOR", "reflex_amber", (.006, .30 * s, .05 * s), (x0 - .002, e * W * .42, Z[0] + .10 * s), 0, 0) for e in BOTH))
-        b.add(*letters(f"FR {v.lifts:.0f}", .30 * s, (x0 - .0008, 0, (Z[-2] + Z[-1]) / 2 + .02 * s), (-1, 0, 0)))
+        b.add(*letters(f"FR {v.lifts:.0f}", min(.30 * s, .62 * (Z[-1] - Z[-2])), (x0 - .0008, 0, (Z[-2] + Z[-1]) / 2 - (0 if q.fall else .01)), (-1, 0, 0)))
         b.boxes = [((x1 - x0, 2 * W, z1 - zf), ((x0 + x1) / 2, 0, (zf + z1) / 2))]
         return b.done()
     return make

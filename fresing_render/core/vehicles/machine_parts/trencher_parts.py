@@ -12,7 +12,7 @@ from ._kit import Body, Extra, Move, Node, Put, Ram, Rig, Shape
 from .dozer_parts import bow
 from .loader_bodies import lamp, rail
 from .rig_house import Bench, few, flat
-from .site_shell import grip, latch, letters, shell, tread
+from .site_shell import latch, letters, shell, tread
 from .site_tracks import PAVER, frames
 from .trencher_boom import FOOT
 
@@ -95,9 +95,8 @@ def body(q):
             for e in BOTH:
                 b.add(tread("WALKWAY", "blackpaint", x0 + .03, x1 - .05, *sorted((e * (v.room[1] / 2 + .01), e * (W - .07))), zf - .014))
                 b.add(rbox("PLATFORM POST", "chassis", (.05, .05, zf - .06 - zt), (x0 + .06, e * (W - .16), (zf - .06 + zt) / 2), 0, 0), rbox("PLATFORM POST", "chassis", (.05, .05, zf - .06 - zt), (x1 - .10, e * (W - .16), (zf - .06 + zt) / 2), 0, 0))
-                xs = (x0 + x1) / 2 + .10                              # a step hung outside over the track
-                b.add(grip((x1 - .06, e * (W - .10), zf - .03), (x1 - .06, e * (W - .10), zf + .62), (1, 0, 0), .014, .0001 + .06))
-                b.add(rbox("STEP EDGE", "signal", (x1 - x0 - .06, .012, .05), (xs - .10, e * (W - .058), zf - .046), 0, 0))
+                b.add(*rail([(x1 + a, e * (W - .11), zf + .21 + c) for a, c in ((.06, 0), (.06, .46), (.34, .46), (.34, 0))], .014, .06, "blackpaint"))
+                b.add(rbox("STEP EDGE", "signal", (x1 - x0 - .06, .012, .05), ((x0 + x1) / 2, e * (W - .058), zf - .046), 0, 0))
         # ---- a rail behind the driver, two lamps that look at the ditch
         b.add(*rail([(x0 + .02, .50, zf - .03), (x0 - .10, .50, zf + .10), (x0 - .10, .50, zf + .62), (x0 - .10, -.50, zf + .62), (x0 - .10, -.50, zf + .10), (x0 + .02, -.50, zf - .03)], .018, .07, "signal"))
         if near:
