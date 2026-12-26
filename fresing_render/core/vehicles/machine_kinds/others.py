@@ -1,0 +1,62 @@
+"""One plain machine for each other way of moving (task 0891a): a digger, a scissor lift, a crawler with a boom on ropes.
+
+They prove the frame; 0891d and g make the real ones in files of their own and take these over (0891f: ``wheel_loader.py`` …). Sizes: ``tasks/0891/REF-machines.md`` d and f.
+"""
+from __future__ import annotations
+
+from ..machine_frame import Klass, Machine, Mount, Plan
+
+
+def d(wheelbase, width, top, rear, r, shoe, boom, floor, pin):
+    return {"wheelbase": wheelbase, "width": width, "top": top, "rear": rear, "r1": r, "w1": shoe, "boom": boom, "floor": floor, "pin": pin}
+
+
+DIGGERS = (Klass("8", "8 t", 8.0, d(2.20, 2.30, 2.60, -2.75, .33, .45, 3.7, .88, 1.38), 2), Klass("22", "22 t", 22.0, d(3.65, 2.99, 2.96, -4.65, .46, .60, 5.7, 1.10, 1.75), 4), Klass("50", "50 t", 50.0, d(4.40, 3.35, 3.40, -5.75, .56, .60, 7.0, 1.40, 2.15), 1))
+
+
+def digger(g) -> Plan:
+    wb, W, r = g.wheelbase, g.width, g.r1
+    ring = (-wb / 2, 0.0, g.floor)
+    k = g.boom / 5.7
+    floor = g.floor + .12
+    hw = .44 * k * (1 if g.arm == "digger" else 1.4)
+    room = (min(1.75, 1.45 * max(k, .85)), min(1.0, W * .48 - .20 * hw))
+    seat = (ring[0] + .50 * k + .32, W * .48 - room[1] / 2)
+    deck = g.floor + .55 + .55 * k
+    mounts = {"back": Mount((g.rear - .002, 0.0, g.floor + .5 * (deck - g.floor)), (-1, 0, 0), W * .22), "hood": Mount((g.rear + 1.0 * k, 0.0, deck - .004), (0, 0, 1), W * .28)}
+    xh = min(seat[0] - room[0] / 2 - .06, ring[0] + .16 * k - .78 * hw)
+    x0 = g.rear + .9
+    return Plan(g.rear, r, r * .9, floor, deck, seat, room, (ring[0] + .16 * k, seat[1] - room[1] / 2 - 1.14 * hw - .02, g.pin), hw, 0.0, ring=ring, mounts=mounts, flap=(x0, max(xh - .05, x0 + .3), W * .48, floor + .10, deck - .06), exhaust=(g.rear + 1.0 * k, -.30 * W, deck),
+                solids=((-wb - r, r, W / 2, 0.0, 2 * r, False), (g.rear, seat[0] + room[0] / 2, W / 2, g.floor, deck, True), (seat[0] - room[0] / 2, seat[0] + room[0] / 2, W / 2, floor, g.top, True)))
+
+
+def p(wheelbase, width, top, rear, r, tw, arms, lift):
+    return {"wheelbase": wheelbase, "width": width, "top": top, "rear": rear, "r1": r, "w1": tw, "r2": r, "w2": tw, "arms": arms, "lift": lift}
+
+
+SCISSORS = (Klass("6", "0.23 t, 5.6 m", .23, p(1.32, .81, .95, -1.58, .16, .12, 1.55, 5.6), 4), Klass("10", "0.25 t, 9.7 m", .25, p(1.85, 1.17, 1.05, -2.15, .19, .13, 2.10, 9.7), 2), Klass("12r", "0.45 t, 12 m, rough ground", .45, p(2.30, 1.80, 1.55, -2.85, .42, .28, 2.75, 12.0), 1))
+
+
+def scissor(g) -> Plan:
+    wb, W, r = g.wheelbase, g.width, g.r1
+    under = max(.07, .5 * r)
+    deck = 2 * r + .16
+    mid = -wb / 2
+    x0 = mid - g.arms / 2
+    return Plan(g.rear, -g.rear - wb, under, deck, deck, (mid, 0.0), (g.arms, W), (x0, 0.0, deck + .055), W - .10, x0 + g.arms, flap=(), mounts={"back": Mount((g.rear - .002, 0.0, deck * .6), (-1, 0, 0), W * .3)})
+
+
+MODULES = (
+    Machine("digger", "Digger on tracks", None, kind=("digger", "Digger"), sizes=DIGGERS, plan=digger, gives=("turns",), steers=("skid",),
+            has={"body": ("house",), "weight": ("block",), "drive": ("diesel", "electric"), "run": ("tracks",), "place": ("cabin", "canopy"), "arm": ("digger",), "coupler": ("", "hitch"), "tool": ("digging", "ditch", "sorting", "hammer", "auger", "compactor", "shears", "magnet", "grab_sort", "grab_timber", "grab_clam", "grab_peel", "")},
+            usual={"size": "22", "things": ("work_front", "mirror_l")}, colour="RAL 1003", about="Digs with a bucket on a boom and a stick; everything above the tracks turns.", starts={"digger_22t": ("Digger, 22 t", {})}),
+    Machine("rope_crawler", "Crawler with a boom on ropes", None, kind=("rope_crawler", "Crawler with a boom on ropes"), sizes=(Klass("50", "50 t", 50.0, {**d(4.40, 3.35, 3.40, -5.35, .56, .70, 18.0, 1.40, 2.05), "k": 1.0}),), plan=lambda g: digger(_like(g)), gives=("turns",), steers=("skid",),
+            has={"body": ("house",), "weight": ("block",), "drive": ("diesel",), "run": ("tracks",), "place": ("cabin",), "arm": ("lattice",)}, usual={"things": ("work_front",)}, colour="RAL 1007", about="A boom of lattice on ropes, for a grab or a hook.",
+            starts={"rope_50t": ("Crawler on ropes, 50 t", {})}),
+    Machine("scissor", "Scissor lift", None, kind=("scissor", "Scissor lift"), sizes=SCISSORS, plan=scissor, steers=("front",), tyres=("solid", "foam"),
+            has={"body": ("scissor",), "drive": ("electric", "diesel"), "run": ("four",), "arm": ("scissor",)}, usual={"size": "6", "things": ()}, colour="RAL 2004", about="A platform that goes straight up.", starts={"scissor_6m": ("Scissor lift, 5.6 m", {})}))
+
+
+def _like(g):
+    g.boom = 7.0
+    return g
