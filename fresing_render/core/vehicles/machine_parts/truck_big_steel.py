@@ -194,7 +194,7 @@ def tail_(m, v, flat):
     g = grown(grille, -.004)
     y0, y1, z0, z2 = .25, W * .47, zb, zl - .12
     m.two(slab("REAR GRILLE", "dark", g, FRONT, X + .086, X + .094, 0),
-          *(rbox("REAR GRILLE BAR", "blackpaint", (.024, .008, z2 - z0 - .01), (X + .072, y, (z0 + z2) / 2), 0) for y in np.arange(y0 + .03, y1 - .02, .055 if m.close else .09)),
+          *(rbox("REAR GRILLE BAR", "blackpaint", (.024, .008, z2 - z0 - .01), (X + .072, y, (z0 + z2) / 2), 0) for y in np.arange(y0 + .03, y1 - .02, .055 if m.close else .12)),
           *(rbox("REAR GRILLE BAR", "blackpaint", (.014, y1 - y0 - .01, .014), (X + .080, (y0 + y1) / 2, z), 0) for z in np.linspace(z0, z2, 5)[1:-1]))
     for s in L.BOTH:
         m.add(rbox("LAMP BACK", "blackpaint", (.05, .39, .145), (X + .100, s * W * .60, zl), .01, 1))

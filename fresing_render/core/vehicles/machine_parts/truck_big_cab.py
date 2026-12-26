@@ -15,7 +15,7 @@ from . import truck_big_skin as B
 from . import truck_small_hidden as H
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cross, ext, few, grown, m3, rbox, rect, revolve, soft, tube, turned, unit
 
-MOST = {"body": (36000, 7200, 850), "weight": (35000, 4500, 450), "cab": (33000, 7000, 850), "drive": (8000, 1900, 150), "wheel": (7800, 1750, 110),
+MOST = {"body": (31500, 7200, 850), "weight": (25500, 4500, 450), "cab": (30000, 7000, 850), "drive": (7000, 1900, 150), "wheel": (7300, 1750, 110),
         "tyre": (3000, 700, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
 
 ROUND = ("RIM", "LOCK RING", "HUB", "WHEEL NUT")                                 # … and a thinned rim is no longer round
@@ -48,7 +48,7 @@ def thin(parts, most):
         parts = [K.thinned(p, f) if len(p.T) > 60 else p for p in sorted(parts, key=lambda p: -len(p.T))]
     return parts
 
-FAR_OFF = ("WORK LAMP CUP", "DOOR LOCK", "HINGE PIN", "GRID FOOT", "COVER LOCK", "WIPER CAP", "FENDER GRIP")
+FAR_OFF = ("WORK LAMP CUP", "DOOR LOCK", "HINGE PIN", "GRID FOOT", "COVER LOCK", "WIPER CAP", "FENDER GRIP", "HINGE", "PEDAL", "STEERING KNOB", "MIRROR FOOT", "FLOOR MAT")
 LESS = ("SEAT BELLOWS", "DOOR HANDLE", "DOOR SEAL", "DOOR LOCK", "HINGE", "ROOF GUARD BAR", "SEAT BOX", "GUARD FOOT", "DOOR HOLLOW", "ROOF GUARD", "CAB PEDESTAL")          # small and dark: thinned with the rest
 
 
@@ -540,7 +540,7 @@ def shell_net(o: Cab, f: Sd, off=0.0, fine=1.0, k=None):
             q = q * q * (3 - 2 * q)
             x += .8 * (X[:, 0] - (x + rake * _from(zw, o.z0 + .30) * q - rear * _from(zw, o.z0 + .6) * (1 - q)))
         return np.stack([x, X[:, 1] * (H - side * _from(zw, o.z0 + .2)) / H, zw], 1)
-    k = k or int(round((8 if K.close() else 5) * fine))
+    k = k or int(round((8 if K.close() else 4) * fine))
     h = o.z1 - o.z0 - 2 * r
     wall = np.concatenate([np.arange(.10, .80 - r, .09 if K.close() else .22), np.linspace(.86 - r, h, 4 if K.close() else 2)[:-1]]) / h
     ws = np.concatenate([[0], 1 + np.arange(k + 1) / k, 2 + wall, 3 + np.arange(k + 1) / k, [5]])
